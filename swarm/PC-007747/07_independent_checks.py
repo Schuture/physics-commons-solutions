@@ -63,14 +63,14 @@ def pentabox_1d_integrands(vs):
     """Return (r_p, r_m, v4, |K|) using mpmath."""
     v1, v2, v3, v4, v5 = vs
     # Exact symbolic formula for mu11(z9) = -(v1*v2/Delta) * (A_q z9^2 + B_q z9 + C_q)
-    # (derived in 03/05: A_q = v1+v2-v4, B_q = -v1*v2+v1*v5+v2*v3-v3*v4-v4*v5, C_q = -v3*v4*v5)
+    # (derived in 03 and 08: A_q = v1+v2-v4, B_q = -v1*v2+v1*v5+v2*v3-v3*v4-v4*v5, C_q = -v3*v4*v5)
     A_q = v1 + v2 - v4
     B_q = -v1 * v2 + v1 * v5 + v2 * v3 - v3 * v4 - v4 * v5
     C_q = -v3 * v4 * v5
     Delta = B_q**2 - 4 * A_q * C_q
     sq = mp.sqrt(Delta)
     # Note: for Seed 1 (A_q < 0), r_p = (-B_q + sq)/(2*A_q) = -24/7 and r_m = (-B_q - sq)/(2*A_q) = +3/7
-    # matching Res_{r_p}(I_60) = -16 and Res_{r_m}(I_60) = +16!
+    # matching Res_{r_p}(I_60) = -16 and Res_{r_m}(I_60) = +16.
     r_p = (-B_q + sq) / (2 * A_q)
     r_m = (-B_q - sq) / (2 * A_q)
     # Reconstruct |K| from the quadratic fiber rather than using
@@ -83,7 +83,7 @@ def pentabox_1d_integrands(vs):
         [s13/2, s23/2, 0, s34/2],
         [s14/2, s24/2, s34/2, 0],
     ])
-    # Compute coeff of z10^2, z10*z11, z11^2 and z9=1 value directly via Gp^{-1}!
+    # Compute coeff of z10^2, z10*z11, z11^2 and z9=1 value directly via Gp^{-1}.
     Gpi = Gp**-1
     def q_eval(z9v, z10v, z11v):
         u1 = mp.matrix([0, -s12/2, (s12-s123)/2, (-z9v+s123)/2])
@@ -92,7 +92,7 @@ def pentabox_1d_integrands(vs):
         m22 = (u2.T * Gpi * u2)[0, 0]
         m12 = (u1.T * Gpi * u2)[0, 0]
         return m11 * m22 - m12**2
-    # At fixed z9v, det_mu is quadratic in (z10, z11); compute Delta_in(z9v) numerically!
+    # At fixed z9v, det_mu is quadratic in (z10, z11); compute Delta_in(z9v) numerically.
     def Del_in_fn(z9v):
         c = q_eval(z9v, 0, 0)
         gp0 = (q_eval(z9v, 1, 0) - q_eval(z9v, -1, 0)) / 4
@@ -104,7 +104,7 @@ def pentabox_1d_integrands(vs):
         g = mp.matrix([gp0, gp1])
         xs = -(A**-1) * g
         return c + (g.T * xs)[0, 0]
-    # Extract K_eps_base = abs(Del_in(z9v) / [z9v*(z9v-r_p)*(z9v-r_m)/(z9v-v4)]) at generic z9v = 1.37!
+    # Extract K_eps_base = abs(Del_in(z9v) / [z9v*(z9v-r_p)*(z9v-r_m)/(z9v-v4)]) at generic z9v = 1.37.
     zt = mp.mpf("1.37")
     K_eps_base = abs(Del_in_fn(zt) / (zt * (zt - r_p) * (zt - r_m) / (zt - v4)))
     return r_p, r_m, v4, K_eps_base
@@ -148,7 +148,7 @@ def eval_periods(v_vec, eps_v):
     assert v4 < r_p < 0 < r_m, f"Bad ordering: {v4}, {r_p}, {r_m}"
     pts = [v4, r_p, mp.mpf(0), r_m]
     exps = [eps_v, -eps_v, -eps_v, -eps_v]  # power of |z - p_k|
-    # Universal residue vectors of (I_59, I_60, I_61) at (0, r_p, r_m, v4):
+    # Reduced residue vectors of (I_59, I_60, I_61) at (0, r_p, r_m, v4):
     res_map = {
         "I59": {0: mp.mpf(0), 1: mp.mpf(4), 2: mp.mpf(4), 3: mp.mpf(-8)},
         "I60": {0: mp.mpf(0), 1: mp.mpf(-16), 2: mp.mpf(16), 3: mp.mpf(0)},
@@ -163,7 +163,7 @@ def eval_periods(v_vec, eps_v):
     names = ["I59", "I60", "I61"]
 
     # The weight is |Delta_in|**(-eps), with branch chosen on each interval.
-    # Since |Del_in(z)| = K_base * |z*(z-r_p)*(z-r_m)/(z-v4)|, the prefactor is K_base**(-eps_v)!
+    # Since |Del_in(z)| = K_base * |z*(z-r_p)*(z-r_m)/(z-v4)|, the prefactor is K_base**(-eps_v).
     pref = K_base**(-eps_v)
     Pi = mp.zeros(3, 3)
     for a in range(3):
@@ -200,8 +200,8 @@ def verify_pentabox_euler_periods_and_de():
     vs = make_seed1_v()
     eps = mp.mpf(1)/7
     Pi0 = eval_periods(vs, eps)
-    # 1. Check canonical DE dPi/dv_m = eps * Pi * (dAtilde/dv_m)^T at FINITE eps = 1/7!
-    #    (Row a is a fixed twisted cycle Gamma_a, col K is master I_K -> d_m I_K = eps * sum_J A_{KJ} I_J => d_m Pi = eps * Pi * A^T!)
+    # 1. Check canonical DE dPi/dv_m = eps * Pi * (dAtilde/dv_m)^T at FINITE eps = 1/7.
+    #    (Row a is a transported interval T_a, col K is master I_K -> d_m I_K = eps * sum_J A_{KJ} I_J => d_m Pi = eps * Pi * A^T!)
     dA_ghlp = ghlp_atilde_3x3_mp(vs, eps)
     h = mp.mpf("1e-10")
     de_errs = []
@@ -244,10 +244,10 @@ def verify_4pt_euler_periods_and_de():
     s0, t0 = mp.mpf("2.3"), mp.mpf("3.7")
     eps = mp.mpf(1)/7
     def eval_4pt_Pi_acc(s, t):
-        # Total s-power from change of variable z9 = s/u is s^(-1-eps + eps + 1) = s^0 = 1!
+        # Total s-power from change of variable z9 = s/u is s^(-1-eps + eps + 1) = s^0 = 1.
         pref = (t * (s + t) / s**2)**eps
         f1 = t * pref * mp.quad(lambda u: u**(2*eps) * (1 - u)**eps * (s + t*u)**(-1 - 2*eps), [0, mp.mpf("0.5"), 1])
-        # Split f2 at 0.5 and substitute 1-u = w^(1/eps) on [0.5, 1] -> (1-u)^(eps-1) du = (1/eps) dw (C^infinity smooth!!)!
+        # Split f2 at 0.5 and substitute 1-u = w^(1/eps) on [0.5, 1] -> (1-u)^(eps-1) du = (1/eps) dw (C^infinity smooth!!).
         i2_l = mp.quad(lambda u: u**(2*eps) * (1 - u)**(eps - 1) * (s + t*u)**(-2*eps), [0, mp.mpf("0.5")])
         wmax = mp.mpf("0.5")**eps
         i2_r = (1 / eps) * mp.quad(lambda w: (1 - w**(1/eps))**(2*eps) * (s + t*(1 - w**(1/eps)))**(-2*eps), [0, wmax])

@@ -177,8 +177,8 @@ def _local_solve_ode_mat(Omega_mat, phiL_mat, C_mat, phiR_mat, z, p):
       - phiR_mat:  n x mR (each column is a right vector)
       - C_mat:     n x n inner intersection matrix
     Returns mL x mR Matrix of residue contributions at p.
-    Assumes Omega_mat has at most simple poles at p (true for Fuchsian/canonical/dlog systems;
-    handles higher-order poles automatically too? Raises cleanly if order < -1!).
+    Assumes a Fuchsian connection. Higher order poles in Omega_mat
+    raise NotImplementedError.
     """
     n, mL = phiL_mat.shape
     _, mR = phiR_mat.shape
@@ -231,9 +231,9 @@ def _local_solve_ode_mat(Omega_mat, phiL_mat, C_mat, phiR_mat, z, p):
         raise NotImplementedError(f"Non-Fuchsian pole of order {-mp_O} in Omega at p={p}")
 
     # psi solves psi' + Omega^T psi = phiL (in local coordinate t with dt!).
-    # Wait: if Omega has simple pole Omega_{-1}/t + ..., then psi starts at k_min = mp_L + 1
+    # If Omega has simple pole Omega_{-1}/t + ..., then psi starts at k_min = mp_L + 1
     # (since psi' has power k_min - 1 and Omega_{-1}/t * psi has power k_min - 1!).
-    # We need psi up to k_max = -1 - mp_G so that psi * G reaches t^{-1}!
+    # We need psi up to k_max = -1 - mp_G so that psi * G reaches t^{-1}.
     k_min = mp_L + 1
     k_max = -1 - mp_G
     if k_max < k_min:
@@ -398,12 +398,10 @@ def _self_test():
     M_loc = critical_point_localization([w], [z], [phi], [phi], crit)
     assert sp.simplify(M_loc[0, 0] - M[0, 0]) == 0
 
-    # Test 2: 2D Appell F1 / Selberg-like twist u = x^a * y^b * (1-x)^c * (1-y)^d * (1-x-y)^e
-    # Wait: dim H^2 = 2! Let's check for Appell F1: u = x^a * (1-x)^b * y^c * (1-y)^d * (1-x*y)^e (dim = 3)
-    # Simpler: u = x^a * y^b * (1 - x - y)^c (dim H^2 = 1, Dirichlet integral!)
+    # Test 2: 2D Dirichlet u = x^a * y^b * (1-x-y)^c.
     # Basis: 1 / (x * y * (1 - x - y))
     # Exact localization: crit point x* = a/(a+b+c), y* = b/(a+b+c),
-    # <phi|phi> = 1/(ab) + 1/(bc) + 1/(ca) = (a+b+c)/(abc)!
+    # <phi|phi> = 1/(ab) + 1/(bc) + 1/(ca) = (a+b+c)/(abc).
     x, y, c = sp.symbols("x y c")
     wx = a / x - c / (1 - x - y)
     wy = b / y - c / (1 - x - y)
@@ -420,7 +418,7 @@ def _self_test():
     assert sp.simplify(M2_sym[0, 0] - M2[0, 0]) == 0
 
     # Test 3: 3D Dirichlet u = x^a * y^b * t^c * (1 - x - y - t)^d (dim H^3 = 1)
-    # Use fixed rational exponents to test speed + exactness!
+    # Use fixed rational exponents to test speed + exactness.
     t = sp.Symbol("t")
     av, bv, cv, dv = sp.Rational(1, 3), sp.Rational(2, 5), sp.Rational(3, 7), sp.Rational(5, 11)
     w3x = av / x - dv / (1 - x - y - t)

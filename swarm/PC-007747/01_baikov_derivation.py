@@ -110,7 +110,7 @@ def verify_gaussian_analytic():
 
     # Combine prefactors: sqrt(pi) * b^(-1/2) * b^(-(d_perp-1)/2) * ((ab-c^2)/b)^(-d_perp/2)
     # = sqrt(pi) * (ab - c^2)^(-d_perp/2)
-    # Note that b cancels identically!
+    # Note that b cancels identically.
     power_b = sp.simplify(-sp.Rational(1, 2) - v_exp + u_exp)
     assert power_b == 0
     I_wishart = (
@@ -151,9 +151,9 @@ def verify_gaussian_analytic():
     assert sp.simplify(exp_mu12 + d_perp * c / (2 * (a * b - c**2))) == 0
     assert sp.simplify(sp.combsimp(exp_det / (d_perp * (d_perp - 1) / (4 * (a * b - c**2))))) == 1
 
-    # Verify with explicit angular integration in integer d_perp = 2, 3, 4!
+    # Verify with explicit angular integration in integer d_perp = 2, 3, 4.
     # In d_perp = 2: alpha = -1/2, C_{2,2} = pi^(3/2)/(Gamma(1)Gamma(1/2)) = pi
-    #   Area(S^1) = 2*pi, Area(S^0) = 2. Product / 4 = pi. Matches!
+    #   Area(S^1) = 2*pi, Area(S^0) = 2. Product / 4 = pi. Matches.
     # In general: C_{2, d_perp} = Omega_{d_perp-1} * Omega_{d_perp-2} / 4
     def omega(n):
         return 2 * sp.pi**(n / 2) / sp.gamma(n / 2)
@@ -252,7 +252,7 @@ def verify_gram_factorization_and_4pt_split():
     # Use symbolic block matrix for G(p_1..p_E, l_1, l_2)
     # In (+,-,...,-) signature, l_a = l_a^par + l_a^perp with l_a^perp . l_b^perp = -mu_ab
     # So Gram matrix of (p_1..p_E, l_1, l_2) is block matrix [[G_p, X], [X^T, X^T G_p^{-1} X - mu]]
-    # Schur complement gives det(G) = det(G_p) * det(-mu) = (-1)^L det(G_p) det(mu) = det(G_p) det(mu) for L=2!
+    # Schur complement gives det(G) = det(G_p) * det(-mu) = (-1)^L det(G_p) det(mu) = det(G_p) det(mu) for L=2.
     g11, g12, g22 = sp.symbols("g11 g12 g22")
     x11, x12, x21, x22 = sp.symbols("x11 x12 x21 x22")
     mu11, mu12, mu22 = sp.symbols("mu11 mu12 mu22")
@@ -266,7 +266,7 @@ def verify_gram_factorization_and_4pt_split():
     )
     det_diff = sp.simplify(G_full.det() - Gp.det() * (-Mu).det())
     assert det_diff == 0
-    # For L=2, det(-Mu) = (-1)^2 det(Mu) = +(mu11*mu22 - mu12^2)!
+    # For L=2, det(-Mu) = (-1)^2 det(Mu) = +(mu11*mu22 - mu12^2).
     assert sp.simplify((-Mu).det() - (mu11 * mu22 - mu12**2)) == 0
 
     # Check 4-point split: d_perp = 1 + (-2*eps), so mu_tilde_ab = y_a*y_b + mu_ab
@@ -279,15 +279,12 @@ def verify_gram_factorization_and_4pt_split():
         y1**2 * mu22 + y2**2 * mu11 - 2 * y1 * y2 * mu12 + (mu11 * mu22 - mu12**2)
     )
     assert det_tilde == expected_tilde
-    # Note: in 4D limit (mu_ab -> 0), det_tilde vanishes identically (rank <= 1)!
+    # Note: in 4D limit (mu_ab -> 0), det_tilde vanishes identically (rank <= 1).
     assert det_tilde.subs({mu11: 0, mu22: 0, mu12: 0}) == 0
 
-    # Check exact signature sign of G(p1, p2, p3, p4) in 4D Minkowski (+,-,-,-):
-    # Take an explicit basis p1=(1,0,0,0), p2=(0,1,0,0), p3=(0,0,1,0), p4=(0,0,0,1):
-    # det(p_i . p_j) = (+1)(-1)(-1)(-1) = -1 < 0.
-    # For 5-pt massless p_i: G(p1..p4) = det(p_i.p_j) = (1/16) det(s_ij) = (1/16) Delta_5 < 0 in Euclidean/Minkowski physical region!
-    # For 4-pt massless p_1, p_2, p_3: p_1=(E,0,0,E), p_2=(E,0,0,-E), p_3=(-E,E*sin,0,E*cos):
-    # Let's check det(2 p_i.p_j) = 2 s t u!
+    # A real Minkowski basis of four vectors has negative Gram determinant.
+    # The analytically continued five-point tests may have positive Delta.
+    # For the explicit four-point example verify det(G3)=s*t*u/4.
     E, th = sp.symbols("E theta", positive=True)
     p1 = [E, 0, 0, E]
     p2 = [E, 0, 0, -E]
@@ -314,11 +311,10 @@ def verify_gram_factorization_and_4pt_split():
     # For Baikov variables s_{ab} = 2 l_a . l_b (a!=b), s_{aa} = l_a^2:
     #   dmu11 dmu22 dmu12 = (1/2) ds11 ds22 ds12  (since d(l1.l2) = (1/2) d(2 l1.l2))
     #   and det(mu) = G(p, l) / G(p) -> factor |G(p)|^(-(d_perp-3)/2) = |G(p)|^(-(D-E-3)/2)
-    # Total power of |G(p)| = -L/2 - (d_perp - L - 1)/2 = -(D - E - 1)/2 !
-    # For L=2, d_perp = D - E: -1 - (D-E-3)/2 = -(D-E-1)/2. Exact match!
-    # Check Jacobian of (z_1..z_9) for 4-pt and (z_1..z_11) for 5-pt will be verified in scripts 02 & 03.
+    # Total power of |G(p)| = -L/2 - (d_perp - L - 1)/2 = -(D - E - 1)/2 .
+    # For L=2, d_perp = D - E: -1 - (D-E-3)/2 = -(D-E-1)/2. Exact match.
     # Also check Wick rotation factor: in Minkowski (+,-,-,-), l^0 = i l_E^0 -> d^D l_a = i d^D l_{a,E},
-    # and the spatial+extra-dim norm is -mu_ab = -(l_a^perp)^2_E, so Euclidean metric on (-2*eps)D gives positive-definite mu_ab > 0!
+    # and the spatial+extra-dim norm is -mu_ab = -(l_a^perp)^2_E, so Euclidean metric on (-2*eps)D gives positive-definite mu_ab > 0.
     return {
         "schur_det_check": "PASS",
         "det_tilde_4pt_split": str(expected_tilde),
@@ -370,17 +366,17 @@ def main():
     #   int (d^d l1 / pi^(d/2)) (d^d l2 / pi^(d/2)) det(mu) exp(-a l1^2 - b l2^2 - 2c l1.l2)
     #   = d(d-1)/4 * int (d^(d+2) l1 / pi^((d+2)/2)) (d^(d+2) l2 / pi^((d+2)/2)) exp(-a l1^2 - b l2^2 - 2c l1.l2)
     dp, a, b, c = sp.symbols("dp a b c", positive=True)
-    # Evaluate LHS for d=2 explicitly using Wick's theorem on 2D vectors l1=(x1,y1), l2=(x2,y2)!
+    # Evaluate LHS for d=2 explicitly using Wick's theorem on 2D vectors l1=(x1,y1), l2=(x2,y2).
     # det(mu) = (x1*y2 - y1*x2)^2 = x1^2 y2^2 + y1^2 x2^2 - 2 x1 y1 x2 y2
     # Covariance matrix of (x1, x2) is Sigma = (1/2) [[a,c],[c,b]]^(-1) = 1/(2(ab-c^2)) [[b,-c],[-c,a]]
-    # (y1, y2) is an independent copy!
+    # (y1, y2) is an independent copy.
     # E[x1^2 y2^2] = E[x1^2] E[y2^2] = ab / (4 disc^2)
     # E[y1^2 x2^2] = ab / (4 disc^2)
     # E[x1 y1 x2 y2] = E[x1 x2] E[y1 y2] = (-c)^2 / (4 disc^2) = c^2 / (4 disc^2)
-    # So E[det(mu)] = (2ab - 2c^2) / (4 disc^2) = 1 / (2 disc)!
-    # Check formula dp*(dp-1)/(4*disc) at dp=2: 2*1/(4*disc) = 1/(2*disc)! EXACT!
+    # So E[det(mu)] = (2ab - 2c^2) / (4 disc^2) = 1 / (2 disc).
+    # Check formula dp*(dp-1)/(4*disc) at dp=2: 2*1/(4*disc) = 1/(2*disc)! EXACT.
     assert sp.simplify((dp * (dp - 1) / (4 * (a * b - c**2))).subs(dp, 2) - 1 / (2 * (a * b - c**2))) == 0
-    # And for d=3: det(mu) = |l1 x l2|^2 = sum of 3 squared 2x2 minors -> 3 * 1/(2*disc) = 3/(2*disc)!
+    # And for d=3: det(mu) = |l1 x l2|^2 = sum of 3 squared 2x2 minors -> 3 * 1/(2*disc) = 3/(2*disc).
     assert sp.simplify((dp * (dp - 1) / (4 * (a * b - c**2))).subs(dp, 3) - 3 / (2 * (a * b - c**2))) == 0
 
     summary = {

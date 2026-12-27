@@ -39,6 +39,17 @@ def symbolic_checks():
     lead = incidence * sp.diag(*SIGNS) * sp.Matrix(R).T
     assert lead.det() == -2048
     assert lead.inv()[1,:] == sp.Matrix([[0,sp.Rational(1,32),sp.Rational(1,32)]])
+    # Convert the endpoint limits to functionals on an arbitrary
+    # logarithmic one-form, retaining a possible pole at infinity.
+    project = lead.inv()*incidence*sp.diag(*SIGNS)
+    cv,cp,c0,cm = sp.symbols("c_v c_plus c_0 c_minus")
+    finite = sp.Matrix([cv,cp,c0,cm])
+    cinf = -sum(finite)
+    via_cocycles = sp.Matrix([-cv/8+cinf/16,(cm-cp)/32,-c0/8-cinf/16])
+    assert (project*finite-via_cocycles).applyfunc(sp.expand) == sp.zeros(3,1)
+    assert project*sp.Matrix(R).T == sp.eye(3)
+    assert project*sp.Matrix(SIGNS) == sp.zeros(3,1)
+    assert project*sp.Matrix([4,0,0,0]) == sp.Matrix([-3,0,1])/4
     assert sp.Matrix(R)*sp.diag(*SIGNS)*sp.Matrix(R).T == 32*sp.Matrix(
         [[1,0,-1],[0,-16,0],[-1,0,-3]])
     # The normalized common-base difference has prefactor
@@ -51,6 +62,8 @@ def symbolic_checks():
                 [int(x) for x in row] for row in (boundary*chains).tolist()],
             "eps_Pi_limit": [[int(t) for t in row] for row in lead.tolist()],
             "det_limit": int(lead.det()),
+            "projectors_on_finite_residues_in_path_order": [
+                [str(x) for x in row] for row in project.tolist()],
             "loop_difference_imaginary_slopes":[str(x) for x in imag_slope],
             "limit_inverse": [[str(t) for t in row] for row in lead.inv().tolist()]}
 
@@ -191,10 +204,15 @@ def check(v, eps, rules):
         # omega = nabla_omega(1). M3 is represented by 4*dlog(z-v4).
         exact_err = norm(H * (eps*mp.matrix(SIGNS)))
         M3_err = norm(weights*(4*H[:,0])-mp.matrix([-mp.mpf(3)/4,0,mp.mpf(1)/4]))
+        # v4*S times the reduced mu11 and mu12 forms, in path order.
+        mu11_err = norm(weights*(16*H[:,2])-mp.matrix([-1,0,-1]))
+        mu12_err = norm(weights*(8*(H[:,2]-H[:,0]))-mp.matrix([1,0,-1]))
         row = {"nodes_per_piece":n, "radius_fraction":f"1/{denom}",
                "max_abs_period_difference":float(norm(Q-P)),
                "max_abs_duality_error":float(norm(dual-mp.eye(3))),
                "max_abs_period_of_omega":float(exact_err),
+               "max_abs_mu11_projection_error":float(mu11_err),
+               "max_abs_mu12_projection_error":float(mu12_err),
                "max_abs_M3_projection_error":float(M3_err)}
         rows.append(row)
         print(f"eps={mp.nstr(eps,8)}", row)
@@ -226,6 +244,21 @@ def main():
     for name, eps in (("real_1_over_7", mp.mpf(1)/7),
                       ("complex_1_over_7_plus_i_over_20",mp.mpf(1)/7 + mp.j/20)):
         out[name] = check(v,eps,rules)
+    # Directly approach the regulator origin on the shared-base loops.
+    # These tests use the unprojected rational GHLP forms on the arcs.
+    out["loop_small_eps"] = []
+    for power in (3,5):
+        eps = mp.mpf(10)**(-power)
+        direct = common_base_loops(v,eps,rules[80])
+        slope = mp.im(direct[0,0])/eps
+        error = abs(slope-mp.pi/8)
+        assert error < 5*eps
+        assert norm(direct-mp.matrix([[0,1,0]])) < 10*eps
+        out["loop_small_eps"].append({
+            "eps":str(eps), "nodes":80, "radius_fraction":"1/4",
+            "imaginary_part_59_divided_by_eps":mp.nstr(slope,20),
+            "absolute_difference_from_pi_over_8":float(error),
+            "periods":values(direct)[0]})
     out["status"] = "PASS"
     (HERE/"out_09_closed_paths.json").write_text(json.dumps(out,indent=2)+"\n")
     print("Reduced pentabox closed paths and normalized periods passed.")

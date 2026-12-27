@@ -17,7 +17,7 @@
       "-256/eps**2"
     ]
   ],
-  "note_non_generic": "Generic kinematics required (4 lines in general position); Seed 1 makes L1 = 7*z9 - 3 parallel to L0 = z9.",
+  "note_non_generic": "The four lines are checked for general position at seeds 3 and 4.",
   "seed_3": {
     "v": [
       "-7",

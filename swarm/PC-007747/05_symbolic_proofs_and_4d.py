@@ -68,13 +68,13 @@ def check_pentabox():
     regular = proj.subs(cv,-c0-cp-cm).applyfunc(sp.factor)
     print("Pentabox dual pairings, simplified forms, and M basis checked.")
     return {
-        "C_ghlp_universal": strings(C),
+        "C_ghlp": strings(C),
         "Omega_ghlp_res_over_eps": strings(Om[:,:-1]/eps),
-        "C_mu_basis_universal": strings(Cm),
+        "C_mu_basis": strings(Cm),
         "Omega_mu_basis_res_over_eps": strings(OmM[:,:-1]/eps),
         "Omega_mu_basis_res_oo_over_eps": [str(x) for x in OmM[:,-1]/eps],
-        "universal_projector_simple_pole": strings(proj)[0],
-        "universal_projector_dlog_oo_reg": strings(regular)[0],
+        "projector_simple_pole": strings(proj)[0],
+        "projector_dlog_oo_reg": strings(regular)[0],
         "M3_projected_onto_59_60_61": strings(proj_M3)[0],
         "normalization_checks": "See 08_pentabox_match.py for the measure and mu identities.",
     }
@@ -88,7 +88,7 @@ def check_pentagon_bubble():
     assert coeff == sp.Matrix([[sp.Rational(2,3),0]])
     print("Pentagon-bubble reduced pairing and coefficient of dz/z checked.")
     return {
-        "C_universal_str": strings(C),
+        "C_str": strings(C),
         "Omega_37": str(sp.factor(duals[0])),
         "Omega_38": str(sp.factor(duals[1])),
         "projection_of_dlog_z": strings(coeff)[0],
@@ -124,7 +124,7 @@ def check_massless_limit():
 
 if __name__ == "__main__":
     out = {"status":"ALL_PASS",
-           "pentabox_universal_symbolic":check_pentabox(),
-           "pentagon_bubble_universal_symbolic":check_pentagon_bubble(),
+           "pentabox_symbolic":check_pentabox(),
+           "pentagon_bubble_symbolic":check_pentagon_bubble(),
            "four_pt_vs_ghlp_52_53_M0":check_massless_limit()}
     (HERE/"out_05_symbolic_proofs.json").write_text(json.dumps(out,indent=2)+"\n")

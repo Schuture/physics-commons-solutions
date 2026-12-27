@@ -72,6 +72,11 @@
   "det_A_in": "v4*z9*(z9-v4)*mu11/(4*Delta)",
   "Delta_in": "v4*z9*mu11/(4*(z9-v4))",
   "rational_measure_factor": "16/(SQ*v4*z9*mu11)",
+  "GHLP_compact_numerator_differences": [
+    "0",
+    "0",
+    "0"
+  ],
   "GHLP_reduced_form_differences": [
     "0",
     "0",

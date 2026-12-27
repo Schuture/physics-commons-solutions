@@ -217,7 +217,7 @@ def analyze_seed(label, vs, tr5_pos):
     wforms = [w_map[p] for p in pairs]
 
     if label == "seed_3":
-        # Cross-check Matsumoto formula 9/9 against recursive fibration at generic rational exponents!
+        # Cross-check Matsumoto formula 9/9 against recursive fibration at generic rational exponents.
         a_test = [sp.Rational(-1, 5), sp.Rational(-1, 7), sp.Rational(-1, 11), sp.Rational(1, 13)]
         w4_t = sp.cancel(sum(av * sp.diff(f, z4) / f for av, f in zip(a_test, Ls)))
         w9_t = sp.cancel(sum(av * sp.diff(f, z9) / f for av, f in zip(a_test, Ls)))
@@ -228,7 +228,7 @@ def analyze_seed(label, vs, tr5_pos):
         assert C_fib == C_mat_t
         print("  Cross-check: Matsumoto 4-line formula == recursive fibration 9/9 EXACTLY!")
 
-    # Express GHLP [I_56, I_57, I_58] (WITH exact Baikov prefactor K_true!) as exact dlog(L_i) ^ dlog(L_j) 2-forms!
+    # Express GHLP [I_56, I_57, I_58] (WITH exact Baikov prefactor K_true!) as exact dlog(L_i) ^ dlog(L_j) 2-forms.
     sub_data = json.load(open(HERE / "ref_data/ghlp_subsectors_top.json"))["1m_dbox_11101111"]
     v1s, v2s, v3s, v4s, v5s, SQ = sp.symbols("v1 v2 v3 v4 v5 SQ")
     sv0 = {v1s: v1, v2s: v2, v3s: v3, v4s: v4, v5s: v5, SQ: tr5_pos}
@@ -271,7 +271,7 @@ def analyze_seed(label, vs, tr5_pos):
     print("  Omega_56 =", Om_dlog[0])
     print("  Verified <I_K | Omega_J> == I_3 EXACTLY in eps!")
 
-    # Compute the 3 interior critical points of log(L0*L1*L2/L3) to 50 digits!
+    # Compute the 3 interior critical points of log(L0*L1*L2/L3) to 50 digits.
     logU_g = [-sp.diff(sp.log(L0 * L1 * L2 / L3), z4), -sp.diff(sp.log(L0 * L1 * L2 / L3), z9)]
     eq_n1 = sp.numer(sp.cancel(logU_g[0]))
     eq_n2 = sp.numer(sp.cancel(logU_g[1]))
@@ -298,7 +298,7 @@ def analyze_seed(label, vs, tr5_pos):
     psi_fns = [sp.lambdify((z4, z9), p, "mpmath") for p in psis]
     Om0_fns = [sp.lambdify((z4, z9), o, "mpmath") for o in Om0_exprs]
 
-    # Cross-check C_true * eps^2 == 50-digit localization!
+    # Cross-check C_true * eps^2 == 50-digit localization.
     C_loc = [[mp.mpc(0) for _ in range(3)] for _ in range(3)]
     for pt in crit_50:
         dH = detH_fn(pt[0], pt[1])
@@ -373,7 +373,7 @@ def main():
     out = {
         "status": "ALL_PASS",
         "C_true_both_seeds": r3["C_true_exact"],
-        "note_non_generic": "Generic kinematics required (4 lines in general position); Seed 1 makes L1 = 7*z9 - 3 parallel to L0 = z9.",
+        "note_non_generic": "The four lines are checked for general position at seeds 3 and 4.",
         "seed_3": r3,
         "seed_4": r4,
     }

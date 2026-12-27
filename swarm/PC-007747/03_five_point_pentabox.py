@@ -31,7 +31,7 @@ def make_5pt_point(seed=1):
         lams = [(1, 0), (0, 1), (1, 1), (1, 2), (2, 1)]
         tils_123 = [(1, 0), (0, 1), (1, 3)]
     elif seed == 1:
-        # Strict Euclidean region: all v_i < 0, Delta_5 > 0!
+        # Strict Euclidean region: all v_i < 0, Delta_5 > 0.
         lams = [(1, 0), (0, 1), (1, 2), (2, 3), (3, 1)]
         tils_123 = [(1, 1), (2, -1), (1, 4)]
     elif seed == 2:
@@ -113,7 +113,7 @@ def build_pentabox_1d_model(vs_vals, tr5_val, eps_sym=None):
     mu22 = sp.factor((u2.T * Gp_inv * u2)[0, 0])
     mu12 = sp.factor((u1.T * Gp_inv * u2)[0, 0])
 
-    # Factor mu22(z10, z11) into two linear factors over Q!
+    # Factor mu22(z10, z11) into two linear factors over Q.
     p22 = sp.Poly(mu22, z10, z11)
     # Solve mu22 = 0 for z11 as function of z10 (quadratic with perfect-square discriminant!)
     sol_z11 = sp.solve(mu22, z11)
@@ -158,7 +158,7 @@ def build_pentabox_1d_model(vs_vals, tr5_val, eps_sym=None):
     #           = |Gp|^(-1) * J_xy * int dz9 [ (-det_A)^(-1/2) * Delta_in^(-1/2-eps) ] * R_N(z9)
     # Check Delta_in and (-det_A):
     #   mu11 = -(v1*v2*(v1+v2-v4)/Delta) * (z9 - r_+)(z9 - r_-)
-    #   D_q = b*mu11 - 4*alpha*beta  -> proportional to z9*(z9 - v4)!!
+    #   D_q = b*mu11 - 4*alpha*beta  -> proportional to z9*(z9 - v4).
     D_q = sp.factor(b_coeff * mu11 - 4 * alpha * beta)
     assert sp.simplify(D_q.subs(z9, 0)) == 0 and sp.simplify(D_q.subs(z9, v4)) == 0, f"D_q={D_q}"
     # Verify exact overall kinematic prefactor (including ALL powers of v_i and Delta!):
@@ -170,7 +170,7 @@ def build_pentabox_1d_model(vs_vals, tr5_val, eps_sym=None):
     # Substitute back:
     #   |Gp|^(-1) * J_xy * (-det_A)^(-1/2) * Delta_in^(-1/2-eps)
     #   = const * |Gp|^(-1) * J_xy * (b * mu11)^(-1-eps) * z9^(-1-2eps) * D_q^(+eps)
-    # Check b * mu11 = c_bm * (z9-r_+)*(z9-r_-), D_q = c_dq * z9*(z9-v4)!
+    # Check b * mu11 = c_bm * (z9-r_+)*(z9-r_-), D_q = c_dq * z9*(z9-v4).
     c_bm = sp.cancel(b_coeff * mu11 / ((z9 - r_p) * (z9 - r_m)))
     c_dq = sp.cancel(D_q / (z9 * (z9 - v4)))
     assert z9 not in c_bm.free_symbols and z9 not in c_dq.free_symbols
@@ -179,7 +179,7 @@ def build_pentabox_1d_model(vs_vals, tr5_val, eps_sym=None):
     Gp_val = Gp.det()
     assert sp.cancel(Delta_in - v4*z9*mu11/(4*(z9-v4))) == 0
 
-    # Reduction map: any polynomial P(z9, z10, z11) -> 1D numerator R_P(z9) multiplying u_eff(z9) dz9!
+    # Reduction map: polynomials P(z9, z10, z11) of fiber degree at most two -> 1D numerator R_P(z9) multiplying u_eff(z9) dz9.
     def reduce_num_to_1d(P_z):
         P_xy = sp.expand(P_z.subs(sol_xy))
         # Expand in dx1 = x1 - x1*, dx2 = x2 - x2*
@@ -198,7 +198,7 @@ def build_pentabox_1d_model(vs_vals, tr5_val, eps_sym=None):
         assert P_shift.total_degree() <= 2, f"Degree {P_shift.total_degree()} > 2 in (x1,x2)"
         return sp.cancel(out)
 
-    # Check reduced form of 1, z9, z10, z9*z10, mu11, mu22, mu12, det_mu!
+    # Check reduced form of 1, z9, z10, z9*z10, mu11, mu22, mu12, det_mu.
     R_1 = reduce_num_to_1d(sp.Integer(1))
     R_z9 = reduce_num_to_1d(z9)
     R_z10 = reduce_num_to_1d(z10)
@@ -208,23 +208,23 @@ def build_pentabox_1d_model(vs_vals, tr5_val, eps_sym=None):
     R_mu12 = reduce_num_to_1d(mu12)
     det_mu_z = sp.expand(mu11 * mu22 - mu12**2)
     R_det_mu = reduce_num_to_1d(det_mu_z)
-    # Verify exact identity R_det_mu == (2*eps+1)/(2*eps-1) * Delta_in!
+    # Verify exact identity R_det_mu == (2*eps+1)/(2*eps-1) * Delta_in.
     assert sp.simplify(R_det_mu - (2 * eps + 1) / (2 * eps - 1) * Delta_in) == 0
 
     # Effective 1D twist omega_eff(z9) = d_z9 log[ (z9*(z9-r_+)*(z9-r_-))^(-1-eps) * (z9-v4)^(+eps) ]
     omega_eff = sp.cancel(
         (-1 - eps) * (1 / z9 + 1 / (z9 - r_p) + 1 / (z9 - r_m)) + eps / (z9 - v4)
     )
-    # Cross-check: also equals d_z9 log[ (-det_A)^(-1/2) * Delta_in^(-1/2-eps) ]!
+    # Cross-check: also equals d_z9 log[ (-det_A)^(-1/2) * Delta_in^(-1/2-eps) ].
     omega_check = sp.cancel(sp.diff(-sp.Rational(1, 2) * sp.log(-det_A) + (-sp.Rational(1, 2) - eps) * sp.log(Delta_in), z9))
     assert sp.simplify(omega_eff - omega_check) == 0
 
     # Exact 1D factor multiplying 1/(z9*(z9-r_+)*(z9-r_-)) * u_eps(z9) dz9, where
-    #   u_eps(z9) = [z9*(z9-r_+)*(z9-r_-)/(z9-v4)]^(-eps) !
+    #   u_eps(z9) = [z9*(z9-r_+)*(z9-r_-)/(z9-v4)]^(-eps) .
     # So each numerator N maps to the 1-form:
     #   phi_1D(N) = K_0 * R_N(z9) / (z9 * (z9 - r_+) * (z9 - r_-))
     # with omega_1D = -eps * d_z9 log[ z9*(z9-r_+)*(z9-r_-)/(z9-v4) ]
-    # Shifting into omega_1D makes pure integrands MANIFESTLY dlog 1-forms!
+    # Shifting into omega_1D makes pure integrands MANIFESTLY dlog 1-forms.
     denom_3 = z9 * (z9 - r_p) * (z9 - r_m)
     omega_1D = sp.cancel(-eps * (1 / z9 + 1 / (z9 - r_p) + 1 / (z9 - r_m) - 1 / (z9 - v4)))
     K_0 = sp.cancel(1 / (abs(Gp_val) * abs(c_bm)) * J_xy)
@@ -280,7 +280,7 @@ def eval_ghlp_block_3x3(vs_vals, tr5_val):
     W[31] = sq_sym
 
     # Compute d(Log[W_j]) / d(v_m) evaluated at (vs_vals, tr5_val) (replacing sqrt(Delta) -> tr5_val!)
-    # CAREFUL: d(sqrt(Delta))/dv_m = (dDelta/dv_m) / (2 * tr5_val)!
+    # CAREFUL: d(sqrt(Delta))/dv_m = (dDelta/dv_m) / (2 * tr5_val).
     sub_v = dict(zip(vs_sym, vs_vals))
     dDelta_val = [sp.diff(Delta_sym, vs_sym[m]).subs(sub_v) for m in range(5)]
     dLogW = {}
@@ -359,12 +359,12 @@ def compute_symbolic_1d_de(vs_vals, tr5_val, sign_tr5=1, eps_sym=None):
             forms.append(sp.cancel(mod["K_0_signed"] * tot / mod["denom_3"]))
         return forms
 
-    # First check K_0_signed structure and verify I_60 = v1*v2*v4*z9 has CONSTANT residue at r_+, r_-!
+    # First check K_0_signed structure and verify I_60 = v1*v2*v4*z9 has CONSTANT residue at r_+, r_-.
     forms0 = ghlp_forms_from_model(m_base, vs_vals, sign_tr5 * tr5_val)
     # Remove common eps^4 factor for intersection calculations
     psi_ghlp = [sp.cancel(f / eps**4) for f in forms0]
 
-    # Compute exact 3x3 intersection matrix C_ghlp = <psi_J | psi_K>_{omega_1D}!
+    # Compute exact 3x3 intersection matrix C_ghlp = <psi_J | psi_K>_{omega_1D}.
     C_ghlp = intersection_matrix_1d(omega_1D, psi_ghlp, psi_ghlp, z9)
     print("=== EXACT 3x3 intersection matrix C_ghlp = <I_J | I_K>_{omega_1D} (eps^-4 stripped) ===")
     for i in range(3):
@@ -377,7 +377,7 @@ def compute_symbolic_1d_de(vs_vals, tr5_val, sign_tr5=1, eps_sym=None):
     assert diag == sp.eye(3), f"Dual pairing failed: {diag}"
     print("Verified <I_K | Omega_J>_{omega_1D} == I_3 EXACTLY in eps!")
 
-    # Compute exact 1D residue of psi_60, psi_59, psi_61 at z9 = {0, r_+, r_-, v4, oo}!
+    # Compute exact 1D residue of psi_60, psi_59, psi_61 at z9 = {0, r_+, r_-, v4, oo}.
     poles_1d = [sp.Integer(0), m_base["r_p"], m_base["r_m"], m_base["v4"], sp.oo]
     print("=== Residues of [I_59, I_60, I_61] (eps^4 stripped) on CP^1 \\ {0, r_+, r_-, v4, oo} ===")
     res_table = {}
@@ -392,7 +392,7 @@ def compute_symbolic_1d_de(vs_vals, tr5_val, sign_tr5=1, eps_sym=None):
         print(f"  Res_{plab} (val={pk}): {rv}")
         res_table[plab] = [str(x) for x in rv]
 
-    # Also compute exact decomposition of genuine extra-dim mu-insertions!
+    # Also compute exact decomposition of genuine extra-dim mu-insertions.
     R = m_base["R"]
     mu_dict = {
         "I_pb[mu11]": sp.cancel(m_base["K_0_signed"] * R["mu11"] / denom_3),
@@ -471,7 +471,7 @@ def compute_de_via_dual_numbers(vs_vals, tr5_val, sign_tr5, eps, Omega_ghlp, m_b
         tr5_h = tr5_val + (D1 / (2 * tr5_val)) * h  # exact to O(h^1)!
 
         # Compute Gp, Gp_inv, mu11, mu22, mu12 to O(h^1) cleanly using exact matrix jet:
-        # Gp(h) = G0 + h*G1 => Gp(h)^{-1} = G0^{-1} - h * G0^{-1} G1 G0^{-1} + O(h^2)!
+        # Gp(h) = G0 + h*G1 => Gp(h)^{-1} = G0^{-1} - h * G0^{-1} G1 G0^{-1} + O(h^2).
         Gp_h = sp.Matrix([
             [0, s12 / 2, s13 / 2, s14 / 2],
             [s12 / 2, 0, s23 / 2, s24 / 2],
@@ -522,10 +522,10 @@ def compute_de_via_dual_numbers(vs_vals, tr5_val, sign_tr5, eps, Omega_ghlp, m_b
         # Delta_in = c0 + g^T x* (since A x* + g = 0 => c + 2 g^T x* + x*^T A x* = c + g^T x*!)
         Del0 = sp.cancel(c0.subs(h, 0) + (gv0.T * xs0)[0, 0])
         Del1 = sp.cancel(c0.diff(h) + (gv1.T * xs0 + gv0.T * xs1)[0, 0])
-        # d/dh log(-det A_h) = tr(A0^{-1} A1) !
+        # d/dh log(-det A_h) = tr(A0^{-1} A1) .
         dlog_detA = sp.cancel((A0_inv * A1).trace())
         dlog_Del = sp.cancel(Del1 / Del0)
-        # d/dh log(detG_h) = tr(G0^{-1} G1) !
+        # d/dh log(detG_h) = tr(G0^{-1} G1) .
         dlog_detG = sp.cancel((G0_inv * G1).trace())
 
         # Exact d/dh log of full 1D effective measure:
@@ -535,10 +535,10 @@ def compute_de_via_dual_numbers(vs_vals, tr5_val, sign_tr5, eps, Omega_ghlp, m_b
         )
         # Check: at h=0, R_N(z9; h) = N(z9, x*(h)) (for linear numerators in z10!)
         # For z9*z10, z10, z9, 1 (all degree <= 1 in z10, z11!), exact fiber reduction is JUST
-        # substituting z10 -> xs[0](h), z11 -> xs[1](h)!!
+        # substituting z10 -> xs[0](h), z11 -> xs[1](h).
         # Multiply by the exact h-independent base measure factor (so we compute d/dh[ M(h) * N(h) ] / M(0)!):
-        #   d/dh [ M(h) * N(h) ] / M(0) = d/dh N(h) + (dlog_u_eff) * N(0) !
-        # Where N(h) is the GHLP top-sector polynomial evaluated at z10 = xs0[0] + h*xs1[0]!
+        #   d/dh [ M(h) * N(h) ] / M(0) = d/dh N(h) + (dlog_u_eff) * N(0) .
+        # Where N(h) is the GHLP top-sector polynomial evaluated at z10 = xs0[0] + h*xs1[0].
         sv0 = {v1s: vs_vals[0], v2s: vs_vals[1], v3s: vs_vals[2], v4s: vs_vals[3], v5s: vs_vals[4], SQ: sign_tr5 * tr5_val}
         sv1 = {v1s: (1 if m == 0 else 0), v2s: (1 if m == 1 else 0), v3s: (1 if m == 2 else 0),
                v4s: (1 if m == 3 else 0), v5s: (1 if m == 4 else 0), SQ: sign_tr5 * D1 / (2 * tr5_val)}
@@ -566,17 +566,17 @@ def compute_de_via_dual_numbers(vs_vals, tr5_val, sign_tr5, eps, Omega_ghlp, m_b
 
         # NOTE: In psi_ghlp = K_0_signed * N_J(z9) / denom_3, recall
         #   K_0_signed / denom_3 = |detG|^(-1) * (-det A)^(-1/2) * Delta_in^(-1/2)  (at eps=0!)
-        # up to pure numerical constant! Let's verify ratio M_base(z9) = K_0_signed / denom_3!
+        # up to a common numerical factor, as checked when constructing the model.
         # Since M_base * u_1D = (pure const) * |detG|^(-1) * (-det A)^(-1/2) * Delta_in^(-1/2 - eps),
         # we simply form the covariant derivative on the 1D fiber with omega_1D:
-        #   nabla_m psi_J = (K_0_signed / denom_3) * [ N_J_1 + dlog_u_eff * N_J_0 ] !
+        #   nabla_m psi_J = (K_0_signed / denom_3) * [ N_J_1 + dlog_u_eff * N_J_0 ] .
         M_pref = sp.cancel(m_base["K_0_signed"] / m_base["denom_3"])
         nab_forms = []
         for nm in ("I_59", "I_60", "I_61"):
             N0, N1 = eval_N_jet(nm)
             nab_forms.append(sp.cancel(M_pref * (N1 + dlog_u_eff * N0)))
 
-        # Project nab_forms onto [psi_59, psi_60, psi_61] via <nab_forms | Omega_ghlp>_{omega_1D}!
+        # Project nab_forms onto [psi_59, psi_60, psi_61] via <nab_forms | Omega_ghlp>_{omega_1D}.
         row_mat = intersection_matrix_1d(m_base["omega_1D"], nab_forms, Omega_ghlp, z9)
         dA_list.append(row_mat.applyfunc(sp.cancel))
     return dA_list
@@ -594,7 +594,7 @@ def test_obstruction_and_4d_limit(m_base, sign_tr5=1):
     # (A) Solve mu11 = mu22 = mu12 = 0
     sols_4d = sp.solve([mu11, mu22, mu12], [z9, z10, z11], dict=True)
     assert len(sols_4d) == 4
-    # Jacobian det d(mu11, mu22, mu12)/d(z9, z10, z11) at each 4D cut solution!
+    # Jacobian det d(mu11, mu22, mu12)/d(z9, z10, z11) at each 4D cut solution.
     J_mu = sp.Matrix([mu11, mu22, mu12]).jacobian([z9, z10, z11]).det()
 
     # Load GHLP top-sector expressions
@@ -608,7 +608,7 @@ def test_obstruction_and_4d_limit(m_base, sign_tr5=1):
     for k, sol in enumerate(sols_4d, 1):
         jv = sp.cancel(J_mu.subs(sol))
         assert jv != 0, f"Singular Jacobian at 4D sol {k}"
-        # Evaluate mu11, mu22, mu12, det_mu -> all identically 0!
+        # Evaluate mu11, mu22, mu12, det_mu -> all identically 0.
         assert sp.simplify(mu11.subs(sol)) == 0
         assert sp.simplify(mu22.subs(sol)) == 0
         assert sp.simplify(mu12.subs(sol)) == 0
@@ -636,8 +636,7 @@ def test_obstruction_and_4d_limit(m_base, sign_tr5=1):
             "I59_I60_I61_over_J": [str(x) for x in vals_ghlp],
         })
 
-    # Rank of the 4x3 matrix of 4D cut evaluations of [I_59, I_60, I_61] (with 1/J_mu)!
-    # ALSO check 1D residue limit as eps -> 0!
+    # Rank of the 4x3 matrix of 4D cut evaluations of [I_59, I_60, I_61] (with 1/J_mu).
     M_4x3 = sp.Matrix([[sp.sympify(x) for x in row["I59_I60_I61_over_J"]] for row in cut_evals])
     rank_4x3 = M_4x3.rank()
     assert rank_4x3 == 3
@@ -655,12 +654,12 @@ def test_obstruction_and_4d_limit(m_base, sign_tr5=1):
     print("  1D effective residues of I_pb[det_mu] at {0, r_+, r_-, v4}:", res_det_at_4d)
     assert res_det_at_4d["0"] == "0" and res_det_at_4d["r_+"] == "0" and res_det_at_4d["r_-"] == "0"
 
-    # (B) Check exact monodromy factors of u = det(mu)^(-3/2 - eps) and u_eff(z9)!
+    # (B) Check exact monodromy factors of u = det(mu)^(-3/2 - eps) and u_eff(z9).
     # Around det(mu) = 0: exp(2*pi*i*(-3/2 - eps)) = -exp(-2*pi*i*eps).
     # Around z9 = {0, r_+, r_-}: exp(2*pi*i*(-1 - eps)) = exp(-2*pi*i*eps).
     # Around z9 = v4: exp(2*pi*i*(+eps)) = exp(+2*pi*i*eps).
     # Around z9 = oo: exp(2*pi*i*(+1 + 2*eps)) = exp(+4*pi*i*eps) (since 1D 1-form dz9 = -dw/w^2, u_eff ~ z9^(-3-2eps) = w^(3+2eps), * w^(-2) = w^(1+2eps)!).
-    # Check: product of all monodromies on CP^1 = exp(-6*pi*i*eps + 2*pi*i*eps + 4*pi*i*eps) = 1!
+    # Check: product of all monodromies on CP^1 = exp(-6*pi*i*eps + 2*pi*i*eps + 4*pi*i*eps) = 1.
     return {
         "n_4d_cut_sols": len(sols_4d),
         "rank_4x3_I59_60_61": int(rank_4x3),
@@ -678,7 +677,7 @@ def test_obstruction_and_4d_limit(m_base, sign_tr5=1):
 
 
 def main():
-    # Run primary check on Seed 1 (strict Euclidean, all v_i < 0, Delta > 0, rational tr5 = -162/7)!
+    # Run primary check on Seed 1 (strict Euclidean, all v_i < 0, Delta > 0, rational tr5 = -162/7).
     all_out = {}
     for seed in [1, 0, 2]:
         vs, Delta, tr5 = make_5pt_point(seed)

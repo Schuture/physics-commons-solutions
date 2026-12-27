@@ -132,7 +132,7 @@ def check_dual_pairing_and_de(info):
         for j in range(2):
             print(f"  C[{i+1},{j+1}] = {sp.factor(C_2x2[i, j])}")
 
-    # Cross-check against critical-point localization!
+    # Cross-check against critical-point localization.
     # Cross-check against critical-point localization at exact rational-sqrt points
     # (s=1, t=2 => sqrt(9s^2+8st) = 5; s=1, t=5 => sqrt(49) = 7; s=2, t=9 => sqrt(180) skip -> s=3, t=27/8!)
     diff_loc = sp.zeros(2, 2)
@@ -167,8 +167,8 @@ def check_dual_pairing_and_de(info):
     assert diff_loc == sp.zeros(2, 2), f"Localization mismatch: {diff_loc}"
     print("C_2x2 - C_loc (exact at 3 rational points) = 0!")
 
-    # Check symmetry: psi_3 = s/(z8*Q) (i.e. z9 numerator) equals psi_2 in H^2(X_db, nabla_w)!
-    # Compute <psi_3 - psi_2 | psi_K> = 0!
+    # Check symmetry: psi_3 = s/(z8*Q) (i.e. z9 numerator) equals psi_2 in H^2(X_db, nabla_w).
+    # Compute <psi_3 - psi_2 | psi_K> = 0.
     M_sym_check = intersection_matrix_multivar(
         [w_red_8, w_red_9], [z8, z9], [e1_red], [e1_red], [psi3 - psi2], [psi1, psi2]
     )
@@ -182,14 +182,14 @@ def check_dual_pairing_and_de(info):
     print("Explicit dual D-dim cocycles Omega_J (so <psi_K | Omega_J> = delta_KJ):")
     for j in range(2):
         print(f"  Omega_{j+1} = {sp.factor(Omega[j])}")
-    # Verify diagonal pairing explicitly!
+    # Verify diagonal pairing explicitly.
     diag = intersection_matrix_multivar(
         [w_red_8, w_red_9], [z8, z9], [e1_red], [e1_red], [psi1, psi2], Omega
     )
     assert diag == sp.eye(2), f"Diagonal pairing failed: {diag}"
     print("Verified <psi_K | Omega_J> == I_2 for generic s, t, eps.")
 
-    # Check exact 2x2 DE matrix wrt s and t directly from Baikov twisted cohomology!
+    # Check exact 2x2 DE matrix wrt s and t directly from Baikov twisted cohomology.
     # Recall full prefactor in U_db: (t*(s+t))^eps * (z8*z9*Q)^(-eps) * psi_K
     # (the factor s^(-1) is already absorbed into psi_1 = s*t/(z8*z9*Q) and psi_2 = s/(z9*Q)!)
     log_U_pref = eps * sp.log(t * (s + t))
@@ -212,7 +212,7 @@ def check_dual_pairing_and_de(info):
     print("=== 2x2 DE matrix d[f1, f2]/dt = At * [f1, f2] ===")
     print("At =", At)
 
-    # Check whether As, At are strictly proportional to eps!
+    # Check whether As, At are strictly proportional to eps.
     As_over_eps = As.applyfunc(lambda e: sp.factor(e / eps))
     At_over_eps = At.applyfunc(lambda e: sp.factor(e / eps))
     is_eps_form = all(eps not in e.free_symbols for e in As_over_eps) and all(
@@ -221,8 +221,7 @@ def check_dual_pairing_and_de(info):
     print("Is [psi1, psi2] STRICTLY canonical eps-form?", is_eps_form)
 
     # If not, test linear shift f2 -> f2 + c * f1 (recall Henn 1304.1806 eq. (7)!)
-    # Actually compare with exact dlog(s), dlog(t), dlog(s+t) coefficients:
-    # Let's extract the exact matrix A_tilde = a_s log(s) + a_t log(t) + a_u log(s+t)!
+    # Extract coefficients of dlog(s), dlog(t), dlog(s+t).
     def fit_dlog(Ms, Mt):
         # Solve Ms = a_s/s + a_u/(s+t), Mt = a_t/t + a_u/(s+t)
         a_s = sp.zeros(2, 2)
@@ -262,13 +261,10 @@ def check_dual_pairing_and_de(info):
     else:
         a_s = a_t = a_u = None
 
-    # Now compute exact decomposition of EXTRA-DIM mu_tilde insertions in terms of [f1, f2]!
-    #   mu_tilde_11, mu_tilde_22, mu_tilde_12, det(mu_tilde)
-    # Using exact pairing <psi(N) | Omega_J>_w!
+    # Project the four insertions on the seven-propagator cut. Multiply
+    # by s^2 for mass dimension two and by s for mass dimension four to
+    # match the -4*eps dimension of the two stripped basis elements.
     mu11, mu22, mu12, det_mu = info["mu11"], info["mu22"], info["mu12"], info["det_mu"]
-    # Normalize to be dimensionless (same mass dim as f1 = s^2*t*I[1] and f2 = s^2*I[z8]):
-    #   mu_ab has dim 2 -> multiply by s^2 (same as z8!)
-    #   det(mu_tilde) has dim 4 -> multiply by s (same as s*det_mu -> dim 6? Wait: I[1] has dim -6-4eps, so s*I[det_mu] has dim -4-4eps! Wait: I[det_mu] has dim 4-6-4eps = -2-4eps, so s*I[det_mu] has dim -4eps!)
     mu_forms = {
         "s^2*I[mu_tilde_11]": s * mu11 / (z8 * z9 * Q),
         "s^2*I[mu_tilde_22]": s * mu22 / (z8 * z9 * Q),
@@ -287,11 +283,8 @@ def check_dual_pairing_and_de(info):
         print(f"  {label} = ({c1}) * (s^2 t I[1]) + ({c2}) * (s^2 I[z8])")
         mu_decomp[label] = {"coeff_f1": str(c1), "coeff_f2": str(c2)}
 
-    # Check exact pure UT normalization for I[det(mu_tilde)]!
-    # Notice if s*I[det(mu_tilde)] = c1*(s^2*t*I[1]) + c2*(s^2*I[z8]), check what happens as eps -> 0!
-    # In our twist: det(mu_tilde) = -z8*z9*Q / (4*t*(s+t)) -> multiplying (z8*z9*Q)^(-1-eps) by det(mu_tilde)
-    # gives -(1/(4*t*(s+t))) * (z8*z9*Q)^(-eps), which IS a regular form at z8=0, z9=0, Q=0!
-    # Therefore EVERY local 4D residue at z8=0, z9=0, Q=0 annihilates it identically!
+    # The stripped determinant representative has a constant coefficient.
+    # Its four ordered residues are tested in check_scaling_and_residues.
     return {
         "crit_pts": [[str(a), str(b)] for a, b in crit],
         "C_2x2": [[str(sp.factor(C_2x2[i, j])) for j in range(2)] for i in range(2)],
@@ -359,12 +352,12 @@ def check_scaling_and_residues(res_2x2):
     # Also check LS4: (z8=0, z9=-t)
     ls4 = [iterated_res(f, z8, 0, z9, -t) for f in (psi1, psi2, psi_det)]
     C_2x2 = res_2x2["C_2x2_raw"]
-    # Recall <psi_K | Omega_J> = delta_KJ, and C_2x2 ~ O(1/eps^2)!
-    # Multiply C_2x2 by eps^2 and take eps -> 0!
+    # Recall <psi_K | Omega_J> = delta_KJ, and C_2x2 ~ O(1/eps^2).
+    # Multiply C_2x2 by eps^2 and take eps -> 0.
     eps2_C_lim = C_2x2.applyfunc(lambda e: sp.simplify((eps**2 * e).subs(eps, 0)))
     print("=== Leading 1/eps^2 limit of C_2x2 = <psi_J | psi_K>_w ===")
     print("  lim_{eps->0} eps^2 C_2x2 =", eps2_C_lim.tolist())
-    # Compare with LS1 = Res_{z8=0, z9=0} and LS2 = Res_{z8=oo, z9=s}!
+    # Compare with LS1 = Res_{z8=0, z9=0} and LS2 = Res_{z8=oo, z9=s}.
     print("  4D LS1 (z8=0, z9=0)  [psi1, psi2, det_mu] =", ls1)
     print("  4D LS2 (z8=oo, z9=s) [psi1, psi2, det_mu] =", ls2)
     print("  4D LS3 (z9=0, z8=-t) [psi1, psi2, det_mu] =", ls3)

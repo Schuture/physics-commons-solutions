@@ -1,6 +1,6 @@
 {
   "verdict": "partial",
-  "claim": "Sectorwise logarithmic dual cocycles project normalized canonical master classes on selected planar two-loop maximal cuts in D=4-2*eps, modulo lower-propagator terms. The four-point double box has C=eps^(-2)*[[3,-1],[-1,0]]. On the known one-variable five-point pentabox cut the GHLP 59-61 block has C=(32/eps)*[[1,0,-1],[0,-16,0],[-1,0,-3]]. The reduced representatives and mu identities are checked symbolically. For this reduced curve only, at fixed kinematics and generic eps, closed regularized intervals combined with the inverse period matrix give unit periods on the three stripped representatives. This is period-dependent duality. The other blocks (37-38, 52-53, 56-58) have intersection checks at the stated points. Monodromy obstructs individual tori with nontrivial winding multiplier, and stripped simple-pole evaluations at transverse 4D zeros annihilate the mu ideal.",
+  "claim": "Sectorwise logarithmic dual cocycles project normalized canonical master classes on selected planar two-loop maximal cuts in D=4-2*eps, modulo lower-propagator terms. The four-point double box has C=eps^(-2)*[[3,-1],[-1,0]]. On the known one-variable five-point pentabox cut the GHLP 59-61 block has C=(32/eps)*[[1,0,-1],[0,-16,0],[-1,0,-3]]. The reduced representatives, mu identities and homogeneous pentabox differential equation are checked symbolically. For this reduced curve only, at fixed kinematics and generic eps, closed regularized intervals combined with the inverse period matrix give unit periods on the three stripped representatives. This is period-dependent duality. The other blocks (37-38, 52-53, 56-58) have intersection checks at the stated points. Monodromy obstructs individual tori with nontrivial winding multiplier, and stripped simple-pole evaluations at transverse 4D zeros annihilate the mu ideal.",
   "still_open": "Lift the reduced paths to regulated unitarity contours in the unreduced variables, construct contour duals for the other sectors, separate lower-propagator terms in full relative cohomology, handle the remaining five-point sectors, project a full regulated MHV integrand, recover the specific four-dimensional prescriptive numerators and contours, and treat n>=6. Cut equations alone do not fix the full Laurent boundary data.",
   "closest_prior_result": "Frellesvig et al., arXiv:1901.11510v2, Sec. 15.1 (15.2-15.12) already give the one-variable massless planar pentabox maximal cut with three masters and the same punctures and powers. Appendix B.2 (B.16-B.19) reduces three variables to one. Their legs are (4,5,1,2,3) in our labels and their z=-z9. We apply the reduction to the canonical forms from Gehrmann, Henn and Lo Presti, arXiv:1807.09812, giving the intersection matrix, dual dlog cocycles, mu-insertion identities and period-normalized paths on that reduced cut. The platform record also includes the 4D prescriptive construction arXiv:2610.10672 and D-dimensional cut sums arXiv:2606.28052.",
   "sources": [
@@ -17,8 +17,8 @@
     "https://arxiv.org/abs/2612.39333"
   ],
   "searches": "Targeted comparison of arXiv:1901.11510v2 Sec. 15.1 and Appendix B.2 with the cut conventions and GHLP ancillary data. The references are context for this partial result, without a claim of exhaustiveness.",
-  "verification": "Run bash run_all.sh in the materials folder. 08_pentabox_match.py checks the relabelling and the Gram and canonical-form identities modulo SQ^2-Delta_5. 03_five_point_pentabox.py compares 135 differential-equation entries at seeds 0, 1, 2, keeping eps symbolic. 09_closed_paths.py checks the three closed boundaries, det(lim eps*Pi)=-2048 and the normalized integrals against independent complex contour integration. At eps=1/7 and 1/7+i/20 the largest absolute errors in the duality matrix at 80 nodes and radius fraction 1/4 are 1.04e-29 and 1.03e-29, respectively.",
-  "weakest_step": "Period duality is constructed on the reduced pentabox curve with weights depending on master periods. It provides no explicit unreduced unitarity contours. The 4D checks concern residues and counts only. Kinematic samples verify the DE comparisons in Secs. 5.3 and 6, including numerical localization for 56-58 at two points.",
+  "verification": "Run bash run_all.sh in the materials folder. 08_pentabox_match.py checks the relabelling and the Gram and canonical-form identities modulo SQ^2-Delta_5. It compares all nine entries of the moving-puncture connection with GHLP in the dlog W alphabet. 03_five_point_pentabox.py compares 135 differential-equation entries at seeds 0, 1, 2, keeping eps symbolic. 09_closed_paths.py checks the three closed boundaries, det(lim eps*Pi)=-2048 and the normalized integrals against independent complex contour integration. At eps=1/7 and 1/7+i/20 the largest absolute errors in the duality matrix at 80 nodes and radius fraction 1/4 are 1.04e-29 and 1.03e-29, respectively.",
+  "weakest_step": "Period duality is constructed on the reduced pentabox curve with weights depending on master periods. It provides no explicit unreduced unitarity contours. The 4D checks concern residues and counts only. The additional subsector comparisons in Sec. 6 are at sample kinematics, including numerical localization for 56-58 at two points.",
   "pentabox": {
     "scope": "Reduced maximal cut on the sphere minus {0, r+, r-, v4, infinity}. Generic nonresonant exponents and distinct punctures. Common eps^4 stripped from the canonical cut forms.",
     "normalization": "q=A*z9^2+B*z9+C_q, r+/-=(-B +/- SQ)/(2*A), SQ^2=Delta_5, mu11=-v1*v2*q/Delta_5. With M3=(-3*I59+I61)/4 and GHLP eps^4 restored, eps^4*(2*eps-1)*SQ*I_D[det(mu)]=(2*eps+1)*M3 and eps^5*(2*eps-1)*SQ*I_(D+2)[1]=2*M3.",
@@ -64,6 +64,29 @@
       "exp(2*pi*i*eps)",
       "exp(4*pi*i*eps)"
     ],
-    "contour_convention": "T_i joins consecutive punctures in path order (v4,r+,0,r-) with positive circles at its left and right endpoints weighted by 1/(m_left-1), -1/(m_right-1). Each circle starts on the truncated interval with its loading. Pi[i,K]=integral(T_i,u*psi_K). Gamma_J=sum_i (Pi^-1)[J,i]*T_i. Unit periods hold where Pi is invertible. No single puncture loop is used as a dual."
+    "contour_convention": "T_i joins consecutive punctures in path order (v4,r+,0,r-) with positive circles at its left and right endpoints weighted by 1/(m_left-1), -1/(m_right-1). Each circle starts on the truncated interval with its loading. Pi[i,K]=integral(T_i,u*psi_K). Gamma_J=sum_i (Pi^-1)[J,i]*T_i. Unit periods hold where Pi is invertible. No single puncture loop is used as a dual. The root-loop difference closes for a common base point and initial loading, and in the upper-detour example selects 60 only to leading order in eps.",
+    "period_check": {
+      "weights": "Rows of Pi^-1 in column order T0,T1,T2. All paths carry the interval-specific loading of Sec. 5.2.",
+      "limit_eps_times_Pi": [
+        [
+          -4,
+          -16,
+          4
+        ],
+        [
+          -4,
+          16,
+          -12
+        ],
+        [
+          4,
+          16,
+          12
+        ]
+      ],
+      "limit_determinant": -2048,
+      "common_base_example": "With an upper detour past zero the normalized difference -(L_plus-L_minus)/(64*pi*i) has Im(period on psi_59) = pi*eps/8 + O(eps^2) in the stated real chamber. At v=(-3.1,-8.9,-3.5,-6.1,-0.45), eps=1/7, the period is about 0.0269344+0.0716546i.",
+      "data": "out_09_closed_paths.json"
+    }
   }
 }

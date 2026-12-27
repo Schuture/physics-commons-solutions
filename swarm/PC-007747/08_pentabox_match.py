@@ -85,6 +85,10 @@ def check_gram(P):
         [v2-v4-v5,v5-v2-v3,v3,0],
     ])
     check_zero(T.det()-Delta)
+    # The cyclic expression for the discriminant in GHLP (2.3).
+    gram_ghlp = ((v1*v2+v2*v3-v3*v4+v4*v5-v5*v1)**2
+                 - 4*v1*v2*v3*(v2-v4-v5))
+    check_zero(gram_ghlp-Delta)
     U = sp.Matrix([[0,-v1,v1-v4,v4-z],[-x,x-y-v1,y+v1-v4,v4]])
     # The Schur complement of T in the doubled six-vector Gram matrix
     # is -2 mu. Thus det(G6_doubled) = 4 Delta det(mu).
@@ -135,15 +139,24 @@ def check_gram(P):
 def check_ghlp(center, m, mean12, mean_det, pref):
     coeff = json.loads((HERE/"ref_data/ghlp_pentabox_top.json").read_text())["top_coeffs"]
     syms = {str(a):a for a in (v1,v2,v3,v4,v5,eps,S)}
+    # Compact numerators in Sec. 5.2 before any fiber integration.
+    V = v1*v2*v4
+    common = v1*v5-v2*v3+v3*v4-v4*v5
+    compact = {
+        "I_59": V/S*((v1-v3-v4)*z*x+z*(common+v1*v2)/4),
+        "I_60": V*z,
+        "I_61": V/S*(v3*(v4-z)*x+z*(common-v1*v2)/4),
+    }
     forms = []
     for name in ("I_59", "I_60", "I_61"):
-        reduced_num = 0
+        numerator = 0
         for label, value in coeff[name].items():
             indices = label.split("_")[1:]
             assert indices[:8]==["1"]*8 and len(indices)==11
-            isp = {"m1_m1_0": z*center[0], "m1_0_0": z, "0_m1_0": center[0]}
-            reduced_num += sp.sympify(value, locals=syms)*isp["_".join(indices[8:])]
-        forms.append(pref*reduced_num/eps**4)
+            isp = {"m1_m1_0": z*x, "m1_0_0": z, "0_m1_0": x}
+            numerator += sp.sympify(value, locals=syms)*isp["_".join(indices[8:])]
+        check_zero(numerator/eps**4-compact[name])
+        forms.append(pref*numerator.subs(x,center[0])/eps**4)
     # Compare rational one-forms before any cohomological projection.
     e59 = 4*q.diff(z)/q - 8/(z-v4)
     e60 = -16*S/q
@@ -248,6 +261,7 @@ def main():
         "det_A_in":"v4*z9*(z9-v4)*mu11/(4*Delta)",
         "Delta_in":"v4*z9*mu11/(4*(z9-v4))",
         "rational_measure_factor":"16/(SQ*v4*z9*mu11)",
+        "GHLP_compact_numerator_differences":["0","0","0"],
         "GHLP_reduced_form_differences":["0","0","0"],
         "insertion_cohomology_differences":{"mu11":"0","mu12":"0","det_mu":"0","shifted_scalar":"0"},
         "normalization":"eps^4*(2*eps-1)*SQ*I_D[det_mu]=(2*eps+1)*M3; eps^5*(2*eps-1)*SQ*I_(D+2)[1]=2*M3"

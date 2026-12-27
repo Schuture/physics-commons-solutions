@@ -1,7 +1,7 @@
 {
   "status": "ALL_PASS",
-  "pentabox_universal_symbolic": {
-    "C_ghlp_universal": [
+  "pentabox_symbolic": {
+    "C_ghlp": [
       [
         "32/eps",
         "0",
@@ -38,7 +38,7 @@
         "1/16"
       ]
     ],
-    "C_mu_basis_universal": [
+    "C_mu_basis": [
       [
         "-512/eps",
         "0",
@@ -80,12 +80,12 @@
       "-1/4",
       "0"
     ],
-    "universal_projector_simple_pole": [
+    "projector_simple_pole": [
       "(cm - cp)/32",
       "-(2*c0 - cm - cp)/8",
       "(c0 + cv)/4"
     ],
-    "universal_projector_dlog_oo_reg": [
+    "projector_dlog_oo_reg": [
       "(cm - cp)/32",
       "-(2*c0 - cm - cp)/8",
       "-(cm + cp)/4"
@@ -97,8 +97,8 @@
     ],
     "normalization_checks": "See 08_pentabox_match.py for the measure and mu identities."
   },
-  "pentagon_bubble_universal_symbolic": {
-    "C_universal_str": [
+  "pentagon_bubble_symbolic": {
+    "C_str": [
       [
         "-3/(2*eps)",
         "0"

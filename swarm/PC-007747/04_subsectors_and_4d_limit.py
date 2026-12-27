@@ -25,7 +25,7 @@ def make_5pt_point(seed=1):
         lams = [(1, 0), (0, 1), (1, 2), (2, 3), (3, 1)]
         tils_123 = [(1, 1), (2, -1), (1, 4)]
     elif seed == 3:
-        # Fully generic point where NO planar letter W_1..W_30 vanishes!
+        # Fully generic point where NO planar letter W_1..W_30 vanishes.
         lams = [(1, 0), (0, 1), (1, 3), (3, 2), (2, 5)]
         tils_123 = [(1, 2), (3, -1), (2, 1)]
     else:
@@ -127,7 +127,7 @@ def solve_pentagon_bubble_37_38(vs_vals, tr5_val):
     """
     Sector (1,1,1,1,0,0,1,1): masters [I_37, I_38] from 1807.09812!
     Integrals: G[2, {1,1,1,1,0,0,2,1,a9,0,0}].
-    Bubble loop k2 integrates out to (-z9)^(-1 - eps), where z9 = -(k1 + p1234)^2!
+    Bubble loop k2 gives a factor proportional to z9^(-1 - eps), where z9 = -(k1 + p1234)^2!
     Outer pentagon loop k1 (z1=z2=z3=z4=0) has twist:
       |Gp|^(1/2+eps) * (|Gp| * mu11(z9))^(-1-eps) * z9^(-1-eps)
       = |Gp|^(-1/2) * mu11(z9)^(-1-eps) * z9^(-1-eps)
@@ -185,7 +185,7 @@ def solve_pentagon_bubble_37_38(vs_vals, tr5_val):
         return sp.cancel(tot)
 
     psi = [sp.cancel(K_0 * ghlp_num(nm, sv0) / denom_3) for nm in ("I_37", "I_38")]
-    # Check residues at {0, r_+, r_-, oo}!
+    # Check residues at {0, r_+, r_-, oo}.
     res_tbl = {}
     for lab, pt in [("0", 0), ("r_+", r_p), ("r_-", r_m), ("oo", sp.oo)]:
         rv = []
@@ -206,7 +206,7 @@ def solve_pentagon_bubble_37_38(vs_vals, tr5_val):
     pf_mu11 = sp.cancel(K_0 * mu11_0 / denom_3)
     mu11_co = intersection_matrix_1d(omega_1D, [pf_mu11], Om, z9)
 
-    # Compute exact 2x2 DE along v_1..v_5 via dual numbers!
+    # Compute exact 2x2 DE along v_1..v_5 via dual numbers.
     Delta_sym = (
         v1s**2 * (v2s - v5s)**2 + (v2s * v3s + v4s * (-v3s + v5s))**2
         + 2 * v1s * (-(v2s**2 * v3s) + v4s * (v3s - v5s) * v5s + v2s * (v4s * v5s + v3s * (v4s + v5s)))
@@ -273,28 +273,22 @@ def solve_pentagon_bubble_37_38(vs_vals, tr5_val):
 
 def solve_1m_dbox_52_53(vs_vals, tr5_val):
     """
-    Sector (1,1,0,1,1,1,1,1): masters [I_52, I_53] (2 masters, NO sqrt(Delta)!).
-    Massive leg p_{23} (mass^2 = v2) on top edge of left loop!
-    Propagators cut: z1=z2=z4=z5=z6=z7=z8=0 (7 propagators!).
-    ISPs: z3, z9, z10, z11 (4 ISPs; loop k1 has 3 props z1,z2,z4 -> 1-mass triangle;
-    loop k2 has 3 props z5,z6,z7 -> 1-mass triangle; shared rung z8!).
-    EVEN BETTER: this is a 4-pt 1-mass double-box with external momenta (p1, p2+p3, p4, p5),
-    mandels: S = (p1+p23)^2 = v4, T = (p23+p4)^2 = v5, M^2 = p23^2 = v2!
-      p1^2 = 0, p23^2 = v2, p4^2 = 0, p5^2 = 0, S = v4, T = v5, U = v2 - v4 - v5 (= s14 = W_19!)!
-      And look at Atilde_W rows 52-53: ONLY W_4 = v4, W_5 = v5, W_14 = v4 - v2, W_19 = v2 - v4 - v5!!
-    So in the 3-momentum frame E=3 (p1, p23, p4) with D = 4 - 2*eps:
-      gamma = (D - L - E - 1)/2 = -1 - eps, and 2 ISPs (z9, z10)!
+    In sector (1,1,0,1,1,1,1,1) join p2 and p3 into one leg.
+    This gives the four-point one-mass double box with external momenta
+    (p1,p2+p3,p4,p5), S=v4, T=v5, M^2=v2. Work in the rank-3 external
+    frame, with two remaining variables z9 and z10. The letters in
+    rows and columns 52-53 are W4, W5, W14 and W19.
     """
     eps, z9, z10 = sp.symbols("eps z9 z10")
     v1, v2, v3, v4, v5 = vs_vals
     S, T, M2 = v4, v5, v2  # s123 = v4, (p23+p4)^2 = s51 = v5, p23^2 = v2!
-    # Check: (p1+p23)^2 = s123 = v4; (p23+p4)^2 = (p1+p5)^2 = v5; (p1+p4)^2 = s14 = v2 - v4 - v5!
+    # Check: (p1+p23)^2 = s123 = v4; (p23+p4)^2 = (p1+p5)^2 = v5; (p1+p4)^2 = s14 = v2 - v4 - v5.
     # Propagators:
     #   z1 = -k1^2, z2 = -(k1+p1)^2, z4 = -(k1+p1+p23)^2
     #   z5 = -k2^2, z6 = -(k2+p1+p23)^2, z7 = -(k2+p1+p23+p4)^2
     #   z8 = -(k1-k2)^2
     #   z9 = -(k1+p1+p23+p4)^2 = -(k1-p5)^2,  z10 = -(k2+p1)^2
-    # Notice I_52 = eps^4 * v4^2 * v5 * G[1], I_53 = eps^4 * v4^2 * G[z10] (pure 2-ISP 4-pt 1m double-box!)!
+    # Notice I_52 = eps^4 * v4^2 * v5 * G[1], I_53 = eps^4 * v4^2 * G[z10] (pure 2-ISP 4-pt 1m double-box!).
     def build_1m(Sv, Tv, M2v):
         z1, z2, z4, z5, z6, z7, z8 = sp.symbols("z1 z2 z4 z5 z6 z7 z8")
         sub0 = {z1: 0, z2: 0, z4: 0, z5: 0, z6: 0, z7: 0, z8: 0}
@@ -320,11 +314,11 @@ def solve_1m_dbox_52_53(vs_vals, tr5_val):
         return Gp.det(), sp.factor(G5.det())
 
     G3_0, B0 = build_1m(S, T, M2)
-    # Check factorization of B0: B0 = (S / 16) * z9 * z10 * Q(z9, z10)!
+    # Check factorization of B0: B0 = (S / 16) * z9 * z10 * Q(z9, z10).
     Q = sp.cancel(16 * B0 / (S * z9 * z10))
     print(f"[52,53] 1m-dbox B0 = (S/16) * z9 * z10 * ({Q})")
     assert sp.cancel(Q-(z9*z10+(M2-S)*z9-S*z10-S*T)) == 0
-    # Check exact U_1m = |G3|^eps * (S * z9 * z10 * Q)^(-1-eps) = (|G3|/S)^eps * (1/S) * (z9*z10*Q)^(-1-eps)!
+    # Check exact U_1m = |G3|^eps * (S * z9 * z10 * Q)^(-1-eps) = (|G3|/S)^eps * (1/S) * (z9*z10*Q)^(-1-eps).
     # With I_52 = v4^2 * v5 * I[1] -> psi_52 = S * T / (z9 * z10 * Q)
     #      I_53 = v4^2 * I[z10]     -> psi_53 = S / (z9 * Q)
     psi = [sp.cancel(S * T / (z9 * z10 * Q)), sp.cancel(S / (z9 * Q))]
@@ -335,9 +329,10 @@ def solve_1m_dbox_52_53(vs_vals, tr5_val):
     C_inv = C.inv().applyfunc(sp.cancel)
     Om = [sp.cancel(sum(C_inv[l, j] * psi[l] for l in range(2))) for j in range(2)]
     assert intersection_matrix_multivar([w9, w10], [z9, z10], [e1], [e1], psi, Om) == sp.eye(2)
-    print(f"[52,53] C_2x2 = {C.tolist()} (kinematic-independent!)")
+    assert (eps**2*C).applyfunc(sp.cancel) == sp.Matrix([[3,-1],[-1,0]])
+    print(f"[52,53] C_2x2 at seed 3 = {C.tolist()}")
 
-    # Compute exact DE wrt S=v4, T=v5, M2=v2 (keeping v1, v3 zero!)
+    # Compute exact DE wrt S=v4, T=v5, M2=v2. The v1 and v3 derivatives vanish.
     h = sp.Symbol("h_d")
     dA_baikov = [sp.zeros(2, 2) for _ in range(5)]
     dir_map = [(3, "S"), (4, "T"), (1, "M2")]  # v4=S, v5=T, v2=M2
@@ -356,7 +351,7 @@ def solve_1m_dbox_52_53(vs_vals, tr5_val):
         # N_1 = S^2 * T, N_2 = S^2 * z10 -> d/dh N_K / N_K:
         dlog_N1 = sp.cancel(sp.diff(Sv**2 * Tv, h).subs(h, 0) / (S**2 * T))
         dlog_N2 = sp.cancel(sp.diff(Sv**2, h).subs(h, 0) / (S**2))
-        # Divide by 1/S * (z9*z10*Q)^(-1) -> matches psi!
+        # Divide by 1/S * (z9*z10*Q)^(-1) -> matches psi.
         nab = [
             sp.cancel(psi[0] * (dlog_N1 + dlog_u)),
             sp.cancel(psi[1] * (dlog_N2 + dlog_u)),
@@ -389,7 +384,7 @@ def solve_1m_dbox_56_57_58(vs_vals, tr5_val):
     sign_tr5 = 1 if tr5_val > 0 else -1
     SQ_val = sign_tr5 * tr5_val
 
-    # Set up exact (z4, z9, z10, z11) Gram matrix on z1=z2=z3=z5=z6=z7=z8=0!
+    # Set up exact (z4, z9, z10, z11) Gram matrix on z1=z2=z3=z5=z6=z7=z8=0.
     s12, s23, s34, s45, s51 = v1, v2, v3, v4, v5
     s13 = v4 - v1 - v2; s24 = v5 - v2 - v3; s14 = v2 - v4 - v5; s123 = v4
     Gp = sp.Matrix([
@@ -399,8 +394,8 @@ def solve_1m_dbox_56_57_58(vs_vals, tr5_val):
         [s14 / 2, s24 / 2, s34 / 2, 0],
     ])
     Gp_inv = Gp.inv()
-    # Notice z1=z2=z3=0 => k1.p1 = 0, k1.p2 = -s12/2, k1.p3 = (-z4 + s12 - s123)/2, k1.p4 = (-z9 + z4 + s123)/2!
-    # Check: k1.p1 + k1.p2 + k1.p3 + k1.p4 = -z9/2 = k1.(-p5) => -(k1-p5)^2 = z9! Exact!
+    # Notice z1=z2=z3=0 => k1.p1 = 0, k1.p2 = -s12/2, k1.p3 = (-z4 + s12 - s123)/2, k1.p4 = (-z9 + z4 + s123)/2.
+    # Check: k1.p1 + k1.p2 + k1.p3 + k1.p4 = -z9/2 = k1.(-p5) => -(k1-p5)^2 = z9! Exact.
     u1 = sp.Matrix([sp.Integer(0), -s12 / 2, (-z4 + s12 - s123) / 2, (-z9 + z4 + s123) / 2])
     u2 = sp.Matrix([-z10 / 2, (-z11 + z10 - s12) / 2, (z11 + s12 - s123) / 2, s123 / 2])
     mu11 = sp.expand((u1.T * Gp_inv * u1)[0, 0])
@@ -408,7 +403,7 @@ def solve_1m_dbox_56_57_58(vs_vals, tr5_val):
     mu12 = sp.expand((u1.T * Gp_inv * u2)[0, 0])
     det_mu = sp.expand(mu11 * mu22 - mu12**2)
 
-    # Inner 2D fiber (z10, z11) is quadratic!
+    # Inner 2D fiber (z10, z11) is quadratic.
     p_in = sp.Poly(det_mu, z10, z11)
     A_in = sp.Matrix([[p_in.coeff_monomial(z10**2), p_in.coeff_monomial(z10 * z11) / 2],
                       [p_in.coeff_monomial(z10 * z11) / 2, p_in.coeff_monomial(z11**2)]])
@@ -426,7 +421,6 @@ def solve_1m_dbox_56_57_58(vs_vals, tr5_val):
     c4 = p_mu11.coeff_monomial(1)
     disc_z4 = sp.factor(b4**2 - 4 * a4 * c4)
     print("[56,57,58] disc_{z4}(mu11) =", disc_z4)
-    # Check D_q = -4*det_A / (b * mu11) — in fact look at factors of Delta_in directly!
     return {
         "det_A_z4_z9": str(det_A),
         "Delta_in_z4_z9": str(Delta_in),

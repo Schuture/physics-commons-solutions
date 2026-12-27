@@ -16,7 +16,7 @@ None
 
 On the indicated cuts in $D=4-2\epsilon$, the normalized forms and their dual logarithmic cocycles satisfy $\langle\psi_K\mid\Omega_J\rangle_\omega=\delta_{KJ}$. For the four-point double box the matrix is $\epsilon^{-2}[[3,-1],[-1,0]]$.
 
-[Frellesvig et al., arXiv:1901.11510, §15.1 and Appendix B.2](https://arxiv.org/abs/1901.11510) obtained the one-variable planar pentabox cut with three masters and the reduction from three variables. For the canonical masters $I_{59},I_{60},I_{61}$ of [Gehrmann, Henn and Lo Presti](https://arxiv.org/abs/1807.09812), the reduced intersection matrix is $(32/\epsilon)[[1,0,-1],[0,-16,0],[-1,0,-3]]$. Section 5 gives the dual cocycles, extra-dimensional insertion identities and closed paths. The paths are regularized between punctures and combined using the inverse period matrix at fixed kinematics and generic regulator. This period normalization depends on the masters.
+[Frellesvig et al., arXiv:1901.11510, §15.1 and Appendix B.2](https://arxiv.org/abs/1901.11510) obtained the one-variable planar pentabox cut with three masters and the reduction from three variables. For the canonical masters $I_{59},I_{60},I_{61}$ of [Gehrmann, Henn and Lo Presti](https://arxiv.org/abs/1807.09812), the reduced intersection matrix is $(32/\epsilon)[[1,0,-1],[0,-16,0],[-1,0,-3]]$. Section 5 gives the dual cocycles, extra-dimensional insertion identities and closed paths on the reduced curve. Individual puncture loops have a nonzero twisted boundary for generic $\epsilon$. We regularize the paths between punctures and combine them using the inverse period matrix at fixed kinematics and generic regulator. The weights require the master periods, so direct extraction by regulated leading singularities remains open.
 
 Monodromy obstructs singly loaded local tori with a nontrivial winding multiplier around $\det\mu=0$. After stripping the twist, ordinary simple-pole evaluations at the transverse four-dimensional solutions annihilate $\mu_{11},\mu_{22},\mu_{12}$ and $\det\mu$. This leaves open more general regulated unitarity contours.
 
@@ -39,6 +39,6 @@ The revised solution, code, reference extracts and numerical outputs accompany t
 - J. L. Bourjaily, [Prescriptive Master Integrals of Maximal Weight at Two Loops, arXiv:2610.10672](https://arxiv.org/abs/2610.10672).
 - F. Zhu, S. He and Z. Han, [Planar loop integrands from cuts in D dimensions, arXiv:2606.28052](https://arxiv.org/abs/2606.28052).
 - S. Mizera, [Combinatorics and Topology of Kawai-Lewellen-Tye Relations, arXiv:1706.08527](https://arxiv.org/abs/1706.08527), §4.1.
-- J. L. Bourjaily, Complete Prescriptivity: Matching Every Cut of sYM, arXiv:2611.35087, https://arxiv.org/abs/2611.35087
-- Duhr, Porkert, Semper, Stawinski, Self-duality from twisted cohomology, arXiv:2408.04904, https://arxiv.org/abs/2408.04904
-- All two-loop six-point massless integrals, arXiv:2612.39333, https://arxiv.org/abs/2612.39333
+- J. L. Bourjaily, [Complete Prescriptivity: Matching Every Cut of sYM, arXiv:2611.35087](https://arxiv.org/abs/2611.35087).
+- Duhr, Porkert, Semper and Stawinski, [Self-duality from twisted cohomology, arXiv:2408.04904](https://arxiv.org/abs/2408.04904).
+- Y. Liu, A. Matijašić, Z. Yang, Y. Wu and Y. Zhang, [All two-loop six-point massless integrals, arXiv:2612.39333](https://arxiv.org/abs/2612.39333).
