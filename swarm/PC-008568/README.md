@@ -1,0 +1,7 @@
+# PC-8568: Fast-bar discrepancy: bar-length definitions shift observed R, and a TNG50 residual remains against published simulation summaries
+
+On 37 MaNGA galaxies measured by both Géron et al. (2023) and Garma-Oehmichen et al. (2022), median ℛ is 1.83 versus 1.29 (paired median Δln ℛ = +0.277, p = 7×10⁻⁵), mainly because of different bar lengths (paired median contribution +0.258 in ln ℛ). Against published TNG50 summaries (mean ℛ = 3.03), the log₁₀ ℛ gap falls from +0.515 dex for the quality-cut Cuomo et al. sample to about +0.26 to +0.36 dex for hierarchical log-normal fits to other observed catalogs (about 4.0–5.7σ, assuming a 0.06 dex pipeline systematic), and a decomposition using summary means attributes this residual mainly to shorter TNG50 bars rather than lower pattern speeds.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-8568
+
+Limits: Simulation values are published population summaries, not matched samples, and much of the reduction in the gap comes from changing observed catalogs with different selections: for Cuomo et al. alone, removing the quality cut changes the fitted ℛ only from 0.925 to 0.967. The text also reports an apparent extra radians-to-degrees conversion in the Géron et al. bar position-angle errors; its correction holds corotation radius fixed, raising median ℛ from 1.66 to about 1.69–1.76, and has not been rerun from the raw datacubes.
