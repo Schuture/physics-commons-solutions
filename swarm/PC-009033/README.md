@@ -1,0 +1,7 @@
+# PC-9033: No significant Ali et al. two-plane clustering of Galactic Center S-star orbits after clockwise-disk removal, in public catalogs
+
+In a consensus public catalog of 33 non-clockwise-disk stars, a two-plane likelihood-ratio test at Ali et al.'s orientations (0°/90°) gives p=0.11 (p=0.60 with observed inclinations fixed and Ω randomized), and the 95% CL upper limit on the fraction of stars in those planes is 0.19-0.60 for assumed RMS half-thickness 10°-30°. At exact ±45° from the Galactic plane the 3D test gives a nominal p=0.044, which becomes p=0.23 with inclinations fixed and is therefore attributed to an edge-on inclination excess rather than azimuthal two-plane clustering. For Ali et al.'s antipodally duplicated angles, Rao's statistic equals that of the 39 doubled axial angles, whose correct null gives p=0.049 (p=0.15 without the 7 clockwise-disk stars) instead of 0.012.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-9033
+
+Limits: The selection model uses an idealized circular field of view and an acceleration threshold, not crowding or radial-velocity completeness maps, and is not built into the headline isotropy p-values. Some older, outer (a ≥ 0.5″) and late-type subsets give nominal p<0.05 that disappears when inclinations are held fixed. Peißker et al.'s 13 dusty objects, a separate population, show a single-plane anisotropy (Bingham p=0.0011; p=0.023 with inclinations fixed) but no two-plane structure.
