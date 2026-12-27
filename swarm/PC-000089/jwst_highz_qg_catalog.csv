@@ -1,0 +1,16 @@
+id,ra_deg,dec_deg,z_spec,log_mstar,err_log_mstar,morph_measured,re_pc,n_sersic,sigma_star_kms,z_form,z_quench,dt_q_gyr_est,log_mbh_obs,agn_outflow_evidence,survey_area_arcmin2,sources
+RUBIES-UDS-QG-z7,34.4296,-5.1123,7.287,10.23,0.04,1,209.0,2.4,,9.29,8.3,0.08,,MgII_outflow(269Msun/yr);ALMA_CII_halo;t50=0.20Gyr,300.0,Weibel25(2409.03829);Valentino25(2503.01990)
+RUBIES-EGS-QG-1,214.9155,52.949,4.9086,11.0,0.02,1,550.0,8.8,,10.0,8.6,0.1,,protocluster_overdensity;F444W_n=8.80+-0.14,150.0,deGraaff24(2404.05683);Zhang25(2508.08577)
+GS-9209,53.1082,-27.8252,4.6582,10.58,0.02,1,215.0,2.3,247.0,6.9,6.5,0.07,8.7,BLR_Type1_AGN(logMBH=8.7);MIRI_ext_dust(>3r*),77.1,Carnall23b(2301.11413);Ji24(2409.17233);Carnall24(2405.02242);Baker25
+PRIMER-EXCELS-109760,34.35,-5.2,4.6227,11.01,0.03,1,310.0,5.1,140.0,9.4,6.7,0.25,,compact_core(logSigma=11.23);approx_UDS_coords,160.0,Carnall24(2405.02242)
+PRIMER-EXCELS-117560,34.3997,-5.1363,4.6194,11.0,0.02,1,610.0,4.7,360.0,7.8,7.1,0.1,,supersolar_Z(+0.35);high_sigma(360),160.0,Carnall24(2405.02242);Zhang25(2508.08577)
+RUBIES-UDS-140707,34.3651,-5.1488,4.6069,10.92,0.06,0,,,,7.5,5.31,0.15,,no_morph_in_Zhang25;t90_lb=0.21Gyr->z90=5.31,150.0,Zhang25(2508.08577)
+JADES-80660,189.2755,62.2141,4.39,10.37,0.02,1,1620.0,6.1,,6.4,5.5,0.15,,no_AGN_flag;extended_re=1620pc,77.1,Baker25(2410.14773)
+JADES-8290,53.0819,-27.8288,4.37,10.51,0.02,1,330.0,2.6,,6.7,5.7,0.15,,no_AGN_flag,77.1,Baker25(2410.14773)
+RUBIES-UDS-56109,34.2805,-5.2172,4.3613,11.02,0.06,0,,,,8.5,5.92,0.15,,no_morph_in_Zhang25;t90_lb=0.44Gyr->z90=5.92,150.0,Zhang25(2508.08577)
+JADES-1397,53.0623,-27.875,4.22,10.46,0.02,1,220.0,4.8,,8.3,6.8,0.15,,ultra_compact(220pc),77.1,Baker25(2410.14773)
+JADES-72127,189.2657,62.1684,4.13,10.55,0.01,1,300.0,7.7,,9.6,7.5,0.15,,BPT_AGN_detected,77.1,Baker25(2410.14773)
+RUBIES-UDS-155916,34.317,-5.1276,4.1073,10.65,0.04,0,,,,8.0,5.72,0.15,,no_morph_in_Zhang25;t90_lb=0.50Gyr->z90=5.72,150.0,Zhang25(2508.08577)
+NS_274,171.8236,42.4696,4.1061,10.57,0.02,1,262.0,6.5,255.0,5.6,4.8,0.1,,MgII_FeII_NaI_outflow(5Msun/yr);Rmaj=262pc,100.0,Valentino25(2503.01990)
+ZF-UDS-6496,34.3685,-5.2995,3.9884,11.01,0.02,1,730.0,3.7,370.0,5.6,5.4,0.08,,supersolar_Z(+0.32);high_sigma(370),160.0,Carnall24(2405.02242);Zhang25(2508.08577)
+ZF-UDS-7329,34.2558,-5.2229,3.1943,11.14,0.03,1,910.0,2.5,250.0,11.2,6.3,0.25,,extreme_early_formation(z_form=11.2),160.0,Carnall24(2405.02242);Glazebrook24

@@ -1,0 +1,15 @@
+survey,method,z_lo,z_hi,z_mid,log_mstar_min,log_mstar_max,n_mpc3,err_lo,err_hi,is_ul,source
+RUBIES,spec_complete,2.0,3.0,2.5,10.5,13.0,7.7e-05,1.9e-05,4.8e-05,0,"Zhang25(2508.08577,Table5)"
+RUBIES,spec_complete,3.0,4.0,3.5,10.5,13.0,2.74e-05,4.8e-06,8.6e-06,0,"Zhang25(2508.08577,Table5)"
+RUBIES,spec_complete,4.0,5.0,4.5,10.5,13.0,1.26e-05,3.8e-06,1.01e-05,0,"Zhang25(2508.08577,Table5)"
+JADES,spec_complete,2.0,3.0,2.5,10.0,13.0,0.000128,2.6e-05,7.7e-05,0,"Baker25(2410.14773,Table3)"
+JADES,spec_complete,3.0,4.5,3.75,10.0,13.0,3.96e-05,6.6e-06,2.64e-05,0,"Baker25(2410.14773,Table3)"
+JADES,spec_complete,4.0,5.0,4.5,10.0,13.0,1.28e-05,4.3e-06,8.5e-06,0,"Baker25(2410.14773,Table3)"
+CAPERS,spec_corr,2.0,3.0,2.58,10.5,13.0,0.000152,7.2e-05,0.000102,0,"Shen26/CAPERS(2609.20931,Table5)"
+CAPERS,spec_corr,3.0,4.0,3.4,10.5,13.0,4.34e-05,2.94e-05,4.86e-05,0,"Shen26/CAPERS(2609.20931,Table5)"
+CAPERS,phot_raw,4.0,5.0,4.43,10.5,13.0,1.06e-05,1.4e-06,2.1e-06,0,"Shen26/CAPERS(2609.20931,Table5)"
+PRIMER_MIRI,nircam_miri,3.0,4.0,3.5,10.6,13.0,1.32e-05,3e-06,3e-06,0,"Yang25(2510.12235,Abstract)"
+PRIMER_MIRI,nircam_miri,6.0,8.0,6.0,10.6,13.0,1e-06,0.0,0.0,1,"Yang25(2510.12235,Abstract:n<1e-6_at_z>6,~1e-6_at_z~6)"
+PRIMER_MIRI,nircam_miri,4.0,8.0,6.0,9.5,10.6,2e-06,8e-07,8e-07,0,"Yang25(2510.12235,Abstract&SecIV.2:n~2e-6)"
+RUBIES_RQGz7,spec_single,7.0,8.0,7.29,10.0,13.0,1.58e-06,1.33e-06,3.43e-06,0,"Weibel25(2409.03829,SecV.4&Fig6:logM*>10,z=7-8,logn=-5.8+0.5-0.8)"
+FLARES_sim,simulation,7.0,8.0,7.29,10.0,13.0,1.2e-08,9.9e-09,2.78e-08,0,Turner26(2509.16111:logn=-7.92+0.52-0.76)
