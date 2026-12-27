@@ -1,0 +1,7 @@
+# PC-6478: SPARC slowly rising dwarf rotation curves: uncertainty ablation, population mocks and halo fits for 19 low-dark-matter outliers
+
+For 94 SPARC dwarfs (V_max < 150 km/s; 19 outliers with eta_rot*sqrt(1-eta_bar) < 0.38 and eta_rot < 0.65), correlated Monte Carlo over distance, inclination, disk mass-to-light ratio and velocity errors leaves 0/54 Q=1 and 2/88 Q<=2 galaxies (CamB, IC2574) more than 2 sigma below 0.38, and none of the 88 after adding 5 km/s m=2 streaming. In 500-catalog forward mocks, NFW halos give 3.2±1.6 outliers with measurement errors only and 11.6±3.1 with thick H I, omitted asymmetric drift and 15 km/s streaming (observed 19), while a mixed coreNFW population with thick H I, asymmetric drift and 10 km/s streaming gives 19.7±4.0; equilibrium coreNFW fits under cosmological concentration and stellar-to-halo-mass priors reach reduced chi-square <= 1.40 for 15/19 outliers (5/5 Q=1).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-6478
+
+Limits: Uses published 1D rotation curves with idealized streaming and thick-disk corrections, not a re-analysis of H I data cubes. The mock scenarios are assumed systematics rather than hydrodynamical simulations, and an extreme NFW case (-15% inner disequilibrium plus 10 km/s streaming on every dwarf) reaches 17.4±3.6 outliers, so cusps are disfavored only under the milder assumptions tested. Four of the 19 fitted galaxies have six or fewer data points.
