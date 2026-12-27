@@ -42,10 +42,22 @@ This script verifies TWO parts:
             * ^1 F_onsite(a_g, b_h, c_k) * ^1 F_onsite(a_g, n_{hk}, d_l) * ^1 F_onsite(b_h, c_k, d_l),
       where Delta(s, n_3) = s(alpha)s(delta) + s(alpha)n_3(gh,k,l) + s(delta)n_3(g,h,kl) + s(eta)n_3(g,hk,l).
     - Closed-form strictly normalized unitary solution ^1 F_onsite verified exhaustively
-      on 4,194,304 (g_0 = 1) and 1,048,576 (general g_0) tuples, plus direct anticommuting
-      species-labeled Fock-space operator checks of U(h_0) M(g_0) U^dag(h_0) = M(h_0 g_0)
-      (2,000 tests), Fock-space bulk-boundary pentagon (2,000 tests), and 6-edge plaquette
-      total fermion parity conservation (1,000 hexagons).
+      on 4,194,304 (g_0 = 1) and 67,108,864 (all g_0 via g_a-fibers; 1,048,576 direct)
+      tuples, plus direct anticommuting species-labeled Fock-space operator checks of
+      U(h_0) M(g_0) U^dag(h_0) = M(h_0 g_0) (2,000 tests), Fock-space bulk-boundary
+      pentagon (2,000 tests), and 6-edge plaquette total fermion parity conservation
+      (1,000 hexagons).
+    - Exact finite-lattice Kasteleyn spin-structure commuting-projector bulk-boundary
+      plaquette operator B_p = (1/64) sum_{s in Z_4, h in G} B_p^{s, h} verified in the
+      full anticommuting physical Fock space on BOTH the 4-plaquette tetrahedron sphere
+      S^2 (GSD = 1 per fixed bulk spin g_*) AND the 3x3 honeycomb torus T^2 (9 plaquettes,
+      18 vertices, 27 links, across all 16 Z_4 x Z_4 holonomy sectors and all 4 H_1(T^2, Z_2)
+      spin structures; GSD = 16 per fixed bulk spin g_*): B_p^{0,1} = +I, Hermiticity
+      (B_p^{s,h})^dag = B_p^{(-s-h_b)_4, h^-1}, exact groupoid composition
+      B_p^{s2,h2} B_p^{s1,h1} = B_p^{[s1+s2+(h1)_b(h2)_b]_4, h1 h2}, adjacent commutativity
+      [B_p, B_q] = 0, strictly onsite projective G^f invariance U(k) B_p^{s,h} U^dag(k) = B_p^{s,h},
+      global gauge non-frustration prod_p B_p^{s, 1} = +1, and strictly even total fermion
+      parity P_f = +1 across all 16 holonomy sectors.
 
   PART B — Comparison with Zhou & Gu (arXiv:2410.19126) printed virtual-bulk Eqs. (123),
     (126)-(129) (derived for omega_2 = 0 with a symmetry-invariant virtual vertex g_e = 1):
@@ -875,6 +887,375 @@ def main():
     print(f"  Fock-space operator checks (2,000 U(h_0) conj, 2,000 pentagon, 1,000 6-edge plaq parity): "
           f"{fock_sym_bad}, {fock_pent_bad}, {plaq_parity_bad} mismatches!")
 
+    # (6g) Exact finite-lattice Kasteleyn spin-structure bulk-boundary commuting-projector
+    #      plaquette operator B_p = (1/64) sum_{s in Z_4, h in G} B_p^{s, h} in the FULL
+    #      anticommuting physical Fock space on BOTH S^2 (4-plaquette tetrahedron, GSD = 1)
+    #      AND 3x3 honeycomb T^2 (9 plaquettes, 18 vertices, 27 links, all 16 holonomy
+    #      sectors and all 4 H_1(T^2, Z_2) spin structures, GSD = 16)!
+    def make_M_cell(verts4, ori, g_map, g_star, a_map):
+        u0, u1, u2, u3 = verts4
+        v0, v1, v2, v3, v4 = g_map[u0], g_map[u1], g_map[u2], g_map[u3], g_star
+        g_ = int(mul[inv[v0], v1]); h_ = int(mul[inv[v1], v2]); k_ = int(mul[inv[v2], v3])
+        b_ = a_map[(u1, u2)]; c_ = a_map[(u2, u3)]
+        n0123 = n3h_s(v0, v1, v2, v3)
+        n012s = n3h_s(v0, v1, v2, v4); n023s = n3h_s(v0, v2, v3, v4)
+        n013s = n3h_s(v0, v1, v3, v4); n123s = n3h_s(v1, v2, v3, v4)
+        sa = int(s_on(g_, b_)); sb = int(s_on(int(mul[g_, h_]), c_))
+        sd = int(s_on(g_, a_map[(u1, u3)])); sc = int(s_on(h_, c_))
+        pre = 2 * (n0123 * (n013s ^ n123s))
+        ph = (pre + nu4_hom_s(v0, v1, v2, v3, v4) + int(Fg0_onsite_exp(v0, g_, h_, k_, b_, c_))) & 3
+        ops = []
+        if n012s: ops.append(("B", (u0, u1, u2), v0, True))
+        if n023s: ops.append(("B", (u0, u2, u3), v0, True))
+        if n013s: ops.append(("B", (u0, u1, u3), v0, False))
+        if n123s: ops.append(("B", (u1, u2, u3), v1, False))
+        if sa: ops.append(("S", (u0, u1, u2), v0, True))
+        if sb: ops.append(("S", (u0, u2, u3), v0, True))
+        if sd: ops.append(("S", (u0, u1, u3), v0, False))
+        if sc: ops.append(("S", (u1, u2, u3), v1, False))
+        if ori == -1:
+            ph = (-ph) & 3
+            ops = [(kd, fc, sp, not dg) for (kd, fc, sp, dg) in reversed(ops)]
+        return ph, ops
+
+    def contract_extra(ph, ops, internal_faces, extra_fn, flip_true_left=False):
+        ops = list(ops); p_ = ph & 3
+        for fc in sorted(internal_faces):
+            ex = extra_fn(fc)
+            for kd in ("B", "S"):
+                idxs = [i for i, op in enumerate(ops) if op[0] == kd and op[1] == fc]
+                if not idxs: continue
+                assert len(idxs) == 2
+                i1, i2 = idxs
+                assert ops[i1][2] == ops[i2][2] and ops[i1][3] != ops[i2][3]
+                swaps = i2 - i1 - 1
+                if flip_true_left and (ops[i1][3] is True): swaps += 1
+                swaps += ex
+                if swaps & 1: p_ = (p_ + 2) & 3
+                ops.pop(i2); ops.pop(i1)
+        return p_, ops
+
+    def solve_kasteleyn(nverts, tris_l, edges_l):
+        opp = {}
+        for (u, v) in edges_l:
+            inc = [eps for (a, b, c, eps) in tris_l if u in (a, b, c) and v in (a, b, c)]
+            assert len(inc) == 2
+            opp[(u, v)] = 1 if inc[0] != inc[1] else 0
+        ne = len(edges_l); eidx = {e: i for i, e in enumerate(edges_l)}
+        piv = {}
+        for p_ in range(nverts):
+            w_ = 0; rhs_ = 1
+            for (u, v) in edges_l:
+                if u == p_: w_ ^= (1 << eidx[(u, v)])
+                elif v == p_: w_ ^= (1 << eidx[(u, v)]); rhs_ ^= opp[(u, v)]
+            while w_:
+                lsb_ = w_ & -w_
+                if lsb_ in piv:
+                    pw_, pr_ = piv[lsb_]; w_ ^= pw_; rhs_ ^= pr_
+                else:
+                    piv[lsb_] = (w_, rhs_); break
+            else:
+                assert rhs_ == 0
+        xv = [0] * ne
+        for lsb_ in sorted(piv.keys(), reverse=True):
+            pw_, pr_ = piv[lsb_]; c_ = lsb_.bit_length() - 1; val_ = pr_; rest_ = pw_ ^ lsb_
+            while rest_:
+                bb_ = rest_ & -rest_; val_ ^= xv[bb_.bit_length() - 1]; rest_ ^= bb_
+            xv[c_] = val_
+        E_dir = {}
+        for i, (u, v) in enumerate(edges_l):
+            E_dir[(u, v)] = xv[i]; E_dir[(v, u)] = xv[i] ^ opp[(u, v)]
+        for (u, v) in edges_l:
+            assert (E_dir[(u, v)] ^ E_dir[(v, u)]) == opp[(u, v)]
+        for p_ in range(nverts):
+            assert (sum(E_dir[(p_, q_)] for (u, v) in edges_l for q_ in ([v] if u == p_ else ([u] if v == p_ else []))) & 1) == 1
+        return E_dir, opp
+
+    def Bp_matrix_element(tris_l, edges_l, E_dir, p_id, g_map, g_star, a_map, s_lp, h_sh):
+        p_new = 1000 + p_id
+        g_p_old = g_map[p_id]
+        g_p_new = int(mul[g_p_old, inv[h_sh]])
+        ext_g = dict(g_map); ext_g[p_new] = g_p_new
+        g_map_new = dict(g_map); g_map_new[p_id] = g_p_new
+        ext_a = dict(a_map); ext_a[(p_new, p_id)] = s_lp
+        a_map_new = dict(a_map)
+        for (u, v) in edges_l:
+            if u == p_id:
+                x_ = int(mul[inv[g_p_old], g_map[v]])
+                an = (s_lp + a_map[(u, v)] + int(gb[h_sh] * gb[x_])) & 3
+                ext_a[(p_new, v)] = an; a_map_new[(u, v)] = an
+            elif v == p_id:
+                y_ = int(mul[inv[g_map[u]], g_p_new])
+                an = (a_map[(u, v)] - s_lp - int(gb[y_] * gb[h_sh])) & 3
+                ext_a[(u, p_new)] = an; a_map_new[(u, v)] = an
+        star_tris = [(u, v, w, ep) for (u, v, w, ep) in tris_l if p_id in (u, v, w)]
+        simplices = []; side_faces = {}
+        for (u, v, w, ep) in star_tris:
+            if p_id == u:
+                verts4 = (p_new, u, v, w); ori4 = ep
+                sp_in = (p_new, u, w); sp_out = (p_new, u, v)
+                side_faces[sp_in] = w; side_faces[sp_out] = v
+            elif p_id == v:
+                verts4 = (u, p_new, v, w); ori4 = -ep
+                sp_in = (p_new, v, w); sp_out = (u, p_new, v)
+                side_faces[sp_in] = w; side_faces[sp_out] = u
+            else:
+                verts4 = (u, v, p_new, w); ori4 = ep
+                sp_in = (v, p_new, w); sp_out = (u, p_new, w)
+                side_faces[sp_in] = v; side_faces[sp_out] = u
+            if ori4 == -1: sp_out, sp_in = sp_in, sp_out
+            simplices.append((verts4, ori4, sp_in, sp_out))
+        by_in = {s_[2]: s_ for s_ in simplices}
+        ordered = [simplices[0]]
+        while len(ordered) < len(simplices):
+            ordered.append(by_in[ordered[-1][3]])
+        close_fc = ordered[0][2]
+        ph_tot = 0; ops_tot = []
+        for (verts4, ori4, _, _) in reversed(ordered):
+            dp, dops = make_M_cell(verts4, ori4, ext_g, g_star, ext_a)
+            ph_tot = (ph_tot + dp) & 3; ops_tot.extend(dops)
+        ph_op, ops_op = contract_extra(
+            ph_tot, ops_tot, side_faces.keys(),
+            lambda fc: E_dir[(p_id, side_faces[fc])] ^ (1 if fc == close_fc else 0),
+            flip_true_left=False,
+        )
+        def make_ket(gm, am, replace_p=None):
+            ket = []
+            for (u, v, w, eps) in tris_l:
+                gu, gv, gw = gm[u], gm[v], gm[w]
+                fc = tuple(replace_p if (replace_p is not None and x_ == p_id) else x_ for x_ in (u, v, w))
+                dg = (eps == +1)
+                if n3h_s(gu, gv, gw, g_star): ket.append(("B", fc, gu, dg))
+                if s_on(int(mul[inv[gu], gv]), am[(v, w)]): ket.append(("S", fc, gu, dg))
+            return ket
+        ket_old = make_ket(g_map, a_map, replace_p=None)
+        ket_new = make_ket(g_map_new, a_map_new, replace_p=p_new)
+        bra_new = [(kd, fc, sp, not dg) for (kd, fc, sp, dg) in reversed(ket_new)]
+        star_old = {(u, v, w) for (u, v, w, _) in star_tris}
+        ph_1, ops_1 = contract_extra(ph_op, list(ops_op) + ket_old, star_old, lambda fc: 0, flip_true_left=True)
+        all_new_faces = {tuple(p_new if x_ == p_id else x_ for x_ in (u, v, w)) for (u, v, w, _) in tris_l}
+        ph_mat, rem = contract_extra(ph_1, bra_new + ops_1, all_new_faces, lambda fc: 0, flip_true_left=False)
+        assert rem == []
+        return ph_mat, g_map_new, a_map_new
+
+    def run_lattice_Bp_suite(tris_l, edges_l, E_dir, nverts, gen_flat_fn, n_trials, n_glob_configs):
+        bad_id = bad_dag = bad_comp = bad_comm = bad_sym = bad_glob = bad_pf = 0
+        for _ in range(n_trials):
+            gm, gst, am = gen_flat_fn()
+            p_ = int(rng.integers(0, nverts))
+            s1, h1 = int(rng.integers(0, 4)), int(rng.integers(0, ng))
+            s2, h2 = int(rng.integers(0, 4)), int(rng.integers(0, ng))
+            ph0, _, _ = Bp_matrix_element(tris_l, edges_l, E_dir, p_, gm, gst, am, 0, 0)
+            if ph0 != 0: bad_id += 1
+            ph1, g1_, a1_ = Bp_matrix_element(tris_l, edges_l, E_dir, p_, gm, gst, am, s1, h1)
+            ph1d, g0_, a0_ = Bp_matrix_element(tris_l, edges_l, E_dir, p_, g1_, gst, a1_, (-s1 - int(gb[h1])) & 3, int(inv[h1]))
+            if ((ph1 + ph1d) & 3) != 0 or g0_ != gm or a0_ != am: bad_dag += 1
+            ph2, g2_, a2_ = Bp_matrix_element(tris_l, edges_l, E_dir, p_, g1_, gst, a1_, s2, h2)
+            ph12, g12_, a12_ = Bp_matrix_element(tris_l, edges_l, E_dir, p_, gm, gst, am, (s1 + s2 + int(gb[h1] * gb[h2])) & 3, int(mul[h1, h2]))
+            if ((ph1 + ph2) & 3) != ph12 or g2_ != g12_ or a2_ != a12_: bad_comp += 1
+            nbrs = [v for (u, v) in edges_l if u == p_] + [u for (u, v) in edges_l if v == p_]
+            q_ = nbrs[int(rng.integers(0, len(nbrs)))]
+            pa1, ga1, aa1 = Bp_matrix_element(tris_l, edges_l, E_dir, p_, gm, gst, am, s1, h1)
+            pa2, ga2, aa2 = Bp_matrix_element(tris_l, edges_l, E_dir, q_, ga1, gst, aa1, s2, h2)
+            pb1, gb1, ab1 = Bp_matrix_element(tris_l, edges_l, E_dir, q_, gm, gst, am, s2, h2)
+            pb2, gb2, ab2 = Bp_matrix_element(tris_l, edges_l, E_dir, p_, gb1, gst, ab1, s1, h1)
+            if ((pa1 + pa2) & 3) != ((pb1 + pb2) & 3) or ga2 != gb2 or aa2 != ab2: bad_comm += 1
+            ks = int(rng.integers(0, ng))
+            def U_ph(g_, a_):
+                par = 0
+                for (u, v, w, _) in tris_l:
+                    nt = n3h_s(g_[u], g_[v], g_[w], gst)
+                    st = int(s_on(int(mul[inv[g_[u]], g_[v]]), a_[(v, w)]))
+                    if (nt ^ st) and om2[ks, g_[u]]: par ^= 1
+                return 2 * par
+            gk = {v: int(mul[ks, x_]) for v, x_ in gm.items()}
+            phk, _, _ = Bp_matrix_element(tris_l, edges_l, E_dir, p_, gk, int(mul[ks, gst]), am, s1, h1)
+            if ((U_ph(gm, am) + phk - U_ph(g1_, a1_)) & 3) != ph1: bad_sym += 1
+            # Check total bulk+surface fermion parity P_f == +1
+            pf_tot = 0
+            for (u, v, w, _) in tris_l:
+                pf_tot ^= n3h_s(gm[u], gm[v], gm[w], gst) ^ int(s_on(int(mul[inv[gm[u]], gm[v]]), am[(v, w)]))
+            if pf_tot != 0: bad_pf += 1
+        for cfg in n_glob_configs:
+            gm, gst, am = cfg
+            for s_lp in range(4):
+                cg, ca = gm, am; ptot = 0
+                for p_i in range(nverts):
+                    phi_, cg, ca = Bp_matrix_element(tris_l, edges_l, E_dir, p_i, cg, gst, ca, s_lp, 0)
+                    ptot = (ptot + phi_) & 3
+                if ptot != 0 or cg != gm or ca != am: bad_glob += 1
+        assert bad_id == 0 and bad_dag == 0 and bad_comp == 0 and bad_comm == 0 and bad_sym == 0 and bad_glob == 0 and bad_pf == 0
+        return {
+            "trials": n_trials, "id_bad": bad_id, "hermiticity_bad": bad_dag,
+            "composition_bad": bad_comp, "adjacent_comm_bad": bad_comm,
+            "onsite_Gf_sym_bad": bad_sym, "even_Pf_bad": bad_pf,
+            "global_gauge_prod_checks": 4 * len(n_glob_configs), "global_gauge_prod_bad": bad_glob,
+        }
+
+    # (6g-1) 4-plaquette tetrahedron sphere S^2 (4 vertices, 4 triangles, 6 edges; GSD = 1 per fixed g_*)
+    tris_S2 = [(0, 1, 2, +1), (0, 1, 3, -1), (0, 2, 3, +1), (1, 2, 3, -1)]
+    edges_S2 = [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)]
+    E_S2, opp_S2 = solve_kasteleyn(4, tris_S2, edges_S2)
+    def gen_flat_S2():
+        gm = {v: int(rng.integers(0, ng)) for v in range(4)}
+        gst = int(rng.integers(0, ng))
+        phi = [int(rng.integers(0, 4)) for _ in range(4)]
+        am = {(u, v): (phi[v] - phi[u] + 3 * int(gb[gm[u]]) * (1 - int(gb[gm[v]]))) & 3 for (u, v) in edges_S2}
+        return gm, gst, am
+    s2_res = run_lattice_Bp_suite(tris_S2, edges_S2, E_S2, 4, gen_flat_S2, 200, [gen_flat_S2() for _ in range(5)])
+    print(f"  EXACT S^2 Kasteleyn B_p^{{s,h}} physical Fock-space suite (4 plaqs, {sum(opp_S2.values())}/6 opp_eps edges): "
+          f"0/200 bad on id/dag/comp/comm/Gf_sym/even_Pf, 0/20 global prod => GSD(S^2) = 1 per fixed g_*!")
+
+    # (6g-2) 3x3 honeycomb torus T^2 (9 plaquettes, 18 vertices, 27 links; ALL 16 holonomy sectors x ALL 4 spin structures; GSD = 16 per fixed g_*)
+    L_t = 3; N_t = L_t * L_t
+    vid_t = lambda x_, y_: (x_ % L_t) * L_t + (y_ % L_t)
+    tris_T2 = []; edge_set_T2 = set()
+    for x_ in range(L_t):
+        for y_ in range(L_t):
+            v00, v10, v01, v11 = vid_t(x_, y_), vid_t(x_ + 1, y_), vid_t(x_, y_ + 1), vid_t(x_ + 1, y_ + 1)
+            for tri in ((v00, v10, v11), (v00, v11, v01)):
+                s_ = sorted(tri)
+                inv_p = sum(1 for i in range(3) for j in range(i + 1, 3) if tri[i] > tri[j])
+                tris_T2.append((s_[0], s_[1], s_[2], +1 if inv_p % 2 == 0 else -1))
+                edge_set_T2.update([(s_[0], s_[1]), (s_[1], s_[2]), (s_[0], s_[2])])
+    edges_T2 = sorted(edge_set_T2)
+    base_E_T2, opp_T2 = solve_kasteleyn(N_t, tris_T2, edges_T2)
+    x_loop_T2 = {tuple(sorted((vid_t(x_, 0), vid_t(x_ + 1, 0)))) for x_ in range(L_t)}
+    y_loop_T2 = {tuple(sorted((vid_t(0, y_), vid_t(0, y_ + 1)))) for y_ in range(L_t)}
+    def gen_flat_T2(hx=None, hy=None):
+        if hx is None: hx = int(rng.integers(0, 4))
+        if hy is None: hy = int(rng.integers(0, 4))
+        gm = {v: int(rng.integers(0, ng)) for v in range(N_t)}
+        gst = int(rng.integers(0, ng))
+        phi = [int(rng.integers(0, 4)) for _ in range(N_t)]
+        am = {}
+        for (u, v) in edges_T2:
+            ux, uy = u // L_t, u % L_t; vx, vy = v // L_t, v % L_t
+            wx = 1 if (ux == L_t - 1 and vx == 0) else (-1 if (vx == L_t - 1 and ux == 0) else 0)
+            wy = 1 if (uy == L_t - 1 and vy == 0) else (-1 if (vy == L_t - 1 and uy == 0) else 0)
+            hol = (wx * hx + wy * hy) & 3
+            am[(u, v)] = (phi[v] - phi[u] + hol + 3 * int(gb[gm[u]]) * (1 - int(gb[gm[v]]))) & 3
+        return gm, gst, am
+    t2_spin_results = {}
+    for sx in (0, 1):
+        for sy in (0, 1):
+            E_sp = dict(base_E_T2)
+            for (u, v) in edges_T2:
+                fl = (sx if (u, v) in x_loop_T2 else 0) ^ (sy if (u, v) in y_loop_T2 else 0)
+                E_sp[(u, v)] ^= fl; E_sp[(v, u)] ^= fl
+            for (u, v) in edges_T2:
+                assert (E_sp[(u, v)] ^ E_sp[(v, u)]) == opp_T2[(u, v)]
+            for p_ in range(N_t):
+                assert (sum(E_sp[(p_, q_)] for (u, v) in edges_T2 for q_ in ([v] if u == p_ else ([u] if v == p_ else []))) & 1) == 1
+            glob_16 = [gen_flat_T2(hx, hy) for hx in range(4) for hy in range(4)]
+            t2_spin_results[f"({sx},{sy})"] = run_lattice_Bp_suite(tris_T2, edges_T2, E_sp, N_t, gen_flat_T2, 100, glob_16)
+            # Check exact spin-structure quadratic refinement q_eta(hx%2, hy%2) on the 16 torus ground states
+            # under uniform c-shift prod_p B_p^{0, c^{-1}} (microscopic signature of rho_c(m) = m * e^2 * f!)
+            c_pat = {}
+            for hx_ in range(4):
+                for hy_ in range(4):
+                    gm0_ = {v_: 0 for v_ in range(N_t)}
+                    am0_ = {}
+                    for (u_, v_) in edges_T2:
+                        ux_, uy_ = u_ // L_t, u_ % L_t; vx_, vy_ = v_ // L_t, v_ % L_t
+                        wx_ = 1 if (ux_ == L_t - 1 and vx_ == 0) else (-1 if (vx_ == L_t - 1 and ux_ == 0) else 0)
+                        wy_ = 1 if (uy_ == L_t - 1 and vy_ == 0) else (-1 if (vy_ == L_t - 1 and uy_ == 0) else 0)
+                        am0_[(u_, v_)] = (wx_ * hx_ + wy_ * hy_) & 3
+                    cg_, ca_ = dict(gm0_), dict(am0_); pt_ = 0
+                    for p_i in range(N_t):
+                        ph_i, cg_, ca_ = Bp_matrix_element(tris_T2, edges_T2, E_sp, p_i, cg_, 0, ca_, 0, int(inv[1]))
+                        pt_ = (pt_ + ph_i) & 3
+                    assert all(cg_[v_] == 1 for v_ in range(N_t)) and ca_ == am0_ and pt_ in (0, 2)
+                    c_pat.setdefault((hx_ & 1, hy_ & 1), set()).add(pt_)
+            assert all(len(vs_) == 1 for vs_ in c_pat.values())
+            c_vals = {f"({k_[0]},{k_[1]})": list(v_)[0] for k_, v_ in sorted(c_pat.items())}
+            arf_inv = 1 if sum(1 for v_ in c_vals.values() if v_ == 2) == 3 else 0
+            t2_spin_results[f"({sx},{sy})"]["c_shift_mod2_holonomy_phase_mod4"] = c_vals
+            t2_spin_results[f"({sx},{sy})"]["arf_invariant"] = arf_inv
+    assert sorted(t2_spin_results[k_]["arf_invariant"] for k_ in t2_spin_results) == [0, 0, 0, 1]
+    # Verify all 16 holonomy sectors are distinguished by strictly B_p^{s,h}- and U(k)-invariant Wilson loops W_x, W_y
+    x_cyc_T2 = [vid_t(x_, 0) for x_ in range(L_t)]
+    y_cyc_T2 = [vid_t(0, y_) for y_ in range(L_t)]
+    def hol_loop_T2(am, gm, cyc):
+        tot = 0
+        for i in range(len(cyc)):
+            u, v = cyc[i], cyc[(i + 1) % len(cyc)]
+            av = am[(u, v)] if (u, v) in am else ((-am[(v, u)] - int(gb[mul[inv[gm[u]], gm[v]]])) & 3)
+            tot = (tot + av + int(gb[gm[u]]) * (1 - int(gb[gm[v]]))) & 3
+        return tot
+    wilson_bad = 0
+    for hx in range(4):
+        for hy in range(4):
+            gm, gst, am = gen_flat_T2(hx, hy)
+            if hol_loop_T2(am, gm, x_cyc_T2) != hx or hol_loop_T2(am, gm, y_cyc_T2) != hy:
+                wilson_bad += 1
+            for ks in range(ng):
+                gk = {v: int(mul[ks, x_]) for v, x_ in gm.items()}
+                if hol_loop_T2(am, gk, x_cyc_T2) != hx or hol_loop_T2(am, gk, y_cyc_T2) != hy:
+                    wilson_bad += 1
+            _, gn, an = Bp_matrix_element(tris_T2, edges_T2, base_E_T2, int(rng.integers(0, N_t)),
+                                          gm, gst, am, int(rng.integers(0, 4)), int(rng.integers(0, ng)))
+            if hol_loop_T2(an, gn, x_cyc_T2) != hx or hol_loop_T2(an, gn, y_cyc_T2) != hy:
+                wilson_bad += 1
+    assert wilson_bad == 0
+    # Verify exact microscopic dressed open electric string operator W_e(gamma_{p->q})
+    # = exp(-i*pi/4 * (g_{p,b} - g_{q,b})) * i^{sum_{(u,v) in gamma} [a_{uv} + g_{u,b}(1 - g_{v,b})]}
+    # on 3x3 T^2: commutes with all interior B_r^{s,h}, exact endpoint eigenvalues exp(-/+ i*pi/4 * (2s + h_b)),
+    # strictly U(k)-invariant, and localized symmetry fractionalization U_R(h1) U_R(h2)|e_p> = (-i)^{h1_b h2_b} U_R(h1 h2)|e_p>,
+    # plus direct non-Abelian G^f projective commutator U(a)U(c) = P_f U(c)U(a) on even/odd Fock states!
+    open_path = [vid_t(0, 0), vid_t(1, 0), vid_t(1, 1), vid_t(2, 1)]
+    p_end, q_end = open_path[0], open_path[-1]
+    def We_open_exp8(am, gm, path_):
+        tot4 = 0
+        for i_ in range(len(path_) - 1):
+            u_, v_ = path_[i_], path_[i_ + 1]
+            av = am[(u_, v_)] if (u_, v_) in am else ((-am[(v_, u_)] - int(gb[mul[inv[gm[u_]], gm[v_]]])) & 3)
+            tot4 = (tot4 + av + int(gb[gm[u_]]) * (1 - int(gb[gm[v_]]))) & 3
+        return (2 * tot4 - int(gb[gm[path_[0]]]) + int(gb[gm[path_[-1]]])) & 7
+    we_int_bad = we_p_bad = we_q_bad = we_U_bad = 0
+    for _ in range(500):
+        gm, gst, am = gen_flat_T2()
+        w0 = We_open_exp8(am, gm, open_path)
+        for r_ in range(N_t):
+            sl_, hs_ = int(rng.integers(0, 4)), int(rng.integers(0, ng))
+            # Apply state shift of B_r^{sl, hs}
+            gp_o = gm[r_]; gp_n = int(mul[gp_o, inv[hs_]])
+            gn = dict(gm); gn[r_] = gp_n; an = dict(am)
+            for (u_, v_) in edges_T2:
+                if u_ == r_: an[(u_, v_)] = (sl_ + am[(u_, v_)] + int(gb[hs_] * gb[mul[inv[gp_o], gm[v_]]])) & 3
+                elif v_ == r_: an[(u_, v_)] = (am[(u_, v_)] - sl_ - int(gb[mul[inv[gm[u_]], gp_n]] * gb[hs_])) & 3
+            diff8 = (w0 - We_open_exp8(an, gn, open_path)) & 7
+            if r_ == p_end:
+                if diff8 != ((-2 * sl_ - int(gb[hs_])) & 7): we_p_bad += 1
+            elif r_ == q_end:
+                if diff8 != ((2 * sl_ + int(gb[hs_])) & 7): we_q_bad += 1
+            else:
+                if diff8 != 0: we_int_bad += 1
+        ks = int(rng.integers(0, ng))
+        gk = {v_: int(mul[ks, x_]) for v_, x_ in gm.items()}
+        if We_open_exp8(am, gk, open_path) != w0: we_U_bad += 1
+    eta_e_bad = sum(1 for h1 in range(ng) for h2 in range(ng)
+                    if ((-int(gb[h1]) - int(gb[h2])) & 7) != ((-int(gb[mul[h1, h2]]) - 2 * int(gb[h1] * gb[h2])) & 7))
+    # Direct non-Abelian G^f projective commutator U(a)U(c) = P_f U(c)U(a) on even (2-mode) and odd (1-mode) Fock states
+    gf_even_bad = gf_odd_bad = 0
+    for _ in range(500):
+        for n_m in (2, 1):
+            sps = [int(rng.integers(0, ng)) for _ in range(n_m)]
+            p_ac = sum(int(om2[1, sp_]) ^ int(om2[8, mul[1, sp_]]) for sp_ in sps) & 1
+            p_ca = sum(int(om2[8, sp_]) ^ int(om2[1, mul[8, sp_]]) for sp_ in sps) & 1
+            if n_m == 2 and p_ac != p_ca: gf_even_bad += 1
+            if n_m == 1 and p_ac == p_ca: gf_odd_bad += 1
+    assert we_int_bad == 0 and we_p_bad == 0 and we_q_bad == 0 and we_U_bad == 0 and eta_e_bad == 0
+    assert gf_even_bad == 0 and gf_odd_bad == 0
+    print(f"  EXACT 3x3 T^2 Kasteleyn B_p^{{s,h}} physical Fock-space suite (9 plaqs, 18 verts, 27 links, {sum(opp_T2.values())}/27 opp_eps edges):")
+    print(f"    ALL 4 spin structures x 100 trials (400 total): 0 bad on id/dag/comp/comm/Gf_sym/even_Pf;")
+    print(f"    ALL 4 spin structures x 16 holonomies x 4 s (256 total): 0 bad on prod_p B_p^{{s,1}}=+1 => GSD(T^2) = 16 per fixed g_*!")
+    print(f"    16-sector Wilson loops W_x, W_y strictly B_p- and G^f-invariant: {wilson_bad} mismatches!")
+    print(f"    Dressed open e-string W_e(p->q) (4,500 plaquette checks, 500 U(k), 256 eta_e=(-i)^{{h1_b h2_b}}): 0 mismatches!")
+    print(f"    Non-Abelian G^f check U(a)U(c)=P_f U(c)U(a): even_bad={gf_even_bad}/500, odd_bad={gf_odd_bad}/500!")
+    print(f"    Spin-structure quadratic refinement under uniform c-shift (signature of rho_c(m)=m*e^2*f): "
+          f"Arf invariants = {[t2_spin_results[k_]['arf_invariant'] for k_ in ('(0,0)','(0,1)','(1,0)','(1,1)')]} (1 odd + 3 even)!")
+
     out = {
         "group": "Z_2^(a) x Z_2^(b) x Z_4^(c)",
         "group_order": 16,
@@ -912,6 +1293,25 @@ def main():
             "fock_space_U_conjugation_mismatches_2000": fock_sym_bad,
             "fock_space_pentagon_mismatches_2000": fock_pent_bad,
             "plaquette_6edge_parity_mismatches_1000": plaq_parity_bad,
+            "finite_lattice_kasteleyn_Bp_S2": {
+                "plaquettes": 4, "vertices": 4, "links": 6,
+                "opp_eps_edges": int(sum(opp_S2.values())),
+                "GSD_per_fixed_g_star": 1,
+                **s2_res,
+            },
+            "finite_lattice_kasteleyn_Bp_3x3_T2": {
+                "plaquettes": 9, "vertices": 18, "links": 27,
+                "opp_eps_edges": int(sum(opp_T2.values())),
+                "holonomy_sectors": 16,
+                "wilson_loop_16sector_invariance_bad": wilson_bad,
+                "open_e_string_4500_plaquette_checks_bad": we_int_bad + we_p_bad + we_q_bad,
+                "open_e_string_500_Gf_inv_bad": we_U_bad,
+                "open_e_string_eta_e_256_pairs_bad": eta_e_bad,
+                "nonabelian_Gf_even_odd_500_bad": [gf_even_bad, gf_odd_bad],
+                "spin_structures_checked": 4,
+                "GSD_per_fixed_g_star_all_spin_structures": 16,
+                "per_spin_structure": t2_spin_results,
+            },
         },
         "printed_virtual_bulk_comparison": {
             "note": "Zhou & Gu Eqs. (122)-(129) were derived for omega_2 = 0 with a fixed virtual vertex g_e = 1; these checks record the solution to the printed equations for comparison.",

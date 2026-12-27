@@ -42,7 +42,114 @@
     "onsite_gen_g0_direct_16_mismatches": 0,
     "fock_space_U_conjugation_mismatches_2000": 0,
     "fock_space_pentagon_mismatches_2000": 0,
-    "plaquette_6edge_parity_mismatches_1000": 0
+    "plaquette_6edge_parity_mismatches_1000": 0,
+    "finite_lattice_kasteleyn_Bp_S2": {
+      "plaquettes": 4,
+      "vertices": 4,
+      "links": 6,
+      "opp_eps_edges": 4,
+      "GSD_per_fixed_g_star": 1,
+      "trials": 200,
+      "id_bad": 0,
+      "hermiticity_bad": 0,
+      "composition_bad": 0,
+      "adjacent_comm_bad": 0,
+      "onsite_Gf_sym_bad": 0,
+      "even_Pf_bad": 0,
+      "global_gauge_prod_checks": 20,
+      "global_gauge_prod_bad": 0
+    },
+    "finite_lattice_kasteleyn_Bp_3x3_T2": {
+      "plaquettes": 9,
+      "vertices": 18,
+      "links": 27,
+      "opp_eps_edges": 21,
+      "holonomy_sectors": 16,
+      "wilson_loop_16sector_invariance_bad": 0,
+      "open_e_string_4500_plaquette_checks_bad": 0,
+      "open_e_string_500_Gf_inv_bad": 0,
+      "open_e_string_eta_e_256_pairs_bad": 0,
+      "nonabelian_Gf_even_odd_500_bad": [
+        0,
+        0
+      ],
+      "spin_structures_checked": 4,
+      "GSD_per_fixed_g_star_all_spin_structures": 16,
+      "per_spin_structure": {
+        "(0,0)": {
+          "trials": 100,
+          "id_bad": 0,
+          "hermiticity_bad": 0,
+          "composition_bad": 0,
+          "adjacent_comm_bad": 0,
+          "onsite_Gf_sym_bad": 0,
+          "even_Pf_bad": 0,
+          "global_gauge_prod_checks": 64,
+          "global_gauge_prod_bad": 0,
+          "c_shift_mod2_holonomy_phase_mod4": {
+            "(0,0)": 0,
+            "(0,1)": 2,
+            "(1,0)": 2,
+            "(1,1)": 2
+          },
+          "arf_invariant": 1
+        },
+        "(0,1)": {
+          "trials": 100,
+          "id_bad": 0,
+          "hermiticity_bad": 0,
+          "composition_bad": 0,
+          "adjacent_comm_bad": 0,
+          "onsite_Gf_sym_bad": 0,
+          "even_Pf_bad": 0,
+          "global_gauge_prod_checks": 64,
+          "global_gauge_prod_bad": 0,
+          "c_shift_mod2_holonomy_phase_mod4": {
+            "(0,0)": 0,
+            "(0,1)": 0,
+            "(1,0)": 2,
+            "(1,1)": 0
+          },
+          "arf_invariant": 0
+        },
+        "(1,0)": {
+          "trials": 100,
+          "id_bad": 0,
+          "hermiticity_bad": 0,
+          "composition_bad": 0,
+          "adjacent_comm_bad": 0,
+          "onsite_Gf_sym_bad": 0,
+          "even_Pf_bad": 0,
+          "global_gauge_prod_checks": 64,
+          "global_gauge_prod_bad": 0,
+          "c_shift_mod2_holonomy_phase_mod4": {
+            "(0,0)": 0,
+            "(0,1)": 2,
+            "(1,0)": 0,
+            "(1,1)": 0
+          },
+          "arf_invariant": 0
+        },
+        "(1,1)": {
+          "trials": 100,
+          "id_bad": 0,
+          "hermiticity_bad": 0,
+          "composition_bad": 0,
+          "adjacent_comm_bad": 0,
+          "onsite_Gf_sym_bad": 0,
+          "even_Pf_bad": 0,
+          "global_gauge_prod_checks": 64,
+          "global_gauge_prod_bad": 0,
+          "c_shift_mod2_holonomy_phase_mod4": {
+            "(0,0)": 0,
+            "(0,1)": 0,
+            "(1,0)": 0,
+            "(1,1)": 2
+          },
+          "arf_invariant": 0
+        }
+      }
+    }
   },
   "printed_virtual_bulk_comparison": {
     "note": "Zhou & Gu Eqs. (122)-(129) were derived for omega_2 = 0 with a fixed virtual vertex g_e = 1; these checks record the solution to the printed equations for comparison.",

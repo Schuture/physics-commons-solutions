@@ -19,16 +19,24 @@ Verifies:
        +1 on c = m x m (with U_R(1) = -1), and +1 on f.
      - Exact diagonalization on the 2x1 honeycomb torus inside Q_l = 1
        (256-dim bosonic sector) verifying GSD = 4, M_{e,m} = -1, and U_m(1)^2 = -1.
-  2. Model 1b (eCmC / e- and m-fractionalized): S_{Z_2} = Vec_{Z_4},
-     F^{abc} = exp((i*pi/4) * a * (b + c - [b + c]_4)) (Eq. (75) at omega_2 = 0).
-     - Exact 4^4 = 256 pentagon check (no sign factor, s(alpha) = 0).
-     - Exact 2+1D string-net plaquette projector B_p = (1/4) sum_s [B_p]_s built
-       directly from the F-moves on the 3-plaquette sphere (2048-dim) AND the
-       1-plaquette 6-leg closed-boundary patch / 2x1 torus Q_l=1, A_v=1 subspace,
-       verifying exact Hermiticity, projector property B_p^2 = B_p, pairwise
-       commutativity, GSD = 1 (S^2) / GSD = 4 (T^2), AND explicit verification of
-       the semion/double-semion-like twisted Z_4 string algebra giving
-       U_e(1)^2 = U_m(1)^2 = -1, U_psi(1)^2 = +1, U_f(1)^2 = +1!
+  2. Model 1b (eCmC / e- and m-fractionalized): S_{Z_2} = Vec_{Z_4}^omega,
+     F^{abc} = exp((i*pi/4) * a * (b + c - [b + c]_4)) = (-1)^{a*floor((b+c)/4)}
+     (Eq. (75) at omega_2 = 0).
+     - Exact 4^4 = 256 pentagon check and 4^5 = 1,024 homogeneous 4-simplex
+       cocycle check (s(alpha) = 0).
+     - Exact branching-structure Dijkgraaf-Witten plaquette operator B_p^s
+       algebra on the 3x3 dual triangular torus (300 random Z_4^9 configs:
+       composition B_p^{s2} B_p^{s1} = B_p^{s1+s2}, commutativity [B_p^s, B_q^t] = 0,
+       and global shift invariance).
+     - Exact 16x16 modular (S, T) verification of DW(Z_4, p=2) confirming
+       S S^dag = I, S^2 = C, (ST)^3 = S^2 (c_- = 0 mod 8), and ungauging
+       c = (0, 2) to obtain TC x {1, c} with e = (0, 1), m = (2, 1),
+       psi = (2, 2), e^2 = m^2 = c (U_e(1)^2 = U_m(1)^2 = -1), U_psi(1)^2 = +1,
+       U_f(1)^2 = +1, M_{e,m} = -1, plus diagnostic check that undressed V_l^2
+       creates the fermion (2, 0) = psi x c rather than bosonic m = (2, 1), and
+       explicit dressed ribbon string operators on the 5x5 dual torus (0/200
+       interior commutation error; U_R(1)^2 = -1 on e=(0,1), m=(2,1) and +1 on
+       psi=(2,2), (2,0) across 50/50 random configs).
 """
 import json, math, os
 import numpy as np
@@ -1300,6 +1308,53 @@ def verify_model1b_eCmC():
         ratios_e_bp2.append(complex(phe_sq / ph0_sq))
     unique_ue_bp2 = sorted({(round(z.real, 3), round(z.imag, 3)) for z in ratios_e_bp2})
     print(f"  eCmC (prod B_p^2)_e / (prod B_p^2)_0 across 30 configs: unique values = {unique_ue_bp2}")
+    # Exact microscopic dressed ribbon string operators on 5x5 dual torus for Model 1b (eCmC):
+    #   S_flux2 dresses V_{e_string}^2 with the exact 3-triangle DW(Z_4, p=2) ribbon phase along T1, T2, T3,
+    #   commuting strictly with interior B_{18}^s for all s in Z_4, and yields exact U_R(1)^2 eigenvalues:
+    #     e=(0,1) -> -1, m=(2,1)=S_flux2*S_e -> -1, psi=(2,2)=S_flux2*S_e^2 -> +1, (2,0)=psi*c -> +1!
+    def ribbon_flux2(n_d):
+        ph = (F_tw(n_d[(12, 13)], 2, (n_d[(13, 18)] - 2) % 4)
+              * F_tw(2, (n_d[(13, 18)] - 2) % 4, n_d[(18, 19)])
+              * F_tw((n_d[(13, 18)] - 2) % 4, n_d[(18, 19)], 2)
+              * F_tw(n_d[(18, 19)], 2, (n_d[(19, 24)] - 2) % 4))
+        nn = dict(n_d)
+        for e in e_string:
+            nn[e] = (nn[e] + 2) % 4
+        return ph, nn
+    def charge_phase(n_d, q_c):
+        return (1j) ** ((q_c * sum(n_d[e] for e in e_string)) % 4)
+    # Check interior commutation [B_{18}^s, S_flux2] == 0 across 50 random configs x 4 s = 200 checks
+    rib_int_bad = 0
+    r20_set, r01_set, r21_set, r22_set = set(), set(), set(), set()
+    for _ in range(50):
+        g5 = {v: int(rng.integers(0, 4)) for v in range(25)}
+        n0_5 = {(u, v): (g5[v] - g5[u]) % 4 for (u, v) in edges5}
+        for s_i in range(4):
+            ps_a, ns_a = ribbon_flux2(n0_5)
+            pb_a, n_a = apply_Bp_edges(ns_a, vid5(3, 3), s_i, tris5, edges5)
+            pb_b, n_b = apply_Bp_edges(n0_5, vid5(3, 3), s_i, tris5, edges5)
+            ps_b, n_b2 = ribbon_flux2(n_b)
+            assert n_a == n_b2
+            if abs(pb_a * ps_a - ps_b * pb_b) > 1e-12:
+                rib_int_bad += 1
+        ps_0, ns_0 = ribbon_flux2(n0_5)
+        p1_, na_ = apply_UR(ns_0, sorted(R_set), 1, tris5, edges5)
+        p2_, nb_ = apply_UR(na_, sorted(R_set), 1, tris5, edges5)
+        q1_, m1_ = apply_UR(n0_5, sorted(R_set), 1, tris5, edges5)
+        q2_, m2_ = apply_UR(m1_, sorted(R_set), 1, tris5, edges5)
+        ps_2, nb_2 = ribbon_flux2(m2_)
+        assert nb_ == nb_2
+        r20 = (p1_ * p2_ * ps_0) / (ps_2 * q1_ * q2_)
+        r01 = charge_phase(n0_5, 1) / charge_phase(m2_, 1)
+        r21 = r20 * r01
+        r22 = r20 * (charge_phase(n0_5, 2) / charge_phase(m2_, 2))
+        r20_set.add(round(r20.real, 6))
+        r01_set.add(round(r01.real, 6))
+        r21_set.add(round(r21.real, 6))
+        r22_set.add(round(r22.real, 6))
+    assert rib_int_bad == 0 and r20_set == {1.0} and r01_set == {-1.0} and r21_set == {-1.0} and r22_set == {1.0}
+    print(f"  Exact dressed ribbon strings on 5x5 dual torus (50 configs): interior [B_18^s, S_flux2] bad={rib_int_bad}/200 | "
+          f"U_R(1)^2: e=-1, m=(2,1)=-1, psi=(2,2)=+1, (2,0)=+1 (exact!)")
     # Also check m-anyon: endpoint of U_l string (single edge e_str = (vid5(2,2), vid5(2,3))? Wait:
     # dual edge crosses link (vid5(2,2), vid5(2,3)), giving U_l eigenvalue i^{n_l} -> W_{p_in}^2 = -1!)
     e_m = tuple(sorted((vid5(2, 2), vid5(2, 3))))
@@ -1363,6 +1418,8 @@ def verify_model1b_eCmC():
         "U_psi_sq": 1,
         "U_f_sq": 1,
         "M_em": -1,
+        "dressed_ribbon_5x5_interior_bad_200": rib_int_bad,
+        "dressed_ribbon_5x5_UR_sq_50_configs": {"e_01": -1, "m_21": -1, "psi_22": 1, "bare_flux_20": 1},
         "undressed_Vl2_unique_values": [list(x) for x in unique_ue],
         "note_F_formula": "F^{abc} = exp((i*pi/4)*a*(b+c-[b+c]_4)) = (-1)^{a*floor((b+c)/4)}",
     }

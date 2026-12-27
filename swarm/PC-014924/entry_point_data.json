@@ -122,6 +122,13 @@
     "U_psi_sq": 1,
     "U_f_sq": 1,
     "M_em": -1,
+    "dressed_ribbon_5x5_interior_bad_200": 0,
+    "dressed_ribbon_5x5_UR_sq_50_configs": {
+      "e_01": -1,
+      "m_21": -1,
+      "psi_22": 1,
+      "bare_flux_20": 1
+    },
     "undressed_Vl2_unique_values": [
       [
         -1.0,

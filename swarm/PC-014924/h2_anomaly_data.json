@@ -1,5 +1,5 @@
 {
-  "eq177_refutation": {
+  "eq177_parity_counting": {
     "constant_parity_K_exhaustive": [
       {
         "group": "Z2",
@@ -58,7 +58,7 @@
         "interp_B_const_odd_K_non_cocycle_of_nonzero_norm_f": "127/127"
       }
     ],
-    "variable_parity_K_counterexample": {
+    "variable_parity_K_example": {
       "group": "Z_4 x Z_4",
       "f_definition": "f(0) = 0, f(g) = 1 for all g != 0",
       "f_prime_support": [
@@ -83,18 +83,136 @@
         "N(e2,e1)": 1
       },
       "cohomology_class": "[g_1 h_2] != 0 in H^2(Z_4 x Z_4, Z_2)"
-    }
+    },
+    "refutes_eq177": false,
+    "scope_note": "Parity-counting observation only under constant-parity K(g,h) mod 2 and g-only sigma-type assignment; does not establish a counterexample to Eq. (177) without a surface model or G-graded super fusion category with trivial omega_2 and nontrivial [o_2]."
   },
-  "o2_nontrivial_witness": {
+  "o2_nontrivial_witnesses": {
     "unitary_abelian_scan_all_split": true,
+    "abelian_drinfeld_center_unitary_plus_antiunitary_scan": [
+      {
+        "theory": "TC x TC",
+        "psi": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "autC_pm_order": 12,
+        "full_pm_split": true
+      },
+      {
+        "theory": "DS x TC",
+        "psi": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "autC_pm_order": 4,
+        "full_pm_split": true
+      },
+      {
+        "theory": "Z1(Vec_Z4) x TC",
+        "psi": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "autC_pm_order": 32,
+        "full_pm_split": true
+      },
+      {
+        "theory": "Z1(Vec_Z4^w1) x TC",
+        "psi": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "autC_pm_order": 16,
+        "full_pm_split": true
+      },
+      {
+        "theory": "Z1(Vec_Z4^w2) x TC",
+        "psi": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "autC_pm_order": 32,
+        "full_pm_split": true
+      },
+      {
+        "theory": "Z1(Vec_Z3) x TC",
+        "psi": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "autC_pm_order": 8,
+        "full_pm_split": true
+      },
+      {
+        "theory": "Z1(Vec_Z4) x 3F",
+        "psi": [
+          0,
+          0,
+          1,
+          0
+        ],
+        "autC_pm_order": 32,
+        "full_pm_split": true
+      },
+      {
+        "theory": "Z1(Vec_Z4^p1) psi=(2,0)",
+        "psi": [
+          2,
+          0
+        ],
+        "autC_pm_order": 2,
+        "full_pm_split": true
+      },
+      {
+        "theory": "Z1(Vec_Z4^p1) psi=(2,2)",
+        "psi": [
+          2,
+          2
+        ],
+        "autC_pm_order": 2,
+        "full_pm_split": true
+      },
+      {
+        "theory": "Z1(Vec_Z4^p3) psi=(2,0)",
+        "psi": [
+          2,
+          0
+        ],
+        "autC_pm_order": 2,
+        "full_pm_split": true
+      },
+      {
+        "theory": "Z1(Vec_Z4^p3) psi=(2,2)",
+        "psi": [
+          2,
+          2
+        ],
+        "autC_pm_order": 2,
+        "full_pm_split": true
+      }
+    ],
     "antiunitary_Z2T_witness_corrected": {
       "source": "Bulmash & Barkeshli, PRB 105, 155126 (2022), arXiv:2109.10922, Sec. I & Sec. VI.A Eqs. (94)-(97)",
-      "C": "U(1)_2 x {1, psi} (semion-fermion)",
+      "C": "U(1)_2 x {1, psi} (semion-fermion; NOT a Drinfeld center Z_1(S_1))",
       "E": "U(1)_2 x U(1)_{-4} (c_- = 0)",
       "G_b": "Z_2^T (anti-unitary)",
       "G_f": "Z_4^{T,f} (T^2 = (-1)^F, NONTRIVIAL omega_2(T, T) = 1)",
       "omega_2_forced_nontrivial_check": true,
       "within_zhou_gu_trivial_omega2_scope": false,
+      "is_drinfeld_center": false,
       "theta_formula": "exp(2*pi*i * (2*a^2 - b^2)/8) on Z_2 x Z_4",
       "C_objects": [
         [
@@ -149,11 +267,13 @@
       "o2_class_in_H2_Z2T_Z2": 1
     },
     "trivial_omega2_Q8_witness": {
-      "C": "U(1)_2 x {1, psi} (semion-fermion; c_-(E) = 0, not a Drinfeld center Z_1(S_1))",
+      "C": "U(1)_2 x {1, psi} (semion-fermion; c_-(E) = 0, NOT a Drinfeld center Z_1(S_1))",
       "E": "U(1)_2 x U(1)_{-4} (unique boson (0,0))",
       "G_b": "Q_8 (order 8; s_1(i)=s_1(k)=1 anti-unitary, s_1(j)=s_1(-1)=0 unitary)",
       "G_f": "Z_2^f x Q_8 (TRIVIAL omega_2 = 0, eta_psi(g, h) === +1)",
       "within_trivial_omega2_scope": true,
+      "is_drinfeld_center": false,
+      "establishes_eq177_counterexample": false,
       "fractionalization_equations_all_verified": true,
       "t_cochain_dt_eq_s1_cubed_verified": true,
       "t_matrix_order_1_m1_i_mi_j_mj_k_mk": [
@@ -256,12 +376,22 @@
         0
       ],
       "bulk_O5_class_in_H5_Q8_U1T": 0,
-      "bulk_O5_vanishing_argument": "Verified directly via exact Cartan-Eilenberg 4-periodic resolution chain map Phi_5: P_5 -> B_5 (delta_5^T=[[-2],[0]], delta_6^T=[[0,-2],[0,-2]], O_5(Phi_5(a_2^(5)))=0 mod 1) and independently by 4-periodicity restriction H^5(Q_8, U(1)_T)=Z_2 -> H^5(<j>, U(1))=Z_4 where O_5|_{<j>}=0.",
-      "literal_eq177_const_odd_K_class_all_256_f": 0
+      "bulk_nu4_Z2_solvable": false,
+      "bulk_nu4_D4_rank_of_2401": 2100,
+      "bulk_nu4_Z4_dT_eq_O5_mismatches_32768": 0,
+      "bulk_nu4_Z4_value_counts_mod4": [
+        2845,
+        386,
+        489,
+        376
+      ],
+      "bulk_O5_vanishing_argument": "Verified directly via (i) an explicit normalized Z_4-valued 4-cochain nu_4 solving d_T nu_4 = O_5 on all 32,768 tuples (0 mismatches; no Z_2 solution exists), (ii) the exact Cartan-Eilenberg 4-periodic resolution chain map Phi_5: P_5 -> B_5 (delta_5^T=[[-2],[0]], delta_6^T=[[0,-2],[0,-2]], O_5(Phi_5(a_2^(5)))=0 mod 1), and (iii) 4-periodicity restriction H^5(Q_8, U(1)_T)=Z_2 -> H^5(<j>, U(1))=Z_4 where O_5|_{<j>}=0.",
+      "pullback_Gprime_order16_dN3p_mismatches_65536": 0,
+      "pullback_Gprime_order16_N3p_is_coboundary": false
     },
-    "unitary_omega2_shift_note": "By arXiv:2109.10922 Prop. VI.4, Eq. (128) & Cor. VI.5 (pp. 25-27), for unitary G_b with omega_2 = 0, permutation-level lifts to v-type minimal modular extensions always split (explaining why all 19 unitary Abelian scans split); a unitary omega_2 = 0 surface with [n_2] != 0 (such as Loo & Wang's G = Z_4 x Z_4 with n_2 = g_1 h_2) requires non-Abelian / U-symbol-obstructed data."
+    "unitary_omega2_shift_note": "By arXiv:2109.10922 Prop. VI.4, Eq. (128) & Cor. VI.5 (pp. 25-27), for unitary G_b with omega_2 = 0, permutation-level lifts to v-type minimal modular extensions always split (explaining why all 19 unitary Abelian scans split, and our 11 Abelian Drinfeld-center unitary+anti-unitary scans also all split); a unitary omega_2 = 0 Drinfeld-center surface with [n_2] != 0 (such as Loo & Wang's G = Z_4 x Z_4 with n_2 = g_1 h_2) requires non-Abelian or U-symbol-obstructed data."
   },
-  "z4xz4_h2_bulk_surface": {
+  "z4xz4_h2_bulk_and_obstructions": {
     "group": "Z_4 x Z_4",
     "order": 16,
     "n2": "g_1 * h_2 mod 2",
@@ -275,112 +405,174 @@
     "dn3_ones_count": 4096,
     "O5_random_500_cocycle_failures": 0,
     "O5_random_500_counts_mod4": [
-      465,
-      7,
-      20,
-      8
+      468,
+      10,
+      17,
+      5
     ],
-    "fusion_qdim_checks": [
-      {
-        "a": 0,
-        "b": 0,
-        "n2": 0,
-        "c": 0,
-        "pq": [
+    "explicit_closed_form_nu4_Z4_dnu4_eq_O5_mismatches_1048576": 0,
+    "O5_exact_counts_mod4_1048576": [
+      968704,
+      18432,
+      47104,
+      14336
+    ],
+    "nu4_exact_counts_mod4_65536": [
+      51584,
+      2944,
+      7808,
+      3200
+    ],
+    "heuristic_2label_bookkeeping": {
+      "fusion_qdim_checks": [
+        {
+          "a": 0,
+          "b": 0,
+          "n2": 0,
+          "c": 0,
+          "pq": [
+            1,
+            0
+          ],
+          "d_lhs": 1.0,
+          "d_rhs": 1.0
+        },
+        {
+          "a": 0,
+          "b": 0,
+          "n2": 1,
+          "c": 1,
+          "pq": [
+            1,
+            1
+          ],
+          "d_lhs": 1.414214,
+          "d_rhs": 1.414214
+        },
+        {
+          "a": 0,
+          "b": 1,
+          "n2": 0,
+          "c": 1,
+          "pq": [
+            1,
+            1
+          ],
+          "d_lhs": 1.414214,
+          "d_rhs": 1.414214
+        },
+        {
+          "a": 0,
+          "b": 1,
+          "n2": 1,
+          "c": 0,
+          "pq": [
+            1,
+            1
+          ],
+          "d_lhs": 2.0,
+          "d_rhs": 2.0
+        },
+        {
+          "a": 1,
+          "b": 0,
+          "n2": 0,
+          "c": 1,
+          "pq": [
+            1,
+            1
+          ],
+          "d_lhs": 1.414214,
+          "d_rhs": 1.414214
+        },
+        {
+          "a": 1,
+          "b": 0,
+          "n2": 1,
+          "c": 0,
+          "pq": [
+            1,
+            1
+          ],
+          "d_lhs": 2.0,
+          "d_rhs": 2.0
+        },
+        {
+          "a": 1,
+          "b": 1,
+          "n2": 0,
+          "c": 0,
+          "pq": [
+            1,
+            1
+          ],
+          "d_lhs": 2.0,
+          "d_rhs": 2.0
+        },
+        {
+          "a": 1,
+          "b": 1,
+          "n2": 1,
+          "c": 1,
+          "pq": [
+            2,
+            2
+          ],
+          "d_lhs": 2.828427,
+          "d_rhs": 2.828427
+        }
+      ],
+      "n2_bulk_mod2_conservation_65536": true,
+      "majorana_2mode_koszul_sign_verified": true,
+      "n2_twisted_F_moves_constructed": false,
+      "categorical_consistency_established": false
+    },
+    "obstructions_to_2label_F_moves": {
+      "integer_bulk_majorana_mismatch_of_4096": 512,
+      "mismatch_witness_g_h_k": [
+        [
           1,
           0
         ],
-        "d_lhs": 1.0,
-        "d_rhs": 1.0
-      },
-      {
-        "a": 0,
-        "b": 0,
-        "n2": 1,
-        "c": 1,
-        "pq": [
-          1,
+        [
+          0,
           1
         ],
-        "d_lhs": 1.414214,
-        "d_rhs": 1.414214
-      },
-      {
-        "a": 0,
-        "b": 1,
-        "n2": 0,
-        "c": 1,
-        "pq": [
-          1,
+        [
+          0,
           1
-        ],
-        "d_lhs": 1.414214,
-        "d_rhs": 1.414214
-      },
-      {
-        "a": 0,
-        "b": 1,
-        "n2": 1,
-        "c": 0,
-        "pq": [
-          1,
-          1
-        ],
-        "d_lhs": 2.0,
-        "d_rhs": 2.0
-      },
-      {
-        "a": 1,
-        "b": 0,
-        "n2": 0,
-        "c": 1,
-        "pq": [
-          1,
-          1
-        ],
-        "d_lhs": 1.414214,
-        "d_rhs": 1.414214
-      },
-      {
-        "a": 1,
-        "b": 0,
-        "n2": 1,
-        "c": 0,
-        "pq": [
-          1,
-          1
-        ],
-        "d_lhs": 2.0,
-        "d_rhs": 2.0
-      },
-      {
-        "a": 1,
-        "b": 1,
-        "n2": 0,
-        "c": 0,
-        "pq": [
-          1,
-          1
-        ],
-        "d_lhs": 2.0,
-        "d_rhs": 2.0
-      },
-      {
-        "a": 1,
-        "b": 1,
-        "n2": 1,
-        "c": 1,
-        "pq": [
-          2,
-          2
-        ],
-        "d_lhs": 2.828427,
-        "d_rhs": 2.828427
-      }
-    ],
-    "ising_pentagon_max_err": 2.220446049250313e-16,
-    "ising_pentagon_equations": 19683,
-    "n2_bulk_conservation_65536": true,
-    "majorana_koszul_sign_verified": true
+        ]
+      ],
+      "mismatch_witness_lhs_rhs_counts": [
+        2,
+        0
+      ],
+      "Gprime_SmallGroup_32_2_assoc_32768": true,
+      "Gprime_dm1p_eq_n2p_mismatches_1024": 0,
+      "Gprime_dN3p_mismatches_1048576": 0,
+      "Gprime_N3p_is_coboundary": false,
+      "Gpp_dphi2p_mismatches_32768": 0,
+      "Gpp_SmallGroup_64_23_assoc_262144": true,
+      "Gpp_dm2pp_eq_N3pp_mismatches_262144": 0,
+      "Gpp_universal_O5_trivializer_mismatches_1000": 0,
+      "Gpp_V4pp_cocycle_mismatches_2000": 0,
+      "Gpp_V4pp_I2_base_24_42_25": [
+        2,
+        0,
+        0
+      ],
+      "Gpp_V4pp_I2_w4_1_24_42_25": [
+        0,
+        2,
+        2
+      ],
+      "Gpp_V4pp_I2_w4_2_24_42_25": [
+        2,
+        0,
+        2
+      ],
+      "Gpp_V4pp_sum_mod4_all_16_nu4_shifts": 2,
+      "Gpp_V4pp_nontrivial_all_16_nu4_shifts": true
+    }
   }
 }
