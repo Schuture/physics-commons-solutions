@@ -1,0 +1,180 @@
+{
+  "Q": 309485009821345068724781056,
+  "squared_bound_279400_keV_times_Q": [
+    309257367831965863522055980,
+    309257367831968893234380997
+  ],
+  "radial_crossing_bracket_keV": [
+    279455,
+    279456
+  ],
+  "outer": {
+    "x_keV": [
+      1000,
+      1200000
+    ],
+    "minus_Im_keV": [
+      1000,
+      700000
+    ],
+    "winding": {
+      "000": 0,
+      "100": 1,
+      "110": 2,
+      "010": 1,
+      "111": 2,
+      "011": 1,
+      "001": 0,
+      "101": 1
+    },
+    "segments": 234,
+    "max_depth": 8,
+    "min_separation_times_Q": 2425087529665076548506867
+  },
+  "near_origin_V": {
+    "x_keV": [
+      100,
+      200000
+    ],
+    "minus_Im_keV": [
+      100,
+      200000
+    ],
+    "winding": {
+      "111": 0
+    },
+    "segments": 10,
+    "max_depth": 2,
+    "min_separation_times_Q": 23828432989359305575685865
+  },
+  "isolated": [
+    {
+      "x_keV": [
+        414995,
+        415005
+      ],
+      "minus_Im_keV": [
+        217985,
+        217995
+      ],
+      "winding": {
+        "100": 1
+      },
+      "segments": 66,
+      "max_depth": 6,
+      "min_separation_times_Q": 355333057890101799798
+    },
+    {
+      "x_keV": [
+        343115,
+        343125
+      ],
+      "minus_Im_keV": [
+        143665,
+        143675
+      ],
+      "winding": {
+        "110": 1
+      },
+      "segments": 47,
+      "max_depth": 6,
+      "min_separation_times_Q": 8873499428425988380
+    },
+    {
+      "x_keV": [
+        596315,
+        596325
+      ],
+      "minus_Im_keV": [
+        318565,
+        318575
+      ],
+      "winding": {
+        "110": 1
+      },
+      "segments": 201,
+      "max_depth": 9,
+      "min_separation_times_Q": 5993776637630914546
+    },
+    {
+      "x_keV": [
+        473625,
+        473635
+      ],
+      "minus_Im_keV": [
+        91195,
+        91205
+      ],
+      "winding": {
+        "010": 1
+      },
+      "segments": 123,
+      "max_depth": 10,
+      "min_separation_times_Q": 4223048777011759136
+    },
+    {
+      "x_keV": [
+        312015,
+        312025
+      ],
+      "minus_Im_keV": [
+        144715,
+        144725
+      ],
+      "winding": {
+        "111": 1
+      },
+      "segments": 16,
+      "max_depth": 3,
+      "min_separation_times_Q": 117516088156211958378
+    },
+    {
+      "x_keV": [
+        421505,
+        421515
+      ],
+      "minus_Im_keV": [
+        324895,
+        324905
+      ],
+      "winding": {
+        "111": 1
+      },
+      "segments": 17,
+      "max_depth": 3,
+      "min_separation_times_Q": 226550614074007596762
+    },
+    {
+      "x_keV": [
+        367885,
+        367895
+      ],
+      "minus_Im_keV": [
+        174525,
+        174535
+      ],
+      "winding": {
+        "011": 1
+      },
+      "segments": 60,
+      "max_depth": 9,
+      "min_separation_times_Q": 28396750585878047916
+    },
+    {
+      "x_keV": [
+        428845,
+        428855
+      ],
+      "minus_Im_keV": [
+        232565,
+        232575
+      ],
+      "winding": {
+        "101": 1
+      },
+      "segments": 67,
+      "max_depth": 5,
+      "min_separation_times_Q": 431421142116436649708
+    }
+  ]
+}

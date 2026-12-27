@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""
-Exact two-loop O(p^6) SU(2) ChPT + IAM calculation of the f0(500)/sigma pole
-in the SU(2) chiral limit (M_pi -> 0, F = F_SU2 ~ 86.2 MeV), directly from
-Bijnens, Colangelo, Ecker, Gasser, Sainio (NPB 508, 263 (1997), hep-ph/9707291),
-to rigorously quantify the O(p^4) -> O(p^6) chiral-truncation shift on the sigma pole!
-"""
+"""Auxiliary SU(2) IAM comparison at small positive pion mass.
 
+One- and two-loop partial waves use Bijnens et al., hep-ph/9707291.
+The tabulated small-mass calculations are at Mpi=2 MeV. They provide
+a sensitivity check, not an error bound on the SU(3) calculation.
+"""
+from functools import lru_cache
 import cmath
 import json
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
 import math
 import numpy as np
 from scipy import optimize
@@ -21,6 +24,7 @@ def lbar_to_lr(lbar, gamma_i, Mpi_phys=0.13957, mu=1.0):
     return (gamma_i / (32.0 * math.pi**2)) * (lbar + math.log(Mpi_phys**2 / mu**2))
 
 
+@lru_cache(maxsize=32)
 def b_coeffs(l1, l2, l3, l4, r_vals, Mpi, Fpi, mu):
     """Exact BCEGS97 Appendix C constants b_1..b_6 (dimensionless, x2 = Mpi^2/Fpi^2)."""
     x2 = (Mpi / Fpi)**2
@@ -49,6 +53,7 @@ def b_coeffs(l1, l2, l3, l4, r_vals, Mpi, Fpi, mu):
     return b1, b2, b3, b4, b5, b6
 
 
+@lru_cache(maxsize=512)
 def loop_funcs_su2(s):
     """Exact BCEGS97 loop functions Jbar, K1, K2, K3, K4 (dimensionless s -> s/Mpi^2)."""
     s = complex(s)
@@ -59,7 +64,7 @@ def loop_funcs_su2(s):
     sz = cmath.sqrt(z)
     if s.imag == 0.0 and s.real > 4.0:
         sz = complex(abs(sz.real), 1e-30)
-    arg = (sz - 1.0) / (sz + 1.0)
+    arg = -4/(s*(sz+1)**2) if abs(sz-1)<.01 else (sz-1)/(sz+1)
     if arg.imag == 0.0 and arg.real < 0.0:
         arg = complex(arg.real, 1e-30)
     h = cmath.log(arg) / (N * sz)
@@ -87,37 +92,11 @@ def A_246(s, t, u, Mpi, Fpi, l1, l2, l3, l4, r_vals, mu):
         jb, *_ = loop_funcs_su2(b)
         return (jb / 6.0) * (14.0 - 4.0 * a - 10.0 * b + a * b + 2.0 * b**2)
 
-    def F2(a):
-        jb, k1, k2, k3, _ = loop_funcs_su2(a)
-        return (
-            jb * ((503/108*a**3 - 929/54*a**2 + 887/27*a - 140/9) / N
-                  + b1 * (4*a - 3) + b2 * (a**2 + 4*a - 4)
-                  + b3 / 3 * (8*a**3 - 21*a**2 + 48*a - 32)
-                  + b4 / 3 * (16*a**3 - 71*a**2 + 112*a - 48))
-            + k1 / 18 * (20*a**3 - 119*a**2 + 210*a - 135 - 9/16*pi2*(a - 4))
-            + k2 / 32 * (a * pi2 - 24)
-            + k3 / 9 * (3*a**2 - 17*a + 9)
-        )
-
-    def G2(a, b):
-        jb, k1, k2, k3, k4 = loop_funcs_su2(b)
-        return (
-            jb * ((412/27 - a/54*(b**2 + 5*b + 159) - b*(267/216*b**2 - 727/108*b + 1571/108)) / N
-                  + b1 * (2 - b) + b2 / 3 * (b - 4) * (2*b + a - 5)
-                  - b3 / 6 * (b - 4)**2 * (3*b + 2*a - 8)
-                  + b4 / 6 * (2*a*(3*b - 4)*(b - 4) - 32*b + 40*b**2 - 11*b**3))
-            + k1 / 36 * (174 + 8*a - 10*b**3 + 72*b**2 - 185*b - pi2/16*(b - 4)*(3*a - 8))
-            + k2 / 9 * (1 + 4*a + pi2/64*b*(3*a - 8))
-            + k3 / 9 * (1 + 3*a*b - a + 3*b**2 - 9*b)
-            + 5/3 * k4 * (4 - 2*a - b)
-        )
-
-    # Note: b_i contains O(1) + O(x2) parts! Separate A4 and A6 strictly by order in x2 (1/F^4 vs 1/F^6)!
-    # Better: compute b_i at order 0 (1-loop) and order x2 (2-loop) separately!
-    b1_0, b2_0, b3_0, b4_0, _, _ = b_coeffs(l1, l2, l3, l4, r_vals, Mpi, 1e12, mu)  # x2=0
+    # The first four b_i contain both orders. Retain only the
+    # x2-independent parts in F2 and G2, already multiplied by x2**3.
+    b1_0, b2_0, b3_0, b4_0, _, _ = b_coeffs(l1, l2, l3, l4, r_vals, Mpi, math.inf, mu)  # x2=0
     b1_1, b2_1, b3_1, b4_1 = (b1 - b1_0), (b2 - b2_0), (b3 - b3_0), (b4 - b4_0)
 
-    # In F2, G2 use only the O(1) parts b_i_0 (since F2, G2 already multiply x2^3)!
     def F2_0(a):
         jb, k1, k2, k3, _ = loop_funcs_su2(a)
         return (
@@ -149,8 +128,14 @@ def A_246(s, t, u, Mpi, Fpi, l1, l2, l3, l4, r_vals, mu):
     return A2, A4, A6
 
 
+@lru_cache(maxsize=16)
+def gl_nodes(n):
+    x, w = np.polynomial.legendre.leggauss(n)
+    return x.tolist(), w.tolist()
+
+
 def pw_I0J0_246(s, Mpi, Fpi, l1, l2, l3, l4, r_vals, mu, n_gl=24):
-    nodes, weights = np.polynomial.legendre.leggauss(n_gl)
+    nodes, weights = gl_nodes(n_gl)
     s = complex(s)
     k2 = (s - 4.0 * Mpi**2) / 4.0
     t2_acc = t4_acc = t6_acc = 0j
@@ -173,11 +158,9 @@ def iam_denom(E, Mpi, Fpi, l1, l2, l3, l4, r_vals, mu, order=6, n_gl=24):
     # Sheet II continuation in lower half-plane:
     # t_I^{-1} = 1/t2 - t4/t2^2 + (t4^2/t2^3 - t6/t2^2)
     # t_II^{-1} = t_I^{-1} + 2i * sigma_R(s)  (where sigma_R = -|sigma| on s - i0+)
-    sig = complex(1.0) if Mpi == 0 else cmath.sqrt(1.0 - 4.0 * Mpi**2 / s)
+    sig = cmath.sqrt(1.0 - 4.0 * Mpi**2 / s)
     if s.imag < 0:
-        sig = -sig.conjugate() if Mpi > 0 else complex(-1.0)
-        if Mpi > 0:
-            sig = -cmath.sqrt(1.0 - 4.0 * Mpi**2 / s.conjugate()).conjugate()
+        sig = -sig
     if order == 4:
         inv_t = (t2 - t4) / t2**2
     else:
@@ -191,14 +174,13 @@ def find_root(fn, E0):
         return [v.real, v.imag]
     sol = optimize.root(res, [E0.real, E0.imag], method="hybr", tol=1e-12)
     E = complex(sol.x[0], sol.x[1])
-    if abs(fn(E)) < 1e-8 and sol.success:
-        return E
-    return None
+    assert abs(fn(E)) < 1e-8 and E.real > 0 > E.imag
+    return E
 
 
 def main():
     print("=" * 72)
-    print("TWO-LOOP O(p^6) vs ONE-LOOP O(p^4) SU(2) CHIRAL-LIMIT IAM CHECK")
+    print("TWO-LOOP O(p^6) vs ONE-LOOP O(p^4) SU(2) SMALL-PION-MASS IAM CHECK")
     print("=" * 72)
 
     r_R = (-0.6e-4, 1.3e-4, -1.7e-4, -1.0e-4, 1.1e-4, 0.3e-4)
@@ -209,7 +191,7 @@ def main():
         "CGL2001_lbar": (-0.4, 4.3, 2.9, 4.4, r_R),
     }
 
-    # 1. Verify Table I of BCEGS97 AND two-loop unitarity AND Mpi -> 0 convergence!
+    # Check b_i, unitarity and convergence at small positive mass.
     lb1, lb2, lb3, lb4, rv = sets["BCEGS_SetI"]
     l1 = lbar_to_lr(lb1, GAM[1], 0.13957, mu)
     l2 = lbar_to_lr(lb2, GAM[2], 0.13957, mu)
@@ -227,6 +209,7 @@ def main():
     sig_u = math.sqrt(1.0 - 4.0 * 0.13957**2 / 0.5**2)
     e4 = abs(t4u.imag - sig_u * t2u.real**2) / abs(t4u.imag)
     e6 = abs(t6u.imag - 2.0 * sig_u * t2u.real * t4u.real) / abs(t6u.imag)
+    assert max(e4,e6)<1e-6
     print(f"   Unitarity check at E=500 MeV: rel_err Im(t4) = {e4:.3e}, Im(t6) = {e6:.3e}")
 
     # Check chiral-limit convergence as Mpi -> 0 (with fixed l_i^r(mu=1 GeV) and F = 86.2 MeV)
@@ -237,8 +220,8 @@ def main():
         print(f"   Mpi={mp*1000:4.1f} MeV: O(p^4) = {r4.real*1000:.2f}{r4.imag*1000:+.2f}i MeV  |  "
               f"O(p^6) = {r6.real*1000:.2f}{r6.imag*1000:+.2f}i MeV")
 
-    # 3. Full comparison table: Physical (Mpi=139.57, Fpi=92.4) vs SU(2) CL (Mpi=2 MeV, F=86.2 MeV) vs F0=80 MeV
-    print("\n3. O(p^4) vs O(p^6) IAM sigma pole (Physical vs SU(2) chiral limit):")
+    # 3. Full comparison table: Physical (Mpi=139.57, Fpi=92.4) vs small pion mass (Mpi=2 MeV, F=86.2 MeV) vs F0=80 MeV
+    print("\n3. O(p^4) vs O(p^6) IAM sigma pole (Physical vs Mpi=2 MeV):")
     results = {}
     for sname, (lb1, lb2, lb3, lb4, rv) in sets.items():
         l1 = lbar_to_lr(lb1, GAM[1], 0.13957, mu)
@@ -250,23 +233,34 @@ def main():
             r4 = find_root(lambda E, m=mp, f=fp: iam_denom(E, m, f, l1, l2, l3, l4, rv, mu, order=4, n_gl=24), 0.42 - 0.22j)
             r6 = find_root(lambda E, m=mp, f=fp: iam_denom(E, m, f, l1, l2, l3, l4, rv, mu, order=6, n_gl=24), 0.42 - 0.22j)
             row[tag] = {
-                "p4": [r4.real*1000, -r4.imag*1000] if r4 else None,
-                "p6": [r6.real*1000, -r6.imag*1000] if r6 else None,
+                "Mpi_MeV": 1000*mp, "Fpi_MeV": 1000*fp,
+                "p4": [r4.real*1000, -r4.imag*1000],
+                "p6": [r6.real*1000, -r6.imag*1000],
             }
-        # Compute relative shift |E6 - E4| / |E4| in SU2 CL
+        # Compute relative shift |E6 - E4| / |E4| at Mpi=2 MeV
         e4 = complex(row["SU2CL_F86"]["p4"][0], -row["SU2CL_F86"]["p4"][1])
         e6 = complex(row["SU2CL_F86"]["p6"][0], -row["SU2CL_F86"]["p6"][1])
         d_re = (e6.real - e4.real)
         d_im = (e6.imag - e4.imag)
+        row["Mpi2MeV_F86_change_Re_Im_MeV"] = [d_re,d_im]
+        row["Mpi2MeV_F86_relative_change_pct"] = 100*abs(e6-e4)/abs(e4)
+        # Compare angular orders at the masses used in solution.md.
+        error = []
+        for order,guess in [(4,e4),(6,e6)]:
+            finer = find_root(lambda E: iam_denom(E,.002,.0862,l1,l2,l3,l4,
+                              rv,mu,order=order,n_gl=48),guess/1000)
+            error.append(abs(1000*finer-guess))
+        row["Mpi2MeV_F86_n24_vs_n48_abs_MeV"] = error
         print(f"  {sname:13s}:")
         print(f"    Phys (92.4) : O(p^4) = {row['phys']['p4'][0]:.1f}-{row['phys']['p4'][1]:.1f}i  |  O(p^6) = {row['phys']['p6'][0]:.1f}-{row['phys']['p6'][1]:.1f}i")
-        print(f"    CL (F=86.2) : O(p^4) = {row['SU2CL_F86']['p4'][0]:.1f}-{row['SU2CL_F86']['p4'][1]:.1f}i  |  O(p^6) = {row['SU2CL_F86']['p6'][0]:.1f}-{row['SU2CL_F86']['p6'][1]:.1f}i  (shift: {d_re:+.1f} {-d_im:+.1f}i MeV, rel={abs(e6-e4)/abs(e4)*100:.1f}%)")
-        print(f"    CL (F=80.0) : O(p^4) = {row['SU2CL_F80']['p4'][0]:.1f}-{row['SU2CL_F80']['p4'][1]:.1f}i  |  O(p^6) = {row['SU2CL_F80']['p6'][0]:.1f}-{row['SU2CL_F80']['p6'][1]:.1f}i")
+        print(f"    2 MeV (F=86.2) : O(p^4) = {row['SU2CL_F86']['p4'][0]:.1f}-{row['SU2CL_F86']['p4'][1]:.1f}i  |  O(p^6) = {row['SU2CL_F86']['p6'][0]:.1f}-{row['SU2CL_F86']['p6'][1]:.1f}i  (shift: {d_re:+.1f} {d_im:+.1f}i MeV, rel={abs(e6-e4)/abs(e4)*100:.1f}%)")
+        print(f"    2 MeV (F=80.0) : O(p^4) = {row['SU2CL_F80']['p4'][0]:.1f}-{row['SU2CL_F80']['p4'][1]:.1f}i  |  O(p^6) = {row['SU2CL_F80']['p6'][0]:.1f}-{row['SU2CL_F80']['p6'][1]:.1f}i")
         results[sname] = row
 
-    with open("submission/PC-012441/nnlo_su2_results.json", "w") as fp:
-        json.dump(results, fp, indent=2)
-    print("\nSaved submission/PC-012441/nnlo_su2_results.json")
+    with open(HERE / "nnlo_su2_results.json", "w") as fp:
+        json.dump(results, fp, indent=2, allow_nan=False)
+        fp.write("\n")
+    print("\nSaved nnlo_su2_results.json")
 
 
 if __name__ == "__main__":

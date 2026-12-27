@@ -1,22 +1,20 @@
 #!/usr/bin/env python3
 """
-Continuous coupled-channel finite-mass pole trajectories from the physical point
-to the SU(3) chiral limit (m_u = m_d = m_s = 0) along four distinct paths in the
-(m_ud, m_s) plane, tracking BOTH Sheet II (-,+,+) and Sheet V (-,-,-) (plus the
-f0(980), kappa, a0(980) trajectories for reproduction check against arXiv:2606.14634).
-
-Also computes the exact NLO ChPT running of f_pi(M_pi, M_K) -> F0 along each path,
-comparing fixed f_pi = 92.4 MeV vs running f_pi -> F0 = 80 MeV.
+Three-channel scalar IAM poles as the two meson masses vary (GeV).
+The output records finite samples, including any incomplete paths. An
+endpoint evaluation at (0,0) uses the massless determinant. For the
+auxiliary path C the light mass is regulated, as recorded in the data.
 """
 
-import cmath
+from functools import lru_cache
 import json
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
 import math
-import sys
 import numpy as np
 from scipy import optimize
 
-sys.path.insert(0, "submission/PC-012441")
 import su3_chpt_iam as iam
 import analyze_chiral_poles as acp
 
@@ -40,15 +38,10 @@ def find_F0_for_phys_fpi(L, mu, fpi_phys=0.0924):
 
 def det_I0J0(E, Mpi, MK, Meta, fpi, L, mu, sheet_eps, n_gl=24):
     s = complex(E)**2
-    # Guard exact degeneracy Mpi == MK in GNP02 mu/(MK^2 - Mpi^2) terms
-    if abs(MK - Mpi) < 1e-3 * max(Mpi, 1e-3):
-        MK_e = Mpi * (1.0 + 1e-3) if Mpi > 0 else 1e-5
-    else:
-        MK_e = MK
-    Meta_e = iam.gmo_eta_mass(max(Mpi, 1e-5), MK_e)
-    Mpi_e = max(Mpi, 1e-5)
-    T2, T4 = iam.T2_T4_matrix_I0J0(s, Mpi_e, MK_e, Meta_e, fpi, L, mu, n_gl=n_gl)
-    mlist = [(Mpi_e, Mpi_e), (MK_e, MK_e), (Meta_e, Meta_e)]
+    # On the symmetric line use the analytic equal-mass projection.
+    # The strictly massless point is evaluated separately.
+    T2, T4 = iam.T2_T4_matrix_I0J0(s, Mpi, MK, Meta, fpi, L, mu, n_gl=n_gl)
+    mlist = [(Mpi, Mpi), (MK, MK), (Meta, Meta)]
     return iam.iam_denom_det(T2, T4, s, mlist, sheet_eps)
 
 
@@ -56,63 +49,108 @@ def det_I0J0_chiral(E, F0, L, mu, sheet_eps):
     return acp.chiral_denom_matrix_sheet(E, F0, L, mu, sheet_eps)
 
 
-def track_path(name, pts, L, mu, sheet_eps, E_start, fpi_mode="fixed", F0_val=0.080):
-    """Continue pole along sequence of (Mpi, MK) points."""
+def energy(row):
+    return complex(row["m_MeV"],-row["hG_MeV"])/1000
+
+
+def track_path(name, pts, L, mu, sheet_eps, E_start, fpi_mode="fixed",
+               F0_val=0.080, n_gl=16, max_step=0.060):
+    """Track one lower-half-plane root and report the reason for any stop.
+
+    A step >60 MeV or half-width <0.1 MeV requires a separate analysis
+    of pole identity. These are numerical safeguards, not physical bounds.
+    """
     traj = []
     E_cur = E_start
+    stop = None
     for i, (Mpi, MK) in enumerate(pts):
-        if Mpi < 2e-4 and MK < 2e-4:
-            # Exact chiral limit endpoint
-            f_cur = 0.0924 if fpi_mode == "fixed" else F0_val
-            fn = lambda E, fv=f_cur: det_I0J0_chiral(E, fv, L, mu, sheet_eps)
-        else:
-            Meta = iam.gmo_eta_mass(Mpi, MK)
-            if fpi_mode == "fixed":
-                f_cur = 0.0924
-            else:
-                f_cur = F0_val * fpi_nlo_ratio(Mpi, MK, Meta, F0_val, L, mu)
-            fn = lambda E, mp=Mpi, mk=MK, me=Meta, fv=f_cur: det_I0J0(E, mp, mk, me, fv, L, mu, sheet_eps, n_gl=16)
+        Mpi, MK = float(Mpi), float(MK)
+        Meta = iam.gmo_eta_mass(Mpi,MK)
+        f_cur = F0_val if fpi_mode=="fixed" else F0_val*fpi_nlo_ratio(
+            Mpi, MK, Meta, F0_val, L, mu)
 
-        # Predictor: linear extrapolation if >=2 points
-        if len(traj) >= 2:
-            dE = complex(traj[-1]["m_MeV"] - traj[-2]["m_MeV"], -(traj[-1]["hG_MeV"] - traj[-2]["hG_MeV"])) / 1000.0
-            E_guess = E_cur + 0.5 * dE
-        else:
-            E_guess = E_cur
+        @lru_cache(maxsize=64)
+        def fn(E):
+            if Mpi==MK==0.:
+                return det_I0J0_chiral(E,f_cur,L,mu,sheet_eps)
+            return det_I0J0(E,Mpi,MK,Meta,f_cur,L,mu,sheet_eps,n_gl=n_gl)
 
-        rt = acp.find_root_2d(fn, E_guess)
-        if rt is None:
-            rt = acp.find_root_2d(fn, E_cur)
-        if rt is None:
-            # Small local grid fallback
-            rs = acp.find_all_roots_grid(
-                fn,
-                (max(0.02, E_cur.real - 0.12), E_cur.real + 0.12),
-                (E_cur.imag - 0.12, min(-0.001, E_cur.imag + 0.12)),
-                7, 7,
-            )
-            if rs:
-                rt = min(rs, key=lambda z: abs(z - E_cur))
-        if rt is None:
-            print(f"    [{name}] LOST pole at step {i} (Mpi={Mpi*1000:.1f}, MK={MK*1000:.1f}, last={E_cur*1000})")
+        # Try nearby seeds only. A successful but remote solve is not
+        # taken as evidence that we are still on the original branch.
+        predicted = E_cur
+        if i >= 2:
+            predicted += .5*(E_cur-energy(traj[-2]))
+        reason = "no converged root from local seeds"
+        candidate = None
+        for seed in dict.fromkeys([predicted,E_cur,E_cur-.001j]):
+            rt = acp.find_root_2d(fn,seed)
+            if rt is None:
+                continue
+            candidate = acp.coordinates(rt)
+            if rt.real <= 0 or rt.imag > -.0001:
+                reason = "outside lower quadrant or too close to real axis"
+                continue
+            if i and abs(rt-E_cur)>max_step:
+                reason = "root step above guard"
+                continue
             break
-        # Enforce physical square-root branch Re(E) >= 0 (since s = E^2 = (-E)^2)
-        if rt.real < 0.0:
-            rt = -rt
+        else:
+            stop = dict(step=i, Mpi_MeV=1000*Mpi, MK_MeV=1000*MK, reason=reason,
+                        rejected_candidate_m_hG_MeV=candidate)
+            break
         E_cur = rt
-        traj.append({
-            "step": i,
-            "Mpi_MeV": Mpi * 1000.0,
-            "MK_MeV": MK * 1000.0,
-            "fpi_MeV": f_cur * 1000.0,
-            "m_MeV": rt.real * 1000.0,
-            "hG_MeV": -rt.imag * 1000.0,
-        })
-    return traj
+        traj.append(dict(step=i,Mpi_MeV=1000*Mpi,MK_MeV=1000*MK,Meta_MeV=1000*Meta,
+                         fpi_MeV=1000*f_cur,m_MeV=1000*rt.real,hG_MeV=-1000*rt.imag,
+                         abs_reduced_det=abs(fn(rt))))
+    info = dict(samples=len(traj), planned=len(pts), n_gl=n_gl, stop=stop,
+                max_abs_det=max((r["abs_reduced_det"] for r in traj),default=None),
+                max_step_MeV=max((1000*abs(energy(b)-energy(a))
+                                  for a,b in zip(traj,traj[1:])),default=0.))
+    print(f"  {name} {len(traj)}/{len(pts)}",end=" ")
+    if traj:
+        print(f"{energy(traj[0])*1000:.3f} -> {energy(traj[-1])*1000:.3f} MeV,"
+              f" max step {info['max_step_MeV']:.3f} MeV")
+    if stop:
+        print("    stopped:",stop)
+    return traj,info
+
+
+def reverse_check(name,pts,forward,L,mu,eps,mode,F0):
+    """Double step count and reverse the direction. At the original
+    samples compare the roots, and test n=32 separately at selected nodes.
+    """
+    fine = []
+    for a,b in zip(pts,pts[1:]):
+        fine.extend((a,tuple((x+y)/2 for x,y in zip(a,b))))
+    fine.append(pts[-1])
+    rev,diagnostic = track_path(name+"/backwards",fine[::-1],L,mu,eps,
+                                energy(forward[-1]),mode,F0)
+    if len(rev)==len(fine):
+        errors = [abs(energy(r)-energy(f))*1000
+                  for r,f in zip(rev[::-2],forward)]
+        diagnostic["max_common_node_difference_MeV"] = max(errors)
+        diagnostic["common_nodes"] = len(errors)
+    # Independent angular-order comparison, including the largest step.
+    jumps = [abs(energy(b)-energy(a)) for a,b in zip(forward,forward[1:])]
+    indices = sorted({0,len(forward)//4,len(forward)//2,3*len(forward)//4,
+                      int(np.argmax(jumps))+1,len(forward)-2})
+    changes = {}
+    for k in indices:
+        point = forward[k]
+        mp,mk = map(float,pts[k])
+        mh = iam.gmo_eta_mass(mp,mk)
+        f = point["fpi_MeV"]/1000
+        fn = lambda E: det_I0J0(E,mp,mk,mh,f,L,mu,eps,n_gl=32)
+        E = energy(point)
+        r32 = acp.find_root_2d(fn,E)
+        assert r32 is not None and r32.imag<0 and r32.real>0
+        changes[str(k)] = abs(r32-E)*1000
+    diagnostic["angular_16_vs_32_at_forward_nodes_MeV"] = changes
+    return diagnostic
 
 
 def find_physical_poles(L, mu, fpi=0.0924):
-    """Locate physical sigma and f0(980) poles on Sheet II and Sheet V (fast + polished)."""
+    """Locate candidate physical starting roots using specified seeds."""
     Mpi, MK = 0.13957, 0.4957
     Meta = iam.gmo_eta_mass(Mpi, MK)
     res = {}
@@ -144,27 +182,23 @@ def main():
 
     print("\n1. Physical-point (I=0, J=0) poles (GNP02_fit, f_pi = 92.4 MeV):")
     phys = find_physical_poles(L, mu, 0.0924)
-    # Also check NP10_FitII (closer to modern lattice!)
-    L_np2 = iam.LEC_SETS["NP10_FitII"]["L"]
-    print("\n   Physical-point (I=0, J=0) poles (NP10_FitII, f_pi = 92.4 MeV):")
-    phys_np2 = find_physical_poles(L_np2, mu, 0.0924)
 
-    # Identify physical sigma (lowest mass) and f0(980) (near 1 GeV) on Sheets II & V
+    # Lower and higher mass starting roots. Labels are tracking conventions.
     sig_II_0 = min(phys["II"], key=lambda z: z.real)
-    f0_II_0 = max(phys["II"], key=lambda z: z.real)
     sig_V_0 = min(phys["V"], key=lambda z: z.real)
     f0_V_0 = max(phys["V"], key=lambda z: z.real)
 
     # Build 4 paths in (Mpi, MK) plane
     # Path A (arXiv:2606.14634): fix Mpi=139.57, lower MK -> 139.57, then M0: 139.57 -> 0
     pathA = [(Mpi_p, MK_p + (Mpi_p - MK_p) * t) for t in np.linspace(0, 1, 35)]
+    pathA[-1] = (Mpi_p, Mpi_p)
     pathA += [(Mpi_p * (1 - t), Mpi_p * (1 - t)) for t in np.linspace(0, 1, 20)[1:]]
 
     # Path B (direct simultaneous quark-mass ray): M_i = lambda * M_i^phys
     pathB = [(Mpi_p * (1 - t), MK_p * (1 - t)) for t in np.linspace(0, 1, 45)]
 
-    # Path C (SU(2) chiral limit first): lower Mpi -> 0 at fixed MK=495.7, then lower MK -> 0
-    pathC = [(Mpi_p * (1 - t), MK_p) for t in np.linspace(0, 1, 20)]
+    # Path C: lower Mpi to 2 MeV at fixed MK, then lower both in proportion.
+    pathC = [(0.002 + (Mpi_p - 0.002) * (1 - t), MK_p) for t in np.linspace(0, 1, 20)]
     pathC += [(0.002 * (1 - t), MK_p * (1 - t)) for t in np.linspace(0, 1, 40)[1:]]
 
     # Path D (CLS Tr(M)=const to SU(3)_F symmetric point, then M0 -> 0):
@@ -175,78 +209,48 @@ def main():
         mp2 = Mpi_p**2 + (M_sym**2 - Mpi_p**2) * t
         mk2 = 0.5 * (Mpi_p**2 + 2 * MK_p**2 - mp2)
         pathD.append((math.sqrt(mp2), math.sqrt(mk2)))
+    pathD[-1] = (M_sym, M_sym)
     pathD += [(M_sym * (1 - t), M_sym * (1 - t)) for t in np.linspace(0, 1, 35)[1:]]
 
     all_trajs = {}
-    for fmode, fval in [("fixed", 0.0924), ("running", 0.080)]:
-        print(f"\n2. Tracing trajectories (GNP02_fit, f_pi mode = {fmode}, F0 = {fval*1000:.1f} MeV):")
-        all_trajs[fmode] = {}
-        # If running mode with F0=80, rescale f_pi(phys) = 80 * ratio_phys (note ~ 0.0924? check!)
-        if fmode == "running":
-            f_at_p = fval * fpi_nlo_ratio(Mpi_p, MK_p, iam.gmo_eta_mass(Mpi_p, MK_p), fval, L, mu)
-            print(f"   (Note: with F0=80.0 MeV and GNP02 L4,L5, f_pi(phys) = {f_at_p*1000:.2f} MeV; "
-                  f"re-locating phys start points:)")
-            s_II = acp.find_root_2d(lambda E: det_I0J0(E, Mpi_p, MK_p, iam.gmo_eta_mass(Mpi_p, MK_p), f_at_p, L, mu, (1,0,0)), sig_II_0)
-            s_V = acp.find_root_2d(lambda E: det_I0J0(E, Mpi_p, MK_p, iam.gmo_eta_mass(Mpi_p, MK_p), f_at_p, L, mu, (1,1,1)), sig_V_0)
-            f0_V = acp.find_root_2d(lambda E: det_I0J0(E, Mpi_p, MK_p, iam.gmo_eta_mass(Mpi_p, MK_p), f_at_p, L, mu, (1,1,1)), f0_V_0)
-        else:
-            s_II, s_V, f0_V = sig_II_0, sig_V_0, f0_V_0
-
-        for pname, pts in [("PathA_2606", pathA), ("PathB_ray", pathB), ("PathC_SU2first", pathC), ("PathD_TrM", pathD)]:
-            for lbl, eps, E0 in [("sigma_II", (1, 0, 0), s_II), ("sigma_V", (1, 1, 1), s_V), ("f0_V", (1, 1, 1), f0_V)]:
-                if E0 is None:
+    checks = dict(max_step_guard_MeV=60, minimum_half_width_MeV=.1,
+                  F0_matched_MeV=1000*F0_self, forward={}, backward_refined={},
+                  physical_seeds_polished_MeV={label:[acp.coordinates(z) for z in roots]
+                                              for label,roots in phys.items()})
+    paths = {"PathA_2606":pathA, "PathB_ray":pathB,
+             "PathC_SU2first":pathC, "PathD_TrM":pathD}
+    seeds = {"sigma_II":((1,0,0),sig_II_0),
+             "sigma_V":((1,1,1),sig_V_0),
+             # Historical key for the second V root. Its identification
+             # here is by the octet endpoint, not a physical f0(980) fit.
+             "f0_V":((1,1,1),f0_V_0)}
+    for mode,F0 in [("running",.080),("matched",F0_self),("fixed",.0924)]:
+        if mode!="matched":
+            all_trajs[mode] = {}
+        print(f"Forward, {mode}, F0={F0*1000:.4f} MeV")
+        for pname,pts in paths.items():
+            if mode=="matched" and pname!="PathA_2606":
+                continue
+            for label,(eps,E0) in seeds.items():
+                if pname=="PathD_TrM" and label!="sigma_V":
                     continue
-                if pname == "PathD_TrM" and lbl != "sigma_V":
-                    continue
-                tr = track_path(f"{pname}/{lbl}", pts, L, mu, eps, E0, fpi_mode=fmode, F0_val=fval)
-                all_trajs[fmode][f"{pname}_{lbl}"] = tr
-                st, en = tr[0], tr[-1]
-                # For PathA, also print SU(3)_F point at index 34 (Mpi=MK=139.57)
-                mid_str = ""
-                if pname == "PathA_2606" and len(tr) > 34:
-                    mid = tr[34]
-                    mid_str = f" -> SU3F(140): {mid['m_MeV']:.1f}-{mid['hG_MeV']:.1f}i"
-                elif pname == "PathC_SU2first" and len(tr) > 19:
-                    mid = tr[19]
-                    mid_str = f" -> SU2CL(0,496): {mid['m_MeV']:.1f}-{mid['hG_MeV']:.1f}i"
-                elif pname == "PathD_TrM" and len(tr) > 29:
-                    mid = tr[29]
-                    mid_str = f" -> SU3F(413): {mid['m_MeV']:.1f}-{mid['hG_MeV']:.1f}i"
-                print(f"   {pname:14s} {lbl:9s}: {st['m_MeV']:.1f}-{st['hG_MeV']:.1f}i{mid_str} -> CL(0,0): "
-                      f"{en['m_MeV']:.1f}-{en['hG_MeV']:.1f}i  (n={len(tr)}/{len(pts)}, last Mpi={en['Mpi_MeV']:.1f}, MK={en['MK_MeV']:.1f})")
-
-    # Also check PathA with GNP02_fit using f_pi(M) self-consistent F0 = F0_self!
-    print(f"\n3. Self-consistent running f_pi (F0 = {F0_self*1000:.2f} MeV -> f_pi(phys) = 92.40 MeV):")
-    for lbl, eps, E0 in [("sigma_II", (1, 0, 0), sig_II_0), ("sigma_V", (1, 1, 1), sig_V_0), ("f0_V", (1, 1, 1), f0_V_0)]:
-        tr = track_path(f"PathA_sc/{lbl}", pathA, L, mu, eps, E0, fpi_mode="running", F0_val=F0_self)
-        st, mid, en = tr[0], tr[min(34, len(tr)-1)], tr[-1]
-        print(f"   PathA_sc {lbl:9s}: {st['m_MeV']:.1f}-{st['hG_MeV']:.1f}i -> SU3F(140): {mid['m_MeV']:.1f}-{mid['hG_MeV']:.1f}i -> CL(0,0): {en['m_MeV']:.1f}-{en['hG_MeV']:.1f}i")
-        all_trajs["self_consistent_" + lbl] = tr
-
-    # Check PathC SU(2) chiral limit with running f_pi -> F = 86.2 MeV vs F0 = 70/80 MeV
-    print("\n4. Check Path B (simultaneous ray) with NLO running f_pi & F0 = 70.0 MeV (Zwicky / FLAG SU(3) range):")
-    F0_70 = 0.070
-    # Note: for GNP02_fit with F0=70 MeV, exact CL endpoint is 271.8 - 115.6i MeV
-    # Check physical f_pi if F0 = 70 MeV
-    f_at_p70 = F0_70 * fpi_nlo_ratio(Mpi_p, MK_p, iam.gmo_eta_mass(Mpi_p, MK_p), F0_70, L, mu)
-    print(f"   f_pi(phys) with F0=70 MeV (GNP02 L4,L5) = {f_at_p70*1000:.2f} MeV")
-    # For fixed-point-matched path using BE14_p4 (L4=0, L5=1.2e-3, F0=81 MeV):
-    L_be = iam.LEC_SETS["BE14_p4"]["L"]
-    F0_be = find_F0_for_phys_fpi(L_be, mu, 0.0924)
-    print(f"   Self-consistent F0 for BE14_p4 (f_pi=92.4 MeV): F0 = {F0_be*1000:.2f} MeV")
-    # Physical & PathA for BE14_p4 (fixed f_pi = 92.4 and running to F0_be)
-    phys_be = find_physical_poles(L_be, mu, 0.0924)
-    if phys_be["V"]:
-        sV_be = min(phys_be["V"], key=lambda z: z.real)
-        fV_be = max(phys_be["V"], key=lambda z: z.real)
-        tr_be_s = track_path("BE14_PathA/sigma_V", pathA, L_be, mu, (1, 1, 1), sV_be, fpi_mode="running", F0_val=F0_be)
-        tr_be_f = track_path("BE14_PathA/f0_V", pathA, L_be, mu, (1, 1, 1), fV_be, fpi_mode="running", F0_val=F0_be)
-        print(f"   BE14_p4 sc PathA sigma_V: {tr_be_s[0]['m_MeV']:.1f}-{tr_be_s[0]['hG_MeV']:.1f}i -> CL: {tr_be_s[-1]['m_MeV']:.1f}-{tr_be_s[-1]['hG_MeV']:.1f}i")
-        print(f"   BE14_p4 sc PathA f0_V   : {tr_be_f[0]['m_MeV']:.1f}-{tr_be_f[0]['hG_MeV']:.1f}i -> CL: {tr_be_f[-1]['m_MeV']:.1f}-{tr_be_f[-1]['hG_MeV']:.1f}i")
-
-    with open("submission/PC-012441/trajectories_data.json", "w") as fp:
-        json.dump(all_trajs, fp, indent=2)
-    print("\nSaved submission/PC-012441/trajectories_data.json")
+                key = pname+"_"+label
+                name = mode+"/"+key
+                tr,info = track_path(name,pts,L,mu,eps,E0,mode,F0)
+                if mode=="matched":
+                    all_trajs["self_consistent_"+label] = tr
+                else:
+                    all_trajs[mode][key] = tr
+                checks["forward"][name] = info
+                if pname in ("PathA_2606","PathB_ray"):
+                    assert len(tr)==len(pts), name
+                    if label!="f0_V" and mode!="fixed":
+                        checks["backward_refined"][name] = reverse_check(
+                            name,pts,tr,L,mu,eps,mode,F0)
+    for filename,data in [("trajectories_data.json",all_trajs),
+                          ("trajectory_checks.json",checks)]:
+        (HERE/filename).write_text(json.dumps(data,indent=2,allow_nan=False)+"\n")
+        print("Saved",filename)
 
 
 if __name__ == "__main__":

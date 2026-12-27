@@ -1,0 +1,1214 @@
+{
+  "step_GeV2": 2e-06,
+  "convention": "Modulus of s residue in MeV^2",
+  "running_F0_80": {
+    "PathA_2606_sigma_II": [
+      {
+        "step": 0,
+        "pi_pi_residue_abs_MeV2": 138295.2926161062,
+        "singlet_residue_abs_MeV2": 113444.4044707856,
+        "relative_direction_difference": 2.7697500720871832e-11
+      },
+      {
+        "step": 1,
+        "pi_pi_residue_abs_MeV2": 139573.22924333482,
+        "singlet_residue_abs_MeV2": 114042.29539323464,
+        "relative_direction_difference": 5.1994499977053725e-11
+      },
+      {
+        "step": 2,
+        "pi_pi_residue_abs_MeV2": 140819.66643155142,
+        "singlet_residue_abs_MeV2": 114503.99900542558,
+        "relative_direction_difference": 2.29493037330325e-11
+      },
+      {
+        "step": 3,
+        "pi_pi_residue_abs_MeV2": 142064.52051306635,
+        "singlet_residue_abs_MeV2": 114855.1782921295,
+        "relative_direction_difference": 6.915606362029432e-12
+      },
+      {
+        "step": 4,
+        "pi_pi_residue_abs_MeV2": 143337.90432596332,
+        "singlet_residue_abs_MeV2": 115133.38376907402,
+        "relative_direction_difference": 3.3404509772862e-11
+      },
+      {
+        "step": 5,
+        "pi_pi_residue_abs_MeV2": 144667.69281026494,
+        "singlet_residue_abs_MeV2": 115387.24369000184,
+        "relative_direction_difference": 1.063193300835456e-11
+      },
+      {
+        "step": 6,
+        "pi_pi_residue_abs_MeV2": 146075.79736567108,
+        "singlet_residue_abs_MeV2": 115674.02102597835,
+        "relative_direction_difference": 8.97797117510147e-12
+      },
+      {
+        "step": 7,
+        "pi_pi_residue_abs_MeV2": 147573.57660123002,
+        "singlet_residue_abs_MeV2": 116055.45429582772,
+        "relative_direction_difference": 7.740460509565702e-11
+      },
+      {
+        "step": 8,
+        "pi_pi_residue_abs_MeV2": 149157.91396344866,
+        "singlet_residue_abs_MeV2": 116592.09537420473,
+        "relative_direction_difference": 2.14940454582423e-11
+      },
+      {
+        "step": 9,
+        "pi_pi_residue_abs_MeV2": 150810.2933360968,
+        "singlet_residue_abs_MeV2": 117336.8093644449,
+        "relative_direction_difference": 2.6162976302417434e-11
+      },
+      {
+        "step": 10,
+        "pi_pi_residue_abs_MeV2": 152500.89217496096,
+        "singlet_residue_abs_MeV2": 118328.69283165764,
+        "relative_direction_difference": 4.215101221847e-11
+      },
+      {
+        "step": 11,
+        "pi_pi_residue_abs_MeV2": 154197.6429736765,
+        "singlet_residue_abs_MeV2": 119589.03391755324,
+        "relative_direction_difference": 2.7771537336715843e-11
+      },
+      {
+        "step": 12,
+        "pi_pi_residue_abs_MeV2": 155877.13599180212,
+        "singlet_residue_abs_MeV2": 121120.59095663062,
+        "relative_direction_difference": 4.951373172000053e-11
+      },
+      {
+        "step": 13,
+        "pi_pi_residue_abs_MeV2": 157532.5948958226,
+        "singlet_residue_abs_MeV2": 122910.37176769947,
+        "relative_direction_difference": 2.3072150935510122e-11
+      },
+      {
+        "step": 14,
+        "pi_pi_residue_abs_MeV2": 159175.81431896123,
+        "singlet_residue_abs_MeV2": 124934.86809932413,
+        "relative_direction_difference": 4.131524950466284e-11
+      },
+      {
+        "step": 15,
+        "pi_pi_residue_abs_MeV2": 160833.6357618628,
+        "singlet_residue_abs_MeV2": 127166.0444964056,
+        "relative_direction_difference": 3.610258160314856e-11
+      },
+      {
+        "step": 16,
+        "pi_pi_residue_abs_MeV2": 162542.03362129017,
+        "singlet_residue_abs_MeV2": 129576.46527801764,
+        "relative_direction_difference": 6.024761831558289e-11
+      },
+      {
+        "step": 17,
+        "pi_pi_residue_abs_MeV2": 164340.64463883106,
+        "singlet_residue_abs_MeV2": 132142.44560796735,
+        "relative_direction_difference": 3.9231249302758115e-11
+      },
+      {
+        "step": 18,
+        "pi_pi_residue_abs_MeV2": 166268.74506269838,
+        "singlet_residue_abs_MeV2": 134844.6407436955,
+        "relative_direction_difference": 3.8701200182769105e-11
+      },
+      {
+        "step": 19,
+        "pi_pi_residue_abs_MeV2": 168362.0113366447,
+        "singlet_residue_abs_MeV2": 137665.82587725736,
+        "relative_direction_difference": 2.3953581105598237e-11
+      },
+      {
+        "step": 20,
+        "pi_pi_residue_abs_MeV2": 170648.61448008707,
+        "singlet_residue_abs_MeV2": 140585.76268289395,
+        "relative_direction_difference": 3.6393694233820904e-11
+      },
+      {
+        "step": 21,
+        "pi_pi_residue_abs_MeV2": 173143.18739821744,
+        "singlet_residue_abs_MeV2": 143573.2029992804,
+        "relative_direction_difference": 2.622227943493905e-11
+      },
+      {
+        "step": 22,
+        "pi_pi_residue_abs_MeV2": 175837.88364763628,
+        "singlet_residue_abs_MeV2": 146575.68339029208,
+        "relative_direction_difference": 1.744267940937783e-11
+      },
+      {
+        "step": 23,
+        "pi_pi_residue_abs_MeV2": 178691.4782994204,
+        "singlet_residue_abs_MeV2": 149509.41977869335,
+        "relative_direction_difference": 4.7175746752133636e-11
+      },
+      {
+        "step": 24,
+        "pi_pi_residue_abs_MeV2": 181620.66079927323,
+        "singlet_residue_abs_MeV2": 152254.5543225421,
+        "relative_direction_difference": 9.272566178999233e-11
+      },
+      {
+        "step": 25,
+        "pi_pi_residue_abs_MeV2": 184501.33260296943,
+        "singlet_residue_abs_MeV2": 154663.70115278306,
+        "relative_direction_difference": 2.38723931768175e-11
+      },
+      {
+        "step": 26,
+        "pi_pi_residue_abs_MeV2": 187187.6951895103,
+        "singlet_residue_abs_MeV2": 156589.63547447257,
+        "relative_direction_difference": 2.3413858605731723e-11
+      },
+      {
+        "step": 27,
+        "pi_pi_residue_abs_MeV2": 189547.98822384854,
+        "singlet_residue_abs_MeV2": 157926.69248407727,
+        "relative_direction_difference": 3.1568713547005654e-11
+      },
+      {
+        "step": 28,
+        "pi_pi_residue_abs_MeV2": 191500.82861386216,
+        "singlet_residue_abs_MeV2": 158645.38960137012,
+        "relative_direction_difference": 1.393932421736412e-11
+      },
+      {
+        "step": 29,
+        "pi_pi_residue_abs_MeV2": 193030.81099047323,
+        "singlet_residue_abs_MeV2": 158798.24539833708,
+        "relative_direction_difference": 3.192225814781087e-11
+      },
+      {
+        "step": 30,
+        "pi_pi_residue_abs_MeV2": 194176.53796878477,
+        "singlet_residue_abs_MeV2": 158494.35702916162,
+        "relative_direction_difference": 6.634178999462309e-11
+      },
+      {
+        "step": 31,
+        "pi_pi_residue_abs_MeV2": 195004.0281345305,
+        "singlet_residue_abs_MeV2": 157861.6807472067,
+        "relative_direction_difference": 2.857516725259599e-11
+      },
+      {
+        "step": 32,
+        "pi_pi_residue_abs_MeV2": 195582.95406468897,
+        "singlet_residue_abs_MeV2": 157017.6721831119,
+        "relative_direction_difference": 4.980123335265058e-11
+      },
+      {
+        "step": 33,
+        "pi_pi_residue_abs_MeV2": 195973.64201650012,
+        "singlet_residue_abs_MeV2": 156055.73906507695,
+        "relative_direction_difference": 3.4216277984304845e-11
+      },
+      {
+        "step": 34,
+        "pi_pi_residue_abs_MeV2": 196223.3689886037,
+        "singlet_residue_abs_MeV2": 155043.8500584843,
+        "relative_direction_difference": 9.031646309006404e-11
+      },
+      {
+        "step": 35,
+        "pi_pi_residue_abs_MeV2": 193415.52669883924,
+        "singlet_residue_abs_MeV2": 151649.18373774143,
+        "relative_direction_difference": 4.7771675728782985e-11
+      },
+      {
+        "step": 36,
+        "pi_pi_residue_abs_MeV2": 190821.39360533832,
+        "singlet_residue_abs_MeV2": 148578.63578681476,
+        "relative_direction_difference": 5.43959000302131e-11
+      },
+      {
+        "step": 37,
+        "pi_pi_residue_abs_MeV2": 188423.30059792424,
+        "singlet_residue_abs_MeV2": 145799.12680292976,
+        "relative_direction_difference": 1.957267461823981e-11
+      },
+      {
+        "step": 38,
+        "pi_pi_residue_abs_MeV2": 186207.2522832451,
+        "singlet_residue_abs_MeV2": 143283.2612815166,
+        "relative_direction_difference": 5.46946928644343e-11
+      },
+      {
+        "step": 39,
+        "pi_pi_residue_abs_MeV2": 184162.16690845118,
+        "singlet_residue_abs_MeV2": 141008.1716074387,
+        "relative_direction_difference": 2.070689420051239e-11
+      },
+      {
+        "step": 40,
+        "pi_pi_residue_abs_MeV2": 182279.28803999556,
+        "singlet_residue_abs_MeV2": 138954.63066899407,
+        "relative_direction_difference": 6.667113204462364e-11
+      },
+      {
+        "step": 41,
+        "pi_pi_residue_abs_MeV2": 180551.72286518203,
+        "singlet_residue_abs_MeV2": 137106.36357163743,
+        "relative_direction_difference": 3.851710174586201e-11
+      },
+      {
+        "step": 42,
+        "pi_pi_residue_abs_MeV2": 178974.07539257576,
+        "singlet_residue_abs_MeV2": 135449.50949638127,
+        "relative_direction_difference": 4.8503337342643356e-11
+      },
+      {
+        "step": 43,
+        "pi_pi_residue_abs_MeV2": 177542.15189350466,
+        "singlet_residue_abs_MeV2": 133972.19870325612,
+        "relative_direction_difference": 3.501557612652276e-11
+      },
+      {
+        "step": 44,
+        "pi_pi_residue_abs_MeV2": 176252.72230639693,
+        "singlet_residue_abs_MeV2": 132664.2194083413,
+        "relative_direction_difference": 6.2133846386419525e-12
+      },
+      {
+        "step": 45,
+        "pi_pi_residue_abs_MeV2": 175103.32560130645,
+        "singlet_residue_abs_MeV2": 131516.75592631387,
+        "relative_direction_difference": 7.584531716729453e-11
+      },
+      {
+        "step": 46,
+        "pi_pi_residue_abs_MeV2": 174092.11036900285,
+        "singlet_residue_abs_MeV2": 130522.18437499282,
+        "relative_direction_difference": 1.6064757121007522e-10
+      },
+      {
+        "step": 47,
+        "pi_pi_residue_abs_MeV2": 173217.70398931103,
+        "singlet_residue_abs_MeV2": 129673.9155861855,
+        "relative_direction_difference": 1.5647803202773427e-11
+      },
+      {
+        "step": 48,
+        "pi_pi_residue_abs_MeV2": 172479.10483926948,
+        "singlet_residue_abs_MeV2": 128966.2770563968,
+        "relative_direction_difference": 7.141679852512461e-11
+      },
+      {
+        "step": 49,
+        "pi_pi_residue_abs_MeV2": 171875.5923479695,
+        "singlet_residue_abs_MeV2": 128394.42721943292,
+        "relative_direction_difference": 6.047900316630789e-11
+      },
+      {
+        "step": 50,
+        "pi_pi_residue_abs_MeV2": 171406.6540434724,
+        "singlet_residue_abs_MeV2": 127954.3000195283,
+        "relative_direction_difference": 1.3344855713664595e-11
+      },
+      {
+        "step": 51,
+        "pi_pi_residue_abs_MeV2": 171071.9448772837,
+        "singlet_residue_abs_MeV2": 127642.5919195219,
+        "relative_direction_difference": 5.160570795015804e-11
+      },
+      {
+        "step": 52,
+        "pi_pi_residue_abs_MeV2": 170871.26653788512,
+        "singlet_residue_abs_MeV2": 127456.78347091915,
+        "relative_direction_difference": 3.486108022000286e-11
+      },
+      {
+        "step": 53,
+        "pi_pi_residue_abs_MeV2": 170804.4112348114,
+        "singlet_residue_abs_MeV2": 127395.08076811337,
+        "relative_direction_difference": 5.2923767888376725e-12
+      }
+    ],
+    "PathB_ray_sigma_II": [
+      {
+        "step": 0,
+        "pi_pi_residue_abs_MeV2": 138295.2926161062,
+        "singlet_residue_abs_MeV2": 113444.4044707856,
+        "relative_direction_difference": 2.7697500720871832e-11
+      },
+      {
+        "step": 1,
+        "pi_pi_residue_abs_MeV2": 138996.95945699667,
+        "singlet_residue_abs_MeV2": 113411.52149239191,
+        "relative_direction_difference": 4.948263835899957e-11
+      },
+      {
+        "step": 2,
+        "pi_pi_residue_abs_MeV2": 139656.94830767,
+        "singlet_residue_abs_MeV2": 113254.47372581209,
+        "relative_direction_difference": 6.016866081369427e-12
+      },
+      {
+        "step": 3,
+        "pi_pi_residue_abs_MeV2": 140302.81214690936,
+        "singlet_residue_abs_MeV2": 112993.04101846919,
+        "relative_direction_difference": 4.67375191074811e-11
+      },
+      {
+        "step": 4,
+        "pi_pi_residue_abs_MeV2": 140964.59674085653,
+        "singlet_residue_abs_MeV2": 112659.94248294726,
+        "relative_direction_difference": 4.52748221295029e-11
+      },
+      {
+        "step": 5,
+        "pi_pi_residue_abs_MeV2": 141671.91188891832,
+        "singlet_residue_abs_MeV2": 112298.9662244417,
+        "relative_direction_difference": 4.409302271633142e-11
+      },
+      {
+        "step": 6,
+        "pi_pi_residue_abs_MeV2": 142450.08394575748,
+        "singlet_residue_abs_MeV2": 111961.3001651117,
+        "relative_direction_difference": 2.7401108281515267e-11
+      },
+      {
+        "step": 7,
+        "pi_pi_residue_abs_MeV2": 143316.00234096815,
+        "singlet_residue_abs_MeV2": 111700.43043000938,
+        "relative_direction_difference": 1.0253693091336034e-11
+      },
+      {
+        "step": 8,
+        "pi_pi_residue_abs_MeV2": 144274.789600193,
+        "singlet_residue_abs_MeV2": 111566.33687939364,
+        "relative_direction_difference": 1.5704771112101287e-11
+      },
+      {
+        "step": 9,
+        "pi_pi_residue_abs_MeV2": 145318.63172198497,
+        "singlet_residue_abs_MeV2": 111599.97740225593,
+        "relative_direction_difference": 8.151695839369095e-11
+      },
+      {
+        "step": 10,
+        "pi_pi_residue_abs_MeV2": 146428.72313005762,
+        "singlet_residue_abs_MeV2": 111829.13411037656,
+        "relative_direction_difference": 2.5414885434883565e-11
+      },
+      {
+        "step": 11,
+        "pi_pi_residue_abs_MeV2": 147580.23728092387,
+        "singlet_residue_abs_MeV2": 112266.48490182853,
+        "relative_direction_difference": 2.7497855541905117e-11
+      },
+      {
+        "step": 12,
+        "pi_pi_residue_abs_MeV2": 148748.9231553079,
+        "singlet_residue_abs_MeV2": 112910.22177378609,
+        "relative_direction_difference": 1.4185261357476767e-11
+      },
+      {
+        "step": 13,
+        "pi_pi_residue_abs_MeV2": 149917.1330643491,
+        "singlet_residue_abs_MeV2": 113746.81644046046,
+        "relative_direction_difference": 6.267751191936512e-11
+      },
+      {
+        "step": 14,
+        "pi_pi_residue_abs_MeV2": 151077.40350678586,
+        "singlet_residue_abs_MeV2": 114754.95843033555,
+        "relative_direction_difference": 7.343068546024712e-11
+      },
+      {
+        "step": 15,
+        "pi_pi_residue_abs_MeV2": 152232.92931295693,
+        "singlet_residue_abs_MeV2": 115909.51912947919,
+        "relative_direction_difference": 2.8717384679803353e-11
+      },
+      {
+        "step": 16,
+        "pi_pi_residue_abs_MeV2": 153395.5203892597,
+        "singlet_residue_abs_MeV2": 117184.62118790315,
+        "relative_direction_difference": 2.8583627254474154e-11
+      },
+      {
+        "step": 17,
+        "pi_pi_residue_abs_MeV2": 154582.17661081342,
+        "singlet_residue_abs_MeV2": 118555.29866177666,
+        "relative_direction_difference": 1.0157025683356983e-10
+      },
+      {
+        "step": 18,
+        "pi_pi_residue_abs_MeV2": 155811.20614190557,
+        "singlet_residue_abs_MeV2": 119997.60358919823,
+        "relative_direction_difference": 1.976244234899386e-11
+      },
+      {
+        "step": 19,
+        "pi_pi_residue_abs_MeV2": 157098.28789976632,
+        "singlet_residue_abs_MeV2": 121487.27695815236,
+        "relative_direction_difference": 2.482309266829649e-11
+      },
+      {
+        "step": 20,
+        "pi_pi_residue_abs_MeV2": 158452.5006763533,
+        "singlet_residue_abs_MeV2": 122997.31593609678,
+        "relative_direction_difference": 1.803921212241546e-11
+      },
+      {
+        "step": 21,
+        "pi_pi_residue_abs_MeV2": 159872.34921746395,
+        "singlet_residue_abs_MeV2": 124495.04817041133,
+        "relative_direction_difference": 6.739354311105216e-11
+      },
+      {
+        "step": 22,
+        "pi_pi_residue_abs_MeV2": 161342.2484716887,
+        "singlet_residue_abs_MeV2": 125939.74298916546,
+        "relative_direction_difference": 8.047932218584829e-11
+      },
+      {
+        "step": 23,
+        "pi_pi_residue_abs_MeV2": 162830.6361581199,
+        "singlet_residue_abs_MeV2": 127282.2602032872,
+        "relative_direction_difference": 1.525954235029609e-09
+      },
+      {
+        "step": 24,
+        "pi_pi_residue_abs_MeV2": 164291.43943536963,
+        "singlet_residue_abs_MeV2": 128468.36823106991,
+        "relative_direction_difference": 6.018989474143439e-11
+      },
+      {
+        "step": 25,
+        "pi_pi_residue_abs_MeV2": 165670.25659547246,
+        "singlet_residue_abs_MeV2": 129446.49377433753,
+        "relative_direction_difference": 8.318262134302676e-11
+      },
+      {
+        "step": 26,
+        "pi_pi_residue_abs_MeV2": 166914.73209784576,
+        "singlet_residue_abs_MeV2": 130178.45943457243,
+        "relative_direction_difference": 2.5716203049107857e-11
+      },
+      {
+        "step": 27,
+        "pi_pi_residue_abs_MeV2": 167985.82357275678,
+        "singlet_residue_abs_MeV2": 130649.17450444493,
+        "relative_direction_difference": 6.978572337867684e-11
+      },
+      {
+        "step": 28,
+        "pi_pi_residue_abs_MeV2": 168865.2009909375,
+        "singlet_residue_abs_MeV2": 130870.54535132958,
+        "relative_direction_difference": 4.333954394932719e-11
+      },
+      {
+        "step": 29,
+        "pi_pi_residue_abs_MeV2": 169555.75192564793,
+        "singlet_residue_abs_MeV2": 130877.50046359573,
+        "relative_direction_difference": 8.546332178442942e-11
+      },
+      {
+        "step": 30,
+        "pi_pi_residue_abs_MeV2": 170076.07278112875,
+        "singlet_residue_abs_MeV2": 130718.32828673035,
+        "relative_direction_difference": 3.670414214973348e-11
+      },
+      {
+        "step": 31,
+        "pi_pi_residue_abs_MeV2": 170452.64555567986,
+        "singlet_residue_abs_MeV2": 130444.02029546992,
+        "relative_direction_difference": 4.742226836503158e-11
+      },
+      {
+        "step": 32,
+        "pi_pi_residue_abs_MeV2": 170713.2431920768,
+        "singlet_residue_abs_MeV2": 130100.45311683236,
+        "relative_direction_difference": 1.8053467777221508e-10
+      },
+      {
+        "step": 33,
+        "pi_pi_residue_abs_MeV2": 170883.07909854248,
+        "singlet_residue_abs_MeV2": 129724.6298566232,
+        "relative_direction_difference": 1.3862638738680541e-11
+      },
+      {
+        "step": 34,
+        "pi_pi_residue_abs_MeV2": 170983.40404173042,
+        "singlet_residue_abs_MeV2": 129344.14797754787,
+        "relative_direction_difference": 9.50194285676907e-11
+      },
+      {
+        "step": 35,
+        "pi_pi_residue_abs_MeV2": 171031.56066021175,
+        "singlet_residue_abs_MeV2": 128978.41452321787,
+        "relative_direction_difference": 7.344826227100247e-11
+      },
+      {
+        "step": 36,
+        "pi_pi_residue_abs_MeV2": 171041.62862695096,
+        "singlet_residue_abs_MeV2": 128640.42115439744,
+        "relative_direction_difference": 2.851436104476239e-11
+      },
+      {
+        "step": 37,
+        "pi_pi_residue_abs_MeV2": 171025.15396389057,
+        "singlet_residue_abs_MeV2": 128338.4204442512,
+        "relative_direction_difference": 3.6599780825223714e-11
+      },
+      {
+        "step": 38,
+        "pi_pi_residue_abs_MeV2": 170991.74913420013,
+        "singlet_residue_abs_MeV2": 128077.25361103204,
+        "relative_direction_difference": 9.459909815689542e-12
+      },
+      {
+        "step": 39,
+        "pi_pi_residue_abs_MeV2": 170949.51096778398,
+        "singlet_residue_abs_MeV2": 127859.3024820226,
+        "relative_direction_difference": 7.679041436434127e-11
+      },
+      {
+        "step": 40,
+        "pi_pi_residue_abs_MeV2": 170905.27040461067,
+        "singlet_residue_abs_MeV2": 127685.13106435609,
+        "relative_direction_difference": 3.067744210341178e-11
+      },
+      {
+        "step": 41,
+        "pi_pi_residue_abs_MeV2": 170864.70658071435,
+        "singlet_residue_abs_MeV2": 127553.90815629267,
+        "relative_direction_difference": 5.884997580296891e-11
+      },
+      {
+        "step": 42,
+        "pi_pi_residue_abs_MeV2": 170832.3563786236,
+        "singlet_residue_abs_MeV2": 127463.70490614336,
+        "relative_direction_difference": 5.657521991668029e-11
+      },
+      {
+        "step": 43,
+        "pi_pi_residue_abs_MeV2": 170811.56999180632,
+        "singlet_residue_abs_MeV2": 127411.79179179834,
+        "relative_direction_difference": 5.706220476535502e-11
+      },
+      {
+        "step": 44,
+        "pi_pi_residue_abs_MeV2": 170804.4112306733,
+        "singlet_residue_abs_MeV2": 127395.08076502696,
+        "relative_direction_difference": 2.706657957041549e-11
+      }
+    ],
+    "PathA_2606_sigma_V": [
+      {
+        "step": 0,
+        "pi_pi_residue_abs_MeV2": 68357.29149970258,
+        "singlet_residue_abs_MeV2": 66641.03161458854,
+        "relative_direction_difference": 2.564424432564579e-10
+      },
+      {
+        "step": 1,
+        "pi_pi_residue_abs_MeV2": 68022.30705896352,
+        "singlet_residue_abs_MeV2": 66844.50930668341,
+        "relative_direction_difference": 2.617788658916832e-10
+      },
+      {
+        "step": 2,
+        "pi_pi_residue_abs_MeV2": 67347.21446058383,
+        "singlet_residue_abs_MeV2": 66783.75936543837,
+        "relative_direction_difference": 2.595267432234589e-10
+      },
+      {
+        "step": 3,
+        "pi_pi_residue_abs_MeV2": 66294.05945579059,
+        "singlet_residue_abs_MeV2": 66436.70994314003,
+        "relative_direction_difference": 3.0458921602847393e-10
+      },
+      {
+        "step": 4,
+        "pi_pi_residue_abs_MeV2": 64817.166033099544,
+        "singlet_residue_abs_MeV2": 65778.03457911861,
+        "relative_direction_difference": 3.389110775276405e-10
+      },
+      {
+        "step": 5,
+        "pi_pi_residue_abs_MeV2": 62864.53710585992,
+        "singlet_residue_abs_MeV2": 64780.024325916296,
+        "relative_direction_difference": 3.68188746219299e-10
+      },
+      {
+        "step": 6,
+        "pi_pi_residue_abs_MeV2": 60383.62150343808,
+        "singlet_residue_abs_MeV2": 63416.01550190826,
+        "relative_direction_difference": 4.416656895199052e-10
+      },
+      {
+        "step": 7,
+        "pi_pi_residue_abs_MeV2": 57334.05847799441,
+        "singlet_residue_abs_MeV2": 61667.85676155085,
+        "relative_direction_difference": 5.146029091454993e-10
+      },
+      {
+        "step": 8,
+        "pi_pi_residue_abs_MeV2": 53708.6921985901,
+        "singlet_residue_abs_MeV2": 59538.2185539261,
+        "relative_direction_difference": 6.118847093469436e-10
+      },
+      {
+        "step": 9,
+        "pi_pi_residue_abs_MeV2": 49559.55587354443,
+        "singlet_residue_abs_MeV2": 57066.1053296476,
+        "relative_direction_difference": 7.436776250332218e-10
+      },
+      {
+        "step": 10,
+        "pi_pi_residue_abs_MeV2": 45016.80324588842,
+        "singlet_residue_abs_MeV2": 54338.64478879135,
+        "relative_direction_difference": 8.736167104300913e-10
+      },
+      {
+        "step": 11,
+        "pi_pi_residue_abs_MeV2": 40283.51349803474,
+        "singlet_residue_abs_MeV2": 51489.12510526472,
+        "relative_direction_difference": 1.0495864170336816e-09
+      },
+      {
+        "step": 12,
+        "pi_pi_residue_abs_MeV2": 35598.640760502145,
+        "singlet_residue_abs_MeV2": 48676.37121544413,
+        "relative_direction_difference": 1.2435937650488975e-09
+      },
+      {
+        "step": 13,
+        "pi_pi_residue_abs_MeV2": 31182.481470225433,
+        "singlet_residue_abs_MeV2": 46053.23777267216,
+        "relative_direction_difference": 1.4211577918607188e-09
+      },
+      {
+        "step": 14,
+        "pi_pi_residue_abs_MeV2": 27192.907237726882,
+        "singlet_residue_abs_MeV2": 43740.620015327004,
+        "relative_direction_difference": 1.6388351441637565e-09
+      },
+      {
+        "step": 15,
+        "pi_pi_residue_abs_MeV2": 23710.73390888158,
+        "singlet_residue_abs_MeV2": 41818.618335172265,
+        "relative_direction_difference": 1.8263163382461966e-09
+      },
+      {
+        "step": 16,
+        "pi_pi_residue_abs_MeV2": 20751.47741197866,
+        "singlet_residue_abs_MeV2": 40334.748391468944,
+        "relative_direction_difference": 2.0581733192875643e-09
+      },
+      {
+        "step": 17,
+        "pi_pi_residue_abs_MeV2": 18289.351022724375,
+        "singlet_residue_abs_MeV2": 39322.42031696978,
+        "relative_direction_difference": 2.2504088211378118e-09
+      },
+      {
+        "step": 18,
+        "pi_pi_residue_abs_MeV2": 16282.18544511947,
+        "singlet_residue_abs_MeV2": 38825.59510258283,
+        "relative_direction_difference": 2.411826036754576e-09
+      },
+      {
+        "step": 19,
+        "pi_pi_residue_abs_MeV2": 14694.278091724575,
+        "singlet_residue_abs_MeV2": 38934.30045527874,
+        "relative_direction_difference": 2.533164770581198e-09
+      },
+      {
+        "step": 20,
+        "pi_pi_residue_abs_MeV2": 13520.910328448606,
+        "singlet_residue_abs_MeV2": 39849.076389501686,
+        "relative_direction_difference": 2.5349001152345762e-09
+      },
+      {
+        "step": 21,
+        "pi_pi_residue_abs_MeV2": 12824.123108392449,
+        "singlet_residue_abs_MeV2": 42020.912944251846,
+        "relative_direction_difference": 2.3918207675889807e-09
+      },
+      {
+        "step": 22,
+        "pi_pi_residue_abs_MeV2": 12811.359030825806,
+        "singlet_residue_abs_MeV2": 46523.85842248734,
+        "relative_direction_difference": 1.969157631469036e-09
+      },
+      {
+        "step": 23,
+        "pi_pi_residue_abs_MeV2": 14125.272970441123,
+        "singlet_residue_abs_MeV2": 56442.297088152176,
+        "relative_direction_difference": 1.1657510955725714e-09
+      },
+      {
+        "step": 24,
+        "pi_pi_residue_abs_MeV2": 19724.609657375713,
+        "singlet_residue_abs_MeV2": 85530.82489321847,
+        "relative_direction_difference": 3.906185285754471e-10
+      },
+      {
+        "step": 25,
+        "pi_pi_residue_abs_MeV2": 45918.15347434387,
+        "singlet_residue_abs_MeV2": 196109.78003083833,
+        "relative_direction_difference": 1.1006030524224971e-09
+      },
+      {
+        "step": 26,
+        "pi_pi_residue_abs_MeV2": 48068.67987428209,
+        "singlet_residue_abs_MeV2": 173005.51565237783,
+        "relative_direction_difference": 6.685592924633892e-10
+      },
+      {
+        "step": 27,
+        "pi_pi_residue_abs_MeV2": 45843.02366396387,
+        "singlet_residue_abs_MeV2": 147359.38001361166,
+        "relative_direction_difference": 1.107313586302113e-09
+      },
+      {
+        "step": 28,
+        "pi_pi_residue_abs_MeV2": 43751.10342131496,
+        "singlet_residue_abs_MeV2": 130686.78744661821,
+        "relative_direction_difference": 6.180629668892503e-10
+      },
+      {
+        "step": 29,
+        "pi_pi_residue_abs_MeV2": 42047.67840204003,
+        "singlet_residue_abs_MeV2": 119661.96321340751,
+        "relative_direction_difference": 6.347140689548363e-10
+      },
+      {
+        "step": 30,
+        "pi_pi_residue_abs_MeV2": 40614.66385453481,
+        "singlet_residue_abs_MeV2": 112002.05592177011,
+        "relative_direction_difference": 6.385629572808629e-10
+      },
+      {
+        "step": 31,
+        "pi_pi_residue_abs_MeV2": 39356.66653405834,
+        "singlet_residue_abs_MeV2": 106448.4124993708,
+        "relative_direction_difference": 6.49031710490953e-10
+      },
+      {
+        "step": 32,
+        "pi_pi_residue_abs_MeV2": 38216.41867360718,
+        "singlet_residue_abs_MeV2": 102276.2003348842,
+        "relative_direction_difference": 6.890550450882545e-10
+      },
+      {
+        "step": 33,
+        "pi_pi_residue_abs_MeV2": 37159.98613221014,
+        "singlet_residue_abs_MeV2": 99038.45443479718,
+        "relative_direction_difference": 7.291325987928778e-10
+      },
+      {
+        "step": 34,
+        "pi_pi_residue_abs_MeV2": 36168.713400505294,
+        "singlet_residue_abs_MeV2": 96449.90240134744,
+        "relative_direction_difference": 7.386433201922047e-10
+      },
+      {
+        "step": 35,
+        "pi_pi_residue_abs_MeV2": 35265.45510069842,
+        "singlet_residue_abs_MeV2": 94041.21360186244,
+        "relative_direction_difference": 7.684400890609192e-10
+      },
+      {
+        "step": 36,
+        "pi_pi_residue_abs_MeV2": 34453.28420804469,
+        "singlet_residue_abs_MeV2": 91875.42455478584,
+        "relative_direction_difference": 7.893994427855846e-10
+      },
+      {
+        "step": 37,
+        "pi_pi_residue_abs_MeV2": 33716.289902074706,
+        "singlet_residue_abs_MeV2": 89910.10640553254,
+        "relative_direction_difference": 8.36954673114049e-10
+      },
+      {
+        "step": 38,
+        "pi_pi_residue_abs_MeV2": 33043.3622532258,
+        "singlet_residue_abs_MeV2": 88115.63267526879,
+        "relative_direction_difference": 8.562720846491819e-10
+      },
+      {
+        "step": 39,
+        "pi_pi_residue_abs_MeV2": 32426.685655884718,
+        "singlet_residue_abs_MeV2": 86471.16174902591,
+        "relative_direction_difference": 8.722499079150111e-10
+      },
+      {
+        "step": 40,
+        "pi_pi_residue_abs_MeV2": 31860.75813131694,
+        "singlet_residue_abs_MeV2": 84962.02168351185,
+        "relative_direction_difference": 8.831688270627505e-10
+      },
+      {
+        "step": 41,
+        "pi_pi_residue_abs_MeV2": 31341.732973539205,
+        "singlet_residue_abs_MeV2": 83577.95459610454,
+        "relative_direction_difference": 9.027580158203189e-10
+      },
+      {
+        "step": 42,
+        "pi_pi_residue_abs_MeV2": 30866.96457126889,
+        "singlet_residue_abs_MeV2": 82311.90552338368,
+        "relative_direction_difference": 9.246040928077312e-10
+      },
+      {
+        "step": 43,
+        "pi_pi_residue_abs_MeV2": 30434.687381334064,
+        "singlet_residue_abs_MeV2": 81159.16635022416,
+        "relative_direction_difference": 9.283540868192983e-10
+      },
+      {
+        "step": 44,
+        "pi_pi_residue_abs_MeV2": 30043.784106272306,
+        "singlet_residue_abs_MeV2": 80116.75761672613,
+        "relative_direction_difference": 9.64866624618645e-10
+      },
+      {
+        "step": 45,
+        "pi_pi_residue_abs_MeV2": 29693.615154286395,
+        "singlet_residue_abs_MeV2": 79182.97374476375,
+        "relative_direction_difference": 9.794136792654587e-10
+      },
+      {
+        "step": 46,
+        "pi_pi_residue_abs_MeV2": 29383.89120003493,
+        "singlet_residue_abs_MeV2": 78357.04320009315,
+        "relative_direction_difference": 9.99681644663081e-10
+      },
+      {
+        "step": 47,
+        "pi_pi_residue_abs_MeV2": 29114.576635249137,
+        "singlet_residue_abs_MeV2": 77638.871027331,
+        "relative_direction_difference": 9.797210070948248e-10
+      },
+      {
+        "step": 48,
+        "pi_pi_residue_abs_MeV2": 28885.81537713741,
+        "singlet_residue_abs_MeV2": 77028.84100569975,
+        "relative_direction_difference": 9.972102781161674e-10
+      },
+      {
+        "step": 49,
+        "pi_pi_residue_abs_MeV2": 28697.872628689158,
+        "singlet_residue_abs_MeV2": 76527.66034317108,
+        "relative_direction_difference": 1.0100091804738791e-09
+      },
+      {
+        "step": 50,
+        "pi_pi_residue_abs_MeV2": 28551.08722980076,
+        "singlet_residue_abs_MeV2": 76136.23261280202,
+        "relative_direction_difference": 1.0087496107518257e-09
+      },
+      {
+        "step": 51,
+        "pi_pi_residue_abs_MeV2": 28445.82997708657,
+        "singlet_residue_abs_MeV2": 75855.54660556419,
+        "relative_direction_difference": 1.0150297546415628e-09
+      },
+      {
+        "step": 52,
+        "pi_pi_residue_abs_MeV2": 28382.46736603423,
+        "singlet_residue_abs_MeV2": 75686.57964275796,
+        "relative_direction_difference": 1.0118045249476276e-09
+      },
+      {
+        "step": 53,
+        "pi_pi_residue_abs_MeV2": 28361.300338748995,
+        "singlet_residue_abs_MeV2": 75630.134236664,
+        "relative_direction_difference": 1.0233647808927283e-09
+      }
+    ],
+    "PathB_ray_sigma_V": [
+      {
+        "step": 0,
+        "pi_pi_residue_abs_MeV2": 68357.29149970258,
+        "singlet_residue_abs_MeV2": 66641.03161458854,
+        "relative_direction_difference": 2.564424432564579e-10
+      },
+      {
+        "step": 1,
+        "pi_pi_residue_abs_MeV2": 67364.04641162885,
+        "singlet_residue_abs_MeV2": 66230.66211974676,
+        "relative_direction_difference": 2.6523252108393725e-10
+      },
+      {
+        "step": 2,
+        "pi_pi_residue_abs_MeV2": 66067.4375295999,
+        "singlet_residue_abs_MeV2": 65649.49263303638,
+        "relative_direction_difference": 2.8443394263897674e-10
+      },
+      {
+        "step": 3,
+        "pi_pi_residue_abs_MeV2": 64433.9457851357,
+        "singlet_residue_abs_MeV2": 64866.7794750687,
+        "relative_direction_difference": 3.159227314696972e-10
+      },
+      {
+        "step": 4,
+        "pi_pi_residue_abs_MeV2": 62434.76202587894,
+        "singlet_residue_abs_MeV2": 63857.40953159633,
+        "relative_direction_difference": 3.894806235942564e-10
+      },
+      {
+        "step": 5,
+        "pi_pi_residue_abs_MeV2": 60046.156076209954,
+        "singlet_residue_abs_MeV2": 62601.1561585726,
+        "relative_direction_difference": 4.093200426214098e-10
+      },
+      {
+        "step": 6,
+        "pi_pi_residue_abs_MeV2": 57253.19334122158,
+        "singlet_residue_abs_MeV2": 61084.45161070464,
+        "relative_direction_difference": 4.90421870073545e-10
+      },
+      {
+        "step": 7,
+        "pi_pi_residue_abs_MeV2": 54056.87738871274,
+        "singlet_residue_abs_MeV2": 59304.680762089316,
+        "relative_direction_difference": 5.6502077975974e-10
+      },
+      {
+        "step": 8,
+        "pi_pi_residue_abs_MeV2": 50483.89438072022,
+        "singlet_residue_abs_MeV2": 57276.5891474092,
+        "relative_direction_difference": 6.526683339986712e-10
+      },
+      {
+        "step": 9,
+        "pi_pi_residue_abs_MeV2": 46596.13773102234,
+        "singlet_residue_abs_MeV2": 55039.20092611565,
+        "relative_direction_difference": 7.743476476560169e-10
+      },
+      {
+        "step": 10,
+        "pi_pi_residue_abs_MeV2": 42494.97502031145,
+        "singlet_residue_abs_MeV2": 52660.13826701017,
+        "relative_direction_difference": 9.121699881749304e-10
+      },
+      {
+        "step": 11,
+        "pi_pi_residue_abs_MeV2": 38315.03588521814,
+        "singlet_residue_abs_MeV2": 50233.82954129016,
+        "relative_direction_difference": 1.0641143175226447e-09
+      },
+      {
+        "step": 12,
+        "pi_pi_residue_abs_MeV2": 34206.21640031804,
+        "singlet_residue_abs_MeV2": 47872.28336413842,
+        "relative_direction_difference": 1.2375023611696622e-09
+      },
+      {
+        "step": 13,
+        "pi_pi_residue_abs_MeV2": 30309.24047424484,
+        "singlet_residue_abs_MeV2": 45691.35795310369,
+        "relative_direction_difference": 1.4342750143726364e-09
+      },
+      {
+        "step": 14,
+        "pi_pi_residue_abs_MeV2": 26734.27928573221,
+        "singlet_residue_abs_MeV2": 43798.61857329894,
+        "relative_direction_difference": 1.6386522365512625e-09
+      },
+      {
+        "step": 15,
+        "pi_pi_residue_abs_MeV2": 23550.03896122618,
+        "singlet_residue_abs_MeV2": 42288.344619433934,
+        "relative_direction_difference": 1.8560076366022352e-09
+      },
+      {
+        "step": 16,
+        "pi_pi_residue_abs_MeV2": 20784.755868488563,
+        "singlet_residue_abs_MeV2": 41246.425169780116,
+        "relative_direction_difference": 2.10134080179677e-09
+      },
+      {
+        "step": 17,
+        "pi_pi_residue_abs_MeV2": 18436.471927598854,
+        "singlet_residue_abs_MeV2": 40767.40400135866,
+        "relative_direction_difference": 2.3268704535485155e-09
+      },
+      {
+        "step": 18,
+        "pi_pi_residue_abs_MeV2": 16491.167839218502,
+        "singlet_residue_abs_MeV2": 40993.01801877473,
+        "relative_direction_difference": 2.5399373830970173e-09
+      },
+      {
+        "step": 19,
+        "pi_pi_residue_abs_MeV2": 14953.007377523822,
+        "singlet_residue_abs_MeV2": 42202.49955431914,
+        "relative_direction_difference": 2.6674295558339994e-09
+      },
+      {
+        "step": 20,
+        "pi_pi_residue_abs_MeV2": 13900.07820833268,
+        "singlet_residue_abs_MeV2": 45038.52814855487,
+        "relative_direction_difference": 2.6372957916853135e-09
+      },
+      {
+        "step": 21,
+        "pi_pi_residue_abs_MeV2": 13614.552667525302,
+        "singlet_residue_abs_MeV2": 51161.151499246625,
+        "relative_direction_difference": 2.3359668622907566e-09
+      },
+      {
+        "step": 22,
+        "pi_pi_residue_abs_MeV2": 15093.200204697872,
+        "singlet_residue_abs_MeV2": 65879.71501776122,
+        "relative_direction_difference": 1.4398297903021807e-09
+      },
+      {
+        "step": 23,
+        "pi_pi_residue_abs_MeV2": 23445.126647600835,
+        "singlet_residue_abs_MeV2": 113289.02915883841,
+        "relative_direction_difference": 7.425316009100054e-10
+      },
+      {
+        "step": 24,
+        "pi_pi_residue_abs_MeV2": 38926.856085912965,
+        "singlet_residue_abs_MeV2": 163850.43315467663,
+        "relative_direction_difference": 1.002086604698591e-09
+      },
+      {
+        "step": 25,
+        "pi_pi_residue_abs_MeV2": 40481.47860717281,
+        "singlet_residue_abs_MeV2": 143053.58869969568,
+        "relative_direction_difference": 8.701532299130682e-10
+      },
+      {
+        "step": 26,
+        "pi_pi_residue_abs_MeV2": 40175.97334563186,
+        "singlet_residue_abs_MeV2": 126673.95931656839,
+        "relative_direction_difference": 8.45589364083109e-10
+      },
+      {
+        "step": 27,
+        "pi_pi_residue_abs_MeV2": 39606.66459448648,
+        "singlet_residue_abs_MeV2": 115647.77560355848,
+        "relative_direction_difference": 8.223127221301868e-10
+      },
+      {
+        "step": 28,
+        "pi_pi_residue_abs_MeV2": 38899.2136360529,
+        "singlet_residue_abs_MeV2": 107751.78016735837,
+        "relative_direction_difference": 8.119000213475564e-10
+      },
+      {
+        "step": 29,
+        "pi_pi_residue_abs_MeV2": 38083.27788300488,
+        "singlet_residue_abs_MeV2": 101772.94944150074,
+        "relative_direction_difference": 8.36195964949087e-10
+      },
+      {
+        "step": 30,
+        "pi_pi_residue_abs_MeV2": 37189.89885672247,
+        "singlet_residue_abs_MeV2": 97062.78536184519,
+        "relative_direction_difference": 9.024394312272391e-10
+      },
+      {
+        "step": 31,
+        "pi_pi_residue_abs_MeV2": 36251.367281516184,
+        "singlet_residue_abs_MeV2": 93246.65381954987,
+        "relative_direction_difference": 7.30467331773315e-09
+      },
+      {
+        "step": 32,
+        "pi_pi_residue_abs_MeV2": 35296.53626333017,
+        "singlet_residue_abs_MeV2": 90089.46913032839,
+        "relative_direction_difference": 8.740490121538017e-10
+      },
+      {
+        "step": 33,
+        "pi_pi_residue_abs_MeV2": 34349.412359988455,
+        "singlet_residue_abs_MeV2": 87434.62135738286,
+        "relative_direction_difference": 8.911242461640289e-10
+      },
+      {
+        "step": 34,
+        "pi_pi_residue_abs_MeV2": 33429.7622329535,
+        "singlet_residue_abs_MeV2": 85174.9482625668,
+        "relative_direction_difference": 8.940540417207151e-10
+      },
+      {
+        "step": 35,
+        "pi_pi_residue_abs_MeV2": 32554.09651147562,
+        "singlet_residue_abs_MeV2": 83236.92249700167,
+        "relative_direction_difference": 9.210755525964602e-10
+      },
+      {
+        "step": 36,
+        "pi_pi_residue_abs_MeV2": 31736.36682893974,
+        "singlet_residue_abs_MeV2": 81570.44744319642,
+        "relative_direction_difference": 9.005869742571202e-10
+      },
+      {
+        "step": 37,
+        "pi_pi_residue_abs_MeV2": 30988.37293207252,
+        "singlet_residue_abs_MeV2": 80141.67877482141,
+        "relative_direction_difference": 9.596898465445278e-10
+      },
+      {
+        "step": 38,
+        "pi_pi_residue_abs_MeV2": 30320.031114266847,
+        "singlet_residue_abs_MeV2": 78927.95512835907,
+        "relative_direction_difference": 9.783069264172937e-10
+      },
+      {
+        "step": 39,
+        "pi_pi_residue_abs_MeV2": 29739.607603940636,
+        "singlet_residue_abs_MeV2": 77914.31576963606,
+        "relative_direction_difference": 9.758894677141939e-10
+      },
+      {
+        "step": 40,
+        "pi_pi_residue_abs_MeV2": 29253.961638023116,
+        "singlet_residue_abs_MeV2": 77091.1855119891,
+        "relative_direction_difference": 9.95333044794611e-10
+      },
+      {
+        "step": 41,
+        "pi_pi_residue_abs_MeV2": 28868.808415241274,
+        "singlet_residue_abs_MeV2": 76452.88099281651,
+        "relative_direction_difference": 1.0059173065572797e-09
+      },
+      {
+        "step": 42,
+        "pi_pi_residue_abs_MeV2": 28588.984366219574,
+        "singlet_residue_abs_MeV2": 75996.65564711361,
+        "relative_direction_difference": 1.0208464496032364e-09
+      },
+      {
+        "step": 43,
+        "pi_pi_residue_abs_MeV2": 28418.655073355258,
+        "singlet_residue_abs_MeV2": 75722.03401588424,
+        "relative_direction_difference": 1.018497518632398e-09
+      },
+      {
+        "step": 44,
+        "pi_pi_residue_abs_MeV2": 28361.300338693396,
+        "singlet_residue_abs_MeV2": 75630.13423651573,
+        "relative_direction_difference": 1.0247863790539233e-09
+      }
+    ]
+  },
+  "equal_fixed_fpi_80": {
+    "20": {
+      "pi_pi_residue_abs_MeV2": 28212.36969674737,
+      "singlet_residue_abs_MeV2": 75232.98585799299,
+      "relative_direction_difference": 1.039798085028376e-09
+    },
+    "5": {
+      "pi_pi_residue_abs_MeV2": 28344.934122766805,
+      "singlet_residue_abs_MeV2": 75586.49099404481,
+      "relative_direction_difference": 1.0201893856253697e-09
+    }
+  }
+}
