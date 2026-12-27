@@ -454,7 +454,9 @@ def summarize(results):
 
 def main():
     t0 = time.time()
-    tss = load_mm9_tss(".tmp/PC-006073/mm9_refGene.txt.gz")
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    cache_dir = os.environ.get("TMPDIR", os.path.join(base_dir, ".cache"))
+    tss = load_mm9_tss(os.path.join(cache_dir, "mm9_refGene.txt.gz"))
     print(f"Loaded mm9 RefSeq TSS ({sum(len(v) for v in tss.values())} unique sites) in {time.time()-t0:.1f}s")
 
     hics = {}
@@ -618,7 +620,7 @@ def main():
               f"bg/AB_top20={100*rec['bg_frac_top20_AB']:.2f}% | O_BB={sad_unsub['BB']:.3f}, O_AB={sad_unsub['AB']:.3f} "
               f"| S_comp: unsub={sad_unsub['S_comp']:.3f} -> bgsub={sad_bgsub['S_comp']:.3f}")
 
-    # Save lightweight summary + chr19 A/B sequence to submission/PC-006073/gse98119_summary.json
+    # Save lightweight summary + chr19 A/B sequence to gse98119_summary.json
     out_obj = {
         "dataset": "GSE98119 (Vian et al. Cell 2018) mouse primary splenic B cells",
         "files": FILES,
@@ -647,7 +649,7 @@ def main():
         "ps50_chr18_chr19": ps50,
         "trans_background_qc_chr18_chr19": trans_qc,
     }
-    out_path = "submission/PC-006073/gse98119_summary.json"
+    out_path = os.path.join(base_dir, "gse98119_summary.json")
     with open(out_path, "w") as f:
         json.dump(out_obj, f, indent=2)
     print(f"\nSaved {out_path} ({os.path.getsize(out_path)/1024:.1f} KB) in {time.time()-t0:.1f}s total.")

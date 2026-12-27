@@ -2,9 +2,11 @@
 """
 Parallel (<=2 CPU cores) 3D Brownian Dynamics campaign orchestrator for PC-006073.
 Runs chromatin_bd on the real mouse activated B-cell chr19 A/B sequence (GSE98119)
-for active ON/OFF decomposition at fixed affinity & geometry, cross-link reversibility
-(Mahajan 2022 vs Rautu 2026) crossover, cohesin loop-extrusion separation, 4x4 nonlinear
-perturbation Jacobian, and full convergence/hysteresis tests (including N=1163 at 50 kb).
+for active ON/OFF decomposition at fixed affinity & geometry (both passive-OFF and
+forcing-ON WT calibrations), kinetic cross-link reversibility toy-model sweep with
+parameter-matched no-cross-link control, cohesin loop-extrusion separation, 4x4
+nonlinear perturbation Jacobians, nonlinear forward checks, and full
+convergence/hysteresis tests (including N=1163 at 50 kb).
 """
 import argparse
 import concurrent.futures
@@ -14,11 +16,12 @@ import subprocess
 import time
 import numpy as np
 
-BIN = ".tmp/PC-006073/chromatin_bd"
-OUT_DIR = ".tmp/PC-006073/bd_runs_v2"
-SEQ_100 = "submission/PC-006073/chr19_100kb_AB.txt"
-SEQ_200 = "submission/PC-006073/chr19_200kb_AB.txt"
-SEQ_50 = "submission/PC-006073/chr19_50kb_AB.txt"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BIN = os.environ.get("CHROMATIN_BD_BIN", os.path.join(BASE_DIR, "chromatin_bd"))
+OUT_DIR = os.environ.get("BD_RUNS_DIR", os.path.join(os.environ.get("TMPDIR", BASE_DIR), "bd_runs"))
+SEQ_100 = os.path.join(BASE_DIR, "chr19_100kb_AB.txt")
+SEQ_200 = os.path.join(BASE_DIR, "chr19_200kb_AB.txt")
+SEQ_50 = os.path.join(BASE_DIR, "chr19_50kb_AB.txt")
 
 
 def run_one(tag: str, params: dict) -> dict:
@@ -116,14 +119,19 @@ def stage_full(eA_cal: float, eB_cal: float, e_sym: float, eB_only: float, max_w
             p2 = dict(base, eps_AA=0.0, eps_BB=eB_only, eps_AB=0.0, Ta=Ta, tau_a=0.0, init="mixed", seed=2300 + sd)
             jobs.append((f"Bonly_hyb_Ta{Ta:.1f}", f"Bonly_hyb_Ta{Ta:.1f}_s{sd}", p2))
 
-    # 4. Cross-link reversibility k_off sweep (Mahajan 2022 permanent vs Rautu 2026 fluid)
-    # Expanded replicates (n=8 at k_off=0.0, 0.02, 0.1, 0.5; n=5 at 0.005) for high-significance sign reversal
+    # 4. Non-equilibrium kinetic cross-link reversibility k_off toy-model sweep
+    # Expanded replicates (n=8 at k_off=0.0, 0.02, 0.1, 0.5; n=5 at 0.005) + matched xl_kon=0 control (n=8)
     for koff, nrep_xl in [(0.0, 8), (0.005, 5), (0.02, 8), (0.1, 8), (0.5, 8)]:
         for Ta in (0.0, 3.0):
             for sd in range(1, nrep_xl + 1):
                 p = dict(base, eps_AA=0.0, eps_BB=0.15, eps_AB=0.0, Ta=Ta, tau_a=0.0,
                          xl_kon=0.5, xl_koff=koff, xl_k=15.0, init="mixed", seed=3000 + sd)
                 jobs.append((f"xl_koff{koff:.3f}_Ta{Ta:.1f}", f"xl_koff{koff:.3f}_Ta{Ta:.1f}_s{sd}", p))
+    for Ta in (0.0, 3.0):
+        for sd in range(1, 9):
+            p = dict(base, eps_AA=0.0, eps_BB=0.15, eps_AB=0.0, Ta=Ta, tau_a=0.0,
+                     xl_kon=0.0, xl_koff=0.0, init="mixed", seed=3500 + sd)
+            jobs.append((f"xl_none_Ta{Ta:.1f}", f"xl_none_Ta{Ta:.1f}_s{sd}", p))
     # Hysteresis check for permanent (koff=0) vs reversible (koff=0.5) cross-links (n=6 reps)
     for koff in (0.0, 0.5):
         for sd in range(1, 7):
@@ -190,15 +198,80 @@ def stage_full(eA_cal: float, eB_cal: float, e_sym: float, eB_only: float, max_w
                 p = dict(base, eps_AA=eA_cal, eps_BB=eB_cal, eps_AB=0.0, Ta=Ta, tau_a=0.0, r_contact=rc, init="mixed", seed=6400 + sd)
                 jobs.append((f"conv_rc{rc:.1f}_Ta{Ta:.1f}", f"conv_rc{rc:.1f}_Ta{Ta:.1f}_s{sd}", p))
 
+    # 7. Forcing-ON WT calibrations (refitting passive affinities with active forcing ON to match chr19 WT_24h)
+    # 7a. Full forcing-ON + LEF WT baseline (eps_AA=0.41, eps_BB=0.43, Ta=1.5, tau_a=1.0, n_lefs=12, phi=0.18; n=6 reps)
+    eA_on, eB_on = 0.41, 0.43
+    wt_on_base = dict(base, eps_AA=eA_on, eps_BB=eB_on, eps_AB=0.0, Ta=1.5, tau_a=1.0,
+                      n_lefs=12, lef_v=0.05, lef_lambda=25.0, init="mixed")
+    wt_on_points = {
+        "wt_on_base": {},
+        "wt_on_Ta_zero": {"Ta": 0.0},
+        "wt_on_Ta_lo": {"Ta": 0.5},
+        "wt_on_Ta_hi": {"Ta": 2.5},
+        "wt_on_lef_zero": {"n_lefs": 0},
+        "wt_on_lef_lo": {"n_lefs": 4},
+        "wt_on_lef_hi": {"n_lefs": 20},
+        "wt_on_both_off": {"Ta": 0.0, "n_lefs": 0},
+        "wt_on_eps_lo": {"eps_AA": round(0.80 * eA_on, 4), "eps_BB": round(0.80 * eB_on, 4)},
+        "wt_on_eps_hi": {"eps_AA": round(1.20 * eA_on, 4), "eps_BB": round(1.20 * eB_on, 4)},
+        "wt_on_phi_lo": {"phi": 0.13},
+        "wt_on_phi_hi": {"phi": 0.23},
+    }
+    for jname, ov in wt_on_points.items():
+        for sd in range(1, 7):
+            p = dict(wt_on_base, **ov, seed=8000 + sd)
+            jobs.append((jname, f"{jname}_s{sd}", p))
+    # 7b. Forcing-ON white-noise calibration (Ta=2.5, n_lefs=0 -> eps_AA=0.72, eps_BB=0.46 matches chr19 WT S_comp=2.45)
+    eA_w, eB_w = 0.72, 0.46
+    for Ta in (0.0, 0.5, 1.5, 2.5, 5.0):
+        for sd in range(1, 5):
+            p = dict(base, eps_AA=eA_w, eps_BB=eB_w, eps_AB=0.0, Ta=Ta, tau_a=0.0, n_lefs=0, init="mixed", seed=8500 + sd)
+            jobs.append((f"hyb_on_white_Ta{Ta:.1f}", f"hyb_on_white_Ta{Ta:.1f}_s{sd}", p))
+    for Ta in (0.0, 2.5):
+        for sd in range(1, 5):
+            p = dict(base, eps_AA=eA_w, eps_BB=eB_w, eps_AB=0.0, Ta=Ta, tau_a=0.0, n_lefs=0, init="segregated", seed=8600 + sd)
+            jobs.append((f"hyb_on_seg_Ta{Ta:.1f}", f"hyb_on_seg_Ta{Ta:.1f}_s{sd}", p))
+    # 7c. Direct nonlinear forward checks from wt_on_base (n=6 reps each)
+    for sd in range(1, 7):
+        jobs.append(("fwd_eps_drop_Ta1.5", f"fwd_eps_drop_Ta1.5_s{sd}",
+                     dict(wt_on_base, eps_AA=0.363, eps_BB=0.381, Ta=1.5, seed=8700 + sd)))
+        jobs.append(("fwd_eps_drop_Ta0.15", f"fwd_eps_drop_Ta0.15_s{sd}",
+                     dict(wt_on_base, eps_AA=0.304, eps_BB=0.319, Ta=0.15, seed=8800 + sd)))
+    # 7d. Forcing-ON+LEF pre-segregated hysteresis & separate eps_AA/eps_BB 5-parameter check (n=4 reps each)
+    for sd in range(1, 5):
+        jobs.append(("wt_on_seg_base", f"wt_on_seg_base_s{sd}", dict(wt_on_base, init="segregated", seed=8900 + sd)))
+        jobs.append(("wt_on_seg_both_off", f"wt_on_seg_both_off_s{sd}", dict(wt_on_base, Ta=0.0, n_lefs=0, init="segregated", seed=8910 + sd)))
+    for jname, ov in [
+        ("wt_on_epsA_lo", {"eps_AA": round(0.80 * eA_on, 4)}),
+        ("wt_on_epsA_hi", {"eps_AA": round(1.20 * eA_on, 4)}),
+        ("wt_on_epsB_lo", {"eps_BB": round(0.80 * eB_on, 4)}),
+        ("wt_on_epsB_hi", {"eps_BB": round(1.20 * eB_on, 4)}),
+    ]:
+        for sd in range(1, 5):
+            jobs.append((jname, f"{jname}_s{sd}", dict(wt_on_base, **ov, seed=8920 + sd)))
+    # 7e. Closer-to-physiological LEF processivity check (500 kb & 1.0 Mb, n_lefs=30; n=4 reps each)
+    for jname, ov in [
+        ("wt_on_lef_lam5_Ta1.5", {"n_lefs": 30, "lef_lambda": 5.0, "Ta": 1.5}),
+        ("wt_on_lef_lam10_Ta1.5", {"n_lefs": 30, "lef_lambda": 10.0, "Ta": 1.5}),
+        ("wt_on_lef_lam5_Ta0.0", {"n_lefs": 30, "lef_lambda": 5.0, "Ta": 0.0}),
+    ]:
+        for sd in range(1, 5):
+            jobs.append((jname, f"{jname}_s{sd}", dict(wt_on_base, **ov, seed=8950 + sd)))
+
     print(f"Total jobs queued: {len(jobs)} on {max_workers} CPU cores.", flush=True)
     results = run_batch(jobs, max_workers=max_workers)
     out = {
-        "calibrated_params": {"eps_AA": eA_cal, "eps_BB": eB_cal, "eps_sym": e_sym, "eps_B_only": eB_only, "phi": 0.18},
+        "calibrated_params": {
+            "eps_AA": eA_cal, "eps_BB": eB_cal, "eps_sym": e_sym, "eps_B_only": eB_only, "phi": 0.18,
+            "forcing_on_wt_lef_eps_AA": eA_on, "forcing_on_wt_lef_eps_BB": eB_on,
+            "forcing_on_white_Ta25_eps_AA": eA_w, "forcing_on_white_Ta25_eps_BB": eB_w,
+        },
         "groups": results,
     }
-    with open("submission/PC-006073/bd_campaign_results.json", "w") as f:
+    out_path = os.path.join(BASE_DIR, "bd_campaign_results.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("Saved submission/PC-006073/bd_campaign_results.json", flush=True)
+    print(f"Saved {out_path}", flush=True)
 
 
 if __name__ == "__main__":

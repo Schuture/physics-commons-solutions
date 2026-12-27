@@ -16,10 +16,9 @@ Implements and verifies to machine precision:
        (2) ATP-driven cohesin loop extrusion (delta k_ext),
        (3) passive binding affinity / Mg2+ shift (delta chi_eq),
        (4) nuclear geometry / packing fraction (delta phi).
-  5. Cross-link Deborah-number (De_xl = tau_xl / tau_seg) crossover model reconciling
-     Mahajan et al. (PRX 2022, k_off=0) and Rautu et al. (PRX 2026, fluid limit).
 """
 import json
+import os
 import numpy as np
 from scipy.linalg import solve_continuous_lyapunov
 
@@ -320,15 +319,19 @@ def main():
     v0, a0 = exact_linear_constants()
     print(f"  BD potential exact constants at T=1: v0 = {v0:.6f}, a0 = {a0:.6f}")
 
-    # Sweep theta from 1.0 to 10.0 for five passive regimes:
+    # Sweep theta from 1.0 to 10.0 for passive & forcing-ON calibrated regimes:
     # (a) purely repulsive (eps=0), (b) B-only attraction (0, 0.50),
-    # (c) calibrated 3D BD regime (0.32, 0.40; strictly B_BB_eff > 0),
-    # (d) symmetric A+B attraction (0.45, 0.45),
-    # (e) strongly sticky asymmetric (0.35, 0.65; note a0*eps_BB=3.025 > v0_eff=2.873 -> B_BB_eff < 0)
+    # (c) passive-OFF calibrated 3D BD regime (0.32, 0.40; strictly B_BB_eff > 0),
+    # (d) forcing-ON+LEF calibrated 3D BD regime (0.41, 0.43; B_BB_eff > 0),
+    # (e) forcing-ON white-noise Ta=2.5 calibrated regime (0.72, 0.46; B_BB_eff > 0),
+    # (f) symmetric A+B attraction (0.45, 0.45),
+    # (g) strongly sticky asymmetric (0.35, 0.65; note a0*eps_BB=3.035 > v0_eff=2.873 -> B_BB_eff < 0)
     regimes = {
         "pure_repulsive": (0.0, 0.0, 0.0),
         "B_only_att": (0.0, 0.50, 0.0),
         "calibrated_AB_att": (0.32, 0.40, 0.0),
+        "forcing_on_lef_AB_att": (0.41, 0.43, 0.0),
+        "forcing_on_white_AB_att": (0.72, 0.46, 0.0),
         "symmetric_AB_att": (0.45, 0.45, 0.0),
         "hybrid_AB_att": (0.35, 0.65, 0.0),
     }
@@ -394,9 +397,10 @@ def main():
         "hybrid_crossover_table": crossover_table,
         "rpa_jacobian_4x4": jac,
     }
-    with open("submission/PC-006073/analytical_results.json", "w") as f:
+    out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "analytical_results.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("\nSaved submission/PC-006073/analytical_results.json")
+    print(f"\nSaved {out_path}")
 
 
 if __name__ == "__main__":

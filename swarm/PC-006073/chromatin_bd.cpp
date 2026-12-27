@@ -9,7 +9,7 @@
 //   - O(N) spatial cell-list + Verlet neighbor list; exact on-the-fly Hi-C O/E,
 //     S_AA, S_BB, S_comp, P(s), P'(s), radial offset, and A/B MSD measurement.
 //
-// Compile: g++ -O3 -std=c++17 -march=native -o .tmp/PC-006073/chromatin_bd submission/PC-006073/chromatin_bd.cpp -lm
+// Compile: g++ -O3 -std=c++17 -march=native -o chromatin_bd chromatin_bd.cpp -lm
 
 #include <algorithm>
 #include <cmath>
