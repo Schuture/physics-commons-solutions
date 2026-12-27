@@ -15,10 +15,10 @@ Integrates five open-data pillars (all saved as compact JSON under data/ for off
        CanESM5-1 sofia-ssp{126,585}-ismip6-water vs ESGF CMIP6 ssp{126,585} (r1i1p1f1, areacello)
 
 Produces:
-  - submission/PC-005111/results_summary.json
-  - submission/PC-005111/fig1_cmip6_baseline.png
-  - submission/PC-005111/fig2_sofia_validation.png
-  - submission/PC-005111/fig3_delta_toe_and_lens.png
+  - results_summary.json
+  - fig1_cmip6_baseline.png
+  - fig2_sofia_validation.png
+  - fig3_delta_toe_and_lens.png
 """
 import argparse
 import glob
@@ -78,6 +78,25 @@ def detrend_linear(vals: np.ndarray) -> np.ndarray:
     return out
 
 
+def loess_1d(x: np.ndarray, y: np.ndarray, span_yr: int) -> np.ndarray:
+    """Tricube locally weighted linear regression (LOESS) with span_yr nearest neighbors."""
+    n = len(x)
+    out = np.empty(n, dtype=np.float64)
+    k = max(5, min(n, int(span_yr)))
+    for i in range(n):
+        d = np.abs(x - x[i])
+        h = float(np.partition(d, k - 1)[k - 1])
+        if h <= 0.0:
+            out[i] = y[i]
+            continue
+        u = np.clip(d / h, 0.0, 1.0)
+        w = (1.0 - u ** 3) ** 3
+        X = np.vstack([np.ones(n), x - x[i]]).T
+        beta = np.linalg.lstsq(X * w[:, None], y * w, rcond=None)[0]
+        out[i] = beta[0]
+    return out
+
+
 def persistent_toe(years: np.ndarray, metric: np.ndarray, threshold: float,
                    start_year: int = 2015, end_year: int | None = None) -> float | None:
     """First year t >= start_year such that metric(tau) > threshold for ALL tau in [t, end_year]."""
@@ -115,6 +134,29 @@ def persistent_toe_ratio(years: np.ndarray, num: np.ndarray, den: np.ndarray,
     return float(yy[j])
 
 
+def persistent_toe_direct_catchup(years: np.ndarray, so_trend: np.ndarray, glob_trend: np.ndarray,
+                                  require_so_pos: bool = False,
+                                  start_year: int = 2015, end_year: int | None = None) -> float | None:
+    """First year t >= start_year such that b_SO >= b_glob (and optionally b_SO > 0) persistently through end_year.
+    Compares trends directly without a minimum floor on b_glob, avoiding automatic non-catchup under stabilization (SSP1-2.6).
+    """
+    m = years >= start_year
+    if end_year is not None:
+        m &= years <= end_year
+    yy = years[m]
+    ss = so_trend[m]
+    sg = glob_trend[m]
+    ok = np.isfinite(ss) & np.isfinite(sg) & (ss >= sg)
+    if require_so_pos:
+        ok &= (ss > 0.0)
+    if len(ok) == 0 or not ok[-1]:
+        return None
+    j = len(ok) - 1
+    while j > 0 and ok[j - 1]:
+        j -= 1
+    return float(yy[j])
+
+
 def censored_stats(values: list[float | None], censor_year: int = 2100) -> dict:
     """Right-censored summary (None = > censor_year)."""
     n = len(values)
@@ -123,7 +165,8 @@ def censored_stats(values: list[float | None], censor_year: int = 2100) -> dict:
     arr = np.array([float("inf") if v is None else float(v) for v in values], dtype=np.float64)
     em = np.isfinite(arr)
     def q(p):
-        v = float(np.quantile(arr, p))
+        with np.errstate(invalid="ignore"):
+            v = float(np.quantile(arr, p))
         return None if not np.isfinite(v) else round(v, 2)
     return {
         "n": n,
@@ -393,16 +436,18 @@ def stitch(hist_d: dict, ssp_d: dict, var: str) -> tuple[np.ndarray, np.ndarray]
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cmip6-dir", default="./.tmp/so-pacific/cmip6_series")
-    ap.add_argument("--sofia-dir", default="./.tmp/so-pacific/sofia_series")
-    ap.add_argument("--lens-dir", default="./.tmp/so-pacific/cesm2lens")
-    ap.add_argument("--outdir", default="submission/PC-005111")
+    ap.add_argument("--cmip6-dir", default="data/cmip6_series")
+    ap.add_argument("--sofia-dir", default="data/sofia_series")
+    ap.add_argument("--lens-dir", default="data/cesm2lens")
+    ap.add_argument("--outdir", default=".")
     args = ap.parse_args()
     os.makedirs(args.outdir, exist_ok=True)
 
     summary = {"meta": {}, "picontrol_noise": {}, "cmip6_baseline": {}, "areacello_qc": {},
                "sofia": {}, "canesm51_direct": {}, "cesm2lens": {}, "extended_2300": {},
-               "meltwater_delta_toe": {}, "limiting_checks": {}, "variance_decomp": {}}
+               "meltwater_delta_toe": {}, "so_catchup_with_meltwater": {},
+               "eq_ew_smoothing_sensitivity": {},
+               "limiting_checks": {}, "variance_decomp": {}}
 
     # 1. CMIP6 single-member + piControl
     runs, pic = load_cmip6_single(args.cmip6_dir)
@@ -450,8 +495,18 @@ def main():
     pic_sig_ann = {v: {} for v in ALL_VARS}
     pic_sig_b = {v: {L: {} for L in WINDOWS} for v in ALL_VARS}
     pic_drift = {v: {} for v in ALL_VARS}
+    pic_sig_diff30 = {}
     for m, d in sorted(pic.items()):
         yrs = np.array(d["years"], dtype=int)
+        vs_p = detrend_linear(extract_var_from_dict(d, "so_40"))
+        vg_p = detrend_linear(extract_var_from_dict(d, "glob"))
+        if np.isfinite(vs_p).sum() >= 80 and np.isfinite(vg_p).sum() >= 80:
+            _, ss_p = rolling_ols_trend(yrs, vs_p, 30)
+            _, sg_p = rolling_ols_trend(yrs, vg_p, 30)
+            df_p = ss_p - sg_p
+            df_ok = df_p[np.isfinite(df_p)]
+            if len(df_ok) >= 30:
+                pic_sig_diff30[m] = float(np.std(df_ok, ddof=1))
         for v in ALL_VARS:
             raw = extract_var_from_dict(d, v)
             ok = np.isfinite(raw)
@@ -468,6 +523,7 @@ def main():
 
     pic_sig_ann_med = {v: float(np.median(list(pic_sig_ann[v].values()))) for v in ALL_VARS if pic_sig_ann[v]}
     pic_sig_b_med = {v: {L: float(np.median(list(pic_sig_b[v][L].values()))) for L in WINDOWS if pic_sig_b[v][L]} for v in ALL_VARS}
+    pic_sig_diff30_med = float(np.median(list(pic_sig_diff30.values()))) if pic_sig_diff30 else 0.0035
     summary["picontrol_noise"] = {
         "n_models": len(pic),
         "sigma_ann_median_K": {v: round(pic_sig_ann_med[v], 4) for v in ALL_VARS if v in pic_sig_ann_med},
@@ -477,6 +533,11 @@ def main():
         "sigma_trend_median_K_per_dec": {
             v: {str(L): round(pic_sig_b_med[v][L] * 10.0, 4) for L in WINDOWS if L in pic_sig_b_med[v]}
             for v in ALL_VARS
+        },
+        "sigma_trend30_so40_minus_glob_K_per_dec": {
+            "median": round(pic_sig_diff30_med * 10.0, 4),
+            "iqr": [round(float(np.quantile(list(pic_sig_diff30.values()), 0.25)) * 10.0, 4),
+                    round(float(np.quantile(list(pic_sig_diff30.values()), 0.75)) * 10.0, 4)] if pic_sig_diff30 else None,
         },
         "drift_abs_median_K_per_century": {
             v: round(float(np.median(np.abs(list(pic_drift[v].values())))), 4)
@@ -546,6 +607,64 @@ def main():
             s_res["so_catchup"][box] = {}
             for L in [15, 20, 30, 40]:
                 s_res["so_catchup"][box][str(L)] = {}
+                toes_dir, toes_dir_sopos = [], []
+                n_gl_le002 = n_gl_le0 = n_so_le0 = n_dir_fin = n_dir_sopos_fin = n_dir_bothpos_fin = 0
+                fin_so, fin_gl = [], []
+                for m in models_s:
+                    vs, vg = cmip_data[s][box][m], cmip_data[s]["glob"][m]
+                    last = int(np.where(np.isfinite(vs) & np.isfinite(vg))[0][-1])
+                    ey, ss = rolling_ols_trend(years_full[: last + 1], vs[: last + 1], L)
+                    _, sg = rolling_ols_trend(years_full[: last + 1], vg[: last + 1], L)
+                    toes_dir.append(persistent_toe_direct_catchup(ey, ss, sg, False, 2015, int(years_full[last])))
+                    toes_dir_sopos.append(persistent_toe_direct_catchup(ey, ss, sg, True, 2015, int(years_full[last])))
+                    s_end, g_end = float(ss[-1]), float(sg[-1])
+                    fin_so.append(s_end); fin_gl.append(g_end)
+                    if g_end <= 0.002: n_gl_le002 += 1
+                    if g_end <= 0.0: n_gl_le0 += 1
+                    if s_end <= 0.0: n_so_le0 += 1
+                    if s_end >= g_end:
+                        n_dir_fin += 1
+                        if s_end > 0.0: n_dir_sopos_fin += 1
+                        if s_end > 0.0 and g_end > 0.0: n_dir_bothpos_fin += 1
+                s_res["so_catchup"][box][str(L)]["direct_ge"] = censored_stats(toes_dir, 2100)
+                s_res["so_catchup"][box][str(L)]["direct_ge_so_pos"] = censored_stats(toes_dir_sopos, 2100)
+                s_res["so_catchup"][box][str(L)]["final_window_diagnostics"] = {
+                    "n_models": len(models_s),
+                    "n_b_glob_le_0p002": n_gl_le002,
+                    "n_b_glob_le_0": n_gl_le0,
+                    "n_b_so_le_0": n_so_le0,
+                    "n_direct_ge": n_dir_fin,
+                    "n_direct_ge_so_pos": n_dir_sopos_fin,
+                    "n_direct_ge_both_pos": n_dir_bothpos_fin,
+                    "median_b_so_K_per_dec": round(float(np.median(fin_so)) * 10.0, 4),
+                    "median_b_glob_K_per_dec": round(float(np.median(fin_gl)) * 10.0, 4),
+                }
+                if box == "so_40" and L == 30:
+                    fams_c = {}
+                    n_gt1s = n_w1s = n_lag1s = n_lag2s = 0
+                    fin_diffs = []
+                    for m_i, td_i, tsp_i, s_i, g_i in zip(models_s, toes_dir, toes_dir_sopos, fin_so, fin_gl):
+                        fams_c.setdefault(model_family(m_i), []).append((td_i is not None, tsp_i is not None, g_i <= 0.002))
+                        df_i = s_i - g_i
+                        sd_i = pic_sig_diff30.get(m_i, pic_sig_diff30_med)
+                        fin_diffs.append(df_i)
+                        if df_i > sd_i: n_gt1s += 1
+                        if abs(df_i) <= sd_i: n_w1s += 1
+                        if df_i < -sd_i: n_lag1s += 1
+                        if df_i < -2.0 * sd_i: n_lag2s += 1
+                    s_res["so_catchup"][box][str(L)]["family_weighted"] = {
+                        "n_families": len(fams_c),
+                        "frac_direct_ge": round(float(np.mean([np.mean([x[0] for x in v]) for v in fams_c.values()])), 4),
+                        "frac_direct_ge_so_pos": round(float(np.mean([np.mean([x[1] for x in v]) for v in fams_c.values()])), 4),
+                        "frac_b_glob_le_0p002": round(float(np.mean([np.mean([x[2] for x in v]) for v in fams_c.values()])), 4),
+                    }
+                    s_res["so_catchup"][box][str(L)]["final_window_snr_vs_picontrol"] = {
+                        "median_diff_K_per_dec": round(float(np.median(fin_diffs)) * 10.0, 4),
+                        "n_gt_plus_1sig": n_gt1s,
+                        "n_within_1sig": n_w1s,
+                        "n_lagging_lt_minus_1sig": n_lag1s,
+                        "n_lagging_lt_minus_2sig": n_lag2s,
+                    }
                 for ratio in (0.8, 0.9, 1.0):
                     toes = []
                     for m in models_s:
@@ -554,7 +673,7 @@ def main():
                         ey, ss = rolling_ols_trend(years_full[: last + 1], vs[: last + 1], L)
                         _, sg = rolling_ols_trend(years_full[: last + 1], vg[: last + 1], L)
                         toes.append(persistent_toe_ratio(ey, ss, sg, ratio, 0.002, 2015, int(years_full[last])))
-                    s_res["so_catchup"][box][str(L)][f"r{ratio}"] = censored_stats(toes, 2100)
+                    s_res["so_catchup"][box][str(L)][f"r{ratio}_min_den_0p002"] = censored_stats(toes, 2100)
 
         for ev in EW_VARS:
             for k in (1, 2):
@@ -619,8 +738,28 @@ def main():
             str(yr): (round(float(sl_so[ey20 == yr][0] / sl_gl[ey20 == yr][0]), 3) if abs(sl_gl[ey20 == yr][0]) > 0.002 else None)
             for yr in (2030, 2050, 2070, 2090, 2100)
         }
-        s_res["mmm_summary"]["so40_over_glob_rate20"]["catchup_r1p0"] = persistent_toe_ratio(ey20, sl_so, sl_gl, 1.0, 0.002, 2015, 2100)
+        s_res["mmm_summary"]["so40_over_glob_rate20"]["so_trend_K_per_dec"] = {
+            str(yr): round(float(sl_so[ey20 == yr][0]) * 10.0, 4) for yr in (2030, 2050, 2070, 2090, 2100)
+        }
+        s_res["mmm_summary"]["so40_over_glob_rate20"]["glob_trend_K_per_dec"] = {
+            str(yr): round(float(sl_gl[ey20 == yr][0]) * 10.0, 4) for yr in (2030, 2050, 2070, 2090, 2100)
+        }
+        s_res["mmm_summary"]["so40_over_glob_rate20"]["catchup_direct_ge"] = persistent_toe_direct_catchup(ey20, sl_so, sl_gl, False, 2015, 2100)
+        s_res["mmm_summary"]["so40_over_glob_rate20"]["catchup_r1p0_min_den_0p002"] = persistent_toe_ratio(ey20, sl_so, sl_gl, 1.0, 0.002, 2015, 2100)
         s_res["mmm_summary"]["so40_over_glob_rate20"]["catchup_r0p8"] = persistent_toe_ratio(ey20, sl_so, sl_gl, 0.8, 0.002, 2015, 2100)
+
+        ey30, sl_so30 = rolling_ols_trend(years_full, mmm_so, 30)
+        _, sl_gl30 = rolling_ols_trend(years_full, mmm_gl, 30)
+        s_res["mmm_summary"]["so40_vs_glob_rate30"] = {
+            "ratio_min_den_0p002": {
+                str(yr): (round(float(sl_so30[ey30 == yr][0] / sl_gl30[ey30 == yr][0]), 3) if sl_gl30[ey30 == yr][0] > 0.002 else None)
+                for yr in (2030, 2050, 2070, 2090, 2100)
+            },
+            "so_trend_K_per_dec": {str(yr): round(float(sl_so30[ey30 == yr][0]) * 10.0, 4) for yr in (2030, 2050, 2070, 2090, 2100)},
+            "glob_trend_K_per_dec": {str(yr): round(float(sl_gl30[ey30 == yr][0]) * 10.0, 4) for yr in (2030, 2050, 2070, 2090, 2100)},
+            "catchup_direct_ge": persistent_toe_direct_catchup(ey30, sl_so30, sl_gl30, False, 2015, 2100),
+            "catchup_r1p0_min_den_0p002": persistent_toe_ratio(ey30, sl_so30, sl_gl30, 1.0, 0.002, 2015, 2100),
+        }
         summary["cmip6_baseline"][s] = s_res
 
     # 4. Extended 2015-2300 runs
@@ -637,7 +776,8 @@ def main():
             _, sg = rolling_ols_trend(yy, vg, 30)
             summary["extended_2300"][f"{m}__{e}__{box}"] = {
                 "end_year": int(yy[-1]),
-                "catchup_r1p0_30yr": persistent_toe_ratio(ey30, ss, sg, 1.0, 0.001, 2015, int(yy[-1])),
+                "catchup_direct_30yr": persistent_toe_direct_catchup(ey30, ss, sg, False, 2015, int(yy[-1])),
+                "catchup_r1p0_30yr_min_den_0p001": persistent_toe_ratio(ey30, ss, sg, 1.0, 0.001, 2015, int(yy[-1])),
                 "catchup_r0p9_30yr": persistent_toe_ratio(ey30, ss, sg, 0.9, 0.001, 2015, int(yy[-1])),
                 "catchup_r0p8_30yr": persistent_toe_ratio(ey30, ss, sg, 0.8, 0.001, 2015, int(yy[-1])),
                 "ratio_2100": round(float(ss[ey30 == 2100][0] / sg[ey30 == 2100][0]), 3) if np.any(ey30 == 2100) and sg[ey30 == 2100][0] > 0.001 else None,
@@ -696,6 +836,21 @@ def main():
                 "ratio_obs_over_pred_raw_2081_2100": round(float(obs[y >= 2081].mean() / p_raw[y >= 2081].mean()), 3) if (p_raw is not None and abs(p_raw[y >= 2081].mean()) > 0.05) else None,
             }
         summary["canesm51_direct"][sc] = sc_out
+
+    # 20-yr block internal variability from CanESM5-1 piControl (sqrt(2)*SD for two-realization difference)
+    c51_pic_path = os.path.join(args.sofia_dir, "canesm51__piControl_areacello.json")
+    if os.path.exists(c51_pic_path) and "ssp585" in summary["canesm51_direct"]:
+        dp_c51 = json.load(open(c51_pic_path))
+        noise_c51 = {}
+        for rn in ("so_40", "glob", "sepac_kang", "eq_ew"):
+            vv = detrend_linear(extract_var_from_dict(dp_c51, rn))
+            m20 = np.convolve(vv, np.ones(20) / 20.0, mode="valid")
+            sd20 = float(np.std(m20, ddof=1)) * float(np.sqrt(2.0))
+            o81 = summary["canesm51_direct"]["ssp585"][rn]["obs_2081_2100_K"]
+            p81 = summary["canesm51_direct"]["ssp585"][rn]["pred_raw_2081_2100_K"]
+            z81 = round((o81 - p81) / sd20, 2) if (p81 is not None and sd20 > 0) else None
+            noise_c51[rn] = {"diff_20yr_sigma_K": round(sd20, 4), "ssp585_2081_2100_zscore_obs_minus_pred_raw": z81}
+        summary["canesm51_direct"]["picontrol_20yr_noise_test"] = noise_c51
 
     # 7. CESM2-LENS 100-member ensemble
     lens_ssp_files = sorted(glob.glob(os.path.join(args.lens_dir, "cesm2lens_ssp370_*.json")))
@@ -860,8 +1015,13 @@ def main():
 
         def _summ(lst, n_cens=0):
             if not lst:
-                return {"median": None, "min": None, "max": None, "n_uncens": 0, "n_cens_gt2100": n_cens}
-            return {"median": round(float(np.median(lst)), 2), "min": round(float(np.min(lst)), 2),
+                return {"median": None, "median_all_censored": None, "min": None, "max": None,
+                        "n_uncens": 0, "n_cens_gt2100": n_cens}
+            all_vals = list(lst) + [float("inf")] * n_cens
+            med_all = float(np.median(all_vals))
+            return {"median": round(float(np.median(lst)), 2),
+                    "median_all_censored": None if not np.isfinite(med_all) else round(med_all, 2),
+                    "min": round(float(np.min(lst)), 2),
                     "max": round(float(np.max(lst)), 2), "mean": round(float(np.mean(lst)), 2),
                     "n_uncens": len(lst), "n_cens_gt2100": n_cens}
 
@@ -1042,7 +1202,6 @@ def main():
                     "so40_tas8_trend20_k1": _summ(d_so_tas_k1, c_so_tas_k1),
                     "eq_ew_tas8_anom_k1": _summ(d_ew1, c_ew1),
                     "eq_ew_tas8_smooth_k1": _summ(d_ew_sm1, c_ew_sm1),
-                    "eq_ew_tas8_eq_limit_rate_extrap": _summ(d_ew_rate_eq),
                     "eq_ew_tas8_anom_k1_lens": _summ(d_ew1_lens, c_ew1_lens),
                     "eq_ew_tas8_anom_k0p5": _summ(d_ew05),
                     "eq_ew_tas8_trend20_k1": _summ(d_ew_t20, c_ew_t20),
@@ -1053,6 +1212,7 @@ def main():
                     "e150_w120_tas8_anom_k1": _summ(d_e150_1, c_e150_1),
                     "sepac_tas8_anom_k1": _summ(d_se1, c_se1),
                 },
+                "rough_instant_eq_scale_yr_NOT_dToE": _summ(d_ew_rate_eq),
                 "pairwise_dToE_yr": {
                     "so40_sst3_trend20_k1": {
                         "median": round(float(np.median(pw_so)), 1) if pw_so else None,
@@ -1066,6 +1226,332 @@ def main():
                     },
                 },
             }
+
+        # Smoothing-window sensitivity for eq_ew (SSP3-7.0 and SSP5-8.5, raw + SavGol W=11..51 yr)
+        sens_specs = [
+            ("ssp370", "F2a_ismip6_damped_0p0325", False),
+            ("ssp370", "F2b_mod_ramp_0p05", False),
+            ("ssp370", "F3a_sofia_ssp585_anom", False),
+            ("ssp370", "F3a_sofia_ssp585_anom", True),
+            ("ssp585", "F2a_ismip6_damped_0p0325", False),
+            ("ssp585", "F3a_sofia_ssp585_anom", False),
+            ("ssp585", "F3a_sofia_ssp585_anom", True),
+            ("ssp585", "F3b_sofia_ssp585_raw", False),
+            ("ssp585", "F4_high_mici_0p25", False),
+        ]
+        for sc, tname, lh_on in sens_specs:
+            ms = complete_2100_models(sc)
+            mmm_eq = np.mean(np.vstack([cmip_data[sc]["eq_ew"][m] - np.mean(cmip_data[sc]["eq_ew"][m][bm]) for m in ms]), axis=0)
+            F = trajs[tname]
+            lf_e = (lh_r.get("eq_ew") or 1.0) if lh_on else 1.0
+            key_s = f"{sc}__{tname}__lh{int(lh_on)}"
+            w_out = {}
+            for W in (1, 11, 15, 21, 31, 41, 51):
+                base = mmm_eq if W == 1 else savgol_filter(mmm_eq, W, 3)
+                t0 = persistent_toe(years_full, base, sig_ann["eq_ew"], 2015, 2100)
+                unc, per_k = [], {}
+                nc = 0
+                for km in sorted(tas_k):
+                    dv = lf_e * convolve_step_response(years_full, F, np.array(tas_k[km]["eq_ew"]["kernel_emp"]))
+                    t1 = persistent_toe(years_full, base + dv, sig_ann["eq_ew"], 2015, 2100)
+                    if t1 is None:
+                        nc += 1
+                        per_k[km] = None
+                    else:
+                        dt = float(t1 - t0) if t0 is not None else None
+                        per_k[km] = dt
+                        if dt is not None:
+                            unc.append(dt)
+                lbl_w = "raw" if W == 1 else f"W{W}"
+                rec = _summ(unc, nc)
+                rec["base_toe"] = t0
+                rec["per_kernel"] = per_k
+                w_out[lbl_w] = rec
+            # Robustness checks for F3a (lh=0): SavGol poly=2, smooth-after-sum, 1-exp kernels, 3 true-SST kernels
+            if tname == "F3a_sofia_ssp585_anom" and not lh_on:
+                rob = {"savgol_poly2": {}, "smooth_after_sum": {}, "kernel_exp": {}, "sst_3_kernels": {}}
+                for W in (11, 21, 31, 41):
+                    # poly=2
+                    b2 = savgol_filter(mmm_eq, W, 2)
+                    t0_2 = persistent_toe(years_full, b2, sig_ann["eq_ew"], 2015, 2100)
+                    u2, c2 = [], 0
+                    for km in sorted(tas_k):
+                        dv = convolve_step_response(years_full, F, np.array(tas_k[km]["eq_ew"]["kernel_emp"]))
+                        t1 = persistent_toe(years_full, b2 + dv, sig_ann["eq_ew"], 2015, 2100)
+                        if t1 is None: c2 += 1
+                        elif t0_2 is not None: u2.append(float(t1 - t0_2))
+                    rob["savgol_poly2"][f"W{W}"] = {**_summ(u2, c2), "base_toe": t0_2}
+                    # smooth after sum
+                    b3 = savgol_filter(mmm_eq, W, 3)
+                    t0_3 = persistent_toe(years_full, b3, sig_ann["eq_ew"], 2015, 2100)
+                    ua, ca = [], 0
+                    for km in sorted(tas_k):
+                        dv = convolve_step_response(years_full, F, np.array(tas_k[km]["eq_ew"]["kernel_emp"]))
+                        t1 = persistent_toe(years_full, savgol_filter(mmm_eq + dv, W, 3), sig_ann["eq_ew"], 2015, 2100)
+                        if t1 is None: ca += 1
+                        elif t0_3 is not None: ua.append(float(t1 - t0_3))
+                    rob["smooth_after_sum"][f"W{W}"] = {**_summ(ua, ca), "base_toe": t0_3}
+                for W in (1, 11, 21, 31, 41):
+                    b3 = mmm_eq if W == 1 else savgol_filter(mmm_eq, W, 3)
+                    t0_3 = persistent_toe(years_full, b3, sig_ann["eq_ew"], 2015, 2100)
+                    lbl_w = "raw" if W == 1 else f"W{W}"
+                    ue, ce = [], 0
+                    for km in sorted(tas_k):
+                        dv = convolve_step_response(years_full, F, np.array(tas_k[km]["eq_ew"]["kernel_exp"]))
+                        t1 = persistent_toe(years_full, b3 + dv, sig_ann["eq_ew"], 2015, 2100)
+                        if t1 is None: ce += 1
+                        elif t0_3 is not None: ue.append(float(t1 - t0_3))
+                    rob["kernel_exp"][lbl_w] = {**_summ(ue, ce), "base_toe": t0_3}
+                    us, cs, pk_s = [], 0, {}
+                    for km in sorted(sst_k):
+                        dv = convolve_step_response(years_full, F, np.array(sst_k[km]["eq_ew"]["kernel_emp"]))
+                        t1 = persistent_toe(years_full, b3 + dv, sig_ann["eq_ew"], 2015, 2100)
+                        if t1 is None: cs += 1; pk_s[km] = None
+                        elif t0_3 is not None: dt = float(t1 - t0_3); us.append(dt); pk_s[km] = dt
+                    rob["sst_3_kernels"][lbl_w] = {**_summ(us, cs), "base_toe": t0_3, "per_kernel": pk_s}
+                # Alternative monotonic/ENSO-filtered forced-signal estimators (Hawkins-Sutton T_glob, Poly4, LOESS)
+                mmm_gl = np.mean(np.vstack([cmip_data[sc]["glob"][m] - np.mean(cmip_data[sc]["glob"][m][bm]) for m in ms]), axis=0)
+                gl_sm = savgol_filter(mmm_gl, 31, 3)
+                hs_lin = np.polyval(np.polyfit(gl_sm, mmm_eq, 1), gl_sm)
+                hs_quad = np.polyval(np.polyfit(gl_sm, mmm_eq, 2), gl_sm)
+                poly4_all = np.polyval(np.polyfit(years_full - 1950.0, mmm_eq, 4), years_full - 1950.0)
+                m50 = years_full >= 1950
+                poly4_50 = mmm_eq.copy()
+                poly4_50[m50] = np.polyval(np.polyfit(years_full[m50] - 2000.0, mmm_eq[m50], 4), years_full[m50] - 2000.0)
+                alt_ests = {}
+                for ename, ebase in [
+                    ("HS_linear_Tglob", hs_lin),
+                    ("HS_quad_Tglob", hs_quad),
+                    ("Poly4_1850_2100", poly4_all),
+                    ("Poly4_1950_2100", poly4_50),
+                    ("LOESS_21", loess_1d(years_full.astype(np.float64), mmm_eq, 21)),
+                    ("LOESS_31", loess_1d(years_full.astype(np.float64), mmm_eq, 31)),
+                    ("LOESS_41", loess_1d(years_full.astype(np.float64), mmm_eq, 41)),
+                    ("LOESS_51", loess_1d(years_full.astype(np.float64), mmm_eq, 51)),
+                ]:
+                    t0_e = persistent_toe(years_full, ebase, sig_ann["eq_ew"], 2015, 2100)
+                    e_rec = {"base_toe": t0_e}
+                    for ktype in ("kernel_emp", "kernel_exp"):
+                        uu, cc = [], 0
+                        for km in sorted(tas_k):
+                            dv = convolve_step_response(years_full, F, np.array(tas_k[km]["eq_ew"][ktype]))
+                            t1 = persistent_toe(years_full, ebase + dv, sig_ann["eq_ew"], 2015, 2100)
+                            if t1 is None: cc += 1
+                            elif t0_e is not None: uu.append(float(t1 - t0_e))
+                        e_rec[ktype] = _summ(uu, cc)
+                    alt_ests[ename] = e_rec
+                rob["alt_forced_estimators"] = alt_ests
+                w_out["robustness"] = rob
+            summary["eq_ew_smoothing_sensitivity"][key_s] = w_out
+
+        # Alternative basin-wide box e150_w120 smoothing sensitivity (F3a)
+        for sc in ("ssp370", "ssp585"):
+            ms = complete_2100_models(sc)
+            mmm_e150 = np.mean(np.vstack([cmip_data[sc]["e150_w120"][m] - np.mean(cmip_data[sc]["e150_w120"][m][bm]) for m in ms]), axis=0)
+            F = trajs["F3a_sofia_ssp585_anom"]
+            e_out = {}
+            for W in (1, 11, 21, 31, 41):
+                base = mmm_e150 if W == 1 else savgol_filter(mmm_e150, W, 3)
+                t0 = persistent_toe(years_full, base, sig_ann["e150_w120"], 2015, 2100)
+                uu, cc = [], 0
+                for km in sorted(tas_k):
+                    dv = convolve_step_response(years_full, F, np.array(tas_k[km]["e150_w120"]["kernel_emp"]))
+                    t1 = persistent_toe(years_full, base + dv, sig_ann["e150_w120"], 2015, 2100)
+                    if t1 is None: cc += 1
+                    elif t0 is not None: uu.append(float(t1 - t0))
+                e_out["raw" if W == 1 else f"W{W}"] = {**_summ(uu, cc), "base_toe": t0}
+            summary["eq_ew_smoothing_sensitivity"][f"e150_w120__{sc}__F3a"] = e_out
+
+        # CESM2-LENS 100-member SSP3-7.0 forced mean + SOFIA F3a cross-check
+        if "eq_ew" in lens_data:
+            yl, mat_l = lens_data["eq_ew"]
+            fmean_l = mat_l.mean(axis=0)
+            anom_l = fmean_l - float(np.mean(fmean_l[(yl >= 1950) & (yl <= 1980)]))
+            sig_l = summary["cesm2lens"]["internal_sigma"]["eq_ew"]["sigma_ann_1950_2014_K"]
+            F3a_l = swart_ssp585_flux_sv(yl, subtract_baseline=True)
+            l_out = {}
+            for W in (1, 11, 21, 31, 41):
+                base = anom_l if W == 1 else savgol_filter(anom_l, W, 3)
+                t0 = persistent_toe(yl, base, sig_l, 2015, 2100)
+                uu, cc, pk = [], 0, {}
+                for km in sorted(tas_k):
+                    dv = convolve_step_response(yl, F3a_l, np.array(tas_k[km]["eq_ew"]["kernel_emp"]))
+                    t1 = persistent_toe(yl, base + dv, sig_l, 2015, 2100)
+                    if t1 is None: cc += 1; pk[km] = None
+                    elif t0 is not None: dt = float(t1 - t0); uu.append(dt); pk[km] = dt
+                l_out["raw" if W == 1 else f"W{W}"] = {**_summ(uu, cc), "base_toe": t0, "cesm2_kernel_dToE": pk.get("cesm2")}
+            summary["eq_ew_smoothing_sensitivity"]["cesm2lens_M100__ssp370__F3a"] = l_out
+
+        # Direct impact of 3 true-SST SOFIA kernels (on BOTH SO40 and glob) on Target (b) 30-yr catch-up (MMM & single models)
+        for sc, fnames in [
+            ("ssp126", ["F0_zero", "F1_sofia_ssp126_0p015", "F1b_ramp_0p015"]),
+            ("ssp245", ["F0_zero", "F2a_ismip6_damped_0p0325", "F2b_mod_ramp_0p05"]),
+            ("ssp370", ["F0_zero", "F2b_mod_ramp_0p05", "F3a_sofia_ssp585_anom"]),
+            ("ssp585", ["F0_zero", "F2a_ismip6_damped_0p0325", "F3a_sofia_ssp585_anom"]),
+        ]:
+            ms_all = sorted(cmip_data[sc]["so_40"].keys())
+            ms = complete_2100_models(sc)
+            mso = np.mean(np.vstack([cmip_data[sc]["so_40"][m] - np.mean(cmip_data[sc]["so_40"][m][bm]) for m in ms]), axis=0)
+            mgl = np.mean(np.vstack([cmip_data[sc]["glob"][m] - np.mean(cmip_data[sc]["glob"][m][bm]) for m in ms]), axis=0)
+            sc_mw = {}
+            for fn in fnames:
+                F = trajs[fn]
+                per_k = {}
+                for km in sorted(sst_k):
+                    dso = convolve_step_response(years_full, F, np.array(sst_k[km]["so_40"]["kernel_emp"]))
+                    dgl = convolve_step_response(years_full, F, np.array(sst_k[km]["glob"]["kernel_emp"]))
+                    ey30, ss30 = rolling_ols_trend(years_full, mso + dso, 30)
+                    _, sg30 = rolling_ols_trend(years_full, mgl + dgl, 30)
+                    n_dir = n_sp = 0
+                    for m in ms_all:
+                        vs, vg = cmip_data[sc]["so_40"][m], cmip_data[sc]["glob"][m]
+                        last = int(np.where(np.isfinite(vs) & np.isfinite(vg))[0][-1])
+                        eym, ssm = rolling_ols_trend(years_full[: last + 1], vs[: last + 1] + dso[: last + 1], 30)
+                        _, sgm = rolling_ols_trend(years_full[: last + 1], vg[: last + 1] + dgl[: last + 1], 30)
+                        if persistent_toe_direct_catchup(eym, ssm, sgm, False, 2015, int(years_full[last])) is not None:
+                            n_dir += 1
+                        if persistent_toe_direct_catchup(eym, ssm, sgm, True, 2015, int(years_full[last])) is not None:
+                            n_sp += 1
+                    per_k[km] = {
+                        "mmm_catchup_direct_ge_30yr": persistent_toe_direct_catchup(ey30, ss30, sg30, False, 2015, 2100),
+                        "mmm_b_so_2100_K_per_dec": round(float(ss30[-1]) * 10.0, 4),
+                        "mmm_b_glob_2100_K_per_dec": round(float(sg30[-1]) * 10.0, 4),
+                        "mmm_ratio_2100": round(float(ss30[-1] / sg30[-1]), 3) if sg30[-1] > 0.002 else None,
+                        "single_model_n_direct_ge": n_dir,
+                        "single_model_n_direct_ge_so_pos": n_sp,
+                        "single_model_n_total": len(ms_all),
+                    }
+                sc_mw[fn] = per_k
+            summary["so_catchup_with_meltwater"][sc] = sc_mw
+
+        # Pairwise CMIP6-model x SOFIA-kernel eq_ew F3a smoothing-window sensitivity (W=21, 31, 41)
+        for sc in ("ssp370", "ssp585"):
+            ms = complete_2100_models(sc)
+            F = trajs["F3a_sofia_ssp585_anom"]
+            pw_out = {}
+            for W in (21, 31, 41):
+                pw_u, cpw = [], 0
+                n_em_m = 0
+                for m in ms:
+                    anom = cmip_data[sc]["eq_ew"][m] - float(np.nanmean(cmip_data[sc]["eq_ew"][m][bm]))
+                    sm = savgol_filter(np.nan_to_num(anom, nan=0.0), W, 3)
+                    t0 = persistent_toe(years_full, sm, sig_ann["eq_ew"], 2015, 2100)
+                    if t0 is None:
+                        continue
+                    n_em_m += 1
+                    for km in sorted(tas_k):
+                        dv = convolve_step_response(years_full, F, np.array(tas_k[km]["eq_ew"]["kernel_emp"]))
+                        t1 = persistent_toe(years_full, sm + dv, sig_ann["eq_ew"], 2015, 2100)
+                        if t1 is None: cpw += 1
+                        else: pw_u.append(float(t1 - t0))
+                pw_out[f"W{W}"] = {
+                    **_summ(pw_u, cpw),
+                    "n_base_emerged_models": n_em_m,
+                    "iqr_uncens": [round(float(np.quantile(pw_u, 0.25)), 1), round(float(np.quantile(pw_u, 0.75)), 1)] if pw_u else None,
+                }
+            summary["eq_ew_smoothing_sensitivity"][f"pairwise__{sc}__F3a"] = pw_out
+
+        # Noise-reduced multi-model-mean SOFIA step kernels S_MMM(t) convolved onto CMIP6 MMM (F3a)
+        S_tas8_mean = np.mean([np.array(tas_k[m]["eq_ew"]["kernel_emp"]) for m in sorted(tas_k)], axis=0)
+        S_tas8_med = np.median([np.array(tas_k[m]["eq_ew"]["kernel_emp"]) for m in sorted(tas_k)], axis=0)
+        S_tas7_noC = np.mean([np.array(tas_k[m]["eq_ew"]["kernel_emp"]) for m in sorted(tas_k) if m != "cesm2"], axis=0)
+        S_sst3_mean = np.mean([np.array(sst_k[m]["eq_ew"]["kernel_emp"]) for m in sorted(sst_k)], axis=0)
+        mmm_k_dict = {"tas8_mean": S_tas8_mean, "tas8_med": S_tas8_med, "tas7_noCESM2": S_tas7_noC, "sst3_mean": S_sst3_mean}
+        for sc in ("ssp370", "ssp585"):
+            ms = complete_2100_models(sc)
+            mmm_eq = np.mean(np.vstack([cmip_data[sc]["eq_ew"][m] - np.mean(cmip_data[sc]["eq_ew"][m][bm]) for m in ms]), axis=0)
+            mmm_gl = np.mean(np.vstack([cmip_data[sc]["glob"][m] - np.mean(cmip_data[sc]["glob"][m][bm]) for m in ms]), axis=0)
+            gl_sm = savgol_filter(mmm_gl, 31, 3)
+            hs_quad = np.polyval(np.polyfit(gl_sm, mmm_eq, 2), gl_sm)
+            loess41 = loess_1d(years_full.astype(np.float64), mmm_eq, 41)
+            F = trajs["F3a_sofia_ssp585_anom"]
+            nr_out = {}
+            for blbl, base in [("raw", mmm_eq), ("W11", savgol_filter(mmm_eq, 11, 3)), ("W21", savgol_filter(mmm_eq, 21, 3)),
+                               ("W31", savgol_filter(mmm_eq, 31, 3)), ("W41", savgol_filter(mmm_eq, 41, 3)),
+                               ("HS_quad", hs_quad), ("LOESS41", loess41)]:
+                t0 = persistent_toe(years_full, base, sig_ann["eq_ew"], 2015, 2100)
+                rec = {"base_toe": t0}
+                for kn, S_arr in mmm_k_dict.items():
+                    dv = convolve_step_response(years_full, F, S_arr)
+                    t1 = persistent_toe(years_full, base + dv, sig_ann["eq_ew"], 2015, 2100)
+                    rec[kn] = None if (t1 is None or t0 is None) else float(t1 - t0)
+                nr_out[blbl] = rec
+            summary["eq_ew_smoothing_sensitivity"][f"noise_reduced_S_MMM__{sc}__F3a"] = nr_out
+
+        # Family-clustered bootstrap (500 draws over CMIP6 institutional families) of eq_ew baseline & F3a shift
+        dvs_f3a = [convolve_step_response(years_full, trajs["F3a_sofia_ssp585_anom"], np.array(tas_k[km]["eq_ew"]["kernel_emp"]))
+                   for km in sorted(tas_k)]
+        for sc in ("ssp370", "ssp585"):
+            ms = complete_2100_models(sc)
+            eq_mat = np.vstack([cmip_data[sc]["eq_ew"][m] - np.mean(cmip_data[sc]["eq_ew"][m][bm]) for m in ms])
+            gl_mat = np.vstack([cmip_data[sc]["glob"][m] - np.mean(cmip_data[sc]["glob"][m][bm]) for m in ms])
+            fam_idx = {}
+            for i, m in enumerate(ms):
+                fam_idx.setdefault(model_family(m), []).append(i)
+            fams_b = sorted(fam_idx.keys())
+            rng_b = np.random.default_rng(123)
+            keys_b = ("raw", "W11", "W21", "W31", "W41", "HS_quad")
+            res_b = {w: [] for w in keys_b}
+            base_b = {w: [] for w in keys_b}
+            for _ in range(500):
+                chosen = rng_b.choice(fams_b, size=len(fams_b), replace=True)
+                idxs = [i for f in chosen for i in fam_idx[f]]
+                meq = eq_mat[idxs].mean(axis=0)
+                mgl = gl_mat[idxs].mean(axis=0)
+                gl_sm = savgol_filter(mgl, 31, 3)
+                hs_q = np.polyval(np.polyfit(gl_sm, meq, 2), gl_sm)
+                for w, b in [("raw", meq), ("W11", savgol_filter(meq, 11, 3)), ("W21", savgol_filter(meq, 21, 3)),
+                             ("W31", savgol_filter(meq, 31, 3)), ("W41", savgol_filter(meq, 41, 3)), ("HS_quad", hs_q)]:
+                    t0 = persistent_toe(years_full, b, sig_ann["eq_ew"], 2015, 2100)
+                    if t0 is None:
+                        continue
+                    base_b[w].append(t0)
+                    uu = []
+                    for dv in dvs_f3a:
+                        t1 = persistent_toe(years_full, b + dv, sig_ann["eq_ew"], 2015, 2100)
+                        if t1 is not None:
+                            uu.append(t1 - t0)
+                    if uu:
+                        res_b[w].append(float(np.median(uu)))
+            boot_out = {"n_models": len(ms), "n_families": len(fams_b), "n_draws": 500}
+            for w in keys_b:
+                arr = np.array(res_b[w], dtype=np.float64)
+                ba = np.array(base_b[w], dtype=np.float64)
+                boot_out[w] = {
+                    "n_base_emerged": int(len(ba)),
+                    "base_median": round(float(np.median(ba)), 1) if len(ba) else None,
+                    "base_iqr": [round(float(np.quantile(ba, 0.25)), 1), round(float(np.quantile(ba, 0.75)), 1)] if len(ba) else None,
+                    "dToE_median": round(float(np.median(arr)), 1) if len(arr) else None,
+                    "dToE_iqr": [round(float(np.quantile(arr, 0.25)), 1), round(float(np.quantile(arr, 0.75)), 1)] if len(arr) else None,
+                    "dToE_p10_p90": [round(float(np.quantile(arr, 0.10)), 1), round(float(np.quantile(arr, 0.90)), 1)] if len(arr) else None,
+                }
+            summary["eq_ew_smoothing_sensitivity"][f"family_bootstrap_500__{sc}__F3a"] = boot_out
+
+        # Extended 2015-2300 SSP5-8.5 direct SO40 catch-up WITH F3a meltwater held constant post-2100 (3 true-SST kernels)
+        ext_mw = {}
+        for p in sorted(glob.glob(os.path.join(args.cmip6_dir, "*_ext.json"))):
+            d_ext = json.load(open(p))
+            m_ext = d_ext["model"]
+            if m_ext not in model_members or "historical" not in model_members[m_ext]:
+                continue
+            hd = runs[m_ext]["historical"][model_members[m_ext]["historical"]]
+            yy, vs = stitch(hd, d_ext, "so_40")
+            _, vg = stitch(hd, d_ext, "glob")
+            F_ext = swart_ssp585_flux_sv(yy, subtract_baseline=True)
+            F_ext = np.where(yy > 2100, F_ext[yy == 2100][0], F_ext)
+            ey30, ss0 = rolling_ols_trend(yy, vs, 30)
+            _, sg0 = rolling_ols_trend(yy, vg, 30)
+            t0_e = persistent_toe_direct_catchup(ey30, ss0, sg0, False, 2015, int(yy[-1]))
+            per_k = {"no_mw_direct_yr": t0_e}
+            for km in sorted(sst_k):
+                dso = convolve_step_response(yy, F_ext, np.array(sst_k[km]["so_40"]["kernel_emp"]))
+                dgl = convolve_step_response(yy, F_ext, np.array(sst_k[km]["glob"]["kernel_emp"]))
+                _, ss1 = rolling_ols_trend(yy, vs + dso, 30)
+                _, sg1 = rolling_ols_trend(yy, vg + dgl, 30)
+                t1_e = persistent_toe_direct_catchup(ey30, ss1, sg1, False, 2015, int(yy[-1]))
+                per_k[km] = {"catchup_yr": t1_e, "shift_yr": None if (t1_e is None or t0_e is None) else float(t1_e - t0_e)}
+            ext_mw[m_ext] = per_k
+        summary["so_catchup_with_meltwater"]["extended_2300_ssp585_F3a_const_post2100"] = ext_mw
 
         # Variance decomposition of ΔT_eq_ew(2100) and ΔT_so40(2100) across (flux, SOFIA kernel, LH)
         f_list = ["F1_sofia_ssp126_0p015", "F2a_ismip6_damped_0p0325", "F2b_mod_ramp_0p05", "F3a_sofia_ssp585_anom", "F4_high_mici_0p25"]
@@ -1121,12 +1607,16 @@ def make_figures(years_full, cmip_data, sofia, lens_data, summary, outdir):
         gl = np.mean(np.vstack([cmip_data[s]["glob"][m] - np.mean(cmip_data[s]["glob"][m][bm]) for m in ms]), axis=0)
         ey, ss = rolling_ols_trend(years_full, so, 20)
         _, sg = rolling_ols_trend(years_full, gl, 20)
-        ax.plot(ey, np.where(sg > 0.004, ss / sg, np.nan), color=cols[s], lw=2.0, label=s)
+        lbl_s = f"{s} (masked where b_glob≤0.04 K/dec)" if s == "ssp126" else s
+        ax.plot(ey, np.where(sg > 0.004, ss / sg, np.nan), color=cols[s], lw=2.0, label=lbl_s)
     ax.axhline(1.0, color="k", ls=":", lw=1.2, label="Catch-up (ratio = 1.0)")
+    ax.text(0.03, 0.05, "SSP1-2.6 post-2074: b_glob → 0 (ratio ill-defined;\ndirect 30-yr b_SO ≥ b_glob in 22/35 models)",
+            transform=ax.transAxes, fontsize=7.2, color="#1f77b4",
+            bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="#1f77b4", alpha=0.85))
     ax.set_xlim(2015, 2100); ax.set_ylim(0.0, 1.3)
     ax.set_ylabel("20-yr trend ratio (SO≤40°S / Global)")
     ax.set_title("(b) Southern Ocean warming lag vs global ocean")
-    ax.legend(fontsize=8, frameon=False)
+    ax.legend(fontsize=7.3, frameon=False, loc="upper left")
 
     ax = axes[1, 0]
     for s in SCENARIOS:
@@ -1214,9 +1704,9 @@ def make_figures(years_full, cmip_data, sofia, lens_data, summary, outdir):
     fig.savefig(os.path.join(outdir, "fig2_sofia_validation.png"), dpi=150)
     plt.close(fig)
 
-    # Figure 3: CESM2-LENS convergence & meltwater ΔToE summary
-    fig, axes = plt.subplots(1, 2, figsize=(10.8, 4.4), constrained_layout=True)
-    ax = axes[0]
+    # Figure 3: CESM2-LENS convergence, raw vs 31-yr smooth ΔToE, & smoothing-window sensitivity (2x2)
+    fig, axes = plt.subplots(2, 2, figsize=(11.4, 8.2), constrained_layout=True)
+    ax = axes[0, 0]
     if summary.get("cesm2lens"):
         for v, col, lbl in [("so_40_60", "#1f77b4", "SO 40–60°S trend20 k=1"),
                             ("eq_ew", "#d62728", "EastEq−WestEq anom k=1"),
@@ -1240,7 +1730,7 @@ def make_figures(years_full, cmip_data, sofia, lens_data, summary, outdir):
     else:
         ax.text(0.5, 0.5, "CESM2-LENS pending", ha="center", va="center")
 
-    ax = axes[1]
+    ax = axes[0, 1]
     labels_plot = [
         ("ssp370__F2a_ismip6_damped_0p0325__lh0__bg1.00__g1.0", "SSP370\n0.033 Sv"),
         ("ssp370__F2b_mod_ramp_0p05__lh0__bg1.00__g1.0", "SSP370\n0.05 Sv"),
@@ -1250,27 +1740,83 @@ def make_figures(years_full, cmip_data, sofia, lens_data, summary, outdir):
         ("ssp585__F3a_sofia_ssp585_anom__lh0__bg1.00__g1.5", "SSP585\n1.5× ITCZ"),
         ("ssp585__F3a_sofia_ssp585_anom__lh0__bg1.00__g2.0", "SSP585\n2.0× ITCZ"),
     ]
-    xs, ys_med, ys_lo, ys_hi, ys_eq, tl = [], [], [], [], [], []
+    xs, rw_med, rw_lo, rw_hi, rw_c, sm_med, sm_lo, sm_hi, sm_c, tl = [], [], [], [], [], [], [], [], [], []
     for i, (k, tlabel) in enumerate(labels_plot):
         if k in summary["meltwater_delta_toe"]:
             md = summary["meltwater_delta_toe"][k]["mmm_dToE_yr"]
+            rw = md["eq_ew_tas8_anom_k1"]
             sm = md["eq_ew_tas8_smooth_k1"]
-            eql = md["eq_ew_tas8_eq_limit_rate_extrap"]
             xs.append(i); tl.append(tlabel)
-            ys_med.append(sm["median"] if sm["median"] is not None else np.nan)
-            ys_lo.append((sm["median"] - sm["min"]) if (sm["median"] is not None and sm["min"] is not None) else 0.0)
-            ys_hi.append((sm["max"] - sm["median"]) if (sm["median"] is not None and sm["max"] is not None) else 0.0)
-            ys_eq.append(eql["median"] if eql["median"] is not None else np.nan)
+            rw_med.append(rw["median"] if rw["median"] is not None else np.nan)
+            rw_lo.append((rw["median"] - rw["min"]) if (rw["median"] is not None and rw["min"] is not None) else 0.0)
+            rw_hi.append((rw["max"] - rw["median"]) if (rw["median"] is not None and rw["max"] is not None) else 0.0)
+            rw_c.append(rw["n_cens_gt2100"])
+            sm_med.append(sm["median"] if sm["median"] is not None else np.nan)
+            sm_lo.append((sm["median"] - sm["min"]) if (sm["median"] is not None and sm["min"] is not None) else 0.0)
+            sm_hi.append((sm["max"] - sm["median"]) if (sm["median"] is not None and sm["max"] is not None) else 0.0)
+            sm_c.append(sm["n_cens_gt2100"])
     if xs:
         xarr = np.array(xs, dtype=float)
-        ax.bar(xarr - 0.18, ys_med, width=0.34, color="#1f77b4", label="Transient smooth-MMM ΔToE (range)")
-        ax.errorbar(xarr - 0.18, ys_med, yerr=[ys_lo, ys_hi], fmt="none", ecolor="navy", elinewidth=1.1, capsize=3)
-        ax.bar(xarr + 0.18, ys_eq, width=0.34, color="#d62728", alpha=0.85, label="Equil.-scaled |ΔT_eq|/(dT/dt)")
+        ax.bar(xarr - 0.18, rw_med, width=0.34, color="#ff7f0e", alpha=0.85, label="Unsmoothed MMM (base 2096/2093)")
+        ax.errorbar(xarr - 0.18, rw_med, yerr=[rw_lo, rw_hi], fmt="none", ecolor="#a64b00", elinewidth=1.0, capsize=2.5)
+        ax.bar(xarr + 0.18, sm_med, width=0.34, color="#1f77b4", alpha=0.85, label="31-yr smooth MMM (base 2082/2067)")
+        ax.errorbar(xarr + 0.18, sm_med, yerr=[sm_lo, sm_hi], fmt="none", ecolor="navy", elinewidth=1.0, capsize=2.5)
+        for xi, ym, yh, cc in zip(xarr + 0.18, sm_med, sm_hi, sm_c):
+            if cc > 0 and np.isfinite(ym):
+                ax.text(xi, ym + yh + 0.7, f"{cc}/8*", ha="center", va="bottom", fontsize=6.5, color="navy")
+        for xi, ym, yh, cc in zip(xarr - 0.18, rw_med, rw_hi, rw_c):
+            if cc > 0 and np.isfinite(ym):
+                ax.text(xi, ym + yh + 0.7, f"{cc}/8*", ha="center", va="bottom", fontsize=6.5, color="#a64b00")
+        ax.set_ylim(-23, 27)
         ax.set_xticks(xarr); ax.set_xticklabels(tl, fontsize=7.2)
-        ax.set_ylabel("Median meltwater delay ΔToE (yr)")
-        ax.set_title("(b) EastEq−WestEq ΔToE (8 SOFIA tas, piC 1σ)")
+        ax.set_ylabel("Transient ΔToE (yr, median & range ≤2100)")
+        ax.set_title("(b) EastEq−WestEq ΔToE: raw vs 31-yr (*c/8 >2100)", fontsize=10.5)
         ax.axhline(0, color="k", lw=0.6)
-        ax.legend(fontsize=7.0, frameon=False)
+        ax.legend(fontsize=7.2, frameon=False, loc="upper left")
+
+    ax = axes[1, 0]
+    sens = summary.get("eq_ew_smoothing_sensitivity", {})
+    w_keys = ["raw", "W11", "W21", "W31", "W41"]
+    w_lbls = ["Raw", "11 yr", "21 yr", "31 yr", "41 yr"]
+    x_w = np.arange(len(w_keys), dtype=float)
+    for off, (sk, col, name) in [(-0.14, ("ssp370__F3a_sofia_ssp585_anom__lh0", "#ff7f0e", "SSP3-7.0 (F3a 0.166 Sv)")),
+                                 (+0.14, ("ssp585__F3a_sofia_ssp585_anom__lh0", "#d62728", "SSP5-8.5 (F3a 0.166 Sv)"))]:
+        if sk not in sens:
+            continue
+        meds = [sens[sk][wk]["median"] for wk in w_keys]
+        los = [sens[sk][wk]["median"] - sens[sk][wk]["min"] for wk in w_keys]
+        his = [sens[sk][wk]["max"] - sens[sk][wk]["median"] for wk in w_keys]
+        ax.errorbar(x_w + off, meds, yerr=[los, his], fmt="-o", color=col, lw=1.8, ms=5.5, capsize=3, label=name)
+        for xi, yi in zip(x_w + off, meds):
+            dy = 7 if (off < 0 and yi >= 5) else (-12 if off > 0 else 7)
+            dx = -7 if (off < 0 and abs(yi) < 2) else (7 if (off > 0 and abs(yi) < 2) else 0)
+            ax.annotate(f"{yi:+.0f}", (xi, yi), textcoords="offset points", xytext=(dx, dy),
+                        ha="center", fontsize=7.5, color=col, fontweight="bold")
+    ax.axhline(0, color="k", lw=0.6)
+    ax.set_xticks(x_w); ax.set_xticklabels(w_lbls, fontsize=8.5)
+    ax.set_ylim(-21, 21)
+    ax.set_xlabel("Baseline smoothing window (cubic Savitzky–Golay)")
+    ax.set_ylabel("ΔToE (yr, median & range over kernels ≤2100)")
+    ax.set_title("(c) Strong smoothing-window sensitivity of EastEq−WestEq ΔToE")
+    ax.legend(fontsize=7.5, frameon=False, loc="upper left")
+
+    ax = axes[1, 1]
+    ms370 = sorted(m for m in cmip_data["ssp370"]["so_40"]
+                   if np.isfinite(cmip_data["ssp370"]["so_40"][m][years_full == 2100][0])
+                   and np.isfinite(cmip_data["ssp370"]["eq_ew"][m][years_full == 2100][0]))
+    mmm370 = np.mean(np.vstack([cmip_data["ssp370"]["eq_ew"][m] - np.mean(cmip_data["ssp370"]["eq_ew"][m][bm]) for m in ms370]), axis=0)
+    m_yr = years_full >= 2065
+    ax.plot(years_full[m_yr], mmm370[m_yr], color="0.72", lw=1.1, label="Raw MMM (ToE 2096)")
+    for W, col, ls, toe_s in [(11, "#9467bd", ":", "2094"), (21, "#2ca02c", "--", "2080"),
+                              (31, "#1f77b4", "-", "2082"), (41, "#d62728", "-.", "2085")]:
+        sm_c = savgol_filter(mmm370, W, 3)
+        ax.plot(years_full[m_yr], sm_c[m_yr], color=col, ls=ls, lw=1.9, label=f"SavGol {W} yr (ToE {toe_s})")
+    sig_eq_v = summary["picontrol_noise"]["sigma_ann_median_K"]["eq_ew"]
+    ax.axhline(sig_eq_v, color="k", ls="--", lw=1.1, label=f"1σ CMIP6 piC ({sig_eq_v:.3f} K)")
+    ax.set_xlim(2065, 2100); ax.set_ylim(0.22, 0.88)
+    ax.set_xlabel("Year"); ax.set_ylabel("SSP3-7.0 MMM Δ(EastEq − WestEq) (K)")
+    ax.set_title("(d) Why W=21/31 yr jump: 2087–2093 plateau just above 1σ")
+    ax.legend(fontsize=7.2, frameon=False, loc="upper left")
     fig.savefig(os.path.join(outdir, "fig3_delta_toe_and_lens.png"), dpi=150)
     plt.close(fig)
 
