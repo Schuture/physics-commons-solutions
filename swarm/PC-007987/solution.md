@@ -5,7 +5,7 @@
 **Partial result.** Neither R1 nor R2 reproduces the gravitational area law throughout the conical-defect interval. For R1 with the standard factorized chord insertion, the normalized two-point kernel also fails a spin-zero probe test. **The general consistency of the opposite-action pair and its exact finite-$G$ two-point function remain open.**
 
 * **Density (Theorems 2 and 3).** Write $q=e^{-\hbar/2}$, $Q=q^{-1}>1$ and $\hbar=16\pi G$. R1 reorganizes the divergent product directly. The modulus of the paired density then loses the entire $4\pi\alpha/\hbar$ entropy term. R2 reorganizes the Jacobi-triple-product expression. At $J=0$ it has the correct leading slope below $\alpha=\pi$ and the opposite slope above it. These tests concern the stated prescriptions with the chiral DSSYK factor held fixed.
-* **Why the oscillator survives this test.** On $\alpha_-=\pi+2i\xi$, R1 defines one positive measure for the $Q$-oscillator. Another is $w_G(\xi)\,d\xi=\cosh\xi\,e^{-2\xi^2/\log Q}\,d\xi$. Section 3.1 shows that, after normalization, both reproduce **all** vacuum moments in $T=2\sinh\xi/\sqrt{Q-1}$. At $Q=2.5$ both have second moment $1.5$ in $X=2\sinh\xi$ and $1$ in $T$. The sum of two continuations of $w_G$, times $e^{-\pi^2/\hbar}$, gives the exact **single-saddle** $\rho_{(+2,1)}$ (Section 3.3). Theorem 2 excludes only the R1 density.
+* **Why the oscillator survives this test.** On $\alpha_-=\pi+2i\xi$, R1 defines one positive measure for the $Q$-oscillator. Another is $w_G(\xi)\,d\xi=\cosh\xi\,e^{-2\xi^2/\log Q}\,d\xi$. Section 3.1 shows that, after normalization, both reproduce **all** vacuum moments in $T=2\sinh\xi/\sqrt{Q-1}$. At $Q=2.5$ both have second moment $1.5$ in $X=2\sinh\xi$ and $1$ in $T$. The sum of two continuations of $w_G$, times $e^{-\pi^2/\hbar}$, gives the exact **unperiodized** $\rho_{(+2,1)}$ (Section 3.3). Theorem 2 excludes only the R1 density.
 * **Microscopic and saddle tests (Theorems 1 and 4).** The fourth-moment bound applies under the unitary-generator and disorder hypotheses of Section 2. General complex-fermion hopping terms lie outside them. Section 5 tests a particular identification of classical holonomies with homogeneous bilocal saddle parameters.
 * **Probe (Theorem 5).** Section 6 compares the R1 energy-basis kernel to an independent free-scalar calculation on the $J=0$ geometry. For fixed weights with regular normalization the R1 probe limit has an algebraic tail. The antipodally normalized bulk spectrum decays as $e^{-2\pi|\tilde\omega|}$. This comparison does **not** establish a mismatch for matter coupled to the two-image continuation of $w_G$. The density identity leaves the two-point prescription undetermined.
 
@@ -20,7 +20,7 @@ $$
 
 It replaces $1/(1-q^{-m})$ by $-q^m/(1-q^m)$ in the formal logarithm. This is a reorganization of a series, with no analytic continuation in $q$ through $|q|=1$ assumed. A list of arguments in a Pochhammer symbol denotes a product. Independent signs mean a product over all sign choices.
 
-Use $\alpha_\pm=\alpha\pm i\delta$ with $\alpha,\delta$ real, $0<\alpha<2\pi$, and
+Following BTV Eq. (2.12), use $\alpha_\pm=\alpha\pm i\delta$ with $\alpha,\delta$ real, $0<\alpha<2\pi$, and
 
 $$
  E=\frac{\alpha_+^2+\alpha_-^2}{8\pi^2},\qquad
@@ -31,7 +31,7 @@ $$
 For the matrices with $a=d=1,b=0,c=\mp2$, BTV Eqs. (4.2) and (5.29) give the basic chiral amplitudes
 
 $$
- \rho_{(\mp2,1)}(z)=-2 e^{\mp (z)^2/\hbar}
+ \rho_{(\mp2,1)}(z)=-2 e^{\mp z^2/\hbar}
        \sin(z/2)\sinh(2\pi z/\hbar).
 $$
 
@@ -43,9 +43,9 @@ $$
        =4\pi\alpha .
 $$
 
-This is the unshifted gravitational area term $A/(4G)$ in units of $1/\hbar$. Multiplying a proposal by an angle-independent normalization can change a constant in this limit. It cannot change the slope in $\alpha$.
+Equivalently, the leading log density is $4\pi\alpha/\hbar=A/(4G)$. Multiplying a proposal by an angle-independent normalization can change a constant in this limit. It cannot change the slope in $\alpha$.
 
-**Single saddle and periodization.** BTV Eqs. (4.32), (4.39) and (5.28) distinguish a basic amplitude from its sum over $4\pi$ shifts. With the convention above, the convergent chiral sum is
+**Basic amplitude and periodization.** BTV Eqs. (4.32), (4.39) and (5.28) distinguish a basic amplitude from its sum over $4\pi$ shifts. With the convention above, the convergent chiral sum is
 
 $$
  \sum_{n\in\mathbb Z}\rho_{(-2,1)}(z+4\pi n)
@@ -56,7 +56,7 @@ $$
 
 For example, completing the squares on the left gives the difference of two $4\pi$-periodic Gaussian sums centered at $\pm\pi$, multiplied by $-e^{\pi^2/\hbar}\sin(z/2)$. Poisson summation selects odd Fourier labels and the Jacobi triple product gives the right side. The half-angle here follows from Eq. (5.29). A literal $\sin(z)$ as printed in Eq. (4.36) would vanish at $z=\pi$, where the DSSYK product is nonzero. The proportionality and the equivalent Jacobi representation are checked in `results.json`, `chiral_periodization`.
 
-We keep $\rho_+$ fixed as in BTV Eqs. (4.34) and (6.2). On the open interval the unshifted chiral saddle dominates the sum at fixed $\alpha,\delta$ as $\hbar\downarrow0$. In the other chirality the Gaussian has the opposite sign. The unsuppressed image sum in that sector is precisely what needs a prescription. Matching one basic amplitude does not sum its images.
+We keep $\rho_+$ fixed as in BTV Eqs. (4.34) and (6.2). On the open interval the unshifted chiral term dominates the sum at fixed $\alpha,\delta$ as $\hbar\downarrow0$. In the other chirality the Gaussian has the opposite sign. The unsuppressed image sum in that sector is precisely what needs a prescription. Matching one basic amplitude does not sum its images.
 
 ## 2. Theorem 1. Fourth moments with unitary generators
 
@@ -208,7 +208,9 @@ $$
      =(Q-1)^k\langle0|T^{2k}|0\rangle .
 $$
 
-This pair establishes Hamburger moment indeterminacy for each $Q>1$. Convergence of the Carleman sum alone would only make a sufficient uniqueness test inconclusive. These are representing measures for a polynomial functional. In fact, with $d\nu_R=w_R\,d\xi/Z_R$ and $d\nu_G=w_G\,d\xi/Z_G$, the function $d\nu_G/d\nu_R-1$ is bounded by the periodicity above, nonzero, and orthogonal in $L^2(\nu_R)$ to every polynomial in $T$. Interchanging $R$ and $G$ gives the converse example. Thus the Fock polynomials specify a subspace in either measure. The moment match alone supplies neither a complete spectral basis in the full continuous space nor a choice of self-adjoint extension on the original Fock space. See also [DLMF §18.28(vii)](https://dlmf.nist.gov/18.28.vii) and [Berg and Ismail, §5](https://arxiv.org/pdf/math/9405213).
+The two distinct measures establish Hamburger moment indeterminacy for each $Q>1$. For comparison, the coefficient of $|k\rangle$ in $T^k|0\rangle$ is one, so $\mu_{2k}=\|T^k|0\rangle\|^2\ge [k]_Q!\ge Q^{k(k-1)/2}$. The Carleman sum $\sum_{k\ge1}\mu_{2k}^{-1/(2k)}$ thus converges. This alone would leave a sufficient uniqueness test inconclusive.
+
+**What the moments determine.** Write $d\nu_R=w_R\,d\xi/Z_R$ and $d\nu_G=w_G\,d\xi/Z_G$. The function $d\nu_G/d\nu_R-1$ is bounded by the periodicity above, nonzero, and orthogonal in $L^2(\nu_R)$ to every polynomial in $T$. Interchanging $R$ and $G$ gives the converse example. Thus the Fock polynomials span a proper subspace even after closure in either measure. The moment match alone supplies neither a complete spectral basis in the full continuous space nor a choice of self-adjoint extension on the original Fock space. See also [DLMF §18.28(vii)](https://dlmf.nist.gov/18.28.vii) and [Berg and Ismail, §5](https://arxiv.org/pdf/math/9405213).
 
 **Numerical check at $Q=2.5$.** The two $X$ columns are normalized quadratures. The two reference columns come from the vacuum recurrence in exact rational arithmetic.
 
@@ -260,7 +262,7 @@ $$
 
 This equality of entire functions holds at finite $\hbar>0$, including for $a=\alpha_-$. It uses the **unnormalized density functions**. Continuing the normalized differentials would introduce the common factor $1/(2i Z_G)$ with the displayed orientations. Positivity applies on real $\xi$ and is not assumed after continuation. The 15 comparisons in `cosh_gaussian_continuation` include $\alpha>\pi$ and complex angles, with maximum relative discrepancy below $1.2\times10^{-49}$.
 
-By contrast $w_R(\xi_B)=w_R(\xi_A)$ by imaginary periodicity. Adding those two images merely doubles R1. Thus the failure in Section 3.2 is specific to R1 even among weights with identical oscillator moments. The identity for $w_G$ recovers the basic anti-chiral amplitude, with no prescription yet for the divergent full periodization, a worldline path integral, or two matter insertions. Section 6.3 explains why the last question matters.
+For the first weight, $w_R(\xi_B)=w_R(\xi_A)$ by imaginary periodicity. Adding those two images merely doubles R1. Thus the failure in Section 3.2 is specific to R1 even among weights with identical oscillator moments. The identity for $w_G$ recovers the basic anti-chiral amplitude, with no prescription yet for the divergent full periodization, a worldline path integral, or two matter insertions. Section 6.3 explains why the last question matters.
 
 ## 4. Theorem 3. The R2 density after the Jacobi rewrite
 
@@ -352,7 +354,7 @@ $$
   =(3+4\sinh^2\lambda)^2>9,\qquad \lambda=\pi^2/\hbar>0 .
 $$
 
-The difference persists in the leading area term, since $\hbar$ times the logarithm of this ratio tends to $4\pi^2$. This comparison uses only the basic gravitational saddle as in Section 1. The independent product evaluation in `verify_results.py` gives ratios $1,1$ and $2.26890\times10^9$ at $Q=2.5$ for R1, R2 and that saddle, respectively.
+The difference persists in the leading area term, since $\hbar$ times the logarithm of this ratio tends to $4\pi^2$. This compares the prescriptions with the unperiodized product in Section 1. The independent product evaluation in `verify_results.py` gives ratios $1,1$ and $2.26890\times10^9$ at $Q=2.5$ for R1, R2 and that product, respectively.
 
 At the endpoint $\alpha=2\pi$ both $R_2$ and the basic $\rho_{(+2,1)}$ vanish by their sine factors. A floating-point logarithm of an approximate zero is not evidence for an endpoint discrepancy.
 
@@ -449,7 +451,7 @@ $$
  {4s\cosh(\pi(s+\tilde\omega))\cosh(\pi(s-\tilde\omega))}.
 $$
 
-One derivation uses $\int_0^\infty\sin(au)/\sinh u\,du=(\pi/2)\tanh(\pi a/2)$ on the two sine terms from the cosine transform. The imaginary time shift by $i(\pi-\epsilon)$ multiplies the spectrum by $e^{2\tilde\omega(\pi-\epsilon)}$. At $s=0.6,\tilde\omega=0.35$ the direct Fourier checks for the antipodal and shifted ($\epsilon=0.3$) cases both have relative discrepancies below $3\times10^{-24}$ (`sds3_ft_antipodal_rel_err` and `sds3_ft_bd_rel_err`).
+One derivation uses $\int_0^\infty\sin(au)/\sinh u\,du=(\pi/2)\tanh(\pi a/2)$ on the two sine terms from the cosine transform. The imaginary time shift by $i(\pi-\epsilon)$ multiplies the spectrum by $e^{2\tilde\omega(\pi-\epsilon)}$. At $s=0.6,\tilde\omega=0.35$ we integrated the antipodal and shifted ($\epsilon=0.3$) functions directly at 35-digit precision. On $[-55,55]$ the relative discrepancies were $1.66\times10^{-25}$ and $2.13\times10^{-24}$, respectively. Extending the range to $[-80,80]$ reduced the larger discrepancy to $3.46\times10^{-35}$ (`sds3_ft_max_rel_err_cutoff_80`).
 
 For the comparison below use the symmetric, unshifted ratio
 
@@ -534,7 +536,7 @@ $$
 
 The pointwise series holds for $|t|<q^{-1/2}$, i.e. $\operatorname{Re}\Delta_-<1/2$. The number operator insertion $t^{\hat n_-}$ is bounded only for $|t|\le1$. Beyond the series domain the expression used here is the meromorphic product. In particular at $\Delta_-=1/2$ its denominator has a simple zero, giving a pole for generic angles. The principal-series and $\Delta_-=0.7$ examples below use the product prescription, without assuming a convergent trace for an unbounded insertion.
 
-For $q=0.35$, $(\xi_1,\xi_2)=(0.4,-0.25)$, $\Delta_-=-0.4$, the discrepancies of the sums through $n=N$ relative to the product are $1.90\times10^{-5}$, $1.50\times10^{-9}$ and $9.34\times10^{-18}$ at $N=10,20,40$, respectively. The $N=80$ discrepancy is below $10^{-29}$ (`poisson_kernel_conv`). This is a check of the polynomial kernel, independent of any prescription for gluing its continuations.
+For $q=0.35$, $(\xi_1,\xi_2)=(0.4,-0.25)$, $\Delta_-=-0.4$, the discrepancies of the sums through $n=N$ relative to the product are $1.90\times10^{-5}$, $1.50\times10^{-9}$ and $9.34\times10^{-18}$ at $N=10,20,40$, respectively. At $N=80$ the discrepancy is $3.60\times10^{-34}$ at 55-digit working precision (`poisson_kernel_conv`). This is a check of the polynomial kernel, independent of any prescription for gluing its continuations.
 
 ### 6.3 The R1 mismatch and its limits
 
@@ -562,6 +564,8 @@ $$
 $$
 
 Here $\Gamma_q\to\Gamma$ as $q\uparrow1$ away from poles ([DLMF 5.18.10](https://dlmf.nist.gov/5.18.E10)). We compare well-defined, nonzero equal-angle normalizations and regular frequencies. The formula extends meromorphically after cancellation. An example at a pole of the raw kernel refers only to the resulting normalized limit. A singular bare vertex does not acquire a physical definition by this operation.
+
+As a check of the cancellation at finite $q$, we evaluated both the full products and the $q$-gamma ratio with $q=0.4$, $\tilde\omega=0.35$, $\Delta_+=0.65+0.2i$ and $\Delta_-=0.3-0.25i$. The maximum relative discrepancy at $\alpha=1.5,4.5$ was $4.59\times10^{-41}$ in the 40-digit run (`qgamma_identity_max_rel_err`).
 
 **Tail test.** For fixed complex $d$, [Stirling’s formula](https://dlmf.nist.gov/5.11.E9) gives
 
@@ -593,7 +597,7 @@ $F(\tfrac12+is,x)F(\tfrac12-is,x)=B_s(x)$, where $B_s$ is the normalized bulk sp
 | 0.02 | 0.814537 | 1 | 1 | 2.204804 | 0.753847 |
 | Limit | 0.813235 | 1 | 1 | 2.204805 | 0.753846 |
 
-**Two-point scope for $w_G$.** The polynomial Poisson kernel $K_t$ of Section 6.2 on the real $\xi$ line uses only the recurrence and the norms. Replacing the integrating measure by $w_G\,d\xi/Z_G$ while explicitly retaining the same one-branch kernel, analytic continuation and normalization would leave the ratio above unchanged. This conditional observation does not define the correlator for the **two-image** density in Section 3.3. Indeed $\xi_B=\xi_A-i\pi$ sends $X\mapsto-X$, so $p_n\mapsto(-1)^n p_n$. Continuing one endpoint to the other image changes $K_t$ to $K_{-t}$, whereas changing both leaves $K_t$ unchanged. For example, at $q=0.35$, $\Delta_-=-0.4$, $(\alpha_1,\alpha_2)=(1.1,0.7)$ the sums through $n=100$ give $K_{AA}=0.395514$ and $K_{AB}=3.811821$ (`image_kernel_parity`). Here the subscripts specify which image is used at each endpoint.
+**Two-point scope for $w_G$.** The polynomial Poisson kernel $K_t$ of Section 6.2 on the real $\xi$ line uses only the recurrence and the norms. Replacing the integrating measure by $w_G\,d\xi/Z_G$ while explicitly retaining the same one-branch kernel, analytic continuation and normalization would leave the ratio above unchanged. This conditional observation does not define the correlator for the **two-image** density in Section 3.3. Indeed $\xi_B=\xi_A-i\pi$, or $\pi+2i\xi_B=a+2\pi$. This sends $X\mapsto-X$, so $p_n\mapsto(-1)^n p_n$. Continuing one endpoint to the other image changes $K_t$ to $K_{-t}$, whereas changing both leaves $K_t$ unchanged. For example, at $q=0.35$, $\Delta_-=-0.4$, $(\alpha_1,\alpha_2)=(1.1,0.7)$ the sums through $n=100$ give $K_{AA}=0.395514$ and $K_{AB}=3.811821$ (`image_kernel_parity`). Here the subscripts specify which image is used at each endpoint.
 
 A joint continuation can therefore involve mixed terms that the one-variable density does not specify. One must give the matter matrix elements between images, their relative weights and the normalization of the resulting two-point function. **The two-point comparison for that prescription remains open.** Theorem 5 establishes a mismatch only for the R1 kernel tested here. We have not derived an R2 matter kernel either.
 
@@ -622,7 +626,7 @@ python3 verify_kl21.py
 python3 verify_results.py
 ```
 
-The first command prints the review checks as JSON and leaves the files unchanged. The second regenerates `results.json` alongside the script. The last command uses only the Python standard library. It enumerates the chord pairings through degree eight, checks the moment polynomial coefficient by coefficient, and independently tests the hopping trace, reflected angles and principal-series example against the stated formulas. `result.json` records the scope of the claim separately. The code compares the weights independently with a rational recurrence, checks the two-image formula against the chiral wavefunction, and tests the nilpotent hopping matrix. The full run also includes the independent 70-digit integration and evaluates the density products, saddle locations, scalar transforms, Virasoro vertex and matter kernels. Relative discrepancies mean $\lvert{\rm computed}/{\rm reference}-1\rvert$ and are formed before conversion to ordinary JSON numbers. The displayed exact identities and scope restrictions rely on the arguments above, independently of agreement at sample points.
+The first Python command prints the review checks as JSON and leaves the files unchanged. The second Python command regenerates `results.json` alongside the script. The last command uses only the Python standard library. It enumerates the chord pairings through degree eight, checks the moment polynomial coefficient by coefficient, and independently tests the hopping trace, reflected angles and principal-series example against the stated formulas. `result.json` records the scope of the claim separately. The code compares the weights independently with a rational recurrence, checks the two-image formula against the chiral wavefunction, and tests the nilpotent hopping matrix. The full run also includes the independent 70-digit integration and evaluates the density products, saddle locations, scalar transforms, Virasoro vertex and matter kernels. Relative discrepancies mean $\lvert{\rm computed}/{\rm reference}-1\rvert$ and are formed before conversion to ordinary JSON numbers. The displayed exact identities and scope restrictions rely on the arguments above, independently of agreement at sample points.
 
 ## 8. Relation to earlier work
 

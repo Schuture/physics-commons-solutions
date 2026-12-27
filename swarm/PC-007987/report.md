@@ -38,7 +38,7 @@ The starting materials were the supplied problem statement, issue, numbered revi
 * [Berg and Ismail](https://arxiv.org/pdf/math/9405213), Eqs. (5.8)–(5.9), and [Cohl and Volkmer](https://arxiv.org/pdf/2410.00246), Eqs. (35)–(38), for the Hermite kernel and Gaussian weight.
 * NIST Digital Library of Mathematical Functions on [continuous inverse-base Hermite polynomials](https://dlmf.nist.gov/18.28.vii), the [finite binomial formula](https://dlmf.nist.gov/17.2.E35), the [gamma limit](https://dlmf.nist.gov/5.18.E10) and [Stirling asymptotics](https://dlmf.nist.gov/5.11.E9).
 
-The computational checks used Python, `fractions`, `cmath`, `math` and `mpmath` on a single CPU thread. PDF text and page inspection were used to reconcile references with the v2 numbering.
+The computational checks used Python, `fractions`, `cmath`, `math` and `mpmath` on a single CPU thread. Ruff checked the scripts. Markdown-it-py and PyKaTeX checked the Markdown structure and equation syntax. PDF text and page inspection were used to reconcile references with the v2 numbering.
 
 ## What remains open
 
