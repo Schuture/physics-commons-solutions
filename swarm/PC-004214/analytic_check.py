@@ -26,6 +26,7 @@ import numpy as np
 from scipy import optimize
 
 import vlasov_dispersion as vd
+import quasilinear_ebm as qle
 
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -129,8 +130,35 @@ def main():
         decouple.append({"mu": int(mu), "norm_dXp_over_k2": float(dXp), "norm_dXp_over_Xe": float(np.linalg.norm(Xp_ani - Xp_iso) / np.linalg.norm(Xe_ref))})
         print(f"  mu={int(mu):4d}: ||X_p(Ap=0.1)-X_p(Ap=1)||/k^2 = {dXp:.3e}, /||X_e|| = {decouple[-1]['norm_dXp_over_Xe']:.3e}")
 
+    print("=== [4] Near-marginal oblique a-EFI QL wave-generation efficiency |dU_e / dK_{e,par}| ===")
+    # Explains why expanding-box e_only W_{e,pk} depends strongly on rescan cadence & grid resolution:
+    # pitch-angle scattering (dK_{e,par}, dK_{e,perp}) stays O(1) as gamma -> 0+ via Z(i0+)=i*sqrt(pi),
+    # while net wave energy extraction dU_B = -dU_e = 2*gamma*W_B vanishes linearly with gamma!
+    eff_rows = []
+    sm1836 = math.sqrt(1836.0)
+    kp_m, kt_m = 0.30 * sm1836, 0.45 * sm1836
+    for Ae_m in (0.45, 0.44, 0.42, 0.40, 0.35):
+        pr_m = vd.PlasmaParams(2.5, 2.5, 1.0, Ae_m, mu=1836.0, r_A=1e-4)
+        g_m = vd.solve_aperiodic_root(kp_m, kt_m, pr_m, gamma_min=1e-3, gamma_max=1000.0, n_grid=24)
+        if g_m is not None:
+            ql_m = qle.mode_polarization_and_ql_rates(1j * g_m, kp_m, kt_m, pr_m, 1.0)
+            dU_m = ql_m["dK_e_par"] + ql_m["dK_e_perp"]
+            eff_m = abs(dU_m / ql_m["dK_e_par"])
+            eff_rows.append({
+                "beta_e_par": 2.5, "A_e": Ae_m, "Lam_e": 0.5 * 2.5 * (1.0 - Ae_m),
+                "k_par_de": 0.30, "k_perp_de": 0.45, "gamma_over_Oe": float(g_m / 1836.0),
+                "dK_e_par": float(ql_m["dK_e_par"]), "dK_e_perp": float(ql_m["dK_e_perp"]),
+                "dU_e": float(dU_m), "abs_dU_over_dKpar": float(eff_m),
+            })
+            print(f"  Ae={Ae_m:.2f} (Lam_e={0.5*2.5*(1-Ae_m):.3f}): g/Oe={g_m/1836.0:.5f}, |dU_e/dK_par|={eff_m:.5f}")
+
     with open(os.path.join(OUT_DIR, "analytic_asymptotics.json"), "w") as f:
-        json.dump({"Xe_rel_err_at_k04_30": float(rel), "asymp_vs_full": rows, "high_mu_decoupling": decouple}, f, indent=2)
+        json.dump({
+            "Xe_rel_err_at_k04_30": float(rel),
+            "asymp_vs_full": rows,
+            "high_mu_decoupling": decouple,
+            "a_efi_marginal_efficiency": eff_rows,
+        }, f, indent=2)
 
 
 if __name__ == "__main__":

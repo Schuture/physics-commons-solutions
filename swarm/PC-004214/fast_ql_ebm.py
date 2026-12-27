@@ -589,7 +589,7 @@ def main():
     all_results: Dict[str, Dict] = {}
 
     # 1. Non-expanding Lopez+22 Case 1/2/3 comparison at mu=100 vs physical mu=1836 (and un-subcycled check!)
-    print("[1/3] Non-expanding coupled QL runs (Lopez+22 Case 1/2/3 at mu=100 & 1836)...")
+    print("[1/4] Non-expanding coupled QL runs (Lopez+22 Case 1/2/3 at mu=100 & 1836)...")
     nonexp_jobs = [
         FastQLConfig("L22_c1_pOnly_mu1836", 2.5, 2.5, 0.1, 1.0, mu=1836.0, tau_exp=None, t_end=25.0, mode="p_only", W_seed_p=1e-4, W_seed_e=1e-4, subcycle_electrons=False),
         FastQLConfig("L22_c2_joint_mu1836", 2.5, 2.5, 0.1, 0.4, mu=1836.0, tau_exp=None, t_end=25.0, mode="joint",  W_seed_p=1e-4, W_seed_e=1e-4, subcycle_electrons=True),
@@ -600,12 +600,12 @@ def main():
         FastQLConfig("L22_c2_joint_mu25",   2.5, 2.5, 0.1, 0.4, mu=25.0,   tau_exp=None, t_end=25.0, mode="joint",  W_seed_p=1e-4, W_seed_e=1e-4, subcycle_electrons=False),
         FastQLConfig("L22_c2_eOnly_mu1836", 2.5, 2.5, 1.0, 0.4, mu=1836.0, tau_exp=None, t_end=5.0,  mode="e_only", W_seed_p=1e-4, W_seed_e=1e-4, subcycle_electrons=True),
     ]
-    with ProcessPoolExecutor(max_workers=3) as ex:
+    with ProcessPoolExecutor(max_workers=2) as ex:
         for res in ex.map(_run_job, nonexp_jobs):
             all_results[res["config"]["name"]] = res
 
     # 2. Expanding-box 4-way ablations (Peters+26 tau_exp=520 & slower solar-wind tau_exp=5000, mu=1836 vs 100 vs 25)
-    print("[2/3] Expanding-box coupled QL 4-way ablations (mu=1836, 100, 25; tau_exp=520, 5000)...")
+    print("[2/4] Expanding-box coupled QL 4-way ablations (mu=1836, 100, 25; tau_exp=520, 5000)...")
     exp_jobs = []
     # Base: beta_p0 = beta_e0 = 1.0 (Peters+26 initial state!), run to a_perp = 2.5 (t_end = 1.5 * tau_exp)
     for mode in ("joint", "p_only", "e_only", "uncoupled_add"):
@@ -623,27 +623,27 @@ def main():
             f"EXP_b1_t520_mu{int(mu)}_p_only", 1.0, 1.0, 1.0, 1.0, mu=mu,
             tau_exp=520.0, t_end=780.0, mode="p_only", W_seed_p=1e-6, W_seed_e=1e-6, subcycle_electrons=False,
         ))
-    # Slower solar-wind expansion tau_exp = 5000 at mu=1836 (joint vs p_only vs uncoupled_add)
-    for mode in ("joint", "p_only", "uncoupled_add"):
+    # Slower solar-wind expansion tau_exp = 5000 at mu=1836 (full 4-way: joint vs p_only vs e_only vs uncoupled_add)
+    for mode in ("joint", "p_only", "e_only", "uncoupled_add"):
         exp_jobs.append(FastQLConfig(
             f"EXP_b1_t5000_mu1836_{mode}", 1.0, 1.0, 1.0, 1.0, mu=1836.0,
             tau_exp=5000.0, t_end=7500.0, mode=mode, W_seed_p=1e-6, W_seed_e=1e-6, subcycle_electrons=True,
         ))
-    # Unequal solar-wind beta: (beta_p0, beta_e0) = (0.5, 1.5) and (1.5, 0.5) at mu=1836
+    # Unequal solar-wind beta: (beta_p0, beta_e0) = (0.5, 1.5), (1.5, 0.5), (0.5, 0.5) at mu=1836 (joint, p_only, e_only)
     for (bp0, be0, tag) in [(0.5, 1.5, "bp05_be15"), (1.5, 0.5, "bp15_be05"), (0.5, 0.5, "bp05_be05")]:
-        for mode in ("joint", "p_only"):
+        for mode in ("joint", "p_only", "e_only"):
             t_end = 1040.0 if bp0 == 0.5 else 780.0
             exp_jobs.append(FastQLConfig(
                 f"EXP_{tag}_t520_mu1836_{mode}", bp0, be0, 1.0, 1.0, mu=1836.0,
                 tau_exp=520.0, t_end=t_end, mode=mode, W_seed_p=1e-6, W_seed_e=1e-6, subcycle_electrons=True,
             ))
 
-    with ProcessPoolExecutor(max_workers=3) as ex:
+    with ProcessPoolExecutor(max_workers=2) as ex:
         for res in ex.map(_run_job, exp_jobs):
             all_results[res["config"]["name"]] = res
 
-    # 3. Convergence table (grid resolution, dt_max_factor, W_seed, rescan_every — one refinement beyond headline!)
-    print("[3/3] Running QL convergence table (EXP_b1_t520_mu1836_joint & L22_c2_joint_mu1836)...")
+    # 3. Convergence table (grid resolution, dt_max_factor, W_seed, rescan_every — with MATCHED e_only & uncoupled baselines!)
+    print("[3/4] Running QL convergence table with matched e_only baselines...")
     conv_jobs = [
         FastQLConfig("CONV_L22_coarse", 2.5, 2.5, 0.1, 0.4, mu=1836.0, tau_exp=None, t_end=25.0, mode="joint",
                      nk_p_par=5, nk_p_perp=6, nk_e_par=4, nk_e_perp=5, W_seed_p=1e-4, W_seed_e=1e-4, dt_max_factor=0.12),
@@ -651,20 +651,91 @@ def main():
                      nk_p_par=8, nk_p_perp=10, nk_e_par=6, nk_e_perp=8, W_seed_p=1e-4, W_seed_e=1e-4, dt_max_factor=0.08),
         FastQLConfig("CONV_L22_fine",   2.5, 2.5, 0.1, 0.4, mu=1836.0, tau_exp=None, t_end=25.0, mode="joint",
                      nk_p_par=12, nk_p_perp=14, nk_e_par=9, nk_e_perp=11, W_seed_p=1e-4, W_seed_e=1e-4, dt_max_factor=0.04, rescan_every=4),
+        # Original 5 expanding convergence settings (joint) + matched e_only (+ uncoupled_add for dt_fine/grid_fine):
         FastQLConfig("CONV_EXP_dt_fine", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="joint",
+                     nk_p_par=8, nk_p_perp=10, nk_e_par=6, nk_e_perp=8, W_seed_p=1e-6, W_seed_e=1e-6, dt_max_factor=0.04, rescan_every=4),
+        FastQLConfig("CONV_EXP_dt_fine_e_only", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="e_only",
+                     nk_p_par=8, nk_p_perp=10, nk_e_par=6, nk_e_perp=8, W_seed_p=1e-6, W_seed_e=1e-6, dt_max_factor=0.04, rescan_every=4),
+        FastQLConfig("CONV_EXP_dt_fine_uncoupled", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="uncoupled_add",
                      nk_p_par=8, nk_p_perp=10, nk_e_par=6, nk_e_perp=8, W_seed_p=1e-6, W_seed_e=1e-6, dt_max_factor=0.04, rescan_every=4),
         FastQLConfig("CONV_EXP_grid_fine", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="joint",
                      nk_p_par=12, nk_p_perp=14, nk_e_par=9, nk_e_perp=11, W_seed_p=1e-6, W_seed_e=1e-6, dt_max_factor=0.06, rescan_every=4),
+        FastQLConfig("CONV_EXP_grid_fine_e_only", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="e_only",
+                     nk_p_par=12, nk_p_perp=14, nk_e_par=9, nk_e_perp=11, W_seed_p=1e-6, W_seed_e=1e-6, dt_max_factor=0.06, rescan_every=4),
+        FastQLConfig("CONV_EXP_grid_fine_uncoupled", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="uncoupled_add",
+                     nk_p_par=12, nk_p_perp=14, nk_e_par=9, nk_e_perp=11, W_seed_p=1e-6, W_seed_e=1e-6, dt_max_factor=0.06, rescan_every=4),
         FastQLConfig("CONV_EXP_seed_1e8", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="joint",
+                     nk_p_par=8, nk_p_perp=10, nk_e_par=6, nk_e_perp=8, W_seed_p=1e-8, W_seed_e=1e-8, dt_max_factor=0.06),
+        FastQLConfig("CONV_EXP_seed_1e8_e_only", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="e_only",
                      nk_p_par=8, nk_p_perp=10, nk_e_par=6, nk_e_perp=8, W_seed_p=1e-8, W_seed_e=1e-8, dt_max_factor=0.06),
         FastQLConfig("CONV_EXP_eq_seed", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="joint",
                      nk_p_par=8, nk_p_perp=10, nk_e_par=6, nk_e_perp=8, W_seed_p=1e-6, W_seed_e=1e-6, dt_max_factor=0.06, equal_seed_per_mode=True),
+        FastQLConfig("CONV_EXP_eq_seed_e_only", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="e_only",
+                     nk_p_par=8, nk_p_perp=10, nk_e_par=6, nk_e_perp=8, W_seed_p=1e-6, W_seed_e=1e-6, dt_max_factor=0.06, equal_seed_per_mode=True),
         FastQLConfig("EXP_b1_t520_mu1836_no_pp", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="joint",
                      W_seed_p=1e-6, W_seed_e=1e-6, subcycle_electrons=True, include_parallel_periodic=False),
+        FastQLConfig("EXP_b1_t520_mu1836_no_pp_e_only", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="e_only",
+                     W_seed_p=1e-6, W_seed_e=1e-6, subcycle_electrons=True, include_parallel_periodic=False),
     ]
-    with ProcessPoolExecutor(max_workers=3) as ex:
+    with ProcessPoolExecutor(max_workers=2) as ex:
         for res in ex.map(_run_job, conv_jobs):
             all_results[res["config"]["name"]] = res
+
+    # 4. Single-parameter sensitivity of e_only W_{e,pk} and tightened rescan_every=1 matched checks
+    print("[4/4] Running e_only resolution/rescan sensitivity & rescan_every=1 matched checks...")
+    sens_jobs = [
+        FastQLConfig("CONV_EXP_eOnly_dt004_r8", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="e_only",
+                     dt_max_factor=0.04, rescan_every=8),
+        FastQLConfig("CONV_EXP_eOnly_dt008_r4", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="e_only",
+                     dt_max_factor=0.08, rescan_every=4),
+        FastQLConfig("CONV_EXP_eOnly_dt008_r2", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="e_only",
+                     dt_max_factor=0.08, rescan_every=2),
+        FastQLConfig("CONV_EXP_eOnly_dt008_r1", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="e_only",
+                     dt_max_factor=0.08, rescan_every=1),
+        FastQLConfig("CONV_EXP_eOnly_grid9x11_r8", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="e_only",
+                     nk_p_par=12, nk_p_perp=14, nk_e_par=9, nk_e_perp=11, dt_max_factor=0.08, rescan_every=8),
+        FastQLConfig("CONV_EXP_r1_base_e_only", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="e_only",
+                     dt_max_factor=0.04, rescan_every=1),
+        FastQLConfig("CONV_EXP_r1_base_joint", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="joint",
+                     dt_max_factor=0.04, rescan_every=1),
+        FastQLConfig("CONV_EXP_r1_base_uncoupled", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="uncoupled_add",
+                     dt_max_factor=0.04, rescan_every=1),
+        FastQLConfig("CONV_EXP_r1_fine_e_only", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="e_only",
+                     nk_p_par=12, nk_p_perp=14, nk_e_par=9, nk_e_perp=11, dt_max_factor=0.04, rescan_every=1),
+        FastQLConfig("CONV_EXP_r1_fine_joint", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="joint",
+                     nk_p_par=12, nk_p_perp=14, nk_e_par=9, nk_e_perp=11, dt_max_factor=0.04, rescan_every=1),
+        FastQLConfig("CONV_EXP_r1_fine_uncoupled", 1.0, 1.0, 1.0, 1.0, mu=1836.0, tau_exp=520.0, t_end=780.0, mode="uncoupled_add",
+                     nk_p_par=12, nk_p_perp=14, nk_e_par=9, nk_e_perp=11, dt_max_factor=0.04, rescan_every=1),
+        # Un-subcycled vs subcycled expanding-box check at mu=100 (confirms subcycling does not fabricate suppression)
+        FastQLConfig("EXP_b1_t520_mu100_e_only", 1.0, 1.0, 1.0, 1.0, mu=100.0, tau_exp=520.0, t_end=780.0, mode="e_only",
+                     W_seed_p=1e-6, W_seed_e=1e-6, subcycle_electrons=True),
+        FastQLConfig("EXP_b1_t520_mu100_e_only_nosub", 1.0, 1.0, 1.0, 1.0, mu=100.0, tau_exp=520.0, t_end=780.0, mode="e_only",
+                     W_seed_p=1e-6, W_seed_e=1e-6, subcycle_electrons=False),
+        FastQLConfig("EXP_b1_t520_mu100_joint_nosub", 1.0, 1.0, 1.0, 1.0, mu=100.0, tau_exp=520.0, t_end=780.0, mode="joint",
+                     W_seed_p=1e-6, W_seed_e=1e-6, subcycle_electrons=False),
+    ]
+    with ProcessPoolExecutor(max_workers=2) as ex:
+        for res in ex.map(_run_job, sens_jobs):
+            all_results[res["config"]["name"]] = res
+
+    # Print matched electron-wave suppression ratios
+    print("\n=== Matched Electron-Wave Suppression Ratios (W_e_peak) ===")
+    matched_pairs = [
+        ("base (8x10;6x8, dt=0.08, r=8)", "EXP_b1_t520_mu1836_joint", "EXP_b1_t520_mu1836_e_only", "EXP_b1_t520_mu1836_uncoupled_add"),
+        ("dt_fine (8x10;6x8, dt=0.04, r=4)", "CONV_EXP_dt_fine", "CONV_EXP_dt_fine_e_only", "CONV_EXP_dt_fine_uncoupled"),
+        ("grid_fine (12x14;9x11, dt=0.06, r=4)", "CONV_EXP_grid_fine", "CONV_EXP_grid_fine_e_only", "CONV_EXP_grid_fine_uncoupled"),
+        ("seed_1e8 (8x10;6x8, dt=0.06, r=8)", "CONV_EXP_seed_1e8", "CONV_EXP_seed_1e8_e_only", None),
+        ("eq_seed (8x10;6x8, dt=0.06, r=8)", "CONV_EXP_eq_seed", "CONV_EXP_eq_seed_e_only", None),
+        ("r1_base (8x10;6x8, dt=0.04, r=1)", "CONV_EXP_r1_base_joint", "CONV_EXP_r1_base_e_only", "CONV_EXP_r1_base_uncoupled"),
+        ("r1_fine (12x14;9x11, dt=0.04, r=1)", "CONV_EXP_r1_fine_joint", "CONV_EXP_r1_fine_e_only", "CONV_EXP_r1_fine_uncoupled"),
+        ("no_pp (8x10;6x8, dt=0.08, r=8)", "EXP_b1_t520_mu1836_no_pp", "EXP_b1_t520_mu1836_no_pp_e_only", None),
+        ("t5000 (8x10;6x8, dt=0.08, r=8)", "EXP_b1_t5000_mu1836_joint", "EXP_b1_t5000_mu1836_e_only", "EXP_b1_t5000_mu1836_uncoupled_add"),
+    ]
+    for lbl, jn, en, un in matched_pairs:
+        wj = all_results[jn]["summary"]["W_e_peak"]
+        we = all_results[en]["summary"]["W_e_peak"]
+        u_str = f" | uncoup={all_results[un]['summary']['W_e_peak']:.3e} ({all_results[un]['summary']['W_e_peak']/wj:5.2f}x)" if un else ""
+        print(f"  {lbl:36s}: joint={wj:.3e} | e_only={we:.3e} ({we/wj:5.2f}x){u_str}")
 
     # Save full summary + downsampled histories (keep data file compact!)
     with open(os.path.join(OUT_DIR, "ql_ebm_results.json"), "w") as f:

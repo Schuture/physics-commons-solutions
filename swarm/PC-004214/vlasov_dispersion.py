@@ -1345,10 +1345,15 @@ def run_self_tests() -> None:
     assert abs(c_p[0, 0] - (-w_t**2 / (w_t**2 - 1.0))) < 1e-6
     assert abs(c_p[0, 1] - (-1j * w_t / (w_t**2 - 1.0))) < 1e-6
     assert abs(c_p[2, 2] - (-1.0)) < 1e-6
-    # Check cold Alfven wave w = k_par for k_par = 0.01
+    # Check cold Alfven wave w = k_par for k_par = 0.01 (marginally damped Im(w) ~ 0)
     p_alf = PlasmaParams(1e-8, 1e-8, 1.0, 1.0, mu=1836.0, r_A=1e-4)
     k0 = 0.01
-    w_a = _polish_complex_root(complex(k0, 1e-6), k0, 0.0, p_alf)
+    def _cold_alf_res(xy):
+        M_a = dispersion_matrix(complex(xy[0], xy[1]), k0, 0.0, p_alf)
+        d_a = M_a[0, 0] + 1j * M_a[0, 1]
+        return [d_a.real, d_a.imag]
+    sol_a = optimize.root(_cold_alf_res, [k0, 1e-6], method="hybr", tol=1e-12)
+    w_a = complex(sol_a.x[0], sol_a.x[1]) if sol_a.success else None
     print(f"  cold Alfven at k_par={k0}: w={w_a} (exact ~ {k0:.5f})")
     assert w_a is not None and abs(w_a.real - k0) / k0 < 1e-2
 

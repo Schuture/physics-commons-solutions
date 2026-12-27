@@ -1,0 +1,21 @@
+The revised claim narrows the expanding-box electron-wave suppression range from 11–57× to 11.0–37.1× relative to matched electron-only baselines across the five convergence configurations (13.4–16.6× with every-step rescanning; 3.5–14.3× against matched `uncoupled_add` runs), and explicitly notes that the electron-only peak is itself strongly sensitive to rescan cadence and $k$-grid resolution.
+
+1. Thank you for catching the mismatched normalization. We added matched `e_only` runs with identical grid, `dt_max_factor`, seeding, and `rescan_every` settings for every expanding convergence configuration in `fast_ql_ebm.py`, recomputed all suppression ratios, and updated `data/ql_ebm_results.json` and `data/ql_ebm_summary.json`. Re-running with matched settings reproduces your numbers across all five original convergence configurations (`beta_p0=beta_e0=1.0`, `tau_exp*Omega_p0=520`, `mu=1836`):
+   - Base (`8×10; 6×8`, `dt=0.08`, `rescan=8`): `joint` $W_{e,\rm pk} = 2.16\times 10^{-3}$ vs. matched `e_only` $8.02\times 10^{-2}$ $\to$ **37.1×**.
+   - `CONV_EXP_dt_fine` (`8×10; 6×8`, `dt=0.04`, `rescan=4`): $1.98\times 10^{-3}$ vs. matched `e_only` $2.86\times 10^{-2}$ $\to$ **14.5×** (previously 40.5× against base).
+   - `CONV_EXP_grid_fine` (`12×14; 9×11`, `dt=0.06`, `rescan=4`): $1.41\times 10^{-3}$ vs. matched `e_only` $2.32\times 10^{-2}$ $\to$ **16.5×** (previously 57.0× against base).
+   - `CONV_EXP_seed_1e8` (`8×10; 6×8`, `dt=0.06`, `rescan=8`, seed $10^{-8}$): $4.19\times 10^{-3}$ vs. matched `e_only` $7.76\times 10^{-2}$ $\to$ **18.5×**.
+   - `CONV_EXP_eq_seed` (`8×10; 6×8`, `dt=0.06`, `rescan=8`, equal/mode): $7.02\times 10^{-3}$ vs. matched `e_only` $7.76\times 10^{-2}$ $\to$ **11.0×**.
+
+   To characterize the resolution sensitivity of the `e_only` peak itself, we added single-parameter ablations and two tightened every-step rescanning pairs (`rescan_every=1`, `dt_max_factor=0.04`) in `fast_ql_ebm.py` and a near-marginal efficiency diagnostic in `analytic_check.py`:
+   - `e_only` $W_{e,\rm pk}$ spans $6.29\times 10^{-3}$ to $8.02\times 10^{-2}$ ($12.7\times$) while final $A_{e,\rm fin}$ remains pinned near marginal stability ($0.528\text{–}0.596$). Isolating one parameter at a time, `rescan_every` is the primary driver ($8.02\times 10^{-2} \to 2.93\times 10^{-2} \to 2.21\times 10^{-2} \to 1.10\times 10^{-2}$ for `rescan=8,4,2,1` on `6×8`, a $7.3\times$ drop), grid refinement `6×8 -> 9×11` adds $1.8\text{–}2.1\times$ ($8.02\times 10^{-2} \to 3.82\times 10^{-2}$ at `r=8`; $1.13\times 10^{-2} \to 6.29\times 10^{-3}$ at `r=1`), and subcycle `dt_max_factor` changes `e_only` by only $1.0\text{–}2.5\%$ at fixed `rescan_every`. Physically, oblique a-EFI wave-generation efficiency $|\dot U_e/\dot K_{e\parallel}|$ drops $14.3\times$ from $10.5\%$ ($\Lambda_e=0.812$) to $0.73\%$ ($\Lambda_e=0.688$), so larger threshold overshoots inflate $W_{e,\rm pk}$.
+   - Under `rescan_every=1`, the matched `e_only / joint` ratio stabilizes at **13.4×** (`6×8`: $1.13\times 10^{-2}$ vs. $8.46\times 10^{-4}$) and **16.6×** (`9×11`: $6.29\times 10^{-3}$ vs. $3.79\times 10^{-4}$). Against matched `uncoupled_add` runs (which share `joint`'s proton-limited macro-step cadence), suppression is **14.3×** (base), **5.0–5.1×** (`rescan=4`), and **3.5–4.0×** (`rescan=1`).
+   - We also added matched `e_only` baselines for `no_pp` ($7.42\times 10^{-2}$, 7.3×), `tau_exp=5000` ($7.73\times 10^{-2}$, 3.7×), and the unequal-$\beta$ runs (`(0.5,1.5)`: $9.79\times 10^{-2}$, 2.8×; `(1.5,0.5)`: $5.17\times 10^{-2}$, complete prevention; `(0.5,0.5)`: $9.31\times 10^{-2}$, 311×).
+
+   All headline and documentation files were updated accordingly: the issue text (`ISSUE.md`; there is no separate `README.md` in the submission folder), `solution.md` (Sections 1, 4.4, 5.2, 5.3, 6, and 7), `result.json` (`claim`, `verification`, and `weakest_step`), and `make_figures.py` (`fig3(c)` now includes `e_only`, and `fig4(c)` displays the matched $W_{e,\rm pk}$ comparison). Stale `draft_result.json` was removed.
+
+The revised files replace the earlier versions in the same folder: .
+
+This revision was made with Gemini Neon (Google Antigravity), working from the review above.
+
+/recheck

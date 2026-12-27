@@ -202,11 +202,15 @@ def make_fig3():
         ax.semilogy(h["a_perp"], np.maximum(Wp, 1e-8), color=col, lw=1.9, label=f"{lbl} $W_p$")
         if name != "EXP_b1_t520_mu1836_p_only":
             ax.semilogy(h["a_perp"], np.maximum(We, 1e-8), color=col, ls="--", lw=1.2, alpha=0.75, label=f"{lbl} $W_e$")
+    if "EXP_b1_t520_mu1836_e_only" in ql:
+        h = ql["EXP_b1_t520_mu1836_e_only"]["history"]
+        We = np.array(h["W_e_ap"]) + np.array(h["W_e_pp"])
+        ax.semilogy(h["a_perp"], np.maximum(We, 1e-8), color="#ff7f0e", ls=":", lw=1.7, label=r"e-only $W_e$")
     ax.set_xlabel(r"$a_\perp$")
     ax.set_ylabel(r"Wave energy $\langle\delta B^2\rangle / B_0(t)^2$")
     ax.set_title(r"(c) Proton- and Electron-Scale Wave Power")
     ax.set_ylim(1e-7, 2.0)
-    ax.legend(fontsize=7.2, ncol=2)
+    ax.legend(fontsize=7.0, ncol=2)
     ax.grid(True, which="both", alpha=0.3)
 
     # (d) Phase trajectory in (beta_p_par, A_p) across mass ratios
@@ -238,7 +242,7 @@ def make_fig3():
 
 def make_fig4():
     ql = json.load(open(os.path.join(DATA, "ql_ebm_results.json")))
-    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.3), constrained_layout=True)
+    fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.4), constrained_layout=True)
 
     # (a) Slower expansion & unequal beta
     ax = axes[0]
@@ -257,27 +261,69 @@ def make_fig4():
     ax.set_xlabel(r"Expansion factor $a_\perp$")
     ax.set_ylabel(r"$A_p = T_{p\perp}/T_{p\parallel}$")
     ax.set_title(r"(a) Slower Expansion & Unequal $(\beta_{p0},\beta_{e0})$ ($\mu=1836$)")
-    ax.legend(fontsize=7.3)
+    ax.legend(fontsize=7.2)
     ax.grid(alpha=0.3)
 
-    # (b) Expanding-box numerical convergence
+    # (b) Expanding-box numerical convergence of A_p
     ax = axes[1]
     for name, lbl, col, ls in [
-        ("EXP_b1_t520_mu1836_joint", "base (8×10, dt=0.08, seed=1e-6)", "#1f77b4", "-"),
-        ("CONV_EXP_dt_fine", "dt_fine (dt=0.04)", "#d62728", "--"),
-        ("CONV_EXP_grid_fine", "grid_fine (12×14, dt=0.06)", "#2ca02c", "-."),
-        ("CONV_EXP_seed_1e8", "seed=1e-8", "#ff7f0e", ":"),
-        ("CONV_EXP_eq_seed", "equal seed/mode", "#9467bd", (0, (3, 1, 1, 1))),
+        ("EXP_b1_t520_mu1836_joint", "base (8×10, dt=0.08, r=8)", "#1f77b4", "-"),
+        ("CONV_EXP_dt_fine", "dt_fine (dt=0.04, r=4)", "#d62728", "--"),
+        ("CONV_EXP_grid_fine", "grid_fine (12×14, r=4)", "#2ca02c", "-."),
+        ("CONV_EXP_seed_1e8", "seed=1e-8 (r=8)", "#ff7f0e", ":"),
+        ("CONV_EXP_eq_seed", "equal seed/mode (r=8)", "#9467bd", (0, (3, 1, 1, 1))),
+        ("CONV_EXP_r1_fine_joint", "r1_fine (12×14, dt=0.04, r=1)", "#17becf", (0, (5, 1))),
     ]:
         if name not in ql:
             continue
         h = ql[name]["history"]
-        ax.plot(h["a_perp"], h["A_p"], ls=ls, color=col, lw=1.7, label=lbl)
+        ax.plot(h["a_perp"], h["A_p"], ls=ls, color=col, lw=1.6, label=lbl)
     ax.set_xlabel(r"$a_\perp$")
     ax.set_ylabel(r"$A_p = T_{p\perp}/T_{p\parallel}$")
-    ax.set_title(r"(b) Expanding QL Convergence ($\tau_{\rm exp}\Omega_{p0}=520, \mu=1836$)")
-    ax.legend(fontsize=7.3)
+    ax.set_title(r"(b) Expanding QL Convergence of $A_p$ ($\tau_{\rm exp}\Omega_{p0}=520$)")
+    ax.legend(fontsize=6.9)
     ax.grid(alpha=0.3)
+
+    # (c) Matched electron-scale wave peak W_{e,pk}: e-only vs uncoupled-add vs joint
+    ax = axes[2]
+    matched_specs = [
+        ("base\n(r=8)", "EXP_b1_t520_mu1836_joint", "EXP_b1_t520_mu1836_e_only", "EXP_b1_t520_mu1836_uncoupled_add"),
+        ("dt_fine\n(r=4)", "CONV_EXP_dt_fine", "CONV_EXP_dt_fine_e_only", "CONV_EXP_dt_fine_uncoupled"),
+        ("grid_fine\n(r=4)", "CONV_EXP_grid_fine", "CONV_EXP_grid_fine_e_only", "CONV_EXP_grid_fine_uncoupled"),
+        ("seed 1e-8\n(r=8)", "CONV_EXP_seed_1e8", "CONV_EXP_seed_1e8_e_only", None),
+        ("eq_seed\n(r=8)", "CONV_EXP_eq_seed", "CONV_EXP_eq_seed_e_only", None),
+        ("r1_base\n(r=1)", "CONV_EXP_r1_base_joint", "CONV_EXP_r1_base_e_only", "CONV_EXP_r1_base_uncoupled"),
+        ("r1_fine\n(r=1)", "CONV_EXP_r1_fine_joint", "CONV_EXP_r1_fine_e_only", "CONV_EXP_r1_fine_uncoupled"),
+    ]
+    xs, labs, we_j, we_e, ux, we_u = [], [], [], [], [], []
+    for idx, (lbl, jn, en, un) in enumerate(matched_specs):
+        if jn not in ql or en not in ql:
+            continue
+        xs.append(idx)
+        labs.append(lbl)
+        wj = ql[jn]["summary"]["W_e_peak"]
+        we = ql[en]["summary"]["W_e_peak"]
+        we_j.append(wj)
+        we_e.append(we)
+        if un and un in ql:
+            ux.append(idx)
+            we_u.append(ql[un]["summary"]["W_e_peak"])
+    xs = np.array(xs)
+    ax.semilogy(xs, we_e, "^-", color="#ff7f0e", lw=1.7, ms=7, label="matched e-only", zorder=4)
+    if ux:
+        ax.semilogy(ux, we_u, "s", color="#2ca02c", ms=6.5, label="matched uncoupled-add", zorder=4)
+    ax.semilogy(xs, we_j, "o-", color="#d62728", lw=1.7, ms=7, label="joint", zorder=4)
+    for x0, wj, we in zip(xs, we_j, we_e):
+        ax.vlines(x0, wj, we, color="gray", lw=0.9, ls=":", zorder=1)
+        ax.text(x0, we * 1.28, f"{we/wj:.1f}×", ha="center", va="bottom", fontsize=7.4, fontweight="bold", color="#333333")
+    ax.set_xticks(xs)
+    ax.set_xticklabels(labs, fontsize=7.4)
+    ax.set_xlim(-0.45, len(xs) - 0.55)
+    ax.set_ylabel(r"Peak electron-scale $W_{e,\rm pk} = \max\langle\delta B_e^2\rangle/B_0^2$")
+    ax.set_title(r"(c) Matched $W_{e,\rm pk}$ & Suppression Ratio ($\mu=1836$)")
+    ax.set_ylim(2e-4, 2.5e-1)
+    ax.legend(fontsize=7.3, loc="lower left")
+    ax.grid(True, which="both", alpha=0.3)
 
     fig.savefig(os.path.join(BASE, "fig4_convergence_and_slower_exp.png"), dpi=160)
     plt.close(fig)

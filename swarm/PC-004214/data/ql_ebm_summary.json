@@ -1241,6 +1241,75 @@
       "elapsed_s": 17.269773244857788
     }
   },
+  "EXP_b1_t5000_mu1836_e_only": {
+    "config": {
+      "name": "EXP_b1_t5000_mu1836_e_only",
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 1836.0,
+      "r_A0": 0.0001,
+      "tau_exp": 5000.0,
+      "t_end": 7500.0,
+      "mode": "e_only",
+      "nk_p_par": 8,
+      "nk_p_perp": 10,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 6,
+      "nk_e_perp": 8,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.08,
+      "rescan_every": 8,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 7500.0,
+      "a_final": 2.5,
+      "A_p_final": 1.0,
+      "A_e_final": 0.5339560558695354,
+      "beta_p_par_final": 6.250445819391727,
+      "beta_e_par_final": 3.39292441271246,
+      "Lam_p_final": 0.0,
+      "Lam_e_final": 0.7906259377185275,
+      "W_p_peak": 0.0,
+      "W_p_ap_peak": 0.0,
+      "W_p_pp_peak": 0.0,
+      "W_e_peak": 0.0773071068703543,
+      "t_onset_p_10x": null,
+      "t_onset_e_10x": 3126.40695526539,
+      "max_cons_err_rel": 1.933767395201047e-11,
+      "dE_p_by_pmodes": 0.0,
+      "dE_e_by_pmodes": 0.0,
+      "dE_e_by_emodes": -0.07437865687555571,
+      "e_share_of_pmodes": null,
+      "n_steps": 128,
+      "reached_t_end": true,
+      "n_sub_electron": 165,
+      "elapsed_s": 38.27570462226868
+    }
+  },
   "EXP_b1_t5000_mu1836_uncoupled_add": {
     "config": {
       "name": "EXP_b1_t5000_mu1836_uncoupled_add",
@@ -1448,6 +1517,75 @@
       "elapsed_s": 13.182077646255493
     }
   },
+  "EXP_bp05_be15_t520_mu1836_e_only": {
+    "config": {
+      "name": "EXP_bp05_be15_t520_mu1836_e_only",
+      "beta_p0": 0.5,
+      "beta_e0": 1.5,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 1836.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 1040.0,
+      "mode": "e_only",
+      "nk_p_par": 8,
+      "nk_p_perp": 10,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 6,
+      "nk_e_perp": 8,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.08,
+      "rescan_every": 8,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 1040.0,
+      "a_final": 3.0,
+      "A_p_final": 1.0,
+      "A_e_final": 0.6448075290933917,
+      "beta_p_par_final": 4.501408965439543,
+      "beta_e_par_final": 5.119864924454554,
+      "Lam_p_final": 0.0,
+      "Lam_e_final": 0.9092687366125445,
+      "W_p_peak": 0.0,
+      "W_p_ap_peak": 0.0,
+      "W_p_pp_peak": 0.0,
+      "W_e_peak": 0.09791039907362913,
+      "t_onset_p_10x": null,
+      "t_onset_e_10x": 235.53760352897376,
+      "max_cons_err_rel": 1.608856454848145e-11,
+      "dE_p_by_pmodes": 0.0,
+      "dE_e_by_pmodes": 0.0,
+      "dE_e_by_emodes": -0.09539210019463676,
+      "e_share_of_pmodes": null,
+      "n_steps": 161,
+      "reached_t_end": true,
+      "n_sub_electron": 189,
+      "elapsed_s": 110.86894249916077
+    }
+  },
   "EXP_bp15_be05_t520_mu1836_joint": {
     "config": {
       "name": "EXP_bp15_be05_t520_mu1836_joint",
@@ -1586,6 +1724,75 @@
       "elapsed_s": 13.39675259590149
     }
   },
+  "EXP_bp15_be05_t520_mu1836_e_only": {
+    "config": {
+      "name": "EXP_bp15_be05_t520_mu1836_e_only",
+      "beta_p0": 1.5,
+      "beta_e0": 0.5,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 1836.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 780.0,
+      "mode": "e_only",
+      "nk_p_par": 8,
+      "nk_p_perp": 10,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 6,
+      "nk_e_perp": 8,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.08,
+      "rescan_every": 8,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 780.0,
+      "a_final": 2.5,
+      "A_p_final": 1.0,
+      "A_e_final": 0.31488965750551406,
+      "beta_p_par_final": 9.375157174566862,
+      "beta_e_par_final": 2.384195203209636,
+      "Lam_p_final": 0.0,
+      "Lam_e_final": 0.8167183961223321,
+      "W_p_peak": 0.0,
+      "W_p_ap_peak": 0.0,
+      "W_p_pp_peak": 0.0,
+      "W_e_peak": 0.05166092589769122,
+      "t_onset_p_10x": null,
+      "t_onset_e_10x": 576.4218012094997,
+      "max_cons_err_rel": 1.293738414696868e-11,
+      "dE_p_by_pmodes": 0.0,
+      "dE_e_by_pmodes": 0.0,
+      "dE_e_by_emodes": -0.049267156331903955,
+      "e_share_of_pmodes": null,
+      "n_steps": 128,
+      "reached_t_end": true,
+      "n_sub_electron": 146,
+      "elapsed_s": 36.644333839416504
+    }
+  },
   "EXP_bp05_be05_t520_mu1836_joint": {
     "config": {
       "name": "EXP_bp05_be05_t520_mu1836_joint",
@@ -1722,6 +1929,75 @@
       "reached_t_end": true,
       "n_sub_electron": 0,
       "elapsed_s": 14.058100461959839
+    }
+  },
+  "EXP_bp05_be05_t520_mu1836_e_only": {
+    "config": {
+      "name": "EXP_bp05_be05_t520_mu1836_e_only",
+      "beta_p0": 0.5,
+      "beta_e0": 0.5,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 1836.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 1040.0,
+      "mode": "e_only",
+      "nk_p_par": 8,
+      "nk_p_perp": 10,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 6,
+      "nk_e_perp": 8,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.08,
+      "rescan_every": 8,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 1040.0,
+      "a_final": 3.0,
+      "A_p_final": 1.0,
+      "A_e_final": 0.3931407577937135,
+      "beta_p_par_final": 4.500476183026874,
+      "beta_e_par_final": 2.6304275701143967,
+      "Lam_p_final": 0.0,
+      "Lam_e_final": 0.7981496409390731,
+      "W_p_peak": 0.0,
+      "W_p_ap_peak": 0.0,
+      "W_p_pp_peak": 0.0,
+      "W_e_peak": 0.0930905033644738,
+      "t_onset_p_10x": null,
+      "t_onset_e_10x": 576.4218012094997,
+      "max_cons_err_rel": 4.325662562939368e-11,
+      "dE_p_by_pmodes": 0.0,
+      "dE_e_by_pmodes": 0.0,
+      "dE_e_by_emodes": -0.08998325070117748,
+      "e_share_of_pmodes": null,
+      "n_steps": 161,
+      "reached_t_end": true,
+      "n_sub_electron": 172,
+      "elapsed_s": 39.54713225364685
     }
   },
   "CONV_L22_coarse": {
@@ -2000,6 +2276,144 @@
       "elapsed_s": 82.47745037078857
     }
   },
+  "CONV_EXP_dt_fine_e_only": {
+    "config": {
+      "name": "CONV_EXP_dt_fine_e_only",
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 1836.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 780.0,
+      "mode": "e_only",
+      "nk_p_par": 8,
+      "nk_p_perp": 10,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 6,
+      "nk_e_perp": 8,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.04,
+      "rescan_every": 4,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 780.0,
+      "a_final": 2.5,
+      "A_p_final": 1.0,
+      "A_e_final": 0.5791445521363272,
+      "beta_p_par_final": 6.250570895586641,
+      "beta_e_par_final": 3.273439930869571,
+      "Lam_p_final": 0.0,
+      "Lam_e_final": 0.6888225140804717,
+      "W_p_peak": 0.0,
+      "W_p_ap_peak": 0.0,
+      "W_p_pp_peak": 0.0,
+      "W_e_peak": 0.028592792378525085,
+      "t_onset_p_10x": null,
+      "t_onset_e_10x": 325.1463233476005,
+      "max_cons_err_rel": 1.6145339759148808e-12,
+      "dE_p_by_pmodes": 0.0,
+      "dE_e_by_pmodes": 0.0,
+      "dE_e_by_emodes": -0.02819456693350161,
+      "e_share_of_pmodes": null,
+      "n_steps": 128,
+      "reached_t_end": true,
+      "n_sub_electron": 259,
+      "elapsed_s": 32.133445501327515
+    }
+  },
+  "CONV_EXP_dt_fine_uncoupled": {
+    "config": {
+      "name": "CONV_EXP_dt_fine_uncoupled",
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 1836.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 780.0,
+      "mode": "uncoupled_add",
+      "nk_p_par": 8,
+      "nk_p_perp": 10,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 6,
+      "nk_e_perp": 8,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.04,
+      "rescan_every": 4,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 780.0,
+      "a_final": 2.5,
+      "A_p_final": 0.6283181290191064,
+      "A_e_final": 0.5629669616052169,
+      "beta_p_par_final": 2.945034456206267,
+      "beta_e_par_final": 3.3054578412861004,
+      "Lam_p_final": 0.5473079583929719,
+      "Lam_e_final": 0.7222971418315627,
+      "W_p_peak": 0.4093693027180901,
+      "W_p_ap_peak": 0.0001239311283148615,
+      "W_p_pp_peak": 0.4092453715897752,
+      "W_e_peak": 0.009957088421545442,
+      "t_onset_p_10x": 381.67977682278433,
+      "t_onset_e_10x": 307.7599502843542,
+      "max_cons_err_rel": 1.1571666533943539e-13,
+      "dE_p_by_pmodes": -0.2692268107686384,
+      "dE_e_by_pmodes": 0.00017945953549692312,
+      "dE_e_by_emodes": -0.009683851819043163,
+      "e_share_of_pmodes": -0.000667018406516158,
+      "n_steps": 276,
+      "reached_t_end": true,
+      "n_sub_electron": 205,
+      "elapsed_s": 102.57186818122864
+    }
+  },
   "CONV_EXP_grid_fine": {
     "config": {
       "name": "CONV_EXP_grid_fine",
@@ -2067,6 +2481,144 @@
       "reached_t_end": true,
       "n_sub_electron": 119,
       "elapsed_s": 107.4676194190979
+    }
+  },
+  "CONV_EXP_grid_fine_e_only": {
+    "config": {
+      "name": "CONV_EXP_grid_fine_e_only",
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 1836.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 780.0,
+      "mode": "e_only",
+      "nk_p_par": 12,
+      "nk_p_perp": 14,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 9,
+      "nk_e_perp": 11,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.06,
+      "rescan_every": 4,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 780.0,
+      "a_final": 2.5,
+      "A_p_final": 1.0,
+      "A_e_final": 0.5594516144134593,
+      "beta_p_par_final": 6.250191951820473,
+      "beta_e_par_final": 3.3318426821082863,
+      "Lam_p_final": 0.0,
+      "Lam_e_final": 0.7339189573155678,
+      "W_p_peak": 0.0,
+      "W_p_ap_peak": 0.0,
+      "W_p_pp_peak": 0.0,
+      "W_e_peak": 0.023241549990660592,
+      "t_onset_p_10x": null,
+      "t_onset_e_10x": 325.1463233476005,
+      "max_cons_err_rel": 9.552712187857426e-13,
+      "dE_p_by_pmodes": 0.0,
+      "dE_e_by_pmodes": 0.0,
+      "dE_e_by_emodes": -0.022495775008973828,
+      "e_share_of_pmodes": null,
+      "n_steps": 128,
+      "reached_t_end": true,
+      "n_sub_electron": 177,
+      "elapsed_s": 59.06091260910034
+    }
+  },
+  "CONV_EXP_grid_fine_uncoupled": {
+    "config": {
+      "name": "CONV_EXP_grid_fine_uncoupled",
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 1836.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 780.0,
+      "mode": "uncoupled_add",
+      "nk_p_par": 12,
+      "nk_p_perp": 14,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 9,
+      "nk_e_perp": 11,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.06,
+      "rescan_every": 4,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 780.0,
+      "a_final": 2.5,
+      "A_p_final": 0.6404040698323781,
+      "A_e_final": 0.5603340852479941,
+      "beta_p_par_final": 2.914778316016398,
+      "beta_e_par_final": 3.3060702422960615,
+      "Lam_p_final": 0.5240712098901656,
+      "Lam_e_final": 0.7267831986567418,
+      "W_p_peak": 0.3949894115993415,
+      "W_p_ap_peak": 0.0007242448411061035,
+      "W_p_pp_peak": 0.39426516675823536,
+      "W_e_peak": 0.007140515184478723,
+      "t_onset_p_10x": 386.2882001163532,
+      "t_onset_e_10x": 317.2358251490511,
+      "max_cons_err_rel": 5.011880777745636e-13,
+      "dE_p_by_pmodes": -0.26788511074223137,
+      "dE_e_by_pmodes": 0.00019722531411256306,
+      "dE_e_by_emodes": -0.006842061593211039,
+      "e_share_of_pmodes": -0.0007367734023418224,
+      "n_steps": 223,
+      "reached_t_end": true,
+      "n_sub_electron": 163,
+      "elapsed_s": 150.98838353157043
     }
   },
   "CONV_EXP_seed_1e8": {
@@ -2138,6 +2690,75 @@
       "elapsed_s": 42.876075744628906
     }
   },
+  "CONV_EXP_seed_1e8_e_only": {
+    "config": {
+      "name": "CONV_EXP_seed_1e8_e_only",
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 1836.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 780.0,
+      "mode": "e_only",
+      "nk_p_par": 8,
+      "nk_p_perp": 10,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 6,
+      "nk_e_perp": 8,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-08,
+      "W_seed_e": 1e-08,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.06,
+      "rescan_every": 8,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 780.0,
+      "a_final": 2.5,
+      "A_p_final": 1.0,
+      "A_e_final": 0.536843065475356,
+      "beta_p_par_final": 6.2504662192350215,
+      "beta_e_par_final": 3.383922947115302,
+      "Lam_p_final": 0.0,
+      "Lam_e_final": 0.7836436894267612,
+      "W_p_peak": 0.0,
+      "W_p_ap_peak": 0.0,
+      "W_p_pp_peak": 0.0,
+      "W_e_peak": 0.07758219077607217,
+      "t_onset_p_10x": null,
+      "t_onset_e_10x": 325.1463233476005,
+      "max_cons_err_rel": 1.7622702289907513e-11,
+      "dE_p_by_pmodes": 0.0,
+      "dE_e_by_pmodes": 0.0,
+      "dE_e_by_emodes": -0.07500098913083789,
+      "e_share_of_pmodes": null,
+      "n_steps": 128,
+      "reached_t_end": true,
+      "n_sub_electron": 274,
+      "elapsed_s": 49.58290123939514
+    }
+  },
   "CONV_EXP_eq_seed": {
     "config": {
       "name": "CONV_EXP_eq_seed",
@@ -2207,6 +2828,75 @@
       "elapsed_s": 37.33998131752014
     }
   },
+  "CONV_EXP_eq_seed_e_only": {
+    "config": {
+      "name": "CONV_EXP_eq_seed_e_only",
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 1836.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 780.0,
+      "mode": "e_only",
+      "nk_p_par": 8,
+      "nk_p_perp": 10,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 6,
+      "nk_e_perp": 8,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.06,
+      "rescan_every": 8,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": true
+    },
+    "summary": {
+      "t_final": 780.0,
+      "a_final": 2.5,
+      "A_p_final": 1.0,
+      "A_e_final": 0.5367557921233409,
+      "beta_p_par_final": 6.250466144583429,
+      "beta_e_par_final": 3.384648790399296,
+      "Lam_p_final": 0.0,
+      "Lam_e_final": 0.7839594739246071,
+      "W_p_peak": 0.0,
+      "W_p_ap_peak": 0.0,
+      "W_p_pp_peak": 0.0,
+      "W_e_peak": 0.07757478537731088,
+      "t_onset_p_10x": null,
+      "t_onset_e_10x": 325.1463233476005,
+      "max_cons_err_rel": 2.6722712120178397e-11,
+      "dE_p_by_pmodes": 0.0,
+      "dE_e_by_pmodes": 0.0,
+      "dE_e_by_emodes": -0.07501061538456863,
+      "e_share_of_pmodes": null,
+      "n_steps": 128,
+      "reached_t_end": true,
+      "n_sub_electron": 204,
+      "elapsed_s": 38.90535855293274
+    }
+  },
   "EXP_b1_t520_mu1836_no_pp": {
     "config": {
       "name": "EXP_b1_t520_mu1836_no_pp",
@@ -2274,6 +2964,1041 @@
       "reached_t_end": true,
       "n_sub_electron": 105,
       "elapsed_s": 30.507596492767334
+    }
+  },
+  "EXP_b1_t520_mu1836_no_pp_e_only": {
+    "config": {
+      "name": "EXP_b1_t520_mu1836_no_pp_e_only",
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 1836.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 780.0,
+      "mode": "e_only",
+      "nk_p_par": 8,
+      "nk_p_perp": 10,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 6,
+      "nk_e_perp": 8,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.08,
+      "rescan_every": 8,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": false,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 780.0,
+      "a_final": 2.5,
+      "A_p_final": 1.0,
+      "A_e_final": 0.5287472137809459,
+      "beta_p_par_final": 6.250470762062034,
+      "beta_e_par_final": 3.4119101959202975,
+      "Lam_p_final": 0.0,
+      "Lam_e_final": 0.8039360930783195,
+      "W_p_peak": 0.0,
+      "W_p_ap_peak": 0.0,
+      "W_p_pp_peak": 0.0,
+      "W_e_peak": 0.07424148949643397,
+      "t_onset_p_10x": null,
+      "t_onset_e_10x": 325.1463233476005,
+      "max_cons_err_rel": 3.858037748717529e-11,
+      "dE_p_by_pmodes": 0.0,
+      "dE_e_by_pmodes": 0.0,
+      "dE_e_by_emodes": -0.07131106370484709,
+      "e_share_of_pmodes": null,
+      "n_steps": 128,
+      "reached_t_end": true,
+      "n_sub_electron": 163,
+      "elapsed_s": 17.546257972717285
+    }
+  },
+  "CONV_EXP_eOnly_dt004_r8": {
+    "config": {
+      "name": "CONV_EXP_eOnly_dt004_r8",
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 1836.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 780.0,
+      "mode": "e_only",
+      "nk_p_par": 8,
+      "nk_p_perp": 10,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 6,
+      "nk_e_perp": 8,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.04,
+      "rescan_every": 8,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 780.0,
+      "a_final": 2.5,
+      "A_p_final": 1.0,
+      "A_e_final": 0.5325523667661354,
+      "beta_p_par_final": 6.25046133767483,
+      "beta_e_par_final": 3.3993349995305433,
+      "Lam_p_final": 0.0,
+      "Lam_e_final": 0.7945055500497964,
+      "W_p_peak": 0.0,
+      "W_p_ap_peak": 0.0,
+      "W_p_pp_peak": 0.0,
+      "W_e_peak": 0.07938054091759526,
+      "t_onset_p_10x": null,
+      "t_onset_e_10x": 325.1463233476005,
+      "max_cons_err_rel": 5.325046281239203e-11,
+      "dE_p_by_pmodes": 0.0,
+      "dE_e_by_pmodes": 0.0,
+      "dE_e_by_emodes": -0.07732535157771571,
+      "e_share_of_pmodes": null,
+      "n_steps": 128,
+      "reached_t_end": true,
+      "n_sub_electron": 296,
+      "elapsed_s": 60.93938326835632
+    }
+  },
+  "CONV_EXP_eOnly_dt008_r4": {
+    "config": {
+      "name": "CONV_EXP_eOnly_dt008_r4",
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 1836.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 780.0,
+      "mode": "e_only",
+      "nk_p_par": 8,
+      "nk_p_perp": 10,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 6,
+      "nk_e_perp": 8,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.08,
+      "rescan_every": 4,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 780.0,
+      "a_final": 2.5,
+      "A_p_final": 1.0,
+      "A_e_final": 0.5743735525382426,
+      "beta_p_par_final": 6.250586453239378,
+      "beta_e_par_final": 3.287247823037021,
+      "Lam_p_final": 0.0,
+      "Lam_e_final": 0.6995698064228215,
+      "W_p_peak": 0.0,
+      "W_p_ap_peak": 0.0,
+      "W_p_pp_peak": 0.0,
+      "W_e_peak": 0.029259242814177147,
+      "t_onset_p_10x": null,
+      "t_onset_e_10x": 325.1463233476005,
+      "max_cons_err_rel": 1.5996374666904225e-12,
+      "dE_p_by_pmodes": 0.0,
+      "dE_e_by_pmodes": 0.0,
+      "dE_e_by_emodes": -0.028562413562825566,
+      "e_share_of_pmodes": null,
+      "n_steps": 128,
+      "reached_t_end": true,
+      "n_sub_electron": 152,
+      "elapsed_s": 26.59294080734253
+    }
+  },
+  "CONV_EXP_eOnly_dt008_r2": {
+    "config": {
+      "name": "CONV_EXP_eOnly_dt008_r2",
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 1836.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 780.0,
+      "mode": "e_only",
+      "nk_p_par": 8,
+      "nk_p_perp": 10,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 6,
+      "nk_e_perp": 8,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.08,
+      "rescan_every": 2,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 780.0,
+      "a_final": 2.5,
+      "A_p_final": 1.0,
+      "A_e_final": 0.5918714705768678,
+      "beta_p_par_final": 6.250369050739969,
+      "beta_e_par_final": 3.2293282186923555,
+      "Lam_p_final": 0.0,
+      "Lam_e_final": 0.658990488459767,
+      "W_p_peak": 0.0,
+      "W_p_ap_peak": 0.0,
+      "W_p_pp_peak": 0.0,
+      "W_e_peak": 0.022089250227231273,
+      "t_onset_p_10x": null,
+      "t_onset_e_10x": 325.1463233476005,
+      "max_cons_err_rel": 6.47743239468941e-13,
+      "dE_p_by_pmodes": 0.0,
+      "dE_e_by_pmodes": 0.0,
+      "dE_e_by_emodes": -0.0213730396471852,
+      "e_share_of_pmodes": null,
+      "n_steps": 128,
+      "reached_t_end": true,
+      "n_sub_electron": 154,
+      "elapsed_s": 48.64672017097473
+    }
+  },
+  "CONV_EXP_eOnly_dt008_r1": {
+    "config": {
+      "name": "CONV_EXP_eOnly_dt008_r1",
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 1836.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 780.0,
+      "mode": "e_only",
+      "nk_p_par": 8,
+      "nk_p_perp": 10,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 6,
+      "nk_e_perp": 8,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.08,
+      "rescan_every": 1,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 780.0,
+      "a_final": 2.5,
+      "A_p_final": 1.0,
+      "A_e_final": 0.5958717720277573,
+      "beta_p_par_final": 6.250164417118042,
+      "beta_e_par_final": 3.218374337827359,
+      "Lam_p_final": 0.0,
+      "Lam_e_final": 0.6503179590487552,
+      "W_p_peak": 0.0,
+      "W_p_ap_peak": 0.0,
+      "W_p_pp_peak": 0.0,
+      "W_e_peak": 0.011042162414520159,
+      "t_onset_p_10x": null,
+      "t_onset_e_10x": 325.1463233476005,
+      "max_cons_err_rel": 1.9767751702942456e-14,
+      "dE_p_by_pmodes": 0.0,
+      "dE_e_by_pmodes": 0.0,
+      "dE_e_by_emodes": -0.01060559635690711,
+      "e_share_of_pmodes": null,
+      "n_steps": 128,
+      "reached_t_end": true,
+      "n_sub_electron": 163,
+      "elapsed_s": 78.33078861236572
+    }
+  },
+  "CONV_EXP_eOnly_grid9x11_r8": {
+    "config": {
+      "name": "CONV_EXP_eOnly_grid9x11_r8",
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 1836.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 780.0,
+      "mode": "e_only",
+      "nk_p_par": 12,
+      "nk_p_perp": 14,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 9,
+      "nk_e_perp": 11,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.08,
+      "rescan_every": 8,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 780.0,
+      "a_final": 2.5,
+      "A_p_final": 1.0,
+      "A_e_final": 0.5279676249998986,
+      "beta_p_par_final": 6.250258457573165,
+      "beta_e_par_final": 3.446739101743839,
+      "Lam_p_final": 0.0,
+      "Lam_e_final": 0.8134862221009304,
+      "W_p_peak": 0.0,
+      "W_p_ap_peak": 0.0,
+      "W_p_pp_peak": 0.0,
+      "W_e_peak": 0.03816844125653663,
+      "t_onset_p_10x": null,
+      "t_onset_e_10x": 325.1463233476005,
+      "max_cons_err_rel": 4.175970294536373e-12,
+      "dE_p_by_pmodes": 0.0,
+      "dE_e_by_pmodes": 0.0,
+      "dE_e_by_emodes": -0.0366905815137831,
+      "e_share_of_pmodes": null,
+      "n_steps": 128,
+      "reached_t_end": true,
+      "n_sub_electron": 140,
+      "elapsed_s": 41.24292325973511
+    }
+  },
+  "CONV_EXP_r1_base_e_only": {
+    "config": {
+      "name": "CONV_EXP_r1_base_e_only",
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 1836.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 780.0,
+      "mode": "e_only",
+      "nk_p_par": 8,
+      "nk_p_perp": 10,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 6,
+      "nk_e_perp": 8,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.04,
+      "rescan_every": 1,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 780.0,
+      "a_final": 2.5,
+      "A_p_final": 1.0,
+      "A_e_final": 0.5894912536881016,
+      "beta_p_par_final": 6.250170715412783,
+      "beta_e_par_final": 3.237442381683512,
+      "Lam_p_final": 0.0,
+      "Lam_e_final": 0.6644992066809525,
+      "W_p_peak": 0.0,
+      "W_p_ap_peak": 0.0,
+      "W_p_pp_peak": 0.0,
+      "W_e_peak": 0.011314758722578188,
+      "t_onset_p_10x": null,
+      "t_onset_e_10x": 325.1463233476005,
+      "max_cons_err_rel": 2.1669355425769337e-14,
+      "dE_p_by_pmodes": 0.0,
+      "dE_e_by_pmodes": 0.0,
+      "dE_e_by_emodes": -0.011017440129077693,
+      "e_share_of_pmodes": null,
+      "n_steps": 128,
+      "reached_t_end": true,
+      "n_sub_electron": 242,
+      "elapsed_s": 83.56950044631958
+    }
+  },
+  "CONV_EXP_r1_base_joint": {
+    "config": {
+      "name": "CONV_EXP_r1_base_joint",
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 1836.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 780.0,
+      "mode": "joint",
+      "nk_p_par": 8,
+      "nk_p_perp": 10,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 6,
+      "nk_e_perp": 8,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.04,
+      "rescan_every": 1,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 780.0,
+      "a_final": 2.5,
+      "A_p_final": 0.7780224334985556,
+      "A_e_final": 0.5552437205845088,
+      "beta_p_par_final": 2.378867328436254,
+      "beta_e_par_final": 3.018776348588377,
+      "Lam_p_final": 0.264027590298036,
+      "Lam_e_final": 0.6713098685928244,
+      "W_p_peak": 0.6464104987063259,
+      "W_p_ap_peak": 0.0008876415616718393,
+      "W_p_pp_peak": 0.6455228571446541,
+      "W_e_peak": 0.0008455007916444748,
+      "t_onset_p_10x": 237.78513308294487,
+      "t_onset_e_10x": 583.6391311950645,
+      "max_cons_err_rel": 6.574049120793352e-13,
+      "dE_p_by_pmodes": -0.15679714676744802,
+      "dE_e_by_pmodes": -0.24367371761964224,
+      "dE_e_by_emodes": -0.0008118380944886118,
+      "e_share_of_pmodes": 0.6084680292349812,
+      "n_steps": 277,
+      "reached_t_end": true,
+      "n_sub_electron": 170,
+      "elapsed_s": 393.4545443058014
+    }
+  },
+  "CONV_EXP_r1_base_uncoupled": {
+    "config": {
+      "name": "CONV_EXP_r1_base_uncoupled",
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 1836.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 780.0,
+      "mode": "uncoupled_add",
+      "nk_p_par": 8,
+      "nk_p_perp": 10,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 6,
+      "nk_e_perp": 8,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.04,
+      "rescan_every": 1,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 780.0,
+      "a_final": 2.5,
+      "A_p_final": 0.6282334593096235,
+      "A_e_final": 0.5857234657018664,
+      "beta_p_par_final": 2.9450689824249214,
+      "beta_e_par_final": 3.236163926640873,
+      "Lam_p_final": 0.5474390538453201,
+      "Lam_e_final": 0.6703333879747102,
+      "W_p_peak": 0.4091389984909266,
+      "W_p_ap_peak": 0.00012632151152142842,
+      "W_p_pp_peak": 0.4090126769794052,
+      "W_e_peak": 0.002964722279599068,
+      "t_onset_p_10x": 381.68210133548024,
+      "t_onset_e_10x": 307.75999322770934,
+      "max_cons_err_rel": 7.844246975545316e-14,
+      "dE_p_by_pmodes": -0.2693728484957565,
+      "dE_e_by_pmodes": 0.00017989026250903926,
+      "dE_e_by_emodes": -0.0028673278417354203,
+      "e_share_of_pmodes": -0.0006682576828520524,
+      "n_steps": 276,
+      "reached_t_end": true,
+      "n_sub_electron": 205,
+      "elapsed_s": 325.85300970077515
+    }
+  },
+  "CONV_EXP_r1_fine_e_only": {
+    "config": {
+      "name": "CONV_EXP_r1_fine_e_only",
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 1836.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 780.0,
+      "mode": "e_only",
+      "nk_p_par": 12,
+      "nk_p_perp": 14,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 9,
+      "nk_e_perp": 11,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.04,
+      "rescan_every": 1,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 780.0,
+      "a_final": 2.5,
+      "A_p_final": 1.0,
+      "A_e_final": 0.5820798858938222,
+      "beta_p_par_final": 6.250055414394089,
+      "beta_e_par_final": 3.254508815756197,
+      "Lam_p_final": 0.0,
+      "Lam_e_final": 0.6800623478201957,
+      "W_p_peak": 0.0,
+      "W_p_ap_peak": 0.0,
+      "W_p_pp_peak": 0.0,
+      "W_e_peak": 0.006291767671210229,
+      "t_onset_p_10x": null,
+      "t_onset_e_10x": 294.1541340096137,
+      "max_cons_err_rel": 2.2240936425799674e-14,
+      "dE_p_by_pmodes": 0.0,
+      "dE_e_by_pmodes": 0.0,
+      "dE_e_by_emodes": -0.006123794474290225,
+      "e_share_of_pmodes": null,
+      "n_steps": 128,
+      "reached_t_end": true,
+      "n_sub_electron": 244,
+      "elapsed_s": 172.11314249038696
+    }
+  },
+  "CONV_EXP_r1_fine_joint": {
+    "config": {
+      "name": "CONV_EXP_r1_fine_joint",
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 1836.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 780.0,
+      "mode": "joint",
+      "nk_p_par": 12,
+      "nk_p_perp": 14,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 9,
+      "nk_e_perp": 11,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.04,
+      "rescan_every": 1,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 780.0,
+      "a_final": 2.5,
+      "A_p_final": 0.7928011576527979,
+      "A_e_final": 0.5491165072421441,
+      "beta_p_par_final": 2.3502166476385513,
+      "beta_e_par_final": 3.040671349291713,
+      "Lam_p_final": 0.24348108432791504,
+      "Lam_e_final": 0.685494259148695,
+      "W_p_peak": 0.6192220148527273,
+      "W_p_ap_peak": 0.0012438465467852814,
+      "W_p_pp_peak": 0.617978168305942,
+      "W_e_peak": 0.00037928701199010754,
+      "t_onset_p_10x": 237.09231655706864,
+      "t_onset_e_10x": 282.9859428356899,
+      "max_cons_err_rel": 8.071399169098758e-13,
+      "dE_p_by_pmodes": -0.15668741794225413,
+      "dE_e_by_pmodes": -0.2372581072502451,
+      "dE_e_by_emodes": -0.00036380516550707325,
+      "e_share_of_pmodes": 0.6022612063795122,
+      "n_steps": 276,
+      "reached_t_end": true,
+      "n_sub_electron": 181,
+      "elapsed_s": 760.4415180683136
+    }
+  },
+  "CONV_EXP_r1_fine_uncoupled": {
+    "config": {
+      "name": "CONV_EXP_r1_fine_uncoupled",
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 1836.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 780.0,
+      "mode": "uncoupled_add",
+      "nk_p_par": 12,
+      "nk_p_perp": 14,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 9,
+      "nk_e_perp": 11,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.04,
+      "rescan_every": 1,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 780.0,
+      "a_final": 2.5,
+      "A_p_final": 0.6387173625986482,
+      "A_e_final": 0.5734715389485365,
+      "beta_p_par_final": 2.913909030701681,
+      "beta_e_par_final": 3.262583950247696,
+      "Lam_p_final": 0.52637236987976,
+      "Lam_e_final": 0.695792455675177,
+      "W_p_peak": 0.3946840522659668,
+      "W_p_ap_peak": 0.0006102559309977633,
+      "W_p_pp_peak": 0.39407379633496903,
+      "W_e_peak": 0.0015118414305325116,
+      "t_onset_p_10x": 380.3622883626294,
+      "t_onset_e_10x": 289.40341175441324,
+      "max_cons_err_rel": 7.184208000195933e-13,
+      "dE_p_by_pmodes": -0.26823060479532274,
+      "dE_e_by_pmodes": 0.00019482558929127198,
+      "dE_e_by_emodes": -0.00146339590506987,
+      "e_share_of_pmodes": -0.0007268641144416586,
+      "n_steps": 277,
+      "reached_t_end": true,
+      "n_sub_electron": 203,
+      "elapsed_s": 635.4563157558441
+    }
+  },
+  "EXP_b1_t520_mu100_e_only": {
+    "config": {
+      "name": "EXP_b1_t520_mu100_e_only",
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 100.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 780.0,
+      "mode": "e_only",
+      "nk_p_par": 8,
+      "nk_p_perp": 10,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 6,
+      "nk_e_perp": 8,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.08,
+      "rescan_every": 8,
+      "subcycle_electrons": true,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 780.0,
+      "a_final": 2.5,
+      "A_p_final": 1.0,
+      "A_e_final": 0.5342934463112116,
+      "beta_p_par_final": 6.251238193693326,
+      "beta_e_par_final": 3.401498076752692,
+      "Lam_p_final": 0.0,
+      "Lam_e_final": 0.7920499733517691,
+      "W_p_peak": 0.0,
+      "W_p_ap_peak": 0.0,
+      "W_p_pp_peak": 0.0,
+      "W_e_peak": 0.060415523805815344,
+      "t_onset_p_10x": null,
+      "t_onset_e_10x": 325.1463233476005,
+      "max_cons_err_rel": 2.782343049696479e-12,
+      "dE_p_by_pmodes": 0.0,
+      "dE_e_by_pmodes": 0.0,
+      "dE_e_by_emodes": -0.058628757089326466,
+      "e_share_of_pmodes": null,
+      "n_steps": 128,
+      "reached_t_end": true,
+      "n_sub_electron": 172,
+      "elapsed_s": 22.935633420944214
+    }
+  },
+  "EXP_b1_t520_mu100_e_only_nosub": {
+    "config": {
+      "name": "EXP_b1_t520_mu100_e_only_nosub",
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 100.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 780.0,
+      "mode": "e_only",
+      "nk_p_par": 8,
+      "nk_p_perp": 10,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 6,
+      "nk_e_perp": 8,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.08,
+      "rescan_every": 8,
+      "subcycle_electrons": false,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 780.0,
+      "a_final": 2.5,
+      "A_p_final": 1.0,
+      "A_e_final": 0.5713238843156364,
+      "beta_p_par_final": 6.250660008178393,
+      "beta_e_par_final": 3.2782313203567104,
+      "Lam_p_final": 0.0,
+      "Lam_e_final": 0.7026497343626685,
+      "W_p_peak": 0.0,
+      "W_p_ap_peak": 0.0,
+      "W_p_pp_peak": 0.0,
+      "W_e_peak": 0.06314845260742571,
+      "t_onset_p_10x": null,
+      "t_onset_e_10x": 322.17263199135425,
+      "max_cons_err_rel": 4.549996400868825e-12,
+      "dE_p_by_pmodes": 0.0,
+      "dE_e_by_pmodes": 0.0,
+      "dE_e_by_emodes": -0.06133289402247455,
+      "e_share_of_pmodes": null,
+      "n_steps": 279,
+      "reached_t_end": true,
+      "n_sub_electron": 0,
+      "elapsed_s": 16.808006048202515
+    }
+  },
+  "EXP_b1_t520_mu100_joint_nosub": {
+    "config": {
+      "name": "EXP_b1_t520_mu100_joint_nosub",
+      "beta_p0": 1.0,
+      "beta_e0": 1.0,
+      "A_p0": 1.0,
+      "A_e0": 1.0,
+      "mu": 100.0,
+      "r_A0": 0.0001,
+      "tau_exp": 520.0,
+      "t_end": 780.0,
+      "mode": "joint",
+      "nk_p_par": 8,
+      "nk_p_perp": 10,
+      "kp_p_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_p_bounds": [
+        0.15,
+        5.0
+      ],
+      "nk_e_par": 6,
+      "nk_e_perp": 8,
+      "kp_e_de_bounds": [
+        0.08,
+        0.95
+      ],
+      "kt_e_de_bounds": [
+        0.15,
+        1.6
+      ],
+      "W_seed_p": 1e-06,
+      "W_seed_e": 1e-06,
+      "W_floor_per_mode": 1e-10,
+      "dt_max_factor": 0.08,
+      "rescan_every": 8,
+      "subcycle_electrons": false,
+      "n_max_steps": 4000,
+      "record_every": 5,
+      "include_parallel_periodic": true,
+      "equal_seed_per_mode": false
+    },
+    "summary": {
+      "t_final": 780.0,
+      "a_final": 2.5,
+      "A_p_final": 0.7444914650779887,
+      "A_e_final": 0.5525692162510556,
+      "beta_p_par_final": 2.4495598126004907,
+      "beta_e_par_final": 3.025830227254061,
+      "Lam_p_final": 0.31294171946069393,
+      "Lam_e_final": 0.6769247950357655,
+      "W_p_peak": 0.5961807438926067,
+      "W_p_ap_peak": 0.0005042631404933337,
+      "W_p_pp_peak": 0.5956764807521133,
+      "W_e_peak": 0.006949380132151325,
+      "t_onset_p_10x": 236.7879858759693,
+      "t_onset_e_10x": 611.2692738036185,
+      "max_cons_err_rel": 5.50667400224925e-13,
+      "dE_p_by_pmodes": -0.1547763787249484,
+      "dE_e_by_pmodes": -0.24478560445506362,
+      "dE_e_by_emodes": -0.006516205557168899,
+      "e_share_of_pmodes": 0.6126348720838688,
+      "n_steps": 294,
+      "reached_t_end": true,
+      "n_sub_electron": 0,
+      "elapsed_s": 45.667290687561035
     }
   }
 }
