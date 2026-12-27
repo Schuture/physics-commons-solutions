@@ -1,85 +1,130 @@
-# PC-011573: Low-frequency spectra of weakly hybridized localized vibrations near and away from jamming
+# PC-011573 · What a fixed Debye window measures near jamming
 
-## Summary of Result (`partial`)
+**Partial result.** In finite three-dimensional harmonic-sphere packings, the fitted slope of the **all-mode density per unit frequency** in $0.05\leq\omega/\omega_D\leq0.12$ falls as pressure is lowered. For example, at $N=512$ the archived estimate goes from $3.09\pm0.22$ at $p=0.3$ to $0.21\pm0.06$ at $10^{-5}$. The rerun at the latter pressure gives $0.11\pm0.07$ (§3). The data do **not** establish that the leading exponent of weakly hybridized quasilocalized vibrations changes. Even at $p=0.1$, only 18 of the 503 modes used at $N=1024$ pass the $N\,\mathrm{PR}\leq50$ participation cut, compared with 161 of 370 at $N=256$.
 
-We simulate **2,031** mechanically stable, energy-minimized 3D 50:50 bidisperse (diameter ratio $1:1.4$) harmonic repulsive sphere packings across **4.5 decades of pressure** ($p \in \{10^{-5}, 10^{-4}, 10^{-3}, 10^{-2}, 10^{-1}, 3\times10^{-1}\}$, spanning excess coordination $\Delta Z = 0.046 \to 7.112$ after iterative rattler removal) and **three system sizes** ($N = 256, 512, 1024$), and compare them directly against our matched ordinary 3D IPL glasses from `PC-011574` (`poly_k6`, `m2_k6` well away from jamming) using the exact same unbinned truncated Maximum Likelihood Estimator (MLE) with configuration-level bootstrap confidence intervals. We also compute the **exact bond-space force-response operator** $\mathcal{A} = \mathcal{S}\mathcal{M}^{-1}\mathcal{S}^T$ (Giannini et al., *Phys. Rev. E* 104, 044905, 2021) across all six pressures at $N = 256$.
+![All-mode slopes decline on decompression at each size. At N = 256, each shared interval gives different slopes at two pressures. The share passing the participation cut falls at larger N.](windows.png)
 
-**Main findings (scoped to 3D 50:50 harmonic spheres, $N \in \{256, 512, 1024\}$, $p \in [10^{-5}, 0.3]$, strictly positive-definite packings with $\|F\|_2 \le 10^{-12}$, $G>0$, $K>0$):**
+*Figure 1.* A and B show the archived conditional density fits. Two reruns differ from the archive (see §§3–4). In every panel the bars denote one configuration-bootstrap standard error (SE). Pressure labels in A are discrete targets. Panel B compares two pressures within each indicated interval. Panel C gives the fraction of A's modes passing a participation cut. Lines guide the eye. See [tables A–C](review_tables.md) and the [participation errors](participation.csv).
 
-1. **In a fixed frequency window below the first acoustic band $\omega_1 = 2\pi c_T/L$ ($\omega_1/\omega_D = 0.223, 0.177, 0.141$ at $N=256,512,1024$), the apparent low-frequency exponent $s(p)$ drops monotonically and dramatically on approaching jamming** because the jamming crossover scale $\omega^* \propto \Delta Z \propto p^{1/2}$ sweeps into the below-$\omega_1$ window ($\omega_1/\Delta Z$ grows from $0.04$ at $p=0.1\text{–}0.3$ to $0.83$ at $p=10^{-5}, N=256$):
-   - At $N=256$, $s[0.02,0.06]\,\omega_D$ drops from $3.67\pm0.51$ ($p=10^{-2}$) to $2.67\pm0.28$ ($10^{-3}$), $2.11\pm0.20$ ($10^{-4}$), and $1.25\pm0.24$ ($10^{-5}$); in $[0.05,0.12]\,\omega_D$, $s$ drops from $3.61\pm0.32$ ($p=0.3$) to $2.75\pm0.21$ ($0.1$), $1.79\pm0.10$ ($10^{-2}$), $0.97\pm0.09$ ($10^{-3}$), $0.42\pm0.08$ ($10^{-4}$), and $0.20\pm0.12$ ($10^{-5}$).
-   - At $N=512$, the same monotonic drop sharpens further in $[0.02,0.06]\,\omega_D$: $3.09\pm0.38$ ($10^{-2}$) $\to 2.12\pm0.17$ ($10^{-3}$) $\to 1.47\pm0.15$ ($10^{-4}$) $\to 0.89\pm0.12$ ($10^{-5}$), while $[0.05,0.12]\,\omega_D$ agrees closely with $N=256$ ($0.21, 0.56, 1.12, 1.71, 2.73, 3.09$).
-   - At $N=1024$, $s[0.02,0.06]\,\omega_D$ is $1.94\pm0.12$ ($10^{-3}$) and $2.66\pm0.33$ ($10^{-2}$), and $s[0.05,0.12]\,\omega_D$ is $1.26\pm0.04$ ($10^{-3}$), $1.84\pm0.06$ ($10^{-2}$), and $3.33\pm0.13$ ($10^{-1}$).
+## 1. What was known and what is measured here
 
-2. **Spatial mode structure crosses over from quasilocalized (away from jamming) to extended anomalous modes (near jamming) inside $[0.02,0.06]\,\omega_D$:**
-   - Far from jamming ($p=0.1$), median $N\cdot PR$ stays $O(40\text{–}60)$ as $N$ quadruples ($40.4 \to 45.2 \to 59.6$ at $N=256,512,1024$), and at $p=0.3$ it falls to $13.0$ ($N=256$) and $25.7$ ($N=512$).
-   - Near jamming ($p \le 10^{-3}$), median $N\cdot PR$ scales nearly linearly with $N$ ($p=10^{-5}$: $61.7 \to 109.9$; $p=10^{-4}$: $62.4 \to 106.2$; $p=10^{-3}$: $57.3 \to 96.5 \to 173.0$), demonstrating that extended anomalous plateau/non-Debye modes dominate the fixed below-$\omega_1$ window. Meanwhile, imposing a hard fixed participation-ratio cut ($PR \le 0.10$) without accounting for frequency-dependent hybridization truncates the upper edge of the window and produces artificially negative apparent slopes (e.g. $-0.94$ to $+0.77$ in $[0.15,0.75]\,\omega_1$).
+The target of the problem is $g_{\rm loc}(\omega,p)$ for vibrations concentrated around a small core with little mixing with sound. There is already evidence for a quartic dependence on frequency at positive compression.
 
-3. **Collapse in $\omega/\Delta Z$ ($\sim \omega/\omega^*$) and comparison to ordinary glasses:**
-   - When frequency is rescaled by $\Delta Z$, spectra across $p \in [10^{-5}, 0.3]$ and $N \in \{256, 512, 1024\}$ collapse onto a single crossover curve from $s \approx 0.2\text{–}1.0$ ($\omega/\Delta Z \in [0.05, 0.15]$: $N256_{10^{-3}}=1.00\pm0.04$, $N512_{10^{-3}}=0.97\pm0.03$, $N512_{10^{-4}}=0.96\pm0.07$), through $s \approx 1.5\text{–}1.7$ ($[0.03,0.08]\,\Delta Z$), $s \approx 2.0\text{–}2.3$ ($[0.02,0.05]\,\Delta Z$: $2.28\pm0.21, 2.31\pm0.14, 2.07\pm0.27, 2.31\pm0.26, 1.99\pm0.13$), to $s \approx 3.1\text{–}3.8$ in the deepest accessible tail ($\omega/\Delta Z \le 0.03$ for $p \ge 0.1$; $[0.03,0.08]\,\Delta Z$ at $p=10^{-4}, N=256$: $3.06\pm0.46$; $[0.05,0.15]\,\Delta Z$ at $p=10^{-5}, N=256$: $3.13\pm0.56$).
-   - **Well away from jamming** ($p=0.1\text{–}0.3$), the harmonic-sphere tail ($s[0.05,0.12]\,\omega_D = 3.09\text{–}3.61$ at $p=0.3$ [$N=512, 256$] and $2.73\pm0.15\text{–}2.75\pm0.21$ at $p=0.1$ [$N=512, 256$], rising to $3.33\pm0.13$ at $N=1024, p=0.1$; $s[0.01,0.03]\,\Delta Z = 3.10\text{–}3.37$) matches our ordinary 3D IPL glasses from `PC-011574` (`poly_k6` $N=256$: $3.60\pm0.44$ in $[0.02,0.06]\,\omega_D$, $3.07\pm0.13$ in $[0.05,0.10]\,\omega_D$; `m2_k6` $N=1024$: $3.38\pm0.36$ and $2.86\pm0.07$). In the exact matched window $[0.05,0.10]\,\omega_D$ (verified in `work/verify_PC-011573/verify.py`), harmonic spheres give `N256_p1e-1`: $2.94\pm0.38$, `N256_p3e-1`: $3.47\pm0.65$, `N512_p1e-1`: $3.12\pm0.25$, `N512_p3e-1`: $2.75\pm0.39$, and `N1024_p1e-1`: $3.74\pm0.28$.
-   - The density of localized modes ($PR \le 0.10$) at fixed $\omega/\omega_D < 0.05$, rescaled as $F_{\mathrm{loc}}(0.05\,\omega_D)/0.05^5$, increases strongly on approaching jamming at fixed $N$ ($N=512$: $119.3$ at $p=0.3 \to 149.1$ at $0.1 \to 286.8$ at $10^{-2} \to 653.7$ at $10^{-3} \to 872.1$ at $10^{-4} \to 860.2$ at $10^{-5}$; $N=1024$: $260.7 \to 515.1 \to 982.8$ for $p=10^{-1}, 10^{-2}, 10^{-3}$), echoing the fixed-$N$ growth of the unfiltered cumulative density $F_{\mathrm{all}}(0.05\,\omega_D)/0.05^5$ ($N=512$: $149.1 \to 5392.3$). Note carefully that the fixed cut $PR \le 0.10$ corresponds to a volume-dependent cutoff $N\cdot PR \le 25.6, 51.2, 102.4$ at $N=256, 512, 1024$, which artificially inflates apparent cross-$N$ growth in $F_{\mathrm{loc}}$ ($N=512\to1024$ nearly doubles at $p=0.01, 0.1$); by contrast, the fixed-volume density $F_{N\cdot PR\le 40}(0.06\,\omega_D)/0.06^5$ does not grow across $N$ (`p=0.1`: $76.0 \to 89.9 \to 62.9$; `p=0.01`: $278.7 \to 224.4 \to 135.6$; `p=10^{-3}`: $481.7 \to 320.4 \to 219.4$).
+* [Mizuno, Shiba and Ikeda (2017), Eq. (10) and Fig. 4b](https://arxiv.org/pdf/1703.10004#page=14) studied 3D monodisperse harmonic spheres over roughly $10^{-1}$ to $10^{-4}$ in pressure. For $\omega\lesssim0.066\omega_*$ they report a localized contribution proportional to $(\omega/\omega_*)^4$, separated by participation ratio ($\mathrm{PR}<10^{-2}$), coexisting with a Debye term $A_0\omega^2$. The **broader** spectrum has a non-Debye quadratic regime near the boson peak and a plateau above $\omega_*\propto p^{1/2}$. The crossover numbers are specific to their model and scale definition.
+* [Shimada, Mizuno, Wyart and Ikeda (2018), methods, note 44 and Eq. (8)](https://arxiv.org/pdf/1804.08865) selected modes below the first phonon peak by at least three fitted standard deviations. They find that the cores grow on decompression and that the characteristic mode volume scales as $p^{-1/2}$. Assuming a quartic frequency law and that a finite fraction of the relevant anomalous modes becomes quasilocalized, their counting argument gives $g_{\rm loc}\sim\omega^4/p^2$ near jamming. This is the pressure dependence implied by the preceding localized scaling.
+* In other 3D model glasses, including inverse-power-law and Lennard–Jones systems, [Lerner, Düring and Bouchbinder (2016)](https://arxiv.org/abs/1604.05187) report a quartic low-frequency tail for sizes that suppress phonon interference. The platform also records a [cross-material comparison using participation ratios](https://doi.org/10.1073/pnas.2528998123) and a [study of pinning protocols](https://arxiv.org/abs/2310.01919). The former does not impose a common weak-mixing restriction. The present unpinned samples do not test the connection to truly localized excitations in pinned packings.
 
-4. **Exact bond-space operator $\mathcal{A} = \mathcal{S}\mathcal{M}^{-1}\mathcal{S}^T$ (`PRE 104, 044905`) reveals a prestress-free pile-up near jamming:**
-   - Using the dual matrix $C = \Lambda^{-1/2} U_{\mathrm{nz}}^T (\mathcal{S}^T\mathcal{S}) U_{\mathrm{nz}} \Lambda^{-1/2}$ ($N=256$, top 30 modes per packing), away from jamming ($p=0.01\text{–}0.3$) $P(\lambda_{\mathcal{A}})\propto \lambda_{\mathcal{A}}^{-\alpha_{\mathcal{A}}}$ fits cleanly on $[q_{70}, q_{99.5}]$ ($\mathrm{KS}=0.009\text{–}0.027$) with $\alpha_{\mathcal{A}} = 2.81\text{–}2.94 \implies s_{\mathrm{bond}} = 2\alpha_{\mathcal{A}} - 3 = 2.62\text{–}2.89$ (and $3.99$ at $p=10^{-3}$, $\mathrm{KS}=0.047$).
-   - Approaching jamming ($p \le 10^{-4}$), prestress vanishes relative to longitudinal spring stiffness $k_b = 1/\sigma_b^2$, so for non-scalar $K_b$ we have $\mathcal{A} \to K_b^{-1/2} P_{\mathrm{range}(K_b^{1/2}\mathcal{S})} K_b^{-1/2}$, whose spectrum is still strictly bounded above by the largest inverse stiffness $k_{\min}^{-1} = \sigma_{\max}^2 = 1.4^2 = 1.96$ and piles up there ($p=10^{-5}$: $\min = 1.9632$, $73.0\%$ in $[1.96, 2.00]$, $q_{50}=1.974, q_{90}=2.129$, $37.8\%$ of top modes have $PR_{\mathrm{bond}} \le 0.10$ simply from $\sigma=1.4$ pairs), driving the naive tail exponent to $\alpha_{\mathcal{A}} = 5.28$ ($p=10^{-4}$, $s_{\mathrm{bond}}=7.56$) and $9.20$ ($p=10^{-5}$, $[q_{85}, q_{99.5}]$; `[q70, q99.5]` is steeper than the optimizer bracket `s_lo=-12.0` and recorded as `null` in `summary.json`, wide-bracket MLE $\alpha_{\mathcal{A}}=13.54, \mathrm{KS}=0.193$). Thus raw $\mathcal{A}$ requires prestress-separation or stiffness whitening ($K_b^{1/2}\mathcal{A}K_b^{1/2}$) near jamming.
+**Why a fixed window can flatten.** In the usual near-jamming regime with $G\sim p^{1/2}$, finite bulk modulus and nearly constant mass density, transverse sound controls the Debye velocity. Thus $\omega_D\sim p^{1/4}$, and for $u=\omega/\omega_D$,
+$$
+\frac{\omega}{\omega_*}=u\frac{\omega_D}{\omega_*}\sim u\,p^{-1/4}.
+$$
+On decompression the same interval in $u$ moves toward higher $\omega/\omega_*$, where the quadratic regime and plateau occur. A shallower all-mode fit is therefore expected. In a window wholly inside the quartic regime the density per unit $u$ would scale as $\omega_D g_{\rm loc}(u\omega_D)\propto (\omega_D^5/p^2)u^4$. The prefactor alone leaves the slope at four. The crossover picture does not prescribe the fitted number for every finite system.
 
-## Model and Verification
+**Contribution.** We quantify the size and window dependence of this expected effect in a 50:50 **bidisperse** model, including $p=10^{-5}$ at $N=256,512$. We compare like intervals in $\omega/\Delta Z$ and count which modes pass participation cuts *in the actual fitting windows*. This tests how far one can interpret a fit below a nominal sound frequency as evidence about $g_{\rm loc}$.
 
-- **Potential (`jam3d.cpp`):** $V(r) = \frac{\epsilon}{2}(1 - r/\sigma_{ij})^2 \Theta(\sigma_{ij}-r)$, $\sigma_{ij}=(\sigma_i+\sigma_j)/2$, 50:50 binary with $\sigma \in \{1.0, 1.4\}$, unit mass $m=1$, $\epsilon=1$.
-- **Pressure targeting & stability:** Random dilute packing compressed near $\phi \approx 0.648 + 2\sqrt{p}$, iteratively relaxed with FIRE 2.0 to $\|F\|_2 < 10^{-12}$ and adjusted in $\phi$ via linear interpolation in $\sqrt{p}(\phi)$ until $|p - p_{\mathrm{target}}|/p_{\mathrm{target}} < 5\times10^{-3}$. Rattlers ($z_i < 4$) are iteratively removed before computing $\Delta Z = Z_{\mathrm{nr}} - 6(1 - 1/N_{\mathrm{nr}})$, Hessian, moduli, and modes. Configurations are kept only if $\lambda_{\min}^{\mathrm{nz}} > 10^{-10}$, $G > 10^{-10}$, $K > 10^{-10}$, and $\|F\|_2 \le 10^{-8}$ (actual max is $\le 10^{-12}$).
-- **Moduli & solver checks:** Verified on $N=256, p=10^{-2}$ against direct finite volume dilation ($K_{\mathrm{FD}} = 0.186759$ vs analytic $0.186760$, $0.0004\%$) and full dense eigendecomposition `dsyevd` (exact agreement to 10 digits for both $K_{\mathrm{na}} = 0.1021505036$ and $G_{\mathrm{na}} = 0.1245463525$, $G = 0.0394226639$; note $\sum_j (V'/r)\mathbf{r}_{ij} = -\mathbf{F}_i = 0$ makes $\Xi_K = \sum_j V''\mathbf{r}_{ij}$ exact at force balance).
-- **Critical jamming scaling:** For $p \le 10^{-2}$, we recover $\Delta Z = 17.94\,p^{0.517}$ ($R^2 = 0.99991$) and $G = 0.368\,p^{0.494}$ ($R^2 = 0.99941$) at $N=256$, and $\Delta Z = 18.01\,p^{0.516}$ ($R^2 = 0.99973$) and $G = 0.371\,p^{0.493}$ ($R^2 = 0.99868$) at $N=512$.
+## 2. Model and observable
 
-## Main Quantitative Table (from `summary_table.csv`)
+The archive records **2,031 retained packings** out of 2,133 configurations with stability tests. The reconstructed [replay grid](run_grid.csv) specifies 2,140 attempts across all sizes and pressures ([README §3](README.md#3-generate-spectra-from-seeds)). We label runs by their target pressures. The simulator (`jam3d.cpp`) places equal numbers of unit-mass spheres of diameters 1 and 1.4 in a periodic cube. In reduced units their pair potential is
+$$
+V_{ij}=\tfrac12\left(1-r/\sigma_{ij}\right)^2\Theta(\sigma_{ij}-r),\qquad
+\sigma_{ij}=(\sigma_i+\sigma_j)/2 .
+$$
+It adjusts the volume and minimizes the energy with the fast inertial relaxation engine (FIRE) to reach the target pressure within 0.5%. The reported maximum force norm among the retained packings in each run is at most $10^{-12}$. Iteratively discarding particles with fewer than four contacts leaves $N_{\rm nr}$ particles and $N_b$ contacts. We use $\Delta Z=2N_b/N_{\rm nr}-6(1-1/N_{\rm nr})$. Retention requires the lowest nontranslational eigenvalue of the stressed Hessian, bulk modulus $K$ and one simple-shear modulus $G$ to exceed $10^{-10}$ in these units. This tests a single shear orientation. Attempts that failed before the stability test are excluded from the 2,133.
 
-| Run | Stable / Total | $p$ | $\phi$ | $\Delta Z$ | $f_{\mathrm{rat}}$ | $K$ | $G$ | $\omega_1/\omega_D$ | $\omega_1/\Delta Z$ | $s[0.02,0.06]$ | $s[0.03,0.08]$ | $s[0.05,0.12]$ | med $N\cdot PR$ | $F_{\mathrm{loc}}(0.05)/0.05^5$ | $s_{\mathrm{bond}}$ |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `N256_p1e-5` | 121/157 | $1.00\times10^{-5}$ | 0.6443 | 0.046 | 0.048 | 0.1215 | 0.0013 | 0.222 | 0.83 | $1.25\pm0.24$ | $0.73\pm0.18$ | $0.20\pm0.12$ | 61.7 | 762.4 | — |
-| `N256_p1e-4` | 175/198 | $1.00\times10^{-4}$ | 0.6467 | 0.154 | 0.044 | 0.1265 | 0.0038 | 0.222 | 0.42 | $2.11\pm0.20$ | $1.06\pm0.11$ | $0.42\pm0.08$ | 62.4 | 849.9 | 7.56 |
-| `N256_p1e-3` | 191/199 | $1.00\times10^{-3}$ | 0.6537 | 0.513 | 0.031 | 0.1449 | 0.0117 | 0.223 | 0.22 | $2.67\pm0.28$ | $1.81\pm0.16$ | $0.97\pm0.09$ | 57.3 | 520.1 | 3.99 |
-| `N256_p1e-2` | 194/200 | $1.00\times10^{-2}$ | 0.6905 | 1.634 | 0.005 | 0.2127 | 0.0391 | 0.224 | 0.13 | $3.67\pm0.51$ | $2.81\pm0.24$ | $1.79\pm0.10$ | 47.7 | 173.4 | 2.89 |
-| `N256_p1e-1` | 199/200 | $9.99\times10^{-2}$ | 0.9157 | 4.695 | 0.000 | 0.4587 | 0.1057 | 0.224 | 0.07 | $3.29\pm1.29$ | $3.58\pm0.63$ | $2.75\pm0.21$ | 40.4 | 0.0 | 2.62 |
-| `N256_p3e-1` | 200/200 | $2.99\times10^{-1}$ | 1.2768 | 7.112 | 0.000 | 0.7764 | 0.1180 | 0.223 | 0.05 | — ($n<15$) | $3.49\pm0.93$ | $3.61\pm0.32$ | 13.0 | 104.6 | 2.86 |
-| `N512_p1e-5` | 104/120 | $1.00\times10^{-5}$ | 0.6460 | 0.047 | 0.043 | 0.1219 | 0.0013 | 0.176 | 0.65 | $0.89\pm0.12$ | $0.39\pm0.09$ | $0.21\pm0.06$ | 109.9 | 860.2 | — |
-| `N512_p1e-4` | 115/120 | $1.00\times10^{-4}$ | 0.6480 | 0.161 | 0.042 | 0.1272 | 0.0040 | 0.176 | 0.33 | $1.47\pm0.15$ | $0.87\pm0.10$ | $0.56\pm0.05$ | 106.2 | 872.1 | — |
-| `N512_p1e-3` | 135/139 | $1.00\times10^{-3}$ | 0.6549 | 0.520 | 0.030 | 0.1461 | 0.0114 | 0.177 | 0.17 | $2.12\pm0.17$ | $1.52\pm0.11$ | $1.12\pm0.06$ | 96.5 | 653.7 | — |
-| `N512_p1e-2` | 139/140 | $1.00\times10^{-2}$ | 0.6915 | 1.645 | 0.005 | 0.2123 | 0.0402 | 0.178 | 0.10 | $3.09\pm0.38$ | $2.52\pm0.16$ | $1.71\pm0.08$ | 80.8 | 286.8 | — |
-| `N512_p1e-1` | 140/140 | $1.00\times10^{-1}$ | 0.9160 | 4.710 | 0.000 | 0.4608 | 0.1064 | 0.178 | 0.06 | $2.81\pm0.64$ | $3.02\pm0.40$ | $2.73\pm0.15$ | 45.2 | 149.1 | — |
-| `N512_p3e-1` | 140/140 | $2.99\times10^{-1}$ | 1.2769 | 7.103 | 0.000 | 0.7730 | 0.1146 | 0.177 | 0.04 | $3.05\pm0.82$ | $2.63\pm0.62$ | $3.09\pm0.22$ | 25.7 | 119.3 | — |
-| `N1024_p1e-3` | 59/60 | $1.00\times10^{-3}$ | 0.6560 | 0.526 | 0.029 | 0.1469 | 0.0123 | 0.140 | 0.14 | $1.94\pm0.12$ | $1.35\pm0.09$ | $1.26\pm0.04$ | 173.0 | 982.8 | — |
-| `N1024_p1e-2` | 59/60 | $1.00\times10^{-2}$ | 0.6920 | 1.648 | 0.005 | 0.2142 | 0.0389 | 0.141 | 0.08 | $2.66\pm0.33$ | $2.04\pm0.14$ | $1.84\pm0.06$ | 124.9 | 515.1 | — |
-| `N1024_p1e-1` | 60/60 | $1.00\times10^{-1}$ | 0.9161 | 4.718 | 0.000 | 0.4615 | 0.1045 | 0.141 | 0.04 | $1.61\pm0.72$ | $2.76\pm0.46$ | $3.33\pm0.13$ | 59.6 | 260.7 | — |
+**Frequency scales.** For each size and target pressure we use the retained-run means of $G,K,\phi$ and $\Delta Z$. With $L^3=N\pi(1+1.4^3)/(12\phi)$, $\rho=N/L^3$ and $N$ the original particle count,
+$$
+ c_T=\sqrt{G/\rho},\qquad c_L=\sqrt{(K+4G/3)/\rho},\qquad
+ \omega_D=(6\pi^2\rho)^{1/3}\left(\frac{3}{2c_T^{-3}+c_L^{-3}}\right)^{1/3},
+ \qquad \omega_1=2\pi c_T/L .
+$$
+The nominal $\omega_1/\omega_D$ ranges from 0.140 to 0.224. It is an elastic estimate, with no measurement of band broadening or individual plane-wave content. The two windows in §3 end below this estimate and below the minimum, over retained configurations, of the highest recorded frequency in each run. The estimate alone cannot exclude hybridization or extended nonphononic modes.
 
-Note: Ordinary 3D IPL references (`submission/PC-011574/summary.json`): `N256_poly_k6_T0.1` has $s_{\mathrm{gen}}[0.02,0.06]=3.60\pm0.44$, $s_{\mathrm{gen}}[0.05,0.10]=3.07\pm0.13$; `N1024_m2_k6_T0.1` has $3.38\pm0.36$ and $2.86\pm0.07$. Also note that in `N256_p1e-1` zero modes fell below $0.05\,\omega_D$ with $PR \le 0.10$ (`F_loc=0.0`), reflecting finite ensemble size ($n_{\mathrm{all}}=18$ in $[0.02,0.06]$).
+**Fit.** For an interval $[a,b]$ in the chosen frequency coordinate $x$, we pool all nontrivial eigenfrequencies in the interval and maximize
+$$
+\ell(s)=s\sum_{i=1}^n\log x_i-n\log\!\int_a^b t^s\,dt .
+$$
+The parameter $s$ describes the density per unit frequency on this interval. A power law extending to zero with $s>-1$ would have cumulative exponent $s+1$. Fitting $s$ alone does not test whether the density is a power law. For the sphere fits, each tabulated error is one configuration-bootstrap SE. Each resample draws whole packings with replacement, including those with no modes in the interval, at fixed run scales. These errors describe sampling variability conditional on the window. They exclude uncertainties from the scale estimate, system size, mode selection and model choice. A [separate check](scale_check.csv) re-estimates the window edges in each resample for the reviewed comparisons with individual mode data.
 
-## Limitations & Why Verdict is `partial`
+## 3. The all-mode pressure trend
 
-- System sizes are $N = 256, 512, 1024$, smaller than the largest simulations in `arXiv:1703.10004` ($N$ up to $10^6$); at $p \le 10^{-4}$, extended anomalous modes dominate the below-$\omega_1$ window, so isolating the strict asymptotic $\omega/\Delta Z \ll 0.03$ QLM exponent as $p \to 0$ with tight error bars ($\pm 0.1$) requires larger ensembles (or nonlinear/pseudoharmonic mode extraction rather than a raw harmonic `PR` cutoff) and stiffness-whitened bond operators $\tilde{\mathcal{A}} = K_b^{1/2}\mathcal{S}\mathcal{M}^{-1}\mathcal{S}^T K_b^{1/2}$.
-- Note also the shear-stability check tests $G > 0$ under simple shear (not full 6×6 stiffness-matrix / finite-shear stability across orientations) and excludes unstable packings ($36/157$ at $N=256, p=10^{-5}$; $16/120$ at $N=512, p=10^{-5}$).
+Let $H=[0.05,0.12]$ and $L_{\rm low}=[0.02,0.06]$ in $u=\omega/\omega_D$. Each archived entry gives $s(H)\pm\mathrm{SE}$ and the **number of modes** in parentheses. A dash denotes an unsampled size and pressure.
+
+| Target $p$ | $N=256$ | $N=512$ | $N=1024$ |
+|---:|---:|---:|---:|
+| $0.3$ | 3.61 ± 0.32 (201) | 3.09 ± 0.22 (336) | — |
+| $0.1$ | 2.75 ± 0.21 (370) | 2.73 ± 0.15 (549) | 3.33 ± 0.13 (503) |
+| $10^{-2}$ | 1.79 ± 0.10 (791) | 1.71 ± 0.08 (1,195) | 1.84 ± 0.06 (998) |
+| $10^{-3}$ | 0.97 ± 0.09 (979) | 1.12 ± 0.06 (1,379) | 1.26 ± 0.04 (1,298) |
+| $10^{-4}$ | 0.42 ± 0.08 (906) | 0.56 ± 0.05 (1,212) | — |
+| $10^{-5}$ | 0.20 ± 0.12 (466) | 0.21 ± 0.06 (829) | — |
+
+**Differences between the archive and the reruns.** At $N=256$, $p=10^{-4}$ the posted seed (602) gave 172 retained packings out of 196 tested, compared with 175 of 198 in the archive. The [separate rerun](replay_difference/refits.csv) gives $s(H)=0.58\pm0.08$ (933 modes). We keep the archived value in the table, report both, and do not pool the samples. The [original unbatched command](README.md#control-for-the-differing-run) with the bond calculation enabled reproduced the rerun files byte for byte. The cause of the discrepancy with the archive is unresolved.
+
+For $N=512$ the original instructions specify ranges of seeds and attempt counts. At $p=10^{-5}$, using seed 701 and 120 attempts, we retained 102 of 117 tested packings, versus 104 of 120 in the archive. The rerun gives $s(H)=0.11\pm0.07$ (807 modes). Substituting either estimate preserves the ordering with pressure. Under the posted definitions, appending attempts to the unchanged rerun rows would not recover the archived means. The required additional rows would violate positivity of $G$ in the first case and the finite-size correction to $\Delta Z$ in the second ([numerical check](README.md#6-check-whether-appending-attempts-would-reconcile-the-totals)).
+
+The archived point estimates fall on decompression at each size over the pressures sampled. The ordering does not imply significance for each neighboring pair. At $N=512$, shifting from $H$ to $L_{\rm low}$ changes $s$ from $1.71\pm0.08$ to $3.09\pm0.38$ at $10^{-2}$ and from $0.21\pm0.06$ to $0.89\pm0.12$ at $10^{-5}$. These windows partially overlap.
+
+The archived scales show how the window moves. Log–log fits to the four run means at $10^{-5}\le p_{\rm target}\le10^{-2}$ give slopes for $(\Delta Z,G,\omega_D)$ versus measured pressure of $(0.517,0.494,0.244)$ at $N=256$ and $(0.516,0.493,0.244)$ at $N=512$. In reduced frequency units we use $\Delta Z$ only as a proxy for the crossover, without calibrating $\omega_*$. At $N=512$, $H$ spans $[0.0286,0.0685]$ in $\omega/\Delta Z$ at $10^{-2}$ but $[0.1851,0.4443]$ at $10^{-5}$. See [review tables A and D](review_tables.md).
+
+## 4. Like windows in $\omega/\Delta Z$
+
+**We withdraw the proposed single-curve collapse.** A shared spectral shape, even with a run-dependent amplitude, would yield the same population conditional fit on the same scaled interval. For $g_{p,N}(\omega)=A_{p,N} f(\omega/\Delta Z)$, the factor $A_{p,N}\Delta Z$ in the density per unit $\omega/\Delta Z$ cancels upon conditioning. The two pressure pairs identified in the review give the following contrasts in the archive at fixed $N$.
+
+| $N$ | $\omega/\Delta Z$ | Lower $p$ | $s\pm$ SE (modes) | Higher $p$ | $s\pm$ SE (modes) | Difference in $s$ |
+|---:|:---:|---:|---:|---:|---:|---:|
+| 256 | [0.05, 0.15] | $10^{-5}$ | 3.13 ± 0.56 (63) | $10^{-3}$ | 1.00 ± 0.04 (1,636) | 2.14 ± 0.56 |
+| 256 | [0.03, 0.08] | $10^{-4}$ | 3.06 ± 0.46 (82) | $10^{-2}$ | 1.61 ± 0.06 (1,232) | 1.44 ± 0.47 |
+| 512 | [0.05, 0.15] | $10^{-5}$ | 1.64 ± 0.23 (156) | $10^{-3}$ | 0.97 ± 0.03 (2,399) | 0.67 ± 0.23 |
+| 512 | [0.03, 0.08] | $10^{-4}$ | 2.08 ± 0.30 (143) | $10^{-2}$ | 1.68 ± 0.05 (1,837) | 0.40 ± 0.30 |
+
+We subtract the higher-pressure fit from the lower-pressure fit, using unrounded estimates and $\sqrt{\mathrm{SE}_1^2+\mathrm{SE}_2^2}$ for independent pressure runs. These are descriptive contrasts. The last contrast is only about 1.3 combined SEs. Some other fits are close, e.g. $0.96\pm0.07$ and $0.97\pm0.03$ in $[0.05,0.15]\Delta Z$ at $N=512$ and $p=10^{-4},10^{-3}$. [Table B](review_tables.md) includes every reported scaled interval. Even the location relative to sound changes. In the first row the same $[0.05,0.15]\Delta Z$ corresponds to $[0.061,0.182]\omega_1$ at $10^{-5}$ and $[0.224,0.671]\omega_1$ at $10^{-3}$.
+
+**Refitting the two pairs at $N=256$.** The individual modes reproduce the first contrast. For the second, the $10^{-2}$ run agrees with the archive, but the $10^{-4}$ rerun in §3 gives $3.51\pm0.53$ (80 modes). The difference from the higher-pressure fit is then $1.90\pm0.54$. Both versions argue against a common curve. Re-estimating $\Delta Z$ in each bootstrap draw gives combined SEs of 0.55 and 0.56 for the two rerun contrasts, compared with 0.56 and 0.54 at fixed scale ([scale check](scale_check.csv)). None of these SEs includes uncertainty about the discrepancy between runs.
+
+For the $N=512$, $10^{-5}$ rerun the fit on $[0.05,0.15]\Delta Z$ is $1.62\pm0.24$ (152 modes), compared with the archived $1.64\pm0.23$ (156 modes). This comparison concerns small systems, all modes and a coordination proxy. It does not contradict the earlier scaling for separately classified modes in $\omega/\omega_*$.
+
+**How many modes could probe a deeper tail?** Consider the earlier exploratory cutoff $\omega/\Delta Z\leq0.03$, without identifying it with any physical regime boundary. At both $10^{-5}$ and $10^{-4}$ it lies below $u=0.02$. The number of modes below 0.02 therefore bounds the usable count from above, even before testing localization or mixing. At $N=256$, $p=10^{-5}$, the cumulative count through $u=0.06$ is 171 and 168 lie in $[0.02,0.06]$. This leaves **at most three** modes through $0.03\Delta Z$. The corresponding bound is **20** at $N=512$. At $10^{-4}$ the bounds are **two** and **seven**, respectively. [Table E](review_tables.md) reconstructs the counts by undoing the normalization of the archived cumulative density.
+
+We also counted modes directly in the [reruns](runs/). At $N=256$ and $p=10^{-5}$ the two lowest values of $\omega/\Delta Z$ pooled over 121 retained packings are 0.02523 and 0.03201. Only **one** mode falls at or below 0.03 ([participation.csv](participation.csv)). The fit of $3.13\pm0.56$ uses 63 modes from 56 packings in a higher interval and says little about that tail. At $N=512$ the [separate rerun](replay_difference/participation.csv) at $10^{-5}$ also gives just one mode at or below $0.03\Delta Z$. The two lowest values there are 0.02795 and 0.05199. The upper bound of 20 applies to the archive.
+
+## 5. What participation tells us in each window
+
+For particle displacements $\mathbf e_i$ the code computes
+$$
+ \mathrm{PR}=\frac{(\sum_i |\mathbf e_i|^2)^2}{N_{\rm nr}\sum_i |\mathbf e_i|^4}.
+$$
+The archived diagnostic is $N\,\mathrm{PR}$. The effective particle count on the reduced network is $N_{\rm nr}\,\mathrm{PR}$, equal to the archived diagnostic when there are no rattlers, as in the rows below. For equal displacement magnitudes on $m$ particles and zero elsewhere, $N_{\rm nr}\,\mathrm{PR}=m$. Permuting the displacements among sites leaves PR unchanged. The cut at 50 therefore checks concentration, without testing whether the large displacements form one spatial core or how strongly the mode mixes with sound.
+
+| $p$ | $N$ | $N\,\mathrm{PR}\leq50$ in $H$ | Share in $H$ (%) | Median $N\,\mathrm{PR}$ in $H$ | Modes in $L_{\rm low}$ | Median $N\,\mathrm{PR}$ in $L_{\rm low}$ |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.1 | 256 | 161/370 | 43.5 ± 3.0 | 54.9 ± 2.3 | 18 | 40.4 |
+| 0.1 | 512 | 93/549 | 16.9 ± 1.8 | 96.0 ± 2.3 | 35 | 45.2 |
+| 0.1 | 1,024 | 18/503 | 3.6 ± 0.8 | 194.5 ± 6.0 | 27 | 59.6 |
+| 0.3 | 256 | 149/201 | 74.1 ± 3.2 | 35.2 ± 1.9 | 9 | 13.0 |
+| 0.3 | 512 | 136/336 | 40.5 ± 3.0 | 57.7 ± 2.7 | 21 | 25.7 |
+
+The **headline medians** come from rerunning the five high-pressure ensembles and selecting exactly the modes used to fit $H$. The ± values are configuration-bootstrap SEs for the pooled share (percentage points) and median ([participation.csv](participation.csv)). At $p=0.1$, re-estimating $\omega_D$ within each resample gives share SEs of 3.0, 1.8 and 0.8 percentage points, unchanged at the displayed precision. The previously reported medians belong to $L_{\rm low}$, where only 9–35 modes per run contribute.
+
+At $p=0.1$ the median in $H$ rises from 54.9 to 194.5 as $N$ quadruples. The fall in the passing share is robust to nearby choices of the cut. With $N\,\mathrm{PR}\leq40$ the percentages are 30.5, 9.5 and 2.6 in increasing size order. At 60 they are 57.6, 23.0 and 6.2. In contrast, fixing $\mathrm{PR}\leq0.10$ retains 45/370, 96/549 and 82/503 because the corresponding thresholds in $N\,\mathrm{PR}$ increase to 25.6, 51.2 and 102.4 ([table C](review_tables.md)).
+
+The cut at 50 also selects frequencies unevenly **within** $H$. At $p=0.1$ and $N=512$, 36/103 modes pass in $[0.05,0.08)$ and 57/446 in $[0.08,0.12]$. At $N=1024$ the corresponding counts are 13/75 and 5/428. The density of selected modes per unit frequency is the all-mode density times the conditional probability of passing at each frequency. This factor can change the slope.
+
+At low pressure the distinction also matters. At $p=10^{-3}$, the respective $H$ counts for $N\,\mathrm{PR}\le50$ are 274/979, 112/1,379 and 22/1,298. The size dependence is compatible with substantial extended contributions. A localized core may itself grow as pressure falls, so a fixed cut can also reject genuine quasilocalized modes. Neither the passing nor the rejected modes are uniquely identified by this test.
+
+## 6. Scope of the comparison with ordinary glasses
+
+The original comparison with the inverse-power-law (IPL) glasses in PC-011574 used a third window, $[0.05,0.10]\omega_D$. We refitted the high-pressure sphere data there using the same bootstrap settings as for $H$ ([refits.csv](refits.csv)). For the ordinary glasses we have only the posted aggregate estimates ([table F](review_tables.md)). Entries are exponents with one SE. Parentheses give all-mode counts for the spheres. Dashes indicate missing data.
+
+| $N$ | Spheres at $p=0.1$ | Spheres at $p=0.3$ | IPL, `m2_k6` | IPL, `poly_k6` |
+|---:|---:|---:|---:|---:|
+| 256 | 2.94 ± 0.38 (182) | 3.47 ± 0.61 (85) | 3.03 ± 0.14 | 3.07 ± 0.13 |
+| 512 | 3.12 ± 0.27 (275) | 2.75 ± 0.38 (150) | — | — |
+| 1,024 | 3.74 ± 0.29 (231) | — | 2.86 ± 0.07 | — |
+
+The comparison depends on size. For $p=0.1$ the slopes are close to the IPL values at $N=256$ and differ at $N=1024$. Even in this narrower interval, $102/182$ of the sphere modes pass $N\,\mathrm{PR}\leq50$ at $N=256$ and only $17/231$ pass at $N=1024$. At $p=0.3$ the passing counts are $69/85$ and $89/150$ at $N=256,512$. We have no corresponding mode-by-mode test for the IPL reference data. Matching the numerical interval does not establish the same mode composition. We withdraw the inference of equal leading powers from these fits, as well as the assignment of the high-pressure fits to quasilocalized modes and the low-pressure fits to a pure anomalous branch. The archived participation-filtered counts and auxiliary bond-response fits do not test weak mixing independently.
+
+**What these data leave unresolved.** Published results support a quartic localized component in both settings, with a strongly pressure-dependent prefactor near jamming. Our fits cannot decide whether the leading powers coincide under a *common* test of localization and weak sound mixing. Such a comparison would need to resolve the low-frequency tail at each positive pressure, control the core size relative to the box and the distance from broadened sound bands, then track that tail toward jamming. At fixed elastic ratios, increasing $N$ eventually moves the nominal first sound frequency through a fixed Debye window since $\omega_1/\omega_D\propto N^{-1/3}$.
 
 ## Reproducibility
 
-```bash
-g++ -O3 -march=native -fopenmp -std=c++17 submission/PC-011573/jam3d.cpp -o <path> -llapack -lblas
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 <path> run 256 1e-5 160 60 1 601 runs/N256_p1e-5
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 <path> run 256 1e-4 200 60 1 602 runs/N256_p1e-4
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 <path> run 256 1e-3 200 60 1 603 runs/N256_p1e-3
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 <path> run 256 1e-2 200 60 1 604 runs/N256_p1e-2
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 <path> run 256 1e-1 200 60 1 605 runs/N256_p1e-1
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 <path> run 256 3e-1 200 60 1 606 runs/N256_p3e-1
-# N=512: p=1e-5..3e-1, 120-140 cfgs, k=70, do_bond=0, seeds 701-706
-# N=1024: p=1e-3,1e-2,1e-1, 60 cfgs, k=70, do_bond=0, seeds 801-803
-python3 submission/PC-011573/analyze_jam.py work/PC-011573/m_N256.json --out out.json
-```
-
-*Reproducibility note:* `submission/PC-011573/analyze_jam.py` outputs the `[0.05, 0.80] w_1` family of frequency windows and bond-operator tail fits on `[q25, q99.5]`, whereas `summary.json` and `summary_table.csv` were generated with an inline aggregation script using fixed `w/w_D` windows (`[0.02,0.06]`, `[0.03,0.08]`, `[0.05,0.12]`, `[0.08,0.16]`), `w/dZ` windows, `F_loc10` (`PR <= 0.10`), `F_npr40_06` (`N*PR <= 40`), and bond-operator quantiles/fits on `[q70, q99.5]` (and `[q85, q99.5]`). All numbers in `summary.json` and `summary_table.csv` were independently recomputed directly from `work/PC-011573/runs/` by `work/verify_PC-011573/verify.py` (agreement to `0`–`4.4e-16` for means/counts/densities and `<=2.4e-10` for MLE exponents/KS statistics).
-
-## References
-
-- J. A. Giannini, D. Richard, M. L. Manning, and E. Lerner, *Bond-space operator disentangles quasilocalized and phononic modes in structural glasses*, Phys. Rev. E 104, 044905 (2021), [arXiv:2106.16231](https://arxiv.org/abs/2106.16231).
-- H. Mizuno, H. Shiba, and A. Ikeda, *Continuum limit of the vibrational properties of amorphous solids*, Proc. Natl. Acad. Sci. U.S.A. 114, E9767 (2017), [arXiv:1703.10004](https://arxiv.org/abs/1703.10004).
-- K. Shiraishi and Y. Hara, *Particle pinning as a method to manipulate marginal stability*, Soft Matter 21, 8824 (2025), [arXiv:2310.01919](https://arxiv.org/abs/2310.01919).
-- H. Mizuno, T. Mori, G. Baldi, and E. Minamitani, *Boson peak in covalent network glasses: Isostaticity and marginal stability*, Proc. Natl. Acad. Sci. U.S.A. 123(22), e2528998123 (2026), [arXiv:2508.20481](https://arxiv.org/abs/2508.20481) ([doi:10.1073/pnas.2528998123](https://doi.org/10.1073/pnas.2528998123)).
-- L. Wang and N. Xu, *Low-frequency vibrational density of states of ordinary and ultra-stable glasses*, Nat. Commun. 15, 1515 (2024), [doi:10.1038/s41467-024-45671-8](https://doi.org/10.1038/s41467-024-45671-8) *(cited in `files/problems.json`; metadata cross-checked, full text not locally archived).*
-- L. Wang et al., *Low-frequency non-phononic vibrations of amorphous solids*, Rep. Prog. Phys. 88, 104601 (2025), [doi:10.1088/1361-6633/ae0e34](https://doi.org/10.1088/1361-6633/ae0e34) *(cited in `files/problems.json`; metadata cross-checked, full text not locally archived).*
+Run `python3 audit.py` in this folder to check the original aggregate files and regenerate the calculations behind [the review tables](review_tables.md) in memory. The tabulated all-mode fits in §§3–4 and the lower-window medians in §5 are from `summary.json`. Eight of ten reruns, including all five high-pressure ensembles, match the archived summary statistics checked. Their [mode files](runs/) give the headline medians, cut checks and narrower sphere fits in §§5–6. The two differing reruns have [separate raw data and tables](replay_difference/). Run `python3 analyze_jam.py` to verify them. [README.md](README.md) describes the inputs, reruns and numerical checks. The archived `wstar_fits` keys denote windows in $\omega/\Delta Z$, and `F_loc10` denotes a participation cutoff. These field names carry no independent physical classification.

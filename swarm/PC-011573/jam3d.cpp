@@ -1,5 +1,5 @@
 // Double-precision 3D 50:50 bidisperse (1:1.4) harmonic repulsive spheres engine (PC-011573)
-// Generates mechanically stable energy-minimized packings at exact target pressures p,
+// Relaxes packings to a relative pressure tolerance and tests stability,
 // iteratively removes rattlers (z_i < 4), computes stressed (and unstressed) Hessians,
 // elastic moduli K, G (Born + nonaffine), lowest k eigenmodes via LAPACK dsyevr or
 // thick-restart Lanczos, and optionally the exact bond-space operator A = S M^{-1} S^T
@@ -493,7 +493,7 @@ struct JamSystem {
         for (int k = 0; k < m; ++k) evecs[k].assign(z.begin() + size_t(k)*D, z.begin() + size_t(k+1)*D);
     }
 
-    // Thick-restart Lanczos (same verified algorithm as PC-011574)
+    // Thick-restart Lanczos on the subspace orthogonal to translations
     static void eigs_lanczos(int D, const std::vector<int>& rp, const std::vector<int>& ci,
                              const std::vector<double>& val, int k_want,
                              std::vector<double>& evals, std::vector<std::vector<double>>& evecs,
@@ -592,6 +592,7 @@ struct JamSystem {
                 double res = b_last * std::abs(rvec[size_t(k)*m_sub + (m_sub-1)]);
                 if (res <= tol * std::max(1.0, std::abs(rval[k]))) n_conv++;
             }
+            // The last restart returns the available Ritz pairs even if the tolerance was missed.
             if (n_conv >= k_want || rst == max_restarts - 1) {
                 evals.resize(k_want); evecs.assign(k_want, std::vector<double>(D, 0.0));
                 for (int k = 0; k < k_want; ++k) {
@@ -744,7 +745,7 @@ struct JamSystem {
     // Generate packing at target pressure p_target (within rel_tol) via iterative phi scaling + FIRE
     bool make_packing_at_p(int N_, double p_target, uint64_t seed, std::vector<double>& x_out, double rel_tol = 2e-3) {
         std::mt19937_64 rng(seed);
-        // Estimate initial phi above phi_J ~ 0.648 using p ~ 0.25 * (phi - phi_J)^2
+        // Heuristic starting volume fraction. The pressure is subsequently measured and adjusted.
         double dphi_est = std::max(1e-4, std::min(0.45, 2.0 * std::sqrt(p_target)));
         double phi_J_guess = 0.648;
         double phi = phi_J_guess + dphi_est;
@@ -752,7 +753,7 @@ struct JamSystem {
         double fn = 0.0;
         minimize_fire(pos, 1e-12, 40000, &fn);
 
-        // Adaptive bisection / secant in (phi, sqrt(p))!
+        // Adaptive bisection / secant in (phi, sqrt(p))
         double phi_lo = -1.0, p_lo = -1.0, phi_hi = -1.0, p_hi = -1.0;
         for (int it = 0; it < 30; ++it) {
             std::vector<std::pair<int,int>> pairs;
@@ -769,7 +770,7 @@ struct JamSystem {
 
             double phi_next;
             if (phi_lo > 0 && phi_hi > 0 && p_lo > 0 && p_hi > p_lo) {
-                // Linear interpolation in sqrt(p) vs phi (exact near jamming!)
+                // Damped interpolation in sqrt(p) vs phi for pressure targeting
                 double s_lo = std::sqrt(p_lo), s_hi = std::sqrt(p_hi), s_t = std::sqrt(p_target);
                 double frac = std::clamp((s_t - s_lo) / (s_hi - s_lo), 0.15, 0.85);
                 phi_next = phi_lo + frac * (phi_hi - phi_lo);
@@ -778,7 +779,7 @@ struct JamSystem {
             } else if (p_cur <= 1e-12) {
                 phi_next = current_phi() + std::max(0.01, dphi_est);
             } else {
-                // Use p ~ c * (phi - phi_J)^2 => dphi ~ 0.5 * (p_t/p_c - 1) * dphi_est
+                // Initial search step before a usable bracket is available
                 double r_s = std::sqrt(p_target / p_cur);
                 double step = std::clamp((r_s - 1.0) * dphi_est, -0.05, 0.05);
                 if (std::abs(step) < 1e-5) step = (p_cur < p_target ? 1e-4 : -1e-4);

@@ -1,0 +1,3 @@
+label,n,median_npr,n_le_40,n_le_50,n_le_60,n_lower,n_lower_le_50,n_upper,n_upper_le_50,se_median_npr,fraction_le_50,se_fraction_le_50,n_through_003_dZ,max_through_003_dZ,first_above_003_dZ
+N256_p1e-4,933,71.743974,138,215,323,343,91,590,124,1.3357496,0.23043944,0.015136868,0,,0.03269444
+N512_p1e-5,807,128.84265,38,63,87,335,43,472,20,3.0597157,0.078066914,0.0098738647,1,0.027945265,0.051989367
