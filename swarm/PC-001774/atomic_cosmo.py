@@ -316,6 +316,7 @@ def build_optical_depth_and_kernels(
     z_grid: np.ndarray,
     x_e_bg_func,
     include_he: bool = True,
+    he_mode: str = "coionized",
 ):
     """Precompute exact optical depth tau(z_obs_i, z_em_j, E_k) and deposition kernels W_pe, W_prim.
 
@@ -324,6 +325,9 @@ def build_optical_depth_and_kernels(
     z_grid : 1D ascending array of redshifts from z_min (late) to z_max (early).
     x_e_bg_func : callable z -> mean free electron fraction x_e(z) (used in neutral fraction 1 - x_e).
     include_he : include He I photoionization cross section.
+    he_mode : how He I neutral fraction tracks x_e:
+      'coionized' (default): nu_HI = 1 - x_e, nu_HeI = f_He * (1 - x_e) (consistent with SvS 1985 and X-ray co-ionization).
+      'neutral'            : nu_HI = 1 - x_e, nu_HeI = f_He (He I held fully neutral; lower bound on neutral depletion).
 
     Returns
     -------
@@ -342,12 +346,14 @@ def build_optical_depth_and_kernels(
       Wait: proper volume element is 4 pi a^3 R^2 dR, and proper flux is L/(4 pi a^2 R^2) * exp(-R_proper/lambda_proper),
       so int d^3x_proper epsilon_pe = int 4 pi a^2 R^2 (a dR) * [L/(4 pi a^2 R^2) * (1/lambda_proper) exp(-aR/lambda_proper)] = L! Exact!
     """
+    if he_mode not in ("coionized", "neutral"):
+        raise ValueError(f"Unknown he_mode: {he_mode}")
     n_z = len(z_grid)
     E_em = spectrum.E_grid  # (n_E,)
     w_E = spectrum.w_grid   # (n_E,)
     n_E = len(E_em)
 
-    # Proper path opacity dtau/dz' = c / ((1+z') H(z')) * n_H(z') * [(1-x_e)*sigma_HI(E) + f_He*sigma_HeI(E)]
+    # Proper path opacity dtau/dz' = c / ((1+z') H(z')) * n_H(z') * [nu_HI*sigma_HI(E) + nu_HeI*sigma_HeI(E)]
     # Evaluate on a fine z table for accurate cumulative optical depth integration.
     # For emitted energy E_em at z_em, at intermediate z the photon energy is E_em * (1+z)/(1+z_em).
     # Better: use E_0 = E_em / (1+z_em) (energy redshifted to z=0)! Then at any z, E(z) = E_0 * (1+z)!
@@ -367,7 +373,8 @@ def build_optical_depth_and_kernels(
     E_mat = (1.0 + z_fine)[:, None] * E0_grid[None, :]
     sig_mat = (1.0 - xe_f)[:, None] * sigma_hi_verner(E_mat)
     if include_he:
-        sig_mat = sig_mat + cosmo.f_he * sigma_hei_verner(E_mat)
+        nu_he_f = cosmo.f_he * (1.0 - xe_f) if he_mode == "coionized" else np.full_like(xe_f, cosmo.f_he)
+        sig_mat = sig_mat + nu_he_f[:, None] * sigma_hei_verner(E_mat)
     dtau_dz = pref_f[:, None] * sig_mat
     # Cumulative optical depth from z_fine[0] to z_fine[m] for each E0
     I_tau_fine = cumulative_trapezoid(dtau_dz, z_fine, axis=0, initial=0.0)
@@ -411,7 +418,8 @@ def build_optical_depth_and_kernels(
         sig_prim = sig_hi * (E_rec > E_TH_HI)
 
         if include_he:
-            sig_he = cosmo.f_he * sigma_hei_verner(E_rec)
+            nu_he_sl = cosmo.f_he * (1.0 - xe_z[: j + 1])[:, None] if he_mode == "coionized" else cosmo.f_he
+            sig_he = nu_he_sl * sigma_hei_verner(E_rec)
             frac_he = np.where(
                 E_rec > E_TH_HEI, (E_rec - E_TH_HEI) / np.maximum(E_rec, E_TH_HEI), 0.0
             )
@@ -433,6 +441,7 @@ def build_optical_depth_and_kernels(
         "I_tau_z": I_tau_z,
         "log_E0_grid": log_E0_grid,
         "include_he": include_he,
+        "he_mode": he_mode,
         "spectrum": spectrum,
         "xe_z": xe_z,
         "nH_z": nH_z,
@@ -453,6 +462,7 @@ def eval_W_exact(kernels: dict, cosmo: Cosmology, z_rec: np.ndarray, z_em: float
     w_E = spectrum.w_grid
     xe_z = kernels["xe_z"]
     include_he = kernels["include_he"]
+    he_mode = kernels.get("he_mode", "neutral")
 
     zr = np.asarray(z_rec, dtype=np.float64)
     zp1_em = 1.0 + z_em
@@ -487,7 +497,8 @@ def eval_W_exact(kernels: dict, cosmo: Cosmology, z_rec: np.ndarray, z_em: float
     sig_pe = sig_hi * frac_hi
     sig_prim = sig_hi * (E_rec > E_TH_HI)
     if include_he:
-        sig_he = cosmo.f_he * sigma_hei_verner(E_rec)
+        nu_he = cosmo.f_he * (1.0 - xe_r)[:, None] if he_mode == "coionized" else cosmo.f_he
+        sig_he = nu_he * sigma_hei_verner(E_rec)
         frac_he = np.where(E_rec > E_TH_HEI, (E_rec - E_TH_HEI) / np.maximum(E_rec, E_TH_HEI), 0.0)
         sig_pe = sig_pe + sig_he * frac_he
         sig_prim = sig_prim + sig_he * (E_rec > E_TH_HEI)
@@ -497,32 +508,35 @@ def eval_W_exact(kernels: dict, cosmo: Cosmology, z_rec: np.ndarray, z_em: float
     return W_pe, W_prim
 
 
-def eval_W_exact_zem(kernels: dict, cosmo: Cosmology, z_rec: float, z_em_arr: np.ndarray):
-    """Vectorized (W_pe, W_prim) for scalar reception z_rec and array of emission z_em_arr >= z_rec."""
+def eval_W_split_zem(kernels: dict, cosmo: Cosmology, z_rec: float, z_em_arr: np.ndarray):
+    """Vectorized per-unit-neutral-fraction kernels (W_pe_HI, W_prim_HI, W_pe_HeI, W_prim_HeI)
+    for scalar reception z_rec and array of emission z_em_arr >= z_rec.
+
+    Convention:
+      - W_pe_HI, W_prim_HI use sigma_HI(E) (multiply by local 1 - x_e for absorbed H I rate).
+      - W_pe_HeI, W_prim_HeI use f_He * sigma_HeI(E) (multiply by local 1 - x_e for co-ionized He I,
+        or by 1 for fixed-neutral He I).
+    """
     z_grid = kernels["z_grid"]
     I_tau_z = kernels["I_tau_z"]
     log_E0_grid = kernels["log_E0_grid"]
     spectrum = kernels["spectrum"]
-    E_em = spectrum.E_grid      # (n_E,)
-    w_E = spectrum.w_grid       # (n_E,)
-    xe_z = kernels["xe_z"]
+    E_em = spectrum.E_grid
+    w_E = spectrum.w_grid
     include_he = kernels["include_he"]
 
-    ze = np.asarray(z_em_arr, dtype=np.float64)  # (M,)
+    ze = np.asarray(z_em_arr, dtype=np.float64)
     zp1_em = 1.0 + ze
     zp1_r = 1.0 + z_rec
-    # E0[m, k] = E_em[k] / (1 + z_em[m])
-    log_E0 = np.log(E_em[None, :] / zp1_em[:, None])  # (M, n_E)
+    log_E0 = np.log(E_em[None, :] / zp1_em[:, None])
     pe = np.clip(np.searchsorted(log_E0_grid, log_E0) - 1, 0, len(log_E0_grid) - 2)
     fe = (log_E0 - log_E0_grid[pe]) / (log_E0_grid[pe + 1] - log_E0_grid[pe])
 
-    # Interpolate I_tau(z_rec, E0[m, k])
     pz_r = int(np.clip(np.searchsorted(z_grid, z_rec) - 1, 0, len(z_grid) - 2))
     fz_r = (z_rec - z_grid[pz_r]) / (z_grid[pz_r + 1] - z_grid[pz_r])
     I_r_row = (1.0 - fz_r) * I_tau_z[pz_r] + fz_r * I_tau_z[pz_r + 1]
     I_r = (1.0 - fe) * I_r_row[pe] + fe * I_r_row[pe + 1]
 
-    # Interpolate I_tau(z_em[m], E0[m, k])
     pz_e = np.clip(np.searchsorted(z_grid, ze) - 1, 0, len(z_grid) - 2)
     fz_e = (ze - z_grid[pz_e]) / (z_grid[pz_e + 1] - z_grid[pz_e])
     row_idx = pz_e[:, None]
@@ -533,21 +547,32 @@ def eval_W_exact_zem(kernels: dict, cosmo: Cosmology, z_rec: float, z_em_arr: np
     tau = np.maximum(I_e - I_r, 0.0)
     exp_mtau = np.exp(-tau)
 
-    ratio = zp1_r / zp1_em  # (M,)
+    ratio = zp1_r / zp1_em
     E_rec = ratio[:, None] * E_em[None, :]
-    xe_r = float(np.interp(z_rec, z_grid, xe_z))
     nH_r = float(cosmo.n_h(z_rec))
+    w_prim = w_E / (E_em * EV_TO_ERG)
 
-    sig_hi = (1.0 - xe_r) * sigma_hi_verner(E_rec)
+    sig_hi = sigma_hi_verner(E_rec)
     frac_hi = np.where(E_rec > E_TH_HI, (E_rec - E_TH_HI) / np.maximum(E_rec, E_TH_HI), 0.0)
-    sig_pe = sig_hi * frac_hi
-    sig_prim = sig_hi * (E_rec > E_TH_HI)
+    W_pe_HI = nH_r * ratio**2 * ((exp_mtau * sig_hi * frac_hi) @ w_E)
+    W_prim_HI = ratio * ((exp_mtau * sig_hi * (E_rec > E_TH_HI)) @ w_prim)
+
     if include_he:
         sig_he = cosmo.f_he * sigma_hei_verner(E_rec)
         frac_he = np.where(E_rec > E_TH_HEI, (E_rec - E_TH_HEI) / np.maximum(E_rec, E_TH_HEI), 0.0)
-        sig_pe = sig_pe + sig_he * frac_he
-        sig_prim = sig_prim + sig_he * (E_rec > E_TH_HEI)
+        W_pe_HeI = nH_r * ratio**2 * ((exp_mtau * sig_he * frac_he) @ w_E)
+        W_prim_HeI = ratio * ((exp_mtau * sig_he * (E_rec > E_TH_HEI)) @ w_prim)
+    else:
+        W_pe_HeI = np.zeros_like(W_pe_HI)
+        W_prim_HeI = np.zeros_like(W_prim_HI)
+    return W_pe_HI, W_prim_HI, W_pe_HeI, W_prim_HeI
 
-    W_pe = nH_r * ratio**2 * ((exp_mtau * sig_pe) @ w_E)
-    W_prim = ratio * ((exp_mtau * sig_prim) @ (w_E / (E_em * EV_TO_ERG)))
-    return W_pe, W_prim
+
+def eval_W_exact_zem(kernels: dict, cosmo: Cosmology, z_rec: float, z_em_arr: np.ndarray):
+    """Vectorized background-weighted (W_pe, W_prim) for scalar reception z_rec and array z_em_arr >= z_rec."""
+    W_pe_HI, W_prim_HI, W_pe_HeI, W_prim_HeI = eval_W_split_zem(kernels, cosmo, z_rec, z_em_arr)
+    xe_r = float(np.interp(z_rec, kernels["z_grid"], kernels["xe_z"]))
+    he_mode = kernels.get("he_mode", "neutral")
+    if he_mode == "coionized":
+        return (1.0 - xe_r) * (W_pe_HI + W_pe_HeI), (1.0 - xe_r) * (W_prim_HI + W_prim_HeI)
+    return (1.0 - xe_r) * W_pe_HI + W_pe_HeI, (1.0 - xe_r) * W_prim_HI + W_prim_HeI

@@ -6,7 +6,7 @@ Uses exact grid-Poisson placement, n_r_bin=48 quadrature, n_t=24 (checked vs 48 
 and includes N=64 -> 128 -> 256 grid convergence + direct real-space P2G (zero FFTs!).
 
 Run with:
-  OMP_NUM_THREADS=3 OPENBLAS_NUM_THREADS=3 NUMBA_NUM_THREADS=3 python3 submission/PC-001774/run_validation_fast.py
+  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 NUMBA_NUM_THREADS=2 python3 submission/run_validation_fast.py
 """
 from __future__ import annotations
 
@@ -15,9 +15,9 @@ import os
 import sys
 import time
 
-os.environ.setdefault("OMP_NUM_THREADS", "3")
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "3")
-os.environ.setdefault("NUMBA_NUM_THREADS", "3")
+os.environ.setdefault("OMP_NUM_THREADS", "2")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "2")
+os.environ.setdefault("NUMBA_NUM_THREADS", "2")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -58,19 +58,20 @@ def main() -> None:
     eps_bar = 3.0e38
     val: dict = {
         "eps_bar_erg_s_cMpc3": eps_bar,
-        "notes": "n_t=24, n_rk4=2 baseline (checked vs n_t=48, 96 and n_rk4=1, 2, 4); n_r_bin=48 throughout.",
+        "depletion_mode_primary": "coionized",
+        "notes": "Primary model uses local neutral-gas depletion with co-ionized He I (nu_HI=1-x_e, nu_HeI=f_He*(1-x_e)); H I-only local depletion (nu_HeI=f_He) bracket is also computed for breakdown and high-x_e validations. n_t=24, n_rk4=2 baseline (checked vs n_t=48, 96 and n_rk4=1, 2, 4); n_r_bin=48 throughout.",
     }
 
     m_base = CosmicDawnModel(
         cosmo, spec, z_on=35.0, z_min=14.0, T_k_init=T35, x_e_init=x35,
         n_tot_cMpc3=1.0, L_mean_erg_s=eps_bar, f_d=1.0, r_min_cMpc=0.0,
-        n_z_table=120, n_t_int=100,
+        depletion_mode="coionized", n_z_table=120, n_t_int=100,
     )
     t0 = time.time()
     pre_64_24 = _build_static_precomp(m_base, 64, 100.0, 24, 15.0, 0.0, n_r_bin=48)
-    print(f"[{time.strftime('%H:%M:%S')}] Precomp N=64, n_t=24, n_r_bin=48: {time.time()-t0:.2f}s", flush=True)
+    print(f"[{time.strftime('%H:%M:%S')}] Precomp N=64, n_t=24, coionized, n_r_bin=48: {time.time()-t0:.2f}s", flush=True)
 
-    # 1. Perturbative breakdown sweep (10 densities across 4.6 decades!)
+    # 1a. Perturbative breakdown sweep — primary (co-ionized H I + He I local depletion)
     n_list = [4.0, 1.0, 0.3, 0.1, 0.03, 0.01, 3e-3, 1e-3, 3e-4, 1e-4]
     breakdown = []
     for n_val in n_list:
@@ -79,7 +80,7 @@ def main() -> None:
         mm = CosmicDawnModel(
             cosmo, spec, z_on=35.0, z_min=14.0, T_k_init=T35, x_e_init=x35,
             n_tot_cMpc3=n_val, L_mean_erg_s=L_val, f_d=1.0, r_min_cMpc=0.0,
-            n_z_table=120, n_t_int=100,
+            depletion_mode="coionized", n_z_table=120, n_t_int=100,
         )
         n_real = 4 if n_val >= 1e-2 else 6
         sim, _ = _avg_sims(
@@ -97,13 +98,56 @@ def main() -> None:
         }
         breakdown.append(row)
         print(
-            f"  n={n_val:7.1e}: T={sim['T_mean']:6.1f}/{sim['T_bg_th']:5.1f} "
-            f"(sig/T={sim['T_std_mean']/sim['T_mean']:.3f}, med/mean={sim['T_median_mean']/sim['T_mean']:.3f}), "
-            f"TT@0.31={row['ratio_TT'][5]:.3f}, xx@0.31={row['ratio_xx'][5]:.3f}, "
-            f"rTx={sim['r_Tx_mean'][5]:.4f} ({time.time()-t1:.1f}s)",
+            f"  [coion] n={n_val:7.1e}: T={sim['T_mean']:6.1f}/{sim['T_bg_th']:5.1f} "
+            f"(sig/T={sim['T_std_mean']/sim['T_mean']:.3f}, med/mean={sim['T_median_mean']/sim['T_mean']:.3f}, xmax={sim['x_max_mean']:.4f}), "
+            f"TT@0.31/1.0=({row['ratio_TT'][5]:.3f},{row['ratio_TT'][9]:.3f}), "
+            f"xx@0.31/1.0=({row['ratio_xx'][5]:.3f},{row['ratio_xx'][9]:.3f}) ({time.time()-t1:.1f}s)",
             flush=True,
         )
     val["breakdown_density_sweep"] = breakdown
+    save_val(val)
+
+    # 1b. Perturbative breakdown sweep — He I-neutral (H I-only local depletion) sensitivity bracket
+    m_base_hi = CosmicDawnModel(
+        cosmo, spec, z_on=35.0, z_min=14.0, T_k_init=T35, x_e_init=x35,
+        n_tot_cMpc3=1.0, L_mean_erg_s=eps_bar, f_d=1.0, r_min_cMpc=0.0,
+        depletion_mode="hi_only", n_z_table=120, n_t_int=100,
+    )
+    t0h = time.time()
+    pre_64_24_hi = _build_static_precomp(m_base_hi, 64, 100.0, 24, 15.0, 0.0, n_r_bin=48)
+    print(f"[{time.strftime('%H:%M:%S')}] Precomp N=64, n_t=24, hi_only, n_r_bin=48: {time.time()-t0h:.2f}s", flush=True)
+    breakdown_hi = []
+    for n_val in n_list:
+        t1 = time.time()
+        L_val = eps_bar / n_val
+        mm = CosmicDawnModel(
+            cosmo, spec, z_on=35.0, z_min=14.0, T_k_init=T35, x_e_init=x35,
+            n_tot_cMpc3=n_val, L_mean_erg_s=L_val, f_d=1.0, r_min_cMpc=0.0,
+            depletion_mode="hi_only", n_z_table=120, n_t_int=100,
+        )
+        n_real = 4 if n_val >= 1e-2 else 6
+        sim, _ = _avg_sims(
+            mm, 64, 100.0, 24, 15.0, n_real=n_real, n_bins=12, n_rk4=2,
+            base_seed=1000 + int(100 * abs(np.log10(n_val))), pre=pre_64_24_hi, n_r_bin=48,
+        )
+        th = mm.compute_shot_noise_spectra(np.array(sim["k_cMpc"]), z_obs=15.0, n_t_sub=140, n_r_log=96, n_r_lin=96)
+        row = {
+            "n_cMpc3": n_val, "L_erg_s": L_val, "n_real": n_real, "sim": sim,
+            "th_P_TT": th["P_TT"].tolist(), "th_P_xx": th["P_xx"].tolist(),
+            "th_P_Tx": th["P_Tx"].tolist(), "th_r_Tx": th["r_Tx"].tolist(),
+            "ratio_TT": (np.array(sim["P_TT_mean"]) / th["P_TT"]).tolist(),
+            "ratio_xx": (np.array(sim["P_xx_mean"]) / th["P_xx"]).tolist(),
+            "ratio_Tx": (np.array(sim["P_Tx_mean"]) / th["P_Tx"]).tolist(),
+        }
+        breakdown_hi.append(row)
+        print(
+            f"  [hi_on] n={n_val:7.1e}: T={sim['T_mean']:6.1f}/{sim['T_bg_th']:5.1f} "
+            f"(sig/T={sim['T_std_mean']/sim['T_mean']:.3f}, xmax={sim['x_max_mean']:.4f}), "
+            f"TT@0.31/1.0=({row['ratio_TT'][5]:.3f},{row['ratio_TT'][9]:.3f}), "
+            f"xx@0.31/1.0=({row['ratio_xx'][5]:.3f},{row['ratio_xx'][9]:.3f}) ({time.time()-t1:.1f}s)",
+            flush=True,
+        )
+    val["breakdown_density_sweep_hi_only"] = breakdown_hi
     save_val(val)
 
     # 2. Duty cycle, lognormal L, high-x_e validations
@@ -142,18 +186,56 @@ def main() -> None:
     m_hx = CosmicDawnModel(
         cosmo, spec, z_on=35.0, z_min=11.5, T_k_init=T35, x_e_init=x35,
         n_tot_cMpc3=1.0, L_mean_erg_s=1.0e40, f_d=1.0, r_min_cMpc=0.0,
-        n_z_table=140, n_t_int=120,
+        depletion_mode="coionized", n_z_table=140, n_t_int=120,
     )
     pre_hx = _build_static_precomp(m_hx, 64, 100.0, 24, 12.0, 0.0, n_r_bin=48)
     sim_hx, _ = _avg_sims(m_hx, 64, 100.0, 24, 12.0, n_real=2, n_bins=12, n_rk4=2, base_seed=2300, pre=pre_hx, n_r_bin=48)
     th_hx = m_hx.compute_shot_noise_spectra(np.array(sim_hx["k_cMpc"]), z_obs=12.0, n_t_sub=160, n_r_log=96, n_r_lin=96)
     val["high_xe_validation"] = {
-        "n_tot_cMpc3": 1.0, "L_mean_erg_s": 1.0e40, "z_obs": 12.0, "sim": sim_hx,
+        "depletion_mode": "coionized", "n_tot_cMpc3": 1.0, "L_mean_erg_s": 1.0e40, "z_obs": 12.0, "sim": sim_hx,
         "th_P_TT": th_hx["P_TT"].tolist(), "th_P_xx": th_hx["P_xx"].tolist(), "th_r_Tx": th_hx["r_Tx"].tolist(),
         "ratio_TT": (np.array(sim_hx["P_TT_mean"]) / th_hx["P_TT"]).tolist(),
         "ratio_xx": (np.array(sim_hx["P_xx_mean"]) / th_hx["P_xx"]).tolist(),
     }
-    print(f"  High-xe z=12 (x={sim_hx['x_mean']:.3f}): TT@0.31={val['high_xe_validation']['ratio_TT'][5]:.3f}, xx@0.31={val['high_xe_validation']['ratio_xx'][5]:.3f}", flush=True)
+    print(f"  High-xe z=12 coion (x={sim_hx['x_mean']:.4f}): TT@0.31/0.56/1.0=({val['high_xe_validation']['ratio_TT'][5]:.3f},{val['high_xe_validation']['ratio_TT'][7]:.3f},{val['high_xe_validation']['ratio_TT'][9]:.3f}), "
+          f"xx=({val['high_xe_validation']['ratio_xx'][5]:.3f},{val['high_xe_validation']['ratio_xx'][7]:.3f},{val['high_xe_validation']['ratio_xx'][9]:.3f})", flush=True)
+
+    # Also validate H I-only at x_e=0.13 and BOTH coionized/hi_only/none at x_e=0.44 (linear dense regime n=100, N=32, n_t=48)!
+    m_hx_hi = CosmicDawnModel(
+        cosmo, spec, z_on=35.0, z_min=11.5, T_k_init=T35, x_e_init=x35,
+        n_tot_cMpc3=1.0, L_mean_erg_s=1.0e40, f_d=1.0, r_min_cMpc=0.0,
+        depletion_mode="hi_only", n_z_table=140, n_t_int=120,
+    )
+    pre_hx_hi = _build_static_precomp(m_hx_hi, 64, 100.0, 24, 12.0, 0.0, n_r_bin=48)
+    sim_hx_hi, _ = _avg_sims(m_hx_hi, 64, 100.0, 24, 12.0, n_real=2, n_bins=12, n_rk4=2, base_seed=2300, pre=pre_hx_hi, n_r_bin=48)
+    th_hx_hi = m_hx_hi.compute_shot_noise_spectra(np.array(sim_hx_hi["k_cMpc"]), z_obs=12.0, n_t_sub=160, n_r_log=96, n_r_lin=96)
+    val["high_xe_validation_hi_only"] = {
+        "depletion_mode": "hi_only", "n_tot_cMpc3": 1.0, "L_mean_erg_s": 1.0e40, "z_obs": 12.0, "sim": sim_hx_hi,
+        "th_P_TT": th_hx_hi["P_TT"].tolist(), "th_P_xx": th_hx_hi["P_xx"].tolist(), "th_r_Tx": th_hx_hi["r_Tx"].tolist(),
+        "ratio_TT": (np.array(sim_hx_hi["P_TT_mean"]) / th_hx_hi["P_TT"]).tolist(),
+        "ratio_xx": (np.array(sim_hx_hi["P_xx_mean"]) / th_hx_hi["P_xx"]).tolist(),
+    }
+    print(f"  High-xe z=12 hi_only (x={sim_hx_hi['x_mean']:.4f}): TT@0.31/0.56/1.0=({val['high_xe_validation_hi_only']['ratio_TT'][5]:.3f},{val['high_xe_validation_hi_only']['ratio_TT'][7]:.3f},{val['high_xe_validation_hi_only']['ratio_TT'][9]:.3f})", flush=True)
+
+    spec_euv = XRaySpectrum(E_min=50.0, E_max=500.0, alpha_x=2.5, n_E=64)
+    val_044 = {}
+    for dmode in ["coionized", "hi_only", "none"]:
+        m044 = CosmicDawnModel(
+            cosmo, spec_euv, z_on=35.0, z_min=11.5, T_k_init=T35, x_e_init=x35,
+            n_tot_cMpc3=100.0, L_mean_erg_s=3.0e38, f_d=1.0, r_min_cMpc=0.0,
+            depletion_mode=dmode, n_z_table=140, n_t_int=120,
+        )
+        pre044 = _build_static_precomp(m044, 32, 100.0, 48, 12.0, 0.0, n_r_bin=48)
+        sim044, _ = _avg_sims(m044, 32, 100.0, 48, 12.0, n_real=4, n_bins=8, n_rk4=2, base_seed=2400, pre=pre044, n_r_bin=48)
+        th044 = m044.compute_shot_noise_spectra(np.array(sim044["k_cMpc"]), z_obs=12.0, n_t_sub=160, n_r_log=96, n_r_lin=96)
+        val_044[dmode] = {
+            "sim": sim044, "th_P_TT": th044["P_TT"].tolist(), "th_P_xx": th044["P_xx"].tolist(),
+            "ratio_TT": (np.array(sim044["P_TT_mean"]) / th044["P_TT"]).tolist(),
+            "ratio_xx": (np.array(sim044["P_xx_mean"]) / th044["P_xx"]).tolist(),
+        }
+        print(f"  Soft EUV+X x_e=0.44 3D check ({dmode:9s}, N=32, n_t=48, 4 reals): T={sim044['T_mean']:.0f}/{th044['T_bg']:.0f}, x={sim044['x_mean']:.4f}/{th044['x_bg']:.4f}, "
+              f"TT/own@k0.31={val_044[dmode]['ratio_TT'][4]:.4f}, xx/own={val_044[dmode]['ratio_xx'][4]:.4f}", flush=True)
+    val["high_xe_044_linear_3d_check"] = val_044
     save_val(val)
 
     # 3. Direct real-space P2G (ZERO FFTs, ZERO j_0!) — run BEFORE N=256 so it's safely checkpointed!
@@ -265,6 +347,46 @@ def main() -> None:
         save_val(val)
 
     val["delta_tau_check"] = run_delta_tau_check(cosmo, spec, T35, x35)
+    # Time-step (n_t=48) and cell-resolution (N=128, dx=0.78 cMpc) breakdown sensitivity checks
+    res_dt: dict = {"n_1e4_nt48": {}, "N128_breakdown_coionized": {}}
+    for dmode in ["coionized", "hi_only"]:
+        t1 = time.time()
+        mm = CosmicDawnModel(cosmo, spec, z_on=35.0, z_min=14.0, T_k_init=T35, x_e_init=x35,
+                             n_tot_cMpc3=1.0e-4, L_mean_erg_s=eps_bar / 1.0e-4, f_d=1.0, r_min_cMpc=0.0,
+                             depletion_mode=dmode, n_z_table=120, n_t_int=100)
+        pre48 = _build_static_precomp(mm, 64, 100.0, 48, 15.0, 0.0, n_r_bin=48)
+        sim48, _ = _avg_sims(mm, 64, 100.0, 48, 15.0, n_real=4, n_bins=12, n_rk4=2, base_seed=1400, pre=pre48, n_r_bin=48)
+        th48 = mm.compute_shot_noise_spectra(np.array(sim48["k_cMpc"]), z_obs=15.0, n_t_sub=140, n_r_log=96, n_r_lin=96)
+        rTT48 = (np.array(sim48["P_TT_mean"]) / th48["P_TT"]).tolist()
+        rxx48 = (np.array(sim48["P_xx_mean"]) / th48["P_xx"]).tolist()
+        res_dt["n_1e4_nt48"][dmode] = {
+            "N": 64, "n_t": 48, "n_real": 4, "wall_s": round(time.time() - t1, 1),
+            "T_mean": sim48["T_mean"], "x_max_mean": sim48["x_max_mean"],
+            "sigT_over_T": sim48["T_std_mean"] / sim48["T_mean"],
+            "k_cMpc": sim48["k_cMpc"], "ratio_TT": rTT48, "ratio_xx": rxx48,
+            "TT_k031": rTT48[5], "xx_k031": rxx48[5], "TT_k100": rTT48[9], "xx_k100": rxx48[9],
+        }
+    pre128_bd = _build_static_precomp(m_base, 128, 100.0, 24, 15.0, 0.0, n_r_bin=48)
+    for n_v, tag in [(3.0e-2, "n3e-2"), (1.0e-4, "n1e-4")]:
+        t1 = time.time()
+        mm = CosmicDawnModel(cosmo, spec, z_on=35.0, z_min=14.0, T_k_init=T35, x_e_init=x35,
+                             n_tot_cMpc3=n_v, L_mean_erg_s=eps_bar / n_v, f_d=1.0, r_min_cMpc=0.0,
+                             depletion_mode="coionized", n_z_table=120, n_t_int=100)
+        sim128, _ = _avg_sims(mm, 128, 100.0, 24, 15.0, n_real=2, n_bins=12, n_rk4=2,
+                              base_seed=1000 + int(100 * abs(np.log10(n_v))), pre=pre128_bd, n_r_bin=48)
+        ks128 = np.array(sim128["k_cMpc"])
+        th128 = mm.compute_shot_noise_spectra(ks128, z_obs=15.0, n_t_sub=140, n_r_log=96, n_r_lin=96)
+        rTT128 = np.array(sim128["P_TT_mean"]) / th128["P_TT"]
+        rxx128 = np.array(sim128["P_xx_mean"]) / th128["P_xx"]
+        res_dt["N128_breakdown_coionized"][tag] = {
+            "n_cMpc3": n_v, "N": 128, "dx_cMpc": 100.0 / 128.0, "n_t": 24, "n_real": 2,
+            "wall_s": round(time.time() - t1, 1), "T_mean": sim128["T_mean"], "x_max_mean": sim128["x_max_mean"],
+            "sigT_over_T": sim128["T_std_mean"] / sim128["T_mean"], "sigx_over_x": sim128["x_std_mean"] / sim128["x_mean"],
+            "TT_k031": float(np.interp(0.311, ks128, rTT128)), "xx_k031": float(np.interp(0.311, ks128, rxx128)),
+            "TT_k100": float(np.interp(1.000, ks128, rTT128)), "xx_k100": float(np.interp(1.000, ks128, rxx128)),
+            "k_cMpc": ks128.tolist(), "ratio_TT": rTT128.tolist(), "ratio_xx": rxx128.tolist(),
+        }
+    val["breakdown_resolution_and_dt_check"] = res_dt
     save_val(val)
 
     # 5. Regenerate all 4 figures using saved theory files + new val

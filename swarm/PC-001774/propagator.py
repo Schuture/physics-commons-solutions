@@ -22,6 +22,7 @@ from atomic_cosmo import (
     deposition_fractions_svs,
     eval_W_exact,
     eval_W_exact_zem,
+    eval_W_split_zem,
 )
 
 
@@ -149,6 +150,8 @@ class CosmicDawnModel:
         emissivity_growth_fn=None,      # optional deterministic g(z) with g(z_on)=1 (e.g. SFRD rise)
         dep_mode: str = "svs",          # 'svs' or 'const'
         include_he: bool = True,
+        depletion_mode: str = "coionized",  # 'coionized', 'hi_only', or 'none'
+        include_depletion_in_A: bool | None = None,
         include_recomb: bool = True,
         include_compton: bool = True,
         include_x_feedback_in_A: bool = True,
@@ -158,6 +161,8 @@ class CosmicDawnModel:
         n_z_table: int = 160,
         n_t_int: int = 160,
     ) -> None:
+        if depletion_mode not in ("coionized", "hi_only", "none"):
+            raise ValueError(f"Unknown depletion_mode: {depletion_mode}")
         self.cosmo = cosmo
         self.spectrum = spectrum
         self.z_on = z_on
@@ -176,6 +181,9 @@ class CosmicDawnModel:
         self.g_fn = emissivity_growth_fn if emissivity_growth_fn is not None else (lambda z: np.ones_like(z, dtype=np.float64))
         self.dep_mode = dep_mode
         self.include_he = include_he
+        self.depletion_mode = depletion_mode
+        self.he_mode = "coionized" if depletion_mode == "coionized" else "neutral"
+        self.include_depletion_in_A = (depletion_mode != "none") if include_depletion_in_A is None else include_depletion_in_A
         self.include_recomb = include_recomb
         self.include_compton = include_compton
         self.include_x_feedback_in_A = include_x_feedback_in_A
@@ -192,33 +200,38 @@ class CosmicDawnModel:
         # Ascending z grid for optical depth & kernel table
         self.z_asc = np.linspace(z_min, z_on, n_z_table)
 
-        # Solve background (T_k, x_e) self-consistently with 1 Picard iteration for (1 - x_e) in tau
-        # Wait: for x_e << 1, 2 Picard iterations converge to < 1e-6!
+        # Solve background (T_k, x_e) and mean optical depth tau self-consistently via Picard iteration
+        x_prev = np.full(len(self.z_asc), x_e_init, dtype=np.float64)
         x_e_guess = lambda z: np.full_like(np.asarray(z, dtype=np.float64), x_e_init)
-        for _ in range(2):
+        for it in range(10):
             self.kernels = build_optical_depth_and_kernels(
-                cosmo, spectrum, self.z_asc, x_e_guess, include_he=include_he
+                cosmo, spectrum, self.z_asc, x_e_guess, include_he=include_he, he_mode=self.he_mode
             )
             self._compute_mean_deposition()
             self._solve_background()
+            x_new = np.clip(self.bg_sol.sol(cosmo.t_of_z(self.z_asc))[1], 0.0, 1.0 - 1e-12)
             x_e_guess = lambda z, sol=self.bg_sol: np.clip(
                 sol.sol(cosmo.t_of_z(np.clip(z, z_min, z_on)))[1], 0.0, 1.0 - 1e-12
             )
+            if it >= 1 and float(np.max(np.abs(x_new - x_prev))) < 1.0e-8:
+                break
+            x_prev = x_new
         # Compute 2x2 fundamental matrix Phi(t) along self.t_grid
         self._solve_fundamental_matrix()
 
     def _compute_mean_deposition(self) -> None:
-        """Compute exact homogeneous background eps_pe_bar(t) and nprim_bar(t)/n_H(t).
+        """Compute exact homogeneous background per-unit-neutral-fraction & total rates.
 
-        Uses a fine composite log+linear radial grid with eval_W_exact_zem so the sharp
-        soft-X-ray R -> 0 exponential peak is integrated to < 1e-4 precision (NOT coarse z_asc)!
-        eps_pe_bar(z') = n_tot * f_d * <L> * (1+z')^2 * int_{r_min}^{R_max} dR g(z_e(R)) W_pe(z', z_e(R)).
+        Uses a fine composite log+linear radial grid with eval_W_split_zem so the sharp
+        soft-X-ray R -> 0 exponential peak is integrated to < 1e-4 precision.
         """
         z_asc = self.z_asc
         n_z = len(z_asc)
         chi_asc = self.cosmo.chi_of_z(z_asc)
-        eps_pe_asc = np.zeros(n_z)
-        nprim_asc = np.zeros(n_z)
+        eps_pe_HI_asc = np.zeros(n_z)
+        nprim_HI_asc = np.zeros(n_z)
+        eps_pe_He_asc = np.zeros(n_z)
+        nprim_He_asc = np.zeros(n_z)
         pref = self.n_tot_cm3 * self.f_d * self.L_mean
         r_min_cm = self.r_min_cm
         r_lo_log = max(r_min_cm, 1.0e-5 * MPC_TO_CM)
@@ -245,14 +258,62 @@ class CosmicDawnModel:
                 R_q = np.concatenate((r1, r2))
             z_em = np.clip(self.cosmo.z_of_chi(chi_obs + R_q), z_obs, self.z_on)
             g_em = self.g_fn(z_em)
-            wpe_q, wpr_q = eval_W_exact_zem(self.kernels, self.cosmo, z_obs, z_em)
-            eps_pe_asc[i] = pref * zp1_obs**2 * np.trapezoid(wpe_q * g_em, R_q)
-            nprim_asc[i] = pref * zp1_obs**2 * np.trapezoid(wpr_q * g_em, R_q)
+            wpeH, wprH, wpeHe, wprHe = eval_W_split_zem(self.kernels, self.cosmo, z_obs, z_em)
+            fac = pref * zp1_obs**2
+            eps_pe_HI_asc[i] = fac * np.trapezoid(wpeH * g_em, R_q)
+            nprim_HI_asc[i] = fac * np.trapezoid(wprH * g_em, R_q)
+            eps_pe_He_asc[i] = fac * np.trapezoid(wpeHe * g_em, R_q)
+            nprim_He_asc[i] = fac * np.trapezoid(wprHe * g_em, R_q)
 
+        xe_z = self.kernels["xe_z"]
+        if self.he_mode == "coionized":
+            eps_pe_asc = (1.0 - xe_z) * (eps_pe_HI_asc + eps_pe_He_asc)
+            nprim_asc = (1.0 - xe_z) * (nprim_HI_asc + nprim_He_asc)
+        else:
+            eps_pe_asc = (1.0 - xe_z) * eps_pe_HI_asc + eps_pe_He_asc
+            nprim_asc = (1.0 - xe_z) * nprim_HI_asc + nprim_He_asc
+
+        self.eps_pe_HI_asc = eps_pe_HI_asc
+        self.nprim_HI_asc = nprim_HI_asc
+        self.eps_pe_He_asc = eps_pe_He_asc
+        self.nprim_He_asc = nprim_He_asc
         self.eps_pe_asc = eps_pe_asc
         self.nprim_asc = nprim_asc
+        self._eps_pe_HI_of_z = interp1d(z_asc, eps_pe_HI_asc, kind="linear", bounds_error=False, fill_value=0.0)
+        self._nprim_HI_of_z = interp1d(z_asc, nprim_HI_asc, kind="linear", bounds_error=False, fill_value=0.0)
+        self._eps_pe_He_of_z = interp1d(z_asc, eps_pe_He_asc, kind="linear", bounds_error=False, fill_value=0.0)
+        self._nprim_He_of_z = interp1d(z_asc, nprim_He_asc, kind="linear", bounds_error=False, fill_value=0.0)
         self._eps_pe_of_z = interp1d(z_asc, eps_pe_asc, kind="linear", bounds_error=False, fill_value=0.0)
         self._nprim_of_z = interp1d(z_asc, nprim_asc, kind="linear", bounds_error=False, fill_value=0.0)
+
+    def bg_depletion_derivs(self, z: float):
+        """Return (d eps_pe / d x_e, d (dot_n_prim/n_H) / d x_e) from local neutral-gas depletion."""
+        if (not self.include_depletion_in_A) or self.depletion_mode == "none":
+            return 0.0, 0.0
+        epH = float(self._eps_pe_HI_of_z(z))
+        prH = float(self._nprim_HI_of_z(z))
+        if self.depletion_mode == "coionized":
+            epHe = float(self._eps_pe_He_of_z(z))
+            prHe = float(self._nprim_He_of_z(z))
+            return -(epH + epHe), -(prH + prHe)
+        return -epH, -prH
+
+    def absorbed_rates_from_rad(self, x_e: float, epH: float, prH: float, epHe: float, prHe: float):
+        """Convert radiation-only (per-unit-neutral-fraction) H I / He I rates to local absorbed rates."""
+        if self.depletion_mode == "coionized":
+            return (1.0 - x_e) * (epH + epHe), (1.0 - x_e) * (prH + prHe)
+        return (1.0 - x_e) * epH + epHe, (1.0 - x_e) * prH + prHe
+
+    def rhs_full_rad(self, t: float, T_k: float, x_e: float, epH: float, prH: float, epHe: float, prHe: float):
+        """Exact nonlinear RHS with local neutral-gas depletion applied to radiation rates."""
+        if self.depletion_mode == "none":
+            z = float(self.cosmo.z_of_t(t))
+            xb = float(np.interp(z, self.z_asc, self.kernels["xe_z"]))
+            ep = (1.0 - xb) * epH + epHe
+            pr = (1.0 - xb) * prH + prHe
+        else:
+            ep, pr = self.absorbed_rates_from_rad(x_e, epH, prH, epHe, prHe)
+        return self.rhs_full(t, T_k, x_e, ep, pr)
 
     def rhs_full(self, t: float, T_k: float, x_e: float, eps_pe: float, nprim: float):
         """Exact nonlinear RHS (dT_k/dt, dx_e/dt) used by both background & 3D sims."""
@@ -277,8 +338,21 @@ class CosmicDawnModel:
         dT_dt = -2.0 * Hz * T_k + heat + comp + mu_term
         return dT_dt, dxe_dt
 
-    def jacobian_AB(self, t: float, T_k: float, x_e: float, eps_pe: float, nprim: float):
-        """Exact analytic 2x2 matrices A = dF/dy and B = dF/dq, y=(T_k, x_e), q=(eps_pe, nprim)."""
+    def jacobian_AB(
+        self,
+        t: float,
+        T_k: float,
+        x_e: float,
+        eps_pe: float,
+        nprim: float,
+        deps_dxe: float | None = None,
+        dnprim_dxe: float | None = None,
+    ):
+        """Exact analytic 2x2 matrices A = dF/dy|_{q_rad} and B = dF/dq_ext, y=(T_k, x_e).
+
+        Includes the local neutral-gas depletion feedback B @ (dq/dx_e)_bg in column 1 of A
+        whenever self.include_depletion_in_A is True and self.depletion_mode != 'none'.
+        """
         z = float(self.cosmo.z_of_t(t))
         Hz = float(self.cosmo.H(z))
         nH = float(self.cosmo.n_h(z))
@@ -333,14 +407,32 @@ class CosmicDawnModel:
 
         A = np.array([[A_TT, A_Tx], [A_xT, A_xx]], dtype=np.float64)
         B = np.array([[B_T_pe, B_T_pr], [B_x_pe, B_x_pr]], dtype=np.float64)
+
+        if deps_dxe is None and dnprim_dxe is None:
+            deps_dxe, dnprim_dxe = self.bg_depletion_derivs(z)
+        else:
+            deps_dxe = 0.0 if deps_dxe is None else float(deps_dxe)
+            dnprim_dxe = 0.0 if dnprim_dxe is None else float(dnprim_dxe)
+        if deps_dxe != 0.0 or dnprim_dxe != 0.0:
+            A[0, 1] += B[0, 0] * deps_dxe + B[0, 1] * dnprim_dxe
+            A[1, 1] += B[1, 0] * deps_dxe + B[1, 1] * dnprim_dxe
         return A, B
 
     def _solve_background(self) -> None:
         def rhs(t, y):
             z = float(self.cosmo.z_of_t(t))
-            ep = float(self._eps_pe_of_z(z))
-            np_ = float(self._nprim_of_z(z))
-            dT, dx = self.rhs_full(t, max(y[0], 1e-2), np.clip(y[1], 1e-12, 1.0 - 1e-12), ep, np_)
+            T = max(y[0], 1e-2)
+            x = np.clip(y[1], 1e-12, 1.0 - 1e-12)
+            if self.depletion_mode == "none":
+                ep = float(self._eps_pe_of_z(z))
+                np_ = float(self._nprim_of_z(z))
+                dT, dx = self.rhs_full(t, T, x, ep, np_)
+            else:
+                dT, dx = self.rhs_full_rad(
+                    t, T, x,
+                    float(self._eps_pe_HI_of_z(z)), float(self._nprim_HI_of_z(z)),
+                    float(self._eps_pe_He_of_z(z)), float(self._nprim_He_of_z(z)),
+                )
             return [dT, dx]
 
         sol = solve_ivp(
@@ -367,11 +459,18 @@ class CosmicDawnModel:
         def rhs(t, flat_phi):
             Phi = flat_phi.reshape(2, 2)
             T_b, x_b = self.bg_sol.sol(t)
+            T_b = max(float(T_b), 1e-2)
+            x_b = float(np.clip(x_b, 1e-12, 1.0 - 1e-12))
             z = float(self.cosmo.z_of_t(t))
-            A, _ = self.jacobian_AB(
-                t, max(T_b, 1e-2), np.clip(x_b, 1e-12, 1.0 - 1e-12),
-                float(self._eps_pe_of_z(z)), float(self._nprim_of_z(z)),
-            )
+            if self.depletion_mode == "none":
+                ep, np_ = float(self._eps_pe_of_z(z)), float(self._nprim_of_z(z))
+            else:
+                ep, np_ = self.absorbed_rates_from_rad(
+                    x_b,
+                    float(self._eps_pe_HI_of_z(z)), float(self._nprim_HI_of_z(z)),
+                    float(self._eps_pe_He_of_z(z)), float(self._nprim_He_of_z(z)),
+                )
+            A, _ = self.jacobian_AB(t, T_b, x_b, ep, np_)
             A_sc = S_inv @ A @ S_mat
             return (A_sc @ Phi).ravel()
 

@@ -21,6 +21,7 @@ from atomic_cosmo import (
     MPC_TO_CM,
     alpha_B_hui_gnedin,
     eval_W_exact_zem,
+    eval_W_split_zem,
 )
 from propagator import CosmicDawnModel, filon_j0_integral
 
@@ -55,6 +56,9 @@ def rk4_step_grid(
     x_grid: np.ndarray,
     eps_pe: np.ndarray,
     nprim: np.ndarray,
+    eps_pe_he: np.ndarray,
+    nprim_he: np.ndarray,
+    depl_code: int,
     t0: float,
     dt: float,
     n_sub: int,
@@ -76,7 +80,15 @@ def rk4_step_grid(
     include_compton: bool,
     include_mu: bool,
 ):
-    """Advance flattened (T_k, x_e) arrays by dt using n_sub RK4 substeps in parallel."""
+    """Advance flattened (T_k, x_e) arrays by dt using n_sub RK4 substeps in parallel.
+
+    depl_code:
+      0 ('none')     : eps_pe, nprim are already background-weighted absorbed rates.
+      1 ('hi_only')  : eps_pe, nprim are H I per-neutral-fraction rates; eps_pe_he, nprim_he are neutral He I rates;
+                       local absorbed rate = (1 - x) * rate_HI + rate_HeI.
+      2 ('coionized'): eps_pe, nprim are total (H I + He I) per-neutral-fraction rates;
+                       local absorbed rate = (1 - x) * rate_tot.
+    """
     n_cells = T_grid.size
     h = dt / n_sub
     E_ion_erg = E_TH_HI * EV_TO_ERG
@@ -85,12 +97,22 @@ def rk4_step_grid(
     for idx in prange(n_cells):
         T = T_grid[idx]
         x = x_grid[idx]
-        ep = eps_pe[idx]
-        pr = nprim[idx]
-        if ep < 0.0:
-            ep = 0.0
-        if pr < 0.0:
-            pr = 0.0
+        e1 = eps_pe[idx]
+        p1 = nprim[idx]
+        if e1 < 0.0:
+            e1 = 0.0
+        if p1 < 0.0:
+            p1 = 0.0
+        if depl_code == 1:
+            e2 = eps_pe_he[idx]
+            p2 = nprim_he[idx]
+            if e2 < 0.0:
+                e2 = 0.0
+            if p2 < 0.0:
+                p2 = 0.0
+        else:
+            e2 = 0.0
+            p2 = 0.0
 
         for s in range(n_sub):
             # Linear interpolation of background functions across [t0, t0+dt]
@@ -103,6 +125,15 @@ def rk4_step_grid(
             nH = nH0_z + u0 * (nH1_z - nH0_z)
             Tg = Tg0 + u0 * (Tg1 - Tg0)
             pC = prefC0 + u0 * (prefC1 - prefC0)
+            if depl_code == 2:
+                ep = (1.0 - x) * e1
+                pr = (1.0 - x) * p1
+            elif depl_code == 1:
+                ep = (1.0 - x) * e1 + e2
+                pr = (1.0 - x) * p1 + p2
+            else:
+                ep = e1
+                pr = p1
             fh, fi = _dep_fracs_scalar(x, const_mode, fh_c, fi_c)
             rec = (_alpha_B_scalar(T) * nH * x * x) if include_recomb else 0.0
             dx1 = pr + (fi / (nH * E_ion_erg)) * ep - rec
@@ -123,6 +154,15 @@ def rk4_step_grid(
             nH = nH0_z + um * (nH1_z - nH0_z)
             Tg = Tg0 + um * (Tg1 - Tg0)
             pC = prefC0 + um * (prefC1 - prefC0)
+            if depl_code == 2:
+                ep = (1.0 - x2) * e1
+                pr = (1.0 - x2) * p1
+            elif depl_code == 1:
+                ep = (1.0 - x2) * e1 + e2
+                pr = (1.0 - x2) * p1 + p2
+            else:
+                ep = e1
+                pr = p1
             fh, fi = _dep_fracs_scalar(x2, const_mode, fh_c, fi_c)
             rec = (_alpha_B_scalar(T2) * nH * x2 * x2) if include_recomb else 0.0
             dx2 = pr + (fi / (nH * E_ion_erg)) * ep - rec
@@ -139,6 +179,15 @@ def rk4_step_grid(
                 x3 = 1.0e-12
             elif x3 > 1.0 - 1.0e-12:
                 x3 = 1.0 - 1.0e-12
+            if depl_code == 2:
+                ep = (1.0 - x3) * e1
+                pr = (1.0 - x3) * p1
+            elif depl_code == 1:
+                ep = (1.0 - x3) * e1 + e2
+                pr = (1.0 - x3) * p1 + p2
+            else:
+                ep = e1
+                pr = p1
             fh, fi = _dep_fracs_scalar(x3, const_mode, fh_c, fi_c)
             rec = (_alpha_B_scalar(T3) * nH * x3 * x3) if include_recomb else 0.0
             dx3 = pr + (fi / (nH * E_ion_erg)) * ep - rec
@@ -155,10 +204,19 @@ def rk4_step_grid(
                 x4 = 1.0e-12
             elif x4 > 1.0 - 1.0e-12:
                 x4 = 1.0 - 1.0e-12
-            Hz = H1_z
-            nH = nH1_z
-            Tg = Tg1
-            pC = prefC1
+            Hz = H0_z + u1 * (H1_z - H0_z)
+            nH = nH0_z + u1 * (nH1_z - nH0_z)
+            Tg = Tg0 + u1 * (Tg1 - Tg0)
+            pC = prefC0 + u1 * (prefC1 - prefC0)
+            if depl_code == 2:
+                ep = (1.0 - x4) * e1
+                pr = (1.0 - x4) * p1
+            elif depl_code == 1:
+                ep = (1.0 - x4) * e1 + e2
+                pr = (1.0 - x4) * p1 + p2
+            else:
+                ep = e1
+                pr = p1
             fh, fi = _dep_fracs_scalar(x4, const_mode, fh_c, fi_c)
             rec = (_alpha_B_scalar(T4) * nH * x4 * x4) if include_recomb else 0.0
             dx4 = pr + (fi / (nH * E_ion_erg)) * ep - rec
@@ -241,17 +299,20 @@ def precompute_shell_kernels_k(
     n_k = len(k_cm)
     r_min_cm = r_min_cMpc * MPC_TO_CM
     r_lo_log = max(r_min_cm, 1.0e-5 * MPC_TO_CM)
+    depl_mode = getattr(model, "depletion_mode", "none")
 
-    # Store compactly as list of arrays K_pe[n] shape (n, n_k)
-    # Wait: total entries n_t*(n_t-1)/2 * n_k: for n_t=48, n_k~400 -> 0.45M floats = 3.6 MB!
     K_pe = [None] * n_t
     K_pr = [None] * n_t
     for n in range(1, n_t):
         zn = float(z_grid[n])
         chi_n = float(chi_grid[n])
         zp1_n2 = (1.0 + zn) ** 2
-        kp = np.zeros((n, n_k), dtype=np.float64)
-        kr = np.zeros((n, n_k), dtype=np.float64)
+        if depl_mode == "hi_only":
+            kp = np.zeros((n, n_k, 2), dtype=np.float64)
+            kr = np.zeros((n, n_k, 2), dtype=np.float64)
+        else:
+            kp = np.zeros((n, n_k), dtype=np.float64)
+            kr = np.zeros((n, n_k), dtype=np.float64)
         for m in range(n):
             R_lo = float(chi_grid[m + 1] - chi_n)
             R_hi = float(chi_grid[m] - chi_n)
@@ -265,13 +326,34 @@ def precompute_shell_kernels_k(
             else:
                 R_q = np.linspace(a_R, R_hi, n_r_bin)
             z_e = np.clip(cosmo.z_of_chi(chi_n + R_q), zn, model.z_on)
-            # Evaluate W_pe(z_n, z_e) vectorized: swap role? eval_W_exact takes array z_rec, scalar z_em;
-            # call at representative or small loop (n_r_bin is small; even cleaner: exact midpoint or 8-pt GL!)
             g_e = model.g_fn(z_e)
-            wpe_q, wpr_q = eval_W_exact_zem(model.kernels, cosmo, zn, z_e)
-            res = filon_j0_integral(R_q, np.column_stack((zp1_n2 * g_e * wpe_q, zp1_n2 * g_e * wpr_q)), k_cm)
-            kp[m] = res[:, 0]
-            kr[m] = res[:, 1]
+            if depl_mode == "hi_only":
+                wpeH, wprH, wpeHe, wprHe = eval_W_split_zem(model.kernels, cosmo, zn, z_e)
+                fac = zp1_n2 * g_e
+                res = filon_j0_integral(
+                    R_q,
+                    np.column_stack((fac * wpeH, fac * wprH, fac * wpeHe, fac * wprHe)),
+                    k_cm,
+                )
+                kp[m, :, 0] = res[:, 0]
+                kr[m, :, 0] = res[:, 1]
+                kp[m, :, 1] = res[:, 2]
+                kr[m, :, 1] = res[:, 3]
+            elif depl_mode == "coionized":
+                wpeH, wprH, wpeHe, wprHe = eval_W_split_zem(model.kernels, cosmo, zn, z_e)
+                fac = zp1_n2 * g_e
+                res = filon_j0_integral(
+                    R_q,
+                    np.column_stack((fac * (wpeH + wpeHe), fac * (wprH + wprHe))),
+                    k_cm,
+                )
+                kp[m] = res[:, 0]
+                kr[m] = res[:, 1]
+            else:
+                wpe_q, wpr_q = eval_W_exact_zem(model.kernels, cosmo, zn, z_e)
+                res = filon_j0_integral(R_q, np.column_stack((zp1_n2 * g_e * wpe_q, zp1_n2 * g_e * wpr_q)), k_cm)
+                kp[m] = res[:, 0]
+                kr[m] = res[:, 1]
         K_pe[n] = kp
         K_pr[n] = kr
     return K_pe, K_pr
@@ -445,7 +527,10 @@ def run_fft_shell_simulation(
     eps_pe_box_means = np.zeros(n_t)
     nprim_box_means = np.zeros(n_t)
 
-    # Also test fast cell-level sum for high-density non-static? Keep explicit source loop when f_d < 1.
+    depl_mode = getattr(model, "depletion_mode", "none")
+    depl_code = 2 if depl_mode == "coionized" else (1 if depl_mode == "hi_only" else 0)
+    dummy_he = np.zeros(1, dtype=np.float64)
+
     precomp_kernels_out = precomp_kernels
     if is_static_src and len(precomp_kernels) == 4:
         # Cache cumulative kernel sums for static runs to skip np.sum overhead
@@ -461,31 +546,60 @@ def run_fft_shell_simulation(
                 np.add.at(S_grid, flat_cell, (L_arr * s_states[n - 1] / dV_cm3).astype(dtype_r))
             S_hat_list.append(rfftn(S_grid.reshape(N, N, N), workers=1).astype(dtype_c, copy=False))
 
-        if is_static_src:
-            kpe_tot = K_pe_cum[n].astype(dtype_r, copy=False)
-            kpr_tot = K_pr_cum[n].astype(dtype_r, copy=False)
-            qpe_hat = S_hat_static * kpe_tot[inv_idx]
-            qpr_hat = S_hat_static * kpr_tot[inv_idx]
+        if depl_code == 1:
+            if is_static_src:
+                kpe_H = K_pe_cum[n][:, 0].astype(dtype_r, copy=False)
+                kpr_H = K_pr_cum[n][:, 0].astype(dtype_r, copy=False)
+                kpe_He = K_pe_cum[n][:, 1].astype(dtype_r, copy=False)
+                kpr_He = K_pr_cum[n][:, 1].astype(dtype_r, copy=False)
+                qpe_H_hat = S_hat_static * kpe_H[inv_idx]
+                qpr_H_hat = S_hat_static * kpr_H[inv_idx]
+                qpe_He_hat = S_hat_static * kpe_He[inv_idx]
+                qpr_He_hat = S_hat_static * kpr_He[inv_idx]
+            else:
+                qpe_H_hat = np.zeros(inv_idx.shape, dtype=dtype_c)
+                qpr_H_hat = np.zeros(inv_idx.shape, dtype=dtype_c)
+                qpe_He_hat = np.zeros(inv_idx.shape, dtype=dtype_c)
+                qpr_He_hat = np.zeros(inv_idx.shape, dtype=dtype_c)
+                for m in range(n):
+                    qpe_H_hat += S_hat_list[m] * K_pe[n][m, :, 0].astype(dtype_r, copy=False)[inv_idx]
+                    qpr_H_hat += S_hat_list[m] * K_pr[n][m, :, 0].astype(dtype_r, copy=False)[inv_idx]
+                    qpe_He_hat += S_hat_list[m] * K_pe[n][m, :, 1].astype(dtype_r, copy=False)[inv_idx]
+                    qpr_He_hat += S_hat_list[m] * K_pr[n][m, :, 1].astype(dtype_r, copy=False)[inv_idx]
+            eps_pe = irfftn(qpe_H_hat, s=(N, N, N), workers=1).ravel()
+            nprim = irfftn(qpr_H_hat, s=(N, N, N), workers=1).ravel()
+            eps_pe_he = irfftn(qpe_He_hat, s=(N, N, N), workers=1).ravel()
+            nprim_he = irfftn(qpr_He_hat, s=(N, N, N), workers=1).ravel()
+            if np.any(eps_pe < 0.0):
+                neg_clip_pe += float(np.sum(-eps_pe[eps_pe < 0.0]))
+            if np.any(eps_pe_he < 0.0):
+                neg_clip_pe += float(np.sum(-eps_pe_he[eps_pe_he < 0.0]))
+            tot_pos_pe += float(np.sum(np.maximum(eps_pe, 0.0)) + np.sum(np.maximum(eps_pe_he, 0.0)))
         else:
-            qpe_hat = np.zeros(inv_idx.shape, dtype=dtype_c)
-            qpr_hat = np.zeros(inv_idx.shape, dtype=dtype_c)
-            for m in range(n):
-                kp_m = K_pe[n][m].astype(dtype_r, copy=False)
-                kr_m = K_pr[n][m].astype(dtype_r, copy=False)
-                qpe_hat += S_hat_list[m] * kp_m[inv_idx]
-                qpr_hat += S_hat_list[m] * kr_m[inv_idx]
-
-        eps_pe = irfftn(qpe_hat, s=(N, N, N), workers=1).ravel()
-        nprim = irfftn(qpr_hat, s=(N, N, N), workers=1).ravel()
-        if np.any(eps_pe < 0.0):
-            neg_clip_pe += float(np.sum(-eps_pe[eps_pe < 0.0]))
-        tot_pos_pe += float(np.sum(np.maximum(eps_pe, 0.0)))
-        eps_pe_box_means[n] = float(np.mean(np.maximum(eps_pe, 0.0)))
-        nprim_box_means[n] = float(np.mean(np.maximum(nprim, 0.0)))
+            if is_static_src:
+                kpe_tot = K_pe_cum[n].astype(dtype_r, copy=False)
+                kpr_tot = K_pr_cum[n].astype(dtype_r, copy=False)
+                qpe_hat = S_hat_static * kpe_tot[inv_idx]
+                qpr_hat = S_hat_static * kpr_tot[inv_idx]
+            else:
+                qpe_hat = np.zeros(inv_idx.shape, dtype=dtype_c)
+                qpr_hat = np.zeros(inv_idx.shape, dtype=dtype_c)
+                for m in range(n):
+                    kp_m = K_pe[n][m].astype(dtype_r, copy=False)
+                    kr_m = K_pr[n][m].astype(dtype_r, copy=False)
+                    qpe_hat += S_hat_list[m] * kp_m[inv_idx]
+                    qpr_hat += S_hat_list[m] * kr_m[inv_idx]
+            eps_pe = irfftn(qpe_hat, s=(N, N, N), workers=1).ravel()
+            nprim = irfftn(qpr_hat, s=(N, N, N), workers=1).ravel()
+            eps_pe_he = dummy_he
+            nprim_he = dummy_he
+            if np.any(eps_pe < 0.0):
+                neg_clip_pe += float(np.sum(-eps_pe[eps_pe < 0.0]))
+            tot_pos_pe += float(np.sum(np.maximum(eps_pe, 0.0)))
 
         dt = float(t_grid[n] - t_grid[n - 1])
         rk4_step_grid(
-            T_grid, x_grid, eps_pe, nprim,
+            T_grid, x_grid, eps_pe, nprim, eps_pe_he, nprim_he, depl_code,
             float(t_grid[n - 1]), dt, n_rk4_sub,
             float(z_grid[n - 1]), float(z_grid[n]),
             float(H_grid[n - 1]), float(H_grid[n]),
@@ -496,6 +610,15 @@ def run_fft_shell_simulation(
             const_mode, float(fh_c), float(fi_c),
             model.include_recomb, model.include_compton, model.include_mu_term,
         )
+        if depl_code == 2:
+            eps_pe_box_means[n] = float(np.mean((1.0 - x_grid) * np.maximum(eps_pe, 0.0)))
+            nprim_box_means[n] = float(np.mean((1.0 - x_grid) * np.maximum(nprim, 0.0)))
+        elif depl_code == 1:
+            eps_pe_box_means[n] = float(np.mean((1.0 - x_grid) * np.maximum(eps_pe, 0.0) + np.maximum(eps_pe_he, 0.0)))
+            nprim_box_means[n] = float(np.mean((1.0 - x_grid) * np.maximum(nprim, 0.0) + np.maximum(nprim_he, 0.0)))
+        else:
+            eps_pe_box_means[n] = float(np.mean(np.maximum(eps_pe, 0.0)))
+            nprim_box_means[n] = float(np.mean(np.maximum(nprim, 0.0)))
 
     T_3d = T_grid.reshape(N, N, N)
     x_3d = x_grid.reshape(N, N, N)
@@ -667,6 +790,10 @@ def run_direct_realspace_simulation(
     x_grid = np.full(N**3, model.x_e_init, dtype=np.float64)
     eps_pe = np.zeros(N**3, dtype=np.float64)
     nprim = np.zeros(N**3, dtype=np.float64)
+    depl_mode = getattr(model, "depletion_mode", "none")
+    depl_code = 2 if depl_mode == "coionized" else (1 if depl_mode == "hi_only" else 0)
+    eps_pe_he = np.zeros(N**3, dtype=np.float64) if depl_code == 1 else np.zeros(1, dtype=np.float64)
+    nprim_he = np.zeros(N**3, dtype=np.float64) if depl_code == 1 else np.zeros(1, dtype=np.float64)
 
     const_mode = (model.dep_mode == "const")
     from atomic_cosmo import deposition_fractions_svs
@@ -681,18 +808,37 @@ def run_direct_realspace_simulation(
         z_em_tab = np.clip(cosmo.z_of_chi(chi_n + R_tab), zn, model.z_on)
         t_em_tab = cosmo.t_of_z(z_em_tab)
         g_tab = model.g_fn(z_em_tab)
-        Wpe_raw, Wpr_raw = eval_W_exact_zem(model.kernels, cosmo, zn, z_em_tab)
-        Wpe_tab = Wpe_raw * g_tab
-        Wpr_tab = Wpr_raw * g_tab
-
-        _direct_p2g_flux(
-            N, L_box_cm, pos_cm, L_arr, s_states, t_grid,
-            float(t_grid[n]), 1.0 + zn, chi_n, float(chi_grid[0]), r_min_cm,
-            R_tab, t_em_tab, Wpe_tab, Wpr_tab, n_img, eps_pe, nprim,
-        )
+        if depl_code == 2:
+            wpeH, wprH, wpeHe, wprHe = eval_W_split_zem(model.kernels, cosmo, zn, z_em_tab)
+            Wpe_tab = (wpeH + wpeHe) * g_tab
+            Wpr_tab = (wprH + wprHe) * g_tab
+            _direct_p2g_flux(
+                N, L_box_cm, pos_cm, L_arr, s_states, t_grid,
+                float(t_grid[n]), 1.0 + zn, chi_n, float(chi_grid[0]), r_min_cm,
+                R_tab, t_em_tab, Wpe_tab, Wpr_tab, n_img, eps_pe, nprim,
+            )
+        elif depl_code == 1:
+            wpeH, wprH, wpeHe, wprHe = eval_W_split_zem(model.kernels, cosmo, zn, z_em_tab)
+            _direct_p2g_flux(
+                N, L_box_cm, pos_cm, L_arr, s_states, t_grid,
+                float(t_grid[n]), 1.0 + zn, chi_n, float(chi_grid[0]), r_min_cm,
+                R_tab, t_em_tab, wpeH * g_tab, wprH * g_tab, n_img, eps_pe, nprim,
+            )
+            _direct_p2g_flux(
+                N, L_box_cm, pos_cm, L_arr, s_states, t_grid,
+                float(t_grid[n]), 1.0 + zn, chi_n, float(chi_grid[0]), r_min_cm,
+                R_tab, t_em_tab, wpeHe * g_tab, wprHe * g_tab, n_img, eps_pe_he, nprim_he,
+            )
+        else:
+            Wpe_raw, Wpr_raw = eval_W_exact_zem(model.kernels, cosmo, zn, z_em_tab)
+            _direct_p2g_flux(
+                N, L_box_cm, pos_cm, L_arr, s_states, t_grid,
+                float(t_grid[n]), 1.0 + zn, chi_n, float(chi_grid[0]), r_min_cm,
+                R_tab, t_em_tab, Wpe_raw * g_tab, Wpr_raw * g_tab, n_img, eps_pe, nprim,
+            )
         dt = float(t_grid[n] - t_grid[n - 1])
         rk4_step_grid(
-            T_grid, x_grid, eps_pe, nprim,
+            T_grid, x_grid, eps_pe, nprim, eps_pe_he, nprim_he, depl_code,
             float(t_grid[n - 1]), dt, n_rk4_sub,
             float(z_grid[n - 1]), float(z_grid[n]),
             float(H_grid[n - 1]), float(H_grid[n]),
