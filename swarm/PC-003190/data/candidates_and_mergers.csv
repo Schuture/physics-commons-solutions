@@ -1,0 +1,15 @@
+Object,Category,Dist_Mpc,Mzams_est,logL_prog,logL_remn,dt_yr,tau_V_remn,Td_remn_K,amax_um,Reference,L_remn_over_L_prog
+N6946-BH1,FailedSN_Cand,5.96,25.0,5.5,4.727,16.0,22.0,750.0,3.0,Adams+17a;KNS24;FTK26(2604.05019),0.16865530253887423
+M31-2014-DS1,FailedSN_Cand,0.77,13.0,4.97,3.88,10.0,22.0,960.0,0.5,De+26(2410.14778);FTK26(2604.05019),0.08128305161640995
+M101-OC1,FailedSN_Cand,6.43,18.0,4.7,,7.0,,,,Neustadt+21(2104.03318),
+BLG-360,Galactic_Merger,0.008,,1.75,3.12,18.0,626.6,1501.0,10.0,FTK26(2604.05019)Tab6,23.442288153199225
+V838 Mon,Galactic_Merger,0.006,,2.87,4.37,17.0,7.0,262.0,0.25,FTK26(2604.05019)Tab6,31.622776601683793
+V1309 Sco,Galactic_Merger,0.003,,1.22,2.32,4.0,17.8,460.0,0.25,FTK26(2604.05019)Tab6,12.589254117941667
+V4332 Sgr,Galactic_Merger,0.004,,0.04,2.13,13.0,6.0,1344.0,0.1,FTK26(2604.05019)Tab6,123.02687708123811
+AT 2015dl,Extragal_Merger,6.43,18.0,4.94,5.57,1.37,,,,Blagorodnova+17;FTK26Tab7,4.265795188015925
+AT 2018bwo,Extragal_Merger,6.8,13.0,4.26,5.17,6.0,,,,Blagorodnova+21;Karambelkar+26;FTK26Tab7,8.128305161640995
+AT 2019zhd,Extragal_Merger,0.77,,3.0,4.0,3.0,,,,Pastorello+21a;Reguitti+26;FTK26Tab7,10.0
+AT 2020hat,Extragal_Merger,5.16,,3.47,6.04,0.27,,,,Pastorello+21b;FTK26Tab7,371.5352290971724
+AT 2021biy,Extragal_Merger,7.46,20.0,5.0,5.62,3.0,,,,Cai+22;Karambelkar+26;FTK26Tab7,4.168693834703355
+AT 2021blu,Extragal_Merger,8.64,15.0,4.61,5.52,3.0,,,,Pastorello+23;Karambelkar+26;FTK26Tab7,8.128305161640979
+M31-LRN-2015,Extragal_Merger,0.77,4.0,2.65,3.66,10.0,,,,Williams+15;Karambelkar+26;FTK26Tab7,10.232929922807546

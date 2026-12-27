@@ -1,0 +1,7 @@
+# PC-3190: Model estimates of outcomes, dust tests and survey recovery for black-hole-forming collapse of 30–100 solar-mass stars
+
+For non-rotating Limongi & Chieffi (2018) single-star models at 30–100 M☉ (Kroupa IMF, ξ_crit=0.25, including convective-fallback ejection), the fraction of black-hole-forming collapses giving a faint red transient is 0, 15.6%, 84.4% and 0 at [Fe/H] = −3, −2, −1 and 0; the solar-metallicity value is 20.6% with the Sukhbold et al. (2016) W18 models, and the [Fe/H] = −1 value falls to 0 with the soft SFHo equation of state without convective fallback. For D ≤ 150 Mpc, using Local Volume star-formation-weighted outcome fractions, the modelled faint-red transient rates are 0.27–1.91 per year (Rubin r) and 0.25–1.25 per year (Roman F158), the ranges spanning those two stellar grids.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3190
+
+Limits: The results rest on single-star grids and semi-analytic prescriptions, and are sensitive to binary stripping, winds, equation of state and fallback physics. The argument that an expanding shell cannot hide a blue supergiant or Wolf-Rayet survivor depends on the assumed ejecta mass, metallicity and grain size; the lowest required masses (0.30 and 1.89 M☉ at solar metallicity) are not shown to be unattainable for every progenitor. The MIRI test assumes specific dust-shell and fallback light-curve models, and some single bands stay nearly flat.
