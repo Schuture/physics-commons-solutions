@@ -1,0 +1,524 @@
+Python 3.10.19 NumPy 2.2.6 SciPy 1.15.3 SymPy 1.14.0
+
+test_inversion.py
+mixed difference tests 2248 including sign crossings 856
+max normalized identity residual 2.669e-16
+max ratio to bound for inverse, single difference, mixed difference, weighted mixed
+0.0008289803 0.9999358 0.999949 0.2264074
+two-sided telescoping on intervals of 3 through 10 sites passed
+
+test_bounds.py
+initial residual, inverse, Newton margin 0.258 0.198 0.06
+excess exponents after W^-1 0.138 0.128 0.165 0.298
+old Schur, probability, cross-term, commutator margins passed
+filter max ratio to Lipschitz bound 0.2546109
+triangular density, shifted line shape and plateau bound passed
+short ternary events prob 0.00313 versus 0.01, inverse gap mean 0.001704 versus 0.002
+disconnected coordinate section diameter 0.8792 versus 1.88
+weighted commutator support and norm passed
+
+test_chain.py
+canonical probabilities for even lengths 2 through 12 passed
+n dimer probe short_gap  offdiagonal norms (4)  generator norms (3)  max_dimer_deviation
+4 None 2 84 1.118 0.0006184 2.0217e-12 9.082e-28 0.002492 5.0566e-07 1.4856e-15 7.9629e-06
+4 1 0 60.875 1 0.00044823 3.113e-10 1.4426e-20 0.0018052 0.00044471 1.1727e-10 7.2206e-07
+4 1 1 60.875 1 0.00044823 3.113e-10 1.4426e-20 0.0018052 0.00044471 1.1727e-10 6.5374e-05
+4 0 0 53 0.70711 0.00021364 7.065e-09 3.5461e-20 0.00048402 8.8892e-05 9.0935e-12 1.2041e-05
+6 1 2 24 1.618 0.00028218 9.9419e-09 5.1649e-20 0.00088007 0.00016674 9.3529e-12 3.9467e-05
+6 1 5 24 1.618 0.00028218 9.9419e-09 5.1649e-20 0.00088007 0.00016674 9.3529e-12 2.0805e-08
+balanced-sector embedding, exterior commutator and time bound passed
+
+test_dhh.py
+exact (8.11)-(8.16) with clipping and repeated terms passed
+full and nine restricted cancellations, domains, spectra and (7.12) passed
+controlled collar sectors, enclosing re-diagonalization and phase covariance passed
+
+test_slopes.py
+exact pair polynomial, same group False degree 8 leading 1653372
+exact pair polynomial, same group True degree 4 leading -1
+evaluated tensor determinant products agree over algebraic numbers
+n 5 rank 2 group bound 4 group sizes [1, 2, 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 2, 1]
+max normalized projection change 0.21558 compression ratio 0.3395 intertwining residual 1.441e-12
+eigenvalue slope-variation ratio 7.1575e-12, label/gap checks passed
+grid sublevel max fraction of divided difference bound 0.49992
+3 short combinations 170 independent triples 14 of 30000
+
+test_anchor.py
+anchored slope test, same group True degree 4 leading -1
+anchored slope test, same group False degree 8 leading 1260
+anchored level groups {1: 8, 3: 8} rank 2 min internal slope gap 0.5 residual 2.492e-12
+rank triples 9584 anchored cases with best two-minor of size 1 18824
+buffer tests 5156
+12-list exponent, inverse moment 37, margin 0.0135075135
+
+test_long.py
+collar tests 270 max leaves 27
+fractional moment margin 0.026309789
+fractional inverse moment estimate passed
+two bonds mark 0 x m gap residual pinch_error dimer_error 0.12 62.88 1 0.0048771 4.9303e-05 3.6669e-05
+remote mark 0 x m gap residual pinch_error dimer_error 0.12 62.88 1 0.0048771 2.1252e-06 3.6976e-08
+nonneighbor mark None x m gap residual pinch_error dimer_error 0.06 1024.9 0.06 0.00014932 0.00024056 3.1922e-08
+four flips mark None x m gap residual pinch_error dimer_error 0.009 775 0.009 0.0004704 2.6806e-06 2.8894e-12
+interior mark 1 x m gap residual pinch_error dimer_error 0.25 150 1 0.00012301 6.9167e-06 2.1106e-06
+inverse-square envelope against second smallest direction passed
+restricted diagonal differences with a nonlocal tail passed
+
+test_memory.py
+n 2 min pinched weight 0.66442953, margin 0.16442953
+n 4 min pinched weight 0.38109428, margin 0.13109428
+n 6 min pinched weight 0.3343653, margin 0.1614425
+n 6 min pinched weight 0.62161034, margin 0.28890233
+max fraction of spectral leakage 0.504239, triangular loss 0.124176
+Fejer kernel and weighted Cesaro identities passed
+
+test_resampling.py
+n 2 good probability 0.9998 anchored mgf 1.008224185 root upper 1.08
+n 3 good probability 0.999602 anchored mgf 1.016370581 root upper 1.1664
+n 4 good probability 0.99940402 anchored mgf 1.016458814 root upper 1.259712
+n 5 good probability 0.9992060794 anchored mgf 1.01662461 root upper 1.36048896
+finite center tilt 1.02024666729 output ratio 1 iterations 8 sample Lip 0.05307
+interval weights and generating function margins passed
+
+test_patch.py
+marker checks passed, synchronized samples 307 of 450
+uniform line-shape perturbation test, largest change 9.57814e-06
+large-interval margins and support arithmetic passed
+conditional-charge averaging preserves an overlapping classical center
+internal physical gap 7.5718696 removed norm 0.0028929636 short projection 1.4898179e-05
+short coefficient feedback errors 1.49e-05 3.326e-10 2.145e-13
+final correction 0.0028967 remaining short norm 2.14456e-13
+commutation, charge, and orthogonality checks passed
+
+test_log.py
+symbolic Gram projection identity passed
+scaled time 0.1 max kernel differences 0.003565 0.0001998 1.247e-05 3.464e-07
+scaled time 1.0 max kernel differences 0.003385 0.0001913 1.195e-05 3.318e-07
+scaled time 5.0 max kernel differences 0.003435 0.0001936 1.208e-05 3.356e-07
+scaled time 20.0 max kernel differences 0.003415 0.0001922 1.2e-05 3.333e-07
+signed nearest-neighbor shift bound passed
+W   W^2*excess    W^2*(loss-pi/(4W))   log slopes
+    32   1.262340416   -0.057445906    -
+   128   1.802025330    0.135667803     0.38930037  0.13930210
+   512   2.345264917    0.332333948     0.39186453  0.14186464
+  2048   2.889373980    0.529869431     0.39249172  0.14249173
+  8192   3.433698780    0.727620640     0.39264734  0.14264734
+ 32768   3.978077385    0.925425655     0.39268616  0.14268616
+predicted end slopes 0.39269908 0.14269908
+
+test_cluster.py
+Fejer comparison, pinch difference 0.001111126 local gap 0.02313158
+direction (1, -1, 0, 0) min gap 269.27 remainder 4.2036232e-09 intergroup error 7.5682574e-16
+direction (1, 0, -1, 0) min gap 213.27 remainder 6.4154645e-12 intergroup error 7.3472013e-15
+direction (1, -1, 1, -1) min gap 815 remainder 2.4634136e-12 intergroup error 1.2429284e-16
+rank-two tests 780 largest group 4
+triple, discriminant, block and isolated exponent margins passed
+five-site radius test passed
+deliberately close edges (1, 2) max cluster error 1.2503e-06
+deliberately close edges (0, 2) max cluster error 3.5419e-07
+deliberately close edges (1, 4) max cluster error 6.1808e-08
+
+test_bulk.py
+symbolic 3x3, 4x4 response and discriminant identities passed
+finite matrices agree with the rational plateau formulas
+conditioned spin traces and pair multiplicities passed
+scaled angular errors (central A, D, resonant A, opposite A, resonant D) 0.37424 0.23922 0.21141 0.012604 0.99996
+oscillatory dimer tail bound passed
+Gaussian quadrature (numerical, not enclosed), order difference 1.44618e-08
+cutoff  renormalized A    integral D       bulk constant
+     4    -2.03521144      2.11914629      -1.17629766
+    16    -2.73942311      2.69610769      -1.20811023
+    64    -2.94456731      2.84307359      -1.22265480
+   256    -2.99850625      2.87988367      -1.22693702
+  1024    -3.01221229      2.88908747      -1.22806258
+  4096    -3.01565627      2.89138844      -1.22834833
+  8192    -3.01623109      2.89177193      -1.22839616
+ 16384    -3.01651859      2.89196368      -1.22842010
+ 32768    -3.01666238      2.89205955      -1.22843208
+two-cutoff extrapolation -1.22844406, difference 2.19e-08
+single-bond constant -0.956279734, log coefficient 0.285398163
+
+test_transport.py
+cut comparison, two residuals 0.049168 0.047249, max fraction 1.00981e-05
+spin continuity, trace and Abel tests passed, weighted current 0.3002187
+energy continuity, trace and Abel tests passed, weighted current 0.3062274
+geometric search, spatial tails and time exponents passed
+
+test_sun.py
+opened 2 V increment 0.00693146 shell gap 27.9777 residual gap 27.9777 drifts 0.000319721
+opened 3 V increment 7.69115e-05 shell gap 79.9679 residual gap 27.9777 drifts 3.15647e-06
+opened 4 V increment 7.8304e-08 shell gap 307.967 residual gap 27.9777 drifts 1.1615e-09
+opened 5 V increment 2.001e-11 shell gap 874.466 residual gap 27.9777 drifts 1.59803e-13
+magnetic sum, permanent memory and exact degeneracies passed, last drift 1.59803e-13
+two inner registers, doublet secant minimum 1.9421459
+prefix rotation residual 0.000343844 sum of commutator maxima 0.000821737
+shell, seed entropy and radius inequalities passed
+
+test_bins.py
+unbounded shifts, reciprocal derivatives, bare separations and slopes passed
+bin count and exponentially weighted iteration margins passed
+conditional tilts for all 81 bin patterns passed in <= 7 iterations
+KL 0.0002020132 bound 0.08 total site TV 0.0004007658 expected redraws 0.0004090471
+
+test_grad.py
+n 2 min local difference 1.9910025 min gap 0.46292329
+n 3 min local difference 1.7242141 min gap 0.0059394815
+n 4 min local difference 1.9546603 min gap 0.029999041
+n 5 min local difference 1.4877826 min gap 0.0019290978
+n 6 min local difference 0.26008709 min gap 0.0026260954
+flat doublet with gap 0.1
+affine-family counting and section bound passed, degree 4
+nested phase covariance and product derivatives passed
+
+test_geometry.py
+BKR disjoint arrays 64 largest multi ratio 1 weighted max 1.1015769 bound 1.4793064
+2100 overlap/union, collar, and geometric path bounds passed
+tilt and convolution estimates passed, largest relative cost 2.12338e-57
+
+test_stability.py
+integrated projector speed 15.9254701 <= 37.6991118; Ky Fan and secants passed
+projection section polynomial identity and degree 4
+response stability, max ratio to deterministic envelope 0.030179823
+
+test_formal.py
+m  threshold  H tail   Z tail    min gap   sup sampled Cesaro difference
+1 8 0.01416666 1.119037e-16 1.018726 0.0007551863
+1 32 0.003565786 1.110255e-16 1.019545 0.0001916417
+1 128 0.0008929669 1.110224e-16 1.01974 4.80957e-05
+2 8 0.0003652264 1.248204e-06 1.018726 8.264572e-06
+2 32 2.31417e-05 1.946556e-08 1.019545 8.381331e-07
+2 128 1.45135e-06 3.039793e-10 1.01974 3.430809e-08
+3 8 7.470495e-06 7.69047e-08 1.018726 3.123136e-07
+3 32 1.188448e-07 3.020841e-10 1.019545 4.305241e-09
+3 128 1.865305e-09 1.181709e-12 1.01974 7.116185e-11
+4 8 1.139977e-07 2.895536e-09 1.018726 3.249646e-09
+4 32 4.545323e-10 2.87035e-12 1.019545 1.308433e-11
+4 128 1.810089e-12 2.96988e-15 1.01974 1.121048e-12
+8 to 5 sites at degree 2, interacting support and discarded commuting terms passed
+
+test_rank.py
+cubic estimator, random max MSE/rank 1.8633863, equal triples attain 9/4
+scalar majorants on 302000 pairs and exact polynomial identities passed
+physical affine classes and pinched overlap checks passed
+triple fibers k 2 free 14 rank times memory 0.8829618
+triple fibers k 5 free 20 rank times memory 0.83471532
+triple fibers k 10 free 25 rank times memory 0.77210879
+triple fibers k 50 free 40 rank times memory 0.60484748
+triple fibers k 100 free 47 rank times memory 0.5485688
+triple fibers k 300 free 58 rank times memory 0.49128735
+
+test_threshold.py
+adjacent j 0 zero offsets 1841/3552 quadratic -3*(4*z + 1)**2/256
+adjacent j 1 zero offsets 449/888 quadratic -(48*z**2 + 24*z - 77)/256
+separated zero offsets 239/592 quadratic -(12*z**2 - 1)/64
+log threshold coefficient 3.7366894358508627
+six sites, tag 1 other bond 2 max scaled deviation 0.16504; final deviation 0.0007951487
+six sites, tag 2 other bond 2 max scaled deviation 0.1746213; final deviation 0.0008079952
+six sites, tag 2 other bond 3 max scaled deviation 0.04510073; final deviation 9.144082e-05
+six sites, tag 1 other bond None max scaled deviation 0.2373175; final deviation 0.002019449
+adjacent detuning correction and nonadjacent swap losses passed
+
+test_resonance.py
+W 0.5 omega 1e-05 d 137 coupling/omega 0.0097018 |Z_p| 0.00016057 X/d 0.00081964 energy/d 0.00010553
+W 0.5 omega 1e-07 d 184 coupling/omega 0.0094125 |Z_p| 0.0001586 X/d 0.00079967 energy/d 0.00010296
+W 1.5 omega 1e-05 d 74 coupling/omega 0.008686 |Z_p| 0.00056232 X/d 0.0014419 energy/d 0.00056235
+W 1.5 omega 1e-07 d 97 coupling/omega 0.0082424 |Z_p| 0.00056221 X/d 0.0013971 energy/d 0.00054486
+W 6 omega 1e-05 d 74 coupling/omega 0.0084619 |Z_p| 0.00056803 X/d 0.0014194 energy/d 0.0021503
+W 6 omega 1e-07 d 95 coupling/omega 0.0082845 |Z_p| 0.00055816 X/d 0.0014056 energy/d 0.0021295
+W 30 omega 1e-05 d 5 coupling/omega 0.0044874 |Z_p| 0.0076813 X/d 0.0038443 energy/d 0.069203
+W 30 omega 1e-07 d 6 coupling/omega 0.0051522 |Z_p| 0.0088251 X/d 0.0044146 energy/d 0.079466
+W 90 omega 1e-05 d 4 coupling/omega 0.0039429 |Z_p| 0.0067586 X/d 0.0033795 energy/d 0.18249
+W 90 omega 1e-07 d 5 coupling/omega 0.0050471 |Z_p| 0.0086514 X/d 0.0043258 energy/d 0.23359
+balanced projection, two matrix elements 0.012327 <= spectral mass 0.4605541
+eta 1.0e-01 T 7680 first moment tail upper 2.3729e-12
+eta 1.0e-02 T 1.504e+05 first moment tail upper 3.3014e-25
+eta 1.0e-04 T 2.976e+07 first moment tail upper 6.5962e-51
+eta 1.0e-07 T 5.184e+10 first moment tail upper 1.8843e-89
+two-strip buffer scaling inequalities passed
+
+test_localtail.py
+transfer growth W 0.2 20 100 200 0.00828758 0.00766168 0.00779846
+transfer growth W 1.0 20 100 200 0.194354 0.189453 0.188913
+transfer growth W 3.0 20 100 200 0.872752 0.867752 0.867279
+local spectral flow, conditional one-field Jacobian and weights passed
+neighbor spectral weights Holder constant 1.5061852
+localized eigenvector tests 55
+birthday 20 width 0.01 miss frequency 0.02 mean bound 0.02732
+birthday 50 width 0.002 miss frequency 0.003 mean bound 0.008607
+birthday 125 width 0.0005 miss frequency 0 mean bound 0.0005199
+vacuum compression weight 0.001258896 <= product weight 0.1079761
+
+test_cut.py
+Gram matrices, monotonicity, Abel average, slopes, interval overlaps passed
+two-cut tail probability passed
+disjoint greedy interval bound passed
+
+test_chart.py
+complex spectral charts, column alignment and discrete support passed
+line density and interpolation bounds passed
+cube, Cauchy and weighted-derivative exponents passed
+
+test_parity.py
+mask trace 0.2500, minimum compression 0.500000000, largest low component 4.02e-16
+split charge with conditional end values and bridge factors passed
+conditional separation, distinct component evolutions 1.99274
+weighted perturbation and sparse trials estimates passed
+
+test_maximal.py
+noncommuting resolvent and reflected Poisson bounds passed, integral residual 7.99e-12
+Poisson majorization and weak estimate passed
+Hermite continuation passed
+
+test_pair.py
+one- and two-particle matrices match the full spin Hamiltonian
+drift, scalar integration, continued-fraction products and density bounds passed
+d=3, tail 0.00305883, shift 4.5866164e-07, shift/(eps tail^2) 1.22553, swap commutator 1.99049
+d=4, tail -0.000129339, shift 9.4388153e-10, shift/(eps tail^2) 1.41058, swap commutator 1.99055
+two-shift reconstruction of a swap, last error 0.001702895
+
+test_pair_limit.py
+rank-one density, weighted resolvent identity and secants passed
+openization residual, time comparison, band, gap and interlacing passed, band mass 0.83871337
+rank-one translate products and cyclic control passed
+
+test_monodromy.py
+translated all-hole identity and both endpoint expansions passed
+length 3, edge 0, 2 roots, minimum separation 0.9995669
+length 4, edge 1, 4 roots, minimum separation 0.0004241794
+length 4, edge 0, 4 roots, minimum separation 0.000689312
+length 5, edge 0, 8 roots, minimum separation 6.417006e-07
+exchange graph and exact sector mean formulas through 8 spins passed
+
+test_plateau.py
+balanced size 4, longitudinal plateau 0.16598355
+balanced size 6, longitudinal plateau 0.35305123
+balanced size 8, longitudinal plateau 0.22659036
+spin-current column inequalities and product lower bound passed, min ratio 9.87072e-08
+pinched operator comparison passed
+
+test_matching.py
+mixed-series comparisons through distance 1, total 1
+mixed-series comparisons through distance 2, total 3
+mixed-series comparisons through distance 3, total 7
+mixed-series comparisons through distance 4, total 15
+mixed-series comparisons through distance 5, total 31
+mixed-series comparisons through distance 6, total 36
+mixed-series comparisons through distance 7, total 41
+simultaneous pole sign and order through 10, min rescaled modulus 1.40847e-12
+distance 20, mean count 6.111111 variance 1.432093 normal cdf error 0.0547043
+distance 100, mean count 32.77778 variance 7.358025 normal cdf error 0.0242583
+distance 500, mean count 166.1111 variance 36.98765 normal cdf error 0.0109268
+distance 2000, mean count 666.1111 variance 148.0988 normal cdf error 0.00546291
+
+test_front.py
+root sections, short matching tails and bridge budgets passed
+W 32, max swap / rescaled Z errors 0.00206516 0.004542401
+W 128, max swap / rescaled Z errors 0.0001302373 0.0002450628
+W 512, max swap / rescaled Z errors 8.125637e-06 1.520049e-05
+W 4, maximum finite difference relative error 0.221603
+W 8, maximum finite difference relative error 0.105912
+W 16, maximum finite difference relative error 0.0518133
+
+test_double.py
+mpmath 1.3.0
+d 2, interior [1], dimension 10, errors 0.00055902 5.6279e-06
+d 3, interior [-1, -1], dimension 15, errors 0.0062689 6.2804e-05
+d 3, interior [1, -1], dimension 20, errors 0.00048301 4.9934e-06
+d 4, interior [1, 1, 1], dimension 21, errors 0.0025616 2.5296e-05
+d 4, interior [-1, 1, 1], dimension 35, errors 0.0060204 5.9887e-05
+d 5, interior [1, -1, -1, 1], dimension 70, errors 0.086194 0.00086837
+squared commutator envelopes and integrated coefficient 4.934802201 passed
+
+test_partial.py
+unresolved dimension 4, 32 exterior groups, group gap 1.58038, max vector error 1.2661e-06
+ordered spectra on disconnected dimer sections passed
+
+test_noise.py
+spectators 6, radius 0, truncation <=1, sup lost 0.15625
+spectators 10, radius 0, truncation <=1, sup lost 0.00976562
+spectators 14, radius 0, truncation <=1, sup lost 0.00109863
+spectators 18, radius 1, truncation <=1, sup lost 0.00170135
+twirled directions 243, partial gradient and weight checks, witness 0.0078125
+sample scale powers and room for entropy losses passed
+
+test_bootstrap.py
+tile test L=12, exact mgf 1.215076, product 3.178251
+tile test L=16, exact mgf 1.301507, product 4.790336
+stretched exponential profiles and small-witness tilts passed
+
+test_dephase.py
+four-level derivatives, tensor spectrum and coarea polynomial passed
+flip decomposition, triangular time comparison and moment loss passed
+cylinder bounds and collision counts passed, depth 5
+cylinder bounds and collision counts passed, depth 8
+cylinder bounds and collision counts passed, depth 12
+disjoint plateau product and frequency error passed
+
+test_osc.py
+affine energies and evolution, repeated slopes and Fourier factors passed
+imaginary spin tilt and transverse product cylinder weights passed
+rectangle weights, graph charging and integrated fourth moment passed
+marker, exponent, moment and net margins passed
+
+test_quench.py
+current commutator, diagonal and concentration cost passed
+projector expansion and loss after covering nearby cores passed
+powers, resonant blocks and product-net margins passed
+exponential Hamming leakage passed
+
+test_entropy.py
+cut unitary, generator stability and Schmidt probabilities passed
+cut gate rank, purity, overlap, best approximation and entropy tails passed
+pinching and enlarged interval entropy bound passed
+
+test_diagonal.py
+wedge projection 0.05 value 2.439881e-10 bound 0.0003292355
+wedge projection 0.21 value 1.325397e-06 bound 0.05911411
+exact-on-ball Fourier correction 8 2 outside sup 0.09589041
+exact-on-ball Fourier correction 11 2 outside sup 0.0227158
+exact-on-ball Fourier correction 14 3 outside sup 0.0179716
+exact-on-ball Fourier correction 16 2 outside sup 0.02085607
+sign exchange, Hessian, remainder and coordinate bound passed
+mixed derivative coarea determinant and slope section bound passed
+both scale margins passed
+
+test_sparse.py
+tile length, masks, largest runs 4 11 2
+tile length, masks, largest runs 8 37 2
+tile length, masks, largest runs 16 142 2
+tile length, masks, largest runs 32 655 3
+bound using dyadic sum 13.38364264
+dyadic rounding, padding, spectator count passed
+adaptive event, frozen union, sum, grid 855 2729 3820 15625
+active-site tail check passed
+
+test_boost.py
+rational R relation and Sutherland identity passed
+z, tail q, emitted squares 0 0.0 [0.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+z, tail q, emitted squares 0.35 0.4542611 [0.0, 0.793647, 0.957418, 0.991213, 0.998187, 0.999626]
+z, tail q, emitted squares 2.1 0.9827681 [0.0, 0.034167, 0.067166, 0.099038, 0.129821, 0.159553]
+z, tail q, emitted squares (0.43+0.39j) 0.8172525 [0.0, 0.848055, 1.414472, 1.792783, 2.045458, 2.21422]
+z, tail q, emitted squares (2-0.2j) 0.98322 [0.0, 0.039617, 0.077916, 0.11494, 0.150732, 0.185333]
+finite compression, powers, derivative and boost endpoints passed
+
+test_boost_decay.py
+Fejer-type circle estimate passed
+uniform phase comparison and monotone arcs passed
+interpolation and propagation passed
+logarithmic exponent margins passed
+nonstationary phase estimate passed
+
+test_weak.py
+ordered spins, energy, dyadic, Abel, perturbative checks passed
+intersection counts and exponent balances passed
+
+test_dspec.py
+one-particle secants and diagonal interpolation passed
+tensor Hessian identity, analytic bound, atom, second differences passed
+separated slope product, four-term uniqueness and scale margins passed
+
+test_dosc.py
+isolated-pattern detector and product bounds passed
+tensor-square signed frame passed
+graph bound and Hamming-ball margins passed
+weighted loop insertion and truncation passed
+
+test_table.py
+interpolation 75 66 20 one-norm defect 0.939983 inverse residual 1.2e-15
+interpolation 6025 6000 52 one-norm defect 0.001834 inverse residual 1.7e-15
+translated jet test two H, section density peak 0.00392421
+near-level cluster 3 original spread 1.026632
+net and replica margins 1.0000000000000001e+46 32.0
+
+test_probe.py
+end transfer 1 minimum t-scaled norm 0.1149336
+end transfer -1 minimum t-scaled norm 0.1445658
+anchored doublet -1.6986383943 0.701045876 residue eigenvalues [-0.          0.02057037]
+probe second order and signed residue 1 passed
+probe second order and signed residue -1 passed
+graph tail 3.96e-15 boundary limit differences [0.544, 0.00543]
+critical polynomial at vanishing regularizer -16*(-b + z**4)
+multivariate sublevel and interpolation passed
+
+test_window.py
+n b 7 2 tilings 28 iterations 13 max tilt 0.0264416 rejection 0.00881434 max moment 2.7e-15
+n b 8 3 tilings 20 iterations 13 max tilt 0.02242794 rejection 0.00448581 max moment 1.1e-14
+anchored moment, priority and tree budget margins passed
+
+test_scattered.py
+nonadjacent equal anchored fields 0.000562317 0.016933987
+disconnected graph expansion passed
+radial interpolation and coefficient rescaling passed
+shrinking and activating the cores, cut and slope margins passed
+
+test_polymer.py
+hard connected-union coefficients and disjoint selection, n <= 4, passed
+connected sign / tree bound 728 connected graphs on five vertices
+pinning equations on all pairs, steps 22 max error 3.16e-14 max tilt 0.0358357
+two-copy coupling TV 0.0061552 connection 0.1081708
+rooted-tree and entropy budgets passed
+
+test_periodic.py
+enlarged fresh intervals, 4000 lists, max colors used 3
+fractional moment margins through b=9999 passed
+overlapping periodic masks 64 interactions 445 steps 16 max marginal error 1.94e-12
+projection, logarithm and mask-count margins passed
+
+test_linear.py
+translated value and derivative systems 289 worst residual 4.78e-14 largest inverse norm 3.6487
+mixed derivative direct, induced, finite difference 0.003056187 -0.000224032 0.002832155
+fixed-array trace response 3.06467 remote errors 3.9e-16 7.2e-12 7.2e-14
+power, section and convolution net margins passed
+
+test_moments.py
+minimal paths and homogeneous recurrence 280 relative error 5.519e-12
+orientation mesh 0.00529 complex extrapolation 2.02e-14
+torus rank, radius, dimension, ratio 1 9 19 0.3704
+torus rank, radius, dimension, ratio 2 4 41 0.8537
+torus rank, radius, dimension, ratio 3 3 63 1.3333
+torus rank, radius, dimension, ratio 4 2 41 2.1463
+log determinant error 5.68e-14 min moment ratio 0.81309
+circle entropy estimate, path count, shift argument checked
+
+test_halfline.py
+upper step mass error scaled 0.5468
+normalization and common-shift worst error 4.44e-16
+gap margins, slope margins, dyadic growth and stretched tails passed
+
+test_heaps.py
+connected graphs 771 max orientation ratio to tree bound 1.0
+disjoint terms 13 heaps order 6 2380 last residual 5.8e-24 one-site weighted bound 0.45125
+binary cube size 4096 sparse rank 377 bad fraction 0.22705 marginal error 4.441e-16 min multiplier 0.02833
+localized projection and commutation error 1.78e-14
+sparse forbidden cylinder gives singular compression as expected
+
+test_hybrid.py
+levels, rank, projection residual, min multiplier 1024 388 7.8e-16 0.91358
+ray scaling and field derivatives maximum error 2.315e-14
+circle interpolation, Cauchy lower estimates and degree margins passed
+
+test_counting.py
+size 4 quarter-time second moment 0.0231786
+size 5 quarter-time second moment 0.0031063
+size 6 quarter-time second moment 0.0244924
+characteristic function error 8.88e-16 max concentration ratio 1.017651
+Abel averages [0.999703 0.703458 0.353482 0.187124 0.106016 0.105956]
+fourth moment square-root per site 2.24889
+
+test_twists.py
+max ratios for remainder, expansion, product, compression [0.48352 0.63698 0.90731 1.05779]
+relative twist correlations and two tests passed, error ratio 0.0091682
+geometric sum, analytic and optimization margins passed, max ratio 3.8754
+
+test_finite.py
+even interpolation, degrees, max extension 10 22 112 0.972781
+entropy margin 0.0851236
+intervals near omitted terms 5093
+profiles and coverage passed
+interpolation costs, shell entropy, tail and charge checks passed
+
+test_density.py
+longest-first cover max ratio 2.09091
+small density tilts, summability margins and moment sum passed
+operator pinching and uniform change passed
+
+All checks passed.
