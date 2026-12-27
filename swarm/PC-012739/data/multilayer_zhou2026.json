@@ -1,4 +1,9 @@
 {
+  "description": "Separate illustrative multilayer calculation with independent overlap.",
+  "rho_pin0_cm2": 10000.0,
+  "a_nm": 50.0,
+  "sigma_tun_S_m": 1e-08,
+  "sigma_hop_S_m": 0.0003,
   "rows": [
     {
       "L_tot_nm": 4,

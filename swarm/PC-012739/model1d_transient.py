@@ -5,27 +5,28 @@ Solves on the shrinking oxide domain xi = (x - L_si) / L(t) in [0, 1]:
      dL/dt = -v_diss0 * exp(beta_Cl * f_Cl) * exp(alpha_diss * max(dpsi_H,0) / V_T)
 2. Coupled ionic transport (two modes):
    - "miec": Wagner/Maier mixed ionic-electronic conductor limit (OH^- drifts
-     in the self-consistent field E_es + J/sigma_e(xi) with Bikerman steric
-     saturation c_max; electronic hopping carriers provide local charge balance).
-   - "mpnp": Exact two-species Poisson-Bikerman modified Nernst-Planck (OH^- and
+     in the field E_es + J/sigma_e(xi), with an assumed mobility b=b0*(1-c/c_max)
+     and local electronic charge compensation).
+   - "mpnp": Two-species Poisson and approximate ion fluxes (OH^- and
      counter-cation K^+ with diffusivity ratio gamma_cat = D_K+/D_OH-, explicit
-     Poisson equation -d_x(eps_ox d_x psi_tilde) = q*(c_+ - c_-), showing exact
-     space-charge self-limitation at gamma_cat = 0 vs co-ion flooding at gamma_cat > 0).
-3. Coupled defect passivation (Ros et al. ACS AMI 2019, 10.1021/acsami.9b05724):
+     Poisson equation -d_x(eps_ox d_x psi_tilde) = q*(c_+ - c_-)). The drift factor is
+     1-(c_+ + c_-)/c_max and the diffusion terms omit cross gradients. Neither
+     mode is the constant-mobility mPNP of Kilic, Bazant and Ajdari (2007).
+3. Assumed passivation kinetics, motivated by conductivity loss in Ros et al.:
      dN_d/dt = -k_pass * c_OH-(x,t) * N_d(x,t) + k_act * (N_d0 - N_d(x,t))
    which feeds back directly into sigma_e(x,t) (linear or Miller-Abrahams hopping)
    and hence into R_ox(t), J_ph(t), V_ph(t), and the local electric field E(x,t)!
 4. Interfacial Si corrosion at xi = 0:
      J_OH-(0) = -k_si_corr * c_OH-(0) * exp(alpha_si_corr * max(dpsi_it,0) / V_T)
      d(d_si_corr)/dt = (V_m_si / (4 * N_A)) * |J_OH-(0)|
-   (with 4 OH^- per oxidized Si atom -> SiO2 / SiO3^{2-}).
+   (with 4 OH^- per Si atom oxidized to SiO2).
 5. Quasi-steady-state coupling to model1d_electronic.solve_coupled_operating_point
    at every timestep.
 
-Also includes exact analytical benchmarks:
-- Linear Stefan shrinking-film trajectory L(t) = L_0 - v_diss * t,
-- Steady-state Nernst-Planck / Bikerman concentration profile,
-- Exact two-stage self-passivation scaling ODE (Stage 1 linear -> Stage 2 t^{-1/2}).
+Includes conditional high-Pe drift laws and a two-stage interpolation.
+The analytic constant-mobility comparison is a saturated drift limit. Turning
+off steric effects in the transient solver instead gives dilute transport and
+changes the interface partition law.
 """
 import math
 import numpy as np
@@ -175,7 +176,9 @@ def step_mpnp_coupled_newton(c_m_old: np.ndarray, c_p_old: np.ndarray,
                              p: Params, steric: bool = True,
                              passivate_reaction: bool = True,
                              max_it: int = 30, tol: float = 1e-7) -> tuple:
-    """Fully implicit coupled Newton solve for 2-species Poisson-Bikerman-mPNP + N_d.
+    """Newton step for Poisson and two species with occupancy-dependent drift.
+
+    Uses a lagged ohmic potential and omits cross-diffusion gradients.
 
     Solves simultaneously on xi in [0, 1] for (c_m, c_p, psi_es) with N_d eliminated
     analytically via backward Euler:
@@ -219,6 +222,7 @@ def step_mpnp_coupled_newton(c_m_old: np.ndarray, c_p_old: np.ndarray,
         psi_tot = ps_v + psi_ohm
         dphi = (psi_tot[1:] - psi_tot[:-1]) / vt
         if steric:
+            # Approximate shared-site mobility, with a numerical floor.
             occ = 0.5 * ((cm_v[:-1] + cp_v[:-1]) + (cm_v[1:] + cp_v[1:])) / c_scale
             sf = np.clip(1.0 - occ, 1e-6, 1.0)
         else:
@@ -354,7 +358,9 @@ def step_species_ale_fv(c_old: np.ndarray, c_other: np.ndarray, z: int, D: float
     Ldot = (L_new - L_old) / dt
     vt = p.v_th
 
-    # Edge steric factor (1 - (c_ref + c_other)/c_max); pass c_occ_ref for implicit Picard!
+    # Assumed per-ion mobility b/b0 = 1 - (c_ref + c_other)/c_max.
+    # For one species, multiplying the lattice chemical-potential gradient
+    # by this mobility leaves a Fickian concentration term.
     c_ref = c_old if c_occ_ref is None else c_occ_ref
     if steric:
         occ = 0.5 * ((c_ref[:-1] + c_other[:-1]) + (c_ref[1:] + c_other[1:])) / p.c_max
@@ -427,13 +433,17 @@ def run_transient_1d(t_end: float, dt_init: float, p: Params,
                      L_min: float = 0.5e-9, growth_factor: float = 1.04,
                      dt_max: float = None, save_every: int = 1,
                      steric: bool = True, passivate_reaction: bool = True,
-                     track_voc: bool = False) -> dict:
+                     track_voc: bool = False, screen_background: bool = False) -> dict:
     """Run coupled 1D ALE transient simulation up to t_end or film failure (L <= L_min).
 
+    With screen_background=True set E_s to zero in the ion equations
+    (including the Poisson boundary in the charged branch). This tests
+    the oxide background field alone, leaving the electronic model fixed.
+
     Note on use_full_dd:
-      Default False uses the fast analytical Mott-Schottky/Schottky diode (validated
-      to <1% against full 1D Scharfetter-Gummel DD in run_all.py) for large sweeps;
-      set True for full coupled DD verification runs!
+      In MOS mode False uses a Mott-Schottky estimate and a diode law.
+      See the eight drift-diffusion comparisons in run_all.py. The buried
+      junction uses a fixed diode law.
     """
     if dt_max is None:
         dt_max = t_end / 40.0
@@ -481,8 +491,9 @@ def run_transient_1d(t_end: float, dt_init: float, p: Params,
             J_initial = J_now
         dpsi_H = op["ox"].get("dpsi_H", (1.0 - p.chi_adapt) * op["eta_cat"])
         v_diss = dissolution_velocity(dpsi_H, p)
+        field_si = 0.0 if screen_background else op["E_s"]
         pot = compute_oxide_potential_profile(L, xi, N_d, c_m, c_p, J_now,
-                                              op["E_s"], p, mode=screening_mode)
+                                              field_si, p, mode=screening_mode)
         if psi_es_state is not None and screening_mode == "mpnp":
             pot["psi_es"] = psi_es_state
             pot["psi_total"] = psi_es_state + pot["psi_ohm"]
@@ -553,7 +564,7 @@ def run_transient_1d(t_end: float, dt_init: float, p: Params,
 
         # Step OH^- (z = -1) and K^+ (z = +1)
         if screening_mode == "mpnp":
-            E_0 = (p.eps_si * EPS_0 * op["E_s"] + p.Q_f_it) / (p.eps_ox * EPS_0)
+            E_0 = (p.eps_si * EPS_0 * field_si + p.Q_f_it) / (p.eps_ox * EPS_0)
             c_m_new, c_p_new, psi_es_new, J_oh_si, J_oh_in = step_mpnp_coupled_newton(
                 c_m, c_p, pot["psi_es"], pot["psi_ohm"], N_d, xi,
                 L_old=L, L_new=L_new, dt=dt_step,
@@ -590,8 +601,9 @@ def run_transient_1d(t_end: float, dt_init: float, p: Params,
                                                      N_si=N_si, use_full_dd=use_full_dd)
                 dpsi_H_c = op_c["ox"].get("dpsi_H", (1.0 - p.chi_adapt) * op_c["eta_cat"])
                 c_m_bc_c = _interface_bc_c_minus(dpsi_H_c, p) if steric else p.c_eq_ox * math.exp(min(dpsi_H_c / p.v_th, 40.0))
+                field_c = 0.0 if screen_background else op_c["E_s"]
                 pot_c = compute_oxide_potential_profile(L_new, xi, N_d_try, c_m_cur, zero_arr,
-                                                        op_c["J"], op_c["E_s"], p, mode="miec")
+                                                        op_c["J"], field_c, p, mode="miec")
                 psi_cur = pot_c["psi_total"]
                 c_m_try, J_oh_si, J_oh_in = step_species_ale_fv(
                     c_m, zero_arr, z=-1, D=p.D_ion, psi=psi_cur, xi=xi,
@@ -648,43 +660,53 @@ def run_transient_1d(t_end: float, dt_init: float, p: Params,
     return out
 
 
-def bikerman_stefan_lambda(nu: float) -> float:
-    """Exact self-similar Bikerman-Burgers-Stefan speed factor lambda(nu) = K / K_dr.
+def vacancy_mobility_lambda(nu: float) -> float:
+    """K/K_dr for inward drift, b/b0 = 1-u, saturated supply and a fast front.
 
-    For high-Pe steric drift-reaction du/dt + d_y[-(K_dr/l_p)*u*(1-u)] = 0 with
-    u(0)=1, u(l_p^+)=0, and stoichiometric trap density nu = N_d0 / c_max:
-    Matching the rarefaction fan u(s) = 0.5*(1 - lambda*s) to the Rankine-Hugoniot
-    shock condition (u_f + nu)*lambda = u_f*(1 - u_f) yields:
-      lambda^2 - (2 + 4*nu)*lambda + 1 = 0
-      => lambda(nu) = (1 + 2*nu) - 2*sqrt(nu + nu^2),   u_f(nu) = (1 - lambda)/2.
-    Limits:
-      nu -> 0  : lambda -> 1 (pure steric wave)
-      nu >> 1  : lambda -> 1/(4*nu) = c_max/(4*N_d0) (4x slower than naive linear NP!)
+    Inward coordinate y gives u_t + (K_dr/l_p) * d_y[u*(1-u)] = 0.
+    The fan u(s)=(1-lambda*s)/2 at s=y/l_p meets the trap balance
+    (u_f+nu)*lambda=u_f*(1-u_f). The smaller root is evaluated without
+    subtractive cancellation. This mobility is an assumption for a-TiO2.
     """
-    return (1.0 + 2.0 * nu) - 2.0 * math.sqrt(nu + nu * nu)
+    if nu < 0.0:
+        raise ValueError("nu must be nonnegative")
+    return 1.0 / (math.sqrt(1.0 + nu) + math.sqrt(nu)) ** 2
+
+
+# Keep the published function name for callers of the original module.
+bikerman_stefan_lambda = vacancy_mobility_lambda
+
+
+def constant_mobility_lambda(nu: float) -> float:
+    """K/K_dr for b=b0 in the drift-only model with saturated inflow u=1."""
+    if nu < 0.0:
+        raise ValueError("nu must be nonnegative")
+    return 1.0 / (1.0 + nu)
 
 
 def analytic_passivation_ode(t_arr: np.ndarray, L_0: float, J_L: float,
                              dV_avail: float, D_ion: float, c_s: float,
                              c_req: float, sigma_0: float, sigma_p: float,
-                             V_T: float, exact_bikerman: bool = True,
+                             V_T: float, use_vacancy_mobility: bool = True,
                              N_d0: float = None, c_max: float = None) -> dict:
-    """Exact two-stage analytical self-passivation front l_p(t) (Bikerman-Stefan-Wagner).
+    """Two-stage estimate of l_p(t) with a phenomenological diffusion term.
 
     Passivated skin l_p(t) has conductivity sigma_p << sigma_0, giving resistance
       R(l_p) = (L_0 - l_p)/sigma_0 + l_p/sigma_p.
     Operating current: J(t) = min(J_L, dV_avail / R(l_p)).
-    If exact_bikerman=True and N_d0, c_max are given, uses the exact self-similar
-    speed factor lambda(nu) = (1 + 2*nu) - 2*sqrt(nu + nu^2) with nu = N_d0 / c_max!
+    With use_vacancy_mobility=True and N_d0, c_max given, use the
+    high-Pe b/b0=1-u factor. Otherwise use c_s/c_req for a specified
+    constant-mobility inlet and uptake. For a saturated inlet this is
+    c_max/(c_max+N_d0). Neither branch solves the finite-Pe front exactly.
     """
-    if exact_bikerman and N_d0 is not None and c_max is not None:
+    if use_vacancy_mobility and N_d0 is not None and c_max is not None:
         nu = N_d0 / c_max
-        lam = bikerman_stefan_lambda(nu)
+        lam = vacancy_mobility_lambda(nu)
         a = D_ion * lam
         b = D_ion * lam * J_L / (sigma_p * V_T)
     else:
-        lam = None
-        a = D_ion * c_s / c_req
+        lam = c_s / c_req
+        a = D_ion * lam
         b = a * J_L / (sigma_p * V_T)
     inv_diff = 1.0 / sigma_p - 1.0 / sigma_0
     R_0 = L_0 / sigma_0

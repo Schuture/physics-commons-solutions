@@ -1,25 +1,44 @@
 {
+  "status": "Illustrative input variations without fitting to literature data. All 1D runs omit pinholes.",
+  "microstructure_inputs_SI": {
+    "Ti3+_rich_rutile": {
+      "sigma_e0": 0.003,
+      "D_ion": 1e-24,
+      "v_diss0": 1.388888888888889e-15
+    },
+    "amorphous_aTiO2": {
+      "sigma_e0": 0.0003,
+      "D_ion": 1e-21,
+      "v_diss0": 1.3888888888888892e-14
+    },
+    "anatase_GB_leaky": {
+      "sigma_e0": 0.003,
+      "D_ion": 1e-17,
+      "v_diss0": 2.7777777777777784e-14
+    }
+  },
+  "microstructure_and_MOS_k_pass_m3_s": 1e-27,
   "ros_2019_effective_D_ion_range": [
     {
       "c_max_over_N_d0": 1.0,
       "t_pass_50_target_h": 50.0,
-      "lambda_nu": 0.1715728752538097,
-      "D_ion_eff_m2s": 6.12672207544496e-23,
-      "D_ion_eff_cm2s": 6.12672207544496e-19
+      "lambda_nu": 0.1715728752538099,
+      "D_ion_eff_m2s": 6.126722075444952e-23,
+      "D_ion_eff_cm2s": 6.126722075444951e-19
     },
     {
       "c_max_over_N_d0": 1.0,
       "t_pass_50_target_h": 150.0,
-      "lambda_nu": 0.1715728752538097,
-      "D_ion_eff_m2s": 2.0422406918149867e-23,
-      "D_ion_eff_cm2s": 2.0422406918149865e-19
+      "lambda_nu": 0.1715728752538099,
+      "D_ion_eff_m2s": 2.0422406918149837e-23,
+      "D_ion_eff_cm2s": 2.0422406918149836e-19
     },
     {
       "c_max_over_N_d0": 1.0,
       "t_pass_50_target_h": 480.0,
-      "lambda_nu": 0.1715728752538097,
-      "D_ion_eff_m2s": 6.3820021619218324e-24,
-      "D_ion_eff_cm2s": 6.382002161921832e-20
+      "lambda_nu": 0.1715728752538099,
+      "D_ion_eff_m2s": 6.382002161921825e-24,
+      "D_ion_eff_cm2s": 6.382002161921825e-20
     },
     {
       "c_max_over_N_d0": 10.0,
@@ -45,23 +64,23 @@
     {
       "c_max_over_N_d0": 100.0,
       "t_pass_50_target_h": 50.0,
-      "lambda_nu": 0.8190024875775822,
-      "D_ion_eff_m2s": 1.2834873377176456e-23,
-      "D_ion_eff_cm2s": 1.2834873377176455e-19
+      "lambda_nu": 0.8190024875775821,
+      "D_ion_eff_m2s": 1.2834873377176458e-23,
+      "D_ion_eff_cm2s": 1.2834873377176457e-19
     },
     {
       "c_max_over_N_d0": 100.0,
       "t_pass_50_target_h": 150.0,
-      "lambda_nu": 0.8190024875775822,
-      "D_ion_eff_m2s": 4.278291125725485e-24,
-      "D_ion_eff_cm2s": 4.278291125725485e-20
+      "lambda_nu": 0.8190024875775821,
+      "D_ion_eff_m2s": 4.2782911257254854e-24,
+      "D_ion_eff_cm2s": 4.2782911257254853e-20
     },
     {
       "c_max_over_N_d0": 100.0,
       "t_pass_50_target_h": 480.0,
-      "lambda_nu": 0.8190024875775822,
-      "D_ion_eff_m2s": 1.3369659767892141e-24,
-      "D_ion_eff_cm2s": 1.3369659767892141e-20
+      "lambda_nu": 0.8190024875775821,
+      "D_ion_eff_m2s": 1.3369659767892145e-24,
+      "D_ion_eff_cm2s": 1.3369659767892144e-20
     }
   ],
   "palmolahti_2024_microstructure_archetypes": {

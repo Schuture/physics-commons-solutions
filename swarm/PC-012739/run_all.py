@@ -4,7 +4,7 @@
 Run command (single CPU thread, <3 GB RAM, no /tmp writes):
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
   TMPDIR=.tmp \
-  python3 submission/PC-012739/run_all.py
+  python3 run_all.py
 """
 import json
 import math
@@ -16,8 +16,6 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.colors import ListedColormap, BoundaryNorm
-from matplotlib.patches import Patch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -36,8 +34,13 @@ from model1d_electronic import (
     oxide_conductivity_from_Nd, oer_overpotential
 )
 from model1d_transient import (
-    run_transient_1d, analytic_passivation_ode, bikerman_stefan_lambda,
+    run_transient_1d, analytic_passivation_ode, vacancy_mobility_lambda,
+    constant_mobility_lambda,
     dissolution_velocity, _interface_bc_c_minus
+)
+from regime_model import (
+    T_STAR, REGIME_KEY, critical_D, front_parameters, intact_voc,
+    map_metadata, map_params, pinhole_inputs, reduced_map,
 )
 from model2d_pinhole import (
     solve_pinhole_resistance_2d, pinhole_local_oh_concentration,
@@ -124,7 +127,7 @@ def run_verification_and_convergence():
         })
     out["si_domain_convergence"] = dom_conv
 
-    # 1c. Exact full DD vs analytical Mott-Schottky/Schottky across L = 1..143 nm
+    # 1c. Drift-diffusion vs Schottky diode across L = 1..143 nm
     dd_vs_ms = []
     for L_nm in [1, 2, 5, 10, 25, 50, 100, 143]:
         op_dd = solve_coupled_operating_point(0.0, L_nm * NM, xi_c, Nd_c, rho0, p, N_si=160, use_full_dd=True)
@@ -138,7 +141,7 @@ def run_verification_and_convergence():
         })
     out["dd_vs_ms_thickness"] = dd_vs_ms
 
-    # 1d. Exact Stefan linear shrinking-film benchmark (no ions/passivation)
+    # 1d. Prescribed linear shrinking-film benchmark (no ions/passivation)
     ps = p.with_updates(L_0=100 * NM, D_ion=0.0, k_pass=0.0, v_diss0=0.2 * NM / HR, f_Cl=0.0, alpha_diss=0.0)
     rs = run_transient_1d(200 * HR, 100.0, ps, N_ox=41, dt_max=2 * HR, passivate_reaction=False)
     L_exact = ps.L_0 - ps.v_diss0 * rs["t"]
@@ -148,7 +151,7 @@ def run_verification_and_convergence():
         "L_final_exact_nm": float(L_exact[-1] * 1e9),
     }
 
-    # 1e. Exact 1D transient N_ox and dt_max convergence evaluated MID-PASSIVATION (t=25h, pass~0.55)
+    # 1e. 1D transient N_ox and dt_max convergence evaluated MID-PASSIVATION (t=25h, pass~0.55)
     # (+ one refinement beyond N_ox=121, dt_max=2.5h)
     pt = p.with_updates(L_0=100 * NM, V_app=0.30, D_ion=1e-21, k_pass=1e-26,
                         v_diss0=0.05 * NM / HR, sigma_p_ratio=1e-2, buried_junction=True)
@@ -256,7 +259,8 @@ def run_electronic_study():
     Nd = np.full_like(xi, p.N_d0)
     rho0 = np.zeros_like(xi)
 
-    # 2a. J-V curves for adaptive (chi=1) vs partial (0.5) vs buried (0) at low J_0_oer (Mills-Lin-Boettcher)
+    # 2a. MOS Schottky barrier response from dense to fully adaptive catalyst.
+    from scipy.optimize import brentq
     V_apps = np.linspace(-0.65, 0.55, 61)
     mlb = {}
     for chi in [0.0, 0.5, 1.0]:
@@ -268,21 +272,27 @@ def run_electronic_study():
             Vph_arr.append(op["V_ph"])
             PhiB_arr.append(op["Phi_B_eff"])
             eta_arr.append(op["eta_cat"])
+        def at_ten(va):
+            return solve_coupled_operating_point(
+                va, 10 * NM, xi, Nd, rho0, pc, use_full_dd=False)["J"] / MA_CM2 - 10
+        v10 = brentq(at_ten, -0.65, 0.55, xtol=1e-11)
         mlb[f"chi_{chi:.1f}"] = {
+            "E_at_10_mA_cm2_V_RHE": v10 + 1.23,
+            "Phi_B_at_1p2_V_eV": float(PhiB_arr[np.argmin(abs(V_apps + 0.03))]),
             "V_app_V": V_apps, "E_RHE_V": 1.23 + V_apps,
             "J_mA_cm2": J_arr, "V_ph_V": Vph_arr, "Phi_B_eV": PhiB_arr, "eta_cat_V": eta_arr,
         }
-    # Also exact finite-thickness chi(L_cat, lambda_ion) curve
+    # Linear screening model for chi(L_cat, lambda_ion)
     lam_nm = np.logspace(-1, 2, 40)
     chi_curve = [chi_from_catalyst(5 * NM, p.C_v_cat, p.eps_cat, lm * NM) for lm in lam_nm]
 
     # 2b. J_ph and V_oc vs thickness L across sigma_e0 (Hu 2014 vs Nunez 2019 vs Scheuermann 2016)
-    L_nms = np.geomspace(0.5, 200.0, 35)
+    L_nms = np.unique(np.r_[np.geomspace(0.5, 200.0, 35), [1., 3., 100., 143.]])
     sig_cases = {
-        "stoichiometric_insul": 1e-8,   # Scheuermann 2016 tunneling limit
+        "stoichiometric_insul": 1e-8,   # Illustrative insulating case
         "low_defect_1e-5": 1e-5,
         "nunez_2019_3e-4": 3.0e-4,      # 3e-6 S/cm (Nunez JPCC 2019)
-        "hu_2014_leaky_3e-3": 3.0e-3,   # 3e-5 S/cm (thickness-independent up to 143 nm!)
+        "hu_2014_leaky_3e-3": 3.0e-3,   # Illustrative high conductivity
     }
     thick_sweep = {}
     for label, sig in sig_cases.items():
@@ -302,8 +312,7 @@ def run_electronic_study():
             "V_oc_buried_V": Voc_b, "V_oc_mos_V": Voc_m,
         }
 
-    # Exact threshold conductivity for <10% loss at J_L = 35 mA/cm2, V_app = 0.0 V (1.23 V vs RHE)
-    # Using V_headroom = V_oc(buried) - eta_cat(J_L) ~ 0.58 - 0.27 = 0.31 V (or 0.1 V conservative FF loss)
+    # Chosen 100 mV series-drop criterion at J_L, independent of the map's half-current test.
     sigma_crit_143nm_100mV = p.J_L * (143 * NM) / 0.10
     data = {
         "mlb_adaptive_vs_buried": mlb,
@@ -314,37 +323,45 @@ def run_electronic_study():
     }
     save_json("electronic_study.json", data)
 
-    # Plot Fig 1
+    plot_electronic_study(data)
+    return data
+
+
+def plot_electronic_study(data):
+    """Render Fig. 1 from computed or saved electronic data."""
+    mlb = data["mlb_adaptive_vs_buried"]
+    thick_sweep = data["thickness_vs_sigma"]
     fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.0))
     ax = axes[0]
-    for chi, ls, lbl in [(0.0, "-", r"Buried ($\chi=0$)"),
+    for chi, ls, lbl in [(0.0, "-", r"Dense ($\chi=0$)"),
                          (0.5, "--", r"Partial ($\chi=0.5$)"),
                          (1.0, ":", r"Adaptive ($\chi=1$)")]:
         d = mlb[f"chi_{chi:.1f}"]
         ax.plot(d["E_RHE_V"], d["J_mA_cm2"], ls=ls, lw=2.2, label=lbl)
     ax.set_xlim(0.7, 1.55); ax.set_ylim(-2, 38)
     ax.set_xlabel("Potential (V vs RHE)"); ax.set_ylabel(r"$J_{\rm ph}$ (mA cm$^{-2}$)")
-    ax.set_title("(a) Buried vs adaptive catalyst\n(MLB 2014 limit, $L=10$ nm)")
+    ax.set_title("(a) Catalyst response on MOS Si\n($L=10$ nm)")
     ax.grid(alpha=0.3); ax.legend(fontsize=8)
 
     ax = axes[1]
-    styles = [("stoichiometric_insul", "#b22222", "-", r"Insul. ($10^{-8}$ S/m): WKB"),
+    styles = [("stoichiometric_insul", "#b22222", "-", r"$10^{-8}$ S/m"),
               ("low_defect_1e-5", "#e67e22", "--", r"$10^{-5}$ S/m"),
-              ("nunez_2019_3e-4", "#1f77b4", "-.", r"Nunez 2019 ($3\times10^{-4}$ S/m)"),
-              ("hu_2014_leaky_3e-3", "#2ca02c", ":", r"Leaky ($3\times10^{-3}$ S/m)")]
+              ("nunez_2019_3e-4", "#1f77b4", "-.", r"$3\times10^{-4}$ S/m"),
+              ("hu_2014_leaky_3e-3", "#2ca02c", ":", r"$3\times10^{-3}$ S/m")]
     for k, col, ls, lbl in styles:
         d = thick_sweep[k]
         ax.semilogx(d["L_nm"], d["J_buried_mA_cm2"], color=col, ls=ls, lw=2.2, label=lbl)
     ax.axvline(143, color="gray", ls="--", lw=1, alpha=0.6)
-    ax.text(135, 4, "143 nm\n(Hu 2014)", fontsize=7, ha="right", color="gray")
+    ax.text(134, 21, "143 nm\n(Hu 2014)", fontsize=8, ha="right", color="#555555")
     ax.set_xlabel(r"Oxide thickness $L$ (nm)"); ax.set_ylabel(r"$J_{\rm ph}$ at 1.23 V vs RHE (mA cm$^{-2}$)")
     ax.set_title("(b) Tunneling vs defect-band hopping\n(buried $n$-$p^+$-Si)")
-    ax.set_ylim(-1, 38); ax.grid(alpha=0.3); ax.legend(fontsize=7.5)
+    ax.set_ylim(-1, 38); ax.grid(alpha=0.3); ax.legend(fontsize=7.5, loc="lower left", bbox_to_anchor=(0.22, 0.06))
 
     ax = axes[2]
-    for k, col, ls, lbl in styles[1:]:
-        d = thick_sweep[k]
-        ax.semilogx(d["L_nm"], d["V_oc_mos_V"], color=col, ls=ls, lw=2.0, label=f"MOS {lbl}")
+    # At J = 0 the MOS curves for the conductivities shown coincide.
+    d = thick_sweep["nunez_2019_3e-4"]
+    ax.semilogx(d["L_nm"], d["V_oc_mos_V"], color="#1f77b4", lw=2,
+                label=r"MOS, $3\times10^{-4}$ S/m")
     ax.semilogx(thick_sweep["nunez_2019_3e-4"]["L_nm"],
                 thick_sweep["nunez_2019_3e-4"]["V_oc_buried_V"],
                 color="black", ls="-", lw=1.6, label="Buried homojunction")
@@ -354,40 +371,38 @@ def run_electronic_study():
     plt.tight_layout()
     plt.savefig(os.path.join(FIG_DIR, "fig1_electronic_limits.png"), dpi=160)
     plt.close(fig)
-    return data
 
 
 # ==============================================================================
-# 3. TRANSIENT SELF-PASSIVATION, DISSOLUTION RECOVERY, MIEC vs MPNP, REDOX CYCLING
+# 3. SELF-PASSIVATION, DISSOLUTION, MIEC vs MPNP AND REACTIVATION
 # ==============================================================================
 def run_transient_mechanisms():
     print("\n[3/7] Transient 1D self-passivation, MIEC vs mPNP, Cl & reactivation...")
     p_base = default_params(L_0=100 * NM, V_app=0.30, D_ion=1e-21, k_pass=1e-26,
                             v_diss0=0.05 * NM / HR, sigma_p_ratio=1e-2, buried_junction=True)
 
-    # 3a. Compare full 1D ALE PDE (MIEC) with exact 2-stage analytic passivation ODE (no dissolution!)
+    # 3a. MIEC and two reduced front estimates, all at fixed thickness.
     p_nodiss = p_base.with_updates(v_diss0=0.0, k_si_corr=0.0, D_ion=1e-21)
     r_pde = run_transient_1d(200 * HR, 5.0, p_nodiss, N_ox=121, dt_max=1.5 * HR,
                              growth_factor=1.03, screening_mode="miec")
-    # Analytic ODE parameters (zero free fit! straight from physics!)
-    # Note: c_s = _interface_bc_c_minus(dpsi_H), dV_avail = V_oc(buried) + V_app - eta_cat(mean)
-    dpsi_H_0 = r_pde["dpsi_H"][0]
-    c_s = _interface_bc_c_minus(dpsi_H_0, p_nodiss)
+    # The high-Pe comparison uses a saturated reservoir in both analytic
+    # estimates. The finite-Pe MIEC run uses its partition boundary.
+    c_s = p_nodiss.c_max
     V_oc_b = p_nodiss.n_id_buried * p_nodiss.v_th * math.log(p_nodiss.J_L / p_nodiss.J_0_buried + 1.0)
     dV_avail = V_oc_b + p_nodiss.V_app - oer_overpotential(0.1 * p_nodiss.J_L, p_nodiss)
     sig_p = p_nodiss.sigma_e0 * p_nodiss.sigma_p_ratio
-    # Exact Bikerman-Stefan-Wagner analytic ODE (ZERO free parameters!)
+    # Interpolated two-stage ODE with assumed vacancy-dependent mobility.
     ana = analytic_passivation_ode(
         r_pde["t"], p_nodiss.L_0, p_nodiss.J_L, dV_avail,
         p_nodiss.D_ion, c_s, c_s + p_nodiss.N_d0, p_nodiss.sigma_e0, sig_p, p_nodiss.v_th,
-        exact_bikerman=True, N_d0=p_nodiss.N_d0, c_max=p_nodiss.c_max
+        use_vacancy_mobility=True, N_d0=p_nodiss.N_d0, c_max=p_nodiss.c_max
     )
-    ana_naive = analytic_passivation_ode(
+    ana_const = analytic_passivation_ode(
         r_pde["t"], p_nodiss.L_0, p_nodiss.J_L, dV_avail,
         p_nodiss.D_ion, c_s, c_s + p_nodiss.N_d0, p_nodiss.sigma_e0, sig_p, p_nodiss.v_th,
-        exact_bikerman=False
+        use_vacancy_mobility=False
     )
-    # Direct 6-point PDE verification of lambda(nu) = (1+2*nu) - 2*sqrt(nu+nu^2)
+    # Six finite-Pe samples using the same vacancy-dependent kinetics.
     lambda_verif = []
     for nu in [0.05, 0.1, 0.25, 0.5, 1.0, 2.0]:
         pnu = p_nodiss.with_updates(N_d0=nu * p_nodiss.c_max, k_pass=5e-26, V_app=0.50,
@@ -403,24 +418,29 @@ def run_transient_mechanisms():
         K_meas = (lp_m ** 2) / (2.0 * max(t_m, 1.0))
         K_dr = pnu.D_ion * (dpsi_m / pnu.v_th)
         lam_num = K_meas / K_dr
-        lam_th = bikerman_stefan_lambda(nu)
+        lam_th = vacancy_mobility_lambda(nu)
         lambda_verif.append({
-            "nu_Nd_over_cmax": nu, "t_at_half_h": t_m / HR,
-            "dpsi_ox_V": dpsi_m, "lambda_pde": lam_num, "lambda_exact": lam_th,
+            "nu_Nd_over_cmax": nu, "t_sample_h": t_m / HR,
+            "pass_fraction_at_sample": rnu["pass_frac"][idx_e],
+            "skin_depth_nm": lp_m / NM, "Pe_ox": dpsi_m / pnu.v_th,
+            "edge_occupancy": rnu["c_m_1"][idx_e] / pnu.c_max,
+            "dpsi_ox_V": dpsi_m, "lambda_pde": lam_num,
+            "lambda_vacancy_drift": lam_th,
+            "lambda_constant_drift": constant_mobility_lambda(nu),
             "rel_err": abs(lam_num - lam_th) / lam_th,
         })
     # Fit effective log-log slope of J(t) in Stage 2 (2h..40h)
     m2 = (r_pde["t"] >= 2 * HR) & (r_pde["t"] <= 40 * HR)
     slope_stage2 = float(np.polyfit(np.log(r_pde["t"][m2]), np.log(r_pde["J"][m2]), 1)[0])
 
-    # 3b. Coupled passivation + dissolution (non-monotonic J(t) recovery signature!)
+    # 3b. Coupled passivation and dissolution
     r_miec_diss = run_transient_1d(1200 * HR, 10.0, p_base, N_ox=61, dt_max=8 * HR, screening_mode="miec")
     r_mpnp_g0 = run_transient_1d(500 * HR, 20.0, p_base, N_ox=61, dt_max=5 * HR, screening_mode="mpnp", gamma_cat=0.0)
-    # Hydrated pore / adaptive surface (chi=1 -> dpsi_H=0 so K+ enters freely!)
+    # Hydrated surface (chi=1 leaves the Q_sc/C_H part in dpsi_H).
     p_hyd = p_base.with_updates(chi_adapt=1.0, buried_junction=True)
     r_mpnp_hyd = run_transient_1d(500 * HR, 20.0, p_hyd, N_ox=61, dt_max=5 * HR, screening_mode="mpnp", gamma_cat=0.37)
 
-    # 3c. Dong 2023 residual Cl effect (water-treated f_Cl=0 vs 1.5 at% vs 3 at% Cl)
+    # 3c. Illustrative Cl fractions and sensitivity coefficient, not a fit.
     cl_cases = {}
     for f_cl in [0.0, 0.015, 0.03]:
         pc = p_base.with_updates(L_0=100 * NM, f_Cl=f_cl, D_ion=1e-22, v_diss0=0.10 * NM / HR,
@@ -434,7 +454,7 @@ def run_transient_mechanisms():
             "Q_fuel_C_cm2": float(np.trapezoid(rc["J"], rc["t"]) * 1e-4),
         }
 
-    # 3d. Reversible defect reactivation (redox cycling / k_act > 0) & Miller-Abrahams vs linear
+    # 3d. A constant reactivation rate at fixed applied bias.
     react_cases = {}
     for k_act in [0.0, 1e-5, 1e-4]:
         pr = p_nodiss.with_updates(k_act=k_act)
@@ -464,19 +484,38 @@ def run_transient_mechanisms():
     p_s1 = p_nodiss.with_updates(L_0=100 * NM, sigma_e0=1e-3, sigma_p_ratio=5e-2, D_ion=1e-21, V_app=0.80)
     r_s1 = run_transient_1d(100 * HR, 1.0, p_s1, N_ox=81, dt_max=0.5 * HR, screening_mode="miec")
 
-    # Save compact summary
+    # Joint operating quantities at actual stored times, including the minimum.
+    snapshots = []
+    for idx in [0, int(np.argmin(r_miec_diss["J"])),
+                int(np.argmin(abs(r_miec_diss["t"] - 500 * HR))), -1]:
+        snapshots.append({
+            "t_h": r_miec_diss["t"][idx] / HR,
+            "L_nm": r_miec_diss["L"][idx] / NM,
+            "J_mA_cm2": r_miec_diss["J"][idx] / MA_CM2,
+            "V_ph_V": r_miec_diss["V_ph"][idx],
+            "dpsi_ox_V": r_miec_diss["dpsi_ox"][idx],
+            "pass_fraction": r_miec_diss["pass_frac"][idx],
+            "r_diss_nm_h": r_miec_diss["r_diss"][idx] * HR / NM,
+            "r_corr_si_nm_h": r_miec_diss["r_corr_si"][idx] * HR / NM,
+            "d_si_corr_nm": r_miec_diss["d_si_corr"][idx] / NM,
+        })
+
     data = {
+        "miec_dissolving_states": snapshots,
+        "mobility_model": "b/b0 = 1 - c/c_max (one species, assumed)",
+        "lambda_diagnostic": "Closest saved mean pass fraction to 0.5, no dissolution, V_app=0.5 V, k_pass=5e-26 m^3/s, 121 nodes, finite Pe.",
+
         "stage2_loglog_slope_J_vs_t": slope_stage2,
         "analytic_crossover_t_c_s": ana["t_c"],
         "analytic_crossover_l_pc_nm": ana["l_p_c"] * 1e9,
-        "bikerman_lambda_verification": lambda_verif,
+        "vacancy_lambda_comparison": lambda_verif,
         "miec_vs_analytic_25h": {
             "J_pde_25h_mA_cm2": float(np.interp(25 * HR, r_pde["t"], r_pde["J"]) / MA_CM2),
-            "J_bikerman_25h_mA_cm2": float(np.interp(25 * HR, r_pde["t"], ana["J"]) / MA_CM2),
-            "J_naive_25h_mA_cm2": float(np.interp(25 * HR, r_pde["t"], ana_naive["J"]) / MA_CM2),
+            "J_vacancy_25h_mA_cm2": float(np.interp(25 * HR, r_pde["t"], ana["J"]) / MA_CM2),
+            "J_constant_mobility_25h_mA_cm2": float(np.interp(25 * HR, r_pde["t"], ana_const["J"]) / MA_CM2),
             "lp_pde_25h_nm": float(np.interp(25 * HR, r_pde["t"], r_pde["l_p_eff"]) * 1e9),
-            "lp_bikerman_25h_nm": float(np.interp(25 * HR, r_pde["t"], ana["l_p"]) * 1e9),
-            "lp_naive_25h_nm": float(np.interp(25 * HR, r_pde["t"], ana_naive["l_p"]) * 1e9),
+            "lp_vacancy_25h_nm": float(np.interp(25 * HR, r_pde["t"], ana["l_p"]) * 1e9),
+            "lp_constant_mobility_25h_nm": float(np.interp(25 * HR, r_pde["t"], ana_const["l_p"]) * 1e9),
         },
         "nonmonotonic_recovery": {
             "J_min_mA_cm2": float(np.min(r_miec_diss["J"]) / MA_CM2),
@@ -489,6 +528,8 @@ def run_transient_mechanisms():
             "miec_J_500h_mA_cm2": float(np.interp(500 * HR, r_miec_diss["t"], r_miec_diss["J"]) / MA_CM2),
             "mpnp_g0_pass_500h": float(r_mpnp_g0["pass_frac"][-1]),
             "mpnp_g0_J_500h_mA_cm2": float(r_mpnp_g0["J"][-1] / MA_CM2),
+            "mpnp_g0_dpsi_H_500h_V": float(r_mpnp_g0["dpsi_H"][-1]),
+            "mpnp_hyd_dpsi_H_500h_V": float(r_mpnp_hyd["dpsi_H"][-1]),
             "mpnp_g0_dpsi_ox_500h_V": float(r_mpnp_g0["dpsi_ox"][-1]),
             "mpnp_hyd_pass_500h": float(r_mpnp_hyd["pass_frac"][-1]),
             "mpnp_hyd_J_500h_mA_cm2": float(r_mpnp_hyd["J"][-1] / MA_CM2),
@@ -526,12 +567,12 @@ def run_transient_mechanisms():
     m = r_pde["t"] > 0
     ax.loglog(r_pde["t"][m] / HR, r_pde["J"][m] / MA_CM2, lw=2.3, color="#1f77b4", label="1D ALE PDE (MIEC)")
     ax.loglog(r_pde["t"][m] / HR, ana["J"][m] / MA_CM2, "--", lw=2.0, color="#d62728",
-              label=r"Exact Bikerman-Stefan $\lambda(\nu)$")
-    ax.loglog(r_pde["t"][m] / HR, ana_naive["J"][m] / MA_CM2, "-.", lw=1.4, color="gray",
-              label="Naive linear NP")
+              label=r"Front estimate, $b/b_0=1-u$")
+    ax.loglog(r_pde["t"][m] / HR, ana_const["J"][m] / MA_CM2, "-.", lw=1.4, color="gray",
+              label=r"Front estimate, $b/b_0=1$")
     ax.loglog(r_ma["t"][r_ma["t"] > 0] / HR, r_ma["J"][r_ma["t"] > 0] / MA_CM2, ":", lw=2.0, color="#2ca02c",
               label="Miller-Abrahams hopping")
-    ax.text(4, 2.2, f"Stage 2 slope = {slope_stage2:.3f}\n(exact: -0.500)", fontsize=8.0,
+    ax.text(0.004, 3.5, f"Stage 2 slope = {slope_stage2:.3f}\n(drift limit −0.500)", fontsize=8.0,
             bbox=dict(boxstyle="round", fc="white", alpha=0.85))
     ax.set_xlabel("Time (h)"); ax.set_ylabel(r"$J_{\rm ph}$ (mA cm$^{-2}$)")
     ax.set_title("(a) Self-passivation decay law (no dissolution)")
@@ -549,13 +590,13 @@ def run_transient_mechanisms():
     ax.set_ylim(0, 38); ax.grid(alpha=0.3); ax.legend(fontsize=7.8)
 
     ax = axes[1, 0]
-    for k, col, ls, lbl in [("Cl_0.0pct", "#2ca02c", "-", "0 at% Cl (water-treated)"),
+    for k, col, ls, lbl in [("Cl_0.0pct", "#2ca02c", "-", "0 at% Cl"),
                             ("Cl_1.5pct", "#ff7f0e", "--", "1.5 at% Cl"),
-                            ("Cl_3.0pct", "#d62728", ":", "3.0 at% Cl (as-deposited)")]:
+                            ("Cl_3.0pct", "#d62728", ":", "3.0 at% Cl")]:
         d = cl_cases[k]
         ax.plot(d["t_h"], d["L_nm"], color=col, ls=ls, lw=2.2, label=f"{lbl} ($Q$={d['Q_fuel_C_cm2']:.0f} C/cm²)")
     ax.set_xlabel("Time (h)"); ax.set_ylabel(r"Oxide thickness $L(t)$ (nm)")
-    ax.set_title("(c) Residual Cl acceleration (Dong 2023 parameterization)")
+    ax.set_title("(c) Illustrative residual Cl sensitivity")
     ax.grid(alpha=0.3); ax.legend(fontsize=7.8)
 
     ax = axes[1, 1]
@@ -565,24 +606,27 @@ def run_transient_mechanisms():
         d = react_cases[k]
         ax.plot(d["t_h"], d["J_mA_cm2"], color=col, ls=ls, lw=2.2, label=lbl)
     ax.set_xlabel("Time (h)"); ax.set_ylabel(r"$J_{\rm ph}$ (mA cm$^{-2}$)")
-    ax.set_title("(d) Reversible reactivation (redox cycling)")
+    ax.set_title("(d) Constant defect reactivation rate")
     ax.set_ylim(0, 38); ax.grid(alpha=0.3); ax.legend(fontsize=8)
 
-    # Plot Fig 6: Exact Bikerman-Stefan-Wagner theorem verification
+    # Fig. 6 compares two drift closures, and finite-Pe vacancy results.
     fig6, axes6 = plt.subplots(1, 2, figsize=(10.5, 4.0))
-    nu_plot = np.geomspace(0.02, 5.0, 120)
-    lam_plot = [bikerman_stefan_lambda(v) for v in nu_plot]
+    nu_plot = np.geomspace(0.02, 100.0, 240)
+    lam_plot = [vacancy_mobility_lambda(v) for v in nu_plot]
     ax = axes6[0]
     ax.loglog(nu_plot, lam_plot, "-", lw=2.2, color="#1f77b4",
-              label=r"Exact: $(1+2\nu)-2\sqrt{\nu+\nu^2}$")
-    ax.loglog(nu_plot, 1.0 / (4.0 * nu_plot), "--", lw=1.4, color="gray",
-              label=r"Asymptote $1/(4\nu)$ ($\nu\gg 1$)")
+              label=r"Vacancy mobility $b/b_0=1-u$")
+    ax.loglog(nu_plot, [constant_mobility_lambda(v) for v in nu_plot],
+              "-.", lw=2.0, color="#06856b", label=r"Constant mobility $b/b_0=1$")
+    tail = nu_plot >= 1.0
+    ax.loglog(nu_plot[tail], 1.0 / (4.0 * nu_plot[tail]), "--", lw=1.4, color="gray",
+              label=r"Large-$\nu$ limit $1/(4\nu)$")
     ax.loglog([r["nu_Nd_over_cmax"] for r in lambda_verif],
-              [r["lambda_pde"] for r in lambda_verif], "o", ms=7, color="#d62728",
-              label="Full 1D ALE PDE")
-    ax.set_xlabel(r"Trap-to-steric ratio $\nu = N_{d,0} / c_{\max}$")
+              [r["lambda_pde"] for r in lambda_verif], "o", ms=6, color="#d62728",
+              label=r"MIEC with $b/b_0=1-u$")
+    ax.set_xlabel(r"Trap-to-site ratio $\nu = N_{d,0} / c_{\max}$")
     ax.set_ylabel(r"Passivation speed factor $\lambda(\nu) = K / K_{\rm dr}$")
-    ax.set_title("(a) Exact Bikerman-Stefan-Wagner theorem")
+    ax.set_title("(a) Saturated drift limits and finite-field samples")
     ax.grid(alpha=0.3, which="both"); ax.legend(fontsize=8)
 
     ax = axes6[1]
@@ -591,12 +635,12 @@ def run_transient_mechanisms():
     s_coord = (1.0 - pr["xi"]) / max(float(np.trapezoid((pr["N_d"] < 0.5 * p_nodiss.N_d0).astype(float), pr["xi"])), 1e-6)
     ax.plot(pr["xi"], pr["c_m"] / p_nodiss.c_max, lw=2.2, color="#1f77b4", label=r"$c_{{\rm OH}^-}/c_{\max}$ (PDE)")
     ax.plot(pr["xi"], pr["N_d"] / p_nodiss.N_d0, "--", lw=2.0, color="#d62728", label=r"$N_d / N_{d,0}$ (PDE)")
-    lam0 = bikerman_stefan_lambda(p_nodiss.N_d0 / p_nodiss.c_max)
+    lam0 = vacancy_mobility_lambda(p_nodiss.N_d0 / p_nodiss.c_max)
     u_fan = np.where((s_coord >= 0.0) & (s_coord <= 1.0), 0.5 * (1.0 - lam0 * s_coord), np.nan)
     ax.plot(pr["xi"], u_fan, ":", lw=2.2, color="#2ca02c", label=r"Rarefaction $\frac{1}{2}(1-\lambda s)$")
-    ax.set_xlabel(r"Normalized position $\xi = x / L_0$ (electrolyte at $\xi=1$)")
+    ax.set_xlabel(r"Oxide coordinate $\xi$ (electrolyte at $\xi=1$)")
     ax.set_ylabel("Normalized concentration")
-    ax.set_title(f"(b) Rarefaction-shock front ($t={pr['t']/HR:.1f}$ h)")
+    ax.set_title(f"(b) Finite-field profile and drift fan ($t={pr['t']/HR:.1f}$ h)")
     ax.set_ylim(-0.05, 1.08); ax.grid(alpha=0.3); ax.legend(fontsize=8)
     plt.tight_layout()
     plt.savefig(os.path.join(FIG_DIR, "fig6_bikerman_stefan_theorem.png"), dpi=160)
@@ -605,7 +649,7 @@ def run_transient_mechanisms():
     plt.tight_layout()
     plt.savefig(os.path.join(FIG_DIR, "fig2_transient_mechanisms.png"), dpi=160)
     plt.close(fig)
-    print(f"  Stage 2 log-log slope = {slope_stage2:.4f} (exact -0.500)")
+    print(f"  Stage 2 log-log slope = {slope_stage2:.4f} (drift limit -0.500)")
     print(f"  Non-monotonic J min={data['nonmonotonic_recovery']['J_min_mA_cm2']:.2f} mA/cm2 at {data['nonmonotonic_recovery']['t_at_J_min_h']:.1f}h -> end={data['nonmonotonic_recovery']['J_end_mA_cm2']:.2f}")
     return data
 
@@ -613,46 +657,20 @@ def run_transient_mechanisms():
 # ==============================================================================
 # 4. 5-REGIME OPERATING / FAILURE MAP & ANALYTICAL SCALING BOUNDARIES
 # ==============================================================================
-def run_regime_map():
-    print("\n[4/7] Computing 5-regime operating map in (L_0, D_ion) and (L_0, sigma_e0)...")
-    # Target service horizon: t_target = 1000 h (~42 days)
-    t_target = 1000.0 * HR
-    p_base = default_params(V_app=0.30, buried_junction=True, v_diss0=0.05 * NM / HR,
-                            sigma_p_ratio=1e-2, k_pass=1e-26)
-    L_grid = np.geomspace(1.0, 250.0, 16)       # nm
-    D_grid = np.geomspace(1e-23, 1e-17, 15)     # m^2 s^-1
-
-    # Regimes:
-    # 0 = Active stable (J >= 0.5*J_L throughout t_target, L > 0.2*L_0, c0 < c_bt_crit, non-pinhole)
-    # 1 = Ohmic / tunneling-limited initially (J_0 < 0.5 * J_L)
-    # 2 = Self-passivation-limited (J drops < 0.5 * J_L before t_target while L > L_min)
-    # 3 = Uniform dissolution-limited (L reaches <= 0.1*L_0 or L_min before t_target)
-    # 4 = Pinhole-shunt-limited (with Buabthong rho_pin(L), V_oc drops < 0.7 * V_oc0!)
-    xi_c = build_ox_mesh(31)
-    Nd_c = np.full_like(xi_c, p_base.N_d0)
-    rho0 = np.zeros_like(xi_c)
-    V_oc_intact = solve_voc(10 * NM, xi_c, Nd_c, rho0, p_base, use_full_dd=False)
-
-    regime_mat = np.zeros((len(D_grid), len(L_grid)), dtype=int)
+def compute_unshunted_sweeps(p_base, L_grid, D_grid):
+    """1D charge, event times and defect sweeps. No pinhole shunt here."""
+    t_target = T_STAR
     Q_fuel_mat = np.zeros((len(D_grid), len(L_grid)), dtype=float)
     t_fail_mat = np.zeros((len(D_grid), len(L_grid)), dtype=float)
 
     print(f"  [4/7] running {len(L_grid)}x{len(D_grid)} = {len(L_grid)*len(D_grid)} grid points...")
     for j, L_nm in enumerate(L_grid):
         L_m = L_nm * NM
-        # Check Buabthong pinhole density at L_m (with cleanroom/baseline rho_pin0 = 1e8 m^-2 = 1e4 cm^-2)
-        rho_p = p_base.rho_pin0 * math.exp(-L_m / p_base.L_pin_char)
-        R_pin_est = L_m / (math.pi * p_base.a_pin0 ** 2 * p_base.kappa_el) + 1.0 / (4.0 * p_base.kappa_el * p_base.a_pin0)
-        R_ox_0 = oxide_area_resistance(L_m, xi_c, Nd_c, p_base)["R_ox"]
-        voc_p = solve_pinhole_voc(p_base.a_pin0, L_m, rho_p, R_ox_0, R_pin_est, p_base, pinhole_mode="ohmic_metal")
-        pinhole_fail = voc_p < 0.75 * V_oc_intact
-
         for i, D_ion in enumerate(D_grid):
             p = p_base.with_updates(L_0=L_m, D_ion=D_ion)
             r = run_transient_1d(t_target, max(10.0, t_target * 1e-4), p,
                                  N_ox=35, dt_max=t_target / 40.0, growth_factor=1.08,
                                  screening_mode="miec")
-            J0 = r["J"][0]
             Q_fuel = float(np.trapezoid(r["J"], r["t"]) * 1e-4)  # C cm^-2
             Q_fuel_mat[i, j] = Q_fuel
 
@@ -661,56 +679,8 @@ def run_regime_map():
             t_f = min(t_d, t_p, t_target)
             t_fail_mat[i, j] = t_f / HR
 
-            if J0 < 0.5 * p_base.J_L:
-                regime_mat[i, j] = 1
-            elif pinhole_fail and t_p > 0.05 * t_target:
-                regime_mat[i, j] = 4
-            elif t_d <= t_target and t_d <= t_p:
-                regime_mat[i, j] = 3
-            elif t_p <= t_target:
-                regime_mat[i, j] = 2
-            else:
-                regime_mat[i, j] = 0
-        if (j + 1) % 4 == 0:
-            print(f"    column {j+1}/{len(L_grid)} done", flush=True)
+        print(f"    charge column {j+1}/{len(L_grid)} done", flush=True)
 
-    # Analytic boundary curves overlaid on Fig 3:
-    # 1) Dissolution limit: L_diss = v_diss0 * t_target
-    L_diss_nm = (p_base.v_diss0 * t_target) / NM
-    # 2) Ohmic limit (J_0 = 0.5 * J_L): R_ox = dV_avail / (0.5 * J_L)
-    V_oc_b = p_base.n_id_buried * p_base.v_th * math.log(p_base.J_L / p_base.J_0_buried + 1.0)
-    dV_av = V_oc_b + p_base.V_app - oer_overpotential(0.5 * p_base.J_L, p_base)
-    L_ohm_nm = (p_base.sigma_e0 * dV_av / (0.5 * p_base.J_L)) / NM
-    # 3) Passivation boundary t_pass_50 = t_target from coupled dl_p/dt = K/l_p - v_diss
-    from scipy.optimize import brentq as _brentq
-    dpsi_H0 = (1.0 - p_base.chi_adapt) * oer_overpotential(p_base.J_L, p_base)
-    lam_base = bikerman_stefan_lambda(p_base.N_d0 / p_base.c_max)
-    sig_p = p_base.sigma_e0 * p_base.sigma_p_ratio
-    inv_diff = 1.0 / sig_p - 1.0 / p_base.sigma_e0
-    v_d = p_base.v_diss0
-    Pe_av = dV_av / p_base.v_th
-    D_pass_bound = []
-    for lnm in L_grid:
-        L_m = lnm * NM
-        lp_50 = max(0.0, (dV_av / (0.5 * p_base.J_L) - L_m / p_base.sigma_e0) / inv_diff)
-        lp_50 = min(lp_50, L_m)
-        if lp_50 <= 0.0:
-            D_pass_bound.append(math.nan)
-        elif v_d <= 0.0:
-            D_pass_bound.append(lp_50 ** 2 / (2.0 * lam_base * (1.0 + Pe_av) * t_target))
-        else:
-            tau_rhs = v_d * t_target / lp_50
-            if -1.0 - math.log(1e-12) / (1.0 - 1e-12) - tau_rhs <= 0.0:
-                K_c = v_d * lp_50
-            else:
-                x_c = _brentq(lambda x: -1.0 - math.log(1.0 - x) / x - tau_rhs, 1e-12, 1.0 - 1e-12, xtol=1e-12)
-                K_c = v_d * lp_50 / x_c
-            D_pass_bound.append(K_c / (lam_base * (1.0 + Pe_av)))
-    D_pass_bound = np.array(D_pass_bound)
-
-    # Also compute exact (L_0, sigma_e0) Q_fuel optimum for fixed D_ion = 1e-21 & v_diss0 = 0.05 nm/h
-    L_opt_grid = np.geomspace(2.0, 200.0, 20)
-    sig_opt_grid = np.geomspace(1e-5, 1e-2, 13)
     # Defect-coupled Pareto frontier: sigma_e0 propto N_d, D_ion propto (N_d/N_d0)^alpha_coup
     pareto = {}
     for alpha_coup in [0.0, 1.0, 2.0]:
@@ -735,68 +705,48 @@ def run_regime_map():
             "Q_fuel_C_cm2": Q_l, "L_opt_nm": Lbest_l,
         }
 
-    # Count regimes
-    counts = {int(k): int(np.sum(regime_mat == k)) for k in range(5)}
+        print(f"    defect sweep alpha={alpha_coup:g} done", flush=True)
+    return Q_fuel_mat, t_fail_mat, pareto
+
+
+def run_regime_map(reuse_charge=False):
+    """Use the Fig. 3a classifier also on the coarser Fig. 3b grid.
+
+    reuse_charge=True only refreshes the map metadata, classification and
+    boundary. It reads the expensive, pinhole-independent 1D results.
+    """
+    print("\n[4/7] Unshunted charge grid and reduced map labels...")
+    p = map_params()
+    L_grid = np.geomspace(1.0, 250.0, 16)       # nm
+    D_grid = np.geomspace(1e-23, 1e-17, 15)     # m^2 s^-1
+    if reuse_charge:
+        with open(os.path.join(DATA_DIR, "regime_map.json")) as f:
+            old = json.load(f)
+        np.testing.assert_allclose(old["L_grid_nm"], L_grid, rtol=1e-12, atol=0)
+        np.testing.assert_allclose(old["D_grid_m2s"], D_grid, rtol=1e-12, atol=0)
+        charge = old["Q_fuel_C_cm2"]
+        t_fail = old["t_fail_h"]
+        pareto = old["defect_coupled_pareto"]
+    else:
+        charge, t_fail, pareto = compute_unshunted_sweeps(p, L_grid, D_grid)
+    reg, counts, ratios = reduced_map(L_grid, D_grid, p)
+    front = front_parameters(p)
+    D_pass = [critical_D(x, p, front, p.v_diss0) for x in L_grid]
     save_json("regime_map.json", {
-        "t_target_h": t_target / HR,
+        "t_target_h": T_STAR / HR,
         "L_grid_nm": L_grid, "D_grid_m2s": D_grid,
-        "regime_matrix": regime_mat, "Q_fuel_C_cm2": Q_fuel_mat,
-        "t_fail_h": t_fail_mat, "regime_counts": counts,
-        "L_diss_bound_nm": L_diss_nm, "L_ohm_bound_nm": L_ohm_nm,
-        "D_pass_bound_m2s": D_pass_bound,
+        "scenario": map_metadata(p), "V_oc_ratio": ratios,
+        "regime_matrix": reg, "regime_key": REGIME_KEY, "regime_counts": counts,
+        "regime_source": "Reduced Fig. 3a rule sampled on Fig. 3b grid",
+        "Q_fuel_C_cm2": charge, "t_fail_h": t_fail,
+        "charge_source": "1D MIEC without pinholes. t_fail_h = min(t_diss_fail, t_pass_50, 1000 h). Charge integrates to film stop or horizon.",
+        "L_diss_bound_nm": front["L_diss_nm"], "L_ohm_bound_nm": front["L_ohm_nm"],
+        "D_pass_bound_m2s": [x if math.isfinite(x) else None for x in D_pass],
+        "D_pass_definition": "Time to fixed skin target = 1000 h including stripping. Null for target outside initial film.",
         "defect_coupled_pareto": pareto,
-        "V_oc_intact_V": V_oc_intact,
+        "V_oc_intact_V": intact_voc(p),
     })
-
-    # Plot Fig 3
-    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.3))
-    cmap = ListedColormap(["#2ca02c", "#9467bd", "#ff7f0e", "#d62728", "#1f77b4"])
-    norm = BoundaryNorm([-0.5, 0.5, 1.5, 2.5, 3.5, 4.5], cmap.N)
-    ax = axes[0]
-    ax.pcolormesh(L_grid, D_grid, regime_mat, cmap=cmap, norm=norm, shading="nearest")
-    ax.axvline(L_diss_nm, color="white", ls="--", lw=2.0, label=r"$L_{\rm diss}=v_{\rm diss} t_*$")
-    ax.axvline(L_ohm_nm, color="yellow", ls="--", lw=2.0, label=r"$L_{\rm ohm}$")
-    valid_dp = np.isfinite(D_pass_bound)
-    ax.plot(L_grid[valid_dp], D_pass_bound[valid_dp], "k-", lw=2.2, label=r"Analytic $t_{\rm pass}=t_*$")
-    ax.set_xscale("log"); ax.set_yscale("log")
-    ax.set_xlim(L_grid[0], L_grid[-1]); ax.set_ylim(D_grid[0], D_grid[-1])
-    ax.set_xlabel(r"Initial thickness $L_0$ (nm)")
-    ax.set_ylabel(r"Ionic diffusivity $D_{\rm ion}$ (m$^2$ s$^{-1}$)")
-    ax.set_title(r"(a) 5-regime map at $t_*=1000$ h")
-    legend_els = [
-        Patch(facecolor="#2ca02c", label="Stable window"),
-        Patch(facecolor="#9467bd", label="Ohmic/tun. limited"),
-        Patch(facecolor="#ff7f0e", label="Self-passivation"),
-        Patch(facecolor="#d62728", label="Dissolution"),
-        Patch(facecolor="#1f77b4", label="Pinhole shunt"),
-    ]
-    ax.legend(handles=legend_els, fontsize=7, loc="lower left", framealpha=0.9)
-
-    ax = axes[1]
-    pc_m = ax.pcolormesh(L_grid, D_grid, np.log10(np.maximum(Q_fuel_mat, 1e-1)),
-                         shading="nearest", cmap="viridis")
-    cbar = plt.colorbar(pc_m, ax=ax)
-    cbar.set_label(r"$\log_{10} Q_{\rm fuel}$ (C cm$^{-2}$)")
-    ax.set_xscale("log"); ax.set_yscale("log")
-    ax.set_xlabel(r"Initial thickness $L_0$ (nm)")
-    ax.set_ylabel(r"Ionic diffusivity $D_{\rm ion}$ (m$^2$ s$^{-1}$)")
-    ax.set_title(r"(b) Delivered charge $Q_{\rm fuel}=\int_0^{t_*} J\,dt$")
-
-    ax = axes[2]
-    for k, col, ls, lbl in [("alpha_0.0", "#2ca02c", "-", r"Decoupled ($\alpha=0$)"),
-                            ("alpha_1.0", "#ff7f0e", "--", r"Linear ($\alpha=1$)"),
-                            ("alpha_2.0", "#d62728", ":", r"Quadratic ($\alpha=2$)")]:
-        d = pareto[k]
-        ax.semilogx(d["nd_factor"], d["Q_fuel_C_cm2"], color=col, ls=ls, lw=2.2, marker="o", ms=3.5, label=lbl)
-    ax.set_xlabel(r"Defect density factor $N_d / N_{d,0}$")
-    ax.set_ylabel(r"Max $Q_{\rm fuel}$ over $L_0$ (C cm$^{-2}$, 2000 h)")
-    ax.set_title(r"(c) Defect coupling: $D_{\rm ion}\propto N_d^\alpha,\ \sigma_e\propto N_d$")
-    ax.grid(alpha=0.3); ax.legend(fontsize=8)
-
-    plt.tight_layout()
-    plt.savefig(os.path.join(FIG_DIR, "fig3_regime_map_pareto.png"), dpi=160)
-    plt.close(fig)
-    print(f"  regime counts: {counts}, L_diss={L_diss_nm:.1f}nm, L_ohm={L_ohm_nm:.1f}nm")
+    print(f"  Reduced classification counts on charge grid: {counts}")
     return counts
 
 
@@ -836,27 +786,36 @@ def run_pinhole_study():
             voc_ohmic[i, j] = solve_pinhole_voc(a_m, 100 * NM, rho_m2, R_ox_100, R_pin, p, "ohmic_metal")
             voc_diode[i, j] = solve_pinhole_voc(a_m, 100 * NM, rho_m2, R_ox_100, R_pin, p, "low_barrier_diode")
 
-    # 5c. Exact analytic critical pinhole density for 50% V_oc loss (ohmic_metal)
+    # 5c. Separate 50% diagnostic at fixed L. Retain diode loss and area fraction.
     V_oc0 = p.n_id_buried * p.v_th * math.log(p.J_L / p.J_0_buried + 1.0)
     rho_crit_cm2 = []
+    from scipy.optimize import brentq
+    v_half = 0.5 * V_oc0
+    j_half = brentq(
+        lambda j: p.J_L - p.J_0_buried * math.expm1(
+            (v_half + j * R_ox_100) / (p.n_id_buried * p.v_th)) - j,
+        0.0, p.J_L,
+    )
     for anm in a_nm_arr:
         a_m = anm * NM
         R_pin = (100 * NM) / (math.pi * a_m * a_m * p.kappa_el) + 1.0 / (4.0 * p.kappa_el * a_m)
-        # Shunt draws ~J_L at 0.5*V_oc0
-        rho_c = (p.J_L * R_pin / (0.5 * V_oc0)) * 1e-4
+        # (1-rho*A)*j_half = rho*v_half/R_pin
+        rho_c = j_half / (math.pi * a_m * a_m * j_half + v_half / R_pin) * 1e-4
+        test_v = solve_pinhole_voc(a_m, 100 * NM, rho_c * 1e4, R_ox_100, R_pin, p)
+        assert abs(test_v / V_oc0 - 0.5) < 1e-10
         rho_crit_cm2.append(rho_c)
 
-    # 5d. Non-monotonic lifetime / V_oc vs L under Buabthong 2020 pinhole decay rho_pin(L) = rho0*exp(-L/25nm)
+    # 5d. The same assumed exponential law as Fig. 3a, at 1.23 V vs RHE.
+    p_trade = map_params().with_updates(V_app=0.0)
     L_bt = np.linspace(5, 160, 32)
-    voc_buab, J_buab, rho_buab = [], [], []
+    voc_trade, J_trade, rho_trade = [], [], []
     for lnm in L_bt:
-        L_m = lnm * NM
-        rho_m2 = 1e9 * math.exp(-L_m / (25 * NM))  # 1e5 cm^-2 at L=0 -> ~1e3 at 112 nm
-        R_pin = L_m / (math.pi * (50 * NM) ** 2 * p.kappa_el) + 1.0 / (4.0 * p.kappa_el * 50 * NM)
-        R_ox = L_m / p.sigma_e0
-        vp = solve_pinhole_voc(50 * NM, L_m, rho_m2, R_ox, R_pin, p, "ohmic_metal")
-        jp = solve_pinhole_shunted_jv(0.0, 50 * NM, L_m, rho_m2, R_ox, R_pin, p, "ohmic_metal")["J"] / MA_CM2
-        voc_buab.append(vp); J_buab.append(jp); rho_buab.append(rho_m2 * 1e-4)
+        args = pinhole_inputs(lnm * NM, p_trade)
+        vp = solve_pinhole_voc(*args)
+        jp = solve_pinhole_shunted_jv(p_trade.V_app, *args)["J"] / MA_CM2
+        voc_trade.append(vp)
+        J_trade.append(jp)
+        rho_trade.append(args[2] * 1e-4)
 
     # 5e. Local OH^- depletion & diffusion-limited corrosion at pinhole bottom (L=100 nm)
     ph_rows = []
@@ -873,11 +832,18 @@ def run_pinhole_study():
         "crowding_vs_aspect": crowding,
         "a_nm_arr": a_nm_arr, "rho_cm2_arr": rho_cm2_arr,
         "voc_ohmic_V": voc_ohmic, "voc_diode_V": voc_diode,
+        "radius_density_figure_L_nm": 100,
+        "radius_density_figure_threshold_fraction": 0.5,
         "rho_crit_50pct_cm2": rho_crit_cm2,
-        "buabthong_thickness_tradeoff": {
-            "L_nm": L_bt, "rho_pin_cm2": rho_buab, "V_oc_V": voc_buab, "J_0V_mA_cm2": J_buab,
-            "L_opt_J_nm": float(L_bt[int(np.argmax(J_buab))]),
-            "J_max_mA_cm2": float(np.max(J_buab)),
+        "local_OH_stoichiometry": "4 OH- and 4 electrons per Si oxidized to SiO2",
+        "assumed_thickness_tradeoff": {
+            "density_law": "rho_pin0 * exp(-L0/L_pin_char), assumed",
+            "rho_pin0_cm2": p_trade.rho_pin0 / 1e4,
+            "L_pin_char_nm": p_trade.L_pin_char / NM,
+            "a_pin_nm": p_trade.a_pin0 / NM, "E_RHE_V": 1.23 + p_trade.V_app,
+            "L_nm": L_bt, "rho_pin_cm2": rho_trade, "V_oc_V": voc_trade, "J_0V_mA_cm2": J_trade,
+            "L_opt_J_nm": float(L_bt[int(np.argmax(J_trade))]),
+            "J_max_mA_cm2": float(np.max(J_trade)),
         },
         "local_oh_depletion_at_100mA_cm2": ph_rows,
     })
@@ -890,7 +856,7 @@ def run_pinhole_study():
     cf = ax.contourf(rc_nm, zc_nm, field_demo["phi"].T, levels=16, cmap="inferno")
     plt.colorbar(cf, ax=ax, label=r"Normalized potential $\phi/\phi_0$")
     ax.add_patch(plt.Rectangle((50, 0), 450, 100, fc="lightsteelblue", ec="black", lw=1.2, alpha=0.85))
-    ax.text(275, 50, "Insulating\ncoating", ha="center", va="center", fontsize=8, color="black")
+    ax.text(180, 50, "Insulating\ncoating", ha="center", va="center", fontsize=8, color="black")
     ax.set_xlim(0, 300); ax.set_ylim(0, 300)
     ax.set_xlabel("r (nm)"); ax.set_ylabel("z (nm)")
     ax.set_title(r"(a) 2D axisymmetric pinhole potential" + "\n($a=50$ nm, $L=100$ nm)")
@@ -898,7 +864,7 @@ def run_pinhole_study():
     ax = axes[1]
     cf2 = ax.pcolormesh(a_nm_arr, rho_cm2_arr, voc_ohmic, shading="nearest", cmap="RdYlGn", vmin=0, vmax=V_oc0)
     plt.colorbar(cf2, ax=ax, label=r"$V_{\rm oc}$ (V)")
-    ax.plot(a_nm_arr, rho_crit_cm2, "k--", lw=2.0, label=r"Analytic 50% $V_{\rm oc}$ line")
+    ax.plot(a_nm_arr, rho_crit_cm2, "k--", lw=2.0, label=r"Circuit 50% $V_{\rm oc}$ line")
     ax.set_xscale("log"); ax.set_yscale("log")
     ax.set_ylim(rho_cm2_arr[0], rho_cm2_arr[-1])
     ax.set_xlabel(r"Pinhole radius $a$ (nm)"); ax.set_ylabel(r"Pinhole density $\rho_{\rm pin}$ (cm$^{-2}$)")
@@ -906,19 +872,20 @@ def run_pinhole_study():
     ax.legend(fontsize=7.5, loc="lower left")
 
     ax = axes[2]
-    ax.plot(L_bt, J_buab, lw=2.2, color="#1f77b4", label=r"$J_{\rm ph}$ at 1.23 V vs RHE")
+    ax.plot(L_bt, J_trade, lw=2.2, color="#1f77b4", label=r"$J_{\rm ph}$ at 1.23 V vs RHE")
     ax2 = ax.twinx()
-    ax2.plot(L_bt, voc_buab, "--", lw=2.0, color="#d62728", label=r"$V_{\rm oc}$ (V)")
+    ax2.plot(L_bt, voc_trade, "--", lw=2.0, color="#d62728", label=r"$V_{\rm oc}$ (V)")
     ax.set_xlabel(r"Coating thickness $L$ (nm)")
     ax.set_ylabel(r"$J_{\rm ph}$ (mA cm$^{-2}$)", color="#1f77b4")
     ax2.set_ylabel(r"$V_{\rm oc}$ (V)", color="#d62728")
-    ax.set_title(r"(c) Non-monotonic optimum from" + "\nBuabthong pinhole decay + ohmic loss")
+    ax.set_title("(c) Assumed pinhole density and ohmic loss\n"
+                 r"$\rho_{\rm pin}=10^5\exp[-L_0/(25\,{\rm nm})]$ cm$^{-2}$")
     ax.grid(alpha=0.3)
     plt.tight_layout()
     plt.savefig(os.path.join(FIG_DIR, "fig4_pinhole_2d.png"), dpi=160)
     plt.close(fig)
     print(f"  crowding factor range: {crowding[0]['crowding_factor']:.4f} .. {max(c['crowding_factor'] for c in crowding):.4f}")
-    print(f"  Buabthong L_opt(J) = {L_bt[int(np.argmax(J_buab))]:.1f} nm, J_max = {np.max(J_buab):.2f} mA/cm2")
+    print(f"  Assumed exponential law, grid L_opt(J) = {L_bt[int(np.argmax(J_trade))]:.1f} nm, J_max = {np.max(J_trade):.2f} mA/cm2")
 
 
 # ==============================================================================
@@ -944,7 +911,12 @@ def run_multilayer_study():
                 "hop_gain": rh["R_ratio_single_over_multi"],
                 "pinhole_suppression": rt["pinhole_suppression_factor"],
             })
-    save_json("multilayer_zhou2026.json", {"rows": rows})
+    save_json("multilayer_zhou2026.json", {
+        "description": "Separate illustrative multilayer calculation with independent overlap.",
+        "rho_pin0_cm2": p_tun.rho_pin0 / 1e4, "a_nm": p_tun.a_pin0/NM,
+        "sigma_tun_S_m": p_tun.sigma_e0, "sigma_hop_S_m": p_hop.sigma_e0,
+        "rows": rows,
+    })
 
     # Plot Fig 5
     fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.0))
@@ -956,7 +928,7 @@ def run_multilayer_study():
     ax.axhline(1.0, color="gray", ls="--", lw=1)
     ax.set_xlabel(r"Total oxide thickness $L_{\rm tot}$ (nm)")
     ax.set_ylabel(r"Resistance reduction $R_{\rm single}/R_{\rm multi}$")
-    ax.set_title("(a) Tunneling resistance gain of $(O/M)_n$\n(saturates once hopping dominates)")
+    ax.set_title("(a) Resistance ratio for $n$ oxide layers\nNo added contact resistance")
     ax.grid(alpha=0.3, which="both"); ax.legend(fontsize=8)
 
     ax = axes[1]
@@ -966,8 +938,8 @@ def run_multilayer_study():
                     color=col, marker=mk, lw=2.0, label=f"$n={n}$ ($f_0^{{n-1}}$)")
     ax.set_xlabel(r"Total oxide thickness $L_{\rm tot}$ (nm)")
     ax.set_ylabel(r"Aligned pinhole factor $f_n / f_{\rm single}$")
-    ax.set_title("(b) Pinhole misalignment gain\n" + r"($f_0 = \rho_0 \pi a_0^2 = 7.9\times 10^{-7}$)")
-    ax.grid(alpha=0.3, which="both"); ax.legend(fontsize=8)
+    ax.set_title("(b) Independent pinhole overlap\n" + r"($f_0 = \rho_0 \pi a_0^2 = 7.9\times 10^{-7}$)")
+    ax.grid(alpha=0.3, which="both"); ax.legend(fontsize=8, loc="center right")
     plt.tight_layout()
     plt.savefig(os.path.join(FIG_DIR, "fig5_multilayer_zhou2026.png"), dpi=160)
     plt.close(fig)
@@ -976,17 +948,16 @@ def run_multilayer_study():
 # ==============================================================================
 # 7. LITERATURE BENCHMARK SYNTHESIS (ROS 2019 EFFECTIVE D_ion RANGE & PALMOLAHTI 2024)
 # ==============================================================================
-def run_literature_benchmarks():
-    print("\n[7/7] Independent literature benchmarks (Ros 2019, Palmolahti 2024, Hu 2014)...")
-    # Ros et al. ACS AMI 2019 (10.1021/acsami.9b05724): ~100 nm ALD TiO2 (anatase), NiFe catalyst,
-    # 1 M KOH, continuous decay over ~480 h!
-    # Map the EFFECTIVE D_ion range that yields t_pass_50 in [50 h, 480 h] across c_max/N_d0 in [1, 100]!
+def run_literature_benchmarks(reuse_mos=False):
+    """Parameter sensitivity cases. Optionally retain the nine stored MOS runs."""
+    print("\n[7/7] Illustrative parameter ranges and sensitivities...")
+    # Hypothetical half-current times and site densities. No fit to Ros et al.
     p_m = default_params(L_0=100 * NM, V_app=0.30, buried_junction=True, v_diss0=0.0,
                          sigma_e0=3e-4, sigma_p_ratio=1e-2, k_pass=1e-26)
     ros_map = []
     for cmax_mult in [1.0, 10.0, 100.0]:
         pm = p_m.with_updates(c_max=cmax_mult * p_m.N_d0, c_eq_ox=0.1 * cmax_mult * p_m.N_d0)
-        lam_m = bikerman_stefan_lambda(pm.N_d0 / pm.c_max)
+        lam_m = vacancy_mobility_lambda(pm.N_d0 / pm.c_max)
         V_oc_b = pm.n_id_buried * pm.v_th * math.log(pm.J_L / pm.J_0_buried + 1.0)
         dV_av = V_oc_b + pm.V_app - oer_overpotential(0.5 * pm.J_L, pm)
         sig_p = pm.sigma_e0 * pm.sigma_p_ratio
@@ -1001,11 +972,11 @@ def run_literature_benchmarks():
                 "D_ion_eff_m2s": D_est, "D_ion_eff_cm2s": D_est / CM2_S,
             })
 
-    # Palmolahti 2024 microstructure archetypes in 1 M NaOH (qualitative-to-quantitative parameter mapping!)
+    # Hypothetical transport contrasts, inspired by Palmolahti et al.
     archetypes = {
-        "Ti3+_rich_rutile": dict(sigma_e0=3e-3, D_ion=1e-24, v_diss0=0.005 * NM / HR, rho_pin0=1e6),
-        "amorphous_aTiO2":  dict(sigma_e0=3e-4, D_ion=1e-21, v_diss0=0.05 * NM / HR, rho_pin0=1e8),
-        "anatase_GB_leaky": dict(sigma_e0=3e-3, D_ion=1e-17, v_diss0=0.10 * NM / HR, rho_pin0=1e8),
+        "Ti3+_rich_rutile": dict(sigma_e0=3e-3, D_ion=1e-24, v_diss0=0.005 * NM / HR),
+        "amorphous_aTiO2":  dict(sigma_e0=3e-4, D_ion=1e-21, v_diss0=0.05 * NM / HR),
+        "anatase_GB_leaky": dict(sigma_e0=3e-3, D_ion=1e-17, v_diss0=0.10 * NM / HR),
     }
     arch_res = {}
     for name, kw in archetypes.items():
@@ -1022,24 +993,32 @@ def run_literature_benchmarks():
         }
 
     # Sensitivity table: vary eps_ox, Phi_B0, sigma_p_ratio, chi_adapt independently
-    sens = []
     p0 = default_params(L_0=50 * NM, V_app=0.30, D_ion=1e-21, v_diss0=0.05 * NM / HR, buried_junction=False)
-    r_ref = run_transient_1d(200 * HR, 10.0, p0, N_ox=41, dt_max=5 * HR, screening_mode="miec")
-    base_Q = float(np.trapezoid(r_ref["J"], r_ref["t"]) * 1e-4)
-    sens.append({"param": "baseline_MOS", "value": "default", "J0_mA_cm2": float(r_ref["J"][0]/MA_CM2),
-                 "J_end_mA_cm2": float(r_ref["J"][-1]/MA_CM2), "Q_fuel_C_cm2": base_Q,
-                 "t_bt_h": r_ref["t_bt"]/HR if r_ref["t_bt"] else None})
-    for name, val in [("eps_ox", 15.0), ("eps_ox", 60.0), ("Phi_B0", 0.75), ("Phi_B0", 0.95),
-                      ("sigma_p_ratio", 1e-3), ("sigma_p_ratio", 1e-1),
-                      ("chi_adapt", 1.0), ("alpha_diss", 0.5)]:
-        ps = p0.with_updates(**{name: val})
-        rs = run_transient_1d(200 * HR, 10.0, ps, N_ox=41, dt_max=5 * HR, screening_mode="miec")
-        sens.append({"param": name, "value": val, "J0_mA_cm2": float(rs["J"][0]/MA_CM2),
-                     "J_end_mA_cm2": float(rs["J"][-1]/MA_CM2),
-                     "Q_fuel_C_cm2": float(np.trapezoid(rs["J"], rs["t"]) * 1e-4),
-                     "t_bt_h": rs["t_bt"]/HR if rs["t_bt"] else None})
+    if reuse_mos:
+        with open(os.path.join(DATA_DIR, "literature_benchmarks.json")) as f:
+            sens = json.load(f)["sensitivity_table"]
+        assert len(sens) == 9
+    else:
+        sens = []
+        r_ref = run_transient_1d(200 * HR, 10.0, p0, N_ox=41, dt_max=5 * HR, screening_mode="miec")
+        base_Q = float(np.trapezoid(r_ref["J"], r_ref["t"]) * 1e-4)
+        sens.append({"param": "baseline_MOS", "value": "default", "J0_mA_cm2": float(r_ref["J"][0]/MA_CM2),
+                     "J_end_mA_cm2": float(r_ref["J"][-1]/MA_CM2), "Q_fuel_C_cm2": base_Q,
+                     "t_bt_h": r_ref["t_bt"]/HR if r_ref["t_bt"] else None})
+        for name, val in [("eps_ox", 15.0), ("eps_ox", 60.0), ("Phi_B0", 0.75), ("Phi_B0", 0.95),
+                          ("sigma_p_ratio", 1e-3), ("sigma_p_ratio", 1e-1),
+                          ("chi_adapt", 1.0), ("alpha_diss", 0.5)]:
+            ps = p0.with_updates(**{name: val})
+            rs = run_transient_1d(200 * HR, 10.0, ps, N_ox=41, dt_max=5 * HR, screening_mode="miec")
+            sens.append({"param": name, "value": val, "J0_mA_cm2": float(rs["J"][0]/MA_CM2),
+                         "J_end_mA_cm2": float(rs["J"][-1]/MA_CM2),
+                         "Q_fuel_C_cm2": float(np.trapezoid(rs["J"], rs["t"]) * 1e-4),
+                         "t_bt_h": rs["t_bt"]/HR if rs["t_bt"] else None})
 
     save_json("literature_benchmarks.json", {
+        "status": "Illustrative input variations without fitting to literature data. All 1D runs omit pinholes.",
+        "microstructure_inputs_SI": archetypes,
+        "microstructure_and_MOS_k_pass_m3_s": p0.k_pass,
         "ros_2019_effective_D_ion_range": ros_map,
         "palmolahti_2024_microstructure_archetypes": arch_res,
         "sensitivity_table": sens,

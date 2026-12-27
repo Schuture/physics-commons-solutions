@@ -1,29 +1,23 @@
-"""2D axisymmetric pinhole-defect ionic-electronic transport & corrosion model.
+"""Static axisymmetric pore resistance, shunt circuit and local supply estimates.
 
 Unit cell: cylinder of radius R_cell = 1 / sqrt(pi * rho_pin), containing a
 central cylindrical pinhole of radius a piercing a protective coating of thickness L,
 with an electrolyte reservoir z in [L, L + H_el] above it.
 
-Solves:
-1. Exact 2D axisymmetric finite-volume conduction PDE:
+Components:
+1. Axisymmetric finite-volume conduction PDE:
      (1/r) d_r(r * sigma(r,z) * d_r phi) + d_z(sigma(r,z) * d_z phi) = 0
    with sigma = kappa_el in electrolyte reservoir and pinhole (r < a, z < L),
-   and sigma = sigma_e (coating) for (r >= a, z < L).
-   Validated against exact Holm/Newman circular-disk spreading resistance:
+   and sigma = sigma_coat for (r >= a, z < L), set to zero in the pore tests.
+   Compared with the Holm/Newman circular-disk spreading resistance:
      R_spread = 1 / (4 * kappa_el * a)  (for L = 0, R_cell >> a)
-   and pore+spreading series bound:
+   and pore+spreading series approximation:
      R_pin_approx = L / (pi * a^2 * kappa_el) + 1 / (4 * kappa_el * a).
-2. Exact 2D axisymmetric OH^- diffusion-reaction inside electrolyte + pinhole
-   to compute local pH / OH^- depletion at the pinhole base during Si corrosion.
-3. Coupled pinhole-shunt photovoltage collapse:
-   Parallel combination of intact area (1 - f_pin) and pinhole area f_pin = (a/R_cell)^2
-   in series with the exact 2D pinhole resistance R_pin_2d (including electrolyte
-   current crowding), giving exact V_ph(a, rho_pin, L) and critical pinhole
-   density rho_pin_crit(a, L, Phi_B_pin).
-4. Lateral pit growth / undercutting ODE (reaction-limited vs diffusion-limited).
-5. Multilayer (O/M)_n vs single-layer oxide analysis (Zhou et al. Nat. Commun. 2026):
-   exact resistance, tunneling, pinhole-percolation, and sequential-dissolution
-   trade-off criterion!
+2. A series-resistance estimate of local OH^- depletion.
+3. Parallel intact-area and pinhole branches with user-supplied pore resistance.
+   The regime map uses R_pin_approx above. It is a static initial-film screen.
+4. Multilayer vs single-layer analysis for ideal sequential barriers and
+   independent geometric overlap. No time-dependent pit growth is simulated.
 """
 import math
 import numpy as np
@@ -216,19 +210,19 @@ def solve_pinhole_resistance_2d(a: float, L: float, R_cell: float, H_el: float,
 
 def pinhole_local_oh_concentration(a: float, L: float, R_cell: float, H_el: float,
                                    J_si_pin: float, p: Params) -> dict:
-    """Analytical/2D steady OH^- concentration at pinhole bottom during Si corrosion.
+    """Steady OH^- depletion using the pore plus access approximation.
 
-    4 OH^- consumed per Si oxidized => sink flux N_OH = J_si_pin / (4 * F_FAR) [mol m^-2 s^-1].
-    Using the exact exact same harmonic diffusive resistance (geometry factor G_diff = 1/(4a) + L/(pi a^2)):
-      c_OH_bulk - c_OH_base = I_OH * (L/(pi*a^2*D) + 1/(4*a*D))
-    Also gives the limiting diffusion-controlled pinhole corrosion current density!
+    For Si + 4 OH^- -> SiO2 + 2 H2O + 4 e^-, one OH^- is consumed per
+    electron. Thus the OH^- sink is J_si_pin/F_FAR [mol m^-2 s^-1].
+    R_cell and H_el are retained for compatibility. The access term uses
+    a large reservoir instead of the finite numerical domain.
     """
-    R_geom = L / (math.pi * a * a) + 1.0 / (4.0 * a)   # m^-1 (exact for pore + Newman disk)
+    R_geom = L / (math.pi * a * a) + 1.0 / (4.0 * a)   # m^-1
     D_eff = p.D_oh_aq
     c_bulk = p.c_b_koh
-    I_corr_lim = 4.0 * F_FAR * D_eff * c_bulk / R_geom  # A per pinhole!
+    I_corr_lim = F_FAR * D_eff * c_bulk / R_geom  # A per pinhole
     J_corr_lim = I_corr_lim / (math.pi * a * a)         # A m^-2 at pinhole base
-    I_oh = (J_si_pin * math.pi * a * a) / (4.0 * F_FAR)
+    I_oh = (J_si_pin * math.pi * a * a) / F_FAR
     dc = I_oh * R_geom / D_eff
     c_base = max(0.0, c_bulk - dc)
     return {
@@ -247,7 +241,7 @@ def solve_pinhole_shunted_jv(V_app: float, a: float, L: float, rho_pin: float,
 
     pinhole_mode:
       - "ohmic_metal": worst-case catalyst/electrolyte-shorted pinhole in series with
-        exact 2D pore+spreading resistance R_pin_ohm (I_pin = V_ph / R_pin_ohm).
+        supplied pore+spreading resistance R_pin_ohm (I_pin = V_ph / R_pin_ohm).
       - "low_barrier_diode": exposed n-Si pinhole with lowered barrier Phi_B_pin
         in series with R_pin_ohm (I_pin = pi*a^2 * J_0(Phi_B_pin) * (exp(V_d/V_T)-1)).
     Returns macroscopic J, V_ph, J_intact, J_shunt, f_pin, and shunt ratio.
@@ -331,11 +325,44 @@ def solve_pinhole_shunted_jv(V_app: float, a: float, L: float, rho_pin: float,
 def solve_pinhole_voc(a: float, L: float, rho_pin: float,
                       R_ox_intact: float, R_pin_ohm: float,
                       p: Params, pinhole_mode: str = "ohmic_metal") -> float:
-    """Open-circuit photovoltage V_oc = -V_app(J=0) with parallel 2D pinhole shunting.
+    """Open-circuit V_oc [V] of the parallel circuit.
 
-    Sign check: J(V_app) is strictly INCREASING with V_app:
-      at V_app = -1.2 V (deep forward bias): J < 0
-      at V_app = +0.2 V (anodic bias):       J > 0 (unless completely shorted).
+    At J = 0, eta_cat = 0 and the intact branch must carry the shunt
+    current. In the ohmic limit this gives a single decreasing residual
+    in V_oc. This avoids nesting a zero-current solve inside a voltage
+    solve near the very steep inverse Butler-Volmer curve at J = 0.
+    The original J-V evaluation is retained below for cross-checks and
+    for the low-barrier mode.
+    """
+    if pinhole_mode != "ohmic_metal":
+        return solve_pinhole_voc_via_jv(a, L, rho_pin, R_ox_intact, R_pin_ohm,
+                                        p, pinhole_mode)
+    if p.buried_junction:
+        j0, vt = p.J_0_buried, p.n_id_buried * p.v_th
+    else:
+        j0 = Q_E * p.S_n_it * p.N_C_si * math.exp(-p.Phi_B0 / p.v_th)
+        vt = p.v_th
+    voc0 = vt * math.log1p(p.J_L / j0)
+    if rho_pin <= 0.0 or a <= 0.0 or math.isinf(R_pin_ohm):
+        return voc0
+    fraction = min(0.9999, rho_pin * math.pi * a * a)
+    conductance = rho_pin / ((1.0 - fraction) * R_pin_ohm)
+    factor = 1.0 + conductance * max(0.0, R_ox_intact)
+
+    def residual(v):
+        return p.J_L - j0 * math.expm1(v * factor / vt) - conductance * v
+
+    # The diode voltage is <= voc0. The small margin covers roundoff
+    # as rho_pin approaches zero and the upper endpoint becomes the root.
+    return brentq(residual, 0.0, (voc0 + 1e-12) / factor, xtol=1e-14)
+
+
+def solve_pinhole_voc_via_jv(a: float, L: float, rho_pin: float,
+                              R_ox_intact: float, R_pin_ohm: float,
+                              p: Params, pinhole_mode: str = "ohmic_metal") -> float:
+    """Original nested open-circuit solve via solve_pinhole_shunted_jv.
+
+    The lower accuracy of this route is tested by review_checks.py.
     """
     def res(V_a):
         return solve_pinhole_shunted_jv(V_a, a, L, rho_pin, R_ox_intact,
@@ -352,31 +379,15 @@ def multilayer_vs_single_analysis(L_tot: float, n_layers: int, p: Params,
                                   d_metal: float = 1.0e-9,
                                   p_pin_single_per_nm: float = None,
                                   v_diss_metal: float = 1.0e-13) -> dict:
-    """Compare single oxide layer of thickness L_tot vs (O/M)_n multilayer (Zhou et al. 2026).
+    """Illustrative comparison at fixed total oxide thickness.
 
-    For (O/M)_n with n oxide sublayers each of thickness L_sub = L_tot / n:
-      1. Tunneling resistance (sequential incoherent barriers separated by metallic interlayers):
-           R_tun_multi(n) = n * R_tun_0 * exp(beta * L_tot / n)
-         vs single layer:
-           R_tun_single   = R_tun_0 * exp(beta * L_tot).
-         (In parallel with defect-hopping resistance L_tot / sigma_e0, assuming
-         negligible Schottky contact resistance R_c_OM per O/M interface, OR
-         including explicit R_c_OM penalty!)
-      2. Through-film pinhole probability (independent Poisson misalignment across
-         n layers with characteristic single-layer pinhole survival p_1(L_sub) = exp(-L_sub/L_p)):
-         For geometric area fraction f_1 = f_0 * exp(-L_sub / L_p) per oxide layer,
-         aligned through-pinholes require overlap across all n layers => f_n ~ f_1^n
-         (vs single layer f_single = f_0 * exp(-L_tot / L_p))!
-         Notice the algebraic identity:
-           f_1^n = f_0^n * exp(-L_tot / L_p) = f_0^{n-1} * f_single !!
-         Since f_0 << 1 (e.g. 1e-3), interrupting into n layers reduces aligned
-         through-pinholes by factor f_0^{n-1} — a HUGE barrier gain!
-      3. Dissolution lifetime (critical check on Zhou et al. 2026 extrapolation!):
-         If metal interlayers dissolve slower (v_diss_metal < v_diss_ox),
-           t_diss_multi = L_tot / v_diss_ox + (n - 1) * d_metal / v_diss_metal;
-         if metal interlayers dissolve FASTER in electrolyte (e.g. Fe in acid/base
-         once exposed!), they give ZERO extra lifetime (or even undermine the next
-         oxide layer via lateral undercutting!) so t_diss_multi <= L_tot / v_diss_ox!
+    Sequential incoherent tunneling across n barriers gives a resistance
+    n exp(beta L_tot/n) / A_tun_pref in parallel with L_tot/sigma_e0.
+    A series contact penalty per inserted metal is treated as a budget.
+    Independent sublayer pore fractions f_0 exp(-L_sub/L_p) would give
+    a through-area fraction f_0**(n-1) times that of a single film.
+    The serial loss estimate adds (n-1) d_metal/v_diss_metal for every
+    positive finite metal recession speed. It omits lateral undercutting.
     """
     L_sub = L_tot / n_layers
     beta = p.beta_tun_ox

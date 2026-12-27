@@ -1,112 +1,272 @@
-# Coupled Ion and Carrier Transport Across Protective Photoelectrode Coatings (`PC-012739`)
+# Coupled ion and carrier transport across protective photoelectrode coatings (PC-012739)
 
-**Verdict:** `partial` — Establishes a validated, dimensionally consistent, coupled continuum framework (1D semiconductor Poisson–drift–diffusion + mixed ionic–electronic protective oxide with WKB tunneling, defect-band hopping, steric modified Nernst–Planck ion migration, charge-conserving defect passivation, and ALE moving-boundary dissolution + 2D axisymmetric pinhole transport/shunting) parameterized strictly from independent published data for `n-Si / a-TiO2 / NiFe-OER` in `1.0 M KOH` (`298.15 K`, `AM1.5G`), yielding closed-form scaling laws—including an exact self-similar Bikerman–Stefan–Wagner passivation speed theorem—and a 5-regime operating/failure map linking $(V_{\mathrm{ph}}, J_{\mathrm{ph}}, r_{\mathrm{corr}}, t_{\mathrm{fail}})$ to $(L_0, D_{\mathrm{ion}}, \sigma_{e,0}, \sigma_p/\sigma_{e,0}, f_{\mathrm{Cl}}, \chi, a, \rho_{\mathrm{pin}}, n)$. Marked `partial` (not `result`) because key solid-state ionic/corrosion rate constants ($D_{\mathrm{ion}}, k_{\mathrm{pass}}, \beta_{\mathrm{Cl}}, \alpha_{\mathrm{diss}}, c_{\max}$) are not uniquely pinned by existing independent experiments or ab initio calculations and are therefore swept explicitly; mechanical swelling/delamination (Palmolahti et al., 2024) and experimental validation on a controlled thickness/permeability sample series remain open.
+**Partial result.** In this model of an illuminated Si/a-TiO₂/NiFe photoanode, OH⁻ entering the film removes conducting defects. The resistance of the passivated region rises, redistributing the voltage that drives further ion entry. Thinning can restore some current while reducing protection. We calculate the interfacial photovoltage, useful current and chemical loss rates together in one dimension. A separate initial-film circuit calculation assesses pinhole shunting.
 
----
+Two assumptions materially affect the result. The front coefficient used for the map requires an ion mobility proportional to the unoccupied site fraction. The shunt boundary in §5.3 depends on a decreasing density of through-pinholes. At the assumed 25 nm decay length and 75% voltage criterion, the crossing is **28.20 nm**. At constant density the peak voltage fraction is only **0.6511**. The operating map illustrates a parameterized model. Its kinetics, pinhole statistics and lifetimes need calibration for this device.
 
-## 1. Prior Literature Audit (through late 2026) and Gap
+## 1. Connection to the open problem
 
-All cited papers were inspected during triage via bibliographic/abstract/full-text search:
+We consider the oxygen evolution reaction (OER) on n-Si with an atomic-layer-deposited (ALD) amorphous TiO₂ coating and a NiFe catalyst in 1.0 M KOH at 298.15 K. We represent AM1.5G illumination by $J_L=350$ A m$^{-2}$ (35 mA cm$^{-2}$). The main example uses a buried $n$–$p^+$ Si junction at 1.53 V vs the reversible hydrogen electrode (RHE). We also examine a metal–oxide–semiconductor (MOS) junction and other biases.
 
-1. **Mills, Lin, & Boettcher, *Phys. Rev. Lett.* 112, 148304 (2014)** (`10.1103/physrevlett.112.148304`) and **Lin, Bachman, & Boettcher, *J. Phys. Chem. Lett.* 6, 2427–2433 (2015)** (`10.1021/acs.jpclett.5b00904`): coupled semiconductor Poisson–drift–diffusion with ion-permeable redox electrocatalysts ("adaptive" vs "buried" junctions). **Gap:** no protective oxide layer with finite ionic/electronic transport, defect passivation, moving-boundary dissolution, or pinhole shunting.
-2. **Hu et al., *Science* 344, 1005–1009 (2014)**: demonstrated defect-mediated "leaky" ALD `a-TiO2` protecting `n-p+-Si`, `GaAs`, and `GaP` in `1.0 M KOH` up to `143 nm` with `>30 mA cm^-2`. **Gap:** experimental; no coupled ionic–corrosion continuum law.
-3. **Scheuermann et al., *Nat. Mater.* 15, 99–105 (2016)**: electronic MIS photovoltage design rules for thin `TiO2/Si` photoanodes (`V_oc` up to `630 mV`). **Gap:** static electronic-only; no ion permeation or degradation.
-4. **Nunez et al., *J. Phys. Chem. C* 123(33), 20116–20129 (2019)** (`10.1021/acs.jpcc.9b04434`): measured dry ALD `a-TiO2` hopping transport via $\mathrm{Ti}^{3+}$ defect band (`N_d ~ 10^{19} cm^{-3}`, band width `0.83 eV` centered `1.47 eV` below CBM, free-electron density `~10^{16} cm^{-3}`, AC conductivity plateau `3.0 x 10^{-6} S cm^{-1}` for $f \le 10^5$ Hz). **Gap:** dry MIM only; no electrolyte, ions, or corrosion.
-5. **Ros et al., *ACS Appl. Mater. Interfaces* 11(33), 29725–29735 (2019)** (`10.1021/acsami.9b05724`): `~100 nm` ALD `TiO2` with `5 nm` NiFe on Si in KOH; fully anatase layers (`300 °C`) conduct via grain boundaries/defects and undergo continuous current decay over `480 h` by a **self-passivation** mechanism ($\mathrm{OH}^-$ diffuses in under anodic field and passivates defective conduction pathways).
-6. **Kriegel et al., *J. Mater. Chem. A* 8, 18173–18179 (2020)** (`10.1039/D0TA04878J`): ellipsometry showed linear `a-TiO2` dissolution of `0.2–2.2 nm h^{-1}` in acid, and inhomogeneous/pinhole-dominated failure in `1 M KOH`.
-7. **Buabthong et al., *Energy Environ. Sci.* 13(11), 4269–4279 (2020)** (`10.1039/d0ee02032j`): quantified extrinsic pinholes in ALD `a-TiO2` on GaAs in `1.0 M KOH`; density drops strongly above `45 nm` and approaches zero above `~112 nm`, with stepwise pitting and thickness-dependent long-term failure.
-8. **Dong et al., *Nat. Commun.* 14, 1865 (2023)** (`10.1038/s41467-023-37154-z`): residual Cl ligands in ALD `a-TiO2` accelerate alkaline dissolution/corrosion; in-situ water treatment lowers Cl, preserves amorphous uniformity, and extends Si photoanode lifetime to `~600 h` at `>30 mA cm^-2`.
-9. **Palmolahti et al., *Surf. Coat. Technol.* 494, 131546 (2024)** (`10.1016/j.surfcoat.2024.131546`): in `1.0 M NaOH`, $\mathrm{Ti}^{3+}$-rich nanocrystalline rutile remained stable, microcrystalline anatase failed suddenly within `<10 h` via grain-boundary penetration, and amorphous `TiO2` failed gradually after swelling up to `3x` initial thickness.
-10. **Zhou et al., *Nat. Commun.* 17, 1871 (2026)** (`10.1038/s41467-026-68665-0`): repeating `(O/M)_n` multilayer tunneling barriers (`(TiO2/Fe)_n`, etc.) on a **Si-based photocathode** decouple resistance from thickness; lifetime extrapolation relies on short dissolution measurements and geometric/rate assumptions.
-11. **Moehl et al., *ACS Appl. Mater. Interfaces* 9(50), 43614–43622 (2017)** (`10.1021/acsami.7b12564`): experimental characterization of leaky ALD `a-TiO2` protection layers for water-splitting photoelectrodes (no coupled ionic–corrosion continuum PDE).
-12. **Vargas-Arana & Leal-Perez, *J. Mater. Sci.: Mater. Energy* 2, 26 (2026)** (`10.1007/s44308-026-00041-2`): qualitative operando review emphasizing coupled ionic–electronic pathways. (No closed continuum corrosion–transport law.)
+The earlier platform record motivates distinct parts of the model.
 
-**Gap addressed here:** No published continuum model through late 2026 simultaneously couples (i) semiconductor Poisson–drift–diffusion, (ii) finite-thickness protective-oxide defect-band hopping + WKB direct tunneling + steric Bikerman ion migration + charge-conserving defect passivation, (iii) catalyst ion-permeability screening (buried-to-adaptive interpolation), (iv) moving-boundary chemical/Cl/field-assisted dissolution and interfacial Si corrosion, and (v) 2D axisymmetric pinhole current crowding, shunt collapse, and local $\mathrm{OH}^-$ depletion.
+- [Dong et al. (2023)](https://www.nature.com/articles/s41467-023-37154-z) connect residual Cl and stoichiometry of ALD TiO₂ with Si photoanode durability. Their treated device operated for about 600 h. We use the direction of that effect, with an assumed acceleration coefficient.
+- [Zhou et al. (2026)](https://www.nature.com/articles/s41467-026-68665-0) studied repeated oxide/metal layers on a Si photocathode for nitrate reduction. Section 5.5 examines a limiting resistance model. We do not transfer a photocathode lifetime to the photoanode.
+- The [2021 coating review](https://doi.org/10.3389/fenrg.2021.799776) and the [operando review, §6.4](https://doi.org/10.1007/s44308-026-00041-2) motivate considering ion entry, carrier transport and degradation in the same operating state.
 
----
+For electronic transport, [Mills, Lin and Boettcher (2014)](https://doi.org/10.1103/PhysRevLett.112.148304) and [Lin, Bachman and Boettcher (2015)](https://doi.org/10.1021/acs.jpclett.5b00904) motivate the catalyst screening limits. The Si/oxide examples draw on [Hu et al. (2014)](https://doi.org/10.1126/science.1251428), [Scheuermann et al. (2016)](https://doi.org/10.1038/nmat4451) and [Moehl et al. (2017)](https://doi.org/10.1021/acsami.7b12564). [Nunez et al. (2019)](https://doi.org/10.1021/acs.jpcc.9b04434) support defect-mediated hopping. We use their solid-state defect-density and AC conductivity scales as representative electronic inputs. Their transfer to a working alkaline device is an assumption.
 
-## 2. Mathematical Formulation (SI Units)
+[Ros et al. (2019)](https://doi.org/10.1021/acsami.9b05724) motivate testing passivation of conducting paths. [Kriegel et al. (2020)](https://doi.org/10.1039/D0TA04878J), [Buabthong et al. (2020)](https://doi.org/10.1039/D0EE02032J) and [Palmolahti et al. (2024)](https://doi.org/10.1016/j.surfcoat.2024.131546) motivate separating dissolution, pinholes and microstructure. These comparisons span substrates, phases and processing conditions. We have no joint measurement of all the inputs for one film series. We ask what follows **given** these inputs, including how a change in conductivity or ion transport would affect operation.
 
-### 2.1 Domain and Quasi-Steady-State (QSS) Separation
-Let $x = 0$ be the `n-Si` ohmic back contact (with passivated BSF $J_p(0) = 0$), $x = L_{\mathrm{Si}}$ the Si/oxide interface (optional thin $\mathrm{SiO}_x$ interlayer $\delta_{\mathrm{int}}$), and $x = L_{\mathrm{Si}} + L(t)$ the oxide/catalyst interface facing `1.0 M KOH` ($\psi_{\mathrm{el}} = 0$, $E_{\mathrm{OER}}^0 = 0$).
+## 2. Model and assumptions
 
-For baseline parameters ($L_0 = 50$ nm, $\sigma_{e,0} = 3\times 10^{-4}$ S m$^{-1}$, $N_{d,0} = 10^{25}$ m$^{-3}$, $\epsilon_{\mathrm{ox}} = 30$), the electronic transit and dielectric RC timescales are $\tau_{e,\mathrm{tr}} = 5.20\times 10^{-4}$ s and $\tau_{e,\mathrm{RC}} = \epsilon_{\mathrm{ox}}\epsilon_0 / \sigma_{e,0} = 8.85\times 10^{-7}$ s, while even at fast $D_{\mathrm{ion}} = 10^{-16}$ m$^2$ s$^{-1}$ ($\mathrm{Pe} \approx 40$), $\tau_{\mathrm{ion}} = 0.625$ s (and $6.25\times 10^4$ s at $D_{\mathrm{ion}} = 10^{-21}$ m$^2$ s$^{-1}$). Thus $\max(\tau_e)/\tau_{\mathrm{ion}} \le 8.31\times 10^{-4}$ (`verification_convergence.json`), rigorously justifying the adiabatic QSS electronic solve at each degradation step.
+### 2.1 Coordinates and timescales
 
-### 2.2 Coupled 1D Electronic Model (`model1d_electronic.py`)
-- **n-Si absorber** ($0 \le x \le L_{\mathrm{Si}}$): steady 1D Poisson + Scharfetter–Gummel electron/hole drift–diffusion with Beer–Lambert photogeneration ($q\int G\,dx = J_L = 350$ A m$^{-2}$), midgap SRH recombination ($\tau_n = \tau_p = 10\,\mu\mathrm{s}$), and thermionic-recombination interface BCs ($S_n = S_p = 10^2$ m s$^{-1}$). Both non-buried MOS `n-Si` and buried homojunction `n-p+-Si` ($J = J_L - J_{0,b}[\exp(V_d/(n_{\mathrm{id}} V_T)) - 1]$) modes are implemented. *(Note: in `buried_junction=True`, `mott_schottky_analytical(0.85 - V_d, p)["E_s"]` is used as an unscreened depletion-field proxy for the oxide background field $\psi_{\mathrm{bg}}$; setting $\psi_{\mathrm{bg}}=0$ for a heavily doped $p^+$ emitter screening the field is quantified directly in §5.2.)*
-- **Protective oxide** ($L_{\mathrm{Si}} \le x \le L_{\mathrm{Si}} + L$): hole-polaron defect-band hopping in parallel with direct WKB tunneling:
-  $$R_{\mathrm{ox}} = \left(\frac{1}{L\int_0^1 \sigma_e(N_d(\xi))^{-1}\,d\xi} + A_{\mathrm{tun}} e^{-\beta_{\mathrm{ox}} L}\right)^{-1} + A_{\mathrm{tun}}^{-1} e^{\beta_{\mathrm{SiO}_x} d_{\mathrm{SiO}_x}}, \qquad \beta_{\mathrm{ox}} = \frac{2\sqrt{2 m_t^* \Phi_t}}{\hbar}.$$
-  Two hopping laws are tested: linear $\sigma_e = \sigma_{\min} + (\sigma_{e,0} - \sigma_{\min})(N_d/N_{d,0})$ and Miller–Abrahams percolation $\sigma_{\min} + (\sigma_{e,0} - \sigma_{\min})(N_d/N_{d,0})\exp[-\gamma((N_{d,0}/N_d)^{1/3} - 1)]$ ($\gamma = 6$, $\sigma_{\min}/\sigma_{e,0} = \sigma_{p,\mathrm{ratio}}$).
-- **Catalyst/electrolyte electrostatics (Mills–Lin–Boettcher generalization):** From linearized Poisson–Boltzmann + volumetric redox capacitance $C_v$ on a porous catalyst $[0, L_{\mathrm{cat}}]$ with $-\epsilon\psi'' + (\epsilon/\lambda_{\mathrm{ion}}^2 + C_v)\psi = C_v\eta_{\mathrm{cat}}$, $\psi'(0)=0$, $\psi(L_{\mathrm{cat}})=0$, the exact adaptive screening factor is
-  $$\chi(L_{\mathrm{cat}}) = 1 - \frac{C_v}{C_v + C_{\mathrm{ion}}}\!\left(1 - \frac{1}{\cosh(\kappa_{\mathrm{eff}} L_{\mathrm{cat}})}\right), \quad C_{\mathrm{ion}} = \frac{\epsilon_{\mathrm{cat}}}{\lambda_{\mathrm{ion}}^2},\quad \kappa_{\mathrm{eff}} = \sqrt{\frac{C_v + C_{\mathrm{ion}}}{\epsilon_{\mathrm{cat}}}},$$
-  recovering $\chi \to 0$ (buried Schottky barrier) for dense thick metal ($\lambda_{\mathrm{ion}}\to\infty$) and $\chi \to 1$ (adaptive barrier $\Phi_{B,\mathrm{eff}} = \Phi_{B,0} + \eta_{\mathrm{cat}} - \Delta\psi_{\mathrm{ox}} - \Delta\psi_{\mathrm{SiO}_x} - Q_{\mathrm{tot}}/C_H$) for hydrated ion-permeable catalysts ($\lambda_{\mathrm{ion}}\ll \lambda_{\mathrm{red}}$).
-- **Exact quasi-Fermi / circuit voltage balance** ($E_{\mathrm{OER}}^0 = 0$, $V_{\mathrm{app}} = E_{\mathrm{app}} - 1.23$ V vs RHE, positive anodic):
-  $$V_d = \eta_{\mathrm{cat}}(J) - V_{\mathrm{app}} + J R_{\mathrm{ox}}, \qquad V_{\mathrm{ph}} = \eta_{\mathrm{cat}}(J) - V_{\mathrm{app}},$$
-  with Butler–Volmer OER kinetics $J = J_{0,\mathrm{OER}}[\exp(\alpha_a \eta_{\mathrm{cat}}/V_T) - \exp(-\alpha_c \eta_{\mathrm{cat}}/V_T)]$ ($\alpha_a = 1.48$ for 40 mV dec$^{-1}$ NiFe Tafel slope, $J_{0,\mathrm{OER}} = 5.56\times 10^{-5}$ A m$^{-2}$ giving $\eta = 0.25$ V at 10 mA cm$^{-2}$).
+Use SI units internally. The Si back contact is at $x=0$, its surface at $x=L_{\rm Si}$ and the catalyst side of the oxide at $x=L_{\rm Si}+L(t)$. The oxide coordinate is $\xi=(x-L_{\rm Si})/L(t)$. Write $V_T=k_BT/e$ and $V_{\rm app}=E_{\rm RHE}-1.23$ V, positive in the anodic direction.
 
-### 2.3 Transient ALE Moving-Boundary Ionic–Electronic PDE (`model1d_transient.py`)
-On the Landau coordinate $\xi = (x - L_{\mathrm{Si}})/L(t) \in [0, 1]$ with shrinking boundary
-$$\frac{dL}{dt} = -v_{\mathrm{diss}} = -v_{\mathrm{diss},0}\exp(\beta_{\mathrm{Cl}} f_{\mathrm{Cl}})\exp\!\left(\alpha_{\mathrm{diss}}\frac{\max(\Delta\psi_H, 0)}{V_T}\right),$$
-we solve the conservative ALE finite-volume system using Scharfetter–Gummel fluxes with Borukhov–Andelman–Orland / Bazant–Kilic–Ajdari steric exclusion:
-$$\frac{\partial(L c_s)}{\partial t}\Big|_\xi + \frac{\partial}{\partial \xi}\!\left(J_s - \xi \dot{L} c_s\right) = L R_s, \qquad J_s = -D_s\!\left[\frac{\partial c_s}{\partial x} + \frac{z_s}{V_T} c_s\!\left(1 - \frac{c_+ + c_-}{c_{\max}}\right)\frac{\partial\psi}{\partial x}\right],$$
-coupled to charge-conserving defect passivation ($D^+ + \mathrm{OH}^- \to P^0$):
-$$\frac{\partial N_d}{\partial t} = -k_{\mathrm{pass}} c_- N_d + k_{\mathrm{act}}(N_{d,0} - N_d),$$
-and interfacial Si corrosion at $\xi = 0$: $J_{\mathrm{OH}^-}(0) = -k_{\mathrm{Si}}\, c_-(0)\exp(\alpha_{\mathrm{Si}}\max(\Delta\psi_H,0)/V_T)$, $r_{\mathrm{corr,Si}} = (V_{m,\mathrm{Si}}/4N_A)|J_{\mathrm{OH}^-}(0)|$.
-The electrolyte edge $\xi = 1$ enforces Bikerman partitioning $\frac{c_s(1)}{c_{\max}-c_s(1)} = \frac{c_{\mathrm{eq}}}{c_{\max}-c_{\mathrm{eq}}}\exp(-z_s \Delta\psi_H / V_T)$. Two screening limits are solved:
-1. **`miec` (Wagner/Maier mixed-conductor limit):** fast electronic hopping carriers enforce local neutrality (both unpassivated defects and the $D^+ + \mathrm{OH}^- \to P^0$ product are electroneutral, so $\rho_{\mathrm{ox}} = 0$); in single-species `miec` ($c_+ \equiv 0$), the Bikerman entropic-diffusion factor cancels identically leaving pure Fickian diffusion $-D_-\partial_x c_-$ plus steric drift, with $\mathrm{OH}^-$ moving in $\psi_{\mathrm{total}} = \psi_{\mathrm{bg}} + J L\int_\xi^1 \sigma_e(\xi')^{-1}\,d\xi'$, integrated via implicit coupled Picard iteration (25 max, tol $10^{-5}$).
-2. **`mpnp` (two-species coupled Newton Poisson–Bikerman mPNP):** solves $(c_-, c_+, \tilde\psi)$ simultaneously via 9-color sparse Newton–Raphson with $-\partial_x(\epsilon_{\mathrm{ox}}\partial_x\tilde\psi) = q(c_+ - c_-)$ (electroneutral reaction compensation) and cation diffusivity ratio $\gamma_+ = D_{K^+}/D_{\mathrm{OH}^-}$. *Approximations noted explicitly:* (i) in two-species `mpnp` with $\gamma_+ > 0$ (`mpnp_hyd`), the cross-steric term $c_s\nabla c_{\mathrm{other}} - c_{\mathrm{other}}\nabla c_s$ and the coupled two-species BC denominator $c_{\max} - c_+ - c_-$ are omitted (zero effect at $\gamma_+ = 0$, and in `mpnp_hyd` $\Delta\psi_H = 0$ except for $Q_{\mathrm{sc}}/C_H \approx 2.5$ mV kept when $\chi_{\mathrm{adapt}}=1$); (ii) the reversible term $k_{\mathrm{act}}(N_{d,0}-N_d)$ models external redox-cycling defect reactivation and does **not** return $\mathrm{OH}^-$ to the pore.
+We solve a succession of steady electronic problems as the film evolves. As a scale check, at $L=50$ nm, $\sigma_{e,0}=3\times10^{-4}$ S/m and $N_{d,0}=10^{25}$ m$^{-3}$, $L^2 eN_{d,0}/(\sigma_{e,0}V_T)=5.20\times10^{-4}$ s and $\epsilon_0\epsilon_{\rm ox}/\sigma_{e,0}=8.85\times10^{-7}$ s. The ion estimate $L^2/(40D_{\rm ion})$ is 0.625 s at $10^{-16}$ m$^2$/s and $6.25\times10^4$ s at $10^{-21}$ m$^2$/s. This supports time separation for those initial conditions. It should be checked again for less conductive films or faster ions.
 
-### 2.4 2D Axisymmetric Pinhole Model (`model2d_pinhole.py`)
-Cylinder of radius $R_{\mathrm{cell}} = (\pi\rho_{\mathrm{pin}})^{-1/2}$ with central pinhole of radius $a$ piercing oxide thickness $L$ beneath electrolyte reservoir $z \in [L, L+H_{\mathrm{el}}]$. Cell-centered finite volumes with harmonic face conductivities solve $\nabla\cdot(\sigma\nabla\phi)=0$ for exact 2D pinhole resistance $R_{\mathrm{pin},2D}(a, L, R_{\mathrm{cell}}, \kappa_{\mathrm{el}})$, coupled in parallel to the intact diode area $(1 - \rho_{\mathrm{pin}}\pi a^2)$ in series with $R_{\mathrm{ox}}$. Local $\mathrm{OH}^-$ depletion at the pinhole base uses the exact same harmonic diffusive resistance $R_{\mathrm{geom}} = L/(\pi a^2) + 1/(4a)$.
+### 2.2 Carriers, resistance and interfacial photovoltage
 
-### 2.5 Dimensionless Control Groups
-Six dimensionless numbers organize the entire coupled response:
-$$\Pi_{\mathrm{ohm}} = \frac{J_L L}{\sigma_{e,0} V_T}, \quad \Pi_{\mathrm{tun}} = \beta_{\mathrm{ox}} L, \quad \Pi_{\mathrm{cap}} = \frac{\epsilon_{\mathrm{Si}} L}{\epsilon_{\mathrm{ox}} W_d}, \quad \mathrm{Pe}_{\mathrm{ox}} = \frac{\Delta\psi_{\mathrm{ox}}}{V_T}, \quad \nu = \frac{N_{d,0}}{c_{\max}}, \quad \Pi_{\mathrm{pin}} = \frac{\rho_{\mathrm{pin}} V_{\mathrm{oc}}}{J_L R_{\mathrm{pin}}(a, L)}.$$
+[model1d_electronic.py](model1d_electronic.py) implements steady Si Poisson and electron/hole drift–diffusion with Scharfetter–Gummel fluxes, Beer–Lambert generation normalized to $e\int G\,dx=J_L$, and midgap Shockley–Read–Hall recombination. The back contact fixes the majority density and blocks hole flux. At the surface $J_n=-e S_n(n-n_{\rm eq})$ and $J_p=e S_p(p-p_{\rm eq})$. For MOS sweeps the cheaper alternative uses an ideal thermionic diode and a depletion-width approximation. Section 4 compares the two at selected points. For the **buried** junction we use an illuminated diode directly,
 
-### 2.6 Independent Parameter Provenance (`params.py`)
-| Parameter | Value | Independent source / status |
-|---|---|---|
-| $T$, $V_T$ | $298.15$ K, $25.693$ mV | CODATA 2018 |
-| $J_L$ | $350$ A m$^{-2}$ ($35$ mA cm$^{-2}$) | 1-sun Si benchmark (Hu 2014; Dong 2023) |
-| $\epsilon_{\mathrm{Si}}, E_g, N_C, N_V, N_D, \mu_n, \mu_p, \tau_{n,p}$ | $11.7, 1.12$ eV, $2.86/3.10\times 10^{25}$ m$^{-3}$, $10^{22}$ m$^{-3}$, $0.135/0.048$ m$^2$V$^{-1}$s$^{-1}$, $10\,\mu$s | Standard c-Si (298 K) |
-| $\Phi_{B,0}$ | $0.85$ eV (swept $0.75$–$0.95$) | Representative `n-Si/TiO2/NiFe` (Scheuermann 2016 range) |
-| $\epsilon_{\mathrm{ox}}, E_{g,\mathrm{ox}}, \Delta E_C, \Delta E_V$ | $30$, $3.25$, $0.05$, $2.08$ eV | ALD `a-TiO2`/Si literature (swept $\epsilon_{\mathrm{ox}}=15$–$60$) |
-| $N_{d,0}, \sigma_{e,0}$ | $10^{25}$ m$^{-3}$, $3.0\times 10^{-4}$ S m$^{-1}$ | Nunez et al., *JPCC* 123, 20116 (2019) |
-| $\Phi_{t,\mathrm{ox}}, m_t^*$ | $1.50$ eV, $0.40 m_0$ ($\beta = 7.94$ nm$^{-1}$) | Effective WKB hole barrier (swept range) |
-| $\rho_{\mathrm{ox}}, V_{m,\mathrm{ox}}, V_{m,\mathrm{Si}}$ | $3900$ kg m$^{-3}$, $2.048\times 10^{-5}$, $1.206\times 10^{-5}$ m$^3$mol$^{-1}$ | Standard density / molar mass |
-| $\kappa_{\mathrm{el}}, D_{\mathrm{OH}^-,\mathrm{aq}}, c_b, C_H$ | $21.0$ S m$^{-1}$, $5.3\times 10^{-9}$ m$^2$s$^{-1}$, $1000$ mol m$^{-3}$, $0.20$ F m$^{-2}$ | `1.0 M KOH` at $25^\circ$C |
-| $J_{0,\mathrm{OER}}, \alpha_a$ | $5.56\times 10^{-5}$ A m$^{-2}$, $1.48$ | NiFe OER (40 mV dec$^{-1}$, $\eta=0.25$ V at 10 mA cm$^{-2}$) |
-| $D_{\mathrm{ion}}, k_{\mathrm{pass}}, c_{\max}, \sigma_p/\sigma_0, v_{\mathrm{diss},0}, f_{\mathrm{Cl}}, \beta_{\mathrm{Cl}}, \alpha_{\mathrm{diss}}$ | Swept explicitly | Not uniquely pinned; see §4–§5 |
+$$
+J=J_L-J_{0,b}\big[\exp(V_d/(n_{\rm id}V_T))-1\big].
+$$
 
----
+The model identifies useful current with the catalyst current $J$. The catalyst overpotential $\eta$ obeys Butler–Volmer kinetics. The operating interfacial photovoltage and junction voltage are
 
-## 3. Exact Analytical Result: Bikerman–Stefan–Wagner Self-Passivation Theorem
+$$
+J=J_{0,\rm OER}\big[e^{\alpha_a\eta/V_T}-e^{-\alpha_c\eta/V_T}\big],\quad
+V_{\rm ph}=\eta-V_{\rm app},\quad V_d=V_{\rm ph}+J R_{\rm ox}.
+$$
 
-In Stage 2 ($\Delta\psi_{\mathrm{ox}} \simeq \Delta V_{\mathrm{avail}}$, $\mathrm{Pe}_{\mathrm{ox}} \gg 1$, fast passivation $k_{\mathrm{pass}} N_{d,0} \ell_p^2 / D_{\mathrm{ion}} \gg 1$), let $y = L - x \in [0, \ell_p(t)]$, $u = c_- / c_{\max}$, and $K_{\mathrm{dr}} = D_{\mathrm{ion}}\Delta\psi_{\mathrm{ox}}/V_T$. The high-Péclet steric drift PDE is
-$$\frac{\partial u}{\partial t} + \frac{K_{\mathrm{dr}}}{\ell_p(t)}\frac{\partial}{\partial y}\!\left[u(1 - u)\right] = 0, \qquad u(0,t) = 1, \quad u(\ell_p^+, t) = 0.$$
-Because $f(u) = u(1-u)$ has a sonic maximum $f_{\max} = \frac{1}{4}$ at $u = \frac{1}{2}$ (and $f'(1) = -1 < 0$), a thin diffusion boundary layer ($\delta_{\mathrm{BL}} \sim \ell_p/\mathrm{Pe}_{\mathrm{ox}}$) drops $u$ from $1$ to $\frac{1}{2}$ at $y = 0^+$, feeding a self-similar rarefaction fan in $s = y/\ell_p(t)$ with $\ell_p(t) = \sqrt{2 K t}$ and $\lambda \equiv K/K_{\mathrm{dr}}$:
-$$\left[(1 - 2U) - \lambda s\right] U'(s) = 0 \implies U(s) = \frac{1}{2}(1 - \lambda s), \qquad s \in (0, 1].$$
-Matching the shock jump $u_f = U(1^-) = \frac{1}{2}(1 - \lambda)$ to the Rankine–Hugoniot balance $(u_f + \nu)\dot\ell_p = (K_{\mathrm{dr}}/\ell_p) u_f(1 - u_f)$ with $\nu \equiv N_{d,0}/c_{\max}$ gives $\lambda^2 - (2 + 4\nu)\lambda + 1 = 0$, whose unique root in $(0,1]$ is:
-$$\boxed{\lambda(\nu) = (1 + 2\nu) - 2\sqrt{\nu + \nu^2}, \qquad u_f(\nu) = \sqrt{\nu + \nu^2} - \nu.}$$
-**Global mass conservation check:** $\lambda\left(\int_0^1 U(s)\,ds + \nu\right) = \lambda(\frac{1}{2} - \frac{\lambda}{4} + \nu) = \frac{2\lambda - \lambda^2 + 4\nu\lambda}{4} = \frac{1}{4} = f_{\max}$ **identically for all $\nu \ge 0$**.
-- As $\nu \to 0$: $\lambda \to 1$, $\ell_p(t) = \sqrt{2 D_{\mathrm{ion}} \mathrm{Pe}_{\mathrm{ox}}\, t}$.
-- As $\nu \gg 1$: $\lambda \sim \frac{1}{4\nu} = \frac{c_{\max}}{4 N_{d,0}}$ — **exactly $4\times$ slower in time ($2\times$ in depth)** than naive non-steric Nernst–Planck!
-- In Stage 1 ($t < t_c$, photocurrent-limited $J = J_L$): $E_p = J_L/\sigma_p$ is constant, so $\ell_p(t)$ advances **linearly** ($\dot\ell_p = D_{\mathrm{ion}}\lambda(\nu) J_L / (\sigma_p V_T)$), switching at $t_c$ to Stage 2 parabolic growth $\ell_p \propto \sqrt{t}$ and **universal $J(t) \propto t^{-1/2}$ decay**. *(In `analytic_passivation_ode`, the factor $1 + \mathrm{Pe}_{\mathrm{avail}}$ is a smooth interpolation between the $\mathrm{Pe}\gg 1$ drift theorem and the $\mathrm{Pe}\to 0$ diffusion limit.)*
+Thus $V_{\rm ph}$ is a signed, loaded voltage and can be negative at an anodic bias. The open-circuit photovoltage is $V_{\rm oc}=-V_{\rm app}|_{J=0}$. The pinhole test compares $V_{\rm oc}$ to the intact buried-diode value $V_0=n_{\rm id}V_T\ln(1+J_L/J_{0,b})$. The circuit assumes unit useful Faradaic yield and neglects feedback of a separate Si corrosion current on terminal current.
 
-**Direct PDE verification (`transient_mechanisms.json`, Fig. 6):** Across $\nu \in [0.05, 2.0]$ (two decades), the full 1D ALE PDE matches $\lambda(\nu)$ with **zero free parameters** to **1.8%–9.9%** (`0.693 vs 0.642`, `0.567 vs 0.537`, `0.375 vs 0.382`, `0.259 vs 0.268`, `0.159 vs 0.172`, `0.091 vs 0.101`). The Stage 2 log–log slope of $J(t)$ over $2$–$40$ h is **$-0.5023$** (exact: $-0.500$). At $t = 25$ h, $J_{\mathrm{PDE}} = 3.53$ vs $J_{\mathrm{Bikerman}} = 3.85$ (naive linear NP: $2.97$) mA cm$^{-2}$, and $\ell_{p,\mathrm{PDE}} = 55.3$ vs $\ell_{p,\mathrm{Bikerman}} = 50.2$ (naive: $65.4$) nm (remaining ~8% offset arises from finite $\mathrm{Pe}_{\mathrm{ox}} \approx 29$ and Stage-1/Ohmic drop differences).
+The oxide area resistance combines conduction via defects with a parallel Wentzel–Kramers–Brillouin (WKB) tunneling path,
 
-![Exact Bikerman-Stefan-Wagner theorem and rarefaction-shock profile](figs/fig6_bikerman_stefan_theorem.png)
+$$
+R_{\rm hop}=L\int_0^1\frac{d\xi}{\sigma_e(N_d)},\qquad
+R_{\rm ox}=\left[R_{\rm hop}^{-1}+A_{\rm tun} e^{-\beta L}\right]^{-1}+R_{\rm int},\qquad
+\beta=2\sqrt{2m_t^*\Phi_t}/\hbar .
+$$
 
----
+Here $\Phi_t$ is in joules in the formula. $R_{\rm int}=0$ unless an optional SiOₓ interlayer is present, in which case $R_{\rm int}=e^{\beta_{\rm int}d_{\rm int}}/A_{\rm tun}$. With $h_d=N_d/N_{d,0}$ the baseline is $\sigma_e=\sigma_p+(\sigma_{e,0}-\sigma_p)h_d$. A Miller–Abrahams variant replaces $h_d$ by $h_d\exp[-6(h_d^{-1/3}-1)]$ with value zero at $h_d=0$.
 
-## 4. Verification and Convergence Tables (`data/verification_convergence.json`)
+For a MOS junction the barrier in eV is represented numerically by
+$\Phi_{B,0}+\chi\eta-\Delta\psi_{\rm ox,es}-\Delta\psi_{\rm int}-Q_{\rm tot}/C_H$,
+where the drops here are electrostatic and $Q_{\rm tot}$ includes semiconductor and net oxide charge per area. A linear screening model on a catalyst of thickness $L_{\rm cat}$ gives
 
-- **Mott–Schottky (dark 1D Si DD vs analytic):** across $V_d \in [-1.5, +0.2]$ V, max relative error in $E_s$ is $2.60\times 10^{-3}$ (at $V_d = +0.2$ V; $5.75\times 10^{-4}$ at $-1.5$ V), converging in 5 damped Gummel iterations with current conservation error $3.71\times 10^{-7}$ to $5.55\times 10^{-6}$.
-- **Full 1D DD vs analytical Schottky/MS across $L = 1$–$143$ nm:** relative difference in $J$ is $1.41\times 10^{-3}$ to $2.21\times 10^{-3}$ (`0.14%–0.22%`).
-- **Exact Stefan moving boundary** ($D_{\mathrm{ion}}=k_{\mathrm{pass}}=0$, $v_{\mathrm{diss}}=0.2$ nm h$^{-1}$, 200 h): max relative error in $L(t)$ is $2.78\times 10^{-15}$.
-- **Mass conservation** (fixed $L = 100$ nm, 60 h): `rel_err_oh = 4.93e-4` (Picard tol $10^{-5}$), `rel_err_nd = 3.40e-16` (machine precision).
+$$
+\chi=1-\frac{C_v}{C_v+C_{\rm ion}}
+       \left[1-\operatorname{sech}\left(L_{\rm cat}\sqrt{(C_v+C_{\rm ion})/\epsilon_{\rm cat}}\right)\right],
+\qquad C_{\rm ion}=\epsilon_{\rm cat}/\lambda_{\rm ion}^2 .
+$$
 
-### 1D Si DD mesh convergence (+ one refinement beyond relied-upon $N_{\mathrm{Si}}=160$)
+It follows by solving $-\epsilon_{\rm cat}\psi''+(C_v+C_{\rm ion})\psi=C_v\eta$
+with $\psi'(0)=0$ and $\psi(L_{\rm cat})=0$, using absolute permittivity. The sweeps also prescribe $\chi$ between dense ($0$) and adaptive ($1$) limits. In buried mode the junction parameters stay fixed. An unscreened depletion estimate at $0.85-V_d$ supplies a background surface field $E_s$ to the oxide. Section 5.2 tests setting this field to zero in the ion equations.
+
+### 2.3 Ion mobility, passivation and chemical loss
+
+**Kinetic choice.** Let $u=c/c_{\max}$ for the single mobile ion, $z=-1$ for OH⁻, and $b(c)$ be the *per-ion* mobility multiplying the electrochemical force. A lattice-gas chemical potential, up to an additive constant, and its associated particle flux are
+
+$$
+\mu=k_BT\ln\frac{u}{1-u}+ze\psi,\qquad j=-b(c)c\,\partial_x\mu.
+$$
+
+The partition law fixes the equilibrium activity. It leaves the mobility to be specified. Write $D=b_0 k_BT$ for a dilute diffusivity. With constant $b=b_0$, the one-species reduction of [Kilic, Bazant and Ajdari (2007), Eqs. (11)–(14)](https://math.mit.edu/~bazant/papers/pdf/Kilic_2007_Phys_Rev_E_DD4.pdf#page=4) gives
+
+$$
+j_{\rm const}=-D\left[\frac{\partial_x c}{1-u}+\frac{z}{V_T}c\,\partial_x\psi\right].
+$$
+
+**We assume $b(c)=b_0(1-c/c_{\max})$ for the front law and the single-ion simulation.** A possible rationale is a hop that requires a vacant receiving site, with mean availability $1-u$. This is a modeling choice without independent calibration for OH⁻ in amorphous TiO₂. Multiplying the chemical-potential gradient by this mobility cancels the factor $1/(1-u)$ in diffusion and reduces drift,
+
+$$
+j_{\rm vac}=-D\left[\partial_x c+\frac{z}{V_T}c(1-u)\,\partial_x\psi\right].
+$$
+
+This distinction controls §3. The two expressions share an equilibrium chemical potential but give different fluxes under a field. The concentration-independent mobility in the cited paper does not imply the vacancy factor.
+
+**Transient equations.** [model1d_transient.py](model1d_transient.py) uses an arbitrary Lagrangian–Eulerian (ALE) formulation on the moving mesh. In coordinate $\xi$ the ion balance and the recession law are
+
+$$
+\left.\partial_t(Lc_s)\right|_\xi+
+\partial_\xi\left(j_s-\xi\dot L c_s\right)=L R_s,\qquad
+-\dot L=v_0\exp\left[\beta_{\rm Cl} f_{\rm Cl}+
+\alpha_{\rm diss}\frac{\max(\Delta\psi_H,0)}{V_T}\right].
+$$
+
+The film starts ion-free with uniform active defect density. In the irreversible example one OH⁻ neutralizes one active defect, $D^++{\rm OH}^-\to P^0$, so $R_-=-k_{\rm pass}c_-N_d$. The defect update is
+
+$$
+\left.\partial_t N_d\right|_\xi=-k_{\rm pass}c_-N_d+k_{\rm act}(N_{d,0}-N_d).
+$$
+
+The code updates defects at fixed fractional depth on the shrinking mesh. This is a simplified thinning model. It does not track a stationary solid lattice being removed slice by slice. The stripping term in the reduced map (§5.3) is an additional approximation. The optional reactivation example in the single-ion model uses an external source of active defects without returning OH⁻.
+
+At $\xi=1$ the imposed one-species partition relation is
+$c_s/(c_{\max}-c_s)=[c_{\rm eq}/(c_{\max}-c_{\rm eq})]\exp(-z_s\Delta\psi_H/V_T)$.
+For buried Si the field drop in this relation is $\Delta\psi_H=(1-\chi)\eta+Q_{\rm sc}/C_H$. For MOS the charge is $Q_{\rm tot}$. At $\xi=0$ a first-order sink gives
+
+$$
+j_-(0)=-k_{\rm Si}c_-(0)\exp\!\left[\alpha_{\rm Si}\frac{\max(\Delta\psi_H,0)}{V_T}\right],
+\qquad
+r_{\rm corr,Si}=\frac{V_{m,\rm Si}}{4N_A}|j_-(0)|.
+$$
+
+Here $j_-$ is a particle flux and the conversion assumes four OH⁻ per oxidized Si. Oxide recession $v_{\rm diss}$, Si recession $r_{\rm corr,Si}$ and the first sampled breakthrough time $t_{\rm bt}$ with $c_-(0)\ge10^{24}$ m$^{-3}$ are separate quantities. The last is only a concentration marker.
+
+**Two field models.** In the mixed ionic–electronic conductor (MIEC) approximation, electronic carriers compensate charge locally. Only OH⁻ moves. Its potential relative to the outer edge is
+$\psi_{\rm bg}+JL\int_\xi^1 d\xi'/\sigma_e(\xi')$, with
+$\psi_{\rm bg}=L(1-\xi)(\epsilon_{\rm Si}E_s+Q_f)/\epsilon_{\rm ox}$ using absolute permittivities. The ohmic field approximation is most natural when hopping dominates. A backward-Euler finite-volume step uses Scharfetter–Gummel drift fluxes, upwind mesh motion and damped Picard iteration.
+
+The alternative branch, labeled `mpnp`, is an approximate modified Poisson–Nernst–Planck model. It solves Poisson's equation
+$-\partial_x(\epsilon_{\rm ox}\partial_x\psi_{\rm es})=e(c_+-c_-)$
+with an imposed field at the Si side and zero relative potential at the outer edge. It couples ion concentrations and $\psi_{\rm es}$ by Newton iteration at a lagged ohmic potential. $D_+=\gamma_+ D_-$ and the Si side blocks K⁺. The drift multiplier is approximated by $1-(c_++c_-)/c_{\max}$ with a numerical floor of $10^{-6}$. With both species present, the code keeps diagonal Fickian diffusion, omits shared-site cross gradients and uses separate edge partitions. These approximations preclude identification with a full two-species lattice-gas derivation. The constant-mobility comparison in §3 is analytic. Disabling steric terms in the code also changes partitioning and would describe a different model.
+
+### 2.4 Pinhole geometry and circuit
+
+[model2d_pinhole.py](model2d_pinhole.py) solves $\nabla\cdot(\kappa\nabla\phi)=0$ by finite volumes in an axisymmetric reservoir above a cylindrical pore of radius $a$. The base disk and far top are equipotentials, and the cell wall is insulating. A cell of area $1/\rho_{\rm pin}$ has radius $(\pi\rho_{\rm pin})^{-1/2}$. The resistance tests also prescribe the radius and reservoir depth to study domain size.
+
+The **map** uses the pore plus spreading estimate $R_{\rm pin}=[L_0/(\pi a^2)+1/(4a)]/\kappa_{\rm el}$ for one pore and $R_{\rm ox}=L_0/\sigma_{e,0}$ per intact area. With $f=\rho_{\rm pin}\pi a^2$ the macroscopic current is
+$J=(1-f)i-\rho_{\rm pin} V_{\rm ph}/R_{\rm pin}$
+in the ohmic shunt limit. The intact diode carries $i$ at $V_d=V_{\rm ph}+iR_{\rm ox}$. At $J=0$ it must still supply the shunt. [CHECKS.md](CHECKS.md) derives the scalar equation used in §5.3. The numerical 2D field solve in §5.4 checks the geometric approximation separately.
+
+### 2.5 Control quantities
+
+The electronic cost of thickness scales as $J_L L/(\sigma_{e,0}V_T)$ for hopping and $\beta L$ for tunneling. In the MOS branch dielectric division also depends on $\epsilon_{\rm Si}L/(\epsilon_{\rm ox}W_d)$, with depletion width $W_d$. Ion drift depends on $\mathrm{Pe}=\Delta\psi_{\rm ox}/V_T$ and the trap-to-site ratio $\nu=N_{d,0}/c_{\max}$. A shunt of strength $\rho_{\rm pin}V_{\rm oc}/(J_L R_{\rm pin})$ can carry a substantial part of the generated current even at small pore area.
+
+### 2.6 Parameter choices
+
+[params.py](params.py) gives defaults. [regime_model.py](regime_model.py) sets the operating scenario explicitly. Variants are identified with their results.
+
+| Input | Value or role |
+|---|---|
+| $V_T$, $J_L$, $J_{0,b}$, $n_{\rm id}$ | 25.693 mV, 350 A/m², $5\times10^{-8}$ A/m², 1 |
+| Si parameters | $N_D=10^{22}$ m$^{-3}$, $\epsilon_r=11.7$, $E_g=1.12$ eV, $\tau_n=\tau_p=10$ μs, $S_n=S_p=100$ m/s, $\Phi_{B,0}=0.85$ eV |
+| $N_{d,0}$, $\sigma_{e,0}$ | $10^{25}$ m$^{-3}$, $3\times10^{-4}$ S/m, representative scales from [Nunez et al., Fig. 3 and transport analysis](https://research-information.bris.ac.uk/ws/files/199597062/ManuscriptRevised.pdf) |
+| Oxide electrical choices | $\epsilon_r=30$, $\sigma_p/\sigma_{e,0}=0.01$, $\Phi_t=1.5$ eV, $m_t^*=0.4m_0$, $A_{\rm tun}=1.2\times10^6$ S/m² |
+| OER and solution | $J_{0,\rm OER}=5.56\times10^{-5}$ A/m², $\alpha_a=1.48$, $\alpha_c=0.50$, $C_H=0.20$ F/m², $\kappa_{\rm el}=21$ S/m, $D_{\rm OH,aq}=5.3\times10^{-9}$ m²/s |
+| Ion and defect assumptions | $c_{\max}=10^{26}$ m$^{-3}$, $c_{\rm eq}=10^{25}$ m$^{-3}$, $k_{\rm pass}=10^{-26}$ m³/s for the main run, $k_{\rm act}=0$, variable $D_{\rm ion}$ |
+| Corrosion assumptions | $v_0=0.05$ nm/h, $f_{\rm Cl}=\alpha_{\rm diss}=0$, $k_{\rm Si}=10^{-13}$ m/s, $\alpha_{\rm Si}=0.5$, $V_{m,\rm Si}=1.206\times10^{-5}$ m³/mol |
+| Initial pinhole assumptions | $a=50$ nm, $\rho_0=10^5$ cm$^{-2}$, exponential decay length $d=25$ nm, retained-voltage cutoff $q=0.75$ |
+
+## 3. Conditional passivation front law
+
+### 3.1 Assumptions and balance
+
+Consider the voltage-limited stage of the single-ion MIEC model, prior to breakthrough. We idealize the wet region as a uniformly resistive skin of thickness $\ell_p$ carrying almost all of an approximately fixed positive potential drop $\Delta\psi_{\rm ox}$. Let $y=L_{\rm Si}+L-x$ increase inward from the electrolyte. Assume a saturated OH⁻ reservoir, a dry unpassivated region ahead, one ion consumed per defect, negligible dissolution and reactivation, and fast irreversible passivation. The reaction zone must remain thin on the scale of $\ell_p$. In particular, compare the ion reaction time $1/(k_{\rm pass}N_{d,0})$ to the shorter **drift** transit time $\ell_p^2/(D_{\rm ion}\mathrm{Pe})$, requiring the former to be much smaller. Such an ordering may fail at startup. Use the drift-only interior approximation $\mathrm{Pe}=\Delta\psi_{\rm ox}/V_T\gg1$ and put
+
+$$
+K_{\rm drift}=D_{\rm ion}\mathrm{Pe},\qquad
+\nu=N_{d,0}/c_{\max},\qquad
+F(u)=u\,b(c)/b_0 .
+$$
+
+Then for $0<y<\ell_p$ the interior and front balances are
+
+$$
+\partial_t u+\frac{K_{\rm drift}}{\ell_p}\partial_y F(u)=0,
+\qquad
+(u_f+\nu)\dot\ell_p=\frac{K_{\rm drift}}{\ell_p}F(u_f),\qquad
+u_f=u(\ell_p^-,t).
+$$
+
+The front consumes $\nu$ in addition to filling the newly wetted volume with $u_f$, both in units of $c_{\max}$. For constant $\lambda=K/K_{\rm drift}$, $\ell_p\dot\ell_p=K$, hence $\ell_p^2=2Kt$ for the similarity solution starting at zero. A later crossover at $(t_c,\ell_c)$ gives $\ell_p^2-\ell_c^2=2K(t-t_c)$ in the same approximation.
+
+### 3.2 Two mobilities at the same saturated supply
+
+**Vacancy-dependent mobility.** Assume $b/b_0=1-c/c_{\max}=1-u$. Then $F=u(1-u)$. The saturated reservoir supplies the maximum current $F(1/2)=1/4$ to an initially empty film in the drift model. In the rarefaction connecting the reservoir to lower occupancies, characteristics of speed proportional to $F'=1-2u<0$ point out of the film. The inward solution therefore starts at the sonic trace $u(0^+)=1/2$. The value 1 is the reservoir state. Imposing it directly as the interior trace would give zero drift flux. At finite Péclet number diffusion mediates the transition.
+
+With $s=y/\ell_p$ and $u=U(s)$ the expanding fan satisfies
+
+$$
+[1-2U-\lambda s]U'=0,\qquad
+U(s)=\tfrac12(1-\lambda s),\quad 0<s<1 .
+$$
+
+Matching $u_f=(1-\lambda)/2$ to the front balance gives $\lambda^2-(2+4\nu)\lambda+1=0$. The root with nonnegative front occupancy is
+
+$$
+\boxed{\lambda_{\rm vac}=(\sqrt{1+\nu}-\sqrt{\nu})^2
+      =1+2\nu-2\sqrt{\nu+\nu^2}
+      =\frac{1}{(\sqrt{1+\nu}+\sqrt{\nu})^2}} .
+$$
+
+Total ion balance gives the same flux,
+$\lambda_{\rm vac}(\nu+\int_0^1 U\,ds)=\lambda_{\rm vac}(\nu+1/2-\lambda_{\rm vac}/4)=1/4$.
+
+**Constant mobility.** With $b=b_0$, $F=u$ and the drift-only inflow carries a uniform concentration $u_b$ behind the front. Therefore $(u_b+\nu)\lambda=u_b$. Taking $u_b\to1^-$ gives
+
+$$
+\boxed{\lambda_{\rm const}=\frac{1}{1+\nu}} .
+$$
+
+This is the saturated drift result for the mobility choice of [Kilic, Bazant and Ajdari](https://doi.org/10.1103/PhysRevE.75.021503). The reactive front balance here is an additional assumption for the coating. The comparison takes the drift approximation first. The constant-mobility diffusion term in §2.3 is singular at full occupancy, so this calculation alone does not justify discarding it uniformly at a saturated boundary in a finite-field problem.
+
+**What the factor of four compares.** At fixed depth and fixed $K_{\rm drift}$ the required time scales as $1/\lambda$. Hence
+
+$$
+\frac{t_{\rm vac}}{t_{\rm const}}=
+\frac{\lambda_{\rm const}}{\lambda_{\rm vac}}=
+\left(1+\sqrt{\frac{\nu}{1+\nu}}\right)^2 .
+$$
+
+At the map's $\nu=0.1$, $\lambda_{\rm vac}=0.5367$, $\lambda_{\rm const}=0.9091$ and this time ratio is **1.694**. Only as $\nu\to\infty$ does it approach four, since $\lambda_{\rm vac}\sim1/(4\nu)$ and $\lambda_{\rm const}\sim1/\nu$. At fixed time the constant-mobility front then travels twice as far. Within either model, the time to a fixed depth grows about **tenfold per decade** of large $\nu$ (§6).
+
+The ion balance in [CHECKS.md](CHECKS.md) also gives a construction of the moving front. A conservative finite-volume test of the two drift equations at 1600 cells gives maximum relative differences of 0.678% and 0.176% from $\lambda_{\rm vac}$ and $\lambda_{\rm const}$ over the six ratios below. This checks the limiting equations separately from the finite-field approximation.
+
+### 3.3 Link to current and finite-field comparison
+
+In the initial photocurrent-limited stage, the drift-only field in the passivated skin is approximately $J_L/\sigma_p$. Then $\dot\ell_p\simeq D_{\rm ion}\lambda J_L/(\sigma_p V_T)$. In the later voltage-limited stage, if the skin dominates the resistance and the available voltage varies slowly, $J\simeq\sigma_p\Delta V_{\rm av}/\ell_p$, giving an approximate $t^{-1/2}$ dependence. This exponent alone cannot distinguish the two mobilities.
+
+For the two-stage **estimate** in Fig. 2a, the code adds $D_{\rm ion}\lambda/\ell_p$ to the early drift rate and uses $K=D_{\rm ion}\lambda(1+\Delta V_{\rm av}/V_T)$ in the later stage. This is a phenomenological interpolation. The resistance estimate is $R=L_0/\sigma_{e,0}+\ell_p(1/\sigma_p-1/\sigma_{e,0})$, with $J=\min(J_L,\Delta V_{\rm av}/R)$ and $\Delta V_{\rm av}=V_0+V_{\rm app}-\eta(0.1J_L)$ for this illustration. The map uses a different current target in §5.3.
+
+We reran the six finite-field cases with $L_0=100$ nm, $V_{\rm app}=0.50$ V, $D_{\rm ion}=10^{-21}$ m²/s, $k_{\rm pass}=5\times10^{-26}$ m³/s, $N_{\rm ox}=121$, zero dissolution and zero Si sink. $N_{d,0}$ varies at fixed $c_{\max}$ and $\sigma_{e,0}$. The numerical model uses the same assumption $b/b_0=1-u$. For each run we use the stored time closest to mean passivated fraction 0.5, define $\ell_{\rm eff}=L\int_0^1{\bf 1}_{N_d<N_{d,0}/2}\,d\xi$, and compute
+
+$$
+\widehat\lambda=\frac{\ell_{\rm eff}^2}{2tD_{\rm ion}[\Delta\psi_{\rm ox}(t)/V_T]}.
+$$
+
+| $\nu$ | Sample (h) | Passivated fraction | $\widehat\lambda$ | $\lambda_{\rm vac}$ | Relative difference from $\lambda_{\rm vac}$ | $\lambda_{\rm const}$ |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.05 | 13.36 | 0.499 | 0.6927 | 0.6417 | 7.93% | 0.9524 |
+| 0.10 | 16.86 | 0.501 | 0.5674 | 0.5367 | 5.73% | 0.9091 |
+| 0.25 | 20.00 | 0.446 | 0.3750 | 0.3820 | 1.82% | 0.8000 |
+| 0.50 | 36.93 | 0.501 | 0.2591 | 0.2679 | 3.29% | 0.6667 |
+| 1 | 60.21 | 0.500 | 0.1589 | 0.1716 | 7.37% | 0.5000 |
+| 2 | 105.11 | 0.501 | 0.0910 | 0.1010 | 9.88% | 0.3333 |
+
+For the [original samples](data/transient_mechanisms.json) in Fig. 6a the Péclet numbers are 36.81–36.89 and surface occupancies are about 0.9992. The $\nu=0.25$ run ends at 20 h, before the mean reaches one half. Extending it to 30 h at the same 0.25 h step cap gives a sample at 24.86 h with fraction 0.5001 and $\widehat\lambda=0.3849$, a 0.76% difference from the vacancy drift law.
+
+**Resolution and sampling.** We repeated the six cases at 241 nodes, halving the initial step from 5 to 2.5 s and the respective step caps from 0.25, 0.25, 0.25, 0.50, 1 and 2 h. We kept the 1.04 growth factor, extended the $\nu=0.25$ run as above, and used the same nearest-sample rule. [The refined samples](data/front_checks.json) have $\mathrm{Pe}\simeq36.9$.
+
+| $\nu$ | Refined time (h) | Passivated fraction | Refined $\widehat\lambda$ | Relative difference from $\lambda_{\rm vac}$ |
+|---:|---:|---:|---:|---:|
+| 0.05 | 13.68 | 0.5011 | 0.6936 | 8.08% |
+| 0.10 | 16.93 | 0.4997 | 0.5512 | 2.71% |
+| 0.25 | 24.93 | 0.4999 | 0.3743 | 2.00% |
+| 0.50 | 36.71 | 0.4996 | 0.2542 | 5.13% |
+| 1.00 | 59.61 | 0.4999 | 0.1566 | 8.75% |
+| 2.00 | 105.56 | 0.5002 | 0.0899 | 11.01% |
+
+The **1.8–9.9%** differences for the original samples become **2.0–11.0%** on refinement. Comparing the two grids at near-half passivation, including the extended 121-node case, changes $\widehat\lambda$ by at most 2.9% relative to the coarser estimate. The comparison with the drift law combines finite-field, transient, front-location and discretization effects. These sample differences give neither an error bound for the law nor experimental evidence selecting a mobility.
+
+A separate fixed-thickness MIEC run at $V_{\rm app}=0.30$ V, $\nu=0.1$ and $k_{\rm pass}=10^{-26}$ m³/s gives a log–log current slope of $-0.5023$ over 2–40 h. At 25 h the simulation gives $J=3.53$ mA/cm² and $\ell_{\rm eff}=55.3$ nm. The vacancy and constant-mobility **interpolations** give $(3.85,50.2)$ and $(2.97,65.4)$ in the same units. The right panel of Fig. 6 compares the drift fan to a finite-field profile using the numerical front position. Deviations near the boundary and the reaction zone are visible.
+
+![Figure 6. Conditional front coefficients for two mobility choices and the simulated concentration and active defect profiles.](figs/fig6_bikerman_stefan_theorem.png)
+
+## 4. Numerical checks
+
+The tables use [data/verification_convergence.json](data/verification_convergence.json). Mesh differences refer to the indicated numerical reference. They measure sensitivity for the test case, without bounding the physical uncertainty or error in an event time.
+
+### 4.1 Si transport
+
+In five dark tests over $V_d=-1.5$ to $+0.2$ V, the drift–diffusion (DD) and Mott–Schottky surface fields differ by 0.058–0.260%. The maximum deviation of edge currents from the computed total, scaled by $\max(\lvert J\rvert,J_L,1\,\mathrm{A/m^2})$, ranges from $3.71\times10^{-7}$ to $5.55\times10^{-6}$. In eight illuminated MOS tests at 1.23 V vs RHE over $L=1$–143 nm, the DD and reduced diode operating currents differ by 0.14–0.22% relative to DD.
+
+The mesh test uses the illuminated surface field at $V_d=0$ and the coupled operating current at 1.23 V vs RHE with a 50 nm oxide.
+
 | $N_{\mathrm{Si}}$ | $E_s$ (V m$^{-1}$) | $J_{\mathrm{op}}$ at 50 nm (mA cm$^{-2}$) | rel. err $E_s$ vs 640 | rel. err $J_{\mathrm{op}}$ vs 640 |
 |---:|---:|---:|---:|---:|
 | 80 | $4.3889\times 10^6$ | $34.3392$ | $5.58\times 10^{-4}$ | $1.49\times 10^{-5}$ |
@@ -114,9 +274,14 @@ $$\boxed{\lambda(\nu) = (1 + 2\nu) - 2\sqrt{\nu + \nu^2}, \qquad u_f(\nu) = \sqr
 | 320 | $4.3864\times 10^6$ | $34.3397$ | $7.88\times 10^{-6}$ | $5.40\times 10^{-8}$ |
 | 640 | $4.3864\times 10^6$ | $34.3397$ | 0 | 0 |
 
-Domain independence $L_{\mathrm{Si}} = 5, 10, 20, 40\,\mu\mathrm{m}$: $E_s = 4.3868, 4.3866, 4.3862, 4.3853\times 10^6$ V m$^{-1}$ ($0.03\%$ shift over $8\times$ domain).
+Changing the Si domain length from 5 to 10, 20 and 40 μm at 200 nodes gives surface fields of 4.3868, 4.3866, 4.3862 and 4.3853 MV/m. The field changes by about 0.03%. The corresponding short-circuit current changes from 34.98 to 34.24 mA/cm².
 
-### 1D ALE transient $N_{\mathrm{ox}}$ and $\Delta t_{\max}$ convergence (mid-passivation, $t = 25$ h, $\mathrm{pass} \approx 0.55$)
+### 4.2 Moving film and ion balance
+
+With ion transport and reaction turned off, the prescribed recession of 0.2 nm/h from 100 nm gives 60 nm at 200 h. The maximum thickness error normalized by $L_0$ is $2.78\times10^{-15}$. In the fixed 100 nm film with no Si sink, the largest OH⁻ and defect balance residuals over 60 h are $4.93\times10^{-4}$ of $L_0c_{\max}$ and $3.40\times10^{-16}$ of $L_0N_{d,0}$, respectively.
+
+For the dissolving film of §5.2, the left columns vary oxide nodes with 20 s initial step, growth factor 1.03 and 1.5 h cap. The right columns vary the cap at 121 nodes, with initial step 20 s and growth factor 1.04. Values are interpolated at 25 h.
+
 | $N_{\mathrm{ox}}$ | $J(25\text{ h})$ (mA cm$^{-2}$) | $\mathrm{pass}(25\text{ h})$ | rel. err $J$ vs 481 | $\Delta t_{\max}$ (h, $N_{\mathrm{ox}}=121$) | $J(25\text{ h})$ | rel. err vs 0.5 h |
 |---:|---:|---:|---:|---:|---:|---:|
 | 31 | $3.5462$ | $0.5656$ | $1.01\times 10^{-2}$ | 10.0 | $3.5778$ | $1.24\times 10^{-3}$ |
@@ -125,9 +290,12 @@ Domain independence $L_{\mathrm{Si}} = 5, 10, 20, 40\,\mu\mathrm{m}$: $E_s = 4.3
 | 241 | $3.5811$ | $0.5535$ | $3.92\times 10^{-4}$ | 1.0 | $3.5778$ | $1.24\times 10^{-3}$ |
 | 481 | $3.5825$ | $0.5532$ | 0 | 0.5 | $3.5734$ | 0 |
 
-*Note on `dt_max` table:* With `dt_init <= 20 s` and `growth_factor = 1.04` over `60 h`, the geometric ramp reaches `max(diff(t)) = 2.243 h`, so `dt_max = 10.0, 5.0, 2.5 h` execute the identical 155-step grid (`J(25 h) = 3.577826 mA cm^-2`). One extra refinement at `dt_max = 0.25 h` (313 steps, `regime_map_5regime.json`) yields `J(25 h) = 3.574937 mA cm^-2` (`4.32e-4` relative difference vs `0.5 h`).
+The caps of 10, 5 and 2.5 h give the same 155 steps through 60 h. The 1 h cap begins to change the grid only after the time of interest. A further reduction to 0.25 h gives 313 steps and $J=3.57494$ mA/cm², a relative change of $4.32\times10^{-4}$ from the 0.5 h result ([extra run](data/regime_map_5regime.json)). At 25 h the current is less sensitive than the timing of a threshold crossing. Section 5.3 reports the effect of combined refinement on such an event.
 
-### 2D axisymmetric Holm/Newman pinhole convergence ($L=0$, $a=50$ nm, $R_{\mathrm{cell}}=H_{\mathrm{el}}=5\,\mu\mathrm{m}$, exact $R_{\mathrm{Holm}} = 238{,}095\,\Omega$)
+### 4.3 Pore spreading resistance
+
+For a flush disk ($L=0$, $a=50$ nm) the half-space reference $R_{\rm Holm}=1/(4\kappa_{\rm el}a)$ is 238,095 Ω. The finite calculation uses $R_{\rm cell}=H_{\rm el}=5$ μm and a mesh stretching parameter of 4 in both directions.
+
 | $n_r = n_z$ | $R_{2D}$ ($\Omega$) | $(R_{2D} - R_{\mathrm{Holm}})/R_{\mathrm{Holm}}$ | flux cons. err |
 |---:|---:|---:|---:|
 | 24 | $248{,}023$ | $+4.17\times 10^{-2}$ | $9.47\times 10^{-14}$ |
@@ -135,103 +303,173 @@ Domain independence $L_{\mathrm{Si}} = 5, 10, 20, 40\,\mu\mathrm{m}$: $E_s = 4.3
 | **72** | $239{,}262$ | $+4.90\times 10^{-3}$ | $2.74\times 10^{-12}$ |
 | 96 | $238{,}718$ | $+2.62\times 10^{-3}$ | $6.81\times 10^{-12}$ |
 
-Reservoir size $R_{\mathrm{cell}}/a = H_{\mathrm{el}}/a = 25, 50, 100, 200$ (fixed $n=60$): error vs $R_{\mathrm{Holm}}$ is $-0.04\%, +0.37\%, +0.72\%, +1.16\%$ (slight rise at $200$ reflects fixed grid count coarsening near $r=a$).
+With 60 cells in each direction and $R_{\rm cell}/a=H_{\rm el}/a=25,50,100,200$, the relative differences from the half-space result are −0.04%, +0.37%, +0.72% and +1.16%. Increasing the domain with a fixed number of cells also changes local resolution. The aspect-ratio runs in §5.4 use a different stretching parameter of 3.5.
 
----
+## 5. Device responses and operating limits
 
-## 5. Key Results and Testable Predictions
+### 5.1 Catalyst response and electronic transport (Fig. 1)
 
-### 5.1 Electronic Limits: Adaptive vs Buried Junctions & Thickness Scaling (Fig. 1)
-- **Mills–Lin–Boettcher limit recovered** ($L=10$ nm, $J_{0,\mathrm{OER}}=10^{-7}$ A m$^{-2}$): at $10$ mA cm$^{-2}$, shifting $\chi = 0 \to 0.5 \to 1.0$ shifts the operating potential from $1.123 \to 0.943 \to 0.764$ V vs RHE ($-359$ mV shift!) as $\Phi_{B,\mathrm{eff}}$ at $1.2$ V adapts from $0.839 \to 1.026 \to 1.213$ eV.
-- **Thickness independence threshold (Hu 2014 vs Nunez 2019 vs Scheuermann 2016):** For stoichiometric insulating `a-TiO2` ($\sigma_{e,0} = 10^{-8}$ S m$^{-1}$), WKB tunneling collapses $J_{\mathrm{ph}}(1.23\text{ V})$ from $14.18$ mA cm$^{-2}$ at $1$ nm to $0.14$ mA cm$^{-2}$ at $3$ nm. For Nunez 2019's $\sigma_{e,0} = 3.0\times 10^{-4}$ S m$^{-1}$ ($3\times 10^{-6}$ S cm$^{-1}$), $J_{\mathrm{ph}}$ holds at $34.98$ ($100$ nm) and $34.86$ mA cm$^{-2}$ ($143$ nm) in buried `n-p+-Si`, sitting just below the conservative 100-mV-loss threshold $\sigma_{\mathrm{crit}} = J_L L / 0.10 = 5.01\times 10^{-4}$ S m$^{-1}$ ($5.01\times 10^{-6}$ S cm$^{-1}$) at $143$ nm.
-- **Unscreened dielectric voltage division ($\Pi_{\mathrm{cap}}$):** For non-buried MOS `n-Si`, $V_{\mathrm{oc}}$ drops from $0.486$ V ($1$ nm) to $0.408$ V ($100$ nm) and $\sim 0.33$ V ($200$ nm), whereas buried `n-p+-Si` remains pinned at $0.582$ V.
+In the MOS calculation at $L=10$ nm and $J_{0,\rm OER}=10^{-7}$ A/m², changing $\chi$ from 0 to 0.5 to 1 shifts the potential required for 10 mA/cm² from 1.123 to 0.943 to 0.763 V vs RHE. The effective barriers at 1.20 V vs RHE are 0.839, 1.026 and 1.213 eV. Here $\chi=0$ describes a dense catalyst on MOS Si. The fixed buried junction is a separate device model.
 
-![Electronic limits](figs/fig1_electronic_limits.png)
+For the buried junction at 1.23 V vs RHE, setting $\sigma_{e,0}=10^{-8}$ S/m gives 13.78 mA/cm² at 1 nm and 0.14 mA/cm² at 3 nm as tunneling decreases. With $3\times10^{-4}$ S/m the current is 34.98 and 34.87 mA/cm² at 100 and 143 nm. For comparison, limiting $J_L L/\sigma_{e,0}$ to 100 mV at 143 nm would require at least $5.005\times10^{-4}$ S/m. This design criterion differs from the half-current criterion in §5.3.
 
-### 5.2 Coupled Transient Degradation, Non-Monotonic Recovery & Space-Charge Self-Limitation (Fig. 2)
-- **Non-monotonic current signature ($t_{\mathrm{pass}} < t_{\mathrm{diss}}$):** For $L_0 = 100$ nm, $D_{\mathrm{ion}} = 10^{-21}$ m$^2$ s$^{-1}$, $v_{\mathrm{diss},0} = 0.05$ nm h$^{-1}$, $\sigma_p/\sigma_0 = 10^{-2}$, `MIEC` $J_{\mathrm{ph}}(t)$ decays via Stage 2 ($t^{-1/2}$) to a **minimum of $2.06$ mA cm$^{-2}$ at $80.8$ h**, then **rises $2.34\times$ to $4.81$ mA cm$^{-2}$ by $1200$ h** ($L = 40$ nm) as chemical dissolution thins the passivated skin right before failure! This gives an experimentally falsifiable transient fingerprint distinguishing passivation-then-dissolution from monotonic ohmic aging.
-- **Anodic cation exclusion / redox-cycling mechanism (MIEC vs coupled Newton mPNP):** Under continuous anodic bias (`dpsi_H > 0`), `mpnp` ($\gamma_+ = 0$, anion-only) builds a repulsive negative space-charge layer that drops $\Delta\psi_{\mathrm{ox}}$ to $0.135$ V at $500$ h, slowing passivation ($0.755$ vs $1.000$ in `MIEC`), keeping $J = 3.56$ vs $2.61$ mA cm$^{-2}$, and **preventing breakthrough** ($t_{\mathrm{bt}} = \text{none}$ vs $231.2$ h in `MIEC`). When $\chi=1$ ($\Delta\psi_H = Q_{\mathrm{sc}}/C_H \approx 2.5$ mV, hydrated interface) with $\gamma_+=0.37$ (`K+`), co-cations partially screen space charge ($\Delta\psi_{\mathrm{ox}} = 0.223$ V, passivation $0.869$, $J = 3.02$ mA cm$^{-2}$). *Buried-junction $E_s$ sensitivity check (`regime_map_5regime.json`):* zeroing the unscreened `n-Si` background field ($\psi_{\mathrm{bg}}=0$, modeling a heavily doped $p^+$ emitter) leaves `mpnp_g0` unchanged (`0.7546`, `3.561 mA cm^-2`, `0.1350 V`) and `MIEC` `J_min` nearly unchanged (`2.058 -> 2.065 mA cm^-2`, `J_end = 4.810 mA cm^-2`), **but delays `MIEC` $t_{\mathrm{bt}}$ from $231.2$ h to $431.2$ h ($+86.5\%$)**. Thus dark/cathodic redox excursions are predicted to admit $\mathrm{K}^+$ and accelerate subsequent anodic degradation.
-- **Residual Cl sensitivity (Dong et al. 2023 parameterization, illustrative $\beta_{\mathrm{Cl}} = 80$):** Raising $f_{\mathrm{Cl}}$ from $0$ to $1.5$ to $3.0$ at% shrinks $t_{\mathrm{diss}}$ from $995.0 \to 299.7 \to 90.3$ h and $Q_{\mathrm{fuel}}$ from $98{,}150 \to 37{,}760 \to 11{,}373$ C cm$^{-2}$ ($8.6\times$ reduction).
-- **Reversible defect reactivation (`k_act > 0`, redox cycling):** For $k_{\mathrm{act}} = 10^{-4}$ s$^{-1}$, the oxide locks into a partially passivated dynamic steady state (`pass = 0.315`, $J = 6.62$ mA cm$^{-2}$) rather than full deactivation ($1.98$ mA cm$^{-2}$ at $k_{\mathrm{act}}=0$).
-- **Linear vs Miller–Abrahams hopping:** Both reach identical fully passivated limits at $100$ h ($1.977$ mA cm$^{-2}$), with MA dropping slightly earlier during Stage 1/2 transition (Fig. 2a).
-- **Voltage acceleration:** Raising $V_{\mathrm{app}}$ from $0.0 \to 1.0$ V ($1.23 \to 2.23$ V vs RHE) boosts Stage 2 driving voltage $\Delta V_{\mathrm{avail}}$ (so $J(50\text{ h})$ rises $1.72 \to 4.04$ mA cm$^{-2}$) **while accelerating bulk passivation** (`pass(50 h)` rises $0.635 \to 1.000$).
+For the MOS device with $\chi=0$ and $\sigma_{e,0}=3\times10^{-4}$ S/m, dielectric voltage division reduces $V_{\rm oc}$ from 0.486 V at 1 nm to 0.408 V at 100 nm and 0.330 V at 200 nm. The ideal buried diode gives 0.582 V for all three thicknesses without pinholes. The difference illustrates why high electronic conductivity alone does not specify the photovoltage.
 
-![Transient mechanisms](figs/fig2_transient_mechanisms.png)
+![Figure 1. Catalyst response, current versus thickness and the effect of junction type on open-circuit voltage.](figs/fig1_electronic_limits.png)
 
-### 5.3 Five-Regime Operating Map, Sacrificial Self-Renewal & Delivered Fuel Charge $Q_{\mathrm{fuel}}$ (Fig. 3)
-When dissolution strips the passivated skin at rate $v_{\mathrm{diss}}$, the skin thickness obeys $d\ell_p/dt = K/\ell_p - v_{\mathrm{diss}}$ ($K = D_{\mathrm{ion}}\lambda(\nu)(1+\mathrm{Pe}_{\mathrm{av}})$), giving steady-state skin $\ell_{p,\mathrm{ss}} = K/v_{\mathrm{diss}}$ and exact time to reach $\ell_{p,50}$ (for $\ell_{p,\mathrm{ss}} > \ell_{p,50}$):
-$$t_{p50}(K, v_{\mathrm{diss}}) = \frac{\ell_{p,50}}{v_{\mathrm{diss}}}\!\left[-1 - \frac{\ln(1 - x)}{x}\right], \qquad x \equiv \frac{v_{\mathrm{diss}}\ell_{p,50}}{K} \in (0, 1).$$
-Whenever $\ell_{p,\mathrm{ss}} \le \ell_{p,50}$, dissolution prevents 50% deactivation indefinitely (**sacrificial self-renewal**), lifting the critical $D_{\mathrm{pass}}$ at $t_* = 1000$ h from $8.81\times 10^{-25}$ m$^2$ s$^{-1}$ ($v_{\mathrm{diss}}=0$ limit, black dotted curve) to **$9.52\times 10^{-24}$ m$^2$ s$^{-1}$ at $L_0 = 150$ nm** ($1.06\times 10^{-23}$ m$^2$ s$^{-1}$ at $L_0 = 50$ nm; **$10.8\times$ higher $D_{\mathrm{ion}}$ tolerance**!).
+### 5.2 Joint evolution of photovoltage, current and degradation (Fig. 2)
 
-At $t_* = 1000$ h, $v_{\mathrm{diss},0} = 0.05$ nm h$^{-1}$, $\sigma_{e,0} = 3\times 10^{-4}$ S m$^{-1}$, $\rho_0 = 10^5$ cm$^{-2}$, $a = 50$ nm, all 5 regimes separate cleanly (`regime_map_5regime.json`; key `{0: stable_window, 1: ohmic_limited, 2: self_passivation, 3: dissolution, 4: pinhole_shunt}`, `counts = {0: 3957, 1: 3200, 2: 8530, 3: 793, 4: 12320}`):
-1. **Pinhole shunt (`4`)** ($L_0 < 29.0$ nm at $\rho_0 = 10^5$ cm$^{-2}$),
-2. **Uniform dissolution (`3`)** ($29.0 < L_0 < 50.0$ nm, low/moderate $D_{\mathrm{ion}}$),
-3. **1000-h stable window (`0`, including sacrificial self-renewal)** ($50.0 < L_0 < 1067.5$ nm, below the coupled $K/\ell_p - v_{\mathrm{diss}}$ curve),
-4. **Self-passivation (`2`)** (above the coupled $K/\ell_p - v_{\mathrm{diss}}$ curve),
-5. **Ohmic limited (`1`)** ($L_0 \ge 1067.5$ nm).
+Consider the buried junction at 1.53 V vs RHE with $L_0=100$ nm, $D_{\rm ion}=10^{-21}$ m²/s, $k_{\rm pass}=10^{-26}$ m³/s, $\sigma_p/\sigma_{e,0}=0.01$ and $v_{\rm diss}=0.05$ nm/h. The MIEC run uses 61 oxide nodes, a time-step cap of 8 h and no pinholes. The following are simultaneous samples in [data/transient_mechanisms.json](data/transient_mechanisms.json). The signed interfacial voltage follows §2.2.
 
-All 5 direct 1D ALE PDE spot-checks (`white circles` in Fig. 3a, run at $N_{\mathrm{ox}} = 241$, $\Delta t_{\max} = 5$ h) land strictly inside their predicted regimes:
-- `stable_window` `(100 nm, 1e-25)`: $J = 35.00 \to 35.00$ mA cm$^{-2}$, $L_{\mathrm{end}} = 50.0$ nm, $t_{p50} = t_{\mathrm{diss}} = \text{none}$;
-- `sacrificial_renewal` `(150 nm, 3e-24)`: $J = 35.00 \to 27.93$ mA cm$^{-2}$, $L_{\mathrm{end}} = 100.0$ nm, $t_{p50} = \text{none}$ (would have passivated in $307.3$ h at $v_{\mathrm{diss}}=0$!);
-- `dissolution_dom` `(40 nm, 1e-25)`: $L_{\mathrm{end}} = 0.5$ nm, $t_{\mathrm{diss}} = 790.0$ h, $t_{p50} = \text{none}$;
-- `passivation_dom` `(150 nm, 1e-23)`: $J_{\mathrm{end}} = 11.86$ mA cm$^{-2}$, $t_{p50} = 153.0$ h (note: because $\ell_{p,50} = 9.27$ nm is very close to $\ell_{p,\mathrm{ss}} = 9.75$ nm, $t_{p50}$ is sensitive to thin-skin resolution; finer `N_ox=481, dt=2.5 h` shifts $t_{p50} \to 176.1$ h, $J_{\mathrm{end}} \to 12.09$ mA cm$^{-2}$, as verified independently by `@ver-2`);
-- `ohmic_limited` `(1500 nm, 1e-25)`: $J_0 = 12.35 \to J_{\mathrm{end}} = 10.66$ mA cm$^{-2}$ ($<0.5 J_L$ from $t=0$).
+| Time (h) | Film (nm) | $V_{\rm ph}$ (mV) | $J$ (mA/cm²) | $\Delta\psi_{\rm ox}$ (V) | Si recession rate (nm/h) | Cumulative Si loss (nm) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 100.00 | −28.23 | 35.00 | 0.303 | 0 | 0 |
+| 80.77 | 95.96 | −77.42 | 2.06 | 0.761 | $6.10\times10^{-5}$ | 0.00034 |
+| 503.15 | 74.84 | −73.23 | 2.62 | 0.734 | $1.77\times10^{-4}$ | 0.0631 |
+| 1200 | 40.00 | −62.68 | 4.81 | 0.684 | $3.11\times10^{-4}$ | 0.2241 |
 
-On the 240-point full-PDE `Q_fuel` map without pinholes (Fig. 3b), delivered charge peaks at $L_0 \approx 40$–$60$ nm for $D_{\mathrm{ion}} \le 10^{-22}$ m$^2$ s$^{-1}$ ($\sim 6.0\times 10^4$ C cm$^{-2}$). In the defect-coupled sweep (Fig. 3c, fixed $\sigma_p/\sigma_0=10^{-2}$), $Q_{\mathrm{fuel}}$ increases monotonically up to the 2000-h ceiling $2.52\times 10^5$ C cm$^{-2}$ because $\sigma_p$ scales with $N_d$, while coupling $D_{\mathrm{ion}} \propto N_d^\alpha$ ($\alpha = 1, 2$) lowers $Q_{\mathrm{fuel}}$ at intermediate $N_d/N_{d,0} \in [2, 10]$.
+As conducting paths are lost, the growing resistive region increases the potential drop across the oxide. Current reaches a minimum at 80.77 h when passivation is nearly complete. Subsequent thinning lowers the resistance. Current more than doubles from the minimum while the modeled Si recession rate increases. Si loss can start before $t_{\rm bt}$ because the chosen marker is a finite concentration.
 
-![5-regime map and Pareto](figs/fig3_regime_map_pareto.png)
+**Space charge and interfaces.** At 500 h the MIEC result has mean passivated fraction 1.000 and current 2.615 mA/cm². The Poisson calculation with $\gamma_+=0$ and $\chi=0$ gives 0.755, 3.561 mA/cm² and $\Delta\psi_{\rm ox}=0.135$ V. With $\gamma_+=0.37$ and $\chi=1$ it gives 0.869, 3.020 mA/cm² and 0.222 V, with $\Delta\psi_H=1.42$ mV. The latter comparison changes both the partition condition and cation transport. Neither Poisson case reaches the breakthrough marker by 500 h. MIEC reaches it at 231.2 h.
 
-### 5.4 2D Axisymmetric Pinhole Shunting, Crowding & Local pH (Fig. 4)
-- **Exact finite-aspect crowding factor** $R_{2D}/(R_{\mathrm{pore}} + R_{\mathrm{Holm}})$ for $L/a = 0, 0.25, 0.5, 1, 2, 4, 8$: `1.0079, 1.0367, 1.0318, 1.0238, 1.0162, 1.0103, 1.0062` (flux conservation $8.8\times 10^{-14}$ to $2.3\times 10^{-12}$).
-- **Critical pinhole shunt collapse** (ohmic metal-shorted limit, $L = 100$ nm): the analytic 50% $V_{\mathrm{oc}}$ threshold $\rho_{\mathrm{crit}} = J_L R_{\mathrm{pin}} / (0.5 V_{\mathrm{oc},0})$ drops from $7.57\times 10^6$ cm$^{-2}$ ($a=5$ nm) to $3.59\times 10^3$ cm$^{-2}$ ($a=500$ nm), slicing cleanly through the $V_{\mathrm{oc}} = 0.29$ V contour of the full parallel map (Fig. 4b). In `low_barrier_diode` mode ($\Phi_{B,\mathrm{pin}}=0.35$ eV), collapse is substantially gentler (e.g., $V_{\mathrm{oc}} = 0.315$ V vs $0.070$ V at $a=121$ nm, $\rho=10^5$ cm$^{-2}$).
-- **Non-monotonic thickness optimum (Buabthong 2020 decay $\rho = 10^5 e^{-L/25\text{ nm}}$ cm$^{-2}$):** $J_{\mathrm{ph}}(1.23\text{ V})$ rises from $0.004$ mA cm$^{-2}$ ($5$ nm) to a peak of **$34.80$ mA cm$^{-2}$ at $L_{\mathrm{opt}} = 140.0$ nm** before declining to $34.70$ mA cm$^{-2}$ at $160$ nm (Fig. 4c).
-- **Local $\mathrm{OH}^-$ depletion in `1.0 M KOH`:** Even at a violent $100$ mA cm$^{-2}$ local Si corrosion current inside a $L = 100$ nm pinhole, $\Delta c/c_b$ is only $5.3\times 10^{-5}$ ($a=10$ nm) to $2.4\times 10^{-4}$ ($a=500$ nm) — **alkaline pinhole pitting is reaction-limited, NOT diffusion-limited** (diffusion limit $J_{\mathrm{corr,lim}} = 4.15\times 10^2$ to $1.90\times 10^3$ A cm$^{-2}$). By contrast, in unbuffered neutral pH 7 ($c_{\mathrm{OH}^-} = 10^{-7}$ M), depletion is immediate ($10^7\times$ lower $c_b$).
+The charged buried-junction branch now passes the same Helmholtz drop used in electrostatics to the ionic boundary. The zero-background-field test also applies $E_s=0$ to the Poisson boundary in the Newton solve, while retaining the electronic junction and partition law. In this test MIEC breakthrough moves to 431.2 h, with minimum current 2.065 mA/cm². The anion-only Poisson calculation at 500 h gives passivated fraction 0.729, current 3.567 mA/cm² and $\Delta\psi_{\rm ox}=0.0667$ V. The field assumption has a large effect on breakthrough even where the calculated current barely changes.
 
-![2D pinhole results](figs/fig4_pinhole_2d.png)
+**Composition and reactivation.** In Fig. 2c we vary the assumed Cl fraction with $\beta_{\rm Cl}=80$, $v_0=0.10$ nm/h, $D_{\rm ion}=10^{-22}$ m²/s and $\sigma_p/\sigma_{e,0}=0.05$. At 0, 1.5 and 3 at% Cl, the film reaches the 0.5 nm stop at 995.0, 299.7 and 90.3 h. The corresponding charge integrals are 98,150, 37,760 and 11,373 C/cm². These values follow the imposed acceleration and are not a fit to Dong et al. At fixed thickness and zero Si sink in Fig. 2d, a constant $k_{\rm act}=10^{-4}$ s$^{-1}$ gives a passivated fraction of 0.315 and current 6.62 mA/cm² at 200 h. With no reactivation the values are 1.000 and 1.98 mA/cm². Both simulations use a steady applied bias.
 
-### 5.5 Multilayer `(O/M)_n` vs Single-Layer Criterion (Zhou et al. 2026 Si-based photocathode; Fig. 5)
-- **Tunneling resistance gain** (modeling sequential **incoherent** barriers separated by metallic interlayers) occurs *only* when sublayer thickness $L_{\mathrm{sub}} = L_{\mathrm{tot}}/n \lesssim 1.5$ nm AND the oxide is tunneling-dominated ($\sigma_{e,0} = 10^{-8}$ S m$^{-1}$): at $L_{\mathrm{tot}} = 4$ nm, $R_{\mathrm{single}}/R_{\mathrm{multi}} = 43.9$ ($n=4$, break-even $R_c = 1303\,\Omega$ cm$^2$) and $1135$ ($n=8$, $R_c = 571\,\Omega$ cm$^2$). At $L_{\mathrm{tot}} \ge 20$ nm (or for Nunez-like leaky oxides $\sigma_{e,0} = 3\times 10^{-4}$ S m$^{-1}$), the tunneling gain collapses to **$1.000$**.
-- **Geometric pinhole misalignment gain:** independent overlap across $n$ layers suppresses aligned through-pinholes by $f_0^{n-1}$ ($7.85\times 10^{-7}$ for $n=2$, $4.84\times 10^{-19}$ for $n=4$ at $f_0 = 7.85\times 10^{-7}$).
-- **Critical caveat on dissolution lifetime extrapolation:** sequential lifetime gain requires the metal interlayers to dissolve *slower* than the oxide ($v_{\mathrm{diss,M}} < v_{\mathrm{diss,ox}}$); otherwise, once exposed, a dissolving metal interlayer adds zero lifetime and can undercut the underlying oxide.
+![Figure 2. Fixed-thickness front estimates, field-model comparisons, Cl sensitivity and reactivation.](figs/fig2_transient_mechanisms.png)
 
-![Multilayer comparison](figs/fig5_multilayer_zhou2026.png)
+### 5.3 Operating map, pinhole sensitivity and delivered charge (Fig. 3)
 
-### 5.6 Independent Literature Benchmarks & Sensitivity (`literature_benchmarks.json`)
-- **Ros et al. (2019) (`~100 nm`, `480 h` decay):** inverting the exact Bikerman–Stefan–Wagner law for $t_{p50} \in [50, 480]$ h and $c_{\max}/N_{d,0} \in [1, 100]$ yields an effective diffusivity window $D_{\mathrm{ion}}^{\mathrm{eff}} \in [1.34\times 10^{-24},\; 6.13\times 10^{-23}]$ m$^2$ s$^{-1}$ ($1.34\times 10^{-20}$ to $6.13\times 10^{-19}$ cm$^2$ s$^{-1}$).
-- **Palmolahti et al. (2024) microstructure archetypes** ($L_0 = 100$ nm, 500 h): $\mathrm{Ti}^{3+}$-rich rutile ($\sigma=3\times 10^{-3}, D=10^{-24}, v=0.005$ nm h$^{-1}$) stays completely stable ($t_{\mathrm{bt}} = t_{p50} = \text{none}$); amorphous `a-TiO2` ($D=10^{-21}$) self-passivates ($t_{p50}=1.30$ h) with gradual breakthrough ($t_{\mathrm{bt}}=224.4$ h); grain-boundary-leaky anatase ($D=10^{-17}$) suffers near-instant breakthrough ($t_{\mathrm{bt}}=0.0087$ h $= 31$ s).
-- **MOS sensitivity** ($L_0 = 50$ nm, $D_{\mathrm{ion}} = 10^{-21}$, $200$ h): baseline $Q_{\mathrm{fuel}} = 2774$ C cm$^{-2}$, $t_{\mathrm{bt}} = 38.3$ h. Varying $\epsilon_{\mathrm{ox}} \in [15, 60]$ shifts $Q_{\mathrm{fuel}}$ only $\pm 6\%$ ($2597$–$2862$). Raising $\Phi_{B,0}$ ($0.75 \to 0.95$ eV) or $\chi$ ($0 \to 1$) **increases $Q_{\mathrm{fuel}}$** ($2297 \to 3250$ and $2774 \to 4037$) **but shortens $t_{\mathrm{bt}}$** ($54.5 \to 29.1$ h and $38.3 \to 23.9$ h) due to stronger anodic drift field! Varying $\sigma_p/\sigma_0$ ($10^{-3} \to 10^{-1}$) swings $Q_{\mathrm{fuel}}$ by $70\times$ ($308 \to 21{,}554$ C cm$^{-2}$). Setting $\alpha_{\mathrm{diss}} = 0.5$ cuts $t_{\mathrm{bt}}$ to $4.95$ h ($Q_{\mathrm{fuel}} = 511$ C cm$^{-2}$).
+**Initial-film shunt criterion.** For a horizon of $t_*=1000$ h, $E_{\rm RHE}=1.53$ V, $v_{\rm diss}=0.05$ nm/h and $\sigma_{e,0}=3\times10^{-4}$ S/m, the map uses 50 nm radius ohmic pinholes with **thickness-dependent density**
 
----
+$$
+\rho_{\rm pin}(L_0)=10^5\exp[-L_0/(25\,{\rm nm})]\ {\rm cm}^{-2}.
+$$
 
-## 6. Falsifiable Experimental Tests (Addressing the Entry Point)
-1. **Stage-2 slope & non-monotonic recovery:** Run constant-potential chronoamperometry on `n-p+-Si/a-TiO2(50-100 nm)/NiFe` in `1.0 M KOH` while tracking $L(t)$ by in-situ ellipsometry/ICP-MS. Predict: $J(t) \propto t^{-1/2}$ during passivation, followed by a hyperbolic rise $J \propto (L_0 - v_{\mathrm{diss}} t)^{-1}$ prior to substrate failure whenever $t_{\mathrm{pass}} < t_{\mathrm{diss}}$.
-2. **Steric bottleneck scaling:** Vary $\mathrm{Ti}^{3+}$ defect density $N_{d,0}$ (ALD temperature/$\mathrm{O}_2$ plasma) at fixed thickness; Stage 2 front speed should follow $\lambda(\nu) = (1+2\nu) - 2\sqrt{\nu+\nu^2}$, slowing $4\times$ in time per decade of $\nu$ once $\nu \gg 1$.
-3. **Anodic vs redox-cycled permeability:** Compare continuous anodic hold vs dark/cathodic pulsing on identical `a-TiO2` films; `mpnp` predicts cyclic excursions admit $\mathrm{K}^+$ and accelerate subsequent anodic passivation/breakthrough relative to steady anodic hold.
-4. **Voltage–lifetime inversion:** On high-$\Phi_{B,0}$ or adaptive-catalyst MOS `n-Si`, test whether higher $V_{\mathrm{ph}}$ accelerates $\mathrm{OH}^-$ breakthrough ($t_{\mathrm{bt}}$ falls as $\Phi_{B,0}$ or $\chi$ rises) while raising initial $J_{\mathrm{ph}}$.
+A film counts as **pinhole-shunted when $V_{\rm oc}$ falls below 75% of its intact value**, i.e. $V_{\rm oc}<0.75V_0$. For the intact buried junction $V_0=0.58243$ V and $0.75V_0=0.43682$ V. Equality passes the test. The $10^5$ cm$^{-2}$ ($10^9$ m$^{-2}$) is the zero-thickness prefactor. This test uses the initial thickness, without updating the density as the oxide dissolves.
 
----
+The **25 nm decay length is assumed**, as are the exponential form, prefactor, radius and voltage cutoff. [Buabthong et al. (2020)](https://authors.library.caltech.edu/records/na9zw-j5x42) report a strong density decrease beyond 45 nm and very few pinholes above 112 nm on GaAs, with sensitivity to deposition conditions. That observation motivates a decreasing trend. We did not fit a decay length to their data or measure one for this Si stack.
 
-## 7. Honest Scope, Limitations & Weakest Step
-- **Weakest step:** The quantitative lifetimes and regime boundaries depend linearly/exponentially on solid-state oxide transport and corrosion parameters ($D_{\mathrm{ion}}$, $c_{\max}$, $k_{\mathrm{pass}}$, $\sigma_p/\sigma_{e,0}$, $\beta_{\mathrm{Cl}}$, $\alpha_{\mathrm{diss}}$) that are **not** independently measured in a single controlled ALD `a-TiO2` series; our Ros 2019 $D_{\mathrm{ion}}^{\mathrm{eff}}$ spans 1.7 decades, and `beta_Cl=80` is an illustrative sensitivity value.
-- **Not modeled:** Mechanical swelling/fracture mechanics (the $3\times$ amorphous swelling in Palmolahti 2024), dynamic 2D lateral pit undercutting coupled to transient 1D oxide thinning, gas-bubble ohmic/mass-transfer occlusion, multi-electron $\mathrm{CO}_2$RR / $\mathrm{NO}_3^-$RR selectivity, and wet-lab validation.
-- **What remains open:** Independent measurement of $D_{\mathrm{OH}^-}$, $D_{K^+}$, $c_{\max}$, and $k_{\mathrm{pass}}$ in operando ALD `a-TiO2`, plus chemo-mechanical coupling for swelling/delamination and full transient 2D moving-boundary pit-growth PDEs.
+The original 180-point logarithmic thickness grid from 1 to 2500 nm brackets the 75% crossing between **27.7141 and 28.9523 nm**. The upper point was rounded to 29.0 nm. The posted nested J–V solver gives voltage fractions of 0.73340 and 0.77425 at those two points. Eliminating the current at open circuit (§2.4) gives 0.73337 and 0.77424 and the same shunt decision at all 180 thicknesses. Solving $V_{\rm oc}(L_0)/V_0=0.75$ continuously gives **28.19594 nm**, so we use 28.20 nm for the baseline boundary. If the density is held constant at $10^5$ cm$^{-2}$, the fraction peaks at **0.65108 at 367.6 nm**. All 1,999 integer-nm samples from 2 to 2000 nm fail the voltage test. The higher-thickness windows cannot be inferred from a constant density in this circuit. [CHECKS.md](CHECKS.md) gives the maximum analytically.
 
----
+**Sensitivity.** Keeping all other inputs fixed, replace 25 nm by $d$ and 0.75 by the required retained fraction $q$. The entries below are continuous crossings in nm. The last column gives the maximum width $\max(0,50\,{\rm nm}-L_{\rm pin})$ available for dissolution to be classified first at $q=0.75$. Passivation can further restrict that interval.
 
-## 8. Reproduction Command and Key Files
-Files inside `submission/PC-012739/`:
-- `params.py`, `model1d_electronic.py`, `model1d_transient.py`, `model2d_pinhole.py`
-- `run_all.py` (full suite; ~22 min on 1 CPU core due to 480 transient runs in `[4/7]` + 9 MOS runs in `[7/7]`)
-- `generate_fig3_extended.py` (~34 s; reads `data/regime_map.json` & `data/multilayer_zhou2026.json`, computes the coupled `K/l_p - v_diss` 5-regime boundary, runs 5 `N_ox=241` PDE spot-checks + `dt_max=0.25 h` + buried `E_s=0` sensitivity + QSS `tau_e_RC` update, outputs clean `figs/fig3_regime_map_pareto.png` and `figs/fig5_multilayer_zhou2026.png`)
-- `data/{verification_convergence,electronic_study,transient_mechanisms,regime_map,regime_map_5regime,pinhole_2d,multilayer_zhou2026,literature_benchmarks}.json` *(note: stored `data/regime_map.json`'s `D_pass_bound_m2s` field predates the `run_all.py` coupled-boundary patch; `run_all.py`, `generate_fig3_extended.py`, `data/regime_map_5regime.json`, and `figs/fig3_regime_map_pareto.png` all use the exact coupled `K/l_p - v_diss` boundary)*
-- `figs/fig1..fig6_*.png`
+| Assumed $d$ (nm) | $q=0.50$ | $q=0.70$ | **$q=0.75$** | $q=0.80$ | $q=0.90$ | Available width (nm) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 15 | 14.15 | 18.15 | **19.04** | 20.03 | 24.46 | 30.96 |
+| 25 | 20.70 | 26.79 | **28.20** | 29.89 | 38.97 | 21.80 |
+| 40 | 28.33 | 37.13 | **39.32** | 42.29 | 60.80 | 10.68 |
+| 60 | 36.02 | 47.96 | **51.28** | 56.52 | 90.77 | 0.00 |
 
-Exact reproduction command (1 CPU process, `<3 GB` RAM, no `/tmp` writes):
-```bash
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-TMPDIR=.tmp \
-python3 -u submission/PC-012739/run_all.py && \
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-TMPDIR=.tmp \
-python3 -u submission/PC-012739/generate_fig3_extended.py
-```
+For $d=60$ nm, $V_{\rm oc}(50\,{\rm nm})/V_0=0.73239$. At 75% the **dissolution window disappears** because the shunt test already flags every film through 50 nm. At 70% a narrow interval reappears above 47.96 nm. This change concerns the assigned failure mode. Thinning still occurs. Figure 3d and [data/review_checks.json](data/review_checks.json) give the sensitivity, including checks against the original nested J–V solver at each crossing.
+
+**Other failure criteria.** For the unshunted part of the map, take $J_*=J_L/2$ and $\Delta V_{\rm av}=V_0+V_{\rm app}-\eta(J_*)=0.62269$ V. This approximates the loaded junction voltage by $V_0$ in the resistance budget. Define a fixed skin-depth target using the initial thickness,
+
+$$
+L_{\rm ohm}=\frac{\sigma_{e,0}\Delta V_{\rm av}}{J_*},\qquad
+\ell_{p,50}=\frac{\Delta V_{\rm av}/J_*-L_0/\sigma_{e,0}}
+                 {1/\sigma_p-1/\sigma_{e,0}}.
+$$
+
+The map estimates simultaneous passivation and stripping with
+$\dot\ell_p=K/\ell_p-v_{\rm diss}$,
+$K=D_{\rm ion}\lambda_{\rm vac}(1+\Delta V_{\rm av}/V_T)$.
+The $1+\mathrm{Pe}$ interpolation, constant voltage budget and fixed target simplify a changing film. This is a reduced model. For $0<\ell_{p,50}\le L_0$ and $0<x=v_{\rm diss}\ell_{p,50}/K<1$, integration from zero gives
+
+$$
+t_{p50}=\frac{\ell_{p,50}}{v_{\rm diss}}
+\left[-1-\frac{\ln(1-x)}{x}\right] .
+$$
+
+At zero stripping, $t_{p50}=\ell_{p,50}^2/(2K)$. For $x\ge1$ the steady depth $K/v_{\rm diss}$ is no larger than the target and the ODE gives $t_{p50}=\infty$. This does not imply indefinite protection. The film still disappears at $t_{\rm diss}=L_0/v_{\rm diss}$. The diffusivity for $t_{p50}=1000$ h at 150 nm rises from $8.81\times10^{-25}$ m²/s without stripping to $9.52\times10^{-24}$ m²/s with stripping (a factor of 10.8). At 50 nm the corresponding value with stripping is $1.06\times10^{-23}$ m²/s. These values depend on the vacancy-mobility assumption.
+
+[regime_model.py](regime_model.py) applies the following tests from top to bottom, stopping at the first match. The counts are for the baseline grid of 180 thicknesses and 160 logarithmically spaced diffusivities from $10^{-26}$ to $10^{-18}$ m²/s.
+
+| Code | Assigned mode | Condition after prior tests | Grid count |
+|---:|---|---|---:|
+| 1 | Initial ohmic limitation | $L_0\ge L_{\rm ohm}\simeq1067.5$ nm | 3,200 |
+| 4 | Pinhole shunt | $V_{\rm oc}/V_0<0.75$ (below the 28.20 nm crossing) | 12,320 |
+| 2 | Self-passivation | $t_{p50}\le\min(t_*,t_{\rm diss})$ | 8,530 |
+| 3 | Dissolution | $t_{\rm diss}\le t_*$, thus $L_0\le50$ nm | 793 |
+| 0 | Stable within the horizon | None of those criteria met | 3,957 |
+
+Consequently dissolution is possible from the shunt crossing through 50 nm at sufficiently low diffusivity. Between 50 and 1067.5 nm, the reduced tests distinguish self-passivation from survival to the horizon. “Stable” applies to these tests only. There is no separate Si loss or ion breakthrough cutoff in this classifier.
+
+**Comparison to 1D simulations.** The five white circles in Fig. 3a correspond to the following 1D MIEC runs with 241 nodes and maximum time step 5 h. These calculations omit pinholes. They compare four non-shunt outcomes and do not validate the shunt law. The simulation stops at $L=0.5$ nm and uses the first sampled current below or equal to half its own initial value for $t_{\rm pass,50}$. Those conventions differ from the map's zero-thickness stop and target $J_L/2$.
+
+| $L_0$ (nm) | $D_{\rm ion}$ (m²/s) | $J(0)\to J_{\rm end}$ (mA/cm²) | $L_{\rm end}$ (nm) | Outcome |
+|---:|---:|---:|---:|---|
+| 100 | $10^{-25}$ | 35.00 → 35.00 | 50 | Reaches 1000 h |
+| 150 | $3\times10^{-24}$ | 35.00 → 27.93 | 100 | Reaches 1000 h with a partially resistive skin |
+| 40 | $10^{-25}$ | 35.00 → 35.00 | 0.5 | Film stop at 790.0 h |
+| 150 | $10^{-23}$ | 35.00 → 11.86 | 100 | Half-current event at 153.0 h |
+| 1500 | $10^{-25}$ | 12.35 → 10.66 | 1450 | Below $J_L/2$ initially |
+
+For the 150 nm film at $3\times10^{-24}$ m²/s, a control with $v_{\rm diss}=0$ reaches half current at 308.0 h and ends at 10.10 mA/cm². With thinning it stays above half current throughout the 1000 h run. For the 150 nm, $10^{-23}$ m²/s case, 481 nodes and a 2.5 h time-step cap move the event to 176.1 h and $J_{\rm end}$ to 12.09 mA/cm². The assignment is unchanged but the time is resolution sensitive. [data/regime_map_5regime.json](data/regime_map_5regime.json) stores the runs and grid bracket.
+
+**Charge without pinholes.** Figure 3b integrates $Q=\int J\,dt$ to the earlier of film stop and 1000 h, without subtracting a pinhole current or stopping at half current. At $D_{\rm ion}=10^{-23}$ m²/s the highest sampled charge is $5.97\times10^4$ C/cm² at 39.69 nm. Figure 3c varies the initial defect density by a factor $h$, with $\sigma_{e,0}\propto h$, $\sigma_p/\sigma_{e,0}=0.01$ and $D_{\rm ion}=10^{-22}h^\alpha$ m²/s. It shows the largest charge over initial thicknesses of 10, 25, 50, 100 and 150 nm through 2000 h or film stop. At $h=4.047$ the maximum sampled charge is $1.702\times10^5$, $1.430\times10^5$ and $1.359\times10^5$ C/cm² for $\alpha=0,1,2$ respectively. Here an increase in diffusivity reduces the benefit of higher conductivity. The reduced labels saved on the coarser grid in [data/regime_map.json](data/regime_map.json) use the same initial-film rule as Fig. 3a. They do not modify the charge integrals.
+
+![Figure 3. Reduced map, unshunted charge, defect sweep and sensitivity of the shunt crossing.](figs/fig3_regime_map_pareto.png)
+
+In panel a the dashed vertical lines show the three thickness cutoffs. The solid curve uses the earlier of dissolution and the horizon for the passivation test. The dotted curve gives the zero-stripping comparison.
+
+### 5.4 Pore geometry, voltage loss and local OH⁻ supply (Fig. 4)
+
+The finite-volume resistance divided by the pore-plus-access estimate is 1.0079, 1.0367, 1.0318, 1.0238, 1.0162, 1.0103 and 1.0062 for $L/a=0,0.25,0.5,1,2,4,8$ at $a=50$ nm. The calculation uses 72 cells in each direction in a reservoir of radius and height 5 μm. These checks quantify the geometric approximation for this setup. They leave the real pore density undetermined.
+
+**Separate 50% diagnostic.** Figure 4b varies radius and density at fixed $L=100$ nm. This panel uses $V_h=V_0/2$. The map in §5.3 uses 75%. Let $i_h$ be the intact current per intact area at $V_d=V_h+i_h L/\sigma_{e,0}$. Solving the parallel-current balance gives
+
+$$
+\rho_{50}=\frac{i_h}{\pi a^2i_h+V_h/R_{\rm pin}} .
+$$
+
+This gives $7.56\times10^6$ and $3.59\times10^3$ cm$^{-2}$ for $a=5$ and 500 nm. The assumed contact matters. At $a\simeq121$ nm and $\rho=10^5$ cm$^{-2}$, the low-barrier diode branch gives about 0.315 V and the ohmic branch 0.070 V. Figure 4c uses the exponential density assumed in §5.3 and a different bias, 1.23 V vs RHE. On its 5 nm grid the initial loaded current rises from 0.004 mA/cm² at 5 nm to a sampled maximum of 34.80 at 140 nm and falls to 34.70 at 160 nm. This initial-current maximum need not maximize lifetime charge.
+
+**Local supply.** For the illustrative reaction $\mathrm{Si}+4\mathrm{OH}^-\to\mathrm{SiO}_2+2\mathrm{H_2O}+4e^-$, the OH⁻ consumption per unit base area is $J_{\rm corr}/F_{\rm Far}$ in mol m$^{-2}$ s$^{-1}$, with $F_{\rm Far}=eN_A$. The previous depletion estimate missed the four OH⁻ consumed per Si. Pore and access diffusion give $\Delta c/c_b=J_{\rm corr}(L+\pi a/4)/(F_{\rm Far}D_{\rm OH,aq}c_b)$ until depletion. For 1 M KOH at $L=100$ nm, a prescribed local 100 mA/cm² gives fractional depletion of $2.11\times10^{-4}$ at $a=10$ nm and $9.63\times10^{-4}$ at 500 nm. This calculation assumes a large reservoir, steady diffusion and fixed geometry. It does not determine the kinetics of pit growth.
+
+![Figure 4. Axisymmetric potential, fixed-thickness radius and density test, assumed density versus thickness, and loaded current.](figs/fig4_pinhole_2d.png)
+
+### 5.5 Repeated oxide and metal layers (Fig. 5)
+
+For total oxide thickness $L_{\rm tot}$ split into $n$ equal barriers, assume incoherent sequential tunneling separated by conducting interlayers. The tunneling resistance becomes $n\exp(\beta L_{\rm tot}/n)/A_{\rm tun}$, in parallel with $L_{\rm tot}/\sigma_{e,0}$. For $n>1$, the added series resistance budget per inserted metal is $(R_{\rm single}-R_{\rm multi})/(n-1)$.
+
+With 4 nm total oxide and $\sigma_{e,0}=10^{-8}$ S/m, $R_{\rm single}/R_{\rm multi}$ is 43.9 for $n=4$ and 1135 for $n=8$ before contact losses. The budgets are 1303 and 571 Ω cm². At total thicknesses of 20, 40 and 100 nm, all sampled ratios are below 1.001. For the more conductive oxide at $3\times10^{-4}$ S/m the largest ratio in the whole table is 1.038. The large gains depend on applying a continuum tunneling model down to subnanometer thicknesses.
+
+For the separate overlap illustration the prefactor is $10^4$ cm$^{-2}$ at $a=50$ nm, giving $f_0=\rho_0\pi a^2=7.85\times10^{-7}$. Independent layer coverage with fraction $f_0\exp[-L_{\rm tot}/(nd)]$ gives a through-area fraction $f_0^{n-1}$ times the single-layer value. Correlated defects or lateral transport can invalidate this estimate. If layers recede strictly one after the other, metal adds $(n-1)d_m/v_m$ to the oxide loss time for metal thickness $d_m$ and speed $v_m>0$. This contribution becomes small for fast metal loss. Undercutting lies outside this estimate. These assumptions limit comparison to the multilayer photocathode of [Zhou et al.](https://www.nature.com/articles/s41467-026-68665-0).
+
+![Figure 5. Resistance and geometric overlap in the idealized multilayer model.](figs/fig5_multilayer_zhou2026.png)
+
+### 5.6 Sensitivity to uncertain material inputs
+
+The cases in [data/literature_benchmarks.json](data/literature_benchmarks.json) illustrate sensitivity. The literature in §1 motivates the choices of variables. The input values are hypothetical.
+
+- **Diffusivity inferred from a time.** At 100 nm, setting $v_{\rm diss}=0$ in the map estimate gives $D_{\rm ion}=\ell_{p,50}^2/[2\lambda_{\rm vac}(1+\mathrm{Pe})t_{p50}]$. Trying times of 50, 150 and 480 h and $c_{\max}/N_{d,0}=1,10,100$ gives $1.34\times10^{-24}$ to $6.13\times10^{-23}$ m²/s. [Ros et al.](https://doi.org/10.1021/acsami.9b05724) reported continuous current decay over 480 h of polarization of crystalline samples. Using 480 h as one hypothetical half-current time is a sensitivity check only.
+- **Transport contrasts.** For a buried junction at 100 nm and 1.53 V vs RHE, the sensitivity runs use $k_{\rm pass}=10^{-27}$ m³/s and 51 nodes for 500 h. With $(\sigma_{e,0},D_{\rm ion},v_0)$ in S/m, m²/s and nm/h, respectively, $(3\times10^{-3},10^{-24},0.005)$ gives 4.4% mean passivation and no sampled breakthrough by 500 h. The choice $(3\times10^{-4},10^{-21},0.05)$ gives a half-current event at 1.30 h and breakthrough at 224.4 h. With $(3\times10^{-3},10^{-17},0.10)$ the first sampled breakthrough is already at 31 s, only a few steps into the simulation. The phase labels in the data file refer to these scenarios. [Palmolahti et al.](https://doi.org/10.1016/j.surfcoat.2024.131546) observed grain-boundary penetration in anatase, swelling in amorphous TiO₂ and improved stability in Ti³⁺-rich rutile in NaOH. The model uses hypothetical transport contrasts and omits swelling.
+- **Interface sensitivity.** For 50 nm MOS Si at 1.53 V vs RHE, $D_{\rm ion}=10^{-21}$ m²/s, $v_0=0.05$ nm/h and $k_{\rm pass}=10^{-27}$ m³/s, the 200 h reference gives 2774 C/cm² and breakthrough at 38.3 h. Changing only $\Phi_{B,0}$ from 0.75 to 0.95 eV raises charge from 2297 to 3250 C/cm² and shortens the breakthrough time from 54.5 to 29.1 h. Changing only $\sigma_p/\sigma_{e,0}$ from 0.001 to 0.1 gives 308 to 21,554 C/cm². More charge can coexist with earlier ion entry.
+
+## 6. Experimental tests and scaling
+
+1. **Track the three responses together.** During a fixed-potential hold on the specified device, monitor current and catalyst potential alongside oxide thickness and dissolved Ti and Si. At roughly constant driving voltage a resistive skin growing as $\sqrt{t}$ gives $J\propto t^{-1/2}$. If the whole film becomes passivated, further thinning can increase current with continuing Si loss. Current recovery alone would not establish improved protection.
+2. **Distinguish mobility laws.** Vary $N_{d,0}$, measuring $c_{\max}$, dilute $D_{\rm ion}$, surface occupancy and the voltage drop independently. Measure the time to a fixed penetration depth before breakthrough. At fixed $K_{\rm drift}$, increasing **large** $\nu$ by one decade lengthens that time by **about 10× in either model**. As an asymptotic illustration, for $\nu=100\to1000$, $\lambda(\nu)/\lambda(10\nu)$ is 9.9553 with vacancy-dependent mobility and 9.9109 with constant mobility. The factor of four is the limiting time ratio **between the two models at the same large $\nu$**. Measure the absolute coefficient $\ell_p^2/(2tK_{\rm drift})$ or the concentration profile to distinguish them. A measured slope alone cannot select a mobility.
+3. **Test the thickness dependence of pinholes.** Measure pore counts, sizes and voltage retention in the same deposition series, including intact controls. Estimate the density law and the shunt conductance separately. Choose a tolerable voltage loss for the application before assigning the shunt boundary.
+4. **Separate field and interface effects.** Compare otherwise matched catalysts and barriers while measuring ion profiles and loaded voltages. The examples in §§5.2 and 5.6 suggest checking whether increased useful charge accompanies earlier ion arrival. Testing the effect of redox cycling would require a specified waveform and time-dependent boundary conditions.
+
+## 7. Scope and remaining uncertainty
+
+The model connects ion uptake, resistance, interfacial voltage, useful current and two chemical losses for a specified stack. The main uncertainty is how to assign the transport and reaction parameters from the composition and microstructure of a real coating. In particular, vacancy-limited ion mobility, partitioning, site density, passivation, residual conductivity, dissolution, Si attack and through-pore statistics require independent calibration on the same operating films.
+
+The estimated regime boundaries combine an initial shunt test and a reduced moving-front model. The transient 1D calculations omit pore currents, and the pore calculations omit evolving 2D corrosion, lateral attack and delamination. The treatment of defect positions during recession is approximate. The model omits swelling, cracking, gas coverage and competing Faradaic reactions. A useful test of predictive power would compare measured voltage, useful current and chemical loss against independent predictions over time for a new film series. That part of PC-012739 remains open.
+
+## 8. Reproduction
+
+Use the one-thread setup in the [README](README.md) from the folder containing this file. The following scripts write the results in `data/` and `figs/`.
+
+| Command | Output and purpose |
+|---|---|
+| `python3 review_checks.py` | `review_checks.json` with the constant-density control, 32 sensitivity points, independent current balances and both mobility factors. [CHECKS.md](CHECKS.md) supplies analytic bounds. |
+| `python3 front_checks.py` | `front_checks.json` with drift-only finite-volume checks of both mobility laws and refined finite-field samples with vacancy-dependent mobility. |
+| `python3 -u run_all.py` | Verification, electronic, transient, coarse charge, pinhole, multilayer and material sensitivity tables. Figures 1, 2 and 4–6. This includes 480 unshunted runs for the two charge sweeps. |
+| `python3 -u generate_fig3_extended.py` | Figure 3 and `regime_map_5regime.json` including the grid bracket, boundaries, five 1D comparisons, refinement, zero-stripping control and field sensitivity. Run after `run_all.py` for a fresh charge table. |
+| `python3 validate_results.py --charges` | Check both grids by independently inverting the time condition, compare stored outputs across files and replay four reported unshunted charge samples. |
+
+Both grids use the same pinhole inputs and classifier in [regime_model.py](regime_model.py). In `regime_map_5regime.json` the historical `L_pin_cut_nm` denotes the first passing grid sample. Use `L_pin_crossing_nm` for the continuous boundary. An event time of `null` in a simulation means the event was not recorded before the run stopped. An undefined diffusivity boundary in the coarse table corresponds to a skin target outside the initial film.

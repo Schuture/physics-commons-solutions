@@ -3,20 +3,20 @@
 Solves:
 1. Full 1D Poisson + Scharfetter-Gummel electron & hole drift-diffusion in n-Si
    (0 <= x <= L_si) with Beer-Lambert photogeneration and SRH recombination.
-2. Exact electrostatic & transport coupling through:
+2. Model electrostatic and transport coupling through:
    - optional interfacial SiO_x tunneling layer (d_siox),
    - protective oxide a-TiO2 (thickness L) with spatially varying conductivity
      sigma_e(x) (from active Ti3+/V_O defect density N_d(x)) in parallel with
      direct WKB quantum tunneling across L, and electrostatic contribution from
-     oxide space charge rho_ox(x) = q * (N_d(x) - c_ion(x)),
-   - ion-permeable / buried catalyst layer (Mills-Lin-Boettcher PRL 2014 limit
-     parameter chi_adapt in [0, 1], plus exact finite-thickness Poisson-Boltzmann
+     uncompensated oxide space charge rho_ox(x) supplied by the ion model,
+   - ion-permeable / dense catalyst layer (Mills-Lin-Boettcher PRL 2014 limit
+     parameter chi_adapt in [0, 1], plus a linearized finite-thickness screening
      formula chi_from_catalyst(L_cat, C_v_cat, eps_cat, lambda_ion_cat)),
    - Butler-Volmer OER kinetics at the catalyst / electrolyte interface.
-3. Exact analytical reference models for verification:
+3. Reference models for comparison:
    - Mott-Schottky depletion width, capacitance, and electric field,
    - Ideal Shockley / Schottky-barrier J-V and V_oc,
-   - Exact Mills-Lin-Boettcher buried vs adaptive barrier-shift limit,
+   - Dense and adaptive catalyst limits of the barrier-shift model,
    - Pure WKB tunneling vs pure Ohmic oxide resistance limit.
 """
 import math
@@ -508,7 +508,10 @@ def solve_coupled_operating_point(V_app: float, L: float, xi: np.ndarray,
                 ms = mott_schottky_analytical(0.85 - V_d, p)
                 E_s = ms["E_s"]
                 Q_sc = ms["Q_sc"]
-            ox = oxide_electrostatics(L, xi, rho_ox, E_s, (1.0 - p.chi_adapt) * eta_cat + Q_sc / p.C_H, p)
+            dpsi_H = (1.0 - p.chi_adapt) * eta_cat + Q_sc / p.C_H
+            ox = oxide_electrostatics(L, xi, rho_ox, E_s, dpsi_H, p)
+            # Supply the same partition voltage as in the neutral fast path.
+            ox["dpsi_H"] = dpsi_H
             # In buried junction, ohmic IR drop adds directly to oxide potential drop (anodic: psi(0) > psi(L)!)
             # Check sign: anodic hole current flows from x=0 (Si) to x=L (catalyst) => psi(0) > psi(L) by +J*R_ox!
             ox["dpsi_ox_total"] = ox["dpsi_ox"] + dV_ox_ohm
