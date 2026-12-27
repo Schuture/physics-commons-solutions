@@ -17,7 +17,9 @@ Computes:
          A0 = OFF
          A1 = Triangulum II 3sigma (Esser+2025 arXiv:2503.03352)
          A2 = Triangulum II 2sigma (Esser+2025 arXiv:2503.03352; Bondi validated by 2612.13834)
-         A2_ext = Tri II 2sigma extrapolated down to 1e17 g (sensitivity check)
+         Plus full Tri II upper-edge (Fig. 7 f=1 cutoff vs hold f=1 to 1e20 g vs
+         Appendix E Fig. E.1 binary-capture ratio to 1e20 g and 1e22 g) and lower-edge
+         (1e18 g vs 1e17 g Bondi extension) sensitivity matrix.
        Axis B (MW halo model + PBH clustering at 25-100 Msun):
          B0 = Standard (OGLE strict Cautun+20, LVK O4a 2D S1*S2+R3, CMB PR HALO 2403.18895)
          B0_serp = Standard with legacy Serpico+2020 BHL-halo acc.dat
@@ -28,7 +30,7 @@ Computes:
               (Eri II, Seg 1, WB, X-ray, SNe, Lya)
          B2_noGW = B2_nodisk_nodyn also dropping early 3-body (extreme clustering upper bound)
   4. Exact boundary-setting constraint attribution, combination-rule comparison
-     (independent-max vs Carr+2017 quadrature Eq. 7 vs linear sum), pre-2026 baseline
+     (independent-max vs Carr+2017 quadrature Eq. 13/20 vs linear sum), pre-2026 baseline
      check (reproducing Carr+2026 arXiv:2601.06024 asteroid window closure),
      analytic & sigma->0 limiting-case tests, and full convergence tables.
 
@@ -36,10 +38,10 @@ Provenance:
   - Baseline tables in ./data/pbhconstraints/ from github.com/vianvask/PBHconstraints
     (MIT License, commit 1999f15033d45f3173acf41b78af61d27437cd75, 2026-12-11).
   - Post-2024 updates extracted in ./data/digitized/ from arXiv vector PDFs/PNGs:
-    2612.19331, 2605.15749, 2403.02386, 2403.18895, 2503.03352.
+    2612.19331, 2605.15749, 2403.02386, 2403.18895, 2503.03352 (Fig. 7 and Fig. E.1).
 
 Usage:
-  OMP_NUM_THREADS=1 python3 submission/PC-004940/compute_atlas.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 compute_atlas.py
 """
 from __future__ import annotations
 import json
@@ -126,6 +128,27 @@ def load_all_curves() -> dict[str, tuple[np.ndarray, np.ndarray]]:
     # factor 7x reduction at 95% CL relative to strict Cautun+20 curve, capped only for reporting)
     x_c, y_c = c["mroz2024_cautun20_strict"]
     c["ogle_gbh25_7x"] = (x_c.copy(), y_c + np.log10(7.0))
+
+    # Derived Triangulum II upper-edge continuation variants using Esser+2025 Fig. E.1
+    # (Ratio_single_to_binary.pdf: R_bin(m) = nu_binary(m) / nu_single over [1e18, 1e22] g).
+    figE1 = np.loadtxt(DATA_DIG / "esser2025_figE1_nu_ratio.dat")
+    lm_E1, r_E1 = figE1[:, 0], figE1[:, 1]
+    lm_1e20 = math.log10(1e20 / M_SUN_G)
+    for tag, base_nm in [("2sig", "esser2025_tri2_2sigma"), ("3sig", "esser2025_tri2_3sigma")]:
+        xt, yt = c[base_nm]
+        # 1) Hold f_max = 1 up to 1e20 g (0 above 1e20 g)
+        xa_h = np.linspace(xt[-1] + 1e-4, lm_1e20, 40)
+        c[f"tri2_{tag}_hold1e20g"] = (np.concatenate([xt, xa_h]), np.concatenate([yt, np.zeros_like(xa_h)]))
+        # 2) Continuous Fig. E.1 continuation f(m) = 1.0 * R_bin(m_cross) / R_bin(m) up to 1e20 g
+        r_end = float(np.interp(xt[-1], lm_E1, r_E1))
+        m20 = (lm_E1 > xt[-1]) & (lm_E1 <= lm_1e20 + 1e-9)
+        c[f"tri2_{tag}_figE1_1e20g"] = (np.concatenate([xt, lm_E1[m20]]), np.concatenate([yt, np.log10(r_end / r_E1[m20])]))
+        # 3) Continuous Fig. E.1 continuation across full published [1e18, 1e22] g domain
+        m22 = lm_E1 > xt[-1]
+        c[f"tri2_{tag}_figE1_1e22g"] = (np.concatenate([xt, lm_E1[m22]]), np.concatenate([yt, np.log10(r_end / r_E1[m22])]))
+    # Pure Fig. E.1 curves with Esser+2025 Fig. 5 BPL 1-sided CLs (f0 = 0.54 at 2sig, 0.78 at 3sig)
+    c["tri2_2sig_pureE1_1e22g"] = (lm_E1.copy(), np.log10(0.54 / r_E1))
+    c["tri2_3sig_pureE1_1e22g"] = (lm_E1.copy(), np.log10(0.78 / r_E1))
     # Derived Ou+24 optical-depth-scaled OGLE curve (tau_Ou24 / tau_C20 computed below)
     return c
 
@@ -370,6 +393,40 @@ def build_u_grid(n_u: int = 801, n_sig: float = 8.0) -> tuple[np.ndarray, np.nda
     return z, w
 
 
+def linear_integral_exact_endpoints(log10Mc_grid: np.ndarray, sigma_grid: np.ndarray,
+                                    curve: tuple[np.ndarray, np.ndarray],
+                                    n_u: int = 801, n_sig: float = 9.0,
+                                    extend_left_const: float | None = None) -> np.ndarray:
+    """Exact-endpoint mapped trapezoid quadrature strictly on [z_lo, z_hi], eliminating step-cutoff error."""
+    x, y = curve
+    lo = x[0] if extend_left_const is None else extend_left_const
+    hi = x[-1]
+    ln10 = math.log(10.0)
+    inv_ln10 = 1.0 / ln10
+    t = np.linspace(0.0, 1.0, n_u)
+    wt = np.full(n_u, 1.0 / (n_u - 1))
+    wt[0] *= 0.5
+    wt[-1] *= 0.5
+    inv_sqrt2pi = 1.0 / math.sqrt(2.0 * math.pi)
+    out = np.zeros((len(sigma_grid), len(log10Mc_grid)), dtype=float)
+    for i, sig in enumerate(sigma_grid):
+        if sig < 1e-6:
+            out[i] = inv_fmax_on_grid(log10Mc_grid, curve, extend_left_const)
+            continue
+        z_lo = np.maximum(-n_sig, (lo - log10Mc_grid) * ln10 / sig)
+        z_hi = np.minimum(+n_sig, (hi - log10Mc_grid) * ln10 / sig)
+        dz = np.maximum(0.0, z_hi - z_lo)
+        active = dz > 0.0
+        if not np.any(active):
+            continue
+        z_mat = z_lo[active, None] + dz[active, None] * t[None, :]
+        lm_mat = log10Mc_grid[active, None] + (sig * inv_ln10) * z_mat
+        ly = np.interp(lm_mat, x, y, left=y[0], right=y[-1])
+        vals = (inv_sqrt2pi * np.exp(-0.5 * z_mat * z_mat)) * (10.0 ** (-ly))
+        out[i, active] = (vals @ wt) * dz[active]
+    return out
+
+
 def linear_integral_matrix(log10Mc_grid: np.ndarray, sigma_grid: np.ndarray,
                            curve: tuple[np.ndarray, np.ndarray],
                            n_u: int = 801, n_sig: float = 8.0,
@@ -461,24 +518,29 @@ def summarize_window(log10Mc: np.ndarray, sigs: np.ndarray, fmax: np.ndarray,
 def extract_boundary_csv(out_path: Path, log10Mc: np.ndarray, sigs: np.ndarray,
                          fmax: np.ndarray, idx_dom: np.ndarray, names: list[str],
                          lo_log10M: float, hi_log10M: float):
-    """Save upper boundary sigma_max(M_c) of f_PBH>=1 region plus immediate left/right constraint."""
+    """Save upper and lower boundaries sigma_max(M_c), sigma_min(M_c) of f_PBH>=1 region plus dominant constraints."""
     m = (log10Mc >= lo_log10M) & (log10Mc <= hi_log10M)
     sub_f = fmax[:, m]
     sub_x = log10Mc[m]
     sub_d = idx_dom[:, m]
-    rows = ["log10Mc_Msun,Mc_Msun,fmax_mono,dom_mono,sigma_max_f1,dom_above_boundary,second_check"]
+    rows = ["log10Mc_Msun,Mc_Msun,fmax_mono,dom_mono,sigma_max_f1,dom_above_boundary,second_check,sigma_min_f1,dom_below_boundary"]
     for j in range(len(sub_x)):
         ok = np.where(sub_f[:, j] >= 1.0)[0]
         if len(ok) > 0:
             s_i = int(ok.max())
+            s_lo_i = int(ok.min())
             s_max = float(sigs[s_i])
+            s_min = float(sigs[s_lo_i])
             dom_above = names[int(sub_d[min(s_i + 1, len(sigs) - 1), j])]
+            dom_below = "none_mono_open" if s_lo_i == 0 else names[int(sub_d[s_lo_i - 1, j])]
             sec = "boundary" if s_i + 1 < len(sigs) else "top_of_grid"
         else:
             s_max = -1.0
+            s_min = -1.0
             dom_above = names[int(sub_d[0, j])]
+            dom_below = names[int(sub_d[0, j])]
             sec = "closed"
-        rows.append(f"{sub_x[j]:.5f},{10**sub_x[j]:.5e},{min(sub_f[0,j],1e3):.5e},{names[int(sub_d[0,j])]},{s_max:.4f},{dom_above},{sec}")
+        rows.append(f"{sub_x[j]:.5f},{10**sub_x[j]:.5e},{min(sub_f[0,j],1e3):.5e},{names[int(sub_d[0,j])]},{s_max:.4f},{dom_above},{sec},{s_min:.4f},{dom_below}")
     out_path.write_text("\n".join(rows) + "\n")
 
 
@@ -611,6 +673,8 @@ def main():
     all_lin_names = base_names + dyn_names + [
         "leane2026_leot_halpha_upper", "leane2026_leot_halpha_lower",
         "esser2025_tri2_2sigma", "esser2025_tri2_3sigma",
+        "tri2_2sig_hold1e20g", "tri2_2sig_figE1_1e20g", "tri2_2sig_figE1_1e22g",
+        "tri2_3sig_hold1e20g", "tri2_3sig_figE1_1e20g", "tri2_3sig_figE1_1e22g",
         "mroz2024_cautun20_strict", "mroz2024_jiao23_strict", "ogle_ou24_tauscaled",
         "mroz2024_b_relaxed_hg_I22", "ogle_gbh25_7x",
         "agius2024_cmb_pr_halo", "agius2024_cmb_conservative_sph", "acc",
@@ -621,11 +685,17 @@ def main():
     I_st = {}
     for nm in all_lin_names:
         I_ast[nm] = linear_integral_matrix(lm_ast, sig_ast, curves[nm], n_u=801, n_sig=8.0)
-        I_st[nm] = linear_integral_matrix(lm_st_g, sig_st_g, curves[nm], n_u=801, n_sig=8.0)
-    # Extra sensitivity variant: Tri II extended down to 1e17 g (log10Msun=-16.2985) per 2612.13834
+        if not nm.startswith("tri2_"):
+            I_st[nm] = linear_integral_matrix(lm_st_g, sig_st_g, curves[nm], n_u=801, n_sig=8.0)
+    # Extra sensitivity variants: Tri II extended down to 1e17 g (log10Msun=-16.2985) per 2612.13834
     lm17 = math.log10(1e17 / M_SUN_G)
     I_ast["tri2_2sig_ext1e17g"] = linear_integral_matrix(lm_ast, sig_ast, curves["esser2025_tri2_2sigma"], n_u=801, n_sig=8.0, extend_left_const=lm17)
     I_ast["tri2_3sig_ext1e17g"] = linear_integral_matrix(lm_ast, sig_ast, curves["esser2025_tri2_3sigma"], n_u=801, n_sig=8.0, extend_left_const=lm17)
+    for tag in ("2sig", "3sig"):
+        for hi in ("hold1e20g", "figE1_1e20g", "figE1_1e22g"):
+            I_ast[f"tri2_{tag}_ext1e17g_{hi}"] = linear_integral_matrix(
+                lm_ast, sig_ast, curves[f"tri2_{tag}_{hi}"], n_u=801, n_sig=8.0, extend_left_const=lm17
+            )
 
     # Pre-compute 2D non-linear LVK O4a integral matrices on stellar grid (and coarser-resampled on asteroid tail where M_c<<1 -> irrelevant except huge sigma, check explicitly!)
     print("[5] Computing 2D non-linear LVK O4a bounds on stellar grid (n_q=61, n_sig=6.0)...")
@@ -658,14 +728,27 @@ def main():
 
     # 5. Evaluate full 2x2 disputed-input matrix + sub-variants!
     print("\n[6] Evaluating full disputed-input scenario matrix...")
+    shared_ast = base_names + dyn_names + ["leane2026_leot_halpha_upper", "mroz2024_cautun20_strict", "agius2024_cmb_pr_halo", "o4a_resolvable_mono"]
     ast_sets = {
         "A0_pre2026": base_names + dyn_names + ["mroz2024_cautun20_strict", "agius2024_cmb_pr_halo", "LIGO"],
-        "A0_no_surv": base_names + dyn_names + ["leane2026_leot_halpha_upper", "mroz2024_cautun20_strict", "agius2024_cmb_pr_halo", "o4a_resolvable_mono"],
+        "A0_no_surv": shared_ast,
         "A0_no_surv_lowHalpha": base_names + dyn_names + ["leane2026_leot_halpha_lower", "mroz2024_cautun20_strict", "agius2024_cmb_pr_halo", "o4a_resolvable_mono"],
-        "A1_tri2_3sig": base_names + dyn_names + ["leane2026_leot_halpha_upper", "esser2025_tri2_3sigma", "mroz2024_cautun20_strict", "agius2024_cmb_pr_halo", "o4a_resolvable_mono"],
-        "A2_tri2_2sig": base_names + dyn_names + ["leane2026_leot_halpha_upper", "esser2025_tri2_2sigma", "mroz2024_cautun20_strict", "agius2024_cmb_pr_halo", "o4a_resolvable_mono"],
-        "A1_tri2_3sig_ext1e17g": base_names + dyn_names + ["leane2026_leot_halpha_upper", "tri2_3sig_ext1e17g", "mroz2024_cautun20_strict", "agius2024_cmb_pr_halo", "o4a_resolvable_mono"],
-        "A2_tri2_2sig_ext1e17g": base_names + dyn_names + ["leane2026_leot_halpha_upper", "tri2_2sig_ext1e17g", "mroz2024_cautun20_strict", "agius2024_cmb_pr_halo", "o4a_resolvable_mono"],
+        "A1_tri2_3sig": shared_ast + ["esser2025_tri2_3sigma"],
+        "A1_tri2_3sig_hold1e20g": shared_ast + ["tri2_3sig_hold1e20g"],
+        "A1_tri2_3sig_figE1_1e20g": shared_ast + ["tri2_3sig_figE1_1e20g"],
+        "A1_tri2_3sig_figE1_1e22g": shared_ast + ["tri2_3sig_figE1_1e22g"],
+        "A1_tri2_3sig_ext1e17g": shared_ast + ["tri2_3sig_ext1e17g"],
+        "A1_tri2_3sig_ext1e17g_hold1e20g": shared_ast + ["tri2_3sig_ext1e17g_hold1e20g"],
+        "A1_tri2_3sig_ext1e17g_figE1_1e20g": shared_ast + ["tri2_3sig_ext1e17g_figE1_1e20g"],
+        "A1_tri2_3sig_ext1e17g_figE1_1e22g": shared_ast + ["tri2_3sig_ext1e17g_figE1_1e22g"],
+        "A2_tri2_2sig": shared_ast + ["esser2025_tri2_2sigma"],
+        "A2_tri2_2sig_hold1e20g": shared_ast + ["tri2_2sig_hold1e20g"],
+        "A2_tri2_2sig_figE1_1e20g": shared_ast + ["tri2_2sig_figE1_1e20g"],
+        "A2_tri2_2sig_figE1_1e22g": shared_ast + ["tri2_2sig_figE1_1e22g"],
+        "A2_tri2_2sig_ext1e17g": shared_ast + ["tri2_2sig_ext1e17g"],
+        "A2_tri2_2sig_ext1e17g_hold1e20g": shared_ast + ["tri2_2sig_ext1e17g_hold1e20g"],
+        "A2_tri2_2sig_ext1e17g_figE1_1e20g": shared_ast + ["tri2_2sig_ext1e17g_figE1_1e20g"],
+        "A2_tri2_2sig_ext1e17g_figE1_1e22g": shared_ast + ["tri2_2sig_ext1e17g_figE1_1e22g"],
     }
     st_sets = {
         "B0_std_PRhalo": base_names + dyn_names + ["leane2026_leot_halpha_upper", "mroz2024_cautun20_strict", "agius2024_cmb_pr_halo", "LVK_O4a_2D_S1S2_R3"],
@@ -715,9 +798,15 @@ def main():
     print("\n--- Benchmark point table ---")
     bench = []
     for sname, nms in ast_sets.items():
-        if sname not in ("A0_pre2026", "A0_no_surv", "A1_tri2_3sig", "A2_tri2_2sig", "A2_tri2_2sig_ext1e17g"): continue
+        if sname not in (
+            "A0_pre2026", "A0_no_surv", "A1_tri2_3sig", "A1_tri2_3sig_ext1e17g",
+            "A1_tri2_3sig_figE1_1e22g", "A1_tri2_3sig_ext1e17g_figE1_1e22g",
+            "A2_tri2_2sig", "A2_tri2_2sig_hold1e20g", "A2_tri2_2sig_figE1_1e20g",
+            "A2_tri2_2sig_figE1_1e22g", "A2_tri2_2sig_ext1e17g", "A2_tri2_2sig_ext1e17g_figE1_1e22g",
+        ):
+            continue
         fm, idom, _ = combine_integrals(I_ast, nms, "max")
-        for M in [4e-17, 1e-16, 5e-15, 2e-14, 1e-12, 1e-11]:
+        for M in [4e-17, 1e-16, 2e-15, 5e-15, 2e-14, 1e-12, 1e-11]:
             j = int(np.argmin(np.abs(lm_ast - math.log10(M))))
             for s in [0.0, 0.5, 1.0, 1.5, 2.0]:
                 i = int(np.argmin(np.abs(sig_ast - s)))
@@ -750,9 +839,473 @@ def main():
         }
         print(f"  Comb-rule max_sigma_for_f1 ({sname:14s}): max={summary['combination_rule_comparison'][sname]['max']}, quad={summary['combination_rule_comparison'][sname]['quad']}, sum={summary['combination_rule_comparison'][sname]['sum']}")
 
+    # 5b. Dedicated Triangulum II upper- and lower-edge sensitivity analysis
+    print("\n[6b] Computing dedicated Triangulum II upper/lower-edge sensitivity suite...")
+    from scipy import ndimage as ndi
+    figE1_arr = np.loadtxt(DATA_DIG / "esser2025_figE1_nu_ratio.dat")
+    lm_E1_vec, r_E1_vec = figE1_arr[:, 0], figE1_arr[:, 1]
+    tri2_sens = {"fig7_vs_figE1_audit": {}, "grid_variants": {}, "fine_sigma_scans_exact_Mc": {}, "leot_step_artifact_check": {}}
+
+    # Verify f_Fig7(m) * R_bin(m) == const (proving Fig. 7 is f0 / R_bin clipped at f=1)
+    for tag, base_nm, f0_paper in [("2sigma", "esser2025_tri2_2sigma", 0.54), ("3sigma", "esser2025_tri2_3sigma", 0.78)]:
+        xt, yt = curves[base_nm]
+        ft = 10.0 ** yt
+        rv = np.interp(xt, lm_E1_vec, r_E1_vec)
+        prod = ft * rv
+        f0_med = float(np.median(prod))
+        f_pred = f0_med / rv
+        tri2_sens["fig7_vs_figE1_audit"][tag] = {
+            "paper_fig5_f0": f0_paper,
+            "median_f_times_Rbin": f0_med,
+            "std_f_times_Rbin": float(np.std(prod)),
+            "rms_df_vs_f0_over_Rbin": float(np.sqrt(np.mean((ft - f_pred) ** 2))),
+            "max_df_vs_f0_over_Rbin": float(np.max(np.abs(ft - f_pred))),
+            "fig7_f1_crossing_g": float((10.0 ** xt[-1]) * M_SUN_G),
+            "Rbin_at_1e18g": float(np.interp(math.log10(1e18 / M_SUN_G), lm_E1_vec, r_E1_vec)),
+            "Rbin_at_1e19g": float(np.interp(math.log10(1e19 / M_SUN_G), lm_E1_vec, r_E1_vec)),
+            "Rbin_at_1e20g": float(np.interp(math.log10(1e20 / M_SUN_G), lm_E1_vec, r_E1_vec)),
+            "Rbin_at_1e21g": float(np.interp(math.log10(1e21 / M_SUN_G), lm_E1_vec, r_E1_vec)),
+            "Rbin_at_1e22g": float(np.interp(math.log10(1e22 / M_SUN_G), lm_E1_vec, r_E1_vec)),
+            "fmax_at_1e20g_from_figE1": float(f0_med / np.interp(math.log10(1e20 / M_SUN_G), lm_E1_vec, r_E1_vec)),
+            "fmax_at_1e21g_from_figE1": float(f0_med / np.interp(math.log10(1e21 / M_SUN_G), lm_E1_vec, r_E1_vec)),
+            "fmax_at_1e22g_from_figE1": float(f0_med / np.interp(math.log10(1e22 / M_SUN_G), lm_E1_vec, r_E1_vec)),
+        }
+
+    j_2e14 = int(np.argmin(np.abs(lm_ast - math.log10(2e-14))))
+    j_2e15 = int(np.argmin(np.abs(lm_ast - math.log10(2e-15))))
+    tri_set_names = [k for k in ast_sets if k.startswith(("A1_tri2_", "A2_tri2_"))]
+    for sname in tri_set_names:
+        nms = ast_sets[sname]
+        tri2_sens["grid_variants"][sname] = {}
+        is_3sig = sname.startswith("A1_")
+        gap_hi_lm = -13.92 if is_3sig else -13.42
+        for rule in ("max", "quad", "sum"):
+            fm, idom, _ = combine_integrals(I_ast, nms, rule=rule)
+            allowed = fm >= 1.0
+            lbl, n_isl = ndi.label(allowed)
+            areas = sorted([float((lbl == k).sum() * 0.02 * 0.025) for k in range(1, n_isl + 1)], reverse=True)
+            # Check bridge across monochromatic gap [-15.28, gap_hi_lm]
+            gap_idx = np.where((lm_ast >= -15.28) & (lm_ast <= gap_hi_lm))[0]
+            col_counts = [int(allowed[:, j].sum()) for j in gap_idx]
+            min_cells = min(col_counts)
+            j_bot = int(gap_idx[int(np.argmin(col_counts))])
+            bridged = bool(min_cells > 0)
+            if bridged:
+                min_sigs = [float(sig_ast[np.where(allowed[:, j])[0].min()]) for j in gap_idx]
+                k_pk = int(np.argmax(min_sigs))
+                bridge_min_sig = min_sigs[k_pk]
+                bridge_pk_Mc = float(10.0 ** lm_ast[gap_idx[k_pk]])
+            else:
+                bridge_min_sig = None
+                bridge_pk_Mc = None
+            # Closed columns for all sigma in [-16.22, -13.0]
+            col_ok = np.any(allowed, axis=0)
+            mid_closed = np.where((lm_ast >= -16.22 - 1e-9) & (lm_ast <= -13.0 + 1e-9) & (~col_ok))[0]
+            closed_gap = [float(10.0 ** lm_ast[mid_closed[0]]), float(10.0 ** lm_ast[mid_closed[-1]])] if len(mid_closed) else None
+            # Main high-mass island left-most Mc (at any sigma): connected component containing Mc = 1e-12 Msun
+            j_anchor = int(np.argmin(np.abs(lm_ast - (-12.0))))
+            anchor_lbl = int(lbl[0, j_anchor])
+            if anchor_lbl > 0:
+                _, xi_main = np.where(lbl == anchor_lbl)
+                main_any_lo = float(10.0 ** lm_ast[xi_main.min()])
+                main_mono = allowed[0] & (lbl[0] == anchor_lbl)
+                main_mono_lo = float(10.0 ** lm_ast[main_mono].min()) if np.any(main_mono) else None
+            else:
+                main_any_lo = None
+                main_mono_lo = None
+            # Mc = 2e-14 and 2e-15 on grid
+            ok14 = np.where(allowed[:, j_2e14])[0]
+            ok15 = np.where(allowed[:, j_2e15])[0]
+            # Stray cells below 3e-16 Msun (log10 < -15.5)
+            n_low_cells = int(np.sum(allowed & (lm_ast[None, :] < -15.5)))
+            tri2_sens["grid_variants"][sname][rule] = {
+                "n_islands": int(n_isl),
+                "total_area_dex_sig": float(allowed.sum() * 0.02 * 0.025),
+                "island_areas_dex_sig": areas,
+                "bridge_exists": bridged,
+                "bridge_min_sigma_peak": bridge_min_sig,
+                "bridge_peak_Mc_Msun": bridge_pk_Mc,
+                "bridge_min_vertical_cells": int(min_cells),
+                "bridge_bottleneck_Mc_Msun": float(10.0 ** lm_ast[j_bot]),
+                "bridge_bottleneck_max_f": float(min(fm[:, j_bot].max(), 1e3)),
+                "closed_gap_all_sigma_Msun": closed_gap,
+                "high_mass_any_sigma_lo_Mc_Msun": main_any_lo,
+                "high_mass_mono_lo_Mc_Msun": main_mono_lo,
+                "Mc_2e14_grid_sigma_range": [float(sig_ast[ok14[0]]), float(sig_ast[ok14[-1]])] if len(ok14) else None,
+                "Mc_2e14_grid_peak_f": float(min(fm[:, j_2e14].max(), 1e3)),
+                "Mc_2e14_grid_peak_sigma": float(sig_ast[int(np.argmax(fm[:, j_2e14]))]),
+                "Mc_2e15_grid_sigma_range": [float(sig_ast[ok15[0]]), float(sig_ast[ok15[-1]])] if len(ok15) else None,
+                "Mc_2e15_grid_peak_f": float(min(fm[:, j_2e15].max(), 1e3)),
+                "Mc_2e15_grid_peak_sigma": float(sig_ast[int(np.argmax(fm[:, j_2e15]))]),
+                "allowed_cells_below_3e16Msun": n_low_cells,
+            }
+
+    # High-resolution exact-mass sigma scans (dsig = 0.005, n_u = 4001, n_sig = 9.0) at Mc = 2e-14 and 2e-15 Msun
+    sig_fine = np.arange(0.0, 2.5 + 1e-9, 0.005)
+    exact_lms = np.array([math.log10(2e-15), math.log10(2e-14)])
+    I_sh_fine = {nm: linear_integral_matrix(exact_lms, sig_fine, curves[nm], n_u=4001, n_sig=9.0) for nm in shared_ast}
+    I_sh_f_max = np.max(np.stack(list(I_sh_fine.values()), axis=0), axis=0)
+    I_sh_f_q2 = np.sum(np.stack([v * v for v in I_sh_fine.values()], axis=0), axis=0)
+    I_sh_f_sum = np.sum(np.stack(list(I_sh_fine.values()), axis=0), axis=0)
+
+    fine_specs = [
+        ("2sig_lo18_trunc_f1", curves["esser2025_tri2_2sigma"], None),
+        ("2sig_lo18_hold1e20g", curves["tri2_2sig_hold1e20g"], None),
+        ("2sig_lo18_figE1_1e20g", curves["tri2_2sig_figE1_1e20g"], None),
+        ("2sig_lo18_figE1_1e22g", curves["tri2_2sig_figE1_1e22g"], None),
+        ("2sig_lo18_pureE1_f054_1e22g", curves["tri2_2sig_pureE1_1e22g"], None),
+        ("2sig_lo17_trunc_f1", curves["esser2025_tri2_2sigma"], lm17),
+        ("2sig_lo17_hold1e20g", curves["tri2_2sig_hold1e20g"], lm17),
+        ("2sig_lo17_figE1_1e20g", curves["tri2_2sig_figE1_1e20g"], lm17),
+        ("2sig_lo17_figE1_1e22g", curves["tri2_2sig_figE1_1e22g"], lm17),
+        ("3sig_lo18_trunc_f1", curves["esser2025_tri2_3sigma"], None),
+        ("3sig_lo18_hold1e20g", curves["tri2_3sig_hold1e20g"], None),
+        ("3sig_lo18_figE1_1e20g", curves["tri2_3sig_figE1_1e20g"], None),
+        ("3sig_lo18_figE1_1e22g", curves["tri2_3sig_figE1_1e22g"], None),
+        ("3sig_lo18_pureE1_f078_1e22g", curves["tri2_3sig_pureE1_1e22g"], None),
+        ("3sig_lo17_trunc_f1", curves["esser2025_tri2_3sigma"], lm17),
+        ("3sig_lo17_hold1e20g", curves["tri2_3sig_hold1e20g"], lm17),
+        ("3sig_lo17_figE1_1e20g", curves["tri2_3sig_figE1_1e20g"], lm17),
+        ("3sig_lo17_figE1_1e22g", curves["tri2_3sig_figE1_1e22g"], lm17),
+    ]
+    for label, cv, ext_lo in fine_specs:
+        I_t = linear_integral_matrix(exact_lms, sig_fine, cv, n_u=4001, n_sig=9.0, extend_left_const=ext_lo)
+        rec = {}
+        for k_mc, mc_tag in [(0, "Mc_2e15"), (1, "Mc_2e14")]:
+            rec[mc_tag] = {}
+            for rule, I_tot in [
+                ("max", np.maximum(I_sh_f_max[:, k_mc], I_t[:, k_mc])),
+                ("quad", np.sqrt(I_sh_f_q2[:, k_mc] + I_t[:, k_mc] ** 2)),
+                ("sum", I_sh_f_sum[:, k_mc] + I_t[:, k_mc]),
+            ]:
+                with np.errstate(divide="ignore"):
+                    fv = np.where(I_tot > 0, 1.0 / I_tot, np.inf)
+                ok = np.where(fv >= 1.0)[0]
+                im = int(np.argmax(fv))
+                rec[mc_tag][rule] = {
+                    "sigma_range": [float(sig_fine[ok[0]]), float(sig_fine[ok[-1]])] if len(ok) else None,
+                    "peak_fmax": float(min(fv[im], 1e3)),
+                    "sigma_at_peak": float(sig_fine[im]),
+                }
+        tri2_sens["fine_sigma_scans_exact_Mc"][label] = rec
+
+    # Check the 4 boundary-step cells near 5.5e-17 Msun in A1_tri2_3sig_ext1e17g under smooth Leo T continuation above f=1
+    xl, yl = curves["leane2026_leot_halpha_upper"]
+    sl_l = (yl[-1] - yl[-5]) / (xl[-1] - xl[-5])
+    xa_l = np.linspace(xl[-1] + 1e-4, xl[-1] + 0.5, 50)
+    leot_smooth = (np.concatenate([xl, xa_l]), np.concatenate([yl, yl[-1] + sl_l * (xa_l - xl[-1])]))
+    I_leot_smooth = linear_integral_matrix(lm_ast, sig_ast, leot_smooth, n_u=801, n_sig=8.0)
+    fm_orig_17, _, _ = combine_integrals(I_ast, ast_sets["A1_tri2_3sig_ext1e17g"], "max")
+    fm_quad_17, _, _ = combine_integrals(I_ast, ast_sets["A1_tri2_3sig_ext1e17g"], "quad")
+    I_ast_smooth = dict(I_ast)
+    I_ast_smooth["leane2026_leot_halpha_upper"] = I_leot_smooth
+    fm_smooth_17, _, _ = combine_integrals(I_ast_smooth, ast_sets["A1_tri2_3sig_ext1e17g"], "max")
+    low_m = lm_ast[None, :] < -15.5
+    tri2_sens["leot_step_artifact_check"] = {
+        "A1_ext1e17g_max_cells_below_3e16Msun": int(np.sum((fm_orig_17 >= 1.0) & low_m)),
+        "A1_ext1e17g_max_peak_f_below_3e16Msun": float(np.max(fm_orig_17[:, lm_ast < -15.5])),
+        "A1_ext1e17g_quad_cells_below_3e16Msun": int(np.sum((fm_quad_17 >= 1.0) & low_m)),
+        "A1_ext1e17g_quad_peak_f_below_3e16Msun": float(np.max(fm_quad_17[:, lm_ast < -15.5])),
+        "A1_ext1e17g_smoothLeoT_max_cells_below_3e16Msun": int(np.sum((fm_smooth_17 >= 1.0) & low_m)),
+        "A1_ext1e17g_smoothLeoT_max_peak_f_below_3e16Msun": float(np.max(fm_smooth_17[:, lm_ast < -15.5])),
+    }
+
+    # Physical cooling-time taper check below 1e18 g: nu_eff(m)/nu(1e18) = (1 - tau_Bondi(m)/T) / (1 - tau_Bondi(1e18)/T)
+    # using T = 13 Gyr and tau_Bondi(1e20 g) = 5 Myr (2612.13834 Eq. 1), plus 2x and 5x slower accretion tests
+    I_sh_max_grid = np.max(np.stack([I_ast[nm] for nm in shared_ast], axis=0), axis=0)
+    gap3_idx = np.where((lm_ast >= -15.28 - 1e-9) & (lm_ast <= -13.92 + 1e-9))[0]
+    taper_check = {}
+    for base_key in ("esser2025_tri2_3sigma", "tri2_3sig_figE1_1e22g"):
+        xb, yb = curves[base_key]
+        taper_check[base_key] = []
+        for tau20_Myr in (5.0, 10.0, 25.0):
+            m_cut_g = (tau20_Myr * 1e6 / 1.3e10) * 1e20
+            lmg_add = np.linspace(math.log10(m_cut_g * 1.001), xb[0] + math.log10(M_SUN_G) - 1e-4, 200)
+            mg_add = 10.0 ** lmg_add
+            frac_ref = 1.0 - (tau20_Myr * 1e6 / 1.3e10) * (1e20 / ((10.0 ** xb[0]) * M_SUN_G))
+            frac = (1.0 - (tau20_Myr * 1e6 / 1.3e10) * (1e20 / mg_add)) / frac_ref
+            f_add = (10.0 ** yb[0]) / np.maximum(frac, 1e-6)
+            cv_t = (np.concatenate([lmg_add - math.log10(M_SUN_G), xb]), np.concatenate([np.log10(f_add), yb]))
+            I_t = linear_integral_matrix(lm_ast, sig_ast, cv_t, n_u=801, n_sig=8.0)
+            with np.errstate(divide="ignore"):
+                fm_t = np.where(np.maximum(I_sh_max_grid, I_t) > 0, 1.0 / np.maximum(I_sh_max_grid, I_t), np.inf)
+            al_t = fm_t >= 1.0
+            taper_check[base_key].append({
+                "tau_Bondi_at_1e20g_Myr": tau20_Myr,
+                "m_cutoff_g": m_cut_g,
+                "bridge_exists": bool(all(np.any(al_t[:, j]) for j in gap3_idx)),
+                "Mc_2e15_grid_peak_f": float(min(fm_t[:, j_2e15].max(), 1e3)),
+                "total_area_dex_sig": float(al_t.sum() * 0.02 * 0.025),
+            })
+    tri2_sens["bondi_taper_3sig_check"] = taper_check
+
+    # Exact-endpoint quadrature comparison (verifies zero step-cutoff quadrature bias on production areas)
+    I_sh_ex = np.max(np.stack([linear_integral_exact_endpoints(lm_ast, sig_ast, curves[nm], n_u=801, n_sig=9.0) for nm in shared_ast], axis=0), axis=0)
+    ex_audit = {}
+    for sname_e, tri_key_e, lo_e in [
+        ("A1_tri2_3sig", "esser2025_tri2_3sigma", None),
+        ("A1_tri2_3sig_figE1_1e22g", "tri2_3sig_figE1_1e22g", None),
+        ("A1_tri2_3sig_ext1e17g", "esser2025_tri2_3sigma", lm17),
+        ("A2_tri2_2sig", "esser2025_tri2_2sigma", None),
+        ("A2_tri2_2sig_hold1e20g", "tri2_2sig_hold1e20g", None),
+        ("A2_tri2_2sig_figE1_1e20g", "tri2_2sig_figE1_1e20g", None),
+        ("A2_tri2_2sig_figE1_1e22g", "tri2_2sig_figE1_1e22g", None),
+    ]:
+        Ie = linear_integral_exact_endpoints(lm_ast, sig_ast, curves[tri_key_e], n_u=801, n_sig=9.0, extend_left_const=lo_e)
+        with np.errstate(divide="ignore"):
+            fe = np.where(np.maximum(I_sh_ex, Ie) > 0, 1.0 / np.maximum(I_sh_ex, Ie), np.inf)
+        a_ex = float((fe >= 1.0).sum() * 0.02 * 0.025)
+        a_unif = tri2_sens["grid_variants"][sname_e]["max"]["total_area_dex_sig"]
+        ex_audit[sname_e] = {
+            "area_uniform": a_unif,
+            "area_exact_endpoints": a_ex,
+            "rel_diff": abs(a_ex - a_unif) / max(a_unif, 1e-12),
+            "Mc_2e14_peak_f_exact_ep": float(min(fe[:, j_2e14].max(), 1e3)),
+            "Mc_2e15_peak_f_exact_ep": float(min(fe[:, j_2e15].max(), 1e3)),
+        }
+    tri2_sens["exact_endpoint_quad_audit"] = ex_audit
+
+    # Binary-separation Jensen-inequality & single+binary mixture audit + LN stellar IMF (f0 = 0.56) check
+    R_sun_AU = 6.957e10 / 1.495978707e13
+    lp = np.linspace(5.03 - 6.0 * 2.28, 5.03 + 6.0 * 2.28, 2001)
+    dlp = lp[1] - lp[0]
+    pdf_p = np.exp(-0.5 * ((lp - 5.03) / 2.28) ** 2) / (math.sqrt(2.0 * math.pi) * 2.28)
+    D_AU = (2.0 * ((10.0 ** lp) / 365.25) ** 2) ** (1.0 / 3.0)
+    r_lim = np.minimum((4.0 * R_sun_AU * D_AU ** 6) ** (1.0 / 7.0), D_AU)
+    z_j = np.linspace(-8.0, 8.0, 801)
+    wz_j = np.exp(-0.5 * z_j * z_j) / math.sqrt(2.0 * math.pi) * (z_j[1] - z_j[0])
+    m_g_j = 2e-14 * M_SUN_G * np.exp(1.85 * z_j)
+    mask18_j = m_g_j >= 1e18
+    r_T_j = 142.0 * (m_g_j / 1e20) ** 2
+    R_eff_D = wz_j @ (np.sqrt(np.minimum(r_T_j[:, None], r_lim[None, :]) / r_T_j[:, None]) * mask18_j[:, None])
+    R_mean_appE = float(np.sum(R_eff_D * pdf_p) * dlp)
+    R_single_j = float(np.sum(wz_j * (mask18_j & (m_g_j <= 1e21))))
+    jensen_rows = []
+    for M_star in (0.4, 0.6, 0.8):
+        X_f1 = 0.95 * (3.8 * (M_star ** 0.69) - 0.88)
+        P_bin_ex = 1.0 - float(np.sum(np.exp(-X_f1 * R_eff_D) * pdf_p) * dlp)
+        P_mix_035 = 0.65 * (1.0 - math.exp(-X_f1 * R_single_j)) + 0.35 * P_bin_ex
+        jensen_rows.append({
+            "M_star_Msun": M_star,
+            "eta_nu": X_f1,
+            "f_eff_AppE_mean": R_mean_appE,
+            "f_eff_Jensen_bin_only_fb1": -math.log(1.0 - P_bin_ex) / X_f1,
+            "f_eff_TriII_mix_fb035": -math.log(1.0 - P_mix_035) / X_f1,
+        })
+    # Tri II LN stellar IMF (f0 = 0.56 at 2sigma, Fig. 5 of 2503.03352) + Fig. E.1 to 1e22 g
+    cv_ln22 = (lm_E1_vec.copy(), np.log10(0.56 / r_E1_vec))
+    I_sh_ln = np.max(np.stack([linear_integral_exact_endpoints(np.array([math.log10(2e-14)]), sig_fine, curves[nm], n_u=801, n_sig=9.0)[:, 0] for nm in shared_ast], axis=0), axis=0)
+    I_ln22 = linear_integral_exact_endpoints(np.array([math.log10(2e-14)]), sig_fine, cv_ln22, n_u=801, n_sig=9.0)[:, 0]
+    f_ln22 = 1.0 / np.maximum(I_sh_ln, I_ln22)
+    tri2_sens["jensen_and_ln_imf_audit"] = {
+        "benchmark": {"Mc_Msun": 2e-14, "sigma": 1.85, "f_PBH": 1.0, "TriII_2sig_BPL_limit": 0.54},
+        "stellar_mass_rows": jensen_rows,
+        "TriII_LN_IMF_f056_figE1_1e22g_Mc2e14_peak_f": float(f_ln22.max()),
+        "TriII_LN_IMF_f056_figE1_1e22g_Mc2e14_peak_sigma": float(sig_fine[int(np.argmax(f_ln22))]),
+    }
+
+    # Explicit high-sigma (sigma in [0, 10]) exclusion audit for closed Tri II points and Window 3
+    sig_10 = np.arange(0.0, 10.0 + 1e-9, 0.05)
+    hi_sig_audit = {}
+    for lbl_h, Mc_h, tri_h, lo_h in [
+        ("2sig_figE1_1e22g_Mc2e14", 2e-14, "tri2_2sig_figE1_1e22g", None),
+        ("2sig_ext17_figE1_1e20g_Mc2e14", 2e-14, "tri2_2sig_figE1_1e20g", lm17),
+        ("3sig_ext17_trunc_Mc2e15", 2e-15, "esser2025_tri2_3sigma", lm17),
+        ("3sig_ext17_figE1_1e22g_Mc2e15", 2e-15, "tri2_3sig_figE1_1e22g", lm17),
+    ]:
+        lm_h = np.array([math.log10(Mc_h)])
+        I_sh_h = np.max(np.stack([linear_integral_exact_endpoints(lm_h, sig_10, curves[nm], n_u=801, n_sig=9.0)[:, 0] for nm in shared_ast], axis=0), axis=0)
+        I_t_h = linear_integral_exact_endpoints(lm_h, sig_10, curves[tri_h], n_u=801, n_sig=9.0, extend_left_const=lo_h)[:, 0]
+        f_h = 1.0 / np.maximum(I_sh_h, I_t_h)
+        hi_sig_audit[lbl_h] = {
+            "max_f_over_sigma_0_10": float(f_h.max()),
+            "sigma_at_max": float(sig_10[int(np.argmax(f_h))]),
+            "f_at_sigma_10": float(f_h[-1]),
+        }
+    # Window 3 (25-100 Msun) over sigma in [3.6, 10.0] for extreme B2_noOGLE_noGW_noDyn
+    lm_w3_hi = np.linspace(math.log10(25.0), math.log10(100.0), 31)
+    sig_w3_hi = np.arange(3.6, 10.0 + 1e-9, 0.2)
+    nms_w3_ext = [x for x in base_names if x != "OGLEhc"] + ["leane2026_leot_halpha_upper", "agius2024_cmb_conservative_sph"]
+    I_w3_hi = {nm: linear_integral_exact_endpoints(lm_w3_hi, sig_w3_hi, curves[nm], n_u=801, n_sig=9.0) for nm in nms_w3_ext}
+    fm_w3_hi, id_w3_hi, _ = combine_integrals(I_w3_hi, nms_w3_ext, "max")
+    bi_h, bj_h = np.unravel_index(int(np.argmax(fm_w3_hi)), fm_w3_hi.shape)
+    hi_sig_audit["W3_25_100_B2_noOGLE_noGW_noDyn_sigma_3p6_10"] = {
+        "max_f": float(fm_w3_hi[bi_h, bj_h]),
+        "Mc_at_max_Msun": float(10.0 ** lm_w3_hi[bj_h]),
+        "sigma_at_max": float(sig_w3_hi[bi_h]),
+        "dom_constraint": nms_w3_ext[int(id_w3_hi[bi_h, bj_h])],
+        "max_f_at_sigma_10": float(fm_w3_hi[-1].max()),
+    }
+    tri2_sens["high_sigma_up_to_10_audit"] = hi_sig_audit
+
+    # Critical cutoff thresholds (exact bisection) + steep-bound f>1 continuation invariance check
+    from scipy import optimize
+    def _ext_pl(curve, side, dlogM=1.0, n_fit=5):
+        xc, yc = curve
+        if side == "right":
+            sl = (yc[-1] - yc[-n_fit]) / (xc[-1] - xc[-n_fit])
+            xa = np.linspace(xc[-1] + 1e-4, xc[-1] + dlogM, 60)
+            return np.concatenate([xc, xa]), np.concatenate([yc, yc[-1] + sl * (xa - xc[-1])])
+        sl = (yc[n_fit - 1] - yc[0]) / (xc[n_fit - 1] - xc[0])
+        xa = np.linspace(xc[0] - dlogM, xc[0] - 1e-4, 60)
+        return np.concatenate([xa, xc]), np.concatenate([yc[0] + sl * (xa - xc[0]), yc])
+
+    curves_steep = dict(curves)
+    for k_st, sd in [("leane2026_leot_halpha_upper", "right"), ("EGR", "right"), ("Voyager", "right"), ("SUB", "left")]:
+        curves_steep[k_st] = _ext_pl(curves[k_st], sd)
+    sig_crit = np.arange(0.0, 2.2 + 1e-9, 0.005)
+    lm_crit_pts = np.array([math.log10(2e-15), math.log10(2e-14)])
+    I_sh_cr0 = np.max(np.stack([linear_integral_exact_endpoints(lm_crit_pts, sig_crit, curves[nm], n_u=801, n_sig=9.0) for nm in shared_ast], axis=0), axis=0)
+    I_sh_crS = np.max(np.stack([linear_integral_exact_endpoints(lm_crit_pts, sig_crit, curves_steep[nm], n_u=801, n_sig=9.0) for nm in shared_ast], axis=0), axis=0)
+    steep_diff = {}
+    for lbl_s, kmc, nm_s, lo_s in [
+        ("2sig_figE1_1e20g_Mc2e14", 1, "tri2_2sig_figE1_1e20g", None),
+        ("2sig_figE1_1e22g_Mc2e14", 1, "tri2_2sig_figE1_1e22g", None),
+        ("3sig_figE1_1e22g_Mc2e15", 0, "tri2_3sig_figE1_1e22g", None),
+        ("3sig_ext1e17g_Mc2e15", 0, "esser2025_tri2_3sigma", lm17),
+    ]:
+        It_s = linear_integral_exact_endpoints(lm_crit_pts, sig_crit, curves[nm_s], n_u=801, n_sig=9.0, extend_left_const=lo_s)[:, kmc]
+        f0_s = 1.0 / np.maximum(I_sh_cr0[:, kmc], It_s)
+        f1_s = 1.0 / np.maximum(I_sh_crS[:, kmc], It_s)
+        steep_diff[lbl_s] = {"peak_orig": float(f0_s.max()), "peak_steep_ext": float(f1_s.max()), "abs_diff": float(abs(f0_s.max() - f1_s.max()))}
+
+    # Exact M_hi_crit along Fig. E.1 where Mc = 2e-14 Msun closes (2sigma, max rule)
+    def _peak_2e14_Mhi(lmg_hi, cv_full):
+        lm_hi = lmg_hi - math.log10(M_SUN_G)
+        xf, yf = cv_full
+        m = xf <= lm_hi
+        xc = np.concatenate([xf[m], [lm_hi]])
+        yc = np.concatenate([yf[m], [float(np.interp(lm_hi, xf, yf))]])
+        It = linear_integral_exact_endpoints(np.array([math.log10(2e-14)]), sig_crit, (xc, yc), n_u=801, n_sig=9.0)[:, 0]
+        return float((1.0 / np.maximum(I_sh_cr0[:, 1], It)).max())
+
+    m_hi_crit = {}
+    for lbl_hi, cv_f in [
+        ("Fig7_joined_FigE1_BPL", curves["tri2_2sig_figE1_1e22g"]),
+        ("Pure_FigE1_BPL_f054", curves["tri2_2sig_pureE1_1e22g"]),
+        ("Pure_FigE1_LN_f056", cv_ln22),
+    ]:
+        r_hi = float(optimize.brentq(lambda lmg: _peak_2e14_Mhi(lmg, cv_f) - 1.0, 19.9, 21.5, xtol=1e-4))
+        m_hi_crit[lbl_hi] = {"M_hi_crit_g": 10.0 ** r_hi, "log10_M_hi_crit_g": r_hi, "dex_above_1e20g": r_hi - 20.0}
+
+    # Exact M_lo_crit where Tri II 3sigma bridge breaks (max rule)
+    lm_gap_c = np.arange(-15.28, -13.92 + 1e-9, 0.02)
+    sig_gap_c = np.arange(0.8, 1.8 + 1e-9, 0.01)
+    I_sh_gap_c = np.max(np.stack([linear_integral_exact_endpoints(lm_gap_c, sig_gap_c, curves[nm], n_u=601, n_sig=9.0) for nm in shared_ast], axis=0), axis=0)
+    def _bot_3sig_Mlo(lmg_lo, base_k):
+        lm_lo = lmg_lo - math.log10(M_SUN_G)
+        It = linear_integral_exact_endpoints(lm_gap_c, sig_gap_c, curves[base_k], n_u=601, n_sig=9.0, extend_left_const=lm_lo)
+        fv = 1.0 / np.maximum(I_sh_gap_c, It)
+        col_max = fv.max(axis=0)
+        return float(col_max.min()), float(10.0 ** lm_gap_c[int(np.argmin(col_max))])
+
+    m_lo_crit = {}
+    for base_k in ("esser2025_tri2_3sigma", "tri2_3sig_figE1_1e20g", "tri2_3sig_figE1_1e22g", "tri2_3sig_hold1e20g"):
+        r_lo = float(optimize.brentq(lambda lmg: _bot_3sig_Mlo(lmg, base_k)[0] - 1.0, 17.0, 18.0, xtol=1e-4))
+        _, mc_b = _bot_3sig_Mlo(r_lo, base_k)
+        m_lo_crit[base_k] = {"M_lo_crit_g": 10.0 ** r_lo, "log10_M_lo_crit_g": r_lo, "dex_below_1e18g": 18.0 - r_lo, "bottleneck_Mc_Msun": mc_b}
+
+    # Endpoint log-log slopes |d ln f / d ln M| at f = 1 and steep-bound grid area shift
+    endpoint_slopes = {}
+    for nm_sl, sd_sl in [
+        ("leane2026_leot_halpha_upper", "right"), ("EGR", "right"), ("Voyager", "right"),
+        ("SUB", "left"), ("esser2025_tri2_2sigma", "right"), ("esser2025_tri2_3sigma", "right"),
+    ]:
+        xs, ys = curves[nm_sl]
+        sl5 = (ys[-1] - ys[-5]) / (xs[-1] - xs[-5]) if sd_sl == "right" else (ys[4] - ys[0]) / (xs[4] - xs[0])
+        endpoint_slopes[nm_sl] = float(sl5)
+    I_ast_steep_all = dict(I_ast)
+    for k_st in ("leane2026_leot_halpha_upper", "EGR", "Voyager", "SUB"):
+        I_ast_steep_all[k_st] = linear_integral_matrix(lm_ast, sig_ast, curves_steep[k_st], n_u=801, n_sig=8.0)
+    steep_area_shifts = {}
+    for s_ar in ("A0_no_surv", "A1_tri2_3sig", "A2_tri2_2sig", "A2_tri2_2sig_figE1_1e22g"):
+        fm0_a, _, _ = combine_integrals(I_ast, ast_sets[s_ar], "max")
+        fm1_a, _, _ = combine_integrals(I_ast_steep_all, ast_sets[s_ar], "max")
+        a0_a = float((fm0_a >= 1.0).sum() * 0.02 * 0.025)
+        a1_a = float((fm1_a >= 1.0).sum() * 0.02 * 0.025)
+        steep_area_shifts[s_ar] = {"area_orig": a0_a, "area_steep_ext": a1_a, "rel_diff": (a1_a - a0_a) / a0_a}
+
+    # Tail convergence check: analytic continuation of Fig. E.1 past 1e22 g to 1e23 g at (2e-14 Msun, sigma=1.85)
+    x22_t, y22_t = curves["tri2_2sig_figE1_1e22g"]
+    sl22_t = (y22_t[-1] - y22_t[-20]) / (x22_t[-1] - x22_t[-20])
+    xa23_t = np.linspace(x22_t[-1] + 1e-4, x22_t[-1] + 1.0, 200)
+    cv23_t = (np.concatenate([x22_t, xa23_t]), np.concatenate([y22_t, y22_t[-1] + sl22_t * (xa23_t - x22_t[-1])]))
+    I22_t = float(linear_integral_exact_endpoints(np.array([math.log10(2e-14)]), np.array([1.85]), (x22_t, y22_t), n_u=801, n_sig=9.0)[0, 0])
+    I23_t = float(linear_integral_exact_endpoints(np.array([math.log10(2e-14)]), np.array([1.85]), cv23_t, n_u=801, n_sig=9.0)[0, 0])
+
+    tri2_sens["critical_cutoff_thresholds"] = {
+        "endpoint_slopes_dlogf_dlogM": endpoint_slopes,
+        "steep_bounds_above_f1_area_shifts": steep_area_shifts,
+        "steep_bounds_above_f1_invariance": steep_diff,
+        "figE1_above_1e22g_tail_check": {
+            "Mc_Msun": 2e-14, "sigma": 1.85, "tail_slope_at_1e22g": float(sl22_t),
+            "I_to_1e22g": I22_t, "I_to_1e23g": I23_t, "abs_diff": I23_t - I22_t, "rel_diff": (I23_t - I22_t) / I22_t,
+        },
+        "M_hi_crit_2sig_Mc2e14": m_hi_crit,
+        "M_lo_crit_3sig_bridge": m_lo_crit,
+    }
+
+    # Exact closed-form piecewise-analytic erfcx cross-check on 9 key benchmarks (zero quadrature error, zero warnings)
+    def _exact_piecewise_analytic_I(Mc_q, sig_q, cv_q, lo_q=None):
+        xq, yq = cv_q
+        if lo_q is not None and lo_q < xq[0]:
+            xq = np.concatenate([[lo_q], xq])
+            yq = np.concatenate([[yq[0]], yq])
+        if sig_q < 1e-12:
+            lm = math.log10(Mc_q)
+            return float(10.0 ** (-np.interp(lm, xq, yq))) if xq[0] <= lm <= xq[-1] else 0.0
+        lmc_q = math.log10(Mc_q)
+        ln10 = math.log(10.0)
+        z = (xq - lmc_q) * ln10 / sig_q
+        z0, z1 = z[:-1], z[1:]
+        y0, y1 = yq[:-1], yq[1:]
+        s = (y1 - y0) / (xq[1:] - xq[:-1])
+        inv_s2 = 1.0 / math.sqrt(2.0)
+        a = (z0 + s * sig_q) * inv_s2
+        b = (z1 + s * sig_q) * inv_s2
+        e0 = -y0 * ln10 - 0.5 * z0 * z0
+        e1 = -y1 * ln10 - 0.5 * z1 * z1
+        c = -y0 * ln10 + s * sig_q * z0 + 0.5 * (s * sig_q) ** 2
+        tot = 0.0
+        for k in range(len(s)):
+            ak, bk = float(a[k]), float(b[k])
+            if ak >= 0.0:
+                tot += 0.5 * (math.exp(e0[k]) * float(special.erfcx(ak)) - math.exp(e1[k]) * float(special.erfcx(bk)))
+            elif bk <= 0.0:
+                tot += 0.5 * (math.exp(e1[k]) * float(special.erfcx(-bk)) - math.exp(e0[k]) * float(special.erfcx(-ak)))
+            else:
+                tot += math.exp(c[k]) - 0.5 * (math.exp(e0[k]) * float(special.erfcx(-ak)) + math.exp(e1[k]) * float(special.erfcx(bk)))
+        return float(tot)
+
+    aq_rows = {}
+    for lbl_q, Mc_q, sig_q, tk_q, lo_q in [
+        ("2sig_trunc_Mc2e14_sig1.83", 2e-14, 1.83, "esser2025_tri2_2sigma", None),
+        ("2sig_hold20_Mc2e14_sig1.83", 2e-14, 1.83, "tri2_2sig_hold1e20g", None),
+        ("2sig_figE1_20_Mc2e14_sig1.83", 2e-14, 1.83, "tri2_2sig_figE1_1e20g", None),
+        ("2sig_figE1_22_Mc2e14_sig1.85", 2e-14, 1.85, "tri2_2sig_figE1_1e22g", None),
+        ("3sig_trunc_Mc2e15_sig1.45", 2e-15, 1.45, "esser2025_tri2_3sigma", None),
+        ("3sig_ext17_Mc2e15_sig1.45", 2e-15, 1.45, "esser2025_tri2_3sigma", lm17),
+        ("3sig_ext17_figE1_22_Mc2e15_sig1.45", 2e-15, 1.45, "tri2_3sig_figE1_1e22g", lm17),
+        ("EGR_Mc2e14_sig1.84", 2e-14, 1.84, "EGR", None),
+        ("LeoT_Mc4e17_sig0.5", 4e-17, 0.5, "leane2026_leot_halpha_upper", None),
+    ]:
+        Ia = _exact_piecewise_analytic_I(Mc_q, sig_q, curves[tk_q], lo_q)
+        Iu = float(linear_integral_matrix(np.array([math.log10(Mc_q)]), np.array([sig_q]), curves[tk_q], n_u=4001, n_sig=9.0, extend_left_const=lo_q)[0, 0])
+        Ie = float(linear_integral_exact_endpoints(np.array([math.log10(Mc_q)]), np.array([sig_q]), curves[tk_q], n_u=801, n_sig=9.0, extend_left_const=lo_q)[0, 0])
+        aq_rows[lbl_q] = {
+            "I_exact_analytic_erfcx": Ia, "I_unif_4001": Iu, "I_exact_ep_801": Ie,
+            "rel_diff_unif_4001": abs(Iu - Ia) / Ia, "rel_diff_exact_ep_801": abs(Ie - Ia) / Ia,
+        }
+    tri2_sens["exact_analytic_erfcx_crosscheck"] = aq_rows
+
+    (OUT / "tri2_edge_sensitivity.json").write_text(json.dumps(tri2_sens, indent=2))
+    print("  Saved tri2_edge_sensitivity.json")
+    print(f"  2sig exact Mc=2e-14 [max]: trunc={tri2_sens['fine_sigma_scans_exact_Mc']['2sig_lo18_trunc_f1']['Mc_2e14']['max']['sigma_range']} | hold1e20={tri2_sens['fine_sigma_scans_exact_Mc']['2sig_lo18_hold1e20g']['Mc_2e14']['max']['sigma_range']} | figE1_1e20={tri2_sens['fine_sigma_scans_exact_Mc']['2sig_lo18_figE1_1e20g']['Mc_2e14']['max']['sigma_range']} | figE1_1e22={tri2_sens['fine_sigma_scans_exact_Mc']['2sig_lo18_figE1_1e22g']['Mc_2e14']['max']['sigma_range']} (pk={tri2_sens['fine_sigma_scans_exact_Mc']['2sig_lo18_figE1_1e22g']['Mc_2e14']['max']['peak_fmax']:.3f})")
+    print(f"  3sig bridge [max]: lo18_trunc={tri2_sens['grid_variants']['A1_tri2_3sig']['max']['bridge_min_sigma_peak']} | lo18_figE1_22={tri2_sens['grid_variants']['A1_tri2_3sig_figE1_1e22g']['max']['bridge_min_sigma_peak']} | lo17_trunc={tri2_sens['grid_variants']['A1_tri2_3sig_ext1e17g']['max']['bridge_exists']} (@2e-15 pk={tri2_sens['grid_variants']['A1_tri2_3sig_ext1e17g']['max']['Mc_2e15_grid_peak_f']:.3f})")
+
     # 6. Explicit Convergence Tables (including ONE STEP FINER than relied-upon production!)
     print("\n[7] Convergence Tables:")
-    conv = {"1D_quadrature_asteroid_A2": [], "grid_resolution_asteroid_A2": [], "2D_merger_O4a": []}
+    conv = {"1D_quadrature_asteroid_A2": [], "grid_resolution_asteroid_A2": [], "grid_resolution_tri2_edge_variants": [], "2D_merger_O4a": []}
 
     # 6a. 1D quadrature (n_u, n_sig) on A2_tri2_2sig full asteroid max_sigma & boundary area
     nms_a2 = ast_sets["A2_tri2_2sig"]
@@ -765,15 +1318,72 @@ def main():
         print(f"  1D quad (n_u={n_u:4d}, n_sig={n_s:4.1f}): max_sig={s_all['max_sigma_for_f1']}, area={area:.5f}")
 
     # 6b. Grid resolution (dlog10M, dsig) on A2_tri2_2sig (including one step finer!)
+    fine_shared_cache = None
     for dlm, ds in [(0.08, 0.10), (0.04, 0.05), (0.02, 0.025), (0.01, 0.0125)]:
         lm_g = np.arange(-18.0, -10.0 + 1e-9, dlm)
         sg_g = np.arange(0.0, 3.0 + 1e-9, ds)
         Id = {nm: linear_integral_matrix(lm_g, sg_g, curves[nm], n_u=801, n_sig=8.0) for nm in nms_a2}
+        if abs(dlm - 0.01) < 1e-9:
+            fine_shared_cache = (lm_g, sg_g, {nm: Id[nm] for nm in shared_ast})
         fm, idom, _ = combine_integrals(Id, nms_a2, "max")
         s_all = summarize_window(lm_g, sg_g, fm, idom, nms_a2, -18.0, -10.0)
         area = float(np.sum(fm >= 1.0) * dlm * ds)
         conv["grid_resolution_asteroid_A2"].append({"dlog10Mc": dlm, "dsigma": ds, "n_pts": int(len(lm_g)*len(sg_g)), "max_sigma_f1": s_all["max_sigma_for_f1"], "area_log10Mc_x_sigma": area})
         print(f"  Grid (dlogM={dlm:.3f}, dsig={ds:.4f}): max_sig={s_all['max_sigma_for_f1']}, area={area:.5f}")
+
+    # 6b-2. Grid convergence (production vs 1 step finer) across ALL 16 Tri II edge variants (reusing cached shared_ast)
+    lm_fine_g, sg_fine_g, Id_sh_fine = fine_shared_cache
+    I_sh_f_max = np.max(np.stack(list(Id_sh_fine.values()), axis=0), axis=0)
+    I_sh_f_q2 = np.sum(np.stack([v * v for v in Id_sh_fine.values()], axis=0), axis=0)
+    I_sh_f_sum = np.sum(np.stack(list(Id_sh_fine.values()), axis=0), axis=0)
+    j14_f = int(np.argmin(np.abs(lm_fine_g - math.log10(2e-14))))
+    j15_f = int(np.argmin(np.abs(lm_fine_g - math.log10(2e-15))))
+    all16_tri_conv = [
+        ("A1_tri2_3sig", "esser2025_tri2_3sigma", None),
+        ("A1_tri2_3sig_hold1e20g", "tri2_3sig_hold1e20g", None),
+        ("A1_tri2_3sig_figE1_1e20g", "tri2_3sig_figE1_1e20g", None),
+        ("A1_tri2_3sig_figE1_1e22g", "tri2_3sig_figE1_1e22g", None),
+        ("A1_tri2_3sig_ext1e17g", "esser2025_tri2_3sigma", lm17),
+        ("A1_tri2_3sig_ext1e17g_hold1e20g", "tri2_3sig_hold1e20g", lm17),
+        ("A1_tri2_3sig_ext1e17g_figE1_1e20g", "tri2_3sig_figE1_1e20g", lm17),
+        ("A1_tri2_3sig_ext1e17g_figE1_1e22g", "tri2_3sig_figE1_1e22g", lm17),
+        ("A2_tri2_2sig", "esser2025_tri2_2sigma", None),
+        ("A2_tri2_2sig_hold1e20g", "tri2_2sig_hold1e20g", None),
+        ("A2_tri2_2sig_figE1_1e20g", "tri2_2sig_figE1_1e20g", None),
+        ("A2_tri2_2sig_figE1_1e22g", "tri2_2sig_figE1_1e22g", None),
+        ("A2_tri2_2sig_ext1e17g", "esser2025_tri2_2sigma", lm17),
+        ("A2_tri2_2sig_ext1e17g_hold1e20g", "tri2_2sig_hold1e20g", lm17),
+        ("A2_tri2_2sig_ext1e17g_figE1_1e20g", "tri2_2sig_figE1_1e20g", lm17),
+        ("A2_tri2_2sig_ext1e17g_figE1_1e22g", "tri2_2sig_figE1_1e22g", lm17),
+    ]
+    for sname_c, tri_key_c, lo_c in all16_tri_conv:
+        fm_p, _, _ = combine_integrals(I_ast, ast_sets[sname_c], "max")
+        a_prod = float(np.sum(fm_p >= 1.0) * 0.02 * 0.025)
+        It_f = linear_integral_matrix(lm_fine_g, sg_fine_g, curves[tri_key_c], n_u=801, n_sig=8.0, extend_left_const=lo_c)
+        gap_hi_f = -13.92 if sname_c.startswith("A1_") else -13.42
+        gap_idx_f = np.where((lm_fine_g >= -15.28) & (lm_fine_g <= gap_hi_f))[0]
+        br_fine = {}
+        for rl_f, Im_f in [("max", np.maximum(I_sh_f_max, It_f)), ("quad", np.sqrt(I_sh_f_q2 + It_f * It_f)), ("sum", I_sh_f_sum + It_f)]:
+            with np.errstate(divide="ignore"):
+                fm_rl = np.where(Im_f > 0, 1.0 / Im_f, np.inf)
+            al_rl = fm_rl >= 1.0
+            br_fine[rl_f] = bool(min(int(al_rl[:, j].sum()) for j in gap_idx_f) > 0)
+            if rl_f == "max":
+                fm_f = fm_rl
+        a_fine = float(np.sum(fm_f >= 1.0) * 0.01 * 0.0125)
+        br_match = all(br_fine[r] == tri2_sens["grid_variants"][sname_c][r]["bridge_exists"] for r in ("max", "quad", "sum"))
+        conv["grid_resolution_tri2_edge_variants"].append({
+            "scenario": sname_c,
+            "area_prod_0p02_0p025": a_prod,
+            "area_fine_0p01_0p0125": a_fine,
+            "rel_area_diff": (a_fine - a_prod) / a_prod,
+            "bridge_fine_max_quad_sum": br_fine,
+            "bridge_matches_prod_all_rules": br_match,
+            "max_f_Mc2e14_prod": float(min(fm_p[:, j_2e14].max(), 1e3)),
+            "max_f_Mc2e14_fine": float(min(fm_f[:, j14_f].max(), 1e3)),
+            "max_f_Mc2e15_prod": float(min(fm_p[:, j_2e15].max(), 1e3)),
+            "max_f_Mc2e15_fine": float(min(fm_f[:, j15_f].max(), 1e3)),
+        })
 
     # 6c. 2D merger-rate quadrature (n_q, n_sig) at (Mc=30 Msun, sigma=1.0) and (Mc=10 Msun, sigma=1.5)
     for n_q, n_s in [(31, 4.0), (61, 6.0), (101, 7.0), (141, 8.0)]:
@@ -801,7 +1411,17 @@ def main():
     # Save compact compressed numpy arrays for plotting & independent verification
     fm_a0, _, _ = combine_integrals(I_ast, ast_sets["A0_no_surv"], "max")
     fm_a1, _, _ = combine_integrals(I_ast, ast_sets["A1_tri2_3sig"], "max")
+    fm_a1_h20, _, _ = combine_integrals(I_ast, ast_sets["A1_tri2_3sig_hold1e20g"], "max")
+    fm_a1_e20, _, _ = combine_integrals(I_ast, ast_sets["A1_tri2_3sig_figE1_1e20g"], "max")
+    fm_a1_e22, _, _ = combine_integrals(I_ast, ast_sets["A1_tri2_3sig_figE1_1e22g"], "max")
+    fm_a1_17, _, _ = combine_integrals(I_ast, ast_sets["A1_tri2_3sig_ext1e17g"], "max")
+    fm_a1_17_e22, _, _ = combine_integrals(I_ast, ast_sets["A1_tri2_3sig_ext1e17g_figE1_1e22g"], "max")
     fm_a2, _, _ = combine_integrals(I_ast, ast_sets["A2_tri2_2sig"], "max")
+    fm_a2_h20, _, _ = combine_integrals(I_ast, ast_sets["A2_tri2_2sig_hold1e20g"], "max")
+    fm_a2_e20, _, _ = combine_integrals(I_ast, ast_sets["A2_tri2_2sig_figE1_1e20g"], "max")
+    fm_a2_e22, _, _ = combine_integrals(I_ast, ast_sets["A2_tri2_2sig_figE1_1e22g"], "max")
+    fm_a2_17, _, _ = combine_integrals(I_ast, ast_sets["A2_tri2_2sig_ext1e17g"], "max")
+    fm_a2_17_e22, _, _ = combine_integrals(I_ast, ast_sets["A2_tri2_2sig_ext1e17g_figE1_1e22g"], "max")
     fm_ap, _, _ = combine_integrals(I_ast, ast_sets["A0_pre2026"], "max")
     fm_b0, _, _ = combine_integrals(I_st, st_sets["B0_std_PRhalo"], "max")
     fm_b1, _, _ = combine_integrals(I_st, st_sets["B1_declRC_Jiao23"], "max")
@@ -811,7 +1431,11 @@ def main():
     np.savez_compressed(
         OUT / "atlas_grids.npz",
         lm_ast=lm_ast, sig_ast=sig_ast,
-        fmax_A0_pre2026=fm_ap, fmax_A0=fm_a0, fmax_A1=fm_a1, fmax_A2=fm_a2,
+        fmax_A0_pre2026=fm_ap, fmax_A0=fm_a0,
+        fmax_A1=fm_a1, fmax_A1_hold1e20g=fm_a1_h20, fmax_A1_figE1_1e20g=fm_a1_e20,
+        fmax_A1_figE1_1e22g=fm_a1_e22, fmax_A1_ext1e17g=fm_a1_17, fmax_A1_ext1e17g_figE1_1e22g=fm_a1_17_e22,
+        fmax_A2=fm_a2, fmax_A2_hold1e20g=fm_a2_h20, fmax_A2_figE1_1e20g=fm_a2_e20,
+        fmax_A2_figE1_1e22g=fm_a2_e22, fmax_A2_ext1e17g=fm_a2_17, fmax_A2_ext1e17g_figE1_1e22g=fm_a2_17_e22,
         lm_st=lm_st_g, sig_st=sig_st_g,
         fmax_B0=fm_b0, fmax_B1=fm_b1, fmax_B2=fm_b2, fmax_B2_noDyn=fm_b2n, fmax_B2_noGW_noDyn=fm_b2ng,
     )

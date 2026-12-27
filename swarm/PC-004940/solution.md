@@ -2,20 +2,26 @@
 
 ## Summary
 
-We update the extended log-normal primordial black hole (PBH) dark-matter viability atlas around the three benchmark mass windows of Carr et al. (2017, PRD 96, 023514; [`arXiv:1705.05567`](https://arxiv.org/abs/1705.05567)) — $\sim 4\times 10^{-17}\,M_\odot$, $\sim 2\times 10^{-14}\,M_\odot$, and $25\text{–}100\,M_\odot$ — incorporating all opened constraints through December 2026, exact vector/flood-fill extractions of five key 2024–2026 figures, first-principles Milky Way halo microlensing optical-depth integrals, and a calibrated 2D non-linear early two-body plus three-body binary merger-rate calculation.
+We update the extended log-normal primordial black hole (PBH) dark-matter viability atlas around the three benchmark mass windows of Carr et al. (2017, PRD 96, 023514; [`arXiv:1705.05567`](https://arxiv.org/abs/1705.05567)) — $\sim 4\times 10^{-17}\,M_\odot$, $\sim 2\times 10^{-14}\,M_\odot$, and $25\text{–}100\,M_\odot$ — incorporating all opened constraints through December 2026, exact vector/flood-fill extractions of five key 2024–2026 papers (including the vector binary-capture ratio in Fig. E.1 of Esser et al. 2025), first-principles Milky Way halo microlensing optical-depth integrals, and a calibrated 2D non-linear early two-body plus three-body binary merger-rate calculation.
 
 **Headline findings (for the Carr et al. 2017 mass-weighted log-normal convention $\ln M_c = \langle\ln M\rangle_\psi$, width $\sigma$):**
 
 1. **Window 1 ($\sim 4\times 10^{-17}\,M_\odot$) — benchmark closed for all $\sigma\ge 0$:** Adding the Leo T interstellar $\mathrm{H}\alpha$ bound of Leane & Sundaresan (Dec 11, 2026, [`arXiv:2612.19331`](https://arxiv.org/abs/2612.19331)) shifts the lower edge of the monochromatic $f_{\rm PBH}=1$ window from $4.17\times 10^{-17}\,M_\odot$ ($8.29\times 10^{16}\text{ g}$, pre-2026 `EGR.dat`) to **$5.50\times 10^{-17}\,M_\odot$ ($1.09\times 10^{17}\text{ g}$)**, reducing the Carr+2017 benchmark point $M_c = 4\times 10^{-17}\,M_\odot$ to $f_{\max}=0.165$ ($\sigma=0$), $0.030$ ($\sigma=0.5$), and $1.28\times 10^{-3}$ ($\sigma=1.0$).
-2. **Window 2 ($\sim 2\times 10^{-14}\,M_\odot$) — depends sharply on Triangulum II significance ($2\sigma$ vs $3\sigma$):**
+2. **Window 2 ($\sim 2\times 10^{-14}\,M_\odot$) — depends sharply on Triangulum II significance ($2\sigma$ vs $3\sigma$) and on the lower ($10^{18}$ vs $10^{17}\text{ g}$) and upper ($f=1$ vs Fig. E.1) domain edges:**
    - **Axis A = OFF:** Single connected asteroid island, monochromatic $[5.50\times 10^{-17},\,4.57\times 10^{-11}]\,M_\odot$ ($[1.09\times 10^{17},\,9.09\times 10^{22}]\text{ g}$), $\sigma_{\max}=2.400$ at $M_c = 5.75\times 10^{-13}\,M_\odot$ (rule `max`; `2.350` quadrature Eq. 13/20 of `1705.05567` / Eq. 29 of `2601.06024`; `2.300` linear sum), total area `9.0355 dex·σ` (`-2.8%` vs pre-2026 `9.2925 dex·σ`).
-   - **Axis A = Tri II $3\sigma$** (Esser et al. 2025, [`arXiv:2503.03352`](https://arxiv.org/abs/2503.03352); Bondi destruction validated against disk delay for moving captured PBHs by Esser & Tinyakov, Dec 8, 2026, [`arXiv:2612.13834`](https://arxiv.org/abs/2612.13834)): **1 connected island** with monochromatic closed grid cells at $[5.25\times 10^{-16},\,1.20\times 10^{-14}]\,M_\odot$ (`5.01e-16` is the last open cell; transition to `2.41e19 g` = `1.21e-14 Msun`), bridged above $\sigma \ge 1.175$ (peak floor at $M_c=2.00\times 10^{-15}\,M_\odot$), area `8.0235 dex·σ` (`-13.7%` vs pre-2026). $M_c=2\times 10^{-14}\,M_\odot$ remains allowed for $\sigma\in[0,1.825]$.
-   - **Axis A = Tri II $2\sigma$:** **Splits into 2 disconnected islands**, total area `6.5375 dex·σ` (`-29.7%` vs pre-2026):
-     - *Island 1 (low-mass):* mono $[5.50\times 10^{-17},\,5.01\times 10^{-16}]\,M_\odot$ ($[1.09\times 10^{17},\,9.97\times 10^{17}]\text{ g}$), $\sigma_{\max}=1.125$ at $M_c=5.62\times 10^{-16}\,M_\odot$, area `0.7260 dex·σ`.
-     - *Gap closed for all tested $\sigma\in[0,3.0]$ (and $\sigma\le 10$ verified independently via `CMB`):* $[6.03\times 10^{-16},\,1.58\times 10^{-14}]\,M_\odot$ ($[1.20\times 10^{18},\,3.15\times 10^{19}]\text{ g}$).
-     - *Island 2 (high-mass):* mono $[3.80\times 10^{-14},\,4.57\times 10^{-11}]\,M_\odot$ ($[7.56\times 10^{19},\,9.09\times 10^{22}]\text{ g}$), $\sigma_{\max}=2.400$ at $M_c=5.75\times 10^{-13}\,M_\odot$, area `5.8115 dex·σ`.
-     - At $M_c=2\times 10^{-14}\,M_\odot$, $f_{\rm PBH}=1$ is **excluded for $\sigma < 1.200$** ($f_{\max}=0.791$ at $\sigma=0$, $0.859$ at $\sigma=0.5$), and **re-opens narrowly for $\sigma\in[1.200, 1.825]$** (peaking at $f_{\max}=1.083$ at $\sigma=1.825$, cut off by $\sigma=1.850$) as mass shifts above $3.8\times 10^{-14}\,M_\odot$.
-   - *Sensitivity check (not adopted as primary):* Extrapolating Tri II down to $10^{17}\text{ g}$ (motivated by `2612.13834` finding Bondi destruction down to $m_0=10^{17}\text{ g}$) closes Island 1 completely, leaving only $[1.26\times 10^{-14},\,4.57\times 10^{-11}]\,M_\odot$ ($3\sigma$) or $[3.80\times 10^{-14},\,4.57\times 10^{-11}]\,M_\odot$ ($2\sigma$).
+   - **Axis A = Tri II $3\sigma$** (Esser et al. 2025, [`arXiv:2503.03352`](https://arxiv.org/abs/2503.03352); Bondi destruction validated against disk delay for moving captured PBHs by Esser & Tinyakov, Dec 8, 2026, [`arXiv:2612.13834`](https://arxiv.org/abs/2612.13834)):
+     - *Plotted Fig. 7 domain only ($[10^{18},\,2.41\times 10^{19}]\text{ g}$, set to zero outside):* **1 connected island** with monochromatic closed grid cells at $[5.25\times 10^{-16},\,1.20\times 10^{-14}]\,M_\odot$ (`5.01e-16` is the last open cell; transition to `2.41e19 g` = `1.21e-14 Msun`), bridged above $\sigma \ge 1.175$ (peak floor at $M_c=2.00\times 10^{-15}\,M_\odot$, allowed for $\sigma\in[1.175, 1.450]$ on grid; area `8.0235 dex·σ`, `-13.7%` vs pre-2026). $M_c=2\times 10^{-14}\,M_\odot$ remains allowed for $\sigma\in[0,1.825]$.
+     - *Upper-edge continuation above $f=1$ (still zero below $10^{18}\text{ g}$):* Continuing above $2.41\times 10^{19}\text{ g}$ via Esser et al.'s published Fig. E.1 binary-capture ratio $R_{\rm bin}(m)=\nu_{\rm binary}/\nu_{\rm single}$ up to $10^{20}\text{ g}$ (`area 7.6185`) or its full published $[10^{18},\,10^{22}]\text{ g}$ range (`area 7.5555`), or holding $f=1$ to $10^{20}\text{ g}$ (`area 7.3535`), shrinks the `max`-rule bridge to 2–4 grid cells ($\sigma \ge 1.425$, $\ge 1.475$, or $\ge 1.525$; bottleneck peak $f_{\max}=1.032$, $1.021$, or $1.014$ at $2.51\times 10^{-15}\,M_\odot$) and **breaks the bridge into 2 disconnected islands under both quadrature (`quad`) and linear-sum (`sum`) rules**.
+     - *Lower-edge extension to $10^{17}\text{ g}$ (motivated by `2612.13834` Eq. 1 showing Bondi destruction down to $m_0\sim 10^{17}\text{ g}$):* **The single-connected-region picture and its bridge disappear completely**, not merely the low-mass monochromatic region. For example, at $M_c=2\times 10^{-15}\,M_\odot$, **no $\sigma$ is allowed** under any combination rule or upper-edge treatment ($\max_\sigma f_{\max}=0.923$ on grid / $0.924$ exact when truncated at $f=1$; $0.859$ / $0.860$ with Fig. E.1 to $10^{20}\text{ g}$; $0.855$ / $0.856$ with Fig. E.1 to $10^{22}\text{ g}$; $0.850$ / $0.851$ holding $f=1$ to $10^{20}\text{ g}$). Only the high-mass region survives: monochromatic $[1.26\times 10^{-14},\,4.57\times 10^{-11}]\,M_\odot$, with extended reach down to $M_c \ge 2.88\times 10^{-15}\,M_\odot$ (truncated at $f=1$, main-island area `6.8980`), $5.75\times 10^{-15}\,M_\odot$ (Fig. E.1 to $10^{20}\text{ g}$, area `6.5010`), or $7.24\times 10^{-15}\,M_\odot$ (Fig. E.1 to $10^{22}\text{ g}$, area `6.4380`, or holding $f=1$ to $10^{20}\text{ g}$, area `6.2575`). *(See Section 5.2 regarding the 4-cell `max`-rule step-cutoff artifact at $5.25\text{–}5.75\times 10^{-17}\,M_\odot$ that vanishes under `quad`, `sum`, or smooth Leo T continuation.)*
+   - **Axis A = Tri II $2\sigma$:** **Splits into 2 disconnected islands** when truncated to $[10^{18},\,7.54\times 10^{19}]\text{ g}$ (`area 6.5375 dex·σ`, `-29.6%` vs pre-2026), and **the apparent reopening at $M_c=2\times 10^{-14}\,M_\odot$ depends critically on how the curve is treated above the plotted $f=1$ crossing ($7.54\times 10^{19}\text{ g}$):**
+     - *Island 1 (low-mass, requires zeroing below $10^{18}\text{ g}$):* mono $[5.50\times 10^{-17},\,5.01\times 10^{-16}]\,M_\odot$ ($[1.09\times 10^{17},\,9.97\times 10^{17}]\text{ g}$), $\sigma_{\max}=1.125$ at $M_c=5.62\times 10^{-16}\,M_\odot$, area `0.7260 dex·σ`. (Closes completely under the $10^{17}\text{ g}$ lower extension.)
+     - *Island 2 (high-mass):* mono $[3.80\times 10^{-14},\,4.57\times 10^{-11}]\,M_\odot$ ($[7.56\times 10^{19},\,9.09\times 10^{22}]\text{ g}$), $\sigma_{\max}=2.400$ at $M_c=5.75\times 10^{-13}\,M_\odot$, area `5.8115` (Fig. 7 truncated) down to `5.3975 dex·σ` (Fig. E.1 continued to $10^{22}\text{ g}$).
+     - *Status of $M_c=2\times 10^{-14}\,M_\odot$ (`max` rule):* Monochromatic $f_{\rm PBH}=1$ is always excluded ($f_{\rm mono}=0.791$). At larger $\sigma$:
+       - Plotted Fig. 7 domain only ($1/f_{\max}=0$ above $7.54\times 10^{19}\text{ g}$): allowed over $\sigma\in[1.200, 1.825]$ on grid (peak $f_{\max}=1.083$; exact-$M_c$ fine scan $[1.195, 1.840]$, peak $1.085$).
+       - Holding $f_{\max}=1$ up to $10^{20}\text{ g}$ ($0$ above): narrows sharply to $\sigma\in[1.725, 1.825]$ on grid (peak $f_{\max}=1.019$; exact-$M_c$ fine scan $[1.695, 1.840]$, peak $1.024$; `quad`: $[1.710, 1.740]$, peak $1.001$; `sum`: excluded, peak $0.975$); total area `6.4020 dex·σ`.
+       - Continuing via Esser et al. Fig. E.1 ($f_{\max}=f_0/R_{\rm bin}(m)$, where $f_{\max}(10^{20}\text{ g})=1.15$) up to $10^{20}\text{ g}$: $\sigma\in[1.700, 1.825]$ on grid (peak $f_{\max}=1.023$; exact-$M_c$ fine scan $[1.675, 1.840]$, peak $1.029$; `quad`: $[1.675, 1.750]$, peak $1.005$; `sum`: excluded, peak $0.979$); total area `6.4170 dex·σ`.
+       - Continuing via Fig. E.1 across its **full published $[10^{18},\,10^{22}]\text{ g}$ domain**: **$M_c=2\times 10^{-14}\,M_\odot$ is excluded for all tested $\sigma\in[0,10]$** (peak $f_{\max}=0.889$ on grid / $0.890$ exact at $\sigma=1.850$, dropping to $6.82\times 10^{-9}$ at $\sigma=10$; `quad`: $0.872$; `sum`: $0.852$). The all-$\sigma$ closed gap widens from $[6.03\times 10^{-16},\,1.58\times 10^{-14}]\,M_\odot$ (`trunc_f1`) to $[6.03\times 10^{-16},\,3.16\times 10^{-14}]\,M_\odot$ (`figE1_1e22g`, total area `6.1235 dex·σ`).
+       - Combining the $10^{17}\text{ g}$ lower extension with any upper continuation to $\ge 10^{20}\text{ g}$ also excludes $M_c=2\times 10^{-14}\,M_\odot$ for all tested $\sigma\in[0,10]$ (peak $f_{\max}=0.980$, $0.984$, or $0.857$ on grid).
 3. **Window 3 ($25\text{–}100\,M_\odot$) — closed ($f_{\rm PBH}=1$ excluded) in every tested Axis B variant ($\sigma\in[0,3.6]$):**
    - **B0 (standard: OGLE strict Cautun+20, LVK O4a 2D `S1*S2+R3` with $\mathcal{K}=4$, $\gamma/(\frac{28}{9}-\gamma)=\frac{9}{19}$ $\Rightarrow$ prefactor $36/19$, `m_ratio3_clamp=0.5`, CMB PR halo `2403.18895`):** $\max f_{\rm mono}=1.20\times 10^{-4}$; $\max f_{\text{any }\sigma}=2.44\times 10^{-4}$ at $(25.1\,M_\odot,\sigma=1.90)$, bounded by LVK O4a (`2605.15749`). Replacing PR halo with legacy Serpico+2020 BHL-halo `acc.dat` lowers $\max f_{\text{any }\sigma}$ to $1.20\times 10^{-4}$ ($\sigma=0$).
    - **B1 (declining MW rotation curve only — Jiao+23 B2 / Ou+24 Einasto):** First-principles LMC microlensing optical depth drops by only **3.7%** (`Jiao+23`: $4.18\times 10^{-7}$) or **7.2%** (`Ou+24`: $4.03\times 10^{-7}$) vs `Cautun+20` NFW approx ($4.34\times 10^{-7}$) despite $M_{200}$ dropping $5\text{–}7\times$. Thus `B1` yields the **same** ceiling ($1.20\times 10^{-4}$ mono / $2.44\times 10^{-4}$ any $\sigma$) because LVK O4a is $\sim 100\times$ tighter than OGLE.
@@ -37,7 +43,9 @@ Important convention distinctions verified across papers:
 - Mass-weighted mean: $\langle M\rangle_\psi = M_c e^{+\sigma^2/2}$.
 - Number-weighted mean: $\langle m\rangle_{\rm num} = \left[\int (\psi/M)\,dM\right]^{-1} = M_c e^{-\sigma^2/2}$ (verified below to match the $\langle m\rangle$ axis of Andrés-Carcasona et al. 2026, `2605.15749` Fig. 1).
 
-For linear single-PBH observables, $I_j(M_c,\sigma) = \int \frac{\psi_1(M; M_c,\sigma)}{f_{\max,j}(M)}\,dM$ (with $1/f_{\max,j}=0$ outside the published domain of constraint $j$; $\psi_1 = \psi/f_{\rm PBH}$). We compare three combination rules (Carr+2017 `1705.05567` Eq. 13 / Appendix Eq. 20; `2601.06024` Eq. 29):
+For linear single-PBH observables, $I_j(M_c,\sigma) = \int \frac{\psi_1(M; M_c,\sigma)}{f_{\max,j}(M)}\,dM$ (with $\psi_1 = \psi/f_{\rm PBH}$). For steep constraints (Hawking evaporation, microlensing, where $|d\ln f_{\max}/d\ln M| \approx 2.4\text{–}6.5$ at $f=1$), setting $1/f_{\max,j}=0$ outside the plotted $f\le 1$ curve changes asteroid-window areas by $<1.0\%$ (`-0.64%` for `A0_no_surv` to `-0.95%` for `A2_tri2_2sig_figE1_1e22g`, leaving all Tri II benchmark peaks invariant; `results/tri2_edge_sensitivity.json`). For the much shallower Triangulum II stellar-survival curve ($d\ln f_{\max}/d\ln M \approx 0.22\text{–}0.41$ at $f=1$), the continuation above $f=1$ is physically significant and is evaluated explicitly using Esser et al. (2025) Appendix E Fig. E.1 in Section 5.2.
+
+We compare three combination rules (Carr+2017 `1705.05567` Eq. 13 / Appendix Eq. 20; `2601.06024` Eq. 29):
 1. **Conservative max** (primary; avoids double counting correlated probes & gives exact single boundary-setting constraint): $f_{\max}^{\rm max} = (\max_j I_j)^{-1}$.
 2. **Quadrature** (Carr+2017 `1705.05567` Eq. 13 / `2601.06024` Eq. 29; independent Gaussian $n\sigma$ bounds): $f_{\max}^{\rm quad} = (\sum_j I_j^2)^{-1/2}$.
 3. **Linear sum** (most stringent Bonferroni bound): $f_{\max}^{\rm sum} = (\sum_j I_j)^{-1}$.
@@ -55,9 +63,9 @@ Reused from `https://github.com/vianvask/PBHconstraints` (**MIT License**, Copyr
 - **Discrepancy caught in `PBHconstraints/OGLE.dat`:** Comparing `OGLE.dat` directly against the vector curves extracted from Mróz et al. (2024, `2403.02386`) Extended Data Fig. 2 shows `OGLE.dat` matches the **relaxed, Han & Gould disk model** curve (`mroz2024_b_relaxed_hg_I22.dat`, $f(1.8\times 10^{-4})=0.015$, $f(6.3)=0.016$, $f(860)=0.101$), **not** the **strict Cautun+2020** curve cited in Mróz+2024's abstract ($f(1.8\times 10^{-4})=0.0099$, $f(6.3)=0.0100$, $f(860)=0.1008$). Our `B0` uses the verified strict Cautun+2020 extraction.
 
 ### 2.2 New 2024–2026 curves extracted (`data/digitized/`)
-Extracted from arXiv source vector PDFs via PyMuPDF (or top-down flood-fill for PNG) and verified by overlay + published benchmark values:
+Extracted from arXiv source vector PDFs via PyMuPDF (or top-down flood-fill for raster PNG) and verified by overlay + published benchmark values:
 - **`leane2026_leot_halpha_upper.dat` & `lower`** — `arXiv:2612.19331` Fig. 3 (`pbh_envelopes.pdf`, Dec 11, 2026; MUSE/VLT Leo T $\mathrm{H}\alpha$). Extracted $f_{\rm PBH}=1$ crossing: $1.054\times 10^{17}\text{ g} = 5.30\times 10^{-17}\,M_\odot$ (upper solid, primary) / $1.064\times 10^{17}\text{ g}$ (lower solid), vs paper text `~1.1×10^{17} g` ($\sim 4\%$ agreement; grid cell $5.50\times 10^{-17}\,M_\odot$).
-- **`esser2025_tri2_2sigma.dat` & `3sigma.dat`** — `arXiv:2503.03352` Fig. 7 (`Constraints_HST_extended.png`, Mar/Jun 2025; Triangulum II HST photometry). Flood-fill extraction: `2σ` gives $f(10^{18}\text{ g})=0.541$, $f(10^{19}\text{ g})=0.598$, $M(f=1)=7.54\times 10^{19}\text{ g}$; `3σ` gives $f(10^{18}\text{ g})=0.788$, $f(10^{19}\text{ g})=0.864$, $M(f=1)=2.41\times 10^{19}\text{ g}$. (Note: `2503.03352` Fig. 6 quotes $\sim 55\%/78\%$ at $10^{19}\text{ g}$; Fig. 7 shifts slightly upward near $10^{19}\text{ g}$ because of binary-star truncation/accretion curve edges; our extraction matches Fig. 7 pixel boundaries directly.) Disk-delay objection closed by `arXiv:2612.13834` (Dec 8, 2026, abstract & Secs. IV–VI/Conclusion; Eq. 17 gives the BH equation of motion): motion inside the host star shifts disk onset from $m_t\simeq 2\times 10^{22}\text{ g}$ (static) to $m\gtrsim 10^{26}\text{ g}$ (moving).
+- **`esser2025_tri2_2sigma.dat`, `3sigma.dat`, & `esser2025_figE1_nu_ratio.dat`** — `arXiv:2503.03352` Fig. 7 (`Constraints_HST_extended.png`) and Appendix E Fig. E.1 (`Ratio_single_to_binary.pdf`, exact 1000-point vector extraction over $[10^{18},\,10^{22}]\text{ g}$). Flood-fill of Fig. 7 gives `2σ`: $f(10^{18}\text{ g})=0.541$, $f(10^{19}\text{ g})=0.598$, $M(f=1)=7.54\times 10^{19}\text{ g}$; `3σ`: $f(10^{18}\text{ g})=0.788$, $f(10^{19}\text{ g})=0.864$, $M(f=1)=2.41\times 10^{19}\text{ g}$. Cross-checking against the exact vector curve $R_{\rm bin}(m)=\nu_{\rm binary}(m)/\nu_{\rm single}$ in Fig. E.1 confirms directly that Fig. 7 is $f_{\max}(m) = f_0 / R_{\rm bin}(m)$ clipped at $f_{\rm PBH}=1$: across all digitized Fig. 7 points, $f(m)\cdot R_{\rm bin}(m)$ is constant with median $f_0 = 0.5375$ (`rms df = 0.0020`, vs Fig. 5 BPL one-sided CL `0.54`) at $2\sigma$ and $f_0 = 0.7777$ (`rms df = 0.0011`, vs Fig. 5 `0.78`) at $3\sigma$. Above the plotted $f=1$ crossing, $R_{\rm bin}(m)$ remains positive ($0.469$ at $10^{20}\text{ g}$, $0.0955$ at $10^{21}\text{ g}$, $0.0107$ at $10^{22}\text{ g}$), yielding $f_{\max, 2\sigma} = 1.15, 5.63, 50.1$ and $f_{\max, 3\sigma} = 1.66, 8.14, 72.4$. Disk-delay objection closed by `arXiv:2612.13834` (Dec 8, 2026, abstract & Secs. IV–VI; Eq. 17): motion inside the host star shifts disk onset from $m_t\simeq 2\times 10^{22}\text{ g}$ (static) to $m\gtrsim 10^{26}\text{ g}$ (moving), validating Bondi destruction down to $m_0\sim 10^{17}\text{ g}$ (Eq. 1).
 - **Legacy neutron-star / white-dwarf survival & omitted evaporation-edge bounds (per `2601.06024` Sec. V and `2612.19331` Sec. III.B):** As reviewed in `2601.06024` Sec. V, globular-cluster neutron-star survival limits remain sensitive to poorly constrained DM densities in globular clusters, and white-dwarf carbon-ignition shock limits are invalidated by hydrodynamical simulations (`1906.05950` abstract: shock heating does not robustly ignite runaway fusion), so Triangulum II (`2503.03352`) represents the modern stellar-survival Axis A test. At the evaporation edge, `2612.19331` notes existing Galactic 511 keV positron-annihilation bounds and notes that a reported higher-mass CXB limit (`Ref. [56]` therein) could not be reproduced with the original inputs; `2403.03839` uses `INTEGRAL/SPI` + Voyager 1 + Subaru-HSC for extended MFs. Those transport-dependent Galactic 511 keV / CXB-model bounds are kept outside our transport-free baseline (`EGR`/`CMB`/`Voyager` + Leo T $\mathrm{H}\alpha$).
 - **`o4a_resolvable_mono.dat`, `sig06/10/15_mean`, `sgwb_mono`** — `arXiv:2605.15749` Fig. 1 (`Limits_O4a.pdf`, May/Jul 2026; LVK O1–O4a). Vector gridlines exact to $10^{-4}$ pt. Monochromatic: $f_{\max}(1\,M_\odot)=2.18\times 10^{-3}$, $f_{\max}(30\,M_\odot)=1.07\times 10^{-4}$, $f_{\max}(100\,M_\odot)=1.03\times 10^{-4}$.
 - **`mroz2024_cautun20_strict.dat`, `jiao23_strict`, `b_relaxed_hg_I22`** — `arXiv:2403.02386` ED Fig. 2 (`extended_data_figure_2.pdf`, Nature 632, 749, 2024). Matches abstract numbers to $\le 1\%$.
@@ -109,19 +117,50 @@ We implement the Raidal et al. (2019) / Hütsi et al. (2021) / Andrés-Carcasona
 
 ---
 
-## 5. Boundary-Setting Constraints & Combination-Rule Comparison
+## 5. Boundary-Setting Constraints, Triangulum II Edge Sensitivity & Combination Rules
 
-From `results/boundary_*.csv` (see also [atlas_asteroid_windows.png](figures/atlas_asteroid_windows.png) and [atlas_stellar_and_o4a_validation.png](figures/atlas_stellar_and_o4a_validation.png)):
+### 5.1 Boundary-setting constraints (`results/boundary_*.csv`)
+From `results/boundary_*.csv` (which report both upper $\sigma_{\max}(M_c)$ and lower $\sigma_{\min}(M_c)$ boundaries with their dominant constraints; see [atlas_asteroid_windows.png](figures/atlas_asteroid_windows.png) and [atlas_stellar_and_o4a_validation.png](figures/atlas_stellar_and_o4a_validation.png)):
 
 - **`A0_pre2026`:** $[10^{-18}, 6.9\times 10^{-18}]$ `Voyager` (closed); $[7.2\times 10^{-18}, 3.8\times 10^{-17}]$ `EGR` (closed); $[4.0\times 10^{-17}, 1.3\times 10^{-16}]$ `EGR`, $[1.3\times 10^{-16}, 7.2\times 10^{-16}]$ `Voyager`, $[8.7\times 10^{-16}, 5.8\times 10^{-13}]$ `EGR`, $[6.0\times 10^{-13}, 4.8\times 10^{-11}]$ `SUB` (open boundary); $>5.0\times 10^{-11}$ `SUB` (closed).
 - **`A0_no_surv`:** `leane2026_leot_halpha_upper` replaces `EGR`/`Voyager` across $[3.6\times 10^{-18}, 1.1\times 10^{-15}]\,M_\odot$, closing $[3.6\times 10^{-18}, 5.0\times 10^{-17}]\,M_\odot$.
-- **`A2_tri2_2sig`:** `leane2026_leot_halpha_upper` sets Island 1's left boundary ($[5.2\times 10^{-17}, 5.8\times 10^{-16}]$); `esser2025_tri2_2sigma` severs $[6.0\times 10^{-16}, 1.6\times 10^{-14}]\,M_\odot$ for **all** $\sigma$; `EGR` sets Island 2's left slope ($[1.7\times 10^{-14}, 5.8\times 10^{-13}]$); `SUB` sets the right slope ($[6.0\times 10^{-13}, 4.8\times 10^{-11}]$).
+- **`A1_tri2_3sig` (plotted $[10^{18}, 2.41\times 10^{19}]\text{ g}$ domain):** `esser2025_tri2_3sigma` sets the lower boundary $\sigma_{\min}(M_c)$ across the monochromatic gap $[5.25\times 10^{-16}, 1.20\times 10^{-14}]\,M_\odot$ (peaking at $\sigma_{\min}=1.175$ at $M_c=2.00\times 10^{-15}\,M_\odot$), while `leane2026_leot_halpha_upper` ($[5.2\times 10^{-17}, 1.1\times 10^{-15}]$), `EGR` ($[1.2\times 10^{-15}, 5.8\times 10^{-13}]$), and `SUB` ($[6.0\times 10^{-13}, 4.8\times 10^{-11}]$) set the upper boundary. Under `A1_tri2_3sig_ext1e17g`, `tri2_3sig_ext1e17g` closes $[6.0\times 10^{-17}, 2.8\times 10^{-15}]\,M_\odot$ for all $\sigma$, and sets $\sigma_{\min}$ over $[2.9\times 10^{-15}, 1.2\times 10^{-14}]\,M_\odot$.
+- **`A2_tri2_2sig`:** `leane2026_leot_halpha_upper` sets Island 1's left boundary ($[5.2\times 10^{-17}, 5.8\times 10^{-16}]$); `esser2025_tri2_2sigma` severs $[6.0\times 10^{-16}, 1.6\times 10^{-14}]\,M_\odot$ for **all** $\sigma$ (widening to $[6.0\times 10^{-16}, 3.2\times 10^{-14}]\,M_\odot$ under `A2_tri2_2sig_figE1_1e22g`); `EGR` sets Island 2's left-upper slope ($[1.7\times 10^{-14}, 5.8\times 10^{-13}]$, or $[3.3\times 10^{-14}, 5.8\times 10^{-13}]$ for `figE1_1e22g`); `SUB` sets the right slope ($[6.0\times 10^{-13}, 4.8\times 10^{-11}]$).
 - **`B0_std_PRhalo` (`[1, 1000] M_sun`, closed everywhere):** `LVK_O4a_2D_S1S2_R3` ($[1.0, 266]\,M_\odot$), `agius2024_cmb_pr_halo` ($[282, 944]\,M_\odot$).
 - **`B2_relOGLE7x_R3_consCMB` (`[1, 1000] M_sun`, closed everywhere):** `LVK_O4a_2D_R3_floor` ($[1.00, 211]\,M_\odot$), `Segue1` ($[224, 944]\,M_\odot$).
 
-Combination rules (`max_sigma_for_f1` in asteroid band):
-- `A0_pre2026`, `A0_no_surv`, `A1_tri2_3sig`: `max = 2.400`, `quad = 2.350`, `sum = 2.300`.
-- `A2_tri2_2sig`: `max = 2.400`, `quad = 2.350`, `sum = 2.275`.
+### 5.2 Triangulum II upper- and lower-edge sensitivity (`results/tri2_edge_sensitivity.json`, [tri2_edge_sensitivity.png](figures/tri2_edge_sensitivity.png))
+
+Because PBH capture by stars during star formation is an independent Poisson process (Esser et al. 2025, `2503.03352` Eqs. 3–6 and Appendix E), the mean number of captured PBHs for an extended mass function $\psi(m)$ is additive over $m$,
+$$\bar{N}_{\rm tot}(M_\star) = \eta\,\nu(M_\star)\int_0^\infty \psi(m)\,R_{\rm bin}(m)\,dm = f_0\,\eta\,\nu(M_\star)\int_0^\infty \frac{\psi(m)}{f_{\max}(m)}\,dm,$$
+where $R_{\rm bin}(m)=\nu_{\rm binary}(m)/\nu_{\rm single}$ is weak in its dependence on $M_\star$ (Appendix E.2) and is published directly in Fig. E.1 over $[10^{18},\,10^{22}]\text{ g}$. Consequently, PBHs heavier than the monochromatic $f_{\max}=1$ crossing ($7.54\times 10^{19}\text{ g}$ at $2\sigma$; $2.41\times 10^{19}\text{ g}$ at $3\sigma$) still contribute $1/f_{\max}(m) = R_{\rm bin}(m)/f_0 > 0$ to the Carr+2017 linear integral. Setting $1/f_{\max}=0$ above $f=1$ artificially drops this high-mass tail. Conversely, Esser & Tinyakov (`2612.13834` Eq. 1) validate Bondi destruction down to $m_0\sim 10^{17}\text{ g}$, whereas Fig. 7 of `2503.03352` terminates at $10^{18}\text{ g}$.
+
+The table below compiles all 16 combinations of significance ($2\sigma$, $3\sigma$), lower edge ($10^{18}$ vs $10^{17}\text{ g}$), and upper edge (Fig. 7 truncated at $f=1$; holding $f=1$ up to $10^{20}\text{ g}$; Fig. E.1 continuation to $10^{20}\text{ g}$; full published Fig. E.1 continuation to $10^{22}\text{ g}$), reporting production-grid results (`max` rule, with `quad`/`sum` notes) and exact-$M_c$ high-resolution scans ($\Delta\sigma=0.005$, $n_u=4001$, $n_\sigma=9.0$):
+
+| Scenario (`max` rule) | Lower edge | Upper edge | Area [dex$\cdot\sigma$] | Bridge? (`max` / `quad` / `sum`) | $M_c=2\times 10^{-14}\,M_\odot$ grid $\sigma$ (peak $f$) | Exact $M_c=2\times 10^{-14}$ $\sigma$ (peak $f$) | $M_c=2\times 10^{-15}\,M_\odot$ grid $\sigma$ (peak $f$) | Main island $M_{c,\min}$ (any $\sigma$) |
+|---|---|---|---:|---|---|---|---|---|
+| `A2_tri2_2sig` | $10^{18}\text{ g}$ | Fig. 7 ($f\le 1$) | 6.5375 | No / No / No | `[1.200, 1.825]` (`1.083`) | `[1.195, 1.840]` (`1.085`) | None (`0.729`) | $1.66\times 10^{-14}$ |
+| `A2_tri2_2sig_hold1e20g` | $10^{18}\text{ g}$ | Hold $f=1$ to $10^{20}\text{ g}$ | 6.4020 | No / No / No | `[1.725, 1.825]` (`1.019`) | `[1.695, 1.840]` (`1.024`) | None (`0.725`) | $1.91\times 10^{-14}$ |
+| `A2_tri2_2sig_figE1_1e20g` | $10^{18}\text{ g}$ | Fig. E.1 to $10^{20}\text{ g}$ | 6.4170 | No / No / No | `[1.700, 1.825]` (`1.023`) | `[1.675, 1.840]` (`1.029`) | None (`0.725`) | $1.91\times 10^{-14}$ |
+| `A2_tri2_2sig_figE1_1e22g` | $10^{18}\text{ g}$ | Fig. E.1 to $10^{22}\text{ g}$ | 6.1235 | No / No / No | **None** (`0.889`) | **None** (`0.890`) | None (`0.720`) | $3.31\times 10^{-14}$ |
+| `A2_tri2_2sig_ext1e17g` | $10^{17}\text{ g}$ | Fig. 7 ($f\le 1$) | 5.7985 | No / No / No | `[1.250, 1.825]` (`1.039`) | `[1.220, 1.840]` (`1.039`) | None (`0.598`) | $1.82\times 10^{-14}$ |
+| `A2_tri2_2sig_ext1e17g_hold1e20g` | $10^{17}\text{ g}$ | Hold $f=1$ to $10^{20}\text{ g}$ | 5.6640 | No / No / No | **None** (`0.980`) | **None** (`0.982`) | None (`0.595`) | $2.19\times 10^{-14}$ |
+| `A2_tri2_2sig_ext1e17g_figE1_1e20g` | $10^{17}\text{ g}$ | Fig. E.1 to $10^{20}\text{ g}$ | 5.6790 | No / No / No | **None** (`0.984`) | **None** (`0.986`) | None (`0.595`) | $2.09\times 10^{-14}$ |
+| `A2_tri2_2sig_ext1e17g_figE1_1e22g` | $10^{17}\text{ g}$ | Fig. E.1 to $10^{22}\text{ g}$ | 5.3875 | No / No / No | **None** (`0.857`) | **None** (`0.858`) | None (`0.592`) | $3.63\times 10^{-14}$ |
+| `A1_tri2_3sig` | $10^{18}\text{ g}$ | Fig. 7 ($f\le 1$) | 8.0235 | Yes ($\sigma\ge 1.175$) / Yes / No | `[0.000, 1.825]` (`>1`) | `[0.000, 1.840]` (`>1`) | `[1.175, 1.450]` (`1.138`) | $5.25\times 10^{-17}$ |
+| `A1_tri2_3sig_hold1e20g` | $10^{18}\text{ g}$ | Hold $f=1$ to $10^{20}\text{ g}$ | 7.3535 | Narrow ($\sigma\ge 1.525$) / **No** / **No** | `[0.000, 1.825]` (`1.365`) | `[0.000, 1.840]` (`1.367`) | `[1.350, 1.450]` (`1.034`) | $5.25\times 10^{-17}$ |
+| `A1_tri2_3sig_figE1_1e20g` | $10^{18}\text{ g}$ | Fig. E.1 to $10^{20}\text{ g}$ | 7.6185 | Narrow ($\sigma\ge 1.425$) / **No** / **No** | `[0.000, 1.825]` (`1.478`) | `[0.000, 1.840]` (`1.481`) | `[1.300, 1.450]` (`1.048`) | $5.25\times 10^{-17}$ |
+| `A1_tri2_3sig_figE1_1e22g` | $10^{18}\text{ g}$ | Fig. E.1 to $10^{22}\text{ g}$ | 7.5555 | Narrow ($\sigma\ge 1.475$) / **No** / **No** | `[0.000, 1.825]` (`1.283`) | `[0.000, 1.840]` (`1.285`) | `[1.325, 1.450]` (`1.042`) | $5.25\times 10^{-17}$ |
+| `A1_tri2_3sig_ext1e17g` | $10^{17}\text{ g}$ | Fig. 7 ($f\le 1$) | 6.8980* | **No / No / No** | `[0.000, 1.825]` (`>1`) | `[0.000, 1.840]` (`>1`) | **None** (`0.923`) | $2.88\times 10^{-15}$ |
+| `A1_tri2_3sig_ext1e17g_hold1e20g` | $10^{17}\text{ g}$ | Hold $f=1$ to $10^{20}\text{ g}$ | 6.2575* | **No / No / No** | `[0.000, 1.825]` (`1.317`) | `[0.000, 1.840]` (`1.321`) | **None** (`0.850`) | $7.24\times 10^{-15}$ |
+| `A1_tri2_3sig_ext1e17g_figE1_1e20g` | $10^{17}\text{ g}$ | Fig. E.1 to $10^{20}\text{ g}$ | 6.5010* | **No / No / No** | `[0.000, 1.825]` (`1.423`) | `[0.000, 1.840]` (`1.426`) | **None** (`0.859`) | $5.75\times 10^{-15}$ |
+| `A1_tri2_3sig_ext1e17g_figE1_1e22g` | $10^{17}\text{ g}$ | Fig. E.1 to $10^{22}\text{ g}$ | 6.4380* | **No / No / No** | `[0.000, 1.825]` (`1.239`) | `[0.000, 1.840]` (`1.240`) | **None** (`0.855`) | $7.24\times 10^{-15}$ |
+
+*\*For `A1_tri2_3sig_ext1e17g*`, main-island area is listed (`total = main + 0.0020 dex·σ`): 4 isolated grid cells at $M_c\in[5.25, 5.75]\times 10^{-17}\,M_\odot$, $\sigma\in[0.075, 0.175]$ (max $f=1.101$) arise solely under `max` from the adjacent hard step cutoffs of Tri II ($10^{17}\text{ g}$) and Leo T H$\alpha$ ($1.054\times 10^{17}\text{ g}$); they vanish completely (`0` cells, peak $f\le 0.843$ under `quad` and $\le 0.969$ under `max` with smooth power-law continuation of Leo T above $f=1$; `leot_step_artifact_check` in `results/tri2_edge_sensitivity.json`). Pure Fig. E.1 curves with Esser+2025 Fig. 5 $f_0=0.54$ / $0.78$ agree within $\Delta f \le 0.006$ (`peak f(2e-14)=0.895` at $2\sigma$; `peak f(2e-15)=1.045` at $3\sigma$), and Esser+2025's log-normal stellar IMF ($f_0=0.56$ at $2\sigma$) still excludes $M_c=2\times 10^{-14}\,M_\odot$ under Fig. E.1 to $10^{22}\text{ g}$ (`peak f=0.928` at $\sigma=1.845$). Replacing the flat $10^{17}\text{ g}$ lower extension by a physical cooling-time taper $\nu_{\rm eff}(m)/\nu(10^{18}\text{ g}) \propto 1 - \tau_{\rm Bondi}(m)/T$ with $T=13\text{ Gyr}$ and $\tau_{\rm Bondi}(10^{20}\text{ g}) = 5\text{ Myr}$ (`2612.13834` Eq. 1) — or even $2\times$ to $5\times$ slower accretion ($\tau_{\rm Bondi}(10^{20}\text{ g})=10\text{–}25\text{ Myr}$) — still eliminates the $3\sigma$ bridge completely (`bondi_taper_3sig_check` in `results/tri2_edge_sensitivity.json`: at $M_c=2\times 10^{-15}\,M_\odot$, $\max f_{\max}=0.930\text{–}0.980$ truncated at $f=1$ or $0.861\text{–}0.904$ with Fig. E.1 to $10^{22}\text{ g}$). Non-linear Jensen-inequality averaging of $P_S=\exp(-\bar{N}(D))$ over binary separation $D$ at $(2\times 10^{-14}\,M_\odot, \sigma=1.85, f_{\rm PBH}=1)$ (`jensen_and_ln_imf_audit`) still yields $f_{\rm eff}=0.544\text{–}0.577 > 0.54$ across $M_\star\in[0.4, 0.8]\,M_\odot$ even for 100% binaries ($f_b=1$), and rises to $0.758\text{–}0.794$ when including Triangulum II's inferred single-star fraction ($1-f_b=0.65$). All closed benchmark points above, as well as Window 3 up to `B2_noOGLE_noGW_noDyn`, are explicitly verified excluded across $\sigma\in[0,10]$ (`high_sigma_up_to_10_audit`, with $\max f_{\max}\le 1.51\times 10^{-2}$ for Window 3 over $\sigma\in[3.6,10]$, set by `agius2024_cmb_conservative_sph`), and exact-endpoint mapped quadrature matches all production asteroid areas to $\le 0.02\%$ (`exact_endpoint_quad_audit`). Exact bisection (`critical_cutoff_thresholds`) further quantifies how fragile both features are: continuing Tri II $2\sigma$ along Fig. E.1 closes $M_c=2\times 10^{-14}\,M_\odot$ completely once the upper cutoff reaches $M_{\rm hi,crit} = 1.18\times 10^{20}\text{ g}$ (just `0.073 dex` above $10^{20}\text{ g}$; `1.23e20 g` for pure Fig. E.1 $f_0=0.54$, `1.67e20 g` for LN IMF $f_0=0.56$), while extending Tri II $3\sigma$ below $10^{18}\text{ g}$ breaks the bridge once the lower cutoff reaches $M_{\rm lo,crit} = 5.63\times 10^{17}\text{ g}$ (`0.25 dex` below $10^{18}\text{ g}$, truncated at $f=1$) or $8.85\times 10^{17}\text{ g}$ (`0.053 dex` below $10^{18}\text{ g}$, with Fig. E.1 to $10^{22}\text{ g}$). Smoothly continuing the steep asteroid-edge curves (`Leo T Hα`, `EGR`, `Voyager`, `SUB`) above $f=1$ changes none of these Tri II benchmark peaks (`abs_diff < 1e-12`).*
+
+### 5.3 Combination rules (`max_sigma_for_f1` in asteroid band)
+- `A0_pre2026`, `A0_no_surv`, `A1_tri2_3sig`, `A1_tri2_3sig_ext1e17g`: `max = 2.400`, `quad = 2.350`, `sum = 2.300` (with upper continuation to $10^{20}$ / $10^{22}\text{ g}$: `sum` lowers to `2.275` / `2.250`).
+- `A2_tri2_2sig` (Fig. 7 truncated and $10^{20}\text{ g}$ variants): `max = 2.400`, `quad = 2.350`, `sum = 2.275` (with full Fig. E.1 to $10^{22}\text{ g}$: `max = 2.400`, `quad = 2.325`, `sum = 2.225`).
 
 ---
 
@@ -133,22 +172,24 @@ Combination rules (`max_sigma_for_f1` in asteroid band):
 - $\sigma=10^{-4}$ vs $\sigma=0$ across all loaded curves (strictly interior points $>0.01$ dex from edges): max $|\Delta\log_{10} I| = \mathbf{2.68\times 10^{-6}\text{ dex}}$ (`OGLEhc`).
 
 ### 6.2 Convergence tables (`results/convergence_tables.json`)
-Production settings: **1D** $(n_u=801, n_\sigma=8.0)$, **Grid** $(\Delta\log_{10}M_c=0.02, \Delta\sigma=0.025)$, **2D merger** $(n_q=61, n_\sigma=6.0)$. One step finer is included in every table:
+Production settings: **1D** $(n_u=801, n_\sigma=8.0)$ (and $n_u=4001, n_\sigma=9.0$ for exact-$M_c$ fine scans), **Grid** $(\Delta\log_{10}M_c=0.02, \Delta\sigma=0.025)$, **2D merger** $(n_q=61, n_\sigma=6.0)$. One step finer is included in every table:
 
-| Test | Setting | $\sigma_{\max}$ (`A2`) | Area [dex$\cdot\sigma$] | $f(30, 1.0)$ | $f(10, 1.5)$ |
-|---|---|---:|---:|---:|---:|
-| 1D quad | `(201, 5.0)` | 2.600 | 6.89550 | — | — |
-| 1D quad | `(401, 6.0)` | 2.425 | 6.60850 | — | — |
-| **1D quad (prod)** | **`(801, 8.0)`** | **2.400** | **6.53750** | — | — |
-| 1D quad (finer) | `(1601, 10.0)` | 2.400 | 6.53800 | — | — |
-| Grid | `(0.08, 0.10)` | 2.400 | 6.71200 | — | — |
-| Grid | `(0.04, 0.05)` | 2.400 | 6.59200 | — | — |
-| **Grid (prod)** | **`(0.02, 0.025)`** | **2.400** | **6.53750** | — | — |
-| Grid (finer) | `(0.01, 0.0125)` | 2.400 | 6.51375 | — | — |
-| 2D merger | `(31, 4.0)` | — | — | $1.094303\times 10^{-4}$ | $2.931358\times 10^{-4}$ |
-| **2D merger (prod)** | **`(61, 6.0)`** | — | — | **$1.094405\times 10^{-4}$** | **$2.942164\times 10^{-4}$** |
-| 2D merger | `(101, 7.0)` | — | — | $1.094381\times 10^{-4}$ | $2.942263\times 10^{-4}$ |
-| 2D merger (finer) | `(141, 8.0)` | — | — | $1.094364\times 10^{-4}$ | $2.942042\times 10^{-4}$ |
+| Test | Setting | $\sigma_{\max}$ (`A2`) | Area (`A2`) [dex$\cdot\sigma$] | Area (`A2_figE1_22` / `A1_ext17`) | $f(30, 1.0)$ | $f(10, 1.5)$ |
+|---|---|---:|---:|---:|---:|---:|
+| 1D quad | `(201, 5.0)` | 2.600 | 6.89550 | — | — | — |
+| 1D quad | `(401, 6.0)` | 2.425 | 6.60850 | — | — | — |
+| **1D quad (prod)** | **`(801, 8.0)`** | **2.400** | **6.53750** | — | — | — |
+| 1D quad (finer) | `(1601, 10.0)` | 2.400 | 6.53800 | — | — | — |
+| Grid | `(0.08, 0.10)` | 2.400 | 6.71200 | — | — | — |
+| Grid | `(0.04, 0.05)` | 2.400 | 6.59200 | — | — | — |
+| **Grid (prod)** | **`(0.02, 0.025)`** | **2.400** | **6.53750** | **6.12350 / 6.90000** | — | — |
+| Grid (finer) | `(0.01, 0.0125)` | 2.400 | 6.51375 | 6.09463 / 6.87863 | — | — |
+| 2D merger | `(31, 4.0)` | — | — | — | $1.094303\times 10^{-4}$ | $2.931358\times 10^{-4}$ |
+| **2D merger (prod)** | **`(61, 6.0)`** | — | — | — | **$1.094405\times 10^{-4}$** | **$2.942164\times 10^{-4}$** |
+| 2D merger | `(101, 7.0)` | — | — | — | $1.094381\times 10^{-4}$ | $2.942263\times 10^{-4}$ |
+| 2D merger (finer) | `(141, 8.0)` | — | — | — | $1.094364\times 10^{-4}$ | $2.942042\times 10^{-4}$ |
+
+At one step finer grid resolution (`0.01, 0.0125`), all 16 Tri II edge variants converge to `<0.5%` in area (`-0.31%` to `-0.47%`) with 48/48 identical bridge topologies across `max`/`quad`/`sum` rules (`results/convergence_tables.json`); in particular, `A2_tri2_2sig_figE1_1e22g` preserves exact exclusion at $M_c=2\times 10^{-14}\,M_\odot$ (`max_f = 0.8892` at both resolutions) and `A1_tri2_3sig_ext1e17g` preserves exact bridge loss at $M_c=2\times 10^{-15}\,M_\odot$ (`max_f = 0.9225` at both resolutions). Exact closed-form piecewise-analytic (`erfcx`) integration across 9 key Tri II / `EGR` / `Leo T` benchmarks agrees to `<10^{-3}` against `n_u=4001` uniform quadrature and `<10^{-6}` against `n_u=801` exact-endpoint quadrature on all 7 Tri II benchmarks (`exact_analytic_erfcx_crosscheck` in `results/tri2_edge_sensitivity.json`), and extending Fig. E.1 analytically past $10^{22}\text{ g}$ to $10^{23}\text{ g}$ shifts $I_{\rm Tri\,II}(2\times 10^{-14}\,M_\odot, 1.85)$ by only $1.8\times 10^{-5}$.
 
 Mass-cutoff sensitivity test at $(M_c=10^{-13}\,M_\odot, \sigma=2.0)$: truncating `EGR` at $\log_{10}M\in[-18, -9]$ yields $I_{\rm EGR}=0.00361$ (**loses 97% of the integral**), whereas $[-20, -6]$ and $[-25, 0]$ match identically ($0.116979183799$).
 
@@ -157,29 +198,32 @@ Mass-cutoff sensitivity test at $(M_c=10^{-13}\,M_\odot, \sigma=2.0)$: truncatin
 ## 7. Scope & Weakest Steps
 - **Log-normal only:** We do not test critical-collapse, skew-lognormal, or multi-modal (QCD Thermal History) mass functions.
 - **2D merger calibration:** Our $VT_{\rm eff}(\mathcal{M}_c)$ proxy sits $\sim 0.43\text{–}0.67\times$ below `2605.15749` for $\langle m\rangle \gtrsim 6\,M_\odot$ and $0.17\text{–}1.81\times$ around $M_c=1\,M_\odot$ (with $0.32\text{–}1.37\times$ at intermediate masses), and uses $z=0$ `S_2(f)` without full O1–O4a injection likelihoods or `2610.28723` cluster-formed binary rates (which we bound instead by the extreme `B2_noGW_noDyn` case dropping early 3-body completely).
-- **Triangulum II digitization & lower edge:** `2503.03352` Fig. 7 is a raster PNG (flood-fill precision $\sim 0.003$ in $f_{\rm PBH}$), and its $10^{18}\text{ g}$ left edge is a modeling cutoff; we also show the `10^{17} g` extension sensitivity motivated by `2612.13834`.
-- **Single-point domain edge:** Setting $1/f_{\max,j}=0$ outside each digitized curve's upper/lower endpoint slightly softens `EGR` right at $4.0\times 10^{-17}\,M_\odot$ in `A0_pre2026` (`f_mono=0.936` vs `f=1.31` at $\sigma=0.05$).
+- **Triangulum II digitization & domain edges:** `2503.03352` Fig. 7 is a raster PNG (flood-fill precision $\sim 0.002$ in $f_{\rm PBH}$, verified against the exact vector Fig. E.1 curve). Above $10^{19}\text{ g}$, Esser et al.'s Fig. E.1 ratio $R_{\rm bin}(m)$ is itself a conservative lower bound (neglecting perturbed PBHs in binaries and conservatively applying the binary ratio rather than a single+binary mixture); a full three-body binary-star calculation could tighten the bound further above $10^{19}\text{ g}$. Below $10^{18}\text{ g}$, `2503.03352` stops at $10^{18}\text{ g}$ while `2612.13834` supports Bondi destruction down to $\sim 10^{17}\text{ g}$, so both cutoffs (and all upper continuations) are reported explicitly in Section 5.2.
+- **Single-point domain edge:** Setting $1/f_{\max,j}=0$ outside each digitized curve's plotted endpoint slightly softens steep curves near $f=1$ (e.g., `EGR` at $4.0\times 10^{-17}\,M_\odot$ in `A0_pre2026`, or the 4-cell step-cutoff artifact near $5.5\times 10^{-17}\,M_\odot$ in `A1_tri2_3sig_ext1e17g` under `max`), whereas for the shallow Tri II curve we explicitly evaluate the physical Fig. E.1 continuation above $f=1$.
 - **Linear-combination caveat for collective observables:** Outside binary mergers, collective probes (`DynEff`, `Lya`, `PlIso`, `Segue1`, `Eridanus`) are evaluated via the standard Carr+2017 linear integral (`2601.06024` Sec. VI notes potential corrections from mass segregation and Poisson clustering).
 
 ---
 
 ## 8. Reproduction Command
 
-Runtime: ~45 s on 1 CPU core (`OMP_NUM_THREADS=1`).
+Runtime: ~125 s on 1 CPU core (`OMP_NUM_THREADS=1`). Run from inside the solution folder:
 ```bash
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 submission/PC-004940/compute_atlas.py
-python3 submission/PC-004940/make_figures.py
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 compute_atlas.py
+python3 make_figures.py
 ```
 
 Key outputs:
-- `submission/PC-004940/results/atlas_summary.json`
-- `submission/PC-004940/results/connected_islands.json`
-- `submission/PC-004940/results/mw_halo_optical_depths.json`
-- `submission/PC-004940/results/merger_2d_validation.json`
-- `submission/PC-004940/results/convergence_tables.json`
-- `submission/PC-004940/results/limiting_case_checks.json`
-- `submission/PC-004940/results/benchmark_points.json`
-- `submission/PC-004940/results/boundary_*.csv`
-- `submission/PC-004940/results/atlas_grids.npz`
-- `submission/PC-004940/figures/atlas_asteroid_windows.png`
-- `submission/PC-004940/figures/atlas_stellar_and_o4a_validation.png`
+- `data/digitized/esser2025_figE1_nu_ratio.dat`
+- `results/atlas_summary.json`
+- `results/tri2_edge_sensitivity.json`
+- `results/connected_islands.json`
+- `results/mw_halo_optical_depths.json`
+- `results/merger_2d_validation.json`
+- `results/convergence_tables.json`
+- `results/limiting_case_checks.json`
+- `results/benchmark_points.json`
+- `results/boundary_*.csv`
+- `results/atlas_grids.npz`
+- `figures/atlas_asteroid_windows.png`
+- `figures/tri2_edge_sensitivity.png`
+- `figures/atlas_stellar_and_o4a_validation.png`
