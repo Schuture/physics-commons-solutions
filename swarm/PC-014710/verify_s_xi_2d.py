@@ -297,6 +297,143 @@ def mc_mono_sphere_msd(
 
 
 @njit
+def _nu_true_gap(bs: float, xi: float, xi_gap: float, w: float, asym_ratio: float) -> tuple:
+    """C^1 smoothstep scattering profile, identically zero on |xi| <= xi_gap (true 90-deg gap)."""
+    ax = abs(xi)
+    if ax <= xi_gap:
+        return 0.0, 0.0
+    ib2 = 1.0 / (bs * bs)
+    base = 1.0 if xi < 0.0 else asym_ratio
+    u = (ax - xi_gap) / w
+    if u >= 1.0:
+        return base * ib2, 0.0
+    g = u * u * (3.0 - 2.0 * u)
+    dg_dax = (6.0 * u * (1.0 - u)) / w
+    sgn = 1.0 if xi > 0.0 else -1.0
+    return base * ib2 * g, base * ib2 * dg_dax * sgn
+
+
+@njit
+def _kick_true_gap_substep(xi: float, bs: float, xi_gap: float, w: float, asym_ratio: float, dt: float) -> float:
+    """Adaptive sub-stepped S^2 sphere rotation preserving uniform invariant measure outside |xi| <= xi_gap."""
+    nu0, dnu0 = _nu_true_gap(bs, xi, xi_gap, w, asym_ratio)
+    if nu0 <= 0.0:
+        return xi
+    dt_max = min((0.15 * w) ** 2 / max(nu0, 1e-12), 0.10 * w / max(abs(dnu0), 1e-12))
+    n_sub = max(1, int(math.ceil(dt / max(dt_max, 1e-5))))
+    if n_sub > 50:
+        n_sub = 50
+    dti = dt / n_sub
+    for _ in range(n_sub):
+        nu, dnu = _nu_true_gap(bs, xi, xi_gap, w, asym_ratio)
+        if nu <= 0.0:
+            break
+        xi_new = _sphere_kick(xi, nu, dnu, dti)
+        if abs(xi_new) <= xi_gap and abs(xi) > xi_gap:
+            xi_new = math.copysign(xi_gap + (xi_gap - abs(xi_new)), xi)
+        xi = xi_new
+    return xi
+
+
+@njit
+def mc_true_gap_msd(
+    Np: int, n_steps: int, dt: float, lam: float, R: float, shape_id: int,
+    xi_gap: float, w: float, asym_ratio: float, seed: int, n_sub_m: int,
+) -> tuple:
+    """Unaveraged S^2-sphere MC with a true zero-scattering 90-deg gap (nu == 0 on |xi| <= xi_gap)."""
+    np.random.seed(seed)
+    s = np.empty(Np)
+    xi = np.empty(Np)
+    for i in range(Np):
+        while True:
+            sc = np.random.random()
+            bc, _ = _b_dlnb(sc, R, shape_id)
+            if np.random.random() < 1.0 / bc:
+                s[i] = sc
+                break
+        xi[i] = 2.0 * np.random.random() - 1.0
+
+    n_burn = int(0.35 * n_steps)
+    n_mid = int(0.675 * n_steps)
+    s0 = np.empty(Np)
+    dt_m = dt / max(1, n_sub_m)
+    nh1 = n_sub_m // 2
+    nh2 = n_sub_m - nh1
+    D_mid = 0.0
+    in_gap = 0
+    sum_x2 = 0.0
+    n_diag = 0
+
+    for step in range(n_steps):
+        if step == n_burn:
+            for i in range(Np):
+                s0[i] = s[i]
+        if step == n_mid:
+            t_m = (n_mid - n_burn) * dt
+            d2 = 0.0
+            for i in range(Np):
+                ds = s[i] - s0[i]
+                d2 += ds * ds
+            D_mid = 0.5 * (d2 / Np) / (t_m * lam * lam)
+        if step >= n_burn and step % 20 == 0:
+            for i in range(Np):
+                if abs(xi[i]) <= xi_gap:
+                    in_gap += 1
+                sum_x2 += xi[i] * xi[i]
+            n_diag += Np
+        for i in range(Np):
+            si, xij = s[i], xi[i]
+            if R > 1.0 + 1e-12:
+                for _ in range(nh1):
+                    si, xij = _rk4_mirror(si, xij, lam, dt_m, R, shape_id)
+            else:
+                si += 0.5 * lam * xij * dt
+            bc, _ = _b_dlnb(si, R, shape_id)
+            xij = _kick_true_gap_substep(xij, bc, xi_gap, w, asym_ratio, dt)
+            if R > 1.0 + 1e-12:
+                for _ in range(nh2):
+                    si, xij = _rk4_mirror(si, xij, lam, dt_m, R, shape_id)
+            else:
+                si += 0.5 * lam * xij * dt
+            s[i] = si
+            xi[i] = xij
+
+    t_meas = (n_steps - n_burn) * dt
+    disp2 = np.empty(Np)
+    for i in range(Np):
+        ds = s[i] - s0[i]
+        disp2[i] = ds * ds
+    D_end = 0.5 * np.mean(disp2) / (t_meas * lam * lam)
+    se = 0.5 * np.std(disp2) / (math.sqrt(Np) * t_meas * lam * lam)
+    return D_mid, D_end, se, sum_x2 / n_diag, in_gap / n_diag
+
+
+def exact_ba_true_gap(R: float, shape: str, xi_gap: float = 0.15, w: float = 0.20, asym_ratio: float = 0.2, Ns: int = 512, Nh: int = 256) -> float:
+    s = (np.arange(Ns) + 0.5) / Ns
+    b = mirror_profile(s, R, shape)
+    inv_b = float(np.mean(1.0 / b))
+    xi_c = math.sqrt(1.0 - 1.0 / R)
+    t = np.linspace(0.0, 1.0, Nh + 1)
+    edges = xi_c + (1.0 - xi_c) * t**1.5
+    xm = 0.5 * (edges[:-1] + edges[1:])
+    dx = np.diff(edges)
+    tot = 0.0
+    for sig in (-1.0, 1.0):
+        Ks = []
+        for x0 in xm:
+            xl = sig * np.sqrt(np.maximum(1.0 - (1.0 - x0**2) * b, 0.0))
+            ax = np.abs(xl)
+            u = np.clip((ax - xi_gap) / w, 0.0, 1.0)
+            g = u * u * (3.0 - 2.0 * u)
+            base = 1.0 if sig < 0 else asym_ratio
+            nu = base * g / b**2
+            Ks.append(float(np.mean(ax * nu / b)))
+        Ks = np.array(Ks)
+        tot += 0.5 * float(np.sum((1.0 - xm**2) * xm * dx / Ks))
+    return tot / (2.0 * inv_b)
+
+
+@njit
 def _G_Gp(y: float) -> tuple:
     sqpi = 1.7724538509055159
     if y < 1e-3:
@@ -470,15 +607,18 @@ def main():
     print(f"  R=1 check: S_D={3*d_r1:.4f}+-{3*e_r1:.4f} (exact 1.000), <xi2>={mx2_r1:.4f} | mu max drift={mu_err:.2e}")
     out["r1_check"] = {"S_D": 3.0 * d_r1, "S_D_err": 3.0 * e_r1, "mean_xi2": mx2_r1, "mu_max_drift": mu_err}
 
-    # 2b. Finite lam/l_B S_D curve (sat sin2 R=2.57 & sec sin4 R=2.87) with exact S^2-sphere!
+    # 2b. Finite lam/l_B S_D curve (sat sin2 R=2.57 & sec sin4 R=2.87) with exact S^2-sphere (nu = nu_0 / b(s)^2)!
+    S_inf_sec_invb2 = 3.0 * exact_mono_bounce_avg(2.87, "secular_trough", fh_amp=1.0)
+    S_inf_sat_invb2 = 3.0 * exact_mono_bounce_avg(2.57, "sin2", fh_amp=1.0)
     mono_mc = []
-    for label, R, sid, S_inf in [("secular_sin4_R2.87", 2.87, 1, st_sec["S_D"]), ("saturated_sin2_R2.57", 2.57, 0, st_sat["S_D"])]:
+    for label, R, sid, S_inf in [("secular_sin4_R2.87", 2.87, 1, S_inf_sec_invb2),
+                                 ("saturated_sin2_R2.57", 2.57, 0, S_inf_sat_invb2)]:
         for lam in [0.3, 1.0, 3.0, 10.0, 30.0, 100.0]:
             dt = 0.02
             n_sub = max(2, int(math.ceil(lam * dt / 0.04)))
             dv2, se, _, mx2, _ = mc_mono_sphere_msd(8000, 900, dt, lam, R, sid, 0.0, 1.0, 1.0, 0.0, 1.0, 101 + int(lam), n_sub)
             mono_mc.append({"case": label, "lam_over_lB": lam, "S_D_mc": 3.0 * dv2, "S_D_err": 3.0 * se,
-                            "S_D_asymp": S_inf, "ratio_to_asymp": 3.0 * dv2 / S_inf})
+                            "S_D_asymp": S_inf, "ratio_to_asymp": 3.0 * dv2 / S_inf, "nu_law": "1/b(s)^2"})
             print(f"  {label} lam={lam:5.1f}: S_D={3*dv2:.4f}+-{3*se:.4f} (asymp {S_inf:.4f}, ratio={3*dv2/S_inf:.3f})")
     out["mono_finite_lam"] = mono_mc
 
@@ -494,28 +634,53 @@ def main():
         "ratio_MC_to_2D": mc_jm[0] / d2_joint_mono,
     }
 
+    # 2d. Zero-bounce-averaging S^2-sphere MC verification with a TRUE zero-scattering 90-deg gap!
+    print("\n  [V2d] True zero-scattering 90-deg gap (nu == 0 on |xi| <= 0.15, 5:1 asym):")
+    true_gap_rows = []
+    for label, R, sid, shape in [("uniform_R1.00", 1.0, 0, "sin2"),
+                                 ("saturated_sin2_R2.57", 2.57, 0, "sin2"),
+                                 ("secular_sin4_R2.87", 2.87, 1, "secular_trough")]:
+        ba_tg = None if R == 1.0 else exact_ba_true_gap(R, shape, 0.15, 0.20, 0.2)
+        lam = 10.0
+        dt = 0.04
+        n_sub_m = max(2, int(math.ceil(lam * dt / 0.05)))
+        dm, de, se, mx2, fgap = mc_true_gap_msd(6000, 1500, dt, lam, R, sid, 0.15, 0.20, 0.2, 911 + int(10 * R) + int(lam), n_sub_m)
+        true_gap_rows.append({
+            "case": label, "R": R, "lam_over_lB": lam, "xi_gap": 0.15, "asym_ratio": 0.2,
+            "D_mid": float(dm), "D_end": float(de), "D_se": float(se),
+            "ratio_D_end_to_mid": float(de / dm),
+            "BA_asymp": ba_tg,
+            "ratio_MC_to_BA": None if ba_tg is None else float(de / ba_tg),
+            "mean_xi2": float(mx2), "f_gap": float(fgap),
+        })
+        if R == 1.0:
+            print(f"    {label:20s}: D(t/2)={dm:.3f} -> D(t)={de:.3f}+-{se:.3f} (D(t)/D(t/2)={de/dm:.2f}, ballistic!), <xi2>={mx2:.3f}, f_gap={fgap:.3f}")
+        else:
+            print(f"    {label:20s}: D(t/2)={dm:.4f} -> D(t)={de:.4f}+-{se:.4f} | BA={ba_tg:.4f} (ratio={de/ba_tg:.3f}), <xi2>={mx2:.3f}, f_gap={fgap:.3f}")
+    out["true_90deg_gap_mc_check"] = true_gap_rows
+
     # 3. Stratified exact Lorentz Z=1 + S^2-sphere Green-Kubo thermal checks!
     print("\n=== V3: Exact S^2-Sphere Green-Kubo Thermal PDE vs MC ===")
-    # 3a. Stratified Lorentz Z=1 (conserved y -> zero y^9 shot noise!)
-    # Use 24-node Gauss-Laguerre-like grid on y in [0.1, 5.5]
-    yg = np.linspace(0.15, 5.15, 25)
-    dyg = yg[1] - yg[0]
+    # 3a. Stratified Lorentz Z=1 (conserved y -> zero y^9 shot noise, fixed nu_y * dt = 0.04!)
+    edges_y = np.linspace(0.1, 5.5, 25)
+    yg = 0.5 * (edges_y[:-1] + edges_y[1:])
+    dyg = np.diff(edges_y)
     py = (4.0 / math.sqrt(math.pi)) * yg**2 * np.exp(-yg**2) * dyg
     py /= np.sum(py)
     l_jj_s = l_jq_s = l_qq_s = 0.0
-    for yi, wi in zip(yg, py):
+    for idx_y, (yi, wi) in enumerate(zip(yg, py)):
         nu_y = 1.0 / yi**3
-        # Run short exact S^2-sphere MSD at this speed (time = 6 / nu_y!)
-        t_tot = min(400.0, 8.0 / nu_y)
-        dt_y = t_tot / 400.0
-        dv2, _, _, _, _ = mc_mono_sphere_msd(2000, 400, dt_y, 1.0, 1.0, 0, 0.0, 1.0, nu_y, 0.0, 1.0, 500 + int(100 * yi), 1)
+        # Fixed dimensionless step nu_y * dt_y = 0.04 across all speeds (total time = 20 / nu_y, burn 6 / nu_y!)
+        dt_y = 0.04 / nu_y
+        dv2, _, _, _, _ = mc_mono_sphere_msd(3000, 500, dt_y, 1.0, 1.0, 0, 0.0, 1.0, nu_y, 0.0, 1.0, 500 + idx_y, 1)
         l_jj_s += wi * yi**2 * dv2
         l_jq_s += wi * yi**2 * (yi**2 - 2.5) * dv2
         l_qq_s += wi * yi**2 * (yi**2 - 2.5)**2 * dv2
     l_net_s = l_qq_s - l_jq_s**2 / l_jj_s
     pde_lor = pde_solve_matched_wave(1.0, "sin2", True, False, False, 0.0, 1.0, 0.0, 0.0, 1.0, Ny=64, Nh=48, Ns=96)
     print(f"  Stratified Lorentz Z=1: MC L_QQ_net={l_net_s:.4f} vs PDE={pde_lor['L_QQ_net']:.4f} "
-          f"(exact 16/sqrt(pi)={16/math.sqrt(math.pi):.4f}, diff={(l_net_s - pde_lor['L_QQ_net'])/pde_lor['L_QQ_net']:+.2%})")
+          f"(exact 16/sqrt(pi)={16/math.sqrt(math.pi):.4f}, diff vs exact={(l_net_s - 16/math.sqrt(math.pi))/(16/math.sqrt(math.pi)):+.2%}, "
+          f"L_JJ={l_jj_s:.4f} vs exact {4/math.sqrt(math.pi):.4f})")
 
     gk_rows = [{
         "case": "Lorentz_Z1_stratified", "PDE_L_JJ": pde_lor["L_JJ"], "MC_L_JJ": l_jj_s,

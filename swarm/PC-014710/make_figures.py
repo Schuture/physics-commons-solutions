@@ -89,7 +89,6 @@ def fig2_hwi_gap_and_cb26():
 
 def fig3_nonsep_and_gk():
     e5 = json.load(open(os.path.join(DATA, "exp5_joint_nonsep.json")))
-    e5b = json.load(open(os.path.join(DATA, "exp5b_mirror_gap.json")))
     e6 = json.load(open(os.path.join(DATA, "exp6_mc_verify.json")))
     from ce_operator_solver import mirror_geometry_stats
     SD_sec = mirror_geometry_stats(2.87, "secular_trough")["S_D"]
@@ -102,15 +101,15 @@ def fig3_nonsep_and_gk():
         ax1.semilogx(bL, [r["ratio_joint_to_matt"] for r in rows], color=col, marker="s", ls="--", ms=4, label=f"{hm}: joint / Matthiessen")
         imp = []
         for x in rows:
-            ww = (1.0 / x["S_HWI"] - 1.0) + (1.0 / x["S_FH"] - 1.0) + (1.0 / x["S_LR_rel"] - 1.0)
+            ww = (1.0 / x["S_HWI"] - 1.0) + (1.0 / x["S_FH"] - 1.0) + (1.0 / x["S_LR_rel"] - 1.0) * (SD_sec / x["S_mir"])
             s_imp = ((x["S_mir"] + ww * SD_sec) / (1.0 + ww)) / (1.0 + ww)
             imp.append(x["S_joint"] / s_imp)
-        ax1.semilogx(bL, imp, color=col, marker="^", ls=":", ms=4.5, label=f"{hm}: joint / improved")
+        ax1.semilogx(bL, imp, color=col, marker="^", ls=":", ms=4.5, label=f"{hm}: joint / $S_{{\\rm imp}}$")
     ax1.set_yscale("log")
     ax1.axhline(1.0, color="k", lw=1, alpha=0.6)
     ax1.set_xlabel(r"$\beta_e \Lambda_c$ ($\beta_e=100$, secular mirror, $\mathcal{Q}=0.9$, $\alpha_{\rm LR}=0.5$)")
     ax1.set_ylabel("Exact joint / closure ratio")
-    ax1.set_title("Non-separability vs multiplicative, Matthiessen & improved closures")
+    ax1.set_title(r"Imposed-amplitude ($c_B=1$) non-separability vs closures")
     ax1.legend(fontsize=6.8, ncol=2)
 
     gk = e6["green_kubo_checks"]
@@ -136,29 +135,95 @@ def fig4_mirror_gap_and_eta():
     e5 = json.load(open(os.path.join(DATA, "exp5_joint_nonsep.json")))
     e5b = json.load(open(os.path.join(DATA, "exp5b_mirror_gap.json")))
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.3))
-    for lc, col, lab in [(1.0, "tab:blue", r"$\Lambda_c = 1$ (with Coulomb)"),
-                         (10.0, "tab:orange", r"$\Lambda_c = 10$ (with Coulomb)"),
-                         (100.0, "tab:red", r"$\Lambda_c = 100$ (collisionless)")]:
-        rows = [r for r in e5b["mirror_gap_closure"] if r["shape"] == "sin2" and r["Lambda_c"] == lc]
-        ax1.semilogy([r["R"] for r in rows], [r["bq_QL"] for r in rows], "o-", color=col, ms=4, label=f"QL: {lab}")
-        ax1.semilogy([r["R"] for r in rows], [r["bq_SE"] for r in rows], "s--", color=col, ms=3.5, alpha=0.65, label=f"SE: {lab}")
-    ax1.set_xlabel(r"Mirror ratio $R = B_{\max}/B_{\min}$ ($\sin^2$ profile)")
-    ax1.set_ylabel(r"$\beta_e q_\parallel / q_{\rm fs}$")
-    ax1.set_title(r"Ion-scale mirror trapping closes Yerger (2025) 90° gap")
-    ax1.legend(fontsize=7.2, ncol=2)
+    fig, axes = plt.subplots(2, 2, figsize=(11.6, 8.4))
+    ax1, ax2, ax3, ax4 = axes.ravel()
 
+    # Panel (a): Spectral-cutoff k_max*rho_e audit (Point 2)
+    ka = e5b["kmax_cutoff_audit"]
+    for cname, col, mk, ls, lab in [
+        ("uniform_C_L100", "tab:red", "o", "-", r"Uniform $R=1$, C ($\Lambda_c=100$)"),
+        ("uniform_C_L1", "tab:orange", "s", "--", r"Uniform $R=1$, C ($\Lambda_c=1$)"),
+        ("sin2_R2.57_noC", "tab:blue", "^", "-", r"Mirror $\sin^2$ $R=2.57$ (no C)"),
+        ("sin4_R2.87_noC", "tab:green", "v", "--", r"Mirror $\sin^4$ $R=2.87$ (no C)"),
+        ("sin2_R2.57_C_L100", "tab:cyan", "d", ":", r"Mirror $\sin^2$ $R=2.57$, C ($\Lambda_c=100$)"),
+    ]:
+        rows = [r for r in ka if r["case"] == cname and r["finite_QL"] and r["kmax_hwi"] is not None]
+        xs = [r["kmax_hwi"] for r in rows]
+        ys = [r["QL_over_SE"] for r in rows]
+        ax1.semilogy(xs, ys, marker=mk, color=col, ls=ls, ms=4.5, label=lab)
+        # Plot unbounded-tail (inf) point at x=70
+        r_inf = [r for r in ka if r["case"] == cname and r["kmax_hwi"] is None][0]
+        if r_inf["finite_QL"]:
+            ax1.semilogy([68.0], [r_inf["QL_over_SE"]], marker=mk, color=col, ms=5.5, mfc="none", mew=1.5)
+    ax1.axvspan(10.0, 72.0, color="gray", alpha=0.14, label=r"$k_\parallel\rho_e > \sqrt{\beta_e}=10$ (invalid disp.)")
+    ax1.axvline(41.7, color="k", ls=":", lw=1.0, alpha=0.7)
+    ax1.text(11.5, 4.1, "Uniform $R=1$ (no C):\nno finite QL solution\nfor $k_{\\max}\\rho_e < 41.7$",
+             fontsize=7.8, color="darkred", bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="darkred", alpha=0.9))
+    ax1.set_xticks([5, 10, 15, 20, 30, 40, 50, 60, 68])
+    ax1.set_xticklabels(["5", "10", "15", "20", "30", "40", "50", "60", r"$\infty$"])
+    ax1.set_xlim(3, 72)
+    ax1.set_ylim(1.2, 4800)
+    ax1.set_xlabel(r"Spectral cutoff $k_{\max}\rho_e$ ($\beta_e=100$, imposed $c_B=1$)")
+    ax1.set_ylabel(r"Ratio $q_{\rm QL} / q_{\rm SE}$")
+    ax1.set_title(r"(a) Cutoff invariance in mirrors vs uniform-$B$ tail artifact")
+    ax1.legend(fontsize=6.8, loc="upper right", framealpha=0.92)
+
+    # Panel (b): Self-consistent HWI wave amplitude c_B^sat(R) (Point 1)
+    scm = e5b["self_consistent_mirror_sweep"]
+    sc_sin2 = [r for r in scm if r["threshold_mode"] == "flux_avg" and r["shape"] == "sin2"]
+    ax2.plot([r["R"] for r in sc_sin2], [r["cB_sat_SE"] for r in sc_sin2], "o-", color="tab:blue", ms=4.5,
+             label=r"SE ($\beta_e\langle q_\parallel\rangle_V/q_{\rm fs}=2.12$)")
+    sc_ql = [r for r in sc_sin2 if r["cB_sat_QL_kmax15"] is not None]
+    ax2.plot([r["R"] for r in sc_ql], [r["cB_sat_QL_kmax15"] for r in sc_ql], "s-", color="tab:red", ms=4.5,
+             label=r"QL, $k_{\max}\rho_e=15$ (no C, $R\geq 2$)")
+    sc_qltc = [r for r in sc_sin2 if r["cB_sat_QL_kmax15_traceC"] is not None and r["R"] >= 1.2]
+    ax2.plot([r["R"] for r in sc_qltc], [r["cB_sat_QL_kmax15_traceC"] for r in sc_qltc], "^--", color="tab:orange", ms=4,
+             label=r"QL, $k_{\max}\rho_e=15$, trace C ($\Lambda_c=100$)")
+    sc_tr = [r for r in scm if r["threshold_mode"] == "trough" and r["shape"] == "sin2"]
+    ax2.plot([r["R"] for r in sc_tr], [r["cB_sat_SE"] for r in sc_tr], "d:", color="tab:purple", ms=4,
+             label=r"SE (local-trough threshold)")
+    # Mark secular sin4 R=2.87
+    sc_sec = [r for r in scm if r["threshold_mode"] == "flux_avg" and r["shape"] == "secular_trough"][0]
+    ax2.plot([2.87], [sc_sec["cB_sat_SE"]], "*", color="tab:blue", ms=10, label=rf"$\sin^4$ $R=2.87$ SE ($c_B={sc_sec['cB_sat_SE']:.3f}$)")
+    ax2.plot([2.87], [sc_sec["cB_sat_QL_kmax15"]], "*", color="tab:red", ms=10, label=rf"$\sin^4$ $R=2.87$ QL ($c_B={sc_sec['cB_sat_QL_kmax15']:.3f}$)")
+    ax2.set_yscale("log")
+    ax2.set_xlim(0.95, 3.65)
+    ax2.set_ylim(0.08, 4.0)
+    ax2.set_xlabel(r"Mirror ratio $R = B_{\max}/B_{\min}$")
+    ax2.set_ylabel(r"Self-consistent HWI amplitude $c_B^{\rm sat}$")
+    ax2.set_title(r"(b) Self-consistent HWI amplitude ($\beta_e q_{\rm sat}/q_{\rm fs}=2.12$)")
+    ax2.legend(fontsize=6.9, loc="upper right")
+
+    # Panel (c): Imposed-amplitude (c_B=1) fluxes vs R (NO unphysical collisionless R=1 point!)
+    mgc = e5b["mirror_gap_closure"]
+    for lc, col, lab in [(1.0, "tab:blue", r"$\Lambda_c = 1$ (with C)"),
+                         (10.0, "tab:orange", r"$\Lambda_c = 10$ (with C)")]:
+        rows = [r for r in mgc if r["shape"] == "sin2" and r["Lambda_c"] == lc]
+        ax3.semilogy([r["R"] for r in rows], [r["bq_QL_kmax15"] for r in rows], "o-", color=col, ms=4, label=f"QL ($k_{{\\max}}=15$): {lab}")
+        ax3.semilogy([r["R"] for r in rows], [r["bq_SE"] for r in rows], "s--", color=col, ms=3.5, alpha=0.65, label=f"SE: {lab}")
+    # Collisionless (Lambda_c=100, no C): SE for R>=1, QL (kmax=15) for R>=2.0 only (omit unphysical R=1 tail!)
+    rows_nc = [r for r in mgc if r["shape"] == "sin2" and r["Lambda_c"] == 100.0]
+    ax3.semilogy([r["R"] for r in rows_nc], [r["bq_SE"] for r in rows_nc], "s--", color="tab:red", ms=3.8, alpha=0.75, label="SE: collisionless (imposed $c_B=1$)")
+    rows_nc_q = [r for r in rows_nc if r["bq_QL_kmax15"] is not None]
+    ax3.semilogy([r["R"] for r in rows_nc_q], [r["bq_QL_kmax15"] for r in rows_nc_q], "o-", color="tab:red", ms=4.5, label=r"QL ($k_{\max}=15$): collisionless ($R\geq 2$)")
+    ax3.axhline(2.1215, color="k", ls=":", lw=1.1, label=r"Uniform HWI threshold $q_{\rm crit}^*=2.12$")
+    ax3.set_xlabel(r"Mirror ratio $R = B_{\max}/B_{\min}$ ($\sin^2$ profile)")
+    ax3.set_ylabel(r"Imposed-amplitude $\beta_e q_\parallel / q_{\rm fs}$ ($c_B=1$)")
+    ax3.set_title(r"(c) Imposed-amplitude ($c_B=1$) flux (not saturated flux)")
+    ax3.legend(fontsize=6.7, ncol=1, loc="upper right")
+
+    # Panel (d): Dupree broadening failure as eta_HWI -> 0
     eta = e5["eta_audit_gfloor_1e6"]
     ev = [r["eta_HWI"] for r in eta]
-    ax2.loglog(ev, [r["bq_no_C"] for r in eta], "o-", color="tab:red", label=r"Dupree QL$_b$, no Coulomb ($\Gamma_{\min}=10^{-6}$)")
-    ax2.loglog(ev, [r["bq_with_C"] for r in eta], "s--", color="tab:blue", label=r"Dupree QL$_b$ + Coulomb ($\beta_e\Lambda_c=30$)")
+    ax4.loglog(ev, [r["bq_no_C"] for r in eta], "o-", color="tab:red", label=r"Dupree QL$_b$, no Coulomb ($\Gamma_{\min}=10^{-6}$)")
+    ax4.loglog(ev, [r["bq_with_C"] for r in eta], "s--", color="tab:blue", label=r"Dupree QL$_b$ + Coulomb ($\beta_e\Lambda_c=30$)")
     ev_ref = np.logspace(-4, -0.3, 40)
-    ax2.loglog(ev_ref, 0.55 * ev_ref**(-0.27), "k:", lw=1.2, label=r"$\propto \eta_{\rm HWI}^{-0.27}$ guide")
-    ax2.axhline(1.935, color="tab:green", ls="-.", lw=1, label=r"SE floor ($\beta_e\Lambda_c=30$)")
-    ax2.set_xlabel(r"$\eta_{\rm HWI} = \beta_e \rho_e / L_T$")
-    ax2.set_ylabel(r"$\beta_e q_\parallel / q_{\rm fs}$")
-    ax2.set_title(r"Dupree broadening fails as $\eta_{\rm HWI} \to 0$ (ICM $\sim 10^{-13}$)")
-    ax2.legend(fontsize=7.5)
+    ax4.loglog(ev_ref, 0.55 * ev_ref**(-0.27), "k:", lw=1.2, label=r"$\propto \eta_{\rm HWI}^{-0.27}$ guide")
+    ax4.axhline(1.935, color="tab:green", ls="-.", lw=1, label=r"SE floor ($\beta_e\Lambda_c=30$)")
+    ax4.set_xlabel(r"$\eta_{\rm HWI} = \beta_e \rho_e / L_T$")
+    ax4.set_ylabel(r"$\beta_e q_\parallel / q_{\rm fs}$")
+    ax4.set_title(r"(d) Dupree broadening fails as $\eta_{\rm HWI} \to 0$ (ICM $\sim 10^{-13}$)")
+    ax4.legend(fontsize=7.3)
 
     fig.tight_layout()
     fig.savefig(os.path.join(FIGS, "fig4_mirror_gap_and_eta.png"), dpi=150)

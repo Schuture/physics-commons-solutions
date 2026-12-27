@@ -30,7 +30,8 @@ import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 from scipy.special import erf
-from dataclasses import dataclass, asdict
+from scipy.optimize import brentq
+from dataclasses import dataclass, asdict, replace
 from typing import Dict, List, Literal, Optional, Tuple
 
 
@@ -262,6 +263,79 @@ def yerger_wn(k: np.ndarray, n: int) -> np.ndarray:
     return np.zeros_like(k)
 
 
+def _solve_cold_whistler_roots(vpar: np.ndarray, a: float, inv_b: float, n: int) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    Vectorized real roots of the cold-plasma whistler cyclotron resonance (Yerger Eq. 69):
+        a k^2 / (1 + inv_b * k^2) - vpar * k + n = 0   (n in {-1, +1})
+    Equivalently: (-vpar * inv_b) k^3 + (a + n * inv_b) k^2 - vpar k + n = 0.
+    Returns (roots, valid_mask) each of shape (3, *vpar.shape).
+    """
+    vp = np.asarray(vpar, dtype=np.float64)
+    shape = vp.shape
+    vp_f = vp.ravel()
+    M = len(vp_f)
+    roots = np.full((3, M), -1.0, dtype=np.float64)
+    valid = np.zeros((3, M), dtype=bool)
+
+    c3 = -vp_f * inv_b
+    c2 = np.full(M, a + n * inv_b, dtype=np.float64)
+    c1 = -vp_f
+    c0 = np.full(M, float(n), dtype=np.float64)
+
+    # Handle |c3| < 1e-14 (vpar ~ 0): quadratic c2 k^2 + c1 k + c0 = 0
+    small = np.abs(c3) < 1e-14
+    if np.any(small):
+        c2s, c1s, c0s = c2[small], c1[small], c0[small]
+        disc = c1s * c1s - 4.0 * c2s * c0s
+        ok = (np.abs(c2s) > 1e-14) & (disc > 0.0)
+        sd = np.sqrt(np.maximum(disc, 0.0))
+        idx_s = np.where(small)[0]
+        r0 = np.where(ok, (-c1s - sd) / np.where(np.abs(c2s) > 1e-14, 2.0 * c2s, 1.0), -1.0)
+        r1 = np.where(ok, (-c1s + sd) / np.where(np.abs(c2s) > 1e-14, 2.0 * c2s, 1.0), -1.0)
+        roots[0, idx_s] = r0; valid[0, idx_s] = ok & (r0 > 0.0)
+        roots[1, idx_s] = r1; valid[1, idx_s] = ok & (r1 > 0.0)
+
+    # Cubic: k^3 + B k^2 + C k + D = 0
+    cub = ~small
+    if np.any(cub):
+        idx_c = np.where(cub)[0]
+        B = c2[cub] / c3[cub]
+        C = c1[cub] / c3[cub]
+        D = c0[cub] / c3[cub]
+        p = C - B * B / 3.0
+        q = 2.0 * B**3 / 27.0 - B * C / 3.0 + D
+        Delta = 0.25 * q * q + (p / 3.0)**3
+        shift = -B / 3.0
+
+        # Case 1: Delta >= 0 -> 1 real root
+        one = Delta >= 0.0
+        if np.any(one):
+            sd = np.sqrt(np.maximum(Delta[one], 0.0))
+            u = np.cbrt(-0.5 * q[one] + sd)
+            v = np.cbrt(-0.5 * q[one] - sd)
+            r0 = u + v + shift[one]
+            ii = idx_c[one]
+            roots[0, ii] = r0
+            valid[0, ii] = r0 > 0.0
+
+        # Case 2: Delta < 0 -> 3 distinct real roots (trigonometric form)
+        three = ~one
+        if np.any(three):
+            pt = p[three]
+            qt = q[three]
+            st = shift[three]
+            rmag = 2.0 * np.sqrt(np.maximum(-pt / 3.0, 0.0))
+            arg = np.clip(3.0 * qt / (pt * np.maximum(rmag, 1e-30)), -1.0, 1.0)
+            phi = np.arccos(arg) / 3.0
+            ii = idx_c[three]
+            for m in range(3):
+                rm = rmag * np.cos(phi - 2.0 * np.pi * m / 3.0) + st
+                roots[m, ii] = rm
+                valid[m, ii] = rm > 0.0
+
+    return roots.reshape((3,) + shape), valid.reshape((3,) + shape)
+
+
 def nu_hat_hwi(
     y: np.ndarray,
     xi: np.ndarray,
@@ -271,6 +345,8 @@ def nu_hat_hwi(
     eta_HWI: float = 0.16,
     c_B: float = 1.0,
     broad_factor: float = 1.0,
+    kmax_hwi: Optional[float] = None,
+    cold_dispersion: bool = False,
 ) -> np.ndarray:
     """
     Normalized HWI scattering rate nu_hat(y, xi) such that:
@@ -279,12 +355,14 @@ def nu_hat_hwi(
 
     Modes:
       'QL':       Exact Yerger et al. (2025) Eq. (64c-d) delta-function resonance
-                  with Eq. (40) dispersion omega/Omega_e = (alpha_w / beta_e) k^2.
+                  with Eq. (40) dispersion omega/Omega_e = (alpha_w / beta_e) k^2
+                  (or cold-plasma Eq. 69 dispersion when cold_dispersion=True).
+                  Optional spectral cutoff k_|| rho_e <= kmax_hwi.
       'QL_broad': Resonance-broadened Lorentzian delta_Gamma(Delta) with Dupree-like
                   width Gamma = broad_factor * k * (c_B * eta_HWI)^{1/2} (evaluated by quadrature).
-      'SE':       Yerger et al. (2025) Eq. (73) semi-empirical floor:
-                  nu_SE / Omega_e = max[nu_QL / Omega_e, 0.5 * eta_HWI]
-                  => nu_hat_SE = max[nu_hat_QL, 0.5 / c_B].
+      'SE':       Yerger et al. (2025) Eq. (73) semi-empirical floor scaled with wave energy:
+                  nu_SE / Omega_e = (<delta B_w^2>/B_loc^2) * max[nu_hat_QL, 0.5]
+                  (identical to 0.5 * eta_HWI at c_B = 1 and vanishing cleanly as c_B -> 0).
       'Drake21':  Drake et al. (2021) / Yerger Eq. (75): isotropic 0.1 * y^{4/3}.
     """
     y_arr = np.asarray(y, dtype=np.float64)[:, None]   # (Ny, 1)
@@ -299,38 +377,69 @@ def nu_hat_hwi(
 
     if mode in ("QL", "SE"):
         nu_hat = np.zeros_like(vpar)
-        for n in (-1, 0, 1):
-            if n == 0:
-                # a k^2 - vpar k = 0 => k = vpar / a > 0; |dDelta/dk| = |vpar|
-                pos = vpar > 1e-12
-                k0 = np.where(pos, vpar / a, 0.0)
-                w0 = yerger_wn(k0, 0)
-                # Regularize |vpar| -> 0 numerically only to avoid inf * 0; physically TTD J_1^2 ~ k^2
-                # Wait: in Yerger Eq. (64c) exact formula has 1/|vpar|; note as k0 -> 0+,
-                # the actual n=0 wave coupling has a cutoff at k_min ~ 1/(L_x/rho_e) ~ 1e-2 (or box/field).
-                # Cap at vpar >= 1e-4 to avoid division by zero while exposing the true gap on vpar <= 0!
-                denom = np.maximum(np.abs(vpar), 1e-4)
-                nu_hat += np.where(pos, 2.0 * np.pi * w0 / denom, 0.0)
-            else:
-                # a k^2 - vpar k + n = 0
-                disc = vpar**2 - 4.0 * a * n
-                ok = disc > 0.0
-                sd = np.sqrt(np.maximum(disc, 0.0))
-                for sgn in (-1.0, 1.0):
-                    kr = np.where(ok, (vpar + sgn * sd) / (2.0 * a), -1.0)
-                    valid = ok & (kr > 0.0)
-                    jac = np.maximum(np.abs(2.0 * a * kr - vpar), 1e-12)
-                    nu_hat += np.where(valid, 2.0 * np.pi * yerger_wn(np.maximum(kr, 0.0), n) / jac, 0.0)
+        if not cold_dispersion:
+            for n in (-1, 0, 1):
+                if n == 0:
+                    # a k^2 - vpar k = 0 => k = vpar / a > 0; |dDelta/dk| = |vpar|
+                    pos = vpar > 1e-12
+                    k0 = np.where(pos, vpar / a, 0.0)
+                    if kmax_hwi is not None:
+                        pos = pos & (k0 <= kmax_hwi)
+                    w0 = yerger_wn(k0, 0)
+                    denom = np.maximum(np.abs(vpar), 1e-4)
+                    nu_hat += np.where(pos, 2.0 * np.pi * w0 / denom, 0.0)
+                else:
+                    # a k^2 - vpar k + n = 0
+                    disc = vpar**2 - 4.0 * a * n
+                    ok = disc > 0.0
+                    sd = np.sqrt(np.maximum(disc, 0.0))
+                    for sgn in (-1.0, 1.0):
+                        kr = np.where(ok, (vpar + sgn * sd) / (2.0 * a), -1.0)
+                        valid = ok & (kr > 0.0)
+                        if kmax_hwi is not None:
+                            valid = valid & (kr <= kmax_hwi)
+                        jac = np.maximum(np.abs(2.0 * a * kr - vpar), 1e-12)
+                        nu_hat += np.where(valid, 2.0 * np.pi * yerger_wn(np.maximum(kr, 0.0), n) / jac, 0.0)
+        else:
+            # Cold-plasma dispersion omega/Omega_e = (a k^2) / (1 + k^2 / beta_e) < alpha_w < 1
+            inv_b = 1.0 / beta_e
+            # n = 0: a k / (1 + inv_b k^2) = vpar => (vpar*inv_b) k^2 - a k + vpar = 0
+            pos = vpar > 1e-12
+            disc0 = a * a - 4.0 * vpar * vpar * inv_b
+            ok0 = pos & (disc0 > 0.0)
+            sd0 = np.sqrt(np.maximum(disc0, 0.0))
+            for sgn in (-1.0, 1.0):
+                kr = np.where(ok0, (a + sgn * sd0) / np.where(ok0, 2.0 * vpar * inv_b, 1.0), -1.0)
+                valid = ok0 & (kr > 0.0)
+                if kmax_hwi is not None:
+                    valid = valid & (kr <= kmax_hwi)
+                kr_pos = np.maximum(kr, 0.0)
+                dw = 2.0 * a * kr_pos / (1.0 + inv_b * kr_pos**2)**2
+                jac = np.maximum(np.abs(dw - vpar), 1e-4)
+                nu_hat += np.where(valid, 2.0 * np.pi * yerger_wn(kr_pos, 0) / jac, 0.0)
+            # n = -1, +1
+            for n in (-1, 1):
+                roots, valid_r = _solve_cold_whistler_roots(vpar, a, inv_b, n)
+                for m in range(3):
+                    kr = roots[m]
+                    valid = valid_r[m]
+                    if kmax_hwi is not None:
+                        valid = valid & (kr <= kmax_hwi)
+                    kr_pos = np.maximum(kr, 0.0)
+                    dw = 2.0 * a * kr_pos / (1.0 + inv_b * kr_pos**2)**2
+                    jac = np.maximum(np.abs(dw - vpar), 1e-12)
+                    nu_hat += np.where(valid, 2.0 * np.pi * yerger_wn(kr_pos, n) / jac, 0.0)
         if mode == "SE":
-            nu_hat = np.maximum(nu_hat, 0.5 / c_B)
+            nu_hat = np.maximum(nu_hat, 0.5)
         return nu_hat
 
     elif mode == "QL_broad":
-        # Quadrature over log-spaced k in [1e-3, 12.0] with Lorentzian resonance broadening
+        # Quadrature over log-spaced k in [1e-3, k_hi] with Lorentzian resonance broadening
         # Gamma(k) = broad_factor * k * sqrt(dB^2/B^2) (Dupree ballistic trapping width k * dv_|| / v_th)
         amp = np.sqrt(c_B * eta_HWI)
         nk = 128
-        logk = np.linspace(np.log(1e-3), np.log(12.0), nk)
+        k_hi = 12.0 if kmax_hwi is None else min(12.0, float(kmax_hwi))
+        logk = np.linspace(np.log(1e-3), np.log(k_hi), nk)
         k = np.exp(logk)
         dk = np.gradient(logk) * k
         # Flatten vpar for vectorized evaluation in chunks to keep RAM tiny
@@ -455,6 +564,8 @@ class OperatorConfig:
     alpha_w: float = 0.23      # v_w = alpha_w * v_the / beta_e
     eta_HWI: float = 0.16      # beta_e * rho_e / L_T (for QL_broad / SE / trapped cutoff)
     broad_factor: float = 1.0
+    kmax_hwi: Optional[float] = None  # optional spectral cutoff k_|| rho_e <= kmax_hwi
+    cold_dispersion: bool = False     # if True, use cold-plasma Eq. (69) dispersion
     include_wave_advection: bool = True
 
     # Pressure-anisotropy oblique electron firehose
@@ -609,7 +720,7 @@ def solve_ce_2d(cfg: OperatorConfig, return_fields: bool = False) -> Dict:
 
             nu_loc = nu_c[:, None] * np.ones((1, M))
             # HWI contribution
-            if cfg.hwi_mode != "none":
+            if cfg.hwi_mode != "none" and cfg.c_B > 0.0:
                 beta_loc = cfg.beta_e / bs**2
                 eta_loc = cfg.eta_HWI / bs**3
                 amp_hwi = pref_wave * cfg.c_B * cfg.beta_e / bs**2
@@ -620,6 +731,8 @@ def solve_ce_2d(cfg: OperatorConfig, return_fields: bool = False) -> Dict:
                     eta_HWI=eta_loc,
                     c_B=cfg.c_B,
                     broad_factor=cfg.broad_factor,
+                    kmax_hwi=cfg.kmax_hwi,
+                    cold_dispersion=cfg.cold_dispersion,
                 )
                 nu_hwi_loc = amp_hwi * nh_hwi
                 nu_loc += nu_hwi_loc
@@ -749,12 +862,13 @@ def solve_ce_2d(cfg: OperatorConfig, return_fields: bool = False) -> Dict:
                         nu_0 += nu_D_ei_norm(np.array([yi]), cfg.Z)[0]
                         if cfg.include_Cee_energy or cfg.include_Cee_field:
                             nu_0 += nu_D_ee_norm(np.array([yi]))[0]
-                    if cfg.hwi_mode != "none":
+                    if cfg.hwi_mode != "none" and cfg.c_B > 0.0:
                         amp_hwi = pref_wave * cfg.c_B * cfg.beta_e
                         nu_0 += amp_hwi * nu_hat_hwi(
                             np.array([yi]), np.array([0.0]), cfg.beta_e,
                             mode=cfg.hwi_mode, alpha_w=cfg.alpha_w,
-                            eta_HWI=cfg.eta_HWI, c_B=cfg.c_B, broad_factor=cfg.broad_factor
+                            eta_HWI=cfg.eta_HWI, c_B=cfg.c_B, broad_factor=cfg.broad_factor,
+                            kmax_hwi=cfg.kmax_hwi, cold_dispersion=cfg.cold_dispersion,
                         )[0, 0]
                     if cfg.Q_firehose > 0.0:
                         nu_fh_base = 0.5 * cfg.c_FH * cfg.beta_e * cfg.Q_firehose * vth_over_nu0L
@@ -941,6 +1055,145 @@ def solve_ce_2d(cfg: OperatorConfig, return_fields: bool = False) -> Dict:
         out["y_vol"] = y_vol
         out["dxi"] = dxi_cen
     return out
+
+
+def solve_self_consistent_hwi(
+    cfg: OperatorConfig,
+    q_crit_beta: Optional[float] = None,
+    threshold_mode: Literal["flux_avg", "trough"] = "flux_avg",
+    rtol: float = 1e-4,
+    max_cB: float = 1e3,
+) -> Dict:
+    """
+    Solve for the self-consistent HWI wave amplitude c_B >= 0 satisfying a heat-flux
+    marginal-stability threshold (Yerger et al. 2025 Sec. 6.5):
+      - threshold_mode == 'flux_avg': beta_e * <q_||>_V / q_fs <= q_crit_beta
+      - threshold_mode == 'trough':   beta_{e,min} * q_{||,min} / q_fs = <1/b>_s * beta_e * <q_||>_V / q_fs <= q_crit_beta
+    If the HWI-free heat flux (c_B = 0) is already at or below threshold, HWI is
+    quenched (c_B_sat = 0) and the HWI-free solution is returned. Otherwise, c_B_sat > 0
+    is found so that the threshold holds with equality.
+
+    When q_crit_beta is None, it defaults to the uniform-field collisionless SE flux
+    at c_B = 1 for the same (beta_e, alpha_w, kmax_hwi, cold_dispersion), ~2.12155.
+    """
+    if q_crit_beta is None:
+        r_ref = solve_ce_2d(replace(
+            cfg, R_mirror=1.0, Ns=1, hwi_mode="SE", c_B=1.0,
+            include_Coulomb=False, Q_firehose=0.0, alpha_LR=0.0,
+        ))
+        q_crit_beta = float(r_ref["beta_q_over_qfs"])
+
+    # Determine target flux-tube-averaged beta_e * <q_||>_V / q_fs
+    if threshold_mode == "trough" and cfg.R_mirror > 1.0 + 1e-12:
+        s_grid = (np.arange(cfg.Ns) + 0.5) / cfg.Ns
+        inv_b_avg = float(np.mean(1.0 / mirror_profile(s_grid, cfg.R_mirror, cfg.mirror_shape)))
+        target_bq = q_crit_beta / inv_b_avg
+    else:
+        target_bq = q_crit_beta
+
+    # Purely collisionless HWI-only limit (no Coulomb, no FH, no LR): exact 1/c_B scaling!
+    pure_hwi = (not cfg.include_Coulomb) and (cfg.Q_firehose <= 0.0) and (cfg.alpha_LR <= 0.0)
+    if pure_hwi:
+        try:
+            r1 = solve_ce_2d(replace(cfg, c_B=1.0))
+            if r1["rel_residual"] > 1e-6 or not np.isfinite(r1["beta_q_over_qfs"]):
+                raise RuntimeError("singular or ill-conditioned operator")
+        except Exception as e:
+            return {
+                "hwi_active": True,
+                "converged": False,
+                "error": str(e),
+                "c_B_sat": float("nan"),
+                "q_crit_beta": float(q_crit_beta),
+                "target_bq": float(target_bq),
+                "threshold_mode": threshold_mode,
+                "bq_no_hwi": float("inf"),
+                "bq_sat": float("nan"),
+                "S_kappa_sat": float("nan"),
+            }
+        denom = target_bq - r1["beta_q_adv_over_qfs"]
+        if denom <= 0.0 or r1["beta_q_diff_over_qfs"] <= 0.0:
+            return {
+                "hwi_active": True,
+                "converged": False,
+                "error": "advection alone exceeds threshold",
+                "c_B_sat": float("nan"),
+                "q_crit_beta": float(q_crit_beta),
+                "target_bq": float(target_bq),
+                "threshold_mode": threshold_mode,
+                "bq_no_hwi": float("inf"),
+                "bq_sat": float("nan"),
+                "S_kappa_sat": float("nan"),
+            }
+        cB_sat = float(r1["beta_q_diff_over_qfs"] / denom)
+        rsat = solve_ce_2d(replace(cfg, c_B=cB_sat))
+        return {
+            "hwi_active": True,
+            "converged": True,
+            "c_B_sat": cB_sat,
+            "q_crit_beta": float(q_crit_beta),
+            "target_bq": float(target_bq),
+            "threshold_mode": threshold_mode,
+            "bq_no_hwi": float("inf"),
+            "bq_sat": float(rsat["beta_q_over_qfs"]),
+            "bq_adv_sat": float(rsat["beta_q_adv_over_qfs"]),
+            "S_kappa_sat": float(rsat["S_kappa_SH"]),
+            "rel_residual": float(rsat["rel_residual"]),
+        }
+
+    # General case with background scattering (Coulomb / firehose / lion roars)
+    r0 = solve_ce_2d(replace(cfg, hwi_mode="none", c_B=0.0))
+    bq0 = float(r0["beta_q_over_qfs"])
+    if bq0 <= target_bq:
+        return {
+            "hwi_active": False,
+            "converged": True,
+            "c_B_sat": 0.0,
+            "q_crit_beta": float(q_crit_beta),
+            "target_bq": float(target_bq),
+            "threshold_mode": threshold_mode,
+            "bq_no_hwi": bq0,
+            "bq_sat": bq0,
+            "bq_adv_sat": 0.0,
+            "S_kappa_sat": float(r0["S_kappa_SH"]),
+            "rel_residual": float(r0["rel_residual"]),
+        }
+
+    def residual(cB: float) -> float:
+        r = solve_ce_2d(replace(cfg, c_B=cB))
+        return float(r["beta_q_over_qfs"]) - target_bq
+
+    hi = 0.05
+    while residual(hi) > 0.0:
+        hi *= 2.0
+        if hi > max_cB:
+            return {
+                "hwi_active": True,
+                "converged": False,
+                "error": f"c_B exceeded max_cB={max_cB}",
+                "c_B_sat": float("nan"),
+                "q_crit_beta": float(q_crit_beta),
+                "target_bq": float(target_bq),
+                "threshold_mode": threshold_mode,
+                "bq_no_hwi": bq0,
+                "bq_sat": float("nan"),
+                "S_kappa_sat": float("nan"),
+            }
+    cB_sat = float(brentq(residual, 1e-7, hi, rtol=rtol))
+    rsat = solve_ce_2d(replace(cfg, c_B=cB_sat))
+    return {
+        "hwi_active": True,
+        "converged": True,
+        "c_B_sat": cB_sat,
+        "q_crit_beta": float(q_crit_beta),
+        "target_bq": float(target_bq),
+        "threshold_mode": threshold_mode,
+        "bq_no_hwi": bq0,
+        "bq_sat": float(rsat["beta_q_over_qfs"]),
+        "bq_adv_sat": float(rsat["beta_q_adv_over_qfs"]),
+        "S_kappa_sat": float(rsat["S_kappa_SH"]),
+        "rel_residual": float(rsat["rel_residual"]),
+    }
 
 
 # ---------------------------------------------------------------------------

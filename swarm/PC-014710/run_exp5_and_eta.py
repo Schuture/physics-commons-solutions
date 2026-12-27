@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
-Standalone cached runner for Exp 5 (180 full 5-mechanism runs, trough-localization
-ablation, joint convergence table, and gfloor=1e-6 Dupree broadening audit).
-Produces data/exp5_joint_nonsep.json identically to the paper calculations.
+Standalone cached runner for Exp 5 (180 imposed-amplitude c_B=1 full 5-mechanism runs,
+trough-localization ablation, joint convergence table, and gfloor=1e-6 Dupree broadening
+audit). Produces data/exp5_joint_nonsep.json. (Self-consistent HWI marginal-stability
+runs solving for c_B^sat are in exp5b_mirror_gap.py.)
 """
 from __future__ import annotations
 import json, os, time
@@ -38,10 +39,10 @@ def main():
     orig_fn = cos.nu_hat_hwi
     eta_audit = []
     for eta in [1e-4, 1e-3, 1e-2, 0.04, 0.16, 0.5]:
-        def _wrap(y, xi, beta_e, mode="QL_broad", alpha_w=0.23, eta_HWI=0.16, c_B=1.0, broad_factor=1.0):
+        def _wrap(y, xi, beta_e, mode="QL_broad", alpha_w=0.23, eta_HWI=0.16, c_B=1.0, broad_factor=1.0, kmax_hwi=None, cold_dispersion=False):
             if mode == "QL_broad":
                 return ql_broad_nofloor(y, xi, beta_e, eta_HWI, gfloor=1e-6)
-            return orig_fn(y, xi, beta_e, mode, alpha_w, eta_HWI, c_B, broad_factor)
+            return orig_fn(y, xi, beta_e, mode, alpha_w, eta_HWI, c_B, broad_factor, kmax_hwi=kmax_hwi, cold_dispersion=cold_dispersion)
         cos.nu_hat_hwi = _wrap
         r_c = cos.solve_ce_2d(cos.OperatorConfig(Ny=64, Nxi_half=96, Z=1.0, beta_e=100.0, Lambda_c=0.3, hwi_mode="QL_broad", eta_HWI=eta))
         r_nc = cos.solve_ce_2d(cos.OperatorConfig(Ny=64, Nxi_half=96, Z=1.0, beta_e=100.0, Lambda_c=0.3, hwi_mode="QL_broad", eta_HWI=eta, include_Coulomb=False))
