@@ -34,9 +34,12 @@
   },
   "Lin25": {
     "source": "https://arxiv.org/html/2411.06349v2",
-    "location": "Table I, Table S I (unadjusted form-factor columns), Eqs. (S43)-(S45) and following text, Table S V. Shifts at finite spacing.",
+    "location": "Table 1, Tables S I-S II (unadjusted form-factor and continuum columns), Table S IV, Eqs. (S43)-(S45) and following text, Table S V. Shifts at finite spacing. C7_connected uses Iwasaki ensembles 48I and 32IcH; C7_disconnected_64I uses Iwasaki ensemble 64I.",
     "24D_a_inverse_GeV": [1.023, 0.002],
     "24D_mpi_MeV": [142.6, 0.3],
+    "48I_a_inverse_GeV": [1.731, 0.003],
+    "32IcH_a_inverse_GeV": [1.785, 0.005],
+    "64I_a_inverse_GeV": [2.355, 0.005],
     "tff_in_1e-3_GeV^-1": {
       "24D_SO3": [4.1, 0.7, 283.0, 1.6],
       "24D_SO4": [4.1, 0.7, 284.6, 1.7],
@@ -52,12 +55,33 @@
     "C7_total": [-1.38, 0.13]
   },
   "Lin26": {
-    "source": "https://arxiv.org/html/2608.31024v1#S0.SS0.SSS0.Px3",
-    "location": "24D, Eq. (12), text before Eq. (17) and Table I. The IS entries are already rescaled to 135 MeV.",
-    "24D_simulated_mpi_MeV": [143.1, 0.3],
+    "source": "https://arxiv.org/html/2608.31024v1#S0.T1",
+    "location": "Table 1 (24D, 32Dfine, and linear-in-a^2 continuum columns), Eq. (12), text before Eq. (17), and SM Eq. (S1). All IS entries are rescaled to 135 MeV.",
     "iso_mpi_GeV": 0.135,
-    "24D_IS_connected_pct": [0.36, 0.16],
-    "24D_IS_disconnected_pct": [-0.14, 0.20]
+    "24D_a_inverse_GeV": [1.023, 0.002],
+    "32Dfine_a_inverse_GeV": [1.378, 0.005],
+    "24D_simulated_mpi_MeV": [143.1, 0.3],
+    "32Dfine_simulated_mpi_MeV": [142.9, 0.7],
+    "table1_IS_pct": {
+      "continuum": {
+        "connected": [0.25, 0.46],
+        "disconnected": [0.25, 0.73]
+      },
+      "32Dfine": {
+        "connected": [0.31, 0.19],
+        "disconnected": [0.04, 0.31]
+      },
+      "24D": {
+        "connected": [0.36, 0.16],
+        "disconnected": [-0.14, 0.20]
+      }
+    },
+    "SM_EqS1_IS_width_eV": {
+      "ABJ": [7.743, 0.016],
+      "24D": [7.78, 0.04],
+      "32Dfine": [7.80, 0.06],
+      "continuum": [7.82, 0.13]
+    }
   },
   "Su26": {
     "source": "https://arxiv.org/html/2607.27868v1#S4",

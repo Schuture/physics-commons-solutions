@@ -6,9 +6,9 @@
 * [Mainz 2019, Sec. IV.4.3](https://arxiv.org/html/1903.09471#S4.SS4.SSS3) gives **−1.0(5) × 10⁻¹¹** from a mass fit without a continuum extrapolation of the disconnected shift. It assigns 50% uncertainty. The illustrative mean −1.29(18) × 10⁻¹¹ mixes one continuum-extrapolated and one non-extrapolated input.
 * [Lin et al., Eqs. (S43)–(S44)](https://arxiv.org/html/2411.06349v2) find positive shifts at finite spacing, including +1.59(10) × 10⁻¹¹ on 64I.
 
-Section 1 separates the physical-basis isospin check from ETMC’s twisted-mass implementation. Section 2 compares the two decay observables on 24ID and 24D. Section 5.2 gives the 135 MeV chiral comparison, including the assumptions behind the nominal 5.79σ tension.
+Section 1 separates the physical-basis isospin check from ETMC's twisted-mass implementation. Section 2 compares the two decay observables on 24ID and 24D. Section 5.2 gives the 135 MeV chiral comparison across all three columns (continuum, 32Dfine, and 24D) of Table 1 of arXiv:2608.31024, taking the continuum comparison (+1.83σ) as the main result alongside the finite-spacing 32Dfine (+4.30σ) and 24D (+5.79σ) figures and explaining the discretization-effect caveat.
 
-The [issue text](issue.md), [result](result.json) and [reply to the reviewers](RESPONSE.md) summarize the revision. The [report](report.md) maps the results to the numerical records and source papers.
+The [issue summary](issue.md), [result](result.json) and [report](report.md) summarize the revision and map the results to the numerical records and source papers.
 
 ## Reproduce from the supplied data
 
@@ -18,7 +18,7 @@ The [input register](data/published_inputs.json) gives the published values, uni
 python3 code/validate_revision.py
 ```
 
-This uses only the standard library. It recomputes the input arithmetic, the two linear fits, the 24ID and 24D ratios and the four 135 MeV comparisons. It also checks the stored charged and neutral components, the integral identities and the radial sums.
+This uses only the standard library. It recomputes the input arithmetic, all five BMW continuum sensitivity refits and the Mainz mass fit, the 24ID/24D, ETMC and C24P29 ratios, the vector-mixing on-shell ratio, the WP25 baseline illustration, and the 135 MeV comparisons across the continuum, 32Dfine and 24D columns of Table 1 of arXiv:2608.31024 (including the linear-a² and SM Eq. (S1) consistency checks). It also checks the stored charged and neutral components, the integral identities, the radial sums and package metadata.
 
 For a full regeneration, install NumPy, SciPy and SymPy in your Python environment and run
 

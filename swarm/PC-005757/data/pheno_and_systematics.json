@@ -223,10 +223,275 @@
     "c7w_mass_GeV": 0.135,
     "K0": 0.025330295910584444,
     "relative_mass_squared_factor_24D": 0.8899964400142399,
+    "relative_mass_squared_factor_32Dfine": 0.8924894260203396,
     "c7w_factor_pct_per_1e-3_GeV^-2": 1.534920876457417,
-    "reference": "arXiv:2608.31024 Table I, 24D IS terms already rescaled to 135 MeV. Total reconstructed with zero covariance and error rounded to 0.26 percentage points.",
-    "reference_total_unrounded_error_pct": 0.25612496949731395,
-    "interpretation": "Signed differences over quadrature errors. No shared-data, higher-order or additional lattice systematics included. Separate pieces require extra assumptions.",
+    "headline_column": "continuum",
+    "reference": "arXiv:2608.31024v1 Table 1 (continuum, 32Dfine, and 24D IS terms already rescaled to 135 MeV). Totals reconstructed at zero covariance with errors rounded to 2 decimal places (unrounded errors also recorded).",
+    "reference_totals_by_column": {
+      "continuum": {
+        "sum_pct": 0.5,
+        "rounded_error_pct": 0.86,
+        "unrounded_error_pct": 0.8628441342444184
+      },
+      "32Dfine": {
+        "sum_pct": 0.35,
+        "rounded_error_pct": 0.36,
+        "unrounded_error_pct": 0.36359317925395684
+      },
+      "24D": {
+        "sum_pct": 0.22,
+        "rounded_error_pct": 0.26,
+        "unrounded_error_pct": 0.25612496949731395
+      }
+    },
+    "reference_total_unrounded_error_pct": 0.8628441342444184,
+    "linear_a2_extrapolation_check": {
+      "w_24D": -1.2278088355204106,
+      "w_32Dfine": 2.2278088355204106,
+      "connected": [
+        0.24860955822397945,
+        0.46664916675344253
+      ],
+      "disconnected": [
+        0.26100559039367394,
+        0.7329785717303278
+      ],
+      "total_from_ensemble_sums": [
+        0.5096151486176534,
+        0.8689183111475517
+      ],
+      "sigma_lin25_tot_vs_extrap_sums": 1.8042759763898806
+    },
+    "SM_EqS1_width_crosscheck": {
+      "continuum": {
+        "width_eV": [
+          7.82,
+          0.13
+        ],
+        "implied_dK_IS_pct": [
+          0.4972232984631277,
+          0.8330855442526225
+        ],
+        "sigma_lin25_tot": 1.8922188516438228
+      },
+      "32Dfine": {
+        "width_eV": [
+          7.8,
+          0.06
+        ],
+        "implied_dK_IS_pct": [
+          0.36807438977140317,
+          0.37341682280255606
+        ],
+        "sigma_lin25_tot": 4.133613064328616
+      },
+      "24D": {
+        "width_eV": [
+          7.78,
+          0.04
+        ],
+        "implied_dK_IS_pct": [
+          0.23892548107968437,
+          0.23673386000030172
+        ],
+        "sigma_lin25_tot": 6.06976131906886
+      }
+    },
+    "interpretation": "Main comparison uses the continuum column of Table 1 (+1.83 sigma for Lin 2025 total, -0.83 sigma for Mainz 2019). The larger 32Dfine (+4.30 sigma) and 24D (+5.79 sigma) differences rely on assuming discretization effects between coarse DSDR ensembles and finer Iwasaki ensembles (plus unquantified chiral/FV/excited-state systematics in C7) are small. Separate pieces require extra assumptions.",
+    "c7w_2608_checks_by_column": {
+      "continuum": {
+        "conn_lin25": {
+          "C7_in_1e-3_GeV^-2": [
+            -0.61,
+            0.11
+          ],
+          "pred_pct": [
+            0.9363017346390243,
+            0.16884129641031587
+          ],
+          "meas_2608_pct": [
+            0.25,
+            0.46
+          ],
+          "sigma": 1.4005942501358803
+        },
+        "disc_lin25_64I": {
+          "C7_in_1e-3_GeV^-2": [
+            -0.77,
+            0.07
+          ],
+          "pred_pct": [
+            1.181889074872211,
+            0.1074444613520192
+          ],
+          "meas_2608_pct": [
+            0.25,
+            0.73
+          ],
+          "sigma": 1.2629538689643764
+        },
+        "tot_lin25": {
+          "C7_in_1e-3_GeV^-2": [
+            -1.38,
+            0.13
+          ],
+          "pred_pct": [
+            2.118190809511235,
+            0.1995397139394642
+          ],
+          "meas_2608_pct": [
+            0.5,
+            0.86
+          ],
+          "sigma": 1.8329264769057472,
+          "sigma_unrounded_reference_error": 1.827191919471254
+        },
+        "tot_mainz19": {
+          "C7_in_1e-3_GeV^-2": [
+            0.16,
+            0.18
+          ],
+          "pred_pct": [
+            -0.2455873402331867,
+            0.27628575776233505
+          ],
+          "meas_2608_pct": [
+            0.5,
+            0.86
+          ],
+          "sigma": -0.825412531125797,
+          "sigma_unrounded_reference_error": -0.8229451769730428
+        }
+      },
+      "32Dfine": {
+        "conn_lin25": {
+          "C7_in_1e-3_GeV^-2": [
+            -0.61,
+            0.11
+          ],
+          "pred_pct": [
+            0.9363017346390243,
+            0.16884129641031587
+          ],
+          "meas_2608_pct": [
+            0.31,
+            0.19
+          ],
+          "sigma": 2.464010410530725
+        },
+        "disc_lin25_64I": {
+          "C7_in_1e-3_GeV^-2": [
+            -0.77,
+            0.07
+          ],
+          "pred_pct": [
+            1.181889074872211,
+            0.1074444613520192
+          ],
+          "meas_2608_pct": [
+            0.04,
+            0.31
+          ],
+          "sigma": 3.4803937019648195
+        },
+        "tot_lin25": {
+          "C7_in_1e-3_GeV^-2": [
+            -1.38,
+            0.13
+          ],
+          "pred_pct": [
+            2.118190809511235,
+            0.1995397139394642
+          ],
+          "meas_2608_pct": [
+            0.35,
+            0.36
+          ],
+          "sigma": 4.2958765461371975,
+          "sigma_unrounded_reference_error": 4.2632871352260855
+        },
+        "tot_mainz19": {
+          "C7_in_1e-3_GeV^-2": [
+            0.16,
+            0.18
+          ],
+          "pred_pct": [
+            -0.2455873402331867,
+            0.27628575776233505
+          ],
+          "meas_2608_pct": [
+            0.35,
+            0.36
+          ],
+          "sigma": -1.3124465334424433,
+          "sigma_unrounded_reference_error": -1.3042390778206223
+        }
+      },
+      "24D": {
+        "conn_lin25": {
+          "C7_in_1e-3_GeV^-2": [
+            -0.61,
+            0.11
+          ],
+          "pred_pct": [
+            0.9363017346390243,
+            0.16884129641031587
+          ],
+          "meas_2608_pct": [
+            0.36,
+            0.16
+          ],
+          "sigma": 2.4775456241045273
+        },
+        "disc_lin25_64I": {
+          "C7_in_1e-3_GeV^-2": [
+            -0.77,
+            0.07
+          ],
+          "pred_pct": [
+            1.181889074872211,
+            0.1074444613520192
+          ],
+          "meas_2608_pct": [
+            -0.14,
+            0.2
+          ],
+          "sigma": 5.822434860847258
+        },
+        "tot_lin25": {
+          "C7_in_1e-3_GeV^-2": [
+            -1.38,
+            0.13
+          ],
+          "pred_pct": [
+            2.118190809511235,
+            0.1995397139394642
+          ],
+          "meas_2608_pct": [
+            0.22,
+            0.26
+          ],
+          "sigma": 5.791688308893509,
+          "sigma_unrounded_reference_error": 5.846371373290505
+        },
+        "tot_mainz19": {
+          "C7_in_1e-3_GeV^-2": [
+            0.16,
+            0.18
+          ],
+          "pred_pct": [
+            -0.2455873402331867,
+            0.27628575776233505
+          ],
+          "meas_2608_pct": [
+            0.22,
+            0.26
+          ],
+          "sigma": -1.2272124065691077,
+          "sigma_unrounded_reference_error": -1.2358285307268333
+        }
+      }
+    },
     "c7w_2608_checks": {
       "conn_lin25": {
         "C7_in_1e-3_GeV^-2": [
@@ -238,10 +503,10 @@
           0.16884129641031587
         ],
         "meas_2608_pct": [
-          0.36,
-          0.16
+          0.25,
+          0.46
         ],
-        "sigma": 2.4775456241045273
+        "sigma": 1.4005942501358803
       },
       "disc_lin25_64I": {
         "C7_in_1e-3_GeV^-2": [
@@ -253,10 +518,10 @@
           0.1074444613520192
         ],
         "meas_2608_pct": [
-          -0.14,
-          0.2
+          0.25,
+          0.73
         ],
-        "sigma": 5.822434860847258
+        "sigma": 1.2629538689643764
       },
       "tot_lin25": {
         "C7_in_1e-3_GeV^-2": [
@@ -268,11 +533,11 @@
           0.1995397139394642
         ],
         "meas_2608_pct": [
-          0.22,
-          0.26
+          0.5,
+          0.86
         ],
-        "sigma": 5.791688308893509,
-        "sigma_unrounded_reference_error": 5.846371373290505
+        "sigma": 1.8329264769057472,
+        "sigma_unrounded_reference_error": 1.827191919471254
       },
       "tot_mainz19": {
         "C7_in_1e-3_GeV^-2": [
@@ -284,11 +549,11 @@
           0.27628575776233505
         ],
         "meas_2608_pct": [
-          0.22,
-          0.26
+          0.5,
+          0.86
         ],
-        "sigma": -1.2272124065691077,
-        "sigma_unrounded_reference_error": -1.2358285307268333
+        "sigma": -0.825412531125797,
+        "sigma_unrounded_reference_error": -0.8229451769730428
       }
     }
   },

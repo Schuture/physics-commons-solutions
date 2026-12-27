@@ -18,7 +18,7 @@ None.
 
 The specific common phase changes and contraction identities tested here give no explanation for the differing signs. The 24ID imaginary decay-amplitude ratio −2.88(1.43)% and the 24D on-shell form-factor ratio +1.45(25)% are different observables. Their nominal separation is 2.99 standard errors assuming zero covariance. The 24ID ratio is only 2.02 standard errors from zero. The comparison does not exclude effects of kinematics, pion mass or lattice spacing.
 
-A separate decay-amplitude comparison at 135 MeV gives a nominal 5.79σ tension between the Lin 2025 total chiral slope prediction and the isospin-symmetric sum reconstructed from [Lin et al. 2026, Table I](https://arxiv.org/html/2608.31024v1#S0.SS0.SSS0.Px3). It uses diagonal quoted errors. The sign and magnitude of the pole shift in the joint continuum and infinite-volume limits remain open.
+A separate decay-amplitude comparison at 135 MeV compares the Lin 2025 total chiral-slope prediction (+2.12(20)%) with the isospin-symmetric sums reconstructed from [Lin et al. 2026, Table 1](https://arxiv.org/html/2608.31024v1#S0.T1) using diagonal quoted errors. Taking the continuum column (+0.50(86)%) as the main result gives a modest +1.83σ difference (−0.83σ for Mainz 2019). On the two individual coarse ensembles the nominal differences are +4.30σ on 32Dfine (+0.35(36)%) and +5.79σ on 24D (+0.22(26)%); those larger finite-spacing figures rely on assuming discretization effects between the coarse DSDR ensembles and the finer Iwasaki ensembles used for the Lin 2025 chiral slope (and other unquantified slope systematics) are small. The sign and magnitude of the pole shift in the joint continuum and infinite-volume limits remain open.
 
 ### Claim
 
@@ -26,7 +26,7 @@ Partial result.
 
 ### Checker verdict
 
-The format check passed. The numerical checks concern the specified models, contractions and input arithmetic.
+no checking program for this problem
 
 ### Materials and sources
 

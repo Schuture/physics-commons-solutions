@@ -3,7 +3,7 @@
 
 The fitted diagonal shapes, off-diagonal extensions, and r-slice sums are
 illustrations using digitized data with diagonal errors. The chiral comparison
-uses the mass convention of arXiv:2608.31024, Table I, for every C7 prediction.
+uses the mass convention of arXiv:2608.31024, Table 1, for every C7 prediction.
 """
 import json
 import os
@@ -246,64 +246,124 @@ def section3_lin_rslice_and_2608():
 
 
 def c7_comparison():
-    """Linear mass term of Eq. (S45) of arXiv:2411.06349v2 vs the 24D
-    isospin-symmetric (IS) terms of arXiv:2608.31024, Eq. (12), Table I.
+    """Linear mass term of Eq. (S45) of arXiv:2411.06349v2 vs all three
+    columns (continuum, 32Dfine, 24D) of the isospin-symmetric (IS) terms in
+    Table 1 of arXiv:2608.31024v1.
 
-    Table I already rescales the quark-mass insertion to 135 MeV (text before
-    Eq. (17)). Use this mass for the C7 term and its propagated uncertainty,
-    without rescaling the table a second time. This is a decay-amplitude
-    comparison, separate from the mass parameter in the HLbL kernel.
+    Table 1 already rescales the quark-mass insertion to 135 MeV (text before
+    Eq. (17)). Use this mass for every C7 term and its propagated uncertainty,
+    without rescaling Table 1 a second time. The continuum column is taken as
+    the main comparison because Lin 2025's C7 coefficients come from finer
+    Iwasaki ensembles (48I/32IcH, 64I) rather than the coarser DSDR ensembles
+    (24D, 32Dfine), and Mainz 2019 Eq. (57) comes from a continuum-chiral fit.
     """
     lin26, lin25 = h.PUBLISHED["Lin26"], h.PUBLISHED["Lin25"]
     m_iso_GeV = lin26["iso_mpi_GeV"]
-    m_lattice_GeV = lin26["24D_simulated_mpi_MeV"][0] / 1000
-    relative_scale = (m_iso_GeV / m_lattice_GeV) ** 2
+    m_24d_GeV = lin26["24D_simulated_mpi_MeV"][0] / 1000
+    m_32df_GeV = lin26["32Dfine_simulated_mpi_MeV"][0] / 1000
+    relative_scale_24d = (m_iso_GeV / m_24d_GeV) ** 2
+    relative_scale_32df = (m_iso_GeV / m_32df_GeV) ** 2
     k0 = 1.0 / (4.0 * np.pi**2)
     # Coefficients are given in 10^-3 GeV^-2. Outputs are percentage points.
     scale = 100.0 * (64.0 / 3.0) * m_iso_GeV**2 * 1e-3 / k0
-    # These are the two IS entries for 24D, in percentage points.
-    # We construct the sum, neglecting correlations. Rounding its reference
-    # error to 0.26 pp retains the original convention for comparison.
-    ref_conn = lin26["24D_IS_connected_pct"]
-    ref_disc = lin26["24D_IS_disconnected_pct"]
-    sum_error = float(np.hypot(ref_conn[1], ref_disc[1]))
-    ref_total = (round(ref_conn[0] + ref_disc[0], 2), round(sum_error, 2))
-    assert ref_total == (0.22, 0.26)
-    # Lin values following Eq. (S45), Mainz value from arXiv:1903.09471 Eq. (57).
-    # Use the published total coefficient error. The raw 24D Fd/Fc is not a C7.
-    rows = [
-        ("conn_lin25", *lin25["C7_connected"], ref_conn),
-        ("disc_lin25_64I", *lin25["C7_disconnected_64I"], ref_disc),
-        ("tot_lin25", *lin25["C7_total"], ref_total),
-        ("tot_mainz19", *h.PUBLISHED["Mainz19"]["C7_total_Eq57"], ref_total),
-    ]
-    checks = {}
-    print(f"\n  C7 tension diagnostic at m_iso={1000*m_iso_GeV:g} MeV, 24D IS, diagonal quoted errors")
-    print(f"    Scale relative to the simulated mass, (m_iso/m_lat)^2 = {relative_scale:.8f}")
+
+    table1 = lin26["table1_IS_pct"]
+    by_column = {}
+    ref_totals = {}
+    print(f"\n  C7 comparison at m_iso={1000*m_iso_GeV:g} MeV across Table 1 of arXiv:2608.31024 (diagonal quoted errors)")
+    print(f"    Scale relative to simulated masses: (m_iso/m_24D)^2 = {relative_scale_24d:.8f}, "
+          f"(m_iso/m_32Dfine)^2 = {relative_scale_32df:.8f}")
     print(f"    factor = {scale:.9f} percentage points per unit of -C7 [10^-3 GeV^-2]")
-    for name, c7, ec7, (obs, eobs) in rows:
-        pred, epred = -scale * c7, scale * ec7
-        sigma = float((pred - obs) / np.hypot(epred, eobs))
-        row = {"C7_in_1e-3_GeV^-2": [c7, ec7],
-               "pred_pct": [pred, epred], "meas_2608_pct": [obs, eobs],
-               "sigma": sigma}
-        if name.startswith("tot_"):
-            row["sigma_unrounded_reference_error"] = float((pred - obs) / np.hypot(epred, sum_error))
-        checks[name] = row
-        print(f"    {name:16s} {pred:+.2f}({epred:.2f})% vs {obs:+.2f}({eobs:.2f})% -> {sigma:+.2f} sigma")
-    assert np.isclose(checks["tot_lin25"]["pred_pct"][0],
-                      checks["conn_lin25"]["pred_pct"][0] + checks["disc_lin25_64I"]["pred_pct"][0])
-    print(f"    Lin total with unrounded IS sum error {sum_error:.6f} pp: "
-          f"{checks['tot_lin25']['sigma_unrounded_reference_error']:.3f} sigma")
+
+    for col in ("continuum", "32Dfine", "24D"):
+        ref_conn = table1[col]["connected"]
+        ref_disc = table1[col]["disconnected"]
+        sum_val = round(ref_conn[0] + ref_disc[0], 2)
+        sum_error = float(np.hypot(ref_conn[1], ref_disc[1]))
+        ref_total = (sum_val, round(sum_error, 2))
+        ref_totals[col] = {
+            "sum_pct": sum_val,
+            "rounded_error_pct": ref_total[1],
+            "unrounded_error_pct": sum_error,
+        }
+        rows = [
+            ("conn_lin25", *lin25["C7_connected"], ref_conn),
+            ("disc_lin25_64I", *lin25["C7_disconnected_64I"], ref_disc),
+            ("tot_lin25", *lin25["C7_total"], ref_total),
+            ("tot_mainz19", *h.PUBLISHED["Mainz19"]["C7_total_Eq57"], ref_total),
+        ]
+        checks = {}
+        print(f"\n    [{col}] reconstructed IS total = {sum_val:+.2f}({ref_total[1]:.2f})% "
+              f"[unrounded err {sum_error:.6f} pp]")
+        for name, c7, ec7, (obs, eobs) in rows:
+            pred, epred = -scale * c7, scale * ec7
+            sigma = float((pred - obs) / np.hypot(epred, eobs))
+            row = {"C7_in_1e-3_GeV^-2": [c7, ec7],
+                   "pred_pct": [pred, epred], "meas_2608_pct": [obs, eobs],
+                   "sigma": sigma}
+            if name.startswith("tot_"):
+                row["sigma_unrounded_reference_error"] = float((pred - obs) / np.hypot(epred, sum_error))
+            checks[name] = row
+            print(f"      {name:16s} {pred:+.2f}({epred:.2f})% vs {obs:+.2f}({eobs:.2f})% -> {sigma:+.2f} sigma")
+        assert np.isclose(checks["tot_lin25"]["pred_pct"][0],
+                          checks["conn_lin25"]["pred_pct"][0] + checks["disc_lin25_64I"]["pred_pct"][0])
+        by_column[col] = checks
+
+    # Verify two-point linear-in-a^2 extrapolation of 24D and 32Dfine to continuum.
+    a2_24d = 1.0 / (lin26["24D_a_inverse_GeV"][0] ** 2)
+    a2_32df = 1.0 / (lin26["32Dfine_a_inverse_GeV"][0] ** 2)
+    w_24d = -a2_32df / (a2_24d - a2_32df)
+    w_32df = a2_24d / (a2_24d - a2_32df)
+    extrap_check = {"w_24D": w_24d, "w_32Dfine": w_32df}
+    for part in ("connected", "disconnected"):
+        v1, e1 = table1["24D"][part]
+        v2, e2 = table1["32Dfine"][part]
+        extrap_check[part] = [w_24d * v1 + w_32df * v2, float(np.hypot(w_24d * e1, w_32df * e2))]
+    t1, et1 = ref_totals["24D"]["sum_pct"], ref_totals["24D"]["unrounded_error_pct"]
+    t2, et2 = ref_totals["32Dfine"]["sum_pct"], ref_totals["32Dfine"]["unrounded_error_pct"]
+    tc, etc = w_24d * t1 + w_32df * t2, float(np.hypot(w_24d * et1, w_32df * et2))
+    pred_tot, epred_tot = by_column["continuum"]["tot_lin25"]["pred_pct"]
+    extrap_check["total_from_ensemble_sums"] = [tc, etc]
+    extrap_check["sigma_lin25_tot_vs_extrap_sums"] = float((pred_tot - tc) / np.hypot(epred_tot, etc))
+    print(f"\n    Linear a^2 check (w_24D={w_24d:.4f}, w_32Df={w_32df:.4f}): "
+          f"conn={extrap_check['connected'][0]:+.3f}({extrap_check['connected'][1]:.3f})%, "
+          f"disc={extrap_check['disconnected'][0]:+.3f}({extrap_check['disconnected'][1]:.3f})%, "
+          f"sum={tc:+.3f}({etc:.3f})% -> Lin25 tot {extrap_check['sigma_lin25_tot_vs_extrap_sums']:+.2f} sigma")
+
+    # Cross-check zero-covariance quadrature sums against SM Eq. (S1) IS widths.
+    widths = lin26["SM_EqS1_IS_width_eV"]
+    g0, eg0 = widths["ABJ"]
+    eqs1_check = {}
+    for col in ("continuum", "32Dfine", "24D"):
+        g, eg = widths[col]
+        dk_pct = 100.0 * (g - g0) / (2.0 * g0)
+        edk_pct = 100.0 * float(np.sqrt(max(eg**2 - eg0**2, 0.0))) / (2.0 * g0)
+        eqs1_check[col] = {
+            "width_eV": [g, eg],
+            "implied_dK_IS_pct": [dk_pct, edk_pct],
+            "sigma_lin25_tot": float((pred_tot - dk_pct) / np.hypot(epred_tot, edk_pct)),
+        }
+    print("    SM Eq. (S1) width cross-check (implied Delta K^IS / K0): "
+          + ", ".join(f"{c}={eqs1_check[c]['implied_dK_IS_pct'][0]:+.2f}({eqs1_check[c]['implied_dK_IS_pct'][1]:.2f})%"
+                      for c in ("continuum", "32Dfine", "24D")))
+
     return {"c7w_mass_GeV": m_iso_GeV, "K0": k0,
-            "relative_mass_squared_factor_24D": relative_scale,
+            "relative_mass_squared_factor_24D": relative_scale_24d,
+            "relative_mass_squared_factor_32Dfine": relative_scale_32df,
             "c7w_factor_pct_per_1e-3_GeV^-2": scale,
-            "reference": "arXiv:2608.31024 Table I, 24D IS terms already rescaled to 135 MeV. "
-                         "Total reconstructed with zero covariance and error rounded to 0.26 percentage points.",
-            "reference_total_unrounded_error_pct": sum_error,
-            "interpretation": "Signed differences over quadrature errors. No shared-data, higher-order "
-                              "or additional lattice systematics included. Separate pieces require extra assumptions.",
-            "c7w_2608_checks": checks}
+            "headline_column": "continuum",
+            "reference": "arXiv:2608.31024v1 Table 1 (continuum, 32Dfine, and 24D IS terms already rescaled to 135 MeV). "
+                         "Totals reconstructed at zero covariance with errors rounded to 2 decimal places (unrounded errors also recorded).",
+            "reference_totals_by_column": ref_totals,
+            "reference_total_unrounded_error_pct": ref_totals["continuum"]["unrounded_error_pct"],
+            "linear_a2_extrapolation_check": extrap_check,
+            "SM_EqS1_width_crosscheck": eqs1_check,
+            "interpretation": "Main comparison uses the continuum column of Table 1 (+1.83 sigma for Lin 2025 total, "
+                              "-0.83 sigma for Mainz 2019). The larger 32Dfine (+4.30 sigma) and 24D (+5.79 sigma) differences "
+                              "rely on assuming discretization effects between coarse DSDR ensembles and finer Iwasaki ensembles "
+                              "(plus unquantified chiral/FV/excited-state systematics in C7) are small. Separate pieces require extra assumptions.",
+            "c7w_2608_checks_by_column": by_column,
+            "c7w_2608_checks": by_column["continuum"]}
 
 
 def section4_amu_impact():
