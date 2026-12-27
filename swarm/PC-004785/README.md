@@ -1,0 +1,7 @@
+# PC-4785: Jet-frame blazar peak-frequency and Compton-dominance trends in 4LAC-DR3 from Doppler-error analysis and population modelling
+
+For high-latitude Fermi 4LAC-DR3 blazars, a parametric forward population model (blob/continuous-jet beaming p_s=4/3, Dermer external-Compton transformation for FSRQs, MOJAVE-calibrated Lorentz factors) gives best-fit d log ν'_syn/d log L'_syn = -0.476/-0.448 for FSRQs and -0.638/-0.550 for BL Lacs, and comoving Compton-dominance slopes against L'_syn of +0.547/+0.353 and +0.146/+0.153. In 173 FSRQs, cross-de-beaming with two independent 15 GHz Doppler catalogs, assuming uncorrelated errors, gives a slope of log L'_γ on log ν'_syn of -0.526 (68% interval -1.068 to -0.190) for beaming exponent 4 and -0.281 (-1.005 to +0.180) for exponent 6, whereas single-catalog de-beaming gives positive slopes.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4785
+
+Limits: The model underpredicts the FSRQ slope of L_syn on ν_syn (+0.032/-0.133 vs observed -0.364), and its p_s=4 FSRQ profile scan favours about -0.70 rather than the best-fit -0.476, so slope magnitudes are not tightly determined. De-beaming BL Lacs with 15 GHz Doppler factors gives a positive slope (+0.78); attributing this to radio/high-energy Doppler decoupling is an inference that relies partly on energetics with only 6 high-peaked sources. The FSRQ L_syn split-catalog fit also fails its goodness-of-fit test (p=1.3e-4).
