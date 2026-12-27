@@ -826,7 +826,7 @@ def verify_two_sided_singlet_bounds_monte_carlo(n_samples=20000, seed=42):
 
 
 def main():
-    out_dir = Path("submission/PC-000152/data")
+    out_dir = Path(__file__).resolve().parent / "data"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     print("Running Module 1: Exact Coupled 3-Field Analytical Theorem & Certification...")

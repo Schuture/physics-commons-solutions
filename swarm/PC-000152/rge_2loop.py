@@ -1034,7 +1034,7 @@ def run_convergence_and_perturbativity_suite():
 
 
 def main():
-    out_dir = Path("submission/PC-000152/data")
+    out_dir = Path(__file__).resolve().parent / "data"
     out_dir.mkdir(parents=True, exist_ok=True)
     print("Running Module 2: Full Coupled 2-Loop NMSSM RGEs & Convergence Suite...")
     cons = verify_rge_consistency()

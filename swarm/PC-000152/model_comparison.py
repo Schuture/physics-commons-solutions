@@ -614,7 +614,7 @@ def eval_mssm_ew_sector_for_pq(m_soft, mu=200.0, Lambda_UV=2.0e16, split_stops=F
 
 
 def main():
-    out_dir = Path("submission/PC-000152/data")
+    out_dir = Path(__file__).resolve().parent / "data"
     out_dir.mkdir(parents=True, exist_ok=True)
     print("Running Module 4: Quantitative Head-to-Head Model Comparison (m_soft = 2, 3, 5, 8 TeV)...")
 

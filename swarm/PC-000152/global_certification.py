@@ -42,7 +42,7 @@ from pathlib import Path
 import numpy as np
 from scipy.integrate import solve_ivp
 from scipy.interpolate import CubicSpline
-from scipy.optimize import minimize
+from scipy.optimize import brentq, minimize
 from scipy.stats import qmc
 
 import rge_2loop as rge
@@ -917,191 +917,435 @@ def compute_sequestered_uv_tuning(
     }
 
 
+def _find_kmax_fast(lam, tanb, Q_susy, pert_grid, Lambda_UV=2.0e16, loops=2, rtol=1e-6):
+    """Find perturbative upper bound kappa_max(lam, tanb) refined around pert_grid."""
+    k_est = interp_kmax(lam, tanb, pert_grid)
+    if k_est <= 1e-3:
+        ok0, _, _ = rge.check_perturbativity(lam, 1e-4, tanb, Q_susy, Lambda_UV, loops=loops, rtol=rtol)
+        if not ok0:
+            return 0.0
+        lo, hi = 1e-4, 0.72
+        n_steps = 12
+    else:
+        lo = max(1e-4, k_est - 0.025)
+        hi = min(0.75, k_est + 0.025)
+        ok_lo, _, _ = rge.check_perturbativity(lam, lo, tanb, Q_susy, Lambda_UV, loops=loops, rtol=rtol)
+        if not ok_lo:
+            ok0, _, _ = rge.check_perturbativity(lam, 1e-4, tanb, Q_susy, Lambda_UV, loops=loops, rtol=rtol)
+            if not ok0:
+                return 0.0
+            lo = 1e-4
+        ok_hi, _, _ = rge.check_perturbativity(lam, hi, tanb, Q_susy, Lambda_UV, loops=loops, rtol=rtol)
+        if ok_hi:
+            lo = hi
+            hi = min(0.80, hi + 0.08)
+        n_steps = 8
+    for _ in range(n_steps):
+        mid = 0.5 * (lo + hi)
+        ok, _, _ = rge.check_perturbativity(lam, mid, tanb, Q_susy, Lambda_UV, loops=loops, rtol=rtol)
+        if ok:
+            lo = mid
+        else:
+            hi = mid
+    return float(lo)
+
+
+def _eval_sequestered_kap_residual(
+    kap, m_soft, lam, tanb, a_lam_r, a_t_r, sgn_root,
+    mu=200.0, Lambda_UV=2.0e16, loops=2, mHd_uv_factor=1.0, rtol=1e-8
+):
+    """Evaluate exact 2-loop RGE + self-consistent m_Hu^2(UV) fixed point at signed kap,
+    returning residual (kap - kap_ews_root) and full state payload."""
+    Q_susy = m_soft
+    ok, c_uv, max_y = rge.check_perturbativity(lam, abs(kap), tanb, Q_susy, Lambda_UV, loops=loops, rtol=rtol)
+    if not ok:
+        return None, None
+    col_m3 = np.zeros(21); col_m3[0:3] = 1.0
+    col_hu = np.zeros(21); col_hu[18] = 1.0
+    m2_base = np.full(13, m_soft**2)
+    m2_base[11] = (mHd_uv_factor * m_soft) ** 2
+    m2_base[12] = 0.0
+    m2_0 = m2_base.copy(); m2_0[10] = 0.0
+    A_uv = np.array([a_t_r * m_soft, a_t_r * m_soft, a_t_r * m_soft, a_lam_r * m_soft, 0.0])
+
+    _, b_m = rge.run_uv_to_ew_batch(
+        c_uv, np.column_stack([col_m3, col_hu]), Q_susy, Lambda_UV, loops=loops, rtol=rtol, atol=rtol * 1e-2
+    )
+    M12_uv = m_soft / b_m[2, 0]
+    M_uv = np.full(3, M12_uv)
+    slope_Hu = b_m[18, 1]
+    col0 = np.concatenate([M_uv, A_uv, m2_0])
+    c_ew, b0 = rge.run_uv_to_ew_batch(
+        c_uv, np.column_stack([col0, col_hu]), Q_susy, Lambda_UV, loops=loops, rtol=rtol, atol=rtol * 1e-2
+    )
+
+    mHu2_uv = (-mu**2 - 0.5 * MZ**2 - b0[18, 0]) / slope_Hu
+    spec = None
+    for _ in range(4):
+        ys = b0[:, 0] + mHu2_uv * b0[:, 1]
+        if ys[8] < 100.0**2 or ys[9] < 100.0**2:
+            return None, None
+        mQ3, mU3, mD3 = math.sqrt(ys[8]), math.sqrt(ys[9]), math.sqrt(max(ys[10], 100.0**2))
+        spec = evaluate_nmssm_spectrum_and_tadpoles(
+            lam, kap, tanb, mu, ys[6], ys[7],
+            mQ3, mU3, mD3, ys[3], ys[4], ys[0], ys[1], ys[2],
+            Q_susy=math.sqrt(mQ3 * mU3), couplings_Q=c_ew
+        )
+        if spec is None:
+            return None, None
+        mHu2_uv_new = (spec["mHu2"] - b0[18, 0]) / slope_Hu
+        if abs(mHu2_uv_new - mHu2_uv) < 1e-6 * max(abs(mHu2_uv), 1.0):
+            mHu2_uv = mHu2_uv_new
+            break
+        mHu2_uv = mHu2_uv_new
+
+    ys = b0[:, 0] + mHu2_uv * b0[:, 1]
+    if ys[8] < 100.0**2 or ys[9] < 100.0**2:
+        return None, None
+    mQ3, mU3, mD3 = math.sqrt(ys[8]), math.sqrt(ys[9]), math.sqrt(max(ys[10], 100.0**2))
+    spec = evaluate_nmssm_spectrum_and_tadpoles(
+        lam, kap, tanb, mu, ys[6], ys[7],
+        mQ3, mU3, mD3, ys[3], ys[4], ys[0], ys[1], ys[2],
+        Q_susy=math.sqrt(mQ3 * mU3), couplings_Q=c_ew
+    )
+    if spec is None:
+        return None, None
+
+    s2b = math.sin(2.0 * math.atan(tanb))
+    qa = 2.0 * mu**2
+    mS2_rad, Akap_rad, Alam_rad = ys[20], ys[7], ys[6]
+    qb = Akap_rad * mu - lam**2 * V_EW**2 * s2b
+    qc = mS2_rad + spec["Sigma_SS"] + lam**2 * V_EW**2 - lam**2 * V_EW**2 * s2b * Alam_rad / (2.0 * mu)
+    disc_q = qb**2 - 4.0 * qa * qc
+    if disc_q <= 0.0:
+        return None, None
+    kap_root = lam * ((-qb + sgn_root * math.sqrt(disc_q)) / (2.0 * qa))
+    m2_req = m2_base.copy(); m2_req[10] = mHu2_uv
+    y_ew = np.concatenate([c_ew, ys])
+    return float(kap - kap_root), (kap_root, spec, y_ew, c_uv, M_uv, A_uv, m2_req, max_y)
+
+
+def _solve_exact_sequestered_root(
+    m_soft, lam, tanb, a_lam_r, a_t_r, sgn_root, kmax, kap_est,
+    mu=200.0, Lambda_UV=2.0e16, loops=2, mHd_uv_factor=1.0,
+    mh_band=(123.0, 127.0), sin2_max=0.10
+):
+    """Solve kap = f_sgn(kap) self-consistently via bracketed brentq, then verify
+    at rtol=1e-9 with exact nonlinear RGEs, 3D L-BFGS-B stability, and UV tuning."""
+    mt1_min = 900.0 if m_soft >= 1800.0 else 550.0
+    k_lo_lim = 1e-4
+    k_hi_lim = kmax - 2e-4
+    if k_hi_lim <= k_lo_lim:
+        return None
+
+    cache_r = {}
+    def res_fn(k_abs):
+        key = round(float(k_abs), 10)
+        if key in cache_r:
+            return cache_r[key]
+        r, _ = _eval_sequestered_kap_residual(
+            sgn_root * k_abs, m_soft, lam, tanb, a_lam_r, a_t_r, sgn_root,
+            mu=mu, Lambda_UV=Lambda_UV, loops=loops, mHd_uv_factor=mHd_uv_factor, rtol=1e-7
+        )
+        val = None if r is None else (r if sgn_root > 0 else -r)
+        cache_r[key] = val
+        return val
+
+    # First try tight bracket around kap_est, then fall back to monotonic ladder
+    k_c = float(np.clip(abs(kap_est), k_lo_lim, k_hi_lim))
+    a_br, b_br = None, None
+    ka = max(k_lo_lim, 0.55 * k_c)
+    kb = min(k_hi_lim, max(1.45 * k_c, k_c + 0.04))
+    ra, rb = res_fn(ka), res_fn(kb)
+    if ra is not None and rb is not None and ra * rb <= 0.0:
+        a_br, b_br = ka, kb
+    else:
+        ladder = sorted(set([
+            k_lo_lim,
+            min(k_hi_lim, 0.03 * kmax),
+            min(k_hi_lim, 0.15 * kmax),
+            min(k_hi_lim, 0.40 * kmax),
+            min(k_hi_lim, 0.70 * kmax),
+            k_hi_lim,
+        ]))
+        prev_k, prev_r = None, None
+        for kv in ladder:
+            rv = res_fn(kv)
+            if rv is None:
+                continue
+            if prev_r is not None and prev_r * rv <= 0.0:
+                a_br, b_br = prev_k, kv
+                break
+            prev_k, prev_r = kv, rv
+    if a_br is None:
+        return None
+
+    try:
+        k_star_abs = brentq(lambda x: res_fn(x), a_br, b_br, xtol=1e-5, rtol=1e-5, maxiter=20)
+    except Exception:
+        return None
+
+    kap_star = sgn_root * k_star_abs
+    r_fin, pay = _eval_sequestered_kap_residual(
+        kap_star, m_soft, lam, tanb, a_lam_r, a_t_r, sgn_root,
+        mu=mu, Lambda_UV=Lambda_UV, loops=loops, mHd_uv_factor=mHd_uv_factor, rtol=1e-9
+    )
+    if r_fin is None or pay is None or abs(r_fin) > 1e-3:
+        return None
+    _, _, _, c_uv, M_uv, A_uv, m2_req, max_y = pay
+
+    # Final independent nonlinear rtol=1e-9 RGE check from UV to EW
+    y_ew = rge.run_uv_to_ew(c_uv, M_uv, A_uv, m2_req, m_soft, Lambda_UV, loops=loops, rtol=1e-9, atol=1e-11)
+    if y_ew[16] < 100.0**2 or y_ew[17] < 100.0**2:
+        return None
+    mQ3_f, mU3_f, mD3_f = math.sqrt(y_ew[16]), math.sqrt(y_ew[17]), math.sqrt(max(y_ew[18], 100.0**2))
+    spec = evaluate_nmssm_spectrum_and_tadpoles(
+        lam, kap_star, tanb, mu, y_ew[14], y_ew[15],
+        mQ3_f, mU3_f, mD3_f, y_ew[11], y_ew[12], y_ew[8], y_ew[9], y_ew[10],
+        Q_susy=math.sqrt(mQ3_f * mU3_f), couplings_Q=y_ew[0:8]
+    )
+    if spec is None:
+        return None
+    if not (np.all(spec["evals_S_pole2"] > 0) and np.all(spec["evals_P2"] > 0) and spec["MHp2"] > 160.0**2):
+        return None
+    if not (mh_band[0] <= spec["mh_sm"] <= mh_band[1]):
+        return None
+    if spec["sin2_hS"] > sin2_max or spec["mt1"] < mt1_min:
+        return None
+    is_glob, gnorm, Vp, Vc, ctype = certify_global_vacuum_stability(
+        spec, lam, kap_star, y_ew[14], y_ew[15], m_soft, run_3d_lbfgs=True
+    )
+    if not is_glob:
+        return None
+    uv = compute_sequestered_uv_tuning(
+        spec, c_uv, M_uv, A_uv, m2_req, m_soft, Lambda_UV=Lambda_UV, loops=loops, rtol=1e-9
+    )
+    return {
+        "m_soft_GeV": float(m_soft), "mu_GeV": float(mu), "Lambda_UV_GeV": float(Lambda_UV),
+        "lam": float(lam), "kap": float(kap_star), "x": float(kap_star / lam),
+        "tanb": float(tanb), "Alam_uv_ratio": float(a_lam_r), "At_uv_ratio": float(a_t_r),
+        "root_sign": int(sgn_root), "max_yukawa_uv": float(max_y),
+        "mh_GeV": float(spec["mh_sm"]), "sin2_hS": float(spec["sin2_hS"]),
+        "mt1_GeV": float(spec["mt1"]),
+        "mS2_UV_GeV2": uv["mS2_UV"], "Akap_UV_GeV": uv["Akap_UV"],
+        "mS2_EW_rad_GeV2": float(spec["mS2"]),
+        "sqrt_abs_mS2_EW_GeV": float(math.sqrt(abs(spec["mS2"]))),
+        "c_rad_eff": float(abs(spec["mS2"]) / (lam**2 * m_soft**2)),
+        "Akap_EW_rad_GeV": float(y_ew[15]),
+        "grad_norm": float(gnorm),
+        "rel_mHu_consistency": float(abs(y_ew[26] - spec["mHu2"]) / max(abs(spec["mHu2"]), 1.0)),
+        "rel_mS_consistency": float(abs(y_ew[28] - spec["mS2"]) / max(abs(spec["mS2"]), 1.0)),
+        "Delta_EW_doublet": spec["Delta_EW_doublet"],
+        "Delta_EW_singlet": spec["Delta_EW_singlet"],
+        "Delta_EW_3field": spec["Delta_EW_3field"],
+        "Delta_BG_tree_Mz2": spec["Delta_BG_tree_Mz2"],
+        "Delta_BG_UV_Mz2": uv["Delta_BG_UV_Mz2"],
+        "Delta_BG_UV_mu2": uv["Delta_BG_UV_mu2"],
+        "Delta_BG_UV_joint": uv["Delta_BG_UV_joint"],
+        "sens_mu2_UV": uv["sens_mu2_UV"],
+    }
+
+
 def solve_sequestered_singlet_scan(
     m_soft, mu, Lambda_UV=2.0e16, loops=2, mHd_uv_factor=1.0,
     mh_band=(123.0, 127.0), sin2_max=0.10
 ):
     """For sequestered singlet UV boundary conditions m_S^2(Lambda_UV) = 0 and
-    A_kappa(Lambda_UV) = 0 (with multi-TeV stop/squark/gluino scale m_soft),
-    find the maximum viable lambda_max^seq and certified minimum tuning
-    Delta_EW^(3) and Delta_BG^UV enforcing ALL physical constraints."""
+    A_kappa(Lambda_UV) = 0 (with universal m_0 = m_soft, M_3(Q_EW) = m_soft),
+    find the largest viable lambda and lowest Delta_EW^(3) and Delta_BG^UV(M_Z^2)
+    on explicit fine grids of (lambda, tanb, A_lam(UV)/m_soft, A_0(UV)/m_soft),
+    solving the coupled EWSB+RGE fixed point via bracketed brentq root-finding."""
     Q_susy = m_soft
+    mt1_min = 900.0 if m_soft >= 1800.0 else 550.0
+
+    # Explicit fine grids (uniform 0.005 lambda step spanning across and above each scale's viable ceiling,
+    # plus low-lambda points where minimum tuning occurs)
+    ms_int = int(round(m_soft))
+    if ms_int <= 1000:
+        lam_grid = [0.02, 0.06, 0.10, 0.14, 0.18, 0.22, 0.26, 0.30, 0.34, 0.38]
+    elif ms_int <= 2000:
+        lam_grid = [0.02, 0.06, 0.10, 0.16, 0.20, 0.24] + [round(0.250 + 0.005 * i, 3) for i in range(16)]
+    elif ms_int <= 3000:
+        lam_grid = [0.02, 0.06, 0.10, 0.16, 0.20] + [round(0.210 + 0.005 * i, 3) for i in range(15)]
+    elif ms_int <= 5000:
+        lam_grid = [0.02, 0.06, 0.10, 0.14] + [round(0.155 + 0.005 * i, 3) for i in range(15)]
+    elif ms_int <= 8000:
+        lam_grid = [0.02, 0.06, 0.10, 0.12] + [round(0.130 + 0.005 * i, 3) for i in range(14)]
+    else:
+        lam_grid = [0.02, 0.06, 0.10] + [round(0.115 + 0.005 * i, 3) for i in range(13)]
+
+    tb_grid = [3.0, 5.0, 8.0, 12.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+    Alam_uv_ratios = [-1.5, -1.0, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0, 1.5]
+    At_uv_ratios = [-2.5, -2.25, -2.0, -1.75, -1.5, -1.25, -1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0]
+
+    # Exact 8-column affine/quadratic RGE basis for vectorized screening over all (Alam_uv, At_uv)
+    b_m0 = np.zeros(21); b_m0[8:18] = 1.0; b_m0[19] = (mHd_uv_factor ** 2) if mHd_uv_factor is not None else 1.0
+    b_hu = np.zeros(21); b_hu[18] = 1.0
+    b_M = np.zeros(21); b_M[0:3] = 1.0
+    b_At = np.zeros(21); b_At[3:6] = 1.0
+    b_Al = np.zeros(21); b_Al[6] = 1.0
+    basis8 = np.column_stack([b_m0, b_hu, b_M, b_At, b_Al, b_M + b_At, b_M + b_Al, b_At + b_Al])
+
+    AL, AT = np.meshgrid(Alam_uv_ratios, At_uv_ratios, indexing="ij")
+    al_flat = AL.ravel()
+    at_flat = AT.ravel()
+    ms2 = m_soft ** 2
+    qa = 2.0 * mu ** 2
+    pert_grid = build_perturbativity_interpolator(Q_susy, Lambda_UV=Lambda_UV, loops=loops)
+
+    screened = {}
+    for lam in lam_grid:
+        cands = []
+        for tanb in tb_grid:
+            kmax = _find_kmax_fast(lam, tanb, Q_susy, pert_grid, Lambda_UV=Lambda_UV, loops=loops, rtol=1e-6)
+            if kmax < 0.05:
+                continue
+            # Use kap_screen near kmax for necessary-condition ceiling check (and small kap for low-lam UV screening)
+            kap_screen = 0.05 if lam <= 0.10 else (kmax - 3e-4)
+            ok_s, c_uv_s, _ = rge.check_perturbativity(lam, kap_screen, tanb, Q_susy, Lambda_UV, loops=loops, rtol=1e-6)
+            if not ok_s:
+                continue
+            c_ew, B = rge.run_uv_to_ew_batch(c_uv_s, basis8, Q_susy, Lambda_UV, loops=loops, rtol=1e-5, atol=1e-7)
+            M12_r = 1.0 / B[2, 2]
+            slope_Hu = B[18, 1]
+            c_MAt = B[8:21, 5] - B[8:21, 2] - B[8:21, 3]
+            c_MAl = B[8:21, 6] - B[8:21, 2] - B[8:21, 4]
+            c_AtAl = B[8:21, 7] - B[8:21, 3] - B[8:21, 4]
+            s2b = math.sin(2.0 * math.atan(tanb))
+
+            MA_ew = m_soft * (M12_r * B[0:8, 2:3] + B[0:8, 3:4] * at_flat + B[0:8, 4:5] * al_flat)
+            m2_0 = ms2 * (
+                B[8:21, 0:1] + M12_r**2 * B[8:21, 2:3] + B[8:21, 3:4] * (at_flat**2) + B[8:21, 4:5] * (al_flat**2)
+                + M12_r * c_MAt[:, None] * at_flat + M12_r * c_MAl[:, None] * al_flat + c_AtAl[:, None] * (at_flat * al_flat)
+            )
+            mHu2_uv_est = (-mu**2 - 0.5 * MZ**2 - m2_0[10, :]) / slope_Hu
+            m2_ew = m2_0 + B[8:21, 1:2] * mHu2_uv_est[None, :]
+
+            good_st = (m2_ew[0, :] > (mt1_min - 180.0)**2) & (m2_ew[1, :] > (mt1_min - 180.0)**2)
+            if not np.any(good_st):
+                continue
+            mS2_rad = m2_ew[12, :]
+            Alam_rad = MA_ew[6, :]
+            Akap_rad = MA_ew[7, :]
+            qb = Akap_rad * mu - lam**2 * V_EW**2 * s2b
+            qc = mS2_rad + lam**2 * V_EW**2 - lam**2 * V_EW**2 * s2b * Alam_rad / (2.0 * mu)
+            disc = qb**2 - 4.0 * qa * qc
+            good_d = good_st & (disc > 0.0)
+            if not np.any(good_d):
+                continue
+
+            idxs = np.where(good_d)[0]
+            sq_d = np.sqrt(disc[idxs])
+            for ii, idx in enumerate(idxs):
+                for sgn in (1.0, -1.0):
+                    kap_r = lam * ((-qb[idx] + sgn * sq_d[ii]) / (2.0 * qa))
+                    if abs(kap_r) < 1e-4 or abs(kap_r) > kmax + 0.015:
+                        continue
+                    Beff = Alam_rad[idx] + kap_r * (mu / lam)
+                    if 2.0 * mu * Beff / s2b <= 120.0**2:
+                        continue
+                    mQ3, mU3, mD3 = math.sqrt(m2_ew[0, idx]), math.sqrt(m2_ew[1, idx]), math.sqrt(max(m2_ew[2, idx], 100.0**2))
+                    sp = evaluate_nmssm_spectrum_and_tadpoles(
+                        lam, kap_r, tanb, mu, Alam_rad[idx], Akap_rad[idx],
+                        mQ3, mU3, mD3, MA_ew[3, idx], MA_ew[4, idx], MA_ew[0, idx], MA_ew[1, idx], MA_ew[2, idx],
+                        Q_susy=math.sqrt(mQ3 * mU3), couplings_Q=c_ew
+                    )
+                    if sp is None:
+                        continue
+                    if not (np.all(sp["evals_S_pole2"] > 0) and np.all(sp["evals_P2"] > 0) and sp["MHp2"] > 160.0**2):
+                        continue
+                    if not (mh_band[0] - 0.8 <= sp["mh_sm"] <= mh_band[1] + 0.8):
+                        continue
+                    if sp["sin2_hS"] > sin2_max + 0.03 or sp["mt1"] < mt1_min - 40.0:
+                        continue
+                    ig, *_ = certify_global_vacuum_stability(sp, lam, kap_r, Alam_rad[idx], Akap_rad[idx], m_soft, run_3d_lbfgs=False)
+                    if not ig:
+                        continue
+                    uv_proxy = max(abs(mHu2_uv_est[idx] * slope_Hu), 0.35 * (at_flat[idx] * m_soft)**2) / (0.5 * MZ**2)
+                    cands.append((abs(kap_r), uv_proxy, sp["Delta_EW_3field"], tanb, float(al_flat[idx]), float(at_flat[idx]), sgn, kmax, float(sp["mh_sm"])))
+        if cands:
+            screened[lam] = cands
+
     best_lam_viable = 0.0
     best_record_maxlam = None
     best_record_minEW = None
     best_record_minUV = None
 
-    lam_grid = [0.02, 0.08, 0.10, 0.12, 0.14, 0.16, 0.18, 0.20, 0.22, 0.24, 0.28]
-    tb_grid = [3.0, 8.0, 15.0]
-    Alam_uv_ratios = [0.0, 0.6]
-    At_uv_ratios = [-1.75, -1.55, -1.20]
-    mt1_min = 900.0 if m_soft >= 1800.0 else 550.0
-
-    for lam in lam_grid:
-        lam_cands = []
-        for tanb in tb_grid:
-            ok_init, c_uv_init, _ = rge.check_perturbativity(lam, 0.25, tanb, Q_susy, Lambda_UV, loops=loops, rtol=1e-7)
-            if not ok_init:
-                ok_init, c_uv_init, _ = rge.check_perturbativity(lam, 0.08, tanb, Q_susy, Lambda_UV, loops=loops, rtol=1e-7)
-                if not ok_init:
-                    continue
-            y_m3 = rge.run_uv_to_ew(c_uv_init, np.ones(3), np.zeros(5), np.zeros(13), Q_susy, Lambda_UV, loops=loops, rtol=1e-7, atol=1e-9)
-            M12_uv_est = m_soft / y_m3[10]
-            e_Hu = np.zeros(13); e_Hu[10] = 1.0
-            slope_Hu = rge.run_uv_to_ew(c_uv_init, np.zeros(3), np.zeros(5), e_Hu, Q_susy, Lambda_UV, loops=loops, rtol=1e-7, atol=1e-9)[26]
-
-            # Vectorized screening over all (Alam_uv, At_uv) combinations in ONE batch call!
-            combos = [(al_r, at_r) for al_r in Alam_uv_ratios for at_r in At_uv_ratios]
-            M_uv = np.full(3, M12_uv_est)
-            m2_base = np.full(13, m_soft**2)
-            m2_base[11] = (mHd_uv_factor * m_soft) ** 2
-            m2_base[12] = 0.0  # SEQUESTERED m_S^2(UV) = 0!
-            m2_0 = m2_base.copy(); m2_0[10] = 0.0
-            cols0 = []
-            for a_lam_r, a_t_r in combos:
-                A_uv = np.array([a_t_r * m_soft, a_t_r * m_soft, a_t_r * m_soft, a_lam_r * m_soft, 0.0])
-                cols0.append(np.concatenate([M_uv, A_uv, m2_0]))
-            _, ew0_batch = rge.run_uv_to_ew_batch(c_uv_init, np.column_stack(cols0), Q_susy, Lambda_UV, loops=loops, rtol=1e-7, atol=1e-9)
-
-            cols_req = []
-            valid_idx = []
-            for ci, (a_lam_r, a_t_r) in enumerate(combos):
-                y0_soft = ew0_batch[:, ci]  # length 21: M(0..2), A(3..7), m2(8..20)
-                if y0_soft[8] < 300.0**2 or y0_soft[9] < 300.0**2:
-                    continue
-                mHu2_uv_est = (-mu**2 - 0.5 * MZ**2 - y0_soft[18]) / slope_Hu
-                A_uv = np.array([a_t_r * m_soft, a_t_r * m_soft, a_t_r * m_soft, a_lam_r * m_soft, 0.0])
-                m2_req = m2_base.copy(); m2_req[10] = mHu2_uv_est
-                cols_req.append(np.concatenate([M_uv, A_uv, m2_req]))
-                valid_idx.append((a_lam_r, a_t_r))
-            if not cols_req:
+    # 1. Certify largest viable lambda on the grid (top-down with exact brentq + rtol=1e-9 + 3D L-BFGS-B)
+    for lam in sorted(screened.keys(), reverse=True):
+        cands = screened[lam]
+        picks = sorted(cands, key=lambda t: t[0])[:12] + sorted(cands, key=lambda t: t[1])[:6]
+        seen = set()
+        verified = []
+        for item in picks:
+            key = (item[3], item[4], item[5], item[6])
+            if key in seen:
                 continue
-            _, ew_req_batch = rge.run_uv_to_ew_batch(c_uv_init, np.column_stack(cols_req), Q_susy, Lambda_UV, loops=loops, rtol=1e-7, atol=1e-9)
-
-            s2b = math.sin(2.0 * math.atan(tanb))
-            qa = 2.0 * mu**2
-            for vi, (a_lam_r, a_t_r) in enumerate(valid_idx):
-                A_uv = np.array([a_t_r * m_soft, a_t_r * m_soft, a_t_r * m_soft, a_lam_r * m_soft, 0.0])
-                ys = ew_req_batch[:, vi]
-                mS2_rad, Akap_rad, Alam_rad = ys[20], ys[7], ys[6]
-                qb = Akap_rad * mu - lam**2 * V_EW**2 * s2b
-                qc = mS2_rad + lam**2 * V_EW**2 - lam**2 * V_EW**2 * s2b * Alam_rad / (2.0 * mu)
-                disc_q = qb**2 - 4.0 * qa * qc
-                if disc_q <= 0.0:
-                    continue
-                for sgn_root in (-1.0, 1.0):
-                    kap = lam * ((-qb + sgn_root * math.sqrt(disc_q)) / (2.0 * qa))
-                    if abs(kap) < 1e-4 or abs(kap) > 0.72:
-                        continue
-                    converged = False
-                    spec = None
-                    y_ew = None
-                    c_uv_fin = None
-                    m2_req_fin = None
-                    # 2 exact iterations (rtol=1e-7 warmup -> rtol=1e-9 exact)
-                    for _it in range(2):
-                        rt_it = 1e-7 if _it == 0 else 1e-9
-                        ok_k, c_uv, _ = rge.check_perturbativity(lam, abs(kap), tanb, Q_susy, Lambda_UV, loops=loops, rtol=rt_it)
-                        if not ok_k:
-                            converged = False
-                            break
-                        y0 = rge.run_uv_to_ew(c_uv, M_uv, A_uv, m2_0, Q_susy, Lambda_UV, loops=loops, rtol=rt_it, atol=rt_it * 1e-2)
-                        mQ3_ew = math.sqrt(max(y0[16], 100.0**2))
-                        mU3_ew = math.sqrt(max(y0[17], 100.0**2))
-                        mD3_ew = math.sqrt(max(y0[18], 100.0**2))
-                        spec_tmp = evaluate_nmssm_spectrum_and_tadpoles(
-                            lam, kap, tanb, mu, y0[14], y0[15],
-                            mQ3_ew, mU3_ew, mD3_ew, y0[11], y0[12],
-                            y0[8], y0[9], y0[10], Q_susy=math.sqrt(mQ3_ew * mU3_ew), couplings_Q=y0[0:8]
-                        )
-                        if spec_tmp is None:
-                            converged = False
-                            break
-                        mHu2_uv = (spec_tmp["mHu2"] - y0[26]) / slope_Hu
-                        m2_req = m2_base.copy(); m2_req[10] = mHu2_uv
-                        y_ew = rge.run_uv_to_ew(c_uv, M_uv, A_uv, m2_req, Q_susy, Lambda_UV, loops=loops, rtol=rt_it, atol=rt_it * 1e-2)
-                        mS2_rad, Akap_rad, Alam_rad = y_ew[28], y_ew[15], y_ew[14]
-                        qb = Akap_rad * mu - lam**2 * V_EW**2 * s2b
-                        qc = mS2_rad + spec_tmp["Sigma_SS"] + lam**2 * V_EW**2 - lam**2 * V_EW**2 * s2b * Alam_rad / (2.0 * mu)
-                        disc_q = qb**2 - 4.0 * qa * qc
-                        if disc_q <= 0.0:
-                            converged = False
-                            break
-                        kap = lam * ((-qb + sgn_root * math.sqrt(disc_q)) / (2.0 * qa))
-                        if abs(kap) < 1e-4 or abs(kap) > 0.72:
-                            converged = False
-                            break
-                        mQ3_f = math.sqrt(max(y_ew[16], 100.0**2))
-                        mU3_f = math.sqrt(max(y_ew[17], 100.0**2))
-                        mD3_f = math.sqrt(max(y_ew[18], 100.0**2))
-                        spec = evaluate_nmssm_spectrum_and_tadpoles(
-                            lam, kap, tanb, mu, Alam_rad, Akap_rad,
-                            mQ3_f, mU3_f, mD3_f, y_ew[11], y_ew[12],
-                            y_ew[8], y_ew[9], y_ew[10], Q_susy=math.sqrt(mQ3_f * mU3_f), couplings_Q=y_ew[0:8]
-                        )
-                        c_uv_fin = c_uv
-                        m2_req_fin = m2_req.copy()
-                        converged = (spec is not None)
-
-                    if not converged or spec is None:
-                        continue
-                    if not (np.all(spec["evals_S_pole2"] > 0) and np.all(spec["evals_P2"] > 0) and spec["MHp2"] > 160.0**2):
-                        continue
-                    if not (mh_band[0] <= spec["mh_sm"] <= mh_band[1]):
-                        continue
-                    if spec["sin2_hS"] > sin2_max or spec["mt1"] < mt1_min:
-                        continue
-                    is_glob, gnorm, Vp, Vc, ctype = certify_global_vacuum_stability(spec, lam, kap, y_ew[14], y_ew[15], m_soft, run_3d_lbfgs=True)
-                    if not is_glob:
-                        continue
-                    lam_cands.append((spec["Delta_EW_3field"], lam, kap, tanb, spec, y_ew, gnorm, c_uv_fin, M_uv.copy(), A_uv.copy(), m2_req_fin))
-
-        if lam_cands:
-            # Evaluate exact sequestered UV tuning on top min-EW and min-At_UV candidates per lambda
-            lam_cands.sort(key=lambda t: t[0])
-            pick = [lam_cands[0]]
-            by_at = sorted(lam_cands, key=lambda t: (t[5][11] + 0.70 * m_soft) ** 2)
-            if by_at[0] is not pick[0]:
-                pick.append(by_at[0])
-            for _, lam_c, kap_c, tb_c, spec_c, y_ew_c, gnorm_c, c_uv_c, M_uv_c, A_uv_c, m2_req_c in pick:
-                uv = compute_sequestered_uv_tuning(
-                    spec_c, c_uv_c, M_uv_c, A_uv_c, m2_req_c, Q_susy,
-                    Lambda_UV=Lambda_UV, loops=loops, rtol=1e-9
-                )
-                rec = {
-                    "m_soft_GeV": m_soft, "mu_GeV": mu, "Lambda_UV_GeV": Lambda_UV,
-                    "lam": float(lam_c), "kap": float(kap_c), "x": float(kap_c / lam_c),
-                    "tanb": float(tb_c), "mh_GeV": float(spec_c["mh_sm"]),
-                    "sin2_hS": float(spec_c["sin2_hS"]),
-                    "mS2_UV_GeV2": uv["mS2_UV"],
-                    "Akap_UV_GeV": uv["Akap_UV"],
-                    "mS2_EW_rad_GeV2": float(spec_c["mS2"]),
-                    "sqrt_abs_mS2_EW_GeV": float(math.sqrt(abs(spec_c["mS2"]))),
-                    "Akap_EW_rad_GeV": float(y_ew_c[15]),
-                    "grad_norm": gnorm_c,
-                    "Delta_EW_doublet": spec_c["Delta_EW_doublet"],
-                    "Delta_EW_singlet": spec_c["Delta_EW_singlet"],
-                    "Delta_EW_3field": spec_c["Delta_EW_3field"],
-                    "Delta_BG_tree_Mz2": spec_c["Delta_BG_tree_Mz2"],
-                    "Delta_BG_UV_Mz2": uv["Delta_BG_UV_Mz2"],
-                    "Delta_BG_UV_mu2": uv["Delta_BG_UV_mu2"],
-                    "Delta_BG_UV_joint": uv["Delta_BG_UV_joint"],
-                    "sens_mu2_UV": uv["sens_mu2_UV"],
-                }
-                if lam_c >= best_lam_viable:
-                    if lam_c > best_lam_viable or (best_record_maxlam is None or rec["Delta_BG_UV_Mz2"] < best_record_maxlam["Delta_BG_UV_Mz2"]):
-                        best_lam_viable = lam_c
-                        best_record_maxlam = rec
+            seen.add(key)
+            rec = _solve_exact_sequestered_root(
+                m_soft, lam, item[3], item[4], item[5], item[6], item[7], item[0],
+                mu=mu, Lambda_UV=Lambda_UV, loops=loops, mHd_uv_factor=mHd_uv_factor,
+                mh_band=mh_band, sin2_max=sin2_max
+            )
+            if rec is not None:
+                verified.append(rec)
+        if verified:
+            verified.sort(key=lambda r: r["Delta_BG_UV_Mz2"])
+            best_lam_viable = float(lam)
+            best_record_maxlam = verified[0]
+            for rec in verified:
                 if best_record_minEW is None or rec["Delta_EW_3field"] < best_record_minEW["Delta_EW_3field"]:
                     best_record_minEW = rec
                 if best_record_minUV is None or rec["Delta_BG_UV_Mz2"] < best_record_minUV["Delta_BG_UV_Mz2"]:
                     best_record_minUV = rec
+            break
+
+    # 2. Certify lowest Delta_BG^UV(M_Z^2) and lowest Delta_EW^(3) across all screened lambdas on the grid
+    #    Require screened mh >= mh_band[0] - 0.15 so sub-threshold mh points do not crowd out viable minima.
+    all_uv = sorted(
+        [(t[1], lv, t[3], t[4], t[5], t[6], t[7], t[0]) for lv, cl in screened.items()
+         for t in sorted([z for z in cl if z[8] >= mh_band[0] - 0.15], key=lambda z: z[1])[:4]],
+        key=lambda z: z[0]
+    )
+    all_ew = sorted(
+        [(t[2], lv, t[3], t[4], t[5], t[6], t[7], t[0]) for lv, cl in screened.items()
+         for t in sorted([z for z in cl if z[8] >= mh_band[0] - 0.15], key=lambda z: z[2])[:3]],
+        key=lambda z: z[0]
+    )
+    seen_all = set()
+    for _, lv, tb, al, at, sgn, km, ke in all_uv[:24] + all_ew[:18]:
+        key = (lv, tb, al, at, sgn)
+        if key in seen_all:
+            continue
+        seen_all.add(key)
+        rec = _solve_exact_sequestered_root(
+            m_soft, lv, tb, al, at, sgn, km, ke,
+            mu=mu, Lambda_UV=Lambda_UV, loops=loops, mHd_uv_factor=mHd_uv_factor,
+            mh_band=mh_band, sin2_max=sin2_max
+        )
+        if rec is None:
+            continue
+        if rec["lam"] > best_lam_viable:
+            best_lam_viable = rec["lam"]
+            best_record_maxlam = rec
+        elif rec["lam"] == best_lam_viable and (best_record_maxlam is None or rec["Delta_BG_UV_Mz2"] < best_record_maxlam["Delta_BG_UV_Mz2"]):
+            best_record_maxlam = rec
+        if best_record_minEW is None or rec["Delta_EW_3field"] < best_record_minEW["Delta_EW_3field"]:
+            best_record_minEW = rec
+        if best_record_minUV is None or rec["Delta_BG_UV_Mz2"] < best_record_minUV["Delta_BG_UV_Mz2"]:
+            best_record_minUV = rec
 
     return {
         "m_soft_GeV": m_soft,
         "mu_GeV": mu,
         "Lambda_UV_GeV": Lambda_UV,
         "mHd_uv_mode": "free_EWSB" if mHd_uv_factor is None else f"{mHd_uv_factor}*m_soft",
+        "scan_grids": {
+            "lam_grid": lam_grid,
+            "tb_grid": tb_grid,
+            "Alam_uv_ratios": Alam_uv_ratios,
+            "At_uv_ratios": At_uv_ratios,
+        },
         "lambda_max_sequestered_viable": float(best_lam_viable),
         "best_at_max_lambda": best_record_maxlam,
         "best_min_Delta_EW_3field": best_record_minEW,
@@ -1448,7 +1692,7 @@ def certify_global_minimum_z3_nmssm(
 # =============================================================================
 
 def main():
-    out_dir = Path("submission/PC-000152/data")
+    out_dir = Path(__file__).resolve().parent / "data"
     out_dir.mkdir(parents=True, exist_ok=True)
     print("Running Module 3: Global Certified Minimum & 2-Loop Radiative Bounds...")
 
@@ -1498,7 +1742,7 @@ def main():
         sequestered_scan.append(s_res)
         b_uv = s_res["best_min_Delta_BG_UV_Mz2"]
         b_ew = s_res["best_min_Delta_EW_3field"]
-        print(f"    m_soft={ms/1000:4.1f} TeV (mu=200): lam_max^seq={s_res['lambda_max_sequestered_viable']:.2f}, "
+        print(f"    m_soft={ms/1000:4.1f} TeV (mu=200): lam_max^seq={s_res['lambda_max_sequestered_viable']:.3f}, "
               f"min_Delta_EW3={(b_ew['Delta_EW_3field'] if b_ew else -1):.1f}, "
               f"min_Delta_BG_UV={(b_uv['Delta_BG_UV_Mz2'] if b_uv else -1):.1f}")
 

@@ -4,7 +4,7 @@ Master reproduction script for PC-000152:
 Origin of the Higgs superpotential mass in weak-scale supersymmetry.
 
 Single-command reproduction (strictly single-core):
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-000152/run_all.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 run_all.py
 """
 import os
 os.environ["OMP_NUM_THREADS"] = "1"
@@ -40,7 +40,7 @@ def main():
         print(f"COMPLETED {script.name} in {time.time() - ts:.1f}s")
     print("\n" + "=" * 76)
     print(f"ALL MODULES PASSED AND REPRODUCED in {time.time() - t0:.1f}s")
-    print("Outputs written to submission/PC-000152/data/")
+    print(f"Outputs written to {HERE / 'data'}")
     print("=" * 76)
 
 
