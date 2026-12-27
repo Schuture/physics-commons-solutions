@@ -23,9 +23,10 @@ Computes:
    - Heavy-mediator dim-6 four-fermion NSI (G_F * eps)
    - Resonant s-channel nu_3 nu_3 -> phi -> matter at m_phi = 2 m_3
 5. Exact CnuB medium/Debye screening masses (cf. arXiv:2403.09783).
-6. Exact coherent sphere localization rates Gamma(R, Delta x) and LISA Pathfinder
-   (arXiv:2501.08971) bounds on a hypothetical anti-Hermitian CSL-like noise at
-   r_C^eff ~ 2e-4 m.
+6. Exact coherent sphere localization rates Gamma(R, Delta x), LISA Pathfinder
+   (arXiv:2501.08971) geometric force-noise ceiling & Born-breakdown check for
+   CnuB scattering, and LPF bound on a hypothetical anti-Hermitian CSL-like
+   noise field at r_C^eff ~ 1.87e-4 m.
 7. Gravitational clustering, Tremaine-Gunn Pauli limits, and required local overdensity
    eta_req vs KATRIN direct limit (arXiv:2202.04587).
 
@@ -491,15 +492,13 @@ def compute_dpp_em_screened(m_nu, kind="millicharge", param=1.0, r_atom_ev_inv=N
             Iq = float(np.sum(ws * (screen**2 / us) * ms))
             total += wpi * (p / Ep) * fp * pauli * (g_em**2 / (32.0 * math.pi**3)) * Iq
         elif kind == "magnetic":
-            # d(sigma)/dq^2 = alpha * mu_nu^2 * Z^2 * screen^2 / q^2 * (1 - ...)
-            # Use v_p * n_nu = 2 * int (p^2 dp / (2pi^2)) (p / Ep) f(p) pauli
-            # Wait: check velocity factor! For dipole scattering, d(sigma)/dt = (alpha mu_nu^2 Z^2 / t) (1/v^2 - ...)
-            # Exact low-q limit: d(sigma)/dq^2 = (alpha * mu_nu^2 * Z^2 * screen^2 / q^2) * (1 / v^2)
-            # (since T = q^2/(2M), 1/T = 2M/q^2, and Dirac spinor norm gives E^2/p^2 = 1/v^2 for non-rel!)
-            # Check! For massive non-rel neutrino, Coulomb-dipole cross section scales as 1/v^2 * 1/q^2.
+            # Exact QFT Schwinger scattering of a neutrino magnetic dipole off static charge Z e:
+            # Tr[(p'+m) gamma^0 q_slash (p+m) q_slash gamma^0] = 8 q^2 p^2 (motional B' = v x E
+            # cancels 1/v^2 for arbitrary m_nu!), giving:
+            #   d(sigma)/dq^2 = alpha_em * mu_nu^2 * Z^2 * screen^2 / q^2
+            # Hence q^2 * d(sigma)/dq^2 = alpha_em * mu_nu^2 * Z^2 * screen^2 (no (E_p/p)^2 factor!).
             mu_nu = param * MU_B_EV_INV
-            # d(sigma)/dq^2 * q^2 = alpha * mu_nu^2 * Z^2 * screen^2 * (E_p/p)^2
-            Iq = float(np.sum(ws * screen**2)) * (Ep / p)**2
+            Iq = float(np.sum(ws * screen**2))
             # Multiply by 2 * (p^2 / (2pi^2)) * (p / Ep) * f * pauli = (p^3 / (pi^2 Ep)) f pauli
             total += wpi * (p**3 / (math.pi**2 * Ep)) * fp * pauli * (ALPHA_EM * mu_nu**2 * Z_Ge**2) * Iq
         else:
@@ -683,10 +682,10 @@ def lpf_csl_lambda_bound(r_C_m, S_F=3.15e-30, L_m=0.046, m_kg=1.928):
         Check numerical value at r_C = 1e-7 m, m = 1.928 kg, L = 0.046 m, S_F = 3.15e-30 N^2/Hz:
         rho = 1.928 / 0.046^3 = 19808 kg/m^3.
         Wait: D_pp_x = 8 pi * 1e-14 * (1.055e-34)^2 * 19808^2 * 0.046^2 / (1.674e-27)^2 * lam
-                     = 8.3e-23 * lam [N^2/Hz]!
-        S_F = 2 * D_pp_x = 1.66e-22 * lam!
-        S_F = 3.15e-30 => lam <= 1.9e-8 s^-1!! (OH!! WAIT: PUBLISHED LPF BOUND IS ~1e-8 s^-1 AT r_C = 1e-7 m!!
-        Remember MVS 2018 cites LPF as lambda <= 10^-8 s^-1 at r_C = 1e-7 m! Wait: S_F = 3.15e-30 for two test masses has a factor of 2 (S_DeltaF = 2 S_F) or 1, giving 1.9e-8 s^-1 or 9.5e-9 s^-1! EXACT TO A FACTOR OF 1.9!!)
+                     = 8.28e-22 * lam [N^2/Hz]!
+        S_F = 2 * D_pp_x = 1.66e-21 * lam!
+        S_F = 3.15e-30 => lam <= 1.90e-9 s^-1 (exact numerical I_y gives 1.91e-9 s^-1;
+        with factor 1/2 for two independent cubes, 9.5e-10 s^-1, consistent with arXiv:2501.08971).
     """
     rho = m_kg / L_m**3
     N = m_kg / M_N_KG
@@ -1116,12 +1115,14 @@ def main():
 
     # 7e. Axial-vector AA (spin-dependent on nucleon; upper bound assuming no spin cancellation, g_nu^A <= 8e-6 BBN, g_N^A <= 1e-9)
     dpp_v_unit_m0 = vector_scan[0]["D_pp_unit_eV3"]
+    dpp_aa_max = dpp_v_unit_m0 * (8.0e-6 * 1.0e-9)**2
     classes["Axial_Vector_AA_m0"] = {
         "D_pp_unit_upper_eV3": dpp_v_unit_m0,
         "g_prod_bound": 8.0e-6 * 1.0e-9,
-        "D_pp_max_upper_eV3": dpp_v_unit_m0 * (8.0e-6 * 1.0e-9)**2,
-        "ratio_to_CSL": dpp_v_unit_m0 * (8.0e-6 * 1.0e-9)**2 / D_pp_csl_nat,
-        "H_max_W_kg": dpp_v_unit_m0 * (8.0e-6 * 1.0e-9)**2 / (2.0 * M_N**2) * NAT_HEAT_TO_W_KG,
+        "D_pp_max_upper_eV3": dpp_aa_max,
+        "ratio_to_CSL": dpp_aa_max / D_pp_csl_nat,
+        "H_max_W_kg": dpp_aa_max / (2.0 * M_N**2) * NAT_HEAT_TO_W_KG,
+        "eta_overdensity_req": D_pp_csl_nat / dpp_aa_max,
         "note": "Conservative upper bound ignoring spin cancellation & (m_N/m_A)^2 longitudinal enhancement",
     }
 
@@ -1177,6 +1178,22 @@ def main():
         "H_max_W_kg": dpp_mag / (2.0 * M_N**2) * NAT_HEAT_TO_W_KG,
         "note": "Neutral Ge atom Thomas-Fermi screening",
     }
+    # Unscreened magnetic dipole-dipole scattering (contact-like <|V_dd|^2>_spin = 2 mu_nu^2 mu_t^2)
+    # For 1 magnetic moment per Ge atom recoiling with rigid atomic mass M_Ge = A_Ge * m_N:
+    #   H = D_pp^(1 atom) / (2 M_Ge^2) = (D_pp^(1 atom) / A_Ge^2) / (2 m_N^2).
+    mu_nu_ev = mu_nu_bnd * MU_B_EV_INV
+    mu_nuc_ev = 2.2 * MU_B_EV_INV * (M_E / M_P)
+    A_Ge_ref = 72.64
+    dpp_dd_nuc_eff = sum(compute_dpp_contact_exact(mn, math.sqrt(2.0) * mu_nu_ev * mu_nuc_ev, "vector_0", True) for mn in MASSES_NO) / (A_Ge_ref**2)
+    dpp_dd_elec_eff = sum(compute_dpp_contact_exact(mn, math.sqrt(2.0) * mu_nu_ev * MU_B_EV_INV, "vector_0", True) for mn in MASSES_NO) / (A_Ge_ref**2)
+    classes["EM_Dipole_Dipole_unscreened_Ge"] = {
+        "mu_nu_bound_muB": mu_nu_bnd,
+        "H_nuclear_2p2muN_per_Ge_atom_W_kg": dpp_dd_nuc_eff / (2.0 * M_N**2) * NAT_HEAT_TO_W_KG,
+        "H_electronic_1muB_per_Ge_atom_W_kg": dpp_dd_elec_eff / (2.0 * M_N**2) * NAT_HEAT_TO_W_KG,
+        "ratio_to_CSL": (dpp_dd_elec_eff / (2.0 * M_N**2) * NAT_HEAT_TO_W_KG) / H_csl_si,
+        "H_max_W_kg": dpp_dd_elec_eff / (2.0 * M_N**2) * NAT_HEAT_TO_W_KG,
+        "note": "Unscreened magnetic dipole-dipole scattering off nuclear (2.2 mu_N) or electronic (mu_B) moments (1 moment per Ge atom, rigid-atom mass A_Ge m_N)",
+    }
 
     # 7h. Resonant s-channel nu_3 + nu_3 -> phi -> matter at m_phi = 2 m_3 = 0.1 eV
     # Absolute flux ceiling: even if 100% of local nu_3 rest-mass energy density converted to
@@ -1214,6 +1231,23 @@ def main():
         "ratio_doppler_peak_to_CSL": H_res_doppler_W_kg / H_csl_si,
         "note": "Upper bound assuming 100% of local nu_3 rest-energy converted to resonant on-shell phi at m_phi = 2 m_3 = 0.1 eV (broadband Delta omega = m_phi, and narrow Doppler-matched line Delta omega = p_mean^2/(2 m_3))",
     }
+    # Analogous nu_2 + nu_2 -> phi resonance at m_phi = 2 m_2 = 17.2 meV (inside the Ge phonon band)
+    rho_nu2_eV4 = 8.6e-3 * N_NU_PER_FLAVOR_EV3
+    m_phi_res2 = 2.0 * 8.6e-3
+    H_res2_nat = gN_at_01eV**2 * q_res**2 * rho_nu2_eV4 / (2.0 * M_N**2 * m_phi_res2**3)
+    H_res2_W_kg = H_res2_nat * NAT_HEAT_TO_W_KG
+    doppler_w2 = (3.151374 * T_NU_EV)**2 / (2.0 * 8.6e-3)
+    H_res2_doppler_W_kg = H_res2_W_kg * (m_phi_res2 / doppler_w2)
+    classes["Resonant_nu2nu2_to_phi_17p2meV"] = {
+        "m_phi_eV": m_phi_res2,
+        "rho_nu2_eV4": rho_nu2_eV4,
+        "g_N_bound": gN_at_01eV,
+        "H_max_W_kg": H_res2_W_kg,
+        "H_max_doppler_peak_W_kg": H_res2_doppler_W_kg,
+        "ratio_to_CSL": H_res2_W_kg / H_csl_si,
+        "ratio_doppler_peak_to_CSL": H_res2_doppler_W_kg / H_csl_si,
+        "note": "Analogous nu_2 nu_2 -> phi resonance at m_phi = 2 m_2 = 17.2 meV (inside Ge phonon band)",
+    }
 
     # 7i. KATRIN neutrino mass m_nu = 0.45 eV check (scalar, m_phi = 0, IR = Q_MIN_CRYSTAL)
     dpp_katrin_unit = compute_rate_and_dpp_exact(MASS_KATRIN, 0.0, "scalar", 1.0, True, q_min_ir=Q_MIN_CRYSTAL, n_q=160, n_p=128)
@@ -1246,19 +1280,31 @@ def main():
     gam_pino_zp = sum(gamma_sphere_cnub(mn, 1.0, "vector_0", 1.0e-17 * (51.9 / 92.9), 1.0e-6, 2.9e-7, 8570.0) for mn in MASSES_NO)
     yr_s = 365.25 * 86400.0
     snr_pino_zp = gam_pino_zp * 0.483 / math.sqrt(0.483 / yr_s)
+    g_snr1_1eV = 1.0e-17 / math.sqrt(snr_pino_zp)
+    # Check low-energy Born parameter 2 m_3 V_0 R^2 for Pino Nb sphere (R = 1 um)
+    R_pino_ev = 1.0e-6 / EV_INV_TO_M
+    n_Nb_ev3 = (8570.0 / M_N_KG) * EV_INV_TO_M**3
+    V0_pino_1eV = (g_snr1_1eV * (51.9 / 92.9)) * n_Nb_ev3 / (1.0**2) * (1.0 - (1.0 + 1.0 * R_pino_ev) * math.exp(-1.0 * R_pino_ev))
     out["crosscheck_2510"]["pino_zp_gnu_gn_1e-17_mV_1eV"] = {
         "R_s_inv": gam_pino_zp,
         "s": gam_pino_zp * 0.483,
         "snr": snr_pino_zp,
-        "g_prod_for_snr_1": 1.0e-17 / math.sqrt(snr_pino_zp),
+        "g_prod_for_snr_1": g_snr1_1eV,
+        "born_2m3_V0_R2_at_snr1": 2.0 * 0.05 * V0_pino_1eV * R_pino_ev**2,
     }
     # Also check Pino sensitivity at m_V = 1 meV (for comparison)
     gam_pino_zp_1meV = sum(gamma_sphere_cnub(mn, 1.0e-3, "vector_0", 1.0e-17 * (51.9 / 92.9), 1.0e-6, 2.9e-7, 8570.0) for mn in MASSES_NO)
     snr_pino_zp_1meV = gam_pino_zp_1meV * 0.483 / math.sqrt(0.483 / yr_s)
+    g_snr1_1meV = 1.0e-17 / math.sqrt(snr_pino_zp_1meV)
+    x_1meV = 1.0e-3 * R_pino_ev
+    # Taylor-safe 1 - (1+x)e^{-x} = x^2/2 - x^3/3 + ...
+    fac_1meV = 0.5 * x_1meV**2 - (x_1meV**3) / 3.0 if x_1meV < 1e-2 else 1.0 - (1.0 + x_1meV) * math.exp(-x_1meV)
+    V0_pino_1meV = (g_snr1_1meV * (51.9 / 92.9)) * n_Nb_ev3 / (1.0e-3**2) * fac_1meV
     out["crosscheck_2510"]["pino_zp_gnu_gn_1e-17_mV_1meV"] = {
         "R_s_inv": gam_pino_zp_1meV,
         "snr": snr_pino_zp_1meV,
-        "g_prod_for_snr_1": 1.0e-17 / math.sqrt(snr_pino_zp_1meV),
+        "g_prod_for_snr_1": g_snr1_1meV,
+        "born_2m3_V0_R2_at_snr1": 2.0 * 0.05 * V0_pino_1meV * R_pino_ev**2,
     }
     print("\n=== Cross-check Pino Z' (g_nu g_n = 1e-17) ===")
     print(json.dumps(out["crosscheck_2510"]["pino_zp_gnu_gn_1e-17_mV_1eV"], indent=2))
@@ -1290,76 +1336,217 @@ def main():
     gam_1cm_dx1e7_csl = gamma_sphere_csl(LAM_CSL_STD, 1.0e-7, 1.0e-2, 1.0e-7, RHO_GE_KG_M3)
     gam_1cm_dx1cm_csl = gamma_sphere_csl(LAM_CSL_STD, 1.0e-7, 1.0e-2, 1.0e-2, RHO_GE_KG_M3)
 
-    # Also test scalar CnuB with NO fifth force & NO CMB (g_nu=1, g_N=5e-14):
-    g_prod_no5 = 5.0e-14
-    gam_dust_no5 = sum(gamma_sphere_cnub(mn, 0.0, "scalar", g_prod_no5, 1.0e-5, 1.0e-5, 2000.0, Q_MIN_CRYSTAL) for mn in MASSES_NO)
-    gam_1cm_dx1e7_no5 = sum(gamma_sphere_cnub(mn, 0.0, "scalar", g_prod_no5, 1.0e-2, 1.0e-7, RHO_GE_KG_M3, Q_MIN_CRYSTAL) for mn in MASSES_NO)
+    # Sommerfeld Born validity check (alpha_eff / v_3) for dust (10 um) and Ge (1 cm) at allowed scalar m_phi = 0
+    p_mean_val = 3.151374 * T_NU_EV
+    v3_mean = p_mean_val / 0.05
+    N_dust_10um = (4.0 / 3.0) * math.pi * (1.0e-5)**3 * 2000.0 / M_N_KG
+    N_Ge_1cm = (4.0 / 3.0) * math.pi * (1.0e-2)**3 * RHO_GE_KG_M3 / M_N_KG
+    sommerfeld_v3_dust = (g_prod_s0 * N_dust_10um / (4.0 * math.pi)) / v3_mean
+    sommerfeld_v3_Ge1cm = (g_prod_s0 * N_Ge_1cm / (4.0 * math.pi)) / v3_mean
 
-    # 8b. Direct LISA Pathfinder coherent CnuB force-noise bound on g_nu * g_N (no 5th-force/CMB/NS!)
-    # For a sphere approximation of the LPF Au-Pt cube (equal volume R_eq = L*(3/(4pi))^(1/3)):
-    # S_F = 2 * D_pp_x^(CM) = (2/3) * D_pp_3D^(CM), where
-    # D_pp_3D^(CM) = g_prod^2 N^2 / (32 pi^3) int dp (p/Ep) f(1-f) int dq^2 q^2 ms |F_R(q)|^2 / (q^2 + m_med^2)^2.
-    def lpf_cnub_gprod_bound(m_med, channel="scalar", S_F=3.15e-30, L_m=0.046, m_kg=1.928):
-        R_eq = L_m * (3.0 / (4.0 * math.pi))**(1.0 / 3.0)
-        R_ev = R_eq / EV_INV_TO_M
-        N = m_kg / M_N_KG
-        q_ir = 0.0 if m_med > 0 else 1.0 / R_ev  # CM modes require q >= 1/R or m_med > 0
-        T = T_NU_EV
-        p_max = 40.0 * T
-        pn, pw = np.polynomial.legendre.leggauss(128)
-        ps = 0.5 * (pn + 1.0) * p_max
-        wp = 0.5 * pw * p_max
-        qn, qw = np.polynomial.legendre.leggauss(200)
+    # 8b. LISA Pathfinder geometric force-noise ceiling & Born-breakdown diagnostics
+    # Why LPF (S_F^conv = 3.15e-30 N^2/Hz) cannot place a standalone scattering limit on CnuB:
+    # (i) For any short-range interaction confined to the cube (L = 4.6 cm, m = 1.928 kg, N = 1.152e27),
+    #     elastic scattering transfers at most |Delta p| <= 2 p. Even if every CnuB neutrino intersecting
+    #     the cube's projected area A_proj(n_hat) = L^2 (|nx|+|ny|+|nz|) reversed its full momentum
+    #     (Delta p = -2 p, conservatively omitting Pauli blocking), the one-sided x-axis force-noise PSD is:
+    #       S_F^retro = 2 * D_pp_x^retro = (4 L^2 / pi^2) * sum_i int_0^inf dp (p^5 / E_i(p)) f(p)
+    #     (and half as large for specular reflection on the two faces perpendicular to x).
+    # (ii) Born validity on the cube fails far below S_F^conv, and for a massless 1/r mediator the naive
+    #      Born extrapolation gives V(R_eq) ~ 1.76e4 eV >> m_3, p_nu and b_90 ~ 10^6-10^8 m >> d_TM = 0.38 m.
+    L_lpf = 0.046
+    m_lpf = 1.928
+    S_F_lpf_conv = 3.15e-30
+    d_TM_lpf = 0.38
+    L_lpf_ev = L_lpf / EV_INV_TO_M
+    R_eq_lpf = L_lpf * (3.0 / (4.0 * math.pi))**(1.0 / 3.0)
+    R_eq_lpf_ev = R_eq_lpf / EV_INV_TO_M
+    N_lpf = m_lpf / M_N_KG
+    n_N_lpf_ev3 = (N_lpf / L_lpf**3) * EV_INV_TO_M**3
+    d_TM_ev = d_TM_lpf / EV_INV_TO_M
+
+    S_cube_spec_np = 0.0
+    S_cube_retro_np = 0.0
+    S_cube_retro_pauli = 0.0
+    S_sph_retro_np = 0.0
+    S_disk_dTM_retro_np = 0.0
+    per_species_retro = {}
+    for idx_m, mn in enumerate(MASSES_NO):
+        I5_np = integrate.quad(
+            lambda p: (p**5 / math.sqrt(p * p + mn * mn)) / (math.exp(p / T_NU_EV) + 1.0),
+            0.0, 60.0 * T_NU_EV, limit=200
+        )[0]
+        I5_p = integrate.quad(
+            lambda p: (p**5 / math.sqrt(p * p + mn * mn)) * fd_scalar(p, T_NU_EV) * (1.0 - fd_scalar(p, T_NU_EV)),
+            0.0, 60.0 * T_NU_EV, limit=200
+        )[0]
+        s_spec_i = 2.0 * (L_lpf_ev**2 / math.pi**2) * I5_np * NAT_DPP_TO_SI
+        s_retro_i = 2.0 * s_spec_i
+        s_retro_p_i = 2.0 * (2.0 * L_lpf_ev**2 / math.pi**2) * I5_p * NAT_DPP_TO_SI
+        s_sph_i = 2.0 * (4.0 / (3.0 * math.pi)) * R_eq_lpf_ev**2 * I5_np * NAT_DPP_TO_SI
+        s_dTM_i = 2.0 * (4.0 / (3.0 * math.pi)) * d_TM_ev**2 * I5_np * NAT_DPP_TO_SI
+        S_cube_spec_np += s_spec_i
+        S_cube_retro_np += s_retro_i
+        S_cube_retro_pauli += s_retro_p_i
+        S_sph_retro_np += s_sph_i
+        S_disk_dTM_retro_np += s_dTM_i
+        per_species_retro[f"nu{idx_m + 1}_m{mn*1e3:.1f}meV"] = {
+            "S_F_cube_specular_N2_Hz": s_spec_i,
+            "S_F_cube_retro_N2_Hz": s_retro_i,
+        }
+
+    # Born-validity thresholds on the LPF cube and diagnostics at the withdrawn Born-extrapolated couplings
+    def lpf_potential_per_g(m_med):
+        if m_med == 0.0:
+            V_surf_g = N_lpf / (4.0 * math.pi * R_eq_lpf_ev)
+            return 1.5 * V_surf_g, V_surf_g
+        x = m_med * R_eq_lpf_ev
+        if x > 500.0:
+            return n_N_lpf_ev3 / m_med**2, 0.5 * n_N_lpf_ev3 / m_med**2
+        V_cen_g = (n_N_lpf_ev3 / m_med**2) * (1.0 - (1.0 + x) * math.exp(-x))
+        V_surf_g = (n_N_lpf_ev3 / m_med**2) * ((x - 1.0 + (x + 1.0) * math.exp(-2.0 * x)) / (2.0 * x))
+        return V_cen_g, V_surf_g
+
+    # Exact Born force-noise PSD evaluated right at the Born-validity boundaries (chi_1 = 1, chi_3 = 1)
+    # confirming S_F^Born <= 2e-48 N^2/Hz << S_F^conv throughout the entire Born-valid domain.
+    def lpf_born_psd_per_g2(m_med):
+        q_ir = 0.0 if m_med > 0 else 1.0 / R_eq_lpf_ev
+        pn_b, pw_b = np.polynomial.legendre.leggauss(128)
+        qn_b, qw_b = np.polynomial.legendre.leggauss(200)
+        p_max_b = 40.0 * T_NU_EV
+        ps_b = 0.5 * (pn_b + 1.0) * p_max_b
+        wp_b = 0.5 * pw_b * p_max_b
         dpp_cm_unit = 0.0
         for mn in MASSES_NO:
             sub = 0.0
-            for p, wpi in zip(ps, wp):
+            for p, wpi in zip(ps_b, wp_b):
                 if 2.0 * p <= q_ir:
                     continue
                 Ep = math.sqrt(p * p + mn * mn)
-                fp = fd_scalar(p, T)
-                pauli = 1.0 - fd_scalar(p, T)
-                u_lo = q_ir * q_ir
-                u_hi = 4.0 * p * p
+                fp = fd_scalar(p, T_NU_EV)
+                pauli = 1.0 - fp
+                u_lo, u_hi = q_ir * q_ir, 4.0 * p * p
                 if m_med > 20.0 * p:
-                    us = 0.5 * (qn + 1.0) * (u_hi - u_lo) + u_lo
-                    ws = 0.5 * qw * (u_hi - u_lo)
-                    inv_p2 = 1.0 / (us + m_med * m_med)**2
+                    us = 0.5 * (qn_b + 1.0) * (u_hi - u_lo) + u_lo
+                    ws = 0.5 * qw_b * (u_hi - u_lo) / (us + m_med * m_med)**2
                 else:
-                    # Split at u = 1/R_ev^2 to resolve sphere form-factor oscillations cleanly
-                    u_cuts = sorted({u_lo, u_hi} | ({1.0 / R_ev**2} if u_lo < 1.0 / R_ev**2 < u_hi else set()))
-                    us_list, ws_list = [], []
+                    u_cuts = sorted({u_lo, u_hi} | ({1.0 / R_eq_lpf_ev**2} if u_lo < 1.0 / R_eq_lpf_ev**2 < u_hi else set()))
+                    ul, wl = [], []
                     for a, b in zip(u_cuts[:-1], u_cuts[1:]):
                         sa, sb = math.log(a + m_med * m_med), math.log(b + m_med * m_med)
-                        ss = 0.5 * (qn + 1.0) * (sb - sa) + sa
-                        us_list.append(np.maximum(0.0, np.exp(ss) - m_med * m_med))
-                        ws_list.append(0.5 * qw * (sb - sa) * np.exp(-ss))
-                    us = np.concatenate(us_list)
-                    ws = np.concatenate(ws_list)
-                    inv_p2 = 1.0
+                        ss = 0.5 * (qn_b + 1.0) * (sb - sa) + sa
+                        ul.append(np.maximum(0.0, np.exp(ss) - m_med * m_med))
+                        wl.append(0.5 * qw_b * (sb - sa) * np.exp(-ss))
+                    us, ws = np.concatenate(ul), np.concatenate(wl)
                 qs = np.sqrt(us)
-                xR = qs * R_ev
+                xR = qs * R_eq_lpf_ev
                 FR = np.where(xR < 1e-3, 1.0 - xR**2 / 10.0, 3.0 * (np.sin(xR) - xR * np.cos(xR)) / xR**3)
-                ms = 2.0 * (4.0 * mn * mn + us) if channel == "scalar" else 2.0 * (4.0 * Ep * Ep - us)
-                # Note: D_pp_3D^(CM) = ... * us * ms * FR^2
-                sub += wpi * (p / Ep) * fp * pauli * float(np.sum(ws * inv_p2 * us * ms * FR**2))
-            dpp_cm_unit += N**2 / (32.0 * math.pi**3) * sub
-        S_F_unit = (2.0 / 3.0) * dpp_cm_unit * NAT_DPP_TO_SI
-        return math.sqrt(S_F / S_F_unit)
+                ms = 2.0 * (4.0 * mn * mn + us)
+                sub += wpi * (p / Ep) * fp * pauli * float(np.sum(ws * us * ms * FR**2))
+            dpp_cm_unit += N_lpf**2 / (32.0 * math.pi**3) * sub
+        return (2.0 / 3.0) * dpp_cm_unit * NAT_DPP_TO_SI
 
-    lpf_g_s_m0 = lpf_cnub_gprod_bound(0.0, "scalar")
-    lpf_g_s_1e4 = lpf_cnub_gprod_bound(1.0e-4, "scalar")
-    lpf_g_s_1e3 = lpf_cnub_gprod_bound(1.0e-3, "scalar")
-    lpf_g_s_1eV = lpf_cnub_gprod_bound(1.0, "scalar")
-    lpf_g_v_m0 = lpf_cnub_gprod_bound(0.0, "vector_0")
-    lpf_g_v_1eV = lpf_cnub_gprod_bound(1.0, "vector_0")
-    # Corresponding LPF-only upper bounds on D_pp / D_pp_CSL (for scalar and vector)
-    dpp_s_m0 = scalar_scan[0]["D_pp_unit_eV3"]
-    dpp_s_1e4 = [r for r in scalar_scan if r["m_phi_eV"] == 1e-4][0]["D_pp_unit_eV3"]
-    dpp_s_1e3 = [r for r in scalar_scan if r["m_phi_eV"] == 1e-3][0]["D_pp_unit_eV3"]
-    dpp_s_1eV = [r for r in scalar_scan if r["m_phi_eV"] == 1.0][0]["D_pp_unit_eV3"]
-    dpp_v_m0 = vector_scan[0]["D_pp_unit_eV3"]
-    dpp_v_1eV = [r for r in vector_scan if r["m_V_eV"] == 1.0][0]["D_pp_unit_eV3"]
+    born_thresholds_lpf = {}
+    for m_label, m_val in [("1eV", 1.0), ("1meV", 1.0e-3), ("0p1meV", 1.0e-4), ("massless", 0.0)]:
+        Vc_g, Vs_g = lpf_potential_per_g(m_val)
+        g_chi1 = 1.0 / (Vc_g * R_eq_lpf_ev)
+        g_chi3 = v3_mean / (Vc_g * R_eq_lpf_ev)
+        sf_unit = lpf_born_psd_per_g2(m_val)
+        born_thresholds_lpf[m_label] = {
+            "m_med_eV": m_val,
+            "V_center_per_g_eV": Vc_g,
+            "V_surface_per_g_eV": Vs_g,
+            "g_at_Vcenter_eq_pmean": p_mean_val / Vc_g,
+            "g_at_chi1_eq_1": g_chi1,
+            "g_at_chi3_eq_1": g_chi3,
+            "S_F_Born_at_chi1_eq_1_N2_Hz": sf_unit * g_chi1**2,
+            "S_F_Born_at_chi3_eq_1_N2_Hz": sf_unit * g_chi3**2,
+        }
+
+    # Exact repulsive 1/r two-test-mass tidal force-noise saturation ceiling (b_90 >> d_TM = 0.38 m):
+    # Along a repulsive hyperbolic orbit of impact parameter b = x * b_90, the tidal differential impulse
+    # between two test masses separated by d_TM scales as (p d_TM / b_90) * f(x), so b_90^2 cancels
+    # identically in int_0^inf 2 pi b db |Delta p_diff|^2 <= C_tidal * p^2 * d_TM^2 (independent of alpha_eff!).
+    J_tidal_nr, _ = integrate.quad(lambda x: (x - math.atan(x))**2 / x**5, 0.0, np.inf, limit=400)
+    def f_tidal_rel_vec(x):
+        umax = 1.0 / (1.0 + x)
+        def ig(t):
+            s, c = math.sin(t), math.cos(t)
+            u = umax * s * s
+            du = 2.0 * umax * s * c
+            return u * (1.0 - u) * du / (c * math.sqrt(max(1e-30, 1.0 - (1.0 - x) * u)))
+        return integrate.quad(ig, 0.0, 0.5 * math.pi, epsabs=0, epsrel=1e-10)[0]
+    J_tidal_rel_vec, _ = integrate.quad(lambda x: x * f_tidal_rel_vec(x)**2, 0.0, np.inf, limit=200)
+    C_tidal_nr = 32.0 * math.pi * J_tidal_nr
+    C_tidal_rel_vec = 32.0 * math.pi * J_tidal_rel_vec
+    C_tidal_rel_sca = 16.0 * math.pi
+    S_tidal_rep_vec = 0.0
+    S_tidal_rep_sca = 0.0
+    for mn in MASSES_NO:
+        I5_np = integrate.quad(
+            lambda p: (p**5 / math.sqrt(p * p + mn * mn)) / (math.exp(p / T_NU_EV) + 1.0),
+            0.0, 60.0 * T_NU_EV, limit=200
+        )[0]
+        C_v = C_tidal_rel_vec if mn == 0.0 else C_tidal_nr
+        C_s = C_tidal_rel_sca if mn == 0.0 else C_tidal_nr
+        S_tidal_rep_vec += (2.0 / (3.0 * math.pi**2)) * C_v * d_TM_ev**2 * I5_np * NAT_DPP_TO_SI
+        S_tidal_rep_sca += (2.0 / (3.0 * math.pi**2)) * C_s * d_TM_ev**2 * I5_np * NAT_DPP_TO_SI
+
+    # Check potential V_0 on the LPF cube at the coupling (g_nu g_N)_req needed to match CSL
+    csl_req_map = {
+        "scalar_1eV": (1.0, [r for r in scalar_scan if r["m_phi_eV"] == 1.0][0]["g_prod_req"]),
+        "scalar_1meV": (1.0e-3, [r for r in scalar_scan if r["m_phi_eV"] == 1.0e-3][0]["g_prod_req"]),
+        "scalar_0p1meV": (1.0e-4, [r for r in scalar_scan if r["m_phi_eV"] == 1.0e-4][0]["g_prod_req"]),
+        "scalar_massless": (0.0, scalar_scan[0]["g_prod_req"]),
+    }
+    born_breakdown_at_csl_req = {}
+    for label, (m_val, g_req) in csl_req_map.items():
+        Vc_g, Vs_g = lpf_potential_per_g(m_val)
+        Vc = Vc_g * g_req
+        Vs = Vs_g * g_req
+        entry = {
+            "m_med_eV": m_val,
+            "g_prod_req_CSL": g_req,
+            "V_center_eV": Vc,
+            "V_surface_eV": Vs,
+            "V_center_over_pmean": Vc / p_mean_val,
+            "chi1_Vcenter_Req": Vc * R_eq_lpf_ev,
+        }
+        if m_val == 0.0:
+            alpha_eff_req = g_req * N_lpf / (4.0 * math.pi)
+            entry["alpha_eff"] = alpha_eff_req
+            entry["sommerfeld_alpha_over_v1"] = alpha_eff_req
+            entry["sommerfeld_alpha_over_v3"] = alpha_eff_req / v3_mean
+            entry["b90_nu1_m"] = (alpha_eff_req / p_mean_val) * EV_INV_TO_M
+            entry["b90_nu3_m"] = (alpha_eff_req / (p_mean_val * v3_mean)) * EV_INV_TO_M
+        born_breakdown_at_csl_req[label] = entry
+
+    out["lpf_cnub_scattering_ceiling"] = {
+        "L_m": L_lpf,
+        "m_kg": m_lpf,
+        "N_nucleons": N_lpf,
+        "n_N_eV3": n_N_lpf_ev3,
+        "R_eq_m": R_eq_lpf,
+        "d_TM_m": d_TM_lpf,
+        "S_F_LPF_conv_N2_Hz": S_F_lpf_conv,
+        "S_F_cube_specular_no_pauli_N2_Hz": S_cube_spec_np,
+        "S_F_cube_retro_no_pauli_N2_Hz": S_cube_retro_np,
+        "S_F_cube_retro_with_pauli_N2_Hz": S_cube_retro_pauli,
+        "S_F_cube_retro_3D_trace_N2_Hz": 3.0 * S_cube_retro_np,
+        "S_F_sphere_retro_no_pauli_N2_Hz": S_sph_retro_np,
+        "S_F_disk_dTM_38cm_retro_N2_Hz": S_disk_dTM_retro_np,
+        "S_F_repulsive_1overr_tidal_vector_N2_Hz": S_tidal_rep_vec,
+        "S_F_repulsive_1overr_tidal_scalar_N2_Hz": S_tidal_rep_sca,
+        "C_tidal_nonrel": C_tidal_nr,
+        "C_tidal_rel_vector": C_tidal_rel_vec,
+        "C_tidal_rel_scalar": C_tidal_rel_sca,
+        "ratio_S_F_cube_retro_to_LPF_conv": S_cube_retro_np / S_F_lpf_conv,
+        "per_species": per_species_retro,
+        "born_validity_thresholds": born_thresholds_lpf,
+        "born_breakdown_at_CSL_req": born_breakdown_at_csl_req,
+    }
+    print("\n=== LPF Geometric Force-Noise Ceiling & Born-Breakdown Check ===")
+    print(json.dumps(out["lpf_cnub_scattering_ceiling"], indent=2))
 
     out["macroscopic_and_lpf"] = {
         "r_C_cnub_m": r_C_cnub,
@@ -1367,18 +1554,6 @@ def main():
         "lam_LPF_at_rC_cnub_s_inv": lam_lpf_cnub,
         "H_LPF_at_rC_cnub_W_kg": H_lpf_cnub,
         "ratio_H_LPF_to_CSL_std": H_lpf_cnub / H_csl_si,
-        "LPF_direct_gprod_bound_scalar_m0": lpf_g_s_m0,
-        "LPF_direct_gprod_bound_scalar_0p1meV": lpf_g_s_1e4,
-        "LPF_direct_gprod_bound_scalar_1meV": lpf_g_s_1e3,
-        "LPF_direct_gprod_bound_scalar_1eV": lpf_g_s_1eV,
-        "LPF_direct_gprod_bound_vector_m0": lpf_g_v_m0,
-        "LPF_direct_gprod_bound_vector_1eV": lpf_g_v_1eV,
-        "LPF_only_Dpp_ratio_scalar_m0": dpp_s_m0 * lpf_g_s_m0**2 / D_pp_csl_nat,
-        "LPF_only_Dpp_ratio_scalar_0p1meV": dpp_s_1e4 * lpf_g_s_1e4**2 / D_pp_csl_nat,
-        "LPF_only_Dpp_ratio_scalar_1meV": dpp_s_1e3 * lpf_g_s_1e3**2 / D_pp_csl_nat,
-        "LPF_only_Dpp_ratio_scalar_ge1eV": dpp_s_1eV * lpf_g_s_1eV**2 / D_pp_csl_nat,
-        "LPF_only_Dpp_ratio_vector_m0": dpp_v_m0 * lpf_g_v_m0**2 / D_pp_csl_nat,
-        "LPF_only_Dpp_ratio_vector_ge1eV": dpp_v_1eV * lpf_g_v_1eV**2 / D_pp_csl_nat,
         "Gamma_dust_10um_CSL_std_s_inv": g_dust_std,
         "Gamma_dust_10um_LPF_rC_cnub_s_inv": g_dust_lpf,
         "Gamma_adler_latent_CSL_std_s_inv": g_adler_std,
@@ -1389,8 +1564,8 @@ def main():
         "Gamma_1cm_dx1cm_CnuB_scalar_allowed_s_inv": gam_1cm_dx1cm_cnub,
         "Gamma_1cm_dx1e7_CSL_std_s_inv": gam_1cm_dx1e7_csl,
         "Gamma_1cm_dx1cm_CSL_std_s_inv": gam_1cm_dx1cm_csl,
-        "Gamma_dust_10um_CnuB_scalar_no5noCMB_s_inv": gam_dust_no5,
-        "Gamma_1cm_dx1e7_CnuB_scalar_no5noCMB_s_inv": gam_1cm_dx1e7_no5,
+        "sommerfeld_alpha_over_v3_dust_10um_allowed": sommerfeld_v3_dust,
+        "sommerfeld_alpha_over_v3_Ge_1cm_allowed": sommerfeld_v3_Ge1cm,
     }
     print("\n=== LPF Anti-Hermitian Bound & Macroscopic Localization Rates ===")
     print(json.dumps(out["macroscopic_and_lpf"], indent=2))

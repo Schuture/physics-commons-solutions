@@ -39,12 +39,14 @@
       "R_s_inv": 7.72481360467851e-17,
       "s": 3.7310849710597204e-17,
       "snr": 3.0158765322323824e-13,
-      "g_prod_for_snr_1": 1.8209298744436966e-11
+      "g_prod_for_snr_1": 1.8209298744436966e-11,
+      "born_2m3_V0_R2_at_snr1": 0.9885461090669823
     },
     "pino_zp_gnu_gn_1e-17_mV_1meV": {
       "R_s_inv": 1.18005312309672e-05,
       "snr": 0.04607094362224475,
-      "g_prod_for_snr_1": 4.6589327995729814e-17
+      "g_prod_for_snr_1": 4.6589327995729814e-17,
+      "born_2m3_V0_R2_at_snr1": 3.365392342581653e-05
     }
   },
   "kernel_checks": {
@@ -606,6 +608,7 @@
       "D_pp_max_upper_eV3": 4.6863317291732076e-39,
       "ratio_to_CSL": 1.2189981918265664e-08,
       "H_max_W_kg": 3.629298114984647e-25,
+      "eta_overdensity_req": 82034576.15483284,
       "note": "Conservative upper bound ignoring spin cancellation & (m_N/m_A)^2 longitudinal enhancement"
     },
     "Spin2_Tensor_m0_BBN": {
@@ -633,10 +636,18 @@
     },
     "EM_Magnetic_Dipole_1e-11muB": {
       "mu_nu_bound_muB": 1e-11,
-      "D_pp_max_eV3": 3.93376714214918e-83,
-      "ratio_to_CSL": 1.023242764376951e-52,
-      "H_max_W_kg": 3.0464795278821137e-69,
+      "D_pp_max_eV3": 1.0596820127319847e-84,
+      "ratio_to_CSL": 2.75642129512527e-54,
+      "H_max_W_kg": 8.20663613578599e-71,
       "note": "Neutral Ge atom Thomas-Fermi screening"
+    },
+    "EM_Dipole_Dipole_unscreened_Ge": {
+      "mu_nu_bound_muB": 1e-11,
+      "H_nuclear_2p2muN_per_Ge_atom_W_kg": 3.1958767581991016e-67,
+      "H_electronic_1muB_per_Ge_atom_W_kg": 2.2261900648310466e-61,
+      "ratio_to_CSL": 7.477263034653722e-45,
+      "H_max_W_kg": 2.2261900648310466e-61,
+      "note": "Unscreened magnetic dipole-dipole scattering off nuclear (2.2 mu_N) or electronic (mu_B) moments (1 moment per Ge atom, rigid-atom mass A_Ge m_N)"
     },
     "Resonant_nu3nu3_to_phi_0p1eV": {
       "m_phi_eV": 0.1,
@@ -647,6 +658,16 @@
       "ratio_to_CSL": 3.1241414868754775e-13,
       "ratio_doppler_peak_to_CSL": 1.1193891957483556e-08,
       "note": "Upper bound assuming 100% of local nu_3 rest-energy converted to resonant on-shell phi at m_phi = 2 m_3 = 0.1 eV (broadband Delta omega = m_phi, and narrow Doppler-matched line Delta omega = p_mean^2/(2 m_3))"
+    },
+    "Resonant_nu2nu2_to_phi_17p2meV": {
+      "m_phi_eV": 0.0172,
+      "rho_nu2_eV4": 7.401837116465506e-15,
+      "g_N_bound": 5e-14,
+      "H_max_W_kg": 3.1440785088037765e-28,
+      "H_max_doppler_peak_W_kg": 3.332734310275084e-25,
+      "ratio_to_CSL": 1.0560240288248641e-11,
+      "ratio_doppler_peak_to_CSL": 1.1193891957483556e-08,
+      "note": "Analogous nu_2 nu_2 -> phi resonance at m_phi = 2 m_2 = 17.2 meV (inside Ge phonon band)"
     },
     "Scalar_KATRIN_0p45eV_m0": {
       "D_pp_unit_eV3": 5.584808139657837e-10,
@@ -666,24 +687,128 @@
       "note": "Weighted by |U_{tau i}|^4 (0.14^2, 0.30^2, 0.56^2); even with g_nu=1 and ignoring Eot-Wash (only NS cooling 2506.19906)!"
     }
   },
+  "lpf_cnub_scattering_ceiling": {
+    "L_m": 0.046,
+    "m_kg": 1.928,
+    "N_nucleons": 1.1518874004869417e+27,
+    "n_N_eV3": 90927644948.79576,
+    "R_eq_m": 0.028536122581372402,
+    "d_TM_m": 0.38,
+    "S_F_LPF_conv_N2_Hz": 3.15e-30,
+    "S_F_cube_specular_no_pauli_N2_Hz": 1.6457924927718823e-47,
+    "S_F_cube_retro_no_pauli_N2_Hz": 3.2915849855437646e-47,
+    "S_F_cube_retro_with_pauli_N2_Hz": 3.210752136979812e-47,
+    "S_F_cube_retro_3D_trace_N2_Hz": 9.874754956631294e-47,
+    "S_F_sphere_retro_no_pauli_N2_Hz": 2.653004256328984e-47,
+    "S_F_disk_dTM_38cm_retro_N2_Hz": 4.7045188841077804e-45,
+    "S_F_repulsive_1overr_tidal_vector_N2_Hz": 4.042319642691772e-45,
+    "S_F_repulsive_1overr_tidal_scalar_N2_Hz": 1.7330533918711278e-44,
+    "C_tidal_nonrel": 11.74707090316294,
+    "C_tidal_rel_vector": 10.688336896557391,
+    "C_tidal_rel_scalar": 50.26548245743669,
+    "ratio_S_F_cube_retro_to_LPF_conv": 1.044947614458338e-17,
+    "per_species": {
+      "nu1_m0.0meV": {
+        "S_F_cube_specular_N2_Hz": 1.4760187665294658e-47,
+        "S_F_cube_retro_N2_Hz": 2.9520375330589316e-47
+      },
+      "nu2_m8.6meV": {
+        "S_F_cube_specular_N2_Hz": 1.4469402284327114e-48,
+        "S_F_cube_retro_N2_Hz": 2.893880456865423e-48
+      },
+      "nu3_m50.0meV": {
+        "S_F_cube_specular_N2_Hz": 2.507970339914552e-49,
+        "S_F_cube_retro_N2_Hz": 5.015940679829104e-49
+      }
+    },
+    "born_validity_thresholds": {
+      "1eV": {
+        "m_med_eV": 1.0,
+        "V_center_per_g_eV": 90927644948.79576,
+        "V_surface_per_g_eV": 45463822474.39788,
+        "g_at_Vcenter_eq_pmean": 5.810036339603024e-15,
+        "g_at_chi1_eq_1": 7.604936028722222e-17,
+        "g_at_chi3_eq_1": 8.035267743758596e-19,
+        "S_F_Born_at_chi1_eq_1_N2_Hz": 2.023030200624136e-48,
+        "S_F_Born_at_chi3_eq_1_N2_Hz": 2.2584575956163518e-52
+      },
+      "1meV": {
+        "m_med_eV": 0.001,
+        "V_center_per_g_eV": 9.092764494879576e+16,
+        "V_surface_per_g_eV": 4.514944063159734e+16,
+        "g_at_Vcenter_eq_pmean": 5.8100363396030244e-21,
+        "g_at_chi1_eq_1": 7.604936028722223e-23,
+        "g_at_chi3_eq_1": 8.035267743758596e-25,
+        "S_F_Born_at_chi1_eq_1_N2_Hz": 1.8376221992668123e-48,
+        "S_F_Born_at_chi3_eq_1_N2_Hz": 2.0514729896404704e-52
+      },
+      "0p1meV": {
+        "m_med_eV": 0.0001,
+        "V_center_per_g_eV": 9.09269079555305e+18,
+        "V_surface_per_g_eV": 4.2320004046405873e+18,
+        "g_at_Vcenter_eq_pmean": 5.810083431907705e-23,
+        "g_at_chi1_eq_1": 7.6049976692944355e-25,
+        "g_at_chi3_eq_1": 8.035332872314542e-27,
+        "S_F_Born_at_chi1_eq_1_N2_Hz": 1.0134543104146568e-48,
+        "S_F_Born_at_chi3_eq_1_N2_Hz": 1.1313936808555654e-52
+      },
+      "massless": {
+        "m_med_eV": 0.0,
+        "V_center_per_g_eV": 9.507863344810429e+20,
+        "V_surface_per_g_eV": 6.338575563206952e+20,
+        "g_at_Vcenter_eq_pmean": 5.556378991452133e-25,
+        "g_at_chi1_eq_1": 7.272916090610327e-27,
+        "g_at_chi3_eq_1": 7.684460177604291e-29,
+        "S_F_Born_at_chi1_eq_1_N2_Hz": 2.1496843561659555e-49,
+        "S_F_Born_at_chi3_eq_1_N2_Hz": 2.3998509566801413e-53
+      }
+    },
+    "born_breakdown_at_CSL_req": {
+      "scalar_1eV": {
+        "m_med_eV": 1.0,
+        "g_prod_req_CSL": 0.00019701328265753137,
+        "V_center_eV": 17913953.815680753,
+        "V_surface_eV": 8956976.907840377,
+        "V_center_over_pmean": 33909130880.064766,
+        "chi1_Vcenter_Req": 2590597500274.219
+      },
+      "scalar_1meV": {
+        "m_med_eV": 0.001,
+        "g_prod_req_CSL": 5.056178107915843e-10,
+        "V_center_eV": 45974636.77944457,
+        "V_surface_eV": 22828361.330612853,
+        "V_center_over_pmean": 87024896444.30194,
+        "chi1_Vcenter_Req": 6648547849475.31
+      },
+      "scalar_0p1meV": {
+        "m_med_eV": 0.0001,
+        "g_prod_req_CSL": 1.2087514639281797e-10,
+        "V_center_eV": 1099080331.0171034,
+        "V_surface_eV": 511543668.4453959,
+        "V_center_over_pmean": 2080437360486.0498,
+        "chi1_Vcenter_Req": 158941727070946.44
+      },
+      "scalar_massless": {
+        "m_med_eV": 0.0,
+        "g_prod_req_CSL": 7.26828872253135e-11,
+        "V_center_eV": 69105895924.45483,
+        "V_surface_eV": 46070597282.96989,
+        "V_center_over_pmean": 130809808577003.08,
+        "chi1_Vcenter_Req": 9993637534076664.0,
+        "alpha_eff": 6662425022717776.0,
+        "sommerfeld_alpha_over_v1": 6662425022717776.0,
+        "sommerfeld_alpha_over_v3": 6.305616403794732e+17,
+        "b90_nu1_m": 2488536488266.146,
+        "b90_nu3_m": 235526200270118.3
+      }
+    }
+  },
   "macroscopic_and_lpf": {
     "r_C_cnub_m": 0.00018675906143638727,
     "lam_LPF_at_1e-7m_s_inv": 1.907568823975432e-09,
     "lam_LPF_at_rC_cnub_s_inv": 5.50221129289547e-16,
     "H_LPF_at_rC_cnub_W_kg": 4.6967071329060506e-23,
     "ratio_H_LPF_to_CSL_std": 1.577516456670475e-06,
-    "LPF_direct_gprod_bound_scalar_m0": 2.7840466360345933e-17,
-    "LPF_direct_gprod_bound_scalar_0p1meV": 1.340763798177039e-15,
-    "LPF_direct_gprod_bound_scalar_1meV": 9.956867498117685e-14,
-    "LPF_direct_gprod_bound_scalar_1eV": 9.489638289659412e-08,
-    "LPF_direct_gprod_bound_vector_m0": 2.7739467162165275e-17,
-    "LPF_direct_gprod_bound_vector_1eV": 9.459256346316412e-08,
-    "LPF_only_Dpp_ratio_scalar_m0": 1.4671978112436647e-13,
-    "LPF_only_Dpp_ratio_scalar_0p1meV": 1.2303552423969727e-10,
-    "LPF_only_Dpp_ratio_scalar_1meV": 3.877936806431417e-08,
-    "LPF_only_Dpp_ratio_scalar_ge1eV": 2.320108543883876e-07,
-    "LPF_only_Dpp_ratio_vector_m0": 1.4656130273588188e-13,
-    "LPF_only_Dpp_ratio_vector_ge1eV": 2.2899602850302946e-07,
     "Gamma_dust_10um_CSL_std_s_inv": 17896216705.103992,
     "Gamma_dust_10um_LPF_rC_cnub_s_inv": 9862319870102.258,
     "Gamma_adler_latent_CSL_std_s_inv": 2.211992169285951e-07,
@@ -694,8 +819,8 @@
     "Gamma_1cm_dx1cm_CnuB_scalar_allowed_s_inv": 2025495553471.0264,
     "Gamma_1cm_dx1e7_CSL_std_s_inv": 259238635050061.06,
     "Gamma_1cm_dx1cm_CSL_std_s_inv": 1.3077119011449654e+20,
-    "Gamma_dust_10um_CnuB_scalar_no5noCMB_s_inv": 2963655895356.621,
-    "Gamma_1cm_dx1e7_CnuB_scalar_no5noCMB_s_inv": 5.2130847694191234e+26
+    "sommerfeld_alpha_over_v3_dust_10um_allowed": 1.2332313649422035e-09,
+    "sommerfeld_alpha_over_v3_Ge_1cm_allowed": 3.282245277793674
   },
   "tremaine_gunn": {
     "m=0.05eV": {
