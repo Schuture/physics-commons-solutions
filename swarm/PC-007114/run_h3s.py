@@ -1,16 +1,10 @@
 #!/usr/bin/env python3
-"""Full-bandwidth variable-DOS dynamical Eliashberg suite for cubic Im-3m H3S (195-200 GPa).
+"""Legacy H3S driver and shared kernel-caching helper module (`build_h3s_kernel_cached`).
 
-Electronic/Coulomb inputs:
-  - Akashi (2026) arXiv:2601.10016 DFT-extracted 4-parameter plane-wave model (akashi4)
-    at a = 5.6367 bohr (P = 195 GPa), plus nonempirical 3-parameter model (akashi3).
-  - Full crystal dynamical RPA chi0_{G,G'}(q, i*nu) with local fields (NG=19, 27) and
-    exact q->0 Drude/Lindhard head integrated with angular-averaged Gaussian smearing.
-  - Cross-checked and anchored against Bozier & Pickard (2026) arXiv:2610.12563 static
-    DFT+RPA W(e,e',0) (mu=0.295, W(0,0)=0.985 eV, NF=0.60 st/eV/cell both spins).
-Phonon inputs:
-  - Errea et al. (2015) arXiv:1502.02832 digitized vector PDF alpha2F(w) at 200 GPa
-    (SSCHA anharmonic: lam=1.865, wlog=85.5 meV; harmonic: lam=2.664, wlog=88.4 meV).
+NOTE: Production symmetry-consistent, dense-q-converged H3S calculations are run by
+`run_h3s_fixed.py`, which imports `build_h3s_kernel_cached` from this file. The legacy
+`main()` below (producing `data/h3s_results.json`, retained for the uniform-FS-ratio
+negative sanity check) is superseded by `run_h3s_fixed.py`.
 """
 import os
 os.environ.setdefault("OMP_NUM_THREADS", "1")

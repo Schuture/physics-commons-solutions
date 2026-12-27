@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""Clean, zero-aliasing piecewise-grid rerun for cubic Fm-3m Mg2IrH6 (0 GPa).
+"""Legacy Mg2IrH6 binning driver and shared exact-weight binning helper module.
 
-Fixes valence t2g-spike quadrature aliasing (where uniform-panel Gauss-Legendre
-integrated to occ_tot = 21.71 e- instead of 19.00 e-). Uses disjoint exact-weight
-bins partitioning each band segment (valence [-12.5, -4.0], conduction [-1.15, 6.0],
-upper [6.0, 15.0], gap empty) so electron count is preserved (~19.00 e-/cell) at
-every grid resolution.
+NOTE: Production Mg2IrH6 calculations are run by `run_mg2irh6_fixed.py`, which imports
+`build_exact_binned_grid` and `make_segs` from this file. The legacy `main()` below is
+superseded by `run_mg2irh6_fixed.py`.
 """
 import os
 os.environ.setdefault("OMP_NUM_THREADS", "1")

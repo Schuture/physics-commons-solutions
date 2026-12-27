@@ -14,8 +14,14 @@ Supports comparing at fixed (N(e), alpha2F(w), W_C(e,e',i*nu)):
   - dyn_G0W0     : W_C(i*nu) in pairing + Z_C + chi_C (one-shot G0W0, V_eff = 0)
   - dyn_full     : W_C(i*nu) in pairing + Z_C + chi_C (self-consistent GW0, V_eff = 0)
   - dyn_chi_sub  : W_C(i*nu) in pairing + Z_C + (chi_C[W(iw)] - chi_C[W(0)]) [V_eff = Sigma_C^{stat}]
-  - dyn_chi_qp   : W_C(i*nu) in pairing + Z_C + (chi_C(e,iw) - chi_C(e,0))   [V_eff = chi_C(e,0)]
-  - dyn_chi_lda  : optional custom V_eff(e)
+  - dyn_qp_disp  : W_C(i*nu) in pairing + Z_C + (chi_C(e,iw) - chi_C(e,0) + (Z_C(e,0)-1)*e)
+                   [on-shell V_eff = Re Sigma_C^{lin}(e, w=e), exact DFT dispersion E_QP^el(e)=e, m*_el=1]
+  - dyn_chi_qp   : W_C(i*nu) in pairing + Z_C + (chi_C(e,iw) - chi_C(e,0))
+                   [off-shell V_eff = chi_C(e,0); sets d(chi_C-V_eff)/de=0, inflating m*_el=Z_C>1
+                   and collapsing onto dyn_pair_Z (does NOT preserve DFT dispersion)]
+  - dyn_chi_lda  : custom static V_eff(e) (e.g., crystal local LDA <nk|v_xc^LDA|nk>)
+  - stat_w_chi_lda: static W_C(0) in pairing + (chi_C^{stat} - V_eff(e)) [matched static baseline for dyn_chi_lda]
+  - dyn_chi_mstar: parametric on-shell subtraction enforcing m*_el = mstar_el_target
   - mu_star      : constant-mu* static baseline (for reproducing published Tc)
 """
 import os
@@ -97,7 +103,8 @@ def interp_2d_kernel(e_src_eV, W_src_Ha, e_dst_eV):
 class FullBandwidthEliashberg:
     def __init__(self, e_Ha, w_Ha, N_spin_Ha, w_ph_meV, a2f,
                  W_func, V_inst_mat, N_F_Ha=None, n_elec_spin=None,
-                 wmax_ir=4.0, eps_ir=1e-10, veff_custom=None):
+                 wmax_ir=4.0, eps_ir=1e-10, veff_custom=None, mstar_el_target=None,
+                 qsgw_onshell_data=None):
         """
         e_Ha, w_Ha: energy grid (relative to bare E_F=0) and quadrature weights in Ha.
         N_spin_Ha: DOS per spin in states/Ha/spin/cell on e_Ha.
@@ -127,6 +134,8 @@ class FullBandwidthEliashberg:
         self.wmax_ir = wmax_ir
         self.eps_ir = eps_ir
         self.veff_custom = veff_custom
+        self.mstar_el_target = mstar_el_target
+        self.qsgw_onshell_data = qsgw_onshell_data
         self._sve_cache = {}
 
     def _build_ir(self, T_K):
@@ -268,9 +277,34 @@ class FullBandwidthEliashberg:
             w1, w2 = ir["wnF"][0], ir["wnF"][1]
             chi_c_0 = chi_c[0] - (chi_c[1] - chi_c[0]) * (w1 ** 2) / (w2 ** 2 - w1 ** 2)
             S_new = (S_ph.real + (chi_c - chi_c_0[None, :])) + 1j * S_new.imag
-        elif norm_mode == "dyn_chi_lda":
+        elif norm_mode in ("dyn_qp_disp", "dyn_chi_mstar"):
+            S_ph = self._sigma_from_G(ir, G, n_e, Wph_tau, None, None, keep_chi=True)
+            chi_c = S_new.real - S_ph.real
+            im_c = S_new.imag - S_ph.imag
+            w1, w2 = ir["wnF"][0], ir["wnF"][1]
+            chi_c_0 = chi_c[0] - (chi_c[1] - chi_c[0]) * (w1 ** 2) / (w2 ** 2 - w1 ** 2)
+            s1 = im_c[0] / w1
+            s2 = im_c[1] / w2
+            dSw_c_e = s1 - (s2 - s1) * (w1 ** 2) / (w2 ** 2 - w1 ** 2)  # = 1 - Z_C(e,0) <= 0
+            Z_c_e = 1.0 - dSw_c_e
+            alpha = 1.0 if norm_mode == "dyn_qp_disp" else float(self.mstar_el_target)
+            shift = ((Z_c_e / alpha) - 1.0) * self.e
+            S_new = (S_ph.real + (chi_c - chi_c_0[None, :]) + shift[None, :]) + 1j * S_new.imag
+        elif norm_mode == "dyn_qsgw_sc":
+            if self.qsgw_onshell_data is None:
+                raise ValueError("qsgw_onshell_data required for dyn_qsgw_sc")
+            S_ph = self._sigma_from_G(ir, G, n_e, Wph_tau, None, None, keep_chi=True)
+            chi_c = S_new.real - S_ph.real
+            im_c = S_new.imag - S_ph.imag
+            w1, w2 = ir["wnF"][0], ir["wnF"][1]
+            chi_c_0 = chi_c[0] - (chi_c[1] - chi_c[0]) * (w1 ** 2) / (w2 ** 2 - w1 ** 2)
+            dSw_c_sc = (im_c[0] / w1) - (im_c[1] / w2 - im_c[0] / w1) * (w1 ** 2) / (w2 ** 2 - w1 ** 2)
+            ratio = np.clip(dSw_c_sc / np.minimum(self.qsgw_onshell_data["dSw_pole"], -1e-6), 0.2, 2.0)
+            nl_shift = (self.qsgw_onshell_data["sig_w0"] - self.qsgw_onshell_data["sig_onshell"]) * ratio
+            S_new = (S_ph.real + (chi_c - chi_c_0[None, :]) + nl_shift[None, :]) + 1j * S_new.imag
+        elif norm_mode in ("dyn_chi_lda", "stat_w_chi_lda"):
             if self.veff_custom is None:
-                raise ValueError("veff_custom required for dyn_chi_lda")
+                raise ValueError("veff_custom required for dyn_chi_lda / stat_w_chi_lda")
             S_new = (S_new.real - self.veff_custom[None, :]) + 1j * S_new.imag
         if norm_mode == "dyn_Z":
             S_ph = self._sigma_from_G(ir, G, n_e, Wph_tau, None, None, keep_chi=True)
@@ -286,13 +320,13 @@ class FullBandwidthEliashberg:
         wnF = ir["wnF"][:, None]
         if norm_mode in ("ph", "stat_no_chi"):
             keep_chi, one_shot, use_dWC, use_inst = True, False, None, None
-        elif norm_mode == "stat_w_chi":
+        elif norm_mode in ("stat_w_chi", "stat_w_chi_lda"):
             keep_chi, one_shot, use_dWC, use_inst = True, False, None, W_stat_mat
         elif norm_mode == "dyn_Z":
             keep_chi, one_shot, use_dWC, use_inst = False, False, dWC_tau, W_inst
         elif norm_mode == "dyn_G0W0":
             keep_chi, one_shot, use_dWC, use_inst = True, True, dWC_tau, W_inst
-        elif norm_mode in ("dyn_full", "dyn_chi_sub", "dyn_chi_qp", "dyn_chi_lda"):
+        elif norm_mode in ("dyn_full", "dyn_chi_sub", "dyn_chi_qp", "dyn_qp_disp", "dyn_chi_mstar", "dyn_qsgw_sc", "dyn_chi_lda"):
             keep_chi, one_shot, use_dWC, use_inst = True, False, dWC_tau, W_inst
         else:
             raise ValueError(norm_mode)
@@ -366,13 +400,16 @@ class FullBandwidthEliashberg:
         sp1 = np.interp(0.0, self.e, S_ph_only[0].imag) / w1
         sp2 = np.interp(0.0, self.e, S_ph_only[1].imag) / w2
         dSw_ph = float(sp1 - (sp2 - sp1) * (w1 ** 2) / (w2 ** 2 - w1 ** 2))
+        dSw_c = dSw - dSw_ph
         info = {
             "mu_F_eV": float(mu_F * HA_TO_EV),
             "dSw": dSw,
             "dSw_ph": dSw_ph,
-            "dSw_c": dSw - dSw_ph,
+            "dSw_c": dSw_c,
             "dSe": dSe,
             "z": 1.0 / (1.0 - dSw),
+            "z_c": 1.0 / (1.0 - dSw_c),
+            "mstar_el": (1.0 - dSw_c) / (1.0 + dSe),
             "mstar_ratio": (1.0 - dSw) / (1.0 + dSe),
             "n_norm_iter": it + 1,
             "norm_err": err,
@@ -387,7 +424,7 @@ class FullBandwidthEliashberg:
         ir = self._build_ir(T_K)
         dWC_tau, Wph_tau, W_inst = self._kernels_tau(ir, pair_mode, mu_star_val=mu_star_val)
         # For norm_mode that needs dynamical or static W:
-        if norm_mode in ("dyn_Z", "dyn_G0W0", "dyn_full", "dyn_chi_sub", "dyn_chi_qp", "dyn_chi_lda") and dWC_tau is None:
+        if norm_mode in ("dyn_Z", "dyn_G0W0", "dyn_full", "dyn_chi_sub", "dyn_chi_qp", "dyn_qp_disp", "dyn_chi_mstar", "dyn_qsgw_sc", "dyn_chi_lda") and dWC_tau is None:
             dWC_tau_n, _, W_inst_n = self._kernels_tau(ir, "dyn")
         else:
             dWC_tau_n, W_inst_n = dWC_tau, W_inst
@@ -446,18 +483,42 @@ class FullBandwidthEliashberg:
 
     def find_tc(self, pair_mode, norm_mode, mu_star_val=None, T_lo=5.0, T_hi=400.0,
                 tol_K=0.05, use_arnoldi=True, alpha=0.1):
+        """Find critical temperature T_c where max_eigenvalue(T) == 1 via monotone log-T bracketing + brentq."""
         f = lambda T: self.max_eigenvalue(T, pair_mode, norm_mode, mu_star_val=mu_star_val,
                                           use_arnoldi=use_arnoldi, alpha=alpha)[0] - 1.0
-        Ts = np.geomspace(T_lo, T_hi, 16)
-        vals = []
-        for T in Ts:
-            v = f(T)
-            vals.append(v)
-            if len(vals) == 1 and v < 0:
-                return 0.0, {"below": T_lo, "eig_lo": float(v + 1.0)}
-            if v < 0 and len(vals) >= 2 and vals[-2] > 0:
-                tc = brentq(f, Ts[len(vals) - 2], T, xtol=tol_K, maxiter=40)
-                _, info = self.max_eigenvalue(tc, pair_mode, norm_mode, mu_star_val=mu_star_val,
-                                              use_arnoldi=use_arnoldi, alpha=alpha)
-                return float(tc), info
-        return float(T_hi), {"above": T_hi, "eig_hi": float(vals[-1] + 1.0)}
+        lo, hi = float(T_lo), float(T_hi)
+        v_lo, v_hi = None, None
+        # Narrow bracket from geometric midpoint outward/inward to avoid cold-T evaluations unless needed
+        for _ in range(8):
+            mid = float(np.sqrt(lo * hi))
+            vm = f(mid)
+            if vm > 0.0:
+                lo, v_lo = mid, vm
+                if v_hi is not None:
+                    break
+                if hi / lo < 2.2:
+                    v_hi = f(hi)
+                    if v_hi >= 0.0:
+                        return float(T_hi), {"above": T_hi, "eig_hi": float(v_hi + 1.0)}
+                    break
+            else:
+                hi, v_hi = mid, vm
+                if v_lo is not None:
+                    break
+                if hi / lo < 2.2:
+                    v_lo = f(lo)
+                    if v_lo <= 0.0:
+                        return 0.0, {"below": T_lo, "eig_lo": float(v_lo + 1.0)}
+                    break
+        if v_lo is None:
+            v_lo = f(lo)
+            if v_lo <= 0.0:
+                return 0.0, {"below": T_lo, "eig_lo": float(v_lo + 1.0)}
+        if v_hi is None:
+            v_hi = f(hi)
+            if v_hi >= 0.0:
+                return float(T_hi), {"above": T_hi, "eig_hi": float(v_hi + 1.0)}
+        tc = brentq(f, lo, hi, xtol=tol_K, maxiter=40)
+        _, info = self.max_eigenvalue(tc, pair_mode, norm_mode, mu_star_val=mu_star_val,
+                                      use_arnoldi=use_arnoldi, alpha=alpha)
+        return float(tc), info

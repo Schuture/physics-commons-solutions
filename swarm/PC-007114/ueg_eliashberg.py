@@ -387,13 +387,14 @@ class UEGEliashbergExact:
             use_dWC, use_inst, keep_chi, one_shot = M_dWC_tau, M_inst, False, False
         elif norm_mode == "dyn_G0W0":
             use_dWC, use_inst, keep_chi, one_shot = M_dWC_tau, M_inst, True, True
-        elif norm_mode in ("dyn_full", "dyn_chi_sub"):
+        elif norm_mode in ("dyn_full", "dyn_chi_sub", "dyn_chi_qp", "dyn_qp_disp"):
             use_dWC, use_inst, keep_chi, one_shot = M_dWC_tau, M_inst, True, False
         else:
             raise ValueError(norm_mode)
 
         Sigma = np.zeros_like(G0)
         G, n_k = G0.copy(), f0.copy()
+        w1, w2 = ir["wnF"][0], ir["wnF"][1]
         for it in range(max_iter):
             S_new = self._apply_normal_sigma(ir, G, n_k, D_ph_tau, use_dWC, use_inst, keep_chi=keep_chi)
             if norm_mode == "dyn_Z":
@@ -403,6 +404,20 @@ class UEGEliashbergExact:
                 S_stat = self._apply_normal_sigma(ir, G, n_k, D_ph_tau, None, self.M_WC0, keep_chi=True)
                 S_ph = self._apply_normal_sigma(ir, G, n_k, D_ph_tau, None, None, keep_chi=True)
                 S_new = (S_new.real - S_stat.real + S_ph.real) + 1j * S_new.imag
+            elif norm_mode == "dyn_chi_qp":
+                S_ph = self._apply_normal_sigma(ir, G, n_k, D_ph_tau, None, None, keep_chi=True)
+                chi_c = S_new.real - S_ph.real
+                chi_c_0 = chi_c[0] - (chi_c[1] - chi_c[0]) * (w1 ** 2) / (w2 ** 2 - w1 ** 2)
+                S_new = (S_ph.real + (chi_c - chi_c_0[None, :])) + 1j * S_new.imag
+            elif norm_mode == "dyn_qp_disp":
+                S_ph = self._apply_normal_sigma(ir, G, n_k, D_ph_tau, None, None, keep_chi=True)
+                chi_c = S_new.real - S_ph.real
+                im_c = S_new.imag - S_ph.imag
+                chi_c_0 = chi_c[0] - (chi_c[1] - chi_c[0]) * (w1 ** 2) / (w2 ** 2 - w1 ** 2)
+                s1, s2 = im_c[0] / w1, im_c[1] / w2
+                dSw_c_k = s1 - (s2 - s1) * (w1 ** 2) / (w2 ** 2 - w1 ** 2)
+                Zc_m1 = -dSw_c_k
+                S_new = (S_ph.real + (chi_c - chi_c_0[None, :]) + (Zc_m1 * self.xi0)[None, :]) + 1j * S_new.imag
             if one_shot:
                 Sigma = S_new
                 G = 1.0 / (1j * wnF - self.xi0[None, :] - Sigma)
@@ -418,7 +433,7 @@ class UEGEliashbergExact:
     def max_eigenvalue(self, T_K, pair_mode, norm_mode):
         ir = self._build_ir(T_K)
         D_ph_tau, M_dWC_tau, M_inst = self._get_kernels_tau(ir, pair_mode)
-        if norm_mode in ("dyn_Z", "dyn_G0W0", "dyn_full", "dyn_chi_sub") and M_dWC_tau is None:
+        if norm_mode in ("dyn_Z", "dyn_G0W0", "dyn_full", "dyn_chi_sub", "dyn_chi_qp", "dyn_qp_disp") and M_dWC_tau is None:
             _, M_dWC_n, M_inst_n = self._get_kernels_tau(ir, "dyn")
         else:
             M_dWC_n, M_inst_n = M_dWC_tau, M_inst
@@ -445,17 +460,25 @@ class UEGEliashbergExact:
         vals, _ = eigs(op, k=2, which="LR", v0=v0, tol=1e-6, maxiter=500)
         eig = float(np.max(vals.real))
 
-        # Diagnostics at (kF, 0)
+        # Diagnostics at (kF, 0), including phonon vs Coulomb separation
         w1, w2 = ir["wnF"][0], ir["wnF"][1]
         s1 = np.interp(self.kf, self.k, Sigma[0].imag) / w1
         s2 = np.interp(self.kf, self.k, Sigma[1].imag) / w2
         dSw = float(s1 - (s2 - s1) * (w1 ** 2) / (w2 ** 2 - w1 ** 2))
+        n_k_conv = self._calc_n_k(ir, G, Sigma[-1].real)
+        S_ph_only = self._apply_normal_sigma(ir, G, n_k_conv, D_ph_tau, None, None, keep_chi=True)
+        sp1 = np.interp(self.kf, self.k, S_ph_only[0].imag) / w1
+        sp2 = np.interp(self.kf, self.k, S_ph_only[1].imag) / w2
+        dSw_ph = float(sp1 - (sp2 - sp1) * (w1 ** 2) / (w2 ** 2 - w1 ** 2))
+        dSw_c = dSw - dSw_ph
         c0 = Sigma[0].real - (Sigma[1].real - Sigma[0].real) * (w1 ** 2) / (w2 ** 2 - w1 ** 2)
         m_lo = np.where(self.k < self.kf - 0.01 * self.kf)[0][-1]
         m_hi = np.where(self.k > self.kf + 0.01 * self.kf)[0][0]
         dSe = float((c0[m_hi] - c0[m_lo]) / (self.xi0[m_hi] - self.xi0[m_lo]))
         info = {
-            "dSw": dSw, "dSe": dSe, "z": 1.0 / (1.0 - dSw),
+            "dSw": dSw, "dSw_ph": dSw_ph, "dSw_c": dSw_c, "dSe": dSe,
+            "z": 1.0 / (1.0 - dSw), "z_c": 1.0 / (1.0 - dSw_c),
+            "mstar_el": (1.0 - dSw_c) / (1.0 + dSe),
             "mstar": (1.0 - dSw) / (1.0 + dSe), "n_norm_iter": n_it,
             "eig": eig, "eig_imag": float(vals[np.argmax(vals.real)].imag),
             "NwF": NwF, "NwB": len(ir["wnB"]), "Nk": self.Nk, "mu_stat": self.mu_stat,
@@ -521,6 +544,8 @@ def run_benchmark():
             ("dyn_ph_norm", "dyn_full", "ph"),
             ("dyn_G0W0",    "dyn_full", "dyn_G0W0"),
             ("dyn_Z",       "dyn_full", "dyn_Z"),
+            ("dyn_chi_qp",  "dyn_full", "dyn_chi_qp"),
+            ("dyn_qp_disp", "dyn_full", "dyn_qp_disp"),
             ("dyn_full",    "dyn_full", "dyn_full"),
             ("dyn_chi_sub", "dyn_full", "dyn_chi_sub"),
         ]

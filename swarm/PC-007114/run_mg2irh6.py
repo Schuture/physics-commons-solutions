@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
-"""Run full-bandwidth variable-DOS dynamical Eliashberg calculations for cubic Fm-3m Mg2IrH6 (0 GPa).
+"""Legacy Mg2IrH6 driver and shared DOS-construction helper module.
 
-Uses:
-  - Static W(e, e', 0) extracted from Bozier & Pickard (2026) arXiv:2610.12563
-  - Sharp DOS N(e) extracted from Sanna et al. (2024) arXiv:2310.06804 spliced with Bozier [6, 15] eV
-    (plus sensitivity check with raw Bozier DOS!)
-  - Harmonic & SSCHA anharmonic a2F(w) from Sanna et al. (2024) vector PDF
-  - Three DFT-anchored dynamical screening models (two_comp_rpa, eff_ueg, two_pole_gpp)
-    spanning the physical parameter space of (eps_inf, m_b, q_mode, local_field, w_pc).
+NOTE: Production Mg2IrH6 calculations are run by `run_mg2irh6_fixed.py`, which imports
+the peak-resolved 19-electron DOS helpers (`make_spliced_dos`, `make_broadened_19e_dos_eV`,
+`make_bozier_nf_dos_eV`) from this file. The legacy `main()` below (which included the
+now-withdrawn flat-plateau figure DOS `boz`) is superseded by `run_mg2irh6_fixed.py`.
 """
 import os
 os.environ.setdefault("OMP_NUM_THREADS", "1")

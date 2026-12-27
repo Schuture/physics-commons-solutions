@@ -294,6 +294,84 @@ def _worker_iq(iq):
     return W_part, V_part
 
 
+def lda_vxc_pz81(n):
+    """Perdew-Zunger (1981) unpolarized LDA exchange-correlation potential v_xc(n) in Hartree."""
+    n = np.maximum(n, 1e-12)
+    rs = (3.0 / (4.0 * np.pi * n)) ** (1.0 / 3.0)
+    vx = -((3.0 / np.pi) * n) ** (1.0 / 3.0)
+    g, b1, b2 = -0.1423, 1.0529, 0.3334
+    A, B, C, D = 0.0311, -0.048, 0.0020, -0.0116
+    vc = np.empty_like(rs)
+    hi = rs >= 1.0
+    sr = np.sqrt(rs[hi])
+    den = 1.0 + b1 * sr + b2 * rs[hi]
+    ec_hi = g / den
+    vc[hi] = ec_hi * (1.0 + (7.0 / 6.0) * b1 * sr + (4.0 / 3.0) * b2 * rs[hi]) / den
+    lo = ~hi
+    r_lo = rs[lo]
+    lr = np.log(r_lo)
+    vc[lo] = A * lr + (B - A / 3.0) + (2.0 / 3.0) * C * r_lo * lr + (2.0 * D - C) / 3.0 * r_lo
+    return vx + vc
+
+
+def pbe96_exc_density(n, g):
+    """Unpolarized PBE96 exchange-correlation energy density e_xc(n, g) = n * eps_xc(n, g)
+    in Hartree/bohr^3, where g = |grad n|^2 (Perdew, Burke & Ernzerhof, PRL 77, 3865, 1996)."""
+    n = np.maximum(n, 1e-18)
+    g = np.maximum(g, 0.0)
+    kf = (3.0 * np.pi ** 2 * n) ** (1.0 / 3.0)
+    rs = (3.0 / (4.0 * np.pi * n)) ** (1.0 / 3.0)
+    kappa = 0.804
+    beta = 0.06672455060314922
+    mu = beta * (np.pi ** 2) / 3.0
+    s2 = g / (4.0 * (kf ** 2) * (n ** 2))
+    Fx = 1.0 + kappa - kappa / (1.0 + (mu / kappa) * s2)
+    e_x = n * (-0.75 * kf / np.pi) * Fx
+    A, a1, b1, b2, b3, b4 = 0.0310907, 0.21370, 7.5957, 3.5876, 1.6382, 0.49294
+    sr = np.sqrt(rs)
+    Q1 = 2.0 * A * (b1 * sr + b2 * rs + b3 * rs * sr + b4 * rs * rs)
+    ec_unif = -2.0 * A * (1.0 + a1 * rs) * np.log1p(1.0 / Q1)
+    gamma = (1.0 - np.log(2.0)) / (np.pi ** 2)
+    ks2 = 4.0 * kf / np.pi
+    t2 = g / (4.0 * ks2 * (n ** 2))
+    Ac = (beta / gamma) / np.expm1(-ec_unif / gamma)
+    At2 = Ac * t2
+    H = gamma * np.log1p((beta / gamma) * t2 * (1.0 + At2) / (1.0 + At2 + At2 ** 2))
+    return e_x + n * (ec_unif + H)
+
+
+def pbe96_vxc_grid(n_r, B_cart):
+    """Exact PBE96 GGA exchange-correlation potential v_xc(r) = de/dn - 2 div((de/dg) grad n)
+    evaluated via spectral FFT derivatives on the periodic primitive cell grid."""
+    Nfft = n_r.shape[0]
+    freqs = np.fft.fftfreq(Nfft) * Nfft
+    m0, m1, m2 = np.meshgrid(freqs, freqs, freqs, indexing="ij")
+    Gx = m0 * B_cart[0, 0] + m1 * B_cart[1, 0] + m2 * B_cart[2, 0]
+    Gy = m0 * B_cart[0, 1] + m1 * B_cart[1, 1] + m2 * B_cart[2, 1]
+    Gz = m0 * B_cart[0, 2] + m1 * B_cart[1, 2] + m2 * B_cart[2, 2]
+    nyq = (np.abs(m0) == Nfft // 2) | (np.abs(m1) == Nfft // 2) | (np.abs(m2) == Nfft // 2)
+    Gx = np.where(nyq, 0.0, Gx)
+    Gy = np.where(nyq, 0.0, Gy)
+    Gz = np.where(nyq, 0.0, Gz)
+    n_G = np.fft.fftn(n_r)
+    dn_x = np.fft.ifftn(1j * Gx * n_G).real
+    dn_y = np.fft.ifftn(1j * Gy * n_G).real
+    dn_z = np.fft.ifftn(1j * Gz * n_G).real
+    g = dn_x ** 2 + dn_y ** 2 + dn_z ** 2
+    dn_step = 1e-6 * np.maximum(n_r, 1e-4)
+    de_dn = (pbe96_exc_density(n_r + dn_step, g) - pbe96_exc_density(n_r - dn_step, g)) / (2.0 * dn_step)
+    dg_step = 1e-7 * np.maximum(g, 1e-4)
+    g_lo = np.maximum(g - dg_step, 0.0)
+    g_hi = g_lo + 2.0 * dg_step
+    de_dg = (pbe96_exc_density(n_r, g_hi) - pbe96_exc_density(n_r, g_lo)) / (g_hi - g_lo)
+    div_J = np.fft.ifftn(1j * (
+        Gx * np.fft.fftn(2.0 * de_dg * dn_x)
+        + Gy * np.fft.fftn(2.0 * de_dg * dn_y)
+        + Gz * np.fft.fftn(2.0 * de_dg * dn_z)
+    )).real
+    return de_dn - div_J
+
+
 class H3SPlaneWaveModel:
     def __init__(self, model="akashi4", a=A_BOHR, g2_ham=18, g2_eps=4, n_bands=12, fold_ws=True):
         self.model_name = model
@@ -401,6 +479,67 @@ class H3SPlaneWaveModel:
         for i, ev in enumerate(e_grid_eV):
             dos_spin[i] = pref * float(np.sum(w_ibz[:, None] * np.exp(-0.5 * ((ev - xi_eV) / sig) ** 2)))
         return dos_spin * HA_TO_EV
+
+    def compute_vxc_isoenergy(self, e_grid_eV, xc="lda", nk=12, Nfft=24, smear_eV=0.8, T_K=200.0):
+        """Compute isoenergy-averaged local/semilocal DFT exchange-correlation matrix element
+        V_xc(e) = <<nk| v_xc[n(r)] |nk>>_e in Hartree directly from Bloch eigenstates.
+        Supports xc='lda' (PZ81) and xc='pbe' (PBE96 GGA). Returns (v_e_rel_Ha, diag_dict).
+        """
+        B_unit = np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]], dtype=float)
+        G_frac = np.rint(np.linalg.solve(B_unit.T, self.G_int.T).T).astype(int)
+        _, _, k_full, _, _, _ = generate_mp_mesh_ibz(nk, self.B)
+        k_use = self.fold_to_ws(k_full)[0] if self.fold_ws else k_full
+        evals, evecs = self.solve_k_batch(k_use)
+        T_Ha = T_K / 315775.024804
+        occ = 1.0 / (np.exp(np.clip((evals - self.ef) / T_Ha, -500, 500)) + 1.0)
+        g0, g1, g2 = G_frac[:, 0] % Nfft, G_frac[:, 1] % Nfft, G_frac[:, 2] % Nfft
+        n_r = np.zeros((Nfft, Nfft, Nfft), dtype=float)
+        Nk = len(k_use)
+        for ik in range(Nk):
+            for ib in range(self.n_bands):
+                w_occ = 2.0 * occ[ik, ib] / (Nk * self.V_prim)
+                if w_occ < 1e-12:
+                    continue
+                psi_G = np.zeros((Nfft, Nfft, Nfft), dtype=complex)
+                psi_G[g0, g1, g2] = evecs[ik, :, ib]
+                psi_r = np.fft.ifftn(psi_G) * (Nfft ** 3)
+                n_r += w_occ * (np.abs(psi_r) ** 2)
+        if xc == "lda":
+            vxc_r = lda_vxc_pz81(n_r)
+        elif xc == "pbe":
+            vxc_r = pbe96_vxc_grid(n_r, self.B)
+        else:
+            raise ValueError(xc)
+        vxc_G = np.fft.fftn(vxc_r) / (Nfft ** 3)
+        dG = G_frac[:, None, :] - G_frac[None, :, :]
+        Vxc_mat = vxc_G[dG[:, :, 0] % Nfft, dG[:, :, 1] % Nfft, dG[:, :, 2] % Nfft].real
+        vxc_kn = np.einsum("kgi,gh,khi->ki", evecs, Vxc_mat, evecs)
+        xi_eV = (evals - self.ef) * HA_TO_EV
+        w = np.exp(-0.5 * ((xi_eV[:, :, None] - e_grid_eV[None, None, :]) / smear_eV) ** 2)
+        den = np.sum(w, axis=(0, 1))
+        v_e = np.where(den > 1e-12, np.sum(w * vxc_kn[:, :, None], axis=(0, 1)) / np.maximum(den, 1e-30), vxc_G[0, 0, 0].real)
+        v_ef = float(np.interp(0.0, e_grid_eV, v_e))
+        dv_de = float((np.interp(0.25, e_grid_eV, v_e) - np.interp(-0.25, e_grid_eV, v_e)) * HA_TO_EV / 0.5)
+        span_20 = v_e[(e_grid_eV >= -20.0) & (e_grid_eV <= 20.0)]
+        diag = {
+            "xc": xc,
+            "smear_eV": float(smear_eV),
+            "n_elec_fft": float(np.mean(n_r) * self.V_prim),
+            "rs_avg": float((3.0 / (4.0 * np.pi * np.mean(n_r))) ** (1.0 / 3.0)),
+            "vxc_G0_eV": float(vxc_G[0, 0, 0].real * HA_TO_EV),
+            "vxc_ef_eV": float(v_ef * HA_TO_EV),
+            "dvxc_de_ef": dv_de,
+            "vxc_span_pm20_eV": float((np.max(span_20) - np.min(span_20)) * HA_TO_EV),
+        }
+        return v_e - v_ef, diag
+
+    def compute_lda_vxc_isoenergy(self, e_grid_eV, nk=12, Nfft=24, smear_eV=0.8, T_K=200.0):
+        """Convenience wrapper for Perdew-Zunger (1981) local LDA v_xc(e)."""
+        return self.compute_vxc_isoenergy(e_grid_eV, xc="lda", nk=nk, Nfft=Nfft, smear_eV=smear_eV, T_K=T_K)
+
+    def compute_pbe_vxc_isoenergy(self, e_grid_eV, nk=12, Nfft=24, smear_eV=0.8, T_K=200.0):
+        """Convenience wrapper for Perdew-Burke-Ernzerhof (1996) GGA v_xc(e)."""
+        return self.compute_vxc_isoenergy(e_grid_eV, xc="pbe", nk=nk, Nfft=Nfft, smear_eV=smear_eV, T_K=T_K)
 
     def compute_W_isoenergy(
         self,

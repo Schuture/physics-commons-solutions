@@ -9,7 +9,7 @@ Key features:
   3. Primary production cases run on a dense nk_q = 12 (1728 k-points, 72 IBZ q-points)
      mesh, backed by a full q-mesh convergence sequence nk_q = 6, 8, 10, 12, 14 (up to
      2744 k-points, 104 IBZ q-points) and a finer dielectric/band/energy/IR check
-     (nk_q = 10, g2_eps = 6 [NG = 27], n_bands = 16, Ne = 136, wmax_ir = 25, eps_ir = 1e-11).
+     (nk_q = 10, g2_eps = 6 [NG = 43], n_bands = 16, Ne = 136, wmax_ir = 25, eps_ir = 1e-11).
   4. Also records the legacy unfolded g2_ham = 12 two-step-overlap q-mesh sequence
      (nk_q = 6, 8, 10, 12, 14) for direct comparison with the original submission.
 """
@@ -24,6 +24,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy.interpolate import CubicSpline
 
+from h3s_model_rpa import H3SPlaneWaveModel
 from run_h3s import build_h3s_kernel_cached
 from full_bw_eliashberg import (
     FullBandwidthEliashberg,
@@ -122,7 +123,7 @@ def _kernel_diag(k):
 
 
 def _eval_case_job(job):
-    name, kpath, ph_path, modes, T_lo, T_hi, bp_W_path, fine_grid = job
+    name, kpath, ph_path, modes, T_lo, T_hi, bp_W_path, fine_grid, veff_arr = job
     k = np.load(kpath)
     ph = np.load(ph_path)
     if fine_grid:
@@ -145,10 +146,41 @@ def _eval_case_job(job):
         Wf, Vm, _ = make_W_tail_callable(k["nu_Ha"], k["W_ee_Ha"], k["V_ee_Ha"], k["e_src_eV"], e_eV)
     solver = FullBandwidthEliashberg(
         e_Ha, w_Ha, N_spin, ph["w_meV"], ph["a2f"], Wf, Vm,
-        N_F_Ha=N_F_Ha, wmax_ir=wmax_ir, eps_ir=eps_ir,
+        N_F_Ha=N_F_Ha, wmax_ir=wmax_ir, eps_ir=eps_ir, veff_custom=veff_arr,
     )
     res = run_modes(solver, modes, T_lo=T_lo, T_hi=T_hi, verbose=False)
     return name, res, scale_ef
+
+
+def _slope0(e_Ha, y_Ha, hw_eV=0.02):
+    hw = hw_eV / HA_TO_EV
+    return float((np.interp(hw, e_Ha, y_Ha) - np.interp(-hw, e_Ha, y_Ha)) / (2.0 * hw))
+
+
+def _chi_anatomy(solver, T_K):
+    ir = solver._build_ir(T_K)
+    dWC_tau, Wph_tau, V_inst = solver._kernels_tau(ir, "dyn")
+    Sigma, G, mu_F, info = solver.solve_normal(ir, "dyn_full", Wph_tau, dWC_tau, V_inst, W_stat_mat=solver.W_stat)
+    n_e = solver._calc_n_e(ir, G, Sigma[-1].real, mu_F)
+    w1, w2 = ir["wnF"][0], ir["wnF"][1]
+    S_ph = solver._sigma_from_G(ir, G, n_e, Wph_tau, None, None, keep_chi=True)
+    S_c = Sigma - S_ph
+    chi_c_0 = S_c[0].real - (S_c[1].real - S_c[0].real) * (w1 ** 2) / (w2 ** 2 - w1 ** 2)
+    sig_x = -(V_inst @ (solver.wtN * n_e))
+    sig_sex = -(solver.W_stat @ (solver.wtN * n_e))
+    chi_corr_0 = chi_c_0 - sig_x
+    return {
+        "T_K": float(T_K),
+        "Z_c": round(float(1.0 - info["dSw_c"]), 4),
+        "d_chi_c_de": round(_slope0(solver.e, chi_c_0), 4),
+        "mstar_el": round(float((1.0 - info["dSw_c"]) / (1.0 + _slope0(solver.e, chi_c_0))), 4),
+        "d_sig_x_de": round(_slope0(solver.e, sig_x), 4),
+        "d_chi_corr_de": round(_slope0(solver.e, chi_corr_0), 4),
+        "d_sig_sex_de": round(_slope0(solver.e, sig_sex), 4),
+        "d_chi_minus_sex_de": round(_slope0(solver.e, chi_c_0 - sig_sex), 4),
+        "sig_x_ef_eV": round(float(np.interp(0.0, solver.e, sig_x) * HA_TO_EV), 3),
+        "sig_sex_ef_eV": round(float(np.interp(0.0, solver.e, sig_sex) * HA_TO_EV), 3),
+    }
 
 
 def main():
@@ -165,25 +197,56 @@ def main():
     boz_dos = np.load(boz_dos_path)
 
     modes_core = [
-        ("ph_only",     "ph_only", "ph",          None),
-        ("stat_no_chi", "stat",    "stat_no_chi", None),
-        ("stat_w_chi",  "stat",    "stat_w_chi",  None),
-        ("dyn_pair",    "dyn",     "ph",          None),
-        ("dyn_pair_Z",  "dyn",     "dyn_Z",       None),
-        ("dyn_G0W0",    "dyn",     "dyn_G0W0",    None),
-        ("dyn_full",    "dyn",     "dyn_full",    None),
-        ("dyn_chi_sub", "dyn",     "dyn_chi_sub", None),
-        ("dyn_chi_qp",  "dyn",     "dyn_chi_qp",  None),
+        ("ph_only",        "ph_only", "ph",             None),
+        ("stat_no_chi",    "stat",    "stat_no_chi",    None),
+        ("stat_w_chi",     "stat",    "stat_w_chi",     None),
+        ("dyn_pair",       "dyn",     "ph",             None),
+        ("dyn_pair_Z",     "dyn",     "dyn_Z",          None),
+        ("dyn_G0W0",       "dyn",     "dyn_G0W0",       None),
+        ("dyn_full",       "dyn",     "dyn_full",       None),
+        ("dyn_chi_sub",    "dyn",     "dyn_chi_sub",    None),
+        ("dyn_qp_disp",    "dyn",     "dyn_qp_disp",    None),
+        ("dyn_chi_qp",     "dyn",     "dyn_chi_qp",     None),
+    ]
+    modes_core_lda = modes_core + [
+        ("stat_w_chi_lda", "stat",    "stat_w_chi_lda", None),
+        ("dyn_chi_lda",    "dyn",     "dyn_chi_lda",    None),
+    ]
+    modes_primary_sub = [m for m in modes_core if m[0] in (
+        "stat_no_chi", "stat_w_chi", "dyn_pair", "dyn_pair_Z",
+        "dyn_full", "dyn_chi_sub", "dyn_qp_disp", "dyn_chi_qp",
+    )]
+    modes_primary_sub_lda = modes_primary_sub + [
+        ("stat_w_chi_lda", "stat",    "stat_w_chi_lda", None),
+        ("dyn_chi_lda",    "dyn",     "dyn_chi_lda",    None),
     ]
     modes_sub = [m for m in modes_core if m[0] in ("stat_no_chi", "stat_w_chi", "dyn_pair", "dyn_pair_Z", "dyn_full", "dyn_chi_sub")]
+    modes_conv_full = modes_primary_sub
+
+    # Compute crystal local LDA v_xc(e) directly from Akashi plane-wave Bloch eigenstates
+    e_std_Ha, _ = build_energy_grid(-26.0, 34.0, n_fine=36, n_coarse=64, ef_win_eV=1.0)
+    e_std_eV = e_std_Ha * HA_TO_EV
+    m_ak4 = H3SPlaneWaveModel(model="akashi4", g2_ham=18, g2_eps=4, n_bands=12, fold_ws=True)
+    vxc_ak4_08, diag_vxc_ak4_08 = m_ak4.compute_lda_vxc_isoenergy(e_std_eV, nk=12, Nfft=24, smear_eV=0.8)
+    vxc_ak4_05, diag_vxc_ak4_05 = m_ak4.compute_lda_vxc_isoenergy(e_std_eV, nk=12, Nfft=24, smear_eV=0.5)
+    m_ak3 = H3SPlaneWaveModel(model="akashi3", g2_ham=18, g2_eps=4, n_bands=12, fold_ws=True)
+    vxc_ak3_08, diag_vxc_ak3_08 = m_ak3.compute_lda_vxc_isoenergy(e_std_eV, nk=12, Nfft=24, smear_eV=0.8)
+    print(f"Crystal LDA v_xc diag (ak4 sm=0.8): dVxc/de={diag_vxc_ak4_08['dvxc_de_ef']:+.4f}, span={diag_vxc_ak4_08['vxc_span_pm20_eV']:.3f} eV", flush=True)
+    print(f"Crystal LDA v_xc diag (ak4 sm=0.5): dVxc/de={diag_vxc_ak4_05['dvxc_de_ef']:+.4f}, span={diag_vxc_ak4_05['vxc_span_pm20_eV']:.3f} eV", flush=True)
 
     out = {
         "kernel_diag": {},
+        "lda_vxc_diag": {
+            "akashi4_sm08": diag_vxc_ak4_08,
+            "akashi4_sm05": diag_vxc_ak4_05,
+            "akashi3_sm08": diag_vxc_ak3_08,
+        },
         "fix_note": (
             "Wigner-Seitz 1st-BZ folding (exact O_h symmetry) + exact single-step Bloch overlaps "
             "+ converged g2_ham=18 + continuous 1/nu^2 tail above nu_max=20 Ha + eps_ir=1e-10..1e-11; "
             "primary cases at nk_q=12 with full q-mesh convergence nk_q=6,8,10,12,14 plus legacy "
-            "unfolded g2_ham=12 q-mesh cross-check."
+            "unfolded g2_ham=12 cross-check, crystal local-LDA V_xc subtraction (dyn_chi_lda), "
+            "true on-shell DFT-dispersion pinning (dyn_qp_disp, m*_el=1), and off-shell dyn_chi_qp."
         ),
     }
 
@@ -219,7 +282,7 @@ def main():
         ("ws18_ak4_q10",         "akashi4", 10, 18, 4, 12, True,  True,  False),
         ("ws18_ak4_q12",         "akashi4", 12, 18, 4, 12, True,  True,  False),
         ("ws18_ak4_q14",         "akashi4", 14, 18, 4, 12, True,  True,  False),
-        # Fine dielectric/band check at dense nk_q=10 (g2_eps=6 => NG=27, n_bands=16)
+        # Fine dielectric/band check at dense nk_q=10 (g2_eps=6 => NG=43, n_bands=16)
         ("ws18_ak4_q10_g6_b16",  "akashi4", 10, 18, 6, 16, True,  True,  False),
         # Model/local-field variations at dense nk_q=12
         ("ws18_ak3_q12",         "akashi3", 12, 18, 4, 12, True,  True,  False),
@@ -251,24 +314,26 @@ def main():
     # 3. Evaluate Eliashberg Tc for all cases (parallelized across cases!)
     jobs = [
         # Primary 6 physics cases at dense nk_q=12 (WS-folded g2_ham=18)
-        ("akashi4_anh",            kpaths["ws18_ak4_q12"],        anh_path, modes_core, 40.0, 450.0, None,       False),
-        ("akashi4_har",            kpaths["ws18_ak4_q12"],        har_path, modes_core, 60.0, 520.0, None,       False),
-        ("bp_anchored_anh",        kpaths["ws18_ak4_q12"],        anh_path, modes_core, 40.0, 450.0, boz_W_path, False),
-        ("bp_anchored_har",        kpaths["ws18_ak4_q12"],        har_path, modes_sub,  60.0, 520.0, boz_W_path, False),
-        ("akashi3_anh",            kpaths["ws18_ak3_q12"],        anh_path, modes_sub,  40.0, 450.0, None,       False),
-        ("akashi4_nlf_anh",        kpaths["ws18_ak4_q12_nlf"],    anh_path, modes_sub,  40.0, 450.0, None,       False),
+        ("akashi4_anh",            kpaths["ws18_ak4_q12"],        anh_path, modes_core_lda,        40.0, 450.0, None,       False, vxc_ak4_08),
+        ("akashi4_har",            kpaths["ws18_ak4_q12"],        har_path, modes_core_lda,        60.0, 520.0, None,       False, vxc_ak4_08),
+        ("bp_anchored_anh",        kpaths["ws18_ak4_q12"],        anh_path, modes_core,            40.0, 450.0, boz_W_path, False, None),
+        ("bp_anchored_har",        kpaths["ws18_ak4_q12"],        har_path, modes_primary_sub,     60.0, 520.0, boz_W_path, False, None),
+        ("akashi3_anh",            kpaths["ws18_ak3_q12"],        anh_path, modes_primary_sub_lda, 40.0, 450.0, None,       False, vxc_ak3_08),
+        ("akashi4_nlf_anh",        kpaths["ws18_ak4_q12_nlf"],    anh_path, modes_primary_sub_lda, 40.0, 450.0, None,       False, vxc_ak4_08),
+        # LDA smearing sensitivity check (sm=0.5 eV) on akashi4_anh
+        ("akashi4_anh_lda_sm05",   kpaths["ws18_ak4_q12"],        anh_path, [("stat_w_chi_lda", "stat", "stat_w_chi_lda", None), ("dyn_chi_lda", "dyn", "dyn_chi_lda", None)], 40.0, 450.0, None, False, vxc_ak4_05),
         # WS-folded q-mesh & cutoff convergence sequence (akashi4_anh)
-        ("conv_q6",                kpaths["ws18_ak4_q6"],         anh_path, modes_sub,  40.0, 450.0, None,       False),
-        ("conv_q8",                kpaths["ws18_ak4_q8"],         anh_path, modes_sub,  40.0, 450.0, None,       False),
-        ("conv_q10",               kpaths["ws18_ak4_q10"],        anh_path, modes_sub,  40.0, 450.0, None,       False),
-        ("conv_q14",               kpaths["ws18_ak4_q14"],        anh_path, modes_sub,  40.0, 450.0, None,       False),
-        ("conv_q10_g6_b16_fine",   kpaths["ws18_ak4_q10_g6_b16"], anh_path, modes_sub,  40.0, 450.0, None,       True),
+        ("conv_q6",                kpaths["ws18_ak4_q6"],         anh_path, modes_sub,             40.0, 450.0, None,       False, None),
+        ("conv_q8",                kpaths["ws18_ak4_q8"],         anh_path, modes_sub,             40.0, 450.0, None,       False, None),
+        ("conv_q10",               kpaths["ws18_ak4_q10"],        anh_path, modes_sub,             40.0, 450.0, None,       False, None),
+        ("conv_q14",               kpaths["ws18_ak4_q14"],        anh_path, modes_conv_full,       40.0, 450.0, None,       False, None),
+        ("conv_q10_g6_b16_fine",   kpaths["ws18_ak4_q10_g6_b16"], anh_path, modes_conv_full,       40.0, 450.0, None,       True,  None),
         # Legacy unfolded g2_ham=12 q-mesh cross-check sequence (nk_q = 6, 8, 10, 12, 14)
-        ("orig_conv_q6",           kpaths["orig_ak4_q6"],         anh_path, modes_sub,  40.0, 450.0, None,       False),
-        ("orig_conv_q8",           kpaths["orig_ak4_q8"],         anh_path, modes_sub,  40.0, 450.0, None,       False),
-        ("orig_conv_q10",          kpaths["orig_ak4_q10"],        anh_path, modes_sub,  40.0, 450.0, None,       False),
-        ("orig_conv_q12",          kpaths["orig_ak4_q12"],        anh_path, modes_sub,  40.0, 450.0, None,       False),
-        ("orig_conv_q14",          kpaths["orig_ak4_q14"],        anh_path, modes_sub,  40.0, 450.0, None,       False),
+        ("orig_conv_q6",           kpaths["orig_ak4_q6"],         anh_path, modes_sub,             40.0, 450.0, None,       False, None),
+        ("orig_conv_q8",           kpaths["orig_ak4_q8"],         anh_path, modes_sub,             40.0, 450.0, None,       False, None),
+        ("orig_conv_q10",          kpaths["orig_ak4_q10"],        anh_path, modes_sub,             40.0, 450.0, None,       False, None),
+        ("orig_conv_q12",          kpaths["orig_ak4_q12"],        anh_path, modes_sub,             40.0, 450.0, None,       False, None),
+        ("orig_conv_q14",          kpaths["orig_ak4_q14"],        anh_path, modes_sub,             40.0, 450.0, None,       False, None),
     ]
 
     print(f"\n=== H3S 3. Evaluate Eliashberg Tc ({len(jobs)} cases, workers={n_workers}) ===", flush=True)
@@ -282,17 +347,66 @@ def main():
         out[name] = res
         if name == "bp_anchored_anh" and scale_ef is not None:
             out["kernel_diag"]["bp_anchor_scale_ef"] = scale_ef
+        if "stat_no_chi" not in res:
+            print(f"  [{name:22s}] " + " ".join(f"{k}={v['Tc_K']:.2f}" for k, v in res.items()), flush=True)
+            continue
         sn = res["stat_no_chi"]["Tc_K"]
         sw = res["stat_w_chi"]["Tc_K"]
         df = res["dyn_full"]["Tc_K"]
         dc = res["dyn_chi_sub"]["Tc_K"]
+        extra = ""
+        if "dyn_qp_disp" in res:
+            dq = res["dyn_qp_disp"]["Tc_K"]
+            extra += f" qp_disp={dq:6.2f} ({100*(dq-sn)/sn:+5.1f}%)"
+        if "dyn_chi_lda" in res:
+            dl = res["dyn_chi_lda"]["Tc_K"]
+            extra += f" lda={dl:6.2f} ({100*(dl-sn)/sn:+5.1f}%)"
+        if "dyn_chi_qp" in res:
+            do = res["dyn_chi_qp"]["Tc_K"]
+            extra += f" chi_qp={do:6.2f} ({100*(do-sn)/sn:+5.1f}%)"
         print(
             f"  [{name:22s}] stat={sn:6.2f} stat_chi={sw:6.2f} "
-            f"pair={res['dyn_pair']['Tc_K']:6.2f} pairZ={res['dyn_pair_Z']['Tc_K']:6.2f} "
             f"dyn_full={df:6.2f} ({100*(df-sn)/sn:+5.1f}%/{100*(df-sw)/sw:+5.1f}%) "
-            f"dyn_chi_sub={dc:6.2f} ({100*(dc-sn)/sn:+5.1f}%)",
+            f"chi_sub={dc:6.2f} ({100*(dc-sn)/sn:+5.1f}%){extra}",
             flush=True,
         )
+
+    # 4. Self-energy anatomy & m*_el crossover scan on akashi4_anh
+    print("\n=== H3S 4. Self-energy anatomy & m*_el crossover scan (akashi4_anh) ===", flush=True)
+    k12 = np.load(kpaths["ws18_ak4_q12"])
+    e_Ha, w_Ha = build_energy_grid(-26.0, 34.0, n_fine=36, n_coarse=64, ef_win_eV=1.0)
+    e_eV = e_Ha * HA_TO_EV
+    N_spin = np.interp(e_eV, k12["e_dos_eV"], k12["dos_dense_spin_Ha"])
+    N_F_Ha = float(np.interp(0.0, k12["e_dos_eV"], k12["dos_dense_spin_Ha"]))
+    Wf_ak, Vm_ak, _ = make_W_tail_callable(k12["nu_Ha"], k12["W_ee_Ha"], k12["V_ee_Ha"], k12["e_src_eV"], e_eV)
+    Wf_bp, Vm_bp, _, _ = make_bp_anchored_tail_callable(
+        k12["nu_Ha"], k12["W_ee_Ha"], k12["V_ee_Ha"], k12["e_src_eV"],
+        boz_W["W_eV"] / HA_TO_EV, boz_W["e_eV"], e_eV,
+    )
+    s_ak = FullBandwidthEliashberg(e_Ha, w_Ha, N_spin, anh["w_meV"], anh["a2f"], Wf_ak, Vm_ak, N_F_Ha=N_F_Ha, wmax_ir=20.0, eps_ir=1e-10)
+    s_bp = FullBandwidthEliashberg(e_Ha, w_Ha, N_spin, anh["w_meV"], anh["a2f"], Wf_bp, Vm_bp, N_F_Ha=N_F_Ha, wmax_ir=20.0, eps_ir=1e-10)
+    out["chi_anatomy"] = {
+        "akashi4_anh": _chi_anatomy(s_ak, 155.0),
+        "bp_anchored_anh": _chi_anatomy(s_bp, 90.0),
+    }
+    mstar_scan = []
+    for ms_t in [0.85, 0.90, 0.95, 1.00, 1.05, 1.10, 1.15, 1.20]:
+        s_ms = FullBandwidthEliashberg(
+            e_Ha, w_Ha, N_spin, anh["w_meV"], anh["a2f"], Wf_ak, Vm_ak,
+            N_F_Ha=N_F_Ha, wmax_ir=20.0, eps_ir=1e-10, mstar_el_target=ms_t,
+        )
+        tc_ms, info_ms = s_ms.find_tc("dyn", "dyn_chi_mstar", T_lo=40.0, T_hi=450.0, tol_K=0.1)
+        sn_ak = out["akashi4_anh"]["stat_no_chi"]["Tc_K"]
+        mstar_scan.append({
+            "mstar_el_target": ms_t,
+            "Tc_K": round(tc_ms, 2),
+            "pct_vs_stat_no_chi": round(100.0 * (tc_ms - sn_ak) / sn_ak, 2),
+            "dSw_c": round(info_ms["dSw_c"], 4),
+            "dSe": round(info_ms["dSe"], 4),
+            "mstar_el": round(info_ms["mstar_el"], 4),
+        })
+        print(f"  m*_el={ms_t:.2f}: Tc={tc_ms:6.2f} K ({100*(tc_ms-sn_ak)/sn_ak:+5.1f}%)", flush=True)
+    out["mstar_el_scan_akashi4_anh"] = mstar_scan
 
     out["elapsed_total_s"] = round(time.time() - t0, 1)
     out_path = os.path.join(DATA_DIR, "h3s_fixed_results.json")

@@ -9,7 +9,7 @@ Safeguards:
      tau = 0 ringing (verified across wmax_ir = 12, 25 Ha and eps_ir = 1e-10, 1e-11).
   3. Uses peak-resolved 19-electron DOS profiles only: Sanna et al. (2024) sharp DFT DOS
      (N_F = 1.897 st/eV/spin, occ = 18.995 e-), a Bozier-N_F-matched peak-resolved 19e- DOS
-     (N_F = 1.675 st/eV/spin, mu = 0.637, occ = 19.000 e-), and broader 19e- peak-width
+     (N_F = 1.675 st/eV/spin, mu = 0.634, occ = 19.000 e-), and broader 19e- peak-width
      sensitivity profiles (sig = 0.10, 0.15 eV). The coarsely digitized figure curve in
      bozier_Mg2IrH6_0GPa_dos_clean.npz is used ONLY above +5.5 eV to splice the empty tail.
 """
@@ -264,9 +264,13 @@ def main():
         ("dyn_G0W0",    "dyn",  "dyn_G0W0",    None),
         ("dyn_full",    "dyn",  "dyn_full",    None),
         ("dyn_chi_sub", "dyn",  "dyn_chi_sub", None),
+        ("dyn_qp_disp", "dyn",  "dyn_qp_disp", None),
         ("dyn_chi_qp",  "dyn",  "dyn_chi_qp",  None),
     ]
-    modes_core = [m for m in modes_all if m[0] in ("stat_no_chi", "stat_w_chi", "dyn_pair", "dyn_pair_Z", "dyn_full", "dyn_chi_sub")]
+    modes_core = [m for m in modes_all if m[0] in (
+        "stat_no_chi", "stat_w_chi", "dyn_pair", "dyn_pair_Z",
+        "dyn_full", "dyn_chi_sub", "dyn_qp_disp", "dyn_chi_qp",
+    )]
 
     configs = [
         ("A_mb2.5_eps3",          "two_comp_rpa", 2.5, 3.0, False, None, "har", "sanna",    modes_core),
@@ -299,17 +303,24 @@ def main():
         with ProcessPoolExecutor(max_workers=n_workers) as ex:
             out_list = list(ex.map(_run_one_config, configs))
     else:
-        out_list = [_run_one_config(c) for c in configs]
+        out_list = []
+        for c in configs:
+            cname_c, entry_c = _run_one_config(c)
+            out_list.append((cname_c, entry_c))
+            m_c = entry_c["modes"]
+            print(f"  done [{cname_c:21s}] full={m_c['dyn_full']['Tc_K']:5.2f} qp_disp={m_c['dyn_qp_disp']['Tc_K']:5.2f} chi_qp={m_c['dyn_chi_qp']['Tc_K']:6.2f}", flush=True)
 
     for cname, entry in out_list:
         results["sweep"][cname] = entry
         m = entry["modes"]
         sn, sw, df, dc = m["stat_no_chi"]["Tc_K"], m["stat_w_chi"]["Tc_K"], m["dyn_full"]["Tc_K"], m["dyn_chi_sub"]["Tc_K"]
+        dq, do = m["dyn_qp_disp"]["Tc_K"], m["dyn_chi_qp"]["Tc_K"]
         print(
             f"  [{cname:21s}] dos={entry['dos']:8s} stat={sn:5.2f} stat_chi={sw:5.2f} "
-            f"pair={m['dyn_pair']['Tc_K']:6.2f} pairZ={m['dyn_pair_Z']['Tc_K']:6.2f} "
             f"dyn_full={df:5.2f} ({100*(df-sn)/sn:+5.1f}%/{100*(df-sw)/sw:+5.1f}%) "
-            f"dyn_chi_sub={dc:5.2f} ({100*(dc-sn)/sn:+5.1f}%)",
+            f"chi_sub={dc:5.2f} ({100*(dc-sn)/sn:+5.1f}%) "
+            f"qp_disp={dq:5.2f} ({100*(dq-sn)/sn:+5.1f}%) "
+            f"chi_qp={do:6.2f} ({100*(do-sn)/sn:+5.1f}%)",
             flush=True,
         )
 
@@ -333,14 +344,77 @@ def main():
         results[rkey] = entry
         m = entry["modes"]
         sn, sw, df, dc = m["stat_no_chi"]["Tc_K"], m["stat_w_chi"]["Tc_K"], m["dyn_full"]["Tc_K"], m["dyn_chi_sub"]["Tc_K"]
+        dq, do = m["dyn_qp_disp"]["Tc_K"], m["dyn_chi_qp"]["Tc_K"]
         print(
             f"  FINE [{rkey:22s}] Ne={entry['Ne']} occ={entry['occ']:.5f} "
-            f"stat={sn:5.2f} stat_chi={sw:5.2f} pair={m['dyn_pair']['Tc_K']:6.2f} "
-            f"pairZ={m['dyn_pair_Z']['Tc_K']:6.2f} dyn_full={df:5.2f} "
-            f"({100*(df-sn)/sn:+5.1f}%/{100*(df-sw)/sw:+5.1f}%) "
-            f"dyn_chi_sub={dc:5.2f} ({100*(dc-sn)/sn:+5.1f}%)",
+            f"stat={sn:5.2f} dyn_full={df:5.2f} ({100*(df-sn)/sn:+5.1f}%) "
+            f"chi_sub={dc:5.2f} ({100*(dc-sn)/sn:+5.1f}%) "
+            f"qp_disp={dq:5.2f} ({100*(dq-sn)/sn:+5.1f}%) "
+            f"chi_qp={do:6.2f} ({100*(do-sn)/sn:+5.1f}%)",
             flush=True,
         )
+
+    # 4. Self-energy anatomy & m*_el crossover scan on A_mb2.5_eps5 (Sanna & bozNF) and B_mb2.5_eps5
+    print("\n=== Mg2IrH6 4. Self-energy anatomy & m*_el crossover scan ===", flush=True)
+    def _slope0(e_arr, y_arr, hw_eV=0.02):
+        hw = hw_eV / HA_TO_EV
+        return float((np.interp(hw, e_arr, y_arr) - np.interp(-hw, e_arr, y_arr)) / (2.0 * hw))
+
+    anatomy = {}
+    for aname, mod, dkey in [("A_mb2.5_eps5", "two_comp_rpa", "sanna"), ("A_mb2.5_eps5_bozNF", "two_comp_rpa", "bozNF"), ("B_mb2.5_eps5", "eff_ueg", "sanna")]:
+        Wf_a, Vb_a, _ = make_W_func_mg_tail(e_eV, W_stat_Ha, 2.5, 5.0, model=mod, q_mode="energy_dep")
+        sa = FullBandwidthEliashberg(
+            e_Ha, w_Ha, dos_grids[dkey]["N_Ha"], har["w_meV"], har["a2f"],
+            Wf_a, Vb_a, N_F_Ha=dos_grids[dkey]["NF_Ha"], wmax_ir=12.0, eps_ir=1e-10,
+        )
+        ir = sa._build_ir(40.0)
+        dWC_tau, Wph_tau, V_inst = sa._kernels_tau(ir, "dyn")
+        Sigma, G, mu_F, info = sa.solve_normal(ir, "dyn_full", Wph_tau, dWC_tau, V_inst, W_stat_mat=sa.W_stat)
+        n_e = sa._calc_n_e(ir, G, Sigma[-1].real, mu_F)
+        w1, w2 = ir["wnF"][0], ir["wnF"][1]
+        S_ph = sa._sigma_from_G(ir, G, n_e, Wph_tau, None, None, keep_chi=True)
+        chi_c_0 = (Sigma - S_ph)[0].real - ((Sigma - S_ph)[1].real - (Sigma - S_ph)[0].real) * (w1 ** 2) / (w2 ** 2 - w1 ** 2)
+        sig_x = -(V_inst @ (sa.wtN * n_e))
+        sig_sex = -(sa.W_stat @ (sa.wtN * n_e))
+        mv = e_eV < -2.5
+        mc = ~mv
+        sig_x_v = -(V_inst[:, mv] @ (sa.wtN[mv] * n_e[mv]))
+        sig_x_c = -(V_inst[:, mc] @ (sa.wtN[mc] * n_e[mc]))
+        anatomy[aname] = {
+            "Z_c": round(float(1.0 - info["dSw_c"]), 4),
+            "d_chi_c_de": round(_slope0(sa.e, chi_c_0), 4),
+            "mstar_el": round(float((1.0 - info["dSw_c"]) / (1.0 + _slope0(sa.e, chi_c_0))), 4),
+            "d_sig_x_de": round(_slope0(sa.e, sig_x), 4),
+            "d_sig_x_val_de": round(_slope0(sa.e, sig_x_v), 4),
+            "d_sig_x_cond_de": round(_slope0(sa.e, sig_x_c), 4),
+            "d_chi_corr_de": round(_slope0(sa.e, chi_c_0 - sig_x), 4),
+            "d_sig_sex_de": round(_slope0(sa.e, sig_sex), 4),
+            "d_chi_minus_sex_de": round(_slope0(sa.e, chi_c_0 - sig_sex), 4),
+        }
+    results["chi_anatomy"] = anatomy
+
+    results["mstar_el_scan"] = {}
+    Wf_s, Vb_s, _ = make_W_func_mg_tail(e_eV, W_stat_Ha, 2.5, 5.0, model="two_comp_rpa", q_mode="energy_dep")
+    for cname_s, dkey in [("A_mb2.5_eps5", "sanna"), ("A_mb2.5_eps5_bozNF", "bozNF")]:
+        sn_ref = results["sweep"][cname_s]["modes"]["stat_no_chi"]["Tc_K"]
+        scan_rows = []
+        for ms_t in [0.50, 0.60, 0.70, 0.75, 0.80, 0.90, 1.00, 1.20]:
+            s_ms = FullBandwidthEliashberg(
+                e_Ha, w_Ha, dos_grids[dkey]["N_Ha"], har["w_meV"], har["a2f"],
+                Wf_s, Vb_s, N_F_Ha=dos_grids[dkey]["NF_Ha"],
+                wmax_ir=12.0, eps_ir=1e-10, mstar_el_target=ms_t,
+            )
+            tc_ms, info_ms = s_ms.find_tc("dyn", "dyn_chi_mstar", T_lo=5.0, T_hi=280.0, tol_K=0.1)
+            scan_rows.append({
+                "mstar_el_target": ms_t,
+                "Tc_K": round(tc_ms, 2),
+                "pct_vs_stat_no_chi": round(100.0 * (tc_ms - sn_ref) / sn_ref, 2),
+                "dSw_c": round(info_ms["dSw_c"], 4),
+                "dSe": round(info_ms["dSe"], 4),
+                "mstar_el": round(info_ms["mstar_el"], 4),
+            })
+            print(f"  [{cname_s}] m*_el={ms_t:.2f}: Tc={tc_ms:6.2f} K ({100*(tc_ms-sn_ref)/sn_ref:+5.1f}%)", flush=True)
+        results["mstar_el_scan"][cname_s] = scan_rows
 
     results["elapsed_total_s"] = round(time.time() - t0, 1)
     out_path = os.path.join(DATA_DIR, "mg2irh6_fixed_results.json")
