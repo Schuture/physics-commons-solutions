@@ -1,0 +1,7 @@
+# PC-5791: Reconnection plasmoids with Compton drag fit 28 compact FSRQ flares better than shock models in a summary-statistic test
+
+Against 28 flares (104 constraints from published summary tables), with B'=0.4 G (d/pc)^-1, stratified BLR, torus and disk/corona photon fields, and VLBA opening angles θ_j Γ_j in [0.15,0.35], Compton-dragged reconnection plasmoids give χ²=5.43, compared with 142.36 for a conical shock, 133.52 for a recollimation pinch with one compression factor and 110.36 with per-flare factors; the two negative-lag flares carry no lag penalty in the plasmoid model. In the fiducial drag calculation (L_D=2×10^46 erg/s, Γ_j=18, σ=15, θ_rec=90°), drag quenching occurs below an effective mass per lepton (in electron masses) of 194.9 in the BLR and 28.9 at 0.5 R_DT; at a value of 60 and equal dissipated power, the torus site outshines the BLR site at 30 GeV only if the reconnection angle is within 7.88° of 90°, while the BLR dominates at 1 GeV.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-5791
+
+Limits: The fit uses published summary diagnostics rather than Fermi-LAT photon data, and the plasmoid χ² is the same for effective masses from 30 to 1836, so these data do not test the composition-dependent drag threshold. The shock-model comparisons depend on the adopted parametrizations and conical field scaling, and the site-dominance ratios assume equal dissipated power at both sites; parabolic collimation or radially varying efficiency could change them by about 1.5-3 times.
