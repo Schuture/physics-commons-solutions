@@ -1,0 +1,7 @@
+# PC-2300: Model spectra, covariance and lags for hidden neutron-star column vs funnel Comptonization in non-pulsating ULXs
+
+In Monte-Carlo radiative transfer through an idealized conical supercritical wind funnel (fixed geometry and electron temperatures, chosen column beaming), a wind-scattered Becker-Wolff accretion column (wall optical depth 2.5 and 6) gives covariance spectra with Γ = 0.49-0.50, E_cut = 6.9-7.2 keV and soft lags of 1.44-2.67 r_in/c, while funnel Comptonization gives Γ = +1.36 (seed-photon fluctuations) or -0.10 with a soft-band pivot (optical-depth fluctuations), both with a 2.06 r_in/c hard lag. For wall optical depth 6-12, the column model's 3-25 keV pulsed fraction is 2.2-7.7% face-on and 7.0-13.0% at grazing view, and for wind-occulted views the 15-30 keV flux falls to 0.115-0.259 of its no-wind value.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-2300
+
+Limits: Geometry is idealized (sharp cone, 1/r^2 wind, homogeneous corona), and the author estimates the optical-depth thresholds are uncertain by about 30-50%. Grazing-view pulsed fractions up to 13.0% exceed some observed upper limits (7% NICER, 10% XMM). Comparisons with observed sources use published summary values, not new spectral fits, and the two static models differ by 33.2% RMS over 3-25 keV before any refitting, so their degeneracy is not demonstrated by a fit.
