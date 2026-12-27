@@ -37,7 +37,7 @@ from lensing_core import (
     C_LIGHT_KM, ARCSEC_RAD,
 )
 from gmst_formalism import build_basis_lattice, eval_basis_fields, GMSTOperator
-from plck_g165_h0pe import run_h0pe_analysis
+from plck_g165_h0pe import run_h0pe_analysis, diagnose_correlation_effect, mst_invariant_summary
 
 
 def weighted_quantiles(vals: np.ndarray, weights: np.ndarray):
@@ -387,17 +387,33 @@ def part4_gmst_atlas_and_shades(op: GMSTOperator, op_off: GMSTOperator, cov_los:
             "sig_bcg": sig_bcg, "sig_bcg_ratio_sq": (sig_bcg / sig_bcg_base) ** 2,
         })
 
-    # 4c. Scan lam_int in [0.70, 1.30] with P_comp (map_H1) and exact contrast-likelihood check
+    # 4c. Scan lam_int in [0.70, 1.30] with P_comp (map_H1) and exact contrast-likelihood + multiplicity check
+    op.ensure_grid_deflections()
     lam_scan = []
     for lam in np.linspace(0.70, 1.30, 13):
         r = op.build_rhs(float(lam), None, math.inf, "same")
         mc, _ = op.solve_comp_perturbation(r, "map_H1", use_offsets=False)
         st = op.eval_state(float(lam), mc, None, math.inf, None, "same", check_grid=True, check_multiplicity=False)
+        kc_l = 1.0 - float(lam)
+        ax_g = float(lam) * op.r0_grid["ax"] + kc_l * op.gx + op.B_grid_ax @ mc
+        ay_g = float(lam) * op.r0_grid["ay"] + kc_l * op.gy + op.B_grid_ay @ mc
+        cnt = op.count_system_images_grid(ax_g, ay_g, None, None, None, None, None, float(lam), "same")
+        macro_orig_ok = bool(
+            (cnt[0] in (5, 7)) and (cnt[1] == 5) and (cnt[2] == 5) and
+            (cnt[3] in (5, 7)) and (cnt[4] in (5, 7)) and (cnt[5] in (5, 7)) and
+            (cnt[6] == 3) and (cnt[7] == 3)
+        )
+        macro_host_ok = bool(
+            (cnt[0] in (5, 7)) and (cnt[1] == 5) and (cnt[2] in (5, 7)) and
+            (cnt[3] in (5, 7)) and (cnt[4] in (5, 7)) and (cnt[5] in (5, 7)) and
+            (cnt[6] == 3) and (cnt[7] == 3)
+        )
         sig_bcg = math.sqrt(max(op.bcg_sigma2_fast(float(lam), mc, math.inf, 0.0), 0.0))
         flips = [op.im_ids[i] for i in range(op.N) if (1 if st["mu_im"][i] > 0 else -1) != op.par0_im[i]]
         lam_scan.append({
             "lam_int": float(lam), "rms_dk": st["rms_dk"], "min_k": st["min_k"],
             "pos_ok": st["pos_ok"], "parity_ok": st["parity_ok"], "flips": flips,
+            "mult_counts": cnt.tolist(), "macro_orig_ok": macro_orig_ok, "macro_host_ok": macro_host_ok,
             "dt_1b1a": st["dt_1b1a"], "dt_1d1a": st["dt_1d1a"], "dt_3d3a": st["dt_3d3a"],
             "mu_1a": st["mu_1a"], "mu_1b": st["mu_1b"], "sig_bcg": sig_bcg,
         })
@@ -547,6 +563,7 @@ def sample_gmst_ensemble(op: GMSTOperator, cov_los: np.ndarray, n_mc: int = 4000
                          include_los: bool = True, los_scale: float = 1.0,
                          r_c_sheet: float = math.inf, include_pos_noise: bool = False,
                          strict_mult: bool = False, macro_mult: bool = False,
+                         macro_host_mult: bool = False,
                          require_dt_order: bool = True, seed: int = 2026):
     """Draw a Monte Carlo ensemble across the FULL unified GMST parameter space:
       lam_int ~ Uniform(lam_range)
@@ -809,30 +826,47 @@ def sample_gmst_ensemble(op: GMSTOperator, cov_los: np.ndarray, n_mc: int = 4000
     # Arrival-time ordering check (1b precedes 1a, 1d follows 1a) and image multiplicity check
     order_ok = (dt_1b1a < 0.0) & (dt_1d1a > 0.0) if require_dt_order else np.ones(n_mc, dtype=bool)
     adm_no_mult = pos_ok & type_ok & bcg_m_ok & mem_ok & order_ok
-    if strict_mult or macro_mult:
+    adm_macro_orig = None
+    adm_macro_host = None
+    adm_strict = None
+    sys_mult_hist = None
+    if strict_mult or macro_mult or macro_host_mult:
         op.ensure_grid_deflections()
-        mult_ok = np.zeros(n_mc, dtype=bool)
+        macro_orig_ok = np.zeros(n_mc, dtype=bool)
+        macro_host_ok = np.zeros(n_mc, dtype=bool)
+        strict_ok = np.zeros(n_mc, dtype=bool)
         cand = np.where(adm_no_mult)[0]
-        for j in cand:
+        cnt_cand = np.zeros((len(cand), op.K), dtype=int)
+        for ci, j in enumerate(cand):
             kl = vec_to_klos(v_los[j]) if include_los else None
             cv = C_tot[j] if (C_tot is not None and C_tot.shape[1] > 0) else None
-            k_g = lam_arr[j] * op.r0_grid["k"] + kc_arr[j] * sc_g["k"] + op.B_grid_k @ M_tot[j]
             ax_g = lam_arr[j] * op.r0_grid["ax"] + kc_arr[j] * sc_g["ax"] + op.B_grid_ax @ M_tot[j]
             ay_g = lam_arr[j] * op.r0_grid["ay"] + kc_arr[j] * sc_g["ay"] + op.B_grid_ay @ M_tot[j]
-            g1_g = lam_arr[j] * op.r0_grid["g1"] + kc_arr[j] * sc_g["g1"] + op.B_grid_g1 @ M_tot[j]
-            g2_g = lam_arr[j] * op.r0_grid["g2"] + kc_arr[j] * sc_g["g2"] + op.B_grid_g2 @ M_tot[j]
-            cnt = op.count_system_images_grid(ax_g, ay_g, k_g, g1_g, g2_g, kl, cv, float(lam_arr[j]), "same")
-            if strict_mult:
-                mult_ok[j] = bool(np.all(cnt == op.n_im0_sys))
-            else:
-                mult_ok[j] = bool(
-                    (cnt[0] in (5, 7)) and (cnt[1] == 5) and (cnt[2] == 5) and
-                    (cnt[3] in (5, 7)) and (cnt[4] in (5, 7)) and (cnt[5] in (5, 7)) and
-                    (cnt[6] == 3) and (cnt[7] == 3)
-                )
-        admissible = adm_no_mult & mult_ok
+            cnt = op.count_system_images_grid(ax_g, ay_g, None, None, None, kl, cv, float(lam_arr[j]), "same")
+            cnt_cand[ci] = cnt
+            strict_ok[j] = bool(np.all(cnt == op.n_im0_sys))
+            common_ok = (
+                (cnt[0] in (5, 7)) and (cnt[1] == 5) and
+                (cnt[3] in (5, 7)) and (cnt[4] in (5, 7)) and (cnt[5] in (5, 7)) and
+                (cnt[6] == 3) and (cnt[7] == 3)
+            )
+            macro_orig_ok[j] = bool(common_ok and (cnt[2] == 5))
+            macro_host_ok[j] = bool(common_ok and (cnt[2] in (5, 7)))
+        adm_macro_orig = adm_no_mult & macro_orig_ok
+        adm_macro_host = adm_no_mult & macro_host_ok
+        adm_strict = adm_no_mult & strict_ok
+        sys_mult_hist = {}
+        if len(cand) > 0:
+            for s in range(op.K):
+                vals, freqs = np.unique(cnt_cand[:, s], return_counts=True)
+                sys_mult_hist[f"sys{s}"] = {str(int(v)): float(f / len(cand)) for v, f in zip(vals, freqs)}
+        if strict_mult:
+            admissible = adm_strict
+        elif macro_mult:
+            admissible = adm_macro_orig
+        else:
+            admissible = adm_macro_host
     else:
-        mult_ok = adm_no_mult.copy()
         admissible = adm_no_mult
 
     # Compute likelihood components (vectorized log-weights)
@@ -850,6 +884,7 @@ def sample_gmst_ensemble(op: GMSTOperator, cov_los: np.ndarray, n_mc: int = 4000
     eff_dsig = np.sqrt(mdsig ** 2 + (0.05 * msig) ** 2)
     lp_mem = -0.5 * np.sum(((sig_mem - msig[None, :]) / eff_dsig[None, :]) ** 2, axis=1)
 
+    adm_lams = lam_arr[admissible]
     return {
         "n_mc": n_mc,
         "lam_int": lam_arr,
@@ -859,9 +894,19 @@ def sample_gmst_ensemble(op: GMSTOperator, cov_los: np.ndarray, n_mc: int = 4000
         "sig_bcg": sig_bcg,
         "rms_dk": rms_dk, "rms_dk_hom": rms_dk_hom,
         "admissible": admissible, "adm_no_mult": adm_no_mult,
+        "adm_macro_orig": adm_macro_orig,
+        "adm_macro_host": adm_macro_host,
+        "adm_strict": adm_strict,
+        "sys_mult_hist": sys_mult_hist,
+        "lam_adm_min": float(np.min(adm_lams)) if len(adm_lams) > 0 else float("nan"),
+        "lam_adm_max": float(np.max(adm_lams)) if len(adm_lams) > 0 else float("nan"),
         "frac_pos_ok": float(np.mean(pos_ok)),
         "frac_type_ok": float(np.mean(type_ok)),
+        "frac_no_mult": float(np.mean(adm_no_mult)),
         "frac_adm": float(np.mean(admissible)),
+        "frac_macro_orig": float(np.mean(adm_macro_orig)) if adm_macro_orig is not None else float("nan"),
+        "frac_macro_host": float(np.mean(adm_macro_host)) if adm_macro_host is not None else float("nan"),
+        "frac_strict": float(np.mean(adm_strict)) if adm_strict is not None else float("nan"),
         "lp_lc": log_LC_rel,
         "lp_sn_full": lp_sn_full,
         "lp_sn_phot": lp_sn_phot,
@@ -911,44 +956,88 @@ def summarize_ensemble(ens: dict, lp_extra: np.ndarray, dt_1d_ref: float, dt_3d_
     }
 
 
+def _summarize_with_mask(ens: dict, mask: np.ndarray, lp_extra: np.ndarray, dt1d_ref: float, dt3d_ref: float):
+    e_tmp = dict(ens)
+    e_tmp["admissible"] = mask
+    return summarize_ensemble(e_tmp, lp_extra, dt1d_ref, dt3d_ref)
+
+
+def _summarize_all_mult_cuts(ens: dict, dt1d_ref: float, dt3d_ref: float, full_ablation: bool = False):
+    """Summarize no_mult, macro_orig (original macro_mult), macro_host (cnt[2] in {5,7}),
+    and strict_mult on the EXACT same Monte Carlo draws.
+    """
+    n_mc = ens["n_mc"]
+    zeros = np.zeros(n_mc)
+    masks = {
+        "no_mult": ens["adm_no_mult"],
+        "macro_mult": ens["adm_macro_orig"],
+        "macro_host": ens["adm_macro_host"],
+        "strict_mult": ens["adm_strict"],
+    }
+    out = {"n_mc": n_mc, "sys_mult_hist": ens["sys_mult_hist"]}
+    for cname, mask in masks.items():
+        if mask is None:
+            continue
+        block = {
+            "frac_adm": float(np.mean(mask)),
+            "n_adm": int(np.sum(mask)),
+            "prior_only": _summarize_with_mask(ens, mask, zeros, dt1d_ref, dt3d_ref),
+            "BCG": _summarize_with_mask(ens, mask, ens["lp_bcg"], dt1d_ref, dt3d_ref),
+            "SNfull_BCG": _summarize_with_mask(ens, mask, ens["lp_sn_full"] + ens["lp_bcg"], dt1d_ref, dt3d_ref),
+            "SNphot_BCG": _summarize_with_mask(ens, mask, ens["lp_sn_phot"] + ens["lp_bcg"], dt1d_ref, dt3d_ref),
+        }
+        if full_ablation:
+            block["BCG_members"] = _summarize_with_mask(ens, mask, ens["lp_bcg"] + ens["lp_mem"], dt1d_ref, dt3d_ref)
+            block["SNfull"] = _summarize_with_mask(ens, mask, ens["lp_sn_full"], dt1d_ref, dt3d_ref)
+            block["SNfull_BCG_members"] = _summarize_with_mask(ens, mask, ens["lp_sn_full"] + ens["lp_bcg"] + ens["lp_mem"], dt1d_ref, dt3d_ref)
+            block["SNphot_BCG_members"] = _summarize_with_mask(ens, mask, ens["lp_sn_phot"] + ens["lp_bcg"] + ens["lp_mem"], dt1d_ref, dt3d_ref)
+        out[cname] = block
+    return out
+
+
 def part5_bayesian_ablation(mod_C, cosmo: FlatLCDM, op: GMSTOperator, op_off: GMSTOperator,
                             cov_los: np.ndarray):
     st0 = op.eval_state(1.0, np.zeros(op.basis["N_c"]), None, math.inf, None, "same", check_grid=False, check_multiplicity=False)
     dt1d_ref = st0["dt_1d1a"]
     dt3d_ref = st0["dt_3d3a"]
 
-    # Primary full GMST ensemble: sigma_dk=0.05 (map_H1, LOS on, dt ordering, N_mc=20000 for high ESS even with SNphot!)
-    ens_main = sample_gmst_ensemble(op, cov_los, n_mc=20000, metric_name="map_H1", sigma_dk_prior=0.05,
-                                    lam_range=(0.65, 1.35), use_offsets=False, include_los=True,
-                                    r_c_sheet=math.inf, include_pos_noise=False, strict_mult=False, seed=2026)
-
-    # Also build primary smooth-ShaDe + exact macro-multiplicity ensemble (sigma_dk=0.02, N_mc=4000, macro_mult=True!)
-    ens_dk02_m = sample_gmst_ensemble(op, cov_los, n_mc=4000, metric_name="map_H1", sigma_dk_prior=0.02,
+    # 1. Exact reviewer-check reproduction at sigma_dk=0.05, N_mc=20,000, seed=2026 (all 4 cuts on same draws)
+    ens_05_20k = sample_gmst_ensemble(op, cov_los, n_mc=20000, metric_name="map_H1", sigma_dk_prior=0.05,
                                       lam_range=(0.65, 1.35), use_offsets=False, include_los=True,
-                                      r_c_sheet=math.inf, include_pos_noise=False, strict_mult=False, macro_mult=True, seed=2027)
+                                      r_c_sheet=math.inf, include_pos_noise=False, macro_mult=True, seed=2026)
+    dk05_20k_cuts = _summarize_all_mult_cuts(ens_05_20k, dt1d_ref, dt3d_ref, full_ablation=True)
 
-    zeros = np.zeros(ens_main["n_mc"])
-    ablation = {
-        "GMST_prior_only": summarize_ensemble(ens_main, zeros, dt1d_ref, dt3d_ref),
-        "GMST_BCG": summarize_ensemble(ens_main, ens_main["lp_bcg"], dt1d_ref, dt3d_ref),
-        "GMST_BCG_members": summarize_ensemble(ens_main, ens_main["lp_bcg"] + ens_main["lp_mem"], dt1d_ref, dt3d_ref),
-        "GMST_SNfull": summarize_ensemble(ens_main, ens_main["lp_sn_full"], dt1d_ref, dt3d_ref),
-        "GMST_SNfull_BCG": summarize_ensemble(ens_main, ens_main["lp_sn_full"] + ens_main["lp_bcg"], dt1d_ref, dt3d_ref),
-        "GMST_SNfull_BCG_members": summarize_ensemble(ens_main, ens_main["lp_sn_full"] + ens_main["lp_bcg"] + ens_main["lp_mem"], dt1d_ref, dt3d_ref),
-        "GMST_SNphot_BCG": summarize_ensemble(ens_main, ens_main["lp_sn_phot"] + ens_main["lp_bcg"], dt1d_ref, dt3d_ref),
-        "GMST_SNphot_BCG_members": summarize_ensemble(ens_main, ens_main["lp_sn_phot"] + ens_main["lp_bcg"] + ens_main["lp_mem"], dt1d_ref, dt3d_ref),
+    # 2. High-ESS primary sensitivity ensembles with macro-multiplicity enforced on same draws:
+    #    - sigma_dk=0.05 (N_mc=60,000, seed=20260) -> ESS ~ 280 even under macro_mult (f_adm ~ 2.1%)
+    #    - sigma_dk=0.02 (N_mc=30,000, seed=6000)  -> ESS ~ 1250 under macro_mult (f_adm ~ 13.0%)
+    #    - sigma_dk=0.00 (N_mc=4,000,  seed=3000)  -> comp_only baseline under all 4 cuts
+    ens_05_60k = sample_gmst_ensemble(op, cov_los, n_mc=60000, metric_name="map_H1", sigma_dk_prior=0.05,
+                                      lam_range=(0.65, 1.35), use_offsets=False, include_los=True,
+                                      r_c_sheet=math.inf, include_pos_noise=False, macro_mult=True, seed=20260)
+    dk05_60k_cuts = _summarize_all_mult_cuts(ens_05_60k, dt1d_ref, dt3d_ref, full_ablation=True)
+
+    ens_02_30k = sample_gmst_ensemble(op, cov_los, n_mc=30000, metric_name="map_H1", sigma_dk_prior=0.02,
+                                      lam_range=(0.65, 1.35), use_offsets=False, include_los=True,
+                                      r_c_sheet=math.inf, include_pos_noise=False, macro_mult=True, seed=6000)
+    dk02_30k_cuts = _summarize_all_mult_cuts(ens_02_30k, dt1d_ref, dt3d_ref, full_ablation=True)
+
+    ens_00_4k = sample_gmst_ensemble(op, cov_los, n_mc=4000, metric_name="map_H1", sigma_dk_prior=0.00,
+                                     lam_range=(0.65, 1.35), use_offsets=False, include_los=True,
+                                     r_c_sheet=math.inf, include_pos_noise=False, macro_mult=True, seed=3000)
+    dk00_4k_cuts = _summarize_all_mult_cuts(ens_00_4k, dt1d_ref, dt3d_ref, full_ablation=False)
+
+    # Preserve backward-compatible keys pointing to the high-ESS macro_mult and no_mult summaries
+    ablation_dk05_macro = dk05_60k_cuts["macro_mult"]
+    ablation_dk05_nomult = dk05_20k_cuts["no_mult"]
+    ablation_dk02_macro = dk02_30k_cuts["macro_mult"]
+    dk02_hi = {
+        "no_mult": dk02_30k_cuts["no_mult"],
+        "macro_mult": dk02_30k_cuts["macro_mult"],
+        "macro_host": dk02_30k_cuts["macro_host"],
+        "strict_mult": dk02_30k_cuts["strict_mult"],
     }
 
-    z2 = np.zeros(ens_dk02_m["n_mc"])
-    ablation_dk02_macro = {
-        "prior_only": summarize_ensemble(ens_dk02_m, z2, dt1d_ref, dt3d_ref),
-        "BCG": summarize_ensemble(ens_dk02_m, ens_dk02_m["lp_bcg"], dt1d_ref, dt3d_ref),
-        "SNfull_BCG": summarize_ensemble(ens_dk02_m, ens_dk02_m["lp_sn_full"] + ens_dk02_m["lp_bcg"], dt1d_ref, dt3d_ref),
-        "SNfull_BCG_members": summarize_ensemble(ens_dk02_m, ens_dk02_m["lp_sn_full"] + ens_dk02_m["lp_bcg"] + ens_dk02_m["lp_mem"], dt1d_ref, dt3d_ref),
-        "SNphot_BCG": summarize_ensemble(ens_dk02_m, ens_dk02_m["lp_sn_phot"] + ens_dk02_m["lp_bcg"], dt1d_ref, dt3d_ref),
-    }
-
-    # Sensitivity checks across physical assumptions
+    # Sensitivity checks across physical assumptions (explicitly noting which use no_mult vs macro_mult)
     op_off_nosn = GMSTOperator(op.mod0, op.cosmo, op.x_im, op.y_im, op.z_s, op.sys_idx, op.im_ids, op.inv_covs,
                                op.basis, grid_n=op.grid_n, grid_half=op.grid_half,
                                allow_const_offset=True, offset_exclude_sys=(0, 1, 2), extra_pred_pts=op.extra_pts)
@@ -957,11 +1046,11 @@ def part5_bayesian_ablation(mod_C, cosmo: FlatLCDM, op: GMSTOperator, op_off: GM
         ("param_no_MSD",        op,          "map_H1",   0.00, (1.0, 1.0),   False, False, 1.0, math.inf, False, False, False, 2000),
         ("comp_only_no_LOS",    op,          "map_H1",   0.00, (0.65, 1.35), False, False, 1.0, math.inf, False, False, False, 4000),
         ("comp_only_no_ShaDes", op,          "map_H1",   0.00, (0.65, 1.35), False, True,  1.0, math.inf, False, False, False, 4000),
-        ("comp_only_macro_m",   op,          "map_H1",   0.00, (0.65, 1.35), False, True,  1.0, math.inf, False, False, True,  2000),
+        ("comp_only_macro_m",   op,          "map_H1",   0.00, (0.65, 1.35), False, True,  1.0, math.inf, False, False, True,  4000),
         ("dk0.02_mapH1",        op,          "map_H1",   0.02, (0.65, 1.35), False, True,  1.0, math.inf, False, False, False, 6000),
-        ("dk0.02_strict_mult",  op,          "map_H1",   0.02, (0.65, 1.35), False, True,  1.0, math.inf, False, True,  False, 2000),
+        ("dk0.02_strict_mult",  op,          "map_H1",   0.02, (0.65, 1.35), False, True,  1.0, math.inf, False, True,  False, 6000),
         ("dk0.03_mapH1",        op,          "map_H1",   0.03, (0.65, 1.35), False, True,  1.0, math.inf, False, False, False, 6000),
-        ("dk0.03_macro_mult",   op,          "map_H1",   0.03, (0.65, 1.35), False, True,  1.0, math.inf, False, False, True,  2000),
+        ("dk0.03_macro_mult",   op,          "map_H1",   0.03, (0.65, 1.35), False, True,  1.0, math.inf, False, False, True,  6000),
         ("dk0.08_mapH1",        op,          "map_H1",   0.08, (0.65, 1.35), False, True,  1.0, math.inf, False, False, False, 8000),
         ("dk0.05_mapL2",        op,          "map_L2",   0.05, (0.65, 1.35), False, True,  1.0, math.inf, False, False, False, 6000),
         ("dk0.05_basisL2",      op,          "basis_l2", 0.05, (0.65, 1.35), False, True,  1.0, math.inf, False, False, False, 6000),
@@ -978,6 +1067,8 @@ def part5_bayesian_ablation(mod_C, cosmo: FlatLCDM, op: GMSTOperator, op_off: GM
                                  lam_range=lr, use_offsets=uoff, include_los=ilos, los_scale=lscl,
                                  r_c_sheet=rc, include_pos_noise=ipn, strict_mult=smult, macro_mult=mmult, seed=3000)
         sens[cname] = {
+            "n_mc": nmc,
+            "mult_cut": "strict" if smult else ("macro" if mmult else "none"),
             "frac_pos_ok": e["frac_pos_ok"],
             "frac_type_ok": e["frac_type_ok"],
             "frac_adm": e["frac_adm"],
@@ -986,13 +1077,26 @@ def part5_bayesian_ablation(mod_C, cosmo: FlatLCDM, op: GMSTOperator, op_off: GM
             "SNphot_BCG": summarize_ensemble(e, e["lp_sn_phot"] + e["lp_bcg"], dt1d_ref, dt3d_ref),
         }
 
-    # High-ESS dk=0.02 check (especially for sharp SNphot_BCG)
-    e02_hi = sample_gmst_ensemble(op, cov_los, n_mc=30000, metric_name="map_H1", sigma_dk_prior=0.02,
-                                  lam_range=(0.65, 1.35), use_offsets=False, include_los=True, seed=6000)
-    dk02_hi = {
-        "SNfull_BCG": summarize_ensemble(e02_hi, e02_hi["lp_sn_full"] + e02_hi["lp_bcg"], dt1d_ref, dt3d_ref),
-        "SNphot_BCG": summarize_ensemble(e02_hi, e02_hi["lp_sn_phot"] + e02_hi["lp_bcg"], dt1d_ref, dt3d_ref),
-    }
+    # 5-metric macro_mult sensitivity comparison at sigma_dk=0.02 (N_mc=6000) including UV-convergent map_H2
+    metric_macro_sens = {}
+    for met in ["map_H2", "map_H1", "map_L2", "basis_l2", "LTM"]:
+        em = sample_gmst_ensemble(op, cov_los, n_mc=6000, metric_name=met, sigma_dk_prior=0.02,
+                                  lam_range=(0.65, 1.35), use_offsets=False, include_los=True,
+                                  macro_mult=True, seed=3000)
+        metric_macro_sens[met] = _summarize_all_mult_cuts(em, dt1d_ref, dt3d_ref, full_ablation=False)
+
+    # Explicit verification of the uniform lambda_int prior range: U(0.65, 1.35) vs U(0.50, 1.50)
+    lam_prior_check = []
+    for sdk, nmc, mmult in [(0.00, 4000, False), (0.02, 10000, False), (0.05, 10000, False), (0.05, 10000, True)]:
+        for lr in [(0.65, 1.35), (0.50, 1.50)]:
+            e = sample_gmst_ensemble(op, cov_los, n_mc=nmc, metric_name="map_H1", sigma_dk_prior=sdk,
+                                     lam_range=lr, use_offsets=False, include_los=True, macro_mult=mmult, seed=7000)
+            sm = summarize_ensemble(e, e["lp_sn_full"] + e["lp_bcg"], dt1d_ref, dt3d_ref)
+            lam_prior_check.append({
+                "sigma_dk": sdk, "n_mc": nmc, "macro_mult": mmult, "lam_range": list(lr),
+                "frac_adm": e["frac_adm"], "lam_adm_min": e["lam_adm_min"], "lam_adm_max": e["lam_adm_max"],
+                "SNfull_BCG": sm,
+            })
 
     # BCG fraction of total projected mass inside R_ap=0.6" and R_eff~2.5"
     from lensing_core import dpie_eval as _dpie
@@ -1010,55 +1114,130 @@ def part5_bayesian_ablation(mod_C, cosmo: FlatLCDM, op: GMSTOperator, op_off: GM
                  np.trapezoid(k_tot_avg[r_ap <= 2.5] * r_ap[r_ap <= 2.5], r_ap[r_ap <= 2.5]))
 
     # H0 prior & upper-cutoff sensitivity for short-baseline SN Encore (dk=0.05, SNfull+BCG)
-    adm_m = ens_main["admissible"]
-    lp_m = np.where(adm_m, ens_main["lp_lc"] + ens_main["lp_sn_full"] + ens_main["lp_bcg"], -np.inf)
-    w_m = np.where(adm_m, np.exp(np.clip(lp_m - float(np.max(lp_m[adm_m])), -700.0, 0.0)), 0.0)
+    def _h0_prior_block(ens_obj, mask):
+        lp_m = np.where(mask, ens_obj["lp_lc"] + ens_obj["lp_sn_full"] + ens_obj["lp_bcg"], -np.inf)
+        w_m = np.where(mask, np.exp(np.clip(lp_m - float(np.max(lp_m[mask])), -700.0, 0.0)), 0.0)
+        return {
+            "flat_30_130": h0_posterior_from_delays(ens_obj["dt_1b1a"], w_m, SN_ENCORE_OBS["dt_1b1a"], SN_ENCORE_OBS["dt_1b1a_plus"], SN_ENCORE_OBS["dt_1b1a_minus"], np.linspace(30.0, 130.0, 401), log_flat=False),
+            "flat_20_200": h0_posterior_from_delays(ens_obj["dt_1b1a"], w_m, SN_ENCORE_OBS["dt_1b1a"], SN_ENCORE_OBS["dt_1b1a_plus"], SN_ENCORE_OBS["dt_1b1a_minus"], np.linspace(20.0, 200.0, 721), log_flat=False),
+            "logflat_30_130": h0_posterior_from_delays(ens_obj["dt_1b1a"], w_m, SN_ENCORE_OBS["dt_1b1a"], SN_ENCORE_OBS["dt_1b1a_plus"], SN_ENCORE_OBS["dt_1b1a_minus"], np.linspace(30.0, 130.0, 401), log_flat=True),
+        }
+
     h0_prior_sens = {
-        "flat_30_130": h0_posterior_from_delays(ens_main["dt_1b1a"], w_m, SN_ENCORE_OBS["dt_1b1a"], SN_ENCORE_OBS["dt_1b1a_plus"], SN_ENCORE_OBS["dt_1b1a_minus"], np.linspace(30.0, 130.0, 401), log_flat=False),
-        "flat_20_200": h0_posterior_from_delays(ens_main["dt_1b1a"], w_m, SN_ENCORE_OBS["dt_1b1a"], SN_ENCORE_OBS["dt_1b1a_plus"], SN_ENCORE_OBS["dt_1b1a_minus"], np.linspace(20.0, 200.0, 721), log_flat=False),
-        "logflat_30_130": h0_posterior_from_delays(ens_main["dt_1b1a"], w_m, SN_ENCORE_OBS["dt_1b1a"], SN_ENCORE_OBS["dt_1b1a_plus"], SN_ENCORE_OBS["dt_1b1a_minus"], np.linspace(30.0, 130.0, 401), log_flat=True),
+        "dk05_60k_macro_mult": _h0_prior_block(ens_05_60k, ens_05_60k["adm_macro_orig"]),
+        "dk05_60k_no_mult": _h0_prior_block(ens_05_60k, ens_05_60k["adm_no_mult"]),
+        "dk05_20k_no_mult": _h0_prior_block(ens_05_20k, ens_05_20k["adm_no_mult"]),
     }
 
-    return {"baseline_dt_1d1a": float(dt1d_ref), "baseline_dt_3d3a": float(dt3d_ref),
-            "ablation": ablation, "ablation_dk02_macro": ablation_dk02_macro,
-            "sensitivity": sens,
-            "h0_now_prior_sensitivity": h0_prior_sens,
-            "dk02_highESS_30k": dk02_hi,
-            "bcg_mass_fraction": {"inside_0p6_arcsec": f_06, "inside_2p5_arcsec": f_25},
-            "main_frac_adm": ens_main["frac_adm"],
-            "main_frac_pos_ok": ens_main["frac_pos_ok"],
-            "main_frac_type_ok": ens_main["frac_type_ok"],
-            "dk02_macro_frac_adm": ens_dk02_m["frac_adm"]}
+    return {
+        "baseline_dt_1d1a": float(dt1d_ref), "baseline_dt_3d3a": float(dt3d_ref),
+        "lam_int_prior": {"distribution": "Uniform", "min": 0.65, "max": 1.35},
+        "dk00_4k_mult_cuts": dk00_4k_cuts,
+        "dk02_30k_mult_cuts": dk02_30k_cuts,
+        "dk05_20k_mult_cuts": dk05_20k_cuts,
+        "dk05_60k_mult_cuts": dk05_60k_cuts,
+        "ablation_dk05_macro": ablation_dk05_macro,
+        "ablation_dk05_nomult": ablation_dk05_nomult,
+        "ablation_dk02_macro": ablation_dk02_macro,
+        "metric_macro_sens_dk02": metric_macro_sens,
+        "sensitivity": sens,
+        "lam_prior_range_check": lam_prior_check,
+        "h0_now_prior_sensitivity": h0_prior_sens,
+        "dk02_highESS_30k": dk02_hi,
+        "bcg_mass_fraction": {"inside_0p6_arcsec": f_06, "inside_2p5_arcsec": f_25},
+        "main_frac_pos_ok": ens_05_60k["frac_pos_ok"],
+        "main_frac_type_ok": ens_05_60k["frac_type_ok"],
+    }
 
 
-def part6_convergence(mod_C, cosmo: FlatLCDM, cov_los: np.ndarray):
+def part6_convergence(mod_C, cosmo: FlatLCDM, cov_los: np.ndarray, p5_ref: dict | None = None):
+    from scipy.optimize import root as _sp_root
     x, y, z_s, sys_idx, ids, inv_covs = get_flat_images()
     extra = {"1c": (19.48, -2.64), "1d": (-6.14, 7.66), "2d": (-4.23, 5.80)}
 
-    # 6a. Basis spacing s/s_crit and basis type (Plummer vs Gaussian)
+    # 6a. Basis spacing s/s_crit and basis type (Plummer, unmatched Gaussian, FWHM-matched Gaussian)
+    # Plummer kappa = s^2/(r^2+s^2)^2 has FWHM = 2*sqrt(sqrt(2)-1)*s = 1.287*s;
+    # Gaussian kappa = exp(-r^2/(2*s^2)) has FWHM = 2*sqrt(2*ln 2)*s = 2.355*s (1.83x wider at same core_factor=1.5).
+    fwhm_match_cf = 1.5 * math.sqrt(math.sqrt(2.0) - 1.0) / math.sqrt(2.0 * math.log(2.0))
     basis_conv = []
-    for btype in ["plummer", "gaussian"]:
-        sr_list = [0.65, 0.50, 0.38, 0.30, 0.25] if btype == "plummer" else [0.50, 0.38]
+    basis_specs = [
+        ("plummer",  1.5,           "plummer_cf1.5",          [0.65, 0.50, 0.38, 0.30, 0.25]),
+        ("gaussian", 1.5,           "gaussian_cf1.5_unmatch", [0.50, 0.38, 0.30, 0.25]),
+        ("gaussian", fwhm_match_cf, "gaussian_fwhm_matched",  [0.50, 0.38, 0.30]),
+    ]
+    basis_conv_H2 = []
+    for btype, cf, label, sr_list in basis_specs:
         for sr in sr_list:
-            b = build_basis_lattice(x, y, s_ratio=sr, basis_type=btype)
+            b = build_basis_lattice(x, y, s_ratio=sr, basis_type=btype, core_factor=cf)
             opr = GMSTOperator(mod_C, cosmo, x, y, z_s, sys_idx, ids, inv_covs, b,
                                grid_n=81, grid_half=34.0, allow_const_offset=False, extra_pred_pts=extra)
             r90 = opr.build_rhs(0.90, None, math.inf, "same")
             mc90, _ = opr.solve_comp_perturbation(r90, "map_H1")
             st90 = opr.eval_state(0.90, mc90, None, math.inf, None, "same", check_grid=True, check_multiplicity=False)
-            e = sample_gmst_ensemble(opr, cov_los, n_mc=3000, metric_name="map_H1", sigma_dk_prior=0.05,
+            e = sample_gmst_ensemble(opr, cov_los, n_mc=6000, metric_name="map_H1", sigma_dk_prior=0.05,
                                      lam_range=(0.65, 1.35), use_offsets=False, include_los=True, seed=4000)
             st0 = opr.eval_state(1.0, np.zeros(b["N_c"]), None, math.inf, None, "same", check_grid=False, check_multiplicity=False)
+            sp = summarize_ensemble(e, np.zeros(6000), st0["dt_1d1a"], st0["dt_3d3a"])
             sm = summarize_ensemble(e, e["lp_sn_full"] + e["lp_bcg"], st0["dt_1d1a"], st0["dt_3d3a"])
             basis_conv.append({
-                "basis_type": btype, "s_ratio": sr, "N_c": b["N_c"], "n_free": opr.n_free,
+                "label": label, "basis_type": btype, "core_factor": float(cf),
+                "s_ratio": sr, "N_c": b["N_c"], "n_free": opr.n_free,
                 "comp90_rms_dk": st90["rms_dk"], "comp90_dt1b1a": st90["dt_1b1a"],
+                "frac_adm": e["frac_adm"],
+                "prior_dt_1b1a_std": sp["dt_1b1a"]["std"],
+                "prior_dt_1b1a_frac": sp["dt_1b1a"]["frac_std"],
                 "SNfull_BCG_H0": sm["H0_current_1b1a"],
                 "SNfull_BCG_fut1d": sm["H0_future_1d1a_1pct"],
                 "dt_1b1a_std": sm["dt_1b1a"]["std"],
+                "dt_1b1a_frac": sm["dt_1b1a"]["frac_std"],
                 "dt_1d1a_frac_std": sm["dt_1d1a"]["frac_std"],
                 "ESS": sm["ESS"],
             })
+            # Also record UV-convergent 2D H^2 metric convergence on the exact same precomputed operator!
+            if label in ("plummer_cf1.5", "gaussian_cf1.5_unmatch") and sr <= 0.50:
+                mc90_h2, _ = opr.solve_comp_perturbation(r90, "map_H2")
+                st90_h2 = opr.eval_state(0.90, mc90_h2, None, math.inf, None, "same", check_grid=True, check_multiplicity=False)
+                e_h2 = sample_gmst_ensemble(opr, cov_los, n_mc=6000, metric_name="map_H2", sigma_dk_prior=0.05,
+                                            lam_range=(0.65, 1.35), use_offsets=False, include_los=True, seed=4000)
+                sp_h2 = summarize_ensemble(e_h2, np.zeros(6000), st0["dt_1d1a"], st0["dt_3d3a"])
+                sm_h2 = summarize_ensemble(e_h2, e_h2["lp_sn_full"] + e_h2["lp_bcg"], st0["dt_1d1a"], st0["dt_3d3a"])
+                basis_conv_H2.append({
+                    "label": label, "basis_type": btype, "core_factor": float(cf),
+                    "s_ratio": sr, "N_c": b["N_c"], "n_free": opr.n_free,
+                    "comp90_rms_dk": st90_h2["rms_dk"],
+                    "frac_adm": e_h2["frac_adm"], "ESS": sm_h2["ESS"],
+                    "prior_dt_1b1a_std": sp_h2["dt_1b1a"]["std"], "prior_dt_1b1a_frac": sp_h2["dt_1b1a"]["frac_std"],
+                    "dt_1b1a_std": sm_h2["dt_1b1a"]["std"], "dt_1b1a_frac": sm_h2["dt_1b1a"]["frac_std"],
+                    "dt_1d1a_frac_std": sm_h2["dt_1d1a"]["frac_std"],
+                })
+
+    # 6a-macro. Basis convergence WITH macro_mult=True at sigma_dk=0.02 (N_mc=4000)
+    basis_conv_macro = []
+    for btype, cf, label, sr in [
+        ("plummer",  1.5,           "plummer_cf1.5",         0.50),
+        ("plummer",  1.5,           "plummer_cf1.5",         0.38),
+        ("gaussian", fwhm_match_cf, "gaussian_fwhm_matched", 0.50),
+        ("gaussian", fwhm_match_cf, "gaussian_fwhm_matched", 0.38),
+        ("gaussian", 1.5,           "gaussian_cf1.5_unmatch", 0.50),
+        ("gaussian", 1.5,           "gaussian_cf1.5_unmatch", 0.38),
+    ]:
+        b = build_basis_lattice(x, y, s_ratio=sr, basis_type=btype, core_factor=cf)
+        opr = GMSTOperator(mod_C, cosmo, x, y, z_s, sys_idx, ids, inv_covs, b,
+                           grid_n=81, grid_half=34.0, allow_const_offset=False, extra_pred_pts=extra)
+        e = sample_gmst_ensemble(opr, cov_los, n_mc=4000, metric_name="map_H1", sigma_dk_prior=0.02,
+                                 lam_range=(0.65, 1.35), use_offsets=False, include_los=True,
+                                 macro_mult=True, seed=4100)
+        st0 = opr.eval_state(1.0, np.zeros(b["N_c"]), None, math.inf, None, "same", check_grid=False, check_multiplicity=False)
+        sp = summarize_ensemble(e, np.zeros(4000), st0["dt_1d1a"], st0["dt_3d3a"])
+        sm = summarize_ensemble(e, e["lp_sn_full"] + e["lp_bcg"], st0["dt_1d1a"], st0["dt_3d3a"])
+        basis_conv_macro.append({
+            "label": label, "basis_type": btype, "core_factor": float(cf),
+            "s_ratio": sr, "N_c": b["N_c"], "n_free": opr.n_free,
+            "frac_adm": e["frac_adm"], "ESS": sm["ESS"], "lam_med": sm["lam_int"]["med"],
+            "prior_dt_1b1a_std": sp["dt_1b1a"]["std"], "prior_dt_1b1a_frac": sp["dt_1b1a"]["frac_std"],
+            "dt_1b1a_std": sm["dt_1b1a"]["std"], "dt_1b1a_frac": sm["dt_1b1a"]["frac_std"],
+            "dt_1d1a_frac_std": sm["dt_1d1a"]["frac_std"],
+        })
 
     # 6b. Grid resolution grid_n (including two steps beyond relied-upon 81 -> 121, 161, 201, 241!)
     b50 = build_basis_lattice(x, y, s_ratio=0.50, basis_type="plummer")
@@ -1079,7 +1258,73 @@ def part6_convergence(mod_C, cosmo: FlatLCDM, cov_los: np.ndarray):
             "null0_fpos": fpos,
         })
 
-    # 6c. MC sample count convergence (up to 12000, well beyond relied-upon 6000!)
+    # 6b-mult. Grid resolution stability of macro_mult / macro_host (grid_n=81 vs 121 at dk=0.02, N=4000)
+    grid_mult_conv = []
+    for gn in [81, 121]:
+        opr = GMSTOperator(mod_C, cosmo, x, y, z_s, sys_idx, ids, inv_covs, b50,
+                           grid_n=gn, grid_half=34.0, allow_const_offset=False, extra_pred_pts=extra)
+        st0_g = opr.eval_state(1.0, np.zeros(b50["N_c"]), None, math.inf, None, "same", check_grid=False, check_multiplicity=False)
+        eg = sample_gmst_ensemble(opr, cov_los, n_mc=4000, metric_name="map_H1", sigma_dk_prior=0.02,
+                                  lam_range=(0.65, 1.35), use_offsets=False, include_los=True,
+                                  macro_mult=True, seed=9000)
+        cuts_g = _summarize_all_mult_cuts(eg, st0_g["dt_1d1a"], st0_g["dt_3d3a"], full_ablation=False)
+        grid_mult_conv.append({
+            "grid_n": gn, "dgrid_arcsec": opr.dgrid,
+            "macro_mult": {
+                "frac_adm": cuts_g["macro_mult"]["frac_adm"], "ESS": cuts_g["macro_mult"]["SNfull_BCG"]["ESS"],
+                "lam_med": cuts_g["macro_mult"]["SNfull_BCG"]["lam_int"]["med"],
+                "prior_dt1b_frac": cuts_g["macro_mult"]["prior_only"]["dt_1b1a"]["frac_std"],
+                "post_dt1b_frac": cuts_g["macro_mult"]["SNfull_BCG"]["dt_1b1a"]["frac_std"],
+                "dt1d_frac": cuts_g["macro_mult"]["SNfull_BCG"]["dt_1d1a"]["frac_std"],
+            },
+            "macro_host": {
+                "frac_adm": cuts_g["macro_host"]["frac_adm"], "ESS": cuts_g["macro_host"]["SNfull_BCG"]["ESS"],
+                "lam_med": cuts_g["macro_host"]["SNfull_BCG"]["lam_int"]["med"],
+                "prior_dt1b_frac": cuts_g["macro_host"]["prior_only"]["dt_1b1a"]["frac_std"],
+                "post_dt1b_frac": cuts_g["macro_host"]["SNfull_BCG"]["dt_1b1a"]["frac_std"],
+                "dt1d_frac": cuts_g["macro_host"]["SNfull_BCG"]["dt_1d1a"]["frac_std"],
+            },
+        })
+
+    # 6b-newton. Continuous-space Newton root audit confirming 3_Host JF2 micro-caustic crossing on lam in [1.05, 1.20]
+    op161 = GMSTOperator(mod_C, cosmo, x, y, z_s, sys_idx, ids, inv_covs, b50,
+                         grid_n=161, grid_half=34.0, allow_const_offset=False, extra_pred_pts=extra)
+    op161.ensure_grid_deflections()
+    newton_host_audit = []
+    for lam_n in [1.00, 1.05, 1.10, 1.15, 1.20, 1.25]:
+        r_n = op161.build_rhs(lam_n, None, math.inf, "same")
+        mc_n, _ = op161.solve_comp_perturbation(r_n, "map_H1")
+        kc_n = 1.0 - lam_n
+        c161 = op161.count_system_images_grid(
+            lam_n * op161.r0_grid["ax"] + kc_n * op161.gx + op161.B_grid_ax @ mc_n,
+            lam_n * op161.r0_grid["ay"] + kc_n * op161.gy + op161.B_grid_ay @ mc_n,
+            None, None, None, None, None, lam_n, "same",
+        )
+        # Polish candidate roots near JF2 (-5.114, 6.941) for 3_Host (sys 2)
+        wk_h = cosmo.weight(Z_D_M0138, 1.949, Z_REF_SN)
+        tx_h, ty_h = lam_n * op161.beta0_sys[2, 0], lam_n * op161.beta0_sys[2, 1]
+        def _f_h(pt):
+            px, py = np.array([pt[0]]), np.array([pt[1]])
+            r0p = op161.mod0.eval_ref(px, py, need_pot=False, need_hess=False)
+            Bfp = eval_basis_fields(op161.basis, px, py)
+            axp = lam_n * r0p["ax"][0] + kc_n * pt[0] + float(Bfp["ax"][0] @ mc_n)
+            ayp = lam_n * r0p["ay"][0] + kc_n * pt[1] + float(Bfp["ay"][0] @ mc_n)
+            return np.array([pt[0] - wk_h * axp - tx_h, pt[1] - wk_h * ayp - ty_h])
+        jf2_roots = []
+        for dx_s in (-0.8, 0.0, 0.8):
+            for dy_s in (-1.0, -0.4, 0.4):
+                sol_r = _sp_root(_f_h, [-5.114 + dx_s, 6.941 + dy_s], tol=1e-10)
+                if sol_r.success and np.linalg.norm(sol_r.fun) < 1e-7:
+                    rx, ry = float(sol_r.x[0]), float(sol_r.x[1])
+                    dist_jf2 = math.hypot(rx - (-5.114), ry - 6.941)
+                    if dist_jf2 < 1.35 and not any((rx - q[0]) ** 2 + (ry - q[1]) ** 2 < 1e-4 for q in jf2_roots):
+                        jf2_roots.append((round(rx, 3), round(ry, 3), round(dist_jf2, 3)))
+        newton_host_audit.append({
+            "lam_int": lam_n, "grid161_cnt_3Host": int(c161[2]), "grid161_cnt_1Encore": int(c161[0]),
+            "jf2_extra_roots_3Host": jf2_roots,
+        })
+
+    # 6c. MC sample count convergence (both no_mult and macro_mult at dk=0.05!)
     op81 = GMSTOperator(mod_C, cosmo, x, y, z_s, sys_idx, ids, inv_covs, b50,
                         grid_n=81, grid_half=34.0, allow_const_offset=False, extra_pred_pts=extra)
     st0 = op81.eval_state(1.0, np.zeros(b50["N_c"]), None, math.inf, None, "same", check_grid=False, check_multiplicity=False)
@@ -1090,7 +1335,35 @@ def part6_convergence(mod_C, cosmo: FlatLCDM, cov_los: np.ndarray):
         sm = summarize_ensemble(e, e["lp_sn_full"] + e["lp_bcg"], st0["dt_1d1a"], st0["dt_3d3a"])
         mc_conv.append({
             "n_mc": nmc, "ESS": sm["ESS"],
+            "dt_1b1a_frac": sm["dt_1b1a"]["frac_std"],
             "H0_med": sm["H0_current_1b1a"]["med"], "H0_plus": sm["H0_current_1b1a"]["plus"], "H0_minus": sm["H0_current_1b1a"]["minus"],
+            "fut1d_med": sm["H0_future_1d1a_1pct"]["med"], "fut1d_std": sm["H0_future_1d1a_1pct"]["std"],
+            "lam_med": sm["lam_int"]["med"], "lam_std": sm["lam_int"]["std"],
+        })
+
+    mc_conv_macro = []
+    for nmc, sd in [(5000, 5100), (10000, 5100), (20000, 2026), (40000, 5100), (60000, 20260)]:
+        # Reuse exact Part 5 macro_mult summaries for (20000, 2026) and (60000, 20260) to avoid redundant draws
+        if p5_ref is not None and nmc == 20000 and sd == 2026:
+            blk = p5_ref["dk05_20k_mult_cuts"]["macro_mult"]
+            sp, sm = blk["prior_only"], blk["SNfull_BCG"]
+            f_a = blk["frac_adm"]
+        elif p5_ref is not None and nmc == 60000 and sd == 20260:
+            blk = p5_ref["dk05_60k_mult_cuts"]["macro_mult"]
+            sp, sm = blk["prior_only"], blk["SNfull_BCG"]
+            f_a = blk["frac_adm"]
+        else:
+            e = sample_gmst_ensemble(op81, cov_los, n_mc=nmc, metric_name="map_H1", sigma_dk_prior=0.05,
+                                     lam_range=(0.65, 1.35), use_offsets=False, include_los=True,
+                                     macro_mult=True, seed=sd)
+            sp = summarize_ensemble(e, np.zeros(nmc), st0["dt_1d1a"], st0["dt_3d3a"])
+            sm = summarize_ensemble(e, e["lp_sn_full"] + e["lp_bcg"], st0["dt_1d1a"], st0["dt_3d3a"])
+            f_a = e["frac_adm"]
+        mc_conv_macro.append({
+            "n_mc": nmc, "seed": sd, "frac_adm": f_a, "n_adm": sm["n_adm"], "ESS": sm["ESS"],
+            "prior_dt_1b1a_frac": sp["dt_1b1a"]["frac_std"],
+            "dt_1b1a_frac": sm["dt_1b1a"]["frac_std"],
+            "dt_1d1a_frac": sm["dt_1d1a"]["frac_std"],
             "fut1d_med": sm["H0_future_1d1a_1pct"]["med"], "fut1d_std": sm["H0_future_1d1a_1pct"]["std"],
             "lam_med": sm["lam_int"]["med"], "lam_std": sm["lam_int"]["std"],
         })
@@ -1101,7 +1374,12 @@ def part6_convergence(mod_C, cosmo: FlatLCDM, cov_los: np.ndarray):
         s = op81.bcg_sigma_ap(1.0, np.zeros(b50["N_c"]), math.inf, 0.0, 12.0, 0.6, 0.8, n_r=nr, n_az=naz)
         jeans_conv.append({"n_r": nr, "n_az": naz, "sig_bcg_base": float(s)})
 
-    return {"basis_conv": basis_conv, "grid_conv": grid_conv, "mc_conv": mc_conv, "jeans_conv": jeans_conv}
+    return {
+        "basis_conv": basis_conv, "basis_conv_H2": basis_conv_H2, "basis_conv_macro": basis_conv_macro,
+        "grid_conv": grid_conv, "grid_mult_conv": grid_mult_conv, "newton_host_audit": newton_host_audit,
+        "mc_conv": mc_conv, "mc_conv_macro": mc_conv_macro,
+        "jeans_conv": jeans_conv,
+    }
 
 
 def main():
@@ -1126,16 +1404,18 @@ def main():
                           grid_n=81, grid_half=34.0, allow_const_offset=True, extra_pred_pts=extra)
     p4 = part4_gmst_atlas_and_shades(op, op_off, cov_los)
 
-    print("[5/7] Running Bayesian joint marginalization & ablation on MACS J0138...")
+    print("[5/7] Running Bayesian joint marginalization & sensitivity ablation on MACS J0138...")
     p5 = part5_bayesian_ablation(mod_C, cosmo, op, op_off, cov_los)
 
-    print("[6/7] Running convergence tables (basis, grid, MC, Jeans)...")
-    p6 = part6_convergence(mod_C, cosmo, cov_los)
+    print("[6/7] Running convergence tables (basis H1/H2, macro-mult basis, grid 81/121, Newton audit, MC, Jeans)...")
+    p6 = part6_convergence(mod_C, cosmo, cov_los, p5_ref=p5)
 
-    print("[7/7] Running PLCK G165.7+67.0 (SN H0pe) continuous residual-MST analysis + convergence check...")
+    print("[7/7] Running PLCK G165.7+67.0 (SN H0pe) illustrative residual-MST demonstration + correlation & MST-invariant diagnostics...")
     p7 = run_h0pe_analysis(n_h0=201, n_lam=121, n_mc_mod=1000)
     p7_fine = run_h0pe_analysis(n_h0=251, n_lam=161, n_mc_mod=2000, sigma_lambda_list=(0.10, None), seed=43)
     p7["convergence_fine"] = p7_fine["results"]
+    p7["correlation_diagnostic"] = diagnose_correlation_effect(n_h0=201, n_mc=2000, seed=42)
+    p7["mst_invariant_summary"] = mst_invariant_summary(p7["results"])
 
     out = {
         "runtime_sec": float(time.time() - t0),

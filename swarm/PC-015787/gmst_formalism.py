@@ -300,6 +300,19 @@ class GMSTOperator:
         M_grad = (Gx.T @ Gx) / max(np.sum(in_x), 1) + (Gy.T @ Gy) / max(np.sum(in_y), 1)
         M_H1 = M_L2 + (self.basis["s_crit"] ** 2) * M_grad
 
+        # H2 biharmonic / Matern-1 metric (UV-convergent in 2D via Sobolev embedding H^2 -> C^0)
+        lap = (
+            Bk_3d[2:, 1:-1, :] + Bk_3d[:-2, 1:-1, :]
+            + Bk_3d[1:-1, 2:, :] + Bk_3d[1:-1, :-2, :]
+            - 4.0 * Bk_3d[1:-1, 1:-1, :]
+        ) / (self.dgrid ** 2)
+        in_int = in_ell.reshape(gn, gn)[1:-1, 1:-1].ravel()
+        L_in = lap.reshape(-1, N_c)[in_int, :]
+        M_lap = (L_in.T @ L_in) / max(np.sum(in_int), 1)
+        s2 = self.basis["s_crit"] ** 2
+        M_H2 = M_L2 + 2.0 * s2 * M_grad + (s2 ** 2) * M_lap
+        M_H2 = 0.5 * (M_H2 + M_H2.T)
+
         # LTM-weighted: weight each basis function inversely by baseline kappa_0 at its center
         k0_c = self.mod0.eval_ref(self.basis["xc"], self.basis["yc"], need_pot=False, need_hess=True)["k"]
         # Normalize weights so median weight = 1
@@ -308,7 +321,7 @@ class GMSTOperator:
         M_LTM = np.diag(w_raw * np.diag(M_L2)) + 0.1 * M_L2
 
         M_bas = diag_med * np.eye(N_c)
-        return {"basis_l2": M_bas, "map_L2": M_L2, "map_H1": M_H1, "LTM": M_LTM}
+        return {"basis_l2": M_bas, "map_L2": M_L2, "map_H1": M_H1, "map_H2": M_H2, "LTM": M_LTM}
 
     def build_rhs(self, lam_int: float, kappa_los: dict | None = None,
                   r_c_sheet: float = math.inf, lam_s_mode: str = "same"):
