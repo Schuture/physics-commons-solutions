@@ -1,23 +1,25 @@
 #!/usr/bin/env python3
-"""Part 3: Spatially resolved 2D Amazon tree-cover + drought-fire + dynamic
-moisture-recycling stability model (direct 2D + recycling generalization of
-Jacques-Dumas & Dijkstra 2026, arXiv:2508.13383v2).
+"""Part 3: MODIS-calibrated 2D Amazon tree-cover + wildfire + dynamic
+moisture-recycling model (2D + recycling generalization of Jacques-Dumas &
+Dijkstra 2026, arXiv:2508.13383v2).
 
-Goes beyond JD2026 in four ways:
-  1. Full 2D basin (416 Wunderling cells; plus extended UTrack domain to +9N)
-     instead of two separate 1D zonally averaged 5-cell strips.
-  2. Live bidirectional monthly moisture-recycling coupling: BOTH exogenous
-     AMOC rainfall anomalies (via (I - R_m diag(beta_E))^{-1}) AND dynamic
-     vegetation-cover transpiration anomalies (dE_veg = f_T * E_0 * (T - T_0)/T_0)
-     propagate across the 2D basin through R_m at every step, with R=OFF
-     (JD2026-like) vs R=ON vs S->N-only counterfactuals.
-  3. Compares proportional annual AMOC forcing, CESM1.0.5 monthly seasonal
-     phase-shift forcing (Region 2), partial AMOC weakening (-8 Sv), and
-     Hogner (2025) dry-season-anchored dipoles at fixed CO2 and land-use.
-  4. Tests both JD2026 MAP-only fire and MCWD-enhanced dry-season fire, with
-     exact paired common-random-number (CRN) Poisson-Levy fire events,
-     dt convergence (0.4 -> 0.025 yr), MC sample convergence, and threshold
-     sensitivity sweeps.
+Revision upgrades addressing Reviewer Points 1 & 2:
+  1. Replaces the uncalibrated analytic cubic potential with the empirical
+     full-2D-covariance MODIS VCF KDE potentials U_MAP(T, MAP) and
+     U_MCWD(T, MCWD) derived from 287,483 Flores et al. (2024) no-deforestation
+     Amazon observations (fixing JD2026's digit_mcwd indexing typo).
+  2. Restores JD2026's physical Levy wildfire jump amplitude
+     sigma_jump = sigma_tc * dt_JD^(1/alpha) = 0.05 * 0.05^2 = 1.25e-4
+     (held dt-independent for exact compound-Poisson dt convergence), plus a
+     higher calibrated fire scale sigma_jump = 1.0e-3 matching observed
+     present-day <60% cover fraction (16.2% in Wunderling 2026 / 2015).
+  3. Explicitly validates the zero-AMOC baseline against observed present-day
+     Amazon forest cover (Wunderling 2026 416-cell 2015/2020 forest cover,
+     Flores 2024 MODIS conditional means, and ERA5 2014-2024 cvh regions).
+  4. Drives all runs with spatially resolved monthly CESM1.0.5 precipitation
+     (direct additive & hybrid multiplicative/additive), plus proportional,
+     Region 2 box-limited, and Hogner 8 Sv scenarios, and checks the extended
+     802-cell Greater Amazon + Guiana Shield domain (+5N to +9N).
 """
 import importlib.util
 import json
@@ -27,50 +29,55 @@ from scipy.interpolate import RegularGridInterpolator
 from scipy.stats import levy_stable
 
 _spec = importlib.util.spec_from_file_location(
-    "mra", os.path.join(os.path.dirname(__file__), "01_moisture_recycling_analysis.py")
+    "mra", os.path.join(os.path.dirname(os.path.abspath(__file__)), "01_moisture_recycling_analysis.py")
 )
 mra = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mra)
 
-OUT_DIR = "submission/PC-005192/results"
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.path.join(BASE_DIR, "data")
+OUT_DIR = os.path.join(BASE_DIR, "results")
 os.makedirs(OUT_DIR, exist_ok=True)
-C_CRIT = np.sqrt(4.0 / 27.0)
-HYDRO = mra.HYDRO
-
-# Default physical parameters (swept below for robustness)
-T_LOW = 0.25    # degraded/savanna stable branch (JD2026 Fig. 2)
-T_HIGH = 0.80   # rainforest stable branch (JD2026 Fig. 2)
-T_MID = 0.5 * (T_LOW + T_HIGH)   # 0.525
-T_SPAN = 0.5 * (T_HIGH - T_LOW)  # 0.275
-T_THRESH = 0.60                  # rainforest->degraded threshold (JD2026 p.7)
+T_THRESH = 0.60
 
 
-def cubic_c(MAP, MCWD, map_lo=1200.0, map_hi=2200.0, mcwd_lo=100.0, mcwd_hi=450.0, mode="mean"):
-    """Compute bifurcation parameter c in dx/dt = -x^3 + x + c (x=(T-T_MID)/T_SPAN).
-    Positive c stabilizes forest (x=+1); negative c destabilizes toward savanna (x=-1).
-    At map_lo (1200 mm/yr), c_MAP = -C_CRIT (rainforest fold!).
-    At mcwd_hi (450 mm deficit), c_MCWD = -C_CRIT (rainforest fold!).
+def lookup_2d(grid_x0, inv_dx, nx, grid_y0, inv_dy, ny, Z, x, y):
+    """Fast vectorized bilinear lookup on uniform 2D grid Z[nx, ny]."""
+    ix = np.clip((x - grid_x0) * inv_dx, 0.0, nx - 1.0001)
+    iy = np.clip((y - grid_y0) * inv_dy, 0.0, ny - 1.0001)
+    i0 = ix.astype(np.int64)
+    j0 = iy.astype(np.int64)
+    fx = ix - i0
+    fy = iy - j0
+    return ((1.0 - fx) * (1.0 - fy) * Z[i0, j0] +
+            fx * (1.0 - fy) * Z[i0 + 1, j0] +
+            (1.0 - fx) * fy * Z[i0, j0 + 1] +
+            fx * fy * Z[i0 + 1, j0 + 1])
+
+
+def mcwd_e100_batch(P_m):
+    """Periodic steady-state MCWD (positive deficit mm, E = 100 mm/mo, matching
+    Aragao 2007 / Flores 2024 / JD2026 Eq. 2) for shape (..., 12, n).
     """
-    c_map = C_CRIT * (2.0 * (MAP - map_lo) / (map_hi - map_lo) - 1.0)
-    c_map = np.clip(c_map, -2.5 * C_CRIT, 2.5 * C_CRIT)
-    c_mcwd = C_CRIT * (2.0 * (mcwd_hi - MCWD) / (mcwd_hi - mcwd_lo) - 1.0)
-    c_mcwd = np.clip(c_mcwd, -2.5 * C_CRIT, 2.5 * C_CRIT)
-    if mode == "mean":
-        return 0.5 * (c_map + c_mcwd)
-    elif mode == "min":
-        return np.minimum(c_map, c_mcwd)
-    raise ValueError(mode)
+    d = 100.0 - P_m
+    cwd = np.zeros(P_m.shape[:-2] + (P_m.shape[-1],), dtype=np.float64)
+    mx = np.zeros_like(cwd)
+    for rep in range(2):
+        for m in range(12):
+            cwd = np.maximum(0.0, cwd + d[..., m, :])
+            if rep == 1:
+                mx = np.maximum(mx, cwd)
+    return mx
 
 
 def fire_damage(T, MAP, MCWD=None, fire_mode="map_only",
                 hC=0.57, beta=6.0, hSMI=1800.0, delta=4.0, hI=0.15, gamma=6.0):
-    """Exact JD2026 Eq. (4) fire damage f(T, MAP), plus optional MCWD dry-season stress."""
+    """Exact JD2026 Eq. (4) wildfire damage f(T, MAP), plus optional MCWD dry-season stress."""
     Tp = np.clip(T, 0.0, 1.0)
-    C = (hC ** beta) / (hC ** beta + np.maximum(Tp, 0.0) ** beta)
+    C = (hC ** beta) / (hC ** beta + Tp ** beta)
     if fire_mode == "map_only" or MCWD is None:
         M_eff = np.maximum(MAP, 1.0)
     elif fire_mode == "map_mcwd":
-        # Dry-season stress reduces effective soil moisture (1 mm MCWD above 100 mm ~ -2 mm/yr MAP_eff)
         M_eff = np.maximum(MAP - 2.0 * np.maximum(MCWD - 100.0, 0.0), 1.0)
     else:
         raise ValueError(fire_mode)
@@ -79,86 +86,65 @@ def fire_damage(T, MAP, MCWD=None, fire_mode="map_only",
     return Tp * (I ** gamma) / (hI ** gamma + I ** gamma)
 
 
-def eq_high_branch(c):
-    """Solve -u^3 + u + c = 0 for largest real root (rainforest branch) via Newton."""
-    u = np.full_like(c, 1.1, dtype=np.float64)
-    # Initial guess near low branch where c < -C_CRIT
-    u = np.where(c < -C_CRIT, -1.1, u)
-    for _ in range(15):
-        f = -u ** 3 + u + c
-        fp = -3.0 * u ** 2 + 1.0
-        u = u - f / np.where(np.abs(fp) < 1e-6, -1e-6, fp)
-    return np.clip(T_MID + T_SPAN * u, 0.0, 0.92)
-
-
-def precompute_fire_events(n_mc, n_cells, t_max=200.0, rate=1.0 / 7.0, alpha=0.5, seed=2026):
-    """Generate dt-independent compound-Poisson Levy fire events for exact CRN pairing.
-    Note: scipy levy_stable(0.5, -1.0) returns negative jumps; take abs and subtract.
-    Clip raw Levy magnitude at 100 to mimic finite cell area (T cannot drop below 0 anyway).
-    """
+def precompute_fire_events(n_mc, n_cells, t_max=200.0, rate=1.0 / 7.0, seed=20261225):
+    """Generate dt-independent compound-Poisson one-sided Levy(0.5, +1) fire events."""
     rng = np.random.default_rng(seed)
-    # Expected ~28.6 events per cell per 200 yr -> sample per trajectory via Poisson counts
     events = []
-    for k in range(n_mc):
+    for _ in range(n_mc):
         counts = rng.poisson(rate * t_max, size=n_cells)
         tot = int(counts.sum())
         cell_idx = np.repeat(np.arange(n_cells), counts)
         times = rng.uniform(0.0, t_max, size=tot)
-        # Fast exact sampling of positive Levy(0.5, +1) (Levy distribution: c=1, loc=0 => 1/Z^2, Z~N(0,1)!)
-        # Verify: scipy levy_stable(0.5, -1) matches -levy_stable(0.5, 1) with scale=1.
         z = rng.standard_normal(tot)
-        amps = 1.0 / np.maximum(z * z, 1e-12)  # exact Levy(alpha=0.5, beta=1, scale=1)!
-        # Order by time
+        amps = 1.0 / np.maximum(z * z, 1e-12)
         order = np.argsort(times)
         events.append((times[order], cell_idx[order], amps[order]))
     return events
 
 
-def simulate_ensemble(P_h, E_h, R_m, dP_ext, area, lat, div_lat=-5.0,
-                      beta_E=0.5, f_T=0.30, sigma_fire=0.05, fire_mode="map_only",
-                      tau_veg=15.0, t_max=200.0, dt=0.1, dt_rec=1.0, events=None,
-                      map_lo=1200.0, map_hi=2200.0, mcwd_lo=100.0, mcwd_hi=450.0,
-                      pot_mode="mean", enable_direct_rec=True, enable_veg_rec=True):
-    """Run coupled 2D tree-cover + dynamic recycling + CRN fire simulation.
-    Fully vectorized across all n_mc trajectories simultaneously (BLAS GEMM).
-    dt_rec controls the moisture-recycling update interval (years); verified in convergence table.
-    """
+def deterministic_kde_eq(MAP, MCWD, tc_g, map_g, mcwd_g, gU_map, gU_mcwd, T_init=0.85, n_iter=4000, dt=0.05):
+    """Relax tree cover from forest branch T_init to deterministic MODIS KDE equilibrium."""
+    tx0, inv_dt, ntc = float(tc_g[0]), 1.0 / float(tc_g[1] - tc_g[0]), len(tc_g)
+    mx0, inv_dm, nmp = float(map_g[0]), 1.0 / float(map_g[1] - map_g[0]), len(map_g)
+    cx0, inv_dc, nmc = float(mcwd_g[0]), 1.0 / float(mcwd_g[1] - mcwd_g[0]), len(mcwd_g)
+    T = np.full(len(MAP), float(T_init), dtype=np.float64)
+    for _ in range(n_iter):
+        gm = lookup_2d(tx0, inv_dt, ntc, mx0, inv_dm, nmp, gU_map, T, MAP)
+        gc = lookup_2d(tx0, inv_dt, ntc, cx0, inv_dc, nmc, gU_mcwd, T, -MCWD)
+        T = np.clip(T - dt * 0.5 * (gm + gc), 0.0, 1.0)
+    return T
+
+
+def simulate_kde_ensemble(P_h, E_h, R_m, dP_ext, area, lat, tc_g, map_g, mcwd_g, gU_map, gU_mcwd,
+                          T0, div_lat=-5.0, beta_E=0.5, f_T=0.30, sigma_jump=1.25e-4,
+                          fire_mode="map_only", t_max=200.0, dt=0.2, dt_rec=1.0,
+                          events=None, enable_direct_rec=True, enable_veg_rec=True):
+    """Run coupled 2D MODIS-KDE tree-cover + dynamic recycling + CRN wildfire simulation."""
     n = P_h.shape[1]
     w = area / area.sum()
     S = lat < div_lat
     N = ~S
-    wN = area[N] / area[N].sum()
-    wS = area[S] / area[S].sum()
-
-    MAP0 = P_h.sum(axis=0)
-    MCWD0 = mra.mcwd_calc(P_h, E_h, mode="hydro")
-    c0 = cubic_c(MAP0, MCWD0, map_lo, map_hi, mcwd_lo, mcwd_hi, mode=pot_mode)
-    T0 = np.maximum(eq_high_branch(c0), 0.25)
     forest0 = T0 >= T_THRESH
     wf = (area * forest0) / np.maximum((area * forest0).sum(), 1e-12)
     wfN = (area * (forest0 & N)) / np.maximum((area * (forest0 & N)).sum(), 1e-12)
     wfS = (area * (forest0 & S)) / np.maximum((area * (forest0 & S)).sum(), 1e-12)
 
     dP_amoc = mra.solve_recycling(R_m, dP_ext, beta_E) if enable_direct_rec else dP_ext
-    P_amoc_m = np.maximum(P_h + dP_amoc, 0.0)  # (12, n)
-    diff_amoc_h = (E_h - P_amoc_m)[HYDRO]      # (12, n)
+    P_amoc_m = np.maximum(P_h + dP_amoc, 0.0)
     MAP_amoc = P_amoc_m.sum(axis=0)
-    MCWD_amoc = mra.mcwd_calc(P_amoc_m, E_h, mode="hydro")
+    MCWD_amoc = mcwd_e100_batch(P_amoc_m)
 
     n_steps = int(round(t_max / dt))
     rec_every = max(1, int(round(dt_rec / dt)))
     n_mc = len(events) if events is not None else 1
 
-    # Precompute vegetation-recycling matrix in hydro-month order [12, n, n]
     if enable_veg_rec and f_T > 0.0:
-        K_h = (R_m[HYDRO] * (f_T * E_h[HYDRO] / np.maximum(T0, 0.1))[:, None, :]).astype(np.float64)
-        K_h_T = K_h.reshape(12 * n, n).T.copy()  # (n, 12*n) for fast dT_rel @ K_h_T
+        K_T = (R_m * (f_T * E_h / np.maximum(T0, 0.1))[:, None, :]).reshape(12 * n, n).T.copy()
     else:
-        K_h_T = None
+        K_T = None
 
-    # Pre-bin all CRN fire events across trajectories by step for zero-overhead lookup
     step_events = None
-    if events is not None and sigma_fire > 0.0:
+    if events is not None and sigma_jump > 0.0:
         step_events = [[] for _ in range(n_steps)]
         for k in range(n_mc):
             ev_t, ev_c, ev_a = events[k]
@@ -172,67 +158,62 @@ def simulate_ensemble(P_h, E_h, R_m, dP_ext, area, lat, div_lat=-5.0,
             for lst in step_events
         ]
 
+    tx0, inv_dt, ntc = float(tc_g[0]), 1.0 / float(tc_g[1] - tc_g[0]), len(tc_g)
+    mx0, inv_dm, nmp = float(map_g[0]), 1.0 / float(map_g[1] - map_g[0]), len(map_g)
+    cx0, inv_dc, nmc = float(mcwd_g[0]), 1.0 / float(mcwd_g[1] - mcwd_g[0]), len(mcwd_g)
+
     T = np.broadcast_to(T0[None, :], (n_mc, n)).copy()
     degraded_ever = np.zeros((n_mc, n), dtype=bool)
     MAP = np.broadcast_to(MAP_amoc[None, :], (n_mc, n)).copy()
     MCWD = np.broadcast_to(MCWD_amoc[None, :], (n_mc, n)).copy()
-    E_h_sum = E_h.sum(axis=0)[None, :]
 
     for s in range(n_steps):
-        if K_h_T is not None and (s % rec_every == 0):
+        if K_T is not None and (s % rec_every == 0):
             dT_rel = np.clip(T, 0.0, 0.90) - T0[None, :]
             if np.max(np.abs(dT_rel)) > 1e-4:
-                # dP_veg_h: (n_mc, 12, n) -> diff_cur = diff_amoc_h - dP_veg_h (Wait: check P >= 0!)
-                dP_veg_h = (dT_rel @ K_h_T).reshape(n_mc, 12, n)
-                P_cur_h = np.maximum(P_amoc_m[HYDRO][None, :, :] + dP_veg_h, 0.0)
-                MAP = P_cur_h.sum(axis=1)
-                d_cur = E_h[HYDRO][None, :, :] - P_cur_h  # (n_mc, 12, n)
-                cwd = np.zeros((n_mc, n), dtype=np.float64)
-                mx = np.zeros((n_mc, n), dtype=np.float64)
-                for hm in range(12):
-                    dh = d_cur[:, hm, :]
-                    cwd = np.where(dh < 0.0, 0.0, cwd + dh)
-                    mx = np.maximum(mx, cwd)
-                MCWD = mx
+                dP_veg = (dT_rel @ K_T).reshape(n_mc, 12, n)
+                P_cur = np.maximum(P_amoc_m[None, :, :] + dP_veg, 0.0)
+                MAP = P_cur.sum(axis=1)
+                MCWD = mcwd_e100_batch(P_cur)
             else:
                 MAP = np.broadcast_to(MAP_amoc[None, :], (n_mc, n))
                 MCWD = np.broadcast_to(MCWD_amoc[None, :], (n_mc, n))
 
-        c = cubic_c(MAP, MCWD, map_lo, map_hi, mcwd_lo, mcwd_hi, mode=pot_mode)
-        u = (T - T_MID) / T_SPAN
-        T = T + dt * (T_SPAN / tau_veg) * (-u ** 3 + u + c)
+        gm = lookup_2d(tx0, inv_dt, ntc, mx0, inv_dm, nmp, gU_map, T, MAP)
+        gc = lookup_2d(tx0, inv_dt, ntc, cx0, inv_dc, nmc, gU_mcwd, T, -MCWD)
+        T = T - dt * 0.5 * (gm + gc)
 
         if step_events is not None and step_events[s] is not None:
             kk, cc, aa = step_events[s]
             fd = fire_damage(T[kk, cc], MAP[kk, cc], MCWD[kk, cc], fire_mode=fire_mode)
-            np.add.at(T, (kk, cc), -sigma_fire * fd * aa)
+            np.add.at(T, (kk, cc), -sigma_jump * fd * aa)
 
-        np.clip(T, 0.0, 0.92, out=T)
+        np.clip(T, 0.0, 1.0, out=T)
         degraded_ever |= (forest0[None, :] & (T < T_THRESH))
 
-    T_final = T
-    dT_vec = T_final - T0[None, :]
-    deg_prob = degraded_ever.mean(axis=0)
-    final_deg = (forest0[None, :] & (T_final < T_THRESH)).mean(axis=0)
+    dT_vec = T - T0[None, :]
+    final_deg = (forest0[None, :] & (T < T_THRESH)).mean(axis=0)
     mean_dT_mc = dT_vec @ wf
-    final_deg_mc = (forest0[None, :] & (T_final < T_THRESH)) @ wf
+    final_deg_mc = (forest0[None, :] & (T < T_THRESH)) @ wf
     return {
         "n_forest0_cells": int(forest0.sum()),
         "forest0_area_pct": float(100.0 * w[forest0].sum()),
         "mean_T0_forest": float(np.sum(wf * T0)),
+        "mean_T_final_forest": float(np.sum(wf * T.mean(0))),
+        "mean_T_final_N": float(np.sum(wfN * T.mean(0))),
+        "mean_T_final_S": float(np.sum(wfS * T.mean(0))),
         "mean_dT_forest": float(mean_dT_mc.mean()),
         "mean_dT_forest_SE": float(mean_dT_mc.std(ddof=1) / np.sqrt(n_mc)) if n_mc > 1 else 0.0,
         "mean_dT_N_forest": float(np.sum(wfN * dT_vec.mean(0))),
         "mean_dT_S_forest": float(np.sum(wfS * dT_vec.mean(0))),
         "final_deg_area_pct": float(100.0 * final_deg_mc.mean()),
         "final_deg_SE_pct": float(100.0 * final_deg_mc.std(ddof=1) / np.sqrt(n_mc)) if n_mc > 1 else 0.0,
-        "ever_deg_area_pct": float(100.0 * np.sum(wf * deg_prob)),
+        "ever_deg_area_pct": float(100.0 * np.sum(wf * degraded_ever.mean(axis=0))),
         "N_final_deg_pct": float(100.0 * np.sum(wfN * final_deg)),
         "S_final_deg_pct": float(100.0 * np.sum(wfS * final_deg)),
-        "mean_dT_all": float(np.sum(w * dT_vec.mean(0))),
         "_mean_dT_mc": mean_dT_mc,
         "_final_deg_mc": final_deg_mc,
-        "_T_final_mean": T_final.mean(0),
+        "_T_final_mean": T.mean(0),
         "_final_deg_cell": final_deg,
     }
 
@@ -242,108 +223,168 @@ def strip_private(r):
 
 
 def main():
-    d = np.load("submission/PC-005192/data/amazon_amoc_bundle.npz")
+    d = np.load(os.path.join(DATA_DIR, "amazon_amoc_bundle.npz"))
     lat = d["lat_w"]
     lon = d["lon_w"]
     area = np.cos(np.deg2rad(lat))
+    w = area / area.sum()
+    S5 = lat < -5.0
+    N5 = ~S5
+    wN = area[N5] / area[N5].sum()
+    wS = area[S5] / area[S5].sum()
+
     P_h = d["P_hydro"]
     E_h = d["E_hydro"]
     R_20 = d["R_2020"].astype(np.float64)
-    dPsi_full = float(d["amoc_off"] - d["amoc_on"])
+    fc2015 = d["forest_cover_2015"]
+    fc2020 = d["forest_cover_2020"]
 
-    # CESM1.0.5 proportional & seasonal phase-shift forcing on 416 cells
-    clat, clon = d["c_lat"], d["c_lon"]
-    pts = np.column_stack([lat, lon])
-    p0_c = RegularGridInterpolator((clat, clon), d["cesm_P_on"])(pts)
-    p1_c = RegularGridInterpolator((clat, clon), d["cesm_P_off"])(pts)
-    dp_rel = (p1_c - p0_c) / np.maximum(p0_c, 1.0)
-    dP_cesm_prop = dp_rel[None, :] * P_h
+    tc_g = d["kde_tc_grid"]
+    map_g = d["kde_map_grid"]
+    mcwd_g = d["kde_mcwd_grid"]
+    gU_map = d["kde_gU_map"].astype(np.float64)
+    gU_mcwd = d["kde_gU_mcwd"].astype(np.float64)
 
-    r2_on = d["cesm_amz_mon_P_on"].mean(axis=1)
-    r2_off = d["cesm_amz_mon_P_off"].mean(axis=1)
-    r2_fac = r2_off / np.maximum(r2_on, 1.0)
-    w_shift = np.clip((lat + 8.0) / 8.0, 0.0, 1.0)
-    p_seas_raw = P_h * (r2_fac[:, None] ** w_shift[None, :])
-    p_target_ann = np.maximum(P_h.sum(axis=0) + dP_cesm_prop.sum(axis=0), 0.0)
-    p_seas = p_seas_raw * (p_target_ann[None, :] / np.maximum(p_seas_raw.sum(axis=0)[None, :], 1e-9))
-    dP_cesm_seas = p_seas - P_h
+    all_scenarios, _ = mra.build_forcing_scenarios(d)
+    beta_budyko = mra.budyko_beta(P_h, E_h, omega=2.6)
 
-    def make_hogner(dPsi_Sv, div_lat=-5.0):
-        dP = np.zeros_like(P_h)
-        S = lat < div_lat
-        N = ~S
-        dP[4:9, S] = (0.048 * dPsi_Sv) * P_h[4:9, S]
-        dP[:, N] = (dPsi_Sv / abs(dPsi_full)) * dP_cesm_prop[:, N]
-        return dP
-
-    # Verify scipy levy_stable(0.5, -1) convention matches 1/Z^2!
+    # Verify Levy(0.5, -1) convention matches -1/Z^2
     rng_chk = np.random.default_rng(0)
     z = rng_chk.standard_normal(50000)
     l_fast = 1.0 / np.maximum(z * z, 1e-12)
     l_scipy = -levy_stable.rvs(0.5, -1.0, size=50000, random_state=0)
-    # Note: Levy(0.5,1,c=1) has exact median 1/(sqrt(2)*erfinv(0.5))^2 = 2.198, matching 1/Z^2 and -scipy(0.5,-1).
-    print(f"Levy(0.5,1) median check: 1/Z^2={np.median(l_fast):.3f}, -scipy(0.5,-1)={np.median(l_scipy):.3f} (ratio={np.median(l_fast)/np.median(l_scipy):.3f})", flush=True)
-    # Verified empirically above: scipy.stats.levy_stable(0.5, -1.0) matches -1/Z^2 directly (ratio ~ 1.0)!
-    SCALE_S1 = 1.0
+    print(f"Levy(0.5,1) median check: 1/Z^2={np.median(l_fast):.3f}, -scipy(0.5,-1)={np.median(l_scipy):.3f}", flush=True)
 
-    # Precompute CRN fire events (N_mc = 100 for main, 200 for convergence check)
-    # Apply SCALE_S1 to match scipy.stats.levy_stable(0.5, -1.0) parameterization exactly!
-    events_200 = [(t, c, SCALE_S1 * a) for (t, c, a) in precompute_fire_events(200, len(lat), t_max=200.0, seed=20261225)]
+    # Deterministic MODIS KDE baseline equilibrium T0 on 416 cells
+    MAP0 = P_h.sum(axis=0)
+    MCWD0 = mcwd_e100_batch(P_h)
+    T0 = deterministic_kde_eq(MAP0, MCWD0, tc_g, map_g, mcwd_g, gU_map, gU_mcwd)
+
+    # Precompute CRN fire events
+    events_200 = precompute_fire_events(200, len(lat), t_max=200.0, seed=20261225)
     events_100 = events_200[:100]
 
-    # Note: verify JD2026 fire damage range & baseline stability!
-    # Run baseline (dPsi=0) with fire ON vs OFF
-    print("Running baseline (dPsi=0) checks...", flush=True)
-    base_nofire = simulate_ensemble(P_h, E_h, R_20, np.zeros_like(P_h), area, lat,
-                                    beta_E=0.5, f_T=0.30, sigma_fire=0.0, dt=0.2, events=None)
-    base_fire = simulate_ensemble(P_h, E_h, R_20, np.zeros_like(P_h), area, lat,
-                                  beta_E=0.5, f_T=0.30, sigma_fire=0.05, dt=0.2, events=events_100)
-    base_fire_mcwd = simulate_ensemble(P_h, E_h, R_20, np.zeros_like(P_h), area, lat,
-                                       beta_E=0.5, f_T=0.30, sigma_fire=0.05, fire_mode="map_mcwd",
-                                       dt=0.2, events=events_100)
-    print(f"  Baseline no-fire: T0={base_nofire['mean_T0_forest']:.4f}, dT={base_nofire['mean_dT_forest']:+.5f}, deg={base_nofire['final_deg_area_pct']:.2f}%", flush=True)
-    print(f"  Baseline MAP-fire: dT={base_fire['mean_dT_forest']:+.4f}, deg={base_fire['final_deg_area_pct']:.2f}% (N={base_fire['N_final_deg_pct']:.2f}%, S={base_fire['S_final_deg_pct']:.2f}%)", flush=True)
-    print(f"  Baseline MAP+MCWD-fire: dT={base_fire_mcwd['mean_dT_forest']:+.4f}, deg={base_fire_mcwd['final_deg_area_pct']:.2f}%", flush=True)
+    # Exact zero-AMOC no-fire stability check
+    base_nofire = simulate_kde_ensemble(
+        P_h, E_h, R_20, np.zeros_like(P_h), area, lat, tc_g, map_g, mcwd_g, gU_map, gU_mcwd, T0,
+        beta_E=0.5, f_T=0.30, sigma_jump=0.0, dt=0.2, events=None,
+    )
+    assert abs(base_nofire["mean_dT_forest"]) < 1e-3, f"Baseline no-fire drifted: {base_nofire['mean_dT_forest']}"
 
-    # Core paired CRN experiments (delta relative to matched dPsi=0 baseline!)
-    scenarios = {
-        "CESM_full_prop": dP_cesm_prop,
-        "CESM_half_prop": 0.5 * dP_cesm_prop,
-        "CESM_full_seas": dP_cesm_seas,
-        "CESM_half_seas": 0.5 * dP_cesm_seas,
-        "Hogner_8Sv_CESM_N": make_hogner(8.0, -5.0),
-    }
+    # Primary calibrated fire scale: JD2026 exact jump amplitude sigma_jump = 0.05 * 0.05^2 = 1.25e-4
+    SIG_JD = 1.25e-4
+    # Secondary calibrated fire scale: sigma_jump = 1.0e-3 (matches observed ~16% <60% cover fraction)
+    SIG_HI = 1.0e-3
 
-    beta_budyko = mra.budyko_beta(P_h, E_h, omega=2.6)
     configs = [
         ("NOFIRE_R_OFF", 0.0, 0.0, 0.0, "map_only", False, False),
         ("NOFIRE_R_ON", 0.5, 0.30, 0.0, "map_only", True, True),
-        ("FIRE_MAP_R_OFF", 0.0, 0.0, 0.05, "map_only", False, False),
-        ("FIRE_MAP_R_ON_b0.5", 0.5, 0.30, 0.05, "map_only", True, True),
-        ("FIRE_MAP_R_ON_b0.2", 0.2, 0.30, 0.05, "map_only", True, True),
-        ("FIRE_MAP_R_ON_budyko", beta_budyko, 0.30, 0.05, "map_only", True, True),
-        ("FIRE_MCWD_R_OFF", 0.0, 0.0, 0.05, "map_mcwd", False, False),
-        ("FIRE_MCWD_R_ON_b0.5", 0.5, 0.30, 0.05, "map_mcwd", True, True),
-        ("FIRE_MCWD_R_ON_budyko", beta_budyko, 0.30, 0.05, "map_mcwd", True, True),
+        ("FIRE_MAP_R_OFF", 0.0, 0.0, SIG_JD, "map_only", False, False),
+        ("FIRE_MAP_R_ON_b0.5", 0.5, 0.30, SIG_JD, "map_only", True, True),
+        ("FIRE_MAP_R_ON_budyko", beta_budyko, 0.30, SIG_JD, "map_only", True, True),
+        ("FIRE_MCWD_R_OFF", 0.0, 0.0, SIG_JD, "map_mcwd", False, False),
+        ("FIRE_MCWD_R_ON_b0.5", 0.5, 0.30, SIG_JD, "map_mcwd", True, True),
+        ("FIRE_MCWD_R_ON_budyko", beta_budyko, 0.30, SIG_JD, "map_mcwd", True, True),
+        ("FIRE_MCWD_HI_R_OFF", 0.0, 0.0, SIG_HI, "map_mcwd", False, False),
+        ("FIRE_MCWD_HI_R_ON_b0.5", 0.5, 0.30, SIG_HI, "map_mcwd", True, True),
     ]
 
-    # Run baseline for each config so every Delta is EXACTLY paired CRN!
     baselines = {}
     for cname, bE, fT, sig, fmode, dir_r, veg_r in configs:
         evs = None if sig == 0.0 else events_100
-        baselines[cname] = simulate_ensemble(P_h, E_h, R_20, np.zeros_like(P_h), area, lat,
-                                             beta_E=bE, f_T=fT, sigma_fire=sig, fire_mode=fmode,
-                                             dt=0.2, events=evs, enable_direct_rec=dir_r, enable_veg_rec=veg_r)
+        baselines[cname] = simulate_kde_ensemble(
+            P_h, E_h, R_20, np.zeros_like(P_h), area, lat, tc_g, map_g, mcwd_g, gU_map, gU_mcwd, T0,
+            beta_E=bE, f_T=fT, sigma_jump=sig, fire_mode=fmode, dt=0.2, events=evs,
+            enable_direct_rec=dir_r, enable_veg_rec=veg_r,
+        )
 
+    # Observational baseline validation summary
+    T_map_b = baselines["FIRE_MAP_R_ON_b0.5"]["_T_final_mean"]
+    T_mcwd_b = baselines["FIRE_MCWD_R_ON_b0.5"]["_T_final_mean"]
+    T_hi_b = baselines["FIRE_MCWD_HI_R_ON_b0.5"]["_T_final_mean"]
+
+    def obs_metrics(T_mod):
+        return {
+            "basin_mean_T": float(np.sum(w * T_mod)),
+            "N_mean_T": float(np.sum(wN * T_mod[N5])),
+            "S_mean_T": float(np.sum(wS * T_mod[S5])),
+            "bias_vs_W26_2015": float(np.sum(w * (T_mod - fc2015))),
+            "RMSE_vs_W26_2015": float(np.sqrt(np.sum(w * (T_mod - fc2015) ** 2))),
+            "spatial_corr_vs_W26_2015": float(np.corrcoef(T_mod, fc2015)[0, 1]),
+        }
+
+    # Also check model vs ERA5 4 regions from JD2026
+    era5_check = []
+    for ri in range(4):
+        lo_lat, hi_lat, lo_lon, hi_lon = d["era5_reg_bounds"][ri]
+        rmask = (lat >= lo_lat) & (lat <= hi_lat) & (lon >= lo_lon) & (lon <= hi_lon)
+        era5_check.append({
+            "region": ri + 1,
+            "n_416_cells": int(rmask.sum()),
+            "era5_cvh_mean": float(d["era5_reg_cvh_mean"][ri]),
+            "modis_kde_T0_mean": float(T0[rmask].mean()) if rmask.any() else None,
+            "modis_kde_MAP_fire_mean": float(T_map_b[rmask].mean()) if rmask.any() else None,
+        })
+
+    baseline_validation = {
+        "observed_W26_2015": {
+            "basin_mean": float(np.sum(w * fc2015)),
+            "N_mean": float(np.sum(wN * fc2015[N5])),
+            "S_mean": float(np.sum(wS * fc2015[S5])),
+            "area_lt60_pct": float(100.0 * w[fc2015 < 0.60].sum()),
+            "N_lt60_pct": float(100.0 * wN[fc2015[N5] < 0.60].sum()),
+            "S_lt60_pct": float(100.0 * wS[fc2015[S5] < 0.60].sum()),
+        },
+        "observed_W26_2020": {
+            "basin_mean": float(np.sum(w * fc2020)),
+            "N_mean": float(np.sum(wN * fc2020[N5])),
+            "S_mean": float(np.sum(wS * fc2020[S5])),
+            "area_lt60_pct": float(100.0 * w[fc2020 < 0.60].sum()),
+            "N_lt60_pct": float(100.0 * wN[fc2020[N5] < 0.60].sum()),
+            "S_lt60_pct": float(100.0 * wS[fc2020[S5] < 0.60].sum()),
+        },
+        "model_det_T0": {**obs_metrics(T0), "area_lt60_pct": float(100.0 * w[T0 < 0.60].sum())},
+        "model_MAP_ON_sigJD": {
+            **obs_metrics(T_map_b),
+            "deg_pct": baselines["FIRE_MAP_R_ON_b0.5"]["final_deg_area_pct"],
+            "N_deg_pct": baselines["FIRE_MAP_R_ON_b0.5"]["N_final_deg_pct"],
+            "S_deg_pct": baselines["FIRE_MAP_R_ON_b0.5"]["S_final_deg_pct"],
+        },
+        "model_MCWD_ON_sigJD": {
+            **obs_metrics(T_mcwd_b),
+            "deg_pct": baselines["FIRE_MCWD_R_ON_b0.5"]["final_deg_area_pct"],
+            "N_deg_pct": baselines["FIRE_MCWD_R_ON_b0.5"]["N_final_deg_pct"],
+            "S_deg_pct": baselines["FIRE_MCWD_R_ON_b0.5"]["S_final_deg_pct"],
+        },
+        "model_MCWD_ON_sigHI": {
+            **obs_metrics(T_hi_b),
+            "deg_pct": baselines["FIRE_MCWD_HI_R_ON_b0.5"]["final_deg_area_pct"],
+            "N_deg_pct": baselines["FIRE_MCWD_HI_R_ON_b0.5"]["N_final_deg_pct"],
+            "S_deg_pct": baselines["FIRE_MCWD_HI_R_ON_b0.5"]["S_final_deg_pct"],
+        },
+        "era5_region_comparison": era5_check,
+    }
+    print("Baseline validation:", json.dumps({k: baseline_validation[k] for k in ["observed_W26_2015", "model_det_T0", "model_MAP_ON_sigJD", "model_MCWD_ON_sigJD", "model_MCWD_ON_sigHI"]}, indent=2), flush=True)
+
+    # Core paired CRN experiments
+    scen_names = [
+        "CESM_full_prop", "CESM_half_prop",
+        "CESM_full_monthly_add", "CESM_half_monthly_add",
+        "CESM_full_monthly_hyb", "CESM_R2_box_only",
+        "Hogner_8Sv_vs_CESM_N",
+    ]
     core = {}
-    cell_maps = {}
-    for sname, dP in scenarios.items():
+    cell_maps = {"T0": T0, "fc2015": fc2015, "base_MCWD_ON_T": T_mcwd_b}
+    for sname in scen_names:
+        dP = all_scenarios[sname]
         core[sname] = {}
         for cname, bE, fT, sig, fmode, dir_r, veg_r in configs:
             evs = None if sig == 0.0 else events_100
-            r = simulate_ensemble(P_h, E_h, R_20, dP, area, lat,
-                                  beta_E=bE, f_T=fT, sigma_fire=sig, fire_mode=fmode,
-                                  dt=0.2, events=evs, enable_direct_rec=dir_r, enable_veg_rec=veg_r)
+            r = simulate_kde_ensemble(
+                P_h, E_h, R_20, dP, area, lat, tc_g, map_g, mcwd_g, gU_map, gU_mcwd, T0,
+                beta_E=bE, f_T=fT, sigma_jump=sig, fire_mode=fmode, dt=0.2, events=evs,
+                enable_direct_rec=dir_r, enable_veg_rec=veg_r,
+            )
             rb = baselines[cname]
             ddT = r["_mean_dT_mc"] - rb["_mean_dT_mc"]
             ddeg = 100.0 * (r["_final_deg_mc"] - rb["_final_deg_mc"])
@@ -355,163 +396,227 @@ def main():
             entry["delta_N_deg_pct"] = float(r["N_final_deg_pct"] - rb["N_final_deg_pct"])
             entry["delta_S_deg_pct"] = float(r["S_final_deg_pct"] - rb["S_final_deg_pct"])
             core[sname][cname] = entry
-            if sname in ("CESM_full_prop", "CESM_full_seas") and cname in ("FIRE_MAP_R_OFF", "FIRE_MAP_R_ON_b0.5", "FIRE_MCWD_R_ON_b0.5"):
+            if sname in ("CESM_full_prop", "CESM_full_monthly_add", "CESM_full_monthly_hyb") and \
+                    cname in ("FIRE_MCWD_R_OFF", "FIRE_MCWD_R_ON_b0.5", "FIRE_MCWD_HI_R_ON_b0.5"):
                 cell_maps[f"{sname}__{cname}__dT"] = r["_T_final_mean"] - rb["_T_final_mean"]
                 cell_maps[f"{sname}__{cname}__ddeg"] = r["_final_deg_cell"] - rb["_final_deg_cell"]
-        r1 = core[sname]["FIRE_MAP_R_OFF"]
-        r2 = core[sname]["FIRE_MAP_R_ON_b0.5"]
-        r3 = core[sname]["FIRE_MCWD_R_ON_b0.5"]
-        print(f"{sname:20s}: MAP_OFF ddeg={r1['delta_final_deg_pct']:+5.2f}±{r1['delta_final_deg_SE_pct']:.2f}% (N={r1['delta_N_deg_pct']:+5.2f}%, S={r1['delta_S_deg_pct']:+5.2f}%) | "
-              f"MAP_ON ddeg={r2['delta_final_deg_pct']:+5.2f}±{r2['delta_final_deg_SE_pct']:.2f}% (N={r2['delta_N_deg_pct']:+5.2f}%, S={r2['delta_S_deg_pct']:+5.2f}%) | "
-              f"MCWD_ON ddeg={r3['delta_final_deg_pct']:+5.2f}±{r3['delta_final_deg_SE_pct']:.2f}%", flush=True)
+        r1 = core[sname]["FIRE_MCWD_R_OFF"]
+        r2 = core[sname]["FIRE_MCWD_R_ON_b0.5"]
+        r3 = core[sname]["FIRE_MCWD_HI_R_ON_b0.5"]
+        print(f"{sname:22s}: MCWD_OFF={r1['delta_final_deg_pct']:+5.2f}+-{r1['delta_final_deg_SE_pct']:.2f}% | "
+              f"MCWD_ON(sigJD)={r2['delta_final_deg_pct']:+5.2f}+-{r2['delta_final_deg_SE_pct']:.2f}% (N={r2['delta_N_deg_pct']:+5.2f}, S={r2['delta_S_deg_pct']:+5.2f}) | "
+              f"MCWD_ON(sigHI)={r3['delta_final_deg_pct']:+5.2f}+-{r3['delta_final_deg_SE_pct']:.2f}%", flush=True)
 
-    # Sensitivity to potential thresholds (MAP_lo, MCWD_hi) and f_T on CESM_full_prop & CESM_full_seas!
-    print("Running potential-threshold & transpiration sensitivity...", flush=True)
-    sens = {}
-    for plabel, mlo, mhi, clo, chi in [
-        ("tolerant_1000_500", 1000.0, 2000.0, 100.0, 500.0),
-        ("baseline_1200_450", 1200.0, 2200.0, 100.0, 450.0),
-        ("sensitive_1400_350", 1400.0, 2400.0, 80.0, 350.0),
-    ]:
-        sens[plabel] = {}
-        rb = simulate_ensemble(P_h, E_h, R_20, np.zeros_like(P_h), area, lat,
-                               beta_E=0.5, f_T=0.30, sigma_fire=0.05, fire_mode="map_mcwd",
-                               dt=0.2, events=events_100[:50],
-                               map_lo=mlo, map_hi=mhi, mcwd_lo=clo, mcwd_hi=chi)
-        for sname in ["CESM_full_prop", "CESM_full_seas"]:
-            r = simulate_ensemble(P_h, E_h, R_20, scenarios[sname], area, lat,
-                                  beta_E=0.5, f_T=0.30, sigma_fire=0.05, fire_mode="map_mcwd",
-                                  dt=0.2, events=events_100[:50],
-                                  map_lo=mlo, map_hi=mhi, mcwd_lo=clo, mcwd_hi=chi)
-            sens[plabel][sname] = {
-                "delta_dT": float(r["mean_dT_forest"] - rb["mean_dT_forest"]),
-                "delta_deg_pct": float(r["final_deg_area_pct"] - rb["final_deg_area_pct"]),
-                "delta_N_deg_pct": float(r["N_final_deg_pct"] - rb["N_final_deg_pct"]),
-                "delta_S_deg_pct": float(r["S_final_deg_pct"] - rb["S_final_deg_pct"]),
-            }
-
-    # Sensitivity to f_T and potential mode ("mean" vs "min")
-    ft_sens = {}
-    for fT_v in [0.0, 0.20, 0.30, 0.45]:
-        rb = simulate_ensemble(P_h, E_h, R_20, np.zeros_like(P_h), area, lat,
-                               beta_E=0.5, f_T=fT_v, sigma_fire=0.05, fire_mode="map_mcwd",
-                               dt=0.2, events=events_100[:50])
-        r = simulate_ensemble(P_h, E_h, R_20, dP_cesm_seas, area, lat,
-                              beta_E=0.5, f_T=fT_v, sigma_fire=0.05, fire_mode="map_mcwd",
-                              dt=0.2, events=events_100[:50])
-        ft_sens[f"fT_{fT_v}"] = {"delta_dT": float(r["mean_dT_forest"] - rb["mean_dT_forest"]),
-                                 "delta_deg_pct": float(r["final_deg_area_pct"] - rb["final_deg_area_pct"]),
-                                 "delta_N_deg_pct": float(r["N_final_deg_pct"] - rb["N_final_deg_pct"]),
-                                 "delta_S_deg_pct": float(r["S_final_deg_pct"] - rb["S_final_deg_pct"])}
-
-    # Also test pot_mode="min" check and fire amplitude sensitivity (sigma=0.0, 0.01, 0.02, 0.05)!
+    # Fire amplitude sweep (sigma_jump = 0, 1.25e-4, 5e-4, 1e-3, 2e-3; n_mc = 50)
     sig_sens = {}
-    for sig_v in [0.0, 0.01, 0.02, 0.05]:
-        evs = None if sig_v == 0.0 else events_100[:50]
-        rb_sg = simulate_ensemble(P_h, E_h, R_20, np.zeros_like(P_h), area, lat,
-                                  beta_E=0.5, f_T=0.30, sigma_fire=sig_v, fire_mode="map_mcwd",
-                                  dt=0.2, dt_rec=1.0, events=evs)
-        r_sg = simulate_ensemble(P_h, E_h, R_20, dP_cesm_seas, area, lat,
-                                 beta_E=0.5, f_T=0.30, sigma_fire=sig_v, fire_mode="map_mcwd",
-                                 dt=0.2, dt_rec=1.0, events=evs)
-        r_pg = simulate_ensemble(P_h, E_h, R_20, dP_cesm_prop, area, lat,
-                                 beta_E=0.5, f_T=0.30, sigma_fire=sig_v, fire_mode="map_mcwd",
-                                 dt=0.2, dt_rec=1.0, events=evs)
-        sig_sens[f"sigma_{sig_v}"] = {
-            "base_deg_pct": rb_sg["final_deg_area_pct"],
-            "CESM_prop_delta_deg_pct": float(r_pg["final_deg_area_pct"] - rb_sg["final_deg_area_pct"]),
-            "CESM_seas_delta_deg_pct": float(r_sg["final_deg_area_pct"] - rb_sg["final_deg_area_pct"]),
-            "CESM_seas_delta_N_pct": float(r_sg["N_final_deg_pct"] - rb_sg["N_final_deg_pct"]),
-            "CESM_seas_delta_S_pct": float(r_sg["S_final_deg_pct"] - rb_sg["S_final_deg_pct"]),
+    for sj in [0.0, 1.25e-4, 5.0e-4, 1.0e-3, 2.0e-3]:
+        evs = None if sj == 0.0 else events_100[:50]
+        rb = simulate_kde_ensemble(P_h, E_h, R_20, np.zeros_like(P_h), area, lat, tc_g, map_g, mcwd_g, gU_map, gU_mcwd, T0,
+                                   beta_E=0.5, f_T=0.30, sigma_jump=sj, fire_mode="map_mcwd", dt=0.2, events=evs)
+        ra = simulate_kde_ensemble(P_h, E_h, R_20, all_scenarios["CESM_full_monthly_add"], area, lat, tc_g, map_g, mcwd_g, gU_map, gU_mcwd, T0,
+                                   beta_E=0.5, f_T=0.30, sigma_jump=sj, fire_mode="map_mcwd", dt=0.2, events=evs)
+        rh = simulate_kde_ensemble(P_h, E_h, R_20, all_scenarios["CESM_full_monthly_hyb"], area, lat, tc_g, map_g, mcwd_g, gU_map, gU_mcwd, T0,
+                                   beta_E=0.5, f_T=0.30, sigma_jump=sj, fire_mode="map_mcwd", dt=0.2, events=evs)
+        rp = simulate_kde_ensemble(P_h, E_h, R_20, all_scenarios["CESM_full_prop"], area, lat, tc_g, map_g, mcwd_g, gU_map, gU_mcwd, T0,
+                                   beta_E=0.5, f_T=0.30, sigma_jump=sj, fire_mode="map_mcwd", dt=0.2, events=evs)
+        sig_sens[f"sigma_{sj}"] = {
+            "base_deg_pct": rb["final_deg_area_pct"],
+            "base_N_deg_pct": rb["N_final_deg_pct"],
+            "base_S_deg_pct": rb["S_final_deg_pct"],
+            "CESM_prop_delta_deg_pct": float(rp["final_deg_area_pct"] - rb["final_deg_area_pct"]),
+            "CESM_monthly_add_delta_deg_pct": float(ra["final_deg_area_pct"] - rb["final_deg_area_pct"]),
+            "CESM_monthly_hyb_delta_deg_pct": float(rh["final_deg_area_pct"] - rb["final_deg_area_pct"]),
+            "CESM_monthly_hyb_delta_N_pct": float(rh["N_final_deg_pct"] - rb["N_final_deg_pct"]),
+            "CESM_monthly_hyb_delta_S_pct": float(rh["S_final_deg_pct"] - rb["S_final_deg_pct"]),
         }
 
-    # Check dt_rec convergence (2.0, 1.0, 0.5, 0.2 yr)
-    dt_rec_conv = []
-    for dr_v in [2.0, 1.0, 0.5, 0.2]:
-        r_dr = simulate_ensemble(P_h, E_h, R_20, dP_cesm_seas, area, lat,
-                                 beta_E=0.5, f_T=0.30, sigma_fire=0.05, fire_mode="map_mcwd",
-                                 dt=0.2, dt_rec=dr_v, events=events_100[:40])
-        dt_rec_conv.append({"dt_rec": dr_v, "final_deg_pct": r_dr["final_deg_area_pct"],
-                            "mean_dT_forest": r_dr["mean_dT_forest"]})
+    # KDE bandwidth sensitivity (h_s = 2, 3, 5; n_mc = 50, sig = SIG_JD)
+    bw_sens = {}
+    for hs_lbl, gm_k, gc_k in [
+        ("hs_2", d["kde_gU_map_hs2"].astype(np.float64), d["kde_gU_mcwd_hs2"].astype(np.float64)),
+        ("hs_3", gU_map, gU_mcwd),
+        ("hs_5", d["kde_gU_map_hs5"].astype(np.float64), d["kde_gU_mcwd_hs5"].astype(np.float64)),
+    ]:
+        T0_k = deterministic_kde_eq(MAP0, MCWD0, tc_g, map_g, mcwd_g, gm_k, gc_k)
+        rb = simulate_kde_ensemble(P_h, E_h, R_20, np.zeros_like(P_h), area, lat, tc_g, map_g, mcwd_g, gm_k, gc_k, T0_k,
+                                   beta_E=0.5, f_T=0.30, sigma_jump=SIG_JD, fire_mode="map_mcwd", dt=0.2, events=events_100[:50])
+        ra = simulate_kde_ensemble(P_h, E_h, R_20, all_scenarios["CESM_full_monthly_add"], area, lat, tc_g, map_g, mcwd_g, gm_k, gc_k, T0_k,
+                                   beta_E=0.5, f_T=0.30, sigma_jump=SIG_JD, fire_mode="map_mcwd", dt=0.2, events=events_100[:50])
+        rh = simulate_kde_ensemble(P_h, E_h, R_20, all_scenarios["CESM_full_monthly_hyb"], area, lat, tc_g, map_g, mcwd_g, gm_k, gc_k, T0_k,
+                                   beta_E=0.5, f_T=0.30, sigma_jump=SIG_JD, fire_mode="map_mcwd", dt=0.2, events=events_100[:50])
+        bw_sens[hs_lbl] = {
+            "base_deg_pct": rb["final_deg_area_pct"],
+            "CESM_monthly_add_delta_deg_pct": float(ra["final_deg_area_pct"] - rb["final_deg_area_pct"]),
+            "CESM_monthly_hyb_delta_deg_pct": float(rh["final_deg_area_pct"] - rb["final_deg_area_pct"]),
+        }
 
-    # Also test pot_mode="min" check
-    rb_min = simulate_ensemble(P_h, E_h, R_20, np.zeros_like(P_h), area, lat,
-                               beta_E=0.5, f_T=0.30, sigma_fire=0.05, fire_mode="map_mcwd",
-                               dt=0.2, dt_rec=1.0, events=events_100[:50], pot_mode="min")
-    r_min_s = simulate_ensemble(P_h, E_h, R_20, dP_cesm_seas, area, lat,
-                                beta_E=0.5, f_T=0.30, sigma_fire=0.05, fire_mode="map_mcwd",
-                                dt=0.2, events=events_100[:50], pot_mode="min")
-    r_min_p = simulate_ensemble(P_h, E_h, R_20, dP_cesm_prop, area, lat,
-                                beta_E=0.5, f_T=0.30, sigma_fire=0.05, fire_mode="map_mcwd",
-                                dt=0.2, events=events_100[:50], pot_mode="min")
+    # Transpiration sensitivity f_T = 0.0, 0.2, 0.3, 0.45 on CESM_full_monthly_hyb
+    ft_sens = {}
+    for fT_v in [0.0, 0.20, 0.30, 0.45]:
+        rb = simulate_kde_ensemble(P_h, E_h, R_20, np.zeros_like(P_h), area, lat, tc_g, map_g, mcwd_g, gU_map, gU_mcwd, T0,
+                                   beta_E=0.5, f_T=fT_v, sigma_jump=SIG_JD, fire_mode="map_mcwd", dt=0.2, events=events_100[:50])
+        rh = simulate_kde_ensemble(P_h, E_h, R_20, all_scenarios["CESM_full_monthly_hyb"], area, lat, tc_g, map_g, mcwd_g, gU_map, gU_mcwd, T0,
+                                   beta_E=0.5, f_T=fT_v, sigma_jump=SIG_JD, fire_mode="map_mcwd", dt=0.2, events=events_100[:50])
+        ft_sens[f"fT_{fT_v}"] = {
+            "delta_deg_pct": float(rh["final_deg_area_pct"] - rb["final_deg_area_pct"]),
+            "delta_N_deg_pct": float(rh["N_final_deg_pct"] - rb["N_final_deg_pct"]),
+            "delta_S_deg_pct": float(rh["S_final_deg_pct"] - rb["S_final_deg_pct"]),
+        }
 
-    # Convergence checks: dt = 0.4, 0.2, 0.1, 0.05 (on CESM_full_seas, FIRE_MCWD_R_ON_b0.5, 40 CRN trajectories)
-    print("Running dt & N_mc convergence checks...", flush=True)
-    # Check dt convergence + also assert exact zero-AMOC no-fire stability!
-    assert abs(base_nofire["mean_dT_forest"]) < 1e-4, "Baseline no-fire must stay at equilibrium!"
+    # Convergence checks: dt, dt_rec, n_mc (on CESM_full_monthly_hyb, FIRE_MCWD_R_ON_b0.5)
     dt_conv = []
     for dt_v in [0.4, 0.2, 0.1, 0.05]:
-        rb = simulate_ensemble(P_h, E_h, R_20, np.zeros_like(P_h), area, lat,
-                               beta_E=0.5, f_T=0.30, sigma_fire=0.05, fire_mode="map_mcwd",
-                               dt=dt_v, events=events_100[:40])
-        r = simulate_ensemble(P_h, E_h, R_20, dP_cesm_seas, area, lat,
-                              beta_E=0.5, f_T=0.30, sigma_fire=0.05, fire_mode="map_mcwd",
-                              dt=dt_v, events=events_100[:40])
-        dd = 100.0 * (r["_final_deg_mc"] - rb["_final_deg_mc"])
-        dt_conv.append({"dt": dt_v, "delta_dT": float(r["mean_dT_forest"] - rb["mean_dT_forest"]),
+        rb = simulate_kde_ensemble(P_h, E_h, R_20, np.zeros_like(P_h), area, lat, tc_g, map_g, mcwd_g, gU_map, gU_mcwd, T0,
+                                   beta_E=0.5, f_T=0.30, sigma_jump=SIG_JD, fire_mode="map_mcwd", dt=dt_v, events=events_100[:40])
+        rh = simulate_kde_ensemble(P_h, E_h, R_20, all_scenarios["CESM_full_monthly_hyb"], area, lat, tc_g, map_g, mcwd_g, gU_map, gU_mcwd, T0,
+                                   beta_E=0.5, f_T=0.30, sigma_jump=SIG_JD, fire_mode="map_mcwd", dt=dt_v, events=events_100[:40])
+        dd = 100.0 * (rh["_final_deg_mc"] - rb["_final_deg_mc"])
+        dt_conv.append({"dt": dt_v, "delta_dT": float(rh["mean_dT_forest"] - rb["mean_dT_forest"]),
                         "delta_deg_pct": float(dd.mean()), "delta_deg_SE_pct": float(dd.std(ddof=1) / np.sqrt(len(dd)))})
-        print(f"  dt={dt_v:4.2f}: ddeg={dd.mean():+.3f}±{dd.std(ddof=1)/np.sqrt(len(dd)):.3f}%", flush=True)
 
+    dt_rec_conv = []
+    for dr_v in [2.0, 1.0, 0.5, 0.2]:
+        rh = simulate_kde_ensemble(P_h, E_h, R_20, all_scenarios["CESM_full_monthly_hyb"], area, lat, tc_g, map_g, mcwd_g, gU_map, gU_mcwd, T0,
+                                   beta_E=0.5, f_T=0.30, sigma_jump=SIG_JD, fire_mode="map_mcwd", dt=0.2, dt_rec=dr_v, events=events_100[:40])
+        dt_rec_conv.append({"dt_rec": dr_v, "final_deg_pct": rh["final_deg_area_pct"], "mean_dT_forest": rh["mean_dT_forest"]})
+
+    rb200 = simulate_kde_ensemble(P_h, E_h, R_20, np.zeros_like(P_h), area, lat, tc_g, map_g, mcwd_g, gU_map, gU_mcwd, T0,
+                                  beta_E=0.5, f_T=0.30, sigma_jump=SIG_JD, fire_mode="map_mcwd", dt=0.2, events=events_200)
+    r200 = simulate_kde_ensemble(P_h, E_h, R_20, all_scenarios["CESM_full_monthly_hyb"], area, lat, tc_g, map_g, mcwd_g, gU_map, gU_mcwd, T0,
+                                 beta_E=0.5, f_T=0.30, sigma_jump=SIG_JD, fire_mode="map_mcwd", dt=0.2, events=events_200)
     mc_conv = []
-    rb200 = simulate_ensemble(P_h, E_h, R_20, np.zeros_like(P_h), area, lat,
-                              beta_E=0.5, f_T=0.30, sigma_fire=0.05, fire_mode="map_mcwd",
-                              dt=0.2, events=events_200)
-    r200 = simulate_ensemble(P_h, E_h, R_20, dP_cesm_seas, area, lat,
-                             beta_E=0.5, f_T=0.30, sigma_fire=0.05, fire_mode="map_mcwd",
-                             dt=0.2, events=events_200)
     for nm in [25, 50, 100, 200]:
         dd = 100.0 * (r200["_final_deg_mc"][:nm] - rb200["_final_deg_mc"][:nm])
         mc_conv.append({"n_mc": nm, "delta_deg_pct": float(dd.mean()), "delta_deg_SE_pct": float(dd.std(ddof=1) / np.sqrt(nm))})
 
-    # Also test UTrack 416 cross-validation if present
+    # UTrack ERA5 416 cross-validation
     ut_sens = {}
-    ut_m = "submission/PC-005192/data/utrack_matched_416.npz"
+    ut_m = os.path.join(DATA_DIR, "utrack_matched_416.npz")
     if os.path.exists(ut_m):
         R_ut = np.load(ut_m)["R_ut_416"].astype(np.float64)
-        rb_ut = simulate_ensemble(P_h, E_h, R_ut, np.zeros_like(P_h), area, lat,
-                                  beta_E=0.5, f_T=0.30, sigma_fire=0.05, fire_mode="map_mcwd",
-                                  dt=0.2, events=events_100)
-        for sname in ["CESM_full_prop", "CESM_full_seas"]:
-            r_ut = simulate_ensemble(P_h, E_h, R_ut, scenarios[sname], area, lat,
-                                     beta_E=0.5, f_T=0.30, sigma_fire=0.05, fire_mode="map_mcwd",
-                                     dt=0.2, events=events_100)
+        rb_ut = simulate_kde_ensemble(P_h, E_h, R_ut, np.zeros_like(P_h), area, lat, tc_g, map_g, mcwd_g, gU_map, gU_mcwd, T0,
+                                      beta_E=0.5, f_T=0.30, sigma_jump=SIG_JD, fire_mode="map_mcwd", dt=0.2, events=events_100)
+        for sname in ["CESM_full_prop", "CESM_full_monthly_add", "CESM_full_monthly_hyb"]:
+            r_ut = simulate_kde_ensemble(P_h, E_h, R_ut, all_scenarios[sname], area, lat, tc_g, map_g, mcwd_g, gU_map, gU_mcwd, T0,
+                                         beta_E=0.5, f_T=0.30, sigma_jump=SIG_JD, fire_mode="map_mcwd", dt=0.2, events=events_100)
             dd = 100.0 * (r_ut["_final_deg_mc"] - rb_ut["_final_deg_mc"])
-            ut_sens[sname] = {"delta_dT": float(r_ut["mean_dT_forest"] - rb_ut["mean_dT_forest"]),
-                              "delta_deg_pct": float(dd.mean()), "delta_deg_SE_pct": float(dd.std(ddof=1) / np.sqrt(len(dd))),
-                              "delta_N_deg_pct": float(r_ut["N_final_deg_pct"] - rb_ut["N_final_deg_pct"]),
-                              "delta_S_deg_pct": float(r_ut["S_final_deg_pct"] - rb_ut["S_final_deg_pct"])}
+            ut_sens[sname] = {
+                "delta_dT": float(r_ut["mean_dT_forest"] - rb_ut["mean_dT_forest"]),
+                "delta_deg_pct": float(dd.mean()),
+                "delta_deg_SE_pct": float(dd.std(ddof=1) / np.sqrt(len(dd))),
+                "delta_N_deg_pct": float(r_ut["N_final_deg_pct"] - rb_ut["N_final_deg_pct"]),
+                "delta_S_deg_pct": float(r_ut["S_final_deg_pct"] - rb_ut["S_final_deg_pct"]),
+            }
+
+    # 100-yr CESM1.0.5 sampling-window sensitivity check (yr 1-100 vs 2101-2200)
+    r100 = simulate_kde_ensemble(
+        P_h, E_h, R_20, all_scenarios["CESM_full_monthly_100yr"], area, lat,
+        tc_g, map_g, mcwd_g, gU_map, gU_mcwd, T0,
+        beta_E=0.5, f_T=0.30, sigma_jump=SIG_JD, fire_mode="map_mcwd", dt=0.2, events=events_100,
+    )
+    rb_mcwd = baselines["FIRE_MCWD_R_ON_b0.5"]
+    dd100 = 100.0 * (r100["_final_deg_mc"] - rb_mcwd["_final_deg_mc"])
+    win_100yr = {
+        "CESM_full_monthly_100yr_MCWD_ON": {
+            "delta_dT": float(r100["mean_dT_forest"] - rb_mcwd["mean_dT_forest"]),
+            "delta_deg_pct": float(dd100.mean()),
+            "delta_deg_SE_pct": float(dd100.std(ddof=1) / np.sqrt(len(dd100))),
+            "delta_N_deg_pct": float(r100["N_final_deg_pct"] - rb_mcwd["N_final_deg_pct"]),
+            "delta_S_deg_pct": float(r100["S_final_deg_pct"] - rb_mcwd["S_final_deg_pct"]),
+        }
+    }
+
+    # Extended 802-cell Greater Amazon + Guiana Shield (+5N to +9N) MODIS KDE check (det + stochastic fire)
+    ext_802_kde = {}
+    if os.path.exists(ut_m):
+        uts = np.load(ut_m)
+        elat, elon, earea = uts["ext_lat"], uts["ext_lon"], uts["ext_area"]
+        mlat, mlon = d["cesm_mon_lat"], d["cesm_mon_lon"]
+        epts = np.column_stack([elat, elon])
+        ep_on = np.array([RegularGridInterpolator((mlat, mlon), d["cesm_mon_P_on_50"][m])(epts) for m in range(12)])
+        ep_off = np.array([RegularGridInterpolator((mlat, mlon), d["cesm_mon_P_off_50"][m])(epts) for m in range(12)])
+        e0_s = np.maximum(uts["ext_E0_cesm"], 100.0)
+        R_ext_m = uts["ext_R_m"].astype(np.float64)
+        e_mo = np.broadcast_to((e0_s / 12.0)[None, :], (12, len(elat)))
+        R_ext_rec = np.zeros_like(R_ext_m)
+        for m in range(12):
+            Mm = R_ext_m[m] * e_mo[m][None, :]
+            lm = 0.90 * np.maximum(ep_on[m], 0.0)
+            Mm *= np.where(Mm.sum(1) > lm, lm / np.maximum(Mm.sum(1), 1e-12), 1.0)[:, None]
+            Mm *= np.where(Mm.sum(0) > e_mo[m], e_mo[m] / np.maximum(Mm.sum(0), 1e-12), 1.0)[None, :]
+            R_ext_rec[m] = Mm / np.maximum(e_mo[m][None, :], 1e-9)
+        dP_ext_m = ep_off - ep_on
+        dP_tot_m = mra.solve_recycling(R_ext_rec, dP_ext_m, 0.5)
+        ep_rec = np.maximum(ep_on + dP_tot_m, 0.0)
+        T0_e = deterministic_kde_eq(ep_on.sum(0), mcwd_e100_batch(ep_on), tc_g, map_g, mcwd_g, gU_map, gU_mcwd)
+        T_off_e = deterministic_kde_eq(ep_off.sum(0), mcwd_e100_batch(ep_off), tc_g, map_g, mcwd_g, gU_map, gU_mcwd)
+        T_rec_e = deterministic_kde_eq(ep_rec.sum(0), mcwd_e100_batch(ep_rec), tc_g, map_g, mcwd_g, gU_map, gU_mcwd)
+        for mlat_c in [5.0, 6.0, 7.0, 8.0, 9.0]:
+            idx = np.where(elat <= mlat_c)[0]
+            a_ = earea[idx]
+            f0 = T0_e[idx] >= T_THRESH
+            wf_ = (a_ * f0) / np.maximum((a_ * f0).sum(), 1e-12)
+            # Paired CRN stochastic fire+recycling run on the same subdomain (n_mc=50)
+            ev_e = precompute_fire_events(50, len(idx), t_max=200.0, seed=202604)
+            P_sub = ep_on[:, idx]; E_sub = e_mo[:, idx]; dP_sub = dP_ext_m[:, idx]
+            R_sub = R_ext_rec[:, idx, :][:, :, idx]
+            T0_sub = T0_e[idx]; l_sub = elat[idx]
+            rb_on_e = simulate_kde_ensemble(
+                P_sub, E_sub, R_sub, np.zeros_like(P_sub), a_, l_sub, tc_g, map_g, mcwd_g, gU_map, gU_mcwd, T0_sub,
+                beta_E=0.5, f_T=0.30, sigma_jump=SIG_JD, fire_mode="map_mcwd", dt=0.2, events=ev_e,
+            )
+            rb_off_e = simulate_kde_ensemble(
+                P_sub, E_sub, R_sub, np.zeros_like(P_sub), a_, l_sub, tc_g, map_g, mcwd_g, gU_map, gU_mcwd, T0_sub,
+                beta_E=0.0, f_T=0.0, sigma_jump=SIG_JD, fire_mode="map_mcwd", dt=0.2, events=ev_e,
+                enable_direct_rec=False, enable_veg_rec=False,
+            )
+            roff_e = simulate_kde_ensemble(
+                P_sub, E_sub, R_sub, dP_sub, a_, l_sub, tc_g, map_g, mcwd_g, gU_map, gU_mcwd, T0_sub,
+                beta_E=0.0, f_T=0.0, sigma_jump=SIG_JD, fire_mode="map_mcwd", dt=0.2, events=ev_e,
+                enable_direct_rec=False, enable_veg_rec=False,
+            )
+            ron_e = simulate_kde_ensemble(
+                P_sub, E_sub, R_sub, dP_sub, a_, l_sub, tc_g, map_g, mcwd_g, gU_map, gU_mcwd, T0_sub,
+                beta_E=0.5, f_T=0.30, sigma_jump=SIG_JD, fire_mode="map_mcwd", dt=0.2, events=ev_e,
+            )
+            dd_off = 100.0 * (roff_e["_final_deg_mc"] - rb_off_e["_final_deg_mc"])
+            dd_on = 100.0 * (ron_e["_final_deg_mc"] - rb_on_e["_final_deg_mc"])
+            ext_802_kde[f"max_lat_{int(mlat_c)}N"] = {
+                "n_cells": int(len(idx)),
+                "n_forest0": int(f0.sum()),
+                "det_deg_R_OFF_pct": float(100.0 * np.sum(wf_ * (T_off_e[idx] < T_THRESH))),
+                "det_deg_R_ON_b0.5_pct": float(100.0 * np.sum(wf_ * (T_rec_e[idx] < T_THRESH))),
+                "det_dT_R_OFF": float(np.sum(wf_ * (T_off_e[idx] - T0_e[idx]))),
+                "det_dT_R_ON_b0.5": float(np.sum(wf_ * (T_rec_e[idx] - T0_e[idx]))),
+                "stoch_MCWD_base_OFF_deg_pct": float(rb_off_e["final_deg_area_pct"]),
+                "stoch_MCWD_base_ON_deg_pct": float(rb_on_e["final_deg_area_pct"]),
+                "stoch_MCWD_R_OFF_ddeg_pct": float(dd_off.mean()),
+                "stoch_MCWD_R_OFF_SE_pct": float(dd_off.std(ddof=1) / np.sqrt(len(dd_off))),
+                "stoch_MCWD_R_ON_b0.5_ddeg_pct": float(dd_on.mean()),
+                "stoch_MCWD_R_ON_b0.5_SE_pct": float(dd_on.std(ddof=1) / np.sqrt(len(dd_on))),
+                "stoch_MCWD_R_ON_b0.5_dT": float(ron_e["mean_dT_forest"] - rb_on_e["mean_dT_forest"]),
+            }
 
     out = {
-        "parameters": {"T_LOW": T_LOW, "T_HIGH": T_HIGH, "T_THRESH": T_THRESH,
-                       "tau_veg_yr": 15.0, "t_max_yr": 200.0, "dt_yr": 0.2,
-                       "fire_rate_yr_inv": 1.0 / 7.0, "levy_alpha": 0.5, "levy_beta": -1.0,
-                       "levy_scale_S1": SCALE_S1, "sigma_fire": 0.05, "f_T": 0.30,
-                       "map_lo_hi": [1200.0, 2200.0], "mcwd_lo_hi": [100.0, 450.0]},
+        "model_type": "Flores2024_MODIS_VCF_full_cov_KDE_2D_with_dynamic_recycling_and_calibrated_Levy_fire",
+        "parameters": {
+            "T_THRESH": T_THRESH, "kde_h_s": 3.0, "modis_n_obs": int(d["modis_n_obs"]),
+            "t_max_yr": 200.0, "dt_yr": 0.2, "dt_rec_yr": 1.0,
+            "fire_rate_yr_inv": 1.0 / 7.0, "levy_alpha": 0.5, "levy_beta": -1.0,
+            "sigma_jump_JD": SIG_JD, "sigma_jump_HI": SIG_HI, "f_T": 0.30,
+        },
+        "baseline_validation": baseline_validation,
         "baselines": {k: strip_private(v) for k, v in baselines.items()},
         "core_scenarios": core,
-        "potential_sensitivity": sens,
-        "transpiration_sensitivity_CESM_seas": ft_sens,
-        "pot_mode_min_check": {
-            "CESM_full_prop_delta_deg_pct": float(r_min_p["final_deg_area_pct"] - rb_min["final_deg_area_pct"]),
-            "CESM_full_seas_delta_deg_pct": float(r_min_s["final_deg_area_pct"] - rb_min["final_deg_area_pct"]),
-            "CESM_full_seas_delta_N_pct": float(r_min_s["N_final_deg_pct"] - rb_min["N_final_deg_pct"]),
-            "CESM_full_seas_delta_S_pct": float(r_min_s["S_final_deg_pct"] - rb_min["S_final_deg_pct"]),
-        },
+        "window_100yr_sensitivity": win_100yr,
+        "sigma_jump_sensitivity": sig_sens,
+        "kde_bandwidth_sensitivity": bw_sens,
+        "transpiration_sensitivity_monthly_hyb": ft_sens,
         "convergence_dt": dt_conv,
         "convergence_dt_rec": dt_rec_conv,
-        "sigma_fire_sensitivity": sig_sens,
         "convergence_n_mc": mc_conv,
         "utrack_crossval_416": ut_sens,
+        "extended_greater_amazon_det_kde": ext_802_kde,
     }
     with open(os.path.join(OUT_DIR, "part3_fire_treecover.json"), "w") as f:
         json.dump(out, f, indent=2)

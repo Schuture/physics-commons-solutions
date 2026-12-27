@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Build compact, self-contained data bundle for PC-005192 reproduction.
 
-Inputs (downloaded into ./.tmp/amazon-amoc/):
+Inputs (set via AMOC_RAW_DIR and JD_REPO_DIR env vars, defaulting to ./raw_data and ./jd_repo):
   - Wunderling et al. (2026) Nature Figshare 10.6084/m9.figshare.28191128:
       * 416-cell hydrological_year_average_conditions (mean & std P, E)
       * 416-cell monthly moisture recycling networks (ssp245 2020s baseline
         and ssp126 2090s sensitivity check)
       * 416-cell historical 1950-2014 P, E
+      * 416-cell present-day forest cover (ssp245 2015, 2020)
       * 100 probabilistic adapt_fact samples (Beta(2.53, 2.53) on [0.75, 1.25])
   - van Westen et al. (2024) SA-AMOC-Collapse CESM1.0.5 Atmosphere & Ocean:
       * AMOC_transport_depth_0-1000m.nc (yr 1-2200)
@@ -14,21 +15,61 @@ Inputs (downloaded into ./.tmp/amazon-amoc/):
       * TEMP_2m_PSL_year_0001-0050.nc & 2151-2200.nc
       * Z3_UV_850_hPa_year_0001-0050.nc & 2151-2200.nc
       * ITCZ_year_0001-0050.nc & 2151-2200.nc
-      * Climatology_regions_year_0001-0050.nc & 2151-2200.nc (index 1 = region 2, Amazon [-8,2]N x [-70,-60]W)
-  - Optional: Tuinenburg et al. (2020) UTrack ERA5 2008-2016 1.0 deg slice
-      (./.tmp/amazon-amoc/utrack_sa_1deg.npz)
+      * Climatology_regions_year_0001-0050.nc & 2151-2200.nc (index 1 = region 2)
+  - Jacques-Dumas & Dijkstra (2026) ValerianJD/Codes_Amazon_AMOC (arXiv:2508.13383v2):
+      * PREC_Amazon_year_0001-0100.nc & 2101-2200.nc (spatially resolved monthly
+        CESM1.0.5 precipitation on 30x25 grid [-33.2, +21.8]N x [-90, -30]W)
+      * Dataframe_treecover_map_no-deforestation_1pc-sample.txt &
+        Dataframe_treecover_mcwd_no-deforestation_1pc-sample.txt (287,483 Flores et al.
+        2024 MODIS VCF no-deforestation Amazon observations)
+      * Tree_cover_region_1..4.nc (ERA5 2014-2024 high vegetation cover)
 
 Output:
-  - submission/PC-005192/data/amazon_amoc_bundle.npz (compact, self-contained)
+  - <submission>/data/amazon_amoc_bundle.npz (compact, self-contained)
 """
 import glob
 import os
 import h5py
 import numpy as np
+from scipy.signal import fftconvolve
 
-OUT_DIR = "submission/PC-005192/data"
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT_DIR = os.path.join(BASE_DIR, "data")
 os.makedirs(OUT_DIR, exist_ok=True)
-TMP = "./.tmp/amazon-amoc"
+TMP = os.environ.get("AMOC_RAW_DIR", "./raw_data")
+JD_DIR = os.environ.get("JD_REPO_DIR", "./jd_repo")
+
+
+def exact_cov_kde_2d(x_tc, y_clim, y_lo, y_hi, ntc=201, ny=251, h_s=3.0):
+    """Full 2D-covariance Gaussian KDE via FFT convolution of fine 2D histogram.
+    Matches scipy.stats.gaussian_kde(data.T, bw_method=1.06*h_s*n^(-1/5)) to r>0.997.
+    """
+    n = len(x_tc)
+    factor = 1.06 * h_s * (n ** (-0.2))
+    cov = np.cov(x_tc, y_clim) * (factor ** 2)
+    tc_edges = np.linspace(0.0, 100.0, ntc + 1)
+    y_edges = np.linspace(y_lo, y_hi, ny + 1)
+    tc_g = 0.5 * (tc_edges[:-1] + tc_edges[1:])
+    y_g = 0.5 * (y_edges[:-1] + y_edges[1:])
+    dtc = tc_g[1] - tc_g[0]
+    dy = y_g[1] - y_g[0]
+    H, _, _ = np.histogram2d(x_tc, y_clim, bins=[tc_edges, y_edges], density=True)
+    st = np.sqrt(cov[0, 0])
+    sy = np.sqrt(cov[1, 1])
+    kt = min(ntc - 1, int(np.ceil(4.5 * st / dtc)))
+    ky = min(ny - 1, int(np.ceil(4.5 * sy / dy)))
+    xt = np.arange(-kt, kt + 1) * dtc
+    xy = np.arange(-ky, ky + 1) * dy
+    XT, XY = np.meshgrid(xt, xy, indexing="ij")
+    inv_cov = np.linalg.inv(cov)
+    Q = inv_cov[0, 0] * XT ** 2 + 2.0 * inv_cov[0, 1] * XT * XY + inv_cov[1, 1] * XY ** 2
+    K = np.exp(-0.5 * Q)
+    K /= K.sum()
+    pdf = np.maximum(fftconvolve(H, K, mode="same"), 1e-12)
+    U = -0.5 * np.log(pdf)
+    gU = np.gradient(U, dtc, axis=0)  # dU / d(100*T), matching JD2026 Eq. 1
+    return (tc_g / 100.0).astype(np.float64), y_g.astype(np.float64), U.astype(np.float32), gU.astype(np.float32)
+
 
 # 1. Wunderling 416-cell baseline (calendar order: month01..month12 = Jan..Dec)
 wdir = os.path.join(TMP, "wunderling", "amazon_code")
@@ -50,14 +91,17 @@ E_std_hydro = np.stack([h5py.File(f, "r")["evap"][:] for f in hs_files], axis=0)
 P_2020 = np.stack([h5py.File(f, "r")["prec"][:] for f in s20_files], axis=0).astype(np.float64)
 E_2020 = np.stack([h5py.File(f, "r")["evap"][:] for f in s20_files], axis=0).astype(np.float64)
 M_2020 = np.stack([np.nan_to_num(h5py.File(f, "r")["network"][:], nan=0.0) for f in s20_files], axis=0).astype(np.float32)
-
-# Store R_2020[m, target, source] = M_2020 / E_2020 (fraction of source cell ET raining on target cell)
 R_2020 = (M_2020.astype(np.float64) / np.maximum(E_2020[:, None, :], 1e-9)).astype(np.float32)
 
-# Also SSP126 2090s R matrix for recycling-matrix structural sensitivity check
 M_126_90 = np.stack([np.nan_to_num(h5py.File(f, "r")["network"][:], nan=0.0) for f in s90_files], axis=0).astype(np.float32)
 E_126_90 = np.stack([h5py.File(f, "r")["evap"][:] for f in s90_files], axis=0).astype(np.float64)
 R_126_90 = (M_126_90.astype(np.float64) / np.maximum(E_126_90[:, None, :], 1e-9)).astype(np.float32)
+
+# Present-day forest cover on the 416 cells (Wunderling 2026 SSP2-4.5 2015 & 2020, fraction 0..1)
+fc_fn = os.path.join(wdir, "deforestation_data/ssp_scenarios/forest_cover_scenarios_amazon_ssp245_2015-2099.nc")
+with h5py.File(fc_fn, "r") as f:
+    forest_cover_2015 = (f["forest_cover_amazon_ssp245"][0] / 100.0).astype(np.float64)
+    forest_cover_2020 = (f["forest_cover_amazon_ssp245"][5] / 100.0).astype(np.float64)
 
 # Historical 1950-2014 annual & monthly climatology (1985-2014)
 hist_fn = os.path.join(wdir, "historic_climate_change_data/e_p_moisture_network_amazon_historical.nc")
@@ -76,7 +120,6 @@ adapt_samples = np.stack([np.loadtxt(sf)[:416] for sf in sample_files], axis=0).
 # 2. CESM1.0.5 AMOC-on (yr 1-50) vs AMOC-off (yr 2151-2200), South America slice [-26, 16] x [-86, -42]
 cdir = os.path.join(TMP, "cesm")
 with h5py.File(os.path.join(cdir, "AMOC_transport.nc"), "r") as f:
-    amoc_time = f["time"][:]
     amoc_sv = f["Transport"][:]
 amoc_on = float(amoc_sv[:50].mean())
 amoc_off = float(amoc_sv[-50:].mean())
@@ -93,8 +136,6 @@ with h5py.File(os.path.join(cdir, "PREC_EVAP_year_0001-0050.nc"), "r") as f1, \
     mo = np.where((clon >= -86.0) & (clon <= -42.0))[0]
     c_lat = clat[ml]
     c_lon = clon[mo]
-    ix = np.ix_(ml, mo)
-    # Convert mm/day to mm/yr (365.25)
     p1 = f1["PREC"][:][:, ml, :][:, :, mo] * 365.25
     p2 = f2["PREC"][:][:, ml, :][:, :, mo] * 365.25
     e1 = f1["EVAP"][:][:, ml, :][:, :, mo] * 365.25
@@ -119,11 +160,48 @@ with h5py.File(os.path.join(cdir, "ITCZ_year_0001-0050.nc"), "r") as i1, \
 
 with h5py.File(os.path.join(cdir, "Climatology_regions_0001-0050.nc"), "r") as r1, \
      h5py.File(os.path.join(cdir, "Climatology_regions_2151-2200.nc"), "r") as r2:
-    # Region index 1 (region 2 in Climatology_global_plot.py) = Amazon box [-8, 2]N x [-70, -60]W
-    cesm_amz_mon_P_on = r1["PREC"][1][:]   # (12, 50) mm/month
+    cesm_amz_mon_P_on = r1["PREC"][1][:]
     cesm_amz_mon_P_off = r2["PREC"][1][:]
-    cesm_amz_mon_T_on = r1["TEMP"][1][:]   # (12, 50) degC
+    cesm_amz_mon_T_on = r1["TEMP"][1][:]
     cesm_amz_mon_T_off = r2["TEMP"][1][:]
+
+# 3. Spatially resolved monthly CESM1.0.5 precipitation (ValerianJD/Codes_Amazon_AMOC)
+days = np.array([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], dtype=np.float64)
+with h5py.File(os.path.join(JD_DIR, "PREC_Amazon_year_0001-0100.nc"), "r") as m1, \
+     h5py.File(os.path.join(JD_DIR, "PREC_Amazon_year_2101-2200.nc"), "r") as m2:
+    cesm_mon_lat = m1["lat"][:].astype(np.float64)
+    cesm_mon_lon = (m1["lon"][:] - 360.0).astype(np.float64)
+    pm1 = m1["PREC"][:].astype(np.float64)  # (1200, 30, 25) mm/day
+    pm2 = m2["PREC"][:].astype(np.float64)
+    cesm_mon_P_on_50 = pm1[:600].reshape(50, 12, len(cesm_mon_lat), len(cesm_mon_lon)).mean(axis=0) * days[:, None, None]
+    cesm_mon_P_off_50 = pm2[600:].reshape(50, 12, len(cesm_mon_lat), len(cesm_mon_lon)).mean(axis=0) * days[:, None, None]
+    cesm_mon_P_on_100 = pm1.reshape(100, 12, len(cesm_mon_lat), len(cesm_mon_lon)).mean(axis=0) * days[:, None, None]
+    cesm_mon_P_off_100 = pm2.reshape(100, 12, len(cesm_mon_lat), len(cesm_mon_lon)).mean(axis=0) * days[:, None, None]
+
+# 4. Flores et al. (2024) MODIS VCF empirical KDE potentials & ERA5 tree cover validation
+dm = np.loadtxt(os.path.join(JD_DIR, "Dataframe_treecover_map_no-deforestation_1pc-sample.txt"))
+dc = np.loadtxt(os.path.join(JD_DIR, "Dataframe_treecover_mcwd_no-deforestation_1pc-sample.txt"))
+kde_tc_grid, kde_map_grid, kde_U_map, kde_gU_map = exact_cov_kde_2d(dm[:, 0], dm[:, 1], 0.0, 5000.0, ntc=201, ny=251, h_s=3.0)
+_, kde_mcwd_grid, kde_U_mcwd, kde_gU_mcwd = exact_cov_kde_2d(dc[:, 0], dc[:, 1], -1000.0, 0.0, ntc=201, ny=251, h_s=3.0)
+_, _, _, kde_gU_map_hs2 = exact_cov_kde_2d(dm[:, 0], dm[:, 1], 0.0, 5000.0, ntc=201, ny=251, h_s=2.0)
+_, _, _, kde_gU_mcwd_hs2 = exact_cov_kde_2d(dc[:, 0], dc[:, 1], -1000.0, 0.0, ntc=201, ny=251, h_s=2.0)
+_, _, _, kde_gU_map_hs5 = exact_cov_kde_2d(dm[:, 0], dm[:, 1], 0.0, 5000.0, ntc=201, ny=251, h_s=5.0)
+_, _, _, kde_gU_mcwd_hs5 = exact_cov_kde_2d(dc[:, 0], dc[:, 1], -1000.0, 0.0, ntc=201, ny=251, h_s=5.0)
+
+# Empirical Flores MODIS conditional statistics binned by MAP (every 200 mm) and MCWD (every 50 mm)
+map_bins = np.arange(400.0, 3601.0, 200.0)
+modis_map_centers = 0.5 * (map_bins[:-1] + map_bins[1:])
+modis_map_mean = np.array([dm[(dm[:, 1] >= map_bins[i]) & (dm[:, 1] < map_bins[i + 1]), 0].mean() / 100.0 for i in range(len(map_bins) - 1)])
+modis_map_f60 = np.array([(dm[(dm[:, 1] >= map_bins[i]) & (dm[:, 1] < map_bins[i + 1]), 0] < 60.0).mean() for i in range(len(map_bins) - 1)])
+
+era5_bounds = []
+era5_means = []
+for ri in range(1, 5):
+    with h5py.File(os.path.join(JD_DIR, f"Tree_cover_region_{ri}.nc"), "r") as ef:
+        la = ef["latitude"][:]
+        lo = ef["longitude"][:]
+        era5_bounds.append([float(la.min()), float(la.max()), float(lo.min()), float(lo.max())])
+        era5_means.append(float(ef["cvh"][:].mean()))
 
 out_path = os.path.join(OUT_DIR, "amazon_amoc_bundle.npz")
 np.savez_compressed(
@@ -132,11 +210,12 @@ np.savez_compressed(
     lat_w=lat_w, lon_w=lon_w,
     P_hydro=P_hydro, E_hydro=E_hydro, P_std_hydro=P_std_hydro, E_std_hydro=E_std_hydro,
     P_2020=P_2020, E_2020=E_2020, M_2020=M_2020, R_2020=R_2020, R_126_90=R_126_90,
+    forest_cover_2015=forest_cover_2015, forest_cover_2020=forest_cover_2020,
     P_hist_ann_mean=P_hist_ann.mean(axis=0), P_hist_ann_std=P_hist_ann.std(axis=0, ddof=1),
     E_hist_ann_mean=E_hist_ann.mean(axis=0),
     P_hist_mon_mean=P_hist_mon_mean, E_hist_mon_mean=E_hist_mon_mean, P_hist_mon_std=P_hist_mon_std,
     adapt_samples=adapt_samples,
-    # CESM1.0.5
+    # CESM1.0.5 annual & Region 2
     amoc_on=np.float64(amoc_on), amoc_off=np.float64(amoc_off),
     amoc_on_std=np.float64(amoc_sv[:50].std(ddof=1)),
     amoc_off_std=np.float64(amoc_sv[-50:].std(ddof=1)),
@@ -152,6 +231,20 @@ np.savez_compressed(
     itcz_lat=itcz_lat, itcz_lon=itcz_lon_s, itcz_on=itcz_on, itcz_off=itcz_off,
     cesm_amz_mon_P_on=cesm_amz_mon_P_on, cesm_amz_mon_P_off=cesm_amz_mon_P_off,
     cesm_amz_mon_T_on=cesm_amz_mon_T_on, cesm_amz_mon_T_off=cesm_amz_mon_T_off,
+    # Spatially resolved monthly CESM1.0.5 (30x25 grid)
+    cesm_mon_lat=cesm_mon_lat, cesm_mon_lon=cesm_mon_lon,
+    cesm_mon_P_on_50=cesm_mon_P_on_50, cesm_mon_P_off_50=cesm_mon_P_off_50,
+    cesm_mon_P_on_100=cesm_mon_P_on_100, cesm_mon_P_off_100=cesm_mon_P_off_100,
+    # Flores et al. (2024) MODIS VCF empirical KDE potentials & observational validation
+    kde_tc_grid=kde_tc_grid, kde_map_grid=kde_map_grid, kde_mcwd_grid=kde_mcwd_grid,
+    kde_U_map=kde_U_map, kde_gU_map=kde_gU_map,
+    kde_U_mcwd=kde_U_mcwd, kde_gU_mcwd=kde_gU_mcwd,
+    kde_gU_map_hs2=kde_gU_map_hs2, kde_gU_mcwd_hs2=kde_gU_mcwd_hs2,
+    kde_gU_map_hs5=kde_gU_map_hs5, kde_gU_mcwd_hs5=kde_gU_mcwd_hs5,
+    modis_map_centers=modis_map_centers, modis_map_mean=modis_map_mean, modis_map_f60=modis_map_f60,
+    modis_n_obs=np.int64(len(dm)),
+    era5_reg_bounds=np.array(era5_bounds), era5_reg_cvh_mean=np.array(era5_means),
 )
 print(f"Wrote {out_path} ({os.path.getsize(out_path)/1e6:.2f} MB)")
-print(f"AMOC on={amoc_on:.2f}±{amoc_sv[:50].std(ddof=1):.2f} Sv, off={amoc_off:.2f}±{amoc_sv[-50:].std(ddof=1):.2f} Sv, dPsi={amoc_off-amoc_on:.2f} Sv")
+print(f"AMOC on={amoc_on:.2f}+-{amoc_sv[:50].std(ddof=1):.2f} Sv, off={amoc_off:.2f}+-{amoc_sv[-50:].std(ddof=1):.2f} Sv, dPsi={amoc_off-amoc_on:.2f} Sv")
+print(f"W26 forest cover 2015 mean={forest_cover_2015.mean():.4f}, 2020 mean={forest_cover_2020.mean():.4f}")
