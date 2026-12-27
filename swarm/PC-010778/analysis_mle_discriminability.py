@@ -24,15 +24,15 @@ Analyzes:
      parametric bootstrap (plus one finer B=12000 verification run).
 
 Outputs:
-  submission/PC-010778/data/mle_results.json
-  submission/PC-010778/fig_mle_discriminability.png
+  data/mle_results.json
+  fig_mle_discriminability.png
 """
 import json
 import math
 from pathlib import Path
 import numpy as np
-from scipy.optimize import minimize, brentq
-from scipy.stats import chi2, norm
+from scipy.optimize import minimize, brentq, minimize_scalar
+from scipy.stats import chi2, norm, f as f_dist, t as t_dist
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -118,11 +118,11 @@ def fit_models_suffstats(Re, r, S, Re_ref=655.0):
         ll = -float(best.fun)
         k = len(x0)
         dev = max(2.0 * (ll_sat - ll), 0.0)
-        dof = max(n_pts - k, 1)
-        pval = float(1.0 - chi2.cdf(dev, dof)) if n_pts > k else None
+        dof = n_pts - k
+        pval = float(1.0 - chi2.cdf(dev, dof)) if dof > 0 else None
         aic = -2.0 * ll + 2.0 * k
         # Note: small-sample AICc over n_pts data points (and note effective N = sum r)
-        aicc_pts = aic + 2.0 * k * (k + 1.0) / max(n_pts - k - 1.0, 1.0) if n_pts > k + 1 else float("inf")
+        aicc_pts = aic + 2.0 * k * (k + 1.0) / max(n_pts - k - 1.0, 1.0) if n_pts > k + 1 else None
         bic_pts = -2.0 * ll + k * math.log(n_pts)
         bic_r = -2.0 * ll + k * math.log(float(np.sum(r)))
         return {
@@ -130,7 +130,7 @@ def fit_models_suffstats(Re, r, S, Re_ref=655.0):
             "k": k, "ll": round(ll, 4), "ll_diff_from_sat": round(ll - ll_sat, 4),
             "deviance_G2": round(dev, 4), "dof": dof,
             "p_GoF": round(pval, 6) if pval is not None else None,
-            "AIC": round(aic, 3), "AICc_npts": round(aicc_pts, 3),
+            "AIC": round(aic, 3), "AICc_npts": round(aicc_pts, 3) if aicc_pts is not None else None,
             "BIC_npts": round(bic_pts, 3), "BIC_sumr": round(bic_r, 3),
             "pred_tau": [round(float(math.exp(e)), 1) for e in eta_fn(best.x)],
         }
@@ -149,28 +149,74 @@ def fit_models_suffstats(Re, r, S, Re_ref=655.0):
         lambda th: th[0] + np.exp(th[1] + th[2] * x),
         [1.0, a2, b2], [(-2.0, 5.5), (-5, 5), (0.0005, 0.2)], n_starts=14
     )
-    Rec0 = float(np.max(Re)) + 40.0
-    out["L3_power_law"] = fit_one(
-        lambda th: th[0] - th[1] * np.log(np.maximum(th[2] - Re, 1e-3)),
-        [20.0, 3.0, Rec0], [(-10, 80), (0.1, 40.0), (float(np.max(Re)) + 1.0, float(np.max(Re)) + 1500.0)],
-        n_starts=20
-    )
+    # Centered parameterization for L3 (power law) and L5 (VFT) using u = 1/(Re_c - Re_ref) >= 0:
+    # avoids artificial box-bound artifacts and smoothly approaches L1 as u -> 0+ (Re_c -> inf).
+    x_pos_max = max(float(np.max(x)), 1.0)
+    u_max = 0.99 / x_pos_max
+
+    def eta_l3_centered(th):
+        a, b, u = th
+        if u < 1e-10:
+            return a + b * x
+        return a - (b / u) * np.log(np.maximum(1.0 - u * x, 1e-12))
+
+    def fit_centered_singular(eta_fn):
+        best_res = None
+        a_init, b_init = out["L1_exp"]["params"]
+        for u0 in [0.0, 1e-4, 1e-3, 3e-3, 1e-2, 2.5e-2, 0.5 * u_max]:
+            s0 = np.array([a_init, b_init, min(u0, 0.9 * u_max)], dtype=float)
+            def nll(th):
+                a, b, u = th
+                if a < -5 or a > 25 or b <= 1e-4 or b > 1.0 or u < 0.0 or u >= u_max:
+                    return 1e18
+                eta = eta_fn(th)
+                if not np.all(np.isfinite(eta)) or np.any(eta < -5) or np.any(eta > 30):
+                    return 1e18
+                return -loglik_eta(eta, r, S)
+            res = minimize(nll, s0, method="Nelder-Mead",
+                           options={"maxiter": 30000, "xatol": 1e-11, "fatol": 1e-12})
+            if best_res is None or res.fun < best_res.fun:
+                best_res = res
+        ll = -float(best_res.fun)
+        k = 3
+        dev = max(2.0 * (ll_sat - ll), 0.0)
+        dof = n_pts - k
+        pval = float(1.0 - chi2.cdf(dev, dof)) if dof > 0 else None
+        aic = -2.0 * ll + 2.0 * k
+        aicc_pts = aic + 2.0 * k * (k + 1.0) / max(n_pts - k - 1.0, 1.0) if n_pts > k + 1 else None
+        bic_pts = -2.0 * ll + k * math.log(n_pts)
+        bic_r = -2.0 * ll + k * math.log(float(np.sum(r)))
+        return {
+            "params": [float(v) for v in best_res.x],
+            "k": k, "ll": round(ll, 4), "ll_diff_from_sat": round(ll - ll_sat, 4),
+            "deviance_G2": round(dev, 4), "dof": dof,
+            "p_GoF": round(pval, 6) if pval is not None else None,
+            "AIC": round(aic, 3), "AICc_npts": round(aicc_pts, 3) if aicc_pts is not None else None,
+            "BIC_npts": round(bic_pts, 3), "BIC_sumr": round(bic_r, 3),
+            "pred_tau": [round(float(math.exp(e)), 1) for e in eta_fn(best_res.x)],
+        }
+
+    out["L3_power_law"] = fit_centered_singular(eta_l3_centered)
+    u3 = out["L3_power_law"]["params"][2]
+    out["L3_power_law"]["Re_c"] = "inf" if u3 < 1e-7 else round(float(Re_ref + 1.0 / u3), 1)
+    out["L3_power_law"]["gamma"] = "inf" if u3 < 1e-7 else round(float(out["L3_power_law"]["params"][1] / u3), 3)
+
     out["L4_log_quad"] = fit_one(
         lambda th: th[0] + th[1] * x + th[2] * (x ** 2),
         [a4, b4, c4], [(-5, 25), (0.001, 1.0), (-0.05, 0.05)]
     )
-    out["L5_VFT"] = fit_one(
-        lambda th: th[0] + th[1] / np.maximum(th[2] - Re, 1e-3),
-        [1.0, 500.0, Rec0], [(-15, 20), (1.0, 1e5), (float(np.max(Re)) + 1.0, float(np.max(Re)) + 2000.0)],
-        n_starts=20
-    )
+
+    out["L5_VFT"] = fit_centered_singular(lambda th: th[0] + th[1] * x / np.maximum(1.0 - th[2] * x, 1e-12))
+    u5 = out["L5_VFT"]["params"][2]
+    out["L5_VFT"]["Re_c"] = "inf" if u5 < 1e-7 else round(float(Re_ref + 1.0 / u5), 1)
+    out["L5_VFT"]["B"] = "inf" if u5 < 1e-7 else round(float(out["L5_VFT"]["params"][1] / (u5 ** 2)), 1)
 
     # Profile likelihood for L4 curvature c using Fisher-information-scaled range
     x_mat = np.column_stack([np.ones_like(x), x, x ** 2])
     I_l4 = x_mat.T @ (x_mat * r[:, None])
     se_c = float(math.sqrt(max(np.linalg.inv(I_l4)[2, 2], 1e-18)))
     c_hat = out["L4_log_quad"]["params"][2]
-    c_grid = np.linspace(c_hat - 4.5 * se_c, c_hat + 4.5 * se_c, 91)
+    c_grid = np.linspace(c_hat - 6.0 * se_c, c_hat + 8.0 * se_c, 141)
     ll_c = []
     for cv in c_grid:
         def nll_ab(ab):
@@ -189,8 +235,8 @@ def fit_models_suffstats(Re, r, S, Re_ref=655.0):
                                            math.exp(out["L2_double_exp"]["params"][0]), 6),
         "LRT_L4_vs_L1": round(max(2.0 * (out["L4_log_quad"]["ll"] - out["L1_exp"]["ll"]), 0.0), 4),
         "p_L4_vs_L1": round(float(1.0 - chi2.cdf(max(2.0 * (out["L4_log_quad"]["ll"] - out["L1_exp"]["ll"]), 0.0), 1)), 5),
-        "c_grid": [round(float(v), 6) for v in c_grid[::3]],
-        "d2ll": [round(float(2.0 * (ll_c_max - v)), 4) for v in ll_c[::3]],
+        "c_grid": [round(float(v), 6) for v in c_grid[::4]],
+        "d2ll": [round(float(2.0 * (ll_c_max - v)), 4) for v in ll_c[::4]],
     }
 
     # Profile likelihood for L3 Re_c (does Re_c -> inf [simple exp] stay inside 95% CI?)
@@ -198,10 +244,11 @@ def fit_models_suffstats(Re, r, S, Re_ref=655.0):
                                np.linspace(np.max(Re) + 70, np.max(Re) + 1000, 30)])
     ll_rec = []
     for rc in Rec_grid:
-        z = -np.log(rc - Re)
+        z = -np.log((rc - Re) / (rc - Re_ref))
         def nll_ag(ag):
             return -loglik_eta(ag[0] + ag[1] * z, r, S)
-        rr = minimize(nll_ag, [20.0, 3.0], method="Nelder-Mead", options={"xatol": 1e-10, "fatol": 1e-11})
+        rr = minimize(nll_ag, [out["L1_exp"]["params"][0], out["L1_exp"]["params"][1] * (rc - Re_ref)],
+                      method="Nelder-Mead", options={"xatol": 1e-11, "fatol": 1e-12})
         ll_rec.append(-float(rr.fun))
     ll_rec = np.array(ll_rec)
     ll_rec_max = max(float(np.max(ll_rec)), out["L1_exp"]["ll"])
@@ -303,29 +350,63 @@ def optimal_truncation_time(tau, t0=2000.0):
 # 3. KL projection, optimal (Re, N, T) designs & bootstrap power
 # ---------------------------------------------------------------------------
 def kl_projection_L1_given_L2(Re_design, r_exp, a2, b2, Re_ref=655.0):
-    """Exact KL divergence D_KL(L2 || L1*) and best-fit L1 params (a1*, b1*) under expected counts."""
-    eta2 = np.exp(a2 + b2 * (Re_design - Re_ref))
+    """Exact KL divergence D_KL(L2 || L1*) and best-fit L1 params (a1*, b1*) under expected counts.
+
+    Uses exact 2x2 damped Newton steps for fast, machine-precision convergence.
+    """
     x = Re_design - Re_ref
-    def kl(ab):
-        eta1 = ab[0] + ab[1] * x
-        d = eta1 - eta2
-        d = np.clip(d, -10.0, 10.0)
-        return float(np.sum(r_exp * (d + np.exp(-d) - 1.0)))
-    b1_0, a1_0 = np.polyfit(x, eta2, 1, w=np.sqrt(np.maximum(r_exp, 1e-9)))
-    res = minimize(kl, [a1_0, b1_0], method="BFGS")
-    eta1 = res.x[0] + res.x[1] * x
-    # Also exact variance of LLR against fixed projection L1*
-    return float(res.fun), res.x, eta1, eta2
+    eta2 = np.exp(a2 + b2 * x)
+    w0 = np.maximum(r_exp, 0.0)
+    sw = float(np.sum(w0))
+    sx = float(np.sum(w0 * x))
+    sxx = float(np.sum(w0 * x * x))
+    sy = float(np.sum(w0 * eta2))
+    sxy = float(np.sum(w0 * x * eta2))
+    det = sw * sxx - sx * sx
+    if det > 1e-24:
+        a = (sxx * sy - sx * sxy) / det
+        b = (sw * sxy - sx * sy) / det
+    else:
+        a, b = float(np.mean(eta2)), 0.0
+    for _ in range(18):
+        d = np.clip(a + b * x - eta2, -20.0, 20.0)
+        ed = np.exp(-d)
+        g0 = float(np.sum(r_exp * (1.0 - ed)))
+        g1 = float(np.sum(r_exp * (1.0 - ed) * x))
+        if abs(g0) < 1e-12 and abs(g1) < 1e-12:
+            break
+        h = r_exp * ed
+        h00 = float(np.sum(h)) + 1e-18
+        h01 = float(np.sum(h * x))
+        h11 = float(np.sum(h * x * x)) + 1e-18
+        hd = h00 * h11 - h01 * h01
+        da = (h11 * g0 - h01 * g1) / hd
+        db = (-h01 * g0 + h00 * g1) / hd
+        f_cur = float(np.sum(r_exp * (d + ed - 1.0)))
+        step = 1.0
+        while step > 1e-6:
+            d_n = np.clip((a - step * da) + (b - step * db) * x - eta2, -20.0, 20.0)
+            f_n = float(np.sum(r_exp * (d_n + np.exp(-d_n) - 1.0)))
+            if f_n <= f_cur + 1e-15:
+                a -= step * da
+                b -= step * db
+                break
+            step *= 0.5
+        if abs(step * da) < 1e-12 and abs(step * db) < 1e-13:
+            break
+    eta1 = a + b * x
+    d = np.clip(eta1 - eta2, -20.0, 20.0)
+    val = float(np.sum(r_exp * (d + np.exp(-d) - 1.0)))
+    return val, np.array([a, b]), eta1, eta2
 
 
 def optimal_budget_allocation(Re_grid, a2, b2, t0=2000.0, Re_ref=655.0,
                               cost_mode="conv_time", fixed_existing=None):
-    """Find optimal allocation of total DNS cost C_tot among Re_grid points
-    to maximize E[Delta_ell(L2 vs L1*)] per unit cost (using optimal T*(Re) at each Re).
+    """Find exact KKT-verified KL-optimal allocation of total DNS cost C_tot among Re_grid
+    maximizing 2*D_KL(L2 || L1*) per unit cost (using exact optimal T*(Re) at each Re).
 
-    cost_mode:
-      'conv_time': cost per unit E[r] = T*(Re) / p*(Re)
-      'grid_scaled': also multiplies by L_sat(Re)^2 ~ (110 + 1.8*(Re-655))^2 (rough box-area scaling!)
+    Solves the concave-in-w saddle problem max_{w in simplex} min_{a1,b1} D_KL(w)
+    directly via pairwise Frank-Wolfe (Danskin's theorem), guaranteeing monotonicity in Re_max.
     """
     tau_g = np.exp(np.exp(a2 + b2 * (Re_grid - Re_ref)))
     cost_per_r = np.zeros_like(Re_grid)
@@ -335,39 +416,13 @@ def optimal_budget_allocation(Re_grid, a2, b2, t0=2000.0, Re_ref=655.0,
         Ts, ps, cr = optimal_truncation_time(tv, t0=t0)
         T_opt[i], p_opt[i], cost_per_r[i] = Ts, ps, cr
         if cost_mode == "grid_scaled":
-            # Wu & Song 2026: L_eq ~ 150 at 660, 220 at 720 -> dL/dRe ~ 1.17; capped L_sat >= 110
             scale = max(1.0, (110.0 + 1.2 * (Re_grid[i] - 660.0)) / 110.0) ** 2
             cost_per_r[i] *= scale
 
-    # Optimize weights self-consistently!
     x = Re_grid - Re_ref
+    eta2 = np.exp(a2 + b2 * x)
     X = np.column_stack([np.ones_like(x), x, x ** 2])
-
-    def opt_w_for_budget(C_add):
-        ww = np.ones(len(Re_grid)) / len(Re_grid)
-        if fixed_existing is None:
-            for _ in range(400):
-                M = X.T @ (X * (ww / cost_per_r)[:, None]) + 1e-18 * np.eye(3)
-                Minv = np.linalg.inv(M)
-                v = Minv[:, 2]
-                grad_i = ((X @ v) ** 2) / cost_per_r
-                ww = ww * grad_i / np.sum(ww * grad_i)
-        else:
-            Re_ex, r_ex = fixed_existing
-            x_ex = Re_ex - Re_ref
-            X_ex = np.column_stack([np.ones_like(x_ex), x_ex, x_ex ** 2])
-            I_ex = X_ex.T @ (X_ex * r_ex[:, None])
-            for it in range(500):
-                M = I_ex + max(C_add, 1.0) * (X.T @ (X * (ww / cost_per_r)[:, None]))
-                Minv = np.linalg.inv(M)
-                v = Minv[:, 2]
-                g = ((X @ v) ** 2) / cost_per_r
-                j_best = int(np.argmax(g))
-                step = 2.0 / (it + 3.0)
-                ww = (1.0 - step) * ww
-                ww[j_best] += step
-        ww = np.where(ww < 1e-3, 0.0, ww)
-        return ww / np.sum(ww)
+    n = len(Re_grid)
 
     def kl_at_C(C_tot, w_vec):
         r_add = C_tot * w_vec / cost_per_r
@@ -376,15 +431,45 @@ def optimal_budget_allocation(Re_grid, a2, b2, t0=2000.0, Re_ref=655.0,
             r_all = np.concatenate([fixed_existing[1], r_add])
         else:
             Re_all, r_all = Re_grid, r_add
-        kl_val, _, _, _ = kl_projection_L1_given_L2(Re_all, r_all, a2, b2, Re_ref)
-        return 2.0 * kl_val
+        kl_val, ab1, _, _ = kl_projection_L1_given_L2(Re_all, r_all, a2, b2, Re_ref)
+        return 2.0 * kl_val, ab1
+
+    def opt_w_kl(C_add, w_init=None, tol=1e-6):
+        ww = (np.ones(n) / n) if w_init is None else w_init.copy()
+        for _ in range(1000):
+            lam_val, ab1 = kl_at_C(C_add, ww)
+            d = np.clip(ab1[0] + ab1[1] * x - eta2, -20.0, 20.0)
+            grad = 2.0 * C_add * (d + np.exp(-d) - 1.0) / cost_per_r
+            j_in = int(np.argmax(grad))
+            active = np.flatnonzero(ww > 1e-10)
+            j_out = int(active[np.argmin(grad[active])])
+            gap = float(grad[j_in] - np.dot(ww, grad))
+            if gap <= tol * max(lam_val, 1e-15) or j_in == j_out:
+                break
+            max_step = float(ww[j_out])
+            def neg_obj(al):
+                wt = ww.copy(); wt[j_out] -= al; wt[j_in] += al
+                return -kl_at_C(C_add, wt)[0]
+            rs = minimize_scalar(neg_obj, bounds=(0.0, max_step), method="bounded", options={"xatol": 1e-8})
+            ww[j_out] -= rs.x
+            ww[j_in] += rs.x
+            ww = np.where(ww < 1e-9, 0.0, ww)
+            ww /= np.sum(ww)
+        lam_opt, ab1 = kl_at_C(C_add, ww)
+        d = np.clip(ab1[0] + ab1[1] * x - eta2, -20.0, 20.0)
+        grad = 2.0 * C_add * (d + np.exp(-d) - 1.0) / cost_per_r
+        kkt_gap = float(np.max(grad) - np.dot(ww, grad)) / max(lam_opt, 1e-18)
+        ww = np.where(ww < 1e-4, 0.0, ww)
+        ww /= np.sum(ww)
+        lam_clean, _ = kl_at_C(C_add, ww)
+        return lam_clean, ww, kkt_gap
 
     lam_80_2s = (norm.ppf(0.975) + norm.ppf(0.80)) ** 2   # 7.8489
     lam_90_2s = (norm.ppf(0.975) + norm.ppf(0.90)) ** 2   # 10.5074
     lam_80_1s = (norm.ppf(0.95) + norm.ppf(0.80)) ** 2    # 6.1826
     lam_vuong_80 = 4.0 * lam_80_2s                        # 31.3955
 
-    # Exact Fisher Wald cost for quadratic curvature c
+    # Exact Fisher Wald cost for quadratic curvature c (evaluated at KL-optimal weights)
     c_true = 0.5 * (b2 ** 2) * math.exp(a2)
     def wald_z2_at_C(C_tot, w_vec):
         if C_tot <= 0.0 and fixed_existing is None:
@@ -400,46 +485,52 @@ def optimal_budget_allocation(Re_grid, a2, b2, t0=2000.0, Re_ref=655.0,
         var_c = float(np.linalg.inv(M)[2, 2])
         return (c_true ** 2) / var_c
 
-    def solve_C_selfconsistent(fn, target):
-        if fixed_existing is None:
-            w_opt = opt_w_for_budget(1.0)
-            if fn(0.0, w_opt) >= target:
-                return 0.0, w_opt
-            hi = 1e6
-            while fn(hi, w_opt) < target and hi < 1e14:
-                hi *= 3.0
-            if hi >= 1e14:
-                return float("inf"), w_opt
-            return float(brentq(lambda C: fn(C, w_opt) - target, 0.0, hi)), w_opt
-        # Fixed-point iteration: solve C given w, then re-optimize w at solved C!
-        w_cur = opt_w_for_budget(1e6)
-        if fn(0.0, w_cur) >= target:
-            return 0.0, w_cur
-        C_cur = 1e6
-        for _ in range(5):
-            hi = max(C_cur * 4.0, 1e6)
-            while fn(hi, w_cur) < target and hi < 1e14:
-                hi *= 3.0
-            if hi >= 1e14:
-                return float("inf"), w_cur
-            C_new = float(brentq(lambda C: fn(C, w_cur) - target, 0.0, hi))
-            w_cur = opt_w_for_budget(C_new)
-            if abs(C_new - C_cur) / max(C_new, 1.0) < 1e-4:
+    if fixed_existing is None:
+        # Standalone 2*D_KL is strictly homogeneous of degree 1 in C: solve ONCE!
+        lam_per_unit, w, kkt_gap = opt_w_kl(1.0)
+        C_80_2s = lam_80_2s / lam_per_unit
+        C_90_2s = lam_90_2s / lam_per_unit
+        C_80_1s = lam_80_1s / lam_per_unit
+        C_vuong_80 = lam_vuong_80 / lam_per_unit
+        w_vuong = w
+        w_z2_per_unit = wald_z2_at_C(1.0, w)
+        C_wald_80 = lam_80_2s / w_z2_per_unit if w_z2_per_unit > 0 else float("inf")
+    else:
+        def solve_aug_kl(target):
+            if kl_at_C(0.0, np.ones(n) / n)[0] >= target:
+                return 0.0, np.ones(n) / n, 0.0
+            C_cur = 1e6
+            w_cur = None
+            gap_cur = 0.0
+            for _ in range(6):
+                _, w_cur, gap_cur = opt_w_kl(C_cur, w_init=w_cur, tol=1e-6)
+                hi = max(C_cur * 4.0, 1e6)
+                while kl_at_C(hi, w_cur)[0] < target and hi < 1e14:
+                    hi *= 3.0
+                if hi >= 1e14:
+                    return float("inf"), w_cur, gap_cur
+                C_new = float(brentq(lambda C: kl_at_C(C, w_cur)[0] - target, 0.0, hi))
+                if abs(C_new - C_cur) / max(C_new, 1.0) < 1e-4:
+                    C_cur = C_new
+                    break
                 C_cur = C_new
-                break
-            C_cur = C_new
-        # Final exact root at converged w_cur
-        hi = max(C_cur * 3.0, 1e6)
-        while fn(hi, w_cur) < target and hi < 1e14:
-            hi *= 3.0
-        C_cur = float(brentq(lambda C: fn(C, w_cur) - target, 0.0, hi))
-        return C_cur, w_cur
+            _, w_cur, gap_cur = opt_w_kl(C_cur, w_init=w_cur, tol=1e-6)
+            hi = max(C_cur * 3.0, 1e6)
+            while kl_at_C(hi, w_cur)[0] < target and hi < 1e14:
+                hi *= 3.0
+            C_cur = float(brentq(lambda C: kl_at_C(C, w_cur)[0] - target, 0.0, hi))
+            return C_cur, w_cur, gap_cur
 
-    C_80_2s, w = solve_C_selfconsistent(kl_at_C, lam_80_2s)
-    C_90_2s, _ = solve_C_selfconsistent(kl_at_C, lam_90_2s)
-    C_80_1s, _ = solve_C_selfconsistent(kl_at_C, lam_80_1s)
-    C_vuong_80, w_vuong = solve_C_selfconsistent(kl_at_C, lam_vuong_80)
-    C_wald_80, _ = solve_C_selfconsistent(wald_z2_at_C, lam_80_2s)
+        C_80_2s, w, kkt_gap = solve_aug_kl(lam_80_2s)
+        C_90_2s, _, _ = solve_aug_kl(lam_90_2s)
+        C_80_1s, _, _ = solve_aug_kl(lam_80_1s)
+        C_vuong_80, w_vuong, _ = solve_aug_kl(lam_vuong_80)
+        hi_w = max(C_80_2s * 4.0, 1e6)
+        while wald_z2_at_C(hi_w, w) < lam_80_2s and hi_w < 1e14:
+            hi_w *= 3.0
+        C_wald_80 = 0.0 if wald_z2_at_C(0.0, w) >= lam_80_2s else (
+            float("inf") if hi_w >= 1e14 else float(brentq(lambda C: wald_z2_at_C(C, w) - lam_80_2s, 0.0, hi_w))
+        )
 
     def fmt_alloc(C_val, w_vec):
         out_a = []
@@ -463,6 +554,7 @@ def optimal_budget_allocation(Re_grid, a2, b2, t0=2000.0, Re_ref=655.0,
     return {
         "Re_max": float(np.max(Re_grid)),
         "cost_mode": cost_mode,
+        "kkt_rel_gap": round(float(kkt_gap), 8),
         "C_tot_conv_time_80pct_2s": round(C_80_2s, 0),
         "C_tot_conv_time_90pct_2s": round(C_90_2s, 0),
         "C_tot_conv_time_80pct_1s": round(C_80_1s, 0),
@@ -485,76 +577,6 @@ def bootstrap_power_verify(Re_pts, Ns_pts, T_pts, a2, b2, t0=2000.0,
     tau1 = np.exp(eta1_star)
     x = Re_pts - Re_ref
 
-    def fast_llr_batch(tau_gen, B_n):
-        # Generate exact sufficient stats (r_j, S_j) for all B_n replicates and all j
-        # Exact draw: E_{b,j,i} ~ Exp(tau_gen[j]), sum I(E<=dT) and sum min(E,dT)
-        # Note: loop over j (small, 3-6 points) so memory is tiny
-        r_mat = np.zeros((B_n, len(Re_pts)))
-        S_mat = np.zeros((B_n, len(Re_pts)))
-        for j in range(len(Re_pts)):
-            nj = int(Ns_pts[j])
-            # Draw in chunks of 2000 to stay light on RAM
-            for s in range(0, B_n, 2000):
-                e = min(s + 2000, B_n)
-                u = rng.exponential(tau_gen[j], size=(e - s, nj))
-                r_mat[s:e, j] = np.sum(u <= dT[j], axis=1)
-                S_mat[s:e, j] = np.sum(np.minimum(u, dT[j]), axis=1)
-        # Fast fixed-parameter LLR (tau2 vs tau1) + Gauss-Newton fitted LRT
-        eta_diff = eta1_star - eta2_true
-        inv_diff = np.exp(-eta1_star) - np.exp(-eta2_true)
-        llr_fixed = np.sum(r_mat * eta_diff[None, :] + S_mat * inv_diff[None, :], axis=1)
-        # Also fit 2-param L1 (a1, b1) and L2 (a2, b2) via 5 Newton steps (exact Fisher scoring / NR)!
-        # Under L1: eta = a + b x, score = sum (S e^{-eta} - r) [1, x], H = sum S e^{-eta} [1,x][1,x]^T
-        def fit_l1_batch():
-            a = np.full(B_n, ab1_star[0])
-            b = np.full(B_n, ab1_star[1])
-            for _ in range(7):
-                eta = np.clip(a[:, None] + b[:, None] * x[None, :], -5.0, 25.0)
-                w = S_mat * np.exp(-eta)
-                g0 = np.sum(w - r_mat, axis=1)
-                g1 = np.sum((w - r_mat) * x[None, :], axis=1)
-                h00 = np.sum(w, axis=1) + 1e-12
-                h01 = np.sum(w * x[None, :], axis=1)
-                h11 = np.sum(w * (x[None, :] ** 2), axis=1) + 1e-12
-                det = h00 * h11 - h01 * h01
-                da = (h11 * g0 - h01 * g1) / det
-                db = (-h01 * g0 + h00 * g1) / det
-                a -= np.clip(da, -2.0, 2.0)
-                b -= np.clip(db, -0.1, 0.1)
-            eta = np.clip(a[:, None] + b[:, None] * x[None, :], -5.0, 25.0)
-            return np.sum(-r_mat * eta - S_mat * np.exp(-eta), axis=1)
-
-        def fit_l2_batch():
-            a = np.full(B_n, a2)
-            b = np.full(B_n, b2)
-            for _ in range(8):
-                z = np.clip(a[:, None] + b[:, None] * x[None, :], -4.0, 4.0)
-                eta = np.exp(z)
-                w = S_mat * np.exp(-eta)
-                res = w - r_mat  # d ell / d eta = res
-                # d ell / d z = res * eta; d2 ell / dz2 = -w * eta^2 + res * eta (use Gauss-Newton / Fisher: w*eta^2)
-                g0 = np.sum(res * eta, axis=1)
-                g1 = np.sum(res * eta * x[None, :], axis=1)
-                fw = np.maximum(w * (eta ** 2), 1e-12)
-                h00 = np.sum(fw, axis=1)
-                h01 = np.sum(fw * x[None, :], axis=1)
-                h11 = np.sum(fw * (x[None, :] ** 2), axis=1)
-                det = np.maximum(h00 * h11 - h01 * h01, 1e-18)
-                da = (h11 * g0 - h01 * g1) / det
-                db = (-h01 * g0 + h00 * g1) / det
-                a += np.clip(da, -0.5, 0.5)
-                b += np.clip(db, -0.02, 0.02)
-                # wait: sign check! d(ell)/d(eta) = -r + S e^{-eta} = res, so Newton adds +H^{-1} g!
-            z = np.clip(a[:, None] + b[:, None] * x[None, :], -4.0, 4.0)
-            eta = np.exp(z)
-            return np.sum(-r_mat * eta - S_mat * np.exp(-eta), axis=1)
-
-        ll1 = fit_l1_batch()
-        ll2 = fit_l2_batch()
-        return llr_fixed, ll2 - ll1
-
-    # Actually fix sign in fit_l1_batch (d ell/d eta = w - r, d2 ell/d eta2 = -w -> step is +H^{-1} g!)
-    # Re-implement cleanly below for zero bugs:
     def run_gen(tau_gen, B_n):
         r_mat = np.zeros((B_n, len(Re_pts)))
         S_mat = np.zeros((B_n, len(Re_pts)))
@@ -647,46 +669,315 @@ def bootstrap_power_verify(Re_pts, Ns_pts, T_pts, a2, b2, t0=2000.0,
     }
 
 
-def make_figure(ws_fit, gome_fit, opt_designs, t_opt_curve, Re_ws, tau_ws, r_ws):
+def overdispersion_and_subset_diagnostics(ws_fit, Re_ws, tau_ws, r_ws, S_ws):
+    """Diagnostic audit showing why the 5-pt L4 curvature is not evidence of bending:
+    (1) Overdispersion-adjusted quasi-F and WLS F tests on the 5-pt dataset;
+    (2) Wu & Song (2026)-only 3-pt subset (Re = 655, 660, 670);
+    (3) 3-parameter diagnostic comparison: smooth curvature (L4) vs WS25/WS26 shift
+        vs single-point Re=670 (L=110h) offset.
+    """
+    x = Re_ws - 655.0
+    y = np.log(tau_ws)
+    ll_sat = loglik_eta(y, r_ws, S_ws)
+
+    # (1) Overdispersion-adjusted F-tests on 5 points (L4 vs L1)
+    g2_l1 = ws_fit["L1_exp"]["deviance_G2"]
+    g2_l4 = ws_fit["L4_log_quad"]["deviance_G2"]
+    lrt_4v1 = ws_fit["L4_curvature_profile"]["LRT_L4_vs_L1"]
+    phi_dev = g2_l4 / 2.0
+    F_dev = (lrt_4v1 / 1.0) / phi_dev
+    p_F_dev = float(1.0 - f_dist.cdf(F_dev, 1, 2))
+
+    th4 = ws_fit["L4_log_quad"]["params"]
+    mu4 = np.exp(th4[0] + th4[1] * x + th4[2] * (x ** 2))
+    X2_pear = float(np.sum(r_ws * ((tau_ws / mu4 - 1.0) ** 2)))
+    phi_pear = X2_pear / 2.0
+    F_pear = (lrt_4v1 / 1.0) / phi_pear
+    p_F_pear = float(1.0 - f_dist.cdf(F_pear, 1, 2))
+
+    # WLS F-tests with weights r_j and with CI-derived inverse-variance weights
+    pts4b = DATA["wu_song_2026_fig4b"]["points"]
+    sig_ci = np.array([(math.log(p["ci95_hi"]) - math.log(p["ci95_lo"])) / (2.0 * 1.959964) for p in pts4b])
+    X1 = np.column_stack([np.ones_like(x), x])
+    X4 = np.column_stack([np.ones_like(x), x, x ** 2])
+
+    def wls_f(wv):
+        W = np.diag(wv)
+        b1 = np.linalg.solve(X1.T @ W @ X1, X1.T @ W @ y)
+        b4 = np.linalg.solve(X4.T @ W @ X4, X4.T @ W @ y)
+        rss1 = float(np.sum(wv * ((y - X1 @ b1) ** 2)))
+        rss4 = float(np.sum(wv * ((y - X4 @ b4) ** 2)))
+        F_v = ((rss1 - rss4) / 1.0) / (rss4 / 2.0)
+        return {
+            "rss_L1": round(rss1, 4), "rss_L4": round(rss4, 4),
+            "c_hat": round(float(b4[2]), 6),
+            "F_1_2": round(F_v, 4), "p_F": round(float(1.0 - f_dist.cdf(F_v, 1, 2)), 4),
+        }
+
+    se_c = ws_fit["L4_curvature_profile"]["se_c_fisher"]
+    c_hat = ws_fit["L4_curvature_profile"]["c_hat"]
+    t_crit = float(t_dist.ppf(0.975, 2))
+    se_c_quasi = se_c * math.sqrt(phi_dev)
+    quasi_ci95_c = [round(c_hat - t_crit * se_c_quasi, 6), round(c_hat + t_crit * se_c_quasi, 6)]
+
+    # Dispersion-adjusted QAIC = G2 / phi_dev + 2*(k + 1)
+    qaic = {}
+    for mkey in ("L1_exp", "L2_double_exp", "L2s_shifted_dexp", "L3_power_law", "L4_log_quad", "L5_VFT"):
+        mm = ws_fit[mkey]
+        qaic[mkey] = round(mm["deviance_G2"] / phi_dev + 2.0 * (mm["k"] + 1), 3)
+    qaic["dQAIC_L4_minus_L1"] = round(qaic["L4_log_quad"] - qaic["L1_exp"], 3)
+
+    pt_resids = []
+    for i in range(len(Re_ws)):
+        dev_i = 2.0 * r_ws[i] * ((tau_ws[i] / mu4[i] - 1.0) - math.log(tau_ws[i] / mu4[i]))
+        pt_resids.append({
+            "Re": int(Re_ws[i]), "tau_obs": round(float(tau_ws[i]), 1),
+            "tau_L4_pred": round(float(mu4[i]), 1),
+            "obs_over_pred": round(float(tau_ws[i] / mu4[i]), 3),
+            "z_log": round(float((math.log(tau_ws[i]) - math.log(mu4[i])) * math.sqrt(r_ws[i])), 2),
+            "deviance_contrib": round(float(dev_i), 3),
+        })
+
+    # Quasi-F sensitivity across r630, r640
+    qf_sens = {}
+    for lbl, r630, r640 in [("r630_50_r640_35", 50, 35), ("r630_78_r640_50", 78, 50), ("r630_100_r640_75", 100, 75)]:
+        Rs, _, rs, Ss = build_wu_song_dataset(r630=r630, r640=r640)
+        fs = fit_models_suffstats(Rs, rs, Ss, Re_ref=655.0)
+        g4 = fs["L4_log_quad"]["deviance_G2"]
+        d2 = fs["L4_curvature_profile"]["LRT_L4_vs_L1"]
+        Fq = d2 / (g4 / 2.0)
+        qf_sens[lbl] = {
+            "G2_L4": g4, "p_GoF_L4": fs["L4_log_quad"]["p_GoF"],
+            "LRT_unadj": d2, "p_chi2_unadj": fs["L4_curvature_profile"]["p_L4_vs_L1"],
+            "F_dev_1_2": round(Fq, 4), "p_F_dev": round(float(1.0 - f_dist.cdf(Fq, 1, 2)), 4),
+        }
+
+    # (2) Wu & Song (2026)-only 3-pt subset (Re = 655, 660, 670)
+    Re3, tau3, r3, S3 = Re_ws[2:], tau_ws[2:], r_ws[2:], S_ws[2:]
+    ws26_3pt_fits = fit_models_suffstats(Re3, r3, S3, Re_ref=655.0)
+    s_55_60 = (math.log(tau3[1]) - math.log(tau3[0])) / 5.0
+    se_55_60 = math.sqrt(1.0 / r3[0] + 1.0 / r3[1]) / 5.0
+    s_60_70 = (math.log(tau3[2]) - math.log(tau3[1])) / 10.0
+    se_60_70 = math.sqrt(1.0 / r3[1] + 1.0 / r3[2]) / 10.0
+    # s_60_70 - s_55_60 = y70/10 - 3*y60/10 + y55/5 (accounts for shared Re=660)
+    var_sdiff = (1.0 / r3[2]) / 100.0 + (9.0 / r3[1]) / 100.0 + (1.0 / r3[0]) / 25.0
+    z_sdiff = (s_60_70 - s_55_60) / math.sqrt(var_sdiff)
+    p_sdiff = float(1.0 - chi2.cdf(z_sdiff ** 2, 1))
+
+    # Exact Type-I censored Monte Carlo finite-sample check (B=20000) for WS26 3-pt L1 GoF
+    rng_3 = np.random.default_rng(2026)
+    B_3 = 20000
+    tau_l1_3 = np.array(ws26_3pt_fits["L1_exp"]["pred_tau"], dtype=float)
+    x3 = Re3 - 655.0
+    Ns3_exact = [73, 69, 96]
+    dT3 = [18000.0, 13000.0, 13000.0]
+    r_sim3 = np.zeros((B_3, 3))
+    S_sim3 = np.zeros((B_3, 3))
+    for j in range(3):
+        u_j = rng_3.exponential(tau_l1_3[j], size=(B_3, Ns3_exact[j]))
+        r_sim3[:, j] = np.sum(u_j <= dT3[j], axis=1)
+        S_sim3[:, j] = np.sum(np.minimum(u_j, dT3[j]), axis=1)
+    a_3 = np.full(B_3, ws26_3pt_fits["L1_exp"]["params"][0])
+    b_3 = np.full(B_3, ws26_3pt_fits["L1_exp"]["params"][1])
+    for _ in range(10):
+        et = np.clip(a_3[:, None] + b_3[:, None] * x3[None, :], -5.0, 25.0)
+        ww = S_sim3 * np.exp(-et)
+        g0 = np.sum(ww - r_sim3, axis=1)
+        g1 = np.sum((ww - r_sim3) * x3[None, :], axis=1)
+        h00 = np.sum(ww, axis=1) + 1e-12
+        h01 = np.sum(ww * x3[None, :], axis=1)
+        h11 = np.sum(ww * (x3[None, :] ** 2), axis=1) + 1e-12
+        det = h00 * h11 - h01 * h01
+        a_3 += np.clip((h11 * g0 - h01 * g1) / det, -1.5, 1.5)
+        b_3 += np.clip((-h01 * g0 + h00 * g1) / det, -0.05, 0.05)
+    et1 = a_3[:, None] + b_3[:, None] * x3[None, :]
+    ll1_3 = np.sum(-r_sim3 * et1 - S_sim3 * np.exp(-et1), axis=1)
+    th_s3 = np.where(r_sim3 > 0, S_sim3 / np.maximum(r_sim3, 1.0), 1e12)
+    lls_3 = np.sum(np.where(r_sim3 > 0, -r_sim3 * np.log(th_s3) - r_sim3, 0.0), axis=1)
+    g2_mc3 = 2.0 * np.maximum(lls_3 - ll1_3, 0.0)
+    p_mc_3pt = float(np.mean(g2_mc3 >= ws26_3pt_fits["L1_exp"]["deviance_G2"]))
+
+    # (2b) Leave-one-out influence audit across all 5 points
+    loo_rows = []
+    for drop_i in range(len(Re_ws)):
+        msk = np.arange(len(Re_ws)) != drop_i
+        Rm, tm, rm, Sm = Re_ws[msk], tau_ws[msk], r_ws[msk], S_ws[msk]
+        fm = fit_models_suffstats(Rm, rm, Sm, Re_ref=655.0)
+        g1m = fm["L1_exp"]["deviance_G2"]
+        g2m = fm["L2_double_exp"]["deviance_G2"]
+        g4m = fm["L4_log_quad"]["deviance_G2"]
+        lrtm = fm["L4_curvature_profile"]["LRT_L4_vs_L1"]
+        F11 = lrtm / max(g4m, 1e-12)
+        loo_rows.append({
+            "dropped_Re": int(Re_ws[drop_i]),
+            "G2_L1": g1m, "p_GoF_L1": fm["L1_exp"]["p_GoF"],
+            "G2_L2": g2m, "p_GoF_L2": fm["L2_double_exp"]["p_GoF"],
+            "dAIC_L2_minus_L1": round(fm["L2_double_exp"]["AIC"] - fm["L1_exp"]["AIC"], 3),
+            "G2_L4": g4m, "p_GoF_L4": fm["L4_log_quad"]["p_GoF"],
+            "c_hat": fm["L4_curvature_profile"]["c_hat"],
+            "LRT_L4_vs_L1": lrtm, "p_chi2_unadj": fm["L4_curvature_profile"]["p_L4_vs_L1"],
+            "quasi_F_1_1": round(F11, 3), "p_F_1_1": round(float(1.0 - f_dist.cdf(F11, 1, 1)), 4),
+        })
+
+    # (2c) Extraction/estimator sensitivity at Re=670 (Fig 4a line 49970, Fig 4b 50256, text binomial 51728)
+    t670_sens = {}
+    for lbl, t670 in [("Fig4a_line_49970", 49970.0), ("Fig4b_50256", float(tau_ws[-1])), ("Text_binomial_51728", 51728.0)]:
+        tv = tau_ws.copy(); tv[-1] = t670
+        Sv = r_ws * tv
+        f5 = fit_models_suffstats(Re_ws, r_ws, Sv, Re_ref=655.0)
+        f3 = fit_models_suffstats(Re_ws[2:], r_ws[2:], Sv[2:], Re_ref=655.0)
+        Fq = f5["L4_curvature_profile"]["LRT_L4_vs_L1"] / (f5["L4_log_quad"]["deviance_G2"] / 2.0)
+        t670_sens[lbl] = {
+            "tau670": round(t670, 1),
+            "five_pt_G2_L4": f5["L4_log_quad"]["deviance_G2"],
+            "five_pt_p_GoF_L4": f5["L4_log_quad"]["p_GoF"],
+            "five_pt_F_dev_1_2": round(Fq, 4),
+            "five_pt_p_F_dev": round(float(1.0 - f_dist.cdf(Fq, 1, 2)), 4),
+            "three_pt_G2_L1": f3["L1_exp"]["deviance_G2"],
+            "three_pt_p_L1": f3["L1_exp"]["p_GoF"],
+        }
+
+    # (3) 3-parameter diagnostic comparison on all 5 points
+    I_ws26 = np.array([0.0, 0.0, 1.0, 1.0, 1.0])
+    res_shift = minimize(lambda th: -loglik_eta(th[0] + th[1] * x + th[2] * I_ws26, r_ws, S_ws),
+                         [9.0, 0.12, 0.5], method="Nelder-Mead", options={"xatol": 1e-11, "fatol": 1e-12})
+    ll_shift = -float(res_shift.fun)
+    g2_shift = max(2.0 * (ll_sat - ll_shift), 0.0)
+
+    I_670 = np.array([0.0, 0.0, 0.0, 0.0, 1.0])
+    res_l1_670 = minimize(lambda th: -loglik_eta(th[0] + th[1] * x + th[2] * I_670, r_ws, S_ws),
+                          [9.53, 0.157, -1.0], method="Nelder-Mead", options={"xatol": 1e-11, "fatol": 1e-12})
+    ll_l1_670 = -float(res_l1_670.fun)
+    g2_l1_670 = max(2.0 * (ll_sat - ll_l1_670), 0.0)
+
+    res_l2_670 = minimize(lambda th: -loglik_eta(np.exp(th[0] + th[1] * x) + th[2] * I_670, r_ws, S_ws),
+                          [2.25, 0.0205, -2.0], method="Nelder-Mead", options={"xatol": 1e-11, "fatol": 1e-12})
+    ll_l2_670 = -float(res_l2_670.fun)
+    g2_l2_670 = max(2.0 * (ll_sat - ll_l2_670), 0.0)
+
+    return {
+        "five_pt_overdispersion_L4_vs_L1": {
+            "G2_L1": g2_l1, "G2_L4": g2_l4, "dof_L4": 2, "p_GoF_L4": ws_fit["L4_log_quad"]["p_GoF"],
+            "LRT_L4_vs_L1_unadj": lrt_4v1,
+            "p_chi2_unadj_invalid_under_overdisp": ws_fit["L4_curvature_profile"]["p_L4_vs_L1"],
+            "phi_deviance": round(phi_dev, 4),
+            "F_deviance_1_2": round(F_dev, 4),
+            "p_F_deviance": round(p_F_dev, 4),
+            "X2_pearson_L4": round(X2_pear, 4),
+            "phi_pearson": round(phi_pear, 4),
+            "F_pearson_1_2": round(F_pear, 4),
+            "p_F_pearson": round(p_F_pear, 4),
+            "wls_r_weights": wls_f(r_ws),
+            "wls_ci_weights": wls_f(1.0 / (sig_ci ** 2)),
+            "c_hat": c_hat,
+            "se_c_quasi": round(se_c_quasi, 6),
+            "quasi_t2_ci95_c": quasi_ci95_c,
+            "QAIC_phiD": qaic,
+            "L4_point_residuals": pt_resids,
+            "r630_r640_quasi_F_sensitivity": qf_sens,
+        },
+        "ws26_only_3pt_subset": {
+            "Re": Re3.tolist(), "tau": [round(float(v), 1) for v in tau3], "r": r3.tolist(),
+            "L1_exp": ws26_3pt_fits["L1_exp"],
+            "L2_double_exp": ws26_3pt_fits["L2_double_exp"],
+            "L4_log_quad_saturated": ws26_3pt_fits["L4_log_quad"],
+            "LRT_L4_vs_L1": ws26_3pt_fits["L1_exp"]["deviance_G2"],
+            "p_L4_vs_L1": ws26_3pt_fits["L1_exp"]["p_GoF"],
+            "p_L1_GoF_exact_typeI_MC_B20000": round(p_mc_3pt, 4),
+            "dAIC_L2_minus_L1": round(ws26_3pt_fits["L2_double_exp"]["AIC"] - ws26_3pt_fits["L1_exp"]["AIC"], 3),
+            "slope_655_660": round(s_55_60, 4), "se_655_660": round(se_55_60, 4),
+            "slope_660_670": round(s_60_70, 4), "se_660_670": round(se_60_70, 4),
+            "z_slope_diff_shared660": round(z_sdiff, 3), "p_slope_diff": round(p_sdiff, 4),
+        },
+        "leave_one_out_5pt": loo_rows,
+        "tau670_extraction_sensitivity": t670_sens,
+        "three_param_diagnostic_comparison_5pt": {
+            "L4_smooth_curvature": {
+                "G2": g2_l4, "dof": 2, "p_GoF": ws_fit["L4_log_quad"]["p_GoF"],
+                "AIC": ws_fit["L4_log_quad"]["AIC"], "c_hat": c_hat,
+            },
+            "L1_plus_WS26_paper_shift": {
+                "params": [round(float(v), 5) for v in res_shift.x],
+                "mult_WS26": round(math.exp(float(res_shift.x[2])), 3),
+                "G2": round(g2_shift, 4), "dof": 2, "p_GoF": round(float(1.0 - chi2.cdf(g2_shift, 2)), 5),
+                "AIC": round(-2.0 * ll_shift + 6.0, 3),
+            },
+            "L1_plus_Re670_offset": {
+                "params": [round(float(v), 5) for v in res_l1_670.x],
+                "mult_670": round(math.exp(float(res_l1_670.x[2])), 3),
+                "factor_below_4pt_L1": round(math.exp(-float(res_l1_670.x[2])), 2),
+                "G2": round(g2_l1_670, 4), "dof": 2, "p_GoF": round(float(1.0 - chi2.cdf(g2_l1_670, 2)), 5),
+                "AIC": round(-2.0 * ll_l1_670 + 6.0, 3),
+            },
+            "L2_plus_Re670_offset": {
+                "params": [round(float(v), 5) for v in res_l2_670.x],
+                "mult_670": round(math.exp(float(res_l2_670.x[2])), 3),
+                "factor_below_4pt_L2": round(math.exp(-float(res_l2_670.x[2])), 2),
+                "G2": round(g2_l2_670, 4), "dof": 2, "p_GoF": round(float(1.0 - chi2.cdf(g2_l2_670, 2)), 5),
+                "AIC": round(-2.0 * ll_l2_670 + 6.0, 3),
+            },
+        },
+    }
+
+
+def make_figure(ws_fit, ws4_fit, diag_od, gome_fit, opt_designs, t_opt_curve, Re_ws, tau_ws, r_ws):
     fig, axes = plt.subplots(2, 2, figsize=(12.5, 9.5))
 
-    # Panel (a): Wu & Song (2026) Fig 4(b) + fitted L1, L2, L3, L4 extrapolations
+    # Panel (a): Wu & Song (2026) Fig 4(b): 4 verified saturated pts vs Re=670 (L=110h)
     ax = axes[0, 0]
     Re_g = np.linspace(625, 705, 200)
     x_g = Re_g - 655.0
-    p_lo = [p["ci95_lo"] for p in DATA["wu_song_2026_fig4b"]["points"]]
-    p_hi = [p["ci95_hi"] for p in DATA["wu_song_2026_fig4b"]["points"]]
-    ax.errorbar(Re_ws, tau_ws, yerr=[tau_ws - p_lo, p_hi - tau_ws], fmt="ko", ms=6, capsize=3, zorder=5, label="Wu & Song (2026) Fig. 4(b)")
-    th1 = ws_fit["L1_exp"]["params"]
-    th2 = ws_fit["L2_double_exp"]["params"]
-    th3 = ws_fit["L3_power_law"]["params"]
-    th4 = ws_fit["L4_log_quad"]["params"]
-    ax.semilogy(Re_g, np.exp(th1[0] + th1[1] * x_g), "-", lw=1.7, label=f"L1 Exp (AIC={ws_fit['L1_exp']['AIC']:.1f})")
-    ax.semilogy(Re_g, np.exp(np.exp(th2[0] + th2[1] * x_g)), "--", lw=1.7, label=f"L2 Double-exp (AIC={ws_fit['L2_double_exp']['AIC']:.1f})")
-    ax.semilogy(Re_g, np.exp(th3[0] - th3[1] * np.log(np.maximum(th3[2] - Re_g, 0.5))), ":", lw=1.8, label=f"L3 Power-law (AIC={ws_fit['L3_power_law']['AIC']:.1f})")
-    ax.semilogy(Re_g, np.exp(th4[0] + th4[1] * x_g + th4[2] * x_g**2), "-.", lw=1.5, label=f"L4 Log-quad (c={th4[2]:+.4f})")
+    p_lo = np.array([p["ci95_lo"] for p in DATA["wu_song_2026_fig4b"]["points"]])
+    p_hi = np.array([p["ci95_hi"] for p in DATA["wu_song_2026_fig4b"]["points"]])
+    ax.errorbar(Re_ws[:4], tau_ws[:4], yerr=[tau_ws[:4] - p_lo[:4], p_hi[:4] - tau_ws[:4]],
+                fmt="ko", ms=6, capsize=3, zorder=5, label="Verified length-saturated ($Re=630$–$660$)")
+    ax.errorbar(Re_ws[4:], tau_ws[4:], yerr=[tau_ws[4:] - p_lo[4:], p_hi[4:] - tau_ws[4:]],
+                fmt="ro", mfc="white", mew=1.8, ms=7, capsize=3, zorder=6,
+                label="$Re=670$ ($L=110h$, saturation untested)")
+    th1_4 = ws4_fit["L1_exp"]["params"]
+    th2_4 = ws4_fit["L2_double_exp"]["params"]
+    th3_4 = ws4_fit["L3_power_law"]["params"]
+    th1_5 = ws_fit["L1_exp"]["params"]
+    ax.semilogy(Re_g, np.exp(th1_4[0] + th1_4[1] * x_g), "-", lw=1.7,
+                label=f"4-pt L1 Exp ($G^2={ws4_fit['L1_exp']['deviance_G2']:.2f}$)")
+    ax.semilogy(Re_g, np.exp(np.exp(th2_4[0] + th2_4[1] * x_g)), "--", lw=1.7,
+                label=f"4-pt L2 Double-exp ($\\Delta\\mathrm{{AIC}}={ws4_fit['L2_double_exp']['AIC']-ws4_fit['L1_exp']['AIC']:+.2f}$)")
+    u3 = th3_4[2]
+    eta3 = th3_4[0] - (th3_4[1] / u3) * np.log(np.maximum(1.0 - u3 * x_g, 1e-3)) if u3 > 1e-9 else th3_4[0] + th3_4[1] * x_g
+    ax.semilogy(Re_g, np.exp(eta3), ":", lw=1.8,
+                label=f"4-pt L3 Power-law ($Re_c={ws4_fit['L3_power_law']['Re_c']}$)")
+    ax.semilogy(Re_g, np.exp(th1_5[0] + th1_5[1] * x_g), "-.", color="gray", lw=1.4,
+                label=f"5-pt L1 Exp ($G^2={ws_fit['L1_exp']['deviance_G2']:.1f}$)")
     ax.set_ylim(1e2, 5e7)
     ax.set_xlim(625, 705)
     ax.set_xlabel("$Re$")
     ax.set_ylabel("Mean lifetime $\\tau(Re)$ ($h/U_c$)")
-    ax.set_title("(a) WS26 Fig. 4(b): $Re=670$ ($L=110$) bends fit concave")
-    ax.legend(fontsize=7.3, loc="upper left")
+    ax.set_title("(a) WS26 Fig. 4(b): 4-pt saturated fits vs $Re=670$ ($L=110h$)")
+    ax.legend(fontsize=7.0, loc="upper left")
     ax.grid(True, which="both", alpha=0.25)
 
-    # Panel (b): Profile likelihood for log-quadratic curvature c (WS26 5-pt vs 4-pt excl 670)
+    # Panel (b): Curvature profile: 4-pt saturated + 5-pt overdispersion-adjusted vs unadjusted
     ax = axes[0, 1]
+    c4 = np.array(ws4_fit["L4_curvature_profile"]["c_grid"])
+    d4 = np.array(ws4_fit["L4_curvature_profile"]["d2ll"])
     cw = np.array(ws_fit["L4_curvature_profile"]["c_grid"])
     dw = np.array(ws_fit["L4_curvature_profile"]["d2ll"])
-    ax.plot(cw * 1e3, dw, "b-o", ms=3.5, lw=1.6, label="WS26 all 5 pts ($Re=630$–$670$)")
+    phi_d = diag_od["five_pt_overdispersion_L4_vs_L1"]["phi_deviance"]
+    ax.plot(c4 * 1e3, d4, "g-s", ms=3.2, lw=1.7, label="4-pt saturated ($Re=630$–$660$, $p=0.43$)")
+    ax.plot(cw * 1e3, dw / phi_d, "b-o", ms=3.2, lw=1.7,
+            label=f"5-pt quasi-$F$ ($2\\Delta\\ell/\\hat\\phi$, $\\hat\\phi={phi_d:.2f}$, $p_F=0.30$)")
+    ax.plot(cw * 1e3, dw, color="gray", ls="--", lw=1.2, alpha=0.8,
+            label="5-pt unadj. (L4 fails GoF, $p_{\\mathrm{GoF}}=0.029$)")
     ax.axvline(0.0, color="k", ls="-", lw=1.0, label="L1 Simple exp ($c=0$)")
-    c_l2 = ws_fit["L4_curvature_profile"]["c_expected_under_L2_at_ref"]
-    ax.axvline(c_l2 * 1e3, color="r", ls="--", lw=1.5, label=f"L2 Double-exp ($c={c_l2*1e3:.2f}\\times 10^{{-3}}$)")
-    ax.axhline(3.841, color="gray", ls=":", lw=1.2, label="95% profile CI ($\\Delta 2\\ell=3.84$)")
+    c_l2_4 = ws4_fit["L4_curvature_profile"]["c_expected_under_L2_at_ref"]
+    ax.axvline(c_l2_4 * 1e3, color="r", ls="--", lw=1.4, label=f"4-pt L2 ($c={c_l2_4*1e3:.2f}\\times 10^{{-3}}$)")
+    ax.axhline(3.841, color="k", ls=":", lw=1.1, label="$\\chi^2_{0.95,1}=3.84$ (note $F_{0.95,1,2}=18.5$)")
     ax.set_xlabel("Log-quadratic curvature $c \\times 10^3$ ($\\mathrm{Re}^{-2}$)")
-    ax.set_ylabel("$2(\\ell_{\\max} - \\ell(c))$")
-    ax.set_ylim(0, 15)
-    ax.set_title("(b) Curvature profile: $Re=670$ ($L=110$) bends $c<0$")
-    ax.legend(fontsize=7.3, loc="upper right")
+    ax.set_ylabel("Profile test statistic ($2\\Delta\\ell$ or $2\\Delta\\ell/\\hat\\phi$)")
+    ax.set_xlim(-3.3, 3.3)
+    ax.set_ylim(0, 12)
+    ax.set_title("(b) Curvature profile: no evidence that $\\tau(Re)$ bends")
+    ax.legend(fontsize=6.7, loc="upper right")
     ax.grid(True, alpha=0.25)
 
     # Panel (c): Exact optimal truncation time T*(Re) and cost per decay
@@ -844,6 +1135,18 @@ def main():
     tension_670["tau670_value_where_L1_ties_L2"] = round(float(mult_tie * tau_ws[-1]), 0)
     print(f"  Exact L1=L2 tie requires tau(670) = {mult_tie:.3f}x = {mult_tie*tau_ws[-1]:.0f}")
 
+    print("\n5b. Overdispersion & subset diagnostics (5-pt quasi-F, WS26-only 3-pt, 3-param models)...")
+    diag_od = overdispersion_and_subset_diagnostics(ws_fit, Re_ws, tau_ws, r_ws, S_ws)
+    od5 = diag_od["five_pt_overdispersion_L4_vs_L1"]
+    print(f"  5-pt quasi-F (dev): phi={od5['phi_deviance']}, F(1,2)={od5['F_deviance_1_2']}, p={od5['p_F_deviance']}")
+    print(f"  5-pt WLS F(1,2): r-wt={od5['wls_r_weights']['F_1_2']} (p={od5['wls_r_weights']['p_F']}), CI-wt={od5['wls_ci_weights']['F_1_2']} (p={od5['wls_ci_weights']['p_F']})")
+    print(f"  5-pt quasi-t2 95% CI(c)={od5['quasi_t2_ci95_c']}, QAIC={od5['QAIC_phiD']}")
+    w3 = diag_od["ws26_only_3pt_subset"]
+    print(f"  WS26-only 3-pt (655,660,670): L1 G2={w3['LRT_L4_vs_L1']} (p={w3['p_L4_vs_L1']}), L2 G2={w3['L2_double_exp']['deviance_G2']} (p={w3['L2_double_exp']['p_GoF']}), dAIC(L2-L1)={w3['dAIC_L2_minus_L1']:+.3f}")
+    cmp3 = diag_od["three_param_diagnostic_comparison_5pt"]
+    for nm, dd in cmp3.items():
+        print(f"  3-param {nm:24s}: G2={dd['G2']:.4f} (p={dd['p_GoF']}) AIC={dd['AIC']:.3f}")
+
     # Optimal truncation curve under the UNBIASED 4-pt L2 anchor!
     a2, b2 = a2_4, b2_4
     print(f"\n6. Optimal truncation time T*(Re) under unbiased 4-pt L2 anchor (a2={a2:.4f}, b2={b2:.5f})...")
@@ -886,7 +1189,7 @@ def main():
     # This tests sensitivity to the much gentler double-exp curvature seen in narrow tilted boxes!
     a2_gs = math.log(math.log(14088.0))
     b2_gs = gome_fit["L2_double_exp"]["params"][1]
-    for Re_max in [670.0, 690.0, 710.0, 730.0, 750.0, 780.0]:
+    for Re_max in [670.0, 690.0, 710.0, 730.0, 750.0, 770.0, 780.0]:
         Re_grid = np.linspace(630.0, Re_max, int(round((Re_max - 630.0) / 10.0)) + 1)
         res_gm = optimal_budget_allocation(Re_grid, a2_gs, b2_gs, t0=2000.0, cost_mode="conv_time", fixed_existing=None)
         opt_designs["gome_slope_standalone"].append(res_gm)
@@ -913,6 +1216,7 @@ def main():
         "wu_song_2026_dataset": {"Re": Re_ws.tolist(), "tau": tau_ws.tolist(), "r_used": r_ws.tolist()},
         "wu_song_2026_fits": ws_fit,
         "wu_song_2026_4pt_unbiased_fits": ws4_fit,
+        "wu_song_2026_overdispersion_and_subsets": diag_od,
         "wu_song_2026_sensitivities": sens,
         "Re670_tension_analysis": tension_670,
         "gome_2020_positive_control": gome_fit,
@@ -924,7 +1228,7 @@ def main():
         "bootstrap_power_checks": boot_checks,
     }
     OUT_JSON.write_text(json.dumps(out, indent=2))
-    make_figure(ws_fit, gome_fit, opt_designs, t_opt_curve, Re_ws, tau_ws, r_ws)
+    make_figure(ws_fit, ws4_fit, diag_od, gome_fit, opt_designs, t_opt_curve, Re_ws, tau_ws, r_ws)
     print(f"\nSaved {OUT_JSON} and fig_mle_discriminability.png")
 
 

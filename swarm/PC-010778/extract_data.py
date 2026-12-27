@@ -18,11 +18,12 @@ Sources extracted (all vector paths via PyMuPDF):
        - Table 1: Weibull (k, tau) values transcribed directly from PDF text
 
 Outputs:
-  submission/PC-010778/data/extracted_data.json
-  .tmp/PC-010778/verify_extraction.png  (visual overlay check)
+  data/extracted_data.json
+  verify_extraction.png  (visual overlay check in VERIFY_DIR or data/)
 """
 import json
 import math
+import os
 from pathlib import Path
 import numpy as np
 import pymupdf
@@ -30,10 +31,10 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-ROOT = Path(__file__).resolve().parents[2]
-PDF_DIR = ROOT / ".tmp" / "triage_6"
-OUT_DIR = Path(__file__).resolve().parent / "data"
-TMP_DIR = ROOT / ".tmp" / "PC-010778"
+HERE = Path(__file__).resolve().parent
+PDF_DIR = Path(os.environ.get("PDF_DIR", str(HERE / "pdfs")))
+OUT_DIR = HERE / "data"
+TMP_DIR = Path(os.environ.get("VERIFY_DIR", str(OUT_DIR)))
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 TMP_DIR.mkdir(parents=True, exist_ok=True)
 

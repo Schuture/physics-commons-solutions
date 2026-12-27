@@ -2,17 +2,18 @@
 """Refined vector extraction for Mukund et al. (2025) Fig. 1 & Fig. 2(b,c)
 and Wu & Song (2026) Fig. 3(b) triangle-barycenter fix.
 
-Saves clean dataset to submission/PC-010778/data/extracted_data_clean.json.
+Saves clean dataset to data/extracted_data_clean.json.
 """
 import json
 import math
+import os
 from pathlib import Path
 import numpy as np
 import pymupdf
 
-ROOT = Path(__file__).resolve().parents[2]
-PDF_DIR = ROOT / ".tmp" / "triage_6"
-DATA_DIR = Path(__file__).resolve().parent / "data"
+HERE = Path(__file__).resolve().parent
+PDF_DIR = Path(os.environ.get("PDF_DIR", str(HERE / "pdfs")))
+DATA_DIR = HERE / "data"
 
 
 def ct(c):

@@ -17,8 +17,8 @@ Also tests Wu & Song (2026) Fig. 3(a)/4(a) length-capped survival curves
 for non-exponentiality (Weibull k != 1) via exact right-censored MLE.
 
 Outputs:
-  submission/PC-010778/data/aging_results.json
-  submission/PC-010778/fig_aging_analysis.png
+  data/aging_results.json
+  fig_aging_analysis.png
 """
 import json
 import math
@@ -27,7 +27,7 @@ import numpy as np
 from scipy.optimize import minimize
 from scipy.sparse import diags
 from scipy.sparse.linalg import spsolve
-from scipy.stats import chi2
+from scipy.stats import chi2, t as t_dist
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -137,6 +137,11 @@ def fit_tau_L_Re():
         cov_xs = np.linalg.inv(X_xs.T @ W_xs @ X_xs)
         pred_xs = X_xs @ beta_xs
         chi2_xs = float(np.sum(w[mask_xs] * (y[mask_xs] - pred_xs) ** 2))
+        dof_xs = int(np.sum(mask_xs)) - 3
+        phi_xs = max(1.0, chi2_xs / max(dof_xs, 1))
+        se_s_nom = math.sqrt(cov_xs[2, 2])
+        se_s_q = se_s_nom * math.sqrt(phi_xs)
+        t_crit_xs = float(t_dist.ppf(0.975, max(dof_xs, 1)))
 
         # Extrapolate tau_sat(Re) to Re = 600, 620, 630 from S1 and from WS26 Fig 4b printed exp fit
         extrap = {}
@@ -172,10 +177,12 @@ def fit_tau_L_Re():
                 "b_Re": round(float(beta_xs[1]), 4), "se_b": round(float(math.sqrt(cov_xs[1, 1])), 4),
                 "s_L": round(float(beta_xs[2]), 4), "se_s": round(float(math.sqrt(cov_xs[2, 2])), 4),
                 "Ls_short": round(float(1.0 / beta_xs[2]), 2),
-                "Ls_short_ci95": [round(float(1.0 / (beta_xs[2] + 1.96 * math.sqrt(cov_xs[2, 2]))), 2),
-                                  round(float(1.0 / (beta_xs[2] - 1.96 * math.sqrt(cov_xs[2, 2]))), 2)],
-                "chi2": round(chi2_xs, 2), "dof": int(np.sum(mask_xs)) - 3,
-                "p_val": round(float(1.0 - chi2.cdf(chi2_xs, int(np.sum(mask_xs)) - 3)), 5),
+                "Ls_short_ci95": [round(float(1.0 / (beta_xs[2] + 1.96 * se_s_nom)), 2),
+                                  round(float(1.0 / (beta_xs[2] - 1.96 * se_s_nom)), 2)],
+                "Ls_short_ci95_quasi": [round(float(1.0 / (beta_xs[2] + t_crit_xs * se_s_q)), 2),
+                                        round(float(1.0 / (beta_xs[2] - t_crit_xs * se_s_q)), 2)],
+                "chi2": round(chi2_xs, 2), "dof": dof_xs,
+                "p_val": round(float(1.0 - chi2.cdf(chi2_xs, dof_xs)), 5),
             },
             "local_fixed_Re_slopes": local_slopes,
             "extrapolation_tau": extrap,
@@ -187,44 +194,40 @@ def fit_tau_L_Re():
 # 2. Test Wu & Song (2026) length-capped survival curves for k != 1
 # ---------------------------------------------------------------------------
 def test_wu_song_weibull():
-    """Exact right-censored Weibull MLE vs Exponential (k=1) on WS26 survival curves."""
-    # Exact (Ns, T) from text and Fig 3a/4a
+    """Exact right-censored Weibull MLE vs Exponential (k=1) on WS26 survival curves.
+
+    In Wu & Song (2026) Figs. 3(a) and 4(a), each plotted marker (t_i, S_i) records
+    an individual decay event with S_i = (N_tot - (i - 1)) / N_tot (starting at S_1 = 1).
+    Sorting by (t asc, S desc) recovers every exact post-t0 decay time u_i = t_i - t0
+    with zero missing steps, matching all six published Fig. 3(b)/4(b) MLEs to <=0.20%.
+    """
     specs = [
-        ("wu_song_2026_fig3a", "Re655_L85",  83, 20000.0, 2000.0),
-        ("wu_song_2026_fig3a", "Re655_L110", 65, 20000.0, 2000.0),
-        ("wu_song_2026_fig3a", "Re655_L140", 73, 20000.0, 2000.0),
-        ("wu_song_2026_fig3a", "Re660_L110", 78, 20000.0, 2000.0),
-        ("wu_song_2026_fig4a", "Re660_L140", 72, 15000.0, 2000.0),
-        ("wu_song_2026_fig4a", "Re670_L110", 99, 15000.0, 2000.0),
+        ("wu_song_2026_fig3a", "Re655_L85",  95, 20000.0, 2000.0,  9535.0),
+        ("wu_song_2026_fig3a", "Re655_L110", 72, 20000.0, 2000.0, 13960.0),
+        ("wu_song_2026_fig3a", "Re655_L140", 78, 20000.0, 2000.0, 14088.1),
+        ("wu_song_2026_fig3a", "Re660_L110", 78, 20000.0, 2000.0, 32853.0),
+        ("wu_song_2026_fig4a", "Re660_L140", 72, 15000.0, 2000.0, 31172.0),
+        ("wu_song_2026_fig4a", "Re670_L110", 99, 15000.0, 2000.0, 50255.9),
     ]
     out = {}
-    for src, key, Ns_text, T_cut, t0 in specs:
-        pts = np.array(DATA[src]["curves"][key])
-        # Keep strictly monotonically decreasing S steps for t >= t0
-        pts = pts[pts[:, 0] >= t0]
-        # Clean small extraction duplicates/noise (same t within 5)
-        t_clean, s_clean = [], []
-        for ti, si in pts:
-            if not t_clean or ti - t_clean[-1] > 5.0:
-                if not s_clean or si < s_clean[-1]:
-                    t_clean.append(ti)
-                    s_clean.append(si)
-        t_clean = np.array(t_clean)
-        s_clean = np.array(s_clean)
-        s_rel = s_clean / s_clean[0]
-        # Reconstruct approximate decay times u_i = t_i - t0 from steps of S_rel * Ns_text
-        # Note: in Fig 3a/4a, each plotted marker corresponds to 1 (or m) decay event(s)
-        counts = np.round(Ns_text * (s_rel[:-1] - s_rel[1:])).astype(int)
-        u_events = []
-        for ti, c in zip(t_clean[1:], counts):
-            if c > 0 and ti <= T_cut + 500:
-                u_events.extend([max(ti - t0, 1.0)] * int(c))
-        u_events = np.array(u_events, dtype=float)
+    pooled_series = []
+    sum_lrt_6dof = 0.0
+    for src, key, N_tot, T_cut, t0, tau_pub in specs:
+        pts = np.array(DATA[src]["curves"][key], dtype=float)
+        order = np.lexsort((-pts[:, 1], pts[:, 0]))
+        pts = pts[order]
+        # Verify zero missed or duplicated steps in vector extraction
+        k_vals = np.round(pts[:, 1] * N_tot).astype(int)
+        jumps = -np.diff(k_vals)
+        assert int(np.sum(np.maximum(jumps - 1, 0))) == 0 and int(np.sum(jumps == 0)) == 0, f"Step mismatch on {key}"
+
+        n_pre = int(np.sum(pts[:, 0] <= t0))
+        Ns_exact = N_tot - n_pre
+        u_events = pts[(pts[:, 0] > t0) & (pts[:, 0] <= T_cut), 0] - t0
         r = len(u_events)
-        n_cens = max(Ns_text - r, 0)
-        u_cens = max(T_cut - t0, float(np.max(u_events)) if r else 1.0)
-        if r > 0 and float(np.max(u_events)) > u_cens:
-            u_cens = float(np.max(u_events))
+        n_cens = Ns_exact - r
+        u_cens = T_cut - t0
+        pooled_series.append((key, u_events, r, n_cens, u_cens))
 
         # Exact right-censored Weibull log-likelihood:
         # ell(k, tau) = sum[ln(k/tau) + (k-1) ln(u_i/tau) - (u_i/tau)^k] - n_cens * (u_cens/tau)^k
@@ -240,15 +243,15 @@ def test_wu_song_weibull():
         tau_exp = (float(np.sum(u_events)) + n_cens * u_cens) / r
         ll_exp = -nll_w([1.0, math.log(tau_exp)])
         res = minimize(nll_w, [1.0, math.log(tau_exp)], method="Nelder-Mead",
-                       options={"xatol": 1e-9, "fatol": 1e-10})
+                       options={"xatol": 1e-10, "fatol": 1e-11})
         k_hat, ln_tau_hat = res.x
         ll_w = -res.fun
         lrt = max(2.0 * (ll_w - ll_exp), 0.0)
         pval = float(1.0 - chi2.cdf(lrt, 1))
+        sum_lrt_6dof += lrt
 
         # Profile likelihood 95% CI for k (LRT <= 3.84146)
         def prof_nll_k(k_val):
-            # Exact closed-form MLE of tau^k given k:
             tau_k = (float(np.sum(u_events ** k_val)) + n_cens * (u_cens ** k_val)) / r
             ln_tau = math.log(tau_k) / k_val
             return nll_w([k_val, ln_tau])
@@ -258,12 +261,65 @@ def test_wu_song_weibull():
         pn = np.array([prof_nll_k(kv) for kv in ks])
         ok = ks[pn <= target]
         ci_k = [round(float(ok[0]), 3), round(float(ok[-1]), 3)] if len(ok) else [None, None]
+
+        # Nonparametric early-vs-late hazard ratio (midpoint split) and right-censored max |dS|
+        mid = 0.5 * u_cens
+        r1 = int(np.sum(u_events <= mid))
+        S1 = float(np.sum(u_events[u_events <= mid]) + (Ns_exact - r1) * mid)
+        r2 = r - r1
+        S2 = float(np.sum(u_events[u_events > mid] - mid) + n_cens * (u_cens - mid))
+        h1, h2, h0 = r1 / S1, r2 / S2, r / (S1 + S2)
+        ll_sep = (r1 * math.log(h1) - r1 if r1 > 0 else 0.0) + (r2 * math.log(h2) - r2 if r2 > 0 else 0.0)
+        lrt_hl = max(2.0 * (ll_sep - (r * math.log(h0) - r)), 0.0)
+        S_emp_after = (Ns_exact - np.arange(1, r + 1)) / Ns_exact
+        ks_d = float(np.max(np.abs(S_emp_after - np.exp(-u_events / tau_exp))))
+
         out[key] = {
-            "source": src, "Ns_used": Ns_text, "r_reconstructed": r, "T_cut": u_cens + t0,
-            "tau_exp": round(tau_exp, 1), "k_hat": round(float(k_hat), 3),
+            "source": src, "N_tot": N_tot, "n_pre_t0": n_pre, "Ns_exact": Ns_exact,
+            "r_exact": r, "T_cut": T_cut,
+            "tau_exp": round(tau_exp, 1), "tau_pub_fig": tau_pub,
+            "tau_rel_err_pct": round((tau_exp / tau_pub - 1.0) * 100.0, 3),
+            "k_hat": round(float(k_hat), 3),
             "tau_weibull": round(float(math.exp(ln_tau_hat)), 1),
             "k_ci95_profile": ci_k, "LRT_vs_k1": round(lrt, 3), "p_val_vs_k1": round(pval, 4),
+            "h_late_over_h_early": round(h2 / max(h1, 1e-12), 2),
+            "LRT_early_vs_late": round(lrt_hl, 3),
+            "p_early_vs_late": round(float(1.0 - chi2.cdf(lrt_hl, 1)), 4),
+            "ks_max_abs_dS": round(ks_d, 4),
         }
+
+    # Pooled common-k MLE across all 6 curves (separate free tau_j per curve, common shape k)
+    def pooled_nll(k_val):
+        tot = 0.0
+        for _, u_ev, r_j, nc_j, uc_j in pooled_series:
+            tk = (float(np.sum(u_ev ** k_val)) + nc_j * (uc_j ** k_val)) / r_j
+            ln_tau = math.log(tk) / k_val
+            tau_v = math.exp(ln_tau)
+            ll = np.sum(math.log(k_val) - ln_tau + (k_val - 1.0) * (np.log(u_ev) - ln_tau) - (u_ev / tau_v) ** k_val)
+            ll -= nc_j * (uc_j / tau_v) ** k_val
+            tot -= float(ll)
+        return tot
+
+    res_p = minimize(lambda x: pooled_nll(x[0]), [1.0], method="Nelder-Mead",
+                     options={"xatol": 1e-10, "fatol": 1e-11})
+    k_pool = float(res_p.x[0])
+    lrt_pool = max(2.0 * (pooled_nll(1.0) - res_p.fun), 0.0)
+    ks_p = np.linspace(0.7, 1.3, 601)
+    pn_p = np.array([pooled_nll(kv) for kv in ks_p])
+    ok_p = ks_p[2.0 * (pn_p - res_p.fun) <= 3.8414588]
+    sum_lrt_hl = sum(v["LRT_early_vs_late"] for k, v in out.items() if k != "pooled_common_k")
+    out["pooled_common_k"] = {
+        "total_Ns": int(sum(s[2] + s[3] for s in pooled_series)),
+        "total_r": int(sum(s[2] for s in pooled_series)),
+        "k_hat": round(k_pool, 3),
+        "k_ci95_profile": [round(float(ok_p[0]), 3), round(float(ok_p[-1]), 3)],
+        "LRT_common_k_vs_1": round(lrt_pool, 3),
+        "p_common_k_vs_1": round(float(1.0 - chi2.cdf(lrt_pool, 1)), 4),
+        "global_6dof_LRT": round(sum_lrt_6dof, 3),
+        "global_6dof_p": round(float(1.0 - chi2.cdf(sum_lrt_6dof, 6)), 4),
+        "global_6dof_early_vs_late_LRT": round(sum_lrt_hl, 3),
+        "global_6dof_early_vs_late_p": round(float(1.0 - chi2.cdf(sum_lrt_hl, 6)), 4),
+    }
     return out
 
 
@@ -454,6 +510,50 @@ def analyze_mukund_survival_models():
         models["M4_gompertz"]["t_median_implied"] = round(tm_g, 1)
         models["M4_gompertz"]["k_eff_at_median"] = round(k_eff_gomp, 2)
 
+        # Numerical Hessian SE (nominal & dispersion-adjusted) for Gompertz alpha
+        def gompertz_alpha_se(t_arr, S_arr, N_val, th_vec, g2_val):
+            S_m = np.minimum.accumulate(np.clip(S_arr, 0.0, 1.0))
+            ed = np.concatenate([[1.0], S_m, [0.0]])
+            nb = np.maximum(np.round(N_val * (ed[:-1] - ed[1:])), 0.0)
+            Nt = float(np.sum(nb))
+            def nll_g(th):
+                Sp = np.clip(S_gompertz(t_arr, th), 0.0, 1.0)
+                pe = np.concatenate([[1.0], Sp, [0.0]])
+                pr = np.maximum(pe[:-1] - pe[1:], 1e-15)
+                m = nb > 0
+                ps = np.maximum(nb[m] / Nt, 1e-15)
+                return float(np.sum(nb[m] * np.log(ps / pr[m])))
+            th0 = np.array(th_vec, dtype=float)
+            eps = np.array([1e-4, 1e-6])
+            H = np.zeros((2, 2))
+            for i in range(2):
+                for j in range(2):
+                    ei = np.zeros(2); ei[i] = eps[i]
+                    ej = np.zeros(2); ej[j] = eps[j]
+                    H[i, j] = (nll_g(th0 + ei + ej) - nll_g(th0 + ei - ej)
+                               - nll_g(th0 - ei + ej) + nll_g(th0 - ei - ej)) / (4.0 * eps[i] * eps[j])
+            cov = np.linalg.inv(H)
+            se_nom = math.sqrt(max(float(cov[1, 1]), 0.0))
+            phi_g = max(1.0, g2_val / max(len(t_arr) - 2, 1))
+            return se_nom, se_nom * math.sqrt(phi_g), phi_g
+
+        se_al_nom, se_al_q, phi_g = gompertz_alpha_se(
+            t_obs, S_obs, N_eff, models["M4_gompertz"]["params"], models["M4_gompertz"]["G2_deviance"]
+        )
+        models["M4_gompertz"]["se_alpha_nominal"] = round(se_al_nom, 5)
+        models["M4_gompertz"]["se_alpha_quasi"] = round(se_al_q, 5)
+        models["M4_gompertz"]["phi_gompertz"] = round(phi_g, 2)
+
+        # Overdispersion-adjusted QAIC (cancels unknown N_w vs N_s scaling)
+        dof_f = models["M3_weibull"]["dof_full"]
+        best2_g2 = min(models["M3_weibull"]["G2_deviance"], models["M4_gompertz"]["G2_deviance"])
+        phi_best = max(1.0, best2_g2 / dof_f)
+        qaic_block = {
+            "phi_best2": round(phi_best, 2),
+            "dQAIC_M2_minus_best": round((models["M2_delayed_exp"]["G2_deviance"] - best2_g2) / phi_best, 2),
+            "dQAIC_M4_minus_M3": round((models["M4_gompertz"]["G2_deviance"] - models["M3_weibull"]["G2_deviance"]) / phi_best, 2),
+        }
+
         # Sensitivity to step-quantum implied N_s and 1-bin shift (Mukund Table 1 alignment)
         step_N_map = {"Exp_Re600": (117, 75.0), "Exp_Re620": (97, 75.0), "Exp_Re630": (108, 300.0)}
         sens_block = {}
@@ -466,8 +566,17 @@ def analyze_mukund_survival_models():
                                              [(0.5, 30.0), (100.0, 10000.0)], models["M3_weibull"]["params"])
             m4_ns = interval_multinomial_fit(t_obs, S_obs, N_s, S_gompertz,
                                              [(-25.0, 0.0), (1e-4, 0.05)], models["M4_gompertz"]["params"])
+            _, se_al_ns_q, _ = gompertz_alpha_se(t_obs, S_obs, N_s, m4_ns["params"], m4_ns["G2_deviance"])
             # 1-bin shifted fits (t -> t - dt_bin) at both N_eff and N_s
             t_sh = np.maximum(t_obs - dt_bin, 1.0)
+            m2_sh_w = interval_multinomial_fit(t_sh, S_obs, N_eff, S_delayed_exp,
+                                               [(0.0, max(t_sh) * 0.99), (5.0, 10000.0)],
+                                               [max(models["M2_delayed_exp"]["params"][0] - dt_bin, 0.0),
+                                                models["M2_delayed_exp"]["params"][1]], n_starts=6)
+            m2_sh_s = interval_multinomial_fit(t_sh, S_obs, N_s, S_delayed_exp,
+                                               [(0.0, max(t_sh) * 0.99), (5.0, 10000.0)],
+                                               [max(models["M2_delayed_exp"]["params"][0] - dt_bin, 0.0),
+                                                models["M2_delayed_exp"]["params"][1]], n_starts=6)
             m3_sh_w = interval_multinomial_fit(t_sh, S_obs, N_eff, S_weibull,
                                                [(0.5, 30.0), (100.0, 10000.0)], [7.0, t_med])
             m3_sh_s = interval_multinomial_fit(t_sh, S_obs, N_s, S_weibull,
@@ -476,18 +585,33 @@ def analyze_mukund_survival_models():
                                                [(-25.0, 0.0), (1e-4, 0.05)], models["M4_gompertz"]["params"])
             m4_sh_w = interval_multinomial_fit(t_sh, S_obs, N_eff, S_gompertz,
                                                [(-25.0, 0.0), (1e-4, 0.05)], models["M4_gompertz"]["params"])
+            best2_ns = min(m3_ns["G2_deviance"], m4_ns["G2_deviance"])
+            phi_ns = max(1.0, best2_ns / dof_f)
+            best2_sh_w = min(m3_sh_w["G2_deviance"], m4_sh_w["G2_deviance"])
+            phi_sh_w = max(1.0, best2_sh_w / dof_f)
+            best2_sh_s = min(m3_sh_s["G2_deviance"], m4_sh_s["G2_deviance"])
+            phi_sh_s = max(1.0, best2_sh_s / dof_f)
             sens_block = {
                 "N_step_quantum": N_s,
                 "dt_bin_shift": dt_bin,
                 "at_Ns_M2_G2": m2_ns["G2_deviance"],
                 "at_Ns_M3_G2": m3_ns["G2_deviance"],
                 "at_Ns_M4_G2": m4_ns["G2_deviance"],
+                "at_Ns_M4_alpha": round(m4_ns["params"][1], 5),
+                "at_Ns_M4_se_alpha_quasi": round(se_al_ns_q, 5),
                 "at_Ns_M4_minus_M3_AICc": round(m4_ns["AICc_rel"] - m3_ns["AICc_rel"], 2),
                 "at_Ns_M2_minus_best_AICc": round(m2_ns["AICc_rel"] - min(m3_ns["AICc_rel"], m4_ns["AICc_rel"]), 2),
+                "at_Ns_phi_best2": round(phi_ns, 2),
+                "at_Ns_dQAIC_M2_minus_best": round((m2_ns["G2_deviance"] - best2_ns) / phi_ns, 2),
+                "at_Ns_dQAIC_M4_minus_M3": round((m4_ns["G2_deviance"] - m3_ns["G2_deviance"]) / phi_ns, 2),
                 "shifted_1bin_M3_params_at_Nw": [round(x, 3) for x in m3_sh_w["params"]],
                 "shifted_1bin_M3_max_dS": m3_sh_w["max_abs_dS"],
                 "shifted_1bin_at_Ns_M4_minus_M3_AICc": round(m4_sh_s["AICc_rel"] - m3_sh_s["AICc_rel"], 2),
                 "shifted_1bin_at_Nw_M4_minus_M3_AICc": round(m4_sh_w["AICc_rel"] - m3_sh_w["AICc_rel"], 2),
+                "shifted_1bin_at_Nw_dQAIC_M2_minus_best": round((m2_sh_w["G2_deviance"] - best2_sh_w) / phi_sh_w, 2),
+                "shifted_1bin_at_Ns_dQAIC_M2_minus_best": round((m2_sh_s["G2_deviance"] - best2_sh_s) / phi_sh_s, 2),
+                "shifted_1bin_at_Nw_dQAIC_M4_minus_M3": round((m4_sh_w["G2_deviance"] - m3_sh_w["G2_deviance"]) / phi_sh_w, 2),
+                "shifted_1bin_at_Ns_dQAIC_M4_minus_M3": round((m4_sh_s["G2_deviance"] - m3_sh_s["G2_deviance"]) / phi_sh_s, 2),
                 "shifted_1bin_M4_alpha": round(m4_sh_w["params"][1], 5),
             }
 
@@ -496,6 +620,7 @@ def analyze_mukund_survival_models():
             "discrete_hazard": hazards,
             "hazard_ratio_last_to_first_active": round(hazards[-1]["h"] / hazards[0]["h"], 1) if len(hazards) >= 2 else None,
             "models": models,
+            "overdispersion_qaic": qaic_block,
             "step_quantum_and_shift_sensitivity": sens_block,
         }
     return results
@@ -840,7 +965,7 @@ def run_pde_and_mc_experiments(cal_L, fig1a):
         "tau_mle_post_t0": round(float(np.sum(np.minimum(ub, 4000.0)) / max(np.sum(ub <= 4000.0), 1)), 1),
     }
 
-    # MC convergence check at Re=640 undamped (M=5k, 20k, 80k)
+    # MC convergence check at Re=640 undamped (M=5k, 20k, 80k) and dt convergence (dt=4, 2, 0.5)
     mc_conv = []
     h_640 = make_h_fn(640, tau_sat_override=1160.0, model="S1")
     for M_c in [5000, 20000, 80000]:
@@ -850,6 +975,18 @@ def run_pde_and_mc_experiments(cal_L, fig1a):
         w_c = fit_weibull_to_curve(ts_c, S_c)
         mc_conv.append({"M": M_c, "k_all": w_c["k"], "tau_all": w_c["tau"],
                         "mean_td_capped5k": round(float(np.mean(np.minimum(td_c, 5000.0))), 1)})
+
+    mc_dt_conv = []
+    for dt_c in [4.0, 2.0, 0.5]:
+        ts_d, S_d, td_d = run_mc_jump_drift(20000, 777, 640, h_640, L_cap=None,
+                                            v_up=v_up_cal, lam_chip=lam_cal, mean_drop=drop_cal,
+                                            dt=dt_c, t_end=5000.0, L_init=180.0)
+        mp_d = ts_d >= 1000.0
+        wp_d = fit_weibull_to_curve(ts_d[mp_d] - 1000.0, S_d[mp_d] / max(S_d[mp_d][0], 1e-12))
+        u_d = td_d[td_d > 1000.0] - 1000.0
+        tau_mle_d = float(np.sum(np.minimum(u_d, 4000.0)) / max(np.sum(u_d <= 4000.0), 1))
+        mc_dt_conv.append({"dt": dt_c, "M": 20000, "k_post_t0": wp_d["k"],
+                           "tau_post_t0": wp_d["tau"], "tau_mle_post_t0": round(tau_mle_d, 1)})
 
     # 0. Strict mass-conservation check for reflecting right BC (h=0, D=3.0, v=-0.093)
     ts_mc0, S_mc0 = solve_fp_survival(30.0, 280.0, 800, 0.5, 500.0, -0.093, 3.0,
@@ -875,6 +1012,7 @@ def run_pde_and_mc_experiments(cal_L, fig1a):
         "accelerating_shrinkage_test": accel_test,
         "mc_capped_vs_undamped": mc_results,
         "mc_convergence_Re640_undamped": mc_conv,
+        "mc_dt_convergence_Re640_undamped": mc_dt_conv,
     }
 
 
@@ -965,7 +1103,7 @@ def make_figure(cal_L, muk, pde_mc):
     ax.axhline(1.0, color="gray", ls=":", lw=1.2, label="Memoryless ($k=1$)")
     ax.set_xlabel("$Re$")
     ax.set_ylabel("Weibull shape $k$")
-    ax.set_title("(d) Calibrated PDE $k_{\\mathrm{eff}}$ vs Mukund Table 1")
+    ax.set_title("(d) Buffered-PDE $k_{\\mathrm{eff}}$ vs Mukund Table 1")
     ax.set_ylim(0, max(max(k_d), 14) * 1.1)
     ax.legend(fontsize=7.3, loc="upper left")
     ax.grid(True, alpha=0.25)
@@ -984,10 +1122,13 @@ def main():
     print("   XS22 short-band (L<=75):", cal_L["prefer_XS22"]["short_band_loglinear_L_le_75"])
     print("   Extrap tau_sat(Re) [WS26-pref]:", cal_L["prefer_WS26"]["extrapolation_tau"])
 
-    print("\n2. Testing Wu & Song (2026) post-t0 survival curves for Weibull k != 1...")
+    print("\n2. Testing Wu & Song (2026) post-t0 survival curves for Weibull k != 1 (exact event times)...")
     ws_w = test_wu_song_weibull()
     for k, v in ws_w.items():
-        print(f"   {k:11s}: r={v['r_reconstructed']:2d} tau_exp={v['tau_exp']:7.1f} k_hat={v['k_hat']:.3f} CI95={v['k_ci95_profile']} p(k=1)={v['p_val_vs_k1']:.4f}")
+        if k == "pooled_common_k":
+            print(f"   POOLED ({v['total_r']}/{v['total_Ns']}): k_hat={v['k_hat']:.3f} CI95={v['k_ci95_profile']} p(k=1)={v['p_common_k_vs_1']:.4f} | 6-dof LRT={v['global_6dof_LRT']} p={v['global_6dof_p']:.4f}")
+        else:
+            print(f"   {k:11s}: Ns={v['Ns_exact']:2d} r={v['r_exact']:2d} tau_exp={v['tau_exp']:7.1f} (pub={v['tau_pub_fig']:7.1f}, {v['tau_rel_err_pct']:+.2f}%) k_hat={v['k_hat']:.3f} CI95={v['k_ci95_profile']} p(k=1)={v['p_val_vs_k1']:.4f}")
 
     print("\n3. Comparing survival models on Mukund et al. (2025) Fig. 2(b,c)...")
     muk = analyze_mukund_survival_models()
@@ -1015,22 +1156,38 @@ def main():
     print("   Diffusion sensitivity Re=620:", pde_mc["diffusion_sensitivity_Re620"])
     print("   Accelerating shrinkage test:", pde_mc["accelerating_shrinkage_test"])
     print("   MC capped vs undamped:", pde_mc["mc_capped_vs_undamped"])
-    print("   MC convergence:", pde_mc["mc_convergence_Re640_undamped"])
+    print("   MC convergence (M):", pde_mc["mc_convergence_Re640_undamped"])
+    print("   MC convergence (dt):", pde_mc["mc_dt_convergence_Re640_undamped"])
 
-    # Compute zero-free-param Gompertz alpha comparison
+    # Compute zero-free-param Gompertz alpha comparison with dispersion-adjusted SEs
     Ls_ws = cal_L["prefer_WS26"]["S1_exp_deficit"]["Ls_eff_at_L54"]
     Ls_xs = cal_L["prefer_XS22"]["short_band_loglinear_L_le_75"]["Ls_short"]
     gomp_cmp = {}
-    for name, Re_val, g_val in [("Exp_Re600", 600, 0.140), ("Exp_Re620", 620, 0.093), ("Exp_Re630", 630, 0.047)]:
-        al_fit = muk[name]["models"]["M4_gompertz"]["alpha"]
+    for name, Re_val, g_val, g_interp in [("Exp_Re600", 600, 0.140, 0.1395), ("Exp_Re620", 620, 0.093, 0.0892), ("Exp_Re630", 630, 0.047, 0.0467)]:
+        mg = muk[name]["models"]["M4_gompertz"]
+        ss = muk[name]["step_quantum_and_shift_sensitivity"]
+        al_fit = mg["alpha"]
+        se_al_q = mg["se_alpha_quasi"]
+        al_ns = ss["at_Ns_M4_alpha"]
+        se_al_ns_q = ss["at_Ns_M4_se_alpha_quasi"]
         al_pred_xs = g_val / Ls_xs
         al_pred_ws = g_val / Ls_ws
+        Ls_val = g_val / al_fit
+        Ls_se_q = Ls_val * (se_al_q / al_fit)
+        Ls_ns = g_val / al_ns
+        Ls_ns_se_q = Ls_ns * (se_al_ns_q / al_ns)
         gomp_cmp[name] = {
             "g_abs": g_val,
+            "g_abs_linear_interp": g_interp,
             "alpha_fit_mukund": round(al_fit, 5),
+            "se_alpha_quasi": round(se_al_q, 5),
             "alpha_pred_XS22_Ls_short": round(al_pred_xs, 5),
             "alpha_pred_WS26_Ls_L54": round(al_pred_ws, 5),
-            "Ls_implied_from_g_over_alpha": round(g_val / al_fit, 2),
+            "Ls_implied_from_g_over_alpha": round(Ls_val, 2),
+            "Ls_se_quasi_from_alpha": round(Ls_se_q, 2),
+            "Ls_implied_at_Ns": round(Ls_ns, 2),
+            "Ls_se_quasi_at_Ns": round(Ls_ns_se_q, 2),
+            "Ls_implied_linear_interp_g": round(g_interp / al_fit, 2),
         }
     print("\n6. Zero-free-param Gompertz alpha = |g(Re)| / L_s check:")
     for k, v in gomp_cmp.items():
