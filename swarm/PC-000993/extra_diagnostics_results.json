@@ -1,0 +1,193 @@
+{
+  "solo_cadence_convergence": [
+    {
+      "id": "E11_slow_alfvenic_SO",
+      "r_Rs": 131.2,
+      "Ew2_1m": 32.51,
+      "Ew2_8Hz": 34.98,
+      "ES_1m": 35.86,
+      "ES_8Hz": 38.3,
+      "Etot_1m": 1223.47,
+      "Etot_8Hz": 1225.77,
+      "delta_Etot_pct": 0.19,
+      "rA_1m": 1.07,
+      "rA_8Hz": 0.966,
+      "sig_c_1m": 0.885,
+      "sig_c_8Hz": 0.971
+    },
+    {
+      "id": "E11_slow_HCS_SO",
+      "r_Rs": 124.7,
+      "Ew2_1m": 9.07,
+      "Ew2_8Hz": 9.61,
+      "ES_1m": 7.37,
+      "ES_8Hz": 7.86,
+      "Etot_1m": 847.92,
+      "Etot_8Hz": 848.35,
+      "delta_Etot_pct": 0.05,
+      "rA_1m": 0.65,
+      "rA_8Hz": 0.605,
+      "sig_c_1m": 0.86,
+      "sig_c_8Hz": 0.913
+    },
+    {
+      "id": "E19_alfvenic_slow_SO",
+      "r_Rs": 64.5,
+      "Ew2_1m": 59.03,
+      "Ew2_8Hz": 63.87,
+      "ES_1m": 59.73,
+      "ES_8Hz": 63.46,
+      "Etot_1m": 1366.34,
+      "Etot_8Hz": 1369.92,
+      "delta_Etot_pct": 0.26,
+      "rA_1m": 0.939,
+      "rA_8Hz": 0.851,
+      "sig_c_1m": 0.666,
+      "sig_c_8Hz": 0.777
+    }
+  ],
+  "step_regression": {
+    "E_step0_dak_plug": {
+      "single_powerlaw_p": 0.1849,
+      "common_slope_with_step_p": 0.0278,
+      "common_slope_se": 0.0907,
+      "common_slope_implied_14_203_pct": 7.71,
+      "step_jump_Delta_SC_pct": 38.63,
+      "step_jump_se_pct": 23.27,
+      "F_stat_step": 3.79,
+      "F_pval_step": 0.0684,
+      "psp_only_p": [
+        -0.0013,
+        0.163
+      ],
+      "solo_only_p": [
+        0.0466,
+        0.1073
+      ]
+    },
+    "E_win_dak_mean": {
+      "single_powerlaw_p": 0.1557,
+      "common_slope_with_step_p": -0.0016,
+      "common_slope_se": 0.0894,
+      "common_slope_implied_14_203_pct": -0.43,
+      "step_jump_Delta_SC_pct": 38.69,
+      "step_jump_se_pct": 22.94,
+      "F_stat_step": 3.91,
+      "F_pval_step": 0.0645,
+      "psp_only_p": [
+        -0.029,
+        0.1528
+      ],
+      "solo_only_p": [
+        0.0161,
+        0.113
+      ]
+    },
+    "E_step2_cgl_mean": {
+      "single_powerlaw_p": 0.1597,
+      "common_slope_with_step_p": 0.0031,
+      "common_slope_se": 0.0879,
+      "common_slope_implied_14_203_pct": 0.83,
+      "step_jump_Delta_SC_pct": 38.48,
+      "step_jump_se_pct": 22.53,
+      "F_stat_step": 4.0,
+      "F_pval_step": 0.0616,
+      "psp_only_p": [
+        -0.0139,
+        0.1494
+      ],
+      "solo_only_p": [
+        0.0141,
+        0.1121
+      ]
+    },
+    "E_step3_qe_mean": {
+      "single_powerlaw_p": 0.1151,
+      "common_slope_with_step_p": -0.0311,
+      "common_slope_se": 0.0825,
+      "common_slope_implied_14_203_pct": -7.98,
+      "step_jump_Delta_SC_pct": 35.52,
+      "step_jump_se_pct": 20.7,
+      "F_stat_step": 3.96,
+      "F_pval_step": 0.0629,
+      "psp_only_p": [
+        -0.0746,
+        0.135
+      ],
+      "solo_only_p": [
+        -0.003,
+        0.1086
+      ]
+    },
+    "E_step4_favre_noqe": {
+      "single_powerlaw_p": 0.2143,
+      "common_slope_with_step_p": 0.019,
+      "common_slope_se": 0.1035,
+      "common_slope_implied_14_203_pct": 5.2,
+      "step_jump_Delta_SC_pct": 50.1,
+      "step_jump_se_pct": 28.74,
+      "F_stat_step": 4.5,
+      "F_pval_step": 0.0489,
+      "psp_only_p": [
+        -0.0321,
+        0.181
+      ],
+      "solo_only_p": [
+        0.052,
+        0.1262
+      ]
+    },
+    "E_step4_favre_full": {
+      "single_powerlaw_p": 0.163,
+      "common_slope_with_step_p": -0.0188,
+      "common_slope_se": 0.0962,
+      "common_slope_implied_14_203_pct": -4.91,
+      "step_jump_Delta_SC_pct": 45.95,
+      "step_jump_se_pct": 25.98,
+      "F_stat_step": 4.51,
+      "F_pval_step": 0.0487,
+      "psp_only_p": [
+        -0.1,
+        0.1599
+      ],
+      "solo_only_p": [
+        0.0336,
+        0.1224
+      ]
+    }
+  },
+  "radial_profile_scalings": {
+    "vR_kms": {
+      "slope_r": 0.2062,
+      "se": 0.0231
+    },
+    "n_cm3": {
+      "slope_r": -2.171,
+      "se": 0.0471
+    },
+    "Tp_eV": {
+      "slope_r": -0.6138,
+      "se": 0.0377
+    },
+    "Tpar_eV": {
+      "slope_r": -0.4546,
+      "se": 0.0455
+    },
+    "Tperp_eV": {
+      "slope_r": -0.6844,
+      "se": 0.0415
+    },
+    "Te_eV": {
+      "slope_r": -0.724,
+      "se": 0.0019
+    },
+    "Fmass_1au": {
+      "slope_r": 0.0665,
+      "se": 0.0355
+    },
+    "FabsBR_1au": {
+      "slope_r": 0.1066,
+      "se": 0.0202
+    }
+  }
+}

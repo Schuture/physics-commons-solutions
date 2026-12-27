@@ -1,0 +1,266 @@
+{
+  "symbolic_identities": {
+    "identity_1_cgl_enthalpy": {
+      "status": "PASS",
+      "general_U_HR": "b_R*(P_par - P_perp)*(b_N*v_N + b_R*v_R + b_T*v_T) + v_R*(P_par/2 + 2*P_perp)",
+      "radial_flow_anisotropy_shift": "v_R*(P_par - P_perp)*(cos(theta)**2 - 1/3)",
+      "theta_0_limit": "((3/2)*P_par + P_perp)*v_R (matches Halekas+23 Eq. 1)",
+      "theta_pi2_limit": "((1/2)*P_par + 2*P_perp)*v_R",
+      "isotropic_limit": "(5/2)*P*v_R"
+    },
+    "identity_2_cgl_heating": {
+      "status": "PASS",
+      "q_par_plus_q_perp": "k_B*(T_par(r) - T_perp(r))*Derivative(B(r), r)/B(r) - k_B*T_par(r)*Derivative(n(r), r)/n(r) + k_B*Derivative(T_par(r), r)/2 + k_B*Derivative(T_perp(r), r)",
+      "isotropic_limit": "-k_B*T(r)*Derivative(n(r), r)/n(r) + 3*k_B*Derivative(T(r), r)/2"
+    },
+    "identity_3_electron_heat_flux": {
+      "status": "PASS",
+      "exact_q_coeff": "gamma_e/(gamma_e - 1) - 5/2",
+      "dakeyo_gamma_1p28_check": {
+        "gamma/(gamma-1)": 4.5714,
+        "delta_q_coeff_kBT": 2.0714,
+        "ratio_delta_q_to_ideal_enthalpy": 0.8286,
+        "ratio_delta_q_to_ambipolar": 0.4531
+      },
+      "ratio_table": {
+        "gamma_e=1.160": {
+          "gamma/(gamma-1)": 7.25,
+          "delta_q_coeff_kBT": 4.75,
+          "ratio_delta_q_to_ideal_enthalpy": 1.9,
+          "ratio_delta_q_to_ambipolar": 0.6552
+        },
+        "gamma_e=1.230": {
+          "gamma/(gamma-1)": 5.3478,
+          "delta_q_coeff_kBT": 2.8478,
+          "ratio_delta_q_to_ideal_enthalpy": 1.1391,
+          "ratio_delta_q_to_ambipolar": 0.5325
+        },
+        "gamma_e=1.250": {
+          "gamma/(gamma-1)": 5.0,
+          "delta_q_coeff_kBT": 2.5,
+          "ratio_delta_q_to_ideal_enthalpy": 1.0,
+          "ratio_delta_q_to_ambipolar": 0.5
+        },
+        "gamma_e=1.280": {
+          "gamma/(gamma-1)": 4.5714,
+          "delta_q_coeff_kBT": 2.0714,
+          "ratio_delta_q_to_ideal_enthalpy": 0.8286,
+          "ratio_delta_q_to_ambipolar": 0.4531
+        },
+        "gamma_e=1.330": {
+          "gamma/(gamma-1)": 4.0303,
+          "delta_q_coeff_kBT": 1.5303,
+          "ratio_delta_q_to_ideal_enthalpy": 0.6121,
+          "ratio_delta_q_to_ambipolar": 0.3797
+        },
+        "gamma_e=1.667": {
+          "gamma/(gamma-1)": 2.5,
+          "delta_q_coeff_kBT": 0.0,
+          "ratio_delta_q_to_ideal_enthalpy": 0.0,
+          "ratio_delta_q_to_ambipolar": 0.0
+        }
+      }
+    },
+    "identity_4_nonlinear_fluctuations": {
+      "status": "PASS",
+      "omitted_K2_reynolds": "dv_R*rho_0*(dv_N*v_0N + dv_R*v_0R + dv_T*v_0T)",
+      "omitted_K3_skewness": "dv_N**2*dv_R*rho_0/2 + dv_R**3*rho_0/2 + dv_R*dv_T**2*rho_0/2",
+      "omitted_S2_longitudinal": "(-dB_R*(B_0N*dv_N + B_0R*dv_R + B_0T*dv_T) - dB_R*(dB_N*v_0N + dB_R*v_0R + dB_T*v_0T) + dv_R*(2*B_0N*dB_N + 2*B_0R*dB_R + 2*B_0T*dB_T))/mu_0",
+      "omitted_S3_cubic": "(-dB_R*(dB_N*dv_N + dB_R*dv_R + dB_T*dv_T) + dv_R*(dB_N**2 + dB_R**2 + dB_T**2))/mu_0",
+      "parker_S0_R_sign": "B_0T**2*v_0R/mu_0 > 0 (proves Dakeyo+26 Eq. 36 minus sign is a typo vs Eq. 27)",
+      "constant_B_exact_S_R_over_rho": "-4*v_A**2*z*(v_A + v_base)*(z - 1)",
+      "constant_B_exact_K_plus_S_over_rho": "v_base**3/2 + z*(4*v_A**3 + 6*v_A**2*v_base + 3*v_A*v_base**2)",
+      "constant_B_z2_and_z3_exact_cancellation": "c2=0, c3=0 (exact linearity in z!)",
+      "constant_B_exact_minus_dakeyo_eta1": "0",
+      "constant_B_exact_minus_dakeyo_general_eta": "4*Var_z*v_A**2*(eta - 1)*(eta + 1)*(eta*v_A + v_base)",
+      "physical_corollary": "For magnetically dominated real solar wind (r_A = eta^2 < 1), exact nonlinear constant-|B| flux is STRICTLY LESS than Dakeyo truncated E_w2 by 4*vA^2*(1-r_A)*(v_base+sqrt(r_A)*vA)*Var(z)/v0R; hence large-amplitude switchback truncation CANNOT explain the +56% missing energy!"
+    },
+    "identity_5_favre_aggregation": {
+      "status": "PASS",
+      "exact_bias": "E_k_Favre - (1/2)*m*<v_R>^2 = (1/2)*m*(Var(v_R) + Cov(rho*v_R, v_R^2)/<rho*v_R>)"
+    }
+  },
+  "synthetic_benchmark": {
+    "r_Rs": [
+      14.0,
+      16.12,
+      18.55,
+      21.36,
+      24.58,
+      28.3,
+      32.57,
+      37.5,
+      43.16,
+      49.69,
+      57.2,
+      65.84,
+      75.79,
+      87.25,
+      100.43,
+      115.61,
+      133.08,
+      153.2,
+      176.35,
+      203.0
+    ],
+    "E_exact_favre_eV": [
+      2517.6216922,
+      2517.6216922,
+      2517.6216922,
+      2517.6216922,
+      2517.6216922,
+      2517.6216922,
+      2517.6216922,
+      2517.6216922,
+      2517.6216922,
+      2517.6216922,
+      2517.6216922,
+      2517.6216922,
+      2517.6216922,
+      2517.6216922,
+      2517.6216922,
+      2517.6216922,
+      2517.6216922,
+      2517.6216922,
+      2517.6216922,
+      2517.6216922
+    ],
+    "E_exact_no_qe_favre_eV": [
+      2391.43,
+      2404.7,
+      2415.14,
+      2423.74,
+      2431.12,
+      2437.65,
+      2443.5,
+      2448.79,
+      2453.62,
+      2458.07,
+      2462.17,
+      2465.96,
+      2469.48,
+      2472.75,
+      2475.79,
+      2478.61,
+      2481.24,
+      2483.68,
+      2485.96,
+      2488.09
+    ],
+    "E_dakeyo_plug_eV": [
+      2167.45,
+      2176.52,
+      2184.39,
+      2192.63,
+      2200.55,
+      2207.5,
+      2214.37,
+      2220.8,
+      2226.86,
+      2232.6,
+      2237.78,
+      2242.68,
+      2247.24,
+      2251.49,
+      2255.47,
+      2259.23,
+      2262.8,
+      2266.12,
+      2269.24,
+      2272.21
+    ],
+    "E_dakeyo_no_qe_favre_eV": [
+      2389.29,
+      2405.1,
+      2416.66,
+      2425.76,
+      2433.16,
+      2439.41,
+      2444.93,
+      2449.79,
+      2454.2,
+      2458.23,
+      2461.91,
+      2465.34,
+      2468.52,
+      2471.49,
+      2474.27,
+      2476.88,
+      2479.34,
+      2481.64,
+      2483.8,
+      2485.85
+    ],
+    "E_dakeyo_with_qe_favre_eV": [
+      2515.48,
+      2518.02,
+      2519.14,
+      2519.65,
+      2519.66,
+      2519.38,
+      2519.04,
+      2518.62,
+      2518.2,
+      2517.78,
+      2517.37,
+      2517.0,
+      2516.66,
+      2516.36,
+      2516.11,
+      2515.89,
+      2515.72,
+      2515.58,
+      2515.46,
+      2515.39
+    ],
+    "max_abs_exact_drift_rel": 6.141276101181341e-15,
+    "rel_change_14_to_203": {
+      "exact_favre": 1.8062576768180415e-16,
+      "exact_no_qe_favre": 0.040415962465462786,
+      "dakeyo_unweighted_plug_in": 0.04833167225435467,
+      "dakeyo_favre_no_qe": 0.04041364908803315,
+      "dakeyo_favre_with_qe": -3.6629025774440766e-05
+    },
+    "per_stream": {
+      "slow": {
+        "v_14_kms": 260.2,
+        "E_exact_14": 1102.1749695567944,
+        "E_dak_14": 922.6625333013203,
+        "qe_14_eV": 184.05,
+        "nl_wave_deficit_14_eV": -4.54,
+        "v_203_kms": 438.0,
+        "E_exact_203": 1102.174969556794,
+        "E_dak_203": 1051.9093219086765,
+        "qe_203_eV": 47.72,
+        "exact_rel_change": -4.1259088932978284e-16,
+        "dakeyo_rel_change": 0.14008023946188258
+      },
+      "sasw": {
+        "v_14_kms": 392.4,
+        "E_exact_14": 2843.375375964315,
+        "E_dak_14": 2750.706368022249,
+        "qe_14_eV": 89.25,
+        "nl_wave_deficit_14_eV": 3.42,
+        "v_203_kms": 729.9,
+        "E_exact_203": 2843.3753759643155,
+        "E_dak_203": 2824.2458761509997,
+        "qe_203_eV": 16.78,
+        "exact_rel_change": 1.5993222517524233e-16,
+        "dakeyo_rel_change": 0.02673477219657777
+      },
+      "fast": {
+        "v_14_kms": 558.4,
+        "E_exact_14": 5293.659174983829,
+        "E_dak_14": 5222.634118618546,
+        "qe_14_eV": 55.29,
+        "nl_wave_deficit_14_eV": 15.73,
+        "v_203_kms": 1000.8,
+        "E_exact_203": 5293.659174983829,
+        "E_dak_203": 5283.038980962578,
+        "qe_203_eV": 9.33,
+        "exact_rel_change": 0.0,
+        "dakeyo_rel_change": 0.011565976281717606
+      }
+    }
+  }
+}
