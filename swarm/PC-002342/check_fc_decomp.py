@@ -11,7 +11,7 @@ H_0^+ = G_0 + i F_0 splits <F_1 | rho | H_0^+> into:
 
 Single-core execution:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-  TMPDIR=./.tmp/PC-002342 python3 submission/PC-002342/check_fc_decomp.py
+  python3 check_fc_decomp.py
 """
 import json
 import math
