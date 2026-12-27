@@ -1,28 +1,20 @@
-"""Exact ground-truth synthetic benchmark for PC-011570.
+"""Synthetic benchmark with a specified target subspace for PC-011570.
 
-Constructs a 2D disordered triangular Hookean spring network (with bond-stiffness
-disorder sigma_k inducing Rayleigh scattering and nonlinear acoustic dispersion)
-and plants N_d mutually orthonormal, force-free & torque-free quadrupolar soft
-defect modes {|d_j>} directly in the SAME 2N-dimensional displacement space:
-
-    M(gamma_h) = Q M_0 Q + sum_j omega_{d,j}^2 |d_j><d_j|
-                 + gamma_h (P M_0 Q + Q M_0 P),
-
-where P = sum_j |d_j><d_j| and Q = I - P.
-Exact properties:
-  - Zero auxiliary coordinates: defects live in the exact same coordinate space as phonons.
-  - Exact translational invariance for all gamma_h in [0, 1] (disjoint core nodes at sep >= 2.95 in 2D; tiny 1-bond coupling max|d_i^T M0 d_j| = 0.0149 across shared perimeter bonds).
-  - At gamma_h = 0: zero hybridization (exact decoupled defects).
-  - At gamma_h = 1: exact M_0 - sum_j delta_j |d_j><d_j| (full natural hybridization,
-    analogous to destabilizing bond prestress in real structural glasses).
-  - Pure-host control (N_d = 0, sigma_k > 0): exact D_Q^{true}(omega) == 0 everywhere,
-    directly measuring false-positive bias from nonlinear dispersion and Rayleigh scattering.
+Plant force- and torque-free quadrupoles in the host displacement space:
+    M = Q M0 Q + D diag(omega_bare^2) D^T + gamma_h (P M0 Q + Q M0 P),
+where D has orthonormal columns, P = D D^T and Q = I - P.
+At gamma_h = 1, M - M0 is supported in P (including off-diagonal terms).
+With unit stiffness every nonzero S^T b with lambda != 1 then lies in P
+by construction. For an unplanted host, the bound 1/(1-sigma_k) on
+lambda can exclude selection a priori. See review_checks.py for
+wider stiffness ranges and the unit-stiffness identity.
 
 Also includes a 2x2 analytical resonant-hybridization check for bond-space A
 and a 3D FCC disordered elastic lattice check (N = 500).
 """
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import os
@@ -184,20 +176,14 @@ def plant_quadrupole_defects_2d(pos: np.ndarray, box: np.ndarray, pairs: np.ndar
     QMQ = Q_mat @ M0_d @ Q_mat
     PMQ = P_basis.T @ M0_d @ Q_mat  # (N_d, 2N)
 
-    # Compute static elastic self-energy lower bound for each defect (diagonal approx + exact check)
-    # Use a low-omega-heavy + BP-overlapping distribution of target renormalized frequencies
-    # u ~ U(0,1), mix of ~w^4 tail and resonant band in [0.25, 1.15]
+    # Target frequencies drawn using the prescribed power transform.
     u = rng.uniform(0.0, 1.0, size=N_d)
     w_target = target_w_min + (target_w_max - target_w_min) * (u ** 0.55)
 
-    # Exact Schur stability floor: evaluate smallest eigenvalue of QMQ + gamma^2 PMQ...
-    # Better: compute exact pseudo-inverse of QMQ on the subspace orthogonal to translations & P
-    # Use shift gamma_h * PMQ: find minimum diagonal omega_d^2 that keeps M(gamma_h) > 0
+    # Evaluate the Schur complement on the translation-free subspace.
     M_base = QMQ.copy()
     M_off = gamma_h * (P_basis @ PMQ + PMQ.T @ P_basis.T)
-    # Quick exact check: start from bare omega_d^2 = w_target^2 + diag_self_energy
-    # Solve (QMQ + eps*I) X = PMQ.T in the Q subspace via eigendecomp of QMQ once!
-    # Wait: compute Schur complement Sigma = PMQ (QMQ)^+ PMQ^T directly (N_d x N_d)!
+    # Sigma = PMQ (QMQ)^+ PMQ^T
     e_q, v_q = la.eigh(QMQ)
     # Keep only modes strictly in Q (exclude 2 translations + N_d defect directions)
     keep_q = e_q > 1e-10
@@ -205,10 +191,8 @@ def plant_quadrupole_defects_2d(pos: np.ndarray, box: np.ndarray, pairs: np.ndar
     Sigma = A_q.T @ (A_q / e_q[keep_q, None])  # (N_d, N_d), PSD
 
     # Choose bare frequencies: w_bare^2 = gamma_h^2 * diag(Sigma) + w_target^2
-    # Wait: check full Sigma off-diagonal positivity; inflate uniformly if min eig < 0.02
+    # Shift all squared frequencies if the Schur minimum is below 0.03.
     sig_diag = np.diag(Sigma)
-    # Also note for gamma_h=1, bare stiffness of unperturbed lattice is diag(P^T M0 P)
-    bare_lat = np.diag(P_basis.T @ M0_d @ P_basis)
     w_bare2 = (gamma_h ** 2) * sig_diag + w_target ** 2
     # Guarantee stability against off-diagonal defect-defect elastic interaction
     stab_mat = np.diag(w_bare2) - (gamma_h ** 2) * Sigma
@@ -216,8 +200,6 @@ def plant_quadrupole_defects_2d(pos: np.ndarray, box: np.ndarray, pairs: np.ndar
     if min_stab < 0.03:
         shift = 0.03 - min_stab
         w_bare2 += shift
-    # Also ensure bare stiffness does not EXCEED unperturbed lattice (so physical softening!)
-    # For gamma_h=1, bare_lat - sig_diag >= 0 strictly because M0 PSD!
     M_full = M_base + M_off + (P_basis * w_bare2[None, :]) @ P_basis.T
     # Symmetrize
     M_full = 0.5 * (M_full + M_full.T)
@@ -331,16 +313,21 @@ def auc_score(y_true_binary: np.ndarray, score: np.ndarray) -> float:
     return float((np.sum(ranks[y]) - n1 * (n1 + 1) / 2.0) / (n1 * n0))
 
 
-def run_case(dim: int, L_or_nc: int, sigma_k: float, N_d: int, gamma_h: float,
-             seed: int = 0, run_phm: bool = True, label: str = ""):
-    t0 = time.time()
+def build_case(dim, L_or_nc, sigma_k, N_d, gamma_h, seed):
+    """Build the host and plant once for either response eigensolver."""
     if dim == 2:
-        pos, box, pairs, S, k_b, M0 = build_triangular_network(L_or_nc, L_or_nc, sigma_k, seed=seed)
-        M_full, P_basis, w_bare = plant_quadrupole_defects_2d(pos, box, pairs, M0, N_d, gamma_h, seed=seed + 101)
+        pos, box, pairs, S, _, M0 = build_triangular_network(L_or_nc, L_or_nc, sigma_k, seed=seed)
+        M_full, P_basis, _ = plant_quadrupole_defects_2d(pos, box, pairs, M0, N_d, gamma_h, seed=seed + 101)
     else:
-        pos, box, pairs, S, k_b, M0 = build_fcc_network(L_or_nc, sigma_k, seed=seed)
-        M_full, P_basis, w_bare = plant_quadrupole_defects_3d(pos, box, pairs, M0, N_d, gamma_h, seed=seed + 101)
+        pos, box, pairs, S, _, M0 = build_fcc_network(L_or_nc, sigma_k, seed=seed)
+        M_full, P_basis, _ = plant_quadrupole_defects_3d(pos, box, pairs, M0, N_d, gamma_h, seed=seed + 101)
+    return pos, box, pairs, S, M_full, P_basis
 
+
+def run_case(dim: int, L_or_nc: int, sigma_k: float, N_d: int, gamma_h: float,
+             seed: int = 0, run_phm: bool = True, label: str = "", mode_table=None):
+    t0 = time.time()
+    pos, box, pairs, S, M_full, P_basis = build_case(dim, L_or_nc, sigma_k, N_d, gamma_h, seed)
     N = pos.shape[0]
     V = float(np.prod(box))
     rho = N / V
@@ -402,7 +389,17 @@ def run_case(dim: int, L_or_nc: int, sigma_k: float, N_d: int, gamma_h: float,
     cr_res = dm.cage_relative_weights(pos, box, pairs, evecs, omegas, fit_s_cub, fit_l_cub, gamma_Q=1.0)
 
     # Check also A_d at lambda_c = 1.5, 2.0, 3.0, 5.0 (captures softer/borderline defects too)
-    A_res = dm.bond_space_weights_dense(S, evals, evecs, lam_cuts=(1.5, 2.0, 3.0, 5.0, 8.0))
+    A_res = dm.bond_space_weights_dense(S, evals, evecs, lam_cuts=(1.5, 2.0, 3.0, 5.0, 8.0),
+                                        return_bases=True)
+    # Truth enters only after selection. tr(P P_d) measures subspace overlap.
+    overlap = {str(k): float(np.sum((P_basis.T @ U) ** 2))
+               for k, U in A_res["Q_d"].items()}
+    if N_d:
+        np.testing.assert_allclose(P_basis.T @ P_basis, np.eye(N_d), atol=1e-11)
+    np.testing.assert_allclose(w_true.sum(), N_d, atol=1e-9)
+    for k, rank in A_res["M_Q"].items():
+        for method in ("w_A_d", "w_A_v"):
+            np.testing.assert_allclose(A_res[method][k].sum(), rank, atol=1e-9, rtol=1e-10)
 
     # 6. PHM subspace projection
     w_phm = np.zeros_like(w_true)
@@ -477,6 +474,11 @@ def run_case(dim: int, L_or_nc: int, sigma_k: float, N_d: int, gamma_h: float,
     Av_auc = auc_score((wt_win > 0.5).astype(int), A_res["w_A_v"][3.0][wmask]) if N_d > 0 else float("nan")
     Ad_auc = auc_score((wt_win > 0.5).astype(int), A_res["w_A_d"][3.0][wmask]) if N_d > 0 else float("nan")
 
+    # Save mode-level inputs for a quick independent audit of window errors.
+    if mode_table is not None:
+        mode_table[label] = np.column_stack((
+            omegas, w_true, A_res["w_A_d"][1.5], A_res["w_A_d"][2.0],
+            A_res["w_A_v"][2.0], PR, cr_res["w_cr_nl"], pw_res["w_mf"]))
     # Save curves for the main strong-hybridization case
     curves = None
     if label == "2D_L32_sk035_g100":
@@ -492,6 +494,7 @@ def run_case(dim: int, L_or_nc: int, sigma_k: float, N_d: int, gamma_h: float,
             "D_Q_sq_adapt": dm.kde_spectrum(omegas, pw_res["w_sq_adapt"], grid, sigma_w, norm=N).tolist(),
             "D_Q_cr_nl": dm.kde_spectrum(omegas, cr_res["w_cr_nl"], grid, sigma_w, norm=N).tolist(),
             "D_Q_A_v_2": dm.kde_spectrum(omegas, A_res["w_A_v"][2.0], grid, sigma_w, norm=N).tolist(),
+            "D_Q_A_d_15": dm.kde_spectrum(omegas, A_res["w_A_d"][1.5], grid, sigma_w, norm=N).tolist(),
             "D_Q_A_d_2": dm.kde_spectrum(omegas, A_res["w_A_d"][2.0], grid, sigma_w, norm=N).tolist(),
             "D_Q_A_v_3": dm.kde_spectrum(omegas, A_res["w_A_v"][3.0], grid, sigma_w, norm=N).tolist(),
             "D_Q_A_d_3": dm.kde_spectrum(omegas, A_res["w_A_d"][3.0], grid, sigma_w, norm=N).tolist(),
@@ -508,11 +511,14 @@ def run_case(dim: int, L_or_nc: int, sigma_k: float, N_d: int, gamma_h: float,
             "lam_A_top60": A_res["lams"][:60].tolist(),
         }
 
-    # Verify exact sum rule conservation for all eigenvector-weight methods
-    max_cons_err = float(max(
-        np.max(np.abs((pw_res["w_mf"] + (1.0 - pw_res["w_mf"])) - 1.0)),
-        np.max(np.abs((A_res["w_A_v"][3.0] + (1.0 - A_res["w_A_v"][3.0])) - 1.0)),
-    ))
+    # Compute the two KDEs separately on the same grid.
+    max_cons_err = 0.0
+    for k in (1.5, 2.0):
+        w = A_res["w_A_d"][k]
+        dq = dm.kde_spectrum(omegas, w, grid, sigma_w, norm=N)
+        rest = dm.kde_spectrum(omegas, 1.0 - w, grid, sigma_w, norm=N)
+        max_cons_err = max(max_cons_err, float(np.max(np.abs(dq + rest - D_tot))))
+    assert max_cons_err < 1e-10
 
     dt = time.time() - t0
     print(f"[{label}] d={dim} N={N} sk={sigma_k} Nd={N_d} gh={gamma_h:.2f} | "
@@ -534,7 +540,8 @@ def run_case(dim: int, L_or_nc: int, sigma_k: float, N_d: int, gamma_h: float,
 
     return {
         "label": label, "dim": dim, "N": N, "rho": rho, "k_D": k_D,
-        "sigma_k": sigma_k, "N_d": N_d, "gamma_h": gamma_h,
+        "sigma_k": sigma_k, "N_d": N_d, "gamma_h": gamma_h, "seed": seed,
+        "A_lam_max": float(A_res["lams"][0]), "A_d_overlap_trace": overlap,
         "w_lo": w_lo, "w_hi": w_hi, "sigma_w": sigma_w,
         "frac_mixed": frac_mixed,
         "auc": {"pr": pr_auc, "cr": cr_auc, "mf": mf_auc, "A_v": Av_auc, "A_d": Ad_auc},
@@ -594,14 +601,12 @@ def analytical_2x2_check():
     return rows
 
 
-def main():
-    out_dir = os.path.dirname(os.path.abspath(__file__))
-    os.makedirs(os.path.join(out_dir, "data"), exist_ok=True)
-    cases = [
-        # 1. Pure-host controls (N_d = 0): measure exact false-positive bias!
+def benchmark_cases():
+    return [
+        # 1. Pure-host controls (N_d = 0): check the bounded host spectrum.
         (2, 32, 0.00, 0, 0.0, 0, False, "2D_host_sk000"),
         (2, 32, 0.35, 0, 0.0, 0, False, "2D_host_sk035"),
-        # 2. Hybridization sweep at N=1024 (32x32), strong disorder sk=0.35
+        # 2. Hybridization sweep at N=1024 (32x32), bounded disorder sk=0.35
         (2, 32, 0.35, 36, 0.00, 1, True, "2D_L32_sk035_g000"),
         (2, 32, 0.35, 36, 0.25, 1, True, "2D_L32_sk035_g025"),
         (2, 32, 0.35, 36, 0.60, 1, True, "2D_L32_sk035_g060"),
@@ -613,22 +618,43 @@ def main():
         (3, 5, 0.35, 0, 0.00, 4, False, "3D_FCC5_host_sk035"),
         (3, 5, 0.35, 16, 1.00, 4, True, "3D_FCC5_sk035_g100"),
     ]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out-dir", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "data"))
+    out_dir = parser.parse_args().out_dir
+    os.makedirs(out_dir, exist_ok=True)
     results = []
     main_curves = None
-    for args in cases:
-        res, curves = run_case(*args)
+    mode_table = {}
+    for args in benchmark_cases():
+        res, curves = run_case(*args, mode_table=mode_table)
         results.append(res)
         if curves is not None:
             main_curves = curves
 
     payload = {
+        "provenance": "Full synthetic calculation using benchmark_synthetic.py and the bond-space SVD.",
         "cases": results,
         "analytical_2x2": analytical_2x2_check(),
         "main_curves": main_curves,
+        "mode_columns": ["omega", "true", "A_d_15", "A_d_2", "A_v_2", "PR", "cr_nl", "sq_mf"],
     }
-    out_path = os.path.join(out_dir, "data", "synthetic_benchmark.json")
+    np.savez_compressed(os.path.join(out_dir, "synthetic_modes.npz"), **mode_table)
+    out_path = os.path.join(out_dir, "synthetic_benchmark.json")
     with open(out_path, "w") as f:
-        json.dump(payload, f, indent=2)
+        # JSON null denotes an undefined correlation, AUC, or relative error.
+        def clean(x):
+            if isinstance(x, dict):
+                return {k: clean(v) for k, v in x.items()}
+            if isinstance(x, list):
+                return [clean(v) for v in x]
+            if isinstance(x, float) and not math.isfinite(x):
+                return None
+            return x
+        json.dump(clean(payload), f, indent=2, allow_nan=False)
+        f.write("\n")
     print(f"Saved {out_path}")
 
 

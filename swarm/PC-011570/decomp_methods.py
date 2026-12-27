@@ -1,11 +1,11 @@
 """Shared vibrational spectrum decomposition methods for PC-011570.
 
-Implements frequency-resolved decompositions D(omega) = D_ph(omega) + D_Q(omega)
-of the original harmonic VDoS with per-mode weights w_alpha^Q in [0, 1] and
-dispersion-corrected acoustic baselines:
+Projector estimates D_Q and complementary D_rest on the original modes sum
+to the total spectrum. Interpreting D_rest as acoustic requires additional
+evidence. The comparison methods include separate acoustic subtractions:
   1. Linear Debye subtraction (legacy baseline).
   2. Nonlinear-dispersion acoustic subtraction (continuum, discrete-k, and DHO-broadened)
-     using the imposed-wave dispersion omega_{s,l}(k) [Lerner & Bouchbinder, arXiv:2605.04986].
+     from current peaks or imposed waves [Lerner & Bouchbinder, arXiv:2605.04986].
   3. Plane-wave / dynamical-structure-factor (C_{T,L}(q,omega)) weights:
      - Fixed-q_D PW projector (naive cutoff baseline)
      - Nonlinear-dispersion adaptive shell projector (w^SQ)
@@ -371,9 +371,8 @@ def sq_dispersion_from_current(omegas: np.ndarray, curr: dict, sigma_w: float = 
     """Extract acoustic dispersion omega_{s,l}^SQ(q) and linewidth Gamma_{s,l}(q) directly from
     the dynamical current correlation spectrum C_{T,L}(q, omega) via local DHO peak fitting.
 
-    Unlike imposed-wave omega_IW(k) = sqrt(f^T H^-1 f / f^T H^-2 f), which suffers severe omega^-4
-    downward bias from soft localized modes at finite q, the C_{T,L}(q, omega) peak is O(omega^0)-
-    weighted and faithfully tracks the acoustic dispersion branch even in strongly hybridized glasses.
+    This fit omits the inverse fourth moment of the imposed-wave denominator.
+    Overlapping peaks, smoothing and missing frequencies can still bias it.
     """
     qs = curr["wdata"]["shell_q"]
     if q_max is not None:
@@ -430,7 +429,7 @@ def sq_dispersion_from_current(omegas: np.ndarray, curr: dict, sigma_w: float = 
             p_pk = float(pp[ip])
             # Fit DHO shape A * (w^2 * gam) / ((w^2 - w0^2)^2 + (2*w*gam)^2) near peak (FWHM region)
             fmask = pp >= 0.35 * p_pk
-            # Keep contiguous region around ip
+            # Fit points above the height cut in the search window.
             idxs = np.where(fmask)[0]
             if len(idxs) >= 4:
                 try:
@@ -471,7 +470,9 @@ def sq_dispersion_from_current(omegas: np.ndarray, curr: dict, sigma_w: float = 
 
 def continuum_ph_dos(omega_grid: np.ndarray, dim: int, rho: float,
                      fit_s: dict, fit_l: dict, k_D: float, k_samples: int = 4000) -> np.ndarray:
-    """Compute continuum phononic VDoS (normalized so integral = d) from arbitrary monotone omega(k).
+    """Compute the continuum estimate per particle on the increasing branches.
+
+    Its full-frequency integral is d if both branches extend to k_D.
 
     Uses exact Jacobian D_{ph,lambda}(omega) = (S_{d-1} / ((2 pi)^d rho)) * k^{d-1} |dk/domega|
     evaluated up to the turning point k_turn (where domega/dk = 0) or k_D, whichever is smaller.
@@ -510,7 +511,7 @@ def discrete_ph_dos(omega_grid: np.ndarray, box: np.ndarray, N: int,
     out = np.zeros_like(omega_grid, dtype=float)
     ws_k = fit_s["fn"](qs)
     wl_k = fit_l["fn"](qs)
-    # Clamp past turning point to the maximum ascending frequency (avoids dropping zone-edge modes!)
+    # Drop modes beyond a turning point of the fitted branch.
     for arr, fit in ((ws_k, fit_s), (wl_k, fit_l)):
         k_d = np.linspace(1e-5, max(qs.max(), k_D), 2000)
         w_d = fit["fn"](k_d)
@@ -534,7 +535,7 @@ def discrete_ph_dos(omega_grid: np.ndarray, box: np.ndarray, N: int,
         else:
             gam = np.maximum(1e-6, gfn(qv))
             w = omega_grid[:, None]
-            # Exact damped harmonic oscillator spectral density convolved in quadrature with sigma_w
+            # Damped oscillator approximation with widths combined in quadrature
             geff = np.sqrt(gam[None, :] ** 2 + sigma_w ** 2)
             denom = (w * w - wv[None, :] ** 2) ** 2 + (2.0 * w * geff) ** 2
             kern = (2.0 / math.pi) * (w * w * geff) / np.maximum(denom, 1e-30)
@@ -701,7 +702,7 @@ def pw_and_matched_filter_weights(omegas: np.ndarray, curr: dict,
         denom_l = max(mult[s], 1e-12)
         C_s[s] = ((p_s[s] * sw) @ kern_w) / denom_s
         C_l[s] = ((p_l[s] * sw) @ kern_w) / denom_l
-        # Use exact Voigt-like (Gaussian sigma_w + intrinsic HWHM gamma) model matching the KDE kernel sk!
+        # Approximate the line shape by a pseudo-Voigt profile.
         # When intrinsic gamma -> 0 (pure crystal mode), model is EXACTLY the Gaussian G_{sk}(omega - w0)!
         for C_dho, w0, gam_val in ((C_s_dho, float(fit_s["fn"](qs[s])), gam_s[s]),
                                    (C_l_dho, float(fit_l["fn"](qs[s])), gam_l[s])):
@@ -842,7 +843,7 @@ def cage_relative_weights(pos: np.ndarray, box: np.ndarray, pairs: np.ndarray,
         ecr = C_node @ e
         cr_norm2[m] = float(np.sum(ecr * ecr))
 
-    # Mean squared bond distance R_c^2 and exact isotropic shell average of gamma_cr(k)
+    # Sample the isotropic shell average of gamma_cr(k).
     r_ij_list = []
     for i, j in pairs:
         dv = mic_disp(pos[j] - pos[i], box)
@@ -863,7 +864,7 @@ def cage_relative_weights(pos: np.ndarray, box: np.ndarray, pairs: np.ndarray,
     # Sample k grid up to turning point / Nyquist
     k_grid = np.linspace(0.0, 4.5, 46)
     g_grid = np.zeros_like(k_grid)
-    # Subsample up to 200 nodes for speed (exact to <0.5%)
+    # Subsample up to 200 nodes for speed.
     node_idx = np.linspace(0, N - 1, min(N, 200), dtype=int)
     for ik, k in enumerate(k_grid):
         if k == 0.0:
@@ -920,14 +921,16 @@ def cage_relative_weights(pos: np.ndarray, box: np.ndarray, pairs: np.ndarray,
 
 
 def bond_space_weights_dense(S_mat: sp.csr_matrix, evals: np.ndarray, evecs: np.ndarray,
-                             lam_cuts=(2.0, 3.0, 5.0, 8.0), mode_filter_tol: float = 1e-10):
+                             lam_cuts=(2.0, 3.0, 5.0, 8.0), mode_filter_tol: float = 1e-10,
+                             return_bases: bool = False):
     """Exact bond-space operator A = S M^{-1} S^T decomposition via SVD of B = S M^{-1/2}.
 
     By SVD: B = sum_m sqrt(lambda_m) |b_m><v_m|, so:
       - |b_m> are eigenvectors of A = B B^T = S M^{-1} S^T with eigenvalues lambda_m.
       - |v_m> are orthonormal eigenvectors of B^T B = M^{-1/2} S^T S M^{-1/2} in R^{dN}.
     Also computes the orthonormalized raw bond-dipole subspace span{S^T |b_m> : lambda_m > lambda_c}.
-    Thresholds lambda_c are expressed as multiples of the bulk/median phonon floor lambda_ph.
+    Thresholds are multiples of the median positive eigenvalue, a reference scale.
+    return_bases exposes the selected QR bases for diagnostics after selection.
     """
     mask = evals > mode_filter_tol
     lam_M = evals[mask]
@@ -939,7 +942,7 @@ def bond_space_weights_dense(S_mat: sp.csr_matrix, evals: np.ndarray, evecs: np.
     # SVD in eigenbasis of M (fast when r <= ~3000)
     U_b, svals, Vt_eig = la.svd(B_eig, full_matrices=False)
     lams = svals * svals  # descending eigenvalues of A
-    # Baseline phonon eigenvalue scale: median of eigenvalues in the continuum (25th-75th pct of nonzero)
+    # Reference scale from all numerically positive eigenvalues.
     nz = lams[lams > 1e-10]
     lam_ph = float(np.median(nz)) if len(nz) > 0 else 1.0
 
@@ -948,6 +951,7 @@ def bond_space_weights_dense(S_mat: sp.csr_matrix, evals: np.ndarray, evecs: np.
     out_v = {}
     out_d = {}
     out_counts = {}
+    bases = {}
     # Full-length array mapping back to all columns of evecs
     idx_nz = np.where(mask)[0]
     for mult in lam_cuts:
@@ -966,9 +970,12 @@ def bond_space_weights_dense(S_mat: sp.csr_matrix, evals: np.ndarray, evecs: np.
         out_v[mult] = wv
         out_d[mult] = wd
         out_counts[mult] = M_Q
+        if return_bases:
+            bases[mult] = Q_d if M_Q else np.empty((evecs.shape[0], 0))
 
     return {
         "lams": lams,
+        **({"Q_d": bases} if return_bases else {}),
         "lam_ph": lam_ph,
         "w_A_v": out_v,
         "w_A_d": out_d,
@@ -989,7 +996,8 @@ def bond_space_weights_sparse(S_mat: sp.csr_matrix, H_mat: sp.csr_matrix,
                               dim: int = 2, lam_ph_override: float = None):
     """Iterative sparse-LU Lanczos extraction of top n_top modes of A = S M^{-1} S^T.
 
-    Avoids building the dense N_b x N_b matrix A. Exact for the top n_top eigenvalues/vectors!
+    Approximate the top n_top eigenpairs without building the dense matrix A.
+    Check the lowest returned eigenvalue against the cutoff for each sample.
     """
     N_b, dN = S_mat.shape
     N = dN // dim
@@ -1010,11 +1018,11 @@ def bond_space_weights_sparse(S_mat: sp.csr_matrix, H_mat: sp.csr_matrix,
     lams = lams_raw[order]
     U_b = U_raw[:, order]
 
-    # Estimate phonon floor lambda_ph from bottom of captured modes or analytical bulk scale
+    # Use an external reference when supplied. The fallback differs from the dense median.
     if lam_ph_override is not None:
         lam_ph = float(lam_ph_override)
     else:
-        # Median of bond-space Rayleigh quotient of upper 25% of harmonic low modes (mostly phonons)
+        # Median score over the upper 30% of the available low-frequency modes
         tail_idx = max(0, int(0.7 * len(evals_low)))
         SV_tail = S_mat @ evecs_low[:, tail_idx:]
         scores = np.sum(SV_tail * SV_tail, axis=0) / np.maximum(evals_low[tail_idx:], 1e-12)

@@ -124,7 +124,8 @@
       "A_min_lam_returned": null,
       "A_min_lam_over_lam_ph": null,
       "phm_rank_mean": 27.944444444444443,
-      "disp_model_for_weights": "legacy_bvk",
+      "disp_model_for_weights": "odd_cubic",
+      "weight_model_source": "original solution, section 4.2",
       "w_win": [
         0.25,
         4.0
@@ -274,6 +275,7 @@
       "A_min_lam_over_lam_ph": null,
       "phm_rank_mean": 28.75,
       "disp_model_for_weights": "legacy_bvk",
+      "weight_model_source": "original solution, section 4.2",
       "w_win": [
         0.25,
         4.0
@@ -423,6 +425,7 @@
       "A_min_lam_over_lam_ph": null,
       "phm_rank_mean": 34.7,
       "disp_model_for_weights": "legacy_bvk",
+      "weight_model_source": "original solution, section 4.2",
       "w_win": [
         0.25,
         4.0
@@ -571,7 +574,8 @@
       "A_min_lam_returned": 0.11296032269885069,
       "A_min_lam_over_lam_ph": 4.495038706679296,
       "phm_rank_mean": 75.33333333333333,
-      "disp_model_for_weights": "legacy_bvk",
+      "disp_model_for_weights": "odd_cubic",
+      "weight_model_source": "original solution, section 4.2",
       "w_win": [
         0.25,
         1.8169715018256463
@@ -708,6 +712,7 @@
       "A_min_lam_over_lam_ph": null,
       "phm_rank_mean": null,
       "disp_model_for_weights": "legacy_bvk",
+      "weight_model_source": "original solution, section 4.2",
       "w_win": [
         0.25,
         1.8269469430141942
@@ -800,7 +805,8 @@
       "A_min_lam_returned": null,
       "A_min_lam_over_lam_ph": null,
       "phm_rank_mean": null,
-      "disp_model_for_weights": "legacy_bvk",
+      "disp_model_for_weights": "odd_cubic",
+      "weight_model_source": "original solution, section 4.2",
       "w_win": [
         0.25,
         1.0332437116128237
@@ -888,7 +894,8 @@
       "A_min_lam_returned": null,
       "A_min_lam_over_lam_ph": null,
       "phm_rank_mean": null,
-      "disp_model_for_weights": "legacy_bvk",
+      "disp_model_for_weights": "odd_cubic",
+      "weight_model_source": "original solution, section 4.2",
       "w_win": [
         0.25,
         1.062870968550541
@@ -977,6 +984,7 @@
       "A_min_lam_over_lam_ph": null,
       "phm_rank_mean": 30.833333333333332,
       "disp_model_for_weights": "legacy_bvk",
+      "weight_model_source": "original solution, section 4.2",
       "w_win": [
         0.45,
         5.5
@@ -1124,6 +1132,7 @@
       "A_min_lam_over_lam_ph": null,
       "phm_rank_mean": 30.333333333333332,
       "disp_model_for_weights": "legacy_bvk",
+      "weight_model_source": "original solution, section 4.2",
       "w_win": [
         0.45,
         5.5
@@ -1271,6 +1280,7 @@
       "A_min_lam_over_lam_ph": null,
       "phm_rank_mean": 30.833333333333332,
       "disp_model_for_weights": "legacy_bvk",
+      "weight_model_source": "original solution, section 4.2",
       "w_win": [
         0.45,
         5.5
@@ -1407,6 +1417,7 @@
       "A_min_lam_over_lam_ph": null,
       "phm_rank_mean": 47.25,
       "disp_model_for_weights": "legacy_bvk",
+      "weight_model_source": "original solution, section 4.2",
       "w_win": [
         0.45,
         5.5
@@ -1492,22 +1503,23 @@
       "mean_P": 6.742812352938401,
       "max_grms": 9.778425288348033e-13,
       "n_neg_total": 0,
-      "n_shear_unstable": 0,
+      "n_shear_unstable": null,
       "cs_el": 3.2488406273310817,
       "cl_el_raw": 9.592236671904116,
       "iw_s_c": 3.1786598290774988,
       "iw_s_xi": 10.584277465937754,
       "iw_l_c": 12.248356798529375,
       "iw_l_xi": 26.657168941677746,
-      "sq_s_odd_c": 3.1786598290774988,
-      "sq_s_odd_b": 2.333894364082453,
-      "sq_s_odd_rmse": 0.022810005897003424,
+      "sq_s_odd_c": null,
+      "sq_s_odd_b": null,
+      "sq_s_odd_rmse": null,
       "A_lam_ph_mean": null,
       "A_n_top_used": null,
       "A_min_lam_returned": null,
       "A_min_lam_over_lam_ph": null,
       "phm_rank_mean": null,
-      "disp_model_for_weights": "legacy_bvk"
+      "disp_model_for_weights": null,
+      "weight_model_source": null
     }
   }
 }

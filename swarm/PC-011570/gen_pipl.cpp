@@ -1,14 +1,15 @@
-// Fast swap-MC + FIRE/L-BFGS quench generator for 2D and 3D polydisperse IPL glasses
+// Fast swap-MC + FIRE quench generator for 2D and 3D polydisperse IPL glasses
 // Model: Lerner (2019) / Ninarello-Berthier-Coslovich (2017) swap-optimizable PIPL
 //   P(sigma) ~ sigma^-3 on [1.0, 2.22]
 //   sigma_ij = 0.5*(sigma_i + sigma_j)*(1 - eps*|sigma_i - sigma_j|), eps = 0.2
 //   u(x) = x^-10 + c0 + c2*x^2 + c4*x^4 for x = r/sigma_ij < x_c = 1.25 (C^2 smooth!)
 //   number density rho = 0.65 (2D), 0.58 (3D).
-// Outputs compact binary/text config files with exact particle positions, diameters,
-// box length, energy, pressure, affine/nonaffine moduli check, and CSR Hessian + bond matrix S!
+// Writes compact binary configurations with positions, diameters, box,
+// energy, pressure and pair data for the Python Hessian construction.
 //
-// Compile: g++ -O3 -std=c++17 -fopenmp gen_pipl.cpp -o gen_pipl
-// Run: OMP_NUM_THREADS=3 ./gen_pipl <dim> <N> <Tp> <n_cfg> <sweeps_eq> <sweeps_sep> <out_dir> [seed] [gtol]
+// Compile: g++ -O3 -std=c++17 gen_pipl.cpp -o gen_pipl
+// Run: ./gen_pipl <dim> <N> <Tp> <n_cfg> <sweeps_eq> <sweeps_sep> <out_dir> [seed] [gtol] [max_fire]
+// Create the output directory first. Independent chains ignore sweeps_sep.
 
 #include <algorithm>
 #include <array>
