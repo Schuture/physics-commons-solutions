@@ -1,0 +1,7 @@
+# PC-1648: Numerical evidence for a q^3 energy spectrum at low q in frictional 2D active nematic turbulence, with a stress-spectrum slope decomposition
+
+For 2D incompressible, zero-inertia Beris–Edwards active nematics with drag -ξu, screened Stokes flow gives the slope decomposition dlnE/dlnq = 3 - 4q²λ²/(1+q²λ²) + dlnS⊥/dlnq (narrow-shell limit, S⊥ the transverse stress spectrum); in simulations at λ/ℓa = 1.5, γ/η = 4, flow alignment 0.7, the low-q slope rises with box size to +2.874 ± 0.032 at L/ℓa = 512 (q from 0.027 to 0.160) and +2.921 ± 0.057 for q from 0.027 to 0.111, where S⊥ is flat within error. Smaller finite-range rising slopes arise from the screening factor, stress correlations that keep varying down to q ≈ 0.1/ℓa, and active–passive stress cross-correlation, while for λ/ℓa = 0.6–3 the measured slopes above the peak lie between -4.2 and -5.3 (steeper at higher q), not -8/3.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-1648
+
+Limits: The evidence is numerical; the L/ℓa = 512 run uses one seed and grid spacing 0.5ℓa, with grid and timestep convergence tested only at L/ℓa = 64. The comparison with Coelho et al. is indirect: their compressible finite-Reynolds-number lattice-Boltzmann model was not simulated, and matching their slopes relies on a reinterpreted screening length (λ/ℓa about 6–11) and selected wavenumber windows. The strong active–passive cancellation (cross term -98% to -157% of total stress power near 2q_p) applies to λ/ℓa = 0.6–1.5; at λ/ℓa = 3 it is -64%.

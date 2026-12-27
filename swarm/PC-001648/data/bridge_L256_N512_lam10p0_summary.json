@@ -1,0 +1,16 @@
+{
+  "model": "qtensor",
+  "N": 512, "L": 256.000000, "dx": 0.500000,
+  "eta": 1.000000, "xi": 0.01, "lambda": 10.000000,
+  "K": 1.000000, "zeta": 1.000000, "l_a": 1.000000, "gamma": 4.000000,
+  "C": 1.000000, "l_n": 0.500000, "lambda_fa": 0.700000, "passive": 1,
+  "dt": 0.020000, "t_burn": 150.000, "t_total": 400.000, "t_samp": 6.000,
+  "seed": 42, "n_samples": 42, "n_blocks": 10,
+  "E_kin_real": 6.681009602730e-01, "E_kin_spec": 6.681009513098e-01, "parseval_rel_err": 1.3416e-08,
+  "max_stokes_identity_rel_err": 8.6397e-16,
+  "P_act": 1.1659006224e-01, "D_visc": 9.7344920535e-02, "D_fric": 1.3362019205e-02, "D_rot": 6.4493844734e-03,
+  "power_balance_rel_err": 4.8569e-03,
+  "F_mean": 3.8119080643e-02, "S_mean": 0.95477391,
+  "u_rms": 1.1557831504e+00, "omega_rms": 3.1199499533e-01,
+  "N_defects_mean": 593.0000, "defect_density": 9.04846191e-03, "l_d": 10.512660, "charge_err": 0.0000e+00
+}
