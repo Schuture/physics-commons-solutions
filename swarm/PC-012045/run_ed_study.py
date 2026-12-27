@@ -1,22 +1,13 @@
-"""Independent ED-CDMFT cross-check and bath/temperature convergence study for PC-012045.
+"""Regenerate the original short ED runs in ed_results.json.
 
-Checks:
-  1. Single-site ED-DMFT: bath_counts (2,2) and (3,3) at U=3.7,J=0.6 and U=4.18,J=0.63.
-  2. Two-site dimer ED-CDMFT bath convergence:
-       (0,0,0,0) Hubbard-I, (1,1,1,1) Nb=4, (1,2,1,2) Nb=6, (2,1,2,1) Nb=6, (2,2,2,2) Nb=8!
-  3. Double-counting comparison in ED-dimer: dc=none vs dc=hf_bare vs dc=hf_sc!
-  4. Key points across (U, J): U=2.0, 3.0, 3.5, 3.7, 4.18, 4.5 (J/U=0.162 & cRPA 0.63),
-     plus J/U=0.22 at U=3.7 (where HF orbital shift changes sign!),
-     plus Sakakibara2024 at U=3.7, J=0.6 (none & hf_sc),
-     plus doping n_tot=2.85 (hole-doped) and n_tot=3.15 (O-vacancies),
-     plus temperature beta=50 (232 K) vs 145 (80 K) vs 300 (39 K),
-     plus full Kanamori vs density-density,
-     plus 3D I4/mmm interbilayer hopping check!
-Saves results to submission/PC-012045/ed_results.json.
+These include unconverged calculations. For the matched HF-subtracted
+comparison use run_bath_check.py. The older ED8 run is in run_ed_final.py.
 """
 import json, sys, time
 import numpy as np
-sys.path.insert(0, "submission/PC-012045")
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
 from models import model_luo2023, model_sakakibara2024
 from solvers import solve_ed_cdmft
 
@@ -81,6 +72,6 @@ if __name__ == "__main__":
     out.append(run_one("ED4 n3.15 U3.7 none", p=pL, U=3.7, J=0.6, n_tot=3.15, mode="dimer", bath_counts=(1, 1, 1, 1), beta=145.0, nk=32, dc_mode="none", max_iter=25))
     out.append(run_one("ED4 weight_pow=0 U3.7 none", p=pL, U=3.7, J=0.6, weight_pow=0.0, mode="dimer", bath_counts=(1, 1, 1, 1), beta=145.0, nk=32, dc_mode="none", max_iter=25))
 
-    with open("submission/PC-012045/ed_results.json", "w") as f:
+    with open(HERE / "ed_results.json", "w") as f:
         json.dump(out, f, indent=2)
-    print("\nSaved submission/PC-012045/ed_results.json")
+    print("\nSaved ed_results.json")

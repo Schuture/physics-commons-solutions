@@ -1,0 +1,91 @@
+{
+  "source": "bath_1212.json",
+  "D_input": 0.06985469213524642,
+  "steps": [
+    {
+      "split": false,
+      "k_states": 8,
+      "odd_states": 4,
+      "weight_cut": 0.0001,
+      "n_active": 38,
+      "gs_sector": [
+        5,
+        5,
+        0
+      ],
+      "n_imp": 2.586465514923668,
+      "residual": 0.0006817386743523506,
+      "D_after_step": 0.06984656065684791,
+      "change_vs_baseline": 0.0,
+      "max_delta_unmixed_20": 0.0
+    },
+    {
+      "split": true,
+      "k_states": 8,
+      "odd_states": 4,
+      "weight_cut": 0.0001,
+      "n_active": 38,
+      "gs_sector": [
+        5,
+        5,
+        0
+      ],
+      "n_imp": 2.5864655149237734,
+      "residual": 0.0006817386737118069,
+      "D_after_step": 0.06984656065682238,
+      "change_vs_baseline": -2.55351295663786e-14,
+      "max_delta_unmixed_20": 8.139277449962892e-13
+    },
+    {
+      "split": true,
+      "k_states": 16,
+      "odd_states": 4,
+      "weight_cut": 0.0001,
+      "n_active": 38,
+      "gs_sector": [
+        5,
+        5,
+        0
+      ],
+      "n_imp": 2.586465514923813,
+      "residual": 0.0006817386730359297,
+      "D_after_step": 0.06984656065679062,
+      "change_vs_baseline": -5.728750807065808e-14,
+      "max_delta_unmixed_20": 1.4809262044817309e-12
+    },
+    {
+      "split": true,
+      "k_states": 16,
+      "odd_states": 8,
+      "weight_cut": 0.0001,
+      "n_active": 40,
+      "gs_sector": [
+        5,
+        5,
+        0
+      ],
+      "n_imp": 2.586462541060402,
+      "residual": 0.0006797170279245805,
+      "D_after_step": 0.06984637948901928,
+      "change_vs_baseline": -1.8116782862787062e-07,
+      "max_delta_unmixed_20": 2.82751055594252e-06
+    },
+    {
+      "split": true,
+      "k_states": 16,
+      "odd_states": 8,
+      "weight_cut": 1e-06,
+      "n_active": 40,
+      "gs_sector": [
+        5,
+        5,
+        0
+      ],
+      "n_imp": 2.587497162836904,
+      "residual": 0.001495759353182966,
+      "D_after_step": 0.06990949890856601,
+      "change_vs_baseline": 6.293825171810319e-05,
+      "max_delta_unmixed_20": 0.0010291762792400082
+    }
+  ]
+}

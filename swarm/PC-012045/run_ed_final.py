@@ -1,11 +1,13 @@
-"""Final ED6 tightening + Sakakibara ED6 + ED8(2,2,2,2) M=12 bath-convergence suite.
+"""Regenerate the nine legacy checkpoints in ed_final_summary.json.
 
-Saves to submission/PC-012045/ed_final_results.json (also records Sigma(iwn) arrays
-for plotting and independent verification).
+Option --extended adds exploratory calculations in ed_final_results.json.
+The HF-subtracted matched-layout tests are in run_bath_check.py.
 """
-import gc, json, resource, sys, time
+import argparse, gc, json, resource, sys, time
 import numpy as np
-sys.path.insert(0, "submission/PC-012045")
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
 from models import model_luo2023, model_sakakibara2024
 from solvers import solve_ed_cdmft
 
@@ -46,7 +48,23 @@ def pack(label, r, dt):
     return cr
 
 
+def summary(r):
+    """Round the archived output for the original compact table."""
+    out = {k: r[k] for k in ("label", "runtime_s", "peak_rss_mb", "converged",
+                              "gamma_present", "gs_sector", "n_active")}
+    out["err"] = float(f"{r['err']:.2g}")
+    for key, digits in (("n_x", 3), ("n_z", 3), ("d_sig_z_pm_0", 3),
+                        ("eM_zp_0", 4), ("re_GM_iw0", 2)):
+        out[key] = round(r[key], digits)
+    for key, digits in (("n_imp_orb", 2), ("Z", 2), ("fit_errs", 4)):
+        out[key] = [round(x, digits) for x in r[key]]
+    return out
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--extended", action="store_true")
+    args = parser.parse_args()
     pL = model_luo2023()
     pS = model_sakakibara2024()
     out = []
@@ -60,8 +78,8 @@ if __name__ == "__main__":
         ("ED6(1212) Luo U4.18 J0.63 hf_sc",pL, 4.18, 0.63, "hf_sc", 40),
         ("ED6(1212) Sak U3.7 J0.6 none",   pS, 3.7,  0.6,  "none",  30),
         ("ED6(1212) Sak U3.7 J0.6 hf_sc",  pS, 3.7,  0.6,  "hf_sc", 30),
-        ("ED6(1212) Luo U3.7 J0.74 none",  pL, 3.7,  0.74, "none",  35),  # J/U=0.20 exact HF-free triple point!
-        ("ED6(1212) Luo U4.18 J0.836 none",pL, 4.18, 0.836,"none",  35),  # J/U=0.20 exact HF-free triple point!
+        ("ED6(1212) Luo U3.7 J0.74 none",  pL, 3.7,  0.74, "none",  35),  # J/U=0.20, zero relative HF shift
+        ("ED6(1212) Luo U4.18 J0.836 none",pL, 4.18, 0.836,"none",  35),  # J/U=0.20, zero relative HF shift
     ]:
         t0 = time.time()
         r = solve_ed_cdmft(p, U, J, mode="dimer", bath_counts=(1, 2, 1, 2), beta=145.0, nk=32, dc_mode=dc, max_iter=n_it, tol=1e-3, mix=0.45)
@@ -76,6 +94,8 @@ if __name__ == "__main__":
         ("ED6(1212) Luo U4.18 J0.63 none",  "ED8(2222) Luo U4.18 J0.63 none",  4.18, 0.63, "none"),
         ("ED6(1212) Luo U4.18 J0.63 hf_sc", "ED8(2222) Luo U4.18 J0.63 hf_sc", 4.18, 0.63, "hf_sc"),
     ]:
+        if not args.extended and len(out) == 9:
+            break
         bp6, sig6, mu6 = ed6_cache[src_label]
         bp8 = pad_bath(bp6, (2, 2, 2, 2))
         t0 = time.time()
@@ -87,11 +107,18 @@ if __name__ == "__main__":
         out.append(pack(label, r8, time.time() - t0))
         gc.collect()
 
-    # Also save ED-single(3,3) Sigma(iwn) at U=3.7, J=0.6, none for direct plotting!
+    with open(HERE / "ed_final_summary.json", "w") as f:
+        json.dump([summary(r) for r in out[:9]], f, indent=2, allow_nan=False)
+        f.write("\n")
+    if not args.extended:
+        print("Saved ed_final_summary.json")
+        sys.exit(0)
+
+    # Optional single-site check.
     t0 = time.time()
     rs = solve_ed_cdmft(pL, 3.7, 0.6, mode="single", bath_counts=(3, 3), beta=145.0, nk=32, dc_mode="none", max_iter=35, tol=5e-4)
     out.append(pack("ED-single(3,3) Luo U3.7 none", rs, time.time() - t0))
 
-    with open("submission/PC-012045/ed_final_results.json", "w") as f:
+    with open(HERE / "ed_final_results.json", "w") as f:
         json.dump(out, f, indent=2)
-    print("\nSaved submission/PC-012045/ed_final_results.json")
+    print("\nSaved ed_final_results.json")

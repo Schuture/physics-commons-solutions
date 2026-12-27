@@ -1,7 +1,6 @@
 """Exact-limit verification suite + Ryee et al. PRL 2024 benchmark test."""
-import sys, time
+import time
 import numpy as np
-sys.path.insert(0, "submission/PC-012045")
 from models import model_luo2023, bare_properties
 from solvers import solve_hf, solve_risb, solve_ed_cdmft
 
@@ -39,7 +38,7 @@ for Ut in [0.5, 1.0, 2.0, 2.8]:
     Z_exact = 1.0 - (Ut / Uc) ** 2
     print(f"  U={Ut:.2f}: Z_risb={r['Z'][0]:.8f}, Z_exact={Z_exact:.8f}, diff={abs(r['Z'][0]-Z_exact):.2e}, err={r['err']:.1e}, conv={r['converged']}")
 
-print("\n=== 4. Exact Ryee et al. PRL 2024 benchmark: U=3.7, J=0.6, Up=2.5, Luo2023, dc=none ===")
+print("\n=== 4. Ryee et al. PRL 2024 interactions with Luo hoppings: U=3.7, J=0.6, Up=2.5, Luo2023, dc=none ===")
 t0 = time.time()
 hf = solve_hf(pL, 3.7, 0.6, nk=48, beta=145.0, dc_mode="none")
 print(f"  HF          ({time.time()-t0:.2f}s): nx={hf['n_x']:.4f}, nz={hf['n_z']:.4f}, dSig_xz={hf['d_sig_xz']:.4f}, eM_zp={hf['eM_zp']:.4f}, gamma={hf['gamma_present']}")

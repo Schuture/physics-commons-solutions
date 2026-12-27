@@ -54,25 +54,9 @@ def build_kanamori_terms_ba(U: float, J: float, Up: float | None = None, kanamor
         # (U' - J) (n_{x↑} n_{z↑} + n_{x↓} n_{z↓})
         for sp_ in (0, 1):
             site_terms.append((Up - J, (x, sp_), (z, sp_), (z, sp_), (x, sp_)))
-        # -J_sf (c†_{x↑} c_{x↓} c†_{z↓} c_{z↑} + h.c.)
-        # Normal order: c†_{x↑} c_{x↓} c†_{z↓} c_{z↑} = - c†_{x↑} c†_{z↓} c_{x↓} c_{z↑} = + c†_{x↑} c†_{z↓} c_{z↑} c_{x↓}
-        # Double-check on |x↓, z↑> = c†_{x↓} c†_{z↑} |0>:
-        #   (-J) c†_{x↑} c_{x↓} c†_{z↓} c_{z↑} c†_{x↓} c†_{z↑}|0>
-        #   = (-J) c†_{x↑} c_{x↓} c†_{z↓} (-c†_{x↓})|0>
-        #   = (+J) c†_{x↑} c_{x↓} c†_{x↓} c†_{z↓}|0> = +J c†_{x↑} c†_{z↓}|0> = +J |x↑, z↓>.
-        # Check normal-ordered (+1)*c†_{x↑} c†_{z↓} c_{z↑} c_{x↓} |x↓, z↑>:
-        #   c_{x↓} c†_{x↓} c†_{z↑}|0> = c†_{z↑}|0>; c_{z↑} c†_{z↑}|0> = |0> => +1 |x↑, z↓>.
-        # Check coeff is (-J) * (+1)?? Wait! Let's check:
-        #   S_x^+ S_z^- = c†_{x↑} c_{x↓} c†_{z↓} c_{z↑} = - c†_{x↑} c†_{z↓} c_{x↓} c_{z↑} = + c†_{x↑} c†_{z↓} c_{z↑} c_{x↓}.
-        #   Wait: on |x↓, z↑>: S_x^+ S_z^- |x↓, z↑> = |x↑, z↓>, so -J S_x^+ S_z^- gives -J |x↑, z↓>!
-        #   Let's re-check the sign: c_{z↑} c†_{x↓} c†_{z↑}|0> = -c†_{x↓}|0>;
-        #   c†_{z↓} (-c†_{x↓})|0> = +c†_{x↓} c†_{z↓}|0>;
-        #   c_{x↓} (+c†_{x↓} c†_{z↓})|0> = +c†_{z↓}|0>;
-        #   c†_{x↑} c†_{z↓}|0> = +|x↑, z↓>. So c†_{x↑} c_{x↓} c†_{z↓} c_{z↑} |x↓, z↑> = +|x↑, z↓>,
-        #   and c†_{x↑} c†_{z↓} c_{z↑} c_{x↓} |x↓, z↑> = +|x↑, z↓>!
-        #   And in H_int = -J (S_x^+ S_z^- + S_x^- S_z^+), the coefficient is -J!
-        #   Double-check triplet energy: |T0> = (|x↑, z↓> + |x↓, z↑>)/sqrt(2) must have energy U' - J!
-        #   <T0| H_int |T0> = U' - J => yes, coeff is -J!
+        # Normal ordering -J S_x^+ S_z^- gives
+        # -J c†_{x↑} c†_{z↓} c_{z↑} c_{x↓}. The m=0 triplet has
+        # energy U' - J, checked by verify_ba_kanamori below.
         if Jsf != 0.0:
             site_terms.append((-Jsf, (x, 0), (z, 1), (z, 0), (x, 1)))
             site_terms.append((-Jsf, (z, 0), (x, 1), (x, 0), (z, 1)))
@@ -400,7 +384,7 @@ class SectorBasis:
                                     rows.append(rr); cols.append(cc); vals.append(vv)
             else:
                 # Mixed spin: canonical ordering gives sa=0 (up), sb=1 (dn), sc=0 (up), sd=1 (dn)!
-                # Wait: c_{a↑}† c_{b↓}† c_{c↑} c_{d↓} = - (c_{a↑}† c_{c↑}) (c_{b↓}† c_{d↓})!
+                # c_{a↑}† c_{b↓}† c_{c↑} c_{d↓} = - (c_{a↑}† c_{c↑}) (c_{b↓}† c_{d↓})!
                 # Check: moving c_{c↑} past c_{b↓}† gives a MINUS sign!
                 # Verify on |c↑, d↓> = c_{c↑}† c_{d↓}† |0>:
                 #   c_{a↑}† c_{b↓}† c_{c↑} c_{d↓} c_{c↑}† c_{d↓}†|0>
@@ -561,7 +545,7 @@ def lanczos_green_matsubara(H: sp.csr_matrix, v0: np.ndarray, E0: float, sign: i
         v = w / b
     # Evaluate continued fraction from the bottom
     # G(z) = norm2 / (z - a0 - b0^2 / (z - a1 - ...)) where z = iwn + sign*E0 if sign=+1
-    # Wait: (iwn - sign*(H - E0))^{-1} = sign * (sign*iwn + E0 - H)^{-1}
+    # (iwn - sign*(H - E0))^{-1} = sign * (sign*iwn + E0 - H)^{-1}
     z = sign * iwn + E0
     cf = np.zeros_like(iwn, dtype=np.complex128)
     for k in range(len(alphas) - 1, -1, -1):

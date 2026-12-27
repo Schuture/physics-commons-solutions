@@ -87,7 +87,7 @@ def make_kgrid_2d_irred(nk: int):
     """Irreducible wedge of the 2D square BZ [0, pi]^2 with C4v symmetry weights.
 
     Returns kx, ky, weights (summing to 1.0).
-    Uses midpoint-shifted or standard Gamma-centered grid; standard endpoint=False
+    Uses a Gamma-centered grid. Standard endpoint=False
     on [-pi, pi) folded to [0, pi] preserves M=(pi,pi), X=(pi,0), G=(0,0) exactly.
     """
     # Exact folding of uniform periodic grid of size nk (nk even) on [-pi, pi).
@@ -112,11 +112,16 @@ def make_kgrid_2d_irred(nk: int):
 
 
 def make_kgrid_3d_irred(nk: int, nkz: int):
-    """Irreducible wedge of 3D tetragonal BZ: C4v in (kx,ky), kz -> -kz symmetry."""
+    """C4v in plane, kz -> -kz paired, dimensionless kz in [-2*pi,2*pi).
+
+    At fixed kx,ky the body-centered hopping exp(i*kz/2) has period
+    4*pi. The full period keeps its on-site Fourier component zero.
+    Fold only the even (real diagonal) quantities under kz inversion.
+    """
     kx2, ky2, w2 = make_kgrid_2d_irred(nk)
     assert nkz % 2 == 0
     mz = nkz // 2
-    kz1 = np.arange(mz + 1) * (2.0 * np.pi / nkz)
+    kz1 = np.arange(mz + 1) * (4.0 * np.pi / nkz)
     wz1 = np.full(mz + 1, 2.0)
     wz1[0] = 1.0
     wz1[mz] = 1.0
@@ -162,13 +167,13 @@ def build_hk_ba_3d(p: dict, kx: np.ndarray, ky: np.ndarray, kz: np.ndarray) -> n
       H_AA = H_BB = H_A(kx,ky) + diag(0, 2*t_ibc_z*cos(kz))
       H_AB = H_AB_2d(kx,ky) + diag(4*t_ib1_x*cos(kx/2)*cos(ky/2)*exp(i*kz/2),
                                    4*t_ib1_z*cos(kx/2)*cos(ky/2)*exp(i*kz/2) + 2*t_ibc_AB_z*cos(kz))
-    Wait: in the BA basis, a complex H_AB = R + i*I transforms to:
+    In the BA basis, a complex H_AB = R + i*I transforms to:
       U^dag [[A, R+iI], [R-iI, A]] U = [[A+R, -iI], [iI, A-R]]
     Check: for U = (1/sqrt(2))[[I, I], [I, -I]]:
       (1/2) [[I, I], [I, -I]] [[A, R+iI], [R-iI, A]] [[I, I], [I, -I]]
       = [[A + R, -iI], [iI, A - R]]!
     Because I is odd under kz -> -kz, sum_k G_loc(k) remains strictly diagonal in BA!
-    Note: kz is in units where c = 1 (so kz in [-pi, pi], or primitive kz' = kz/2).
+    Here c=1 and kz covers [-2*pi,2*pi) at fixed in-plane momentum.
     """
     H2 = build_hk_ba_2d(p, kx, ky)
     H = H2.astype(np.complex128)
@@ -192,7 +197,11 @@ def build_hk_ba_3d(p: dict, kx: np.ndarray, ky: np.ndarray, kz: np.ndarray) -> n
 
 
 def bare_properties(p: dict, nk: int = 80, nkz: int = 0, n_tot: float = 3.0, beta: float = 1e6):
-    """Exact non-interacting mu, occupations, and M-point / BZ-max bonding z+ band top."""
+    """Discrete mesh mu, occupations and band maxima.
+
+    With beta>1e4 the step approximation may not give exactly n_tot on
+    a mesh with degeneracies. The matched comparison uses beta=145.
+    """
     if nkz == 0:
         kx, ky, w = make_kgrid_2d_irred(nk)
         H = build_hk_ba_2d(p, kx, ky)
@@ -252,80 +261,21 @@ def bare_properties(p: dict, nk: int = 80, nkz: int = 0, n_tot: float = 3.0, bet
 
 
 def lowdin_11orb_check(d_eps_d: float = 0.0):
-    """Analyze sensitivity of e_g crystal field ΔE_eff = eps_x^eff - eps_z^eff
-    to a d-p charge-transfer double-counting shift d_eps_d using Luo 2023 Table 2.
+    """Diagonal-p check of lowdin_dp.py at reference energy zero.
 
-    Table 2 parameters (eV):
-      t1=-1.564 (dx-px/py), t2=0.747 (dz-px/py), t3=-1.625 (dz-pz_inner),
-      t4=0.577 (px-py in-plane pp), t5=-0.487 (pz_inner-px/py), t6=1.366 (dz-pz_outer),
-      ex=-1.057, ez=-1.161, ep=-4.936, epz_in=-4.294, epz_out=-3.772.
-    Using second-order Löwdin downfolding at M=(pi,pi) (and Gamma/X) at reference energy E_ref = 0 eV
-    (Fermi level) and E_ref = -1 eV, compute d(DeltaE_eff)/d(d_eps_d).
-    Note: at M=(pi,pi), in-plane O p_x, p_y have phase factor (1 - e^{-i k_x}) = 2 (maximum!).
+    Positive shift lowers all ligand levels relative to the d levels.
+    The two inner-pz amplitudes cancel in the even dimer combination.
     """
     t1, t2, t3, t6 = -1.564, 0.747, -1.625, 1.366
-    t4, t5 = 0.577, -0.487
     ex, ez = -1.057, -1.161
-    ep, epz_in, epz_out = -4.936, -4.294, -3.772
-    # Single-layer effective self-energy from ligand downfolding at E_ref=0:
-    # Each Ni couples to 4 in-plane p orbitals (2 x, 2 y), 1 inner pz (shared -> factor 1 in bonding/antibonding),
-    # and 1 outer pz' (unshared).
-    # For bonding state (+), inner pz has phase sqrt(2)*t3 (nonzero for +, ZERO for -!).
-    # Wait: check sign convention of bilayer!
-    # In bonding (+) combination: inner pz couples to (d_Az - d_Bz)/sqrt(2) or (d_Az + d_Bz)/sqrt(2)
-    # with amplitude sqrt(2)*t3, giving t_perp_z = (sqrt(2)*t3)^2 / (2*(E - epz_in)) = t3^2 / (E - epz_in)!
-    def eval_eff(shift, E_ref=0.0):
-        # Shifting eps_d by +shift is equivalent to shifting all eps_p by -shift relative to d!
-        ep_s = ep - shift
-        epzin_s = epz_in - shift
-        epzout_s = epz_out - shift
-        # On-site (k-averaged) diagonal self-energy Sigma_dd = sum |t|^2 / (E_ref - eps_p)
-        # Note: for d_x: 4 in-plane NN O with |t1|^2 -> 4*t1^2 / (E_ref - ep_s)
-        # For d_z: 4 in-plane NN O with |t2|^2 + 1 outer pz' with t6^2 + 1 inner pz with t3^2
-        # Check t1^2 / (0 - (-4.936)) = 2.446/4.936 = 0.4956 (matches |t1x|=0.483!! Check sign: hopping is -t1^2/Delta_dp!)
-        # Check t2^2 / 4.936 = 0.1131 (matches |t1z|=0.110!!)
-        # Check t3^2 / 4.294 = 0.6149 (matches |t_perp_z|=0.635!!)
-        # Check t1*t2 / 4.936 = -0.2367 (matches |t3xz|=0.239!!)
-        sig_x = 4.0 * t1**2 / (E_ref - ep_s)
-        sig_z = 4.0 * t2**2 / (E_ref - ep_s) + t3**2 / (E_ref - epzin_s) + t6**2 / (E_ref - epzout_s)
-        t1x_eff = -(t1**2) / (E_ref - ep_s)
-        t1z_eff = -(t2**2) / (E_ref - ep_s)
-        tpz_eff = -(t3**2) / (E_ref - epzin_s)
-        t3xz_eff = -(t1 * t2) / (E_ref - ep_s)
-        # Effective crystal field eps_x^eff - eps_z^eff
-        dE_eff = (ex + sig_x) - (ez + sig_z)
-        # Effective bonding z+ energy at M=(pi,pi) (relative to bare unshifted mu=0):
-        # Note at M=(pi,pi), in-plane O p_x, p_y shift by 2*cos(pi/2)=0? No!
-        # Wait: 4*sin^2(kx/2) + 4*sin^2(ky/2) = 8 at M (constructive for d_{x^2-y^2} AND d_{z^2}?!):
-        #   d_x: 4*sin^2(kx/2) + 4*sin^2(ky/2) = 8 at M -> (ex + 8*t1^2/(E-ep))
-        #   d_z: 4*sin^2(kx/2) + 4*sin^2(ky/2) = 0 at M? No, d_{z^2} has SAME sign along +x,-x,+y,-y so cos^2!
-        #   For d_z, 4*cos^2(kx/2) + 4*cos^2(ky/2) = 8 at Gamma, 0 at M!
-        #   Wait: check t1z = -0.110 => T_z(M) = -4*t1z + ez = +0.44 + 0.409; T_z(G) = +4*t1z + ez = -0.44 + 0.409!
-        #   So d_z has +2*t1z*(cos kx + cos ky) with t1z < 0, meaning T_z(M) is HIGHER than T_z(G),
-        #   so bonding z+ is at M=(pi,pi): eps_z_eff - 4*t1z_eff + tpz_eff!
-        eM_zp_eff = (ez + 4.0 * t2**2 / (E_ref - ep_s) + t6**2 / (E_ref - epzout_s) + 2.0 * t3**2 / (E_ref - epzin_s))
-        # Wait: for bonding state at M, inner pz hybridizes as 2*t3^2/(E - epz_in), while in-plane p vanishes (cos(pi/2)=0)
-        # Wait: check signs! T_z(k) = ez + (2t2)^2*(cos^2(kx/2)+cos^2(ky/2))/(E-ep)?
-        # At kx=ky=0: cos^2=1 => 8 t2^2/(E-ep) > 0? Wait! t1z < 0 means Gamma is LOWER than M!
-        # So for in-plane O (2p_sigma), p_x sits at +a/2 with opposite lobes: H_dp = t2*(1 - e^{ikx}) -> |H|^2 = 4*t2^2*sin^2(kx/2)!
-        # Then E_z(k) = ez + 4*t2^2*(sin^2(kx/2)+sin^2(ky/2))/(E-ep) = ez + 4*t2^2/(E-ep) - 2*t2^2/(E-ep)*(cos kx + cos ky)
-        # That gives t1z = -t2^2/(E-ep) = -0.113 eV! EXACT MATCH TO TABLE 1 (-0.110 eV)!!
-        # And for inner pz: bonding d_Az + d_Bz has amplitude 0 (by odd parity of pz!), antibonding d_Az - d_Bz has amplitude sqrt(2)*t3!
-        # So antibonding shifts UP by +2*t3^2/(E-epz_in), bonding stays at 0 -> splitting 2*tpz = -2*t3^2/(E-epz_in) => tpz = -t3^2/(E-epz_in) = -0.615 eV!! EXACT MATCH (-0.635 eV)!!
-        # Therefore bonding z+ at M has ZERO inner-pz shift, 8*t2^2/(E-ep) in-plane, and t6^2/(E-epz_out) outer-pz!
-        # AND d_x^2-y^2 at M has 8*t1^2/(E-ep) in-plane!
-        eM_zp_no_shift = ez + 8.0 * t2**2 / (E_ref - ep_s) + t6**2 / (E_ref - epzout_s)
-        # Relative to d_x on-site energy (which anchors alpha/beta center):
-        eM_zp_rel_ex = eM_zp_no_shift - (ex + sig_x)
-        return dict(
-            shift=shift,
-            dE_eff=dE_eff,
-            t1x_eff=t1x_eff,
-            t1z_eff=t1z_eff,
-            tpz_eff=tpz_eff,
-            t3xz_eff=t3xz_eff,
-            eM_zp_rel_ex=eM_zp_rel_ex,
-        )
+
+    def eval_eff(shift):
+        ep, inner, outer = 4.936 + shift, 4.294 + shift, 3.772 + shift
+        sx = 4*t1**2/ep
+        sz = 4*t2**2/ep + t3**2/inner + t6**2/outer
+        return dict(shift=shift, dE_eff=(ex+sx)-(ez+sz), t1x_eff=-t1**2/ep,
+                    t1z_eff=-t2**2/ep, tpz_eff=-t3**2/inner, t3xz_eff=-t1*t2/ep,
+                    eM_zp_rel_ex=ez + 8*t2**2/ep + t6**2/outer - (ex+sx))
 
     return eval_eff(d_eps_d), eval_eff(0.0)
 

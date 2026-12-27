@@ -2,13 +2,13 @@
 
 Solvers implemented (all paramagnetic, 1 CPU core, exact mirror × C4 symmetry in BA basis):
   1. solve_hf          : Self-consistent Hartree-Fock (supports dc_mode: none, hf_bare, hf_sc).
-  2. solve_risb        : Exact T=0 Rotationally Invariant Slave-Boson (Gutzwiller)
+  2. solve_risb        : Rotationally invariant slave-boson (Gutzwiller) saddle
                          in both 'dimer' (2-site, 4 correlated + 4 bath = 8 modes/spin)
                          and 'single' (1-site, 2 correlated + 2 bath = 4 modes/spin) modes.
-                         Exact zero bath-discretization error!
+                         Ground-state embedding and Fermi-smoothed QP occupations.
   3. solve_ed_cdmft    : Finite-T Exact-Diagonalization Cluster DMFT ('dimer', Nb=0,4,6,8)
                          and single-site ED-DMFT ('single', Nb=4,6) with full Kanamori
-                         or density-density interaction and Boltzmann thermal averaging.
+                         or density-density interaction and truncated thermal averaging.
 
 All energies in eV. Total filling n_tot = 3.0 per bilayer Ni dimer (1.5 e_g / Ni).
 """
@@ -29,6 +29,7 @@ from fock import (
     SectorBasis,
     build_kanamori_terms_ba,
     _canon_terms,
+    _popcount_parity,
     lanczos_green_matsubara,
 )
 
@@ -94,7 +95,6 @@ def _eM_zp_from_sigma(p: dict, mu: float, re_sig_zp: float, nkz: int = 0) -> tup
     """
     kz_list = np.array([0.0]) if nkz == 0 else np.linspace(0.0, np.pi, max(17, nkz + 1))
     # Diagonal z+ element at M: Tz(M) + tpz + 2*t_ibc_z*cos(kz) + 2*t_ibc_AB_z*cos(kz)
-    # Wait: Tz(M) = -4*t1z + 4*t2z + ez
     Tz_M = -4.0 * p["t1z"] + 4.0 * p["t2z"] + p["ez"]
     e_kz = Tz_M + p["tpz"] + 2.0 * (p["t_ibc_z"] + p["t_ibc_AB_z"]) * np.cos(kz_list) + re_sig_zp - mu
     return float(e_kz[0]), (float(e_kz.min()), float(e_kz.max()))
@@ -181,15 +181,16 @@ def solve_risb(
     R_init: np.ndarray | None = None,
     Lam_init: np.ndarray | None = None,
     mix: float = 0.4,
+    mu_emb_init: float | None = None,
 ) -> dict:
-    """Exact Rotationally Invariant Slave-Boson (Gutzwiller) solver via root-finding.
+    """Rotationally invariant slave-boson (Gutzwiller) solver via root-finding.
 
-    Solves the exact Lanata et al. (PRX 5, 011008, 2015) saddle-point equations:
+    Solves the Lanata et al. (PRX 5, 011008, 2015) saddle-point equations:
       <Phi| d_l† f_l |Phi> = R_l * sqrt(dp_l * (1 - dp_l))
       <Phi| f_l† f_l |Phi> = 1 - dp_l
     fixing the global gauge Lam_0 = h_loc_0 (since shifting all Lam_l by c shifts
     mu by c and E_f = -Lam_c by c, leaving all physics invariant).
-    Wait: check also exact multi-orbital relation <d_l† d_l> == dp_l!
+    The embedded physical occupation can differ from the QP occupation.
     We report max|<d_l† d_l> - dp_l| explicitly as a consistency check!
 
     Note: beta=145.0 (~80 K) smoothly matches Ryee et al. / Zhou et al. 2026;
@@ -363,7 +364,7 @@ def solve_risb(
         sx0 = sz0 = 0.0
     elif dc_mode == "hf_sc":
         sx0 = sz0 = 0.0
-    mu_emb0 = mu0 + 0.5 * (sx0 + sz0)
+    mu_emb0 = mu0 + 0.5 * (sx0 + sz0) if mu_emb_init is None else mu_emb_init
 
     if mode == "dimer":
         L0 = L0 - (L0[0] - h_loc[0])
@@ -385,6 +386,11 @@ def solve_risb(
         if float(np.max(np.abs(r2))) < err:
             sol, r_final, err = sol2, r2, float(np.max(np.abs(r2)))
             converged = err < max(tol * 100.0, 1e-6)
+        else:
+            # LM left last_info at the rejected trial. Restore the chosen root.
+            r_final = residual(sol.x)
+            err = float(np.max(np.abs(r_final)))
+            converged = err < max(tol * 100.0, 1e-6)
 
     R = last_info["R"]
     Lam = last_info["Lam"]
@@ -402,11 +408,11 @@ def solve_risb(
     e_band0_max_qp = float(ev[:, 0].max() - mu)
 
     return dict(
-        solver=f"RISB-{mode}",
+        solver=f"RISB-{mode}", beta=beta,
         U=U, J=J, Up=Up, kanamori=kanamori, dc_mode=dc_mode, d_dc_xz=d_dc_xz,
         converged=converged, iters=int(sol.nfev), err=err, err_n=err_n,
         mu=float(mu),
-        R=R.tolist(), Z=Z.tolist(), Lam=Lam.tolist(),
+        R=R.tolist(), Z=Z.tolist(), Lam=Lam.tolist(), mu_emb=float(last_info["mu_emb"]),
         n_orb_ba=(2.0 * dp).tolist(),
         nd_imp_ba=(2.0 * nd_imp).tolist(),
         nf_imp_ba=(2.0 * last_info["nf_imp"]).tolist(),
@@ -524,6 +530,16 @@ def _fit_bath_orbital(iwn: np.ndarray, delta_target: np.ndarray, n_bath: int, we
     return eb, vb, float(best_res.fun)
 
 
+def _orbital_parity_indices(basis, mask):
+    """Indices of the two (-1)^N_mask subspaces in a fixed mirror sector."""
+    parity = np.empty(basis.dim, dtype=np.int8)
+    for _, _, ua, da, off in basis.blocks:
+        up = _popcount_parity(ua, mask)
+        dn = _popcount_parity(da, mask)
+        parity[off:off + len(up)*len(dn)] = (up[:, None] ^ dn).ravel()
+    return [np.flatnonzero(parity == v) for v in (0, 1)]
+
+
 def _ed_impurity_green(
     h_imp: np.ndarray,
     H_int_terms,
@@ -538,6 +554,9 @@ def _ed_impurity_green(
     max_lanczos: int = 120,
     basis_cache: dict | None = None,
     hint_cache: dict | None = None,
+    orbital_mask: int | None = None,
+    odd_states: int = 4,
+    weight_cut: float = 1.e-4,
 ):
     """Solve finite impurity cluster (n_corr + n_bath modes/spin) and return G_imp[n_corr, Nw], info."""
     M = h_imp.shape[0]
@@ -564,15 +583,14 @@ def _ed_impurity_green(
             Hi = b.build_interaction_csr(H_int_terms)
         return b, Hi
 
-    # Candidate paramagnetic sectors (nu == nd) around sector_hint (or scan all reasonable!)
-    # If sector_hint is None, scan all nu in max(0, M//2 - 2) .. min(M, M//2 + 2)
+    # Start with equal spin counts 1..M-1. Later center the search
+    # on the previous low-energy sector.
     if sector_hint is None:
         nu_list = list(range(max(0, 1), M))
     else:
         nu0 = sector_hint[0]
         nu_list = [n for n in (nu0 - 1, nu0, nu0 + 1) if 0 <= n <= M]
 
-    candidates = []  # (E, vec, nu, nd, par, basis, H_csr)
     E_min_global = 1e99
 
     # First pass: find ground-state energy across candidate paramagnetic sectors
@@ -610,9 +628,8 @@ def _ed_impurity_green(
         if use_boltzmann and len(evals) == k_states:
             max_ex_weight = max(max_ex_weight, float(np.exp(-beta * (evals[-1] - E_min_global))))
 
-    # Also check nu != nd spin-polarized doublets (|nu - nd| == 1) when ground state is odd total N!
-    # Wait: total N = 2*nu is even, and at n_tot = 3.0 on cluster + bath, even bath count gives even total N!
-    # Still check odd-N sector (nu0 ± 1, nu0) when use_boltzmann or when checking ground-state parity!
+    # From the second iteration also include odd charges adjacent to
+    # the lowest even sector, with both spin projections.
     if sector_hint is not None:
         nu_gs = max(active, key=lambda x: -x[0])[2]
         for (nu, nd) in ((nu_gs + 1, nu_gs), (nu_gs, nu_gs + 1), (nu_gs - 1, nu_gs), (nu_gs, nu_gs - 1)):
@@ -627,7 +644,7 @@ def _ed_impurity_green(
                     evals, evecs = np.linalg.eigh(H.toarray())
                     evals, evecs = evals[:min(len(evals), k_states)], evecs[:, :min(len(evals), k_states)]
                 else:
-                    k_req = min(4 if use_boltzmann else 1, b.dim - 2)
+                    k_req = min(odd_states if use_boltzmann else 1, b.dim - 2)
                     evals, evecs = spla.eigsh(H, k=k_req, which="SA", tol=1e-9, maxiter=2000)
                     idx = np.argsort(evals)
                     evals, evecs = evals[idx], evecs[:, idx]
@@ -663,8 +680,26 @@ def _ed_impurity_green(
                 H_cache_adj[key] = (b, H)
         return H_cache_adj[key]
 
+    # Optional speedup. With a diagonal bath and Kanamori interaction the
+    # number of x electrons (including x baths) changes only by even integers.
+    # Split only the resolvent, leaving the thermal-state selection unchanged.
+    projected = {}
+
+    def green(bt, Ht, v, E, sign):
+        if orbital_mask is None:
+            return lanczos_green_matsubara(Ht, v, E, sign, iwn, max_iter=max_lanczos)
+        if bt not in projected:
+            parts = _orbital_parity_indices(bt, orbital_mask)
+            blocks = [(ix, Ht[ix, :][:, ix]) for ix in parts if ix.size]
+            # Cross-block matrix elements must vanish before projection.
+            assert sum(block.count_nonzero() for ix, block in blocks) == Ht.count_nonzero()
+            projected[bt] = blocks
+        return sum(lanczos_green_matsubara(block, v[ix], E, sign, iwn,
+                                            max_iter=max_lanczos)
+                   for ix, block in projected[bt])
+
     for wt, (E, vec, nu, nd, par, b, H) in zip(weights, active):
-        if wt < 1e-4:
+        if wt < weight_cut:
             continue
         # Impurity occupation
         rdm_diag = np.real(np.diag(b.onebody_rdm_up(vec, orbs=list(range(n_corr)))))
@@ -677,13 +712,13 @@ def _ed_impurity_green(
                 bt, Ht = get_adj_H(nu + 1, nd, tpar)
                 if bt is not None and bt.dim > 0:
                     vp = b.apply_cdag_up(bt, orb, vec)
-                    G_imp[orb] += wt * lanczos_green_matsubara(Ht, vp, E, +1, iwn, max_iter=max_lanczos)
+                    G_imp[orb] += wt * green(bt, Ht, vp, E, +1)
             # Hole addition: c_{orb, up} |vec> -> (nu-1, nd, tpar)
             if nu - 1 >= 0:
                 bt, Ht = get_adj_H(nu - 1, nd, tpar)
                 if bt is not None and bt.dim > 0:
                     vh = b.apply_c_up(bt, orb, vec)
-                    G_imp[orb] += wt * lanczos_green_matsubara(Ht, vh, E, -1, iwn, max_iter=max_lanczos)
+                    G_imp[orb] += wt * green(bt, Ht, vh, E, -1)
 
     gs = min(active, key=lambda x: x[0])
     info = dict(
@@ -721,6 +756,10 @@ def solve_ed_cdmft(
     bath_init=None,
     sigma_init: np.ndarray | None = None,
     mu_init: float | None = None,
+    iteration_hook=None,
+    split_resolvent: bool = False,
+    impurity_solver=None,
+    sigma_mixer=None,
 ) -> dict:
     """Finite-T Exact-Diagonalization Cluster DMFT (mode='dimer') or single-site DMFT (mode='single').
 
@@ -776,6 +815,10 @@ def solve_ed_cdmft(
         n_hint = int(round(0.75 + 0.5 * nb_tot))
     else:
         raise ValueError(mode)
+
+    # Bit i is set when mode i belongs to an x orbital or one of its baths.
+    orbital_mask = sum(1 << i for i, o in enumerate(list(range(n_corr)) + bath_orb_map)
+                       if o % 2 == 0) if split_resolvent else None
 
     # Initialize self-energy and chemical potential
     if sigma_init is not None:
@@ -839,19 +882,9 @@ def solve_ed_cdmft(
             Sig_imp = np.array([0.5 * (Sigma[0] + Sigma[2]), 0.5 * (Sigma[1] + Sigma[3])])
             hl_imp = np.array([0.5 * (h_loc[0] + h_loc[2]) - dc_vec[0], 0.5 * (h_loc[1] + h_loc[3]) - dc_vec[1]])
 
-        # Note: include dc_vec shift inside Sigma_lat = Sigma_imp - dc_vec!
-        # Wait: Gloc was computed with Sigma = Sigma_imp - dc_vec (since we store shifted Sigma!).
-        # So G0_inv = Gloc^{-1} + Sigma_lat_imp = Gloc^{-1} + (Sigma_imp + dc_vec),
-        # and Delta = iwn + mu - hl_imp - G0_inv!
-        # Check! (iwn + mu - hl_imp - Delta - Sigma_imp)^{-1} = (G0_inv - Sigma_imp)^{-1} = (Gloc^{-1} + dc_vec)?
-        # Wait, be crystal clear and error-free:
-        #   Let bare impurity Hamiltonian contain h_loc_eff = h_loc - dc_vec.
-        #   Then G_imp^{-1} = iwn + mu - (h_loc - dc_vec) - Delta - Sigma_raw_imp.
-        #   On the lattice, Sigma_lat = Sigma_raw_imp - dc_vec!
-        #   Check: G_imp^{-1} = iwn + mu - h_loc - Delta - (Sigma_raw_imp - dc_vec) = iwn + mu - h_loc - Delta - Sigma_lat!
-        #   So G0_inv = Gloc^{-1} + Sigma_lat, and Delta = iwn + mu - h_loc - G0_inv!
-        #   (NO dc_vec inside Delta definition, and H_imp uses h_loc - dc_vec, and Sigma_lat = Sigma_raw_imp - dc_vec!)
-        #   Let's double check at U=0 with dc_vec != 0: Sigma_raw_imp = 0 => Sigma_lat = -dc_vec! EXACT!
+        # With Sigma_lat = Sigma_raw_imp - dc and h_imp = h_loc - dc,
+        # Delta = iw + mu - h_loc - Sigma_lat - Gloc^{-1}.
+        # G0_inv below is in the lattice convention.
         hl_bare = h_loc if mode == "dimer" else np.array([0.5 * (h_loc[0] + h_loc[2]), 0.5 * (h_loc[1] + h_loc[3])])
         G0_inv = 1.0 / Gl_imp + Sig_imp
         Delta_target = (iwn[None, :] + mu - hl_bare[:, None]) - G0_inv
@@ -878,12 +911,13 @@ def solve_ed_cdmft(
                 Delta_bath[o] = np.sum((vb[:, None] ** 2) / (iwn[None, :] - eb[:, None]), axis=0)
 
         # 4. Solve impurity with exact diagonalization
-        Gimp, imp_info = _ed_impurity_green(
+        impurity_fn = impurity_solver or _ed_impurity_green
+        Gimp, imp_info = impurity_fn(
             h_imp, H_int_terms, n_corr, odd_mask, iwn, beta,
             use_boltzmann=use_boltzmann, k_states=k_states,
             sector_hint=None if it == 0 else sector_hint,
             basis_cache=basis_cache,
-            hint_cache=hint_cache,
+            hint_cache=hint_cache, orbital_mask=orbital_mask,
         )
         sector_hint = imp_info["gs_sector"]
 
@@ -902,12 +936,24 @@ def solve_ed_cdmft(
 
         # Convergence metric on first 20 Matsubara frequencies
         err = float(np.max(np.abs(Sigma_new[:, :20] - Sigma[:, :20])))
-        Sigma = (1.0 - mix) * Sigma + mix * Sigma_new
+        if iteration_hook is not None:
+            # The input lattice and current impurity belong to the same unmixed step.
+            re0 = np.polyfit(iwn[:3].imag**2, Sigma[1, :3].real, 1)[1]
+            iteration_hook(dict(
+                it=it + 1, err=err, mu=float(mu), n_lat=sum(n_lat_orb),
+                n_imp=sum(imp_info["n_imp_orb"]), gs=list(sector_hint),
+                n_active=imp_info["n_active"], fit_errs=fit_errs.tolist(),
+                eM_in=_eM_zp_from_sigma(p, mu, re0, nkz)[0],
+            ))
+        if sigma_mixer is None:
+            Sigma = (1.0 - mix) * Sigma + mix * Sigma_new
+        else:
+            Sigma = sigma_mixer(Sigma, Sigma_new, mix)
         if err < tol and it >= 3:
             converged = True
             break
 
-    # Final observables (with converged mu and Sigma)
+    # Evaluate the final mixed iterate, even if the stopping test failed.
     tail_c = h_loc + np.real(Sigma[:, -1])
     mu = brentq(lambda m: _lattice_filling_from_gloc(_compute_gloc_matsubara(H0, w, m, iwn, Sigma), iwn, beta, tail_c - m) - n_tot, mu - 1.5, mu + 1.5, xtol=1e-6)
     Gloc = _compute_gloc_matsubara(H0, w, mu, iwn, Sigma)
@@ -943,7 +989,8 @@ def solve_ed_cdmft(
     GM_zp = 1.0 / (iwn + mu - e_bare_M - Sigma[1])
     A_M_w0_proxy = float(-GM_zp[0].imag / np.pi)
     re_GM_iw0 = float(GM_zp[0].real)
-    # Exact check of gamma pocket: E_z+(M, w=0) - mu > 0 AND Re G_z+(M, iw0) < 0!
+    # Legacy gamma_present is only the sign of the extrapolated diagnostic.
+    # It does not test convergence or the quality of the discrete bath.
     return dict(
         solver=f"ED-{mode}",
         U=U, J=J, Up=Up, kanamori=kanamori, dc_mode=dc_mode, d_dc_xz=d_dc_xz,

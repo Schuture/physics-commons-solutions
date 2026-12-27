@@ -1,112 +1,126 @@
-"""Generate summary figures for submission/PC-012045/solution.md."""
+"""Rebuild the three figures from the numerical tables in this directory."""
 import json
-import numpy as np
+from pathlib import Path
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
+from models import model_luo2023, build_hk_ba_2d
 
-plt.rcParams.update({"font.size": 10, "axes.grid": True, "grid.alpha": 0.25, "figure.dpi": 150})
+HERE = Path(__file__).resolve().parent
+plt.rcParams.update({"font.size": 10, "axes.grid": True, "grid.alpha": 0.19,
+                     "axes.spines.right": False, "axes.spines.top": False,
+                     "axes.axisbelow": True, "figure.dpi": 160, "legend.frameon": False,
+                     "axes.titleweight": "bold", "axes.titlepad": 12})
+BLUE, RED, GREEN, PURPLE = "#205D9B", "#BB4325", "#0C806F", "#6C4883"
+INK = "#323841"
 
-risb = json.load(open("submission/PC-012045/risb_results.json"))
-ed_f = json.load(open("submission/PC-012045/ed_sigma_curves.json"))
-ed_s = json.load(open("submission/PC-012045/ed_results.json"))
 
-# Figure 1: 2D (U, J/U) Lifshitz phase boundary comparing DC schemes & models
-fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.6), sharey=True)
-for ax, model, title in zip(axes, ["Luo2023", "Sakakibara2024"], ["Luo et al. (PRL 2023)", "Sakakibara et al. (PRL 2024, Table 1)"]):
-    styles = [("none", "o-", "#1f77b4", "dc = none (no HF sub.)"),
-              ("hf_bare", "s--", "#2ca02c", "dc = hf_bare"),
-              ("hf_sc", "^-.", "#d62728", "dc = hf_sc (pure dyn.)")]
-    for dc, fmt, col, lab in styles:
-        key = f"{model}__{dc}"
-        if key not in risb["phase_diagram"]:
-            continue
-        if "uc_bisection" in risb and key in risb["uc_bisection"]:
-            pts = [x for x in risb["uc_bisection"][key] if x.get("Uc") is not None]
-            j_pts = [x["JU"] for x in pts]
-            u_pts = [x["Uc"] for x in pts]
-        else:
-            rows = risb["phase_diagram"][key]
-            jus = sorted(set(x["JU"] for x in rows))
-            u_pts, j_pts = [], []
-            for ju in jus:
-                sub = [x for x in rows if x["JU"] == ju]
-                for a, b in zip(sub[:-1], sub[1:]):
-                    if a["eM_phys"] > 0 and b["eM_phys"] <= 0:
-                        uc = a["U"] + (b["U"] - a["U"]) * a["eM_phys"] / (a["eM_phys"] - b["eM_phys"])
-                        u_pts.append(uc); j_pts.append(ju)
-                        break
-        ax.plot(j_pts, u_pts, fmt, color=col, lw=2, ms=6, label=lab)
-    # Mark published points: Ryee 2024 (3.7, 0.6/3.7) & Zhou 2026 cRPA (4.18, 0.63/4.18; 3.85, 0.63/3.85)
-    ax.scatter([0.6/3.7], [3.7], s=90, marker="*", color="black", zorder=5, label="Ryee 2024 (U=3.7, J=0.6)")
-    ax.scatter([0.63/4.18, 0.63/3.85], [4.18, 3.85], s=65, marker="D", color="purple", zorder=5, label="Zhou 2026 cRPA (30–90 GPa)")
-    ax.axvline(0.20, color="gray", ls=":", lw=1.2, label="J/U = 0.20 (HF shift = 0)")
-    ax.set_xlabel("Hund's ratio J / U")
-    ax.set_title(title)
-    ax.set_xlim(0.04, 0.26)
-    ax.set_ylim(2.0, 5.5)
-    if model == "Luo2023":
-        ax.set_ylabel(r"Critical $U_c^\gamma$ (eV)  [above: $\gamma$ absent, below: $\gamma$ present]")
-    ax.legend(fontsize=7.5, loc="upper left" if model == "Sakakibara2024" else "lower right")
-fig.tight_layout()
-fig.savefig("submission/PC-012045/fig1_phase_diagram.png")
-plt.close(fig)
+def read(name):
+    return json.loads((HERE / name).read_text())
 
-# Figure 2: Self-energy Re Sigma_l(iwn) from ED6(1212) at U=3.7, J=0.6 (dc=none vs hf_sc vs single-site)
-fig, axes = plt.subplots(1, 3, figsize=(13.0, 4.0), sharey=False)
-pick = [
-    ("ED-single(3,3) Luo U3.7 none", "Single-site ED(3,3), dc=none\n(γ present)"),
-    ("ED6(1212) Luo U3.7 J0.6 none", "Dimer ED6(1,2,1,2), dc=none\n(γ absent)"),
-    ("ED6(1212) Luo U3.7 J0.6 hf_sc", "Dimer ED6(1,2,1,2), dc=hf_sc\n(γ present)"),
-]
-by_lab = {x["label"]: x for x in ed_f}
-for ax, (lab, ttl) in zip(axes, pick):
-    d = by_lab[lab]
-    wn = np.array(d["wn_30"])
-    rs = np.array(d["re_sig_30"])
-    for o, nm, col, mk in [(0, "x+", "#1f77b4", "o"), (1, "z+", "#2ca02c", "s"), (2, "x-", "#17becf", "^"), (3, "z-", "#d62728", "v")]:
-        ax.plot(wn, rs[o], f"{mk}-", color=col, ms=3.5, lw=1.4, label=nm)
-    ax.set_xlabel(r"Matsubara frequency $\omega_n$ (eV)")
-    ax.set_title(ttl)
-    if ax is axes[0]:
-        ax.set_ylabel(r"$\mathrm{Re}\,\Sigma_l(i\omega_n)$ (eV)")
-    ax.legend(fontsize=8)
-fig.tight_layout()
-fig.savefig("submission/PC-012045/fig2_self_energy.png")
-plt.close(fig)
 
-# Figure 3: Pressure trajectory (14.1 -> 90 GPa) & 3D I4/mmm interbilayer window
-fig, axes = plt.subplots(1, 2, figsize=(11.0, 4.2))
-ax = axes[0]
-for dc, col, mk, lab in [("none", "#1f77b4", "o", "Dimer RISB, dc=none"), ("hf_sc", "#d62728", "s", "Dimer RISB, dc=hf_sc")]:
-    sub = [x for x in risb["pressure_trajectory"] if x["dc"] == dc]
-    ax.plot([x["P"] for x in sub], [x["dimer_eM"] for x in sub], f"{mk}-", color=col, lw=2, label=lab)
-sub0 = [x for x in risb["pressure_trajectory"] if x["dc"] == "none"]
-ax.plot([x["P"] for x in sub0], [x["single_eM"] for x in sub0], "k--", lw=1.5, label="Single-site RISB, dc=none")
-ax.axhline(0.0, color="gray", ls=":", lw=1.2)
-ax.set_xlabel("Pressure P (GPa)")
-ax.set_ylabel(r"$E_{z_+}^{\mathrm{phys}}(M) - \mu$ (eV)")
-ax.set_title("cRPA pressure trajectory (Zhou et al. 2026 U(P), J=0.63 eV)")
-ax.legend(fontsize=8)
+def save(fig, name):
+    fig.savefig(HERE / name, bbox_inches="tight", pad_inches=.14)
+    plt.close(fig)
 
-ax = axes[1]
-# Doping sweep
-for U, dc, fmt, col, lab in [
-    (3.7, "none", "o-", "#1f77b4", "U=3.7, dc=none"),
-    (3.7, "hf_sc", "s--", "#d62728", "U=3.7, dc=hf_sc"),
-    (4.18, "none", "^-", "#17becf", "U=4.18, dc=none"),
-    (4.18, "hf_sc", "v--", "#ff7f0e", "U=4.18, dc=hf_sc"),
-]:
-    sub = [x for x in risb["doping_sweep"] if x["U"] == U and x["dc"] == dc]
-    ax.plot([x["n_tot"] - 3.0 for x in sub], [x["eM_phys"] for x in sub], fmt, color=col, lw=1.8, ms=4.5, label=lab)
-ax.axhline(0.0, color="gray", ls=":", lw=1.2)
-ax.axvline(0.0, color="gray", ls=":", lw=1.0)
-ax.set_xlabel(r"Doping $\delta = n - 3.0$ (e$^-$/dimer; $>0$: O-vac., $<0$: Sr)")
-ax.set_ylabel(r"$E_{z_+}^{\mathrm{phys}}(M) - \mu$ (eV)")
-ax.set_title("Doping / oxygen-vacancy sensitivity (Luo 2023)")
-ax.legend(fontsize=8)
-fig.tight_layout()
-fig.savefig("submission/PC-012045/fig3_pressure_doping.png")
-plt.close(fig)
 
-print("Generated fig1_phase_diagram.png, fig2_self_energy.png, fig3_pressure_doping.png")
+def grid(risb):
+    fig, axes = plt.subplots(1, 2, figsize=(11.0, 4.2), sharey=True, layout='constrained')
+    for ax, model, title in zip(axes, ['Luo2023','Sakakibara2024'],
+                                ['L   Luo bilayer','S   Sakakibara Table 1 only']):
+        for dc, color, mark, label, dx in [
+                ('none', BLUE, 'o', 'No subtraction', -.0025),
+                ('hf_bare', GREEN, 's', 'HF at bare density', 0),
+                ('hf_sc', RED, '^', 'Self-consistent HF', .0025)]:
+            rows = risb['phase_diagram'].get(model+'__'+dc, [])
+            if not rows:
+                continue
+            ax.plot([], [], marker=mark, color=color, label=label, lw=0)
+            for ju in sorted(set(row['JU'] for row in rows)):
+                points = [r for r in rows if r['JU']==ju]
+                for a,b in zip(points, points[1:]):
+                    if a['eM_phys'] > 0 >= b['eM_phys']:
+                        ax.vlines(ju+dx, a['U'], b['U'], lw=2, color=color)
+                        ax.scatter([ju+dx], [a['U']], marker=mark, s=26,
+                                   facecolor='white', edgecolor=color, zorder=3)
+                        ax.scatter([ju+dx], [b['U']], marker=mark, s=26,
+                                   color=color, zorder=3)
+        ax.axvline(.20, color=INK, ls=':', lw=.9)
+        ax.set(xlabel="Hund ratio  $J/U$", title=title, xlim=(.038, .262), ylim=(1.8, 5.75))
+        ax.legend(fontsize=8.5, loc='upper left')
+    axes[0].set_ylabel("Sampled interaction  $U$  (eV)")
+    save(fig, 'fig1_phase_diagram.png')
+
+
+def baths():
+    fig, (ax, dens) = plt.subplots(1, 2, figsize=(10.2, 4.0),
+                                   width_ratios=[1.5, 1], layout='constrained')
+    ax.axhline(0., color=INK, lw=1)
+    dens.axvline(3., color=INK, lw=1.1, ls='--')
+    m = np.array([np.pi])
+    h = build_hk_ba_2d(model_luo2023(), m, m)[0,1,1]
+    labs = []
+    for i, (layout, color, marker) in enumerate(
+            [('1111', GREEN, 's'), ('1212', BLUE, 'o'), ('2121', RED, '^')]):
+        d = read(f'bath_{layout}.json')
+        lab = '(' + ','.join(layout) + ')'
+        labs.append(lab)
+        freq = np.pi*(1+2*np.arange(9))/d['beta']
+        y = h + np.asarray(d['sigma_re'])[1, :len(freq)] - d['mu']
+        ax.plot(freq, y, marker+'-', ms=4.5, color=color, label=lab)
+        ax.scatter(0, d['eM_zp_0'], s=40, facecolor="white", edgecolor=color,
+                   marker=marker, linewidth=1.5, zorder=3)
+        dens.hlines(i, d['n_imp'], 3., color=color, lw=2)
+        dens.scatter(d['n_imp'], i, color=color, marker=marker, s=58)
+        dens.text(d['n_imp'], i+.14, f"{d['n_imp']:.3f}", ha='center', va='bottom', color=color)
+    ax.set(xlabel=r"Matsubara frequency  $\omega_n$  (eV)",
+           ylabel=r"$T_z^+(M)+\mathrm{Re}\,\Sigma_{z_+}^{\mathrm{lat}}(i\omega_n)-\mu$  (eV)",
+           title="HF subtraction with different baths", xlim=(-.017,.39))
+    ax.legend(fontsize=8.6, ncol=3, loc='upper center', handlelength=1, columnspacing=1.)
+    lo, hi = ax.get_ylim()
+    ax.set_ylim(lo-.007, hi+.038)
+    dens.set(yticks=range(3), yticklabels=labs, ylim=(-.5,2.65), xlim=(2.4,3.06),
+             xlabel='Electrons on the impurity', title="Filling against lattice target")
+    dens.text(2.988, 2.4, '3', ha='right', color=INK)
+    save(fig, 'fig2_self_energy.png')
+
+
+def paths(risb):
+    fig, (path, dop) = plt.subplots(1, 2, figsize=(11.0, 4.2), layout='constrained')
+    for ax in [path, dop]:
+        ax.axhline(0., color=INK, lw=1)
+        ax.set_ylabel(r"$D_M$  (eV)")
+    for dc, col, fmt, label in [('none', BLUE, 'o-', 'Dimer, no subtraction'),
+                                ('hf_sc', RED, 's--', 'Dimer, self-consistent HF'),
+                                ('none', INK, '^:', 'Single site, no subtraction')]:
+        series = [x for x in risb["pressure_trajectory"] if x['dc']==dc]
+        key = 'single_eM' if label.startswith('Single') else 'dimer_eM'
+        path.plot([x["hop_scale"] for x in series], [x[key] for x in series],
+                  fmt, color=col, lw=1.7, label=label, ms=4.5)
+    path.set(xlabel="Assumed hopping scale", title="Illustrative path in hopping and U",
+             xticks=[x["hop_scale"] for x in series], ylim=(-.18,.22))
+    for u, dc, fmt, col, label in [
+            (3.7, 'none', 'o-', BLUE, '3.70, 0.60   none'),
+            (3.7, 'hf_sc', 's--', RED, '3.70, 0.60   HF'),
+            (4.18, 'none', '^-', GREEN, '4.18, 0.63   none'),
+            (4.18, 'hf_sc', 'v--', PURPLE, '4.18, 0.63   HF')]:
+        series = [x for x in risb["doping_sweep"] if x["U"]==u and x["dc"]==dc]
+        assert all(x['converged'] for x in series)
+        dop.plot([x["delta"] for x in series], [x["eM_phys"] for x in series],
+                 fmt, color=col, lw=1.7, ms=4.5, label=label)
+    dop.axvline(0., color=INK, ls=':', lw=1.)
+    dop.set(xlabel=r"Filling change  $n-3$  (electrons per dimer)", title="Filling sensitivity in L")
+    path.legend(fontsize=8, loc='lower right')
+    dop.legend(fontsize=8, loc='lower left', ncol=2, title='U, J  (eV)', title_fontsize=8,
+               frameon=True, framealpha=1., facecolor='white', edgecolor='none')
+    dop.set_ylim(min(dop.get_ylim()[0]-.12, -.31), dop.get_ylim()[1]+.01)
+    save(fig, 'fig3_pressure_doping.png')
+
+
+if __name__ == '__main__':
+    data = read('risb_results.json')
+    grid(data)
+    paths(data)
+    baths()

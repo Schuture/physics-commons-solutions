@@ -1,7 +1,9 @@
-"""Fast script (~6-7 min) to record Re Sigma_l(iwn) for Fig. 2 and check incremental JSON saving."""
+"""Regenerate the original short self-energy series (ed_sigma_curves.json)."""
 import json, sys, time
 import numpy as np
-sys.path.insert(0, "submission/PC-012045")
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
 from models import model_luo2023
 from solvers import solve_ed_cdmft
 
@@ -22,6 +24,6 @@ for label, mode, bc, dc, nit in [
     cr["re_sig_30"] = np.real(r["_Sigma"][:, :30]).tolist()
     cr["im_sig_30"] = np.imag(r["_Sigma"][:, :30]).tolist()
     out.append(cr)
-    json.dump(out, open("submission/PC-012045/ed_sigma_curves.json", "w"), indent=2)
+    json.dump(out, open(HERE / "ed_sigma_curves.json", "w"), indent=2)
     print(f"[{label}] ({dt:.1f}s) ok={r['converged']} err={r['err']:.1e} eM0={r['eM_zp_0']:+.4f} gam={r['gamma_present']}")
     sys.stdout.flush()

@@ -1,232 +1,271 @@
-# Normal-state $\gamma$ hole pocket in pressurized bulk $\mathrm{La}_3\mathrm{Ni}_2\mathrm{O}_7$ (PC-012045)
+# PC-012045 · Does the bonding band make a γ pocket under pressure?
 
-## Summary and Verdict
+**Partial result.** The sign at the zone corner depends on the model and on how the orbital energies are treated. For the two-dimensional Luo bilayer at three electrons per dimer, $U=3.7$ eV and $J=0.6$ eV, the paramagnetic two-site rotationally invariant slave-boson (RISB) calculation places the bonding maximum **below** the Fermi level without subtraction and **above** it with self-consistent Hartree–Fock (HF) subtraction. On a common $96\times96$ mesh the zero-frequency crossing diagnostics are $-0.03547$ and $+0.09515$ eV. The corresponding quasiparticle maxima are $-0.02561$ and $+0.06529$ eV. Keeping only the parameters listed in Sakakibara et al.'s Table 1 gives a negative diagnostic even with subtraction.
 
-**Verdict: `partial`.**
+**The $+0.070$ eV cluster-DMFT estimate with HF subtraction is indicative only. It does not independently confirm that γ is present.** The four-bath estimate was $-0.121$ eV, and the positive six-bath run has about 2.59 electrons on the impurity against a lattice target of 3. With the same stopping criterion, changing the six-bath allocation changes the sign from $+0.06985$ to $-0.09649$ eV. An eight-bath test gives $+0.06778$ eV in a single-state approximation that omits thermally relevant states (section 4). These calculations leave the crossing in the real pressurized bulk crystal open.
 
-We do **not** claim an unconditional resolution for real pressurized bulk $\mathrm{La}_3\mathrm{Ni}_2\mathrm{O}_7$, because direct bulk high-pressure momentum-resolved probes (ARPES or quantum oscillations) are unavailable and full charge-self-consistent five-orbital+$p$ DFT+CDMFT / $GW$+CDMFT with dynamical $U(\omega)$ and in-plane nonlocal correlations lies beyond a single-core computation.
+## 1. What is being tested?
 
-Within the canonical downfolded bilayer two-orbital ($e_g$) Wannier Hubbard models of pressurized bulk $\mathrm{La}_3\mathrm{Ni}_2\mathrm{O}_7$ ($P \approx 29.5\text{ GPa}$, $n = 3.0$ electrons per Ni dimer), however, we obtain a **controlled, cross-validated, quantitative map** of the $\gamma$-pocket Lifshitz transition using three independent paramagnetic solvers—self-consistent Hartree-Fock (HF), zero-bath-error two-site bilayer Rotationally Invariant Slave-Boson / Gutzwiller (RISB-dimer and RISB-single), and finite-temperature Exact-Diagonalization Cluster DMFT (ED-CDMFT up to $N_b=8$ bath orbitals, $M=12$ modes/spin, and single-site ED-DMFT up to $N_b=6$):
+### 1.1 Bilayer and interaction
 
-1. **Resolution of the single-site DMFT vs. dimer CDMFT contradiction:** Enforcing a site-local self-energy ($\Sigma_{z_+} = \Sigma_{z_-}$, as in single-site DFT+DMFT) keeps the $\gamma$ pocket **present** across all tested $U \in [0, 5.0]\text{ eV}$ ($n_z \approx 0.83\text{–}0.85$, $E_{z_+}(M)-\mu \approx +0.15\text{–}0.17\text{ eV}$). Allowing an interlayer self-energy ($\Sigma_{z_-} \neq \Sigma_{z_+}$) drives a sharp, positive-feedback Lifshitz transition (continuous in `Sakakibara2024` Table-1 model and in `Luo2023` for $J/U \le 0.125$ [`jump <= 0.0007 eV`], but **weakly first-order with a narrow bistability/coexistence window** in `Luo2023` for $J/U \ge 0.15$ [`jump = 0.026–0.129 eV`]) that suppresses $\gamma$ below $E_F$ once $U > U_c^\gamma(J/U, \Delta_{\mathrm{dc}}, t_{ij})$.
-2. **Double-counting synergy and exact $J/U = 0.20$ triple point:** For the Kanamori interaction ($U' = U - 2J$), the static HF orbital shift is
-   $$\Sigma_x^{\mathrm{HF}} - \Sigma_z^{\mathrm{HF}} = \frac{U - 5J}{2}(n_z - n_x),$$
-   which **vanishes identically at $J/U = 0.20$**. At $J/U = 0.20$ in Luo et al. (2023), all three double-counting schemes (`none`, `hf_bare`, `hf_sc`) give identical equations and coincide to five decimal places on any fixed branch in RISB-dimer, yielding a **DC-invariant pure dynamical Lifshitz transition** at $U_c^\gamma \approx 3.85\text{–}3.88\text{ eV}$ at $n_k=40$ (narrow coexistence window $U \in [3.77, 3.90]\text{ eV}$: cold-start bisection gives $3.848$ for `none` and $3.877$ for `hf_bare`/`hf_sc`; weak-seed upper spinodal $3.903$; $n_k=96$ bisection $3.773\text{ eV}$, jump $0.058\text{ eV}$ — confirmed independently in `ED6(1,2,1,2)`: $+0.0029\text{ eV}$ at $U=3.70, J=0.74$ and $-0.0864\text{ eV}$ at $U=4.18, J=0.836$, bracketing $U_c^\gamma \approx 3.72\text{ eV}$). For realistic cRPA Hund's ratios $J/U \approx 0.15\text{–}0.162 < 0.20$, **static HF polarization alone** leaves $\gamma$ intact ($E_M = +0.117\text{ eV}$ at $U=3.7, J=0.6$), and **pure dynamical interlayer correlations alone** (`dc = hf_sc`) also leave $\gamma$ intact in Luo et al. (2023) ($+0.093\text{ eV}$ in RISB-dimer, $+0.070\text{ eV}$ in `ED6(1,2,1,2)`). Only their **nonlinear positive-feedback synergy** (`dc = none`: HF shifts $n_z$ upward by $\sim 0.036$, triggering a $2.5\times$ amplification of $\Delta\Sigma_{z_\pm}$ from $0.42$ to $1.04\text{ eV}$ in RISB and from $0.85$ to $1.72\text{ eV}$ in `ED6`) collapses $\gamma$ below $E_F$ at $U=3.7, J=0.6$ (`RISB`: $-0.035\text{ eV}$; `ED6`: $-0.060\text{ eV}$; `ED8`: $-0.086\text{ eV}$ [`err=6.6e-3`, `use_boltzmann=False`]) and $U=4.18, J=0.63$ (`RISB`: $-0.129\text{ eV}$; `ED6`: $-0.151\text{ eV}$). Moreover, subtracting HF double counting **reverses the sign of $dU_c^\gamma/d(J/U)$** (from positive under `none` to negative under `hf_sc`).
-3. **Hyper-sensitivity to small hoppings ($t_2^x$, $t_4^{xz}$):** Truncating Luo et al. (2023) to nearest-neighbor hoppings (as in the Table-1-truncated model of Sakakibara et al. 2024; Table 1 lists "Important parameter values" from RESPACK and its full Wannier fit may contain unlisted longer-range hoppings) leaves the bare $M$-point energy within $17\text{ meV}$ ($+0.145$ vs $+0.161\text{ eV}$) yet raises bare $n_z$ by $\approx 0.02\text{–}0.024$, pushing $U_c^\gamma$ down by $\sim 1.1\text{–}2.1\text{ eV}$ so that $\gamma$ disappears **even with full `dc = hf_sc` subtraction** (Table-1-truncated `Sakakibara2024` at $U=3.7, J=0.6$: $-0.071\text{ eV}$ in RISB-dimer; `ED6(1,2,1,2)` gives $-0.156\text{ eV}$ with the caveat that `ED6 Sak hf_sc` is **unconverged**, `err=0.039`, doublet GS `[4,5,1]`, `fit_errs[0]=0.37`, `n_imp` sum `2.31` vs `3.00`, and `ED6 Sak none` gives $-0.375\text{ eV}$ with `err=0.0016`, `[4,5,1]`). Ablation ($n_k=40$) identifies $t_2^x$ ($-183\text{ meV}$ shift in `hf_sc`) and $t_4^{xz}$ ($-120\text{ meV}$ shift) as the dominant levers.
-4. **Pressure revival (14.1–90 GPa):** Along an illustrative hydrostatic trajectory spanning the cRPA endpoints reported in Zhou et al. (`arXiv:2608.02261`: $U_{d_{z^2}} \approx 4.18\text{ eV}$ at $30\text{–}60\text{ GPa}$, $3.85\text{ eV}$ at $90\text{ GPa}$, $J_H \approx 0.63\text{ eV}$; intermediate values $3.95, 4.15, 4.00\text{ eV}$ and uniform `hop_scale` $0.96 \to 1.15$ are illustrative interpolations), `dc = none` dimer RISB finds $\gamma$ **absent** across superconducting pressures $14.1\text{–}45\text{ GPa}$ ($-0.129$ to $-0.087\text{ eV}$) and **reviving** above $\sim 55\text{–}60\text{ GPa}$ ($+0.026\text{ eV}$ at $60\text{ GPa}$, $+0.102\text{ eV}$ at $90\text{ GPa}$) as $U/W$ drops—bridging Ryee et al. (2024) at $29.5\text{ GPa}$ and Zhou et al. (2026) at higher pressure. With `dc = hf_sc`, $\gamma$ stays present across $14.1\text{–}90\text{ GPa}$.
-5. **3D $I4/mmm$ interbilayer hopping and doping pinning:** By body-centered tetragonal $I4/mmm$ symmetry, the leading interbilayer hopping $t_{\mathrm{ib},1}^z$ between adjacent bilayers at $(\pm a/2, \pm a/2, \pm c/2)$ carries form factor $4\cos(k_x/2)\cos(k_y/2)e^{\pm i k_z c/2}$, which **vanishes identically at $M = (\pi, \pi)$**. Its only effect on $E_{z_+}(M)-\mu$ is an indirect $\mu$ shift of $-4$ to $-8\text{ meV}$ (for $t_{\mathrm{ib},1}^z = 0.02\text{–}0.04\text{ eV}$). Only a direct vertical $t_{\mathrm{ib},c}^z$ opens a $k_z$ dispersion of width $4t_{\mathrm{ib},c}^z$ at $M$ (creating a 3D closed pocket near $k_z=0$ in the marginal $U=3.7$ `dc=none` case, while leaving $U=4.18$ `dc=none` submerged at all $k_z$). In the $\gamma$-absent regime ($U=4.18$, `dc=none`), doped holes or electrons ($\delta = n - 3.0 \in [-0.20, +0.25]$) enter almost exclusively $d_{x^2-y^2}$, pinning $n_z \in [0.943, 0.964]$ and keeping $\gamma$ below $E_F$.
+The two Ni sites $A,B$ each carry $x=d_{x^2-y^2}$ and $z=d_{3z^2-r^2}$ Wannier orbitals. In the even/odd basis $m_\pm=(m_A\pm m_B)/\sqrt2$, ordered $(x_+,z_+,x_-,z_-)$, the two blocks of $H_0$ have diagonals and off-diagonal element
+$$
+ T_m^\pm=\epsilon_m+2t_1^m(c_x+c_y)+4t_2^m c_x c_y\pm t_\perp^m,\qquad
+ V^\pm=2(t_3^{xz}\pm t_4^{xz})(c_x-c_y),\qquad c_i=\cos k_i .
+$$
+Momenta refer to the square-lattice bilayer cell with $M=(\pi,\pi)$. The main calculations omit hopping between bilayers. The two inputs in `models.py` refer to structures near 29.5 GPa. Entries are in eV.
 
----
+| Input | $t_1^x$ | $t_1^z$ | $t_2^x$ | $t_2^z$ | $t_3^{xz}$ | $t_4^{xz}$ | $t_\perp^x$ | $t_\perp^z$ | $\epsilon_x-\epsilon_z$ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| L, [Luo et al., Table 1](https://arxiv.org/abs/2305.15564) | −0.483 | −0.110 | 0.069 | −0.017 | 0.239 | −0.034 | 0.005 | −0.635 | 0.367 |
+| S, [Sakakibara et al., Table 1](https://arxiv.org/abs/2306.06039) only | −0.491 | −0.117 | 0 | 0 | −0.242 | 0 | 0 | −0.664 | 0.372 |
 
-## 1. Literature Audit (Opened Primary Sources through Late 2026)
+We set $\epsilon_z=0.409$ eV in both. In S the zeros are our truncation of a list of important parameters. We draw no inference about the unlisted matrix elements of the full RESPACK fit.
 
-All references below were fetched and read directly in this session:
+We use the on-site Slater–Kanamori interaction on each layer with $U'=U-2J$, spin flip and pair hopping of strength $J$. The state is normal, paramagnetic and layer symmetric. Interlayer self-energy is allowed on the dimer. In the symmetry-adapted basis its $z$ component corresponds to $(\Sigma_{z_+}-\Sigma_{z_-})/2$ in the site off-diagonal entry. A site-local approximation forces that difference to zero.
 
-- **Luo et al., PRL 131, 126001 (2023)** [`arXiv:2305.15564`]: Tabulates the 4-orbital ($e_g$) Wannier tight-binding model (Table 1) and 11-orbital $d$-$p$ model (Table 2) for pressurized $\mathrm{La}_3\mathrm{Ni}_2\mathrm{O}_7$; $\gamma$ pocket present at bare level.
-- **Sakakibara et al., PRL 132, 106002 (2024)** [`arXiv:2306.06039`]: Independent $I4/mmm$ ($P=29.5\text{ GPa}$) RESPACK Wannier model (Table 1 lists $\Delta E, t_\perp^z, t_1^z, t_1^x, t_3^{xz}$); $\gamma$ pocket present at bare level.
-- **Gu et al. (2023)** [`arXiv:2306.07275`]: High-pressure bilayer $e_g$ model with $\alpha, \beta, \gamma$ pockets (cited as DFT baseline by Ryee et al. 2024).
-- **Inoue, Yamakawa, Onari, Kontani, Commun. Phys. 9, 115 (2026)** [`arXiv:2503.12925`; `doi:10.1038/s42005-026-02511-z` (Nature URL returned HTTP 503; arXiv HTML opened)]: 29.5 GPa tetragonal tight-binding model without interbilayer hopping; $\gamma$ pocket present.
-- **Shilenko & Leonov, PRB 108, 125105 (2023)** [`arXiv:2306.14841`]: Single-site DFT+DMFT; retains two electron pockets and the $d_{z^2}$ hole pocket at $M$.
-- **Lechermann et al., PRB 108, L201121 (2023)** [`arXiv:2306.05121`]: Five-orbital Ni $3d$ + ligand DFT+DMFT (FLL DC, $U=10, J_H=1\text{ eV}$); retains flattened $\gamma$ pocket around $M$ at $T=80\text{ K}$ and notes non-2D warping of $\alpha$ and $\gamma$.
-- **Christiansson, Petocchi, Werner, PRL 131, 206501 (2023)** [`arXiv:2306.07931`]: Static DFT+DMFT at $\beta=50\text{ eV}^{-1}$ ($\sim 232\text{ K}$) gives DFT-like occupations ($n_x=0.64, n_z=0.86$/Ni) for $U\in[3,5]\text{ eV}$; dynamical $U^{\mathrm{cRPA}}(\omega)$ shifts to $n_x=0.74, n_z=0.76$; suppressed-order $GW$+EDMFT shifts strongly to $n_x=0.16, n_z=1.34$/Ni (with in-plane stripe charge instability).
-- **Ouyang et al., PRB 109, 115114 (2024)** [`arXiv:2311.10066`]: Single-site CT-HYB DFT+DMFT with exact DC at $T=80$ and $290\text{ K}$; retains hole pocket at $M$.
-- **Ryee, Witt, Wehling, PRL 133, 096002 (2024)** [`arXiv:2310.17465`]: Two-site bilayer dimer CDMFT (CT-HYB, $U=3.7, J=0.6, U'=2.5\text{ eV}$, $T=1/145\text{ eV}\simeq 80\text{ K}$, 29.5 GPa, no DC subtraction, no $k_z$ hopping). Single-site DMFT gives $n_z\simeq 0.85$ and preserves $\gamma$; dimer CDMFT gives $n_z\simeq 0.93$, $\Sigma_{z_+}(i\omega_n) < \Sigma_{z_-}(i\omega_n)$ at low $\omega_n$, and eliminates $\gamma$. States HF shift $\operatorname{Re}\Sigma_{x_\pm}(i\omega_\infty)-\operatorname{Re}\Sigma_{z_\pm}(i\omega_\infty)\approx 0.1\text{ eV}$ does not alter FS topology.
-- **Ryee, Witt, Sangiovanni, Wehling (2025/2026)** [`arXiv:2506.21480v3`]: Explicitly states the "three vs two FS pockets" controversy remains unresolved.
-- **Zhou, Song, Lu (Aug 2026)** [`arXiv:2608.02261`]: Pressure-dependent cRPA + single-site CT-HYB DFT+DMFT (exact DC, $T=80\text{ K}$, $\beta=145\text{ eV}^{-1}$, $I4/mmm$, $14.1\text{–}90\text{ GPa}$). Finds cRPA $U_{d_{z^2}}$ peaking at $\approx 4.18\text{ eV}$ ($30\text{–}60\text{ GPa}$) and decreasing to $\approx 3.85\text{ eV}$ ($90\text{ GPa}$) with nearly constant $J_H \approx 0.63\text{ eV}$; predicts growth of the $\gamma$ pocket with pressure.
-- **JPCM review** [`doi:10.1088/1361-648x/ae4155`]: Restates the $\alpha, \beta, \gamma$ band description and notes open correlation questions. *(Note: `doi:10.1093/nsr/nwaf373` returned HTTP 403 and was not read.)*
+At fixed filling a common orbital shift can be absorbed in $\mu$. For spin-summed occupations per Ni, $\Sigma_x^{\rm HF}=Un_x/2+(U'-J/2)n_z$, with $x,z$ interchanged for $\Sigma_z^{\rm HF}$. Hence
+$$
+ \Sigma_x^{\rm HF}-\Sigma_z^{\rm HF}=(U-5J)(n_z-n_x)/2 .
+$$
+`none` retains this shift. `hf_bare` subtracts the HF potentials at the noninteracting occupations. `hf_sc` updates the subtraction using the lattice occupations at each step, specifically the quasiparticle (QP) densities in RISB and the Matsubara lattice densities in ED. In cluster RISB the physical embedded occupations need not equal the QP occupations. In ED the discrete impurity and lattice occupations can differ substantially. Thus `hf_sc` is a prescription for the relative level position, without a unique interpretation as separating static from dynamical physics. At $J/U=1/5$ the **relative** subtraction vanishes algebraically. This equality applies to corresponding solutions of the equations and does not select a branch.
 
-Web searches through late 2026 found no bulk high-pressure ARPES or quantum oscillation measurement resolving the $\gamma$ pocket, and no published two-site CDMFT/RISB study mapping the $(U, J/U, \Delta_{\mathrm{dc}}, t_2^x, t_4^{xz}, P, \delta, t_{\mathrm{ib}})$ Lifshitz boundary.
+### 1.2 From a sign at M to a sheet
 
----
+We call the real zero-frequency diagnostic
+$$
+ D_M=T_z^+(M)+\operatorname{Re}\Sigma^{\rm lat}_{z_+}(0)-\mu ,
+ \qquad \Sigma^{\rm lat}=\Sigma^{\rm imp}-\Sigma^{\rm DC}.
+$$
+The RISB saddle uses $H_{\rm QP}=R(H_0-h_{\rm loc})R+\Lambda$, where $R$ and $\Lambda$ are real and diagonal and $h_{\rm loc}$ contains all one-body terms internal to the correlated unit. For a dimer $h_{{\rm loc},z_+}=\epsilon_z+t_\perp^z$. The QP maximum relative to the QP chemical potential is
+$$
+ E_M^{\rm QP}=Z_{z_+}\,[T_z^+(M)-h_{{\rm loc},z_+}]+\Lambda_{z_+}-\mu_{\rm QP}
+              =Z_{z_+}D_M,\qquad Z_{z_+}=R_{z_+}^2>0 .
+$$
+The old field `eM_phys` stores $D_M$, a sign diagnostic. `eM_qp` stores the QP energy. Neither is a measured binding energy.
 
-## 2. Models, Symmetries, and Double-Counting Formulation
+For the 2D RISB comparisons, the lower even eigenvalue is bounded above by its $z_+$ diagonal. That diagonal is maximal at M since $2t_1^z+4|t_2^z|<0$. At M the mixing vanishes and the $x_+$ diagonal is higher, so the bound is attained. In $u=1+c_x,\ v=1+c_y$ coordinates, both diagonals decrease along rays from $(0,0)$ since the same inequality holds for $x$. The magnitude of the mixing grows or stays zero along each ray. The lower eigenvalue therefore decreases. On $u=2$ or $v=2$ its upper bound divided by $Z_{z_+}$ is $D_M+4t_1^z-8t_2^z<0$ for the points in `risb_comparison.json`. Thus positive $D_M$ gives an M-centered hole contour and negative $D_M$ puts this band below the chemical potential. `band_checks` in `run_comparison.py` checks these inequalities and the band maximum. We use a finite-smearing zero-energy contour, without inferring a thermodynamic transition at finite temperature.
 
-### 2.1 Tight-binding Hamiltonians (`models.py`)
+## 2. RISB results at the reference interaction
 
-We work in the bonding/antibonding (BA) basis $(x_+, z_+, x_-, z_-)$ with $d_{\pm,m} = (d_{Am} \pm d_{Bm})/\sqrt{2}$ and filling $n = 3.0$ electrons per Ni dimer ($1.5$/Ni, $\mathrm{Ni}^{2.5+}$):
-- **Model L (`Luo2023`, Table 1 of PRL 131, 126001 [2023], eV):** $t_1^x=-0.483$, $t_1^z=-0.110$, $t_2^x=0.069$, $t_2^z=-0.017$, $t_3^{xz}=0.239$, $t_4^{xz}=-0.034$, $t_\perp^x=0.005$, $t_\perp^z=-0.635$, $\epsilon^x=0.776$, $\epsilon^z=0.409$. Bare ($nk=48, T=0$): $\mu_0 = 0.000865\text{ eV}$, $n_x^{(0)} = 0.6622$, $n_z^{(0)} = 0.8373$, $E_{z_+}(M)-\mu_0 = +0.1451\text{ eV}$ ($nk=40, 80\text{ K}$: $+0.1438\text{ eV}$).
-- **Model S (`Sakakibara2024`, Table 1 of PRL 132, 106002 [2024], eV):** $t_1^x=-0.491$, $t_1^z=-0.117$, $t_3^{xz}=-0.242$, $t_\perp^z=-0.664$, $\Delta E = \epsilon^x - \epsilon^z = 0.372$ (other entries zero as not tabulated in Table 1). Bare ($nk=48, T=0$): $n_x^{(0)} = 0.6456$, $n_z^{(0)} = 0.8544$, $E_{z_+}(M)-\mu_0 = +0.1612\text{ eV}$. *(Note: `models.py` at `nk=120` gives $n_z^{(0)}=0.8570, E_{z_+}(M)-\mu_0 = +0.1599\text{ eV}$ for Model S and $n_z^{(0)}=0.8368, +0.1441\text{ eV}$ for Model L.)*
-- **3D $I4/mmm$ extension:** Nearest-neighbor interbilayer hopping to $(\pm a/2, \pm a/2, \pm c/2)$ adds $4 t_{\mathrm{ib},1}^z \cos(k_x/2)\cos(k_y/2)e^{\pm i k_z c/2}$ to $H_{AB}(\mathbf{k})$, yielding off-diagonal $\mp i\, 4t_{\mathrm{ib},1}^z \cos(k_x/2)\cos(k_y/2)\sin(k_z c/2)$ in the BA basis. Because it is odd under $k_z \to -k_z$, the local cluster Green's function remains strictly diagonal in $(x_+, z_+, x_-, z_-)$, and **at $M=(\pi,\pi)$ it vanishes identically**. Direct vertical interbilayer hopping $2 t_{\mathrm{ib},c}^z \cos(k_z c)$ is added as a bounding sensitivity test.
+The embedding is solved in its ground state with Fermi smearing $\beta=145$ eV$^{-1}$ (about 80 K) for the QP bands. This is an approximate low-energy saddle point. At $U=3.7,\ J=0.6$ eV on a $96\times96$ mesh, $n_z$ is the QP occupation per Ni and $\Delta\Sigma_z=\operatorname{Re}(\Sigma_{z_-}-\Sigma_{z_+})(0)$. Energies are in eV.
 
-By exact $C_4$ symmetry ($V(\mathbf{k}) \propto \cos k_x - \cos k_y$ averages to zero) and bilayer mirror parity $P = (-1)^{N_{x_-} + N_{z_-}}$, the local cluster Green's function $G^{\mathrm{loc}}(i\omega_n)$, self-energy $\Sigma(i\omega_n)$, and RISB matrices $(\mathcal{R}, \Lambda, \Lambda^c)$ are strictly $4\times 4$ diagonal in the BA basis. At $M=(\pi,\pi)$, $V(\mathbf{k})=V'(\mathbf{k})=0$ identically, so the $\gamma$ band top is governed purely by $z_+$: $E_{z_+}(M, k_z) - \mu = T_z(M) + t_\perp^z + 2 t_{\mathrm{ib},c}^z \cos(k_z c) + \operatorname{Re}\Sigma_{z_+}(0) - \mu$.
+| Model and solver | Subtraction | $n_z$ | $\Delta\Sigma_z$ | $D_M$ | $E_M^{\rm QP}$ | γ in the QP model |
+|---|---|---:|---:|---:|---:|---|
+| L single-site | `none` | 0.8314 | 0 | +0.15545 | +0.10623 | yes |
+| L dimer | `none` | 0.9457 | 1.0471 | −0.03547 | −0.02561 | no |
+| L dimer | `hf_bare` | 0.8807 | 0.4708 | +0.08120 | +0.05585 | yes |
+| L dimer | `hf_sc` | 0.8687 | 0.4077 | +0.09515 | +0.06529 | yes |
+| S dimer | `none` | 0.9422 | 1.1838 | −0.22795 | −0.17338 | no |
+| S dimer | `hf_sc` | 0.9300 | 1.1013 | −0.07814 | −0.05942 | no |
 
-### 2.2 Interaction and double counting (`fock.py`, `solvers.py`)
+The self-consistent HF solution itself gives $D_M=+0.11502$ eV for L without subtraction. The change in the dimer splitting between `none` and `hf_sc` shows why subtracting a constant from the final spectrum would miss part of the response. For the ten sampled single-site L points at $U=0,1.5,2,2.5,3,3.5,3.7,4.18,4.5,5$ eV and $J=(0.6/3.7)U$, `none` gives positive $D_M$ throughout. This tests those inputs only.
 
-Each Ni site carries the rotationally invariant Slater-Kanamori interaction ($U' = U - 2J$, $J_{\mathrm{sf}} = J_{\mathrm{ph}} = J$, with density-density ablation $J_{\mathrm{sf}} = J_{\mathrm{ph}} = 0$). Transformed exactly to the BA basis (80 normal-ordered quartic terms), it conserves $(N_\uparrow, N_\downarrow, P)$ and matches direct site-basis exact diagonalization to $5\times 10^{-15}\text{–}1.8\times 10^{-14}\text{ eV}$ across sectors $(1,1), (2,1), (2,2), (3,1), (3,2)$ and reproduces the exact single-site $N=2$ multiplet $\{U'-J, U'+J, U-J, U+J\} = \{1.9, 3.1, 3.1, 4.3\}\text{ eV}$ at $U=3.7, J=0.6$.
+For an implementation check, denote the QP occupation per spin by $p_l$ and the auxiliary embedding orbital by $f_l$. The equations imposed in `solve_risb` include
+$$
+ \langle f_l^\dagger f_l\rangle=1-p_l,\qquad
+ \langle d_l^\dagger f_l\rangle=R_l\sqrt{p_l(1-p_l)} .
+$$
+`verify_embedding.py` rebuilds the dimer Hamiltonians in the physical site basis using a separate determinant construction without restricting mirror parity. It recomputes the constraints from the saved $R,\Lambda$ and chemical potentials. Over all 53 dimer calculations the largest absolute residual is below $4\times10^{-11}$, and the embedded total differs from 3 by less than $9\times10^{-11}$. Individual $d_l$ densities can differ from $p_l$. This check concerns the chosen saddle equations and says nothing about the thermodynamic preference between roots.
 
-In a single-shell $e_g$-only Wannier model, any orbital-independent DC shift (e.g., FLL, AMF, or nominal in a pure $e_g$ shell) is absorbed identically into $\mu$. The physically relevant DC ambiguity is therefore the **relative $x\text{--}z$ crystal-field shift** $\Delta_{\mathrm{dc}} \equiv \Sigma_x^{\mathrm{DC}} - \Sigma_z^{\mathrm{DC}}$:
-- `none`: $\Sigma_m^{\mathrm{DC}} = 0$ (matches Ryee et al. 2024). Retains the full static HF shift $\Sigma_x^{\mathrm{HF}} - \Sigma_z^{\mathrm{HF}} = \frac{U-5J}{2}(n_z - n_x)$.
-- `hf_bare`: subtracts $\Sigma_m^{\mathrm{HF}}[n_x^{(0)}, n_z^{(0)}]$ evaluated at bare DFT occupations.
-- `hf_sc`: subtracts self-consistent $\Sigma_m^{\mathrm{HF}}[n_x, n_z]$ at interacting occupations, isolating **purely dynamical** orbital polarization and interlayer correlations.
+### Mesh check
 
-*(Explicit $d\text{--}p$ DC sensitivity from Luo Table 2 11-orbital Löwdin downfolding, `lowdin_dp.py`, is also reported below.)*
+| $n_k$ per axis | L `none` | L `hf_sc` | S `hf_sc` |
+|---:|---:|---:|---:|
+| 40 | −0.03779 | +0.09299 | −0.07132 |
+| 48 | −0.03529 | +0.09619 | −0.07746 |
+| 64 | −0.03555 | +0.09406 | −0.08081 |
+| 96 | −0.03547 | +0.09515 | −0.07814 |
+| 128 | −0.03575 | +0.09556 | −0.07760 |
 
----
+The earlier $+0.093$ and $-0.071$ eV values are the $n_k=40$ results. The largest change across the three columns from 96 to 128 is 0.54 meV. The largest absolute saddle-equation residual in `risb_comparison.json` is below $4\times10^{-11}$. These checks measure mesh and equation-solving sensitivity. They provide no estimate of model error.
 
-## 3. Exact-Limit Verification of Solvers
+### Sensitivity to the initial solution
 
-All solvers were tested in `fock.py`, `verify_limits.py`, and direct inline checks:
+![Pairs of sampled U values that give opposite signs on the RISB grid](fig1_phase_diagram.png)
 
-| Test | Result |
-|---|---|
-| Site vs. BA Kanamori Hamiltonian | $\max|E_{\mathrm{site}} - E_{\mathrm{BA}}| \le 1.8\times 10^{-14}\text{ eV}$ across 5 sectors |
-| Single-site $N=2$ Kanamori multiplet ($U=3.7, J=0.6$) | `[1.9, 3.1, 3.1, 4.3]` exact to $10^{-12}$ |
-| $U=0$ limit (`HF`, `RISB-single`, `RISB-dimer`) | `err_mu`, `err_nz`, `err_eM` $\le 9\times 10^{-16}$ |
-| $U=0$ limit (`ED-single`, `ED-dimer`, $80\text{ K}$) | $\max|\Sigma| \le 2.3\times 10^{-4}$ (`ED-single`: $8.8\times 10^{-6}$); `err_mu, err_eM` $\le 7.0\times 10^{-4}$ (Matsubara truncation $N_\omega=200$) |
-| Half-filled 1-band Hubbard Gutzwiller ($n_k=48, \beta=10^4, U_c = 3.239967$) | $Z_{\mathrm{RISB}}$ matches $1-(U/U_c)^2$ to $7.33\times 10^{-15}$ ($U=0.5$), $2.77\times 10^{-12}$ ($1.0$), $2.22\times 10^{-15}$ ($2.0$), $2.14\times 10^{-9}$ ($2.8$) |
-| Direct variational Gutzwiller energy min. (2-site Hubbard dimer, $U=1.0, t_{1z}=-0.25, t_\perp^z=-0.635$) | `RISB-dimer` root vs. direct constrained $E_{\mathrm{kin}} + E_{\mathrm{emb}}$ min: $\Delta^p_0 = 0.8847$ vs $0.8841$, $Z = 0.9549$ vs $0.9549$, $n_d = 0.8684$ vs $0.8678$ (tiny $6\times 10^{-4}$ offset from finite-$\beta$ entropy term omitted in $E_{\mathrm{kin}}$) |
-| Exact DC-invariance theorem at $J/U = 0.20$ | `none`, `hf_bare`, `hf_sc` agree to **5 decimal places** across $U=3.7\text{–}4.5\text{ eV}$ (`eM_phys`: `+0.05613, +0.03537, -0.10025, -0.16099` on the continued branch) |
+**Figure 1.** In the archived $40\times40$ dimer grid (`phase_diagram` in `risb_results.json`), each vertical segment connects consecutive sampled $U$ values with positive (open) and negative (filled) $D_M$. Symbols are offset horizontally for clarity. Missing segments mean the tested grid from 1.5 to 5.5 eV did not bracket such a switch. The dotted line marks zero relative HF shift.
 
-*Implementation notes:* (a) In `solve_ed_cdmft` / `_ed_impurity_green`, when `sector_hint is None` (iteration `it==0` only), spin-imbalanced doublet sectors `|nu - nd| = 1` are skipped; for all `it >= 1`, both doublet partners `(nu_gs±1, nu_gs)` and `(nu_gs, nu_gs±1)` are evaluated symmetrically to preserve SU(2). (b) In `solve_risb` with `dc_mode="hf_sc"`, `hf_self_energy` evaluates the static HF shift using the quasiparticle density `dp` rather than the physical impurity density `nd_imp` (at $U=3.7, J=0.6$, `none`, $n_z$ differs by `0.0016` between the two).
+These intervals depend on how the solver selects a root. For example, two initial $R$ vectors at $U=3.86$ eV, $J/U=0.20$ in L with `none` give $D_M=+0.02389$ and $-0.03824$ eV, both with equation residuals below $5\times10^{-12}$ (`hysteresis_ju020`, `fix_risb_pd.py`). This explains why algebraic equivalence of the subtractions does not guarantee identical numerical searches. We have removed the earlier precise phase boundaries and first-order interpretation. We did not compare thermodynamic potentials.
 
-Note on RISB cluster occupations: in cluster RISB, the physical occupation $\langle d_l^\dagger d_l\rangle_\Phi$ differs from the quasiparticle (Luttinger) occupation $\Delta_l^p = 1 - \langle f_l^\dagger f_l\rangle_\Phi$ because incoherent Hubbard-band weight transfers from bonding $z_+$ to antibonding $z_-$ (checked directly in the 2-site Hubbard dimer, where $\Delta_{z_+}^p$ increases while $\langle d_{z_+}^\dagger d_{z_+}\rangle$ decreases as $U$ grows). Reported `n_z` and `eM_phys` use the Luttinger/quasiparticle density $\Delta_l^p$ and pole condition $E_{z_+}^{\mathrm{phys}}(M) - \mu = \epsilon_t(M) + (\Lambda_{z_+} - \mu)/Z_{z_+}$ governing the Fermi-surface crossing.
+## 3. Comparison with related calculations
 
----
+### 3.1 Two-site slave bosons at the same Hund settings
 
-## 4. Convergence Tables
+[Lechermann, Bötzel and Eremin, arXiv:2503.12412v2](https://arxiv.org/abs/2503.12412v2), Secs. II–III and Fig. 4(a,c), use paramagnetic two-site, four-orbital RISB at $n=3$, on-site Kanamori interactions and interlayer self-energies. In Sec. III.2 the default is their $Fmmm$ Wannier Hamiltonian at formal $T=0$. They see enhanced γ filling, particularly for $J=0$, while the band remains incompletely filled. At $U=3$ eV the lower panels show roughly 1.9 electrons at $J=0$ and 1.8 at $J=U/4$ (visual estimates from the plotted symbols). At finite Hund coupling they emphasize its distance from complete filling. Their zero-Hund panel ends at $U=3$ eV. Their $J=U/4$ panel **holds $J=1$ eV above $U=4$ eV**. Extrapolating a fixed-ratio curve above that point would compare different interactions.
 
-### 4.1 $k$-mesh and temperature convergence (`RISB-dimer`, Luo 2023, $U=3.7, J=0.6$, `dc=none`)
+For a comparable observable we integrate the lower even QP band,
+$$
+ n_\gamma^{\rm QP}=2\sum_{\mathbf k}w_{\mathbf k} f_\beta(E_{\rm even,lower}^{\rm QP}(\mathbf k)-\mu_{\rm QP}),\qquad \sum_{\mathbf k}w_{\mathbf k}=1 .
+$$
+This counts up to two electrons per dimer. For the 53 dimer comparisons the integral using the lowest energy at each momentum across both parity blocks agrees with this assignment to within $10^{-10}$ electrons. It differs from the occupation of a $z$ orbital because the band mixes with $x$ away from the diagonal. Smearing can give a small occupation deficit even with a negative maximum. We use `none` as the direct comparison to their written Hamiltonian, which specifies no analogous orbital-dependent HF subtraction. The next table gives $D_M$ in eV for L with `none`. The last column reduces the smearing and increases the mesh.
 
-| $n_k$ | $n_z$ | $\Delta\Sigma_{z_\pm}$ (eV) | $E_M^{\mathrm{phys}}$ (eV) | $E_M^{\mathrm{QP}}$ (eV) | `err` | $\gamma$ |
-|---:|---:|---:|---:|---:|---:|:---:|
-| 16 | 0.94539 | 1.04088 | $-0.05987$ | $-0.04321$ | $4.9\times 10^{-11}$ | No |
-| 24 | 0.94570 | 1.06270 | $-0.03984$ | $-0.02883$ | $1.8\times 10^{-12}$ | No |
-| 32 | 0.94607 | 1.05830 | $-0.03477$ | $-0.02513$ | $5.2\times 10^{-11}$ | No |
-| 48 | 0.94552 | 1.04307 | $-0.03529$ | $-0.02547$ | $7.9\times 10^{-13}$ | No |
-| 64 | 0.94569 | 1.04816 | $-0.03555$ | $-0.02567$ | $4.5\times 10^{-11}$ | No |
-| **96** | **0.94566** | **1.04712** | **$-0.03547$** | **$-0.02561$** | $9.4\times 10^{-12}$ | **No** |
+| $U$ | $J$ | $D_M$ at $96,145$ | $n_\gamma^{\rm QP}$ at $96,145$ | $D_M$ at $128,1000$ |
+|---:|---:|---:|---:|---:|
+| 3.0 | 0 | −0.07419 | 1.999997 | −0.07663 |
+| 3.0 | 0.75 | +0.11520 | 1.777443 | +0.11458 |
+| 4.0 | 1.00 | +0.08861 | 1.825970 | +0.08802 |
+| 5.0 | 1.00 | −0.25470 | 2.000000 | −0.25799 |
 
-$E_M^{\mathrm{phys}}$ is converged to $< 0.3\text{ meV}$ from $n_k=48$ to $96$.
+Here $(n_k,\beta)$ labels the two numerical settings. The partly occupied band at $J=U/4$ at $U=3$ and 4 eV agrees qualitatively with Fig. 4(c). There is a real difference at $(3,0)$ and again at $(5,1)$ on their capped path. The posted point $(3.7,0.6)$ lies on neither cut. For example, at the same $U=3.7$ changing $J$ from 0.6 to 0.925 eV gives $D_M=+0.09719$ eV with `none`. A negative maximum is a statement about the QP band. It need not imply complete localization of $z$ electrons into singlets.
 
-Temperature sweep (`RISB-dimer`, $n_k=48$, $U=3.7, J=0.6$, `dc=none`):
-- $\beta = 20\text{ eV}^{-1}$ ($580\text{ K}$): $n_z = 0.90680$, $\Delta\Sigma_{z_\pm} = 0.61882$, $E_M^{\mathrm{phys}} = +0.01404\text{ eV}$ ($\gamma$ thermally revived).
-- $\beta = 50$ ($232\text{ K}$): $n_z = 0.93384$, $\Delta\Sigma_{z_\pm} = 0.89962$, $E_M^{\mathrm{phys}} = -0.00871\text{ eV}$ ($\gamma$ absent).
-- $\beta = 145$ ($80\text{ K}$): $n_z = 0.94552$, $\Delta\Sigma_{z_\pm} = 1.04307$, $E_M^{\mathrm{phys}} = -0.03529\text{ eV}$.
-- $\beta = 300$ ($39\text{ K}$): $n_z = 0.94558$, $\Delta\Sigma_{z_\pm} = 1.04448$, $E_M^{\mathrm{phys}} = -0.03647\text{ eV}$.
-- $\beta = 1000$ ($12\text{ K}$): $n_z = 0.94544$, $\Delta\Sigma_{z_\pm} = 1.04155$, $E_M^{\mathrm{phys}} = -0.03585\text{ eV}$.
+**What would our HF subtraction do on these cuts?** As a separate check we turn on `hf_sc` in L at $n_k=96$, $\beta=145$ eV$^{-1}$. At $U=3$ eV the relative HF shift $\Sigma_x^{\rm HF}-\Sigma_z^{\rm HF}$ changes from $+0.19216$ eV for $J=0$ to $-0.10478$ eV for $J=U/4$. The factor $U-5J$ in section 1.1 changes sign. Correspondingly, at $J=0$ the subtraction raises $D_M$ to $+0.16068$ eV ($n_\gamma^{\rm QP}=1.69875$), whereas at $J=U/4$ it lowers $D_M$ to $+0.07207$ eV ($n_\gamma^{\rm QP}=1.85676$). At $(4,1)$ it gives $-0.21647$ eV. At $(5,1)$ the relative shift vanishes and we recover $-0.25470$ eV. Thus adding this subtraction can keep the band partly occupied at $(3,0)$ but also remove the pocket at $(4,1)$. It does not reconcile the two calculations across both cuts.
 
-Forward/backward continuation across $U = 3.20\text{–}4.00\text{ eV}$ ($J/U=0.6/3.7$, `dc=none`, step `0.05 eV`) showed no hysteresis at that step size (steep jump between $U=3.55$: $+0.0401\text{ eV}, n_z=0.9154$ and $U=3.60$: $-0.0131\text{ eV}, n_z=0.9437$). However, fine bisection (`fix_risb_pd.py`, `tol_u = 0.002–0.005 eV`) reveals a **weakly first-order discontinuous jump** in `Luo2023` for $J/U \ge 0.15$ (`jump = 0.0255 eV` at $J/U=0.162$, $0.0575\text{–}0.0686\text{ eV}$ at $J/U=0.200$, $0.1286\text{ eV}$ at $J/U=0.250$ `none`), with a narrow **bistability/coexistence window** confirmed explicitly at $J/U=0.200, n_k=40$: at $U=3.86$ and $3.87\text{ eV}$, weak- and strong-coupling seeds converge to distinct roots (`+0.0239 / -0.0382 eV` and `+0.0257 / -0.0403 eV`, `diff = 0.062–0.066 eV`; weak-seed upper spinodal $U_c^+ = 3.903\text{ eV}$). By contrast, `Sakakibara2024` (Table 1) and `Luo2023` for $J/U \le 0.125$ are continuous (`jump <= 0.0007 eV`).
+**Test of the one-body inputs.** In the convention $(\epsilon_z-\epsilon_x,t_\perp^z,t_\perp^x)$ the $Fmmm$ values in their Sec. III.1 are $(-0.161,-0.783,-0.008)$ eV, compared with $(-0.367,-0.635,+0.005)$ in L. At $(U,J)=(3,0)$, keeping all in-plane L hoppings fixed, we get
 
-### 4.2 ED-CDMFT bath convergence ($N_b = 0, 4, 6, 8$; $M = 4, 8, 10, 12$ modes/spin)
+| L with the indicated substitutions | $D_M$ (eV) | $n_\gamma^{\rm QP}$ |
+|---|---:|---:|
+| unchanged | −0.07419 | 1.999997 |
+| only the crystal-field difference | +0.17355 | 1.677639 |
+| only the two interlayer hoppings | −0.25409 | 2.000000 |
+| all three local inputs | −0.00394 | 1.991442 |
 
-Benchmark `Luo2023`, $T = 80\text{ K}$ ($\beta = 145\text{ eV}^{-1}$), $n_k = 32$, full Kanamori interaction (`ed_results.json`, `ed_final_summary.json`):
+The changes act in opposing directions. Together they move the maximum close to zero but do not recover the reported filling. At $(3,0.75)$ the same three substitutions give $D_M=+0.12410$ eV and $n_\gamma^{\rm QP}=1.76239$. At $(5,1)$ they give $-0.03977$ eV and 1.99956, still at odds with Fig. 4(c). This is a sensitivity test within L. The full four-orbital dispersions and symmetry assumptions differ. Their supplemental Table S1 is for the **three**-orbital minimal cluster of Sec. III.3. It would be inappropriate to use that table for a reproduction of Fig. 4. We leave the quantitative discrepancy unresolved.
 
-| Solver / Bath | Case | $n_x$ | $n_z$ | $Z_{(x+,z+,x-,z-)}$ | $\Delta\Sigma_{z_\pm}(0)$ | $E_M(0)$ (eV) | $\operatorname{Re}G_{z_+}(M,i\omega_0)$ | `err` / GS sector | $\gamma$ |
-|---|---|---:|---:|---|---:|---:|---:|---|:---:|
-| `ED-single(2,2)` | U3.7, `none` | 0.655 | 0.845 | `[0.47, 0.28]` | 0.000 | $+0.1572$ | $-5.14$ | $6.1\times 10^{-3}$ / `[2,2]` | Yes |
-| `ED-single(3,3)` | U3.7, `none` | 0.664 | 0.836 | `[0.41, 0.26]` | 0.000 | $+0.1643$ | $-4.86$ | $4.5\times 10^{-3}$ / `[4,4]` | Yes |
-| `RISB-single` | U3.7, `none` | 0.668 | 0.832 | `[0.79, 0.68]` | 0.000 | $+0.1538$ | — | $<10^{-10}$ | Yes |
-| `HI(0,0,0,0)` | U3.7, `none` | 0.506 | 0.994 | `[0.92,0.58,0.92,0.46]` | $+3.395$ | $-1.5786$ | $+0.63$ | $4.5\times 10^{-4}$ / `[1,1,0]` | No |
-| `ED4(1,1,1,1)` | U3.7, `none` | 0.546 | 0.954 | `[0.29,0.38,0.34,0.25]` | $+2.023$ | $-0.2937$ | $+3.25$ | $2.9\times 10^{-2}$ / `[2,3,1]` | No |
-| `ED6(2,1,2,1)` | U3.7, `none` | 0.549 | 0.951 | `[0.47,0.49,0.53,0.23]` | $+2.111$ | $-0.2605$ | $+3.73$ | $3.9\times 10^{-3}$ / `[3,3,0]` | No |
-| `ED6(1,2,1,2)` | U3.7, `none` | 0.560 | 0.940 | `[0.43,0.40,0.61,0.21]` | $+1.717$ | $-0.0605$ | $+9.14$ | $9.4\times 10^{-4}$ / `[5,5,0]` | No |
-| **`ED8(2,2,2,2)`** | **U3.7, `none`** | **0.563** | **0.937** | **`[0.46,0.40,0.53,0.21]`** | **$+1.609$** | **$-0.0855$** | **$+8.32$** | $6.6\times 10^{-3}$ / `[5,5,0]` | **No** |
-| `RISB-dimer` | U3.7, `none` | 0.554 | 0.946 | `[0.82,0.72,0.82,0.67]` | $+1.043$ | $-0.0353$ | — | $7.9\times 10^{-13}$ | No |
-| `ED4(1,1,1,1)` | U3.7, `hf_sc` | 0.556 | 0.944 | `[0.35,0.39,0.16,0.17]` | $+2.226$ | $-0.1210$ | $+6.77$ | $4.2\times 10^{-3}$ / `[2,3,1]` | No* |
-| **`ED6(1,2,1,2)`** | **U3.7, `hf_sc`** | **0.614** | **0.886** | **`[0.53,0.44,0.62,0.21]`** | **$+0.847$** | **$+0.0699$** | **$-9.58$** | $8.5\times 10^{-4}$ / `[5,5,0]` | **Yes** |
-| `RISB-dimer` | U3.7, `hf_sc` | 0.630 | 0.870 | — | $+0.419$ | $+0.0931$ | — | $<10^{-10}$ | Yes |
-| **`ED6(1,2,1,2)`** | **U4.18, `none`** | **0.557** | **0.943** | **`[0.38,0.35,0.57,0.19]`** | **$+2.005$** | **$-0.1508$** | **$+5.66$** | $9.5\times 10^{-4}$ / `[5,5,0]` | **No** |
-| `RISB-dimer` | U4.18, `none` | 0.552 | 0.948 | — | $+1.328$ | $-0.1284$ | — | $<10^{-10}$ | No |
-| **`ED6(1,2,1,2)`** | **U4.18, `hf_sc`** | **0.615** | **0.885** | **`[0.49,0.39,0.58,0.16]`** | **$+0.996$** | **$+0.0666$** | **$-8.77$** | $9.8\times 10^{-4}$ / `[5,5,0]` | **Yes** |
-| `RISB-dimer` | U4.18, `hf_sc` | 0.625 | 0.875 | — | $+0.517$ | $+0.0863$ | — | $<10^{-10}$ | Yes |
-| `ED6(1,2,1,2)` | U3.7, $J=0.74$ | 0.580 | 0.920 | `[0.38,0.36,0.56,0.11]` | $+1.894$ | $+0.0029$ | $-0.90$ | $1.0\times 10^{-3}$ / `[5,5,0]` | Yes |
-| `ED6(1,2,1,2)` | U4.18, $J=0.836$ | 0.574 | 0.926 | `[0.28,0.30,0.49,0.09]` | $+2.607$ | $-0.0864$ | $+6.77$ | $8.8\times 10^{-4}$ / `[5,5,0]` | No |
-| `ED6(1,2,1,2)` | Sak. U3.7, `none` | 0.555 | 0.945 | `[0.57,0.42,0.32,0.37]` | $+1.471$ | $-0.3749$ | $+2.62$ | $1.6\times 10^{-3}$ / `[4,5,1]` | No |
-| `ED6(1,2,1,2)` | Sak. U3.7, `hf_sc` | 0.570 | 0.930 | `[0.57,0.41,0.34,0.32]` | $+1.378$ | $-0.1556$ | $+5.76$ | $3.9\times 10^{-2}$ / `[4,5,1]` | No |
+**Could the discrepancy be due to the initial solution?** We tested three additional starts at each of eleven L points on the $96\times96$ mesh (`verify_seeds.py` and `seed_checks.json`). Two starts use different $R$ vectors and a third takes $R,\Lambda$ from a neighboring interaction or the other subtraction. Of 33 attempts, 31 recover the corresponding $D_M$ within $10^{-7}$ eV, including all six at $(3.7,0.6)$ and all twelve for the four `hf_sc` tests on the Hund cuts above. A start at $(4,1)$ from $(5,1)$ misses the equation tolerance ($r_{\rm RISB}=0.00221$) and is excluded.
 
-*Bath-fit & convergence note:* `ED4(1,1,1,1)` places only 1 bath pole per orbital, yielding an odd-electron doublet GS `[2,3,1]` and spuriously suppressing $\gamma$ even for `dc=hf_sc` (marked `No*`). Upgrading to 2 bath poles for $z_\pm$ in `ED6(1,2,1,2)` restores the closed-shell singlet GS `[5,5,0]` in all Luo2023 runs, cuts the $z_+$ bath-fit error to $4\times 10^{-4}\text{–}3.5\times 10^{-3}$ ($z_-$ to $0.008$), and matches zero-bath `RISB-dimer` within $18\text{–}25\text{ meV}$ across all four Luo `(U, dc)` benchmarks. Residual caveats in `ED6(1,2,1,2)`: (i) the 1-pole `x+` bath retains `fit_err = 0.26–0.29`, giving an impurity particle-number deficit (`n_imp` sum `2.72` vs `3.00` in Luo U3.7 `none`) and exaggerated `d_sig_x_pm_iw0 = -0.255 eV` (vs RISB `-0.025` / `ED6(2,1,2,1)` `-0.035`); (ii) **`ED6 Sak U3.7 J0.6 hf_sc` is unconverged** (`err=0.039`, doublet GS `[4,5,1]`, `fit_errs[0]=0.37`, `n_imp` sum `2.31` vs `3.00`, `-0.1556` vs RISB `-0.0713 eV`), and `ED6 Sak none` is slightly above tol (`err=0.0016`, `[4,5,1]`, `-0.3749` vs RISB `-0.2195 eV`). Upgrading further to `ED8(2,2,2,2)` ($M=12$, peak RSS `887 MB`, `use_boltzmann=False`, 8 iters, `err=6.6e-3`, unconverged below `2e-3` tol) cuts the $x_\pm$ bath-fit errors by $4\times$ (`[0.287, 0.0006, 0.1285, 0.0081]` $\to$ `[0.0773, 0.0006, 0.0363, 0.0067]`) and raises `n_imp(x+)` from $0.21$ to $0.39$, while keeping $n_z$ ($0.940 \to 0.937$), $Z_{z_+}$ ($0.40 \to 0.40$), $Z_{z_-}$ ($0.21 \to 0.21$), and $E_M(0)$ ($-0.0605 \to -0.0855\text{ eV}$, $\gamma$ absent) tightly consistent.
+The remaining start, $R=(0.78,0.65,0.78,0.55)$ at $(3,0)$, finds a different saddle. The even and odd $z$ QP occupations are 0.00150 and 1.99373. The lower even band has occupation 0.506 and is still $+0.319$ eV at $X=(\pi,0)$. It fails the zone-edge test in section 1.2. A positive M-point sign on this inverted branch cannot be read as an isolated γ pocket. For this unsubtracted comparison, `verify_embedding.py` evaluates the internal-energy estimate per dimer
+$$
+ E=2\sum_{\mathbf k} w_{\mathbf k}\operatorname{Tr}\!\left[R(H_0-h_{\rm loc})R\,\rho_{\rm QP}(\mathbf k)\right]
+ +\langle H_{\rm loc}^{(1)}+H_{\rm int}\rangle_{\rm emb},
+$$
+where $\rho_{\rm QP}$ is per spin and the local term includes both spins and the intradimer hopping. The alternative is higher by 0.2540 eV. We retain the ordinary bonding branch in the comparison. This limited test neither ranks all extrema by free energy nor explains the discrepancy with Fig. 4(a).
 
-*(Note: in `ED4` at `weight_pow=0.0`, uniform Matsubara weighting under-fits $\omega_0=0.0217\text{ eV}$ and failed to converge, `err=7.2`; `weight_pow=1.0` was used throughout. Also full Kanamori vs. density-density differs by only $1.2\text{ meV}$ in RISB-dimer and $60\text{ meV}$ in unconverged `ED4`—both give $\gamma$ absent at $U=3.7, J=0.6$, `none`.)*
+### 3.2 DFT-based cluster DMFT at 30 GPa
 
----
+[LaBollita, Millis and Gingras, arXiv:2606.07199v1](https://arxiv.org/abs/2606.07199v1), Fig. 1(e,h,i) and Supplement S3, use pressure-specific DFT Wannier bands, a bilayer $e_g$ cluster, continuous-time hybridization-expansion Monte Carlo, $n=3$, $U=4$, $J=0.8$ eV and $\beta=40$ eV$^{-1}$ (about 290 K). Hydrostatic pressure brings γ toward $E_F$, with the band still below it at 30 GPa in Fig. 1. Their transport discussion also refers to γ reaching $E_F$. Their Fig. 2(b) shows a near-Fermi peak in a **local** $z$ spectrum at $\beta=100$ eV$^{-1}$. That observable alone does not locate a momentum-resolved maximum. The comparison here concerns the $k_z=0$ Fermi surface and M-point binding energy in Fig. 1.
 
-## 5. Main Results
+At $(4,0.8)$ eV L dimer RISB ($n_k=96$) gives $D_M=-0.00180$ eV at $\beta=40$ and $-0.06290$ eV at $\beta=145$. The former is marginal compared with $1/\beta=0.025$ eV. At $J/U=0.20$ all three subtractions give the latter value on the checked branch. The negative sign is consistent with their result, but the dispersions, temperature treatment and spectral methods differ. Their spectral peak and $D_M$ cannot be compared as the same energy.
 
-![2D (U, J/U) phase diagram](fig1_phase_diagram.png)
+### 3.3 A larger cluster with Luo hoppings
 
-### 5.1 Critical $U_c^\gamma(J/U)$ phase boundaries (`RISB-dimer`, cold-start bisection, $n_k=40, \beta=145\text{ eV}^{-1}$, 0 unconverged points)
+[Zong, Yu and Li, arXiv:2605.10101v2](https://arxiv.org/abs/2605.10101v2), Eq. (4) and Fig. 2, use Luo parameters at 1.5 electrons per Ni. Their normal-state spectra come from ground-state correlation functions evaluated by time-dependent variational principle evolution and cluster perturbation theory (TDVP-CPT) on a $2\times2\times2$ cluster. This includes in-plane correlations within the cluster. At $(3.7,0.6)$ eV γ lies below $E_F$ in their Fig. 2(h,l), agreeing in sign with unsubtracted dimer RISB and differing from `hf_sc`. Their γ pocket is already lost at $(2.5,0.5)$ eV in Fig. 2(g,k), where our `none` still gives $+0.11177$ eV. The agreement at one point does not extend to a common interaction threshold. The normal-state comparison uses their zero pairing-field calculation.
 
-All 6 previously unconverged `Luo2023` grid points were repaired (`err <= 3.7e-12`, 0 unconverged entries remaining in `risb_results.json`), and $U_c^\gamma(J/U)$ was determined by exact bisection (`tol_u = 0.002–0.005 eV`) instead of coarse linear interpolation:
+### 3.4 Relation to the bulk question
 
-| $J/U$ | Luo `none` | Luo `hf_bare` | Luo `hf_sc` | Sak. `none` | Sak. `hf_sc` |
-|---:|---:|---:|---:|---:|---:|
-| 0.050 | $2.919\text{ eV}$ | $>5.5$ | $>5.5$ | $2.091\text{ eV}$ | $>5.5$ |
-| 0.100 | $3.230\text{ eV}$ | $>5.5$ | $>5.5$ | $2.220\text{ eV}$ | $>5.5$ |
-| 0.125 | $3.419\text{ eV}$ | $5.183\text{ eV}$ | $>5.5$ | $2.296\text{ eV}$ | $4.193\text{ eV}$ |
-| 0.150 | $3.538\text{ eV}$* | $4.412\text{ eV}$* | $>5.5$ | $2.386\text{ eV}$ | $3.290\text{ eV}$ |
-| 0.162 | $3.585\text{ eV}$* | $4.216\text{ eV}$* | $5.202\text{ eV}$* | $2.439\text{ eV}$ | $3.060\text{ eV}$ |
-| 0.180 | $3.682\text{ eV}$* | $4.015\text{ eV}$* | $4.381\text{ eV}$* | $2.526\text{ eV}$ | $2.817\text{ eV}$ |
-| **0.200** | **$3.848\text{ eV}$*** | **$3.877\text{ eV}$*** | **$3.877\text{ eV}$*** | **$2.630\text{ eV}$** | **$2.630\text{ eV}$** |
-| 0.220 | $4.038\text{ eV}$* | $3.778\text{ eV}$* | $3.527\text{ eV}$* | $2.751\text{ eV}$ | $2.493\text{ eV}$ |
-| 0.250 | $4.685\text{ eV}$* | $3.749\text{ eV}$* | $3.226\text{ eV}$* | $2.981\text{ eV}$ | $2.349\text{ eV}$ |
+[Ryee, Witt and Wehling](https://arxiv.org/abs/2310.17465), Fig. 2 and Supplemental Material, find that bilayer cluster DMFT removes the pocket retained in single-site DMFT at $(3.7,0.6)$ eV and about 80 K. This resembles the `none` comparison in section 2. Their Wannier $t_\perp^{x,z}=(-0.049,-0.628)$ eV differ from L. The sign agreement is qualitative.
 
-*\*Discontinuous first-order jump in `Luo2023` for $J/U \ge 0.15$ (`jump = 0.019–0.129 eV`). At $J/U = 0.200$, the equations for `none`, `hf_bare`, and `hf_sc` are algebraically identical; cold-start bisection lands at $3.848$ (`none`) vs. $3.877$ (`hf_bare`/`hf_sc`) inside the narrow bistability window ($U \in [3.77, 3.90]\text{ eV}$; weak-seed upper spinodal $3.903\text{ eV}$). High-resolution $n_k=96$ bisection gives `Luo J/U=0.200`: $3.773\text{ eV}$ (identical for `none` and `hf_sc`, `jump = 0.058 eV`), `Luo J/U=0.162 none`: $3.577\text{ eV}$ (`jump = 0.023 eV`), `Sak J/U=0.162 none`: $2.435\text{ eV}$ (`jump = 0.0003 eV`), and `Sak J/U=0.162 hf_sc`: $3.056\text{ eV}$ (`jump = 0.0002 eV`).*
+The earlier [Inoue et al. tight-binding result](https://doi.org/10.1038/s42005-026-02511-z) ([Fig. 1](https://arxiv.org/abs/2503.12925)) has γ with interbilayer hopping set to zero. [Zhou, Song and Lu](https://arxiv.org/abs/2608.02261), Fig. 3, find an increasing γ pocket under compression in charge-self-consistent DFT+DMFT at 80 K. These are calculated results with different inputs and correlation treatments. Our fixed-filling exercise tests why the additional sheet is sensitive to those choices. It does not select the physical crystal field or resolve the bulk dispersion.
 
-For the continuous crystal-field/DC shift sweep (`dc_mode='hf_sc'` plus $\Delta_{\mathrm{dc}} = \Sigma_x^{\mathrm{DC}} - \Sigma_z^{\mathrm{DC}}$ in Luo 2023), $\gamma$ disappears for $\Delta_{\mathrm{dc}} < -0.1159\text{ eV}$ ($U=3.7, J=0.6$) and $\Delta_{\mathrm{dc}} < -0.1096\text{ eV}$ ($U=4.18, J=0.63$).
+## 4. What the discrete-bath calculation can establish
 
-![Matsubara self-energy Re Sigma_l(iwn)](fig2_self_energy.png)
+### 4.1 The original sign conflict
 
-### 5.2 Luo 2023 vs. Sakakibara 2024 Table-1-truncated ablation ($U=3.7, J=0.6$, `RISB-dimer`, $n_k=40$)
+Here ED-CDMFT denotes cellular dynamical mean-field theory with an exact-diagonalization impurity solver. Bath counts are **spatial** bath orbitals in $(x_+,z_+,x_-,z_-)$ order. We compare L at $n=3$, $(U,J)=(3.7,0.6)$ eV, $\beta=145$ eV$^{-1}$, $n_k=32$. These are the submitted checkpoints in `ed_results.json` and `ed_final_summary.json`. The latter rounds the individual impurity populations.
 
-*Note: Table 1 of Sakakibara et al. (PRL 132, 106002, 2024; `arXiv:2306.06039`) lists "Important parameter values" from RESPACK; its full Wannier model may include unlisted longer-range hoppings, so `Sakakibara2024` here denotes the Table-1-truncated model. Bare values use $n_k=48$; correlated values use $n_k=40$ (at $n_k=96$, `Luo none` is $-0.0355\text{ eV}$ and `Sakakibara none` is $-0.2280\text{ eV}$).*
+| Subtraction | Bath | $D_M$ (eV) | Iteration residual (eV) | $n_{\rm imp}$ | Qualification |
+|---|---|---:|---:|---:|---|
+| `hf_sc` | (1,1,1,1) | −0.1210 | 0.00424 | 2.485 | 25 iterations, above tolerance |
+| `hf_sc` | (1,2,1,2) | +0.0699 | 0.00085 | ≈2.59 | passes iteration test only |
+| `none` | (1,2,1,2) | −0.0605 | 0.00094 | ≈2.72 | passes iteration test only |
+| `none` | (2,2,2,2) | −0.0855 | 0.0066 | ≈2.78 | 8 iterations, above tolerance, ground-state impurity |
 
-| Model variant | Bare $n_z$ | Bare $E_M$ (eV) | `none` $E_M$ (eV) | `hf_sc` $E_M$ (eV) |
+The last line changes the subtraction relative to the disputed case and uses `use_boltzmann=False`. It cannot validate the positive six-bath estimate. The legacy field `gamma_present` in ED files is the Boolean test `eM_zp_0 > 0`, even for unfinished iterations. It carries no convergence assessment. We withdraw the attribution of the four-bath sign to a spurious doublet. Ground-state particle numbers of the **combined bath and impurity** can differ across discretizations. They do not pick the reliable sign.
+
+### 4.2 Matched bath tests
+
+The lattice chemical potential is adjusted with 200 positive Matsubara frequencies and a single-pole high-frequency tail for each orbital. The bath approximates $\Delta_l$ by $\sum_b V_{lb}^2/(i\omega-\epsilon_{lb})$. Three different diagnostics matter.
+
+* The stopping residual $r$ is the largest absolute **unmixed** self-energy update over all orbitals and the first 20 frequencies. It measures stationarity of the iteration with a specified bath.
+* The fit loss `fit_errs` is a weighted **mean square** in eV$^2$ for each hybridization over the first 80 frequencies, with normalized weights proportional to $1/\omega_n$. Allocating poles to one orbital can leave large errors on another.
+* $n_{\rm imp}=\sum_l n_l^{\rm imp}$ counts the four correlated orbitals, including both spins, excluding the bath. The lattice constraint does not enforce $n_{\rm imp}=3$. A mismatch also matters for the HF potentials since they are evaluated at the lattice densities.
+
+The sign estimate uses a linear fit of $\operatorname{Re}\Sigma_{z_+}^{\rm lat}(i\omega_n)$ versus $\omega_n^2$ for the first three positive frequencies, evaluated at zero. We also report the value obtained by using only the first Matsubara frequency. This is a sensitivity check on the extrapolation. Neither is a real-axis spectral peak. In particular, the sign of $\operatorname{Re}G(M,i\omega_0)$ follows from the same denominator and is no independent check.
+
+The thermal runs in `run_bath_check.py` use mixing 0.45 and target $r<0.001$ eV. They start from zero lattice self-energy after HF subtraction and retain a truncated set of low-energy states. The first iteration searches equal-spin-count sectors. Later iterations search near the preceding charge, include adjacent odd charges with both spin orientations, and use up to eight eigenstates per large equal-count sector and four per large unequal-count sector. States beyond $\beta(E-E_{\min})=14$ and contributions with normalized weight below $10^{-4}$ are dropped. In particular, even-charge spin multiplets are sampled only at $S_z=0$. This is not a full finite-temperature trace. For the reruns with one $x$ pole per channel, the Lanczos resolvent is split by the conserved parity of the total $x$ count, with a check that the discarded off-block entries vanish. The thermal state selection is unchanged. Residuals and bath fits refer to the last unmixed step. The reported lattice result follows the final mixing step and chemical potential readjustment.
+
+The longer four-bath run meets the iteration tolerance and retains the original negative sign. With two poles on **each $x$ orbital** and one on each $z$ orbital we reproduce the reviewer's negative six-bath estimate. The table gives the re-evaluated lattice filling and the last impurity filling. The last column is the range of intercepts from fits using two through five frequencies. Energies are in eV.
+
+| Bath | Iterations | $r$ | $n_{\rm lat}$ | $n_{\rm imp}$ | First frequency | $D_M$ | Fit range |
+|---|---:|---:|---:|---:|---:|---:|---|
+| (1,1,1,1) | 37 | 0.000957 | 3.000000 | 2.48116 | −0.12266 | −0.12105 | [−0.12339, −0.11775] |
+| (1,2,1,2) | 34 | 0.000848 | 2.999999 | 2.58656 | +0.06980 | +0.06985 | [+0.06884, +0.07022] |
+| (2,1,2,1) | 30 | 0.000915 | 3.000000 | 2.87466 | −0.09681 | −0.09649 | [−0.09755, −0.09338] |
+
+The last-step fit losses in eV$^2$ show the trade-off between the two six-bath allocations.
+
+| Bath | $x_+$ | $z_+$ | $x_-$ | $z_-$ |
 |---|---:|---:|---:|---:|
-| `Luo2023` (full) | 0.8373 | $+0.1451$ | $-0.0378$ | $+0.0930$ |
-| `Luo + t_perp_z = -0.664` | 0.8452 | $+0.1314$ | $-0.0625$ | $+0.0842$ |
-| `Luo + t2x = 0` | 0.8614 | $+0.1286$ | $-0.2494$ | $-0.0901$ |
-| `Luo + t2z = 0` | 0.8369 | $+0.2003$ | $+0.1064$ | $+0.1586$ |
-| `Luo + t2x = t2z = 0` | 0.8599 | $+0.1853$ | $-0.1761$ | $-0.0146$ |
-| `Luo + t4xz = 0` | 0.8341 | $+0.1128$ | $-0.1616$ | $-0.0266$ |
-| `Luo + t2=t4=tpx=0, tpz=-0.664` | 0.8589 | $+0.1406$ | $-0.2531$ | $-0.1045$ |
-| `Sakakibara2024` (Table 1) | 0.8544 | $+0.1612$ | $-0.2195$ | $-0.0713$ |
+| (1,1,1,1) | 0.3050 | 0.0111 | 0.1677 | 0.0590 |
+| (1,2,1,2) | 0.2910 | 0.0035 | 0.1714 | 0.0087 |
+| (2,1,2,1) | 0.0711 | 0.0109 | 0.0398 | 0.0333 |
 
-### 5.3 Hydrostatic pressure trajectory, doping/O-vacancies, and 3D $I4/mmm$ hopping
+Improving the $z$ fit alone does not establish the relative level positions. The $x$ states also enter the chemical potential, the HF subtraction and the impurity interaction. The two six-bath estimates differ by **0.16634 eV** despite both meeting the same stopping criterion. The difference is much larger than the variation within each set of low-frequency fits. This comparison measures sensitivity to the choice of discrete bath and supplies no error bound for an infinite bath.
 
-![Pressure trajectory and doping sensitivity](fig3_pressure_doping.png)
+We can quantify one consequence of the density mismatch without choosing between baths. Evaluating the relative HF shift on the last impurity densities instead of the final lattice densities would change it by
+$$
+ \delta_{\rm HF}=\tfrac12(U-5J)
+ [(n_z-n_x)_{\rm imp}-(n_z-n_x)_{\rm lat}]
+$$
+with the $n_m$ per Ni. This gives approximately $+0.068$ eV for (1,2,1,2) and $+0.045$ eV for (2,1,2,1). This is a difference of two HF inputs. It cannot be applied as a correction to $D_M$ without re-solving the model.
 
-**cRPA pressure trajectory (illustrative interpolation spanning `Zhou et al. 2026` endpoints: HTML text reports $U_{d_{z^2}} \approx 4.18\text{ eV}$ at $30\text{–}60\text{ GPa}$, $3.85\text{ eV}$ at $90\text{ GPa}$, and $J_H \approx 0.63\text{ eV}$; intermediate values $3.95, 4.15, 4.00\text{ eV}$ and uniform `hop_scale` $0.96\to 1.15$ are illustrative interpolations not tabulated verbatim in the HTML text; `RISB-dimer` vs `RISB-single`):**
+![Dependence of the imaginary-frequency diagnostic and impurity filling on the bath layout](fig2_self_energy.png)
 
-| $P$ (GPa) | $U$ (eV) | `hop_scale` | Dimer `none` $E_M$ | Dimer `hf_sc` $E_M$ | Single `none` $E_M$ |
-|---:|---:|---:|---:|---:|---:|
-| 14.1 | 3.95 | 0.96 | $-0.1286$ (No) | $+0.0801$ (Yes) | $+0.1449$ (Yes) |
-| 30.0 | 4.18 | 1.00 | $-0.1307$ (No) | $+0.0930$ (Yes) | $+0.1518$ (Yes) |
-| 45.0 | 4.18 | 1.04 | $-0.0874$ (No) | $+0.1032$ (Yes) | $+0.1603$ (Yes) |
-| 60.0 | 4.15 | 1.08 | $+0.0259$ (Yes) | $+0.1147$ (Yes) | $+0.1691$ (Yes) |
-| 75.0 | 4.00 | 1.12 | $+0.0849$ (Yes) | $+0.1286$ (Yes) | $+0.1787$ (Yes) |
-| 90.0 | 3.85 | 1.15 | $+0.1019$ (Yes) | $+0.1429$ (Yes) | $+0.1862$ (Yes) |
+**Figure 2.** Left, the M-point diagnostic at nonzero imaginary frequencies. Open symbols are extrapolations. Right, the fillings of the four impurity orbitals combined. All curves use the new `bath_1111.json`, `bath_1212.json` and `bath_2121.json` runs. The positive (1,2,1,2) run also reproduces the older 25-step checkpoint in `ed_sigma_curves.json` ($r=0.00621$ eV, $D_M=+0.07011$ eV, $n_{\rm imp}=2.58958$) before reaching the tighter residual in the table.
 
-**3D $I4/mmm$ interbilayer hopping (`RISB-dimer`, $n_k=28, n_{k_z}=12$):**
-- $U=3.7$, `none`: $t_{\mathrm{ib},1}^z = 0.02, 0.04\text{ eV}$ ($t_{\mathrm{ib},c}^z = 0$) shifts $E_M$ slightly downward from $-0.0340$ to $-0.0384, -0.0403\text{ eV}$ (flat in $k_z$). Adding $t_{\mathrm{ib},c}^z = 0.02\text{ eV}$ opens $[-0.0475, +0.0325]\text{ eV}$ (3D closed pocket around $k_z=0$).
-- $U=4.18$, `none`: even $t_{\mathrm{ib},1}^z = t_{\mathrm{ib},c}^z = 0.04\text{ eV}$ leaves $[-0.2134, -0.0534]\text{ eV}$ ($\gamma$ absent at all $k_z$).
-- $U=4.18$, `hf_sc`: all tested $t_{\mathrm{ib}} \le 0.04\text{ eV}$ stay positive ($[+0.0044, +0.1644]\text{ eV}$).
+As a check on the numerical implementation, `verify_thermal.py` takes **one more update** from each stored six-bath solution. Using either the direct or parity-split resolvent gives $D_M=+0.06985$ eV for (1,2,1,2) and $-0.09646$ eV for (2,1,2,1) after mixing and refitting $\mu$. Raising the number of requested eigenstates per large equal-count sector from 8 to 16 changes each value by less than $10^{-9}$ eV. Then increasing the limit for large odd-charge sectors from 4 to 8 changes each estimate by less than $2\times10^{-7}$ eV.
 
-**11-orbital $d\text{--}p$ double-counting sensitivity (`lowdin_dp.py`, Luo Table 2, `no_pp`):**
-Omitting $p\text{--}p$ terms reproduces Table 1 hoppings to $1\text{–}3\%$ ($t_\perp^z=-0.615, t_1^x=-0.496, t_1^z=-0.113, t_3^{xz}=+0.237\text{ eV}$). Shifting $\epsilon_d - \epsilon_p$ by $\delta\epsilon_d = \pm 1\text{ eV}$ yields slopes $d\Delta E_{\mathrm{eff}}/d\epsilon_d = -0.0356$ and $d(E_{z_+}(M)-\epsilon_x^{\mathrm{eff}})/d\epsilon_d = +0.0872$ (and $dt_\perp^z/d\epsilon_d = +0.1433$). *(Including $t_4=-0.577$ with an inferred $p_x\text{--}p_y$ phase sign gives $t_1^x=-0.887\text{ eV}$, overshooting Table 1, so only `no_pp` is used as a semi-quantitative bound.)*
+Finally, retaining those larger limits and reducing the normalized weight cutoff from $10^{-4}$ to $10^{-6}$ gives $+0.06991$ and $-0.09643$ eV, respectively (`thermal_validation_1212.json`, `thermal_validation_2121.json`). Both signs survive this single update. The unmixed residuals are now $0.001496$ and $0.000609$ eV. **The positive run no longer meets the iteration tolerance under the tighter cut.** These tests hold the input self-energy fixed. They do not provide self-consistent results for the modified truncation.
 
----
+### 4.3 A separate ground-state test
 
-## 6. Limitations and What Remains Open
+We also tested a faster impurity solver that follows one state in a specified symmetry sector (`ground_check.py`). The lattice and bath fit still use $\beta=145$ eV$^{-1}$. The impurity Green function now uses a **single state**, omitting thermal averaging. Starting from a thermal six-bath self-energy, the iteration uses 120 Lanczos steps at most per resolvent, mixing 0.6 with up to six Pulay history vectors, and a stopping threshold of $0.0005$ eV. The four sector labels count up and down electrons on the impurity **plus bath**, then give the parity bits for mirror-odd and $x$ orbitals including their baths. Pair hopping changes the $x$ count by an even number.
 
-1. **Double counting and full $d\text{--}p$ / charge self-consistency:** Our strongest result is that at $J/U \approx 0.15\text{–}0.162$ in Luo (2023), $\gamma$ is **absent** without HF subtraction (`dc=none`) and **present** with HF subtraction (`dc=hf_sc`). Resolving which effective crystal field applies to real bulk $\mathrm{La}_3\mathrm{Ni}_2\mathrm{O}_7$ requires charge-self-consistent 5-orbital+$p$ DFT+CDMFT or double-counting-free $GW$+CDMFT (extending Christiansson et al. 2023 to the paramagnetic dimer with dynamical screening).
-2. **In-plane nonlocal correlations and $U(\omega)$:** Two-site dimer CDMFT captures the dominant interlayer self-energy ($\Sigma_{z_-}-\Sigma_{z_+}$) but omits in-plane spin/stripe fluctuations (e.g., $\mathbf{Q} = (\pi, \pm\delta)$ seen in $GW$+EDMFT) and frequency-dependent screening $U(\omega)$.
-3. **Model truncation sensitivity:** Because $t_2^x$ and $t_4^{xz}$ shift the correlated $E_M$ by $120\text{–}183\text{ meV}$, pressure-resolved *ab initio* full-range Wannier Hamiltonians (including actual $t_{\mathrm{ib},c}^z(P)$) are required rather than uniform `hop_scale`.
-4. **Finite bath & `ED8` scope:** `ED6(1,2,1,2)` keeps residual bath-fit errors of $0.26\text{–}0.29$ on $x_+$ ($0.0004\text{–}0.0035$ on $z_+$); `ED8(2,2,2,2)` ($M=12$, `use_boltzmann=False`, 8 iters) was completed only for `U=3.7, J=0.6, dc=none` (confirming `x±` errors drop $4\times$ while $E_M$ stays $-0.0855\text{ eV}$).
-5. **Direct experiment:** Bulk high-pressure ARPES or quantum oscillations (and precision Hall/thermopower modeling) remain necessary for definitive experimental verification.
+At the last impurity Hamiltonian we rediagonalize from fresh starts in both parities of each kind for five total charges $N_0-2,\ldots,N_0+2$, using minimal $|S_z|$ by spin symmetry. We also check $S_z=1$ in the tracked charge and parity sector. This local search checks for competing states. It does not establish a global energy gap.
 
----
+A useful negative control is `ground_2121.json`, started from the thermal (2,1,2,1) run. Following $(3,3,0,0)$ gives $r=0.000149$ eV, yet $(4,4,0,0)$ is lower in energy by **8.11 meV** at the final Hamiltonian. We reject that fixed-sector candidate as a ground state. The thermal calculation in section 4.2 reselects sectors during iteration. On a separate test Hamiltonian built from thermal six-bath data (`ground_validation.json`), the projected and original ground-state solvers agree in the Green function to within $3\times10^{-10}$ eV$^{-1}$ across 200 frequencies. This comparison tests the implementation of one solver step.
 
-## 7. Files and Reproduction
+For **eight bath orbitals with HF subtraction**, we start separately from each thermal six-bath solution. In each channel with just one pole we add a zero-energy pole with hybridization 0.25 eV. We refit all baths and follow $(5,5,0,0)$ in both runs. The two starts have opposite signs before the bath enlargement.
 
-All scripts and data reside in `submission/PC-012045/`:
-- `models.py` — Luo (2023) & Sakakibara (2024) TB models, 3D $I4/mmm$ $k_z$ terms, irreducible BZ grids.
-- `fock.py` — Exact BA-basis Kanamori Hamiltonian, parity-decomposed Fock sector builder, Lanczos continued fraction.
-- `solvers.py` — `solve_hf`, `solve_risb` (`single` & `dimer`), and `solve_ed_cdmft` (`single` & `dimer`, $N_b=0,4,6,8$).
-- `verify_limits.py` — Exact $U=0$, Gutzwiller, and benchmark checks.
-- `run_risb_study.py` $\to$ `risb_results.json` (~12 min, 1 core).
-- `lowdin_dp.py` $\to$ `lowdin_dp_results.json` (<1 s, 1 core).
-- `run_ed_study.py` $\to$ `ed_results.json` (~25 min, 1 core).
-- `run_ed_final.py` / `ed_final_summary.json` (8 `ED6` + `ED8 #1` archive from run, 887 MB peak RSS).
-- `save_fig2_sigma.py` $\to$ `ed_sigma_curves.json` (~8 min, 1 core).
-- `make_plots.py` $\to$ `fig1_phase_diagram.png`, `fig2_self_energy.png`, `fig3_pressure_doping.png`.
-- `reproduce_all.sh` — Full single-core reproduction command (`bash submission/PC-012045/reproduce_all.sh`).
+| Starting bath | Iterations | $r$ (eV) | $n_{\rm lat}$ | $n_{\rm imp}$ | $D_M$ (eV) | Fit losses in orbital order (eV$^2$) |
+|---|---:|---:|---:|---:|---:|---|
+| (2,1,2,1) | 19 | 0.000439 | 3.000000 | 2.82212 | +0.06778 | 0.0803, 0.0033, 0.0395, 0.0071 |
+| (1,2,1,2) | 20 | 0.00000110 | 3.000000 | 2.82226 | +0.06774 | 0.0803, 0.0033, 0.0395, 0.0071 |
+
+The estimates differ by 0.039 meV in this sector. Both candidates are lowest within their respective 21-sector scans (`ground_2222.json` and `ground_2222_from_1212.json`). The closest other sector, $(5,4,0,0)$, lies 8.65 and 8.66 meV higher, respectively.
+
+For the first run, the first-frequency value is $+0.06815$ eV and the two- to five-point intercepts range from $+0.06410$ to $+0.06926$ eV. At fixed last impurity Hamiltonian, increasing the Lanczos limit from 120 to 200 changes the fitted real self-energy intercept by less than $10^{-9}$ eV. Refitting the bath once more at the saved mixed self-energy gives a residual of $0.000328$ eV for the first start and $0.00000103$ eV for the second (`verify_eight.py`, `eight_validation.json`, `eight_validation_from_1212.json`).
+
+**Thermal limitation.** For the first run, even one state in the closest other sector would have relative Boltzmann weight $\exp[-145(0.00865)]\simeq0.285$ compared with the tracked state. Counting one state per scanned sector and its spin-reflected partner for $S_z\ne0$ gives a sum of relative weights of 2.071. The tracked state accounts for only 48.3% even in that restricted sum (`review_checks.json`). Additional states would further reduce its share at this fixed Hamiltonian. The impurity also lacks about 0.18 electrons relative to the lattice. The eight-bath result is evidence for a positive estimate **within the single-state calculation**. It does not establish the thermal sign or converge the bath discretization.
+
+## 5. Sensitivities and scope
+
+### 5.1 Changing the hoppings
+
+The one-body sensitivity also appears within L at $(3.7,0.6)$ eV. Each row uses $n_k=96$ and $\beta=145$ eV$^{-1}$ throughout (`ablation_96.json`). All three columns give $D_M$ in eV.
+
+| Change | Bare | Dimer `none` | Dimer `hf_sc` |
+|---|---:|---:|---:|
+| L unchanged | +0.14499 | −0.03547 | +0.09515 |
+| Only $t_2^x$ set to zero | +0.12911 | −0.24834 | −0.08862 |
+| Only $t_4^{xz}$ set to zero | +0.12073 | −0.15939 | −0.02443 |
+| S for comparison | +0.15924 | −0.22795 | −0.07814 |
+
+Neither of these L hoppings enters $T_z^+(M)$ directly. Nevertheless removing them individually changes $D_M$ with HF subtraction by $-0.18376$ and $-0.11958$ eV. Even the bare chemical potential responds to changes away from M. The auxiliary Löwdin estimate in `lowdin_dp.py` retains diagonal ligand levels only. It illustrates one possible dependence of the hoppings on the ligand energies, without solving for the interacting chemical potential.
+
+### 5.2 What is missing for pressurized bulk material?
+
+![Model paths changing the hopping scale and interaction, and changing only the filling](fig3_pressure_doping.png)
+
+**Figure 3.** In the left panel we multiply the in-plane hoppings, $t_4^{xz}$ and $t_\perp^z$ of L by the displayed scale, leaving $t_\perp^x$ and the orbital energies fixed. From left to right $U=(3.95,4.18,4.18,4.15,4.00,3.85)$ eV and $J=0.63$ eV. This is an assumed path motivated by the interaction scales of [Zhou et al.](https://arxiv.org/abs/2608.02261). The pressure labels in `pressure_trajectory` are illustrative. They do not determine a pressure for a change of sign. Both panels use $n_k=40$. At scale 1.08 with `none` the dimer result from the default start fails the residual test ($7.17\times 10^{-4}$ in the rerun). Starting from the preceding point instead gives $D_M=-0.04034$ eV with residual below $10^{-12}$ (`run_paths.py`). We use this value in the revised figure. The right panel varies only the filling of L at fixed parameters. HF denotes `hf_sc`. Chemical substitution, vacancies and structural relaxation are not modeled.
+
+In the illustrative 3D test the body-centered hopping $4t_1^{\rm ib}\cos(k_x/2)\cos(k_y/2)e^{ik_z/2}$ vanishes at M, but can still change $\mu$ and the self-energy. We corrected the earlier $k_z$ integration to use its full $4\pi$ period at fixed in-plane momentum. The on-site average of this term then vanishes. At $(3.7,0.6)$ eV, `none`, $n_k=28$ and 12 $k_z$ samples for nonzero hopping, $t_1^{\rm ib}=0,0.02,0.04$ eV gives $D_M=-0.03396,-0.03288,-0.02933$ eV. A separate same-layer vertical term $2t_c\cos k_z$ alone with $t_c=0.02$ eV gives $[-0.04715,+0.03285]$ eV (`interbilayer_3d`). Its width $4|t_c|$ follows at fixed self-consistent potentials from the cosine. These are assumed couplings.
+
+The sign tests isolate model choices that can change the answer. The material question still requires the relative orbital energies and three-dimensional dispersion appropriate to the pressurized crystal, as well as control of screening, in-plane correlations and low-frequency spectral weight. The main two-dimensional calculations omit those effects or treat them approximately. They leave both the existence and the $k_z$ extent of a normal-state bulk γ sheet unresolved.
+
+## 6. Reproduction
+
+Run from the directory containing this file with Python 3.10 or later, NumPy, SciPy and Matplotlib. The scripts use local paths and a single numerical thread.
+
+```bash
+bash reproduce_all.sh --check
+```
+
+This runs the Kanamori basis and atomic tests, verifies the supplied numerical data and regenerates the figures. `verify_review.py` uses full square meshes and analytic two-band eigenvalues for the RISB sign and band-occupation checks. For ED it directly inverts the $4\times4$ lattice Green matrices, checks the density using the same tail convention, and recomputes the low-frequency fits. `review_checks.json` records the results. The additional losses `fit_on_final_lattice` use the final mixed lattice target, so they can differ slightly from `fit_errs`.
+
+* `bash reproduce_all.sh --review` repeats the targeted calculations, including `run_comparison.py` and `verify_seeds.py` for sections 2–3, `run_bath_check.py` and both eight-bath starts in `ground_check.py` for section 4, and the hopping tests in section 5. `python3 run_bath_check.py 2121 --force` repeats just the alternate six-bath test.
+* `bash reproduce_all.sh --all` additionally rebuilds the original sweeps and checkpoints. `run_ed_study.py` generates `ed_results.json`, `run_ed_final.py` generates `ed_final_summary.json` and `save_fig2_sigma.py` generates the older, shorter `ed_sigma_curves.json` series. The optional `run_ed8_checkpoint.py` starts from four baths and is separate from both eight-bath comparisons. The long ED runs are unnecessary for checking the saved data.
+
+`verify_limits.py` prints additional baselines. For example, at $U=J=0$, $n_k=40$, $\beta=145$ eV$^{-1}$, the short four-bath ED run differs from the noninteracting $D_M$ by about 0.7 meV. This comparison includes numerical density summation and impurity truncation. It gives no bound on errors at finite interaction.
+
+The longer commands overwrite numerical outputs. Sparse eigenvectors in nearly degenerate sectors and roots selected by nonlinear iteration may vary between numerical libraries. The quoted residuals concern the supplied runs.

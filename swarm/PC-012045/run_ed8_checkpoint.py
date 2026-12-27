@@ -1,11 +1,13 @@
-"""Targeted Nb=8 (2,2,2,2) M=12 bath-convergence checkpoint for dimer ED-CDMFT.
+"""Optional legacy eight-bath trial seeded from a four-bath calculation.
 
-Warm-starts from the converged ED6(1,2,1,2) / ED6(2,1,2,1) bath and checks RAM & timing
-on 1 CPU core. Run only for key benchmark points (U=3.7, J=0.6, dc=none & dc=hf_sc).
+This script does not generate the archived nine-run table (run_ed_final.py)
+or the sector-tested HF-subtracted probe (ground_check.py).
 """
 import json, resource, sys, time
 import numpy as np
-sys.path.insert(0, "submission/PC-012045")
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
 from models import model_luo2023
 from solvers import solve_ed_cdmft
 
@@ -19,7 +21,7 @@ def pad_bath(bp, target_counts):
         else:
             eb, vb = p_arr[:cur], p_arr[cur:]
             add = nb - cur
-            # Split the weakest/nearest level slightly with small V
+            # Append trial poles for the larger bath.
             eb_new = np.concatenate([eb, np.linspace(-0.8, 0.8, add)])
             vb_new = np.concatenate([vb, np.full(add, 0.25)])
             out.append(np.concatenate([eb_new, vb_new]))
@@ -60,6 +62,6 @@ if __name__ == "__main__":
     res.append(run_ckpt("ED8(2222) U3.7 J0.6 none", pL, 3.7, 0.6, "none"))
     res.append(run_ckpt("ED8(2222) U3.7 J0.6 hf_sc", pL, 3.7, 0.6, "hf_sc"))
     res.append(run_ckpt("ED8(2222) U4.18 J0.63 hf_sc", pL, 4.18, 0.63, "hf_sc"))
-    with open("submission/PC-012045/ed8_checkpoint.json", "w") as f:
+    with open(HERE / "ed8_checkpoint.json", "w") as f:
         json.dump(res, f, indent=2)
-    print("Saved submission/PC-012045/ed8_checkpoint.json")
+    print("Saved ed8_checkpoint.json")
