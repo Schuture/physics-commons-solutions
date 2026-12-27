@@ -10,7 +10,7 @@
     "https://arxiv.org/abs/2309.13003",
     "https://doi.org/10.1103/PhysRevLett.115.193603"
   ],
-  "verification": "All 186 original matched grid fits have exactly zero control loss and phase residual. With 1.8 and 2.2 fs templates the 0°, 1030 nm, 0.009 a.u. control gives +0.07107 versus 0.02518 eV and −0.04001 versus 0.02016 eV. The two reviewed low-field full-model failures and the next lower passes retain their decisions in all six local momentum and time mesh tests. Run bash reproduce.sh analysis to check the archived data and regenerate figures.",
+  "verification": "All 186 original matched grid fits have exactly zero control loss and phase residual. With 1.8 and 2.2 fs templates the 0°, 1030 nm, 0.009 a.u. control gives +0.07107 versus 0.02518 eV and −0.04001 versus 0.02016 eV. The two reviewed low-field full-model failures and the next lower passes retain their decisions in all six local momentum and time mesh tests. Both data/phases_review.npz and data/phases_fine.npz are archived in data/, and bash reproduce.sh analysis also builds the C solver and regenerates any missing phase library automatically before checking the data and regenerating figures.",
   "weakest_step": "The assumed local precision depends on the phase mask and template sensitivity. Some decisions change with momentum, time and gap discretization. The control removes feedback, depletion and population current together and does not isolate a unique physical mechanism.",
   "conditions": {
     "property": "equilibrium direct gap at Gamma",
