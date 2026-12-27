@@ -1,7 +1,7 @@
-"""Generate 3 publication-quality figures for PC-014743:
-  fig1_catalog_and_models.png   : GWTC5 (m1, chi_eff) + z distribution vs p_det calibration
+"""Generate 3 publication-quality figures for PC-014743 (PE-prior-corrected results):
+  fig1_catalog_and_models.png   : GWTC5 (m1, chi_eff) + z distribution vs p_det calibration + m1 models
   fig2_fdet_bounds_and_fpbh.png : 8-model f_det 90/95% CL bounds, sigma/z_cut sweeps, f_PBH(95% CL) vs m_c
-  fig3_sensitivity_and_mocks.png: Likelihood shape / boost / GWTC6_ext / O1_O4a sensitivities + 50-mock coverage
+  fig3_sensitivity_and_mocks.png: Shape/PE-prior/boost/GWTC6_ext sensitivities, O1_O4a benchmark, 50-mock calibration
 """
 from __future__ import annotations
 import json
@@ -22,11 +22,11 @@ os.makedirs(FIG_DIR, exist_ok=True)
 
 plt.rcParams.update({
     "font.size": 9.5,
-    "axes.titlesize": 10.5,
-    "axes.labelsize": 9.5,
-    "legend.fontsize": 7.8,
-    "xtick.labelsize": 8.5,
-    "ytick.labelsize": 8.5,
+    "axes.titlesize": 10.2,
+    "axes.labelsize": 9.2,
+    "legend.fontsize": 7.4,
+    "xtick.labelsize": 8.3,
+    "ytick.labelsize": 8.3,
     "figure.dpi": 150,
     "axes.spines.top": False,
     "axes.spines.right": False,
@@ -40,15 +40,17 @@ def make_fig1(cats, inf):
     z = np.array([e["z"] for e in g5])
     has_c = np.isfinite(chi)
 
-    fig, axes = plt.subplots(1, 3, figsize=(13.6, 4.2))
+    fig, axes = plt.subplots(1, 3, figsize=(13.8, 4.3))
 
     # (a) GWTC5 (m1, chi_eff) scatter with notable events labeled
     ax = axes[0]
-    sc = ax.scatter(m1[has_c], chi[has_c], c=z[has_c], cmap="viridis", s=22, alpha=0.82, edgecolors="k", linewidths=0.25, vmin=0, vmax=1.1)
+    sc = ax.scatter(m1[has_c], chi[has_c], c=z[has_c], cmap="viridis", s=22, alpha=0.82,
+                    edgecolors="k", linewidths=0.25, vmin=0, vmax=1.1)
     cb = plt.colorbar(sc, ax=ax, pad=0.02)
     cb.set_label("Redshift $z$")
     b12 = inf["benchmarks"]["GWTC5_pop12g"]
-    ax.axvline(b12["m_max1"], color="#C0392B", ls="--", lw=1.3, label=f"pop1+2g $m_{{\\max,1}}={b12['m_max1']:.1f}\\,M_\\odot$")
+    ax.axvline(b12["m_max1"], color="#C0392B", ls="--", lw=1.3,
+               label=f"pop1+2g $m_{{\\max,1}}={b12['m_max1']:.1f}\\,M_\\odot$")
     ax.axvline(54.2, color="#2980B9", ls=":", lw=1.3, label="2607.01121 $m_{\\max,1}=54.2\\,M_\\odot$")
     ax.axhline(0.0, color="gray", lw=0.7, ls=":")
     for e in g5:
@@ -68,9 +70,10 @@ def make_fig1(cats, inf):
     # (b) Observed vs model-predicted z distribution for boost in {0.85, 1.00, 1.15}
     ax = axes[1]
     bins = np.linspace(0, 1.25, 22)
-    ax.hist(z, bins=bins, density=True, color="#BDC3C7", edgecolor="0.4", lw=0.6, alpha=0.85, label="GWTC-5 obs. ($n=257$)")
+    ax.hist(z, bins=bins, density=True, color="#BDC3C7", edgecolor="0.4", lw=0.6, alpha=0.85,
+            label="GWTC-5 obs. ($n=257$)")
     rng = np.random.default_rng(7)
-    ns = 100000
+    ns = 250000
     mm = np.exp(rng.uniform(np.log(5.0), np.log(200.0), ns))
     qq = rng.uniform(0.05, 1.0, ns)
     cc = rng.uniform(-1.0, 1.0, ns)
@@ -80,7 +83,7 @@ def make_fig1(cats, inf):
     pp = sm.abh_pl2p_pdf(mm, qq, cc, zz, {
         "alpha": bpl["alpha"], "m_min": 5.0, "delta_m": 3.5, "m_max": 200.0,
         "lam": bpl["lam"], "lam_low": 0.65, "mu_low": bpl["mu_low"], "sig_low": 1.8,
-        "mu_high": bpl["mu_high"], "sig_high": 4.5, "beta_q": 1.1,
+        "mu_high": bpl["mu_high"], "sig_high": bpl.get("sig_high", 4.5), "beta_q": 1.1,
         "kappa": bpl["kappa"], "mu_chi": bpl["mu_chi"], "sig_chi": bpl["sig_chi"],
     })
     for bst, col, ls in [(0.85, "#8E44AD", ":"), (1.00, "#C0392B", "-"), (1.15, "#2980B9", "--")]:
@@ -92,18 +95,19 @@ def make_fig1(cats, inf):
         ax.plot(cen, h, color=col, ls=ls, lw=1.8, label=lbl)
     ax.set_xlabel(r"Redshift $z$")
     ax.set_ylabel("Normalized PDF")
-    ax.set_title("(b) Detection-weighted $p(z)$ vs $p_{\\rm det}$ threshold")
+    ax.set_title(f"(b) Detection-weighted $p(z)$ ($\\kappa={bpl['kappa']:.2f}$)")
     ax.set_xlim(0, 1.25)
     ax.legend(loc="upper right", frameon=True, framealpha=0.9)
 
     # (c) Marginalized primary-mass models (PL+2P vs pop1+2g vs PBH mc=20)
     ax = axes[2]
     mg = sm._M1_GRID
-    p_pl_raw = sm._pl2p_m1_raw(mg, bpl["alpha"], 5.0, 3.5, 200.0, bpl["lam"], 0.65, bpl["mu_low"], 1.8, bpl["mu_high"], 4.5)
+    p_pl_raw = sm._pl2p_m1_raw(mg, bpl["alpha"], 5.0, 3.5, 200.0, bpl["lam"], 0.65,
+                               bpl["mu_low"], 1.8, bpl["mu_high"], bpl.get("sig_high", 4.5))
     p_pl = p_pl_raw / np.trapezoid(p_pl_raw, mg)
-    g1 = sm._pl2p_m1_raw(mg, b12["alpha"], 5.0, 3.5, 200.0, 0.45, 0.72, 10.0, 1.8, 33.5, 4.2) / (1.0 + np.exp(np.clip((mg - b12["m_max1"]) / 1.0, -60.0, 60.0)))
+    g1 = sm._pl2p_m1_raw(mg, b12["alpha"], 5.0, 3.5, 200.0, b12.get("lam", 0.14), 0.72,
+                         b12.get("mu_low", 9.7), 1.8, 33.5, 4.2) / (1.0 + np.exp(np.clip((mg - b12["m_max1"]) / 1.0, -60.0, 60.0)))
     p1 = g1 / np.trapezoid(g1, mg)
-    # Compute p2 cleanly via pop1+2g helper
     mgc = np.linspace(5.0, b12["m_max1"], 48); dmg = float(mgc[1] - mgc[0])
     p1g = np.interp(mgc, mg, p1)
     M1, M2 = np.meshgrid(mgc, mgc, indexing="ij"); Q = M2 / M1; qmin_g = np.clip(5.0 / M1, 0.02, 0.999)
@@ -116,18 +120,17 @@ def make_fig1(cats, inf):
     hist = np.bincount(ilo, weights=wv * (1 - fr), minlength=len(mg)) + np.bincount(ilo + 1, weights=wv * fr, minlength=len(mg))
     p2 = sm._GAUSS_K @ hist; p2 /= np.trapezoid(p2, mg)
     f2g = b12["f_2g"]
-    # PBH marginal m1 at mc=20, sig=0.6
     qg = np.linspace(0.05, 1.0, 40)
-    M1p, Qp = np.meshgrid(mg, qg, indexing="ij"); M2p = M1p * Qp
+    M1p, Qp = np.meshgrid(mg, qg, indexing="ij")
     p_pbh_m = np.trapezoid(sm.pbh_pdf(M1p, Qp, 0.0, 0.2, 20.0, 0.6, "zero", "early_2body", use_spin=False), qg, axis=1)
     p_pbh_m /= max(np.trapezoid(p_pbh_m, mg), 1e-30)
 
-    ax.plot(mg, p_pl, color="#2C3E50", lw=1.8, label="PL+2P (fit)")
+    ax.plot(mg, p_pl, color="#2C3E50", lw=1.8, label="PL+2P (PE-prior fit)")
     ax.plot(mg, (1 - f2g) * p1 + f2g * p2, color="#C0392B", lw=1.8, label=f"pop1+2g ($r_2={f2g:.2f}$)")
     ax.plot(mg, f2g * p2, color="#E67E22", ls="--", lw=1.3, label="pop2 (2g remnants)")
     ax.plot(mg, p_pbh_m, color="#16A085", ls="-.", lw=1.5, label=r"PBH ($m_c=20, \sigma=0.6$)")
     ax.set_xscale("log"); ax.set_yscale("log")
-    ax.set_xlim(4.0, 170.0); ax.set_ylim(1e-5, 0.25)
+    ax.set_xlim(4.0, 170.0); ax.set_ylim(1e-5, 0.35)
     ax.set_xlabel(r"Primary mass $m_1\ [M_\odot]$")
     ax.set_ylabel(r"$p(m_1)\ [M_\odot^{-1}]$")
     ax.set_title("(c) Source-frame $m_1$ models")
@@ -139,7 +142,7 @@ def make_fig1(cats, inf):
 
 
 def make_fig2(inf):
-    fig, axes = plt.subplots(1, 3, figsize=(13.6, 4.3))
+    fig, axes = plt.subplots(1, 3, figsize=(13.8, 4.4))
 
     # (a) Core 8-model f_det 90% and 95% CL bounds
     ax = axes[0]
@@ -159,15 +162,15 @@ def make_fig2(inf):
         r = cm[k]
         col = "#2980B9" if k.startswith("PL+2P") else "#C0392B"
         ax.plot([0, r["f_det_95"]], [y, y], color=col, lw=4.5, alpha=0.35, solid_capstyle="butt")
-        ax.plot([0, r["f_det_90"]], [y, y], color=col, lw=4.5, alpha=0.80, solid_capstyle="butt")
+        ax.plot([0, r["f_det_90"]], [y, y], color=col, lw=4.5, alpha=0.82, solid_capstyle="butt")
         ax.plot(r["f_det_95"], y, marker="|", ms=11, mew=1.8, color=col)
-        ax.text(r["f_det_95"] + 0.008, y, f"{r['f_det_95']:.3f} ($\\ln\\mathcal{{B}}={r['ln_B']:+.1f}$)",
+        ax.text(r["f_det_95"] + 0.007, y, f"{r['f_det_95']:.3f} ($\\ln\\mathcal{{B}}={r['ln_B']:+.2f}$)",
                 va="center", fontsize=6.9, color="0.15")
     ax.set_yticks(ys)
     ax.set_yticklabels([x[1] for x in order], fontsize=7.8)
     ax.set_xlabel(r"Detected PBH fraction $f_{\rm det}$ (90% dark, 95% light)")
-    ax.set_xlim(0, max(cm[k]["f_det_95"] for k, _ in order) * 1.48 + 0.05)
-    ax.set_title(r"(a) Core 8-model $f_{\rm det}$ bounds (GWTC-5)")
+    ax.set_xlim(0, max(cm[k]["f_det_95"] for k, _ in order) * 1.56 + 0.04)
+    ax.set_title(r"(a) Core 8-model $f_{\rm det}$ bounds (PE-prior corr.)")
 
     # (b) sigma and z_cut sweeps (pop1+2g, early_2body)
     ax = axes[1]
@@ -185,16 +188,17 @@ def make_fig2(inf):
     ax.bar(x_s, sf95, width=0.62, color="#16A085", alpha=0.85, edgecolor="k", lw=0.6, label=r"PBH-zero ($\sigma$ sweep)")
     ax.bar(x_z, zf95, width=0.62, color="#D35400", alpha=0.85, edgecolor="k", lw=0.6, label=r"PBH-acc ($z_{\rm cut}$ sweep)")
     for xi, f9, lb in zip(list(x_s) + list(x_z), sf95 + zf95, slnb + zlnb):
-        ax.text(xi, f9 + 0.006, f"{f9:.3f}\n({lb:+.1f})", ha="center", va="bottom", fontsize=6.8)
+        ax.text(xi, f9 + 0.006, f"{f9:.3f}\n({lb:+.1f})", ha="center", va="bottom", fontsize=6.7)
     ax.set_xticks(list(x_s) + list(x_z))
     ax.set_xticklabels([f"$\\sigma={s}$" for s in sigs] + [f"$z_c={z}$" for z in zcs], fontsize=7.5, rotation=20)
     ax.set_ylabel(r"95% CL upper limit $f_{\rm det,95}$")
-    ax.set_ylim(0, max(sf95 + zf95) * 1.32 + 0.03)
+    ax.set_ylim(0, max(sf95 + zf95) * 1.32 + 0.04)
     ax.set_title(r"(b) PBH width $\sigma$ & $z_{\rm cut}$ sweeps ($\ln\mathcal{B}$ in parens)")
-    ax.legend(loc="upper left", frameon=True, framealpha=0.9)
+    ax.legend(loc="upper right", frameon=True, framealpha=0.9)
 
     # (c) Implied f_PBH (95% CL) vs m_c
     ax = axes[2]
+    all_fp = []
     for zm, col, ls, lbl in [
         ("early_2body", "#2980B9", "-", r"early 2-body (unperturbed)"),
         ("halo_enhanced", "#C0392B", "--", r"halo-enhanced (2512.12227 surr., +50%)"),
@@ -202,15 +206,16 @@ def make_fig2(inf):
         rows = inf["fpbh_curves"][zm]
         mcs = [r["mc"] for r in rows]
         fps = [r["f_PBH_95"] for r in rows]
+        all_fp.extend(fps)
         ax.plot(mcs, fps, color=col, ls=ls, lw=2.0, marker="o", ms=3.5, label=lbl)
     ax.axhline(1e-3, color="gray", ls=":", lw=1.0, label=r"2605.15749 order ($\sim 10^{-3}$)")
     ax.set_xscale("log"); ax.set_yscale("log")
-    ax.set_ylim(2.4e-4, 4.8e-3)
+    ax.set_ylim(min(all_fp) * 0.65, max(all_fp) * 1.85)
     ax.set_xlabel(r"Log-normal peak mass $m_c\ [M_\odot]$ ($\sigma=0.6$)")
     ax.set_ylabel(r"Implied $f_{\rm PBH,95}$ (DM fraction)")
     ax.set_title(r"(c) Implied $f_{\rm PBH}$ (95% CL, pop1+2g, PBH-zero)")
     ax.grid(True, which="both", alpha=0.22)
-    ax.legend(loc="upper right", fontsize=7.2, frameon=True, framealpha=0.92)
+    ax.legend(loc="upper right", fontsize=7.0, frameon=True, framealpha=0.92)
 
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig2_fdet_bounds_and_fpbh.png"))
@@ -218,27 +223,32 @@ def make_fig2(inf):
 
 
 def make_fig3(inf, mocks):
-    fig, axes = plt.subplots(1, 3, figsize=(13.6, 4.2))
+    fig, axes = plt.subplots(1, 3, figsize=(13.8, 4.4))
 
-    # (a) Sensitivity comparison: summary-likelihood shape + boost + GWTC6_ext + excl_GW231123
+    # (a) Sensitivity comparison: shape + PE prior + boost + GWTC6_ext + excl_GW231123
     ax = axes[0]
     items = []
     for sh, lbl in [("split_normal", "shape: split_normal"), ("mc_corr", "shape: mc_corr"),
                     ("gaussian", "shape: gaussian"), ("student_t5", "shape: student_t5")]:
         items.append((lbl, inf["shape_sensitivity"][sh]["f_det_95"], "#2980B9"))
+    if "pe_prior_sensitivity" in inf:
+        for pk, lbl in [("dL2", "prior: dL^2 (nocosmo)"), ("cosmo_flatchi", "prior: flat chi_eff"),
+                        ("none", "prior: none (uncorr.)")]:
+            if pk in inf["pe_prior_sensitivity"]:
+                items.append((lbl, inf["pe_prior_sensitivity"][pk]["f_det_95"], "#C0392B"))
     for bk, lbl in [("0.85", "boost=0.85 (rho=9.4)"), ("1.15", "boost=1.15 (rho=7.0)")]:
         items.append((lbl, inf["boost_sweep"][bk]["f_det_95"], "#8E44AD"))
     items.append(("excl. GW231123 (n=256)", inf["benchmarks"]["GWTC5_pop12g_excl_GW231123"]["f_det_95"], "#E67E22"))
     items.append(("GWTC6_ext (n=324)", inf["GWTC6_ext"]["f_det_95"], "#16A085"))
     ys = np.arange(len(items))[::-1]
     for y, (lbl, v, col) in zip(ys, items):
-        ax.barh(y, v, height=0.62, color=col, alpha=0.82, edgecolor="k", lw=0.5)
-        ax.text(v + 0.005, y, f"{v:.3f}", va="center", fontsize=7.6)
+        ax.barh(y, v, height=0.66, color=col, alpha=0.82, edgecolor="k", lw=0.45)
+        ax.text(v + 0.005, y, f"{v:.3f}", va="center", fontsize=7.0)
     ax.set_yticks(ys)
-    ax.set_yticklabels([x[0] for x in items], fontsize=7.8)
+    ax.set_yticklabels([x[0] for x in items], fontsize=7.1)
     ax.set_xlabel(r"$f_{\rm det,95}$ (pop1+2g, PBH-zero, early 2-body)")
-    ax.set_xlim(0, max(x[1] for x in items) * 1.32 + 0.03)
-    ax.set_title("(a) Systematics & catalog sensitivity")
+    ax.set_xlim(0, max(x[1] for x in items) * 1.28 + 0.03)
+    ax.set_title("(a) Systematics, PE prior & catalog sensitivity")
 
     # (b) O1_O4a spinless benchmark vs 2605.15749 Table 2
     ax = axes[1]
@@ -248,43 +258,46 @@ def make_fig3(inf, mocks):
     ref = [30.5, 1.66]
     x = np.arange(2)
     w = 0.34
-    ax.bar(x - w / 2, ours, width=w, color="#C0392B", alpha=0.85, edgecolor="k", lw=0.6, label="This work (GWOSC JSON)")
+    ax.bar(x - w / 2, ours, width=w, color="#C0392B", alpha=0.85, edgecolor="k", lw=0.6, label="This work (PE-prior corr.)")
     ax.bar(x + w / 2, ref, width=w, color="#34495E", alpha=0.85, edgecolor="k", lw=0.6, label="2605.15749 Table 2 (PE)")
     for xi, o, r in zip(x, ours, ref):
         if o >= 0:
-            ax.text(xi - w / 2, o + 0.7, f"{o:+.1f}", ha="center", va="bottom", fontsize=7.5)
+            ax.text(xi - w / 2, o + 0.7, f"{o:+.2f}", ha="center", va="bottom", fontsize=7.5)
         else:
-            ax.text(xi - w / 2, o - 0.5, f"{o:+.1f}", ha="center", va="top", fontsize=7.5)
+            ax.text(xi - w / 2, o - 0.6, f"{o:+.2f}", ha="center", va="top", fontsize=7.5)
         ax.text(xi + w / 2, r + 0.7, f"{r:+.2f}", ha="center", va="bottom", fontsize=7.5)
     ax.axhline(0.0, color="k", lw=0.7)
     ax.set_xticks(x); ax.set_xticklabels(labels, fontsize=8.0)
     ax.set_ylabel(r"$\ln\mathcal{B}_{\rm PBH+ABH\,vs\,ABH}$")
-    ax.set_ylim(min(min(ours), 0) - 4.0, max(max(ours), max(ref)) * 1.22 + 3.0)
+    ax.set_ylim(min(min(ours), 0) - 5.0, max(max(ours), max(ref)) * 1.22 + 3.0)
     ax.set_title("(b) O1–O4a spinless PL+2P benchmark")
     ax.legend(loc="upper right", frameon=True, framealpha=0.9)
 
-    # (c) 50-mock injection-recovery empirical coverage (90% & 95% CL)
+    # (c) 50-mock PE-prior calibration: median f_det & 95% CL upper limit vs f_true
     ax = axes[2]
     mr = mocks["results"]
     fks = ["f_true_0.00", "f_true_0.05", "f_true_0.15"]
-    fls = ["0.00", "0.05", "0.15"]
+    fvals = np.array([0.00, 0.05, 0.15])
     x = np.arange(3)
-    sn90 = [mr[k]["split_normal"]["cov_90"] for k in fks]
-    sn95 = [mr[k]["split_normal"]["cov_95"] for k in fks]
-    mc90 = [mr[k]["mc_corr"]["cov_90"] for k in fks]
-    mc95 = [mr[k]["mc_corr"]["cov_95"] for k in fks]
-    w = 0.19
-    ax.bar(x - 1.5 * w, sn90, width=w, color="#2980B9", alpha=0.88, label="split_normal 90%")
-    ax.bar(x - 0.5 * w, sn95, width=w, color="#85C1E9", edgecolor="k", lw=0.4, label="split_normal 95%")
-    ax.bar(x + 0.5 * w, mc90, width=w, color="#C0392B", alpha=0.88, label="mc_corr 90%")
-    ax.bar(x + 1.5 * w, mc95, width=w, color="#F1948A", edgecolor="k", lw=0.4, label="mc_corr 95%")
-    ax.axhline(0.90, color="#2C3E50", ls="--", lw=1.0, label="nominal 90% / 95%")
-    ax.axhline(0.95, color="#2C3E50", ls=":", lw=1.0)
-    ax.set_xticks(x); ax.set_xticklabels([f"$f_{{\\rm true}}={s}$" for s in fls])
-    ax.set_ylim(0.0, 1.13)
-    ax.set_ylabel("Empirical coverage (50 mocks)")
-    ax.set_title(f"(c) Injection–recovery ($m_c=20, n=257$)")
-    ax.legend(loc="lower left", fontsize=6.7, frameon=True, framealpha=0.92, ncol=2)
+    modes = [
+        ("full_pe_corrected", "full PE (div $\\pi_{\\rm PE}$)", "#16A085", -0.27),
+        ("full_pe_uncorrected", "full PE (no div)", "#7F8C8D", -0.09),
+        ("split_normal", "split_normal (div)", "#2980B9", +0.09),
+        ("mc_corr", "mc_corr (div)", "#C0392B", +0.27),
+    ]
+    for mk, lbl, col, dx in modes:
+        meds = [mr[fk][mk]["med_f_det_med"] for fk in fks]
+        u95s = [mr[fk][mk]["med_f_det_95"] for fk in fks]
+        ax.vlines(x + dx, meds, u95s, color=col, lw=2.2, alpha=0.75)
+        ax.scatter(x + dx, meds, color=col, s=28, zorder=4, label=lbl, edgecolors="k", linewidths=0.35)
+        ax.scatter(x + dx, u95s, color=col, marker="^", s=26, zorder=4)
+    for xi, fv in zip(x, fvals):
+        ax.plot([xi - 0.36, xi + 0.36], [fv, fv], color="k", ls="--", lw=1.1, label="$f_{\\rm true}$" if xi == 0 else None)
+    ax.set_xticks(x); ax.set_xticklabels([f"$f_{{\\rm true}}={v:.2f}$" for v in fvals])
+    ax.set_ylabel(r"Recovered median (circle) & $f_{\rm det,95}$ ($\triangle$)")
+    ax.set_ylim(-0.01, max(mr["f_true_0.15"][m[0]]["med_f_det_95"] for m in modes) * 1.18 + 0.02)
+    ax.set_title("(c) 50-mock PE-prior calibration ($n=257$)")
+    ax.legend(loc="upper left", fontsize=6.6, frameon=True, framealpha=0.92)
 
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig3_sensitivity_and_mocks.png"))
@@ -298,7 +311,7 @@ def main():
     make_fig1(cats, inf)
     make_fig2(inf)
     make_fig3(inf, mocks)
-    print("Wrote fig1..fig3 to work/PC-014743/figs/")
+    print("Wrote fig1..fig3 to figs/")
 
 
 if __name__ == "__main__":

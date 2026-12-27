@@ -5,7 +5,7 @@ halo-enhanced) population models for PC-014743.
 from __future__ import annotations
 import numpy as np
 from scipy.integrate import cumulative_trapezoid, quad
-from scipy.special import erf
+from scipy.special import erf, spence
 
 # Planck18 cosmology (same as 2605.29305 / standard LVK)
 C_KMS = 299792.458
@@ -30,6 +30,192 @@ T0_GYR = _T_INF
 def dL_gpc(z): return np.interp(z, _Z_TAB, _DL_GPC)
 def dVc_dz(z): return np.interp(z, _Z_TAB, _DVCDZ_GPC3)
 def t_over_t0(z): return np.interp(z, _Z_TAB, _T_AGE) / T0_GYR
+
+
+def ddL_dz(z):
+    """Exact d(d_L)/dz = D_c(z) + c*(1+z)/H(z) in Gpc (flat LCDM, Planck18)."""
+    z = np.asarray(z, dtype=float)
+    ez = np.sqrt(OM * (1.0 + z) ** 3 + OL)
+    dc = np.interp(z, _Z_TAB, _DC_GPC)
+    return dc + (C_KMS / (H0 * 1e3 * ez)) * (1.0 + z)
+
+
+# --- Exact LVK Parameter-Estimation Priors (Callister 2021, arXiv:2104.09508) ---
+def _di_mathematica(z):
+    """Dilogarithm Li_2(z) in Mathematica convention via scipy.special.spence(1 - z)."""
+    return spence(1.0 - z + 0j)
+
+
+def _pi_chi_eff_iso_unit(x_abs, q):
+    """Exact Callister (2021, arXiv:2104.09508) Eq. (10) / App. B.2 analytic prior p(chi_eff | q)
+    for isotropic spin orientations and uniform component spin magnitudes a_1, a_2 ~ U(0, 1).
+    Vectorized over arbitrary broadcastable shapes of (x_abs, q).
+    """
+    x_in, q_in = np.broadcast_arrays(
+        np.asarray(x_abs, dtype=float),
+        np.clip(np.asarray(q, dtype=float), 1e-4, 1.0),
+    )
+    shape = x_in.shape
+    x = x_in.ravel().copy()
+    qv = q_in.ravel().copy()
+
+    b1 = (1.0 - qv) / (1.0 + qv)
+    b2 = qv / (1.0 + qv)
+    b3 = 1.0 / (1.0 + qv)
+    near_b = (np.abs(x - b1) < 1e-7) | (np.abs(x - b2) < 1e-7) | (np.abs(x - b3) < 1e-7)
+    if np.any(near_b):
+        xp = np.clip(x[near_b] + 1e-6, 0.0, 1.1)
+        xm = np.clip(x[near_b] - 1e-6, 0.0, 1.1)
+        out_b = 0.5 * (_pi_chi_eff_iso_unit(xp, qv[near_b]) + _pi_chi_eff_iso_unit(xm, qv[near_b]))
+        x_eval = x.copy()
+        x_eval[near_b] = 0.0
+    else:
+        x_eval = x
+
+    pdfs = np.zeros_like(x_eval, dtype=float)
+    cZ = (x_eval <= 1e-12)
+    cF = (x_eval >= 1.0)
+    rem = (~cZ) & (~cF)
+    cA = rem & (x_eval < b1) & (x_eval < b2)
+    cB = rem & (x_eval < b1) & (x_eval >= b2)
+    cC = rem & (x_eval >= b1) & (x_eval < b2)
+    cD = rem & (x_eval >= b1) & (x_eval < b3) & (x_eval >= b2)
+    cE = rem & (x_eval >= b1) & (x_eval >= b3)
+
+    if np.any(cZ):
+        qq = qv[cZ]
+        pdfs[cZ] = 0.5 * (1.0 + qq) * (2.0 - np.log(qq))
+
+    if np.any(cA):
+        xa, qq = x_eval[cA], qv[cA]
+        op = 1.0 + qq
+        val = op / (4.0 * qq) * (
+            qq * (4.0 - np.log(np.maximum(qq ** 2 - (op * xa) ** 2, 1e-300)))
+            - 2.0 * op * xa * np.arctanh(np.clip(op * xa / qq, -1.0 + 1e-12, 1.0 - 1e-12))
+            + op * xa * (_di_mathematica(-qq / (op * xa)) - _di_mathematica(qq / (op * xa)))
+        )
+        pdfs[cA] = np.real(val)
+
+    if np.any(cB):
+        xb, qq = x_eval[cB], qv[cB]
+        op = 1.0 + qq
+        val = op / (4.0 * qq) * (
+            4.0 * qq
+            - 2.0 * op * xb * np.arctanh(np.clip(qq / (op * xb), -1.0 + 1e-12, 1.0 - 1e-12))
+            - qq * np.log(np.maximum((op * xb) ** 2 - qq ** 2, 1e-300))
+            + op * xb * (_di_mathematica(-qq / (op * xb)) - _di_mathematica(qq / (op * xb)))
+        )
+        pdfs[cB] = np.real(val)
+
+    if np.any(cC):
+        xc, qq = x_eval[cC], qv[cC]
+        op = 1.0 + qq
+        val = op / (4.0 * qq) * (
+            2.0 * op * (1.0 - xc)
+            + (1.0 + op * xc * np.log(op * xc)) * np.log(qq / np.maximum(1.0 - op * xc, 1e-300))
+            + qq * np.log(1.0 / np.maximum(qq - op * xc, 1e-300))
+            + op * xc * np.log(np.maximum((1.0 - op * xc) * (qq - op * xc) / qq, 1e-300))
+            + op * xc * (_di_mathematica(1.0 - 1.0 / (op * xc)) - _di_mathematica(qq / (op * xc)))
+        )
+        pdfs[cC] = np.real(val)
+
+    if np.any(cD):
+        xd, qq = x_eval[cD], qv[cD]
+        op = 1.0 + qq
+        val = op / (4.0 * qq) * (
+            2.0 * op * (1.0 - xd)
+            + qq * np.log(1.0 / np.maximum(op * xd - qq, 1e-300))
+            + np.log(qq / np.maximum(1.0 - op * xd, 1e-300))
+            + op * xd * np.log(np.maximum((op * xd - qq) * (1.0 - op * xd) / qq, 1e-300))
+            - op * xd * np.log(op * xd) * np.log(np.maximum((1.0 - op * xd) / qq, 1e-300))
+            + op * xd * (_di_mathematica(1.0 - 1.0 / (op * xd)) - _di_mathematica(qq / (op * xd)))
+        )
+        pdfs[cD] = np.real(val)
+
+    if np.any(cE):
+        xe, qq = x_eval[cE], qv[cE]
+        op = 1.0 + qq
+        val = op / (4.0 * qq) * (
+            2.0 * op * (1.0 - xe)
+            - np.log(np.maximum((op * xe - 1.0) / qq, 1e-300))
+            + op * xe * np.log(np.maximum((op * xe - 1.0) * (op * xe - qq) / qq, 1e-300))
+            + op * xe * np.log(op * xe) * np.log(qq / np.maximum(op * xe - 1.0, 1e-300))
+            - qq * np.log(np.maximum(op * xe - qq, 1e-300))
+            + op * xe * (_di_mathematica(1.0 - 1.0 / (op * xe)) - _di_mathematica(qq / (op * xe)))
+        )
+        pdfs[cE] = np.real(val)
+
+    if np.any(near_b):
+        pdfs[near_b] = out_b
+
+    return np.maximum(pdfs, 0.0).reshape(shape)
+
+
+def pi_chi_eff_iso(chi_eff, q, a_max: float = 0.99):
+    """Exact Callister (2021) isotropic uniform-magnitude spin prior p(chi_eff | q, a_max),
+    computed via exact scale invariance p(x | q, a_max) = (1/a_max) p(|x|/a_max | q, 1).
+    """
+    return _pi_chi_eff_iso_unit(np.abs(chi_eff) / float(a_max), q) / float(a_max)
+
+
+def pe_prior_pdf(m1, q, chi_eff, z, has_chi=None, mode: str = "cosmo",
+                 a_max: float = 0.99, use_spin: bool = True) -> np.ndarray:
+    """Parameter-estimation prior pi_PE(m1, q, chi_eff, z) in source-frame (m1, q, chi_eff, z)
+    coordinates (up to an event-independent normalization constant, which cancels in every
+    population likelihood ratio and Bayes factor):
+
+      - 'cosmo' (default, standard LVK GWTC-2.1/3 mixed_cosmo & GWTC-4/5/6 UniformSourceFrame):
+            pi_PE(m1, q, chi_eff, z) propto m1 * (1+z)^2 * [dVc/dz / (1+z)] * pi_iso(chi_eff | q, a_max)
+        reflecting uniform detector-frame component masses (m1_det, m2_det), uniform-in-comoving-
+        volume & source-frame-time redshift prior (2605.27226 Sec. II.3), and isotropic component
+        spins with uniform magnitudes a_1, a_2 ~ U(0, a_max) (Callister 2021, arXiv:2104.09508).
+      - 'dL2': Euclidean distance prior d_L^2 * d(d_L)/dz (Callister Eq. 3, nocosmo) + det-frame
+        masses + isotropic spin prior.
+      - 'src_mass_cosmo': uniform source-frame component masses (m1, m2) without (1+z)^2 +
+        UniformSourceFrame + isotropic spin prior.
+      - 'cosmo_flatchi': 'cosmo' mass and redshift prior with uniform chi_eff prior.
+      - 'none': constant pi_PE = 1 (uncorrected baseline for sensitivity comparison).
+
+    For events missing chi_eff (has_chi == False) or spinless analyses (use_spin == False),
+    the spin factor is set to 1 (marginalized over chi_eff).
+    """
+    m1 = np.asarray(m1, dtype=float)
+    q = np.asarray(q, dtype=float)
+    chi_eff = np.asarray(chi_eff, dtype=float)
+    z = np.asarray(z, dtype=float)
+
+    if mode == "none":
+        return np.ones_like(m1, dtype=float)
+
+    if mode in ("cosmo", "dL2", "cosmo_flatchi"):
+        pi_m = m1 * ((1.0 + z) ** 2)
+    elif mode == "src_mass_cosmo":
+        pi_m = m1
+    else:
+        raise ValueError(f"Unknown PE prior mode: {mode}")
+
+    if mode in ("cosmo", "cosmo_flatchi", "src_mass_cosmo"):
+        pi_z = dVc_dz(z) / (1.0 + z)
+    elif mode == "dL2":
+        pi_z = (dL_gpc(z) ** 2) * ddL_dz(z)
+    else:
+        raise ValueError(f"Unknown PE prior mode: {mode}")
+
+    if use_spin and mode != "cosmo_flatchi":
+        chi_c = np.clip(chi_eff, -(a_max - 1e-4), a_max - 1e-4)
+        pi_c_raw = np.maximum(pi_chi_eff_iso(chi_c, q, a_max=a_max), 1e-12)
+        if has_chi is not None:
+            hc = np.asarray(has_chi, dtype=bool)
+            if hc.ndim == 1 and m1.ndim == 2:
+                pi_c = np.where(hc[:, None], pi_c_raw, 1.0)
+            else:
+                pi_c = np.where(hc, pi_c_raw, 1.0)
+        else:
+            pi_c = pi_c_raw
+    else:
+        pi_c = 1.0
+
+    return np.maximum(pi_m * pi_z * pi_c, 1e-300)
 
 
 # --- Semi-analytic aLIGO PSD & Finn-Chernoff selection function p_det ---
@@ -475,3 +661,6 @@ if __name__ == "__main__":
     print(f"  PBH R0(f_PBH=1e-3, mc=20, sig=0.6, 2body) = {pbh_R0_from_fPBH(1e-3, 20.0, 0.6):.2f} Gpc^-3 yr^-1")
     print(f"  PBH R0(f_PBH=1e-3, mc=30, sig=0.6, 2body) = {pbh_R0_from_fPBH(1e-3, 30.0, 0.6):.2f} Gpc^-3 yr^-1")
     print(f"  PBH R0(f_PBH=3e-3, mc=10, sig=0.6, 2body) = {pbh_R0_from_fPBH(3e-3, 10.0, 0.6):.2f} Gpc^-3 yr^-1")
+    for qv in (0.1, 0.5, 0.99):
+        xs = np.linspace(-0.9899, 0.9899, 4001)
+        print(f"  pi_chi_eff_iso norm (q={qv}, a_max=0.99) = {float(np.trapezoid(pi_chi_eff_iso(xs, qv, 0.99), xs)):.6f}")

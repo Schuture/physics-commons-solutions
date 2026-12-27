@@ -1,88 +1,147 @@
 {
-  "runtime_s": 236.1,
+  "runtime_s": 472.4,
+  "pe_prior_mode": "cosmo",
+  "a_max": 0.99,
   "n_cat": 50,
   "n_ev": 257,
+  "n_pe": 200,
   "mc_inj": 20.0,
   "sigma_inj": 0.6,
   "true_vec": [
-    3.471,
-    0.029,
-    80.3,
-    10.0,
-    4.42,
-    0.017,
-    0.055,
-    0.45
+    3.285,
+    0.066,
+    77.1,
+    10.8,
+    2.8,
+    0.064,
+    0.08,
+    0.206
   ],
-  "ess_abh": 212.4,
-  "ess_pbh": 362.5,
+  "ess_abh": 1903.8,
+  "ess_pbh": 2242.9,
+  "mock_pe_ess_med": 1781.7,
+  "mock_pe_ess_min": 133.1,
   "results": {
     "f_true_0.00": {
       "f_true": 0.0,
       "n_cat": 50,
       "mc_inj": 20.0,
+      "full_pe_corrected": {
+        "cov_90": 1.0,
+        "cov_95": 1.0,
+        "med_f_det_med": 0.0175,
+        "bias_med": 0.0175,
+        "med_f_det_95": 0.0769,
+        "med_lnB": -3.13,
+        "frac_lnB_gt_3": 0.0
+      },
+      "full_pe_uncorrected": {
+        "cov_90": 1.0,
+        "cov_95": 1.0,
+        "med_f_det_med": 0.0741,
+        "bias_med": 0.0741,
+        "med_f_det_95": 0.1553,
+        "med_lnB": -0.88,
+        "frac_lnB_gt_3": 0.1
+      },
       "split_normal": {
         "cov_90": 1.0,
         "cov_95": 1.0,
-        "med_f_det_med": 0.0383,
-        "bias_med": 0.0383,
-        "med_f_det_95": 0.1008,
-        "med_lnB": -2.25,
-        "frac_lnB_gt_3": 0.0
+        "med_f_det_med": 0.1056,
+        "bias_med": 0.1056,
+        "med_f_det_95": 0.178,
+        "med_lnB": 1.5,
+        "frac_lnB_gt_3": 0.42
       },
       "mc_corr": {
         "cov_90": 1.0,
         "cov_95": 1.0,
-        "med_f_det_med": 0.0469,
-        "bias_med": 0.0469,
-        "med_f_det_95": 0.1037,
-        "med_lnB": -0.97,
-        "frac_lnB_gt_3": 0.32
+        "med_f_det_med": 0.1172,
+        "bias_med": 0.1172,
+        "med_f_det_95": 0.1878,
+        "med_lnB": 4.87,
+        "frac_lnB_gt_3": 0.66
       }
     },
     "f_true_0.05": {
       "f_true": 0.05,
       "n_cat": 50,
       "mc_inj": 20.0,
-      "split_normal": {
+      "full_pe_corrected": {
+        "cov_90": 0.94,
+        "cov_95": 0.94,
+        "med_f_det_med": 0.0529,
+        "bias_med": 0.0029,
+        "med_f_det_95": 0.1258,
+        "med_lnB": -1.82,
+        "frac_lnB_gt_3": 0.06
+      },
+      "full_pe_uncorrected": {
         "cov_90": 0.98,
         "cov_95": 1.0,
-        "med_f_det_med": 0.1023,
-        "bias_med": 0.0523,
-        "med_f_det_95": 0.1666,
-        "med_lnB": 1.91,
-        "frac_lnB_gt_3": 0.44
+        "med_f_det_med": 0.1317,
+        "bias_med": 0.0817,
+        "med_f_det_95": 0.215,
+        "med_lnB": 2.74,
+        "frac_lnB_gt_3": 0.46
+      },
+      "split_normal": {
+        "cov_90": 1.0,
+        "cov_95": 1.0,
+        "med_f_det_med": 0.1543,
+        "bias_med": 0.1043,
+        "med_f_det_95": 0.2321,
+        "med_lnB": 6.03,
+        "frac_lnB_gt_3": 0.8
       },
       "mc_corr": {
         "cov_90": 1.0,
         "cov_95": 1.0,
-        "med_f_det_med": 0.1032,
-        "bias_med": 0.0532,
-        "med_f_det_95": 0.1661,
-        "med_lnB": 8.96,
-        "frac_lnB_gt_3": 0.78
+        "med_f_det_med": 0.1683,
+        "bias_med": 0.1183,
+        "med_f_det_95": 0.2425,
+        "med_lnB": 14.12,
+        "frac_lnB_gt_3": 0.94
       }
     },
     "f_true_0.15": {
       "f_true": 0.15,
       "n_cat": 50,
       "mc_inj": 20.0,
+      "full_pe_corrected": {
+        "cov_90": 0.94,
+        "cov_95": 0.96,
+        "med_f_det_med": 0.149,
+        "bias_med": -0.001,
+        "med_f_det_95": 0.2297,
+        "med_lnB": 4.79,
+        "frac_lnB_gt_3": 0.66
+      },
+      "full_pe_uncorrected": {
+        "cov_90": 1.0,
+        "cov_95": 1.0,
+        "med_f_det_med": 0.2376,
+        "bias_med": 0.0876,
+        "med_f_det_95": 0.3252,
+        "med_lnB": 13.63,
+        "frac_lnB_gt_3": 1.0
+      },
       "split_normal": {
         "cov_90": 1.0,
         "cov_95": 1.0,
-        "med_f_det_med": 0.1962,
-        "bias_med": 0.0462,
-        "med_f_det_95": 0.2675,
-        "med_lnB": 16.78,
+        "med_f_det_med": 0.2442,
+        "bias_med": 0.0942,
+        "med_f_det_95": 0.327,
+        "med_lnB": 18.57,
         "frac_lnB_gt_3": 1.0
       },
       "mc_corr": {
         "cov_90": 1.0,
         "cov_95": 1.0,
-        "med_f_det_med": 0.1975,
-        "bias_med": 0.0475,
-        "med_f_det_95": 0.2673,
-        "med_lnB": 30.35,
+        "med_f_det_med": 0.259,
+        "bias_med": 0.109,
+        "med_f_det_95": 0.3374,
+        "med_lnB": 34.36,
         "frac_lnB_gt_3": 1.0
       }
     }

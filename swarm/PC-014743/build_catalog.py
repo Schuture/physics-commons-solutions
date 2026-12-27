@@ -120,7 +120,7 @@ def main():
     }
     with open(os.path.join(OUT_DIR, "catalog_dedup.json"), "w") as f:
         json.dump(out, f, indent=2)
-    print("Saved work/PC-014743/catalog_dedup.json")
+    print("Saved catalog_dedup.json")
 
 
 if __name__ == "__main__":
