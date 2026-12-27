@@ -1,26 +1,36 @@
 #!/usr/bin/env python3
 """
-Master experiment pipeline for PC-001000:
-  - Stage 1: Unified head-to-head fits of (S0), (S1), (A), (B), (C), (B+C)
-             to CRDB v4.2 (AMS-02 B/C, Be/C, Be/B, B/O, C/O, N/O + published 10Be/9Be)
-  - Stage 2: Correlated systematic covariance matrix sensitivity check
-  - Stage 3: Cross-section, gas-template, solar-modulation, and source-grammage
-             nuisance profiling (profile likelihoods)
-  - Stage 4: Degeneracy-breaking & prospective Fisher/Delta-chi^2 forecasts
-             for HELIX, AMS-02 (future published), and next-gen 10Be/9Be + 10Be/7Be
+Master experiment pipeline for PC-001000 (revised for non-redundant ratios and
+matched halo-extent bounds H, H1 <= 25 kpc):
+  - Primary fit dataset (283 pts, non-redundant spanning tree on {Be, B, C, N, O}
+    from the single 7-yr AMS-02 2021 Phys. Rep. release + 17 published pre-AMS
+    10Be/9Be points): AMS_BeC (67), AMS_BO (66), AMS_CO (67), AMS_NO (66),
+    ALL_10Be9Be (17). Redundant ratios AMS_BC (67) and AMS_BeB (66) are
+    evaluated as derived checks (not double-counted in fit chi2/dof/AIC/BIC).
+  - Stage 1: Unified head-to-head fits of (S0), (S1), (S1_H13p5), (B_H2_30),
+             (B_H2_40), (B_H2_14 geometry-limited), (B_D2eq1), (B_chis04),
+             (A_selfgen), (A_selfgen_freen0), (C_*), and (BC_hybrid).
+             All 1D fits polished natively at NE=480, n_z_quad=32.
+  - Stage 2: Correlated systematic covariance matrix sensitivity (ell = 0.5, 1.0, 2.0 dec)
+  - Stage 3: Cross-section profile likelihood (5 nuisances) + one-at-a-time
+             systematic variations (EPOS 10Be, Tripathi inel, McMillan Sigma_H,
+             phi +- 100 MV, gamma_inj = 2.15/2.35) for S1_break, B_eROSITA_H2_30,
+             and B_eROSITA_H2_14
+  - Stage 4: Prospective 10Be/9Be and 10Be/7Be exact Sherman-Morrison forecasts
+             (HELIX, AMS-02 future, NextGen 50 GeV/n)
   - Stage 5: Numerical convergence tables (one refinement beyond production)
-             + 1D-vs-2D cross-code benchmark
+             + 1D-vs-2D uniform-slab cross-code benchmark
 
-Outputs compact JSON tables to submission/PC-001000/data/fit_results.json
-and predicted curves to submission/PC-001000/data/model_curves.npz.
-Uses <= 2 CPU threads/processes (OMP_NUM_THREADS=1).
+Supports --part {all, 1d_and_a, 2d, merge} for optional 2-core execution while
+remaining completely deterministic and offline-reproducible on 1 core (default: all).
 """
+import argparse
 import json
 import math
 import os
 import time
 import numpy as np
-from scipy.optimize import minimize, least_squares
+from scipy.optimize import least_squares
 
 from cr_data import (
     DATA_DIR, DEFAULT_SOURCE_ABUND, CrossSectionTable,
@@ -32,10 +42,18 @@ from transport_solvers import (
     solve_giant_halo_2d, model_observables,
 )
 
-# Primary fit datasets (283 transport points + 133 abundance-anchor points = 416 pts)
-FIT_KEYS = ["AMS_BC", "AMS_BeC", "AMS_BeB", "AMS_BO", "ALL_10Be9Be", "AMS_CO", "AMS_NO"]
-TRANSPORT_KEYS = ["AMS_BC", "AMS_BeC", "AMS_BeB", "AMS_BO", "ALL_10Be9Be"]
+# Primary non-redundant spanning tree (150 transport pts + 133 abundance-anchor pts = 283 pts)
+FIT_KEYS = ["AMS_BeC", "AMS_BO", "ALL_10Be9Be", "AMS_CO", "AMS_NO"]
+TRANSPORT_KEYS = ["AMS_BeC", "AMS_BO", "ALL_10Be9Be"]
+# Redundant AMS-02 ratios evaluated as derived consistency checks (NOT fitted)
+DERIVED_KEYS = ["AMS_BC", "AMS_BeB", "AMS_BeO"]
+# External out-of-sample experiments
 OOS_KEYS = ["DAMPE_BC", "CALET_BC", "VOY1_BC"]
+# Legacy 6-ratio set (416 pts, kept only for reconciliation diagnostics)
+LEGACY_REDUNDANT_KEYS = ["AMS_BC", "AMS_BeC", "AMS_BeB", "AMS_BO", "ALL_10Be9Be", "AMS_CO", "AMS_NO"]
+
+# Matched upper bound on inner confinement halo extent for both single-zone and two-zone models
+H_MAX_KPC = 25.0
 
 # Ferriere (2001) / Schroer (2026) baseline local disk H surface density:
 # mu_ISM = 2.40 mg/cm^2 = 1.4 * Sigma_H -> Sigma_H = 8.21 Msun/pc^2
@@ -56,7 +74,6 @@ def build_cov_inv(datasets, keys, corr_len_dec=None):
             cov_invs[k] = ("diag", 1.0 / (d["err_tot"] ** 2))
         else:
             logE = np.log10(d["E"])
-            # For ALL_10Be9Be (different experiments!), only correlate within same subexp
             if k == "ALL_10Be9Be":
                 n = len(logE)
                 C = np.diag(d["stat"] ** 2)
@@ -92,21 +109,6 @@ def make_src_abund(qC, qN):
     return ab
 
 
-def eval_residuals(preds, datasets, cov_invs, keys=FIT_KEYS):
-    """Return whitened residual vector for scipy.optimize.least_squares."""
-    chunks = []
-    for k in keys:
-        r = preds[k] - datasets[k]["val"]
-        mode, mat = cov_invs[k]
-        if mode == "diag":
-            chunks.append(r * np.sqrt(mat))
-        else:
-            # Cholesky of symmetric positive-definite inverse covariance: C^-1 = L L^T
-            L = np.linalg.cholesky(mat)
-            chunks.append(L.T @ r)
-    return np.concatenate(chunks)
-
-
 def _ensure_chol(cov_invs):
     """Precompute Cholesky factors once for full inverse covariance matrices."""
     out = {}
@@ -127,19 +129,53 @@ def _whitened_vec(preds, datasets, chol_invs, keys=FIT_KEYS):
     return np.concatenate(chunks)
 
 
+def eval_model_curves(res, phi_MV=600.0):
+    """Evaluate smooth energy/rigidity curves for Stage 4 forecasts and figures."""
+    E_grid = np.geomspace(0.05, 100.0, 60)
+    R_grid = np.geomspace(2.0, 2000.0, 60)
+    T = res["T"]
+    I0 = res["I0"]
+
+    def iso_at_E(key, E, phi):
+        _, _, Z, A, _, _, _ = ISOTOPES[ISO_IDX[key]]
+        Jm = solar_modulate(T, I0[key], Z, A, phi)
+        return np.exp(np.interp(np.log(E), np.log(T), np.log(np.maximum(Jm, 1e-300))))
+
+    def el_R(el, phi):
+        tot = np.zeros_like(R_grid)
+        for key in ELEM_KEYS[el]:
+            _, _, Z, A, _, _, _ = ISOTOPES[ISO_IDX[key]]
+            Jm = solar_modulate(T, I0[key], Z, A, phi)
+            Tp = T_from_R(R_grid, Z, A)
+            bp, _ = beta_gamma_from_T(Tp)
+            tot += (Z / A) * bp * np.exp(np.interp(np.log(Tp), np.log(T), np.log(np.maximum(Jm, 1e-300))))
+        return tot
+
+    return {
+        "E_grid": E_grid,
+        "R_grid": R_grid,
+        "10Be9Be_LIS": iso_at_E("10Be", E_grid, 0.0) / iso_at_E("9Be", E_grid, 0.0),
+        "10Be9Be_TOA": iso_at_E("10Be", E_grid, phi_MV) / iso_at_E("9Be", E_grid, phi_MV),
+        "10Be7Be_TOA": iso_at_E("10Be", E_grid, phi_MV) / iso_at_E("7Be", E_grid, phi_MV),
+        "10B11B_TOA": iso_at_E("10B", E_grid, phi_MV) / iso_at_E("11B", E_grid, phi_MV),
+        "BeB_R": el_R("Be", 678.6) / el_R("B", 678.6),
+    }
+
+
 def fit_1d_model(name, xs, ds, cov_invs, mode, Sigma_H=SIGMA_H_FERRIERE,
                  xs_kwargs=None, phi_override=None, source_grammage=0.0,
-                 H2_kpc=14.0, D2_fixed_ratio=None, T_grid=None, n_z_quad=24,
-                 gamma_inj=2.25, extra_starts=None):
+                 H2_kpc=30.0, H_max_kpc=H_MAX_KPC, D2_fixed_ratio=None,
+                 gamma_inj=2.25, keys=FIT_KEYS, transport_keys=TRANSPORT_KEYS,
+                 extra_starts=None, NE_warm=240, NE_polish=480):
     """
-    Fit 1D models: S0, S1, B (Schroer 2026), B_D2eq1 (D2=D1).
-    Uses multi-start least_squares(TRF) + Powell polish so narrow valleys converge cleanly!
+    Fit 1D models (S0, S1, B, B_D2eq1) with matched inner-halo upper bound
+    H_max_kpc (default 25.0 kpc; for two-zone models H1 <= min(H_max_kpc, H2_kpc - 0.5)).
+    Uses multi-start TRF at NE_warm followed by exact NE_polish=480, n_z_quad=32 TRF polish.
     """
     if xs_kwargs is None:
         xs_kwargs = {}
-    if T_grid is None:
-        T_grid = np.geomspace(0.015, 5000.0, 240)
     chol_invs = _ensure_chol(cov_invs)
+    h1_hi = min(H_max_kpc, H2_kpc - 0.5) if mode in ("B", "B_D2eq1") else H_max_kpc
 
     def unpack(theta):
         if mode == "S0":
@@ -168,33 +204,31 @@ def fit_1d_model(name, xs, ds, cov_invs, mode, Sigma_H=SIGMA_H_FERRIERE,
                         gamma_inj=gamma_inj, source_abund=make_src_abund(qC, qN))
         raise ValueError(mode)
 
+    h_lo, h_up = 0.8, h1_hi
     bounds_map = {
-        "S0": [(0.1, 1.6), (0.25, 0.85), (0.8, 25.0), (0.0, 45.0), (0.4, 1.3), (0.01, 0.25)],
-        "S1": [(0.1, 1.6), (0.25, 0.85), (0.8, 25.0), (0.0, 45.0), (1.7, 3.0), (0.10, 0.55), (0.4, 1.3), (0.01, 0.25)],
-        "B":  [(0.1, 1.6), (0.30, 0.90), (0.8, 15.0), (0.0, 45.0), (1.7, 3.4), (-2.8, 0.5), (0.4, 1.3), (0.01, 0.25)],
-        "B_D2eq1": [(0.1, 1.6), (0.30, 0.90), (0.8, 15.0), (0.0, 45.0), (1.7, 3.4), (0.4, 1.3), (0.01, 0.25)],
+        "S0": [(0.1, 1.6), (0.25, 0.85), (h_lo, h_up), (0.0, 45.0), (0.4, 1.3), (0.01, 0.25)],
+        "S1": [(0.1, 1.6), (0.25, 0.85), (h_lo, h_up), (0.0, 45.0), (1.7, 3.0), (0.10, 0.55), (0.4, 1.3), (0.01, 0.25)],
+        "B":  [(0.1, 1.6), (0.30, 0.90), (h_lo, h_up), (0.0, 45.0), (1.7, 3.4), (-3.5, 0.5), (0.4, 1.3), (0.01, 0.25)],
+        "B_D2eq1": [(0.1, 1.6), (0.30, 0.90), (h_lo, h_up), (0.0, 45.0), (1.7, 3.4), (0.4, 1.3), (0.01, 0.25)],
     }
     starts_map = {
         "S0": [
-            [0.82, 0.50, 5.0, 5.0, 0.80, 0.068],
-            [0.70, 0.45, 4.0, 0.0, 0.80, 0.068],
-            [1.00, 0.55, 10.0, 12.0, 0.80, 0.068],
+            [0.82, 0.50, min(5.0, h_up), 5.0, 0.80, 0.068],
+            [1.25, 0.56, min(18.0, h_up), 12.0, 0.80, 0.065],
         ],
         "S1": [
-            [0.80, 0.55, 5.0, 5.0, 2.45, 0.30, 0.80, 0.068],
-            [0.68, 0.48, 3.5, 0.0, 2.35, 0.25, 0.80, 0.068],
-            [0.98, 0.58, 9.0, 10.0, 2.45, 0.30, 0.80, 0.068],
+            [0.80, 0.55, min(5.0, h_up), 5.0, 2.45, 0.30, 0.80, 0.068],
+            [1.25, 0.72, min(20.0, h_up), 20.0, 2.05, 0.36, 0.80, 0.064],
+            [1.05, 0.62, min(12.0, h_up), 14.0, 2.25, 0.33, 0.80, 0.065],
         ],
         "B": [
-            [0.82, 0.65, 5.0, 9.0, 2.60, -1.1, 0.80, 0.068],
-            [0.65, 0.60, 4.0, 0.0, 2.75, -0.5, 0.80, 0.068],
-            [0.95, 0.58, 8.0, 10.0, 2.70, -1.0, 0.80, 0.068],
-            [0.55, 0.70, 2.5, 5.0, 2.55, -1.5, 0.80, 0.068],
+            [0.82, 0.65, min(5.0, h_up), 9.0, 2.60, -1.1, 0.80, 0.068],
+            [1.25, 0.80, min(21.0, h_up), 20.0, 2.48, -1.7, 0.80, 0.064],
+            [1.10, 0.78, min(13.0, h_up), 19.0, 2.52, -2.5, 0.80, 0.064],
         ],
         "B_D2eq1": [
-            [0.80, 0.65, 5.0, 5.0, 2.65, 0.80, 0.068],
-            [0.65, 0.60, 4.0, 0.0, 2.75, 0.80, 0.068],
-            [0.95, 0.58, 8.0, 10.0, 2.70, 0.80, 0.068],
+            [0.80, 0.65, min(5.0, h_up), 5.0, 2.65, 0.80, 0.068],
+            [1.25, 0.55, min(18.0, h_up), 10.0, 1.75, 0.80, 0.065],
         ],
     }
     if extra_starts:
@@ -209,40 +243,53 @@ def fit_1d_model(name, xs, ds, cov_invs, mode, Sigma_H=SIGMA_H_FERRIERE,
         "B_D2eq1": ["log10_D0", "delta1", "H1_kpc", "u1_kms", "log10_u2_kms", "qC", "qN"],
     }
 
-    def res_fn(theta):
-        kw = unpack(theta)
-        res = solve_two_zone_1d(
-            xs, Sigma_H_Msun_pc2=Sigma_H, source_grammage_gcm2=source_grammage,
-            xs_kwargs=xs_kwargs, T_grid=T_grid, n_z_quad=n_z_quad, **kw
-        )
-        preds = model_observables(res, {k: ds[k] for k in FIT_KEYS}, phi_override_MV=phi_override)
-        return _whitened_vec(preds, ds, chol_invs, FIT_KEYS)
+    T_warm = np.geomspace(0.015, 5000.0, NE_warm)
+    T_pol = np.geomspace(0.015, 5000.0, NE_polish)
 
+    def make_rfn(T_g, nq):
+        def rfn(theta):
+            res = solve_two_zone_1d(
+                xs, Sigma_H_Msun_pc2=Sigma_H, source_grammage_gcm2=source_grammage,
+                xs_kwargs=xs_kwargs, T_grid=T_g, n_z_quad=nq, **unpack(theta)
+            )
+            preds = model_observables(res, {k: ds[k] for k in keys}, phi_override_MV=phi_override)
+            return _whitened_vec(preds, ds, chol_invs, keys)
+        return rfn
+
+    rfn_warm = make_rfn(T_warm, 24)
     best_x, best_f = None, 1e18
     for x0 in starts_map[mode]:
         x0_c = np.clip(x0, lo_b + 1e-6, hi_b - 1e-6)
-        r = least_squares(res_fn, x0_c, bounds=(lo_b, hi_b), method="trf",
-                          x_scale="jac", diff_step=1e-3, max_nfev=120, ftol=1e-7, xtol=1e-7)
+        r = least_squares(rfn_warm, x0_c, bounds=(lo_b, hi_b), method="trf",
+                          x_scale="jac", diff_step=1e-3, max_nfev=110, ftol=1e-7, xtol=1e-7)
         val = float(np.sum(r.fun ** 2))
         if val < best_f:
             best_f, best_x = val, r.x
 
-    # Quick Nelder-Mead/Powell confirmation from best_x
-    kw = unpack(best_x)
+    # Final polish natively at NE_polish=480, n_z_quad=32
+    r_pol = least_squares(make_rfn(T_pol, 32), np.clip(best_x, lo_b + 1e-6, hi_b - 1e-6),
+                          bounds=(lo_b, hi_b), method="trf", x_scale="jac",
+                          diff_step=1e-3, max_nfev=90, ftol=1e-7, xtol=1e-7)
+    best_x = r_pol.x
+
     res_full = solve_two_zone_1d(
         xs, Sigma_H_Msun_pc2=Sigma_H, source_grammage_gcm2=source_grammage,
-        xs_kwargs=xs_kwargs, T_grid=np.geomspace(0.015, 5000.0, 480), n_z_quad=32, **kw
+        xs_kwargs=xs_kwargs, T_grid=T_pol, n_z_quad=32, **unpack(best_x)
     )
     preds_all = model_observables(res_full, ds, phi_override_MV=phi_override)
-    chi2_fit, per_fit = eval_chi2(preds_all, ds, cov_invs, FIT_KEYS)
-    chi2_tr, _ = eval_chi2(preds_all, ds, cov_invs, TRANSPORT_KEYS)
+    chi2_fit, per_fit = eval_chi2(preds_all, ds, cov_invs, keys)
+    chi2_tr, _ = eval_chi2(preds_all, ds, cov_invs, transport_keys)
+    der_cov = build_cov_inv(ds, DERIVED_KEYS, None)
+    _, per_der = eval_chi2(preds_all, ds, der_cov, DERIVED_KEYS)
     oos_cov = build_cov_inv(ds, OOS_KEYS, None)
     _, per_oos = eval_chi2(preds_all, ds, oos_cov, OOS_KEYS)
-    n_fit = sum(len(ds[k]["E"]) for k in FIT_KEYS)
+    n_fit = sum(len(ds[k]["E"]) for k in keys)
     k_par = len(best_x)
     return {
         "name": name,
         "mode": mode,
+        "H2_kpc": H2_kpc if mode in ("B", "B_D2eq1") else None,
+        "H_max_kpc": h1_hi,
         "k_params": k_par,
         "n_fit": n_fit,
         "dof": n_fit - k_par,
@@ -253,6 +300,7 @@ def fit_1d_model(name, xs, ds, cov_invs, mode, Sigma_H=SIGMA_H_FERRIERE,
         "AIC": chi2_fit + 2 * k_par,
         "BIC": chi2_fit + k_par * math.log(n_fit),
         "per_dataset": per_fit,
+        "derived_checks": per_der,
         "oos": per_oos,
         "res": res_full,
         "preds": preds_all,
@@ -261,11 +309,9 @@ def fit_1d_model(name, xs, ds, cov_invs, mode, Sigma_H=SIGMA_H_FERRIERE,
 
 
 def fit_selfgen_model(name, xs, ds, cov_invs, Sigma_H=SIGMA_H_FERRIERE, xs_kwargs=None,
-                      phi_override=None, free_n0=False):
+                      phi_override=None, free_n0=False, keys=FIT_KEYS, transport_keys=TRANSPORT_KEYS):
     """
     Fit Model (A): FULL Evoli+2018 coupled nonlinear CR + Alfven-wave PDEs!
-    Free params (k=7): B0_uG, z_gas_kpc, log10(xi_W), eps_CR, vA_max_kms, qC, qN
-    (optional k=8 with log10_n0_cm3 free if free_n0=True).
     NO ad-hoc diffusion break and NO free halo height H!
     """
     if xs_kwargs is None:
@@ -301,39 +347,43 @@ def fit_selfgen_model(name, xs, ds, cov_invs, Sigma_H=SIGMA_H_FERRIERE, xs_kwarg
         )
         return sg, res
 
-    # Fast coarse grid scan over (B0, z_gas, log10_xi_W, eps_CR) to avoid local minima!
+    # Multi-start coarse scan covering moderate and strong B0 / wave-injection regimes
     best_x, best_f = None, 1e18
-    for B0 in [1.5, 2.5, 4.0]:
-        for zg in [1.2, 2.5]:
-            for lxi in [-4.5, -3.5]:
-                for eps in [0.04, 0.09]:
+    cands = []
+    for B0 in [2.5, 5.5, 7.0]:
+        for zg in [0.60, 1.5]:
+            for lxi in [-3.8, -2.50]:
+                for eps in [0.04, 0.08]:
                     if free_n0:
-                        x = [B0, zg, lxi, eps, 100.0, math.log10(0.02), 0.80, 0.068]
+                        cands.append([B0, zg, lxi, eps, 85.0, math.log10(0.06), 0.80, 0.065])
                     else:
-                        x = [B0, zg, lxi, eps, 100.0, 0.80, 0.068]
-                    _, res = eval_one(x, Nz=48, Nk=48, max_iter=35, tol=5e-4)
-                    preds = model_observables(res, {k: ds[k] for k in FIT_KEYS}, phi_override_MV=phi_override)
-                    tot, _ = eval_chi2(preds, ds, cov_invs, FIT_KEYS)
-                    if tot < best_f:
-                        best_f, best_x = tot, x
+                        cands.append([B0, zg, lxi, eps, 95.0, 0.80, 0.065])
+    for x in cands:
+        _, res = eval_one(x, Nz=48, Nk=48, max_iter=35, tol=5e-4)
+        preds = model_observables(res, {k: ds[k] for k in keys}, phi_override_MV=phi_override)
+        tot, _ = eval_chi2(preds, ds, cov_invs, keys)
+        if tot < best_f:
+            best_f, best_x = tot, x
 
     def res_fn(theta):
-        _, res = eval_one(theta, Nz=64, Nk=64, max_iter=50, tol=1e-4)
-        preds = model_observables(res, {k: ds[k] for k in FIT_KEYS}, phi_override_MV=phi_override)
-        return _whitened_vec(preds, ds, chol_invs, FIT_KEYS)
+        _, res = eval_one(theta, Nz=64, Nk=64, max_iter=55, tol=1e-4)
+        preds = model_observables(res, {k: ds[k] for k in keys}, phi_override_MV=phi_override)
+        return _whitened_vec(preds, ds, chol_invs, keys)
 
     r_trf = least_squares(res_fn, np.clip(best_x, lo_b + 1e-4, hi_b - 1e-4),
                           bounds=(lo_b, hi_b), method="trf", x_scale="jac",
-                          diff_step=0.015, max_nfev=80, ftol=1e-4, xtol=1e-4)
+                          diff_step=0.012, max_nfev=80, ftol=1e-5, xtol=1e-4)
     best_x = np.clip(r_trf.x, lo_b, hi_b)
 
     sg_full, res_full = eval_one(best_x, Nz=72, Nk=72, H_box=25.0, max_iter=80, tol=1e-5)
     preds_all = model_observables(res_full, ds, phi_override_MV=phi_override)
-    chi2_fit, per_fit = eval_chi2(preds_all, ds, cov_invs, FIT_KEYS)
-    chi2_tr, _ = eval_chi2(preds_all, ds, cov_invs, TRANSPORT_KEYS)
+    chi2_fit, per_fit = eval_chi2(preds_all, ds, cov_invs, keys)
+    chi2_tr, _ = eval_chi2(preds_all, ds, cov_invs, transport_keys)
+    der_cov = build_cov_inv(ds, DERIVED_KEYS, None)
+    _, per_der = eval_chi2(preds_all, ds, der_cov, DERIVED_KEYS)
     oos_cov = build_cov_inv(ds, OOS_KEYS, None)
     _, per_oos = eval_chi2(preds_all, ds, oos_cov, OOS_KEYS)
-    n_fit = sum(len(ds[k]["E"]) for k in FIT_KEYS)
+    n_fit = sum(len(ds[k]["E"]) for k in keys)
     k_par = len(best_x)
     diag_R = {}
     for Rv in [1.0, 10.0, 100.0, 300.0, 1000.0]:
@@ -359,6 +409,7 @@ def fit_selfgen_model(name, xs, ds, cov_invs, Sigma_H=SIGMA_H_FERRIERE, xs_kwarg
         "AIC": chi2_fit + 2 * k_par,
         "BIC": chi2_fit + k_par * math.log(n_fit),
         "per_dataset": per_fit,
+        "derived_checks": per_der,
         "oos": per_oos,
         "res": res_full,
         "preds": preds_all,
@@ -369,15 +420,9 @@ def fit_selfgen_model(name, xs, ds, cov_invs, Sigma_H=SIGMA_H_FERRIERE, xs_kwarg
 
 def fit_giant_2d_model(name, xs, ds, cov_invs, gas_template="mcmillan", cgm_mode="maller_bullock",
                        with_break=False, with_outflow=False, R_H=250.0, z_H=250.0,
-                       xs_kwargs=None, phi_override=None, gamma_inj=2.25, seed_theta=None):
-    """
-    Fit 2D cylindrical giant CGM halo models (Li & Taylor 2026 + extensions):
-      - C (unbroken, k=5): log10(D0@1GV), delta, R_d, qC, qN
-      - C_br (high-R break, k=7): + log10(Rb), delta_hi
-      - BC (hybrid CGM + eROSITA outflow, k=7): + H1, log10(u2)
-    Uses coarse (log10_D0, delta) scan + scipy.optimize.least_squares(TRF) on exact
-    whitened residuals so steep valleys converge rapidly and accurately!
-    """
+                       xs_kwargs=None, phi_override=None, gamma_inj=2.25, seed_theta=None,
+                       keys=FIT_KEYS, transport_keys=TRANSPORT_KEYS):
+    """Fit 2D cylindrical giant CGM halo models (Li & Taylor 2026 + extensions)."""
     if xs_kwargs is None:
         xs_kwargs = {}
     chol_invs = _ensure_chol(cov_invs)
@@ -408,19 +453,19 @@ def fit_giant_2d_model(name, xs, ds, cov_invs, gas_template="mcmillan", cgm_mode
             kw["delta_hi"] = th[4]
         return kw
 
-    # Stage A: fast (log10_D0, delta) scan at (NR=26, Nz=26, NE=38) to locate valley bottom!
+    # Fast coarse scan on (log10_D0, delta) at (NR=24, Nz=24, NE=36)
     best_x0, best_f0 = None, 1e18
-    for lD0 in [0.70, 0.90, 1.10, 1.30]:
-        for dl in [0.38, 0.48, 0.58]:
+    for lD0 in [0.70, 0.95, 1.15]:
+        for dl in [0.40, 0.50, 0.60]:
             if with_outflow:
-                x = [lD0, dl, 18.0, 5.0, 2.55, 0.80, 0.068]
+                x = [lD0, dl, 18.0, 4.0, 2.0, 0.80, 0.065]
             elif with_break:
-                x = [lD0, dl, 18.0, 2.45, 0.28, 0.80, 0.068]
+                x = [lD0, dl, 16.0, 2.50, 0.25, 0.80, 0.065]
             else:
-                x = [lD0, dl, 18.0, 0.80, 0.068]
-            res = solve_giant_halo_2d(xs, NR=26, Nz=26, T_grid=np.geomspace(0.015, 5000.0, 38), xs_kwargs=xs_kwargs, **unpack(x))
-            preds = model_observables(res, {k: ds[k] for k in FIT_KEYS}, phi_override_MV=phi_override)
-            tot, _ = eval_chi2(preds, ds, cov_invs, FIT_KEYS)
+                x = [lD0, dl, 16.0, 0.80, 0.065]
+            res = solve_giant_halo_2d(xs, NR=24, Nz=24, T_grid=np.geomspace(0.015, 5000.0, 36), xs_kwargs=xs_kwargs, **unpack(x))
+            preds = model_observables(res, {k: ds[k] for k in keys}, phi_override_MV=phi_override)
+            tot, _ = eval_chi2(preds, ds, cov_invs, keys)
             if tot < best_f0:
                 best_f0, best_x0 = tot, np.array(x, dtype=float)
 
@@ -428,29 +473,31 @@ def fit_giant_2d_model(name, xs, ds, cov_invs, gas_template="mcmillan", cgm_mode
     if seed_theta is not None:
         starts.append(np.clip(seed_theta, lo_b + 1e-4, hi_b - 1e-4))
     if with_outflow:
-        starts.append(np.clip([best_x0[0] - 0.1, 0.58, 18.0, 4.5, 2.75, 0.80, 0.068], lo_b + 1e-4, hi_b - 1e-4))
+        starts.append(np.clip([0.80, 0.57, 28.0, 2.0, 1.55, 0.80, 0.065], lo_b + 1e-4, hi_b - 1e-4))
 
     def res_fn(th):
         res = solve_giant_halo_2d(xs, NR=30, Nz=30, T_grid=T_opt, xs_kwargs=xs_kwargs, **unpack(th))
-        preds = model_observables(res, {k: ds[k] for k in FIT_KEYS}, phi_override_MV=phi_override)
-        return _whitened_vec(preds, ds, chol_invs, FIT_KEYS)
+        preds = model_observables(res, {k: ds[k] for k in keys}, phi_override_MV=phi_override)
+        return _whitened_vec(preds, ds, chol_invs, keys)
 
     best_x, best_f = None, 1e18
     for x0 in starts:
         r = least_squares(res_fn, np.clip(x0, lo_b + 1e-4, hi_b - 1e-4),
                           bounds=(lo_b, hi_b), method="trf", x_scale="jac",
-                          diff_step=0.012, max_nfev=95, ftol=1e-5, xtol=1e-4)
+                          diff_step=0.012, max_nfev=80, ftol=1e-5, xtol=1e-4)
         val = float(np.sum(r.fun ** 2))
         if val < best_f:
             best_f, best_x = val, np.clip(r.x, lo_b, hi_b)
 
     res_full = solve_giant_halo_2d(xs, NR=38, Nz=38, T_grid=T_prod, xs_kwargs=xs_kwargs, **unpack(best_x))
     preds_all = model_observables(res_full, ds, phi_override_MV=phi_override)
-    chi2_fit, per_fit = eval_chi2(preds_all, ds, cov_invs, FIT_KEYS)
-    chi2_tr, _ = eval_chi2(preds_all, ds, cov_invs, TRANSPORT_KEYS)
+    chi2_fit, per_fit = eval_chi2(preds_all, ds, cov_invs, keys)
+    chi2_tr, _ = eval_chi2(preds_all, ds, cov_invs, transport_keys)
+    der_cov = build_cov_inv(ds, DERIVED_KEYS, None)
+    _, per_der = eval_chi2(preds_all, ds, der_cov, DERIVED_KEYS)
     oos_cov = build_cov_inv(ds, OOS_KEYS, None)
     _, per_oos = eval_chi2(preds_all, ds, oos_cov, OOS_KEYS)
-    n_fit = sum(len(ds[k]["E"]) for k in FIT_KEYS)
+    n_fit = sum(len(ds[k]["E"]) for k in keys)
     k_par = len(best_x)
     return {
         "name": name,
@@ -465,6 +512,7 @@ def fit_giant_2d_model(name, xs, ds, cov_invs, gas_template="mcmillan", cgm_mode
         "AIC": chi2_fit + 2 * k_par,
         "BIC": chi2_fit + k_par * math.log(n_fit),
         "per_dataset": per_fit,
+        "derived_checks": per_der,
         "oos": per_oos,
         "res": res_full,
         "preds": preds_all,
@@ -472,75 +520,56 @@ def fit_giant_2d_model(name, xs, ds, cov_invs, gas_template="mcmillan", cgm_mode
     }
 
 
-def profile_xs_nuisances(model_name, best_res, xs, ds, cov_invs, Sigma_H=SIGMA_H_FERRIERE):
+def profile_xs_nuisances(model_name, best_res, xs, ds, cov_invs, Sigma_H=SIGMA_H_FERRIERE, keys=FIT_KEYS):
     """
-    Profile likelihood over nuclear XS nuisances (frag_scale, frag_delta, be_scale,
-    be10_scale, be9_scale) with Gaussian priors matching Maurin+2022 / Evoli+2019:
-      sigma_frag = 0.10, sigma_delta = 0.03, sigma_be = 0.10, sigma_be10 = 0.15, sigma_be9 = 0.15.
-    Also evaluates EPOS-LHC-like 10Be shift, Tripathi inelastic XS, phi+-100 MV, and chi_s=0.4 g/cm^2!
+    5-parameter XS profile likelihood (frag_scale, frag_delta, be_scale, be10_scale, be9_scale)
+    at NE=480, n_z_quad=32 with Gaussian priors (0.10, 0.03, 0.10, 0.15, 0.15).
+    Respects matched halo extent H_max_kpc (25.0 for S1 and B_H2_30; 13.5 for B_H2_14).
     """
     mode = best_res["mode"]
     th0 = best_res["theta"]
     if mode not in ("S1", "B"):
         return {}
+    H2_val = best_res.get("H2_kpc", 30.0) if mode == "B" else None
+    h_hi = min(H_MAX_KPC, H2_val - 0.5) if mode == "B" else H_MAX_KPC
     priors = np.array([0.10, 0.03, 0.10, 0.15, 0.15])
     centers = np.array([1.0, 0.0, 1.0, 1.0, 1.0])
-    T_grid = np.geomspace(0.015, 5000.0, 100)
+    T_grid = np.geomspace(0.015, 5000.0, 480)
+    chol_invs = _ensure_chol(cov_invs)
 
     def unpack_phys(th):
         if mode == "S1":
             return dict(D0_1e28=10**th[0], delta1=th[1], R_ref_GV=10.0, H1_kpc=th[2], u1_kms=th[3],
                         D2_ratio=1.0, H2_kpc=th[2], u2_kms=th[3], R_break_GV=10**th[4], delta_hi=th[5],
                         gamma_inj=2.25, source_abund=make_src_abund(th[6], th[7]))
-        else:
-            return dict(D0_1e28=10**th[0], delta1=th[1], R_ref_GV=10.0, H1_kpc=th[2], u1_kms=th[3],
-                        D2_ratio=10**th[5], H2_kpc=14.0, u2_kms=10**th[4],
-                        gamma_inj=2.25, source_abund=make_src_abund(th[6], th[7]))
+        return dict(D0_1e28=10**th[0], delta1=th[1], R_ref_GV=10.0, H1_kpc=th[2], u1_kms=th[3],
+                    D2_ratio=10**th[5], H2_kpc=H2_val, u2_kms=10**th[4],
+                    gamma_inj=2.25, source_abund=make_src_abund(th[6], th[7]))
 
-    def obj_prof(x):
-        # x = [th_phys (8), frag_scale, frag_delta, be_scale, be10_scale, be9_scale]
-        th_p, nu = x[:8], x[8:]
-        # Keep physical params reasonable
-        if th_p[0] < 0.1 or th_p[0] > 1.5 or th_p[2] < 1.0 or th_p[2] > 25.0 or th_p[3] < 0.0 or th_p[3] > 50.0:
-            return 1e9
-        if mode == "B" and (th_p[4] < 1.7 or th_p[4] > 3.4 or th_p[5] < -3.0 or th_p[5] > 0.5):
-            return 1e9
-        if mode == "S1" and (th_p[4] < 1.7 or th_p[4] > 3.0 or th_p[5] < 0.05 or th_p[5] > 0.6):
-            return 1e9
-        if np.any(nu[[0, 2, 3, 4]] < 0.5) or np.any(nu[[0, 2, 3, 4]] > 1.7) or abs(nu[1]) > 0.15:
-            return 1e9
-        prior_pen = float(np.sum(((nu - centers) / priors) ** 2))
-        xsk = dict(frag_scale=nu[0], frag_delta=nu[1], be_scale=nu[2], be10_scale=nu[3], be9_scale=nu[4])
-        res = solve_two_zone_1d(xs, Sigma_H_Msun_pc2=Sigma_H, xs_kwargs=xsk, T_grid=T_grid, **unpack_phys(th_p))
-        preds = model_observables(res, {k: ds[k] for k in FIT_KEYS})
-        tot, _ = eval_chi2(preds, ds, cov_invs, FIT_KEYS)
-        return tot + prior_pen
-
-    x_init = np.concatenate([th0, centers])
-    lo_p = np.array([0.1, 0.25, 0.8, 0.0, 1.7, -2.8 if mode == "B" else 0.05, 0.4, 0.01, 0.5, -0.15, 0.5, 0.5, 0.5])
-    hi_p = np.array([1.6, 0.90, 25.0, 50.0, 3.4 if mode == "B" else 3.0, 0.5 if mode == "B" else 0.60, 1.3, 0.25, 1.7, 0.15, 1.7, 1.7, 1.7])
-    chol_invs = _ensure_chol(cov_invs)
+    lo_p = np.array([0.1, 0.25, 0.8, 0.0, 1.7, -3.5 if mode == "B" else 0.05, 0.4, 0.01, 0.5, -0.15, 0.5, 0.5, 0.5])
+    hi_p = np.array([1.6, 0.90, h_hi, 50.0, 3.4 if mode == "B" else 3.0, 0.5 if mode == "B" else 0.60, 1.3, 0.25, 1.7, 0.15, 1.7, 1.7, 1.7])
 
     def res_prof(x):
         th_p, nu = x[:8], x[8:]
         xsk = dict(frag_scale=nu[0], frag_delta=nu[1], be_scale=nu[2], be10_scale=nu[3], be9_scale=nu[4])
-        res = solve_two_zone_1d(xs, Sigma_H_Msun_pc2=Sigma_H, xs_kwargs=xsk, T_grid=T_grid, **unpack_phys(th_p))
-        preds = model_observables(res, {k: ds[k] for k in FIT_KEYS})
-        r_data = _whitened_vec(preds, ds, chol_invs, FIT_KEYS)
+        res = solve_two_zone_1d(xs, Sigma_H_Msun_pc2=Sigma_H, xs_kwargs=xsk, T_grid=T_grid, n_z_quad=32, **unpack_phys(th_p))
+        preds = model_observables(res, {k: ds[k] for k in keys})
+        r_data = _whitened_vec(preds, ds, chol_invs, keys)
         r_prior = (nu - centers) / priors
         return np.concatenate([r_data, r_prior])
 
+    x_init = np.concatenate([th0, centers])
     r = least_squares(res_prof, np.clip(x_init, lo_p + 1e-5, hi_p - 1e-5), bounds=(lo_p, hi_p),
-                      method="trf", x_scale="jac", diff_step=1e-3, max_nfev=260, ftol=1e-7, xtol=1e-6)
+                      method="trf", x_scale="jac", diff_step=1e-3, max_nfev=220, ftol=1e-7, xtol=1e-6)
     nu_opt = r.x[8:]
     th_opt = r.x[:8]
     xsk_opt = dict(frag_scale=float(nu_opt[0]), frag_delta=float(nu_opt[1]), be_scale=float(nu_opt[2]),
                    be10_scale=float(nu_opt[3]), be9_scale=float(nu_opt[4]))
-    res_p = solve_two_zone_1d(xs, Sigma_H_Msun_pc2=Sigma_H, xs_kwargs=xsk_opt, T_grid=np.geomspace(0.015, 5000.0, 120), **unpack_phys(th_opt))
-    preds_p = model_observables(res_p, {k: ds[k] for k in FIT_KEYS})
-    chi2_data, per_p = eval_chi2(preds_p, ds, cov_invs, FIT_KEYS)
+    res_p = solve_two_zone_1d(xs, Sigma_H_Msun_pc2=Sigma_H, xs_kwargs=xsk_opt, T_grid=T_grid, n_z_quad=32, **unpack_phys(th_opt))
+    preds_p = model_observables(res_p, {k: ds[k] for k in keys})
+    chi2_data, per_p = eval_chi2(preds_p, ds, cov_invs, keys)
     chi2_prior = float(np.sum(((nu_opt - centers) / priors) ** 2))
-    out = {
+    return {
         "profile_chi2_data": chi2_data,
         "profile_chi2_prior": chi2_prior,
         "profile_chi2_total": chi2_data + chi2_prior,
@@ -550,59 +579,24 @@ def profile_xs_nuisances(model_name, best_res, xs, ds, cov_invs, Sigma_H=SIGMA_H
         "delta_shifted": float(th_opt[1]),
         "u1_kms_shifted": float(th_opt[3]),
         "u2_or_Rb_shifted": float(10 ** th_opt[4]),
+        "per_dataset": per_p,
     }
-    return out
 
 
-def forecast_10be9be(models_dict, ds):
+def compute_stage4_from_npz(npz_path=None):
     """
-    Compute exact prospective predictions for 10Be/9Be(E), 10Be/7Be(E), 10B/11B(E), Be/B(R)
-    and marginalized Delta-chi^2 forecasts separating every pair of models for:
-      - HELIX-like: 8 log-spaced bins in [0.2, 3.0] GeV/n at 5% and 3% precision
-      - AMS-02-like: 12 log-spaced bins in [0.4, 12.0] GeV/n at 5%, 3%, and 1.5% precision
-      - Next-gen: 15 log-spaced bins in [0.4, 50.0] GeV/n at 3% and 1.5% precision
-    Marginalizes over a multiplicative 10Be/9Be cross-section normalization nuisance
-    parameter with Gaussian prior sigma_XS = 0%, 5%, 10%, 20% using exact Sherman-Morrison!
+    Exact Sherman-Morrison XS-marginalized 10Be/9Be and 10Be/7Be forecasts from model_curves.npz.
+    Includes BOTH matched-extent B_eROSITA_H2_30 (primary) and geometry-limited B_eROSITA_H2_14.
     """
-    E_grid = np.geomspace(0.05, 100.0, 60)
-    R_grid = np.geomspace(2.0, 2000.0, 60)
+    if npz_path is None:
+        npz_path = os.path.join(DATA_DIR, "model_curves.npz")
+    cv = np.load(npz_path)
+    E_grid = cv["E_grid"]
+    model_names = ["S1_break", "A_selfgen", "B_eROSITA_H2_30", "B_eROSITA_H2_14", "C_McM_CGM_br", "BC_hybrid"]
+    model_names = [nm for nm in model_names if f"{nm}__10Be9Be_TOA" in cv]
+    curves_10_9 = {nm: cv[f"{nm}__10Be9Be_TOA"] for nm in model_names}
+    curves_10_7 = {nm: cv[f"{nm}__10Be7Be_TOA"] for nm in model_names}
 
-    def eval_curves(res, phi_MV=600.0):
-        T = res["T"]
-        I0 = res["I0"]
-        def iso_at_E(key, E, phi):
-            _, _, Z, A, _, _, _ = ISOTOPES[ISO_IDX[key]]
-            Jm = solar_modulate(T, I0[key], Z, A, phi)
-            return np.exp(np.interp(np.log(E), np.log(T), np.log(np.maximum(Jm, 1e-300))))
-        r_10_9_lis = iso_at_E("10Be", E_grid, 0.0) / iso_at_E("9Be", E_grid, 0.0)
-        r_10_9_toa = iso_at_E("10Be", E_grid, phi_MV) / iso_at_E("9Be", E_grid, phi_MV)
-        r_10_7_toa = iso_at_E("10Be", E_grid, phi_MV) / iso_at_E("7Be", E_grid, phi_MV)
-        r_10b_11b = iso_at_E("10B", E_grid, phi_MV) / iso_at_E("11B", E_grid, phi_MV)
-        # Be/B(R)
-        def el_R(el, phi):
-            tot = np.zeros_like(R_grid)
-            for key in ELEM_KEYS[el]:
-                _, _, Z, A, _, _, _ = ISOTOPES[ISO_IDX[key]]
-                Jm = solar_modulate(T, I0[key], Z, A, phi)
-                Tp = T_from_R(R_grid, Z, A)
-                bp, _ = beta_gamma_from_T(Tp)
-                tot += (Z / A) * bp * np.exp(np.interp(np.log(Tp), np.log(T), np.log(np.maximum(Jm, 1e-300))))
-            return tot
-        r_beb = el_R("Be", 678.6) / el_R("B", 678.6)
-        return {"10Be9Be_LIS": r_10_9_lis, "10Be9Be_TOA": r_10_9_toa, "10Be7Be_TOA": r_10_7_toa,
-                "10B11B_TOA": r_10b_11b, "BeB_R": r_beb}
-
-    curves = {nm: eval_curves(m["res"]) for nm, m in models_dict.items()}
-    # Save NPZ for plotting/verification
-    npz_kw = {"E_grid": E_grid, "R_grid": R_grid}
-    for nm, c in curves.items():
-        for ck, arr in c.items():
-            npz_kw[f"{nm}__{ck}"] = arr
-    np.savez(os.path.join(DATA_DIR, "model_curves.npz"), **npz_kw)
-
-    # Exact XS-marginalized Delta-chi^2 in log-ratio space:
-    #   d = ln(r2/r1) - a, with covariance C = diag(rel_err^2) + sigma_XS^2 * 1 1^T
-    #   Wait: Sherman-Morrison exact formula for (diag(s^2) + sig^2 1 1^T)^(-1)!
     surveys = {
         "HELIX_5pct":   (np.geomspace(0.2, 3.0, 8), 0.05),
         "HELIX_3pct":   (np.geomspace(0.2, 3.0, 8), 0.03),
@@ -612,126 +606,311 @@ def forecast_10be9be(models_dict, ds):
         "NextGen_50GeVn_3pct":   (np.geomspace(0.4, 50.0, 15), 0.03),
         "NextGen_50GeVn_1.5pct": (np.geomspace(0.4, 50.0, 15), 0.015),
     }
-    shape_ratios = {}
-    for nm, c in curves.items():
-        v05 = float(np.interp(0.5, E_grid, c["10Be9Be_TOA"]))
-        v2 = float(np.interp(2.0, E_grid, c["10Be9Be_TOA"]))
-        v10 = float(np.interp(10.0, E_grid, c["10Be9Be_TOA"]))
-        v40 = float(np.interp(40.0, E_grid, c["10Be9Be_TOA"]))
-        shape_ratios[nm] = {
-            "val_0p5": v05, "val_2": v2, "val_10": v10, "val_40": v40,
-            "slope_10_over_0p5": v10 / v05,
-            "slope_40_over_2": v40 / v2,
-        }
-
     pair_keys = [
-        ("B_eROSITA", "C_McM_CGM_br"),
-        ("B_eROSITA", "A_selfgen"),
+        ("B_eROSITA_H2_30", "C_McM_CGM_br"),
+        ("B_eROSITA_H2_30", "A_selfgen"),
         ("A_selfgen", "C_McM_CGM_br"),
-        ("B_eROSITA", "S1_break"),
+        ("B_eROSITA_H2_30", "S1_break"),
         ("S1_break", "C_McM_CGM_br"),
-        ("B_eROSITA", "BC_hybrid"),
+        ("B_eROSITA_H2_30", "BC_hybrid"),
+        ("B_eROSITA_H2_14", "S1_break"),
+        ("B_eROSITA_H2_14", "C_McM_CGM_br"),
+        ("B_eROSITA_H2_14", "A_selfgen"),
+        ("B_eROSITA_H2_30", "B_eROSITA_H2_14"),
     ]
-    dchi2_table = {}
-    for m1, m2 in pair_keys:
-        if m1 not in curves or m2 not in curves:
-            continue
-        pk = f"{m1}_vs_{m2}"
-        dchi2_table[pk] = {}
-        for sname, (Es, rel_err) in surveys.items():
-            r1 = np.interp(Es, E_grid, curves[m1]["10Be9Be_TOA"])
-            r2 = np.interp(Es, E_grid, curves[m2]["10Be9Be_TOA"])
-            diff = np.log(r2 / r1)
-            w = np.full_like(Es, 1.0 / (rel_err ** 2))
-            # Raw (sigma_XS = 0) and marginalized over sigma_XS = 0.05, 0.10, 0.20
-            row = {}
-            for sxs in [0.0, 0.05, 0.10, 0.20]:
-                if sxs == 0.0:
-                    val = float(np.sum(w * diff * diff))
-                else:
-                    # Exact inverse of D + sxs^2 * 1 1^T: D^-1 - sxs^2 (D^-1 1)(D^-1 1)^T / (1 + sxs^2 sum(w))
-                    sw = float(np.sum(w))
-                    sd = float(np.sum(w * diff))
-                    val = float(np.sum(w * diff * diff) - (sxs**2 * sd * sd) / (1.0 + sxs**2 * sw))
-                    assert val >= -1e-10, f"Sherman-Morrison negative: {pk} {sname} {sxs} -> {val}"
-                    val = max(val, 0.0)
-                row[f"sigXS_{int(sxs*100)}pct"] = val
-            dchi2_table[pk][sname] = row
-    return {"shape_ratios": shape_ratios, "delta_chi2_10Be9Be": dchi2_table}
+
+    def calc_table(curves):
+        tab = {}
+        for m1, m2 in pair_keys:
+            if m1 not in curves or m2 not in curves:
+                continue
+            pk = f"{m1}_vs_{m2}"
+            tab[pk] = {}
+            for sname, (Es, rel_err) in surveys.items():
+                r1 = np.interp(Es, E_grid, curves[m1])
+                r2 = np.interp(Es, E_grid, curves[m2])
+                diff = np.log(r2 / r1)
+                w = np.full_like(Es, 1.0 / (rel_err ** 2))
+                sw = float(np.sum(w))
+                sd = float(np.sum(w * diff))
+                raw = float(np.sum(w * diff * diff))
+                row = {"sigXS_0pct": raw}
+                for sxs in [0.05, 0.10, 0.20]:
+                    val = raw - (sxs**2 * sd * sd) / (1.0 + sxs**2 * sw)
+                    assert val >= -1e-10, f"Negative {pk} {sname} {sxs}: {val}"
+                    row[f"sigXS_{int(sxs*100)}pct"] = max(val, 0.0)
+                row["sigXS_inf_shape_only"] = max(raw - (sd * sd) / sw, 0.0)
+                tab[pk][sname] = row
+        return tab
+
+    def calc_shapes(curves):
+        sr = {}
+        for nm, c in curves.items():
+            v05, v2, v10, v40 = [float(np.interp(e, E_grid, c)) for e in (0.5, 2.0, 10.0, 40.0)]
+            sr[nm] = {
+                "val_0p5": v05, "val_2": v2, "val_10": v10, "val_40": v40,
+                "slope_10_over_0p5": v10 / v05,
+                "slope_40_over_2": v40 / v2,
+            }
+        return sr
+
+    return {
+        "shape_ratios": calc_shapes(curves_10_9),
+        "shape_ratios_10Be7Be": calc_shapes(curves_10_7),
+        "delta_chi2_10Be9Be": calc_table(curves_10_9),
+        "delta_chi2_10Be7Be": calc_table(curves_10_7),
+    }
 
 
-def run_convergence_checks(xs, ds, fitted_models):
-    """Run one grid refinement beyond production for EVERY solver."""
-    conv = {}
-    # 1. 1D two-zone (Model B) in N_E and n_z_quad
-    thB = fitted_models["B_eROSITA"]["theta"]
-    kwB = dict(D0_1e28=10**thB[0], delta1=thB[1], R_ref_GV=10.0, H1_kpc=thB[2], u1_kms=thB[3],
-               D2_ratio=10**thB[5], H2_kpc=14.0, u2_kms=10**thB[4], gamma_inj=2.25,
-               source_abund=make_src_abund(thB[6], thB[7]))
-    b_list = []
-    refs_B = None
-    for NE, nq in [(240, 48), (120, 24), (60, 12)]:
-        r = solve_two_zone_1d(xs, Sigma_H_Msun_pc2=SIGMA_H_FERRIERE, T_grid=np.geomspace(0.015, 5000.0, NE), n_z_quad=nq, **kwB)
-        p = model_observables(r, {k: ds[k] for k in ["AMS_BC", "AMS_BeB", "ALL_10Be9Be"]})
-        if refs_B is None:
-            refs_B = p
+def summarize_model(m):
+    return {k: v for k, v in m.items() if k not in ("res", "preds", "sg")}
+
+
+def run_part_1d_and_a(xs, ds):
+    t0 = time.time()
+    cov_diag = build_cov_inv(ds, FIT_KEYS, corr_len_dec=None)
+    der_cov = build_cov_inv(ds, DERIVED_KEYS, None)
+    models = {}
+    out = {}
+
+    print("=== Stage 1 (1D + Model A) on non-redundant 283-pt set, matched H,H1 <= 25 kpc ===")
+    specs_1d = [
+        ("S0_unbroken",           "S0",      {"H_max_kpc": H_MAX_KPC}),
+        ("S1_break",              "S1",      {"H_max_kpc": H_MAX_KPC}),
+        ("S1_break_H13p5",        "S1",      {"H_max_kpc": 13.5}),
+        ("B_eROSITA_H2_30",       "B",       {"H2_kpc": 30.0, "H_max_kpc": H_MAX_KPC}),
+        ("B_eROSITA_H2_40",       "B",       {"H2_kpc": 40.0, "H_max_kpc": H_MAX_KPC}),
+        ("B_eROSITA_H2_14",       "B",       {"H2_kpc": 14.0, "H_max_kpc": H_MAX_KPC}),
+        ("B_eROSITA_D2eq1",       "B_D2eq1", {"H2_kpc": 30.0, "H_max_kpc": H_MAX_KPC}),
+        ("B_eROSITA_D2eq1_H2_14", "B_D2eq1", {"H2_kpc": 14.0, "H_max_kpc": H_MAX_KPC}),
+        ("B_eROSITA_chis04",      "B",       {"H2_kpc": 30.0, "H_max_kpc": H_MAX_KPC, "source_grammage": 0.4}),
+        ("B_eROSITA_chis04_H2_14","B",       {"H2_kpc": 14.0, "H_max_kpc": H_MAX_KPC, "source_grammage": 0.4}),
+    ]
+    for name, mode, extra in specs_1d:
+        m = fit_1d_model(name, xs, ds, cov_diag, mode, **extra)
+        models[name] = m
+        hval = m["params"].get("H_kpc", m["params"].get("H1_kpc"))
+        print(f"  {name:24s}: chi2={m['chi2_total']:6.1f}/{m['dof']} (red={m['chi2_per_dof']:.2f}), tr={m['chi2_transport']:5.1f}, AIC={m['AIC']:6.1f}, H={hval:5.2f}, 10Be={m['per_dataset']['ALL_10Be9Be']['chi2']:.1f} | der(BC={m['derived_checks']['AMS_BC']['chi2']:.1f}, BeB={m['derived_checks']['AMS_BeB']['chi2']:.1f})")
+
+    # Schroer (2026) raw published parameters (H1=5, H2=14, u1=9, u2=360, D0=6.6, delta=0.7)
+    r_pub = solve_two_zone_1d(xs, D0_1e28=6.6, delta1=0.70, R_ref_GV=10.0, H1_kpc=5.0, u1_kms=9.0,
+                              D2_ratio=1.0 / 13.0, H2_kpc=14.0, u2_kms=360.0, gamma_inj=2.25,
+                              Sigma_H_Msun_pc2=SIGMA_H_FERRIERE, T_grid=np.geomspace(0.015, 5000.0, 480), n_z_quad=32)
+    p_pub = model_observables(r_pub, ds)
+    c_pub, per_pub = eval_chi2(p_pub, ds, cov_diag, FIT_KEYS)
+    _, der_pub = eval_chi2(p_pub, ds, der_cov, DERIVED_KEYS)
+    out["B_schroer2026_published_fixed"] = {"chi2_total": c_pub, "per_dataset": per_pub, "derived_checks": der_pub}
+    print(f"  {'B_pub_fixed':24s}: chi2={c_pub:6.1f}/283, 10Be={per_pub['ALL_10Be9Be']['chi2']:.1f} | der(BC={der_pub['AMS_BC']['chi2']:.1f}, BeB={der_pub['AMS_BeB']['chi2']:.1f})")
+
+    print("\n  Fitting Model (A) Evoli+2018 coupled nonlinear self-generated PDE...")
+    for nm, fn0 in [("A_selfgen", False), ("A_selfgen_freen0", True)]:
+        mA = fit_selfgen_model(nm, xs, ds, cov_diag, free_n0=fn0)
+        models[nm] = mA
+        print(f"  {nm:24s}: chi2={mA['chi2_total']:6.1f}/{mA['dof']} (red={mA['chi2_per_dof']:.2f}), tr={mA['chi2_transport']:5.1f}, AIC={mA['AIC']:6.1f}, 10Be={mA['per_dataset']['ALL_10Be9Be']['chi2']:.1f} | der(BC={mA['derived_checks']['AMS_BC']['chi2']:.1f}, BeB={mA['derived_checks']['AMS_BeB']['chi2']:.1f})")
+
+    out["stage1_1d_a"] = {k: summarize_model(v) for k, v in models.items()}
+
+    # Stage 2 correlated covariance (1D refits + Model A eval)
+    print("\n=== Stage 2 (1D refits + Model A eval) under correlated systematics ===")
+    corr_1d = {}
+    for ell in [0.5, 1.0, 2.0]:
+        cov_c = build_cov_inv(ds, FIT_KEYS, corr_len_dec=ell)
+        row = {}
+        for nm, md, extra in [
+            ("S0_unbroken", "S0", {"H_max_kpc": H_MAX_KPC}),
+            ("S1_break", "S1", {"H_max_kpc": H_MAX_KPC}),
+            ("B_eROSITA_H2_30", "B", {"H2_kpc": 30.0, "H_max_kpc": H_MAX_KPC}),
+            ("B_eROSITA_H2_14", "B", {"H2_kpc": 14.0, "H_max_kpc": H_MAX_KPC}),
+        ]:
+            mc = fit_1d_model(f"{nm}_corr{ell}", xs, ds, cov_c, md, extra_starts=[models[nm]["theta"]], **extra)
+            row[nm] = {
+                "chi2_total": mc["chi2_total"], "AIC": mc["AIC"], "params": mc["params"],
+                "per_BeC": mc["per_dataset"]["AMS_BeC"]["chi2"],
+                "per_BO": mc["per_dataset"]["AMS_BO"]["chi2"],
+                "per_10Be9Be": mc["per_dataset"]["ALL_10Be9Be"]["chi2"],
+            }
+        ctA, ptA = eval_chi2(models["A_selfgen"]["preds"], ds, cov_c, FIT_KEYS)
+        row["A_selfgen_eval"] = {
+            "chi2_total": ctA, "AIC": ctA + 2 * models["A_selfgen"]["k_params"],
+            "per_BeC": ptA["AMS_BeC"]["chi2"], "per_BO": ptA["AMS_BO"]["chi2"],
+            "per_10Be9Be": ptA["ALL_10Be9Be"]["chi2"],
+        }
+        corr_1d[f"ell_{ell}_dec"] = row
+        print(f"  ell={ell}: S0={row['S0_unbroken']['chi2_total']:.1f}, S1={row['S1_break']['chi2_total']:.1f} (H={row['S1_break']['params']['H_kpc']:.1f}), B_H2_30={row['B_eROSITA_H2_30']['chi2_total']:.1f} (H1={row['B_eROSITA_H2_30']['params']['H1_kpc']:.1f}), B_H2_14={row['B_eROSITA_H2_14']['chi2_total']:.1f}, A_eval={row['A_selfgen_eval']['chi2_total']:.1f}")
+    out["stage2_1d_a"] = corr_1d
+
+    # Stage 3 nuisance tests (S1_break, B_eROSITA_H2_30, B_eROSITA_H2_14)
+    print("\n=== Stage 3: XS profiling + one-at-a-time systematic variations ===")
+    nuis = {}
+    for nm in ["S1_break", "B_eROSITA_H2_30", "B_eROSITA_H2_14"]:
+        nuis[f"{nm}_profile_XS"] = profile_xs_nuisances(nm, models[nm], xs, ds, cov_diag)
+        p = nuis[f"{nm}_profile_XS"]
+        print(f"  {nm:16s} XS prof: data={p['profile_chi2_data']:.1f}, prior={p['profile_chi2_prior']:.1f}, tot={p['profile_chi2_total']:.1f}, H={p['H_kpc_shifted']:.2f}, nu={ {k:round(v,3) for k,v in p['nuisances_opt'].items()} }")
+
+    xs_trip = CrossSectionTable(f_He=0.10, inel_model="tripathi")
+    for label, xso, sigH, xsk, phio, ginj in [
+        ("EPOS_10Be_shift", xs, SIGMA_H_FERRIERE, {"be10_epos_shift": 1.0}, None, 2.25),
+        ("Tripathi_inel",   xs_trip, SIGMA_H_FERRIERE, {}, None, 2.25),
+        ("McMillan_SigmaH", xs, SIGMA_H_MCMILLAN_LOC, {}, None, 2.25),
+        ("phi_minus_100MV", xs, SIGMA_H_FERRIERE, {}, 536.6, 2.25),
+        ("phi_plus_100MV",  xs, SIGMA_H_FERRIERE, {}, 736.6, 2.25),
+        ("gamma_inj_2.15",  xs, SIGMA_H_FERRIERE, {}, None, 2.15),
+        ("gamma_inj_2.35",  xs, SIGMA_H_FERRIERE, {}, None, 2.35),
+    ]:
+        row = {}
+        for nm, md, extra in [
+            ("S1_break", "S1", {"H_max_kpc": H_MAX_KPC}),
+            ("B_eROSITA_H2_30", "B", {"H2_kpc": 30.0, "H_max_kpc": H_MAX_KPC}),
+            ("B_eROSITA_H2_14", "B", {"H2_kpc": 14.0, "H_max_kpc": H_MAX_KPC}),
+        ]:
+            ms = fit_1d_model(f"{nm}_{label}", xso, ds, cov_diag, md, Sigma_H=sigH,
+                              xs_kwargs=xsk, phi_override=phio, gamma_inj=ginj,
+                              extra_starts=[models[nm]["theta"]], **extra)
+            row[nm] = {"chi2_total": ms["chi2_total"], "AIC": ms["AIC"], "params": ms["params"],
+                       "per_10Be9Be": ms["per_dataset"]["ALL_10Be9Be"]["chi2"]}
+        nuis[label] = row
+        print(f"  {label:16s}: S1={row['S1_break']['chi2_total']:.1f}, B30={row['B_eROSITA_H2_30']['chi2_total']:.1f}, B14={row['B_eROSITA_H2_14']['chi2_total']:.1f}")
+    out["stage3_nuisance_tests"] = nuis
+
+    # Stage 5 convergence for 1D B_eROSITA_H2_30 and Model A
+    print("\n=== Stage 5 convergence (1D B_H2_30 + Model A) ===")
+    thB = models["B_eROSITA_H2_30"]["theta"]
+    b_list, refB = [], None
+    for NE, nq in [(960, 48), (480, 32), (240, 24), (120, 24)]:
+        rb = solve_two_zone_1d(xs, D0_1e28=10**thB[0], delta1=thB[1], R_ref_GV=10.0, H1_kpc=thB[2], u1_kms=thB[3],
+                               D2_ratio=10**thB[5], H2_kpc=30.0, u2_kms=10**thB[4], gamma_inj=2.25,
+                               Sigma_H_Msun_pc2=SIGMA_H_FERRIERE, source_abund=make_src_abund(thB[6], thB[7]),
+                               T_grid=np.geomspace(0.015, 5000.0, NE), n_z_quad=nq)
+        pb = model_observables(rb, {k: ds[k] for k in ["AMS_BO", "AMS_BeC", "AMS_BC", "AMS_BeB", "ALL_10Be9Be"]})
+        if refB is None:
+            refB = pb
         b_list.append({
             "NE": NE, "n_z_quad": nq,
-            "max_rel_BC": float(np.max(np.abs(p["AMS_BC"] - refs_B["AMS_BC"]) / refs_B["AMS_BC"])),
-            "max_rel_BeB": float(np.max(np.abs(p["AMS_BeB"] - refs_B["AMS_BeB"]) / refs_B["AMS_BeB"])),
-            "max_rel_10Be9Be": float(np.max(np.abs(p["ALL_10Be9Be"] - refs_B["ALL_10Be9Be"]) / refs_B["ALL_10Be9Be"])),
+            "max_rel_BO": float(np.max(np.abs(pb["AMS_BO"] - refB["AMS_BO"]) / refB["AMS_BO"])),
+            "max_rel_BeC": float(np.max(np.abs(pb["AMS_BeC"] - refB["AMS_BeC"]) / refB["AMS_BeC"])),
+            "max_rel_BC": float(np.max(np.abs(pb["AMS_BC"] - refB["AMS_BC"]) / refB["AMS_BC"])),
+            "max_rel_BeB": float(np.max(np.abs(pb["AMS_BeB"] - refB["AMS_BeB"]) / refB["AMS_BeB"])),
+            "max_rel_10Be9Be": float(np.max(np.abs(pb["ALL_10Be9Be"] - refB["ALL_10Be9Be"]) / refB["ALL_10Be9Be"])),
         })
-    conv["model_B_1D"] = b_list
+    print("  1D B_H2_30:", b_list)
 
-    # 2. Model A self-generated coupled PDE in (Nz, Nk) and H_box
-    thA = fitted_models["A_selfgen"]["theta"]
-    a_list = []
-    refs_A = None
-    for Nz, Nk, Hb, tol in [(108, 108, 45.0, 1e-6), (72, 72, 25.0, 1e-5), (48, 48, 25.0, 1e-4)]:
-        sg = solve_selfgen_profile(
-            B0_uG=thA[0], n0_cm3=0.02, z_gas_kpc=thA[1], vA_max_kms=thA[4],
-            l0_pc=10.0, xi_W=10**thA[2], eps_CR=thA[3], alpha_inj=4.2,
-            H_box_kpc=Hb, Nz=Nz, Nk=Nk, max_iter=120, tol=tol,
-        )
-        r = solve_nuclei_on_1d_profile(
-            xs, sg["z_kpc"], sg["R_GV"], sg["D_kpc2_Myr"], sg["vA_kpc_Myr"],
-            Sigma_H_Msun_pc2=SIGMA_H_FERRIERE, source_abund=make_src_abund(thA[5], thA[6]),
-            T_grid=np.geomspace(0.015, 5000.0, 90 if Nz <= 72 else 140),
-        )
-        p = model_observables(r, {k: ds[k] for k in ["AMS_BC", "AMS_BeB", "ALL_10Be9Be"]})
-        if refs_A is None:
-            refs_A = p
-        a_list.append({
-            "Nz": Nz, "Nk": Nk, "H_box_kpc": Hb, "tol": tol, "iters": sg["n_iter"],
-            "final_rel_chg": sg["final_rel_chg"],
-            "max_rel_BC": float(np.max(np.abs(p["AMS_BC"] - refs_A["AMS_BC"]) / refs_A["AMS_BC"])),
-            "max_rel_BeB": float(np.max(np.abs(p["AMS_BeB"] - refs_A["AMS_BeB"]) / refs_A["AMS_BeB"])),
-            "max_rel_10Be9Be": float(np.max(np.abs(p["ALL_10Be9Be"] - refs_A["ALL_10Be9Be"]) / refs_A["ALL_10Be9Be"])),
-        })
-    conv["model_A_selfgen"] = a_list
+    thA = models["A_selfgen"]["theta"]
+    def run_A_conv(Nz, Nk, Hb, tol, NE=90):
+        sg = solve_selfgen_profile(B0_uG=thA[0], n0_cm3=0.02, z_gas_kpc=thA[1], vA_max_kms=thA[4],
+                                   l0_pc=10.0, xi_W=10**thA[2], eps_CR=thA[3], alpha_inj=4.2,
+                                   H_box_kpc=Hb, Nz=Nz, Nk=Nk, max_iter=120, tol=tol)
+        r = solve_nuclei_on_1d_profile(xs, sg["z_kpc"], sg["R_GV"], sg["D_kpc2_Myr"], sg["vA_kpc_Myr"],
+                                       Sigma_H_Msun_pc2=SIGMA_H_FERRIERE, source_abund=make_src_abund(thA[5], thA[6]),
+                                       T_grid=np.geomspace(0.015, 5000.0, NE))
+        p = model_observables(r, {k: ds[k] for k in ["AMS_BO", "AMS_BeC", "AMS_BC", "AMS_BeB", "ALL_10Be9Be"]})
+        return p, sg["n_iter"], sg["final_rel_chg"]
 
-    # 3. Model C giant CGM 2D in (NR, Nz, NE, R_H/z_H)
-    thC = fitted_models["C_McM_CGM_br"]["theta"]
+    refAg, _, _ = run_A_conv(108, 108, 25.0, 1e-6, NE=140)
+    a_grid = []
+    for Nz, Nk, tol, NE in [(108, 108, 1e-6, 140), (72, 72, 1e-5, 90), (48, 48, 1e-4, 90)]:
+        p, it, rc = run_A_conv(Nz, Nk, 25.0, tol, NE=NE)
+        a_grid.append({"Nz": Nz, "Nk": Nk, "NE": NE, "H_box_kpc": 25.0, "iters": it, "final_rel_chg": rc,
+                       "max_rel_BO": float(np.max(np.abs(p["AMS_BO"]-refAg["AMS_BO"])/refAg["AMS_BO"])),
+                       "max_rel_BeC": float(np.max(np.abs(p["AMS_BeC"]-refAg["AMS_BeC"])/refAg["AMS_BeC"])),
+                       "max_rel_BC": float(np.max(np.abs(p["AMS_BC"]-refAg["AMS_BC"])/refAg["AMS_BC"])),
+                       "max_rel_BeB": float(np.max(np.abs(p["AMS_BeB"]-refAg["AMS_BeB"])/refAg["AMS_BeB"])),
+                       "max_rel_10Be9Be": float(np.max(np.abs(p["ALL_10Be9Be"]-refAg["ALL_10Be9Be"])/refAg["ALL_10Be9Be"]))})
+    refAb, _, _ = run_A_conv(72, 72, 70.0, 1e-5, NE=90)
+    a_box = []
+    for Hb in [70.0, 45.0, 25.0]:
+        p, it, rc = run_A_conv(72, 72, Hb, 1e-5, NE=90)
+        a_box.append({"Nz": 72, "Nk": 72, "H_box_kpc": Hb, "iters": it, "final_rel_chg": rc,
+                      "max_rel_BO": float(np.max(np.abs(p["AMS_BO"]-refAb["AMS_BO"])/refAb["AMS_BO"])),
+                      "max_rel_BC": float(np.max(np.abs(p["AMS_BC"]-refAb["AMS_BC"])/refAb["AMS_BC"])),
+                      "max_rel_BeB": float(np.max(np.abs(p["AMS_BeB"]-refAb["AMS_BeB"])/refAb["AMS_BeB"])),
+                      "max_rel_10Be9Be": float(np.max(np.abs(p["ALL_10Be9Be"]-refAb["ALL_10Be9Be"])/refAb["ALL_10Be9Be"]))})
+    out["stage5_1d_a"] = {"model_B_1D": b_list, "model_A_grid_H25": a_grid, "model_A_box_N72": a_box}
+
+    # Curves for 1D + Model A
+    curves = {}
+    for nm in ["S1_break", "B_eROSITA_H2_30", "B_eROSITA_H2_14", "A_selfgen"]:
+        c = eval_model_curves(models[nm]["res"])
+        curves["E_grid"] = c["E_grid"]
+        curves["R_grid"] = c["R_grid"]
+        for ck in ("10Be9Be_LIS", "10Be9Be_TOA", "10Be7Be_TOA", "10B11B_TOA", "BeB_R"):
+            curves[f"{nm}__{ck}"] = c[ck]
+    out["runtime_1d_a_s"] = time.time() - t0
+    return out, curves
+
+
+def run_part_2d(xs, ds):
+    t0 = time.time()
+    cov_diag = build_cov_inv(ds, FIT_KEYS, corr_len_dec=None)
+    models = {}
+    out = {}
+
+    print("=== Stage 1 (2D Giant CGM + BC_hybrid) on non-redundant 283-pt set ===")
+    m_unbr = fit_giant_2d_model("C_McM_CGM_unbr", xs, ds, cov_diag, gas_template="mcmillan",
+                                cgm_mode="maller_bullock", with_break=False, with_outflow=False)
+    models["C_McM_CGM_unbr"] = m_unbr
+    print(f"  {'C_McM_CGM_unbr':20s}: chi2={m_unbr['chi2_total']:6.1f}/{m_unbr['dof']} (red={m_unbr['chi2_per_dof']:.2f}), tr={m_unbr['chi2_transport']:5.1f}, 10Be={m_unbr['per_dataset']['ALL_10Be9Be']['chi2']:.1f}")
+    th_u = m_unbr["theta"]
+    seed_br = [th_u[0], th_u[1], th_u[2], 2.55, max(0.10, th_u[1] - 0.20), th_u[3], th_u[4]]
+    seed_bc = [th_u[0], th_u[1], th_u[2], 3.0, 1.8, th_u[3], th_u[4]]
+    for name, gt, cgm, br, outf, sd in [
+        ("C_McM_CGM_br",   "mcmillan",  "maller_bullock", True,  False, seed_br),
+        ("C_Nak_CGM_br",   "nakanishi", "maller_bullock", True,  False, None),
+        ("C_McM_eROS_br",  "mcmillan",  "erosita_beta",   True,  False, seed_br),
+        ("C_McM_noCGM_br", "mcmillan",  "none",           True,  False, None),
+        ("BC_hybrid",      "mcmillan",  "maller_bullock", False, True,  seed_bc),
+    ]:
+        m = fit_giant_2d_model(name, xs, ds, cov_diag, gas_template=gt, cgm_mode=cgm,
+                               with_break=br, with_outflow=outf, seed_theta=sd)
+        models[name] = m
+        print(f"  {name:20s}: chi2={m['chi2_total']:6.1f}/{m['dof']} (red={m['chi2_per_dof']:.2f}), tr={m['chi2_transport']:5.1f}, 10Be={m['per_dataset']['ALL_10Be9Be']['chi2']:.1f} | der(BC={m['derived_checks']['AMS_BC']['chi2']:.1f}, BeB={m['derived_checks']['AMS_BeB']['chi2']:.1f})")
+    out["stage1_2d"] = {k: summarize_model(v) for k, v in models.items()}
+
+    # Stage 2 correlated cov (eval at ell=0.5, 1.0, 2.0 + refit C_McM_CGM_br at ell=1.0)
+    print("\n=== Stage 2 (2D evals + ell=1.0 refit) ===")
+    corr_2d = {}
+    for ell in [0.5, 1.0, 2.0]:
+        cov_c = build_cov_inv(ds, FIT_KEYS, corr_len_dec=ell)
+        row = {}
+        for nm in ["C_McM_CGM_br", "BC_hybrid"]:
+            ct, pt = eval_chi2(models[nm]["preds"], ds, cov_c, FIT_KEYS)
+            row[nm + "_eval"] = {
+                "chi2_total": ct, "AIC": ct + 2 * models[nm]["k_params"],
+                "per_BeC": pt["AMS_BeC"]["chi2"], "per_BO": pt["AMS_BO"]["chi2"],
+                "per_10Be9Be": pt["ALL_10Be9Be"]["chi2"],
+            }
+        if ell == 1.0:
+            mc_c = fit_giant_2d_model("C_McM_CGM_br_corr1", xs, ds, cov_c, gas_template="mcmillan",
+                                      cgm_mode="maller_bullock", with_break=True, seed_theta=models["C_McM_CGM_br"]["theta"])
+            row["C_McM_CGM_br_refit"] = {
+                "chi2_total": mc_c["chi2_total"], "AIC": mc_c["AIC"], "params": mc_c["params"],
+                "per_BeC": mc_c["per_dataset"]["AMS_BeC"]["chi2"], "per_BO": mc_c["per_dataset"]["AMS_BO"]["chi2"],
+                "per_10Be9Be": mc_c["per_dataset"]["ALL_10Be9Be"]["chi2"],
+            }
+        corr_2d[f"ell_{ell}_dec"] = row
+        print(f"  ell={ell}: C_eval={row['C_McM_CGM_br_eval']['chi2_total']:.1f}, BC_eval={row['BC_hybrid_eval']['chi2_total']:.1f}")
+    out["stage2_2d"] = corr_2d
+
+    # Stage 5 convergence for 2D C_McM_CGM_br + cross-code 1D vs 2D uniform_slab
+    print("\n=== Stage 5 convergence (2D C + cross-code 1D vs 2D) ===")
+    thC = models["C_McM_CGM_br"]["theta"]
     kwC = dict(D0_1e28=10**thC[0], delta=thC[1], R_ref_GV=1.0, R_d_kpc=thC[2],
                R_break_GV=10**thC[3], delta_hi=thC[4], gas_template="mcmillan",
                cgm_mode="maller_bullock", gamma_inj=2.25, source_abund=make_src_abund(thC[5], thC[6]))
-    c_list = []
-    refs_C = None
+    c_list, refs_C = [], None
     for NR, Nz, NE, RH in [(50, 50, 76, 400.0), (38, 38, 58, 250.0), (30, 30, 44, 250.0), (26, 26, 38, 250.0)]:
         r = solve_giant_halo_2d(xs, NR=NR, Nz=Nz, R_H_kpc=RH, z_H_kpc=RH,
                                 T_grid=np.geomspace(0.015, 5000.0, NE), **kwC)
-        p = model_observables(r, {k: ds[k] for k in ["AMS_BC", "AMS_BeB", "ALL_10Be9Be"]})
+        p = model_observables(r, {k: ds[k] for k in ["AMS_BO", "AMS_BeC", "AMS_BC", "AMS_BeB", "ALL_10Be9Be"]})
         if refs_C is None:
             refs_C = p
         c_list.append({
             "NR": NR, "Nz": Nz, "NE": NE, "R_H_kpc": RH,
+            "max_rel_BO": float(np.max(np.abs(p["AMS_BO"] - refs_C["AMS_BO"]) / refs_C["AMS_BO"])),
+            "max_rel_BeC": float(np.max(np.abs(p["AMS_BeC"] - refs_C["AMS_BeC"]) / refs_C["AMS_BeC"])),
             "max_rel_BC": float(np.max(np.abs(p["AMS_BC"] - refs_C["AMS_BC"]) / refs_C["AMS_BC"])),
             "max_rel_BeB": float(np.max(np.abs(p["AMS_BeB"] - refs_C["AMS_BeB"]) / refs_C["AMS_BeB"])),
             "max_rel_10Be9Be": float(np.max(np.abs(p["ALL_10Be9Be"] - refs_C["ALL_10Be9Be"]) / refs_C["ALL_10Be9Be"])),
         })
-    conv["model_C_2D"] = c_list
-
-    # 4. Cross-code 1D vs 2D uniform-slab benchmark (refined!)
     r1 = solve_two_zone_1d(xs, D0_1e28=4.0, delta1=0.5, R_ref_GV=1.0, H1_kpc=5.0, u1_kms=0.0,
                            D2_ratio=1.0, H2_kpc=5.0, u2_kms=0.0, gamma_inj=2.35, Sigma_H_Msun_pc2=11.0,
                            include_losses=False, T_grid=np.geomspace(0.1, 1000.0, 50))
@@ -741,153 +920,94 @@ def run_convergence_checks(xs, ds, fitted_models):
                              T_grid=np.geomspace(0.1, 1000.0, 50))
     p1 = model_observables(r1, {k: ds[k] for k in ["AMS_BC", "ALL_10Be9Be"]})
     p2 = model_observables(r2, {k: ds[k] for k in ["AMS_BC", "ALL_10Be9Be"]})
-    conv["cross_code_1d_vs_2d_Nz48"] = {
-        "max_rel_BC": float(np.max(np.abs(p1["AMS_BC"] - p2["AMS_BC"]) / p1["AMS_BC"])),
-        "max_rel_10Be9Be": float(np.max(np.abs(p1["ALL_10Be9Be"] - p2["ALL_10Be9Be"]) / p1["ALL_10Be9Be"])),
+    out["stage5_2d"] = {
+        "model_C_2D": c_list,
+        "cross_code_1d_vs_2d_Nz48": {
+            "max_rel_BC": float(np.max(np.abs(p1["AMS_BC"] - p2["AMS_BC"]) / p1["AMS_BC"])),
+            "max_rel_10Be9Be": float(np.max(np.abs(p1["ALL_10Be9Be"] - p2["ALL_10Be9Be"]) / p1["ALL_10Be9Be"])),
+        },
     }
-    return conv
+
+    curves = {}
+    for nm in ["C_McM_CGM_br", "BC_hybrid"]:
+        c = eval_model_curves(models[nm]["res"])
+        curves["E_grid"] = c["E_grid"]
+        curves["R_grid"] = c["R_grid"]
+        for ck in ("10Be9Be_LIS", "10Be9Be_TOA", "10Be7Be_TOA", "10B11B_TOA", "BeB_R"):
+            curves[f"{nm}__{ck}"] = c[ck]
+    out["runtime_2d_s"] = time.time() - t0
+    return out, curves
 
 
-def summarize_model(m):
-    return {k: v for k, v in m.items() if k not in ("res", "preds", "sg")}
-
-
-def main():
-    t_start = time.time()
-    xs = CrossSectionTable(f_He=0.10, inel_model="letaw")
-    ds = load_benchmark_datasets()
-    cov_diag = build_cov_inv(ds, FIT_KEYS, corr_len_dec=None)
-
-    results = {"meta": {"fit_keys": FIT_KEYS, "oos_keys": OOS_KEYS, "sigma_H_baseline_Msun_pc2": SIGMA_H_FERRIERE}}
-    models = {}
-
-    print("=== Stage 1: Unified baseline fits (diag total errors, 416 pts) ===")
-    for name, mode, extra in [
-        ("S0_unbroken", "S0", {}),
-        ("S1_break", "S1", {}),
-        ("B_eROSITA", "B", {"H2_kpc": 14.0}),
-        ("B_eROSITA_H2_30", "B", {"H2_kpc": 30.0}),
-        ("B_eROSITA_D2eq1", "B_D2eq1", {"H2_kpc": 14.0}),
-        ("B_eROSITA_chis04", "B", {"H2_kpc": 14.0, "source_grammage": 0.4}),
-    ]:
-        m = fit_1d_model(name, xs, ds, cov_diag, mode, **extra)
-        models[name] = m
-        print(f"  {name:18s}: chi2={m['chi2_total']:7.1f}/{m['dof']} (red={m['chi2_per_dof']:.2f}), tr={m['chi2_transport']:6.1f}, AIC={m['AIC']:7.1f}, BeB={m['per_dataset']['AMS_BeB']['chi2']:.1f}, 10Be9Be={m['per_dataset']['ALL_10Be9Be']['chi2']:.1f}")
-
-    # Evaluate Schroer (2026) published params fixed (only optimizing qC, qN? No, pure published + anchored qC,qN!)
-    r_pub = solve_two_zone_1d(xs, D0_1e28=6.6, delta1=0.70, R_ref_GV=10.0, H1_kpc=5.0, u1_kms=9.0,
-                              D2_ratio=1.0 / 13.0, H2_kpc=14.0, u2_kms=360.0, gamma_inj=2.25,
-                              Sigma_H_Msun_pc2=SIGMA_H_FERRIERE)
-    p_pub = model_observables(r_pub, ds)
-    c_pub, per_pub = eval_chi2(p_pub, ds, cov_diag, FIT_KEYS)
-    results["B_schroer2026_published_fixed"] = {"chi2_total": c_pub, "per_dataset": per_pub}
-    print(f"  {'B_pub_fixed':18s}: chi2={c_pub:7.1f}, BeB={per_pub['AMS_BeB']['chi2']:.1f}, 10Be9Be={per_pub['ALL_10Be9Be']['chi2']:.1f}, BC={per_pub['AMS_BC']['chi2']:.1f}")
-
-    print("\n  Fitting Model (A) Evoli+2018 coupled nonlinear self-generated PDE...")
-    mA = fit_selfgen_model("A_selfgen", xs, ds, cov_diag, free_n0=False)
-    models["A_selfgen"] = mA
-    print(f"  {'A_selfgen':18s}: chi2={mA['chi2_total']:7.1f}/{mA['dof']} (red={mA['chi2_per_dof']:.2f}), tr={mA['chi2_transport']:6.1f}, AIC={mA['AIC']:7.1f}, BeB={mA['per_dataset']['AMS_BeB']['chi2']:.1f}, 10Be9Be={mA['per_dataset']['ALL_10Be9Be']['chi2']:.1f}")
-    mA8 = fit_selfgen_model("A_selfgen_freen0", xs, ds, cov_diag, free_n0=True)
-    models["A_selfgen_freen0"] = mA8
-    print(f"  {'A_selfgen_freen0':18s}: chi2={mA8['chi2_total']:7.1f}/{mA8['dof']} (red={mA8['chi2_per_dof']:.2f}), tr={mA8['chi2_transport']:6.1f}, AIC={mA8['AIC']:7.1f}, BeB={mA8['per_dataset']['AMS_BeB']['chi2']:.1f}, 10Be9Be={mA8['per_dataset']['ALL_10Be9Be']['chi2']:.1f}")
-
-    print("\n  Fitting 2D Cylindrical Giant CGM Halo models (Li & Taylor 2026 + extensions)...")
-    m_unbr = fit_giant_2d_model("C_McM_CGM_unbr", xs, ds, cov_diag, gas_template="mcmillan", cgm_mode="maller_bullock", with_break=False, with_outflow=False)
-    models["C_McM_CGM_unbr"] = m_unbr
-    print(f"  {'C_McM_CGM_unbr':18s}: chi2={m_unbr['chi2_total']:7.1f}/{m_unbr['dof']} (red={m_unbr['chi2_per_dof']:.2f}), tr={m_unbr['chi2_transport']:6.1f}, AIC={m_unbr['AIC']:7.1f}, BeB={m_unbr['per_dataset']['AMS_BeB']['chi2']:.1f}, 10Be9Be={m_unbr['per_dataset']['ALL_10Be9Be']['chi2']:.1f}")
-    # Strictly nest C_McM_CGM_br from C_McM_CGM_unbr optimum (no-break limit = Rb->10^3, dhi=delta)
-    th_u = m_unbr["theta"]
-    seed_br = [th_u[0], th_u[1], th_u[2], 2.45, max(0.10, th_u[1] - 0.18), th_u[3], th_u[4]]
-    seed_bc = [th_u[0], th_u[1], th_u[2], 5.0, 2.55, th_u[3], th_u[4]]
-    for name, gt, cgm, br, outf, sd in [
-        ("C_McM_CGM_br",    "mcmillan",  "maller_bullock", True,  False, seed_br),
-        ("C_Nak_CGM_br",    "nakanishi", "maller_bullock", True,  False, None),
-        ("C_McM_eROS_br",   "mcmillan",  "erosita_beta",   True,  False, seed_br),
-        ("C_McM_noCGM_br",  "mcmillan",  "none",           True,  False, None),
-        ("BC_hybrid",       "mcmillan",  "maller_bullock", False, True,  seed_bc),
-    ]:
-        m = fit_giant_2d_model(name, xs, ds, cov_diag, gas_template=gt, cgm_mode=cgm, with_break=br, with_outflow=outf, seed_theta=sd)
-        models[name] = m
-        print(f"  {name:18s}: chi2={m['chi2_total']:7.1f}/{m['dof']} (red={m['chi2_per_dof']:.2f}), tr={m['chi2_transport']:6.1f}, AIC={m['AIC']:7.1f}, BeB={m['per_dataset']['AMS_BeB']['chi2']:.1f}, 10Be9Be={m['per_dataset']['ALL_10Be9Be']['chi2']:.1f}")
-
-    results["stage1_baseline_fits"] = {k: summarize_model(v) for k, v in models.items()}
-
-    print("\n=== Stage 2: Correlated systematic covariance matrix sensitivity ===")
-    corr_out = {}
-    for ell in [0.5, 1.0, 2.0]:
-        cov_c = build_cov_inv(ds, FIT_KEYS, corr_len_dec=ell)
-        row = {}
-        for nm, md in [("S0_unbroken", "S0"), ("S1_break", "S1"), ("B_eROSITA", "B")]:
-            mc = fit_1d_model(f"{nm}_corr{ell}", xs, ds, cov_c, md)
-            row[nm] = {"chi2_total": mc["chi2_total"], "AIC": mc["AIC"], "params": mc["params"],
-                       "per_BeB": mc["per_dataset"]["AMS_BeB"]["chi2"], "per_10Be9Be": mc["per_dataset"]["ALL_10Be9Be"]["chi2"]}
-        # Also evaluate A_selfgen and C_McM_CGM_br best-fits under correlated covariance!
-        for nm in ["A_selfgen", "C_McM_CGM_br", "BC_hybrid"]:
-            ct, pt = eval_chi2(models[nm]["preds"], ds, cov_c, FIT_KEYS)
-            row[nm + "_eval"] = {"chi2_total": ct, "AIC": ct + 2 * models[nm]["k_params"],
-                                 "per_BeB": pt["AMS_BeB"]["chi2"], "per_10Be9Be": pt["ALL_10Be9Be"]["chi2"]}
-        if ell == 1.0:
-            mc_c = fit_giant_2d_model("C_McM_CGM_br_corr1", xs, ds, cov_c, gas_template="mcmillan",
-                                      cgm_mode="maller_bullock", with_break=True, seed_theta=models["C_McM_CGM_br"]["theta"])
-            row["C_McM_CGM_br_refit"] = {"chi2_total": mc_c["chi2_total"], "AIC": mc_c["AIC"], "params": mc_c["params"],
-                                         "per_BeB": mc_c["per_dataset"]["AMS_BeB"]["chi2"], "per_10Be9Be": mc_c["per_dataset"]["ALL_10Be9Be"]["chi2"]}
-        corr_out[f"ell_{ell}_dec"] = row
-        print(f"  ell={ell} dec: S0={row['S0_unbroken']['chi2_total']:.1f}, S1={row['S1_break']['chi2_total']:.1f}, B={row['B_eROSITA']['chi2_total']:.1f}, C_br(eval)={row['C_McM_CGM_br_eval']['chi2_total']:.1f}, BC(eval)={row['BC_hybrid_eval']['chi2_total']:.1f}")
-    results["stage2_correlated_cov"] = corr_out
-
-    print("\n=== Stage 3: XS, gas, inelastic, modulation nuisance tests ===")
-    nuis = {}
-    for nm in ["S1_break", "B_eROSITA"]:
-        nuis[f"{nm}_profile_XS"] = profile_xs_nuisances(nm, models[nm], xs, ds, cov_diag)
-        print(f"  {nm} XS profile: data={nuis[f'{nm}_profile_XS']['profile_chi2_data']:.1f}, prior={nuis[f'{nm}_profile_XS']['profile_chi2_prior']:.1f}, H={nuis[f'{nm}_profile_XS']['H_kpc_shifted']:.2f} kpc, nu={nuis[f'{nm}_profile_XS']['nuisances_opt']}")
-    # EPOS-LHC-like 10Be channel shift, Tripathi inelastic, McMillan local Sigma_H, phi+-100 MV
-    xs_trip = CrossSectionTable(f_He=0.10, inel_model="tripathi")
-    for label, xso, sigH, xsk, phio in [
-        ("EPOS_10Be_shift", xs, SIGMA_H_FERRIERE, {"be10_epos_shift": 1.0}, None),
-        ("Tripathi_inel",   xs_trip, SIGMA_H_FERRIERE, {}, None),
-        ("McMillan_SigmaH", xs, SIGMA_H_MCMILLAN_LOC, {}, None),
-        ("phi_minus_100MV", xs, SIGMA_H_FERRIERE, {}, 536.6),
-        ("phi_plus_100MV",  xs, SIGMA_H_FERRIERE, {}, 736.6),
-    ]:
-        row = {}
-        for nm, md in [("S1_break", "S1"), ("B_eROSITA", "B")]:
-            ms = fit_1d_model(f"{nm}_{label}", xso, ds, cov_diag, md, Sigma_H=sigH, xs_kwargs=xsk, phi_override=phio)
-            row[nm] = {"chi2_total": ms["chi2_total"], "AIC": ms["AIC"], "params": ms["params"],
-                       "per_10Be9Be": ms["per_dataset"]["ALL_10Be9Be"]["chi2"]}
-        nuis[label] = row
-        print(f"  {label:16s}: S1 chi2={row['S1_break']['chi2_total']:.1f} (H={row['S1_break']['params']['H_kpc']:.2f}), B chi2={row['B_eROSITA']['chi2_total']:.1f} (H1={row['B_eROSITA']['params']['H1_kpc']:.2f}, u2={10**row['B_eROSITA']['params']['log10_u2_kms']:.0f})")
-    # Injection slope sensitivity check (gamma_inj = 2.15, 2.35 vs baseline 2.25)
-    for g_inj in [2.15, 2.35]:
-        row = {}
-        for nm, md in [("S1_break", "S1"), ("B_eROSITA", "B")]:
-            ms = fit_1d_model(f"{nm}_ginj{g_inj}", xs, ds, cov_diag, md, gamma_inj=g_inj)
-            row[nm] = {"chi2_total": ms["chi2_total"], "AIC": ms["AIC"], "params": ms["params"],
-                       "per_10Be9Be": ms["per_dataset"]["ALL_10Be9Be"]["chi2"]}
-        nuis[f"gamma_inj_{g_inj}"] = row
-        print(f"  gamma_inj={g_inj:4.2f}  : S1 chi2={row['S1_break']['chi2_total']:.1f}, B chi2={row['B_eROSITA']['chi2_total']:.1f}")
-    results["stage3_nuisance_tests"] = nuis
-
-    print("\n=== Stage 4: Prospective 10Be/9Be forecast ===")
-    fc = forecast_10be9be(
-        {k: models[k] for k in ["S1_break", "A_selfgen", "B_eROSITA", "C_McM_CGM_br", "BC_hybrid"]}, ds
-    )
-    results["stage4_forecast"] = fc
-    for nm, sr in fc["shape_ratios"].items():
-        print(f"  {nm:14s}: 10Be/9Be(0.5,2,10,40)=({sr['val_0p5']:.3f},{sr['val_2']:.3f},{sr['val_10']:.3f},{sr['val_40']:.3f}), r(10/0.5)={sr['slope_10_over_0p5']:.3f}")
-
-    print("\n=== Stage 5: Convergence checks (including 1 refinement beyond production) ===")
-    conv = run_convergence_checks(xs, ds, models)
-    results["stage5_convergence"] = conv
-    print("  1D B:", conv["model_B_1D"])
-    print("  1D A:", conv["model_A_selfgen"])
-    print("  2D C:", conv["model_C_2D"])
-    print("  1D vs 2D:", conv["cross_code_1d_vs_2d_Nz48"])
-
-    results["runtime_s"] = time.time() - t_start
+def merge_parts(p1_dict, p1_curves, p2_dict, p2_curves):
+    results = {
+        "meta": {
+            "fit_keys": FIT_KEYS,
+            "transport_keys": TRANSPORT_KEYS,
+            "derived_keys": DERIVED_KEYS,
+            "oos_keys": OOS_KEYS,
+            "H_max_kpc": H_MAX_KPC,
+            "sigma_H_baseline_Msun_pc2": SIGMA_H_FERRIERE,
+            "note": "Primary fit uses non-redundant spanning tree (283 pts) with matched H, H1 <= 25 kpc.",
+        },
+        "B_schroer2026_published_fixed": p1_dict["B_schroer2026_published_fixed"],
+        "stage1_baseline_fits": {**p1_dict["stage1_1d_a"], **p2_dict["stage1_2d"]},
+        "stage2_correlated_cov": {
+            ek: {**p1_dict["stage2_1d_a"][ek], **p2_dict["stage2_2d"][ek]}
+            for ek in ("ell_0.5_dec", "ell_1.0_dec", "ell_2.0_dec")
+        },
+        "stage3_nuisance_tests": p1_dict["stage3_nuisance_tests"],
+        "stage5_convergence": {**p1_dict["stage5_1d_a"], **p2_dict["stage5_2d"]},
+        "runtime_s": p1_dict["runtime_1d_a_s"] + p2_dict["runtime_2d_s"],
+    }
+    curves = {**p1_curves, **p2_curves}
+    npz_path = os.path.join(DATA_DIR, "model_curves.npz")
+    np.savez(npz_path, **curves)
+    results["stage4_forecast"] = compute_stage4_from_npz(npz_path)
     out_path = os.path.join(DATA_DIR, "fit_results.json")
     with open(out_path, "w") as f:
         json.dump(results, f, indent=2)
-    print(f"\nDONE in {results['runtime_s']:.1f} s -> {out_path}")
+    print(f"\nMERGED -> {out_path} and {npz_path} (combined CPU runtime {results['runtime_s']:.1f} s)")
+    for nm, sr in results["stage4_forecast"]["shape_ratios"].items():
+        print(f"  Stage4 {nm:16s}: 10Be/9Be(0.5,2,10,40)=({sr['val_0p5']:.3f},{sr['val_2']:.3f},{sr['val_10']:.3f},{sr['val_40']:.3f}), r(10/0.5)={sr['slope_10_over_0p5']:.3f}")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--part", choices=["all", "1d_and_a", "2d", "merge"], default="all")
+    parser.add_argument("--tmp-dir", default=DATA_DIR)
+    args = parser.parse_args()
+
+    xs = CrossSectionTable(f_He=0.10, inel_model="letaw")
+    ds = load_benchmark_datasets()
+    p1_j = os.path.join(args.tmp_dir, "_part_1d_a.json")
+    p1_c = os.path.join(args.tmp_dir, "_part_1d_a_curves.npz")
+    p2_j = os.path.join(args.tmp_dir, "_part_2d.json")
+    p2_c = os.path.join(args.tmp_dir, "_part_2d_curves.npz")
+
+    if args.part == "all":
+        d1, c1 = run_part_1d_and_a(xs, ds)
+        d2, c2 = run_part_2d(xs, ds)
+        merge_parts(d1, c1, d2, c2)
+    elif args.part == "1d_and_a":
+        d1, c1 = run_part_1d_and_a(xs, ds)
+        with open(p1_j, "w") as f:
+            json.dump(d1, f, indent=2)
+        np.savez(p1_c, **c1)
+    elif args.part == "2d":
+        d2, c2 = run_part_2d(xs, ds)
+        with open(p2_j, "w") as f:
+            json.dump(d2, f, indent=2)
+        np.savez(p2_c, **c2)
+    elif args.part == "merge":
+        d1 = json.load(open(p1_j))
+        d2 = json.load(open(p2_j))
+        c1 = dict(np.load(p1_c))
+        c2 = dict(np.load(p2_c))
+        merge_parts(d1, c1, d2, c2)
+        for fp in (p1_j, p1_c, p2_j, p2_c):
+            if os.path.exists(fp):
+                os.remove(fp)
 
 
 if __name__ == "__main__":

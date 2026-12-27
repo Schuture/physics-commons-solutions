@@ -1076,6 +1076,7 @@ def solve_giant_halo_2d(
     Nz=34,
     gas_template="mcmillan", # 'mcmillan', 'nakanishi', or 'uniform_slab' (for 1D benchmark)
     cgm_mode="maller_bullock", # 'none', 'maller_bullock', 'erosita_beta'
+    u1_kms=0.0,           # optional disk-driven inner advection speed [km/s]
     u2_kms=0.0,           # optional outflow speed for hybrid Model (B+C)
     H1_kpc=5.0,           # outflow onset height (if u2_kms > 0)
     gamma_inj=2.35,
@@ -1144,10 +1145,13 @@ def solve_giant_halo_2d(
     nH_2d = nH_2d + nH_cgm(RR, ZZ, mode=cgm_mode)
     nH_flat = nH_2d.ravel()
 
-    # Optional outflow u_z(z) for hybrid (B+C) test (with smooth tanh ramp at H1)
-    if u2_kms > 0.0:
-        u2_km = u2_kms * KMS_TO_KPC_MYR
-        u_z_arr = u2_km * 0.5 * (1.0 + np.tanh((z_grid - H1_kpc) / 0.5))
+    # Optional vertical advection u_z(z): inner disk wind u1 and/or outer outflow u2(z >= H1)
+    if u1_kms > 0.0 or u2_kms > 0.0:
+        u_z_arr = np.zeros_like(z_grid)
+        if u1_kms > 0.0:
+            u_z_arr = u_z_arr + (u1_kms * KMS_TO_KPC_MYR) * np.tanh(z_grid / 0.1)
+        if u2_kms > 0.0:
+            u_z_arr = u_z_arr + (u2_kms * KMS_TO_KPC_MYR) * 0.5 * (1.0 + np.tanh((z_grid - H1_kpc) / 0.5))
         # Adiabatic cooling div(u)/3 for 1D vertical outflow
         du_dz = np.gradient(u_z_arr, z_grid)
     else:
@@ -1221,7 +1225,7 @@ def solve_giant_halo_2d(
 
         sol_all = np.zeros((NT, N))
         q_prim = (source_abund[key] * (A / Z) * ((R_rig / 10.0) ** (-gamma_inj))) if (is_prim and key in source_abund) else np.zeros(NT)
-        du_flat = np.tile(np.maximum(du_dz, 0.0) / 3.0, NR) if (u2_kms > 0.0 and include_losses) else None
+        du_flat = np.tile(np.maximum(du_dz, 0.0) / 3.0, NR) if ((u1_kms > 0.0 or u2_kms > 0.0) and include_losses) else None
 
         g_hi = gamma_inj + delta
         for k in range(NT - 1, -1, -1):
@@ -1318,6 +1322,8 @@ def model_observables(res, datasets, phi_override_MV=None):
             preds[dkey] = elem_flux_at_R("Be", E, float(phi[0])) / elem_flux_at_R("C", E, float(phi[0]))
         elif dkey == "AMS_BO":
             preds[dkey] = elem_flux_at_R("B", E, float(phi[0])) / elem_flux_at_R("O", E, float(phi[0]))
+        elif dkey == "AMS_BeO":
+            preds[dkey] = elem_flux_at_R("Be", E, float(phi[0])) / elem_flux_at_R("O", E, float(phi[0]))
         elif dkey == "AMS_BeB":
             preds[dkey] = elem_flux_at_R("Be", E, float(phi[0])) / elem_flux_at_R("B", E, float(phi[0]))
         elif dkey == "AMS_CO":

@@ -14,6 +14,7 @@ exact comparison against closed-form solutions and 1D finite-difference checks.
 """
 import json
 import math
+import os
 import numpy as np
 import sympy as sp
 import mpmath as mp
@@ -86,6 +87,22 @@ def verify_symbolic_identities():
     # Check: u2 - u1 - (1-gH)/3*(u2-u1) = (2+gH)/3*(u2-u1).
     checks["jump_algebra_verified"] = (
         sp.simplify((u2 - u1) - (u2 - u1) * (1 - gH) / 3 - (2 + gH) / 3 * (u2 - u1)) == 0
+    )
+    # Verify exact stable-nucleus (Delta -> 1: beta_+ = u2/D2, beta_- = 0) reduction of
+    # Schroer (2026) Appendix A Eqs. (3) and (13)-(15):
+    #   -D2 * (beta_- - beta_+ * exp((beta_- - beta_+)*L2)) / (1 - exp((beta_- - beta_+)*L2))
+    #   = u2 / (exp(Pe2) - 1) = (D2/L2) * Pe2 / (exp(Pe2) - 1),
+    # and u2 + u2/(exp(Pe2)-1) = u2 / (1 - exp(-Pe2)).
+    D2, L2 = sp.symbols("D_2 L_2", positive=True)
+    Pe2 = u2 * L2 / D2
+    bp2 = u2 / D2
+    bm2 = sp.Integer(0)
+    schroer_eq13_zone2 = -D2 * (bm2 - bp2 * sp.exp((bm2 - bp2) * L2)) / (1 - sp.exp((bm2 - bp2) * L2))
+    checks["schroer_eq13_zone2_matches_Pe_factor"] = (
+        sp.simplify(schroer_eq13_zone2 - (D2 / L2) * Pe2 / (sp.exp(Pe2) - 1)) == 0
+    )
+    checks["schroer_u2_plus_zone2_matches_1_minus_exp_mPe2"] = (
+        sp.simplify(u2 + schroer_eq13_zone2 - u2 / (1 - sp.exp(-Pe2))) == 0
     )
     return checks
 
@@ -374,7 +391,7 @@ def verify_numerical():
     f0S1 = float(mp.re(f0_small_halo(0, D1, H1)))
     results["two_zone_u2_inf_rel_err"] = abs(f0Binf - f0S1) / f0S1
 
-    # 4. Two-zone Schroer (2026) Eq. (2) grammage benchmark at 10 GV, 300 GV, 10 TV
+    # 4. Two-zone Schroer (2026) Appendix A (Eqs. 3, 13-15) vs main-text Eq. (2) approximation
     # Schroer parameters: u1=9 km/s, D0=6.6e28 cm^2/s @ 10 GV, delta=0.7, H1=5 kpc, u2=360 km/s,
     # D2(10 TV)/(H2-H1) = 7.2e28 cm^2/s/kpc, H2=14 kpc => D2(10 TV)=6.48e29 cm^2/s
     u1 = 9.0 * KMS_TO_KPC_MYR
@@ -386,10 +403,16 @@ def verify_numerical():
         D1_r = 6.6e28 * (R_GV / 10.0) ** 0.7 * CMS2_TO_KPC2_MYR
         D2_r = 6.48e29 * (R_GV / 10000.0) ** 0.7 * CMS2_TO_KPC2_MYR
         f0_ex = float(mp.re(f0_two_zone(0, D1_r, u1, H1, D2_r, u2, H2, gamma_H=gH)))
-        # Note: Schroer Eq. (2) drops u1 and uses u2 (effective u2_eff = (2+gH)/3*(u2-u1)+u1)
         u2_eff = u1 + (2.0 + gH) / 3.0 * (u2 - u1)
         Pe2 = u2 * (H2 - H1) / D2_r
-        chi_eq2_approx = (H1 / (2 * D1_r)) * (1.0 + (D1_r / H1) / (u2_eff + D2_r / (H2 - H1)))
+        pe_term = (D2_r / (H2 - H1)) * (Pe2 / (math.exp(Pe2) - 1.0)) if Pe2 < 50.0 else 0.0
+        # Literal u2 (no adiabatic u2_eff replacement):
+        chi_eq2_literal = (H1 / (2 * D1_r)) * (1.0 + (D1_r / H1) / (u2 + D2_r / (H2 - H1)))
+        chi_pe_literal = (H1 / (2 * D1_r)) * (1.0 + (D1_r / H1) / (u2 / (1.0 - math.exp(-Pe2))))
+        # Adiabatic-renormalized u2_eff = u1 + (2+gamma_H)/3 * (u2 - u1):
+        chi_eq2_ueff = (H1 / (2 * D1_r)) * (1.0 + (D1_r / H1) / (u2_eff + D2_r / (H2 - H1)))
+        chi_pe_ueff = (H1 / (2 * D1_r)) * (1.0 + (D1_r / H1) / (u2_eff + pe_term))
+        # Exact u1=0, gamma_H=1 benchmark:
         f0_u0 = float(mp.re(f0_two_zone(0, D1_r, 0.0, H1, D2_r, u2, H2, gamma_H=1.0)))
         chi_u0_exact = (H1 / (2 * D1_r)) * (1.0 + (D1_r / H1) / (u2 / (1.0 - math.exp(-Pe2))))
         chi_eq2_u0 = (H1 / (2 * D1_r)) * (1.0 + (D1_r / H1) / (u2 + D2_r / (H2 - H1)))
@@ -401,9 +424,17 @@ def verify_numerical():
             "D2_kpc2_Myr": D2_r,
             "t_b_Myr": t_b_myr,
             "f0_exact_Myr_kpc": f0_ex,
-            "chi_eq2_approx_Myr_kpc": chi_eq2_approx,
+            "chi_eq2_literal_u2_Myr_kpc": chi_eq2_literal,
+            "chi_pe_literal_u2_Myr_kpc": chi_pe_literal,
+            "chi_eq2_ueff_Myr_kpc": chi_eq2_ueff,
+            "chi_pe_ueff_Myr_kpc": chi_pe_ueff,
+            "rel_err_eq2_literal_u2_vs_exact": (chi_eq2_literal - f0_ex) / f0_ex,
+            "rel_err_pe_literal_u2_vs_exact": (chi_pe_literal - f0_ex) / f0_ex,
+            "rel_err_eq2_ueff_vs_exact": (chi_eq2_ueff - f0_ex) / f0_ex,
+            "rel_err_pe_ueff_vs_exact": (chi_pe_ueff - f0_ex) / f0_ex,
             "f0_u1_0_rel_diff_vs_exact_closed": abs(f0_u0 - chi_u0_exact) / chi_u0_exact,
             "f0_u1_0_rel_diff_vs_eq2_approx": abs(f0_u0 - chi_eq2_u0) / chi_eq2_u0,
+            "f0_u1_0_rel_diff_eq2_wrt_exact": (chi_eq2_u0 - f0_u0) / f0_u0,
         })
     results["schroer_grammage_check"] = schroer_check
 
@@ -447,5 +478,6 @@ if __name__ == "__main__":
     num = verify_numerical()
     out = {"symbolic_checks": sym, "numerical_checks": num}
     print(json.dumps(out, indent=2, default=str))
-    with open("submission/PC-001000/data/age_dist_checks.json", "w") as f:
+    out_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "age_dist_checks.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2, default=str)

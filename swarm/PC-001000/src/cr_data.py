@@ -403,9 +403,11 @@ def load_crdb_csv(filename, subexp_filter=None, emin=None, emax=None):
 
 def load_benchmark_datasets():
     """
-    Load the clean, non-overlapping CRDB v4.2 benchmark suite for joint fitting:
-      - AMS-02 (2011/05-2018/05, Phys. Rep. 894, 1, phi=636.6 MV): B/C, Be/C, B/O, C/O, N/O (R in GV)
-      - AMS-02 (2011/05-2016/05, PRL 120, 021101, phi=678.6 MV): Be/B (R in GV, NOT in 2021PhR!)
+    Load the CRDB v4.2 benchmark suite:
+      - AMS-02 (2011/05-2018/05, Phys. Rep. 894, 1, phi=636.6 MV):
+          Non-redundant primary spanning tree: Be/C, B/O, C/O, N/O (R in GV)
+          Additional/alternative ratios: B/C, Be/O (R in GV)
+      - AMS-02 (2011/05-2016/05, PRL 120, 021101, phi=678.6 MV): Be/B (R in GV)
       - Published 10Be/9Be (EKN in GeV/n): ALL 17 points from CRDB v4.2 (ACE, PAMELA, ISOMAX, ISEE3, Ulysses, IMP, balloons)
         Note: AMS-02 10Be/9Be is NOT yet published in peer-reviewed form / CRDB v4.2!
       - DAMPE B/C (2022SciBu, EKN 12.5-4160 GeV/n) for high-energy cross-check
@@ -415,6 +417,7 @@ def load_benchmark_datasets():
         "AMS_BC": load_crdb_csv("crdb_AMS02_BC_R.csv", subexp_filter="2011/05-2018/05"),
         "AMS_BeC": load_crdb_csv("crdb_AMS02_BeC_R.csv", subexp_filter="2011/05-2018/05"),
         "AMS_BO": load_crdb_csv("crdb_AMS02_BO_R.csv", subexp_filter="2011/05-2018/05"),
+        "AMS_BeO": load_crdb_csv("crdb_AMS02_BeO_R.csv", subexp_filter="2011/05-2018/05"),
         "AMS_CO": load_crdb_csv("crdb_AMS02_CO_R.csv", subexp_filter="2011/05-2018/05"),
         "AMS_NO": load_crdb_csv("crdb_AMS02_NO_R.csv", subexp_filter="2011/05-2018/05"),
         "AMS_BeB": load_crdb_csv("crdb_AMS02_BeB_R.csv", subexp_filter="2011/05-2016/05"),
@@ -422,6 +425,14 @@ def load_benchmark_datasets():
         "DAMPE_BC": load_crdb_csv("crdb_DAMPE_BC_EKN.csv"),
         "VOY1_BC": load_crdb_csv("crdb_Voyager_BC_EKN.csv", subexp_filter="Voyager1-HET-Aend"),
         "CALET_BC": load_crdb_csv("crdb_Voyager_BC_EKN.csv", subexp_filter="CALET"),
+    }
+
+
+def load_ams02_element_fluxes():
+    """Load AMS-02 (2011/05-2018/05) single-element fluxes for cross-ratio stat covariance checks."""
+    return {
+        el: load_crdb_csv(f"crdb_AMS02_{el}_R.csv", subexp_filter="2011/05-2018/05")
+        for el in ("Be", "B", "C", "O")
     }
 
 

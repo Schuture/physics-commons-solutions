@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate publication-quality diagnostic figures for PC-001000."""
+"""Generate publication-quality diagnostic figures for PC-001000 (revised non-redundant, matched-extent fits)."""
 import json
 import os
 import numpy as np
@@ -33,7 +33,8 @@ def main():
         "S0_unbroken": "#888888",
         "S1_break": "#1f77b4",
         "A_selfgen": "#2ca02c",
-        "B_eROSITA": "#d62728",
+        "B_eROSITA_H2_30": "#d62728",
+        "B_eROSITA_H2_14": "#e377c2",
         "C_McM_CGM_br": "#9467bd",
         "BC_hybrid": "#ff7f0e",
     }
@@ -44,8 +45,9 @@ def main():
     for ax, key, title in [(axes[0], "models_10GV", "Age dist. at R = 10 GV"), (axes[1], "models_300GV", "Age dist. at R = 300 GV")]:
         d = ac[key]
         ax.loglog(t, np.maximum(d["G_S1"], 1e-12), label="S1 small halo", color=colors["S1_break"], lw=1.8)
-        ax.loglog(t, np.maximum(d["G_B"], 1e-12), label=r"B eROSITA ($D_2<D_1$)", color=colors["B_eROSITA"], lw=1.8)
-        ax.loglog(t, np.maximum(d["G_B_D2eq1"], 1e-12), label=r"B ($D_2=D_1$)", color=colors["B_eROSITA"], ls="--", lw=1.3)
+        ax.loglog(t, np.maximum(d["G_B30"], 1e-12), label=r"B ($H_2=30$, matched)", color=colors["B_eROSITA_H2_30"], lw=1.8)
+        ax.loglog(t, np.maximum(d["G_B30_D2eq1"], 1e-12), label=r"B ($H_2=30, D_2=D_1$)", color=colors["B_eROSITA_H2_30"], ls="--", lw=1.3)
+        ax.loglog(t, np.maximum(d["G_B14"], 1e-12), label=r"B ($H_2=14$, geom-lim)", color=colors["B_eROSITA_H2_14"], ls=":", lw=1.5)
         ax.loglog(t, np.maximum(d["G_A_alpha43"], 1e-12), label=r"A proxy ($\alpha=4/3$)", color=colors["A_selfgen"], lw=1.6)
         ax.loglog(t, np.maximum(d["G_C_giant"], 1e-12), label="C giant CGM (3D)", color=colors["C_McM_CGM_br"], lw=1.8)
         ax.axvline(2.001, color="k", ls=":", lw=1.0, label=r"$\tau_{^{10}\mathrm{Be}}=2.00$ Myr")
@@ -54,29 +56,29 @@ def main():
         ax.set_xlabel("CR Age $t$ [Myr]")
         ax.set_ylabel("$G(t)$ [Myr$^{-1}$]")
         ax.set_title(title)
-    axes[0].legend(fontsize=7.3, loc="lower left")
+    axes[0].legend(fontsize=7.0, loc="lower left")
 
     sf = ac["survival_fraction"]
     E = np.array(sf["E_GeVn"])
     axes[2].semilogx(E, sf["F_S1"], color=colors["S1_break"], lw=1.8, label="S1 small halo")
-    axes[2].semilogx(E, sf["F_B_eROSITA"], color=colors["B_eROSITA"], lw=1.8, label="B eROSITA")
-    axes[2].semilogx(E, sf["F_B_D2eq1"], color=colors["B_eROSITA"], ls="--", lw=1.3, label=r"B ($D_2=D_1$)")
+    axes[2].semilogx(E, sf["F_B_H2_30"], color=colors["B_eROSITA_H2_30"], lw=1.8, label=r"B ($H_2=30$, matched)")
+    axes[2].semilogx(E, sf["F_B_H2_30_D2eq1"], color=colors["B_eROSITA_H2_30"], ls="--", lw=1.3, label=r"B ($H_2=30, D_2=D_1$)")
+    axes[2].semilogx(E, sf["F_B_H2_14"], color=colors["B_eROSITA_H2_14"], ls=":", lw=1.5, label=r"B ($H_2=14$, geom-lim)")
     axes[2].semilogx(E, sf["F_A_alpha43"], color=colors["A_selfgen"], lw=1.6, label=r"A ($\alpha=4/3$)")
-    axes[2].semilogx(E, sf["F_A_alpha1p5"], color=colors["A_selfgen"], ls="--", lw=1.3, label=r"A ($\alpha=3/2$)")
     axes[2].semilogx(E, sf["F_C_giant"], color=colors["C_McM_CGM_br"], lw=1.8, label="C giant CGM")
     axes[2].set_xlabel(r"$^{10}$Be Kinetic Energy [GeV/n]")
     axes[2].set_ylabel(r"Survival fraction $\tilde{G}(1/\gamma\tau_d)$")
     axes[2].set_title(r"$^{10}$Be Survival Fraction")
-    axes[2].legend(fontsize=7.3, loc="lower right")
+    axes[2].legend(fontsize=7.0, loc="lower right")
     fig.tight_layout()
     fig.savefig(os.path.join(OUT_DIR, "fig1_age_distributions.png"), dpi=160)
     plt.close(fig)
 
-    # --- Fig 2: Data vs best-fit models (B/C, Be/B, Be/C, B/O) ---
-    # Recompute exact predicted curves for the 5 key models on plotting grid
-    s1p = fr["stage1_baseline_fits"]["S1_break"]["params"]
-    bp = fr["stage1_baseline_fits"]["B_eROSITA"]["params"]
+    # --- Fig 2: Data vs best-fit models (fitted B/O, Be/C + derived B/C, Be/B) ---
     s0p = fr["stage1_baseline_fits"]["S0_unbroken"]["params"]
+    s1p = fr["stage1_baseline_fits"]["S1_break"]["params"]
+    b30p = fr["stage1_baseline_fits"]["B_eROSITA_H2_30"]["params"]
+    b14p = fr["stage1_baseline_fits"]["B_eROSITA_H2_14"]["params"]
     ap = fr["stage1_baseline_fits"]["A_selfgen"]["params"]
     cp = fr["stage1_baseline_fits"]["C_McM_CGM_br"]["params"]
     bcp = fr["stage1_baseline_fits"]["BC_hybrid"]["params"]
@@ -88,47 +90,64 @@ def main():
                              D2_ratio=1.0, H2_kpc=s1p["H_kpc"], u2_kms=s1p["u1_kms"], R_break_GV=10**s1p["log10_Rb_GV"],
                              delta_hi=s1p["delta_hi"], Sigma_H_Msun_pc2=SIGMA_H_FERRIERE,
                              source_abund=make_src(s1p["qC"], s1p["qN"]), T_grid=np.geomspace(0.015, 5000.0, 480), n_z_quad=32)
-    r_b = solve_two_zone_1d(xs, D0_1e28=10**bp["log10_D0"], delta1=bp["delta1"], H1_kpc=bp["H1_kpc"], u1_kms=bp["u1_kms"],
-                            D2_ratio=10**bp["log10_D2_ratio"], H2_kpc=14.0, u2_kms=10**bp["log10_u2_kms"],
-                            Sigma_H_Msun_pc2=SIGMA_H_FERRIERE, source_abund=make_src(bp["qC"], bp["qN"]),
-                            T_grid=np.geomspace(0.015, 5000.0, 480), n_z_quad=32)
+    r_b30 = solve_two_zone_1d(xs, D0_1e28=10**b30p["log10_D0"], delta1=b30p["delta1"], H1_kpc=b30p["H1_kpc"], u1_kms=b30p["u1_kms"],
+                              D2_ratio=10**b30p["log10_D2_ratio"], H2_kpc=30.0, u2_kms=10**b30p["log10_u2_kms"],
+                              Sigma_H_Msun_pc2=SIGMA_H_FERRIERE, source_abund=make_src(b30p["qC"], b30p["qN"]),
+                              T_grid=np.geomspace(0.015, 5000.0, 480), n_z_quad=32)
+    r_b14 = solve_two_zone_1d(xs, D0_1e28=10**b14p["log10_D0"], delta1=b14p["delta1"], H1_kpc=b14p["H1_kpc"], u1_kms=b14p["u1_kms"],
+                              D2_ratio=10**b14p["log10_D2_ratio"], H2_kpc=14.0, u2_kms=10**b14p["log10_u2_kms"],
+                              Sigma_H_Msun_pc2=SIGMA_H_FERRIERE, source_abund=make_src(b14p["qC"], b14p["qN"]),
+                              T_grid=np.geomspace(0.015, 5000.0, 480), n_z_quad=32)
     sg_a = solve_selfgen_profile(B0_uG=ap["B0_uG"], n0_cm3=0.02, z_gas_kpc=ap["z_gas_kpc"], vA_max_kms=ap["vA_max_kms"],
                                  l0_pc=10.0, xi_W=10**ap["log10_xi_W"], eps_CR=ap["eps_CR"], Nz=72, Nk=72, max_iter=80, tol=1e-5)
     r_a = solve_nuclei_on_1d_profile(xs, sg_a["z_kpc"], sg_a["R_GV"], sg_a["D_kpc2_Myr"], sg_a["vA_kpc_Myr"],
-                                     Sigma_H_Msun_pc2=SIGMA_H_FERRIERE, source_abund=make_src(ap["qC"], ap["qN"]))
+                                     Sigma_H_Msun_pc2=SIGMA_H_FERRIERE, source_abund=make_src(ap["qC"], ap["qN"]),
+                                     T_grid=np.geomspace(0.015, 5000.0, 90))
     r_c = solve_giant_halo_2d(xs, D0_1e28=10**cp["log10_D0_1GV"], delta=cp["delta"], R_ref_GV=1.0, R_d_kpc=cp["R_d_kpc"],
                               R_break_GV=10**cp["log10_Rb_GV"], delta_hi=cp["delta_hi"], gas_template="mcmillan",
-                              cgm_mode="maller_bullock", NR=38, Nz=38, T_grid=np.geomspace(0.015, 5000.0, 58), gamma_inj=2.25, source_abund=make_src(cp["qC"], cp["qN"]))
+                              cgm_mode="maller_bullock", NR=38, Nz=38, T_grid=np.geomspace(0.015, 5000.0, 58),
+                              gamma_inj=2.25, source_abund=make_src(cp["qC"], cp["qN"]))
     r_bc = solve_giant_halo_2d(xs, D0_1e28=10**bcp["log10_D0_1GV"], delta=bcp["delta"], R_ref_GV=1.0, R_d_kpc=bcp["R_d_kpc"],
                                H1_kpc=bcp["H1_kpc"], u2_kms=10**bcp["log10_u2_kms"], gas_template="mcmillan",
-                               cgm_mode="maller_bullock", NR=38, Nz=38, T_grid=np.geomspace(0.015, 5000.0, 58), gamma_inj=2.25, source_abund=make_src(bcp["qC"], bcp["qN"]))
+                               cgm_mode="maller_bullock", NR=38, Nz=38, T_grid=np.geomspace(0.015, 5000.0, 58),
+                               gamma_inj=2.25, source_abund=make_src(bcp["qC"], bcp["qN"]))
 
-    mlist = [("S0_unbroken", "S0 unbroken", r_s0), ("S1_break", "S1 break", r_s1), ("A_selfgen", "A self-gen", r_a),
-             ("B_eROSITA", "B eROSITA", r_b), ("C_McM_CGM_br", "C giant CGM+br", r_c), ("BC_hybrid", "B+C hybrid", r_bc)]
+    mlist = [
+        ("S0_unbroken", "S0 unbroken", r_s0),
+        ("S1_break", "S1 break", r_s1),
+        ("A_selfgen", "A self-gen", r_a),
+        ("B_eROSITA_H2_30", r"B ($H_2=30$, matched)", r_b30),
+        ("B_eROSITA_H2_14", r"B ($H_2=14$, geom-lim)", r_b14),
+        ("C_McM_CGM_br", "C giant CGM+br", r_c),
+        ("BC_hybrid", "B+C hybrid", r_bc),
+    ]
     pdict = {nm: model_observables(rr, ds) for nm, _, rr in mlist}
 
-    fig, axes = plt.subplots(2, 2, figsize=(11.2, 8.0))
-    panels = [("AMS_BC", "B/C (AMS-02 + DAMPE/CALET)", axes[0, 0]),
-              ("AMS_BeB", "Be/B (AMS-02, not in 2604.01815)", axes[0, 1]),
-              ("AMS_BeC", "Be/C (AMS-02)", axes[1, 0]),
-              ("AMS_BO", "B/O (AMS-02)", axes[1, 1])]
+    fig, axes = plt.subplots(2, 2, figsize=(11.4, 8.0))
+    panels = [
+        ("AMS_BO",  "B/O (AMS-02, fitted)", axes[0, 0]),
+        ("AMS_BeC", "Be/C (AMS-02, fitted)", axes[0, 1]),
+        ("AMS_BC",  "B/C (derived check + DAMPE/CALET OOS)", axes[1, 0]),
+        ("AMS_BeB", "Be/B (derived check, 5-yr AMS-02)", axes[1, 1]),
+    ]
     for dk, ttl, ax in panels:
         d = ds[dk]
-        ax.errorbar(d["E"], d["val"], yerr=d["err_tot"], fmt="o", ms=3.0, color="k", elinewidth=0.8, capsize=0, label="AMS-02 (CRDB v4.2)", zorder=5)
+        ax.errorbar(d["E"], d["val"], yerr=d["err_tot"], fmt="o", ms=2.8, color="k", elinewidth=0.8, capsize=0, label="AMS-02 (CRDB v4.2)", zorder=5)
         for nm, lbl, _ in mlist:
-            ax.plot(d["E"], pdict[nm][dk], color=colors[nm], lw=1.6, ls="--" if nm == "S0_unbroken" else "-", label=lbl)
+            ls = "--" if nm == "S0_unbroken" else (":" if nm == "B_eROSITA_H2_14" else "-")
+            ax.plot(d["E"], pdict[nm][dk], color=colors[nm], lw=1.5, ls=ls, label=lbl)
         if dk == "AMS_BC":
-            # Overlay DAMPE & CALET converted approx R ~ 2.1 * EKN
             for oos_k, mk, col in [("DAMPE_BC", "s", "#444444"), ("CALET_BC", "^", "#777777")]:
                 dd = ds[oos_k]
-                ax.errorbar(dd["E"] * 2.1, dd["val"], yerr=dd["err_tot"], fmt=mk, ms=3.0, color=col, alpha=0.65, label=oos_k.replace("_BC", " (OOS)"))
+                ax.errorbar(dd["E"] * 2.1, dd["val"], yerr=dd["err_tot"], fmt=mk, ms=2.8, color=col, alpha=0.65, label=oos_k.replace("_BC", " (OOS)"))
         ax.set_xscale("log")
         if dk != "AMS_BeB":
             ax.set_yscale("log")
         ax.set_xlabel("Rigidity $R$ [GV]")
         ax.set_ylabel(ttl.split(" ")[0])
         ax.set_title(ttl)
-    axes[0, 0].legend(fontsize=7.2, loc="lower left", ncol=2)
+    axes[0, 0].legend(fontsize=7.0, loc="lower left", ncol=2)
+    axes[1, 0].legend(fontsize=6.8, loc="lower left", ncol=2)
     fig.tight_layout()
     fig.savefig(os.path.join(OUT_DIR, "fig2_model_fits.png"), dpi=160)
     plt.close(fig)
@@ -141,34 +160,44 @@ def main():
     ax.axvspan(0.2, 3.0, color="#cfe2f3", alpha=0.35, label="HELIX band (0.2–3 GeV/n)")
     ax.axvspan(0.4, 12.0, color="#fce5cd", alpha=0.35, label="AMS-02 future (0.4–12 GeV/n)")
     ax.errorbar(d10["E"], d10["val"], yerr=d10["err_tot"], fmt="o", ms=4.0, color="k", elinewidth=1.0, capsize=2, label="CRDB v4.2 pub. (17 pts)", zorder=5)
-    for nm, lbl in [("S1_break", "S1 break"), ("A_selfgen", "A self-gen"), ("B_eROSITA", "B eROSITA"),
-                    ("C_McM_CGM_br", "C giant CGM+br"), ("BC_hybrid", "B+C hybrid")]:
-        ax.plot(Eg, cv[f"{nm}__10Be9Be_TOA"], color=colors[nm], lw=1.9, label=lbl)
+    for nm, lbl, ls in [
+        ("S1_break", "S1 break", "-"),
+        ("A_selfgen", "A self-gen", "-"),
+        ("B_eROSITA_H2_30", r"B ($H_2=30$, matched)", "-"),
+        ("B_eROSITA_H2_14", r"B ($H_2=14$, geom-lim)", ":"),
+        ("C_McM_CGM_br", "C giant CGM+br", "-"),
+        ("BC_hybrid", "B+C hybrid", "-"),
+    ]:
+        ax.plot(Eg, cv[f"{nm}__10Be9Be_TOA"], color=colors[nm], lw=1.8, ls=ls, label=lbl)
     ax.set_xscale("log")
     ax.set_xlim(0.05, 60.0)
     ax.set_ylim(0.0, 0.72)
     ax.set_xlabel("Kinetic Energy per Nucleon $T$ [GeV/n]")
     ax.set_ylabel(r"$^{10}\mathrm{Be}/^9\mathrm{Be}$ ($\phi = 600$ MV)")
     ax.set_title(r"$^{10}\mathrm{Be}/^9\mathrm{Be}$ Clock Predictions vs CRDB Data")
-    ax.legend(fontsize=7.3, loc="upper left")
+    ax.legend(fontsize=7.0, loc="upper left")
 
-    # Right panel: Normalized ratio relative to B_eROSITA (cancels overall XS norm!)
     ax2 = axes[1]
     ax2.axvspan(0.2, 3.0, color="#cfe2f3", alpha=0.35)
     ax2.axvspan(0.4, 12.0, color="#fce5cd", alpha=0.35)
-    ref = cv["B_eROSITA__10Be9Be_TOA"]
-    for nm, lbl in [("S1_break", "S1 break"), ("A_selfgen", "A self-gen"), ("B_eROSITA", "B eROSITA"),
-                    ("C_McM_CGM_br", "C giant CGM+br"), ("BC_hybrid", "B+C hybrid")]:
+    ref = cv["B_eROSITA_H2_30__10Be9Be_TOA"]
+    for nm, lbl, ls in [
+        ("S1_break", "S1 break", "-"),
+        ("A_selfgen", "A self-gen", "-"),
+        ("B_eROSITA_H2_30", r"B ($H_2=30$, matched)", "-"),
+        ("B_eROSITA_H2_14", r"B ($H_2=14$, geom-lim)", ":"),
+        ("C_McM_CGM_br", "C giant CGM+br", "-"),
+        ("BC_hybrid", "B+C hybrid", "-"),
+    ]:
         rr = cv[f"{nm}__10Be9Be_TOA"] / ref
-        # Normalize at 0.5 GeV/n to show pure SHAPE difference!
         rr0 = np.interp(0.5, Eg, rr)
-        ax2.plot(Eg, rr / rr0, color=colors[nm], lw=1.9, label=lbl)
+        ax2.plot(Eg, rr / rr0, color=colors[nm], lw=1.8, ls=ls, label=lbl)
     ax2.set_xscale("log")
     ax2.set_xlim(0.1, 60.0)
     ax2.set_xlabel("Kinetic Energy per Nucleon $T$ [GeV/n]")
-    ax2.set_ylabel(r"Shape ratio relative to Model B (norm. at 0.5 GeV/n)")
+    ax2.set_ylabel(r"Shape ratio relative to B ($H_2=30$, norm. at 0.5 GeV/n)")
     ax2.set_title(r"Normalization-Free $^{10}\mathrm{Be}/^9\mathrm{Be}$ Shape Diagnostic")
-    ax2.legend(fontsize=7.5, loc="best")
+    ax2.legend(fontsize=7.2, loc="best")
     fig.tight_layout()
     fig.savefig(os.path.join(OUT_DIR, "fig3_10be9be_forecast.png"), dpi=160)
     plt.close(fig)
@@ -185,15 +214,21 @@ def main():
     ax.legend(fontsize=7.8)
 
     ax2 = axes[1]
-    for nm, lbl in [("S1_break", "S1 break"), ("A_selfgen", "A self-gen"), ("B_eROSITA", "B eROSITA"),
-                    ("C_McM_CGM_br", "C giant CGM+br"), ("BC_hybrid", "B+C hybrid")]:
-        ax2.plot(Eg, cv[f"{nm}__10Be7Be_TOA"], color=colors[nm], lw=1.9, label=lbl)
+    for nm, lbl, ls in [
+        ("S1_break", "S1 break", "-"),
+        ("A_selfgen", "A self-gen", "-"),
+        ("B_eROSITA_H2_30", r"B ($H_2=30$, matched)", "-"),
+        ("B_eROSITA_H2_14", r"B ($H_2=14$, geom-lim)", ":"),
+        ("C_McM_CGM_br", "C giant CGM+br", "-"),
+        ("BC_hybrid", "B+C hybrid", "-"),
+    ]:
+        ax2.plot(Eg, cv[f"{nm}__10Be7Be_TOA"], color=colors[nm], lw=1.8, ls=ls, label=lbl)
     ax2.set_xscale("log")
     ax2.set_xlim(0.1, 60.0)
     ax2.set_xlabel("Kinetic Energy per Nucleon $T$ [GeV/n]")
     ax2.set_ylabel(r"$^{10}\mathrm{Be}/^7\mathrm{Be}$ ($\phi=600$ MV)")
     ax2.set_title(r"$^{10}\mathrm{Be}/^7\mathrm{Be}$ Diagnostic")
-    ax2.legend(fontsize=7.8)
+    ax2.legend(fontsize=7.2)
     fig.tight_layout()
     fig.savefig(os.path.join(OUT_DIR, "fig4_selfgen_and_10be7be.png"), dpi=160)
     plt.close(fig)

@@ -7,19 +7,23 @@
 
 Note: Official peer-reviewed AMS-02 $^{10}\text{Be}/^9\text{Be}$ (and $^{10}\text{Be}/\text{Be}$, $^7\text{Be}/\text{Be}$, $^9\text{Be}/\text{Be}$) measurements are **not present** in CRDB v4.2 (0 rows returned for both `energy_type=R` and `energy_type=EKN`). Preliminary AMS-02 Be isotope conference slides (e.g., used in Zhao et al. 2024, `arXiv:2402.04659`) are deliberately **excluded** from fitting; AMS-02 $^{10}\text{Be}/^9\text{Be}$ is treated strictly as a prospective forecast.
 
-| Local file | Exact REST query URL | Sub-experiment(s) used | Points | Energy range | $\phi$ [MV] |
-|---|---|---|---|---|---|
-| `crdb_AMS02_BC_R.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num=B&den=C&energy_type=R&exp_dates=AMS02&combo_level=0` | `AMS02 (2011/05-2018/05)` (`2021PhR...894....1A`) | 67 | 2.03–2070 GV | 636.6 |
-| `crdb_AMS02_BeC_R.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num=Be&den=C&energy_type=R&exp_dates=AMS02&combo_level=0` | `AMS02 (2011/05-2018/05)` (`2021PhR...894....1A`) | 67 | 2.03–2070 GV | 636.6 |
-| `crdb_AMS02_BO_R.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num=B&den=O&energy_type=R&exp_dates=AMS02&combo_level=0` | `AMS02 (2011/05-2018/05)` (`2021PhR...894....1A`) | 66 | 2.27–2070 GV | 636.6 |
-| `crdb_AMS02_CO_R.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num=C&den=O&energy_type=R&exp_dates=AMS02&combo_level=0` | `AMS02 (2011/05-2018/05)` (`2021PhR...894....1A`) | 67 | 2.27–2320 GV | 636.6 |
-| `crdb_AMS02_NO_R.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num=N&den=O&energy_type=R&exp_dates=AMS02&combo_level=0` | `AMS02 (2011/05-2018/05)` (`2021PhR...894....1A`) | 66 | 2.27–2070 GV | 636.6 |
-| `crdb_AMS02_BeB_R.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num=Be&den=B&energy_type=R&exp_dates=AMS02&combo_level=0` | `AMS02 (2011/05-2016/05)` (`2018PhRvL.120b1101A`) | 66 | 2.27–2070 GV | 678.6 |
-| `crdb_ALL_10Be9Be_EKN.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num=10Be&den=9Be&energy_type=EKN&combo_level=0` | ACE-CRIS/SIS, PAMELA-TOF/CALO, ISOMAX, ISEE3-HKH, Ulysses-HET, IMP7&8, 4 balloons | 17 | 0.0374–1.52 GeV/n | per-dataset (571–741) |
-| `crdb_DAMPE_BC_EKN.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num=B&den=C&energy_type=EKN&exp_dates=DAMPE&combo_level=0` | `DAMPE (2016/01-2021/12)` (`2022SciBu..67.2162D`, OOS check) | 13 | 12.5–4160 GeV/n | 509.3 |
-| `crdb_Voyager_BC_EKN.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num=B&den=C&energy_type=EKN&combo_level=0` | `Voyager1-HET-Aend` (OOS, $\phi=0$ LIS) & `CALET` (OOS) | 5 / 20 | 0.024–0.085 / 9.2–2200 GeV/n | 0 / 517.0 |
+**Primary non-redundant fit dataset (283 points):** To avoid double-counting algebraically redundant ratios among the 5 elements `{Be, B, C, N, O}` (where `B/C ≈ (B/O)/(C/O)` and `Be/B ≈ (Be/C)/(B/C)`), the primary fit uses the homogeneous 7-year AMS-02 spanning tree (`Be/C`, `B/O`, `C/O`, `N/O`, all `2011/05-2018/05`, $\phi=636.6\text{ MV}$, 266 pts) plus all 17 published pre-AMS $^{10}\text{Be}/^9\text{Be}$ points. `B/C` and `Be/B` are evaluated as derived checks (not fitted), and alternative non-redundant spanning trees (`{B/C, Be/B, C/O, N/O}` and `{Be/O, B/O, C/O, N/O}`) plus shared-species statistical covariance (from individual AMS-02 `C` and `O` fluxes) are tested in `src/extra_diagnostics.py`.
 
-Additional CRDB archival snapshots downloaded in `data/` (not used in primary $\chi^2$): `crdb_AMS02_BeO_R.csv`, `crdb_AMS02_LiC_R.csv`, `crdb_AMS02_p_R.csv`, `crdb_AMS02_C_R.csv`, `crdb_AMS02_O_R.csv`, `crdb_AMS02_B_R.csv`, `crdb_AMS02_Be_R.csv`, `crdb_ALL_10BeBe_EKN.csv`, `crdb_ALL_7BeBe_EKN.csv`, `crdb_ALL_9BeBe_EKN.csv`, `crdb_ALL_BC_EKN.csv`, `crdb_ALL_BeB_EKN.csv`, `crdb_DAMPE_BO_EKN.csv`.
+| Local file | Exact REST query URL | Sub-experiment(s) used | Role | Points | Energy range | $\phi$ [MV] |
+|---|---|---|---|---|---|---|
+| `crdb_AMS02_BeC_R.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num=Be&den=C&energy_type=R&exp_dates=AMS02&combo_level=0` | `AMS02 (2011/05-2018/05)` (`2021PhR...894....1A`) | Primary fit | 67 | 2.03–2070 GV | 636.6 |
+| `crdb_AMS02_BO_R.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num=B&den=O&energy_type=R&exp_dates=AMS02&combo_level=0` | `AMS02 (2011/05-2018/05)` (`2021PhR...894....1A`) | Primary fit | 66 | 2.27–2070 GV | 636.6 |
+| `crdb_AMS02_CO_R.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num=C&den=O&energy_type=R&exp_dates=AMS02&combo_level=0` | `AMS02 (2011/05-2018/05)` (`2021PhR...894....1A`) | Primary fit | 67 | 2.27–2320 GV | 636.6 |
+| `crdb_AMS02_NO_R.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num=N&den=O&energy_type=R&exp_dates=AMS02&combo_level=0` | `AMS02 (2011/05-2018/05)` (`2021PhR...894....1A`) | Primary fit | 66 | 2.27–2070 GV | 636.6 |
+| `crdb_ALL_10Be9Be_EKN.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num=10Be&den=9Be&energy_type=EKN&combo_level=0` | ACE-CRIS/SIS, PAMELA-TOF/CALO, ISOMAX, ISEE3-HKH, Ulysses-HET, IMP7&8, 4 balloons | Primary fit | 17 | 0.0374–1.52 GeV/n | per-dataset (571–741) |
+| `crdb_AMS02_BC_R.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num=B&den=C&energy_type=R&exp_dates=AMS02&combo_level=0` | `AMS02 (2011/05-2018/05)` (`2021PhR...894....1A`) | Derived / alt. tree | 67 | 2.03–2070 GV | 636.6 |
+| `crdb_AMS02_BeB_R.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num=Be&den=B&energy_type=R&exp_dates=AMS02&combo_level=0` | `AMS02 (2011/05-2016/05)` (`2018PhRvL.120b1101A`) | Derived / alt. tree | 66 | 2.27–2070 GV | 678.6 |
+| `crdb_AMS02_BeO_R.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num=Be&den=O&energy_type=R&exp_dates=AMS02&combo_level=0` | `AMS02 (2011/05-2018/05)` (`2021PhR...894....1A`) | Alt. O-star tree | 66 | 2.27–2070 GV | 636.6 |
+| `crdb_AMS02_{C,O}_R.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num={C,O}&energy_type=R&exp_dates=AMS02&combo_level=0` | `AMS02 (2011/05-2018/05)` (`2021PhR...894....1A`) | Shared-species stat cov | 68 / 67 | 2.03–3300 GV | 636.6 |
+| `crdb_DAMPE_BC_EKN.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num=B&den=C&energy_type=EKN&exp_dates=DAMPE&combo_level=0` | `DAMPE (2016/01-2021/12)` (`2022SciBu..67.2162D`) | OOS check | 13 | 12.5–4160 GeV/n | 509.3 |
+| `crdb_Voyager_BC_EKN.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num=B&den=C&energy_type=EKN&combo_level=0` | `Voyager1-HET-Aend` ($\phi=0$ LIS) & `CALET` | OOS check | 5 / 20 | 0.024–0.085 / 9.2–2200 GeV/n | 0 / 517.0 |
+
+Additional CRDB archival snapshots in `data/` (not used in primary $\chi^2$): `crdb_AMS02_LiC_R.csv`, `crdb_AMS02_p_R.csv`, `crdb_AMS02_B_R.csv`, `crdb_AMS02_Be_R.csv`, `crdb_ALL_10BeBe_EKN.csv`, `crdb_ALL_7BeBe_EKN.csv`, `crdb_ALL_9BeBe_EKN.csv`, `crdb_ALL_BC_EKN.csv`, `crdb_ALL_BeB_EKN.csv`, `crdb_DAMPE_BO_EKN.csv`.
 
 ## 2. Nuclear Fragmentation Cross-Sections
 
