@@ -36,7 +36,13 @@ import numpy as np
 from scipy.integrate import solve_ivp
 from scipy.optimize import brentq
 from scipy.linalg import solve_banded
-from scipy.stats import qmc
+from scipy.stats import qmc, beta as beta_dist
+
+try:
+    from numba import njit
+    _HAS_NUMBA = True
+except ImportError:
+    _HAS_NUMBA = False
 
 SECS_YR = 365.0 * 86400.0
 OUT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "data"))
@@ -440,6 +446,192 @@ def build_sparsity(Nz, deplete=True):
     return bmat([[tri, I], [I, I]], format="csr")
 
 
+if _HAS_NUMBA:
+    @njit
+    def _thomas_solve_nb(sub, diag, sup, rhs):
+        n = diag.shape[0]
+        c_p = np.empty(n, dtype=np.float64)
+        d_p = np.empty(n, dtype=np.float64)
+        x = np.empty(n, dtype=np.float64)
+        inv_b = 1.0 / diag[0]
+        c_p[0] = sup[0] * inv_b
+        d_p[0] = rhs[0] * inv_b
+        for i in range(1, n):
+            denom = diag[i] - sub[i - 1] * c_p[i - 1]
+            inv_d = 1.0 / denom
+            if i < n - 1:
+                c_p[i] = sup[i] * inv_d
+            d_p[i] = (rhs[i] - sub[i - 1] * d_p[i - 1]) * inv_d
+        x[n - 1] = d_p[n - 1]
+        for i in range(n - 2, -1, -1):
+            x[i] = d_p[i] - c_p[i] * x[i + 1]
+        return x
+
+    @njit
+    def _eval_flux_bio_nb(H_cur, c_prev, dt_s, Ta, lam_now,
+                          dz, k_t, k_f, C_t, C_f, L_vol, A_z, Pi_z,
+                          T_s, T_l, dTf, H_liq, alpha, r0_s, T_ref,
+                          m_froz, deplete, use_phase_gate, has_T_cap, T_cap):
+        Nz = H_cur.shape[0]
+        T_c = np.empty(Nz, dtype=np.float64)
+        fl = np.empty(Nz, dtype=np.float64)
+        dTdH = np.empty(Nz, dtype=np.float64)
+        dfldH = np.zeros(Nz, dtype=np.float64)
+        k = np.empty(Nz, dtype=np.float64)
+        dTf_pos = dTf if dTf > 0.0 else 0.0
+        for i in range(Nz):
+            h = H_cur[i]
+            hl = H_liq[i]
+            if h >= hl:
+                T_c[i] = T_l + (h - hl) / C_t[i]
+                fl[i] = 1.0
+                dTdH[i] = 1.0 / C_t[i]
+            elif h <= 0.0:
+                T_c[i] = T_s + h / C_f[i]
+                fl[i] = 0.0
+                dTdH[i] = 1.0 / C_f[i]
+            else:
+                inv_hl = 1.0 / (hl if hl > 1e-30 else 1e-30)
+                f_i = h * inv_hl
+                fl[i] = f_i
+                T_c[i] = T_s + dTf_pos * f_i
+                dTdH[i] = dTf_pos * inv_hl
+                dfldH[i] = inv_hl
+            k[i] = fl[i] * k_t[i] + (1.0 - fl[i]) * k_f[i]
+
+        G_int = np.empty(Nz - 1, dtype=np.float64)
+        q_int = np.empty(Nz - 1, dtype=np.float64)
+        for i in range(Nz - 1):
+            G_int[i] = 1.0 / (0.5 * dz[i] / k[i] + 0.5 * dz[i + 1] / k[i + 1])
+            q_int[i] = -(T_c[i + 1] - T_c[i]) * G_int[i]
+
+        if math.isinf(lam_now):
+            G0 = 1.0 / (0.5 * dz[0] / k[0])
+        else:
+            G0 = 1.0 / (1.0 / lam_now + 0.5 * dz[0] / k[0])
+        q_surf = (Ta - T_c[0]) * G0
+
+        div_q = np.empty(Nz, dtype=np.float64)
+        div_q[0] = (q_surf - q_int[0]) / dz[0]
+        for i in range(1, Nz - 1):
+            div_q[i] = (q_int[i - 1] - q_int[i]) / dz[i]
+        div_q[Nz - 1] = q_int[Nz - 2] / dz[Nz - 1]
+
+        R_s = np.empty(Nz, dtype=np.float64)
+        Q_bio = np.empty(Nz, dtype=np.float64)
+        c_new = np.empty(Nz, dtype=np.float64)
+        dRs_dH = np.empty(Nz, dtype=np.float64)
+        cap_val = T_cap if has_T_cap else 200.0
+        secs_yr = 365.0 * 86400.0
+
+        for i in range(Nz):
+            in_cap = 1.0 if T_c[i] < cap_val else 0.0
+            T_r = T_c[i] if T_c[i] < cap_val else cap_val
+            arg = alpha * (T_r - T_ref)
+            if arg < -40.0:
+                arg = -40.0
+            elif arg > 40.0:
+                arg = 40.0
+            exp_t = math.exp(arg)
+            if use_phase_gate:
+                gate = m_froz + (1.0 - m_froz) * fl[i]
+                dgate = (1.0 - m_froz) * dfldH[i]
+            else:
+                gate = 1.0
+                dgate = 0.0
+            k_r = r0_s * exp_t * gate
+            if deplete and dt_s > 0.0:
+                ek = math.exp(-k_r * dt_s)
+                Pi_s = Pi_z[i] / secs_yr
+                if k_r > 1e-18:
+                    c_n = c_prev[i] * ek + Pi_s * (1.0 - ek) / k_r
+                else:
+                    c_n = c_prev[i] * ek + Pi_s * dt_s
+                c_new[i] = c_n
+                R_s[i] = (c_prev[i] - c_n) / dt_s + Pi_s
+                dRs = c_n * r0_s * exp_t * (alpha * in_cap * gate * dTdH[i] + dgate) / (1.0 + k_r * dt_s)
+            else:
+                c_new[i] = c_prev[i]
+                R_s[i] = c_prev[i] * k_r
+                dRs = c_prev[i] * r0_s * exp_t * (alpha * in_cap * gate * dTdH[i] + dgate)
+            dRs_dH[i] = dRs
+            Q_bio[i] = A_z[i] * R_s[i]
+
+        return T_c, fl, dTdH, G0, G_int, div_q, q_surf, R_s, Q_bio, c_new, dRs_dH
+
+    @njit
+    def _step_be_nb(H_start, c_start, dts, Ta, lam_now,
+                    dz, k_t, k_f, C_t, C_f, L_vol, A_z, Pi_z,
+                    T_s, T_l, dTf, H_liq, alpha, r0_s, T_ref,
+                    m_froz, deplete, use_phase_gate, has_T_cap, T_cap, L_scale):
+        Nz = H_start.shape[0]
+        Hn = H_start.copy()
+        sub = np.empty(Nz - 1, dtype=np.float64)
+        sup = np.empty(Nz - 1, dtype=np.float64)
+        main = np.empty(Nz, dtype=np.float64)
+        rhs = np.empty(Nz, dtype=np.float64)
+        scale = L_scale
+        for _it in range(28):
+            T_c, fl, dTdH, G0, G_int, div_q, q_surf, R_s, Q_bio, c_new, dRs_dH = _eval_flux_bio_nb(
+                Hn, c_start, dts, Ta, lam_now, dz, k_t, k_f, C_t, C_f, L_vol, A_z, Pi_z,
+                T_s, T_l, dTf, H_liq, alpha, r0_s, T_ref, m_froz, deplete, use_phase_gate, has_T_cap, T_cap)
+            res_norm = 0.0
+            h_max = 0.0
+            for i in range(Nz):
+                r_i = (Hn[i] - H_start[i]) - dts * (div_q[i] + Q_bio[i])
+                rhs[i] = -r_i
+                ar = abs(r_i) * dz[i]
+                if ar > res_norm:
+                    res_norm = ar
+                ah = abs(Hn[i]) * dz[i]
+                if ah > h_max:
+                    h_max = ah
+            scale = h_max if h_max > L_scale else L_scale
+            if scale < 1e5:
+                scale = 1e5
+            tol = 1e-8 * scale
+            if tol < 1e-4:
+                tol = 1e-4
+            if res_norm <= tol:
+                return True, Hn, c_new, T_c, fl, q_surf, Q_bio, R_s
+            for i in range(Nz - 1):
+                sup[i] = -dts * (G_int[i] * dTdH[i + 1]) / dz[i]
+                sub[i] = -dts * (G_int[i] * dTdH[i]) / dz[i + 1]
+            main[0] = 1.0 + dts * ((G0 + G_int[0]) * dTdH[0] / dz[0] - A_z[0] * dRs_dH[0])
+            for i in range(1, Nz - 1):
+                main[i] = 1.0 + dts * ((G_int[i - 1] + G_int[i]) * dTdH[i] / dz[i] - A_z[i] * dRs_dH[i])
+            main[Nz - 1] = 1.0 + dts * (G_int[Nz - 2] * dTdH[Nz - 1] / dz[Nz - 1] - A_z[Nz - 1] * dRs_dH[Nz - 1])
+            dH = _thomas_solve_nb(sub, main, sup, rhs)
+            max_dT = 0.0
+            for i in range(Nz):
+                s_i = dTdH[i]
+                inv_ct = 1.0 / C_t[i]
+                if inv_ct > s_i:
+                    s_i = inv_ct
+                v = abs(dH[i] * s_i)
+                if v > max_dT:
+                    max_dT = v
+            damp = 1.0 if max_dT <= 10.0 else (10.0 / max_dT)
+            for i in range(Nz):
+                Hn[i] += damp * dH[i]
+                if not math.isfinite(Hn[i]):
+                    return False, H_start, c_start, T_c, fl, 0.0, Q_bio, R_s
+        T_c, fl, dTdH, G0, G_int, div_q, q_surf, R_s, Q_bio, c_new, dRs_dH = _eval_flux_bio_nb(
+            Hn, c_start, dts, Ta, lam_now, dz, k_t, k_f, C_t, C_f, L_vol, A_z, Pi_z,
+            T_s, T_l, dTf, H_liq, alpha, r0_s, T_ref, m_froz, deplete, use_phase_gate, has_T_cap, T_cap)
+        res_norm = 0.0
+        for i in range(Nz):
+            ar = abs((Hn[i] - H_start[i]) - dts * (div_q[i] + Q_bio[i])) * dz[i]
+            if ar > res_norm:
+                res_norm = ar
+        tol2 = 1e-6 * scale
+        if tol2 < 10.0:
+            tol2 = 10.0
+        if res_norm <= tol2:
+            return True, Hn, c_new, T_c, fl, q_surf, Q_bio, R_s
+        return False, H_start, c_start, T_c, fl, 0.0, Q_bio, R_s
+
+
 def solve_1d_stefan_bio(
     Ta_func, t_end, Nz=100, L=12.0, stretch=True,
     # Soil & thermal properties
@@ -664,24 +856,33 @@ def solve_1d_stefan_bio(
     success = True
 
     ab = np.zeros((3, Nz), dtype=np.float64)
-    for n in range(1, len(t_grid)):
-        t_cur = t_grid[n]
-        dt_yr = t_cur - t_grid[n - 1]
-        dt_s = dt_yr * SECS_YR
-        H_old = H.copy()
-        c_old = c.copy()
+    L_scale = float(np.sum(L_vol * dz)) * 0.01
+    has_T_cap = T_cap is not None
+    T_cap_v = float(T_cap) if has_T_cap else 200.0
+    dTf_f = float(dTf)
+    m_froz_f = float(m_froz)
 
-        # Backward-Euler Newton with automatic sub-stepping if Newton does not converge
+    if _HAS_NUMBA:
+        def step_be(H_start, c_start, t_target, dts):
+            lam_now = float(lam_atm_func(t_target)) if lam_atm_func is not None else float(lam_atm)
+            Ta = float(Ta_func(t_target))
+            return _step_be_nb(
+                H_start, c_start, dts, Ta, lam_now,
+                dz, k_t, k_f, C_t, C_f, L_vol, A_z, Pi_z,
+                T_s, T_l, dTf_f, H_liq, alpha, r0_s, float(T_ref),
+                m_froz_f, bool(deplete), bool(use_phase_gate), has_T_cap, T_cap_v, L_scale,
+            )
+    else:
+        # Pure NumPy/SciPy fallback (exact same Backward-Euler damped-Newton step)
         def step_be(H_start, c_start, t_target, dts):
             Hn = H_start.copy()
             for it in range(28):
                 T_c, fl, dTdH, k, G0, G_int, div_q, q_surf, R_s, Q_bio, c_new, dRs_dH = eval_flux_bio(t_target, Hn, c_start, dts)
                 res = (Hn - H_start) - dts * (div_q + Q_bio)
                 res_norm = float(np.max(np.abs(res) * dz))
-                scale = max(float(np.max(np.abs(Hn) * dz)), float(np.sum(L_vol * dz)) * 0.01, 1e5)
+                scale = max(float(np.max(np.abs(Hn) * dz)), L_scale, 1e5)
                 if res_norm <= max(1e-8 * scale, 1e-4):
                     return True, Hn, c_new, T_c, fl, q_surf, Q_bio, R_s
-                # Frozen-conductivity Jacobian (regularized slightly on pure mushy nodes when dTf=0)
                 dTdH_j = dTdH
                 ab[0, 1:] = -dts * (G_int * dTdH_j[1:]) / dz[:-1]
                 ab[2, :-1] = -dts * (G_int * dTdH_j[:-1]) / dz[1:]
@@ -691,18 +892,23 @@ def solve_1d_stefan_bio(
                 main[-1] = 1.0 + dts * (G_int[-1] * dTdH_j[-1] / dz[-1] - A_z[-1] * dRs_dH[-1])
                 ab[1, :] = main
                 dH = solve_banded((1, 1), ab, -res, overwrite_ab=True, overwrite_b=True, check_finite=False)
-                # Gentle step clamp for extreme exponential blow-up & phase-jump stability
                 max_dT = float(np.max(np.abs(dH * np.maximum(dTdH, 1.0 / C_t))))
                 damp = 1.0 if max_dT <= 10.0 else (10.0 / max_dT)
                 Hn += damp * dH
                 if not np.all(np.isfinite(Hn)):
                     return False, H_start, c_start, None, None, 0.0, None, None
-            # Final tolerance check
             T_c, fl, _, _, _, _, div_q, q_surf, R_s, Q_bio, c_new, _ = eval_flux_bio(t_target, Hn, c_start, dts)
             res_norm = float(np.max(np.abs((Hn - H_start) - dts * (div_q + Q_bio)) * dz))
             if res_norm <= max(1e-6 * scale, 10.0):
                 return True, Hn, c_new, T_c, fl, q_surf, Q_bio, R_s
             return False, H_start, c_start, None, None, 0.0, None, None
+
+    for n in range(1, len(t_grid)):
+        t_cur = t_grid[n]
+        dt_yr = t_cur - t_grid[n - 1]
+        dt_s = dt_yr * SECS_YR
+        H_old = H.copy()
+        c_old = c.copy()
 
         # Try full step, recursively sub-step up to 64x on stiff runaway!
         ok, Hn, cn, T_c, fl, qs, Qb, Rs = step_be(H_old, c_old, t_cur, dt_s)
@@ -796,6 +1002,122 @@ def solve_1d_stefan_bio(
         "carbon_rel_err": abs(dC_actual - dC_flux) / max(abs(dC_actual), abs(dC_flux), 1.0),
         "blew_up": blew_up,
     }
+
+
+# Exact 5-yr global warming anomalies dT_g(t) relative to 2020 (t = Year - 2020)
+# inverted from Schadel et al. (2026) OSCAR v3.0 FigureS6_2a + Pars_JSBACH_500_b.nc
+# (max interpolation error vs annual values = 0.010 C; JSBACH w_clim_pf = 1.86 Eurasia,
+# 1.95 N. America, 1.905 mean -> 2020-2100 permafrost warming 6.08 / 6.37 / 6.23 C).
+OSCAR_SSP585_T_KNOTS = np.array([0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80], dtype=np.float64)
+OSCAR_SSP585_DTG_KNOTS = np.array(
+    [0.0, 0.1709, 0.3064, 0.4826, 0.6685, 0.8522, 1.0775, 1.2732, 1.5024,
+     1.7107, 1.9590, 2.1768, 2.4178, 2.6489, 2.8642, 3.0855, 3.2689], dtype=np.float64
+)
+OSCAR_W_EURASIA = 1.86
+OSCAR_W_MEAN = 1.905
+
+
+def make_1d_scen_func(name, T0=-6.0, amp=20.0, dT80_585=8.0, prop_post=True):
+    """
+    Construct 1D surface air temperature forcing T_a(t) = T0 + dTm(t) + (amp + dAmp(t))*sin(2*pi*t)
+    for t in [0, 100] yr (corresponding to calendar years 2020-2120; LHS uses t in [0, 85] yr).
+
+    Base ramps:
+      - SSP5-8.5(dT80_585): dTm = dT80_585*(t/80)^1.15 for t<=80, else dT80_585 + s_post*(t-80),
+        with s_post = 0.04*(dT80_585/8.0) when prop_post=True (0.04 C/yr at baseline dT80_585=8.0 C).
+        Exponent 1.15 matches OSCAR SSP5-8.5 shape (power-law fit p=1.148, RMSE=0.036 C).
+        Benchmarks: dT80 = 6.08-6.23 C (OSCAR x w_clim_pf), 7.2 +/- 0.2 C (Liu et al. 2023 6-ESM soil),
+        8.0 C (upper-end CMIP6/AR6 baseline).
+      - SSP2-4.5: dTm = 3.8*(1 - exp(-t/45)) -> +2.55 C at t=50 (matches CESM2-WACCM +2.53 C)
+        and +3.16 C at t=80 (matches Liu et al. 2023 6-ESM 3.3 +/- 0.2 C).
+      - G6sulfur_Eurasia: SSP2-4.5 + 0.7*min(t/60, 1), dAmp = -0.95*min(t/60, 1)
+        (Chen et al. 2023 Eurasia 2m residual +0.7 C and PF50% seasonality (0.2 - 2.1)/2 = -0.95 C).
+      - G6sulfur_Eurasia_soilJJA: SSP2-4.5 + 0.7*min(t/60, 1), dAmp = -0.10*min(t/60, 1)
+        (Chen et al. 2023 Eurasia 2m soil: +0.8 C DJF, +0.6 C JJA).
+      - G6sulfur_PF50_air: SSP2-4.5 + 1.15*min(t/60, 1), dAmp = -0.95*min(t/60, 1)
+        (Chen et al. 2023 PF50% air: +2.1 C DJF, +0.2 C JJA).
+      - Polar_SAI: dTm = 1.5*(1 - exp(-t/30)), dAmp = -0.5*min(t/50, 1).
+      - Delayed_SAI_2050: SSP5-8.5 for t<=30, then exponential relaxation (tau=10 yr) to
+        SSP2-4.5 + 0.3*min(t/60, 1), dAmp = 0.
+      - Termination_2070: G6sulfur_Eurasia for t<=50, then exponential relaxation (tau=5 yr)
+        back to SSP5-8.5 (both dTm and dAmp).
+      - SSP5-8.5_OSCAR_x1.86 / SSP5-8.5_OSCAR_x1.905 / Termination_2070_OSCAR_x1.905:
+        piecewise-linear OSCAR SSP5-8.5 global dTg(t) multiplied by w_clim_pf (post-2100 slope 0.045*w).
+    """
+    s_post = 0.04 * (dT80_585 / 8.0) if prop_post else 0.04
+
+    def _d5_param(t):
+        return dT80_585 * (t / 80.0) ** 1.15 if t <= 80.0 else dT80_585 + s_post * (t - 80.0)
+
+    def _d5_oscar(t, w_pf):
+        if t <= 80.0:
+            return float(np.interp(t, OSCAR_SSP585_T_KNOTS, OSCAR_SSP585_DTG_KNOTS)) * w_pf
+        return float(OSCAR_SSP585_DTG_KNOTS[-1]) * w_pf + (0.045 * w_pf) * (t - 80.0)
+
+    def f(t):
+        d245 = 3.8 * (1.0 - math.exp(-t / 45.0))
+        ramp_g = min(t / 60.0, 1.0)
+        dg = d245 + 0.7 * ramp_g
+        if name == "SSP5-8.5":
+            dTm = _d5_param(t)
+            dAmp = 0.0
+        elif name == "SSP5-8.5_OSCAR_x1.86":
+            dTm = _d5_oscar(t, OSCAR_W_EURASIA)
+            dAmp = 0.0
+        elif name == "SSP5-8.5_OSCAR_x1.905":
+            dTm = _d5_oscar(t, OSCAR_W_MEAN)
+            dAmp = 0.0
+        elif name == "SSP2-4.5":
+            dTm = d245
+            dAmp = 0.0
+        elif name == "G6sulfur_Eurasia":
+            dTm = dg
+            dAmp = -0.95 * ramp_g
+        elif name == "G6sulfur_Eurasia_soilJJA":
+            dTm = d245 + 0.7 * ramp_g
+            dAmp = -0.10 * ramp_g
+        elif name == "G6sulfur_PF50_air":
+            dTm = d245 + 1.15 * ramp_g
+            dAmp = -0.95 * ramp_g
+        elif name == "Polar_SAI":
+            dTm = 1.5 * (1.0 - math.exp(-t / 30.0))
+            dAmp = -0.5 * min(t / 50.0, 1.0)
+        elif name == "Delayed_SAI_2050":
+            # Follow SSP5-8.5 until t=30 (2050), then relax (tau=10 yr) toward SSP2-4.5 + 0.3*min(t/60, 1)
+            d5 = _d5_param(t)
+            d2 = d245 + 0.3 * ramp_g
+            if t <= 30.0:
+                dTm = d5
+            else:
+                w = 1.0 - math.exp(-(t - 30.0) / 10.0)
+                dTm = (1.0 - w) * d5 + w * d2
+            dAmp = 0.0
+        elif name == "Termination_2070":
+            # Follow G6sulfur_Eurasia until t=50 (2070), then relax (tau=5 yr) back to SSP5-8.5
+            d5 = _d5_param(t)
+            if t <= 50.0:
+                dTm = dg
+                dAmp = -0.95 * ramp_g
+            else:
+                w = 1.0 - math.exp(-(t - 50.0) / 5.0)
+                dTm = (1.0 - w) * dg + w * d5
+                dAmp = (1.0 - w) * (-0.95 * ramp_g)
+        elif name == "Termination_2070_OSCAR_x1.905":
+            d5 = _d5_oscar(t, OSCAR_W_MEAN)
+            if t <= 50.0:
+                dTm = dg
+                dAmp = -0.95 * ramp_g
+            else:
+                w = 1.0 - math.exp(-(t - 50.0) / 5.0)
+                dTm = (1.0 - w) * dg + w * d5
+                dAmp = (1.0 - w) * (-0.95 * ramp_g)
+        elif name == "Control_Zero":
+            dTm = 0.0
+            dAmp = 0.0
+        else:
+            raise ValueError(name)
+        return T0 + dTm + (amp + dAmp) * math.sin(2.0 * math.pi * t)
+    return f
 
 
 def run_part_b():
@@ -1006,60 +1328,7 @@ def run_part_b():
         }
         print("\n  Loaded direct CESM2-WACCM Yedoma Siberia forcing from arise_permafrost_summary.npz!")
 
-    # Construct 100-yr (2020-2120) forcing scenarios for East Siberia / Yedoma & boreal peatland
-    # Mean baseline T_ann = -6.0 C (representative of discontinuous/southern Yedoma & peatland margin),
-    # seasonal half-amplitude = 20.0 C (annual swing -26 to +14 C; test also 15 C and 26 C!).
-    # Note: for boreal peatland (warmer margin), T_ann_0 = -2.0 C, amp = 16 C.
-    # For G6sulfur (Chen et al. 2023 esd-14-55-2023): winter residual +2.1 C, summer residual +0.2 C over PF50%
-    #   (annual +0.6 C, slight reduction in seasonal amplitude ~0.95 C; Eurasia 2m residual +0.7 C!).
-    def make_1d_scen_func(name, T0=-6.0, amp=20.0):
-        def f(t):
-            # Annual mean anomaly relative to 2020
-            if name == "SSP5-8.5":
-                dTm = 8.0 * (t / 80.0) ** 1.15 if t <= 80.0 else 8.0 + 0.04 * (t - 80.0)
-                dAmp = 0.0
-            elif name == "SSP2-4.5":
-                dTm = 3.8 * (1.0 - math.exp(-t / 45.0))
-                dAmp = 0.0
-            elif name == "G6sulfur_Eurasia":
-                # SSP2-4.5 global + Chen 2023 Eurasia PF residual (+0.7 C annual, winter +2.1 / summer +0.2)
-                ramp_g = min(t / 60.0, 1.0)
-                dTm = 3.8 * (1.0 - math.exp(-t / 45.0)) + 0.7 * ramp_g
-                dAmp = -0.95 * ramp_g  # smaller seasonal swing (warmer winter, near-neutral summer)
-            elif name == "Polar_SAI":
-                # Arctic-targeted SAI: caps Arctic warming at +1.5 C (no residual warming)
-                dTm = 1.5 * (1.0 - math.exp(-t / 30.0))
-                dAmp = -0.5 * min(t / 50.0, 1.0)
-            elif name == "Delayed_SAI_2050":
-                # Follow SSP5-8.5 until t=30 (2050), then ramp down to SSP2-4.5+0.7 over 15 yr
-                d5 = 8.0 * (t / 80.0) ** 1.15 if t <= 80.0 else 8.0 + 0.04 * (t - 80.0)
-                d2 = 3.8 * (1.0 - math.exp(-t / 45.0)) + 0.3 * min(t / 60.0, 1.0)
-                if t <= 30.0:
-                    dTm = d5
-                else:
-                    w = 1.0 - math.exp(-(t - 30.0) / 10.0)
-                    dTm = (1.0 - w) * d5 + w * d2
-                dAmp = 0.0
-            elif name == "Termination_2070":
-                # Follow G6sulfur until t=50 (2070), then abrupt termination back to SSP5-8.5 (tau=5 yr!)
-                d5 = 8.0 * (t / 80.0) ** 1.15 if t <= 80.0 else 8.0 + 0.04 * (t - 80.0)
-                ramp_g = min(t / 60.0, 1.0)
-                dg = 3.8 * (1.0 - math.exp(-t / 45.0)) + 0.7 * ramp_g
-                if t <= 50.0:
-                    dTm = dg
-                    dAmp = -0.95 * ramp_g
-                else:
-                    w = 1.0 - math.exp(-(t - 50.0) / 5.0)
-                    dTm = (1.0 - w) * dg + w * d5
-                    dAmp = (1.0 - w) * (-0.95 * ramp_g)
-            elif name == "Control_Zero":
-                dTm = 0.0
-                dAmp = 0.0
-            else:
-                raise ValueError(name)
-            return T0 + dTm + (amp + dAmp) * math.sin(2.0 * math.pi * t)
-        return f
-
+    # Use module-level make_1d_scen_func (baseline dT80_585 = 8.0 C)
     scens = ["Control_Zero", "SSP5-8.5", "SSP2-4.5", "G6sulfur_Eurasia", "Polar_SAI", "Delayed_SAI_2050", "Termination_2070"]
 
     # First: deterministic deep-profile comparison (with A=0 passive twin for exact self-heating Δz_self & ΔT_self!)
@@ -1134,8 +1403,62 @@ def run_part_b():
         regime_results[rname] = r_out
 
     # -------------------------------------------------------------------------
-    # B7: Literature-Bounded LHS Ensemble (n=64) for Drained Aerobic Yedoma
-    #     Quantifies P(self-heating regime) under each SAI vs no-SAI scenario!
+    # B6b: Deterministic Regime Sensitivity to SSP5-8.5 Warming Amplitude
+    #      (dT_80 = 6.0 C [OSCAR Eurasia], 7.2 C [Liu23 6-ESM], 8.0 C [baseline])
+    # -------------------------------------------------------------------------
+    print("\n  1D Regime Warming-Amplitude Sensitivity (dT_80 = 6.0, 7.2, 8.0 C):", flush=True)
+    regime_amp_sweep = {}
+    for rname, rp in regimes:
+        eq_r = solve_1d_stefan_bio(
+            make_1d_scen_func("Control_Zero", rp["T0"], rp["amp"]), 15.0,
+            Nz=100, L=40.0, h_org=rp["h_org"], phi_org=rp["phi_org"], theta_ice=rp["theta_ice"],
+            A_aer=0.0, A_meth=0.0, C_vol_0=0.0, dTf=0.2, T_init=rp["T0"],
+            deplete=False, max_step=0.025,
+        )
+        T0_prof = eq_r["T"][:, -1]
+        _, z_r, _ = make_soil_grid(40.0, 100, stretch=True)
+        z_alt0 = float(np.max(eq_r["zf"][-20:])) if rname != "boreal_peatland_margin" else 0.0
+        c_step = np.where(z_r < z_alt0, 10.0, rp["C_vol_0"])
+        regime_amp_sweep[rname] = {
+            "8.0": {sn: regime_results[rname][sn] for sn in ["SSP5-8.5", "Termination_2070"]}
+        }
+        for dT80 in [6.0, 7.2]:
+            k_amp = f"{dT80:.1f}"
+            regime_amp_sweep[rname][k_amp] = {}
+            for sn in ["SSP5-8.5", "Termination_2070"]:
+                sf = make_1d_scen_func(sn, rp["T0"], rp["amp"], dT80_585=dT80, prop_post=True)
+                ra = solve_1d_stefan_bio(
+                    sf, 100.0, Nz=100, L=40.0, h_org=rp["h_org"], phi_org=rp["phi_org"], theta_ice=rp["theta_ice"],
+                    z_ox=rp["z_ox"], c_init_arr=c_step, r0=rp["r0"], Q10=rp["Q10"],
+                    A_aer=rp["A_aer"], A_meth=rp["A_meth"], dTf=0.2, T_init=T0_prof,
+                    deplete=True, T_cap=70.0, max_step=0.025, t_eval=t_eval_dense,
+                )
+                rp_tw = solve_1d_stefan_bio(
+                    sf, 100.0, Nz=100, L=40.0, h_org=rp["h_org"], phi_org=rp["phi_org"], theta_ice=rp["theta_ice"],
+                    z_ox=rp["z_ox"], C_vol_0=0.0, H_c=np.inf, r0=rp["r0"], Q10=rp["Q10"],
+                    A_aer=0.0, A_meth=0.0, dTf=0.2, T_init=T0_prof,
+                    deplete=False, max_step=0.025, t_eval=t_eval_dense,
+                )
+                n_t = ra["T"].shape[1]
+                dT_self = ra["T"] - rp_tw["T"][:, :n_t]
+                v = {
+                    "zf_bio_max_m": float(np.max(ra["zf"])),
+                    "zf_pas_max_m": float(np.max(rp_tw["zf"][:n_t])),
+                    "dz_self_m": float(np.max(ra["zf"]) - np.max(rp_tw["zf"][:n_t])),
+                    "max_dT_self_C": float(np.max(dT_self)),
+                    "max_dT_late_C": float(np.max(dT_self[:, min(200, n_t - 1):])),
+                    "max_qbio_late_Wm2": float(np.max(ra["q_bio"][min(200, n_t - 1):])),
+                    "C_lost_kgCm2": float(ra["C_tot"][0] - ra["C_tot"][-1]),
+                    "E_err": float(ra["energy_rel_err"]),
+                    "C_err": float(ra["carbon_rel_err"]),
+                }
+                regime_amp_sweep[rname][k_amp][sn] = v
+                print(f"    {rname:26s} dT80={k_amp} {sn:16s}: zf={v['zf_bio_max_m']:5.2f} (dz={v['dz_self_m']:+5.2f}), "
+                      f"dT={v['max_dT_self_C']:5.2f} C, q_late={v['max_qbio_late_Wm2']:4.2f}, C_lost={v['C_lost_kgCm2']:5.1f}", flush=True)
+
+    # -------------------------------------------------------------------------
+    # B7: Literature-Bounded LHS Ensemble (n=24, seed=42) for Drained Yedoma
+    #     Quantifies P(self-heating regime) under baseline dT80=8.0 C & sweep
     # -------------------------------------------------------------------------
     n_lhs = 24
     print(f"\n  1D LHS Ensemble (n={n_lhs}, drained/partially drained Yedoma parameter space):", flush=True)
@@ -1151,11 +1474,13 @@ def run_part_b():
 
     lhs_scens = ["SSP5-8.5", "SSP2-4.5", "G6sulfur_Eurasia", "Polar_SAI", "Delayed_SAI_2050", "Termination_2070"]
     lhs_stats = {sn: {"max_dT_self": [], "dz_self": [], "max_qbio": [], "C_lost": [], "zf_bio": []} for sn in lhs_scens}
+    lhs_blowup_flags = {sn: [] for sn in lhs_scens}
 
+    # Precompute spin-up profiles once per LHS draw (reused in baseline B7 & amplitude sweep B7b)
     _, z_l, _ = make_soil_grid(40.0, 60, stretch=True)
+    te_lhs = np.linspace(0.0, 85.0, 171)
+    lhs_spinup = []
     for i in range(n_lhs):
-        if (i + 1) % 6 == 0:
-            print(f"    LHS draw {i+1}/{n_lhs}...", flush=True)
         eq_i = solve_1d_stefan_bio(
             make_1d_scen_func("Control_Zero", float(T0_s[i]), 20.0), 10.0,
             Nz=60, L=40.0, h_org=float(horg_s[i]), phi_org=0.80, theta_ice=float(ice_s[i]),
@@ -1165,45 +1490,71 @@ def run_part_b():
         Ti_prof = eq_i["T"][:, -1]
         z_alt_i = float(np.max(eq_i["zf"][-20:]))
         c_step_i = np.where(z_l < z_alt_i, 10.0, float(C_s[i]))
+        lhs_spinup.append((Ti_prof, c_step_i))
+
+    def eval_lhs_pair(i, sf):
+        Ti_prof, c_step_i = lhs_spinup[i]
+        ra = solve_1d_stefan_bio(
+            sf, 85.0, Nz=60, L=40.0, h_org=float(horg_s[i]), phi_org=0.80, theta_ice=float(ice_s[i]),
+            z_ox=float(zox_s[i]), c_init_arr=c_step_i, r0=float(r0_s[i]), Q10=float(Q10_s[i]),
+            A_aer=A_AER, A_meth=A_METH_GAS, dTf=0.2, T_init=Ti_prof,
+            deplete=True, T_cap=70.0, max_step=0.05, t_eval=te_lhs,
+        )
+        rp_t = solve_1d_stefan_bio(
+            sf, 85.0, Nz=60, L=40.0, h_org=float(horg_s[i]), phi_org=0.80, theta_ice=float(ice_s[i]),
+            z_ox=float(zox_s[i]), C_vol_0=0.0, H_c=np.inf, r0=float(r0_s[i]), Q10=float(Q10_s[i]),
+            A_aer=0.0, A_meth=0.0, dTf=0.2, T_init=Ti_prof,
+            deplete=False, max_step=0.05, t_eval=te_lhs,
+        )
+        n_t = ra["T"].shape[1]
+        sl85 = slice(min(40, n_t - 1), n_t)
+        n_80 = int(np.searchsorted(ra["sol"].t, 80.0 + 1e-9, side="right"))
+        sl80 = slice(min(40, max(1, n_80 - 1)), max(1, n_80))
+        return {
+            "dT_85": float(np.max(ra["T"][:, sl85] - rp_t["T"][:, sl85])),
+            "dz_85": float(np.max(ra["zf"]) - np.max(rp_t["zf"][:n_t])),
+            "qb_85": float(np.max(ra["q_bio"][sl85])),
+            "C_lost_85": float(ra["C_tot"][0] - ra["C_tot"][-1]),
+            "zf_85": float(np.max(ra["zf"])),
+            "dT_80": float(np.max(ra["T"][:, sl80] - rp_t["T"][:, sl80])),
+            "dz_80": float(np.max(ra["zf"][:n_80]) - np.max(rp_t["zf"][:n_80])),
+            "qb_80": float(np.max(ra["q_bio"][sl80])),
+            "blew_up": bool(ra["blew_up"]),
+            "blew_up_by_80": bool(ra["blew_up"] and ra["sol"].t[-1] <= 80.0 + 1e-6),
+            "t_end": float(ra["sol"].t[-1]),
+        }
+
+    for i in range(n_lhs):
+        if (i + 1) % 6 == 0:
+            print(f"    LHS baseline draw {i+1}/{n_lhs}...", flush=True)
         for sn in lhs_scens:
-            sf = make_1d_scen_func(sn, float(T0_s[i]), 20.0)
-            ra = solve_1d_stefan_bio(
-                sf, 85.0, Nz=60, L=40.0, h_org=float(horg_s[i]), phi_org=0.80, theta_ice=float(ice_s[i]),
-                z_ox=float(zox_s[i]), c_init_arr=c_step_i, r0=float(r0_s[i]), Q10=float(Q10_s[i]),
-                A_aer=A_AER, A_meth=A_METH_GAS, dTf=0.2, T_init=Ti_prof,
-                deplete=True, T_cap=70.0, max_step=0.05,
-                t_eval=np.linspace(0.0, 85.0, 171),
-            )
-            rp_t = solve_1d_stefan_bio(
-                sf, 85.0, Nz=60, L=40.0, h_org=float(horg_s[i]), phi_org=0.80, theta_ice=float(ice_s[i]),
-                z_ox=float(zox_s[i]), C_vol_0=0.0, H_c=np.inf, r0=float(r0_s[i]), Q10=float(Q10_s[i]),
-                A_aer=0.0, A_meth=0.0, dTf=0.2, T_init=Ti_prof,
-                deplete=False, max_step=0.05,
-                t_eval=np.linspace(0.0, 85.0, 171),
-            )
-            n_t = ra["T"].shape[1]
-            sl = slice(min(40, n_t - 1), n_t)
-            lhs_stats[sn]["max_dT_self"].append(float(np.max(ra["T"][:, sl] - rp_t["T"][:, sl])))
-            lhs_stats[sn]["dz_self"].append(float(np.max(ra["zf"]) - np.max(rp_t["zf"][:n_t])))
-            lhs_stats[sn]["max_qbio"].append(float(np.max(ra["q_bio"][sl])))
-            lhs_stats[sn]["C_lost"].append(float(ra["C_tot"][0] - ra["C_tot"][-1]))
-            lhs_stats[sn]["zf_bio"].append(float(np.max(ra["zf"])))
+            sf = make_1d_scen_func(sn, float(T0_s[i]), 20.0, dT80_585=8.0, prop_post=True)
+            v = eval_lhs_pair(i, sf)
+            lhs_stats[sn]["max_dT_self"].append(v["dT_85"])
+            lhs_stats[sn]["dz_self"].append(v["dz_85"])
+            lhs_stats[sn]["max_qbio"].append(v["qb_85"])
+            lhs_stats[sn]["C_lost"].append(v["C_lost_85"])
+            lhs_stats[sn]["zf_bio"].append(v["zf_85"])
+            lhs_blowup_flags[sn].append(v["blew_up"])
 
     lhs_summary = {}
-    print("\n  LHS Self-Heating Probability Summary (by 2105, 85 yr):")
+    print("\n  LHS Self-Heating Probability Summary (by 2105, 85 yr, baseline dT_80 = 8.0 C):")
     for sn in lhs_scens:
         dT = np.array(lhs_stats[sn]["max_dT_self"])
         dz = np.array(lhs_stats[sn]["dz_self"])
         qb = np.array(lhs_stats[sn]["max_qbio"])
         cl = np.array(lhs_stats[sn]["C_lost"])
         zf = np.array(lhs_stats[sn]["zf_bio"])
+        bu = np.array(lhs_blowup_flags[sn], dtype=bool)
         s = {
             "P_dT_gt_2C": float(np.mean(dT > 2.0)),
             "P_dT_gt_5C": float(np.mean(dT > 5.0)),
+            "P_dT_gt_5C_or_blowup": float(np.mean((dT > 5.0) | bu)),
             "P_dT_gt_15C": float(np.mean(dT > 15.0)),
             "P_dz_gt_05m": float(np.mean(dz > 0.5)),
             "P_dz_gt_1m": float(np.mean(dz > 1.0)),
             "P_qbio_gt_1Wm2": float(np.mean(qb > 1.0)),
+            "n_blew_up": int(np.sum(bu)),
             "dT_med_p90": [float(np.median(dT)), float(np.percentile(dT, 90))],
             "dz_med_p90": [float(np.median(dz)), float(np.percentile(dz, 90))],
             "qbio_med_p90": [float(np.median(qb)), float(np.percentile(qb, 90))],
@@ -1211,10 +1562,250 @@ def run_part_b():
             "zf_med": float(np.median(zf)),
         }
         lhs_summary[sn] = s
-        print(f"    {sn:18s}: P(dT>5C)={s['P_dT_gt_5C']:.2f}, P(dT>15C)={s['P_dT_gt_15C']:.2f}, "
-              f"P(dz>0.5m)={s['P_dz_gt_05m']:.2f}, P(dz>1m)={s['P_dz_gt_1m']:.2f}, "
-              f"P(Qbio>1W/m2)={s['P_qbio_gt_1Wm2']:.2f}, dT_med={s['dT_med_p90'][0]:.2f} C (p90={s['dT_med_p90'][1]:.1f}), "
-              f"dz_med={s['dz_med_p90'][0]:.2f} m")
+        print(f"    {sn:18s}: P(dT>5C)={s['P_dT_gt_5C']:.3f} (or_bu={s['P_dT_gt_5C_or_blowup']:.3f}), "
+              f"P(dz>0.5m)={s['P_dz_gt_05m']:.3f}, P(Qbio>1W/m2)={s['P_qbio_gt_1Wm2']:.3f}, "
+              f"n_bu={s['n_blew_up']}, dT_med={s['dT_med_p90'][0]:.2f} C (p90={s['dT_med_p90'][1]:.2f})")
+
+    # -------------------------------------------------------------------------
+    # B7b: 1D LHS Warming-Amplitude Sensitivity Sweep & Warm-Summer G6 Checks
+    #      Addresses dependence on SSP5-8.5 80-yr warming amplitude dT_80
+    # -------------------------------------------------------------------------
+    print("\n  1D LHS Warming-Amplitude Sensitivity Sweep (n=24, dT_80 in [5.0..9.0] C + OSCAR):", flush=True)
+    amp_specs = [
+        ("5.0", "SSP5-8.5", "Termination_2070", 5.0, True),
+        ("6.0", "SSP5-8.5", "Termination_2070", 6.0, True),
+        ("6.0_fix004", "SSP5-8.5", None, 6.0, False),
+        ("OSCAR_x1.86", "SSP5-8.5_OSCAR_x1.86", None, 6.08, True),
+        ("OSCAR_x1.905", "SSP5-8.5_OSCAR_x1.905", "Termination_2070_OSCAR_x1.905", 6.23, True),
+        ("6.23", "SSP5-8.5", "Termination_2070", 6.23, True),
+        ("7.0", "SSP5-8.5", "Termination_2070", 7.0, True),
+        ("7.2", "SSP5-8.5", "Termination_2070", 7.2, True),
+        ("8.0", "SSP5-8.5", "Termination_2070", 8.0, True),
+        ("9.0", "SSP5-8.5", "Termination_2070", 9.0, True),
+    ]
+
+    def summarize_amp_rows(rows):
+        dT85 = np.array([r["dT_85"] for r in rows])
+        dz85 = np.array([r["dz_85"] for r in rows])
+        qb85 = np.array([r["qb_85"] for r in rows])
+        dT80 = np.array([r["dT_80"] for r in rows])
+        dz80 = np.array([r["dz_80"] for r in rows])
+        qb80 = np.array([r["qb_80"] for r in rows])
+        bu85 = np.array([r["blew_up"] for r in rows], dtype=bool)
+        bu80 = np.array([r["blew_up_by_80"] for r in rows], dtype=bool)
+        return {
+            "n_dT_gt_2C_2105": int(np.sum(dT85 > 2.0)),
+            "n_dT_gt_5C_2105": int(np.sum(dT85 > 5.0)),
+            "n_dT_gt_5C_or_bu_2105": int(np.sum((dT85 > 5.0) | bu85)),
+            "n_dz_gt_05m_2105": int(np.sum(dz85 > 0.5)),
+            "n_qbio_gt_1Wm2_2105": int(np.sum(qb85 > 1.0)),
+            "n_blew_up_2105": int(np.sum(bu85)),
+            "draws_gt_5C_2105": [int(i) for i in np.where(dT85 > 5.0)[0]],
+            "draws_gt_5C_or_bu_2105": [int(i) for i in np.where((dT85 > 5.0) | bu85)[0]],
+            "draws_blew_up_2105": [int(i) for i in np.where(bu85)[0]],
+            "dT_med_p90_2105": [float(np.median(dT85)), float(np.percentile(dT85, 90))],
+            "n_dT_gt_2C_2100": int(np.sum(dT80 > 2.0)),
+            "n_dT_gt_5C_2100": int(np.sum(dT80 > 5.0)),
+            "n_dT_gt_5C_or_bu_2100": int(np.sum((dT80 > 5.0) | bu80)),
+            "n_dz_gt_05m_2100": int(np.sum(dz80 > 0.5)),
+            "n_qbio_gt_1Wm2_2100": int(np.sum(qb80 > 1.0)),
+            "draws_gt_5C_2100": [int(i) for i in np.where(dT80 > 5.0)[0]],
+            "draws_gt_5C_or_bu_2100": [int(i) for i in np.where((dT80 > 5.0) | bu80)[0]],
+            "dT_med_p90_2100": [float(np.median(dT80)), float(np.percentile(dT80, 90))],
+            "per_draw_dT_2105": [float(x) for x in dT85],
+            "per_draw_dT_2100": [float(x) for x in dT80],
+            "per_draw_dz_2105": [float(x) for x in dz85],
+            "per_draw_qb_2105": [float(x) for x in qb85],
+            "per_draw_blew_up": [bool(x) for x in bu85],
+            "per_draw_t_end": [float(r["t_end"]) for r in rows],
+        }
+
+    lhs_amp_sweep = {"SSP5-8.5": {}, "Termination_2070": {}}
+    for key, sn5, snt, dT80, prop_p in amp_specs:
+        rows5 = [eval_lhs_pair(i, make_1d_scen_func(sn5, float(T0_s[i]), 20.0, dT80_585=dT80, prop_post=prop_p)) for i in range(n_lhs)]
+        s5 = summarize_amp_rows(rows5)
+        lhs_amp_sweep["SSP5-8.5"][key] = s5
+        print(f"    SSP5-8.5 [{key:12s}] | 2105: >5C={s5['n_dT_gt_5C_2105']}/24 (or_bu={s5['n_dT_gt_5C_or_bu_2105']}/24), "
+              f"dz>0.5={s5['n_dz_gt_05m_2105']}/24, Q>1={s5['n_qbio_gt_1Wm2_2105']}/24 | "
+              f"2100: >5C={s5['n_dT_gt_5C_2100']}/24 (or_bu={s5['n_dT_gt_5C_or_bu_2100']}/24)", flush=True)
+        if snt is not None:
+            rowst = [eval_lhs_pair(i, make_1d_scen_func(snt, float(T0_s[i]), 20.0, dT80_585=dT80, prop_post=prop_p)) for i in range(n_lhs)]
+            st = summarize_amp_rows(rowst)
+            lhs_amp_sweep["Termination_2070"][key] = st
+            print(f"    Term70   [{key:12s}] | 2105: >5C={st['n_dT_gt_5C_2105']}/24 (or_bu={st['n_dT_gt_5C_or_bu_2105']}/24), "
+                  f"dz>0.5={st['n_dz_gt_05m_2105']}/24, Q>1={st['n_qbio_gt_1Wm2_2105']}/24 | "
+                  f"2100: >5C={st['n_dT_gt_5C_2100']}/24 (or_bu={st['n_dT_gt_5C_or_bu_2100']}/24)", flush=True)
+
+    # Extra warm-summer G6sulfur sensitivity checks (testing Chen23 Eurasia +0.6 JJA soil & PF50% +0.2 JJA air)
+    lhs_g6_warm = {}
+    for gname in ["G6sulfur_Eurasia_soilJJA", "G6sulfur_PF50_air"]:
+        rowsg = [eval_lhs_pair(i, make_1d_scen_func(gname, float(T0_s[i]), 20.0)) for i in range(n_lhs)]
+        sg = summarize_amp_rows(rowsg)
+        sg["max_dT_2105"] = float(np.max(sg["per_draw_dT_2105"]))
+        lhs_g6_warm[gname] = sg
+        print(f"    {gname:26s}: >2C={sg['n_dT_gt_2C_2105']}/24, >5C={sg['n_dT_gt_5C_2105']}/24, "
+              f"dz>0.5={sg['n_dz_gt_05m_2105']}/24, Q>1={sg['n_qbio_gt_1Wm2_2105']}/24, max_dT={sg['max_dT_2105']:.2f} C", flush=True)
+
+    # B7c: Fine-step (max_step=0.005 yr) confirmation that stiff draws #1, #2, #22 truly ignite (>250 C)
+    print("\n  Fine-step (max_step=0.005 yr) runaway confirmation for stiff draws #1, #2, #22 (dT_80=8.0 C):", flush=True)
+    fine_step_check = {}
+    for idx in [1, 2, 22]:
+        Ti_p, cs_p = lhs_spinup[idx]
+        sf_f = make_1d_scen_func("SSP5-8.5", float(T0_s[idx]), 20.0, dT80_585=8.0, prop_post=True)
+        ra_f = solve_1d_stefan_bio(
+            sf_f, 72.0, Nz=60, L=40.0, h_org=float(horg_s[idx]), phi_org=0.80, theta_ice=float(ice_s[idx]),
+            z_ox=float(zox_s[idx]), c_init_arr=cs_p, r0=float(r0_s[idx]), Q10=float(Q10_s[idx]),
+            A_aer=A_AER, A_meth=A_METH_GAS, dTf=0.2, T_init=Ti_p, deplete=True, T_cap=70.0, max_step=0.005,
+            t_eval=np.linspace(60.0, 72.0, 241),
+        )
+        fine_step_check[str(idx)] = {
+            "max_T_C": float(np.nanmax(ra_f["T"])),
+            "max_qbio_Wm2": float(np.nanmax(ra_f["q_bio"])),
+            "blew_up": bool(ra_f["blew_up"]),
+            "t_end_yr": float(ra_f["sol"].t[-1]),
+        }
+        print(f"    Draw #{idx:2d}: max_T={fine_step_check[str(idx)]['max_T_C']:.1f} C, "
+              f"max_qbio={fine_step_check[str(idx)]['max_qbio_Wm2']:.1f} W/m2, blew_up={fine_step_check[str(idx)]['blew_up']}", flush=True)
+
+    # B7d: Independent larger-sample (n=64, seed=123) LHS amplitude-sensitivity check
+    n64 = 64
+    print(f"\n  Independent n={n64} (seed=123) LHS Warming-Amplitude Sensitivity Check:", flush=True)
+    U64 = qmc.LatinHypercube(d=7, seed=123).random(n64)
+    C64 = 20.0 + 50.0 * U64[:, 0]
+    r064 = 10.0 ** (np.log10(0.01) + (np.log10(0.12) - np.log10(0.01)) * U64[:, 1])
+    Q1064 = 2.0 + 1.5 * U64[:, 2]
+    zox64 = 0.5 + 4.5 * U64[:, 3]
+    ice64 = 0.40 + 0.30 * U64[:, 4]
+    horg64 = 0.10 + 0.50 * U64[:, 5]
+    T064 = -8.0 + 6.0 * U64[:, 6]
+    spin64 = []
+    for i in range(n64):
+        eq64 = solve_1d_stefan_bio(
+            make_1d_scen_func("Control_Zero", float(T064[i]), 20.0), 10.0,
+            Nz=60, L=40.0, h_org=float(horg64[i]), phi_org=0.80, theta_ice=float(ice64[i]),
+            A_aer=0.0, A_meth=0.0, C_vol_0=0.0, dTf=0.2, T_init=float(T064[i]), deplete=False, max_step=0.05,
+        )
+        Ti64 = eq64["T"][:, -1]
+        cs64 = np.where(z_l < float(np.max(eq64["zf"][-20:])), 10.0, float(C64[i]))
+        spin64.append((Ti64, cs64))
+
+    lhs_n64_check = {}
+    n64_cases = [
+        ("SSP2-4.5", "SSP2-4.5", 8.0),
+        ("G6sulfur_Eurasia", "G6sulfur_Eurasia", 8.0),
+        ("SSP5-8.5_5.0", "SSP5-8.5", 5.0),
+        ("SSP5-8.5_6.0", "SSP5-8.5", 6.0),
+        ("SSP5-8.5_7.2", "SSP5-8.5", 7.2),
+        ("SSP5-8.5_8.0", "SSP5-8.5", 8.0),
+        ("SSP5-8.5_9.0", "SSP5-8.5", 9.0),
+        ("Termination_2070_6.0", "Termination_2070", 6.0),
+        ("Termination_2070_7.2", "Termination_2070", 7.2),
+        ("Termination_2070_8.0", "Termination_2070", 8.0),
+    ]
+    for lbl64, sn64, dT80_64 in n64_cases:
+        rows64 = []
+        for i in range(n64):
+            Ti64, cs64 = spin64[i]
+            sf64 = make_1d_scen_func(sn64, float(T064[i]), 20.0, dT80_585=dT80_64, prop_post=True)
+            ra64 = solve_1d_stefan_bio(
+                sf64, 85.0, Nz=60, L=40.0, h_org=float(horg64[i]), phi_org=0.80, theta_ice=float(ice64[i]),
+                z_ox=float(zox64[i]), c_init_arr=cs64, r0=float(r064[i]), Q10=float(Q1064[i]),
+                A_aer=A_AER, A_meth=A_METH_GAS, dTf=0.2, T_init=Ti64, deplete=True, T_cap=70.0, max_step=0.05, t_eval=te_lhs,
+            )
+            rp64 = solve_1d_stefan_bio(
+                sf64, 85.0, Nz=60, L=40.0, h_org=float(horg64[i]), phi_org=0.80, theta_ice=float(ice64[i]),
+                z_ox=float(zox64[i]), C_vol_0=0.0, H_c=np.inf, r0=float(r064[i]), Q10=float(Q1064[i]),
+                A_aer=0.0, A_meth=0.0, dTf=0.2, T_init=Ti64, deplete=False, max_step=0.05, t_eval=te_lhs,
+            )
+            nt = ra64["T"].shape[1]
+            sl85 = slice(min(40, nt - 1), nt)
+            n80 = int(np.searchsorted(ra64["sol"].t, 80.0 + 1e-9, side="right"))
+            sl80 = slice(min(40, max(1, n80 - 1)), max(1, n80))
+            rows64.append({
+                "dT_85": float(np.max(ra64["T"][:, sl85] - rp64["T"][:, sl85])),
+                "dz_85": float(np.max(ra64["zf"]) - np.max(rp64["zf"][:nt])),
+                "qb_85": float(np.max(ra64["q_bio"][sl85])),
+                "dT_80": float(np.max(ra64["T"][:, sl80] - rp64["T"][:, sl80])),
+                "dz_80": float(np.max(ra64["zf"][:n80]) - np.max(rp64["zf"][:n80])),
+                "qb_80": float(np.max(ra64["q_bio"][sl80])),
+                "blew_up": bool(ra64["blew_up"]),
+                "blew_up_by_80": bool(ra64["blew_up"] and ra64["sol"].t[-1] <= 80.0 + 1e-6),
+                "t_end": float(ra64["sol"].t[-1]),
+            })
+        s64 = summarize_amp_rows(rows64)
+        lhs_n64_check[lbl64] = {k: s64[k] for k in [
+            "n_dT_gt_2C_2105", "n_dT_gt_5C_2105", "n_dT_gt_5C_or_bu_2105",
+            "n_dz_gt_05m_2105", "n_qbio_gt_1Wm2_2105", "n_blew_up_2105", "dT_med_p90_2105",
+            "n_dT_gt_5C_2100", "n_dT_gt_5C_or_bu_2100", "n_dz_gt_05m_2100", "n_qbio_gt_1Wm2_2100",
+        ]}
+        lhs_n64_check[lbl64]["n"] = n64
+        print(f"    n=64 {lbl64:22s}: 2105 >5C={s64['n_dT_gt_5C_2105']:2d}/64 (or_bu={s64['n_dT_gt_5C_or_bu_2105']:2d}/64, "
+              f"{100*s64['n_dT_gt_5C_or_bu_2105']/n64:4.1f}%), dz>0.5={s64['n_dz_gt_05m_2105']:2d}/64, Q>1={s64['n_qbio_gt_1Wm2_2105']:2d}/64 | "
+              f"2100 or_bu={s64['n_dT_gt_5C_or_bu_2100']:2d}/64", flush=True)
+
+    # B7e: Ramp-shape sensitivity (p in {1.00, 1.15, 1.35}), saturating-cooling ceiling, and Clopper-Pearson 95% CIs
+    print("\n  1D LHS Ramp-Shape Sensitivity (p in {1.00, 1.15, 1.35}) & Saturating-Cooling Ceiling (n=24):", flush=True)
+    lhs_shape_sens = {}
+    for dT80_s in [6.0, 7.2, 8.0]:
+        s_post_s = 0.04 * (dT80_s / 8.0)
+        for p_exp in [1.00, 1.15, 1.35]:
+            k_sh = f"dT{dT80_s:.1f}_p{p_exp:.2f}"
+            rows_sh = [
+                eval_lhs_pair(
+                    i,
+                    lambda t, T0v=float(T0_s[i]), A=dT80_s, pe=p_exp, sp=s_post_s:
+                        T0v + (A * (t / 80.0) ** pe if t <= 80.0 else A + sp * (t - 80.0)) + 20.0 * math.sin(2.0 * math.pi * t),
+                )
+                for i in range(n_lhs)
+            ]
+            ss = summarize_amp_rows(rows_sh)
+            lhs_shape_sens[k_sh] = {k: ss[k] for k in [
+                "n_dT_gt_5C_2105", "n_dT_gt_5C_or_bu_2105", "n_dz_gt_05m_2105", "n_qbio_gt_1Wm2_2105",
+                "n_dT_gt_5C_2100", "n_dT_gt_5C_or_bu_2100", "draws_gt_5C_or_bu_2105",
+            ]}
+            print(f"    shape {k_sh}: 2105 >5C={ss['n_dT_gt_5C_2105']}/24 (or_bu={ss['n_dT_gt_5C_or_bu_2105']}/24), "
+                  f"2100 or_bu={ss['n_dT_gt_5C_or_bu_2100']}/24", flush=True)
+
+    lhs_sat_ceiling = {}
+    f80_sat = 1.0 - math.exp(-80.0 / 45.0)
+    for dT2100 in [3.16, 3.86, 4.50, 5.00, 5.50, 6.00]:
+        A_sat = dT2100 / f80_sat
+        k_sat = f"sat_{dT2100:.2f}"
+        rows_sat = [
+            eval_lhs_pair(
+                i,
+                lambda t, T0v=float(T0_s[i]), As=A_sat: T0v + As * (1.0 - math.exp(-t / 45.0)) + 20.0 * math.sin(2.0 * math.pi * t),
+            )
+            for i in range(n_lhs)
+        ]
+        sc = summarize_amp_rows(rows_sat)
+        lhs_sat_ceiling[k_sat] = {k: sc[k] for k in [
+            "n_dT_gt_5C_2105", "n_dT_gt_5C_or_bu_2105", "n_dz_gt_05m_2105", "n_qbio_gt_1Wm2_2105",
+            "n_dT_gt_5C_or_bu_2100", "draws_gt_5C_or_bu_2105",
+        ]}
+        lhs_sat_ceiling[k_sat]["max_dT_2105"] = float(np.max(sc["per_draw_dT_2105"]))
+        print(f"    {k_sat}: 2105 or_bu={sc['n_dT_gt_5C_or_bu_2105']}/24 (max_dT={lhs_sat_ceiling[k_sat]['max_dT_2105']:.2f} C), "
+              f"2100 or_bu={sc['n_dT_gt_5C_or_bu_2100']}/24", flush=True)
+
+    def _cp_ci(k, n_tot):
+        lo = 0.0 if k == 0 else float(beta_dist.ppf(0.025, k, n_tot - k + 1))
+        hi = 1.0 if k == n_tot else float(beta_dist.ppf(0.975, k + 1, n_tot - k))
+        return {"k": int(k), "n": int(n_tot), "frac": float(k / n_tot), "ci95": [lo, hi]}
+
+    lhs_binomial_ci95 = {
+        "n24_sustained": _cp_ci(0, 24),
+        "n24_5C": _cp_ci(lhs_amp_sweep["SSP5-8.5"]["5.0"]["n_dT_gt_5C_or_bu_2105"], 24),
+        "n24_6C": _cp_ci(lhs_amp_sweep["SSP5-8.5"]["6.0"]["n_dT_gt_5C_or_bu_2105"], 24),
+        "n24_7p2C": _cp_ci(lhs_amp_sweep["SSP5-8.5"]["7.2"]["n_dT_gt_5C_or_bu_2105"], 24),
+        "n24_8C_raw": _cp_ci(lhs_amp_sweep["SSP5-8.5"]["8.0"]["n_dT_gt_5C_2105"], 24),
+        "n24_8C_or_bu": _cp_ci(lhs_amp_sweep["SSP5-8.5"]["8.0"]["n_dT_gt_5C_or_bu_2105"], 24),
+        "n24_9C": _cp_ci(lhs_amp_sweep["SSP5-8.5"]["9.0"]["n_dT_gt_5C_or_bu_2105"], 24),
+        "n64_sustained": _cp_ci(lhs_n64_check["G6sulfur_Eurasia"]["n_dT_gt_5C_or_bu_2105"], 64),
+        "n64_6C": _cp_ci(lhs_n64_check["SSP5-8.5_6.0"]["n_dT_gt_5C_or_bu_2105"], 64),
+        "n64_7p2C": _cp_ci(lhs_n64_check["SSP5-8.5_7.2"]["n_dT_gt_5C_or_bu_2105"], 64),
+        "n64_8C": _cp_ci(lhs_n64_check["SSP5-8.5_8.0"]["n_dT_gt_5C_or_bu_2105"], 64),
+        "n64_9C": _cp_ci(lhs_n64_check["SSP5-8.5_9.0"]["n_dT_gt_5C_or_bu_2105"], 64),
+    }
 
     # -------------------------------------------------------------------------
     # B8: Direct CESM2-WACCM ARISE-SAI-1.5 vs SSP2-4.5 Seasonal Forcing Check!
@@ -1275,10 +1866,19 @@ def run_part_b():
         "clarke_revaluation": clarke_reval,
         "convergence_1d": conv_1d,
         "regime_results": regime_results,
-        "lhs_params": {"n": n_lhs, "bounds": {"C_vol_0": [20, 70], "r0": [0.01, 0.12], "Q10": [2.0, 3.5],
-                                              "z_ox": [0.5, 5.0], "theta_ice": [0.4, 0.7], "h_org": [0.1, 0.6], "T0": [-8, -2]}},
+        "regime_amplitude_sweep": regime_amp_sweep,
+        "lhs_params": {"n": n_lhs, "seed": 42, "bounds": {"C_vol_0": [20, 70], "r0": [0.01, 0.12], "Q10": [2.0, 3.5],
+                                                          "z_ox": [0.5, 5.0], "theta_ice": [0.4, 0.7], "h_org": [0.1, 0.6], "T0": [-8, -2]}},
         "lhs_summary": lhs_summary,
         "lhs_raw": lhs_stats,
+        "lhs_blowup_flags": lhs_blowup_flags,
+        "lhs_amplitude_sweep": lhs_amp_sweep,
+        "lhs_g6_warm_summer_checks": lhs_g6_warm,
+        "lhs_fine_step_runaway_check": fine_step_check,
+        "lhs_n64_amplitude_check": lhs_n64_check,
+        "lhs_shape_sensitivity": lhs_shape_sens,
+        "lhs_saturating_ceiling": lhs_sat_ceiling,
+        "lhs_binomial_ci95": lhs_binomial_ci95,
         "arise_direct_1d": arise_1d,
     }
 

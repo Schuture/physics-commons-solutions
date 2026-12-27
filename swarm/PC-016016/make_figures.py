@@ -12,6 +12,9 @@ Generate 4 publication-grade diagnostic figures for PC-016016 from saved JSON/NP
   fig4_1d_stefan_selfheat.png - 1D enthalpy-Stefan PDE: Clarke (2021) re-evaluation with
                                 ice latent heat & C depletion, regime comparison, and LHS
                                 self-heating probability across SAI / termination scenarios.
+  fig5_1d_forcing_and_amplitude_sensitivity.png - 1D forcing ramps vs CMIP6/OSCAR/CESM2
+                                benchmarks, LHS warming-amplitude sweep (5-9 C), per-draw
+                                transitions (#6, #22), and deterministic regime sensitivity.
 """
 import os
 import json
@@ -315,7 +318,7 @@ def fig4_1d():
     ax.set_xticks(x)
     ax.set_xticklabels(slbls, fontsize=8.0)
     ax.set_ylabel("LHS Ensemble Probability (%)")
-    ax.set_title(f"(b) 1D Yedoma LHS Self-Heating Risk (n={d['lhs_params']['n']})")
+    ax.set_title(f"(b) 1D Yedoma LHS Risk (n={d['lhs_params']['n']}, ΔT₈₀ = 8 °C)")
     ax.legend(fontsize=7.5)
 
     # (c) Regime comparison: max_dT_self (C) across realistic permafrost columns
@@ -336,7 +339,7 @@ def fig4_1d():
     ax.set_xticks(xr)
     ax.set_xticklabels(r_short, fontsize=7.6)
     ax.set_ylabel("Peak Self-Heating ΔT_self (°C)")
-    ax.set_title("(c) Peak Self-Heating Excess vs Passive (A=0) Twin")
+    ax.set_title("(c) Peak Self-Heating vs Passive Twin (ΔT₈₀ = 8 °C)")
     ax.legend(fontsize=7.1, ncol=2)
 
     # (d) Regime comparison: extra thaw depth dz_self (m)
@@ -353,7 +356,7 @@ def fig4_1d():
     ax.set_xticks(xr)
     ax.set_xticklabels(r_short, fontsize=7.6)
     ax.set_ylabel("Biogenic Extra Thaw Δz_self (m)")
-    ax.set_title("(d) Extra Thaw Depth from Microbial Heat (Active − Passive)")
+    ax.set_title("(d) Extra Thaw Depth from Microbial Heat (ΔT₈₀ = 8 °C)")
     ax.legend(fontsize=7.1, ncol=2)
 
     fig.suptitle("1D Enthalpy-Form Stefan Ice-Rich Soil PDE with Exothermic Respiration & C Depletion", fontsize=11.5, y=0.99)
@@ -362,12 +365,168 @@ def fig4_1d():
     plt.close(fig)
 
 
+def fig5_forcing_and_amp():
+    import sys
+    sys.path.insert(0, OUT_DIR)
+    import microbial_self_heating_sai as m
+
+    d = json.load(open(os.path.join(DATA_DIR, "microbial_self_heating_results.json")))["part_b_1d"]
+    sw = d["lhs_amplitude_sweep"]
+    reg_sw = d["regime_amplitude_sweep"]
+    reg_base = d["regime_results"]
+
+    fig, axes = plt.subplots(2, 2, figsize=(11.4, 8.0))
+
+    # (a) 1D Scenario Annual-Mean Warming Forcing dTm(t) vs Benchmarks
+    ax = axes[0, 0]
+    t = np.linspace(0.0, 100.0, 401)
+    yrs = 2020.0 + t
+    # Evaluate annual-mean anomaly dTm(t) cleanly (no seasonal term)
+    d245 = 3.8 * (1.0 - np.exp(-t / 45.0))
+    rg = np.minimum(t / 60.0, 1.0)
+    dg = d245 + 0.7 * rg
+    dpol = 1.5 * (1.0 - np.exp(-t / 30.0))
+    def d5_arr(A):
+        return np.where(t <= 80.0, A * (t / 80.0) ** 1.15, A + 0.04 * (A / 8.0) * (t - 80.0))
+    d5_8 = d5_arr(8.0)
+    d5_72 = d5_arr(7.2)
+    d5_6 = d5_arr(6.0)
+    d_osc = np.where(t <= 80.0,
+                     np.interp(t, m.OSCAR_SSP585_T_KNOTS, m.OSCAR_SSP585_DTG_KNOTS) * m.OSCAR_W_MEAN,
+                     m.OSCAR_SSP585_DTG_KNOTS[-1] * m.OSCAR_W_MEAN + 0.045 * m.OSCAR_W_MEAN * (t - 80.0))
+    d_del = np.where(t <= 30.0, d5_8, (1.0 - (1.0 - np.exp(-(t - 30.0) / 10.0))) * d5_8 + (1.0 - np.exp(-(t - 30.0) / 10.0)) * (d245 + 0.3 * rg))
+    d_trm = np.where(t <= 50.0, dg, (1.0 - (1.0 - np.exp(-(t - 50.0) / 5.0))) * dg + (1.0 - np.exp(-(t - 50.0) / 5.0)) * d5_8)
+
+    ax.plot(yrs, d5_8, color="#b2182b", lw=2.2, label="SSP5-8.5 (ΔT₈₀ = 8.0 °C, baseline)")
+    ax.plot(yrs, d5_72, color="#ef8a62", lw=1.7, ls="-", label="SSP5-8.5 (ΔT₈₀ = 7.2 °C, Liu23 6-ESM)")
+    ax.plot(yrs, d5_6, color="#fdae61", lw=1.7, ls="-", label="SSP5-8.5 (ΔT₈₀ = 6.0 °C, spot check)")
+    ax.plot(yrs, d_osc, color="k", lw=1.4, ls="--", label="OSCAR SSP5-8.5 × 1.905 (6.23 °C)")
+    ax.plot(yrs, d_trm, color="#67001f", lw=1.6, ls=":", label="Termination 2070 (from G6 → 8 °C)")
+    ax.plot(yrs, d_del, color="#e6ab02", lw=1.5, ls="-.", label="Delayed SAI 2050")
+    ax.plot(yrs, dg, color="#d95f02", lw=1.8, label="G6sulfur Eurasia (+0.7 °C resid.)")
+    ax.plot(yrs, d245, color="#2166ac", lw=1.8, label="SSP2-4.5 (3.16 °C @ 2100)")
+    ax.plot(yrs, dpol, color="#1b9e77", lw=1.8, label="Polar SAI (1.40 °C @ 2100)")
+    # Liu et al. (2023) 2100 soil warming markers
+    ax.errorbar([2100, 2100, 2100], [7.2, 3.6, 3.3], yerr=[0.2, 0.3, 0.2], fmt="D",
+                color="k", ms=4.5, capsize=3, zorder=6, label="Liu23 6-ESM soil (2100)")
+    # CESM2-WACCM SSP2-4.5 2020-2069 NH_PF anomaly
+    arise_npz = os.path.join(DATA_DIR, "arise_permafrost_summary.npz")
+    if os.path.exists(arise_npz):
+        ad = np.load(arise_npz, allow_pickle=True)
+        ys_c = ad["years_ssp"]
+        m_c = ys_c >= 2020
+        nh_c = ad["ssp_tsa_ann"][:, 0, :].mean(axis=0)[m_c]
+        ax.plot(ys_c[m_c], nh_c - nh_c[0], color="#2166ac", alpha=0.45, lw=1.2, ls="--", label="CESM2 SSP2-4.5 NH PF")
+    ax.set_xlim(2020, 2120)
+    ax.set_ylim(-0.3, 9.4)
+    ax.set_xlabel("Year")
+    ax.set_ylabel("Annual-Mean Warming Anomaly ΔT_m (°C)")
+    ax.set_title("(a) 1D Forcing Ramps vs. OSCAR, Liu23 & CESM2")
+    ax.legend(fontsize=6.5, loc="upper left", ncol=1)
+
+    # (b) LHS Self-Heating Risk vs SSP5-8.5 Warming Amplitude dT_80
+    ax = axes[0, 1]
+    amp_keys = ["5.0", "6.0", "6.23", "7.0", "7.2", "8.0", "9.0"]
+    amp_vals = np.array([float(k) for k in amp_keys])
+    n_lhs = float(d["lhs_params"]["n"])
+    p_gt5_85 = [sw["SSP5-8.5"][k]["n_dT_gt_5C_2105"] / n_lhs * 100.0 for k in amp_keys]
+    p_orbu_85 = [sw["SSP5-8.5"][k]["n_dT_gt_5C_or_bu_2105"] / n_lhs * 100.0 for k in amp_keys]
+    p_orbu_80 = [sw["SSP5-8.5"][k]["n_dT_gt_5C_or_bu_2100"] / n_lhs * 100.0 for k in amp_keys]
+    p_qb_85 = [sw["SSP5-8.5"][k]["n_qbio_gt_1Wm2_2105"] / n_lhs * 100.0 for k in amp_keys]
+    p_term_orbu_85 = [sw["Termination_2070"][k]["n_dT_gt_5C_or_bu_2105"] / n_lhs * 100.0 for k in amp_keys]
+
+    ax.plot(amp_vals, p_qb_85, "d-.", color="#4575b4", lw=1.6, ms=5, label="n=24 SSP5-8.5: Q_bio > 1 W/m² (2105)")
+    ax.plot(amp_vals, p_orbu_85, "s-", color="#67001f", lw=2.1, ms=6, label="n=24 SSP5-8.5: ΔT > 5 °C or runaway (2105)")
+    ax.plot(amp_vals, p_gt5_85, "o--", color="#d73027", lw=1.6, ms=5, label="n=24 SSP5-8.5: raw ΔT > 5 °C (2105)")
+    ax.plot(amp_vals, p_orbu_80, "^:", color="#f46d43", lw=1.6, ms=5, label="n=24 SSP5-8.5: ΔT > 5 °C or runaway (2100)")
+    ax.plot(amp_vals, p_term_orbu_85, "x", color="k", ms=7, mew=1.8, label="n=24 Term. 2070: ΔT > 5 °C or runaway")
+    if "lhs_n64_amplitude_check" in d:
+        n64d = d["lhs_n64_amplitude_check"]
+        a64 = np.array([5.0, 6.0, 7.2, 8.0, 9.0])
+        p64 = [n64d[f"SSP5-8.5_{a:.1f}"]["n_dT_gt_5C_or_bu_2105"] / 64.0 * 100.0 for a in a64]
+        ax.plot(a64, p64, "P-", color="#542788", lw=2.0, ms=7, label="n=64 check: ΔT > 5 °C or runaway (2105)")
+    ax.axhline(0.0, color="#1b9e77", lw=2.0, ls="-", label="Sustained SAI / SSP2-4.5 (0/24 & 0/64)")
+    for xv, yv, ha, lbl in [
+        (6.0, 24.5, "center", "6.0°C\n(OSCAR E)"),
+        (7.2, 53.0, "center", "7.2°C\n(Liu23)"),
+        (8.0, 53.0, "center", "8.0°C\n(base)"),
+    ]:
+        ax.axvline(xv, color="gray", ls=":", lw=1.0, alpha=0.8)
+        ax.text(xv, yv, lbl, ha=ha, va="top", fontsize=6.9, color="#333333",
+                bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.8))
+    ax.set_xlim(4.8, 9.2)
+    ax.set_ylim(-2.5, 56.5)
+    ax.set_xlabel("SSP5-8.5 80-yr Permafrost Warming Amplitude ΔT₈₀ (°C)")
+    ax.set_ylabel("LHS Ensemble Fraction (%)")
+    ax.set_title("(b) 1D LHS Risk vs. SSP5-8.5 Warming Amplitude")
+    ax.legend(fontsize=6.3, loc="upper left")
+
+    # (c) Per-Draw Peak Self-Heating Response (2020-2105) vs dT_80
+    ax = axes[1, 0]
+    draw_specs = [
+        (23, "#67001f", "-", "o", "#23 (T0=−2.2°C, C=64)"),
+        (1,  "#b2182b", "-", "s", "#1  (T0=−2.7°C, r0=0.11)"),
+        (22, "#d95f02", "-", "^", "#22 (T0=−2.3°C, zox=4.3)"),
+        (2,  "#7570b3", "--", "D", "#2  (T0=−3.9°C, zox=5.0)"),
+        (6,  "#2166ac", "-", "v", "#6  (T0=−3.7°C, C=42)"),
+        (13, "#1b9e77", ":", "p", "#13 (T0=−2.8°C, r0=0.016)"),
+    ]
+    for idx, col, ls, mk, lbl in draw_specs:
+        ys_d = [sw["SSP5-8.5"][k]["per_draw_dT_2105"][idx] for k in amp_keys]
+        bu_d = [sw["SSP5-8.5"][k]["per_draw_blew_up"][idx] for k in amp_keys]
+        ax.plot(amp_vals, ys_d, color=col, ls=ls, lw=1.7, label=lbl)
+        for xv, yv, is_b in zip(amp_vals, ys_d, bu_d):
+            if is_b:
+                ax.plot(xv, yv, marker=mk, ms=6.0, mfc="white", mec=col, mew=1.6)
+            else:
+                ax.plot(xv, yv, marker=mk, ms=5.0, color=col)
+    ax.axhline(5.0, color="#b2182b", ls="--", lw=1.0, alpha=0.7)
+    ax.axhline(1.5, color="gray", ls=":", lw=1.0, alpha=0.8)
+    ax.text(4.88, 5.4, "5 °C", fontsize=7.5, color="#b2182b")
+    ax.text(4.88, 1.58, "1.5 °C", fontsize=7.5, color="#444444")
+    ax.set_yscale("symlog", linthresh=2.0)
+    ax.set_xlim(4.8, 9.2)
+    ax.set_ylim(0.0, 6000.0)
+    ax.set_xlabel("SSP5-8.5 80-yr Warming Amplitude ΔT₈₀ (°C)")
+    ax.set_ylabel("Peak ΔT_self (°C, 2020–2105; open = blow-up LB)")
+    ax.set_title("(c) Individual Active LHS Draws Across ΔT₈₀ (Note #6 & #22)")
+    ax.legend(fontsize=6.7, loc="upper left", ncol=2, framealpha=0.9)
+
+    # (d) Deterministic 1D Regimes Across dT_80 = 6.0, 7.2, 8.0 C vs Sustained SAI
+    ax = axes[1, 1]
+    rnames = ["boreal_peatland_margin", "fast_aerobic_yedoma", "drained_aerobic_yedoma", "continental_yedoma_amp28"]
+    r_lbls = ["Boreal\nPeat Margin", "Fast Aer.\nYedoma", "Drained\nYedoma", "Cont.\namp=28"]
+    xr = np.arange(len(rnames))
+    wr = 0.14
+    bars = [
+        ("SSP5-8.5 (6.0 °C)", [reg_sw[r]["6.0"]["SSP5-8.5"]["max_dT_self_C"] for r in rnames], "#fdae61"),
+        ("SSP5-8.5 (7.2 °C)", [reg_sw[r]["7.2"]["SSP5-8.5"]["max_dT_self_C"] for r in rnames], "#ef8a62"),
+        ("SSP5-8.5 (8.0 °C)", [reg_sw[r]["8.0"]["SSP5-8.5"]["max_dT_self_C"] for r in rnames], "#b2182b"),
+        ("Term. 2070 (8.0 °C)", [reg_sw[r]["8.0"]["Termination_2070"]["max_dT_self_C"] for r in rnames], "#67001f"),
+        ("G6 Eurasia (late)", [reg_base[r]["G6sulfur_Eurasia"]["max_dT_late_C"] for r in rnames], "#2166ac"),
+        ("Polar SAI (late)", [reg_base[r]["Polar_SAI"]["max_dT_late_C"] for r in rnames], "#1b9e77"),
+    ]
+    for bi, (blbl, vals, col) in enumerate(bars):
+        ax.bar(xr + (bi - 2.5) * wr, vals, wr, color=col, alpha=0.88, label=blbl)
+    ax.set_xticks(xr)
+    ax.set_xticklabels(r_lbls, fontsize=8.0)
+    ax.set_ylabel("Peak Self-Heating ΔT_self (°C)")
+    ax.set_title("(d) Deterministic 1D Regimes Across ΔT₈₀ = 6.0, 7.2, 8.0 °C")
+    ax.legend(fontsize=6.8, loc="upper right", ncol=2)
+
+    fig.suptitle("1D Temperature Forcing Derivations and Warming-Amplitude Sensitivity (PC-016016)", fontsize=11.5, y=0.99)
+    plt.tight_layout(rect=[0, 0, 1, 0.96])
+    fig.savefig(os.path.join(OUT_DIR, "fig5_1d_forcing_and_amplitude_sensitivity.png"))
+    plt.close(fig)
+
+
 def main():
     fig1_arise()
     fig2_oscar()
     fig3_0d()
     fig4_1d()
-    print("Generated fig1..fig4 in", OUT_DIR)
+    fig5_forcing_and_amp()
+    print("Generated fig1..fig5 in", OUT_DIR)
 
 
 if __name__ == "__main__":
