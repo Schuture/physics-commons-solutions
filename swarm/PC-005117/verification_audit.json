@@ -1,0 +1,124 @@
+{
+  "imposed_rate_shift_decomposition": {
+    "Deng24_1e-6_5O": {
+      "dk_nondepleting": 4.84,
+      "dk_stoich_const_alpha": 4.7,
+      "dk_stoich_exact_drho": 4.36,
+      "shift_depletion_WmK": -0.14,
+      "shift_dilution_WmK": -0.33,
+      "max_rel_E_err": 3.3967391304347827e-16
+    },
+    "Du19_5e-6_5O": {
+      "dk_nondepleting": 27.52,
+      "dk_stoich_const_alpha": 26.46,
+      "dk_stoich_exact_drho": 25.05,
+      "shift_depletion_WmK": -1.06,
+      "shift_dilution_WmK": -1.41,
+      "max_rel_E_err": 3.487723214285714e-16
+    },
+    "H17_4e-5_2Si5O": {
+      "dk_nondepleting": 154.69,
+      "dk_stoich_const_alpha": 125.7,
+      "dk_stoich_exact_drho": 123.31,
+      "shift_depletion_WmK": -28.99,
+      "shift_dilution_WmK": -2.38,
+      "max_rel_E_err": 2.959280303030303e-16
+    },
+    "H17_4e-5_5Si3O": {
+      "dk_nondepleting": 126.63,
+      "dk_stoich_const_alpha": 94.56,
+      "dk_stoich_exact_drho": 91.35,
+      "shift_depletion_WmK": -32.07,
+      "shift_dilution_WmK": -3.21,
+      "max_rel_E_err": 3.487723214285714e-16
+    }
+  },
+  "extended_coupled_mc": {
+    "n_samples": 250,
+    "seed": 42,
+    "runtime_s": 297.9,
+    "nominal_check_dt20": {
+      "H17_S_dk": 15.42,
+      "H17_R_dk": 86.43,
+      "FP_f5_1Mg_5O_dk": 0.95
+    },
+    "H17_S_2Si_5O": {
+      "n_valid": 250,
+      "median": 14.14,
+      "p16": 0.0,
+      "p84": 100.39,
+      "p05": -1.64,
+      "p95": 114.88,
+      "frac_gt20": 0.364,
+      "frac_gt50": 0.344
+    },
+    "H17_S_frac_onset_ge34": 0.368,
+    "H17_R_8.5Si_3O": {
+      "n_valid": 250,
+      "median": 24.29,
+      "p16": 1.24,
+      "p84": 74.12,
+      "p05": -1.22,
+      "p95": 84.43,
+      "frac_gt20": 0.5,
+      "frac_gt50": 0.404
+    },
+    "H17_R_frac_onset_ge34": 0.5,
+    "FP_f5_1Mg_5O": {
+      "n_valid": 250,
+      "median": 0.87,
+      "p16": 0.69,
+      "p84": 1.12,
+      "p05": 0.54,
+      "p95": 1.31,
+      "frac_gt20": 0.0,
+      "frac_gt50": 0.0
+    }
+  },
+  "independent_seed_replication": {
+    "n_samples": 200,
+    "seed": 137,
+    "runtime_s": 322.8,
+    "H17_F": {
+      "n_valid": 200,
+      "median": 13.06,
+      "p16": 0.0,
+      "p84": 73.2,
+      "p05": -1.4,
+      "p95": 85.63,
+      "frac_gt20": 0.34,
+      "frac_gt50": 0.325
+    },
+    "W23_liqpyr": {
+      "n_valid": 200,
+      "median": 2.88,
+      "p16": 1.95,
+      "p84": 4.09,
+      "p05": 1.47,
+      "p95": 5.61,
+      "frac_gt20": 0.0,
+      "frac_gt50": 0.0
+    },
+    "FP_1Mg_5O": {
+      "n_valid": 200,
+      "median": 0.8,
+      "p16": 0.41,
+      "p84": 3.33,
+      "p05": -2.86,
+      "p95": 15.78,
+      "frac_gt20": 0.03,
+      "frac_gt50": 0.01
+    },
+    "W23_B1_1Mg_5O": {
+      "n_valid": 200,
+      "median": 0.92,
+      "p16": 0.68,
+      "p84": 1.14,
+      "p05": 0.56,
+      "p95": 1.39,
+      "frac_gt20": 0.0,
+      "frac_gt50": 0.0
+    }
+  },
+  "total_runtime_s": 661.7
+}

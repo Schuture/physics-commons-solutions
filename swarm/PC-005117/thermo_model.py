@@ -18,6 +18,7 @@ Also supports ideal solution (eps=0) and Ma (2001) logarithmic variant for
 sensitivity checks.
 """
 from __future__ import annotations
+import math
 import numpy as np
 from scipy.optimize import least_squares, brentq
 
@@ -49,12 +50,63 @@ ALPHA_SI_D15 = 0.86
 ALPHA_SIO2_H17 = 1.117
 ALPHA_MGO_REF = (M_MG * ALPHA_MG + M_O * ALPHA_O) / M_MGO     # 1.1121
 
+# Exact mass-fraction stoichiometry vectors [Mg, Si, O, Fe]
+V_SIO2 = np.array([0.0, M_SI / M_SIO2, 2.0 * M_O / M_SIO2, 0.0])
+V_MGO = np.array([M_MG / M_MGO, 0.0, M_O / M_MGO, 0.0])
+V_SI_ONLY = np.array([0.0, 1.0, 0.0, 0.0])
+V_MGSIO3 = np.array([M_MG / M_MGSIO3, M_SI / M_MGSIO3, 3.0 * M_O / M_MGSIO3, 0.0])
+
+
+def stoich_fp(y_feo: float) -> np.ndarray:
+    """Mass-fraction stoichiometry vector [Mg, Si, O, Fe] for (Mg_{1-y}Fe_y)O."""
+    m_fp = (1.0 - y_feo) * M_MG + y_feo * M_FE + M_O
+    return np.array([(1.0 - y_feo) * M_MG / m_fp, 0.0, M_O / m_fp, y_feo * M_FE / m_fp])
+
+
+def _wt_to_mol_fast(w_mg: float, w_si: float, w_o: float) -> tuple[float, float, float, float]:
+    """Fast scalar mass fractions -> mole fractions (x_Mg, x_Si, x_O, x_Fe)."""
+    w_fe = 1.0 - w_mg - w_si - w_o
+    n0 = (w_mg / M_MG) if w_mg > 0.0 else 0.0
+    n1 = (w_si / M_SI) if w_si > 0.0 else 0.0
+    n2 = (w_o / M_O) if w_o > 0.0 else 0.0
+    n3 = (w_fe / M_FE) if w_fe > 0.0 else 0.0
+    inv = 1.0 / (n0 + n1 + n2 + n3)
+    return n0 * inv, n1 * inv, n2 * inv, n3 * inv
+
+
+def _unpack_eps(eps: dict) -> tuple[float, float, float, float, float, float]:
+    """Unpack symmetric interaction matrix (e_mm, e_ms, e_mo, e_ss, e_os, e_oo)."""
+    e_mm = float(eps.get(("Mg", "Mg"), 0.0))
+    e_ms = float(eps.get(("Mg", "Si"), eps.get(("Si", "Mg"), 0.0)))
+    e_mo = float(eps.get(("Mg", "O"), eps.get(("O", "Mg"), 0.0)))
+    e_ss = float(eps.get(("Si", "Si"), 0.0))
+    e_os = float(eps.get(("O", "Si"), eps.get(("Si", "O"), 0.0)))
+    e_oo = float(eps.get(("O", "O"), 0.0))
+    return e_mm, e_ms, e_mo, e_ss, e_os, e_oo
+
+
+def _uiff_ln_gamma_fast(xmg: float, xsi: float, xo: float,
+                        e_mm: float, e_ms: float, e_mo: float,
+                        e_ss: float, e_os: float, e_oo: float,
+                        T: float, T_ref: float = T_REF,
+                        mode: str = "quadratic") -> tuple[float, float, float, float]:
+    """Fast scalar activity coefficients (ln_g_Mg, ln_g_Si, ln_g_O, ln_g_Fe)."""
+    if mode == "ideal":
+        return 0.0, 0.0, 0.0, 0.0
+    s = T_ref / T
+    smg = s * (e_mm * xmg + e_ms * xsi + e_mo * xo)
+    ssi = s * (e_ms * xmg + e_ss * xsi + e_os * xo)
+    so  = s * (e_mo * xmg + e_os * xsi + e_oo * xo)
+    if mode == "wagner":
+        return smg, ssi, so, 0.0
+    ln_g_fe = -0.5 * (xmg * smg + xsi * ssi + xo * so)
+    return ln_g_fe + smg, ln_g_fe + ssi, ln_g_fe + so, ln_g_fe
+
 
 def wt_to_mol(w_mg: float, w_si: float, w_o: float) -> np.ndarray:
     """Mass fractions (Mg, Si, O; Fe remainder) -> mole fractions [Mg, Si, O, Fe]."""
-    w_fe = 1.0 - w_mg - w_si - w_o
-    n = np.array([max(w_mg, 0.0)/M_MG, max(w_si, 0.0)/M_SI, max(w_o, 0.0)/M_O, max(w_fe, 0.0)/M_FE])
-    return n / n.sum()
+    x0, x1, x2, x3 = _wt_to_mol_fast(w_mg, w_si, w_o)
+    return np.array([x0, x1, x2, x3])
 
 
 def mol_to_wt(x_mg: float, x_si: float, x_o: float) -> np.ndarray:
@@ -85,29 +137,11 @@ def uiff_ln_gamma(x_mg: float, x_si: float, x_o: float, eps: dict, T: float,
     mode='ideal': all ln(gamma_i) = 0.
     mode='wagner': simple linear Wagner sum (dilute limit; violates Gibbs-Duhem at high x).
     """
-    if mode == "ideal":
-        return {"Mg": 0.0, "Si": 0.0, "O": 0.0, "Fe": 0.0}
-    s = T_ref / T
-    x = {"Mg": x_mg, "Si": x_si, "O": x_o}
-    sp = ("Mg", "Si", "O")
-
-    def e(i, j):
-        return s * eps.get((i, j), eps.get((j, i), 0.0))
-
-    if mode == "wagner":
-        return {
-            "Fe": 0.0,
-            **{i: sum(e(i, j) * x[j] for j in sp) for i in sp},
-        }
-    # Exact quadratic UIFF
-    ln_g_fe = 0.0
-    for i in sp:
-        for j in sp:
-            ln_g_fe -= 0.5 * e(i, j) * x[i] * x[j]
-    out = {"Fe": ln_g_fe}
-    for i in sp:
-        out[i] = ln_g_fe + sum(e(i, j) * x[j] for j in sp)
-    return out
+    e_mm, e_ms, e_mo, e_ss, e_os, e_oo = _unpack_eps(eps)
+    g_mg, g_si, g_o, g_fe = _uiff_ln_gamma_fast(
+        x_mg, x_si, x_o, e_mm, e_ms, e_mo, e_ss, e_os, e_oo, T, T_ref, mode
+    )
+    return {"Mg": g_mg, "Si": g_si, "O": g_o, "Fe": g_fe}
 
 
 # =====================================================================
@@ -324,37 +358,49 @@ def saturation_indices(w_mg: float, w_si: float, w_o: float, T: float,
     """
     if params is None:
         params = build_default_params()
-    n = wt_to_mol(w_mg, w_si, w_o)
-    xmg, xsi, xo, xfe = n
-    g = uiff_ln_gamma(xmg, xsi, xo, params["eps"], T, mode=params["act_mode"])
+    xmg, xsi, xo, xfe = _wt_to_mol_fast(w_mg, w_si, w_o)
+    e_mm, e_ms, e_mo, e_ss, e_os, e_oo = _unpack_eps(params["eps"])
+    g_mg, g_si, g_o, g_fe = _uiff_ln_gamma_fast(
+        xmg, xsi, xo, e_mm, e_ms, e_mo, e_ss, e_os, e_oo, T, T_REF, params["act_mode"]
+    )
     tiny = 1e-300
-    lna_mg = np.log(max(xmg, tiny)) + g["Mg"]
-    lna_si = np.log(max(xsi, tiny)) + g["Si"]
-    lna_o  = np.log(max(xo, tiny))  + g["O"]
-    lna_fe = np.log(max(xfe, tiny)) + g["Fe"]
+    lna_mg = math.log(xmg if xmg > tiny else tiny) + g_mg
+    lna_si = math.log(xsi if xsi > tiny else tiny) + g_si
+    lna_o  = math.log(xo  if xo  > tiny else tiny) + g_o
+    lna_fe = math.log(xfe if xfe > tiny else tiny) + g_fe
 
     # SiO2
-    lnS_sio2 = (lna_si + 2.0 * lna_o - ln_ksp_sio2(P, T, params)) if xsi > 0 and xo > 0 else -100.0
+    lnS_sio2 = (lna_si + 2.0 * lna_o - ln_ksp_sio2(P, T, params)) if xsi > 0.0 and xo > 0.0 else -100.0
 
     # Mg-oxide phase selected by params['mg_phase']
     mp = params["mg_phase"]
     y_fp = 0.0
+    ln_k_mgo_b1 = ln_ksp_mgo_b1(P, T, params)
+    ln_k_feo_b1 = ln_ksp_feo_b1(P, T, params)
     if mp == "b1":
-        lnS_mg = (lna_mg + lna_o - ln_ksp_mgo_b1(P, T, params)) if xmg > 0 and xo > 0 else -100.0
+        lnS_mg = (lna_mg + lna_o - ln_k_mgo_b1) if xmg > 0.0 and xo > 0.0 else -100.0
         mg_label = "MgO(B1)"
     elif mp == "liq_pyr":
-        lnS_mg = (lna_mg + lna_o - ln_ksp_mgo_liq_pyr(P, T, params)) if xmg > 0 and xo > 0 else -100.0
+        lnS_mg = (lna_mg + lna_o - ln_ksp_mgo_liq_pyr(P, T, params)) if xmg > 0.0 and xo > 0.0 else -100.0
         mg_label = "MgO(liq-pyr)"
     elif mp == "badro2016":
         # Badro 2016 Eq. 7: K_Mg = X_MgO^2 / X_MgO^M = X_Mg * X_O / X_MgO^M (ideal)
-        lnK_b = np.log(10.0) * (params["badro_a"] + params["badro_b"] / T) + np.log(params["badro_xMgO_M"])
-        lnS_mg = (np.log(max(xmg, tiny)) + np.log(max(xo, tiny)) - lnK_b) if xmg > 0 and xo > 0 else -100.0
+        lnK_b = math.log(10.0) * (params["badro_a"] + params["badro_b"] / T) + math.log(params["badro_xMgO_M"])
+        lnS_mg = (math.log(xmg if xmg > tiny else tiny) + math.log(xo if xo > tiny else tiny) - lnK_b) if xmg > 0.0 and xo > 0.0 else -100.0
         mg_label = "MgO(Badro16)"
     elif mp == "fp":
-        S_mg = np.exp(min(lna_mg + lna_o - ln_ksp_mgo_b1(P, T, params), 300.0)) if xmg > 0 and xo > 0 else 0.0
-        S_fe = np.exp(min(lna_fe + lna_o - ln_ksp_feo_b1(P, T, params), 300.0)) if xfe > 0 and xo > 0 else 0.0
+        if xmg > 0.0 and xo > 0.0:
+            arg_mg = lna_mg + lna_o - ln_k_mgo_b1
+            S_mg = math.exp(arg_mg if arg_mg < 300.0 else 300.0)
+        else:
+            S_mg = 0.0
+        if xfe > 0.0 and xo > 0.0:
+            arg_fe = lna_fe + lna_o - ln_k_feo_b1
+            S_fe = math.exp(arg_fe if arg_fe < 300.0 else 300.0)
+        else:
+            S_fe = 0.0
         S_fp, y_fp = fp_equilibrium_y(S_mg, S_fe, T, params["W_fp_kJ"])
-        lnS_mg = np.log(max(S_fp, tiny))
+        lnS_mg = math.log(S_fp if S_fp > tiny else tiny)
         mg_label = "(Mg,Fe)O(fp)"
     else:
         raise ValueError(mp)
@@ -366,13 +412,13 @@ def saturation_indices(w_mg: float, w_si: float, w_o: float, T: float,
     }
 
     # Optional MgSiO3 (bridgmanite / post-perovskite / molten MgSiO3 sensitivity check)
-    if params["dG_mgsio3_eV"] < 0.0 and xmg > 0 and xsi > 0 and xo > 0:
-        lnK_mgsio3 = ln_ksp_mgo_b1(P, T, params) + ln_ksp_sio2(P, T, params) + params["dG_mgsio3_eV"] / (KB_EV * T)
+    if params["dG_mgsio3_eV"] < 0.0 and xmg > 0.0 and xsi > 0.0 and xo > 0.0:
+        lnK_mgsio3 = ln_k_mgo_b1 + ln_ksp_sio2(P, T, params) + params["dG_mgsio3_eV"] / (KB_EV * T)
         out["MgSiO3"] = float(lna_mg + lna_si + 3.0 * lna_o - lnK_mgsio3)
 
     # Also pure B1 MgO and FeO diagnostics
-    out["lnS_MgO_B1"] = float((lna_mg + lna_o - ln_ksp_mgo_b1(P, T, params)) if xmg > 0 and xo > 0 else -100.0)
-    out["lnS_FeO_B1"] = float((lna_fe + lna_o - ln_ksp_feo_b1(P, T, params)) if xfe > 0 and xo > 0 else -100.0)
+    out["lnS_MgO_B1"] = float((lna_mg + lna_o - ln_k_mgo_b1) if xmg > 0.0 and xo > 0.0 else -100.0)
+    out["lnS_FeO_B1"] = float((lna_fe + lna_o - ln_k_feo_b1) if xfe > 0.0 and xo > 0.0 else -100.0)
     return out
 
 
@@ -447,42 +493,76 @@ def equilibrate_step(m_vec: np.ndarray, T: float, P: float, params: dict,
     ln_k_mgo_b1 = ln_ksp_mgo_b1(P, T, params) if mp == "fp" or mp == "b1" or use_mgsio3 else 0.0
     ln_k_mgo_lp = ln_ksp_mgo_liq_pyr(P, T, params) if mp == "liq_pyr" else 0.0
     ln_k_feo_b1 = ln_ksp_feo_b1(P, T, params) if mp == "fp" else 0.0
-    ln_k_badro = (np.log(10.0) * (params["badro_a"] + params["badro_b"] / T) + np.log(params["badro_xMgO_M"])) if mp == "badro2016" else 0.0
+    ln_k_badro = (math.log(10.0) * (params["badro_a"] + params["badro_b"] / T) + math.log(params["badro_xMgO_M"])) if mp == "badro2016" else 0.0
     ln_k_mgsio3 = (ln_k_mgo_b1 + ln_k_sio2 + params["dG_mgsio3_eV"] / (KB_EV * T)) if use_mgsio3 else 0.0
-    eps = params["eps"]
+    e_mm, e_ms, e_mo, e_ss, e_os, e_oo = _unpack_eps(params["eps"])
     act_mode = params["act_mode"]
     W_fp = params["W_fp_kJ"]
     tiny = 1e-300
+    s_T = T_REF / T
+    inv_M_MG = 1.0 / M_MG
+    inv_M_SI = 1.0 / M_SI
+    inv_M_O  = 1.0 / M_O
+    inv_M_FE = 1.0 / M_FE
 
-    def fast_sat(m_cur):
-        mt_ = m_cur[0] + m_cur[1] + m_cur[2] + m_cur[3]
-        w_ = m_cur / mt_
-        n_ = wt_to_mol(w_[0], w_[1], w_[2])
-        xmg, xsi, xo, xfe = n_[0], n_[1], n_[2], n_[3]
-        g = uiff_ln_gamma(xmg, xsi, xo, eps, T, mode=act_mode)
-        lna_mg = np.log(xmg if xmg > tiny else tiny) + g["Mg"]
-        lna_si = np.log(xsi if xsi > tiny else tiny) + g["Si"]
-        lna_o  = np.log(xo  if xo  > tiny else tiny) + g["O"]
-        lna_fe = np.log(xfe if xfe > tiny else tiny) + g["Fe"]
+    def fast_sat_4(m0, m1, m2, m3):
+        n0 = (m0 * inv_M_MG) if m0 > 0.0 else 0.0
+        n1 = (m1 * inv_M_SI) if m1 > 0.0 else 0.0
+        n2 = (m2 * inv_M_O)  if m2 > 0.0 else 0.0
+        n3 = (m3 * inv_M_FE) if m3 > 0.0 else 0.0
+        inv_n = 1.0 / (n0 + n1 + n2 + n3)
+        xmg = n0 * inv_n
+        xsi = n1 * inv_n
+        xo  = n2 * inv_n
+        xfe = n3 * inv_n
+        if act_mode == "ideal":
+            g_mg = g_si = g_o = g_fe = 0.0
+        else:
+            smg = s_T * (e_mm * xmg + e_ms * xsi + e_mo * xo)
+            ssi = s_T * (e_ms * xmg + e_ss * xsi + e_os * xo)
+            so  = s_T * (e_mo * xmg + e_os * xsi + e_oo * xo)
+            if act_mode == "wagner":
+                g_fe = 0.0; g_mg = smg; g_si = ssi; g_o = so
+            else:
+                g_fe = -0.5 * (xmg * smg + xsi * ssi + xo * so)
+                g_mg = g_fe + smg; g_si = g_fe + ssi; g_o = g_fe + so
+        lna_mg = math.log(xmg if xmg > tiny else tiny) + g_mg
+        lna_si = math.log(xsi if xsi > tiny else tiny) + g_si
+        lna_o  = math.log(xo  if xo  > tiny else tiny) + g_o
+        lna_fe = math.log(xfe if xfe > tiny else tiny) + g_fe
         s_sio2 = (lna_si + 2.0 * lna_o - ln_k_sio2) if (xsi > 0.0 and xo > 0.0) else -100.0
         y_f = 0.0
         if mp == "fp":
-            S_mg = np.exp(min(lna_mg + lna_o - ln_k_mgo_b1, 300.0)) if (xmg > 0.0 and xo > 0.0) else 0.0
-            S_fe = np.exp(min(lna_fe + lna_o - ln_k_feo_b1, 300.0)) if (xfe > 0.0 and xo > 0.0) else 0.0
-            S_fp, y_f = fp_equilibrium_y(S_mg, S_fe, T, W_fp)
-            s_mg = np.log(S_fp if S_fp > tiny else tiny)
+            if xmg > 0.0 and xo > 0.0:
+                amg = lna_mg + lna_o - ln_k_mgo_b1
+                S_mg = math.exp(amg if amg < 300.0 else 300.0)
+            else:
+                S_mg = 0.0
+            if xfe > 0.0 and xo > 0.0:
+                afe = lna_fe + lna_o - ln_k_feo_b1
+                S_fe = math.exp(afe if afe < 300.0 else 300.0)
+            else:
+                S_fe = 0.0
+            if W_fp == 0.0 or S_mg <= 0.0 or S_fe <= 0.0:
+                S_fp = S_mg + S_fe
+                y_f = (S_fe / S_fp) if S_fp > 0.0 else 0.0
+            else:
+                S_fp, y_f = fp_equilibrium_y(S_mg, S_fe, T, W_fp)
+            s_mg = math.log(S_fp if S_fp > tiny else tiny)
         elif mp == "b1":
             s_mg = (lna_mg + lna_o - ln_k_mgo_b1) if (xmg > 0.0 and xo > 0.0) else -100.0
         elif mp == "liq_pyr":
             s_mg = (lna_mg + lna_o - ln_k_mgo_lp) if (xmg > 0.0 and xo > 0.0) else -100.0
         else:
-            s_mg = (np.log(xmg if xmg > tiny else tiny) + np.log(xo if xo > tiny else tiny) - ln_k_badro) if (xmg > 0.0 and xo > 0.0) else -100.0
+            s_mg = (math.log(xmg if xmg > tiny else tiny) + math.log(xo if xo > tiny else tiny) - ln_k_badro) if (xmg > 0.0 and xo > 0.0) else -100.0
         s_ms = (lna_mg + lna_si + 3.0 * lna_o - ln_k_mgsio3) if (use_mgsio3 and xmg > 0.0 and xsi > 0.0 and xo > 0.0) else -100.0
         return s_sio2, s_mg, s_ms, y_f
 
+    m0, m1, m2, m3 = float(m[0]), float(m[1]), float(m[2]), float(m[3])
+
     # Iterative damped relaxation (handles single-phase, sequential, AND cotectic!)
     for it in range(max_iter):
-        s_sio2, s_mg, s_ms, y_f = fast_sat(m)
+        s_sio2, s_mg, s_ms, y_f = fast_sat_4(m0, m1, m2, m3)
         if use_mgsio3:
             if s_sio2 >= s_mg and s_sio2 >= s_ms:
                 top_key, f0 = "SiO2", s_sio2
@@ -511,25 +591,52 @@ def equilibrate_step(m_vec: np.ndarray, T: float, P: float, params: dict,
             v = mg_stoich(y_fp_last)
             idx_ph = 1
 
-        dm_lim = max_dm(m, v)
+        v0, v1, v2, v3 = float(v[0]), float(v[1]), float(v[2]), float(v[3])
+        lim = math.inf
+        if v0 > 0.0:
+            r0 = m0 / v0
+            if r0 < lim: lim = r0
+        if v1 > 0.0:
+            r1 = m1 / v1
+            if r1 < lim: lim = r1
+        if v2 > 0.0:
+            r2 = m2 / v2
+            if r2 < lim: lim = r2
+        if v3 > 0.0:
+            r3 = m3 / v3
+            if r3 < lim: lim = r3
+        dm_lim = lim * (1.0 - 1e-10) if lim > 0.0 else 0.0
         if dm_lim <= 1e-15 * m0_tot:
             break
 
         def f_step(dm):
-            return fast_sat(m - dm * v)[idx_ph]
+            return fast_sat_4(m0 - dm * v0, m1 - dm * v1, m2 - dm * v2, m3 - dm * v3)[idx_ph]
 
-        # Binary search if f(dm_lim) < 0, else cap
-        f_hi = f_step(dm_lim)
-        if f_hi >= 0.0:
-            dm_eq = dm_lim
+        # Tight upper bracket probe (saves ~10 Brent iterations during small cooling steps)
+        dm_probe = dm_lim
+        if dm_lim > 2e-3 * m0_tot:
+            p1 = 2e-3 * m0_tot
+            if f_step(p1) < 0.0:
+                dm_probe = p1
+        if dm_probe == dm_lim:
+            f_hi = f_step(dm_lim)
+            if f_hi >= 0.0:
+                dm_eq = dm_lim
+            else:
+                dm_eq = brentq(f_step, 0.0, dm_lim, xtol=1e-11 * max(m0_tot, 1.0), rtol=1e-9)
         else:
-            dm_eq = brentq(f_step, 0.0, dm_lim, xtol=1e-11 * max(m0_tot, 1.0), rtol=1e-9)
+            dm_eq = brentq(f_step, 0.0, dm_probe, xtol=1e-11 * max(m0_tot, 1.0), rtol=1e-9)
 
         # Damp slightly if >1 phase supersaturated to follow exact equilibrium cotectic path
         damp = 0.75 if n_sup > 1 and it < max_iter - 5 else 1.0
         dm_use = damp * dm_eq
-        m = m - dm_use * v
+        m0 -= dm_use * v0
+        m1 -= dm_use * v1
+        m2 -= dm_use * v2
+        m3 -= dm_use * v3
         dm_phases[top_key] += dm_use
+
+    m = np.array([m0, m1, m2, m3], dtype=float)
 
     # Compute exact residual-metal density anomaly d_rho / rho = -sum_{Mg,Si,O} alpha_i * (c_i_new - c_i_old)
     w_old = m_vec / m_vec.sum()
