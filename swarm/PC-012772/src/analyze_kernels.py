@@ -22,6 +22,41 @@ def read_csv_dict(path):
     return {k: np.asarray(v) for k, v in cols.items()}
 
 
+J_CDF_P = np.array([
+    0.01, 0.02, 0.03, 0.05, 0.075, 0.10, 0.15, 0.20, 0.25, 0.30,
+    0.40, 0.50, 0.60, 0.70, 0.80, 0.85, 0.90, 0.95, 0.98, 0.99, 1.00
+])
+
+
+def fit_beta_low(j_vals, p_tail=0.10, min_k=15):
+    """Truncated MLE for small-j tail F(j) = F(j_cut) * (j / j_cut)^beta on lowest p_tail fraction.
+    Returns (beta_hat, se, j_cut, ks_p)."""
+    jv = np.sort(j_vals[(j_vals > 0.0) & (j_vals <= 1.0)])
+    n = len(jv)
+    if n < 20:
+        return np.nan, np.nan, np.nan, np.nan
+    k = min(n - 1, max(min_k, int(round(p_tail * n))))
+    jcut = float(jv[k])
+    tail = np.clip(jv[:k], 1e-15, jcut)
+    s = float(np.sum(np.log(jcut / tail)))
+    if s <= 0.0:
+        return np.nan, np.nan, jcut, np.nan
+    beta = k / s
+    se = beta / np.sqrt(k)
+    ks = kstest(tail / jcut, lambda x: np.clip(x, 0.0, 1.0) ** beta)
+    return float(beta), float(se), jcut, float(ks.pvalue)
+
+
+def empirical_j_summary(j_vals):
+    """Compute dense empirical j quantile grid and local small-j tail exponent."""
+    jv = np.sort(np.clip(j_vals[(j_vals > 0.0) & (j_vals <= 1.0)], 1e-12, 1.0))
+    if len(jv) < 10:
+        return [], np.nan, np.nan, np.nan, np.nan
+    jq = np.maximum.accumulate(np.clip(np.quantile(jv, J_CDF_P), 1e-12, 1.0))
+    b_lo, b_lo_se, j_cut, b_ks_p = fit_beta_low(jv, p_tail=0.10, min_k=15)
+    return [float(x) for x in jq], b_lo, b_lo_se, j_cut, b_ks_p
+
+
 def fit_gamma_mle(j_vals):
     """MLE for P(j) = gamma * j^(gamma-1) on (0, 1]. Returns (gamma_hat, se, ks_D, ks_p)."""
     jv = j_vals[(j_vals > 0.0) & (j_vals <= 1.0)]
@@ -119,15 +154,20 @@ def analyze_suite1_file(path, q, mu3, yt_lo=None, yt_hi=None):
         K_cap1000 = float(np.mean((er_pos ** (16.0 / 9.0)) * (er_pos <= 1000.0))) if len(er_pos) > 0 else np.nan
         K_cap100_se = bootstrap_se(er_pos, lambda a: np.mean((a ** (16.0 / 9.0)) * (a <= 100.0)), n_boot=200) if len(er_pos) >= 10 else np.nan
 
-        # Also per-ejection-channel (j_gamma, median E_ratio, mean (E_ratio)^(16/9) for r<=100)
+        # Also per-ejection-channel (j_gamma, empirical j_cdf, beta_low, median E_ratio, K_cap100)
+        j_cdf_vals, beta_low, beta_low_se, beta_low_jcut, beta_low_ks_p = empirical_j_summary(jf)
         chan = {}
         for k_ej in (0, 1, 2):
             mk = ej == k_ej
             nk = int(mk.sum())
+            # For exact q=1 symmetry, pool channels 0 and 1 for empirical j CDF / beta_low
+            mk_sym = ((ej == 0) | (ej == 1)) if (abs(q - 1.0) < 1e-6 and k_ej in (0, 1)) else mk
             if nk >= 10:
                 gk, gsek, _, _ = fit_gamma_mle(jf[mk])
                 erk = er[mk]
                 erk_p = erk[erk > 0]
+                jq_c, bl_c, bl_se_c, bl_jc_c, bl_kp_c = empirical_j_summary(jf[mk_sym]) if int(mk_sym.sum()) >= 20 else (j_cdf_vals, beta_low, beta_low_se, beta_low_jcut, beta_low_ks_p)
+                er19_c = [float(x) for x in np.quantile(erk_p, np.linspace(0.025, 0.975, 19))] if len(erk_p) >= 20 else []
                 chan[str(k_ej)] = {
                     "n": nk,
                     "p": float(nk / n_esc),
@@ -139,6 +179,11 @@ def analyze_suite1_file(path, q, mu3, yt_lo=None, yt_hi=None):
                     "q75_E_ratio": float(np.percentile(erk_p, 75)) if len(erk_p) > 0 else np.nan,
                     "K_cap100": float(np.mean((erk_p ** (16.0 / 9.0)) * (erk_p <= 100.0))) if len(erk_p) > 0 else np.nan,
                     "K_uncap": float(np.mean(erk_p ** (16.0 / 9.0))) if len(erk_p) > 0 else np.nan,
+                    "j_cdf_vals": jq_c,
+                    "beta_low": bl_c,
+                    "beta_low_se": bl_se_c,
+                    "beta_low_ks_p": bl_kp_c,
+                    "er_quantiles_19": er19_c,
                 }
             else:
                 chan[str(k_ej)] = {"n": nk, "p": float(nk / n_esc)}
@@ -159,6 +204,8 @@ def analyze_suite1_file(path, q, mu3, yt_lo=None, yt_hi=None):
         chan = {}
         f_close_1e4 = f_close_1e5 = med_dE_post = p95_dE_post = np.nan
         j_quantiles = er_quantiles = []
+        j_cdf_vals = []
+        beta_low = beta_low_se = beta_low_jcut = beta_low_ks_p = np.nan
 
     return {
         "q": q, "mu3": mu3, "n_tot": n_tot,
@@ -178,6 +225,10 @@ def analyze_suite1_file(path, q, mu3, yt_lo=None, yt_hi=None):
         "f_close_1e4": f_close_1e4, "f_close_1e5": f_close_1e5,
         "med_dE_post": med_dE_post, "p95_dE_post": p95_dE_post,
         "j_quantiles": j_quantiles, "er_quantiles": er_quantiles,
+        "j_cdf_p": [float(x) for x in J_CDF_P],
+        "j_cdf_vals": j_cdf_vals,
+        "beta_low": beta_low, "beta_low_se": beta_low_se,
+        "beta_low_jcut": beta_low_jcut, "beta_low_ks_p": beta_low_ks_p,
         "channels": chan,
     }
 
@@ -280,7 +331,7 @@ def main():
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--s1-dir", required=True)
-    ap.add_argument("--s2-dir", required=True)
+    ap.add_argument("--s2-dir", default=None)
     ap.add_argument("--out-dir", required=True)
     args = ap.parse_args()
     os.makedirs(args.out_dir, exist_ok=True)
@@ -311,6 +362,7 @@ def main():
         "yt_bin", "q", "mu3", "n_tot", "n_esc", "f_esc", "f_triple", "f_badE", "f_nobin",
         "p_ej0", "p_ej0_se", "p_ej1", "p_ej1_se", "p_ej2", "p_ej2_se", "lambda_fit",
         "P_pert", "P_pert_se", "gamma", "gamma_se", "ks_D_j", "ks_p_j",
+        "beta_low", "beta_low_se", "beta_low_ks_p",
         "f_hard", "alpha_fit", "alpha_se", "K_uncap", "K_cap10", "K_cap100", "K_cap100_se",
         "K_cap1000", "f_close_1e4", "f_close_1e5", "med_dE_post", "p95_dE_post",
     ]
@@ -320,25 +372,26 @@ def main():
         w.writerows(s1_rows)
 
     s2_rows = []
-    for p in sorted(glob.glob(os.path.join(args.s2_dir, "s2_q*_mu*_j*_v*.csv"))):
-        m = re.search(r"s2_q([0-9eE.+-]+)_mu([0-9eE.+-]+)_j([0-9eE.+-]+)_v([0-9eE.+-]+)_rp([0-9eE.+-]+)_([0-9eE.+-]+)_m([01])\.csv$", os.path.basename(p))
-        if not m:
-            continue
-        q, mu3, j0, v_inf = float(m.group(1)), float(m.group(2)), float(m.group(3)), float(m.group(4))
-        rp_min, rp_max, rp_mode = float(m.group(5)), float(m.group(6)), int(m.group(7))
-        rec = analyze_suite2_file(p, q, mu3, j0, v_inf, rp_min, rp_max, rp_mode)
-        if rec:
-            s2_rows.append(rec)
+    if args.s2_dir:
+        for p in sorted(glob.glob(os.path.join(args.s2_dir, "s2_q*_mu*_j*_v*.csv"))):
+            m = re.search(r"s2_q([0-9eE.+-]+)_mu([0-9eE.+-]+)_j([0-9eE.+-]+)_v([0-9eE.+-]+)_rp([0-9eE.+-]+)_([0-9eE.+-]+)_m([01])\.csv$", os.path.basename(p))
+            if not m:
+                continue
+            q, mu3, j0, v_inf = float(m.group(1)), float(m.group(2)), float(m.group(3)), float(m.group(4))
+            rp_min, rp_max, rp_mode = float(m.group(5)), float(m.group(6)), int(m.group(7))
+            rec = analyze_suite2_file(p, q, mu3, j0, v_inf, rp_min, rp_max, rp_mode)
+            if rec:
+                s2_rows.append(rec)
 
-    s2_rows.sort(key=lambda r: (r["j0"], r["v_inf"], r["q"], r["mu3"]))
-    with open(os.path.join(args.out_dir, "kernels_suite2.json"), "w") as f:
-        json.dump(s2_rows, f, indent=2)
-    if s2_rows:
-        s2_fields = list(s2_rows[0].keys())
-        with open(os.path.join(args.out_dir, "kernels_suite2.csv"), "w", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=s2_fields)
-            w.writeheader()
-            w.writerows(s2_rows)
+        s2_rows.sort(key=lambda r: (r["j0"], r["v_inf"], r["q"], r["mu3"]))
+        with open(os.path.join(args.out_dir, "kernels_suite2.json"), "w") as f:
+            json.dump(s2_rows, f, indent=2)
+        if s2_rows:
+            s2_fields = list(s2_rows[0].keys())
+            with open(os.path.join(args.out_dir, "kernels_suite2.csv"), "w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=s2_fields)
+                w.writeheader()
+                w.writerows(s2_rows)
     print(f"Wrote {len(s1_rows)} Suite-1 rows and {len(s2_rows)} Suite-2 rows to {args.out_dir}")
 
 

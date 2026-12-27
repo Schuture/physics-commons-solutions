@@ -67,5 +67,42 @@
       "K_2404_eq81_typo_m25_9": 0.11913288051229211,
       "K_with_Emin_cap_f1_m1": 1.054114130357776
     }
-  ]
+  ],
+  "clamped_fractions_z0": {
+    "ln_sig0.6_f0.1": {
+      "empirical_clamped_any": 1.207867975254181e-07,
+      "empirical_clamped_q": 1.2078679752022129e-07,
+      "empirical_clamped_mu_lo": 0.0,
+      "empirical_clamped_mu_hi": 5.196768123677118e-18,
+      "powerlaw_clamped_any": 7.444275692629234e-08
+    },
+    "ln_sig1.5_f0.1": {
+      "empirical_clamped_any": 0.10358560535047642,
+      "empirical_clamped_q": 0.06800198415564457,
+      "empirical_clamped_mu_lo": 0.044278121384457206,
+      "empirical_clamped_mu_hi": 6.7667539352400115e-06,
+      "powerlaw_clamped_any": 0.09771824727181194
+    },
+    "ln_sig2.0_f0.1": {
+      "empirical_clamped_any": 0.39877878472882283,
+      "empirical_clamped_q": 0.21292910237834375,
+      "empirical_clamped_mu_lo": 0.264396736422981,
+      "empirical_clamped_mu_hi": 2.161334897277923e-05,
+      "powerlaw_clamped_any": 0.39549195253793284
+    },
+    "ln_sig2.0_f0.0123": {
+      "empirical_clamped_any": 0.41929910370064494,
+      "empirical_clamped_q": 0.19312201734204656,
+      "empirical_clamped_mu_lo": 0.28913170652967457,
+      "empirical_clamped_mu_hi": 5.2103996383587364e-05,
+      "powerlaw_clamped_any": 0.3706992035511769
+    },
+    "pl_m0.5_f0.1": {
+      "empirical_clamped_any": 0.07603880924862502,
+      "empirical_clamped_q": 0.07595495285242773,
+      "empirical_clamped_mu_lo": 0.0009531764431686926,
+      "empirical_clamped_mu_hi": 4.518620919342475e-06,
+      "powerlaw_clamped_any": 0.06133378312442113
+    }
+  }
 }

@@ -2,14 +2,14 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-TMP="${1:-$ROOT/../../.tmp/pc012772}"
+TMP="${1:-$ROOT/.tmp_sim}"
 BIN="$ROOT/pbh_3body"
 S1="$TMP/raw_s1"
 S2="$TMP/raw_s2"
 CONV="$TMP/conv"
 mkdir -p "$S1" "$S2" "$CONV" "$ROOT/data"
 
-export OMP_NUM_THREADS=3
+export OMP_NUM_THREADS="${OMP_NUM_THREADS:-2}"
 
 # Build if missing or older than source
 if [[ ! -x "$BIN" || "$ROOT/src/pbh_3body.cpp" -nt "$BIN" ]]; then
