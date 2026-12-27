@@ -1,9 +1,9 @@
 """Master reproduction script for PC-006586.
 
 Run with:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 python3 submission/PC-006586/run_all.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 python3 run_all.py
 
-Produces structured JSON + CSV files in submission/PC-006586/data/ and prints all
+Produces structured JSON + CSV files in data/ and prints all
 verification checks, convergence tables, and main physics results.
 """
 
@@ -154,14 +154,22 @@ def main():
     sp_e = eta_res["spectra"]
     with open(os.path.join(data_dir, "spectrum_Deta.csv"), "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["M_Deta_GeV", "dB_dM_S", "dB_dM_P_DstarTail", "dB_dM_D_D2Tail"])
-        for row in zip(sp_e["M_Deta_GeV"], sp_e["dB_dM_Deta_S"], sp_e["dB_dM_Deta_P_DstarTail"], sp_e["dB_dM_Deta_D_D2Tail"]):
+        w.writerow(["M_Deta_GeV", "dB_dM_S", "dB_dM_P_DstarTail_q035", "dB_dM_P_DstarTail_q050",
+                    "dB_dM_P_1m_coh_q035", "dB_dM_D_D2Tail_q035"])
+        for row in zip(sp_e["M_Deta_GeV"], sp_e["dB_dM_Deta_S"], sp_e["dB_dM_Deta_P_DstarTail_q035"],
+                       sp_e["dB_dM_Deta_P_DstarTail_q050"], sp_e["dB_dM_Deta_P_1m_coh_q035"],
+                       sp_e["dB_dM_Deta_D_D2Tail_q035"]):
             w.writerow([f"{x:.6e}" for x in row])
 
     with open(os.path.join(data_dir, "spectrum_Dsteta.csv"), "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["M_Dsteta_GeV", "dB_dM_S_HQSS", "dB_dM_S_1mQ", "dB_dM_P_DDstTail", "dB_dM_D_D2Tail"])
-        for row in zip(sp_e["M_Dsteta_GeV"], sp_e["dB_dM_Dsteta_S"], sp_e["dB_dM_Dsteta_S_1m"], sp_e["dB_dM_Dsteta_P_DDstTail"], sp_e["dB_dM_Dsteta_D_D2Tail"]):
+        w.writerow(["M_Dsteta_GeV", "dB_dM_S_HQSS", "dB_dM_S_1mQ", "dB_dM_P_0m_D0Tail_q035",
+                    "dB_dM_P_1m_DstarTail_q035", "dB_dM_P_1m_coh_q035",
+                    "dB_dM_P_DDstTail_q050", "dB_dM_D_D2Tail_q035"])
+        for row in zip(sp_e["M_Dsteta_GeV"], sp_e["dB_dM_Dsteta_S"], sp_e["dB_dM_Dsteta_S_1m"],
+                       sp_e["dB_dM_Dsteta_P_0m_D0Tail_q035"], sp_e["dB_dM_Dsteta_P_1m_DstarTail_q035"],
+                       sp_e["dB_dM_Dsteta_P_1m_coh_q035"], sp_e["dB_dM_Dsteta_P_DDstTail_q050"],
+                       sp_e["dB_dM_Dsteta_D_D2Tail_q035"]):
             w.writerow([f"{x:.6e}" for x in row])
 
     sp_p = pipi_res["spectra"]
@@ -184,11 +192,14 @@ def main():
     print(f"  5-body massless PS check rel_err = {pipi_res['phase_space_check']['rel_err']:.2e}")
     print(f"  Narrow-width limit checks = {pipi_res['narrow_width_limit_check']}")
     print(f"  HQ limit 3:1:2 check = {pipi_res['HQ_limit_312_check']}")
-    print(f"  Part B B+->D0eta total   = ({eta_res['Totals']['BF_BP_Deta_total']*1e4:.2f} +- {eta_res['Totals']['err_BP_Deta_total']*1e4:.2f})e-4")
-    print(f"  Part B B+->D*0eta total  = ({eta_res['Totals']['BF_BP_Dsteta_total']*1e4:.2f} +- {eta_res['Totals']['err_BP_Dsteta_total']*1e4:.2f})e-4")
+    print(f"  Part B B+->D0eta total   = ({eta_res['Totals']['BF_BP_Deta_total']*1e4:.2f} +- {eta_res['Totals']['err_BP_Deta_total']*1e4:.2f})e-4  [by q0: "
+          + ", ".join(f"{k}={v['BF_BP_Deta']*1e4:.2f}+-{v['err_BP_Deta']*1e4:.2f}" for k, v in eta_res['Totals']['by_q0'].items()) + "]")
+    print(f"  Part B B+->D*0eta total  = ({eta_res['Totals']['BF_BP_Dsteta_total']*1e4:.2f} +- {eta_res['Totals']['err_BP_Dsteta_total']*1e4:.2f})e-4  [by q0: "
+          + ", ".join(f"{k}={v['BF_BP_Dsteta']*1e4:.2f}+-{v['err_BP_Dsteta']*1e4:.2f}" for k, v in eta_res['Totals']['by_q0'].items()) + "]")
     print(f"  Part A narrow D*0pi+pi-  = ({pipi_res['narrow_BR_predictions']['BF_BP_narrow_Dstpipi_pm_pred']*100:.4f} +- {pipi_res['narrow_BR_predictions']['err_narrow_Dstpipi_pm_pred']*100:.4f})% vs Belle22 (0.070 +- 0.017)%")
-    print(f"  Part A updated f_pipi    = {pipi_res['updated_isospin_and_gap']['f_pipi_updated']:.3f} +- {pipi_res['updated_isospin_and_gap']['err_f_pipi_updated']:.3f}  (worst case: {pipi_res['updated_isospin_and_gap']['f_pipi_worst_case_range']})")
-    print(f"  Part A updated f_pipi*   = {pipi_res['updated_isospin_and_gap']['f_pipis_updated']:.3f} +- {pipi_res['updated_isospin_and_gap']['err_f_pipis_updated']:.3f}")
+    up = pipi_res['updated_isospin_and_gap']
+    t1s = up['tightening_1sigma_vs_2605']
+    print(f"  Part A updated f_pipi    = {up['f_pipi_updated']:.3f} +- {up['err_f_pipi_updated']:.3f} (B+: {t1s['BP_D']:.2f}x vs 1-sigma 0.433), B0 = {up['f_pipi_B0_updated']:.3f} +- {up['err_f_pipi_B0_updated']:.3f} ({t1s['B0_D']:.2f}x), f_pipi* = {up['f_pipis_updated']:.3f} +- {up['err_f_pipis_updated']:.3f} ({t1s['BP_Dst']:.2f}x)")
 
 
 if __name__ == "__main__":

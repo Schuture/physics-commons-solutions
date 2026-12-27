@@ -2,16 +2,23 @@
 
 Covers:
 1. Benchmark reproduction of B+ -> (D0 eta)_S l+ nu and (Ds- K+)_S l+ nu (arXiv:2605.03021).
-2. NEW: B+ -> (D*0 eta)_S l+ nu and (Ds*- K+)_S l+ nu via HQSS + J^P = 1+ coupled-channel
+2. B+ -> (D*0 eta)_S l+ nu and (Ds*- K+)_S l+ nu via HQSS + J^P = 1+ coupled-channel
    D*pi - D*eta - Ds*Kbar UChPT T-matrix (Du et al. 2017 [arXiv:1712.07957]), including
    exact HQSS vs O(1/m_{c,b}) BLR breaking check and cross-check vs Belle 2022 D_1'->D*pi.
-3. NEW: B+ -> (D0 eta)_P l+ nu and (D*0 eta)_P l+ nu:
-   - Parameter-free virtual D*(2010) tail in (D0 eta)_P and virtual D(1865)/D*(2010) tails
-     in (D*0 eta)_P, anchored to BLPR B->D(*) form factors & Gamma(D*+) with SU(3) + eta-eta' mixing.
-   - Higher vector resonances D_1*(2600) and D_1*(2760) anchored to the non-S-wave component
-     of the observed B+ -> Ds(*)- K+ l+ nu branching fractions via SU(3) + eta-eta' mixing.
-4. NEW: B+ -> (D0 eta)_D l+ nu and (D*0 eta)_D l+ nu via the subthreshold D_2*(2460) tail,
-   anchored to Belle 2022 / arXiv:2605.03021 B+ -> D_2*0 l+ nu and PDG Gamma(D_2*).
+3. Consistent, double-counting-free P-wave description of B+ -> (D0 eta)_P, (D*0 eta)_P,
+   (Ds- K+)_P, and (Ds*- K+)_P l+ nu for q0_BW in {0.25, 0.35, 0.50} GeV:
+   - Parameter-free virtual D*(2007) [J^P = 1-] tail in D0 eta / Ds- K+ / D*0 eta / Ds*- K+
+     and virtual D0(1865) [J^P = 0-, orthogonal to 1-] tail in D*0 eta / Ds*- K+, with
+     unified coupled-channel off-shell total widths (D pi, D* pi, D eta, D* eta, Ds K, Ds* K)
+     and SU(3) + eta-eta' mixing (phi_P = 39.3 +- 3.0 deg).
+   - Coherent J^P = 1- refit of virtual D*(2007) + higher vector D_1*(2600/2760) directly
+     against the observed B+ -> Ds(*)- K+ l+ nu rates (including S-wave, virtual D/D* tails,
+     and D_2*(2460) tail in Ds(*) K to eliminate double counting), profiling over the unknown
+     D_1* amplitude and relative phase, helicity alignment, SU(3)-breaking uncertainties, and
+     eta-eta' mixing, alongside an incoherent-refit + explicit interference-bound cross-check
+     and a correlated 2-channel (rho = -0.69) consistency check.
+4. D-wave B+ -> (D0 eta)_D, (D*0 eta)_D, (Ds- K+)_D, and (Ds*- K+)_D l+ nu via the subthreshold
+   D_2*(2460) tail, anchored consistently at each q0_BW to B+ -> D_2*0 (-> D- pi+) l+ nu.
 """
 
 import numpy as np
@@ -27,8 +34,6 @@ def kallen(x, y, z):
 
 def blaschke_1p(q2):
     """Blaschke product for subthreshold axial-vector B_c(1+) poles (for S-wave form factor)."""
-    qp2 = (C.M_BP + C.M_D0) ** 2
-    # Wait: arXiv:2605.03021 specifies q_+^2 = (M_B* + M_D)^2 and q_0^2 = 0
     qp2 = (C.M_BP + 0.045 + C.M_D0) ** 2
     val = 1.0
     for mp in C.M_BC_1P:
@@ -44,7 +49,7 @@ def z_var(q2, qp2, q02=0.0):
 
 
 def blatt_weisskopf_sq(p, p0, L):
-    """Blatt-Weisskopf ratio |F^(L)(p) / F^(L)(p0)|^2 with standard scale p0 = 0.5 GeV."""
+    """Blatt-Weisskopf ratio |F^(L)(p) / F^(L)(p0)|^2 with standard scale p0."""
     z = (p / p0) ** 2
     z0 = 1.0
     if L == 0:
@@ -57,7 +62,7 @@ def blatt_weisskopf_sq(p, p0, L):
 
 
 def blatt_weisskopf_abs(p, q0, L):
-    """Blatt-Weisskopf damping factor F^(L)(p, q0) = sqrt(D_L(q0)/D_L(p)) [normalized to 1 at p=0 for form factor]."""
+    """Blatt-Weisskopf damping factor F^(L)(p, q0) [normalized to 1 at p=0]."""
     z = (p / q0) ** 2
     if L == 0:
         return 1.0
@@ -69,19 +74,15 @@ def blatt_weisskopf_abs(p, q0, L):
 
 
 def eta_octet_to_phys_ratio_sq(phi_P_deg=C.PHI_P_DEG):
-    """Ratio |g_{D(*)D(*)eta} / g_{D(*)D(*)pi0}|^2 for c ubar / c dbar meson emitting eta vs pi0.
+    """Ratio |g_{D(*)D(*)eta} / g_{D(*)+ D(*) pi+}|^2 = cos^2(phi_P) / 2 in the quark-flavor basis.
 
-    In the quark-flavor basis:
-      |eta> = cos(phi_P) |(u ubar + d dbar)/sqrt(2)> - sin(phi_P) |s sbar>,
-      |pi0> = (u ubar - d dbar)/sqrt(2).
-    By OZI, a c qbar -> c qbar transition couples to q qbar, so:
-      |g(D0 -> D0 eta) / g(D0 -> D0 pi0)|^2 = cos^2(phi_P).
-      |g(D0 -> D0 eta) / g(D+ -> D0 pi+)|^2 = cos^2(phi_P) / 2.
-      |g(D0 -> D0 eta) / g(Ds+ -> D0 K+)|^2 = cos^2(phi_P) / 2.
-    Check pure octet limit (phi_P = arctan(sqrt(2)) = 54.7356 deg):
-      cos^2(phi_P) = 1/3 => |g(Deta)/g(D+pi-)|^2 = 1/6, |g(Deta)/g(D0pi0)|^2 = 1/3! EXACT!
-    At physical mixing phi_P = 39.3 deg (Feldmann-Kroll-Stech):
-      cos^2(39.3 deg) = 0.599 => |g(Deta)/g(D+pi-)|^2 = 0.299 (1.80x larger than pure octet!).
+    In exact SU(3) + OZI:
+      |g(D(*)0 -> D(*)0 eta) / g(D(*)+ -> D(*)0 pi+)|^2 = cos^2(phi_P) / 2,
+      |g(D(*)0 -> D(*)0 eta) / g(D(*)0 -> Ds(*)+ K-)|^2 = cos^2(phi_P) / 2,
+    with identical positive amplitude sign +cos(phi_P)/sqrt(2) for any c ubar vector state
+    (both D*(2007) and D_1*(2600/2760)).
+    Pure octet limit: phi_P = arctan(sqrt(2)) = 54.7356 deg -> 1/6.
+    Physical mixing:  phi_P = 39.3 deg -> 0.2994 (1.80x pure octet).
     """
     phi = np.radians(phi_P_deg)
     return 0.5 * (np.cos(phi) ** 2)
@@ -89,13 +90,10 @@ def eta_octet_to_phys_ratio_sq(phi_P_deg=C.PHI_P_DEG):
 
 def continue_swave_ff(MX, MX0, f0, f0_prime):
     """High-mass continuation Eq. (18) of arXiv:2605.03021:
-      f(M) = f(M0) * (M0^2 / (2 M^2)) * (1 + (M0/M)^{2 n})
-    where n >= 0 matches logarithmic derivative (if possible).
+      f(M) = f(M0) * (M0^2 / (2 M^2)) * (1 + (M0/M)^{2 n}).
     """
     if MX <= MX0:
         return f0
-    # Logarithmic derivative at MX0: M0 * f'/f = -(2 + n)
-    # Use matched n clamped to [0, 12] for stability
     if abs(f0) < 1e-18:
         n = 0.0
     else:
@@ -106,11 +104,9 @@ def continue_swave_ff(MX, MX0, f0, f0_prime):
 
 
 def _integrate_2d_swave(rate_func_MX_q2, M_min, M_max, mB, nM=80, nq=24):
-    """Fast deterministic Gauss-Legendre 2D integration over (M_X, q^2)."""
-    xM, wM = np.polynomial.legendre.leggauss(nM)
+    """Deterministic Gauss-Legendre 2D integration over (M_X, q^2), split at thresholds."""
     xq, wq = np.polynomial.legendre.leggauss(nq)
     total = 0.0
-    # Split M_X at thresholds if inside range to resolve cusps cleanly!
     knots = [M_min]
     for thr in [C.M_D_AVG + C.M_ETA, C.M_DS + C.M_K_AVG, C.M_DST_AVG + C.M_ETA, C.M_DSST + C.M_K_AVG, 2.60]:
         if M_min + 1e-4 < thr < M_max - 1e-4:
@@ -120,7 +116,6 @@ def _integrate_2d_swave(rate_func_MX_q2, M_min, M_max, mB, nM=80, nq=24):
     for a, b in zip(knots[:-1], knots[1:]):
         half = 0.5 * (b - a)
         mid = 0.5 * (a + b)
-        # Fewer nodes on tiny subintervals
         n_sub = max(16, int(nM * (b - a) / max(M_max - M_min, 1e-6)))
         x_s, w_s = np.polynomial.legendre.leggauss(n_sub)
         for xi, wi in zip(x_s, w_s):
@@ -140,17 +135,7 @@ def _integrate_2d_swave(rate_func_MX_q2, M_min, M_max, mB, nM=80, nq=24):
 
 def d2Gamma_swave_0p(MX, q2, ch_idx, params=None, a1_over_a0=0.0, MX0=2.60, n_override=None, mB=C.M_BP,
                      use_avg_masses=True, P_norm=1.0):
-    """Exact S-wave d^2 Gamma(B+ -> (D Phi)_S l+ nu) / (dM_X dq^2) (Gustafson 2023 Eq. (4)).
-
-    ch_idx: 0 = Dpi (charged D- pi+, factor 2/3 from I=1/2! Wait: check!),
-            1 = D0 eta, 2 = Ds- K+.
-    Note: Isospin relation for B+ -> (D- pi+)_I=1/2:
-      |D pi, I=1/2, I3=-1/2> = sqrt(2/3) |D- pi+> - sqrt(1/3) |D0 pi0>.
-      In uchpt.coupled_channel_swave_ff, c_vec = (sqrt(3/2), 1/sqrt(6), 1) ALREADY matches
-      Du et al. (2025) Eq. (12): f_{D- pi+} = sqrt(2/3) * f_0^{(I=1/2)}, while f_{D0 eta} = f_1, f_{Ds- K+} = f_2!
-      Verify directly: tree level A(D+pi-) : A(D0eta) : A(Ds+K-) = 1 : 1/sqrt(6) : 1!
-      And (sqrt(2/3)) * sqrt(3/2) = 1.000!! So D- pi+ has factor sqrt(2/3) multiplying f_vec[0]!
-    """
+    """Exact 0+ S-wave d^2 Gamma(B+ -> (D Phi)_S l+ nu) / (dM_X dq^2) (Gustafson 2023 Eq. (4))."""
     channels, _ = uchpt.get_channel_spec("0_1/2", "0+", use_avg_masses=use_avg_masses)
     Mh, ml = channels[ch_idx]
     if MX <= Mh + ml or MX >= mB or q2 <= 0.0 or q2 >= (mB - MX) ** 2:
@@ -171,41 +156,22 @@ def d2Gamma_swave_0p(MX, q2, ch_idx, params=None, a1_over_a0=0.0, MX0=2.60, n_ov
             f_val = f0 * 0.5 * r * r * (1.0 + r ** (2.0 * n_override))
         else:
             dM = 1e-4
-            fp = uchpt.coupled_channel_swave_ff((MX0) ** 2, spin="0+", params=params, use_avg_masses=use_avg_masses)[ch_idx]
+            fp = uchpt.coupled_channel_swave_ff(MX0 * MX0, spin="0+", params=params, use_avg_masses=use_avg_masses)[ch_idx]
             fm = uchpt.coupled_channel_swave_ff((MX0 - dM) ** 2, spin="0+", params=params, use_avg_masses=use_avg_masses)[ch_idx]
             f_val = continue_swave_ff(MX, MX0, f0, (fp - fm) / dM)
 
     iso = np.sqrt(2.0 / 3.0) if ch_idx == 0 else 1.0
-    # P(q^2) = P_norm / B_f(q^2) * (1 + a1_over_a0 * z)
     qp2 = (mB + 0.045 + C.M_D0) ** 2
     zv = z_var(q2, qp2, 0.0)
     Pq = P_norm * (1.0 + a1_over_a0 * zv) / blaschke_1p(q2)
     f_plus = iso * f_val * Pq
-
-    # From Gustafson et al. (2023) Eq. (4):
-    # d^2 Gamma / (dM_X^2 dq^2) = G_F^2 |V_cb|^2 / (4 pi)^5 * M_B * W * (lamB / M_B^2) * (4/3) |f_+|^2
-    # Multiply by 2 M_X to get d^2 Gamma / (dM_X dq^2)!
     pref = (C.G_F ** 2 * C.V_CB ** 2) / ((4.0 * np.pi) ** 5) * (2.0 * MX)
     return float(pref * (W * lamB / mB) * (4.0 / 3.0) * (abs(f_plus) ** 2))
 
 
 def d2Gamma_swave_1p(MX, q2, ch_idx, params=None, a1_over_a0=0.0, MX0=2.75, scale_mode="fixed",
                      mB=C.M_BP, use_avg_masses=True, P_norm=1.0, include_1m=False):
-    """NEW: Exact S-wave d^2 Gamma(B+ -> (D* Phi)_S l+ nu) / (dM_X dq^2) via HQSS + 1+ UChPT!
-
-    In the heavy-quark limit (HQSS), the 1+ multiplet (D_1(2247), D_1(2555)) shares the exact
-    same leading Isgur-Wise function zeta(w) as the 0+ multiplet (D_0*(2105), D_0*(2451))!
-    Specifically, compare BLR Eq. (22) and (23) for massless leptons (m_l = 0):
-      For 0+:  dGamma(0+)/dw = 2 Gamma_0 r^3 sqrt(w^2-1) * (w^2-1) * |g_+(1+r) - g_-(1-r)|^2 / qhat * ...
-      For 1+:  dGamma(1+)/dw includes ALL three polarizations (H_+, H_-, H_0) via g_{V1}, g_{V2}, g_{V3}, g_A!
-    Therefore, the exact ratio of weak-production kernels at fixed (M_X, q^2) is:
-      K_{1+}(M_X, q^2) / K_{0+}(M_X, q^2) = [dGamma_{BLR}(B->D1'(M_X) l nu)/dq^2] / [dGamma_{BLR}(B->D0*(M_X) l nu)/dq^2]!
-    Wait: check exact threshold behavior!
-      In 0+, (f_{D pi})^2 ~ W_X * |T_{0+}(M_X^2)|^2 * dGamma_{0+}(M_X, q^2) (since for 0+,
-      dGamma(B->D0* l nu)/dq^2 = [G_F^2|V_cb|^2/(192 pi^3)] * lamB^(3/2)/(2 mB^3) * |f_+(q^2)|^2,
-      and our d2Gamma_swave_0p has (2 M_X) * W * lamB / mB * (4/3) |f_+|^2 = (1/(2 pi^2)) * (q_cm/MX) * [dGamma_{0+}/dq^2]!!).
-      Let's double check that exact identity numerically in self_test()!
-    """
+    """Exact 1+ S-wave d^2 Gamma(B+ -> (D* Phi)_S l+ nu) / (dM_X dq^2) via HQSS + 1+ UChPT."""
     channels, _ = uchpt.get_channel_spec("0_1/2", "1+", use_avg_masses=use_avg_masses)
     Mh, ml = channels[ch_idx]
     if MX <= Mh + ml or MX >= mB or q2 <= 0.0 or q2 >= (mB - MX) ** 2:
@@ -231,30 +197,11 @@ def d2Gamma_swave_1p(MX, q2, ch_idx, params=None, a1_over_a0=0.0, MX0=2.75, scal
         f_val = continue_swave_ff(MX, MX0, f0, (fp - fm) / dM)
 
     iso = np.sqrt(2.0 / 3.0) if ch_idx == 0 else 1.0
-    # Exact weak-production kernel ratio relative to 0+ using BLR form factors with unit zeta(1)=1, zeta'=0!
-    # For 0+ in d2Gamma_swave_0p, the q^2-dependent rate uses f_+ = (1/2) sqrt(M_B/M_X) (g_+(1+r) - g_-(1-r))...
-    # Specifically, for B -> D_0*(M_X) l nu (massless lepton, exact!):
-    #   dGamma_0p/dq^2 = G_F^2 |V_cb|^2 lamB^{3/2} / (192 pi^3 mB^3) * |f_+(q^2)|^2,
-    # where in d2Gamma_swave_0p, f_+ is (iso * f_val * P_norm / B_f * (1 + a1 z)),
-    # and the narrow-width spectral measure is (q_cm / (4 pi^2)) * dM_X (check:
-    #   G_F^2 |V_cb|^2 / (4 pi)^5 * (2 MX) * (sqrt(lamB) sqrt(lamX)/(4 mB MX^2)) * (lamB/mB) * (4/3)
-    #   = G_F^2 |V_cb|^2 lamB^{3/2} / (192 pi^3 mB^3) * [q_cm / (4 pi^2 * 1)]? Wait:
-    #   2 * (2 q_cm MX) / (4 MX^2) * (4/3) / (1024 pi^5) = (4/3) * q_cm / (1024 pi^5 MX) = q_cm / (768 pi^5 MX)
-    #   while 1/(192 pi^3) * q_cm / (4 pi^2 MX) = q_cm / (768 pi^5 MX)!! EXACT IDENTITY!!).
-    # Now replace f_+^2 -> (1/B_f(q^2))^2 * [dGamma_{BLR}(D1'(M_X), q^2) / dGamma_{BLR}(D0*(M_X), q^2)]!
-    # Wait: in HQ limit (zeta=1), g_+(1+r)-g_-(1-r) = -(1-r), so at q^2=0, w=(1+r^2)/(2r):
-    #   dGamma_{0+}(M_X, q^2) / [G_F^2|V_cb|^2 lamB^{3/2} / (192 pi^3 mB^3)] = (mB * MX / (mB^2)) * (1-r)^2 * ...
-    # Let's compute the exact ratio directly via hqet_formfactors.had_tensor_q2_Mx2 with unit zeta!
     unit_p = np.array([1.0, 0.0, 0.0]) if not include_1m else np.array([1.0, C.BLR_12_MEAN[1], C.BLR_12_MEAN[2]])
-    # Use fixed BLR 12 slope (0.0 or BLR central) for the ratio; note zeta(1) cancels in ratio!
-    # Even better: match P_norm directly from 0+ via f_+^{LO}(q^2, M_X) = sqrt(mB MX) * (-(1-r)/(2 mB)) * zeta?
-    # Let's check: in BLR A_2(D0*), f_+ = [sqrt(mB MX)/(2 mB)] * [g_+(1+r) - g_-(1-r)] * (2 mB / (mB + MX))
-    # -> directly evaluate dGamma_{D1'}/dq^2 / dGamma_{D0*}/dq^2!
     r_01 = (
         hqet.had_tensor_q2_Mx2(q2, MX2, "D1'", mB=mB, params=unit_p, include_1m=include_1m, include_as=include_1m)
         / max(hqet.had_tensor_q2_Mx2(q2, MX2, "D0*", mB=mB, params=unit_p, include_1m=include_1m, include_as=include_1m), 1e-30)
     )
-    # Also multiply by the 0+ kernel!
     d2_0 = (C.G_F ** 2 * C.V_CB ** 2 * (lamB ** 1.5)) / (768.0 * (np.pi ** 5) * (mB ** 3)) * q_cm
     qp2 = (mB + 0.045 + C.M_DST0) ** 2
     zv = z_var(q2, qp2, 0.0)
@@ -262,222 +209,577 @@ def d2Gamma_swave_1p(MX, q2, ch_idx, params=None, a1_over_a0=0.0, MX0=2.75, scal
     return float(d2_0 * r_01 * (abs(iso * f_val * Pq) ** 2))
 
 
-def d2Gamma_Dstar_tail_Deta(MX, q2, phi_P_deg=C.PHI_P_DEG, mB=C.M_BP, q0_bw=0.5):
-    """Parameter-free P-wave B+ -> (D0 eta)_P l+ nu from the subthreshold D*0(2007) pole!
+# ---------------------------------------------------------------------------
+# Unified virtual D*(2007) [1-], virtual D0(1865) [0-], and D2*(2460) [2+] tails
+# ---------------------------------------------------------------------------
 
-    Exact anchor:
-      Int dM_{Dpi}^2 dGamma(B+ -> D- pi+ l+ nu)_P / dq^2 = BR(D*+ -> D0 pi+) * dGamma(B+ -> D*0 l+ nu)/dq^2
-      Wait: for B+ -> D*0bar l+ nu, D*0bar -> D0bar pi0 (BR=64.7%), D0bar gamma (BR=35.3%),
-      and D*0bar -> D- pi+ is just below threshold with coupling g_{D*Dpi+} = 4.877 GeV (Du et al. 2025)!
-    Using the exact ratio of couplings:
-      |g_{D*0 D0 eta} / g_{D*+ D0 pi+}|^2 = cos^2(phi_P) / 2
-      (equals 1/6 in pure octet limit phi_P = 54.7 deg, 0.299 at physical phi_P = 39.3 deg!).
-    Then at fixed (MX, q^2):
-      d^2 Gamma_{D0 eta, P} / (dM_X dq^2) = [2 M_X * (q_eta^3 / (12 pi M_X^2)) * g_{D*Deta}^2 * |F^(1)(q_eta, q0)|^2 / pi]
-                                             / [(M_X^2 - M_{D*}^2)^2 + M_{D*}^2 Gamma_{D*}(M_X^2)^2]
-                                             * dGamma(B+ -> D*(M_X) l+ nu) / dq^2.
-    Verify normalization on the on-shell D*+ -> D0 pi+ peak (narrow-width limit!):
-      Int dM_X^2 / pi * [M_{D*} Gamma_{D*->D0pi+}(M_X^2)] / [(M_X^2 - M_{D*}^2)^2 + M_{D*}^2 Gamma_{D*}^2] = BR(D*+ -> D0 pi+)!
-    Exact relation between g_1 = 4.877 GeV (arXiv:2509.12133, Gamma = g_1^2 q^3 / (2 pi M^2))
-    and the convention used here (Gamma(D*+ -> D0 pi+) = g_1^2 q^3 / (6 pi M_{D*}^2), g_1 = 8.409 GeV)
-    differs by sqrt(3); g1_sq is solved directly from PDG Gamma(D*+ -> D0 pi+) below.
-    """
-    MD = C.M_D0
-    M_eta = C.M_ETA
-    MDst = C.M_DST0
-    if MX <= MD + M_eta or MX >= mB or q2 <= 0.0 or q2 >= (mB - MX) ** 2:
-        return 0.0
-    MX2 = MX * MX
-    q_eta = np.sqrt(kallen(MX2, MD * MD, M_eta * M_eta)) / (2.0 * MX)
-    # Match coupling g_1 directly from PDG Gamma(D*+ -> D0 pi+) so normalization is 100% self-consistent!
-    q_pi_os = np.sqrt(kallen(C.M_DSTP ** 2, C.M_D0 ** 2, C.M_PIP ** 2)) / (2.0 * C.M_DSTP)
-    gam_pip_os = C.GAMMA_DSTP * C.BR_DSTP_D0PIP
-    g1_sq = gam_pip_os * 6.0 * np.pi * (C.M_DSTP ** 2) / (q_pi_os ** 3)
-    # D*0 -> D0 eta coupling squared
-    g_eta_sq = g1_sq * eta_octet_to_phys_ratio_sq(phi_P_deg)
-    # Partial width Gamma_{D*0 -> D0 eta}(M_X^2) with Blatt-Weisskopf damping F^(1)(q, q0)
-    # At M_X = M_{D*0}, q_pi_os is well below q0 = 0.5 GeV so F^(1)(q_pi_os)/F^(1)(0) ~ 0.997
-    bw_pi_os = blatt_weisskopf_abs(q_pi_os, q0_bw, 1) ** 2
-    g_eta_sq /= bw_pi_os
-    bw_eta = blatt_weisskopf_abs(q_eta, q0_bw, 1) ** 2
-    # Check: Gamma(D* -> D P) = g^2 q^3 / (6 pi M_X^2) * |F^(1)|^2  (with M_D* replaced by M_X in phase space)
-    gam_eta_off = g_eta_sq * (q_eta ** 3) * bw_eta / (6.0 * np.pi * MX2)
-    # Total D*0 width at M_X >= M_D0 + M_eta: include BOTH open D*0 -> D pi (spin 1) and D*0 -> D* pi (spin 2) + D eta!
-    q_pi_off = np.sqrt(kallen(MX2, C.M_DP ** 2, C.M_PIP ** 2)) / (2.0 * MX)
-    q_pi_dst = np.sqrt(max(kallen(MX2, C.M_DSTP ** 2, C.M_PIP ** 2), 0.0)) / (2.0 * MX)
-    gam_Dpi = 1.5 * g1_sq / bw_pi_os * (q_pi_off ** 3) * (blatt_weisskopf_abs(q_pi_off, q0_bw, 1) ** 2) / (6.0 * np.pi * MX2)
-    gam_Dstpi = 1.5 * 2.0 * g1_sq / bw_pi_os * (q_pi_dst ** 3) * (blatt_weisskopf_abs(q_pi_dst, q0_bw, 1) ** 2) / (6.0 * np.pi * MX2) if MX > C.M_DSTP + C.M_PIP else 0.0
-    gam_tot = gam_Dpi + gam_Dstpi + gam_eta_off
-    # B+ -> D*0(M_X) l+ nu differential rate (normalized to HFLAV 5.53% for B+ -> D*0 l+ nu)
-    w = (mB * mB + MX2 - q2) / (2.0 * mB * MX)
-    if w <= 1.0:
-        return 0.0
-    dG_dq2 = hqet.dGamma_dw_Dstar_SM(w, mB=mB, mX=MX) / (2.0 * mB * MX)
-    # Propagator spectral density (normalized so int dM_X^2 / pi * (M_X Gamma_i) / |D|^2 = BR_i in NW limit!)
-    spec = (MX * gam_eta_off / np.pi) / ((MX2 - MDst ** 2) ** 2 + (MDst * gam_tot) ** 2)
-    return float((2.0 * MX) * spec * dG_dq2)
-
-
-def d2Gamma_DDstar_tail_Dsteta(MX, q2, phi_P_deg=C.PHI_P_DEG, mB=C.M_BP, q0_bw=0.5):
-    """Parameter-free P-wave B+ -> (D*0 eta)_P l+ nu from virtual D^0(1865) and D*^0(2007) poles!
-
-    By HQSS (Falk & Luke 1992 / Wise 1992):
-      - D*0 -> D0 eta: P-wave, Gamma = g^2 q^3 / (6 pi M_X^2) * (1)  [D0 pole, spin 0 -> 1 P-wave]
-        By detailed balance (3 spin states for D* vs 1 for D):
-        D0(M_X) -> D*0 eta has 3x larger spin multiplicity in final state,
-        so Gamma(D0(M_X) -> D*0 eta) = 3 * g^2 q^3 / (6 pi M_X^2) = g^2 q^3 / (2 pi M_X^2)!
-      - D*0(M_X) -> D*0 eta: P-wave, magnetic-type coupling (eps_1 x eps_2 . q) * g / m_D*,
-        spin-averaged factor = 2/3 of D0 -> D*0 eta -> Gamma(D*0(M_X) -> D*0 eta) = g^2 q^3 / (3 pi M_X^2)!
-      Check exact sum of D* -> D eta + D* -> D* eta = (1/6 + 2/6) = 3/6 = 1/2 = D -> D* eta / 1!
-      (Exact HQSS: sum_f Gamma(D* -> f pi) = Gamma(D -> D* pi) = g^2 q^3 / (2 pi f_pi^2) in m_c->inf!
-      With exact ratio: D*->D pi (1/3) : D*->D* pi (2/3) : D->D* pi (1)!)
-    """
-    MDst = C.M_DST0
-    M_eta = C.M_ETA
-    if MX <= MDst + M_eta or MX >= mB or q2 <= 0.0 or q2 >= (mB - MX) ** 2:
-        return 0.0
-    MX2 = MX * MX
-    q_eta = np.sqrt(kallen(MX2, MDst * MDst, M_eta * M_eta)) / (2.0 * MX)
+def _g1_sq_eff(q0_bw):
+    """Coupling squared g_1^2 / |F^(1)(q_pi_os, q0_bw)|^2 anchored to PDG Gamma(D*+ -> D0 pi+)."""
     q_pi_os = np.sqrt(kallen(C.M_DSTP ** 2, C.M_D0 ** 2, C.M_PIP ** 2)) / (2.0 * C.M_DSTP)
     gam_pip_os = C.GAMMA_DSTP * C.BR_DSTP_D0PIP
     g1_sq = gam_pip_os * 6.0 * np.pi * (C.M_DSTP ** 2) / (q_pi_os ** 3)
     bw_pi_os = blatt_weisskopf_abs(q_pi_os, q0_bw, 1) ** 2
-    g_eta_sq = g1_sq * eta_octet_to_phys_ratio_sq(phi_P_deg) / bw_pi_os
-    bw_eta = blatt_weisskopf_abs(q_eta, q0_bw, 1) ** 2
-
-    # 1. Virtual D^0(1865) pole: B+ -> D0bar(M_X) l+ nu, D0bar(M_X) -> D*0bar eta
-    gam_D_to_Dsteta = 3.0 * g_eta_sq * (q_eta ** 3) * bw_eta / (6.0 * np.pi * MX2)
-    q_pi_D = np.sqrt(kallen(MX2, C.M_DSTP ** 2, C.M_PIP ** 2)) / (2.0 * MX)
-    gam_D_tot = 1.5 * 3.0 * (g1_sq / bw_pi_os) * (q_pi_D ** 3) * (blatt_weisskopf_abs(q_pi_D, q0_bw, 1) ** 2) / (6.0 * np.pi * MX2) + gam_D_to_Dsteta
-    w = (mB * mB + MX2 - q2) / (2.0 * mB * MX)
-    rate_D = 0.0
-    if w > 1.0:
-        dG_D = hqet.dGamma_dw_D_SM(w, mB=mB, mX=MX) / (2.0 * mB * MX)
-        spec_D = (MX * gam_D_to_Dsteta / np.pi) / ((MX2 - C.M_D0 ** 2) ** 2 + (C.M_D0 * gam_D_tot) ** 2)
-        rate_D = (2.0 * MX) * spec_D * dG_D
-
-    # 2. Virtual D*^0(2007) pole: B+ -> D*0bar(M_X) l+ nu, D*0bar(M_X) -> D*0bar eta
-    # Total D*0 width includes BOTH D*0 -> D pi (spin 1) and D*0 -> D* pi (spin 2) + D*0 -> D*0 eta!
-    gam_Dst_to_Dsteta = 2.0 * g_eta_sq * (q_eta ** 3) * bw_eta / (6.0 * np.pi * MX2)
-    q_pi_Dst_D = np.sqrt(kallen(MX2, C.M_DP ** 2, C.M_PIP ** 2)) / (2.0 * MX)
-    q_pi_Dst_Ds = np.sqrt(max(kallen(MX2, C.M_DSTP ** 2, C.M_PIP ** 2), 0.0)) / (2.0 * MX)
-    gam_Dst_tot = 1.5 * (g1_sq / bw_pi_os) * (
-        1.0 * (q_pi_Dst_D ** 3) * (blatt_weisskopf_abs(q_pi_Dst_D, q0_bw, 1) ** 2)
-        + 2.0 * (q_pi_Dst_Ds ** 3) * (blatt_weisskopf_abs(q_pi_Dst_Ds, q0_bw, 1) ** 2)
-    ) / (6.0 * np.pi * MX2) + gam_Dst_to_Dsteta
-    rate_Dst = 0.0
-    if w > 1.0:
-        dG_Dst = hqet.dGamma_dw_Dstar_SM(w, mB=mB, mX=MX) / (2.0 * mB * MX)
-        spec_Dst = (MX * gam_Dst_to_Dsteta / np.pi) / ((MX2 - MDst ** 2) ** 2 + (MDst * gam_Dst_tot) ** 2)
-        rate_Dst = (2.0 * MX) * spec_Dst * dG_Dst
-
-    return float(rate_D + rate_Dst)
+    return g1_sq / bw_pi_os
 
 
-def d2Gamma_D2_tail_Deta(MX, q2, final="D", phi_P_deg=C.PHI_P_DEG, mB=C.M_BP, q0_bw=0.5):
-    """Parameter-free D-wave B+ -> (D0 eta)_D and (D*0 eta)_D l+ nu from the D_2*(2460) tail!
-
-    Anchored to:
-      - BR(B+ -> D2*0 (-> D- pi+) l+ nu) = (1.71 +- 0.15)e-3 (arXiv:2605.03021 App. D)
-      - D2* -> D pi : D* pi = 1.54 (PDG / Falk-Luke HQSS ratio!)
-      - SU(3) + eta-eta' mixing: |g(D2*->D0 eta)/g(D2*->D- pi+)|^2 = cos^2(phi_P)/2.
-      - D-wave phase space: q^5 * |F^(2)(q, q0)|^2!
-    """
-    M_R = C.M_D2_2460
-    G_R = C.GAMMA_D2_2460
-    M_eta = C.M_ETA
-    Mf = C.M_D0 if final == "D" else C.M_DST0
-    if MX <= Mf + M_eta or MX >= mB or q2 <= 0.0 or q2 >= (mB - MX) ** 2:
+def _pwave_partial_width(MX, Mh, ml, mult, g_sq_eff, q0_bw):
+    if MX <= Mh + ml:
         return 0.0
     MX2 = MX * MX
-    q_eta = np.sqrt(kallen(MX2, Mf * Mf, M_eta * M_eta)) / (2.0 * MX)
-    q_pi_D_os = np.sqrt(kallen(M_R ** 2, C.M_DP ** 2, C.M_PIP ** 2)) / (2.0 * M_R)
-    q_pi_Ds_os = np.sqrt(kallen(M_R ** 2, C.M_DSTP ** 2, C.M_PIP ** 2)) / (2.0 * M_R)
+    q = np.sqrt(kallen(MX2, Mh * Mh, ml * ml)) / (2.0 * MX)
+    bw = blatt_weisskopf_abs(q, q0_bw, 1) ** 2
+    return mult * g_sq_eff * (q ** 3) * bw / (6.0 * np.pi * MX2)
 
-    # Split total width of D2*(2460) into D pi and D* pi using HQSS ratio (Falk-Luke Eq. (3.1)):
-    # Gamma(D2* -> D pi) / Gamma(D2* -> D* pi) = (2/3) * (M_D/M_D*) * (p_D/p_D*)^5
-    # Exact on-shell ratio at M_R = 2.4611 GeV:
-    r_DDs = (2.0 / 3.0) * (C.M_DP / C.M_DSTP) * ((q_pi_D_os / q_pi_Ds_os) ** 5) * (
-        blatt_weisskopf_abs(q_pi_D_os, q0_bw, 2) / blatt_weisskopf_abs(q_pi_Ds_os, q0_bw, 2)
-    ) ** 2
-    br_Dpi_tot = r_DDs / (1.0 + r_DDs)      # ~0.62 -> D- pi+ = 2/3 * 0.62 = 0.41
-    br_Dspi_tot = 1.0 / (1.0 + r_DDs)     # ~0.38 -> D*- pi+ = 2/3 * 0.38 = 0.25
-    gam_DmPip_os = G_R * br_Dpi_tot * (2.0 / 3.0)
-    gam_DsmPip_os = G_R * br_Dspi_tot * (2.0 / 3.0)
 
-    # Partial width D2*(M_X) -> D0 eta (or D*0 eta) with SU(3) + eta-eta' mixing and q^5 BW factor!
+def gamma_Dstar0_total(MX, q0_bw=0.50, phi_P_deg=C.PHI_P_DEG):
+    """Unified coupled-channel off-shell total width of virtual D*0(M_X) [J^P = 1-].
+
+    Includes all open P-wave two-body channels:
+      D pi (1.5 x 1), D* pi (1.5 x 2), D eta (mix x 1), D* eta (mix x 2),
+      Ds K (1 x 1), Ds* K (1 x 2).
+    """
+    g1_eff = _g1_sq_eff(q0_bw)
     mix = eta_octet_to_phys_ratio_sq(phi_P_deg)
-    if final == "D":
-        bw_rat = (blatt_weisskopf_abs(q_eta, q0_bw, 2) / blatt_weisskopf_abs(q_pi_D_os, q0_bw, 2)) ** 2
-        gam_eta = gam_DmPip_os * mix * (C.M_D0 / C.M_DP) * ((q_eta / q_pi_D_os) ** 5) * bw_rat * (M_R / MX) ** 2
-    else:
-        bw_rat = (blatt_weisskopf_abs(q_eta, q0_bw, 2) / blatt_weisskopf_abs(q_pi_Ds_os, q0_bw, 2)) ** 2
-        gam_eta = gam_DsmPip_os * mix * (C.M_DST0 / C.M_DSTP) * ((q_eta / q_pi_Ds_os) ** 5) * bw_rat * (M_R / MX) ** 2
-
-    # Energy-dependent total width (saturated by D pi + D* pi + small D eta/D* eta)
-    q_D = np.sqrt(kallen(MX2, C.M_DP ** 2, C.M_PIP ** 2)) / (2.0 * MX)
-    q_Ds = np.sqrt(kallen(MX2, C.M_DSTP ** 2, C.M_PIP ** 2)) / (2.0 * MX)
-    g_tot = (
-        1.5 * gam_DmPip_os * ((q_D / q_pi_D_os) ** 5) * (blatt_weisskopf_abs(q_D, q0_bw, 2) / blatt_weisskopf_abs(q_pi_D_os, q0_bw, 2)) ** 2 * (M_R / MX) ** 2
-        + 1.5 * gam_DsmPip_os * ((q_Ds / q_pi_Ds_os) ** 5) * (blatt_weisskopf_abs(q_Ds, q0_bw, 2) / blatt_weisskopf_abs(q_pi_Ds_os, q0_bw, 2)) ** 2 * (M_R / MX) ** 2
-        + gam_eta
+    return (
+        _pwave_partial_width(MX, C.M_DP, C.M_PIP, 1.5, g1_eff, q0_bw)
+        + _pwave_partial_width(MX, C.M_DSTP, C.M_PIP, 3.0, g1_eff, q0_bw)
+        + _pwave_partial_width(MX, C.M_D0, C.M_ETA, mix, g1_eff, q0_bw)
+        + _pwave_partial_width(MX, C.M_DST0, C.M_ETA, 2.0 * mix, g1_eff, q0_bw)
+        + _pwave_partial_width(MX, C.M_DS, C.M_KP, 1.0, g1_eff, q0_bw)
+        + _pwave_partial_width(MX, C.M_DSST, C.M_KP, 2.0, g1_eff, q0_bw)
     )
 
-    # Normalize B+ -> D2*0 l+ nu to arXiv:2605.03021 BF(B+ -> D2*0(->D-pi+) l+ nu) = (1.71 +- 0.15)e-3
-    # Using BLR shape dGamma(D2*(MX))/dq^2 rescaled by norm_D2
+
+def gamma_D0_total(MX, q0_bw=0.50, phi_P_deg=C.PHI_P_DEG):
+    """Unified coupled-channel off-shell total width of virtual D0(M_X) [J^P = 0-].
+
+    Includes all open P-wave two-body channels:
+      D* pi (1.5 x 3), D* eta (mix x 3), Ds* K (1 x 3).
+    """
+    g1_eff = _g1_sq_eff(q0_bw)
+    mix = eta_octet_to_phys_ratio_sq(phi_P_deg)
+    return (
+        _pwave_partial_width(MX, C.M_DSTP, C.M_PIP, 4.5, g1_eff, q0_bw)
+        + _pwave_partial_width(MX, C.M_DST0, C.M_ETA, 3.0 * mix, g1_eff, q0_bw)
+        + _pwave_partial_width(MX, C.M_DSST, C.M_KP, 3.0, g1_eff, q0_bw)
+    )
+
+
+def _channel_1m_spec(channel, phi_P_deg=C.PHI_P_DEG):
+    mix = eta_octet_to_phys_ratio_sq(phi_P_deg)
+    if channel == "Deta":
+        return C.M_D0, C.M_ETA, 1.0 * mix
+    elif channel == "DsK":
+        return C.M_DS, C.M_KP, 1.0
+    elif channel == "Dsteta":
+        return C.M_DST0, C.M_ETA, 2.0 * mix
+    elif channel == "DssK":
+        return C.M_DSST, C.M_KP, 2.0
+    elif channel == "Dpi":
+        return C.M_DP, C.M_PIP, 1.0
+    raise ValueError(f"Unknown 1- channel: {channel}")
+
+
+def d2Gamma_Dstar_tail_channel(MX, q2, channel="Deta", phi_P_deg=C.PHI_P_DEG, mB=C.M_BP, q0_bw=0.50):
+    """Parameter-free J^P = 1- virtual D*0(2007) tail for Deta, DsK, Dsteta, DssK, or Dpi."""
+    Mf, ml, mult = _channel_1m_spec(channel, phi_P_deg)
+    if MX <= Mf + ml or MX >= mB or q2 <= 0.0 or q2 >= (mB - MX) ** 2:
+        return 0.0
+    MX2 = MX * MX
     w = (mB * mB + MX2 - q2) / (2.0 * mB * MX)
     if w <= 1.0:
         return 0.0
-    dG_dq2 = hqet.dGamma_dw_Dss(w, "D2*", mB=mB, mX=MX) / (2.0 * mB * MX)
-    spec = (MX * gam_eta / np.pi) / ((MX2 - M_R ** 2) ** 2 + (M_R * g_tot) ** 2)
+    g1_eff = _g1_sq_eff(q0_bw)
+    gam_f = _pwave_partial_width(MX, Mf, ml, mult, g1_eff, q0_bw)
+    gam_tot = gamma_Dstar0_total(MX, q0_bw=q0_bw, phi_P_deg=phi_P_deg)
+    dG_dq2 = hqet.dGamma_dw_Dstar_SM(w, mB=mB, mX=MX) / (2.0 * mB * MX)
+    spec = (MX * gam_f / np.pi) / ((MX2 - C.M_DST0 ** 2) ** 2 + (C.M_DST0 * gam_tot) ** 2)
     return float((2.0 * MX) * spec * dG_dq2)
 
 
-def d1star_eta_over_dsk_ratio(M_R, G_R, final="D", phi_P_deg=C.PHI_P_DEG, q0_bw=0.5, mB=C.M_BP):
-    """Exact SU(3) + phase-space + BW ratio BF(B+ -> D1*(-> D(*)0 eta) l+ nu) / BF(B+ -> D1*(-> Ds(*)- K+) l+ nu)!
-
-    For a J^P = 1- resonance D_1*(2600) or D_1*(2760) (c qbar antitriplet):
-      - D1*0 -> D0 eta and D1*0 -> Ds- K+ are BOTH P-wave (q^3 * |F^(1)(q, q0)|^2)!
-      - By SU(3) + eta-eta' mixing: |g(D0 eta) / g(Ds- K+)|^2 = cos^2(phi_P) / 2
-        (pure octet: 1/6; physical phi_P = 39.3 deg: 0.299!).
-      - Threshold advantage: M_D + M_eta = 2.413 GeV < M_Ds + M_K = 2.462 GeV (49 MeV lighter!),
-        which partially compensates the coupling suppression via q^3!
-    Note: The same B+ -> D1*(M_X) l+ nu production amplitude enters numerator and denominator,
-    so the unknown |V_cb| and D1* weak form-factor normalization cancel identically!
-    """
-    Mf_eta = C.M_D0 if final == "D" else C.M_DST0
-    Mf_k = C.M_DS if final == "D" else C.M_DSST
-    m_eta = C.M_ETA
-    m_k = C.M_KP
+def d2Gamma_D0_tail_channel(MX, q2, channel="Dsteta", phi_P_deg=C.PHI_P_DEG, mB=C.M_BP, q0_bw=0.50):
+    """Parameter-free J^P = 0- virtual D0(1865) tail for Dsteta or DssK (orthogonal to J^P = 1-)."""
     mix = eta_octet_to_phys_ratio_sq(phi_P_deg)
+    if channel == "Dsteta":
+        Mf, ml, mult = C.M_DST0, C.M_ETA, 3.0 * mix
+    elif channel == "DssK":
+        Mf, ml, mult = C.M_DSST, C.M_KP, 3.0
+    else:
+        raise ValueError(f"Virtual D0(0-) does not couple to {channel}")
+    if MX <= Mf + ml or MX >= mB or q2 <= 0.0 or q2 >= (mB - MX) ** 2:
+        return 0.0
+    MX2 = MX * MX
+    w = (mB * mB + MX2 - q2) / (2.0 * mB * MX)
+    if w <= 1.0:
+        return 0.0
+    g1_eff = _g1_sq_eff(q0_bw)
+    gam_f = _pwave_partial_width(MX, Mf, ml, mult, g1_eff, q0_bw)
+    gam_tot = gamma_D0_total(MX, q0_bw=q0_bw, phi_P_deg=phi_P_deg)
+    dG_dq2 = hqet.dGamma_dw_D_SM(w, mB=mB, mX=MX) / (2.0 * mB * MX)
+    spec = (MX * gam_f / np.pi) / ((MX2 - C.M_D0 ** 2) ** 2 + (C.M_D0 * gam_tot) ** 2)
+    return float((2.0 * MX) * spec * dG_dq2)
 
-    def spec_int(Mf, ml, mult):
-        M_min = Mf + ml + 1e-4
-        M_max = min(M_R + 4.0 * G_R, mB - 0.05)
 
-        def integrand(MX):
+def d2Gamma_Dstar_tail_Deta(MX, q2, phi_P_deg=C.PHI_P_DEG, mB=C.M_BP, q0_bw=0.50):
+    """Wrapper for J^P = 1- virtual D*0(2007) tail in B+ -> (D0 eta)_P l+ nu."""
+    return d2Gamma_Dstar_tail_channel(MX, q2, "Deta", phi_P_deg=phi_P_deg, mB=mB, q0_bw=q0_bw)
+
+
+def d2Gamma_DDstar_tail_Dsteta(MX, q2, phi_P_deg=C.PHI_P_DEG, mB=C.M_BP, q0_bw=0.50):
+    """Sum of orthogonal J^P = 0- virtual D0 and J^P = 1- virtual D*0 tails in (D*0 eta)_P."""
+    return (
+        d2Gamma_D0_tail_channel(MX, q2, "Dsteta", phi_P_deg=phi_P_deg, mB=mB, q0_bw=q0_bw)
+        + d2Gamma_Dstar_tail_channel(MX, q2, "Dsteta", phi_P_deg=phi_P_deg, mB=mB, q0_bw=q0_bw)
+    )
+
+
+def d2_norm_factor(q0_bw=0.50, mB=C.M_BP):
+    """Consistent D2*(2460) HQSS Dpi/D*pi split and normalization to arXiv:2605.03021 BF(D2*0->D-pi+) = 1.71e-3."""
+    tau_bp = C.TAU_BP / C.HBAR_GEV_S
+    M_R = C.M_D2_2460
+    q_D = np.sqrt(kallen(M_R ** 2, C.M_DP ** 2, C.M_PIP ** 2)) / (2.0 * M_R)
+    q_Ds = np.sqrt(kallen(M_R ** 2, C.M_DSTP ** 2, C.M_PIP ** 2)) / (2.0 * M_R)
+    r_DDs = (2.0 / 3.0) * (C.M_DP / C.M_DSTP) * ((q_D / q_Ds) ** 5) * (
+        blatt_weisskopf_abs(q_D, q0_bw, 2) / blatt_weisskopf_abs(q_Ds, q0_bw, 2)
+    ) ** 2
+    br_D2_Dmpip = (2.0 / 3.0) * r_DDs / (1.0 + r_DDs)
+    bf_D2_raw = hqet.gamma_Dss("D2*", mB=mB) * tau_bp * br_D2_Dmpip
+    norm_D2 = C.EXP["BF_BP_D2_Dpi_2605"][0] / bf_D2_raw
+    return float(norm_D2), float(br_D2_Dmpip), float(r_DDs)
+
+
+def d2Gamma_D2_tail_channel(MX, q2, channel="Deta", phi_P_deg=C.PHI_P_DEG, mB=C.M_BP, q0_bw=0.50):
+    """Parameter-free J^P = 2+ D-wave D2*(2460) tail for Deta, DsK, Dsteta, or DssK (unnormalized)."""
+    M_R = C.M_D2_2460
+    G_R = C.GAMMA_D2_2460
+    mix = eta_octet_to_phys_ratio_sq(phi_P_deg)
+    if channel == "Deta":
+        Mf, ml, final, coup = C.M_D0, C.M_ETA, "D", mix
+    elif channel == "DsK":
+        Mf, ml, final, coup = C.M_DS, C.M_KP, "D", 1.0
+    elif channel == "Dsteta":
+        Mf, ml, final, coup = C.M_DST0, C.M_ETA, "D*", mix
+    elif channel == "DssK":
+        Mf, ml, final, coup = C.M_DSST, C.M_KP, "D*", 1.0
+    else:
+        raise ValueError(f"Unknown D2* channel: {channel}")
+
+    if MX <= Mf + ml or MX >= mB or q2 <= 0.0 or q2 >= (mB - MX) ** 2:
+        return 0.0
+    MX2 = MX * MX
+    w = (mB * mB + MX2 - q2) / (2.0 * mB * MX)
+    if w <= 1.0:
+        return 0.0
+
+    q_pi_D_os = np.sqrt(kallen(M_R ** 2, C.M_DP ** 2, C.M_PIP ** 2)) / (2.0 * M_R)
+    q_pi_Ds_os = np.sqrt(kallen(M_R ** 2, C.M_DSTP ** 2, C.M_PIP ** 2)) / (2.0 * M_R)
+    bw_D_os = blatt_weisskopf_abs(q_pi_D_os, q0_bw, 2)
+    bw_Ds_os = blatt_weisskopf_abs(q_pi_Ds_os, q0_bw, 2)
+    r_DDs = (2.0 / 3.0) * (C.M_DP / C.M_DSTP) * ((q_pi_D_os / q_pi_Ds_os) ** 5) * ((bw_D_os / bw_Ds_os) ** 2)
+    gam_DmPip_os = G_R * (r_DDs / (1.0 + r_DDs)) * (2.0 / 3.0)
+    gam_DsmPip_os = G_R * (1.0 / (1.0 + r_DDs)) * (2.0 / 3.0)
+
+    def _dw(M_h, m_l, is_D, c_mult):
+        if MX <= M_h + m_l:
+            return 0.0
+        q = np.sqrt(kallen(MX2, M_h * M_h, m_l * m_l)) / (2.0 * MX)
+        if is_D:
+            bw_rat = (blatt_weisskopf_abs(q, q0_bw, 2) / bw_D_os) ** 2
+            return gam_DmPip_os * c_mult * (M_h / C.M_DP) * ((q / q_pi_D_os) ** 5) * bw_rat * ((M_R / MX) ** 2)
+        else:
+            bw_rat = (blatt_weisskopf_abs(q, q0_bw, 2) / bw_Ds_os) ** 2
+            return gam_DsmPip_os * c_mult * (M_h / C.M_DSTP) * ((q / q_pi_Ds_os) ** 5) * bw_rat * ((M_R / MX) ** 2)
+
+    gam_f = _dw(Mf, ml, final == "D", coup)
+    g_tot = (
+        _dw(C.M_DP, C.M_PIP, True, 1.5)
+        + _dw(C.M_DSTP, C.M_PIP, False, 1.5)
+        + _dw(C.M_D0, C.M_ETA, True, mix)
+        + _dw(C.M_DST0, C.M_ETA, False, mix)
+        + _dw(C.M_DS, C.M_KP, True, 1.0)
+        + _dw(C.M_DSST, C.M_KP, False, 1.0)
+    )
+    dG_dq2 = hqet.dGamma_dw_Dss(w, "D2*", mB=mB, mX=MX) / (2.0 * mB * MX)
+    spec = (MX * gam_f / np.pi) / ((MX2 - M_R ** 2) ** 2 + (M_R * g_tot) ** 2)
+    return float((2.0 * MX) * spec * dG_dq2)
+
+
+def d2Gamma_D2_tail_Deta(MX, q2, final="D", phi_P_deg=C.PHI_P_DEG, mB=C.M_BP, q0_bw=0.50):
+    """Wrapper for J^P = 2+ D2*(2460) tail in (D0 eta)_D or (D*0 eta)_D."""
+    return d2Gamma_D2_tail_channel(MX, q2, "Deta" if final == "D" else "Dsteta",
+                                   phi_P_deg=phi_P_deg, mB=mB, q0_bw=q0_bw)
+
+
+# ---------------------------------------------------------------------------
+# Coherent J^P = 1- amplitude overlap (virtual D*0 + D_1*(2600/2760))
+# ---------------------------------------------------------------------------
+
+def coherent_1m_integrals(channel, M_R, G_R, q0_bw=0.50, phi_P_deg=C.PHI_P_DEG, mB=C.M_BP, nM=64, nq=20):
+    """Compute exact (I_D*, I_D1*, I_int) coherent J^P = 1- branching-fraction integrals.
+
+    For a coherent J^P = 1- amplitude A_{1-}(M_X, q^2) = A_{D*}(M_X, q^2) + c e^{i delta} A_{D1*}(M_X, q^2)
+    with aligned 1- weak helicity structure (exact for 2^3S_1 in HQSS; scaled by eta_hel in [0, 1] in general):
+      BF_{1-}(|c|, delta) = I_D* + |c|^2 I_D1* + 2 |c| eta_hel Re[e^{i delta} I_int].
+    Returns (I_ds, I_d1, I_int) where I_ds and I_d1 are real positive and I_int is complex,
+    satisfying Cauchy-Schwarz |I_int| <= sqrt(I_ds * I_d1).
+    """
+    tau_bp = C.TAU_BP / C.HBAR_GEV_S
+    Mf, ml, mult = _channel_1m_spec(channel, phi_P_deg)
+    g1_eff = _g1_sq_eff(q0_bw)
+    M_min = Mf + ml + 1e-4
+    M_max = mB - 0.01
+
+    knots = [M_min, M_max]
+    for pt in [M_R - G_R, M_R, M_R + G_R]:
+        if M_min + 1e-4 < pt < M_max - 1e-4:
+            knots.append(pt)
+    knots = sorted(set(knots))
+    xq, wq = np.polynomial.legendre.leggauss(nq)
+
+    I_ds = 0.0
+    I_d1 = 0.0
+    I_int = 0.0 + 0.0j
+    for a, b in zip(knots[:-1], knots[1:]):
+        n_sub = max(16, int(nM * (b - a) / max(M_max - M_min, 1e-6)))
+        xs, ws = np.polynomial.legendre.leggauss(n_sub)
+        half = 0.5 * (b - a)
+        mid = 0.5 * (a + b)
+        for xi, wi in zip(xs, ws):
+            MX = mid + half * xi
             MX2 = MX * MX
-            q = np.sqrt(kallen(MX2, Mf * Mf, ml * ml)) / (2.0 * MX)
-            bw = blatt_weisskopf_abs(q, q0_bw, 1) ** 2
-            # Rough 1- resonance phase-space weight ~ (mB^2 - MX^2)^3 / mB^6 (typical semileptonic suppression)
-            ps_sl = ((mB - MX) / mB) ** 2 * ((mB + MX) / mB) ** 2
-            prop = (MX2) / ((MX2 - M_R ** 2) ** 2 + (M_R * G_R) ** 2)
-            # q^3 / MX^2 * bw * prop * ps_sl
-            return (2.0 * MX) * mult * (q ** 3 / MX2) * bw * prop * ps_sl
+            q2_max = (mB - MX) ** 2
+            if q2_max <= 1e-8:
+                continue
+            gam_f = _pwave_partial_width(MX, Mf, ml, mult, g1_eff, q0_bw)
+            gtot_ds = gamma_Dstar0_total(MX, q0_bw=q0_bw, phi_P_deg=phi_P_deg)
+            P_ds = 1.0 / (MX2 - C.M_DST0 ** 2 + 1j * C.M_DST0 * gtot_ds)
+            P_d1 = 1.0 / (MX2 - M_R ** 2 + 1j * M_R * G_R)
 
-        val, _ = quad(integrand, M_min, M_max, epsabs=1e-18, epsrel=1e-7, limit=150)
-        return val
+            qh = 0.5 * q2_max
+            qm = 0.5 * q2_max
+            int_q = 0.0
+            for xj, wj in zip(xq, wq):
+                q2 = qm + qh * xj
+                w = (mB * mB + MX2 - q2) / (2.0 * mB * MX)
+                if w > 1.0:
+                    int_q += wj * hqet.dGamma_dw_Dstar_SM(w, mB=mB, mX=MX) / (2.0 * mB * MX)
+            int_q *= qh
 
-    return mix * spec_int(Mf_eta, m_eta, 1.0) / spec_int(Mf_k, m_k, 1.0)
+            common = (2.0 * MX) * (MX / np.pi) * gam_f * int_q * tau_bp
+            w_m = wi * half
+            I_ds += w_m * common * (abs(P_ds) ** 2)
+            I_d1 += w_m * common * (abs(P_d1) ** 2)
+            I_int += w_m * common * (np.conj(P_ds) * P_d1)
+
+    return float(I_ds), float(I_d1), complex(I_int)
 
 
-def compute_all_d_eta(nM=64, nq=20, n_mc=40):
-    """Run complete B+ -> D(*) eta l+ nu and Ds(*) K l+ nu calculation with uncertainties."""
+def d1star_eta_over_dsk_ratio(M_R, G_R, final="D", phi_P_deg=C.PHI_P_DEG, q0_bw=0.50, mB=C.M_BP, nM=48, nq=16):
+    """Exact semileptonic phase-space + BW ratio BF(B+ -> D1*(-> D(*)0 eta) l+ nu) / BF(B+ -> D1*(-> Ds(*)- K+) l+ nu)."""
+    ch_e = "Deta" if final == "D" else "Dsteta"
+    ch_k = "DsK" if final == "D" else "DssK"
+    _, id1_e, _ = coherent_1m_integrals(ch_e, M_R, G_R, q0_bw=q0_bw, phi_P_deg=phi_P_deg, mB=mB, nM=nM, nq=nq)
+    _, id1_k, _ = coherent_1m_integrals(ch_k, M_R, G_R, q0_bw=q0_bw, phi_P_deg=phi_P_deg, mB=mB, nM=nM, nq=nq)
+    return float(id1_e / id1_k)
+
+
+def _profile_1m_refit_single(mode, q0_bw, S_k_m, S_k_s, S_e_m, S_e_s,
+                             D0_k, D0_e, D2_k, D2_e, ints_2600, ints_2760,
+                             include_D2_in_K=True):
+    """Exact profile-likelihood refit of the J^P = 1- (D* + D_1*) amplitude against Ds(*)- K+.
+
+    Profiles over:
+      - |c| (standalone B(D1* -> Ds(*) K) in [0, 10e-4], verified unconstrained well before upper edge),
+      - unknown relative phase delta in [-pi, pi),
+      - helicity-alignment factor eta_hel in {0.0, 0.5, 1.0} (0 = incoherent, 1 = maximal 2S HQSS coherence),
+      - SU(3)-breaking amplitude scale xi_K = 1 +- 0.15 (~30% rate) on virtual D/D* tails in Ds(*) K,
+      - SU(3)-breaking amplitude scales xi_eta (8.5% for D eta, 11% for D* eta), xi_D1* (15%),
+        eta-eta' mixing angle phi_P = 39.3 +- 3.0 deg (4.5% coherent amp), and complex SU(3) phase
+        difference Delta_delta = 0 +- 20 deg between Ds(*) K and D(*) eta.
+    Returns both the coherent profile-likelihood results and the incoherent-refit + explicit
+    interference-bound cross-check.
+    """
+    if mode == "D":
+        obs_m, obs_s = C.EXP["BF_BP_DsK"]
+        D2_erel = 0.25
+        sig_xie = 0.085   # ~17% rate (covers 15% SU(3) on D*->D eta)
+    else:
+        obs_m, obs_s = C.EXP["BF_BP_DssK"]
+        D2_erel = 0.30
+        sig_xie = 0.110   # ~22% rate (covers 20% SU(3)/HQSS on D/D*->D* eta)
+
+    D2_k_eff = D2_k if include_D2_in_K else 0.0
+    sig_other = float(np.sqrt(obs_s ** 2 + S_k_s ** 2 + (0.30 * D2_k_eff) ** 2))
+
+    rel_phi_amp = float(np.tan(np.radians(C.PHI_P_DEG)) * np.radians(C.PHI_P_ERR_DEG))
+    # Fixed grids (deterministic, zero MC noise, fast vectorized numpy)
+    B_d1_grid = np.linspace(0.0, 10.0e-4, 101)
+    del_grid = np.linspace(-np.pi, np.pi, 73)[:-1]
+    xi_grid = np.linspace(0.55, 1.45, 37)
+    dd_grid_deg = np.linspace(-25.0, 25.0, 11)
+
+    res_details = {}
+    P_coh_lo_all, P_coh_hi_all = 1e9, -1e9
+    P_coh_best_list = []
+    P_incoh_lo_all, P_incoh_hi_all = 1e9, -1e9
+    P_incoh_best_list = []
+    chi2_noD1_val = None
+    chi2_min_list = []
+
+    for label, (tup_k, tup_e) in [("D1*(2600)", ints_2600), ("D1*(2760)", ints_2760)]:
+        Ids_k, Id1_k, Iin_k = tup_k
+        Ids_e, Id1_e, Iin_e = tup_e
+        kappa_k = abs(Iin_k) / np.sqrt(Ids_k * Id1_k)
+        kappa_e = abs(Iin_e) / np.sqrt(Ids_e * Id1_e)
+        phi0_k_deg = float(np.degrees(np.angle(Iin_k)))
+        phi0_e_deg = float(np.degrees(np.angle(Iin_e)))
+        R_e_k = Id1_e / Id1_k
+
+        # Incoherent residual in Ds(*) K (correlated 30% SU(3) error on virtual D0 + D*0 tails)
+        sig_incoh_k = float(np.sqrt(obs_s ** 2 + S_k_s ** 2 + (0.30 * (Ids_k + D0_k)) ** 2 + (0.30 * D2_k_eff) ** 2))
+        resid_k = obs_m - (S_k_m + D0_k + Ids_k + D2_k_eff)
+        chi2_noD1_incoh = (max(0.0, -resid_k) / sig_incoh_k) ** 2
+        bd1_k_best_incoh = max(0.0, resid_k)
+        bd1_k_lo_incoh = max(0.0, resid_k - sig_incoh_k * np.sqrt(chi2_noD1_incoh + 1.0))
+        bd1_k_hi_incoh = max(0.0, resid_k + sig_incoh_k * np.sqrt(chi2_noD1_incoh + 1.0))
+        bd1_e_best_incoh = bd1_k_best_incoh * R_e_k
+        bd1_e_hi_incoh = bd1_k_hi_incoh * R_e_k
+        # Explicit maximum interference amplitude at the +1 sigma incoherent D1* edge
+        max_int_at_hi_incoh = 2.0 * kappa_e * np.sqrt(Ids_e * bd1_e_hi_incoh)
+
+        # Profile likelihood scan over (|c|, delta)
+        c_grid = np.sqrt(B_d1_grid / Id1_k)
+        C2, D2 = np.meshgrid(c_grid, del_grid, indexing="ij")
+        re_k = np.real(np.exp(1j * D2) * Iin_k)
+
+        sub_out = {}
+        for eta_hel, etag in [(1.0, "coherent_eta1"), (0.5, "coherent_eta0p5"), (0.0, "incoherent_eta0")]:
+            best_chi2 = np.full(C2.shape, 1e9)
+            best_xi = np.ones(C2.shape)
+            for xi in xi_grid:
+                Bk = S_k_m + D2_k_eff + (xi ** 2) * (Ids_k + D0_k) + (C2 ** 2) * Id1_k + 2.0 * eta_hel * xi * C2 * re_k
+                c2 = ((Bk - obs_m) / sig_other) ** 2 + ((xi - 1.0) / 0.15) ** 2
+                m_up = c2 < best_chi2
+                best_chi2[m_up] = c2[m_up]
+                best_xi[m_up] = xi
+
+            c2_min = float(np.min(best_chi2))
+            c2_0 = float(best_chi2[0, 0])
+            dchi2 = best_chi2 - c2_min
+            bi, bj = np.unravel_index(np.argmin(best_chi2), best_chi2.shape)
+            re_e0 = float(np.real(np.exp(1j * D2[bi, bj]) * Iin_e))
+            P_best = float(D0_e + Ids_e + (C2[bi, bj] ** 2) * Id1_e + 2.0 * eta_hel * C2[bi, bj] * re_e0)
+
+            lo_e, hi_e = 1e9, -1e9
+            dd_vals = dd_grid_deg if eta_hel > 0.0 else [0.0]
+            for dd_deg in dd_vals:
+                pen_dd = (dd_deg / 20.0) ** 2
+                rem2 = 1.0 - dchi2 - pen_dd
+                m2 = rem2 >= 0.0
+                if not np.any(m2):
+                    continue
+                re_e = np.real(np.exp(1j * (D2 + np.radians(dd_deg))) * Iin_e)
+                BP_e = D0_e + Ids_e + (C2 ** 2) * Id1_e + 2.0 * eta_hel * C2 * re_e
+                dBP_dxie = 2.0 * (D0_e + Ids_e) + 2.0 * eta_hel * C2 * re_e
+                dBP_dxid1 = 2.0 * (C2 ** 2) * Id1_e + 2.0 * eta_hel * C2 * re_e
+                dBP_dphi = 2.0 * BP_e * rel_phi_amp
+                sig_tr = np.sqrt((dBP_dxie * sig_xie) ** 2 + (dBP_dxid1 * 0.15) ** 2 + dBP_dphi ** 2)
+                rem = np.sqrt(rem2[m2])
+                lo_e = min(lo_e, float(np.min(BP_e[m2] - sig_tr[m2] * rem)))
+                hi_e = max(hi_e, float(np.max(BP_e[m2] + sig_tr[m2] * rem)))
+
+            max_Bd1_1sig = float(np.max(B_d1_grid[np.any(dchi2 <= 1.0, axis=1)]))
+            sub_out[etag] = {
+                "chi2_noD1": c2_0,
+                "chi2_min": c2_min,
+                "best_B_D1_K": float(B_d1_grid[bi]),
+                "best_delta_deg": float(np.degrees(del_grid[bj])),
+                "best_xi_K": float(best_xi[bi, bj]),
+                "max_B_D1_K_1sig": max_Bd1_1sig,
+                "P_eta_best": P_best,
+                "P_eta_1sig_lo": lo_e,
+                "P_eta_1sig_hi": hi_e,
+            }
+            if chi2_noD1_val is None:
+                chi2_noD1_val = c2_0
+            if eta_hel == 1.0:
+                P_coh_best_list.append(P_best)
+                chi2_min_list.append(c2_min)
+            if eta_hel == 0.0:
+                P_incoh_best_list.append(P_best)
+                P_incoh_lo_all = min(P_incoh_lo_all, lo_e)
+                P_incoh_hi_all = max(P_incoh_hi_all, hi_e)
+            P_coh_lo_all = min(P_coh_lo_all, lo_e)
+            P_coh_hi_all = max(P_coh_hi_all, hi_e)
+
+        res_details[label] = {
+            "I_Dstar_K": Ids_k,
+            "I_Dstar_eta": Ids_e,
+            "I_D1_unit_K": Id1_k,
+            "I_D1_unit_eta": Id1_e,
+            "ratio_D1_eta_over_K": R_e_k,
+            "kappa_K": float(kappa_k),
+            "kappa_eta": float(kappa_e),
+            "phi0_K_deg": phi0_k_deg,
+            "phi0_eta_deg": phi0_e_deg,
+            "incoherent_residual_K": float(resid_k),
+            "incoherent_sigma_K": sig_incoh_k,
+            "incoherent_B_D1_K_best": float(bd1_k_best_incoh),
+            "incoherent_B_D1_K_1sig": [float(bd1_k_lo_incoh), float(bd1_k_hi_incoh)],
+            "incoherent_B_D1_eta_best": float(bd1_e_best_incoh),
+            "incoherent_B_D1_eta_1sig_hi": float(bd1_e_hi_incoh),
+            "max_interference_at_incoh_hi": float(max_int_at_hi_incoh),
+            "profile": sub_out,
+        }
+
+    # Combine envelope over D1*(2600/2760) and eta_hel in [0, 1]
+    P_coh_mid = 0.5 * (P_coh_lo_all + P_coh_hi_all)
+    P_coh_err = 0.5 * (P_coh_hi_all - P_coh_lo_all)
+    P_coh_best = float(np.mean(P_coh_best_list))
+
+    P_incoh_mid = 0.5 * (P_incoh_lo_all + P_incoh_hi_all)
+    P_incoh_err = 0.5 * (P_incoh_hi_all - P_incoh_lo_all)
+
+    # S + P + D totals at this q0 (different J^P partial waves are strictly orthogonal after angular integration)
+    PD_lo = P_coh_lo_all + D2_e - D2_erel * D2_e
+    # Proper quadrature for D2* error + P_coh error:
+    err_D2_e = D2_erel * D2_e
+    tot_coh_mid = S_e_m + P_coh_mid + D2_e
+    tot_coh_err = float(np.sqrt(S_e_s ** 2 + P_coh_err ** 2 + err_D2_e ** 2))
+    tot_coh_best = S_e_m + P_coh_best + D2_e
+    tot_coh_err_lo = float(np.sqrt(S_e_s ** 2 + (P_coh_best - P_coh_lo_all) ** 2 + err_D2_e ** 2))
+    tot_coh_err_hi = float(np.sqrt(S_e_s ** 2 + (P_coh_hi_all - P_coh_best) ** 2 + err_D2_e ** 2))
+
+    tot_incoh_mid = S_e_m + P_incoh_mid + D2_e
+    tot_incoh_err = float(np.sqrt(S_e_s ** 2 + P_incoh_err ** 2 + err_D2_e ** 2))
+
+    return {
+        "q0_bw": q0_bw,
+        "include_D2_in_K": include_D2_in_K,
+        "DsK_budget_noD1": {
+            "S_wave": float(S_k_m),
+            "D0_tail_0m": float(D0_k),
+            "Dstar_tail_1m": float(ints_2600[0][0]),
+            "D2_tail_2p": float(D2_k_eff),
+            "sum_noD1": float(S_k_m + D0_k + ints_2600[0][0] + D2_k_eff),
+            "obs": float(obs_m),
+            "obs_err": float(obs_s),
+            "residual_obs_minus_noD1": float(obs_m - (S_k_m + D0_k + ints_2600[0][0] + D2_k_eff)),
+            "chi2_noD1": float(chi2_noD1_val),
+            "chi2_min_coherent": float(min(chi2_min_list)),
+        },
+        "Deta_components": {
+            "S_wave": float(S_e_m),
+            "S_wave_err": float(S_e_s),
+            "D0_tail_0m": float(D0_e),
+            "Dstar_tail_1m": float(ints_2600[1][0]),
+            "virtual_P_tail_total": float(D0_e + ints_2600[1][0]),
+            "D2_tail_2p": float(D2_e),
+            "D2_tail_err": float(err_D2_e),
+        },
+        "P_coherent_total": {
+            "best": P_coh_best,
+            "1sig_interval": [float(P_coh_lo_all), float(P_coh_hi_all)],
+            "mid": float(P_coh_mid),
+            "err": float(P_coh_err),
+        },
+        "P_incoherent_profile": {
+            "best": float(np.mean(P_incoh_best_list)),
+            "1sig_interval": [float(P_incoh_lo_all), float(P_incoh_hi_all)],
+            "mid": float(P_incoh_mid),
+            "err": float(P_incoh_err),
+        },
+        "Total_coherent": {
+            "BF_mid": float(tot_coh_mid),
+            "err_sym": tot_coh_err,
+            "BF_best": float(tot_coh_best),
+            "err_lo": tot_coh_err_lo,
+            "err_hi": tot_coh_err_hi,
+        },
+        "Total_incoherent_no_int": {
+            "BF_mid": float(tot_incoh_mid),
+            "err_sym": tot_incoh_err,
+        },
+        "resonances": res_details,
+    }
+
+
+def _joint_2ch_check(q0_bw, S_k_vec, S_k_err_vec, D0_k, D0_e, D2_k_vec,
+                     ints_2600_D, ints_2600_Ds):
+    """Joint 2-channel consistency check for (Ds- K+, Ds*- K+) with experimental rho = -0.69."""
+    obs = np.array([C.EXP["BF_BP_DsK"][0], C.EXP["BF_BP_DssK"][0]])
+    s_obs = np.array([C.EXP["BF_BP_DsK"][1], C.EXP["BF_BP_DssK"][1]])
+    rho = C.EXP["BF_BP_DsK_DssK_corr"]
+    cov_obs = np.array([[s_obs[0] ** 2, rho * s_obs[0] * s_obs[1]],
+                        [rho * s_obs[0] * s_obs[1], s_obs[1] ** 2]])
+
+    (Ids_dk, Id1_dk, Iin_dk), (Ids_de, Id1_de, Iin_de) = ints_2600_D
+    (Ids_sk, Id1_sk, Iin_sk), (Ids_se, Id1_se, Iin_se) = ints_2600_Ds
+
+    # 1. No-D1* joint chi2 (2 dof), with correlated 30% SU(3) breaking on Ds(*)K tails
+    pred_noD1 = np.array([S_k_vec[0] + Ids_dk + D2_k_vec[0],
+                          S_k_vec[1] + D0_k + Ids_sk + D2_k_vec[1]])
+    t_su3 = np.array([0.30 * (Ids_dk + D2_k_vec[0]), 0.30 * (D0_k + Ids_sk + D2_k_vec[1])])
+    cov_tot_corr = cov_obs + np.diag(S_k_err_vec ** 2) + np.outer(t_su3, t_su3)
+    chi2_noD1_corr = float((pred_noD1 - obs) @ np.linalg.inv(cov_tot_corr) @ (pred_noD1 - obs))
+
+    # ChPT (f_pi / f_K)^2 = 0.701 SU(3)-breaking benchmark (f_pi=130.4 MeV, f_K=155.7 MeV)
+    fpi_over_fK_sq = (130.4 / 155.7) ** 2
+    pred_noD1_fK = np.array([S_k_vec[0] + fpi_over_fK_sq * (Ids_dk + D2_k_vec[0]),
+                             S_k_vec[1] + fpi_over_fK_sq * (D0_k + Ids_sk + D2_k_vec[1])])
+    chi2_noD1_fK = float((pred_noD1_fK - obs) @ np.linalg.inv(cov_obs + np.diag(S_k_err_vec ** 2)) @ (pred_noD1_fK - obs))
+
+    # 2. HQSS-linked (c_* = c, delta_* = delta) coherent 2-channel fit
+    cov_other = cov_obs + np.diag(S_k_err_vec ** 2 + (0.30 * D2_k_vec) ** 2)
+    inv_cov = np.linalg.inv(cov_other)
+    B_d1_grid = np.linspace(0.0, 8.0e-4, 81)
+    c_grid = np.sqrt(B_d1_grid / Id1_dk)
+    del_grid = np.linspace(-np.pi, np.pi, 73)[:-1]
+    C2, D2 = np.meshgrid(c_grid, del_grid, indexing="ij")
+    rk1 = np.real(np.exp(1j * D2) * Iin_dk)
+    rk2 = np.real(np.exp(1j * D2) * Iin_sk)
+    re1 = np.real(np.exp(1j * D2) * Iin_de)
+    re2 = np.real(np.exp(1j * D2) * Iin_se)
+
+    best_chi2 = np.full(C2.shape, 1e9)
+    for xi in np.linspace(0.55, 1.45, 37):
+        d1 = S_k_vec[0] + D2_k_vec[0] + (xi ** 2) * Ids_dk + (C2 ** 2) * Id1_dk + 2.0 * xi * C2 * rk1 - obs[0]
+        d2 = S_k_vec[1] + D2_k_vec[1] + (xi ** 2) * (Ids_sk + D0_k) + (C2 ** 2) * Id1_sk + 2.0 * xi * C2 * rk2 - obs[1]
+        c2 = inv_cov[0, 0] * d1 * d1 + 2.0 * inv_cov[0, 1] * d1 * d2 + inv_cov[1, 1] * d2 * d2 + ((xi - 1.0) / 0.15) ** 2
+        best_chi2 = np.minimum(best_chi2, c2)
+
+    c2_min = float(np.min(best_chi2))
+    mask = best_chi2 <= c2_min + 1.0
+    P1 = Ids_de + (C2 ** 2) * Id1_de + 2.0 * C2 * re1
+    P2 = D0_e + Ids_se + (C2 ** 2) * Id1_se + 2.0 * C2 * re2
+    Psum = P1 + P2
+    bi, bj = np.unravel_index(np.argmin(best_chi2), best_chi2.shape)
+    return {
+        "obs_sum_DsK_DssK": float(np.sum(obs)),
+        "obs_sum_err": float(np.sqrt(np.sum(cov_obs))),
+        "pred_noD1_DsK_DssK": pred_noD1.tolist(),
+        "pred_noD1_sum": float(np.sum(pred_noD1)),
+        "chi2_noD1_2dof_corrSU3": chi2_noD1_corr,
+        "fpi_over_fK_sq": float(fpi_over_fK_sq),
+        "pred_noD1_fK_DsK_DssK": pred_noD1_fK.tolist(),
+        "chi2_noD1_fK_2dof": chi2_noD1_fK,
+        "joint_coherent_chi2_noD1": float(best_chi2[0, 0]),
+        "joint_coherent_chi2_min": c2_min,
+        "joint_P_Deta_best": float(P1[bi, bj]),
+        "joint_P_Deta_1sig": [float(np.min(P1[mask])), float(np.max(P1[mask]))],
+        "joint_P_Dsteta_best": float(P2[bi, bj]),
+        "joint_P_Dsteta_1sig": [float(np.min(P2[mask])), float(np.max(P2[mask]))],
+        "joint_P_sum_best": float(Psum[bi, bj]),
+        "joint_P_sum_1sig": [float(np.min(Psum[mask])), float(np.max(Psum[mask]))],
+    }
+
+
+def compute_all_d_eta(nM=64, nq=20, n_mc=60):
+    """Run complete B+ -> D(*) eta l+ nu and Ds(*) K l+ nu calculation with consistent P-wave refit."""
     tau_bp = C.TAU_BP / C.HBAR_GEV_S
     mB = C.M_BP
 
     # 1. Anchor P_norm of 0+ S-wave to arXiv:2605.03021 BF(B+ -> (D- pi+)_S l+ nu) = (1.23 +- 0.27)e-3
-    # (using linear z-expansion slope a1/a0 = 0 central, varied +-4 as systematic for unknown S-wave q^2 slope!)
     M_dpi_min = C.M_D_AVG + C.M_PI_AVG
     M_deta_min = C.M_D_AVG + C.M_ETA
     M_dsk_min = C.M_DS + C.M_K_AVG
@@ -499,7 +801,7 @@ def compute_all_d_eta(nM=64, nq=20, n_mc=40):
     bf_deta_S = (I_deta_0 / I_dpi_0) * bf_dpi_ref
     bf_dsk_S = (I_dsk_0 / I_dpi_0) * bf_dpi_ref
 
-    # 2. NEW: 1+ S-wave (D*pi, D*eta, Ds*K) via HQSS (and 1/m_Q check!)
+    # 2. 1+ S-wave (D*pi, D*eta, Ds*K) via HQSS (+ O(1/m_Q) and scaled-LEC systematics)
     I_dstpi_1_hq = _integrate_2d_swave(lambda M, q2: d2Gamma_swave_1p(M, q2, 0, MX0=2.75, P_norm=P_norm, include_1m=False),
                                        M_dstpi_min, mB - 0.01, mB, nM=nM, nq=nq)
     I_dsteta_1_hq = _integrate_2d_swave(lambda M, q2: d2Gamma_swave_1p(M, q2, 1, MX0=2.75, P_norm=P_norm, include_1m=False),
@@ -511,7 +813,6 @@ def compute_all_d_eta(nM=64, nq=20, n_mc=40):
     bf_dsteta_S_hq = I_dsteta_1_hq * tau_bp
     bf_dssk_S_hq = I_dssk_1_hq * tau_bp
 
-    # Check with O(1/m_{c,b}, alpha_s) BLR kernel ratio!
     I_dstpi_1_1m = _integrate_2d_swave(lambda M, q2: d2Gamma_swave_1p(M, q2, 0, MX0=2.75, P_norm=P_norm, include_1m=True),
                                        M_dstpi_min, mB - 0.01, mB, nM=nM, nq=nq)
     I_dsteta_1_1m = _integrate_2d_swave(lambda M, q2: d2Gamma_swave_1p(M, q2, 1, MX0=2.75, P_norm=P_norm, include_1m=True),
@@ -522,7 +823,6 @@ def compute_all_d_eta(nM=64, nq=20, n_mc=40):
     bf_dsteta_S_1m = I_dsteta_1_1m * tau_bp
     bf_dssk_S_1m = I_dssk_1_1m * tau_bp
 
-    # Check HQSS-scaled LEC mode (scale_mode="hqss") as systematic
     I_dsteta_1_sc = _integrate_2d_swave(lambda M, q2: d2Gamma_swave_1p(M, q2, 1, MX0=2.75, P_norm=P_norm, scale_mode="hqss"),
                                         M_dsteta_min, mB - 0.01, mB, nM=nM, nq=nq)
     I_dssk_1_sc = _integrate_2d_swave(lambda M, q2: d2Gamma_swave_1p(M, q2, 2, MX0=2.75, P_norm=P_norm, scale_mode="hqss"),
@@ -530,7 +830,7 @@ def compute_all_d_eta(nM=64, nq=20, n_mc=40):
     bf_dsteta_S_sc = I_dsteta_1_sc * tau_bp
     bf_dssk_S_sc = I_dssk_1_sc * tau_bp
 
-    # Propagate Liu2012 parameter uncertainties via MC (small fast grid for ratios)
+    # Propagate Liu2012 parameter uncertainties via MC
     samples = uchpt.sample_liu2012_params(n_samples=n_mc, seed=2026)
     r_deta_mc, r_dsk_mc, r_dsteta_mc, r_dssk_mc = [], [], [], []
     for p in samples:
@@ -550,13 +850,11 @@ def compute_all_d_eta(nM=64, nq=20, n_mc=40):
             r_dsteta_mc.append(i11 / id0)
             r_dssk_mc.append(i12 / id0)
 
-    # Combine relative errors: Dpi normalization (22%) + Liu2012 T-matrix + z-slope + HQSS 1/m_c (~20% on 1+)
     rel_norm = bf_dpi_err / bf_dpi_ref
     def _unc(arr, base_bf, extra_rel=0.0):
         rel_t = float(np.std(arr) / max(np.mean(arr), 1e-30))
         return base_bf * np.sqrt(rel_norm ** 2 + rel_t ** 2 + extra_rel ** 2), rel_t
 
-    # Check exact MX0 matching sensitivity
     I_deta_m27 = _integrate_2d_swave(lambda M, q2: d2Gamma_swave_0p(M, q2, 1, MX0=2.70, P_norm=P_norm),
                                      M_deta_min, mB - 0.01, mB, nM=nM, nq=nq)
     I_dsteta_m26 = _integrate_2d_swave(lambda M, q2: d2Gamma_swave_1p(M, q2, 1, MX0=2.60, P_norm=P_norm),
@@ -564,75 +862,133 @@ def compute_all_d_eta(nM=64, nq=20, n_mc=40):
     err_deta_S, rel_t_deta = _unc(r_deta_mc, bf_deta_S, extra_rel=abs(I_deta_m27 * tau_bp - bf_deta_S) / bf_deta_S)
     err_dsk_S, rel_t_dsk = _unc(r_dsk_mc, bf_dsk_S, extra_rel=0.10)
     err_dsteta_S_rel_hqss = max(abs(bf_dsteta_S_1m - bf_dsteta_S_hq), abs(bf_dsteta_S_sc - bf_dsteta_S_hq)) / bf_dsteta_S_hq
-    err_dsteta_S, rel_t_dsteta = _unc(r_dsteta_mc, bf_dsteta_S_hq, extra_rel=np.hypot(err_dsteta_S_rel_hqss, abs(I_dsteta_m26 * tau_bp - bf_dsteta_S_hq) / bf_dsteta_S_hq))
+    err_dsteta_S, rel_t_dsteta = _unc(r_dsteta_mc, bf_dsteta_S_hq,
+                                      extra_rel=np.hypot(err_dsteta_S_rel_hqss, abs(I_dsteta_m26 * tau_bp - bf_dsteta_S_hq) / bf_dsteta_S_hq))
     err_dssk_S_rel_hqss = max(abs(bf_dssk_S_1m - bf_dssk_S_hq), abs(bf_dssk_S_sc - bf_dssk_S_hq)) / bf_dssk_S_hq
     err_dssk_S, rel_t_dssk = _unc(r_dssk_mc, bf_dssk_S_hq, extra_rel=np.hypot(err_dssk_S_rel_hqss, 0.15))
 
-    # 3. Parameter-free virtual tails (P-wave D*/D and D-wave D2*)
-    # Nominal q0_bw = 0.50 GeV (matching Du2025/2605.03021); vary q0_bw = 0.25 GeV (r_BW = 4 GeV^-1, LHCb/Gustafson2023)
-    # and pure octet phi_P = 54.7 deg as explicit systematics!
-    bf_deta_P_tail = _integrate_2d_swave(lambda M, q2: d2Gamma_Dstar_tail_Deta(M, q2, phi_P_deg=C.PHI_P_DEG, q0_bw=0.50),
-                                         C.M_D0 + C.M_ETA + 1e-4, mB - 0.01, mB, nM=nM, nq=nq) * tau_bp
-    bf_deta_P_tail_q025 = _integrate_2d_swave(lambda M, q2: d2Gamma_Dstar_tail_Deta(M, q2, phi_P_deg=C.PHI_P_DEG, q0_bw=0.25),
+    # 3. Consistent P-wave (coherent 1- D*+D1* + orthogonal 0- D0) & D-wave (2+ D2*) refit for each q0_bw
+    q0_list = [0.25, 0.35, 0.50]
+    refit_by_q0 = {}
+    refit_noD2_in_K_by_q0 = {}
+    joint_2ch_by_q0 = {}
+    dpi_P_benchmark_by_q0 = {}
+    d2_by_q0 = {}
+
+    for q0 in q0_list:
+        qkey = f"q0_{int(round(q0 * 100)):02d}"
+        # Benchmark B+ -> (D- pi+)_P [M < 2.5 GeV] vs arXiv:2605.03021 (1.10 +- 0.10)e-3
+        bf_dpi_P_lt25 = _integrate_2d_swave(
+            lambda M, q2, q0=q0: d2Gamma_Dstar_tail_channel(M, q2, "Dpi", q0_bw=q0),
+            C.M_DP + C.M_PIP + 1e-4, 2.50, mB, nM=nM, nq=nq
+        ) * tau_bp
+        dpi_P_benchmark_by_q0[qkey] = float(bf_dpi_P_lt25)
+
+        # Orthogonal J^P = 0- virtual D0(1865) tails in Dsteta and DssK
+        D0_e = _integrate_2d_swave(lambda M, q2, q0=q0: d2Gamma_D0_tail_channel(M, q2, "Dsteta", q0_bw=q0),
+                                   C.M_DST0 + C.M_ETA + 1e-4, mB - 0.01, mB, nM=nM, nq=nq) * tau_bp
+        D0_k = _integrate_2d_swave(lambda M, q2, q0=q0: d2Gamma_D0_tail_channel(M, q2, "DssK", q0_bw=q0),
+                                   C.M_DSST + C.M_KP + 1e-4, mB - 0.01, mB, nM=nM, nq=nq) * tau_bp
+
+        # Consistent J^P = 2+ D2*(2460) tails in Deta, DsK, Dsteta, DssK
+        norm_D2, br_D2, r_DDs = d2_norm_factor(q0_bw=q0, mB=mB)
+        D2_de = norm_D2 * _integrate_2d_swave(lambda M, q2, q0=q0: d2Gamma_D2_tail_channel(M, q2, "Deta", q0_bw=q0),
                                               C.M_D0 + C.M_ETA + 1e-4, mB - 0.01, mB, nM=nM, nq=nq) * tau_bp
-    bf_deta_P_tail_oct = _integrate_2d_swave(lambda M, q2: d2Gamma_Dstar_tail_Deta(M, q2, phi_P_deg=C.PHI_P_OCTET_DEG, q0_bw=0.50),
-                                             C.M_D0 + C.M_ETA + 1e-4, mB - 0.01, mB, nM=nM, nq=nq) * tau_bp
-    bf_dsteta_P_tail = _integrate_2d_swave(lambda M, q2: d2Gamma_DDstar_tail_Dsteta(M, q2, phi_P_deg=C.PHI_P_DEG, q0_bw=0.50),
-                                           C.M_DST0 + C.M_ETA + 1e-4, mB - 0.01, mB, nM=nM, nq=nq) * tau_bp
-    bf_dsteta_P_tail_q025 = _integrate_2d_swave(lambda M, q2: d2Gamma_DDstar_tail_Dsteta(M, q2, phi_P_deg=C.PHI_P_DEG, q0_bw=0.25),
-                                                C.M_DST0 + C.M_ETA + 1e-4, mB - 0.01, mB, nM=nM, nq=nq) * tau_bp
-    bf_dsteta_P_tail_oct = _integrate_2d_swave(lambda M, q2: d2Gamma_DDstar_tail_Dsteta(M, q2, phi_P_deg=C.PHI_P_OCTET_DEG, q0_bw=0.50),
+        D2_dk = norm_D2 * _integrate_2d_swave(lambda M, q2, q0=q0: d2Gamma_D2_tail_channel(M, q2, "DsK", q0_bw=q0),
+                                              C.M_DS + C.M_KP + 1e-4, mB - 0.01, mB, nM=nM, nq=nq) * tau_bp
+        D2_dse = norm_D2 * _integrate_2d_swave(lambda M, q2, q0=q0: d2Gamma_D2_tail_channel(M, q2, "Dsteta", q0_bw=q0),
                                                C.M_DST0 + C.M_ETA + 1e-4, mB - 0.01, mB, nM=nM, nq=nq) * tau_bp
-    err_deta_P_tail = float(np.sqrt((bf_deta_P_tail - bf_deta_P_tail_q025) ** 2 + (0.15 * bf_deta_P_tail) ** 2))
-    err_dsteta_P_tail = float(np.sqrt((bf_dsteta_P_tail - bf_dsteta_P_tail_q025) ** 2 + (0.20 * bf_dsteta_P_tail) ** 2))
+        D2_dsk = norm_D2 * _integrate_2d_swave(lambda M, q2, q0=q0: d2Gamma_D2_tail_channel(M, q2, "DssK", q0_bw=q0),
+                                               C.M_DSST + C.M_KP + 1e-4, mB - 0.01, mB, nM=nM, nq=nq) * tau_bp
+        d2_by_q0[qkey] = {
+            "norm_D2": norm_D2, "br_D2_Dmpip": br_D2, "r_Dpi_over_Dstpi": r_DDs,
+            "BF_Deta_D": float(D2_de), "BF_DsK_D": float(D2_dk),
+            "BF_Dsteta_D": float(D2_dse), "BF_DssK_D": float(D2_dsk),
+        }
 
-    # Rescale D2* normalization to match arXiv:2605.03021 BF(B+ -> D2*0(->D-pi+) l+ nu) = 1.71e-3
-    # First get BLR raw B+ -> D2*0 l+ nu * BR(D2*0 -> D- pi+)
-    r_DDs = (2.0 / 3.0) * (C.M_DP / C.M_DSTP) * (
-        (np.sqrt(kallen(C.M_D2_2460**2, C.M_DP**2, C.M_PIP**2)) / np.sqrt(kallen(C.M_D2_2460**2, C.M_DSTP**2, C.M_PIP**2))) ** 5
-    ) * (blatt_weisskopf_abs(np.sqrt(kallen(C.M_D2_2460**2, C.M_DP**2, C.M_PIP**2)) / (2 * C.M_D2_2460), 0.5, 2)
-         / blatt_weisskopf_abs(np.sqrt(kallen(C.M_D2_2460**2, C.M_DSTP**2, C.M_PIP**2)) / (2 * C.M_D2_2460), 0.5, 2)) ** 2
-    br_D2_Dmpip = (2.0 / 3.0) * r_DDs / (1.0 + r_DDs)
-    bf_D2_raw = hqet.gamma_Dss("D2*", mB=mB) * tau_bp * br_D2_Dmpip
-    norm_D2 = C.EXP["BF_BP_D2_Dpi_2605"][0] / bf_D2_raw
+        # Exact coherent J^P = 1- overlap integrals (I_D*, I_D1*, I_int)
+        i26_dk = coherent_1m_integrals("DsK", C.M_D1S_2600, C.GAMMA_D1S_2600, q0_bw=q0, nM=nM, nq=nq)
+        i26_de = coherent_1m_integrals("Deta", C.M_D1S_2600, C.GAMMA_D1S_2600, q0_bw=q0, nM=nM, nq=nq)
+        i27_dk = coherent_1m_integrals("DsK", C.M_D1S_2760, C.GAMMA_D1S_2760, q0_bw=q0, nM=nM, nq=nq)
+        i27_de = coherent_1m_integrals("Deta", C.M_D1S_2760, C.GAMMA_D1S_2760, q0_bw=q0, nM=nM, nq=nq)
 
-    bf_deta_D_tail = norm_D2 * _integrate_2d_swave(lambda M, q2: d2Gamma_D2_tail_Deta(M, q2, final="D", phi_P_deg=C.PHI_P_DEG),
-                                                   C.M_D0 + C.M_ETA + 1e-4, mB - 0.01, mB, nM=nM, nq=nq) * tau_bp
-    bf_deta_D_tail_oct = norm_D2 * _integrate_2d_swave(lambda M, q2: d2Gamma_D2_tail_Deta(M, q2, final="D", phi_P_deg=C.PHI_P_OCTET_DEG),
-                                                       C.M_D0 + C.M_ETA + 1e-4, mB - 0.01, mB, nM=nM, nq=nq) * tau_bp
-    bf_dsteta_D_tail = norm_D2 * _integrate_2d_swave(lambda M, q2: d2Gamma_D2_tail_Deta(M, q2, final="D*", phi_P_deg=C.PHI_P_DEG),
-                                                     C.M_DST0 + C.M_ETA + 1e-4, mB - 0.01, mB, nM=nM, nq=nq) * tau_bp
+        i26_sk = coherent_1m_integrals("DssK", C.M_D1S_2600, C.GAMMA_D1S_2600, q0_bw=q0, nM=nM, nq=nq)
+        i26_se = coherent_1m_integrals("Dsteta", C.M_D1S_2600, C.GAMMA_D1S_2600, q0_bw=q0, nM=nM, nq=nq)
+        i27_sk = coherent_1m_integrals("DssK", C.M_D1S_2760, C.GAMMA_D1S_2760, q0_bw=q0, nM=nM, nq=nq)
+        i27_se = coherent_1m_integrals("Dsteta", C.M_D1S_2760, C.GAMMA_D1S_2760, q0_bw=q0, nM=nM, nq=nq)
 
-    # 4. Higher vector resonances D_1*(2600) and D_1*(2760) anchored to non-S-wave Ds(*) K excess!
-    # B+ -> Ds- K+ l+ nu: observed = (3.05 +- 1.15)e-4; S-wave = bf_dsk_S +- err_dsk_S
-    bf_dsk_obs, err_dsk_obs = C.EXP["BF_BP_DsK"]
-    bf_dssk_obs, err_dssk_obs = C.EXP["BF_BP_DssK"]
-    bf_dsk_P_ex = max(bf_dsk_obs - bf_dsk_S, 0.0)
-    err_dsk_P_ex = np.hypot(err_dsk_obs, err_dsk_S)
-    bf_dssk_P_ex = max(bf_dssk_obs - bf_dssk_S_hq, 0.0)
-    err_dssk_P_ex = np.hypot(err_dssk_obs, err_dssk_S)
+        ref_D = _profile_1m_refit_single("D", q0, bf_dsk_S, err_dsk_S, bf_deta_S, err_deta_S,
+                                         0.0, 0.0, D2_dk, D2_de, (i26_dk, i26_de), (i27_dk, i27_de),
+                                         include_D2_in_K=True)
+        ref_Ds = _profile_1m_refit_single("D*", q0, bf_dssk_S_hq, err_dssk_S, bf_dsteta_S_hq, err_dsteta_S,
+                                          D0_k, D0_e, D2_dsk, D2_dse, (i26_sk, i26_se), (i27_sk, i27_se),
+                                          include_D2_in_K=True)
+        refit_by_q0[qkey] = {"Deta": ref_D, "Dsteta": ref_Ds}
 
-    rat_2600_D = d1star_eta_over_dsk_ratio(C.M_D1S_2600, C.GAMMA_D1S_2600, "D", C.PHI_P_DEG)
-    rat_2760_D = d1star_eta_over_dsk_ratio(C.M_D1S_2760, C.GAMMA_D1S_2760, "D", C.PHI_P_DEG)
-    rat_2600_D_oct = d1star_eta_over_dsk_ratio(C.M_D1S_2600, C.GAMMA_D1S_2600, "D", C.PHI_P_OCTET_DEG)
-    rat_2600_Dst = d1star_eta_over_dsk_ratio(C.M_D1S_2600, C.GAMMA_D1S_2600, "D*", C.PHI_P_DEG)
-    rat_2760_Dst = d1star_eta_over_dsk_ratio(C.M_D1S_2760, C.GAMMA_D1S_2760, "D*", C.PHI_P_DEG)
+        # Sensitivity cross-check: omitting D2* from Ds(*) K
+        ref_D_noD2 = _profile_1m_refit_single("D", q0, bf_dsk_S, err_dsk_S, bf_deta_S, err_deta_S,
+                                              0.0, 0.0, D2_dk, D2_de, (i26_dk, i26_de), (i27_dk, i27_de),
+                                              include_D2_in_K=False)
+        ref_Ds_noD2 = _profile_1m_refit_single("D*", q0, bf_dssk_S_hq, err_dssk_S, bf_dsteta_S_hq, err_dsteta_S,
+                                               D0_k, D0_e, D2_dsk, D2_dse, (i26_sk, i26_se), (i27_sk, i27_se),
+                                               include_D2_in_K=False)
+        refit_noD2_in_K_by_q0[qkey] = {
+            "Deta_P_1sig": ref_D_noD2["P_coherent_total"]["1sig_interval"],
+            "Deta_Total": ref_D_noD2["Total_coherent"],
+            "Dsteta_P_1sig": ref_Ds_noD2["P_coherent_total"]["1sig_interval"],
+            "Dsteta_Total": ref_Ds_noD2["Total_coherent"],
+        }
 
-    # Central = midpoint of 2600/2760 attribution; uncertainty covers full 2600 vs 2760 + SU(3) 30% + excess error
-    rat_D_mid = 0.5 * (rat_2600_D + rat_2760_D)
-    rat_Dst_mid = 0.5 * (rat_2600_Dst + rat_2760_Dst)
-    bf_deta_D1s = bf_dsk_P_ex * rat_D_mid
-    bf_dsteta_D1s = bf_dssk_P_ex * rat_Dst_mid
-    err_deta_D1s = np.sqrt((err_dsk_P_ex * rat_D_mid) ** 2 + (bf_dsk_P_ex * 0.5 * abs(rat_2600_D - rat_2760_D)) ** 2 + (0.30 * bf_deta_D1s) ** 2)
-    err_dsteta_D1s = np.sqrt((err_dssk_P_ex * rat_Dst_mid) ** 2 + (bf_dssk_P_ex * 0.5 * abs(rat_2600_Dst - rat_2760_Dst)) ** 2 + (0.30 * bf_dsteta_D1s) ** 2)
+        # Correlated 2-channel consistency check (rho = -0.69)
+        joint_2ch_by_q0[qkey] = _joint_2ch_check(
+            q0, np.array([bf_dsk_S, bf_dssk_S_hq]), np.array([err_dsk_S, err_dssk_S]),
+            D0_k, D0_e, np.array([D2_dk, D2_dsk]), (i26_dk, i26_de), (i26_sk, i26_se)
+        )
 
-    # Totals (incoherent partial-wave sum — exact after angular integration over cos theta!)
-    bf_deta_tot = bf_deta_S + bf_deta_P_tail + bf_deta_D1s + bf_deta_D_tail
-    err_deta_tot = np.sqrt(err_deta_S ** 2 + err_deta_P_tail ** 2 + err_deta_D1s ** 2 + (0.25 * bf_deta_D_tail) ** 2)
-    bf_dsteta_tot = bf_dsteta_S_hq + bf_dsteta_P_tail + bf_dsteta_D1s + bf_dsteta_D_tail
-    err_dsteta_tot = np.sqrt(err_dsteta_S ** 2 + err_dsteta_P_tail ** 2 + err_dsteta_D1s ** 2 + (0.30 * bf_dsteta_D_tail) ** 2)
+    # Pure-octet cross-checks at q0 = 0.50 GeV (retained for reference)
+    bf_deta_P_tail_oct = _integrate_2d_swave(
+        lambda M, q2: d2Gamma_Dstar_tail_channel(M, q2, "Deta", phi_P_deg=C.PHI_P_OCTET_DEG, q0_bw=0.50),
+        C.M_D0 + C.M_ETA + 1e-4, mB - 0.01, mB, nM=nM, nq=nq) * tau_bp
+    bf_dsteta_P_tail_oct = _integrate_2d_swave(
+        lambda M, q2: d2Gamma_DDstar_tail_Dsteta(M, q2, phi_P_deg=C.PHI_P_OCTET_DEG, q0_bw=0.50),
+        C.M_DST0 + C.M_ETA + 1e-4, mB - 0.01, mB, nM=nM, nq=nq) * tau_bp
+    norm_D2_50 = d2_by_q0["q0_50"]["norm_D2"]
+    bf_deta_D_tail_oct = norm_D2_50 * _integrate_2d_swave(
+        lambda M, q2: d2Gamma_D2_tail_channel(M, q2, "Deta", phi_P_deg=C.PHI_P_OCTET_DEG, q0_bw=0.50),
+        C.M_D0 + C.M_ETA + 1e-4, mB - 0.01, mB, nM=nM, nq=nq) * tau_bp
 
-    # Generate M_X differential spectra for output CSV/JSON
+    # 4. Combined headline totals spanning q0 in [0.25, 0.50] GeV (union of coherent 1-sigma P intervals!)
+    # Note: Different J^P partial waves (0+, 1-, 2+ in D0 eta; 1+, 0-, 1-, 2+ in D*0 eta) are orthogonal
+    # after integrating over hadronic decay angles; within J^P = 1-, virtual D* and D_1* are summed coherently.
+    P_Deta_lo = min(refit_by_q0[k]["Deta"]["P_coherent_total"]["1sig_interval"][0] for k in refit_by_q0)
+    P_Deta_hi = max(refit_by_q0[k]["Deta"]["P_coherent_total"]["1sig_interval"][1] for k in refit_by_q0)
+    P_Deta_mid = 0.5 * (P_Deta_lo + P_Deta_hi)
+    P_Deta_err = 0.5 * (P_Deta_hi - P_Deta_lo)
+    P_Deta_best_range = [min(refit_by_q0[k]["Deta"]["P_coherent_total"]["best"] for k in refit_by_q0),
+                         max(refit_by_q0[k]["Deta"]["P_coherent_total"]["best"] for k in refit_by_q0)]
+
+    P_Dsteta_lo = min(refit_by_q0[k]["Dsteta"]["P_coherent_total"]["1sig_interval"][0] for k in refit_by_q0)
+    P_Dsteta_hi = max(refit_by_q0[k]["Dsteta"]["P_coherent_total"]["1sig_interval"][1] for k in refit_by_q0)
+    P_Dsteta_mid = 0.5 * (P_Dsteta_lo + P_Dsteta_hi)
+    P_Dsteta_err = 0.5 * (P_Dsteta_hi - P_Dsteta_lo)
+    P_Dsteta_best_range = [min(refit_by_q0[k]["Dsteta"]["P_coherent_total"]["best"] for k in refit_by_q0),
+                           max(refit_by_q0[k]["Dsteta"]["P_coherent_total"]["best"] for k in refit_by_q0)]
+
+    # D-wave central = q0=0.35 GeV (matches PDG r_DDs & 2605.03021 Dpi P-wave), error covers q0=[0.25,0.50] + 25%/30%
+    D2_Deta_c = d2_by_q0["q0_35"]["BF_Deta_D"]
+    D2_Deta_q0_spread = max(abs(d2_by_q0[k]["BF_Deta_D"] - D2_Deta_c) for k in d2_by_q0)
+    D2_Deta_err = float(np.hypot(0.25 * D2_Deta_c, D2_Deta_q0_spread))
+
+    D2_Dsteta_c = d2_by_q0["q0_35"]["BF_Dsteta_D"]
+    D2_Dsteta_q0_spread = max(abs(d2_by_q0[k]["BF_Dsteta_D"] - D2_Dsteta_c) for k in d2_by_q0)
+    D2_Dsteta_err = float(np.hypot(0.30 * D2_Dsteta_c, D2_Dsteta_q0_spread))
+
+    bf_deta_tot = bf_deta_S + P_Deta_mid + D2_Deta_c
+    err_deta_tot = float(np.sqrt(err_deta_S ** 2 + P_Deta_err ** 2 + D2_Deta_err ** 2))
+    bf_dsteta_tot = bf_dsteta_S_hq + P_Dsteta_mid + D2_Dsteta_c
+    err_dsteta_tot = float(np.sqrt(err_dsteta_S ** 2 + P_Dsteta_err ** 2 + D2_Dsteta_err ** 2))
+
+    # 5. Generate M_X differential spectra (at q0 = 0.35 GeV benchmark, plus q0 = 0.50 virtual tail)
     M_grid_Deta = np.linspace(C.M_D0 + C.M_ETA + 0.002, 3.30, 80)
     M_grid_Dsteta = np.linspace(C.M_DST0 + C.M_ETA + 0.002, 3.45, 80)
     xq, wq = np.polynomial.legendre.leggauss(16)
@@ -646,16 +1002,48 @@ def compute_all_d_eta(nM=64, nq=20, n_mc=40):
             out.append(float(val * tau_bp))
         return out
 
+    # Coherent 1- best-fit spectrum at q0 = 0.35 GeV (using D1*(2600) best-fit (|c|, delta))
+    def dG_dM_coherent_1m(channel, q0_bw, B_d1_k, delta_deg, M_R, G_R, M_arr):
+        Mf, ml, mult = _channel_1m_spec(channel, C.PHI_P_DEG)
+        g1_eff = _g1_sq_eff(q0_bw)
+        _, id1_k, _ = coherent_1m_integrals("DsK" if channel == "Deta" else "DssK", M_R, G_R, q0_bw=q0_bw, nM=48, nq=16)
+        c_abs = np.sqrt(max(B_d1_k, 0.0) / id1_k)
+        c_cmp = c_abs * np.exp(1j * np.radians(delta_deg))
+        out = []
+        for M in M_arr:
+            q2m = (mB - M) ** 2
+            if M <= Mf + ml or q2m <= 0:
+                out.append(0.0); continue
+            M2 = M * M
+            gam_f = _pwave_partial_width(M, Mf, ml, mult, g1_eff, q0_bw)
+            gtot = gamma_Dstar0_total(M, q0_bw=q0_bw, phi_P_deg=C.PHI_P_DEG)
+            P_tot = 1.0 / (M2 - C.M_DST0 ** 2 + 1j * C.M_DST0 * gtot) + c_cmp / (M2 - M_R ** 2 + 1j * M_R * G_R)
+            int_q = sum(wj * hqet.dGamma_dw_Dstar_SM((mB * mB + M2 - 0.5 * q2m * (1.0 + xj)) / (2.0 * mB * M),
+                                                     mB=mB, mX=M) / (2.0 * mB * M)
+                        for xj, wj in zip(xq, wq)
+                        if (mB * mB + M2 - 0.5 * q2m * (1.0 + xj)) / (2.0 * mB * M) > 1.0) * 0.5 * q2m
+            out.append(float((2.0 * M) * (M / np.pi) * gam_f * (abs(P_tot) ** 2) * int_q * tau_bp))
+        return out
+
+    p35_D = refit_by_q0["q0_35"]["Deta"]["resonances"]["D1*(2600)"]["profile"]["coherent_eta1"]
+    p35_Ds = refit_by_q0["q0_35"]["Dsteta"]["resonances"]["D1*(2600)"]["profile"]["coherent_eta1"]
+    norm_D2_35 = d2_by_q0["q0_35"]["norm_D2"]
+
     spectra = {
         "M_Deta_GeV": M_grid_Deta.tolist(),
         "dB_dM_Deta_S": dG_dM(lambda M, q2: d2Gamma_swave_0p(M, q2, 1, MX0=2.60, P_norm=P_norm), M_grid_Deta),
-        "dB_dM_Deta_P_DstarTail": dG_dM(lambda M, q2: d2Gamma_Dstar_tail_Deta(M, q2, C.PHI_P_DEG), M_grid_Deta),
-        "dB_dM_Deta_D_D2Tail": dG_dM(lambda M, q2: norm_D2 * d2Gamma_D2_tail_Deta(M, q2, "D", C.PHI_P_DEG), M_grid_Deta),
+        "dB_dM_Deta_P_DstarTail_q035": dG_dM(lambda M, q2: d2Gamma_Dstar_tail_channel(M, q2, "Deta", q0_bw=0.35), M_grid_Deta),
+        "dB_dM_Deta_P_DstarTail_q050": dG_dM(lambda M, q2: d2Gamma_Dstar_tail_channel(M, q2, "Deta", q0_bw=0.50), M_grid_Deta),
+        "dB_dM_Deta_P_1m_coh_q035": dG_dM_coherent_1m("Deta", 0.35, p35_D["best_B_D1_K"], p35_D["best_delta_deg"], C.M_D1S_2600, C.GAMMA_D1S_2600, M_grid_Deta),
+        "dB_dM_Deta_D_D2Tail_q035": dG_dM(lambda M, q2: norm_D2_35 * d2Gamma_D2_tail_channel(M, q2, "Deta", q0_bw=0.35), M_grid_Deta),
         "M_Dsteta_GeV": M_grid_Dsteta.tolist(),
         "dB_dM_Dsteta_S": dG_dM(lambda M, q2: d2Gamma_swave_1p(M, q2, 1, MX0=2.75, P_norm=P_norm, include_1m=False), M_grid_Dsteta),
         "dB_dM_Dsteta_S_1m": dG_dM(lambda M, q2: d2Gamma_swave_1p(M, q2, 1, MX0=2.75, P_norm=P_norm, include_1m=True), M_grid_Dsteta),
-        "dB_dM_Dsteta_P_DDstTail": dG_dM(lambda M, q2: d2Gamma_DDstar_tail_Dsteta(M, q2, C.PHI_P_DEG), M_grid_Dsteta),
-        "dB_dM_Dsteta_D_D2Tail": dG_dM(lambda M, q2: norm_D2 * d2Gamma_D2_tail_Deta(M, q2, "D*", C.PHI_P_DEG), M_grid_Dsteta),
+        "dB_dM_Dsteta_P_0m_D0Tail_q035": dG_dM(lambda M, q2: d2Gamma_D0_tail_channel(M, q2, "Dsteta", q0_bw=0.35), M_grid_Dsteta),
+        "dB_dM_Dsteta_P_1m_DstarTail_q035": dG_dM(lambda M, q2: d2Gamma_Dstar_tail_channel(M, q2, "Dsteta", q0_bw=0.35), M_grid_Dsteta),
+        "dB_dM_Dsteta_P_1m_coh_q035": dG_dM_coherent_1m("Dsteta", 0.35, p35_Ds["best_B_D1_K"], p35_Ds["best_delta_deg"], C.M_D1S_2600, C.GAMMA_D1S_2600, M_grid_Dsteta),
+        "dB_dM_Dsteta_P_DDstTail_q050": dG_dM(lambda M, q2: d2Gamma_DDstar_tail_Dsteta(M, q2, q0_bw=0.50), M_grid_Dsteta),
+        "dB_dM_Dsteta_D_D2Tail_q035": dG_dM(lambda M, q2: norm_D2_35 * d2Gamma_D2_tail_channel(M, q2, "Dsteta", q0_bw=0.35), M_grid_Dsteta),
     }
 
     return {
@@ -682,50 +1070,60 @@ def compute_all_d_eta(nM=64, nq=20, n_mc=40):
             "BF_DssK_S_scaledLEC": float(bf_dssk_S_sc),
             "rel_Tmat_err_Dsteta": rel_t_dsteta, "rel_Tmat_err_DssK": rel_t_dssk,
         },
-        "P_wave_NEW": {
-            "BF_Deta_P_DstarTail": float(bf_deta_P_tail),
-            "BF_Deta_P_DstarTail_q025": float(bf_deta_P_tail_q025),
-            "err_Deta_P_DstarTail": err_deta_P_tail,
-            "BF_Deta_P_DstarTail_octet": float(bf_deta_P_tail_oct),
-            "BF_Dsteta_P_DDstarTail": float(bf_dsteta_P_tail),
-            "BF_Dsteta_P_DDstarTail_q025": float(bf_dsteta_P_tail_q025),
-            "err_Dsteta_P_DDstarTail": err_dsteta_P_tail,
-            "BF_Dsteta_P_DDstarTail_octet": float(bf_dsteta_P_tail_oct),
-            "ratio_D1s2600_Deta_DsK": float(rat_2600_D),
-            "ratio_D1s2760_Deta_DsK": float(rat_2760_D),
-            "ratio_D1s2600_Deta_DsK_octet": float(rat_2600_D_oct),
-            "ratio_D1s2600_Dsteta_DssK": float(rat_2600_Dst),
-            "ratio_D1s2760_Dsteta_DssK": float(rat_2760_Dst),
-            "BF_DsK_nonS_excess": float(bf_dsk_P_ex), "err_DsK_nonS": float(err_dsk_P_ex),
-            "BF_DssK_nonS_excess": float(bf_dssk_P_ex), "err_DssK_nonS": float(err_dssk_P_ex),
-            "BF_Deta_P_D1star": float(bf_deta_D1s), "err_Deta_P_D1star": float(err_deta_D1s),
-            "BF_Dsteta_P_D1star": float(bf_dsteta_D1s), "err_Dsteta_P_D1star": float(err_dsteta_D1s),
+        "Dpi_P_benchmark_lt25_by_q0": {
+            "obs_2605": C.EXP["BF_BP_Dpi_P_lt25_2605"][0],
+            "obs_2605_err": C.EXP["BF_BP_Dpi_P_lt25_2605"][1],
+            "pred": dpi_P_benchmark_by_q0,
         },
-        "D_wave_NEW": {
-            "norm_D2_factor": float(norm_D2),
-            "br_D2_Dmpip": float(br_D2_Dmpip),
-            "BF_Deta_D_D2Tail": float(bf_deta_D_tail),
+        "P_wave_consistent_refit_by_q0": refit_by_q0,
+        "P_wave_refit_noD2_in_DsK_check": refit_noD2_in_K_by_q0,
+        "joint_2ch_DsK_DssK_check_by_q0": joint_2ch_by_q0,
+        "D_wave_by_q0": d2_by_q0,
+        "pure_octet_checks_q050": {
+            "BF_Deta_P_DstarTail_octet": float(bf_deta_P_tail_oct),
+            "BF_Dsteta_P_DDstarTail_octet": float(bf_dsteta_P_tail_oct),
             "BF_Deta_D_D2Tail_octet": float(bf_deta_D_tail_oct),
-            "BF_Dsteta_D_D2Tail": float(bf_dsteta_D_tail),
         },
         "Totals": {
+            "q0_range_GeV": [0.25, 0.50],
+            "P_Deta_1sig_envelope": [float(P_Deta_lo), float(P_Deta_hi)],
+            "P_Deta_mid": float(P_Deta_mid), "P_Deta_err": float(P_Deta_err),
+            "P_Deta_best_range": [float(P_Deta_best_range[0]), float(P_Deta_best_range[1])],
+            "P_Dsteta_1sig_envelope": [float(P_Dsteta_lo), float(P_Dsteta_hi)],
+            "P_Dsteta_mid": float(P_Dsteta_mid), "P_Dsteta_err": float(P_Dsteta_err),
+            "P_Dsteta_best_range": [float(P_Dsteta_best_range[0]), float(P_Dsteta_best_range[1])],
+            "D_Deta_central": float(D2_Deta_c), "D_Deta_err": float(D2_Deta_err),
+            "D_Dsteta_central": float(D2_Dsteta_c), "D_Dsteta_err": float(D2_Dsteta_err),
             "BF_BP_Deta_total": float(bf_deta_tot), "err_BP_Deta_total": float(err_deta_tot),
             "BF_BP_Dsteta_total": float(bf_dsteta_tot), "err_BP_Dsteta_total": float(err_dsteta_tot),
-            "BF_B0_Deta_total": float(bf_deta_tot / C.TAU_RATIO_BP_B0), "err_B0_Deta_total": float(err_deta_tot / C.TAU_RATIO_BP_B0),
-            "BF_B0_Dsteta_total": float(bf_dsteta_tot / C.TAU_RATIO_BP_B0), "err_B0_Dsteta_total": float(err_dsteta_tot / C.TAU_RATIO_BP_B0),
+            "BF_B0_Deta_total": float(bf_deta_tot / C.TAU_RATIO_BP_B0),
+            "err_B0_Deta_total": float(err_deta_tot / C.TAU_RATIO_BP_B0),
+            "BF_B0_Dsteta_total": float(bf_dsteta_tot / C.TAU_RATIO_BP_B0),
+            "err_B0_Dsteta_total": float(err_dsteta_tot / C.TAU_RATIO_BP_B0),
             "BF_BP_Deta_plus_Dsteta": float(bf_deta_tot + bf_dsteta_tot),
             "err_sum": float(np.hypot(err_deta_tot, err_dsteta_tot)),
             "BelleII_2512_assumption_each": C.EXP["BF_BP_Deta_BelleII"][0],
             "ratio_to_BelleII_Deta": float(bf_deta_tot / C.EXP["BF_BP_Deta_BelleII"][0]),
             "ratio_to_BelleII_Dsteta": float(bf_dsteta_tot / C.EXP["BF_BP_Dsteta_BelleII"][0]),
             "ratio_to_BelleII_sum": float((bf_deta_tot + bf_dsteta_tot) / (2.0 * C.EXP["BF_BP_Deta_BelleII"][0])),
+            "by_q0": {
+                k: {
+                    "BF_BP_Deta": refit_by_q0[k]["Deta"]["Total_coherent"]["BF_mid"],
+                    "err_BP_Deta": refit_by_q0[k]["Deta"]["Total_coherent"]["err_sym"],
+                    "BF_BP_Deta_best": refit_by_q0[k]["Deta"]["Total_coherent"]["BF_best"],
+                    "BF_BP_Dsteta": refit_by_q0[k]["Dsteta"]["Total_coherent"]["BF_mid"],
+                    "err_BP_Dsteta": refit_by_q0[k]["Dsteta"]["Total_coherent"]["err_sym"],
+                    "BF_BP_Dsteta_best": refit_by_q0[k]["Dsteta"]["Total_coherent"]["BF_best"],
+                }
+                for k in refit_by_q0
+            },
         },
         "spectra": spectra,
     }
 
 
 def convergence_table():
-    """Verify quadrature convergence for B+ -> (D0 eta)_S, (D*0 eta)_S, (D0 eta)_P tail."""
+    """Verify quadrature convergence for S-wave, virtual D* tail, and coherent 1- overlap integral."""
     tau_bp = C.TAU_BP / C.HBAR_GEV_S
     mB = C.M_BP
     rows = []
@@ -733,27 +1131,37 @@ def convergence_table():
         i0 = _integrate_2d_swave(lambda M, q2: d2Gamma_swave_0p(M, q2, 0, P_norm=1.0), C.M_D_AVG + C.M_PI_AVG, mB - 0.01, mB, nM, nq)
         i1 = _integrate_2d_swave(lambda M, q2: d2Gamma_swave_0p(M, q2, 1, P_norm=1.0), C.M_D_AVG + C.M_ETA, mB - 0.01, mB, nM, nq)
         i1s = _integrate_2d_swave(lambda M, q2: d2Gamma_swave_1p(M, q2, 1, P_norm=1.0), C.M_DST_AVG + C.M_ETA, mB - 0.01, mB, nM, nq)
-        ip = _integrate_2d_swave(lambda M, q2: d2Gamma_Dstar_tail_Deta(M, q2), C.M_D0 + C.M_ETA + 1e-4, mB - 0.01, mB, nM, nq) * tau_bp
-        rows.append({"nM": nM, "nq": nq, "Deta_S_over_Dpi_S": float(i1 / i0), "Dsteta_S_over_Dpi_S": float(i1s / i0), "Deta_P_tail": float(ip)})
+        ip = _integrate_2d_swave(lambda M, q2: d2Gamma_Dstar_tail_channel(M, q2, "Deta", q0_bw=0.50), C.M_D0 + C.M_ETA + 1e-4, mB - 0.01, mB, nM, nq) * tau_bp
+        ids, id1, iint = coherent_1m_integrals("Deta", C.M_D1S_2600, C.GAMMA_D1S_2600, q0_bw=0.50, nM=nM, nq=nq)
+        rows.append({
+            "nM": nM, "nq": nq,
+            "Deta_S_over_Dpi_S": float(i1 / i0),
+            "Dsteta_S_over_Dpi_S": float(i1s / i0),
+            "Deta_P_tail_q050": float(ip),
+            "Deta_1m_I_int_abs_q050": float(abs(iint)),
+            "Deta_1m_I_int_arg_deg": float(np.degrees(np.angle(iint))),
+            "I_Dstar_consistency_rel": float(abs(ids - ip) / ip),
+        })
     return rows
 
 
 if __name__ == "__main__":
     res = compute_all_d_eta(nM=64, nq=20, n_mc=30)
-    print("=== B+ -> D(*) eta l+ nu Complete Partial-Wave Summary ===")
-    print(f"0+ S-wave D0 eta : ({res['S_wave_0p']['BF_Deta_S']*1e4:.3f} +- {res['S_wave_0p']['err_Deta_S']*1e4:.3f}) x 10^-4   [2605.03021: (0.56 +- 0.26)e-4]")
-    print(f"0+ S-wave Ds- K+ : ({res['S_wave_0p']['BF_DsK_S']*1e4:.3f} +- {res['S_wave_0p']['err_DsK_S']*1e4:.3f}) x 10^-4   [2605.03021: (1.58 +- 0.78)e-4]")
-    print(f"1+ S-wave D*-pi+ : {res['S_wave_1p_NEW']['BF_Dstpi_S_HQSS']*1e3:.3f} x 10^-3 (HQSS), {res['S_wave_1p_NEW']['BF_Dstpi_S_1m']*1e3:.3f} x 10^-3 (1/m_Q)  [Belle22 D1': 1.38e-3]")
-    print(f"1+ S-wave D*0eta : ({res['S_wave_1p_NEW']['BF_Dsteta_S_HQSS']*1e4:.3f} +- {res['S_wave_1p_NEW']['err_Dsteta_S']*1e4:.3f}) x 10^-4  (1/m_Q: {res['S_wave_1p_NEW']['BF_Dsteta_S_1m']*1e4:.3f}, scLEC: {res['S_wave_1p_NEW']['BF_Dsteta_S_scaledLEC']*1e4:.3f})")
-    print(f"1+ S-wave Ds*-K+ : ({res['S_wave_1p_NEW']['BF_DssK_S_HQSS']*1e4:.3f} +- {res['S_wave_1p_NEW']['err_DssK_S']*1e4:.3f}) x 10^-4  (1/m_Q: {res['S_wave_1p_NEW']['BF_DssK_S_1m']*1e4:.3f}, scLEC: {res['S_wave_1p_NEW']['BF_DssK_S_scaledLEC']*1e4:.3f})")
-    print(f"P-wave D0 eta D*tail : {res['P_wave_NEW']['BF_Deta_P_DstarTail']*1e4:.3f} x 10^-4 (octet: {res['P_wave_NEW']['BF_Deta_P_DstarTail_octet']*1e4:.3f})")
-    print(f"P-wave D*0eta D/D*tl : {res['P_wave_NEW']['BF_Dsteta_P_DDstarTail']*1e4:.3f} x 10^-4 (octet: {res['P_wave_NEW']['BF_Dsteta_P_DDstarTail_octet']*1e4:.3f})")
-    print(f"P-wave D0 eta D1*    : ({res['P_wave_NEW']['BF_Deta_P_D1star']*1e4:.3f} +- {res['P_wave_NEW']['err_Deta_P_D1star']*1e4:.3f}) x 10^-4  (R_2600={res['P_wave_NEW']['ratio_D1s2600_Deta_DsK']:.3f}, R_2760={res['P_wave_NEW']['ratio_D1s2760_Deta_DsK']:.3f})")
-    print(f"P-wave D*0eta D1*    : ({res['P_wave_NEW']['BF_Dsteta_P_D1star']*1e4:.3f} +- {res['P_wave_NEW']['err_Dsteta_P_D1star']*1e4:.3f}) x 10^-4  (R_2600={res['P_wave_NEW']['ratio_D1s2600_Dsteta_DssK']:.3f}, R_2760={res['P_wave_NEW']['ratio_D1s2760_Dsteta_DssK']:.3f})")
-    print(f"D-wave D0 eta D2*tl  : {res['D_wave_NEW']['BF_Deta_D_D2Tail']*1e4:.3f} x 10^-4 (octet: {res['D_wave_NEW']['BF_Deta_D_D2Tail_octet']*1e4:.3f})")
-    print(f"D-wave D*0eta D2*tl  : {res['D_wave_NEW']['BF_Dsteta_D_D2Tail']*1e4:.3f} x 10^-4")
-    print(f"TOTAL B+ -> D0 eta   : ({res['Totals']['BF_BP_Deta_total']*1e4:.2f} +- {res['Totals']['err_BP_Deta_total']*1e4:.2f}) x 10^-4  ({res['Totals']['ratio_to_BelleII_Deta']*100:.2f}% of Belle II 0.90%)")
-    print(f"TOTAL B+ -> D*0 eta  : ({res['Totals']['BF_BP_Dsteta_total']*1e4:.2f} +- {res['Totals']['err_BP_Dsteta_total']*1e4:.2f}) x 10^-4  ({res['Totals']['ratio_to_BelleII_Dsteta']*100:.2f}% of Belle II 0.90%)")
+    print("=== B+ -> D(*) eta l+ nu Consistent Coherent Partial-Wave Summary ===")
+    print(f"0+ S-wave D0 eta : ({res['S_wave_0p']['BF_Deta_S']*1e4:.3f} +- {res['S_wave_0p']['err_Deta_S']*1e4:.3f}) x 10^-4")
+    print(f"1+ S-wave D*0eta : ({res['S_wave_1p_NEW']['BF_Dsteta_S_HQSS']*1e4:.3f} +- {res['S_wave_1p_NEW']['err_Dsteta_S']*1e4:.3f}) x 10^-4")
+    for qk in ["q0_25", "q0_35", "q0_50"]:
+        rD = res["P_wave_consistent_refit_by_q0"][qk]["Deta"]
+        rDs = res["P_wave_consistent_refit_by_q0"][qk]["Dsteta"]
+        print(f"\n[{qk}] (D-pi+)_P[<2.5]={res['Dpi_P_benchmark_lt25_by_q0']['pred'][qk]*1e3:.3f}e-3 [obs 1.10+-0.10]")
+        print(f"  Ds- K+ no-D1* = {rD['DsK_budget_noD1']['sum_noD1']*1e4:.2f}e-4 (D*={rD['DsK_budget_noD1']['Dstar_tail_1m']*1e4:.2f}, D2={rD['DsK_budget_noD1']['D2_tail_2p']*1e4:.2f}) vs obs 3.05+-1.15")
+        print(f"  Ds*-K+ no-D1* = {rDs['DsK_budget_noD1']['sum_noD1']*1e4:.2f}e-4 (D0={rDs['DsK_budget_noD1']['D0_tail_0m']*1e4:.2f}, D*={rDs['DsK_budget_noD1']['Dstar_tail_1m']*1e4:.2f}, D2={rDs['DsK_budget_noD1']['D2_tail_2p']*1e4:.2f}) vs obs 3.01+-1.24")
+        print(f"  D0 eta  P_coh = {rD['P_coherent_total']['1sig_interval'][0]*1e4:.2f}..{rD['P_coherent_total']['1sig_interval'][1]*1e4:.2f} (best {rD['P_coherent_total']['best']*1e4:.2f}) -> TOT = ({rD['Total_coherent']['BF_mid']*1e4:.2f} +- {rD['Total_coherent']['err_sym']*1e4:.2f})e-4")
+        print(f"  D*0 eta P_coh = {rDs['P_coherent_total']['1sig_interval'][0]*1e4:.2f}..{rDs['P_coherent_total']['1sig_interval'][1]*1e4:.2f} (best {rDs['P_coherent_total']['best']*1e4:.2f}) -> TOT = ({rDs['Total_coherent']['BF_mid']*1e4:.2f} +- {rDs['Total_coherent']['err_sym']*1e4:.2f})e-4")
+    T = res["Totals"]
+    print(f"\nCOMBINED [q0 in 0.25..0.50 GeV]:")
+    print(f"  TOTAL B+ -> D0 eta  : ({T['BF_BP_Deta_total']*1e4:.2f} +- {T['err_BP_Deta_total']*1e4:.2f}) x 10^-4  ({T['ratio_to_BelleII_Deta']*100:.2f}% of Belle II 0.90%)")
+    print(f"  TOTAL B+ -> D*0 eta : ({T['BF_BP_Dsteta_total']*1e4:.2f} +- {T['err_BP_Dsteta_total']*1e4:.2f}) x 10^-4  ({T['ratio_to_BelleII_Dsteta']*100:.2f}% of Belle II 0.90%)")
     print("\nConvergence table:")
     for r in convergence_table():
-        print(f"  nM={r['nM']:2d}, nq={r['nq']:2d}: Deta_S/Dpi_S={r['Deta_S_over_Dpi_S']:.6f}, Dsteta_S/Dpi_S={r['Dsteta_S_over_Dpi_S']:.6f}, Deta_P_tail={r['Deta_P_tail']:.6e}")
+        print(f"  nM={r['nM']:2d}, nq={r['nq']:2d}: Deta_S/Dpi_S={r['Deta_S_over_Dpi_S']:.6f}, Deta_P_tail={r['Deta_P_tail_q050']:.6e}, |I_int|={r['Deta_1m_I_int_abs_q050']:.6e}, I_D*_rel={r['I_Dstar_consistency_rel']:.2e}")

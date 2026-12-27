@@ -964,9 +964,26 @@ def compute_all_d_pipi(n_s=36, n_t=32, n_mc=40):
     bf_Dst_pipi_tot_BP = bf_obs_Dstpipi_BP * f_pipis_updated
     err_Dst_pipi_tot_BP = bf_Dst_pipi_tot_BP * np.hypot(err_obs_Dstpipi_BP / bf_obs_Dstpipi_BP, err_f_pipis_updated / f_pipis_updated)
 
-    # Compute worst-case bound (non-D1 fraction spanning full [1.5, 3.0] instead of uniform 1-sigma)
+    # Compute worst-case bounds (non-D1 / non-narrow fraction spanning full [1.5, 3.0] instead of uniform 1-sigma)
     f_pipi_wc_lo = frac_D1_BP * (f_seq_D - err_f_seq_D) + frac_nonD1_BP * 1.5
     f_pipi_wc_hi = frac_D1_BP * (f_seq_D + err_f_seq_D) + frac_nonD1_BP * 3.0
+    frac_nonD1_B0 = 1.0 - frac_D1_B0
+    f_pipi_B0_wc_lo = frac_D1_B0 * (f_seq_D - err_f_seq_D) + frac_nonD1_B0 * 1.5
+    f_pipi_B0_wc_hi = frac_D1_B0 * (f_seq_D + err_f_seq_D) + frac_nonD1_B0 * 3.0
+    frac_non_narrow_Ds = 1.0 - frac_narrow_Ds
+    f_pipis_wc_lo = frac_narrow_Ds * (f_seq_Ds - err_f_seq_Ds) + frac_non_narrow_Ds * 1.5
+    f_pipis_wc_hi = frac_narrow_Ds * (f_seq_Ds + err_f_seq_Ds) + frac_non_narrow_Ds * 3.0
+
+    # Like-for-like 1-sigma comparison against arXiv:2605.03021's uniform prior 2.25 +- 0.75 (1-sigma = 0.75/sqrt(3) = 0.433)
+    # and fraction of each quoted error variance supplied by the assumed 2.25 +- 0.433 non-narrow part:
+    err_prior_1sigma = f_nonD1_sig
+    tightening_1sigma_BP = float(err_prior_1sigma / err_f_pipi_updated)
+    tightening_1sigma_B0 = float(err_prior_1sigma / err_f_pipi_B0)
+    tightening_1sigma_Ds = float(err_prior_1sigma / err_f_pipis_updated)
+    var_frac_prior_BP = float(((frac_nonD1_BP * f_nonD1_sig) ** 2) / (err_f_pipi_updated ** 2))
+    var_frac_prior_B0 = float(((frac_nonD1_B0 * f_nonD1_sig) ** 2) / (err_f_pipi_B0 ** 2))
+    var_frac_prior_Ds = float(((frac_non_narrow_Ds * f_nonD1_sig) ** 2) / (err_f_pipis_updated ** 2))
+
     bf_Dst_pipi_tot_B0 = bf_Dst_pipi_B0_obs * f_pipis_updated
     err_Dst_pipi_tot_B0 = bf_Dst_pipi_tot_B0 * np.hypot(err_Dst_pipi_B0_obs / bf_Dst_pipi_B0_obs, err_f_pipis_updated / f_pipis_updated)
     delta_gap_B0 = (bf_D_pipi_tot_B0 + bf_Dst_pipi_tot_B0) - 2.25 * (bf_D_pipi_B0_obs + bf_Dst_pipi_B0_obs)
@@ -1064,18 +1081,34 @@ def compute_all_d_pipi(n_s=36, n_t=32, n_mc=40):
         "D1_D1p_mixing_systematic": {"theta_1_deg": theta_mix_deg, "sin_theta_1": float(sin_th), "sin2_theta_1": float(sin_th ** 2)},
         "updated_isospin_and_gap": {
             "frac_D1_in_D0pipi_BP": float(frac_D1_BP),
+            "frac_nonD1_in_D0pipi_BP": float(frac_nonD1_BP),
             "frac_D1_in_Dmpipi_B0": float(frac_D1_B0),
+            "frac_nonD1_in_Dmpipi_B0": float(frac_nonD1_B0),
             "f_seq_D_UChPT_KT": float(f_seq_D),
             "err_f_seq_D": err_f_seq_D,
             "f_seq_Ds_UChPT": float(f_seq_Ds),
             "frac_narrow_Ds": float(frac_narrow_Ds),
+            "frac_non_narrow_Ds": float(frac_non_narrow_Ds),
             "err_frac_narrow_Ds": err_frac_narrow_Ds,
             "f_pipis_B0_note": "BF_B0_Dst_pipi_all_charges reuses B+ f_pipis_updated under isospin symmetry",
             "f_pipi_updated": float(f_pipi_updated), "err_f_pipi_updated": err_f_pipi_updated,
             "f_pipi_worst_case_range": [float(f_pipi_wc_lo), float(f_pipi_wc_hi)],
             "f_pipi_B0_updated": float(f_pipi_B0), "err_f_pipi_B0_updated": err_f_pipi_B0,
+            "f_pipi_B0_worst_case_range": [float(f_pipi_B0_wc_lo), float(f_pipi_B0_wc_hi)],
             "f_pipis_updated": float(f_pipis_updated), "err_f_pipis_updated": err_f_pipis_updated,
-            "f_pipi_2605": 2.25, "err_f_pipi_2605": 0.75,
+            "f_pipis_worst_case_range": [float(f_pipis_wc_lo), float(f_pipis_wc_hi)],
+            "f_pipi_2605": 2.25, "err_f_pipi_2605_halfwidth": 0.75,
+            "err_f_pipi_2605_1sigma": float(err_prior_1sigma),
+            "tightening_1sigma_vs_2605": {
+                "BP_D": tightening_1sigma_BP,
+                "B0_D": tightening_1sigma_B0,
+                "BP_Dst": tightening_1sigma_Ds,
+            },
+            "err_variance_frac_from_assumed_prior": {
+                "BP_D": var_frac_prior_BP,
+                "B0_D": var_frac_prior_B0,
+                "BP_Dst": var_frac_prior_Ds,
+            },
             "BF_BP_D_pipi_all_charges": float(bf_D_pipi_tot_BP), "err_D_pipi_all": float(err_D_pipi_tot_BP),
             "BF_BP_Dst_pipi_all_charges": float(bf_Dst_pipi_tot_BP), "err_Dst_pipi_all": float(err_Dst_pipi_tot_BP),
             "BF_B0_D_pipi_all_charges": float(bf_D_pipi_tot_B0), "err_B0_D_pipi_all": float(err_D_pipi_tot_B0),
@@ -1126,9 +1159,12 @@ if __name__ == "__main__":
     print(f"  SUM narrow                  = ({nb['BF_BP_narrow_Dstpipi_pm_pred']*100:.4f} +- {nb['err_narrow_Dstpipi_pm_pred']*100:.4f})%   [Belle22 obs: ({nb['BF_BP_Dst0_pipi_Belle2022']*100:.4f} +- {nb['err_BP_Dst0_pipi_Belle2022']*100:.4f})%]")
     print(f"  Non-D1 B+ -> D0bar pi+pi-   = ({nb['BF_nonD1_D0pipi_BP']*100:.4f} +- {nb['err_nonD1_BP']*100:.4f})%")
     up = out["updated_isospin_and_gap"]
-    print(f"\nUpdated isospin factors & gap impact:")
-    print(f"  f_pipi  = {up['f_pipi_updated']:.3f} +- {up['err_f_pipi_updated']:.3f}  [2605.03021: 2.25 +- 0.75]")
-    print(f"  f_pipi* = {up['f_pipis_updated']:.3f} +- {up['err_f_pipis_updated']:.3f}  [2605.03021: 2.25 +- 0.75]")
+    print(f"\nUpdated isospin factors & gap impact (2605.03021 uniform prior 2.25 +- 0.75 => 1-sigma 0.433):")
+    t1s = up["tightening_1sigma_vs_2605"]
+    vf = up["err_variance_frac_from_assumed_prior"]
+    print(f"  f_pipi(B+) = {up['f_pipi_updated']:.3f} +- {up['err_f_pipi_updated']:.3f}  ({t1s['BP_D']:.2f}x vs 0.433; rem {up['frac_nonD1_in_D0pipi_BP']*100:.1f}% -> {vf['BP_D']*100:.1f}% of var)")
+    print(f"  f_pipi(B0) = {up['f_pipi_B0_updated']:.3f} +- {up['err_f_pipi_B0_updated']:.3f}  ({t1s['B0_D']:.2f}x vs 0.433; rem {up['frac_nonD1_in_Dmpipi_B0']*100:.1f}% -> {vf['B0_D']*100:.1f}% of var)")
+    print(f"  f_pipi*    = {up['f_pipis_updated']:.3f} +- {up['err_f_pipis_updated']:.3f}  ({t1s['BP_Dst']:.2f}x vs 0.433; rem {up['frac_non_narrow_Ds']*100:.1f}% -> {vf['BP_Dst']*100:.1f}% of var)")
     print(f"  BF(B+->Dpipi l+nu)  = ({up['BF_BP_D_pipi_all_charges']*100:.3f} +- {up['err_D_pipi_all']*100:.3f})%  [2605.03021: {up['BF_BP_D_pipi_2605_central']*100:.3f}%]")
     print(f"  BF(B+->D*pipi l+nu) = ({up['BF_BP_Dst_pipi_all_charges']*100:.3f} +- {up['err_Dst_pipi_all']*100:.3f})%  [2605.03021: {up['BF_BP_Dst_pipi_2605_central']*100:.3f}%]")
     print(f"  Shift in B+->DX gap = {up['shift_in_DX_gap_BP']*100:+.3f}% (vs 2605.03021 gap 0.44 +- 0.23%)")

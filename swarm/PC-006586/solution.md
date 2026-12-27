@@ -1,36 +1,36 @@
 # PC-006586: QCD, HQET, UChPT, and Dispersive Description of $B \to D^{(*)}\pi\pi\ell\nu$ and $B \to D^{(*)}\eta\ell\nu$ Semileptonic Gap Decays
 
-**Status / Verdict**: `partial` — Concrete, executable, rigorously verified QCD/HQET/coupled-channel UChPT/dispersive framework and quantitative predictions for both remaining gap channels ($B \to D^{(*)}\pi\pi\ell\nu$ and $B \to D^{(*)}\eta\ell\nu$ beyond $D\eta$ S-wave), together with full uncertainty budgets, differential spectra, and verification/convergence tables. What remains open (first-principles lattice $1 \to 3$ weak-current matrix elements, NNLO $1/m_Q^2$ corrections, multi-iteration 3-body Khuri–Treiman equations, and non-$D_1$ dipion subtraction constants) is enumerated explicitly in Section 7.
+**Status / Verdict**: `partial` — Concrete, executable, verified QCD/HQET/coupled-channel UChPT/dispersive framework and quantitative predictions for both remaining gap channels ($B \to D^{(*)}\pi\pi\ell\nu$ and $B \to D^{(*)}\eta\ell\nu$ beyond $D\eta$ S-wave), together with full uncertainty budgets, differential spectra, and verification/convergence tables. What remains open (first-principles lattice $1 \to 3$ weak-current matrix elements, NNLO $1/m_Q^2$ corrections, multi-iteration 3-body Khuri–Treiman equations, and non-$D_1$ dipion subtraction constants) is enumerated explicitly in Section 7.
 
-**Reproducibility command** (single core, ~186 s):
+**Reproducibility command** (single core, ~184 s, run from this directory):
 ```bash
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 python3 submission/PC-006586/run_all.py
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 python3 run_all.py
 ```
-Outputs are saved to `submission/PC-006586/data/`:
-- `summary_results.json` (all checks, convergence tables, predictions, and uncertainty budgets),
-- `spectrum_Deta.csv` ($d\mathcal{B}/dM_{D\eta}$ for $S$, $P$ $D^*$ tail, and $D$ $D_2^*$ tail),
-- `spectrum_Dsteta.csv` ($d\mathcal{B}/dM_{D^*\eta}$ for $S$ [HQSS & $1/m_Q$], $P$ $D/D^*$ tails, and $D$ $D_2^*$ tail),
+Outputs are saved to `data/`:
+- `summary_results.json` (all checks, convergence tables, per-$q_0$ coherent $D_s^{(*)}K$ refits, predictions, and uncertainty budgets),
+- `spectrum_Deta.csv` ($d\mathcal{B}/dM_{D\eta}$ for $S$, virtual $D^*$ tail at $q_0 = 0.35, 0.50\;\text{GeV}$, coherent $1^-$ best fit at $q_0 = 0.35\;\text{GeV}$, and $D_2^*$ tail),
+- `spectrum_Dsteta.csv` ($d\mathcal{B}/dM_{D^*\eta}$ for $S$ [HQSS & $1/m_Q$], separated $0^-$ $D^0$ and $1^-$ $D^{*0}$ tails and coherent $1^-$ best fit at $q_0 = 0.35\;\text{GeV}$, $D/D^*$ tail sum at $q_0 = 0.50\;\text{GeV}$, and $D_2^*$ tail),
 - `spectrum_D1_to_Dpipi.csv` ($D_1(2420) \to D\pi^+\pi^-, D\pi^0\pi^0, D\pi^-\pi^0$ $m_{\pi\pi}$ distributions with and without one-iteration Khuri–Treiman $\pi\pi$ FSI),
 - `spectrum_nonD1_dipion.csv` (normalized GKPY Omnès $\sigma$/$f_0(500)$ and $\rho(770)$+$\omega$ dipion templates for $D$ and $D^*$).
 
-All code modules live in `submission/PC-006586/`: `constants.py`, `uchpt.py`, `hqet_formfactors.py`, `dipion_omnes.py`, `d_eta_beyond_swave.py`, `d_pipi_4body.py`, and `run_all.py`.
+Code modules: `constants.py`, `uchpt.py`, `hqet_formfactors.py`, `dipion_omnes.py`, `d_eta_beyond_swave.py`, `d_pipi_4body.py`, and `run_all.py`.
 
 ---
 
 ## 1. Literature Triage and Scope
 
-We opened the LaTeX sources of all cited arXiv papers (note: Zenodo record `10.5281/zenodo.20066854` returned HTTP 403 and was not accessed):
+We consulted the LaTeX sources of all cited arXiv papers (note: Zenodo record `10.5281/zenodo.20066854` returned HTTP 403 and was not accessed):
 
 1. **Belle II (2025/2026)**, arXiv:2512.08056 (*Phys. Rev. D* 113, 032004): models the semileptonic gap in inclusive $|V_{ub}|$ via $B^+ \to D\eta\ell\nu$ $(0.90\pm0.90)\%$, $D^*\eta\ell\nu$ $(0.90\pm0.90)\%$, $D\pi\pi\ell\nu$ $(0.07\pm0.09)\%$, $D^*\pi\pi\ell\nu$ $(0.22\pm0.10)\%$ (neutral $B^0$: $0.86\pm0.86\%$, $0.86\pm0.86\%$, $0.07\pm0.08\%$, $0.20\pm0.10\%$), simulated via intermediate $D_0^*$ and $D_1'$ BLR resonances with no dedicated theoretical description of the multi-body amplitudes.
-2. **Herren & van Tonder (2026)**, arXiv:2605.03021 (*Phys. Rev. D* 114, 114016; Dec 2026 revision): isolates the semileptonic gap into $\mathcal{B}(B^+ \to DX\ell\nu)|_{\rm gap} = (0.44\pm0.23)\%$, $\mathcal{B}(B^0 \to DX\ell\nu)|_{\rm gap} = (1.01\pm0.38)\%$, $\mathcal{B}(B^+ \to D_s/\Lambda_c X\ell\nu)|_{\rm gap} = (1.29\pm0.37)\%$, $\mathcal{B}(B^0 \to D_s/\Lambda_c X\ell\nu)|_{\rm gap} = (0.83\pm0.42)\%$ (isospin-constrained: $DX|_{\rm gap}^+ = (0.52\pm0.23)\%$, $DX|_{\rm gap}^0 = (0.79\pm0.28)\%$, $D_s/\Lambda_c|_{\rm gap} = (1.10\pm0.29)\%$), assuming a uniform prior $f_{\pi\pi}^{(*)} = 9/4 \pm 3/4$. Solves **only** the $0^+$ S-wave $B^+ \to (D^0\eta)_S\ell^+\nu = (0.56\pm0.26)\times 10^{-4}$ and $(D_s^- K^+)_S\ell^+\nu = (1.58\pm0.78)\times 10^{-4}$ anchored to $(D^-\pi^+)_S = (1.23\pm0.27)\times 10^{-3}$ (and $(D^-\pi^+)_P|_{<2.5\,{\rm GeV}} = (1.10\pm0.10)\times 10^{-3}$, $D_2^{*0}(\to D^-\pi^+) = (1.71\pm0.15)\times 10^{-3}$). Leaves $B \to D^{(*)}\pi\pi\ell\nu$, $B \to D^*\eta\ell\nu$, and $B \to D^{(*)}\eta\ell\nu$ $P/D$-waves unsolved quantitatively.
+2. **Herren & van Tonder (2026)**, arXiv:2605.03021 (*Phys. Rev. D* 114, 114016; Dec 2026 revision): isolates the semileptonic gap into $\mathcal{B}(B^+ \to DX\ell\nu)|_{\rm gap} = (0.44\pm0.23)\%$, $\mathcal{B}(B^0 \to DX\ell\nu)|_{\rm gap} = (1.01\pm0.38)\%$, $\mathcal{B}(B^+ \to D_s/\Lambda_c X\ell\nu)|_{\rm gap} = (1.29\pm0.37)\%$, $\mathcal{B}(B^0 \to D_s/\Lambda_c X\ell\nu)|_{\rm gap} = (0.83\pm0.42)\%$ (isospin-constrained: $DX|_{\rm gap}^+ = (0.52\pm0.23)\%$, $DX|_{\rm gap}^0 = (0.79\pm0.28)\%$, $D_s/\Lambda_c|_{\rm gap} = (1.10\pm0.29)\%$), assuming a uniform prior $f_{\pi\pi}^{(*)} = 9/4 \pm 3/4$ (half-width $0.75$, $1\sigma = 0.75/\sqrt{3} = 0.433$). Solves **only** the $0^+$ S-wave $B^+ \to (D^0\eta)_S\ell^+\nu = (0.56\pm0.26)\times 10^{-4}$ and $(D_s^- K^+)_S\ell^+\nu = (1.58\pm0.78)\times 10^{-4}$ anchored to $(D^-\pi^+)_S = (1.23\pm0.27)\times 10^{-3}$ (and $(D^-\pi^+)_P|_{<2.5\,{\rm GeV}} = (1.10\pm0.10)\times 10^{-3}$, $D_2^{*0}(\to D^-\pi^+) = (1.71\pm0.15)\times 10^{-3}$). Leaves $B \to D^{(*)}\pi\pi\ell\nu$, $B \to D^*\eta\ell\nu$, and $B \to D^{(*)}\eta\ell\nu$ $P/D$-waves unsolved quantitatively.
 3. **Gustafson et al. (2023/2024)**, arXiv:2311.00864 (*Phys. Rev. D* 110, L091502) and arXiv:2403.17501 (CKM 2023): BGL-like unitarity partial-wave parametrization for 3-body $B \to D\pi\ell\nu$ below multi-pion inelasticities.
 4. **Du, Guo, Hanhart, Kubis, Meißner (2025)**, arXiv:2509.12133 (*Eur. Phys. J. C* 85, 1289): coupled-channel $D\pi$–$D\eta$–$D_s\bar{K}$ S-wave production form factor showing the two-pole $D_0^*(2100/2450)$ structure, Adler zero shift $<1$ per mille, and $g_1 = 4.877\;\text{GeV}$ for the $D^*$ pole.
 5. **Herren, Kubis, van Tonder (2025)**, arXiv:2502.20960 (*Phys. Rev. D* 112, 014037): model-independent Lorentz/partial-wave/unitarity decomposition for $B \to \pi\pi\ell\nu$ using Roy/GKPY Omnès functions (without the heavy charm spectator or sequential $D^{**}$ poles).
-6. **Input foundations opened**: Liu et al. (2012, arXiv:1208.4535), Albaladejo et al. (2016, arXiv:1610.06727), Du et al. (2017, arXiv:1712.07957), Falk & Luke (1992, `hep-ph/9206241`), Bernlochner, Ligeti, Robinson (BLR 2017, arXiv:1711.03110), Bernlochner, Ligeti, Papucci, Robinson (BLPR 2017, arXiv:1703.05330), García-Martín, Kamiński, Peláez, Ruiz de Elvira, Ynduráin (GKPY 2011, arXiv:1102.2183), Belle (2022, arXiv:2211.09833), and BaBar (2015, arXiv:1507.08303).
+6. **Input foundations**: Liu et al. (2012, arXiv:1208.4535), Albaladejo et al. (2016, arXiv:1610.06727), Du et al. (2017, arXiv:1712.07957), Falk & Luke (1992, `hep-ph/9206241`), Bernlochner, Ligeti, Robinson (BLR 2017, arXiv:1711.03110), Bernlochner, Ligeti, Papucci, Robinson (BLPR 2017, arXiv:1703.05330), García-Martín, Kamiński, Peláez, Ruiz de Elvira, Ynduráin (GKPY 2011, arXiv:1102.2183), Belle (2022, arXiv:2211.09833), and BaBar (2015, arXiv:1507.08303).
 
-- **Related non-semileptonic work opened**: P. Brandão, B. Agatão, L. M. Abreu, K. P. Khemchandani, and A. Martínez Torres, arXiv:2512.24370 (*"$D^*\pi$ interaction from the lineshape of $D_1(2420)$ in $B$-decays"*), which models the $D_1(2420)$ $D^*\pi$ lineshape in non-semileptonic $B^- \to D^{*+}\pi^-\pi^-$ and $B^+ \to D_s^+ D^{*-}\pi^+$ decays via coupled-channel S-wave interactions.
+- **Related non-semileptonic work**: P. Brandão, B. Agatão, L. M. Abreu, K. P. Khemchandani, and A. Martínez Torres, arXiv:2512.24370 (*"$D^*\pi$ interaction from the lineshape of $D_1(2420)$ in $B$-decays"*), which models the $D_1(2420)$ $D^*\pi$ lineshape in non-semileptonic $B^- \to D^{*+}\pi^-\pi^-$ and $B^+ \to D_s^+ D^{*-}\pi^+$ decays via coupled-channel S-wave interactions.
 
-**Triage verdict**: PC-006586 is **not already solved**. No opened 2025–2026 paper constructs the coupled-channel two-pole UChPT + Khuri–Treiman sequential $B \to D^{(*)}\pi\pi\ell\nu$ framework, derives the exact coherent SU(2) isospin factor $f_{\pi\pi}(\rho_{\rm int})$, predicts zero-free-parameter narrow $B \to D_1/D_2^*(\to D^*\pi\pi)\ell\nu$ rates, or computes quantitative $B \to D^*\eta\ell\nu$ ($S, P, D$) and $B \to D\eta\ell\nu$ ($P, D$) rates with $\eta$–$\eta'$ mixing.
+**Triage verdict**: PC-006586 is **not already solved**. No 2025–2026 paper constructs the coupled-channel two-pole UChPT + Khuri–Treiman sequential $B \to D^{(*)}\pi\pi\ell\nu$ framework, derives the exact coherent SU(2) isospin factor $f_{\pi\pi}(\rho_{\rm int})$, predicts zero-free-parameter narrow $B \to D_1/D_2^*(\to D^*\pi\pi)\ell\nu$ rates, or computes quantitative $B \to D^*\eta\ell\nu$ ($S, P, D$) and $B \to D\eta\ell\nu$ ($P, D$) rates with $\eta$–$\eta'$ mixing and coherent $J^P = 1^-$ ($D^*$–$D_1^*$) fitting to $D_s^{(*)} K$.
 
 ---
 
@@ -44,7 +44,7 @@ The S-wave weak production form-factor vector is
 $$\vec{f}_S^{(0^+/1^+)}(M_X^2) = \left[1 - V(M_X^2) G(M_X^2)\right]^{-1} \vec{c}\,, \qquad \vec{c} = \left(\sqrt{\tfrac{3}{2}},\, \tfrac{1}{\sqrt{6}},\, 1\right)^T,$$
 with isospin projection $\sqrt{2/3}$ onto $B^+ \to (D^{(*)-}\pi^+)_S\ell^+\nu$ (so tree-level $D^-\pi^+ : D^0\eta : D_s^- K^+ = 1 : 1/\sqrt{6} : 1$). For the $1^+$ HQSS partners, `scale_mode="fixed"` (default) keeps the $0^+$ mass-rescaled $h_i$ couplings fixed to reproduce Du et al. (2017) to $<0.9\;\text{MeV}$; `scale_mode="hqss"` rescales the heavy-meson mass factor and is retained as an explicit systematic.
 
-**Verification vs. opened literature** (from `summary_results.json`):
+**Verification vs. literature** (from `data/summary_results.json`):
 
 | Check | Our value | Literature value |
 |---|---|---|
@@ -141,7 +141,7 @@ Using $T_{11}(t)/(100\,E_\pi^{\rm cm}(t))$ (with Liu 2012 parameter uncertainty 
 | $\Gamma(D_1\to D^*\pi^+\pi^-)/\Gamma(D_1\to D\pi^+\pi^-)$ | **`0.0418 ± 0.0042`** | `0.0430` | **`0.0165`** (**2.5× smaller**) |
 | $\Gamma(D_2^*\to D^*\pi^+\pi^-)/\Gamma(D_1\to D\pi^+\pi^-)$ | **`0.3222 ± 0.0266`** | `0.3357` | **`0.1595`** (**2.0× smaller**) |
 
-**Key physics finding**: The two-pole $1^+$ structure — especially the lower $D_1(2247 - 107i)$ pole sitting much closer to the $D^*\pi\pi$ threshold region than the effective single-BW $D_1'(2427)$ — enhances $D^*\pi\pi / D\pi\pi$ by **2.5×** ($D_1$) and **2.0×** ($D_2^*$) over the single-BW model! Using the single-BW model to fit Belle 2022 also yields $|f'| = 2.021$ vs. the Falk–Luke NRQM expectation `0.866`.
+**Key physics finding**: The two-pole $1^+$ structure — especially the lower $D_1(2247 - 107i)$ pole sitting much closer to the $D^*\pi\pi$ threshold region than the effective single-BW $D_1'(2427)$ — enhances $D^*\pi\pi / D\pi\pi$ by **2.5×** ($D_1$) and **2.0×** ($D_2^*$) over the single-BW model. Using the single-BW model to fit Belle 2022 also yields $|f'| = 2.021$ vs. the Falk–Luke NRQM expectation `0.866`.
 
 **Dalitz quadrature convergence** (`D1->D` and `D2*->D*`, UChPT):
 
@@ -193,46 +193,67 @@ Anchoring $|g_{\rm eff}|^2$ to Belle 2022 (`arXiv:2211.09833`): $\mathcal{B}(B^+
   - $B^+$: `(0.068 ± 0.023)%` (`39.3%` of total `0.173%`),
   - $B^0$: `(0.043 ± 0.027)%` (`29.7%` of total `0.145%`), qualitatively confirming BaBar 2015's $D_1$-veto excess (`84.3 ± 27.7` of `171 ± 30` events, `arXiv:1507.08303`).
   - $D_1(2420)$–$D_1'(2430)$ mixing systematic: taking $|\theta_1| = 5.7^\circ$ gives $\sin\theta_1 = 0.099$ ($\sin^2\theta_1 = 0.010$), contributing an $\mathcal{O}(10\%)$ amplitude / $\mathcal{O}(20\%)$ rate systematic already covered by the 35% theory uncertainty on the narrow $D^*\pi\pi$ sum.
-- **Updated isospin extrapolation factors** (replacing arXiv:2605.03021's uniform $9/4 \pm 3/4$; non-$D_1$ dipion fraction assigned $2.25 \pm 0.75/\sqrt{3}$ [1$\sigma$ uniform over $\sigma$ vs. $\rho$] plus worst-case envelope, and full KT projection+tail spread `err_f_seq_D = 0.1103` propagated into both $B^+$ and $B^0$):
-  - **$f_{\pi\pi}(B^+) = 2.240 \pm 0.183$** (worst-case range `[1.878, 2.601]`), **$f_{\pi\pi}(B^0) = 2.238 \pm 0.150$**;
-  - **$f_{\pi\pi}^* = 2.269 \pm 0.321$** (using propagated `err_frac_narrow_Ds = 0.1156`; `BF_B0_Dst_pipi_all_charges` reuses $B^+$'s $f_{\pi\pi}^*$ under isospin symmetry);
+- **Updated isospin extrapolation factors** (comparing like-for-like $1\sigma$ uncertainties against the $1\sigma$ standard deviation $0.75/\sqrt{3} = 0.433$ of arXiv:2605.03021's uniform prior $9/4 \pm 3/4$; full KT projection+tail spread `err_f_seq_D = 0.1103` propagated into both $B^+$ and $B^0$):
+  - **$f_{\pi\pi}(B^+) = 2.240 \pm 0.183$** (worst-case `[1.878, 2.601]`): the sequential $D_1$ fraction is `60.7%` ($f_{\rm seq} = 2.233 \pm 0.110$), while the remaining **`39.3%`** non-$D_1$ part is set to the assumed uniform prior $2.25 \pm 0.433$, which supplies **`86.6%`** of the quoted error variance.
+  - **$f_{\pi\pi}(B^0) = 2.238 \pm 0.150$** (worst-case `[1.938, 2.538]`): the sequential $D_1$ fraction is `70.3%`, while the remaining **`29.7%`** non-$D_1$ part is set to the assumed $2.25 \pm 0.433$, which supplies **`73.2%`** of the quoted error variance.
+  - **$f_{\pi\pi}^* = 2.269 \pm 0.321$** (worst-case `[1.713, 2.825]`, using propagated `err_frac_narrow_Ds = 0.1156`; `BF_B0_Dst_pipi_all_charges` reuses $B^+$'s $f_{\pi\pi}^*$ under isospin symmetry): the narrow $D_1/D_2^*$ fraction is `26.0%` ($f_{\rm seq}^* = 2.322 \pm 0.004$), while the remaining **`74.0%`** non-narrow part is set to the assumed $2.25 \pm 0.433$, which supplies **`99.9%`** of the quoted error variance.
+  - **Like-for-like $1\sigma$ error tightening vs. arXiv:2605.03021's uniform-prior $1\sigma = 0.433$**: **`2.37×` ($\approx 2.4\times$, $B^+$)**, **`2.89×` ($\approx 2.9\times$, $B^0$)**, and **`1.35×` ($D^*$)** (comparing worst-case half-widths against the prior half-width $0.75$ gives $2.07\times$, $2.50\times$, and $1.35\times$).
   - All-charge branching fractions: $\mathcal{B}(B^+\to D\pi\pi\ell^+\nu) = (0.387\pm0.053)\%$, $\mathcal{B}(B^+\to D^*\pi\pi\ell^+\nu) = (0.159\pm0.045)\%$, $\mathcal{B}(B^0\to D\pi\pi\ell^+\nu) = (0.325\pm0.054)\%$, $\mathcal{B}(B^0\to D^*\pi\pi\ell^+\nu) = (0.116\pm0.054)\%$.
-  - **Shift in $DX$ gap vs. arXiv:2605.03021 central ($2.25$)**: **`+0.0005%`** ($B^+$, vs. $0.44\pm0.23\%$) and **`+0.0008%`** ($B^0$, vs. $1.01\pm0.38\%$). Our derived $f_{\pi\pi}^{(*)}$ tighten the isospin-factor error by **2.3–5.0×** while confirming the gap central values of arXiv:2605.03021.
+  - **Shift in $DX$ gap vs. arXiv:2605.03021 central ($2.25$)**: **`+0.0005%`** ($B^+$, vs. $0.44\pm0.23\%$) and **`+0.0008%`** ($B^0$, vs. $1.01\pm0.38\%$), confirming the gap central values of arXiv:2605.03021.
 
 ---
 
 ## 4. Part B: $B \to D^{(*)}\eta\ell\nu$ Beyond $D\eta$ S-Wave (`d_eta_beyond_swave.py`)
 
-We compute all partial waves $L = 0, 1, 2$ for both $B \to D\eta\ell\nu$ and $B \to D^*\eta\ell\nu$ using:
-1. **$0^+$ S-wave ($D\eta$, $D_s K$ benchmark)**: exact reproduction of arXiv:2605.03021 with `MX0 = 2.60 GeV` high-mass continuation $f(M) = f(M_0)\frac{M_0^2}{2M^2}[1+(M_0/M)^{2n}]$ anchored to $\mathcal{B}(B^+\to (D^-\pi^+)_S\ell^+\nu) = (1.23\pm0.27)\times 10^{-3}$ (giving $P_{\rm norm} = 1.816\times 10^{-3}$).
-2. **$1^+$ S-wave ($D^*\eta$, $D_s^* K$, validated on $D^*\pi$)**: HQSS + Du et al. (2017) $1^+$ coupled-channel $T$-matrix (`MX0 = 2.75 GeV`) with exact BLR weak-production kernel ratio $K_{1^+}(M_X,q^2)/K_{0^+}(M_X,q^2)$ (checked with $\mathcal{O}(1/m_Q,\alpha_s)$ BLR corrections and `scale_mode="hqss"` LECs).
-3. **P-wave virtual tails ($D^*$ in $D\eta$; $D, D^*$ in $D^*\eta$)**: parameter-free anchor to PDG $\Gamma(D^{*+})$ (`g_1 = 8.409 GeV` in the $\Gamma = g_1^2 q^3/(6\pi M^2)$ convention; note arXiv:2509.12133 quotes $g_1 = 4.877\;\text{GeV}$ using $2\pi M^2$, differing by $\sqrt{3}$ — numerics solve $g_1^2$ directly from PDG $\Gamma(D^{*+}\to D^0\pi^+)$) and BLPR $B\to D^{(*)}$ form factors via quark-flavor $\eta$–$\eta'$ mixing $|g_{D^{(*)}D^{(*)}\eta}/g_{D^{(*)+}D^{(*)}\pi^+}|^2 = \frac{1}{2}\cos^2\phi_P$ with $\phi_P = 39.3^\circ$ (`0.2994`, **1.80×** pure octet `1/6 = 0.1667`). Total virtual $D^{*0}(M_X)$ widths include both open $D^*\to D\pi$ (spin factor 1) and $D^*\to D^*\pi$ (spin factor 2) modes. Nominal Blatt–Weisskopf scale $q_0^{\rm BW} = 0.50\;\text{GeV}$; variation to $q_0^{\rm BW} = 0.25\;\text{GeV}$ dominates the tail uncertainty and is quoted explicitly.
-4. **P-wave higher vectors $D_1^*(2600)/D_1^*(2760)$**: anchored to the non-S-wave excess in observed $B^+\to D_s^{(*)-}K^+\ell^+\nu$ (`(3.05±1.15)e-4` and `(3.01±1.24)e-4`) using the $|V_{cb}|$- and FF-norm-free ratio $R(D_1^*) = \frac{1}{2}\cos^2\phi_P \times (\text{phase space}\cdot\text{BW}^2\text{ ratio})$.
-5. **D-wave $D_2^*(2460)$ tail**: anchored to arXiv:2605.03021 $\mathcal{B}(B^+\to D_2^{*0}(\to D^-\pi^+)\ell^+\nu) = (1.71\pm0.15)\times 10^{-3}$ (rescaling factor `1.198`) and HQSS $q^5$ D-wave damping.
+We compute all partial waves $L = 0, 1, 2$ for both $B \to D\eta\ell\nu$ and $B \to D^*\eta\ell\nu$ — **and consistently for the coupled $B \to D_s^{(*)} K\ell\nu$ normalization channels** — using:
 
-**Complete $B^+ \to D^{(*)}\eta\ell^+\nu$ partial-wave budget** [units of $10^{-4}$]:
+1. **$0^+$ S-wave ($D\eta$, $D_s K$ benchmark)**: exact reproduction of arXiv:2605.03021 with `MX0 = 2.60 GeV` high-mass continuation $f(M) = f(M_0)\frac{M_0^2}{2M^2}[1+(M_0/M)^{2n}]$ anchored to $\mathcal{B}(B^+\to (D^-\pi^+)_S\ell^+\nu) = (1.23\pm0.27)\times 10^{-3}$ (giving $P_{\rm norm} = 1.816\times 10^{-3}$, $\mathcal{B}(D^0\eta)_S = (0.562 \pm 0.342)\times 10^{-4}$, $\mathcal{B}(D_s^- K^+)_S = (1.518 \pm 0.495)\times 10^{-4}$).
+2. **$1^+$ S-wave ($D^*\eta$, $D_s^* K$, validated on $D^*\pi$)**: HQSS + Du et al. (2017) $1^+$ coupled-channel $T$-matrix (`MX0 = 2.75 GeV`) with exact BLR weak-production kernel ratio $K_{1^+}(M_X,q^2)/K_{0^+}(M_X,q^2)$ (checked with $\mathcal{O}(1/m_Q,\alpha_s)$ BLR corrections and `scale_mode="hqss"` LECs; giving $\mathcal{B}(D^{*0}\eta)_S = (0.496 \pm 0.995)\times 10^{-4}$ and $\mathcal{B}(D_s^{*-} K^+)_S = (1.982 \pm 1.430)\times 10^{-4}$).
+3. **Parameter-free virtual $D/D^*$ P-wave tails in BOTH $D^{(*)}\eta$ and $D_s^{(*)} K$**: anchored to PDG $\Gamma(D^{*+}\to D^0\pi^+)$ (`g_1 = 8.409 GeV` in the $\Gamma = g_1^2 q^3/(6\pi M^2)$ convention; arXiv:2509.12133 uses $2\pi M^2$, differing by $\sqrt{3}$) and BLPR $B\to D^{(*)}$ form factors, with SU(3) + quark-flavor $\eta$–$\eta'$ mixing $|g_{D^{(*)}D^{(*)}\eta}/g_{D^{(*)+}D^{(*)}\pi^+}|^2 = \frac{1}{2}\cos^2\phi_P$ ($\phi_P = 39.3^\circ \pm 3.0^\circ \Rightarrow 0.2994$, **1.80×** pure octet `1/6`) and $|g_{D^{(*)}D_s^{(*)}K}/g_{D^{(*)+}D^{(*)}\pi^+}|^2 = 1$ in the SU(3) limit. Off-shell total widths $\Gamma_{D^{*0}}(M_X^2)$ and $\Gamma_{D^0}(M_X^2)$ include all open two-body channels ($D\pi, D^*\pi, D\eta, D^*\eta, D_s K, D_s^* K$). Crucially, in $D^{*0}\eta$ and $D_s^{*-} K^+$ the virtual $D^0(1865)$ tail has **$J^P = 0^-$** (orthogonal to $1^-$ after angular integration), whereas the virtual $D^{*0}(2007)$ tail has **$J^P = 1^-$** (same quantum numbers as $D_1^*(2600/2760)$).
+4. **D-wave $D_2^*(2460)$ tail in BOTH $D^{(*)}\eta$ and $D_s^{(*)} K$**: anchored at each $q_0^{\rm BW} \in \{0.25, 0.35, 0.50\}\;\text{GeV}$ to $\mathcal{B}(B^+\to D_2^{*0}(\to D^-\pi^+)\ell^+\nu) = (1.71\pm0.15)\times 10^{-3}$ with consistent HQSS $D\pi/D^*\pi$ branching split (`r_DDs = 1.34, 1.66, 1.95` vs. PDG `1.54`) and unified open-channel total width.
+5. **Double-counting-free, coherent $J^P = 1^-$ refit of $D^* + D_1^*(2600/2760)$ against $B^+ \to D_s^{(*)-} K^+ \ell^+\nu$**:
+   - **Removing P-wave (and D-wave) double counting**: Because the virtual $D/D^*$ tails (and the $D_2^*$ tail) feed $D_s^{(*)} K$ with SU(3) couplings, we include **all** of $S + \text{virtual } D/D^* + D_2^*$ in the $D_s^{(*)} K$ fit for each $q_0^{\rm BW} \in \{0.25, 0.35, 0.50\}\;\text{GeV}$ (and also cross-check omitting $D_2^*$ from $D_s^{(*)} K$). At $q_0^{\rm BW} = 0.50\;\text{GeV}$, the virtual tails alone already give `2.15 × 10^{-4}` in $D_s^- K^+$ and `3.68 × 10^{-4}` (`1.31` $D^0$ + `2.37` $D^{*0}$) in $D_s^{*-} K^+$, so `S + virtual + D2*` (`4.14` and `5.90 × 10^{-4}`) exceeds both central observed rates (`3.05 ± 1.15` and `3.01 ± 1.24 × 10^{-4}`), leaving no positive incoherent $D_1^*$ excess at $q_0 = 0.35$ or $0.50\;\text{GeV}$ (and only `+0.17 ± 1.29 × 10^{-4}` in $D_s K$ at $q_0 = 0.25\;\text{GeV}$). Meanwhile, our zero-parameter $B^+ \to (D^-\pi^+)_P|_{M<2.5\,\text{GeV}}$ benchmark gives `0.911, 1.133, 1.351 × 10^{-3}` at $q_0 = 0.25, 0.35, 0.50\;\text{GeV}$ vs. arXiv:2605.03021's `(1.10 ± 0.10) × 10^{-3}`, favoring $q_0 \approx 0.35\;\text{GeV}$.
+   - **Exact coherent $J^P = 1^-$ treatment**: Angular integration eliminates interference between *different* $J^P$ partial waves ($0^+, 1^-, 2^+$ in $D^0\eta / D_s^- K^+$; $1^+, 0^-, 1^-, 2^+$ in $D^{*0}\eta / D_s^{*-} K^+$), **not** between virtual $D^{*0}(2007)$ and $D_1^*(2600/2760)$, which share $J^P = 1^-$ and the same final state. We therefore add them **coherently**:
+     $$\mathcal{B}_{1^-}^{(f)}(|c|, \delta) = \xi_f^2 I_{D^*}^{(f)} + \xi_{D_1^*,f}^2 |c|^2 I_{D_1^*}^{(f)} + 2\,\eta_{\rm hel}\,\xi_f\xi_{D_1^*,f}\,|c|\,\mathrm{Re}\!\left[e^{i\delta_f} I_{\rm int}^{(f)}\right],$$
+     with exact complex overlap integral $I_{\rm int}^{(f)} = \tau_{B^+} \iint dM_X\,dq^2\, [\mathcal{A}_{D^*}^{(f)}]^* \mathcal{A}_{D_1^*}^{(f)}$ (coherence factor $\kappa = |I_{\rm int}|/\sqrt{I_{D^*}I_{D_1^*}} = 0.55\text{--}0.67$ in $D\eta/D_s K$ and $0.64\text{--}0.86$ in $D^*\eta/D_s^* K$; for the earlier unrevised $D^0\eta$ magnitudes `0.843` and `0.592 × 10^{-4}`, $2\kappa\sqrt{I_{D^*}I_{D_1^*}} = 0.79\text{--}0.87\times 10^{-4}$). At each $q_0$, we perform a profile-likelihood ($\Delta\chi^2 \le 1$) fit to $\mathcal{B}_{\rm obs}(D_s^{(*)} K)$ over $(|c|, \delta \in [-\pi, \pi), \eta_{\rm hel} \in \{0, 0.5, 1\})$ for both $D_1^*(2600)$ and $D_1^*(2760)$, profiling over SU(3)-breaking amplitude factors $\xi_K = 1 \pm 0.15$ ($\approx 30\%$ rate, covering ChPT $(f_\pi/f_K)^2 = 0.70$ at $-1\sigma$), $\xi_{D_1^*} = 1 \pm 0.15$, $\xi_\eta = 1 \pm 0.085$ ($D\eta$) / $1 \pm 0.11$ ($D^*\eta$), $\phi_P = 39.3^\circ \pm 3.0^\circ$, and complex SU(3) phase shift $\Delta\delta = 0 \pm 20^\circ$ between $D_s^{(*)} K$ and $D^{(*)}\eta$. Destructive $D^*$–$D_1^*$ interference improves the $q_0 = 0.50\;\text{GeV}$ $D_s^{(*)} K$ fit ($\chi^2$: $0.60 \to 0.01$ in $D_s K$, $1.78 \to 0.34$ in $D_s^* K$; joint 2-channel with $\rho=-0.69$: $2.75 \to 0.63$) while simultaneously suppressing $\mathcal{B}_{1^-}(D^{(*)}\eta)$, making the fitted totals remarkably stable across $q_0 \in [0.25, 0.50]\;\text{GeV}$.
+
+**Per-$q_0$ $D_s^{(*)} K$ budget and consistent coherent $B^+ \to D^{(*)}\eta\ell^+\nu$ refit** [rates in $10^{-4}$]:
+
+| $q_0^{\rm BW}$ [GeV] | $(D^-\pi^+)_P^{<2.5}$ [$10^{-3}$] | $D_s^- K^+$ no-$D_1^*$ ($S+D^*+D_2^*$) | $D^0\eta$ $P_{\rm coh}$ $1\sigma$ (best) | **$D^0\eta$ Total** (incoh. no-int) | $D_s^{*-} K^+$ no-$D_1^*$ ($S+D^0+D^*+D_2^*$) | $D^{*0}\eta$ $P_{\rm coh}$ $1\sigma$ (best) | **$D^{*0}\eta$ Total** (incoh. no-int) |
+|---|---|---|---|---|---|---|---|
+| `0.25` | `0.911` | `2.88` (`1.52+0.85+0.52`) | `0.17–1.13` (`0.44`) | **`1.61 ± 0.59`** (`1.56 ± 0.49`) | `3.61` (`1.98+0.50+0.92+0.21`) | `0.26–1.88` (`0.38`) | **`1.66 ± 1.28`** (`1.47 ± 1.10`) |
+| `0.35` | `1.133` | `3.37` (`1.52+1.38+0.47`) | `0.27–1.22` (`0.44`) | **`1.63 ± 0.59`** (`1.59 ± 0.45`) | `4.54` (`1.98+0.83+1.51+0.22`) | `0.42–1.92` (`0.63`) | **`1.77 ± 1.25`** (`1.68 ± 1.07`) |
+| `0.50` | `1.351` | `4.14` (`1.52+2.15+0.48`) | `0.42–1.29` (`0.56`) | **`1.71 ± 0.56`** (`1.78 ± 0.42`) | `5.90` (`1.98+1.31+2.37+0.24`) | `0.66–2.03` (`0.97`) | **`1.95 ± 1.21`** (`2.09 ± 1.07`) |
+
+*Cross-checks*:
+- Omitting $D_2^*(2460)$ from $D_s^{(*)} K$ shifts totals slightly upward by $\le 0.14\times 10^{-4}$ ($D^0\eta$: `1.74 ± 0.69`, `1.76 ± 0.69`, `1.85 ± 0.67`; $D^{*0}\eta$: `1.74 ± 1.33`, `1.84 ± 1.29`, `2.00 ± 1.24`).
+- Replacing the HQSS $1^+$ S-wave with the $\mathcal{O}(1/m_Q, \alpha_s)$ BLR S-wave (`S(D_s^* K)=0.72`, `S(D^*\eta)=0.19`) at $q_0=0.35\;\text{GeV}$ gives `TOT(D*0 eta) = (1.73 ± 1.01) × 10^{-4}`, virtually identical because lower $S(D_s^* K)$ is offset by slightly higher allowed $P$-wave.
+- A correlated 2-channel HQSS-linked coherent check using BaBar/Belle's $\rho(D_s K, D_s^* K) = -0.69$ (observed sum `(6.06 ± 0.94) × 10^{-4}`) yields $P(D^0\eta) \in [0.21, 1.08]$ and $P(D^{*0}\eta) \in [0.34, 1.18]\times 10^{-4}$ across $q_0 \in [0.25, 0.50]\;\text{GeV}$, strictly inside our conservative single-channel intervals. With ChPT $(f_\pi/f_K)^2 = 0.701$ on $D_s^{(*)} K$ tails, the no-$D_1^*$ 2-dof $\chi^2$ drops to `0.23` ($q_0=0.25$), `0.17` ($q_0=0.35$), and `1.30` ($q_0=0.50$).
+- Independent 7D nonlinear Monte Carlo verification ($N=300{,}000$) at $q_0=0.35\;\text{GeV}$ ($D^0\eta$, $D_1^*(2600)$) yields $P_{1\sigma} = [0.284, 1.116]\times 10^{-4}$, confirming our deterministic profile-likelihood band $[0.273, 1.221]\times 10^{-4}$ is accurate and slightly conservative.
+
+**Combined $B^+ \to D^{(*)}\eta\ell^+\nu$ partial-wave budget across $q_0^{\rm BW} \in [0.25, 0.50]\;\text{GeV}$** [units of $10^{-4}$]:
 
 | Component | $B^+\to D^0\eta\ell^+\nu$ | $B^+\to D^{*0}\eta\ell^+\nu$ | Notes / Benchmark |
 |---|---|---|---|
 | $0^+/1^+$ S-wave (UChPT) | `0.562 ± 0.342` | `0.496 ± 0.995` | `2605.03021` $D^0\eta$: `0.56 ± 0.26`; $D_s^- K^+$: `1.518 ± 0.495` (lit `1.58 ± 0.78`); $D_s^{*-} K^+$: `1.982 ± 1.430` |
 | — $1^+$ $1/m_Q$ / `scLEC` checks | — | `0.188` / `0.766` | Validation $D^{*-}\pi^+$: `1.530e-3` (HQSS), `0.816e-3` ($1/m_Q$) vs. Belle 2022 $D_1'$ `(1.38±0.37)e-3` |
-| P-wave virtual $D/D^*$ tail ($q_0=0.50$) | `0.843 ± 0.531` | `1.433 ± 0.934` | At $q_0=0.25$: `0.328` / `0.544`; pure octet: `0.470` / `0.798` |
-| P-wave $D_1^*(2600/2760)$ | `0.592 ± 0.517` | `0.478 ± 0.893` | Ratios $R_{2600,2760}$: `0.412, 0.360` ($D$); `0.527, 0.402` ($D^*$); octet `R_{2600}(D)=0.229` |
-| D-wave $D_2^*(2460)$ tail | `0.308` (±25%) | `0.116` (±30%) | Pure octet $D\eta$: `0.172` |
-| **Total $B^+$** | **`2.31 ± 0.82`** | **`2.52 ± 1.63`** | **Sum: `4.83 ± 1.83`** |
-| **Total $B^0$** ($\tau_{B^0}/\tau_{B^+}$) | **`2.14 ± 0.76`** | **`2.34 ± 1.52`** | — |
-| Fraction of Belle II `0.90%` | **`2.56%`** | **`2.80%`** | Combined: **`2.68%`** of `1.80%` |
+| P-wave coherent refit ($D/D^* + D_1^*$) | `0.730 ± 0.557` | `1.141 ± 0.885` | $1\sigma$ union over $q_0 \in [0.25, 0.50]$: `[0.17, 1.29]` ($D^0\eta$, best `0.44–0.56`); `[0.26, 2.03]` ($D^{*0}\eta$, best `0.38–0.97`, incl. $0^-$ $D^0$ tail `0.19–0.50`) |
+| — Pure virtual tail ($q_0 = 0.25, 0.35, 0.50$) | `0.328, 0.535, 0.833` | `0.544, 0.897, 1.414` | Pure octet at $q_0=0.50$: `0.464` / `0.789` |
+| D-wave $D_2^*(2460)$ tail | `0.321 ± 0.111` | `0.100 ± 0.031` | Central $q_0=0.35$ (`0.397, 0.321, 0.299` for $D\eta$; `0.097, 0.100, 0.108` for $D^*\eta$); pure octet $q_0=0.50$: `0.167` |
+| **Total $B^+$** | **`1.61 ± 0.66`** | **`1.74 ± 1.33`** | **Sum: `3.35 ± 1.49`** |
+| **Total $B^0$** ($\tau_{B^0}/\tau_{B^+}$) | **`1.50 ± 0.62`** | **`1.61 ± 1.24`** | — |
+| Fraction of Belle II `0.90%` | **`1.79%`** | **`1.93%`** | Combined: **`1.86%`** of `1.80%` |
 
-*Honest error discussion*: The `200%` relative uncertainty on $(D^{*0}\eta)_S$ combines the `1/m_Q` BLR kernel shift (`0.496 -> 0.188`), the `scale_mode="hqss"` LEC shift (`0.496 -> 0.766`), Liu 2012 T-matrix MC spread (`69.1%`), and `MX0` matching (`2.60` vs. `2.75 GeV`). The $q_0^{\rm BW} = 0.25\text{--}0.50\;\text{GeV}$ range drives a **2.6×** shift in the virtual $D/D^*$ P-wave tails. Even at the upper $+2\sigma$ edge, $B \to D^{(*)}\eta\ell\nu$ accounts for $<10\%$ of Belle II's assumed `1.80%` — decisively confirming (now across *all* partial waves $L=0,1,2$ and *both* $D\eta$ and $D^*\eta$) that $B \to D^{(*)}\eta\ell\nu$ cannot fill the $\sim 1.8\%$ inclusive-minus-exclusive gap.
+*Honest error discussion*: The `200%` relative uncertainty on $(D^{*0}\eta)_S$ combines the `1/m_Q` BLR kernel shift (`0.496 -> 0.188`), the `scale_mode="hqss"` LEC shift (`0.496 -> 0.766`), Liu 2012 T-matrix MC spread (`69.1%`), and `MX0` matching (`2.60` vs. `2.75 GeV`). In the P-wave, removing the double counting lowers both $D^{(*)}\eta$ totals by ~30% relative to an unrefitted incoherent sum, while coherent $D^*$–$D_1^*$ interference accounts for the bulk of the remaining P-wave uncertainty (widening the per-$q_0$ $D^0\eta$ P-wave $1\sigma$ half-width from `0.24–0.33` incoherent to `0.43–0.48 × 10^{-4}` coherent). Even at the upper $+2\sigma$ edge (`6.33 × 10^{-4}`), $B \to D^{(*)}\eta\ell\nu$ accounts for $<4\%$ of Belle II's assumed `1.80%` — decisively confirming across all partial waves $L=0,1,2$ and both $D\eta$ and $D^*\eta$ that $B \to D^{(*)}\eta\ell\nu$ cannot fill the $\sim 1.8\%$ inclusive-minus-exclusive gap.
 
-**2D quadrature convergence** (`d_eta_beyond_swave.py`):
+**2D quadrature convergence** (`d_eta_beyond_swave.py`, $q_0 = 0.50\;\text{GeV}$):
 
-| $(n_M, n_q)$ | $(D\eta)_S / (D\pi)_S$ | $(D^*\eta)_S / (D\pi)_S$ | $(D\eta)_P$ tail |
-|---|---|---|---|
-| (24, 8) | 0.04569732 | 0.04034984 | `8.43734e-5` |
-| (48, 16) | 0.04569732 | 0.04034405 | `8.43406e-5` |
-| **(64, 20)** (used) | **0.04569732** | **0.04034679** | **`8.43382e-5`** |
-| (96, 28) (1 step beyond) | 0.04569732 | 0.04034692 | `8.43365e-5` |
+| $(n_M, n_q)$ | $(D\eta)_S / (D\pi)_S$ | $(D^*\eta)_S / (D\pi)_S$ | $(D\eta)_P$ tail | $|I_{\rm int}(D\eta, D_1^*(2600))|$ | $\arg I_{\rm int}$ [deg] | $|I_{D^*}^{\rm coh} - I_{D^*}|/I_{D^*}$ |
+|---|---|---|---|---|---|---|
+| (24, 8) | 0.04569732 | 0.04034984 | `8.33021e-5` | `2.20298e-4` | `-43.7206` | `2.93e-8` |
+| (48, 16) | 0.04569732 | 0.04034405 | `8.32697e-5` | `2.20212e-4` | `-43.7203` | `5.49e-8` |
+| **(64, 20)** (used) | **0.04569732** | **0.04034679** | **`8.32673e-5`** | **`2.20206e-4`** | **`-43.7203`** | **`5.51e-8`** |
+| (96, 28) (1 step beyond) | 0.04569732 | 0.04034692 | `8.32656e-5` | `2.20201e-4` | `-43.7203` | `5.52e-8` |
 
 ---
 
@@ -240,20 +261,20 @@ We compute all partial waves $L = 0, 1, 2$ for both $B \to D\eta\ell\nu$ and $B 
 
 | Mode ($B^+$) | Belle II `2512.08056` [%] | `2605.03021` [%] | **This work (PC-006586)** [%] |
 |---|---|---|---|
-| $D\eta\ell\nu$ | `0.90 ± 0.90` | `0.0056 ± 0.0026` ($S$ only) | **`0.0231 ± 0.0082`** ($S+P+D$) |
-| $D^*\eta\ell\nu$ | `0.90 ± 0.90` | — (qualitative) | **`0.0252 ± 0.0163`** ($S+P+D$) |
+| $D\eta\ell\nu$ | `0.90 ± 0.90` | `0.0056 ± 0.0026` ($S$ only) | **`0.0161 ± 0.0066`** ($S+P+D$, coherent $1^-$) |
+| $D^*\eta\ell\nu$ | `0.90 ± 0.90` | — (qualitative) | **`0.0174 ± 0.0133`** ($S+P+D$, coherent $1^-$) |
 | $D\pi\pi\ell\nu$ (all charges) | `0.07 ± 0.09` | `0.389` (central, $f=2.25\pm0.75$) | **`0.387 ± 0.053`** ($f=2.240\pm0.183$) |
 | $D^*\pi\pi\ell\nu$ (all charges) | `0.22 ± 0.10` | `0.158` (central, $f^*=2.25\pm0.75$) | **`0.159 ± 0.045`** ($f^*=2.269\pm0.321$) |
 | $D_1/D_2^* \to D^{*0}\pi^+\pi^-$ | — | — | **`0.0182 ± 0.0068`** (obs `0.070 ± 0.017`) |
 
-Our results quantitatively confirm that Belle II's `2512.08056` gap assignment overestimates $B \to D^{(*)}\eta\ell\nu$ by a factor of ~`37×` while underestimating $B \to D\pi\pi\ell\nu$ by ~`5.5×`, and reinforce the conclusion of arXiv:2605.03021 that the bulk of the remaining inclusive gap resides in $D_s/\Lambda_c X\ell\nu$ (plus higher-multiplicity $D^{(*)}3\pi$, $D_s^{(*)}K\pi$).
+Our results quantitatively confirm that Belle II's `2512.08056` gap assignment overestimates $B \to D^{(*)}\eta\ell\nu$ by a factor of ~`54×` while underestimating $B \to D\pi\pi\ell\nu$ by ~`5.5×`, and reinforce the conclusion of arXiv:2605.03021 that the bulk of the remaining inclusive gap resides in $D_s/\Lambda_c X\ell\nu$ (plus higher-multiplicity $D^{(*)}3\pi$, $D_s^{(*)}K\pi$).
 
 ---
 
 ## 6. Summary of Uncertainty Budgets
 
-- **$B \to D^{(*)}\pi\pi\ell\nu$**: (i) `Liu 2012` UChPT LECs (propagated via 60 MC draws: $\delta f_{\pi\pi}^{\rm seq} = 0.003$, $\delta(\text{ratio } D_1\to D^*/D) = 10\%$, $\delta(\text{ratio } D_2^*\to D^*/D_1) = 8\%$); (ii) KT tail continuation (sharp $0.555\;\text{GeV}$ vs. $p=1,2,4$), $P_1'$ projection, and coupled-source variation ($\delta f_{\pi\pi}^{\rm KT} = 0.110$, $\delta f_{\pi\pi}^{\rm src} = 0.002$; absolute KT rate shift `+15.1%..+33.5%` on $\pi^+\pi^-$, `+10.0%..+27.5%` on total); (iii) $D_1$–$D_1'$ mixing ($\theta_1\approx 5.7^\circ$, $\sim 10\%$ amplitude / $20\%$ rate); (iv) non-$D_1$ dipion $I=0$ vs. $I=1$ composition (dominant error on $f_{\pi\pi}$: $\pm 0.183$, worst-case `[1.878, 2.601]`; and $f_{\pi\pi}^*$: $\pm 0.321$ using propagated `err_frac_narrow_Ds = 0.1156`); (v) Belle 2022 experimental errors (`13%` on $D_1\to D\pi^+\pi^-$, `24%` on $D^{*0}\pi^+\pi^-$); (vi) `br_D2_Dmpip` $q_0^{\rm BW}$ dependence (`0.381–0.441`).
-- **$B \to D^{(*)}\eta\ell\nu$**: (i) $(D^-\pi^+)_S$ normalization (`22%`); (ii) `Liu 2012` T-matrix MC (`55%` on $D\eta$, `69%` on $D^*\eta$, `21–22%` on $D_s^{(*)}K$); (iii) $1^+$ HQSS breaking (`1/m_Q` kernel and `scale_mode="hqss"`); (iv) `MX0` high-mass matching (`2.60` vs. `2.70/2.75 GeV`); (v) Blatt–Weisskopf radius $q_0^{\rm BW} = 0.25\text{--}0.50\;\text{GeV}$ (dominant on virtual $D/D^*$ P-wave tails); (vi) $D_1^*(2600)$ vs. $D_1^*(2760)$ attribution + 30% SU(3) breaking + `Ds(*) K` experimental errors.
+- **$B \to D^{(*)}\pi\pi\ell\nu$**: (i) `Liu 2012` UChPT LECs (propagated via 60 MC draws: $\delta f_{\pi\pi}^{\rm seq} = 0.003$, $\delta(\text{ratio } D_1\to D^*/D) = 10\%$, $\delta(\text{ratio } D_2^*\to D^*/D_1) = 8\%$); (ii) KT tail continuation (sharp $0.555\;\text{GeV}$ vs. $p=1,2,4$), $P_1'$ projection, and coupled-source variation ($\delta f_{\pi\pi}^{\rm KT} = 0.110$, $\delta f_{\pi\pi}^{\rm src} = 0.002$; absolute KT rate shift `+15.1%..+33.5%` on $\pi^+\pi^-$, `+10.0%..+27.5%` on total); (iii) $D_1$–$D_1'$ mixing ($\theta_1\approx 5.7^\circ$, $\sim 10\%$ amplitude / $20\%$ rate); (iv) non-$D_1$ / non-narrow dipion $I=0$ vs. $I=1$ composition, modeled by the assumed uniform prior $2.25 \pm 0.433$ ($1\sigma$) on the remaining `39.3%` ($B^+$ $D$), `29.7%` ($B^0$ $D$), and `74.0%` ($D^*$) of the rates, which supplies `86.6%`, `73.2%`, and `99.9%` of the error variance on $f_{\pi\pi}(B^+)$, $f_{\pi\pi}(B^0)$, and $f_{\pi\pi}^*$, respectively; (v) Belle 2022 experimental errors (`13%` on $D_1\to D\pi^+\pi^-$, `24%` on $D^{*0}\pi^+\pi^-$); (vi) `br_D2_Dmpip` $q_0^{\rm BW}$ dependence (`0.381–0.441`).
+- **$B \to D^{(*)}\eta\ell\nu$**: (i) $(D^-\pi^+)_S$ normalization (`22%`); (ii) `Liu 2012` T-matrix MC (`55%` on $D\eta$, `69%` on $D^*\eta$, `21–22%` on $D_s^{(*)}K$); (iii) $1^+$ HQSS breaking (`1/m_Q` kernel and `scale_mode="hqss"`); (iv) `MX0` high-mass matching (`2.60` vs. `2.70/2.75 GeV`); (v) coherent $J^P = 1^-$ ($D^*$–$D_1^*$) refit to $D_s^{(*)} K$ spanning $q_0^{\rm BW} \in [0.25, 0.50]\;\text{GeV}$, unknown relative phase $\delta \in [-\pi, \pi)$ and helicity alignment $\eta_{\rm hel} \in [0, 1]$, $D_1^*(2600)$ vs. $D_1^*(2760)$ attribution, SU(3)-breaking uncertainties ($\pm 15\%$ on $D_s^{(*)} K$ and $D_1^*$ coupling amplitudes $\approx 30\%$ on rates, $\pm 20^\circ$ relative phase shift), $\phi_P = 39.3^\circ \pm 3.0^\circ$, and $D_s^{(*)} K$ experimental errors; (vi) $D_2^*$ D-wave $q_0^{\rm BW}$ and SU(3) uncertainties (`25–30%`).
 
 ---
 
@@ -264,11 +285,11 @@ Our results quantitatively confirm that Belle II's `2512.08056` gap assignment o
 3. **Full multi-iteration 3-body Khuri–Treiman equations** coupling crossed $D\pi \leftrightarrow \pi\pi$ discontinuities simultaneously (and extending KT rescattering to $D_1/D_2^*\to D^*\pi\pi$, where $m_{\pi\pi}^{\max} \le 0.453\;\text{GeV}$ makes $\pi\pi$ FSI smaller than in $D_1\to D\pi\pi$, and coupled $\pi\pi$–$K\bar{K}$ Omnès matrix above $0.9\;\text{GeV}$).
 4. **First-principles determination of the non-$D_1$ dipion subtraction constants** (currently constrained by Belle 2022 / BaBar 2015 totals; Belle II differential $(m_{\pi\pi}, M_{D^{(*)}\pi\pi}, q^2)$ data are required to separate $\sigma/f_0(980)$ from $\rho(770)$ and determine their relative phase).
 5. **Remaining semileptonic gap channels outside PC-006586**: $B \to D_s^{(*)} X\ell\nu$, $B \to \Lambda_c X\ell\nu$ (the $\sim 1.1\text{--}1.3\%$ dominant gap in arXiv:2605.03021), and $B \to D^{(*)}3\pi\ell\nu$.
-6. **Direct Chew–Mandelstam $\mathrm{Re}\,\Sigma_1(s)$** in the virtual $D/D^*$ P-wave tail (omitting it accounts for the ~15% excess in our zero-parameter $B^+ \to (D^-\pi^+)_P$ cross-check relative to arXiv:2605.03021).
+6. **Direct Chew–Mandelstam $\mathrm{Re}\,\Sigma_1(s)$** in the virtual $D/D^*$ P-wave tail and experimental invariant-mass spectra for $B^+ \to D_s^{(*)-} K^+\ell^+\nu$ (needed to separate virtual $D^*$ from $D_1^*(2600/2760)$ and fix their relative phase directly).
 
 ---
 
-## 8. References (All arXiv LaTeX Sources Opened)
+## 8. References
 
 - Belle II Collaboration (M. Abumusabh et al.), arXiv:2512.08056, *Phys. Rev. D* 113, 032004 (2026).
 - F. Herren and R. van Tonder, arXiv:2605.03021, *Phys. Rev. D* 114, 114016 (2026).
