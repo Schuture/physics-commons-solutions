@@ -1,22 +1,92 @@
-"""Self-contained symbolic and numerical verification for PC-013578.
+"""Symbolic and numerical checks for PC-013578.
 
 Covers b = exp(i*theta) with 0 < |theta| < pi/2 (Q = 2*cos(theta) in (0, 2)),
 plus boundary/reference checks at theta = 0 (Q = 2).
 
-Run with:
+Run from this folder, alongside verify_legs.py and solution.md:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-  NUMEXPR_NUM_THREADS=1 TMPDIR=./.tmp/PC-013578 \
-  python3 submission/PC-013578/verify_pc013578.py
+  NUMEXPR_NUM_THREADS=1 \
+  python3 verify_pc013578.py
 """
 import math
 import mpmath as mp
 import numpy as np
 import sympy as sp
 
+if __package__:
+    from . import verify_legs
+else:
+    import verify_legs
+
 
 # ==============================================================================
 # Part A: Exact Symbolic Verification (SymPy)
 # ==============================================================================
+def kernel_identity(trace=False):
+    """Reproduce the choice of Fourier variable and the phases in Lemma 3(4)."""
+    s, t, u, z1, z2, z3, v = sp.symbols("s t u z1 z2 z3 v")
+    e1, f1, d1, e2, f2, d2 = (sp.eye(6).col(i) for i in range(6))
+    D, U = d1 + d2, f1 + e2
+    ve, vf = d1 + e2, f2
+    we, wf = e1 - ve, f1 + d2 - vf
+
+    def bracket(a, b):
+        return sp.expand(sum((a[j]+a[j+1])*b[j+2] - a[j+2]*(b[j]+b[j+1])
+                             for j in (0, 3)))
+
+    def product(*args):
+        total = sum(args, sp.zeros(6, 1)).applyfunc(sp.expand)
+        phase = sum(bracket(a, b) for i, a in enumerate(args) for b in args[i+1:])
+        return total, sp.expand(phase)
+
+    _, ph_in = product((s-t)*e1, t*d1, (u-t)*f1)
+    assert sp.expand(ph_in + t*(u-s)) == 0
+    assert bracket(D, we) == bracket(D, wf) == 0
+    assert bracket(D, ve) == bracket(D, vf) == -1
+    assert all(bracket(a, b) == 0 for a in (ve, we) for b in (vf, wf))
+    # Moving the D halves outwards in the real formula cancels the input phase.
+    ph_move = 2*bracket((s-t)*ve, t*D/2) + 2*bracket(t*D/2, (u-t)*vf)
+    assert sp.expand(t*(u-s) + ph_move) == 0
+
+    # v is the Fourier variable in the second use of (1.7).
+    A, ph = product(t*D/2, (s-t)*ve, (s-z1)*we, -v*wf, (u-t)*vf, t*D/2)
+    Sigma = z1 + z3
+    shift = bracket(U, A)
+    choice, = sp.solve(shift - Sigma, v)
+    assert choice == t-z3 and sp.expand(t-u-choice) == z3-u
+    if trace:
+        print("Order of coefficients: e1, f1, d1, e2, f2, d2")
+        print("First two transforms with v free:", list(A))
+        print("[U,A]_0 =", shift)
+        print("Trial v = z3-u gives", shift.subs(v, z3-u).expand(), "instead of", Sigma)
+        print("Solving [U,A]_0 = z1+z3 gives v =", choice)
+    A = A.subs(v, choice).applyfunc(sp.expand)
+    assert list(A) == [s-z1, z3-t, z1, z1-t, u-z3, z3]
+    ph12 = sp.expand((ph + (z1-s)*(t-s) + v*(t-u)).subs(v, choice))
+    assert ph12 == 0 and bracket(U, A) == Sigma
+    kappa = Sigma-z2-t
+    final, extra = product(-kappa*U, A)
+    ph3 = sp.expand(extra + kappa*Sigma)
+    assert list(final) == [s-z1, z2-z1, z1, z2-z3, u-z3, z3]
+    assert ph3 == 0
+
+    # Log moduli in the q,lambda realization, in units of pi*delta.
+    delta, X1, X2, X3, t0, s0, u0, q1, q2, l1, l2 = sp.symbols(
+        "delta X1 X2 X3 t0 s u q1 q2 lambda1 lambda2", real=True)
+    subst = {s:s0, u:u0, t:t0-3*sp.I*delta, z1:X1-sp.I*delta,
+             z3:X3-sp.I*delta, z2:X2+2*sp.I*delta}
+    P = A.dot(sp.Matrix([q1-z1/2-l1, q1-z1/2, 0, q2-z3/2-l2, q2-z3/2, 0]))
+    modulus = sp.expand(-2 * sp.im(P.subs(subst).expand()) / delta)
+    scalar = sp.expand(-sp.im((kappa*Sigma).subs(subst).expand()) / delta)
+    assert modulus == 3*(X1+X3)-s0-u0+2*t0-6*q1-6*q2+2*l1+4*l2
+    assert scalar == 3*(X1+X3)-2*X2-2*t0
+    if trace:
+        print("After two transforms:", list(A), "phase:", ph12)
+        print("After three transforms:", list(final), "phase:", ph3)
+        print("Weyl log modulus / (pi delta):", modulus)
+        print("Third scalar log modulus / (pi delta):", scalar)
+
+
 def part_a_symbolic():
     print("=" * 72)
     print("PART A: EXACT SYMBOLIC VERIFICATION (SYMPY)")
@@ -33,16 +103,9 @@ def part_a_symbolic():
     x1, x2, p1, p2 = sp.symbols("x1 x2 p1 p2")
     # V_1: (q, lam) coordinates on L^2(R^2)
     #   (V_1 psi)(q, lam) = int e^{2 pi i x1 (q - lam) + i pi x1^2} psi(x1, q) dx1
-    # Check operator correspondence: x2 = q, x1 = plam, p1 = -(q - lam) - plam, p2 = pq - plam
-    # Verify canonical brackets of (x1, x2, p1, p2) in (q, lam; pq, plam):
+    # Differentiating the phase with respect to lam gives x1 = -plam.
+    # Integration by parts in x1 then gives p1 = lam - q + plam.
     q, lam, r, pq, plam, pr = sp.symbols("q lam r pq plam pr")
-    x1_v1 = plam
-    x2_v1 = q
-    p1_v1 = lam - q - plam
-    p2_v1 = pq - plam
-    # Check sign: (V_1 x1 psi)(q, lam) = int x1 e^{2pi i x1(q-lam) + i pi x1^2} psi(x1, q) dx1
-    #   = (-1/(2pi i) d/dlam)(V_1 psi) = (-plam)(V_1 psi)!
-    # So take x1 = -plam, p1 = q - lam + plam, x2 = q, p2 = pq + plam!
     x1_v1 = -plam
     x2_v1 = q
     p1_v1 = -(q - lam) + plam
@@ -86,6 +149,40 @@ def part_a_symbolic():
     assert sp.simplify(t_v / 2 - pu_v - q) == 0
     assert sp.simplify(-(s_v + u_v) / 2 + t_v - ps_v - pt_v - pu_v - (-pq)) == 0
     assert sp.simplify((s_v + u_v) - (2 * q + pq - lam - pr)) == 0
+    # Lemma 4(5): these GNS generators have no r or pr contribution.
+    s0, t0, u0 = sp.symbols("s0 t0 u0")
+    weyl_v2 = (t_v * (s0 + u0) / 2 - t0 * (s_v + u_v) / 2
+               - s0 * ps_v - t0 * pt_v - u0 * pu_v)
+    weyl_v1 = (s0 - t0)*e_v1 + (u0 - t0)*f_v1 + t0*d_v1
+    assert sp.expand(weyl_v2 - weyl_v1) == 0
+    assert not sp.expand(weyl_v2).has(r, pr)
+    print("[A2] Weyl generators in V_2 and V_1 coincide, independent of r and pr  [PASS]")
+
+    # Direct check using the integral kernels, independent of the transformed
+    # generators above. Each phase below multiplies 2*pi*i. For V1 shift the
+    # integration variable to y = x1 - s0 + t0 in V1 U_{s0,t0,u0}.
+    y, a, c = sp.symbols("y a c")
+    phase = (s0 + u0 - 2*t0)*(q - t0/2) - (s0 - t0)*lam
+
+    def v1_phase(qval, x):
+        return x*(qval - lam) + x**2/2
+
+    x = y + s0 - t0
+    u_phase = -s0*(x + (t0-s0)/2) + (u0-t0)*(q - t0/2)
+    assert sp.expand(v1_phase(q, x) + u_phase - v1_phase(q-t0, y) - phase) == 0
+
+    # V2 has integration variables alpha and beta. Substitute
+    # alpha = a + (s0+u0)/2 and beta = c + (s0-u0)/2 in V2 pi(delta).
+    def v2_phase(qval, alpha, beta):
+        return -qval**2 + lam*qval - (r-qval+lam/2)*alpha - lam*beta
+
+    alpha, beta = a + (s0+u0)/2, c + (s0-u0)/2
+    assert sp.expand(alpha + beta - s0) == a+c
+    assert sp.expand(alpha - beta - u0) == a-c
+    gns_phase = (r + q - lam/2)*(s0+u0)/2 - t0*alpha
+    residual = sp.expand(v2_phase(q, alpha, beta) + gns_phase - v2_phase(q-t0, a, c))
+    assert residual == sp.expand(phase) and not residual.has(r)
+    print("[A2] Direct V_1 and V_2 integral phases: differences 0, 0, same q-t_0 shift  [PASS]")
     # Verify KMS generator G_rho = 2q + pq - lam gives 2pi i [G_rho, (s-t)e+(u-t)f+td] = s+u
     s, t, u = sp.symbols("s t u")
     G_rho = 2 * q + pq - lam
@@ -134,17 +231,10 @@ def part_a_symbolic():
     assert adE(2, 3, adE(1, 3, arg12, -1, 3), -1, 3) == X_wb
     assert adE(2, 3, arg13, -1, 3) == tuple(a + b for a, b in zip(X_wb, P_wb))
     assert arg23 == P_wb
-    # 6-leg coassociativity word identity (from pentagon P2, P3, P4):
-    for k in range(12):
-        v = basis(k, 6)
-        assert apply_seq([(2, 4, -1), (4, 5, -1), (2, 4, 1)], v) == apply_seq([(4, 5, -1), (2, 5, -1)], v)
-        assert apply_seq([(2, 4, -1), (4, 6, -1), (2, 4, 1)], v) == apply_seq([(4, 6, -1), (2, 6, -1)], v)
-        assert apply_seq([(3, 1, 1), (5, 3, 1), (3, 1, -1)], v) == apply_seq([(5, 3, 1), (5, 1, 1)], v)
-        assert apply_seq([(5, 3, 1), (2, 5, -1), (5, 3, -1)], v) == apply_seq([(2, 3, -1), (2, 5, -1)], v)
-    lhs_ab = [(2, 3, -1), (4, 5, -1), (2, 5, -1), (4, 6, -1), (2, 6, -1), (5, 3, 1), (5, 1, 1)]
-    rhs_ab = [(4, 5, -1), (2, 3, -1), (2, 5, -1), (5, 3, 1), (5, 1, 1), (4, 6, -1), (2, 6, -1)]
-    for k in (8, 9, 10, 11):
-        assert apply_seq(lhs_ab, basis(k, 6)) == apply_seq(rhs_ab, basis(k, 6))
+    # Check the actual displayed W words, assuming (3.1). Checking the
+    # linear shears alone would not verify the operator rearrangements.
+    bad = verify_legs.verify()
+    print(f"[A3] Lemma 3(2) words: L = V 31 -24, R = V  [PASS]  (old line fails on {bad}/729 mod 3 inputs)")
     # Delta_D(x) = Ad(W_{23}^* W_{31} W_{24}^*)(x_{34}) on generators (e, f, d)
     e3 = vec_d({"x3": -1, "p3": -1}, 4)
     f4 = vec_d({"x4": 1}, 4)
@@ -170,65 +260,14 @@ def part_a_symbolic():
     assert v_f == vec_d({"x4": 1}, 4)  # f2
     assert (comm_n(w_e, v_e, 4), comm_n(w_f, v_f, 4), comm_n(u23, d_fin, 4)) == (1, -1, 2)
     assert (comm_n(u23, w_e, 4), comm_n(u23, v_e, 4), comm_n(u23, w_f, 4), comm_n(u23, v_f, 4)) == (-1, 1, 1, 0)
-    # Check w_comm commutes with u23, and e1, f2 commute with u23:
+    # The outer generators e1 and f2 commute with u23.
     assert comm_n(u23, vec_d({"x1": -1, "p1": -1}, 4), 4) == 0
     assert comm_n(u23, vec_d({"x4": 1}, 4), 4) == 0
-    print("[A3] W_B pentagon, 6-leg Delta_D coassociativity, and Delta_D(e, f, d)  [PASS]")
+    print("[A3] W_B pentagon reduction and Delta_D(e, f, d) linear forms  [PASS]")
 
-    # A4. Exact 3-step BCH phase cancellation for Delta_D(U_{s,t,u}) = (5.42)
-    z1, z2, z3 = sp.symbols("z1 z2 z3")
-
-    def br1(v, w):
-        return (v[0] * w[2] - v[2] * w[0]) + (v[1] * w[2] - v[2] * w[1])
-
-    def br2(v, w):
-        return br1(v[:3], w[:3]) + br1(v[3:], w[3:])
-
-    def addv(a, b):
-        return tuple(sp.expand(x + y) for x, y in zip(a, b))
-
-    def scv(c, a):
-        return tuple(sp.expand(c * x) for x in a)
-
-    E1, F1, D1 = (1, 0, 0, 0, 0, 0), (0, 1, 0, 0, 0, 0), (0, 0, 1, 0, 0, 0)
-    E2, F2, D2 = (0, 0, 0, 1, 0, 0), (0, 0, 0, 0, 1, 0), (0, 0, 0, 0, 0, 1)
-    we_v, ve_v = (1, 0, -1, -1, 0, 0), (0, 0, 1, 1, 0, 0)
-    wf_v, vf_v = (0, 1, 0, 0, -1, 1), (0, 0, 0, 0, 1, 0)
-    u23_v, dd_v = (0, 1, 0, 1, 0, 0), (0, 0, 1, 0, 0, 1)
-
-    ph_in = -(br1((s - t, 0, 0), (0, 0, t)) + br1((s - t, 0, t), (0, u - t, 0)))
-    assert sp.expand(ph_in - t * (u - s)) == 0
-    w1_out, w1_in = scv(s - z1, E1), scv(z1 - t, addv(D1, E2))
-    w2_in, w2_out = scv(z3 - t, addv(F1, D2)), scv(u - z3, F2)
-    ph_qbt1, ph_bch1 = (z1 - s) * (t - s), br2(scv(s - t, ve_v), scv(s - z1, we_v))
-    assert sp.expand(ph_qbt1 + ph_bch1) == 0
-    ph_1 = -br2(w1_out, w1_in)
-    ph_qbt2, ph_bch2 = (t - z3) * (u - t), br2(scv(u - t, vf_v), scv(z3 - t, wf_v))
-    assert sp.expand(ph_qbt2 + ph_bch2) == 0
-    ph_2 = -br2(w2_in, w2_out)
-    w3_v = scv(t, dd_v)
-    ph_mid = br2(w1_in, w3_v) + br2(addv(w1_in, w3_v), w2_in)
-    w_mid = addv(addv(w1_in, w3_v), w2_in)
-    w_comm = addv(
-        addv(scv((z1 - z3) / 2, (0, 0, 1, 0, 0, -1)), scv((z3 - z1) / 2, (0, 1, 0, -1, 0, 0))),
-        scv((z1 + z3 - 2 * t) / 2, u23_v),
-    )
-    w_act = scv((z1 + z3) / 2, dd_v)
-    assert addv(w_comm, w_act) == w_mid and br2(w_comm, u23_v) == 0
-    ph_split = -br2(w_comm, w_act)
-    w_q3 = scv(t + z2 - z1 - z3, u23_v)
-    assert sp.expand(-(z1 + z3 - z2 - t) * (z1 + z3) + br2(w_act, w_q3)) == 0
-    w_3out = addv(w_act, w_q3)
-    ph_3 = br2(w_comm, w_3out)
-    w_3tot = addv(w_comm, w_3out)
-    ph_4 = br2(w1_out, w_3tot)
-    w_4tot = addv(w1_out, w_3tot)
-    ph_5 = br2(w_4tot, w2_out)
-    w_final = addv(w_4tot, w2_out)
-    tot_ph = sp.expand(ph_in + ph_1 + ph_2 + ph_mid + ph_split + ph_3 + ph_4 + ph_5)
-    assert w_final == (s - z1, z2 - z1, z1, z2 - z3, u - z3, z3)
-    assert tot_ph == 0
-    print("[A4] 3-step QBT + BCH expansion of Delta_D(U_{s,t,u}): total phase = 0  [PASS]")
+    # A4. Test the symmetric Weyl product and Fourier choices of Lemma 3(4).
+    kernel_identity()
+    print("[A4] Three binomial transforms: coefficients and moduli match, phases 0 and 0  [PASS]")
 
     # A5. Mazac (5.63), (5.64) == (5.71) via pentagon identity
     idx6 = {"s1": 0, "t1": 1, "u1": 2, "s2": 3, "t2": 4, "u2": 5,
@@ -321,6 +360,53 @@ def part_a_symbolic():
     # Right-invariance involution P_0: (q, lam) -> (q - lam, -lam), pq -> pq
     assert sp.simplify((2 * (q - lam) + pq - (-lam)) - (2 * q + pq - lam)) == 0
     print("[A6] G_T kernel == K_2(q) K_1(p) (ls diff=0, phase diff=0), P_0 preserves rho  [PASS]")
+
+
+    # A7. Real Jacobians and imaginary heights in Lemma 4(4)-(5).
+    # Independent real parameters (in d ell order) before taking boundary values.
+    v = (s2, u2, t2, z, q_s, p_s)
+    old = sp.Matrix((s1d, zd, u2, t1d, u1d, t2d))  # (s,t,u,z1,z2,z3) of (3.4)
+    pairs = sp.Matrix((zd - t1d, t1d - s1d, zd - t2d, t2d - u2,
+                       zd + u1d, t1d + t2d - u1d - zd))
+    jac_old = abs(old.jacobian(v).det())
+    jac_pairs = abs(pairs.jacobian(v).det())
+    assert (jac_old, jac_pairs) == (1, 2)
+    eps, slack = sp.symbols("eps slack")
+    A = (2*eps, 0, Q_s/2-eps, Q_s/2-3*eps, 3*eps, eps)
+    B = (0, 0, eps, -eps, 3*eps, 4*eps)
+
+    def heights(expressions, shift):
+        subs = {x: sp.I * h for x, h in zip(v, shift)}
+        return tuple(sp.expand(e.subs(subs) / sp.I) for e in expressions)
+
+    assert heights(old, A) == (0, -3*eps, 0, -eps, 2*eps, -eps)
+    # Second leg in Lemma 4(5). Put x2 = tilde x2 + (a,b,c).
+    # Exponents in units of pi, including the T shift of K_2 and
+    # the compensating prefactor exp(pi*Q*(s2+u2)/2).
+    a, b, c = sp.symbols("a b c")
+    assert sp.expand((t2 + b) - t2d - sp.I*Q_s/2) == b
+    left = (sp.I*((s2 + u2)*(t2 + b) - t2d*(s2 + u2 + a + c))
+            - Q_s*(a + c)/2 + Q_s*(s2 + u2)/2)
+    right = sp.I*((s2 + u2)*b - t2*(a + c)) - Q_s*(a + c)
+    assert sp.expand(left - right) == 0
+    assert sp.expand(s1d - u1d) == p_s - q_s
+    ah = heights(pairs, A)
+    bh = heights(pairs, B)
+    assert ah == (-2*eps, -eps, -2*eps, -eps, -eps, -eps)
+    assert bh == (-Q_s/2+2*eps, -4*eps, -2*eps, -Q_s/2+eps, -Q_s/2-eps, -eps)
+    # Every tube inequality is affine. Check the endpoints for Q = 40 eps + slack,
+    # including slack = 0. A positive eps coefficient gives strictness there.
+    for h in (ah, bh):
+        for i in (0, 2, 4):
+            for margin in (-h[i], -h[i+1], Q_s+h[i]+h[i+1]):
+                m = sp.expand(margin.subs(Q_s, 40*eps + slack))
+                a, c = m.coeff(eps), m.coeff(slack)
+                assert m == a*eps + c*slack and a > 0 and c >= 0
+    # Real Gaussian arguments of xi, f1 and f2 in (4.4).
+    args = sp.Matrix((s1, t1, u1, s2, t2, u2, s1_c, t1_c, u1_c, s1d, z, u2))
+    J = args.jacobian((s1, t1, u1) + v)
+    assert J.rank() == 9
+    print(f"[A7] Contours A, B: Jacobians {jac_old}, {jac_pairs}, strict tube margins, Gaussian rank {J.rank()}/9  [PASS]")
 
 
 # ==============================================================================

@@ -1,0 +1,9 @@
+Order of coefficients: e1, f1, d1, e2, f2, d2
+First two transforms with v free: [s - z1, -v, z1, -t + z1, -t + u + v, t - v]
+[U,A]_0 = t - v + z1
+Trial v = z3-u gives t + u + z1 - z3 instead of z1 + z3
+Solving [U,A]_0 = z1+z3 gives v = t - z3
+After two transforms: [s - z1, -t + z3, z1, -t + z1, u - z3, z3] phase: 0
+After three transforms: [s - z1, -z1 + z2, z1, z2 - z3, u - z3, z3] phase: 0
+Weyl log modulus / (pi delta): 3*X1 + 3*X3 + 2*lambda1 + 4*lambda2 - 6*q1 - 6*q2 - s + 2*t0 - u
+Third scalar log modulus / (pi delta): 3*X1 - 2*X2 + 3*X3 - 2*t0

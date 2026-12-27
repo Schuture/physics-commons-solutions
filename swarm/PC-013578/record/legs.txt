@@ -1,0 +1,13 @@
+L1 -23 31 -24 -45 53 -46
+L2 -23 -24 -45 31 53 -46
+L3 -23 -45 -25 -24 53 51 31 -46
+L4 -23 -45 -25 53 51 -24 -46 31
+L5 -23 -45 -25 53 51 -46 -26 31 -24
+R1 -45 53 -46 -25 51 -26
+R2 -45 53 -25 51 -46 -26
+R3 -45 -23 -25 53 51 -46 -26
+V  -23 -45 -25 53 51 -46 -26
+L = V 31 -24, R = V. The suffix is disjoint from legs 5 and 6.
+Mod 3 test on 729 points: all displayed lines agree on each side.
+Old intermediate word differs from L on 486 points.
+At (0, 0, 1, 0, 0, 0), the fourth coordinate is 0 for L and 2 for the old word.

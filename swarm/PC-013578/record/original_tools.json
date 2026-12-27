@@ -1,0 +1,204 @@
+{
+  "record": "PC-013578, extracts from the initial deposit. Entries are in file order. No event times or prompts are inferred.",
+  "commit": "5a721da1416976fb019709352d506ea0ce5294c1",
+  "folder": "swarm/PC-013578",
+  "coauthor_model_as_credited_in_commit": "Claude Opus 5.6",
+  "git_blob_ids": {
+    "result.json": "953b864c5fb69753531ed7b6ee486e7e1e28fb07",
+    "solution.md": "b80eb424c1df148459b86c6e80666ffc31910842",
+    "verify_output.txt": "8141718ebc1330cd12f9044ef7cbd2634095aeb4",
+    "verify_pc013578.py": "78444b2cce0e8f1e20f552ae4b6fb1580bbb7ebe"
+  },
+  "searches_from_result_json": [
+    "\"2611.06907\" OR \"Mazac\" positive quantum SL(2,R)",
+    "\"2512.21579\" DCSSV quantum SL(2,R)",
+    "\"SL^+_b(2,R)\" OR \"SL^+(2,R)\" \"locally compact quantum group\" \"|b|=1\" OR \"0 < Q < 2\" OR \"c in (1,25)\"",
+    "\"De Commer\" \"Schrader\" \"Shapiro\" \"Voigt\" \"2026\" quantum SL(2,R) OR SL^+(N,R)",
+    "\"Faddeev\" quantum dilogarithm \"unit circle\" OR \"|b|=1\" \"multiplicative unitary\" OR \"pentagon\" \"locally compact quantum group\"",
+    "\"Mazáč\" OR \"Mazac\" \"SL_b^+(2,R)\" OR \"Conformal field theory from automorphic forms on a quantum group\"",
+    "\"Faddeev\" quantum dilogarithm \"0 < Q < 2\" OR \"b = exp(i\" OR \"Re(b) > 0\" \"pentagon\" \"Kashaev\"",
+    "\"Ip\" \"positive representations\" \"SL_q(2,R)\" OR \"SL^+(2,R)\" \"multiplicative unitary\" OR \"quantum dilogarithm\" \"c < 25\" OR \"|b|=1\"",
+    "\"quantum SL(2,R)\" \"locally compact quantum group\" \"Ponsot\" OR \"Teschner\" OR \"Bytsko\" OR \"Woronowicz\" OR \"Kustermans\" OR \"De Commer\"",
+    "site:arxiv.org \"SL^+(2\" OR \"SL_b^+(2\" OR \"positive quantum SL(2\" 2026",
+    "site:arxiv.org \"De Commer\" OR \"Mazac\" OR \"Schrader\" OR \"Shapiro\" OR \"Voigt\" \"2612.\" OR \"2611.\" OR \"2610.\" (no summary returned)",
+    "\"manageable multiplicative unitary\" \"quantum dilogarithm\" \"b\" \"unit circle\" OR \"0 < Q < 2\" OR \"c < 25\"",
+    "site:arxiv.org \"Kustermans\" \"Vaes\" \"SL(2,R)\" OR \"SL^+(2,R)\" OR \"ax+b\" \"unit circle\" OR \"|b|=1\" OR \"c < 25\" (no summary returned)",
+    "\"Woronowicz\" \"Zakrzewski\" \"quantum ax+b\" \"b\" \"complex\" OR \"unit circle\" OR \"non-real\" OR \"modular double\"",
+    "\"Ruijsenaars\" \"hyperbolic gamma function\" \"Fourier\" \"unit circle\" OR \"|b|=1\" OR \"Re(a\" \"0 <\"",
+    "\"Baaj\" \"Vaes\" \"Double crossed products\" \"Drinfeld double\" \"Haar weight\" \"varphi\" \"psi\" \"Proposition\"",
+    "\"Baaj-Vaes\" \"2005\" \"0402205\" OR \"math/0402205\" OR \"Proposition A.5\" \"Drinfeld double\""
+  ],
+  "input_extracts": [
+    {
+      "file": "verify_pc013578.py",
+      "first_line": 34,
+      "last_line": 49,
+      "lines": [
+        "    # V_1: (q, lam) coordinates on L^2(R^2)",
+        "    #   (V_1 psi)(q, lam) = int e^{2 pi i x1 (q - lam) + i pi x1^2} psi(x1, q) dx1",
+        "    # Check operator correspondence: x2 = q, x1 = plam, p1 = -(q - lam) - plam, p2 = pq - plam",
+        "    # Verify canonical brackets of (x1, x2, p1, p2) in (q, lam; pq, plam):",
+        "    q, lam, r, pq, plam, pr = sp.symbols(\"q lam r pq plam pr\")",
+        "    x1_v1 = plam",
+        "    x2_v1 = q",
+        "    p1_v1 = lam - q - plam",
+        "    p2_v1 = pq - plam",
+        "    # Check sign: (V_1 x1 psi)(q, lam) = int x1 e^{2pi i x1(q-lam) + i pi x1^2} psi(x1, q) dx1",
+        "    #   = (-1/(2pi i) d/dlam)(V_1 psi) = (-plam)(V_1 psi)!",
+        "    # So take x1 = -plam, p1 = q - lam + plam, x2 = q, p2 = pq + plam!",
+        "    x1_v1 = -plam",
+        "    x2_v1 = q",
+        "    p1_v1 = -(q - lam) + plam",
+        "    p2_v1 = pq + plam"
+      ]
+    },
+    {
+      "file": "verify_pc013578.py",
+      "first_line": 57,
+      "last_line": 66,
+      "lines": [
+        "    e_v1 = sp.simplify(-x1_v1 - p1_v1)",
+        "    f_v1 = sp.simplify(x2_v1)",
+        "    d_v1 = sp.simplify(-x1_v1 - p2_v1)",
+        "    lam_v1 = sp.simplify(x1_v1 + x2_v1 + p1_v1)",
+        "    # Check generator of U_{s,t,u} = e^{2pi i[(-x1-p1)s + (p1-x2-p2)t + x2 u]}",
+        "    assert e_v1 == q - lam",
+        "    assert f_v1 == q",
+        "    assert d_v1 == -pq",
+        "    assert lam_v1 == lam",
+        "    assert sp.simplify(p1_v1 - x2_v1 - p2_v1 - (d_v1 - e_v1 - f_v1)) == 0"
+      ]
+    },
+    {
+      "file": "verify_pc013578.py",
+      "first_line": 87,
+      "last_line": 94,
+      "lines": [
+        "    assert sp.simplify(-(s_v + u_v) / 2 + t_v - ps_v - pt_v - pu_v - (-pq)) == 0",
+        "    assert sp.simplify((s_v + u_v) - (2 * q + pq - lam - pr)) == 0",
+        "    # Verify KMS generator G_rho = 2q + pq - lam gives 2pi i [G_rho, (s-t)e+(u-t)f+td] = s+u",
+        "    s, t, u = sp.symbols(\"s t u\")",
+        "    G_rho = 2 * q + pq - lam",
+        "    gen_U = (s - t) * (q - lam) + (u - t) * q + t * (-pq)",
+        "    assert sp.simplify(pbr(G_rho, gen_U, qs2, ps2) - (s + u)) == 0",
+        "    print(\"[A2] V_2 unitary (all 15 CCRs): e'=q-lam, f'=q, d'=-pq, V_2(s+u)V_2^*=2q+pq-lam-pr  [PASS]\")"
+      ]
+    },
+    {
+      "file": "verify_pc013578.py",
+      "first_line": 124,
+      "last_line": 136,
+      "lines": [
+        "    # W_B pentagon: W_{23} W_{12} = W_{12} W_{13} W_{23}",
+        "    for k in range(6):",
+        "        v = basis(k, 3)",
+        "        assert apply_seq([(2, 3, 1), (1, 2, 1)], v, 3) == apply_seq([(1, 2, 1), (1, 3, 1), (2, 3, 1)], v, 3)",
+        "    arg12 = vec_d({\"x1\": 1, \"p2\": -1, \"x2\": -1}, 3)",
+        "    arg13 = vec_d({\"x1\": 1, \"p3\": -1, \"x3\": -1}, 3)",
+        "    arg23 = vec_d({\"x2\": 1, \"p3\": -1, \"x3\": -1}, 3)",
+        "    P_wb = adE(1, 2, arg23, -1, 3)",
+        "    X_wb = arg12",
+        "    assert comm_n(P_wb, X_wb, 3) == 1",
+        "    assert adE(2, 3, adE(1, 3, arg12, -1, 3), -1, 3) == X_wb",
+        "    assert adE(2, 3, arg13, -1, 3) == tuple(a + b for a, b in zip(X_wb, P_wb))",
+        "    assert arg23 == P_wb"
+      ]
+    },
+    {
+      "file": "verify_pc013578.py",
+      "first_line": 140,
+      "last_line": 147,
+      "lines": [
+        "        assert apply_seq([(2, 4, -1), (4, 5, -1), (2, 4, 1)], v) == apply_seq([(4, 5, -1), (2, 5, -1)], v)",
+        "        assert apply_seq([(2, 4, -1), (4, 6, -1), (2, 4, 1)], v) == apply_seq([(4, 6, -1), (2, 6, -1)], v)",
+        "        assert apply_seq([(3, 1, 1), (5, 3, 1), (3, 1, -1)], v) == apply_seq([(5, 3, 1), (5, 1, 1)], v)",
+        "        assert apply_seq([(5, 3, 1), (2, 5, -1), (5, 3, -1)], v) == apply_seq([(2, 3, -1), (2, 5, -1)], v)",
+        "    lhs_ab = [(2, 3, -1), (4, 5, -1), (2, 5, -1), (4, 6, -1), (2, 6, -1), (5, 3, 1), (5, 1, 1)]",
+        "    rhs_ab = [(4, 5, -1), (2, 3, -1), (2, 5, -1), (5, 3, 1), (5, 1, 1), (4, 6, -1), (2, 6, -1)]",
+        "    for k in (8, 9, 10, 11):",
+        "        assert apply_seq(lhs_ab, basis(k, 6)) == apply_seq(rhs_ab, basis(k, 6))"
+      ]
+    },
+    {
+      "file": "verify_pc013578.py",
+      "first_line": 201,
+      "last_line": 218,
+      "lines": [
+        "    w1_out, w1_in = scv(s - z1, E1), scv(z1 - t, addv(D1, E2))",
+        "    w2_in, w2_out = scv(z3 - t, addv(F1, D2)), scv(u - z3, F2)",
+        "    ph_qbt1, ph_bch1 = (z1 - s) * (t - s), br2(scv(s - t, ve_v), scv(s - z1, we_v))",
+        "    assert sp.expand(ph_qbt1 + ph_bch1) == 0",
+        "    ph_1 = -br2(w1_out, w1_in)",
+        "    ph_qbt2, ph_bch2 = (t - z3) * (u - t), br2(scv(u - t, vf_v), scv(z3 - t, wf_v))",
+        "    assert sp.expand(ph_qbt2 + ph_bch2) == 0",
+        "    ph_2 = -br2(w2_in, w2_out)",
+        "    w3_v = scv(t, dd_v)",
+        "    ph_mid = br2(w1_in, w3_v) + br2(addv(w1_in, w3_v), w2_in)",
+        "    w_mid = addv(addv(w1_in, w3_v), w2_in)",
+        "    w_comm = addv(",
+        "        addv(scv((z1 - z3) / 2, (0, 0, 1, 0, 0, -1)), scv((z3 - z1) / 2, (0, 1, 0, -1, 0, 0))),",
+        "        scv((z1 + z3 - 2 * t) / 2, u23_v),",
+        "    )",
+        "    w_act = scv((z1 + z3) / 2, dd_v)",
+        "    assert addv(w_comm, w_act) == w_mid and br2(w_comm, u23_v) == 0",
+        "    ph_split = -br2(w_comm, w_act)"
+      ]
+    },
+    {
+      "file": "verify_pc013578.py",
+      "first_line": 225,
+      "last_line": 230,
+      "lines": [
+        "    w_4tot = addv(w1_out, w_3tot)",
+        "    ph_5 = br2(w_4tot, w2_out)",
+        "    w_final = addv(w_4tot, w2_out)",
+        "    tot_ph = sp.expand(ph_in + ph_1 + ph_2 + ph_mid + ph_split + ph_3 + ph_4 + ph_5)",
+        "    assert w_final == (s - z1, z2 - z1, z1, z2 - z3, u - z3, z3)",
+        "    assert tot_ph == 0"
+      ]
+    },
+    {
+      "file": "verify_pc013578.py",
+      "first_line": 278,
+      "last_line": 286,
+      "lines": [
+        "    s1d, t1d, u1d, t2d, zd = s2 - q_s + p_s, s2 - q_s, s2, t2 - sp.I * Q_s / 2, z - sp.I * Q_s / 2",
+        "    assert (sp.simplify(zd - t1d), sp.simplify(t1d - s1d)) == (z - sp.I * Q_s / 2 + q_s - s2, -p_s)",
+        "    assert (sp.simplify(zd - t2d), sp.simplify(t2d - u2)) == (z - t2, t2 - u2 - sp.I * Q_s / 2)",
+        "    assert (sp.simplify(zd + u1d), sp.simplify(t1d + t2d - u1d - zd)) == (z + s2 - sp.I * Q_s / 2, t2 - q_s - z)",
+        "    exp_Q = sp.expand((-Q_s / 2) * (s1 + u1 + s2 + u2) + (Q_s / 2) * (s1_c + u1_c)",
+        "                      + (Q_s / 2) * (s1d + u2) - (Q_s / 2) * (s1_c + u1_c) + (Q_s / 2) * (s1 + u1))",
+        "    assert sp.expand(exp_Q - Q_s * (p_s - q_s) / 2) == 0",
+        "    Om_val = (s1 + u1) * t1_c - t1 * (s1_c + u1_c)",
+        "    assert sp.expand(Om_val - (ph_c + ph_b + ph_a) - (s2 * (p_s + q_s) - p_s * q_s)) == 0"
+      ]
+    },
+    {
+      "file": "verify_pc013578.py",
+      "first_line": 305,
+      "last_line": 322,
+      "lines": [
+        "    lhs_ls, lhs_ph = comb([",
+        "        (1, lphi(-q_s + sp.I * Q_s / 2)), (-1, lphi(p_s - sp.I * Q_s / 2)),",
+        "        (1, lphi(t2 - u2)), (-1, lphi(s2 - q_s + t2)),",
+        "        (1, lphi(s2 + z)), (-1, lphi(z - u2)),",
+        "        (1, lphi(z - s2 + q_s)), (-1, lphi(z - s2 + q_s - p_s)),",
+        "        (1, lBb(z - t2, t2 - q_s - z)),",
+        "        (1, (0, sp.I * Q_s * q_s - sp.I * Q_s * p_s - q_s * t2",
+        "             + 2 * p_s * (s2 - q_s + p_s / 2 - z / 2) - (z - t2) * (s2 + u2))),",
+        "    ])",
+        "    rhs_ls, rhs_ph = comb([",
+        "        (1, lBb(z - sp.I * Q_s / 2 + q_s - s2, -p_s)),",
+        "        (1, lBb(z - t2, t2 - u2 - sp.I * Q_s / 2)),",
+        "        (1, lBb(z + s2 - sp.I * Q_s / 2, t2 - q_s - z)),",
+        "        (1, (0, s2 * (p_s + q_s) - p_s * q_s - sp.I * Q_s * (p_s - q_s) / 2)),",
+        "    ])",
+        "    assert canon_ls(lhs_ls - rhs_ls) == 0 and sp.expand(lhs_ph - rhs_ph) == 0",
+        "    # Right-invariance involution P_0: (q, lam) -> (q - lam, -lam), pq -> pq",
+        "    assert sp.simplify((2 * (q - lam) + pq - (-lam)) - (2 * q + pq - lam)) == 0"
+      ]
+    }
+  ],
+  "stdout": "verify_output.original.txt",
+  "verification_extract_from_result_json": "Mazac arXiv:2611.06907v1 (Def. 4.2, Sec. 5: Def. 5.1, Lem. 5.2, Def. 5.3, Lem. 5.4, (5.29), (5.33), (5.37)-(5.38), (5.44)-(5.45), (5.47), (5.49)-(5.50), (5.63)-(5.64), (5.69)-(5.71), (5.84), (5.87)) and DCSSV arXiv:2512.21579v1 (Def. 5.16, App. A & B confirming e_b = phi_b normalization and Woronowicz 2000 Thm. 6.1 citation for real b in (0, 1/sqrt(2)); Woronowicz 2000 itself was not independently opened)."
+}

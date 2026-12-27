@@ -2,11 +2,15 @@
 PART A: EXACT SYMBOLIC VERIFICATION (SYMPY)
 ========================================================================
 [A1] V_1 Darboux unitary: e=q-lam, f=q, d=-pq, central lam=lam  [PASS]
+[A2] Weyl generators in V_2 and V_1 coincide, independent of r and pr  [PASS]
+[A2] Direct V_1 and V_2 integral phases: differences 0, 0, same q-t_0 shift  [PASS]
 [A2] V_2 unitary (all 15 CCRs): e'=q-lam, f'=q, d'=-pq, V_2(s+u)V_2^*=2q+pq-lam-pr  [PASS]
-[A3] W_B pentagon, 6-leg Delta_D coassociativity, and Delta_D(e, f, d)  [PASS]
-[A4] 3-step QBT + BCH expansion of Delta_D(U_{s,t,u}): total phase = 0  [PASS]
+[A3] Lemma 3(2) words: L = V 31 -24, R = V  [PASS]  (old line fails on 486/729 mod 3 inputs)
+[A3] W_B pentagon reduction and Delta_D(e, f, d) linear forms  [PASS]
+[A4] Three binomial transforms: coefficients and moduli match, phases 0 and 0  [PASS]
 [A5] Mazac (5.63) = (e', f'-d', -d') and (5.64) == (5.71) via pentagon  [PASS]
 [A6] G_T kernel == K_2(q) K_1(p) (ls diff=0, phase diff=0), P_0 preserves rho  [PASS]
+[A7] Contours A, B: Jacobians 1, 2, strict tube margins, Gaussian rank 9/9  [PASS]
 
 ========================================================================
 PART B: HIGH-PRECISION SPECIAL FUNCTION CHECKS (MPMATH, dps=35)
