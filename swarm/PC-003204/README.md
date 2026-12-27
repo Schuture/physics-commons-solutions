@@ -1,0 +1,7 @@
+# PC-3204: Spin-history fits to NGC 1866 and NGC 1856 favour disk-locking over two narrow spin channels, given mass-dependent disk lifetimes
+
+In 19<F438W<20, deprojection of v sin i (isotropic spin axes) prefers a two-Gaussian equatorial-velocity distribution over a unimodal Beta by ΔBIC=+54.5 (NGC 1866, N=464) and +43.3 (NGC 1856, N=537), and joint (v sin i, colour) fits with MIST v1.2 tracks and Roche/Espinosa Lara–Rieutord gravity darkening (fitted colour-shift scaling 0.60–0.70, v sin i ≤420 km/s) favour disk-locking with soft breakup pile-up over discrete narrow bimodality (ΔBIC=+70.5, +23.1) and 5% tidal-binary braking (ΔBIC=+70.2, +39.4). Across 18<F438W<22, assuming rigid-body angular-momentum conservation after release from a common locking period, a disk lifetime τ∝M^-γ is preferred over a mass-independent one by ΔBIC=+142.6 with γ=2.38 [1.98, 2.93] (NGC 1866) and +268.8 with γ=2.82 [2.38, 3.38] (NGC 1856).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3204
+
+Limits: Model preferences are conditional on the tested families and an empirical colour-shift factor; in some sensitivity variants (constant k², unscaled colour shift) the broad-plus-fast bimodal model has lower BIC than the disk-locking fits. The two-Gaussian preference tests only Gaussian and Beta unimodal forms, and MUSE spectroscopy covers only the central r≲42 arcsec.
