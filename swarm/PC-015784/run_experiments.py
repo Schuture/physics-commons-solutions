@@ -8,7 +8,7 @@ Runs all five experiments (deterministic seed, max 4 CPU worker processes):
   - Exp 4: 2,000-realization collective Poisson mocks (7 DM models + ablations) & Poisson bias test
 
 Usage:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 submission/PC-015784/run_experiments.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 run_experiments.py
 """
 
 from __future__ import annotations

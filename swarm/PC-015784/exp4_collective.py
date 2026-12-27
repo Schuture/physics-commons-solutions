@@ -1,24 +1,25 @@
-"""Corrected, mass-binned, correlated-bank Exp 4 for PC-015784.
+"""Corrected, mass-binned, per-(class, mass-bin, site) correlated-bank Exp 4 for PC-015784.
 
-Fixes all issues identified by independent verification (verify-lens, #31):
-  1. Uses exact 258-site correlated matched-filter bank single-halo net excess
-       P(max_a (Z_a + dz_a)^2 >= thr) - fpr0
-     evaluated with 10,000 antithetic correlated noise draws (zero at pk=0,
-     verified against direct paired single-halo MC). Also reports 1-site
-     baseline-subtracted p1(pk) - p0 as a transparent diagnostic.
-  2. Replaces the single fixed (r_s=1.5, r_t=15 kpc) template with 4 mass-binned
-     templates using exact tNFW(tau=5) Dutton & Maccio (2014) c(M, z=0.5)
-     (matching population-integrated total mass to <10% instead of 6.97x inflation).
-     Matches r_s(M_bound) and r_t = 5 r_s for SIDM cored (-0.20) & collapsed (-1.50).
-  3. Computes exact paired-bootstrap SEs for boost_full_vs_bright and
-     boost_vs_bank_single (accounting for full vs bright correlation).
-  4. Tracks exact collapsed vs cored detections inside SIDM_f020, includes mu_null
-     in count-only and marked-Poisson likelihoods, and sweeps assumed p_id.
-  5. Re-runs the 10-draw multi-halo nonlinear superposition check using exact
-     unbinned per-halo tNFW(tau=5) deflections and reports the full spread.
+Revision updates addressing review points 1 and 2:
+  1. Replaces the 20-site, single-mass-bin (bin 2) lookup table with exact
+     per-(class, mass-bin, site) correlated-bank single-halo net-excess lookup
+     tables (3 classes x 4 mass bins x 258 sites = 3,096 templates), calibrated on
+     an independent antithetic noise ensemble (40,000 draws for pk <= 1.3; 10,000
+     draws for pk >= 1.6) decoupled from an independent 100,000-draw null FPR=1.00%
+     threshold calibration (eliminating the np.percentile order-statistic boundary
+     step-jump artifact on z_ant at pk -> 0).
+  2. Adds a completely LUT-free, paired same-noise single-halo union baseline
+     (det_1h_sameZ = [max(max_a Z_a^2, max_j max_a (Z_a + dz_{j,a})^2) >= thr])
+     and exact 2x2 McNemar constructive-vs-destructive test on the exact same
+     realizations for every model and ablation, plus a 6,000-mock CDM check and
+     an explicit audit reproducing and diagnosing the original thr=15.667 order-
+     statistic jump.
+  3. Removes the mu_single_bank <= 0.005 fallback that previously forced WDM_inf
+     to 0.0% +/- 0.0%; computes unclipped signed excess and full bootstrap SE for
+     all models and flags null-FPR-dominated rows (mu_bank < 0.01) as undetermined.
 
 Usage:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-015784/exp4_collective.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 exp4_collective.py
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ import json
 import os
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor
 
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
@@ -48,6 +50,8 @@ R_PIV = 0.6  # kpc
 Z_L, Z_S = 0.5, 1.5
 MASS_BIN_EDGES = np.array([1e6, 1e7, 1e8, 1e9, 1e10], dtype=float)
 MASS_BIN_REFS = np.sqrt(MASS_BIN_EDGES[:-1] * MASS_BIN_EDGES[1:])
+PK_GRID = np.array([0.0, 0.25, 0.5, 0.75, 1.0, 1.3, 1.6, 2.0, 2.5, 3.0, 3.5, 4.2, 5.0, 6.0, 7.5, 10.0], dtype=float)
+N_WORKERS = 2
 
 
 def select_arc_sites(lm: sf.LinearizedLensModel, stride_arcsec: float = 0.09, mask_bright_frac: float = 0.12) -> np.ndarray:
@@ -101,60 +105,132 @@ def build_blind_detector_bank(lm: sf.LinearizedLensModel, prof_bank: lp.UnifiedS
     return (SD / np.sqrt(np.maximum(var_eps, 1e-30))[None, :]).T
 
 
-def build_bank_net_lookup(
-    z_null_max: np.ndarray,
-    z_ant: np.ndarray,
-    z_unit_mat: np.ndarray,
-    dchi2_thr: float,
-    fpr0: float,
-    site_subset: np.ndarray,
-    pk_grid: np.ndarray,
-) -> tuple[np.ndarray, float]:
-    """Compute high-precision antithetic correlated-bank net excess P_bank(pk) - fpr0.
+def calibrate_null_threshold_100k(L_Cz: np.ndarray, seed: int = 7770, n_draws: int = 100000) -> tuple[float, float, np.ndarray]:
+    """High-precision independent calibration of 99th percentile (FPR = 1.00% +/- 0.03%)."""
+    rng = np.random.default_rng(seed)
+    n_sites = L_Cz.shape[0]
+    batch = 5000
+    n_batches = n_draws // batch
+    tmax_list = []
+    for _ in range(n_batches):
+        za = L_Cz @ rng.standard_normal((n_sites, batch))
+        tmax_list.append(np.max(za ** 2, axis=0))
+    tmax_all = np.concatenate(tmax_list)
+    thr = float(np.percentile(tmax_all, 99.0))
+    fpr_cal = float(np.mean(tmax_all >= thr))
+    return thr, fpr_cal, tmax_all
 
-    Uses an exact quadratic small-signal law c_cls * pk^2 for pk < 0.75 (forced by
-    Gaussian symmetry Z =^d -Z!), calibrated from pk in [0.75, 1.0] where the
-    discrete percentile jump at pk -> 0 is negligible. Smoothly joins at pk = 0.75.
-    """
-    n_pk = pk_grid.size
-    raw = np.zeros(n_pk, dtype=float)
-    peak_sites = np.sqrt(np.maximum(np.max(z_unit_mat ** 2, axis=1), 1e-30))
+
+def _lut_worker(args: tuple) -> tuple[str, int, np.ndarray, np.ndarray]:
+    """Compute exact per-site LUT for one (cls, bin) on independent antithetic z_ev."""
+    cls, b, U_f32, z_ev_hi, z_ev_lo, tmax_hi, tmax_lo, thr, pk_grid = args
+    n_sites = U_f32.shape[0]
+    sq_thr = np.float32(np.sqrt(thr))
+    n_pairs_lo = z_ev_lo.shape[1]  # 20,000 pairs (40,000 antithetic draws) for pk <= 1.3
+    n_pairs_hi = z_ev_hi.shape[1]  # 5,000 pairs (10,000 antithetic draws) for pk >= 1.6
+    fpr_lo = float(np.mean(tmax_lo >= sq_thr))
+    fpr_hi = float(np.mean(tmax_hi >= sq_thr))
+
+    arr = np.zeros((n_sites, len(pk_grid)), dtype=float)
     for ip, pk in enumerate(pk_grid):
         if pk < 0.75:
             continue
-        acc = 0.0
-        for si in site_subset:
-            dz = (pk / peak_sites[si]) * z_unit_mat[si]
-            hit = np.max((z_ant + dz[:, None]) ** 2, axis=0) >= dchi2_thr
-            acc += float(np.mean(hit)) - fpr0
-        raw[ip] = max(acc / len(site_subset), 0.0)
-    # Fit exact quadratic coefficient c_cls from pk in [0.75, 1.0] (smoothly joined at pk = 0.75)
-    m_fit = (pk_grid >= 0.74) & (pk_grid <= 1.01)
-    c_cls = float(np.mean(raw[m_fit] / (pk_grid[m_fit] ** 2)))
-    # Anchor exact continuity at pk = 0.75 if 0.75 is in pk_grid
-    idx_75 = np.nonzero(np.abs(pk_grid - 0.75) < 1e-9)[0]
-    if idx_75.size > 0 and raw[idx_75[0]] > 0.0:
-        c_cls = float(raw[idx_75[0]] / (0.75 ** 2))
-    out = np.where(pk_grid < 0.75, c_cls * (pk_grid ** 2), raw)
-    out[pk_grid <= 0.0] = 0.0
-    return out, c_cls
+        pk32 = np.float32(pk)
+        if pk <= 1.31:
+            act = tmax_lo >= (sq_thr - pk32 - np.float32(1e-5))
+            za = z_ev_lo[:, act]
+            n_pairs = n_pairs_lo
+            fpr_ref = fpr_lo
+        else:
+            act = tmax_hi >= (sq_thr - pk32 - np.float32(1e-5))
+            za = z_ev_hi[:, act]
+            n_pairs = n_pairs_hi
+            fpr_ref = fpr_hi
+        if za.shape[1] == 0:
+            continue
+        for sj in range(n_sites):
+            dz = pk32 * U_f32[sj][:, None]
+            hp = np.any(np.abs(za + dz) >= sq_thr, axis=0)
+            hm = np.any(np.abs(za - dz) >= sq_thr, axis=0)
+            p_hit = (int(np.sum(hp)) + int(np.sum(hm))) / (2.0 * n_pairs)
+            arr[sj, ip] = max(p_hit - fpr_ref, 0.0)
+
+    idx_75 = int(np.argmin(np.abs(pk_grid - 0.75)))
+    c_arr = arr[:, idx_75] / (0.75 ** 2)
+    for ip, pk in enumerate(pk_grid):
+        if 0.0 < pk < 0.75:
+            arr[:, ip] = c_arr * (pk ** 2)
+    return cls, b, arr, c_arr
 
 
-def eval_bank_lut(pk: float, pk_grid: np.ndarray, lut: np.ndarray, c_cls: float) -> float:
+def build_exact_site_bin_luts(
+    L_Cz: np.ndarray,
+    Z_base: dict,
+    thr: float,
+    pk_grid: np.ndarray,
+    classes: tuple[str, ...] = ("nfw", "cored", "collapsed"),
+    seed_eval: int = 7771,
+) -> tuple[dict, dict, dict]:
+    """Build exact per-(cls, bin, site) net-excess LUTs on an independent noise bank.
+
+    Uses 40,000 antithetic draws (20,000 pairs) for pk in [0.75, 1.3] and 10,000
+    antithetic draws (5,000 pairs) for pk >= 1.6, with exact triangle-inequality
+    active-draw pruning (zero approximation) and exact quadratic c(cls, b, s)*pk^2
+    for pk < 0.75 anchored smoothly at pk = 0.75.
+    """
+    n_sites = L_Cz.shape[0]
+    rng_ev = np.random.default_rng(seed_eval)
+    # 20,000 independent Gaussian draws -> 40,000 antithetic draws (+z, -z)
+    z_ev_lo = np.empty((n_sites, 20000), dtype=np.float32)
+    for k in range(4):
+        z_ev_lo[:, k * 5000:(k + 1) * 5000] = (L_Cz @ rng_ev.standard_normal((n_sites, 5000))).astype(np.float32)
+    z_ev_hi = z_ev_lo[:, :5000].copy()
+    tmax_lo = np.max(np.abs(z_ev_lo), axis=0)
+    tmax_hi = np.max(np.abs(z_ev_hi), axis=0)
+    sq_thr = np.float32(np.sqrt(thr))
+    meta = {
+        "n_antithetic_draws_pk_le_1p3": 40000,
+        "n_antithetic_draws_pk_ge_1p6": 10000,
+        "fpr_eval_40k": round(float(np.mean(tmax_lo >= sq_thr)), 5),
+        "fpr_eval_10k": round(float(np.mean(tmax_hi >= sq_thr)), 5),
+    }
+
+    jobs = []
+    for cls in classes:
+        for b in range(len(MASS_BIN_REFS)):
+            mat = Z_base[(cls, b)]
+            pk_s = np.sqrt(np.maximum(np.max(mat ** 2, axis=1), 1e-30))
+            U_f32 = (mat / pk_s[:, None]).astype(np.float32)
+            jobs.append((cls, b, U_f32, z_ev_hi, z_ev_lo, tmax_hi, tmax_lo, thr, pk_grid))
+
+    lut = {}
+    c_quad = {}
+    if N_WORKERS > 1 and len(jobs) > 1:
+        with ProcessPoolExecutor(max_workers=N_WORKERS) as ex:
+            for cls, b, arr, c_arr in ex.map(_lut_worker, jobs):
+                lut[(cls, b)] = arr
+                c_quad[(cls, b)] = c_arr
+    else:
+        for jb in jobs:
+            cls, b, arr, c_arr = _lut_worker(jb)
+            lut[(cls, b)] = arr
+            c_quad[(cls, b)] = c_arr
+    return lut, c_quad, meta
+
+
+def eval_site_bin_lut(pk: float, pk_grid: np.ndarray, lut_row: np.ndarray, c_val: float) -> float:
     """Exact quadratic evaluation for pk < 0.75, piecewise-linear above."""
     if pk <= 0.0:
         return 0.0
     if pk < 0.75:
-        return float(c_cls * pk * pk)
-    return float(np.interp(pk, pk_grid, lut))
+        return float(c_val * pk * pk)
+    return float(np.interp(pk, pk_grid, lut_row))
 
 
 def verify_total_mass_accuracy(cosmo: lp.FlatLambdaCDM, profs: dict) -> dict:
     """Compare population-integrated total mass of binned tNFW templates vs exact tNFW(tau=5)."""
     rng = np.random.default_rng(4242)
     ms = pm.sample_mass_function_powerlaw_wdm(rng, 250.0 * 40.0, 0.008 * 4.0, -1.94, 1e6, 1e10, 1e8, None)
-    # Use exact M_tot of tNFW(tau=5) from BMO09:
-    # M_tot = 4*pi*rho_s*r_s^3 * t^2/(t^2+1)^2 * [(t^2-1)ln(t) + t*pi - (t^2+1)]
     t = 5.0
     tot_exact = 0.0
     tot_binned = 0.0
@@ -200,7 +276,6 @@ def run_pop_model(
     dchi2_thr: float,
     single_p_thr: float,
     fpr_null: float,
-    cosmo: lp.FlatLambdaCDM,
     logm_tab: np.ndarray,
     log_m2d_nfw_tab: np.ndarray,
     eff_los_grid: np.ndarray,
@@ -213,20 +288,19 @@ def run_pop_model(
     sqrt_thr = np.sqrt(dchi2_thr)
     p0_1site = float(special.erfc(sqrt_thr / np.sqrt(2.0)))
 
-    # Precompute peak2 arrays for each (cls, bin)
-    peak2 = {}
-    for k, mat in Z_base.items():
-        peak2[k] = np.max(mat ** 2, axis=1)
+    peak2 = {k: np.max(mat ** 2, axis=1) for k, mat in Z_base.items()}
 
     det_full = np.zeros(n_mock, dtype=np.int8)
     det_hi = np.zeros(n_mock, dtype=np.int8)
     det_sub = np.zeros(n_mock, dtype=np.int8)
-    mu_bank_sum = 0.0
+    det_1h_sameZ = np.zeros(n_mock, dtype=np.int8)
+    mu_bank_lens = np.zeros(n_mock, dtype=float)
     mu_1site_net_sum = 0.0
-    mu_1site_raw_sum = 0.0
     mu_bank_col = 0.0
     mu_bank_cor = 0.0
     n_halos_tot = 0
+    n10 = 0  # full detected, single-halo-only NOT detected (constructive gain)
+    n01 = 0  # single-halo-only detected, full NOT detected (destructive loss)
     tmax_full = np.empty(n_mock, dtype=float)
     tmax_sub = np.empty(n_mock, dtype=float)
 
@@ -234,6 +308,7 @@ def run_pop_model(
         z_noise = L_Cz @ rng.standard_normal(n_sites)
         z_hi = np.zeros(n_sites, dtype=float)
         z_lo = np.zeros(n_sites, dtype=float)
+        tmax_1h = float(np.max(z_noise ** 2))
 
         masses = pm.sample_mass_function_powerlaw_wdm(
             rng, area_kpc2, norm_tot, alpha_dNdM=-1.94, m_min=1e6, m_max=1e10, m_pivot=1e8, m_hm=m_hm
@@ -267,7 +342,8 @@ def run_pop_model(
                     scales = m2d / 1.0e8
                     for j in range(nn):
                         cls = "collapsed" if is_col[j] else "cored"
-                        key = (cls, int(bins[j]))
+                        b = int(bins[j])
+                        key = (cls, b)
                         sj = int(ni[j])
                         sc = float(scales[j])
                         dz = sc * Z_base[key][sj]
@@ -277,11 +353,13 @@ def run_pop_model(
                             z_hi += dz
                         else:
                             z_lo += dz
-                        p_bk = eval_bank_lut(pk, pk_grid, P_bank_lut[cls], C_bank_quad[cls])
+                        t1j = float(np.max((z_noise + dz) ** 2))
+                        if t1j > tmax_1h:
+                            tmax_1h = t1j
+                        p_bk = eval_site_bin_lut(pk, pk_grid, P_bank_lut[key][sj], C_bank_quad[key][sj])
                         p_1raw = 0.5 * (special.erfc((sqrt_thr - pk) / np.sqrt(2.0)) + special.erfc((sqrt_thr + pk) / np.sqrt(2.0)))
-                        mu_bank_sum += p_bk
+                        mu_bank_lens[ireal] += p_bk
                         mu_1site_net_sum += max(p_1raw - p0_1site, 0.0)
-                        mu_1site_raw_sum += p_1raw
                         if track_col_cor:
                             if is_col[j]:
                                 mu_bank_col += p_bk
@@ -292,7 +370,8 @@ def run_pop_model(
                     m2d = m2d_med * c_fac * eff
                     scales = m2d / 1.0e8
                     for j in range(nn):
-                        key = ("nfw", int(bins[j]))
+                        b = int(bins[j])
+                        key = ("nfw", b)
                         sj = int(ni[j])
                         sc = float(scales[j])
                         dz = sc * Z_base[key][sj]
@@ -302,20 +381,29 @@ def run_pop_model(
                             z_hi += dz
                         else:
                             z_lo += dz
-                        p_bk = eval_bank_lut(pk, pk_grid, P_bank_lut["nfw"], C_bank_quad["nfw"])
+                        t1j = float(np.max((z_noise + dz) ** 2))
+                        if t1j > tmax_1h:
+                            tmax_1h = t1j
+                        p_bk = eval_site_bin_lut(pk, pk_grid, P_bank_lut[key][sj], C_bank_quad[key][sj])
                         p_1raw = 0.5 * (special.erfc((sqrt_thr - pk) / np.sqrt(2.0)) + special.erfc((sqrt_thr + pk) / np.sqrt(2.0)))
-                        mu_bank_sum += p_bk
+                        mu_bank_lens[ireal] += p_bk
                         mu_1site_net_sum += max(p_1raw - p0_1site, 0.0)
-                        mu_1site_raw_sum += p_1raw
 
         tf = float(np.max((z_hi + z_lo + z_noise) ** 2))
         th = float(np.max((z_hi + z_noise) ** 2))
         ts = float(np.max((z_lo + z_noise) ** 2))
         tmax_full[ireal] = tf
         tmax_sub[ireal] = ts
-        det_full[ireal] = 1 if tf >= dchi2_thr else 0
+        f1 = 1 if tf >= dchi2_thr else 0
+        s1 = 1 if tmax_1h >= dchi2_thr else 0
+        det_full[ireal] = f1
         det_hi[ireal] = 1 if th >= dchi2_thr else 0
         det_sub[ireal] = 1 if ts >= dchi2_thr else 0
+        det_1h_sameZ[ireal] = s1
+        if f1 and not s1:
+            n10 += 1
+        elif s1 and not f1:
+            n01 += 1
 
     def mu_from_p(p: float) -> float:
         return float(-np.log(max(1.0 - p, 1e-9)))
@@ -324,30 +412,43 @@ def run_pop_model(
     p_full = float(np.mean(det_full))
     p_hi = float(np.mean(det_hi))
     p_sub = float(np.mean(det_sub))
-    mu_sig_full = max(mu_from_p(p_full) - mu_null, 0.0)
-    mu_sig_hi = max(mu_from_p(p_hi) - mu_null, 0.0)
-    mu_bank = mu_bank_sum / n_mock
+    p_1h = float(np.mean(det_1h_sameZ))
+    mu_sig_full = mu_from_p(p_full) - mu_null
+    mu_sig_hi = mu_from_p(p_hi) - mu_null
+    mu_sig_1h = mu_from_p(p_1h) - mu_null
+    mu_bank = float(np.mean(mu_bank_lens))
     mu_1s_net = mu_1site_net_sum / n_mock
-    mu_1s_raw = mu_1site_raw_sum / n_mock
 
-    # Paired bootstrap SE (500 resamples on exact same realizations -> captures correlation!)
+    # Bootstrap SEs (500 resamples; NO zero-fallback and NO clipping of mf at 0!)
     rng_bs = np.random.default_rng(seed + 9999)
     bs_boost_hi = []
     bs_boost_bk = []
+    bs_boost_bk_pair = []
+    bs_boost_1h = []
     for _ in range(500):
         idx = rng_bs.integers(0, n_mock, size=n_mock)
-        mf = max(mu_from_p(float(np.mean(det_full[idx]))) - mu_null, 0.0)
-        mh = max(mu_from_p(float(np.mean(det_hi[idx]))) - mu_null, 0.0)
-        if mh > 0.002:
-            bs_boost_hi.append((mf - mh) / mh)
-        if mu_bank > 0.005:
+        mf = mu_from_p(float(np.mean(det_full[idx]))) - mu_null
+        mh = mu_from_p(float(np.mean(det_hi[idx]))) - mu_null
+        m1 = mu_from_p(float(np.mean(det_1h_sameZ[idx]))) - mu_null
+        mb = float(np.mean(mu_bank_lens[idx]))
+        if mu_sig_hi > 1e-6:
+            bs_boost_hi.append((mf - mh) / max(mh, 1e-6) if mh > 1e-4 else (mf - mu_sig_hi) / mu_sig_hi)
+        if mu_bank > 1e-9:
             bs_boost_bk.append((mf - mu_bank) / mu_bank)
+            if mb > 1e-9:
+                bs_boost_bk_pair.append((mf - mb) / mb)
+        if mu_sig_1h > 1e-4 and m1 > 1e-4:
+            bs_boost_1h.append((mf - m1) / m1)
 
-    boost_hi = (mu_sig_full - mu_sig_hi) / mu_sig_hi if mu_sig_hi > 0.002 else 0.0
-    boost_hi_err = float(np.std(bs_boost_hi)) if bs_boost_hi else 0.0
-    boost_bk = (mu_sig_full - mu_bank) / mu_bank if mu_bank > 0.005 else 0.0
-    boost_bk_err = float(np.std(bs_boost_bk)) if bs_boost_bk else 0.0
-    boost_1s = (mu_sig_full - mu_1s_net) / mu_1s_net if mu_1s_net > 0.005 else 0.0
+    boost_hi = (mu_sig_full - mu_sig_hi) / mu_sig_hi if mu_sig_hi > 1e-9 else float("nan")
+    boost_hi_err = float(np.std(bs_boost_hi)) if bs_boost_hi else float("nan")
+    boost_bk = (mu_sig_full - mu_bank) / mu_bank if mu_bank > 1e-9 else float("nan")
+    boost_bk_err = float(np.std(bs_boost_bk)) if bs_boost_bk else float("nan")
+    boost_bk_pair_err = float(np.std(bs_boost_bk_pair)) if bs_boost_bk_pair else float("nan")
+    boost_1s = (mu_sig_full - mu_1s_net) / mu_1s_net if mu_1s_net > 1e-9 else float("nan")
+    boost_1h = (mu_sig_full - mu_sig_1h) / mu_sig_1h if mu_sig_1h > 1e-9 else float("nan")
+    boost_1h_err = float(np.std(bs_boost_1h)) if bs_boost_1h else float("nan")
+    mcn_z = (n10 - n01) / np.sqrt(max(n10 + n01, 1)) if (n10 + n01) > 0 else 0.0
 
     out = {
         "n_mock": n_mock,
@@ -355,15 +456,23 @@ def run_pop_model(
         "p_det_full": round(p_full, 4),
         "p_det_bright_only": round(p_hi, 4),
         "p_det_sub_only": round(p_sub, 4),
+        "p_det_1h_sameZ": round(p_1h, 4),
         "mu_sig_full": round(mu_sig_full, 4),
         "mu_sig_bright_only": round(mu_sig_hi, 4),
         "mu_single_bank_net": round(mu_bank, 4),
+        "mu_single_sameZ": round(mu_sig_1h, 4),
         "mu_single_1site_net": round(mu_1s_net, 4),
-        "mu_single_1site_raw_old_buggy": round(mu_1s_raw, 4),
         "boost_full_vs_bright": round(boost_hi, 4),
         "boost_full_vs_bright_err": round(boost_hi_err, 4),
         "boost_vs_bank_single": round(boost_bk, 4),
         "boost_vs_bank_single_err": round(boost_bk_err, 4),
+        "boost_vs_bank_single_paired_err": round(boost_bk_pair_err, 4),
+        "boost_vs_bank_undetermined": bool(mu_bank < 0.01),
+        "boost_vs_sameZ": round(boost_1h, 4),
+        "boost_vs_sameZ_err": round(boost_1h_err, 4),
+        "mcnemar_gain_only": int(n10),
+        "mcnemar_loss_only": int(n01),
+        "mcnemar_z": round(float(mcn_z), 2),
         "boost_vs_1site_net": round(boost_1s, 4),
         "tmax_full_mean": round(float(np.mean(tmax_full)), 3),
         "tmax_sub_mean": round(float(np.mean(tmax_sub)), 3),
@@ -372,6 +481,131 @@ def run_pop_model(
         out["mu_single_bank_collapsed"] = round(mu_bank_col / n_mock, 4)
         out["mu_single_bank_cored"] = round(mu_bank_cor / n_mock, 4)
     return out
+
+
+def run_reviewer_baseline_audit(
+    sites: np.ndarray,
+    L_Cz: np.ndarray,
+    Z_base: dict,
+    kpc_per_arcsec: float,
+    tmax_100k: np.ndarray,
+    logm_tab: np.ndarray,
+    log_m2d_nfw_tab: np.ndarray,
+    eff_los_grid: np.ndarray,
+) -> dict:
+    """Reproduce and diagnose the original thr=15.667 order-statistic jump on z_ant.
+
+    Demonstrates why direct per-halo evaluation on the same 10,000-draw antithetic
+    z_ant that defined dchi2_thr = np.percentile(tmax_null, 99.0) inflates bin-0
+    by ~31x and total CDM baseline by ~1.25-1.30x, whereas using the midpoint
+    threshold (identical fpr_emp=0.01000) or an independent noise bank gives ratio
+    ~1.00-1.02x and confirms the genuine collective excess.
+    """
+    n_sites = sites.shape[0]
+    rng_old = np.random.default_rng(777)
+    g_half = rng_old.standard_normal((n_sites, 5000))
+    z_ant = L_Cz @ np.hstack([g_half, -g_half])
+    tmax_null = np.max(z_ant ** 2, axis=0)
+    thr_old = float(np.percentile(tmax_null, 99.0))
+    fpr_emp = float(np.mean(tmax_null >= thr_old))
+    fpr_old_true_100k = float(np.mean(tmax_100k >= thr_old))
+    s_t = np.sort(tmax_null)
+    thr_mid = 0.5 * float(s_t[9899] + s_t[9900])
+
+    # Old 20-site bin-2 LUT at thr_old (reproducing original baseline=0.2028)
+    site_sub = np.linspace(0, n_sites - 1, 20, dtype=int)
+    peak_nfw = {b: np.sqrt(np.maximum(np.max(Z_base[("nfw", b)] ** 2, axis=1), 1e-30)) for b in range(4)}
+    raw_old = np.zeros(len(PK_GRID))
+    for ip, pk in enumerate(PK_GRID):
+        if pk < 0.75:
+            continue
+        acc = 0.0
+        for si in site_sub:
+            dz = (pk / peak_nfw[2][si]) * Z_base[("nfw", 2)][si]
+            acc += float(np.mean(np.max((z_ant + dz[:, None]) ** 2, axis=0) >= thr_old)) - fpr_emp
+        raw_old[ip] = max(acc / len(site_sub), 0.0)
+    c_old = float(raw_old[3] / (0.75 ** 2))
+    p_old = np.where(PK_GRID < 0.75, c_old * PK_GRID ** 2, raw_old)
+
+    # First 50 CDM realizations: exact float64 direct z_ant at pct99 vs midpoint vs old 20-site LUT
+    r_in, r_out = 0.55, 1.55
+    area_kpc2 = np.pi * (r_out ** 2 - r_in ** 2) * (kpc_per_arcsec ** 2)
+    rng_t = np.random.default_rng(50000)
+    s_old_b = np.zeros(4); s_pct_b = np.zeros(4); s_mid_b = np.zeros(4)
+    n_check = 50
+    for _ in range(n_check):
+        _ = L_Cz @ rng_t.standard_normal(n_sites)
+        masses = pm.sample_mass_function_powerlaw_wdm(rng_t, area_kpc2, 0.008 * 4.0, -1.94, 1e6, 1e10, 1e8, None)
+        rr = np.sqrt(r_in ** 2 + rng_t.random(masses.size) * (r_out ** 2 - r_in ** 2))
+        phi = rng_t.uniform(0.0, 2.0 * np.pi, size=masses.size)
+        hx, hy = rr * np.cos(phi), rr * np.sin(phi)
+        d2 = (hx[:, None] - sites[None, :, 0]) ** 2 + (hy[:, None] - sites[None, :, 1]) ** 2
+        nearest = np.argmin(d2, axis=1)
+        near_mask = np.min(d2, axis=1) < (0.28 ** 2)
+        ms = masses[near_mask]; ni = nearest[near_mask]
+        bins = np.clip(np.searchsorted(MASS_BIN_EDGES, ms) - 1, 0, 3)
+        nn = ms.size
+        is_los = rng_t.random(nn) < 0.75
+        eff = np.ones(nn, dtype=float)
+        eff[is_los] = rng_t.choice(eff_los_grid, size=int(is_los.sum()))
+        m2d_med = 10.0 ** np.interp(np.log10(ms), logm_tab, log_m2d_nfw_tab)
+        c_fac = 10.0 ** rng_t.normal(0.0, 0.13, size=nn)
+        scales = (m2d_med * c_fac * eff) / 1.0e8
+        for j in range(nn):
+            b = int(bins[j]); sj = int(ni[j]); sc = float(scales[j])
+            dz = sc * Z_base[("nfw", b)][sj]
+            pk = sc * float(peak_nfw[b][sj])
+            po = float(c_old * pk * pk) if pk < 0.75 else float(np.interp(pk, PK_GRID, p_old))
+            tmax_j = np.max((z_ant + dz[:, None]) ** 2, axis=0)
+            s_old_b[b] += po
+            s_pct_b[b] += float(np.mean(tmax_j >= thr_old)) - fpr_emp
+            s_mid_b[b] += float(np.mean(tmax_j >= thr_mid)) - fpr_emp
+
+    # Full N=2000 CDM check at original thr_old with independent 258-site x 4-bin LUT + paired sameZ
+    lut_old_nfw, cq_old_nfw, _ = build_exact_site_bin_luts(L_Cz, Z_base, thr_old, PK_GRID, classes=("nfw",), seed_eval=7771)
+    cdm_at_old_thr = run_pop_model(
+        "CDM_at_old_thr", 2000, 50000, 0.008, None, 0.0, False, 3.0,
+        sites, r_in, r_out, kpc_per_arcsec, L_Cz, Z_base, lut_old_nfw, cq_old_nfw, PK_GRID,
+        thr_old, float(max(np.sqrt(thr_old) - 1.2816, 1.0) ** 2), fpr_old_true_100k,
+        logm_tab, log_m2d_nfw_tab, eff_los_grid,
+    )
+
+    return {
+        "original_thr_pct99": round(thr_old, 6),
+        "original_fpr_emp_on_zant": round(fpr_emp, 5),
+        "original_thr_true_fpr_100k": round(fpr_old_true_100k, 5),
+        "zant_s9899": round(float(s_t[9899]), 6),
+        "zant_s9900": round(float(s_t[9900]), 6),
+        "gap_below_dchi2": round(float(thr_old - s_t[9899]), 6),
+        "gap_above_dchi2": round(float(s_t[9900] - thr_old), 6),
+        "gap_below_sqrt": round(float(np.sqrt(thr_old) - np.sqrt(s_t[9899])), 6),
+        "gap_above_sqrt": round(float(np.sqrt(s_t[9900]) - np.sqrt(thr_old)), 6),
+        "midpoint_thr": round(thr_mid, 6),
+        "first_50_cdm_reals_direct_zant": {
+            "old_20site_bin2_mu": round(float(np.sum(s_old_b) / n_check), 5),
+            "direct_zant_pct99_mu": round(float(np.sum(s_pct_b) / n_check), 5),
+            "direct_zant_pct99_ratio_vs_old": round(float(np.sum(s_pct_b) / np.sum(s_old_b)), 4),
+            "direct_zant_midpoint_mu": round(float(np.sum(s_mid_b) / n_check), 5),
+            "direct_zant_midpoint_ratio_vs_old": round(float(np.sum(s_mid_b) / np.sum(s_old_b)), 4),
+            "bins_old": [round(float(x / n_check), 5) for x in s_old_b],
+            "bins_pct99": [round(float(x / n_check), 5) for x in s_pct_b],
+            "bins_midpoint": [round(float(x / n_check), 5) for x in s_mid_b],
+        },
+        "full_2000_cdm_at_old_thr_unbiased": {
+            "old_20site_bin2_mu_reported": 0.2028,
+            "exact_site_bin_unbiased_mu": cdm_at_old_thr["mu_single_bank_net"],
+            "ratio_unbiased_vs_old": round(cdm_at_old_thr["mu_single_bank_net"] / 0.2028, 4),
+            "mu_sig_full_true_fpr": cdm_at_old_thr["mu_sig_full"],
+            "boost_vs_bank_single": cdm_at_old_thr["boost_vs_bank_single"],
+            "boost_vs_bank_single_err": cdm_at_old_thr["boost_vs_bank_single_err"],
+            "mu_single_sameZ": cdm_at_old_thr["mu_single_sameZ"],
+            "boost_vs_sameZ": cdm_at_old_thr["boost_vs_sameZ"],
+            "boost_vs_sameZ_err": cdm_at_old_thr["boost_vs_sameZ_err"],
+            "mcnemar_gain_only": cdm_at_old_thr["mcnemar_gain_only"],
+            "mcnemar_loss_only": cdm_at_old_thr["mcnemar_loss_only"],
+            "mcnemar_z": cdm_at_old_thr["mcnemar_z"],
+        },
+    }
 
 
 def main():
@@ -392,7 +626,7 @@ def main():
     mass_audit = verify_total_mass_accuracy(cosmo, profs)
     print("Mass audit:", json.dumps(mass_audit))
 
-    # 2. Blind NFW detector bank (using bin 2: 1e8-1e9 M_sun tNFW(tau=5) as detection filter!)
+    # 2. Blind NFW detector bank (using bin 2: 1e8-1e9 M_sun tNFW(tau=5) as detection filter)
     F_bank = build_blind_detector_bank(lm, profs["nfw"][2], sites)
     C_z = (lm.sigma_n * lm.sigma_n) * (F_bank @ F_bank.T)
     C_z = 0.5 * (C_z + C_z.T) + 1e-10 * np.eye(n_sites)
@@ -406,32 +640,38 @@ def main():
             D = np.column_stack([lm.perturb_image_linear_tangent(pr, float(s[0]), float(s[1]), 1.0e8) for s in sites])
             Z_base[(cls, b)] = (F_bank @ D).T
 
-    # 3. High-precision antithetic null FPR calibration (10,000 paired draws: +g and -g!)
-    rng_n = np.random.default_rng(777)
-    g_half = rng_n.standard_normal((n_sites, 5000))
-    z_ant = L_Cz @ np.hstack([g_half, -g_half])
-    tmax_null = np.max(z_ant ** 2, axis=0)
-    dchi2_thr = float(np.percentile(tmax_null, 99.0))
-    fpr_emp = float(np.mean(tmax_null >= dchi2_thr))
+    # 3. Independent 100,000-draw null FPR=1.00% threshold calibration
+    dchi2_thr, fpr_emp, tmax_100k = calibrate_null_threshold_100k(L_Cz, seed=7770, n_draws=100000)
     single_p_thr = float(max(np.sqrt(dchi2_thr) - 1.2816, 1.0) ** 2)
-    print(f"Threshold (FPR=1.00%): {dchi2_thr:.3f} | empirical FPR={fpr_emp:.4f} | single_p_thr={single_p_thr:.3f}")
+    print(f"Threshold (100k indep, FPR=1.00%): {dchi2_thr:.4f} | empirical FPR={fpr_emp:.5f} | single_p_thr={single_p_thr:.3f}")
 
-    # 4. Build exact correlated-bank net-excess lookup P_bank(pk) - fpr0 (quadratic for pk < 0.75!)
-    pk_grid = np.array([0.0, 0.25, 0.5, 0.75, 1.0, 1.3, 1.6, 2.0, 2.5, 3.0, 3.5, 4.2, 5.0, 6.0, 7.5, 10.0])
-    site_sub = np.linspace(0, n_sites - 1, 20, dtype=int)
-    p_nfw, c_nfw = build_bank_net_lookup(tmax_null, z_ant, Z_base[("nfw", 2)], dchi2_thr, fpr_emp, site_sub, pk_grid)
-    p_cor, c_cor = build_bank_net_lookup(tmax_null, z_ant, Z_base[("cored", 2)], dchi2_thr, fpr_emp, site_sub, pk_grid)
-    p_col, c_col = build_bank_net_lookup(tmax_null, z_ant, Z_base[("collapsed", 2)], dchi2_thr, fpr_emp, site_sub, pk_grid)
-    P_bank_lut = {"nfw": p_nfw, "cored": p_cor, "collapsed": p_col}
-    C_bank_quad = {"nfw": c_nfw, "cored": c_cor, "collapsed": c_col}
-    print("Quadratic coeffs c_cls (pk<0.75):", {k: round(v, 5) for k, v in C_bank_quad.items()})
+    # 4. Build exact per-(cls, bin, site) net-excess LUTs (3 x 4 x 258 = 3,096 templates) on independent z_eval
+    t_lut = time.time()
+    P_bank_lut, C_bank_quad, lut_meta = build_exact_site_bin_luts(L_Cz, Z_base, dchi2_thr, PK_GRID, seed_eval=7771)
+    print(f"Built exact 3x4x258 LUT in {time.time()-t_lut:.1f}s | {lut_meta}")
+
+    c_quad_summary = {
+        f"{cls}_bin{b}": {
+            "median": round(float(np.median(C_bank_quad[(cls, b)])), 5),
+            "min": round(float(np.min(C_bank_quad[(cls, b)])), 5),
+            "max": round(float(np.max(C_bank_quad[(cls, b)])), 5),
+        }
+        for cls in ("nfw", "cored", "collapsed")
+        for b in range(len(MASS_BIN_REFS))
+    }
     sqrt_thr = np.sqrt(dchi2_thr)
     p0_1s = float(special.erfc(sqrt_thr / np.sqrt(2.0)))
     bank_vs_1site = []
     for pk_t in (0.0, 0.25, 0.5, 0.75, 1.0, 2.0, 3.0):
-        p_bk = eval_bank_lut(pk_t, pk_grid, P_bank_lut["nfw"], C_bank_quad["nfw"])
+        p_b2 = float(np.mean([eval_site_bin_lut(pk_t, PK_GRID, P_bank_lut[("nfw", 2)][s], C_bank_quad[("nfw", 2)][s]) for s in range(n_sites)]))
+        p_b3 = float(np.mean([eval_site_bin_lut(pk_t, PK_GRID, P_bank_lut[("nfw", 3)][s], C_bank_quad[("nfw", 3)][s]) for s in range(n_sites)]))
         p_1 = float(0.5 * (special.erfc((sqrt_thr - pk_t) / np.sqrt(2.0)) + special.erfc((sqrt_thr + pk_t) / np.sqrt(2.0)))) - p0_1s
-        bank_vs_1site.append({"pk": pk_t, "p_bank_net_nfw": round(p_bk, 6), "p_1site_net": round(max(p_1, 0.0), 6)})
+        bank_vs_1site.append({
+            "pk": pk_t,
+            "p_bank_net_nfw_bin2_258mean": round(p_b2, 6),
+            "p_bank_net_nfw_bin3_258mean": round(p_b3, 6),
+            "p_1site_net": round(max(p_1, 0.0), 6),
+        })
     print("Bank vs 1-site net:", bank_vs_1site)
 
     # Precompute mass-to-M2D table & LOS factor grid
@@ -459,47 +699,55 @@ def main():
     for idx_m, (mname, fn, mhm, fcc, iss, flos, trk) in enumerate(model_specs):
         models_out[mname] = run_pop_model(
             mname, 2000, 50000 + 1000 * idx_m, fn, mhm, fcc, iss, flos,
-            sites, r_in, r_out, lm.kpc_per_arcsec, L_Cz, Z_base, P_bank_lut, C_bank_quad, pk_grid,
-            dchi2_thr, single_p_thr, fpr_emp, cosmo, logm_tab, log_m2d_nfw_tab, eff_los_grid, track_col_cor=trk,
+            sites, r_in, r_out, lm.kpc_per_arcsec, L_Cz, Z_base, P_bank_lut, C_bank_quad, PK_GRID,
+            dchi2_thr, single_p_thr, fpr_emp, logm_tab, log_m2d_nfw_tab, eff_los_grid, track_col_cor=trk,
         )
         mv = models_out[mname]
-        print(f"  {mname:10s}: p={mv['p_det_full']:.3f} mu={mv['mu_sig_full']:.4f} mu_bk={mv['mu_single_bank_net']:.4f} (1s={mv['mu_single_1site_net']:.4f}) boost_bk={mv['boost_vs_bank_single']*100:5.1f}%±{mv['boost_vs_bank_single_err']*100:4.1f}% boost_hi={mv['boost_full_vs_bright']*100:5.1f}%±{mv['boost_full_vs_bright_err']*100:4.1f}%")
+        print(
+            f"  {mname:10s}: p={mv['p_det_full']:.4f} mu={mv['mu_sig_full']:.4f} mu_bk={mv['mu_single_bank_net']:.4f} "
+            f"boost_bk={mv['boost_vs_bank_single']*100:+6.1f}%±{mv['boost_vs_bank_single_err']*100:5.1f}% "
+            f"| mu_1h={mv['mu_single_sameZ']:.4f} McN z={mv['mcnemar_z']:+5.2f} (+{mv['mcnemar_gain_only']}/-{mv['mcnemar_loss_only']})"
+        )
 
-    # 6. N_mock convergence (one step beyond 2,000 -> 4,000)
+    # 6. N_mock convergence (200 -> 6,000)
     nmock_conv = []
-    for nm in [200, 500, 1000, 2000, 4000]:
+    for nm in [200, 500, 1000, 2000, 4000, 6000]:
         rr = run_pop_model(
             "CDM_conv", nm, 90000 + nm, f_sub_fid, None, 0.0, False, f_los_fid,
-            sites, r_in, r_out, lm.kpc_per_arcsec, L_Cz, Z_base, P_bank_lut, C_bank_quad, pk_grid,
-            dchi2_thr, single_p_thr, fpr_emp, cosmo, logm_tab, log_m2d_nfw_tab, eff_los_grid,
+            sites, r_in, r_out, lm.kpc_per_arcsec, L_Cz, Z_base, P_bank_lut, C_bank_quad, PK_GRID,
+            dchi2_thr, single_p_thr, fpr_emp, logm_tab, log_m2d_nfw_tab, eff_los_grid,
         )
         nmock_conv.append({
             "n_mock": nm, "p_det_full": rr["p_det_full"], "mu_sig_full": rr["mu_sig_full"],
+            "mu_single_bank_net": rr["mu_single_bank_net"],
             "boost_vs_bank_single": rr["boost_vs_bank_single"], "boost_vs_bank_single_err": rr["boost_vs_bank_single_err"],
-            "boost_full_vs_bright": rr["boost_full_vs_bright"], "boost_full_vs_bright_err": rr["boost_full_vs_bright_err"],
+            "mu_single_sameZ": rr["mu_single_sameZ"],
+            "boost_vs_sameZ": rr["boost_vs_sameZ"], "boost_vs_sameZ_err": rr["boost_vs_sameZ_err"],
+            "mcnemar_z": rr["mcnemar_z"],
         })
+    print("N_mock convergence:", [(r["n_mock"], round(r["boost_vs_bank_single"]*100, 1), round(r["boost_vs_bank_single_err"]*100, 1), r["mcnemar_z"]) for r in nmock_conv])
 
     # 7. Ablations: subhalo-only (f_LOS=0), 2x norm, and 0.1*lambda* flexible source
     ablation = {
         "CDM_subhalo_only_fLOS0": run_pop_model(
             "CDM_subonly", 2000, 61000, f_sub_fid, None, 0.0, False, 0.0,
-            sites, r_in, r_out, lm.kpc_per_arcsec, L_Cz, Z_base, P_bank_lut, C_bank_quad, pk_grid,
-            dchi2_thr, single_p_thr, fpr_emp, cosmo, logm_tab, log_m2d_nfw_tab, eff_los_grid,
+            sites, r_in, r_out, lm.kpc_per_arcsec, L_Cz, Z_base, P_bank_lut, C_bank_quad, PK_GRID,
+            dchi2_thr, single_p_thr, fpr_emp, logm_tab, log_m2d_nfw_tab, eff_los_grid,
         ),
         "WDM_1e8_subhalo_only_fLOS0": run_pop_model(
             "WDM8_subonly", 2000, 61500, f_sub_fid, 1e8, 0.0, False, 0.0,
-            sites, r_in, r_out, lm.kpc_per_arcsec, L_Cz, Z_base, P_bank_lut, C_bank_quad, pk_grid,
-            dchi2_thr, single_p_thr, fpr_emp, cosmo, logm_tab, log_m2d_nfw_tab, eff_los_grid,
+            sites, r_in, r_out, lm.kpc_per_arcsec, L_Cz, Z_base, P_bank_lut, C_bank_quad, PK_GRID,
+            dchi2_thr, single_p_thr, fpr_emp, logm_tab, log_m2d_nfw_tab, eff_los_grid,
         ),
         "WDM_1e10_subhalo_only_fLOS0": run_pop_model(
             "WDM10_subonly", 2000, 61800, f_sub_fid, 1e10, 0.0, False, 0.0,
-            sites, r_in, r_out, lm.kpc_per_arcsec, L_Cz, Z_base, P_bank_lut, C_bank_quad, pk_grid,
-            dchi2_thr, single_p_thr, fpr_emp, cosmo, logm_tab, log_m2d_nfw_tab, eff_los_grid,
+            sites, r_in, r_out, lm.kpc_per_arcsec, L_Cz, Z_base, P_bank_lut, C_bank_quad, PK_GRID,
+            dchi2_thr, single_p_thr, fpr_emp, logm_tab, log_m2d_nfw_tab, eff_los_grid,
         ),
         "CDM_higher_norm_0p016": run_pop_model(
             "CDM_2x", 2000, 62000, 0.016, None, 0.0, False, f_los_fid,
-            sites, r_in, r_out, lm.kpc_per_arcsec, L_Cz, Z_base, P_bank_lut, C_bank_quad, pk_grid,
-            dchi2_thr, single_p_thr, fpr_emp, cosmo, logm_tab, log_m2d_nfw_tab, eff_los_grid,
+            sites, r_in, r_out, lm.kpc_per_arcsec, L_Cz, Z_base, P_bank_lut, C_bank_quad, PK_GRID,
+            dchi2_thr, single_p_thr, fpr_emp, logm_tab, log_m2d_nfw_tab, eff_los_grid,
         ),
     }
     lm_flex = sf.LinearizedLensModel(
@@ -512,35 +760,45 @@ def main():
     C_fl = 0.5 * (C_fl + C_fl.T) + 1e-10 * np.eye(n_sites)
     L_fl = np.linalg.cholesky(C_fl)
     Z_fl = {}
-    for cls in ("nfw", "cored", "collapsed"):
-        for b in range(len(MASS_BIN_REFS)):
-            D = np.column_stack([lm_flex.perturb_image_linear_tangent(profs[cls][b], float(s[0]), float(s[1]), 1e8) for s in sites])
-            Z_fl[(cls, b)] = (F_fl @ D).T
-    z_ant_fl = L_fl @ np.hstack([g_half, -g_half])
-    tn_fl = np.max(z_ant_fl ** 2, axis=0)
-    thr_fl = float(np.percentile(tn_fl, 99.0))
-    fpr_fl = float(np.mean(tn_fl >= thr_fl))
-    p_fl, c_fl = build_bank_net_lookup(tn_fl, z_ant_fl, Z_fl[("nfw", 2)], thr_fl, fpr_fl, site_sub, pk_grid)
+    for b in range(len(MASS_BIN_REFS)):
+        D = np.column_stack([lm_flex.perturb_image_linear_tangent(profs["nfw"][b], float(s[0]), float(s[1]), 1e8) for s in sites])
+        Z_fl[("nfw", b)] = (F_fl @ D).T
+    thr_fl, fpr_fl, _ = calibrate_null_threshold_100k(L_fl, seed=7780, n_draws=100000)
+    P_fl, C_fl_q, _ = build_exact_site_bin_luts(L_fl, Z_fl, thr_fl, PK_GRID, classes=("nfw",), seed_eval=7781)
     ablation["CDM_flex_src_0p1lam"] = run_pop_model(
         "CDM_flex", 2000, 63000, f_sub_fid, None, 0.0, False, f_los_fid,
-        sites, r_in, r_out, lm_flex.kpc_per_arcsec, L_fl, Z_fl, {"nfw": p_fl}, {"nfw": c_fl}, pk_grid,
-        thr_fl, float(max(np.sqrt(thr_fl) - 1.2816, 1.0) ** 2), fpr_fl, cosmo, logm_tab, log_m2d_nfw_tab, eff_los_grid,
+        sites, r_in, r_out, lm_flex.kpc_per_arcsec, L_fl, Z_fl, P_fl, C_fl_q, PK_GRID,
+        thr_fl, float(max(np.sqrt(thr_fl) - 1.2816, 1.0) ** 2), fpr_fl, logm_tab, log_m2d_nfw_tab, eff_los_grid,
     )
     for ak, av in ablation.items():
-        print(f"  [ABL] {ak:28s}: mu={av['mu_sig_full']:.4f} mu_bk={av['mu_single_bank_net']:.4f} boost_bk={av['boost_vs_bank_single']*100:5.1f}%±{av['boost_vs_bank_single_err']*100:4.1f}%")
+        print(
+            f"  [ABL] {ak:28s}: mu={av['mu_sig_full']:.4f} mu_bk={av['mu_single_bank_net']:.4f} "
+            f"boost_bk={av['boost_vs_bank_single']*100:+6.1f}%±{av['boost_vs_bank_single_err']*100:4.1f}% "
+            f"| McN z={av['mcnemar_z']:+5.2f}"
+        )
 
-    # 8. Hierarchical Poisson survey bias tests (100 HST lenses, detections + non-detections)
+    # 8. Reviewer baseline audit (diagnosing original thr=15.667 order-statistic boundary jump)
+    rev_audit = run_reviewer_baseline_audit(
+        sites, L_Cz, Z_base, lm.kpc_per_arcsec, tmax_100k, logm_tab, log_m2d_nfw_tab, eff_los_grid
+    )
+    print("Reviewer baseline audit:", json.dumps(rev_audit, indent=2))
+
+    # 9. Hierarchical Poisson survey bias tests (100 HST lenses, detections + non-detections)
     mu_nfw_single = models_out["CDM"]["mu_single_bank_net"]
     mu_null = -np.log(max(1.0 - fpr_emp, 1e-9))
     n_lens_surv = 100
     survey_bias_tests = []
-    for truth_key, label in [("CDM", "CDM (NFW)"), ("SIDM_cored", "SIDM cored (f_cc=0)"), ("SIDM_f005", "SIDM (f_cc=0.05)"), ("SIDM_f020", "SIDM (f_cc=0.20)")]:
+    for truth_key, label in [
+        ("CDM", "CDM (NFW)"),
+        ("SIDM_cored", "SIDM cored (f_cc=0)"),
+        ("SIDM_f005", "SIDM (f_cc=0.05)"),
+        ("SIDM_f020", "SIDM (f_cc=0.20)"),
+    ]:
         mu_true = models_out[truth_key]["mu_sig_full"]
         mu_dd = models_out[truth_key]["mu_single_bank_net"]
         mu_coll = mu_true
         mean_n = mu_true + mu_null
         se_n = np.sqrt(mean_n / n_lens_surv)
-        # Expected-data exact Poisson log-likelihood (fractional counts = exact E[ln L] without integer rounding!)
         ll_naive = pm.poisson_loglike_survey(np.full(n_lens_surv, mean_n), np.full(n_lens_surv, mu_nfw_single + mu_null))
         ll_dd = pm.poisson_loglike_survey(np.full(n_lens_surv, mean_n), np.full(n_lens_surv, mu_dd + mu_null))
         ll_coll = pm.poisson_loglike_survey(np.full(n_lens_surv, mean_n), np.full(n_lens_surv, mu_coll + mu_null))
@@ -557,7 +815,7 @@ def main():
             "delta_lnL_coll_vs_dd": round(ll_coll - ll_dd, 2),
         })
 
-    # 9. Marked-Poisson CDM vs SIDM_f020 with exact tracked collapsed/cored fractions & mu_null included!
+    # 10. Marked-Poisson CDM vs SIDM_f020 with exact tracked collapsed/cored fractions & mu_null included
     m20 = models_out["SIDM_f020"]
     frac_col_20 = m20["mu_single_bank_collapsed"] / max(m20["mu_single_bank_collapsed"] + m20["mu_single_bank_cored"], 1e-9)
     mu_cdm_tot = models_out["CDM"]["mu_sig_full"]
@@ -566,7 +824,6 @@ def main():
     mu_f20_cor = (1.0 - frac_col_20) * mu_f20_tot
     marked_sweep = []
     for p_id in (0.65, 0.75, 0.85, 0.95):
-        # Include mu_null split 50/50 between steep & non-steep classes
         k_steep = n_lens_surv * (p_id * mu_f20_col + (1.0 - p_id) * mu_f20_cor + 0.5 * mu_null)
         k_shal = n_lens_surv * ((1.0 - p_id) * mu_f20_col + p_id * mu_f20_cor + 0.5 * mu_null)
         m_cdm_steep = n_lens_surv * ((1.0 - p_id) * mu_cdm_tot + 0.5 * mu_null)
@@ -582,7 +839,7 @@ def main():
             "delta_lnL_marked_with_null": round(ll_t2 - ll_c2, 2),
         })
 
-    # 10. Multi-halo nonlinear superposition check with EXACT UNBINNED tNFW(tau=5) deflections!
+    # 11. Multi-halo nonlinear superposition check with EXACT UNBINNED tNFW(tau=5) deflections
     if "--reuse-sup" in sys.argv and os.path.exists(os.path.join(SCRIPT_DIR, "extra_diagnostics.json")):
         with open(os.path.join(SCRIPT_DIR, "extra_diagnostics.json")) as f:
             _ed_prev = json.load(f)
@@ -652,13 +909,16 @@ def main():
 
     exp4_new = {
         "n_sites": n_sites,
+        "lut_structure": "exact_per_class_bin_site (3 x 4 x 258 = 3096 templates, independent eval bank)",
+        "lut_meta": lut_meta,
         "mass_bins": bin_meta,
         "template_total_mass_audit": mass_audit,
-        "dchi2_thr_fpr1pct": round(dchi2_thr, 3),
-        "fpr_empirical_at_thr": round(fpr_emp, 4),
+        "dchi2_thr_fpr1pct": round(dchi2_thr, 4),
+        "fpr_empirical_at_thr": round(fpr_emp, 5),
         "single_p_thr_10pct": round(single_p_thr, 3),
-        "quadratic_c_cls_lt0p75": {k: round(v, 6) for k, v in C_bank_quad.items()},
+        "quadratic_c_summary_lt0p75": c_quad_summary,
         "bank_vs_1site_net_lookup": bank_vs_1site,
+        "reviewer_baseline_audit": rev_audit,
         "superposition_check": {"summary": sup_summary, "draws": sup_rows},
         "models": models_out,
         "n_mock_convergence": nmock_conv,
@@ -681,6 +941,7 @@ def main():
         ed = json.load(f)
     ed["superposition_exact_unbinned_tnfw"] = {"summary": sup_summary, "draws": sup_rows}
     ed["marked_poisson_cdm_vs_sidm_f020_100lenses_fixed"] = marked_sweep
+    ed["reviewer_baseline_audit"] = rev_audit
     with open(ed_path, "w") as f:
         json.dump(ed, f, indent=2)
 
@@ -695,7 +956,7 @@ def main():
         for mn, mv in models_out.items():
             w.writerow({"model": mn, **mv})
 
-    print(f"EXP 4 FIXED DONE in {exp4_new['runtime_s']:.1f}s")
+    print(f"EXP 4 REVISED DONE in {exp4_new['runtime_s']:.1f}s")
 
 
 if __name__ == "__main__":
