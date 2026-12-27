@@ -5,7 +5,10 @@
 """
 import sys, json, time
 import numpy as np
-sys.path.insert(0, ".tmp/PC-007409")
+import os
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
 from nrch2d import NRCH2D
 from droplets import segment_periodic, make_circular_droplet
 from sharp_interface import circle_peclet, circle_rc, GAMMA
@@ -112,7 +115,7 @@ def main():
                 results.append(r2)
                 print(f"  s={sd} {r2['A_init']:6.1f} {r2['v_ss']:8.4f} {'':8s} {'':6s} "
                       f"{r2['aspect_ss']:5.2f} {str(r2['broke']):>6} {str(r2['t_break']):>7} {r2['daughters']}")
-    out_path = f".tmp/PC-007409/single_D22_{D22:.2f}_Dt_{abs(D_tilde):.3f}.json"
+    out_path = f"single_D22_{D22:.2f}_Dt_{abs(D_tilde):.3f}.json"
     json.dump(results, open(out_path, "w"), indent=2)
     print("Saved:", out_path)
 

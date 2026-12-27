@@ -7,12 +7,15 @@
 """
 import sys, json
 import numpy as np
-sys.path.insert(0, ".tmp/PC-007409")
+import os
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
 from measure_ss import run_steady_state
 
 
-def load_state(label):
-    d = np.load(f".tmp/PC-007409/runs/{label}.npz")
+def load_state(label, run_dir="runs"):
+    d = np.load(os.path.join(run_dir, f"{label}.npz"))
     return d["phi_final"].astype(np.float64), d["psi_final"].astype(np.float64)
 
 

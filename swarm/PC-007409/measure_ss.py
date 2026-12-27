@@ -2,7 +2,9 @@
 import sys, os, time, json
 import numpy as np
 from scipy.stats import ks_2samp
-sys.path.insert(0, ".tmp/PC-007409")
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
 from nrch2d import NRCH2D
 from droplets import segment_periodic, match_frames
 
@@ -12,7 +14,7 @@ GAMMA = np.sqrt(2.0) / 3.0
 def run_steady_state(label, L, N, D22, D_tilde, phi_bar, T_burn=15000.0, T_meas=30000.0,
                      dt=0.4, dt_frame=40.0, seed=0, thresh=0.0, min_area=4.0,
                      dealias="2/3", ic="spinodal", phi0_custom=None, psi0_custom=None,
-                     out_dir=".tmp/PC-007409/runs"):
+                     out_dir="runs"):
     os.makedirs(out_dir, exist_ok=True)
     dx = L / N
     sol = NRCH2D(N, N, L, L, D22=D22, D_tilde=D_tilde, dt=dt, dealias=dealias)

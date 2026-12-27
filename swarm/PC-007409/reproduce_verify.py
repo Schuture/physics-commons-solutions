@@ -1,11 +1,12 @@
-"""Self-contained quick verification script for submission/PC-007409/ (zero .tmp/ dependencies).
+"""Self-contained quick verification script for the PC-007409 submission.
 
 Checks:
   1. Exact sharp-interface formulas (Bessel series C(Pe) vs 2D quadrature, Pe(theta), Rc,m, planar k_max).
   2. 2D NRCH ETDRK2 solver: exact linear dispersion (real + oscillatory), mass conservation, ETDRK2 vs CN-AB2 IMEX.
   3. Exact mass-conserving Smoluchowski PBE: analytical Rayleigh benchmark (K=const, B=b0*A, uniform split)
      + exact mass conservation + Gillespie finite-L MC cross-check.
-  4. Consistency checks on summary_results.json (L convergence, IC bistability, PBE vs PDE errors).
+  4. Consistency checks on summary_results.json (original [15k,45k] runs, extended multi-seed runs through
+     t=135,000, and corrected per-unit-time merger/breakup rates in ic_D25).
 """
 import json, os, sys
 import numpy as np
@@ -77,12 +78,26 @@ assert info["mass_err"] < 1e-13 and abs(A_m - A_star) / A_star < 0.01
 print("\n=== 4. Summary results consistency check ===")
 sr = json.load(open(os.path.join(HERE, "summary_results.json")))
 pbe_s = sr["pbe_analysis"]
+print("  Original [15k,45k] single-seed runs:")
 for k in ["ss_D10_Dt18_p50", "ss_D10_Dt20_p50", "ss_D10_Dt22_p50", "ss_D10_Dt25_p50", "conv_L480", "si_D05_Dt125_p50_L576"]:
     r = pbe_s[k]; m = r["meta"]
     best = min(r["models"].items(), key=lambda kv: kv[1]["W1"])
-    print(f"  {k:22s}: PDE <d>={m['d_mean']:5.2f}±{m['d_std']:5.2f} (N={m['N_mean']:4.1f}, P={m['P_pol']:.3f}) | best={best[0]} W1={best[1]['W1']:.2f} KS={best[1]['KS']:.3f}")
+    print(f"    {k:22s}: PDE <d>={m['d_mean']:5.2f}±{m['d_std']:5.2f} (N={m['N_mean']:4.1f}, KSh={m['ks_half']:.3f}) | best={best[0]} W1={best[1]['W1']:.2f} KS={best[1]['KS']:.3f}")
+
+print("  Extended multi-seed runs through t=135,000:")
+ls = sr["long_stationarity"]
+for tag in ["Dt18", "Dt20", "Dt22", "Dt25"]:
+    e = ls[tag]
+    lp = e["late_pooled"]
+    kshs = [r["ks_half"] for r in lp["per_run_summary"]]
+    src = e["late_per_seed"]["s1"] if tag == "Dt22" else lp
+    ck = src["models"]["constK_powB_disG"]
+    print(f"    {tag} ({e['main_late_window']}): KSh={[round(x,3) for x in kshs]} inter-seed KS={lp['inter_seed_ks'][0]:.3f} | ConstK+disG W1={ck['W1']:.2f} KS={ck['KS']:.3f}")
+
 ic = sr["ic_D25"]
-print(f"  IC check: spinodal N={ic['ss_D10_Dt25_p50']['N_mean']:.1f} P={ic['ss_D10_Dt25_p50']['P_pol']:.3f} vs "
-      f"lat6_kick10 N={ic['ic_D25_lat6_kick10']['N_mean']:.1f} P={ic['ic_D25_lat6_kick10']['P_pol']:.3f} "
-      f"KS={ic['ic_D25_lat6_kick10']['ks_vs_spinodal']:.3f}")
+rm_sp = ic["ss_D10_Dt25_p50"]["R_merge_bin"]
+rm_c2 = ic["ic_D25_lattice_aligned_c2"]["R_merge_bin"]
+rm_k10 = ic["ic_D25_lat6_kick10"]["R_merge_bin"]
+assert abs(rm_sp / rm_c2 - 6.515) < 0.05 and abs(rm_sp / rm_k10 - 8.958) < 0.05
+print(f"  IC per-unit-time merger suppression: aligned_c2={rm_sp/rm_c2:.2f}x, lat6_kick10={rm_sp/rm_k10:.2f}x")
 print("\nALL CHECKS PASSED (exit 0).")

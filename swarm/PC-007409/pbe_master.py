@@ -6,7 +6,9 @@ import numpy as np
 from scipy.optimize import minimize, brentq
 from scipy.special import digamma
 from scipy.stats import wasserstein_distance, gamma as gamma_dist
-sys.path.insert(0, ".tmp/PC-007409")
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
 from pbe_solver import build_frag_matrix, _fixed_pivot_weights, gillespie_mc
 from sharp_interface import circle_peclet, circle_rc, GAMMA
 
@@ -290,11 +292,11 @@ def analyze_file(npz_path, do_mc=False):
 
 
 if __name__ == "__main__":
-    pat = sys.argv[1] if len(sys.argv) > 1 else ".tmp/PC-007409/runs/ss_*.npz"
+    pat = sys.argv[1] if len(sys.argv) > 1 else "runs/ss_*.npz"
     do_mc = "--mc" in sys.argv
     res = {}
     for p in sorted(glob.glob(pat)):
         r = analyze_file(p, do_mc=do_mc)
         res[r["label"]] = r
-    out_fn = sys.argv[2] if len(sys.argv) > 2 and not sys.argv[2].startswith("--") else ".tmp/PC-007409/pbe_master.json"
+    out_fn = sys.argv[2] if len(sys.argv) > 2 and not sys.argv[2].startswith("--") else "pbe_master.json"
     json.dump(res, open(out_fn, "w"), indent=2)

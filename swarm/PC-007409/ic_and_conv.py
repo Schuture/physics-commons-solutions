@@ -1,7 +1,10 @@
 """Initial-condition independence and numerical convergence (dx, dt, L, dealias, thresh) suite."""
 import sys, json
 import numpy as np
-sys.path.insert(0, ".tmp/PC-007409")
+import os
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
 from measure_ss import run_steady_state
 
 
