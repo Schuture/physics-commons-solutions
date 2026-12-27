@@ -41,7 +41,6 @@ int main(int argc, char** argv) {
     double dt = atof(argv[5]);
     double tmax = atof(argv[6]);
     int N = (int)std::llround(tmax / dt);
-    int stride = N + 1;
 
     // Flat lower-triangular storage: row i stores j = 0..i
     auto idx = [](int i, int j) { return (size_t)i * (i + 1) / 2 + j; };

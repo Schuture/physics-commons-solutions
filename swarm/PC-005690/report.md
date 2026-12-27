@@ -20,7 +20,9 @@ OUT_DIR=repro_case bash run_all.sh --case p25_096_N256_du04
 OUT_DIR=repro_full bash run_all.sh --full
 ```
 
-The audit re-evaluates the one-step reference, exact interval bounds, manufactured moments and the saved finite-time data. The direct fraction check repeats the bounds with a second arithmetic implementation. The short check compiles both solvers and tests uniform time-step refinement. The three uniform energies at $t=20$ give a difference ratio of $3.923$ and an extrapolated value within $2.90\times10^{-5}$ of the mapped integrator. The pure two-spin comparison at $t=10^4$ has energy error $5.00\times10^{-6}$. Full integrations can take substantially longer. `cases.tsv` and `data/README.md` specify the parameters, data columns and limits on interpretation.
+The audit re-evaluates the one-step reference, exact interval bounds, manufactured moments and the saved finite-time data. It also checks the numerical tables with `tables.py`. The direct fraction check gave the same ten enclosures as the integer implementation. The short check compiled both solvers and tested uniform time-step refinement. The three uniform energies at $t=20$ give a difference ratio of $3.923$ and an extrapolated value within $2.90\times10^{-5}$ of the mapped integrator. The pure two-spin comparison at $t=10^4$ has energy error $5.00\times10^{-6}$. `cases.tsv` and `data/README.md` specify the parameters, data columns and limits on interpretation.
+
+The revision reran selected integrations, including the $2+5$ response comparison at 128, 192 and 256 points, the $2+3$ long run with 160 points and the $3+4$ comparison at $10^4$. For the remaining rows the audit used the archived data. The `--full` command above is provided to reintegrate the main tables. Two optional $2+3$ runs at $T=1.06$ and default map scale were stopped for slow progress. The targets $(t,n,d)=(10^6,192,0.04)$ and $(10^5,160,0.07)$ had run for roughly 600 and 180 CPU seconds, respectively. Their incomplete outputs are excluded. For the fixed-grid comparison we set the map scale to $10^6/t$ and checked the actual nodes. The 160-point run has a small final rise in energy. Section 3.3 reports this defect and uses the fixed-window integral to distinguish changes at early times from motion of the proposed step.
 
 The numerical tools were Python 3.10.19, NumPy 2.2.6, SciPy 1.15.3 and GNU C++ 11.4.0 in C++17 mode. Python's integer and `fractions.Fraction` arithmetic implement the exact tests. The provided format checker evaluates file presence, length and JSON syntax. It does not check the physics.
 
@@ -33,7 +35,7 @@ The numerical tools were Python 3.10.19, NumPy 2.2.6, SciPy 1.15.3 and GNU C++ 1
 - [Citro and Ricci-Tersenghi, arXiv:2504.12367](https://arxiv.org/abs/2504.12367) and [DYNAMITE, arXiv:2604.06309](https://arxiv.org/abs/2604.06309). Numerical context.
 - [Crisanti and Leuzzi, cond-mat/0505748](https://arxiv.org/pdf/cond-mat/0505748#page=4). Paramagnetic stability condition in Eq. (21).
 
-The arXiv records, HTML and PDFs were checked using web search and document viewing. No external solver output was used for the recomputations.
+The arXiv records, HTML and PDFs were checked using web search and document viewing. [KaTeX 0.16.22](https://www.npmjs.com/package/katex/v/0.16.22) was used to check math syntax. No external solver output was used for the recomputations.
 
 ## What remains open
 

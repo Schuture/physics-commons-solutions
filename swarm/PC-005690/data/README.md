@@ -4,7 +4,7 @@ Run from the parent directory, alongside `solution.md`. Use Python 3 with NumPy 
 
 | Command | Operation |
 |---|---|
-| `bash run_all.sh --audit` | Compute all scalar checks. Reconstruct diagnostics from the archive, compare the four JSON files, and test the solver benchmarks in the saved data. No integration. |
+| `bash run_all.sh --audit` | Compute all scalar checks. Reconstruct diagnostics from the archive, compare the four JSON files and all manuscript table rows, and test the solver benchmarks in the saved data. No integration. |
 | `python3 step_certificate.py --fractions` | Verify the scalar upper and lower bounds using direct rational arithmetic. |
 | `OUT_DIR=test1 bash run_all.sh --smoke` | Compile both solvers and run the four shortest tests. |
 | `OUT_DIR=test2 bash run_all.sh --short` | Add two uniform step sizes and check refinement. |
@@ -13,11 +13,11 @@ Run from the parent directory, alongside `solution.md`. Use Python 3 with NumPy 
 | `OUT_DIR=test5 bash run_all.sh --full` | Run the short tests, `key` cases and the `grid` study, then verify their diagnostics. |
 | `OUT_DIR=test6 bash run_all.sh --archive` | Additionally attempt the auxiliary and legacy cases. Some of the longer runs can be very slow. |
 
-The default without options is `--smoke`. For direct analysis of an existing run directory use `python3 analyze_pc005690.py data --require full --out recomputed.json`. The `--require full` option checks for all `key` and `grid` cases. Without `--out` the analyzer updates `summary.json` **in the given directory**.
+Use `python3 tables.py` to print the data rows in Sections 2.5 and 3, or `python3 tables.py --check` to verify their rounding against the manuscript. The default for `run_all.sh` without options is `--smoke`. For direct analysis of an existing run directory use `python3 analyze_pc005690.py data --require full --out recomputed.json`. The `--require full` option checks for all `key` and `grid` cases. Without `--out` the analyzer updates `summary.json` **in the given directory**.
 
 ## Case manifest and data quality
 
-[The manifest](../cases.tsv) maps each tag to `runs/TAG.dat` and, if recorded, `profiles/PROFILE_profile.txt`. Its fields are the group, tag, powers $p,s$, mixture weight $\lambda$, starting temperature $T$ (a negative input means $\beta=0$), requested final time, number of mapped grid points $n$, target log step $d$, map scale and profile prefix. A dash means no profile is required. The grid is determined by the requested time and map scale. Changing the end time can change earlier discretization errors even with the same $n,d$.
+[The manifest](../cases.tsv) maps each tag to `runs/TAG.dat` and, if recorded, `profiles/PROFILE_profile.txt`. Its fields are the group, tag, powers $p,s$, mixture weight $\lambda$, starting temperature $T$ (a negative input means $\beta=0$), requested final time, number of mapped grid points $n$, target log step $d$, map scale and profile prefix. A dash means no profile is required. The grid is determined by the requested time and map scale. Changing the end time can change earlier discretization errors even with the same $n,d$. For the common-grid check of Section 3.3, scale is set to $10^6/t_{\max}$, so the product entering the mapping is fixed. The audit compares the actual $\theta$ nodes with those of the $10^6$ run.
 
 - `key` and `grid` contain the reference and sensitivity runs. All numbers in the main tables have traces. The long $2+3$ run at $10^6$ and the 256-point $2+5$ run at $10^4$ were originally saved only as profiles. The revised data include new matched traces and profiles.
 - `archive` contains additional original benchmarks and sweeps. In particular, five $3+4$ traces ended early. `reached_tmax` is false for these traces. They are analyzed at their actual last printed times. A rerun with the same target can go further. Some long, coarse $2+5$ traces have jumps discussed in Section 3.3. They are retained for diagnosis.

@@ -146,7 +146,7 @@ def analyze_model(p, s, lam):
         T_0 = None
         T_SF = None
 
-    # FFRT Appendix E, Eq. (10)/(22) and empirical Eq. (24), HTML numbering.
+    # FFRT Sec. VII Eq. (10), Appendix E Eq. (22), and empirical Eq. (24) (HTML).
     # The latter yields the formal estimate T_fol. It is not used in the bound.
     # The two alternative scans below assume a gap with no fixed-time response.
     def fp_over_q(q):

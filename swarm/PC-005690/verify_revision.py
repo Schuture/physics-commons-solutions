@@ -121,12 +121,39 @@ def verify(folder, mode):
         ("p25_096_N128_du04", "p25_096_N128_du02"),
     ]
     if mode in ("archive", "full"):
+        data_path = DATA if mode == "archive" else folder
+        reference_grid = np.loadtxt(data_path/"profiles"/"p23_106_1e6_profile.txt", usecols=0)
+        for name in ("p23_106_1e4_N160_scale100", "p23_106_1e5_N160_scale10"):
+            grid = np.loadtxt(data_path/"profiles"/(name+"_profile.txt"), usecols=0)
+            require(np.array_equal(reference_grid, grid), "Different theta nodes for "+name)
+            print(f"{name} uses all {len(grid)} theta nodes of the t=1e6 run.")
+            if mode == "archive":
+                # The final step is shortened to hit the requested output time.
+                prefix = np.loadtxt(DATA/"runs"/(name+".dat"))[:-1]
+                longest = np.loadtxt(DATA/"runs"/"p23_106_1e6.dat")
+                require(np.array_equal(prefix, longest[:len(prefix)]), "Trace prefix "+name)
+                print(f"All {len(prefix)} printed rows before the endpoint agree.")
         for name, target in grid_pairs:
             first, last = runs[name], runs[target]
             require(first["gap"] > 0 and last["gap"] > 0, "Threshold sign changed")
             print(f"{name} to {target}   |dQ|={abs(first['C0']-last['C0']):.6g}, "
                   f"|dE|={abs(first['E']-last['E']):.6g}, gap={last['gap']:.7g}")
-        short_test(DATA if mode == "archive" else folder, True)
+        print("Matched response diagnostics from Section 3.3")
+        print("trace                         u_cross      S       S_trap     integral[0,1]   "
+              "radial/p     s term/p")
+        for prof in profiles.values():
+            tag = prof["trace"]
+            if not tag or "response_below_step" not in prof:
+                continue
+            require(0 < prof["step_crossing_time"] < prof["t"], "Crossing time "+tag)
+            require(abs(prof["raw_gap"]-prof["radial_term"]-prof["s_term"]) < 1.e-10,
+                    "Finite-time decomposition failed for "+tag)
+            print(f"{tag:26s} {prof['step_crossing_time']:9.5f} "
+                  f"{prof['response_below_step']:10.8f} "
+                  f"{prof['response_below_step_trap']:10.8f} "
+                  f"{prof['response_before_one']:12.8f} "
+                  f"{prof['radial_term']:13.8f} {prof['s_term']:12.8f}")
+        short_test(data_path, True)
     print("AUDIT_OK" if mode == "archive" else "REPRO_OK")
 
 

@@ -29,6 +29,7 @@ run_algebra() {
 if [[ "$mode" == --audit ]]; then
     run_algebra
     python3 "$src/analyze_pc005690.py" "$src/data" --require full --out "$out/summary.json"
+    python3 "$src/tables.py" --data "$out" --check
     python3 "$src/verify_revision.py" "$out" --archive
     exit 0
 fi

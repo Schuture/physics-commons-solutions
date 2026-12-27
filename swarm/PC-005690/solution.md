@@ -1,18 +1,20 @@
 # PC-005690 · Finite-temperature initial conditions in spherical mixed spin glasses
 
-**Partial result.** The weak glass gives a conditional lower bound for $p=2$. For the singularities, the conclusion is an implication about the *full limiting response* in a one-step weak glass. The dynamics needed to establish its hypotheses remain open.
+**Partial result.** We obtain a necessary weak-side bound for $p=2$ and a conditional relation between the two exponents. The latter uses a one-step weak reference and hypotheses on the *full limiting response* below the transition. Establishing those hypotheses from the dynamics remains open.
 
 ## Summary
 
 1. The initial-overlap identity of Folena, Franz and Ricci-Tersenghi, our Eq. (5), separates the susceptibility term from the response to early times. We use it at finite time and take the long-time limit **before** varying the initial temperature.
 2. For $p=2$, positive non-increasing $C(t,0)$, nonnegative causal response and convergence of the total susceptibility to $\chi_W$ on the weak side imply $T_{cu}\ge 2\lambda\chi_W$ when the equations apply down to that boundary.
-3. Under Section 2.3's regularity assumptions a full marginal step of height $X_{\rm mg}$ with zero response between the initial and aging overlaps must also satisfy (8). As $q_0\downarrow0$ it gives $T\to 0$ for $p\ge3$ and $T\to 2\lambda\chi_W$ for $p=2$. This rules out its use at the positive onset above these limits.
-4. For a marginal strong glass with unchanged short-time susceptibility, a bounded change of the response density confined to $c=O(q_0)$ up to a negligible weighted tail gives $E_W-E=O(q_0^s)$. If the change is a deficit there and $\beta_{cu}>X_{\rm mg}$, the gap is bounded above and below by positive multiples of $q_0^s$. **If both power laws exist**, this gives $\nu=s\eta$. Section 2.4 gives the precise moment conditions, including the role of memory. They are unverified for the dynamics.
+3. Under the regularity and fixed-time assumptions of Section 2.3, a full marginal step of height $X_{\rm mg}$ with zero response between the initial and aging overlaps must also satisfy (8). As $q_0\downarrow0$ it gives $T\to 0$ for $p\ge3$ and $T\to 2\lambda\chi_W$ for $p=2$. This excludes such a step at a continuous onset above those limits.
+4. At a continuous onset with marginal radial reaction and unchanged short-time susceptibility, write $h=X_{\rm mg}-X_q$ for the deficit in the full response density, including early times. If $h$ is uniformly bounded on $[q_0,Kq_0]$ for fixed $K>1$ and $\int_{Kq_0}^1 c^{s-1}|h(c)|\,dc=o(q_0^s)$, then $E_W-E=O(q_0^s)$. If also $h\ge0$ on that interval and $\beta_{cu}>X_{\rm mg}$, the gap has a matching positive lower bound of order $q_0^s$. **If both power laws exist**, this gives $\nu=s\eta$. Section 2.4 treats signed deviations and the required memory. The response hypotheses remain unverified for the dynamics.
 5. The finite-time calculations in Section 3 test the step and the energy threshold. They distinguish a high-temperature Gibbs start in $(2+3,1/2)$ from a formal continuation of the equations in $(2+5,1/2)$.
 
 ## 1. Model, scope and prior results
 
-Let $f(c)=\lambda c^p+(1-\lambda)c^s$, $1<p<s$ integers, $0<\lambda<1$, with covariance $Nf(\sigma\cdot\sigma'/N)$ on the sphere $\|\sigma\|^2=N$. The bath is quenched to zero. Write $\beta=1/T$ for the *initial* inverse temperature, $Q(t)=C(t,0)$, $q=q_0(T)=\lim_{t\to\infty}Q(t)$ and $E(T)=\lim_{t\to\infty}E(t)$. The dynamical mean-field equations (DMFE) already take the thermodynamic limit.
+Let $H_N$ be centered Gaussian on the sphere $\|\sigma\|^2=N$, with covariance $Nf(\sigma\cdot\sigma'/N)$, where $f(c)=\lambda c^p+(1-\lambda)c^s$, $1<p<s$ are integers and $0<\lambda<1$. Draw the initial configuration from the Gibbs law at inverse temperature $\beta=1/T$, quench the bath to zero and follow spherical gradient descent. The dynamical mean-field equations (DMFE) take $N\to\infty$ first. Write $C$ for the two-time spin correlation, $R$ for the causal linear response, $\mu$ for the multiplier enforcing the sphere, and $E(t)$ for the energy per spin.
+
+Set $Q(t)=C(t,0)$, $q=q_0(T)=\lim_{t\to\infty}Q(t)$ and $E(T)=\lim_{t\to\infty}E(t)$. At the upper transition $T_{cu}$ the high-temperature weak glass with $q=0$ and $E=E_W$ gives way upon cooling to a strong glass with $q>0$ and $E<E_W$. The question concerns the temperature dependence of $q$ and $E_W-E$ as $T\uparrow T_{cu}$, after the long-time limit.
 
 We use the paramagnetic initial-condition term of [Lang, Sachdev and Diehl, arXiv:2504.06849v2, Eqs. (7)–(8)](https://arxiv.org/pdf/2504.06849v2#page=3). For $t>v\ge0$ and $K(t,u)=f''(C(t,u))R(t,u)$ they read
 $$
@@ -133,7 +135,7 @@ q^2=m\,\chi(C_1)\,C_1 f'(C_1),\qquad
 \chi(C_1)=a+m(1-C_1),\qquad
 T=\chi(C_1)\left[p\lambda q^{p-2}+s(1-\lambda)q^{s-2}\right].
 $$
-Since $\chi(C_1)\ge a>0$ and $c f'(c)>0$ for $c>0$, $q\downarrow0$ forces $C_1\downarrow0$. Therefore $T\to0$ for $p\ge3$ and $T\to2\lambda\chi_W$ for $p=2$. The exact step is therefore inconsistent with a continuous onset above those limits. Even at equality these necessary conditions do not establish a branch of solutions.
+Since $\chi(C_1)\ge a>0$ and $c f'(c)$ increases strictly from zero, $q\downarrow0$ forces $C_1\to0$. Therefore $T\to0$ for $p\ge3$ and $T\to2\lambda\chi_W$ for $p=2$. The exact step is inconsistent with a continuous onset above those limits. Even at equality these necessary conditions do not establish a branch of solutions.
 
 **Allowing response at small overlap.** Retain the convergence assumptions on $M_t$, $C$ and $R$ of Section 2.3, and drop the step and the conditions on $C_1$. Suppose $q\downarrow0$ as $T\uparrow T_{cu}>0$, $\mu_\infty=2\omega$ and the full limiting response has the representation
 $$
@@ -144,7 +146,12 @@ $$
 D_k(q)=\frac{k}{q^k}\int_q^1 c^{k-1}h_q(c)\,dc,\qquad
 A_k(q)=q^k[b-D_k(q)].
 $$
-In (4) each monomial gives its mixture weight times $A_k$ to the energy gap. In (3) it contributes $k$ times that amount to $\mu_\infty-\mu_W$, since $(c(c^k)')'=k^2c^{k-1}$. Thus
+For a monomial $c^k$ the short-time terms in (4) cancel upon subtracting the weak reference. The remaining contribution to the gap, before multiplication by its mixture weight, is
+$$
+\beta q^k+k\int_q^1 c^{k-1}X_q(c)\,dc-m
+=(\beta-m)q^k-k\int_q^1 c^{k-1}h_q(c)\,dc=A_k.
+$$
+In (3) it contributes $k$ times that amount to $\mu_\infty-\mu_W$, since $(c(c^k)')'=k^2c^{k-1}$. Thus
 $$
 \begin{aligned}
 E_W-E &= \lambda A_p+(1-\lambda)A_s,\\
@@ -161,7 +168,12 @@ $$
 $$
 The inner integrals give at most $H(K^k-1)$ to $|D_k|$. The outer contributions are $o(1)$ for both $k$, since $c^{k-s}\le(Kq)^{k-s}$ there. Hence $E_W-E=O(q^s)$ and marginality gives $D_p=b+O(q^{s-p})\to b_*=\beta_{cu}-m$, where $\beta_{cu}=1/T_{cu}$.
 
-If also $b_*>0$ and $h_q\ge0$ on $[q,Kq]$, then $c^{s-1}\ge q^{s-p}c^{p-1}$ there gives $D_s\ge(s/p)D_p-o(1)$. Thus $\liminf(D_s-b)\ge(s/p-1)b_*>0$. For a signed change it suffices instead to assume $\liminf(D_s-D_p)>0$. Without such control a cancellation can lower the gap. Under either positive lower bound,
+To see when a lower bound follows, change variables to $z=c/q$. Then
+$$
+D_s-\frac{s}{p}D_p
+=s\int_1^K z^{p-1}(z^{s-p}-1)h_q(qz)\,dz+o(1).
+$$
+If $b_*>0$ and $h_q\ge0$ on $[q,Kq]$, the integral is nonnegative and $\liminf(D_s-b)\ge(s/p-1)b_*>0$. For a signed change it suffices to assume $\liminf(D_s-D_p)>0$. For example, when $b_*>0$ this still holds if the limsup of the same weighted integral with $h_q$ replaced by $\max(-h_q,0)$, including the factor $s$, is less than $(s/p-1)b_*$. Without control of cancellation the gap can be smaller. Under either positive lower bound,
 $$
 0<\liminf_{q\downarrow0}\frac{E_W-E}{q^s}
 \le\limsup_{q\downarrow0}\frac{E_W-E}{q^s}<\infty . \tag{18}
@@ -172,7 +184,7 @@ If $q\sim A(T_{cu}-T)^\eta$ and $E_W-E\sim B(T_{cu}-T)^\nu$ with $A,B,\eta,\nu>0
 $$
 \frac{r_\infty(0)+\Delta_{\rm mem}(\infty)}{q}
 =1-\beta\chi\,\frac{f'(q)}q
-\ \longrightarrow\
+\quad\longrightarrow\quad
 \begin{cases}
 1,&p\ge3,\\
 1-2\lambda\chi_W/T_{cu},&p=2 .
@@ -228,7 +240,7 @@ These are endpoint values at $t=10^4$ and $\lambda=1/2$. The gap column uses the
 | 2+5 | 0.96 | 192 | 0.04 | 0.389194 | −1.70170996 | 3.2451 | −0.337 |
 | 2+5 | 0.96 | 256 | 0.04 | 0.389211 | −1.70171421 | 3.2877 | −2.497 |
 
-For $2+3$ and $2+5$ respectively, the $192\to256$ energy changes are $2.45\times10^{-6}$ and $4.25\times10^{-6}$. The step changes $0.035\to0.02$ at $n=160$ for $2+3$ and $0.04\to0.02$ at $n=128$ for $2+5$ shift $E$ by $4.18\times10^{-7}$ and $4.22\times10^{-6}$. These shifts are smaller than the observed deficits. They do not bound all systematic error.
+For $2+3$ and $2+5$ respectively, the $192\to256$ energy changes are $2.45\times10^{-6}$ and $4.25\times10^{-6}$. The step changes $0.035\to0.02$ at $n=160$ for $2+3$ and $0.04\to0.02$ at $n=128$ for $2+5$ shift $E$ by $4.18\times10^{-7}$ and $4.22\times10^{-6}$. The map itself matters. At $2+3$, $n=160$ and $d=0.07$, using the $10^6$ mapping for the run to $10^4$ (Section 3.3) shifts $E$ by $+2.58\times10^{-5}$. These shifts are smaller than the observed deficits. They do not bound all systematic error.
 
 For spherical gradient descent the energy derivative per spin is $-\|\nabla_{\rm sph}H\|^2/N\le0$. Thus an **exact** crossing below $E_W$ at finite time would exclude a weak-glass limit with energy $E_W$. This argument does not measure the limiting overlap.
 
@@ -246,15 +258,31 @@ $S$ tests response in the proposed empty interval. $M_{\rm rel}$ weights the his
 
 | $p+s$ | $T$ | $t$ | $n$ | $Q(t)$ | $\widehat C_1$ | $S(t)$ | $\Delta_{\rm mem}(t)$ | $M_{\rm rel}$ | $\widehat G$ | $E_W-E(t)$ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2+3 | 1.06 | $10^4$ | 160 | 0.261205 | 0.426705 | 0.006261 | 0.030220 | 0.11996 | 0.001624 | 0.000915 |
 | 2+3 | 1.06 | $10^5$ | 128 | 0.232512 | 0.381830 | 0.006188 | 0.028430 | 0.12605 | 0.001211 | 0.001077 |
 | 2+3 | 1.06 | $10^6$ | 160 | 0.216608 | 0.356833 | 0.006293 | 0.027290 | 0.12950 | 0.001011 | 0.001129 |
+| 2+5 | 0.96 | $10^4$ | 128 | 0.388977 | 0.471026 | 0.006683 | 0.085587 | 0.24295 | 0.004278 | 0.000286 |
+| 2+5 | 0.96 | $10^4$ | 192 | 0.389194 | 0.471264 | 0.006685 | 0.085668 | 0.24307 | 0.004287 | 0.000325 |
 | 2+5 | 0.96 | $10^4$ | 256 | 0.389211 | 0.471283 | 0.006686 | 0.085678 | 0.24309 | 0.004288 | 0.000329 |
+| 3+4 | 0.835521 | $10^4$ | 128 | 0.329419 | 0.422128 | 0.004891 | 0.151210 | 0.46133 | 0.000423 | −0.000412 |
 
-All rows have $\lambda=1/2$. The positive values of $S$ illustrate the cost of ignoring the early response at these times. For $2+5$, trapezoidal integration up to the crossing gives $0.006693$ compared with $0.006686$ using splines. The discrepancy between the step estimate and the observed gap cannot be assigned solely to the step shape. For example, $\mu(t)-2\omega=-0.003659$ in that run. For the raw measure $M_t$, define
+All rows have $\lambda=1/2$. The $2+3$ runs use $d=0.07$ at $n=160$ and $0.06$ at $n=128$. The others use $d=0.04$. For $2+5$, changing $n$ from 128 to 256 shifts $S$ by less than $3\times10^{-6}$. At 256 points, trapezoidal integration up to the crossing gives $0.006693$ compared with $0.006686$ using splines.
+
+**A fixed interval and a common grid.** The integration window in $S$ moves with $t$. To separate this effect from changes in the grid, we repeated the $2+3$ comparison at $T=1.06$, $n=160$, $d=0.07$ with identical $\theta$ nodes. We held the product of target time and `scale` at $10^6$, changing the mapping of the shorter runs relative to the preceding table. Define $S_1(t)=\int_0^1 R(t,u)\,du$ on a fixed interval of earlier times.
+
+| $t$ | `scale` | $R(t,0)$ | $u_\times$ | $S(t)$ | $S_1(t)$ | $\Delta_{\rm mem}(t)$ |
+|---|---:|---:|---:|---:|---:|---:|
+| $10^4$ | 100 | 0.0011130 | 9.817 | 0.0062596 | 0.0008857 | 0.0302070 |
+| $10^5$ | 10 | 0.0008750 | 13.426 | 0.0061899 | 0.0006946 | 0.0284116 |
+| $10^6$ | 1 | 0.0007614 | 16.746 | 0.0062930 | 0.0006036 | 0.0272902 |
+
+Over two decades in $t$, $S$ changes little as $u_\times$ grows, while both $R(t,0)$ and $S_1(t)$ fall. The integral to a moving overlap cutoff cannot establish a nonzero limiting $r_\infty$.
+
+The discrepancy between $\widehat G$ and the observed gap also involves the finite-time deviation from marginality. For the raw measure $M_t$, define
 $$
 A_{k,t}=\beta Q(t)^k+k\int c^{k-1}\,dM_t(c)-ka-m.
 $$
-The finite-time counterpart of (16) is $p(E_W-E(t))=\mu(t)-2\omega-(s-p)(1-\lambda)A_{s,t}$. The code checks it on the raw profiles, then reconstructs the logged energies with the solver's clipping of arguments of $f'$ and $f''$ to $[-1,1]$. The direct effect on the $2+5$ endpoint energy evaluated on this profile is $2.47\times10^{-9}$. This does not estimate accumulated evolution error.
+The finite-time counterpart of (16) is $p(E_W-E(t))=\mu(t)-2\omega-(s-p)(1-\lambda)A_{s,t}$. For $2+5$ at $n=256$, the two terms on the right, divided by $p$, are $-0.00182956$ and $+0.00215833$. Dropping the first term would substantially overestimate the gap. The code checks the identity on the raw profiles, then reconstructs the logged energies with the solver's clipping of arguments of $f'$ and $f''$ to $[-1,1]$. The direct effect on this endpoint energy is $2.47\times10^{-9}$. This does not estimate accumulated evolution error.
 
 At $n=160$ in $2+3$ the last printed energy rises by $2.65\times10^{-6}$ between $8.64\times10^5$ and $10^6$, a numerical defect. The $n=128$ long $2+5$ sweeps also have endpoint artifacts, including $|D|\simeq2.03\times10^{-4}$ at $T=0.96$, $t=10^5$. We use the $10^4$ resolution study for the energy comparison. In $3+4$ at $T=0.835521$, $\lambda=1/2$, the `p34_8355_1e5` run still has $Q(10^5)=0.251875$ and $E(10^5)-E_W=9.42\times10^{-5}$. Positive finite-time overlap alone does not distinguish slow decay from a plateau.
 
@@ -274,4 +302,4 @@ bash run_all.sh --case p25_096_N256_du04
 bash run_all.sh --full
 ```
 
-`--audit` recalculates the scalar checks and the diagnostics from archived data without integration. `--smoke` compiles both integrators and runs short tests. `--short` adds uniform-grid refinement. `--case` regenerates one row of `cases.tsv`. `--full` runs the cited cases and resolution study serially and can take much longer. The archived data, precision conventions and other modes are described in `data/README.md`.
+`--audit` recalculates the scalar checks and the diagnostics from archived data without integration and verifies every table row against `solution.md`. Use `python3 tables.py` to print the rows. `--smoke` compiles both integrators and runs short tests. `--short` adds uniform-grid refinement. `--case` regenerates a run specified in `cases.tsv`. `--full` runs the main tables and resolution study serially and can take much longer. The archived data, precision conventions and other modes are described in `data/README.md`.
