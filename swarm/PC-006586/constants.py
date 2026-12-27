@@ -4,6 +4,8 @@ Every numerical value is traced to an opened source:
 - PDG 2024 masses/widths (Phys. Rev. D 110, 030001) as cited in arXiv:2605.03021, 2509.12133, 1711.03110
 - HFLAV 2024 (arXiv:2411.18639) via arXiv:2605.03021
 - Belle 2022 (arXiv:2211.09833)
+- Belle 2004 (arXiv:hep-ex/0410091, PRL 94, 221805 [2005]) Table I
+- Belle 2003 (arXiv:hep-ex/0307021, PRD 69, 112002 [2004])
 - BaBar 2015 (arXiv:1507.08303)
 - Belle 2012 (arXiv:1207.6244) & BaBar 2010 (arXiv:1012.4158) via arXiv:2605.03021
 - Liu et al. 2012 (arXiv:1208.4535) Tables IV, V, VI, VII, VIII
@@ -215,12 +217,29 @@ EXP = {
     "f_Dst_B0": (0.537, np.hypot(0.031, 0.036)),
     "f_Dstst_BP": (0.191, np.hypot(0.013, 0.019)),
     "f_Dstst_B0": (0.248, np.hypot(0.032, 0.030)),
+    # Hadronic B -> D1/D2* pi reference modes & 90% CL upper limits:
+    # Belle 2004 (arXiv:hep-ex/0410091, PRL 94, 221805 [2005]) Table I:
+    #   B- -> D1^0 pi-, D1^0 -> D^0 pi+ pi- = (1.85 +- 0.29 +- 0.35 +0.0/-0.46) x 10^-4
+    #   B0bar -> D1^+ pi-, D1^+ -> D^+ pi+ pi- = (0.89 +- 0.15 +- 0.17 +0.0/-0.26) x 10^-4
+    "BF_Bm_D1_Dpipi_Belle04": (1.85e-4, np.hypot(0.29e-4, 0.35e-4), np.sqrt(0.29**2 + 0.35**2 + 0.46**2) * 1e-4),
+    "BF_B0b_D1_Dpipi_Belle04": (0.89e-4, np.hypot(0.15e-4, 0.17e-4), np.sqrt(0.15**2 + 0.17**2 + 0.26**2) * 1e-4),
+    "UL90_Bm_D1_Dstpipi_Belle04": 0.06e-4,   # N_sig < 1.2, eps = 2.2%
+    "UL90_B0b_D1_Dstpipi_Belle04": 0.33e-4,  # N_sig < 12.0, eps = 3.4%
+    "UL90_Bm_D2_Dstpipi_Belle04": 0.22e-4,   # N_sig < 4.4, eps = 2.2%
+    "UL90_B0b_D2_Dstpipi_Belle04": 0.24e-4,  # N_sig < 9.0, eps = 3.4%
+    # Belle 2003 (arXiv:hep-ex/0307021, PRD 69, 112002 [2004]):
+    "BF_Bm_D1_Dstpi_Belle03": (6.8e-4, np.sqrt(0.7**2 + 1.3**2 + 0.3**2) * 1e-4),
+    "BF_Bm_D2_Dpi_Belle03": (3.4e-4, np.sqrt(0.3**2 + 0.6**2 + 0.4**2) * 1e-4),
+    "BF_Bm_D2_Dstpi_Belle03": (1.8e-4, np.sqrt(0.3**2 + 0.3**2 + 0.2**2) * 1e-4),
+    # PDG 2024 world averages (PRD 110, 030001 [2024]):
+    "BF_Bm_D1_Dstpi_PDG24": (7.4e-4, 1.0e-4),       # LHCb 20D + Belle 04D
+    "BF_Bm_D2_Dpi_PDG24": (3.56e-4, 0.24e-4),       # LHCb 16AH + BaBar 09AB + Belle 04D
+    "BF_Bm_D2_Dstpi_PDG24": (1.98e-4, 0.30e-4),     # LHCb 20D + Belle 04D
+    "BF_B0b_D2_Dpi_PDG24": (2.38e-4, 0.16e-4),      # LHCb 15Y + Belle 07
+    "R_D2_Dpi_over_Dstpi_PDG24": (1.52, 0.14),      # PDG 2024 Gamma(D pi-)/Gamma(D* pi-)
 }
 
-# Total D1 -> D* pi branching fraction under assumption saturated by D*pi + Dpipi + D*pipi
-# Note: BF(D1 -> D*- pi+) / BF(D1 -> D* pi) = 2/3 by isospin.
-# From Belle 2022 B+ -> D1 (-> D*- pi+) l nu = 0.249(27)% => B+ -> D1 (-> D* pi) l nu = 0.374(41)%
-# and B0 -> D1 (-> D*0bar pi-) l nu = 0.306(57)% => B0 -> D1 (-> D* pi) l nu = 0.459(86)%.
-# Note: Belle 2004 (hep-ex/0410091) measured ratio f_D1 = BF(D10->D*+pi-)/BF(D10->D0pi+pi-) = 2.32 +- 0.54
-# Compare Belle 2022: 0.249/0.105 = 2.37 +- 0.41 (B+) and 0.306/0.102 = 3.00 +- 0.72 (B0)!
-R_BELLE2004_D1 = (2.32, 0.54)
+# Note on D1(2420)0 decay ratio Gamma(D*+ pi-) / Gamma(D0 pi+ pi-):
+#   Belle 2022 semileptonic B+ (arXiv:2211.09833): 0.249/0.105 = 2.37 +- 0.40  (B0: 0.306/0.102 = 3.00 +- 0.73)
+#   Belle 2003/2004 hadronic B- (hep-ex/0307021, 0410091): 6.8/1.85 = 3.68 +1.53/-1.21
+#   (All-charge ratio D*pi / Dpipi with s1=3/2, s2=9/4 gives 2.45 in hadronic vs 1.58 in B+ semileptonic.)

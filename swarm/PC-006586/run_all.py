@@ -196,7 +196,9 @@ def main():
           + ", ".join(f"{k}={v['BF_BP_Deta']*1e4:.2f}+-{v['err_BP_Deta']*1e4:.2f}" for k, v in eta_res['Totals']['by_q0'].items()) + "]")
     print(f"  Part B B+->D*0eta total  = ({eta_res['Totals']['BF_BP_Dsteta_total']*1e4:.2f} +- {eta_res['Totals']['err_BP_Dsteta_total']*1e4:.2f})e-4  [by q0: "
           + ", ".join(f"{k}={v['BF_BP_Dsteta']*1e4:.2f}+-{v['err_BP_Dsteta']*1e4:.2f}" for k, v in eta_res['Totals']['by_q0'].items()) + "]")
-    print(f"  Part A narrow D*0pi+pi-  = ({pipi_res['narrow_BR_predictions']['BF_BP_narrow_Dstpipi_pm_pred']*100:.4f} +- {pipi_res['narrow_BR_predictions']['err_narrow_Dstpipi_pm_pred']*100:.4f})% vs Belle22 (0.070 +- 0.017)%")
+    print(f"  Part A narrow D*0pi+pi-  = ({pipi_res['narrow_BR_predictions']['BF_BP_narrow_Dstpipi_pm_pred']*100:.4f} +- {pipi_res['narrow_BR_predictions']['err_narrow_Dstpipi_pm_pred']*100:.4f})% vs Belle22 (0.070 +- 0.017)%  [Belle04 direct SL bound < {pipi_res['belle2004_upper_limit_comparison']['direct_semileptonic_upper_bounds']['sum_narrow_Belle03_Dstpi_Dpi_central']*100:.4f}%..{pipi_res['belle2004_upper_limit_comparison']['direct_semileptonic_upper_bounds']['sum_narrow_Belle04_03_D0pipi_Dpi_central']*100:.4f}%]")
+    b04v = pipi_res['belle2004_upper_limit_comparison']['variants']['revised_uchpt_fixed_KTp2_PDG']['hadronic_vs_Belle04_1e4']
+    print(f"  Part A vs Belle04 ULs    = D1: {b04v['Bm_D1_via_Belle04_D0pipi']:.3f}/{b04v['Bm_D1_via_Belle03_Dstpi']:.3f} (<0.06), D2*: {b04v['Bm_D2_via_Belle03_Dpi']:.3f} (<0.22) [10^-4]")
     up = pipi_res['updated_isospin_and_gap']
     t1s = up['tightening_1sigma_vs_2605']
     print(f"  Part A updated f_pipi    = {up['f_pipi_updated']:.3f} +- {up['err_f_pipi_updated']:.3f} (B+: {t1s['BP_D']:.2f}x vs 1-sigma 0.433), B0 = {up['f_pipi_B0_updated']:.3f} +- {up['err_f_pipi_B0_updated']:.3f} ({t1s['B0_D']:.2f}x), f_pipi* = {up['f_pipis_updated']:.3f} +- {up['err_f_pipis_updated']:.3f} ({t1s['BP_Dst']:.2f}x)")
