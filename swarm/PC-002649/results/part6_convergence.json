@@ -1,0 +1,198 @@
+{
+  "C1_static_grid": [
+    {
+      "clock_deg": 90.0,
+      "level": "L1_coarse",
+      "grid": "41x41",
+      "n_ang": 45,
+      "n_seed": 41,
+      "ds_str_RE": 0.35,
+      "Phi_M2_kV": 117.876,
+      "Phi_M3_kV": 67.05,
+      "L_act_RE": 17.061,
+      "d_sym_M3_vs_prev_RE": null
+    },
+    {
+      "clock_deg": 90.0,
+      "level": "L2_medium",
+      "grid": "81x81",
+      "n_ang": 90,
+      "n_seed": 81,
+      "ds_str_RE": 0.18,
+      "Phi_M2_kV": 117.9,
+      "Phi_M3_kV": 67.178,
+      "L_act_RE": 17.1,
+      "d_sym_M3_vs_prev_RE": 0.1799
+    },
+    {
+      "clock_deg": 90.0,
+      "level": "L3_baseline",
+      "grid": "101x101",
+      "n_ang": 180,
+      "n_seed": 101,
+      "ds_str_RE": 0.12,
+      "Phi_M2_kV": 117.902,
+      "Phi_M3_kV": 67.324,
+      "L_act_RE": 17.133,
+      "d_sym_M3_vs_prev_RE": 0.1669
+    },
+    {
+      "clock_deg": 90.0,
+      "level": "L4_beyond",
+      "grid": "141x141",
+      "n_ang": 360,
+      "n_seed": 141,
+      "ds_str_RE": 0.06,
+      "Phi_M2_kV": 117.905,
+      "Phi_M3_kV": 67.206,
+      "L_act_RE": 17.102,
+      "d_sym_M3_vs_prev_RE": 0.0959
+    },
+    {
+      "clock_deg": 15.0,
+      "level": "L1_coarse",
+      "grid": "41x41",
+      "n_ang": 45,
+      "n_seed": 41,
+      "ds_str_RE": 0.35,
+      "Phi_M2_kV": 31.151,
+      "Phi_M3_kV": 19.757,
+      "L_act_RE": 12.387,
+      "d_sym_M3_vs_prev_RE": null
+    },
+    {
+      "clock_deg": 15.0,
+      "level": "L2_medium",
+      "grid": "81x81",
+      "n_ang": 90,
+      "n_seed": 81,
+      "ds_str_RE": 0.18,
+      "Phi_M2_kV": 31.246,
+      "Phi_M3_kV": 19.788,
+      "L_act_RE": 13.458,
+      "d_sym_M3_vs_prev_RE": 1.5548
+    },
+    {
+      "clock_deg": 15.0,
+      "level": "L3_baseline",
+      "grid": "101x101",
+      "n_ang": 180,
+      "n_seed": 101,
+      "ds_str_RE": 0.12,
+      "Phi_M2_kV": 31.388,
+      "Phi_M3_kV": 19.799,
+      "L_act_RE": 13.041,
+      "d_sym_M3_vs_prev_RE": 1.3609
+    },
+    {
+      "clock_deg": 15.0,
+      "level": "L4_beyond",
+      "grid": "141x141",
+      "n_ang": 360,
+      "n_seed": 141,
+      "ds_str_RE": 0.06,
+      "Phi_M2_kV": 31.454,
+      "Phi_M3_kV": 19.779,
+      "L_act_RE": 13.454,
+      "d_sym_M3_vs_prev_RE": 1.3367
+    }
+  ],
+  "C2_dynamic_ode": [
+    {
+      "level": "L1_coarse",
+      "d_clk_deg": 10.0,
+      "dt_s": 20.0,
+      "n_s_grid": 120,
+      "psi_dyn_MWb": 98.8498,
+      "ratio_dyn_stat": 0.62752,
+      "hyst_area_kV_deg": 9237.06
+    },
+    {
+      "level": "L2_medium",
+      "d_clk_deg": 5.0,
+      "dt_s": 10.0,
+      "n_s_grid": 180,
+      "psi_dyn_MWb": 99.2184,
+      "ratio_dyn_stat": 0.62999,
+      "hyst_area_kV_deg": 9119.13
+    },
+    {
+      "level": "L3_baseline",
+      "d_clk_deg": 5.0,
+      "dt_s": 5.0,
+      "n_s_grid": 240,
+      "psi_dyn_MWb": 99.2336,
+      "ratio_dyn_stat": 0.63003,
+      "hyst_area_kV_deg": 9164.5
+    },
+    {
+      "level": "L4_beyond",
+      "d_clk_deg": 2.5,
+      "dt_s": 2.5,
+      "n_s_grid": 480,
+      "psi_dyn_MWb": 98.8346,
+      "ratio_dyn_stat": 0.62752,
+      "hyst_area_kV_deg": 9278.4
+    }
+  ],
+  "C3_mhd_separator": [
+    {
+      "level": "L1_coarse",
+      "ds_rk4": 0.26,
+      "n_slices": 13,
+      "levels": [
+        15,
+        7
+      ],
+      "L_sep_RE": 21.591,
+      "max_cell_err_RE": 0.5714,
+      "Phi_sep_static_kV": 51.62,
+      "d_vs_prev_RE": null
+    },
+    {
+      "level": "L2_medium",
+      "ds_rk4": 0.2,
+      "n_slices": 17,
+      "levels": [
+        17,
+        9,
+        7
+      ],
+      "L_sep_RE": 21.082,
+      "max_cell_err_RE": 0.1875,
+      "Phi_sep_static_kV": 49.01,
+      "d_vs_prev_RE": 1.0112
+    },
+    {
+      "level": "L3_baseline",
+      "ds_rk4": 0.16,
+      "n_slices": 21,
+      "levels": [
+        19,
+        9,
+        9,
+        9
+      ],
+      "L_sep_RE": 21.32,
+      "max_cell_err_RE": 0.0469,
+      "Phi_sep_static_kV": 48.54,
+      "d_vs_prev_RE": 1.18
+    },
+    {
+      "level": "L4_beyond",
+      "ds_rk4": 0.1,
+      "n_slices": 29,
+      "levels": [
+        21,
+        11,
+        11,
+        11
+      ],
+      "L_sep_RE": 21.301,
+      "max_cell_err_RE": 0.0216,
+      "Phi_sep_static_kV": 48.39,
+      "d_vs_prev_RE": 0.3777
+    }
+  ],
+  "elapsed_s": 55.06
+}

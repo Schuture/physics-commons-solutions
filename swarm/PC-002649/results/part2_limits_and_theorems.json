@@ -1,0 +1,181 @@
+{
+  "limit1_southward_equator_z_rms_RE": 2.3729072237032017e-16,
+  "limit1_dist_to_mhd_sep_RE": 0.445779168208881,
+  "limit2_zero_cutoff_M3_vs_M2_rel_diff": 0.0,
+  "limit3_huang_liu_eq1_checks": [
+    {
+      "L_over_di": 5.0,
+      "num_ratio": 0.0,
+      "huang_liu_eq1": 0.0,
+      "abs_err": 0.0
+    },
+    {
+      "L_over_di": 9.9,
+      "num_ratio": 0.0,
+      "huang_liu_eq1": 0.0,
+      "abs_err": 0.0
+    },
+    {
+      "L_over_di": 10.0,
+      "num_ratio": 4e-06,
+      "huang_liu_eq1": 4e-06,
+      "abs_err": 1.0426169033832926e-08
+    },
+    {
+      "L_over_di": 15.0,
+      "num_ratio": 0.333339,
+      "huang_liu_eq1": 0.333339,
+      "abs_err": 8.586429195434064e-08
+    },
+    {
+      "L_over_di": 20.0,
+      "num_ratio": 0.500007,
+      "huang_liu_eq1": 0.500007,
+      "abs_err": 5.907305478114466e-08
+    },
+    {
+      "L_over_di": 40.0,
+      "num_ratio": 0.750015,
+      "huang_liu_eq1": 0.750014,
+      "abs_err": 3.5658982511233006e-07
+    },
+    {
+      "L_over_di": 100.0,
+      "num_ratio": 0.900038,
+      "huang_liu_eq1": 0.900036,
+      "abs_err": 2.078706256014584e-06
+    }
+  ],
+  "limit4_theorem3_balanced_opt_checks": [
+    {
+      "Da_T": 0.05,
+      "num_ratio": 0.0,
+      "theorem3_exact": 0.0,
+      "abs_err": 0.0
+    },
+    {
+      "Da_T": 0.08,
+      "num_ratio": 0.0,
+      "theorem3_exact": 0.0,
+      "abs_err": 0.0
+    },
+    {
+      "Da_T": 0.2,
+      "num_ratio": 0.03978,
+      "theorem3_exact": 0.04,
+      "abs_err": 0.00022191358025055313
+    },
+    {
+      "Da_T": 0.5,
+      "num_ratio": 0.19522,
+      "theorem3_exact": 0.196,
+      "abs_err": 0.0007770061546353846
+    },
+    {
+      "Da_T": 0.98,
+      "num_ratio": 0.45752,
+      "theorem3_exact": 0.45918,
+      "abs_err": 0.0016651239868277212
+    },
+    {
+      "Da_T": 1.5,
+      "num_ratio": 0.645,
+      "theorem3_exact": 0.64667,
+      "abs_err": 0.001666975179324015
+    },
+    {
+      "Da_T": 3.0,
+      "num_ratio": 0.82167,
+      "theorem3_exact": 0.82333,
+      "abs_err": 0.0016669751515446807
+    },
+    {
+      "Da_T": 10.0,
+      "num_ratio": 0.94533,
+      "theorem3_exact": 0.947,
+      "abs_err": 0.001666666490124924
+    }
+  ],
+  "limit4b_corollary3b_center_asym_checks": [
+    {
+      "Da_T": 0.05,
+      "num_ratio_center": 0.0,
+      "corollary3b_exact": 0.0,
+      "abs_err": 0.0,
+      "penalty_vs_thm3": 0.0
+    },
+    {
+      "Da_T": 0.08,
+      "num_ratio_center": 0.0,
+      "corollary3b_exact": 0.0,
+      "abs_err": 0.0,
+      "penalty_vs_thm3": 0.0
+    },
+    {
+      "Da_T": 0.2,
+      "num_ratio_center": 0.03978,
+      "corollary3b_exact": 0.04,
+      "abs_err": 0.00022191358025162866,
+      "penalty_vs_thm3": -0.0
+    },
+    {
+      "Da_T": 0.5,
+      "num_ratio_center": 0.19522,
+      "corollary3b_exact": 0.196,
+      "abs_err": 0.0007770061546394924,
+      "penalty_vs_thm3": 0.0
+    },
+    {
+      "Da_T": 0.98,
+      "num_ratio_center": 0.39647,
+      "corollary3b_exact": 0.39759,
+      "abs_err": 0.0011206257190053415,
+      "penalty_vs_thm3": -0.0616
+    },
+    {
+      "Da_T": 1.5,
+      "num_ratio_center": 0.51157,
+      "corollary3b_exact": 0.51289,
+      "abs_err": 0.0013132586155401027,
+      "penalty_vs_thm3": -0.13378
+    },
+    {
+      "Da_T": 3.0,
+      "num_ratio_center": 0.72106,
+      "corollary3b_exact": 0.72272,
+      "abs_err": 0.0016675602852920246,
+      "penalty_vs_thm3": -0.10061
+    },
+    {
+      "Da_T": 10.0,
+      "num_ratio_center": 0.91515,
+      "corollary3b_exact": 0.91682,
+      "abs_err": 0.0016674284500016734,
+      "penalty_vs_thm3": -0.03018
+    }
+  ],
+  "theorem0_unconstrained_zigzag_demo_clk90": [
+    {
+      "max_slope": 0.5,
+      "unconstrained_dp_Phi_kV": 101.62
+    },
+    {
+      "max_slope": 1.0,
+      "unconstrained_dp_Phi_kV": 101.62
+    },
+    {
+      "max_slope": 2.0,
+      "unconstrained_dp_Phi_kV": 194.89
+    },
+    {
+      "max_slope": 4.0,
+      "unconstrained_dp_Phi_kV": 382.14
+    },
+    {
+      "max_slope": 8.0,
+      "unconstrained_dp_Phi_kV": 681.83
+    }
+  ],
+  "theorem0_wellposed_streamline_clk90_kV": 117.9,
+  "elapsed_s": 14.21
+}
