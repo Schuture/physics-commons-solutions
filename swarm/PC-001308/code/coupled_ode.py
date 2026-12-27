@@ -21,8 +21,11 @@ Physical structure (directly motivated by 2D Fadeev PDE trajectories):
     upstream density drops from n_X0 = 2.53 to ~0.95*n_eq = 1.14, and remaining unreconnected
     flux compresses into the closing gap w(x, di) = sqrt(x^2 + (c_di_gap*di)^2 + w_floor^2):
       B_m(x, phi; di) = B_eq * (1 - phi/phi0) * [1 + c_p * softplus(x_col - x) / w(x, di)].
-    Reconnection follows the exact instantaneous identity:
-      dphi/dt = R_eff * B_m * (B_m / sqrt(n_m)),   E_R = (dphi/dt) / B'^2.
+    Reconnection follows the local-to-global coupling law:
+      dphi/dt = R_eff * B_m * (B_m / sqrt(n_m)),   E_R = (dphi/dt) / B'^2,
+    where R_loc = R_fast whenever R_fast is supplied (for Hall-MHD, 10-moment, or resistive
+    runs in Mode A), and falls back to the Sweet-Parker formula c_sp / sqrt(S_lam * vAm)
+    when Lambda <= 0 and R_fast is None (Mode A-SP / Mode B resistive closure).
     Island momentum balance couples global driving, magnetic pileup repulsion, and damping:
       dv/dt = [F_att(x, phi_rem) - L_s * 0.5 * max(0, B_m^2 - B_eq^2) - c_damp * v] / M_eff.
 """
@@ -55,16 +58,16 @@ def softplus(z, s=0.15):
 
 def solve_coupled_ode(
     Lambda,
-    R_fast=0.20,
-    S_lam=None,          # if Lambda <= 0, resistive Sweet-Parker closure
+    R_fast=None,         # prescribed/measured local rate (if None & Lambda<=0: Sweet-Parker closure)
+    S_lam=None,          # Lundquist number S_lambda = lambda*V_A/eta (for resistive delta_tgt and SP rate)
     pert=0.1,
-    # Universal calibrated parameters (6 scalars fit on 3 runs)
-    gamma_id=0.3094,
-    L_s=1.0437,
-    c_p=2.8275,
-    c_di_gap=0.9710,
-    c_damp=0.2870,
-    x_col=2.0406,
+    # Universal calibrated parameters (Mode A: 6 scalars fit on q256_hmhd_L2p5, q512_hmhd_L10, q512_res_S500)
+    gamma_id=0.2867,
+    L_s=0.9993,
+    c_p=3.1757,
+    c_di_gap=0.9716,
+    c_damp=0.2308,
+    x_col=2.0223,
     # Fixed geometric/physical constants
     k_nl=0.28,
     M_eff=1.0,
@@ -105,11 +108,14 @@ def solve_coupled_ode(
         if Lambda <= 0.0:
             S_val = S_lam if S_lam is not None else 1000.0
             del_tgt = 1.0 / math.sqrt(max(1.0, S_val * max(vAm, 0.25)))
-            R_loc = c_sp / math.sqrt(max(10.0, S_val * max(vAm, 0.25)))
+            if R_fast is not None:
+                R_loc = float(R_fast)
+            else:
+                R_loc = c_sp / math.sqrt(max(10.0, S_val * max(vAm, 0.25)))
             f_on = 1.0 / (1.0 + (del_c / 0.22) ** 2)
         else:
             del_tgt = max(0.04, 0.25 * di)
-            R_loc = R_fast
+            R_loc = 0.20 if R_fast is None else float(R_fast)
             f_on = 1.0 / (1.0 + (del_c / max(0.28, 1.5 * di)) ** 2)
 
         R_eff = R_loc * f_on + R_floor * (1.0 - f_on)
