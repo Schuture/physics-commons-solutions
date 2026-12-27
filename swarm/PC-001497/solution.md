@@ -11,15 +11,15 @@ We execute two self-contained, reproducible quantitative studies addressing prio
    - **SCET profile & derivative sensitivity (with $\tilde J^2\tilde S$ truncated strictly to $\mathcal{O}(\alpha_s^{f_{\rm ord}})$):** Relative to matched `Laplace N4LL` (`N0=0`), `SCET N3LL'` (2024 profiles, `fixed_mu`, $\overline{\mathrm{MS}}$, $f_1^{\rm ns}$) differs by **`-3.15%` mean (`3.64%` max, `-0.16%` slope)** in $[0.06,0.15]$ and `-2.17%` in $[0.15,0.33]$ (`-1.12%/-2.04%/-1.04%` vs `Laplace N3LL` without $f_1^{\rm ns}$ at $\tau=0.06/0.10/0.15$); switching `fixed_mu` $\to$ total `cumulant` derivative (`dμ/dτ` retained) adds a **`-4.83%` slope shift** (`+1.19%` mean, `4.76%` max; closure $\Delta\alpha_s=+0.00621, \Omega_1=0.0898$); switching $\overline{\mathrm{MS}}\to R$-gap shifts $\alpha_s$ by **`-0.0049`** (`0.1095 → 0.1046` on ALEPH dijet) and raises $\Omega_1$ by **`+0.24 GeV`**. One-at-a-time profile scans separate **`eH_coupled ∈ [0.5, 2.0]`** (jointly scaling $\mu_H,\mu_J,\mu_S$ as in `2412.15164` Table 2: **`4.06%` max**) from **pure `eH_pure_muH ∈ [0.5, 2.0]`** ($\mu_H$ alone: **`0.04%` max**), followed by `rs` (`1.76%`), `n1` (`1.17%`), `n0` (`0.80%`), `ns` (`0.29%`), `eJ` (`0.22%`), and `t2/ts` (`0.00%` for $\tau\le 0.15$).
    - **Anomalous scaling & exact non-singular caveat:** On multi-energy ALEPH 2004 (91.2, 133, 189, 206 GeV; 34 pts), constant $1/Q$ vs $Q$-only anomalous scaling (`arXiv:2507.18696` Eq. 11, $\gamma = C_A S_1/(4\beta_0)=0.9606$) are statistically indistinguishable ($\chi^2/\text{dof}=0.671$ vs $0.694$, $\Delta\chi^2=+0.75$). *(The single-emission $\tau$-dependent factor in `2507.18696` Eq. 20 holds only for $|\ln\tau|\gg 1$ and turns negative for $\tau\ge 0.119$; we report it in §3.5 solely as an out-of-domain diagnostic.)* Because exact $\mathcal{O}(\alpha_s^{2,3})$ non-singular fixed-order tables (`EVENT2`/`EERAD3`/`CoLoRFulNNLO`) are **not** loaded, all absolute $\alpha_s(m_Z)$ fits on real ALEPH 2004 data ($\sim 0.102\text{–}0.113$) are strictly **differential/ablation diagnostics**, not world-average determinations.
 
-2. **Target B — NP-model degeneracy in fresh Sep 2026 public ALEPH EEC (`PhysicsEEJetEEC`, `points_Sept15th.txt`):**
-   - We download the 167-bin charged-track unfolded ALEPH EEC spectrum at $\sqrt{s}=91.2\text{ GeV}$ (commit `1c78078432ce2884bc83a2046f3ac37b396c516a`, 2026-09-15; SHA256 recorded below) and cross-check our N³LL+NNLO `b`-space engine ([eec_engine.py](file://eec_engine.py), based on `arXiv:2403.04077` and `arXiv:2603.19162`) against the published `5theory_bands_with_evo_omega1g_zstar004.txt` band: at fixed $\alpha_s=0.118$ over $z\in[0.614, 0.9995]$ (51 bins, fitted $N_{\rm ch}=0.19633, f_1=0.4580, f_2=1.0608$), we achieve **`1.57%` rms relative difference (`4.49%` max, `100.0%` inside `[lower, upper]`)**.
-   - Fitting the unfolded data across 6 windows approaching $z\to 1$ demonstrates **severe single-energy degeneracy**: $\rho(\alpha_s, f_1) = -0.845$ to $-0.999$ (`corr_min_eig` down to `1.57e-4` with Fisher condition number **`3.43e+7`** at `z_0.95_0.99999`, and `2.39e-4` / `2.39e+7` at `z_0.80_0.9999`). In the `arXiv:2603.19162` angular window $\chi\in[1.8,3.0]$ ($z\in[0.6136,0.995]$, 34 bins, free $N_{\rm ch}$), `dmw_cs_free` gives $\alpha_s=0.1225\pm 0.0084$ ($g_0=0.011\pm 0.021$), `dmw_cs_g0_0.9` gives $0.1257\pm 0.0070$, `dmw_2p` gives $0.1257\pm 0.0073$, whereas dropping $f_2 b^2$ (`linear_b` and exact single-energy reparameterization `anom_q`) drops $\alpha_s$ by **`-0.0167`** to $0.1090\pm 0.0035$ (`anom_b`: $0.0956\pm 0.0051$; `z_shift_1overQ`: hits upper bound `0.1550`). Pushing to $z\in[0.90,0.9999]$ and $[0.95,0.99999]$ drives `dmw_2p`, `linear_b`, `anom_q`, and `anom_b` onto the lower bound `0.0800`. With $N_{\rm ch}=0.19633$ fixed, the `dmw_2p` vs `linear_b` gap is **`0.0144`** on $\chi\in[1.8,3.0]$ (`0.1234` vs `0.1090`) and **`0.0190`** on $[0.80,0.9999]$ (`0.1287` vs `0.1097`). The 7-point $(\mu_R,\mu_Q)$ envelope on `dmw_2p` ($[0.80,0.9999]$, free $N_{\rm ch}$) spans **`[0.0994, 0.1298]`** (half-width **`0.0152`**, every point $\chi^2/\text{dof}\in[0.071, 0.138]$). **Scope limit:** Single-energy ($91.2\text{ GeV}$) EEC data **cannot** break the Collins–Soper $Q$-evolution degeneracy between $(f_1,f_2)$ and $g_0$; multi-energy data are required.
+2. **Target B — NP-model degeneracy in fresh Sep 2026 public ALEPH back-to-back EEC (`PhysicsEEJetEEC`, `points_Sept15th.txt`):**
+   - We download the 167-bin charged-track unfolded ALEPH EEC spectrum at $\sqrt{s}=91.2\text{ GeV}$ (commit `1c78078432ce2884bc83a2046f3ac37b396c516a`, 2026-09-15; SHA256 recorded below) and cross-check our N³LL+NNLO `b`-space engine ([eec_engine.py](file://eec_engine.py), based on `arXiv:2403.04077` and `arXiv:2603.19162`) pointwise at $z_{\rm low}$ against the published `5theory_bands_with_evo_omega1g_zstar004.txt` continuous-curve band: at fixed $\alpha_s=0.118$ over $z\in[0.614, 0.9995]$ (51 bins, fitted $N_{\rm ch}=0.19633, f_1=0.4580, f_2=1.0606$), we achieve **`1.57%` rms relative difference (`4.50%` max, `100.0%` inside `[lower, upper]`)**.
+   - Comparing the bin-averaged unfolded data against **bin-averaged** theory over each bin $[z_{\rm low}, z_{\rm high}]$ across 6 back-to-back windows ($z$ from $\approx 0.61$ towards $1$) using dense multi-start global optimization demonstrates **severe single-energy degeneracy**: across the dispersive/linear models, $\rho(\alpha_s, f_1) = -0.854$ to $-0.999$ (`corr_min_eig` down to `2.28e-4` with Fisher condition number **`2.41e+7`** at `z_0.80_0.9999`, and `2.98e-4` / `5.47e+6` at `z_0.95_0.99999`). In the `arXiv:2603.19162` angular window $\chi\in[1.8,3.0]$ ($z_{\rm low}\in[0.6136,0.995]$, 34 bins covering $[0.6154,0.9956]$, free $N_{\rm ch}$), `dmw_cs_free` gives $\alpha_s=0.1249\pm 0.0095$ ($f_1=0$ [BND], $g_0=0.010\pm 0.017$), `dmw_cs_g0_0.9` gives $0.1280\pm 0.0076$ ($f_1=0$ [BND]), `dmw_2p` gives $0.1268\pm 0.0080$ ($f_1=0$ [BND]), whereas dropping $f_2 b^2$ (`linear_b` and exact single-energy reparameterization `anom_q`) drops $\alpha_s$ by **`-0.0150`** to $0.1118\pm 0.0037$ (`anom_b`: $0.1124\pm 0.0050$; `z_shift_1overQ`: hits upper bound `0.1550`). Pushing to $z\in[0.90,0.9999]$ and $[0.95,0.99999]$ drives `dmw_2p`, `linear_b`, `anom_q`, and `anom_b` (and `dmw_cs_free` on $[0.95,0.99999]$) onto the lower bound `0.0800`. With $N_{\rm ch}=0.19633$ fixed, the `dmw_2p` vs `linear_b` gap is **`0.0097`** on $\chi\in[1.8,3.0]$ (`0.1193` vs `0.1096`) and **`0.0059`** on $[0.80,0.9999]$ (`0.0902` vs `0.0843`). The 7-point $(\mu_R,\mu_Q)$ envelope on bin-averaged `dmw_2p` ($[0.80,0.9999]$, free $N_{\rm ch}$) spans **`[0.1012, 0.1279]`** (half-width **`0.0134`**, every point $\chi^2/\text{dof}\in[0.089, 0.163]$), while `fin_cap` (`0.97–0.99`: `0.1042–0.1053`) and `bin_avg` vs `z_mid` (`0.1053` vs `0.1054`) shifts are $\le 0.0011$ once global minima are found. **Scope limit:** Single-energy ($91.2\text{ GeV}$) EEC data **cannot** break the Collins–Soper $Q$-evolution degeneracy between $(f_1,f_2)$ and $g_0$; multi-energy data are required. Moreover, all Target B fits probe the **back-to-back** region ($z$ from $\approx 0.61$ towards $1$); the small-opening-angle ($z\to 0$) correlator and groomed thrust named in the problem are not studied.
 
 ---
 
 ## 1. Reproducible Files & Provenance
 
-All code, derived JSON outputs, and small public data files reside in `submission/PC-001497/`:
+All code, derived JSON outputs, and small public data files reside in this submission directory:
 
 | File | Role |
 |---|---|
@@ -27,8 +27,8 @@ All code, derived JSON outputs, and small public data files reside in `submissio
 | `verify_perturbative.py` | 10-part analytical (SymPy/`mpmath`) & numerical verification suite $\to$ `outputs_perturbative_verify.json` |
 | `run_target_a.py` | Target A ablation, 7-pt bands, SCET profile breakdown (separating `eH_coupled` vs `eH_pure_muH`), synthetic closure, ALEPH 2004 fits, convergence tables $\to$ `outputs_target_a.json` |
 | `update_scet_truncated.py` | Fast 2-core updater recomputing SCET entries of `outputs_target_a.json` after explicit $\mathcal{O}(\alpha_s^{f_{\rm ord}})$ truncation of $\tilde J^2 \tilde S$ |
-| `eec_engine.py` | N³LL+NNLO $b$-space EEC engine (`2403.04077`, `2603.19162`), Gauss–Legendre Hankel & `scipy.quad` cross-check, 7 NP models |
-| `run_target_b.py` | Target B cross-check vs `5theory_bands`, 6-window fits (free & fixed $N_{\rm ch}$, $\rho=0, 0.5$), systematics & quadrature convergence $\to$ `outputs_target_b.json` |
+| `eec_engine.py` | N³LL+NNLO $b$-space back-to-back EEC engine (`2403.04077`, `2603.19162`), Gauss–Legendre Hankel & `scipy.quad` cross-check, exact analytical $J_1$ + split-GL bin averaging, 7 NP models |
+| `run_target_b.py` | Target B pointwise cross-check vs `5theory_bands`, bin-averaged 6-window fits (free & fixed $N_{\rm ch}$, $\rho=0, 0.5$, multi-start global optimization), systematics & quadrature/bin-averaging convergence $\to$ `outputs_target_b.json` |
 
 ### Exact Data Sources & SHA256 Hashes
 
@@ -50,13 +50,15 @@ All code, derived JSON outputs, and small public data files reside in `submissio
 
 ### Exact Reproduction Command
 
+Run from this submission directory (scripts also resolve all data/output paths relative to `__file__`):
+
 ```bash
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -u submission/PC-001497/verify_perturbative.py && \
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -u submission/PC-001497/run_target_b.py && \
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -u submission/PC-001497/run_target_a.py
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -u verify_perturbative.py && \
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -u run_target_b.py && \
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -u run_target_a.py
 ```
 
-*(Single-threaded, 1 CPU core. Runtimes: `verify_perturbative.py` ~3 s, `run_target_b.py` ~6 min, `run_target_a.py` ~93 min full from scratch; or `update_scet_truncated.py` ~22 min on 2 cores to refresh only the SCET entries of `outputs_target_a.json`.)*
+*(Single-threaded, 1 CPU core. Runtimes: `verify_perturbative.py` ~10 s, `run_target_b.py` ~19 min with dense multi-start global optimization and profile-$\chi^2$ scans, `run_target_a.py` ~93 min full from scratch; or `update_scet_truncated.py` ~22 min on 2 cores to refresh only the SCET entries of `outputs_target_a.json`.)*
 
 ---
 
@@ -218,49 +220,59 @@ Truth: `Laplace N4LL (N_0=0) add+f1_ns + shift(Omega_1=0.4000 GeV)` at $\alpha_s
 
 ---
 
-## 4. Target B — Public Sep 2026 ALEPH EEC Degeneracy (`outputs_target_b.json`)
+## 4. Target B — Public Sep 2026 ALEPH Back-to-Back EEC Degeneracy (`outputs_target_b.json`)
+
+All Target B fits probe the **back-to-back** region ($z = (1-\cos\theta)/2$ from $\approx 0.61$ towards $1$); the small-opening-angle ($z \to 0$) correlator is not studied.
 
 ### 4.1 Normalization & Cross-Check Against `5theory_bands_with_evo_omega1g_zstar004.txt`
 
-`points_Sept15th.txt` reports the **charged-track** EEC (`arXiv:2511.00149`), with bin-width-weighted integral over bins 17–183 of **`0.17413`** (vs bin-width-weighted `5theory_bands` **`0.17438`**; trapezoidal `0.17564`). Pinning $\alpha_s(m_Z)=0.118$ over $z\in[0.614, 0.9995]$ (51 bins) and fitting $(N_{\rm ch}, f_1, f_2)$ yields $N_{\rm ch}=0.19633$, $f_1=0.4580\text{ GeV}$, $f_2=1.0608\text{ GeV}^2$: **`1.57%` rms relative difference (`4.49%` max, `100.0%` inside `[lower, upper]`)**. Using `arXiv:2603.19162` Table 2 parameters $(\alpha_s=0.1192, f_1=1.0, f_2=0.5, g_0=0.9)$ with fitted $N_{\rm ch}=0.19566$ gives `8.10%` rms (`17.6%` inside band).
+`points_Sept15th.txt` reports the **charged-track** EEC (`arXiv:2511.00149`), with each data entry giving the normalized **bin average** over $[z_{\rm low}, z_{\rm high}]$ (per `PhysicsEEJetEEC_data_README.md`, $z_{\rm low}$ is the lower bin edge, not the bin center), and a bin-width-weighted integral over bins 17–183 of **`0.17413`** (vs bin-width-weighted `5theory_bands` **`0.17438`**; trapezoidal `0.17564`). Because `5theory_bands_with_evo_omega1g_zstar004.txt` is tabulated as a continuous curve pointwise at $z_{\rm low}$, the theory-vs-theory cross-check compares our continuous N³LL+NNLO curve pointwise at $z_{\rm low}$: pinning $\alpha_s(m_Z)=0.118$ over $z\in[0.614, 0.9995]$ (51 bins) and fitting $(N_{\rm ch}, f_1, f_2)$ yields $N_{\rm ch}=0.19633$, $f_1=0.4580\text{ GeV}$, $f_2=1.0606\text{ GeV}^2$: **`1.57%` rms relative difference (`4.50%` max, `100.0%` inside `[lower, upper]`)**. Using `arXiv:2603.19162` Table 2 parameters $(\alpha_s=0.1192, f_1=1.0, f_2=0.5, g_0=0.9)$ with fitted $N_{\rm ch}=0.19566$ gives `8.10%` rms (`17.6%` inside band). Directly comparing these fixed-$\alpha_s=0.118$ (`5theory`-matched) parameters against `points_Sept15th.txt` over $\chi\in[1.8,3.0]$ (34 bins) quantifies the bin-averaging correction: pointwise evaluation at $z_{\rm low}$ has a **`-7.01%` mean bias (`7.11%` rms, $\chi^2/34=10.276$)**, whereas bin-averaging over $[z_{\rm low}, z_{\rm high}]$ reduces this to **`-0.40%` mean (`1.10%` rms, $\chi^2/34=0.142$)**.
 
-Representative points (`5theory_bands` vs our N³LL+NNLO curve):
+Representative points (`5theory_bands` and our N³LL+NNLO curve pointwise at $z_{\rm low}$, alongside our bin-averaged N³LL+NNLO prediction over $[z_{\rm low}, z_{\rm high}]$ for direct comparison with the bin-averaged data):
 
-| $z_{\rm low}$ | Data | `5theory` central `[lo, hi]` | Our N³LL+NNLO | Inside |
-|---|---|---|---|---|
-| `0.61542` | `0.0337` | `0.0323 [0.0311, 0.0334]` | `0.0316` | Yes |
-| `0.84652` | `0.0834` | `0.0774 [0.0746, 0.0800]` | `0.0774` | Yes |
-| `0.95868` | `0.4030` | `0.3737 [0.3624, 0.3838]` | `0.3711` | Yes |
-| `0.98554` | `1.2952` | `1.1716 [1.1343, 1.2069]` | `1.1900` | Yes |
-| `0.99494` | `3.2726` | `3.1319 [3.0041, 3.2318]` | `3.1859` | Yes |
-| `0.99895` | `7.5808` | `8.9231 [8.2429, 9.3283]` | `8.7223` | Yes |
-| `0.99952` | `9.3012` | `10.6810 [8.9433, 12.4358]` | `11.4529` | Yes |
-| `0.99981` | `10.5756` | `9.5731 [6.4358, 14.5343]` | `13.5014` | Yes |
+| Bin $[z_{\rm low}, z_{\rm high}]$ | Data (bin avg) | `5theory` ($z_{\rm low}$) `[lo, hi]` | Our N³LL+NNLO ($z_{\rm low}$) | Our N³LL+NNLO (bin avg) | Inside |
+|---|---|---|---|---|---|
+| `[0.61542, 0.66271]` | `0.0337` | `0.0323 [0.0311, 0.0334]` | `0.0316` | `0.0331` | Yes |
+| `[0.84652, 0.86539]` | `0.0834` | `0.0774 [0.0746, 0.0800]` | `0.0774` | `0.0834` | Yes |
+| `[0.95868, 0.96376]` | `0.4030` | `0.3737 [0.3624, 0.3838]` | `0.3711` | `0.4005` | Yes |
+| `[0.98554, 0.98732]` | `1.2952` | `1.1716 [1.1343, 1.2069]` | `1.1900` | `1.2721` | Yes |
+| `[0.99494, 0.99556]` | `3.2726` | `3.1319 [3.0041, 3.2318]` | `3.1860` | `3.3591` | Yes |
+| `[0.99895, 0.99908]` | `7.5808` | `8.9231 [8.2429, 9.3283]` | `8.7225` | `8.9688` | Yes |
+| `[0.99952, 0.99958]` | `9.3012` | `10.6810 [8.9433, 12.4358]` | `11.4534` | `11.6377` | Yes |
+| `[0.99981, 0.99983]` | `10.5756` | `9.5731 [6.4358, 14.5343]` | `13.5023` | `13.5998` | Yes |
 
-### 4.2 Window Scan Approaching $z\to 1$ (Free $N_{\rm ch}$, $\rho=0$, Bounds $\alpha_s\in[0.080, 0.155]$)
+### 4.2 Bin-Averaged Window Scan Approaching $z\to 1$ (Free $N_{\rm ch}$, $\rho=0$, Bounds $\alpha_s\in[0.080, 0.155]$)
 
-*(Every `anom_q` fit matches `linear_b` identically in $(\alpha_s, N_{\rm ch}, \chi^2/\text{dof})$, confirming global multi-start convergence since `anom_q` is an exact single-energy reparameterization of `linear_b`. `[BND]` marks a parameter within `2e-4` of its box bound.)*
+All fits to `points_Sept15th.txt` compare each data point against the **bin-averaged** theory $\frac{1}{z_{\rm high}-z_{\rm low}}\int_{z_{\rm low}}^{z_{\rm high}} \mathrm{EEC}(z)\,dz$, computed via the exact analytical $J_1$ bin average of the $b$-space Bessel kernel plus split-interval 16-point Gauss–Legendre quadrature of the finite remainder (agreement vs direct 32-point split-GL: `3.06e-14`), using dense multi-start global optimization (and deterministic `differential_evolution` seeding for `z_shift_1overQ`). *(Every `anom_q` fit matches `linear_b` identically in $(\alpha_s, N_{\rm ch}, \chi^2/\text{dof})$, confirming global convergence since `anom_q` is an exact single-energy reparameterization of `linear_b`. `[BND]` marks a parameter within `2e-4` of its box bound; when a parameter sits on a bound, e.g. $f_1=0$, Gauss–Newton errors are evaluated with one-sided interior derivatives at the boundary point.)*
 
 | Model | $\chi\in[1.8,3.0]$ (`34` bins) | $[0.65, 0.999]$ (`45`) | $[0.80, 0.999]$ (`41`) | $[0.80, 0.9999]$ (`58`) | $[0.90, 0.9999]$ (`52`) | $[0.95, 0.99999]$ (`65`) |
 |---|---|---|---|---|---|---|
-| `dmw_cs_free` | `0.1225±0.0084`, $g_0=.011$, $\rho=-.845$, `eig=1.2e-3`, $\chi^2/d=.010$ | `0.1225±0.0072`, $\rho=-.995$, `.010` | `0.1262±0.0158`, $\rho=-.999$, `.008` | `0.1272±0.0136` [BND], $\rho=-.999$, `eig=2.4e-4`, `.038` | `0.0851±0.0177`, $\rho=-.998$, `.026` | `0.1278±0.0159` [BND], $\rho=-.998$, `eig=1.6e-4`, `.047` |
-| `dmw_cs_g0_0.9` | `0.1257±0.0070`, $\rho=-.980$, `eig=2.0e-3`, `.016` | `0.1182±0.0059`, $\rho=-.993$, `.071` | `0.1125±0.0100`, $\rho=-.997$, `.069` | `0.1007±0.0071`, $\rho=-.994$, `.133` | `0.0843±0.0049`, $\rho=-.992$, `.051` | `0.0847±0.0065`, $\rho=-.995$, `.069` |
-| `dmw_2p` | `0.1257±0.0073`, $\rho=-.977$, `eig=1.9e-3`, `.016` | `0.1209±0.0064`, $\rho=-.995$, `.047` | `0.1188±0.0126`, $\rho=-.998$, `.051` | `0.1045±0.0083`, $\rho=-.996$, `.121` | `0.0800±0.0114` [BND], `.038` | `0.0800±0.0168` [BND], `.054` |
-| `linear_b` | `0.1090±0.0035`, $\rho=-.901$, `eig=5.6e-3`, `.142` | `0.1011±0.0035`, $\rho=-.971$, `.431` | `0.0914±0.0042`, $\rho=-.977$, `.252` | `0.0868±0.0028`, $\rho=-.980$, `.227` | `0.0800±0.0037` [BND], `.038` | `0.0800±0.0043` [BND], `.054` |
-| `anom_q` | `0.1090±0.0035`, $\rho=-.868$, `.142` | `0.1011±0.0035`, `.431` | `0.0914±0.0042`, `.252` | `0.0868±0.0028`, `.227` | `0.0800±0.0037` [BND], `.038` | `0.0800±0.0044` [BND], `.054` |
-| `anom_b` | `0.0956±0.0051`, $\rho=-.950$, `.407` | `0.0800` [BND], `1.119` | `0.0800` [BND], `1.063` | `0.0800` [BND], `1.891` | `0.0800` [BND], `1.828` | `0.0800` [BND], `1.055` |
-| `anom_b_f2` | `0.1250±0.0096` [BND], `.016` | `0.1274±0.0068` [BND], `.069` | `0.1275±0.0070` [BND], `.058` | `0.1274±0.0044` [BND], `.157` | `0.1278±0.0051` [BND], `.145` | `0.1287±0.0058` [BND], `.108` |
-| `z_shift_1overQ` | `0.1550±0.0026` [BND], `.079` | `0.1394±0.0005`, `1.978` | `0.1397±0.0005`, `1.835` | `0.1455±0.0001`, `8.891` | `0.1456±0.0001`, `7.224` | `0.1457±0.0001`, `3.871` |
+| `dmw_cs_free` | `0.1249±0.0095` [BND], $g_0=.010$, $\rho=-.854$, `eig=8.9e-4`, $\chi^2/d=.016$ | `0.1254±0.0075` [BND], $\rho=-.996$, `.013` | `0.1254±0.0159` [BND], $\rho=-.999$, `.011` | `0.1255±0.0138` [BND], $\rho=-.999$, `eig=2.3e-4`, `.038` | `0.0833±0.0172`, $\rho=-.997$, `.028` | `0.0800±0.0209` [BND], $\rho=-.997$, `eig=3.0e-4`, `.045` |
+| `dmw_cs_g0_0.9` | `0.1280±0.0076` [BND], $\rho=-.984$, `eig=1.6e-3`, `.032` | `0.1235±0.0066`, $\rho=-.995$, `.095` | `0.1146±0.0109`, $\rho=-.998$, `.088` | `0.1006±0.0073`, $\rho=-.995$, `.159` | `0.0820±0.0048`, $\rho=-.992$, `.051` | `0.0823±0.0062`, $\rho=-.995$, `.069` |
+| `dmw_2p` | `0.1268±0.0080` [BND], $\rho=-.978$, `eig=1.4e-3`, `.038` | `0.1258±0.0073` [BND], $\rho=-.996$, `.056` | `0.1258±0.0163` [BND], $\rho=-.999$, `.060` | `0.1053±0.0088`, $\rho=-.997$, `.144` | `0.0800±0.0113` [BND], `.043` | `0.0800±0.0166` [BND], `.059` |
+| `linear_b` | `0.1118±0.0037`, $\rho=-.902$, `eig=4.4e-3`, `.197` | `0.1016±0.0037`, $\rho=-.974$, `.566` | `0.0901±0.0042`, $\rho=-.976$, `.304` | `0.0852±0.0027`, $\rho=-.979$, `.269` | `0.0800±0.0036` [BND], `.050` | `0.0800±0.0042` [BND], `.065` |
+| `anom_q` | `0.1118±0.0037`, $\rho=-.885$, `.197` | `0.1016±0.0037`, `.566` | `0.0901±0.0042`, `.304` | `0.0852±0.0027`, `.269` | `0.0800±0.0036` [BND], `.050` | `0.0800±0.0042` [BND], `.065` |
+| `anom_b` | `0.1124±0.0050`, $\rho=-.936$, `.331` | `0.1237±0.0013`, `1.111` | `0.0800` [BND], `1.143` | `0.0800` [BND], `2.047` | `0.0800` [BND], `1.992` | `0.0800` [BND], `1.143` |
+| `anom_b_f2` | `0.1268±0.0095` [BND], `.038` | `0.1258±0.0067` [BND], `.056` | `0.1258±0.0068` [BND], `.060` | `0.1257±0.0044` [BND], `.160` | `0.1260±0.0053` [BND], `.164` | `0.1269±0.0060` [BND], `.122` |
+| `z_shift_1overQ` | `0.1550±0.0009` [BND], `.179` | `0.1258±0.0008`, `1.179` | `0.1259±0.0008`, `1.244` | `0.1291±0.0004`, `2.932` | `0.1296±0.0004`, `2.754` | `0.1302±0.0003`, `2.204` |
 
-*(Fixed $N_{\rm ch}=0.19633$ cross-check: on $\chi\in[1.8,3.0]$, `dmw_cs_free` gives `0.1239±0.0050` ($\rho_{.5}:0.1230, \chi^2/d=0.012$), `dmw_cs_g0_0.9` gives `0.1220±0.0042` (`0.1205`), `dmw_2p` gives `0.1234±0.0044` (`0.1217`), vs `linear_b`/`anom_q` `0.1090±0.0043` (`0.1096, 2.082`), `anom_b` `0.1284±0.0006` (`3.204`), `z_shift` `0.1348±0.0003` (`6.617`). On $[0.80,0.9999]$, `dmw_2p` gives `0.1287±0.0033` (`0.361`) vs `linear_b`/`anom_q` `0.1097±0.0020` (`1.796`; $\rho=0.5$ slides to `0.1308, 1.994`). Full $5\times 5$ covariance/correlation matrices are saved in `outputs_target_b.json`.)*
+*(Bin-averaged fixed $N_{\rm ch}=0.19633$ cross-check: on $\chi\in[1.8,3.0]$, `dmw_cs_free` gives `0.1220±0.0055` [BND] ($\rho_{.5}:0.1207, \chi^2/d=0.027$), `dmw_cs_g0_0.9` gives `0.1173±0.0045` (`0.1160`, `0.173`), `dmw_2p` gives `0.1193±0.0047` (`0.1177`, `0.131`), vs `linear_b`/`anom_q` `0.1096±0.0040` (`0.1102`, `0.591`), `anom_b` `0.1230±0.0007` (`0.973`), `anom_b_f2` `0.1221±0.0080` [BND] (`0.142`), `z_shift` `0.1230±0.0004` (`0.792`). On $[0.80,0.9999]$, `dmw_cs_free` gives `0.0910±0.0041` (`0.0968`, `0.205`), `dmw_2p` gives `0.0902±0.0040` (`0.0961`, `0.222`) vs `linear_b`/`anom_q` `0.0843±0.0020` (`0.0866`, `0.269`). Note that bin averaging removes the $\sim 6\%$ lower-bin-edge normalization bias and substantially improves fixed-$N_{\rm ch}$ $\chi^2/\text{dof}$. Full covariance/correlation matrices are saved in `outputs_target_b.json`.)*
 
-### 4.3 Target B Theory Systematics (`dmw_2p`, $z\in[0.80, 0.9999]$, free $N_{\rm ch}$)
+- **Exact 1D profile-likelihood $\Delta\chi^2 = 1$ intervals (free $N_{\rm ch}$, bin-averaged):** Because $f_1 \ge 0$ is a one-sided bound (active at $f_1=0$ on $\chi\in[1.8,3.0]$) and $\chi^2(\alpha_s)$ is mildly bimodal on $[0.80,0.9999]$, exact profile intervals complement the local symmetric Gauss–Newton errors:
+  - On $\chi\in[1.8, 3.0]$: `dmw_2p` spans **`[0.1228, 0.1283]`** (`+0.0015 / -0.0040`, vs GN `±0.0080`), `dmw_cs_g0_0.9` spans **`[0.1238, 0.1293]`** (`+0.0013 / -0.0042`), and `linear_b` spans **`[0.1081, 0.1156]`** (`+0.0038 / -0.0037`, matching GN `±0.0037`).
+  - On $[0.80, 0.9999]$: `dmw_2p` spans **`[0.0959, 0.1259]`** (`+0.0206 / -0.0094`, reflecting the secondary $f_1=0$ local minimum at `0.1257` lying only $\Delta\chi^2 = 0.854 < 1$ above the global minimum `0.1053`), `dmw_cs_g0_0.9` spans **`[0.0931, 0.1093]`** (`+0.0086 / -0.0075`), and `linear_b` spans **`[0.0825, 0.0879]`** (`±0.0027`).
 
-- **7-point $(\mu_R, \mu_Q)$ scale envelope:** `(1,1)=0.1045 (0.121)`, `(0.5,1)=0.1008 (0.122)`, `(2,1)=0.1298 (0.103, f1=0 BND)`, `(1,0.5)=0.1022 (0.071)`, `(1,2)=0.1259 (0.138, f1=0 BND)`, `(0.5,0.5)=0.0994 (0.073)`, `(2,2)=0.1284 (0.113, f1=0 BND)` $\implies$ envelope **`[0.0994, 0.1298]`** (half-width **`0.0152`**).
-- **`b_max / b_0`:** `0.5 → 0.0978 (0.239)`, `1.0 → 0.1045 (0.121)`, `2.0 → 0.1010 (0.123)`.
-- **Finite remainder (`fin_cap`):** omitted (`None`) $\chi^2/\text{dof}=13.647$ (essential!); `0.97 → 0.1272 (0.176)`, `0.98 → 0.1045 (0.121)`, `0.99 → 0.1271 (0.160)` (sliding along the degenerate valley).
-- **Order progression:** NLL `0.1069 (0.927)` $\to$ NNLL `0.1333 (0.066)` $\to$ N³LL `0.1045 (0.121)`.
-- **Bin position (`z_low` vs `z_mid`):** `0.1045 (0.121)` vs `0.1257 (0.159)`.
+### 4.3 Target B Theory Systematics (`dmw_2p`, $z\in[0.80, 0.9999]$, free $N_{\rm ch}$, bin-averaged & multi-start)
+
+All systematics fits use dense multi-start global optimization with consistent bounds ($\alpha_s\in[0.080, 0.155], N_{\rm ch}\in[0.12, 0.28], f_1\in[0, 4], f_2\in[-0.5, 4]$) and were independently verified against global `differential_evolution`:
+
+- **7-point $(\mu_R, \mu_Q)$ scale envelope:** `(1,1)=0.1053 (0.144)`, `(0.5,1)=0.1012 (0.146)`, `(2,1)=0.1279 (0.118, f1=0 BND)`, `(1,0.5)=0.1049 (0.089)`, `(1,2)=0.1242 (0.163, f1=0 BND)`, `(0.5,0.5)=0.1013 (0.092)`, `(2,2)=0.1266 (0.144, f1=0 BND)` $\implies$ envelope **`[0.1012, 0.1279]`** (half-width **`0.0134`**).
+- **`b_max / b_0`:** `0.5 → 0.0961 (0.282)`, `1.0 → 0.1053 (0.144)`, `2.0 → 0.1011 (0.146)`.
+- **Finite remainder (`fin_cap`):** omitted (`None`) `0.0897` ($\chi^2/\text{dof}=11.360$, $f_1=4.0$ [BND] — essential!); `0.97 → 0.1042 (0.165)`, `0.98 → 0.1053 (0.144)`, `0.99 → 0.1045 (0.144)` (total spread `0.0011` across `0.97–0.99`).
+- **Order progression:** NLL `0.1006 (0.932)` $\to$ NNLL `0.1312 (0.094, f1=0 BND)` $\to$ N³LL `0.1053 (0.144)`.
+- **Bin evaluation (`bin_avg` vs `z_mid` vs `z_low`):** `bin_avg = 0.1053` ($N_{\rm ch}=0.1926, \chi^2/\text{dof}=0.144$), `z_mid = 0.1054` ($N_{\rm ch}=0.1929, \chi^2/\text{dof}=0.144$), `z_low = 0.1045` ($N_{\rm ch}=0.2049, \chi^2/\text{dof}=0.121$). Bin averaging and bin midpoints agree to `0.0001` in $\alpha_s$, whereas evaluating at `z_low` biases $N_{\rm ch}$ upward by `+6.4%` (`0.1926 → 0.2049`) to absorb the steeply rising bin profile.
+- **Bin-selection (`z_mid` vs `z_low` window mask) & $\chi\in[1.8,3.0]$ cross-check:** Selecting window bins by `z_mid ∈ [z_lo, z_hi]` instead of `z_low ∈ [z_lo, z_hi]` shifts bin-averaged `dmw_2p` by $\le 0.0003$ (`0.1265` on 33 bins of $\chi\in[1.8,3.0]$; identical `0.1053` on $[0.80,0.9999]$) and `linear_b` by $\le 0.0013$ (`0.1118` on $\chi\in[1.8,3.0]$; `0.0852` on $[0.80,0.9999]$). Repeating the `dmw_2p` systematics on $\chi\in[1.8,3.0]$ yields a 7-pt $(\mu_R,\mu_Q)$ envelope `[0.1149, 0.1277]` (half-width `0.0064`), `fin_cap` (`0.97/0.98/0.99`: `0.1268 / 0.1268 / 0.1265`), and `bin_avg = 0.1268` vs `z_mid = 0.1269` ($N_{\rm ch}=0.1838$) vs `z_low = 0.1257` ($N_{\rm ch}=0.1940$).
+- *(Pointwise `z_low` multi-start verification, correcting earlier single-start secondary local minima: `z_mid` gives `0.1054` ($\chi^2/\text{dof}=0.144$, vs suboptimal `0.1257` at `0.159`), `fin_cap = 0.97` gives `0.1037` (`0.139`, vs `0.1272` at `0.176`), and `fin_cap = 0.99` gives `0.1040` (`0.120`, vs `0.1271` at `0.160`); `fin_cap = None` gives `0.0936` (`12.525`). Thus the `fin_cap` and `z_mid` shifts are small ($\le 0.0011$) rather than $\sim 0.022$.)*
 
 ---
 
@@ -281,6 +293,8 @@ Representative points (`5theory_bands` vs our N³LL+NNLO curve):
 | | **`(20, 24, 32)` [default]** | **`1.22e-13`** |
 | | `(25, 36, 48)` [+1 refinement] | `1.81e-13` |
 | | `(30, 48, 64)` | `1.19e-13` |
+| **EEC bin averaging** vs `split_GL(32)` ($z\in[0.614, 0.99999]$) | `split_GL(4 / 8 / 16 / 32)` | `3.27e-12 / 7.96e-15 / 4.00e-15 / 0.00e+00` |
+| | **`exact J_1 + split_GL(16)` [default]** | **`3.06e-14`** |
 
 ---
 
@@ -291,8 +305,9 @@ Representative points (`5theory_bands` vs our N³LL+NNLO curve):
   - SCET uses $c_3^H = 0$ (constant cancels in normalized differential ratios up to permille normalization).
   - EEC uses $N_{FV} = 0$ (tiny axial-singlet term in $H_3$), `fin_cap = 0.98` (scanned over `None, 0.97, 0.98, 0.99`), $Q_0=1.0\text{ GeV}$, and $\mu_{\rm np}=1.5\text{ GeV}$.
   - Both HEPData ALEPH 2004 Tables 54–61 and `points_Sept15th.txt` lack published bin-to-bin covariance matrices; sensitivity is tested with $\rho=0$ and adjacent-bin $\rho=0.5$.
+  - Target B covers only the **back-to-back** EEC region ($z$ from $\approx 0.61$ towards $1$); the **small-opening-angle** ($z\to 0$) EEC and groomed thrust named in the problem statement are not studied.
 - **`weakest_step`:** Omission of exact $\mathcal{O}(\alpha_s^{2,3})$ non-singular fixed-order thrust tables prevents extracting PDG-comparable absolute $\alpha_s(m_Z)$ values on ALEPH 2004 (particularly in $[0.15, 0.33]$), and the absence of multi-energy EEC tables prevents breaking the Collins–Soper $(f_1, f_2, g_0)$ degeneracy in Target B.
-- **`still_open`:** (1) Repeating the controlled ablation with exact EERAD3/CoLoRFulNNLO $\mathcal{O}(\alpha_s^{2,3})$ non-singular tables and full unbinned ALEPH thrust covariance matrices (`arXiv:2510.22038`); (2) direct code-level comparison with `arXiv:2502.01570`'s internal implementation of $C_1$ and $N_0$-shifted matching (and resolving the uniform `1.0254/1.0190/1.0178` Table 1 offset vs `2603.06091`); (3) multi-energy global EEC fits combining `points_Sept15th.txt` (with published covariance matrix) across PETRA/PEP/TRISTAN/LEP/SLD to jointly break $(f_1, f_2, g_0)$ and test `arXiv:2604.11967`/`2507.18696` anomalous scaling.
+- **`still_open`:** (1) Repeating the controlled ablation with exact EERAD3/CoLoRFulNNLO $\mathcal{O}(\alpha_s^{2,3})$ non-singular tables and full unbinned ALEPH thrust covariance matrices (`arXiv:2510.22038`); (2) direct code-level comparison with `arXiv:2502.01570`'s internal implementation of $C_1$ and $N_0$-shifted matching (and resolving the uniform `1.0254/1.0190/1.0178` Table 1 offset vs `2603.06091`); (3) multi-energy global back-to-back EEC fits combining `points_Sept15th.txt` (with published covariance matrix) across PETRA/PEP/TRISTAN/LEP/SLD to jointly break $(f_1, f_2, g_0)$ and test `arXiv:2604.11967`/`2507.18696` anomalous scaling, as well as dedicated studies of the small-opening-angle ($z\to 0$) correlator and groomed thrust.
 
 ---
 

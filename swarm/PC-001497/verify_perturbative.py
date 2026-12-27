@@ -13,12 +13,14 @@ perturbative thrust ingredients used in PC-001497 Target A:
 """
 import json
 import math
+import os
 import sys
 import mpmath as mp
 import numpy as np
 import sympy as sp
 
-sys.path.insert(0, "submission/PC-001497")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, BASE_DIR)
 import thrust_engine as te
 
 mp.mp.dps = 50
@@ -318,6 +320,7 @@ for ord_i in [1, 2, 3, 4]:
     print(f"  order={ord_i}: |g(muR=2)-g|={[f'{x:.2e}' for x in eR]} | |g(muL=2)-g|={[f'{x:.2e}' for x in eL]}")
 out["g_exponent_scale_scaling"] = scale_chk
 
-with open("submission/PC-001497/outputs_perturbative_verify.json", "w") as f:
+out_path = os.path.join(BASE_DIR, "outputs_perturbative_verify.json")
+with open(out_path, "w") as f:
     json.dump(out, f, indent=2)
-print("\nALL CHECKS PASSED. Saved submission/PC-001497/outputs_perturbative_verify.json")
+print(f"\nALL CHECKS PASSED. Saved {out_path}")

@@ -22,12 +22,14 @@ via zero vs NLP-constrained sensitivity models only.
 import csv
 import json
 import math
+import os
 import sys
 import time
 import numpy as np
 from scipy import optimize
 
-sys.path.insert(0, "submission/PC-001497")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, BASE_DIR)
 import thrust_engine as te
 
 Q_MZ = 91.1876
@@ -496,10 +498,10 @@ def main():
         print(f"  {key_lbl:12s} [{lo:5.3f}, {hi:5.3f}]: lo mean={plo.mean():+6.2f}%, hi mean={phi.mean():+6.2f}%, max|d|={prof_breakdown[key_lbl]['max_abs_pct']:5.2f}%")
 
     # 5. Load real ALEPH 2004 Thrust tables (91.2, 133, 189, 206 GeV)
-    a91 = load_aleph_table("submission/PC-001497/data/aleph2004_thrust_91.2GeV_t54.csv", is_thrust=True)
-    a133 = load_aleph_table("submission/PC-001497/data/aleph2004_thrust_133GeV_t55.csv", is_thrust=False)
-    a189 = load_aleph_table("submission/PC-001497/data/aleph2004_thrust_189GeV_t59.csv", is_thrust=False)
-    a206 = load_aleph_table("submission/PC-001497/data/aleph2004_thrust_206GeV_t61.csv", is_thrust=False)
+    a91 = load_aleph_table(os.path.join(BASE_DIR, "data", "aleph2004_thrust_91.2GeV_t54.csv"), is_thrust=True)
+    a133 = load_aleph_table(os.path.join(BASE_DIR, "data", "aleph2004_thrust_133GeV_t55.csv"), is_thrust=False)
+    a189 = load_aleph_table(os.path.join(BASE_DIR, "data", "aleph2004_thrust_189GeV_t59.csv"), is_thrust=False)
+    a206 = load_aleph_table(os.path.join(BASE_DIR, "data", "aleph2004_thrust_206GeV_t61.csv"), is_thrust=False)
 
     # Synthetic closure dataset generated from Truth = Laplace N^4LL (N0=0, add+f1_ns) + shift(Omega_1=0.40 GeV) at alpha_s=0.1180
     truth_fn = lambda t: te.convolve_np(t, lambda tp: matched_cum_and_diff(tp, 0.1180, space="laplace", order=4, matching="additive"), model="shift", params=(0.40,), Q=Q_MZ)
@@ -702,9 +704,10 @@ def main():
     out["convergence"] = {"hankel": conv_hankel, "talbot": conv_talbot, "finite_diff": conv_fd, "np_grid": conv_np}
     out["elapsed_sec"] = time.time() - t0
 
-    with open("submission/PC-001497/outputs_target_a.json", "w") as f:
+    out_path = os.path.join(BASE_DIR, "outputs_target_a.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print(f"\nDONE in {out['elapsed_sec']:.1f}s. Saved submission/PC-001497/outputs_target_a.json")
+    print(f"\nDONE in {out['elapsed_sec']:.1f}s. Saved {out_path}")
 
 
 if __name__ == "__main__":

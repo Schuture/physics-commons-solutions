@@ -317,11 +317,8 @@ def eec_hard_factor(a_s, mu_R, mu_Q, Q, order=3, nf=5):
     return res
 
 
-def eec_fin_tilde(z, a_s, order=3, nf=5, mu_R=None, Q=None):
-    """Unitarized finite remainder dSigma_fin/dz from arXiv:2403.04077 Eqs.(75-77)
-    (fitted for mu_R = mu_Q = Q, n_f = 5; valid for 0.01 <= z <= 0.99).
-    If mu_R != Q, apply LO/NLO/NNLO running of alpha_s(mu_R) -> alpha_s(Q) in the remainder.
-    """
+def _eec_fin_abc(z):
+    """Unitarized finite remainder basis functions A_t(z), B_t(z), C_t(z) from arXiv:2403.04077 Eqs.(75-77)."""
     z = np.asarray(z, dtype=float)
     ln1z = np.log(1.0 - z)
     lnz = np.log(z)
@@ -336,26 +333,39 @@ def eec_fin_tilde(z, a_s, order=3, nf=5, mu_R=None, Q=None):
         + 304.0 * ln1z + 138.0
         + 0.70545 * lnz**2 / z - 15.494 * lnz / z + 39.568 / z
     )
+    return A_t, B_t, C_t
+
+
+def _combine_fin_abc(A_t, B_t, C_t, a_s, order=3, nf=5, mu_R=None, Q=None):
+    """Combine A_t, B_t, C_t with running alpha_s(mu_R) -> alpha_s(Q) up to O(a_s^order)."""
     if mu_R is not None and Q is not None and mu_R != Q:
         b0, b1, _, _ = qcd_betas(nf)
         L = math.log(Q**2 / mu_R**2)
-        # Re-expand a_s(Q) = a_R (1 - b0 L a_R + (b0^2 L^2 - b1 L) a_R^2)
-        res = np.zeros_like(z)
+        res = np.zeros_like(A_t, dtype=float)
         if order >= 1:
-            res += a_s * A_t
+            res = res + a_s * A_t
         if order >= 2:
-            res += a_s**2 * (B_t - b0 * L * A_t)
+            res = res + a_s**2 * (B_t - b0 * L * A_t)
         if order >= 3:
-            res += a_s**3 * (C_t - 2.0 * b0 * L * B_t + (b0**2 * L**2 - b1 * L) * A_t)
+            res = res + a_s**3 * (C_t - 2.0 * b0 * L * B_t + (b0**2 * L**2 - b1 * L) * A_t)
         return res
-    res = np.zeros_like(z)
+    res = np.zeros_like(A_t, dtype=float)
     if order >= 1:
-        res += a_s * A_t
+        res = res + a_s * A_t
     if order >= 2:
-        res += a_s**2 * B_t
+        res = res + a_s**2 * B_t
     if order >= 3:
-        res += a_s**3 * C_t
+        res = res + a_s**3 * C_t
     return res
+
+
+def eec_fin_tilde(z, a_s, order=3, nf=5, mu_R=None, Q=None):
+    """Unitarized finite remainder dSigma_fin/dz from arXiv:2403.04077 Eqs.(75-77)
+    (fitted for mu_R = mu_Q = Q, n_f = 5; valid for 0.01 <= z <= 0.99).
+    If mu_R != Q, apply LO/NLO/NNLO running of alpha_s(mu_R) -> alpha_s(Q) in the remainder.
+    """
+    A_t, B_t, C_t = _eec_fin_abc(z)
+    return _combine_fin_abc(A_t, B_t, C_t, a_s, order=order, nf=nf, mu_R=mu_R, Q=Q)
 
 
 def eec_A_fin_exact(z):
@@ -388,6 +398,83 @@ def build_b_quad_grid(b_upper=20.0, n_panels=24, n_gl=32):
     return b, w
 
 
+def _j0_interval_avg(z_lo, z_hi, x):
+    """Exact analytical average of J_0(sqrt(1-z)*x) over [z_lo, z_hi]:
+    (1/(z_hi-z_lo)) int_{z_lo}^{z_hi} J_0(sqrt(1-z) x) dz
+      = 2 [u_lo J_1(u_lo) - u_hi J_1(u_hi)] / ((z_hi - z_lo) x^2),
+    with exact Taylor series for u_lo < 1e-2 (relative error < 1e-16).
+    """
+    z_lo = np.asarray(z_lo, dtype=float)
+    z_hi = np.asarray(z_hi, dtype=float)
+    u_lo = np.sqrt(np.maximum(0.0, 1.0 - z_lo))[:, None] * x[None, :]
+    u_hi = np.sqrt(np.maximum(0.0, 1.0 - z_hi))[:, None] * x[None, :]
+    dz = (z_hi - z_lo)[:, None]
+    x2 = (x * x)[None, :]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        exact = 2.0 * (u_lo * special.j1(u_lo) - u_hi * special.j1(u_hi)) / np.maximum(1e-300, dz * x2)
+    a = (1.0 - z_lo)[:, None]
+    b = (1.0 - z_hi)[:, None]
+    series = (
+        1.0
+        - (a + b) * x2 / 8.0
+        + (a * a + a * b + b * b) * (x2 * x2) / 192.0
+        - (a * a + b * b) * (a + b) * (x2 * x2 * x2) / 9216.0
+    )
+    return np.where(u_lo < 1e-2, series, exact)
+
+
+_GL_CACHE = {}
+
+
+def _get_leggauss(n_gl):
+    if n_gl not in _GL_CACHE:
+        _GL_CACHE[n_gl] = np.polynomial.legendre.leggauss(n_gl)
+    return _GL_CACHE[n_gl]
+
+
+def _fin_abc_interval_avg(z_lo, z_hi, fin_cap, n_gl=16):
+    """Average of (A_t, B_t, C_t) at min(z, fin_cap) over [z_lo, z_hi],
+    splitting at fin_cap whenever z_lo < fin_cap < z_hi for machine-precision accuracy."""
+    z_lo = np.asarray(z_lo, dtype=float)
+    z_hi = np.asarray(z_hi, dtype=float)
+    xi, wi = _get_leggauss(n_gl)
+    n = len(z_lo)
+    fc = fin_cap
+    if fc is None:
+        pts = 0.5 * (z_lo + z_hi)[:, None] + 0.5 * (z_hi - z_lo)[:, None] * xi[None, :]
+        At, Bt, Ct = _eec_fin_abc(pts)
+        return 0.5 * (At @ wi), 0.5 * (Bt @ wi), 0.5 * (Ct @ wi)
+    A_avg = np.zeros(n)
+    B_avg = np.zeros(n)
+    C_avg = np.zeros(n)
+    A_fc, B_fc, C_fc = _eec_fin_abc(np.array([fc]))
+    A_fc, B_fc, C_fc = float(A_fc[0]), float(B_fc[0]), float(C_fc[0])
+    m_lo = z_hi <= fc
+    m_hi = z_lo >= fc
+    m_sp = (~m_lo) & (~m_hi)
+    if np.any(m_lo):
+        pts = 0.5 * (z_lo[m_lo] + z_hi[m_lo])[:, None] + 0.5 * (z_hi[m_lo] - z_lo[m_lo])[:, None] * xi[None, :]
+        At, Bt, Ct = _eec_fin_abc(pts)
+        A_avg[m_lo] = 0.5 * (At @ wi)
+        B_avg[m_lo] = 0.5 * (Bt @ wi)
+        C_avg[m_lo] = 0.5 * (Ct @ wi)
+    if np.any(m_hi):
+        A_avg[m_hi] = A_fc
+        B_avg[m_hi] = B_fc
+        C_avg[m_hi] = C_fc
+    if np.any(m_sp):
+        zl_s, zh_s = z_lo[m_sp], z_hi[m_sp]
+        pts1 = 0.5 * (zl_s + fc)[:, None] + 0.5 * (fc - zl_s)[:, None] * xi[None, :]
+        At1, Bt1, Ct1 = _eec_fin_abc(pts1)
+        w1 = 0.5 * (fc - zl_s)
+        w2 = zh_s - fc
+        dz = zh_s - zl_s
+        A_avg[m_sp] = (w1 * (At1 @ wi) + w2 * A_fc) / dz
+        B_avg[m_sp] = (w1 * (Bt1 @ wi) + w2 * B_fc) / dz
+        C_avg[m_sp] = (w1 * (Ct1 @ wi) + w2 * C_fc) / dz
+    return A_avg, B_avg, C_avg
+
+
 class EECModel:
     """Evaluates normalized back-to-back EEC (1/sigma_tot) dSigma/dz at N^kLL + N^{k-1}LO."""
 
@@ -415,10 +502,17 @@ class EECModel:
         self.pref = 0.25 * self.Q * self.x * self.w  # (1/2) * (Qb/2) * d(Qb) = (1/4)*Q*x*db
         # Precompute mu_b* = b0 / b_star (for g_K(b) running alpha_s)
         self.mu_bstar = B0_CONST / self.b_star
-        # Cache J_0 matrix per z array
+        # Cache J_0 matrix per z array, bin-averaged kernels, and last alpha_s_mz evaluations
         self._z_cache = None
         self._J0_cache = None
+        self._bin_cache_key = None
+        self._J0_bin_cache = None
+        self._fin_bin_cache = {}
         self._fin_cache = {}
+        self._sud_cache = (None, None)
+        self._as_b2_cache = (None, None)
+        self._as_b4_cache = (None, None)
+        self._as_q_cache = (None, None)
 
     def _get_J0(self, z_arr):
         z_arr = np.asarray(z_arr, dtype=float)
@@ -428,10 +522,42 @@ class EECModel:
             self._z_cache = z_arr.copy()
         return self._J0_cache
 
+    def _get_J0_bin_avg(self, z_lo, z_hi):
+        """Exact analytical bin average of J_0(sqrt(1-z)*Q*b) over [z_lo, z_hi]."""
+        z_lo = np.asarray(z_lo, dtype=float)
+        z_hi = np.asarray(z_hi, dtype=float)
+        key = (len(z_lo), z_lo.tobytes(), z_hi.tobytes())
+        if self._bin_cache_key != key:
+            self._J0_bin_cache = _j0_interval_avg(z_lo, z_hi, self.x)
+            self._bin_cache_key = key
+        return self._J0_bin_cache
+
+    def _get_fin_abc_bin_avg(self, z_lo, z_hi, n_gl=16):
+        """Bin-averaged finite-remainder basis (A_t, B_t, C_t) over [z_lo, z_hi],
+        splitting at fin_cap whenever z_lo < fin_cap < z_hi for machine-precision quadrature.
+        """
+        z_lo = np.asarray(z_lo, dtype=float)
+        z_hi = np.asarray(z_hi, dtype=float)
+        key = (len(z_lo), z_lo.tobytes(), z_hi.tobytes(), n_gl, self.fin_cap)
+        if key not in self._fin_bin_cache:
+            self._fin_bin_cache[key] = _fin_abc_interval_avg(z_lo, z_hi, self.fin_cap, n_gl=n_gl)
+        return self._fin_bin_cache[key]
+
     def _sudakov_pert(self, alpha_s_mz):
+        al_key = float(alpha_s_mz)
+        if self._sud_cache[0] == al_key:
+            return self._sud_cache[1]
         as_muR = alpha_s_run(self.mu_R, alpha_s_mz, mz=91.1876, nf=self.nf, nloop=min(4, self.order + 1))
+        if not math.isfinite(as_muR):
+            res = (np.full_like(self.b, np.nan), float("nan"), float("nan"), as_muR)
+            self._sud_cache = (al_key, res)
+            return res
         a_s = as_muR / math.pi
         lam = a_s * self.b0 * self.L_tilde
+        if np.any(lam >= 1.0):
+            res = (np.full_like(self.b, np.nan), float("nan"), a_s, as_muR)
+            self._sud_cache = (al_key, res)
+            return res
         g1, g2, g3, g4 = eec_g_funcs(lam, self.Lq, order=self.order, nf=self.nf, Lq_res=self.Lq_res)
         expo = self.L_tilde * g1
         if self.order >= 1:
@@ -440,8 +566,28 @@ class EECModel:
             expo = expo + a_s * g3
         if self.order >= 3:
             expo = expo + a_s**2 * g4
+        if np.any(~np.isfinite(expo)) or np.any(expo > 700.0):
+            res = (np.full_like(self.b, np.nan), float("nan"), a_s, as_muR)
+            self._sud_cache = (al_key, res)
+            return res
         H = eec_hard_factor(a_s, self.mu_R, self.mu_Q, self.Q, order=self.order, nf=self.nf)
-        return np.exp(expo), H, a_s, as_muR
+        res = (np.exp(expo), H, a_s, as_muR)
+        self._sud_cache = (al_key, res)
+        return res
+
+    def _get_as_b2(self, alpha_s_mz):
+        al_key = float(alpha_s_mz)
+        if self._as_b2_cache[0] != al_key:
+            self._as_b2_cache = (al_key, alpha_s_vec(self.mu_bstar, alpha_s_mz, mz=91.1876, nf=self.nf, nloop=2, nsteps=32))
+        return self._as_b2_cache[1]
+
+    def _get_as_b4(self, alpha_s_mz):
+        al_key = float(alpha_s_mz)
+        if self._as_b4_cache[0] != al_key:
+            as_Q = alpha_s_run(self.Q, alpha_s_mz, mz=91.1876, nf=self.nf, nloop=4)
+            as_b = alpha_s_vec(np.maximum(self.mu_np, self.mu_bstar), alpha_s_mz, mz=91.1876, nf=self.nf, nloop=4, nsteps=32)
+            self._as_b4_cache = (al_key, (as_Q, as_b))
+        return self._as_b4_cache[1]
 
     def _np_factor(self, alpha_s_mz, model, params):
         b = self.b
@@ -455,7 +601,7 @@ class EECModel:
             return np.exp(-(f1 * b + f2 * b**2))
         elif model == "dmw_cs":
             f1, f2, g0 = params
-            as_b = alpha_s_vec(self.mu_bstar, alpha_s_mz, mz=91.1876, nf=self.nf, nloop=2, nsteps=32)
+            as_b = self._get_as_b2(alpha_s_mz)
             # Guard tiny g0
             if abs(g0) < 1e-8:
                 gK = np.zeros_like(b)
@@ -480,15 +626,13 @@ class EECModel:
             # (alpha_s(Q) / alpha_s(max(mu_np, b0/b_star)))^{gamma} -> suppresses NP
             # growth at smaller b (larger 1-z) according to arXiv:2507.18696 / 2604.11967!
             (f1_0,) = params
-            as_Q = alpha_s_run(self.Q, alpha_s_mz, mz=91.1876, nf=self.nf, nloop=4)
-            as_b = alpha_s_vec(np.maximum(self.mu_np, self.mu_bstar), alpha_s_mz, mz=91.1876, nf=self.nf, nloop=4, nsteps=32)
+            as_Q, as_b = self._get_as_b4(alpha_s_mz)
             gamma = (CA * S1_ANOM) / (4.0 * self.b0)
             scale = (as_Q / as_b) ** gamma
             return np.exp(-(f1_0 * scale) * b)
         elif model == "anom_b_f2":
             f1_0, f2 = params
-            as_Q = alpha_s_run(self.Q, alpha_s_mz, mz=91.1876, nf=self.nf, nloop=4)
-            as_b = alpha_s_vec(np.maximum(self.mu_np, self.mu_bstar), alpha_s_mz, mz=91.1876, nf=self.nf, nloop=4, nsteps=32)
+            as_Q, as_b = self._get_as_b4(alpha_s_mz)
             gamma = (CA * S1_ANOM) / (4.0 * self.b0)
             scale = (as_Q / as_b) ** gamma
             return np.exp(-(f1_0 * scale * b + f2 * b**2))
@@ -498,6 +642,8 @@ class EECModel:
     def eval_eec(self, z_arr, alpha_s_mz, model="dmw_cs", params=(1.0, 0.5, 0.9)):
         z_arr = np.asarray(z_arr, dtype=float)
         S_pert, H, a_s, _ = self._sudakov_pert(alpha_s_mz)
+        if not math.isfinite(H):
+            return np.full_like(z_arr, np.nan)
         S_np = self._np_factor(alpha_s_mz, model, params)
         J0 = self._get_J0(z_arr)
         res = H * (J0 @ (self.pref * S_pert * S_np))
@@ -506,11 +652,57 @@ class EECModel:
             res = res + eec_fin_tilde(zf, a_s, order=self.order, nf=self.nf, mu_R=self.mu_R, Q=self.Q)
         return res
 
+    def eval_eec_bin_avg(self, z_lo, z_hi, alpha_s_mz, model="dmw_cs", params=(1.0, 0.5, 0.9), n_gl_fin=16):
+        """Exact bin-averaged EEC over [z_lo, z_hi]: analytical J_1 integral for the resummed
+        b-space term plus split-interval Gauss-Legendre average for the finite remainder.
+        """
+        z_lo = np.asarray(z_lo, dtype=float)
+        z_hi = np.asarray(z_hi, dtype=float)
+        S_pert, H, a_s, _ = self._sudakov_pert(alpha_s_mz)
+        if not math.isfinite(H):
+            return np.full_like(z_lo, np.nan)
+        S_np = self._np_factor(alpha_s_mz, model, params)
+        J0_avg = self._get_J0_bin_avg(z_lo, z_hi)
+        res = H * (J0_avg @ (self.pref * S_pert * S_np))
+        if self.include_fin:
+            A_avg, B_avg, C_avg = self._get_fin_abc_bin_avg(z_lo, z_hi, n_gl=n_gl_fin)
+            res = res + _combine_fin_abc(A_avg, B_avg, C_avg, a_s, order=self.order, nf=self.nf, mu_R=self.mu_R, Q=self.Q)
+        return res
+
+    def eval_eec_bin_avg_gl(self, z_lo, z_hi, alpha_s_mz, model="dmw_cs", params=(1.0, 0.5, 0.9), n_gl=16):
+        """Independent direct n_gl-point Gauss-Legendre bin average of eval_eec over [z_lo, z_hi]
+        (splitting at fin_cap when inside a bin) for numerical verification."""
+        z_lo = np.asarray(z_lo, dtype=float)
+        z_hi = np.asarray(z_hi, dtype=float)
+        xi, wi = np.polynomial.legendre.leggauss(n_gl)
+        S_pert, H, a_s, _ = self._sudakov_pert(alpha_s_mz)
+        if not math.isfinite(H):
+            return np.full_like(z_lo, np.nan)
+        S_np = self._np_factor(alpha_s_mz, model, params)
+        wt_b = self.pref * S_pert * S_np
+        fc = self.fin_cap if self.include_fin else None
+        out = np.zeros(len(z_lo))
+        for i, (zl, zh) in enumerate(zip(z_lo, z_hi)):
+            segs = [(zl, fc), (fc, zh)] if (fc is not None and zl < fc < zh) else [(zl, zh)]
+            acc = 0.0
+            for a, b_end in segs:
+                pts = 0.5 * (a + b_end) + 0.5 * (b_end - a) * xi
+                arg = np.sqrt(np.maximum(0.0, 1.0 - pts))[:, None] * self.x[None, :]
+                vals = H * (special.j0(arg) @ wt_b)
+                if self.include_fin:
+                    zf = np.minimum(pts, self.fin_cap) if self.fin_cap is not None else pts
+                    vals = vals + eec_fin_tilde(zf, a_s, order=self.order, nf=self.nf, mu_R=self.mu_R, Q=self.Q)
+                acc += 0.5 * (b_end - a) * float(np.dot(wi, vals))
+            out[i] = acc / (zh - zl)
+        return out
+
     def eval_eec_z_shift(self, z_arr, alpha_s_mz, omega1_eec):
         """Additive 1/Q shift model in (1-z): EEC_h(z) = EEC_p(z + delta_z) with delta_z = omega1_eec/Q."""
         dz = omega1_eec / self.Q
         z_shifted = np.clip(np.asarray(z_arr, dtype=float) + dz, 1e-6, 1.0 - 1e-8)
         S_pert, H, a_s, _ = self._sudakov_pert(alpha_s_mz)
+        if not math.isfinite(H):
+            return np.full_like(z_shifted, np.nan)
         arg = np.sqrt(1.0 - z_shifted)[:, None] * self.x[None, :]
         J0 = special.j0(arg)
         res = H * (J0 @ (self.pref * S_pert))
@@ -518,6 +710,50 @@ class EECModel:
             zf = np.minimum(z_shifted, self.fin_cap) if self.fin_cap is not None else z_shifted
             res = res + eec_fin_tilde(zf, a_s, order=self.order, nf=self.nf, mu_R=self.mu_R, Q=self.Q)
         return res
+
+    def eval_eec_z_shift_bin_avg(self, z_lo, z_hi, alpha_s_mz, omega1_eec, n_gl=12):
+        """Exact bin-averaged additive 1/Q shift model over [z_lo, z_hi],
+        splitting at the clip boundaries [1e-6, 1-1e-8] and fin_cap."""
+        z_lo = np.asarray(z_lo, dtype=float)
+        z_hi = np.asarray(z_hi, dtype=float)
+        S_pert, H, a_s, _ = self._sudakov_pert(alpha_s_mz)
+        if not math.isfinite(H):
+            return np.full_like(z_lo, np.nan)
+        wt_b = self.pref * S_pert
+        dz_shift = omega1_eec / self.Q
+        c_lo, c_hi = 1e-6, 1.0 - 1e-8
+        a = z_lo + dz_shift
+        b = z_hi + dz_shift
+        dz = z_hi - z_lo
+
+        w_lo = np.maximum(0.0, np.minimum(b, c_lo) - a)
+        w_hi = np.maximum(0.0, b - np.maximum(a, c_hi))
+        a0 = np.maximum(a, c_lo)
+        b0 = np.minimum(b, c_hi)
+        w_int = np.maximum(0.0, b0 - a0)
+
+        out = np.zeros_like(z_lo)
+        if np.any(w_lo > 0.0):
+            val_lo = H * float(special.j0(math.sqrt(1.0 - c_lo) * self.x) @ wt_b)
+            if self.include_fin:
+                zf = min(c_lo, self.fin_cap) if self.fin_cap is not None else c_lo
+                val_lo += float(eec_fin_tilde(zf, a_s, order=self.order, nf=self.nf, mu_R=self.mu_R, Q=self.Q))
+            out = out + (w_lo / dz) * val_lo
+        if np.any(w_hi > 0.0):
+            val_hi = H * float(special.j0(math.sqrt(1.0 - c_hi) * self.x) @ wt_b)
+            if self.include_fin:
+                zf = min(c_hi, self.fin_cap) if self.fin_cap is not None else c_hi
+                val_hi += float(eec_fin_tilde(zf, a_s, order=self.order, nf=self.nf, mu_R=self.mu_R, Q=self.Q))
+            out = out + (w_hi / dz) * val_hi
+        m_int = w_int > 0.0
+        if np.any(m_int):
+            J0_int = _j0_interval_avg(a0[m_int], b0[m_int], self.x)
+            val_int = H * (J0_int @ wt_b)
+            if self.include_fin:
+                A_a, B_a, C_a = _fin_abc_interval_avg(a0[m_int], b0[m_int], self.fin_cap, n_gl=n_gl)
+                val_int = val_int + _combine_fin_abc(A_a, B_a, C_a, a_s, order=self.order, nf=self.nf, mu_R=self.mu_R, Q=self.Q)
+            out[m_int] = out[m_int] + (w_int[m_int] / dz[m_int]) * val_int
+        return out
 
     def eval_eec_quad(self, z, alpha_s_mz, model="dmw_cs", params=(1.0, 0.5, 0.9), b_upper=25.0):
         """Independent scipy.integrate.quad cross-check at a single z."""

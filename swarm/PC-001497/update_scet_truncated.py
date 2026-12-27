@@ -14,7 +14,8 @@ import time
 import numpy as np
 from scipy.interpolate import CubicSpline
 
-sys.path.insert(0, "submission/PC-001497")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, BASE_DIR)
 import thrust_engine as te
 import run_target_a as rta
 
@@ -67,7 +68,7 @@ def _run_window_scet(args):
 
 def main():
     t0 = time.time()
-    path = "submission/PC-001497/outputs_target_a.json"
+    path = os.path.join(BASE_DIR, "outputs_target_a.json")
     out = json.load(open(path))
 
     # 1. SCET fixed-scale vs FO O(a_s^3)
@@ -136,7 +137,7 @@ def main():
 
     # 4. SCET entries in synthetic closure
     print("\n=== 4. SCET entries in synthetic closure (dijet [0.06, 0.15]) ===", flush=True)
-    a91 = rta.load_aleph_table("submission/PC-001497/data/aleph2004_thrust_91.2GeV_t54.csv", is_thrust=True)
+    a91 = rta.load_aleph_table(os.path.join(BASE_DIR, "data", "aleph2004_thrust_91.2GeV_t54.csv"), is_thrust=True)
     truth_fn = lambda t: te.convolve_np(t, lambda tp: rta.matched_cum_and_diff(tp, 0.1180, space="laplace", order=4, matching="additive"), model="shift", params=(0.40,), Q=Q_MZ)
     synth = dict(a91)
     synth["val"] = rta.bin_avg(truth_fn, a91["t_lo"], a91["t_hi"])
