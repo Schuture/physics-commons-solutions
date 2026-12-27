@@ -165,9 +165,18 @@ struct ActivePair {
     Vec3 ft;           // tangential force on i from j
     Vec3 fr;           // rolling quasi-force on i from j
     double lub_c = 0, log_lub_c = 0;
-    double off6[36];   // M_{ij} block (row i, col j), 6x6 row-major
     double XA[4], YA[4], YB[4], YC[4], XG[4], YG[4], YH[4], XM[4], YM[4];
     int ctype = 0;     // (type_i<<1)|type_j
+};
+
+// Compact directional lubrication operator for CSR row i -> col j:
+//   F_i += ya*u_j + xmy*(n.u_j)*n + yb_fw*(n x w_j)
+//   T_i += -yb_tu*(n x u_j) + yc*(w_j - (n.w_j)*n)
+// For i < j: yb_fw = YB[2], yb_tu = YB[1]; for i > j (transpose): yb_fw = YB[1], yb_tu = YB[2].
+struct DirOp {
+    int col;
+    double nx, ny, nz;
+    double xmy, ya, yb_fw, yb_tu, yc;
 };
 
 // Simple 6x6 matrix inversion via Gauss-Jordan with partial pivoting
@@ -432,14 +441,24 @@ struct System {
     std::vector<Vec3> pos, pos_prev;
     std::vector<Vec3> vel, ang_vel;
     std::vector<double> x_vF, x_vE; // warm-start CG solutions (6N)
+    std::vector<double> x_vF_prev, x_vE_prev; // previous step solutions for linear extrapolation warm-start
     LubConsts lc[4];
     std::unordered_map<PairKey, ContactState, PairKeyHash> contacts;
     std::vector<ActivePair> pairs;
     std::vector<double> diag_inv; // 36*N
     std::vector<double> diag_blk; // 36*N
+    std::vector<int> lo_off, hi_off, lo_cnt, hi_cnt;
+    std::vector<DirOp> lo_ops, hi_ops;
     std::vector<double> cg_r, cg_z, cg_p, cg_Ap;
+    std::vector<double> cg_r0, cg_bt, cg_xt, cg_u, cg_s, cg_t, cg_dx;
     std::vector<double> F_ext_buf, FE_vec_buf;
     std::vector<Vec3> vel_na, ang_na;
+    // Verlet neighbor list for build_pairs
+    std::vector<std::pair<int, int>> vlist;
+    std::vector<Vec3> vlist_pos;
+    double vlist_gamma = 0.0;
+    double vlist_skin = 0.35;
+    bool vlist_valid = false;
     double eta_hyd = 0.0, sigma_con = 0.0, sigma_hyd = 0.0;
     double sigma_con_direct = 0.0, sigma_con_lub = 0.0;
     int last_cg_iters_F = 0, last_cg_iters_E = 0;
@@ -495,8 +514,14 @@ struct System {
         ang_na.assign(N, Vec3());
         x_vF.assign(6*N, 0.0);
         x_vE.assign(6*N, 0.0);
+        x_vF_prev.assign(6*N, 0.0);
+        x_vE_prev.assign(6*N, 0.0);
         cg_r.assign(6*N, 0.0); cg_z.assign(6*N, 0.0); cg_p.assign(6*N, 0.0); cg_Ap.assign(6*N, 0.0);
+        cg_r0.assign(6*N, 0.0); cg_bt.assign(6*N, 0.0); cg_xt.assign(6*N, 0.0);
+        cg_u.assign(6*N, 0.0); cg_s.assign(6*N, 0.0); cg_t.assign(6*N, 0.0); cg_dx.assign(6*N, 0.0);
+        lo_off.assign(N+1, 0); hi_off.assign(N+1, 0); lo_cnt.assign(N, 0); hi_cnt.assign(N, 0);
         F_ext_buf.assign(6*N, 0.0); FE_vec_buf.assign(6*N, 0.0);
+        vlist_valid = false;
 
         // 50:50 by volume with a1=1.0, a2=1.4
         double r1 = 1.0, r2 = 1.4;
@@ -583,32 +608,18 @@ struct System {
         kr = p.kr_frac * kn;
     }
 
-    void build_pairs() {
-        pairs.clear();
-        double max_cut = 2.8 * (1.0 + p.lub_max_gap) + 0.05;
-        // Note Lees-Edwards shift in x requires scanning +/- 1 or 2 cells in x when crossing y boundary!
-        // Simplest safe approach for N <= 2000: if L/max_cut >= 5 use cell list with full x-row for y-wrap;
-        // actually for N <= 1000 O(N^2) is ~0.2ms, and cell list with extra x-band handles L/max_cut >= 3.
+    void rebuild_vlist() {
+        vlist.clear();
+        double max_cut = 2.8 * (1.0 + p.lub_max_gap) + vlist_skin + 0.05;
         if (N <= 600 || L < 3.5 * max_cut) {
             for (int i = 0; i < N; ++i) {
                 for (int j = i + 1; j < N; ++j) {
                     int mx, my, mz;
                     Vec3 rij = min_image(pos[i], pos[j], mx, my, mz);
                     double ro = rad[i] + rad[j];
-                    double r_lub = ro * (1.0 + p.lub_max_gap);
-                    double d2 = rij.norm2();
-                    if (d2 < r_lub * r_lub) {
-                        double d = std::sqrt(d2);
-                        ActivePair ap;
-                        ap.i = i; ap.j = j; ap.mx = mx; ap.my = my; ap.mz = mz;
-                        ap.a0 = rad[i]; ap.a1 = rad[j]; ap.ro = ro;
-                        ap.dij = d;
-                        ap.xi = 2.0 * d / ro - 2.0;
-                        ap.n = (d > 1e-12) ? rij * (1.0/d) : Vec3(1,0,0);
-                        ap.in_contact = (d < ro);
-                        ap.has_lub = true;
-                        ap.ctype = (ptype[i]<<1)|ptype[j];
-                        pairs.push_back(ap);
+                    double r_cut = ro * (1.0 + p.lub_max_gap) + vlist_skin;
+                    if (rij.norm2() < r_cut * r_cut) {
+                        vlist.emplace_back(i, j);
                     }
                 }
             }
@@ -636,37 +647,27 @@ struct System {
                         int ny = (wy + ncell) % ncell;
                         bool y_wrap = (wy < 0 || wy >= ncell);
                         int dx_lo = -1, dx_hi = 1;
-                        int x_shift_cell = 0;
                         if (y_wrap) {
-                            // If wy < 0 (j near top, i near bottom), my = -1 => dx_img = xj - xi - gamma*L
-                            // so xj ~ xi + gamma*L
-                            double shift_x = (wy < 0) ? (gamma_le * L) : (-gamma_le * L);
-                            x_shift_cell = static_cast<int>(std::floor(shift_x / cl));
-                            dx_lo = x_shift_cell - 2;
-                            dx_hi = x_shift_cell + 2;
+                            if (ncell <= 5) {
+                                dx_lo = 0; dx_hi = ncell - 1;
+                            } else {
+                                double shift_x = (wy < 0) ? (gamma_le * L) : (-gamma_le * L);
+                                int x_shift_cell = static_cast<int>(std::floor(shift_x / cl));
+                                dx_lo = x_shift_cell - 2;
+                                dx_hi = x_shift_cell + 2;
+                            }
                         }
                         for (int dx = dx_lo; dx <= dx_hi; ++dx) {
-                            int nx = ((cx + dx) % ncell + ncell) % ncell;
+                            int nx = (y_wrap && ncell <= 5) ? dx : (((cx + dx) % ncell + ncell) % ncell);
                             int j = cell_head[(nz*ncell + ny)*ncell + nx];
                             while (j != -1) {
                                 if (j > i) {
                                     int mx, my, mz;
                                     Vec3 rij = min_image(pos[i], pos[j], mx, my, mz);
                                     double ro = rad[i] + rad[j];
-                                    double r_lub = ro * (1.0 + p.lub_max_gap);
-                                    double d2 = rij.norm2();
-                                    if (d2 < r_lub * r_lub) {
-                                        double d = std::sqrt(d2);
-                                        ActivePair ap;
-                                        ap.i = i; ap.j = j; ap.mx = mx; ap.my = my; ap.mz = mz;
-                                        ap.a0 = rad[i]; ap.a1 = rad[j]; ap.ro = ro;
-                                        ap.dij = d;
-                                        ap.xi = 2.0 * d / ro - 2.0;
-                                        ap.n = (d > 1e-12) ? rij * (1.0/d) : Vec3(1,0,0);
-                                        ap.in_contact = (d < ro);
-                                        ap.has_lub = true;
-                                        ap.ctype = (ptype[i]<<1)|ptype[j];
-                                        pairs.push_back(ap);
+                                    double r_cut = ro * (1.0 + p.lub_max_gap) + vlist_skin;
+                                    if (rij.norm2() < r_cut * r_cut) {
+                                        vlist.emplace_back(i, j);
                                     }
                                 }
                                 j = cell_next[j];
@@ -674,6 +675,50 @@ struct System {
                         }
                     }
                 }
+            }
+        }
+        vlist_pos = pos;
+        vlist_gamma = gamma;
+        vlist_valid = true;
+    }
+
+    void build_pairs() {
+        bool need_rebuild = !vlist_valid || (static_cast<int>(vlist_pos.size()) != N);
+        if (!need_rebuild) {
+            double shear_shift = std::fabs(gamma - vlist_gamma) * L;
+            double max_d = 0.0;
+            for (int i = 0; i < N; ++i) {
+                Vec3 dr = pos[i] - vlist_pos[i];
+                if (std::fabs(dr.y) > 0.5 * L) { need_rebuild = true; break; }
+                dr.x -= L * std::floor(dr.x / L + 0.5);
+                dr.z -= L * std::floor(dr.z / L + 0.5);
+                double d = dr.norm();
+                if (d > max_d) max_d = d;
+            }
+            if (2.0 * max_d + shear_shift >= 0.9 * vlist_skin) need_rebuild = true;
+        }
+        if (need_rebuild) rebuild_vlist();
+
+        pairs.clear();
+        for (const auto& ij : vlist) {
+            int i = ij.first, j = ij.second;
+            int mx, my, mz;
+            Vec3 rij = min_image(pos[i], pos[j], mx, my, mz);
+            double ro = rad[i] + rad[j];
+            double r_lub = ro * (1.0 + p.lub_max_gap);
+            double d2 = rij.norm2();
+            if (d2 < r_lub * r_lub) {
+                double d = std::sqrt(d2);
+                ActivePair ap;
+                ap.i = i; ap.j = j; ap.mx = mx; ap.my = my; ap.mz = mz;
+                ap.a0 = rad[i]; ap.a1 = rad[j]; ap.ro = ro;
+                ap.dij = d;
+                ap.xi = 2.0 * d / ro - 2.0;
+                ap.n = (d > 1e-12) ? rij * (1.0/d) : Vec3(1,0,0);
+                ap.in_contact = (d < ro);
+                ap.has_lub = true;
+                ap.ctype = (ptype[i]<<1)|ptype[j];
+                pairs.push_back(ap);
             }
         }
     }
@@ -702,6 +747,22 @@ struct System {
         max_overlap = 0.0;
         sigma_C_dir = 0.0;
 
+        // Build compact CSR adjacency for strictly lower (j < i) and upper (j > i) blocks
+        lo_off.assign(N + 1, 0); hi_off.assign(N + 1, 0);
+        lo_cnt.assign(N, 0); hi_cnt.assign(N, 0);
+        for (const auto& ap : pairs) {
+            ++hi_cnt[ap.i];
+            ++lo_cnt[ap.j];
+        }
+        for (int i = 0; i < N; ++i) {
+            lo_off[i + 1] = lo_off[i] + lo_cnt[i];
+            hi_off[i + 1] = hi_off[i] + hi_cnt[i];
+        }
+        lo_ops.resize(pairs.size());
+        hi_ops.resize(pairs.size());
+        std::fill(lo_cnt.begin(), lo_cnt.end(), 0);
+        std::fill(hi_cnt.begin(), hi_cnt.end(), 0);
+
         for (auto& ap : pairs) {
             // Lubrication coeffs (capped at contact xi <= 0 -> lub_delta)
             double xi_eff = (ap.xi > 0.0) ? ap.xi : 0.0;
@@ -724,7 +785,8 @@ struct System {
 
             add_sym_block_RFU(&diag_blk[36*ap.i], ap.XA[0], ap.YA[0], ap.YB[0], ap.YC[0], ap.n);
             add_sym_block_RFU(&diag_blk[36*ap.j], ap.XA[3], ap.YA[3], ap.YB[3], ap.YC[3], ap.n);
-            fill_off_block_RFU(ap.off6, ap.XA[1], ap.YA[1], ap.YB[1], ap.YB[2], ap.YC[1], ap.n);
+            hi_ops[hi_off[ap.i] + hi_cnt[ap.i]++] = {ap.j, ap.n.x, ap.n.y, ap.n.z, ap.XA[1] - ap.YA[1], ap.YA[1], ap.YB[2], ap.YB[1], ap.YC[1]};
+            lo_ops[lo_off[ap.j] + lo_cnt[ap.j]++] = {ap.i, ap.n.x, ap.n.y, ap.n.z, ap.XA[1] - ap.YA[1], ap.YA[1], ap.YB[1], ap.YB[2], ap.YC[1]};
 
             // Hydrodynamic driving RHS: R_FE : E_hat (E_hat_xy = E_hat_yx = 0.5)
             double nnE = ap.n.x * ap.n.y; // since n_x*n_y*0.5 + n_y*n_x*0.5 = n_x*n_y
@@ -870,7 +932,23 @@ struct System {
         }
     }
 
-    // Optimized matrix-vector multiply: y = R_FU * x (with zero allocations)
+    static inline void accum_dirop(const DirOp& op, const double* xj,
+                                   double& y0, double& y1, double& y2,
+                                   double& y3, double& y4, double& y5) {
+        double ux = xj[0], uy = xj[1], uz = xj[2];
+        double wx = xj[3], wy = xj[4], wz = xj[5];
+        double nx = op.nx, ny = op.ny, nz = op.nz;
+        double xnu = op.xmy * (nx*ux + ny*uy + nz*uz);
+        double nw = nx*wx + ny*wy + nz*wz;
+        y0 += op.ya*ux + xnu*nx + op.yb_fw*(ny*wz - nz*wy);
+        y1 += op.ya*uy + xnu*ny + op.yb_fw*(nz*wx - nx*wz);
+        y2 += op.ya*uz + xnu*nz + op.yb_fw*(nx*wy - ny*wx);
+        y3 += -op.yb_tu*(ny*uz - nz*uy) + op.yc*(wx - nw*nx);
+        y4 += -op.yb_tu*(nz*ux - nx*uz) + op.yc*(wy - nw*ny);
+        y5 += -op.yb_tu*(nx*uy - ny*ux) + op.yc*(wz - nw*nz);
+    }
+
+    // Optimized matrix-vector multiply: y = R_FU * x (compact CSR DirOp)
     void matvec_RFU(const std::vector<double>& x, std::vector<double>& y) const {
         const double* xp = x.data();
         double* yp = y.data();
@@ -878,95 +956,146 @@ struct System {
         for (int i = 0; i < N; ++i) {
             const double* D = Dp + 36*i;
             const double* xi = xp + 6*i;
+            double y0 = D[0]*xi[0] + D[1]*xi[1] + D[2]*xi[2] + D[3]*xi[3] + D[4]*xi[4] + D[5]*xi[5];
+            double y1 = D[6]*xi[0] + D[7]*xi[1] + D[8]*xi[2] + D[9]*xi[3] + D[10]*xi[4] + D[11]*xi[5];
+            double y2 = D[12]*xi[0] + D[13]*xi[1] + D[14]*xi[2] + D[15]*xi[3] + D[16]*xi[4] + D[17]*xi[5];
+            double y3 = D[18]*xi[0] + D[19]*xi[1] + D[20]*xi[2] + D[21]*xi[3] + D[22]*xi[4] + D[23]*xi[5];
+            double y4 = D[24]*xi[0] + D[25]*xi[1] + D[26]*xi[2] + D[27]*xi[3] + D[28]*xi[4] + D[29]*xi[5];
+            double y5 = D[30]*xi[0] + D[31]*xi[1] + D[32]*xi[2] + D[33]*xi[3] + D[34]*xi[4] + D[35]*xi[5];
+            for (int k = lo_off[i]; k < lo_off[i + 1]; ++k)
+                accum_dirop(lo_ops[k], xp + 6*lo_ops[k].col, y0, y1, y2, y3, y4, y5);
+            for (int k = hi_off[i]; k < hi_off[i + 1]; ++k)
+                accum_dirop(hi_ops[k], xp + 6*hi_ops[k].col, y0, y1, y2, y3, y4, y5);
             double* yi = yp + 6*i;
-            for (int r = 0; r < 6; ++r) {
-                const double* Dr = D + 6*r;
-                yi[r] = Dr[0]*xi[0] + Dr[1]*xi[1] + Dr[2]*xi[2] + Dr[3]*xi[3] + Dr[4]*xi[4] + Dr[5]*xi[5];
-            }
-        }
-        const int np = static_cast<int>(pairs.size());
-        for (int k = 0; k < np; ++k) {
-            const ActivePair& ap = pairs[k];
-            const double* B = ap.off6;
-            const double* xi = xp + 6*ap.i;
-            const double* xj = xp + 6*ap.j;
-            double* yi = yp + 6*ap.i;
-            double* yj = yp + 6*ap.j;
-            double xj0=xj[0], xj1=xj[1], xj2=xj[2], xj3=xj[3], xj4=xj[4], xj5=xj[5];
-            double xi0=xi[0], xi1=xi[1], xi2=xi[2], xi3=xi[3], xi4=xi[4], xi5=xi[5];
-            double sj0=0, sj1=0, sj2=0, sj3=0, sj4=0, sj5=0;
-            for (int r = 0; r < 6; ++r) {
-                const double* Br = B + 6*r;
-                yi[r] += Br[0]*xj0 + Br[1]*xj1 + Br[2]*xj2 + Br[3]*xj3 + Br[4]*xj4 + Br[5]*xj5;
-                double xr = (r==0)?xi0:(r==1)?xi1:(r==2)?xi2:(r==3)?xi3:(r==4)?xi4:xi5;
-                sj0 += Br[0]*xr; sj1 += Br[1]*xr; sj2 += Br[2]*xr;
-                sj3 += Br[3]*xr; sj4 += Br[4]*xr; sj5 += Br[5]*xr;
-            }
-            yj[0] += sj0; yj[1] += sj1; yj[2] += sj2;
-            yj[3] += sj3; yj[4] += sj4; yj[5] += sj5;
+            yi[0] = y0; yi[1] = y1; yi[2] = y2; yi[3] = y3; yi[4] = y4; yi[5] = y5;
         }
     }
 
-    void apply_precond(const std::vector<double>& r, std::vector<double>& z) const {
-        const double* rp = r.data();
-        double* zp = z.data();
+    // Solve E y = r where E = D + L (symmetric block Gauss-Seidel, omega = 1)
+    void solve_E(const double* rp, double* yp) const {
         const double* iDp = diag_inv.data();
         for (int i = 0; i < N; ++i) {
+            double s0=0, s1=0, s2=0, s3=0, s4=0, s5=0;
+            for (int k = lo_off[i]; k < lo_off[i + 1]; ++k)
+                accum_dirop(lo_ops[k], yp + 6*lo_ops[k].col, s0, s1, s2, s3, s4, s5);
+            const double* ri = rp + 6*i;
+            double b0 = ri[0]-s0, b1 = ri[1]-s1, b2 = ri[2]-s2;
+            double b3 = ri[3]-s3, b4 = ri[4]-s4, b5 = ri[5]-s5;
             const double* invD = iDp + 36*i;
+            double* yi = yp + 6*i;
+            yi[0] = invD[0]*b0+invD[1]*b1+invD[2]*b2+invD[3]*b3+invD[4]*b4+invD[5]*b5;
+            yi[1] = invD[6]*b0+invD[7]*b1+invD[8]*b2+invD[9]*b3+invD[10]*b4+invD[11]*b5;
+            yi[2] = invD[12]*b0+invD[13]*b1+invD[14]*b2+invD[15]*b3+invD[16]*b4+invD[17]*b5;
+            yi[3] = invD[18]*b0+invD[19]*b1+invD[20]*b2+invD[21]*b3+invD[22]*b4+invD[23]*b5;
+            yi[4] = invD[24]*b0+invD[25]*b1+invD[26]*b2+invD[27]*b3+invD[28]*b4+invD[29]*b5;
+            yi[5] = invD[30]*b0+invD[31]*b1+invD[32]*b2+invD[33]*b3+invD[34]*b4+invD[35]*b5;
+        }
+    }
+
+    // Solve E^T u = p where E^T = D + L^T, optionally saving s_i = p_i - (L^T u)_i = D_i u_i
+    void solve_ET(const double* pp, double* up, double* sp) const {
+        const double* iDp = diag_inv.data();
+        for (int i = N - 1; i >= 0; --i) {
+            double s0=0, s1=0, s2=0, s3=0, s4=0, s5=0;
+            for (int k = hi_off[i]; k < hi_off[i + 1]; ++k)
+                accum_dirop(hi_ops[k], up + 6*hi_ops[k].col, s0, s1, s2, s3, s4, s5);
+            const double* pi = pp + 6*i;
+            double b0 = pi[0]-s0, b1 = pi[1]-s1, b2 = pi[2]-s2;
+            double b3 = pi[3]-s3, b4 = pi[4]-s4, b5 = pi[5]-s5;
+            if (sp) {
+                double* si = sp + 6*i;
+                si[0]=b0; si[1]=b1; si[2]=b2; si[3]=b3; si[4]=b4; si[5]=b5;
+            }
+            const double* invD = iDp + 36*i;
+            double* ui = up + 6*i;
+            ui[0] = invD[0]*b0+invD[1]*b1+invD[2]*b2+invD[3]*b3+invD[4]*b4+invD[5]*b5;
+            ui[1] = invD[6]*b0+invD[7]*b1+invD[8]*b2+invD[9]*b3+invD[10]*b4+invD[11]*b5;
+            ui[2] = invD[12]*b0+invD[13]*b1+invD[14]*b2+invD[15]*b3+invD[16]*b4+invD[17]*b5;
+            ui[3] = invD[18]*b0+invD[19]*b1+invD[20]*b2+invD[21]*b3+invD[22]*b4+invD[23]*b5;
+            ui[4] = invD[24]*b0+invD[25]*b1+invD[26]*b2+invD[27]*b3+invD[28]*b4+invD[29]*b5;
+            ui[5] = invD[30]*b0+invD[31]*b1+invD[32]*b2+invD[33]*b3+invD[34]*b4+invD[35]*b5;
+        }
+    }
+
+    void apply_D(const double* rp, double* zp) const {
+        const double* Dp = diag_blk.data();
+        for (int i = 0; i < N; ++i) {
+            const double* D = Dp + 36*i;
             const double* ri = rp + 6*i;
             double* zi = zp + 6*i;
             for (int row = 0; row < 6; ++row) {
-                const double* Dr = invD + 6*row;
-                zi[row] = Dr[0]*ri[0] + Dr[1]*ri[1] + Dr[2]*ri[2] + Dr[3]*ri[3] + Dr[4]*ri[4] + Dr[5]*ri[5];
+                const double* Dr = D + 6*row;
+                zi[row] = Dr[0]*ri[0]+Dr[1]*ri[1]+Dr[2]*ri[2]+Dr[3]*ri[3]+Dr[4]*ri[4]+Dr[5]*ri[5];
             }
         }
     }
 
+    // Eisenstat symmetric block-Gauss-Seidel (SSOR, omega=1) PCG with exact residual verification
     int solve_cg(const std::vector<double>& b, std::vector<double>& x) {
         int n = 6*N;
         double bnorm2 = 0.0;
         for (int k = 0; k < n; ++k) bnorm2 += b[k]*b[k];
         if (bnorm2 < 1e-30) { x.assign(n, 0.0); return 0; }
         double bnorm = std::sqrt(bnorm2);
-
-        auto& r = cg_r; auto& z = cg_z; auto& pvec = cg_p; auto& Ap = cg_Ap;
-        matvec_RFU(x, Ap);
-        double rr = 0.0;
-        for (int k = 0; k < n; ++k) { r[k] = b[k] - Ap[k]; rr += r[k]*r[k]; }
-        if (std::sqrt(rr) < p.cg_tol * bnorm) return 0;
-
-        apply_precond(r, z);
-        double rz = 0.0;
-        for (int k = 0; k < n; ++k) { pvec[k] = z[k]; rz += r[k]*z[k]; }
-
-        for (int it = 1; it <= p.cg_max_iter; ++it) {
-            matvec_RFU(pvec, Ap);
-            double pAp = 0.0;
-            for (int k = 0; k < n; ++k) pAp += pvec[k]*Ap[k];
-            if (pAp <= 0.0) {
-                std::cerr << "WARNING: non-positive pAp=" << pAp << " at cg iter " << it << "\n";
-                break;
-            }
-            double alpha = rz / pAp;
-            double r2 = 0.0;
-            for (int k = 0; k < n; ++k) {
-                x[k] += alpha * pvec[k];
-                r[k] -= alpha * Ap[k];
-                r2 += r[k]*r[k];
-            }
-            if (std::sqrt(r2) < p.cg_tol * bnorm) return it;
-            if (it % 200 == 0) {
-                matvec_RFU(x, Ap);
-                for (int k = 0; k < n; ++k) r[k] = b[k] - Ap[k];
-            }
-            apply_precond(r, z);
-            double rz_new = 0.0;
-            for (int k = 0; k < n; ++k) rz_new += r[k]*z[k];
-            double beta = rz_new / rz;
-            for (int k = 0; k < n; ++k) pvec[k] = z[k] + beta * pvec[k];
-            rz = rz_new;
+        if (static_cast<int>(cg_r0.size()) != n) {
+            cg_r0.assign(n, 0.0); cg_bt.assign(n, 0.0); cg_xt.assign(n, 0.0);
+            cg_u.assign(n, 0.0); cg_s.assign(n, 0.0); cg_t.assign(n, 0.0); cg_dx.assign(n, 0.0);
         }
-        return p.cg_max_iter;
+
+        int total_it = 0;
+        for (int outer = 0; outer < 6; ++outer) {
+            matvec_RFU(x, cg_Ap);
+            double r0_2 = 0.0;
+            for (int k = 0; k < n; ++k) { cg_r0[k] = b[k] - cg_Ap[k]; r0_2 += cg_r0[k]*cg_r0[k]; }
+            double r0_norm = std::sqrt(r0_2);
+            if (r0_norm < p.cg_tol * bnorm) return total_it;
+
+            // Transformed system: (E^{-1} A E^{-T}) xt = E^{-1} r0, preconditioned by M_tilde^{-1} = D
+            solve_E(cg_r0.data(), cg_bt.data());
+            apply_D(cg_bt.data(), cg_z.data());
+            double rz = 0.0;
+            for (int k = 0; k < n; ++k) {
+                cg_xt[k] = 0.0;
+                cg_r[k] = cg_bt[k];
+                cg_p[k] = cg_z[k];
+                rz += cg_r[k]*cg_z[k];
+            }
+            if (rz < 1e-60) break;
+            double need_drop = (p.cg_tol * bnorm / r0_norm) * 0.45;
+            double tol_rz = need_drop * need_drop * rz;
+
+            for (int it = 1; it <= p.cg_max_iter - total_it; ++it) {
+                ++total_it;
+                solve_ET(cg_p.data(), cg_u.data(), cg_s.data());
+                for (int k = 0; k < n; ++k) cg_t[k] = cg_p[k] - cg_s[k];
+                solve_E(cg_t.data(), cg_Ap.data());
+                double pAp = 0.0;
+                for (int k = 0; k < n; ++k) {
+                    cg_Ap[k] += cg_u[k];
+                    pAp += cg_p[k] * cg_Ap[k];
+                }
+                if (pAp <= 0.0) {
+                    std::cerr << "WARNING: non-positive pAp=" << pAp << " at cg iter " << total_it << "\n";
+                    break;
+                }
+                double alpha = rz / pAp;
+                for (int k = 0; k < n; ++k) {
+                    cg_xt[k] += alpha * cg_p[k];
+                    cg_r[k]  -= alpha * cg_Ap[k];
+                }
+                apply_D(cg_r.data(), cg_z.data());
+                double rz_new = 0.0;
+                for (int k = 0; k < n; ++k) rz_new += cg_r[k] * cg_z[k];
+                if (rz_new <= tol_rz) break;
+                double beta = rz_new / rz;
+                for (int k = 0; k < n; ++k) cg_p[k] = cg_z[k] + beta * cg_p[k];
+                rz = rz_new;
+            }
+            solve_ET(cg_xt.data(), cg_dx.data(), nullptr);
+            for (int k = 0; k < n; ++k) x[k] += cg_dx[k];
+            if (total_it >= p.cg_max_iter) break;
+        }
+        return total_it;
     }
 
     void solve_step(bool is_predictor, double dt_prev) {
@@ -975,6 +1104,18 @@ struct System {
         auto& FE_vec = FE_vec_buf;
         double eta_SE = 0.0, sigma_C_dir = 0.0;
         assemble_and_forces(F_ext, FE_vec, eta_SE, sigma_C_dir, is_predictor, dt_prev);
+
+        if (is_predictor) {
+            if (step_num >= 2) {
+                for (int k = 0; k < 6*N; ++k) {
+                    double tE = x_vE[k]; x_vE[k] = 2.0*tE - x_vE_prev[k]; x_vE_prev[k] = tE;
+                    double tF = x_vF[k]; x_vF[k] = 2.0*tF - x_vF_prev[k]; x_vF_prev[k] = tF;
+                }
+            } else {
+                x_vE_prev = x_vE;
+                x_vF_prev = x_vF;
+            }
+        }
 
         last_cg_iters_E = solve_cg(FE_vec, x_vE);
         last_cg_iters_F = solve_cg(F_ext, x_vF);
@@ -1046,6 +1187,7 @@ struct System {
         vel_na.assign(2, Vec3()); ang_na.assign(2, Vec3());
         x_vF.assign(12, 0.0); x_vE.assign(12, 0.0);
         p.mu_s = 1.0; p.lub_delta = 1e-3; p.lub_max_gap = 0.5;
+        vlist_valid = false;
         build_pairs();
         std::vector<double> F_ext, FE_vec;
         double eta_SE, scd;
@@ -1121,6 +1263,7 @@ struct System {
         // Test 5: Free-pair squeeze test with known analytical Reynolds force
         pos = {{50.0, 50.0, 50.0}, {52.01, 50.0, 50.0}};
         rad = {1.0, 1.0}; ptype = {0, 0};
+        vlist_valid = false;
         build_pairs();
         assemble_and_forces(F_ext, FE_vec, eta_SE, scd, true, 0.0);
         // u_0 = (+1, 0, 0), u_1 = (-1, 0, 0), relative approach = 2, h = 0.01, xi = 0.01, xi_eff+delta = 0.011
@@ -1134,6 +1277,7 @@ struct System {
         rad = {1.0, 1.0}; ptype = {0, 0};
         pos = {{50.0, 50.0, 50.0}, {50.0 - 1.98/std::sqrt(2.0), 50.0 + 1.98/std::sqrt(2.0), 50.0}};
         step_num = 1; contacts.clear(); kn = 200.0; F0 = 0.1; p.mu_s = 1.0;
+        vlist_valid = false;
         build_pairs();
         assemble_and_forces(F_ext, FE_vec, eta_SE, scd, true, 0.0);
         // Check contact force sign & direct shear stress > 0!

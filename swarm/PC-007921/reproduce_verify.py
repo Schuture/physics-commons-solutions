@@ -58,6 +58,12 @@ def main():
         ("m05_p60_s100__snap_final.txt", False),
         ("n500_p54_s100__snap_g1.700.txt", False),
         ("n500_p57_s100__snap_final.txt", False),
+        ("ss250_p550_s100_sd42__snap_g2.000.txt", False),
+        ("ss250_p560_s100_sd42__snap_final.txt", False),
+        ("ss250_p560_s10_sd303__snap_g2.500.txt", False),
+        ("ss250_p560_s30_sd101__snap_final.txt", False),
+        ("ss250_p575_s100_sd101__snap_arrested.txt", False),
+        ("ss250_p590_s100_sd101__snap_arrested.txt", False),
     ]
     for fn, do_lp in key_snaps:
         p = os.path.join(HERE, "snapshots", fn)
