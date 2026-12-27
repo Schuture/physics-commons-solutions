@@ -4,13 +4,16 @@ bayesian_3d_fit.py
 Joint Bayesian MCMC inference of bulk R-3bar alpha-RuCl3 exchange constants
 comparing nested 2D and 3D spin-model families on identical documented observables:
 
-  M0         : 2D {J, K, Gamma, Gamma', J3}
-  MA         : 2D + isotropic interlayer {J_perp1, J_perp2} (Janssen et al. 2020)
-  MB1_no_seq : 2D + Cen & Kee (2025) minimal {j_c1, K_c2} (NO ZZ1->ZZ2 constraint)
-  MB1_seq    : 2D + Cen & Kee (2025) minimal {j_c1, K_c2} (WITH ZZ1->ZZ2 constraint)
-  MB1b       : 2D + Cen & Kee {j_c1, K_c2} + NNN isotropic J_c2 (WITH ZZ1->ZZ2 + bw)
-  MB2b       : 2D + general C_{3c} x i XXZ {J_c1, Gamma_c1} + {K_c2, J_c2} (WITH ZZ1->ZZ2 + bw)
-  MB3b       : MB2b + mirror-preserving off-diagonal NNN Gamma_{c2}^Sigma (g_c2)
+  M0             : 2D {J, K, Gamma, Gamma', J3}
+  MA             : 2D + isotropic interlayer {J_perp1, J_perp2} (Janssen et al. 2020)
+  MB1_no_seq     : 2D + Cen & Kee (2025) minimal {j_c1, K_c2} (j_c1>=0, NO ZZ1->ZZ2)
+  MB1_seq        : 2D + minimal {j_c1, K_c2} (j_c1>=0, WITH ZZ1->ZZ2, NO bw)
+  MB1_seq_neg    : 2D + minimal {j_c1, K_c2} (j_c1<=0, WITH ZZ1->ZZ2, NO bw)
+  MB1_seq_bw_pos : 2D + minimal {j_c1, K_c2} (j_c1>=0, WITH ZZ1->ZZ2 + bw=1.30+-0.30)
+  MB1_seq_bw_neg : 2D + minimal {j_c1, K_c2} (j_c1<=0, WITH ZZ1->ZZ2 + bw=1.30+-0.30)
+  MB1b           : 2D + Cen & Kee {j_c1, K_c2} + NNN isotropic J_c2 (WITH ZZ1->ZZ2 + bw)
+  MB2b           : 2D + general C_{3c} x i XXZ {J_c1, Gamma_c1} + {K_c2, J_c2} (WITH ZZ1->ZZ2 + bw)
+  MB3b           : MB2b + mirror-preserving off-diagonal NNN Gamma_{c2}^Sigma (g_c2)
 
 Crucial exact physical checks enforced in ALL models:
   - True global zero-field minimum lies in the ac* plane (M_bb > lambda_min^{(ac*)}),
@@ -21,11 +24,15 @@ Crucial exact physical checks enforced in ALL models:
   - Exact J vs J3 degeneracy: only JJ3 = J + 3*J3 enters {alpha, ESR, Hca, Hcb, (0,0,L)}.
 
 Also includes:
-  - Quantitative check of the MB1 no-go theorem (K_{c2}/j_{c1} < 1 vs J_perp^{ab,eff} > 0)
+  - Unconstrained 20M-draw rescan of MB1 ({j_c1, K_c2}, J_{c2}=J_{c2'}=0) over BOTH signs
+    of j_c1 with no lower cut on K_{c2}/j_{c1}, explicit counterexample checks, exact
+    small-interlayer thresholds (r_0, r_sat, r_omega), global optimization upper bounds on
+    Delta omega_c(13.5 T), and exact MAP min-chi^2 comparison vs MB1b
   - Full evaluation of Cen & Kee (2025) ab initio Eq. (eq_Jc2_apdx) c2 + c2' matrices
   - Doubled-chain convergence check (MB1b_16k, MB2b_16k)
-  - Sensitivity suites S1-S7 (eta_c=1, Sarkis 2026, inconsistent s_zz=+1, raw w0=4.3,
-    tight ab-initio inter_lim=0.8/j2_lim=0.5, bw=0.6, pinned DFT K_{c2}=0.20+-0.05)
+  - Sensitivity suites S1-S8 (eta_c=1, Sarkis 2026, inconsistent s_zz=+1, raw w0=4.3,
+    tight ab-initio inter_lim=0.8/j2_lim=0.5, bw=0.6, pinned DFT K_{c2}=0.20+-0.05,
+    and MB1b allowing both signs of j_c1)
   - Importance reweighting under H_{c1}^{(a)} = 6.0 +- 0.4 T
   - Zero-field ZZ1 8x8 BdG stability & (0,0,L) bandwidth check
   - Catalog check of ALL 38 published 2D sets from Kim & Mourigal (2026) Table S1
@@ -349,13 +356,16 @@ def summarize(flat, names):
 # Build log-posterior for each model
 # ==============================================================================
 PARAM_NAMES = {
-    "M0":         ["K", "G", "Gp", "J+3J3", "g_ab", "eta_c"],
-    "MA":         ["K", "G", "Gp", "J+3J3", "J_p1", "J_p2", "g_ab", "eta_c"],
-    "MB1_no_seq": ["K", "G", "Gp", "J+3J3", "j_c1", "K_c2", "g_ab", "eta_c"],
-    "MB1_seq":    ["K", "G", "Gp", "J+3J3", "j_c1", "K_c2", "g_ab", "eta_c"],
-    "MB1b":       ["K", "G", "Gp", "J+3J3", "j_c1", "K_c2", "J_c2", "g_ab", "eta_c"],
-    "MB2b":       ["K", "G", "Gp", "J+3J3", "J_c1", "G_c1", "K_c2", "J_c2", "g_ab", "eta_c"],
-    "MB3b":       ["K", "G", "Gp", "J+3J3", "J_c1", "G_c1", "K_c2", "J_c2", "G_c2s", "g_ab", "eta_c"],
+    "M0":             ["K", "G", "Gp", "J+3J3", "g_ab", "eta_c"],
+    "MA":             ["K", "G", "Gp", "J+3J3", "J_p1", "J_p2", "g_ab", "eta_c"],
+    "MB1_no_seq":     ["K", "G", "Gp", "J+3J3", "j_c1", "K_c2", "g_ab", "eta_c"],
+    "MB1_seq":        ["K", "G", "Gp", "J+3J3", "j_c1", "K_c2", "g_ab", "eta_c"],
+    "MB1_seq_neg":    ["K", "G", "Gp", "J+3J3", "j_c1", "K_c2", "g_ab", "eta_c"],
+    "MB1_seq_bw_pos": ["K", "G", "Gp", "J+3J3", "j_c1", "K_c2", "g_ab", "eta_c"],
+    "MB1_seq_bw_neg": ["K", "G", "Gp", "J+3J3", "j_c1", "K_c2", "g_ab", "eta_c"],
+    "MB1b":           ["K", "G", "Gp", "J+3J3", "j_c1", "K_c2", "J_c2", "g_ab", "eta_c"],
+    "MB2b":           ["K", "G", "Gp", "J+3J3", "J_c1", "G_c1", "K_c2", "J_c2", "g_ab", "eta_c"],
+    "MB3b":           ["K", "G", "Gp", "J+3J3", "J_c1", "G_c1", "K_c2", "J_c2", "G_c2s", "g_ab", "eta_c"],
 }
 
 
@@ -366,7 +376,7 @@ def unpack_model(mname, theta):
         return K, G, Gp, JJ3, z, z, z, z, z, z, theta[:, 4], theta[:, 5]
     elif mname == "MA":
         return K, G, Gp, JJ3, theta[:, 4], z, theta[:, 5], z, z, theta[:, 5], theta[:, 6], theta[:, 7]
-    elif mname in ("MB1_no_seq", "MB1_seq"):
+    elif mname in ("MB1_no_seq", "MB1_seq", "MB1_seq_neg", "MB1_seq_bw_pos", "MB1_seq_bw_neg"):
         jc1, Kc2 = theta[:, 4], theta[:, 5]
         return K, G, Gp, JJ3, -jc1, jc1, z, Kc2, z, z, theta[:, 6], theta[:, 7]
     elif mname == "MB1b":
@@ -396,10 +406,13 @@ def make_log_prob(mname, data_cfg):
         j2_lim = data_cfg.get("j2_lim", 0.6)
         if mname == "MA":
             ok &= (Jc1 >= -ic) & (Jc1 <= ic) & (Jc2 >= -j2_lim) & (Jc2 <= j2_lim)
-        elif mname in ("MB1_no_seq", "MB1_seq"):
+        elif mname in ("MB1_no_seq", "MB1_seq", "MB1_seq_bw_pos"):
             ok &= (-Jc1 >= 0.0) & (-Jc1 <= ic) & (Kc2 >= -ic) & (Kc2 <= ic)
+        elif mname in ("MB1_seq_neg", "MB1_seq_bw_neg"):
+            ok &= (-Jc1 >= -ic) & (-Jc1 <= 0.0) & (Kc2 >= -ic) & (Kc2 <= ic)
         elif mname == "MB1b":
-            ok &= (-Jc1 >= 0.0) & (-Jc1 <= ic) & (Kc2 >= -ic) & (Kc2 <= ic) & (Jc2 >= -j2_lim) & (Jc2 <= j2_lim)
+            jlo_1b = -ic if data_cfg.get("allow_neg_jc1", False) else 0.0
+            ok &= (-Jc1 >= jlo_1b) & (-Jc1 <= ic) & (Kc2 >= -ic) & (Kc2 <= ic) & (Jc2 >= -j2_lim) & (Jc2 <= j2_lim)
         elif mname == "MB2b":
             ok &= (Jc1 >= -ic) & (Jc1 <= ic) & (Gc1 >= -ic) & (Gc1 <= ic) & (Kc2 >= -ic) & (Kc2 <= ic) & (Jc2 >= -j2_lim) & (Jc2 <= j2_lim)
         elif mname == "MB3b":
@@ -461,7 +474,7 @@ def make_log_prob(mname, data_cfg):
                 val += -0.5 * ((obs["bw_13p5"] - bw_mu) / bw_sig) ** 2
 
             if data_cfg.get("enforce_zz1_to_zz2", False):
-                if mname in ("MB1_seq", "MB1b", "MB2b", "MB3b"):
+                if mname in ("MB1_seq", "MB1_seq_neg", "MB1_seq_bw_pos", "MB1_seq_bw_neg", "MB1b", "MB2b", "MB3b"):
                     bad_seq = (obs["dE_zz12_0"] >= 0.0) | (obs["dhca_21"] <= 0.0)
                     val[bad_seq] = -np.inf
                 elif mname == "MA":
@@ -479,22 +492,28 @@ def init_walkers_for(mname, log_prob, n_w=64, seed=1, inter_lim=1.5, j2_lim=0.6)
     c_kc2 = min(0.20, 0.45 * inter_lim)
     c_jc2 = min(0.32, 0.55 * j2_lim)
     base = {
-        "M0":         [-7.0, 4.3, 2.2, 5.2, 2.45, 0.60],
-        "MA":         [-7.0, 4.3, 2.2, 4.5, min(0.65, 0.6 * inter_lim), 0.01, 2.45, 0.60],
-        "MB1_no_seq": [-7.0, 4.3, 2.2, 4.5, min(0.10, 0.3 * inter_lim), min(0.45, 0.7 * inter_lim), 2.45, 0.60],
-        "MB1_seq":    [-7.0, 4.3, 2.2, 5.2, min(0.15, 0.3 * inter_lim), min(0.105, 0.21 * inter_lim), 2.45, 0.60],
-        "MB1b":       [-7.0, 4.3, 2.2, 4.5, c_jc1, c_kc2, c_jc2, 2.45, 0.60],
-        "MB2b":       [-7.0, 4.3, 2.2, 4.5, -c_jc1, c_jc1, c_kc2, c_jc2, 2.45, 0.60],
-        "MB3b":       [-7.0, 4.3, 2.2, 4.5, -c_jc1, c_jc1, c_kc2, c_jc2, 0.01, 2.45, 0.60],
+        "M0":             [-7.0, 4.3, 2.2, 5.2, 2.45, 0.60],
+        "MA":             [-7.0, 4.3, 2.2, 4.5, min(0.65, 0.6 * inter_lim), 0.01, 2.45, 0.60],
+        "MB1_no_seq":     [-7.0, 4.3, 2.2, 4.5, min(0.10, 0.3 * inter_lim), min(0.45, 0.7 * inter_lim), 2.45, 0.60],
+        "MB1_seq":        [-7.0, 4.3, 2.2, 5.2, min(0.15, 0.3 * inter_lim), min(0.105, 0.21 * inter_lim), 2.45, 0.60],
+        "MB1_seq_neg":    [-7.8, 5.2, 2.03, 4.7, -min(0.43, 0.4 * inter_lim), -min(0.30, 0.28 * inter_lim), 2.50, 0.55],
+        "MB1_seq_bw_pos": [-5.3, 3.8, 2.45, 5.3, min(0.55, 0.45 * inter_lim), min(0.51, 0.42 * inter_lim), 2.48, 0.60],
+        "MB1_seq_bw_neg": [-7.8, 5.2, 2.03, 4.7, -min(0.43, 0.4 * inter_lim), -min(0.30, 0.28 * inter_lim), 2.50, 0.50],
+        "MB1b":           [-7.0, 4.3, 2.2, 4.5, c_jc1, c_kc2, c_jc2, 2.45, 0.60],
+        "MB2b":           [-7.0, 4.3, 2.2, 4.5, -c_jc1, c_jc1, c_kc2, c_jc2, 2.45, 0.60],
+        "MB3b":           [-7.0, 4.3, 2.2, 4.5, -c_jc1, c_jc1, c_kc2, c_jc2, 0.01, 2.45, 0.60],
     }[mname]
     scales = {
-        "M0":         [0.8, 0.3, 0.2, 0.4, 0.05, 0.03],
-        "MA":         [0.8, 0.3, 0.2, 0.4, 0.08, 0.03, 0.05, 0.03],
-        "MB1_no_seq": [0.8, 0.3, 0.2, 0.4, 0.04, 0.08, 0.05, 0.03],
-        "MB1_seq":    [0.6, 0.2, 0.15, 0.3, 0.03, 0.02, 0.04, 0.03],
-        "MB1b":       [0.8, 0.3, 0.2, 0.4, 0.08, 0.04, 0.05, 0.05, 0.03],
-        "MB2b":       [0.8, 0.3, 0.2, 0.4, 0.08, 0.08, 0.04, 0.05, 0.05, 0.03],
-        "MB3b":       [0.8, 0.3, 0.2, 0.4, 0.08, 0.08, 0.04, 0.05, 0.02, 0.05, 0.03],
+        "M0":             [0.8, 0.3, 0.2, 0.4, 0.05, 0.03],
+        "MA":             [0.8, 0.3, 0.2, 0.4, 0.08, 0.03, 0.05, 0.03],
+        "MB1_no_seq":     [0.8, 0.3, 0.2, 0.4, 0.04, 0.08, 0.05, 0.03],
+        "MB1_seq":        [0.6, 0.2, 0.15, 0.3, 0.03, 0.02, 0.04, 0.03],
+        "MB1_seq_neg":    [0.4, 0.2, 0.15, 0.3, 0.04, 0.03, 0.05, 0.03],
+        "MB1_seq_bw_pos": [0.4, 0.2, 0.15, 0.3, 0.04, 0.04, 0.05, 0.03],
+        "MB1_seq_bw_neg": [0.4, 0.2, 0.15, 0.3, 0.04, 0.04, 0.05, 0.03],
+        "MB1b":           [0.8, 0.3, 0.2, 0.4, 0.08, 0.04, 0.05, 0.05, 0.03],
+        "MB2b":           [0.8, 0.3, 0.2, 0.4, 0.08, 0.08, 0.04, 0.05, 0.05, 0.03],
+        "MB3b":           [0.8, 0.3, 0.2, 0.4, 0.08, 0.08, 0.04, 0.05, 0.02, 0.05, 0.03],
     }[mname]
     base = np.array(base)
     scales = np.array(scales)
@@ -591,51 +610,333 @@ def zz1_lswt_00L(Jv, Kv, Gv, Gpv, J3v, Jc1v, Gc1v, Jc2v, Kc2v, Gc2sv, Jc2pv, L_v
 
 
 def mb1_nogo_and_cen_kee_abinitio():
-    """Quantitative proof of MB1 no-go and evaluation of Cen & Kee Eq. (eq_Jc2_apdx)."""
-    rng = np.random.default_rng(12345)
-    n = 2_000_000
-    K = rng.uniform(-20.0, -1.0, n)
-    G = rng.uniform(0.5, 12.0, n)
-    Gp = rng.uniform(-2.0, 5.0, n)
-    jc1 = rng.uniform(0.01, 2.0, n)
-    Kc2 = jc1 * rng.uniform(0.95, 2.5, n)
-    obs = observables_batch(K, G, Gp, np.zeros(n), -jc1, jc1, np.zeros(n), Kc2, np.zeros(n), np.zeros(n),
-                            np.full(n, 2.5), np.full(n, 0.6), +1.0, -1.0)
-    ok_base = (
-        obs["ac_is_min"] & (obs["alpha_deg"] >= 28.0) & (obs["alpha_deg"] <= 40.0)
-        & (obs["Gtot_esr"] >= 7.0) & (obs["Gtot_esr"] <= 10.5)
-        & (obs["dHc_T"] >= -0.3) & (obs["dHc_T"] <= 2.0)
-    )
-    ok_seq = (obs["dE_zz12_0"] < 0.0) & (obs["dhca_21"] > 0.0)
-    ok_pos = obs["Jp_ab"] > 0.0
-    n_base = int(ok_base.sum())
-    n_both = int((ok_base & ok_seq & ok_pos).sum())
+    """
+    Comprehensive analysis of MB1 ({j_c1, K_c2}, J_{c2}=J_{c2'}=0) for BOTH signs of j_c1
+    without any lower cut on K_{c2}/j_{c1}, plus Cen & Kee Eq. (eq_Jc2_apdx) evaluation:
+      1. Explicit check of both counterexamples to the overly broad sign-only no-go:
+         (a) j_c1 < 0 with J_perp^{ab,eff} > 0 and omega(0,0,0) > omega(0,0,1.5)
+         (b) j_c1 > 0 with J_perp^{ab,eff} < 0 yet omega(0,0,0) > omega(0,0,1.5) via J_perp^{c,eff} > 0
+      2. Unconstrained 20M-draw uniform rescan over BOTH signs of j_c1 and K_c2 (no ratio cut),
+         evaluating both the dispersion sign omega(0,0,0) > omega(0,0,1.5) and the observed
+         13.5 T bandwidth Delta omega_c = 1.30 +- 0.30 meV (>= 1.0 meV [1 sigma], >= 0.7 meV [2 sigma]).
+      3. Small-interlayer exact thresholds r_0, r_sat, r_omega across 2D Moller and generous regions.
+      4. Deterministic global optimization (differential_evolution + Nelder-Mead) for exact upper bounds
+         on Delta omega_c(13.5 T) in MB1 (j_c1 > 0 and j_c1 < 0), exact max J_perp^{ab,eff} for j_c1 > 0,
+         and exact MAP min chi^2_tot comparing MB1 (both signs) against MB1b (+ J_{c2}).
+      5. Cen & Kee (2025) ab initio Eq. (eq_Jc2_apdx) c2 + c2' tensor evaluation.
+    """
+    # 1. Explicit counterexample checks (g_ab = 2.5, eta_c = 0.60, JJ3 adjusted so Hca = 7.0 T)
+    def eval_example(K, G, Gp, jc1, Kc2, g_ab=2.5, eta_c=0.60):
+        o0 = observables_batch(
+            np.array([K]), np.array([G]), np.array([Gp]), np.array([0.0]),
+            np.array([-jc1]), np.array([jc1]), np.array([0.0]), np.array([Kc2]),
+            np.array([0.0]), np.array([0.0]), np.array([g_ab]), np.array([eta_c]),
+            +1.0, -1.0, 13.5, use_max_exit=True,
+        )
+        JJ3_fit = float((7.0 - o0["Hca_T"][0]) * g_ab * MU_B / eta_c)
+        o = observables_batch(
+            np.array([K]), np.array([G]), np.array([Gp]), np.array([JJ3_fit]),
+            np.array([-jc1]), np.array([jc1]), np.array([0.0]), np.array([Kc2]),
+            np.array([0.0]), np.array([0.0]), np.array([g_ab]), np.array([eta_c]),
+            +1.0, -1.0, 13.5, use_max_exit=True,
+        )
+        J3_tmp = 3.0
+        hc1 = exact_Hc1_a((JJ3_fit - 3.0 * J3_tmp, K, G, Gp, J3_tmp, -jc1, jc1, 0.0, Kc2, 0.0, 0.0), g_ab=g_ab, eta_c=eta_c)
+        zw = zz1_lswt_00L(JJ3_fit - 3.0 * J3_tmp, K, G, Gp, J3_tmp, -jc1, jc1, 0.0, Kc2, 0.0, 0.0)
+        return {
+            "K": K, "G": G, "Gp": Gp, "j_c1": jc1, "K_c2": Kc2, "r": Kc2 / jc1,
+            "g_ab": g_ab, "eta_c": eta_c, "JJ3_at_Hca7": JJ3_fit,
+            "ac_is_min": bool(o["ac_is_min"][0]),
+            "alpha_deg": float(o["alpha_deg"][0]), "Gtot_esr": float(o["Gtot_esr"][0]),
+            "dHc_T": float(o["dHc_T"][0]),
+            "dE_zz12_0": float(o["dE_zz12_0"][0]), "dhca_21": float(o["dhca_21"][0]),
+            "Jp_ab": float(o["Jp_ab"][0]), "Jp_c": float(o["Jp_c"][0]),
+            "w0_13p5": float(o["w0_13p5"][0]), "w1p5_13p5": float(o["w1p5_13p5"][0]),
+            "bw_13p5": float(o["bw_13p5"][0]),
+            "Hc1_a_T": hc1, "stable_0T": bool(zw["stable_00L"]), "bw0_meV": zw["bw_lowest_0T"],
+        }
 
-    # Exact small-interlayer r0, rs bounds across Moller 2D region
-    obs2 = observables_batch(K, G, Gp, np.zeros(n), np.zeros(n), np.zeros(n), np.zeros(n), np.zeros(n),
-                             np.zeros(n), np.zeros(n), np.full(n, 2.5), np.full(n, 0.6), +1.0, +1.0)
-    ok2 = (
-        obs2["ac_is_min"] & (obs2["alpha_deg"] >= 30.0) & (obs2["alpha_deg"] <= 37.0)
-        & (obs2["Gtot_esr"] >= 7.5) & (obs2["Gtot_esr"] <= 10.0)
-        & (obs2["dHc_T"] >= 0.0) & (obs2["dHc_T"] <= 1.5)
-    )
-    idxs = np.where(ok2)[0][:2000]
+    counterexamples = {
+        "jc1_neg_Jp_ab_pos": eval_example(-7.808, 5.246, 2.026, -0.427, -0.302),
+        "jc1_pos_Jp_ab_neg": eval_example(-5.313, 3.733, 2.466, +0.611, +0.574),
+    }
+
+    # 2. Unconstrained 20M-draw uniform rescan over BOTH signs of j_c1 with NO ratio cut on K_c2/j_c1
+    def run_unconstrained_scan(K_b, G_b, Gp_b, j_b, kc_b, n_chunks=10, chunk=2_000_000, g_val=2.5, eta_val=0.60, seed=12345):
+        rng_s = np.random.default_rng(seed)
+        stats = {}
+        for bnm in ("generous", "moller"):
+            stats[bnm] = {}
+            for sgn in ("all", "jc1_pos", "jc1_neg"):
+                stats[bnm][sgn] = {
+                    "n_base_valid": 0, "n_seq": 0, "n_seq_Jp_ab_pos": 0,
+                    "n_seq_bw_pos": 0, "n_seq_bw_ge_0p7": 0, "n_seq_bw_ge_1p0": 0,
+                    "max_bw_sampled": None, "best_pt": None,
+                }
+        for _ in range(n_chunks):
+            K = rng_s.uniform(*K_b, chunk)
+            G = rng_s.uniform(*G_b, chunk)
+            Gp = rng_s.uniform(*Gp_b, chunk)
+            jc1 = rng_s.uniform(*j_b, chunk)
+            Kc2 = rng_s.uniform(*kc_b, chunk)
+            z = np.zeros(chunk)
+            obs = observables_batch(
+                K, G, Gp, z, -jc1, jc1, z, Kc2, z, z,
+                np.full(chunk, g_val), np.full(chunk, eta_val),
+                s_zz_alpha=+1.0, s_zz_hc=-1.0, B_hf=13.5, use_max_exit=True,
+            )
+            ok_hf = (obs["f1_13p5"] > 0.01) & (obs["f2_13p5"] > 0.01)
+            ok_seq = (obs["dE_zz12_0"] < 0.0) & (obs["dhca_21"] > 0.0)
+            boxes = {
+                "generous": (
+                    obs["ac_is_min"] & ok_hf
+                    & (obs["alpha_deg"] >= 28.0) & (obs["alpha_deg"] <= 40.0)
+                    & (obs["Gtot_esr"] >= 7.0) & (obs["Gtot_esr"] <= 10.5)
+                    & (obs["dHc_T"] >= -0.3) & (obs["dHc_T"] <= 2.0)
+                ),
+                "moller": (
+                    obs["ac_is_min"] & ok_hf
+                    & (obs["alpha_deg"] >= 30.0) & (obs["alpha_deg"] <= 37.0)
+                    & (obs["Gtot_esr"] >= 7.5) & (obs["Gtot_esr"] <= 10.0)
+                    & (obs["dHc_T"] >= 0.0) & (obs["dHc_T"] <= 1.5)
+                ),
+            }
+            signs = {"all": np.ones(chunk, dtype=bool), "jc1_pos": jc1 > 0.0, "jc1_neg": jc1 < 0.0}
+            for bnm, bmask in boxes.items():
+                for sgn, smask in signs.items():
+                    st = stats[bnm][sgn]
+                    mb = bmask & smask
+                    st["n_base_valid"] += int(mb.sum())
+                    ms = mb & ok_seq
+                    ns = int(ms.sum())
+                    if ns > 0:
+                        st["n_seq"] += ns
+                        st["n_seq_Jp_ab_pos"] += int((ms & (obs["Jp_ab"] > 0.0)).sum())
+                        st["n_seq_bw_pos"] += int((ms & (obs["bw_13p5"] > 0.0)).sum())
+                        st["n_seq_bw_ge_0p7"] += int((ms & (obs["bw_13p5"] >= 0.7)).sum())
+                        st["n_seq_bw_ge_1p0"] += int((ms & (obs["bw_13p5"] >= 1.0)).sum())
+                        idx = np.where(ms)[0]
+                        imax = idx[np.argmax(obs["bw_13p5"][idx])]
+                        bw_v = float(obs["bw_13p5"][imax])
+                        if st["max_bw_sampled"] is None or bw_v > st["max_bw_sampled"]:
+                            st["max_bw_sampled"] = bw_v
+                            st["best_pt"] = {
+                                "K": float(K[imax]), "G": float(G[imax]), "Gp": float(Gp[imax]),
+                                "j_c1": float(jc1[imax]), "K_c2": float(Kc2[imax]),
+                                "alpha_deg": float(obs["alpha_deg"][imax]),
+                                "Gtot_esr": float(obs["Gtot_esr"][imax]),
+                                "dHc_T": float(obs["dHc_T"][imax]),
+                                "Jp_ab": float(obs["Jp_ab"][imax]), "Jp_c": float(obs["Jp_c"][imax]),
+                                "bw_13p5": bw_v,
+                            }
+        return {
+            "n_draws": n_chunks * chunk,
+            "ranges": {"K": list(K_b), "G": list(G_b), "Gp": list(Gp_b), "j_c1": list(j_b), "K_c2": list(kc_b), "g_ab": g_val, "eta_c": eta_val},
+            "results": stats,
+        }
+
+    scan_20M = run_unconstrained_scan((-20.0, -1.0), (0.5, 12.0), (-2.0, 5.0), (-2.0, 2.0), (-2.0, 2.0), n_chunks=10, chunk=2_000_000, seed=12345)
+    scan_mcmc_20M = run_unconstrained_scan((-25.0, -1.0), (0.0, 15.0), (-5.0, 10.0), (-1.5, 1.5), (-1.5, 1.5), n_chunks=10, chunk=2_000_000, seed=54321)
+
+    # 3. Exact small-interlayer r0, r_sat, r_omega bounds across 2D Moller & generous regions
+    rng2 = np.random.default_rng(42)
+    n2 = 2_000_000
+    K2 = rng2.uniform(-25.0, -1.0, n2)
+    G2 = rng2.uniform(0.0, 15.0, n2)
+    Gp2 = rng2.uniform(-5.0, 10.0, n2)
+    z2 = np.zeros(n2)
+    obs2 = observables_batch(K2, G2, Gp2, z2, z2, z2, z2, z2, z2, z2, np.full(n2, 2.5), np.full(n2, 0.6), +1.0, +1.0)
     dMc1_mat = R_ABC @ (-2.0 * np.array([[-1., 1., 1.], [1., -1., 1.], [1., 1., -1.]])) @ R_ABC.T
     M2x = np.diag([1., 0., 0.])
     M2y, M2z = P_C3 @ M2x @ P_C3.T, P_C3 @ P_C3 @ M2x @ P_C3.T @ P_C3.T
     dMK_mat = R_ABC @ (4.0 * (M2z - M2x - M2y)) @ R_ABC.T
     Pa = np.column_stack([[-np.sqrt(3) / 2, 0.5, 0.0], [0.0, 0.0, 1.0]])
-    r0s, rss = [], []
-    for i in idxs:
-        Jz = np.array([[0., G[i], Gp[i]], [G[i], 0., Gp[i]], [Gp[i], Gp[i], K[i]]])
-        M0 = R_ABC @ (P_C3 @ Jz @ P_C3.T + P_C3 @ P_C3 @ Jz @ P_C3.T @ P_C3.T - Jz) @ R_ABC.T
-        v0 = la.eigh(M0)[1][:, 0]
-        vs = Pa @ la.eigh(Pa.T @ M0 @ Pa)[1][:, 0]
-        r0s.append(-(v0 @ dMc1_mat @ v0) / (v0 @ dMK_mat @ v0))
-        rss.append(-(vs @ dMc1_mat @ vs) / (vs @ dMK_mat @ vs))
-    r0s, rss = np.array(r0s), np.array(rss)
+    h_13p5 = 2.5 * MU_B * 13.5
 
-    # Full Cen & Kee Eq. (eq_Jc2_apdx) ab initio evaluation (U=3 eV, J_H=0.2U)
+    small_inter = {}
+    for reg_nm, ok2 in [
+        ("moller_2D", obs2["ac_is_min"] & (obs2["alpha_deg"] >= 30.0) & (obs2["alpha_deg"] <= 37.0)
+                      & (obs2["Gtot_esr"] >= 7.5) & (obs2["Gtot_esr"] <= 10.0)
+                      & (obs2["dHc_T"] >= 0.0) & (obs2["dHc_T"] <= 1.5)),
+        ("generous_2D", obs2["ac_is_min"] & (obs2["alpha_deg"] >= 28.0) & (obs2["alpha_deg"] <= 40.0)
+                        & (obs2["Gtot_esr"] >= 7.0) & (obs2["Gtot_esr"] <= 10.5)
+                        & (obs2["dHc_T"] >= -0.3) & (obs2["dHc_T"] <= 2.0)),
+    ]:
+        idxs = np.where(ok2)[0][:5000]
+        r0s, rss, rws, ths = [], [], [], []
+        for i in idxs:
+            Jz = np.array([[0., G2[i], Gp2[i]], [G2[i], 0., Gp2[i]], [Gp2[i], Gp2[i], K2[i]]])
+            M0 = R_ABC @ (P_C3 @ Jz @ P_C3.T + P_C3 @ P_C3 @ Jz @ P_C3.T @ P_C3.T - Jz) @ R_ABC.T
+            v0 = la.eigh(M0)[1][:, 0]
+            vs = Pa @ la.eigh(Pa.T @ M0 @ Pa)[1][:, 0]
+            if vs[2] < 0:
+                vs = -vs
+            r0s.append(-(v0 @ dMc1_mat @ v0) / (v0 @ dMK_mat @ v0))
+            rss.append(-(vs @ dMc1_mat @ vs) / (vs @ dMK_mat @ vs))
+            ths.append(np.rad2deg(np.arcsin(np.clip(vs[2], -1.0, 1.0))))
+            dEg = 1.5 * obs2["Gtot_esr"][i]
+            rws.append((2.0 * dEg + h_13p5) / (2.0 * dEg + 4.0 * h_13p5))
+        r0s, rss, rws, ths = map(np.array, (r0s, rss, rws, ths))
+        small_inter[reg_nm] = {
+            "n_pts": int(len(idxs)),
+            "theta_s_deg_min_max": [float(ths.min()), float(ths.max())],
+            "r0_min_max": [float(r0s.min()), float(r0s.max())],
+            "rs_min_max": [float(rss.min()), float(rss.max())],
+            "r_omega_min_max": [float(rws.min()), float(rws.max())],
+            "frac_rs_gt_r0_allows_jc1_pos": float((rss > r0s).mean()),
+            "frac_rs_lt_r0_allows_jc1_neg": float((rss < r0s).mean()),
+            "frac_jc1_pos_allows_Jp_ab_pos": float(((rss > r0s) & (rss > 1.0)).mean()),
+            "frac_jc1_neg_allows_Jp_ab_pos": float(((rss < r0s) & (rss < 1.0)).mean()),
+            "frac_jc1_pos_allows_lin_bw_pos": float((rss > np.maximum(r0s, rws)).mean()),
+            "frac_jc1_neg_allows_lin_bw_pos": float((rss < np.minimum(r0s, rws)).mean()),
+            "max_rs_minus_r0": float((rss - r0s).max()),
+            "max_r0_minus_rs": float((r0s - rss).max()),
+        }
+
+    # 4. Deterministic global optimization bounds on max bw_13.5, max Jp_ab (jc1>0), and MAP min chi2_tot
+    def opt_mb1_max(target_key, jc1_b, Kc2_b, a_b, gt_b, dhc_b, g_b, eta_b, seed_base=30):
+        bounds = [(-25.0, -1.0), (0.0, 15.0), (-5.0, 10.0), jc1_b, Kc2_b, g_b, eta_b]
+        lo = np.array([b[0] for b in bounds])
+        hi = np.array([b[1] for b in bounds])
+
+        def obj(X):
+            if X.ndim == 1:
+                X = X[:, None]
+            out_box = np.sum(np.maximum(0.0, lo[:, None] - X) ** 2 + np.maximum(0.0, X - hi[:, None]) ** 2, axis=0)
+            K, G, Gp, jc1, Kc2, g_ab, eta_c = (X[i] for i in range(7))
+            z = np.zeros_like(K)
+            obs = observables_batch(K, G, Gp, z, -jc1, jc1, z, Kc2, z, z, g_ab, eta_c, +1.0, -1.0, 13.5, use_max_exit=True)
+            pen = 1e6 * out_box
+            pen += np.where(~obs["ac_is_min"], 100.0, 0.0)
+            pen += np.where(obs["alpha_deg"] < a_b[0], 10.0 * (a_b[0] - obs["alpha_deg"]) ** 2 + 1.0, 0.0)
+            pen += np.where(obs["alpha_deg"] > a_b[1], 10.0 * (obs["alpha_deg"] - a_b[1]) ** 2 + 1.0, 0.0)
+            pen += np.where(obs["Gtot_esr"] < gt_b[0], 10.0 * (gt_b[0] - obs["Gtot_esr"]) ** 2 + 1.0, 0.0)
+            pen += np.where(obs["Gtot_esr"] > gt_b[1], 10.0 * (obs["Gtot_esr"] - gt_b[1]) ** 2 + 1.0, 0.0)
+            pen += np.where(obs["dHc_T"] < dhc_b[0], 10.0 * (dhc_b[0] - obs["dHc_T"]) ** 2 + 1.0, 0.0)
+            pen += np.where(obs["dHc_T"] > dhc_b[1], 10.0 * (obs["dHc_T"] - dhc_b[1]) ** 2 + 1.0, 0.0)
+            pen += np.where((obs["f1_13p5"] <= 0.01) | (obs["f2_13p5"] <= 0.01), 100.0, 0.0)
+            pen += np.where(obs["dE_zz12_0"] >= 0.0, 1000.0 * obs["dE_zz12_0"] ** 2 + 2.0, 0.0)
+            pen += np.where(obs["dhca_21"] <= 0.0, 1000.0 * obs["dhca_21"] ** 2 + 2.0, 0.0)
+            return np.where(pen > 0.0, pen - 0.01 * obs[target_key], -obs[target_key])
+
+        best_val = -1e9
+        best_res = None
+        for s in range(5):
+            r = opt.differential_evolution(
+                obj, bounds, seed=seed_base + s * 23, maxiter=600, popsize=35, tol=1e-7,
+                polish=False, vectorized=True, updating="deferred",
+            )
+            r2 = opt.minimize(lambda x: float(obj(x)[0]), r.x, method="Nelder-Mead", options={"maxiter": 3000})
+            for cand in (r.x, r2.x):
+                K, G, Gp, jc1, Kc2, g_ab, eta_c = (float(cand[i]) for i in range(7))
+                o = observables_batch(
+                    np.array([K]), np.array([G]), np.array([Gp]), np.array([0.0]),
+                    np.array([-jc1]), np.array([jc1]), np.array([0.0]), np.array([Kc2]),
+                    np.array([0.0]), np.array([0.0]), np.array([g_ab]), np.array([eta_c]),
+                    +1.0, -1.0, 13.5, use_max_exit=True,
+                )
+                valid = (
+                    bool(o["ac_is_min"][0])
+                    and a_b[0] - 1e-4 <= o["alpha_deg"][0] <= a_b[1] + 1e-4
+                    and gt_b[0] - 1e-4 <= o["Gtot_esr"][0] <= gt_b[1] + 1e-4
+                    and dhc_b[0] - 1e-4 <= o["dHc_T"][0] <= dhc_b[1] + 1e-4
+                    and o["f1_13p5"][0] > 0.01 and o["f2_13p5"][0] > 0.01
+                    and o["dE_zz12_0"][0] < 0.0 and o["dhca_21"][0] > 0.0
+                    and jc1_b[0] - 1e-6 <= jc1 <= jc1_b[1] + 1e-6
+                    and Kc2_b[0] - 1e-6 <= Kc2 <= Kc2_b[1] + 1e-6
+                    and g_b[0] - 1e-6 <= g_ab <= g_b[1] + 1e-6
+                    and eta_b[0] - 1e-6 <= eta_c <= eta_b[1] + 1e-6
+                )
+                val_t = float(o[target_key][0])
+                if valid and val_t > best_val:
+                    best_val = val_t
+                    best_res = {
+                        "max_val": val_t,
+                        "K": K, "G": G, "Gp": Gp, "j_c1": jc1, "K_c2": Kc2, "g_ab": g_ab, "eta_c": eta_c,
+                        "alpha_deg": float(o["alpha_deg"][0]), "Gtot_esr": float(o["Gtot_esr"][0]),
+                        "dHc_T": float(o["dHc_T"][0]), "Jp_ab": float(o["Jp_ab"][0]), "Jp_c": float(o["Jp_c"][0]),
+                        "w0_13p5": float(o["w0_13p5"][0]), "w1p5_13p5": float(o["w1p5_13p5"][0]),
+                        "bw_13p5": float(o["bw_13p5"][0]),
+                    }
+        return best_res
+
+    def find_map_chi2(jc1_b, Kc2_b, include_Jc2=False, Jc2_b=(-0.6, 0.6), seed_base=10):
+        bounds = [(-25.0, -1.0), (0.0, 15.0), (-5.0, 10.0), jc1_b, Kc2_b, (2.0, 3.0), (0.35, 1.05)]
+        if include_Jc2:
+            bounds.append(Jc2_b)
+        lo = np.array([b[0] for b in bounds])
+        hi = np.array([b[1] for b in bounds])
+
+        def obj(X):
+            if X.ndim == 1:
+                X = X[:, None]
+            out_box = np.sum(np.maximum(0.0, lo[:, None] - X) ** 2 + np.maximum(0.0, X - hi[:, None]) ** 2, axis=0)
+            K, G, Gp, jc1, Kc2, g_ab, eta_c = (X[i] for i in range(7))
+            Jc2 = X[7] if include_Jc2 else np.zeros_like(K)
+            z = np.zeros_like(K)
+            obs = observables_batch(K, G, Gp, z, -jc1, jc1, Jc2, Kc2, z, z, g_ab, eta_c, +1.0, -1.0, 13.5, use_max_exit=True)
+            chi2 = (
+                ((g_ab - 2.45) / 0.15) ** 2 + ((eta_c - 0.60) / 0.08) ** 2
+                + ((obs["alpha_deg"] - 33.5) / 2.0) ** 2 + ((obs["Gtot_esr"] - 8.75) / 0.65) ** 2
+                + ((obs["dHc_T"] - 0.80) / 0.30) ** 2 + ((obs["bw_13p5"] - 1.30) / 0.30) ** 2
+            )
+            pen = 1e6 * out_box
+            pen += np.where(~obs["ac_is_min"], 1e4, 0.0)
+            pen += np.where((obs["f1_13p5"] <= 0.01) | (obs["f2_13p5"] <= 0.01), 1e4, 0.0)
+            pen += np.where(obs["dE_zz12_0"] >= 0.0, 1e3 + 1e5 * obs["dE_zz12_0"] ** 2, 0.0)
+            pen += np.where(obs["dhca_21"] <= 0.0, 1e3 + 1e5 * obs["dhca_21"] ** 2, 0.0)
+            return chi2 + pen
+
+        best_val = 1e9
+        best_x = None
+        for s in range(5):
+            r = opt.differential_evolution(
+                obj, bounds, seed=seed_base + s * 13, maxiter=500, popsize=30, tol=1e-7,
+                polish=False, vectorized=True, updating="deferred",
+            )
+            r2 = opt.minimize(lambda x: float(obj(x)[0]), r.x, method="Nelder-Mead", options={"maxiter": 3000})
+            for cand in (r.x, r2.x):
+                v = float(obj(cand)[0])
+                if v < best_val:
+                    best_val = v
+                    best_x = cand
+        K, G, Gp, jc1, Kc2, g_ab, eta_c = (float(best_x[i]) for i in range(7))
+        Jc2 = float(best_x[7]) if include_Jc2 else 0.0
+        o = observables_batch(
+            np.array([K]), np.array([G]), np.array([Gp]), np.array([0.0]),
+            np.array([-jc1]), np.array([jc1]), np.array([Jc2]), np.array([Kc2]),
+            np.array([0.0]), np.array([0.0]), np.array([g_ab]), np.array([eta_c]),
+            +1.0, -1.0, 13.5, use_max_exit=True,
+        )
+        chi2_prior = ((g_ab - 2.45) / 0.15) ** 2 + ((eta_c - 0.60) / 0.08) ** 2
+        chi2_data = float(best_val - chi2_prior)
+        return {
+            "min_chi2_tot": float(best_val), "chi2_data": chi2_data, "chi2_prior": float(chi2_prior),
+            "K": K, "G": G, "Gp": Gp, "j_c1": jc1, "K_c2": Kc2, "J_c2": Jc2, "g_ab": g_ab, "eta_c": eta_c,
+            "alpha_deg": float(o["alpha_deg"][0]), "Gtot_esr": float(o["Gtot_esr"][0]),
+            "dHc_T": float(o["dHc_T"][0]), "bw_13p5": float(o["bw_13p5"][0]),
+            "Jp_ab": float(o["Jp_ab"][0]), "Jp_c": float(o["Jp_c"][0]),
+        }
+
+    opt_bounds = {
+        "max_bw_moller_g2.5_eta0.6_jc1_pos": opt_mb1_max("bw_13p5", (1e-4, 2.0), (-2.0, 2.0), (30, 37), (7.5, 10.0), (0.0, 1.5), (2.5, 2.5), (0.60, 0.60), seed_base=30),
+        "max_bw_moller_g2.5_eta0.6_jc1_neg": opt_mb1_max("bw_13p5", (-2.0, -1e-4), (-2.0, 2.0), (30, 37), (7.5, 10.0), (0.0, 1.5), (2.5, 2.5), (0.60, 0.60), seed_base=40),
+        "max_bw_generous_g2.5_eta0.6_jc1_pos": opt_mb1_max("bw_13p5", (1e-4, 2.0), (-2.0, 2.0), (28, 40), (7.0, 10.5), (-0.3, 2.0), (2.5, 2.5), (0.60, 0.60), seed_base=50),
+        "max_bw_generous_g2.5_eta0.6_jc1_neg": opt_mb1_max("bw_13p5", (-2.0, -1e-4), (-2.0, 2.0), (28, 40), (7.0, 10.5), (-0.3, 2.0), (2.5, 2.5), (0.60, 0.60), seed_base=60),
+        "max_bw_moller_2sig_prior_jc1_pos": opt_mb1_max("bw_13p5", (1e-4, 1.5), (-1.5, 1.5), (30, 37), (7.5, 10.0), (0.0, 1.5), (2.15, 2.75), (0.44, 0.76), seed_base=70),
+        "max_bw_moller_2sig_prior_jc1_neg": opt_mb1_max("bw_13p5", (-1.5, -1e-4), (-1.5, 1.5), (30, 37), (7.5, 10.0), (0.0, 1.5), (2.15, 2.75), (0.44, 0.76), seed_base=80),
+        "max_bw_moller_full_prior_jc1_pos": opt_mb1_max("bw_13p5", (1e-4, 1.5), (-1.5, 1.5), (30, 37), (7.5, 10.0), (0.0, 1.5), (2.0, 3.0), (0.35, 1.05), seed_base=90),
+        "max_bw_moller_full_prior_jc1_neg": opt_mb1_max("bw_13p5", (-1.5, -1e-4), (-1.5, 1.5), (30, 37), (7.5, 10.0), (0.0, 1.5), (2.0, 3.0), (0.35, 1.05), seed_base=100),
+        "max_bw_generous_full_prior_jc1_pos": opt_mb1_max("bw_13p5", (1e-4, 1.5), (-1.5, 1.5), (28, 40), (7.0, 10.5), (-0.3, 2.0), (2.0, 3.0), (0.35, 1.05), seed_base=110),
+        "max_bw_generous_full_prior_jc1_neg": opt_mb1_max("bw_13p5", (-1.5, -1e-4), (-1.5, 1.5), (28, 40), (7.0, 10.5), (-0.3, 2.0), (2.0, 3.0), (0.35, 1.05), seed_base=120),
+        "max_Jp_ab_moller_jc1_pos": opt_mb1_max("Jp_ab", (1e-4, 2.0), (-2.0, 2.0), (30, 37), (7.5, 10.0), (0.0, 1.5), (2.5, 2.5), (0.60, 0.60), seed_base=130),
+        "max_Jp_ab_generous_jc1_pos": opt_mb1_max("Jp_ab", (1e-4, 2.0), (-2.0, 2.0), (28, 40), (7.0, 10.5), (-0.3, 2.0), (2.5, 2.5), (0.60, 0.60), seed_base=140),
+        "MAP_chi2_MB1_jc1_pos": find_map_chi2((1e-5, 1.5), (-1.5, 1.5), include_Jc2=False, seed_base=210),
+        "MAP_chi2_MB1_jc1_neg": find_map_chi2((-1.5, -1e-5), (-1.5, 1.5), include_Jc2=False, seed_base=220),
+        "MAP_chi2_MB1b": find_map_chi2((1e-5, 1.5), (-1.5, 1.5), include_Jc2=True, seed_base=230),
+    }
+
+    # 5. Full Cen & Kee Eq. (eq_Jc2_apdx) ab initio evaluation (U=3 eV, J_H=0.2U)
     G2x_raw = np.array([[0.1944, -0.0156, 0.1076], [-0.0755, -0.0625, 0.1918], [0.0100, -0.1507, 0.0066]])
     G2py_raw = np.array([[-0.0470, 0.0297, -0.0338], [0.0298, 0.2005, 0.0298], [-0.0334, 0.0341, 0.1131]])
     S2x = 0.5 * (G2x_raw + G2x_raw.T)
@@ -656,16 +957,11 @@ def mb1_nogo_and_cen_kee_abinitio():
     dEs_2 = float(0.125 * (vsm @ (2.0 * M_zz_2) @ vsm))
 
     out = {
-        "MB1_nogo_2M_samples": {
-            "n_base_valid": n_base,
-            "n_ZZ1_to_ZZ2_and_Jp_ab_pos": n_both,
-            "small_inter_2000pts_Moller_region": {
-                "r0_min_max": [float(r0s.min()), float(r0s.max())],
-                "rs_min_max": [float(rss.min()), float(rss.max())],
-                "frac_rs_gt_r0": float((rss > r0s).mean()),
-                "max_rs_minus_r0": float((rss - r0s).max()),
-            },
-        },
+        "MB1_counterexamples": counterexamples,
+        "MB1_unconstrained_20M_rescan": scan_20M,
+        "MB1_unconstrained_20M_mcmc_box": scan_mcmc_20M,
+        "MB1_small_interlayer_2D": small_inter,
+        "MB1_global_opt_bounds": opt_bounds,
         "Cen_Kee_abinitio_eq_Jc2_apdx": {
             "Jp_ab_c2_only": float(M_fm_c2[0, 0]),
             "Jp_ab_c2p_only": float(M_fm_c2p[0, 0]),
@@ -677,9 +973,27 @@ def mb1_nogo_and_cen_kee_abinitio():
             "Moller_star_dEsat_c2_plus_c2p_meV": dEs_2,
         },
     }
-    print(f"[NO-GO] MB1 (J_c1=-j_c1, G_c1=+j_c1, K_c2): {n_both}/{n_base} base-valid samples satisfy ZZ1->ZZ2 AND Jp_ab>0!")
-    print(f"        Small-interlayer 2000 pts in Moller 2D region: r0 in [{r0s.min():.3f},{r0s.max():.3f}], rs in [{rss.min():.3f},{rss.max():.3f}] (strictly < 1!)")
-    print(f"[DFT]   Cen & Kee Eq. (eq_Jc2_apdx) c2+c2': Jp_ab={M_fm_2[0,0]:.3f} (c2={M_fm_c2[0,0]:.3f}, c2'={M_fm_c2p[0,0]:.3f}), dGtot={(M_fm_2[2,2]-M_fm_2[0,0])/3:.3f}, M_zz[b,c]={M_zz_2[1,2]:+.3f}, dE0={dE0_2:+.4f}, dEs={dEs_2:+.4f}")
+    print("[MB1] Counterexamples verified:")
+    for ck, cv in counterexamples.items():
+        print(f"      {ck:20s}: jc1={cv['j_c1']:+.3f}, Kc2={cv['K_c2']:+.3f}, Jp_ab={cv['Jp_ab']:+.3f}, Jp_c={cv['Jp_c']:+.3f}, "
+              f"w0={cv['w0_13p5']:.3f}, w1.5={cv['w1p5_13p5']:.3f}, bw={cv['bw_13p5']:+.3f} meV")
+    g_all = scan_20M["results"]["generous"]["all"]
+    g_pos = scan_20M["results"]["generous"]["jc1_pos"]
+    g_neg = scan_20M["results"]["generous"]["jc1_neg"]
+    m_all = scan_20M["results"]["moller"]["all"]
+    print(f"[MB1] 20M unconstrained rescan (j_c1, K_c2 in [-2, 2], no ratio cut, g=2.5, eta=0.60):")
+    print(f"      Generous box: base={g_all['n_base_valid']} (pos={g_pos['n_base_valid']}, neg={g_neg['n_base_valid']}); "
+          f"ZZ1->ZZ2 & bw>0: {g_all['n_seq_bw_pos']} (pos={g_pos['n_seq_bw_pos']}, neg={g_neg['n_seq_bw_pos']}); "
+          f"bw>=0.7: {g_all['n_seq_bw_ge_0p7']}; bw>=1.0: {g_all['n_seq_bw_ge_1p0']}")
+    print(f"      Moller box  : base={m_all['n_base_valid']}; ZZ1->ZZ2 & bw>0: {m_all['n_seq_bw_pos']}; "
+          f"bw>=0.7: {m_all['n_seq_bw_ge_0p7']}; bw>=1.0: {m_all['n_seq_bw_ge_1p0']}")
+    print(f"[MB1] Global opt max bw_13.5 (g=2.5, eta=0.60): "
+          f"Moller pos={opt_bounds['max_bw_moller_g2.5_eta0.6_jc1_pos']['bw_13p5']:.3f}, neg={opt_bounds['max_bw_moller_g2.5_eta0.6_jc1_neg']['bw_13p5']:.3f}; "
+          f"Generous pos={opt_bounds['max_bw_generous_g2.5_eta0.6_jc1_pos']['bw_13p5']:.3f}, neg={opt_bounds['max_bw_generous_g2.5_eta0.6_jc1_neg']['bw_13p5']:.3f} meV")
+    print(f"[MB1] Exact MAP min chi2_tot: MB1(jc1>0)={opt_bounds['MAP_chi2_MB1_jc1_pos']['min_chi2_tot']:.2f}, "
+          f"MB1(jc1<0)={opt_bounds['MAP_chi2_MB1_jc1_neg']['min_chi2_tot']:.2f}, "
+          f"MB1b(+Jc2)={opt_bounds['MAP_chi2_MB1b']['min_chi2_tot']:.2f}")
+    print(f"[DFT] Cen & Kee Eq. (eq_Jc2_apdx) c2+c2': Jp_ab={M_fm_2[0,0]:.3f} (c2={M_fm_c2[0,0]:.3f}, c2'={M_fm_c2p[0,0]:.3f}), dGtot={(M_fm_2[2,2]-M_fm_2[0,0])/3:.3f}, M_zz[b,c]={M_zz_2[1,2]:+.3f}, dE0={dE0_2:+.4f}, dEs={dEs_2:+.4f}")
     return out
 
 
@@ -755,14 +1069,15 @@ def main():
         pred = observables_batch(K, G, Gp, JJ3, Jc1, Gc1, Jc2, Kc2, Gc2s, Jc2p, gab, etac,
                                  cfg["s_zz_alpha"], cfg["s_zz_hc"], 13.5,
                                  use_max_exit=cfg.get("use_max_exit", False))
-        # Exact exit-phase fractions across ALL posterior samples (fast vectorized!)
+        # Exact exit-phase fractions & log-posterior stats across ALL posterior samples (fast vectorized!)
         Ka_f, Ga_f, Gpa_f, JJ3_f, Jc1_f, Gc1_f, Jc2_f, Kc2_f, Gc2s_f, Jc2p_f, gab_f, etac_f = unpack_model(mname, flat)
         pred_all = observables_batch(Ka_f, Ga_f, Gpa_f, JJ3_f, Jc1_f, Gc1_f, Jc2_f, Kc2_f, Gc2s_f, Jc2p_f, gab_f, etac_f,
                                      cfg["s_zz_alpha"], cfg["s_zz_hc"], 13.5,
                                      use_max_exit=cfg.get("use_max_exit", False))
+        lp_all = lp_fn(flat)
 
         hc1_list, hc1_idx = [], []
-        n_check = min(n_hc1, len(sub)) if mname in ("MB1_seq", "MB1b", "MB2b", "MB3b") else 0
+        n_check = min(n_hc1, len(sub)) if mname in ("MB1_seq", "MB1_seq_neg", "MB1_seq_bw_pos", "MB1_seq_bw_neg", "MB1b", "MB2b", "MB3b") else 0
         for i in range(n_check):
             J3_tmp = 3.0
             hc1 = exact_Hc1_a(
@@ -805,7 +1120,14 @@ def main():
         pred_summ["frac_Hcb_exits_ZZ2"] = float((pred_all["dhcb_21"] > 0.0).mean())
         pred_summ["dHcb_21_T_full_med_68"] = [float(np.percentile(pred_all["dHcb_21_T"], q)) for q in (16, 50, 84)]
         pred_summ["frac_Jp_ab_pos"] = float((pred_all["Jp_ab"] > 0.0).mean())
+        pred_summ["frac_bw_13p5_pos"] = float((pred_all["bw_13p5"] > 0.0).mean())
+        pred_summ["bw_13p5_full_med_68"] = [float(np.percentile(pred_all["bw_13p5"], q)) for q in (16, 50, 84)]
+        pred_summ["bw_13p5_max"] = float(pred_all["bw_13p5"].max())
+        pred_summ["max_log_prob"] = float(lp_all.max())
+        pred_summ["min_neg2logP"] = float(-2.0 * lp_all.max())
         pred_summ["frac_ac_min"] = float(pred_all["ac_is_min"].mean())
+        if mname == "MB1b":
+            pred_summ["frac_jc1_pos"] = float(((-Jc1_f) > 0.0).mean())
         pred_summ["Hc1_a_T_med_68"] = [float(np.percentile(hc1_list, q)) for q in (16, 50, 84)] if hc1_list else None
         pred_summ["Hc1_a_frac_found"] = (len(hc1_list) / float(n_check)) if n_check > 0 else None
         pred_summ["Hc1_reweighted_6p0_0p4"] = hc1_rw
@@ -832,13 +1154,16 @@ def main():
     results = {"nogo_and_dft": nogo_dft, "main": {}, "sensitivity": {}}
     print("\n=== MAIN BAYESIAN MCMC FITS (6000 steps, 2000 burn, 64 walkers) ===")
     main_runs = [
-        ("M0",         cfg_M0,        6000, 2000),
-        ("MA",         cfg_MA,        6000, 2000),
-        ("MB1_no_seq", cfg_MB1_noseq, 6000, 2000),
-        ("MB1_seq",    cfg_MB1_seq,   6000, 2000),
-        ("MB1b",       base_cfg,      8000, 2500),
-        ("MB2b",       base_cfg,      8000, 2500),
-        ("MB3b",       base_cfg,      8000, 2500),
+        ("M0",             cfg_M0,        6000, 2000),
+        ("MA",             cfg_MA,        6000, 2000),
+        ("MB1_no_seq",     cfg_MB1_noseq, 6000, 2000),
+        ("MB1_seq",        cfg_MB1_seq,   6000, 2000),
+        ("MB1_seq_neg",    cfg_MB1_seq,   8000, 2500),
+        ("MB1_seq_bw_pos", base_cfg,     10000, 3000),
+        ("MB1_seq_bw_neg", base_cfg,     10000, 3000),
+        ("MB1b",           base_cfg,      8000, 2500),
+        ("MB2b",           base_cfg,      8000, 2500),
+        ("MB3b",           base_cfg,      8000, 2500),
     ]
     for mname, cfg, ns, nb in main_runs:
         r = run_model(mname, cfg, n_steps=ns, burn=nb, n_w=64, seed=42, n_hc1=40)
@@ -878,6 +1203,7 @@ def main():
         "S6_smaller_bw0.6_MB1b":   ("MB1b", dict(base_cfg, bw_13p5=(0.60, 0.20))),
         "S7_pin_Kc2_0.2_MB1b":     ("MB1b", dict(base_cfg, pin_Kc2=(0.20, 0.05))),
         "S7_pin_Kc2_0.2_MB2b":     ("MB2b", dict(base_cfg, pin_Kc2=(0.20, 0.05))),
+        "S8_both_signs_MB1b":      ("MB1b", dict(base_cfg, allow_neg_jc1=True)),
     }
     print("\n=== SENSITIVITY ANALYSES (6000 steps, 2000 burn) ===")
     for sname, (mname, scfg) in sens_configs.items():

@@ -26,6 +26,10 @@ Proves symbolically and checks numerically to machine precision (<1e-12):
      and Janssen et al. (2020) Eqs. (eq:omega-max-R3bar), (eq:omega-min-R3bar), (eq:hcr3b).
   7. Exact classical ZZ1 - ZZ2 energy difference at H = 0 (reproducing Cen & Kee 2025).
   8. Exact Curie-Weiss tensor Theta_CW^{ab}, Theta_CW^c.
+  9. Exact MB1 ({j_c1, K_c2}, J_{c2}=J_{c2'}=0) dispersion difference
+     omega^2(0,0,0) - omega^2(0,0,1.5) including J_perp^{c,eff}, linear sign
+     threshold r_omega < 1, and small-interlayer ZZ1->ZZ2 thresholds r_0(alpha)
+     and r_sat(theta_s) for both signs of j_c1.
 
 Run: OMP_NUM_THREADS=1 python3 verify_symbolic_proofs.py
 """
@@ -276,6 +280,40 @@ def main():
     print(f"         CW anisotropy identity M_FM^c - M_FM^ab = 3*Gtot_ESR verified!")
     print(f"         Isotropic ZZ1 shift d(J+3J3)_hc = {dJJ3_iso} (matches Janssen Eq. eq:hcr3b; note Janssen missing ^2 on 9/4*Gamma_hat).")
 
+    # [PASS 6] Exact MB1 ({j_c1, K_c2}, Jc2=Jc2'=0) dispersion difference & ZZ1->ZZ2 thresholds (both signs of j_c1)
+    jc1_s, r_s, dEg_s, th_s = sp.symbols('jc1 r dEg theta_s', real=True)
+    sub_mb1 = {
+        Jc1: -jc1_s, Gc1: jc1_s, Kc2: r_s * jc1_s,
+        Jc2: 0, Kpc2: 0, G2xy: 0, G2xz: 0, G2yz: 0,
+        Jc2p: 0, Kc2p: 0, Kpc2p: 0, G2pxy: 0, G2pxz: 0, G2pyz: 0,
+    }
+    Jp_ab_mb1 = sp.simplify(J_p_ab_full.subs(sub_mb1))
+    Jp_c_mb1 = sp.simplify(J_p_c_full.subs(sub_mb1))
+    assert sp.simplify(Jp_ab_mb1 - 2 * jc1_s * (r_s - 1)) == 0
+    assert sp.simplify(Jp_c_mb1 - jc1_s * (1 + 2 * r_s)) == 0
+    dw2_mb1 = sp.expand(h * (h + dEg_s) - (h - Jp_ab_mb1) * (h + dEg_s - Jp_c_mb1))  # 2S = 1 for S = 1/2
+    dw2_mb1_expected = jc1_s * ((2 * dEg_s + 4 * h) * r_s - (2 * dEg_s + h)) - 2 * jc1_s**2 * (r_s - 1) * (2 * r_s + 1)
+    assert sp.simplify(dw2_mb1 - dw2_mb1_expected) == 0
+    r_omega_mb1 = sp.solve(sp.Eq(sp.expand(dw2_mb1).coeff(jc1_s, 1), 0), r_s)[0]
+    assert sp.simplify(r_omega_mb1 - (2 * dEg_s + h) / (2 * dEg_s + 4 * h)) == 0
+
+    Mc1_mb1 = Mc1.subs({Jc1: -jc1_s, Gc1: jc1_s})
+    M2x_mb1 = sp.diag(Kc2, 0, 0)
+    M2y_mb1, M2z_mb1 = P * M2x_mb1 * P.T, P * P * M2x_mb1 * P.T * P.T
+    dM_c1_mb1 = sp.simplify(R_abc * (-2 * Mc1_mb1) * R_abc.T)
+    dM_K_mb1 = sp.simplify(R_abc * (4 * (M2z_mb1 - M2x_mb1 - M2y_mb1)) * R_abc.T)
+    r0_mb1 = sp.simplify(-(n_mol.T * dM_c1_mb1 * n_mol)[0] / jc1_s / ((n_mol.T * dM_K_mb1 * n_mol)[0] / Kc2))
+    v_sat = sp.Matrix([sp.sqrt(3) / 2 * sp.cos(th_s), -sp.Rational(1, 2) * sp.cos(th_s), sp.sin(th_s)])
+    rsat_mb1 = sp.simplify(-(v_sat.T * dM_c1_mb1 * v_sat)[0] / jc1_s / ((v_sat.T * dM_K_mb1 * v_sat)[0] / Kc2))
+    rsat_expected = (4 * sp.cos(th_s)**2 - 2 * sp.sin(th_s)**2) / (
+        sp.Rational(4, 3) * sp.sin(th_s)**2 + sp.Rational(8, 3) * sp.sqrt(6) * sp.sin(th_s) * sp.cos(th_s)
+    )
+    assert sp.simplify(rsat_mb1 - rsat_expected) == 0
+    assert sp.simplify(rsat_mb1.subs(th_s, sp.atan(sp.sqrt(6) / 5)) - 1) == 0
+    print("[PASS 6] Exact MB1 dispersion & ZZ1->ZZ2 formulas verified!")
+    print(f"         w^2(0,0,0) - w^2(0,0,1.5) = jc1*[(2*dEg+4h)*r - (2*dEg+h)] - 2*jc1^2*(r-1)*(2r+1)")
+    print(f"         Linear sign threshold r_omega = {r_omega_mb1} (< 1); r_sat(atan(sqrt(6)/5)) = 1.")
+
     # 4. Random numerical verification (pure numpy for speed!)
     Rc_np = np.array(R_abc, dtype=float)
     P_np = np.array([[0, 0, 1], [1, 0, 0], [0, 1, 0]], dtype=float)
@@ -476,6 +514,8 @@ def main():
         ("Cen&Kee AppB (+full 0.2)", dict(Jv=-3.7, Kv=-16.0, Gv=8.0, Gpv=1.0, J3v=1.8, Jc1v=-0.07, Gc1v=0.07, Kc2v=0.4, Kpc2v=-0.2, g2xz=0.2, g2yz=-0.2, Kc2pv=-0.2, Kpc2pv=0.2, g2pxz=-0.2, g2pyz=0.2, g_ab=2.5)),
         ("Kim&Mourigal BO (2D)", dict(Jv=-12.5, Kv=-21.8, Gv=2.4, Gpv=14.3, J3v=6.0, g_ab=2.5)),
         ("Maksimov2 (2D)", dict(Jv=-4.0, Kv=-10.8, Gv=5.2, Gpv=2.9, J3v=3.26, g_ab=2.5)),
+        ("MB1 ex1 (jc1<0, Jp_ab>0)", dict(Jv=-4.333, Kv=-7.808, Gv=5.246, Gpv=2.026, J3v=3.0, Jc1v=0.427, Gc1v=-0.427, Kc2v=-0.302, g_ab=2.5)),
+        ("MB1 ex2 (jc1>0, Jp_ab<0)", dict(Jv=-3.608, Kv=-5.313, Gv=3.733, Gpv=2.466, J3v=3.0, Jc1v=-0.611, Gc1v=0.611, Kc2v=0.574, g_ab=2.5)),
     ]
     out_json = {}
     for nm, kw in benches:
