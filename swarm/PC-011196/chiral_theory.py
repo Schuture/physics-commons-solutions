@@ -2,6 +2,7 @@
 Amplification of an electroweak-scale chiral energy bias by prebiotic autocatalysis.
 
 Every parameter quoted here comes directly from opened primary sources:
+- Kondepudi & Nelson (1983), Phys. Rev. Lett. 50, 1023-1026; Nature 314, 438-441 (1985).
 - Quack, Seyfang & Wichmann (2022), Chem. Sci. 13, 10598-10643 (PMC9491092), Table 2.
 - Hochberg, Buhse, Micheau & Ribo (2023), PCCP 25, 31583-31595.
 - Higgs & Blackmond (2025), PNAS 122(20), e2423683122 (PMC12107090).
@@ -206,7 +207,8 @@ def p_sel_step_finite_t(h: float, sigma: float, lam: float, t: float) -> float:
 
 
 def p_sel_ramp(h: float, sigma: float, r_ramp: float) -> float:
-    """Exact asymptotic selection probability for slow linear ramp lam(t) = r_ramp * t."""
+    """Exact asymptotic selection probability for slow linear ramp lam(t) = r_ramp * t
+    (Kondepudi & Nelson, Phys. Rev. Lett. 50, 1023, 1983)."""
     snr = abs(h) / sigma * (4.0 * math.pi / r_ramp) ** 0.25
     return float(norm.cdf(snr))
 
@@ -386,9 +388,9 @@ def hb_cstr_analyze(C0: float, phi: float, k1b: float, k2b: float, khomo: float,
         return None
     A, x = float(sol[0]), float(sol[1])
     h = khomo * x * x / phi
-    # Check conservation: A + 2x + 2h + 2m == C0
+    # Check exact monomer mass balance: A + 2x + 4h + 4m == C0
     m = khet * x * x / phi
-    cons_err = abs(A + 2.0 * x + 2.0 * h + 2.0 * m - C0) / C0
+    cons_err = abs(A + 2.0 * x + 4.0 * h + 4.0 * m - C0) / C0
 
     # Antisymmetric Jacobian for y = (alpha, beta) = ((L-D)/2, (LL-DD)/2)
     J = np.array([
@@ -489,112 +491,173 @@ def hb_cstr_sc(R: float, K: float, k1b: float, khomo: float, C0: float,
 def hb_2comp_exact_cycle(C_mon: float, C_dim: float, k1b: float, k2b: float,
                         k_bg: float, khomo: float, R: float, tau_eff: float,
                         k_rac: float = 0.0, g: float = 4.034e-14,
-                        dH_dag: float = 75.0e3, D_eff: float = D_MOL_WATER) -> dict:
-    """Exact linearized discrete-cycle recursion for the Higgs-Blackmond (2025)
-    two-compartment cycling destructive system WITH measured k_bg and optional k_rac.
+                        dH_dag: float = 75.0e3, D_eff: float = D_MOL_WATER,
+                        chi: float = 1.0, k_rac_dim: float | None = None,
+                        include_bleed_noise: bool = True,
+                        mass_balanced: bool = True,
+                        t2_override_s: float | None = None) -> dict:
+    """Exact linearized discrete-cycle recursion for the mass-balanced, catalyst-retaining
+    Higgs-Blackmond (2025) two-compartment cycling destructive system WITH measured k_bg,
+    monomer racemization k_rac, optional retained-homodimer racemization k_rac_dim,
+    ligation conversion chi in (0, 1], and exact catalyst-bleed shot noise.
 
-    Compartment 1 (duration t1): rac-monomer (C_mon) + homodimers (C_dim, ee = eps_d).
-      Total decay rate at eps_d=0: gamma0 = k_bg + 0.5*(k1b+k2b)*C_dim.
-      t1 = tau_eff / gamma0.
-      Linearized ODE for alpha=(L-D)/2, total T_m=L+D:
-        dT_m/dt = -gamma0 * T_m  ->  T_m(t1) = C_mon * exp(-tau_eff)
-        dalpha/dt = -(gamma0 + 2*k_rac)*alpha + 0.25*(k2b-k1b)*C_dim*T_m*eps_d + 0.5*g*gamma0*T_m
-      (Here ground-state PVED stabilizes L by -g*RT: gamma_L = (1-g)*gamma0, exact in limit k_rac=0.)
-      Exact solution at t1 (for eps_m = 2*alpha / T_m):
-        F'(0) = 0.5*(k2b-k1b)*C_dim * (1 - exp(-2*k_rac*t1)) / (2*k_rac)   [-> 0.5*(k2b-k1b)*C_dim*t1 as k_rac->0]
-        beta_1 = g * gamma0 * (1 - exp(-2*k_rac*t1)) / (2*k_rac)           [-> g*tau_eff as k_rac->0]
-    Compartment 2 (duration t2): ligation of remaining monomers (C_mon*exp(-tau_eff))
-      at ratio R = k_het/k_hom to 94% conversion (like Deng 2024):
-      G'(0) = R + 1 (exact in complete-conversion limit; note we verify against ODE!).
-    Exact variance of eps_m(t1) from linear-noise (exact CME Lyapunov) equation,
-      scaled by 1/(N_A * V_L), plus Compartment 2 multinomial homodimer shot noise!
-      At k_rac=0: Var(eps_m) = (exp(tau_eff)-1)/(C_mon*N_A*V_L).
-      At k_rac>0: integrated exactly via 2D ODE for V_alpha(t).
-      In Compartment 2, monomer ee variance is amplified by (R+1)^2, plus dimerization
-      shot noise 1/N_hom = 2*(1+R)/(C_mon*exp(-tau_eff)*N_A*V_L) (checked by Monte Carlo!).
+    Mass- and volume-balanced protocol (constant Compartment 1 volume V, steady homodimer pool C_dim):
+      1. Compartment 1 (volume V, duration t1 = tau_eff / gamma0):
+         Retained homodimer catalyst (C_dim*V moles, ee = eps_n) + fresh racemic monomer
+         (C_mon*V moles, Binomial initial shot noise) + PL (0.10 M).
+         Total decay rate at eps_d=0: gamma0 = k_bg + 0.5*(k1b+k2b)*C_dim.
+         Surviving monomer: C_surv = C_mon * exp(-tau_eff) (moles C_surv*V).
+         With ground-state PVED stabilizing L by -g*RT (gamma_L = (1-g)*gamma0, gamma_D = gamma0):
+           d(L-D)/dt = -(gamma0 + 2*k_rac)*(L-D) + 0.5*[(k2b-k1b)*C_dim*eps_n + g*gamma0]*T_m
+         Dividing by T_m = L+D gives exact linearized monomer ee slope and PVED drift:
+           F'(0)  = 0.5*(k2b-k1b)*C_dim * f_rac     [f_rac = (1 - exp(-2*k_rac*t1))/(2*k_rac)]
+           beta_1 = 0.5*gamma0 * f_rac              [-> 0.5*tau_eff as k_rac -> 0]
+      2. Separation & catalyst bleed:
+         Surviving monomer (C_surv*V moles) is separated to Compartment 2 (concentrated to
+         volume V_2 = f*V, monomer concentration 2*(1+R)*C_dim/chi). Fraction f of the old
+         catalyst solution (volume f*V, moles f*C_dim*V) is purged/bled, retaining volume
+         (1-f)*V containing (1-f)*C_dim*V moles of homodimer catalyst at concentration C_dim.
+      3. Compartment 2 (volume f*V, duration t2, fractional monomer conversion chi):
+         Ligation at selectivity R = k_het/k_hom produces C_hom_new*V = chi*C_surv*V/(2*(1+R))
+         moles of new homodimer (so f = C_hom_new / C_dim <= 1) and R*C_hom_new*V moles of
+         catalytically inactive heterodimer (removed/purged).
+         Exact ODE slope: G_chi'(0) = ((1+R)/chi) * (1 - (1-chi)^(2/(1+R))) [-> R+1 as chi->1].
+         Exact Z2 conservation fixes (n_L-n_D) + 2*(n_LL-n_DD) identically; at eps_m=0, the
+         conditional ligation variance is closed-form:
+           var_lig_cond_unit = ((1+R)^2/(chi^2*C_surv)) * (2/(3-R))*[(1-chi)-(1-chi)^(4/(1+R))]
+         (with logarithmic limit -0.5*(1-chi)*ln(1-chi) at R=3; vanishes identically at chi=1).
+      4. Recombination:
+         Merging volume f*V of new homodimer (C_dim) with volume (1-f)*V of retained catalyst
+         (C_dim) conserves both volume ((1-f)V + fV = V) and homodimer moles (C_dim*V) identically.
+         Exact stochastic retention (Binomial aliquot or Hypergeometric) + dimer racemization
+         over t_cyc adds variance [f*(1-f) + (1-f)^2*(1 - exp(-4*k_rac_dim*t_cyc))] / (C_dim*N_A*V_L).
+      Linearized recursion:
+         eps_{n+1} = rho * eps_n + beta_cyc * g + sig_cyc * xi_n,
+         rho = (1-f)*exp(-2*k_rac_dim*t_cyc) + f*G_chi'(0)*F'(0),   beta_cyc = f*G_chi'(0)*beta_1.
     """
+    if k_rac_dim is None:
+        k_rac_dim = k_rac
     gamma0 = k_bg + 0.5 * (k1b + k2b) * C_dim
     t1 = tau_eff / gamma0
     p_surv = math.exp(-tau_eff)
-    # Compartment 1 racemization damping factor (1 - exp(-2*k_rac*t1)) / (2*k_rac)
     if k_rac * t1 > 1e-10:
         f_rac = -math.expm1(-2.0 * k_rac * t1) / (2.0 * k_rac)
     else:
         f_rac = t1 * (1.0 - k_rac * t1)
     F_prime = 0.5 * (k2b - k1b) * C_dim * f_rac
-    beta_1 = gamma0 * f_rac   # per unit g!
+    beta_1 = 0.5 * gamma0 * f_rac  # exact per unit g for gamma_L=(1-g)*gamma0, gamma_D=gamma0
 
     # Exact variance of alpha(t1) per (1 / (N_A * V_L)), INCLUDING initial Binomial draw
-    # V_alpha(0) = 0.25 * C_mon (since L0 ~ Binomial(N_m, 1/2), Var((L0-D0)/2) = N_m/4):
-    #   dV_alpha/dt = -2*(gamma0 + 2*k_rac)*V_alpha + (0.25*gamma0 + k_rac)*T_m(t)
-    # Check k_rac=0:
-    #   V_alpha(t1) = 0.25*C_mon*e^{-2*tau} + 0.25*C_mon*(e^{-tau} - e^{-2*tau}) = 0.25*C_mon*e^{-tau}
-    #   => Var(eps_m(t1)) = 4*V_alpha / (C_mon^2 e^{-2*tau}) = e^{tau}/C_mon = 1/(C_mon*p_surv)! EXACT!
     rate_exp = gamma0 + 4.0 * k_rac
     decay2 = math.exp(-2.0 * (gamma0 + 2.0 * k_rac) * t1)
     I_var = (0.25 * C_mon * decay2
              + (0.25 * gamma0 + k_rac) * C_mon * decay2 * math.expm1(rate_exp * t1) / rate_exp)
     var_eps_m_unit = 4.0 * I_var / ((C_mon * p_surv) ** 2)
 
-    # Compartment 2: ligation to complete conversion (Deng 2024: 94% in 3 d at 0.4 M Ac-Leu-CN)
-    t2 = -math.log(1.0 - 0.94) / (khomo * (1.0 + R) * 0.4)
-    G_prime = R + 1.0
-    # Loop multiplier rho and bias per cycle
-    rho = G_prime * F_prime
-    beta_cyc = G_prime * beta_1  # per unit g!
-    # Exact Z2 conservation in Compartment 2: every LL removes 2L, every DD removes 2D,
-    # every LD/DL removes 1L+1D -> (n_L - n_D) + 2*(n_LL - n_DD) is strictly invariant!
-    # At complete conversion, n_LL - n_DD = (n_L - n_D)/2 deterministically, so conditional
-    # shot-noise variance Var(eps_d' | eps_m) = 0 identically (verified by MC in run_all.py)!
-    var_eps_d_cond_unit = 0.0
-    sig_cyc_unit = math.sqrt((G_prime ** 2) * var_eps_m_unit + var_eps_d_cond_unit)
-
+    # Compartment 2 duration (Deng 2024: 94% in 3.0 d at 0.4 M Ac-Leu-CN unless overridden)
+    t2 = (-math.log(1.0 - 0.94) / (khomo * (1.0 + R) * 0.4)) if t2_override_s is None else float(t2_override_s)
     t_cyc = t1 + t2
+
+    # Newly produced homodimer concentration (referenced to volume V) and replacement fraction f
+    C_surv = C_mon * p_surv
+    C_hom_new = chi * C_surv / (2.0 * (1.0 + R))
+    if mass_balanced:
+        f = C_hom_new / C_dim
+        if f > 1.0 + 1e-12:
+            raise ValueError(f"Mass balance violated: f={f:.4f} > 1 (C_hom_new={C_hom_new:.4e} > C_dim={C_dim:.4e})")
+        f = min(f, 1.0)
+    else:
+        f = 1.0
+
+    # Exact Compartment 2 slope G_chi'(0) and conditional ligation variance at eps_m = 0
+    s = 1.0 - chi
+    if s > 0.0:
+        G_prime = (1.0 + R) * (1.0 - s ** (2.0 / (1.0 + R))) / chi
+        if abs(R - 3.0) < 1e-8:
+            Vv_over_u0 = -0.5 * s * math.log(s)
+        else:
+            Vv_over_u0 = (2.0 / (3.0 - R)) * (s - s ** (4.0 / (1.0 + R)))
+        var_eps_d_cond_unit = Vv_over_u0 * ((1.0 + R) ** 2) / (chi * chi * C_surv)
+    else:
+        G_prime = 1.0 + R
+        var_eps_d_cond_unit = 0.0
+
+    # Loop multiplier rho, per-cycle PVED bias, and exact total shot-noise variance
+    dim_decay = math.exp(-2.0 * k_rac_dim * t_cyc)
+    rho_raw = G_prime * F_prime
+    rho = (1.0 - f) * dim_decay + f * rho_raw
+    beta_cyc = f * G_prime * beta_1  # per unit g
+
+    var_new_unit = (f * f) * ((G_prime ** 2) * var_eps_m_unit + var_eps_d_cond_unit)
+    var_bleed_unit = (f * (1.0 - f) / C_dim) if (mass_balanced and include_bleed_noise) else 0.0
+    var_dim_rac_unit = ((1.0 - f) ** 2) * (-math.expm1(-4.0 * k_rac_dim * t_cyc)) / C_dim if mass_balanced else 0.0
+    sig_cyc_unit = math.sqrt(var_new_unit + var_bleed_unit + var_dim_rac_unit)
+
     if rho <= 1.0:
-        return dict(rho=rho, F_prime=F_prime, G_prime=G_prime, t1_s=t1, t2_s=t2,
+        return dict(rho=rho, rho_raw=rho_raw, f=f, C_hom_new=C_hom_new, chi=chi,
+                    F_prime=F_prime, G_prime=G_prime, t1_s=t1, t2_s=t2,
                     t_cyc_s=t_cyc, amplifies=False)
 
     lam_eff = math.log(rho) / t_cyc
     snr_unit = abs(beta_cyc) / sig_cyc_unit * math.sqrt((rho + 1.0) / (rho - 1.0))
     Vmin_L = (Z_99 / (g * snr_unit)) ** 2 / N_A
 
-    # Cycles to reach ee ~ 0.5 from initial rms
+    # Cycles to reach ee ~ 0.5 from initial rms at V = Vmin_L
     eps_rms = (sig_cyc_unit / math.sqrt(N_A * Vmin_L)) / math.sqrt(rho * rho - 1.0)
     n_sat = math.log(0.5 / max(eps_rms, 1e-300)) / math.log(rho)
     t_sat_s = n_sat * t_cyc
     Vmax_mix_L = 1e3 * v_eff_continuum(D_eff, t_sat_s, dim=3)
+    D_req_m2_s = (Vmin_L * 1e-3) ** (2.0 / 3.0) / (8.0 * math.pi * t_sat_s)
+    t_sweep_yr = 1.0 / (g * lam_eff * YR_S)
 
-    # Independent thermal noise (Hochberg-style white noise in Compartment 1):
-    # At racemic state, var(eps_m) from independent k_bg, k1b, k2b white noises over t1:
-    # d(alpha)/dt has noise sigma_th_1 * dW with sigma_th_1^2 = 0.5 * [(k_bg*x)^2 + (k1b*h*x)^2 + (k2b*h*x)^2]
-    # where x = C_mon/2 * exp(-gamma0 t), h = C_dim/2
+    # Independent thermal noise (Compartment 1 white-noise bound xi_max_99)
     s_th_coeff = 0.5 * (k_bg ** 2 + (0.5 * k1b * C_dim) ** 2 + (0.5 * k2b * C_dim) ** 2)
-    # Integral of e^{-2(gamma0+2*k_rac)(t1-s)} * s_th_coeff * (0.5*C_mon*e^{-gamma0 s})^2 ds
-    #   = s_th_coeff * 0.25 * C_mon^2 * e^{-2*tau_eff} * (1 - e^{-4*k_rac*t1}) / (4*k_rac)
     if k_rac * t1 > 1e-10:
         f_th = -math.expm1(-4.0 * k_rac * t1) / (4.0 * k_rac)
     else:
         f_th = t1 * (1.0 - 2.0 * k_rac * t1)
     var_eps_m_th_unit = s_th_coeff * f_th  # per xi^2 (with xi in s^1/2)
-    sig_cyc_th_unit = G_prime * math.sqrt(var_eps_m_th_unit)
+    sig_cyc_th_unit = f * G_prime * math.sqrt(var_eps_m_th_unit)
     xi_max_99 = abs(beta_cyc) * g / sig_cyc_th_unit * math.sqrt((rho + 1.0) / (rho - 1.0)) / Z_99
 
-    # Landau-Lifshitz physical thermal noise (independent-bath upper bound) at V = Vmin_L
+    # Exact discrete-cycle colored-OU Landau-Lifshitz thermal SNR (independent-bath bound) at V = Vmin_L
     th = ll_thermal_xi(dH_dag, Vmin_L * 1e-3, T=T_REF, cv=CV_WATER, alpha_th=ALPHA_TH_WATER)
-    # Per-cycle static-limit vs colored-OU: use effective lam_eff with tau_T
-    snr_th_LL = (abs(beta_cyc) * g / (G_prime * math.sqrt(s_th_coeff) * f_rac * th["sigma0_frac"])
-                 * math.sqrt(1.0 + 1.0 / (lam_eff * th["tau_T_s"])))
+    tau_T = th["tau_T_s"]
+    sig0 = th["sigma0_frac"]
+    x1 = t1 / tau_T
+    x2 = t2 / tau_T
+    if x1 < 1e-5:
+        C0_norm = t1 * t1 * (1.0 - x1 / 3.0)
+        one_m_e1 = x1 * (1.0 - 0.5 * x1)
+    else:
+        one_m_e1 = -math.expm1(-x1)
+        C0_norm = 2.0 * tau_T * (t1 - tau_T * one_m_e1)
+    r_c = math.exp(-(x1 + x2)) if (x1 + x2) < 700.0 else 0.0
+    cross_num = (one_m_e1 * one_m_e1) * (math.exp(-x2) if x2 < 700.0 else 0.0)
+    var_S_norm = (C0_norm + 2.0 * tau_T * tau_T * cross_num / (rho - r_c)) / (rho * rho - 1.0)
+    snr_th_LL = (abs(beta_1) * g / (rho - 1.0)) / (math.sqrt(s_th_coeff) * sig0 * math.sqrt(var_S_norm))
+
+    # One-sided cooling-drift tolerance at fixed t1 (with assumed Ea = dH_dag, neglecting R(T))
+    rho_raw_crit = (1.0 - (1.0 - f) * dim_decay) / f
+    dT_cool_K = (1.0 - rho_raw_crit / rho_raw) * R_GAS * (T_REF ** 2) / dH_dag
 
     return dict(
-        amplifies=True, rho=rho, F_prime=F_prime, G_prime=G_prime,
-        beta_cyc=beta_cyc, sig_cyc_unit=sig_cyc_unit, snr_unit=snr_unit,
+        amplifies=True, mass_balanced=mass_balanced, include_bleed_noise=include_bleed_noise,
+        chi=chi, f=f, C_hom_new=C_hom_new, C_mon_comp2_M=(C_surv / f) if f > 0 else None,
+        rho_raw=rho_raw, rho=rho, F_prime=F_prime, G_prime=G_prime,
+        beta_1=beta_1, beta_cyc=beta_cyc, sig_cyc_unit=sig_cyc_unit,
+        var_new_unit=var_new_unit, var_bleed_unit=var_bleed_unit,
+        var_lig_cond_unit=var_eps_d_cond_unit, var_dim_rac_unit=var_dim_rac_unit,
+        snr_unit=snr_unit,
         t1_s=t1, t2_s=t2, t_cyc_s=t_cyc, lam_eff=lam_eff,
         n_sat=n_sat, t_sat_s=t_sat_s,
-        Vmin_L=Vmin_L, Vmax_mix_L=Vmax_mix_L,
+        Vmin_L=Vmin_L, Vmax_mix_L=Vmax_mix_L, D_req_m2_s=D_req_m2_s,
+        t_sweep_yr=t_sweep_yr,
         xi_max_99=xi_max_99,
         xi_LL_at_Vmin=th["xi_phys_s12"],
-        tau_T_at_Vmin=th["tau_T_s"],
+        tau_T_at_Vmin=tau_T,
         snr_th_LL_at_Vmin=snr_th_LL,
+        dT_cool_K=dT_cool_K,
         p_surv=p_surv,
     )
 
@@ -659,9 +722,11 @@ def soai_ml2_analyze(K_het_over_hom: float = 2.0, A_conc: float = 0.025,
     r_bg = k0_bg * A_conc * Z_conc
     # Open-flow steady state at C = C_prod has kf = r_tot / C_prod, giving net growth rate:
     lam_ee = (amp_factor * r_cat_tot - (r_cat_tot + r_bg)) / C_prod
-    # Biased drift in ee from TS PVED on k_cat (R favored by 1+g/2, S by 1-g/2): d(ee)/dt += g * r_cat_tot / C_prod
-    h_ee_per_g = r_cat_tot / C_prod
-    # Exact CME shot noise in ee = (R_tot - S_tot)/C_prod: each molecule added has d(ee) = +/- 1/(C_prod*N_A*V_L)
+    # Biased drift in ee from TS PVED on k_cat (k_R=(1+g/2)k, k_S=(1-g/2)k -> k_R/k_S=1+g):
+    # r_cat_R - r_cat_S = 0.5*g*r_cat_tot, so d(ee)/dt += 0.5 * g * r_cat_tot / C_prod
+    h_ee_per_g = 0.5 * r_cat_tot / C_prod
+    # Conservative production-only CME shot noise in ee = (R_tot - S_tot)/C_prod
+    # (open-flow outflow would raise variance rate by an additional factor >= 2):
     # Variance rate = (r_cat_tot + r_bg) / (C_prod^2 * N_A * V_L)
     sig_ee_unit = math.sqrt((r_cat_tot + r_bg) / (C_prod * C_prod))
     snr_unit = h_ee_per_g / sig_ee_unit * math.sqrt(2.0 / lam_ee)
@@ -671,6 +736,7 @@ def soai_ml2_analyze(K_het_over_hom: float = 2.0, A_conc: float = 0.025,
     Vmax_mol_L = 1e3 * v_eff_continuum(D_eff, t_sat_s, dim=3)
     Vmax_mol_batch_L = 1e3 * v_eff_continuum(D_eff, 1200.0, dim=3)
     Vmax_stir_L = 1e3 * v_eff_continuum(1e-4, t_sat_s, dim=3)  # vigorous lab/pond stirring
+    D_req_m2_s = (Vmin_L * 1e-3) ** (2.0 / 3.0) / (8.0 * math.pi * t_sat_s)
     # Minimum bias dE for 99% selection in a 10 mL (0.01 L) lab flask:
     g_min_10mL = Z_99 / (snr_unit * math.sqrt(N_A * 0.01))
     dE_min_10mL = g_min_10mL * RT_REF
@@ -684,7 +750,7 @@ def soai_ml2_analyze(K_het_over_hom: float = 2.0, A_conc: float = 0.025,
         r_cat_tot=r_cat_tot, r_bg=r_bg, lam_ee=lam_ee,
         t_sat_s=t_sat_s, Vmin_L=Vmin_L,
         Vmax_mol_L=Vmax_mol_L, Vmax_mol_batch_L=Vmax_mol_batch_L,
-        Vmax_stir_L=Vmax_stir_L,
+        Vmax_stir_L=Vmax_stir_L, D_req_m2_s=D_req_m2_s,
         dE_min_10mL_J_mol=dE_min_10mL,
         xi_max_99_PVED=xi_max_99,
         xi_LL_10mL=th_10mL["xi_phys_s12"],
