@@ -1,5 +1,5 @@
 """Generate 3 publication-quality diagnostic figures for PC-015697 from compact
-JSON data in submission/PC-015697/data/."""
+JSON data in data/."""
 import json
 import os
 import numpy as np
@@ -43,10 +43,10 @@ def fig1_spectra_and_damping():
     ax.axhline(0, color="k", lw=0.6, alpha=0.4)
     ax.plot(kp, np.array(d20["TW2D_k"][1:22]) / eps, "ko-", ms=4, lw=1.8, label="DNS N=64³")
     ax.plot(kp, np.array(d96["TW2D_k"][1:22]) / d96["eps_inj"], "k^--", ms=3.5, lw=1.0, alpha=0.7, label="DNS N=96³")
-    ax.plot(kp, np.array(m20["EROT sum"]["T_2D"]) / eps, "C0-", lw=1.7, label="Stage-1 EROT sum")
-    ax.plot(kp, np.array(m20["EDQ sum"]["T_2D"]) / eps, "C2--", lw=1.3, label="Stage-1 EDQ sum")
+    ax.plot(kp, np.array(m20["EROT sum"]["T_2D"]) / eps, "C0-", lw=1.7, label="Stage-1 [DNS_S] EROT sum")
+    ax.plot(kp, np.array(m20["EDQ sum"]["T_2D"]) / eps, "C2--", lw=1.3, label="Stage-1 [DNS_S] EDQ sum")
     ax.plot(kp, np.array(c20["EROT sum"]["TW2D_k"][1:22]), "C3-.", lw=1.6, label="Closed EROT sum (0 DNS)")
-    ax.plot(kp, np.array(m20["SWP gau sum"]["T_2D"]) / eps, "C1:", lw=1.5, label="Stage-1 SWP gau")
+    ax.plot(kp, np.array(m20["SWP gau sum"]["T_2D"]) / eps, "C1:", lw=1.5, label="Stage-1 [DNS_S] SWP gau")
     ax.plot(kp, np.array(m20["exact_res"]["T_2D"]) / eps, color="0.5", lw=1.2, label="Exact res (Γ=10⁻³)")
     ax.axvspan(7.5, 8.5, color="0.88", alpha=0.6, label=r"Forcing $k_f=8$")
     ax.set_xlim(1, 18)
@@ -90,8 +90,8 @@ def fig1_spectra_and_damping():
     c_pw = [cl["cases"][c]["closures"]["EROT sum"]["P_Ww"] for c in ctags[1:]]
     ax.plot(aS, d_p2, "C0o-", ms=5.5, lw=1.8, label=r"$P_{W\to 2D}/\varepsilon$ (DNS)")
     ax.plot(aS, d_pw, "C3s-", ms=5.5, lw=1.8, label=r"$P_{W\to w}/\varepsilon$ (DNS)")
-    ax.plot(aS, s1_p2, "C0^--", ms=4.5, lw=1.3, label=r"Stage-1 EROT sum ($2D$)")
-    ax.plot(aS, s1_pw, "C3^--", ms=4.5, lw=1.3, label=r"Stage-1 EROT sum ($w$)")
+    ax.plot(aS, s1_p2, "C0^--", ms=4.5, lw=1.3, label=r"Stage-1 [DNS$_S$] EROT ($2D$)")
+    ax.plot(aS, s1_pw, "C3^--", ms=4.5, lw=1.3, label=r"Stage-1 [DNS$_S$] EROT ($w$)")
     ax.plot(aS[1:], c_p2, "C0D:", ms=4.5, lw=1.3, label=r"Closed EROT sum ($2D$)")
     ax.plot(aS[1:], c_pw, "C3D:", ms=4.5, lw=1.3, label=r"Closed EROT sum ($w$)")
     ax.set_xscale("log", base=2)
@@ -134,7 +134,7 @@ def fig2_ro_and_correlations():
     ax.set_yscale("log")
     ax.set_ylim(2e-3, 0.55)
     ax.set_xlabel(r"$\mathrm{Ro}$ (damping $\alpha_S$)")
-    ax.set_ylabel(r"$P_{W\to w} / \varepsilon$ (Stage 1)")
+    ax.set_ylabel(r"$P_{W\to w} / \varepsilon$ (Stage 1 [DNS$_S$])")
     ax.set_title(r"(a) Kernel & broadening test on $W\to w$")
     ax.legend(loc="lower left", frameon=True, fontsize=7.0)
     ax.grid(alpha=0.25, which="both")

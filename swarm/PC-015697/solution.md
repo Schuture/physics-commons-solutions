@@ -20,13 +20,17 @@ We investigate whether a resonance-broadened kinetic equation—retaining finite
    - Ungapped smooth ($q_W(p_\perp,0^+)>0$): $T_{W\to S} \sim C/\Omega$, independent of $\Gamma$.
    - Singular grazing ($q_W \sim |p_z|^{-1/4}$, so $q_p q_q \sim |p_z|^{-1/2}$): $T_{W\to S} \sim (\Omega\Gamma)^{-1/2}$.
    By integration by parts in $p_\perp$ at fixed $p_z$, the homochiral low-$k_\perp$ eddy viscosity is **strictly negative for every non-negative spectrum $q_W\ge 0$** in both Regime I ($k_\perp \ll k_c = \Gamma p^2/(2\Omega|p_z|)$, where $\nu_{2D}^{\mathrm{ho}} = \mu_{2D}^{\mathrm{eff}} k_\perp^2 < 0$) and Regime II ($k_c \ll k_\perp \ll k_f$, where $\nu_{2D}^{\mathrm{ho}}$ saturates to a $k_\perp$-independent negative drag plateau $\propto -\Gamma/\Omega^2 < 0$). All 8 exact asymptotic prefactors are verified numerically to $0.999999$ (Regime I) and $0.950\text{–}0.988$ at $\Gamma/A\approx 0.015$ (Regime II).
-4. **Slow-mode damping broadening & Lorentzian vs. Gaussian kernel discrimination:** At fixed $\mathrm{Ro}=0.10$ ($\Omega=20$), quadrupling slow-mode friction $\alpha_S: 1 \to 2 \to 4$ nearly **doubles** $P_{W\to w}/\varepsilon$ ($0.0564 \to 0.0777 \to 0.1098$, $+95\%$) while decreasing $P_{W\to 2D}/\varepsilon$ ($0.1081 \to 0.0809 \to 0.0682$), keeping $P_{W\to S}/\varepsilon$ nearly flat ($0.1645 \to 0.1587 \to 0.1780$) and shifting $k_\perp^{\mathrm{peak}}$ from $6$ to $9$. Slow-envelope wave autocorrelations $|C(\tau)|$ for the energetic forced mode $(8,2)$ are purely **exponential** ($\mathrm{rms}_{\exp} = 0.0008\text{–}0.0139$, $7\text{–}23\times$ smaller than Gaussian $\mathrm{rms}_{\mathrm{gau}} = 0.0072\text{–}0.0673$ across all steady runs). At $\mathrm{Ro}=0.025$ ($\Omega=80, \alpha_S=2$), a variance/area-matched **Gaussian** kernel kills heterochiral $W\to w$ transfer ($0.10\times$ DNS, $\cos = -0.205$), whereas **Kraichnan random sweeping** explodes to $6.75\times$ DNS ($P_{W\to w}/\varepsilon = 0.3755$), misplaces $k_\perp^{\mathrm{peak}}=16$ (DNS: $9$), and falsely predicts hypodrag stability ($\alpha_c = -0.001$).
+4. **Slow-mode damping broadening & Lorentzian vs. Gaussian kernel discrimination:** At fixed $\mathrm{Ro}=0.10$ ($\Omega=20$), quadrupling slow-mode friction $\alpha_S: 1 \to 2 \to 4$ nearly **doubles** $P_{W\to w}/\varepsilon$ ($0.0564 \to 0.0777 \to 0.1098$, $+95\%$) while decreasing $P_{W\to 2D}/\varepsilon$ ($0.1081 \to 0.0809 \to 0.0682$), keeping $P_{W\to S}/\varepsilon$ nearly flat ($0.1645 \to 0.1587 \to 0.1780$) and shifting $k_\perp^{\mathrm{peak}}$ from $6$ to $9$. Slow-envelope wave autocorrelations $|C(\tau)|$ for the energetic forced mode $(8,2)$ are purely **exponential** across the 8 steady $k_f=8$ runs ($\mathrm{rms}_{\exp} = 0.0009\text{–}0.0139$, $4.9\text{–}30\times$ smaller than Gaussian $\mathrm{rms}_{\mathrm{gau}} = 0.0087\text{–}0.0673$; $7.2\text{–}30\times$ for $\alpha_S\ge 1$ or $\alpha_{\mathrm{all}}=0.5$, and $4.9\times$ on $\Omega=20,\alpha_S=0.5$). At $\mathrm{Ro}=0.025$ ($\Omega=80, \alpha_S=2$), a variance/area-matched **Gaussian** kernel kills heterochiral $W\to w$ transfer ($0.10\times$ DNS, $\cos = -0.205$), whereas **Kraichnan random sweeping** explodes to $6.75\times$ DNS ($P_{W\to w}/\varepsilon = 0.3755$), misplaces $k_\perp^{\mathrm{peak}}=16$ (DNS: $9$), and falsely predicts hypodrag stability ($\alpha_c = -0.001$).
 5. **Parameter-free Stage-1 and Stage-2 (zero-DNS-input) predictions:** The **canonical additive** Lorentzian rotation-suppressed closure **EROT sum** ($\Gamma_{kpq} = \eta_k + \eta_p + \eta_q$, $\eta_k = D_k + \eta_0^2/\sqrt{\eta_0^2 + \omega_k^2}$, classic Orszag/Pouquet $\lambda = 0.36$, **zero free parameters**) achieves:
-      - **Stage 1 (DNS wave spectrum $E_W$, zero slow input `[SC]`):** On the 8 equilibrated steady no-condensate runs ($\mathrm{Ro}=0.025\text{–}0.20$, $\alpha_S=1\text{–}4$, $\alpha_{\mathrm{all}}=0.5$, $k_f=8$ and $12$), `EROT sum` gives `P_{W->S}/eps` ratio **$0.69\text{–}1.29\times$** (`[DNS_S]`) and **$0.61\text{–}1.16\times$** (`[SC]`), with $\cos_{2D} = 0.977\text{–}0.996$ (`[SC]`: $0.901\text{–}0.993$), $\cos_w = 0.974\text{–}0.999$, and exact $k_\perp^{\mathrm{peak}}$ shift $6 \to 9$ when $k_f: 8 \to 12$ at $\mathrm{Ro}=0.10$. Substituting the measured $(8,2)$ decorrelation rate yields `P_{W->S}` ratios tightly clustered at **$0.75\text{–}0.87\times$** across all 6 $k_f=8$ runs from $\Omega=10$ to $\Omega=80$.
-   - **Stage 2 (Closed coupled RB-WKE, zero DNS input, `rbwke_closed.py`, tested on the 7 steady $k_f=8$ runs; $k_f=12$ was tested in Stage 1 only):** Starting from zero slow energy and only $(\Omega, k_f, \Delta k, k_{z,\min}, \varepsilon, \nu, \nu_h, \alpha_S, \alpha_{\mathrm{all}})$, **EROT sum** predicts:
-     - total wave energy $E_W$ within **$0.1\%\text{–}4.6\%$** across all 7 steady runs (e.g., $\alpha_{\mathrm{all}}=0.5$: $0.715$ vs $0.714$; $\Omega=80,\alpha_S=2$: $2.370$ vs $2.440$);
+   - **Stage 1 (diagnostic evaluation with measured DNS spectra, across all 9 equilibrated steady no-condensate runs: $\mathrm{Ro}=0.025\text{–}0.20$, $\alpha_S=0.5\text{–}4$, $\alpha_{\mathrm{all}}=0.5$, $k_f=8$ [8 runs] and $k_f=12$ [1 run], including $\Omega=20,\alpha_S=0.5$; all 9 satisfy $|b_{\mathrm{err},S}|\le 0.007$, $|b_{\mathrm{err},\mathrm{tot}}|\le 0.023$, and $E_S(k_\perp=1)/E_S\le 0.011$):**
+     - **`[DNS_S]`** (takes the measured DNS slow-mode spectra $E_{2D}(k_\perp)$ and $E_w(k_\perp)$ as inputs in the linear eddy-viscosity term in addition to the measured DNS wave spectrum $E_W(k_\perp,|k_z|)$, and uses the measured DNS total 3D energy spectrum $E(k)=E_W(k)+E_S(k)$ in the damping rate $\eta_0(k)$): `EROT sum` gives `P_{W->S}/eps` ratios **$0.69\text{–}1.29\times$** (`0.79x` on $\Omega=20,\alpha_S=0.5$), with $\cos_{2D} = 0.977\text{–}0.996$, $\cos_w = 0.974\text{–}0.999$, and exact $k_\perp^{\mathrm{peak}}$ shift $6 \to 9$ when $k_f: 8 \to 12$ at $\mathrm{Ro}=0.10$.
+     - **`[SC]`** (eliminates $E_{2D}$ and $E_w$ from the eddy-viscosity term by solving the steady slow-mode balance $E_e^{\mathrm{SC}}=F_e/[2(D_S+\nu_e)]$, while still using measured DNS $E_W$ and the **measured DNS total energy spectrum $E(k)=E_W(k)+E_S(k)$** in $\eta_0(k)$): `EROT sum` gives **$0.56\text{–}1.16\times$** across all 9 steady runs (`0.56x` on $\Omega=20,\alpha_S=0.5$, $\alpha_c=0.409<0.5$; `0.61–1.16x` on the 8 runs with $\alpha_S\ge 1$ or $\alpha_{\mathrm{all}}=0.5$), with $\cos_{2D}=0.901\text{–}0.993$ and $\cos_w=0.978\text{–}0.999$.
+     - **Strictly zero slow-mode spectral input in Stage 1 (`check_stage1_inputs.py`):** Removing measured $E_S(k)$ from $\eta_0(k)$ as well gives **$0.60\text{–}1.16\times$** (`0.60x` on $\Omega=20,\alpha_S=0.5$, $\cos_{2D}=0.904\text{–}0.993$, $\cos_w=0.977\text{–}0.999$) using wave-only $E_W(k)$ (`[SC_W]`), and **$0.58\text{–}1.16\times$** (`0.58x` on $\Omega=20,\alpha_S=0.5$, $\cos_{2D}=0.902\text{–}0.993$, $\cos_w=0.978\text{–}0.999$) using self-consistently iterated $E_W(k)+E_S^{\mathrm{SC}}(k)$ (`[SC_iter]`).
+     - Substituting the measured $(8,2)$ decorrelation rate yields `P_{W->S}/eps` ratios tightly clustered at **$0.75\text{–}0.87\times$** across all 8 steady $k_f=8$ runs from $\Omega=10$ to $\Omega=80$ (including `0.87x` on $\Omega=20,\alpha_S=0.5$ and `0.82x` on $\alpha_{\mathrm{all}}=0.5$).
+   - **Stage 2 (Closed coupled RB-WKE, zero DNS spectra of any kind, `rbwke_closed.py`, tested on the 8 steady $k_f=8$ runs plus `hypo4`; $k_f=12$ was tested in Stage 1 only):** Starting from zero slow energy and only $(\Omega, k_f, \Delta k, k_{z,\min}, \varepsilon, \nu, \nu_h, \alpha_S, \alpha_{\mathrm{all}})$, **EROT sum** predicts:
+     - total wave energy $E_W$ within **$0.1\%\text{–}4.6\%$** across the 7 steady $k_f=8$ runs with $\alpha_S\ge 1$ or $\alpha_{\mathrm{all}}=0.5$ (e.g., $\alpha_{\mathrm{all}}=0.5$: $0.715$ vs $0.714$; $\Omega=80,\alpha_S=2$: $2.370$ vs $2.440$);
      - anisotropic $|k_z|=1$ pile-up rising from $24.3\%$ ($\Omega=10$) to $50.5\%$ ($\Omega=80$) (DNS: $19.2\%\to 45.0\%$);
-     - total power fraction $P_{W\to S}/\varepsilon$ within **$0.74\times\text{–}1.09\times$** across all 7 steady runs spanning a $7\times$ range ($0.0265$ to $0.1831$), with $\cos_{2D} = 0.912\text{–}0.997$ and $\cos_w = 0.721\text{–}0.983$;
+     - total power fraction $P_{W\to S}/\varepsilon$ within **$0.74\times\text{–}1.09\times$** across those 7 steady $k_f=8$ runs spanning a $7\times$ range ($0.0265$ to $0.1831$), with $\cos_{2D} = 0.912\text{–}0.997$ and $\cos_w = 0.721\text{–}0.983$, while producing **$2.48\times$** (condensate runaway) on the eighth steady $k_f=8$ run with weak slow-mode friction ($\Omega=20,\alpha_S=0.5$);
      - runaway condensation instability at `hypo4` ($\alpha_H=4, k\le 3.5$), whereas `SWP gau sum` predicts stability ($0.18\times$, $k_\perp^{\mathrm{peak}}=19/4$).
    - Crucially, Stage 2 **falsifies** the ad-hoc `max` rule (`EROT max` blows up to $2.78\times$ at $\Omega=20,\alpha_S=1$ and $2.27\times$ at $\Omega=40,\alpha_S=1$) and the Gaussian kernel (`EROT_g sum` blows up to $3.84\times$ at $\Omega=40,\alpha_S=1$ and $2.41\times$ at $\Omega=80,\alpha_S=2$), uniquely favoring **canonical additive Lorentzian** triad damping.
 
@@ -48,9 +52,9 @@ All downloaded papers were opened and read directly via `pdftotext -layout` (not
 | Buzzicotti, Aluie, Biferale & Linkmann, *Phys. Rev. Fluids* 3, 034802 (2018); `arXiv:1711.07054` | Read (Tables I–II, Secs. III–V) | High-Re DNS ($1024^3\text{–}2048^3$) with isotropic forcing (includes $k_z=0$) and hypodrag $\alpha\Delta^{-1}\mathbf{u}$. Both Table I and Table II list $\mathrm{Ro}=0.1, 0.1, 0.05$ for Sets A, B, C (the values $0.15, 0.13, 0.2$ in Table I are the Taylor microscale $\lambda$). Table II qualitatively matches our helical split ($\Pi_{FS}/\Pi=0.98$ [A], $0.95$ [C], $0.82$ [B,$k^*=3$]; homochiral upscale $\Pi_{HO}/\Pi=0.73,0.60,1.00$; heterochiral downscale $\Pi_{HE}/\Pi=1.09$ at $k^*=20$). |
 | Galtier, *J. Fluid Mech.* 974, A24 (2023); `arXiv:2310.14640v1` | Read (Abstract, Intro) | Multiple-time-scale derivation of anisotropic inertial wave turbulence; strict exact-resonance decoupling of $k_z=0$. |
 | Kim, Lvov, Smith & Tran, `arXiv:2510.25031v1` (28 Oct 2025) | Read (Abstract, Intro) | Global well-posedness of a resonance-broadened stratified-ocean wave kinetic PDE; does not treat rotating slow-mode transfer. |
-| Lam, Delache & Godeferd, *J. Fluid Mech.* 971, A10 (2023) (`hal-04206109v1`) | **Not opened** (Anubis PoW gate) | Cited in `files/problems.json` as measuring geostrophic-mode supply from wave/wave triads; not quoted beyond problem statement. |
+| Lam, Delache & Godeferd, *J. Fluid Mech.* 971, A10 (2023) (`hal-04206109v1`) | **Not opened** (Anubis PoW gate) | Cited in the problem statement as measuring geostrophic-mode supply from wave/wave triads; not quoted beyond problem statement. |
 
-**Web search verdict (Dec 2026):** No later paper solves PC-015697. (Search queries are listed verbatim in `draft_result.json`.)
+**Web search verdict (Dec 2026):** No later paper solves PC-015697. (Search queries are listed verbatim in `result.json`.)
 
 ---
 
@@ -83,9 +87,9 @@ For kernel-shape comparisons, we normalize Gaussian and Heaviside kernels to ide
 $$\mathcal{L}_{\mathrm{gau}}(\Gamma, \Delta\omega) = \frac{1}{\Gamma}\exp\!\left(-\frac{\Delta\omega^2}{\pi\Gamma^2}\right), \qquad \mathcal{L}_{\mathrm{hvs}}(\Gamma, \Delta\omega) = \frac{1}{\Gamma}\,\mathbf{1}_{|\Delta\omega| < \pi\Gamma/2}.$$
 This cleanly separates wave-to-slow transfer into a **positive-definite nonlinear pumping** $F_{W\to e}(k_\perp)$ and an **effective eddy viscosity** $\nu_e(k_\perp)$:
 $$T_{W\to e}(k_\perp) = F_{W\to e}(k_\perp) - 2\nu_e(k_\perp) E_e(k_\perp), \qquad e \in \{2D, w\}.$$
-Neglecting slow–slow redistribution $T_{S\to S}$ (which in DNS satisfies $\sum|T_{S\to S}^{2D}|/\varepsilon = 0.0003\text{–}0.0076$ for $\alpha_S \ge 1$) yields the **zero-slow-input self-consistent steady-state prediction (`[SC]`)**:
+Neglecting slow–slow redistribution $T_{S\to S}$ (which in DNS satisfies $\sum|T_{S\to S}^{2D}|/\varepsilon = 0.0003\text{–}0.0076$ for $\alpha_S \ge 1$ and $0.0238$ at $\alpha_S = 0.5$) yields the **self-consistent steady slow-mode closure (`[SC]`)**:
 $$E_e^{\mathrm{SC}}(k_\perp) = \frac{F_{W\to e}(k_\perp)}{2\bigl(D_S(k_\perp) + \nu_e(k_\perp)\bigr)}, \qquad T_{W\to e}^{\mathrm{SC}}(k_\perp) = \frac{D_S(k_\perp)}{D_S(k_\perp) + \nu_e(k_\perp)} F_{W\to e}(k_\perp),$$
-valid whenever $\min_{k_\perp}[D_S(k_\perp) + \nu_e(k_\perp)] > 0$, giving the linear condensate-onset threshold $\alpha_c = \max_{k_\perp}[-\nu_{2D}(k_\perp) - \nu k_\perp^2 - \nu_h k_\perp^{2p_h} - \alpha_{\mathrm{all}}]$.
+valid whenever $\min_{k_\perp}[D_S(k_\perp) + \nu_e(k_\perp)] > 0$, giving the linear condensate-onset threshold $\alpha_c = \max_{k_\perp}[-\nu_{2D}(k_\perp) - \nu k_\perp^2 - \nu_h k_\perp^{2p_h} - \alpha_{\mathrm{all}}]$. Note on Stage-1 inputs: in the benchmark evaluation (`rbwke.py`, `compare_all_dns.py`), `[DNS_S]` uses the measured DNS slow-mode spectra $E_{2D}(k_\perp), E_w(k_\perp)$ in $-2\nu_e E_e$ in addition to $E_W(k_\perp, |k_z|)$, and **both** `[DNS_S]` and `[SC]` compute the eddy damping rate $\eta_0(k) = \lambda\bigl[\sum_{p\le k} p^2 E(p)\bigr]^{1/2}$ from the measured DNS total 3D energy spectrum $E(k) = E_W(k) + E_S(k)$ (`Ek_3d`). Strictly zero-slow-input variants removing measured $E_S(k)$ from $\eta_0(k)$ (`[SC_W]` and `[SC_iter]`) are evaluated alongside `[DNS_S]` and `[SC]` in Sec. 6.1 (`check_stage1_inputs.py`).
 
 ### 3.3 Exact operator & normalization verifications
 
@@ -157,15 +161,15 @@ We ran 13 dealiased pseudospectral 3D rotating NS simulations (`dns_rot.py`, dom
 | `dns_N96_Om20_aS1` | 96 | 20 / 0.10 | $\alpha_S=1$ | 1.279 (25.4/43.5%) | 0.0667 (0.0504/0.0162) | `-0.256` | `+0.1209` (`+.1349/-.0140`, 6) | `+0.0549` (`+.0105/+.0444`) | `+0.1758` | `+.004/-.015` |
 | `dns_N64_Om20_aS2` | 64 | 20 / 0.10 | $\alpha_S=2$ | 1.333 (26.1/43.5%) | 0.0323 (0.0173/0.0150) | `-0.036` | `+0.0809` (`+.0759/+.0050`, 9) | `+0.0777` (`+.0099/+.0678`) | `+0.1587` | `+.001/+.001` |
 | `dns_N64_Om20_aS4` | 64 | 20 / 0.10 | $\alpha_S=4$ | 1.368 (28.3/45.9%) | 0.0202 (0.0077/0.0125) | `+0.117` | `+0.0682` (`+.0489/+.0192`, 9) | `+0.1098` (`+.0110/+.0988`) | `+0.1780` | `+.001/+.006` |
-| `dns_N64_Om20_aS0p5` | 64 | 20 / 0.10 | $\alpha_S=0.5$ | 1.245 (22.1/39.0%) | 0.1344 (0.1174/0.0170) | `-0.373` | `+0.1447` (`+.1704/-.0257`, 6) | `+0.0379` (`+.0086/+.0292`) | `+0.1825` | `+.006/+.012` |
+| `dns_N64_Om20_aS0p5` | 64 | 20 / 0.10 | $\alpha_S=0.5$ | 1.244 (22.1/39.0%) | 0.1344 (0.1174/0.0170) | `-0.373` | `+0.1447` (`+.1704/-.0257`, 6) | `+0.0379` (`+.0086/+.0292`) | `+0.1825` | `+.006/+.012` |
 | `dns_N64_Om20_aAll0p5` | 64 | 20 / 0.10 | $\alpha_{\mathrm{all}}=0.5$ | 0.714 (18.4/34.9%) | 0.0166 (0.0119/0.0048) | `-0.213` | `+0.0177` (`+.0179/-.0002`, 7) | `+0.0088` (`+.0015/+.0073`) | `+0.0265` | `+.002/-.008` |
 | `dns_N64_Om40_aS1` | 64 | 40 / 0.05 | $\alpha_S=1$ | 1.649 (29.6/50.4%) | 0.0721 (0.0596/0.0125) | `-0.327` | `+0.1418` (`+.1538/-.0120`, 8) | `+0.0413` (`+.0083/+.0330`) | `+0.1831` | `+.007/-.004` |
 | `dns_N64_Om80_aS1`* | 64 | 80 / 0.025 | $\alpha_S=1$ | 2.390 (34.9/60.7%) | 0.0255 (0.0181/0.0074) | `-0.208` | `+0.0507` (`+.0512/-.0005`, 6) | `+0.0237` (`+.0046/+.0192`) | `+0.0744` | `+.011/+.104` |
-| `dns_N64_Om80_aS2` | 64 | 80 / 0.025 | $\alpha_S=2$ | 2.441 (45.0/68.6%) | 0.0281 (0.0175/0.0106) | `-0.122` | `+0.0829` (`+.0814/+.0015`, 9) | `+0.0556` (`+.0105/+.0452`) | `+0.1386` | `+.004/-.023` |
+| `dns_N64_Om80_aS2` | 64 | 80 / 0.025 | $\alpha_S=2$ | 2.440 (45.0/68.6%) | 0.0281 (0.0175/0.0106) | `-0.122` | `+0.0829` (`+.0814/+.0015`, 9) | `+0.0556` (`+.0105/+.0452`) | `+0.1386` | `+.004/-.023` |
 | `dns_N64_Om20_hypo4`† | 64 | 20 / 0.10 | $\alpha_H=4, k\le 3.5$ | 1.125 (19.1/35.3%) | 0.4540 (0.4362/0.0178) | `-0.461` | `+0.2008` (`+.2709/-.0701`, 4) | `+0.0230` (`+.0074/+.0156`) | `+0.2238` | `+.101/+.062` |
 | `dns_N96_Om26p2_kf12_aS1` | 96 | 26.2 / 0.10 | $\alpha_S=1$ ($k_f=12$) | 0.993 (18.5/31.8%) | 0.0488 (0.0367/0.0121) | `-0.253` | `+0.0885` (`+.1049/-.0164`, 9) | `+0.0433` (`+.0040/+.0394`) | `+0.1319` | `+.003/+.010` |
 
-*\*`Om80_aS1` is under-equilibrated ($E_S$ still ramping, `bErrT=+0.104`); superseded by equilibrated `Om80_aS2` (`bErrS=+0.004`, `bErrT=-0.023`, $E_S$: `0.024->0.031`). †`hypo4` exhibits unsteady exponential growth of $E_{2D}$ right inside the predicted negative-eddy-viscosity band $k_\perp=4\text{–}9$ (with $\sum|T_{S\to S}^{2D}|/\varepsilon=0.137$ and strong heterochiral forward drain $P_{W\to 2D}^{\mathrm{he}}/\varepsilon = -0.0701$). Across all 13 runs, the condensate fraction $E_S(k_\perp=1)/E_S \le 0.023$ ($\le 0.011$ for all equilibrated runs; $0.001$ at $k_f=12$).*
+*\*`Om80_aS1` is under-equilibrated ($E_S$ ramping $0.0115 \to 0.0387$, `bErrT=+0.104`, secular drift $(dE_S/dt)/P_{W\to S} = +0.162$, 5-block $P_{W\to S}/\varepsilon = 0.0744 \pm 0.0213$); superseded by equilibrated `Om80_aS2` (`bErrS=+0.004`, `bErrT=-0.023`, $(dE_S/dt)/P_{W\to S}=+0.022$, $E_S$: `0.024->0.031`). †`hypo4` exhibits unsteady exponential growth of $E_{2D}$ right inside the predicted negative-eddy-viscosity band $k_\perp=4\text{–}9$ ($E_S$: `0.285->0.615`, `bErrS=+0.101`, `bErrT=+0.062`, $(dE_S/dt)/P_{W\to S} = +0.478$, $\sum|T_{S\to S}^{2D}|/\varepsilon=0.137$, and strong heterochiral forward drain $P_{W\to 2D}^{\mathrm{he}}/\varepsilon = -0.0701$). **Steady-run selection criterion:** The remaining 9 distinct parameter regimes (including `Om20_aS0p5`, whose energy-budget errors `+0.006` and `+0.012`, secular drift $(dE_S/dt)/P_{W\to S} = +0.029$, 5-block $P_{W\to S}/\varepsilon = 0.1825 \pm 0.0059$, and half-time drifts $E_S$: `0.128->0.141`, $P_{W\to S}/\varepsilon$: `0.174->0.188` lie well within the spread of the steady suite) all satisfy $|b_{\mathrm{err},S}| \le 0.0072$, $|b_{\mathrm{err},\mathrm{tot}}| \le 0.0234$, $|(dE_S/dt)/P_{W\to S}| \le 0.085$, and $E_S(k_\perp=1)/E_S \le 0.0114$ (plus the 2 convergence repeats `dt=0.002` and `N=96` of `Om20_aS1`). Across all 13 runs, the condensate fraction $E_S(k_\perp=1)/E_S \le 0.023$ ($\le 0.011$ for all 9 steady runs; $0.001$ at $k_f=12$).*
 
 ### 5.2 DNS timestep & spatial-resolution convergence ($\Omega=20,\alpha_S=1$)
 
@@ -176,13 +180,15 @@ We ran 13 dealiased pseudospectral 3D rotating NS simulations (`dns_rot.py`, dom
 
 Measuring $C(\tau)$ of the interaction-picture wave amplitude $a_{\mathbf{p}}^+(t) = b_{\mathbf{p}}^+(t) e^{i\omega_{\mathbf{p}}^+ t}$ (zero-intercept log-space fit over stored lags with $|C(\tau)|\ge 0.15$) directly discriminates exponential (Lorentzian) vs. Gaussian (sweeping) broadening. For the **energetic forced inertial-wave mode $(8,2)$**, decay is strictly exponential across every run:
 - $\Omega=10,\alpha_S=1$: $\eta_e = 1.17$, $\mathrm{rms}_{\exp}=0.0081$ vs $\mathrm{rms}_{\mathrm{gau}}=0.0585$ ($7.2\times$ better).
-- $\Omega=20,\alpha_S=1$: $\eta_e = 0.99$, $\mathrm{rms}_{\exp}=0.0026$ vs $\mathrm{rms}_{\mathrm{gau}}=0.0586$ ($22.5\times$ better).
+- $\Omega=20,\alpha_S=1$: $\eta_e = 0.99$, $\mathrm{rms}_{\exp}=0.0026$ vs $\mathrm{rms}_{\mathrm{gau}}=0.0586$ ($22.6\times$ better).
 - $\Omega=20,\alpha_S=4$: $\eta_e = 0.65$, $\mathrm{rms}_{\exp}=0.0049$ vs $\mathrm{rms}_{\mathrm{gau}}=0.0419$ ($8.6\times$ better).
-- $\Omega=40,\alpha_S=1$: $\eta_e = 0.43$, $\mathrm{rms}_{\exp}=0.0017$ vs $\mathrm{rms}_{\mathrm{gau}}=0.0271$ ($15.9\times$ better).
-- $\Omega=80,\alpha_S=2$: $\eta_e = 0.15$, $\mathrm{rms}_{\exp}=0.0009$ vs $\mathrm{rms}_{\mathrm{gau}}=0.0087$ ($9.7\times$ better; note $|C(\tau)|$ only decays to $0.937$ over the stored window $\tau\le 0.432$, giving smaller dynamic range than lower-$\Omega$ runs).
+- $\Omega=20,\alpha_S=0.5$: $\eta_e = 1.51$, $\mathrm{rms}_{\exp}=0.0139$ vs $\mathrm{rms}_{\mathrm{gau}}=0.0673$ ($4.9\times$ better; mild sweeping from $E_{2D}=0.117$).
+- $\Omega=20,\alpha_{\mathrm{all}}=0.5$: $\eta_e = 0.71$, $\mathrm{rms}_{\exp}=0.0015$ vs $\mathrm{rms}_{\mathrm{gau}}=0.0452$ ($29.9\times$ better).
+- $\Omega=40,\alpha_S=1$: $\eta_e = 0.43$, $\mathrm{rms}_{\exp}=0.0017$ vs $\mathrm{rms}_{\mathrm{gau}}=0.0271$ ($16.0\times$ better).
+- $\Omega=80,\alpha_S=2$: $\eta_e = 0.15$, $\mathrm{rms}_{\exp}=0.0009$ vs $\mathrm{rms}_{\mathrm{gau}}=0.0087$ ($9.9\times$ better; note $|C(\tau)|$ only decays to $0.937$ over the stored window $\tau\le 0.432$, giving smaller dynamic range than lower-$\Omega$ runs).
 - $\Omega=20,\text{hypo4}$: $\eta_e = 2.93$, $\mathrm{rms}_{\exp}=0.0343$ vs $\mathrm{rms}_{\mathrm{gau}}=0.0938$ ($2.7\times$ better; sweeping-broadened by $E_{2D}=0.436$).
 
-**Important nuance:** Unforced dissipation-range mode $(12,10)$ exhibits partial Gaussian steepening at $\Omega=10$ ($\mathrm{rms}_{\mathrm{gau}}=0.0434$ vs $\mathrm{rms}_{\exp}=0.0949$) and $\Omega=80$ ($0.0251$ vs $0.0902$), and $(8,5)$ at $\Omega=80$ shows a fast initial drop plus slow tail. Moreover, on $(8,2)$, $\eta_e - D(8,2)$ drops from $1.10$ ($\Omega=10$) to $0.58$ ($\Omega=20,\alpha_S=4$) to $0.35$ ($\Omega=40$) to $0.08$ ($\Omega=80,\alpha_S=2$) — roughly $\propto \Omega^{-1}$, **faster** than `EROT`'s $\eta_0^2/\sqrt{\eta_0^2+\omega_k^2}$ (which gives $0.45$ at $\Omega=80,\alpha_S=2$ because $E_W$ rises to $2.44$).
+**Important nuance:** Unforced dissipation-range mode $(12,10)$ exhibits partial Gaussian steepening at $\Omega=10$ ($\mathrm{rms}_{\mathrm{gau}}=0.0434$ vs $\mathrm{rms}_{\exp}=0.0949$) and $\Omega=80,\alpha_S=2$ ($0.0254$ vs $0.0857$), and $(8,5)$ at $\Omega=80$ shows a fast initial drop plus slow tail. Moreover, on $(8,2)$, $\eta_e - D(8,2)$ drops from $1.10$ ($\Omega=10$) to $0.58$ ($\Omega=20,\alpha_S=4$) to $0.35$ ($\Omega=40$) to $0.08$ ($\Omega=80,\alpha_S=2$) — roughly $\propto \Omega^{-1}$, **faster** than `EROT`'s $\eta_0^2/\sqrt{\eta_0^2+\omega_k^2}$ (which gives $0.45$ at $\Omega=80,\alpha_S=2$ because $E_W$ rises to $2.44$).
 
 ---
 
@@ -191,15 +197,20 @@ Measuring $C(\tau)$ of the interaction-picture wave amplitude $a_{\mathbf{p}}^+(
 We test parameter-free broadening closures (zero fitted constants; classic Orszag/Pouquet $\lambda = 0.36$ where applicable):
 - `exact_res`: constant $\Gamma = 10^{-3}$.
 - `LD sum`: linear damping only, $\eta_{\mathbf{k}} = D_{\mathbf{k}}$.
-- `EDQ sum/l2/max`: classic isotropic EDQNM, $\eta_{\mathbf{k}} = D_{\mathbf{k}} + \eta_0(k)$, $\eta_0(k) = \lambda\bigl[\sum_{p\le k} p^2 E(p)\bigr]^{1/2}$.
-- `EROT sum/l2/max`: rotation-suppressed EDQNM, $\eta_{\mathbf{k}} = D_{\mathbf{k}} + \eta_0^2/\sqrt{\eta_0^2 + \omega_{\mathbf{k}}^2}$ ($\omega_{\mathbf{k}} = 2\Omega|k_z|/k$), with $\Gamma_{kpq} = \eta_k+\eta_p+\eta_q$ (`sum`), $(\eta_k^2+\eta_p^2+\eta_q^2)^{1/2}$ (`l2`), or $\max(\eta_k,\eta_p,\eta_q)$ (`max`).
+- `EDQ sum/l2/max`: classic isotropic EDQNM, $\eta_{\mathbf{k}} = D_{\mathbf{k}} + \eta_0(k)$, $\eta_0(k) = \lambda\bigl[\sum_{p\le k} p^2 E(p)\bigr]^{1/2}$ (where $E(p) = E_W(p) + E_S(p)$ is the measured total 3D energy spectrum `Ek_3d` in Stage 1 and the evolved total spectrum in Stage 2).
+- `EROT sum/l2/max`: rotation-suppressed EDQNM, $\eta_{\mathbf{k}} = D_{\mathbf{k}} + \eta_0^2/\sqrt{\eta_0^2 + \omega_{\mathbf{k}}^2}$ ($\omega_{\mathbf{k}} = 2\Omega|k_z|/k$, with the same $E(p)$ in $\eta_0$), with $\Gamma_{kpq} = \eta_k+\eta_p+\eta_q$ (`sum`), $(\eta_k^2+\eta_p^2+\eta_q^2)^{1/2}$ (`l2`), or $\max(\eta_k,\eta_p,\eta_q)$ (`max`).
 - `EROT_g sum`: same as `EROT sum` but with peak/area-matched **Gaussian** kernel $\mathcal{L}_{\mathrm{gau}}$.
-- `SWP gau/lor sum`: Kraichnan random sweeping, $\eta_{\mathbf{k}} = D_{\mathbf{k}} + \sqrt{2/\pi}\,u_{1D} k$ ($u_{1D} = \sqrt{2 E_{\mathrm{tot}}/3}$).
-- `WT sum`: weak-turbulence scaling $\eta_W = \min(\sqrt{\varepsilon_W/\Omega}\,k_\perp^{3/2}|k_z|^{-1/2}, (\varepsilon k^2)^{1/3})$.
+- `SWP gau/lor sum`: Kraichnan random sweeping, $\eta_{\mathbf{k}} = D_{\mathbf{k}} + \sqrt{2/\pi}\,u_{1D} k$ ($u_{1D} = \sqrt{2 E_{\mathrm{tot}}/3}$, $E_{\mathrm{tot}} = E_W + E_S$).
+- `WT sum`: weak-turbulence scaling $\eta_W = \min(\sqrt{\varepsilon_W/\Omega}\,k_\perp^{3/2}|k_z|^{-1/2}, (\varepsilon k^2)^{1/3})$ (in Stage 1 using $\varepsilon_W = \varepsilon - P_{W\to S}$ and slow-mode turnover $\eta_S$ from $E_S(k_\perp)$).
 
-### 6.1 Stage 1: Exact-lattice RB-WKE with DNS wave spectrum $E_W$
+### 6.1 Stage 1: Exact-lattice RB-WKE with measured DNS spectra
 
-Entries show `P_W2D/e (rat, c2, kpk) | P_Ww/e (rat, cw) | P_WS/e (rat) | [SC] P2D/Pw/PWS (rat, ac)` from `data/all_dns_closure_comparison.json` and `data/Om80_aS2_closures.json`.
+**Explicit input specification for Stage 1:**
+- **`[DNS_S]`** evaluates $T_{W\to e} = F_{W\to e} - 2\nu_e E_e$ using the measured DNS wave spectrum $E_W(k_\perp,|k_z|)$, the **measured DNS slow-mode spectra $E_{2D}(k_\perp)$ and $E_w(k_\perp)$** as inputs in the linear eddy-viscosity term, and the **measured DNS total 3D energy spectrum $E(k) = E_W(k) + E_S(k)$** (`Ek_3d`) in the eddy damping rate $\eta_0(k)$.
+- **`[SC]`** eliminates $E_{2D}$ and $E_w$ from the eddy-viscosity term by solving $E_e^{\mathrm{SC}} = F_e/[2(D_S+\nu_e)]$ (neglecting $T_{S\to S}$), while still using measured DNS $E_W$ and the **measured DNS total 3D energy spectrum $E(k)$** in $\eta_0(k)$.
+- **`[SC_W]`** and **`[SC_iter]`** (`check_stage1_inputs.py`, summarized in the table below) test strictly zero slow-mode spectral input in Stage 1 by removing measured $E_S(k)$ from $\eta_0(k)$ as well (using wave-only $E_W(k)$ or fixed-point iterated $E_W(k)+E_S^{\mathrm{SC}}(k)$).
+
+Entries below show `[DNS_S] P_W2D/e (rat, c2, kpk) | P_Ww/e (rat, cw) | P_WS/e (rat) | [SC] rat (c2, cw, k, ac)` from `data/all_dns_closure_comparison.json` and `data/Om80_aS2_closures.json` across all **9 steady no-condensate runs** (including $\Omega=20,\alpha_S=0.5$).
 
 **$\Omega=10, \mathrm{Ro}=0.20, \alpha_S=1$** — DNS: `+0.0488 (k=9) | +0.0597 | +0.1085`
 - `exact_res`: `+0.0012 (0.02, c=0.901, k=4) | -0.0001 (0.00) | +0.0011 (0.01) | SC 0.01x`
@@ -214,7 +225,7 @@ Entries show `P_W2D/e (rat, c2, kpk) | P_Ww/e (rat, cw) | P_WS/e (rat) | [SC] P2
 - `exact_res`: `+0.0010 (0.01) | +0.0000 (0.00) | +0.0010 (0.01) | SC 0.00x`
 - `LD sum`: `+0.1082 (1.00, c=0.999, k=6) | +0.0123 (0.22, c=0.363) | +0.1205 (0.73) | SC 0.89x (ac=0.854)`
 - `EDQ sum`: `+0.0501 (0.46, c=0.956, k=6) | +0.0580 (1.03, c=0.982) | +0.1081 (0.66) | SC 0.62x (c2=0.836, ac=0.219)`
-- `EROT sum`: `+0.0672 (0.62, c=0.989, k=6) | +0.0502 (0.89, c=0.989) | +0.1174 (0.71) | SC 0.64x (c2=0.901, cw=0.995, ac=0.432)`
+- `EROT sum`: `+0.0672 (0.62, c=0.989, k=6) | +0.0502 (0.89, c=0.989) | +0.1174 (0.71) | SC 0.64x (c2=0.901, cw=0.995, k=9, ac=0.432)`
 - `EROT max`: `+0.0987 (0.91, c=0.998, k=6) | +0.0378 (0.67, c=0.964) | +0.1365 (0.83) | SC 0.79x (c2=0.976, k=6, ac=0.742)`
 - `EROT_g sum`: `+0.0771 (0.71, c=0.991, k=6) | +0.0646 (1.14, c=0.995) | +0.1417 (0.86) | SC 0.72x`
 - `SWP gau`: `+0.0205 (0.19, c=0.322, k=16) | +0.0624 (1.11, c=0.926) | +0.0830 (0.50) | SC 0.58x (ac=-0.001)`
@@ -241,7 +252,7 @@ Entries show `P_W2D/e (rat, c2, kpk) | P_Ww/e (rat, cw) | P_WS/e (rat) | [SC] P2
 - `exact_res`: `+0.0005 (0.00) | +0.0000 (0.00) | +0.0005 (0.00) | SC 0.00x`
 - `LD sum`: `+0.1088 (0.77, c=0.998, k=8) | +0.0182 (0.44, c=0.786) | +0.1270 (0.69) | SC 0.54x`
 - `EDQ sum`: `+0.0739 (0.52, c=0.987, k=7) | +0.0823 (1.99, c=0.974) | +0.1562 (0.85) | SC 0.62x`
-- `EROT sum`: `+0.0991 (0.70, c=0.994, k=7) | +0.0604 (1.46, c=0.987) | +0.1595 (0.87) | SC 0.65x (c2=0.962, cw=0.991, ac=0.634)`
+- `EROT sum`: `+0.0991 (0.70, c=0.994, k=7) | +0.0604 (1.46, c=0.987) | +0.1595 (0.87) | SC 0.65x (c2=0.962, cw=0.991, k=6, ac=0.634)`
 - `EROT max`: `+0.1185 (0.84, c=0.998, k=8) | +0.0465 (1.12, c=0.986) | +0.1650 (0.90) | SC 0.73x`
 - `SWP gau`: `+0.0303 (0.21, c=0.755, k=16) | +0.1352 (3.27, c=0.923) | +0.1656 (0.90) | SC 0.69x (ac=0.025)`
 
@@ -255,12 +266,55 @@ Entries show `P_W2D/e (rat, c2, kpk) | P_Ww/e (rat, cw) | P_WS/e (rat) | [SC] P2
 - **`SWP gau`**: `+0.0606 (0.73, c=0.852, k=16) | +0.3755 (6.75, c=0.986) | +0.4361 (3.15) | SC 2.15x (ac=0.130)`
 - `WT sum`: `+0.0736 (0.89, c=0.991, k=9) | +0.0981 (1.76, c=0.992) | +0.1717 (1.24) | SC 1.12x`
 
-**$\Omega=20, \alpha_S=0.5$ & `hypo4` (strong $T_{S\to S}$ / instability):**
-- `aS=0.5` (DNS `+0.1447/+0.0379/+0.1825, k=6`): `EROT sum` `+0.1088/+0.0357/+0.1445 (0.79x, c2=0.995, k=6)`; `EROT max` `UNST (ac=0.620)`; `EDQ sum` `0.61x (ac=0.219)`; `SWP gau` `+0.0009 (0.01x, c2=-0.461, k=16)`.
-- `hypo4` (DNS `+0.2008/+0.0230/+0.2238, k=4`, unsteady): ALL Lorentzian EDQNM closures predict **`UNST`** and `kpk=4` (`EROT sum`: `1.23x, c2=0.996, ac=0.325`), whereas `SWP gau` predicts **wrong sign** (`-0.0534, c2=-0.535, k=19`) and **stable** (`ac=-0.001`).
+**$\Omega=20, \mathrm{Ro}=0.10, \alpha_S=0.5$ (steady, weak slow-mode friction; $\sum|T_{S\to S}^{2D}|/\varepsilon=0.0238$)** — DNS: `+0.1447 (k=6) | +0.0379 | +0.1825`
+- `exact_res`: `+0.0023 (0.02, c=0.970, k=4) | +0.0000 (0.00) | +0.0023 (0.01) | SC 0.00x (ac=0.012)`
+- `LD sum`: `+0.1748 (1.21, c=0.999, k=6) | +0.0058 (0.15, c=0.213) | +0.1806 (0.99) | UNST(ac=0.699)`
+- `EDQ sum`: `+0.0686 (0.47, c=0.985, k=6) | +0.0429 (1.13, c=0.982) | +0.1115 (0.61) | SC 0.44x (c2=0.789, cw=0.983, k=6, ac=0.225)`
+- **`EROT sum`**: `+0.1088 (0.75, c=0.995, k=6) | +0.0357 (0.94, c=0.989) | +0.1445 (0.79) | SC 0.56x (c2=0.936, cw=0.978, k=6, ac=0.409)`
+- `EROT max`: `+0.1583 (1.09, c=0.998, k=6) | +0.0263 (0.70, c=0.951) | +0.1847 (1.01) | UNST(ac=0.620)`
+- `EROT_g sum`: `+0.1332 (0.92, c=0.996, k=6) | +0.0420 (1.11, c=0.986) | +0.1752 (0.96) | UNST(ac=0.526)`
+- `SWP gau`: `+0.0009 (0.01, c=-0.461, k=16) | +0.0494 (1.30, c=0.914) | +0.0503 (0.28) | SC 0.38x (c2=0.578, k=9, ac=-0.000)`
+
+Note that on $\Omega=20,\alpha_S=0.5$, `EROT sum` is the only rotation-suppressed closure that remains linearly stable in `[SC]` ($\alpha_c = 0.409 < 0.5$) while keeping $\cos_{2D}=0.936$, $\cos_w=0.978$, and exact $k_\perp^{\mathrm{peak}}=6/6$, whereas `LD sum`, `EROT max`, `EROT l2`, and `EROT_g sum` all falsely predict linear instability (`UNST`).
+
+**Shifted forcing scale ($k_f=12, N=96^3, \Omega=26.2, \mathrm{Ro}=0.10, \alpha_S=1$)** — DNS: `+0.0885 (k=9, kbar=11.62) | +0.0433 | +0.1319` (`stat_PWS=[0.1291, 0.1357]`, `sum|TSS2|/e=0.0063`, top-10 median `|Z_W|/E_W=0.033`):
+- `exact_res`: `+0.0014 (0.02, c=0.984, k=9) | -0.0000 (0.00) | +0.0013 (0.01) | SC 0.00x (ac=0.020)`
+- **`LD sum`**: `+0.1083 (1.22, c=0.999, k=9) | +0.0037 (0.08, c=-0.038) | +0.1120 (0.85) | UNST(ac=1.214)` (falsified!)
+- `EDQ sum`: `+0.0422 (0.48, c=0.975, k=9) | +0.0362 (0.83, c=0.970) | +0.0784 (0.59) | SC 0.56x (c2=0.866, k=9, ac=0.300)`
+- **`EROT sum`**: `+0.0593 (0.67, c=0.993, k=9) | +0.0323 (0.74, c=0.974) | +0.0915 (0.69) | SC 0.61x (c2=0.933, cw=0.994, k=9, ac=0.545)`
+- `EROT max`: `+0.0893 (1.01, c=0.998, k=9) | +0.0241 (0.56, c=0.892) | +0.1133 (0.86) | SC 1.12x (c2=0.909, k=9, ac=0.923)`
+- `EROT_g sum`: `+0.0692 (0.78, c=0.994, k=9) | +0.0421 (0.97, c=0.994) | +0.1113 (0.84) | SC 0.72x (c2=0.964, k=9, ac=0.663)`
+- **`SWP gau`**: `+0.0105 (0.12, c=0.066, k=21) | +0.0345 (0.80, c=0.908) | +0.0450 (0.34) | SC 0.47x (c2=0.720, k=13, ac=-0.000)` (falsified!)
+
+Thus increasing the forcing wavenumber by $1.5\times$ from $k_f=8$ to $k_f=12$ at fixed $\mathrm{Ro}=0.10$ shifts $k_\perp^{\mathrm{peak}}$ from $6$ to $9$ ($k_\perp^{\mathrm{peak}}/k_f = 0.75$ identically), which `EROT sum` predicts exactly (`9/9`, $\cos_{2D}=0.993$).
+
+**Non-steady runs (excluded from steady-run ranges, reported for completeness):**
+- `Om80_aS1` (under-equilibrated, `bErrT=+0.104`, DNS `+0.0507/+0.0237/+0.0744, k=6`): `EROT sum` gives `1.34x` (`[DNS_S]`, `c2=0.996`) and `1.26x` (`[SC]`, `c2=0.991`, `ac=0.660`).
+- `Om20_hypo4` (unsteady runaway, `bErrS=+0.101`, DNS `+0.2008/+0.0230/+0.2238, k=4`): ALL Lorentzian EDQNM closures predict **`UNST`** and `kpk=4` (`EROT sum`: `1.23x, c2=0.996, ac=0.325`), whereas `SWP gau` predicts **wrong sign** (`-0.0534, c2=-0.535, k=19`) and **stable** (`ac=-0.001`).
+
+**Complete Stage-1 `EROT sum` summary & damping-input sensitivity (`check_stage1_inputs.py`, `data/stage1_input_audit.json`):**
+
+| Run | Group | `bErrS` / `bErrT` | $\sum\|T_{S\to S}^{2D}\|/\varepsilon$ | $k_{\mathrm{pk}}$ (`DNS`/`DNS_S`/`SC`) | `[DNS_S]` ($E_W,E_{2D},E_w,E_{\mathrm{tot}}$) | `[SC]` ($E_W,E_{\mathrm{tot}}$ in $\eta_0$) | `[SC_W]` ($E_W$ only in $\eta_0$) | `[SC_iter]` ($E_W+E_S^{\mathrm{SC}}$) | Meas. $(8,2)$ rate |
+|---|---|---:|---:|:---:|---:|---:|---:|---:|---:|
+| `Om10_aS1` | steady (1) | `+.001/+.007` | 0.0009 | `9/9/9` | `0.814` | `0.892` | `0.894` | `0.892` | `0.875` |
+| `Om20_aS1` | steady (2) | `+.003/-.007` | 0.0054 | `6/6/9` | `0.714` | `0.638` | `0.640` | `0.639` | `0.757` |
+| `Om20_aS2` | steady (3) | `+.001/+.001` | 0.0010 | `9/9/9` | `0.805` | `0.813` | `0.813` | `0.813` | `0.746` |
+| `Om20_aS4` | steady (4) | `+.001/+.006` | 0.0003 | `9/9/9` | `0.910` | `0.916` | `0.917` | `0.916` | `0.870` |
+| `Om20_aS0p5` | steady (5) | `+.006/+.012` | 0.0238 | `6/6/6` | `0.792` | `0.563` | `0.602` | `0.578` | `0.866` |
+| `Om20_aAll0p5` | steady (6) | `+.002/-.008` | 0.0009 | `7/7/7` | `0.959` | `0.769` | `0.770` | `0.769` | `0.825` |
+| `Om40_aS1` | steady (7) | `+.007/-.004` | 0.0076 | `8/7/6` | `0.871` | `0.651` | `0.653` | `0.652` | `0.780` |
+| `Om80_aS2` | steady (8) | `+.004/-.023` | 0.0014 | `9/9/9` | `1.291` | `1.162` | `1.161` | `1.163` | `0.799` |
+| `Om26p2_kf12` | steady (9) | `+.003/+.010` | 0.0063 | `9/9/9` | `0.694` | `0.610` | `0.614` | `0.611` | — |
+| **Range (9 steady)** | — | $\le .007/.023$ | `0.0003–0.024` | — | **`0.69–1.29`** | **`0.56–1.16`** | **`0.60–1.16`** | **`0.58–1.16`** | **`0.75–0.87`** |
+| `Om20_aS1_dt0p002` | conv. | `+.003/+.011` | 0.0040 | `6/6/9` | `0.734` | `0.655` | `0.657` | `0.656` | `0.773` |
+| `N96_Om20_aS1` | conv. | `+.004/-.015` | 0.0063 | `6/6/9` | `0.732` | `0.623` | `0.626` | `0.624` | `0.790` |
+| `Om80_aS1` | non-steady | `+.011/+.104` | 0.0017 | `6/9/9` | `1.341` | `1.255` | `1.253` | `1.256` | `0.678` |
+| `Om20_hypo4` | non-steady | `+.101/+.062` | 0.1368 | `4/4/—` | `1.227` | `UNST` | `UNST` | `UNST` | `0.900` |
+
+Replacing the measured total spectrum $E(k)$ in $\eta_0(k)$ by wave-only $E_W(k)$ (`[SC_W]`) or self-consistently iterated $E_W(k)+E_S^{\mathrm{SC}}(k)$ (`[SC_iter]`) changes `[SC]` by $<0.7\%$ on the 8 runs with $E_S/E_{\mathrm{tot}}\le 0.047$ (`0.61–1.16x` in all three variants), and shifts `Om20_aS0p5` ($E_S/E_{\mathrm{tot}}=0.098$) from `0.563` to `0.602` (`[SC_W]`) or `0.578` (`[SC_iter]`) because removing measured slow-mode enstrophy lowers $\eta_0$ and strengthens negative-eddy-viscosity amplification. Similarly, replacing total $E(k)$ by wave-only $E_W(k)$ inside `[DNS_S]` (`DNS_S_EW` in `data/stage1_input_audit.json`) shifts the 9-run range only from `0.694–1.291` to `0.699–1.290` (`0.792 -> 0.808` on `Om20_aS0p5`, $\le 0.7\%$ on all other steady runs), confirming that the main difference between `[DNS_S]` and `[SC]` arises from solving $E_{2D}, E_w$ self-consistently rather than from $E_S(k)$ in $\eta_0(k)$. On `Om20_aS0p5`, `[SC]` matches $E_w$ within $6\%$ (`0.0180` vs DNS `0.0170`) and $P_{W\to w}/\varepsilon$ within $4\%$ (`0.0364` vs `0.0379`) while underpredicting $E_{2D}$ (`0.0503` vs `0.1174`); adding measured DNS $T_{S\to S}^{2D}$ into the slow balance (`SC_plus_TSS` in `stage1_input_audit.json`) shifts $E_{2D}$ upscale into $k_\perp=3\text{–}5$ yet leaves total $P_{W\to S}/\varepsilon$ nearly unchanged (`0.557x` vs `0.563x`), showing that the `[SC]` drop to `0.563x` reflects near-threshold amplification sensitivity ($D_S(6)+\nu_{2D}^{\mathrm{EROT}}(6)=0.094$, magnifying `EROT sum`'s underestimation of $|\nu_{2D}|$ by $D_S/(D_S+\nu_{2D})\approx 5.7$). Finally, removing slow-mode spectra from $\eta_0(k)$ (and $E_{\mathrm{tot}}$ in `SWP`) leaves the comparative closure ranking across all 9 steady runs unchanged: `EROT sum` gives `0.60–1.16x` with zero false instabilities, while `LD sum` (`UNST` on `Om20_aS0p5` and `kf=12`), `EROT max` (`UNST` on `Om20_aS0p5`), and `EROT_g sum` (`UNST` on `Om20_aS0p5`, $0.094\times$ on $W\to w$ at $\Omega=80$) still fail, `EDQ sum` widens to `0.44–1.34x`, and `SWP gau` degrades to `0.38–2.15x`.
 
 **Direct diagnostic check with measured $(8,2)$ wave decorrelation rate ($\eta_W = D_W + [\eta_e(8,2)-D(8,2)]$, $\eta_S = D_S$):**
-Across all 6 runs from $\Omega=10$ to $\Omega=80$: `Om10` `0.87x` (`1.17/0.64`), `Om20 aS1` `0.76x` (`0.85/0.58`), `Om20 aS2` `0.75x` (`0.82/0.66`), `Om20 aS4` `0.87x` (`0.88/0.87`), `Om40 aS1` `0.78x` (`0.83/0.62`), `Om80 aS2` `0.80x` (`0.86/0.71`), with $\cos_{2D}=0.989\text{–}0.999$. This directly proves that `EROT sum`'s residual $1.79\times$ overshoot of $P_{W\to w}$ at $\mathrm{Ro}=0.025$ comes from `EROT` overestimating the forced-wave damping at $(8,2)$ ($0.45$ vs DNS $0.15$).
+Across all 8 steady $k_f=8$ runs from $\Omega=10$ to $\Omega=80$: `Om10` `0.87x` (`1.17/0.64`), `Om20 aS1` `0.76x` (`0.85/0.58`), `Om20 aS2` `0.75x` (`0.82/0.66`), `Om20 aS4` `0.87x` (`0.88/0.87`), `Om20 aS0p5` `0.87x` (`0.89/0.77`), `Om20 aAll0p5` `0.82x` (`0.91/0.66`), `Om40 aS1` `0.78x` (`0.83/0.62`), `Om80 aS2` `0.80x` (`0.86/0.71`), with $\cos_{2D}=0.989\text{–}0.999$. This directly proves that `EROT sum`'s residual $1.79\times$ overshoot of $P_{W\to w}$ at $\mathrm{Ro}=0.025$ comes from `EROT` overestimating the forced-wave damping at $(8,2)$ ($0.45$ vs DNS $0.15$).
 
 ![Fig. 2: Ro scaling of W->w, exponential vs Gaussian correlations, and zero-DNS closed RB-WKE](fig2_ro_and_correlations.png)
 
@@ -305,17 +359,6 @@ Here `rbwke_closed.py` evolves $(E_{2D}(k_\perp), E_w(k_\perp), E_W(k_\perp, |k_
 | `Om20_hypo4` | **EROT sum** | `nan` (unstable!) | — | `nan` (unstable!) | — | `UNST` |
 | | SWP gau | 1.557 (1.125) | 15.5% (19.1%) | +0.0190 (+0.2008, k=19/4) | +0.0203 | +0.0393 (**0.18x**, false stable!) |
 
-**Shifted forcing scale ($k_f=12, N=96^3, \Omega=26.2, \mathrm{Ro}=0.10, \alpha_S=1$)** — DNS: `+0.0885 (k=9, kbar=11.62) | +0.0433 | +0.1319` (`stat_PWS=[0.1291, 0.1357]`, `sum|TSS2|/e=0.0063`, top-10 median `|Z_W|/E_W=0.033`):
-- `exact_res`: `+0.0014 (0.02, c=0.984, k=9) | -0.0000 (0.00) | +0.0013 (0.01) | SC 0.00x (ac=0.020)`
-- **`LD sum`**: `+0.1083 (1.22, c=0.999, k=9) | +0.0037 (0.08, c=-0.038) | +0.1120 (0.85) | UNST(ac=1.214)` (falsified!)
-- `EDQ sum`: `+0.0422 (0.48, c=0.975, k=9) | +0.0362 (0.83, c=0.970) | +0.0784 (0.59) | SC 0.56x (c2=0.866, k=9, ac=0.300)`
-- **`EROT sum`**: `+0.0593 (0.67, c=0.993, k=9) | +0.0323 (0.74, c=0.974) | +0.0915 (0.69) | SC 0.61x (c2=0.933, k=9, ac=0.545)`
-- `EROT max`: `+0.0893 (1.01, c=0.998, k=9) | +0.0241 (0.56, c=0.892) | +0.1133 (0.86) | SC 1.12x (c2=0.909, k=9, ac=0.923)`
-- `EROT_g sum`: `+0.0692 (0.78, c=0.994, k=9) | +0.0421 (0.97, c=0.994) | +0.1113 (0.84) | SC 0.72x (c2=0.964, k=9, ac=0.663)`
-- **`SWP gau`**: `+0.0105 (0.12, c=0.066, k=21) | +0.0345 (0.80, c=0.908) | +0.0450 (0.34) | SC 0.47x (c2=0.720, k=13, ac=-0.000)` (falsified!)
-
-Thus increasing the forcing wavenumber by $1.5\times$ from $k_f=8$ to $k_f=12$ at fixed $\mathrm{Ro}=0.10$ shifts $k_\perp^{\mathrm{peak}}$ from $6$ to $9$ ($k_\perp^{\mathrm{peak}}/k_f = 0.75$ identically), which `EROT sum` predicts exactly (`9/9`, $\cos_{2D}=0.993$).
-
 ![Fig. 3: Exact Gamma->0+ dichotomy, continuum quadrature convergence, and DNS dt/grid convergence](fig3_continuum_and_convergence.png)
 
 ---
@@ -323,7 +366,7 @@ Thus increasing the forcing wavenumber by $1.5\times$ from $k_f=8$ to $k_f=12$ a
 ## 7. Honest Scope, Weakest Step, and Remaining Open Questions
 
 1. **Phenomenological rotation suppression (weakest step):** While `EROT sum` uses the **exact canonical additive** triad damping $\Gamma_{kpq} = \eta_k + \eta_p + \eta_q$ and classic isotropic $\lambda = 0.36$ with **zero fitted parameters**, the interpolation $\eta_{\mathrm{nl}} = \eta_0^2/\sqrt{\eta_0^2+\omega_k^2}$ is phenomenological rather than derived from a self-consistent renormalized closure (e.g., LRA or DIA). At $\mathrm{Ro}=0.025$ it over-estimates the forced $(8,2)$ wave damping by $\sim 3\times$ ($0.45$ vs $0.15$), producing a $1.79\times$ overshoot in Stage-1 $P_{W\to w}$ (vs $0.71\times$ when evaluated with the measured $(8,2)$ rate).
-2. **Closed-model anisotropy & `2D`/`w` split offset:** In Stage 2 (`rbwke_closed.py`, $k_f=8$ only), `EROT sum` predicts total $P_{W\to S}/\varepsilon$ within $0.74\text{–}1.09\times$ and $E_W$ within $0.1\text{–}4.6\%$, yet over-concentrates energy into $|k_z|=1$ by $2\text{–}13$ percentage points, causing systematic channel offsets: $P_{W\to 2D}$ shifts by $-52.9\%$ (`Om20_aAll0p5`), $-36.5\%$ (`Om20_aS1`), $-28.5\%$ (`Om20_aS2`), $-25.4\%$ (`Om80_aS2`), $-19.5\%$ (`Om20_aS4`), $-8.6\%$ (`Om40_aS1`), $+8.4\%$ (`Om10_aS1`), and $P_{W\to w}$ shifts by $+8.7\%$ to $+67.7\%$ ($+67.7\%$ at `Om40_aS1`, $+57.9\%$ at `Om80_aS2`). At `aS=0.5`, the closed solver crosses into condensate runaway ($2.48\times$) where the DNS $T_{S\to S}$ cascade arrests a $k_\perp=6$ peak.
+2. **Closed-model anisotropy & `2D`/`w` split offset:** In Stage 2 (`rbwke_closed.py`, $k_f=8$ only), `EROT sum` predicts total $P_{W\to S}/\varepsilon$ within $0.74\text{–}1.09\times$ and $E_W$ within $0.1\text{–}4.6\%$ on the 7 steady $k_f=8$ runs with $\alpha_S\ge 1$ or $\alpha_{\mathrm{all}}=0.5$, yet over-concentrates energy into $|k_z|=1$ by $2\text{–}13$ percentage points, causing systematic channel offsets: $P_{W\to 2D}$ shifts by $-52.9\%$ (`Om20_aAll0p5`), $-36.5\%$ (`Om20_aS1`), $-28.5\%$ (`Om20_aS2`), $-25.4\%$ (`Om80_aS2`), $-19.5\%$ (`Om20_aS4`), $-8.6\%$ (`Om40_aS1`), $+8.4\%$ (`Om10_aS1`), and $P_{W\to w}$ shifts by $+8.7\%$ to $+67.7\%$ ($+67.7\%$ at `Om40_aS1`, $+57.9\%$ at `Om80_aS2`). At `aS=0.5`, this $|k_z|=1$ wave over-pile-up explains quantitatively why Stage 2 crosses into condensate runaway ($2.48\times$) even though Stage-1 `[SC]` on the DNS wave spectrum is linearly stable ($\alpha_c=0.409<0.5$): on the Stage-2 pure-wave equilibrium spectrum at $\Omega=20$ (`check_stage1_inputs.py`: $|k_z|=1$ reaches $35.8\%$ vs DNS $22.1\%$), the excess low-$|k_z|$ wave energy deepens $\min\nu_{2D}$ from $-0.442$ to $-0.653$ at $k_\perp=6$, raising the linear condensate threshold to $\alpha_c = 0.616 > 0.5$.
 3. **Finite-box / moderate-$\mathrm{Re}$ regime:** All DNS runs use $[0,2\pi]^3$ ($L k_f = 8\text{–}12$), $N=64^3\text{–}96^3$, $\nu=4.5\times 10^{-4}\text{–}10^{-3}$, and eighth-order hyperviscosity $\nu_h k^8$. Whether `EROT sum` remains accurate at high $\mathrm{Re}$ ($\nu_h=0$), much larger boxes ($L k_f \gg 12$, probing the ungapped/singular continuum boundary layer of Sec. 4), and $\mathrm{Ro} \ll 0.025$ remains open.
 4. **Non-condensate vs. condensate regimes & Euler-splitting residual:** The theory neglects $Z_W$ (verified $|Z_W|/E_W \approx 0.033\text{–}0.080$ here) and direct wave helicity injection. In `rbwke_closed.py` at $\Delta t=0.04$, first-order Euler-exponential splitting leaves `bT = +0.039..+0.108` (`Om20_aAll0p5: +0.0387`, `Om20_aS4: +0.1075`) and `bS = +0.0009..+0.0312` (`Om20_aS4: +0.0312`, $17.7\%$ of $P_{W\to S}=0.1761$), verified to halve cleanly as $O(\Delta t)$ (`bT: 0.0936 -> 0.0502 -> 0.0274`, `bS: 0.0110 -> 0.0064 -> 0.0041` at `dt=0.04, 0.02, 0.01`). Also, `S-W-W` wave drain is split symmetrically (`-0.5*(t2d+tww)`) to preserve exact global energy conservation while approximating its $(k_\perp, |k_z|)$ partition.
 
@@ -331,29 +374,32 @@ Thus increasing the forcing wavenumber by $1.5\times$ from $k_f=8$ to $k_f=12$ a
 
 ## 8. Reproduction Guide
 
-All scripts and compact JSON data (`1.0 MB` total) live in `submission/PC-015697/`. Set `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1`:
+Run all scripts from inside this directory with `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1`:
 
 ```bash
 # 1. Exact helical algebra, conservation, equilibria, Langevin 3-mode MC, and Regime I/II prefactors (~25s)
-python3 submission/PC-015697/verify_helical_edqnm.py
-python3 submission/PC-015697/test_triad_norm.py
-python3 submission/PC-015697/check_asymptotics.py
+python3 verify_helical_edqnm.py
+python3 test_triad_norm.py
+python3 check_asymptotics.py
 
 # 2. Continuum GL quadrature convergence & Gamma->0+ dichotomy (~1-2 min)
-python3 submission/PC-015697/test_continuum_and_scaling.py
+python3 test_continuum_and_scaling.py
 
 # 3. Regenerate all 3 figures from compact JSON data (~2s)
-python3 submission/PC-015697/make_figures.py
+python3 make_figures.py
 
-# 4. Reproduce Stage-1 closure comparisons across all DNS runs (~3.5 min)
-python3 submission/PC-015697/compare_all_dns.py submission/PC-015697/data/dns_*.json
+# 4. Reproduce Stage-1 input-sensitivity, stationarity, wave-only multi-closure, and Stage-2 alpha_c audit (~8 min)
+python3 check_stage1_inputs.py
 
-# 5. Reproduce Stage-2 zero-DNS-input closed RB-WKE suite (~30 min, 1 core)
-python3 submission/PC-015697/run_closed_suite.py
+# 5. Reproduce full Stage-1 closure comparisons across all 13 DNS runs (~14 min)
+python3 compare_all_dns.py
 
-# 6. Reproduce any DNS run (e.g., N=64^3 Om=20 aS=1, ~5 min; N=96^3, ~22 min)
-python3 submission/PC-015697/dns_rot.py --N 64 --Omega 20 --kf 8 --dk 0.5 \
+# 6. Reproduce Stage-2 zero-DNS-input closed RB-WKE suite (~30 min, 1 core)
+python3 run_closed_suite.py
+
+# 7. Reproduce any DNS run (e.g., N=64^3 Om=20 aS=1, ~5 min; N=96^3, ~22 min)
+python3 dns_rot.py --N 64 --Omega 20 --kf 8 --dk 0.5 \
   --kz_min 1 --eps 1.0 --nu 0.001 --nu_h 2e-10 --p_h 4 --alpha_S 1.0 \
   --dt 0.004 --t_burn 3.0 --t_avg 6.0 --diag_every 5 --seed 1 \
-  --out .tmp/PC-015697/repro_Om20_aS1.json
+  --out repro_Om20_aS1.json
 ```

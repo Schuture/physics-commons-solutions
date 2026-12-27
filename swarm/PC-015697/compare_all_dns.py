@@ -1,8 +1,16 @@
 """Comprehensive benchmark of parameter-free RB-WKE broadening closures across
-ALL completed DNS runs (both [DNS_S] evaluated on measured slow spectrum and
-[SC] zero-slow-input self-consistent steady-state prediction!).
+ALL completed DNS runs:
+  - [DNS_S]: evaluated using measured DNS wave spectrum E_W(k_perp, |k_z|),
+    measured DNS slow-mode spectra E_2D(k_perp) and E_w(k_perp) in the linear
+    eddy-viscosity term, and measured DNS total 3D energy spectrum
+    E(k) = E_W(k) + E_S(k) ('Ek_3d') in the eddy damping rate eta_0(k).
+  - [SC]: self-consistent steady slow-mode closure solving E_2D^{SC}, E_w^{SC}
+    from F_e / [2 (D_S + nu_e)] (no E_2D, E_w input in the eddy-viscosity term),
+    while still using measured DNS E_W for the wave-wave transfer and measured
+    DNS total 3D energy spectrum E(k) = E_W(k) + E_S(k) in eta_0(k).
+    (For truly zero slow-mode input in eta_0(k), see check_stage1_inputs.py.)
 
-Also computes the exact critical friction alpha_c = max_{k_perp}[-nu_2D - nu k^2 - nu_h k^8].
+Also computes the exact critical friction alpha_c = max_{k_perp}[-nu_2D - nu k^2 - nu_h k^8 - alpha_all].
 """
 import sys, json, os, time
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -62,13 +70,17 @@ def main():
         files = [
             os.path.join(DATA, "dns_N64_Om10_aS1.json"),
             os.path.join(DATA, "dns_pilot_N64_Om20_aS1.json"),
+            os.path.join(DATA, "dns_N64_Om20_aS1_dt0p002.json"),
+            os.path.join(DATA, "dns_N96_Om20_aS1.json"),
             os.path.join(DATA, "dns_N64_Om20_aS2.json"),
             os.path.join(DATA, "dns_N64_Om20_aS4.json"),
             os.path.join(DATA, "dns_N64_Om20_aS0p5.json"),
             os.path.join(DATA, "dns_N64_Om20_aAll0p5.json"),
             os.path.join(DATA, "dns_N64_Om40_aS1.json"),
             os.path.join(DATA, "dns_N64_Om80_aS1.json"),
+            os.path.join(DATA, "dns_N64_Om80_aS2.json"),
             os.path.join(DATA, "dns_N64_Om20_hypo4.json"),
+            os.path.join(DATA, "dns_N96_Om26p2_kf12_aS1.json"),
         ]
     models = [
         ("exact_res",   dict(closure="const", kernel="lorentz", combine="sum", eta_override_func=lambda px,py,pz,pm,pp: np.full_like(pm, 1e-3))),
