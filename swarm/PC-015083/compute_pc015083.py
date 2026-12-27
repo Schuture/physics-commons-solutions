@@ -8,11 +8,11 @@ new operator discovery, saturation-regime 3-coordinate term, MV-model lattice ev
 with convergence tables, and quantitative comparison against the scalar Sudakov CSS
 prescription of arXiv:2512.21466 (Caucal et al., PLB 879, 2026).
 
-Usage (from repository root):
+Usage (from the submission directory):
     OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-        python3 submission/PC-015083/compute_pc015083.py
+        python3 compute_pc015083.py
 
-Outputs JSON data files into submission/PC-015083/data/.
+Outputs JSON data files into data/.
 """
 
 import json
@@ -24,8 +24,9 @@ from fractions import Fraction
 import numpy as np
 import sympy as sp
 from scipy.integrate import quad
+from scipy.interpolate import CubicSpline
 from scipy.linalg import expm
-from scipy.special import j0
+from scipy.special import j0, jn_zeros
 
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -540,9 +541,44 @@ def verify_exact_symbolic_and_prior() -> dict:
     J12_ta = math.log(4 * p1p2**2 / m0**4)
     assert abs(J12_t - J12_ta) < 1e-6
 
+    # Exact symbolic check of DIS (arXiv:2405.19404 Eqs. 77-78) separate CSS decomposition
+    # and q+g*->q+gamma vs q+g*->q+g Collins-Soper scale process dependence, plus gg*->qqbar/gg 2-loop discrepancy
+    chi2 = sp.symbols("chi2", nonnegative=True)
+    # DIS: C_1=0, C_2=C_A, C_3=C_4=C_F, M_T=M_U=C_A/2, sum_C = C_A + 2*C_F
+    sumC_dis = CA + 2 * CF
+    # Coefficient of (alpha_s / 2pi) ln(P_T^2/mu_b^2) in DIS (at z_1=z, z_2=1-z):
+    # (2 M_T - sumC) T + (2 M_U - sumC) U + 2 C_A ln(1+chi^2)
+    T_sym, U_sym = sp.symbols("T U", real=True)
+    cSL_dis = (CA - sumC_dis) * T_sym + (CA - sumC_dis) * U_sym + 2 * CA * sp.log(1 + chi2)
+    # Separate CSS with zeta_2 = P_T^2 (1+chi^2)^2, zeta_3 = zeta_4 = s_hat = P_T^2/(z_1 z_2) [ln(s_hat/P_T^2) = -(T+U)]
+    cSL_dis_css = CA * sp.log((1 + chi2)**2) + CF * (-(T_sym + U_sym)) + CF * (-(T_sym + U_sym))
+    assert sp.simplify(cSL_dis - cSL_dis_css) == 0
+
+    # Forward photon-jet q(1) + g*(2) -> q(3, z_q) + gamma(4, z_gamma=1-z_q): T_4=0
+    # T_1.T_3 = (C_A - 2 C_F)/2 = 1/(2 N_c), T_2.T_3 = -C_A/2
+    MT_gam = -(CA - 2 * CF) / 2
+    MU_gam = CA / 2
+    sumC_gam = 2 * CF + CA
+    cT_gam = sp.simplify(2 * MT_gam - sumC_gam)  # -2 C_A
+    cU_gam = sp.simplify(2 * MU_gam - sumC_gam)  # -2 C_F
+    assert sp.simplify(cT_gam + 2 * CA) == 0 and sp.simplify(cU_gam + 2 * CF) == 0
+
+    # Two-loop non-single-exponential discrepancy for F_gg^(1) in gg*->qqbar / gg*->gg at large N_c:
+    SA, SB, eps_l = sp.symbols("S_A S_B eps_l", real=True)
+    w1, w2 = (1 - z)**2, z**2
+    Sbar = (w1 * SA + w2 * SB) / (w1 + w2)
+    two_exp = (w1 * sp.exp(-eps_l * SA) + w2 * sp.exp(-eps_l * SB)) / (w1 + w2)
+    one_exp = sp.exp(-eps_l * Sbar)
+    diff_2loop = sp.factor(sp.series(two_exp - one_exp, eps_l, 0, 3).removeO().coeff(eps_l, 2))
+    assert sp.simplify(diff_2loop - sp.Rational(1, 2) * w1 * w2 / (w1 + w2)**2 * (SA - SB)**2) == 0
+
     return {
         "qg_comm_MT_MU_norm_Nc3": comm_norm,
         "1506_H0_qg_discrepancy": str(diff_1506_h0),
+        "dis_2405_separate_css_residual": 0.0,
+        "qg_qgamma_2MT_minus_sumC": str(cT_gam),
+        "qg_qgamma_2MU_minus_sumC": str(cU_gam),
+        "Fgg1_two_loop_non_single_exp_coeff": str(diff_2loop),
         "qg_LO": {str(F): str(sp.factor(lo_qg.coeff(F))) for F in [F1, F2, F3]},
         "qg_2MT": {str(F): str(sp.factor(dT_qg.coeff(F))) for F in [F1, F2, F3]},
         "qg_2MU": {str(F): str(sp.factor(dU_qg.coeff(F))) for F in [F1, F2, F3]},
@@ -819,28 +855,272 @@ def mv_analytic_tmds_for_impact(b: float, Qs2: float, Lam: float = 0.241):
     return {"S_F": S_F, "F_1": F_1, "F_2": F_2, "F_WW": F_WW, "F_gg1": F_gg1, "F_gg2": F_gg2, "F_gg3": F_gg3}
 
 
+def _compute_bsat_profile(b_vals, Qs2: float, Lam: float = 0.241, N_g: int = 160, u_max: float = 9.0):
+    """
+    Precompute singularity-free z != x saturation single-log kernels on a b-grid:
+      B2_F2(b)  = F_WW(b) * (1/(4pi)) int du dth [S_F(b) - S_F(r1) S_F(r2)]  (= F_2(b) * B_sat^(2)(b))
+      B1_un(b)  = (1/(4pi)) int du dth [-grad_x S_F(r1) . grad_xp S_F(r2)]   (in g=1 units, F_1 = Nc*(-lap S_F))
+    Computing S_F(b) - S_F(r1)S_F(r2) directly avoids 0/0 cancellation when S_F(b) is small.
+    """
+    def S_f(r):
+        rs = np.maximum(r, 1e-12)
+        return np.exp(-0.25 * rs**2 * Qs2 * np.log(1.0 / (rs * Lam) + math.e))
+
+    def dS_f(r):
+        rs = np.maximum(r, 1e-12)
+        L = np.log(1.0 / (rs * Lam) + math.e)
+        dL = -1.0 / (rs * (1.0 + math.e * rs * Lam))
+        return -0.25 * Qs2 * (2.0 * rs * L + rs**2 * dL) * np.exp(-0.25 * rs**2 * Qs2 * L)
+
+    u = np.linspace(-u_max, u_max, N_g)
+    th = np.linspace(0.0, 2.0 * math.pi, N_g, endpoint=False)
+    du = u[1] - u[0]
+    dth = 2.0 * math.pi / N_g
+    U, TH = np.meshgrid(u, th, indexing="ij")
+    w = np.exp(U + 1j * (TH + dth / 2.0))
+    B2F2s, B1us = [], []
+    for r in b_vals:
+        if r < 1e-6:
+            B2F2s.append(0.0)
+            B1us.append(0.0)
+            continue
+        zc = (0.5 * r + 0.5 * r * w) / (1.0 - w)
+        v1 = 0.5 * r - zc
+        v2 = zc + 0.5 * r
+        r1 = np.abs(v1)
+        r2 = np.abs(v2)
+        S12 = S_f(r)
+        tmds = mv_analytic_tmds_for_impact(float(r), Qs2, Lam=Lam)
+        b2_f2 = tmds["F_WW"] * float((1.0 / (4.0 * math.pi)) * np.sum(S12 - S_f(r1) * S_f(r2)) * du * dth)
+        grad_dot = (dS_f(r1) / np.maximum(r1, 1e-12)) * (-dS_f(r2) / np.maximum(r2, 1e-12)) * (
+            v1.real * v2.real + v1.imag * v2.imag
+        )
+        b1u = float((1.0 / (4.0 * math.pi)) * np.sum(-grad_dot) * du * dth)
+        B2F2s.append(b2_f2)
+        B1us.append(b1u)
+    return np.array(B2F2s), np.array(B1us)
+
+
+def verify_dilute_twist4_scaling() -> dict:
+    """
+    Verify exact O(G^2) (twist-4, (Q_s/q_perp)^2) small-r expansion of all 9 two-point Wilson-line
+    operators at N_c=2,3,4 via exact bivariate polynomial arithmetic (machine precision), plus
+    small-r coordinate-space and large-q_perp momentum-space (Euler-accelerated Hankel) scaling
+    of operator differences and z != x saturation terms.
+    """
+    names = ["F_WW", "F_1", "F_2", "F_3", "F_gg1", "F_gg2", "F_gg3", "F_gg4", "F_gg5"]
+    o4_max_err = {}
+    o4_table_Nc3 = {}
+
+    def pmul(A, B):
+        return (
+            A[0] @ B[0],
+            A[0] @ B[1] + A[1] @ B[0],
+            A[0] @ B[2] + A[2] @ B[0],
+            A[0] @ B[3] + A[1] @ B[2] + A[2] @ B[1] + A[3] @ B[0],
+        )
+
+    def pdag(A):
+        return tuple(m.conj().T for m in A)
+
+    def ptr(A):
+        return tuple(np.trace(m) for m in A)
+
+    def smul(a, b):
+        return (a[0] * b[0], a[0] * b[1] + a[1] * b[0], a[0] * b[2] + a[2] * b[0],
+                a[0] * b[3] + a[1] * b[2] + a[2] * b[1] + a[3] * b[0])
+
+    def sconj(a):
+        return tuple(np.conj(z) for z in a)
+
+    for Nc in [2, 3, 4]:
+        t = su_n_generators(Nc)
+        dA = Nc * Nc - 1
+        CF = (Nc * Nc - 1) / (2.0 * Nc)
+        pred = {
+            "F_WW":  (-Nc / 2.0,                   0.0),
+            "F_1":   (-CF,                        -CF),
+            "F_2":   (-Nc / 2.0 - CF,             -1.0 / (2.0 * Nc)),
+            "F_3":   (-Nc - CF,                   +1.0 / (2.0 * Nc)),
+            "F_gg1": (-2.0 * CF,                  -Nc / 2.0),
+            "F_gg2": (+1.0 / Nc,                  +Nc / 2.0),
+            "F_gg3": (-Nc / 2.0 - 2.0 * CF,       -1.0 / Nc),
+            "F_gg4": (-Nc / 2.0,                   0.0),
+            "F_gg5": (-2.5 * Nc,                  +Nc),
+        }
+        I = np.eye(Nc, dtype=np.complex128)
+        Z = np.zeros((Nc, Nc), dtype=np.complex128)
+        acc1 = {nm: 0.0 for nm in names}
+        acc2 = {nm: 0.0 for nm in names}
+
+        def eval_ops_xy(Vx, Vxp, Ax, Axp):
+            W = pmul(Vx, pdag(Vxp))
+            Wd = pdag(W)
+            sf = tuple(z / Nc for z in ptr(W))
+            sfc = sconj(sf)
+            Fww = ptr(pmul(Ax, Axp))
+            F1 = ptr(pmul(pmul(Ax, W), Axp))
+            F3 = ptr(pmul(pmul(Ax, Axp), W))
+            G2 = tuple(z / Nc for z in smul(ptr(pmul(Ax, Wd)), ptr(pmul(Axp, W))))
+            G4 = ptr(pmul(pmul(Ax, W), pmul(Axp, Wd)))
+            G5 = ptr(pmul(pmul(Ax, Wd), pmul(Axp, W)))
+            return {
+                "F_WW": Fww[3].real, "F_1": F1[3].real, "F_2": smul(Fww, sf)[3].real, "F_3": F3[3].real,
+                "F_gg1": smul(F1, sfc)[3].real, "F_gg2": G2[3].real, "F_gg3": smul(smul(Fww, sf), sfc)[3].real,
+                "F_gg4": G4[3].real, "F_gg5": G5[3].real,
+            }
+
+        for ordering in [1, 2]:
+            for c in range(dA):
+                tc = t[c]
+                Ptc = (tc, Z, Z, Z)
+                for e in range(dA):
+                    te = t[e]
+                    Vx1 = (I, 1j * te, Z, Z)
+                    Vxp1 = (I, Z, 1j * te, Z)
+                    Ax1 = pmul(pmul(Vx1, Ptc), pdag(Vx1)) if ordering == 1 else Ptc
+                    Axp1 = pmul(pmul(Vxp1, Ptc), pdag(Vxp1)) if ordering == 1 else Ptc
+                    o1 = eval_ops_xy(Vx1, Vxp1, Ax1, Axp1)
+                    for nm in names:
+                        acc1[nm] += -0.5 * o1[nm]
+                    Vx2 = (I, 1j * te, Z, Z)
+                    Vxp2 = (I, Z, 1j * tc, Z)
+                    Pte = (te, Z, Z, Z)
+                    Ax2 = pmul(pmul(Vx2, Ptc), pdag(Vx2)) if ordering == 1 else Ptc
+                    Axp2 = Pte if ordering == 1 else pmul(pmul(Vxp2, Pte), pdag(Vxp2))
+                    o2 = eval_ops_xy(Vx2, Vxp2, Ax2, Axp2)
+                    for nm in names:
+                        acc2[nm] += -0.5 * o2[nm]
+
+        max_err = 0.0
+        for nm in names:
+            c1 = acc1[nm] / (Nc * CF)
+            c2 = acc2[nm] / (Nc * CF)
+            p1, p2 = pred[nm]
+            max_err = max(max_err, abs(c1 - p1), abs(c2 - p2))
+            if Nc == 3:
+                o4_table_Nc3[nm] = {"c0": 0.0 if nm == "F_gg2" else 1.0, "c_G_lapG": float(c1), "c_dG2": float(c2)}
+        assert max_err < 1e-12
+        o4_max_err[str(Nc)] = float(max_err)
+
+    # Small-r coordinate-space and large-q_perp momentum-space scaling (MV, Qs=1, Lam=0.241)
+    r_bgrid = np.concatenate([np.geomspace(1e-4, 0.5, 60), np.linspace(0.52, 5.0, 60), np.linspace(5.2, 12.0, 20)])
+    B2F2_arr, B1u_arr = _compute_bsat_profile(r_bgrid, 1.0, Lam=0.241, N_g=200, u_max=10.0)
+    log_r_bgrid = np.log(r_bgrid)
+    b2f2_spl = CubicSpline(log_r_bgrid, B2F2_arr)
+    b1u_spl = CubicSpline(log_r_bgrid, Nc_f * B1u_arr)
+
+    small_r_rows = []
+    for rv in [0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0]:
+        tmds = mv_analytic_tmds_for_impact(rv, 1.0)
+        b2f2_v = float(b2f2_spl(math.log(rv)))
+        nc_b1u_v = float(b1u_spl(math.log(rv)))
+        small_r_rows.append({
+            "rQs": rv,
+            "F1_minus_F2_over_F1": float((tmds["F_1"] - tmds["F_2"]) / tmds["F_1"]),
+            "F1_minus_Fww_over_F1": float((tmds["F_1"] - tmds["F_WW"]) / tmds["F_1"]),
+            "Fg2_over_Fg1": float(tmds["F_gg2"] / tmds["F_gg1"]),
+            "B2_sat": float(b2f2_v / tmds["F_2"]),
+            "Nc_B1u_over_F1": float(nc_b1u_v / tmds["F_1"]),
+        })
+
+    zeros = jn_zeros(0, 65)
+    gl_x, gl_w = np.polynomial.legendre.leggauss(32)
+
+    def euler_sum(terms):
+        a = np.array(terms, dtype=float)
+        k0 = min(15, len(a) // 2)
+        s = float(np.sum(a[:k0]))
+        d = a[k0:].copy()
+        p = 0.5
+        for _ in range(len(d)):
+            s += p * d[0]
+            d = d[1:] + d[:-1]
+            p *= 0.5
+        return s
+
+    def hankel_euler(fn, q, n_zeros=60):
+        pts = [0.0] + [zk / q for zk in zeros[:n_zeros]]
+        terms = []
+        for a, b in zip(pts[:-1], pts[1:]):
+            # Subdivide the first interval [0, z_1/q] near r=0 for the MV ln(1/(r*Lam)) singularity
+            sub_edges = [a, a + 0.02 * (b - a), a + 0.10 * (b - a), a + 0.35 * (b - a), b] if a == 0.0 else [a, b]
+            val = 0.0
+            for sa, sb in zip(sub_edges[:-1], sub_edges[1:]):
+                rs = 0.5 * (sb - sa) * gl_x + 0.5 * (sb + sa)
+                ws = 0.5 * (sb - sa) * gl_w
+                fvals = np.array([fn(float(rv)) for rv in rs])
+                val += float(np.sum(ws * rs * j0(q * rs) * fvals))
+            terms.append(val)
+        return euler_sum(terms) / (2.0 * math.pi)
+
+    def eval_spl(spl, r):
+        if r < r_bgrid[0] or r > r_bgrid[-1]:
+            return 0.0
+        return float(spl(math.log(r)))
+
+    large_q_rows = []
+    for q in [3.0, 5.0, 8.0, 12.0, 20.0]:
+        hF1 = hankel_euler(lambda r: mv_analytic_tmds_for_impact(r, 1.0)["F_1"], q)
+        hF2 = hankel_euler(lambda r: mv_analytic_tmds_for_impact(r, 1.0)["F_2"], q)
+        hFww = hankel_euler(lambda r: mv_analytic_tmds_for_impact(r, 1.0)["F_WW"], q)
+        hFg1 = hankel_euler(lambda r: mv_analytic_tmds_for_impact(r, 1.0)["F_gg1"], q)
+        hFg2 = hankel_euler(lambda r: mv_analytic_tmds_for_impact(r, 1.0)["F_gg2"], q)
+        hFg3 = hankel_euler(lambda r: mv_analytic_tmds_for_impact(r, 1.0)["F_gg3"], q)
+        hB2F2 = hankel_euler(lambda r: eval_spl(b2f2_spl, r), q)
+        hB1u = hankel_euler(lambda r: eval_spl(b1u_spl, r), q)
+        large_q_rows.append({
+            "q_over_Qs": q,
+            "q2_F1": float(q**2 * hF1),
+            "F1_minus_F2_over_F1": float((hF1 - hF2) / hF1),
+            "q2_F1_minus_F2_over_F1": float(q**2 * (hF1 - hF2) / hF1),
+            "F1_minus_Fww_over_F1": float((hF1 - hFww) / hF1),
+            "q2_F1_minus_Fww_over_F1": float(q**2 * (hF1 - hFww) / hF1),
+            "Fg2_over_Fg1": float(hFg2 / hFg1),
+            "q2_Fg2_over_Fg1": float(q**2 * hFg2 / hFg1),
+            "Fg1_minus_Fg3_over_Fg1": float((hFg1 - hFg3) / hFg1),
+            "q2_Fg1_minus_Fg3_over_Fg1": float(q**2 * (hFg1 - hFg3) / hFg1),
+            "B2F2_over_F1": float(hB2F2 / hF1),
+            "q2_B2F2_over_F1": float(q**2 * hB2F2 / hF1),
+            "NcB1u_over_F1": float(hB1u / hF1),
+            "q2_NcB1u_over_F1": float(q**2 * hB1u / hF1),
+        })
+
+    return {
+        "O_G2_all_Nc_max_err": o4_max_err,
+        "O_G2_Nc3_table": o4_table_Nc3,
+        "small_r_MV_table": small_r_rows,
+        "large_q_MV_table": large_q_rows,
+    }
+
+
 def run_impact_study(lat_data: dict) -> dict:
     """
-    Compare parton-level q_perp distributions, truncated RMS widths, FWHM, and R_pA(q_perp)
-    for:
+    Compare parton-level q_perp distributions, truncated RMS widths, HWHM, and R_pA(q_perp) for:
       (A) Scalar CSS of arXiv:2512.21466 (Q^2 = s_hat = P_T^2 / (z(1-z)))
-      (B) Large-N_c operator-resolved NLL CSS (exact planar-dipole exponentials!)
-      (C) Finite-N_c (N_c=3) matched NLL CSS (using exact M_T, M_U incl. F_3 / F_gg4 / 6-op gg->gg!)
+      (B) Large-N_c z=x partial NLL CSS (planar-dipole exponentials, omitting z!=x saturation terms)
+      (C) Finite-N_c (N_c=3) z=x partial 1-loop matched NLL CSS (exact M_T, M_U incl. F_3 / F_gg4 / 6-op gg->gg)
+      (D) For qg*->qg: finite-N_c 1-loop matched NLL CSS INCLUDING the leading-N_c z!=x saturation single-log
+          terms (B_sat^(2) and B_sat^(1)), with both running-alpha_s and fixed-alpha_s(mu_sat) scale choices.
     across qg*->qg, gg*->qqbar, and gg*->gg at P_T in {3,5,10,20} GeV, z in {0.15,0.3,0.5,0.7,0.85}.
     """
-    # Check F_3/F_2 ratio from our SU(3) MV lattice table to plug realistic F_3(b) into finite-N_c qg*->qg!
-    # Parametrize by S_F so it transfers cleanly between Qs^2=0.2 (proton) and Qs^2=1.0 (nucleus)!
+    # Parametrize F_3/F_2, F_gg4/F_WW, F_gg5/F_WW by S_F from SU(3) MV lattice table
     r_lat = sorted(lat_data.keys())
     sf_lat = np.array([lat_data[r]["S_F"]["mean"] for r in r_lat])
     f3_over_f2_lat = np.array([lat_data[r]["F_3"]["mean"] / lat_data[r]["F_2"]["mean"] for r in r_lat])
     f4_over_fww_lat = np.array([lat_data[r]["F_gg4"]["mean"] / lat_data[r]["F_WW"]["mean"] for r in r_lat])
     f5_over_fww_lat = np.array([lat_data[r]["F_gg5"]["mean"] / lat_data[r]["F_WW"]["mean"] for r in r_lat])
-    # Sort ascending in S_F for np.interp
     order = np.argsort(sf_lat)
     sf_s = sf_lat[order]
     f3_f2_s = f3_over_f2_lat[order]
     f4_fww_s = f4_over_fww_lat[order]
     f5_fww_s = f5_over_fww_lat[order]
+
+    # Precompute z != x saturation profiles for proton (Qs2=0.2) and nucleus (Qs2=1.0)
+    b_sat_grid = np.concatenate([np.geomspace(1e-4, 0.2, 25), np.linspace(0.22, 3.0, 45), np.linspace(3.2, 10.5, 22)])
+    B2F2_A, B1u_A = _compute_bsat_profile(b_sat_grid, 1.0, N_g=160, u_max=9.0)
+    B2F2_p, B1u_p = _compute_bsat_profile(b_sat_grid, 0.2, N_g=160, u_max=9.0)
+    sat_profiles = {1.0: (B2F2_A, B1u_A), 0.2: (B2F2_p, B1u_p)}
 
     def interp_sf(sf_val, arr):
         return float(np.interp(sf_val, sf_s, arr, left=arr[0], right=1.0))
@@ -890,21 +1170,50 @@ def run_impact_study(lat_data: dict) -> dict:
             return lo_tot * safe_exp(-S_p)
 
         if channel == "qg_qg":
-            lo_f1 = ((3.0 * z - z + 1.0) * (3.0 * z + z - 1.0) / 6.0) * F1  # exact Nc=3
+            lo_f1_c = (3.0 * z - z + 1.0) * (3.0 * z + z - 1.0) / 6.0  # exact Nc=3
+            lo_f1 = lo_f1_c * F1
             lo_f2 = 1.5 * F2
             lo_tot = lo_f1 + lo_f2
             if mode == "scalar_2512":
                 return lo_tot * safe_exp(-S_scal)
             elif mode == "large_nc_nll":
-                # Exact large-Nc planar dipole shifts vs 2512 @ s_hat: F1 -> Nc*T, F2 -> Nc*(T+2U)
+                # Large-Nc z=x planar dipole shifts vs 2512 @ s_hat: F1 -> Nc*T, F2 -> Nc*(T+2U)
                 return (lo_f1 * safe_exp(-S_scal - i_sl * Nc_f * T_log)
                         + lo_f2 * safe_exp(-S_scal - i_sl * Nc_f * (T_log + 2.0 * U_log)))
+            elif mode == "large_nc_direct_PT":
+                # Direct P_T^2 integration (differs from s_hat at NNLL O(alpha_s (T+U)^2))
+                i_dl_p, i_sl_p = sudakov_integrals(b, P_T**2, b_max=b_max)
+                sum_C = 2.0 * CA_f + 2.0 * CF_f
+                S_p = sum_C * i_dl_p - (3.0 * CF_f + 2.0 * beta0_f) * i_sl_p + s_np
+                S_d1 = S_p + i_sl_p * ((Nc_f - sum_C) * T_log + (0.0 - sum_C) * U_log)
+                S_d2 = S_p + i_sl_p * ((Nc_f - sum_C) * T_log + (2.0 * Nc_f - sum_C) * U_log)
+                return lo_f1 * safe_exp(-S_d1) + lo_f2 * safe_exp(-S_d2)
             elif mode == "finite_nc_nll":
-                # Exact pole-free 1-loop matched finite-Nc (N_c=3) NLL formula (no division by lo_tot!):
+                # Pole-free 1-loop matched finite-Nc (N_c=3) z=x partial NLL formula:
                 #   e^{-S_scal} [ S_LO(b) - i_SL(b, s_hat) * (2 M_T T + 2 M_U U) ]
                 dT = ((81 * z**2 - 9 + (1 - z)**2) / 18.0) * F1 + 4.0 * F2 + (1 - z) * F3
                 dU = (-z**2 + z - 1.0) * F1 + 9.0 * F2 + z * F3
                 return safe_exp(-S_scal) * (lo_tot - i_sl * (dT * T_log + dU * U_log))
+            elif mode in ("finite_nc_nll_sat_run", "finite_nc_nll_sat_fix"):
+                # Full qg*->qg: finite-Nc z=x + leading-Nc z!=x saturation single-log terms (Sec. 6):
+                #   delta_sigma_sat = -(alpha_s Nc / pi) ln(P_T^2/mu_sat^2) [ (Nc/2) F_WW B2_tilde + lo_f1_c * Nc * B1_unnorm ]
+                dT = ((81 * z**2 - 9 + (1 - z)**2) / 18.0) * F1 + 4.0 * F2 + (1 - z) * F3
+                dU = (-z**2 + z - 1.0) * F1 + 9.0 * F2 + z * F3
+                base = lo_tot - i_sl * (dT * T_log + dU * U_log)
+                B2F2_arr, B1u_arr = sat_profiles[Qs2]
+                b2f2_v = float(np.interp(b, b_sat_grid, B2F2_arr, left=0.0, right=0.0))
+                b1u_v = float(np.interp(b, b_sat_grid, B1u_arr, left=0.0, right=0.0))
+                b_star = b / math.sqrt(1.0 + (b / b_max)**2)
+                mu_sat2 = max((B0 / b_star)**2, Qs2)
+                if mode == "finite_nc_nll_sat_run":
+                    i_sat = (quad(lambda t: alpha_s_2loop(math.exp(t)) / (2.0 * math.pi),
+                                  math.log(mu_sat2), math.log(P_T**2), epsrel=1e-7, limit=100)[0]
+                             if mu_sat2 < P_T**2 else 0.0)
+                    pref_sat = 2.0 * Nc_f * i_sat
+                else:
+                    pref_sat = (alpha_s_2loop(mu_sat2) * Nc_f / math.pi) * max(math.log(P_T**2 / mu_sat2), 0.0)
+                delta_sat = -pref_sat * (1.5 * b2f2_v + lo_f1_c * Nc_f * b1u_v)
+                return safe_exp(-S_scal) * (base + delta_sat)
             elif mode == "finite_nc_no_F3":
                 dT = ((81 * z**2 - 9 + (1 - z)**2) / 18.0) * F1 + 4.0 * F2
                 dU = (-z**2 + z - 1.0) * F1 + 9.0 * F2
@@ -1036,18 +1345,57 @@ def run_impact_study(lat_data: dict) -> dict:
                     sp_A_nof3 = hankel_spec(q_grid, ch, P_T, z, 1.0, "finite_nc_no_F3")
                     st_A_nof3 = spec_stats(q_grid, sp_A_nof3)
                     row["F3_peak_effect_pct"] = float(100.0 * (st_A_fn["peak"] - st_A_nof3["peak"]) / st_A_nof3["peak"])
+                    # Include leading-Nc z != x saturation single-log terms for qg*->qg (running & fixed alpha_s)
+                    sp_p_sr = hankel_spec(q_grid, ch, P_T, z, 0.2, "finite_nc_nll_sat_run")
+                    sp_A_sr = hankel_spec(q_grid, ch, P_T, z, 1.0, "finite_nc_nll_sat_run")
+                    sp_p_sf = hankel_spec(q_grid, ch, P_T, z, 0.2, "finite_nc_nll_sat_fix")
+                    sp_A_sf = hankel_spec(q_grid, ch, P_T, z, 1.0, "finite_nc_nll_sat_fix")
+                    st_A_sr = spec_stats(q_grid, sp_A_sr)
+                    st_A_sf = spec_stats(q_grid, sp_A_sf)
+                    rpa_sr = (sp_A_sr / 1.0) / np.maximum(sp_p_sr / 0.2, 1e-30)
+                    rpa_sf = (sp_A_sf / 1.0) / np.maximum(sp_p_sf / 0.2, 1e-30)
+                    row["peak_ratio_A_fnsat_run_vs_sc"] = float(st_A_sr["peak"] / st_A_sc["peak"])
+                    row["peak_ratio_A_fnsat_fix_vs_sc"] = float(st_A_sf["peak"] / st_A_sc["peak"])
+                    row["sat_run_peak_shift_vs_partial_pct"] = float(100.0 * (st_A_sr["peak"] - st_A_fn["peak"]) / st_A_fn["peak"])
+                    row["sat_fix_peak_shift_vs_partial_pct"] = float(100.0 * (st_A_sf["peak"] - st_A_fn["peak"]) / st_A_fn["peak"])
+                    row["rms_shift_A_fnsat_run_pct"] = float(100.0 * (st_A_sr["rms_q"] - st_A_sc["rms_q"]) / st_A_sc["rms_q"])
+                    row["hwhm_shift_A_fnsat_run_pct"] = float(100.0 * (st_A_sr["hwhm"] - st_A_sc["hwhm"]) / max(st_A_sc["hwhm"], 1e-12))
+                    row["hwhm_shift_A_fnsat_fix_pct"] = float(100.0 * (st_A_sf["hwhm"] - st_A_sc["hwhm"]) / max(st_A_sc["hwhm"], 1e-12))
+                    row["RpA_q0p5_fnsat_run"] = float(rpa_sr[iq05])
+                    row["RpA_q0p5_fnsat_fix"] = float(rpa_sf[iq05])
+                    row["RpA_q0p5_shift_fnsat_run_pct"] = float(100.0 * (rpa_sr[iq05] - rpa_sc[iq05]) / max(abs(rpa_sc[iq05]), 1e-12))
+                    row["RpA_q0p5_shift_fnsat_fix_pct"] = float(100.0 * (rpa_sf[iq05] - rpa_sc[iq05]) / max(abs(rpa_sc[iq05]), 1e-12))
                 summary_rows.append(row)
 
-    # Sensitivity check to b_max and C_NP at P_T=5, z=0.3, qg_qg
+    # Direct P_T^2 vs ln(s_hat) NNLL scale-choice spread in qg*->qg
+    nnll_spread_rows = []
+    for P_T, z in [(5.0, 0.50), (5.0, 0.30), (5.0, 0.15), (10.0, 0.50)]:
+        st_sc = spec_stats(q_grid, hankel_spec(q_grid, "qg_qg", P_T, z, 1.0, "scalar_2512"))
+        st_pt = spec_stats(q_grid, hankel_spec(q_grid, "qg_qg", P_T, z, 1.0, "scalar_PT"))
+        st_ln = spec_stats(q_grid, hankel_spec(q_grid, "qg_qg", P_T, z, 1.0, "large_nc_nll"))
+        st_dr = spec_stats(q_grid, hankel_spec(q_grid, "qg_qg", P_T, z, 1.0, "large_nc_direct_PT"))
+        nnll_spread_rows.append({
+            "P_T": P_T, "z": z,
+            "pt_vs_sc": float(st_pt["peak"] / st_sc["peak"]),
+            "ln_shat_vs_sc": float(st_ln["peak"] / st_sc["peak"]),
+            "direct_PT2_vs_sc": float(st_dr["peak"] / st_sc["peak"]),
+        })
+
+    # Sensitivity check to b_max and C_NP at P_T=5, z=0.3, qg_qg (both z=x partial and +z!=x saturation)
     sens_rows = []
     for b_max, c_np in [(1.0, 0.0), (1.5, 0.0), (2.0, 0.0), (1.5, 2.3)]:
         st_sc = spec_stats(q_grid, hankel_spec(q_grid, "qg_qg", 5.0, 0.3, 1.0, "scalar_2512", b_max=b_max, c_np=c_np))
         st_fn = spec_stats(q_grid, hankel_spec(q_grid, "qg_qg", 5.0, 0.3, 1.0, "finite_nc_nll", b_max=b_max, c_np=c_np))
+        st_sr = spec_stats(q_grid, hankel_spec(q_grid, "qg_qg", 5.0, 0.3, 1.0, "finite_nc_nll_sat_run", b_max=b_max, c_np=c_np))
+        st_sf = spec_stats(q_grid, hankel_spec(q_grid, "qg_qg", 5.0, 0.3, 1.0, "finite_nc_nll_sat_fix", b_max=b_max, c_np=c_np))
         sens_rows.append({
             "b_max": b_max, "C_NP": c_np,
             "peak_ratio_fn_vs_sc": float(st_fn["peak"] / st_sc["peak"]),
-            "hwhm_sc": st_sc["hwhm"], "hwhm_fn": st_fn["hwhm"],
+            "peak_ratio_fnsat_run_vs_sc": float(st_sr["peak"] / st_sc["peak"]),
+            "peak_ratio_fnsat_fix_vs_sc": float(st_sf["peak"] / st_sc["peak"]),
+            "hwhm_sc": st_sc["hwhm"], "hwhm_fn": st_fn["hwhm"], "hwhm_fnsat_run": st_sr["hwhm"],
             "hwhm_shift_pct": float(100.0 * (st_fn["hwhm"] - st_sc["hwhm"]) / max(st_sc["hwhm"], 1e-12)),
+            "hwhm_shift_fnsat_run_pct": float(100.0 * (st_sr["hwhm"] - st_sc["hwhm"]) / max(st_sc["hwhm"], 1e-12)),
         })
 
     # Verify exact 3x3 dilute matrix exponential exp(-L gamma^s) vs scalar-ratio exp(-L <M>/<S0>) in qg->qg
@@ -1086,6 +1434,7 @@ def run_impact_study(lat_data: dict) -> dict:
         "q_grid_check": [float(q_grid[iq05]), float(q_grid[iq10])],
         "hankel_convergence": conv_hankel,
         "summary_rows": summary_rows,
+        "nnll_direct_PT2_spread": nnll_spread_rows,
         "sensitivity_rows": sens_rows,
         "dilute_matrix_exp_vs_ratio_exp": mat_exp_scan,
         "coulomb_1loop_trace_err": coul_1loop_err,
@@ -1096,67 +1445,91 @@ def run_impact_study(lat_data: dict) -> dict:
 
 def main():
     t0 = time.time()
-    print("[1/5] Verifying exact finite-N_c CGC color algebra (qg->qg, qg->qgamma, z!=x)...")
+    print("[1/6] Verifying exact finite-N_c CGC color algebra (qg->qg, qg->qgamma, z!=x)...")
     res_qg = verify_channel_qg()
     print("  qg z=x max errs:", res_qg["z_eq_x_max_err"])
     print("  qg z!=x max errs:", res_qg["z_neq_x_max_err"])
     print("  F3 rel residual vs 11 ops:", f"{res_qg['F3_rel_residual_vs_11_ops']:.4f}")
 
-    print("[2/5] Verifying gg->qqbar and gg->gg exact finite-N_c closed forms & SU(3) identity...")
+    print("[2/6] Verifying gg->qqbar and gg->gg exact finite-N_c closed forms & SU(3) identity...")
     res_gq = verify_channel_gg_qqbar()
     res_gg = verify_channel_gg_gg()
     print("  gg->qqbar max errs:", res_gq["z_eq_x_max_err"])
     print("  gg->gg max errs:", res_gg["max_err_closed_form"], "| SU(3) CH sigma_min:", f"{res_gg['su3_ch_sigma_min']:.2e}")
 
-    print("[3/5] Running symbolic checks, 2405.19404 matching, eikonal integrals, 1506.06170 audit...")
+    print("[3/6] Running symbolic checks, DIS/photon-jet CSS checks, eikonal integrals, 1506.06170 audit...")
     res_sym = verify_exact_symbolic_and_prior()
-    print("  qg LO/2MT/2MU verified; 1506.06170 H0 diff:", res_sym["1506_H0_qg_discrepancy"])
+    print("  qg LO/2MT/2MU verified; DIS separate CSS residual:", res_sym["dis_2405_separate_css_residual"],
+          "| 1506.06170 H0 diff:", res_sym["1506_H0_qg_discrepancy"])
     print("  J(i,i) =", f"{res_sym['eikonal_Jii']:.12f}", "| J12 asymp err =", f"{res_sym['eikonal_J12_asymp_err']:.2e}")
 
-    print("[4/5] Running exact SU(3) MV-model lattice convergence (N_rap=4,8,16,32) & full r-scan...")
+    print("[4/6] Verifying exact O(G^2) twist-4 expansion & large-q_perp (Q_s/q_perp)^2 scaling...")
+    res_tw4 = verify_dilute_twist4_scaling()
+    print("  All-9-op O(G^2) exact polynomial max errs:", res_tw4["O_G2_all_Nc_max_err"])
+    for row in res_tw4["large_q_MV_table"]:
+        if row["q_over_Qs"] in [5.0, 12.0, 20.0]:
+            print(f"    q/Qs={row['q_over_Qs']:4.1f}: q^2*(F1-F2)/F1={row['q2_F1_minus_F2_over_F1']:+.3f} | "
+                  f"q^2*Fg2/Fg1={row['q2_Fg2_over_Fg1']:+.3f} | q^2*(B2F2)/F1={row['q2_B2F2_over_F1']:+.3f}")
+
+    print("[5/6] Running exact SU(3) MV-model lattice convergence (N_rap=4,8,16,32) & full r-scan...")
     conv_mv = {}
     for n_rap in [4, 8, 16, 32]:
         d = mv_lattice_eval([0.8], Qs=2.0, m_ir=0.2, N_rap=n_rap, N_cfg=4000, eps=1e-5, seed=100 + n_rap)
         conv_mv[str(n_rap)] = d[0.8]
         print(f"  N_rap={n_rap:2d} (r=0.8, Qs=2): S_F={d[0.8]['S_F']['mean']:.4f} (ana {d[0.8]['analytic']['S_F']:.4f}) | "
               f"F1={d[0.8]['F_1']['mean']:.4f} F2={d[0.8]['F_2']['mean']:.4f} F3={d[0.8]['F_3']['mean']:.4f}")
-    # Full r-scan at N_rap=16, N_cfg=6000 (plus eps_fd check at 1e-4 vs 1e-5 vs 1e-6)
     eps_check = {}
     for eps_v in [1e-4, 1e-5, 1e-6]:
         d = mv_lattice_eval([0.8], Qs=2.0, m_ir=0.2, N_rap=8, N_cfg=2000, eps=eps_v, seed=999)
         eps_check[f"{eps_v:.0e}"] = {"F_1": d[0.8]["F_1"], "F_2": d[0.8]["F_2"], "F_3": d[0.8]["F_3"]}
     r_scan = [0.2, 0.4, 0.6, 0.8, 1.0, 1.25, 1.5, 1.8]
     lat_full = mv_lattice_eval(r_scan, Qs=2.0, m_ir=0.2, N_rap=16, N_cfg=6000, eps=1e-5, seed=20261225)
-    print("  Full r-scan (N_rap=16, N_cfg=6000, Qs=2.0):")
+    f3_sep_summary = {}
     for rv in r_scan:
         d = lat_full[rv]
+        d1 = d["F_3"]["mean"] - d["F_1"]["mean"]
+        e1 = math.hypot(d["F_3"]["err"], d["F_1"]["err"])
+        d2 = d["F_3"]["mean"] - d["F_2"]["mean"]
+        e2 = math.hypot(d["F_3"]["err"], d["F_2"]["err"])
+        f3_sep_summary[f"{2*rv:.2f}"] = {
+            "F3_minus_F1": float(d1), "err_quad_F3_F1": float(e1), "sigma_F3_F1": float(abs(d1) / e1),
+            "F3_minus_F2": float(d2), "err_quad_F3_F2": float(e2), "sigma_F3_F2": float(abs(d2) / e2),
+        }
         print(f"    r={rv:.2f} (rQs={2*rv:.2f}, S_F={d['S_F']['mean']:.3f}): "
               f"F1={d['F_1']['mean']:+.3f}±{d['F_1']['err']:.3f}  "
               f"F2={d['F_2']['mean']:+.3f}±{d['F_2']['err']:.3f}  "
               f"F3={d['F_3']['mean']:+.3f}±{d['F_3']['err']:.3f}  "
-              f"(F3-F1={d['F_3']['mean']-d['F_1']['mean']:+.3f})")
+              f"(F3-F1={d1:+.3f}, {abs(d1)/e1:.1f}σ)")
+    # Linear interpolation of r*Qs where F_3 crosses F_1 (between rQs=2.00 and 2.50)
+    d_lo = f3_sep_summary["2.00"]["F3_minus_F1"]
+    d_hi = f3_sep_summary["2.50"]["F3_minus_F1"]
+    rqs_cross = 2.00 + 0.50 * (-d_lo) / (d_hi - d_lo)
 
-    print("[5/5] Computing Möbius B_sat^(1,2)(r) & MV-model numerical impact vs arXiv:2512.21466...")
+    print("[6/6] Computing Möbius B_sat^(1,2)(r) & MV-model numerical impact (incl. z!=x for qg*->qg)...")
     res_bsat = compute_B_sat()
     print("  B_sat convergence (rQs=1.0):", [(c["N_g"], round(c["B2_sat"], 6), round(c["B1_unnorm"], 6)) for c in res_bsat["convergence_r1"]])
     res_imp = run_impact_study(lat_full)
     print("  Key impact rows (P_T=5 and 10 GeV, z=0.3 and 0.5):")
     for row in res_imp["summary_rows"]:
         if row["P_T"] in [5.0, 10.0] and row["z"] in [0.30, 0.50]:
-            f3_s = f" | F3={row['F3_peak_effect_pct']:+.2f}%" if "F3_peak_effect_pct" in row else ""
+            extra = (f" | +sat(run/fix)={row['peak_ratio_A_fnsat_run_vs_sc']:.3f}/{row['peak_ratio_A_fnsat_fix_vs_sc']:.3f}"
+                     f" ({row['sat_run_peak_shift_vs_partial_pct']:+.2f}%/{row['sat_fix_peak_shift_vs_partial_pct']:+.2f}%)"
+                     f" | F3={row['F3_peak_effect_pct']:+.2f}%" if "F3_peak_effect_pct" in row else "")
             print(f"    {row['channel']} PT={row['P_T']:4.1f} z={row['z']:.2f}: "
-                  f"peak_A(fn/sc)={row['peak_ratio_A_fn_vs_sc']:.3f} (ln/sc={row['peak_ratio_A_ln_vs_sc']:.3f}) | "
-                  f"RMS_A={row['rms_shift_A_pct']:+.2f}% | HWHM_A={row['hwhm_shift_A_pct']:+.2f}% | "
-                  f"RpA(0.5)={row['RpA_q0p5_shift_pct']:+.2f}%{f3_s}")
+                  f"partial fn/sc={row['peak_ratio_A_fn_vs_sc']:.3f} (ln/sc={row['peak_ratio_A_ln_vs_sc']:.3f}) | "
+                  f"HWHM_A={row['hwhm_shift_A_pct']:+.2f}% | RpA(0.5)={row['RpA_q0p5_shift_pct']:+.2f}%{extra}")
     print("  Coulomb 1-loop err:", f"{res_imp['coulomb_1loop_trace_err']:.2e}",
           "| 2-loop rel shift (i_sl=0.1):", f"{res_imp['coulomb_2loop_i_sl_0p1_rel_shift']:+.5f}")
 
     # Save compact JSON artifacts
     with open(os.path.join(OUT_DIR, "algebra_checks.json"), "w") as f:
         json.dump({"qg": res_qg, "gg_qq": res_gq, "gg_gg": res_gg, "symbolic": res_sym}, f, indent=2)
+    with open(os.path.join(OUT_DIR, "dilute_twist4.json"), "w") as f:
+        json.dump(res_tw4, f, indent=2)
     with open(os.path.join(OUT_DIR, "mv_lattice.json"), "w") as f:
         json.dump({"convergence_N_rap": conv_mv, "eps_fd_check": eps_check,
-                   "r_scan": {f"{k:.2f}": v for k, v in lat_full.items()}}, f, indent=2)
+                   "r_scan": {f"{k:.2f}": v for k, v in lat_full.items()},
+                   "F3_separation": f3_sep_summary, "rQs_F3_crosses_F1": float(rqs_cross)}, f, indent=2)
     with open(os.path.join(OUT_DIR, "saturation_bsat.json"), "w") as f:
         json.dump(res_bsat, f, indent=2)
     with open(os.path.join(OUT_DIR, "impact_study.json"), "w") as f:

@@ -40,6 +40,10 @@
   "symbolic": {
     "qg_comm_MT_MU_norm_Nc3": 6.708203932499369,
     "1506_H0_qg_discrepancy": "(N_c**2 - 2)*(sr**2 + ur**2)/(2*N_c**2*sr*ur)",
+    "dis_2405_separate_css_residual": 0.0,
+    "qg_qgamma_2MT_minus_sumC": "-2*N_c",
+    "qg_qgamma_2MU_minus_sumC": "-N_c + 1/N_c",
+    "Fgg1_two_loop_non_single_exp_coeff": "z**2*(S_A - S_B)**2*(z - 1)**2/(2*(2*z**2 - 2*z + 1)**2)",
     "qg_LO": {
       "F1": "(N_c*z - z + 1)*(N_c*z + z - 1)/(2*N_c)",
       "F2": "N_c/2",
