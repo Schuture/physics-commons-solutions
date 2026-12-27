@@ -110,33 +110,33 @@ def spinodal_extrema(sY, K, n, G, ba, bs, kp, km):
     lam = kp + km
     if lam <= 0.0:
         return None
-    # Scan log grid of gdot
-    gs = np.logspace(-9, 2, 2000) * lam
-    gs = np.unique(np.concatenate([gs, np.logspace(-7, 1, 2000)]))
+    # Scan log grid of gdot spanning tiny rates (needed when km=0, n<1 produces a low-gdot hump)
+    gs = np.logspace(-12, 2, 3000) * lam
+    gs = np.unique(np.concatenate([gs, np.logspace(-12, 1, 3000)]))
     ds = dsigma_hom_dgdot(gs, sY, K, n, G, ba, bs, kp, km)
     neg = np.where(ds < 0.0)[0]
     if len(neg) == 0:
         return None
     i0, i1 = neg[0], neg[-1]
-    if km == 0.0:
+    if i0 == 0:
         g_max = 0.0
-        s_max = sY + G / bs
+        s_max = float(sigma_hom(0.0, sY, K, n, G, ba, bs, kp, km))
     else:
-        g_max = brentq(dsigma_hom_dgdot, gs[max(0, i0 - 1)], gs[i0],
-                       args=(sY, K, n, G, ba, bs, kp, km), xtol=1e-14)
+        g_max = brentq(dsigma_hom_dgdot, gs[i0 - 1], gs[i0],
+                       args=(sY, K, n, G, ba, bs, kp, km), xtol=1e-15, rtol=1e-13)
         s_max = float(sigma_hom(g_max, sY, K, n, G, ba, bs, kp, km))
     g_min = brentq(dsigma_hom_dgdot, gs[i1], gs[min(len(gs) - 1, i1 + 1)],
-                   args=(sY, K, n, G, ba, bs, kp, km), xtol=1e-14)
+                   args=(sY, K, n, G, ba, bs, kp, km), xtol=1e-15, rtol=1e-13)
     s_min = float(sigma_hom(g_min, sY, K, n, G, ba, bs, kp, km))
     return dict(g_max=g_max, s_max=s_max, g_min=g_min, s_min=s_min)
 
 
-def equal_area_integral(sigma, sY, K, n, G, ba, bs, kp, km, D0=1.0, D1=0.0):
+def equal_area_integral(sigma, sY, K, n, G, ba, bs, kp, km, D0=1.0, D1=0.0, nu=1.0):
     """
     Generalized Maxwell equal-area integral I(sigma):
         I(sigma) = int_{alpha_-}^{alpha_+} D_alpha(Gamma(a; sigma)) * R(a; sigma) da
-    where D_alpha(g) = D0 + D1 * g.
-    I(sigma*) = 0 selects the unique flat-interface coexistence stress sigma*!
+    where D_alpha(g) = D0 + D1 * g^nu (nu=1.0 default; nu in (0, 1] supports sublinear MSD scaling).
+    I(sigma*) = 0 selects the unique flat-interface coexistence stress sigma*.
     """
     roots = fixed_points_alpha(sigma, sY, K, n, G, ba, bs, kp, km)
     if len(roots) < 3:
@@ -145,11 +145,11 @@ def equal_area_integral(sigma, sY, K, n, G, ba, bs, kp, km, D0=1.0, D1=0.0):
 
     def integrand(a):
         g = gdot_of_alpha(a, sigma, sY, K, n, G, bs, km)
-        D = D0 + D1 * g
+        D = D0 + (D1 * (g ** nu) if g > 0.0 else 0.0)
         R = kp * (1.0 - a) - (km + ba * g) * a
         return D * R
 
-    if km == 0.0:
+    if km == 0.0 and sigma <= sY + G / bs:
         ac = min(1.0, max(0.0, bs * (sigma - sY) / G))
         # Split cleanly at the yielding cusp ac
         val1, _ = quad(integrand, a_lo, ac, epsabs=1e-14, epsrel=1e-12, limit=200)
@@ -162,7 +162,7 @@ def equal_area_integral(sigma, sY, K, n, G, ba, bs, kp, km, D0=1.0, D1=0.0):
         return val1 + val2, roots
 
 
-def select_stress_hamiltonian(sY, K, n, G, ba, bs, kp, km, D0=1.0, D1=0.0):
+def select_stress_hamiltonian(sY, K, n, G, ba, bs, kp, km, D0=1.0, D1=0.0, nu=1.0):
     """Solve I(sigma*) = 0 for the exact coexistence stress sigma* and coexisting (alpha_-, alpha_+, gdot_+, gdot_-)."""
     ext = spinodal_extrema(sY, K, n, G, ba, bs, kp, km)
     if ext is None:
@@ -173,13 +173,13 @@ def select_stress_hamiltonian(sY, K, n, G, ba, bs, kp, km, D0=1.0, D1=0.0):
     vals = []
     for fr in fracs:
         s = ext["s_min"] + fr * ds
-        v, _ = equal_area_integral(s, sY, K, n, G, ba, bs, kp, km, D0, D1)
+        v, _ = equal_area_integral(s, sY, K, n, G, ba, bs, kp, km, D0, D1, nu=nu)
         vals.append((s, v))
     s_star = None
     for (s1, v1), (s2, v2) in zip(vals[:-1], vals[1:]):
         if np.isfinite(v1) and np.isfinite(v2) and v1 * v2 <= 0.0:
             s_star = brentq(
-                lambda s: equal_area_integral(s, sY, K, n, G, ba, bs, kp, km, D0, D1)[0],
+                lambda s: equal_area_integral(s, sY, K, n, G, ba, bs, kp, km, D0, D1, nu=nu)[0],
                 s1, s2, xtol=1e-13, rtol=1e-12,
             )
             break
@@ -200,6 +200,58 @@ def select_stress_hamiltonian(sY, K, n, G, ba, bs, kp, km, D0=1.0, D1=0.0):
         gdot_flow=g_flow,
         gdot_slow=g_slow,
     )
+
+
+def select_stress_km0_fast(sY, K, n, dG, ba, kp, D0=1.0, D1=0.0, nu=1.0):
+    """
+    Fast exact equal-area solver at k_- = 0 (p0 = 1) using change of variables a -> gdot,
+    removing the (ac - a)^(1/n) endpoint cusp for rapid Monte Carlo uncertainty propagation.
+    Valid when sigma* <= sY + dG (strictly arrested coexistence branch).
+    """
+    inv_n = 1.0 / n
+    gs = np.logspace(-8, 0, 400)
+    ds = n * K * (gs ** (n - 1.0)) - dG * (ba / kp) / ((1.0 + ba * gs / kp) ** 2)
+    neg = np.where(ds < 0.0)[0]
+    if len(neg) == 0:
+        return None
+    i1 = neg[-1]
+    g_min = brentq(
+        lambda g: n * K * (g ** (n - 1.0)) - dG * (ba / kp) / ((1.0 + ba * g / kp) ** 2),
+        gs[i1], gs[min(len(gs) - 1, i1 + 1)], xtol=1e-14,
+    )
+    s_min = sY + K * (g_min ** n) + dG / (1.0 + ba * g_min / kp)
+    s_max = sY + dG
+    if s_min >= s_max:
+        return None
+
+    def I_of_s(sig):
+        ac = min(1.0, max(0.0, (sig - sY) / dG))
+        g_hi = ((sig - sY) / K) ** inv_n
+        g_flow = brentq(lambda g: sY + K * (g ** n) + dG / (1.0 + ba * g / kp) - sig,
+                        g_min, g_hi, xtol=1e-14)
+        a_lo = 1.0 / (1.0 + ba * g_flow / kp)
+
+        def integrand_u(u):
+            # Substitute u = g^n => n * g^(n-1) dg = du (smooth bounded integrand at u = 0!)
+            g = u ** inv_n if u > 0.0 else 0.0
+            a = (sig - sY - K * u) / dG
+            D = D0 + (D1 * (g ** nu) if g > 0.0 else 0.0)
+            R = kp * (1.0 - a) - ba * g * a
+            return D * R * (K / dG)
+
+        val1, _ = quad(integrand_u, 0.0, g_flow ** n, epsabs=1e-14, epsrel=1e-12, limit=150)
+        val2 = 0.5 * D0 * kp * ((1.0 - ac) ** 2)
+        return val1 + val2, g_flow, a_lo
+
+    s_lo = s_min + 1e-9 * (s_max - s_min)
+    s_hi = s_max - 1e-9 * (s_max - s_min)
+    v_lo = I_of_s(s_lo)[0]
+    v_hi = I_of_s(s_hi)[0]
+    if v_lo * v_hi > 0.0:
+        return None
+    s_star = brentq(lambda s: I_of_s(s)[0], s_lo, s_hi, xtol=1e-13)
+    _, gf, af = I_of_s(s_star)
+    return dict(sigma_star=s_star, sigma_min=s_min, sigma_max=s_max, gdot_flow=gf, alpha_flow=af)
 
 
 def critical_length_Lc(gdot, sY, K, n, G, ba, bs, kp, km, D0=0.0, D1=0.2, xi_mech=0.0):
