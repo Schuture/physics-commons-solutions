@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+"""
+Generate publication-quality diagnostic figures for PC-004041 from the saved
+catalog, censored Bayesian demographics, and coupled 3-channel co-evolution outputs.
+"""
+
+import csv
+import json
+import os
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+CATALOG_CSV = os.path.join(SCRIPT_DIR, "bh_nsc_dynamical_catalog.csv")
+DEMO_JSON = os.path.join(SCRIPT_DIR, "demographics_results.json")
+COEV_JSON = os.path.join(SCRIPT_DIR, "coevolution_results.json")
+
+
+def load_data():
+    rows = []
+    with open(CATALOG_CSV) as f:
+        for r in csv.DictReader(f):
+            rows.append({
+                "object": r["object"],
+                "galtype": int(r["galtype"]),
+                "log_mstar": float(r["log_mstar"]) if r["log_mstar"] != "" else np.nan,
+                "log_q": float(r["log_q"]),
+                "bh_ul": int(r["bh_ulimit"]),
+                "nsc_ul": int(r["nsc_ulimit"]),
+                "err": np.hypot(float(r["err_log_mbh"]), float(r["err_log_mnsc"])),
+            })
+    demo = json.load(open(DEMO_JSON))
+    coev = json.load(open(COEV_JSON))
+    return rows, demo, coev
+
+
+def make_fig1(rows, demo):
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.2, 5.2), dpi=160)
+
+    intact = [r for r in rows if r["galtype"] in (1, 2)]
+    # Plot detections, BH ULs, NSC ULs colored by morphology
+    for gt, col, lbl in [(2, "#c0392b", "ETG"), (1, "#1f6fb2", "LTG")]:
+        det = [r for r in intact if r["galtype"] == gt and r["bh_ul"] == 0 and r["nsc_ul"] == 0]
+        bul = [r for r in intact if r["galtype"] == gt and r["bh_ul"] == 1 and r["nsc_ul"] == 0]
+        nul = [r for r in intact if r["galtype"] == gt and r["bh_ul"] == 0 and r["nsc_ul"] == 1]
+
+        ax1.errorbar([r["log_mstar"] for r in det], [r["log_q"] for r in det],
+                     yerr=[r["err"] for r in det], fmt="o", color=col, ms=6.5, elinewidth=1.0,
+                     capsize=2, label=f"{lbl} det (N={len(det)})", zorder=5)
+        if bul:
+            ax1.scatter([r["log_mstar"] for r in bul], [r["log_q"] for r in bul],
+                        marker="v", s=45, facecolors="none", edgecolors=col, lw=1.4,
+                        label=f"{lbl} BH UL (N={len(bul)})", zorder=4)
+        if nul:
+            ax1.scatter([r["log_mstar"] for r in nul], [r["log_q"] for r in nul],
+                        marker="^", s=45, facecolors="none", edgecolors=col, lw=1.4,
+                        label=f"{lbl} NSC UL (N={len(nul)})", zorder=4)
+
+    # Overlay E4_morph_f1 (Scope I censored) vs detection-only E1 fit
+    xg = np.linspace(8.8, 11.8, 200)
+    e4 = demo["scope1_nucleated"]["E4_morph_f1"]["params"]
+    a_etg = e4["alpha_ETG"]["q05_16_50_84_95"][2]
+    d_ltg = e4["delta_LTG"]["q05_16_50_84_95"][2]
+    beta = e4["beta"]["q05_16_50_84_95"][2]
+    sig = e4["sigma"]["q05_16_50_84_95"][2]
+
+    mu_etg = a_etg + beta * (xg - 10.0)
+    mu_ltg = a_etg + d_ltg + beta * (xg - 10.0)
+    ax1.plot(xg, mu_etg, "-", color="#c0392b", lw=2.2, label=r"Censored E4: ETG ($\beta=1.23$)")
+    ax1.fill_between(xg, mu_etg - sig, mu_etg + sig, color="#c0392b", alpha=0.10)
+    ax1.plot(xg, mu_ltg, "-", color="#1f6fb2", lw=2.2, label=r"Censored E4: LTG ($\Delta_{\rm LTG}=-1.53$)")
+    ax1.fill_between(xg, mu_ltg - sig, mu_ltg + sig, color="#1f6fb2", alpha=0.10)
+
+    e1d = demo["det_only_fit"]["E1_powlaw_f1"]["params"]
+    mu_det = e1d["alpha"]["q05_16_50_84_95"][2] + e1d["beta"]["q05_16_50_84_95"][2] * (xg - 10.0)
+    ax1.plot(xg, mu_det, "--", color="0.3", lw=1.6, label="Detections-only bias (E1)")
+
+    ax1.axhline(0.0, color="k", ls=":", lw=1.0, alpha=0.6)
+    ax1.axvspan(9.0, 10.0, color="gold", alpha=0.10, zorder=0)
+    ax1.set_xlim(8.7, 11.9)
+    ax1.set_ylim(-4.0, 4.3)
+    ax1.set_xlabel(r"$\log_{10}(M_\star / M_\odot)$", fontsize=11)
+    ax1.set_ylabel(r"$\log_{10}(M_{\rm BH} / M_{\rm NSC})$", fontsize=11)
+    ax1.set_title("Local Dynamical BH+NSC Census & Censored Scaling (N=55)", fontsize=11)
+    ax1.legend(fontsize=7.5, ncol=2, loc="upper left", framealpha=0.92)
+    ax1.grid(alpha=0.22)
+
+    # Panel 2: Exact 2D identifiability frontier in 10^9-10^10 Msun + morphology split
+    g_all = demo["identifiability"]["bin_9p0_10p0_all"]
+    f_g = np.array(g_all["f_grid"])
+    mu_g = np.array(g_all["mu_grid"])
+    P = np.array(g_all["post_2d_coarse"])
+    P = P / np.max(P)
+    F, MU = np.meshgrid(f_g, mu_g, indexing="ij")
+    cf = ax2.contourf(MU, F, P, levels=[0.05, 0.14, 0.32, 0.61, 1.0], cmap="YlOrRd", alpha=0.82)
+    ax2.contour(MU, F, P, levels=[0.14, 0.61], colors=["#7f1d1d", "#111111"], linewidths=[1.4, 1.8])
+
+    # Overlay ETG vs LTG 68% contour in 8.8-10.0
+    for key, col, lbl in [("bin_8p8_10p0_ETG", "#c0392b", "ETG 8.8-10.0 (68%)"),
+                          ("bin_8p8_10p0_LTG", "#1f6fb2", "LTG 8.8-10.0 (68%)")]:
+        gk = demo["identifiability"][key]
+        pk = np.array(gk["post_2d_coarse"])
+        pk = pk / np.max(pk)
+        Fk, MUk = np.meshgrid(np.array(gk["f_grid"]), np.array(gk["mu_grid"]), indexing="ij")
+        ax2.contour(MUk, Fk, pk, levels=[0.61], colors=[col], linewidths=[2.0], linestyles=["--"])
+        ax2.plot([], [], "--", color=col, lw=2.0, label=lbl)
+
+    ax2.axvline(-0.60, color="0.35", ls=":", lw=1.4, label=r"GSH20 global det med ($0.25$)")
+    ax2.axvline(-1.38, color="k", ls="-.", lw=1.3, label=r"$10^9$–$10^{10}$ det-only med ($0.042$)")
+    ax2.set_xlim(-4.3, -0.3)
+    ax2.set_ylim(0.05, 1.0)
+    ax2.set_xlabel(r"Conditional Median $\mu = \langle \log_{10}(M_{\rm BH}/M_{\rm NSC}) \rangle$", fontsize=11)
+    ax2.set_ylabel(r"BH Occupation Inside NSCs $f_{\rm BH|NSC}$", fontsize=11)
+    ax2.set_title(r"Exact 2D Identifiability Frontier ($10^9\text{--}10^{10}\,M_\odot$)", fontsize=11)
+    ax2.legend(fontsize=8.2, loc="lower left", framealpha=0.92)
+    ax2.grid(alpha=0.22)
+
+    fig.tight_layout()
+    out1 = os.path.join(SCRIPT_DIR, "fig1_demographics_censored.png")
+    fig.savefig(out1, dpi=160)
+    plt.close(fig)
+    print(f"Wrote {out1}")
+
+
+def make_fig2(rows, coev):
+    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.7), dpi=160)
+
+    # Panel 1: Analytical Proposition 1 (Bondi separatrix vs Torque attractor)
+    ax = axes[0]
+    m_rat = np.logspace(0.0, 1.4, 250)
+    q_crit = 0.02
+    for q0, ls in [(0.008, "-"), (0.015, "--"), (0.022, "-"), (0.030, "--")]:
+        denom = q0 + (q_crit - q0) * m_rat
+        ok = denom > 1e-4
+        q_b = (q0 * q_crit) / denom[ok]
+        ok2 = q_b < 5.0
+        col = "#c0392b" if q0 > q_crit else "#1f6fb2"
+        ax.loglog(m_rat[ok][ok2], q_b[ok2], ls, color=col, lw=1.9,
+                  label=f"Bondi $q_0={q0}$" if q0 in (0.008, 0.022) else None)
+    ax.axhline(q_crit, color="k", ls=":", lw=1.3, label=r"Bondi separatrix $q_{\rm crit}=\epsilon_{\rm SF}/\kappa_B$")
+    # Torque nu=1/6
+    nu = 1.0 / 6.0
+    k_over_e = 0.15
+    q_star = k_over_e ** (1.0 / (1.0 - nu))
+    for q0 in [1e-3, 0.5]:
+        q_t = (k_over_e + (q0 ** (1.0 - nu) - k_over_e) * (m_rat ** (nu - 1.0))) ** (1.0 / (1.0 - nu))
+        ax.loglog(m_rat, q_t, "-.", color="#1e8449", lw=1.8,
+                  label=r"Torque ($\nu=1/6$) $\to q_*$" if q0 == 1e-3 else None)
+    ax.set_xlabel(r"In-situ NSC Growth Factor $M_{\rm NSC}/M_{\rm NSC,0}$", fontsize=10)
+    ax.set_ylabel(r"Mass Ratio $q = M_{\rm BH}/M_{\rm NSC}$", fontsize=10)
+    ax.set_title("Prop. 1: Bondi Bifurcation vs Torque Attractor", fontsize=10.5)
+    ax.set_ylim(5e-4, 3.0)
+    ax.legend(fontsize=7.6, loc="lower left")
+    ax.grid(alpha=0.22, which="both")
+
+    # Panel 2: Best coupled model (coupled_Torque_Light) predictions vs real catalog
+    ax = axes[1]
+    best = coev["calibrated_models"]["coupled_Torque_Light"]
+    lm_e = np.array([p["log_mstar"] for p in best["etg_profile"]])
+    qe50 = np.array([p["log_q_50"] for p in best["etg_profile"]])
+    qe16 = np.array([p["log_q_16"] for p in best["etg_profile"]])
+    qe84 = np.array([p["log_q_84"] for p in best["etg_profile"]])
+    ql50 = np.array([p["log_q_50"] for p in best["ltg_profile"]])
+    ql16 = np.array([p["log_q_16"] for p in best["ltg_profile"]])
+    ql84 = np.array([p["log_q_84"] for p in best["ltg_profile"]])
+
+    ax.plot(lm_e, qe50, "-", color="#c0392b", lw=2.2, label="Coupled Torque: ETG med (16-84%)")
+    ax.fill_between(lm_e, qe16, qe84, color="#c0392b", alpha=0.14)
+    ax.plot(lm_e, ql50, "-", color="#1f6fb2", lw=2.2, label="Coupled Torque: LTG med (16-84%)")
+    ax.fill_between(lm_e, ql16, ql84, color="#1f6fb2", alpha=0.14)
+
+    intact = [r for r in rows if r["galtype"] in (1, 2)]
+    for gt, col in [(2, "#c0392b"), (1, "#1f6fb2")]:
+        det = [r for r in intact if r["galtype"] == gt and r["bh_ul"] == 0 and r["nsc_ul"] == 0]
+        bul = [r for r in intact if r["galtype"] == gt and r["bh_ul"] == 1 and r["nsc_ul"] == 0]
+        ax.scatter([r["log_mstar"] for r in det], [r["log_q"] for r in det], color=col, s=26, zorder=5)
+        ax.scatter([r["log_mstar"] for r in bul], [r["log_q"] for r in bul], marker="v", facecolors="none", edgecolors=col, s=28, zorder=4)
+    ax.axhline(0.0, color="k", ls=":", lw=1.0)
+    ax.set_xlim(8.75, 11.85)
+    ax.set_ylim(-3.8, 3.0)
+    ax.set_xlabel(r"$\log_{10}(M_\star / M_\odot)$", fontsize=10)
+    ax.set_ylabel(r"$\log_{10}(M_{\rm BH}/M_{\rm NSC})$", fontsize=10)
+    ax.set_title("Coupled 3-Channel Prediction vs Data", fontsize=10.5)
+    ax.legend(fontsize=7.6, loc="upper left")
+    ax.grid(alpha=0.22)
+
+    # Panel 3: Mutual-feedback ablation study (Delta ln L on Scope I & II)
+    ax = axes[2]
+    ab = coev["ablation_study"]
+    base44 = ab["full_coupled"]["ll_scope1_44"]
+    base55 = ab["full_coupled"]["ll_scope2_55"]
+    items = [
+        ("No Binary\nScouring",     "no_binary_scour"),
+        ("No AGN\nMom. Cap",        "no_agn_mom_cap"),
+        ("No GW\nRecoil",           "no_gw_recoil"),
+        ("No BH Tidal\nDisr. GCs",  "no_bh_tidal_disr"),
+        ("No NSC\nSN Floor",        "no_nsc_sn_boost"),
+    ]
+    labels = [it[0] for it in items]
+    d44 = [-(ab[it[1]]["ll_scope1_44"] - base44) for it in items]
+    d55 = [-(ab[it[1]]["ll_scope2_55"] - base55) for it in items]
+    y_pos = np.arange(len(labels))
+    h = 0.36
+    ax.barh(y_pos - h / 2, d44, height=h, color="#2980b9", label="Scope I (N=44 nucleated)")
+    ax.barh(y_pos + h / 2, d55, height=h, color="#c0392b", label="Scope II (N=55 all intact)")
+    ax.set_xscale("symlog", linthresh=1.0)
+    ax.set_yticks(y_pos)
+    ax.set_yticklabels(labels, fontsize=8.5)
+    ax.invert_yaxis()
+    ax.set_xlabel(r"Log-Likelihood Penalty $-\Delta \ln \mathcal{L}$ When Removed", fontsize=9.5)
+    ax.set_title("Mutual-Feedback Ablation Penalties", fontsize=10.5)
+    ax.legend(fontsize=7.8, loc="lower right")
+    ax.grid(alpha=0.22, axis="x")
+
+    fig.tight_layout()
+    out2 = os.path.join(SCRIPT_DIR, "fig2_coevolution_channels.png")
+    fig.savefig(out2, dpi=160)
+    plt.close(fig)
+    print(f"Wrote {out2}")
+
+
+def main():
+    rows, demo, coev = load_data()
+    make_fig1(rows, demo)
+    make_fig2(rows, coev)
+
+
+if __name__ == "__main__":
+    main()
