@@ -1,0 +1,248 @@
+{
+  "2153": [
+    {
+      "I_over_Iqs": 0.25,
+      "area_frac": 0.014262648626139634,
+      "phi_euv": 0.13806513162012493,
+      "frac_of_pfss25_open_captured": 0.047072655742875766,
+      "frac_of_mast_open_captured": 0.0367566783071427,
+      "ratio_euv_to_pfss25": 0.060981444291320214
+    },
+    {
+      "I_over_Iqs": 0.35,
+      "area_frac": 0.05063266392692463,
+      "phi_euv": 0.38516815107299285,
+      "frac_of_pfss25_open_captured": 0.11419488565565093,
+      "frac_of_mast_open_captured": 0.09178654886280425,
+      "ratio_euv_to_pfss25": 0.1701234038734281
+    },
+    {
+      "I_over_Iqs": 0.45,
+      "area_frac": 0.10795933190077497,
+      "phi_euv": 0.6928168620621821,
+      "frac_of_pfss25_open_captured": 0.18575839504046007,
+      "frac_of_mast_open_captured": 0.14949564597598403,
+      "ratio_euv_to_pfss25": 0.3060075515241377
+    },
+    {
+      "I_over_Iqs": 0.55,
+      "area_frac": 0.18719160071565744,
+      "phi_euv": 0.9601644852751056,
+      "frac_of_pfss25_open_captured": 0.23839298650066007,
+      "frac_of_mast_open_captured": 0.19198249757066033,
+      "ratio_euv_to_pfss25": 0.4240912704187303
+    },
+    {
+      "I_over_Iqs": 0.65,
+      "area_frac": 0.2565679157325564,
+      "phi_euv": 1.2196218294496939,
+      "frac_of_pfss25_open_captured": 0.2806671279664935,
+      "frac_of_mast_open_captured": 0.2285968695870676,
+      "ratio_euv_to_pfss25": 0.5386899630364271
+    },
+    {
+      "I_over_Iqs": 0.8,
+      "area_frac": 0.35268884316214916,
+      "phi_euv": 1.6106263399875123,
+      "frac_of_pfss25_open_captured": 0.34734263203432775,
+      "frac_of_mast_open_captured": 0.29727593739719493,
+      "ratio_euv_to_pfss25": 0.7113912055385658
+    },
+    {
+      "I_over_Iqs": 1.0,
+      "area_frac": 0.4700903013158542,
+      "phi_euv": 2.082249943456724,
+      "frac_of_pfss25_open_captured": 0.41471008502184475,
+      "frac_of_mast_open_captured": 0.3675386528148437,
+      "ratio_euv_to_pfss25": 0.9197007777233883
+    },
+    {
+      "I_over_Iqs": 1.5,
+      "area_frac": 0.668575951400841,
+      "phi_euv": 1.884981158163347,
+      "frac_of_pfss25_open_captured": 0.5641031762312283,
+      "frac_of_mast_open_captured": 0.5126535384232772,
+      "ratio_euv_to_pfss25": 0.8325699047823237
+    },
+    {
+      "I_over_Iqs": 2.5,
+      "area_frac": 0.8364772041438435,
+      "phi_euv": 0.8993510401777756,
+      "frac_of_pfss25_open_captured": 0.759865598171892,
+      "frac_of_mast_open_captured": 0.7139030163893073,
+      "ratio_euv_to_pfss25": 0.39723081933416754
+    },
+    {
+      "I_over_Iqs": 100.0,
+      "area_frac": 1.0000000000000002,
+      "phi_euv": 8.060194012227128e-16,
+      "frac_of_pfss25_open_captured": 1.0,
+      "frac_of_mast_open_captured": 1.0,
+      "ratio_euv_to_pfss25": 3.5600753525969556e-16
+    }
+  ],
+  "2155": [
+    {
+      "I_over_Iqs": 0.25,
+      "area_frac": 0.035334303311851965,
+      "phi_euv": 0.3941999507779071,
+      "frac_of_pfss25_open_captured": 0.0989846516715056,
+      "frac_of_mast_open_captured": 0.07464753924532748,
+      "ratio_euv_to_pfss25": 0.12716550582317176
+    },
+    {
+      "I_over_Iqs": 0.35,
+      "area_frac": 0.07385928778047861,
+      "phi_euv": 0.7219379201310998,
+      "frac_of_pfss25_open_captured": 0.1616168496669993,
+      "frac_of_mast_open_captured": 0.12379127218380657,
+      "ratio_euv_to_pfss25": 0.2328909493906135
+    },
+    {
+      "I_over_Iqs": 0.45,
+      "area_frac": 0.13089732488494896,
+      "phi_euv": 1.0624412715692448,
+      "frac_of_pfss25_open_captured": 0.23162167188236407,
+      "frac_of_mast_open_captured": 0.1820957006339561,
+      "ratio_euv_to_pfss25": 0.34273439517154
+    },
+    {
+      "I_over_Iqs": 0.55,
+      "area_frac": 0.20169391283075014,
+      "phi_euv": 1.3919114296805926,
+      "frac_of_pfss25_open_captured": 0.3011240894740743,
+      "frac_of_mast_open_captured": 0.24158469677213257,
+      "ratio_euv_to_pfss25": 0.4490186278996026
+    },
+    {
+      "I_over_Iqs": 0.65,
+      "area_frac": 0.27203385910815653,
+      "phi_euv": 1.6706907324375249,
+      "frac_of_pfss25_open_captured": 0.34833730110294814,
+      "frac_of_mast_open_captured": 0.28334778373709923,
+      "ratio_euv_to_pfss25": 0.5389504276833363
+    },
+    {
+      "I_over_Iqs": 0.8,
+      "area_frac": 0.360594115181667,
+      "phi_euv": 2.2894676718395734,
+      "frac_of_pfss25_open_captured": 0.42328287855782887,
+      "frac_of_mast_open_captured": 0.3500853269746407,
+      "ratio_euv_to_pfss25": 0.7385625340154045
+    },
+    {
+      "I_over_Iqs": 1.0,
+      "area_frac": 0.46731226011502675,
+      "phi_euv": 2.840513158280337,
+      "frac_of_pfss25_open_captured": 0.4878959426281627,
+      "frac_of_mast_open_captured": 0.41528989851323733,
+      "ratio_euv_to_pfss25": 0.916325057517837
+    },
+    {
+      "I_over_Iqs": 1.5,
+      "area_frac": 0.6560346333201488,
+      "phi_euv": 0.5346528148315388,
+      "frac_of_pfss25_open_captured": 0.6293160981086718,
+      "frac_of_mast_open_captured": 0.5585015164600061,
+      "ratio_euv_to_pfss25": 0.1724743889583603
+    },
+    {
+      "I_over_Iqs": 2.5,
+      "area_frac": 0.8316702781543022,
+      "phi_euv": 0.1152236737171443,
+      "frac_of_pfss25_open_captured": 0.7964487788266583,
+      "frac_of_mast_open_captured": 0.7451457383149885,
+      "ratio_euv_to_pfss25": 0.037170163827087814
+    },
+    {
+      "I_over_Iqs": 100.0,
+      "area_frac": 1.0000000000000002,
+      "phi_euv": 3.2912458883260776e-16,
+      "frac_of_pfss25_open_captured": 1.0,
+      "frac_of_mast_open_captured": 1.0,
+      "ratio_euv_to_pfss25": 1.0617275505780622e-16
+    }
+  ],
+  "2156": [
+    {
+      "I_over_Iqs": 0.25,
+      "area_frac": 0.04817247188203185,
+      "phi_euv": 0.6127158285257789,
+      "frac_of_pfss25_open_captured": 0.10253981391988208,
+      "frac_of_mast_open_captured": 0.08673603883486625,
+      "ratio_euv_to_pfss25": 0.15010796504602336
+    },
+    {
+      "I_over_Iqs": 0.35,
+      "area_frac": 0.08778327094261716,
+      "phi_euv": 1.04010060030194,
+      "frac_of_pfss25_open_captured": 0.17068989310982874,
+      "frac_of_mast_open_captured": 0.15071796942020782,
+      "ratio_euv_to_pfss25": 0.2548120634162836
+    },
+    {
+      "I_over_Iqs": 0.45,
+      "area_frac": 0.13586872370063685,
+      "phi_euv": 1.3918828964103414,
+      "frac_of_pfss25_open_captured": 0.22744558919914656,
+      "frac_of_mast_open_captured": 0.20214517789402597,
+      "ratio_euv_to_pfss25": 0.3409944699245367
+    },
+    {
+      "I_over_Iqs": 0.55,
+      "area_frac": 0.19351158489685658,
+      "phi_euv": 1.797786851263488,
+      "frac_of_pfss25_open_captured": 0.28287599093574206,
+      "frac_of_mast_open_captured": 0.2549398907884035,
+      "ratio_euv_to_pfss25": 0.4404360280343339
+    },
+    {
+      "I_over_Iqs": 0.65,
+      "area_frac": 0.2595563836520156,
+      "phi_euv": 2.138007556900337,
+      "frac_of_pfss25_open_captured": 0.3363689087742685,
+      "frac_of_mast_open_captured": 0.3062641219992696,
+      "ratio_euv_to_pfss25": 0.5237859847549654
+    },
+    {
+      "I_over_Iqs": 0.8,
+      "area_frac": 0.35286474770588466,
+      "phi_euv": 2.7568143470191337,
+      "frac_of_pfss25_open_captured": 0.3987932087211041,
+      "frac_of_mast_open_captured": 0.3676409941854428,
+      "ratio_euv_to_pfss25": 0.6753861616997758
+    },
+    {
+      "I_over_Iqs": 1.0,
+      "area_frac": 0.4682548338068957,
+      "phi_euv": 3.4948525465049496,
+      "frac_of_pfss25_open_captured": 0.46712149530205543,
+      "frac_of_mast_open_captured": 0.4372803328180089,
+      "ratio_euv_to_pfss25": 0.8561965914182335
+    },
+    {
+      "I_over_Iqs": 1.5,
+      "area_frac": 0.6593840761075077,
+      "phi_euv": 0.8754489031355305,
+      "frac_of_pfss25_open_captured": 0.6122235849886555,
+      "frac_of_mast_open_captured": 0.5962683446785434,
+      "ratio_euv_to_pfss25": 0.2144743896491631
+    },
+    {
+      "I_over_Iqs": 2.5,
+      "area_frac": 0.8330243787484447,
+      "phi_euv": 0.21636059342984743,
+      "frac_of_pfss25_open_captured": 0.7387661586052553,
+      "frac_of_mast_open_captured": 0.7378812662794138,
+      "ratio_euv_to_pfss25": 0.05300572775155258
+    },
+    {
+      "I_over_Iqs": 100.0,
+      "area_frac": 1.0000000000000002,
+      "phi_euv": 5.373462674818086e-17,
+      "frac_of_pfss25_open_captured": 1.0,
+      "frac_of_mast_open_captured": 1.0,
+      "ratio_euv_to_pfss25": 1.3164333444892689e-17
+    }
+  ]
+}

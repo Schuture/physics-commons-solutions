@@ -1,0 +1,7 @@
+# PC-5939: Flux budget of the 2014 EUV coronal-hole vs PFSS open-flux gap (CR 2151–2158) using PFSS and 3D MHD connectivity
+
+For CR 2151–2158 synoptic maps, with PFSS at R_ss=2.5 R_sun, HMI pole-filled boundaries, a nominal AIA 193 Å mask and steady-state MAS-T MHD as connectivity reference, EUV/PFSS open flux is 33.5–41.2% (mean 37.5%). As 8-rotation mean shares of the net gap, footpoints open in both PFSS and MAS-T but outside the mask give +115.5% (low/mid-latitude bright or active-region-adjacent +84.4%, hole edges and small corridors +27.5%, polar +3.6%), PFSS-open but MAS-T-closed flux outside the mask gives +5.9%, and the within-mask difference between PFSS-open flux and net hole flux gives −21.5%. A uniform magnetogram rescaling leaves the matched-map ratio unchanged; HMI line-of-sight and ADAPT-GONG maps shift the 8-rotation mean ratio by at most 1.5 percentage points, and HMI vector maps by +7.2.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-5939
+
+Limits: "Genuinely open" means open in the MAS-T model, driven by HMI synoptic magnetograms, not observationally confirmed; the shares depend on R_ss (for the six-height PFSS average, PFSS false-open flux rises to +24.3% of the gap). The EUV mask was calibrated to the PSI CHD map on CR 2153, and the calibration shifts quoted are for 8-rotation means, with individual rotations differing by more.

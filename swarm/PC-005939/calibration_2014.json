@@ -1,0 +1,474 @@
+{
+  "2151": {
+    "MAS_HMI_polfil": {
+      "raw_monopole_ratio": 4.231944600938343e-05,
+      "total_unsigned_phot_flux": 19.24239734129492,
+      "polar_gt60_unsigned_flux": 0.4756078174816603,
+      "axial_dipole_g10_G": 0.6324786113750083,
+      "phi_euv": 0.577931891710262,
+      "phi_pfss_25": 1.5816073347111785,
+      "phi_pfss_avg6": 2.089713918171084,
+      "ratio_euv_to_pfss25": 0.3654079486270211,
+      "ratio_euv_to_pfss_avg6": 0.27656029214566724
+    },
+    "HMI_LOS_Mr_720s": {
+      "raw_monopole_ratio": 0.00627143759189617,
+      "total_unsigned_phot_flux": 44.13204910265583,
+      "polar_gt60_unsigned_flux": 4.002023699590268,
+      "axial_dipole_g10_G": 0.5820313230325914,
+      "phi_euv": 0.6176686587862452,
+      "phi_pfss_25": 1.5131597295954191,
+      "phi_pfss_avg6": 2.038484038112355,
+      "ratio_euv_to_pfss25": 0.4081979229987797,
+      "ratio_euv_to_pfss_avg6": 0.3030039221490344
+    },
+    "HMI_Vector_Br": {
+      "raw_monopole_ratio": 0.03760061525395932,
+      "total_unsigned_phot_flux": 43.22345020701352,
+      "polar_gt60_unsigned_flux": 2.7330070374141817,
+      "axial_dipole_g10_G": 0.8965098065473145,
+      "phi_euv": 0.8343755885233146,
+      "phi_pfss_25": 2.013188416809071,
+      "phi_pfss_avg6": 2.5684524811791127,
+      "ratio_euv_to_pfss25": 0.4144547929824723,
+      "ratio_euv_to_pfss_avg6": 0.3248553728898553
+    },
+    "ADAPT_GONG_raw": {
+      "raw_monopole_ratio": 4.937829002148995e-05,
+      "total_unsigned_phot_flux": 54.94916461828547,
+      "polar_gt60_unsigned_flux": 1.1369126592269738,
+      "axial_dipole_g10_G": -0.21971170510680596,
+      "phi_euv": 1.3483278699703678,
+      "phi_pfss_25": 4.360247430688618,
+      "phi_pfss_avg6": 5.58731007041413,
+      "ratio_euv_to_pfss25": 0.30923196249838164,
+      "ratio_euv_to_pfss_avg6": 0.24131967851757868
+    },
+    "ADAPT_GONG_unscaled": {
+      "raw_monopole_ratio": 4.937829002148995e-05,
+      "total_unsigned_phot_flux": 30.527313676825255,
+      "polar_gt60_unsigned_flux": 0.6316181440149854,
+      "axial_dipole_g10_G": -0.12206205839266986,
+      "phi_euv": 0.7490710388724265,
+      "phi_pfss_25": 2.4223596837158987,
+      "phi_pfss_avg6": 3.1040611502300717,
+      "ratio_euv_to_pfss25": 0.3092319624983817,
+      "ratio_euv_to_pfss_avg6": 0.24131967851757874
+    }
+  },
+  "2152": {
+    "MAS_HMI_polfil": {
+      "raw_monopole_ratio": 6.983563387002435e-05,
+      "total_unsigned_phot_flux": 23.257265580475355,
+      "polar_gt60_unsigned_flux": 0.6554448971875859,
+      "axial_dipole_g10_G": 0.771514667588182,
+      "phi_euv": 0.8590781783874466,
+      "phi_pfss_25": 2.149643301773317,
+      "phi_pfss_avg6": 2.720266127759619,
+      "ratio_euv_to_pfss25": 0.3996375480893795,
+      "ratio_euv_to_pfss_avg6": 0.3158066667157209
+    },
+    "HMI_LOS_Mr_720s": {
+      "raw_monopole_ratio": 0.0012793751442206432,
+      "total_unsigned_phot_flux": 52.31710002354397,
+      "polar_gt60_unsigned_flux": 4.178835906577628,
+      "axial_dipole_g10_G": 0.7575442613624304,
+      "phi_euv": 0.7498299125153399,
+      "phi_pfss_25": 2.071156348255982,
+      "phi_pfss_avg6": 2.6523312077038503,
+      "ratio_euv_to_pfss25": 0.36203443218892406,
+      "ratio_euv_to_pfss_avg6": 0.28270598722264223
+    },
+    "HMI_Vector_Br": {
+      "raw_monopole_ratio": 0.02440844682343682,
+      "total_unsigned_phot_flux": 52.16029030181517,
+      "polar_gt60_unsigned_flux": 2.6131549589822836,
+      "axial_dipole_g10_G": 1.1981004659292667,
+      "phi_euv": 1.1334068668360369,
+      "phi_pfss_25": 2.7998660647464693,
+      "phi_pfss_avg6": 3.42051999349224,
+      "ratio_euv_to_pfss25": 0.40480753029829947,
+      "ratio_euv_to_pfss_avg6": 0.3313551357666134
+    },
+    "ADAPT_GONG_raw": {
+      "raw_monopole_ratio": 0.0003778317568743813,
+      "total_unsigned_phot_flux": 66.52515898131173,
+      "polar_gt60_unsigned_flux": 1.317028912894885,
+      "axial_dipole_g10_G": 0.8637456622810696,
+      "phi_euv": 1.83122680177715,
+      "phi_pfss_25": 4.226253559778137,
+      "phi_pfss_avg6": 5.613315029400812,
+      "ratio_euv_to_pfss25": 0.4332979022378588,
+      "ratio_euv_to_pfss_avg6": 0.32622911633958707
+    },
+    "ADAPT_GONG_unscaled": {
+      "raw_monopole_ratio": 0.0003778317568743813,
+      "total_unsigned_phot_flux": 36.958421656284294,
+      "polar_gt60_unsigned_flux": 0.7316827293860474,
+      "axial_dipole_g10_G": 0.4798587012672607,
+      "phi_euv": 1.0173482232095277,
+      "phi_pfss_25": 2.3479186443211875,
+      "phi_pfss_avg6": 3.118508349667117,
+      "ratio_euv_to_pfss25": 0.43329790223785875,
+      "ratio_euv_to_pfss_avg6": 0.3262291163395871
+    }
+  },
+  "2153": {
+    "MAS_HMI_polfil": {
+      "raw_monopole_ratio": 6.152973405655605e-05,
+      "total_unsigned_phot_flux": 23.64251932719476,
+      "polar_gt60_unsigned_flux": 0.5443794698199627,
+      "axial_dipole_g10_G": 0.7523478174980297,
+      "phi_euv": 0.7586430578309931,
+      "phi_pfss_25": 2.2640515196813142,
+      "phi_pfss_avg6": 2.853743023815324,
+      "ratio_euv_to_pfss25": 0.3350820647128114,
+      "ratio_euv_to_pfss_avg6": 0.2658414060060397
+    },
+    "HMI_LOS_Mr_720s": {
+      "raw_monopole_ratio": 0.008554290188396905,
+      "total_unsigned_phot_flux": 49.31532228021106,
+      "polar_gt60_unsigned_flux": 4.480338351195917,
+      "axial_dipole_g10_G": 0.6722936657609867,
+      "phi_euv": 0.9499105828681985,
+      "phi_pfss_25": 2.166314432548072,
+      "phi_pfss_avg6": 2.733272757822786,
+      "ratio_euv_to_pfss25": 0.4384915544097126,
+      "ratio_euv_to_pfss_avg6": 0.3475359640378001
+    },
+    "HMI_Vector_Br": {
+      "raw_monopole_ratio": 0.03989752853661825,
+      "total_unsigned_phot_flux": 47.86241249503958,
+      "polar_gt60_unsigned_flux": 2.6445969855908698,
+      "axial_dipole_g10_G": 1.3814076143271952,
+      "phi_euv": 1.2440987926520266,
+      "phi_pfss_25": 3.2332461475275904,
+      "phi_pfss_avg6": 3.866847894149437,
+      "ratio_euv_to_pfss25": 0.3847831980263452,
+      "ratio_euv_to_pfss_avg6": 0.32173460831866574
+    },
+    "ADAPT_GONG_raw": {
+      "raw_monopole_ratio": 0.0006754295844504766,
+      "total_unsigned_phot_flux": 55.0138283991141,
+      "polar_gt60_unsigned_flux": 1.3629658815096493,
+      "axial_dipole_g10_G": 0.64663770628614,
+      "phi_euv": 1.7230902944080118,
+      "phi_pfss_25": 4.628370193917227,
+      "phi_pfss_avg6": 5.959744592248662,
+      "ratio_euv_to_pfss25": 0.37228878032974977,
+      "ratio_euv_to_pfss_avg6": 0.2891214997114289
+    },
+    "ADAPT_GONG_unscaled": {
+      "raw_monopole_ratio": 0.0006754295844504766,
+      "total_unsigned_phot_flux": 30.563237999507834,
+      "polar_gt60_unsigned_flux": 0.7572032675053605,
+      "axial_dipole_g10_G": 0.35924317015896645,
+      "phi_euv": 0.9572723857822285,
+      "phi_pfss_25": 2.5713167743984595,
+      "phi_pfss_avg6": 3.3109692179159236,
+      "ratio_euv_to_pfss25": 0.37228878032974966,
+      "ratio_euv_to_pfss_avg6": 0.28912149971142886
+    }
+  },
+  "2154": {
+    "MAS_HMI_polfil": {
+      "raw_monopole_ratio": 3.913768670100249e-05,
+      "total_unsigned_phot_flux": 25.01983568873445,
+      "polar_gt60_unsigned_flux": 0.3953386212265387,
+      "axial_dipole_g10_G": 0.8909075052737533,
+      "phi_euv": 1.1671266304643373,
+      "phi_pfss_25": 2.8338128275949637,
+      "phi_pfss_avg6": 3.422175916075179,
+      "ratio_euv_to_pfss25": 0.41185734608127567,
+      "ratio_euv_to_pfss_avg6": 0.34104811064268437
+    },
+    "HMI_LOS_Mr_720s": {
+      "raw_monopole_ratio": 0.024244304315995065,
+      "total_unsigned_phot_flux": 52.85200115886748,
+      "polar_gt60_unsigned_flux": 4.473639180471186,
+      "axial_dipole_g10_G": 1.2618050300644865,
+      "phi_euv": 1.1861789011119614,
+      "phi_pfss_25": 3.375855221098704,
+      "phi_pfss_avg6": 4.009419662038991,
+      "ratio_euv_to_pfss25": 0.3513713780432528,
+      "ratio_euv_to_pfss_avg6": 0.29584802816792943
+    },
+    "HMI_Vector_Br": {
+      "raw_monopole_ratio": 0.037782640978543114,
+      "total_unsigned_phot_flux": 52.00257941478379,
+      "polar_gt60_unsigned_flux": 2.6377501321544856,
+      "axial_dipole_g10_G": 1.6369840487019776,
+      "phi_euv": 1.7985312558709143,
+      "phi_pfss_25": 3.874064103309599,
+      "phi_pfss_avg6": 4.5528227069123925,
+      "ratio_euv_to_pfss25": 0.4642492245635367,
+      "ratio_euv_to_pfss_avg6": 0.39503652385590743
+    },
+    "ADAPT_GONG_raw": {
+      "raw_monopole_ratio": 0.00010290508483121244,
+      "total_unsigned_phot_flux": 57.20153438044344,
+      "polar_gt60_unsigned_flux": 1.4314649780400168,
+      "axial_dipole_g10_G": 0.5076162595308682,
+      "phi_euv": 2.6961919310949254,
+      "phi_pfss_25": 4.770799776086305,
+      "phi_pfss_avg6": 6.227388712461505,
+      "ratio_euv_to_pfss25": 0.5651446419130021,
+      "ratio_euv_to_pfss_avg6": 0.43295706364043546
+    },
+    "ADAPT_GONG_unscaled": {
+      "raw_monopole_ratio": 0.00010290508483121244,
+      "total_unsigned_phot_flux": 31.77863021135746,
+      "polar_gt60_unsigned_flux": 0.7952583211333426,
+      "axial_dipole_g10_G": 0.2820090330727044,
+      "phi_euv": 1.4978844061638472,
+      "phi_pfss_25": 2.650444320047947,
+      "phi_pfss_avg6": 3.4596603958119463,
+      "ratio_euv_to_pfss25": 0.5651446419130021,
+      "ratio_euv_to_pfss_avg6": 0.4329570636404355
+    }
+  },
+  "2155": {
+    "MAS_HMI_polfil": {
+      "raw_monopole_ratio": 4.548775048830068e-05,
+      "total_unsigned_phot_flux": 26.44025790397503,
+      "polar_gt60_unsigned_flux": 0.3893827959719998,
+      "axial_dipole_g10_G": 0.844219924480929,
+      "phi_euv": 1.1126913863055454,
+      "phi_pfss_25": 3.0998968488047094,
+      "phi_pfss_avg6": 3.824720161705253,
+      "ratio_euv_to_pfss25": 0.3589446489919781,
+      "ratio_euv_to_pfss_avg6": 0.2909209927163538
+    },
+    "HMI_LOS_Mr_720s": {
+      "raw_monopole_ratio": 0.009319469631708488,
+      "total_unsigned_phot_flux": 53.80005512873606,
+      "polar_gt60_unsigned_flux": 4.50952538272938,
+      "axial_dipole_g10_G": 1.1398992258648015,
+      "phi_euv": 1.2694281959038616,
+      "phi_pfss_25": 3.563148027580031,
+      "phi_pfss_avg6": 4.334824786959017,
+      "ratio_euv_to_pfss25": 0.3562659160040606,
+      "ratio_euv_to_pfss_avg6": 0.2928441767064813
+    },
+    "HMI_Vector_Br": {
+      "raw_monopole_ratio": 0.036111247633828496,
+      "total_unsigned_phot_flux": 52.71224103334778,
+      "polar_gt60_unsigned_flux": 2.726530158708067,
+      "axial_dipole_g10_G": 1.659822740994488,
+      "phi_euv": 1.9345365861676556,
+      "phi_pfss_25": 4.335098848939361,
+      "phi_pfss_avg6": 5.163512977698357,
+      "ratio_euv_to_pfss25": 0.4462497058494907,
+      "ratio_euv_to_pfss_avg6": 0.37465512230202197
+    },
+    "ADAPT_GONG_raw": {
+      "raw_monopole_ratio": 0.0020512775125148567,
+      "total_unsigned_phot_flux": 66.27721774442477,
+      "polar_gt60_unsigned_flux": 1.1013212243675348,
+      "axial_dipole_g10_G": 0.22089443579073254,
+      "phi_euv": 1.7118203247577028,
+      "phi_pfss_25": 5.721027396600609,
+      "phi_pfss_avg6": 6.8866318405828295,
+      "ratio_euv_to_pfss25": 0.2992155440078566,
+      "ratio_euv_to_pfss_avg6": 0.24857148812137286
+    },
+    "ADAPT_GONG_unscaled": {
+      "raw_monopole_ratio": 0.0020512775125148567,
+      "total_unsigned_phot_flux": 36.82067652468042,
+      "polar_gt60_unsigned_flux": 0.6118451246486305,
+      "axial_dipole_g10_G": 0.12271913099485142,
+      "phi_euv": 0.9510112915320572,
+      "phi_pfss_25": 3.1783485536670057,
+      "phi_pfss_avg6": 3.825906578101573,
+      "ratio_euv_to_pfss25": 0.29921554400785655,
+      "ratio_euv_to_pfss_avg6": 0.2485714881213728
+    },
+    "ADAPT_12_ensemble_spread": {
+      "phi_euv_mean": 1.7118203247577028,
+      "phi_euv_std": 0.03314780739057073,
+      "phi_pfss25_mean": 5.721908995540226,
+      "phi_pfss25_std": 0.04549631759733354,
+      "ratio_mean": 0.2991900115774792,
+      "ratio_std": 0.006421250840328204
+    }
+  },
+  "2156": {
+    "MAS_HMI_polfil": {
+      "raw_monopole_ratio": 7.174176990639107e-05,
+      "total_unsigned_phot_flux": 32.08499603776172,
+      "polar_gt60_unsigned_flux": 0.5754913263319014,
+      "axial_dipole_g10_G": 0.9115464175968415,
+      "phi_euv": 1.429638274218473,
+      "phi_pfss_25": 4.081834220708536,
+      "phi_pfss_avg6": 5.056140486625027,
+      "ratio_euv_to_pfss25": 0.3502440807040695,
+      "ratio_euv_to_pfss_avg6": 0.2827528780104677
+    },
+    "HMI_LOS_Mr_720s": {
+      "raw_monopole_ratio": 0.0022556979232162214,
+      "total_unsigned_phot_flux": 59.12903203536048,
+      "polar_gt60_unsigned_flux": 4.057318625600643,
+      "axial_dipole_g10_G": 0.9669100199705659,
+      "phi_euv": 1.689199640030584,
+      "phi_pfss_25": 4.173430530070327,
+      "phi_pfss_avg6": 5.172022375108818,
+      "ratio_euv_to_pfss25": 0.4047508705031971,
+      "ratio_euv_to_pfss_avg6": 0.3266033124992124
+    },
+    "HMI_Vector_Br": {
+      "raw_monopole_ratio": 0.05283209362413426,
+      "total_unsigned_phot_flux": 60.126326827676,
+      "polar_gt60_unsigned_flux": 2.6486745242609784,
+      "axial_dipole_g10_G": 1.7789626817792097,
+      "phi_euv": 2.5178039441547124,
+      "phi_pfss_25": 5.31632417199335,
+      "phi_pfss_avg6": 6.504250530527506,
+      "ratio_euv_to_pfss25": 0.4735986487465576,
+      "ratio_euv_to_pfss_avg6": 0.3871013166447809
+    },
+    "ADAPT_GONG_raw": {
+      "raw_monopole_ratio": 0.00015618873533231427,
+      "total_unsigned_phot_flux": 76.25094277457202,
+      "polar_gt60_unsigned_flux": 1.2759144875306825,
+      "axial_dipole_g10_G": -0.36304671024980195,
+      "phi_euv": 2.3063290424208485,
+      "phi_pfss_25": 7.387829617008669,
+      "phi_pfss_avg6": 9.215965786771482,
+      "ratio_euv_to_pfss25": 0.31217951170815994,
+      "ratio_euv_to_pfss_avg6": 0.25025364631141894
+    },
+    "ADAPT_GONG_unscaled": {
+      "raw_monopole_ratio": 0.00015618873533231427,
+      "total_unsigned_phot_flux": 42.361634874762224,
+      "polar_gt60_unsigned_flux": 0.7088413819614903,
+      "axial_dipole_g10_G": -0.20169261680544542,
+      "phi_euv": 1.2812939124560268,
+      "phi_pfss_25": 4.104349787227038,
+      "phi_pfss_avg6": 5.119980992650825,
+      "ratio_euv_to_pfss25": 0.3121795117081599,
+      "ratio_euv_to_pfss_avg6": 0.2502536463114189
+    },
+    "ADAPT_12_ensemble_spread": {
+      "phi_euv_mean": 2.306329042420849,
+      "phi_euv_std": 0.038320964381865816,
+      "phi_pfss25_mean": 7.38919837810591,
+      "phi_pfss25_std": 0.07302889381507852,
+      "ratio_mean": 0.31213928068951485,
+      "ratio_std": 0.0054155608443619005
+    }
+  },
+  "2157": {
+    "MAS_HMI_polfil": {
+      "raw_monopole_ratio": 5.144874141302443e-05,
+      "total_unsigned_phot_flux": 33.36610207356956,
+      "polar_gt60_unsigned_flux": 0.49456865118762977,
+      "axial_dipole_g10_G": 1.185215152203126,
+      "phi_euv": 1.69693673198948,
+      "phi_pfss_25": 4.304731672726768,
+      "phi_pfss_avg6": 5.385883085870538,
+      "ratio_euv_to_pfss25": 0.3942026730122718,
+      "ratio_euv_to_pfss_avg6": 0.3150712157939831
+    },
+    "HMI_LOS_Mr_720s": {
+      "raw_monopole_ratio": 0.007203094314098402,
+      "total_unsigned_phot_flux": 60.27123132288555,
+      "polar_gt60_unsigned_flux": 4.202648475431758,
+      "axial_dipole_g10_G": 1.3149334579710392,
+      "phi_euv": 1.8418027458209747,
+      "phi_pfss_25": 4.452056793298785,
+      "phi_pfss_avg6": 5.581215779049302,
+      "ratio_euv_to_pfss25": 0.41369704640633687,
+      "ratio_euv_to_pfss_avg6": 0.33000027569883805
+    },
+    "HMI_Vector_Br": {
+      "raw_monopole_ratio": 0.03415970997479751,
+      "total_unsigned_phot_flux": 61.36537941977713,
+      "polar_gt60_unsigned_flux": 2.883862342585892,
+      "axial_dipole_g10_G": 1.9548114145088922,
+      "phi_euv": 2.7675879589112533,
+      "phi_pfss_25": 5.415462756439147,
+      "phi_pfss_avg6": 6.681407631016742,
+      "ratio_euv_to_pfss25": 0.511052902288084,
+      "ratio_euv_to_pfss_avg6": 0.4142222884386559
+    },
+    "ADAPT_GONG_raw": {
+      "raw_monopole_ratio": 0.0024079616212322303,
+      "total_unsigned_phot_flux": 65.98736383862006,
+      "polar_gt60_unsigned_flux": 1.1632376613706643,
+      "axial_dipole_g10_G": 0.743307799869866,
+      "phi_euv": 2.3362847806794367,
+      "phi_pfss_25": 8.082600732205846,
+      "phi_pfss_avg6": 9.902321380267095,
+      "ratio_euv_to_pfss25": 0.2890511183325314,
+      "ratio_euv_to_pfss_avg6": 0.23593303943205488
+    },
+    "ADAPT_GONG_unscaled": {
+      "raw_monopole_ratio": 0.0024079616212322303,
+      "total_unsigned_phot_flux": 36.65964657701114,
+      "polar_gt60_unsigned_flux": 0.6462431452059246,
+      "axial_dipole_g10_G": 0.41294877770548094,
+      "phi_euv": 1.297935989266354,
+      "phi_pfss_25": 4.490333740114359,
+      "phi_pfss_avg6": 5.501289655703943,
+      "ratio_euv_to_pfss25": 0.28905111833253144,
+      "ratio_euv_to_pfss_avg6": 0.2359330394320549
+    }
+  },
+  "2158": {
+    "MAS_HMI_polfil": {
+      "raw_monopole_ratio": 7.449870081263852e-05,
+      "total_unsigned_phot_flux": 31.842763092471873,
+      "polar_gt60_unsigned_flux": 0.7151253469328703,
+      "axial_dipole_g10_G": 1.2706324564883584,
+      "phi_euv": 1.7173024649732338,
+      "phi_pfss_25": 4.44905127793631,
+      "phi_pfss_avg6": 5.449621818242098,
+      "ratio_euv_to_pfss25": 0.38599295842906167,
+      "ratio_euv_to_pfss_avg6": 0.3151232364830758
+    },
+    "HMI_LOS_Mr_720s": {
+      "raw_monopole_ratio": 0.01714736612940641,
+      "total_unsigned_phot_flux": 60.96597822459577,
+      "polar_gt60_unsigned_flux": 4.194559955278787,
+      "axial_dipole_g10_G": 1.1828224297708365,
+      "phi_euv": 1.6220079143351986,
+      "phi_pfss_25": 4.337371166287479,
+      "phi_pfss_avg6": 5.363240514669401,
+      "ratio_euv_to_pfss25": 0.3739610589341232,
+      "ratio_euv_to_pfss_avg6": 0.30243057530213746
+    },
+    "HMI_Vector_Br": {
+      "raw_monopole_ratio": 0.0012629542887823595,
+      "total_unsigned_phot_flux": 61.65741197212241,
+      "polar_gt60_unsigned_flux": 2.879454953709452,
+      "axial_dipole_g10_G": 1.7268992051728977,
+      "phi_euv": 2.389093689454527,
+      "phi_pfss_25": 5.003047084607811,
+      "phi_pfss_avg6": 6.099044122653042,
+      "ratio_euv_to_pfss25": 0.47752772441513175,
+      "ratio_euv_to_pfss_avg6": 0.39171608557166626
+    },
+    "ADAPT_GONG_raw": {
+      "raw_monopole_ratio": 0.00010506064772265776,
+      "total_unsigned_phot_flux": 77.73622921714859,
+      "polar_gt60_unsigned_flux": 1.5657853224838187,
+      "axial_dipole_g10_G": 0.4997269228735496,
+      "phi_euv": 2.505429448499548,
+      "phi_pfss_25": 7.196812209424605,
+      "phi_pfss_avg6": 9.365068616742176,
+      "ratio_euv_to_pfss25": 0.3481304465911388,
+      "ratio_euv_to_pfss_avg6": 0.2675292142569598
+    },
+    "ADAPT_GONG_unscaled": {
+      "raw_monopole_ratio": 0.00010506064772265776,
+      "total_unsigned_phot_flux": 43.18679400952698,
+      "polar_gt60_unsigned_flux": 0.8698807347132327,
+      "axial_dipole_g10_G": 0.27762606826308295,
+      "phi_euv": 1.3919052491664157,
+      "phi_pfss_25": 3.9982290052358924,
+      "phi_pfss_avg6": 5.202815898190097,
+      "ratio_euv_to_pfss25": 0.34813044659113873,
+      "ratio_euv_to_pfss_avg6": 0.2675292142569599
+    }
+  }
+}
