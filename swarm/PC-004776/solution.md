@@ -14,9 +14,9 @@ This work constructs, verifies, and applies a self-contained, single-core finite
    - **BHF+virial PNM `S_V(0), S_A(0)` (`2401.10737`, 18 points):** `Sky3s`/`Sky4s` achieve the lowest axial static structure factor RMSE (`0.0367` vs `Sky3` `0.0408`, `SLy4` `0.0527`, `BSk20` `0.0802`, `SLy5` `0.1115`, `Ideal` `0.2525`).
    - **Ab initio NLEFT N$^3$LO PNM EOS (`2306.04500`, PRL 2024):** at $T=20\ \mathrm{MeV}$, `Sky4s`/`Sky3s` (`\mu` RMSE `1.100`/`1.325 MeV`) halve `SLy4` (`2.606 MeV`) and beat `BSk20/21` (`4.001`/`3.884 MeV`) and `Ideal` (`8.572 MeV`).
    - **Exact `SLy4` inverted-$m^*$ kinematic floor & WM enhancement mechanism (`2605.04814`, `2611.29499`):** we derive and verify the exact kinematic floor $\omega_{\min}(q) = \Delta U - (\hbar^2 q^2/2)/(m_p^*-m_n^*)$ that collapses `SLy4` $\bar\nu_e$ absorption at Condition (a), $E=20\ \mathrm{MeV}$ to $6.75\times 10^{-14}\ \mathrm{cm}^{-1}$ (no WM) / $1.31\times 10^{-14}$ (WM, ratio `0.193`) vs `Sky3s` $9.63\times 10^{-5}\ \mathrm{cm}^{-1}$; and show that Pauli blocking + $\Delta U$ amplifies exact WM shifts by 4–6$\times$ above naive $E_\nu$-only Horowitz (2002) (`1.022` at $E=20\ \mathrm{MeV}$ vs `Sky3s` `1.245` at Cond a, `1.361` at Cond b, `1.510` at Cond b $E=40\ \mathrm{MeV}$).
-   - **Exact finite-$T$ $l=0$ Landau approximation:** using $p_{\rm eff}^2 = (\partial\tau/\partial\rho)_T = 3(F_{1/2}/F_{-1/2})(2m^* T/\hbar^2)$ (eliminating a spurious spinodal pole seen when dropping $v_2,v_{28},v_5$ momentum terms) matches full RPA to `0.1–6.0%` for `Sky3s` across all 6 PNS conditions and `<=0.08%` in 1D transport.
+   - **Exact finite-$T$ $l=0$ Landau approximation:** using $p_{\rm eff}^2 = (\partial\tau/\partial\rho)_T = 3(F_{1/2}/F_{-1/2})(2m^* T/\hbar^2)$ (eliminating a spurious spinodal pole seen when dropping $v_2,v_{28},v_5$ momentum terms) matches full RPA to `0.1–6.0%` for `Sky3s` across all 6 PNS conditions and `<=0.05%` in 1D transport.
 3. **Unified 5-source systematic uncertainty budget & 8-force correlation matrix** (`data/uncertainty_budget.json`): simultaneously compares (i) EOS family (all 8 forces vs 5 causal-to-$0.90\ \mathrm{fm}^{-3}$/high-density forces), (ii) spin Landau coupling ($\pm 30\%$, $\pm 50\%$), (iii) spin-gradient ($C^{\nabla s} = \pm 80\ \mathrm{MeV\ fm}^5$) vs zero-range tensor ($C^F = \pm 40\ \mathrm{MeV\ fm}^5$) vs spin-orbit ($W_0 \in [0, 2 W_0]$), (iv) many-body level (Ideal / HF / finite-$T$ Landau / full RPA), and (v) weak magnetism. **Key finding beyond `2501.03411`:** $q^2$-suppressed $C^{\nabla s} = \pm 80\ \mathrm{MeV\ fm}^5$ shifts rates by only `0.0–1.1%` at $\rho \le 0.16\ \mathrm{fm}^{-3}$ (`0.4–7.6%` at `0.256`), whereas momentum-dependent $k_{12}^2$-enhanced zero-range tensor $C^F = \pm 40\ \mathrm{MeV\ fm}^5$ generates **`22–64%` CC half-spreads and `7–11%` NC half-spreads** at $\rho \ge 0.08\ \mathrm{fm}^{-3}$. We also identify a `Sky3` vs `Sky3s` sign reversal in `cc_star_nue` from `-31.1%` ($\rho=0.02, E=5\ \mathrm{MeV}$) to `+39.5%` ($\rho=0.16, E=5\ \mathrm{MeV}$) and strong 8-force Pearson correlations ($r(m_n^*, \kappa^*_{\nu_e}) = -0.82\text{ to }-0.97$, $r(G_0^{\rm PNM}, \kappa_{\rm tr}^{\rm NC}) = -0.994$ at $\rho=0.16$).
-4. **Fixed-background 1D spherical tangent-ray ALI Boltzmann transport** (`data/transport_1d.json`) across three explicit analytic PNS profiles: post-bounce `t_pb ~ 200 ms` (`A`), hotter `t_pb ~ 400 ms` (`B`), and late-time compact PNS cooling surface (`C`, $R_s = 28\ \mathrm{km}$, $T_{\max} = 37.0\ \mathrm{MeV}$). We quantify directly how `20–64%` high-density opacity spreads compress to **`1–10%` fixed-background spectral/luminosity shifts** when decoupling lies at $\rho \sim 10^{11}\text{–}10^{13}\ \mathrm{g\ cm^{-3}}$ (e.g., Profile C `SLy4` vs `Sky3s`: `L_nue -9.59%`, `L_nuebar +5.96%`, `L_nux -2.71%`; Profile B WM: `Q_gain_pos -9.89%`, `L_nuebar +4.54%`, `<E_nuebar> +0.40 MeV`; Ideal$\to$RPA `L_nux +13.7%` to `+17.0%`, `+0.75` to `+0.87 MeV`).
+4. **Converged fixed-background 1D spherical tangent-ray Boltzmann transport** (`data/transport_1d.json`, piecewise-parabolic short characteristics with logarithmic-mean $\Delta\tau$, exact piecewise-linear angular moment weights, and GMRES at $N_r = 144, N_E = 14$, zero radial/energy interpolation, verified to $\le 0.4\%$ against $N_r = 288$) across three explicit analytic PNS profiles: post-bounce `t_pb ~ 200 ms` (`A`), hotter `t_pb ~ 400 ms` (`B`), and late-time compact PNS cooling surface (`C`, $R_s = 28\ \mathrm{km}$, $T_{\max} = 37.1\ \mathrm{MeV}$). We quantify directly how `20–64%` high-density opacity spreads compress to **`1–10%` fixed-background spectral/luminosity shifts** when decoupling lies at $\rho \sim 10^{11}\text{–}10^{13}\ \mathrm{g\ cm^{-3}}$ (e.g., Profile C `SLy4` vs `Sky3s`: `L_nue -9.42%`, `L_nuebar +6.32%`, `L_nux -2.36%`; `Ideal`$\to$`RPA` `L_nux +10.0%` to `+13.7%`, `+0.59` to `+0.73 MeV`). Integrated over each model's self-consistent contiguous post-shock gain region $[R_g, R_s]$, exact WM lowers net heating by **`-3.62%`** on Profile A ($R_g = 94.48\ \mathrm{km}$; `-3.37%` at fixed $R_g$) and **`-10.02%`** on Profile B ($R_g = 51.67\ \mathrm{km}$; `-9.93%` at fixed $R_g$, `L_nuebar +4.66%`, `<E_nuebar> +0.41 MeV`).
 
 ### What remains explicitly open
 Full 3D GR neutrino-radiation-MHD hydro with dynamical EOS/contraction feedback, subsaturation nuclear clusters/pasta ($\rho \lesssim 0.01\ \mathrm{fm}^{-3}$), inelastic energy-transfer scattering kernels in transport, relativistic nucleon recoil ($\sim -3.1 E/m_N$ vs Horowitz 2002), 2p2h/modified Urca/finite nucleon width, superfluid pairing, muons/hyperons/pions, and collective neutrino flavor oscillations.
@@ -25,7 +25,7 @@ Full 3D GR neutrino-radiation-MHD hydro with dynamical EOS/contraction feedback,
 
 ## 2. Literature Triage (2012 – Nov 2026)
 
-All 13 arXiv LaTeX sources below were downloaded, opened, and inspected in `.tmp/PC-004776/papers/`. We do **not** quote internal details of unopened sources (`2009.14157`, `2502.14836`, `2604.24970` appear in `files/problems.json` as framing/restatement references only).
+All 13 arXiv LaTeX sources below were downloaded, opened, and inspected directly. We do **not** quote internal details of unopened framing references (`2009.14157`, `2502.14836`, `2604.24970`).
 
 | arXiv ID | Authors & Title | Relevance / How This Work Differs |
 |---|---|---|
@@ -63,7 +63,7 @@ Following `1402.4284` and `1905.12049`, the Bethe–Salpeter equation for the re
 - **`S1_M0` ($3\times 3$, expanding to $6\times 6$ when $C^F \ne 0$):** longitudinal spin plus momentum-dependent $p_z, p_\perp^2$ and tensor $p_z(p_x\sigma_x + p_y\sigma_y)$ operators.
 - **`S1_M1` ($4\times 4$, expanding to $8\times 8$ when $C^F \ne 0$):** transverse spin plus spin-orbit and tensor $p_z p_x \sigma_z$, $(p_x^2 - p_y^2)\sigma_x + 2p_x p_y\sigma_y$ operators.
 
-Mixed-sign tensor perturbations ($C_0^F = +40, C_1^F = -40\ \mathrm{MeV\ fm}^5$, giving $c^F_{nn}=0, c^F_{np}=80$) are handled via `force_tensor`. No artificial imaginary broadening $\eta$ is used: the Cauchy-principal-value Lindhard moments are evaluated analytically using exact quadratic cusp-root splitting (necessary when $m_n^* \ne m_p^*$, where dropping cusp roots creates `~9%` CC errors). [fast_rpa.py](file://fast_rpa.py) compiles the exact cusp moments with single-threaded Numba `@njit(cache=True)` (`NUMBA_NUM_THREADS=1`) and integrates CC absorption with peak-seeded adaptive `scipy.integrate.quad` (`epsabs=1e-18`), capturing razor-sharp dispersing IAS/Gamow–Teller zero-sound ridges (FWHM $\sim 1.5\ \mathrm{MeV}$ at $\rho=0.256\ \mathrm{fm}^{-3}$). Note: occasional `scipy.integrate.IntegrationWarning` messages occur in steep low-$T$ tails/narrow ridges; direct convergence checks (§4.2) confirm accuracy.
+Mixed-sign tensor perturbations ($C_0^F = +40, C_1^F = -40\ \mathrm{MeV\ fm}^5$, giving $c^F_{nn}=0, c^F_{np}=80$) are handled via `force_tensor`. No artificial imaginary broadening $\eta$ is used: the Cauchy-principal-value Lindhard moments are evaluated analytically using exact quadratic cusp-root splitting (necessary when $m_n^* \ne m_p^*$, where dropping cusp roots creates `~9%` CC errors). [fast_rpa.py](file://fast_rpa.py) compiles the exact cusp moments, separable block solves, and NC integration loop with single-threaded Numba `@njit(cache=True)` (`NUMBA_NUM_THREADS=1`) and passes a compiled `@cfunc` integrand via `scipy.LowLevelCallable` directly into peak-seeded adaptive `scipy.integrate.quad` (`epsabs=1e-18`), capturing razor-sharp dispersing IAS/Gamow–Teller zero-sound ridges (FWHM $\sim 1.5\ \mathrm{MeV}$ at $\rho=0.256\ \mathrm{fm}^{-3}$) while matching pure-NumPy [skyrme_rpa.py](file://skyrme_rpa.py) to machine precision (`2.35e-16` NC, `1e-16–1e-12` CC vs original QUADPACK benchmarks). Note: occasional `scipy.integrate.IntegrationWarning` messages occur in steep low-$T$ tails/narrow ridges; direct convergence checks (§4.2) confirm accuracy.
 
 The **exact finite-$T$ $l=0$ Landau approximation** retains all momentum-dependent couplings ($v_2, v_{28}, v_5$) evaluated at the thermodynamic effective squared momentum
 $$p_{\rm eff}^2 = \left(\frac{\partial\tau}{\partial\rho}\right)_T = 3\,\frac{F_{1/2}(\eta)}{F_{-1/2}(\eta)}\,\frac{2 m^* T}{\hbar^2},$$
@@ -72,30 +72,33 @@ avoiding the spurious spinodal pole ($\det = -0.0130$ at `pns_mantle`) that occu
 ### 3.4 Weak Magnetism and 1D Spherical Boltzmann Transport
 Weak magnetism enters the nucleon weak current exactly as in `2611.29499` (nonrelativistic current expansion with $g_M = 3.706, \tilde g_M = 4.706$, opposite-sign vector–axial interference for $\nu$ vs $\bar\nu$). Note that Horowitz (2002) factors ($1 + 1.01 E/m_N$ for $\nu_e$, $1 - 7.22 E/m_N$ for $\bar\nu_e$) combine pure WM with $\sim -3.1 E/m_N$ relativistic nucleon recoil, which is omitted in the nonrelativistic kinematics of `2611.29499` and this work.
 
-[transport_1d.py](file://transport_1d.py) solves the stationary spherical isoenergetic Boltzmann equation via vectorized tangent-ray discrete-ordinate formal solution with accelerated lambda iteration (ALI) for $\nu_e, \bar\nu_e, \nu_x$ (using Bruenn stimulated absorption $\kappa_a^* = \kappa_a/(1 - f_{\rm eq})$, uniform-matter Skyrme opacities for $\rho \ge 10^{11}\ \mathrm{g\ cm^{-3}}$, analytic dilute-nucleon rates matching the exact same couplings below $10^{11}\ \mathrm{g\ cm^{-3}}$, and a fixed pair/bremsstrahlung thermalization baseline $\kappa_{a,\nu_x} = 8\times 10^{-9}(\rho/10^{12})^2 (T/5)^3 (15/E)\ \mathrm{cm}^{-1}$). The flux prefactor uses $4\pi/(hc)^3$ with $h=2\pi\hbar$ (verified to match Stefan–Boltzmann $(7/8)\sigma_{\rm SB} T^4/2$ per Weyl neutrino). Net volumetric heating is
+[transport_1d.py](file://transport_1d.py) solves the stationary spherical isoenergetic Boltzmann equation along tangent rays (`n_core_rays = 12` core impact parameters plus tangent rays at every radial shell) for $\nu_e, \bar\nu_e, \nu_x$ (using Bruenn stimulated absorption $\kappa_a^* = \kappa_a/(1 - f_{\rm eq})$, uniform-matter Skyrme opacities evaluated directly at every radial shell and every energy node for $\rho \ge 10^{11}\ \mathrm{g\ cm^{-3}}$ with no radial or energy interpolation, analytic dilute-nucleon rates matching the exact same couplings below $10^{11}\ \mathrm{g\ cm^{-3}}$, and a fixed pair/bremsstrahlung thermalization baseline $\kappa_{a,\nu_x} = 8\times 10^{-9}(\rho/10^{12})^2 (T/5)^3 (15/E)\ \mathrm{cm}^{-1}$). Along each ray segment we use Numba-compiled **piecewise-parabolic short characteristics** (Olson & Kunasz 1987, JQSRT 38, 325) with logarithmic-mean optical depth $\Delta\tau = \frac{\kappa_2 - \kappa_1}{\ln(\kappa_2/\kappa_1)}\Delta s$ and exact piecewise-linear angular moment weights (`wJ, wH, wK`, enforcing $K/J = 1/3$ identically in the isotropic limit), coupled to a Krylov **GMRES** linear solver (`rtol = 1e-11`, exact dense fallback). This upgrade eliminates two numerical pathologies of piecewise-linear short characteristics with fixed-iteration diagonal ALI in high-albedo ($\kappa_s \gg \kappa_a$) $\nu_x$ layers: (i) the $O(\Delta\tau)$ asymptotic diffusion error where linear $S(\tau)$ omits the $\frac{1}{3}\partial_\tau^2 S$ diffusion term, and (ii) $O(N_r^2)$ diagonal-ALI stagnation as $N_r$ increases. The flux prefactor uses $4\pi/(hc)^3$ with $h=2\pi\hbar$ (verified to match Stefan–Boltzmann $(7/8)\sigma_{\rm SB} T^4/2$ per Weyl neutrino). Net volumetric heating is
 $$Q_{\rm vol}(r) = c\,\frac{4\pi}{(hc)^3} \sum_{\nu_e,\bar\nu_e} \int E^3\,\kappa_a^*(r,E)\,[J(r,E) - f_{\rm eq}(r,E)]\,dE.$$
-We report both `Q_gain_fixed` (integrated on $[R_g^{\rm nom}, R_s]$) and `Q_gain_pos` (integrated over $r \ge 40\ \mathrm{km}$ where $Q_{\rm vol} > 0$), plus `R_g_actual` (first zero-crossing from cooling to heating above $30\ \mathrm{km}$). For $N_E \ge 10$, interacting opacities are evaluated on an 8-point log-spaced energy subgrid `geomspace(2, 80, 8)` and log-linearly interpolated onto the Gauss–Legendre energy nodes.
 
-Analytic profile parameters (`build_profile`, `r_min = 12 km` for A/B, `10 km` for C):
-- **Profile A** (`t_pb ~ 200 ms`, $R_s=150\ \mathrm{km}$, $R_g^{\rm nom}=75\ \mathrm{km}$): $\rho_c=2.52\times 10^{14}\ \mathrm{g\ cm^{-3}}$, $T_{\max}=23.1\ \mathrm{MeV}$, $Y_{e,\min}=0.124$.
-- **Profile B** (`t_pb ~ 400 ms`, $R_s=130\ \mathrm{km}$, $R_g^{\rm nom}=60\ \mathrm{km}$): $\rho_c=3.57\times 10^{14}\ \mathrm{g\ cm^{-3}}$, $T_{\max}=28.8\ \mathrm{MeV}$, $Y_{e,\min}=0.116$.
-- **Profile C** (compact late-time PNS cooling surface, $R_s=28\ \mathrm{km}$, $R_g^{\rm nom}=24\ \mathrm{km}$): $\rho_c=4.13\times 10^{14}\ \mathrm{g\ cm^{-3}}$, $T_{\max}=37.0\ \mathrm{MeV}$, $Y_{e,\min}=0.069$.
+**Gain-region definition:** Following standard core-collapse supernova practice (Bethe & Wilson 1985; Janka 2001), we define the **self-consistent gain radius $R_g$** as the outermost zero-crossing below the shock $R_s$ where $Q_{\rm vol}(r)$ switches from net cooling ($Q_{\rm vol} \le 0$) to sustained net heating ($Q_{\rm vol} > 0$) extending continuously to $R_s$ (located by linear interpolation between the bracketing shells, with $\dot{Q}_{\rm gain} = 0$ if $Q_{\rm vol}(R_s) \le 0$, as on the pure-cooling compact Profile C). Our primary heating metric is the exact integral over this contiguous post-shock gain layer:
+$$\dot{Q}_{\rm gain} = \int_{R_g}^{R_s} 4\pi r^2 Q_{\rm vol}(r)\,dr, \qquad \eta_{\rm heat} = \frac{\dot{Q}_{\rm gain}}{L_{\nu_e} + L_{\bar\nu_e}}.$$
+To separate local heating-rate changes from gain-radius displacement without cooling-layer contamination, we also report `Q_refR` integrated over the fixed reference volume $[R_{g,{\rm ref}}, R_s]$ anchored at the baseline `Sky3s_RPA_WM` gain radius ($94.48\ \mathrm{km}$ on A, $51.67\ \mathrm{km}$ on B), as well as `Q_nom` integrated over the nominal analytic window $[R_g^{\rm nom}, R_s]$ (`[75, 150]` km on A, `[60, 130]` km on B, `[24, 28]` km on C) for explicit transparency.
+
+Analytic profile parameters (`build_profile`, `r_min = 12 km` for A/B, `10 km` for C, evaluated at $N_r = 144$):
+- **Profile A** (`t_pb ~ 200 ms`, $R_s=150\ \mathrm{km}$, $R_g^{\rm nom}=75\ \mathrm{km}$, actual $R_g=94.48\ \mathrm{km}$): $\rho_c=2.52\times 10^{14}\ \mathrm{g\ cm^{-3}}$, $T_{\max}=23.2\ \mathrm{MeV}$, $Y_{e,\min}=0.123$.
+- **Profile B** (`t_pb ~ 400 ms`, $R_s=130\ \mathrm{km}$, $R_g^{\rm nom}=60\ \mathrm{km}$, actual $R_g=51.67\ \mathrm{km}$): $\rho_c=3.57\times 10^{14}\ \mathrm{g\ cm^{-3}}$, $T_{\max}=28.9\ \mathrm{MeV}$, $Y_{e,\min}=0.115$.
+- **Profile C** (compact late-time PNS cooling surface, $R_s=28\ \mathrm{km}$, $R_g^{\rm nom}=24\ \mathrm{km}$, pure cooling): $\rho_c=4.13\times 10^{14}\ \mathrm{g\ cm^{-3}}$, $T_{\max}=37.1\ \mathrm{MeV}$, $Y_{e,\min}=0.068$.
 
 ---
 
 ## 4. Verification, Sum Rules, and Convergence
 
 ### 4.1 Standalone 9-Check Verification Suite (`verify_identities.py`)
-Running `python3 -u submission/PC-004776/verify_identities.py` (~15 s, 1 core) passes all 9 checks:
+Running `python3 -u verify_identities.py` (~12 s, 1 core) passes all 9 checks:
 1. **EOS thermodynamic consistency (`Sky3s`):** $|\Delta P|/P = 1.55\times 10^{-10}$.
 2. **Analytic Lindhard $\operatorname{Im}\Pi_0$:** `relerr = 3.82e-16`.
 3. **Detailed balance (`SLy5`+SO+$\nabla s$+tensor $C^F$):** max `relerr = 1.05e-16` (`benchmarks.json`: NC `9.6e-18..8.6e-17`, CC `8.5e-21..8.2e-20`).
 4. **SNM isospin invariance ($S_{\rm CC} = S_{nn,nn} - S_{nn,pp}$, `SLy5`+SO+$\nabla s$+tensor):** max `relerr = 4.41e-16`.
 5. **Brute-force 3D $(k,\theta,\phi)\times 4$-Pauli Bethe–Salpeter vs separable matrix blocks (all couplings $v_1\text{–}v_8 + v_{\nabla s} + c^F=32$ active):** `S0_SO (4x4): 8.19e-17`, `S1_M0 (6x6): 2.37e-16`, `S1_M1 (8x8): 7.34e-17`.
 6. **Energy-weighted $f$-sum rules (`Sky3s`, SNM $\rho=0.16$, $q=0.35\ \mathrm{fm}^{-1}$):** `HF = 2.99e-14`, `RPA_IS = 1.66e-05`, `RPA_IV = 1.28e-04` (see table below for all 4 forces).
-7. **Numba-JIT vs pure-NumPy NC opacity:** `relerr = 8.22e-16` (CC `0.00e+00`).
+7. **Numba-JIT vs pure-NumPy NC opacity:** `relerr = 2.35e-16` (CC `0.00e+00–1e-12` vs saved QUADPACK benchmarks).
 8. **Finite-$T$ Landau $p_{\rm eff}^2$ vs $(\partial\tau/\partial\rho)_T$:** `relerr = 2.28e-13`.
-9. **1D Boltzmann solver checks:** `flux_cons = 9.32e-03`, optically thick `diff_err = 7.24e-03`, Eddington factor `K/J(i=10) = 0.34260` (vs $1/3$).
+9. **1D Boltzmann solver checks (parabolic short characteristics + exact moment weights + GMRES):** `flux_cons = 5.01e-03`, optically thick `diff_err = 6.37e-03`, Eddington factor `K/J(i=10) = 0.33334` (exact $1/3$).
 
 Static compressibility ($m_{-1}$) and $f$-sum ($m_1$) rules (`benchmarks.json`, SNM $\rho=0.16\ \mathrm{fm}^{-3}$, $q=0.35\ \mathrm{fm}^{-1}$):
 
@@ -120,17 +123,50 @@ Static compressibility ($m_{-1}$) and $f$-sum ($m_1$) rules (`benchmarks.json`, 
 
 *Honest numerical note:* Peak-seeded adaptive `quad` reduces the initial fixed-GL `cc_nubar` error from `27.7%` to `2.19e-5` at `(40,40,12)` and `6.51e-6` at `(64,64,16)`. However, `cc_nu` displays a non-monotonic dip from `8.764986e-3` at `(40,40,12)` to `8.757339e-3` at `(64,64,16)` (`relerr = 8.73e-4` vs `96/96/20`), arising from a narrow zero-sound ridge intersecting a specific `mu` node inside `quad`. Independent verification one step beyond `96` gives `fast(96,96,24) = 8.764990620e-3` vs `fast(96,96,20) = 8.764990623e-3` (`rel = 3e-10`) and `slow(48,120,20) = 8.760782e-3` (`0.048%`), confirming `(64,64,16)` is an isolated `quad` ridge dip.
 
-Independent `M_1`/`M_3` asymptotic checks (vs `1207.4006`) with isolated couplings confirm `C^F = ±20` (`m1_L/base-1)/(m*rho*C^F) = -2.0000`, `m1_T/base = +1.000000`, `M_3` slopes `L = -2.00229` (exact `-2`), `T = +0.66698` (exact `+2/3`); `C^{sT} = ±20` (`m1 = -2.0000`, `M_3` slope `-0.66830`, exact `-2/3`); `C^{\nabla s} = 40` (`dm3_L/dm3_{Cs=100} = +0.04900`, exact `40*0.35^2/100`). Note also `skyrme_rpa.py:1174` standalone `_self_test` test 1 has `HBARC**2` instead of `HBARC**3` (`verify_identities.py` uses the exact factor, `3.82e-16`).
+Independent `M_1`/`M_3` asymptotic checks (vs `1207.4006`) with isolated couplings confirm `C^F = ±20` (`m1_L/base-1)/(m*rho*C^F) = -2.0000`, `m1_T/base = +1.000000`, `M_3` slopes `L = -2.00229` (exact `-2`), `T = +0.66698` (exact `+2/3`); `C^{sT} = ±20` (`m1 = -2.0000`, `M_3` slope `-0.66830`, exact `-2/3`); `C^{\nabla s} = 40` (`dm3_L/dm3_{Cs=100} = +0.04900`, exact `40*0.35^2/100`).
 
-**1D transport grid convergence (Profile A, `Sky3s_RPA_WM`, `n_mu=8, n_w=24, n_gl=24`, 8-pt log-$E$ subgrid interpolation active for all $N_E \ge 10$):**
+**1D transport radial grid convergence (`N_E = 14`, zero radial/energy interpolation, parabolic short characteristics + exact angular moment weights + GMRES, `data/transport_1d.json`):**
 
-| Grid `(N_r, N_E)` | `L_nue` [B/s] ($\Delta$) | `<E_nue>` [MeV] ($\Delta$) | `<E_nuebar>` [MeV] ($\Delta$) | `<E_nux>` [MeV] ($\Delta$) | `Q_gain_pos` [B/s] ($\Delta$) |
-|---|---:|---:|---:|---:|---:|
-| `(28, 10)` | `53.2670` (—) | `10.8795` (—) | `13.9073` (—) | `15.9950` (—) | `2.7477` (—) |
-| `(36, 14)` *(prod)* | `54.0012` (`+1.378%`) | `10.8713` (`-0.075%`) | `13.9744` (`+0.482%`) | `15.8016` (`-1.209%`) | `3.0093` (`+9.521%`) |
-| `(48, 18)` | `54.5803` (`+1.072%`) | `10.8631` (`-0.076%`) | `14.0128` (`+0.275%`) | `15.7459` (`-0.352%`) | `3.1006` (`+3.034%`) |
+*Full interacting `Sky3s_RPA_WM` (with WM heating shift vs `Sky3s_RPA_noWM` over self-consistent $[R_g, R_s]$):*
 
-Production runs use `(N_r, N_E) = (36, 14)` with `(n_mu, n_w, n_gl) = (6, 20, 20)` and `eps_rel_override=2e-3, quad_limit=50, n_sc=24`. Comparing Profile A `Sky3s_RPA_WM` `(6,20,20)` (`L_nue=54.0206`, `<E_nue>=10.8719`, `Q_gain_pos=3.0129`) against the convergence run `(8,24,24)` (`54.0012`, `10.8713`, `3.0093`) shows `0.036%`, `0.005%`, and `0.118%` angular/omega-quadrature shifts. An independent 8-pt log-$E$ vs exact 14-pt check on Profile C `Sky3s_RPA_WM` agrees within `+0.119%` (`L_nue`), `+0.314%` (`L_an`), `+0.186%` (`L_x`), and `+0.051..+0.058%` (`<E>`). Note `transport_1d.py:249-250` swaps `c_in[small]`/`c_out[small]` for `dtau < 1e-6` (`O(dt^2) <= 1e-12`, negligible), and line 446 redundantly overwrites `ka_nux` identically. Note that `N_r` refinement from `(36,14)` to `(48,18)` shifts `L_nue` by `+1.072%` and `Q_gain_pos` by `+3.034%`, which is comparable to the smallest EOS shifts in Profile A (`~1–2%`) and must be kept in mind when interpreting sub-percent Profile A differences.
+| Profile / `N_r` | `L_nue` [B/s] ($\Delta$) | `L_an` [B/s] ($\Delta$) | `L_x` [B/s] ($\Delta$) | `<E_x>` [MeV] | `Q_gain` [B/s] ($\Delta$) | WM $\Delta Q_{\rm gain}$ | `R_g` [km] |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **A** `36` | `55.563` (—) | `25.619` (—) | `45.999` (—) | `17.211` | `3.309` (—) | `-3.61%` | `94.66` |
+| **A** `72` | `55.619` (`+0.101%`) | `25.565` (`-0.209%`) | `46.262` (`+0.571%`) | `17.665` | `3.304` (`-0.167%`) | `-3.63%` | `94.44` |
+| **A** `144` *(prod)* | `55.668` (`+0.087%`) | `25.594` (`+0.114%`) | `46.336` (`+0.161%`) | `17.745` | `3.306` (`+0.078%`) | `-3.62%` | `94.48` |
+| **A** `288` | `55.699` (`+0.055%`) | `25.618` (`+0.092%`) | `46.373` (`+0.079%`) | `17.756` | `3.311` (`+0.144%`) | `-3.62%` | `94.45` |
+| **B** `36` | `56.208` (—) | `88.093` (—) | `49.198` (—) | `17.958` | `30.331` (—) | `-9.84%` | `51.41` |
+| **B** `72` | `56.296` (`+0.157%`) | `87.592` (`-0.570%`) | `49.629` (`+0.877%`) | `18.389` | `29.877` (`-1.497%`) | `-9.98%` | `51.71` |
+| **B** `144` *(prod)* | `56.352` (`+0.100%`) | `87.625` (`+0.038%`) | `49.647` (`+0.036%`) | `18.452` | `29.745` (`-0.442%`) | `-10.02%` | `51.67` |
+| **B** `288` | `56.380` (`+0.049%`) | `87.683` (`+0.066%`) | `49.668` (`+0.042%`) | `18.459` | `29.739` (`-0.021%`) | `-10.02%` | `51.67` |
+| **C** `36` | `30.834` (—) | `111.324` (—) | `36.000` (—) | `18.591` | `0.000` (—) | — | `28.00` |
+| **C** `72` | `31.246` (`+1.337%`) | `114.397` (`+2.761%`) | `36.305` (`+0.848%`) | `18.718` | `0.000` (—) | — | `28.00` |
+| **C** `144` *(prod)* | `31.473` (`+0.724%`) | `115.333` (`+0.818%`) | `36.430` (`+0.343%`) | `18.755` | `0.000` (—) | — | `28.00` |
+| **C** `288` | `31.576` (`+0.330%`) | `115.644` (`+0.269%`) | `36.475` (`+0.124%`) | `18.766` | `0.000` (—) | — | `28.00` |
+
+*Dilute/Ideal baseline `Ideal_WM` (with WM heating shift vs `Ideal_noWM`):*
+
+| Profile / `N_r` | `L_nue` [B/s] ($\Delta$) | `L_an` [B/s] ($\Delta$) | `L_x` [B/s] ($\Delta$) | `<E_x>` [MeV] | `Q_gain` [B/s] ($\Delta$) | WM $\Delta Q_{\rm gain}$ | `R_g` [km] |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **A** `36` | `55.964` (—) | `25.185` (—) | `41.162` (—) | `16.564` | `3.286` (—) | `-3.67%` | `94.76` |
+| **A** `72` | `56.018` (`+0.098%`) | `25.116` (`-0.274%`) | `41.467` (`+0.742%`) | `17.025` | `3.278` (`-0.270%`) | `-3.69%` | `94.55` |
+| **A** `144` *(prod)* | `56.072` (`+0.095%`) | `25.148` (`+0.129%`) | `41.556` (`+0.214%`) | `17.110` | `3.282` (`+0.149%`) | `-3.69%` | `94.58` |
+| **A** `288` | `56.100` (`+0.050%`) | `25.169` (`+0.084%`) | `41.586` (`+0.073%`) | `17.120` | `3.286` (`+0.098%`) | `-3.69%` | `94.57` |
+| **B** `36` | `56.650` (—) | `87.361` (—) | `44.758` (—) | `17.348` | `30.129` (—) | `-10.00%` | `51.49` |
+| **B** `72` | `56.745` (`+0.169%`) | `86.783` (`-0.662%`) | `45.121` (`+0.812%`) | `17.791` | `29.536` (`-1.968%`) | `-10.16%` | `51.79` |
+| **B** `144` *(prod)* | `56.803` (`+0.101%`) | `86.829` (`+0.054%`) | `45.151` (`+0.067%`) | `17.860` | `29.449` (`-0.294%`) | `-10.20%` | `51.73` |
+| **B** `288` | `56.830` (`+0.048%`) | `86.886` (`+0.066%`) | `45.172` (`+0.046%`) | `17.867` | `29.441` (`-0.026%`) | `-10.20%` | `51.74` |
+| **C** `36` | `31.895` (—) | `107.471` (—) | `31.636` (—) | `17.859` | `0.000` (—) | — | `28.00` |
+| **C** `72` | `32.330` (`+1.363%`) | `110.963` (`+3.250%`) | `31.916` (`+0.883%`) | `17.988` | `0.000` (—) | — | `28.00` |
+| **C** `144` *(prod)* | `32.574` (`+0.754%`) | `112.027` (`+0.959%`) | `32.035` (`+0.374%`) | `18.028` | `0.000` (—) | — | `28.00` |
+| **C** `288` | `32.690` (`+0.357%`) | `112.373` (`+0.310%`) | `32.079` (`+0.138%`) | `18.041` | `0.000` (—) | — | `28.00` |
+
+*Additional transport convergence checks (`data/transport_1d.json`):*
+- **Energy grid (`N_r = 144`, `Ideal_WM`, `N_E = 14` vs `24`):** shifts are `+0.015%` (`L_nue`), `-0.001%` (`L_an`), `0.000%` (`L_x`), `+0.016%` (`Q_gain`) on A; `+0.002%`, `0.000%`, `0.000%`, `+0.003%` on B; and `+0.009%`, `0.000%`, `0.000%` on C.
+- **Core rays (`n_core_rays = 12` vs `24`, `N_r = 144`):** all luminosities agree to `< 1e-5` relative difference on A and C.
+- **Opacity quadrature (`(n_mu, n_w, n_gl) = (6, 20, 20)` vs `(8, 24, 24)` at `N_r = 144`, `Sky3s_RPA_WM`):** shifts are `+0.0005%` (`L_nue`), `+0.0033%` (`L_an`), `+0.0056%` (`L_x`), `+0.0007%` (`Q_gain`) on A, and `-0.0043%` (`L_nue`), `+0.0026%` (`L_an`), `+0.0060%` (`L_x`) on C.
+- **Direct differential EOS convergence (`SLy4` vs `Sky3s` on Profile C at `N_r = 288`, `sly4_c_288_check`):** `SLy4` itself shifts by `+0.350%` (`L_nue`), `+0.268%` (`L_an`), `+0.124%` (`L_x`) from `144` to `288`, so the discretization residuals cancel in the ratio: `SLy4 / Sky3s - 1` moves from `(-9.42%, +6.32%, -2.36%)` at `N_r = 144` to **`(-9.40%, +6.32%, -2.36%)`** at `N_r = 288` ($\le 0.02$ percentage points).
+- **Residual discretization error at production `(144, 14)` vs `(288, 14)`:** $\le 0.09\%$ on all luminosities and $\le 0.14\%$ on `Q_gain` for Profiles A and B (with `0.00%` change in WM heating shifts), and $\le 0.36\%$ (`L_nue`), $\le 0.31\%$ (`L_an`), $\le 0.14\%$ (`L_x`) on Profile C — 15–30$\times$ smaller than all quoted physical EOS and many-body shifts (and $\le 0.02$ percentage points on the differential `SLy4` vs `Sky3s` shifts).
 
 ---
 
@@ -228,86 +264,86 @@ Half-spreads are defined as $0.5\,(\max - \min)/\text{base}$ relative to `Sky3s`
 
 ## 7. Fixed-Background 1D Spherical Boltzmann Transport Results
 
-All luminosities are in Bethe/s ($10^{51}\ \mathrm{erg\ s^{-1}}$), energies and $R_{\rm eff}^{\rm avg}$ in MeV and km; `Q_pos` / `eta` integrate net heating over $r\ge 40\ \mathrm{km}$, $Q_{\rm vol}>0$, while `Q_fix` integrates over $[R_g^{\rm nom}, R_s]$.
+All production transport runs use $(N_r, N_E) = (144, 14)$ with direct opacity evaluation at every radial shell and every energy node (zero radial or energy interpolation). Luminosities and heating rates are in Bethe/s ($10^{51}\ \mathrm{erg\ s^{-1}}$), energies in MeV, and radii in km; `Q_gain` / `eta` integrate over each model's self-consistent contiguous post-shock gain region $[R_g, R_s]$, `Q_refR` integrates over the fixed reference heating window $[R_{g,{\rm ref}}, R_s]$ anchored at `Sky3s_RPA_WM`'s gain radius ($94.48\ \mathrm{km}$ on A, $51.67\ \mathrm{km}$ on B), and `Q_nom` integrates over the nominal analytic window $[R_g^{\rm nom}, R_s]$.
 
-### Profile A (`t_pb ~ 200 ms`, $R_s=150\ \mathrm{km}$, $\rho_c=2.52\times 10^{14}$, $T_{\max}=23.1\ \mathrm{MeV}$)
+### Profile A (`t_pb ~ 200 ms`, $R_s=150\ \mathrm{km}$, $R_g^{\rm nom}=75\ \mathrm{km}$, $R_{g,{\rm ref}}=94.48\ \mathrm{km}$, $\rho_c=2.52\times 10^{14}$, $T_{\max}=23.2\ \mathrm{MeV}$)
 
-| Model | `L_nue` | `<E_nue>` | `R_eff,e` | `L_an` | `<E_an>` | `R_eff,a` | `L_x` | `<E_x>` | `alpha_x` | `Q_pos` | `Q_fix` | `eta` | `R_g` |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `Sky3s_RPA_WM` | `54.02` | `10.87` | `54.98` | `24.89` | `13.98` | `55.28` | `25.28` | `15.81` | `1.16` | `3.01` | `0.63` | `3.82%` | `31.47` |
-| `Sky3s_RPA_noWM` | `55.00` | `10.97` | `54.30` | `24.11` | `13.72` | `56.14` | `25.36` | `15.84` | `1.16` | `3.11` | `1.23` | `3.93%` | `31.36` |
-| `Sky3s_RPA_Horowitz` | `54.47` | `10.93` | `54.51` | `25.17` | `14.12` | `54.67` | `25.28` | `15.81` | `1.16` | `2.88` | `0.55` | `3.61%` | `31.43` |
-| `Sky3s_Landau_WM` | `54.02` | `10.87` | `54.98` | `24.89` | `13.98` | `55.28` | `25.26` | `15.81` | `1.17` | `3.01` | `0.63` | `3.82%` | `31.48` |
-| `Sky3s_HF_WM` | `53.93` | `10.84` | `54.99` | `24.77` | `14.08` | `55.33` | `23.34` | `15.53` | `1.14` | `3.00` | `0.60` | `3.81%` | `32.27` |
-| `Sky3s_SpinM30` | `54.00` | `10.86` | `54.98` | `24.86` | `14.00` | `55.30` | `24.58` | `15.71` | `1.16` | `3.01` | `0.62` | `3.81%` | `31.81` |
-| `Sky3s_SpinP30` | `54.04` | `10.89` | `54.98` | `24.92` | `13.95` | `55.27` | `25.95` | `15.91` | `1.17` | `3.02` | `0.65` | `3.82%` | `30.92` |
-| `Sky3s_TensorP40` | `54.02` | `10.87` | `54.98` | `24.89` | `13.97` | `55.28` | `25.41` | `15.84` | `1.16` | `3.01` | `0.64` | `3.82%` | `31.33` |
-| `Sky3_RPA_WM` | `54.01` | `10.88` | `54.98` | `24.90` | `13.97` | `55.28` | `25.26` | `15.80` | `1.17` | `3.01` | `0.63` | `3.82%` | `31.37` |
-| `Sky4s_RPA_WM` | `53.95` | `10.87` | `54.98` | `24.94` | `13.98` | `55.27` | `25.27` | `15.81` | `1.16` | `3.01` | `0.64` | `3.82%` | `31.54` |
-| `BSk20_RPA_WM` | `53.26` | `10.87` | `55.06` | `25.40` | `14.00` | `55.21` | `24.79` | `15.74` | `1.16` | `3.02` | `0.65` | `3.84%` | `31.90` |
-| `SLy4_RPA_WM` | `53.06` | `10.87` | `55.09` | `25.39` | `14.13` | `55.07` | `24.80` | `15.76` | `1.16` | `3.02` | `0.64` | `3.85%` | `32.41` |
-| `Ideal_WM` | `54.33` | `10.86` | `54.89` | `24.47` | `14.02` | `55.39` | `22.01` | `15.06` | `1.19` | `2.98` | `0.57` | `3.78%` | `96.03` |
-| `Ideal_noWM` | `55.30` | `10.95` | `54.21` | `23.74` | `13.76` | `56.26` | `22.01` | `15.06` | `1.19` | `3.08` | `1.16` | `3.90%` | `94.86` |
+| Model | `L_nue` | `<E_nue>` | `R_eff,e` | `L_an` | `<E_an>` | `R_eff,a` | `L_x` | `<E_x>` | `alpha_x` | `Q_gain` | `Q_refR` | `Q_nom` | `eta` | `R_g` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `Sky3s_RPA_WM` | `55.67` | `10.85` | `54.58` | `25.59` | `14.08` | `55.36` | `46.34` | `17.74` | `1.61` | `3.31` | `3.31` | `0.95` | `4.07%` | `94.48` |
+| `Sky3s_RPA_noWM` | `56.73` | `10.95` | `53.93` | `24.77` | `13.82` | `56.22` | `46.47` | `17.77` | `1.60` | `3.43` | `3.42` | `1.60` | `4.21%` | `93.01` |
+| `Sky3s_RPA_Horowitz` | `56.18` | `10.91` | `54.14` | `25.94` | `14.23` | `54.70` | `46.34` | `17.74` | `1.61` | `3.17` | `3.17` | `0.88` | `3.86%` | `94.60` |
+| `Sky3s_Landau_WM` | `55.67` | `10.85` | `54.58` | `25.60` | `14.07` | `55.36` | `46.32` | `17.74` | `1.61` | `3.31` | `3.31` | `0.95` | `4.07%` | `94.48` |
+| `Sky3s_HF_WM` | `55.63` | `10.81` | `54.58` | `25.47` | `14.19` | `55.43` | `43.95` | `17.57` | `1.59` | `3.29` | `3.29` | `0.93` | `4.06%` | `94.54` |
+| `Sky3s_SpinM30` | `55.66` | `10.83` | `54.58` | `25.56` | `14.10` | `55.39` | `45.49` | `17.68` | `1.60` | `3.30` | `3.30` | `0.95` | `4.07%` | `94.50` |
+| `Sky3s_SpinP30` | `55.66` | `10.86` | `54.58` | `25.62` | `14.05` | `55.34` | `47.16` | `17.80` | `1.62` | `3.31` | `3.31` | `0.96` | `4.07%` | `94.46` |
+| `Sky3s_TensorP40` | `55.66` | `10.85` | `54.58` | `25.60` | `14.07` | `55.36` | `46.45` | `17.75` | `1.61` | `3.31` | `3.31` | `0.96` | `4.07%` | `94.48` |
+| `Sky3_RPA_WM` | `55.65` | `10.85` | `54.58` | `25.60` | `14.07` | `55.36` | `46.29` | `17.74` | `1.61` | `3.31` | `3.31` | `0.95` | `4.07%` | `94.48` |
+| `Sky4s_RPA_WM` | `55.59` | `10.85` | `54.59` | `25.66` | `14.08` | `55.35` | `46.33` | `17.74` | `1.61` | `3.31` | `3.31` | `0.96` | `4.07%` | `94.47` |
+| `BSk20_RPA_WM` | `54.87` | `10.85` | `54.67` | `26.19` | `14.09` | `55.26` | `45.72` | `17.69` | `1.61` | `3.32` | `3.32` | `0.98` | `4.09%` | `94.42` |
+| `SLy4_RPA_WM` | `54.65` | `10.85` | `54.71` | `26.19` | `14.22` | `55.32` | `45.59` | `17.69` | `1.61` | `3.32` | `3.32` | `0.98` | `4.11%` | `94.42` |
+| `Ideal_WM` | `56.07` | `10.83` | `54.49` | `25.15` | `14.13` | `55.52` | `41.56` | `17.11` | `1.64` | `3.28` | `3.28` | `0.90` | `4.04%` | `94.58` |
+| `Ideal_noWM` | `57.14` | `10.93` | `53.84` | `24.37` | `13.87` | `56.38` | `41.56` | `17.11` | `1.64` | `3.41` | `3.40` | `1.55` | `4.18%` | `93.11` |
 
-### Profile B (`t_pb ~ 400 ms`, $R_s=130\ \mathrm{km}$, $\rho_c=3.57\times 10^{14}$, $T_{\max}=28.8\ \mathrm{MeV}$)
+### Profile B (`t_pb ~ 400 ms`, $R_s=130\ \mathrm{km}$, $R_g^{\rm nom}=60\ \mathrm{km}$, $R_{g,{\rm ref}}=51.67\ \mathrm{km}$, $\rho_c=3.57\times 10^{14}$, $T_{\max}=28.9\ \mathrm{MeV}$)
 
-| Model | `L_nue` | `<E_nue>` | `R_eff,e` | `L_an` | `<E_an>` | `R_eff,a` | `L_x` | `<E_x>` | `alpha_x` | `Q_pos` | `Q_fix` | `eta` | `R_g` |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `Sky3s_RPA_WM` | `54.95` | `12.60` | `52.64` | `85.19` | `16.65` | `53.13` | `27.27` | `16.30` | `1.24` | `25.41` | `22.28` | `18.13%` | `53.63` |
-| `Sky3s_RPA_noWM` | `55.95` | `12.72` | `51.93` | `81.49` | `16.25` | `53.91` | `27.35` | `16.32` | `1.23` | `28.20` | `23.93` | `20.52%` | `52.85` |
-| `Sky3s_HF_WM` | `54.82` | `12.58` | `52.68` | `85.09` | `16.70` | `53.14` | `25.29` | `16.01` | `1.22` | `25.37` | `22.25` | `18.13%` | `53.65` |
-| `Sky3_RPA_WM` | `54.95` | `12.61` | `52.65` | `85.20` | `16.64` | `53.12` | `27.25` | `16.29` | `1.24` | `25.41` | `22.28` | `18.13%` | `53.63` |
-| `Sky4s_RPA_WM` | `54.89` | `12.60` | `52.66` | `85.31` | `16.65` | `53.12` | `27.26` | `16.30` | `1.24` | `25.45` | `22.31` | `18.15%` | `53.62` |
-| `BSk20_RPA_WM` | `54.32` | `12.63` | `52.76` | `86.28` | `16.65` | `53.08` | `26.74` | `16.22` | `1.24` | `25.76` | `22.54` | `18.32%` | `53.54` |
-| `SLy4_RPA_WM` | `54.12` | `12.65` | `52.81` | `86.43` | `16.71` | `53.00` | `26.76` | `16.24` | `1.23` | `25.84` | `22.59` | `18.38%` | `31.41` |
-| `Ideal_WM` | `55.33` | `12.56` | `52.54` | `84.45` | `16.68` | `53.18` | `23.97` | `15.55` | `1.27` | `25.14` | `22.09` | `17.98%` | `53.72` |
+| Model | `L_nue` | `<E_nue>` | `R_eff,e` | `L_an` | `<E_an>` | `R_eff,a` | `L_x` | `<E_x>` | `alpha_x` | `Q_gain` | `Q_refR` | `Q_nom` | `eta` | `R_g` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `Sky3s_RPA_WM` | `56.35` | `12.55` | `52.35` | `87.63` | `16.81` | `53.28` | `49.65` | `18.45` | `1.64` | `29.75` | `29.75` | `26.07` | `20.66%` | `51.67` |
+| `Sky3s_RPA_noWM` | `57.43` | `12.68` | `51.63` | `83.72` | `16.40` | `54.04` | `49.79` | `18.48` | `1.64` | `33.06` | `33.02` | `28.06` | `23.42%` | `51.16` |
+| `Sky3s_RPA_Horowitz` | `56.86` | `12.63` | `51.86` | `89.51` | `17.07` | `52.63` | `49.65` | `18.45` | `1.64` | `27.37` | `27.35` | `24.49` | `18.70%` | `52.17` |
+| `Sky3s_HF_WM` | `56.26` | `12.53` | `52.37` | `87.51` | `16.87` | `53.31` | `47.40` | `18.30` | `1.63` | `29.71` | `29.71` | `26.04` | `20.66%` | `51.68` |
+| `Sky3_RPA_WM` | `56.34` | `12.56` | `52.35` | `87.63` | `16.80` | `53.28` | `49.60` | `18.44` | `1.65` | `29.75` | `29.75` | `26.07` | `20.66%` | `51.67` |
+| `Sky4s_RPA_WM` | `56.28` | `12.56` | `52.36` | `87.76` | `16.81` | `53.28` | `49.64` | `18.45` | `1.64` | `29.80` | `29.80` | `26.10` | `20.69%` | `51.66` |
+| `BSk20_RPA_WM` | `55.65` | `12.59` | `52.47` | `88.93` | `16.81` | `53.23` | `49.03` | `18.40` | `1.64` | `30.26` | `30.26` | `26.43` | `20.93%` | `51.58` |
+| `SLy4_RPA_WM` | `55.44` | `12.61` | `52.52` | `89.10` | `16.88` | `53.17` | `48.92` | `18.40` | `1.64` | `30.37` | `30.36` | `26.51` | `21.01%` | `51.56` |
+| `Ideal_WM` | `56.80` | `12.51` | `52.23` | `86.83` | `16.86` | `53.36` | `45.15` | `17.86` | `1.67` | `29.45` | `29.45` | `25.87` | `20.50%` | `51.73` |
+| `Ideal_noWM` | `57.89` | `12.63` | `51.52` | `83.02` | `16.45` | `54.12` | `45.15` | `17.86` | `1.67` | `32.79` | `32.77` | `27.90` | `23.27%` | `51.22` |
 
-### Profile C (compact late-time PNS cooling surface, $R_s=28\ \mathrm{km}$, $\rho_c=4.13\times 10^{14}$, $T_{\max}=37.0\ \mathrm{MeV}$; pure cooling, `Q_pos = 0`)
+### Profile C (compact late-time PNS cooling surface, $R_s=28\ \mathrm{km}$, $\rho_c=4.13\times 10^{14}$, $T_{\max}=37.1\ \mathrm{MeV}$; pure cooling, `Q_gain = 0`)
 
-| Model | `L_nue` | `<E_nue>` | `R_eff,e` | `L_an` | `<E_an>` | `R_eff,a` | `L_x` | `<E_x>` | `alpha_x` | `Q_fix` |
+| Model | `L_nue` | `<E_nue>` | `R_eff,e` | `L_an` | `<E_an>` | `R_eff,a` | `L_x` | `<E_x>` | `alpha_x` | `Q_nom` |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `Sky3s_RPA_WM` | `31.18` | `15.88` | `27.16` | `110.06` | `23.97` | `26.60` | `28.48` | `17.51` | `1.49` | `-125.59` |
-| `Sky3s_RPA_noWM` | `32.05` | `15.93` | `27.13` | `112.26` | `23.93` | `26.70` | `28.58` | `17.54` | `1.49` | `-128.09` |
-| `Sky3s_RPA_Horowitz` | `31.56` | `15.90` | `27.14` | `103.99` | `23.69` | `26.51` | `28.48` | `17.51` | `1.49` | `-114.16` |
-| `Sky3s_Landau_WM` | `31.18` | `15.88` | `27.16` | `110.07` | `23.96` | `26.60` | `28.46` | `17.50` | `1.50` | `-125.61` |
-| `Sky3s_HF_WM` | `30.62` | `15.86` | `27.22` | `109.84` | `24.17` | `26.62` | `26.13` | `17.17` | `1.46` | `-132.01` |
-| `Sky3s_SpinM30` | `31.03` | `15.86` | `27.17` | `109.95` | `24.01` | `26.61` | `27.64` | `17.39` | `1.48` | `-127.34` |
-| `Sky3s_SpinP30` | `31.31` | `15.93` | `27.15` | `110.17` | `23.93` | `26.59` | `29.29` | `17.62` | `1.50` | `-123.86` |
-| `Sky3s_TensorP40` | `31.19` | `15.89` | `27.16` | `110.09` | `23.95` | `26.60` | `28.62` | `17.53` | `1.49` | `-125.33` |
-| `Sky3_RPA_WM` | `31.18` | `15.90` | `27.16` | `110.02` | `23.95` | `26.60` | `28.40` | `17.49` | `1.50` | `-125.33` |
-| `Sky4s_RPA_WM` | `30.94` | `15.89` | `27.16` | `110.62` | `23.98` | `26.60` | `28.46` | `17.50` | `1.49` | `-127.05` |
-| `BSk20_RPA_WM` | `28.83` | `15.95` | `27.21` | `115.55` | `24.02` | `26.57` | `27.72` | `17.39` | `1.49` | `-140.32` |
-| `SLy4_RPA_WM` | `28.19` | `16.05` | `27.23` | `116.62` | `24.28` | `26.56` | `27.71` | `17.40` | `1.48` | `-145.32` |
-| `Ideal_WM` | `32.20` | `15.70` | `27.13` | `105.48` | `23.97` | `26.68` | `24.35` | `16.64` | `1.52` | `-118.91` |
-| `Ideal_noWM` | `33.04` | `15.74` | `27.11` | `107.75` | `23.93` | `26.78` | `24.35` | `16.64` | `1.52` | `-122.30` |
+| `Sky3s_RPA_WM` | `31.47` | `15.87` | `27.13` | `115.33` | `24.58` | `26.60` | `36.43` | `18.75` | `1.74` | `-116.80` |
+| `Sky3s_RPA_noWM` | `32.31` | `15.91` | `27.10` | `118.80` | `24.62` | `26.70` | `36.54` | `18.78` | `1.73` | `-118.09` |
+| `Sky3s_RPA_Horowitz` | `31.88` | `15.89` | `27.11` | `109.54` | `24.33` | `26.52` | `36.43` | `18.75` | `1.74` | `-108.80` |
+| `Sky3s_Landau_WM` | `31.47` | `15.87` | `27.14` | `115.34` | `24.58` | `26.60` | `36.41` | `18.75` | `1.74` | `-116.80` |
+| `Sky3s_HF_WM` | `30.96` | `15.85` | `27.19` | `115.39` | `24.79` | `26.63` | `34.08` | `18.51` | `1.71` | `-120.76` |
+| `Sky3s_SpinM30` | `31.33` | `15.85` | `27.15` | `115.32` | `24.62` | `26.61` | `35.59` | `18.67` | `1.73` | `-117.88` |
+| `Sky3s_SpinP30` | `31.59` | `15.92` | `27.12` | `115.35` | `24.54` | `26.60` | `37.25` | `18.84` | `1.75` | `-115.72` |
+| `Sky3s_TensorP40` | `31.48` | `15.88` | `27.13` | `115.35` | `24.56` | `26.60` | `36.55` | `18.77` | `1.74` | `-116.63` |
+| `Sky3_RPA_WM` | `31.47` | `15.90` | `27.13` | `115.29` | `24.57` | `26.60` | `36.34` | `18.74` | `1.74` | `-116.59` |
+| `Sky4s_RPA_WM` | `31.23` | `15.88` | `27.14` | `115.94` | `24.59` | `26.60` | `36.41` | `18.75` | `1.74` | `-117.61` |
+| `BSk20_RPA_WM` | `29.14` | `15.95` | `27.19` | `121.36` | `24.62` | `26.58` | `35.65` | `18.67` | `1.73` | `-125.11` |
+| `SLy4_RPA_WM` | `28.51` | `16.06` | `27.21` | `122.62` | `24.87` | `26.57` | `35.57` | `18.66` | `1.73` | `-127.59` |
+| `Ideal_WM` | `32.57` | `15.70` | `27.11` | `112.03` | `24.71` | `26.69` | `32.04` | `18.03` | `1.76` | `-113.00` |
+| `Ideal_noWM` | `33.41` | `15.73` | `27.08` | `115.82` | `24.76` | `26.79` | `32.04` | `18.03` | `1.76` | `-114.16` |
 
 ### Key Transport Takeaways
-1. **Why 20–64% high-density opacity spreads compress to 1–10% fixed-background shifts:** In post-bounce Profiles A and B, electron-flavor neutrinospheres sit at $\rho \sim 10^{11}\text{–}10^{12}\ \mathrm{g\ cm^{-3}}$ (dilute-dominated), leaving only $\nu_x$ sensitive to deeper scattering layers (`Ideal`$\to$`RPA`: `L_x +14.85%` / `+0.75 MeV` in A, `+13.74%` / `+0.75 MeV` in B; `HF`$\to$`RPA`: `+8.31%` / `+0.28 MeV` in A, `+7.85%` / `+0.29 MeV` in B; spin $\pm 30\%$: $\pm 2.7\%$). Only when the decoupling surface enters dense uniform matter (**Profile C**) do EOS differences reach `~5–10%` across all flavors (`SLy4` vs `Sky3s`: `L_nue -9.59%`, `L_an +5.96%`, `L_x -2.71%`; `BSk20`: `L_nue -7.55%`, `L_an +4.99%`; `Ideal`$\to$`RPA`: `L_x +16.96%`, `+0.87 MeV`). Even in Profile C, `R_eff` lies near $\rho \sim 10^{12}$, so `TensorP40` shifts `L_x` by only `+0.50%` on a fixed background — dynamic PNS contraction and core-cooling feedback in coupled radiation-hydro are required to amplify the `22–64%` core opacity spreads.
-2. **Weak magnetism is the single largest lever on gain-region heating:** Comparing `Sky3s_RPA_WM` vs `noWM`, WM shifts `Q_gain_pos` by `-3.10%` (A) and `-9.89%` (B, `eta`: `20.52% -> 18.13%`, `L_an`: `+4.54%`, `<E_an>`: `+0.40 MeV`). Replacing exact WM with Horowitz (2002) differs by `-4.47%` in `Q_gain_pos` (A) and `-5.52%` in `L_an` (C, `103.99` vs `110.06`, because Horowitz's `-7.22 E/m_N` suppresses $\bar\nu_e$ emissivity more strongly than nonrelativistic exact WM).
-3. **Finite-$T$ Landau replaces full RPA to $\le 0.08\%$ in transport:** `Sky3s_Landau_WM` reproduces `Sky3s_RPA_WM` to `0.00–0.07%` in all luminosities, mean energies, and `Q_gain_pos` across Profiles A and C, making it an attractive drop-in surrogate for large-scale 3D CCSN codes where full zero-broadening RPA is costly.
-4. **Diagnostic caveat on `R_g_actual`:** Because `R_g_actual` detects the first zero-crossing of $Q_{\rm vol}$ above `30 km`, shallow threshold crossings explain `Ideal_WM` Profile A (`96.03 km`, where $Q_{\rm vol}$ stays slightly negative out to `96 km`) and `SLy4_RPA_WM` Profile B (`31.41 km`, momentary dip above zero inside the cooling layer while `Q_gain_pos = 25.84` tracks `BSk20` `25.76` cleanly).
+1. **Why 20–64% high-density opacity spreads compress to 1–10% fixed-background shifts:** In post-bounce Profiles A and B, electron-flavor neutrinospheres sit at $\rho \sim 10^{11}\text{–}10^{12}\ \mathrm{g\ cm^{-3}}$ (dilute-dominated), leaving $\nu_x$ as the primary nuclear-correlation probe (`Ideal`$\to$`RPA`: `L_x +11.50%` / `+0.64 MeV` in A, `+9.96%` / `+0.59 MeV` in B; `HF`$\to$`RPA`: `+5.42%` / `+0.18 MeV` in A, `+4.74%` / `+0.15 MeV` in B; spin $\pm 30\%$: $\pm 1.8\%$ in A). Only when the decoupling surface enters dense uniform matter (**Profile C**) do EOS differences reach `~2–9%` across all flavors (`SLy4` vs `Sky3s`: `L_nue -9.42%`, `L_an +6.32%`, `L_x -2.36%`; `BSk20`: `L_nue -7.42%`, `L_an +5.23%`, `L_x -2.15%`; `Ideal`$\to$`RPA`: `L_x +13.72%`, `+0.73 MeV`; `HF`$\to$`RPA`: `+6.91%`, `+0.24 MeV`; spin $\pm 30\%$: $\pm 2.3\%$). Because these converged shifts are 15–30$\times$ larger than the `144 -> 288` radial discretization residual ($\le 0.36\%$), they are numerically robust. Even in Profile C, `R_eff` lies near $\rho \sim 10^{12}$, so `TensorP40` shifts `L_x` by only `+0.34%` on a fixed background — dynamic PNS contraction and core-cooling feedback in coupled radiation-hydro are required to amplify the `22–64%` core opacity spreads.
+2. **Weak magnetism is the single largest lever on gain-region heating, and gain-region boundaries must match the transport solution:** Comparing `Sky3s_RPA_WM` vs `noWM` over each model's self-consistent contiguous post-shock gain region $[R_g, R_s]$, exact WM shifts `Q_gain` by **`-3.62%`** on Profile A (`3.430 -> 3.306 B/s`, `R_g: 93.01 -> 94.48 km`, `eta: 4.21% -> 4.07%`) and **`-10.02%`** on Profile B (`33.059 -> 29.745 B/s`, `R_g: 51.16 -> 51.67 km`, `eta: 23.42% -> 20.66%`, `L_an: +4.66%`, `<E_an>: +0.41 MeV`). Holding the integration volume fixed at the baseline `Sky3s_RPA_WM` gain radius (`Q_refR` over $[94.48, 150]\ \mathrm{km}$ on A and $[51.67, 130]\ \mathrm{km}$ on B) gives nearly identical shifts of **`-3.37%`** (A) and **`-9.93%`** (B), showing the reduction is driven primarily by local heating suppression rather than gain-radius displacement. Replacing exact WM with Horowitz (2002) lowers `Q_gain` by a further **`-4.07%`** on A and **`-7.99%`** on B, and reduces `L_an` on C by **`-5.03%`** (`109.54` vs `115.33`), because Horowitz's `-7.22 E/m_N` suppresses $\bar\nu_e$ emissivity and absorption more strongly than nonrelativistic exact WM.
+3. **Reconciliation with nominal analytic windows (`Q_nom`) and earlier `Q_gain_pos` bug:** Evaluating signed heating over the nominal analytic window `[R_g_nom, R_s]` gives `-40.18%` on Profile A (`0.954` vs `1.595 B/s` on `[75, 150] km`) and `-7.12%` on Profile B (`26.067` vs `28.064 B/s` on `[60, 130] km`) because `R_g_nom` does not match the transport solution's actual gain radius: on Profile A, `[75, 94.48] km` is `19.5 km` of strong net cooling (`-2.35 B/s`) that cancels 71% of the `+3.31 B/s` gain-layer heating, producing an artificial cancellation-amplified percentage; on Profile B, `[60, 130] km` omits the innermost `8.3 km` (`[51.67, 60] km`) of the gain layer where WM heating suppression is largest. In addition, an earlier version's `np.trapezoid(dQ[mask_pos], r[mask_pos])` subsetted non-contiguous positive nodes across a cooling gap (connecting a tiny positive bump near `r = 55–59 km` in `Ideal_noWM` directly to `r = 94.6 km` at `N_r = 72`), which caused the spurious `-3% -> -11%` jump; restricting to the contiguous post-shock gain region $[R_g, R_s]$ eliminates both artifacts (`Ideal` WM shift is `-3.69%` at `N_r = 72, 144, 288` on A and `-10.20%` at `N_r = 144, 288` on B).
+4. **Finite-$T$ Landau replaces full RPA to $\le 0.05\%$ in transport:** `Sky3s_Landau_WM` reproduces `Sky3s_RPA_WM` to `0.00–0.05%` in all luminosities, mean energies, and `Q_gain` across Profiles A and C, making it an attractive drop-in surrogate for large-scale 3D CCSN codes where full zero-broadening RPA is costly.
 
 ---
 
 ## 8. Weakest Steps, Caveats, and Open Questions
 
-- **Weakest steps:** (1) Fixed-background, isoenergetic 1D spherical Boltzmann transport without hydrodynamics, EOS/contraction feedback, or inelastic energy-transfer scattering kernels (so high-density `22–64%` core opacity spreads are only partially sampled, and `(36,14)` vs `(48,18)` has `+1.07%` `L_nue` / `+3.03%` `Q_gain_pos` radial discretization shift on Profile A, plus `8-pt` log-$E$ subgrid interpolation for all $N_E \ge 10$); (2) nonrelativistic kinematics omit $\sim -3.1 E/m_N$ relativistic nucleon recoil present in Horowitz (2002) and full RHF (`2605.17563`), and use $g_A = 1.23$ (matching `2207.05927`/`2611.29499`) rather than PDG $1.2754$; (3) non-monotonic `8.73e-4` dip in `cc_nu` at `(64,64,16)` and harmless `scipy.integrate.IntegrationWarning` messages during peak-seeded `quad` in deep low-$T$ tails/sharp zero-sound ridges; (4) fixed analytic $\kappa_{a,\nu_x}$ baseline and uniform-matter assumption down to $10^{11}\ \mathrm{g\ cm^{-3}}$ (no virial light clusters or nuclear pasta below $\sim 0.01\ \mathrm{fm}^{-3}$).
+- **Weakest steps:** (1) Fixed-background, isoenergetic 1D spherical Boltzmann transport without hydrodynamics, EOS/contraction feedback, or inelastic energy-transfer scattering kernels (so high-density `22–64%` core opacity spreads are only partially sampled; residual radial discretization error at `(144,14)` vs `(288,14)` is $\le 0.36\%$ on Profile C and $\le 0.14\%$ on Profiles A and B, with zero radial or energy interpolation); (2) nonrelativistic kinematics omit $\sim -3.1 E/m_N$ relativistic nucleon recoil present in Horowitz (2002) and full RHF (`2605.17563`), and use $g_A = 1.23$ (matching `2207.05927`/`2611.29499`) rather than PDG $1.2754$; (3) non-monotonic `8.73e-4` dip in `cc_nu` at `(64,64,16)` and harmless `scipy.integrate.IntegrationWarning` messages during peak-seeded `quad` in deep low-$T$ tails/sharp zero-sound ridges; (4) fixed analytic $\kappa_{a,\nu_x}$ baseline and uniform-matter assumption down to $10^{11}\ \mathrm{g\ cm^{-3}}$ (no virial light clusters or nuclear pasta below $\sim 0.01\ \mathrm{fm}^{-3}$).
 - **Still open:** Full 3D GR neutrino-radiation-MHD CCSN simulations with consistent dynamical EOS + opacity feedback (including inelastic energy exchange and non-isoenergetic thermalization); consistent chiral-EFT/ab initio finite-$T$ dynamical spin & isovector response functions matching both `2401.10737` BHF+virial and `2306.04500` NLEFT while constraining $C_t^F$ zero-range tensor terms; relativistic kinematics/recoil combined with full RPA (bridging `2605.17563` and `2611.29499`); subsaturation nuclear clusters/pasta; 2p2h/modified Urca/finite nucleon width; superfluid pairing; muons/hyperons/pions; and collective neutrino flavor oscillations.
 
 ---
 
 ## 9. Reproduction
 
-All code and generated datasets live inside `submission/PC-004776/`. Enforcing 1 CPU core and local `TMPDIR`, the full end-to-end pipeline runs via:
+All code and generated datasets live in this submission folder. Enforcing single-threaded BLAS/Numba and local `TMPDIR`, the full end-to-end pipeline runs via:
 
 ```bash
-bash submission/PC-004776/reproduce.sh
+bash reproduce.sh
 ```
 
-Observed sequential runtimes on 1 CPU core ($\le 3\ \mathrm{GB}$ RAM):
-- `verify_identities.py`: `~15 s` (9/9 exact checks pass)
-- `benchmarks.py`: `252.86 s` (`data/benchmarks.json`, 65 KB; note `refresh_landau.py` updates the Landau entries to exact finite-$T$ $p_{\rm eff}^2$ — already applied to the saved JSONs and built into current `skyrme_rpa.py`)
-- `uncertainty_budget.py`: `492.99 s` (`data/uncertainty_budget.json`, 160 KB)
-- `transport_1d.py`: `3167.22 s` (`data/transport_1d.json`, 67 KB, checkpointed per profile)
-
-Total wall time: `~65 min` (dominated by `transport_1d.py`'s 36 full-RPA radial opacity profiles).
+Observed runtimes ($\le 3\ \mathrm{GB}$ RAM):
+- `verify_identities.py`: `~12 s` (1 CPU core; 9/9 exact checks pass)
+- `benchmarks.py`: `data/benchmarks.json` (65 KB; with the Numba/C-callback `fast_rpa.py`, reproduces all entries to `1e-16–1e-12`)
+- `uncertainty_budget.py`: `data/uncertainty_budget.json` (160 KB)
+- `transport_1d.py`: `~3370 s` on 2 CPU cores (`TRANSPORT_WORKERS=2`; `--fresh` recomputes from scratch; default checkpoint-resumable), producing `data/transport_1d.json` (all 38 production runs at `N_r = 144, N_E = 14` with zero radial/energy interpolation, full `N_r = 36, 72, 144, 288` radial convergence tables for both `Ideal` and `Sky3s_RPA` on Profiles A, B, C, `N_E = 10..24` energy convergence, `(6, 20, 20)` vs `(8, 24, 24)` opacity quadrature checks, and a direct `SLy4` vs `Sky3s` Profile C check at `N_r = 288`).

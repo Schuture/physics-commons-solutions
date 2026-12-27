@@ -1173,7 +1173,7 @@ def _self_test() -> None:
     e_plus = ((w_test + q_test * q_test * i2m) / (2.0 * q_test * i2m)) ** 2 * i2m
     # ln(1 + exp(x)) stably
     lp = lambda x: math.log1p(math.exp(x)) if x < 50 else x
-    im_exact = -(M_N_AVG ** 2 * st_id.T) / (2.0 * math.pi * q_mev * (HBARC ** 2)) * (
+    im_exact = -(M_N_AVG ** 2 * st_id.T) / (2.0 * math.pi * q_mev * (HBARC ** 3)) * (
         lp((st_id.mu_n - e_minus) / st_id.T) - lp((st_id.mu_n - e_plus) / st_id.T)
     )
     print(f"1. Analytic Lindhard Im Pi_0: num={m_id['1'].imag:.12e} exact={im_exact:.12e} "
