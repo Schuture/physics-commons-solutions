@@ -6,7 +6,7 @@ Abel-transform verification between 2D LF stress and 3D Breit-frame NR stress.
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \\
-      python3 submission/PC-007205/analytic_checks.py
+      python3 analytic_checks.py
 """
 from __future__ import annotations
 
@@ -230,6 +230,14 @@ def check_shape_factors() -> dict:
             Jp2 = integrate.quad(lambda r: r**2 * (4.0 * r * (1.0 - r * r)) ** 2, 0, 1)[0]
             dx_dp = math.sqrt(Jp2 / (J0 * cs._COMP_A_OVER_SIG**2 * 3.0))
         out[sh] = {"invP_over_sigma": inv, "invP_over_gauss": inv / g_inv, "dx_dp": dx_dp}
+    vals = [out[sh]["invP_over_gauss"] for sh in out]
+    vmin, vmax = min(vals), max(vals)
+    out["_asymptotic_R0_spread"] = {
+        "sym_max_norm_L2": 1.0 - vmin / vmax,
+        "sym_rms_norm_L2": (vmax - vmin) / math.sqrt(0.5 * (vmax * vmax + vmin * vmin)),
+        "max_ordered_L2": vmax / vmin - 1.0,
+        "max_vs_gauss_L2": max(abs(v - 1.0) for v in vals),
+    }
     return out
 
 
@@ -260,6 +268,124 @@ def check_breit_rel_accuracy() -> dict:
     return out
 
 
+def check_width_interval_convergence() -> dict:
+    """Verify prod vs fine (72, 72, 180) quadrature convergence at the width-interval
+    endpoints (0.1 R_D, 0.5 R_D) and at sigma = 0.001 lambda_C_bar."""
+    out = {}
+    for mname in ("proton_tripole_s0", "proton_tripole_s12", "pion_dipole_s0"):
+        mod = cs.MODELS[mname]
+        r_Lam = np.unique(np.concatenate([
+            np.array([0.0]),
+            np.geomspace(0.002, 0.3, 30),
+            np.linspace(0.3, 3.5, 65),
+            np.linspace(3.5, 8.0, 37),
+        ]))
+        rs = r_Lam / mod.Lam
+        mask_had = rs >= 0.2 * mod.R_D
+        sub = {}
+        for label, sig in [
+            ("0p001_lC_bar", 0.001 * mod.lambda_C_bar),
+            ("0p1_RD", 0.1 * mod.R_D),
+            ("0p5_RD", 0.5 * mod.R_D),
+        ]:
+            _, _, _, _, pp, sp = cs.compute_profiles_sph(rs, sig, mod, shape="gauss", nP=48, nu=48, nq_base=120)
+            _, _, _, _, pf, sf = cs.compute_profiles_sph(rs, sig, mod, shape="gauss", nP=72, nu=72, nq_base=180)
+            sub[label] = {
+                "p_had_max_rel_err": float(abs(np.max(np.abs(pp[mask_had])) - np.max(np.abs(pf[mask_had]))) / np.max(np.abs(pf[mask_had]))),
+                "s_had_max_rel_err": float(abs(np.max(np.abs(sp[mask_had])) - np.max(np.abs(sf[mask_had]))) / np.max(np.abs(sf[mask_had]))),
+            }
+        out[mname] = sub
+    return out
+
+
+def check_headline_shape_spread_and_window() -> dict:
+    """Verify: (1) prod vs fine (1.5x nodes) convergence of headline symmetric shape spreads,
+    (2) exact permutation invariance of pairwise_spread_summary, (3) yukawa_r q_max cutoff
+    independence (600/sigma vs 1200/sigma), and (4) window-cutoff sensitivity r_min in [0.1, 0.5] R_D."""
+    finite6 = ["gauss", "exp_r", "exp_p", "supergauss_p", "compact_r", "yukawa_r"]
+    rev_shapes = list(reversed(finite6))
+    fine_conv = {}
+    window_sens = {}
+    for mname, slC in [("proton_tripole_s0", 3.0), ("pion_dipole_s0", 0.05), ("pion_dipole_s0", 0.3)]:
+        mod = cs.MODELS[mname]
+        r_Lam = np.unique(np.concatenate([
+            np.array([0.0]),
+            np.geomspace(0.005, 0.3, 22),
+            np.linspace(0.3, 3.5, 55),
+            np.linspace(3.5, 8.0, 28),
+        ]))
+        rs = r_Lam / mod.Lam
+        r_lo, r_hi = 0.2 * mod.R_D, min(2.0 * mod.R_D, rs[-1])
+        sig = slC * mod.lambda_C_bar
+        p_prod, s_prod, p_fine, s_fine = {}, {}, {}, {}
+        for sh in finite6:
+            nP_p = 96 if sh == "compact_r" else (72 if sh in ("yukawa_r", "exp_r") else 56)
+            nu_p = 56 if sh in ("yukawa_r", "exp_r") else 48
+            _, _, _, _, p_prod[sh], s_prod[sh] = cs.compute_profiles_sph(rs, sig, mod, shape=sh, nP=nP_p, nu=nu_p, nq_base=140)
+            _, _, _, _, p_fine[sh], s_fine[sh] = cs.compute_profiles_sph(
+                rs, sig, mod, shape=sh, nP=int(nP_p * 1.5), nu=int(nu_p * 1.5), nq_base=210
+            )
+        sp_p = cs.pairwise_spread_summary(rs, p_prod, finite6, r_lo, r_hi)
+        sp_p_rev = cs.pairwise_spread_summary(rs, p_prod, rev_shapes, r_lo, r_hi)
+        assert sp_p["sym_max_norm_L2"] == sp_p_rev["sym_max_norm_L2"]
+        assert sp_p["max_ordered_L2"] == sp_p_rev["max_ordered_L2"]
+        sp_pf = cs.pairwise_spread_summary(rs, p_fine, finite6, r_lo, r_hi)
+        sp_s = cs.pairwise_spread_summary(rs, s_prod, finite6, r_lo, r_hi)
+        sp_sf = cs.pairwise_spread_summary(rs, s_fine, finite6, r_lo, r_hi)
+        key = f"{mname}_slC_{slC}"
+        fine_conv[key] = {
+            "p_dmax_abs_diff": float(abs(sp_p["sym_max_norm_L2"] - sp_pf["sym_max_norm_L2"])),
+            "p_dmin_abs_diff": float(abs(sp_p["max_ordered_L2"] - sp_pf["max_ordered_L2"])),
+            "p_vs_gauss_abs_diff": float(abs(sp_p["max_vs_gauss_L2"] - sp_pf["max_vs_gauss_L2"])),
+            "s_dmax_abs_diff": float(abs(sp_s["sym_max_norm_L2"] - sp_sf["sym_max_norm_L2"])),
+            "s_dmin_abs_diff": float(abs(sp_s["max_ordered_L2"] - sp_sf["max_ordered_L2"])),
+            "permutation_invariant": True,
+        }
+        window_sens[key] = {
+            f"rmin_{rm:.1f}RD": {
+                "p_dmax": float(cs.pairwise_spread_summary(rs, p_prod, finite6, rm * mod.R_D, r_hi)["sym_max_norm_L2"]),
+                "s_dmax": float(cs.pairwise_spread_summary(rs, s_prod, finite6, rm * mod.R_D, r_hi)["sym_max_norm_L2"]),
+            }
+            for rm in (0.1, 0.2, 0.3, 0.5)
+        }
+
+    # Yukawa q_max cutoff independence (600/sigma vs 1200/sigma) on hadronic window
+    yukawa_cutoff = {}
+    for mname, slC in [("proton_tripole_s0", 3.0), ("pion_dipole_s0", 0.3)]:
+        mod = cs.MODELS[mname]
+        r_Lam = np.unique(np.concatenate([
+            np.array([0.0]),
+            np.geomspace(0.005, 0.3, 22),
+            np.linspace(0.3, 3.5, 55),
+            np.linspace(3.5, 8.0, 28),
+        ]))
+        rs = r_Lam / mod.Lam
+        mask = (rs >= 0.2 * mod.R_D) & (rs <= min(2.0 * mod.R_D, rs[-1]))
+        sig = slC * mod.lambda_C_bar
+        _, _, _, _, p1, s1 = cs.compute_profiles_sph(rs, sig, mod, shape="yukawa_r", nP=72, nu=56, nq_base=140)
+        qmax2 = max(80.0 * mod.Lam, 1200.0 / sig)
+        q_lo = min(0.05 * mod.Lam, 0.05 / sig)
+        qs2 = np.concatenate([np.linspace(0.0, q_lo, 14, endpoint=False), np.geomspace(q_lo, qmax2, 160)])
+        Kp2, Ks2, _ = cs.compute_K_at_q(qs2, sig, mod, shape="yukawa_r", nP=72, nu=56)
+        p2 = cs.filon_j0_j2_from_spline(qs2, Kp2, rs, ell=0)
+        s2 = -cs.filon_j0_j2_from_spline(qs2, Ks2, rs, ell=2)
+        pos = rs > 0.0
+        rp = rs[pos]
+        cQ = np.cos(qs2[-1] * rp) / (2.0 * math.pi**2 * rp * rp)
+        p2[pos] += qs2[-1] * float(Kp2[-1]) * cQ
+        s2[pos] += qs2[-1] * float(Ks2[-1]) * cQ
+        yukawa_cutoff[f"{mname}_slC_{slC}"] = {
+            "p_window_max_rel_diff": float(np.max(np.abs(p1[mask] - p2[mask])) / np.max(np.abs(p2[mask]))),
+            "s_window_max_rel_diff": float(np.max(np.abs(s1[mask] - s2[mask])) / np.max(np.abs(s2[mask]))),
+        }
+
+    return {
+        "fine_convergence": fine_conv,
+        "window_cutoff_sensitivity": window_sens,
+        "yukawa_qmax_600_vs_1200_over_sigma": yukawa_cutoff,
+    }
+
+
 def main():
     OUT_FILE.parent.mkdir(parents=True, exist_ok=True)
     data = {
@@ -276,6 +402,8 @@ def main():
         "boost_z_moments_proton_s0": check_boost_z_moments(),
         "shape_factors": check_shape_factors(),
         "breit_rel_vs_quad": check_breit_rel_accuracy(),
+        "width_interval_convergence": check_width_interval_convergence(),
+        "headline_shape_spread_checks": check_headline_shape_spread_and_window(),
     }
     with open(OUT_FILE, "w") as f:
         json.dump(data, f, indent=1)

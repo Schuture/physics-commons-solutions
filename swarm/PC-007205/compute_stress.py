@@ -16,7 +16,7 @@ Conventions (natural units hbar = c = 1, metric (+, -, -, -)):
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \\
-      python3 submission/PC-007205/compute_stress.py
+      python3 compute_stress.py
 """
 from __future__ import annotations
 
@@ -737,7 +737,7 @@ def build_q_grid(model: HadronModel, sigma: float, shape: str, nq_base: int = 12
         qmax = max(35.0 * L, 18.0 * _COMP_A_OVER_SIG / sigma)
     elif shape == "exp_r":
         qmax = max(40.0 * L, 80.0 / sigma)
-    else:  # yukawa_r (slow ~ ln(q)/q^2 decay; combined with exact 1-term IBP tail!)
+    else:  # yukawa_r (slow C/q^2 decay; combined with exact 1-term IBP tail!)
         qmax = max(40.0 * L, 600.0 / sigma)
     q_lo = min(0.05 * L, 0.05 / sigma)
     n_lin = max(12, nq_base // 10)
@@ -799,7 +799,8 @@ def profile_metrics(r: np.ndarray, f: np.ndarray, g: np.ndarray, r_lo: float, r_
     fn = fm / max(nf, 1e-300)
     gn = gm / max(ng, 1e-300)
     shape_l2 = math.sqrt(max(0.0, float(np.trapezoid(w * (fn - gn) ** 2, rm))))
-    # Shape-normalized via optimal positive scalar alpha_opt
+    # Shape-normalized via optimal scalar alpha_opt = <f, g> / ||f||^2
+    # (equals |sin theta| = sqrt(1 - cos^2 theta), symmetric in (f, g); alpha_opt > 0 whenever cos_sim > 0)
     shape_l2_opt = math.sqrt(max(0.0, float(np.trapezoid(w * (alpha_opt * fm - gm) ** 2, rm)))) / max(ng, 1e-300)
     shape_linf_opt = float(np.max(np.abs(alpha_opt * fm - gm)) / max(np.max(np.abs(gm)), 1e-300))
     return {
@@ -811,6 +812,100 @@ def profile_metrics(r: np.ndarray, f: np.ndarray, g: np.ndarray, r_lo: float, r_
         "shape_L2_opt": shape_l2_opt,
         "shape_Linf_opt": shape_linf_opt,
         "norm_ratio": nf / max(ng, 1e-300),
+    }
+
+
+def pairwise_spread_summary(
+    r: np.ndarray,
+    store: dict[str, np.ndarray],
+    sh_list: list[str],
+    r_lo: float,
+    r_hi: float,
+    ref_shape: str = "gauss",
+) -> dict:
+    """Compute strictly order-independent pairwise L2 spreads across sh_list on [r_lo, r_hi].
+    Primary symmetric spread:
+      d_max(f, g) = ||f - g||_L2 / max(||f||_L2, ||g||_L2).
+    Also reports:
+      d_rms(f, g) = ||f - g||_L2 / sqrt((||f||_L2^2 + ||g||_L2^2) / 2),
+      d_min(f, g) = max(||f - g||_L2 / ||f||_L2, ||f - g||_L2 / ||g||_L2) = ||f - g||_L2 / min(||f||_L2, ||g||_L2),
+      max_vs_gauss = max_a ||f_a - f_gauss||_L2 / ||f_gauss||_L2,
+      shape_L2_opt = max_{a != b} sqrt(1 - cos^2 theta(f_a, f_b)),
+      shape_L2_unit = max_{a != b} sqrt(2 (1 - cos theta(f_a, f_b))).
+    """
+    mask = (r >= r_lo) & (r <= r_hi)
+    rm = r[mask]
+    w = rm * rm
+    f_map = {sh: store[sh][mask] for sh in sh_list}
+    norms = {sh: math.sqrt(float(np.trapezoid(w * f_map[sh] ** 2, rm))) for sh in sh_list}
+
+    best_dmax = (0.0, None)
+    best_drms = (0.0, None)
+    best_dmin = (0.0, None)
+    best_sh_opt = (0.0, None)
+    best_sh_unit = (0.0, None)
+    min_cos = (2.0, None)
+
+    n = len(sh_list)
+    for i in range(n):
+        a = sh_list[i]
+        fa, na = f_map[a], norms[a]
+        for j in range(i + 1, n):
+            b = sh_list[j]
+            fb, nb = f_map[b], norms[b]
+            diff = math.sqrt(float(np.trapezoid(w * (fa - fb) ** 2, rm)))
+            ip = float(np.trapezoid(w * fa * fb, rm))
+            cos = max(-1.0, min(1.0, ip / max(na * nb, 1e-300)))
+            pair_sorted = sorted([a, b])
+            dmax = diff / max(na, nb, 1e-300)
+            drms = diff / max(math.sqrt(0.5 * (na * na + nb * nb)), 1e-300)
+            if nb <= na:
+                dmin = diff / max(nb, 1e-300)
+                dmin_pair = [a, b]  # a relative to b (smaller norm denominator)
+            else:
+                dmin = diff / max(na, 1e-300)
+                dmin_pair = [b, a]  # b relative to a (smaller norm denominator)
+            sh_opt = math.sqrt(max(0.0, 1.0 - cos * cos))
+            sh_unit = math.sqrt(max(0.0, 2.0 * (1.0 - cos)))
+            if dmax > best_dmax[0]:
+                best_dmax = (dmax, pair_sorted)
+            if drms > best_drms[0]:
+                best_drms = (drms, pair_sorted)
+            if dmin > best_dmin[0]:
+                best_dmin = (dmin, dmin_pair)
+            if sh_opt > best_sh_opt[0]:
+                best_sh_opt = (sh_opt, pair_sorted)
+            if sh_unit > best_sh_unit[0]:
+                best_sh_unit = (sh_unit, pair_sorted)
+            if cos < min_cos[0]:
+                min_cos = (cos, pair_sorted)
+
+    best_vs_ref = (0.0, None)
+    if ref_shape in f_map:
+        fref, nref = f_map[ref_shape], norms[ref_shape]
+        for a in sh_list:
+            if a == ref_shape:
+                continue
+            dref = math.sqrt(float(np.trapezoid(w * (f_map[a] - fref) ** 2, rm))) / max(nref, 1e-300)
+            if dref > best_vs_ref[0]:
+                best_vs_ref = (dref, a)
+
+    return {
+        "sym_max_norm_L2": best_dmax[0],
+        "sym_max_norm_pair": best_dmax[1],
+        "sym_rms_norm_L2": best_drms[0],
+        "sym_rms_norm_pair": best_drms[1],
+        "max_ordered_L2": best_dmin[0],
+        "max_ordered_pair": best_dmin[1],
+        "max_vs_gauss_L2": best_vs_ref[0],
+        "max_vs_gauss_shape": best_vs_ref[1],
+        "shape_L2_opt": best_sh_opt[0],
+        "shape_L2_opt_pair": best_sh_opt[1],
+        "shape_L2_unit": best_sh_unit[0],
+        "shape_L2_unit_pair": best_sh_unit[1],
+        "min_cos_sim": min_cos[0],
+        "min_cos_pair": min_cos[1],
+        "norms": norms,
     }
 
 
@@ -1252,7 +1347,7 @@ def main():
             "m_R_mech": mod.m * mod.R_mech if math.isfinite(mod.R_mech) else None,
             "m_over_Lam": mod.m / mod.Lam,
         }
-    print(f"[1/6] Initialized {len(MODELS)} hadron models.", flush=True)
+    print(f"[1/7] Initialized {len(MODELS)} hadron models.", flush=True)
 
     # -------------------------------------------------------------------------
     # A. Exact conservation & sum-rule checks
@@ -1272,7 +1367,7 @@ def main():
     results["conservation_checks"] = cons_checks
     max_q_err = max(v["max_qspace_identity_rel"] for v in cons_checks.values())
     max_r_err = max(max(rc["rel_err"] for rc in v["r_checks"]) for v in cons_checks.values())
-    print(f"[2/6] Conservation verified: max q-space rel={max_q_err:.2e}, max r-space rel={max_r_err:.2e}", flush=True)
+    print(f"[2/7] Conservation verified: max q-space rel={max_q_err:.2e}, max r-space rel={max_r_err:.2e}", flush=True)
 
     # -------------------------------------------------------------------------
     # B. Width scan across models (Gaussian, P0 = 0)
@@ -1402,7 +1497,178 @@ def main():
         }
         print(f"  width scan done: {mname} ({len(rows)} widths)", flush=True)
     results["width_scan"] = width_scan
-    print(f"[3/6] All width scans complete ({time.time()-t0:.1f}s).", flush=True)
+    print(f"[3/7] All width scans complete ({time.time()-t0:.1f}s).", flush=True)
+
+    # -------------------------------------------------------------------------
+    # B2. Bounded two-sided width-interval spreads & sigma -> 0 unboundedness check
+    # -------------------------------------------------------------------------
+    width_interval_models = [
+        "proton_tripole_s0",
+        "proton_tripole_s12",
+        "proton_dipole_s0",
+        "pion_dipole_s0",
+        "pion_dp_s0",
+        "pion_tripole_s0",
+    ]
+    width_interval_summary = {
+        "hadron_interval_over_RD": [0.1, 0.5],
+        "hadron_interval_justification": (
+            "Upper end sigma = 0.5 R_D is half the hadron slope radius (sub-hadronic localization before "
+            "smearing washes out the profile); lower end sigma = 0.1 R_D is half the inner comparison "
+            "window cutoff r_min = 0.2 R_D, remaining non-empty for both proton and pion (whereas "
+            "[lambda_C_bar, 0.5 R_D] is empty for the pion since lambda_C_bar > R_D) and staying above "
+            "the p(0) < 0 negative-core threshold for all five proton and pion dipole/double-pole models "
+            "(pion_tripole_s0 crosses p(0) = 0 just inside near 0.12 R_D). Without a lower cutoff "
+            "(sigma in (0, 0.5 R_D]), hadronic peak pressure, peak shear, and r^2-moment ratios are "
+            "strictly unbounded (~ 1/sigma_min -> inf)."
+        ),
+        "models": {},
+    }
+    s_over_RD_dense = [0.10, 0.12, 0.13, 0.14, 0.15, 0.16, 0.17, 0.175, 0.20, 0.25, 0.30, 0.35, 0.40, 0.50]
+    for mname in width_interval_models:
+        mod = MODELS[mname]
+        r_Lam = np.unique(np.concatenate([
+            np.array([0.0]),
+            np.geomspace(0.002, 0.3, 30),
+            np.linspace(0.3, 3.5, 65),
+            np.linspace(3.5, 8.0, 37),
+        ]))
+        rs = r_Lam / mod.Lam
+        r_lo = 0.2 * mod.R_D
+        mask_had = rs >= r_lo
+
+        # 1) Exact R -> 0 linear-vanishing asymptotics + direct check at sigma = 0.001 lambda_C_bar
+        p_r0_u, s_r0_u = r0_zamf_reg_ps(rs[mask_had], mod, 1.0)
+        slope_p_per_slC = float(np.max(np.abs(p_r0_u))) * (2.0 * math.sqrt(2.0 / math.pi)) * mod.lambda_C_bar
+        slope_s_per_slC = float(np.max(np.abs(s_r0_u))) * (2.0 * math.sqrt(2.0 / math.pi)) * mod.lambda_C_bar
+        r0_nodes = find_node(rs[mask_had], p_r0_u)
+        sig_001 = 0.001 * mod.lambda_C_bar
+        _, _, _, _, p_001, s_001 = compute_profiles_sph(rs, sig_001, mod, shape="gauss", nP=48, nu=48, nq_base=120)
+        p_had_001 = float(np.max(np.abs(p_001[mask_had])))
+        s_had_001 = float(np.max(np.abs(s_001[mask_had])))
+        rd_001 = float(mod.m * packet_avg_sumrule(sig_001, "gauss", mod.m))
+        nodes_001 = [float(nd / mod.R_D) for nd in find_node(rs, p_001, r_min=0.0)]
+
+        # 2) Bounded hadron-scale interval sigma in [0.1 R_D, 0.5 R_D]
+        int_rows = []
+        for sRD in s_over_RD_dense:
+            sig = sRD * mod.R_D
+            _, _, _, _, p, s = compute_profiles_sph(rs, sig, mod, shape="gauss", nP=48, nu=48, nq_base=120)
+            rd_mom = float(mod.m * packet_avg_sumrule(sig, "gauss", mod.m))
+            nodes = [float(nd / mod.R_D) for nd in find_node(rs, p, r_min=0.0)]
+            int_rows.append({
+                "sigma_over_R_D": float(sRD),
+                "sigma_over_lC_bar": float(sig / mod.lambda_C_bar),
+                "R_D_moment_ratio": rd_mom,
+                "p_had_max": float(np.max(np.abs(p[mask_had]))),
+                "s_had_max": float(np.max(np.abs(s[mask_had]))),
+                "p0": float(p[0]),
+                "p_nodes_over_RD": nodes,
+            })
+
+        def summarize_rows(rlist):
+            pmaxs = [x["p_had_max"] for x in rlist]
+            smaxs = [x["s_had_max"] for x in rlist]
+            rds = [x["R_D_moment_ratio"] for x in rlist]
+            p0s = [x["p0"] for x in rlist]
+            onodes = [x["p_nodes_over_RD"][-1] for x in rlist if x["p_nodes_over_RD"]]
+            return {
+                "p_had_max_range": [min(pmaxs), max(pmaxs)],
+                "p_had_max_ratio": max(pmaxs) / min(pmaxs),
+                "s_had_max_range": [min(smaxs), max(smaxs)],
+                "s_had_max_ratio": max(smaxs) / min(smaxs),
+                "R_D_moment_range": [min(rds), max(rds)],
+                "R_D_moment_ratio_span": max(rds) / min(rds),
+                "p0_range": [min(p0s), max(p0s)],
+                "outer_node_over_RD_range": [min(onodes), max(onodes)] if onodes else None,
+            }
+
+        had_summary = summarize_rows(int_rows)
+
+        # Peak/min hadronic pressure, shear, & R_D over all sampled widths <= 0.5 R_D (for sigma = 0.001 lC_bar check)
+        all_le_0p5 = [r for r in width_scan[mname]["rows"] if r["sigma_over_R_D"] <= 0.5] + int_rows
+        p_global_peak = max(r["p_had_max"] for r in all_le_0p5)
+        s_global_peak = max(r["s_had_max"] for r in all_le_0p5)
+        rd_global_peak = max(r["R_D_moment_ratio"] for r in all_le_0p5)
+        p_min_001_to_0p5 = min([r["p_had_max"] for r in all_le_0p5] + [p_had_001])
+        s_min_001_to_0p5 = min([r["s_had_max"] for r in all_le_0p5] + [s_had_001])
+        rd_min_001_to_0p5 = min([r["R_D_moment_ratio"] for r in all_le_0p5] + [rd_001])
+        s_at_0p5RD = [r["s_had_max"] for r in int_rows if abs(r["sigma_over_R_D"] - 0.5) < 1e-9][0]
+        all_outer_nodes = [r["p_nodes_over_RD"][-1] for r in all_le_0p5 if r["p_nodes_over_RD"]]
+        if r0_nodes:
+            all_outer_nodes.append(float(r0_nodes[-1] / mod.R_D))
+
+        # 3) Compton-limited sub-hadronic interval [lambda_C_bar, 0.5 R_D]
+        lC_over_RD = mod.lambda_C_bar / mod.R_D
+        if lC_over_RD < 0.5:
+            comp_sRD = sorted(set([lC_over_RD, 0.35, 0.40, 0.45, 0.50]))
+            comp_rows = []
+            for sRD in comp_sRD:
+                sig = sRD * mod.R_D
+                _, _, _, _, p, s = compute_profiles_sph(rs, sig, mod, shape="gauss", nP=48, nu=48, nq_base=120)
+                rd_mom = float(mod.m * packet_avg_sumrule(sig, "gauss", mod.m))
+                nodes = [float(nd / mod.R_D) for nd in find_node(rs, p, r_min=0.0)]
+                comp_rows.append({
+                    "sigma_over_R_D": float(sRD),
+                    "sigma_over_lC_bar": float(sig / mod.lambda_C_bar),
+                    "R_D_moment_ratio": rd_mom,
+                    "p_had_max": float(np.max(np.abs(p[mask_had]))),
+                    "s_had_max": float(np.max(np.abs(s[mask_had]))),
+                    "p0": float(p[0]),
+                    "p_nodes_over_RD": nodes,
+                })
+            compton_interval = {
+                "empty": False,
+                "sigma_over_RD_range": [float(lC_over_RD), 0.5],
+                "sigma_over_lC_bar_range": [1.0, float(0.5 / lC_over_RD)],
+                "summary": summarize_rows(comp_rows),
+                "rows": comp_rows,
+            }
+        else:
+            compton_interval = {
+                "empty": True,
+                "lambda_C_bar_over_RD": float(lC_over_RD),
+                "reason": "lambda_C_bar > R_D (every packet narrower than R_D is already sub-Compton)",
+            }
+
+        width_interval_summary["models"][mname] = {
+            "unbounded_sigma_to_0": {
+                "p_had_max_asymptotic_slope_per_slC": slope_p_per_slC,
+                "s_had_max_asymptotic_slope_per_slC": slope_s_per_slC,
+                "R_D_moment_asymptotic_slope_per_slC": math.sqrt(2.0 / math.pi),
+                "s_below_0p5RD_crossover_slC": float(s_at_0p5RD / slope_s_per_slC),
+                "outer_node_over_RD_R0_limit": float(r0_nodes[-1] / mod.R_D) if r0_nodes else None,
+                "outer_node_over_RD_range_0_to_0p5RD": [min(all_outer_nodes), max(all_outer_nodes)],
+                "check_at_sigma_0p001_lC_bar": {
+                    "sigma_over_lC_bar": 0.001,
+                    "sigma_over_R_D": float(sig_001 / mod.R_D),
+                    "p_had_max": p_had_001,
+                    "s_had_max": s_had_001,
+                    "R_D_moment_ratio": rd_001,
+                    "p0": float(p_001[0]),
+                    "p_nodes_over_RD": nodes_001,
+                    "p_peak_over_p001_ratio": float(p_global_peak / p_had_001),
+                    "p_max_over_min_ratio_0p001_to_0p5RD": float(p_global_peak / p_min_001_to_0p5),
+                    "s_peak_over_s001_ratio": float(s_global_peak / s_had_001),
+                    "s_max_over_min_ratio_0p001_to_0p5RD": float(s_global_peak / s_min_001_to_0p5),
+                    "s_min_0p001_to_0p5RD_at_0p001": bool(s_had_001 <= s_min_001_to_0p5 * (1.0 + 1e-12)),
+                    "RD_max_over_min_ratio_0p001_to_0p5RD": float(rd_global_peak / rd_min_001_to_0p5),
+                },
+            },
+            "interval_0p1_to_0p5_RD": {
+                "summary": had_summary,
+                "rows": int_rows,
+            },
+            "interval_lC_bar_to_0p5_RD": compton_interval,
+        }
+        print(
+            f"  interval summary {mname}: [0.1,0.5]R_D p={had_summary['p_had_max_ratio']:.2f}x, "
+            f"s={had_summary['s_had_max_ratio']:.2f}x, RD={had_summary['R_D_moment_ratio_span']:.2f}x; "
+            f"at 0.001 lC_bar p_ratio={p_global_peak/p_had_001:.1f}x",
+            flush=True,
+        )
+    results["width_interval_summary"] = width_interval_summary
+    print(f"[4/7] Width-interval summaries complete ({time.time()-t0:.1f}s).", flush=True)
 
     # -------------------------------------------------------------------------
     # C. Packet-shape scan (7 shapes across narrow, intermediate, broad widths)
@@ -1418,11 +1684,15 @@ def main():
             np.linspace(3.5, 8.0, 28),
         ]))
         rs = r_Lam / mod.Lam
-        r_lo, r_hi = 0.2 * mod.R_D, 2.0 * mod.R_D
+        r_lo, r_hi = 0.2 * mod.R_D, min(2.0 * mod.R_D, rs[-1])
         sig_over_lC_targets = [0.02, 0.1, 0.3, 1.0, 3.0]
         if mname == "pion_dipole_s0":
             sig_over_lC_targets = [0.01, 0.05, 0.15, 0.3, 1.0]  # covers sigma/R_D ~ 0.017 to 1.76
-        block = {"r_over_RD": [float(x / mod.R_D) for x in rs], "window_r_over_RD": [0.2, 2.0], "widths": {}}
+        block = {
+            "r_over_RD": [float(x / mod.R_D) for x in rs],
+            "window_r_over_RD": [float(r_lo / mod.R_D), float(r_hi / mod.R_D)],
+            "widths": {},
+        }
         for slC in sig_over_lC_targets:
             sig = slC * mod.lambda_C_bar
             key = f"sig_lC_{slC}"
@@ -1452,15 +1722,13 @@ def main():
                     "p_sample_at_0p5RD": float(np.interp(0.5 * mod.R_D, rs, p)),
                     "s_sample_at_0p5RD": float(np.interp(0.5 * mod.R_D, rs, s)),
                 }
-            # Pairwise vs Gaussian & max spread across the 6 finite-<R^2> shapes (excluding lorentz_r in main spread, report separately!)
+            # Pairwise vs Gaussian & strictly symmetric spreads across the 6 finite-<R^2> shapes
+            # (plus 5 smooth finite-dx*dp shapes excluding yukawa_r; lorentz_r reported separately).
             finite_shapes = [sh for sh in shapes if sh != "lorentz_r"]
+            smooth_shapes = [sh for sh in finite_shapes if sh != "yukawa_r"]
             p_gauss, s_gauss = p_store["gauss"], s_store["gauss"]
             p_r0_unit, s_r0_unit = r0_zamf_reg_ps(np.maximum(rs, 1e-12), mod, 1.0)
             p_bf_nr, s_bf_nr = breit_nr_ps(np.maximum(rs, 1e-12), mod)
-            max_unnorm_p = 0.0
-            max_shape_p = 0.0
-            max_unnorm_s = 0.0
-            max_shape_s = 0.0
             for sh in shapes:
                 mp = profile_metrics(rs, p_store[sh], p_gauss, r_lo, r_hi)
                 ms = profile_metrics(rs, s_store[sh], s_gauss, r_lo, r_hi)
@@ -1475,28 +1743,47 @@ def main():
                 else:
                     wdata["shapes"][sh]["p_vs_R0_shape"] = profile_metrics(rs, p_store[sh], p_r0_unit, r_lo, r_hi)["shape_L2_opt"]
                     wdata["shapes"][sh]["s_vs_R0_shape"] = profile_metrics(rs, s_store[sh], s_r0_unit, r_lo, r_hi)["shape_L2_opt"]
-                if sh in finite_shapes:
-                    # Compute all pairwise spreads across finite_shapes too
-                    for sh2 in finite_shapes:
-                        if sh2 <= sh:
-                            continue
-                        mp12 = profile_metrics(rs, p_store[sh], p_store[sh2], r_lo, r_hi)
-                        ms12 = profile_metrics(rs, s_store[sh], s_store[sh2], r_lo, r_hi)
-                        max_unnorm_p = max(max_unnorm_p, mp12["rel_L2"])
-                        max_shape_p = max(max_shape_p, mp12["shape_L2_opt"])
-                        max_unnorm_s = max(max_unnorm_s, ms12["rel_L2"])
-                        max_shape_s = max(max_shape_s, ms12["shape_L2_opt"])
+
+            p_sp6 = pairwise_spread_summary(rs, p_store, finite_shapes, r_lo, r_hi, ref_shape="gauss")
+            s_sp6 = pairwise_spread_summary(rs, s_store, finite_shapes, r_lo, r_hi, ref_shape="gauss")
+            p_sp5 = pairwise_spread_summary(rs, p_store, smooth_shapes, r_lo, r_hi, ref_shape="gauss")
+            s_sp5 = pairwise_spread_summary(rs, s_store, smooth_shapes, r_lo, r_hi, ref_shape="gauss")
             wdata["max_pairwise_finiteR2_spread"] = {
-                "p_rel_L2": max_unnorm_p,
-                "p_shape_L2_opt": max_shape_p,
-                "s_rel_L2": max_unnorm_s,
-                "s_shape_L2_opt": max_shape_s,
+                "definition": (
+                    "Primary symmetric spread d_max(f,g) = ||f-g||_L2 / max(||f||_L2, ||g||_L2); "
+                    "also reports d_rms = ||f-g||_L2 / sqrt((||f||^2+||g||^2)/2), "
+                    "max_ordered d_min = ||f-g||_L2 / min(||f||_L2, ||g||_L2), "
+                    "Gaussian-reference spread ||f-f_gauss||_L2 / ||f_gauss||_L2, and symmetric shape_L2_opt = sqrt(1-cos^2)."
+                ),
+                "p": p_sp6,
+                "s": s_sp6,
+                "p_sym_max_norm_L2": p_sp6["sym_max_norm_L2"],
+                "p_sym_rms_norm_L2": p_sp6["sym_rms_norm_L2"],
+                "p_max_ordered_L2": p_sp6["max_ordered_L2"],
+                "p_max_vs_gauss_L2": p_sp6["max_vs_gauss_L2"],
+                "p_shape_L2_opt": p_sp6["shape_L2_opt"],
+                "s_sym_max_norm_L2": s_sp6["sym_max_norm_L2"],
+                "s_sym_rms_norm_L2": s_sp6["sym_rms_norm_L2"],
+                "s_max_ordered_L2": s_sp6["max_ordered_L2"],
+                "s_max_vs_gauss_L2": s_sp6["max_vs_gauss_L2"],
+                "s_shape_L2_opt": s_sp6["shape_L2_opt"],
+            }
+            wdata["max_pairwise_smooth_spread"] = {
+                "shapes": smooth_shapes,
+                "p": p_sp5,
+                "s": s_sp5,
             }
             block["widths"][key] = wdata
-            print(f"  shape scan done: {mname} {key} (spread p_L2={max_unnorm_p:.3f}, p_shape={max_shape_p:.3f})", flush=True)
+            print(
+                f"  shape scan done: {mname} {key} "
+                f"(p d_max={p_sp6['sym_max_norm_L2']:.3f}, d_min={p_sp6['max_ordered_L2']:.3f}, "
+                f"vsG={p_sp6['max_vs_gauss_L2']:.3f}, sh={p_sp6['shape_L2_opt']:.3f}; "
+                f"s d_max={s_sp6['sym_max_norm_L2']:.3f}, d_min={s_sp6['max_ordered_L2']:.3f})",
+                flush=True,
+            )
         shape_scan[mname] = block
     results["shape_scan"] = shape_scan
-    print(f"[4/6] Shape scans complete ({time.time()-t0:.1f}s).", flush=True)
+    print(f"[5/7] Shape scans complete ({time.time()-t0:.1f}s).", flush=True)
 
     # -------------------------------------------------------------------------
     # D. Lorentz-boosted & displaced-packet scans
@@ -1524,7 +1811,7 @@ def main():
                   f"LF_p_shape={res['lf_p_metrics']['shape_L2_opt']:.3e}, r2p/r2LF={res['r2_perp_ratio_to_lf']:.4f}",
                   flush=True)
     results["boost_scan"] = boost_runs
-    print(f"[5/6] Boost scans complete ({time.time()-t0:.1f}s).", flush=True)
+    print(f"[6/7] Boost scans complete ({time.time()-t0:.1f}s).", flush=True)
 
     # -------------------------------------------------------------------------
     # E. Convergence table (including one resolution/cutoff BEYOND production!)
@@ -1591,7 +1878,7 @@ def main():
         bt_out[tname]["Tzz_x_rel_vs_fine"] = float(np.max(np.abs(np.array(bt_out[tname]["Tzz_x"]) - tz_ref)) / np.max(np.abs(tz_ref)))
     conv["boost_proton_narrow_gam10"] = bt_out
     results["convergence"] = conv
-    print(f"[6/6] Convergence tables complete ({time.time()-t0:.1f}s).", flush=True)
+    print(f"[7/7] Convergence tables complete ({time.time()-t0:.1f}s).", flush=True)
 
     # Save JSON + key compact summary CSV
     out_json = OUT_DIR / "results.json"
