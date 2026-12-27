@@ -1,0 +1,233 @@
+{
+  "source": "Lunt et al. (2021), Clim. Past 17, 203-227, doi:10.5194/cp-17-203-2021; Supplement NetCDF archive (lunt_et_al_deepmip_2020_supp.tar.gz, common 3.75x2.5 deg grid) and Table S1.",
+  "weighting": "cosine-latitude area-weighted global annual mean 2m air temperature (tas, deg C); exact spherical-band area weighting agrees to within 0.0122 C across all 29 simulations.",
+  "models": {
+    "CESM1.2": {
+      "full_name": "CESM1.2_CAM5",
+      "cmip_gen": "CMIP5",
+      "paleogeog": "Herold2014_mantle",
+      "piControl_tas_C": 13.2285,
+      "piControl_ts_C": 14.0515,
+      "piControl_TOA_Wm2": -0.05,
+      "eocene_runs": {
+        "1": {
+          "co2_mult": 1.0,
+          "tas_C": 18.3611,
+          "ts_C": 19.3595,
+          "TOA_TableS1_Wm2": -0.25,
+          "file": "CESM1.2_CAM5-deepmip_sens_1xCO2-tas-v1.0.mean_um_2020-11-19.nc"
+        },
+        "9": {
+          "co2_mult": 9.0,
+          "tas_C": 35.4695,
+          "ts_C": 36.0982,
+          "TOA_TableS1_Wm2": 0.64,
+          "file": "CESM1.2_CAM5-deepmip_sens_9xCO2-tas-v1.0.mean_um_2020-11-19.nc"
+        },
+        "3": {
+          "co2_mult": 3.0,
+          "tas_C": 24.9927,
+          "ts_C": 25.8361,
+          "TOA_TableS1_Wm2": -0.32,
+          "file": "CESM1.2_CAM5-deepmip_stand_3xCO2-tas-v1.0.mean_um_2020-11-19.nc"
+        },
+        "6": {
+          "co2_mult": 6.0,
+          "tas_C": 29.7694,
+          "ts_C": 30.4992,
+          "TOA_TableS1_Wm2": 0.34,
+          "file": "CESM1.2_CAM5-deepmip_stand_6xCO2-tas-v1.0.mean_um_2020-11-19.nc"
+        }
+      }
+    },
+    "COSMOS": {
+      "full_name": "COSMOS-landveg_r2413",
+      "cmip_gen": "CMIP3",
+      "paleogeog": "Herold2014_mantle",
+      "piControl_tas_C": 13.8739,
+      "piControl_ts_C": 14.7069,
+      "piControl_TOA_Wm2": 1.75,
+      "eocene_runs": {
+        "1": {
+          "co2_mult": 1.0,
+          "tas_C": 16.9676,
+          "ts_C": 17.6417,
+          "TOA_TableS1_Wm2": 1.91,
+          "file": "COSMOS-landveg_r2413-deepmip_sens_1xCO2-tas-v1.0.mean_um_2020-11-19.nc"
+        },
+        "4": {
+          "co2_mult": 4.0,
+          "tas_C": 26.9132,
+          "ts_C": 27.186,
+          "TOA_TableS1_Wm2": 1.95,
+          "file": "COSMOS-landveg_r2413-deepmip_sens_4xCO2-tas-v1.0.mean_um_2020-11-19.nc"
+        },
+        "3": {
+          "co2_mult": 3.0,
+          "tas_C": 25.1864,
+          "ts_C": 25.5344,
+          "TOA_TableS1_Wm2": 1.78,
+          "file": "COSMOS-landveg_r2413-deepmip_stand_3xCO2-tas-v1.0.mean_um_2020-11-19.nc"
+        }
+      }
+    },
+    "GFDL_CM2.1": {
+      "full_name": "GFDL_CM2.1",
+      "cmip_gen": "CMIP3",
+      "paleogeog": "Herold2014_mantle",
+      "piControl_tas_C": 15.6345,
+      "piControl_ts_C": 16.686,
+      "piControl_TOA_Wm2": 0.31,
+      "eocene_runs": {
+        "1": {
+          "co2_mult": 1.0,
+          "tas_C": 19.2371,
+          "ts_C": 20.3195,
+          "TOA_TableS1_Wm2": 0.1,
+          "file": "GFDL_CM2.1-deepmip_sens_1xCO2-tas-v1.0.mean_um_2020-11-19.nc"
+        },
+        "2": {
+          "co2_mult": 2.0,
+          "tas_C": 22.9144,
+          "ts_C": 23.8899,
+          "TOA_TableS1_Wm2": -0.08,
+          "file": "GFDL_CM2.1-deepmip_sens_2xCO2-tas-v1.0.mean_um_2020-11-19.nc"
+        },
+        "4": {
+          "co2_mult": 4.0,
+          "tas_C": 27.4894,
+          "ts_C": 28.3029,
+          "TOA_TableS1_Wm2": -0.19,
+          "file": "GFDL_CM2.1-deepmip_sens_4xCO2-tas-v1.0.mean_um_2020-11-19.nc"
+        },
+        "3": {
+          "co2_mult": 3.0,
+          "tas_C": 25.3707,
+          "ts_C": 26.2622,
+          "TOA_TableS1_Wm2": -0.14,
+          "file": "GFDL_CM2.1-deepmip_stand_3xCO2-tas-v1.0.mean_um_2020-11-19.nc"
+        },
+        "6": {
+          "co2_mult": 6.0,
+          "tas_C": 30.2255,
+          "ts_C": 30.9361,
+          "TOA_TableS1_Wm2": -0.28,
+          "file": "GFDL_CM2.1-deepmip_stand_6xCO2-tas-v1.0.mean_um_2020-11-19.nc"
+        }
+      }
+    },
+    "HadCM3B": {
+      "full_name": "HadCM3B_M2.1aN",
+      "cmip_gen": "CMIP3",
+      "paleogeog": "Herold2014_mantle",
+      "piControl_tas_C": 13.9287,
+      "piControl_ts_C": 14.8722,
+      "piControl_TOA_Wm2": -0.08,
+      "eocene_runs": {
+        "1": {
+          "co2_mult": 1.0,
+          "tas_C": 17.4353,
+          "ts_C": 18.3599,
+          "TOA_TableS1_Wm2": -0.02,
+          "file": "HadCM3B_M2.1aN-deepmip_sens_1xCO2-tas-v1.0.mean_um_2020-11-19.nc"
+        },
+        "2": {
+          "co2_mult": 2.0,
+          "tas_C": 21.2005,
+          "ts_C": 22.0512,
+          "TOA_TableS1_Wm2": -0.08,
+          "file": "HadCM3B_M2.1aN-deepmip_sens_2xCO2-tas-v1.0.mean_um_2020-11-19.nc"
+        },
+        "3": {
+          "co2_mult": 3.0,
+          "tas_C": 25.0481,
+          "ts_C": 25.8125,
+          "TOA_TableS1_Wm2": -0.08,
+          "file": "HadCM3B_M2.1aN-deepmip_stand_3xCO2-tas-v1.0.mean_um_2020-11-19.nc"
+        }
+      }
+    },
+    "INMCM": {
+      "full_name": "INM-CM4-8",
+      "cmip_gen": "CMIP6",
+      "paleogeog": "Herold2014_mantle",
+      "piControl_tas_C": 13.2307,
+      "piControl_ts_C": 14.1306,
+      "piControl_TOA_Wm2": 4.37,
+      "eocene_runs": {
+        "6": {
+          "co2_mult": 6.0,
+          "tas_C": 23.3787,
+          "ts_C": 24.2936,
+          "TOA_TableS1_Wm2": 2.87,
+          "file": "INM-CM4-8-deepmip_stand_6xCO2-tas-v1.0.mean_um_2020-11-19.nc"
+        }
+      }
+    },
+    "IPSLCM5A2": {
+      "full_name": "IPSLCM5A2",
+      "cmip_gen": "CMIP5",
+      "paleogeog": "Herold2014_mantle",
+      "piControl_tas_C": 13.1903,
+      "piControl_ts_C": 14.2211,
+      "piControl_TOA_Wm2": 0.08,
+      "eocene_runs": {
+        "1.5": {
+          "co2_mult": 1.5,
+          "tas_C": 19.4154,
+          "ts_C": 20.495,
+          "TOA_TableS1_Wm2": 0.59,
+          "file": "IPSLCM5A2-deepmip_sens_1.5xCO2-tas-v1.0.mean_um_2020-11-19.nc"
+        },
+        "3": {
+          "co2_mult": 3.0,
+          "tas_C": 24.9684,
+          "ts_C": 25.9156,
+          "TOA_TableS1_Wm2": 0.76,
+          "file": "IPSLCM5A2-deepmip_stand_3xCO2-tas-v1.0.mean_um_2020-11-19.nc"
+        }
+      }
+    },
+    "MIROC4m": {
+      "full_name": "MIROC4m",
+      "cmip_gen": "CMIP3",
+      "paleogeog": "Herold2014_mantle",
+      "piControl_tas_C": 12.8931,
+      "piControl_ts_C": 13.6965,
+      "piControl_TOA_Wm2": 0.96,
+      "eocene_runs": {
+        "3": {
+          "co2_mult": 3.0,
+          "tas_C": 23.5065,
+          "ts_C": 24.2468,
+          "TOA_TableS1_Wm2": 0.93,
+          "file": "MIROC4m-deepmip_stand_3xCO2-tas-v1.0.mean_um_2020-11-19.nc"
+        }
+      }
+    },
+    "NorESM1_F": {
+      "full_name": "NorESM1_F",
+      "cmip_gen": "CMIP5-6",
+      "paleogeog": "paleomagnetic_ref_frame",
+      "piControl_tas_C": 14.4684,
+      "piControl_ts_C": 15.3883,
+      "piControl_TOA_Wm2": -0.02,
+      "eocene_runs": {
+        "2": {
+          "co2_mult": 2.0,
+          "tas_C": 21.2285,
+          "ts_C": 22.1077,
+          "TOA_TableS1_Wm2": 0.03,
+          "file": "NorESM1_F-deepmip_sens_2xCO2-tas-v1.0.mean_um_2020-11-19.nc"
+        },
+        "4": {
+          "co2_mult": 4.0,
+          "tas_C": 24.0861,
+          "ts_C": 24.9178,
+          "TOA_TableS1_Wm2": 0.24,
+          "file": "NorESM1_F-deepmip_sens_4xCO2-tas-v1.0.mean_um_2020-11-19.nc"
+        }
+      }
+    }
+  }
+}
