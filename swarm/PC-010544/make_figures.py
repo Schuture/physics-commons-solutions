@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate clean summary figures for PC-010544 in submission/PC-010544/."""
+"""Generate clean summary figures for PC-010544."""
 import json
 import os
 import numpy as np
@@ -55,7 +55,7 @@ def fig1_oscar_curves():
         ax.legend(fontsize=7.5, frameon=True, loc="upper left")
         ax.grid(alpha=0.25)
 
-    fig.suptitle("PC-010544: OSCAR v3.0 (4 Calibrated LSM Emulators) — Transient vs Adjusted Equilibrium Curvature (0.04 K/yr ramp)", fontsize=12, fontweight="bold")
+    fig.suptitle("PC-010544: OSCAR v3.0 (4 Calibrated LSM Emulators) — Transient vs Adjusted Equilibrium Curvature (0.04 K/yr ramp; at t→∞, $C_{\\rm pf}^* \\equiv C_{\\rm froz}^*$)", fontsize=11.5, fontweight="bold")
     fig.tight_layout(rect=[0, 0, 1, 0.95])
     fig.savefig(os.path.join(HERE, "fig1_oscar_curves.png"), dpi=160)
     plt.close(fig)
@@ -64,10 +64,10 @@ def fig1_oscar_curves():
 def fig2_phase_and_co2fert():
     a = json.load(open(os.path.join(HERE, "results_analytical.json")))
     o = json.load(open(os.path.join(HERE, "results_oscar_percx.json")))
-    fig, axes = plt.subplots(1, 3, figsize=(15.0, 4.6))
+    fig, axes = plt.subplots(2, 2, figsize=(13.8, 9.2))
 
     # Panel A: Theorem 2 sigmoid lag phase diagram
-    ax = axes[0]
+    ax = axes[0, 0]
     ew = np.array(a["theorem2"]["eps_over_w_vals"])
     tf = np.array(a["theorem2"]["tc_frac_vals"])
     Z = np.array(a["theorem2"]["phase_dk_w07"])
@@ -78,44 +78,57 @@ def fig2_phase_and_co2fert():
     cb.set_label(r"$\kappa_{\max}(C^*) - \kappa_{\max}(C)$")
     ax.set_xlabel(r"Inflection location $(T_c - T_1)/(T_2 - T_1)$")
     ax.set_ylabel(r"Normalized thaw lag $\epsilon / w = r\tau/w$")
-    ax.set_title("A. Theorem 2: Lag-filtered sigmoid\n(red: $C^*$ more nonlinear; blue: $C$ more)", fontsize=10, fontweight="bold")
+    ax.set_title("A. Theorem 2: Lag-filtered sigmoid\n(red: $C^*$ more nonlinear; blue: $C$ more)", fontsize=10.5, fontweight="bold")
 
     # Panel B: Theorem 3 two-stage thaw-then-decompose
-    ax = axes[1]
+    ax = axes[0, 1]
     alphas = np.array(a["theorem3"]["alpha_vals"])
     for bkey, lbl in [("beta=0.0", "β=0.0 (Q₁₀=1)"), ("beta=0.1", "β=0.1"), ("beta=0.2", "β=0.2"), ("beta=0.5", "β=0.5")]:
         ax.semilogx(alphas, a["theorem3"]["k_tr_vs_alpha"][bkey], lw=2, label=lbl)
     ax.axhline(0.1, color="k", ls=":", lw=1.2, label="Exact β=0 limit (1/10)")
     ax.set_xlabel(r"Decay-to-ramp ratio $\alpha = \lambda_0 / r$ (K$^{-1}$)")
     ax.set_ylabel(r"Transient $\kappa_{\max}(C_{\rm pf})$  ($\kappa_{\max}(C_{\rm pf}^*)=0$)")
-    ax.set_title("B. Theorem 3: Two-stage thaw→decay\n($C_{\\rm pf}$ strictly more nonlinear than $C_{\\rm pf}^*$)", fontsize=10, fontweight="bold")
-    ax.legend(fontsize=8, frameon=True)
+    ax.set_title("B. Theorem 3: Idealized linear-thaw → decay\n($\\kappa_{\\max}(C_{\\rm pf}^*)=0 < \\kappa_{\\max}(C_{\\rm pf})$)", fontsize=10.5, fontweight="bold")
+    ax.legend(fontsize=8.5, frameon=True)
     ax.grid(alpha=0.25, which="both")
 
-    # Panel C: OSCAR 500-MC CO2 fertilization flip (P(k* > k))
-    ax = axes[2]
-    cats = ["REF Tundra\nfert OFF", "REF Tundra\nfert ON", "REF Boreal\nfert OFF", "REF Boreal\nfert ON", "OECD NF\nfert OFF", "OECD NF\nfert ON"]
-    specs = [
-        ("REF_NonForest_Tundra", "ratio=1.0_fert=off"),
-        ("REF_NonForest_Tundra", "ratio=1.0_fert=on"),
-        ("REF_Forest_Boreal", "ratio=1.0_fert=off"),
-        ("REF_Forest_Boreal", "ratio=1.0_fert=on"),
-        ("OECD_NonForest", "ratio=1.0_fert=off"),
-        ("OECD_NonForest", "ratio=1.0_fert=on"),
+    # Panels C & D: OSCAR 500-MC 2x2 factorial (CO2 fert x g_nppT) across ALL 4 LSMs
+    cats = [
+        "Fixed NPP\n(CO₂ off, $g_{\\rm nppT}$ off)",
+        "T-NPP only\n(CO₂ off, $g_{\\rm nppT}$ on)",
+        "CO₂ only\n(CO₂ on, $g_{\\rm nppT}$ off)",
+        "CO₂ + T-NPP\n(both on)",
+    ]
+    mode_keys = [
+        "ratio=1.0_co2=off_nppT=off",
+        "ratio=1.0_co2=off_nppT=on",
+        "ratio=1.0_co2=on_nppT=off",
+        "ratio=1.0_co2=on_nppT=on",
+    ]
+    mods_colors = [
+        ("JSBACH", "#1f77b4"),
+        ("JULES_DR", "#ff7f0e"),
+        ("JULES_SR", "#9467bd"),
+        ("ORCHIDEE", "#2ca02c"),
     ]
     x = np.arange(len(cats))
-    width = 0.25
-    for idx_m, (mod, colr) in enumerate([("JSBACH", "#1f77b4"), ("JULES_DR", "#ff7f0e"), ("ORCHIDEE", "#2ca02c")]):
-        vals = [o["coupled_co2_fert_500mc"][r][k][mod]["frac_i_gt_tr"] for r, k in specs]
-        ax.bar(x + (idx_m - 1) * width, vals, width, label=mod, color=colr, alpha=0.88)
-    ax.axhline(0.5, color="k", ls="--", lw=1)
-    ax.set_xticks(x)
-    ax.set_xticklabels(cats, fontsize=7.8)
-    ax.set_ylim(0, 1.0)
-    ax.set_ylabel(r"$P(\kappa_{\max}(C_{\rm reg}^*) > \kappa_{\max}(C_{\rm reg}))$")
-    ax.set_title("C. OSCAR 500 MC ($C_{u,0}/C_{f,0}=1$): Effect of CO₂ fert\n(identical $(T, \\mathrm{CO}_2)$ forcing on both curves)", fontsize=10, fontweight="bold")
-    ax.legend(fontsize=8, frameon=True)
-    ax.grid(alpha=0.25, axis="y")
+    width = 0.19
+
+    for ax, reg_key, title in [
+        (axes[1, 0], "REF_Forest_Boreal", "C. OSCAR 500 MC: REF Boreal Forest ($C_{u,0}/C_{f,0}=1$)\nCO₂ fertilisation drives reversal; $g_{\\rm nppT}$ alone is weak"),
+        (axes[1, 1], "REF_NonForest_Tundra", "D. OSCAR 500 MC: REF Tundra ($C_{u,0}/C_{f,0}=1$)\n$g_{\\rm nppT}$ alone gives 0.148–0.452; both on: 0.304–0.672 (drops in 2 LSMs)"),
+    ]:
+        for idx_m, (mod, colr) in enumerate(mods_colors):
+            vals = [o["coupled_co2_fert_500mc"][reg_key][mk][mod]["frac_i_gt_tr"] for mk in mode_keys]
+            ax.bar(x + (idx_m - 1.5) * width, vals, width, label=mod, color=colr, alpha=0.88)
+        ax.axhline(0.5, color="k", ls="--", lw=1)
+        ax.set_xticks(x)
+        ax.set_xticklabels(cats, fontsize=8.8)
+        ax.set_ylim(0, 1.02)
+        ax.set_ylabel(r"$P(\kappa_{\max}(C_{\rm reg}^*) > \kappa_{\max}(C_{\rm reg}))$ (full eq., $t_{\rm hold}\to\infty$)")
+        ax.set_title(title, fontsize=10.2, fontweight="bold")
+        ax.legend(fontsize=8.2, frameon=True, loc="upper left")
+        ax.grid(alpha=0.25, axis="y")
 
     fig.tight_layout()
     fig.savefig(os.path.join(HERE, "fig2_phase_and_co2fert.png"), dpi=160)
@@ -139,7 +152,7 @@ def fig3_pde_bistability_panarctic():
     ax.legend(fontsize=8, frameon=True)
     ax.grid(alpha=0.25)
 
-    # Panel B: Single bistable site (T_eff0 = 5.0 C) vs Pan-Arctic uniform (60 sites)
+    # Panel B: Single bistable site (T_eff0 = 5.0 C, 0.04 K/yr)
     ax = axes[1]
     ss = p["single_site"]["bistable_T5.0_r0.04"]
     Ts = np.array(ss["T_eval"])
@@ -155,15 +168,15 @@ def fig3_pde_bistability_panarctic():
     # Panel C: Spatial aggregation crossover sigma_T
     ax = axes[2]
     for key, lbl, colr, ls in [
-        ("bistable_nofert", "Bistable $C_{\\rm tot}$ (no fert)", "#d62728", "-"),
-        ("monostable_nofert", "Monostable $C_{\\rm tot}$ (no fert)", "#1f77b4", "--"),
+        ("bistable_nofert", "Bistable $C_{\\rm tot}$ (fixed litter)", "#d62728", "-"),
+        ("monostable_nofert", "Monostable $C_{\\rm tot}$ (fixed litter)", "#1f77b4", "--"),
     ]:
         rows = p["panarctic"][key]["gaussian_sigma_sweep"]
         sigs = [r["sigma_T"] for r in rows]
         diffs = [r["Ct_diff"] for r in rows]
         ax.semilogx(sigs, diffs, "o", ls=ls, color=colr, lw=2, ms=5, label=lbl)
     rows_f = p["panarctic"]["bistable_nofert"]["gaussian_sigma_sweep"]
-    ax.semilogx([r["sigma_T"] for r in rows_f], [r["Cf_diff"] for r in rows_f], "s-.", color="#2ca02c", lw=1.8, ms=4, label="Bistable $C_{\\rm froz}$ (no fert)")
+    ax.semilogx([r["sigma_T"] for r in rows_f], [r["Cf_diff"] for r in rows_f], "s-.", color="#2ca02c", lw=1.8, ms=4, label="Bistable $C_{\\rm froz}$ (fixed litter)")
     ax.axhline(0.0, color="k", lw=1.2)
     ax.set_xlabel(r"Spatial temperature spread $\sigma_T$ (°C)")
     ax.set_ylabel(r"$\kappa_{\max}(C^*) - \kappa_{\max}(C)$")

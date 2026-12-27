@@ -1592,6 +1592,7 @@
   },
   "theorem4": {
     "S_eff_K": 2.5968510736001345,
+    "combined_peak_formula": "(2*alpha_T*alpha_c - alpha_T*beta_u - alpha_c*beta_u + sqrt(4*alpha_T**2*alpha_c**2 + alpha_T**2*beta_u**2 - 2*alpha_T*alpha_c*beta_u**2 + alpha_c**2*beta_u**2))/(2*alpha_T*alpha_c*beta_u)",
     "cases": [
       {
         "b_npp": 0.0,
@@ -1700,6 +1701,68 @@
         "non_monotonic_in_window": true,
         "k_max": 0.6752980788900776,
         "end_ratio": -0.003552458423106142
+      }
+    ],
+    "nppT_decomposition": [
+      {
+        "case": "fixed_NPP",
+        "alpha_c": 0.0,
+        "alpha_T": 0.0,
+        "beta_u": 0.15,
+        "T_peak": null,
+        "non_monotonic_in_window": false,
+        "k_max": 0.039042846594139424,
+        "end_diff": -0.3118963403310314
+      },
+      {
+        "case": "T_NPP_only_mild",
+        "alpha_c": 0.0,
+        "alpha_T": 0.042,
+        "beta_u": 0.15,
+        "T_peak": -17.14285714285714,
+        "non_monotonic_in_window": false,
+        "k_max": 0.025234096639252412,
+        "end_diff": -0.2558457204770874
+      },
+      {
+        "case": "T_NPP_only_tundra_upper",
+        "alpha_c": 0.0,
+        "alpha_T": 0.2,
+        "beta_u": 0.15,
+        "T_peak": 1.666666666666667,
+        "non_monotonic_in_window": true,
+        "k_max": 0.2981176370848232,
+        "end_diff": -0.044988626740821935
+      },
+      {
+        "case": "CO2_only_b0.6",
+        "alpha_c": 0.2310490601866484,
+        "alpha_T": 0.0,
+        "beta_u": 0.15,
+        "T_peak": 2.3385815439997755,
+        "non_monotonic_in_window": true,
+        "k_max": 0.6752980788900776,
+        "end_diff": -0.003552458423106142
+      },
+      {
+        "case": "CO2_plus_T_NPP_mild",
+        "alpha_c": 0.2310490601866484,
+        "alpha_T": 0.072,
+        "beta_u": 0.15,
+        "T_peak": 5.7616354332139785,
+        "non_monotonic_in_window": false,
+        "k_max": 0.09670632563742629,
+        "end_diff": 0.2242923625732547
+      },
+      {
+        "case": "CO2_plus_T_NPP_strong",
+        "alpha_c": 0.2310490601866484,
+        "alpha_T": 0.2,
+        "beta_u": 0.15,
+        "T_peak": 8.677750459571008,
+        "non_monotonic_in_window": false,
+        "k_max": 0.043754485258673204,
+        "end_diff": 0.6293498221223404
       }
     ]
   }

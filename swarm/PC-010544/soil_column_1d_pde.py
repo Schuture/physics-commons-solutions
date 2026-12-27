@@ -26,7 +26,7 @@ Includes:
   - Pan-Arctic ensemble (sites with pre-industrial permafrost, T_eff,0 <= +7.5 C)
     across uniform distribution and Gaussian widths sigma_T to find the exact
     aggregation crossover where kappa(C*) - kappa(C) flips sign.
-  - Matched CO2 fertilization & plant-growth ablation (b_npp = 0 vs 0.5).
+  - Matched CO2 fertilization & plant-growth ablation (b_npp = 0 vs 0.5, g_nppT = 0 vs 0.01).
   - Convergence tables (Nz, n_sub, dT_m, dt_c, N_site) + one refinement beyond.
 """
 import json

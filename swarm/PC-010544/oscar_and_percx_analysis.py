@@ -13,8 +13,9 @@ Reports separately:
      Turetsky-2020 abrupt-thaw CO2+CH4 emissions (500 MC, finite horizons only).
   4. C_reg(T) = C_froz + C_thaw + C_usual vs C_reg*(T): total permafrost-region
      soil organic carbon including active-layer/usual soil carbon coupled to
-     OSCAR's dynamic vegetation (NPP, CO2 fertilization, litterfall, respiration)
-     across 500 MC OECD/REF Forest & Non-Forest parameter sets.
+     OSCAR's dynamic vegetation (with CO2 fertilization and temperature-sensitive
+     NPP g_nppT separated in a 2x2 factorial) across all 4 LSMs and 500 MC
+     OECD/REF Forest & Non-Forest parameter sets.
   5. PerCX (776 calibrated sets, finite horizons only — documenting exact
      depletion to 0 as t_hold -> inf).
 
@@ -240,23 +241,34 @@ def sim_abrupt_thaw_flux(land, T_arr):
 
 
 def sim_coupled_active_layer_mc(land, t_arr, T_arr, T_eval, idxs, t_hold, C_u0_total,
-                                S_eff=1.8 / math.log(2.0), fert_on=True, reg_idx=1, bio_idx=1):
+                                S_eff=1.8 / math.log(2.0), co2_fert_on=True, nppT_on=True,
+                                reg_idx=1, bio_idx=1, fert_on=None):
     """
     Simulate OSCAR Sec. 1.2 dynamic vegetation -> litter -> soil carbon (C_usual)
     with IDENTICAL CO2(T) = CO2_0 * exp(T / S_eff) and temperature forcing along
-    transient pathway and held equilibrium (exact analytical solution for hold!).
+    transient pathway and held equilibrium (exact analytical solution for t_hold=inf).
+
+    Plant-productivity switches are separated explicitly:
+      - co2_fert_on: toggles CO2 fertilisation (b_npp, b2_npp).
+      - nppT_on:     toggles temperature sensitivity of plant productivity (g_nppT).
+      - fert_on:     optional legacy boolean; if not None, sets both co2_fert_on and nppT_on.
+
     reg_idx: 0=OECD, 1=Reforming countries (Siberia/Russia).
     bio_idx: 0=Forest, 1=Non-Forest (tundra/grass/shrub).
-    Vectorized over all 500 MC draws simultaneously!
+    Vectorized over all 500 MC draws simultaneously.
     Returns (Cu_tr[n_eval, 500], Cu_eq[n_eval, 500], Cu_inf[n_eval, 500]).
     """
+    if fert_on is not None:
+        co2_fert_on = bool(fert_on)
+        nppT_on = bool(fert_on)
+
     CO2_0 = float(land["CO2_0"])
     fert_log = land["fert_is_Log"]  # (500,)
     w_Tl = land["w_clim_Tl"][reg_idx]
     cp = land["CO2_cp"][reg_idx, bio_idx]
-    b_npp = land["b_npp"][reg_idx, bio_idx] if fert_on else np.zeros(500)
-    b2_npp = land["b2_npp"][reg_idx, bio_idx] if fert_on else np.ones(500)
-    g_nppT = land["g_nppT"][reg_idx, bio_idx] if fert_on else np.zeros(500)
+    b_npp = land["b_npp"][reg_idx, bio_idx] if co2_fert_on else np.zeros(500)
+    b2_npp = land["b2_npp"][reg_idx, bio_idx] if co2_fert_on else np.ones(500)
+    g_nppT = land["g_nppT"][reg_idx, bio_idx] if nppT_on else np.zeros(500)
     g_rT = land["g_respT"][reg_idx, bio_idx]
     g_rT2 = land["g_respT2"][reg_idx, bio_idx]
     npp0 = land["npp_0"][reg_idx, bio_idx]
@@ -275,7 +287,7 @@ def sim_coupled_active_layer_mc(land, t_arr, T_arr, T_eval, idxs, t_hold, C_u0_t
     scale = C_u0_total / np.maximum(cs1_0 + cs2_0, 1e-12)
 
     def fert_factor(T):
-        if not fert_on:
+        if not co2_fert_on:
             return np.ones(500)
         dCO2 = CO2_0 * math.expm1(T / S_eff)
         fLog = 1.0 + b_npp * np.log1p(dCO2 / CO2_0)
@@ -466,8 +478,12 @@ def main():
             Cf_i.append(ai); Cpf_i.append(bi)
         Cf_h, Cpf_h = np.array(Cf_h), np.array(Cpf_h)
         Cf_i, Cpf_i = np.array(Cf_i), np.array(Cpf_i)
+        inert_mask = np.asarray(pd["t_pf_thaw"], dtype=float) > 1e12
+        inert_p_sum = float(np.sum(np.asarray(pd["p_pf_thaw"], dtype=float)[inert_mask]))
         entry = dict(
             Cfroz_0_total=float(np.sum(pd["Cfroz_0"])),
+            inert_thaw_fraction_sum=inert_p_sum,
+            max_abs_diff_Cpf_inf_vs_Cfroz_inf_PgC=float(np.max(np.abs(Cpf_i - Cf_i))),
             Cfroz_trans=nonlinearity_metrics(Tv_b, Cf_tr),
             Cfroz_hold1000=nonlinearity_metrics(Tv_b, Cf_h),
             Cfroz_inf=nonlinearity_metrics(Tv_b, Cf_i),
@@ -592,14 +608,14 @@ def main():
         results["v_thaw_sweep"][mod] = rows
         print(f"  {mod:8s}: " + " | ".join(f"v={r['v_thaw']}:{r['Cf_tr']:.3f}/{r['Cf_inf']:.3f}" for r in rows))
 
-    # --- 7. Abrupt thaw (Turetsky 2020, 500 MC) on finite horizons ---
-    print("\n=== 7. GRADUAL + ABRUPT THAW (OSCAR 1.4B, 500 MC, t_hold=100, 300, 500 yr) ===")
+    # --- 7. Abrupt thaw (Turetsky 2020, 500 MC) on finite horizons (all 4 LSMs) ---
+    print("\n=== 7. GRADUAL + ABRUPT THAW (OSCAR 1.4B, 500 MC, t_hold=100, 300, 500 yr, all 4 LSMs) ===")
     ab_flux = sim_abrupt_thaw_flux(land, T_base)  # (nt, 500)
     # Cumulative abrupt loss along transient pathway
     dt_vec = np.diff(t_base)
     ab_cum_tr = np.zeros_like(ab_flux)
     ab_cum_tr[1:] = np.cumsum(0.5 * (ab_flux[:-1] + ab_flux[1:]) * dt_vec[:, None], axis=0)
-    for mod in ["JSBACH", "JULES_DR"]:
+    for mod in model_names:
         pd = pf_models[mod]
         ph, ch, _, Cpf = sim_oscar_pf_trajectory(pd, t_base, T_base)
         results["abrupt_thaw_500mc"][mod] = {}
@@ -618,47 +634,69 @@ def main():
             e = results["abrupt_thaw_500mc"][mod][str(int(th))]
             print(f"  {mod:8s} hold={int(th):3d}yr: tr={e['k_tr_med']:.3f} [{e['k_tr_p05']:.3f},{e['k_tr_p95']:.3f}] vs hold={e['k_h_med']:.3f} [{e['k_h_p05']:.3f},{e['k_h_p95']:.3f}] | P(k*>k)={e['frac_eq_gt_tr']:.3f}")
 
-    # --- 8. Coupled active-layer soil carbon with IDENTICAL CO2 fertilization (500 MC) ---
-    print("\n=== 8. TOTAL PERMAFROST-REGION SOC (C_pf + C_usual, IDENTICAL CO2 fert & NPP, 500 MC) ===")
+    # --- 8. Coupled active-layer soil carbon with IDENTICAL (T, CO2) forcing (all 4 LSMs x 2x2 factorial, 500 MC) ---
+    print("\n=== 8. TOTAL PERMAFROST-REGION SOC (C_pf + C_usual, 4 LSMs x 2x2 CO2/g_nppT factorial, 500 MC) ===")
+    # Precompute baseline permafrost trajectories/holds once per LSM (identical across coupled runs)
+    pf_base_cache = {}
+    for mod in model_names:
+        b = results["baseline_4lsm"][mod]
+        pf_base_cache[mod] = (
+            b["Cfroz_0_total"],
+            np.asarray(b["curves"]["Cpf_trans"], dtype=float),
+            np.asarray(b["curves"]["Cpf_hold1000"], dtype=float),
+            np.asarray(b["curves"]["Cpf_inf"], dtype=float),
+        )
+
+    factorial_modes = [
+        (False, False, "co2=off_nppT=off"),
+        (False, True,  "co2=off_nppT=on"),
+        (True,  False, "co2=on_nppT=off"),
+        (True,  True,  "co2=on_nppT=on"),
+    ]
     for reg_name, r_idx, b_idx in [("REF_NonForest_Tundra", 1, 1), ("REF_Forest_Boreal", 1, 0), ("OECD_NonForest", 0, 1)]:
         results["coupled_co2_fert_500mc"][reg_name] = {}
+        # Precompute unit-scaled active-layer curves (exact linearity in C_u0_total)
+        cu_unit_cache = {}
+        for co2_on, nppT_on, mtag in factorial_modes:
+            cu_unit_cache[mtag] = sim_coupled_active_layer_mc(
+                land, t_base, T_base, Tv_b, idx_b, 1000.0, 1.0,
+                co2_fert_on=co2_on, nppT_on=nppT_on, reg_idx=r_idx, bio_idx=b_idx
+            )
         for ratio in [0.0, 0.5, 1.0, 1.5, 2.0]:
-            for fert_on in [True, False]:
-                if ratio == 0.0 and not fert_on:
+            for co2_on, nppT_on, mtag in factorial_modes:
+                if ratio == 0.0 and mtag != "co2=off_nppT=off":
                     continue
-                key = f"ratio={ratio}_fert={'on' if fert_on else 'off'}"
-                # Use JSBACH & ORCHIDEE as brackets (and JULES_DR)
+                key = f"ratio={ratio}_{mtag}"
+                Cu_tr_u, Cu_h_u, Cu_i_u = cu_unit_cache[mtag]
                 mod_out = {}
-                for mod in ["JSBACH", "JULES_DR", "ORCHIDEE"]:
-                    pd = pf_models[mod]
-                    Cf0_tot = float(np.sum(pd["Cfroz_0"]))
-                    ph, ch, _, Cpf = sim_oscar_pf_trajectory(pd, t_base, T_base)
-                    Cpf_h = np.array([hold_oscar_pf_exact(pd, ph[ix], ch[ix], Tv, 1000.0)[1] for Tv, ix in zip(Tv_b, idx_b)])
-                    Cpf_i = np.array([hold_oscar_pf_exact(pd, ph[ix], ch[ix], Tv, math.inf)[1] for Tv, ix in zip(Tv_b, idx_b)])
-                    Cu_tr, Cu_h, Cu_i = sim_coupled_active_layer_mc(
-                        land, t_base, T_base, Tv_b, idx_b, 1000.0, ratio * Cf0_tot,
-                        fert_on=fert_on, reg_idx=r_idx, bio_idx=b_idx
-                    )
-                    Creg_tr = Cpf[idx_b, None] + Cu_tr
-                    Creg_h = Cpf_h[:, None] + Cu_h
-                    Creg_i = Cpf_i[:, None] + Cu_i
-                    ktr = np.array([nonlinearity_metrics(Tv_b, Creg_tr[:, j])["k_max"] for j in range(500)])
-                    kh = np.array([nonlinearity_metrics(Tv_b, Creg_h[:, j])["k_max"] for j in range(500)])
-                    ki = np.array([nonlinearity_metrics(Tv_b, Creg_i[:, j])["k_max"] for j in range(500)])
-                    # also track non-monotonicity of equilibrium curve
-                    nm_i = np.mean([not nonlinearity_metrics(Tv_b, Creg_i[:, j])["monotonic"] for j in range(500)])
+                for mod in model_names:
+                    Cf0_tot, Cpf_tr, Cpf_h, Cpf_i = pf_base_cache[mod]
+                    c_scale = ratio * Cf0_tot
+                    Creg_tr = Cpf_tr[:, None] + c_scale * Cu_tr_u
+                    Creg_h = Cpf_h[:, None] + c_scale * Cu_h_u
+                    Creg_i = Cpf_i[:, None] + c_scale * Cu_i_u
+                    mtr = [nonlinearity_metrics(Tv_b, Creg_tr[:, j]) for j in range(500)]
+                    mh = [nonlinearity_metrics(Tv_b, Creg_h[:, j]) for j in range(500)]
+                    mi = [nonlinearity_metrics(Tv_b, Creg_i[:, j]) for j in range(500)]
+                    ktr = np.array([m["k_max"] for m in mtr])
+                    kh = np.array([m["k_max"] for m in mh])
+                    ki = np.array([m["k_max"] for m in mi])
+                    nm_i = np.mean([not m["monotonic"] for m in mi])
                     mod_out[mod] = dict(
                         k_tr_med=float(np.median(ktr)), k_tr_p05=float(np.percentile(ktr, 5)), k_tr_p95=float(np.percentile(ktr, 95)),
                         k_h_med=float(np.median(kh)), k_h_p05=float(np.percentile(kh, 5)), k_h_p95=float(np.percentile(kh, 95)),
                         k_i_med=float(np.median(ki)), k_i_p05=float(np.percentile(ki, 5)), k_i_p95=float(np.percentile(ki, 95)),
                         frac_h_gt_tr=float(np.mean(kh > ktr)),
                         frac_i_gt_tr=float(np.mean(ki > ktr)),
+                        frac_i_gt_tr_chord=float(np.mean([mi[j]["k_chord"] > mtr[j]["k_chord"] for j in range(500)])),
+                        frac_i_gt_tr_rmse=float(np.mean([mi[j]["k_rmse"] > mtr[j]["k_rmse"] for j in range(500)])),
+                        frac_i_gt_tr_r2=float(np.mean([mi[j]["sqrt_1_m_r2"] > mtr[j]["sqrt_1_m_r2"] for j in range(500)])),
                         frac_nonmono_i=float(nm_i),
                     )
                 results["coupled_co2_fert_500mc"][reg_name][key] = mod_out
-                if reg_name == "REF_NonForest_Tundra" and ratio in (0.5, 1.0, 2.0):
-                    j = mod_out["JSBACH"]
-                    print(f"  {reg_name} {key:20s} JSBACH: tr={j['k_tr_med']:.3f} vs h1k={j['k_h_med']:.3f} vs inf={j['k_i_med']:.3f} | P(k*>k)={j['frac_i_gt_tr']:.2f} | nonmono={j['frac_nonmono_i']:.2f}")
+                if ratio == 1.0:
+                    vals_str = " | ".join(f"{m}:{mod_out[m]['frac_i_gt_tr']:.3f}" for m in model_names)
+                    print(f"  {reg_name:20s} {mtag:18s} P(inf>tr): {vals_str}")
 
     # --- 9. Limiting cases ---
     print("\n=== 9. LIMITING CASES ===")
@@ -732,11 +770,11 @@ def main():
             k_Cpf_tr=nonlinearity_metrics(Tvn, Cpf[ixn])["k_max"],
             k_Cpf_h1000=nonlinearity_metrics(Tvn, Cpf_h)["k_max"],
         ))
-    # MC convergence for REF_NonForest ratio=1.0 fert=on JSBACH
+    # MC convergence for REF_NonForest ratio=1.0 co2=on, nppT=on JSBACH
     pd_j = pf_models["JSBACH"]
     ph, ch, _, Cpf = sim_oscar_pf_trajectory(pd_j, t_base, T_base)
     Cpf_i = np.array([hold_oscar_pf_exact(pd_j, ph[ix], ch[ix], Tv, math.inf)[1] for Tv, ix in zip(Tv_b, idx_b)])
-    Cu_tr, _, Cu_i = sim_coupled_active_layer_mc(land, t_base, T_base, Tv_b, idx_b, 1000.0, float(np.sum(pd_j["Cfroz_0"])), fert_on=True, reg_idx=1, bio_idx=1)
+    Cu_tr, _, Cu_i = sim_coupled_active_layer_mc(land, t_base, T_base, Tv_b, idx_b, 1000.0, float(np.sum(pd_j["Cfroz_0"])), co2_fert_on=True, nppT_on=True, reg_idx=1, bio_idx=1)
     ki_full = np.array([nonlinearity_metrics(Tv_b, Cpf_i + Cu_i[:, j])["k_max"] for j in range(500)])
     ktr_full = np.array([nonlinearity_metrics(Tv_b, Cpf[idx_b] + Cu_tr[:, j])["k_max"] for j in range(500)])
     conv_mc = []
@@ -744,7 +782,32 @@ def main():
         conv_mc.append(dict(n_mc=nm, k_tr_med=float(np.median(ktr_full[:nm])),
                             k_i_med=float(np.median(ki_full[:nm])),
                             frac_i_gt_tr=float(np.mean(ki_full[:nm] > ktr_full[:nm]))))
-    results["convergence"] = dict(dt=conv_dt, n_eval=conv_neval, n_mc=conv_mc)
+    # Coupled active-layer dt convergence (dt=0.25 vs 0.0625 yr for JULES_SR key cases)
+    conv_coupled_dt = []
+    pd_sr = pf_models["JULES_SR"]
+    Cf0_sr = float(np.sum(pd_sr["Cfroz_0"]))
+    for dt_c in [0.25, 0.0625]:
+        tc, Tc = make_pathway("linear", T_max=4.5, dt=dt_c, rate=0.04)
+        Tvc, ixc = first_crossing_indices(Tc, T_eval_base)
+        ph_sr, ch_sr, _, Cpf_sr = sim_oscar_pf_trajectory(pd_sr, tc, Tc)
+        Cpf_sr_h = np.array([hold_oscar_pf_exact(pd_sr, ph_sr[ix], ch_sr[ix], Tv, 1000.0)[1] for Tv, ix in zip(Tvc, ixc)])
+        Cpf_sr_i = np.array([hold_oscar_pf_exact(pd_sr, ph_sr[ix], ch_sr[ix], Tv, math.inf)[1] for Tv, ix in zip(Tvc, ixc)])
+        row_c = dict(dt_yr=dt_c, cases={})
+        for tag, ri, bi, c_on, t_on in [
+            ("Boreal_fixed", 1, 0, False, False),
+            ("Boreal_both",  1, 0, True, True),
+            ("Tundra_nppT",  1, 1, False, True),
+        ]:
+            Cu_t, Cu_h, Cu_inf = sim_coupled_active_layer_mc(
+                land, tc, Tc, Tvc, ixc, 1000.0, Cf0_sr,
+                co2_fert_on=c_on, nppT_on=t_on, reg_idx=ri, bio_idx=bi
+            )
+            kt = np.array([nonlinearity_metrics(Tvc, Cpf_sr[ixc] + Cu_t[:, j])["k_max"] for j in range(500)])
+            kh = np.array([nonlinearity_metrics(Tvc, Cpf_sr_h + Cu_h[:, j])["k_max"] for j in range(500)])
+            ki = np.array([nonlinearity_metrics(Tvc, Cpf_sr_i + Cu_inf[:, j])["k_max"] for j in range(500)])
+            row_c["cases"][tag] = dict(frac_h_gt_tr=float(np.mean(kh > kt)), frac_i_gt_tr=float(np.mean(ki > kt)))
+        conv_coupled_dt.append(row_c)
+    results["convergence"] = dict(dt=conv_dt, n_eval=conv_neval, n_mc=conv_mc, coupled_dt_jules_sr=conv_coupled_dt)
     print("  dt conv (ORCHIDEE Cpf_tr):", [(c["dt_yr"], round(c["k_Cpf_tr"], 6)) for c in conv_dt])
     print("  n_eval conv (ORCHIDEE Cpf_tr):", [(c["n_eval"], round(c["k_Cpf_tr"], 6)) for c in conv_neval])
     print("  n_mc conv (REF_NF r=1 JSBACH P(k*>k)):", [(c["n_mc"], round(c["frac_i_gt_tr"], 3), round(c["k_i_med"], 4)) for c in conv_mc])

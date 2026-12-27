@@ -15,14 +15,18 @@ verified numerically with quadrature convergence checks:
              Closed-form curvature of transient C_pf(T) in the slow-decay limit
              Lambda = lambda0 * T2 / r << 1, plus exact crossover in (Lambda, beta)
              and finite hold duration t_hold.
-  Theorem 4: Coupled active-layer soil carbon with matched CO2 fertilization and
-             Q10 heterotrophic respiration: exact non-monotonicity and sign-flip
-             criterion when plant growth offsets permafrost loss.
+  Theorem 4: Coupled active-layer soil carbon with matched CO2 fertilization,
+             temperature-sensitive NPP (g_nppT), and Q10 heterotrophic respiration:
+             exact non-monotonicity and 2x2 (alpha_c, alpha_T) turning-point analysis
+             when plant growth offsets permafrost loss.
 """
 import json
 import math
+import os
 import numpy as np
 import sympy as sp
+
+OUT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results_analytical.json")
 
 
 def nonlinearity_metrics(T, y):
@@ -44,25 +48,30 @@ def nonlinearity_metrics(T, y):
     y_chord = y[0] + (y[-1] - y[0]) * (T - T[0]) / (T[-1] - T[0])
     sst = float(np.sum((y - np.mean(y)) ** 2))
     sse = float(np.sum(res_ols ** 2))
-    d2 = np.gradient(np.gradient(y, T), T)
     span = T[-1] - T[0]
-    # signed curvature: positive if curve bends UP (convex), negative if concave
-    # average second derivative weighted across interior
     idx_max = int(np.argmax(np.abs(res_ols)))
-    # If curve is concave (d2<0), residual near center is >0 (convex: <0)
-    mid_sgn = -float(np.sign(np.mean(d2[1:-1]))) if len(d2) > 2 else 0.0
+    if len(T) > 2 and np.all(np.diff(T) > 0):
+        d2 = np.gradient(np.gradient(y, T), T)
+        k_curv = float(np.max(np.abs(d2)) * (span ** 2) / rng)
+        signed_curv = float(np.mean(d2[1:-1]) * (span ** 2) / rng)
+        # If curve is concave (d2<0), residual near center is >0 (convex: <0)
+        mid_sgn = -float(np.sign(np.mean(d2[1:-1])))
+    else:
+        k_curv = float("nan")
+        signed_curv = float("nan")
+        mid_sgn = 0.0
     return dict(
         k_max=float(np.max(np.abs(res_ols)) / rng),
         k_max_end=float(np.max(np.abs(res_ols)) / max(end_diff, 1e-14)),
         k_chord=float(np.max(np.abs(y - y_chord)) / rng),
         k_rmse=float(np.sqrt(np.mean(res_ols ** 2)) / rng),
         sqrt_1_m_r2=float(math.sqrt(max(0.0, sse / max(sst, 1e-30)))),
-        k_curv=float(np.max(np.abs(d2)) * (span ** 2) / rng),
+        k_curv=k_curv,
         rng=rng,
         end_diff=end_diff,
         slope=float(p[0]),
         monotonic=monotonic,
-        signed_curv=float(np.mean(d2[1:-1]) * (span ** 2) / rng) if len(d2) > 2 else 0.0,
+        signed_curv=signed_curv,
         T_peak_dev=float(T[idx_max]),
         concave_sign=mid_sgn,
     )
@@ -276,15 +285,29 @@ def theorem3_two_stage(T1=1.0, T2=4.0):
 def theorem4_co2_fert_balance(T1=1.0, T2=4.0):
     """
     Active-layer equilibrium soil stock with matched (T, CO2):
-      C_u*(T) = C_u0 * (1 + b_npp * ln(CO2(T)/CO2_0)) * (1 + g_nppT * T) / exp(beta_u * T).
+      C_u*(T) = C_u0 * (1 + b_npp * ln(CO2(T)/CO2_0)) * (1 + g_nppT * w_Tl * T) / exp(beta_u * T).
     With CO2(T) = CO2_0 * exp(T / S_eff), S_eff = TCR / ln(2):
-      C_u*(T) = C_u0 * (1 + alpha_c * T) * (1 + g_nppT * T) * exp(-beta_u * T),
-      where alpha_c = b_npp / S_eff.
-    Exact turning point (g_nppT=0): dC_u*/dT = 0 at T_peak = 1/beta_u - 1/alpha_c.
-    If T_peak lies inside [T1, T2], C_u*(T) is NON-MONOTONIC and k_max(C_u*) blows up!
+      C_u*(T) = C_u0 * (1 + alpha_c * T) * (1 + alpha_T * T) * exp(-beta_u * T),
+      where alpha_c = b_npp / S_eff and alpha_T = g_nppT * w_Tl.
+    Single-factor turning point:
+      - CO2 fert only (alpha_T=0): T_peak = 1/beta_u - 1/alpha_c.
+      - T-NPP only (alpha_c=0):    T_peak = 1/beta_u - 1/alpha_T (identical algebraic form).
+    Combined (alpha_c > 0, alpha_T > 0): SymPy-verified unique positive turning point
+      shifts upward and can exit (T1, T2) above T2 when both factors are large,
+      making C_u*(T) monotonically increasing instead of turning over inside [T1, T2].
     """
     S_eff = 1.8 / math.log(2.0)  # AR6 central TCR = 1.8 K -> S_eff ~ 2.60 K
     Tg = np.linspace(T1, T2, 4001)
+
+    # Symbolic verification of the combined turning point
+    Ts, ac_s, aT_s, bu_s = sp.symbols("T alpha_c alpha_T beta_u", positive=True)
+    expr_cu = (1 + ac_s * Ts) * (1 + aT_s * Ts) * sp.exp(-bu_s * Ts)
+    dexpr = sp.factor(sp.diff(expr_cu, Ts))
+    # Solve d(C_u*)/dT = 0 for T
+    roots_T = sp.solve(sp.diff(expr_cu, Ts), Ts)
+    # Identify the larger (peak) root
+    peak_formula = str(sp.simplify(roots_T[1]))
+
     cases = []
     for b_npp in [0.0, 0.3, 0.6]:
         alpha_c = b_npp / S_eff
@@ -298,7 +321,40 @@ def theorem4_co2_fert_balance(T1=1.0, T2=4.0):
                 non_monotonic_in_window=bool(T1 < T_peak < T2),
                 k_max=m["k_max"], end_ratio=float(cu_eq[-1] - cu_eq[0]),
             ))
-    return dict(S_eff_K=S_eff, cases=cases)
+
+    # 2x2 decomposition of alpha_c (CO2 fert) vs alpha_T (g_nppT * w_Tl) at beta_u = 0.15 K^-1
+    nppT_decomp = []
+    bu_ref = 0.15
+    for lbl, ac_v, aT_v in [
+        ("fixed_NPP", 0.0, 0.0),
+        ("T_NPP_only_mild", 0.0, 0.042),
+        ("T_NPP_only_tundra_upper", 0.0, 0.20),
+        ("CO2_only_b0.6", 0.6 / S_eff, 0.0),
+        ("CO2_plus_T_NPP_mild", 0.6 / S_eff, 0.072),
+        ("CO2_plus_T_NPP_strong", 0.6 / S_eff, 0.20),
+    ]:
+        cu_eq = (1.0 + ac_v * Tg) * (1.0 + aT_v * Tg) * np.exp(-bu_ref * Tg)
+        m = nonlinearity_metrics(Tg, cu_eq)
+        if ac_v > 0 and aT_v > 0:
+            tp = float(sp.simplify(roots_T[1]).subs({ac_s: ac_v, aT_s: aT_v, bu_s: bu_ref}))
+        elif ac_v > 0:
+            tp = 1.0 / bu_ref - 1.0 / ac_v
+        elif aT_v > 0:
+            tp = 1.0 / bu_ref - 1.0 / aT_v
+        else:
+            tp = None
+        nppT_decomp.append(dict(
+            case=lbl, alpha_c=ac_v, alpha_T=aT_v, beta_u=bu_ref,
+            T_peak=tp, non_monotonic_in_window=bool(tp is not None and T1 < tp < T2),
+            k_max=m["k_max"], end_diff=float(cu_eq[-1] - cu_eq[0]),
+        ))
+
+    return dict(
+        S_eff_K=S_eff,
+        combined_peak_formula=peak_formula,
+        cases=cases,
+        nppT_decomposition=nppT_decomp,
+    )
 
 
 def main():
@@ -308,7 +364,7 @@ def main():
         theorem3=theorem3_two_stage(1.0, 4.0),
         theorem4=theorem4_co2_fert_balance(1.0, 4.0),
     )
-    with open("submission/PC-010544/results_analytical.json", "w") as f:
+    with open(OUT_PATH, "w") as f:
         json.dump(out, f, indent=2)
 
     print("=== Theorem 1 (T^2 on [1,4]) ===")
@@ -323,10 +379,12 @@ def main():
             print(f"  beta={r['beta']:.2f}: k_max={r['k_max']:.5f} k_rmse={r['k_rmse']:.5f} k_chord={r['k_chord']:.5f}")
     print("Limit check alpha->0 (beta=0 vs 0.10000):",
           [(c["alpha"], round(c["k_max_tr"], 6)) for c in out["theorem3"]["limit_check_beta0"]])
-    print("=== Theorem 4 (CO2 fert vs Q10 balance, selected) ===")
+    print("=== Theorem 4 (CO2 fert & g_nppT vs Q10 balance, selected) ===")
     for c in out["theorem4"]["cases"]:
         if c["b_npp"] in (0.0, 0.6):
             print(f"  b_npp={c['b_npp']:.1f} beta={c['beta_u']:.2f} T_peak={c['T_peak']} nonmono={c['non_monotonic_in_window']} k_max={c['k_max']:.4f}")
+    for r in out["theorem4"]["nppT_decomposition"]:
+        print(f"  decomp {r['case']:25s}: ac={r['alpha_c']:.3f} aT={r['alpha_T']:.3f} T_peak={r['T_peak']} nonmono={r['non_monotonic_in_window']} k_max={r['k_max']:.4f}")
 
 
 if __name__ == "__main__":
