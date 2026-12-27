@@ -51,7 +51,7 @@ def measure_tau_int(lib, w_mode, t_a, N_bv=0.013, dt=1.0, n_pts=400000):
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=".tmp/cirrus/matched_tau.json")
+    ap.add_argument("--out", default=os.path.join(HERE, "data", "matched_tau.json"))
     ap.add_argument("--n_ens", type=int, default=400)
     args = ap.parse_args()
 
@@ -99,8 +99,11 @@ def main():
     for gc in ["nGW_FL21_mid", "nGW_KP19_2ta", "nGW_FL21_lo", "nGW_FL21_hi", "ref_EMAC_sig5"]:
         out["global_11reg_extra"][gc] = {}
         w_fh = w_wr = b_sw = b_lw = b_net = 0.0
-        gl_fh_a = gl_nh = gl_nt = gl_ni = gl_nhom = 0.0
-        clip_hi = clip_lo = 0.0
+        gl_fh_a = gl_fh_orog = gl_fh_non = gl_nh = gl_nt = gl_ni = gl_nhom = 0.0
+        clip_hi = clip_lo = fh_clip_lo = fh_clip_hi = 0.0
+        band_erf_fhom = {"SH": 0.0, "TR": 0.0, "NH": 0.0}
+        band_erf_wrms = {"SH": 0.0, "TR": 0.0, "NH": 0.0}
+        band_area = {"SH": 0.0, "TR": 0.0, "NH": 0.0}
         for reg in REGIMES:
             dt_r = 0.5 if reg["T"] < 200.0 else 1.0
             t_max_r = 5400.0 if reg["T"] < 200.0 else 7200.0
@@ -125,19 +128,39 @@ def main():
             if w_rms <= 1.0: clip_lo += reg["area"]
             out["global_11reg_extra"][gc][reg["id"]] = {"INP": si, "HOM": sh, "w_rms_cms": w_rms}
             ar = reg["area"]; bd = reg["band"]
-            w_fh += ar * rf.interp_beer_erf_from_fhom(bd, si["f_hom_num_wt"])
-            w_wr += ar * rf.interp_beer_erf(bd, w_rms)
+            band_area[bd] += ar
+            xs_fh = rf.BEER_ZONAL_FHOM[bd]
+            if si["f_hom_num_wt"] <= xs_fh[0]: fh_clip_lo += ar
+            if si["f_hom_num_wt"] >= xs_fh[-1]: fh_clip_hi += ar
+            e_fh = rf.interp_beer_erf_from_fhom(bd, si["f_hom_num_wt"])
+            e_wr = rf.interp_beer_erf(bd, w_rms)
+            w_fh += ar * e_fh
+            w_wr += ar * e_wr
+            band_erf_fhom[bd] += ar * e_fh
+            band_erf_wrms[bd] += ar * e_wr
             S0, Tbg, al = rf.regime_radiative_props(reg["lat"], reg["ocean"])
             swi, lwi, ni = rf.two_stream_cre(si["tau_mean"], si["r_eff_m"], reg["f_cir"] * si["cirrus_frac"], reg["T"], Tbg, S0, al)
             swh, lwh, nh = rf.two_stream_cre(sh["tau_mean"], sh["r_eff_m"], reg["f_cir"] * sh["cirrus_frac"], reg["T"], Tbg, S0, al)
             b_sw += ar * (swi - swh) * 1e3; b_lw += ar * (lwi - lwh) * 1e3; b_net += ar * (ni - nh) * 1e3
             gl_fh_a += ar * si["f_hom_num_wt"]; gl_nh += ar * si["N_hom_L"]; gl_nt += ar * si["N_tot_L"]
+            if "orog" in reg["id"]: gl_fh_orog += ar * si["f_hom_num_wt"]
+            else: gl_fh_non += ar * si["f_hom_num_wt"]
             gl_ni += ar * si["N_tot_L"]; gl_nhom += ar * sh["N_tot_L"]
+        for bd in ("SH", "TR", "NH"):
+            band_erf_fhom[bd] /= band_area[bd]
+            band_erf_wrms[bd] /= band_area[bd]
         out["global_rf_extra"][gc] = dict(
             global_fhom_area=float(gl_fh_a),
+            global_fhom_area_orog=float(gl_fh_orog),
+            global_fhom_area_nonorog=float(gl_fh_non),
             global_fhom_numwt=float(gl_nh / gl_nt) if gl_nt > 0 else 0.0,
             global_Ni_INP_L=float(gl_ni), global_Ni_HOM_L=float(gl_nhom),
+            methodA_table="vec_3band",
             methodA_fhom_ERF_mWm2=float(w_fh), methodA_wrms_ERF_mWm2=float(w_wr),
+            methodA_fhom_ERF_free_mWm2=float(w_fh * rf.BEER_FREE_RUNNING_FACTOR),
+            methodA_wrms_ERF_free_mWm2=float(w_wr * rf.BEER_FREE_RUNNING_FACTOR),
+            methodA_fhom_bands=band_erf_fhom, methodA_wrms_bands=band_erf_wrms,
+            methodA_fhom_clip_lo_area=float(fh_clip_lo), methodA_fhom_clip_hi_area=float(fh_clip_hi),
             methodB_SW_mWm2=float(b_sw), methodB_LW_mWm2=float(b_lw), methodB_net_mWm2=float(b_net),
             wrms_clip_hi_area=float(clip_hi), wrms_clip_lo_area=float(clip_lo),
         )

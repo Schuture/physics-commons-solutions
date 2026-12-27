@@ -249,7 +249,7 @@
     "1": {
       "f_hom_area_mean": 0.0,
       "f_hom_num_weighted": 0.0,
-      "beer_ref": 0.009,
+      "beer_ref": 0.00173,
       "regions": {
         "SH_Ext": {
           "f_hom": 0.0,
@@ -274,7 +274,7 @@
     "5": {
       "f_hom_area_mean": 0.0,
       "f_hom_num_weighted": 0.0,
-      "beer_ref": 0.086,
+      "beer_ref": 0.08473,
       "regions": {
         "SH_Ext": {
           "f_hom": 0.0,
@@ -299,7 +299,7 @@
     "10": {
       "f_hom_area_mean": 0.0812047482056885,
       "f_hom_num_weighted": 0.0786225265331544,
-      "beer_ref": 0.098,
+      "beer_ref": 0.09319,
       "regions": {
         "SH_Ext": {
           "f_hom": 3.96594859120705e-05,
@@ -324,7 +324,7 @@
     "20": {
       "f_hom_area_mean": 0.7884039276565,
       "f_hom_num_weighted": 0.9787816491722292,
-      "beer_ref": 0.264,
+      "beer_ref": 0.25701,
       "regions": {
         "SH_Ext": {
           "f_hom": 0.9782725614819415,
@@ -349,7 +349,7 @@
     "50": {
       "f_hom_area_mean": 0.9933715808838104,
       "f_hom_num_weighted": 0.9971445408809059,
-      "beer_ref": 0.626,
+      "beer_ref": 0.62145,
       "regions": {
         "SH_Ext": {
           "f_hom": 0.9965590402256371,

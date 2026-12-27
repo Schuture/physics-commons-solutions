@@ -1,0 +1,1694 @@
+{
+  "description": "Traceable Beer et al. (2024) lookup-table sensitivity and sign-stability audit for Method A vs Method B",
+  "table_groups": {
+    "defensible_zonal_fhom": [
+      "vec_3band_fhom",
+      "vec_5band_fhom",
+      "vec_6band_fhom",
+      "sig95_zero_fhom"
+    ],
+    "defensible_all_fhom": [
+      "vec_3band_fhom",
+      "vec_5band_fhom",
+      "vec_6band_fhom",
+      "sig95_zero_fhom",
+      "vec_3band_bandavg",
+      "fig7_global_regime",
+      "fig7_global_mean"
+    ],
+    "defensible_all_wrms": [
+      "vec_3band_wrms",
+      "vec_5band_wrms",
+      "vec_6band_wrms"
+    ],
+    "defensible_all_methodA": [
+      "vec_3band_fhom",
+      "vec_5band_fhom",
+      "vec_6band_fhom",
+      "sig95_zero_fhom",
+      "vec_3band_bandavg",
+      "fig7_global_regime",
+      "fig7_global_mean",
+      "vec_3band_wrms",
+      "vec_5band_wrms",
+      "vec_6band_wrms"
+    ],
+    "legacy_audit": [
+      "legacy_raster_sig_on_v1fhom",
+      "legacy_raster_sig_on_vec3fhom",
+      "legacy_rf_py_v1"
+    ]
+  },
+  "vec_3band_jacobians": {
+    "SH": [
+      {
+        "w_interval_cms": [
+          1,
+          5
+        ],
+        "f_hom_interval": [
+          0.00461,
+          0.14444
+        ],
+        "ERF_interval_mWm2": [
+          -64.6,
+          -55.05
+        ],
+        "slope_mWm2_per_fhom": 68.3
+      },
+      {
+        "w_interval_cms": [
+          5,
+          10
+        ],
+        "f_hom_interval": [
+          0.14444,
+          0.15101
+        ],
+        "ERF_interval_mWm2": [
+          -55.05,
+          -209.21
+        ],
+        "slope_mWm2_per_fhom": -23464.7
+      },
+      {
+        "w_interval_cms": [
+          10,
+          20
+        ],
+        "f_hom_interval": [
+          0.15101,
+          0.35866
+        ],
+        "ERF_interval_mWm2": [
+          -209.21,
+          -526.05
+        ],
+        "slope_mWm2_per_fhom": -1525.8
+      },
+      {
+        "w_interval_cms": [
+          20,
+          50
+        ],
+        "f_hom_interval": [
+          0.35866,
+          0.71617
+        ],
+        "ERF_interval_mWm2": [
+          -526.05,
+          -351.74
+        ],
+        "slope_mWm2_per_fhom": 487.6
+      }
+    ],
+    "TR": [
+      {
+        "w_interval_cms": [
+          1,
+          5
+        ],
+        "f_hom_interval": [
+          0.0,
+          0.01302
+        ],
+        "ERF_interval_mWm2": [
+          -8.4,
+          26.45
+        ],
+        "slope_mWm2_per_fhom": 2677.0
+      },
+      {
+        "w_interval_cms": [
+          5,
+          10
+        ],
+        "f_hom_interval": [
+          0.01302,
+          0.05193
+        ],
+        "ERF_interval_mWm2": [
+          26.45,
+          81.2
+        ],
+        "slope_mWm2_per_fhom": 1407.0
+      },
+      {
+        "w_interval_cms": [
+          10,
+          20
+        ],
+        "f_hom_interval": [
+          0.05193,
+          0.32551
+        ],
+        "ERF_interval_mWm2": [
+          81.2,
+          74.36
+        ],
+        "slope_mWm2_per_fhom": -25.0
+      },
+      {
+        "w_interval_cms": [
+          20,
+          50
+        ],
+        "f_hom_interval": [
+          0.32551,
+          0.71178
+        ],
+        "ERF_interval_mWm2": [
+          74.36,
+          41.09
+        ],
+        "slope_mWm2_per_fhom": -86.1
+      }
+    ],
+    "NH": [
+      {
+        "w_interval_cms": [
+          1,
+          5
+        ],
+        "f_hom_interval": [
+          0.0,
+          0.00125
+        ],
+        "ERF_interval_mWm2": [
+          -90.12,
+          -25.14
+        ],
+        "slope_mWm2_per_fhom": 51988.0
+      },
+      {
+        "w_interval_cms": [
+          5,
+          10
+        ],
+        "f_hom_interval": [
+          0.00125,
+          0.00409
+        ],
+        "ERF_interval_mWm2": [
+          -25.14,
+          -87.82
+        ],
+        "slope_mWm2_per_fhom": -22073.2
+      },
+      {
+        "w_interval_cms": [
+          10,
+          20
+        ],
+        "f_hom_interval": [
+          0.00409,
+          0.0277
+        ],
+        "ERF_interval_mWm2": [
+          -87.82,
+          -498.85
+        ],
+        "slope_mWm2_per_fhom": -17408.9
+      },
+      {
+        "w_interval_cms": [
+          20,
+          50
+        ],
+        "f_hom_interval": [
+          0.0277,
+          0.3232
+        ],
+        "ERF_interval_mWm2": [
+          -498.85,
+          -1124.47
+        ],
+        "slope_mWm2_per_fhom": -2117.2
+      }
+    ]
+  },
+  "fhom_decomposition": {
+    "ref_EMAC": {
+      "global_fhom_area": 0.0938,
+      "orog_area_contrib": 0.0938,
+      "nonorog_area_contrib": 0.0,
+      "orog_share_of_area_fhom": 1.0,
+      "global_fhom_numwt": 0.956,
+      "global_Ni_L": 43.36,
+      "orog_share_of_global_Ni": 0.9893
+    },
+    "ref_EMAC_sig5": {
+      "global_fhom_area": 0.2315,
+      "orog_area_contrib": 0.094,
+      "nonorog_area_contrib": 0.1375,
+      "orog_share_of_area_fhom": 0.406,
+      "global_fhom_numwt": 0.9306,
+      "global_Ni_L": 42.51,
+      "orog_share_of_global_Ni": 0.9499
+    },
+    "nGW_KP19_lo": {
+      "global_fhom_area": 0.1594,
+      "orog_area_contrib": 0.0947,
+      "nonorog_area_contrib": 0.0647,
+      "orog_share_of_area_fhom": 0.594,
+      "global_fhom_numwt": 0.965,
+      "global_Ni_L": 92.19,
+      "orog_share_of_global_Ni": 0.6424
+    },
+    "nGW_KP19_mid": {
+      "global_fhom_area": 0.3727,
+      "orog_area_contrib": 0.0953,
+      "nonorog_area_contrib": 0.2774,
+      "orog_share_of_area_fhom": 0.2556,
+      "global_fhom_numwt": 0.9864,
+      "global_Ni_L": 333.99,
+      "orog_share_of_global_Ni": 0.233
+    },
+    "nGW_KP19_hi": {
+      "global_fhom_area": 0.6299,
+      "orog_area_contrib": 0.0964,
+      "nonorog_area_contrib": 0.5335,
+      "orog_share_of_area_fhom": 0.1531,
+      "global_fhom_numwt": 0.9943,
+      "global_Ni_L": 1120.88,
+      "orog_share_of_global_Ni": 0.1179
+    },
+    "nGW_OU30_mid": {
+      "global_fhom_area": 0.5214,
+      "orog_area_contrib": 0.0903,
+      "nonorog_area_contrib": 0.4311,
+      "orog_share_of_area_fhom": 0.1732,
+      "global_fhom_numwt": 0.9881,
+      "global_Ni_L": 443.71,
+      "orog_share_of_global_Ni": 0.0701
+    },
+    "nGW_Nfilt_mid": {
+      "global_fhom_area": 0.5623,
+      "orog_area_contrib": 0.0933,
+      "nonorog_area_contrib": 0.469,
+      "orog_share_of_area_fhom": 0.166,
+      "global_fhom_numwt": 0.9866,
+      "global_Ni_L": 386.0,
+      "orog_share_of_global_Ni": 0.132
+    },
+    "nGW_KP19_2ta": {
+      "global_fhom_area": 0.7802,
+      "orog_area_contrib": 0.0952,
+      "nonorog_area_contrib": 0.685,
+      "orog_share_of_area_fhom": 0.122,
+      "global_fhom_numwt": 0.9922,
+      "global_Ni_L": 741.77,
+      "orog_share_of_global_Ni": 0.0961
+    },
+    "nGW_FL21_lo": {
+      "global_fhom_area": 0.2972,
+      "orog_area_contrib": 0.0961,
+      "nonorog_area_contrib": 0.2011,
+      "orog_share_of_area_fhom": 0.3234,
+      "global_fhom_numwt": 0.9882,
+      "global_Ni_L": 223.02,
+      "orog_share_of_global_Ni": 0.2721
+    },
+    "nGW_FL21_mid": {
+      "global_fhom_area": 0.6565,
+      "orog_area_contrib": 0.0967,
+      "nonorog_area_contrib": 0.5599,
+      "orog_share_of_area_fhom": 0.1472,
+      "global_fhom_numwt": 0.995,
+      "global_Ni_L": 778.93,
+      "orog_share_of_global_Ni": 0.1156
+    },
+    "nGW_FL21_hi": {
+      "global_fhom_area": 0.9257,
+      "orog_area_contrib": 0.0972,
+      "nonorog_area_contrib": 0.8285,
+      "orog_share_of_area_fhom": 0.105,
+      "global_fhom_numwt": 0.9975,
+      "global_Ni_L": 2323.61,
+      "orog_share_of_global_Ni": 0.0734
+    },
+    "nGW_Burst_mid": {
+      "global_fhom_area": 0.6921,
+      "orog_area_contrib": 0.0976,
+      "nonorog_area_contrib": 0.5945,
+      "orog_share_of_area_fhom": 0.1411,
+      "global_fhom_numwt": 0.9972,
+      "global_Ni_L": 1139.51,
+      "orog_share_of_global_Ni": 0.2683
+    },
+    "nGW_KP19_noAmSu": {
+      "global_fhom_area": 0.5784,
+      "orog_area_contrib": 0.0971,
+      "nonorog_area_contrib": 0.4813,
+      "orog_share_of_area_fhom": 0.1678,
+      "global_fhom_numwt": 0.9954,
+      "global_Ni_L": 419.16,
+      "orog_share_of_global_Ni": 0.2404
+    },
+    "nGW_KP19_onset": {
+      "global_fhom_area": 0.5815,
+      "orog_area_contrib": 0.0973,
+      "nonorog_area_contrib": 0.4841,
+      "orog_share_of_area_fhom": 0.1674,
+      "global_fhom_numwt": 0.9961,
+      "global_Ni_L": 431.05,
+      "orog_share_of_global_Ni": 0.2427
+    }
+  },
+  "vec_3band_bands_abs_mWm2": {
+    "ref_EMAC": {
+      "SH": -96.76,
+      "TR": -4.938,
+      "NH": -234.929
+    },
+    "ref_EMAC_sig5": {
+      "SH": -96.76,
+      "TR": 21.238,
+      "NH": -234.929
+    },
+    "nGW_KP19_lo": {
+      "SH": -96.76,
+      "TR": 1.507,
+      "NH": -234.929
+    },
+    "nGW_KP19_mid": {
+      "SH": -173.713,
+      "TR": 17.336,
+      "NH": -234.929
+    },
+    "nGW_KP19_hi": {
+      "SH": -351.738,
+      "TR": 42.463,
+      "NH": -876.226
+    },
+    "nGW_OU30_mid": {
+      "SH": -367.763,
+      "TR": 17.336,
+      "NH": -538.92
+    },
+    "nGW_Nfilt_mid": {
+      "SH": -351.738,
+      "TR": 17.336,
+      "NH": -599.02
+    },
+    "nGW_KP19_2ta": {
+      "SH": -351.738,
+      "TR": 45.423,
+      "NH": -876.226
+    },
+    "nGW_FL21_lo": {
+      "SH": -91.253,
+      "TR": 17.336,
+      "NH": -234.929
+    },
+    "nGW_FL21_mid": {
+      "SH": -351.738,
+      "TR": 17.336,
+      "NH": -876.226
+    },
+    "nGW_FL21_hi": {
+      "SH": -351.738,
+      "TR": 41.095,
+      "NH": -1094.634
+    },
+    "nGW_Burst_mid": {
+      "SH": -351.738,
+      "TR": 17.448,
+      "NH": -875.628
+    },
+    "nGW_KP19_noAmSu": {
+      "SH": -351.738,
+      "TR": 17.336,
+      "NH": -512.135
+    },
+    "nGW_KP19_onset": {
+      "SH": -351.738,
+      "TR": 17.336,
+      "NH": -512.113
+    }
+  },
+  "vec_3band_clip_areas": {
+    "ref_EMAC": {
+      "clip_lo_area": 0.902,
+      "clip_hi_area": 0.098
+    },
+    "ref_EMAC_sig5": {
+      "clip_lo_area": 0.677,
+      "clip_hi_area": 0.098
+    },
+    "nGW_KP19_lo": {
+      "clip_lo_area": 0.677,
+      "clip_hi_area": 0.163
+    },
+    "nGW_KP19_mid": {
+      "clip_lo_area": 0.61,
+      "clip_hi_area": 0.39
+    },
+    "nGW_KP19_hi": {
+      "clip_lo_area": 0.06,
+      "clip_hi_area": 0.7
+    },
+    "nGW_OU30_mid": {
+      "clip_lo_area": 0.3,
+      "clip_hi_area": 0.478
+    },
+    "nGW_Nfilt_mid": {
+      "clip_lo_area": 0.3,
+      "clip_hi_area": 0.633
+    },
+    "nGW_KP19_2ta": {
+      "clip_lo_area": 0.06,
+      "clip_hi_area": 0.7
+    },
+    "nGW_FL21_lo": {
+      "clip_lo_area": 0.434,
+      "clip_hi_area": 0.323
+    },
+    "nGW_FL21_mid": {
+      "clip_lo_area": 0.3,
+      "clip_hi_area": 0.7
+    },
+    "nGW_FL21_hi": {
+      "clip_lo_area": 0.0,
+      "clip_hi_area": 0.94
+    },
+    "nGW_Burst_mid": {
+      "clip_lo_area": 0.0,
+      "clip_hi_area": 0.7
+    },
+    "nGW_KP19_noAmSu": {
+      "clip_lo_area": 0.3,
+      "clip_hi_area": 0.612
+    },
+    "nGW_KP19_onset": {
+      "clip_lo_area": 0.3,
+      "clip_hi_area": 0.612
+    }
+  },
+  "absolute_ERF_mWm2": {
+    "ref_EMAC": {
+      "vec_3band_fhom": -85.391,
+      "vec_5band_fhom": -85.106,
+      "vec_6band_fhom": -79.39,
+      "sig95_zero_fhom": -73.395,
+      "legacy_raster_sig_on_v1fhom": -135.622,
+      "legacy_raster_sig_on_vec3fhom": -135.622,
+      "legacy_rf_py_v1": -83.099,
+      "vec_3band_bandavg": -152.537,
+      "fig7_global_regime": -71.373,
+      "fig7_global_mean": -31.966,
+      "vec_3band_wrms": -48.359,
+      "vec_5band_wrms": -46.933,
+      "vec_6band_wrms": -45.125
+    },
+    "ref_EMAC_sig5": {
+      "vec_3band_fhom": -72.303,
+      "vec_5band_fhom": -72.018,
+      "vec_6band_fhom": -38.065,
+      "sig95_zero_fhom": -66.508,
+      "legacy_raster_sig_on_v1fhom": -103.75,
+      "legacy_raster_sig_on_vec3fhom": -104.479,
+      "legacy_rf_py_v1": -69.188,
+      "vec_3band_bandavg": -156.762,
+      "fig7_global_regime": -136.033,
+      "fig7_global_mean": -184.53,
+      "vec_3band_wrms": -40.56,
+      "vec_5band_wrms": -38.344,
+      "vec_6band_wrms": -37.822
+    },
+    "nGW_KP19_lo": {
+      "vec_3band_fhom": -82.169,
+      "vec_5band_fhom": -81.884,
+      "vec_6band_fhom": -64.575,
+      "sig95_zero_fhom": -72.121,
+      "legacy_raster_sig_on_v1fhom": -128.355,
+      "legacy_raster_sig_on_vec3fhom": -128.346,
+      "legacy_rf_py_v1": -81.019,
+      "vec_3band_bandavg": -155.059,
+      "fig7_global_regime": -90.751,
+      "fig7_global_mean": -104.587,
+      "vec_3band_wrms": -95.107,
+      "vec_5band_wrms": -95.686,
+      "vec_6band_wrms": -87.206
+    },
+    "nGW_KP19_mid": {
+      "vec_3band_fhom": -93.493,
+      "vec_5band_fhom": -83.927,
+      "vec_6band_fhom": -38.051,
+      "sig95_zero_fhom": -89.807,
+      "legacy_raster_sig_on_v1fhom": -125.763,
+      "legacy_raster_sig_on_vec3fhom": -125.763,
+      "legacy_rf_py_v1": -94.19,
+      "vec_3band_bandavg": -270.683,
+      "fig7_global_regime": -158.426,
+      "fig7_global_mean": -253.313,
+      "vec_3band_wrms": -165.48,
+      "vec_5band_wrms": -169.382,
+      "vec_6band_wrms": -150.841
+    },
+    "nGW_KP19_hi": {
+      "vec_3band_fhom": -285.76,
+      "vec_5band_fhom": -290.059,
+      "vec_6band_fhom": -226.236,
+      "sig95_zero_fhom": -294.091,
+      "legacy_raster_sig_on_v1fhom": -291.601,
+      "legacy_raster_sig_on_vec3fhom": -278.229,
+      "legacy_rf_py_v1": -282.978,
+      "vec_3band_bandavg": -340.686,
+      "fig7_global_regime": -240.649,
+      "fig7_global_mean": -340.284,
+      "vec_3band_wrms": -228.974,
+      "vec_5band_wrms": -239.593,
+      "vec_6band_wrms": -223.932
+    },
+    "nGW_OU30_mid": {
+      "vec_3band_fhom": -218.003,
+      "vec_5band_fhom": -233.724,
+      "vec_6band_fhom": -187.848,
+      "sig95_zero_fhom": -219.182,
+      "legacy_raster_sig_on_v1fhom": -235.738,
+      "legacy_raster_sig_on_vec3fhom": -236.852,
+      "legacy_rf_py_v1": -213.321,
+      "vec_3band_bandavg": -277.37,
+      "fig7_global_regime": -217.593,
+      "fig7_global_mean": -305.316,
+      "vec_3band_wrms": -165.48,
+      "vec_5band_wrms": -169.382,
+      "vec_6band_wrms": -150.841
+    },
+    "nGW_Nfilt_mid": {
+      "vec_3band_fhom": -229.022,
+      "vec_5band_fhom": -229.562,
+      "vec_6band_fhom": -183.687,
+      "sig95_zero_fhom": -230.461,
+      "legacy_raster_sig_on_v1fhom": -246.492,
+      "legacy_raster_sig_on_vec3fhom": -246.492,
+      "legacy_rf_py_v1": -224.065,
+      "vec_3band_bandavg": -337.748,
+      "fig7_global_regime": -228.415,
+      "fig7_global_mean": -319.608,
+      "vec_3band_wrms": -165.48,
+      "vec_5band_wrms": -169.382,
+      "vec_6band_wrms": -150.841
+    },
+    "nGW_KP19_2ta": {
+      "vec_3band_fhom": -284.279,
+      "vec_5band_fhom": -288.578,
+      "vec_6band_fhom": -282.754,
+      "sig95_zero_fhom": -293.437,
+      "legacy_raster_sig_on_v1fhom": -277.222,
+      "legacy_raster_sig_on_vec3fhom": -277.995,
+      "legacy_rf_py_v1": -275.642,
+      "vec_3band_bandavg": -348.505,
+      "fig7_global_regime": -321.19,
+      "fig7_global_mean": -340.284,
+      "vec_3band_wrms": -165.48,
+      "vec_5band_wrms": -169.382,
+      "vec_6band_wrms": -150.841
+    },
+    "nGW_FL21_lo": {
+      "vec_3band_fhom": -72.878,
+      "vec_5band_fhom": -101.318,
+      "vec_6band_fhom": -58.856,
+      "sig95_zero_fhom": -71.778,
+      "legacy_raster_sig_on_v1fhom": -108.268,
+      "legacy_raster_sig_on_vec3fhom": -104.025,
+      "legacy_rf_py_v1": -73.656,
+      "vec_3band_bandavg": -218.18,
+      "fig7_global_regime": -143.878,
+      "fig7_global_mean": -226.92,
+      "vec_3band_wrms": -95.107,
+      "vec_5band_wrms": -95.686,
+      "vec_6band_wrms": -87.206
+    },
+    "nGW_FL21_mid": {
+      "vec_3band_fhom": -298.323,
+      "vec_5band_fhom": -302.622,
+      "vec_6band_fhom": -256.746,
+      "sig95_zero_fhom": -300.889,
+      "legacy_raster_sig_on_v1fhom": -311.469,
+      "legacy_raster_sig_on_vec3fhom": -311.469,
+      "legacy_rf_py_v1": -290.73,
+      "vec_3band_bandavg": -340.162,
+      "fig7_global_regime": -250.672,
+      "fig7_global_mean": -340.284,
+      "vec_3band_wrms": -165.48,
+      "vec_5band_wrms": -169.382,
+      "vec_6band_wrms": -150.841
+    },
+    "nGW_FL21_hi": {
+      "vec_3band_fhom": -341.045,
+      "vec_5band_fhom": -344.508,
+      "vec_6band_fhom": -336.979,
+      "sig95_zero_fhom": -351.728,
+      "legacy_raster_sig_on_v1fhom": -334.814,
+      "legacy_raster_sig_on_vec3fhom": -335.645,
+      "legacy_rf_py_v1": -334.741,
+      "vec_3band_bandavg": -348.505,
+      "fig7_global_regime": -332.795,
+      "fig7_global_mean": -340.284,
+      "vec_3band_wrms": -228.974,
+      "vec_5band_wrms": -239.593,
+      "vec_6band_wrms": -223.932
+    },
+    "nGW_Burst_mid": {
+      "vec_3band_fhom": -298.118,
+      "vec_5band_fhom": -301.932,
+      "vec_6band_fhom": -255.951,
+      "sig95_zero_fhom": -300.763,
+      "legacy_raster_sig_on_v1fhom": -311.469,
+      "legacy_raster_sig_on_vec3fhom": -311.376,
+      "legacy_rf_py_v1": -290.73,
+      "vec_3band_bandavg": -340.176,
+      "fig7_global_regime": -250.846,
+      "fig7_global_mean": -340.284,
+      "vec_3band_wrms": -165.48,
+      "vec_5band_wrms": -169.382,
+      "vec_6band_wrms": -150.841
+    },
+    "nGW_KP19_noAmSu": {
+      "vec_3band_fhom": -207.3,
+      "vec_5band_fhom": -217.977,
+      "vec_6band_fhom": -172.101,
+      "sig95_zero_fhom": -208.386,
+      "legacy_raster_sig_on_v1fhom": -226.127,
+      "legacy_raster_sig_on_vec3fhom": -226.127,
+      "legacy_rf_py_v1": -203.17,
+      "vec_3band_bandavg": -340.179,
+      "fig7_global_regime": -224.61,
+      "fig7_global_mean": -325.233,
+      "vec_3band_wrms": -165.48,
+      "vec_5band_wrms": -169.382,
+      "vec_6band_wrms": -150.841
+    },
+    "nGW_KP19_onset": {
+      "vec_3band_fhom": -207.295,
+      "vec_5band_fhom": -217.954,
+      "vec_6band_fhom": -172.078,
+      "sig95_zero_fhom": -208.382,
+      "legacy_raster_sig_on_v1fhom": -226.127,
+      "legacy_raster_sig_on_vec3fhom": -226.127,
+      "legacy_rf_py_v1": -203.17,
+      "vec_3band_bandavg": -340.194,
+      "fig7_global_regime": -224.61,
+      "fig7_global_mean": -326.304,
+      "vec_3band_wrms": -165.48,
+      "vec_5band_wrms": -169.382,
+      "vec_6band_wrms": -150.841
+    }
+  },
+  "delta_ERF_vs_ref_mWm2": {
+    "ref_EMAC": {
+      "vec_3band_fhom": 0.0,
+      "vec_5band_fhom": 0.0,
+      "vec_6band_fhom": 0.0,
+      "sig95_zero_fhom": 0.0,
+      "legacy_raster_sig_on_v1fhom": 0.0,
+      "legacy_raster_sig_on_vec3fhom": 0.0,
+      "legacy_rf_py_v1": 0.0,
+      "vec_3band_bandavg": 0.0,
+      "fig7_global_regime": 0.0,
+      "fig7_global_mean": 0.0,
+      "vec_3band_wrms": 0.0,
+      "vec_5band_wrms": 0.0,
+      "vec_6band_wrms": 0.0,
+      "methodB_uncond_delta": 0.0
+    },
+    "ref_EMAC_sig5": {
+      "vec_3band_fhom": 13.088,
+      "vec_5band_fhom": 13.088,
+      "vec_6band_fhom": 41.325,
+      "sig95_zero_fhom": 6.887,
+      "legacy_raster_sig_on_v1fhom": 31.872,
+      "legacy_raster_sig_on_vec3fhom": 31.143,
+      "legacy_rf_py_v1": 13.911,
+      "vec_3band_bandavg": -4.225,
+      "fig7_global_regime": -64.66,
+      "fig7_global_mean": -152.564,
+      "vec_3band_wrms": 7.799,
+      "vec_5band_wrms": 8.589,
+      "vec_6band_wrms": 7.303,
+      "methodB_uncond_delta": -2.6
+    },
+    "nGW_KP19_lo": {
+      "vec_3band_fhom": 3.222,
+      "vec_5band_fhom": 3.222,
+      "vec_6band_fhom": 14.815,
+      "sig95_zero_fhom": 1.274,
+      "legacy_raster_sig_on_v1fhom": 7.267,
+      "legacy_raster_sig_on_vec3fhom": 7.276,
+      "legacy_rf_py_v1": 2.08,
+      "vec_3band_bandavg": -2.522,
+      "fig7_global_regime": -19.378,
+      "fig7_global_mean": -72.621,
+      "vec_3band_wrms": -46.748,
+      "vec_5band_wrms": -48.753,
+      "vec_6band_wrms": -42.081,
+      "methodB_uncond_delta": 3.8
+    },
+    "nGW_KP19_mid": {
+      "vec_3band_fhom": -8.102,
+      "vec_5band_fhom": 1.179,
+      "vec_6band_fhom": 41.339,
+      "sig95_zero_fhom": -16.412,
+      "legacy_raster_sig_on_v1fhom": 9.859,
+      "legacy_raster_sig_on_vec3fhom": 9.859,
+      "legacy_rf_py_v1": -11.091,
+      "vec_3band_bandavg": -118.146,
+      "fig7_global_regime": -87.053,
+      "fig7_global_mean": -221.347,
+      "vec_3band_wrms": -117.121,
+      "vec_5band_wrms": -122.449,
+      "vec_6band_wrms": -105.716,
+      "methodB_uncond_delta": 10.67
+    },
+    "nGW_KP19_hi": {
+      "vec_3band_fhom": -200.369,
+      "vec_5band_fhom": -204.953,
+      "vec_6band_fhom": -146.846,
+      "sig95_zero_fhom": -220.696,
+      "legacy_raster_sig_on_v1fhom": -155.979,
+      "legacy_raster_sig_on_vec3fhom": -142.607,
+      "legacy_rf_py_v1": -199.879,
+      "vec_3band_bandavg": -188.149,
+      "fig7_global_regime": -169.276,
+      "fig7_global_mean": -308.318,
+      "vec_3band_wrms": -180.615,
+      "vec_5band_wrms": -192.66,
+      "vec_6band_wrms": -178.807,
+      "methodB_uncond_delta": 36.67
+    },
+    "nGW_OU30_mid": {
+      "vec_3band_fhom": -132.612,
+      "vec_5band_fhom": -148.618,
+      "vec_6band_fhom": -108.458,
+      "sig95_zero_fhom": -145.787,
+      "legacy_raster_sig_on_v1fhom": -100.116,
+      "legacy_raster_sig_on_vec3fhom": -101.23,
+      "legacy_rf_py_v1": -130.222,
+      "vec_3band_bandavg": -124.833,
+      "fig7_global_regime": -146.22,
+      "fig7_global_mean": -273.35,
+      "vec_3band_wrms": -117.121,
+      "vec_5band_wrms": -122.449,
+      "vec_6band_wrms": -105.716,
+      "methodB_uncond_delta": 17.94
+    },
+    "nGW_Nfilt_mid": {
+      "vec_3band_fhom": -143.631,
+      "vec_5band_fhom": -144.456,
+      "vec_6band_fhom": -104.297,
+      "sig95_zero_fhom": -157.066,
+      "legacy_raster_sig_on_v1fhom": -110.87,
+      "legacy_raster_sig_on_vec3fhom": -110.87,
+      "legacy_rf_py_v1": -140.966,
+      "vec_3band_bandavg": -185.211,
+      "fig7_global_regime": -157.042,
+      "fig7_global_mean": -287.642,
+      "vec_3band_wrms": -117.121,
+      "vec_5band_wrms": -122.449,
+      "vec_6band_wrms": -105.716,
+      "methodB_uncond_delta": 24.86
+    },
+    "nGW_KP19_2ta": {
+      "vec_3band_fhom": -198.888,
+      "vec_5band_fhom": -203.472,
+      "vec_6band_fhom": -203.364,
+      "sig95_zero_fhom": -220.042,
+      "legacy_raster_sig_on_v1fhom": -141.6,
+      "legacy_raster_sig_on_vec3fhom": -142.373,
+      "legacy_rf_py_v1": -192.543,
+      "vec_3band_bandavg": -195.968,
+      "fig7_global_regime": -249.817,
+      "fig7_global_mean": -308.318,
+      "vec_3band_wrms": -117.121,
+      "vec_5band_wrms": -122.449,
+      "vec_6band_wrms": -105.716,
+      "methodB_uncond_delta": 23.78
+    },
+    "nGW_FL21_lo": {
+      "vec_3band_fhom": 12.513,
+      "vec_5band_fhom": -16.212,
+      "vec_6band_fhom": 20.534,
+      "sig95_zero_fhom": 1.617,
+      "legacy_raster_sig_on_v1fhom": 27.354,
+      "legacy_raster_sig_on_vec3fhom": 31.597,
+      "legacy_rf_py_v1": 9.443,
+      "vec_3band_bandavg": -65.643,
+      "fig7_global_regime": -72.505,
+      "fig7_global_mean": -194.954,
+      "vec_3band_wrms": -46.748,
+      "vec_5band_wrms": -48.753,
+      "vec_6band_wrms": -42.081,
+      "methodB_uncond_delta": 5.73
+    },
+    "nGW_FL21_mid": {
+      "vec_3band_fhom": -212.932,
+      "vec_5band_fhom": -217.516,
+      "vec_6band_fhom": -177.356,
+      "sig95_zero_fhom": -227.494,
+      "legacy_raster_sig_on_v1fhom": -175.847,
+      "legacy_raster_sig_on_vec3fhom": -175.847,
+      "legacy_rf_py_v1": -207.631,
+      "vec_3band_bandavg": -187.625,
+      "fig7_global_regime": -179.299,
+      "fig7_global_mean": -308.318,
+      "vec_3band_wrms": -117.121,
+      "vec_5band_wrms": -122.449,
+      "vec_6band_wrms": -105.716,
+      "methodB_uncond_delta": 23.43
+    },
+    "nGW_FL21_hi": {
+      "vec_3band_fhom": -255.654,
+      "vec_5band_fhom": -259.402,
+      "vec_6band_fhom": -257.589,
+      "sig95_zero_fhom": -278.333,
+      "legacy_raster_sig_on_v1fhom": -199.192,
+      "legacy_raster_sig_on_vec3fhom": -200.023,
+      "legacy_rf_py_v1": -251.642,
+      "vec_3band_bandavg": -195.968,
+      "fig7_global_regime": -261.422,
+      "fig7_global_mean": -308.318,
+      "vec_3band_wrms": -180.615,
+      "vec_5band_wrms": -192.66,
+      "vec_6band_wrms": -178.807,
+      "methodB_uncond_delta": 80.87
+    },
+    "nGW_Burst_mid": {
+      "vec_3band_fhom": -212.727,
+      "vec_5band_fhom": -216.826,
+      "vec_6band_fhom": -176.561,
+      "sig95_zero_fhom": -227.368,
+      "legacy_raster_sig_on_v1fhom": -175.847,
+      "legacy_raster_sig_on_vec3fhom": -175.754,
+      "legacy_rf_py_v1": -207.631,
+      "vec_3band_bandavg": -187.639,
+      "fig7_global_regime": -179.473,
+      "fig7_global_mean": -308.318,
+      "vec_3band_wrms": -117.121,
+      "vec_5band_wrms": -122.449,
+      "vec_6band_wrms": -105.716,
+      "methodB_uncond_delta": 35.23
+    },
+    "nGW_KP19_noAmSu": {
+      "vec_3band_fhom": -121.909,
+      "vec_5band_fhom": -132.871,
+      "vec_6band_fhom": -92.711,
+      "sig95_zero_fhom": -134.991,
+      "legacy_raster_sig_on_v1fhom": -90.505,
+      "legacy_raster_sig_on_vec3fhom": -90.505,
+      "legacy_rf_py_v1": -120.071,
+      "vec_3band_bandavg": -187.642,
+      "fig7_global_regime": -153.237,
+      "fig7_global_mean": -293.267,
+      "vec_3band_wrms": -117.121,
+      "vec_5band_wrms": -122.449,
+      "vec_6band_wrms": -105.716,
+      "methodB_uncond_delta": 9.91
+    },
+    "nGW_KP19_onset": {
+      "vec_3band_fhom": -121.904,
+      "vec_5band_fhom": -132.848,
+      "vec_6band_fhom": -92.688,
+      "sig95_zero_fhom": -134.987,
+      "legacy_raster_sig_on_v1fhom": -90.505,
+      "legacy_raster_sig_on_vec3fhom": -90.505,
+      "legacy_rf_py_v1": -120.071,
+      "vec_3band_bandavg": -187.657,
+      "fig7_global_regime": -153.237,
+      "fig7_global_mean": -294.338,
+      "vec_3band_wrms": -117.121,
+      "vec_5band_wrms": -122.449,
+      "vec_6band_wrms": -105.716,
+      "methodB_uncond_delta": 11.16
+    }
+  },
+  "extra_structural_tables": {
+    "absolute_ERF_mWm2": {
+      "ref_EMAC": {
+        "local_lat11": -89.677,
+        "cont_3band": -83.831,
+        "f7scaled_3band": -85.391
+      },
+      "ref_EMAC_sig5": {
+        "local_lat11": -47.171,
+        "cont_3band": -69.927,
+        "f7scaled_3band": -72.267
+      },
+      "nGW_KP19_lo": {
+        "local_lat11": -73.97,
+        "cont_3band": -80.317,
+        "f7scaled_3band": -82.171
+      },
+      "nGW_KP19_mid": {
+        "local_lat11": -50.056,
+        "cont_3band": -90.595,
+        "f7scaled_3band": -93.493
+      },
+      "nGW_KP19_hi": {
+        "local_lat11": -257.377,
+        "cont_3band": -280.21,
+        "f7scaled_3band": -290.159
+      },
+      "nGW_OU30_mid": {
+        "local_lat11": -222.788,
+        "cont_3band": -212.585,
+        "f7scaled_3band": -217.797
+      },
+      "nGW_Nfilt_mid": {
+        "local_lat11": -211.288,
+        "cont_3band": -223.956,
+        "f7scaled_3band": -229.022
+      },
+      "nGW_KP19_2ta": {
+        "local_lat11": -313.895,
+        "cont_3band": -277.278,
+        "f7scaled_3band": -284.242
+      },
+      "nGW_FL21_lo": {
+        "local_lat11": -78.157,
+        "cont_3band": -69.932,
+        "f7scaled_3band": -79.666
+      },
+      "nGW_FL21_mid": {
+        "local_lat11": -287.888,
+        "cont_3band": -292.181,
+        "f7scaled_3band": -298.323
+      },
+      "nGW_FL21_hi": {
+        "local_lat11": -369.489,
+        "cont_3band": -332.748,
+        "f7scaled_3band": -340.86
+      },
+      "nGW_Burst_mid": {
+        "local_lat11": -285.589,
+        "cont_3band": -291.973,
+        "f7scaled_3band": -298.221
+      },
+      "nGW_KP19_noAmSu": {
+        "local_lat11": -192.994,
+        "cont_3band": -202.572,
+        "f7scaled_3band": -207.3
+      },
+      "nGW_KP19_onset": {
+        "local_lat11": -192.96,
+        "cont_3band": -202.566,
+        "f7scaled_3band": -207.297
+      }
+    },
+    "delta_vs_ref_mWm2": {
+      "ref_EMAC": {
+        "local_lat11": 0.0,
+        "cont_3band": 0.0,
+        "f7scaled_3band": 0.0
+      },
+      "ref_EMAC_sig5": {
+        "local_lat11": 42.51,
+        "cont_3band": 13.9,
+        "f7scaled_3band": 13.12
+      },
+      "nGW_KP19_lo": {
+        "local_lat11": 15.71,
+        "cont_3band": 3.51,
+        "f7scaled_3band": 3.22
+      },
+      "nGW_KP19_mid": {
+        "local_lat11": 39.62,
+        "cont_3band": -6.76,
+        "f7scaled_3band": -8.1
+      },
+      "nGW_KP19_hi": {
+        "local_lat11": -167.7,
+        "cont_3band": -196.38,
+        "f7scaled_3band": -204.77
+      },
+      "nGW_OU30_mid": {
+        "local_lat11": -133.11,
+        "cont_3band": -128.75,
+        "f7scaled_3band": -132.41
+      },
+      "nGW_Nfilt_mid": {
+        "local_lat11": -121.61,
+        "cont_3band": -140.12,
+        "f7scaled_3band": -143.63
+      },
+      "nGW_KP19_2ta": {
+        "local_lat11": -224.22,
+        "cont_3band": -193.45,
+        "f7scaled_3band": -198.85
+      },
+      "nGW_FL21_lo": {
+        "local_lat11": 11.52,
+        "cont_3band": 13.9,
+        "f7scaled_3band": 5.73
+      },
+      "nGW_FL21_mid": {
+        "local_lat11": -198.21,
+        "cont_3band": -208.35,
+        "f7scaled_3band": -212.93
+      },
+      "nGW_FL21_hi": {
+        "local_lat11": -279.81,
+        "cont_3band": -248.92,
+        "f7scaled_3band": -255.47
+      },
+      "nGW_Burst_mid": {
+        "local_lat11": -195.91,
+        "cont_3band": -208.14,
+        "f7scaled_3band": -212.83
+      },
+      "nGW_KP19_noAmSu": {
+        "local_lat11": -103.32,
+        "cont_3band": -118.74,
+        "f7scaled_3band": -121.91
+      },
+      "nGW_KP19_onset": {
+        "local_lat11": -103.28,
+        "cont_3band": -118.73,
+        "f7scaled_3band": -121.91
+      }
+    }
+  },
+  "mc_11regime_95ci_delta_mWm2": {
+    "ref_EMAC_sig5": {
+      "vec_3band": [
+        11.1,
+        18.6
+      ],
+      "vec_5band": [
+        11.1,
+        18.5
+      ],
+      "vec_6band": [
+        14.6,
+        51.3
+      ]
+    },
+    "nGW_KP19_lo": {
+      "vec_3band": [
+        3.2,
+        3.2
+      ],
+      "vec_5band": [
+        3.2,
+        3.2
+      ],
+      "vec_6band": [
+        14.8,
+        14.8
+      ]
+    },
+    "nGW_KP19_mid": {
+      "vec_3band": [
+        -18.5,
+        11.3
+      ],
+      "vec_5band": [
+        -19.4,
+        11.1
+      ],
+      "vec_6band": [
+        19.3,
+        50.3
+      ]
+    },
+    "nGW_KP19_hi": {
+      "vec_3band": [
+        -212.9,
+        -107.2
+      ],
+      "vec_5band": [
+        -217.5,
+        -118.2
+      ],
+      "vec_6band": [
+        -177.4,
+        -61.5
+      ]
+    },
+    "nGW_OU30_mid": {
+      "vec_3band": [
+        -153.2,
+        -52.7
+      ],
+      "vec_5band": [
+        -159.5,
+        -59.4
+      ],
+      "vec_6band": [
+        -119.4,
+        -18.8
+      ]
+    },
+    "nGW_Nfilt_mid": {
+      "vec_3band": [
+        -153.9,
+        -97.5
+      ],
+      "vec_5band": [
+        -160.3,
+        -93.0
+      ],
+      "vec_6band": [
+        -124.9,
+        -53.9
+      ]
+    },
+    "nGW_KP19_2ta": {
+      "vec_3band": [
+        -212.9,
+        -129.7
+      ],
+      "vec_5band": [
+        -214.1,
+        -121.2
+      ],
+      "vec_6band": [
+        -203.8,
+        -119.2
+      ]
+    },
+    "nGW_FL21_lo": {
+      "vec_3band": [
+        -54.0,
+        17.7
+      ],
+      "vec_5band": [
+        -58.8,
+        18.4
+      ],
+      "vec_6band": [
+        -37.6,
+        55.2
+      ]
+    },
+    "nGW_FL21_mid": {
+      "vec_3band": [
+        -219.3,
+        -143.6
+      ],
+      "vec_5band": [
+        -243.4,
+        -139.4
+      ],
+      "vec_6band": [
+        -203.3,
+        -101.0
+      ]
+    },
+    "nGW_FL21_hi": {
+      "vec_3band": [
+        -263.1,
+        -201.1
+      ],
+      "vec_5band": [
+        -263.3,
+        -205.6
+      ],
+      "vec_6band": [
+        -261.5,
+        -203.8
+      ]
+    },
+    "nGW_Burst_mid": {
+      "vec_3band": [
+        -214.0,
+        -208.1
+      ],
+      "vec_5band": [
+        -238.0,
+        -211.7
+      ],
+      "vec_6band": [
+        -201.7,
+        -175.4
+      ]
+    },
+    "nGW_KP19_noAmSu": {
+      "vec_3band": [
+        -146.3,
+        -75.5
+      ],
+      "vec_5band": [
+        -160.0,
+        -71.0
+      ],
+      "vec_6band": [
+        -119.8,
+        -32.9
+      ]
+    },
+    "nGW_KP19_onset": {
+      "vec_3band": [
+        -146.2,
+        -76.0
+      ],
+      "vec_5band": [
+        -159.6,
+        -70.5
+      ],
+      "vec_6band": [
+        -119.4,
+        -30.9
+      ]
+    }
+  },
+  "methodB_uncond_mWm2": {
+    "ref_EMAC": {
+      "uncond_net_mWm2": 17.15,
+      "uncond_SW_mWm2": -0.24,
+      "uncond_LW_mWm2": 17.4
+    },
+    "ref_EMAC_sig5": {
+      "uncond_net_mWm2": 14.55,
+      "uncond_SW_mWm2": -0.39,
+      "uncond_LW_mWm2": 14.94
+    },
+    "nGW_KP19_lo": {
+      "uncond_net_mWm2": 20.95,
+      "uncond_SW_mWm2": -0.3,
+      "uncond_LW_mWm2": 21.26
+    },
+    "nGW_KP19_mid": {
+      "uncond_net_mWm2": 27.82,
+      "uncond_SW_mWm2": -2.91,
+      "uncond_LW_mWm2": 30.73
+    },
+    "nGW_KP19_hi": {
+      "uncond_net_mWm2": 53.82,
+      "uncond_SW_mWm2": -10.95,
+      "uncond_LW_mWm2": 64.77
+    },
+    "nGW_OU30_mid": {
+      "uncond_net_mWm2": 35.09,
+      "uncond_SW_mWm2": -5.86,
+      "uncond_LW_mWm2": 40.95
+    },
+    "nGW_Nfilt_mid": {
+      "uncond_net_mWm2": 42.01,
+      "uncond_SW_mWm2": -10.57,
+      "uncond_LW_mWm2": 52.57
+    },
+    "nGW_KP19_2ta": {
+      "uncond_net_mWm2": 40.93,
+      "uncond_SW_mWm2": -6.52,
+      "uncond_LW_mWm2": 47.45
+    },
+    "nGW_FL21_lo": {
+      "uncond_net_mWm2": 22.88,
+      "uncond_SW_mWm2": -6.89,
+      "uncond_LW_mWm2": 29.77
+    },
+    "nGW_FL21_mid": {
+      "uncond_net_mWm2": 40.58,
+      "uncond_SW_mWm2": -12.64,
+      "uncond_LW_mWm2": 53.22
+    },
+    "nGW_FL21_hi": {
+      "uncond_net_mWm2": 98.02,
+      "uncond_SW_mWm2": -32.24,
+      "uncond_LW_mWm2": 130.27
+    },
+    "nGW_Burst_mid": {
+      "uncond_net_mWm2": 52.38,
+      "uncond_SW_mWm2": -18.64,
+      "uncond_LW_mWm2": 71.02
+    },
+    "nGW_KP19_noAmSu": {
+      "uncond_net_mWm2": 27.06,
+      "uncond_SW_mWm2": -8.77,
+      "uncond_LW_mWm2": 35.83
+    },
+    "nGW_KP19_onset": {
+      "uncond_net_mWm2": 28.31,
+      "uncond_SW_mWm2": -10.95,
+      "uncond_LW_mWm2": 39.27
+    }
+  },
+  "sign_stability": {
+    "ref_EMAC_sig5": {
+      "delta_zonal_fhom_range_mWm2": [
+        6.9,
+        41.3
+      ],
+      "delta_all_fhom_range_mWm2": [
+        -152.6,
+        41.3
+      ],
+      "delta_all_methodA_range_mWm2": [
+        -152.6,
+        41.3
+      ],
+      "delta_incl_legacy_raster_range_mWm2": [
+        -152.6,
+        41.3
+      ],
+      "delta_methodB_uncond_mWm2": -2.6,
+      "sign_zonal_fhom": "positive",
+      "sign_all_methodA": "indeterminate",
+      "sign_across_methodA_and_B": "indeterminate"
+    },
+    "nGW_KP19_lo": {
+      "delta_zonal_fhom_range_mWm2": [
+        1.3,
+        14.8
+      ],
+      "delta_all_fhom_range_mWm2": [
+        -72.6,
+        14.8
+      ],
+      "delta_all_methodA_range_mWm2": [
+        -72.6,
+        14.8
+      ],
+      "delta_incl_legacy_raster_range_mWm2": [
+        -72.6,
+        14.8
+      ],
+      "delta_methodB_uncond_mWm2": 3.8,
+      "sign_zonal_fhom": "positive",
+      "sign_all_methodA": "indeterminate",
+      "sign_across_methodA_and_B": "indeterminate"
+    },
+    "nGW_KP19_mid": {
+      "delta_zonal_fhom_range_mWm2": [
+        -16.4,
+        41.3
+      ],
+      "delta_all_fhom_range_mWm2": [
+        -221.3,
+        41.3
+      ],
+      "delta_all_methodA_range_mWm2": [
+        -221.3,
+        41.3
+      ],
+      "delta_incl_legacy_raster_range_mWm2": [
+        -221.3,
+        41.3
+      ],
+      "delta_methodB_uncond_mWm2": 10.67,
+      "sign_zonal_fhom": "indeterminate",
+      "sign_all_methodA": "indeterminate",
+      "sign_across_methodA_and_B": "indeterminate"
+    },
+    "nGW_KP19_hi": {
+      "delta_zonal_fhom_range_mWm2": [
+        -220.7,
+        -146.8
+      ],
+      "delta_all_fhom_range_mWm2": [
+        -308.3,
+        -146.8
+      ],
+      "delta_all_methodA_range_mWm2": [
+        -308.3,
+        -146.8
+      ],
+      "delta_incl_legacy_raster_range_mWm2": [
+        -308.3,
+        -146.8
+      ],
+      "delta_methodB_uncond_mWm2": 36.67,
+      "sign_zonal_fhom": "negative",
+      "sign_all_methodA": "negative",
+      "sign_across_methodA_and_B": "indeterminate"
+    },
+    "nGW_OU30_mid": {
+      "delta_zonal_fhom_range_mWm2": [
+        -148.6,
+        -108.5
+      ],
+      "delta_all_fhom_range_mWm2": [
+        -273.4,
+        -108.5
+      ],
+      "delta_all_methodA_range_mWm2": [
+        -273.4,
+        -105.7
+      ],
+      "delta_incl_legacy_raster_range_mWm2": [
+        -273.4,
+        -100.1
+      ],
+      "delta_methodB_uncond_mWm2": 17.94,
+      "sign_zonal_fhom": "negative",
+      "sign_all_methodA": "negative",
+      "sign_across_methodA_and_B": "indeterminate"
+    },
+    "nGW_Nfilt_mid": {
+      "delta_zonal_fhom_range_mWm2": [
+        -157.1,
+        -104.3
+      ],
+      "delta_all_fhom_range_mWm2": [
+        -287.6,
+        -104.3
+      ],
+      "delta_all_methodA_range_mWm2": [
+        -287.6,
+        -104.3
+      ],
+      "delta_incl_legacy_raster_range_mWm2": [
+        -287.6,
+        -104.3
+      ],
+      "delta_methodB_uncond_mWm2": 24.86,
+      "sign_zonal_fhom": "negative",
+      "sign_all_methodA": "negative",
+      "sign_across_methodA_and_B": "indeterminate"
+    },
+    "nGW_KP19_2ta": {
+      "delta_zonal_fhom_range_mWm2": [
+        -220.0,
+        -198.9
+      ],
+      "delta_all_fhom_range_mWm2": [
+        -308.3,
+        -196.0
+      ],
+      "delta_all_methodA_range_mWm2": [
+        -308.3,
+        -105.7
+      ],
+      "delta_incl_legacy_raster_range_mWm2": [
+        -308.3,
+        -105.7
+      ],
+      "delta_methodB_uncond_mWm2": 23.78,
+      "sign_zonal_fhom": "negative",
+      "sign_all_methodA": "negative",
+      "sign_across_methodA_and_B": "indeterminate"
+    },
+    "nGW_FL21_lo": {
+      "delta_zonal_fhom_range_mWm2": [
+        -16.2,
+        20.5
+      ],
+      "delta_all_fhom_range_mWm2": [
+        -195.0,
+        20.5
+      ],
+      "delta_all_methodA_range_mWm2": [
+        -195.0,
+        20.5
+      ],
+      "delta_incl_legacy_raster_range_mWm2": [
+        -195.0,
+        27.4
+      ],
+      "delta_methodB_uncond_mWm2": 5.73,
+      "sign_zonal_fhom": "indeterminate",
+      "sign_all_methodA": "indeterminate",
+      "sign_across_methodA_and_B": "indeterminate"
+    },
+    "nGW_FL21_mid": {
+      "delta_zonal_fhom_range_mWm2": [
+        -227.5,
+        -177.4
+      ],
+      "delta_all_fhom_range_mWm2": [
+        -308.3,
+        -177.4
+      ],
+      "delta_all_methodA_range_mWm2": [
+        -308.3,
+        -105.7
+      ],
+      "delta_incl_legacy_raster_range_mWm2": [
+        -308.3,
+        -105.7
+      ],
+      "delta_methodB_uncond_mWm2": 23.43,
+      "sign_zonal_fhom": "negative",
+      "sign_all_methodA": "negative",
+      "sign_across_methodA_and_B": "indeterminate"
+    },
+    "nGW_FL21_hi": {
+      "delta_zonal_fhom_range_mWm2": [
+        -278.3,
+        -255.7
+      ],
+      "delta_all_fhom_range_mWm2": [
+        -308.3,
+        -196.0
+      ],
+      "delta_all_methodA_range_mWm2": [
+        -308.3,
+        -178.8
+      ],
+      "delta_incl_legacy_raster_range_mWm2": [
+        -308.3,
+        -178.8
+      ],
+      "delta_methodB_uncond_mWm2": 80.87,
+      "sign_zonal_fhom": "negative",
+      "sign_all_methodA": "negative",
+      "sign_across_methodA_and_B": "indeterminate"
+    },
+    "nGW_Burst_mid": {
+      "delta_zonal_fhom_range_mWm2": [
+        -227.4,
+        -176.6
+      ],
+      "delta_all_fhom_range_mWm2": [
+        -308.3,
+        -176.6
+      ],
+      "delta_all_methodA_range_mWm2": [
+        -308.3,
+        -105.7
+      ],
+      "delta_incl_legacy_raster_range_mWm2": [
+        -308.3,
+        -105.7
+      ],
+      "delta_methodB_uncond_mWm2": 35.23,
+      "sign_zonal_fhom": "negative",
+      "sign_all_methodA": "negative",
+      "sign_across_methodA_and_B": "indeterminate"
+    },
+    "nGW_KP19_noAmSu": {
+      "delta_zonal_fhom_range_mWm2": [
+        -135.0,
+        -92.7
+      ],
+      "delta_all_fhom_range_mWm2": [
+        -293.3,
+        -92.7
+      ],
+      "delta_all_methodA_range_mWm2": [
+        -293.3,
+        -92.7
+      ],
+      "delta_incl_legacy_raster_range_mWm2": [
+        -293.3,
+        -90.5
+      ],
+      "delta_methodB_uncond_mWm2": 9.91,
+      "sign_zonal_fhom": "negative",
+      "sign_all_methodA": "negative",
+      "sign_across_methodA_and_B": "indeterminate"
+    },
+    "nGW_KP19_onset": {
+      "delta_zonal_fhom_range_mWm2": [
+        -135.0,
+        -92.7
+      ],
+      "delta_all_fhom_range_mWm2": [
+        -294.3,
+        -92.7
+      ],
+      "delta_all_methodA_range_mWm2": [
+        -294.3,
+        -92.7
+      ],
+      "delta_incl_legacy_raster_range_mWm2": [
+        -294.3,
+        -90.5
+      ],
+      "delta_methodB_uncond_mWm2": 11.16,
+      "sign_zonal_fhom": "negative",
+      "sign_all_methodA": "negative",
+      "sign_across_methodA_and_B": "indeterminate"
+    }
+  },
+  "kp19_mid_regime_breakdown_mWm2": {
+    "vec_3band": {
+      "TTL_bg": 7.92,
+      "TTL_conv": 3.22,
+      "SH_polar": -19.24,
+      "TOTAL": -8.1
+    },
+    "vec_5band": {
+      "TTL_bg": 7.92,
+      "TTL_conv": 3.22,
+      "SH_polar": -9.96,
+      "TOTAL": 1.18
+    },
+    "vec_6band": {
+      "TTL_bg": 36.48,
+      "TTL_conv": 14.82,
+      "SH_polar": -9.96,
+      "TOTAL": 41.34
+    },
+    "sig95_zero": {
+      "TTL_bg": 3.13,
+      "TTL_conv": 1.27,
+      "SH_polar": -20.81,
+      "TOTAL": -16.41
+    },
+    "legacy_raster_sig_on_v1fhom": {
+      "TTL_bg": 17.89,
+      "TTL_conv": 7.27,
+      "SH_polar": -15.3,
+      "TOTAL": 9.86
+    }
+  },
+  "kp19_mid_sh_polar_mc_sensitivity": {
+    "n250_prod (0.806)": {
+      "SH_polar_f_hom": 0.8061,
+      "deltas_vs_ref": {
+        "vec_3band_fhom": -8.1,
+        "vec_5band_fhom": 1.18,
+        "vec_6band_fhom": 41.34,
+        "sig95_zero_fhom": -16.41,
+        "legacy_raster_sig_on_v1fhom": 9.86,
+        "vec_3band_wrms": -117.12
+      }
+    },
+    "n2000_mean (0.687)": {
+      "SH_polar_f_hom": 0.6873,
+      "deltas_vs_ref": {
+        "vec_3band_fhom": -9.05,
+        "vec_5band_fhom": -13.8,
+        "vec_6band_fhom": 26.36,
+        "sig95_zero_fhom": -17.33,
+        "legacy_raster_sig_on_v1fhom": 8.57,
+        "vec_3band_wrms": -117.12
+      }
+    },
+    "n2000_minus1SE (0.558)": {
+      "SH_polar_f_hom": 0.5584,
+      "deltas_vs_ref": {
+        "vec_3band_fhom": -13.26,
+        "vec_5band_fhom": -15.53,
+        "vec_6band_fhom": 24.63,
+        "sig95_zero_fhom": -21.43,
+        "legacy_raster_sig_on_v1fhom": 3.65,
+        "vec_3band_wrms": -117.12
+      }
+    },
+    "n2000_plus1SE (0.816)": {
+      "SH_polar_f_hom": 0.8161,
+      "deltas_vs_ref": {
+        "vec_3band_fhom": -8.1,
+        "vec_5band_fhom": 2.44,
+        "vec_6band_fhom": 42.6,
+        "sig95_zero_fhom": -16.41,
+        "legacy_raster_sig_on_v1fhom": 9.86,
+        "vec_3band_wrms": -117.12
+      }
+    }
+  }
+}

@@ -2,11 +2,22 @@
 """
 Two independent offline radiative-forcing estimators for PC-012976:
 
-  Method A: Beer et al. (2024, ACP 24:3217) GCM-calibrated transfer function.
-            Uses digitized global (Fig. 7) and zonal (Fig. 8) ERF(w) and f_hom(w)
-            curves from EMAC-MADE3 prescribed-updraft runs (w = 1, 5, 10, 20, 50 cm/s),
-            mapping each simulated regime's effective updraft w_eq (via f_hom,
-            relative N_i change, or w_rms) to regional and global-mean ERF.
+  Method A: Beer et al. (2024, ACP 24:3217-3240) GCM-calibrated transfer function.
+            Loads traceable lookup tables directly from data/beer2024_fig8_digitized.json,
+            extracted from the published Copernicus vector PDFs (Fig. 7 global bars and
+            Fig. 8 64-latitude T42 Gaussian zonal curves) via extract_beer2024_vectors.py.
+            Full zonal Fig. 8(a) ERF_all profiles span [-172.8, +137.1] mW m^-2 at 1 cm/s,
+            [-200.8, +217.4] at 5 cm/s, and [-580.1, +252.1] at 10 cm/s (not [-60, +20]),
+            and Gaussian-quadrature integration reproduces Fig. 7 global ERF_all
+            (-42.16, -6.12, -31.24, -212.85, -340.28 mW m^-2) within <= 0.005 mW m^-2.
+            Supports sensitivity evaluation across multiple defensible Beer (2024) tables:
+              - vec_3band  : exact 64-lat Gaussian averages over SH/TR/NH (Beer Fig. 2 bands)
+              - vec_5band  : separates polar (60-90 deg) from midlatitudes (30-60 deg)
+              - vec_6band  : separates equatorial TTL (|lat|<=15) from subtropics (15-30),
+                             midlatitudes (30-60), and polar (60-90)
+              - sig95_zero : 3-band averages setting non-significant (<95%) latitudes to 0
+              - fig7_global: Beer Fig. 7 global curve without zonal decomposition
+              - legacy_raster_sig / legacy_rf_py_v1 : initial-submission audit tables
             Also propagates nudged vs free-running factor (1.38x, Sect. 4.3).
 
   Method B: Independent Fu-Liou-style two-stream analytical radiative transfer kernel
@@ -20,61 +31,142 @@ IMPORTANT SCOPE NOTE: Both methods are offline estimates on parcel/column output
 and do NOT include interactive 3D GCM feedbacks (water-vapor redistribution,
 dynamics, overlapping low-cloud adjustments, or radiative heating feedbacks on w).
 """
+import json, os
 import numpy as np
 
 SIGMA_SB = 5.670374419e-8
+BEER_FREE_RUNNING_FACTOR = 290.0 / 210.0  # Beer et al. (2024) Sect. 4.3: 1.38x (-290 vs -210 mW/m^2 at w=20)
 
-# Digitized from Beer et al. (2024) Fig. 7 (global) and Fig. 8 (zonal, high-cov points)
-# Units: mW m^-2 for ERFs; fraction for f_hom = 1 + (rel_change_pct / 100)
-BEER_W_CMS = np.array([1.0, 5.0, 10.0, 20.0, 50.0])
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_BEER_JSON_PATH = os.path.join(_HERE, "data", "beer2024_fig8_digitized.json")
 
-# Global means directly from Fig. 7 (bars match text -42, ~0, -31, -213, -340 mW/m^2)
+with open(_BEER_JSON_PATH, "r") as _f:
+    BEER_DATA = json.load(_f)
+
+BEER_W_CMS = np.array(BEER_DATA["w_cms"], dtype=float)
+
+# Exact vector-extracted Fig. 7 global bars (units: mW m^-2 for ERFs; fraction for f_hom)
 BEER_FIG7 = {
-    "ERF_all": np.array([-41.7,  -8.3, -29.8, -213.1, -339.3]),
-    "SW_all":  np.array([ 14.9,  44.6, 145.8,  485.1,  497.0]),
-    "LW_all":  np.array([-44.6, -44.6,-169.6, -699.4, -836.3]),
-    "f_hom":   np.array([0.009, 0.086, 0.098,  0.264,  0.626]),
-    "d_ICNC":  np.array([-0.54, -1.04, -2.08,  -3.77,  -2.99]),  # %
-    "d_cfreq": np.array([ 7.36,  3.56, -7.24, -16.14,  -4.75]),  # %
+    "ERF_all": np.array(BEER_DATA["fig7_global"]["ERF_all"], dtype=float),
+    "SW_all":  np.array(BEER_DATA["fig7_global"]["SW_all"], dtype=float),
+    "LW_all":  np.array(BEER_DATA["fig7_global"]["LW_all"], dtype=float),
+    "f_hom":   np.array(BEER_DATA["fig7_global"]["f_hom"], dtype=float),
+    "d_ICNC":  np.array(BEER_DATA["fig7_global"]["ICNC"], dtype=float),
+    "d_cfreq": np.array(BEER_DATA["fig7_global"]["cld_frq"], dtype=float),
 }
 
-# Zonal ERF_all [mW m^-2] & f_hom anchored to Fig. 8 where curve coverage >= 0.69
-# and scaled/partitioned consistently with Fig. 7 global exact values for w=1,5,10.
-# Specifically, Fig. 8 visual inspection confirms w=1,5,10 stay near [-60, +20] everywhere.
-# At w=20: SH=-538, TR=+119, NH=-475 (area mean = -194 vs Fig 7 -213 -> shift -19 or exact visual -550,+105,-512).
-# At w=50: SH=-328, TR=+17, NH=-1077 (area mean = -343 vs Fig 7 -339, exact within 1%!).
-BEER_ZONAL_ERF = {
-    "SH": np.array([-55.0, -25.0, -100.0, -538.0,  -328.0]),
-    "TR": np.array([-15.0,  15.0,   45.0,  119.0,    17.0]),
-    "NH": np.array([-82.0, -38.0, -110.0, -475.0, -1077.0]),
+# Primary traceable 3-band lookup table (exact 64-latitude Gaussian averages of Fig. 8)
+# Note: band area fractions on the T42 Gaussian grid are SH=0.2454, TR=0.5092, NH=0.2454
+# (and 0.25/0.50/0.25 analytically for exact +-30 deg boundaries).
+BEER_ZONAL_ERF = {b: np.array(BEER_DATA["bands_3"]["ERF_all"][b], dtype=float) for b in ("SH", "TR", "NH")}
+BEER_ZONAL_FHOM = {b: np.array(BEER_DATA["bands_3"]["f_hom"][b], dtype=float) for b in ("SH", "TR", "NH")}
+
+# Additional traceable lookup tables for sensitivity analysis
+BEER_TABLES = {
+    "vec_3band": {
+        "ERF": BEER_ZONAL_ERF,
+        "f_hom": BEER_ZONAL_FHOM,
+        "scheme": "3band",
+    },
+    "vec_5band": {
+        "ERF": {b: np.array(v, dtype=float) for b, v in BEER_DATA["bands_5"]["ERF_all"].items()},
+        "f_hom": {b: np.array(v, dtype=float) for b, v in BEER_DATA["bands_5"]["f_hom"].items()},
+        "scheme": "5band",
+    },
+    "vec_6band": {
+        "ERF": {b: np.array(v, dtype=float) for b, v in BEER_DATA["bands_6"]["ERF_all"].items()},
+        "f_hom": {b: np.array(v, dtype=float) for b, v in BEER_DATA["bands_6"]["f_hom"].items()},
+        "scheme": "6band",
+    },
+    "sig95_zero": {
+        "ERF": {b: np.array(v, dtype=float) for b, v in BEER_DATA["bands_3"]["ERF_all_sig95_zero"].items()},
+        "f_hom": BEER_ZONAL_FHOM,
+        "scheme": "3band",
+    },
+    "legacy_raster_sig_on_v1fhom": {
+        "ERF": {b: np.array(BEER_DATA["legacy_raster_sig_only"]["ERF_all"][b], dtype=float) for b in ("SH", "TR", "NH")},
+        "f_hom": {b: np.array(BEER_DATA["legacy_rf_py_v1"]["f_hom"][b], dtype=float) for b in ("SH", "TR", "NH")},
+        "scheme": "3band",
+    },
+    "legacy_raster_sig_on_vec3fhom": {
+        "ERF": {b: np.array(BEER_DATA["legacy_raster_sig_only"]["ERF_all"][b], dtype=float) for b in ("SH", "TR", "NH")},
+        "f_hom": BEER_ZONAL_FHOM,
+        "scheme": "3band",
+    },
+    "legacy_rf_py_v1": {
+        "ERF": {b: np.array(BEER_DATA["legacy_rf_py_v1"]["ERF_all"][b], dtype=float) for b in ("SH", "TR", "NH")},
+        "f_hom": {b: np.array(BEER_DATA["legacy_rf_py_v1"]["f_hom"][b], dtype=float) for b in ("SH", "TR", "NH")},
+        "scheme": "3band",
+    },
 }
-# Verify area consistency (0.25*SH + 0.50*TR + 0.25*NH):
-# w=1: -41.75 (Fig7 -41.7); w=5: -8.25 (Fig7 -8.3); w=10: -30.0 (Fig7 -29.8);
-# w=20: -193.75 (Fig7 -213.1, diff from overlap); w=50: -342.75 (Fig7 -339.3).
-BEER_ZONAL_FHOM = {
-    "SH": np.array([0.020, 0.131, 0.147, 0.353, 0.721]),
-    "TR": np.array([0.006, 0.023, 0.055, 0.333, 0.726]),
-    "NH": np.array([0.004, 0.018, 0.019, 0.031, 0.331]),
-}
-BEER_FREE_RUNNING_FACTOR = 290.0 / 210.0  # Sect. 4.3: 1.38x (-290 vs -210 mW/m^2 at w=20)
 
 
-def interp_beer_erf(region_band, w_eq_cms, include_free_run=False):
+def regime_band_for_scheme(regime_id, regime_band, scheme="3band"):
+    """Map one of the 11 model regimes to its latitude band under 3-, 5-, or 6-band tables."""
+    if scheme == "3band":
+        return regime_band
+    if scheme == "5band":
+        if regime_id == "SH_polar":
+            return "SH_pol"
+        if regime_id == "NH_polar":
+            return "NH_pol"
+        if regime_band == "SH":
+            return "SH_mid"
+        if regime_band == "NH":
+            return "NH_mid"
+        return "TR"
+    if scheme == "6band":
+        if regime_id == "SH_polar":
+            return "SH_pol"
+        if regime_id == "NH_polar":
+            return "NH_pol"
+        if regime_id in ("TTL_bg", "TTL_conv", "TR_orog"):
+            return "TTL"
+        if regime_id == "TR_UT":
+            return "TR_sub"
+        if regime_band == "SH":
+            return "SH_mid"
+        return "NH_mid"
+    raise ValueError(f"Unknown band scheme: {scheme}")
+
+
+def _monotone_xy(xs, ys):
+    """
+    Ensure strictly increasing x-knots for 1D lookup interpolation via adjacent isotonic
+    pooling (Pool Adjacent Violators) when a sub-band exhibits a small non-monotonicity
+    (specifically SH_pol 60-90S where w=5 f_hom=0.4099 slightly exceeds w=10 0.3401).
+    """
+    blocks = [[float(x), float(y), 1] for x, y in zip(xs, ys)]
+    i = 0
+    while i < len(blocks) - 1:
+        if blocks[i][0] >= blocks[i + 1][0]:
+            w1, w2 = blocks[i][2], blocks[i + 1][2]
+            nx = (blocks[i][0] * w1 + blocks[i + 1][0] * w2) / (w1 + w2)
+            ny = (blocks[i][1] * w1 + blocks[i + 1][1] * w2) / (w1 + w2)
+            blocks[i] = [nx, ny, w1 + w2]
+            blocks.pop(i + 1)
+            i = max(0, i - 1)
+        else:
+            i += 1
+    return np.array([b[0] for b in blocks]), np.array([b[1] for b in blocks])
+
+
+def interp_beer_erf(region_band, w_eq_cms, include_free_run=False, table="vec_3band"):
     """Piecewise-linear interpolation in log(w) on Beer 2024 zonal ERF curve."""
     w_clip = float(np.clip(w_eq_cms, 1.0, 50.0))
     xs = np.log(BEER_W_CMS)
-    ys = BEER_ZONAL_ERF[region_band]
+    ys = BEER_TABLES[table]["ERF"][region_band]
     val = float(np.interp(np.log(w_clip), xs, ys))
     if include_free_run:
         val *= BEER_FREE_RUNNING_FACTOR
     return val
 
 
-def interp_beer_erf_from_fhom(region_band, f_hom_val, include_free_run=False):
-    """Map simulated f_hom to Beer 2024 ERF using monotone zonal f_hom(w) curve."""
-    xs = BEER_ZONAL_FHOM[region_band]
-    ys = BEER_ZONAL_ERF[region_band]
-    # Note f_hom is strictly increasing with w in all 3 bands
+def interp_beer_erf_from_fhom(region_band, f_hom_val, include_free_run=False, table="vec_3band"):
+    """Map simulated f_hom to Beer 2024 ERF using the zonal f_hom(w) curve."""
+    xs_raw = BEER_TABLES[table]["f_hom"][region_band]
+    ys_raw = BEER_TABLES[table]["ERF"][region_band]
+    xs, ys = _monotone_xy(xs_raw, ys_raw)
     f_clip = float(np.clip(f_hom_val, xs[0], xs[-1]))
     val = float(np.interp(f_clip, xs, ys))
     if include_free_run:
@@ -82,9 +174,21 @@ def interp_beer_erf_from_fhom(region_band, f_hom_val, include_free_run=False):
     return val
 
 
-def interp_beer_global_erf(w_eq_cms):
+def interp_beer_global_erf(w_eq_cms, include_free_run=False):
     w_clip = float(np.clip(w_eq_cms, 1.0, 50.0))
-    return float(np.interp(np.log(w_clip), np.log(BEER_W_CMS), BEER_FIG7["ERF_all"]))
+    val = float(np.interp(np.log(w_clip), np.log(BEER_W_CMS), BEER_FIG7["ERF_all"]))
+    if include_free_run:
+        val *= BEER_FREE_RUNNING_FACTOR
+    return val
+
+
+def interp_beer_global_erf_from_fhom(f_hom_val, include_free_run=False):
+    xs, ys = _monotone_xy(BEER_FIG7["f_hom"], BEER_FIG7["ERF_all"])
+    f_clip = float(np.clip(f_hom_val, xs[0], xs[-1]))
+    val = float(np.interp(f_clip, xs, ys))
+    if include_free_run:
+        val *= BEER_FREE_RUNNING_FACTOR
+    return val
 
 
 def two_stream_cre(tau_vis, r_eff_m, f_c, T_c, T_bg, S0_mean, alpha_sfc,
@@ -148,7 +252,7 @@ def regime_radiative_props(lat_deg, is_ocean=True):
       S0_mean [W/m^2], T_bg [K] (clear+low-cloud OLR brightness T), alpha_sfc (eff. lower albedo).
     """
     alat = abs(lat_deg)
-    # Approximate annual-mean insolation S0(phi) ~ 418*(1 - 0.478*P2(sin phi))
+    # Approximate annual-mean insolation S0(phi) ~ 340*(1 - 0.478*P2(sin phi))
     s2 = np.sin(np.deg2rad(alat)) ** 2
     S0 = 340.0 * (1.0 - 0.478 * 0.5 * (3.0 * s2 - 1.0))
     if alat < 20.0:
@@ -167,7 +271,7 @@ def regime_radiative_props(lat_deg, is_ocean=True):
 
 
 def self_test():
-    """Sanity-check Method B magnitude against Hong et al. (2016) / Matus & L'Ecuyer (2017)."""
+    """Sanity-check Method B magnitude and exact Beer (2024) Fig. 8 vs Fig. 7 closure."""
     print("=== Radiative Transfer Kernel Self-Test ===")
     for name, tau, reff, fc, Tc, lat in [
         ("Thin TTL cirrus (tau=0.05)", 0.05, 10e-6, 0.35, 195.0, 5.0),
@@ -178,11 +282,12 @@ def self_test():
         S0, Tbg, al = regime_radiative_props(lat)
         sw, lw, net = two_stream_cre(tau, reff, fc, Tc, Tbg, S0, al)
         print(f"  {name:30s}: SW={sw:+6.2f} LW={lw:+6.2f} Net={net:+6.2f} W/m^2 (S0={S0:.0f}, Tbg={Tbg:.0f}, a={al:.2f})")
-    # Check Beer interpolation consistency
-    print("=== Beer 2024 Zonal Area-Mean Consistency Check ===")
+    print("=== Beer 2024 Zonal Area-Mean Consistency Check (Exact T42 Gauss vs Analytic 0.25/0.50/0.25) ===")
+    ga = BEER_DATA["bands_3"]["gauss_area_frac"]
     for i, w in enumerate(BEER_W_CMS):
-        gl_z = 0.25 * BEER_ZONAL_ERF["SH"][i] + 0.50 * BEER_ZONAL_ERF["TR"][i] + 0.25 * BEER_ZONAL_ERF["NH"][i]
-        print(f"  w={w:4.0f} cm/s: Fig7={BEER_FIG7['ERF_all'][i]:+6.1f}  Zonal-mean={gl_z:+6.1f} mW/m^2")
+        gl_gauss = ga["SH"] * BEER_ZONAL_ERF["SH"][i] + ga["TR"] * BEER_ZONAL_ERF["TR"][i] + ga["NH"] * BEER_ZONAL_ERF["NH"][i]
+        gl_025 = 0.25 * BEER_ZONAL_ERF["SH"][i] + 0.50 * BEER_ZONAL_ERF["TR"][i] + 0.25 * BEER_ZONAL_ERF["NH"][i]
+        print(f"  w={w:4.0f} cm/s: Fig7={BEER_FIG7['ERF_all'][i]:+7.2f} | Fig8(Gauss)={gl_gauss:+7.2f} (diff {gl_gauss-BEER_FIG7['ERF_all'][i]:+6.3f}) | Fig8(0.25/0.50/0.25)={gl_025:+7.2f} mW/m^2")
 
 
 if __name__ == "__main__":

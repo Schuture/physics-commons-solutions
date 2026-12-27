@@ -7,8 +7,12 @@ Validation suite for cirrus_parcel.c against:
   4. Karcher (2026, ACP 26:16805) TTL Strateole-2 ensemble benchmark (T=192 K, P=100 hPa).
   5. Beer et al. (2024, ACP 24:3217) prescribed-updraft f_hom competition benchmark.
 """
-import ctypes, os, sys, json, time
+import argparse, ctypes, os, sys, json, time
 import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import radiative_forcing as rf
 
 os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
@@ -122,6 +126,9 @@ def run_ens(lib, cfg, n_ens, seed=42):
     return arr
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=os.path.join(HERE, "data", "validation.json"))
+    args = ap.parse_args()
     lib = load_lib()
     results = {}
 
@@ -220,8 +227,8 @@ def main():
         ("Tropics", 0.50, 205.0, 15000.0, [5.0, 5.0, 0.4, 2.0, 1.0]),   # total ~13.4 L^-1 (mix TTL+upper trop)
         ("NH_Ext",  0.20, 220.0, 26000.0, [8.0, 25.0, 0.3, 3.0, 3.0]),  # total ~39.3 L^-1
     ]
-    # Note Beer 2024 Fig 7: f_hom relative change = {-99.1%, -91.4%, -90.2%, -73.6%, -37.4%} -> f_hom = {0.009,0.086,0.098,0.264,0.626}
-    beer_fhom_ref = {1: 0.009, 5: 0.086, 10: 0.098, 20: 0.264, 50: 0.626}
+    # Exact vector-extracted Beer 2024 Fig. 7g f_hom = 1 + rel_change/100
+    beer_fhom_ref = {int(w): float(fh) for w, fh in zip(rf.BEER_W_CMS, rf.BEER_FIG7["f_hom"])}
     b24 = {}
     for w_cms in [1, 5, 10, 20, 50]:
         w0 = w_cms * 0.01
@@ -254,10 +261,10 @@ def main():
         print(f"  w={w_cms:2d} cm/s: area-mean f_hom={f_mean_glob:.3f} | num-wtd f_hom={f_num_glob:.3f} | Beer24 ref={beer_fhom_ref[w_cms]:.3f} | SH={reg_res['SH_Ext']['f_hom']:.3f} TR={reg_res['Tropics']['f_hom']:.3f} NH={reg_res['NH_Ext']['f_hom']:.3f}")
     results["beer2024_benchmark"] = b24
 
-    os.makedirs(".tmp/cirrus", exist_ok=True)
-    with open(".tmp/cirrus/validation.json", "w") as f:
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+    with open(args.out, "w") as f:
         json.dump(results, f, indent=2)
-    print("\nSaved .tmp/cirrus/validation.json")
+    print(f"\nSaved {args.out}")
 
 if __name__ == "__main__":
     main()

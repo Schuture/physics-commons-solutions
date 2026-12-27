@@ -6724,65 +6724,150 @@
       "global_fhom_numwt": 0.9950142225437185,
       "global_Ni_INP_L": 778.9267415026152,
       "global_Ni_HOM_L": 815.6989007133866,
-      "methodA_fhom_ERF_mWm2": -290.72999999999996,
-      "methodA_wrms_ERF_mWm2": -165.65306980090944,
+      "methodA_fhom_ERF_mWm2": -298.32302000000004,
+      "methodA_wrms_ERF_mWm2": -165.48029795117395,
       "methodB_SW_mWm2": -12.643825353260686,
       "methodB_LW_mWm2": 53.220960724889196,
       "methodB_net_mWm2": 40.57713537162852,
       "wrms_clip_hi_area": 0.0,
-      "wrms_clip_lo_area": 0.0
+      "wrms_clip_lo_area": 0.0,
+      "methodA_table": "vec_3band",
+      "methodA_fhom_ERF_free_mWm2": -411.96988476190484,
+      "methodA_wrms_ERF_free_mWm2": -228.52041145638307,
+      "methodA_fhom_bands": {
+        "SH": -351.738,
+        "TR": 17.335960000000004,
+        "NH": -876.2260000000001
+      },
+      "methodA_wrms_bands": {
+        "SH": -436.11463363167115,
+        "TR": 75.656407501492,
+        "NH": -377.1193731760087
+      },
+      "methodA_fhom_clip_lo_area": 0.3,
+      "methodA_fhom_clip_hi_area": 0.7,
+      "global_fhom_area_orog": 0.09666166775853909,
+      "global_fhom_area_nonorog": 0.5598651868820496
     },
     "nGW_KP19_2ta": {
       "global_fhom_area": 0.7801764142205259,
       "global_fhom_numwt": 0.9922233476621517,
       "global_Ni_INP_L": 741.7744198834773,
       "global_Ni_HOM_L": 824.9124651321869,
-      "methodA_fhom_ERF_mWm2": -275.64217244015083,
-      "methodA_wrms_ERF_mWm2": -165.65306980090944,
+      "methodA_fhom_ERF_mWm2": -284.27948214927704,
+      "methodA_wrms_ERF_mWm2": -165.48029795117395,
       "methodB_SW_mWm2": -6.522918379011625,
       "methodB_LW_mWm2": 47.45222098116593,
       "methodB_net_mWm2": 40.9293026021543,
       "wrms_clip_hi_area": 0.0,
-      "wrms_clip_lo_area": 0.0
+      "wrms_clip_lo_area": 0.0,
+      "methodA_table": "vec_3band",
+      "methodA_fhom_ERF_free_mWm2": -392.576427729954,
+      "methodA_wrms_ERF_free_mWm2": -228.52041145638307,
+      "methodA_fhom_bands": {
+        "SH": -351.738,
+        "TR": 45.423035701445926,
+        "NH": -876.2260000000001
+      },
+      "methodA_wrms_bands": {
+        "SH": -436.11463363167115,
+        "TR": 75.656407501492,
+        "NH": -377.1193731760087
+      },
+      "methodA_fhom_clip_lo_area": 0.06,
+      "methodA_fhom_clip_hi_area": 0.7,
+      "global_fhom_area_orog": 0.09516965342161579,
+      "global_fhom_area_nonorog": 0.6850067607989101
     },
     "nGW_FL21_lo": {
       "global_fhom_area": 0.29724035314788544,
       "global_fhom_numwt": 0.9882349679223464,
       "global_Ni_INP_L": 223.02320412269933,
       "global_Ni_HOM_L": 267.54834070791196,
-      "methodA_fhom_ERF_mWm2": -73.65585820747236,
-      "methodA_wrms_ERF_mWm2": -86.46398025291634,
+      "methodA_fhom_ERF_mWm2": -72.87759983918542,
+      "methodA_wrms_ERF_mWm2": -95.106776434421,
       "methodB_SW_mWm2": -6.893358730911259,
       "methodB_LW_mWm2": 29.771437237478484,
       "methodB_net_mWm2": 22.878078506567217,
       "wrms_clip_hi_area": 0.0,
-      "wrms_clip_lo_area": 0.0
+      "wrms_clip_lo_area": 0.0,
+      "methodA_table": "vec_3band",
+      "methodA_fhom_ERF_free_mWm2": -100.64049501601797,
+      "methodA_wrms_ERF_free_mWm2": -131.33792936181948,
+      "methodA_fhom_bands": {
+        "SH": -91.25335391793956,
+        "TR": 17.335960000000004,
+        "NH": -234.92896543880218
+      },
+      "methodA_wrms_bands": {
+        "SH": -292.9819226160368,
+        "TR": 62.60458650118415,
+        "NH": -212.65435612401546
+      },
+      "methodA_fhom_clip_lo_area": 0.434,
+      "methodA_fhom_clip_hi_area": 0.32300000000000006,
+      "global_fhom_area_orog": 0.09613516340369721,
+      "global_fhom_area_nonorog": 0.2011051897441882
     },
     "nGW_FL21_hi": {
       "global_fhom_area": 0.9256873665165947,
       "global_fhom_numwt": 0.9974755161828899,
       "global_Ni_INP_L": 2323.6060514033124,
       "global_Ni_HOM_L": 2559.8080654688088,
-      "methodA_fhom_ERF_mWm2": -334.7411725205521,
-      "methodA_wrms_ERF_mWm2": -217.01758397493978,
+      "methodA_fhom_ERF_mWm2": -341.0454739580044,
+      "methodA_wrms_ERF_mWm2": -228.97407902505785,
       "methodB_SW_mWm2": -32.241721373203696,
       "methodB_LW_mWm2": 130.26625645537138,
       "methodB_net_mWm2": 98.02453508216769,
       "wrms_clip_hi_area": 0.0,
-      "wrms_clip_lo_area": 0.0
+      "wrms_clip_lo_area": 0.0,
+      "methodA_table": "vec_3band",
+      "methodA_fhom_ERF_free_mWm2": -470.9675592753394,
+      "methodA_wrms_ERF_free_mWm2": -316.2022996060323,
+      "methodA_fhom_bands": {
+        "SH": -351.738,
+        "TR": 41.095,
+        "NH": -1094.6338958320175
+      },
+      "methodA_wrms_bands": {
+        "SH": -472.506243384213,
+        "TR": 73.1974208695805,
+        "NH": -589.7849144551794
+      },
+      "methodA_fhom_clip_lo_area": 0.0,
+      "methodA_fhom_clip_hi_area": 0.94,
+      "global_fhom_area_orog": 0.09719507922316817,
+      "global_fhom_area_nonorog": 0.8284922872934264
     },
     "ref_EMAC_sig5": {
       "global_fhom_area": 0.2314624573886095,
       "global_fhom_numwt": 0.9306324714478643,
       "global_Ni_INP_L": 42.50674973958375,
       "global_Ni_HOM_L": 78.19444308104235,
-      "methodA_fhom_ERF_mWm2": -69.18820671452815,
-      "methodA_wrms_ERF_mWm2": -39.6193233265687,
+      "methodA_fhom_ERF_mWm2": -72.30324532184896,
+      "methodA_wrms_ERF_mWm2": -40.55977305260294,
       "methodB_SW_mWm2": -0.3922883840729375,
       "methodB_LW_mWm2": 14.944568725819522,
       "methodB_net_mWm2": 14.552280341746586,
       "wrms_clip_hi_area": 0.0,
-      "wrms_clip_lo_area": 0.0
+      "wrms_clip_lo_area": 0.0,
+      "methodA_table": "vec_3band",
+      "methodA_fhom_ERF_free_mWm2": -99.84733877779142,
+      "methodA_wrms_ERF_free_mWm2": -56.011115167880256,
+      "methodA_fhom_bands": {
+        "SH": -96.76034399999999,
+        "TR": 21.23818135630207,
+        "NH": -234.929
+      },
+      "methodA_wrms_bands": {
+        "SH": -114.22994678473688,
+        "TR": 32.20552092341704,
+        "NH": -112.42018727250897
+      },
+      "methodA_fhom_clip_lo_area": 0.6769999999999998,
+      "methodA_fhom_clip_hi_area": 0.098,
+      "global_fhom_area_orog": 0.09396874916498638,
+      "global_fhom_area_nonorog": 0.13749370822362314
     }
   },
   "elapsed_s": 457.8086836338043

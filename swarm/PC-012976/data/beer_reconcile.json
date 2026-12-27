@@ -7,7 +7,7 @@
         "NH": 0.0
       },
       "global_mean": 0.0,
-      "beer_fig7": 0.009
+      "beer_fig7": 0.00173
     },
     "5": {
       "bands": {
@@ -16,7 +16,7 @@
         "NH": 0.0
       },
       "global_mean": 0.0,
-      "beer_fig7": 0.086
+      "beer_fig7": 0.08473
     },
     "10": {
       "bands": {
@@ -25,7 +25,7 @@
         "NH": 0.0
       },
       "global_mean": 3.297079452620946e-06,
-      "beer_fig7": 0.098
+      "beer_fig7": 0.09319
     },
     "20": {
       "bands": {
@@ -34,7 +34,7 @@
         "NH": 0.0
       },
       "global_mean": 0.7336924568888852,
-      "beer_fig7": 0.264
+      "beer_fig7": 0.25701
     },
     "50": {
       "bands": {
@@ -43,7 +43,7 @@
         "NH": 0.970753858379796
       },
       "global_mean": 0.990192178550874,
-      "beer_fig7": 0.626
+      "beer_fig7": 0.62145
     }
   },
   "const_w_hetero_inp": {
@@ -64,7 +64,7 @@
       },
       "global_evmean": 0.0,
       "global_numwt": 0.0,
-      "beer_fig7": 0.009
+      "beer_fig7": 0.00173
     },
     "5": {
       "bands": {
@@ -83,7 +83,7 @@
       },
       "global_evmean": 0.21554390990313294,
       "global_numwt": 0.5323486386749898,
-      "beer_fig7": 0.086
+      "beer_fig7": 0.08473
     },
     "10": {
       "bands": {
@@ -102,7 +102,7 @@
       },
       "global_evmean": 0.6291022934628561,
       "global_numwt": 0.8435269157804601,
-      "beer_fig7": 0.098
+      "beer_fig7": 0.09319
     },
     "20": {
       "bands": {
@@ -121,7 +121,7 @@
       },
       "global_evmean": 0.8541822490068753,
       "global_numwt": 0.9657962465707438,
-      "beer_fig7": 0.264
+      "beer_fig7": 0.25701
     },
     "50": {
       "bands": {
@@ -140,7 +140,7 @@
       },
       "global_evmean": 0.9687755131730202,
       "global_numwt": 0.9905463431958923,
-      "beer_fig7": 0.626
+      "beer_fig7": 0.62145
     }
   },
   "storm_track_hetero_inp": {

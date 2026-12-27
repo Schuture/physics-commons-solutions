@@ -204,7 +204,7 @@ def main():
     ap.add_argument("--n_b", type=int, default=0)
     ap.add_argument("--n_occ", type=int, default=0)
     ap.add_argument("--nr", type=int, default=160)
-    ap.add_argument("--out", default=".tmp/cirrus/study_results.json")
+    ap.add_argument("--out", default=os.path.join(HERE, "data", "study_results.json"))
     args = ap.parse_args()
 
     quick = (args.mode == "quick")
@@ -456,6 +456,8 @@ def main():
         w_fhom_erf = 0.0; w_rms_erf = 0.0; w_fhom_erf_fr = 0.0; w_rms_erf_fr = 0.0
         b_sw = 0.0; b_lw = 0.0; b_net = 0.0
         gl_fhom_num = 0.0; gl_fhom_den = 0.0; gl_fhom_area = 0.0
+        gl_fhom_orog = 0.0; gl_fhom_nonorog = 0.0
+        clip_lo = 0.0; clip_hi = 0.0
         gl_ni_inp = 0.0; gl_ni_hom = 0.0; gl_tau_inp = 0.0; gl_tau_hom = 0.0
         gl_cf_inp = 0.0; gl_cf_hom = 0.0
         band_erf_fhom = {"SH": 0.0, "TR": 0.0, "NH": 0.0}
@@ -467,7 +469,10 @@ def main():
             si, sh = item["INP"], item["HOM"]
             ar = reg["area"]; bd = reg["band"]
             band_area[bd] += ar
-            # Method A
+            # Method A (traceable vec_3band from data/beer2024_fig8_digitized.json)
+            xs_fh = rf.BEER_ZONAL_FHOM[bd]
+            if si["f_hom_num_wt"] <= xs_fh[0]: clip_lo += ar
+            if si["f_hom_num_wt"] >= xs_fh[-1]: clip_hi += ar
             e_fh = rf.interp_beer_erf_from_fhom(bd, si["f_hom_num_wt"], False)
             e_wr = rf.interp_beer_erf(bd, item["w_rms_cms"], False)
             w_fhom_erf += ar * e_fh
@@ -487,6 +492,10 @@ def main():
             gl_fhom_num += ar * si["N_hom_L"]
             gl_fhom_den += ar * si["N_tot_L"]
             gl_fhom_area += ar * si["f_hom_num_wt"]
+            if "orog" in reg["id"]:
+                gl_fhom_orog += ar * si["f_hom_num_wt"]
+            else:
+                gl_fhom_nonorog += ar * si["f_hom_num_wt"]
             gl_ni_inp += ar * si["N_tot_L"]
             gl_ni_hom += ar * sh["N_tot_L"]
             gl_tau_inp += ar * si["tau_mean"]
@@ -517,6 +526,8 @@ def main():
                     ic_orog_area += ar
         rf_summary[gc] = dict(
             global_fhom_area=float(gl_fhom_area),
+            global_fhom_area_orog=float(gl_fhom_orog),
+            global_fhom_area_nonorog=float(gl_fhom_nonorog),
             global_fhom_numwt=float(gl_fhom_num / gl_fhom_den) if gl_fhom_den > 0 else 0.0,
             global_Ni_INP_L=float(gl_ni_inp),
             global_Ni_HOM_L=float(gl_ni_hom),
@@ -525,12 +536,15 @@ def main():
             global_tau_HOM=float(gl_tau_hom),
             global_cf_INP=float(gl_cf_inp),
             global_cf_HOM=float(gl_cf_hom),
+            methodA_table="vec_3band",
             methodA_fhom_ERF_mWm2=float(w_fhom_erf),
             methodA_wrms_ERF_mWm2=float(w_rms_erf),
             methodA_fhom_ERF_free_mWm2=float(w_fhom_erf_fr),
             methodA_wrms_ERF_free_mWm2=float(w_rms_erf_fr),
             methodA_fhom_bands=band_erf_fhom,
             methodA_wrms_bands=band_erf_wrms,
+            methodA_fhom_clip_lo_area=float(clip_lo),
+            methodA_fhom_clip_hi_area=float(clip_hi),
             methodB_SW_mWm2=float(b_sw),
             methodB_LW_mWm2=float(b_lw),
             methodB_net_mWm2=float(b_net),

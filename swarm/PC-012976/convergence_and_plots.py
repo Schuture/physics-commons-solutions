@@ -327,7 +327,8 @@ def make_figures(val_json, study_json, conv_json, rt_json, fig_dir):
     ax[1].bar(xx+0.25, [rfs[g]["methodB_net_mWm2"] for g in gcs], 0.24, color="#d62728", label="Meth B (2-stream)")
     ax[1].axhline(-55, color="k", ls=":", lw=1, label="Beer 2024 F-CEN (−55)")
     ax[1].set_xticks(xx); ax[1].set_xticklabels(xl, fontsize=7.5)
-    ax[1].set_ylabel(r"Global INP–cirrus RF [mW m$^{-2}$]"); ax[1].set_title("(b) Global Forcing Across GW & INP Configs"); ax[1].legend(fontsize=7)
+    ax[1].set_ylim(-390, 78)
+    ax[1].set_ylabel(r"Global INP–cirrus RF [mW m$^{-2}$]"); ax[1].set_title("(b) Global Forcing Across GW & INP Configs"); ax[1].legend(fontsize=6.5, loc="lower left", ncol=2, frameon=True, framealpha=0.95)
 
     # (c) Radiative kernel sensitivity delta
     rkeys = [k for k in rts.keys()]
@@ -433,21 +434,101 @@ def make_figures(val_json, study_json, conv_json, rt_json, fig_dir):
         ax[2].axhline(-55, color="k", ls=":", lw=1, label="Beer F-CEN (−55)")
         ax[2].set_xticks(xx); ax[2].set_xticklabels([x[0] for x in items], fontsize=6.8)
         ax[2].set_ylabel(r"Global INP–cirrus ERF [mW m$^{-2}$]")
-        ax[2].set_title(r"(c) Global Method A ERF (incl. matched $\tau_{\rm int}$)")
+        ax[2].set_title(r"(c) Global Method A ERF (vec_3band, incl. matched $\tau_{\rm int}$)")
         ax[2].legend(fontsize=6.5)
         fig.tight_layout(); fig.savefig(os.path.join(fig_dir, "fig6_matched_tau_and_hetero.png"), dpi=150); plt.close(fig)
         print(f"Saved fig6_matched_tau_and_hetero.png", flush=True)
-    print(f"Saved 5+ figures to {fig_dir}", flush=True)
+
+    # Fig 7: Traceable Beer 2024 Fig. 8 vector profiles, lookup-table sensitivity, and f_hom decomposition
+    fts_path = os.path.join(os.path.dirname(conv_json), "forcing_table_sensitivity.json")
+    b8_path = os.path.join(os.path.dirname(conv_json), "beer2024_fig8_digitized.json")
+    if os.path.exists(fts_path) and os.path.exists(b8_path):
+        fts = json.load(open(fts_path))
+        b8 = json.load(open(b8_path))
+        fig, ax = plt.subplots(1, 3, figsize=(15.5, 4.6))
+
+        # (a) Exact 64-latitude vector curves from Beer (2024) Fig. 8(a)
+        lats = np.array(b8["fig8_latitudes_deg"])
+        cols_w = {"1": ("#d4b800", "1 cm/s"), "5": ("#ea7308", "5 cm/s"), "10": ("#ad366e", "10 cm/s"),
+                  "20": ("#3d26a6", "20 cm/s"), "50": ("#111111", "50 cm/s")}
+        for wk, (col, lab) in cols_w.items():
+            prof = np.array(b8["fig8_profiles"]["ERF_all"][wk], dtype=float)
+            ax[0].plot(lats, prof, color=col, lw=1.6, label=lab)
+        ax[0].axhspan(-60, 20, color="#cccccc", alpha=0.35, label="Erroneous [-60,+20] range")
+        for bnd, ls in [(-60, ":"), (-30, "--"), (-15, ":"), (15, ":"), (30, "--"), (60, ":")]:
+            ax[0].axvline(bnd, color="#666666", ls=ls, lw=0.7)
+        ax[0].axhline(0, color="k", lw=0.7)
+        ax[0].set_xlim(-90, 90); ax[0].set_ylim(-1750, 450)
+        ax[0].set_xlabel("Latitude [deg]"); ax[0].set_ylabel(r"Beer (2024) Fig. 8a ERF [mW m$^{-2}$]")
+        ax[0].set_title("(a) Vector-Extracted Fig. 8a Profiles & Band Cuts")
+        ax[0].legend(fontsize=6.5, loc="lower left", ncol=2)
+
+        # (b) Delta ERF relative to ref_EMAC across defensible tables + legacy + Method B
+        show_cfgs = [
+            ("nGW_KP19_lo", "KP19 lo"), ("nGW_KP19_mid", "KP19 mid"), ("nGW_FL21_lo", "FL21 lo"),
+            ("nGW_OU30_mid", "OU30 mid"), ("nGW_Nfilt_mid", "N-filt mid"), ("nGW_KP19_2ta", "KP19 2ta"),
+            ("nGW_FL21_mid", "FL21 mid"), ("nGW_Burst_mid", "Burst mid"), ("nGW_KP19_noAmSu", "noAmSu"),
+            ("nGW_KP19_hi", "KP19 hi"), ("nGW_FL21_hi", "FL21 hi"),
+        ]
+        yy = np.arange(len(show_cfgs))
+        dls = fts["delta_ERF_vs_ref_mWm2"]
+        # Draw horizontal range bars across defensible per-regime zonal f_hom tables
+        for i, (gc, _) in enumerate(show_cfgs):
+            z_lo, z_hi = fts["sign_stability"][gc]["delta_zonal_fhom_range_mWm2"]
+            ax[1].plot([z_lo, z_hi], [i, i], color="#1f77b4", lw=4.0, alpha=0.45,
+                       label="Defensible zonal f_hom range" if i == 0 else None)
+        markers = [
+            ("vec_3band_fhom", "o", "#1f77b4", "vec_3band (f_hom)"),
+            ("vec_5band_fhom", "s", "#2ca02c", "vec_5band (f_hom)"),
+            ("vec_6band_fhom", "^", "#ff7f0e", "vec_6band (f_hom)"),
+            ("sig95_zero_fhom", "v", "#9467bd", "sig95_zero (f_hom)"),
+            ("vec_3band_wrms", "D", "#17becf", "vec_3band (w_rms)"),
+            ("legacy_raster_sig_on_v1fhom", "x", "#7f7f7f", "legacy raster sig"),
+            ("methodB_uncond_delta", "P", "#d62728", "Method B (2-stream)"),
+        ]
+        for key, mk, col, lab in markers:
+            xs_m = [dls[gc][key] for gc, _ in show_cfgs]
+            ax[1].scatter(xs_m, yy, marker=mk, color=col, s=26, zorder=4, label=lab)
+        ax[1].axvline(0, color="k", lw=1.1, ls="--")
+        ax[1].set_yticks(yy); ax[1].set_yticklabels([lab for _, lab in show_cfgs], fontsize=7.5)
+        ax[1].set_ylim(len(show_cfgs) + 2.6, -0.7)
+        ax[1].set_xlabel(r"$\Delta$RF relative to ref_EMAC [mW m$^{-2}$]")
+        ax[1].set_title("(b) Lookup-Table & Method Sign Sensitivity")
+        ax[1].legend(fontsize=6.2, loc="lower center", ncol=2, frameon=True, framealpha=0.95)
+
+        # (c) Area-mean per-regime f_hom (orog vs non-orog) vs number-weighted global f_hom
+        c_list = [
+            ("ref_EMAC", "ref\nEMAC"), ("nGW_KP19_lo", "KP19\nlo"), ("nGW_KP19_mid", "KP19\nmid"),
+            ("nGW_OU30_mid", "OU30\nmid"), ("nGW_Nfilt_mid", "N-filt\nmid"), ("nGW_FL21_mid", "FL21\nmid"),
+            ("nGW_Burst_mid", "Burst\nmid"), ("nGW_KP19_2ta", "KP19\n2ta"), ("nGW_FL21_hi", "FL21\nhi"),
+        ]
+        fd = fts["fhom_decomposition"]
+        xx = np.arange(len(c_list))
+        orog = [fd[g]["orog_area_contrib"] for g, _ in c_list]
+        nonorog = [fd[g]["nonorog_area_contrib"] for g, _ in c_list]
+        nw = [fd[g]["global_fhom_numwt"] for g, _ in c_list]
+        ax[2].bar(xx, orog, 0.52, color="#8c564b", label="Area-mean: orographic (9.8% area)")
+        ax[2].bar(xx, nonorog, 0.52, bottom=orog, color="#1f77b4", label="Area-mean: non-orographic (90.2%)")
+        ax[2].plot(xx, nw, "ro-", lw=1.6, ms=5, label="Number-weighted global crystal share")
+        ax[2].set_xticks(xx); ax[2].set_xticklabels([l for _, l in c_list], fontsize=7.2)
+        ax[2].set_ylim(0, 1.09)
+        ax[2].set_ylabel(r"Homogeneous freezing fraction $f_{\rm hom}$")
+        ax[2].set_title(r"(c) Area-Mean vs Number-Weighted Global $f_{\rm hom}$")
+        ax[2].legend(fontsize=6.5, loc="upper left", bbox_to_anchor=(0.01, 0.87), frameon=True, framealpha=0.95)
+
+        fig.tight_layout(); fig.savefig(os.path.join(fig_dir, "fig7_table_sensitivity.png"), dpi=150); plt.close(fig)
+        print(f"Saved fig7_table_sensitivity.png", flush=True)
+    print(f"Saved figures to {fig_dir}", flush=True)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--task", choices=["conv", "rt", "plots", "all"], default="all")
     ap.add_argument("--lib", default=os.path.join(HERE, "libcirrus.so"))
-    ap.add_argument("--val", default=".tmp/cirrus/validation.json")
-    ap.add_argument("--study", default=".tmp/cirrus/study_results.json")
-    ap.add_argument("--conv", default=".tmp/cirrus/convergence.json")
-    ap.add_argument("--rt", default=".tmp/cirrus/rt_sensitivity.json")
+    ap.add_argument("--val", default=os.path.join(HERE, "data", "validation.json"))
+    ap.add_argument("--study", default=os.path.join(HERE, "data", "study_results.json"))
+    ap.add_argument("--conv", default=os.path.join(HERE, "data", "convergence.json"))
+    ap.add_argument("--rt", default=os.path.join(HERE, "data", "rt_sensitivity.json"))
     ap.add_argument("--figs", default=os.path.join(HERE, "figures"))
     args = ap.parse_args()
 

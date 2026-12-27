@@ -40,7 +40,7 @@ def sample_beer_inp(rng, base_inp_L, sigma_ln=1.8, p_zero_amsu=0.45, p_zero_glpo
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=".tmp/cirrus/beer_reconcile.json")
+    ap.add_argument("--out", default=os.path.join(HERE, "data", "beer_reconcile.json"))
     ap.add_argument("--n_samp", type=int, default=200)
     args = ap.parse_args()
 

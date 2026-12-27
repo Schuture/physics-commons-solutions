@@ -13,7 +13,7 @@ from run_global_study import apply_inp, make_base_cfg, summarize_ens, run_ens
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=".tmp/cirrus/convergence_hom.json")
+    ap.add_argument("--out", default=os.path.join(HERE, "data", "convergence_hom.json"))
     args = ap.parse_args()
     lib = load_lib()
     mid_inp = [4.0, 20.0, 0.3, 1.5, 3.0]
