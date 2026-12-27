@@ -2,18 +2,18 @@
 
 **Partial result.** A local four-stack charge assignment can suppress the **derivative** couplings of the QCD axion to both nucleons. The same open-string phase couples a second light field to quarks. Once its top coupling is run to low energy, **none of the six quiver benchmarks passes the vacuum or conservative coupling test**. A separate QCD emission channel survives even perfect derivative cancellation. We do not establish a viable compactification or an evasion of SN1987A cooling.
 
-At the 72.8 meV benchmark B3, the direct quark sum is $C^0_{auu}+C^0_{add}=0.95756$. The QCD axion has vacuum $(c_p,c_n)=(-0.02071,-0.01139)$. The residual field $A=\mathrm{ALP}_1$ has $(C_p,C_n)=(0.44335,-0.02571)$ per unit open phase. The two species have different dimensional couplings. Adding their squared couplings gives the following comparisons.
+At the 72.8 meV benchmark B3, the direct quark sum is $C^0_{auu}+C^0_{add}=0.95756$. The QCD axion has vacuum $(c_p,c_n)=(-0.02071,-0.01139)$. The residual field $A=\mathrm{ALP}_1$ has $(C_p,C_n)=(0.44335,-0.02571)$ per unit open phase. The first four rows below compare the sum of squared nucleon couplings for both species to $3.6\times10^{-19}$. The last two compare derivative emission in a schematic stellar profile to a vacuum KSVZ reference. Section 4.3 defines the conservative proxy and both shell weights.
 
-| Diagnostic | B3 (72.8 meV) | B2 (96.2 meV) |
+| Derivative diagnostic | B3 (72.8 meV) | B2 (96.2 meV) |
 |---|---:|---:|
 | Vacuum, relative to $3.6\times10^{-19}$ | 1.063 | 1.094 |
 | Peak with $A$ fixed at evolved vacuum values | 1.079 | 1.109 |
 | Peak with both species in medium (default) | 0.749 | 0.780 |
-| Conservative proxy of §4.3 | 1.256 | 1.397 |
-| Derivative shell sum / vacuum KSVZ(15 meV), without $np$ | 0.588 | 0.626 |
+| Conservative proxy | 1.256 | 1.397 |
+| Shell sum / vacuum KSVZ(15 meV), without $np$ | 0.588 | 0.626 |
 | Same shell comparison with schematic $np$ | 0.276 | 0.290 |
 
-Only B2, B3 and B6 fall below one in the default peak test. None falls below one at the peak with $A$ fixed in vacuum. The shell sums have a different denominator. They omit the shift-symmetry-breaking interaction studied by [Springmann, Stadlbauer, Stelzl and Weiler](https://arxiv.org/pdf/2410.19902v2). B3 and B2 lie beyond that paper’s central 53 meV mass limit but within its quoted uncertainty. Section 4.4 estimates this channel separately.
+Only B2, B3 and B6 fall below one in the default peak test. None of B1–B6 falls below one at the peak with $A$ fixed in vacuum. The shell sums omit the shift-symmetry-breaking interaction studied by [Springmann, Stadlbauer, Stelzl and Weiler](https://arxiv.org/pdf/2410.19902v2). B3 and B2 lie beyond that paper’s central mass limit of $53^{+73}_{-13}$ meV at 68% C.L. but within its quoted uncertainty. The separate shift-breaking estimate gives $L_{\rm br}/L_\nu\simeq1.97$ for B3 and $3.44$ for B2 at one second (§4.4).
 
 Section 2 gives a complementary, conditional result for unmixed closed-string $C_4$ axions. For the two classes of surfaces specified there, the leading large-volume direct sum has magnitude at most $1/\pi$ under the assumed curve metrics. A scan of 400 small toric examples is a numerical check on selected curves. Neither the analytic argument nor the scan covers general F-theory bases.
 
@@ -101,9 +101,9 @@ Thus for these surfaces $\lvert U_{\rm curve}\rvert\le 4/(4\pi)=1/\pi$ at leadin
 
 The original 400 trials use biased curve and point blow-ups of $\mathbb P^3$ (seed 2026, up to 30 attempts per step). Each accepted fan passes the code’s toric $(4,6)$ screen on divisors, curves and points. All 400 have positive volumes and positive metric at the tested tip. We call a divisor a non-Higgsable cluster (NHC) candidate here when $\mathrm{ord}_f\ge2$ and $2\le\mathrm{ord}_g\le3$. This selection does not test the full gauge or matter content.
 
-For the stretched region $W_B x\ge\mathbf1$, $W_B$ maps Kähler coordinates $x$ to invariant curve volumes. “Negative” means the numerical minimum of $-t_{dd}$ is positive. It is a test of that linear form, weaker than requiring a strictly negative normal bundle on every curve. We sample incident curves with $D_d\cdot C<0$ at a tip minimizing the sum of all curve volumes. For each feasible slice $t_C=1$, a linear program (LP) minimizes $-t_{dd}$ there, maximizing $R$ **on that slice**. We do not optimize the product $t_C(-t_{dd})$ on the whole cone.
+For the stretched region $W_B x\ge\mathbf1$, $W_B$ maps Kähler coordinates $x$ to invariant curve volumes. “Negative” means the numerical minimum of $-t_{dd}$ is at least $10^{-6}$. It is a test of that linear form, weaker than requiring a strictly negative normal bundle on every curve. We sample incident curves with $D_d\cdot C<0$ at a tip minimizing the sum of all curve volumes. For each feasible slice $t_C=1$, a linear program (LP) minimizes $-t_{dd}$ there, maximizing $R$ **on that slice**. We do not optimize the product $t_C(-t_{dd})$ on the whole cone.
 
-The smooth fans give integral wall relations. Restoring and checking these integers before sign tests removes spurious tiny negative intersections. It also resolves one numerical solver failure (trial 232, divisor 9). The integer primal and dual data in `part1.lp_audit` independently certify a minimum of 100 there, bringing the negative count to 883. The largest sampled $R$ is unchanged. The mixed column counts other selected divisors with a feasible $-t_{dd}=0.25$ slice. For these we minimize the **sum of incident curve volumes** and evaluate $\tau_d$ at the returned point.
+The smooth fans give integral wall relations. Restoring and checking these integers before sign tests removes spurious tiny negative intersections. It also resolves one numerical solver failure (trial 232, divisor 9). The integer primal and dual data in `part1.lp_audit` independently certify a minimum of 100 there, bringing the negative count to 883. The largest sampled $R$ is unchanged at the reported precision. The mixed column counts other selected divisors with a feasible $-t_{dd}=0.25$ slice. For these we minimize the **sum of incident curve volumes** and evaluate $\tau_d$ at the returned point.
 
 | $h^{1,1}$ bin | Trials | Negative | Mixed | Largest $R$ at tip | Largest $R$ on slices | Smallest sampled mixed $\tau_d$ |
 |---|---:|---:|---:|---:|---:|---:|
@@ -119,7 +119,7 @@ The smooth fans give integral wall relations. Restoring and checking these integ
 | 200 | 200 | 444 | 28 | 1.0000 | 1.0000 |
 | 400 | 400 | 883 | 65 | 1.0000 | 1.0000 |
 
-There are 3,392 negative-intersection divisor–curve pairs at the tips and 2,350 feasible $t_C=1$ slices. The median and 95th percentile of $R$ are $(0.0476,0.3750)$ and $(0.0909,0.5000)$, respectively. Filtering returned points at $\tau_d\ge20$ leaves 1,586 tip and 953 slice pairs, with maxima 0.1739 and 0.1765. This cut is applied after optimization.
+There are 3,392 negative-intersection divisor–curve pairs at the tips and 2,350 feasible $t_C=1$ slices. The median and 95th percentile of $R$ are 0.0476 and 0.3750 at the tips, and 0.0909 and 0.5000 on the slices. Filtering returned points at $\tau_d\ge20$ leaves 1,586 tip and 953 slice pairs, with maxima 0.1739 and 0.1765. This cut is applied after optimization.
 
 Among the 65 mixed NHC sample points, the smallest $\tau_d$ is 54.5. This does not exclude smaller values elsewhere on the slices. For divisors outside the NHC selection we retained the original search on trials 0–179 only. Two returned points have $\tau_d\le45$ and $R>1$.
 
@@ -266,6 +266,8 @@ The five inputs and $f_a$ below are in $10^8$ GeV, and $a_q$ is in $10^{-9}$ GeV
 | B5 | (2.3, 1.55, 1.06, 1.06, 0.5) | 5.01 | 28.3, 62.4, 133.4, 133.4 | 0.48859 | 116.66 | 0.95487 | 2.428723 |
 | B6 | (3.8, 2.4, 1.7, 1.7, 0.6) | 2.50 | 20.8, 52.1, 103.9, 103.9 | 0.59266 | 96.18 | 0.97568 | 1.453627 |
 
+B2 and B6 have the same $f_3$ and $v$, hence the same QCD mass and quark couplings. Their other three scales differ. The resulting change in $a_q$ shifts the combined peak ratio from 0.780 to 0.871 (§4.3).
+
 The electromagnetic angle used for the ancillary estimates is
 $$
 \theta_{\rm em}=\tfrac16\theta_a+\theta_b+\tfrac12(\theta_c+\theta_d)
@@ -277,7 +279,7 @@ Its contraction with either gauge shift vanishes. Thus $(E/N)_{\rm eff}=(1-w_{\r
 
 ### 4.1 One top-Yukawa correction for both fields
 
-Factor the dimensional couplings as in §1. For each field $X$, let $\eta_X$ multiply the open current and $h_X$ be its color anomaly in these units. Then $(\eta_a,h_a)=(w_{\rm open},1)$ and $(\eta_A,h_A)=(1,0)$. The open current includes the top quark even when $h_X=0$.
+Factor the dimensional couplings as in §1. For each field $X$, let $\eta_X$ multiply the open current and $h_X$ be its color anomaly in these units. Then $(\eta_a,h_a)=(w_{\rm open},1)$ and $(\eta_A,h_A)=(1,0)$. The open current includes the top quark even when $h_X=0$. The original calculation used a fixed, unevolved ALP current in both the mixing and cooling routines. Both now use the benchmark’s angle and the common matching below.
 
 Applying [Di Luzio et al., Eqs. (4) and (11)](https://arxiv.org/pdf/2410.04613v2#page=2) with $s_\beta=\sin\beta$ and $c_\beta=\cos\beta$ gives
 $$
@@ -288,7 +290,7 @@ q_X(2\,{\rm GeV})&=q_X^0+r_q^t t_X^0,\qquad
 (u_X,d_X,s_X)&=\eta_X\big(s_\beta^2+0.2276c_\beta^2,\ 0.7710c_\beta^2,\ 0.7710c_\beta^2\big).
 \end{aligned}
 $$
-The top term raises $u_X$ and lowers both $d_X$ and $s_X$. We use the same reference coefficients at $10^8$ GeV throughout. This is a leading-log estimate. The scalar thresholds and running for a specific four-Higgs compactification are undetermined.
+The top term raises $u_X$ and lowers both $d_X$ and $s_X$. We use the same reference coefficients at $10^8$ GeV throughout. These coefficients approximate the leading one-loop top-Yukawa contribution. The cited calculation takes the heavy scalar scale to be of order $f_a$. We keep its reference coefficients fixed even though the scalar thresholds of a four-Higgs compactification are undetermined.
 
 For $z=m_u/m_d$, $w_s=m_u/m_s$ (strange quark) and $D=1+z+w_s$, write the nucleon sum and difference as
 $$
@@ -328,7 +330,7 @@ For each point we keep the original $\tan\beta$ grid from 0.5 to 2.5 in steps of
 | B5 | 0.68406 | 0.31536 | $(0.44396,-0.02628)$ | $(0.33645,0.08122)$ | 10.1346 | 7.8873 |
 | B6 | 0.68015 | 0.31927 | $(0.43884,-0.02144)$ | $(0.33361,0.08379)$ | 5.9924 | 4.6914 |
 
-For example, at B3 the large direct ALP isovector term $I_A$ is partially quenched at the peak, while $S_A$ stays fixed at $\kappa=0$. This explains why the ALP neutron coefficient changes sign and why holding its vacuum values fixed changes the cooling comparison.
+At B3 the evolved up and down coefficients give $u_A-d_A\simeq0.368$. The ALP has no gluon-induced isovector term to cancel this difference. The medium reduces $I_A$ from about 0.469 to 0.255 at the peak, while $S_A\simeq0.418$ stays fixed for $\kappa=0$. Thus $C_n=(S_A-I_A)/2$ changes sign and $C_p=(S_A+I_A)/2$ falls. This explains the sensitivity of the peak comparison to the ALP treatment.
 
 **Vacuum checks.** Setting $\eta_a=0$ gives $(-0.4452,+0.0132)$ for KSVZ in this prescription. For $w_{\rm open}=0.983$, $\tan\beta=\sqrt2$ and the top term switched off as a check, we find $(-0.0315,+0.0091)$, compared with $(-0.0344,-0.0005)$ from the UV fit of [Grilli di Cortona et al., Eq. (50)](https://arxiv.org/pdf/1511.02867). At $\tan\beta=1.19$ including the top term we find $(-0.0137,-0.0080)$. Inserting the evolved light coefficients into the older UV fit gives $(-0.0161,-0.0170)$ and is only a numerical comparison since that fit already includes running. It is unused in the cooling estimates.
 
@@ -388,6 +390,12 @@ Here $r_Q$ is the ratio of the in-medium to the vacuum **QCD-only** shell sum wi
 
 For B3, the four norms $(G_{Q,v},G_{A,v},G_{Q,*},G_{A,*})$ in units of $10^{-10}$ are $(2.8329,5.4989,2.9349,4.2825)$. The vacuum numerator in these units is $2.8329^2+5.4989^2$, to be compared with 36. The larger residual proton coupling offsets the suppression of the QCD current. **No B1–B6 point is below one for $R_{\rm vac}$, $R_{\rm pk}^{A\,{\rm vac}}$ or $R_{\rm cons}$. Only B2, B3 and B6 are below one for $R_{\rm pk}$** with the default inputs.
 
+As a check on the angle grid, write $t=\tan\beta$. The continuous zero of $I_a$ at the peak satisfies
+$$
+w_{\rm open}\left(1-\frac{1.5434}{1+t^2}\right)=\frac{1-z}{1+z+w_s}.
+$$
+Using this zero for both particles in place of the minimizing grid point changes $R_{\rm pk}$ by less than 0.00017 in each of B1–B6. The set below one is unchanged. This checks the numerical step size only.
+
 KSVZ15 and Q-only are controls. The latter uses $f_3=3.8\times10^8$ GeV, $v=1.33\times10^8$ GeV and sets $a_q=0$ by hand. Its mass is 45.41 meV. It is below one in all four columns, but it omits the residual field and does not represent another five-phase benchmark.
 
 **Shell comparison.** The ten points in `PNS_SHELLS` give an illustrative proto-neutron star profile motivated by [Di Luzio et al., Fig. 1 and Eq. (27)](https://arxiv.org/pdf/2410.04613v2#page=7). They are schematic samples at one time, with no fitted radial widths, nuclear response or transport calculation. For kernel $j=0,1$ and $X=Q,A$, set $\lambda_Q=1/f_a$, $\lambda_A=a_q$, $P=c_p^X$ and $N=c_n^X$. The sum is
@@ -425,7 +433,7 @@ Under either ALP prescription, B2, B3, B4 and B6 are below one for $j=0$. For $j
 | B5 | 1.568 | 3.457 | 3.163 | 1.073 | 2.856 |
 | B6 | 0.601 | 1.229 | 1.139 | 0.453 | 1.026 |
 
-Taking $\kappa=+0.3$ moves all three nominal peak passes above one. The two shell weights and the choices of density response probe different uncertainties. No confidence interval is inferred from them.
+Taking $\kappa=+0.3$ moves B2, B3 and B6 above one at the peak. The two shell weights and the choices of density response probe different uncertainties. No confidence interval is inferred from them.
 
 ### 4.4 Shift-symmetry breaking and the scope of the cooling test
 
@@ -437,7 +445,7 @@ $$
 $$
 Here $N$ is the nucleon doublet. One exchanged pion and this vertex allow **tree-level $NN\to NN a$**, even when $c_p=c_n=0$. The source is fixed by QCD breaking of the shift symmetry. There is no suppression by $w_{\rm open}$ beyond its role in determining the physical $f_a$. The field $A$ has zero QCD anomaly, so this contribution is counted once for $a$. It is distinct from the loop-induced nucleon electric dipole interaction and does not require a population of real pions.
 
-[SSSW, Eqs. (9)–(16) and Fig. 4](https://arxiv.org/pdf/2410.19902v2#page=3) include the tree process and higher-order contributions in their LO+NLO luminosity. They use $L_a\lesssim L_\nu$ at one second, with $L_\nu=5.5\times10^{52}$ erg/s. At **68% C.L.** they quote
+[SSSW, Eqs. (9)–(16) and Fig. 4](https://arxiv.org/pdf/2410.19902v2#page=3) include the tree process and higher-order contributions in their LO+NLO luminosity. Their calculation integrates nucleon phase space with Pauli blocking and a stellar profile with redshift and fluid-motion corrections. They use $L_a\lesssim L_\nu$ at one second, with $L_\nu=5.5\times10^{52}$ erg/s. At **68% C.L.** they quote
 $$
 f_a>(1.1^{+0.4}_{-0.6})\times10^8\ {\rm GeV},
 \qquad m_a<(53^{+73}_{-13})\ {\rm meV}.
@@ -500,12 +508,14 @@ python3 tables.py
 python3 verify_results.py
 ```
 
-The full run writes [results_data.json](results_data.json). For a quick rerun of the charge checks and all cooling results, use `python3 analyze_ftheory_axion.py --matching-only`. It leaves the full file intact. With `--output NAME.json` it writes the selected calculation to a separate file. No external simulation files are required.
+The full run writes [results_data.json](results_data.json). It replays the 400 sequences of blow-ups in [toric_paths.json](toric_paths.json) and recomputes the geometry and linear programs. Use `python3 analyze_ftheory_axion.py --verify-paths` to regenerate the sequences from seed 2026 and compare them before the scan. The archived sequences keep the sample fixed if the iteration order or random sampler changes across versions. Solver choices among degenerate optima can affect diagnostics evaluated at the returned points.
+
+For a quick rerun of the charge checks and all cooling results, use `python3 analyze_ftheory_axion.py --matching-only`. It leaves the full file intact. To verify a fresh quick run, use `python3 analyze_ftheory_axion.py --matching-only --output quick.json` followed by `python3 verify_results.py quick.json`. No external simulation files are required.
 
 - `part1` contains the finite-difference and toric checks.
 - `part2.axion_benchmarks` contains the five inputs, mixing projection, $\tan\beta$, running and ALP coefficients. The entries `g_ap_res` and `g_an_res` are magnitudes. Signed coefficients are given as `Cp_ALP1_vac` and `Cn_ALP1_vac`.
 - `part3.conventions` records the shell profile and normalization. `part3.m1_table` contains both treatments for every benchmark and both controls. The default peak and shell fields use both species in medium. The suffix or infix `vac_alp` explicitly freezes $A$. The field `g_tot_worst_medvac_over_3p6em19` is $R_{\rm cons}$. The separate `SSSW` entries use `part3.SSSW_inputs`.
-- [tables.py](tables.py) checks the numerical tables against the saved output. [verify_results.py](verify_results.py) checks the benchmark calculations using an independent projection and direct matching. The platform format check does not verify physics.
+- [tables.py](tables.py) checks all solution tables, the issue summary and the coupling ratios in the reply against the saved output. Add `--print` to render them. [verify_results.py](verify_results.py) checks the benchmark calculations using an independent projection and direct matching. With the full file it also reconstructs the fan for trial 232 and verifies the integer LP certificate. The platform format check does not verify physics.
 
 ## 6. Scope and remaining work
 

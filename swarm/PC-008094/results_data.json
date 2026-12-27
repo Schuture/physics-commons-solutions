@@ -604,53 +604,53 @@
     "e3_table": [
       {
         "tau": 16.0,
-        "Lambda_E3_4_GeV4": 0.003866,
-        "ratio_to_QCD": 119.0
+        "Lambda_E3_4_GeV4": 0.0038656487949711078,
+        "ratio_to_QCD": 118.96921284330344
       },
       {
         "tau": 17.0,
-        "Lambda_E3_4_GeV4": 7.67e-06,
-        "ratio_to_QCD": 0.2361
+        "Lambda_E3_4_GeV4": 7.670057604598522e-06,
+        "ratio_to_QCD": 0.23605370381007407
       },
       {
         "tau": 18.0,
-        "Lambda_E3_4_GeV4": 1.517e-08,
-        "ratio_to_QCD": 0.0004667
+        "Lambda_E3_4_GeV4": 1.516594587404739e-08,
+        "ratio_to_QCD": 0.0004667471719124574
       },
       {
         "tau": 20.0,
-        "Lambda_E3_4_GeV4": 5.877e-14,
-        "ratio_to_QCD": 1.809e-09
+        "Lambda_E3_4_GeV4": 5.876538379837616e-14,
+        "ratio_to_QCD": 1.808563535834528e-09
       },
       {
         "tau": 21.0,
-        "Lambda_E3_4_GeV4": 1.152e-16,
-        "ratio_to_QCD": 3.546e-12
+        "Lambda_E3_4_GeV4": 1.1522803829282257e-16,
+        "ratio_to_QCD": 3.5462582713175802e-12
       },
       {
         "tau": 22.0,
-        "Lambda_E3_4_GeV4": 2.254e-19,
-        "ratio_to_QCD": 6.938e-15
+        "Lambda_E3_4_GeV4": 2.2542851319885385e-19,
+        "ratio_to_QCD": 6.937788244652042e-15
       },
       {
         "tau": 22.8,
-        "Lambda_E3_4_GeV4": 1.533e-21,
-        "ratio_to_QCD": 4.718e-17
+        "Lambda_E3_4_GeV4": 1.5329177276498362e-21,
+        "ratio_to_QCD": 4.717707817877683e-17
       },
       {
         "tau": 22.82,
-        "Lambda_E3_4_GeV4": 1.353e-21,
-        "ratio_to_QCD": 4.164e-17
+        "Lambda_E3_4_GeV4": 1.3530834610848518e-21,
+        "ratio_to_QCD": 4.1642498533744984e-17
       },
       {
         "tau": 25.0,
-        "Lambda_E3_4_GeV4": 1.668e-27,
-        "ratio_to_QCD": 5.134e-23
+        "Lambda_E3_4_GeV4": 1.668276574062084e-27,
+        "ratio_to_QCD": 5.1342882229572163e-23
       },
       {
         "tau": 67.0,
-        "Lambda_E3_4_GeV4": 1.104e-141,
-        "ratio_to_QCD": 3.396e-137
+        "Lambda_E3_4_GeV4": 1.103542650620104e-141,
+        "ratio_to_QCD": 3.3962630193948503e-137
       }
     ],
     "tau_E3_equal_QCD": 16.768042100426037,
@@ -943,6 +943,11 @@
     ]
   },
   "part3": {
+    "indicative_scales_B2": {
+      "omega12_squared_max": 3.156756756756757e-08,
+      "v_squared_over_ms_squared": 0.0001907455620746937,
+      "lambda_for_100_GeV": 1.6666666666666667e-06
+    },
     "tb_vac_w100": 1.1875,
     "tb_vac_w0983": 1.197,
     "tb_n1_w0983": 1.188,
@@ -973,11 +978,11 @@
       }
     },
     "pure_c4_optimistic": {
-      "bulk_0013": {
+      "bulk_00129": {
         "cp": -0.2095,
         "cn": -0.2168
       },
-      "nhc_invpi": {
+      "curve_invpi": {
         "cp": -0.1423,
         "cn": -0.1496
       }
@@ -2005,8 +2010,8 @@
         "cn_park": -0.0077,
         "csum_park": -0.0248,
         "cdiff_park": -0.0094,
-        "cp_dom": -0.0171,
-        "cn_dom": -0.0077
+        "cp_quarter": -0.0171,
+        "cn_quarter": -0.0077
       },
       {
         "n_over_n0": 0.5,
@@ -2017,8 +2022,8 @@
         "cn_park": -0.0112,
         "csum_park": -0.0261,
         "cdiff_park": -0.0037,
-        "cp_dom": -0.0152,
-        "cn_dom": -0.0109
+        "cp_quarter": -0.0152,
+        "cn_quarter": -0.0109
       },
       {
         "n_over_n0": 0.98,
@@ -2029,8 +2034,8 @@
         "cn_park": -0.0137,
         "csum_park": -0.0273,
         "cdiff_park": 0.0,
-        "cp_dom": -0.0136,
-        "cn_dom": -0.0137
+        "cp_quarter": -0.0136,
+        "cn_quarter": -0.0137
       },
       {
         "n_over_n0": 1.5,
@@ -2041,8 +2046,8 @@
         "cn_park": -0.0149,
         "csum_park": -0.0286,
         "cdiff_park": 0.0012,
-        "cp_dom": -0.0123,
-        "cn_dom": -0.0163
+        "cp_quarter": -0.0123,
+        "cn_quarter": -0.0163
       },
       {
         "n_over_n0": 2.0,
@@ -2053,8 +2058,8 @@
         "cn_park": -0.0147,
         "csum_park": -0.0299,
         "cdiff_park": -0.0005,
-        "cp_dom": -0.0114,
-        "cn_dom": -0.0186
+        "cp_quarter": -0.0114,
+        "cn_quarter": -0.0186
       }
     ],
     "lepton_mixing_b2": {

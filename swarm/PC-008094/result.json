@@ -1,6 +1,6 @@
 {
   "verdict": "partial",
-  "claim": "Conditional suppression of the QCD axion's derivative couplings in a local four-stack M1 charge model. No B1-B6 benchmark is established to pass total SN1987A cooling. Under the separate pure-C4 assumptions of section 2, the large-volume direct up-plus-down coupling has magnitude at most 1/pi for the specified P^2 and nef-antinormal F_n cases. A 400-example scan at h11=5-28 gives a sampled maximum R=1 on the selected negative divisors. The scan is not a bound for general divisors.",
+  "claim": "A local four-stack M1 charge model can suppress the QCD axion's derivative couplings. Including the top-Yukawa running of ALP1, B3 at 72.8 meV gives ratios to 3.6e-19 of 1.063 in vacuum, 1.079 at the peak with ALP1 held at its evolved vacuum couplings, 0.749 with both in medium and 1.256 in the conservative proxy. B3 and B2 (96.2 meV) exceed the central shift-breaking mass limit but are within its quoted uncertainty. No B1-B6 benchmark is established to pass total SN1987A cooling. Under the separate pure-C4 assumptions of section 2, the large-volume direct up-plus-down coupling has magnitude at most 1/pi for the specified P^2 and nef-antinormal F_n cases. A 400-example scan at h11=5-28 gives a sampled maximum R=1 on the selected negative divisors. The scan is not a bound for general divisors.",
   "matching": "With diagonal kinetic terms and assumed scales, C_u^0+C_d^0=w_open. The same benchmark angle and top-Yukawa coefficients are used for the QCD axion and ALP1. The latter has no gluon subtraction and uses the residual phase projection aq. Peak and shell results use in-medium couplings for both species by default. The fixed-ALP alternative uses the evolved vacuum ALP1 coefficients.",
   "derivative_diagnostics": {
     "definitions": "g2 sums both species and both nucleons. Coupling ratios use 3.6e-19. The conservative proxy multiplies the QCD vacuum g2 by the QCD-only no-np medium/vacuum shell ratio, then adds the ALP1 vacuum g2. Shell ratios use vacuum KSVZ at 15 meV with the same kernel in each denominator.",
@@ -33,9 +33,11 @@
     "below_one": "Of B1-B6, only B2, B3 and B6 fall below one for the in-medium peak. None do so for vacuum, fixed-ALP peak or conservative proxy. Without np, B2, B3, B4 and B6 are below one for either ALP prescription. With schematic np all six are below one in medium, and all except B5 with fixed ALP1. These diagnostics are not total luminosities."
   },
   "shift_breaking": {
+    "B3": {"L_over_Lnu": 1.97, "endpoint_ratios": [0.41, 3.67]},
+    "B2": {"L_over_Lnu": 3.44, "endpoint_ratios": [0.71, 6.41]},
     "source": "Springmann, Stadlbauer, Stelzl and Weiler, arXiv:2410.19902v2, Eqs. (5), (9)-(16).",
     "limit": "At 68% C.L., f_a > (1.1 +0.4/-0.6) x 10^8 GeV or m_a < 53 +73/-13 meV. All six quiver points exceed the central mass limit. B3 and B2 are beyond the central limit but within its quoted uncertainty.",
-    "estimate": "Published LO+NLO normalization of the QCD shift-breaking channel, including tree-level emission. At one second L/L_nu is approximately (1.1e8 GeV/f_a)^2, or 1.97 for B3 and 3.44 for B2. This is a separate rescaling, not a joint likelihood or a term to add to the KSVZ-normalized sums."
+    "estimate": "Published LO+NLO normalization of the QCD shift-breaking channel, including tree-level emission. At one second L/L_nu is approximately (1.1e8 GeV/f_a)^2, or 1.97 for B3 and 3.44 for B2. This is a separate rescaling. The endpoints vary the published decay-constant threshold. No joint likelihood or addition to the KSVZ-normalized sums is implied."
   },
   "still_open": "A weakly curved compact F-theory fourfold realizing the charges, matter couplings, kinetic matrix and scales with controlled fluxes, tadpoles, moduli stabilization and strong-CP quality. A common stellar calculation of all relevant emission and its uncertainties is also required.",
   "closest_prior_result": "arXiv:2606.14575 motivates the gluon-only 15 meV comparison. arXiv:2605.03963v4 studies F-theory gauge couplings and axion masses. arXiv:2609.20911v3 computes matter overlaps in heterotic examples. The M1 charge structure and finite-density treatment follow arXiv:1712.04940 and arXiv:2410.04613v2. arXiv:2410.19902v2 gives the independent shift-breaking channel.",
@@ -43,6 +45,6 @@
     "The platform problem, issue and review were compared with the F-theory and heterotic references listed in section 1.",
     "The running and finite-density equations were checked against arXiv:2410.04613v2. The tree-level vertex, luminosity criterion and 68% C.L. limits were checked against arXiv:2410.19902v2."
   ],
-  "verification": "Run analyze_ftheory_axion.py to regenerate results_data.json. The mixing projection is checked analytically. The QCD coefficients equal KSVZ plus w_open times the ALP1 coefficients at each shell. Section 5 describes the numerical checks.",
+  "verification": "Run analyze_ftheory_axion.py to regenerate results_data.json. The mixing projection is checked analytically. The QCD coefficients equal KSVZ plus w_open times the ALP1 coefficients at each shell. Run verify_results.py for the independent projections, nucleon couplings, shell kernels, shift-breaking rescaling and LP certificate. Run tables.py for the published tables. Section 5 describes the checks.",
   "weakest_step": "Local chiral data, assumed diagonal kinetic terms, tuned Higgs angles and approximate running do not fix a compact vacuum. The ten-point derivative diagnostic has no absolute luminosity calibration. The separate shift-breaking estimate uses a published supernova model and is sensitive to the quoted chiral uncertainties."
 }

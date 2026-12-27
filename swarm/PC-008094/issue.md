@@ -18,18 +18,20 @@ For a pure closed-string $C_4$ direction with the tree-level metric and no heavy
 
 A local $U(3)\times U(2)\times U(1)^2$ charge assignment yields the M1 pattern. With assumed diagonal kinetic terms, the direct sum is 0.95756 for B3 (72.8 meV) and 0.97568 for B2 (96.2 meV). The QCD axion’s vacuum $(c_p,c_n)$ is $(-0.02071,-0.01139)$ for B3. The residual ALP₁ shares the top-Yukawa running but has no gluon subtraction, giving $(0.44335,-0.02571)$ per unit open phase.
 
-| Derivative diagnostic | B3 | B2 |
+| Derivative diagnostic | B3 (72.8 meV) | B2 (96.2 meV) |
 |---|---:|---:|
-| Vacuum $g^2/(3.6\times10^{-19})$ | 1.063 | 1.094 |
-| Peak, ALP₁ held at evolved vacuum values | 1.079 | 1.109 |
-| Peak, both particles in medium | 0.749 | 0.780 |
+| Vacuum, relative to $3.6\times10^{-19}$ | 1.063 | 1.094 |
+| Peak with $A$ fixed at evolved vacuum values | 1.079 | 1.109 |
+| Peak with both species in medium (default) | 0.749 | 0.780 |
 | Conservative proxy | 1.256 | 1.397 |
-| In-medium shell sum / vacuum KSVZ(15 meV), without $np$ | 0.588 | 0.626 |
-| Same comparison with schematic $np$ | 0.276 | 0.290 |
+| Shell sum / vacuum KSVZ(15 meV), without $np$ | 0.588 | 0.626 |
+| Same shell comparison with schematic $np$ | 0.276 | 0.290 |
 
-Here $g^2$ sums proton and neutron squares for both emitted species. With in-medium couplings for both, only B2, B3 and B6 have a peak ratio below one. None of B1–B6 has a vacuum, fixed-ALP peak or conservative ratio below one. The shell sums are schematic and use a different reference.
+Here $A=\mathrm{ALP}_1$. The first four rows compare the sum of squared couplings to protons and neutrons for both species with $3.6\times10^{-19}$. The conservative proxy scales only the QCD vacuum contribution by its medium-to-vacuum shell ratio without $np$. With in-medium couplings for both, only B2, B3 and B6 have a peak ratio below one. None of B1–B6 has a vacuum, fixed-ALP peak or conservative ratio below one.
 
-The tree-level shift-breaking interaction survives derivative cancellation. [Springmann, Stadlbauer, Stelzl and Weiler](https://arxiv.org/pdf/2410.19902v2#page=4) obtain $f_a>1.1^{+0.4}_{-0.6}\times10^8$ GeV or $m_a<53^{+73}_{-13}$ meV at 68% C.L. B3 ($7.83\times10^7$ GeV) and B2 ($5.93\times10^7$ GeV) are beyond the central limit but within its quoted uncertainty. Rescaling that channel in the authors’ supernova model gives $L/L_\nu\simeq1.97$ and $3.44$, respectively, at one second. The shell ratios cannot be added to these numbers. **No benchmark is shown to evade SN1987A cooling.**
+The last two rows are schematic derivative shell sums using both particles in medium. Without $np$, B2, B3, B4 and B6 are below the KSVZ reference. With schematic $np$, all six are below it. Freezing $A$ at its evolved vacuum values changes only the latter set, removing B5.
+
+The tree-level shift-breaking interaction survives derivative cancellation. [Springmann, Stadlbauer, Stelzl and Weiler](https://arxiv.org/pdf/2410.19902v2#page=4) obtain $f_a>1.1^{+0.4}_{-0.6}\times10^8$ GeV or $m_a<53^{+73}_{-13}$ meV at 68% C.L. B3 ($7.83\times10^7$ GeV) and B2 ($5.93\times10^7$ GeV) are beyond the central limit but within its quoted uncertainty. Rescaling that channel in the authors’ supernova model gives $L/L_\nu\simeq1.97$ and $3.44$, respectively, at one second. This rescaling uses their published LO+NLO normalization. Its stellar profile and reference luminosity differ from those of the shell estimate, so the ratios cannot be added. **No benchmark is shown to evade SN1987A cooling.**
 
 ### Claim
 
@@ -41,7 +43,7 @@ The format check does not assess the physics.
 
 ### Materials
 
-[Revised solution](solution.md) · [Analysis](analyze_ftheory_axion.py) · [Numerical results](results_data.json) · [Claim](result.json)
+[Revised solution](solution.md) · [Analysis](analyze_ftheory_axion.py) · [Numerical results](results_data.json) · [Toric inputs](toric_paths.json) · [Verification](verify_results.py) · [Tables](tables.py) · [Claim](result.json)
 
 ### Sources used
 
