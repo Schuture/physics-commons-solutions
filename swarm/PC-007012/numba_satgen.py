@@ -579,3 +579,364 @@ def evolve_sub_numba(
         m_cur = m_new
 
     return 1, m_cur, math.sqrt(x * x + y * y), r_min_frac
+
+
+@njit(cache=True)
+def _accel_2d_grav_only(x: float, y: float, Mh: float, ch: float, rh: float):
+    r2 = x * x + y * y
+    r = math.sqrt(r2)
+    if r < 1e-3:
+        r = 1e-3
+        r2 = r * r
+    M_enc, _, _, _ = _nfw_props(r, Mh, ch, rh)
+    ag = -G_CONST * M_enc / (r2 * r)
+    return ag * x, ag * y
+
+
+@njit(cache=True)
+def evolve_sub_from_outer_numba(
+    ma: float, c_sub_in: float, rh_sub_init: float,
+    iz_acc: int, iz_end: int,
+    h_M: np.ndarray, h_c: np.ndarray, h_rh: np.ndarray,
+    tsample: np.ndarray,
+    v_by_vvir: float, gamma_orb: float,
+    gvdb_mm: np.ndarray, log_fb_g: np.ndarray, log_cs_g: np.ndarray, r_g: np.ndarray,
+    phi_res: float, alpha_scale: float,
+    n_rk4_substeps: int = 1,
+    m_start_override: float = -1.0,
+    r_start_mult: float = 1.8,
+    max_dt_pre_gyr: float = 2.0,
+):
+    """Evolve a subhalo with dynamical pre-infall stripping outside R_vir (Mechanism B2).
+
+    Starts from the virial-crossing orbit at iz_acc, integrates backwards in the extended
+    NFW host potential (pure gravity) until r >= r_start_mult * R_vir(z) (capped by
+    max_dt_pre_gyr, host existence, or orbital apocenter), then integrates forward with
+    King62 tidal stripping + dynamical friction from iz_pre through iz_acc to iz_end.
+
+    At r_start_mult <= 1.0, reduces identically to evolve_sub_numba from iz_acc.
+    Returns (alive, m_cur, r_now, r_min_frac, m_at_rvir).
+    """
+    if iz_acc <= iz_end:
+        m_out = m_start_override if m_start_override > 0.0 else ma
+        return 1, m_out, 0.0, 10.0, m_out
+    if h_M[iz_acc] <= 0.0 or h_rh[iz_acc] <= 0.0:
+        return 0, 0.0, 0.0, 10.0, 0.0
+
+    r0 = h_rh[iz_acc]
+    Vvir0 = math.sqrt(G_CONST * h_M[iz_acc] / r0)
+    V0 = v_by_vvir * Vvir0
+    x = r0
+    y = 0.0
+    vx = V0 * math.cos(gamma_orb)
+    vy = V0 * math.sin(gamma_orb)
+
+    iz_pre = iz_acc
+    Nz = h_M.shape[0]
+    if r_start_mult > 1.0:
+        t_acc = tsample[iz_acc]
+        iz = iz_acc
+        while iz + 1 < Nz:
+            if h_M[iz + 1] <= 0.0 or h_rh[iz + 1] <= 0.0:
+                break
+            dt_back = tsample[iz] - tsample[iz + 1]
+            if dt_back <= 0.0:
+                iz += 1
+                continue
+            if (t_acc - tsample[iz + 1]) > max_dt_pre_gyr:
+                break
+            # Pure-gravity RK4 step backwards in time (step = -dt_back)
+            Mh = h_M[iz + 1]
+            ch = h_c[iz + 1]
+            rh = h_rh[iz + 1]
+            h_dt = -dt_back / 4.0
+            xb, yb, vxb, vyb = x, y, vx, vy
+            turned = False
+            for _ in range(4):
+                ax1, ay1 = _accel_2d_grav_only(xb, yb, Mh, ch, rh)
+                x2 = xb + 0.5 * h_dt * vxb
+                y2 = yb + 0.5 * h_dt * vyb
+                vx2 = vxb + 0.5 * h_dt * ax1
+                vy2 = vyb + 0.5 * h_dt * ay1
+                ax2, ay2 = _accel_2d_grav_only(x2, y2, Mh, ch, rh)
+                x3 = xb + 0.5 * h_dt * vx2
+                y3 = yb + 0.5 * h_dt * vy2
+                vx3 = vxb + 0.5 * h_dt * ax2
+                vy3 = vyb + 0.5 * h_dt * ay2
+                ax3, ay3 = _accel_2d_grav_only(x3, y3, Mh, ch, rh)
+                x4 = xb + h_dt * vx3
+                y4 = yb + h_dt * vy3
+                vx4 = vxb + h_dt * ax3
+                vy4 = vyb + h_dt * ay3
+                ax4, ay4 = _accel_2d_grav_only(x4, y4, Mh, ch, rh)
+                xb += (h_dt / 6.0) * (vxb + 2.0 * vx2 + 2.0 * vx3 + vx4)
+                yb += (h_dt / 6.0) * (vyb + 2.0 * vy2 + 2.0 * vy3 + vy4)
+                vxb += (h_dt / 6.0) * (ax1 + 2.0 * ax2 + 2.0 * ax3 + ax4)
+                vyb += (h_dt / 6.0) * (ay1 + 2.0 * ay2 + 2.0 * ay3 + ay4)
+                # In forward time, infall has r_dot = (x*vx+y*vy)/r < 0; stop if backward hits apocenter
+                if (xb * vxb + yb * vyb) > 0.0:
+                    turned = True
+                    break
+            if turned:
+                break
+            x, y, vx, vy = xb, yb, vxb, vyb
+            iz += 1
+            iz_pre = iz
+            if math.sqrt(x * x + y * y) >= r_start_mult * rh:
+                break
+
+    c_sub = c_sub_in
+    if c_sub < 1.0:
+        c_sub = 1.0
+    elif c_sub > 40.0:
+        c_sub = 40.0
+    log10ch = math.log10(c_sub)
+
+    m_cur = m_start_override if m_start_override > 0.0 else ma
+    m_old = m_cur
+    m_at_rvir = m_cur
+    r_min_frac = 10.0
+    lt_prev = -1.0
+
+    for iz in range(iz_pre, iz_end, -1):
+        if iz == iz_acc:
+            m_at_rvir = m_cur
+        Mh = h_M[iz]
+        ch = h_c[iz]
+        rh = h_rh[iz]
+        if Mh <= 0.0 or rh <= 0.0:
+            return 0, 0.0, 0.0, r_min_frac, m_at_rvir
+        dt = tsample[iz - 1] - tsample[iz]
+        if dt <= 0.0:
+            continue
+
+        r2 = x * x + y * y
+        r = math.sqrt(r2)
+        if r < 1e-3:
+            r = 1e-3
+            r2 = r * r
+        M_enc, rho, _, tdyn = _nfw_props(r, Mh, ch, rh)
+        L = x * vy - y * vx
+        Om2 = (L * L) / (r2 * r2)
+        dlnMdlnr = FOUR_PI * r2 * r * rho / max(M_enc, 1e-30)
+        rhs = (M_enc / (r2 * r)) * (2.0 + Om2 * r2 * r / (G_CONST * max(M_enc, 1e-30)) - dlnMdlnr)
+
+        fb = m_cur / ma
+        if fb < phi_res:
+            return 0, 0.0, 0.0, r_min_frac, m_at_rvir
+        log10fb = math.log10(fb)
+        lt = _ltidal_king62(rhs, ma, rh_sub_init, log10fb, log10ch, gvdb_mm, log_fb_g, log_cs_g, r_g, lt_prev)
+        lt_prev = lt
+        if lt < rh_sub_init:
+            M_lt = _green_m_enc(lt / rh_sub_init, ma, log10fb, log10ch, gvdb_mm, log_fb_g, log_cs_g, r_g)
+            alpha_v = 0.55 * (((c_sub / ch) / 2.0) ** (-1.0 / 3.0)) * alpha_scale
+            dm = alpha_v * (m_cur - M_lt) * (dt / max(tdyn, 1e-6))
+            if dm < 0.0:
+                dm = 0.0
+            m_new = m_cur - dm
+        else:
+            m_new = m_cur
+
+        if not np.isfinite(m_new) or m_new <= phi_res * ma:
+            return 0, 0.0, 0.0, r_min_frac, m_at_rvir
+
+        h_dt = dt / n_rk4_substeps
+        for _ in range(n_rk4_substeps):
+            ax1, ay1 = _accel_2d(x, y, vx, vy, m_old, Mh, ch, rh)
+            x2 = x + 0.5 * h_dt * vx
+            y2 = y + 0.5 * h_dt * vy
+            vx2 = vx + 0.5 * h_dt * ax1
+            vy2 = vy + 0.5 * h_dt * ay1
+            ax2, ay2 = _accel_2d(x2, y2, vx2, vy2, m_old, Mh, ch, rh)
+            x3 = x + 0.5 * h_dt * vx2
+            y3 = y + 0.5 * h_dt * vy2
+            vx3 = vx + 0.5 * h_dt * ax2
+            vy3 = vy + 0.5 * h_dt * ay2
+            ax3, ay3 = _accel_2d(x3, y3, vx3, vy3, m_old, Mh, ch, rh)
+            x4 = x + h_dt * vx3
+            y4 = y + h_dt * vy3
+            vx4 = vx + h_dt * ax3
+            vy4 = vy + h_dt * ay3
+            ax4, ay4 = _accel_2d(x4, y4, vx4, vy4, m_old, Mh, ch, rh)
+            x += (h_dt / 6.0) * (vx + 2.0 * vx2 + 2.0 * vx3 + vx4)
+            y += (h_dt / 6.0) * (vy + 2.0 * vy2 + 2.0 * vy3 + vy4)
+            vx += (h_dt / 6.0) * (ax1 + 2.0 * ax2 + 2.0 * ax3 + ax4)
+            vy += (h_dt / 6.0) * (ay1 + 2.0 * ay2 + 2.0 * ay3 + ay4)
+
+        r_now = math.sqrt(x * x + y * y)
+        if not np.isfinite(r_now) or r_now <= 0.0:
+            return 0, 0.0, 0.0, r_min_frac, m_at_rvir
+        if iz <= iz_acc:
+            rf = r_now / max(rh, 1e-6)
+            if rf < r_min_frac:
+                r_min_frac = rf
+        m_old = m_cur
+        m_cur = m_new
+
+    return 1, m_cur, math.sqrt(x * x + y * y), r_min_frac, m_at_rvir
+
+
+@njit(cache=True)
+def _accel_2d_ext(
+    x: float, y: float, vx: float, vy: float,
+    m_sat: float, Mh: float, ch: float, rh: float,
+    m_star: float, a_hern: float, df_mode: int, lnL_fixed: float,
+):
+    r2 = x * x + y * y
+    r = math.sqrt(r2)
+    if r < 1e-3:
+        r = 1e-3
+        r2 = r * r
+    M_enc, rho, sig, _ = _nfw_props(r, Mh, ch, rh)
+    if m_star > 0.0 and a_hern > 0.0:
+        ra = r + a_hern
+        M_enc += m_star * r2 / (ra * ra)
+        rho += m_star * a_hern / (2.0 * math.pi * r * ra * ra * ra)
+    ag = -G_CONST * M_enc / (r2 * r)
+    ax = ag * x
+    ay = ag * y
+    if df_mode != 2 and m_sat > 0.0 and Mh > m_sat:
+        v2 = vx * vx + vy * vy
+        v = math.sqrt(v2)
+        if v < 0.001:
+            v = 0.001
+        lnL = (LNL_PREF * math.log(Mh / m_sat)) if df_mode == 0 else lnL_fixed
+        X = v / (ROOT2 * max(sig, 1e-6))
+        coul = math.erf(X) - TWO_OVER_ROOT_PI * X * math.exp(-X * X)
+        adf = -FOUR_PI_G2 * m_sat * rho * lnL * coul / (v * v * v)
+        ax += adf * vx
+        ay += adf * vy
+    return ax, ay
+
+
+@njit(cache=True)
+def evolve_sub_ext_numba(
+    ma: float, c_sub_in: float, rh_sub_init: float,
+    iz_start: int, iz_end: int,
+    h_M: np.ndarray, h_c: np.ndarray, h_rh: np.ndarray,
+    m_star_arr: np.ndarray, a_hern_arr: np.ndarray,
+    tsample: np.ndarray,
+    v_by_vvir: float, gamma_orb: float,
+    gvdb_mm: np.ndarray, log_fb_g: np.ndarray, log_cs_g: np.ndarray, r_g: np.ndarray,
+    phi_res: float, alpha_scale: float,
+    n_rk4_substeps: int = 1,
+    m_start_override: float = -1.0,
+    df_mode: int = 0,
+    lnL_fixed: float = 4.0,
+):
+    """Generalized subhalo evolution with optional Hernquist central galaxy and configurable DF.
+
+    df_mode: 0 = SatGen default (0.75*ln(M_h/m_sub)), 1 = fixed lnL_fixed (Du+25: 4.0), 2 = DF off.
+    At m_star_arr == 0 and df_mode == 0, reduces identically to evolve_sub_numba.
+    """
+    if iz_start <= iz_end:
+        m_out = m_start_override if m_start_override > 0.0 else ma
+        return 1, m_out, 0.0, 10.0
+    if h_M[iz_start] <= 0.0:
+        return 0, 0.0, 0.0, 10.0
+
+    c_sub = c_sub_in
+    if c_sub < 1.0:
+        c_sub = 1.0
+    elif c_sub > 40.0:
+        c_sub = 40.0
+    log10ch = math.log10(c_sub)
+
+    r0 = h_rh[iz_start]
+    M_tot_0 = h_M[iz_start]
+    ms0 = m_star_arr[iz_start]
+    ah0 = a_hern_arr[iz_start]
+    if ms0 > 0.0 and ah0 > 0.0:
+        M_tot_0 += ms0 * (r0 * r0) / ((r0 + ah0) * (r0 + ah0))
+    Vvir0 = math.sqrt(G_CONST * M_tot_0 / r0)
+    V0 = v_by_vvir * Vvir0
+    x = r0
+    y = 0.0
+    vx = V0 * math.cos(gamma_orb)
+    vy = V0 * math.sin(gamma_orb)
+
+    m_cur = m_start_override if m_start_override > 0.0 else ma
+    m_old = m_cur
+    r_min_frac = 10.0
+    lt_prev = -1.0
+    for iz in range(iz_start, iz_end, -1):
+        Mh = h_M[iz]
+        ch = h_c[iz]
+        rh = h_rh[iz]
+        ms = m_star_arr[iz]
+        ah = a_hern_arr[iz]
+        if Mh <= 0.0 or rh <= 0.0:
+            return 0, 0.0, 0.0, r_min_frac
+        dt = tsample[iz - 1] - tsample[iz]
+        if dt <= 0.0:
+            continue
+
+        r2 = x * x + y * y
+        r = math.sqrt(r2)
+        if r < 1e-3:
+            r = 1e-3
+            r2 = r * r
+        M_enc, rho, _, tdyn = _nfw_props(r, Mh, ch, rh)
+        if ms > 0.0 and ah > 0.0:
+            ra = r + ah
+            M_enc += ms * r2 / (ra * ra)
+            rho += ms * ah / (2.0 * math.pi * r * ra * ra * ra)
+            rhobar = M_enc / ((4.0 / 3.0) * math.pi * r2 * r)
+            tdyn = math.sqrt(THREE_PI_OVER_16G / max(rhobar, 1e-30))
+        L = x * vy - y * vx
+        Om2 = (L * L) / (r2 * r2)
+        dlnMdlnr = FOUR_PI * r2 * r * rho / max(M_enc, 1e-30)
+        rhs = (M_enc / (r2 * r)) * (2.0 + Om2 * r2 * r / (G_CONST * max(M_enc, 1e-30)) - dlnMdlnr)
+
+        fb = m_cur / ma
+        if fb < phi_res:
+            return 0, 0.0, 0.0, r_min_frac
+        log10fb = math.log10(fb)
+        lt = _ltidal_king62(rhs, ma, rh_sub_init, log10fb, log10ch, gvdb_mm, log_fb_g, log_cs_g, r_g, lt_prev)
+        lt_prev = lt
+        if lt < rh_sub_init:
+            M_lt = _green_m_enc(lt / rh_sub_init, ma, log10fb, log10ch, gvdb_mm, log_fb_g, log_cs_g, r_g)
+            alpha_v = 0.55 * (((c_sub / ch) / 2.0) ** (-1.0 / 3.0)) * alpha_scale
+            dm = alpha_v * (m_cur - M_lt) * (dt / max(tdyn, 1e-6))
+            if dm < 0.0:
+                dm = 0.0
+            m_new = m_cur - dm
+        else:
+            m_new = m_cur
+
+        if not np.isfinite(m_new) or m_new <= phi_res * ma:
+            return 0, 0.0, 0.0, r_min_frac
+
+        h_dt = dt / n_rk4_substeps
+        for _ in range(n_rk4_substeps):
+            ax1, ay1 = _accel_2d_ext(x, y, vx, vy, m_old, Mh, ch, rh, ms, ah, df_mode, lnL_fixed)
+            x2 = x + 0.5 * h_dt * vx
+            y2 = y + 0.5 * h_dt * vy
+            vx2 = vx + 0.5 * h_dt * ax1
+            vy2 = vy + 0.5 * h_dt * ay1
+            ax2, ay2 = _accel_2d_ext(x2, y2, vx2, vy2, m_old, Mh, ch, rh, ms, ah, df_mode, lnL_fixed)
+            x3 = x + 0.5 * h_dt * vx2
+            y3 = y + 0.5 * h_dt * vy2
+            vx3 = vx + 0.5 * h_dt * ax2
+            vy3 = vy + 0.5 * h_dt * ay2
+            ax3, ay3 = _accel_2d_ext(x3, y3, vx3, vy3, m_old, Mh, ch, rh, ms, ah, df_mode, lnL_fixed)
+            x4 = x + h_dt * vx3
+            y4 = y + h_dt * vy3
+            vx4 = vx + h_dt * ax3
+            vy4 = vy + h_dt * ay3
+            ax4, ay4 = _accel_2d_ext(x4, y4, vx4, vy4, m_old, Mh, ch, rh, ms, ah, df_mode, lnL_fixed)
+            x += (h_dt / 6.0) * (vx + 2.0 * vx2 + 2.0 * vx3 + vx4)
+            y += (h_dt / 6.0) * (vy + 2.0 * vy2 + 2.0 * vy3 + vy4)
+            vx += (h_dt / 6.0) * (ax1 + 2.0 * ax2 + 2.0 * ax3 + ax4)
+            vy += (h_dt / 6.0) * (ay1 + 2.0 * ay2 + 2.0 * ay3 + ay4)
+
+        r_now = math.sqrt(x * x + y * y)
+        if not np.isfinite(r_now) or r_now <= 0.0:
+            return 0, 0.0, 0.0, r_min_frac
+        rf = r_now / max(rh, 1e-6)
+        if rf < r_min_frac:
+            r_min_frac = rf
+        m_old = m_cur
+        m_cur = m_new
+
+    return 1, m_cur, math.sqrt(x * x + y * y), r_min_frac

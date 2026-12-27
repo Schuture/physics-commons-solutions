@@ -1,7 +1,7 @@
 """Reproducible SatGen-based Galacticus-vs-Symphony discrepancy budget for PC-007012.
 
 Uses an unmodified checkout of SatGen (commit 7f76cf86ead6fc8e1e608e0353c2c8e05d4bff21)
-copied to ./.tmp/PC-007012/SatGen_fast with ONLY cosmo.sigmaR replaced by an equivalent
+copied to a sibling SatGen_fast directory with ONLY cosmo.sigmaR replaced by an equivalent
 vectorized trapezoid integral (verified <1e-6 vs scipy.integrate.quad) and our pure-SciPy
 cosmolopy_shim.py (flat-LCDM growth cached from quad + Eisenstein & Hu 1998 transfer).
 
@@ -13,7 +13,7 @@ against unmodified Python SatGen before running ensembles (PCH08 <1e-5, orbits <
 CPU budget: max 2 CPU cores (OMP_NUM_THREADS=1).
 
 Usage:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 submission/PC-007012/run_satgen_budget.py [--smoke]
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 -u run_satgen_budget.py [--smoke]
 """
 
 from __future__ import annotations
@@ -38,9 +38,30 @@ import numpy as np
 from scipy import integrate
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
-SATGEN_ORIG = os.path.join(REPO_ROOT, ".tmp", "PC-007012", "SatGen")
-SATGEN_FAST = os.path.join(REPO_ROOT, ".tmp", "PC-007012", "SatGen_fast")
+
+
+def _resolve_satgen_paths() -> tuple[str, str, str]:
+    """Locate SatGen checkout and fast working copy cleanly from any invocation cwd."""
+    candidates = []
+    if os.environ.get("SATGEN_DIR"):
+        candidates.append(os.path.abspath(os.environ["SATGEN_DIR"]))
+    for base in (os.getcwd(), SCRIPT_DIR, os.path.abspath(os.path.join(SCRIPT_DIR, "..")),
+                 os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))):
+        candidates.append(os.path.join(base, ".tmp", "PC-007012", "SatGen"))
+        candidates.append(os.path.join(base, "SatGen"))
+    satgen_orig = None
+    for c in candidates:
+        if os.path.isfile(os.path.join(c, "config.py")):
+            satgen_orig = c
+            break
+    if satgen_orig is None:
+        satgen_orig = os.path.join(os.path.abspath(os.path.join(SCRIPT_DIR, "..")), ".tmp", "PC-007012", "SatGen")
+    tmp_base = os.path.dirname(satgen_orig)
+    satgen_fast = os.path.join(tmp_base, "SatGen_fast")
+    return satgen_orig, satgen_fast, tmp_base
+
+
+SATGEN_ORIG, SATGEN_FAST, TMP_BASE = _resolve_satgen_paths()
 
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
@@ -51,9 +72,9 @@ CHINCHILLA = {"name": "Chinchilla", "h": 0.70, "Om": 0.286, "Ob": 0.0465, "OL": 
 
 
 def prepare_satgen_fast() -> None:
-    """Copy SatGen to ./.tmp/PC-007012/SatGen_fast and vectorize sigmaR only."""
+    """Copy SatGen to SatGen_fast and vectorize sigmaR only."""
     if not os.path.exists(SATGEN_ORIG):
-        raise RuntimeError(f"SatGen clone missing at {SATGEN_ORIG}")
+        raise RuntimeError(f"SatGen clone missing at {SATGEN_ORIG} (set SATGEN_DIR if located elsewhere)")
     if os.path.exists(os.path.join(SATGEN_FAST, "config.py")):
         return
     os.makedirs(SATGEN_FAST, exist_ok=True)
@@ -139,7 +160,7 @@ def _load_satgen(cosmo_dict: dict):
 
 
 def _verify_kernels(cfg, co, init, ev, NFW, Green, orbit) -> dict:
-    """Verify vectorized sigmaR, Numba PCH08, and Numba orbit/stripping against Python SatGen."""
+    """Verify vectorized sigmaR, Numba PCH08, Numba orbit/stripping, and outer-infall identity."""
     cos = dict(cfg.cosmo)
     s_fast = co.sigmaR(8.0, **cos)
     s1, _ = integrate.quad(lambda lnk: co.dSdlnk(lnk, 8.0, cos), -18.0, np.log(1.0 / 8.0), epsrel=1e-5, limit=500)
@@ -178,7 +199,7 @@ def _verify_kernels(cfg, co, init, ev, NFW, Green, orbit) -> dict:
     rg = np.ascontiguousarray(cfg.r_vals_int, dtype=np.float64)
 
     rng = np.random.default_rng(123)
-    em, er, rk4_em = [], [], []
+    em, er, rk4_em, outer_id = [], [], [], []
     for _ in range(8):
         iz_s = int(rng.integers(20, 70))
         ma = float(10.0 ** rng.uniform(8.0, 11.0))
@@ -207,6 +228,11 @@ def _verify_kernels(cfg, co, init, ev, NFW, Green, orbit) -> dict:
         r_py = float(np.sqrt(orb.xv[0] ** 2 + orb.xv[2] ** 2))
         ok_nb, m_nb, r_nb, _ = ns.evolve_sub_numba(ma, cs, rh_sub, iz_s, 0, h_M, h_c, h_rh, tsample, vv, gam, gvdb, lfb, lcs, rg, 1e-4, 1.0, 1)
         _, m_nb4, _, _ = ns.evolve_sub_numba(ma, cs, rh_sub, iz_s, 0, h_M, h_c, h_rh, tsample, vv, gam, gvdb, lfb, lcs, rg, 1e-4, 1.0, 4)
+        ok_out, m_out, r_out, _, _ = ns.evolve_sub_from_outer_numba(
+            ma, cs, rh_sub, iz_s, 0, h_M, h_c, h_rh, tsample, vv, gam, gvdb, lfb, lcs, rg, 1e-4, 1.0, 1, -1.0, 1.0, 2.0
+        )
+        if ok_nb == 1 and ok_out == 1:
+            outer_id.append(abs(m_out - m_nb) / max(m_nb, 1e-30))
         if ok_py == 1 and ok_nb == 1:
             em.append(abs(m_nb - m_c) / m_c)
             er.append(abs(r_nb - r_py) / max(r_py, 1.0))
@@ -220,16 +246,28 @@ def _verify_kernels(cfg, co, init, ev, NFW, Green, orbit) -> dict:
         "numba_evolve_vs_python_median_r_rel": float(np.median(er)),
         "numba_evolve_vs_python_max_r_rel": float(np.max(er)),
         "rk4_1_vs_4_substeps_max_m_rel": float(np.max(rk4_em)),
+        "outer_infall_r1_identity_max_rel": float(np.max(outer_id)) if outer_id else 0.0,
     }
     assert sig8_rel < 1e-5, f"sigma8 mismatch: {out}"
     assert max_pch < 1e-5, f"PCH08 mismatch: {out}"
     assert out["numba_evolve_vs_python_max_m_rel"] < 5e-3, f"evolve mismatch: {out}"
+    assert out["outer_infall_r1_identity_max_rel"] < 1e-12, f"outer identity mismatch: {out}"
     return out
 
 
 def _rvir_kpc(M: float, Delta: float, z: float, h: float, Om: float, OL: float) -> float:
     rhoc_z = 277.5 * (h ** 2) * (Om * ((1.0 + z) ** 3) + OL)  # Msun / kpc^3 (matches SatGen init.Rvir!)
     return float(((3.0 * M) / (4.0 * np.pi * Delta * rhoc_z)) ** (1.0 / 3.0))
+
+
+B_MODES = (
+    "B2_extNFW_1p8Rvir",
+    "B2_extNFW_2p0Rvir",
+    "B1a_track_fpre_0p85",
+    "B1a_track_fpre_0p77",
+    "B1a_track_fpre_0p65",
+    "B1b_fullscale_fpre_0p77",
+)
 
 
 def _simulate_batch(args: tuple) -> dict:
@@ -267,6 +305,8 @@ def _simulate_batch(args: tuple) -> dict:
     out_trees = []
     w_modes = (0.0, 0.25, 0.5, 1.0)
     w_trees = {w: [] for w in w_modes} if n_w_sweep_local > 0 else {}
+    b_trees = {bm: [] for bm in B_MODES} if n_w_sweep_local > 0 else {}
+    b2_fpre_rvir_direct = {"B2_extNFW_1p8Rvir": [], "B2_extNFW_2p0Rvir": []}
     n_trunc, n_cap, max_br_seen = 0, 0, 0
 
     for it in range(n_tree):
@@ -307,7 +347,6 @@ def _simulate_batch(args: tuple) -> dict:
                                   1, float(cz[jc]), float(cz[jc]), n_branch_tot))
                     n_branch_tot += 1
 
-            # Store branch mass history compactly
             izs = np.nonzero(m_grid > 0.0)[0]
             if izs.size == 0:
                 iz_near = int(np.argmin(np.abs(zsample - z_acc)))
@@ -323,7 +362,6 @@ def _simulate_batch(args: tuple) -> dict:
             n_trunc += 1
         max_br_seen = max(max_br_seen, len(branches))
 
-        # Build main-host arrays
         main = branches[0]
         t_main = co.t(main[9], cfg.h, cfg.Om, cfg.OL)
         c_host_0 = float(ns.c2_zhao_nb(main[8], t_main))
@@ -371,8 +409,6 @@ def _simulate_batch(args: tuple) -> dict:
             par_arr_cache[pid] = (pM, pc, prh)
             return pM, pc, prh
 
-        # Precompute sigma(M) array? Just call ns._sigma_nb directly (fast)!
-        # Pre-draw randoms vectorized for this tree
         n_b = len(branches) - 1
         u_v_pre = rng.standard_normal(n_b)
         u_c_pre = rng.random(n_b)
@@ -390,8 +426,8 @@ def _simulate_batch(args: tuple) -> dict:
 
         sub_records = []
         sub_records_w = {w: [] for w in w_modes} if do_w else None
+        sub_records_b = {bm: [] for bm in B_MODES} if do_w else None
 
-        # Fast lookup of nearest zsample index via searchsorted
         for ib, br in enumerate(branches[1:]):
             bord = br[1]
             if not track_indirect and bord > 1:
@@ -411,29 +447,38 @@ def _simulate_batch(args: tuple) -> dict:
             c_sub = get_c_sub(br)
             rh_sub_init = float(((3.0 * ma) / (4.0 * np.pi * Dvsample[iz_first] * rhoc_z[iz_first])) ** (1.0 / 3.0))
 
-            # Stage 1 (only for indirect infallers): real SatGen stripping in order=1 parent host
-            if bord == 1:
-                alive_pre, m_enter = 1, ma
-            else:
-                if ord1_id in br_by_id and iz_first > iz_rec:
-                    pM, pc, prh = get_par_arrays(ord1_id)
-                    if pM[iz_first] > 0.0:
-                        sig_p = float(ns._sigma_nb(pM[iz_first], lgM_g, sig_g))
-                        vv_p, ga_p = ns.sample_zzli2020_nb(pM[iz_first], ma, float(zsample[iz_first]), sig_p, z_g, W_g, float(u_v_pre[ib]), float(u_c_pre[ib]))
-                        alive_pre, m_enter, _, _ = ns.evolve_sub_numba(
-                            ma, c_sub, rh_sub_init, iz_first, iz_rec,
-                            pM, pc, prh, tsample, vv_p, ga_p,
-                            gvdb, lfb, lcs, rg, phi_res, alpha_scale, 1, -1.0,
-                        )
-                    else:
-                        alive_pre, m_enter = 1, ma
+            has_stage1 = (bord >= 2 and ord1_id in br_by_id and iz_first > iz_rec)
+            pM = pc = prh = None
+            vv_p = ga_p = 0.0
+            if has_stage1:
+                pM, pc, prh = get_par_arrays(ord1_id)
+                if pM[iz_first] > 0.0:
+                    sig_p = float(ns._sigma_nb(pM[iz_first], lgM_g, sig_g))
+                    vv_p, ga_p = ns.sample_zzli2020_nb(
+                        pM[iz_first], ma, float(zsample[iz_first]), sig_p, z_g, W_g,
+                        float(u_v_pre[ib]), float(u_c_pre[ib]),
+                    )
                 else:
-                    alive_pre, m_enter = 1, ma
+                    has_stage1 = False
 
-            # Stage 2: evolve in main host from iz_rec -> 0 (preserving Green+19 tidal track!)
+            # Baseline Stage 1 (Mechanism A: indirect-infaller stripping inside order=1 parent host)
+            if has_stage1:
+                alive_pre, m_enter, _, _ = ns.evolve_sub_numba(
+                    ma, c_sub, rh_sub_init, iz_first, iz_rec,
+                    pM, pc, prh, tsample, vv_p, ga_p,
+                    gvdb, lfb, lcs, rg, phi_res, alpha_scale, 1, -1.0,
+                )
+            else:
+                alive_pre, m_enter = 1, ma
+
+            sig_h = float(ns._sigma_nb(h_M[iz_rec], lgM_g, sig_g))
+
+            # Baseline Stage 2: evolve in main host from iz_rec -> 0
             if alive_pre == 1 and m_enter > phi_res * ma:
-                sig_h = float(ns._sigma_nb(h_M[iz_rec], lgM_g, sig_g))
-                vv_m, ga_m = ns.sample_zzli2020_nb(h_M[iz_rec], m_enter, float(zsample[iz_rec]), sig_h, z_g, W_g, float(u_v_main[ib]), float(u_c_main[ib]))
+                vv_m, ga_m = ns.sample_zzli2020_nb(
+                    h_M[iz_rec], m_enter, float(zsample[iz_rec]), sig_h, z_g, W_g,
+                    float(u_v_main[ib]), float(u_c_main[ib]),
+                )
                 m_ov = -1.0 if bord == 1 else m_enter
                 alive, m_cur, r_now, r_min_frac = ns.evolve_sub_numba(
                     ma, c_sub, rh_sub_init, iz_rec, 0,
@@ -448,7 +493,7 @@ def _simulate_batch(args: tuple) -> dict:
                         for w in w_modes:
                             sub_records_w[w].append(rec)
 
-            # Paired Du+2025 Eq. 18 effective-infall sweep for indirect infallers
+            # Paired Mechanism A sweep: Du+2025 Eq. 18 effective-infall proxy for indirect infallers
             if do_w and bord >= 2:
                 for w in w_modes:
                     z_eff = w * zf + (1.0 - w) * zr
@@ -456,7 +501,10 @@ def _simulate_batch(args: tuple) -> dict:
                     if h_M[iz_eff] <= 0.0:
                         iz_eff = iz_rec
                     sig_hw = float(ns._sigma_nb(h_M[iz_eff], lgM_g, sig_g))
-                    vv_w, ga_w = ns.sample_zzli2020_nb(h_M[iz_eff], ma, float(zsample[iz_eff]), sig_hw, z_g, W_g, float(u_v_main[ib]), float(u_c_main[ib]))
+                    vv_w, ga_w = ns.sample_zzli2020_nb(
+                        h_M[iz_eff], ma, float(zsample[iz_eff]), sig_hw, z_g, W_g,
+                        float(u_v_main[ib]), float(u_c_main[ib]),
+                    )
                     rh_sub_w = float(((3.0 * ma) / (4.0 * np.pi * Dvsample[iz_eff] * rhoc_z[iz_eff])) ** (1.0 / 3.0))
                     aw, mw, rw, rmw = ns.evolve_sub_numba(
                         ma, c_sub, rh_sub_w, iz_eff, 0,
@@ -467,13 +515,121 @@ def _simulate_batch(args: tuple) -> dict:
                         Rxy, Rxz, Ryz = proj(rw, ib)
                         sub_records_w[w].append((ma, float(mw), int(bord), float(rw), float(rmw), Rxy, Rxz, Ryz, float(zr), float(zf)))
 
+            # Paired Mechanism B sweep: outside-R_vir pre-infall stripping (Behroozi+2014 / Nadler+2023 Sec 5.1)
+            if do_w:
+                # B2: Dynamical extended-NFW infall starting outside R_vir before first virial crossing
+                for b_lbl, r_mult, dt_max in [
+                    ("B2_extNFW_1p8Rvir", 1.8, 2.0),
+                    ("B2_extNFW_2p0Rvir", 2.0, 2.5),
+                ]:
+                    if has_stage1:
+                        ap_b, me_b, _, _, _ = ns.evolve_sub_from_outer_numba(
+                            ma, c_sub, rh_sub_init, iz_first, iz_rec,
+                            pM, pc, prh, tsample, vv_p, ga_p,
+                            gvdb, lfb, lcs, rg, phi_res, alpha_scale, 1, -1.0, r_mult, dt_max,
+                        )
+                        if ap_b == 1 and me_b > phi_res * ma:
+                            vv_b, ga_b = ns.sample_zzli2020_nb(
+                                h_M[iz_rec], me_b, float(zsample[iz_rec]), sig_h, z_g, W_g,
+                                float(u_v_main[ib]), float(u_c_main[ib]),
+                            )
+                            ab, mb_b, rb_b, rmb_b = ns.evolve_sub_numba(
+                                ma, c_sub, rh_sub_init, iz_rec, 0,
+                                h_M, h_c, h_rh, tsample, vv_b, ga_b,
+                                gvdb, lfb, lcs, rg, phi_res, alpha_scale, 1, me_b,
+                            )
+                        else:
+                            ab, mb_b, rb_b, rmb_b = 0, 0.0, 0.0, 10.0
+                    else:
+                        vv_b, ga_b = ns.sample_zzli2020_nb(
+                            h_M[iz_rec], ma, float(zsample[iz_rec]), sig_h, z_g, W_g,
+                            float(u_v_main[ib]), float(u_c_main[ib]),
+                        )
+                        ab, mb_b, rb_b, rmb_b, m_rv = ns.evolve_sub_from_outer_numba(
+                            ma, c_sub, rh_sub_init, iz_rec, 0,
+                            h_M, h_c, h_rh, tsample, vv_b, ga_b,
+                            gvdb, lfb, lcs, rg, phi_res, alpha_scale, 1, -1.0, r_mult, dt_max,
+                        )
+                        if bord == 1 and b_lbl in b2_fpre_rvir_direct and m_rv > 0.0:
+                            b2_fpre_rvir_direct[b_lbl].append(float(m_rv / ma))
+                    if ab == 1 and mb_b > 0.0 and rb_b <= Rv_host_0:
+                        Rxy, Rxz, Ryz = proj(rb_b, ib)
+                        sub_records_b[b_lbl].append((ma, float(mb_b), int(bord), float(rb_b), float(rmb_b), Rxy, Rxz, Ryz, float(zr), float(zf)))
+
+                # B1a: Outer-envelope pre-stripping at first R_vir crossing on Green+19 tidal track (fixed inner core)
+                for b_lbl, f_pre in [
+                    ("B1a_track_fpre_0p85", 0.85),
+                    ("B1a_track_fpre_0p77", 0.77),
+                    ("B1a_track_fpre_0p65", 0.65),
+                ]:
+                    m_init = f_pre * ma
+                    if has_stage1:
+                        ap_b, me_b, _, _ = ns.evolve_sub_numba(
+                            ma, c_sub, rh_sub_init, iz_first, iz_rec,
+                            pM, pc, prh, tsample, vv_p, ga_p,
+                            gvdb, lfb, lcs, rg, phi_res, alpha_scale, 1, m_init,
+                        )
+                    else:
+                        ap_b, me_b = 1, m_init
+                    if ap_b == 1 and me_b > phi_res * ma:
+                        vv_b, ga_b = ns.sample_zzli2020_nb(
+                            h_M[iz_rec], me_b, float(zsample[iz_rec]), sig_h, z_g, W_g,
+                            float(u_v_main[ib]), float(u_c_main[ib]),
+                        )
+                        ab, mb_b, rb_b, rmb_b = ns.evolve_sub_numba(
+                            ma, c_sub, rh_sub_init, iz_rec, 0,
+                            h_M, h_c, h_rh, tsample, vv_b, ga_b,
+                            gvdb, lfb, lcs, rg, phi_res, alpha_scale, 1, me_b,
+                        )
+                        if ab == 1 and mb_b > 0.0 and rb_b <= Rv_host_0:
+                            Rxy, Rxz, Ryz = proj(rb_b, ib)
+                            sub_records_b[b_lbl].append((ma, float(mb_b), int(bord), float(rb_b), float(rmb_b), Rxy, Rxz, Ryz, float(zr), float(zf)))
+
+                # B1b: Full peak-mass rescaling (upper-bound accretion-shutoff interpretation of Behroozi+2014)
+                f_sc = 0.77
+                ma_sc = f_sc * ma
+                rh_sc = rh_sub_init * (f_sc ** (1.0 / 3.0))
+                if has_stage1:
+                    sig_p_sc = float(ns._sigma_nb(pM[iz_first], lgM_g, sig_g))
+                    vv_ps, ga_ps = ns.sample_zzli2020_nb(
+                        pM[iz_first], ma_sc, float(zsample[iz_first]), sig_p_sc, z_g, W_g,
+                        float(u_v_pre[ib]), float(u_c_pre[ib]),
+                    )
+                    ap_s, me_s, _, _ = ns.evolve_sub_numba(
+                        ma_sc, c_sub, rh_sc, iz_first, iz_rec,
+                        pM, pc, prh, tsample, vv_ps, ga_ps,
+                        gvdb, lfb, lcs, rg, phi_res, alpha_scale, 1, -1.0,
+                    )
+                else:
+                    ap_s, me_s = 1, ma_sc
+                if ap_s == 1 and me_s > phi_res * ma_sc:
+                    vv_s, ga_s = ns.sample_zzli2020_nb(
+                        h_M[iz_rec], me_s, float(zsample[iz_rec]), sig_h, z_g, W_g,
+                        float(u_v_main[ib]), float(u_c_main[ib]),
+                    )
+                    m_ov_s = -1.0 if bord == 1 else me_s
+                    ab_s, mb_s, rb_s, rmb_s = ns.evolve_sub_numba(
+                        ma_sc, c_sub, rh_sc, iz_rec, 0,
+                        h_M, h_c, h_rh, tsample, vv_s, ga_s,
+                        gvdb, lfb, lcs, rg, phi_res, alpha_scale, 1, m_ov_s,
+                    )
+                    if ab_s == 1 and mb_s > 0.0 and rb_s <= Rv_host_0:
+                        Rxy, Rxz, Ryz = proj(rb_s, ib)
+                        sub_records_b["B1b_fullscale_fpre_0p77"].append((ma_sc, float(mb_s), int(bord), float(rb_s), float(rmb_s), Rxy, Rxz, Ryz, float(zr), float(zf)))
+
         tmeta = {"lgM0": lgM0, "z0": z0, "c_host": c_host_0, "Rvir_kpc": Rv_host_0, "n_branches": len(branches)}
         out_trees.append({**tmeta, "subs": sub_records})
         if do_w:
             for w in w_modes:
                 w_trees[w].append({**tmeta, "subs": sub_records_w[w]})
+            for bm in B_MODES:
+                b_trees[bm].append({**tmeta, "subs": sub_records_b[bm]})
 
-    return {"trees": out_trees, "w_trees": w_trees, "n_trunc": n_trunc, "n_cap": n_cap, "max_br": max_br_seen}
+    return {
+        "trees": out_trees, "w_trees": w_trees, "b_trees": b_trees,
+        "b2_fpre_rvir_direct": b2_fpre_rvir_direct,
+        "n_trunc": n_trunc, "n_cap": n_cap, "max_br": max_br_seen,
+    }
 
 
 def summarize_ensemble(
@@ -571,6 +727,73 @@ def summarize_ensemble(
     }
 
 
+def gannon2025_fig5_unmatched_welch_check() -> dict:
+    """Two-sample Welch t-test on vector-extracted curves from Gannon et al. (2025) Fig. 5.
+
+    IMPORTANT CAVEATS:
+    1. Compares Gannon+2025's published UNMATCHED samples: Galacticus (N=224, M_h=10^13.0 Msun,
+       Planck 2018, no isolation cut) vs SymphonyGroup (N=49, M_h=10^(12.86+/-0.10) Msun at z=0.5,
+       Chinchilla cosmology, isolated), NOT matched host catalogs.
+    2. Fig. 5 caption does not explicitly confirm how the ratio-panel shaded bands are formed;
+       checking the central-galaxy ratio panel against the DMO upper-panel scatter shows the
+       shaded half-width equals 1-sigma host-to-host scatter of the numerator divided by the
+       Galacticus DMO mean (verified within ~5% across resolved bins).
+    3. Lower-left panel plots Symphony/Galacticus ~ 0.60 across 1.8e-4 <= m/M_h <= 4e-3
+       (40% lower / 1.67x), differing from Sec. IV.1 text phrasing ("around 40% the number").
+    """
+    n_gal = 224
+    n_sym = 49
+
+    def _welch_bins(rows):
+        out = []
+        for m_frac, r_sym, sig_sym_r, sig_gal_rel in rows:
+            se_sym = sig_sym_r / np.sqrt(n_sym)
+            se_gal = sig_gal_rel / np.sqrt(n_gal)
+            se_diff = float(np.hypot(se_sym, se_gal))
+            t_val = float((1.0 - r_sym) / se_diff)
+            v1, v2 = se_sym ** 2, se_gal ** 2
+            df = float((v1 + v2) ** 2 / ((v1 ** 2) / (n_sym - 1) + (v2 ** 2) / (n_gal - 1)))
+            out.append({
+                "m_over_Mh": m_frac,
+                "sym_over_gal_mean": r_sym,
+                "sym_over_gal_1sig_band_hw": sig_sym_r,
+                "gal_rel_1sig_scatter": sig_gal_rel,
+                "se_sym": round(float(se_sym), 4),
+                "se_gal": round(float(se_gal), 4),
+                "welch_t": round(t_val, 2),
+                "welch_df": round(df, 1),
+            })
+        return out
+
+    # Vector-extracted from arXiv:2501.17362v2 PDF Fig. 5 (page 10)
+    # (m/Mh, Symphony/Galacticus mean, Symphony band half-width in ratio units, Galacticus DMO rel scatter interpolated to bin)
+    vir_rows = [
+        (1.84e-4, 0.599, 0.118, 0.123),
+        (5.12e-4, 0.606, 0.181, 0.186),
+        (1.42e-3, 0.621, 0.207, 0.270),
+        (3.96e-3, 0.628, 0.318, 0.435),
+    ]
+    p50_rows = [
+        (1.84e-4, 0.444, 0.264, 0.439),
+        (5.12e-4, 0.481, 0.399, 0.707),
+        (1.42e-3, 0.518, 0.696, 1.113),
+        (3.96e-3, 0.334, 0.851, 1.640),
+    ]
+    return {
+        "source": "arXiv:2501.17362v2 Fig. 5 (vector-extracted, unmatched published comparison)",
+        "matched_definitions": False,
+        "n_galacticus_hosts": n_gal,
+        "n_symphony_hosts": n_sym,
+        "virial_volume_bins": _welch_bins(vir_rows),
+        "inner_50kpc_bins": _welch_bins(p50_rows),
+        "note": (
+            "Provisional secondary check on published unmatched curves (Galacticus 10^13.0 P18 vs "
+            "SymphonyGroup 10^12.86 Chinchilla at z=0.5), assuming Fig. 5 ratio bands are 1-sigma "
+            "per-host scatter / Galacticus mean. Not a matched-catalog significance test."
+        ),
+    }
+
+
 def run_ensemble(
     label: str, n_tree: int, seed_base: int, cosmo_dict: dict,
     lgM0: float, z0: float, psi_res: float, alpha_scale: float = 1.0,
@@ -597,14 +820,23 @@ def run_ensemble(
             parts = list(ex.map(_simulate_batch, args))
     trees = [t for p in parts for t in p["trees"]]
     w_trees = {}
+    b_trees = {}
+    b2_fpre = {}
     if n_w_sweep > 0:
         for w in (0.0, 0.25, 0.5, 1.0):
             w_trees[w] = [t for p in parts for t in p["w_trees"][w]]
+        for bm in B_MODES:
+            b_trees[bm] = [t for p in parts for t in p["b_trees"][bm]]
+        for k in ("B2_extNFW_1p8Rvir", "B2_extNFW_2p0Rvir"):
+            b2_fpre[k] = [v for p in parts for v in p["b2_fpre_rvir_direct"][k]]
     n_trunc = sum(p["n_trunc"] for p in parts)
     n_cap = sum(p["n_cap"] for p in parts)
     max_br = max(p["max_br"] for p in parts)
     print(f"  [{label}] {len(trees)} trees in {time.time()-t0:.1f}s (max_br={max_br}, trunc={n_trunc}, caps={n_cap})", flush=True)
-    return {"trees": trees, "w_trees": w_trees, "n_trunc": n_trunc, "n_cap": n_cap, "max_br": max_br}
+    return {
+        "trees": trees, "w_trees": w_trees, "b_trees": b_trees, "b2_fpre": b2_fpre,
+        "n_trunc": n_trunc, "n_cap": n_cap, "max_br": max_br,
+    }
 
 
 def main():
@@ -620,17 +852,20 @@ def main():
     n_conv_hi = 10 if args_cli.smoke else 224  # Matches Gannon+2025 224 hosts per (M_h, z)
     n_res_hi = 4 if args_cli.smoke else 24
     n_m135 = 4 if args_cli.smoke else 48
+    n_z00_p18 = 4 if args_cli.smoke else 48
     psi_base = 10.0 ** (-5.0)
     n_w = 1 if args_cli.smoke else 2
-    print(f"=== PC-007012 SatGen Budget (smoke={args_cli.smoke}, n_base={n_base}, workers={n_w}) ===", flush=True)
+    print(f"=== PC-007012 SatGen Budget (smoke={args_cli.smoke}, n_base={n_base}, n_paired={n_w_sw}, workers={n_w}) ===", flush=True)
 
     cfg, co, init, ev, NFW, Green, orbit = _load_satgen(PLANCK18)
     checks = _verify_kernels(cfg, co, init, ev, NFW, Green, orbit)
     print(f"  Kernel verification PASS: {json.dumps(checks)}", flush=True)
 
     r_base = run_ensemble("base_P18_13.0_z0.5", n_base, 10000, PLANCK18, 13.0, 0.5, psi_base, n_w_sweep=n_w_sw, max_branches=40000, n_workers=n_w)
-    r_sym05 = run_ensemble("sym_Chin_13.12_z0.5", n_alt, 20000, CHINCHILLA, 13.12, 0.5, psi_base, max_branches=50000, n_workers=n_w)
+    r_sym05_1286 = run_ensemble("sym_Chin_12.86_z0.5", n_alt, 20000, CHINCHILLA, 12.86, 0.5, psi_base, max_branches=50000, n_workers=n_w)
+    r_sym05_1300 = run_ensemble("sym_Chin_13.00_z0.5", n_alt, 25000, CHINCHILLA, 13.00, 0.5, psi_base, max_branches=50000, n_workers=n_w)
     r_sym00 = run_ensemble("sym_Chin_13.12_z0.0", n_alt, 30000, CHINCHILLA, 13.12, 0.0, psi_base, max_branches=50000, n_workers=n_w)
+    r_base00 = run_ensemble("base_P18_13.0_z0.0", n_z00_p18, 35000, PLANCK18, 13.0, 0.0, psi_base, max_branches=50000, n_workers=n_w)
     r_dir = run_ensemble("direct_only_P18", n_alt, 40000, PLANCK18, 13.0, 0.5, psi_base, track_indirect=False, n_workers=n_w)
     r_weak = run_ensemble("weak_alpha0.65_P18", n_alt, 60000, PLANCK18, 13.0, 0.5, psi_base, alpha_scale=0.65, n_workers=n_w)
     r_res_lo = run_ensemble("res_1e-4.5", n_alt, 70000, PLANCK18, 13.0, 0.5, 10.0 ** (-4.5), n_workers=n_w)
@@ -650,10 +885,20 @@ def main():
     s_base_1e8 = summarize_ensemble(tr_base, mb_cut=1e8)
     s_base_99e8 = summarize_ensemble(tr_base, mb_cut=9.9e8)
     s_base_1e9 = summarize_ensemble(tr_base, mb_cut=1e9)
-    s_sym05_1e8 = summarize_ensemble(r_sym05["trees"], mb_cut=1e8)
-    s_sym05_99e8 = summarize_ensemble(r_sym05["trees"], mb_cut=9.9e8)
+    # Matched sub-to-host mass ratio cut: 9.9e8 / 10^12.86 = 1.3665e-4 -> 1.3665e9 Msun for 10^13.0 host
+    m_ratio_cut_13 = 9.9e8 * (10.0 ** (13.0 - 12.86))
+    s_base_matched_ratio = summarize_ensemble(tr_base, mb_cut=m_ratio_cut_13)
+
+    s_sym05_1286_1e8 = summarize_ensemble(r_sym05_1286["trees"], mb_cut=1e8)
+    s_sym05_1286_99e8 = summarize_ensemble(r_sym05_1286["trees"], mb_cut=9.9e8)
+    s_sym05_1300_1e8 = summarize_ensemble(r_sym05_1300["trees"], mb_cut=1e8)
+    s_sym05_1300_99e8 = summarize_ensemble(r_sym05_1300["trees"], mb_cut=9.9e8)
     s_sym00_1e8 = summarize_ensemble(r_sym00["trees"], mb_cut=1e8)
     s_sym00_99e8 = summarize_ensemble(r_sym00["trees"], mb_cut=9.9e8)
+    s_sym00_norm27 = summarize_ensemble(r_sym00["trees"], mb_cut=2.7e-4 * (10.0 ** 13.12))
+    s_base00_1e8 = summarize_ensemble(r_base00["trees"], mb_cut=1e8)
+    s_base00_99e8 = summarize_ensemble(r_base00["trees"], mb_cut=9.9e8)
+
     s_dir_1e8 = summarize_ensemble(r_dir["trees"], mb_cut=1e8)
     s_he25_1e8 = summarize_ensemble(tr_base, mb_cut=1e8, strip_exp=0.65)
     s_he25_strong = summarize_ensemble(tr_base, mb_cut=1e8, strip_exp=1.30)
@@ -661,10 +906,9 @@ def main():
     s_m125 = summarize_ensemble(r_m125["trees"], mb_cut=1e8)
     s_m135 = summarize_ensemble(r_m135["trees"], mb_cut=1e8)
     s_base_all_conv = summarize_ensemble(tr_conv_all, mb_cut=1e8)
+    s_base_all_conv_99e8 = summarize_ensemble(tr_conv_all, mb_cut=9.9e8)
 
-    # Paired pre-infall stripping table on the exact n_w_sw paired trees!
-    # Also note twostage on the SAME n_w_sw trees (first n_w_sw/n_w of each chunk) -> use w_trees[0.0] trees' matching baseline subset!
-    # Match twostage trees strictly to the exact n_w_sw paired trees (first n_w_sw//n_w of each chunk)
+    # Match twostage baseline trees strictly to the exact n_w_sw paired trees
     tr_base_matched = []
     if n_w == 1:
         tr_base_matched = tr_base[:n_w_sw]
@@ -681,6 +925,19 @@ def main():
             off += ch[i]
     s_twostage_matched = summarize_ensemble(tr_base_matched, mb_cut=1e8)
 
+    def _paired_ratio_se(arr_num: np.ndarray, arr_den: np.ndarray) -> float:
+        n = len(arr_num)
+        if n <= 1:
+            return 0.0
+        mu_n, mu_d = float(np.mean(arr_num)), float(np.mean(arr_den))
+        if mu_d <= 0.0:
+            return 0.0
+        r = mu_n / mu_d
+        # Delta-method paired ratio SE accounting for tree-by-tree covariance
+        diff = arr_num - r * arr_den
+        return round(float(np.std(diff, ddof=1) / (np.sqrt(n) * mu_d)), 4)
+
+    # Mechanism A: Parent-halo pre-infall stripping of indirect infallers (already included in full Galacticus)
     s_w0 = summarize_ensemble(r_base["w_trees"][0.0], mb_cut=1e8)
     s_w0_dir = summarize_ensemble(r_base["w_trees"][0.0], mb_cut=1e8, order_filter="direct")
     preinfall_tbl = []
@@ -693,7 +950,9 @@ def main():
             "fs_Sigma_50_e3": sw["fs_Sigma_sub_50_e3"],
             "fs_Sigma_1020_e3": sw["fs_Sigma_sub_1020_e3"],
             "ratio_vir_vs_w0": round(sw["N_vir_mean"] / max(s_w0["N_vir_mean"], 1e-9), 4),
+            "ratio_vir_se": _paired_ratio_se(sw["n_vir_arr"], s_w0["n_vir_arr"]),
             "ratio_50_vs_w0": round(sw["fs_Sigma_sub_50_e3"] / max(s_w0["fs_Sigma_sub_50_e3"], 1e-9), 4),
+            "ratio_50_se": _paired_ratio_se(sw["n_50_arr"], s_w0["n_50_arr"]),
             "ratio_1020_vs_w0": round(sw["fs_Sigma_sub_1020_e3"] / max(s_w0["fs_Sigma_sub_1020_e3"], 1e-9), 4),
             "frac_indirect_vir": sw["frac_indirect_vir"],
             "frac_indirect_50kpc": sw["frac_indirect_50kpc"],
@@ -705,7 +964,9 @@ def main():
         "fs_Sigma_50_e3": s_twostage_matched["fs_Sigma_sub_50_e3"],
         "fs_Sigma_1020_e3": s_twostage_matched["fs_Sigma_sub_1020_e3"],
         "ratio_vir_vs_w0": round(s_twostage_matched["N_vir_mean"] / max(s_w0["N_vir_mean"], 1e-9), 4),
+        "ratio_vir_se": _paired_ratio_se(s_twostage_matched["n_vir_arr"], s_w0["n_vir_arr"]),
         "ratio_50_vs_w0": round(s_twostage_matched["fs_Sigma_sub_50_e3"] / max(s_w0["fs_Sigma_sub_50_e3"], 1e-9), 4),
+        "ratio_50_se": _paired_ratio_se(s_twostage_matched["n_50_arr"], s_w0["n_50_arr"]),
         "ratio_1020_vs_w0": round(s_twostage_matched["fs_Sigma_sub_1020_e3"] / max(s_w0["fs_Sigma_sub_1020_e3"], 1e-9), 4),
         "frac_indirect_vir": s_twostage_matched["frac_indirect_vir"],
         "frac_indirect_50kpc": s_twostage_matched["frac_indirect_50kpc"],
@@ -717,11 +978,55 @@ def main():
         "fs_Sigma_50_e3": s_w0_dir["fs_Sigma_sub_50_e3"],
         "fs_Sigma_1020_e3": s_w0_dir["fs_Sigma_sub_1020_e3"],
         "ratio_vir_vs_w0": round(s_w0_dir["N_vir_mean"] / max(s_w0["N_vir_mean"], 1e-9), 4),
+        "ratio_vir_se": _paired_ratio_se(s_w0_dir["n_vir_arr"], s_w0["n_vir_arr"]),
         "ratio_50_vs_w0": round(s_w0_dir["fs_Sigma_sub_50_e3"] / max(s_w0["fs_Sigma_sub_50_e3"], 1e-9), 4),
+        "ratio_50_se": _paired_ratio_se(s_w0_dir["n_50_arr"], s_w0["n_50_arr"]),
         "ratio_1020_vs_w0": round(s_w0_dir["fs_Sigma_sub_1020_e3"] / max(s_w0["fs_Sigma_sub_1020_e3"], 1e-9), 4),
         "frac_indirect_vir": 0.0,
         "frac_indirect_50kpc": 0.0,
     })
+
+    # Mechanism B: Outside-R_vir pre-infall stripping / accretion shutoff (Behroozi+2014 / Nadler+2023 Sec 5.1)
+    outside_rvir_tbl = []
+    outside_rvir_tbl.append({
+        "mode": "baseline_no_outside_strip",
+        "n_trees": s_twostage_matched["n_trees"],
+        "N_vir_mean": s_twostage_matched["N_vir_mean"],
+        "fs_Sigma_50_e3": s_twostage_matched["fs_Sigma_sub_50_e3"],
+        "fs_Sigma_1020_e3": s_twostage_matched["fs_Sigma_sub_1020_e3"],
+        "ratio_vir_vs_base": 1.0,
+        "ratio_vir_se": 0.0,
+        "ratio_50_vs_base": 1.0,
+        "ratio_50_se": 0.0,
+        "ratio_1020_vs_base": 1.0,
+        "median_m_at_rvir_over_mpeak": 1.0,
+    })
+    for bm in B_MODES:
+        sb = summarize_ensemble(r_base["b_trees"][bm], mb_cut=1e8)
+        if bm in r_base["b2_fpre"] and len(r_base["b2_fpre"][bm]) > 0:
+            med_f = round(float(np.median(r_base["b2_fpre"][bm])), 4)
+        elif "0p85" in bm:
+            med_f = 0.85
+        elif "0p77" in bm:
+            med_f = 0.77
+        elif "0p65" in bm:
+            med_f = 0.65
+        else:
+            med_f = None
+        outside_rvir_tbl.append({
+            "mode": bm,
+            "n_trees": sb["n_trees"],
+            "N_vir_mean": sb["N_vir_mean"],
+            "fs_Sigma_50_e3": sb["fs_Sigma_sub_50_e3"],
+            "fs_Sigma_1020_e3": sb["fs_Sigma_sub_1020_e3"],
+            "ratio_vir_vs_base": round(sb["N_vir_mean"] / max(s_twostage_matched["N_vir_mean"], 1e-9), 4),
+            "ratio_vir_se": _paired_ratio_se(sb["n_vir_arr"], s_twostage_matched["n_vir_arr"]),
+            "ratio_50_vs_base": round(sb["fs_Sigma_sub_50_e3"] / max(s_twostage_matched["fs_Sigma_sub_50_e3"], 1e-9), 4),
+            "ratio_50_se": _paired_ratio_se(sb["n_50_arr"], s_twostage_matched["n_50_arr"]),
+            "ratio_1020_vs_base": round(sb["fs_Sigma_sub_1020_e3"] / max(s_twostage_matched["fs_Sigma_sub_1020_e3"], 1e-9), 4),
+            "median_m_at_rvir_over_mpeak": med_f,
+        })
+    b_by_mode = {r["mode"]: r for r in outside_rvir_tbl}
 
     # Artificial disruption / inner-radius & SymphonyGroup particle-count thresholds (on tr_base)
     disrupt_tbl = []
@@ -746,25 +1051,31 @@ def main():
             "fs_Sigma_1020_e3": sd["fs_Sigma_sub_1020_e3"],
         })
 
-    # Host-concentration quartile test & 49-host SymphonyGroup significance (using full tr_conv_all!)
+    # Host-concentration quartile test & expected sampling precision of a 49-host ensemble mean (SatGen only!)
     cs = np.array([t["c_host"] for t in tr_conv_all])
     n50_arr = s_base_all_conv["n_50_arr"]
     nvir_arr = s_base_all_conv["n_vir_arr"]
+    n50_arr_99 = s_base_all_conv_99e8["n_50_arr"]
+    nvir_arr_99 = s_base_all_conv_99e8["n_vir_arr"]
     q25, q75 = np.percentile(cs, [25, 75])
     low_c_mean = float(np.mean(n50_arr[cs <= q25]))
     hi_c_mean = float(np.mean(n50_arr[cs >= q75]))
-    rng_sig = np.random.default_rng(7012)
-    sample_means_49 = np.array([np.mean(rng_sig.choice(n50_arr, size=49, replace=True)) for _ in range(20000)])
-    true_mean = float(np.mean(n50_arr))
-    se_49 = float(np.std(n50_arr, ddof=1) / np.sqrt(49))
-    z_2x = (0.5 * true_mean) / max(se_49, 1e-9)
-    p_draw_half_49 = float(np.mean(sample_means_49 <= 0.5 * true_mean))
-    se_vir_49 = float(np.std(nvir_arr, ddof=1) / np.sqrt(49))
-    z_vir_2p5 = (float(np.mean(nvir_arr)) * (1.0 - 0.40)) / max(se_vir_49, 1e-9)
+
+    def _precision_stats(arr: np.ndarray) -> dict:
+        mu = float(np.mean(arr))
+        sd = float(np.std(arr, ddof=1)) if len(arr) > 1 else 0.0
+        f_sd = sd / max(mu, 1e-12)
+        return {
+            "mean_per_host": round(mu, 3),
+            "std_per_host": round(sd, 3),
+            "single_host_frac_scatter": round(f_sd, 4),
+            "expected_49host_mean_se": round(sd / np.sqrt(49.0), 3),
+            "expected_49host_mean_frac_se": round(f_sd / np.sqrt(49.0), 4),
+        }
 
     k1_fit = (np.log10(max(s_m135["fs_Sigma_sub_50_e3"], 1e-6)) - np.log10(max(s_m125["fs_Sigma_sub_50_e3"], 1e-6))) / 1.0
-    k2_fit_99e8 = (np.log10(max(s_sym05_99e8["fs_Sigma_sub_50_e3"], 1e-6)) - np.log10(max(s_sym00_99e8["fs_Sigma_sub_50_e3"], 1e-6))) / np.log10(2.0)
-    k2_fit_1e8 = (np.log10(max(s_sym05_1e8["fs_Sigma_sub_50_e3"], 1e-6)) - np.log10(max(s_sym00_1e8["fs_Sigma_sub_50_e3"], 1e-6))) / np.log10(2.0)
+    k2_fit_p18_1e8 = (np.log10(max(s_base_1e8["fs_Sigma_sub_50_e3"], 1e-6)) - np.log10(max(s_base00_1e8["fs_Sigma_sub_50_e3"], 1e-6))) / np.log10(2.0)
+    k2_fit_p18_99e8 = (np.log10(max(s_base_99e8["fs_Sigma_sub_50_e3"], 1e-6)) - np.log10(max(s_base00_99e8["fs_Sigma_sub_50_e3"], 1e-6))) / np.log10(2.0)
 
     # Limiting cases
     s_nostrip = summarize_ensemble(tr_base, mb_cut=1e8, use_infall_mass=True)
@@ -801,7 +1112,7 @@ def main():
             "fs_Sigma_rmin0p05_1e8_e3": round(float(np.mean(cnt_r05) / (area * J_1e8) * 1e3), 3),
         })
 
-    # Tree-count convergence table (one step beyond 150 -> 224!)
+    # Tree-count convergence table
     conv_ntree = []
     for nt in ([2, 4, 6, 10] if args_cli.smoke else [56, 112, 150, 224]):
         st = summarize_ensemble(tr_conv_all[:nt], mb_cut=1e8)
@@ -813,7 +1124,7 @@ def main():
             "f_s_50": st["f_s_50"],
         })
 
-    # Resolution convergence table (one step beyond 1e-5.0 -> 1e-5.3!)
+    # Resolution convergence table
     conv_res = []
     for label, tr_r, pr in [("10^-4.5", r_res_lo["trees"], 10 ** -4.5), ("10^-5.0", tr_base, psi_base), ("10^-5.3", r_res_hi["trees"], 10 ** -5.3)]:
         sr2 = summarize_ensemble(tr_r, mb_cut=9.9e8)
@@ -826,14 +1137,26 @@ def main():
             "fs_Sigma_50_ge1e8_e3": sr1["fs_Sigma_sub_50_e3"] if sr1 else None,
         })
 
-    # Audited error budget
+    # Audited factor-by-factor sensitivity budget (no ad-hoc reconciled band!)
     w025_entry = preinfall_tbl[1]
     error_budget = [
         {
-            "factor": "Cosmology + host mass (P18/10^13.0 vs Chin/10^13.12, z=0.5, m>=9.9e8)",
+            "factor": "Cosmology only (P18/10^13.0 vs Chin/10^13.0, z=0.5, m>=9.9e8)",
             "source": "SatGen (measured here)",
-            "ratio_vir": round(s_base_99e8["N_vir_mean"] / max(s_sym05_99e8["N_vir_mean"], 1e-6), 3),
-            "ratio_50kpc": round(s_base_99e8["fs_Sigma_sub_50_e3"] / max(s_sym05_99e8["fs_Sigma_sub_50_e3"], 1e-6), 3),
+            "ratio_vir_fixed_mb": round(s_base_99e8["N_vir_mean"] / max(s_sym05_1300_99e8["N_vir_mean"], 1e-6), 3),
+            "ratio_50kpc_fixed_mb": round(s_base_99e8["fs_Sigma_sub_50_e3"] / max(s_sym05_1300_99e8["fs_Sigma_sub_50_e3"], 1e-6), 3),
+            "ratio_vir_1e8": round(s_base_1e8["N_vir_mean"] / max(s_sym05_1300_1e8["N_vir_mean"], 1e-6), 3),
+            "ratio_50kpc_1e8": round(s_base_1e8["fs_Sigma_sub_50_e3"] / max(s_sym05_1300_1e8["fs_Sigma_sub_50_e3"], 1e-6), 3),
+        },
+        {
+            "factor": "Cosmology + actual SymphonyGroup z=0.5 host mass (P18/10^13.0 vs Chin/10^12.86, z=0.5)",
+            "source": "SatGen (measured here; Nadler+2023 Table 1 note & Sec 2.2.3)",
+            "ratio_vir_fixed_mb_9p9e8": round(s_base_99e8["N_vir_mean"] / max(s_sym05_1286_99e8["N_vir_mean"], 1e-6), 3),
+            "ratio_50kpc_fixed_mb_9p9e8": round(s_base_99e8["fs_Sigma_sub_50_e3"] / max(s_sym05_1286_99e8["fs_Sigma_sub_50_e3"], 1e-6), 3),
+            "ratio_vir_fixed_mb_1e8": round(s_base_1e8["N_vir_mean"] / max(s_sym05_1286_1e8["N_vir_mean"], 1e-6), 3),
+            "ratio_50kpc_fixed_mb_1e8": round(s_base_1e8["fs_Sigma_sub_50_e3"] / max(s_sym05_1286_1e8["fs_Sigma_sub_50_e3"], 1e-6), 3),
+            "ratio_vir_fixed_m_over_Mh": round(s_base_matched_ratio["N_vir_mean"] / max(s_sym05_1286_99e8["N_vir_mean"], 1e-6), 3),
+            "ratio_50kpc_N_fixed_m_over_Mh": round(s_base_matched_ratio["N_50_mean"] / max(s_sym05_1286_99e8["N_50_mean"], 1e-6), 3),
         },
         {
             "factor": "Halo finder (Symfind vs Rockstar, m_peak, n_peak>300; MW suite extrapolated via App. F)",
@@ -858,11 +1181,22 @@ def main():
             "ratio_50kpc_weak_alpha065": round(s_weak_1e8["fs_Sigma_sub_50_e3"] / max(s_base_1e8["fs_Sigma_sub_50_e3"], 1e-6), 3),
         },
         {
-            "factor": "Pre-infall stripping (w=0 direct-treated vs w=0.25 / real two-stage)",
-            "source": "SatGen paired toggle + Du+2025 arXiv:2503.07728 Eq.18 (~0.7x rescale)",
+            "factor": "Pre-infall Mechanism A: Parent-halo stripping of indirect infallers (ALREADY in full Galacticus)",
+            "source": "SatGen paired toggle (32 trees) + Du+2025 arXiv:2503.07728 Sec III (full Galacticus includes this)",
             "ratio_50kpc_w0_over_w025": round(s_w0["fs_Sigma_sub_50_e3"] / max(w025_entry["fs_Sigma_50_e3"], 1e-6), 3),
             "ratio_50kpc_w0_over_twostage": round(s_w0["fs_Sigma_sub_50_e3"] / max(s_twostage_matched["fs_Sigma_sub_50_e3"], 1e-6), 3),
-            "lit_du25_30kpc_factor": 1.40,
+            "applies_to_G25_galacticus": False,
+        },
+        {
+            "factor": "Pre-infall Mechanism B: Outside-R_vir stripping / accretion shutoff (OMITTED in Galacticus)",
+            "source": "Behroozi+2014 (1310.2239), Nadler+2023 Sec 5.1 (M_peak~1.30 M_acc), SatGen paired tests (32 trees)",
+            "ratio_50kpc_B2_extNFW_1p8Rvir_vs_base": b_by_mode["B2_extNFW_1p8Rvir"]["ratio_50_vs_base"],
+            "ratio_50kpc_B2_extNFW_2p0Rvir_vs_base": b_by_mode["B2_extNFW_2p0Rvir"]["ratio_50_vs_base"],
+            "ratio_50kpc_B1a_track_f0p77_vs_base": b_by_mode["B1a_track_fpre_0p77"]["ratio_50_vs_base"],
+            "ratio_vir_B1a_track_f0p77_vs_base": b_by_mode["B1a_track_fpre_0p77"]["ratio_vir_vs_base"],
+            "ratio_50kpc_B1b_fullscale_f0p77_vs_base": b_by_mode["B1b_fullscale_fpre_0p77"]["ratio_50_vs_base"],
+            "ratio_vir_B1b_fullscale_f0p77_vs_base": b_by_mode["B1b_fullscale_fpre_0p77"]["ratio_vir_vs_base"],
+            "applies_to_G25_galacticus": True,
         },
         {
             "factor": "Higher-order substructure (all vs direct-only)",
@@ -878,15 +1212,6 @@ def main():
         },
     ]
 
-    sym_corr_lo = 0.0055 * 1.15
-    sym_corr_hi = 0.0060 * 2.20
-    gal_corr_lo = 0.0107 * 0.70
-    gal_corr_hi = 0.0107 * 1.00
-    overlap_lo = max(sym_corr_lo, gal_corr_lo)
-    overlap_hi = min(sym_corr_hi, gal_corr_hi)
-    fs_sig_best = float(np.sqrt(overlap_lo * overlap_hi))
-    half_width_dex = float(0.5 * np.log10(max(sym_corr_hi, gal_corr_hi) / min(sym_corr_lo, gal_corr_lo)))
-
     results = {
         "meta": {
             "problem_id": "PC-007012",
@@ -894,8 +1219,9 @@ def main():
             "smoke": bool(args_cli.smoke),
             "kernel_checks": checks,
             "tree_truncations": {
-                "base": r_base["n_trunc"], "sym05": r_sym05["n_trunc"], "sym00": r_sym00["n_trunc"],
-                "dir": r_dir["n_trunc"], "weak": r_weak["n_trunc"],
+                "base": r_base["n_trunc"], "sym05_1286": r_sym05_1286["n_trunc"],
+                "sym05_1300": r_sym05_1300["n_trunc"], "sym00": r_sym00["n_trunc"],
+                "base00": r_base00["n_trunc"], "dir": r_dir["n_trunc"], "weak": r_weak["n_trunc"],
                 "res_lo": r_res_lo["n_trunc"], "res_hi": r_res_hi["n_trunc"],
                 "m125": r_m125["n_trunc"], "m135": r_m135["n_trunc"],
             },
@@ -906,12 +1232,19 @@ def main():
         "ensembles": {
             "base_P18_13p0_z0p5_ge1e8": clean(s_base_1e8),
             "base_P18_13p0_z0p5_224trees_ge1e8": clean(s_base_all_conv),
+            "base_P18_13p0_z0p5_224trees_ge9p9e8": clean(s_base_all_conv_99e8),
             "base_P18_13p0_z0p5_ge9p9e8": clean(s_base_99e8),
             "base_P18_13p0_z0p5_ge1e9": clean(s_base_1e9),
-            "sym_Chin_13p12_z0p5_ge1e8": clean(s_sym05_1e8),
-            "sym_Chin_13p12_z0p5_ge9p9e8": clean(s_sym05_99e8),
+            "base_P18_13p0_z0p5_matched_ratio_1p37e9": clean(s_base_matched_ratio),
+            "sym_Chin_12p86_z0p5_ge1e8": clean(s_sym05_1286_1e8),
+            "sym_Chin_12p86_z0p5_ge9p9e8": clean(s_sym05_1286_99e8),
+            "sym_Chin_13p00_z0p5_ge1e8": clean(s_sym05_1300_1e8),
+            "sym_Chin_13p00_z0p5_ge9p9e8": clean(s_sym05_1300_99e8),
             "sym_Chin_13p12_z0p0_ge1e8": clean(s_sym00_1e8),
             "sym_Chin_13p12_z0p0_ge9p9e8": clean(s_sym00_99e8),
+            "sym_Chin_13p12_z0p0_norm2p7e4": clean(s_sym00_norm27),
+            "base_P18_13p0_z0p0_ge1e8": clean(s_base00_1e8),
+            "base_P18_13p0_z0p0_ge9p9e8": clean(s_base00_99e8),
             "direct_only_P18_ge1e8": clean(s_dir_1e8),
             "He25_exp0p65_P18_ge1e8": clean(s_he25_1e8),
             "He25_exp1p30_P18_ge1e8": clean(s_he25_strong),
@@ -925,46 +1258,56 @@ def main():
             "zero_stripping_f_s_1020": s_nostrip["f_s_1020"],
             "w0_identity_ratio_50": preinfall_tbl[0]["ratio_50_vs_w0"],
             "no_disruption_ratio_50": disrupt_tbl[0]["p50_ratio"],
+            "outer_infall_r1_kernel_identity_max_rel": checks["outer_infall_r1_identity_max_rel"],
         },
         "preinfall_toggle": preinfall_tbl,
+        "outside_rvir_preinfall": outside_rvir_tbl,
         "disruption_toggle": disrupt_tbl,
         "radial_profile": rad_prof,
-        "host_selection_and_significance": {
+        "sample_precision_and_host_selection": {
             "n_trees_used": len(tr_conv_all),
             "c_host_q25": round(float(q25), 2), "c_host_q75": round(float(q75), 2),
             "n50_low_c_mean": round(low_c_mean, 3), "n50_hi_c_mean": round(hi_c_mean, 3),
             "n50_ratio_hi_over_low_c": round(hi_c_mean / max(low_c_mean, 1e-6), 3),
-            "n50_mean_per_host": round(true_mean, 3),
-            "n50_std_per_host": round(float(np.std(n50_arr, ddof=1)), 3),
-            "n50_se_49_hosts": round(se_49, 3),
-            "z_score_2x_in_50kpc_49hosts": round(z_2x, 2),
-            "p_bootstrap_49hosts_le_half_mean": round(p_draw_half_49, 5),
-            "z_score_2p5x_in_vir_49hosts": round(z_vir_2p5, 2),
+            "satgen_49host_precision_50kpc_ge1e8": _precision_stats(n50_arr),
+            "satgen_49host_precision_vir_ge1e8": _precision_stats(nvir_arr),
+            "satgen_49host_precision_50kpc_ge9p9e8": _precision_stats(n50_arr_99),
+            "satgen_49host_precision_vir_ge9p9e8": _precision_stats(nvir_arr_99),
+            "precision_note": (
+                "Reports expected statistical precision of a 49-host ensemble mean under SatGen's "
+                "own host-to-host scatter; does NOT constitute a significance test of the "
+                "Galacticus-Symphony difference under matched definitions."
+            ),
+            "gannon2025_fig5_unmatched_check": gannon2025_fig5_unmatched_welch_check(),
             "k1_mass_scaling_measured": round(float(k1_fit), 3),
-            "k2_redshift_scaling_measured_9p9e8": round(float(k2_fit_99e8), 3),
-            "k2_redshift_scaling_measured_1e8": round(float(k2_fit_1e8), 3),
+            "k2_redshift_scaling_P18_1e8": round(float(k2_fit_p18_1e8), 3),
+            "k2_redshift_scaling_P18_9p9e8": round(float(k2_fit_p18_99e8), 3),
             "gannon2025_table4_k1_k2": {"k1_evolved": 0.37, "k2_evolved": 1.05},
         },
         "convergence_n_trees": conv_ntree,
         "convergence_resolution": conv_res,
         "error_budget": error_budget,
-        "reconciled_estimate": {
-            "symphony_symfind_corrected_range_kpc2": [round(sym_corr_lo, 4), round(sym_corr_hi, 4)],
-            "galacticus_preinfall_corrected_range_kpc2": [round(gal_corr_lo, 4), round(gal_corr_hi, 4)],
-            "overlap_band_kpc2": [round(overlap_lo, 4), round(overlap_hi, 4)],
-            "fs_Sigma_sub_midpoint_kpc2": round(fs_sig_best, 4),
-            "Sigma_sub_implied_using_G25_fs_0p0282_kpc2": round(float(fs_sig_best / 0.0282), 3),
-            "systematic_half_width_dex": round(half_width_dex, 3),
-            "meets_0p1dex_goal": bool(half_width_dex < 0.1),
+        "unreconciled_summary": {
+            "published_galacticus_G25_table2_1020_kpc2": 0.0107,
+            "published_galacticus_G25_table2_scatter_kpc2": 0.00381,
+            "published_symphony_G25_table3_kpc2": [0.005, 0.006],
+            "satgen_baseline_224trees_50kpc_kpc2": round(s_base_all_conv["fs_Sigma_sub_50_e3"] * 1e-3, 6),
+            "satgen_baseline_224trees_1020_kpc2": round(s_base_all_conv["fs_Sigma_sub_1020_e3"] * 1e-3, 6),
+            "satgen_He25_exp0p65_50kpc_kpc2": round(s_he25_1e8["fs_Sigma_sub_50_e3"] * 1e-3, 6),
+            "satgen_weak_alpha0p65_50kpc_kpc2": round(s_weak_1e8["fs_Sigma_sub_50_e3"] * 1e-3, 6),
+            "reconciled_band_derived": False,
+            "meets_0p1dex_goal": False,
             "note": (
-                "Raw SymphonyGroup Rockstar & Symfind catalogs are password-gated (Google Form); "
-                "therefore the systematic floor remains >0.1 dex until Symfind-vs-Rockstar at fixed m_bound "
-                "and idealized-vs-cosmological calibrations are compared directly on matched 10^13 Msun hosts."
+                "No reconciled band, midpoint, or derived Sigma_sub is claimed. Individual effects "
+                "(Symfind/Rockstar, artificial disruption, tidal-stripping calibration including "
+                "He+2025's 1.58-1.83x upward shift, host mass/cosmology, and outside-R_vir pre-infall "
+                "stripping) are non-orthogonal and pull in competing directions, while raw "
+                "SymphonyGroup Rockstar/Symfind catalogs remain password-gated."
             ),
         },
     }
 
-    out_dir = os.path.join(REPO_ROOT, ".tmp", "PC-007012") if args_cli.smoke else SCRIPT_DIR
+    out_dir = os.path.join(TMP_BASE, "smoke_out") if args_cli.smoke else SCRIPT_DIR
     os.makedirs(out_dir, exist_ok=True)
     out_json = os.path.join(out_dir, "satgen_budget_results.json")
     with open(out_json, "w") as f:
@@ -974,6 +1317,7 @@ def main():
         for fname, rows in [
             ("disruption_toggles.csv", disrupt_tbl),
             ("preinfall_comparison.csv", preinfall_tbl),
+            ("outside_rvir_preinfall.csv", outside_rvir_tbl),
             ("radial_profile.csv", rad_prof),
         ]:
             with open(os.path.join(out_dir, fname), "w", newline="") as f:
@@ -983,8 +1327,8 @@ def main():
 
     print(f"DONE in {results['meta']['runtime_s']:.1f}s -> {out_json}", flush=True)
     print("  Base 1e8:", json.dumps(clean(s_base_1e8)), flush=True)
-    print("  Preinfall:", json.dumps(preinfall_tbl), flush=True)
-    print("  Reconciled:", json.dumps(results["reconciled_estimate"]), flush=True)
+    print("  Outside-Rvir (Mech B):", json.dumps(outside_rvir_tbl), flush=True)
+    print("  Cosmology+Mhost:", json.dumps(error_budget[:2]), flush=True)
 
 
 if __name__ == "__main__":
