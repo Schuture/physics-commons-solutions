@@ -127,8 +127,8 @@ def make_fig2_targets_vs_fion(gen_data: Dict[str, Dict[str, np.ndarray]], out_pa
 
 
 def make_fig3_ablation_comparison(results_by_regime: Dict[str, Dict[str, dict]], out_path: Path, core4_by_regime: Dict[str, Dict[str, dict]] | None = None) -> None:
-    order_l = ["PS1D", "PS2D", "PS2Dz", "PDF", "Betti", "MF", "EDTproxy", "BandWST", "PS1D+MF", "PS2D+MNG"]
-    order_r = ["PS1D", "PS2D", "PS2Dz", "Betti", "MF", "EDTproxy", "BandWST", "PS1D+MF", "PS2D+MF", "PS2D+MNG"]
+    order_l = ["PS1D", "PS2D", "PS2Dz", "PS_all", "MF", "BandWST", "PS1D+MF", "PS2D+MF", "PS_all+MF", "PS_all+MNG"]
+    order_r = ["PS1D", "PS2D", "PS2Dz", "PS_all", "MF", "PS1D+MF", "PS2D+MF", "PS_all+MF", "PS1D+MNG", "PS_all+MNG"]
     regimes = [r for r in ["none_1000h", "moderate_1000h", "horizon_1000h", "moderate_100h"] if r in results_by_regime]
     labels_reg = {
         "none_1000h": "No wedge, 1000 h",
@@ -172,10 +172,12 @@ def make_fig4_pred_vs_true(
     mng_metrics: dict,
     title_suffix: str,
     out_path: Path,
+    ps_label: str = "PS_all",
+    ng_label: str = "PS_all+MNG",
 ) -> None:
     cols = [(0, "edt_mean"), (4, "edt_q90"), (6, "log_b0"), (7, "log_b1")]
     fig, axes = plt.subplots(2, 4, figsize=(14.4, 7.0))
-    for r_idx, (lbl, met, col) in enumerate([("PS2D", ps_metrics, "#457b9d"), ("PS2D+MNG", mng_metrics, "#d62728")]):
+    for r_idx, (lbl, met, col) in enumerate([(ps_label, ps_metrics, "#457b9d"), (ng_label, mng_metrics, "#d62728")]):
         mu = met["pred_mean"]
         sg = met["pred_sig68"]
         for c_idx, (ti, tkey) in enumerate(cols):
@@ -198,7 +200,7 @@ def make_fig4_pred_vs_true(
             if c_idx == 0:
                 ax.set_ylabel("Predicted mean $\\pm\\,\\sigma_{68}$")
             ax.grid(alpha=0.2)
-    fig.suptitle(f"Held-out independent lightcones: PS2D vs PS2D+MNG ({title_suffix})", y=1.01)
+    fig.suptitle(f"Held-out independent lightcones: {ps_label} vs {ng_label} ({title_suffix})", y=1.01)
     fig.tight_layout()
     fig.savefig(out_path)
     plt.close(fig)
@@ -210,7 +212,8 @@ def make_fig5_calibration(
     out_path: Path,
     n_test: int = 200,
     target_names: List[str] | None = None,
-    cmp_key: str = "PS1D+MF",
+    ref_key: str = "PS_all",
+    cmp_key: str = "PS_all+MNG",
     title_tag: str = "4D core",
 ) -> None:
     tnames = target_names if target_names is not None else TARGET_NAMES
@@ -218,9 +221,9 @@ def make_fig5_calibration(
     a_ref = np.linspace(0, 1, 50)
     axes[0].plot(a_ref, a_ref, "k--", lw=1.2, label="Ideal")
     for lbl, met, col, ls in [
-        (f"Mod PS2D (C={res_mod['PS2D']['test_raw']['tarp_c']:.3f})", res_mod["PS2D"]["test_raw"], "#457b9d", "-"),
+        (f"Mod {ref_key} (C={res_mod[ref_key]['test_raw']['tarp_c']:.3f})", res_mod[ref_key]["test_raw"], "#457b9d", "-"),
         (f"Mod {cmp_key} (C={res_mod[cmp_key]['test_raw']['tarp_c']:.3f})", res_mod[cmp_key]["test_raw"], "#d62728", "-"),
-        (f"Hor PS2D (C={res_hor['PS2D']['test_raw']['tarp_c']:.3f})", res_hor["PS2D"]["test_raw"], "#457b9d", "--"),
+        (f"Hor {ref_key} (C={res_hor[ref_key]['test_raw']['tarp_c']:.3f})", res_hor[ref_key]["test_raw"], "#457b9d", "--"),
         (f"Hor {cmp_key} (C={res_hor[cmp_key]['test_raw']['tarp_c']:.3f})", res_hor[cmp_key]["test_raw"], "#d62728", "--"),
     ]:
         axes[0].plot(met["tarp_alphas"], met["tarp_ecp"], color=col, ls=ls, lw=1.8, label=lbl)
@@ -231,13 +234,13 @@ def make_fig5_calibration(
     axes[0].grid(alpha=0.25)
 
     tx = np.arange(len(tnames))
-    c68_ps = res_mod["PS2D"]["test_raw"]["coverage"]["0.68"]
+    c68_ps = res_mod[ref_key]["test_raw"]["coverage"]["0.68"]
     c68_ng = res_mod[cmp_key]["test_raw"]["coverage"]["0.68"]
-    c90_ps = res_mod["PS2D"]["test_raw"]["coverage"]["0.90"]
+    c90_ps = res_mod[ref_key]["test_raw"]["coverage"]["0.90"]
     c90_ng = res_mod[cmp_key]["test_raw"]["coverage"]["0.90"]
-    axes[1].plot(tx, c68_ps, "o-", color="#457b9d", label="PS2D 68%")
+    axes[1].plot(tx, c68_ps, "o-", color="#457b9d", label=f"{ref_key} 68%")
     axes[1].plot(tx, c68_ng, "s-", color="#d62728", label=f"{cmp_key} 68%")
-    axes[1].plot(tx, c90_ps, "o--", color="#457b9d", alpha=0.65, label="PS2D 90%")
+    axes[1].plot(tx, c90_ps, "o--", color="#457b9d", alpha=0.65, label=f"{ref_key} 90%")
     axes[1].plot(tx, c90_ng, "s--", color="#d62728", alpha=0.65, label=f"{cmp_key} 90%")
     axes[1].axhline(0.6827, color="k", ls=":", lw=1.0)
     axes[1].axhline(0.90, color="k", ls=":", lw=1.0)
@@ -249,10 +252,10 @@ def make_fig5_calibration(
     axes[1].legend(fontsize=7.5)
     axes[1].grid(alpha=0.25)
 
-    ks_ps = res_mod["PS2D"]["test_raw"]["ks_stats"]
+    ks_ps = res_mod[ref_key]["test_raw"]["ks_stats"]
     ks_ng = res_mod[cmp_key]["test_raw"]["ks_stats"]
     w = 0.36
-    axes[2].bar(tx - w / 2, ks_ps, width=w, color="#457b9d", label="PS2D")
+    axes[2].bar(tx - w / 2, ks_ps, width=w, color="#457b9d", label=ref_key)
     axes[2].bar(tx + w / 2, ks_ng, width=w, color="#d62728", label=cmp_key)
     axes[2].axhline(1.358 / math.sqrt(float(n_test)), color="k", ls="--", lw=1.0, label=rf"$p=0.05$ ($N={n_test}$)")
     axes[2].set_xticks(tx)
@@ -278,8 +281,11 @@ def make_fig6_convergence_and_controls(
     ns = [r["n_train"] for r in conv_train]
     ps_nrmse = [r["PS2D_nrmse"] for r in conv_train]
     ng_nrmse = [r["MNG_nrmse"] for r in conv_train]
-    axes[0].plot(ns, ps_nrmse, "o-", color="#457b9d", lw=1.8, label="PS2D")
-    axes[0].plot(ns, ng_nrmse, "s-", color="#d62728", lw=1.8, label="PS2D+MNG")
+    axes[0].plot(ns, ps_nrmse, "o--", color="#8d99ae", lw=1.5, label="PS2D")
+    if "PS_all_nrmse" in conv_train[0]:
+        pa_nrmse = [r["PS_all_nrmse"] for r in conv_train]
+        axes[0].plot(ns, pa_nrmse, "o-", color="#457b9d", lw=1.8, label="PS_all")
+    axes[0].plot(ns, ng_nrmse, "s-", color="#d62728", lw=1.8, label="PS_all+MNG")
     axes[0].set_xlabel("Training lightcones $N_{\\rm train}$")
     axes[0].set_ylabel("Mean nRMSE on held-out test")
     axes[0].set_title("Training-size convergence (mod. wedge, 1000 h)")
@@ -290,10 +296,12 @@ def make_fig6_convergence_and_controls(
     cats = [c for c in control_summary.keys() if not c.startswith("_")]
     x = np.arange(len(cats))
     w = 0.36
-    v_ps = [control_summary[c]["PS2D"] for c in cats]
-    v_ng = [control_summary[c]["PS2D+MNG"] for c in cats]
-    axes[1].bar(x - w / 2, v_ps, width=w, color="#457b9d", label="PS2D")
-    axes[1].bar(x + w / 2, v_ng, width=w, color="#d62728", label="PS2D+MNG")
+    ps_lbl = control_summary.get("_ps_label", "PS_all")
+    ng_lbl = control_summary.get("_ng_label", "PS_all+MNG")
+    v_ps = [control_summary[c][ps_lbl] for c in cats]
+    v_ng = [control_summary[c][ng_lbl] for c in cats]
+    axes[1].bar(x - w / 2, v_ps, width=w, color="#457b9d", label=ps_lbl)
+    axes[1].bar(x + w / 2, v_ng, width=w, color="#d62728", label=ng_lbl)
     axes[1].set_xticks(x)
     axes[1].set_xticklabels(cats, rotation=28, ha="right", fontsize=8.5)
     axes[1].set_ylabel("Mean nRMSE (lower is better)")
@@ -301,7 +309,7 @@ def make_fig6_convergence_and_controls(
     axes[1].legend()
     axes[1].grid(axis="y", alpha=0.25)
 
-    # Panel 3: Relative RMSE gain (1 - RMSE_MNG/RMSE_PS2D) per target across regimes
+    # Panel 3: Relative RMSE gain (1 - RMSE_MNG/RMSE_PS) per target across regimes
     tx = np.arange(len(TARGET_NAMES))
     reg_gains = control_summary.get("_regime_gains", {})
     cols = {"none_1000h": "#2a9d8f", "moderate_1000h": "#d62728", "horizon_1000h": "#e76f51", "moderate_100h": "#6c757d"}
@@ -310,7 +318,7 @@ def make_fig6_convergence_and_controls(
     axes[2].axhline(0.0, color="k", ls="--", lw=1.0)
     axes[2].set_xticks(tx)
     axes[2].set_xticklabels([t.replace("edt_", "") for t in TARGET_NAMES], rotation=30, ha="right")
-    axes[2].set_ylabel("RMSE reduction vs PS2D [%]")
+    axes[2].set_ylabel(f"RMSE reduction vs {ps_lbl} [%]")
     axes[2].set_title("Per-target gain across wedge & noise regimes")
     axes[2].legend(fontsize=7.6)
     axes[2].grid(alpha=0.25)

@@ -1,34 +1,35 @@
 # Matched Non-Gaussian Summary Statistics for 21-cm Brightness Fluctuations During Reionization (`PC-001770`)
 
-**Verdict proposed:** `partial` (scoped explicitly to semi-numerical excursion-set 3D lightcones at $z_c = 7.5$ in the saturated-heating limit with idealized SKA1-Low-like PSF, Gaussian radiometer thermal noise, and hard cylindrical foreground-wedge masks; full radiative-transfer lightcones, residual foregrounds, and antenna calibration errors remain open).
+**Verdict proposed:** `partial` (scoped explicitly to semi-numerical excursion-set 3D lightcones at $z_c = 7.5$ in the saturated-heating limit with idealized SKA1-Low-like PSF, Gaussian radiometer thermal noise, and hard cylindrical foreground-wedge masks; full radiative-transfer lightcones, residual foregrounds, antenna calibration errors, and improving $\ln(1+b_0)$ or 4D joint NLL over `PS1D` under a foreground wedge remain open).
 
 ---
 
 ## Executive Summary
 
-We construct and validate a **wedge-matched, dimensionality-matched non-Gaussian summary and simulation-based inference (SBI) pipeline** that jointly recovers the exact ionized-region distance-to-neutral-boundary size distribution (3D Euclidean distance transform, EDT) and exact 3D cubical-homology connectivity ($\beta_0, \beta_1$) on the binary mask $M(\mathbf{r}) = \mathbf{1}[x_{\rm HII}(\mathbf{r}) > 1/2]$ from SKA1-Low-like redshifted 21-cm lightcone observations at $z_c = 7.5$.
+We construct and validate a **wedge-matched, nonlinear simulation-based inference (SBI) pipeline** that jointly recovers the exact ionized-region distance-to-neutral-boundary size distribution (3D Euclidean distance transform, EDT) and exact 3D cubical-homology connectivity ($\beta_0, \beta_1$) on the binary mask $M(\mathbf{r}) = \mathbf{1}[x_{\rm HII}(\mathbf{r}) > 1/2]$ from SKA1-Low-like redshifted 21-cm lightcone observations at $z_c = 7.5$.
 
-Every summary statistic—both the 2-point baselines (`PS1D`, `PS2D`, and lightcone-split `PS2Dz`) and every non-Gaussian descriptor (`PDF`, `Betti`, `MF`, `EDTproxy`, `BandWST`, and combined `PS1D+MF`, `PS2D+MF`, `PS1D+MNG`, `PS2D+MNG`)—operates strictly on the **identical** channel-mean-subtracted, PSF-smoothed, noisy, hard-masked Fourier cube $T_{\rm obs}(\mathbf{k}) = W(\mathbf{k})\,[B_{\rm psf}(\mathbf{k})\,T_b(\mathbf{k}) + n(\mathbf{k})]$. Injecting $10^6\,\mathrm{mK}$ bright foregrounds inside the masked region $W(\mathbf{k}) = 0$ leaves **all 8 summary families invariant to exact `0.0e+00`** across all 4 observing regimes.
+Every summary statistic—both the 2-point baselines (`PS1D`, `PS2D`, lightcone-split `PS2Dz`, and their union **`PS_all = PS1D+PS2D+PS2Dz`**) and every non-Gaussian descriptor (`PDF`, `Betti`, `MF`, `EDTproxy`, `BandWST`, and combined `PS1D+MF`, `PS2D+MF`, `PS_all+MF`, `PS1D+MNG`, `PS2D+MNG`, **`PS_all+MNG`**)—operates strictly on the **identical** channel-mean-subtracted, PSF-smoothed, noisy, hard-masked Fourier cube $T_{\rm obs}(\mathbf{k}) = W(\mathbf{k})\,[B_{\rm psf}(\mathbf{k})\,T_b(\mathbf{k}) + n(\mathbf{k})]$. Injecting $10^6\,\mathrm{mK}$ bright foregrounds inside the masked region $W(\mathbf{k}) = 0$ leaves **all 8 summary families invariant to exact `0.0e+00`** across all 4 observing regimes.
 
-To prevent parameter-count and overfitting asymmetries on $N_{\rm train} = 560$ independent lightcones, every summary family is compressed via **strictly leak-free 5-fold out-of-fold `RidgeCV`** into the exact target dimension ($d_z = 8$ for 8D targets; $d_z = 4$ for non-collinear 4D core targets), then fed to a **residual-anchored compact full-covariance Mixture Density Network ensemble** (`ResidualFullCovMDN`, $K=4$ Cholesky components, $E=3$ for 8D / $E=5$ for 4D core), cross-checked against a closed-form Gaussian residual likelihood, an uncompressed `PS1D_raw`/`PS2D_raw` check, and a `ConditionalRealNVP` normalizing flow.
+**Matched nonlinear inference (revised after review):** Because the 21-cm power spectrum $P_{21}(k)$ is non-monotonic in the global ionized fraction $f_{\rm ion}$ (rising during early reionization, peaking near mid-EoR, and falling at late EoR), linear compression (`RidgeCV`) severely handicaps power-spectrum baselines relative to sign-sensitive real-space summaries such as Minkowski functionals. We therefore apply the **exact same nonlinear inference procedure to every summary family**: strictly train-only ($N_{\rm train}=560$) **exact analytic Leave-One-Out (LOO) Matérn-3/2 Kernel Ridge Regression** (`oof_krr_compress`, 2 shared scalar hyperparameters $(\ell, \alpha)$ selected by train LOO MSE on standardized targets, preserving cross-target geometry) mapping every summary into target dimension $d_z = d_y$, paired with a **residual-anchored compact full-covariance Mixture Density Network ensemble** (`ResidualFullCovMDN`, $K=4$ Cholesky components, early-stopped on $N_{\rm val}=120$). All key findings are cross-checked against **standalone Matérn-3/2 Gaussian Process regression** (on both `train=560` and `train+val=680`), **log-warped positive-size 4D posteriors** (exact physical Jacobian), **3D strictly continuous targets**, closed-form Gaussian residuals, and **`ConditionalRealNVP`** normalizing flows.
 
 **Main findings on strictly held-out independent lightcones ($N_{\rm test} = 200$, disjoint IC seeds and parameters):**
 
-1. **Consistent, statistically significant error reductions across all 4 observing regimes (8D targets):**
-   - `none_1000h` (43.5% surviving modes, no wedge, 1000 h): mean nRMSE drops `0.381` (`PS2D`) / `0.315` (`PS2Dz`) $\to$ **`0.152`** (`PS1D+MNG`, **$-60\%$ vs `PS2D`**, $R^2: 0.846 \to 0.975$, $\Delta\mathrm{NLL} = -1.544\;[-1.939, -1.167]$).
-   - `moderate_1000h` (primary; $m=0.70, b=0.03\,\mathrm{cMpc}^{-1}$, 27.1% surviving modes, 1000 h): mean nRMSE drops `0.408` (`PS2D`) / `0.409` (`PS2Dz`) $\to$ **`0.291`** (`PS1D+MF`, **$-29\%$**, $R^2: 0.821 \to 0.908$) and **`0.300`** (`PS2D+MNG`, **$-26\%$**, $R^2 = 0.903$, $\Delta\mathrm{nMSE} = -0.0818\;[-0.1278, -0.0437]$, $p<0 = 1.0000$). Improvements hold on **every single target (8/8)**, including fixed-$\bar{x}_{\rm HII}$ mid-EoR ($f_{\rm ion} \in [0.30, 0.70]$, $N=79$: `0.562` $\to$ `0.464`).
-   - `horizon_1000h` (full horizon wedge $m=3.31, b=0.05\,\mathrm{cMpc}^{-1}$, only **2.0%** surviving modes, 1000 h): mean nRMSE drops `0.641` (`PS2D`) / `0.561` (`PS2Dz`) $\to$ **`0.460`** (`PS1D+MNG`, **$-28\%$ vs `PS2D`**, $R^2: 0.575 \to 0.781$) and **`0.463`** (`PS2D+MNG`, $\Delta\mathrm{nMSE} = -0.2047\;[-0.3235, -0.1115]$).
-   - `moderate_100h` (shallower 100 h noise): thermal noise Gaussianizes the field, narrowing the gap to `0.618` (`PS2D`) $\to$ **`0.559`** (`PS1D+MNG`, $-9.5\%$) and **`0.574`** (`PS1D+MF`, $-7.1\%$).
-2. **Non-collinear 4D core targets $(\mu_d, q_{90}, \ln(1+b_0), \ln(1+b_1))$ resolve the 8D near-singular eigenvalue penalty and confirm simultaneous gains in proper log-score (`NLL`), `nCRPS`, `FoM`, and calibration:**
-   - In 8D, collinear quantile triplets $(q_{75}, q_{90}, q_{95})$ create a near-singular residual covariance eigenvalue (`0.00077` for `PS1D` vs `0.00140` for `PS2D+MNG`), artificially penalizing independent Ridge estimation noise in joint 8D $\ln|\Sigma|$.
-   - On the 4 non-collinear core targets, **`PS1D+MF`** (compact, 52 raw features) simultaneously beats `PS1D`, `PS2D`, and `PS2Dz` on **all** metrics in `none_1000h` ($\Delta\mathrm{NLL} = -1.069\;[-1.317, -0.805]$ vs `PS2D`, $\mathrm{nCRPS}: 0.158 \to 0.096$, $\log_{10}\mathrm{FoM}: 3.42 \to 4.03$) and `moderate_1000h` ($\Delta\mathrm{NLL} = -0.338\;[-0.533, -0.148]$ vs `PS2D`, $-0.310\;[-0.522, -0.100]$ vs `PS2Dz`, $\mathrm{nCRPS}: 0.178 \to 0.148$, $\mathrm{nRMSE}: 0.369 \to 0.291$, `TARP` $\mathcal{C} = 0.0057$, all 4 SBC KS $p \in [0.188, 0.960]$, whereas `PS2D` fails KS on $\mu_d$ [$p=0.000$] and $q_{90}$ [$p=0.001$]).
-   - In `horizon_1000h` (2.0% modes surviving), `PS1D+MF` beats `PS2Dz` in joint 4D NLL ($\Delta\mathrm{NLL} = -0.206\;[-0.392, -0.019]$, $p<0 = 0.984$) and cuts `nRMSE` `0.587 → 0.447` and `nCRPS` `0.281 → 0.222` (`TARP` $\mathcal{C} = 0.0011$), though `PS2D` retains a lower raw 4D NLL (`1.71` vs `1.89`, $\Delta = +0.177\;[+0.017, +0.335]$) despite substantially larger point errors and lower `FoM` (`2.67` vs `2.75`). In `moderate_100h`, the NLL difference is statistically insignificant ($\Delta = -0.075\;[-0.256, +0.105]$).
-3. **Phase-randomized Gaussian surrogate null control proves the gain is genuinely non-Gaussian:**
-   - Re-training from scratch on phase-randomized surrogates with **identical** 3D $|T_{\rm obs}(\mathbf{k})|$, PSF, noise, and $W(\mathbf{k})$ completely erases the `PS1D+MF` advantage on 4D core targets (`SUR4 PS1D`: `nRMSE = 0.390, NLL = 0.95, nCRPS = 0.183` vs `SUR4 PS1D+MF`: `nRMSE = 0.389, NLL = 1.19, nCRPS = 0.188`), and evaluating the real-trained `moderate_1000h` models on surrogates degrades `MF` (`0.332 → 0.663`), `PS1D+MF` (`0.291 → 0.610`), and `PS2D+MNG` (`0.300 → 0.636`) while leaving `PS1D` (`0.442`) and `PS2D` (`0.408`) unchanged.
-4. **Compact Minkowski functionals (`PS1D+MF`) dominate both in-distribution and under model shift (`OOD B1/B2`), and results hold for resolution-converged smoothed masks ($R_s = 3.0\,\mathrm{cMpc}$):**
-   - On unseen inhomogeneous-recombination lightcones (**Gen B1**, $N=150$, `moderate_1000h`), `MF` (`0.793`) and `PS1D+MF` (`0.911`) / `PS2D+MNG` (`0.900`) outperform `PS2D` (`1.133`), though all models are under-covered (`cov68 = 0.38–0.51`).
-   - On extreme disjoint-topology halo spheres (**Gen B2**, $\ln(1+b_1) \in [0.88, 4.22]$ vs Gen A $[4.39, 6.57]$), all models break down—highlighting that high-dimensional `PS2D+MNG` extrapolates far worse (`7.647`) than compact `MF` (`1.859`) or `PS1D+MF` (`2.486`).
-   - Raw excursion-set cell-scale $\beta_0, \beta_1$ diverge as $\Delta x \to 0$ (quantified from $N=32^3$ to $128^3$), while Gaussian-smoothed masks ($R_s = 3.0\,\mathrm{cMpc}$) converge toward the continuum limit; repeating the full SBI test on $R_s = 3.0\,\mathrm{cMpc}$ targets reproduces the same gain (`moderate_1000h`: `PS2D = 0.407` $\to$ `PS1D+MNG = 0.312`; `horizon_1000h`: `0.622 → 0.440`).
+1. **Consistent error reductions over matched nonlinear power-spectrum baselines (`PS_all = PS1D+PS2D+PS2Dz`) across all four regimes (8D targets):**
+   - `none_1000h` (43.5% surviving modes, no wedge, 1000 h): mean 8D nRMSE drops `0.209` (`PS_all`) $\to$ **`0.125`** (`PS2D+MNG`) / **`0.129`** (`PS_all+MNG`, $R^2: 0.953 \to 0.982$, mid-EoR `0.348 -> 0.198`). Standalone GP (`train=560`): `0.203 -> 0.127`.
+   - `moderate_1000h` (primary; $m=0.70, b=0.03\,\mathrm{cMpc}^{-1}$, 27.1% surviving modes, 1000 h): mean 8D nRMSE drops `0.330` (`PS_all`, `PS2D` `0.363`, `PS1D` `0.362`, `PS2Dz` `0.338`) $\to$ **`0.269`** (`PS_all+MNG`, **$-18.5\%$**, $R^2: 0.885 \to 0.924$, mid-EoR `0.429 -> 0.390`; compact `PS1D+MF` `0.283`, `PS2D+MF` `0.280`). Standalone GP: `train=560` `0.334 -> 0.267`, `train+val=680` `0.320 -> 0.259`.
+   - `horizon_1000h` ($m=3.3083, b=0.05\,\mathrm{cMpc}^{-1}$, 2.0% surviving modes, 1000 h): mean 8D nRMSE drops `0.526` (`PS_all`) $\to$ **`0.456`** (`PS_all+MNG`, **$-13.3\%$**, $R^2: 0.716 \to 0.788$, mid-EoR `0.842 -> 0.788`). Standalone GP (`train=560`): `0.531 -> 0.457`.
+   - `moderate_100h` (shallower 100 h noise): thermal noise Gaussianizes the field, narrowing the margin to `0.542` (`PS_all`) $\to$ **`0.507`** (`PS_all+MF`, **$-6.5\%$**; `PS_all+MNG` `0.519`). Standalone GP (`train=560`): `0.564 -> 0.515`.
+2. **Primary-regime (`moderate_1000h`) per-target breakdown on 4D core targets $(\mu_d, q_{90}, \ln(1+b_0), \ln(1+b_1))$ — strong EDT size gains, modest $\ln(1+b_1)$ gain, parity on $\ln(1+b_0)$:**
+   - **EDT sizes:** `edt_mean` drops `0.349` (`PS_all`) $\to$ **`0.263`** (`PS_all+MNG`, $\Delta\mathrm{nRMSE} = -0.086\;[-0.128, -0.042]$, $p<0 = 1.000$); `edt_q90` drops `0.358` $\to$ **`0.294`** ($\Delta = -0.064\;[-0.106, -0.021]$, $p<0 = 1.000$).
+   - **Tunnel connectivity $\ln(1+b_1)$:** drops modestly and significantly from `0.447` (`PS_all`; `PS2D` `0.468`, `PS1D` `0.472`) $\to$ **`0.389`** (`PS_all+MNG`, $\Delta = -0.058\;[-0.096, -0.018]$, $-13\%$, $p<0 = 1.000$; GP `train560`: `0.454 -> 0.383`, `trainval680`: `0.430 -> 0.370`).
+   - **Component density $\ln(1+b_0)$:** shows **no statistically significant gain** over matched nonlinear power spectra (`PS1D` `0.199`, `PS2D` `0.212`, `PS_all` `0.212` vs `PS_all+MNG` `0.197`, $\Delta = -0.015\;[-0.032, +0.002]$ vs `PS_all`; GP `train560`: `PS2D` `0.208`, `PS_all` `0.210`, `PS_all+MNG` `0.199`), because $b_0$ is tightly governed by global ionized fraction and small-scale bubble number density already constrained by nonlinear $P(k)$.
+3. **Joint negative log-likelihood (`NLL`) compared against both `PS_all` and the best-NLL power-spectrum summary (`PS1D`), with paired bootstrap 95% CIs:**
+   - In `none_1000h`, 4D joint NLL improves sharply against **both** `PS_all` (`-1.548 [-1.798, -1.288]` for `PS1D+MF`; `-1.188 [-1.418, -0.957]` for `PS_all+MNG`) **and** best-NLL `PS1D` (`-0.932 [-1.202, -0.668]` for `PS1D+MF`; `-0.571 [-0.873, -0.267]` for `PS_all+MNG`).
+   - In `moderate_1000h` (4D core), `PS_all+MNG` significantly beats `PS_all` in joint NLL (`0.70 -> 0.50`, $\Delta\mathrm{NLL} = -0.203\;[-0.390, -0.019]$; log-warped positive sizes: `0.59 -> 0.09`, $\Delta = -0.501\;[-0.659, -0.337]$) and cuts 4D `nCRPS` (`0.156 -> 0.133`, $\Delta = -0.0232\;[-0.0343, -0.0118]$; TARP $\mathcal{C} = 0.0032$), **but does not significantly beat `PS1D`** (`0.49` vs `0.50`, $\Delta = +0.011\;[-0.189, +0.222]$; log-warped `0.15` vs `0.09`, $\Delta = -0.057\;[-0.262, +0.139]$).
+   - **Root cause diagnosed:** In the 4D target vector, `edt_q90` is strongly collinear with `edt_mean` ($\rho = 0.992$, min correlation eigenvalue `0.0054`) **and** discrete-quantized onto the $\Delta x = 3.0\,\mathrm{cMpc}$ lattice (**53.5%** of test values sit on just 5 exact grid-distance atoms `3.00, 4.24, 5.20, 6.00, 6.71 cMpc`, including 22.0% at `4.2426 cMpc`), rewarding sharp low-dimensional `PS1D` density in early, nearly Gaussian EoR ($f_{\rm ion} < 0.35$). On **strictly continuous 3D targets** $(\mu_d, \ln(1+b_0), \ln(1+b_1))$ in `moderate_1000h`, `PS_all+MNG` lowers joint NLL significantly against **both** `PS_all` (`-0.14 -> -0.53`, $\Delta = -0.389\;[-0.559, -0.215]$) **and** `PS1D` (`-0.32 -> -0.53`, $\Delta = -0.216\;[-0.385, -0.044]$).
+   - In `horizon_1000h`, `PS_all+MNG` lowers 4D NLL vs `PS_all` (`2.05 -> 1.85`, $\Delta = -0.197\;[-0.354, -0.031]$) and `nCRPS` (`0.246 -> 0.218`, $\Delta = -0.0278\;[-0.0462, -0.0106]$), while `PS1D` remains comparable in 4D NLL (`1.77`, $\Delta = +0.085\;[-0.079, +0.243]$; log-warped `PS1D+MF` beats `PS1D` at `1.45` vs `1.60`, $\Delta = -0.150\;[-0.289, -0.005]$). In `moderate_100h`, `PS_all+MF` improves 4D NLL over `PS_all` (`2.67 -> 2.39`, $\Delta = -0.287\;[-0.409, -0.166]$; log-warped `2.02 -> 1.88`, $\Delta = -0.139\;[-0.269, -0.011]$).
+4. **Phase-randomized Gaussian surrogate null control confirms the remaining gain is genuinely non-Gaussian:**
+   - Re-training from scratch on phase-randomized surrogates with identical 3D $|T_{\rm obs}(\mathbf{k})|$, PSF, noise, and $W(\mathbf{k})$ completely eliminates the 4D gain (`SUR4 PS_all`: `nRMSE = 0.369, NLL = +0.99, nCRPS = 0.169` vs `SUR4 PS_all+MNG`: `nRMSE = 0.364, NLL = +1.20, nCRPS = 0.169`, $\Delta\mathrm{nRMSE} = -0.005\;[-0.030, +0.019]$, $\Delta\mathrm{NLL} = +0.210\;[+0.039, +0.376]$; `SUR4 PS1D`: `0.369, +0.48` vs `SUR4 PS1D+MF`: `0.377, +1.02`).
 
 ---
 
@@ -66,32 +67,26 @@ All 17 cited papers in [search_log.json](file://data/search_log.json) were opene
 
 For a 3D lightcone slab of comoving side $L = 192\,\mathrm{cMpc}$ on an $N^3 = 64^3$ grid ($\Delta x = 3.0\,\mathrm{cMpc}$, volume $V = 7.078 \times 10^6\,\mathrm{cMpc}^3$), define the binary ionized mask $M(\mathbf{r}) = \mathbf{1}[x_{\rm HII}(\mathbf{r}) > 1/2]$.
 
-- **Euclidean distance-to-neutral-boundary distribution (EDT):** For every cell with $M(\mathbf{r}) = 1$, $d(\mathbf{r}) = \min_{\mathbf{r}': M(\mathbf{r}')=0} \|\mathbf{r} - \mathbf{r}'\|_2$ (cMpc, interior to the observed volume, computed via `scipy.ndimage.distance_transform_edt`). Because >25% of ionized voxels in patchy low-$f_{\rm ion}$ boxes sit on the 1-voxel boundary where $d = \Delta x = 3.00\,\mathrm{cMpc}$ exactly (confirmed in pilot draws: `edt_q25` had median `3.00` and std `0.54`), we represent the continuous size distribution with 6 non-degenerate functionals: mean $\mu_d$, std $\sigma_d$, interior survival fraction $P(d > 4.5\,\mathrm{cMpc} \mid M=1)$, and upper quantiles $q_{75}, q_{90}, q_{95}$.
-- **Exact 3D cubical homology ($\beta_0, \beta_1$):** Viewing $M$ as a **closed cubical complex** $K(M) \subset \mathbb{R}^3$ (non-periodic survey volume; each occupied voxel includes its faces, edges, and vertices):
-  - $\beta_0(M)$ = number of 26-connected components of $M$;
-  - $\beta_2(M)$ = number of bounded cavities via Alexander duality in $S^3$ (= 6-connected components of $\sim M$ padded by a 1-voxel exterior layer, minus 1);
-  - $\chi(M) = N_0 - N_1 + N_2 - N_3$ (exact cell counts);
-  - $\beta_1(M) = \beta_0(M) + \beta_2(M) - \chi(M)$ (exact Euler–Poincaré theorem in $\mathbb{R}^3$, $\beta_{k \ge 3} = 0$).
-  - Intensive Betti densities per $(100\,\mathrm{cMpc})^3$: $b_k = \beta_k / [V / (100\,\mathrm{cMpc})^3]$, transformed via $\ln(1 + b_k)$.
+- **Euclidean distance-to-neutral-boundary distribution (EDT):** For every cell with $M(\mathbf{r}) = 1$, $d(\mathbf{r}) = \min_{\mathbf{r}': M(\mathbf{r}')=0} \|\mathbf{r} - \mathbf{r}'\|_2$ (cMpc, interior to the observed volume, computed via `scipy.ndimage.distance_transform_edt`). We represent the size distribution with 6 functionals: mean $\mu_d$, std $\sigma_d$, interior survival fraction $P(d > 4.5\,\mathrm{cMpc} \mid M=1)$, and upper quantiles $q_{75}, q_{90}, q_{95}$. Note that on a discrete lattice ($\Delta x = 3.0\,\mathrm{cMpc}$), sample quantiles such as $q_{90}$ take discrete Euclidean lattice values $\Delta x \sqrt{a^2+b^2+c^2}$ at small bubble sizes (in our $N_{\rm test}=200$ split, **53.5%** of $q_{90}$ values fall on the 5 exact atoms `3.00, 4.24, 5.20, 6.00, 6.71 cMpc`, including `22.0%` at `4.2426 cMpc`), which affects continuous joint log-density scoring as analyzed in Sec. 4.2.
+- **Exact 3D cubical homology ($\beta_0, \beta_1$):** Viewing $M$ as a **closed cubical complex** $K(M) \subset \mathbb{R}^3$ (non-periodic survey volume): $\beta_0(M)$ is the 26-connected component count, $\beta_2(M)$ is the cavity count via Alexander duality (6-connected complement padded by 1 exterior layer, minus 1), $\chi(M) = N_0 - N_1 + N_2 - N_3$, and $\beta_1(M) = \beta_0(M) + \beta_2(M) - \chi(M)$. Intensive Betti densities per $(100\,\mathrm{cMpc})^3$: $b_k = \beta_k / [V / (100\,\mathrm{cMpc})^3]$, transformed via $\ln(1 + b_k)$.
 
-**Exact verification vs `gudhi.CubicalComplex` (`gudhi==3.13.0`):** `exact_cubical_betti_3d` matches `gudhi` to **0 integer error** on all 9 test cases in [verification_checks.json](file://data/verification_checks.json): solid cube `(1,0,0)`, hollow shell `(1,0,1)`, single torus `(1,1,0)`, figure-eight `(1,2,0)`, 4 random Bernoulli $18^3$ cubes ($p \in \{0.15, 0.35, 0.50, 0.70\}$), and a $64^3$ EoR lightcone `(359, 3400, 107, chi=-2934)`.
+**Exact verification vs `gudhi.CubicalComplex` (`gudhi==3.13.0`):** `exact_cubical_betti_3d` matches `gudhi` to **0 integer error** on all 9 test cases in [verification_checks.json](file://data/verification_checks.json), including a $64^3$ EoR lightcone `(359, 3400, 107, chi=-2934)`.
 
-The **8D primary target vector** is $(\mu_d, \sigma_d, P(d>4.5\,\mathrm{cMpc}), q_{75}, q_{90}, q_{95}, \ln(1+b_0), \ln(1+b_1))$. The **4D non-collinear core target vector** is $(\mu_d, q_{90}, \ln(1+b_0), \ln(1+b_1))$.
+- **8D primary target vector:** $(\mu_d, \sigma_d, P(d>4.5\,\mathrm{cMpc}), q_{75}, q_{90}, q_{95}, \ln(1+b_0), \ln(1+b_1))$.
+- **4D core target vector:** $(\mu_d, q_{90}, \ln(1+b_0), \ln(1+b_1))$ ($\rho(\mu_d, q_{90}) = 0.9921$, min correlation eigenvalue `0.0054`).
+- **3D strictly continuous target vector:** $(\mu_d, \ln(1+b_0), \ln(1+b_1))$ (free of discrete $q_{90}$ lattice atoms).
 
 ### 2.2 Semi-numerical 3D EoR lightcone generators ([cosmology_eor.py](file://code/cosmology_eor.py))
 
-Flat $\Lambda$CDM cosmology ($\Omega_m = 0.315, \Omega_b = 0.049, h = 0.674, \sigma_8 = 0.811, n_s = 0.965$) with Eisenstein & Hu (1998) no-wiggle transfer function (normalized to $\sigma(8\,h^{-1}\,\mathrm{cMpc}) = 0.8110$) and exact linear growth integral. At $z_c = 7.5$: $D_c = 8976.99\,\mathrm{cMpc}$, $H = 939.10\,\mathrm{km\,s^{-1}\,Mpc^{-1}}$, $D(7.5) = 0.14924$, $f(7.5) = 0.99806$, $T_0 = 24.67\,\mathrm{mK}$, $\nu_0 = 167.11\,\mathrm{MHz}$, $\lambda_0 = 1.794\,\mathrm{m}$, horizon wedge slope $m_{\rm hor} = D_c H(z_c)/[c(1+z_c)] = 3.3083$, lightcone slab $z \in [7.212, 7.804]$.
+Flat $\Lambda$CDM cosmology ($\Omega_m = 0.315, \Omega_b = 0.049, h = 0.674, \sigma_8 = 0.811, n_s = 0.965$) with Eisenstein & Hu (1998) no-wiggle transfer function and exact linear growth integral. At $z_c = 7.5$: $D_c = 8976.99\,\mathrm{cMpc}$, $H = 939.10\,\mathrm{km\,s^{-1}\,Mpc^{-1}}$, $D(7.5) = 0.14924$, $f(7.5) = 0.99806$, $T_0 = 24.67\,\mathrm{mK}$, $\nu_0 = 167.11\,\mathrm{MHz}$, $\lambda_0 = 1.794\,\mathrm{m}$, horizon wedge slope $m_{\rm hor} = 3.3083$, lightcone slab $z \in [7.212, 7.804]$.
 
-- **Generator A (primary; train $N=560$, val $N=120$, test $N=200$, disjoint seeds):** Zel'dovich CIC-displaced Eulerian density $(1+\delta_m)$ + linear LOS velocity gradient RSD (capped $|\partial_r v_\parallel / H| \le 0.5$) + Press–Schechter excursion-set ionization ($\zeta f_{\rm coll}(\mathbf{x}; R, z, M_{\rm min}) \ge 1$, top-hat window bank up to $R_{\rm mfp}$, sub-grid partial ionization at $R_{\rm cell} = 0.62\,\Delta x$) interpolated linearly across $n_{\rm nodes} = 3$ redshift nodes spanning $[z_{\min}, z_{\max}]$. Saturated-heating limit: $\delta T_b = T_0(z)(1-x_{\rm HII})(1+\delta_m)(1 + H^{-1}\partial_r v_\parallel)^{-1}$. Broad independent prior: $\zeta \in [14, 120]$ (log-uniform), $T_{\rm vir} \in [6\times 10^3, 1.5\times 10^5]\,\mathrm{K}$ (log-uniform), $R_{\rm mfp} \in [8, 50]\,\mathrm{cMpc}$ (uniform), restricted to patchy EoR $0.10 \le f_{\rm ion} \le 0.90$ (acceptance rates: 0.482 train, 0.583 val, 0.526 test).
-- **Generator B1 (OOD, $N=150$, never seen in training):** Adds inhomogeneous density-dependent recombination barrier $1 + c_{\rm rec}(1+\delta_m)^{\gamma_{\rm rec}}$ ($c_{\rm rec} \in [0.6, 1.4], \gamma_{\rm rec} \in [1.0, 1.5]$), yielding more porous filamentary neutral islands ($\ln(1+b_1) \in [4.70, 6.89]$ vs Gen A $[4.39, 6.57]$).
-- **Generator B2 (OOD, $N=150$, never seen in training):** Non-excursion-set lognormally biased Poisson overlapping spheres ($\zeta_{\rm eff} \in [200, 4000]$, radius power-law slope $\alpha_r \in [1.3, 2.5]$, $R_{\max} \in [16, 46]\,\mathrm{cMpc}$, bias $b \in [1.6, 3.2]$), creating smooth disconnected topology ($\ln(1+b_1) \in [0.88, 4.22]$, nearly disjoint from Gen A; Fig. 2).
+- **Generator A (primary; train $N=560$, val $N=120$, test $N=200$, disjoint seeds):** Zel'dovich CIC-displaced density + linear LOS velocity-gradient RSD + Press–Schechter excursion-set ionization interpolated across $n_{\rm nodes} = 3$ redshift nodes in the saturated-heating limit ($T_S \gg T_{\rm CMB}$). Broad prior: $\zeta \in [14, 120]$ (log-uniform), $T_{\rm vir} \in [6\times 10^3, 1.5\times 10^5]\,\mathrm{K}$ (log-uniform), $R_{\rm mfp} \in [8, 50]\,\mathrm{cMpc}$ (uniform), restricted to patchy EoR $0.10 \le f_{\rm ion} \le 0.90$.
+- **Generator B1 (OOD, $N=150$, never seen in training):** Inhomogeneous density-dependent recombination barrier $1 + c_{\rm rec}(1+\delta_m)^{\gamma_{\rm rec}}$ ($c_{\rm rec} \in [0.6, 1.4], \gamma_{\rm rec} \in [1.0, 1.5]$).
+- **Generator B2 (OOD, $N=150$, never seen in training):** Non-excursion-set lognormally biased Poisson overlapping spheres ($\ln(1+b_1) \in [0.88, 4.22]$, disjoint from Gen A $[4.39, 6.57]$).
 
 ### 2.3 Matched interferometer response, thermal noise & foreground mask ([instrument_summaries.py](file://code/instrument_summaries.py))
 
-All summaries see the identical cube $T_{\rm obs}(\mathbf{k}) = W(\mathbf{k})\,[B_{\rm psf}(\mathbf{k})\,(T_b(\mathbf{k}) + n(\mathbf{k}))]$ after per-channel mean subtraction ($k_\perp = 0$ removed):
-- **Core array & PSF:** $B_{\min} = 35\,\mathrm{m}$, $B_{\max} = 2000\,\mathrm{m}$, $N_{\rm core} = 224$ stations, $A_{\rm eff} = 600\,\mathrm{m}^2$, $T_{\rm sky} = 60(\nu_0/300\,\mathrm{MHz})^{-2.55}\,\mathrm{K}$, $T_{\rm sys} = 40\,\mathrm{K} + 1.1\,T_{\rm sky}$, $\Delta\nu = 0.185\,\mathrm{MHz}$, Gaussian angular PSF ($B_{\rm psf} = 1600\,\mathrm{m} \implies \sigma_\perp = 5.215\,\mathrm{cMpc}$) and spectral filter ($\sigma_\parallel = 1.352\,\mathrm{cMpc}$).
-- **Radiometer noise power $P_N(k_\perp)$:** Standard dual-polarization formula $P_N(u) = D_c^2 y_{\rm Hz} \Omega_p^2 T_{\rm sys}^2 / [2 t_{\rm int} n_{\rm full}(u)]$ with core radial profile (75% Gaussian $\sigma_b = 400\,\mathrm{m}$ + 25% skirt $r_s = 900\,\mathrm{m}$, $\int n_{\rm full}\,d^2u = N_{\rm core}(N_{\rm core}-1)$). Core unsmoothed voxel noise RMS matches Cerardi et al. (2026) (`55.6 mK` at 1000 h, `175.8 mK` at 100 h vs their `~70 mK` / `~230 mK` at $z=7.2$).
-- **Hard EoR-window mask:** $W(\mathbf{k}) = \mathbf{1}[k_{\perp,\min} < k_\perp \le k_{\perp,\max} \;\land\; |k_\parallel| > m k_\perp + b]$.
+All summaries operate on the identical cube $T_{\rm obs}(\mathbf{k}) = W(\mathbf{k})\,[B_{\rm psf}(\mathbf{k})\,(T_b(\mathbf{k}) + n(\mathbf{k}))]$ after per-channel mean subtraction ($k_\perp = 0$ removed), with SKA1-Low-like core array ($B_{\min} = 35\,\mathrm{m}$, $B_{\max} = 2000\,\mathrm{m}$, $N_{\rm core} = 224$, $A_{\rm eff} = 600\,\mathrm{m}^2$, $\sigma_\perp = 5.215\,\mathrm{cMpc}$, $\sigma_\parallel = 1.352\,\mathrm{cMpc}$, 75%/25% core+skirt baseline density) and hard EoR-window mask $W(\mathbf{k}) = \mathbf{1}[k_{\perp,\min} < k_\perp \le k_{\perp,\max} \;\land\; |k_\parallel| > m k_\perp + b]$.
 
 | Regime | $m$ | $b$ [cMpc$^{-1}$] | Surviving modes | Core noise [mK] | Beam-win noise [mK] | Sample Wiener SNR | Max wedge-leak diff |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -100,26 +95,28 @@ All summaries see the identical cube $T_{\rm obs}(\mathbf{k}) = W(\mathbf{k})\,[
 | `horizon_1000h` | 3.3083 | 0.05 | 2.05% | 55.60 | 0.99 | 1.86 | **`0.0e+00`** |
 | `moderate_100h` | 0.70 | 0.03 | 27.12% | 175.83 | 6.89 | 1.43 | **`0.0e+00`** |
 
-For real-space non-Gaussian summaries, a **data-independent** instrument-Wiener filter $W_{\rm snr}(\mathbf{k}) = \frac{P_{\rm fid}(k) B^2}{P_{\rm fid}(k) B^2 + P_N(k_\perp) B^2}\,W(\mathbf{k})$ (with fixed $P_{\rm fid} = 2\times 10^4 (k/0.1)^{-2}\,\mathrm{mK}^2\,\mathrm{cMpc}^3$) downweights high-$k_\perp$ thermal-noise-dominated modes without using any target or masked-wedge information; amplitude thresholds scale with the data-independent amplitude scale `wiener_amp_scale_mK`.
-
 **Summary families tested (exact dims in `moderate_1000h`):**
-- **2-point baselines:** `PS1D` (13: 12 log-$k$ bins in $W(\mathbf{k})=1$ + total var), `PS2D` (30: $6\times 6$ cylindrical bins inside $W(\mathbf{k})=1$ + total var; 37 `none`, 25 `horizon`), `PS2Dz` (43: 3 LOS sub-slab 2D power spectra capturing lightcone evolution; 49 `none`, 31 `horizon`).
-- **Non-Gaussian summaries:** `PDF` (40: global + 3-slab $\ln(1+\sigma)$, skewness, kurtosis, 7 quantiles), `Betti` (39: exact $\ln(1+b_{0,1,2})$ at 5 standardized thresholds $\times$ 2 scales + 3 amplitude thresholds), `MF` (39: volume fraction $V_0$, gradient surface density $V_1$, Euler density $\chi/V$ across the same thresholds + transverse/LOS gradient anisotropy moments), `EDTproxy` (44: exact 3D EDT moments/quantiles + $\beta_{0,1}$ on 4 cold-spot proxy masks + transverse 2D slice EDT), `BandWST` (45: 6 anisotropic wavelet bandpass filters placed at quantiles of $W(\mathbf{k})$, 1st-order $S_1/\sigma/\text{skew}/\text{kurt}$ + 21 2nd-order $S_2$).
-- **Combinations:** `PS1D+MF` (52), `PS2D+MF` (69/64), `PS1D+MNG` (220), `MNG_only` (207), `PS2D+MNG` (237/232/244).
+- **2-point baselines:** `PS1D` (13), `PS2D` (30; 37 `none`, 25 `horizon`), `PS2Dz` (43; 49 `none`, 31 `horizon`), and combined **`PS_all = PS1D+PS2D+PS2Dz`** (86; 99 `none`, 69 `horizon`).
+- **Non-Gaussian summaries (on fixed data-independent instrument-Wiener-filtered EoR-window cube):** `PDF` (40), `Betti` (39), `MF` (39), `EDTproxy` (44), `BandWST` (45).
+- **Combined PS + NG:** `PS1D+MF` (52), `PS2D+MF` (69), `PS_all+MF` (125), `PS1D+MNG` (220), `MNG_only` (207), `PS2D+MNG` (237), **`PS_all+MNG`** (293; 306 `none`, 276 `horizon`).
 
 ![Lightcone slice, exact 3D EDT, observed Wiener maps, and cylindrical foreground wedge](figures/fig1_lightcone_and_wedge.png)
 ![Target diversity across Generators A, B1, and B2](figures/fig2_targets_vs_fion.png)
 
 ---
 
-## 3. Inference Pipeline & Calibration Methodology
+## 3. Matched Nonlinear Inference Pipeline & Calibration Methodology
 
-An initial high-dimensional direct-MDN test (`d=12..48`, `hidden=128, K=6`, ~110k parameters on $N_{\rm train}=560$) revealed pure parameter-count overfitting (`moderate_1000h` NLL degraded monotonically with dimension: `PS1D` `d=12` `-2.71` vs `PS2D` `d=29` `-1.26` vs `PS2D+MNG` `d=48` `-1.42`).
+The original submission used a **linear** `RidgeCV` Stage A compressor, which created an asymmetric bottleneck against power-spectrum baselines because $P_{21}(k)$ turns over non-monotonically with $f_{\rm ion}$ while real-space Minkowski functionals change sign between early and late reionization. Our revised pipeline ([train_sbi_clean.py](file://code/train_sbi_clean.py), [run_core4_and_summary.py](file://code/run_core4_and_summary.py)) applies the **exact same nonlinear two-stage inference** to every summary family:
 
-Our final leak-free pipeline ([train_sbi_clean.py](file://code/train_sbi_clean.py), [run_core4_and_summary.py](file://code/run_core4_and_summary.py)) matches `2511.11568`'s compress-then-NPE paradigm with zero dimensional asymmetry:
-1. **Stage A (Out-of-fold `RidgeCV` compressor):** Strictly inside `train` ($N=560$), 5-fold CV `RidgeCV` ($\alpha \in [10^{-1}, 10^5]$) maps every summary family $X$ to the exact target dimension $d_z = d_y$ (`8` for 8D; `4` for 4D core) in standardized target space. Validation ($N=120$), test ($N=200$), surrogate, and OOD splits are transformed strictly with the full-train-only fitted scaler and `RidgeCV`.
-2. **Stage B (`ResidualFullCovMDN` ensemble):** Compact residual-MLP Cholesky Gaussian mixture ($K=4$, `hidden=48` for 8D / `40` for 4D, `dropout=0.22/0.20`, `weight_decay=8e-3/5e-3`, early stopping on `val` NLL, $E=3$ for 8D / $E=5$ for 4D core) models $p(\mathbf{y}_{\rm std} - \mathbf{z} \mid \mathbf{z})$. Cross-checked against a homoscedastic multivariate Gaussian baseline, uncompressed `PS1D_raw`/`PS2D_raw`, and `ConditionalRealNVP` normalizing flows ($E=3$, 4 coupling layers).
-3. **Evaluation (untouched test split, $N=200$):** Mean nRMSE ($\overline{\mathrm{RMSE}/\sigma_y}$), $R^2$, joint physical NLL (strictly proper log-score), normalized CRPS (`nCRPS`), generalized $\log_{10}\mathrm{FoM}$ (median $-\frac{1}{2}\log_{10}\det\mathrm{Cov}[\mathbf{y}/\sigma_y]$), marginal coverage (68.3%, 90%), SBC PIT KS $p$-values, TARP (Lemos et al. 2023) multivariate expected coverage $\varepsilon(\alpha)$ and MSE $\mathcal{C} = \frac{1}{K}\sum_k [(\hat{p}_k - p_k)/p_k]^2$ (Cerardi et al. 2026 Sec. 4.1), and paired bootstrap 95% CIs (2,000 resamples).
+1. **Stage A (Strictly train-only exact analytic LOO Matérn-3/2 Kernel Ridge compressor):** Inside `train` ($N=560$), we fit multi-output Matérn-3/2 Kernel Ridge Regression with **2 shared scalar hyperparameters** $(\ell, \alpha)$ across targets, chosen by minimizing exact analytic Leave-One-Out MSE via eigendecomposition (Rasmussen & Williams Eq. 5.12: $\mathbf{r}_{\rm LOO} = (K^{-1}Y)/\mathrm{diag}(K^{-1})$). Using a shared kernel preserves cross-target geometry without adding per-target tuning degrees of freedom, and exact LOO ($N-1=559$ vs $N=560$) avoids fold-size residual shift. Validation ($N=120$), test ($N=200$), surrogate, and OOD splits are transformed strictly with the full-train-only preprocessor and kernel weights.
+2. **Stage B (`ResidualFullCovMDN` ensemble):** Compact residual-anchored Cholesky mixture density network ($K=4$, $E=3$ for 8D / $E=5$ for 4D core, early-stopped on `val` NLL) modeling $p(\mathbf{y}_{\rm std} - \mathbf{z} \mid \mathbf{z})$.
+3. **Independent cross-checks (all strictly matched across summaries):**
+   - Standalone **Matérn-3/2 Gaussian Process regression** (`GaussianProcessRegressor`) on both `train=560` and `train+val=680`.
+   - **Log-warped positive-size 4D posteriors** (`ln(edt_mean), ln(edt_q90), ln(1+b0), ln(1+b1)`) transformed back to physical units via the exact Jacobian $\ln\mu_d + \ln q_{90}$ (curing early-to-late EoR heteroscedasticity).
+   - **3D strictly continuous targets** $(\mu_d, \ln(1+b_0), \ln(1+b_1))$ free of discrete $q_{90}$ lattice atoms.
+   - Closed-form multivariate Gaussian residual likelihood and `ConditionalRealNVP` normalizing flows ($E=3$).
+4. **Evaluation (untouched test split, $N=200$):** Mean and per-target nRMSE, $R^2$, joint physical NLL, normalized CRPS (`nCRPS`), generalized $\log_{10}\mathrm{FoM}$, marginal coverage (68.3%, 90%), SBC PIT KS $p$-values, TARP multivariate expected coverage MSE $\mathcal{C}$, and paired bootstrap 95% CIs (2,000 resamples) against **both** `PS_all` and the best-NLL power spectrum (`PS1D`).
 
 ---
 
@@ -127,84 +124,97 @@ Our final leak-free pipeline ([train_sbi_clean.py](file://code/train_sbi_clean.p
 
 ### 4.1 8D full target vector across all 4 regimes ([sbi_results.json](file://data/sbi_results.json), [ablation_table.csv](file://data/ablation_table.csv))
 
-| Regime | Summary | `d_in` $\to 8$ | Mean nRMSE | Mean $R^2$ | 8D NLL (Gauss) | `TARP` $\mathcal{C}$ | Mid-EoR nRMSE |
-|---|---|---:|---:|---:|---:|---:|---:|
-| `none_1000h` | `PS1D` (`_raw`) | 13 | 0.408 (0.566) | 0.813 | -1.26 (+2.68) | 0.018 | 0.600 |
-| `none_1000h` | `PS2D` (`_raw`) | 37 | 0.381 (0.499) | 0.846 | -0.53 (+2.86) | 0.026 | 0.571 |
-| `none_1000h` | `PS2Dz` | 49 | 0.315 | 0.887 | -0.30 (+2.65) | 0.010 | 0.538 |
-| `none_1000h` | `MF` | 39 | 0.205 | 0.955 | -2.11 (+0.27) | 0.034 | 0.298 |
-| `none_1000h` | `PS1D+MF` | 52 | 0.187 | 0.963 | **-2.32** (-0.26) | 0.042 | 0.274 |
-| `none_1000h` | **`PS1D+MNG`** | 220 | **0.152** | **0.975** | -2.07 (-0.69) | 0.059 | **0.243** |
-| `none_1000h` | `PS2D+MNG` | 244 | 0.153 | 0.975 | -2.07 (-0.31) | 0.073 | 0.249 |
-| `moderate_1000h` | `PS1D` (`_raw`) | 13 | 0.442 (0.639) | 0.791 | -0.92 (+3.31) | 0.019 | 0.554 |
-| `moderate_1000h` | `PS2D` (`_raw`) | 30 | 0.408 (0.559) | 0.821 | -0.27 (+3.23) | 0.004 | 0.562 |
-| `moderate_1000h` | `PS2Dz` | 43 | 0.409 | 0.821 | -0.15 (+3.32) | 0.008 | 0.527 |
-| `moderate_1000h` | `PDF` | 40 | 0.608 | 0.616 | +1.09 (+4.28) | 0.006 | 0.806 |
-| `moderate_1000h` | `Betti` | 39 | 0.565 | 0.654 | +1.65 (+4.95) | 0.011 | 0.919 |
-| `moderate_1000h` | `MF` | 39 | 0.332 | 0.883 | +0.14 (+3.08) | 0.048 | 0.512 |
-| `moderate_1000h` | `EDTproxy` | 44 | 0.428 | 0.799 | +0.36 (+3.92) | 0.015 | 0.677 |
-| `moderate_1000h` | `BandWST` | 45 | 0.497 | 0.748 | +0.44 (+4.29) | 0.024 | 0.723 |
-| `moderate_1000h` | `PS2D+Betti` | 69 | 0.386 | 0.839 | -0.13 (+3.12) | 0.026 | 0.610 |
-| `moderate_1000h` | `PS2D+BandWST` | 75 | 0.376 | 0.850 | -0.10 (+3.27) | 0.025 | 0.575 |
-| `moderate_1000h` | `PS2D+EDTproxy` | 74 | 0.332 | 0.880 | -0.33 (+2.93) | 0.035 | 0.477 |
-| `moderate_1000h` | `PS2D+MF` | 69 | 0.294 | 0.905 | -0.08 (+2.49) | 0.067 | **0.446** |
-| `moderate_1000h` | **`PS1D+MF`** | 52 | **0.291** | **0.908** | -0.17 (+2.44) | 0.055 | 0.464 |
-| `moderate_1000h` | `PS2D+MNG` | 237 | 0.300 | 0.903 | +0.15 (+3.14) | 0.030 | 0.464 |
-| `horizon_1000h` | `PS1D` (`_raw`) | 13 | 0.640 (0.723) | 0.574 | +0.43 (+4.50) | 0.003 | 0.967 |
-| `horizon_1000h` | `PS2D` (`_raw`) | 25 | 0.641 (0.726) | 0.575 | +0.87 (+4.67) | 0.002 | 0.928 |
-| `horizon_1000h` | `PS2Dz` | 31 | 0.561 | 0.676 | +0.85 (+4.64) | 0.024 | 0.869 |
-| `horizon_1000h` | `BandWST` | 45 | 0.547 | 0.693 | +0.78 (+4.82) | 0.001 | 0.910 |
-| `horizon_1000h` | `MF` | 39 | 0.582 | 0.657 | +1.69 (+4.91) | 0.005 | 0.936 |
-| `horizon_1000h` | `PS1D+MF` | 52 | 0.470 | 0.773 | +0.83 (+4.33) | 0.006 | 0.750 |
-| `horizon_1000h` | **`PS1D+MNG`** | 220 | **0.460** | **0.781** | +1.52 (+6.05) | 0.003 | **0.733** |
-| `horizon_1000h` | `PS2D+MNG` | 232 | 0.463 | 0.780 | +3.31 (+7.63) | 0.002 | 0.757 |
-| `moderate_100h` | `PS1D` (`_raw`) | 13 | 0.610 (0.685) | 0.612 | +1.20 (+4.68) | 0.011 | 0.855 |
-| `moderate_100h` | `PS2D` (`_raw`) | 30 | 0.618 (0.750) | 0.606 | +1.83 (+4.75) | 0.010 | 0.871 |
-| `moderate_100h` | `PS2Dz` | 43 | 0.602 | 0.626 | +1.80 (+5.05) | 0.016 | 0.848 |
-| `moderate_100h` | `PS1D+MF` | 52 | 0.574 | 0.654 | +1.66 (+4.81) | 0.027 | **0.785** |
-| `moderate_100h` | **`PS1D+MNG`** | 220 | **0.559** | **0.670** | +1.39 (+4.57) | 0.015 | 0.879 |
+| Regime | Summary | `d_in` $\to 8$ | Mean nRMSE | Mean $R^2$ | nCRPS | 8D NLL (Gauss) | `TARP` $\mathcal{C}$ | Mid-EoR nRMSE | $\ln(1+b_0)$ | $\ln(1+b_1)$ |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `none_1000h` | `PS1D` | 13 | 0.256 | 0.931 | 0.109 | -3.15 (+0.62) | 0.004 | 0.353 | 0.180 | 0.375 |
+| `none_1000h` | `PS2D` | 37 | 0.259 | 0.930 | 0.119 | -1.71 (+1.05) | 0.003 | 0.407 | 0.193 | 0.359 |
+| `none_1000h` | `PS2Dz` | 49 | 0.243 | 0.935 | 0.120 | -0.85 (+1.53) | 0.004 | 0.386 | 0.215 | 0.449 |
+| `none_1000h` | **`PS_all`** | 99 | **0.209** | **0.953** | **0.101** | -1.67 (+0.67) | 0.012 | **0.348** | **0.172** | **0.357** |
+| `none_1000h` | `MF` | 39 | 0.142 | 0.978 | 0.067 | -4.10 (-1.95) | 0.021 | 0.207 | 0.142 | 0.229 |
+| `none_1000h` | `PS1D+MF` | 52 | 0.146 | 0.977 | 0.067 | **-4.36** (-2.12) | 0.014 | 0.213 | **0.127** | **0.188** |
+| `none_1000h` | **`PS2D+MNG`** | 244 | **0.125** | **0.983** | **0.061** | -3.89 (-2.01) | 0.029 | 0.205 | 0.137 | 0.198 |
+| `none_1000h` | `PS_all+MNG` | 306 | 0.129 | 0.982 | 0.064 | -3.45 (-1.91) | 0.021 | **0.198** | 0.133 | 0.206 |
+| `moderate_1000h` | `PS1D` | 13 | 0.362 | 0.861 | 0.154 | -2.21 (+1.88) | 0.024 | 0.435 | **0.199** | 0.467 |
+| `moderate_1000h` | `PS2D` | 30 | 0.363 | 0.861 | 0.163 | -1.32 (+2.07) | 0.016 | 0.499 | 0.209 | 0.467 |
+| `moderate_1000h` | `PS2Dz` | 43 | 0.338 | 0.880 | 0.153 | -0.73 (+2.35) | 0.004 | 0.437 | 0.241 | 0.462 |
+| `moderate_1000h` | **`PS_all`** | 86 | **0.330** | **0.885** | **0.149** | -1.14 (+1.99) | 0.011 | **0.429** | 0.209 | **0.443** |
+| `moderate_1000h` | `MF` | 39 | 0.299 | 0.904 | 0.144 | -0.55 (+2.05) | 0.016 | 0.485 | 0.287 | 0.502 |
+| `moderate_1000h` | `EDTproxy` | 44 | 0.382 | 0.840 | 0.179 | -0.47 (+3.13) | 0.015 | 0.653 | 0.363 | 0.680 |
+| `moderate_1000h` | `BandWST` | 45 | 0.443 | 0.798 | 0.212 | +0.20 (+3.44) | 0.023 | 0.762 | 0.304 | 0.552 |
+| `moderate_1000h` | `PS1D+MF` | 52 | 0.283 | 0.915 | 0.129 | -1.22 (+1.41) | 0.022 | 0.429 | **0.196** | 0.397 |
+| `moderate_1000h` | `PS2D+MF` | 69 | 0.280 | 0.917 | 0.132 | -0.82 (+1.47) | 0.027 | 0.458 | 0.199 | 0.397 |
+| `moderate_1000h` | `PS_all+MF` | 125 | 0.285 | 0.914 | 0.132 | -0.80 (+1.65) | 0.010 | 0.411 | 0.200 | 0.403 |
+| `moderate_1000h` | `PS2D+MNG` | 237 | 0.274 | 0.921 | 0.124 | -1.40 (+1.30) | 0.006 | 0.421 | **0.196** | 0.393 |
+| `moderate_1000h` | **`PS_all+MNG`** | 293 | **0.269** | **0.924** | **0.123** | -1.16 (+1.27) | **0.003** | **0.390** | 0.198 | **0.380** |
+| `horizon_1000h` | `PS1D` | 13 | 0.609 | 0.611 | 0.285 | +0.25 (+3.82) | 0.012 | 0.960 | **0.296** | 0.647 |
+| `horizon_1000h` | `PS2D` | 25 | 0.596 | 0.630 | 0.280 | +0.46 (+3.99) | 0.010 | 0.946 | 0.315 | 0.637 |
+| `horizon_1000h` | `PS2Dz` | 31 | 0.541 | 0.699 | 0.259 | +0.73 (+4.00) | 0.018 | 0.861 | 0.329 | 0.606 |
+| `horizon_1000h` | **`PS_all`** | 69 | **0.526** | **0.716** | **0.253** | +0.94 (+4.02) | 0.029 | **0.842** | 0.332 | **0.615** |
+| `horizon_1000h` | `PS1D+MF` | 52 | 0.490 | 0.754 | 0.241 | +1.09 (+3.87) | 0.006 | 0.813 | 0.322 | 0.603 |
+| `horizon_1000h` | `PS_all+MF` | 108 | 0.472 | 0.773 | 0.233 | +1.30 (+4.11) | 0.018 | 0.800 | 0.354 | 0.605 |
+| `horizon_1000h` | **`PS_all+MNG`** | 276 | **0.456** | **0.788** | **0.225** | +0.86 (+3.85) | 0.024 | **0.788** | 0.331 | **0.580** |
+| `moderate_100h` | `PS1D` | 13 | 0.569 | 0.661 | 0.276 | +1.29 (+4.50) | 0.011 | 0.879 | 0.586 | 0.883 |
+| `moderate_100h` | `PS2D` | 30 | 0.618 | 0.606 | 0.312 | +2.11 (+4.74) | 0.020 | 0.893 | 0.603 | 0.904 |
+| `moderate_100h` | `PS2Dz` | 43 | 0.590 | 0.640 | 0.291 | +2.01 (+4.78) | 0.008 | 0.834 | 0.613 | 0.862 |
+| `moderate_100h` | **`PS_all`** | 86 | **0.542** | **0.694** | **0.268** | +1.79 (+4.60) | 0.009 | **0.773** | **0.570** | **0.824** |
+| `moderate_100h` | `PS1D+MF` | 52 | 0.527 | 0.708 | 0.254 | **+1.18** (+4.29) | 0.027 | 0.863 | 0.495 | 0.840 |
+| `moderate_100h` | **`PS_all+MF`** | 125 | **0.507** | **0.730** | **0.247** | +1.49 (+4.36) | 0.020 | **0.763** | 0.511 | **0.806** |
+| `moderate_100h` | `PS_all+MNG` | 293 | 0.519 | 0.716 | 0.254 | +1.65 (+4.36) | 0.006 | 0.854 | **0.493** | 0.827 |
 
-*Per-target RMSE and 68.3% coverage (`moderate_1000h`, 8D targets; `test_std = [3.943, 3.649, 0.265, 6.234, 9.413, 11.318, 1.278, 0.511]`):*
-- `PS2D`: $\mu_d = 1.656$ (`0.78`), $\sigma_d = 1.491$ (`0.75`), $P(>4.5) = 0.074$ (`0.74`), $q_{75} = 2.572$ (`0.79`), $q_{90} = 3.928$ (`0.75`), $q_{95} = 4.730$ (`0.74`), $\ln(1+b_0) = 0.331$ (`0.73`), $\ln(1+b_1) = 0.331$ (`0.71`).
-- `PS1D+MF`: $\mu_d = 1.016$ (`0.83`), $\sigma_d = 1.034$ (`0.79`), $P(>4.5) = 0.057$ (`0.77`), $q_{75} = 1.627$ (`0.82`), $q_{90} = 2.597$ (`0.81`), $q_{95} = 3.219$ (`0.79`), $\ln(1+b_0) = 0.314$ (`0.68`), $\ln(1+b_1) = 0.259$ (`0.69`).
-- `PS2D+MNG`: $\mu_d = 1.081$ (`0.87`), $\sigma_d = 1.114$ (`0.81`), $P(>4.5) = 0.054$ (`0.77`), $q_{75} = 1.782$ (`0.81`), $q_{90} = 2.775$ (`0.81`), $q_{95} = 3.478$ (`0.81`), $\ln(1+b_0) = 0.302$ (`0.70`), $\ln(1+b_1) = 0.253$ (`0.71`).
+**Standalone Gaussian Process regression cross-check (Matérn-3/2 + WhiteKernel, 8D mean nRMSE):**
 
-*Why 8D joint NLL favors `PS1D` over `PS2D+MNG` in `moderate_1000h`/`horizon_1000h`:* In the 8D residual covariance eigenspectrum, `PS1D` exhibits a smallest eigenvalue of `0.00078` (`0.00077` in `horizon`) vs `0.00133` (`0.00140`) for `PS2D+MNG`, because the collinear triplet $(q_{75}, q_{90}, q_{95})$ lies on a nearly deterministic manifold that independent per-target Ridge regressions perturb slightly. Removing this redundancy yields the 4D core test below.
+| Split | Regime | `PS2D` (`b0`, `b1`) | `PS_all` (`b0`, `b1`) | `PS_all+MF` | `PS_all+MNG` (`b0`, `b1`) |
+|---|---|---:|---:|---:|---:|
+| `train=560` | `none_1000h` | 0.253 (0.191, 0.363) | 0.203 (0.171, 0.357) | 0.150 | **0.127** (0.128, 0.203) |
+| `train=560` | `moderate_1000h` | 0.358 (0.208, 0.468) | 0.334 (0.210, 0.454) | 0.293 | **0.267** (0.199, 0.383) |
+| `train=560` | `horizon_1000h` | 0.588 (0.315, 0.640) | 0.531 (0.313, 0.611) | 0.487 | **0.457** (0.318, 0.582) |
+| `train=560` | `moderate_100h` | 0.633 (0.612, 0.942) | 0.564 (0.569, 0.838) | **0.515** | 0.528 (0.487, 0.839) |
+| `train+val=680` | `none_1000h` | 0.254 (0.192, 0.350) | 0.207 (0.175, 0.350) | 0.150 | **0.128** (0.124, 0.195) |
+| `train+val=680` | `moderate_1000h` | 0.343 (0.202, 0.454) | 0.320 (0.206, 0.430) | 0.288 | **0.259** (0.196, 0.370) |
+| `train+val=680` | `horizon_1000h` | 0.586 (0.312, 0.639) | 0.517 (0.307, 0.600) | 0.466 | **0.451** (0.312, 0.566) |
+| `train+val=680` | `moderate_100h` | 0.629 (0.614, 0.933) | 0.560 (0.567, 0.837) | **0.520** | 0.527 (0.490, 0.843) |
 
-### 4.2 Non-collinear 4D core targets $(\mu_d, q_{90}, \ln(1+b_0), \ln(1+b_1))$ ([sbi_core4.json](file://data/sbi_core4.json))
+Both `train=560` and `train+val=680` standalone GP runs closely match our nonlinear LOO-KRR + MDN pipeline across all four regimes, confirming that the power-spectrum baselines are not underfit and that the remaining non-Gaussian gains (strong on EDT sizes, modest on $\ln(1+b_1)$ in `moderate_1000h`, null on $\ln(1+b_0)$ under the wedge) are architecture-invariant.
 
-| Regime | Summary | nRMSE | $R^2$ | 4D NLL | nCRPS | $\log_{10}\mathrm{FoM}$ | `TARP` $\mathcal{C}$ | Paired $\Delta\mathrm{NLL}$ vs `PS2D` [95% CI] |
-|---|---|---:|---:|---:|---:|---:|---:|---|
-| `none_1000h` | `PS1D` | 0.327 | 0.881 | 0.615 | 0.155 | 3.65 | 0.013 | — |
-| `none_1000h` | `PS2D` | 0.319 | 0.890 | 0.938 | 0.158 | 3.42 | 0.004 | ref |
-| `none_1000h` | `PS2Dz` | 0.299 | 0.897 | 0.940 | 0.153 | 3.42 | 0.001 | — |
-| `none_1000h` | **`PS1D+MF`** | 0.193 | 0.961 | -0.132 | 0.096 | **4.03** | 0.004 | **`-1.069 [-1.317, -0.805]`** ($p<0=1.000$) |
-| `none_1000h` | `PS2D+MF` | 0.194 | 0.961 | -0.158 | 0.096 | 3.99 | 0.003 | **`-1.096 [-1.349, -0.846]`** ($p<0=1.000$) |
-| `none_1000h` | `PS1D+MNG` | **0.167** | **0.970** | **-0.22** | **0.087** | 3.88 | 0.022 | — |
-| `none_1000h` | `PS2D+MNG` | 0.172 | 0.968 | -0.105 | 0.090 | 3.83 | 0.013 | **`-1.043 [-1.295, -0.797]`** ($p<0=1.000$) |
-| `moderate_1000h` | `PS1D` | 0.390 | 0.836 | 0.919 | 0.182 | 3.31 | 0.002 | — |
-| `moderate_1000h` | `PS2D` | 0.369 | 0.853 | 1.191 | 0.178 | 3.24 | 0.004 | ref |
-| `moderate_1000h` | `PS2Dz` | 0.377 | 0.848 | 1.163 | 0.178 | 3.33 | 0.002 | — |
-| `moderate_1000h` | **`PS1D+MF`** | **0.291** | **0.906** | **0.853** | 0.148 | **3.36** | 0.006 | **`-0.338 [-0.533, -0.148]`** ($p<0=1.000$) |
-| `moderate_1000h` | `PS2D+MF` | 0.292 | 0.905 | 0.882 | **0.146** | 3.31 | 0.005 | **`-0.309 [-0.489, -0.128]`** ($p<0=1.000$) |
-| `moderate_1000h` | `PS2D+MNG` | 0.321 | 0.888 | 1.058 | 0.158 | 3.22 | 0.001 | `-0.133 [-0.343, +0.075]` ($p<0=0.895$) |
-| `horizon_1000h` | `PS1D` | 0.595 | 0.619 | 1.992 | 0.284 | 2.50 | 0.002 | — |
-| `horizon_1000h` | `PS2D` | 0.587 | 0.630 | **1.711** | 0.281 | 2.67 | 0.004 | ref |
-| `horizon_1000h` | `PS2Dz` | 0.532 | 0.703 | 2.093 | 0.258 | 2.54 | 0.004 | — |
-| `horizon_1000h` | `PS1D+MF` | 0.447 | 0.791 | 1.888 | 0.222 | **2.75** | 0.001 | `+0.177 [+0.017, +0.335]` (vs `PS2Dz`: **`-0.206 [-0.392, -0.019]`**) |
-| `horizon_1000h` | `PS2D+MF` | 0.446 | 0.791 | 1.894 | 0.223 | 2.75 | 0.002 | `+0.183 [+0.012, +0.351]` |
-| `horizon_1000h` | `PS2D+MNG` | **0.435** | **0.802** | 2.013 | **0.222** | 2.64 | 0.004 | `+0.302 [+0.123, +0.485]` |
-| `moderate_100h` | `PS1D` | 0.634 | 0.570 | 2.61 | 0.317 | 2.18 | 0.001 | — |
-| `moderate_100h` | `PS2D` | 0.642 | 0.567 | 2.65 | 0.321 | 2.14 | 0.006 | ref |
-| `moderate_100h` | `PS1D+MF` | 0.608 | 0.604 | **2.58** | 0.305 | 2.08 | 0.006 | `-0.075 [-0.256, +0.105]` ($p<0=0.808$) |
-| `moderate_100h` | `PS2D+MF` | **0.601** | **0.612** | 2.73 | **0.304** | 2.16 | 0.006 | `+0.082 [-0.098, +0.264]` |
+### 4.2 4D core $(\mu_d, q_{90}, \ln(1+b_0), \ln(1+b_1))$ & 3D continuous $(\mu_d, \ln(1+b_0), \ln(1+b_1))$ joint NLL and calibration ([sbi_core4.json](file://data/sbi_core4.json))
 
-*Marginal calibration (`moderate_1000h`, 4D core):* `PS1D+MF` achieves `cov68 = [0.79, 0.745, 0.70, 0.685]`, `cov90 = [0.975, 0.96, 0.91, 0.90]`, and SBC PIT KS $p$-values `[0.188, 0.200, 0.728, 0.960]` (all pass $p>0.05$; slightly conservative on $\mu_d, q_{90}$), whereas `PS2D` gives `cov68 = [0.785, 0.76, 0.70, 0.67]` with KS $p = [0.000, 0.001, 0.876, 0.146]$ (systematic mean/boundary miscalibration on $\mu_d, q_{90}$).
+| Regime | Summary | 4D nRMSE | 4D NLL (LW NLL) | 4D nCRPS | FoM | `TARP` $\mathcal{C}$ | Paired $\Delta\mathrm{NLL}$ vs `PS_all` [95% CI] | Paired $\Delta\mathrm{NLL}$ vs best-NLL PS [95% CI] |
+|---|---|---:|---:|---:|---:|---:|---|---|
+| `none_1000h` | `PS1D` | 0.271 | -0.24 (-0.66) | 0.119 | 3.69 | 0.003 | — | ref (`PS1D`) |
+| `none_1000h` | `PS2D` | 0.268 | +0.46 (+0.25) | 0.124 | 3.91 | 0.004 | — | — |
+| `none_1000h` | `PS_all` | 0.225 | +0.38 (-0.04) | 0.112 | 3.66 | 0.010 | ref | — |
+| `none_1000h` | **`PS1D+MF`** | 0.150 | **-1.17** (**-1.49**) | **0.072** | 3.95 | 0.024 | **`-1.548 [-1.798, -1.288]`** | **`-0.932 [-1.202, -0.668]`** |
+| `none_1000h` | **`PS_all+MNG`** | **0.143** | -0.81 (-1.41) | 0.073 | **4.01** | 0.029 | **`-1.188 [-1.418, -0.957]`** | **`-0.571 [-0.873, -0.267]`** |
+| `moderate_1000h` | `PS1D` | 0.369 | **+0.49** (+0.15) | 0.162 | 3.27 | 0.012 | — | ref (`PS1D`) |
+| `moderate_1000h` | `PS2D` | 0.365 | +0.72 (+0.75) | 0.163 | 3.54 | 0.002 | — | — |
+| `moderate_1000h` | `PS2Dz` | 0.352 | +0.97 (+0.57) | 0.162 | 3.34 | 0.001 | — | — |
+| `moderate_1000h` | `PS_all` | 0.342 | +0.70 (+0.59) | 0.156 | 3.60 | 0.003 | ref | — |
+| `moderate_1000h` | `PS1D+MF` | 0.294 | +0.50 (+0.29) | 0.136 | **3.70** | 0.001 | `-0.205 [-0.433, +0.009]` | `+0.009 [-0.189, +0.206]` |
+| `moderate_1000h` | `PS2D+MF` | 0.293 | +0.66 (+0.29) | 0.139 | 3.59 | 0.001 | `-0.038 [-0.260, +0.168]` | `+0.176 [-0.021, +0.378]` |
+| `moderate_1000h` | `PS_all+MF` | 0.303 | +0.62 (+0.27) | 0.140 | 3.57 | 0.005 | `-0.080 [-0.209, +0.051]` | `+0.134 [-0.070, +0.348]` |
+| `moderate_1000h` | **`PS_all+MNG`** | **0.286** | +0.50 (**+0.09**) | **0.133** | 3.63 | 0.003 | **`-0.203 [-0.390, -0.019]`** (LW: **`-0.501 [-0.659, -0.337]`**) | `+0.011 [-0.189, +0.222]` (LW: `-0.057 [-0.262, +0.139]`) |
+| `horizon_1000h` | `PS1D` | 0.586 | **+1.77** (+1.60) | 0.276 | 2.56 | 0.003 | — | ref (`PS1D`) |
+| `horizon_1000h` | `PS2D` | 0.564 | +1.99 (+1.73) | 0.269 | 2.67 | 0.003 | — | — |
+| `horizon_1000h` | `PS_all` | 0.502 | +2.05 (+1.61) | 0.246 | 2.71 | 0.003 | ref | — |
+| `horizon_1000h` | `PS1D+MF` | 0.470 | +1.81 (**+1.45**) | 0.228 | 2.67 | 0.002 | **`-0.236 [-0.441, -0.042]`** | `+0.046 [-0.125, +0.208]` (LW: **`-0.150 [-0.289, -0.005]`**) |
+| `horizon_1000h` | **`PS_all+MNG`** | **0.442** | +1.85 (+1.59) | **0.218** | 2.68 | 0.008 | **`-0.197 [-0.354, -0.031]`** | `+0.085 [-0.079, +0.243]` |
+| `moderate_100h` | `PS1D` | 0.623 | +2.74 (+2.11) | 0.315 | 2.09 | 0.005 | — | — |
+| `moderate_100h` | `PS_all` | 0.585 | +2.67 (+2.02) | 0.293 | 2.20 | 0.003 | ref | ref (`PS_all`) |
+| `moderate_100h` | **`PS_all+MF`** | **0.554** | **+2.39** (**+1.88**) | **0.276** | 2.39 | 0.006 | **`-0.287 [-0.409, -0.166]`** (LW: **`-0.139 [-0.269, -0.011]`**) | **`-0.287 [-0.409, -0.166]`** |
+| `moderate_100h` | `PS_all+MNG` | 0.560 | +2.55 (+2.03) | 0.278 | **2.43** | 0.001 | `-0.123 [-0.290, +0.041]` | `-0.123 [-0.290, +0.041]` |
 
-*1D global $f_{\rm ion}$ bridge to Cerardi et al. (2026):* `moderate_1000h`: `PS2D` RMSE `0.0497` (`sig68 = 0.0566, cov68 = 0.765, NLL = -1.565`) $\to$ `PS2D+MNG` **`0.0438`** (`sig68 = 0.0490, cov68 = 0.745, NLL = -1.708`, $-12\%$ error). `horizon_1000h`: `PS2D` `0.0884` (`NLL = -1.123`) $\to$ `PS2D+MNG` **`0.0814`** (`NLL = -1.179`, $-8\%$).
+**Primary-regime (`moderate_1000h`) per-target 4D core nRMSE with paired bootstrap 95% CIs (`PS_all+MNG` vs `PS_all`):**
+- $\mu_d$: `0.349` (`PS_all`) $\to$ **`0.263`** (`PS_all+MNG`), $\Delta = -0.086\;[-0.128, -0.042]$ ($p<0 = 1.000$)
+- $q_{90}$: `0.358` (`PS_all`) $\to$ **`0.294`** (`PS_all+MNG`), $\Delta = -0.064\;[-0.106, -0.021]$ ($p<0 = 1.000$)
+- $\ln(1+b_0)$: `0.212` (`PS_all`; `PS1D` `0.199`) $\to$ `0.197` (`PS_all+MNG`), $\Delta = -0.015\;[-0.032, +0.002]$ ($p<0 = 0.960$; **no significant gain over `PS1D` or `PS_all`**)
+- $\ln(1+b_1)$: `0.447` (`PS_all`; `PS2D` `0.468`) $\to$ **`0.389`** (`PS_all+MNG`), $\Delta = -0.058\;[-0.096, -0.018]$ ($p<0 = 1.000$; **modest significant gain**)
+- 4D mean `nCRPS`: `0.156` (`PS_all`; `PS1D` `0.162`) $\to$ **`0.133`** (`PS_all+MNG`), $\Delta = -0.0232\;[-0.0343, -0.0118]$.
+
+**Why `PS1D` rivals `PS_all+MNG` in 4D NLL at `moderate_1000h` & strictly continuous 3D check:**
+In 4D, `edt_q90` is both tightly collinear with `edt_mean` ($\rho = 0.992$) and quantized onto 5 discrete grid-distance atoms for 53.5% of test cubes (`4.2426 cMpc` alone accounts for 22.0%). At early EoR ($f_{\rm ion} < 0.35$), where the 21-cm field is nearly Gaussian, low-dimensional `PS1D` ($d=13$) achieves very sharp density on those discrete atoms, offsetting `PS_all+MNG`'s advantage in mid/late EoR. On the **strictly continuous 3D target vector** $(\mu_d, \ln(1+b_0), \ln(1+b_1))$ in `moderate_1000h`, `PS_all+MNG` significantly lowers joint NLL against **both** `PS_all` (`-0.14 -> -0.53`, $\Delta = -0.389\;[-0.559, -0.215]$) **and** `PS1D` (`-0.32 -> -0.53`, $\Delta = -0.216\;[-0.385, -0.044]$), while cutting 3D `nRMSE` `0.331 -> 0.272` (`-17.8% [-24.1%, -11.0%]`) and `nCRPS` `0.157 -> 0.133` (`-0.0244 [-0.0363, -0.0131]`).
 
 ![Ablation across summary families and regimes](figures/fig3_ablation_comparison.png)
-![Held-out parity plots for PS2D vs PS2D+MNG under moderate wedge 1000h](figures/fig4_pred_vs_true.png)
+![Held-out parity plots for PS_all vs PS_all+MNG under moderate wedge 1000h](figures/fig4_pred_vs_true.png)
 ![TARP, marginal coverage, and SBC PIT KS calibration](figures/fig5_calibration_tarp_sbc.png)
 
 ---
@@ -213,22 +223,16 @@ Our final leak-free pipeline ([train_sbi_clean.py](file://code/train_sbi_clean.p
 
 ### 5.1 Phase-randomized Gaussian surrogate null test (`moderate_1000h`)
 
-Randomizing Fourier phases inside $W(\mathbf{k}) = 1$ preserves the exact 3D $|T_{\rm obs}(\mathbf{k})|$, PSF, noise spectrum, and wedge mask while destroying all higher-order phase correlations:
-- **Re-trained on surrogates (4D core):** `SUR4 PS1D`: `nRMSE = 0.390, NLL = 0.95, nCRPS = 0.183` vs `SUR4 PS1D+MF`: `0.389, 1.19, 0.188` vs `SUR4 MF`: `0.473, 1.67, 0.231` vs `SUR4 PS2D+MNG`: `0.412, 1.99, 0.207` (**zero gain**; cf. real `PS1D+MF = 0.291, 0.85, 0.148`).
-- **8D real-trained evaluated on surrogates:** `PS1D` (`0.442 → 0.442`) and `PS2D` (`0.408 → 0.408`) are invariant; `MF` (`0.332 → 0.663`), `PS1D+MF` (`0.291 → 0.610`), and `PS2D+MNG` (`0.300 → 0.636`) collapse by $2\times$.
-- **8D re-trained on surrogates:** `SUR PS1D`: `0.447`, `SUR PS2D`: `0.430`, `SUR PS2Dz`: `0.448`, `SUR MF`: `0.445`, `SUR PS2D+MNG`: `0.417` (all indistinguishable from `PS2D`; real `PS1D+MF = 0.291`).
+Randomizing Fourier phases inside $W(\mathbf{k}) = 1$ preserves the exact 3D $|T_{\rm obs}(\mathbf{k})|$, PSF, noise spectrum, and wedge mask while destroying higher-order phase correlations:
+- **Re-trained from scratch on surrogates (4D core):** `SUR4 PS1D`: `nRMSE = 0.369, NLL = +0.48, nCRPS = 0.162`; `SUR4 PS2D`: `0.367, +0.92, 0.166`; `SUR4 PS_all`: `0.369, +0.99, 0.169` vs `SUR4 MF`: `0.480, +1.78, 0.230`; `SUR4 PS1D+MF`: `0.377, +1.02, 0.172` ($\Delta\mathrm{nRMSE} = +0.008\;[-0.014, +0.030]$, $\Delta\mathrm{NLL} = +0.537\;[+0.366, +0.695]$); `SUR4 PS_all+MNG`: `0.364, +1.20, 0.169` ($\Delta\mathrm{nRMSE} = -0.005\;[-0.030, +0.019]$ vs `SUR4 PS_all`, $\Delta\mathrm{NLL} = +0.210\;[+0.039, +0.376]$). The non-Gaussian gain vanishes completely when Fourier phases are randomized.
+- **Re-trained from scratch on surrogates (8D targets):** `SUR PS1D`: `0.360`, `SUR PS2D`: `0.361`, `SUR PS2Dz`: `0.386`, `SUR PS_all`: `0.362` vs `SUR MF`: `0.447`, `SUR PS1D+MF`: `0.364`, `SUR PS_all+MF`: `0.348`, `SUR PS_all+MNG`: `0.353` (confirming the non-Gaussian gain vanishes relative to real `0.330 -> 0.269`).
+- **1D global $f_{\rm ion}$ bridge to Cerardi et al. (2026):** `moderate_1000h`: `PS1D` RMSE `0.0376` (`NLL=-1.930`), `PS2D` `0.0378`, `PS_all` `0.0357` (`NLL=-1.939`) $\to$ `PS_all+MNG` **`0.0334`** (`sig68=0.0352, cov68=0.705, NLL=-1.993`); `horizon_1000h`: `PS_all` `0.0835` (`NLL=-1.143`) $\to$ `PS_all+MNG` **`0.0762`** (`cov68=0.675, NLL=-1.237`).
+- **Resolution-converged smoothed mask ($R_s = 3.0\,\mathrm{cMpc}$, 8D):** `moderate_1000h`: `PS2D = 0.348`, `PS_all = 0.317` $\to$ `PS1D+MF = 0.277`, `PS_all+MNG = 0.279` (`R²=0.917, TARP=0.002`); `horizon_1000h`: `PS2D = 0.567`, `PS_all = 0.511` $\to$ `PS_all+MNG = 0.448` (`R²=0.796, TARP=0.022`).
+- **Architecture cross-check (`ConditionalRealNVP` flow, 8D, $E=3$):** `moderate_1000h`: `PS2D = 0.358`, `PS_all = 0.328` (`b0=0.207, b1=0.443`) $\to$ `PS_all+MF = 0.277` $\to$ **`PS_all+MNG = 0.259`** (`R²=0.929, NLL=-2.25, TARP=0.004, b0=0.194, b1=0.372`); `horizon_1000h`: `PS2D = 0.604`, `PS_all = 0.514` $\to$ **`PS_all+MNG = 0.441`** (`R²=0.801, TARP=0.009`).
+- **Training-set size & ensemble convergence (`moderate_1000h`, 8D):** $N_{\rm train} = 140 \to 280 \to 420 \to 560$: `PS2D` `0.474 -> 0.384 -> 0.380 -> 0.361`, `PS_all` `0.415 -> 0.345 -> 0.343 -> 0.332`, `PS_all+MNG` `0.326 -> 0.280 -> 0.279 -> 0.270` (`PS_all+MNG` consistently leads `PS_all` by `0.06–0.09` nRMSE at every sample size). Ensemble size $E = 1 \to 3 \to 5 \to 7$ (`PS_all+MNG`): nRMSE `0.272 -> 0.270 -> 0.271 -> 0.270`, NLL `-0.44 -> -1.06 -> -1.11 -> -1.08`, TARP $\mathcal{C}$ `0.035 -> 0.020 -> 0.013 -> 0.009`.
+- **OOD Gen B1/B2:** Full nonlinear OOD metrics are saved in [sbi_results.json](file://data/sbi_results.json) and [sbi_core4.json](file://data/sbi_core4.json) (plotted in Fig. 6).
 
-### 5.2 Out-of-distribution physics generators (`Gen B1` & `Gen B2`, never seen in training)
-
-- **Gen B1 (inhomogeneous recombination barrier, $N=150$, `moderate_1000h`):** On 8D targets, `MF` (`0.793, cov68 = 0.51`), `PS2D+MNG` (`0.900, 0.50`), and `PS1D+MF` (`0.911, 0.42`) all beat `PS1D` (`1.130, 0.47`) and `PS2D` (`1.133, 0.38`). On 4D core: `MF = 0.806`, `PS1D+MF = 0.888`, `PS2D+MNG = 0.934` vs `PS1D = 1.080`, `PS2D = 1.078`. Coverage degrades below nominal `0.68` due to the unmodeled recombination shift (under `horizon_1000h`, where only 2% modes survive, `PS2D` [`0.799`] edges `PS1D+MF` [`0.903`]).
-- **Gen B2 (non-excursion-set halo spheres, $N=150$, disjoint $\ln(1+b_1)$):** Every summary fails to extrapolate reliably (`moderate_1000h` 8D: `PS1D = 2.387, PS2D = 3.145, MF = 1.859, PS1D+MF = 2.486, PS2D+MNG = 7.647`; `cov68 <= 0.17`), confirming that compact `MF` degrades most gracefully while high-dimensional `PS2D+MNG` over-extrapolates.
-
-### 5.3 Architecture & smoothed-mask ($R_s = 3.0\,\mathrm{cMpc}$) cross-checks
-
-- **Conditional RealNVP normalizing flow (8D, $E=3$, residualized):** Confirms the ranking in both regimes: `moderate_1000h`: `PS2D = 0.323` (`R²=0.890, TARP C=0.009`) $\to$ `PS1D+MNG = 0.297` (`0.906, 0.011`) $\to$ **`PS2D+MNG = 0.284`** (`0.915, 0.010`); `horizon_1000h`: `PS2D = 0.605` (`0.618`) $\to$ `PS1D+MNG = 0.431` (`0.809`) $\to$ **`PS2D+MNG = 0.424`** (`0.816`).
-- **Resolution-converged smoothed mask ($R_s = 3.0\,\mathrm{cMpc}$, 8D):** `moderate_1000h`: `PS1D = 0.420`, `PS2D = 0.407`, `PS2Dz = 0.393` $\to$ `MF = 0.350`, `PS1D+MNG = 0.312`, **`PS2D+MNG = 0.311`** (`R²=0.898, TARP C=0.025`). `horizon_1000h`: `PS2D = 0.622`, `PS2Dz = 0.546` $\to$ **`PS1D+MNG = 0.440`** (`R²=0.805, TARP C=0.002`).
-
-### 5.4 Convergence tables (+1 step beyond primary setting)
+### 5.2 Grid, box-size & lightcone-node convergence ([verification_checks.json](file://data/verification_checks.json))
 
 **Grid resolution** ($L = 192\,\mathrm{cMpc}$, shared $128^3$ Fourier modes, $z=7.5$ coeval slice):
 
@@ -240,15 +244,11 @@ Randomizing Fourier phases inside $W(\mathbf{k}) = 1$ preserves the exact 3D $|T
 | 96 | 2.00 | 0.339 | 2.95 | 231.4 | 1062.6 | 4.13 | 17.9 | 18.4 |
 | 128 (+1 step) | 1.50 | 0.331 | 2.59 | 695.4 | 1494.8 | 3.83 | 18.9 | 15.5 |
 
-*Finding:* Raw excursion-set Betti densities diverge as $\Delta x \to 0$ (cell-scale ionization speckles), whereas smoothing at fixed physical scale $R_s = 3.0\,\mathrm{cMpc}$ converges between $N=96$ and $N=128$ ($b_0$: `17.9 → 18.9`, 5%; $\mu_d$: `4.13 → 3.83`, 7%).
+*Finding:* Raw excursion-set Betti densities diverge as $\Delta x \to 0$, whereas smoothing at fixed physical scale $R_s = 3.0\,\mathrm{cMpc}$ converges between $N=96$ and $N=128$.
 
-**Box size** (fixed $\Delta x = 3.0\,\mathrm{cMpc}$, 4 seeds averaged): $L = 144$ (`N=48`): $\mu_d = 3.85 \pm 0.05, q_{90} = 6.35, b_0 = 53.5, b_1 = 501.9$; **$L = 192$ (`N=64`, primary)**: `4.14 ± 0.13, 7.13, 46.7, 475.0`; $L = 240$ (`N=80`): `4.21 ± 0.10, 7.15, 53.0, 482.0`; **$L = 288$ (`N=96`)**: `4.36 ± 0.03, 7.19, 48.7, 473.0` (`q90` and `b1` converged to `< 1.5%`).
+**Box size** (fixed $\Delta x = 3.0\,\mathrm{cMpc}$, 4 seeds averaged): $L = 144$ (`N=48`): $\mu_d = 3.85 \pm 0.05, q_{90} = 6.35, b_0 = 53.5, b_1 = 501.9$; **$L = 192$ (`N=64`, primary)**: `4.14 ± 0.13, 7.13, 46.7, 475.0`; $L = 240$ (`N=80`): `4.21 ± 0.10, 7.15, 53.0, 482.0`; **$L = 288$ (`N=96`)**: `4.36 ± 0.03, 7.19, 48.7, 473.0`.
 
 **Lightcone nodes** ($64^3$): `n_nodes = 3`: $f_{\rm ion} = 0.3773, \mu_d = 4.094, q_{90} = 6.708, \beta_0 = 359, \beta_1 = 3383$; `4`: `0.3737, 4.094, 6.708, 359, 3400`; `5`: `0.3717, 4.073, 6.708, 359, 3436`; `7`: `0.3700, 4.059, 6.708, 360, 3469`.
-
-**Training size & ensemble size** (`moderate_1000h`, 8D):
-- $N_{\rm train} = 140 \to 280 \to 420 \to 560$: `PS2D` nRMSE `0.556 → 0.475 → 0.436 → 0.417` (NLL `3.00 → -0.32`); `PS2D+MNG` nRMSE `0.419 → 0.351 → 0.347 → 0.304` (at every size, `PS2D+MNG` leads `PS2D` by `0.09–0.14` nRMSE; note one noisy NLL spike `6.39` at $N_{\rm train}=420$ from a high-dim outlier).
-- Ensemble size $E = 1 \to 3 \to 5 \to 7$ (`PS2D+MNG`): nRMSE `0.306 → 0.302 → 0.304 → 0.306`, NLL `0.262 → 0.228 → 0.129 → 0.132`, `TARP` $\mathcal{C}$ `0.024 → 0.032 → 0.029 → 0.039`.
 
 ![Training-size convergence, null & OOD controls, and per-target gains](figures/fig6_convergence_and_controls.png)
 
@@ -256,37 +256,27 @@ Randomizing Fourier phases inside $W(\mathbf{k}) = 1$ preserves the exact 3D $|T
 
 ## 6. Weakest Step, Scope & What Remains Open
 
-- **Weakest step:** Training and test lightcones come from a **semi-numerical excursion-set forward model** (Zel'dovich density + linear RSD + Press–Schechter barrier, saturated heating $T_S \gg T_{\rm CMB}$) rather than full coupled hydrodynamic radiative-transfer (RT) simulations. While Generator B1 tests robustness to inhomogeneous recombinations and Generator B2 exposes breakdown under extreme disjoint topology, full RT lightcones could introduce morphology shifts that require broader training priors.
-- **Additional limitations:**
-  1. `horizon_1000h` 4D raw NLL favors `PS2D` (`1.71` vs `1.89` for `PS1D+MF`) despite `PS1D+MF` having 24% lower `nRMSE`, 21% lower `nCRPS`, and higher `FoM` (`2.75` vs `2.67`), indicating residual heavy tails at low surviving mode fraction (2.0%).
-  2. Real-world interferometric systematics beyond the linear PSF, Gaussian radiometer noise, and hard wedge mask—specifically residual foreground emission from incomplete subtraction, chromatic primary-beam sidelobes, and time/frequency-correlated antenna gain calibration errors—are omitted.
-  3. At fixed $z_c = 7.5$ with $N_{\rm train} = 560$ and `dx = 3.0 cMpc`, `edt_mean`/`q90` coverage is slightly conservative (`cov68 ~ 0.75–0.79`, `cov90 ~ 0.96–0.98`) rather than exact `0.683`/`0.90`.
-  4. Still open: testing matched `PS1D+MF` / `PS2D+MNG` summaries on public full-RT EoR lightcones (e.g., C2Ray/CoDa/THESAN) across multiple redshifts with realistic spin-temperature fluctuations ($T_S \sim T_{\rm CMB}$), residual foregrounds, and calibration errors; and determining information-optimal learned summaries (e.g., 3D CNN/GNN with exact wedge-equivariant convolutions).
+- **Weakest step:** Training and test lightcones come from a **semi-numerical excursion-set forward model** (Zel'dovich density + linear RSD + Press–Schechter barrier, saturated heating $T_S \gg T_{\rm CMB}$) at a single central redshift $z_c = 7.5$ with idealized linear PSF, Gaussian radiometer noise, and hard foreground-wedge mask.
+- **Scoped limitations under matched nonlinear inference:**
+  1. In the primary regime (`moderate_1000h`), $\ln(1+b_0)$ shows **no statistically significant improvement** over matched nonlinear power spectra (`PS1D` `0.199`, `PS_all` `0.212` vs `PS_all+MNG` `0.197`, $\Delta = -0.015\;[-0.032, +0.002]$), and 4D joint NLL does not significantly beat `PS1D` (`+0.011 [-0.189, +0.222]` linear; `-0.057 [-0.262, +0.139]` log-warped), owing to early-EoR Gaussianity and discrete lattice quantization of $q_{90}$ (whereas 3D strictly continuous NLL and 4D `nCRPS` improve significantly over every power-spectrum baseline).
+  2. Under the full horizon wedge (`horizon_1000h`, 2.0% surviving modes) and shallower 100 h integration (`moderate_100h`), Betti-number gains are small or insignificant, and overall error reductions narrow to `~13%` and `~6.5%` respectively.
+  3. Real-world interferometric systematics (residual foreground emission, chromatic primary-beam sidelobes, correlated gain calibration errors) and full coupled hydrodynamic radiative-transfer simulations across multiple redshifts with $T_S \sim T_{\rm CMB}$ remain open.
+  4. Out-of-distribution morphological shifts degrade posterior coverage (`Gen B1`) or break down (`Gen B2`), and information-optimal wedge-equivariant learned summaries (3D CNN/GNN) remain to be tested.
 
 ---
 
 ## 7. Exact Reproduction Commands
 
-All data files (`4.4 MB` compact summary cache + JSON/CSV outputs + 6 figures) are self-contained inside `submission/PC-001770/` (single core, `< 1 GB` RAM):
+All data files (`4.4 MB` compact summary cache + JSON/CSV outputs + 6 figures) are self-contained inside `submission/` (single core, `< 1 GB` RAM):
 
 ```bash
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 TMPDIR=$PWD/.tmp/PC-001770
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 
 # 1. Verification checks (gudhi Betti exactness, 0.0 wedge invariance, grid/box/node convergence; ~1 min)
-PYTHONPATH=submission/PC-001770/code:.tmp/PC-001770/pydeps \
-  python3 -u submission/PC-001770/code/run_experiments.py --stage verify
+PYTHONPATH=submission/code python3 -u submission/code/run_experiments.py --stage verify
 
-# 2. Full 1,180-lightcone generation (skips existing .npz in .tmp/PC-001770/cache/; ~77 min on shared CPU)
-PYTHONPATH=submission/PC-001770/code:.tmp/PC-001770/pydeps \
-  python3 -u submission/PC-001770/code/run_experiments.py --stage generate --n-train 560 --n-val 120 --n-test 200 --n-ood 150
-
-# 3. Reproduce SBI training, controls, 4D core check, and figures from cached summaries (~25 min on shared CPU)
-PYTHONPATH=submission/PC-001770/code:.tmp/PC-001770/pydeps \
-  python3 -u submission/PC-001770/code/train_sbi_clean.py
-PYTHONPATH=submission/PC-001770/code:.tmp/PC-001770/pydeps \
-  python3 -u submission/PC-001770/code/run_core4_and_summary.py
-PYTHONPATH=submission/PC-001770/code:.tmp/PC-001770/pydeps \
-  python3 -u submission/PC-001770/code/run_experiments.py --stage plots
+# 2. Reproduce revised nonlinear SBI training, GP cross-checks, 4D/3D core checks, and figures from cached summaries
+PYTHONPATH=submission/code python3 -u submission/code/train_sbi_clean.py
+PYTHONPATH=submission/code python3 -u submission/code/run_core4_and_summary.py
+PYTHONPATH=submission/code python3 -u submission/code/run_experiments.py --stage plots
 ```
-
-*(Note: `gudhi==3.13.0` is only needed by `--stage verify` for independent cross-checking of `exact_cubical_betti_3d`; steps 2 and 3 use only NumPy, SciPy, scikit-learn, PyTorch, and Matplotlib — see [requirements.txt](file://requirements.txt).)*

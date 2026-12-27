@@ -124,7 +124,7 @@ class InterferometerModel:
         # where Omega_p = lambda_0^2 / A_eff [sr], y_nu_hz is in cMpc/Hz, and n_full(u) is the
         # full-plane baseline density (baselines per u^2) normalized so integral d^2u n_full(u) = N_st*(N_st-1).
         # We model the SKA1-Low compact core (r <= 1 km) with a dense Gaussian inner core
-        # (sigma_b = 400 m, 80% of pairs) plus a flatter outer core skirt (r_s = 900 m, 20% of pairs),
+        # (sigma_b = 400 m, 75% of pairs) plus a flatter outer core skirt (r_s = 900 m, 25% of pairs),
         # matching the radial drop-off of SKA1-Low AA* / AA4 stations.
         u_max = self.cfg.b_max_m / self.lambda0_m
         sigma_u = 400.0 / self.lambda0_m

@@ -57,7 +57,7 @@ from targets_topology import (
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
 FIG_DIR = ROOT / "figures"
-CACHE_DIR = ROOT.parents[1] / ".tmp" / "PC-001770" / "cache"
+CACHE_DIR = DATA_DIR / "cache"
 
 SUMMARY_KEYS = ["PS1D", "PS2D", "PS2Dz", "PDF", "Betti", "MF", "EDTproxy", "BandWST"]
 
@@ -740,22 +740,30 @@ def run_plots() -> None:
     c4 = json.loads(c4_path.read_text()) if c4_path.exists() else None
     make_fig3_ablation_comparison(bundle["results_by_regime"], FIG_DIR / "fig3_ablation_comparison.png", core4_by_regime=(c4["results_by_regime"] if c4 else None))
 
-    ps_m = dict(bundle["results_by_regime"]["moderate_1000h"]["PS2D"]["test_raw"])
-    ng_m = dict(bundle["results_by_regime"]["moderate_1000h"]["PS2D+MNG"]["test_raw"])
+    ps_ref_key = "PS_all" if "PS_all" in bundle["results_by_regime"]["moderate_1000h"] else "PS2D"
+    ng_cmp_key = "PS_all+MNG" if "PS_all+MNG" in bundle["results_by_regime"]["moderate_1000h"] else "PS2D+MNG"
+    ps_m = dict(bundle["results_by_regime"]["moderate_1000h"][ps_ref_key]["test_raw"])
+    ng_m = dict(bundle["results_by_regime"]["moderate_1000h"][ng_cmp_key]["test_raw"])
     ps_m["pred_mean"] = fp["ps_mean"]
     ps_m["pred_sig68"] = fp["ps_sig68"]
     ng_m["pred_mean"] = fp["ng_mean"]
     ng_m["pred_sig68"] = fp["ng_sig68"]
-    make_fig4_pred_vs_true(fp["Y_te"], ps_m, ng_m, "moderate wedge, 1000 h", FIG_DIR / "fig4_pred_vs_true.png")
+    make_fig4_pred_vs_true(
+        fp["Y_te"], ps_m, ng_m, "moderate wedge, 1000 h", FIG_DIR / "fig4_pred_vs_true.png",
+        ps_label=ps_ref_key, ng_label=ng_cmp_key,
+    )
     if c4 is not None:
+        c4_src = c4["logwarp_4d"]["results_by_regime"] if "logwarp_4d" in c4 else c4["results_by_regime"]
+        c4_tag = "4D core, log-warped sizes" if "logwarp_4d" in c4 else "4D core"
         make_fig5_calibration(
-            c4["results_by_regime"]["moderate_1000h"],
-            c4["results_by_regime"]["horizon_1000h"],
+            c4_src["moderate_1000h"],
+            c4_src["horizon_1000h"],
             FIG_DIR / "fig5_calibration_tarp_sbc.png",
             n_test=int(bundle["dataset_stats"]["n_test"]),
             target_names=c4["core_names"],
-            cmp_key="PS1D+MF",
-            title_tag="4D core",
+            ref_key=ps_ref_key,
+            cmp_key=ng_cmp_key,
+            title_tag=c4_tag,
         )
     else:
         make_fig5_calibration(
@@ -763,6 +771,8 @@ def run_plots() -> None:
             bundle["results_by_regime"]["horizon_1000h"],
             FIG_DIR / "fig5_calibration_tarp_sbc.png",
             n_test=int(bundle["dataset_stats"]["n_test"]),
+            ref_key=ps_ref_key,
+            cmp_key=ng_cmp_key,
         )
 
     # Controls plot data
@@ -771,31 +781,33 @@ def run_plots() -> None:
     for reg in ("none_1000h", "moderate_1000h", "horizon_1000h", "moderate_100h"):
         if reg not in bundle["results_by_regime"]:
             continue
-        rm_ps = np.array(bundle["results_by_regime"][reg]["PS2D"]["test_raw"]["rmse"])
-        rm_ng = np.array(bundle["results_by_regime"][reg]["PS2D+MNG"]["test_raw"]["rmse"])
+        rm_ps = np.array(bundle["results_by_regime"][reg][ps_ref_key]["test_raw"]["rmse"])
+        rm_ng = np.array(bundle["results_by_regime"][reg][ng_cmp_key]["test_raw"]["rmse"])
         reg_gains[reg] = (1.0 - rm_ng / rm_ps).tolist()
 
     ctrl = {
         "Real A\n(all)": {
-            "PS2D": res_mod["PS2D"]["test_raw"]["mean_nrmse"],
-            "PS2D+MNG": res_mod["PS2D+MNG"]["test_raw"]["mean_nrmse"],
+            ps_ref_key: res_mod[ps_ref_key]["test_raw"]["mean_nrmse"],
+            ng_cmp_key: res_mod[ng_cmp_key]["test_raw"]["mean_nrmse"],
         },
         "Real A\n(mid-EoR)": {
-            "PS2D": res_mod["PS2D"]["mid_eor_mean_nrmse"],
-            "PS2D+MNG": res_mod["PS2D+MNG"]["mid_eor_mean_nrmse"],
+            ps_ref_key: res_mod[ps_ref_key]["mid_eor_mean_nrmse"],
+            ng_cmp_key: res_mod[ng_cmp_key]["mid_eor_mean_nrmse"],
         },
         "Phase-rand.\n(trained)": {
-            "PS2D": bundle["surrogate_trained"]["PS2D"]["mean_nrmse"],
-            "PS2D+MNG": bundle["surrogate_trained"]["PS2D+MNG"]["mean_nrmse"],
+            ps_ref_key: bundle["surrogate_trained"][ps_ref_key]["mean_nrmse"],
+            ng_cmp_key: bundle["surrogate_trained"][ng_cmp_key]["mean_nrmse"],
         },
         "OOD B1\n(recomb.)": {
-            "PS2D": res_mod["PS2D"]["extra"]["B1_ood"]["mean_nrmse"],
-            "PS2D+MNG": res_mod["PS2D+MNG"]["extra"]["B1_ood"]["mean_nrmse"],
+            ps_ref_key: res_mod[ps_ref_key]["extra"]["B1_ood"]["mean_nrmse"],
+            ng_cmp_key: res_mod[ng_cmp_key]["extra"]["B1_ood"]["mean_nrmse"],
         },
         "OOD B2\n(spheres)": {
-            "PS2D": res_mod["PS2D"]["extra"]["B2_ood"]["mean_nrmse"],
-            "PS2D+MNG": res_mod["PS2D+MNG"]["extra"]["B2_ood"]["mean_nrmse"],
+            ps_ref_key: res_mod[ps_ref_key]["extra"]["B2_ood"]["mean_nrmse"],
+            ng_cmp_key: res_mod[ng_cmp_key]["extra"]["B2_ood"]["mean_nrmse"],
         },
+        "_ps_label": ps_ref_key,
+        "_ng_label": ng_cmp_key,
         "_regime_gains": reg_gains,
     }
     make_fig6_convergence_and_controls(bundle["conv_train_size"], ctrl, FIG_DIR / "fig6_convergence_and_controls.png")
