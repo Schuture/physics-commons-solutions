@@ -302,7 +302,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--exp", choices=["ARISE", "SSP245", "LOWER05", "ALL"], default="ALL")
     ap.add_argument("--members", default="001,002,003,004,005,006,007,008,009,010")
-    ap.add_argument("--outdir", default="submission/PC-016012/data")
+    ap.add_argument("--outdir", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "data"))
     ap.add_argument("--tmpdir", default="./.tmp/antarctic-sai/dl")
     args = ap.parse_args()
     os.makedirs(args.outdir, exist_ok=True)

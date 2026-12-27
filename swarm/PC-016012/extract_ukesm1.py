@@ -242,7 +242,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--with-ocn3d", action="store_true")
     ap.add_argument("--members", default=",".join(MEMBERS))
-    ap.add_argument("--outdir", default="submission/PC-016012/data")
+    ap.add_argument("--outdir", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "data"))
     ap.add_argument("--tmpdir", default="./.tmp/antarctic-sai/dl_uk")
     args = ap.parse_args()
     os.makedirs(args.outdir, exist_ok=True)

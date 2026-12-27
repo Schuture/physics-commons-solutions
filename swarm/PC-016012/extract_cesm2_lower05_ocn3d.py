@@ -80,7 +80,7 @@ def main():
     ap.add_argument("--members", default="001,002,003,004,005,006")
     ap.add_argument("--years", default="2050,2053,2056,2059,2062,2065,2068,2069")
     ap.add_argument("--months", default="0,3,6,9")
-    ap.add_argument("--outdir", default="submission/PC-016012/data")
+    ap.add_argument("--outdir", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "data"))
     args = ap.parse_args()
     mems = [x.strip() for x in args.members.split(",") if x.strip()]
     years = [int(x) for x in args.years.split(",")]

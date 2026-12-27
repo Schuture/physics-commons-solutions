@@ -16,12 +16,12 @@ Combines:
   4. Timing (t_start), spatial-pattern (chi = dTF_o / dT_a), cooling-target,
      and Southern Ocean response phase diagrams + sensitivity & convergence tables.
 
-Outputs:
-  submission/PC-016012/results_summary.json
-  submission/PC-016012/fig1_esm_forcing_decomp.png
-  submission/PC-016012/fig2_larmip2_net_mass_balance.png
-  submission/PC-016012/fig3_phase_diagram_timing_pattern.png
-  submission/PC-016012/fig4_scaling_hydrofrac_conv.png
+Outputs (written to script directory):
+  results_summary.json
+  fig1_esm_forcing_decomp.png
+  fig2_larmip2_net_mass_balance.png
+  fig3_phase_diagram_timing_pattern.png
+  fig4_scaling_hydrofrac_conv.png
 """
 import os, sys, json, math
 import numpy as np
@@ -558,7 +558,9 @@ def run_larmip2_coupled_assessment(cesm_la, cesm_ocn, uk_res):
                "MeanAnt_p05", "MeanAnt_med", "MeanAnt_p95", "PIGL_med", "linear_7.0", "linear_11.5", "linear_16.0"]:
         results["cases"][f"CESM2_raw_{ml}_sustained"] = run_case(dTF_c, TF0_c, dQ_raw, "sustained", ml)
     results["cases"]["CESM2_obsNorm_2stage_MeanAnt_med_sustained"] = run_case(dTF_c_obs, TF0_c_obs, dQ_norm, "sustained", "2stage_MeanAnt_med")
+    results["cases"]["CESM2_obsNorm_2stage_MeanAnt_p95_sustained"] = run_case(dTF_c_obs, TF0_c_obs, dQ_norm, "sustained", "2stage_MeanAnt_p95")
     results["cases"]["CESM2_obsNorm_2stage_PIGL_med_sustained"] = run_case(dTF_c_obs, TF0_c_obs, dQ_norm, "sustained", "2stage_PIGL_med")
+    results["cases"]["CESM2_obsNorm_2stage_PIGL_p95_sustained"] = run_case(dTF_c_obs, TF0_c_obs, dQ_norm, "sustained", "2stage_PIGL_p95")
     results["cases"]["CESM2_obsNorm_2stage_hybrid_sustained"] = run_case(dTF_c_obs, TF0_c_obs, dQ_norm, "sustained", "2stage_hybrid")
     results["cases"]["CESM2_obsNorm_2stage_MeanAnt_med_terminated2070"] = run_case(dTF_c_obs, TF0_c_obs, dQ_norm, "terminated", "2stage_MeanAnt_med")
     results["cases"]["CESM2_obsNorm_2stage_MeanAnt_med_B0_plus20"] = run_case(dTF_c_obs, TF0_c_obs, dQ_norm, "sustained", "2stage_MeanAnt_med", b0_scale=1.2)
@@ -571,6 +573,9 @@ def run_larmip2_coupled_assessment(cesm_la, cesm_ocn, uk_res):
     results["cases"]["CESM2_obsNorm_linear115_sustained"] = run_case(dTF_c_obs, TF0_c_obs, dQ_norm, "sustained", "linear_11.5")
     results["cases"]["CESM2_obsNorm_linear70_sustained"] = run_case(dTF_c_obs, TF0_c_obs, dQ_norm, "sustained", "linear_7.0")
     results["cases"]["CESM2_obsNorm_linear160_sustained"] = run_case(dTF_c_obs, TF0_c_obs, dQ_norm, "sustained", "linear_16.0")
+    results["cases"]["CESM2_obsNorm_linear70_terminated2070"] = run_case(dTF_c_obs, TF0_c_obs, dQ_norm, "terminated", "linear_7.0")
+    results["cases"]["CESM2_obsNorm_linear115_terminated2070"] = run_case(dTF_c_obs, TF0_c_obs, dQ_norm, "terminated", "linear_11.5")
+    results["cases"]["CESM2_obsNorm_linear160_terminated2070"] = run_case(dTF_c_obs, TF0_c_obs, dQ_norm, "terminated", "linear_16.0")
     results["cases"]["CESM2_raw_BM04_2stage_MeanAnt_med"] = run_case(dTF_c_obs, TF0_c_obs, dQ_norm, "sustained", "2stage_MeanAnt_med", rfs_use=rfs_04)
     results["cases"]["CESM2_raw_BM04_MeanAnt_med"] = run_case(dTF_c, TF0_c, dQ_raw, "sustained", "MeanAnt_med", rfs_use=rfs_04)
 
@@ -597,17 +602,33 @@ def run_larmip2_coupled_assessment(cesm_la, cesm_ocn, uk_res):
                    "MeanAnt_p05", "MeanAnt_med", "MeanAnt_p95", "PIGL_med", "linear_7.0", "linear_11.5", "linear_16.0"]:
             results["cases"][f"UKESM1_raw_{ml}_sustained"] = run_case(dTF_u, TF0_u, dPE_uk, "sustained", ml)
         results["cases"]["UKESM1_obsNorm_2stage_MeanAnt_med_sustained"] = run_case(dTF_u, TF0_obs, dPE_uk_norm, "sustained", "2stage_MeanAnt_med")
+        results["cases"]["UKESM1_obsNorm_2stage_MeanAnt_p95_sustained"] = run_case(dTF_u, TF0_obs, dPE_uk_norm, "sustained", "2stage_MeanAnt_p95")
         results["cases"]["UKESM1_obsNorm_2stage_PIGL_med_sustained"] = run_case(dTF_u, TF0_obs, dPE_uk_norm, "sustained", "2stage_PIGL_med")
+        results["cases"]["UKESM1_obsNorm_2stage_PIGL_p95_sustained"] = run_case(dTF_u, TF0_obs, dPE_uk_norm, "sustained", "2stage_PIGL_p95")
         results["cases"]["UKESM1_obsNorm_2stage_hybrid_sustained"] = run_case(dTF_u, TF0_obs, dPE_uk_norm, "sustained", "2stage_hybrid")
         results["cases"]["UKESM1_obsNorm_2stage_MeanAnt_med_terminated2070"] = run_case(dTF_u, TF0_obs, dPE_uk_norm, "terminated", "2stage_MeanAnt_med")
-        results["cases"]["UKESM1_obsNorm_runoff35pct_2stage_MeanAnt_med"] = run_case(dTF_u, TF0_obs, dPE_uk_norm - 0.35 * dSNM_uk_mean * ramp_uk * (AIS_SMB_OBS_GT / ref_PE_uk), "sustained", "2stage_MeanAnt_med")
-        results["cases"]["UKESM1_obsNorm_runoff100pct_2stage_MeanAnt_med"] = run_case(dTF_u, TF0_obs, dPE_uk_norm - 1.00 * dSNM_uk_mean * ramp_uk * (AIS_SMB_OBS_GT / ref_PE_uk), "sustained", "2stage_MeanAnt_med")
-        results["cases"]["UKESM1_obsNorm_runoff35pct_2stage_PIGL_med"] = run_case(dTF_u, TF0_obs, dPE_uk_norm - 0.35 * dSNM_uk_mean * ramp_uk * (AIS_SMB_OBS_GT / ref_PE_uk), "sustained", "2stage_PIGL_med")
+        results["cases"]["UKESM1_obsNorm_linear70_sustained"] = run_case(dTF_u, TF0_obs, dPE_uk_norm, "sustained", "linear_7.0")
+        results["cases"]["UKESM1_obsNorm_linear115_sustained"] = run_case(dTF_u, TF0_obs, dPE_uk_norm, "sustained", "linear_11.5")
+        results["cases"]["UKESM1_obsNorm_linear160_sustained"] = run_case(dTF_u, TF0_obs, dPE_uk_norm, "sustained", "linear_16.0")
+        results["cases"]["UKESM1_obsNorm_linear70_terminated2070"] = run_case(dTF_u, TF0_obs, dPE_uk_norm, "terminated", "linear_7.0")
+        results["cases"]["UKESM1_obsNorm_linear115_terminated2070"] = run_case(dTF_u, TF0_obs, dPE_uk_norm, "terminated", "linear_11.5")
+        results["cases"]["UKESM1_obsNorm_linear160_terminated2070"] = run_case(dTF_u, TF0_obs, dPE_uk_norm, "terminated", "linear_16.0")
+        dPE_uk_rf35 = dPE_uk_norm - 0.35 * dSNM_uk_mean * ramp_uk * (AIS_SMB_OBS_GT / ref_PE_uk)
+        dPE_uk_rf100 = dPE_uk_norm - 1.00 * dSNM_uk_mean * ramp_uk * (AIS_SMB_OBS_GT / ref_PE_uk)
+        results["cases"]["UKESM1_obsNorm_runoff35pct_2stage_MeanAnt_med"] = run_case(dTF_u, TF0_obs, dPE_uk_rf35, "sustained", "2stage_MeanAnt_med")
+        results["cases"]["UKESM1_obsNorm_runoff100pct_2stage_MeanAnt_med"] = run_case(dTF_u, TF0_obs, dPE_uk_rf100, "sustained", "2stage_MeanAnt_med")
+        results["cases"]["UKESM1_obsNorm_runoff35pct_2stage_PIGL_med"] = run_case(dTF_u, TF0_obs, dPE_uk_rf35, "sustained", "2stage_PIGL_med")
+        results["cases"]["UKESM1_obsNorm_runoff35pct_linear70_sustained"] = run_case(dTF_u, TF0_obs, dPE_uk_rf35, "sustained", "linear_7.0")
+        results["cases"]["UKESM1_obsNorm_runoff35pct_linear115_sustained"] = run_case(dTF_u, TF0_obs, dPE_uk_rf35, "sustained", "linear_11.5")
+        results["cases"]["UKESM1_obsNorm_runoff35pct_linear160_sustained"] = run_case(dTF_u, TF0_obs, dPE_uk_rf35, "sustained", "linear_16.0")
+        results["cases"]["UKESM1_obsNorm_runoff100pct_linear70_sustained"] = run_case(dTF_u, TF0_obs, dPE_uk_rf100, "sustained", "linear_7.0")
+        results["cases"]["UKESM1_obsNorm_runoff100pct_linear115_sustained"] = run_case(dTF_u, TF0_obs, dPE_uk_rf100, "sustained", "linear_11.5")
+        results["cases"]["UKESM1_obsNorm_runoff100pct_linear160_sustained"] = run_case(dTF_u, TF0_obs, dPE_uk_rf100, "sustained", "linear_16.0")
         results["cases"]["UKESM1_raw_MeanAnt_med_terminated2070"] = run_case(dTF_u, TF0_u, dPE_uk, "terminated", "MeanAnt_med")
         results["cases"]["UKESM1_obsNorm_MeanAnt_med_sustained"] = run_case(dTF_u, TF0_obs, dPE_uk_norm, "sustained", "MeanAnt_med")
         results["cases"]["UKESM1_obsNorm_PIGL_med_sustained"] = run_case(dTF_u, TF0_obs, dPE_uk_norm, "sustained", "PIGL_med")
-        results["cases"]["UKESM1_obsNorm_runoff35pct_MeanAnt_med"] = run_case(dTF_u, TF0_obs, dPE_uk_norm - 0.35 * dSNM_uk_mean * ramp_uk * (AIS_SMB_OBS_GT / ref_PE_uk), "sustained", "MeanAnt_med")
-        results["cases"]["UKESM1_obsNorm_runoff100pct_MeanAnt_med"] = run_case(dTF_u, TF0_obs, dPE_uk_norm - 1.00 * dSNM_uk_mean * ramp_uk * (AIS_SMB_OBS_GT / ref_PE_uk), "sustained", "MeanAnt_med")
+        results["cases"]["UKESM1_obsNorm_runoff35pct_MeanAnt_med"] = run_case(dTF_u, TF0_obs, dPE_uk_rf35, "sustained", "MeanAnt_med")
+        results["cases"]["UKESM1_obsNorm_runoff100pct_MeanAnt_med"] = run_case(dTF_u, TF0_obs, dPE_uk_rf100, "sustained", "MeanAnt_med")
     return results
 
 
@@ -794,51 +815,78 @@ def make_figures(summary):
     plt.savefig(os.path.join(HERE, "fig1_esm_forcing_decomp.png"), dpi=160)
     plt.close(fig)
 
-    # --- Fig 2: LARMIP-2 16-model net SLE anomaly (positive = SAI increases mass loss!) ---
-    fig, axes = plt.subplots(1, 2, figsize=(13, 5.0))
+    # --- Fig 2: LARMIP-2 16-model net SLE anomaly: quadratic vs uniform linear (positive = SAI increases mass loss) ---
+    fig, axes = plt.subplots(1, 3, figsize=(16.5, 5.2))
     yrs = np.array(l2["years"])
-    for ax, key_list, title in [
-        (axes[0], [
-            ("CESM2_obsNorm_2stage_MeanAnt_med_sustained", "CESM2 ARISE-1.5 (2-st MeanAnt)", "#1f77b4", "-"),
-            ("CESM2_obsNorm_2stage_PIGL_med_sustained", "CESM2 ARISE-1.5 (2-st PIGL)", "#17becf", "--"),
-            ("CESM2_obsNorm_2stage_MeanAnt_med_terminated2070", "CESM2 ARISE-1.5 (term. 2070)", "#7f7f7f", ":"),
-            ("UKESM1_obsNorm_2stage_MeanAnt_med_sustained", "UKESM1 ARISE-1.5 (2-st MeanAnt)", "#d62728", "-"),
-            ("UKESM1_obsNorm_2stage_PIGL_med_sustained", "UKESM1 ARISE-1.5 (2-st PIGL)", "#ff7f0e", "--"),
-            ("CESM2_LOWER05_obsNorm_2stage_MeanAnt_med_sustained", "CESM2 LOWER-0.5 (2-st MeanAnt)", "#0b3c75", "-."),
-        ], "A. Net ΔSLE = SLE_SAI − SLE_SSP2-4.5 (16 LARMIP-2, 2-stage Jourdain)"),
-    ]:
-        for k, lbl, col, ls in key_list:
-            if k not in l2["cases"]:
-                continue
-            c = l2["cases"][k]
-            med = np.array(c["median_series_net_mm"])
-            p17 = np.array(c["p17_series_net_mm"])
-            p83 = np.array(c["p83_series_net_mm"])
-            ax.plot(yrs, med, color=col, ls=ls, lw=2, label=lbl)
-            if "2stage_MeanAnt_med_sustained" in k:
-                ax.fill_between(yrs, p17, p83, color=col, alpha=0.14)
-        ax.axhline(0, color="k", lw=1.2)
-        ax.axvline(2069, color="k", lw=0.8, ls=":")
-        ax.text(2038, ax.get_ylim()[1]*0.78 if ax.get_ylim()[1]>0 else 5, "SAI INCREASES\nmass loss (>0)", fontsize=8, color="#880000")
-        ax.set_xlabel("Year"); ax.set_ylabel("ΔSLE_net (mm SLE, SAI − SSP2-4.5)")
-        ax.set_title(title)
-        ax.legend(fontsize=7.5, loc="best")
 
-    # Panel B: 16-model spread at 2069 and 2135 for CESM2 MeanAnt_med (raw) vs SMB-only line
-    c_main = l2["cases"]["CESM2_obsNorm_2stage_MeanAnt_med_sustained"]
+    # Panel A: Two-stage ISMIP6 quadratic calibration (all 3 scenarios positive)
+    quad_list = [
+        ("CESM2_obsNorm_2stage_MeanAnt_med_sustained", "CESM2 ARISE-1.5 (2-st MeanAnt)", "#1f77b4", "-"),
+        ("CESM2_obsNorm_2stage_PIGL_med_sustained", "CESM2 ARISE-1.5 (2-st PIGL)", "#17becf", "--"),
+        ("CESM2_obsNorm_2stage_MeanAnt_med_terminated2070", "CESM2 ARISE-1.5 (term. 2070)", "#7f7f7f", ":"),
+        ("CESM2_LOWER05_obsNorm_2stage_MeanAnt_med_sustained", "CESM2 LOWER-0.5 (2-st MeanAnt)", "#0b3c75", "-."),
+        ("UKESM1_obsNorm_2stage_MeanAnt_med_sustained", "UKESM1 ARISE-1.5 (2-st MeanAnt)", "#d62728", "-"),
+        ("UKESM1_obsNorm_2stage_PIGL_med_sustained", "UKESM1 ARISE-1.5 (2-st PIGL)", "#ff7f0e", "--"),
+    ]
+    for k, lbl, col, ls in quad_list:
+        if k not in l2["cases"]:
+            continue
+        c = l2["cases"][k]
+        med = np.array(c["median_series_net_mm"])
+        p17 = np.array(c["p17_series_net_mm"])
+        p83 = np.array(c["p83_series_net_mm"])
+        axes[0].plot(yrs, med, color=col, ls=ls, lw=2, label=lbl)
+        if "2stage_MeanAnt_med_sustained" in k:
+            axes[0].fill_between(yrs, p17, p83, color=col, alpha=0.14)
+    axes[0].axhline(0, color="k", lw=1.2)
+    axes[0].axvline(2069, color="k", lw=0.8, ls=":")
+    axes[0].text(2038, 43, "SAI increases\nmass loss (>0)", fontsize=8, color="#880000")
+    axes[0].set_xlabel("Year"); axes[0].set_ylabel("ΔSLE_net (mm SLE, SAI − SSP2-4.5)")
+    axes[0].set_title("A. Two-Stage ISMIP6 Quadratic (obsNorm SMB)")
+    axes[0].legend(fontsize=7.2, loc="upper left")
+
+    # Panel B: Uniform linear LARMIP-2 sensitivities (7 to 16 m/yr/K; CESM2 negative, UKESM1 positive!)
+    lin_groups = [
+        ("CESM2_obsNorm_linear", "CESM2 ARISE-1.5 (β=11.5; band 7–16)", "#1f77b4", "-"),
+        ("CESM2_LOWER05_obsNorm_linear", "CESM2 LOWER-0.5 (β=11.5; band 7–16)", "#0b3c75", "-."),
+        ("UKESM1_obsNorm_linear", "UKESM1 ARISE-1.5 (β=11.5; band 7–16)", "#d62728", "-"),
+    ]
+    for pref, lbl, col, ls in lin_groups:
+        k70, k115, k160 = f"{pref}70_sustained", f"{pref}115_sustained", f"{pref}160_sustained"
+        if all(k in l2["cases"] for k in (k70, k115, k160)):
+            m70 = np.array(l2["cases"][k70]["median_series_net_mm"])
+            m115 = np.array(l2["cases"][k115]["median_series_net_mm"])
+            m160 = np.array(l2["cases"][k160]["median_series_net_mm"])
+            axes[1].plot(yrs, m115, color=col, ls=ls, lw=2.2, label=lbl)
+            axes[1].fill_between(yrs, m160, m70, color=col, alpha=0.18)
+            axes[1].plot(yrs, m70, color=col, ls=":", lw=1.0, alpha=0.8)
+            axes[1].plot(yrs, m160, color=col, ls="--", lw=1.0, alpha=0.8)
+    axes[1].axhline(0, color="k", lw=1.2)
+    axes[1].axvline(2069, color="k", lw=0.8, ls=":")
+    axes[1].text(2038, 32, "SAI increases loss (>0)", fontsize=8, color="#880000")
+    axes[1].text(2038, -90, "SAI saves ice (<0)", fontsize=8, color="#003388")
+    axes[1].set_xlabel("Year"); axes[1].set_ylabel("ΔSLE_net (mm SLE, SAI − SSP2-4.5)")
+    axes[1].set_title("B. Uniform Linear LARMIP-2 (β = 7–16 m yr⁻¹ K⁻¹)")
+    axes[1].legend(fontsize=7.2, loc="lower left")
+
+    # Panel C: Per-model 2135 spread contrasting 2-stage MeanAnt vs Uniform Linear (β=11.5)
+    c_ma = l2["cases"]["CESM2_obsNorm_2stage_MeanAnt_med_sustained"]
+    c_l115 = l2["cases"]["CESM2_obsNorm_linear115_sustained"]
+    u_l115 = l2["cases"]["UKESM1_obsNorm_linear115_sustained"]
     mods = ifl.LARMIP2_MODELS
-    vals_69 = [c_main["per_model"][m]["dSLE_net_2069"] for m in mods]
-    vals_135 = [c_main["per_model"][m]["dSLE_net_2135"] for m in mods]
-    order = np.argsort(vals_135)
+    v_cma = [c_ma["per_model"][m]["dSLE_net_2135"] for m in mods]
+    v_cl = [c_l115["per_model"][m]["dSLE_net_2135"] for m in mods]
+    v_ul = [u_l115["per_model"][m]["dSLE_net_2135"] for m in mods]
+    order = np.argsort(v_cma)
     ym = np.arange(len(mods))
-    axes[1].scatter([vals_69[i] for i in order], ym + 0.15, color="#1f77b4", s=38, label="2069 (end of ARISE)")
-    axes[1].scatter([vals_135[i] for i in order], ym - 0.15, color="#d62728", s=38, marker="s", label="2135 (sustained 100 yr)")
-    axes[1].axvline(0, color="k", lw=1.2)
-    axes[1].axvline(c_main["t_2069"]["dSLE_smb_mm"], color="#1f77b4", ls=":", lw=1, label="SMB-only 2069")
-    axes[1].set_yticks(ym); axes[1].set_yticklabels([mods[i] for i in order], fontsize=8)
-    axes[1].set_xlabel("Net ΔSLE (mm SLE; >0 = SAI worse)")
-    axes[1].set_title("B. Per-Model Spread (CESM2 ARISE-1.5, 2-st MeanAnt)")
-    axes[1].legend(fontsize=8)
+    axes[2].scatter([v_cma[i] for i in order], ym + 0.22, color="#1f77b4", s=34, marker="o", label="CESM2 A1.5 (2-st MeanAnt)")
+    axes[2].scatter([v_cl[i] for i in order], ym, color="#0b3c75", s=34, marker="s", label="CESM2 A1.5 (Lin β=11.5)")
+    axes[2].scatter([v_ul[i] for i in order], ym - 0.22, color="#d62728", s=34, marker="^", label="UKESM1 A1.5 (Lin β=11.5)")
+    axes[2].axvline(0, color="k", lw=1.2)
+    axes[2].set_yticks(ym); axes[2].set_yticklabels([mods[i] for i in order], fontsize=7.8)
+    axes[2].set_xlabel("Net ΔSLE at 2135 (mm SLE; >0 = SAI worse)")
+    axes[2].set_title("C. Per-Model 2135 Spread Across Melt Laws")
+    axes[2].legend(fontsize=7.2, loc="upper left")
     plt.tight_layout()
     plt.savefig(os.path.join(HERE, "fig2_larmip2_net_mass_balance.png"), dpi=160)
     plt.close(fig)
@@ -949,8 +997,13 @@ def main():
     # Also run LARMIP-2 for LOWER-0.5 if both land/atm and 3D ocean exist!
     if cesm_l and cesm_lo:
         l2_lo = run_larmip2_coupled_assessment(cesm_l, cesm_lo, uk)
-        for k in ["CESM2_obsNorm_2stage_MeanAnt_med_sustained", "CESM2_obsNorm_2stage_PIGL_med_sustained",
-                  "CESM2_obsNorm_2stage_hybrid_sustained", "CESM2_obsNorm_2stage_MeanAnt_med_terminated2070"]:
+        for k in [
+            "CESM2_obsNorm_2stage_MeanAnt_med_sustained", "CESM2_obsNorm_2stage_MeanAnt_p95_sustained",
+            "CESM2_obsNorm_2stage_PIGL_med_sustained", "CESM2_obsNorm_2stage_PIGL_p95_sustained",
+            "CESM2_obsNorm_2stage_hybrid_sustained", "CESM2_obsNorm_2stage_MeanAnt_med_terminated2070",
+            "CESM2_obsNorm_linear70_sustained", "CESM2_obsNorm_linear115_sustained", "CESM2_obsNorm_linear160_sustained",
+            "CESM2_obsNorm_linear70_terminated2070", "CESM2_obsNorm_linear115_terminated2070", "CESM2_obsNorm_linear160_terminated2070",
+        ]:
             if k in l2_lo["cases"]:
                 l2["cases"][k.replace("CESM2_", "CESM2_LOWER05_")] = l2_lo["cases"][k]
     print("Computing analytical + nonlinear Schoof phase diagrams...", flush=True)
@@ -1001,9 +1054,14 @@ def main():
               "CESM2_obsNorm_linear70_sustained", "CESM2_obsNorm_linear115_sustained", "CESM2_obsNorm_linear160_sustained",
               "CESM2_LOWER05_obsNorm_2stage_MeanAnt_med_sustained", "CESM2_LOWER05_obsNorm_2stage_PIGL_med_sustained",
               "CESM2_LOWER05_obsNorm_2stage_hybrid_sustained",
+              "CESM2_LOWER05_obsNorm_linear70_sustained", "CESM2_LOWER05_obsNorm_linear115_sustained", "CESM2_LOWER05_obsNorm_linear160_sustained",
               "UKESM1_obsNorm_2stage_MeanAnt_med_sustained", "UKESM1_obsNorm_2stage_PIGL_med_sustained",
-              "UKESM1_obsNorm_2stage_hybrid_sustained", "UKESM1_obsNorm_runoff35pct_2stage_MeanAnt_med",
-              "UKESM1_obsNorm_runoff100pct_2stage_MeanAnt_med", "UKESM1_obsNorm_runoff35pct_2stage_PIGL_med"]:
+              "UKESM1_obsNorm_2stage_hybrid_sustained",
+              "UKESM1_obsNorm_linear70_sustained", "UKESM1_obsNorm_linear115_sustained", "UKESM1_obsNorm_linear160_sustained",
+              "UKESM1_obsNorm_runoff35pct_2stage_MeanAnt_med", "UKESM1_obsNorm_runoff35pct_linear70_sustained",
+              "UKESM1_obsNorm_runoff35pct_linear115_sustained", "UKESM1_obsNorm_runoff35pct_linear160_sustained",
+              "UKESM1_obsNorm_runoff100pct_2stage_MeanAnt_med", "UKESM1_obsNorm_runoff100pct_linear160_sustained",
+              "UKESM1_obsNorm_runoff35pct_2stage_PIGL_med"]:
         if k in l2["cases"]:
             c = l2["cases"][k]
             print(f"  LARMIP2 {k:50s}: 2069={c['t_2069']['dSLE_net_p05_p17_p50_p83_p95_mm'][2]:+7.2f}mm (P>0={c['t_2069']['prob_SAI_worse']:.2f}), "
