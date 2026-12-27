@@ -1,0 +1,7 @@
+# PC-7907: Switchback-boundary pairs carry about 49–62% of non-collinear third-order energy transfer in PSP E1, Solar Orbiter and Wind data
+
+Assuming incompressible Politano–Pouquet third-order fluxes, Taylor sampling and cylindrical geometry, the flux splits algebraically into a part along δb (collinear, residual-energy) and a non-collinear part; at switchback threshold z_c=0.25, pairs with exactly one endpoint inside a switchback supply 48.8% (95% CI 17.2–73.5%; Wind, 1 au, 61 intervals), 54.8% (39.7–71.2%; Solar Orbiter, 29) and 61.7% (41.9–96.3%; PSP Encounter 1, 39) of the non-collinear rate, from 9.3–14.6% of pairs. Pairs with both endpoints inside supply -1.1% to 5.8%, with CIs including zero.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7907
+
+Limits: The non-collinear part is not a conservation law on its own, and the collinear part can cancel or reverse the total rate (the Solar Orbiter all-pair total is negative), so these shares are not shares of the total cascade. They also depend on the threshold (about 15–39% at z_c=0.50), PSP E1 rates vary strongly with lag range, and near-Sun per-class intervals include zero. The negative switchback-interval rate reported by Bourouaine (2026) is not reproduced in the 42-interval Wind switchback mean, which is positive; it appears only in the tail of 11-interval subsamples.

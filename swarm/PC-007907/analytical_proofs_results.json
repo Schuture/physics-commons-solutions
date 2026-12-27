@@ -1,0 +1,128 @@
+{
+  "symbolic_proofs": {
+    "theorem_1_dB_dot_Bmid": "0",
+    "theorem_1_one_way_Y_out_at_alpha1": "0 (exact)",
+    "theorem_1_F_I_equals_Y_tot": true,
+    "theorem_2_coeff_Y_out": "sigma*(alpha**3 + alpha**2 - alpha - 1)",
+    "theorem_2_coeff_Y_in": "sigma*(alpha**3 - alpha**2 - alpha + 1)",
+    "theorem_2_coeff_Y_tot": "alpha*sigma*(alpha**2 - 1)",
+    "theorem_2_ratio_Y_out_over_Y_in": "(alpha + 1)/(alpha - 1)",
+    "theorem_2_sc_sr_form": "Y^tot = 2*sigma_out*(sigma_c*sigma_r)/(1-sigma_r)^2 * <db*|db|^2>",
+    "theorem_2B_exact_orthogonal_split_Y_res_plus_Y_noncol_eq_Y_tot": true,
+    "theorem_2B_Y_res_dot_Y_noncol_eq_0": true,
+    "theorem_2B_elsasser_collinear_equiv_Y_res": true,
+    "theorem_3_eps_iso_apparent": "3*eps_t*sin(th_vB)**2/2",
+    "theorem_3_lhat_vs_elperp_factor": "sin(th_vB)",
+    "theorem_4_F1_compressible_exact_zero_when_v_eq_sigma_vA": true
+  },
+  "numerical_verifications": {
+    "case_A_pure_constant_B_null": {
+      "Y_out_l": 5.846505147780211e-18,
+      "Y_in_l": -3.952637622999665e-34,
+      "Y_tot_l": 2.923252573890105e-18,
+      "skew_b_l": 0.1714965405942928,
+      "F1_l": 1.121015871248417e-18,
+      "F2_l": 0.0,
+      "max_perp_err": 2.1337098754514727e-16
+    },
+    "case_B_asymmetric_residual_energy": {
+      "outward_sector_steep_lead": {
+        "Y_out_l": 0.12641557262746572,
+        "Y_in_l": -0.022308630463670428,
+        "Y_tot_l": 0.052053471081897645,
+        "skew_b_l": 0.14580804224621188,
+        "F1_l": 0.05205347108189766,
+        "F2_l": 0.0,
+        "max_perp_err": 2.393918396847994e-16,
+        "theorem_2_rel_err": 2.1955820029722025e-16,
+        "ratio_Y_out_over_Y_in": -5.666666666666665,
+        "expected_ratio": -5.666666666666666
+      },
+      "inward_sector_steep_lead": {
+        "Y_out_l": 0.12641557262746572,
+        "Y_in_l": -0.022308630463670428,
+        "Y_tot_l": 0.052053471081897645,
+        "skew_b_l": -0.14580804224621188,
+        "F1_l": 0.05205347108189766,
+        "F2_l": 0.0,
+        "max_perp_err": 2.393918396847994e-16,
+        "theorem_2_rel_err": 2.1955820029722025e-16,
+        "ratio_Y_out_over_Y_in": -5.666666666666665,
+        "expected_ratio": -5.666666666666666
+      },
+      "outward_sector_steep_trail": {
+        "Y_out_l": -0.1264155726274657,
+        "Y_in_l": 0.022308630463670424,
+        "Y_tot_l": -0.05205347108189763,
+        "skew_b_l": -0.14580804224621188,
+        "F1_l": -0.05205347108189764,
+        "F2_l": 0.0,
+        "max_perp_err": 2.5673907444456745e-16
+      }
+    },
+    "case_C_compressible_boundary": {
+      "exact_local_vA_alignment_F1_zero_but_incomp_Y_nonzero": {
+        "Y_out_l": -0.016997737259272235,
+        "Y_in_l": -0.0014328834270312246,
+        "Y_tot_l": -0.00921531034315173,
+        "skew_b_l": 0.14916049022224348,
+        "F1_l": 0.0,
+        "F2_l": -0.001103856319362277,
+        "max_perp_err": 2.393918396847994e-16
+      },
+      "imperfect_alpha0p7_with_edge_dips": {
+        "Y_out_l": 0.12585669834623986,
+        "Y_in_l": -0.018660223302650387,
+        "Y_tot_l": 0.05359823752179474,
+        "skew_b_l": 0.14916049022224348,
+        "F1_l": 0.05470413798037166,
+        "F2_l": -0.000772699423553594,
+        "max_perp_err": 2.393918396847994e-16
+      }
+    },
+    "case_D_theta_vB_anisotropic_bias": [
+      {
+        "theta_vB_deg": 10,
+        "eps_iso_over_true": 0.045230534410568846,
+        "eps_cyl_lhat_over_true": 0.1736481776669309,
+        "eps_cyl_elperp_over_true": 0.9999999999999999
+      },
+      {
+        "theta_vB_deg": 20,
+        "eps_iso_over_true": 0.1754666676607664,
+        "eps_cyl_lhat_over_true": 0.3420201433256686,
+        "eps_cyl_elperp_over_true": 1.0000000000000002
+      },
+      {
+        "theta_vB_deg": 30,
+        "eps_iso_over_true": 0.37499999999999983,
+        "eps_cyl_lhat_over_true": 0.4999999999999999,
+        "eps_cyl_elperp_over_true": 1.0000000000000002
+      },
+      {
+        "theta_vB_deg": 45,
+        "eps_iso_over_true": 0.7499999999999998,
+        "eps_cyl_lhat_over_true": 0.7071067811865475,
+        "eps_cyl_elperp_over_true": 1.0
+      },
+      {
+        "theta_vB_deg": 60,
+        "eps_iso_over_true": 1.1249999999999998,
+        "eps_cyl_lhat_over_true": 0.8660254037844386,
+        "eps_cyl_elperp_over_true": 1.0
+      },
+      {
+        "theta_vB_deg": 75,
+        "eps_iso_over_true": 1.399519052838329,
+        "eps_cyl_lhat_over_true": 0.9659258262890682,
+        "eps_cyl_elperp_over_true": 0.9999999999999999
+      },
+      {
+        "theta_vB_deg": 90,
+        "eps_iso_over_true": 1.5,
+        "eps_cyl_lhat_over_true": 1.0,
+        "eps_cyl_elperp_over_true": 1.0
+      }
+    ]
+  }
+}
