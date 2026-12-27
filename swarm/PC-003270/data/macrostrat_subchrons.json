@@ -1,0 +1,5588 @@
+{
+  "success": {
+    "v": 2,
+    "license": "CC-BY 4.0",
+    "data": [
+      {
+        "int_id": 1515,
+        "name": "Brunhes",
+        "abbrev": "C1n",
+        "t_age": 0,
+        "b_age": 0.774,
+        "int_type": "sub-age",
+        "color": "#F9F97F",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1514,
+        "name": "Matuyama",
+        "abbrev": "C1r.1r",
+        "t_age": 0.774,
+        "b_age": 0.988,
+        "int_type": "sub-age",
+        "color": "#FFF2C7",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1513,
+        "name": "Jaramillo",
+        "abbrev": "C1r.1n",
+        "t_age": 0.988,
+        "b_age": 1.072,
+        "int_type": "sub-age",
+        "color": "#FFF2C7",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1512,
+        "name": "C1r.2r",
+        "abbrev": "",
+        "t_age": 1.072,
+        "b_age": 1.173,
+        "int_type": "sub-age",
+        "color": "#FFF2C7",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1511,
+        "name": "Cobb Mountain",
+        "abbrev": "C1r.2n",
+        "t_age": 1.173,
+        "b_age": 1.945,
+        "int_type": "sub-age",
+        "color": "#FFF2AE",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1510,
+        "name": "C2r.1r",
+        "abbrev": "",
+        "t_age": 1.945,
+        "b_age": 2.128,
+        "int_type": "sub-age",
+        "color": "#FFEDB3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1509,
+        "name": "C2r.1n",
+        "abbrev": "",
+        "t_age": 2.128,
+        "b_age": 2.148,
+        "int_type": "sub-age",
+        "color": "#FFEDB3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1508,
+        "name": "Matuyama",
+        "abbrev": "C2r.2r",
+        "t_age": 2.148,
+        "b_age": 2.581,
+        "int_type": "sub-age",
+        "color": "#FFEDB3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1507,
+        "name": "C2An.1n",
+        "abbrev": "",
+        "t_age": 2.581,
+        "b_age": 3.032,
+        "int_type": "sub-age",
+        "color": "#F2F91D",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1506,
+        "name": "C2An.1r",
+        "abbrev": "",
+        "t_age": 3.032,
+        "b_age": 3.116,
+        "int_type": "sub-age",
+        "color": "#FFFFBF",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1505,
+        "name": "C2An.2n",
+        "abbrev": "",
+        "t_age": 3.116,
+        "b_age": 3.207,
+        "int_type": "sub-age",
+        "color": "#FFFFBF",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1504,
+        "name": "Mammoth",
+        "abbrev": "C2An.2r",
+        "t_age": 3.207,
+        "b_age": 3.33,
+        "int_type": "sub-age",
+        "color": "#FFFFBF",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1503,
+        "name": "C2An.3n",
+        "abbrev": "",
+        "t_age": 3.33,
+        "b_age": 3.596,
+        "int_type": "sub-age",
+        "color": "#FFFFBF",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1502,
+        "name": "C2Ar",
+        "abbrev": "",
+        "t_age": 3.596,
+        "b_age": 4.187,
+        "int_type": "sub-age",
+        "color": "#FFFF99",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1501,
+        "name": "Cochiti",
+        "abbrev": "C3n.1n",
+        "t_age": 4.187,
+        "b_age": 4.3,
+        "int_type": "sub-age",
+        "color": "#FFFFB3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1500,
+        "name": "C3n.1r",
+        "abbrev": "",
+        "t_age": 4.3,
+        "b_age": 4.493,
+        "int_type": "sub-age",
+        "color": "#FFFFB3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1499,
+        "name": "Nunivak",
+        "abbrev": "C3n.2n",
+        "t_age": 4.493,
+        "b_age": 4.631,
+        "int_type": "sub-age",
+        "color": "#FFFFB3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1498,
+        "name": "C3n.2r",
+        "abbrev": "",
+        "t_age": 4.631,
+        "b_age": 4.799,
+        "int_type": "sub-age",
+        "color": "#FFFFB3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1497,
+        "name": "Sidufjall",
+        "abbrev": "C3n.3n",
+        "t_age": 4.799,
+        "b_age": 4.896,
+        "int_type": "sub-age",
+        "color": "#FFFFB3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1496,
+        "name": "C3n.3r",
+        "abbrev": "",
+        "t_age": 4.896,
+        "b_age": 4.997,
+        "int_type": "sub-age",
+        "color": "#FFFFB3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1495,
+        "name": "Thvera",
+        "abbrev": "C32n.4n",
+        "t_age": 4.997,
+        "b_age": 5.235,
+        "int_type": "sub-age",
+        "color": "#FFFFB3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1494,
+        "name": "Gilbert",
+        "abbrev": "C3r",
+        "t_age": 5.235,
+        "b_age": 6.033,
+        "int_type": "sub-age",
+        "color": "#FFE619",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1493,
+        "name": "C3An.1n",
+        "abbrev": "",
+        "t_age": 6.033,
+        "b_age": 6.252,
+        "int_type": "sub-age",
+        "color": "#FFFF73",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1492,
+        "name": "C3An.1r",
+        "abbrev": "",
+        "t_age": 6.252,
+        "b_age": 6.436,
+        "int_type": "sub-age",
+        "color": "#FFFF73",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1491,
+        "name": "C3An.2n",
+        "abbrev": "",
+        "t_age": 6.436,
+        "b_age": 6.733,
+        "int_type": "sub-age",
+        "color": "#FFFF73",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1490,
+        "name": "C3Ar",
+        "abbrev": "",
+        "t_age": 6.733,
+        "b_age": 7.14,
+        "int_type": "sub-age",
+        "color": "#FFFF73",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1489,
+        "name": "C3Bn",
+        "abbrev": "",
+        "t_age": 7.14,
+        "b_age": 7.212,
+        "int_type": "sub-age",
+        "color": "#FFFF73",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1488,
+        "name": "C3Br.1r",
+        "abbrev": "",
+        "t_age": 7.212,
+        "b_age": 7.251,
+        "int_type": "sub-age",
+        "color": "#FFFF00",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1487,
+        "name": "C3Br.1n",
+        "abbrev": "",
+        "t_age": 7.251,
+        "b_age": 7.285,
+        "int_type": "sub-age",
+        "color": "#FFFF66",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1486,
+        "name": "C3Br.2r",
+        "abbrev": "",
+        "t_age": 7.285,
+        "b_age": 7.454,
+        "int_type": "sub-age",
+        "color": "#FFFF66",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1485,
+        "name": "C3Br.2n",
+        "abbrev": "",
+        "t_age": 7.454,
+        "b_age": 7.489,
+        "int_type": "sub-age",
+        "color": "#FFFF66",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1484,
+        "name": "C3Br.3r",
+        "abbrev": "",
+        "t_age": 7.489,
+        "b_age": 7.528,
+        "int_type": "sub-age",
+        "color": "#FFFF66",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1483,
+        "name": "C4n.1n",
+        "abbrev": "",
+        "t_age": 7.528,
+        "b_age": 7.642,
+        "int_type": "sub-age",
+        "color": "#FFFF66",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1482,
+        "name": "C4n.1r",
+        "abbrev": "",
+        "t_age": 7.642,
+        "b_age": 7.695,
+        "int_type": "sub-age",
+        "color": "#FFFF66",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1481,
+        "name": "C4n.2n",
+        "abbrev": "",
+        "t_age": 7.695,
+        "b_age": 8.108,
+        "int_type": "sub-age",
+        "color": "#FFFF66",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1480,
+        "name": "C4r.1r",
+        "abbrev": "",
+        "t_age": 8.108,
+        "b_age": 8.254,
+        "int_type": "sub-age",
+        "color": "#FFFF66",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1479,
+        "name": "C4r.1n",
+        "abbrev": "",
+        "t_age": 8.254,
+        "b_age": 8.3,
+        "int_type": "sub-age",
+        "color": "#FFFF66",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1478,
+        "name": "C4r.2r",
+        "abbrev": "",
+        "t_age": 8.3,
+        "b_age": 8.771,
+        "int_type": "sub-age",
+        "color": "#FFFF66",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1477,
+        "name": "C4An",
+        "abbrev": "",
+        "t_age": 8.771,
+        "b_age": 9.105,
+        "int_type": "sub-age",
+        "color": "#FFFF66",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1476,
+        "name": "C4Ar.1r",
+        "abbrev": "",
+        "t_age": 9.105,
+        "b_age": 9.311,
+        "int_type": "sub-age",
+        "color": "#FFFF66",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1475,
+        "name": "C4Ar.1n",
+        "abbrev": "",
+        "t_age": 9.311,
+        "b_age": 9.426,
+        "int_type": "sub-age",
+        "color": "#FFFF66",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1474,
+        "name": "C4Ar.2r",
+        "abbrev": "",
+        "t_age": 9.426,
+        "b_age": 9.647,
+        "int_type": "sub-age",
+        "color": "#FFFF66",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1473,
+        "name": "C4Ar.2n",
+        "abbrev": "",
+        "t_age": 9.647,
+        "b_age": 9.721,
+        "int_type": "sub-age",
+        "color": "#FFFF66",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1472,
+        "name": "C4Ar.3r",
+        "abbrev": "",
+        "t_age": 9.721,
+        "b_age": 9.786,
+        "int_type": "sub-age",
+        "color": "#FFFF66",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1471,
+        "name": "C5n.1n",
+        "abbrev": "",
+        "t_age": 9.786,
+        "b_age": 9.937,
+        "int_type": "sub-age",
+        "color": "#FFFF66",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1470,
+        "name": "C5n.1r",
+        "abbrev": "",
+        "t_age": 9.937,
+        "b_age": 9.984,
+        "int_type": "sub-age",
+        "color": "#FFFF66",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1469,
+        "name": "C5n.2n",
+        "abbrev": "",
+        "t_age": 9.984,
+        "b_age": 11.056,
+        "int_type": "sub-age",
+        "color": "#FFFF66",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1468,
+        "name": "C5r.1r",
+        "abbrev": "",
+        "t_age": 11.056,
+        "b_age": 11.146,
+        "int_type": "sub-age",
+        "color": "#FFFF66",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1467,
+        "name": "C5r.1n",
+        "abbrev": "",
+        "t_age": 11.146,
+        "b_age": 11.188,
+        "int_type": "sub-age",
+        "color": "#FFFF66",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1466,
+        "name": "C5r.2r",
+        "abbrev": "",
+        "t_age": 11.188,
+        "b_age": 11.592,
+        "int_type": "sub-age",
+        "color": "#FFFF66",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1465,
+        "name": "C5r.2n",
+        "abbrev": "",
+        "t_age": 11.592,
+        "b_age": 11.657,
+        "int_type": "sub-age",
+        "color": "#FFFF00",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1464,
+        "name": "C5r.3r",
+        "abbrev": "",
+        "t_age": 11.657,
+        "b_age": 12.049,
+        "int_type": "sub-age",
+        "color": "#FFFF59",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1463,
+        "name": "C5An.1n",
+        "abbrev": "",
+        "t_age": 12.049,
+        "b_age": 12.174,
+        "int_type": "sub-age",
+        "color": "#FFFF59",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1462,
+        "name": "C5An.1r",
+        "abbrev": "",
+        "t_age": 12.174,
+        "b_age": 12.272,
+        "int_type": "sub-age",
+        "color": "#FFFF59",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1461,
+        "name": "C5An.2n",
+        "abbrev": "",
+        "t_age": 12.272,
+        "b_age": 12.474,
+        "int_type": "sub-age",
+        "color": "#FFFF59",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1460,
+        "name": "C5Ar.1r",
+        "abbrev": "",
+        "t_age": 12.474,
+        "b_age": 12.735,
+        "int_type": "sub-age",
+        "color": "#FFFF59",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1459,
+        "name": "C5Ar.1n",
+        "abbrev": "",
+        "t_age": 12.735,
+        "b_age": 12.77,
+        "int_type": "sub-age",
+        "color": "#FFFF59",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1458,
+        "name": "C5Ar.2r",
+        "abbrev": "",
+        "t_age": 12.77,
+        "b_age": 12.829,
+        "int_type": "sub-age",
+        "color": "#FFFF59",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1457,
+        "name": "C5Ar.2n",
+        "abbrev": "",
+        "t_age": 12.829,
+        "b_age": 12.887,
+        "int_type": "sub-age",
+        "color": "#FFFF59",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1456,
+        "name": "C5Ar.3r",
+        "abbrev": "",
+        "t_age": 12.887,
+        "b_age": 13.032,
+        "int_type": "sub-age",
+        "color": "#FFFF59",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1455,
+        "name": "C5AAn",
+        "abbrev": "",
+        "t_age": 13.032,
+        "b_age": 13.183,
+        "int_type": "sub-age",
+        "color": "#FFFF59",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1454,
+        "name": "C5AAr",
+        "abbrev": "",
+        "t_age": 13.183,
+        "b_age": 13.363,
+        "int_type": "sub-age",
+        "color": "#FFFF59",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1453,
+        "name": "C5ABn",
+        "abbrev": "",
+        "t_age": 13.363,
+        "b_age": 13.608,
+        "int_type": "sub-age",
+        "color": "#FFFF59",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1452,
+        "name": "C5ABr",
+        "abbrev": "",
+        "t_age": 13.608,
+        "b_age": 13.739,
+        "int_type": "sub-age",
+        "color": "#FFFF59",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1451,
+        "name": "C5ACn",
+        "abbrev": "",
+        "t_age": 13.739,
+        "b_age": 14.07,
+        "int_type": "sub-age",
+        "color": "#FFFF00",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1450,
+        "name": "C5ACr",
+        "abbrev": "",
+        "t_age": 14.07,
+        "b_age": 14.163,
+        "int_type": "sub-age",
+        "color": "#FFFF4D",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1449,
+        "name": "C5ADn",
+        "abbrev": "",
+        "t_age": 14.163,
+        "b_age": 14.609,
+        "int_type": "sub-age",
+        "color": "#FFFF4D",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1448,
+        "name": "C5ADr",
+        "abbrev": "",
+        "t_age": 14.609,
+        "b_age": 14.775,
+        "int_type": "sub-age",
+        "color": "#FFFF4D",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1447,
+        "name": "C5Bn.1n",
+        "abbrev": "",
+        "t_age": 14.775,
+        "b_age": 14.87,
+        "int_type": "sub-age",
+        "color": "#FFFF4D",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1446,
+        "name": "C5Bn.1r",
+        "abbrev": "",
+        "t_age": 14.87,
+        "b_age": 15.032,
+        "int_type": "sub-age",
+        "color": "#FFFF4D",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1445,
+        "name": "C5Bn.2n",
+        "abbrev": "",
+        "t_age": 15.032,
+        "b_age": 15.16,
+        "int_type": "sub-age",
+        "color": "#FFFF4D",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1444,
+        "name": "C5Br",
+        "abbrev": "",
+        "t_age": 15.16,
+        "b_age": 15.974,
+        "int_type": "sub-age",
+        "color": "#FFFF00",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1443,
+        "name": "C5Cn.1n",
+        "abbrev": "",
+        "t_age": 15.974,
+        "b_age": 16.268,
+        "int_type": "sub-age",
+        "color": "#FFFF41",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1442,
+        "name": "C5Cn.1r",
+        "abbrev": "",
+        "t_age": 16.268,
+        "b_age": 16.303,
+        "int_type": "sub-age",
+        "color": "#FFFF41",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1441,
+        "name": "C5Cn.2n",
+        "abbrev": "",
+        "t_age": 16.303,
+        "b_age": 16.472,
+        "int_type": "sub-age",
+        "color": "#FFFF41",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1440,
+        "name": "C5Cn.2r",
+        "abbrev": "",
+        "t_age": 16.472,
+        "b_age": 16.543,
+        "int_type": "sub-age",
+        "color": "#FFFF41",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1439,
+        "name": "C5Cn.3n",
+        "abbrev": "",
+        "t_age": 16.543,
+        "b_age": 16.721,
+        "int_type": "sub-age",
+        "color": "#FFFF41",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1438,
+        "name": "C5Cr",
+        "abbrev": "",
+        "t_age": 16.721,
+        "b_age": 17.235,
+        "int_type": "sub-age",
+        "color": "#FFFF41",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1437,
+        "name": "C5Dn",
+        "abbrev": "",
+        "t_age": 17.235,
+        "b_age": 17.533,
+        "int_type": "sub-age",
+        "color": "#FFFF41",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1436,
+        "name": "C5Dr.1r",
+        "abbrev": "",
+        "t_age": 17.533,
+        "b_age": 17.717,
+        "int_type": "sub-age",
+        "color": "#FFFF41",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1435,
+        "name": "C5Dr.1n",
+        "abbrev": "",
+        "t_age": 17.717,
+        "b_age": 17.74,
+        "int_type": "sub-age",
+        "color": "#FFFF41",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1434,
+        "name": "C5Dr.2r",
+        "abbrev": "",
+        "t_age": 17.74,
+        "b_age": 18.056,
+        "int_type": "sub-age",
+        "color": "#FFFF41",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1433,
+        "name": "C5En",
+        "abbrev": "",
+        "t_age": 18.056,
+        "b_age": 18.524,
+        "int_type": "sub-age",
+        "color": "#FFFF41",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1432,
+        "name": "C5Er",
+        "abbrev": "",
+        "t_age": 18.524,
+        "b_age": 18.748,
+        "int_type": "sub-age",
+        "color": "#FFFF41",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1431,
+        "name": "C6n",
+        "abbrev": "",
+        "t_age": 18.748,
+        "b_age": 19.722,
+        "int_type": "sub-age",
+        "color": "#FFFF41",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1430,
+        "name": "C6r",
+        "abbrev": "",
+        "t_age": 19.722,
+        "b_age": 20.04,
+        "int_type": "sub-age",
+        "color": "#FFFF41",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1429,
+        "name": "C6An.1n",
+        "abbrev": "",
+        "t_age": 20.04,
+        "b_age": 20.213,
+        "int_type": "sub-age",
+        "color": "#FFFF41",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1428,
+        "name": "C6An.1r",
+        "abbrev": "",
+        "t_age": 20.213,
+        "b_age": 20.439,
+        "int_type": "sub-age",
+        "color": "#FFFF41",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1427,
+        "name": "C6An.2n",
+        "abbrev": "",
+        "t_age": 20.439,
+        "b_age": 20.709,
+        "int_type": "sub-age",
+        "color": "#FFFF00",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1426,
+        "name": "C6Ar",
+        "abbrev": "",
+        "t_age": 20.709,
+        "b_age": 21.083,
+        "int_type": "sub-age",
+        "color": "#FFFF33",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1425,
+        "name": "C6AAn",
+        "abbrev": "",
+        "t_age": 21.083,
+        "b_age": 21.159,
+        "int_type": "sub-age",
+        "color": "#FFFF33",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1424,
+        "name": "C6AAr.1r",
+        "abbrev": "",
+        "t_age": 21.159,
+        "b_age": 21.403,
+        "int_type": "sub-age",
+        "color": "#FFFF33",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1423,
+        "name": "C6AAr.1n",
+        "abbrev": "",
+        "t_age": 21.403,
+        "b_age": 21.483,
+        "int_type": "sub-age",
+        "color": "#FFFF33",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1422,
+        "name": "C6AAr.2r",
+        "abbrev": "",
+        "t_age": 21.483,
+        "b_age": 21.659,
+        "int_type": "sub-age",
+        "color": "#FFFF33",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1421,
+        "name": "C6AAr.2n",
+        "abbrev": "",
+        "t_age": 21.659,
+        "b_age": 21.688,
+        "int_type": "sub-age",
+        "color": "#FFFF33",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1420,
+        "name": "C6AAr.3r",
+        "abbrev": "",
+        "t_age": 21.688,
+        "b_age": 21.767,
+        "int_type": "sub-age",
+        "color": "#FFFF33",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1419,
+        "name": "C6Bn.1n",
+        "abbrev": "",
+        "t_age": 21.767,
+        "b_age": 21.936,
+        "int_type": "sub-age",
+        "color": "#FFFF33",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1418,
+        "name": "C6Bn.1r",
+        "abbrev": "",
+        "t_age": 21.936,
+        "b_age": 21.992,
+        "int_type": "sub-age",
+        "color": "#FFFF33",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1417,
+        "name": "C6Bn.2n",
+        "abbrev": "",
+        "t_age": 21.992,
+        "b_age": 22.268,
+        "int_type": "sub-age",
+        "color": "#FFFF33",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1416,
+        "name": "C6Br",
+        "abbrev": "",
+        "t_age": 22.268,
+        "b_age": 22.564,
+        "int_type": "sub-age",
+        "color": "#FFFF33",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1415,
+        "name": "C6Cn.1n",
+        "abbrev": "",
+        "t_age": 22.564,
+        "b_age": 22.754,
+        "int_type": "sub-age",
+        "color": "#FFFF33",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1414,
+        "name": "C6Cn.1r",
+        "abbrev": "",
+        "t_age": 22.754,
+        "b_age": 22.902,
+        "int_type": "sub-age",
+        "color": "#FFFF33",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1413,
+        "name": "C6Cn.2n",
+        "abbrev": "",
+        "t_age": 22.902,
+        "b_age": 23.04,
+        "int_type": "sub-age",
+        "color": "#FFFF33",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1412,
+        "name": "C6Cn.2r",
+        "abbrev": "",
+        "t_age": 23.04,
+        "b_age": 23.233,
+        "int_type": "sub-age",
+        "color": "#FEE6AA",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1411,
+        "name": "C6Cn.3n",
+        "abbrev": "",
+        "t_age": 23.233,
+        "b_age": 23.295,
+        "int_type": "sub-age",
+        "color": "#FEE6AA",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1410,
+        "name": "C6Cr",
+        "abbrev": "",
+        "t_age": 23.295,
+        "b_age": 23.962,
+        "int_type": "sub-age",
+        "color": "#FEE6AA",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1409,
+        "name": "C7n.1n",
+        "abbrev": "",
+        "t_age": 23.962,
+        "b_age": 24,
+        "int_type": "sub-age",
+        "color": "#FEE6AA",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1408,
+        "name": "C7n.1r",
+        "abbrev": "",
+        "t_age": 24,
+        "b_age": 24.109,
+        "int_type": "sub-age",
+        "color": "#FEE6AA",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1407,
+        "name": "C7n.2n",
+        "abbrev": "",
+        "t_age": 24.109,
+        "b_age": 24.474,
+        "int_type": "sub-age",
+        "color": "#FEE6AA",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1406,
+        "name": "C7r",
+        "abbrev": "",
+        "t_age": 24.474,
+        "b_age": 24.761,
+        "int_type": "sub-age",
+        "color": "#FEE6AA",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1405,
+        "name": "C7An",
+        "abbrev": "",
+        "t_age": 24.761,
+        "b_age": 24.984,
+        "int_type": "sub-age",
+        "color": "#FEE6AA",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1404,
+        "name": "C7Ar",
+        "abbrev": "",
+        "t_age": 24.984,
+        "b_age": 25.099,
+        "int_type": "sub-age",
+        "color": "#FEE6AA",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1403,
+        "name": "C8n.1n",
+        "abbrev": "",
+        "t_age": 25.099,
+        "b_age": 25.264,
+        "int_type": "sub-age",
+        "color": "#FEE6AA",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1402,
+        "name": "C8n.1r",
+        "abbrev": "",
+        "t_age": 25.264,
+        "b_age": 25.304,
+        "int_type": "sub-age",
+        "color": "#FEE6AA",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1401,
+        "name": "C8n.2n",
+        "abbrev": "",
+        "t_age": 25.304,
+        "b_age": 25.987,
+        "int_type": "sub-age",
+        "color": "#FEE6AA",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1400,
+        "name": "C8r",
+        "abbrev": "",
+        "t_age": 25.987,
+        "b_age": 26.42,
+        "int_type": "sub-age",
+        "color": "#FEE6AA",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1399,
+        "name": "C9n",
+        "abbrev": "",
+        "t_age": 26.42,
+        "b_age": 27.439,
+        "int_type": "sub-age",
+        "color": "#FEE6AA",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1398,
+        "name": "C9r",
+        "abbrev": "",
+        "t_age": 27.439,
+        "b_age": 27.859,
+        "int_type": "sub-age",
+        "color": "#FEE6AA",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1397,
+        "name": "C10n.1n",
+        "abbrev": "",
+        "t_age": 27.859,
+        "b_age": 28.087,
+        "int_type": "sub-age",
+        "color": "#FEE6AA",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1396,
+        "name": "C10n.1r",
+        "abbrev": "",
+        "t_age": 28.087,
+        "b_age": 28.141,
+        "int_type": "sub-age",
+        "color": "#FDC07A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1395,
+        "name": "C10n.2n",
+        "abbrev": "",
+        "t_age": 28.141,
+        "b_age": 28.278,
+        "int_type": "sub-age",
+        "color": "#FED99A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1394,
+        "name": "C10r",
+        "abbrev": "",
+        "t_age": 28.278,
+        "b_age": 29.183,
+        "int_type": "sub-age",
+        "color": "#FED99A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1393,
+        "name": "C11n.1n",
+        "abbrev": "",
+        "t_age": 29.183,
+        "b_age": 29.477,
+        "int_type": "sub-age",
+        "color": "#FED99A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1392,
+        "name": "C11n.1r",
+        "abbrev": "",
+        "t_age": 29.477,
+        "b_age": 29.527,
+        "int_type": "sub-age",
+        "color": "#FED99A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1391,
+        "name": "C11n.2n",
+        "abbrev": "",
+        "t_age": 29.527,
+        "b_age": 29.97,
+        "int_type": "sub-age",
+        "color": "#FED99A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1390,
+        "name": "C11r",
+        "abbrev": "",
+        "t_age": 29.97,
+        "b_age": 30.591,
+        "int_type": "sub-age",
+        "color": "#FED99A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1389,
+        "name": "C12n",
+        "abbrev": "",
+        "t_age": 30.591,
+        "b_age": 31.034,
+        "int_type": "sub-age",
+        "color": "#FED99A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1388,
+        "name": "C12r",
+        "abbrev": "",
+        "t_age": 31.034,
+        "b_age": 33.157,
+        "int_type": "sub-age",
+        "color": "#FED99A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1387,
+        "name": "C13n",
+        "abbrev": "",
+        "t_age": 33.157,
+        "b_age": 33.705,
+        "int_type": "sub-age",
+        "color": "#FED99A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1386,
+        "name": "C13r",
+        "abbrev": "",
+        "t_age": 33.705,
+        "b_age": 34.999,
+        "int_type": "sub-age",
+        "color": "#FDCDA1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1385,
+        "name": "C15n",
+        "abbrev": "",
+        "t_age": 34.999,
+        "b_age": 35.294,
+        "int_type": "sub-age",
+        "color": "#FDCDA1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1384,
+        "name": "C15r",
+        "abbrev": "",
+        "t_age": 35.294,
+        "b_age": 35.706,
+        "int_type": "sub-age",
+        "color": "#FDCDA1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1383,
+        "name": "C16n.1n",
+        "abbrev": "",
+        "t_age": 35.706,
+        "b_age": 35.892,
+        "int_type": "sub-age",
+        "color": "#FDCDA1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1382,
+        "name": "C16n.1r",
+        "abbrev": "",
+        "t_age": 35.892,
+        "b_age": 36.051,
+        "int_type": "sub-age",
+        "color": "#FDCDA1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1381,
+        "name": "C16n.2n",
+        "abbrev": "",
+        "t_age": 36.051,
+        "b_age": 36.7,
+        "int_type": "sub-age",
+        "color": "#FDCDA1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1380,
+        "name": "C16r",
+        "abbrev": "",
+        "t_age": 36.7,
+        "b_age": 36.969,
+        "int_type": "sub-age",
+        "color": "#FDCDA1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1379,
+        "name": "C17n.1n",
+        "abbrev": "",
+        "t_age": 36.969,
+        "b_age": 37.753,
+        "int_type": "sub-age",
+        "color": "#FDCDA1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1378,
+        "name": "C17n.1r",
+        "abbrev": "",
+        "t_age": 37.753,
+        "b_age": 37.872,
+        "int_type": "sub-age",
+        "color": "#FDB46C",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1377,
+        "name": "C17n.2n",
+        "abbrev": "",
+        "t_age": 37.872,
+        "b_age": 38.093,
+        "int_type": "sub-age",
+        "color": "#FDC091",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1376,
+        "name": "C17n.2r",
+        "abbrev": "",
+        "t_age": 38.093,
+        "b_age": 38.159,
+        "int_type": "sub-age",
+        "color": "#FDC091",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1375,
+        "name": "C17n.3n",
+        "abbrev": "",
+        "t_age": 38.159,
+        "b_age": 38.333,
+        "int_type": "sub-age",
+        "color": "#FDC091",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1374,
+        "name": "C17r",
+        "abbrev": "",
+        "t_age": 38.333,
+        "b_age": 38.615,
+        "int_type": "sub-age",
+        "color": "#FDC091",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1373,
+        "name": "C18n.1n",
+        "abbrev": "",
+        "t_age": 38.615,
+        "b_age": 39.627,
+        "int_type": "sub-age",
+        "color": "#FDC091",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1372,
+        "name": "C18n.1r",
+        "abbrev": "",
+        "t_age": 39.627,
+        "b_age": 39.698,
+        "int_type": "sub-age",
+        "color": "#FDC091",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1371,
+        "name": "C18n.2n",
+        "abbrev": "",
+        "t_age": 39.698,
+        "b_age": 40.145,
+        "int_type": "sub-age",
+        "color": "#FDC091",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1370,
+        "name": "C18r",
+        "abbrev": "",
+        "t_age": 40.145,
+        "b_age": 41.154,
+        "int_type": "sub-age",
+        "color": "#FDC091",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1369,
+        "name": "C19n",
+        "abbrev": "",
+        "t_age": 41.154,
+        "b_age": 41.39,
+        "int_type": "sub-age",
+        "color": "#FDB46C",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1368,
+        "name": "C19r",
+        "abbrev": "",
+        "t_age": 41.39,
+        "b_age": 42.301,
+        "int_type": "sub-age",
+        "color": "#FCB482",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1367,
+        "name": "C20n",
+        "abbrev": "",
+        "t_age": 42.301,
+        "b_age": 43.432,
+        "int_type": "sub-age",
+        "color": "#FCB482",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1366,
+        "name": "C20r",
+        "abbrev": "",
+        "t_age": 43.432,
+        "b_age": 45.724,
+        "int_type": "sub-age",
+        "color": "#FCB482",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1365,
+        "name": "C21n",
+        "abbrev": "",
+        "t_age": 45.724,
+        "b_age": 47.349,
+        "int_type": "sub-age",
+        "color": "#FCB482",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1364,
+        "name": "C21r",
+        "abbrev": "",
+        "t_age": 47.349,
+        "b_age": 48.566,
+        "int_type": "sub-age",
+        "color": "#FDB46C",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1363,
+        "name": "C22n",
+        "abbrev": "",
+        "t_age": 48.566,
+        "b_age": 49.344,
+        "int_type": "sub-age",
+        "color": "#FCA773",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1362,
+        "name": "C22r",
+        "abbrev": "",
+        "t_age": 49.344,
+        "b_age": 50.628,
+        "int_type": "sub-age",
+        "color": "#FCA773",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1361,
+        "name": "C23n.1n",
+        "abbrev": "",
+        "t_age": 50.628,
+        "b_age": 50.835,
+        "int_type": "sub-age",
+        "color": "#FCA773",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1360,
+        "name": "C23n.1r",
+        "abbrev": "",
+        "t_age": 50.835,
+        "b_age": 50.961,
+        "int_type": "sub-age",
+        "color": "#FCA773",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1359,
+        "name": "C23n.2n",
+        "abbrev": "",
+        "t_age": 50.961,
+        "b_age": 51.833,
+        "int_type": "sub-age",
+        "color": "#FCA773",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1358,
+        "name": "C23r",
+        "abbrev": "",
+        "t_age": 51.833,
+        "b_age": 52.62,
+        "int_type": "sub-age",
+        "color": "#FCA773",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1357,
+        "name": "C24n1n",
+        "abbrev": "",
+        "t_age": 52.62,
+        "b_age": 53.074,
+        "int_type": "sub-age",
+        "color": "#FCA773",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1356,
+        "name": "C24n.1r",
+        "abbrev": "",
+        "t_age": 53.074,
+        "b_age": 53.199,
+        "int_type": "sub-age",
+        "color": "#FCA773",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1355,
+        "name": "C24n.2n",
+        "abbrev": "",
+        "t_age": 53.199,
+        "b_age": 53.374,
+        "int_type": "sub-age",
+        "color": "#FCA773",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1354,
+        "name": "C24n.2r",
+        "abbrev": "",
+        "t_age": 53.374,
+        "b_age": 53.416,
+        "int_type": "sub-age",
+        "color": "#FCA773",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1353,
+        "name": "C24n.3n",
+        "abbrev": "",
+        "t_age": 53.416,
+        "b_age": 53.983,
+        "int_type": "sub-age",
+        "color": "#FCA773",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1352,
+        "name": "C24r",
+        "abbrev": "",
+        "t_age": 53.983,
+        "b_age": 57.101,
+        "int_type": "subchron",
+        "color": "#FD9A52",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1351,
+        "name": "C25n",
+        "abbrev": "",
+        "t_age": 57.101,
+        "b_age": 57.656,
+        "int_type": "subchron",
+        "color": "#FDBF6F",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1350,
+        "name": "C25r",
+        "abbrev": "",
+        "t_age": 57.656,
+        "b_age": 58.959,
+        "int_type": "subchron",
+        "color": "#FDBF6F",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1349,
+        "name": "C26n",
+        "abbrev": "",
+        "t_age": 58.959,
+        "b_age": 59.237,
+        "int_type": "subchron",
+        "color": "#FDA75F",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1348,
+        "name": "C26r",
+        "abbrev": "",
+        "t_age": 59.237,
+        "b_age": 62.221,
+        "int_type": "subchron",
+        "color": "#FDA75F",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1347,
+        "name": "C27n",
+        "abbrev": "",
+        "t_age": 62.221,
+        "b_age": 62.517,
+        "int_type": "subchron",
+        "color": "#FDB462",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1346,
+        "name": "C27r",
+        "abbrev": "",
+        "t_age": 62.517,
+        "b_age": 63.494,
+        "int_type": "subchron",
+        "color": "#FDB462",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1345,
+        "name": "C28n",
+        "abbrev": "",
+        "t_age": 63.494,
+        "b_age": 64.667,
+        "int_type": "subchron",
+        "color": "#FDB462",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1344,
+        "name": "C28r",
+        "abbrev": "",
+        "t_age": 64.667,
+        "b_age": 64.958,
+        "int_type": "subchron",
+        "color": "#FDB462",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1343,
+        "name": "C29n",
+        "abbrev": "",
+        "t_age": 64.958,
+        "b_age": 65.688,
+        "int_type": "subchron",
+        "color": "#FDB462",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1342,
+        "name": "C29r",
+        "abbrev": "",
+        "t_age": 65.688,
+        "b_age": 66.398,
+        "int_type": "subchron",
+        "color": "#D2C055",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1341,
+        "name": "C30n",
+        "abbrev": "",
+        "t_age": 66.398,
+        "b_age": 68.196,
+        "int_type": "subchron",
+        "color": "#F2FA8C",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1340,
+        "name": "C30r",
+        "abbrev": "",
+        "t_age": 68.196,
+        "b_age": 68.369,
+        "int_type": "subchron",
+        "color": "#F2FA8C",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1339,
+        "name": "C31n",
+        "abbrev": "",
+        "t_age": 68.369,
+        "b_age": 69.269,
+        "int_type": "subchron",
+        "color": "#F2FA8C",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1338,
+        "name": "C31r",
+        "abbrev": "",
+        "t_age": 69.269,
+        "b_age": 71.449,
+        "int_type": "subchron",
+        "color": "#F2FA8C",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1337,
+        "name": "C32n.1n",
+        "abbrev": "",
+        "t_age": 71.449,
+        "b_age": 71.689,
+        "int_type": "subchron",
+        "color": "#F2FA8C",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1336,
+        "name": "C32n.1r",
+        "abbrev": "",
+        "t_age": 71.689,
+        "b_age": 71.939,
+        "int_type": "subchron",
+        "color": "#F2FA8C",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1335,
+        "name": "C32n.2n",
+        "abbrev": "",
+        "t_age": 71.939,
+        "b_age": 73.649,
+        "int_type": "subchron",
+        "color": "#A6D84A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1334,
+        "name": "C32r.1r",
+        "abbrev": "",
+        "t_age": 73.649,
+        "b_age": 73.949,
+        "int_type": "subchron",
+        "color": "#E6F47F",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1333,
+        "name": "C32r.1n",
+        "abbrev": "",
+        "t_age": 73.949,
+        "b_age": 74.049,
+        "int_type": "subchron",
+        "color": "#E6F47F",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1332,
+        "name": "C32r.2r",
+        "abbrev": "",
+        "t_age": 74.049,
+        "b_age": 74.309,
+        "int_type": "subchron",
+        "color": "#E6F47F",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1331,
+        "name": "C33n",
+        "abbrev": "",
+        "t_age": 74.309,
+        "b_age": 79.9,
+        "int_type": "subchron",
+        "color": "#E6F47F",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1330,
+        "name": "C33r",
+        "abbrev": "",
+        "t_age": 79.9,
+        "b_age": 83.64,
+        "int_type": "subchron",
+        "color": "#A6D84A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1329,
+        "name": "C34n",
+        "abbrev": "",
+        "t_age": 83.64,
+        "b_age": 125.93,
+        "int_type": "subchron",
+        "color": "#7FC64E",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1328,
+        "name": "M0r",
+        "abbrev": "",
+        "t_age": 125.93,
+        "b_age": 126.3,
+        "int_type": "subchron",
+        "color": "#B3DF7F",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1327,
+        "name": "M1n",
+        "abbrev": "",
+        "t_age": 126.3,
+        "b_age": 128.32,
+        "int_type": "subchron",
+        "color": "#B3DF7F",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1326,
+        "name": "M1r",
+        "abbrev": "",
+        "t_age": 128.32,
+        "b_age": 128.66,
+        "int_type": "subchron",
+        "color": "#B3DF7F",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1325,
+        "name": "M3n",
+        "abbrev": "",
+        "t_age": 128.66,
+        "b_age": 129.11,
+        "int_type": "subchron",
+        "color": "#B3DF7F",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1324,
+        "name": "M3r",
+        "abbrev": "",
+        "t_age": 129.11,
+        "b_age": 130.6,
+        "int_type": "subchron",
+        "color": "#8CCD57",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1323,
+        "name": "M5n",
+        "abbrev": "",
+        "t_age": 130.6,
+        "b_age": 131.43,
+        "int_type": "subchron",
+        "color": "#A6D975",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1322,
+        "name": "M5r",
+        "abbrev": "",
+        "t_age": 131.43,
+        "b_age": 131.74,
+        "int_type": "subchron",
+        "color": "#A6D975",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1321,
+        "name": "M6n",
+        "abbrev": "",
+        "t_age": 131.74,
+        "b_age": 131.92,
+        "int_type": "subchron",
+        "color": "#A6D975",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1320,
+        "name": "M6r",
+        "abbrev": "",
+        "t_age": 131.92,
+        "b_age": 132.04,
+        "int_type": "subchron",
+        "color": "#A6D975",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1319,
+        "name": "M7n",
+        "abbrev": "",
+        "t_age": 132.04,
+        "b_age": 132.27,
+        "int_type": "subchron",
+        "color": "#A6D975",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1318,
+        "name": "M7r",
+        "abbrev": "",
+        "t_age": 132.27,
+        "b_age": 132.55,
+        "int_type": "subchron",
+        "color": "#A6D975",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1317,
+        "name": "M8n",
+        "abbrev": "",
+        "t_age": 132.55,
+        "b_age": 132.8,
+        "int_type": "subchron",
+        "color": "#A6D975",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1316,
+        "name": "M8r",
+        "abbrev": "",
+        "t_age": 132.8,
+        "b_age": 133.05,
+        "int_type": "subchron",
+        "color": "#8CCD57",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1315,
+        "name": "M9n",
+        "abbrev": "",
+        "t_age": 133.05,
+        "b_age": 133.3,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1314,
+        "name": "M9r",
+        "abbrev": "",
+        "t_age": 133.3,
+        "b_age": 133.58,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1313,
+        "name": "M10n",
+        "abbrev": "",
+        "t_age": 133.58,
+        "b_age": 133.88,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1312,
+        "name": "M10r",
+        "abbrev": "",
+        "t_age": 133.88,
+        "b_age": 134.48,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1311,
+        "name": "M10Nn.1r",
+        "abbrev": "",
+        "t_age": 134.48,
+        "b_age": 134.51,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1310,
+        "name": "M10Nn.2n",
+        "abbrev": "",
+        "t_age": 134.51,
+        "b_age": 134.76,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1309,
+        "name": "M10Nn.2r",
+        "abbrev": "",
+        "t_age": 134.76,
+        "b_age": 134.78,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1308,
+        "name": "M10Nn.3n",
+        "abbrev": "",
+        "t_age": 134.78,
+        "b_age": 135,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1307,
+        "name": "M10Nr",
+        "abbrev": "",
+        "t_age": 135,
+        "b_age": 135.32,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1306,
+        "name": "M11n",
+        "abbrev": "",
+        "t_age": 135.32,
+        "b_age": 135.92,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1305,
+        "name": "M11r.1r",
+        "abbrev": "",
+        "t_age": 135.92,
+        "b_age": 136.11,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1304,
+        "name": "M11r.1n",
+        "abbrev": "",
+        "t_age": 136.11,
+        "b_age": 136.13,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1303,
+        "name": "M11r.2r",
+        "abbrev": "",
+        "t_age": 136.13,
+        "b_age": 136.29,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1302,
+        "name": "M11An.1n",
+        "abbrev": "",
+        "t_age": 136.29,
+        "b_age": 136.69,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1301,
+        "name": "M11An.1r",
+        "abbrev": "",
+        "t_age": 136.69,
+        "b_age": 136.74,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1300,
+        "name": "M11An.2n",
+        "abbrev": "",
+        "t_age": 136.74,
+        "b_age": 136.8,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1299,
+        "name": "M11Ar",
+        "abbrev": "",
+        "t_age": 136.8,
+        "b_age": 136.87,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1298,
+        "name": "M12n",
+        "abbrev": "",
+        "t_age": 136.87,
+        "b_age": 137.06,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1297,
+        "name": "M12r.1r",
+        "abbrev": "",
+        "t_age": 137.06,
+        "b_age": 137.73,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1296,
+        "name": "M12r.1n",
+        "abbrev": "",
+        "t_age": 137.73,
+        "b_age": 137.8,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1295,
+        "name": "M12r.2r",
+        "abbrev": "",
+        "t_age": 137.8,
+        "b_age": 137.94,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1294,
+        "name": "M12An",
+        "abbrev": "",
+        "t_age": 137.94,
+        "b_age": 138.17,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1293,
+        "name": "M12Ar",
+        "abbrev": "",
+        "t_age": 138.17,
+        "b_age": 138.25,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1292,
+        "name": "M13n",
+        "abbrev": "",
+        "t_age": 138.25,
+        "b_age": 138.42,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1291,
+        "name": "M13r",
+        "abbrev": "",
+        "t_age": 138.42,
+        "b_age": 138.66,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1290,
+        "name": "M14n",
+        "abbrev": "",
+        "t_age": 138.66,
+        "b_age": 138.91,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1289,
+        "name": "M14r",
+        "abbrev": "",
+        "t_age": 138.91,
+        "b_age": 139.59,
+        "int_type": "subchron",
+        "color": "#99D36A",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1288,
+        "name": "M15n",
+        "abbrev": "",
+        "t_age": 139.59,
+        "b_age": 139.94,
+        "int_type": "subchron",
+        "color": "#8CCD57",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1287,
+        "name": "M15r",
+        "abbrev": "",
+        "t_age": 139.94,
+        "b_age": 140.42,
+        "int_type": "subchron",
+        "color": "#8CCD57",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1286,
+        "name": "M16n",
+        "abbrev": "",
+        "t_age": 140.42,
+        "b_age": 141.64,
+        "int_type": "subchron",
+        "color": "#8CCD60",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1285,
+        "name": "M16r",
+        "abbrev": "",
+        "t_age": 141.64,
+        "b_age": 142.22,
+        "int_type": "subchron",
+        "color": "#8CCD60",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1284,
+        "name": "M17n",
+        "abbrev": "",
+        "t_age": 142.22,
+        "b_age": 142.57,
+        "int_type": "subchron",
+        "color": "#8CCD60",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1283,
+        "name": "M17r",
+        "abbrev": "",
+        "t_age": 142.57,
+        "b_age": 144,
+        "int_type": "subchron",
+        "color": "#8CCD60",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1282,
+        "name": "M18n",
+        "abbrev": "",
+        "t_age": 144,
+        "b_age": 144.64,
+        "int_type": "subchron",
+        "color": "#8CCD60",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1281,
+        "name": "M18r",
+        "abbrev": "",
+        "t_age": 144.64,
+        "b_age": 145.01,
+        "int_type": "subchron",
+        "color": "#5ABC8C",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1280,
+        "name": "M19n.1n",
+        "abbrev": "",
+        "t_age": 145.01,
+        "b_age": 145.14,
+        "int_type": "subchron",
+        "color": "#D9F1F7",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1279,
+        "name": "M19n.1r",
+        "abbrev": "",
+        "t_age": 145.14,
+        "b_age": 145.19,
+        "int_type": "subchron",
+        "color": "#D9F1F7",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1278,
+        "name": "M19n.2n",
+        "abbrev": "",
+        "t_age": 145.19,
+        "b_age": 146.28,
+        "int_type": "subchron",
+        "color": "#D9F1F7",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1277,
+        "name": "M19r",
+        "abbrev": "",
+        "t_age": 146.28,
+        "b_age": 146.54,
+        "int_type": "subchron",
+        "color": "#D9F1F7",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1276,
+        "name": "M20n.1n",
+        "abbrev": "",
+        "t_age": 146.54,
+        "b_age": 146.9,
+        "int_type": "subchron",
+        "color": "#D9F1F7",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1275,
+        "name": "M20n.1r",
+        "abbrev": "",
+        "t_age": 146.9,
+        "b_age": 146.96,
+        "int_type": "subchron",
+        "color": "#D9F1F7",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1274,
+        "name": "M20n.2n",
+        "abbrev": "",
+        "t_age": 146.96,
+        "b_age": 147.72,
+        "int_type": "subchron",
+        "color": "#D9F1F7",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1273,
+        "name": "M20r",
+        "abbrev": "",
+        "t_age": 147.72,
+        "b_age": 148.44,
+        "int_type": "subchron",
+        "color": "#D9F1F7",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1272,
+        "name": "M21n",
+        "abbrev": "",
+        "t_age": 148.44,
+        "b_age": 149.35,
+        "int_type": "subchron",
+        "color": "#D9F1F7",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1271,
+        "name": "M21r",
+        "abbrev": "",
+        "t_age": 149.35,
+        "b_age": 149.8,
+        "int_type": "subchron",
+        "color": "#D9F1F7",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1270,
+        "name": "M22n.1n",
+        "abbrev": "",
+        "t_age": 149.8,
+        "b_age": 151.12,
+        "int_type": "subchron",
+        "color": "#D9F1F7",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1269,
+        "name": "M22n.1r",
+        "abbrev": "",
+        "t_age": 151.12,
+        "b_age": 151.17,
+        "int_type": "subchron",
+        "color": "#D9F1F7",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1268,
+        "name": "M22n.2n",
+        "abbrev": "",
+        "t_age": 151.17,
+        "b_age": 151.21,
+        "int_type": "subchron",
+        "color": "#D9F1F7",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1267,
+        "name": "M22n.2r",
+        "abbrev": "",
+        "t_age": 151.21,
+        "b_age": 151.25,
+        "int_type": "subchron",
+        "color": "#D9F1F7",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1266,
+        "name": "M22n.3n",
+        "abbrev": "",
+        "t_age": 151.25,
+        "b_age": 151.32,
+        "int_type": "subchron",
+        "color": "#D9F1F7",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1265,
+        "name": "M22r",
+        "abbrev": "",
+        "t_age": 151.32,
+        "b_age": 151.92,
+        "int_type": "subchron",
+        "color": "#D9F1F7",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1264,
+        "name": "M22An",
+        "abbrev": "",
+        "t_age": 151.92,
+        "b_age": 152.06,
+        "int_type": "subchron",
+        "color": "#D9F1F7",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1263,
+        "name": "M22Ar",
+        "abbrev": "",
+        "t_age": 152.06,
+        "b_age": 152.25,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1262,
+        "name": "M23n",
+        "abbrev": "",
+        "t_age": 152.25,
+        "b_age": 152.64,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1261,
+        "name": "M23r.1r",
+        "abbrev": "",
+        "t_age": 152.64,
+        "b_age": 152.93,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1260,
+        "name": "M23r.1n",
+        "abbrev": "",
+        "t_age": 152.93,
+        "b_age": 152.96,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1259,
+        "name": "M23r.2r",
+        "abbrev": "",
+        "t_age": 152.96,
+        "b_age": 153.62,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1258,
+        "name": "M24n",
+        "abbrev": "",
+        "t_age": 153.62,
+        "b_age": 153.87,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1257,
+        "name": "M24r.1r",
+        "abbrev": "",
+        "t_age": 153.87,
+        "b_age": 154.35,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1256,
+        "name": "M24r.1n",
+        "abbrev": "",
+        "t_age": 154.35,
+        "b_age": 154.38,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1255,
+        "name": "M24r.2r",
+        "abbrev": "",
+        "t_age": 154.38,
+        "b_age": 154.59,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1254,
+        "name": "M24An",
+        "abbrev": "",
+        "t_age": 154.59,
+        "b_age": 154.73,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1253,
+        "name": "M24Ar",
+        "abbrev": "",
+        "t_age": 154.73,
+        "b_age": 155.01,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1252,
+        "name": "M24Bn",
+        "abbrev": "",
+        "t_age": 155.01,
+        "b_age": 155.38,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1251,
+        "name": "M24Br",
+        "abbrev": "",
+        "t_age": 155.38,
+        "b_age": 155.54,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1250,
+        "name": "M25n",
+        "abbrev": "",
+        "t_age": 155.54,
+        "b_age": 155.85,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1249,
+        "name": "M25r",
+        "abbrev": "",
+        "t_age": 155.85,
+        "b_age": 156.04,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1248,
+        "name": "M25An.1n",
+        "abbrev": "",
+        "t_age": 156.04,
+        "b_age": 156.16,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1247,
+        "name": "M25An.1r",
+        "abbrev": "",
+        "t_age": 156.16,
+        "b_age": 156.22,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1246,
+        "name": "M25An.2n",
+        "abbrev": "",
+        "t_age": 156.22,
+        "b_age": 156.29,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1245,
+        "name": "M25An.2r",
+        "abbrev": "",
+        "t_age": 156.29,
+        "b_age": 156.39,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1244,
+        "name": "M25An.3n",
+        "abbrev": "",
+        "t_age": 156.39,
+        "b_age": 156.42,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1243,
+        "name": "M25Ar",
+        "abbrev": "",
+        "t_age": 156.42,
+        "b_age": 156.56,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1242,
+        "name": "M26n.1n",
+        "abbrev": "",
+        "t_age": 156.56,
+        "b_age": 156.69,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1241,
+        "name": "M26n.1r",
+        "abbrev": "",
+        "t_age": 156.69,
+        "b_age": 156.75,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1240,
+        "name": "M26n.2n",
+        "abbrev": "",
+        "t_age": 156.75,
+        "b_age": 156.78,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1239,
+        "name": "M26n.2r",
+        "abbrev": "",
+        "t_age": 156.78,
+        "b_age": 156.84,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1238,
+        "name": "M26n.3n",
+        "abbrev": "",
+        "t_age": 156.84,
+        "b_age": 156.94,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1237,
+        "name": "M26n.3r",
+        "abbrev": "",
+        "t_age": 156.94,
+        "b_age": 157.04,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1236,
+        "name": "M26n.4n",
+        "abbrev": "",
+        "t_age": 157.04,
+        "b_age": 157.06,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1235,
+        "name": "M26r",
+        "abbrev": "",
+        "t_age": 157.06,
+        "b_age": 157.25,
+        "int_type": "subchron",
+        "color": "#CCECF4",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1234,
+        "name": "M27n",
+        "abbrev": "",
+        "t_age": 157.25,
+        "b_age": 157.4,
+        "int_type": "subchron",
+        "color": "#B3E3EE",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1233,
+        "name": "M27r",
+        "abbrev": "",
+        "t_age": 157.4,
+        "b_age": 157.57,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1232,
+        "name": "M28n.1n",
+        "abbrev": "",
+        "t_age": 157.57,
+        "b_age": 157.87,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1231,
+        "name": "M28n.1r",
+        "abbrev": "",
+        "t_age": 157.87,
+        "b_age": 158.02,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1230,
+        "name": "M28n.2n",
+        "abbrev": "",
+        "t_age": 158.02,
+        "b_age": 158.12,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1229,
+        "name": "M28n.2r",
+        "abbrev": "",
+        "t_age": 158.12,
+        "b_age": 158.36,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1228,
+        "name": "M28n.3n",
+        "abbrev": "",
+        "t_age": 158.36,
+        "b_age": 158.6,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1227,
+        "name": "M28n.3r",
+        "abbrev": "",
+        "t_age": 158.6,
+        "b_age": 158.69,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1226,
+        "name": "M28n.4n",
+        "abbrev": "",
+        "t_age": 158.69,
+        "b_age": 158.78,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1225,
+        "name": "M28r",
+        "abbrev": "",
+        "t_age": 158.78,
+        "b_age": 158.89,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1224,
+        "name": "M29n",
+        "abbrev": "",
+        "t_age": 158.89,
+        "b_age": 159.14,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1223,
+        "name": "M29r",
+        "abbrev": "",
+        "t_age": 159.14,
+        "b_age": 159.38,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1222,
+        "name": "M30n",
+        "abbrev": "",
+        "t_age": 159.38,
+        "b_age": 159.62,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1221,
+        "name": "M30r",
+        "abbrev": "",
+        "t_age": 159.62,
+        "b_age": 159.78,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1220,
+        "name": "M31n",
+        "abbrev": "",
+        "t_age": 159.78,
+        "b_age": 160.07,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1219,
+        "name": "M31r",
+        "abbrev": "",
+        "t_age": 160.07,
+        "b_age": 160.15,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1218,
+        "name": "M32n",
+        "abbrev": "",
+        "t_age": 160.15,
+        "b_age": 160.47,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1217,
+        "name": "M32r",
+        "abbrev": "",
+        "t_age": 160.47,
+        "b_age": 160.73,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1216,
+        "name": "M33n.1n",
+        "abbrev": "",
+        "t_age": 160.73,
+        "b_age": 160.93,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1215,
+        "name": "M33n.1r",
+        "abbrev": "",
+        "t_age": 160.93,
+        "b_age": 161.06,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1214,
+        "name": "M33n.2n",
+        "abbrev": "",
+        "t_age": 161.06,
+        "b_age": 161.14,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1213,
+        "name": "M33n.2r",
+        "abbrev": "",
+        "t_age": 161.14,
+        "b_age": 161.21,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1212,
+        "name": "M33n.3n",
+        "abbrev": "",
+        "t_age": 161.21,
+        "b_age": 161.28,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1211,
+        "name": "M33n.3r",
+        "abbrev": "",
+        "t_age": 161.28,
+        "b_age": 161.39,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1210,
+        "name": "M33n.4n",
+        "abbrev": "",
+        "t_age": 161.39,
+        "b_age": 161.61,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1209,
+        "name": "M33r",
+        "abbrev": "",
+        "t_age": 161.61,
+        "b_age": 161.81,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1208,
+        "name": "M34n.1n",
+        "abbrev": "",
+        "t_age": 161.81,
+        "b_age": 161.89,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1207,
+        "name": "M34n.1r",
+        "abbrev": "",
+        "t_age": 161.89,
+        "b_age": 162.28,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1206,
+        "name": "M34n.2n",
+        "abbrev": "",
+        "t_age": 162.28,
+        "b_age": 162.37,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1205,
+        "name": "M34r",
+        "abbrev": "",
+        "t_age": 162.37,
+        "b_age": 162.49,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1204,
+        "name": "M35n",
+        "abbrev": "",
+        "t_age": 162.49,
+        "b_age": 162.55,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1203,
+        "name": "M35r",
+        "abbrev": "",
+        "t_age": 162.55,
+        "b_age": 162.7,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1202,
+        "name": "M36n.1n",
+        "abbrev": "",
+        "t_age": 162.7,
+        "b_age": 162.95,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1201,
+        "name": "M36n.1r",
+        "abbrev": "",
+        "t_age": 162.95,
+        "b_age": 163.1,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1200,
+        "name": "M36n.2n",
+        "abbrev": "",
+        "t_age": 163.1,
+        "b_age": 163.16,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1199,
+        "name": "M36r",
+        "abbrev": "",
+        "t_age": 163.16,
+        "b_age": 163.29,
+        "int_type": "subchron",
+        "color": "#BFE7F1",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1198,
+        "name": "M37n.1n",
+        "abbrev": "",
+        "t_age": 163.29,
+        "b_age": 163.53,
+        "int_type": "subchron",
+        "color": "#34B2C9",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1197,
+        "name": "M37n.1r",
+        "abbrev": "",
+        "t_age": 163.53,
+        "b_age": 163.65,
+        "int_type": "subchron",
+        "color": "#BFE7E5",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1196,
+        "name": "M37n.2n",
+        "abbrev": "",
+        "t_age": 163.65,
+        "b_age": 163.76,
+        "int_type": "subchron",
+        "color": "#BFE7E5",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1195,
+        "name": "M37r",
+        "abbrev": "",
+        "t_age": 163.76,
+        "b_age": 163.88,
+        "int_type": "subchron",
+        "color": "#BFE7E5",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1194,
+        "name": "M38n.1n",
+        "abbrev": "",
+        "t_age": 163.88,
+        "b_age": 163.99,
+        "int_type": "subchron",
+        "color": "#BFE7E5",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1193,
+        "name": "M38n.1r",
+        "abbrev": "",
+        "t_age": 163.99,
+        "b_age": 164.05,
+        "int_type": "subchron",
+        "color": "#BFE7E5",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1192,
+        "name": "M38n.2n",
+        "abbrev": "",
+        "t_age": 164.05,
+        "b_age": 164.15,
+        "int_type": "subchron",
+        "color": "#BFE7E5",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1191,
+        "name": "M38n.2r",
+        "abbrev": "",
+        "t_age": 164.15,
+        "b_age": 164.24,
+        "int_type": "subchron",
+        "color": "#BFE7E5",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1190,
+        "name": "M38n.3n",
+        "abbrev": "",
+        "t_age": 164.24,
+        "b_age": 164.32,
+        "int_type": "subchron",
+        "color": "#BFE7E5",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1189,
+        "name": "M38n.3r",
+        "abbrev": "",
+        "t_age": 164.32,
+        "b_age": 164.43,
+        "int_type": "subchron",
+        "color": "#BFE7E5",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1188,
+        "name": "M38n.4n",
+        "abbrev": "",
+        "t_age": 164.43,
+        "b_age": 164.65,
+        "int_type": "subchron",
+        "color": "#BFE7E5",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1187,
+        "name": "M28n.4r",
+        "abbrev": "",
+        "t_age": 164.65,
+        "b_age": 164.78,
+        "int_type": "subchron",
+        "color": "#BFE7E5",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1186,
+        "name": "M38n.5n",
+        "abbrev": "",
+        "t_age": 164.78,
+        "b_age": 164.86,
+        "int_type": "subchron",
+        "color": "#BFE7E5",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1185,
+        "name": "M38r",
+        "abbrev": "",
+        "t_age": 164.86,
+        "b_age": 165.04,
+        "int_type": "subchron",
+        "color": "#BFE7E5",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1184,
+        "name": "M39n.1n",
+        "abbrev": "",
+        "t_age": 165.04,
+        "b_age": 165.13,
+        "int_type": "subchron",
+        "color": "#BFE7E5",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1183,
+        "name": "M39n.1r",
+        "abbrev": "",
+        "t_age": 165.13,
+        "b_age": 165.42,
+        "int_type": "subchron",
+        "color": "#BFE7E5",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1182,
+        "name": "M39n.2n",
+        "abbrev": "",
+        "t_age": 165.42,
+        "b_age": 165.85,
+        "int_type": "subchron",
+        "color": "#BFE7E5",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1181,
+        "name": "M39n.2r",
+        "abbrev": "",
+        "t_age": 165.85,
+        "b_age": 166,
+        "int_type": "subchron",
+        "color": "#BFE7E5",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1180,
+        "name": "M39n.3n",
+        "abbrev": "",
+        "t_age": 166,
+        "b_age": 166.07,
+        "int_type": "subchron",
+        "color": "#BFE7E5",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1179,
+        "name": "M39n.3r",
+        "abbrev": "",
+        "t_age": 166.07,
+        "b_age": 166.23,
+        "int_type": "subchron",
+        "color": "#80CFD8",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1178,
+        "name": "M39n.4n",
+        "abbrev": "",
+        "t_age": 166.23,
+        "b_age": 166.31,
+        "int_type": "subchron",
+        "color": "#B3E2E3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1177,
+        "name": "M39n.4r",
+        "abbrev": "",
+        "t_age": 166.31,
+        "b_age": 166.41,
+        "int_type": "subchron",
+        "color": "#B3E2E3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1176,
+        "name": "M39n.5n",
+        "abbrev": "",
+        "t_age": 166.41,
+        "b_age": 166.47,
+        "int_type": "subchron",
+        "color": "#B3E2E3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1175,
+        "name": "M39n.5r",
+        "abbrev": "",
+        "t_age": 166.47,
+        "b_age": 166.56,
+        "int_type": "subchron",
+        "color": "#B3E2E3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1174,
+        "name": "M39n.6n",
+        "abbrev": "",
+        "t_age": 166.56,
+        "b_age": 166.64,
+        "int_type": "subchron",
+        "color": "#B3E2E3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1173,
+        "name": "M39r",
+        "abbrev": "",
+        "t_age": 166.64,
+        "b_age": 166.72,
+        "int_type": "subchron",
+        "color": "#B3E2E3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1172,
+        "name": "M40n.1n",
+        "abbrev": "",
+        "t_age": 166.72,
+        "b_age": 166.77,
+        "int_type": "subchron",
+        "color": "#B3E2E3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1171,
+        "name": "M40n.1r",
+        "abbrev": "",
+        "t_age": 166.77,
+        "b_age": 166.89,
+        "int_type": "subchron",
+        "color": "#B3E2E3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1170,
+        "name": "M40n.2n",
+        "abbrev": "",
+        "t_age": 166.89,
+        "b_age": 167,
+        "int_type": "subchron",
+        "color": "#B3E2E3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1169,
+        "name": "M40n.2r",
+        "abbrev": "",
+        "t_age": 167,
+        "b_age": 167.08,
+        "int_type": "subchron",
+        "color": "#B3E2E3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1168,
+        "name": "M40n.3n",
+        "abbrev": "",
+        "t_age": 167.08,
+        "b_age": 167.13,
+        "int_type": "subchron",
+        "color": "#B3E2E3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1167,
+        "name": "M40r",
+        "abbrev": "",
+        "t_age": 167.13,
+        "b_age": 167.47,
+        "int_type": "subchron",
+        "color": "#B3E2E3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1166,
+        "name": "M41n.1n",
+        "abbrev": "",
+        "t_age": 167.47,
+        "b_age": 167.53,
+        "int_type": "subchron",
+        "color": "#B3E2E3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1165,
+        "name": "M41n.1r",
+        "abbrev": "",
+        "t_age": 167.53,
+        "b_age": 167.58,
+        "int_type": "subchron",
+        "color": "#B3E2E3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1164,
+        "name": "M41n.2n",
+        "abbrev": "",
+        "t_age": 167.58,
+        "b_age": 167.61,
+        "int_type": "subchron",
+        "color": "#B3E2E3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1163,
+        "name": "M41n.2r",
+        "abbrev": "",
+        "t_age": 167.61,
+        "b_age": 167.65,
+        "int_type": "subchron",
+        "color": "#B3E2E3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1162,
+        "name": "M41n.3n",
+        "abbrev": "",
+        "t_age": 167.65,
+        "b_age": 167.79,
+        "int_type": "subchron",
+        "color": "#B3E2E3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1161,
+        "name": "M41r",
+        "abbrev": "",
+        "t_age": 167.79,
+        "b_age": 168.15,
+        "int_type": "subchron",
+        "color": "#B3E2E3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1160,
+        "name": "M42n.1n",
+        "abbrev": "",
+        "t_age": 168.15,
+        "b_age": 168.28,
+        "int_type": "subchron",
+        "color": "#B3E2E3",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1159,
+        "name": "M42n.1r",
+        "abbrev": "",
+        "t_age": 168.28,
+        "b_age": 168.56,
+        "int_type": "subchron",
+        "color": "#80CFD8",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1158,
+        "name": "M42n.2n",
+        "abbrev": "",
+        "t_age": 168.56,
+        "b_age": 168.65,
+        "int_type": "subchron",
+        "color": "#A6DDE0",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1157,
+        "name": "M42.2r",
+        "abbrev": "",
+        "t_age": 168.65,
+        "b_age": 168.73,
+        "int_type": "subchron",
+        "color": "#A6DDE0",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1156,
+        "name": "M42.3n",
+        "abbrev": "",
+        "t_age": 168.73,
+        "b_age": 168.85,
+        "int_type": "subchron",
+        "color": "#A6DDE0",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1155,
+        "name": "M42n.3r",
+        "abbrev": "",
+        "t_age": 168.85,
+        "b_age": 168.87,
+        "int_type": "subchron",
+        "color": "#A6DDE0",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1154,
+        "name": "M42n.4n",
+        "abbrev": "",
+        "t_age": 168.87,
+        "b_age": 169.11,
+        "int_type": "subchron",
+        "color": "#A6DDE0",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1153,
+        "name": "M42r",
+        "abbrev": "",
+        "t_age": 169.11,
+        "b_age": 169.24,
+        "int_type": "subchron",
+        "color": "#A6DDE0",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1152,
+        "name": "M43.1n",
+        "abbrev": "",
+        "t_age": 169.24,
+        "b_age": 169.3,
+        "int_type": "subchron",
+        "color": "#A6DDE0",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1151,
+        "name": "M43.1r",
+        "abbrev": "",
+        "t_age": 169.3,
+        "b_age": 169.52,
+        "int_type": "subchron",
+        "color": "#A6DDE0",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1150,
+        "name": "M43n.2n",
+        "abbrev": "",
+        "t_age": 169.52,
+        "b_age": 169.63,
+        "int_type": "subchron",
+        "color": "#A6DDE0",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1149,
+        "name": "M43n.2r",
+        "abbrev": "",
+        "t_age": 169.63,
+        "b_age": 169.75,
+        "int_type": "subchron",
+        "color": "#A6DDE0",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1148,
+        "name": "M43n.3n",
+        "abbrev": "",
+        "t_age": 169.75,
+        "b_age": 169.86,
+        "int_type": "subchron",
+        "color": "#A6DDE0",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1147,
+        "name": "M43r",
+        "abbrev": "",
+        "t_age": 169.86,
+        "b_age": 169.99,
+        "int_type": "subchron",
+        "color": "#A6DDE0",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1146,
+        "name": "M44n.1n",
+        "abbrev": "",
+        "t_age": 169.99,
+        "b_age": 170.22,
+        "int_type": "subchron",
+        "color": "#A6DDE0",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1145,
+        "name": "M44n.1r",
+        "abbrev": "",
+        "t_age": 170.22,
+        "b_age": 170.62,
+        "int_type": "subchron",
+        "color": "#80CFD8",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      },
+      {
+        "int_id": 1144,
+        "name": "M44n.2n",
+        "abbrev": "",
+        "t_age": 170.62,
+        "b_age": 170.76,
+        "int_type": "subchron",
+        "color": "#9AD9DD",
+        "timescales": [
+          {
+            "timescale_id": 23,
+            "name": "Geomagnetic Polarity Subchron"
+          }
+        ]
+      }
+    ]
+  }
+}

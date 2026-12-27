@@ -1,0 +1,91 @@
+{
+  "kde_boundary_test": {
+    "true_rate": 3.0,
+    "reflected_t0.5_mean": 3.042037015553928,
+    "reflected_t125_mean": 3.020507223762411,
+    "unreflected_t0.5_mean": 1.5815232146598173,
+    "reflected_bias_pct": 1.4012338517976008,
+    "unreflected_bias_pct": -47.28255951133943,
+    "passed": true
+  },
+  "poisson_gamma_dp_test": {
+    "n_trials": 20,
+    "null_exact_K1_rate": 1.0,
+    "planted_exact_K3_rate": 0.6,
+    "planted_min_bf_gt1": 6.445755818798338e+43,
+    "planted_median_boundary_err_myr": 0.0,
+    "planted_mean_expected_cp_80pm2": 1.0330674794000925,
+    "planted_mean_expected_cp_120pm2": 1.0317848325496486,
+    "max_fb_identity_err": 3.68594044175552e-14,
+    "passed": true
+  },
+  "nig_dp_test": {
+    "null_best_k": 1,
+    "null_P_K1": 0.584071907547927,
+    "null_bf_gt1": 0.17802948878256986,
+    "planted_best_k": 4,
+    "planted_bf_gt1": 971040346004.7706,
+    "planted_segments": [
+      {
+        "age_min": 1.6684464976239044,
+        "age_max": 13.658401334819354,
+        "n": 13,
+        "mean": 2.0028691319420444,
+        "sd": 0.20291376699204
+      },
+      {
+        "age_min": 14.52088531492085,
+        "age_max": 85.72722596700235,
+        "n": 49,
+        "mean": 1.5445106122211278,
+        "sd": 0.2680236774451299
+      },
+      {
+        "age_min": 90.34845841577388,
+        "age_max": 122.11961982618982,
+        "n": 32,
+        "mean": 2.0999448607158717,
+        "sd": 0.3320201816873673
+      },
+      {
+        "age_min": 124.34984701617266,
+        "age_max": 247.88055917568246,
+        "n": 86,
+        "mean": 1.5341584137225044,
+        "sd": 0.2913533783304139
+      }
+    ],
+    "fb_identity_exp_cp": 3.7951607669239813,
+    "fb_identity_sum_prob": 3.795160766923973,
+    "fb_identity_err": 8.43769498715119e-15,
+    "passed": true
+  },
+  "zellner_siow_bf_test": {
+    "null_bf10": 0.07836201482256634,
+    "null_log_bf10": -2.5464159738503627,
+    "null_log_bf10_bic": -2.3107067342646106,
+    "planted_linear_bf10": 5199016270.775558,
+    "planted_interaction_logBF_additive": -4.823966961602044,
+    "planted_interaction_logBF_full": 10.149542510816964,
+    "planted_interaction_BF_full_vs_add": 3183556.329283004,
+    "passed": true
+  },
+  "reml_balanced_anova_test": {
+    "reml_sigma_e2": 0.09505268179825671,
+    "exact_sigma_e2": 0.09505267777669153,
+    "reml_sigma_u2": 0.3141585498547564,
+    "exact_sigma_u2": 0.3141586089872751,
+    "max_abs_err": 5.9132518714921645e-08,
+    "passed": true
+  },
+  "autocorr_permutation_calibration": {
+    "n_trials": 300,
+    "nominal_alpha": 0.05,
+    "equispaced_naive_fp_rate": 0.58,
+    "equispaced_circular_shift_fp_rate": 0.06,
+    "clumped_naive_fp_rate": 0.6933333333333334,
+    "clumped_ebisuzaki_phase_fp_rate": 0.03,
+    "passed": true
+  },
+  "all_passed": true
+}

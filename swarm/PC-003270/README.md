@@ -1,0 +1,7 @@
+# PC-3270: Dipole moment vs reversal rate, 0.05–252 Ma: no robust inverse link in the combined paleointensity record
+
+Using PINT v8.2.0 and Borok–Munich (2025-03-01) absolute paleointensities over 0.05–252 Ma, study-age clustering and GPTS2020 reversal rates, the combined record shows no robust inverse association: cluster Spearman ρ = +0.152 [−0.031, +0.323] (PINT QPI≥4) and +0.127 [−0.075, +0.324] (Borok–Munich T+, N≥5, RSE≤10%), and 10–15 Myr equal-time bins give cyclic-shift p ≥ 0.25. Over 5–252 Ma these estimates become −0.129 and −0.173 (phase-surrogate p = 0.241 and 0.185), although some stricter Borok–Munich subsets are nominally negative (e.g. RSE≤5%: −0.283 [−0.520, −0.008], p = 0.166). Volcanic glass plus single crystals show a clear negative slope, but the combined 5–252 Ma negative correlation vanishes when all Tarduno and Tauxe references are removed (+0.031 PINT, +0.182 Borok–Munich).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3270
+
+Limits: Power to detect a superchron dipole increase is at least 80% only for large boosts (about 1.65–2.0 times), so shifts of 25–40% are not excluded. The glass and single-crystal subsets are small and concentrated in two laboratories, and material classes come from parsing free-text rock descriptions. The phase-surrogate test retains about 0.15 type-I error on the real reversal-rate curve with irregular ages.
