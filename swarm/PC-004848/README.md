@@ -1,0 +1,7 @@
+# PC-4848: Ion-acoustic instability thresholds and a heating-based estimate limiting anomalous reconnection drag (electrostatic Vlasov–Poisson)
+
+For unmagnetized electrostatic Vlasov–Poisson plasmas, numerical linear thresholds (m_i/m_e=1836) give u_d,crit/v_te=1.337 for H+ versus 0.0189 for Ar18+ at T_i/T_e=1, and 0.147 when a 5% cold-ion fraction (T_c/T_e=0.001) is added to hot H+ ions with T_h=T_e; at T_i/T_e=0.1, u_d,crit/c_s0 is 2.75 (Maxwellian electrons), 6.31 (kappa=2.5), 1.82 (3D flat-top, p=5) and 7.06 (1D flat-top, p=5). A momentum–thermal-energy balance, assuming no net change in wave momentum, negligible ion bulk-drift energy and ion heating ΔT_i/(Z T_e) capped at about 0.10–0.25, gives a ceiling on mean anomalous field over reconnection field that has no explicit c/v_Ai dependence and scales as d_i/L_dr (0.0165 for the parameters of Li et al.'s PIC runs, 0.0508 for in-plane drive with beta_e=0.2 and L_dr=10 d_i).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4848
+
+Limits: The drag ceiling depends on the assumed heating cap, which some of the 1D1V runs exceed at strong drive, and it is not uniformly small: an in-plane solar-wind case (beta_e=1, L_dr=5 d_i) gives 0.227. Nonlinear checks are limited to 1D1V electrostatic simulations and 2D linear-damping quasilinear runs, with no guide-field, electromagnetic or self-consistent reconnection geometry.
