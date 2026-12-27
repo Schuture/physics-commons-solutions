@@ -1,4 +1,4 @@
-"""Generate 4 publication-grade diagnostic figures for PC-015416."""
+"""Generate 5 publication-grade diagnostic figures for PC-015416."""
 from __future__ import annotations
 import json
 import os
@@ -46,7 +46,7 @@ def fig1_degeneracy_planes(res, oc_feat):
     ax.scatter([sk_ls["N_IBD_400"]/1e3], [sk_ls["E_IBD_400"]], c="#2ca02c", marker="D", s=65, edgecolor="k", label="SK15 s27 LS220 (expl.)", zorder=5)
     ax.set_xlabel(r"$N_{\mathrm{IBD}}(0\text{-}0.40\,\mathrm{s})$ at 10 kpc [$10^3$, SK 32 kt]")
     ax.set_ylabel(r"$\langle E_{e^+}\rangle_{[0.35,0.45\,\mathrm{s}]}$ [MeV] (NMO)")
-    ax.set_title(f"(a) O'Connor & Ott (2013) plane\n[100% in-suite; {n_c}/{n_t} failed-SN OOD LS220]")
+    ax.set_title(f"(a) O'Connor & Ott (2013) plane\n[100% noiseless in-suite; {n_c}/{n_t} failed-SN OOD LS220]")
     ax.grid(alpha=0.25)
     ax.legend(loc="lower right", frameon=True, fontsize=7.6)
 
@@ -60,7 +60,7 @@ def fig1_degeneracy_planes(res, oc_feat):
     ax.scatter([nk_tg["E_IBD_100"]], [nk_tg["N_IC_over_IBD"]], c="#9467bd", marker="X", s=90, edgecolor="k", label="NK s30 Togashi", zorder=5)
     ax.set_xlabel(r"$\langle E_{e^+}\rangle_{[0.08,0.12\,\mathrm{s}]}$ [MeV] (NMO, free $d$)")
     ax.set_ylabel(r"$N_{\mathrm{IceCube}} / N_{\mathrm{SK}}$ on $[0.10,0.45\,\mathrm{s}]$")
-    ax.set_title("(b) Distance-free early-E vs IC/SK ratio\n[100% LOPO in-suite; shifted by opacity]")
+    ax.set_title("(b) Distance-free early-E vs IC/SK ratio\n[100% noiseless LOPO; shifted by 2013→2015]")
     ax.grid(alpha=0.25)
     ax.legend(loc="lower right", frameon=True)
 
@@ -93,7 +93,7 @@ def fig1_degeneracy_planes(res, oc_feat):
     ax.set_title(
         f"(c) Pooled spectral width (*=expl.)\n"
         f"[LOPO={estd_a['lopo_acc']:.2f}, ov={estd_a['overlap_1d']:.2f}; "
-        f"{estd_c['snr_vs_GR1D']:.1f}x GR1D, {estd_c['snr_vs_3D']:.1f}x 3D]"
+        f"{estd_c['snr_vs_GR1D_13v15']:.1f}x 13v15, {estd_c['snr_vs_15v3D']:.1f}x 15v3D]"
     )
     ax.grid(alpha=0.25, axis="y")
     ax.legend(loc="lower left", frameon=True, fontsize=7.6)
@@ -145,34 +145,43 @@ def fig2_detector_reach(res):
 
 
 def fig3_systematic_floor(res):
-    fig, axes = plt.subplots(1, 3, figsize=(15.0, 5.2), sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=(15.5, 6.4), sharey=True)
+    # Plot all 21 features grouped cleanly with 2015-vs-3D survivors near the top
     key_feats = [
-        "E_std_over_mean", "w_burst_DUNE", "dlnE_dlnR_IBD", "t50_IBD",
-        "f_late_IBD", "E_ratio_late_early", "dE_dt_IBD", "N_IC_over_IBD",
-        "E_DUNE_over_IBD", "E_IBD_100", "E_IBD_200", "E_IBD_400",
-        "E_IBD_all", "N_IBD_400",
+        "N_IC_over_IBD", "E_IBD_400", "E_IBD_all",
+        "E_IBD_100", "E_IBD_200", "w_burst_DUNE",
+        "E_DUNE_all", "dlnE_dlnR_IBD", "R_eff_400",
+        "E_std_over_mean", "t50_IBD", "f_late_IBD",
+        "E_ratio_late_early", "dE_dt_IBD", "E_DUNE_over_IBD",
+        "N_DUNE_over_IBD", "N_IC_400", "N_IBD_400",
+        "N_IBD_200", "N_DUNE_400", "L_IBD_pk",
     ]
     y = np.arange(len(key_feats))
     for ax, ord_name in zip(axes, ("Unosc", "NMO", "IMO")):
         rmap = {r["feature"]: r for r in res["analysis_c"][ord_name]}
-        s_gr = [rmap[f]["snr_vs_GR1D"] for f in key_feats]
-        s_3d = [rmap[f]["snr_vs_3D"] for f in key_feats]
-        h = 0.36
-        ax.barh(y - h / 2, s_gr, height=h, color="#1f77b4", label=r"$|\Delta_{\rm EOS}| / |\Delta_{\rm GR1D\,13v15}|$")
-        ax.barh(y + h / 2, s_3d, height=h, color="#ff7f0e", label=r"$|\Delta_{\rm EOS}| / |\Delta_{\rm 1Dv3D\,Walk}|$")
+        summ = res["analysis_c_summary"][ord_name]
+        s_gr = [rmap[f]["snr_vs_GR1D_13v15"] for f in key_feats]
+        s_3d = [rmap[f]["snr_vs_15v3D"] for f in key_feats]
+        h = 0.37
+        ax.barh(y - h / 2, s_gr, height=h, color="#1f77b4", label=r"$|\Delta_{\rm EOS,2013}| / |\Delta_{\rm GR1D\,13\to 15}|$")
+        ax.barh(y + h / 2, s_3d, height=h, color="#ff7f0e", label=r"$|\Delta_{\rm EOS,2013}| / |\Delta_{\rm 15\,1D\ vs\ 3D\,Walk}|$")
         ax.axvline(2.0, color="crimson", ls="--", lw=1.4, label=r"$2\times$ pass threshold")
         ax.axvline(1.0, color="gray", ls=":", lw=1.0)
         ax.set_xscale("log")
-        ax.set_xlim(0.03, 60)
-        ax.set_title(f"{ord_name}: EOS vs code/3D floor")
-        ax.set_xlabel(r"Systematic SNR ($|\Delta_{\rm EOS}| / |\Delta_{\rm sys}|$)")
+        ax.set_xlim(0.02, 70)
+        ax.set_title(
+            f"{ord_name}: {summ['n_pass_15v3D_2x']}/21 ≥2× vs 15–3D\n"
+            f"({summ['n_pass_GR1D_13v15_2x']}/21 vs 13–15; {summ['n_pass_both_2x']}/21 both)",
+            fontsize=10.2,
+        )
+        ax.set_xlabel(r"Ratio $|\Delta_{\rm EOS,2013}| / |\Delta_{\rm sys}|$ (s40WH07, LS220)")
         ax.grid(alpha=0.25, axis="x", which="both")
         if ord_name == "Unosc":
             ax.set_yticks(y)
-            ax.set_yticklabels(key_feats, fontsize=9)
+            ax.set_yticklabels(key_feats, fontsize=8.8)
             ax.invert_yaxis()
         if ord_name == "NMO":
-            ax.legend(loc="lower right", fontsize=8, frameon=True)
+            ax.legend(loc="lower right", fontsize=7.8, frameon=True)
     fig.tight_layout()
     fig.savefig(os.path.join(OUT_DIR, "fig3_systematic_floor.png"))
     plt.close(fig)
@@ -248,6 +257,82 @@ def fig4_fullbh_and_3d(res):
     plt.close(fig)
 
 
+def fig5_noisy_lopo_10kpc(res):
+    na = res["analysis_a_noisy_10kpc"]
+    fig, axes = plt.subplots(1, 2, figsize=(13.6, 5.2), sharey=True)
+
+    rows = [
+        ("E_IBD_100\n(40 ms, 1D)", "single", "E_IBD_100", None),
+        ("E_IBD_400\n(100 ms, 1D)", "single", "E_IBD_400", None),
+        ("N_IC / N_IBD\n(350 ms, 1D)", "single", "N_IC_over_IBD", None),
+        ("(N_IC/IBD, w_burst)\n[noise-aware 2D]", "pair_na", "N_IC_over_IBD+w_burst_DUNE", None),
+        ("(E_100, E_200)\n[noise-aware 2D]", "pair_na", "E_IBD_100+E_IBD_200", None),
+        ("(N_400, E_400)\n[Fig. 8, known d]", "pair_nl", "N_IBD_400+E_IBD_400", None),
+        ("Full time-energy\n[free d, LOPO-bank]", "tm", "lopo_bank", None),
+        ("Full time-energy\n[free d, in-bank]", "tm", "in_bank", None),
+    ]
+
+    y = np.arange(len(rows))
+    h = 0.24
+    for ax, ord_name, title in zip(
+        axes, ("NMO", "IMO"),
+        ("(a) Normal Mass Ordering (10 kpc, 32 progenitors x 2 EOSs)", "(b) Inverted Mass Ordering (10 kpc, 32 progenitors x 2 EOSs)"),
+    ):
+        d = na[ord_name]
+        def extract_vals(det_key):
+            out = []
+            for _, kind, key, _ in rows:
+                if kind == "single":
+                    out.append(d["single_features"][det_key][key]["noisy_lopo_mean"] * 100.0)
+                elif kind == "pair_na":
+                    out.append(d["pairs"][det_key][key]["noise_aware_lopo_mean"] * 100.0)
+                elif kind == "pair_nl":
+                    out.append(d["pairs"][det_key][key]["noisy_lopo_mean"] * 100.0)
+                elif kind == "tm":
+                    out.append(d["template_matching_free_d"][det_key][key]["acc_mean"] * 100.0)
+            return out
+
+        def extract_nl():
+            out = []
+            for _, kind, key, _ in rows:
+                if kind == "single":
+                    out.append(d["single_features"]["SK_32kt"][key]["noiseless_lopo"] * 100.0)
+                elif kind in ("pair_na", "pair_nl"):
+                    out.append(d["pairs"]["SK_32kt"][key]["noiseless_lopo"] * 100.0)
+                else:
+                    out.append(100.0)
+            return out
+
+        v_sk = extract_vals("SK_32kt")
+        v_ju = extract_vals("JUNO")
+        v_hk = extract_vals("HK")
+        v_nl = extract_nl()
+
+        ax.barh(y - h, v_sk, height=h, color="#2ca02c", label="SK (32 kt)")
+        ax.barh(y, v_ju, height=h, color="#ff7f0e", label="JUNO (20 kt)")
+        ax.barh(y + h, v_hk, height=h, color="#1f77b4", label="HK (187 kt)")
+        ax.scatter(v_nl, y, color="black", marker="D", s=34, zorder=6, label="Noiseless model curves")
+
+        # Annotate E_IBD_100 bars explicitly
+        for dy, val in ((-h, v_sk[0]), (0.0, v_ju[0]), (h, v_hk[0])):
+            ax.text(val + 0.6, y[0] + dy, f"{val:.1f}%", va="center", fontsize=7.6)
+
+        ax.axvline(50.0, color="gray", ls=":", lw=1.0)
+        ax.set_xlim(50.0, 104.5)
+        ax.set_xlabel("Classification accuracy at 10 kpc [%]")
+        ax.set_title(title, fontsize=10.5)
+        ax.grid(alpha=0.25, axis="x")
+        if ord_name == "NMO":
+            ax.set_yticks(y)
+            ax.set_yticklabels([r[0] for r in rows], fontsize=8.8)
+            ax.invert_yaxis()
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=4, fontsize=8.8, frameon=True, bbox_to_anchor=(0.55, 0.995))
+    fig.tight_layout(rect=[0.0, 0.0, 1.0, 0.92])
+    fig.savefig(os.path.join(OUT_DIR, "fig5_noisy_lopo_10kpc.png"))
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     res = json.load(open(os.path.join(OUT_DIR, "results.json")))
     oc_feat = json.load(open(os.path.join(OUT_DIR, "oc13_features.json")))
@@ -255,4 +340,5 @@ if __name__ == "__main__":
     fig2_detector_reach(res)
     fig3_systematic_floor(res)
     fig4_fullbh_and_3d(res)
-    print("Generated fig1..fig4 in work/PC-015416/")
+    fig5_noisy_lopo_10kpc(res)
+    print(f"Generated fig1..fig5 in {OUT_DIR}")

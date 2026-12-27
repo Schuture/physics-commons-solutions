@@ -11,9 +11,19 @@ from typing import Dict, List, Optional, Tuple
 import h5py
 import numpy as np
 
-DATA_ROOT = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..", ".tmp")
-)
+def _find_data_root() -> str:
+    env = os.environ.get("PC015416_DATA_ROOT")
+    if env and os.path.isdir(env):
+        return os.path.abspath(env)
+    here = os.path.dirname(os.path.abspath(__file__))
+    for rel in (".tmp", os.path.join("..", ".tmp"), os.path.join("..", "..", ".tmp"), os.path.join("..", "..", "..", ".tmp")):
+        cand = os.path.abspath(os.path.join(here, rel))
+        if os.path.isdir(os.path.join(cand, "snewpy-models-ccsn")):
+            return cand
+    return os.path.abspath(os.path.join(here, "..", ".tmp"))
+
+
+DATA_ROOT = _find_data_root()
 CCSN_ROOT = os.path.join(DATA_ROOT, "snewpy-models-ccsn", "models")
 OCONNOR2013_DIR = os.path.join(DATA_ROOT, "oconnor2013")
 

@@ -33,9 +33,19 @@ E_TH_IBD = 1.806       # MeV
 SIN2_TH12 = 0.307
 SIN2_TH13 = 0.022
 
-DATA_ROOT = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..", ".tmp")
-)
+def _find_data_root() -> str:
+    env = os.environ.get("PC015416_DATA_ROOT")
+    if env and os.path.isdir(env):
+        return os.path.abspath(env)
+    here = os.path.dirname(os.path.abspath(__file__))
+    for rel in (".tmp", os.path.join("..", ".tmp"), os.path.join("..", "..", ".tmp"), os.path.join("..", "..", "..", ".tmp")):
+        cand = os.path.abspath(os.path.join(here, rel))
+        if os.path.isfile(os.path.join(cand, "xs_ibd.dat")) or os.path.isdir(os.path.join(cand, "snewpy-models-ccsn")):
+            return cand
+    return os.path.abspath(os.path.join(here, "..", ".tmp"))
+
+
+DATA_ROOT = _find_data_root()
 
 
 def _load_snowglobes_xs(filename: str, col_idx: int) -> Optional[Tuple[np.ndarray, np.ndarray]]:
