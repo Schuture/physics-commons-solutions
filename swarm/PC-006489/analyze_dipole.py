@@ -139,8 +139,11 @@ def load_gaia_nearest(gaia_dir, cw_ra, cw_dec, max_r_arcsec=3.0):
     n_nbr = np.zeros(n, dtype=np.uint8)
     g_id = np.full(n, -1, dtype=np.int64)
     cols_f = [
-        'phot_g_mean_mag', 'bp_rp', 'parallax', 'parallax_error',
+        'phot_g_mean_mag', 'bp_rp', 'bp_g', 'g_rp', 'phot_bp_rp_excess_factor',
+        'parallax', 'parallax_error',
         'pm', 'pmra', 'pmra_error', 'pmdec', 'pmdec_error', 'ruwe',
+        'astrometric_excess_noise', 'astrometric_excess_noise_sig',
+        'ipd_gof_harmonic_amplitude', 'ipd_frac_multi_peak',
         'classprob_dsc_combmod_star', 'classprob_dsc_combmod_quasar',
         'classprob_dsc_combmod_galaxy',
     ]
@@ -177,9 +180,11 @@ def load_gaia_nearest(gaia_dir, cw_ra, cw_dec, max_r_arcsec=3.0):
             best_sep[iu] = sep_u[better]
             g_id[iu] = df['gaia_id'].values[ru].astype(np.int64)
             for c in cols_f:
-                data_f[c][iu] = pd.to_numeric(df[c].iloc[ru], errors='coerce').values.astype(np.float32)
+                if c in df.columns:
+                    data_f[c][iu] = pd.to_numeric(df[c].iloc[ru], errors='coerce').values.astype(np.float32)
             for c in cols_i:
-                data_i[c][iu] = pd.to_numeric(df[c].iloc[ru], errors='coerce').fillna(0).values.astype(np.int8)
+                if c in df.columns:
+                    data_i[c][iu] = pd.to_numeric(df[c].iloc[ru], errors='coerce').fillna(0).values.astype(np.int8)
 
     out = {'gaia_id': g_id, 'sep_arcsec': best_sep, 'n_nbr_3as': n_nbr}
     out.update(data_f)

@@ -17,8 +17,11 @@ MAX_WORKERS = 3
 
 QUERY_TMPL = (
     "SELECT c.cw_idx, g.source_id AS gaia_id, g.ra AS gra, g.dec AS gdec, "
-    "g.phot_g_mean_mag, g.bp_rp, g.parallax, g.parallax_error, g.pm, "
+    "g.phot_g_mean_mag, g.bp_rp, g.bp_g, g.g_rp, g.phot_bp_rp_excess_factor, "
+    "g.parallax, g.parallax_error, g.pm, "
     "g.pmra, g.pmra_error, g.pmdec, g.pmdec_error, g.ruwe, "
+    "g.astrometric_excess_noise, g.astrometric_excess_noise_sig, "
+    "g.ipd_gof_harmonic_amplitude, g.ipd_frac_multi_peak, "
     "g.astrometric_params_solved, g.non_single_star, "
     "g.in_qso_candidates, g.in_galaxy_candidates, "
     "g.classprob_dsc_combmod_star, g.classprob_dsc_combmod_quasar, "

@@ -376,6 +376,203 @@ def sample_dipole_pvalues(D_obs, D_kin_vec, C_D, n_sims=1_000_000, seed=42,
     }
 
 
+def p_to_sigma(p):
+    """Convert one-sided tail probability p in (0, 1) to Gaussian equivalent sigma = Phi^{-1}(1-p)."""
+    p = float(p)
+    if not np.isfinite(p) or p <= 0.0:
+        return float('nan')
+    if 1e-15 < p < 1.0 - 1e-15:
+        return float(ndtri(1.0 - p))
+    if p >= 1.0 - 1e-15:
+        return -float(ndtri(max(1.0 - p, 1e-300))) if (1.0 - p) > 1e-15 else -float(p_to_sigma(1.0 - p))
+    s = np.sqrt(-2.0 * np.log(max(p, 1e-300)))
+    for _ in range(6):
+        s = np.sqrt(max(-2.0 * (np.log(max(p, 1e-300)) + np.log(s * np.sqrt(2.0 * np.pi))), 1e-12))
+    return float(s)
+
+
+def exact_sphere_tail_is(r_thresh, mu, C_D, n_is=200_000, rng=None):
+    """
+    Exponentially tilted importance sampling for P(|D| >= r_thresh) where
+    D ~ N(mu, C_D) in R^3. Multi-start saddlepoint search on sphere |x| = r_thresh.
+    """
+    from scipy.optimize import minimize
+    if rng is None:
+        rng = np.random.default_rng(42)
+    Lchol = np.linalg.cholesky(C_D)
+    Cinv = np.linalg.inv(C_D)
+    if np.linalg.norm(mu) >= r_thresh:
+        z = rng.standard_normal((n_is, 3))
+        D = mu[None, :] + z @ Lchol.T
+        return float(np.mean(np.linalg.norm(D, axis=1) >= r_thresh))
+
+    def obj_angles(ang):
+        th, ph = ang
+        x = r_thresh * np.array([np.sin(th) * np.cos(ph), np.sin(th) * np.sin(ph), np.cos(th)])
+        dx = x - mu
+        return 0.5 * float(dx @ Cinv @ dx)
+
+    _, evecs = np.linalg.eigh(C_D)
+    u0 = mu / max(np.linalg.norm(mu), 1e-30)
+    starts = [u0, -u0] + [evecs[:, j] for j in range(3)] + [-evecs[:, j] for j in range(3)]
+    best_val = np.inf
+    x_star = r_thresh * u0
+    for sv in starts:
+        th_s0 = float(np.arccos(np.clip(sv[2], -1.0, 1.0)))
+        ph_s0 = float(np.arctan2(sv[1], sv[0]))
+        res_opt = minimize(obj_angles, [th_s0, ph_s0], method='Nelder-Mead',
+                           options={'xatol': 1e-7, 'fatol': 1e-9})
+        if res_opt.fun < best_val:
+            best_val = res_opt.fun
+            th_s, ph_s = res_opt.x
+            x_star = r_thresh * np.array([np.sin(th_s) * np.cos(ph_s), np.sin(th_s) * np.sin(ph_s), np.cos(th_s)])
+    z_star = np.linalg.solve(Lchol, x_star - mu)
+    z_prop = z_star[None, :] + rng.standard_normal((n_is, 3))
+    D_prop = mu[None, :] + z_prop @ Lchol.T
+    hit = np.linalg.norm(D_prop, axis=1) >= r_thresh
+    log_w = -z_prop @ z_star + 0.5 * float(np.dot(z_star, z_star))
+    w_hit = np.where(hit, np.exp(np.clip(log_w, -700, 700)), 0.0)
+    return float(np.mean(w_hit))
+
+
+def marginalized_contamination_pvalues(
+    D_base_vec, D_kin_vec, C_sn_unit, C_clus, N_tot, fsky,
+    f_tot_draws, D_cont_sum_draws, aligned_D_clus=0.0,
+    n_grid_mc=1_000_000, n_joint_mc=300_000, seed=42
+):
+    """
+    Compute exact, well-defined marginalized tail probabilities under the
+    hierarchical null H0 x pi(theta):
+      theta = (f_s, f_g, D_s, D_g, ...) ~ pi(theta),
+      D_q | theta ~ N(mu_0, C_clus + (4*pi*fsky / ((1 - f_tot)*N_tot)) * C_sn_unit),
+      D_obs^rep = (1 - f_tot) D_q + D_cont_sum.
+
+    Returns:
+      1. p_marg (ADOPTED HEADLINE): exact prior-predictive probability for the
+         contaminant-subtracted quasar dipole amplitude discrepancy
+           T(D; theta) = |D_clean(D; theta)| = |(D - D_cont_sum)/(1 - f_tot)|,
+         i.e. E_theta[ P_{H0}( |D_q| >= |D_clean(D_obs; theta)| | theta ) ],
+         computed via exact 2D (r, f_tot) grid + IS tail AND cross-checked
+         against direct joint MC. Also returns [16-84%] and [5-95%] quantiles
+         of conditional p(theta) and sigma(theta).
+      2. p_fwd (COMPLEMENTARY): exact forward-generative uncleaned-amplitude
+         probability P_{H0, pi}( |(1 - f_tot) D_q + D_cont_sum| >= |D_obs| ).
+      3. p_vec (DIAGNOSTIC): exact forward-generative 3D-vector chi^2_3
+         probability E_theta[ P(chi^2_3 >= chi^2(D_obs; theta)) ].
+    """
+    from scipy.stats import chi2
+    from scipy.interpolate import RegularGridInterpolator
+
+    rng = np.random.default_rng(seed)
+    mu = D_kin_vec.copy()
+    if aligned_D_clus > 0.0:
+        mu = mu + aligned_D_clus * (D_kin_vec / np.linalg.norm(D_kin_vec))
+    D_obs_amp = float(np.linalg.norm(D_base_vec))
+
+    f_tot = np.asarray(f_tot_draws, dtype=np.float64)
+    D_cont = np.asarray(D_cont_sum_draws, dtype=np.float64)
+    M = len(f_tot)
+    Dc = (D_base_vec[None, :] - D_cont) / (1.0 - f_tot)[:, None]
+    Dc_amp = np.linalg.norm(Dc, axis=1)
+
+    # 1. Fast exact 2D grid + IS tail for conditional p_cond(r, f)
+    r_lo = max(1e-5, float(np.min(Dc_amp)) * 0.99)
+    r_hi = float(np.max(Dc_amp)) * 1.01
+    r_grid = np.linspace(r_lo, r_hi, 55)
+    f_lo, f_hi = float(np.min(f_tot)), float(np.max(f_tot))
+    if f_hi - f_lo < 1e-9:
+        f_grid = np.array([f_lo])
+    else:
+        f_grid = np.linspace(f_lo - 1e-6, f_hi + 1e-6, 4)
+
+    logp_grid = np.empty((len(r_grid), len(f_grid)), dtype=np.float64)
+    for jf, fv in enumerate(f_grid):
+        c_sn = 4.0 * np.pi * fsky / ((1.0 - fv) * N_tot)
+        C_jf = C_clus + c_sn * C_sn_unit
+        L_jf = np.linalg.cholesky(C_jf)
+        # Draw ONE n_grid_mc sample for this f_tot slice
+        z = rng.standard_normal((n_grid_mc, 3))
+        amps = np.sort(np.linalg.norm(mu[None, :] + z @ L_jf.T, axis=1))
+        idxs = np.searchsorted(amps, r_grid, side='left')
+        n_excs = n_grid_mc - idxs
+        for ir, rv in enumerate(r_grid):
+            if n_excs[ir] >= 100:
+                pv = n_excs[ir] / n_grid_mc
+            else:
+                pv = exact_sphere_tail_is(rv, mu, C_jf, n_is=150_000, rng=rng)
+            logp_grid[ir, jf] = np.log(max(pv, 1e-300))
+
+    if len(f_grid) == 1:
+        logp_cond = np.interp(Dc_amp, r_grid, logp_grid[:, 0])
+    else:
+        interp = RegularGridInterpolator((r_grid, f_grid), logp_grid, method='linear')
+        logp_cond = interp(np.column_stack([Dc_amp, f_tot]))
+    p_cond = np.exp(logp_cond)
+    p_marg = float(np.mean(p_cond))
+    sig_marg = p_to_sigma(p_marg)
+
+    p_q5, p_q16, p_q50, p_q84, p_q95 = [float(x) for x in np.percentile(p_cond, [5, 16, 50, 84, 95])]
+
+    # 2. Direct joint MC for p_fwd AND independent cross-check of p_marg
+    NJ = min(M, n_joint_mc)
+    c_sn_j = 4.0 * np.pi * fsky / ((1.0 - f_tot[:NJ]) * N_tot)
+    C_j = C_clus[None, :, :] + c_sn_j[:, None, None] * C_sn_unit[None, :, :]
+    L_j = np.linalg.cholesky(C_j)
+    z_j = rng.standard_normal((NJ, 3))
+    Dq_j = mu[None, :] + np.einsum('nij,nj->ni', L_j, z_j)
+    n_marg_exc = int(np.sum(np.linalg.norm(Dq_j, axis=1) >= Dc_amp[:NJ]))
+    p_marg_mc = float(n_marg_exc / NJ)
+
+    D_mock_j = (1.0 - f_tot[:NJ, None]) * Dq_j + D_cont[:NJ]
+    n_fwd_exc = int(np.sum(np.linalg.norm(D_mock_j, axis=1) >= D_obs_amp))
+    if n_fwd_exc >= 50:
+        p_fwd = float(n_fwd_exc / NJ)
+        fwd_method = 'direct_joint_mc'
+    else:
+        # Conditional IS average over 2000 draws of theta
+        n_sub = min(2000, M)
+        p_fwd_list = np.empty(n_sub, dtype=np.float64)
+        for k in range(n_sub):
+            fk = f_tot[k]
+            mu_fk = (1.0 - fk) * mu + D_cont[k]
+            c_sn_k = 4.0 * np.pi * fsky / ((1.0 - fk) * N_tot)
+            C_fk = ((1.0 - fk) ** 2) * (C_clus + c_sn_k * C_sn_unit)
+            p_fwd_list[k] = exact_sphere_tail_is(D_obs_amp, mu_fk, C_fk, n_is=20_000, rng=rng)
+        p_fwd = float(np.mean(p_fwd_list))
+        fwd_method = 'conditional_is_avg'
+    sig_fwd = p_to_sigma(p_fwd)
+
+    # 3. Exact 3D-vector Mahalanobis chi^2_3 marginalized probability
+    c_sn_all = 4.0 * np.pi * fsky / ((1.0 - f_tot) * N_tot)
+    C_all = C_clus[None, :, :] + c_sn_all[:, None, None] * C_sn_unit[None, :, :]
+    diff = Dc - mu[None, :]
+    sol = np.linalg.solve(C_all, diff[:, :, None])[..., 0]
+    chi2_vals = np.sum(diff * sol, axis=1)
+    p_vec_cond = chi2.sf(chi2_vals, df=3)
+    p_vec = float(np.mean(p_vec_cond))
+    sig_vec = p_to_sigma(p_vec)
+
+    return {
+        'p_marg': p_marg,
+        'sigma_marg': sig_marg,
+        'p_marg_direct_mc_check': p_marg_mc,
+        'n_marg_direct_mc_exceed': n_marg_exc,
+        'n_joint_mc': NJ,
+        'p_cond_median': p_q50,
+        'p_cond_16_84': [p_q16, p_q84],
+        'p_cond_5_95': [p_q5, p_q95],
+        'sigma_cond_median': p_to_sigma(p_q50),
+        'sigma_cond_16_84': [p_to_sigma(p_q84), p_to_sigma(p_q16)],
+        'sigma_cond_5_95': [p_to_sigma(p_q95), p_to_sigma(p_q5)],
+        'p_fwd': p_fwd,
+        'sigma_fwd': sig_fwd,
+        'n_fwd_direct_mc_exceed': n_fwd_exc,
+        'fwd_method': fwd_method,
+        'p_vec_chi2': p_vec,
+        'sigma_vec_chi2': sig_vec,
+    }
+
+
 def kinematic_dipole_vec(x=1.7, alpha=1.26, beta=CMB_BETA, lon=CMB_LON_DEG, lat=CMB_LAT_DEG):
     """Ellis-Baldwin kinematic dipole vector (O(beta) + exact check)."""
     amp = (2.0 + x * (1.0 + alpha)) * beta
