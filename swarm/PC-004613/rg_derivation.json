@@ -1,0 +1,27 @@
+{
+  "div1_residual": "0",
+  "du1_k0_om0": "-Ahat*Re*beta/(Re*a1 + beta**2)",
+  "du1_lead": "-Ahat*Re**2*a1*beta**3/(Re**2*a1**2*beta**2 + 2*Re*a1*beta**4 + beta**6) - Ahat*Re*beta**5/(Re**2*a1**2*beta**2 + 2*Re*a1*beta**4 + beta**6) + eps**2*(-Ahat*Re**2*a1*beta**3*(2*I*Re**2*a1*beta**2*om/(Re**2*a1**2*beta**2 + 2*Re*a1*beta**4 + beta**6) - 3*Re*a1*beta**2*kx**2/(Re**2*a1**2*beta**2 + 2*Re*a1*beta**4 + beta**6) - 3*Re*a1*beta**2*kz**2/(Re**2*a1**2*beta**2 + 2*Re*a1*beta**4 + beta**6) + 2*I*Re*beta**4*om/(Re**2*a1**2*beta**2 + 2*Re*a1*beta**4 + beta**6) - 3*beta**4*kx**2/(Re**2*a1**2*beta**2 + 2*Re*a1*beta**4 + beta**6) - 3*beta**4*kz**2/(Re**2*a1**2*beta**2 + 2*Re*a1*beta**4 + beta**6))/(Re**2*a1**2*beta**2 + 2*Re*a1*beta**4 + beta**6) + Ahat*Re**2*a1*beta*kx**2/(Re**2*a1**2*beta**2 + 2*Re*a1*beta**4 + beta**6) + I*Ahat*Re**2*beta**3*om/(Re**2*a1**2*beta**2 + 2*Re*a1*beta**4 + beta**6) - Ahat*Re*beta**5*(2*I*Re**2*a1*beta**2*om/(Re**2*a1**2*beta**2 + 2*Re*a1*beta**4 + beta**6) - 3*Re*a1*beta**2*kx**2/(Re**2*a1**2*beta**2 + 2*Re*a1*beta**4 + beta**6) - 3*Re*a1*beta**2*kz**2/(Re**2*a1**2*beta**2 + 2*Re*a1*beta**4 + beta**6) + 2*I*Re*beta**4*om/(Re**2*a1**2*beta**2 + 2*Re*a1*beta**4 + beta**6) - 3*beta**4*kx**2/(Re**2*a1**2*beta**2 + 2*Re*a1*beta**4 + beta**6) - 3*beta**4*kz**2/(Re**2*a1**2*beta**2 + 2*Re*a1*beta**4 + beta**6))/(Re**2*a1**2*beta**2 + 2*Re*a1*beta**4 + beta**6) - 2*Ahat*Re*beta**3*kz**2/(Re**2*a1**2*beta**2 + 2*Re*a1*beta**4 + beta**6))",
+  "v1_lead": "-I*Ahat*Re*beta**2*eps*kx/(Re*a1*beta**2 + beta**4)",
+  "w1_lead": "eps**2*(Ahat*Re**2*a1*beta*kx*kz/(Re**2*a1**2*beta**2 + 2*Re*a1*beta**4 + beta**6) + 2*Ahat*Re*beta**3*kx*kz/(Re**2*a1**2*beta**2 + 2*Re*a1*beta**4 + beta**6))",
+  "G_om_coeff_of_kx_kz_Ahat": "-Re*beta/(Re*a1 + beta**2)",
+  "G_om_coeff_at_a1_0": "-Re/beta",
+  "psi0_lead_a0_gt_0": "-Ahat*Re*beta*kx*kz/(a0*(Re*a1*kx**2 + Re*a1*kz**2 + beta**2*kx**2 + beta**2*kz**2))",
+  "psi0_lead_a0_eq_0_static": "Ahat*Re**2*beta*kx*kz*(-Re*a1 - beta**2)/(eps**2*(kx**2 + kz**2)**2*(Re**2*a1**2 + 2*Re*a1*beta**2 + beta**4))",
+  "rg_dims_d2": {
+    "u_DP_and_Gamma1_DP": 1.0,
+    "Gamma2_multiplicative_q2": 0.0,
+    "g_adv_a0_gt_0": -1.0,
+    "g_adv_a0_eq_0_static": 1.0,
+    "c_flow_a0_eq_0_dynamic": 0.0,
+    "g_adv_a0_eq_0_dynamic": 1.0
+  },
+  "rg_dims_symbolic": {
+    "u_DP_and_Gamma1_DP": "2 - d/2",
+    "Gamma2_multiplicative_q2": "2 - d",
+    "g_adv_a0_gt_0": "-d/2",
+    "g_adv_a0_eq_0_static": "2 - d/2",
+    "c_flow_a0_eq_0_dynamic": "0",
+    "g_adv_a0_eq_0_dynamic": "2 - d/2"
+  }
+}
