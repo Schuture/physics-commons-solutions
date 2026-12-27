@@ -84,6 +84,45 @@ def parse_corr_file(path):
                 mac=mac, c0=c0, cr=cr)
 
 
+def parse_lag_file(path):
+    """Parse --lag_out file (summary, energy, waittime, and xlag multi-lag table)."""
+    meta, summary, energy, waittime = {}, {}, {}, {}
+    xlags = []
+    with open(path) as f:
+        for line in f:
+            if line.startswith("# model="):
+                for tok in line[2:].split():
+                    if "=" in tok:
+                        k, v = tok.split("=", 1)
+                        try:
+                            meta[k] = float(v)
+                        except ValueError:
+                            meta[k] = v
+            elif line.startswith("summary "):
+                for tok in line.split()[1:]:
+                    k, v = tok.split("=", 1); summary[k] = float(v)
+            elif line.startswith("energy "):
+                for tok in line.split()[1:]:
+                    k, v = tok.split("=", 1); energy[k] = float(v)
+            elif line.startswith("waittime "):
+                for tok in line.split()[1:]:
+                    k, v = tok.split("=", 1); waittime[k] = float(v)
+            elif line.startswith("xlag "):
+                p = line.split()
+                xlags.append(dict(
+                    steps=int(p[1]), wdt=float(p[2]), cnt=int(p[3]),
+                    Dto_xy_raw=float(p[4]), Dto_xy_c=float(p[5]),
+                    Dto_xx_c=float(p[6]), Dto_pi_c=float(p[7]),
+                    Dpl_xy_raw=float(p[8]), Dpl_xy_c=float(p[9]),
+                    Dpl_xx_c=float(p[10]), Dpl_pi_c=float(p[11]),
+                    C_xy_c=float(p[12]), Dtot_xy_c=float(p[13]), rho_c=float(p[14]),
+                    Dex_xy_c=float(p[15]), Drod_xy_c=float(p[16]), Crod_ex_c=float(p[17]),
+                    F_ex=float(p[18]), F_pl=float(p[19]),
+                    Csxy=float(p[20]), Csxx=float(p[21]), CPi=float(p[22]),
+                ))
+    return dict(meta=meta, summary=summary, energy=energy, waittime=waittime, xlags=xlags)
+
+
 def agg_by(rows, keys):
     groups = {}
     for r in rows:

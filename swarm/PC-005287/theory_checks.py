@@ -141,3 +141,26 @@ if __name__ == "__main__":
     print(f"  Asymptotic c_D* = {cD_s:.5f}, d_div* = {dd_s:.3f}")
     for dd, D0, ei, es, rat in rows:
         print(f"    d_div={dd:.2f} D0={D0:.3e} eta_ind={ei:8.2f} eta_reset={es:8.2f} ratio={rat:.4f}")
+
+    # Check exact extrusion stationarity, single-site renewal decomposition, cage variance & energy balance
+    from analyze import parse_lag_file
+    data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+    lf = os.path.join(data_dir, "lag_bal_ext_L64_k1e-2_g1e-2.dat")
+    if os.path.exists(lf):
+        ld = parse_lag_file(lf)
+        by_w = {round(r["wdt"], 2): r for r in ld["xlags"]}
+        r2000 = by_w[2000.0]; r200 = by_w[200.0]; r500 = by_w[500.0]
+        en = ld["energy"]
+        k = ld["meta"]["k"]
+        dex_1site = 0.5 * k * (2.0 ** 2) * c3["s_xy_ii"] * r2000["F_ex"]
+        e_err = abs(en["e_tot"] - en["e_pl_diss"]) / en["e_pl_diss"]
+        stat_err = abs(r2000["Dto_xy_c"] - r2000["Dpl_xy_c"]) / r2000["Dpl_xy_c"]
+        trace_err = abs((r2000["Dto_xx_c"] + r2000["Dto_xy_c"]) - r2000["Dto_pi_c"]) / r2000["Dto_pi_c"]
+        cage_200 = 200.0 * (r200["Dto_xy_c"] - r2000["Dto_xy_c"])
+        cage_500 = 500.0 * (r500["Dto_xy_c"] - r2000["Dto_xy_c"])
+        print("\n=== Exact bal_ext stationarity, renewal & energy checks (L=64, k=gd=1e-2) ===")
+        print(f"  energy closure |e_tot - e_pl_diss|/e_pl = {e_err:.3e}")
+        print(f"  stationarity   |Dto_xy - Dpl_xy|/Dpl    = {stat_err:.3e} (w=2000)")
+        print(f"  rank-1 trace   |Dxx+Dxy - Dpi|/Dpi      = {trace_err:.3e} (w=2000)")
+        print(f"  1-site renewal Dex_pred={dex_1site:.5e} vs Dex_meas={r2000['Dex_xy_c']:.5e} (rel={abs(dex_1site-r2000['Dex_xy_c'])/r2000['Dex_xy_c']:.3e})")
+        print(f"  bounded cage variance w*[Dto(w)-Dto(2000)]: w=200 -> {cage_200:.4f}, w=500 -> {cage_500:.4f} (rms ~ {np.sqrt(max(cage_200,0)):.3f} sigma_Y)")

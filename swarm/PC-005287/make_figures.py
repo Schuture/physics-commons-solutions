@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from analyze import parse_results_file, parse_corr_file
+from analyze import parse_results_file, parse_corr_file, parse_lag_file
 from final_analysis import agg_extra, exact_energy_rates, MODEL_NAMES
 from mf_theory import hl_reset_solve
 from theory_checks import exact_turnover_D_coeffs
@@ -97,7 +97,7 @@ def fig1_flow_curves(data_dir, out_dir):
             lbl = LABELS[mn] if k == 1e-2 else None
             ax.errorbar(xs, ys, yerr=es, fmt=markers[k] + "-", ms=4, lw=1.0, alpha=0.85,
                         color=COLORS[mn], label=lbl)
-    # Also plot matched-D_to_xy bal_ext / ind_gauss_fb(d_iso=sqrt(2)) at k=1e-2
+    # Also plot single-step (w=0.1) AND long-lag (w=2000) matched-D_to_xy bal_ext / ind_gauss_fb at k=1e-2
     ctrl_file = os.path.join(data_dir, "suite2_balext_ctrl.txt")
     if os.path.exists(ctrl_file):
         crows = agg_extra(parse_results_file(ctrl_file), ["model", "d_iso", "gdot"])
@@ -108,14 +108,28 @@ def fig1_flow_curves(data_dir, out_dir):
             if be:
                 xs.append(gd / 1e-2); ys.append(be["sigma"] / ig_s2[gd]["sigma"])
         if xs:
-            ax.plot(xs, ys, "k*", ms=9, ls="none", label=r"bal_ext / matched $D_{\rm TO}$ ctrl")
+            ax.plot(xs, ys, "k*", ms=8.5, ls="none", label=r"bal_ext / ig ($w=0.1$ matched)")
+    lm_file = os.path.join(data_dir, "suite2_balext_lagmatch.txt")
+    if os.path.exists(lm_file):
+        lm_rows = agg_extra(parse_results_file(lm_file), ["tag", "model"])
+        lm_lk = {(r["tag"], r["model"]): r for r in lm_rows}
+        xs2, ys2, ys2_bd = [], [], []
+        for gd, pref in [(1.5e-3, "g1.5e-3"), (4e-3, "g4e-3"), (1e-2, "g1e-2"), (2.5e-2, "g2.5e-2")]:
+            be = lm_lk.get((f"{pref}_ext", 5))
+            ig = lm_lk.get((f"{pref}_w2000", 12))
+            bd = lm_lk.get((f"{pref}_w2000", 2))
+            if be and ig and bd:
+                xs2.append(gd / 1e-2); ys2.append(be["sigma"] / ig["sigma"]); ys2_bd.append(be["sigma"] / bd["sigma"])
+        if xs2:
+            ax.plot(xs2, ys2, "ko", mfc="white", ms=6.5, mew=1.4, ls="none", label=r"bal_ext / ig ($w=2000$ matched)")
+            ax.plot(xs2, ys2_bd, "ks", mfc="white", ms=6.0, mew=1.3, ls="none", label=r"bal_ext / bd ($w=2000$ matched)")
     ax.axhline(1.0, color="#9467bd", ls="--", lw=1.0)
     ax.set_xscale("log")
     ax.set_xlabel(r"Weissenberg number $\dot\gamma / k$")
-    ax.set_ylabel(r"Stress ratio $\Sigma / \Sigma_{\rm ind\_gauss\_fb}$")
+    ax.set_ylabel(r"Stress ratio $\Sigma / \Sigma_{\rm ctrl}$")
     ax.set_title(r"(b) Departure vs $\dot\gamma/k$ ($k=10^{-3}\text{–}3\times 10^{-2}$)")
-    ax.set_ylim(0.9, 3.5)
-    ax.legend(loc="upper right", frameon=True, framealpha=0.9)
+    ax.set_ylim(0.85, 3.5)
+    ax.legend(loc="upper right", frameon=True, framealpha=0.9, fontsize=6.6)
 
     # (c) Energy-balance collapse: D_pl_xy vs e_tot
     ax = axes[2]
@@ -297,11 +311,11 @@ def fig3_fluctuations_multilag(data_dir, out_dir):
     ax.set_xlabel(r"Lag window $w / \tau_0$")
     ax.set_ylabel(r"Normalized $D_{\rm TO}(w) / D_{\rm TO}(0.1)$")
     ax.set_title(r"(c) Memory in turnover noise ($L=128, k=10^{-2}$)")
-    ax.set_ylim(0.4, 1.08)
+    ax.set_ylim(0.35, 1.08)
     ax.legend(loc="lower left", frameon=True, framealpha=0.9)
-    # Small inset for kurtosis scaling 1/(k*w)
+    # Small inset for kurtosis scaling 1/(k*w) placed cleanly in lower-center/right below curves
     if os.path.exists(cf_bd) and os.path.exists(cf_bd_k3):
-        ins = ax.inset_axes([0.52, 0.13, 0.43, 0.35])
+        ins = ax.inset_axes([0.52, 0.10, 0.43, 0.33])
         for path, lbl, col in [(cf_bd, "$k=10^{-2}$", "#1f77b4"), (cf_bd_k3, "$k=10^{-3}$", "#111111")]:
             d = parse_corr_file(path)
             ws = [r["wdt"] for r in d["lagstat"]]
@@ -382,6 +396,151 @@ def fig4_spacetime_corr(data_dir, out_dir):
     plt.close(fig)
 
 
+def fig5_extrusion_lag_matching(data_dir, out_dir):
+    fig, axes = plt.subplots(1, 3, figsize=(13.8, 4.2))
+
+    # (a) Full 5-decade lag decay of D_to_xy(w) for bal_ext across shear rates & k=3e-3
+    ax = axes[0]
+    curves = [
+        ("lag_bal_ext_L64_k1e-2_g1.5e-3.dat", r"bal_ext $\dot\gamma=1.5\times 10^{-3}$", "#1f77b4", "-o"),
+        ("lag_bal_ext_L64_k1e-2_g4e-3.dat",   r"bal_ext $\dot\gamma=4\times 10^{-3}$",   "#2ca02c", "-s"),
+        ("lag_bal_ext_L64_k1e-2_g1e-2.dat",   r"bal_ext $\dot\gamma=10^{-2}$ ($L=64$)",  "#d62728", "-^"),
+        ("lag_bal_ext_L128_k1e-2_g1e-2.dat",  r"bal_ext $\dot\gamma=10^{-2}$ ($L=128$)", "#ff7f0e", "--v"),
+        ("lag_bal_ext_L64_k1e-2_g2.5e-2.dat", r"bal_ext $\dot\gamma=2.5\times 10^{-2}$", "#9467bd", "-D"),
+        ("lag_bal_dipole_L64_k1e-2_g1e-2_di0.741.dat", r"bal_dipole ($d_{\rm iso}=0.741$)", "#444444", ":"),
+    ]
+    for fn, lbl, col, fmt in curves:
+        fp = os.path.join(data_dir, fn)
+        if not os.path.exists(fp):
+            continue
+        ld = parse_lag_file(fp)
+        ws = [r["wdt"] for r in ld["xlags"] if r["wdt"] <= 4000.0]
+        ds = [r["Dto_xy_c"] / 1e-2 for r in ld["xlags"] if r["wdt"] <= 4000.0]
+        if fmt == ":":
+            ax.plot(ws, ds, fmt, lw=1.4, color=col, label=lbl)
+        else:
+            ax.plot(ws, ds, fmt, ms=3.2, lw=1.3, color=col, label=lbl)
+    # Mark timescales for k=1e-2, gdot=1e-2
+    ax.axvline(7.0, color="#888888", ls=":", lw=0.9)
+    ax.axvline(100.0, color="#888888", ls="--", lw=0.9)
+    ax.axvline(168.0, color="#d62728", ls="--", lw=0.9, alpha=0.7)
+    ax.text(7.6, 1.44, r"$\tau_\sigma$", fontsize=7.5, color="#555555")
+    ax.text(108.0, 1.44, r"$\tau_{\rm ex}$", fontsize=7.5, color="#555555")
+    ax.text(182.0, 1.32, r"$\tau_{\rm pl}$", fontsize=7.5, color="#d62728")
+    ax.set_xscale("log")
+    ax.set_xlabel(r"Lag window $w / \tau_0$")
+    ax.set_ylabel(r"Turnover diffusivity $D_{{\rm TO},xy}(w) / k$")
+    ax.set_title(r"(a) Anticorrelated $D_{{\rm TO},xy}(w)$ ($k\tau_0=10^{-2}$)")
+    ax.set_ylim(0.38, 1.54)
+    ax.legend(loc="lower left", frameon=True, framealpha=0.9, fontsize=6.6)
+
+    # (b) Stress ratio vs matching lag w at gdot=1e-2 (bal_dipole & ind_gauss_fb + L=128 + dd0)
+    ax = axes[1]
+    lm_main = os.path.join(data_dir, "suite2_balext_lagmatch.txt")
+    lm_extra = os.path.join(data_dir, "suite2_balext_lagmatch_extra.txt")
+    rows = []
+    if os.path.exists(lm_main):
+        rows += parse_results_file(lm_main)
+    if os.path.exists(lm_extra):
+        rows += parse_results_file(lm_extra)
+    if rows:
+        agg = agg_extra(rows, ["tag", "model"])
+        lk = {(r["tag"], r["model"]): r for r in agg}
+        def srat(a, b):
+            r = a["sigma"] / b["sigma"]
+            e = abs(r) * np.hypot(a["sem_sigma"] / a["sigma"], b["sem_sigma"] / b["sigma"])
+            return r, e
+        ext = lk.get(("g1e-2_ext", 5))
+        if ext:
+            w_list = [("w0.1", 0.1), ("w2", 2.0), ("w10", 10.0), ("w20", 20.0), ("w50", 50.0),
+                      ("w100", 100.0), ("w200", 200.0), ("w500", 500.0), ("w1000", 1000.0), ("w2000", 2000.0)]
+            wx, by, be, gx, gy, ge = [], [], [], [], [], []
+            for wl, wv in w_list:
+                bd = lk.get((f"g1e-2_{wl}", 2))
+                ig = lk.get((f"g1e-2_{wl}", 12))
+                if bd:
+                    r, e = srat(ext, bd); wx.append(wv); by.append(r); be.append(e)
+                if ig:
+                    r, e = srat(ext, ig); gx.append(wv); gy.append(r); ge.append(e)
+            ax.errorbar(wx, by, yerr=be, fmt="-o", ms=4.2, lw=1.5, color=COLORS["bal_dipole"],
+                        label=r"$\Sigma_{\rm ext}/\Sigma_{\rm bal\_dipole}$ ($L=64$)")
+            ax.errorbar(gx, gy, yerr=ge, fmt="-s", ms=4.0, lw=1.5, color=COLORS["ind_gauss_fb"],
+                        label=r"$\Sigma_{\rm ext}/\Sigma_{\rm ind\_gauss\_fb}$ ($L=64$)")
+            # Energy-matched horizontal line
+            bd_en = lk.get(("g1e-2_en_net", 2))
+            if bd_en:
+                r_en, _ = srat(ext, bd_en)
+                ax.axhline(r_en, color=COLORS["bal_dipole"], ls=":", lw=1.2,
+                           label=rf"Energy-matched $\dot e_{{\rm to,net}}$ ({r_en:.2f}$\times$)")
+        # L=128 overlay
+        ext128 = lk.get(("L128_ext", 5))
+        if ext128:
+            lx, ly = [], []
+            for wl, wv in [("w0.1", 0.1), ("w50", 50.0), ("w200", 200.0), ("w2000", 2000.0)]:
+                bd = lk.get((f"L128_{wl}", 2))
+                if bd:
+                    lx.append(wv); ly.append(ext128["sigma"] / bd["sigma"])
+            if lx:
+                ax.plot(lx, ly, "^", ms=5.5, mfc="none", mew=1.3, color="#d62728", label=r"bal_ext / bd ($L=128$)")
+        # Pure extrusion d_div=0 overlay
+        ext0 = lk.get(("dd0_g1e-2_ext", 5))
+        if ext0:
+            dx, dy = [], []
+            for wl, wv in [("w0.1", 0.1), ("w50", 50.0), ("w200", 200.0), ("w2000", 2000.0)]:
+                bd = lk.get((f"dd0_g1e-2_{wl}", 2))
+                if bd:
+                    dx.append(wv); dy.append(ext0["sigma"] / bd["sigma"])
+            if dx:
+                ax.plot(dx, dy, "D", ms=4.8, mfc="none", mew=1.2, color="#2ca02c", label=r"bal_ext / bd ($d_{\rm div}=0$)")
+    ax.axhline(1.0, color="#666666", ls="--", lw=0.9)
+    ax.set_xscale("log")
+    ax.set_xlabel(r"Matching lag $w / \tau_0$")
+    ax.set_ylabel(r"Stress ratio $\Sigma_{\rm bal\_ext} / \Sigma_{\rm ctrl}(w)$")
+    ax.set_title(r"(b) Ratio vs matching lag ($\dot\gamma=10^{-2}, k=10^{-2}$)")
+    ax.set_ylim(0.6, 3.5)
+    ax.legend(loc="upper right", frameon=True, framealpha=0.9, fontsize=6.6)
+
+    # (c) Shear-rate dependence across matching definitions (w=0.1, 50, 200, 2000, dinf_g0, en_net)
+    ax = axes[2]
+    if rows:
+        gds = [(1.5e-3, "g1.5e-3"), (4e-3, "g4e-3"), (1e-2, "g1e-2"), (2.5e-2, "g2.5e-2")]
+        specs = [
+            ("w0.1",   2, r"bd ($w=0.1$, single step)", "#d62728", "-o"),
+            ("w50",    2, r"bd ($w=50$)",               "#ff7f0e", "-s"),
+            ("w200",   2, r"bd ($w=200 \sim \tau_{\rm pl}$)", "#2ca02c", "-^"),
+            ("w2000",  2, r"bd ($w=2000 \approx \infty$)", "#1f77b4", "-D"),
+            ("w2000", 12, r"ig ($w=2000 \approx \infty$)", "#9467bd", "--v"),
+            ("en_net", 2, r"bd ($\dot e_{\rm to,net}$ matched)", "#555555", ":P"),
+        ]
+        for lbl, mod, text, col, fmt in specs:
+            xs, ys, es = [], [], []
+            for gd, pref in gds:
+                be = lk.get((f"{pref}_ext", 5))
+                ct = lk.get((f"{pref}_{lbl}", mod))
+                if be and ct:
+                    r, e = srat(be, ct)
+                    xs.append(gd); ys.append(r); es.append(e)
+            if xs:
+                ax.errorbar(xs, ys, yerr=es, fmt=fmt, ms=4.5, lw=1.4, color=col, label=text)
+        # Mark low-shear D_inf control at gdot=2.5e-2
+        be25 = lk.get(("g2.5e-2_ext", 5)); bd_g0 = lk.get(("g2.5e-2_dinf_g0", 2))
+        if be25 and bd_g0:
+            r, e = srat(be25, bd_g0)
+            ax.errorbar([2.5e-2], [r], yerr=[e], fmt="*", ms=9, color="#1f77b4",
+                        label=r"bd ($D_{\rm TO}(\infty;\dot\gamma\to 0)$)")
+    ax.axhline(1.0, color="#666666", ls="--", lw=0.9)
+    ax.set_xscale("log")
+    ax.set_xlabel(r"Shear rate $\dot\gamma \tau_0$")
+    ax.set_ylabel(r"Stress ratio $\Sigma_{\rm bal\_ext} / \Sigma_{\rm ctrl}$")
+    ax.set_title(r"(c) Ratio vs $\dot\gamma$ by matching criterion ($k=10^{-2}$)")
+    ax.set_ylim(0.55, 3.2)
+    ax.legend(loc="center left", bbox_to_anchor=(0.01, 0.56), frameon=True, framealpha=0.9, fontsize=6.4)
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(out_dir, "fig5_extrusion_lag_matching.png"))
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     data_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "data")
     out_dir = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "figs")
@@ -390,4 +549,5 @@ if __name__ == "__main__":
     fig2_ddiv_scalar(data_dir, out_dir)
     fig3_fluctuations_multilag(data_dir, out_dir)
     fig4_spacetime_corr(data_dir, out_dir)
-    print(f"Generated 4 figures in {out_dir}")
+    fig5_extrusion_lag_matching(data_dir, out_dir)
+    print(f"Generated 5 figures in {out_dir}")

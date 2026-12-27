@@ -14,7 +14,7 @@ from scipy.optimize import curve_fit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from analyze import parse_results_file, parse_corr_file, agg_by
+from analyze import parse_results_file, parse_corr_file, parse_lag_file, agg_by
 from mf_theory import hl_reset_solve, mf_levy_solve
 from theory_checks import exact_turnover_D_coeffs, check_tahaei_eqC6_typo, crossover_ddiv_HL_reset
 
@@ -438,8 +438,8 @@ def run_all(data_dir, out_json=None):
                             Dpl_over_etot=ratio, Dpl_over_sum=ratio_sum))
     summary["energy_balance"] = eb_rows
 
-    # Matched D_to_xy comparison at k=1e-2 (bal_ext vs bal_dipole(di=sqrt(2)) vs ind_gauss_fb(di=sqrt(2)) vs bal_ext(d_div=0))
-    print("\n--- Direct matched-D_to_xy test for bal_ext (k=1e-2) ---")
+    # Matched D_to_xy comparison at k=1e-2 (single-step w=0.1 baseline from suite2_balext_ctrl.txt)
+    print("\n--- Single-step (w=0.1) matched-D_to_xy test for bal_ext (k=1e-2, suite2_balext_ctrl.txt) ---")
     mb = {(r["model"], round(r["d_div"], 2), round(r["d_iso"], 3), r["gdot"]): r for r in eb_rows}
     for gd in (1.5e-3, 4e-3, 1e-2, 2.5e-2):
         be = mb.get(("bal_ext", 1.0, 1.0, gd))
@@ -452,6 +452,109 @@ def run_all(data_dir, out_json=None):
                   f"ig(s2)={ig['sigma']:.5f} ({ig['D_to_xy']:.4e}, {ig['Gamma']:.4e}) | "
                   f"ext/bd={be['sigma']/bd['sigma']:.2f}x ext/ig={be['sigma']/ig['sigma']:.2f}x"
                   + (f" | ext(dd=0)={be0['sigma']:.5f}" if be0 else ""))
+
+    # ------------------------------------------------------------------
+    # 2B. Long-lag extrusion diffusivity, exact decomposition & lag-matched controls
+    # ------------------------------------------------------------------
+    lag_files = sorted(glob.glob(os.path.join(data_dir, "lag_*.dat")))
+    lag_summary = {}
+    if lag_files:
+        print("\n" + "=" * 78)
+        print("2B. LONG-LAG DIFFUSIVITY, ENERGY DECOMPOSITION & LAG-MATCHED EXTRUSION COMPARISON")
+        print("=" * 78)
+        for lf in lag_files:
+            bn = os.path.basename(lf)
+            ld = parse_lag_file(lf)
+            xs = ld["xlags"]
+            # Integrated local shear-stress autocorrelation time tau_sigma = int_0^{w_cut} Csxy(w) dw
+            # Integrate up to w = 100 (or 350 for k=3e-3) where Csxy has settled to ~0
+            w_arr = np.array([0.0] + [r["wdt"] for r in xs])
+            c_arr = np.array([1.0] + [r["Csxy"] for r in xs])
+            w_cut = 350.0 if ld["meta"].get("k", 1e-2) < 5e-3 else 100.0
+            m_cut = w_arr <= w_cut + 1e-9
+            tau_sig = float(np.trapezoid(c_arr[m_cut], w_arr[m_cut]))
+            # Lookup key lags
+            by_w = {round(r["wdt"], 2): r for r in xs}
+            r01 = by_w.get(0.1, xs[0])
+            r50 = by_w.get(50.0, xs[min(8, len(xs)-1)])
+            r200 = by_w.get(200.0, xs[min(10, len(xs)-1)])
+            r2000 = by_w.get(2000.0, xs[-1])
+            en = ld["energy"]; wt = ld["waittime"]; sm = ld["summary"]
+            print(f"\n  {bn}:")
+            print(f"    sig={sm['sigma']:.5f}+-{sm['sem_sigma']:.5f} Gam={sm['Gamma']:.4e} mean_Pi={sm['mean_Pi']:.4f} dPi_over={sm['dPi_over']:.4f}")
+            print(f"    timescales: tau_M={sm['sigma']/max(ld['meta']['gdot'],1e-12):.2f} tau_sig={tau_sig:.2f} tau_ex={wt['wt_ap_mean']:.1f} (CV2={wt['wt_ap_cv2']:.3f}) tau_pl={wt['wt_pl_mean']:.1f} (CV2={wt['wt_pl_cv2']:.3f})")
+            print(f"    energy: bare={en['e_to_bare']:.4e} fb={en['e_to_fb']:+.4e} growth={en['e_growth']:.4e} to_net={en['e_to_net']:.4e} shear={en['e_shear']:.4e} tot={en['e_tot']:.4e} pl_diss={en['e_pl_diss']:.4e}")
+            print(f"    Dto_xy_c: w=0.1:{r01['Dto_xy_c']:.4e} w=50:{r50['Dto_xy_c']:.4e} w=200:{r200['Dto_xy_c']:.4e} w=2000:{r2000['Dto_xy_c']:.4e} | Dpl_xy_c(2000)={r2000['Dpl_xy_c']:.4e}")
+            if int(ld["meta"].get("model", -1)) in (5, 6):
+                print(f"    decomp(w=2000): Dex={r2000['Dex_xy_c']:.4e} (F_ex={r2000['F_ex']:.4f}) Drod={r2000['Drod_xy_c']:.4e} 2*Crod_ex={2*r2000['Crod_ex_c']:+.4e}")
+            lag_summary[bn] = dict(meta=ld["meta"], summary=sm, energy=en, waittime=wt,
+                                   tau_sig=tau_sig, xlags=xs)
+        summary["balext_lag_curves"] = lag_summary
+
+    lm_files = [os.path.join(data_dir, fn) for fn in ("suite2_balext_lagmatch.txt", "suite2_balext_lagmatch_extra.txt")]
+    lm_rows = []
+    for fpath in lm_files:
+        if os.path.exists(fpath):
+            lm_rows += parse_results_file(fpath)
+    if lm_rows:
+        lm_agg = agg_extra(lm_rows, ["tag", "model"])
+        lm_lk = {(r["tag"], r["model"]): r for r in lm_agg}
+        lm_out = {}
+
+        def print_lm_block(title, prefix, labels):
+            ext = lm_lk.get((f"{prefix}_ext", 5))
+            if not ext:
+                return
+            print(f"\n--- {title} (bal_ext: sig={ext['sigma']:.5f}+-{ext['sem_sigma']:.5f}, Gam={ext['Gamma']:.4e}, n={ext['n_seeds']}) ---")
+            print("  match   | d_iso  | bd sig(+-)       Gam       ext/bd(+-)     | ig sig(+-)       Gam       ext/ig(+-)     | Gam_ext/bd")
+            blk = dict(ext=ext, points=[])
+            for lbl in labels:
+                bd = lm_lk.get((f"{prefix}_{lbl}", 2))
+                ig = lm_lk.get((f"{prefix}_{lbl}", 12))
+                raw_di = [r["d_iso"] for r in lm_rows if r.get("tag") == f"{prefix}_{lbl}"]
+                di = float(raw_di[0]) if raw_di else float("nan")
+                if bd:
+                    r_bd = ext["sigma"] / bd["sigma"]
+                    e_bd = sem_ratio(ext["sigma"], ext["sem_sigma"], bd["sigma"], bd["sem_sigma"])
+                    g_rat = ext["Gamma"] / bd["Gamma"]
+                    bd_s = f"{bd['sigma']:.5f}({bd['sem_sigma']:.5f}) {bd['Gamma']:.3e} {r_bd:6.3f}({e_bd:.3f})"
+                else:
+                    r_bd = e_bd = g_rat = float("nan")
+                    bd_s = f"{'---':38s}"
+                if ig:
+                    r_ig = ext["sigma"] / ig["sigma"]
+                    e_ig = sem_ratio(ext["sigma"], ext["sem_sigma"], ig["sigma"], ig["sem_sigma"])
+                    ig_s = f"{ig['sigma']:.5f}({ig['sem_sigma']:.5f}) {ig['Gamma']:.3e} {r_ig:6.3f}({e_ig:.3f})"
+                else:
+                    r_ig = e_ig = float("nan")
+                    ig_s = f"{'---':38s}"
+                print(f"  {lbl:7s} | {di:6.3f} | {bd_s} | {ig_s} | {g_rat:6.3f}")
+                blk["points"].append(dict(
+                    match=lbl, d_iso=di,
+                    bd=bd, ig=ig,
+                    ext_over_bd=r_bd, sem_ext_over_bd=e_bd,
+                    ext_over_ig=r_ig, sem_ext_over_ig=e_ig,
+                    gam_ext_over_bd=g_rat,
+                ))
+            lm_out[prefix] = blk
+
+        print_lm_block("Lag-matched sweep at L=64, k=1e-2, gdot=1e-2", "g1e-2",
+                       ["w0.1", "w2", "w10", "w20", "w50", "w100", "w200", "w500", "w1000", "w2000", "dinf_g0", "en_net"])
+        print_lm_block("Lag-matched check at L=64, k=1e-2, gdot=1.5e-3", "g1.5e-3",
+                       ["w0.1", "w10", "w50", "w200", "w2000", "en_net"])
+        print_lm_block("Lag-matched check at L=64, k=1e-2, gdot=4e-3", "g4e-3",
+                       ["w0.1", "w10", "w50", "w200", "w2000", "dinf_g0", "en_net"])
+        print_lm_block("Lag-matched check at L=64, k=1e-2, gdot=2.5e-2", "g2.5e-2",
+                       ["w0.1", "w10", "w50", "w200", "w2000", "dinf_g0", "en_net"])
+        print_lm_block("Pure extrusion (d_div=0) lag-matched check at L=64, k=1e-2, gdot=1e-2", "dd0_g1e-2",
+                       ["w0.1", "w50", "w200", "w2000", "en_net"])
+        print_lm_block("Slower turnover scaling check: L=64, k=3e-3, gdot=3e-3", "k3e-3",
+                       ["w0.1", "w50", "w200", "w500", "w4000", "en_net"])
+        print_lm_block("Finite-size check: L=128, k=1e-2, gdot=1e-2", "L128",
+                       ["w0.1", "w50", "w200", "w2000", "en_net"])
+        print_lm_block("Time-step convergence check: dt=0.05, L=64, k=1e-2, gdot=1e-2", "dt0.05",
+                       ["w0.1", "w50", "w2000", "dinf_g0", "en_net"])
+        summary["balext_lagmatch"] = lm_out
 
     # ------------------------------------------------------------------
     # 3. Suite 3: d_div, d_iso, k sweeps

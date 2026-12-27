@@ -2,7 +2,7 @@
 # Reproduce all quantitative tables, JSON summary, and figures for PC-005287.
 # Default mode (<20s, 1 core): compiles epm_tissue.c, runs exact unit/conservation tests,
 # runs independent pure-NumPy cross-check on L=16, verifies analytical theory checks,
-# runs final_analysis.py on included data/, and regenerates all 4 PNG figures.
+# runs final_analysis.py on included data/, and regenerates all 5 PNG figures.
 # Pass --all to also re-run a quick spot-check suite from scratch (into ./.tmp/repro_5287_raw/).
 set -euo pipefail
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1
@@ -33,6 +33,7 @@ if [[ "${1:-}" == "--all" ]]; then
     ./epm_tissue --model "$mod" --L 64 --gammadot 1e-2 --k 1e-2 --dt 0.1 --t_eq 300 --t_meas 600 --seed 1
   done
   ./epm_tissue --scalar --model mf_levy --L 64 --gammadot 1e-2 --k 1e-2 --dt 0.1 --t_eq 300 --t_meas 600 --seed 1
+  ./epm_tissue --model bal_ext --L 64 --gammadot 1e-2 --k 1e-2 --dt 0.1 --t_eq 300 --t_meas 1000 --seed 1 --lag_out /dev/null
 fi
 
 echo "=== PC-005287 REPRODUCTION COMPLETE ==="

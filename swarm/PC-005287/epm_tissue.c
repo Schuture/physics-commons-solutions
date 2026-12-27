@@ -1045,6 +1045,7 @@ static void print_usage(void) {
         "  --seed INT             RNG seed (default 1)\n"
         "  --nblocks INT          number of time blocks for SEM (default 10)\n"
         "  --corr_out FILE        write space-time correlations + kick histograms to FILE\n"
+        "  --lag_out FILE         write fast long-lag diffusivities, stress ACF, Fano factors & energy balance\n"
         "  --lags INT_LIST        comma-separated lags in steps for multi-lag dist/cov (e.g. 1,10,100)\n"
         "  --max_tlag INT         max time lag in correlation sampling units (default 10)\n"
         "  --sample_stride INT    steps between correlation/hist samples (default 1)\n"
@@ -1064,9 +1065,10 @@ int main(int argc, char **argv) {
     int nblocks = 10;
     int do_test = 0;
     const char *corr_out = NULL;
+    const char *lag_out = NULL;
     int sample_stride = 1;
     int max_tlag = 10;
-    int lags_steps[5] = {1, 5, 20, 100, 500};
+    int lags_steps[24] = {1, 5, 20, 100, 500};
     int nlags = 0;
     int do_aval = 0;
 
@@ -1093,13 +1095,14 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--seed") && i+1 < argc) seed = strtoull(argv[++i], NULL, 10);
         else if (!strcmp(argv[i], "--nblocks") && i+1 < argc) nblocks = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--corr_out") && i+1 < argc) corr_out = argv[++i];
+        else if (!strcmp(argv[i], "--lag_out") && i+1 < argc) lag_out = argv[++i];
         else if (!strcmp(argv[i], "--sample_stride") && i+1 < argc) sample_stride = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--max_tlag") && i+1 < argc) max_tlag = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--aval")) do_aval = 1;
         else if (!strcmp(argv[i], "--lags") && i+1 < argc) {
             char *p = argv[++i];
             nlags = 0;
-            while (p && *p && nlags < 5) {
+            while (p && *p && nlags < 24) {
                 lags_steps[nlags++] = atoi(p);
                 p = strchr(p, ',');
                 if (p) p++;
@@ -1311,13 +1314,114 @@ int main(int argc, char **argv) {
 
     /* Optional correlation & histogram arrays */
     double *hist_to = NULL, *hist_pl = NULL, *hist_tot = NULL, *hist_x = NULL, *hist_xbar = NULL;
-    double *hist_to_lag[5] = {0}, *hist_pl_lag[5] = {0}, *hist_tot_lag[5] = {0};
-    double *lag_ring_to[5] = {0}, *lag_ring_pl[5] = {0};
+    double *hist_to_lag[24] = {0}, *hist_pl_lag[24] = {0}, *hist_tot_lag[24] = {0};
+    double *lag_ring_to[24] = {0}, *lag_ring_pl[24] = {0};
     double *lag_var_to = NULL, *lag_var_pl = NULL, *lag_cov = NULL, *lag_var_tot = NULL;
     double *lag_k4_to = NULL, *lag_k4_pl = NULL, *lag_k4_tot = NULL;
     long *lag_cnt = NULL;
     /* Track cumulative per-site displacement for multi-lag stats */
     double *cum_to = NULL, *cum_pl = NULL;
+
+    /* Fast long-lag / energy-balance / ACF / Fano diagnostic (--lag_out) */
+    int n_xlags = 0;
+    int xlag_W[24] = {0}, xlag_stride[24] = {0}, xlag_R[24] = {0}, xlag_rlen[24] = {0};
+    int xlag_pos[24] = {0};
+    long xlag_snaps[24] = {0}, xlag_cnt[24] = {0};
+    double *xcum_to_xy = NULL, *xcum_to_xx = NULL, *xcum_to_pi = NULL;
+    double *xcum_pl_xy = NULL, *xcum_pl_xx = NULL, *xcum_pl_pi = NULL;
+    double *xcum_ex_xy = NULL, *xcum_nap = NULL, *xcum_npl = NULL;
+    double *x_ex_xx = NULL, *x_ex_xy = NULL, *x_ex_pi = NULL;
+    double **xr_to_xy[24] = {0}, **xr_to_xx[24] = {0}, **xr_to_pi[24] = {0};
+    double **xr_pl_xy[24] = {0}, **xr_pl_xx[24] = {0}, **xr_pl_pi[24] = {0};
+    double **xr_ex_xy[24] = {0}, **xr_nap[24] = {0}, **xr_npl[24] = {0};
+    double **xr_sxy[24] = {0}, **xr_sxx[24] = {0}, **xr_pi[24] = {0};
+    double xacc_to_xy_raw[24] = {0}, xacc_to_xy_c[24] = {0}, xacc_to_xx_c[24] = {0}, xacc_to_pi_c[24] = {0};
+    double xacc_pl_xy_raw[24] = {0}, xacc_pl_xy_c[24] = {0}, xacc_pl_xx_c[24] = {0}, xacc_pl_pi_c[24] = {0};
+    double xacc_cov_xy_c[24] = {0}, xacc_tot_xy_c[24] = {0};
+    double xacc_ex_xy_c[24] = {0}, xacc_rod_xy_c[24] = {0}, xacc_rod_ex_c[24] = {0};
+    double xacc_nap_v[24] = {0}, xacc_nap_m[24] = {0}, xacc_npl_v[24] = {0}, xacc_npl_m[24] = {0};
+    double xacc_csxy[24] = {0}, xacc_csxx[24] = {0}, xacc_cpi[24] = {0};
+    double xsum_vsxy = 0.0, xsum_vsxx = 0.0, xsum_vpi = 0.0;
+    double xe_shear = 0.0, xe_growth = 0.0, xe_to_bare = 0.0, xe_to_fb = 0.0, xe_pl_diss = 0.0;
+    double xdPi_over_sum = 0.0; long xdPi_over_cnt = 0;
+    double *last_pl_t = NULL, *last_ap_t = NULL;
+    double wt_pl_s1 = 0.0, wt_pl_s2 = 0.0, wt_ap_s1 = 0.0, wt_ap_s2 = 0.0;
+    long wt_pl_cnt = 0, wt_ap_cnt = 0;
+    if (lag_out) {
+        static const int def_xlags[16] = {1, 5, 10, 20, 50, 100, 200, 350, 500, 1000, 2000, 5000, 10000, 20000, 40000, 80000};
+        if (nlags > 0) {
+            for (int l = 0; l < nlags && n_xlags < 24; l++) {
+                if (lags_steps[l] <= n_meas) xlag_W[n_xlags++] = lags_steps[l];
+            }
+        } else {
+            for (int l = 0; l < 16; l++) {
+                if (def_xlags[l] <= n_meas) xlag_W[n_xlags++] = def_xlags[l];
+            }
+        }
+        xcum_to_xy = (double *)calloc(N, sizeof(double));
+        xcum_to_xx = (double *)calloc(N, sizeof(double));
+        xcum_to_pi = (double *)calloc(N, sizeof(double));
+        xcum_pl_xy = (double *)calloc(N, sizeof(double));
+        xcum_pl_xx = (double *)calloc(N, sizeof(double));
+        xcum_pl_pi = (double *)calloc(N, sizeof(double));
+        xcum_ex_xy = (double *)calloc(N, sizeof(double));
+        xcum_nap   = (double *)calloc(N, sizeof(double));
+        xcum_npl   = (double *)calloc(N, sizeof(double));
+        x_ex_xx = (double *)calloc(N, sizeof(double));
+        x_ex_xy = (double *)calloc(N, sizeof(double));
+        x_ex_pi = (double *)calloc(N, sizeof(double));
+        last_pl_t = (double *)malloc(N * sizeof(double));
+        last_ap_t = (double *)malloc(N * sizeof(double));
+        for (int i = 0; i < N; i++) { last_pl_t[i] = -1.0; last_ap_t[i] = -1.0; }
+        double m_sxy0 = 0.0, m_sxx0 = 0.0, m_pi0 = 0.0;
+        for (int i = 0; i < N; i++) { m_sxy0 += S.sxy[i]; m_sxx0 += S.sxx[i]; m_pi0 += S.Pi[i]; }
+        m_sxy0 /= (double)N; m_sxx0 /= (double)N; m_pi0 /= (double)N;
+        for (int l = 0; l < n_xlags; l++) {
+            int W = xlag_W[l];
+            int R = 1;
+            if (W >= 4 && (W % 4) == 0) R = 4;
+            else if (W >= 5 && (W % 5) == 0) R = 5;
+            else if (W >= 2 && (W % 2) == 0) R = 2;
+            xlag_R[l] = R;
+            xlag_stride[l] = W / R;
+            xlag_rlen[l] = R + 1;
+            int rl = xlag_rlen[l];
+            xr_to_xy[l] = (double **)malloc(rl * sizeof(double *));
+            xr_to_xx[l] = (double **)malloc(rl * sizeof(double *));
+            xr_to_pi[l] = (double **)malloc(rl * sizeof(double *));
+            xr_pl_xy[l] = (double **)malloc(rl * sizeof(double *));
+            xr_pl_xx[l] = (double **)malloc(rl * sizeof(double *));
+            xr_pl_pi[l] = (double **)malloc(rl * sizeof(double *));
+            xr_ex_xy[l] = (double **)malloc(rl * sizeof(double *));
+            xr_nap[l]   = (double **)malloc(rl * sizeof(double *));
+            xr_npl[l]   = (double **)malloc(rl * sizeof(double *));
+            xr_sxy[l]   = (double **)malloc(rl * sizeof(double *));
+            xr_sxx[l]   = (double **)malloc(rl * sizeof(double *));
+            xr_pi[l]    = (double **)malloc(rl * sizeof(double *));
+            for (int r = 0; r < rl; r++) {
+                xr_to_xy[l][r] = (double *)calloc(N, sizeof(double));
+                xr_to_xx[l][r] = (double *)calloc(N, sizeof(double));
+                xr_to_pi[l][r] = (double *)calloc(N, sizeof(double));
+                xr_pl_xy[l][r] = (double *)calloc(N, sizeof(double));
+                xr_pl_xx[l][r] = (double *)calloc(N, sizeof(double));
+                xr_pl_pi[l][r] = (double *)calloc(N, sizeof(double));
+                xr_ex_xy[l][r] = (double *)calloc(N, sizeof(double));
+                xr_nap[l][r]   = (double *)calloc(N, sizeof(double));
+                xr_npl[l][r]   = (double *)calloc(N, sizeof(double));
+                xr_sxy[l][r]   = (double *)calloc(N, sizeof(double));
+                xr_sxx[l][r]   = (double *)calloc(N, sizeof(double));
+                xr_pi[l][r]    = (double *)calloc(N, sizeof(double));
+            }
+            /* Seed slot 0 at t=0 (post-equilibration) */
+            for (int i = 0; i < N; i++) {
+                xr_sxy[l][0][i] = S.sxy[i] - m_sxy0;
+                xr_sxx[l][0][i] = S.sxx[i] - m_sxx0;
+                xr_pi[l][0][i]  = S.Pi[i]  - m_pi0;
+            }
+            xlag_pos[l] = 1 % rl;
+            xlag_snaps[l] = 1;
+        }
+    }
 
     /* Space-time FFT cross-correlation accumulators: [tlag][idx] */
     double *corr_to_pl = NULL, *corr_pl_to = NULL, *corr_to_to = NULL, *corr_pl_pl = NULL;
@@ -1501,6 +1605,189 @@ int main(int argc, char **argv) {
         blk_gdot_pl[b] += gpl;
         blk_pi[b] += mpi;
         blk_cnt[b]++;
+
+        /* Fast long-lag / energy-balance / ACF / Fano update (--lag_out) */
+        if (lag_out) {
+            double ds_step = (S.protocol == 0) ? (S.gammadot * S.dt) : 0.0;
+            double dPi_g_step = (S.model == MOD_BAL_EXT || S.model == MOD_BAL_EXT_SRD)
+                                ? (S.k * S.Pi_c * S.inv_P0_ii * S.dt) : 0.0;
+            /* Compute pure extrusion shear kick separately for bal_ext/bal_ext_srd */
+            if ((S.model == MOD_BAL_EXT || S.model == MOD_BAL_EXT_SRD) && na > 0) {
+                int thresh = (S.L <= 64) ? 16 : ((S.L <= 128) ? 24 : 32);
+                if (na <= thresh) {
+                    int kk = 0;
+                    for (int i = 0; i < N && kk < na; i++) {
+                        if (S.ev_apop[i]) {
+                            S.ev_list[kk] = i;
+                            S.ev_ex[kk] = 0.0;
+                            S.ev_ey[kk] = 0.0;
+                            S.ev_ei[kk] = -S.sqrt_mu * S.Pi_c * S.inv_P0_ii;
+                            kk++;
+                        }
+                    }
+                    apply_direct_events(&S, kk, x_ex_xx, x_ex_xy, x_ex_pi);
+                } else {
+                    memset(S.exx_r, 0, N * sizeof(double));
+                    memset(S.exy_r, 0, N * sizeof(double));
+                    memset(S.eii_r, 0, N * sizeof(double));
+                    for (int i = 0; i < N; i++) {
+                        if (S.ev_apop[i]) S.eii_r[i] = -S.sqrt_mu * S.Pi_c * S.inv_P0_ii;
+                    }
+                    apply_projector(&S, x_ex_xx, x_ex_xy, x_ex_pi);
+                }
+            } else if (S.model == MOD_BAL_EXT || S.model == MOD_BAL_EXT_SRD) {
+                memset(x_ex_xy, 0, N * sizeof(double));
+            }
+
+            double e_sh_s = 0.0, e_gr_s = 0.0, e_tb_s = 0.0, e_tf_s = 0.0, e_pd_s = 0.0;
+            double vsxy_s = 0.0, vsxx_s = 0.0, vpi_s = 0.0;
+            double msxx = 0.0;
+            for (int i = 0; i < N; i++) msxx += S.sxx[i];
+            msxx *= inv_N;
+            double t_now = (double)(t + 1) * S.dt;
+            for (int i = 0; i < N; i++) {
+                double tx = S.xi_to_xx[i], ty = S.xi_to_xy[i], tp = S.xi_to_pi[i];
+                double px = S.xi_pl_xx[i], py = S.xi_pl_xy[i], pp = S.xi_pl_pi[i];
+                double sx_pre_pl = S.sxx[i] - px, sy_pre_pl = S.sxy[i] - py, pi_pre_pl = S.Pi[i] - pp;
+                double sx_pre_to = sx_pre_pl - tx, sy_pre_to = sy_pre_pl - ty, pi_pre_to = pi_pre_pl - tp;
+                double sy_pre_ld = sy_pre_to - ds_step, pi_pre_ld = pi_pre_to - dPi_g_step;
+                e_sh_s += sy_pre_ld * ds_step + 0.5 * ds_step * ds_step;
+                e_gr_s += S.mu * (pi_pre_ld * dPi_g_step + 0.5 * dPi_g_step * dPi_g_step);
+                e_tb_s += 0.5 * (tx * tx + ty * ty + S.mu * tp * tp);
+                e_tf_s += sx_pre_to * tx + sy_pre_to * ty + S.mu * pi_pre_to * tp;
+                e_pd_s -= (sx_pre_pl * px + sy_pre_pl * py + S.mu * pi_pre_pl * pp
+                           + 0.5 * (px * px + py * py + S.mu * pp * pp));
+                if ((S.model == MOD_BAL_EXT || S.model == MOD_BAL_EXT_SRD) && S.ev_apop[i]) {
+                    xdPi_over_sum += (pi_pre_to - S.Pi_c);
+                    xdPi_over_cnt++;
+                }
+                xcum_to_xy[i] += ty; xcum_to_xx[i] += tx; xcum_to_pi[i] += tp;
+                xcum_pl_xy[i] += py; xcum_pl_xx[i] += px; xcum_pl_pi[i] += pp;
+                if (S.model == MOD_BAL_EXT || S.model == MOD_BAL_EXT_SRD) xcum_ex_xy[i] += x_ex_xy[i];
+                xcum_nap[i] += (double)S.ev_apop[i];
+                xcum_npl[i] += (double)S.ev_pl[i];
+                if (S.ev_pl[i]) {
+                    if (last_pl_t[i] >= 0.0) {
+                        double dt_w = t_now - last_pl_t[i];
+                        wt_pl_s1 += dt_w; wt_pl_s2 += dt_w * dt_w; wt_pl_cnt++;
+                    }
+                    last_pl_t[i] = t_now;
+                }
+                if (S.ev_apop[i]) {
+                    if (last_ap_t[i] >= 0.0) {
+                        double dt_w = t_now - last_ap_t[i];
+                        wt_ap_s1 += dt_w; wt_ap_s2 += dt_w * dt_w; wt_ap_cnt++;
+                    }
+                    last_ap_t[i] = t_now;
+                }
+                double dsy = S.sxy[i] - msig, dsx = S.sxx[i] - msxx, dpi = S.Pi[i] - mpi;
+                vsxy_s += dsy * dsy; vsxx_s += dsx * dsx; vpi_s += dpi * dpi;
+            }
+            xe_shear += e_sh_s * inv_N * inv_dt;
+            xe_growth += e_gr_s * inv_N * inv_dt;
+            xe_to_bare += e_tb_s * inv_N * inv_dt;
+            xe_to_fb += e_tf_s * inv_N * inv_dt;
+            xe_pl_diss += e_pd_s * inv_N * inv_dt;
+            xsum_vsxy += vsxy_s * inv_N;
+            xsum_vsxx += vsxx_s * inv_N;
+            xsum_vpi += vpi_s * inv_N;
+
+            for (int l = 0; l < n_xlags; l++) {
+                if ((t + 1) % xlag_stride[l] == 0) {
+                    int rl = xlag_rlen[l];
+                    int cur = xlag_pos[l];
+                    if (xlag_snaps[l] >= xlag_R[l]) {
+                        int old = (cur - xlag_R[l] + rl) % rl;
+                        double m_txy = 0.0, m_txx = 0.0, m_tpi = 0.0;
+                        double m_pxy = 0.0, m_pxx = 0.0, m_ppi = 0.0;
+                        double m_ex = 0.0, m_nap = 0.0, m_npl = 0.0;
+                        for (int i = 0; i < N; i++) {
+                            m_txy += xcum_to_xy[i] - xr_to_xy[l][old][i];
+                            m_txx += xcum_to_xx[i] - xr_to_xx[l][old][i];
+                            m_tpi += xcum_to_pi[i] - xr_to_pi[l][old][i];
+                            m_pxy += xcum_pl_xy[i] - xr_pl_xy[l][old][i];
+                            m_pxx += xcum_pl_xx[i] - xr_pl_xx[l][old][i];
+                            m_ppi += xcum_pl_pi[i] - xr_pl_pi[l][old][i];
+                            m_ex  += xcum_ex_xy[i] - xr_ex_xy[l][old][i];
+                            m_nap += xcum_nap[i]   - xr_nap[l][old][i];
+                            m_npl += xcum_npl[i]   - xr_npl[l][old][i];
+                        }
+                        m_txy *= inv_N; m_txx *= inv_N; m_tpi *= inv_N;
+                        m_pxy *= inv_N; m_pxx *= inv_N; m_ppi *= inv_N;
+                        m_ex  *= inv_N; m_nap *= inv_N; m_npl *= inv_N;
+                        double s_txy_r = 0.0, s_txy_c = 0.0, s_txx_c = 0.0, s_tpi_c = 0.0;
+                        double s_pxy_r = 0.0, s_pxy_c = 0.0, s_pxx_c = 0.0, s_ppi_c = 0.0;
+                        double s_cov_c = 0.0, s_tot_c = 0.0;
+                        double s_ex_c = 0.0, s_rod_c = 0.0, s_rex_c = 0.0;
+                        double s_nap_v = 0.0, s_npl_v = 0.0;
+                        double s_csxy = 0.0, s_csxx = 0.0, s_cpi = 0.0;
+                        for (int i = 0; i < N; i++) {
+                            double dtxy = xcum_to_xy[i] - xr_to_xy[l][old][i];
+                            double dtxx = xcum_to_xx[i] - xr_to_xx[l][old][i];
+                            double dtpi = xcum_to_pi[i] - xr_to_pi[l][old][i];
+                            double dpxy = xcum_pl_xy[i] - xr_pl_xy[l][old][i];
+                            double dpxx = xcum_pl_xx[i] - xr_pl_xx[l][old][i];
+                            double dppi = xcum_pl_pi[i] - xr_pl_pi[l][old][i];
+                            double dex  = xcum_ex_xy[i] - xr_ex_xy[l][old][i];
+                            double dnap = xcum_nap[i]   - xr_nap[l][old][i];
+                            double dnpl = xcum_npl[i]   - xr_npl[l][old][i];
+                            double ctxy = dtxy - m_txy, ctxx = dtxx - m_txx, ctpi = dtpi - m_tpi;
+                            double cpxy = dpxy - m_pxy, cpxx = dpxx - m_pxx, cppi = dppi - m_ppi;
+                            double cex = dex - m_ex, crod = ctxy - cex;
+                            s_txy_r += dtxy * dtxy; s_txy_c += ctxy * ctxy;
+                            s_txx_c += ctxx * ctxx; s_tpi_c += ctpi * ctpi;
+                            s_pxy_r += dpxy * dpxy; s_pxy_c += cpxy * cpxy;
+                            s_pxx_c += cpxx * cpxx; s_ppi_c += cppi * cppi;
+                            s_cov_c += ctxy * cpxy;
+                            s_tot_c += (ctxy + cpxy) * (ctxy + cpxy);
+                            s_ex_c  += cex * cex; s_rod_c += crod * crod; s_rex_c += crod * cex;
+                            s_nap_v += (dnap - m_nap) * (dnap - m_nap);
+                            s_npl_v += (dnpl - m_npl) * (dnpl - m_npl);
+                            s_csxy += (S.sxy[i] - msig) * xr_sxy[l][old][i];
+                            s_csxx += (S.sxx[i] - msxx) * xr_sxx[l][old][i];
+                            s_cpi  += (S.Pi[i]  - mpi)  * xr_pi[l][old][i];
+                        }
+                        xacc_to_xy_raw[l] += s_txy_r * inv_N;
+                        xacc_to_xy_c[l]   += s_txy_c * inv_N;
+                        xacc_to_xx_c[l]   += s_txx_c * inv_N;
+                        xacc_to_pi_c[l]   += s_tpi_c * inv_N;
+                        xacc_pl_xy_raw[l] += s_pxy_r * inv_N;
+                        xacc_pl_xy_c[l]   += s_pxy_c * inv_N;
+                        xacc_pl_xx_c[l]   += s_pxx_c * inv_N;
+                        xacc_pl_pi_c[l]   += s_ppi_c * inv_N;
+                        xacc_cov_xy_c[l]  += s_cov_c * inv_N;
+                        xacc_tot_xy_c[l]  += s_tot_c * inv_N;
+                        xacc_ex_xy_c[l]   += s_ex_c  * inv_N;
+                        xacc_rod_xy_c[l]  += s_rod_c * inv_N;
+                        xacc_rod_ex_c[l]  += s_rex_c * inv_N;
+                        xacc_nap_v[l]     += s_nap_v * inv_N;
+                        xacc_nap_m[l]     += m_nap;
+                        xacc_npl_v[l]     += s_npl_v * inv_N;
+                        xacc_npl_m[l]     += m_npl;
+                        xacc_csxy[l]      += s_csxy  * inv_N;
+                        xacc_csxx[l]      += s_csxx  * inv_N;
+                        xacc_cpi[l]       += s_cpi   * inv_N;
+                        xlag_cnt[l]++;
+                    }
+                    memcpy(xr_to_xy[l][cur], xcum_to_xy, N * sizeof(double));
+                    memcpy(xr_to_xx[l][cur], xcum_to_xx, N * sizeof(double));
+                    memcpy(xr_to_pi[l][cur], xcum_to_pi, N * sizeof(double));
+                    memcpy(xr_pl_xy[l][cur], xcum_pl_xy, N * sizeof(double));
+                    memcpy(xr_pl_xx[l][cur], xcum_pl_xx, N * sizeof(double));
+                    memcpy(xr_pl_pi[l][cur], xcum_pl_pi, N * sizeof(double));
+                    memcpy(xr_ex_xy[l][cur], xcum_ex_xy, N * sizeof(double));
+                    memcpy(xr_nap[l][cur],   xcum_nap,   N * sizeof(double));
+                    memcpy(xr_npl[l][cur],   xcum_npl,   N * sizeof(double));
+                    for (int i = 0; i < N; i++) {
+                        xr_sxy[l][cur][i] = S.sxy[i] - msig;
+                        xr_sxx[l][cur][i] = S.sxx[i] - msxx;
+                        xr_pi[l][cur][i]  = S.Pi[i]  - mpi;
+                    }
+                    xlag_pos[l] = (cur + 1) % rl;
+                    xlag_snaps[l]++;
+                }
+            }
+        }
 
         /* Multi-lag non-overlapping window distributions & variance decomposition */
         if (corr_out && nlags > 0) {
@@ -1805,6 +2092,78 @@ int main(int argc, char **argv) {
             }
         }
         fclose(fp);
+    }
+
+    if (lag_out) {
+        FILE *fp = fopen(lag_out, "w");
+        if (!fp) { fprintf(stderr, "Cannot open %s\n", lag_out); return 1; }
+        double vsxy_m = xsum_vsxy * inv_m, vsxx_m = xsum_vsxx * inv_m, vpi_m = xsum_vpi * inv_m;
+        double e_sh = xe_shear * inv_m, e_gr = xe_growth * inv_m;
+        double e_tb = xe_to_bare * inv_m, e_tf = xe_to_fb * inv_m, e_pd = xe_pl_diss * inv_m;
+        double dPi_over = (xdPi_over_cnt > 0) ? (xdPi_over_sum / (double)xdPi_over_cnt) : 0.0;
+        double wt_pl_m = (wt_pl_cnt > 0) ? (wt_pl_s1 / (double)wt_pl_cnt) : 0.0;
+        double wt_pl_cv2 = (wt_pl_cnt > 0 && wt_pl_m > 0.0) ? ((wt_pl_s2 / (double)wt_pl_cnt) / (wt_pl_m * wt_pl_m) - 1.0) : 0.0;
+        double wt_ap_m = (wt_ap_cnt > 0) ? (wt_ap_s1 / (double)wt_ap_cnt) : 0.0;
+        double wt_ap_cv2 = (wt_ap_cnt > 0 && wt_ap_m > 0.0) ? ((wt_ap_s2 / (double)wt_ap_cnt) / (wt_ap_m * wt_ap_m) - 1.0) : 0.0;
+        fprintf(fp, "# model=%d L=%d mu=%.3f gdot=%.6e k=%.6e dt=%.4f d_div=%.3f d_iso=%.3f seed=%llu t_meas=%.1f\n",
+                S.model, L, S.mu, S.gammadot, S.k, S.dt, S.d_div, S.d_iso, (unsigned long long)seed, t_meas);
+        fprintf(fp, "summary sigma=%.6f sem_sigma=%.6f Gamma=%.6e mean_Pi=%.6f dPi_over=%.6f var_sxy=%.6f var_sxx=%.6f var_Pi=%.6f\n",
+                mean_sig, sem_sig, mean_gam, mean_pi, dPi_over, vsxy_m, vsxx_m, vpi_m);
+        fprintf(fp, "energy e_shear=%.6e e_growth=%.6e e_to_bare=%.6e e_to_fb=%.6e e_to_net=%.6e e_tot=%.6e e_pl_diss=%.6e\n",
+                e_sh, e_gr, e_tb, e_tf, e_tb + e_tf + e_gr, e_tb + e_tf + e_gr + e_sh, e_pd);
+        fprintf(fp, "waittime wt_pl_mean=%.6f wt_pl_cv2=%.6f wt_pl_cnt=%ld wt_ap_mean=%.6f wt_ap_cv2=%.6f wt_ap_cnt=%ld\n",
+                wt_pl_m, wt_pl_cv2, wt_pl_cnt, wt_ap_m, wt_ap_cv2, wt_ap_cnt);
+        fprintf(fp, "# xlag steps wdt cnt Dto_xy_raw Dto_xy_c Dto_xx_c Dto_pi_c Dpl_xy_raw Dpl_xy_c Dpl_xx_c Dpl_pi_c C_xy_c Dtot_xy_c rho_c Dex_xy_c Drod_xy_c Crod_ex_c F_ex F_pl Csxy Csxx CPi\n");
+        for (int l = 0; l < n_xlags; l++) {
+            if (xlag_cnt[l] == 0) continue;
+            double il = 1.0 / (double)xlag_cnt[l];
+            double wdt = xlag_W[l] * S.dt;
+            double inv2w = 0.5 / wdt;
+            double dto_r = xacc_to_xy_raw[l] * il * inv2w;
+            double dto_c = xacc_to_xy_c[l]   * il * inv2w;
+            double dto_xx = xacc_to_xx_c[l]  * il * inv2w;
+            double dto_pi = xacc_to_pi_c[l]  * il * inv2w;
+            double dpl_r = xacc_pl_xy_raw[l] * il * inv2w;
+            double dpl_c = xacc_pl_xy_c[l]   * il * inv2w;
+            double dpl_xx = xacc_pl_xx_c[l]  * il * inv2w;
+            double dpl_pi = xacc_pl_pi_c[l]  * il * inv2w;
+            double cov_c = xacc_cov_xy_c[l]  * il * inv2w;
+            double dtot_c = xacc_tot_xy_c[l] * il * inv2w;
+            double rho_c = (dto_c > 0.0 && dpl_c > 0.0) ? (cov_c / sqrt(dto_c * dpl_c)) : 0.0;
+            double dex_c = xacc_ex_xy_c[l]   * il * inv2w;
+            double drod_c = xacc_rod_xy_c[l] * il * inv2w;
+            double crex_c = xacc_rod_ex_c[l] * il * inv2w;
+            double f_ex = (xacc_nap_m[l] > 0.0) ? (xacc_nap_v[l] / xacc_nap_m[l]) : 0.0;
+            double f_pl = (xacc_npl_m[l] > 0.0) ? (xacc_npl_v[l] / xacc_npl_m[l]) : 0.0;
+            double csxy = (vsxy_m > 0.0) ? (xacc_csxy[l] * il / vsxy_m) : 0.0;
+            double csxx = (vsxx_m > 0.0) ? (xacc_csxx[l] * il / vsxx_m) : 0.0;
+            double cpi  = (vpi_m  > 0.0) ? (xacc_cpi[l]  * il / vpi_m)  : 0.0;
+            fprintf(fp, "xlag %d %.6e %ld %.6e %.6e %.6e %.6e %.6e %.6e %.6e %.6e %.6e %.6e %.6f %.6e %.6e %.6e %.6f %.6f %.6f %.6f %.6f\n",
+                    xlag_W[l], wdt, xlag_cnt[l],
+                    dto_r, dto_c, dto_xx, dto_pi,
+                    dpl_r, dpl_c, dpl_xx, dpl_pi,
+                    cov_c, dtot_c, rho_c,
+                    dex_c, drod_c, crex_c,
+                    f_ex, f_pl, csxy, csxx, cpi);
+        }
+        fclose(fp);
+        free(xcum_to_xy); free(xcum_to_xx); free(xcum_to_pi);
+        free(xcum_pl_xy); free(xcum_pl_xx); free(xcum_pl_pi);
+        free(xcum_ex_xy); free(xcum_nap); free(xcum_npl);
+        free(x_ex_xx); free(x_ex_xy); free(x_ex_pi);
+        free(last_pl_t); free(last_ap_t);
+        for (int l = 0; l < n_xlags; l++) {
+            for (int r = 0; r < xlag_rlen[l]; r++) {
+                free(xr_to_xy[l][r]); free(xr_to_xx[l][r]); free(xr_to_pi[l][r]);
+                free(xr_pl_xy[l][r]); free(xr_pl_xx[l][r]); free(xr_pl_pi[l][r]);
+                free(xr_ex_xy[l][r]); free(xr_nap[l][r]); free(xr_npl[l][r]);
+                free(xr_sxy[l][r]); free(xr_sxx[l][r]); free(xr_pi[l][r]);
+            }
+            free(xr_to_xy[l]); free(xr_to_xx[l]); free(xr_to_pi[l]);
+            free(xr_pl_xy[l]); free(xr_pl_xx[l]); free(xr_pl_pi[l]);
+            free(xr_ex_xy[l]); free(xr_nap[l]); free(xr_npl[l]);
+            free(xr_sxy[l]); free(xr_sxx[l]); free(xr_pi[l]);
+        }
     }
 
     free_sim(&S);
