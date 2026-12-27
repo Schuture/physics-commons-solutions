@@ -1,40 +1,43 @@
-# PC-010855 revision report
+# PC-010855 Revision Report
 
-## Result
+## Main Result
 
-This is a partial comparison of three rules on the originally posted data. The matched input rule R0 (20 matches, RMSD below 0.50 Å and supercell VC-PWDF below 0.05) gives 32/276 false splits and 0/593 false merges. With the same cuts after MACE relaxation R1 gives 27/276 and 1/593. Adding the 3.5 kJ/mol gate R2 gives 55/276 and 0/593.
+Relaxing crystal structures past the original 60-step cap under MACE-OFF23(small) (float32, variable cell in $P1$, ASE `FrechetCellFilter` + `LBFGS`, enforcing both atomic and `FrechetCellFilter` maximum forces $\le 0.05\ \mathrm{eV/Å}$) substantially changes the diagnosis of both relaxation (R1) and the 3.5 kJ/mol energy gate (R2):
 
-Of the 869 labels, 680 came from applying overlay, variable-cell powder and energy criteria to DFT-relaxed structures. These include 535 of 593 distinct labels and 71 of 90 near-identical distinct labels. On the 116 external form assignments R0 and R1 both yield 0/58 splits and 0/58 merges. R2 introduces six splits. The other 73 pairs are controls. The sole R1 merge is a DFT proxy for gallic acid monohydrate. The raw powder criterion already separates it. Its DFT geometry passes and its DFT energy gap alone assigns the distinct label. Section 4 of [the solution](solution.md) gives the full breakdown.
+1. **Convergence coverage:** 169 unique structures were freshly relaxed and converged (169/169 strictly $\le 0.05\ \mathrm{eV/Å}$), and 260 affected pairs had their post-relaxation COMPACK-20 overlay, supercell VC-PWDF, and energy gaps recomputed. Together with audited already-converged pairs, **697/869 pairs** are strictly $\le 0.05\ \mathrm{eV/Å}$, including **100%** of external form assignments (116/116), **100%** of COD/PV18/X23 (140/140), and **100%** of non-iodine same-labelled (267/267) and near-identical distinct (90/90) pairs. An additional 19 key structures (**31 matched pairs**) were tightened to $f_{\max}\le 0.01\ \mathrm{eV/Å}$ with float64 single-point energy evaluations (`submission/tight_001_checks.json`).
+2. **External form assignments (116 pairs: 99 COD, 17 PV18):** Removing the 60-step cap lowered all five alpha-glycine/COD 4504969 energy gaps from 6.60–6.69 kJ/mol to **0.141–0.377 kJ/mol** at $0.05\ \mathrm{eV/Å}$ and **0.0471 kJ/mol** at $0.01\ \mathrm{eV/Å}$. Paracetamol 2102013/2300455 dropped from 5.0881 kJ/mol (60-step) to **3.7690 kJ/mol** (float32; 3.1893 kJ/mol in float64) at $0.05\ \mathrm{eV/Å}$ because 2102013 stops at step 19 ($f_{\max}=0.0430\ \mathrm{eV/Å}$), and to **0.3769 kJ/mol** (0.1821 kJ/mol in float64) at $0.01\ \mathrm{eV/Å}$, reproducing the reviewer's check. External R2 false splits drop from **6/58** (60-step) to **1/58** at $0.05\ \mathrm{eV/Å}$ and **0/58** at $0.01\ \mathrm{eV/Å}$ (0/58 merges throughout), matching R0 and R1 (0/58 splits, 0/58 merges).
+3. **Full 869-pair and strictly converged 697-pair rates (R0, R1, R2 at $f_{\max}\le 0.05\ \mathrm{eV/Å}$):**
+   - All 869: FSR **32/276 (11.59%), 30/276 (10.87%), 53/276 (19.20%)**; FMR **0/593, 1/593, 0/593**.
+   - Strictly converged 697: FSR **28/267 (10.49%), 26/267 (9.74%), 47/267 (17.60%)**; FMR **0/430, 1/430, 0/430**.
+   - DFT proxies (680): FSR **14/145, 15/145, 33/145**; FMR **0/535, 1/535, 0/535**.
+   - Other 189 (116 external + 73 controls): FSR **18/131, 15/131, 20/131**; FMR **0/58** throughout.
+4. **Revised conclusions on relaxation and energy gate:** Continuing relaxation past 60 steps introduced **3 new Tier-F R1 false splits**, shrinking R1's pooled split advantage over R0 from 5 to 2 (−0.72 pp, 95% paired bootstrap CI −2.76 to +0.94 pp, spanning zero). Gallic acid monohydrate remains the sole R1 false merge ($\Delta E=3.6747\ \mathrm{kJ/mol}$ at $0.05\ \mathrm{eV/Å}$, $3.5805\ \mathrm{kJ/mol}$ at $0.01\ \mathrm{eV/Å}$; 3.88 / 3.73 kJ/mol in float64). Remaining R2 splits stem from loose $0.05\ \mathrm{eV/Å}$ asymmetric stopping and float32 total-energy quantization on heavy-atom (Br/Cl) cells (three bromine `bt_xiii` pairs with 6.0303 kJ/mol float32 gaps collapse to 0.096–0.458 kJ/mol in float64 at identical converged coordinates).
 
-## Reproduction
+## How to Reproduce
 
-Run these commands from the revised folder. The first works without third-party packages. The second checks both distributed numerical outputs. The third reproduces them and the plots.
-
+Offline verification and table/figure regeneration from `submission/`:
 ```bash
+cd submission
 python3 verify_revision.py
 python3 make_final_tables.py --check
 python3 make_final_tables.py --figures
 ```
+Format check from the workspace root:
+```bash
+python3 check.py submission
+```
+Full MACE-OFF23(small) relaxation and pair recomputation from public COD CIFs and `refdata` (`f9a37926e37271ed764af6e65082b5970968edd1`) are implemented in `submission/relax_converged.py` and `submission/recompute_benchmark.py` (using `mace-torch 0.3.16`, `ase 3.29.0`, `gemmi 0.7.5`, `spglib 2.7.0`, `torch 2.8.0`).
 
-* The inputs are `benchmark_postgeom_fixed.json` and `conv_check_f64.json`, unchanged from the submission. [cod_sources.csv](cod_sources.csv) records the original assignments by COD accession, with metadata from the CIFs. An empty DOI field means the CIF did not supply that field.
-* [decision_rules.py](decision_rules.py) separates predictions from proxy construction. [make_final_tables.py](make_final_tables.py) generates [eval_final.json](eval_final.json) and [pair_decisions.csv](pair_decisions.csv). [verify_revision.py](verify_revision.py) independently uses decimal comparisons, sets of pair identifiers and the form index. It checks the integrity of the posted input, the label partitions, the primary confusion matrices, the near and disagreement screens and the one-step floating-point calculation.
-* The numerical and plotting commands were tested with Python 3.10.19, NumPy 2.2.6 and Matplotlib 3.10.8. They do not fetch data or evaluate the potential.
-* The optional [source check](verify_sources.py) uses NumPy, SciPy 1.15.3, Gemmi 0.7.5 and spglib 2.7.0. Use `python3 verify_sources.py data --download --case-only` for gallic acid monohydrate. Omit `--case-only` to check the original COD/PV18/X23 block and all DFT proxy gaps. Use `--all` for all input and DFT geometry comparisons. Downloads go under `data`. To use local files, omit `--download` and supply `data/cod` and `data/refdata`. For the full check a local checkout of the four reference directories `10_din`, `25_polymorph`, `25_pv18` and `25_x23` is preferable.
+## Sources Consulted
 
-## Checks performed
+- Problem, posted issue, review thread, and original submission files (`files/problem.md`, `files/issue.md`, `files/review.md`, `files/original/`).
+- Crystallography Open Database (37 CIF accessions listed in `submission/cod_sources.csv`), https://www.crystallography.net/cod/
+- `aoterodelaroza/refdata` pinned at commit `f9a37926e37271ed764af6e65082b5970968edd1` (`10_din`, `25_polymorph`, `25_pv18`, `25_x23`), https://github.com/aoterodelaroza/refdata
+- MACE-OFF23(small) pretrained weights (`MACE-OFF23_small.model`), https://github.com/ACEsuit/mace-off and Kovács et al., https://arxiv.org/abs/2312.15211
+- Prior literature cited in the problem/submission: Sacchi et al. (2020) https://doi.org/10.1039/D0CE00724B, Mayo et al. (2024) https://pmc.ncbi.nlm.nih.gov/articles/PMC11789164/, van de Streek & Neumann (2026) https://pmc.ncbi.nlm.nih.gov/articles/PMC13439669/, Widdowson & Kurlin (2026) https://link.springer.com/article/10.1007/s40314-026-03905-z, Chan et al. (2010) https://pmc.ncbi.nlm.nih.gov/articles/PMC2992034/.
 
-[Source verification output](source_verification.txt) records the run of `python3 verify_sources.py data --all` with local source files.
+## What Remains Open
 
-The independent decimal calculation reproduced the confusion matrices of R0, R1 and R2 on all 45 subsets. A clean regeneration reproduced both tables and both figures byte for byte. Comparing each pair with the source files confirmed matching element proportions and reproduced the scaling of all 869 archived per-atom energy differences. All 680 proxy gaps agreed with 13 public DFT energy tables. All 869 sets of input geometry descriptors, 679 of 680 sets of DFT geometry descriptors and all 680 DFT labels were reproduced. The one discrepancy, the DFT overlay for `xi-day-3`, comes from a test for differing component formulas. The current code rejects it with zero matches. Omitting that test in a separate diagnostic reproduces the recorded 15 matches. Either result rejects the pair at the 20-molecule cut.
-
-Reversing the two structures in the gallic acid monohydrate example changed the input powder difference from 0.058762 to 0.058234. Both values reject the match.
-
-## Sources consulted
-
-The problem, issue, review, posted curation, geometry and relaxation scripts, and posted records determine the question, labels and reported endpoints. The independent source checks use the [Crystallography Open Database](https://www.crystallography.net/cod/) and [refdata at the checked revision](https://github.com/aoterodelaroza/refdata/tree/f9a37926e37271ed764af6e65082b5970968edd1), in particular the [PV18 pairs](https://github.com/aoterodelaroza/refdata/blob/f9a37926e37271ed764af6e65082b5970968edd1/10_din/pv18.din) and [blind-test XXI energies](https://github.com/aoterodelaroza/refdata/blob/f9a37926e37271ed764af6e65082b5970968edd1/10_din/polymorph_xxi.din).
-
-The comparison is placed against [Sacchi et al.](https://doi.org/10.1039/D0CE00724B), [Mayo et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC11789164/), [van de Streek & Johnson](https://pmc.ncbi.nlm.nih.gov/articles/PMC13439669/) and [Widdowson & Kurlin](https://link.springer.com/article/10.1007/s40314-026-03905-z). [Chan et al.](https://doi.org/10.1107/S0108768110037055) discuss independent diffraction evidence for the aspirin I/II distinction. The original potential is [MACE-OFF23](https://github.com/ACEsuit/mace-off).
-
-## Limits
-
-This reanalysis uses the archived MACE endpoints. The one-step check is a numerical sensitivity calculation. No new minimizations, barriers or free energies enter the rates. The thresholds were evaluated on these pairs, and multiple pairs share structures. Independent prediction/measurement validation on additional compounds and difficult disagreements, especially under disorder and changes of temperature, remains open.
+- Completing $f_{\max}\le 0.01\ \mathrm{eV/Å}$ float64 relaxation across all 551 structures (172/869 pairs—163 distinct-only DFT proxies and 9 iodine-containing `bt_ix` same-labelled pairs—remain at their archived 60-step endpoints due to the 2-CPU wall budget and MACE-OFF23(small) cell-collapse instability on iodine-containing `bt_ix` candidates such as `ix-vaneijck-1.cif`).
+- Independent non-proxy prediction-versus-measurement validation with pre-registered thresholds on difficult geometric disagreements.
+- Disordered crystals, thermal averaging within one phase, finite-temperature free energies, and polymorphic transition barriers.

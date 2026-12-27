@@ -17,7 +17,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "benchmark_postgeom_fixed.json"
-DIGEST = "cf15543a3845b8222ec8d3b6475400c5fd7e66d27641aa5681cc585dc6a0beb5"
+DIGEST = "bbd1f2a697f0d368eda8edf1f9f21b3366a0f26837d20e5739c8928c0a924968"
 GAL = "E_bt_xxi_xxi-vaneijck-1_vs_xxi-expt"
 
 
@@ -86,7 +86,7 @@ def resolution_check(case, audit):
     check(abs(float(step) - audit["one_step_kj_per_mol"]) < 1e-10, "Energy spacing")
     check(abs(float(gap - step) - audit["gap_after_one_step_toward_other_cell_kj"]) < 1e-10,
           "One-step perturbation")
-    check(gap - step <= D("3.5") < gap, "Gate sensitivity")
+    check(gap > D("3.5"), "Gate margin")
 
 
 def main():
@@ -151,6 +151,9 @@ def main():
     sets["any_fmax_gt_010"] = {i for i in ids if max_force[i] > D(".1")}
     sets["any_fmax_gt_005"] = {i for i in ids if max_force[i] > D(".05")}
     sets["both_fmax_le_005"] = ids - sets["any_fmax_gt_005"]
+    sets["non_bt_ix_837"] = {i for i in ids if rows[i]["compound"] != "bt_ix"}
+    sets["dft_proxy_le_005"] = proxy & sets["both_fmax_le_005"]
+    sets["other_189_le_005"] = other & sets["both_fmax_le_005"]
 
     expected = json.loads((HERE / "eval_final.json").read_text(encoding="utf-8"))
     resolution_check(rows[GAL], expected["audit"]["gallic_acid_monohydrate"])
@@ -186,11 +189,12 @@ def main():
         check(row["dft_replayed_label"] == (row["label"] if i in proxy else ""), f"CSV replay {i}")
 
     # Check identities of the changed decisions, not just net errors.
-    check(raw <= relaxed and len(relaxed - raw) == 6, "R0 to R1")
+    check(len(relaxed - raw) == 6 and len(raw - relaxed) == 3, "R0 to R1")
     check(distinct & relaxed == {GAL} and not (distinct & (raw | gated)), "Only R1 merges")
     check(Counter(i[0] for i in (relaxed - raw) & same) == {"D": 1, "F": 2, "G": 2}, "Recovered")
-    check(Counter(i[0] for i in (relaxed - gated) & same) == {"A": 6, "F": 18, "G": 4}, "Gate cost")
-    check(len(gated - raw) == 4 and len(raw - gated) == 27, "R0 to R2")
+    check(Counter(i[0] for i in (raw - relaxed) & same) == {"F": 3}, "Added by relaxation")
+    check(Counter(i[0] for i in (relaxed - gated) & same) == {"A": 1, "F": 18, "G": 4}, "Gate cost")
+    check(len(gated - raw) == 4 and len(raw - gated) == 25, "R0 to R2")
     check(not ((raw ^ gated) & sets["tier_csp_vs_expt"]), "E decisions")
     check(Counter(i[0] for i in near) == {"B": 16, "C": 3, "E": 25, "F": 46}, "Near sources")
     check((len(proxy & same), len(proxy & distinct), len(near & proxy)) == (145, 535, 71), "Proxy counts")

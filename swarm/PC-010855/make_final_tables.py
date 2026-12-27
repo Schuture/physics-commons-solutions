@@ -135,6 +135,9 @@ def select(pairs):
     sets["both_fmax_le_005"] = [p for p in pairs if force(p) <= 0.05]
     sets["any_fmax_gt_005"] = [p for p in pairs if force(p) > 0.05]
     sets["any_fmax_gt_010"] = [p for p in pairs if force(p) > 0.10]
+    sets["non_bt_ix_837"] = [p for p in pairs if p["compound"] != "bt_ix"]
+    sets["dft_proxy_le_005"] = [p for p in sets["dft_proxy_680"] if force(p) <= 0.05]
+    sets["other_189_le_005"] = [p for p in sets["other_189"] if force(p) <= 0.05]
     return sets
 
 
@@ -356,7 +359,7 @@ def evaluate(raw):
             "compound_keys": len({p["compound"] for p in sub}),
         }
         cis = {}
-        if name in ("all_869", "dft_proxy_680", "other_189", "external_116", "exp_pv18_x23_140"):
+        if name in ("all_869", "both_fmax_le_005", "dft_proxy_680", "other_189", "external_116", "exp_pv18_x23_140"):
             cis, changes = bootstrap(sub)
             output["bootstrap"]["paired_changes"][name] = changes
         output["results"][name] = {
