@@ -1,16 +1,12 @@
 #!/usr/bin/env python3
-"""Comprehensive statistical analysis & publication-quality figures for PC-011571."""
+"""Fit the harmonic and bond spectra for PC-011571."""
 import glob
 import json
 import os
 import sys
 import numpy as np
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import run_dispersion as rd
 
 
 def weighted_csn_mle_upper(omegas, weights, wmax, cfg_idx=None, n_boot=400, seed=0):
@@ -73,7 +69,7 @@ def weighted_csn_mle_upper(omegas, weights, wmax, cfg_idx=None, n_boot=400, seed
 
 def weighted_csn_mle_band(omegas, weights, wmin, wmax, cfg_idx=None, n_boot=400, seed=0):
     """Truncated power-law MLE p(w) ~ w^beta on [wmin, wmax] (for mixed regime!).
-    Uses exact Newton solve of E[ln w] = d/db [ln((wmax^(b+1) - wmin^(b+1))/(b+1))]."""
+    Uses bisection to solve of E[ln w] = d/db [ln((wmax^(b+1) - wmin^(b+1))/(b+1))]."""
     mask = (omegas >= wmin) & (omegas <= wmax) & (weights > 0.0) & np.isfinite(weights)
     w = omegas[mask]; wt = weights[mask]
     ci = cfg_idx[mask] if cfg_idx is not None else None
@@ -136,38 +132,47 @@ def weighted_csn_mle_band(omegas, weights, wmin, wmax, cfg_idx=None, n_boot=400,
     return dict(wsum=wsum, n=int(len(w)), beta=float(beta_hat), se_boot=se_boot, ci95=ci95, dlogL_4_vs_35=dlogL)
 
 
-def bond_tail_mle(blam_all, n_cfg, n_bond_per_cfg, cfg_max_last=None):
-    """Exact lower-truncated Pareto MLE p(lam) ~ lam^-alpha on [lmin, inf), beta_Q = 2*alpha - 3.
-    Automatically enforces lmin > max_cfg(lam_K) so zero modes are missing!"""
-    if len(blam_all) < 20:
+def bond_tail_mle(blam_all, n_cfg, n_bond_per_cfg, lmin=None):
+    """Fit p(lambda) proportional to lambda**(-alpha) on the recorded tail.
+
+    The legacy cut (1.02 times the 99th percentile of lambda_K) need not
+    exceed max(lambda_K). Record any potentially rank-limited configurations.
+    No frequency-density exponent is inferred.
+    """
+    blam_all = np.asarray(blam_all, dtype=float)
+    if len(blam_all) == 0:
         return None
-    if cfg_max_last is None:
-        # Assume blam_all packed n_bond_per_cfg per cfg (if exact)
-        if len(blam_all) == n_cfg * n_bond_per_cfg:
-            B = blam_all.reshape(n_cfg, n_bond_per_cfg)
-            kth = B.min(axis=1)
-            lmin_safe = float(np.percentile(kth, 99.0)) * 1.02
-        else:
-            lmin_safe = float(np.percentile(blam_all, 60.0))
-    else:
-        lmin_safe = cfg_max_last * 1.02
-    x = blam_all[blam_all >= lmin_safe]
-    if len(x) < 15:
-        return dict(n=int(len(x)), lmin=lmin_safe, beta=np.nan)
-    lr = np.log(x / lmin_safe)
-    alpha_hat = 1.0 + len(x) / float(np.sum(lr))
-    se_alpha = (alpha_hat - 1.0) / np.sqrt(len(x))
-    beta_hat = 2.0 * alpha_hat - 3.0
-    se_beta = 2.0 * se_alpha
-    # Log-likelihood comparison alpha=3.5 (beta=4) vs alpha=3.25 (beta=3.5)
-    def ll(a):
-        return len(x) * np.log(a - 1.0) - a * float(np.sum(lr)) - len(x) * np.log(lmin_safe)
-    return dict(n=int(len(x)), lmin=lmin_safe, alpha=float(alpha_hat), beta=float(beta_hat),
-                se_beta=float(se_beta), dlogL_4_vs_35=float(ll(3.5) - ll(3.25)))
+    if len(blam_all) != n_cfg * n_bond_per_cfg:
+        raise ValueError("Expected the same number of bond eigenvalues per configuration")
+    kth = blam_all.reshape(n_cfg, n_bond_per_cfg).min(axis=1)
+    if lmin is None:
+        lmin = 1.02 * float(np.percentile(kth, 99))
+    x = blam_all[blam_all >= lmin]
+    out = dict(n=len(x), lmin=float(lmin), alpha=None, se_alpha_iid=None,
+               max_kth=float(kth.max()), rank_at_cut=int(np.sum(kth >= lmin)))
+    if len(x) >= 15:
+        alpha = 1.0 + len(x) / float(np.log(x/lmin).sum())
+        out.update(alpha=alpha, se_alpha_iid=float((alpha - 1.0)/np.sqrt(len(x))))
+    return out
+
+
+def write_summary(report, path):
+    """Use strict JSON. A null denotes a missing or unfitted quantity."""
+    def finite(v):
+        if isinstance(v, dict):
+            return {k:finite(x) for k,x in v.items()}
+        if isinstance(v, (list, tuple)):
+            return [finite(x) for x in v]
+        if isinstance(v, (float, np.floating)) and not np.isfinite(v):
+            return None
+        return v
+    with open(path, "w") as f:
+        json.dump(finite(report), f, indent=2, allow_nan=False)
+        f.write("\n")
 
 
 def calibrate_cr_baseline(d):
-    """Fit ideal plane-wave CR energy fraction w_cr_PW(w) = b2 * w^2 + b4 * w^4 from pw_cr_mean."""
+    """Fit ideal plane-wave CR squared norm w_cr_PW(k) = b2 * k^2 + b4 * k^4 from pw_cr_mean."""
     sc = d["scalars"]
     cT = float(sc[:, 17].mean())
     cL = float(sc[:, 19].mean())
@@ -229,10 +234,8 @@ def build_report(npz_dir, out_json, fig_dir):
         for frac in (0.60, 0.75, 0.85, 0.95):
             raw_fits[f"{frac:.2f}wT1"] = weighted_csn_mle_upper(om, np.ones_like(om), frac * wT1, ci, n_boot=400, seed=11)
         # Fixed physical upper cutoff (for cross-N comparison in mixed regime!)
-        # (b) Weighted original-eigenvector fits in MIXED regime [0.02, w_hi]
-        #     Use w_hi = min(0.55, 0.85 * max_om_complete) where max_om_complete = min_cfg(max(om))
+        # (b) Weighted mixed-band fits [wT1, min(0.60, 0.90 * max_om_complete)]
         max_om_complete = float(min(om[ci == c].max() for c in range(n_cfg)))
-        w_lo_mix = min(wT1 * 0.5, max_om_complete * 0.25)
         w_hi_mix = min(0.60, 0.90 * max_om_complete)
         w_hi_below = 0.85 * wT1
 
@@ -253,10 +256,10 @@ def build_report(npz_dir, out_json, fig_dir):
             phm_mask = ci < int(d["phm_n_cfg"][0])
             weight_defs["w_PHM_proj"] = np.where(phm_mask, wphm, 0.0)
         for wn, wt in weight_defs.items():
-            # Fit below 0.9*wT1 AND inside the strongly mixed regime [wT1, w_hi_mix] (when w_hi_mix > 1.4*wT1)
+            # Distinguish the upper-only fit from the mixed-band fit.
             f_up = weighted_csn_mle_upper(om, wt, w_hi_mix, ci, n_boot=300, seed=21)
             f_mix = weighted_csn_mle_band(om, wt, wT1, w_hi_mix, ci, n_boot=300, seed=22) if w_hi_mix > 1.35 * wT1 else None
-            # Also below 0.85*wT1 (cleanest non-mixed region!)
+            # Also below 0.85*wT1.
             f_sub = weighted_csn_mle_upper(om, wt, w_hi_below, ci, n_boot=300, seed=23)
             mixed_fits[wn] = dict(upper=f_up, mixed_band=f_mix, sub_wT1=f_sub)
 
@@ -303,8 +306,7 @@ def build_report(npz_dir, out_json, fig_dir):
             pw_disp=pw_disp,
         )
 
-    with open(out_json, "w") as f:
-        json.dump(report, f, indent=2)
+    write_summary(report, out_json)
     print(f"[report saved] {out_json}")
     # Print compact summary table
     print("\n=== SUMMARY TABLE (beta_hat [95% CI], dlogL(4 vs 3.5)) ===")
@@ -319,7 +321,7 @@ def build_report(npz_dir, out_json, fig_dir):
         print(f"{tag:18s} N={r['N']:5d} n={r['n_cfg']:3d} wT1={r['wT1']:.3f} eIS={r['e_IS_mean']:.4f} ehU={r['frac_eh_uni_unst']:.2f} | "
               f"raw(<.85wT1)={f85['beta']:.2f} (n={f85['n']:4d}, dL={f85['dlogL_4_vs_35']:+.1f}) | "
               f"CR={fcr['beta']:.2f} nPW={fnpw['beta']:.2f} sb={fsb['beta']:.2f} Ap={fap['beta']:.2f} Ad={fapd['beta']:.2f} | "
-              f"A_tail={(bl['beta'] if bl else np.nan):.2f}")
+              f"A_tail_alpha={(bl['alpha'] if bl and bl['alpha'] is not None else np.nan):.2f}")
 
 
 if __name__ == "__main__":

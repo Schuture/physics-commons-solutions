@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Paired fixed-box vs EH comparison, A_tail lmin sweep, PR/nPW sensitivity, and exact WSF/window checks."""
+"""Fixed-box vs EH subset comparison, A_tail lmin sweep, PR/nPW sensitivity, and exact WSF/window checks."""
 import glob, json, os, sys
 import numpy as np
 
@@ -12,16 +12,14 @@ def run_extras(npz_dir, out_json):
             for f in sorted(glob.glob(os.path.join(npz_dir, "*.npz")))}
     summary = json.load(open(out_json))
 
-    # 1. PAIRED fixed-box vs Extended-Hessian shear-relaxed (identical seed indices!)
+    # 1. Posted fixed-box vs shear-relaxed subsets. One pair of slices is unbalanced.
     eh_paired = {}
     for N, Tp, npair in ((1000, "0.50", 80), (1000, "0.14", 80), (4000, "0.50", 32), (4000, "0.14", 12)):
         t_fb, t_eh = f"N{N}_Tp{Tp}", f"N{N}EH_Tp{Tp}"
         if t_fb not in data or t_eh not in data:
             continue
         d1, d2 = data[t_fb], data[t_eh]
-        # Note: N1000_Tp0.50 dropped s0062 & s0086, so match by counting first min(len) configs — wait, check!
-        # For N1000_Tp0.50, s0062 was dropped (idx 62 shifted), so exact seed count is 79 of first 80!
-        # To be 100% honest, report exact cfg counts and flag s0062 in N1000_Tp0.50!
+        # N1000_Tp0.50: after dropping s0062 this is an 80 vs 79 comparison.
         m1 = (d1["cfg_idx"] < npair) & (d1["omegas"] > 1e-4)
         m2 = (d2["cfg_idx"] < npair) & (d2["omegas"] > 1e-4)
         sc1, sc2 = d1["scalars"][:npair], d2["scalars"][:npair]
@@ -38,7 +36,7 @@ def run_extras(npz_dir, out_json):
         Ag2 = 5.0 * I2 / ((0.85 * wT1_eh) ** 5)
         eh_paired[f"N{N}_Tp{Tp}"] = dict(
             n_fb=len(sc1), n_eh=len(sc2),
-            note=("s0062 dropped from N1000_Tp0.50" if (N == 1000 and Tp == "0.50") else "exact paired seeds"),
+            note=("unpaired slices of 80 vs 79 after dropping s0062" if (N == 1000 and Tp == "0.50") else "exact paired seeds"),
             eIS_fb=float(sc1[:, 2].mean()), eIS_eh=float(sc2[:, 2].mean()),
             G_simple_fb=float(sc1[:, 11].mean()), G_simple_eh=float(sc2[:, 11].mean()),
             G_pure_fb=float(sc1[:, 12].mean()), G_pure_eh=float(sc2[:, 12].mean()),
@@ -55,10 +53,10 @@ def run_extras(npz_dir, out_json):
         if len(bl) != n_cfg * 30 or n_cfg < 10:
             continue
         kth = bl.reshape(n_cfg, 30).min(axis=1)
-        l_safe = float(np.percentile(kth, 99.0)) * 1.02
+        l_cut = float(np.percentile(kth, 99.0)) * 1.02
         rows = []
         for mult in (1.0, 1.25, 1.5, 2.0, 2.5):
-            r = fp.bond_tail_mle(bl, n_cfg, 30, cfg_max_last=l_safe * mult / 1.02)
+            r = fp.bond_tail_mle(bl, n_cfg, 30, lmin=l_cut * mult)
             if r: rows.append(r)
         blam_sweep[tag] = rows
     summary["bond_tail_sweep"] = blam_sweep
@@ -133,9 +131,8 @@ def run_extras(npz_dir, out_json):
             )
     summary["prefactor_vs_N"] = pref
 
-    with open(out_json, "w") as f:
-        json.dump(summary, f, indent=2)
-    print("=== PAIRED EH CHECK ===")
+    fp.write_summary(summary, out_json)
+    print("=== EH SUBSETS ===")
     for k, v in eh_paired.items():
         print(f"  {k}: n=({v['n_fb']},{v['n_eh']}) eIS=({v['eIS_fb']:.5f},{v['eIS_eh']:.5f}) "
               f"ehU=({v['eh_uni_unst_fb']:.2f},{v['eh_uni_unst_eh']:.2f}) "

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Generate publication-quality figures + WSF collapse + subtraction + EH comparison tables for PC-011571."""
+"""Derive cumulative spectra from ensemble files or plot the distributed PC-011571 tables."""
+import argparse
+from pathlib import Path
 import glob
 import json
 import os
@@ -11,6 +13,9 @@ import matplotlib.pyplot as plt
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fit_and_plot as fp
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
+from matplotlib.ticker import FixedLocator, FuncFormatter, NullFormatter
 import run_dispersion as rd
 
 plt.rcParams.update({
@@ -39,9 +44,9 @@ def emp_cdf(omegas, weights, w_grid, norm):
 
 def wsf_collapse_analysis(data, Tp_str="0.50", sizes=(500, 1000, 4000, 16000, 32000, 64000)):
     """Test Wang-Szamel-Flenner scaling I(w) = f(w * sqrt(log N)) across N at fixed Tp.
-    Returns collapse residual (RMS log10 spread across N) for unscaled vs sqrt(log N) scaling
-    and fits master exponent beta below wT1(N)."""
-    curves = {}
+    Returns the mean pointwise standard deviation of log10 I across sizes
+    for different rescalings. The overlap interval can depend on the exponent."""
+    curves, excluded = {}, {}
     for N in sizes:
         tag = f"N{N}_Tp{Tp_str}"
         if tag not in data:
@@ -52,12 +57,24 @@ def wsf_collapse_analysis(data, Tp_str="0.50", sizes=(500, 1000, 4000, 16000, 32
         cT = float(sc[:, 17].mean())
         L = float(sc[:, 1].mean())
         wT1 = cT * 2.0 * np.pi / L
-        # Modes strictly below 0.85 * wT1
+        # An empty sub-acoustic interval must not produce a descending grid
+        # that samples modes *above* the nominal cutoff.
         om = d["omegas"]
         norm = n_cfg * (2 * N - 2)
-        w_grid = np.geomspace(max(om[om > 1e-4].min() * 1.1, 0.04), 0.85 * wT1, 30)
+        start = max(om[om > 1e-4].min() * 1.1, 0.04)
+        end = 0.85 * wT1
+        if start >= end:
+            excluded[str(N)] = dict(start=float(start), end=float(end),
+                                    reason="grid start at or above sub-acoustic cutoff")
+            continue
+        w_grid = np.geomspace(start, end, 30)
         I_grid = emp_cdf(om, np.ones_like(om), w_grid, norm)
         curves[N] = dict(w=w_grid, I=I_grid, wT1=wT1, n_cfg=n_cfg, sN=float(np.sqrt(np.log(N))))
+    if excluded:
+        return dict(Tp=Tp_str, spread_unscaled=None, spread_wsf_half=None,
+                    best_logN_pow=None, best_spread=None, excluded=excluded,
+                    curves={str(n): dict(w=v["w"].tolist(), I=v["I"].tolist(), wT1=v["wT1"],
+                                         n_cfg=v["n_cfg"]) for n,v in curves.items()})
     if len(curves) < 2:
         return None
     # Compare pairwise/global vertical spread in log10(I) over overlapping x range
@@ -113,7 +130,7 @@ def dispersion_and_subtraction(data, disp_dir, Tp_str="0.50", N=16000):
     om = d["omegas"]
     norm = n_cfg * (2 * N - 2)
 
-    # Combine low-k exact eigenvector dispersion from ALL sizes at this Tp!
+    # Combine low-k projected spectral moments from available ensembles.
     pts = {0: [], 1: []}
     for Np in (500, 1000, 4000, 16000, 32000, 64000):
         t2 = f"N{Np}_Tp{Tp_str}"
@@ -160,7 +177,7 @@ def dispersion_and_subtraction(data, disp_dir, Tp_str="0.50", N=16000):
         wp_res, wp_fits = rd.fit_dispersion(dd_wp, k_fit_max=1.3)
         wp_fit = dict(fits=wp_fits, T=wp_res[0][:10], L=wp_res[1][:10])
 
-    # Evaluate cumulative I(w) and subtractions on log grid up to 0.85*max_om_complete
+    # The grid extends to 0.88 of the last complete frequency. The fit ends at 0.85.
     max_om = float(min(om[d["cfg_idx"] == c].max() for c in range(n_cfg)))
     w_grid = np.geomspace(max(wT1 * 0.4, 0.025), 0.88 * max_om, 35)
     I_tot = emp_cdf(om, np.ones_like(om), w_grid, norm)
@@ -170,21 +187,14 @@ def dispersion_and_subtraction(data, disp_dir, Tp_str="0.50", N=16000):
     I_D_disc = rd.discrete_phonon_cdf_2d(w_grid, L, N, cT, 0.0, cL, 0.0, nmax=45)
     # Nonlinear-dispersion continuum & discrete CDF using measured alpha_con
     aT = disp_fit[0]["alpha_con"]; aL = disp_fit[1]["alpha_con"]
-    w_fine = np.linspace(0.0, w_grid[-1], 400)
-    d_nl = rd.n_ph_nonlinear_2d(w_fine, cT, aT, cL, aL, rho=rho)
-    I_nl_fine = np.cumsum(d_nl) * (w_fine[1] - w_fine[0])
-    I_nl_cont = np.interp(w_grid, w_fine, I_nl_fine)
+    I_nl_cont = rd.continuum_cdf_2d(w_grid, cT, aT, cL, aL, rho=rho)
     I_nl_disc = rd.discrete_phonon_cdf_2d(w_grid, L, N, cT, aT, cL, aL, nmax=45)
 
-    # Compare analytic O(w^4) term in I_D(w) - I_nl(w): B3/4 * w^4 = (1/(4*pi*rho))*(aT/cT^4 + aL/cL^4)*w^4
+    # Compare analytic O(w^4) term in I_nl(w) - I_D(w): B3/4 * w^4 = (1/(4*pi*rho))*(aT/cT^4 + aL/cL^4)*w^4
     B3_over_4 = (1.0 / (4.0 * np.pi * rho)) * (aT / cT ** 4 + aL / cL ** 4)
-    # Fit effective slope d log(I_ex) / d log(w) - 1 on [wT1, 0.8*max_om]
+    # Positive cumulative log-slope minus one. The window differs from the mixed fit.
     def eff_beta(I_ex):
-        m = (w_grid >= 1.1 * wT1) & (w_grid <= 0.85 * max_om) & (I_ex > 1e-6)
-        if m.sum() < 5:
-            return np.nan
-        slope = float(np.polyfit(np.log(w_grid[m]), np.log(I_ex[m]), 1)[0])
-        return slope - 1.0
+        return rd.fit_excess(w_grid, I_ex, 1.1*wT1, 0.85*max_om)["beta"]
 
     # Weighted I_Q on the exact same grid
     wcre, _ = fp.w_cr_excess(d)
@@ -223,243 +233,291 @@ def make_all(npz_dir, disp_dir, out_json, fig_dir):
     for Tp in ("0.50", "0.14", "0.08"):
         w = wsf_collapse_analysis(data, Tp)
         if w: wsf[Tp] = w
-        for N in (16000, 4000):
+        for N in (4000,):
             if f"N{N}_Tp{Tp}" in data:
                 sub[f"N{N}_Tp{Tp}"] = dispersion_and_subtraction(data, disp_dir, Tp, N)
                 break
     summary["wsf_collapse"] = wsf
     summary["subtraction"] = sub
-    with open(out_json, "w") as f:
-        json.dump(summary, f, indent=2)
+    fp.write_summary(summary, out_json)
+    plot_summary(summary, Path(fig_dir))
 
-    # ===== FIGURE 1: Raw I(w)/w^5, WSF collapse, and beta(N) =====
-    fig, axes = plt.subplots(1, 3, figsize=(15, 4.4))
-    colors_N = {500: "#1f77b4", 1000: "#ff7f0e", 4000: "#2ca02c", 16000: "#d62728", 32000: "#9467bd", 64000: "#111111"}
-    Tp_show = "0.50"
-    if Tp_str_ok := (Tp_show in wsf):
-        ax = axes[0]
-        for Ns, cv in sorted(wsf[Tp_show]["curves"].items(), key=lambda kv: int(kv[0])):
-            w = np.array(cv["w"]); I = np.array(cv["I"])
-            ax.loglog(w, I / (w ** 5), "-o", ms=3, color=colors_N.get(int(Ns), "gray"), label=f"N={Ns}")
-        ax.set_xlabel(r"$\omega$")
-        ax.set_ylabel(r"$I(\omega) / \omega^5$  (flat $\Leftrightarrow \beta=4$)")
-        ax.set_title(rf"(a) Raw sub-$\omega_{{T1}}$ scaling ($T_p={Tp_show}$)")
-        # reference slope for beta=3.5 -> I/w^5 ~ w^-0.5
-        wr = np.array([0.08, 0.25])
-        ax.loglog(wr, 0.12 * (wr / 0.1) ** (-0.5), "k--", lw=1.2, label=r"$\beta=3.5$ ($\omega^{-0.5}$)")
-        ax.legend(frameon=False, ncol=2)
 
-        ax = axes[1]
-        for Ns, cv in sorted(wsf[Tp_show]["curves"].items(), key=lambda kv: int(kv[0])):
-            N = int(Ns)
-            x = np.array(cv["w"]) * np.sqrt(np.log(N))
-            I = np.array(cv["I"])
-            ax.loglog(x, I / (x ** 5), "-o", ms=3, color=colors_N.get(N, "gray"), label=f"N={N}")
-        xr = np.array([0.2, 0.7])
-        ax.loglog(xr, 1.5e-4 * (xr / 0.3) ** (-0.5), "k--", lw=1.2, label=r"$\beta=3.5$")
-        ax.set_xlabel(r"$\omega \sqrt{\ln N}$")
-        ax.set_ylabel(r"$I(\omega) / (\omega\sqrt{\ln N})^5$")
-        ax.set_title(f"(b) WSF collapse (spread: {wsf[Tp_show]['spread_unscaled']:.3f}→{wsf[Tp_show]['spread_wsf_half']:.3f})")
-        ax.legend(frameon=False, ncol=2)
+ROOT = Path(__file__).resolve().parent
+TEMPS = ("0.50", "0.14", "0.08")
+COLORS = ("#BC482B", "#13628A", "#007567")
+MARKS = ("o", "s", "^")
+METHODS = ("Cage-relative", "Plane-wave complement", "Raw dipole")
+DARK = "#192C40"
+FAINT = "#DFE7ED"
+MUTED = "#485E70"
 
-    ax = axes[2]
-    for Tp, mk, col in (("0.50", "o", "#d62728"), ("0.14", "s", "#1f77b4"), ("0.08", "^", "#2ca02c")):
-        Ns, bs, lo, hi = [], [], [], []
-        for N in (500, 1000, 4000, 16000, 32000, 64000):
-            tag = f"N{N}_Tp{Tp}"
-            if tag in summary["ensembles"]:
-                f85 = summary["ensembles"][tag]["raw_sub_wT1"]["0.85wT1"]
-                if f85["n"] >= 10 and np.isfinite(f85["beta"]):
-                    Ns.append(N); bs.append(f85["beta"])
-                    lo.append(f85["beta"] - f85["ci95"][0]); hi.append(f85["ci95"][1] - f85["beta"])
-        if Ns:
-            ax.errorbar(Ns, bs, yerr=[lo, hi], fmt=f"-{mk}", color=col, capsize=3, label=rf"$T_p={Tp}$")
-    ax.axhline(4.0, color="k", ls="-", lw=1.0, alpha=0.7, label=r"$\beta=4.0$")
-    ax.axhline(3.5, color="k", ls="--", lw=1.0, alpha=0.7, label=r"$\beta=3.5$")
-    ax.set_xscale("log")
-    ax.set_xlabel("N")
-    ax.set_ylabel(r"$\hat{\beta}_{\rm MLE}$ ($\omega \leq 0.85\,\omega_{T1}$)")
-    ax.set_title(r"(c) Sub-$\omega_{T1}$ exponent vs $N$ & $T_p$")
-    ax.set_ylim(2.0, 9.0)
-    ax.legend(frameon=False)
-    fig.savefig(os.path.join(fig_dir, "fig1_raw_and_wsf_scaling.png"))
+
+def setup():
+    plt.rcParams.update({
+        "font.family": "DejaVu Sans", "mathtext.fontset": "dejavusans",
+        "font.size": 10.5, "axes.labelcolor": DARK, "axes.labelsize": 11,
+        "axes.titleweight": "bold", "axes.titlesize": 11.5,
+        "text.color": DARK, "xtick.color": MUTED, "ytick.color": MUTED,
+        "xtick.labelsize": 10, "ytick.labelsize": 10, "axes.axisbelow": True,
+        "axes.spines.top": False, "axes.spines.right": False,
+        "axes.edgecolor": "#A8B8C6", "grid.color": FAINT, "grid.linewidth": .8,
+        "legend.frameon": False, "legend.fontsize": 10, "savefig.dpi": 170
+    })
+
+
+def plate(rows=1, cols=3, height=4.4, hspace=.42, wspace=.25, bottom=.20, top=.78):
+    fig, panels = plt.subplots(rows, cols, figsize=(12.6, height), squeeze=False)
+    fig.subplots_adjust(left=.083, right=.982, bottom=bottom, top=top,
+                        wspace=wspace, hspace=hspace)
+    for ax in panels.ravel():
+        ax.grid(axis="y")
+        ax.tick_params(length=3)
+    return fig, panels
+
+
+def heading(fig, title, subtitle):
+    h = fig.get_figheight()
+    fig.text(.024, 1-.06/h, title, ha="left", va="top", fontsize=15, weight="bold")
+    fig.text(.024, 1-.37/h, subtitle, ha="left", va="top", fontsize=10.4, color=MUTED)
+
+
+def bottom_legend(fig, handles, ncol=None):
+    fig.legend(handles=handles, ncol=ncol or len(handles), loc="lower center",
+               bbox_to_anchor=(.52, .002), handlelength=2, columnspacing=2.2, borderaxespad=.28)
+
+
+def temp_handles():
+    return [Line2D([], [], color=c, lw=2, marker=m, ms=5, label=rf"$T_p={t}$")
+            for t, c, m in zip(TEMPS, COLORS, MARKS)]
+
+
+def save(fig, folder, name):
+    fig.savefig(folder / (name + ".png"), bbox_inches="tight", pad_inches=.14, facecolor="white")
     plt.close(fig)
 
-    # ===== FIGURE 2: Mixed-regime eigenvector-weighted D_Q(w) =====
-    fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.6))
-    for ax, Tp in zip(axes, ("0.50", "0.14")):
-        tag = f"N16000_Tp{Tp}" if f"N16000_Tp{Tp}" in data else f"N4000_Tp{Tp}"
-        if tag not in data: continue
-        d = data[tag]; sc = d["scalars"]
-        N = int(round(sc[:, 0].mean())); n_cfg = int(d["n_cfg"][0])
-        cT = float(sc[:, 17].mean()); cL = float(sc[:, 19].mean()); L = float(sc[:, 1].mean())
-        wT1 = cT * 2.0 * np.pi / L; wL1 = cL * 2.0 * np.pi / L
-        om = d["omegas"]; norm = n_cfg * (2 * N - 2)
-        max_om = float(min(om[d["cfg_idx"] == c].max() for c in range(n_cfg)))
-        wg = np.geomspace(max(0.06, om[om > 1e-4].min() * 1.1), 0.90 * max_om, 35)
-        wcre, _ = fp.w_cr_excess(d)
-        series = [
-            ("raw all", np.ones_like(om), "gray", "-"),
-            ("PR<0.02", (d["PR"] < 0.02).astype(float), "#9467bd", ":"),
-            ("PR<0.05", (d["PR"] < 0.05).astype(float), "#8c564b", "--"),
-            ("PR<0.10", (d["PR"] < 0.10).astype(float), "#e377c2", "-."),
-            ("w_CR,exc", wcre, "#1f77b4", "-"),
-            ("w_nonPW_band", d["w_nonPW_band"], "#ff7f0e", "-"),
-            ("w_Aproj_d (raw dip)", d["w_Aproj_d"] if "w_Aproj_d" in d else np.zeros_like(om), "#d62728", "-"),
-            ("w_Aproj_u (H^-1 dip)", d["w_Aproj"], "#2ca02c", "--"),
-        ]
-        if int(d["phm_n_cfg"][0]) > 0:
-            pm = (d["cfg_idx"] < int(d["phm_n_cfg"][0]))
-            norm_p = int(d["phm_n_cfg"][0]) * (2 * N - 2)
-            Ic = emp_cdf(om[pm], d["w_PHM"][pm], wg, norm_p)
-            ax.loglog(wg, np.maximum(Ic / wg ** 5, 1e-8), lw=2.0, color="#17becf", label="w_PHM_proj")
-        for lbl, wt, col, ls in series:
-            Ic = emp_cdf(om, wt, wg, norm)
-            m = Ic > 0
-            if m.sum() >= 3:
-                ax.loglog(wg[m], Ic[m] / (wg[m] ** 5), ls=ls, lw=1.8 if lbl.startswith("w_") else 1.2, color=col, label=lbl)
-        ax.axvline(wT1, color="k", ls=":", lw=1.1, label=r"$\omega_{T1}$")
-        ax.axvline(wL1, color="k", ls="-.", lw=1.0, alpha=0.6, label=r"$\omega_{L1}$")
-        ax.set_xlabel(r"$\omega$")
-        ax.set_ylabel(r"$I_Q(\omega) / \omega^5$  (flat $\Leftrightarrow \beta=4$)")
-        ax.set_title(rf"{tag}: original-eigenvector $I_Q(\omega)/\omega^5$")
-        ax.legend(frameon=False, ncol=2, loc="best")
-    fig.savefig(os.path.join(fig_dir, "fig2_mixed_weights_comparison.png"))
-    plt.close(fig)
 
-    # ===== FIGURE 3: Acoustic dispersion & subtraction =====
-    fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.5))
-    key_sub = "N4000_Tp0.50" if "N4000_Tp0.50" in sub else ("N16000_Tp0.50" if "N16000_Tp0.50" in sub else sorted(sub.keys())[0])
-    sb = sub[key_sub]
-    ax = axes[0]
-    for pol, nm, col, mk in ((0, "T", "#1f77b4", "o"), (1, "L", "#d62728", "s")):
-        pts = sb["disp_fit"][pol]["pts"]
-        if pts:
-            ks = np.array([p[0] for p in pts]); ws = np.array([p[1] for p in pts])
-            ax.plot(ks, ws / ks, mk, color=col, label=f"{nm} S(k,ω) exact")
-            kg = np.linspace(0, max(ks) * 1.05, 100)
-            c_el = sb["disp_fit"][pol]["c_el"]; a_c = sb["disp_fit"][pol]["alpha_con"]
-            ax.plot(kg, c_el * (1 - a_c * kg ** 2), "-", color=col, alpha=0.8, label=rf"{nm} fit ($\alpha={a_c:.3f}$)")
-            ax.axhline(c_el, color=col, ls=":", alpha=0.5)
-    ax.set_xlabel("k")
-    ax.set_ylabel(r"$\omega(k) / k$")
-    ax.set_title(f"(a) 2D phase velocity & dispersion ({key_sub})")
-    ax.legend(frameon=False)
+def real_ticks(ax, ticks):
+    ax.xaxis.set_major_locator(FixedLocator(ticks))
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda x, pos: f"{x:g}"))
+    ax.xaxis.set_minor_formatter(NullFormatter())
 
-    ax = axes[1]
-    wg = np.array(sb["w_grid"])
-    for lbl, arr, col, ls in (
-        ("Debye cont sub", sb["I_ex_deb_cont"], "#8c564b", "--"),
-        ("Debye disc sub", sb["I_ex_deb_disc"], "#ff7f0e", ":"),
-        ("NL-disp cont sub", sb["I_ex_nl_cont"], "#2ca02c", "-"),
-        ("NL-disp disc sub", sb["I_ex_nl_disc"], "#d62728", "-"),
-        ("w_CR,exc", sb["I_CR"], "#1f77b4", "-."),
-        ("w_nonPW_band", sb["I_nPW"], "#9467bd", "-."),
-    ):
-        a = np.array(arr)
-        m = (a > 0) & (wg >= 0.8 * sb["wT1"])
-        if m.sum() >= 3:
-            ax.loglog(wg[m], a[m] / wg[m] ** 5, ls=ls, lw=1.8, color=col, label=lbl)
-    ax.axvline(sb["wT1"], color="k", ls=":", lw=1.0)
-    ax.set_xlabel(r"$\omega$")
-    ax.set_ylabel(r"$I_{\rm ex}(\omega) / \omega^5$")
-    ax.set_title(f"(b) Linear Debye vs NL-dispersion sub ({key_sub})")
-    ax.legend(frameon=False)
-    fig.savefig(os.path.join(fig_dir, "fig3_dispersion_and_subtraction.png"))
-    plt.close(fig)
 
-    # ===== FIGURE 4: Bond-space operator A tail & EH shear-stability =====
-    fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.5))
-    ax = axes[0]
-    for tag, col, ls in (("N1000_Tp0.50", "#1f77b4", ":"), ("N4000_Tp0.50", "#ff7f0e", "--"),
-                         ("N16000_Tp0.50", "#d62728", "-"), ("N32000_Tp0.50", "#111111", "-"),
-                         ("N16000_Tp0.14", "#2ca02c", "-"), ("N4000_Tp0.08", "#9467bd", "--")):
-        if tag not in data: continue
-        bl = data[tag]["blam"]
-        n_cfg = int(data[tag]["n_cfg"][0])
-        if len(bl) == 0: continue
-        ls_sort = np.sort(bl)
-        # Complementary count per config (scale-free N-normalized: count per particle!)
-        N = int(round(data[tag]["scalars"][:, 0].mean()))
-        ccdf = (np.arange(len(ls_sort), 0, -1)) / (n_cfg * N)
-        # Restrict to safe region above median(min_cfg lambda_K)
-        if len(bl) == n_cfg * 30:
-            lmin = float(np.percentile(bl.reshape(n_cfg, 30).min(axis=1), 98))
-        else:
-            lmin = float(np.percentile(bl, 60))
-        m = ls_sort >= lmin
-        ax.loglog(ls_sort[m], ccdf[m], ls=ls, lw=1.7, color=col, label=tag)
-    lr = np.array([1.2, 4.5])
-    ax.loglog(lr, 8e-4 * (lr / 2.0) ** (-2.5), "k-", lw=1.1, alpha=0.7, label=r"$\lambda^{-2.5}$ ($\beta=4$)")
-    ax.loglog(lr, 5e-4 * (lr / 2.0) ** (-2.25), "k--", lw=1.1, alpha=0.7, label=r"$\lambda^{-2.25}$ ($\beta=3.5$)")
-    ax.set_xlabel(r"Bond-operator eigenvalue $\lambda$ of $\mathcal{A}$")
-    ax.set_ylabel(r"$N(>\lambda) / (N N_{\rm cfg})$")
-    ax.set_title(r"(a) Unpinned bond-space operator $\mathcal{A}$ tail")
-    ax.legend(frameon=False, ncol=2)
+def plot_sub_acoustic(summary, folder):
+    cv = summary["wsf_collapse"]["0.50"]["curves"]
+    fig, axes = plate(cols=2, height=4.3, wspace=.19)
+    heading(fig, "Raw cumulative below first sound",
+            r"$T_p=0.50$   •   Both panels show the same frequencies through $0.85\,\omega_{T1}$ at each size.")
+    for ax, scaled in zip(axes[0], (False, True)):
+        ax.set_title("Rescaled frequency" if scaled else "Physical frequency", loc="left")
+        for n, col, mk in zip((500, 1000, 4000), ("#73529B", "#087678", "#BB5C24"), MARKS):
+            c = cv[str(n)]
+            w = np.asarray(c["w"])*(np.sqrt(np.log(n)) if scaled else 1.)
+            ax.loglog(w, c["I"], color=col, marker=mk, ms=3.8, lw=1.5, label=f"N = {n}")
+        ax.set_xlabel(r"$\omega\sqrt{\ln N}$" if scaled else r"$\omega$")
+        ax.set_ylabel(r"Raw $I(\omega)$")
+        real_ticks(ax, [.3,.4,.5,.7,1,1.2] if scaled else [.1,.15,.2,.3,.4,.5])
+        ax.set_ylim(1.e-6, .002)
+    handles, _ = axes[0,0].get_legend_handles_labels()
+    bottom_legend(fig, handles)
+    save(fig, folder, "fig1_raw_and_wsf_scaling")
 
-    ax = axes[1]
-    labels, b_fb, e_fb, b_eh, e_eh = [], [], [], [], []
-    for N in (1000, 4000):
-        for Tp in ("0.50", "0.14", "0.08"):
-            t_fb = f"N{N}_Tp{Tp}"; t_eh = f"N{N}EH_Tp{Tp}"
-            if t_fb in summary["ensembles"] and t_eh in summary["ensembles"]:
-                r1 = summary["ensembles"][t_fb]["raw_sub_wT1"]["0.85wT1"]
-                r2 = summary["ensembles"][t_eh]["raw_sub_wT1"]["0.85wT1"]
-                labels.append(f"{N}\nTp={Tp}")
-                b_fb.append(r1["beta"]); e_fb.append(r1["se_boot"])
-                b_eh.append(r2["beta"]); e_eh.append(r2["se_boot"])
-    if labels:
-        xx = np.arange(len(labels))
-        ax.errorbar(xx - 0.12, b_fb, yerr=e_fb, fmt="o", color="#1f77b4", capsize=4, label="Fixed-box IS")
-        ax.errorbar(xx + 0.12, b_eh, yerr=e_eh, fmt="s", color="#d62728", capsize=4, label="EH shear-relaxed")
-        ax.axhline(4.0, color="k", ls="-", lw=1.0, alpha=0.7)
-        ax.axhline(3.5, color="k", ls="--", lw=1.0, alpha=0.7)
-        ax.set_xticks(xx); ax.set_xticklabels(labels)
-        ax.set_ylabel(r"$\hat{\beta}_{\rm MLE}$ ($\omega \leq 0.85\,\omega_{T1}$)")
-        ax.set_title("(b) Fixed-box vs Extended-Hessian shear-relaxed")
-        ax.legend(frameon=False)
-    fig.savefig(os.path.join(fig_dir, "fig4_bond_operator_and_eh.png"))
-    plt.close(fig)
 
-    # ===== FIGURE 5: Master Forest Plot of beta across methods =====
-    fig, ax = plt.subplots(figsize=(8.8, 5.8))
-    rows = []
-    for Tp in ("0.50", "0.14", "0.08"):
-        tag = f"N16000_Tp{Tp}" if f"N16000_Tp{Tp}" in summary["ensembles"] else f"N4000_Tp{Tp}"
-        if tag not in summary["ensembles"]: continue
-        r = summary["ensembles"][tag]
-        items = [
-            (f"{tag} raw <.85wT1", r["raw_sub_wT1"]["0.85wT1"]),
-            (f"{tag} PR<0.05 (mix)", r["weighted_fits"]["PR<0.05"]["mixed_band"] or r["weighted_fits"]["PR<0.05"]["upper"]),
-            (f"{tag} w_CR_exc (mix)", r["weighted_fits"]["w_CR_exc"]["mixed_band"] or r["weighted_fits"]["w_CR_exc"]["upper"]),
-            (f"{tag} w_nonPW (mix)", r["weighted_fits"]["w_nonPW_band"]["mixed_band"] or r["weighted_fits"]["w_nonPW_band"]["upper"]),
-            (f"{tag} w_Aproj_d (mix)", r["weighted_fits"]["w_Aproj_d"]["mixed_band"] or r["weighted_fits"]["w_Aproj_d"]["upper"]),
-            (f"{tag} w_Aproj_u (mix)", r["weighted_fits"]["w_Aproj"]["mixed_band"] or r["weighted_fits"]["w_Aproj"]["upper"]),
-        ]
-        if r["blam_fit"] and np.isfinite(r["blam_fit"]["beta"]):
-            bf = r["blam_fit"]
-            items.append((f"{tag} A_tail", dict(beta=bf["beta"], ci95=[bf["beta"] - 1.96 * bf["se_beta"], bf["beta"] + 1.96 * bf["se_beta"]])))
-        if r.get("phm_fit") and np.isfinite(r["phm_fit"]["0.45"]["beta"]):
-            pf = r["phm_fit"]["0.45"]
-            items.append((f"{tag} PHM <.45", dict(beta=pf["beta"], ci95=[pf["beta"] - 1.96 * (pf["beta"] + 1) / np.sqrt(pf["n"]), pf["beta"] + 1.96 * (pf["beta"] + 1) / np.sqrt(pf["n"])])))
-        for lbl, d_it in items:
-            if d_it and np.isfinite(d_it["beta"]):
-                rows.append((lbl, d_it["beta"], d_it["ci95"][0], d_it["ci95"][1], Tp))
-    col_tp = {"0.50": "#d62728", "0.14": "#1f77b4", "0.08": "#2ca02c"}
-    for i, (lbl, b, lo, hi, Tp) in enumerate(rows[::-1]):
-        ax.errorbar([b], [i], xerr=[[max(0, b - lo)], [max(0, hi - b)]], fmt="o", color=col_tp[Tp], capsize=3)
-    ax.axvline(4.0, color="k", ls="-", lw=1.2, label=r"$\beta = 4.0$")
-    ax.axvline(3.5, color="k", ls="--", lw=1.2, label=r"$\beta = 3.5$")
-    ax.set_yticks(range(len(rows)))
-    ax.set_yticklabels([r[0] for r in rows[::-1]], fontsize=8)
-    ax.set_xlabel(r"Estimated low-frequency exponent $\hat{\beta}$ (95% CI)")
-    ax.set_title(r"PC-011571: Head-to-head $\hat{\beta}$ across methods & $T_p$ (unpinned 2D IPL-10)")
-    ax.set_xlim(1.3, 6.4)
-    ax.legend(frameon=False, loc="lower right")
-    fig.savefig(os.path.join(fig_dir, "fig5_prep_and_beta_summary.png"))
-    plt.close(fig)
-    print(f"[figures saved] {fig_dir}")
+def plot_weights(summary, folder):
+    fig, axes = plate(wspace=.24)
+    heading(fig, "Cumulative harmonic weight in the mixed window",
+            r"$N=4000$   •   Each cumulative includes lower frequencies. A quadratic density extending to zero would be horizontal here.")
+    for i, (ax, field, label) in enumerate(zip(axes[0], ("I_CR", "I_nPW", "I_Ad"), METHODS)):
+        ax.set_title(label, loc="left")
+        for tp, col, mk in zip(TEMPS, COLORS, MARKS):
+            s = summary["subtraction"]["N4000_Tp"+tp]
+            w = np.asarray(s["w_grid"])
+            mask = (w >= s["wT1"]) & (w <= .60)
+            y = 1.e3*np.asarray(s[field])/w**3
+            ax.plot(w[mask], y[mask], marker=mk, ms=4.5, lw=1.7, color=col)
+        ax.set_xlim(.19, .61)
+        ax.set_ylim(0, ax.get_ylim()[1]*1.06)
+        ax.set_xlabel(r"Frequency $\omega$")
+        ax.set_xticks([.2,.3,.4,.5,.6])
+        if i == 0:
+            ax.set_ylabel(r"$10^3 I_w(\omega)/\omega^3$")
+    bottom_legend(fig, temp_handles())
+    save(fig, folder, "fig2_mixed_weights_comparison")
+
+
+def plot_acoustic(summary, folder):
+    fig, axes = plate(rows=2, height=6.7, hspace=.39, wspace=.22, top=.846, bottom=.145)
+    heading(fig, "The continuum residual changes sign",
+            r"$N=4000$   •   The upper panels show the broad fit range. The lower panels expand the mixed window, including rejected grid points.")
+    for i, (tp, color) in enumerate(zip(TEMPS, COLORS)):
+        s = summary["subtraction"]["N4000_Tp"+tp]
+        w = np.array(s["w_grid"])
+        d = np.array(s["I_ex_deb_cont"])
+        nl = np.array(s["I_ex_nl_cont"])
+        for row, ax in enumerate(axes[:,i]):
+            if row == 0:
+                mask = (w >= 1.1*s["wT1"]) & (w <= .85*s["max_om"])
+                ax.set_xlim(.19, 1.20)
+                ax.set_xticks([.2,.4,.6,.8,1.,1.2])
+                ax.set_title(rf"$T_p={tp}$", loc="left", color=color)
+                ax.axvspan(s["wT1"], .6, color="#E8F2F6", zorder=-1)
+                ax.set_ylim(-.64, 3.35)
+            else:
+                mask = (w >= s["wT1"]) & (w <= .60)
+                ax.set_xlim(.19, .61)
+                ax.set_ylim(-.59, .98)
+                ax.set_xticks([.2,.3,.4,.5,.6])
+                ax.set_xlabel(r"Frequency $\omega$")
+            selected = mask & (d > 1.e-6)
+            ax.axhline(0, color=DARK, lw=.9, alpha=.85)
+            ax.plot(w[mask], d[mask]*1.e3, color=color, lw=1.2, zorder=2)
+            ax.plot(w[mask], nl[mask]*1.e3, ls="--", color=DARK, lw=1.6, zorder=3)
+            for chosen, fill in ((selected, color), (mask & ~selected, "white")):
+                ax.scatter(w[chosen], d[chosen]*1.e3, color=fill, edgecolor=color, lw=1.25, s=26, zorder=4)
+            ax.text(.035,.92, f"{selected.sum()} / {mask.sum()} retained", transform=ax.transAxes,
+                    va="top", color=MUTED, fontsize=9.5)
+            if i == 0:
+                ax.set_ylabel(r"$10^3 (I_{\mathrm{tot}}-I_{\mathrm{ph}})$")
+    bottom_legend(fig, [
+        Line2D([],[], color=MUTED, marker="o", ms=6, label=r"Linear, $I_{\rm exc}>10^{-6}$"),
+        Line2D([],[], color=MUTED, marker="o", mfc="white", ms=6, label="Linear, excluded"),
+        Line2D([],[], color=DARK, ls="--", label="Dispersive continuum"),
+        Patch(facecolor="#E8F2F6", label="Mixed window")])
+    save(fig, folder, "fig3_dispersion_and_subtraction")
+
+
+def plot_controls(summary, folder):
+    fig, axes = plate(cols=2, height=4.4, wspace=.22, top=.77, bottom=.2)
+    heading(fig, "Two finite-size controls",
+            r"Left, fitted eigenvalue density at increasing lower cuts. Right, raw mode counts through $0.85\,\omega_{T1}$ in box-relaxation subsets.")
+    left, right = axes[0]
+    for tp, col, mk in zip(TEMPS, COLORS, MARKS):
+        swept = summary["bond_tail_sweep"]["N4000_Tp"+tp]
+        left.plot([r["lmin"]/swept[0]["lmin"] for r in swept], [r["alpha"] for r in swept],
+                  marker=mk, color=col, lw=1.7, ms=5, label=rf"$T_p={tp}$")
+    left.set_title(r"Bond tail at $N=4000$", loc="left")
+    left.set_ylabel(r"Density index $\hat\alpha$")
+    left.set_xlabel(r"Lower cut divided by original $c$")
+    left.set_xticks([1, 1.25, 1.5, 2, 2.5])
+    left.set_ylim(3.,4.65)
+    left.legend(ncol=3, loc="lower center", bbox_to_anchor=(.5,-.36), columnspacing=1.)
+    labels, fb, eh = [], [], []
+    for n in (1000,4000):
+        for tp in ("0.50","0.14"):
+            r = summary["eh_comparison"][f"N{n}_Tp{tp}"]
+            labels.append(f"N = {n}\n"+rf"$T_p={tp}$")
+            fb.append(r["beta_fb"]["n"])
+            eh.append(r["beta_eh"]["n"])
+    xx = np.arange(len(labels))
+    for side, y, col, lbl in ((-1,fb,"#42657D","Fixed box"),(1,eh,"#CC7D26","Relaxed box")):
+        bars = right.bar(xx+side*.18, y, width=.35, color=col, label=lbl)
+        right.bar_label(bars, padding=2.5, fontsize=9.5)
+    right.set_xticks(xx, labels)
+    right.set_ylim(0,91)
+    right.set_ylabel("Number of modes")
+    right.set_title("Sub-acoustic counts", loc="left")
+    right.legend(ncol=2, loc="lower center", bbox_to_anchor=(.5,-.36))
+    save(fig, folder, "fig4_bond_operator_and_eh")
+
+
+def plot_forest(summary, folder):
+    fig, axes = plate(height=4.3, wspace=.24, top=.77, bottom=.18)
+    heading(fig, "Mixed-band fits by preparation",
+            r"$N=4000$   •   Points are density exponents on $[\omega_{T1},0.60]$. Bars are marginal 95% configuration-bootstrap intervals.")
+    for j,(ax, k, label) in enumerate(zip(axes[0], ("w_CR_exc", "w_nonPW_band", "w_Aproj_d"), METHODS)):
+        ax.set_title(label, loc="left")
+        ax.axvline(2, color=MUTED, ls=(0,(3,3)), lw=1.4)
+        ax.set_xlim(1.43, 3.66)
+        ax.set_ylim(-.52,2.6)
+        ax.set_xticks([1.5,2,2.5,3,3.5])
+        ax.set_yticks([2,1,0], TEMPS)
+        if j==0:
+            ax.set_ylabel(r"Preparation $T_p$")
+        for i,(tp, col, mk) in enumerate(zip(TEMPS,COLORS,MARKS)):
+            f = summary["ensembles"]["N4000_Tp"+tp]["weighted_fits"][k]["mixed_band"]
+            beta, (lo,hi) = f["beta"], f["ci95"]
+            ax.errorbar(beta, 2-i, xerr=[[beta-lo],[hi-beta]], fmt=mk, ms=7, mew=1.6,
+                        linewidth=2., capsize=4.5, color=col)
+            ax.annotate(f"{beta:.2f}", (beta,2-i), textcoords="offset points", xytext=(0,9),
+                        color=col, fontsize=10.5, weight="bold", ha="center",
+                        bbox={"facecolor":"white", "edgecolor":"none", "pad":.35})
+    fig.text(.53,.025, r"Effective density exponent $\hat\beta_w$   •   Dashed guide at 2 for the quadratic excess comparison",
+             ha="center", va="bottom", color=MUTED, fontsize=10.5)
+    save(fig, folder, "fig5_prep_and_beta_summary")
+
+
+def plot_frequencies(summary, folder, data):
+    b = np.atleast_1d(np.genfromtxt(data/"bond_modes.csv", names=True, delimiter=","))
+    fig, axes = plate(height=4.9, wspace=.19, top=.78, bottom=.21)
+    count = len(np.unique(b["sample"]))
+    heading(fig, "Frequency content of the selected bond responses",
+            rf"Seeded check   •   $N=4000$, {count} minima per preparation. Each point is a normalized displacement response before orthogonalization.")
+    selected = []
+    for tp in TEMPS:
+        en = summary["ensembles"]["N4000_Tp"+tp]
+        cut = en["blam_fit"]["lmin"]
+        selected.append(b[(b["Tp"]==float(tp)) & (b["lam"] >= cut)])
+    xmax = 1.15*max(r["lam"].max() for r in selected)
+    ymax = 1.09*max(r["omega_R"].max() for r in selected)
+    for j, (ax, tp, z, col) in enumerate(zip(axes[0], TEMPS, selected, COLORS)):
+        en = summary["ensembles"]["N4000_Tp"+tp]
+        cut = en["blam_fit"]["lmin"]
+        ax.set_title(rf"$T_p={tp}$" + f"    c = {cut:.3f}    n = {len(z)}", loc="left", color=col)
+        ax.set_xscale("log")
+        ax.set_xlim(.29, xmax)
+        ax.set_ylim(0, ymax)
+        ax.axvspan(.29,cut,fc="#F5F6F7",zorder=-3)
+        ax.axhspan(en["wT1"], .6, color="#D8E8F1", zorder=-2)
+        ax.axvline(cut, color=MUTED, ls="--", lw=1.1)
+        ax.scatter(z["lam"], z["omega_R"], color=col, s=15, alpha=.55, lw=0)
+        cuts = [1.,1.25,1.5,2.,np.inf]
+        for a, b_hi in zip(cuts,cuts[1:]):
+            part = z[(z["lam"]>=a*cut)&(z["lam"]<b_hi*cut)]
+            if len(part):
+                x = np.median(part["lam"])
+                lo,mid,hi = np.quantile(part["omega_R"],[.25,.5,.75])
+                ax.errorbar(x, mid, yerr=[[mid-lo],[hi-mid]], fmt="D", mfc="white",
+                            ms=5, capsize=3, elinewidth=1.5, mew=1.35, color=DARK)
+        ticks = [.3,.5,1,2,4,8,16,32]
+        real_ticks(ax, [t for t in ticks if t < xmax*.99])
+        ax.set_xlabel(r"Bond eigenvalue $\lambda$")
+        if j==0:
+            ax.set_ylabel(r"Rayleigh frequency $\Omega$")
+    bottom_legend(fig, [Patch(facecolor="#D8E8F1",label=r"Mixed window $[\omega_{T1},0.60]$"),
+                        Line2D([],[],color=MUTED,ls="--",label="Lower cut c"),
+                        Line2D([],[],color=DARK,marker="D",mfc="white",linestyle="none",
+                               label=r"Median and interquartile range in $\lambda/c$ bins")])
+    save(fig, folder, "fig6_bond_frequencies")
+
+
+def plot_summary(summary, folder, data=None):
+    setup()
+    folder.mkdir(exist_ok=True, parents=True)
+    if summary.get("wsf_collapse",{}).get("0.50") and all(
+            str(n) in summary["wsf_collapse"]["0.50"]["curves"] for n in (500,1000,4000)):
+        plot_sub_acoustic(summary, folder)
+    if all("N4000_Tp"+t in summary.get("subtraction", {}) for t in TEMPS):
+        plot_weights(summary, folder)
+        plot_acoustic(summary, folder)
+        plot_forest(summary, folder)
+        if data is not None:
+            plot_frequencies(summary, folder, data)
+    if all(f"N{n}_Tp{t}" in summary.get("eh_comparison", {}) for n in (1000,4000) for t in TEMPS[:2]):
+        plot_controls(summary, folder)
 
 
 if __name__ == "__main__":
-    make_all(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--from-summary", action="store_true", help="Plot from distributed inputs")
+    parser.add_argument("--summary", type=Path, default=ROOT/"summary_results.json")
+    parser.add_argument("--data", type=Path, default=ROOT/"data")
+    parser.add_argument("--fig-dir", type=Path, default=ROOT/"figures")
+    parser.add_argument("args", nargs="*", help="Full rerun: NPZ_DIR DISP_DIR SUMMARY_JSON FIGURE_DIR")
+    opts = parser.parse_args()
+    if opts.from_summary and not opts.args:
+        plot_summary(json.loads(opts.summary.read_text()), opts.fig_dir, opts.data)
+    elif len(opts.args) == 4 and not opts.from_summary:
+        make_all(*opts.args)
+    else:
+        parser.error("choose --from-summary or provide four positional arguments")
+

@@ -27,7 +27,7 @@ def _worker(args):
 
 
 def run_ensemble(pattern, out_npz, n_modes=160, n_bond=30, do_phm_count=0,
-                 phm_stride=7.0, pw_nmax=6, workers=2, delete_bins_after=False):
+                 phm_stride=7.0, pw_nmax=6, workers=1, delete_bins_after=False):
     files = sorted(glob.glob(pattern))
     if not files:
         print(f"[WARN] No files matched {pattern}")
@@ -143,7 +143,7 @@ if __name__ == "__main__":
     ap.add_argument("--do-phm", type=int, default=0)
     ap.add_argument("--phm-stride", type=float, default=7.0)
     ap.add_argument("--pw-nmax", type=int, default=6)
-    ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--prune-bins", action="store_true")
     args = ap.parse_args()
     run_ensemble(args.pattern, args.out, args.n_modes, args.n_bond,

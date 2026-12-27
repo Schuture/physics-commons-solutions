@@ -254,7 +254,7 @@ def cage_relative_matrix(st):
     deg = np.zeros(N, dtype=np.float64)
     np.add.at(deg, bi, 1.0)
     np.add.at(deg, bj, 1.0)
-    invd = np.where(deg > 0, 1.0 / deg, 0.0)
+    invd = np.divide(1., deg, out=np.zeros_like(deg), where=deg > 0)
     idx = np.arange(N, dtype=np.int32)
     rows = np.concatenate([idx, bi, bj])
     cols = np.concatenate([idx, bj, bi])
@@ -265,7 +265,7 @@ def cage_relative_matrix(st):
 
 
 def plane_wave_basis(x, y, L, nmax):
-    """Real orthonormal 2D plane-wave basis for 0 < |n| <= nmax, both T and L polarizations."""
+    """Individually normalized (generally nonorthogonal) real 2D plane waves for 0 < |n| <= nmax, both T and L polarizations."""
     N = len(x)
     vecs = []
     kvals = []
@@ -303,7 +303,8 @@ def plane_wave_basis(x, y, L, nmax):
     return np.column_stack(vecs), np.array(kvals), np.array(pols, dtype=np.int32)
 
 
-def solve_low_modes_and_bond(st, H, S, n_modes=160, n_bond=40, dense_full=False):
+def solve_low_modes_and_bond(st, H, S, n_modes=160, n_bond=40, dense_full=False,
+                             shift=1e-8, bond_tol=1e-5):
     """Extract lowest n_modes harmonic modes (excluding 2 zero trans modes) and
     top n_bond eigenmodes of bond-space operator A = S M^+ S^T using ONE sparse LU!"""
     N, Nb = st["N"], st["Nb"]
@@ -330,7 +331,7 @@ def solve_low_modes_and_bond(st, H, S, n_modes=160, n_bond=40, dense_full=False)
         idx = np.argsort(blam)[::-1]
         blam, bvec = blam[idx], bvec[:, idx]
         # Map bond modes back to normalized particle displacement fields (U_A = H^-1 S^T b_m)
-        # AND raw bond-dipole force fields (D_A = S^T b_m, superior under resonant hybridization!)
+        # AND raw bond-dipole force fields (D_A = S^T b_m)
         disp_modes = []
         dip_modes = []
         for m in range(len(blam)):
@@ -353,7 +354,6 @@ def solve_low_modes_and_bond(st, H, S, n_modes=160, n_bond=40, dense_full=False)
         )
 
     # Sparse shift-invert LU (add tiny shift to make exact zero modes invertible)
-    shift = 1e-8
     H_s = (H + shift * sp.eye(2 * N, format="csr")).tocsc()
     lu = spla.splu(H_s, permc_spec="COLAMD")
     def lu_solve(rhs):
@@ -395,7 +395,7 @@ def solve_low_modes_and_bond(st, H, S, n_modes=160, n_bond=40, dense_full=False)
             return S @ u
         Aop = spla.LinearOperator((Nb, Nb), matvec=matvec_A, dtype=np.float64)
         v0b = rng.standard_normal(Nb)
-        blam, bvec = spla.eigsh(Aop, k=min(n_bond, Nb - 2), which="LA", v0=v0b, tol=1e-5, maxiter=1500)
+        blam, bvec = spla.eigsh(Aop, k=min(n_bond, Nb - 2), which="LA", v0=v0b, tol=bond_tol, maxiter=1500)
         idx = np.argsort(blam)[::-1]
         blam, bvec = blam[idx], bvec[:, idx]
         disp_modes = []
@@ -573,10 +573,18 @@ def csn_mle_upper(omegas, wmax):
 
 def analyze_single_config(path, n_modes=160, n_bond=30, do_phm=False, phm_stride=7.0,
                           dense_full=False, pw_nmax=6, cached_pw=None):
-    st = load_state(path)
+    return analyze_state(load_state(path), n_modes, n_bond, do_phm,
+                         phm_stride, dense_full, pw_nmax)
+
+
+def analyze_state(st, n_modes=160, n_bond=30, do_phm=False, phm_stride=7.0,
+                  dense_full=False, pw_nmax=6, *, shift=1e-8, bond_tol=1e-5,
+                  export_vectors=False):
+    """Like analyze_single_config. Optionally expose vectors before the QR step."""
     N, L = st["N"], st["L"]
     H, S, Xi = build_hessian_and_S(st)
-    spec = solve_low_modes_and_bond(st, H, S, n_modes=n_modes, n_bond=n_bond, dense_full=dense_full)
+    spec = solve_low_modes_and_bond(st, H, S, n_modes=n_modes, n_bond=n_bond,
+                                    dense_full=dense_full, shift=shift, bond_tol=bond_tol)
     mod = compute_moduli_and_eh(st, H, Xi, lu_solve=spec["lu_solve"])
     cT_sq, cT2_sq, cL_sq = compute_plane_wave_c_eff(st, mod)
     cT = float(np.sqrt(max(cT_sq, 0.0)))
@@ -603,7 +611,7 @@ def analyze_single_config(path, n_modes=160, n_bond=30, do_phm=False, phm_stride
     s_bond_num = np.sum(Se * Se, axis=0)
     s_bond = s_bond_num / np.maximum(omegas ** 2, 1e-20)
 
-    # 4. Exact long-wavelength plane-wave projector complement w_nonPW
+    # 4. Clipped complement of summed plane-wave overlaps (not a QR projector).
     pw_mat, pw_k, pw_pol = plane_wave_basis(st["x"], st["y"], L, pw_nmax)
     # Ov matrix: (n_pw, m_got)
     ov2 = (pw_mat.T @ evecs) ** 2
@@ -622,7 +630,7 @@ def analyze_single_config(path, n_modes=160, n_bond=30, do_phm=False, phm_stride
     w_nonPW_band = np.empty(m_got, dtype=np.float64)
     for a in range(m_got):
         wa = omegas[a]
-        # Keep plane waves with 0.4*wa <= w_pw_bare <= 1.8*wa (covers broadened acoustic shell!)
+        # Retain the original frequency-adaptive window.
         mask = (w_pw_bare >= 0.35 * wa) & (w_pw_bare <= 1.9 * wa)
         w_nonPW_band[a] = np.clip(1.0 - float(np.sum(ov2[mask, a])), 0.0, 1.0)
 
@@ -666,6 +674,7 @@ def analyze_single_config(path, n_modes=160, n_bond=30, do_phm=False, phm_stride
         pw_ov2_sum_per_pw=np.sum(ov2, axis=1),  # track mode distribution of each (k, pol)!
         pw_w_first=np.array([float(np.sum(ov2[j] * omegas) / max(np.sum(ov2[j]), 1e-12)) for j in range(len(pw_k))]),
         all_omegas=spec["all_omegas"],
+        vectors=(dict(H=H, S=S, spec=spec) if export_vectors else None),
     )
 
 
@@ -676,7 +685,7 @@ def run_selftest(bin_path):
     N, L = st["N"], st["L"]
     H, S, Xi = build_hessian_and_S(st)
     # 1. Check symmetry and row-sum zero (translational invariance)
-    sym_err = float(np.max(np.abs((H - H.T).data))) if H.nnz else 0.0
+    sym_err = float(np.max(np.abs((H - H.T).data), initial=0.0))
     ones_x = np.zeros(2 * N); ones_x[0::2] = 1.0
     ones_y = np.zeros(2 * N); ones_y[1::2] = 1.0
     trans_err = max(float(np.linalg.norm(H @ ones_x)), float(np.linalg.norm(H @ ones_y)))

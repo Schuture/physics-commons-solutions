@@ -89,40 +89,62 @@ def fit_dispersion(disp_data, k_fit_max=1.5):
     return results, fits
 
 
+def inverse_dispersion_2d(omega_arr, c, a):
+    """Monotone low-k branch of omega=c*k*(1-a*k**2), for either sign of a."""
+    w = np.asarray(omega_arr, dtype=np.float64)
+    if not np.isfinite(w).all() or np.any(w < 0) or not (c > 0):
+        raise ValueError("Require finite nonnegative frequencies and positive speed")
+    if a == 0:
+        return w / c
+    if a > 0:
+        turn = 1 / np.sqrt(3*a)
+        if np.any(w >= (2/3)*turn*c):
+            raise ValueError("Frequency at or above acoustic turning point")
+        hi = np.full_like(w, turn)
+    else:
+        hi = w / c
+    lo = np.zeros_like(w)
+    for _ in range(65):
+        mid = (lo + hi) / 2
+        less = c*mid*(1 - a*mid**2) < w
+        lo = np.where(less, mid, lo)
+        hi = np.where(less, hi, mid)
+    return np.where(w == 0, 0., (lo + hi)/2)
+
+
 def n_ph_nonlinear_2d(omega_arr, cT, aT, cL, aL, rho=1.0):
-    """Per-mode-normalized 2D phononic DOS D_ph(omega) = (1/(2N)) * sum_pol (V/(2*pi)) * k(w) * |dk/dw|
-    = (1/(4*pi*rho)) * sum_pol k(w) / |dw/dk|.
-    Note: for linear dispersion w = c*k, D_D(omega) = (omega/(4*pi*rho)) * (1/cT^2 + 1/cL^2).
-    Check normalization: integral_0^{wD} D_D(w) dw = 1 -> wD^2 = 8*pi*rho / (1/cT^2 + 1/cL^2) -> EXACT 2D Debye freq!"""
+    """Continuum density per degree of freedom, on the low-k branches."""
     out = np.zeros_like(omega_arr, dtype=np.float64)
     for c, a in ((cT, aT), (cL, aL)):
-        if c <= 0:
-            continue
-        # Solve c * k * (1 - a * k^2) = w for smallest positive k (below zone-edge turning point k_max = 1/sqrt(3*a))
-        k_turn = 1.0 / np.sqrt(3.0 * a) if a > 0 else np.inf
-        w_turn = c * k_turn * (1.0 - a * k_turn * k_turn) if a > 0 else np.inf
-        for idx, w in enumerate(omega_arr):
-            if w <= 0 or w >= w_turn:
-                continue
-            if a <= 0:
-                k = w / c
-                dwdk = c
-            else:
-                # Newton iteration from linear guess
-                k = min(w / c, 0.99 * k_turn)
-                for _ in range(30):
-                    f = c * (k - a * k ** 3) - w
-                    fp = c * (1.0 - 3.0 * a * k * k)
-                    if fp <= 1e-12:
-                        break
-                    dk = f / fp
-                    k -= dk
-                    if abs(dk) < 1e-13:
-                        break
-                dwdk = c * (1.0 - 3.0 * a * k * k)
-            if dwdk > 1e-8 and k > 0:
-                out[idx] += k / (4.0 * np.pi * rho * dwdk)
+        k = inverse_dispersion_2d(omega_arr, c, a)
+        out += k / (4*np.pi*rho*c*(1 - 3*a*k**2))
     return out
+
+
+def continuum_cdf_2d(omega_arr, cT, aT, cL, aL, rho=1.0):
+    """Count k-space disks directly. No finite-grid integration error."""
+    kT = inverse_dispersion_2d(omega_arr, cT, aT)
+    kL = inverse_dispersion_2d(omega_arr, cL, aL)
+    return (kT**2 + kL**2) / (8*np.pi*rho)
+
+
+def fit_excess(w_grid, residual, w_lo, w_hi, floor=1.e-6):
+    """Posted estimator. Log slope minus one using at least five selected points.
+
+    Records the selection because sign changes and the residual floor matter.
+    This is a descriptive estimator. Points of a cumulative are correlated.
+    """
+    w = np.asarray(w_grid)
+    r = np.asarray(residual)
+    in_band = (w >= w_lo) & (w <= w_hi)
+    selected = in_band & (r > floor)
+    n = int(selected.sum())
+    beta = None
+    if n >= 5:
+        beta = float(np.polyfit(np.log(w[selected]), np.log(r[selected]), 1)[0] - 1)
+    return dict(n_window=int(in_band.sum()), n_kept=n, n_nonpositive=int((in_band & (r <= 0)).sum()),
+                first=float(w[selected].min()) if n else None, last=float(w[selected].max()) if n else None,
+                kept_indices=np.flatnonzero(selected).tolist(), beta=beta)
 
 
 def discrete_phonon_cdf_2d(omega_arr, L, N, cT, aT, cL, aL, nmax=40):

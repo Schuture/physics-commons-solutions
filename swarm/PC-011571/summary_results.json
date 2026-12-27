@@ -31,14 +31,14 @@
         "0.60wT1": {
           "wsum": 6.0,
           "n": 6,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.75wT1": {
           "wsum": 17.0,
@@ -124,108 +124,108 @@
           "upper": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.05": {
           "upper": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.10": {
           "upper": {
             "wsum": 7.0,
             "n": 7,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 2.0,
             "n": 2,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 5.0,
             "n": 5,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.20": {
@@ -245,12 +245,12 @@
           "mixed_band": {
             "wsum": 8.0,
             "n": 8,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 16.0,
@@ -467,9 +467,9 @@
         "n": 1810,
         "lmin": 0.2823107497586977,
         "alpha": 3.228805600475649,
-        "beta": 3.4576112009512983,
-        "se_beta": 0.10477626154233652,
-        "dlogL_4_vs_35": -12.32100532211939
+        "se_alpha_iid": 0.05238813077116826,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       "pw_disp": {
         "T": [
@@ -564,14 +564,14 @@
         "0.60wT1": {
           "wsum": 5.0,
           "n": 5,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.75wT1": {
           "wsum": 27.0,
@@ -657,108 +657,108 @@
           "upper": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.05": {
           "upper": {
             "wsum": 4.0,
             "n": 4,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 1.0,
             "n": 1,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 3.0,
             "n": 3,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.10": {
           "upper": {
             "wsum": 7.0,
             "n": 7,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 1.0,
             "n": 1,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 6.0,
             "n": 6,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.20": {
@@ -1001,9 +1001,9 @@
         "n": 1793,
         "lmin": 0.29634657928974334,
         "alpha": 3.022367100685312,
-        "beta": 3.0447342013706242,
-        "se_beta": 0.09552121602238142,
-        "dlogL_4_vs_35": -32.73480389484189
+        "se_alpha_iid": 0.04776060801119071,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       "pw_disp": {
         "T": [
@@ -1093,14 +1093,14 @@
         "0.60wT1": {
           "wsum": 3.0,
           "n": 3,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.75wT1": {
           "wsum": 8.0,
@@ -1176,54 +1176,54 @@
           "upper": {
             "wsum": 1.0,
             "n": 1,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": null,
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.05": {
           "upper": {
             "wsum": 3.0,
             "n": 3,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": null,
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.10": {
@@ -1244,14 +1244,14 @@
           "sub_wT1": {
             "wsum": 1.0,
             "n": 1,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.20": {
@@ -1272,14 +1272,14 @@
           "sub_wT1": {
             "wsum": 7.0,
             "n": 7,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_CR_exc": {
@@ -1445,14 +1445,14 @@
           "sub_wT1": {
             "wsum": 2.136906147003174,
             "n": 3,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         }
       },
@@ -1460,35 +1460,35 @@
         "0.45": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.60": {
           "wsum": 2.0,
           "n": 2,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.80": {
           "wsum": 12.0,
           "n": 12,
           "beta": 4.750141889761226,
-          "se_boot": NaN,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
           "dlogL_4_vs_35": 0.22087367575961814,
           "dAIC_4_vs_35": -0.4417473515192363,
@@ -1499,9 +1499,9 @@
         "n": 2341,
         "lmin": 0.23522480612090604,
         "alpha": 4.059067722150828,
-        "beta": 5.118135444301656,
-        "se_beta": 0.12644986801927954,
-        "dlogL_4_vs_35": 55.33250960740543
+        "se_alpha_iid": 0.06322493400963977,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       "pw_disp": {
         "T": [
@@ -1705,36 +1705,36 @@
           "upper": {
             "wsum": 2.0,
             "n": 2,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 1.0,
             "n": 1,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.05": {
@@ -1742,10 +1742,10 @@
             "wsum": 8.0,
             "n": 8,
             "beta": 0.7969585559646541,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -1.3830993214467089,
             "dAIC_4_vs_35": 2.7661986428934178,
@@ -1754,24 +1754,24 @@
           "mixed_band": {
             "wsum": 3.0,
             "n": 3,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 3.0,
             "n": 3,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.10": {
@@ -1791,12 +1791,12 @@
           "mixed_band": {
             "wsum": 13.0,
             "n": 13,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 13.0,
@@ -2090,23 +2090,23 @@
         "0.45": {
           "wsum": 6.0,
           "n": 6,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.60": {
           "wsum": 25.0,
           "n": 25,
           "beta": 3.114953846672278,
-          "se_boot": NaN,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
           "dlogL_4_vs_35": -0.4036882507211317,
           "dAIC_4_vs_35": 0.8073765014422634,
@@ -2116,10 +2116,10 @@
           "wsum": 64.0,
           "n": 64,
           "beta": 2.3654875015451573,
-          "se_boot": NaN,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
           "dlogL_4_vs_35": -2.765207740379438,
           "dAIC_4_vs_35": 5.530415480758876,
@@ -2130,9 +2130,9 @@
         "n": 3661,
         "lmin": 0.28414532850889834,
         "alpha": 3.1306920644654745,
-        "beta": 3.261384128930949,
-        "se_beta": 0.07042888609270422,
-        "dlogL_4_vs_35": -43.83041981205588
+        "se_alpha_iid": 0.03521444304635211,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       "pw_disp": {
         "T": [
@@ -2321,72 +2321,72 @@
           "upper": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.05": {
           "upper": {
             "wsum": 4.0,
             "n": 4,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 4.0,
             "n": 4,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.10": {
@@ -2406,12 +2406,12 @@
           "mixed_band": {
             "wsum": 11.0,
             "n": 11,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 12.0,
@@ -2706,10 +2706,10 @@
           "wsum": 8.0,
           "n": 8,
           "beta": 3.307505303856412,
-          "se_boot": NaN,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
           "dlogL_4_vs_35": -0.08572761583469912,
           "dAIC_4_vs_35": 0.17145523166939824,
@@ -2719,10 +2719,10 @@
           "wsum": 35.0,
           "n": 35,
           "beta": 3.7701078038532154,
-          "se_boot": NaN,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
           "dlogL_4_vs_35": 0.018937858896158843,
           "dAIC_4_vs_35": -0.03787571779231769,
@@ -2732,10 +2732,10 @@
           "wsum": 91.0,
           "n": 91,
           "beta": 2.7879222058487882,
-          "se_boot": NaN,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
           "dlogL_4_vs_35": -2.4240553910389053,
           "dAIC_4_vs_35": 4.848110782077811,
@@ -2746,9 +2746,9 @@
         "n": 3377,
         "lmin": 0.31015206150996005,
         "alpha": 2.990846182874936,
-        "beta": 2.981692365749872,
-        "se_beta": 0.06851760470432663,
-        "dlogL_4_vs_35": -68.26344952219051
+        "se_alpha_iid": 0.03425880235216332,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       "pw_disp": {
         "T": [
@@ -2812,7 +2812,7 @@
       "L": 126.49110640673517,
       "n_cfg": 1,
       "e_IS_mean": 0.2139563210221921,
-      "e_IS_se": NaN,
+      "e_IS_se": null,
       "p_mean": 2.553410808799188,
       "z_mean": 5.654875,
       "psi6_mean": 0.008534819732951213,
@@ -2838,50 +2838,50 @@
         "0.60wT1": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.75wT1": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.85wT1": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.95wT1": {
           "wsum": 1.0,
           "n": 1,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         }
       },
       "weighted_fits": {
@@ -2890,10 +2890,10 @@
             "wsum": 140.0,
             "n": 140,
             "beta": 1.2368180355164595,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -16.543982201838816,
             "dAIC_4_vs_35": 33.08796440367763,
@@ -2903,132 +2903,132 @@
             "wsum": 138.0,
             "n": 138,
             "beta": 1.1307348626728446,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -14.961579069156528
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.02": {
           "upper": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.05": {
           "upper": {
             "wsum": 1.0,
             "n": 1,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 1.0,
             "n": 1,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.10": {
           "upper": {
             "wsum": 3.0,
             "n": 3,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 3.0,
             "n": 3,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.20": {
@@ -3036,10 +3036,10 @@
             "wsum": 10.0,
             "n": 10,
             "beta": 1.5939082326043503,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -0.8739880933108743,
             "dAIC_4_vs_35": 1.7479761866217487,
@@ -3048,24 +3048,24 @@
           "mixed_band": {
             "wsum": 10.0,
             "n": 10,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_CR_exc": {
@@ -3073,10 +3073,10 @@
             "wsum": 8.408613807570287,
             "n": 140,
             "beta": 2.512883983502639,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -0.31088897953903327,
             "dAIC_4_vs_35": 0.6217779590780665,
@@ -3086,24 +3086,24 @@
             "wsum": 8.385200822574253,
             "n": 138,
             "beta": 2.52304496342009,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -0.2934744461938976
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_nonPW_band": {
@@ -3111,10 +3111,10 @@
             "wsum": 37.56736755371094,
             "n": 140,
             "beta": 2.8537053986189944,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -0.9160705665747528,
             "dAIC_4_vs_35": 1.8321411331495057,
@@ -3124,60 +3124,60 @@
             "wsum": 37.45270919799805,
             "n": 138,
             "beta": 2.8992326545881397,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -0.8302260463827906
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_s_bond": {
           "upper": {
             "wsum": 1.8046410083770752,
             "n": 5,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 1.2296404838562012,
             "n": 4,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_Aproj": {
@@ -3185,10 +3185,10 @@
             "wsum": 24.733566284179688,
             "n": 140,
             "beta": 0.37096586143253907,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -6.41454819070189,
             "dAIC_4_vs_35": 12.82909638140378,
@@ -3198,24 +3198,24 @@
             "wsum": 23.291412353515625,
             "n": 138,
             "beta": -0.11704202422744414,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -5.254625316132916
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_Aproj_d": {
@@ -3223,10 +3223,10 @@
             "wsum": 2.4758589267730713,
             "n": 140,
             "beta": 1.7306533149165806,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -0.1924877527835651,
             "dAIC_4_vs_35": 0.3849755055671302,
@@ -3236,24 +3236,24 @@
             "wsum": 2.4634833335876465,
             "n": 138,
             "beta": 1.6673944431346426,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -0.1828568682221139
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         }
       },
@@ -3262,9 +3262,9 @@
         "n": 28,
         "lmin": 0.9550179117461501,
         "alpha": 3.859146467597889,
-        "beta": 4.718292935195778,
-        "se_beta": 1.0806557878818295,
-        "dlogL_4_vs_35": 0.5018113303903853
+        "se_alpha_iid": 0.5403278939409147,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       "pw_disp": {
         "T": [
@@ -3358,7 +3358,7 @@
       "L": 178.88543819998318,
       "n_cfg": 1,
       "e_IS_mean": 0.21167243260508506,
-      "e_IS_se": NaN,
+      "e_IS_se": null,
       "p_mean": 2.5362377831628082,
       "z_mean": 5.6560625,
       "psi6_mean": 0.006472046050246725,
@@ -3384,50 +3384,50 @@
         "0.60wT1": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.75wT1": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.85wT1": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.95wT1": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         }
       },
       "weighted_fits": {
@@ -3436,10 +3436,10 @@
             "wsum": 177.0,
             "n": 177,
             "beta": 1.211590641903106,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -21.36763586086255,
             "dAIC_4_vs_35": 42.7352717217251,
@@ -3449,96 +3449,96 @@
             "wsum": 174.0,
             "n": 174,
             "beta": 1.1687846796595824,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -18.897961627252016
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.02": {
           "upper": {
             "wsum": 1.0,
             "n": 1,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 1.0,
             "n": 1,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.05": {
           "upper": {
             "wsum": 3.0,
             "n": 3,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 3.0,
             "n": 3,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.10": {
@@ -3546,10 +3546,10 @@
             "wsum": 9.0,
             "n": 9,
             "beta": 2.4915391653521257,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -0.34058523807826546,
             "dAIC_4_vs_35": 0.6811704761565309,
@@ -3558,24 +3558,24 @@
           "mixed_band": {
             "wsum": 9.0,
             "n": 9,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.20": {
@@ -3583,10 +3583,10 @@
             "wsum": 26.0,
             "n": 26,
             "beta": 2.6986170733818287,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -0.7754538221218112,
             "dAIC_4_vs_35": 1.5509076442436225,
@@ -3596,24 +3596,24 @@
             "wsum": 26.0,
             "n": 26,
             "beta": 2.6714032200313786,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -0.7790758142305947
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_CR_exc": {
@@ -3621,10 +3621,10 @@
             "wsum": 8.463679293226324,
             "n": 177,
             "beta": 2.6905198293419357,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -0.2549408594215148,
             "dAIC_4_vs_35": 0.5098817188430296,
@@ -3634,24 +3634,24 @@
             "wsum": 8.459448996781937,
             "n": 174,
             "beta": 2.6743677375091472,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -0.25259997475571794
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_nonPW_band": {
@@ -3659,10 +3659,10 @@
             "wsum": 56.10300064086914,
             "n": 177,
             "beta": 3.738124228616991,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -0.009339851125176324,
             "dAIC_4_vs_35": 0.018679702250352648,
@@ -3672,60 +3672,60 @@
             "wsum": 56.0783805847168,
             "n": 174,
             "beta": 3.748497988530662,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": 0.0033383795533268312
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_s_bond": {
           "upper": {
             "wsum": 0.6451146602630615,
             "n": 5,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 0.6451146602630615,
             "n": 5,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_Aproj": {
@@ -3733,10 +3733,10 @@
             "wsum": 25.59382438659668,
             "n": 177,
             "beta": 0.34956831452201453,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -6.785647785490742,
             "dAIC_4_vs_35": 13.571295570981484,
@@ -3746,24 +3746,24 @@
             "wsum": 23.762535095214844,
             "n": 174,
             "beta": 0.015653380003405104,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -5.265523459264642
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_Aproj_d": {
@@ -3771,10 +3771,10 @@
             "wsum": 2.502974033355713,
             "n": 177,
             "beta": 2.0838618932036663,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -0.14210347895395392,
             "dAIC_4_vs_35": 0.28420695790790784,
@@ -3784,24 +3784,24 @@
             "wsum": 2.5017294883728027,
             "n": 174,
             "beta": 2.029022176948729,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -0.1414149884049536
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         }
       },
@@ -3810,9 +3810,9 @@
         "n": 28,
         "lmin": 1.1832870714329047,
         "alpha": 3.6843588500825732,
-        "beta": 4.3687177001651465,
-        "se_beta": 1.014592278139115,
-        "dlogL_4_vs_35": 0.3423953970690299
+        "se_alpha_iid": 0.5072961390695575,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       "pw_disp": {
         "T": [
@@ -3932,38 +3932,38 @@
         "0.60wT1": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.75wT1": {
           "wsum": 1.0,
           "n": 1,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.85wT1": {
           "wsum": 3.0,
           "n": 3,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.95wT1": {
           "wsum": 12.0,
@@ -4008,86 +4008,86 @@
           "sub_wT1": {
             "wsum": 3.0,
             "n": 3,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.02": {
           "upper": {
             "wsum": 2.0,
             "n": 2,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 2.0,
             "n": 2,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.05": {
           "upper": {
             "wsum": 2.0,
             "n": 2,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 2.0,
             "n": 2,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.10": {
@@ -4095,10 +4095,10 @@
             "wsum": 8.0,
             "n": 8,
             "beta": 1.1585446193589393,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -1.0102163221990477,
             "dAIC_4_vs_35": 2.0204326443980953,
@@ -4107,24 +4107,24 @@
           "mixed_band": {
             "wsum": 8.0,
             "n": 8,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.20": {
@@ -4155,14 +4155,14 @@
           "sub_wT1": {
             "wsum": 2.0,
             "n": 2,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_CR_exc": {
@@ -4193,14 +4193,14 @@
           "sub_wT1": {
             "wsum": 0.16842158243076896,
             "n": 3,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_nonPW_band": {
@@ -4231,14 +4231,14 @@
           "sub_wT1": {
             "wsum": 0.9572888612747192,
             "n": 3,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_s_bond": {
@@ -4269,14 +4269,14 @@
           "sub_wT1": {
             "wsum": 2.071207284927368,
             "n": 3,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_Aproj": {
@@ -4307,14 +4307,14 @@
           "sub_wT1": {
             "wsum": 2.793139696121216,
             "n": 3,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_Aproj_d": {
@@ -4345,14 +4345,14 @@
           "sub_wT1": {
             "wsum": 0.11698959767818451,
             "n": 3,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         }
       },
@@ -4361,9 +4361,9 @@
         "n": 269,
         "lmin": 0.5533791512923268,
         "alpha": 3.363509052768072,
-        "beta": 3.7270181055361444,
-        "se_beta": 0.28821138056767137,
-        "dlogL_4_vs_35": -0.11147693325949604
+        "se_alpha_iid": 0.14410569028383569,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       "pw_disp": {
         "T": [
@@ -4483,26 +4483,26 @@
         "0.60wT1": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.75wT1": {
           "wsum": 3.0,
           "n": 3,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.85wT1": {
           "wsum": 13.0,
@@ -4575,36 +4575,36 @@
           "upper": {
             "wsum": 4.0,
             "n": 4,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 4.0,
             "n": 4,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.05": {
@@ -4624,24 +4624,24 @@
           "mixed_band": {
             "wsum": 8.0,
             "n": 8,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.10": {
@@ -4672,14 +4672,14 @@
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.20": {
@@ -4710,14 +4710,14 @@
           "sub_wT1": {
             "wsum": 2.0,
             "n": 2,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_CR_exc": {
@@ -4921,9 +4921,9 @@
         "n": 714,
         "lmin": 0.6056681311564134,
         "alpha": 3.260723145195022,
-        "beta": 3.5214462903900436,
-        "se_beta": 0.16921087467322457,
-        "dlogL_4_vs_35": -3.729628368279805
+        "se_alpha_iid": 0.08460543733661229,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       "pw_disp": {
         "T": [
@@ -5038,38 +5038,38 @@
         "0.60wT1": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.75wT1": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.85wT1": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.95wT1": {
           "wsum": 19.0,
@@ -5114,86 +5114,86 @@
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.02": {
           "upper": {
             "wsum": 4.0,
             "n": 4,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 4.0,
             "n": 4,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.05": {
           "upper": {
             "wsum": 5.0,
             "n": 5,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 5.0,
             "n": 5,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.10": {
@@ -5213,24 +5213,24 @@
           "mixed_band": {
             "wsum": 12.0,
             "n": 12,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.20": {
@@ -5261,14 +5261,14 @@
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_CR_exc": {
@@ -5299,14 +5299,14 @@
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_nonPW_band": {
@@ -5337,14 +5337,14 @@
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_s_bond": {
@@ -5375,14 +5375,14 @@
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_Aproj": {
@@ -5413,14 +5413,14 @@
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_Aproj_d": {
@@ -5451,14 +5451,14 @@
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_PHM_proj": {
@@ -5489,14 +5489,14 @@
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         }
       },
@@ -5504,47 +5504,47 @@
         "0.45": {
           "wsum": 1.0,
           "n": 1,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.60": {
           "wsum": 2.0,
           "n": 2,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.80": {
           "wsum": 4.0,
           "n": 4,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         }
       },
       "blam_fit": {
         "n": 835,
         "lmin": 0.36566952407044456,
         "alpha": 4.248870812536653,
-        "beta": 5.497741625073306,
-        "se_beta": 0.22486362127988188,
-        "dlogL_4_vs_35": 23.72293710116776
+        "se_alpha_iid": 0.11243181063994094,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       "pw_disp": {
         "T": [
@@ -5664,26 +5664,26 @@
         "0.60wT1": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.75wT1": {
           "wsum": 1.0,
           "n": 1,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.85wT1": {
           "wsum": 15.0,
@@ -5756,36 +5756,36 @@
           "upper": {
             "wsum": 7.0,
             "n": 7,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 7.0,
             "n": 7,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.05": {
@@ -5816,14 +5816,14 @@
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.10": {
@@ -5854,14 +5854,14 @@
           "sub_wT1": {
             "wsum": 2.0,
             "n": 2,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.20": {
@@ -5892,14 +5892,14 @@
           "sub_wT1": {
             "wsum": 6.0,
             "n": 6,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_CR_exc": {
@@ -6125,14 +6125,14 @@
           "sub_wT1": {
             "wsum": 0.775885820388794,
             "n": 1,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         }
       },
@@ -6141,10 +6141,10 @@
           "wsum": 15.0,
           "n": 15,
           "beta": 2.417421261900959,
-          "se_boot": NaN,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
           "dlogL_4_vs_35": -0.6142295150419415,
           "dAIC_4_vs_35": 1.228459030083883,
@@ -6154,10 +6154,10 @@
           "wsum": 39.0,
           "n": 39,
           "beta": 2.1814904759368505,
-          "se_boot": NaN,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
           "dlogL_4_vs_35": -2.020142584587134,
           "dAIC_4_vs_35": 4.040285169174268,
@@ -6167,10 +6167,10 @@
           "wsum": 76.0,
           "n": 76,
           "beta": 1.6813226650338398,
-          "se_boot": NaN,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
           "dlogL_4_vs_35": -6.164710901619429,
           "dAIC_4_vs_35": 12.329421803238859,
@@ -6181,9 +6181,9 @@
         "n": 1330,
         "lmin": 0.5644551731650388,
         "alpha": 3.3260200599690584,
-        "beta": 3.6520401199381167,
-        "se_beta": 0.12756091653285553,
-        "dlogL_4_vs_35": -2.8185504892846893
+        "se_alpha_iid": 0.06378045826642777,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       "pw_disp": {
         "T": [
@@ -6303,14 +6303,14 @@
         "0.60wT1": {
           "wsum": 4.0,
           "n": 4,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.75wT1": {
           "wsum": 13.0,
@@ -6396,36 +6396,36 @@
           "upper": {
             "wsum": 5.0,
             "n": 5,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 4.0,
             "n": 4,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 1.0,
             "n": 1,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.05": {
@@ -6456,14 +6456,14 @@
           "sub_wT1": {
             "wsum": 2.0,
             "n": 2,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.10": {
@@ -6494,14 +6494,14 @@
           "sub_wT1": {
             "wsum": 4.0,
             "n": 4,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.20": {
@@ -6766,14 +6766,14 @@
           "sub_wT1": {
             "wsum": 2.765799045562744,
             "n": 4,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         }
       },
@@ -6782,10 +6782,10 @@
           "wsum": 24.0,
           "n": 24,
           "beta": 3.749826307486545,
-          "se_boot": NaN,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
           "dlogL_4_vs_35": 0.002244203538261047,
           "dAIC_4_vs_35": -0.004488407076522094,
@@ -6795,10 +6795,10 @@
           "wsum": 53.0,
           "n": 53,
           "beta": 2.1889182440504107,
-          "se_boot": NaN,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
           "dlogL_4_vs_35": -2.725920702193193,
           "dAIC_4_vs_35": 5.451841404386386,
@@ -6808,10 +6808,10 @@
           "wsum": 104.0,
           "n": 104,
           "beta": 1.6571420473536316,
-          "se_boot": NaN,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
           "dlogL_4_vs_35": -8.612404808814603,
           "dAIC_4_vs_35": 17.224809617629205,
@@ -6822,9 +6822,9 @@
         "n": 1746,
         "lmin": 0.6245448830848899,
         "alpha": 3.2027080030982304,
-        "beta": 3.405416006196461,
-        "se_beta": 0.10543014545846403,
-        "dlogL_4_vs_35": -14.205706985492043
+        "se_alpha_iid": 0.05271507272923202,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       "pw_disp": {
         "T": [
@@ -6939,14 +6939,14 @@
         "0.60wT1": {
           "wsum": 6.0,
           "n": 6,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.75wT1": {
           "wsum": 14.0,
@@ -7022,108 +7022,108 @@
           "upper": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": null,
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.05": {
           "upper": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": null,
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.10": {
           "upper": {
             "wsum": 2.0,
             "n": 2,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": null,
           "sub_wT1": {
             "wsum": 2.0,
             "n": 2,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.20": {
           "upper": {
             "wsum": 7.0,
             "n": 7,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": null,
           "sub_wT1": {
             "wsum": 6.0,
             "n": 6,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_CR_exc": {
@@ -7277,9 +7277,9 @@
         "n": 2467,
         "lmin": 0.17670988633676624,
         "alpha": 3.7825550462964,
-        "beta": 4.5651100925928,
-        "se_beta": 0.11204414980237236,
-        "dlogL_4_vs_35": 38.275587436321075
+        "se_alpha_iid": 0.05602207490118618,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       "pw_disp": {
         "T": [
@@ -7448,54 +7448,54 @@
           "upper": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": null,
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.05": {
           "upper": {
             "wsum": 6.0,
             "n": 6,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": null,
           "sub_wT1": {
             "wsum": 6.0,
             "n": 6,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.10": {
@@ -7707,9 +7707,9 @@
         "n": 3497,
         "lmin": 0.2040521165074196,
         "alpha": 3.008788787385778,
-        "beta": 3.017577574771556,
-        "se_beta": 0.06793857839593197,
-        "dlogL_4_vs_35": -66.76678165792327
+        "se_alpha_iid": 0.033969289197965984,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       "pw_disp": {
         "T": [
@@ -7878,81 +7878,81 @@
           "upper": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": null,
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.05": {
           "upper": {
             "wsum": 2.0,
             "n": 2,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": null,
           "sub_wT1": {
             "wsum": 1.0,
             "n": 1,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.10": {
           "upper": {
             "wsum": 7.0,
             "n": 7,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": null,
           "sub_wT1": {
             "wsum": 6.0,
             "n": 6,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.20": {
@@ -8135,9 +8135,9 @@
         "n": 3667,
         "lmin": 0.2020937347703139,
         "alpha": 2.8634796277759063,
-        "beta": 2.7269592555518125,
-        "se_beta": 0.061545908939235096,
-        "dlogL_4_vs_35": -105.59899779649095
+        "se_alpha_iid": 0.030772954469617548,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       "pw_disp": {
         "T": [
@@ -8191,7 +8191,7 @@
       "L": 252.98221281347034,
       "n_cfg": 1,
       "e_IS_mean": 0.2115227323395017,
-      "e_IS_se": NaN,
+      "e_IS_se": null,
       "p_mean": 2.534298571504662,
       "z_mean": 5.66021875,
       "psi6_mean": 0.0026619737579463235,
@@ -8217,50 +8217,50 @@
         "0.60wT1": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.75wT1": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.85wT1": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.95wT1": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         }
       },
       "weighted_fits": {
@@ -8269,10 +8269,10 @@
             "wsum": 175.0,
             "n": 175,
             "beta": 1.2119625108256011,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -21.11954221149972,
             "dAIC_4_vs_35": 42.23908442299944,
@@ -8282,132 +8282,132 @@
             "wsum": 173.0,
             "n": 173,
             "beta": 1.125356711711734,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -19.45965704128139
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.02": {
           "upper": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.05": {
           "upper": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.10": {
           "upper": {
             "wsum": 2.0,
             "n": 2,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 2.0,
             "n": 2,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "PR<0.20": {
@@ -8415,10 +8415,10 @@
             "wsum": 13.0,
             "n": 13,
             "beta": 1.8532800784035444,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -0.9083931979617681,
             "dAIC_4_vs_35": 1.8167863959235362,
@@ -8427,24 +8427,24 @@
           "mixed_band": {
             "wsum": 13.0,
             "n": 13,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_CR_exc": {
@@ -8452,10 +8452,10 @@
             "wsum": 4.1297937414159085,
             "n": 175,
             "beta": 3.1563808875541035,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -0.06168444889490399,
             "dAIC_4_vs_35": 0.12336889778980797,
@@ -8465,24 +8465,24 @@
             "wsum": 4.128499531538267,
             "n": 173,
             "beta": 3.1522300780491292,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -0.061122899910277084
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_nonPW_band": {
@@ -8490,10 +8490,10 @@
             "wsum": 49.618534088134766,
             "n": 175,
             "beta": 5.7855453306043945,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": 1.5716407916787034,
             "dAIC_4_vs_35": -3.143281583357407,
@@ -8503,60 +8503,60 @@
             "wsum": 49.60942077636719,
             "n": 173,
             "beta": 5.800098528295205,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": 1.5729727805952507
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_s_bond": {
           "upper": {
             "wsum": 0.060289669781923294,
             "n": 1,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           },
           "mixed_band": {
             "wsum": 0.060289669781923294,
             "n": 1,
-            "beta": NaN,
+            "beta": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN
+            "dlogL_4_vs_35": null
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_Aproj": {
@@ -8564,10 +8564,10 @@
             "wsum": 19.704099655151367,
             "n": 175,
             "beta": 0.40150576884560185,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -4.953583648455201,
             "dAIC_4_vs_35": 9.907167296910401,
@@ -8577,24 +8577,24 @@
             "wsum": 18.670743942260742,
             "n": 173,
             "beta": 0.055939824918481484,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -4.086694361021259
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         },
         "w_Aproj_d": {
@@ -8602,10 +8602,10 @@
             "wsum": 1.1237012147903442,
             "n": 175,
             "beta": 2.6866252590864925,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -0.03400867955456843,
             "dAIC_4_vs_35": 0.06801735910913687,
@@ -8615,24 +8615,24 @@
             "wsum": 1.1234865188598633,
             "n": 173,
             "beta": 2.665161850936408,
-            "se_boot": NaN,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
             "dlogL_4_vs_35": -0.03397136660547595
           },
           "sub_wT1": {
             "wsum": 0.0,
             "n": 0,
-            "beta": NaN,
-            "se_boot": NaN,
+            "beta": null,
+            "se_boot": null,
             "ci95": [
-              NaN,
-              NaN
+              null,
+              null
             ],
-            "dlogL_4_vs_35": NaN,
-            "ks": NaN
+            "dlogL_4_vs_35": null,
+            "ks": null
           }
         }
       },
@@ -8641,9 +8641,9 @@
         "n": 27,
         "lmin": 1.4363848490181796,
         "alpha": 4.041672710029355,
-        "beta": 5.083345420058709,
-        "se_beta": 1.1707403719481242,
-        "dlogL_4_vs_35": 0.625560249754642
+        "se_alpha_iid": 0.5853701859740621,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       "pw_disp": {
         "T": [
@@ -9167,10 +9167,10 @@
     },
     "0.08": {
       "Tp": "0.08",
-      "spread_unscaled": 0.1413305582914042,
-      "spread_wsf_half": 0.08317672461812574,
-      "best_logN_pow": 1.0,
-      "best_spread": 0.058295162718922745,
+      "spread_unscaled": null,
+      "spread_wsf_half": null,
+      "best_logN_pow": null,
+      "best_spread": null,
       "curves": {
         "500": {
           "w": [
@@ -9307,74 +9307,13 @@
           ],
           "wT1": 0.481615688878919,
           "n_cfg": 120
-        },
+        }
+      },
+      "excluded": {
         "4000": {
-          "w": [
-            0.23403592566816137,
-            0.2329723383322766,
-            0.23191358451935565,
-            0.23085964226322458,
-            0.2298104896975361,
-            0.22876610505531522,
-            0.22772646666850832,
-            0.22669155296753313,
-            0.22566134248083128,
-            0.22463581383442313,
-            0.22361494575146387,
-            0.2225987170518025,
-            0.22158710665154208,
-            0.22058009356260252,
-            0.21957765689228514,
-            0.21857977584283883,
-            0.2175864297110292,
-            0.21659759788770838,
-            0.2156132598573879,
-            0.21463339519781302,
-            0.21365798357953858,
-            0.21268700476550784,
-            0.21172043861063214,
-            0.21075826506137327,
-            0.2098004641553271,
-            0.20884701602080977,
-            0.2078979008764452,
-            0.20695309903075448,
-            0.20601259088174792,
-            0.20507635691651768
-          ],
-          "I": [
-            0.00010315078769692423,
-            9.377344336084021e-05,
-            8.127031757939484e-05,
-            7.81445361340335e-05,
-            6.564141035258815e-05,
-            5.001250312578144e-05,
-            4.063515878969742e-05,
-            2.500625156289072e-05,
-            2.500625156289072e-05,
-            2.1880470117529382e-05,
-            1.5628907226806703e-05,
-            1.5628907226806703e-05,
-            1.250312578144536e-05,
-            9.377344336084021e-06,
-            6.25156289072268e-06,
-            6.25156289072268e-06,
-            6.25156289072268e-06,
-            6.25156289072268e-06,
-            6.25156289072268e-06,
-            6.25156289072268e-06,
-            6.25156289072268e-06,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          "wT1": 0.2412663022547267,
-          "n_cfg": 40
+          "start": 0.23403592566816137,
+          "end": 0.20507635691651768,
+          "reason": "grid start at or above sub-acoustic cutoff"
         }
       }
     }
@@ -9985,41 +9924,41 @@
         0.002700675168792197
       ],
       "I_ex_nl_cont": [
-        -7.399680180247305e-05,
-        -8.426876585442129e-05,
-        -9.80095822482259e-05,
-        -0.00011397651546163223,
-        -0.00012782511834305647,
-        -0.00014934725063414395,
-        -0.000171246039035388,
-        -0.00019873477379257537,
-        -0.00022468208883955873,
-        -0.00025452719319673985,
-        -0.00028290868411448626,
-        -0.0002733436432823623,
-        -0.0001988864071562313,
-        -4.3760846352044927e-05,
-        -5.340591229088408e-05,
-        -9.056785860777174e-05,
-        -8.39898924469266e-05,
-        1.2853768004702322e-06,
-        -8.06073091273252e-06,
-        -7.323094656441678e-05,
-        -0.0001075997763724185,
-        -5.1739128014763585e-05,
-        3.739053939568783e-05,
-        0.00016759582086680897,
-        0.00024873279872171007,
-        0.00041609493535577644,
-        0.0007536192250149946,
-        0.0008919302188992659,
-        0.0010584019940736208,
-        0.0012187538940657012,
-        0.0016285079320606053,
-        0.0019197489110370537,
-        0.002143161626952352,
-        0.0023579595960058104,
-        0.002653128851324727
+        -7.162320879794118e-05,
+        -8.169937932999665e-05,
+        -9.522855712500356e-05,
+        -0.0001109543471623985,
+        -0.00012454411630892124,
+        -0.00014578874470636037,
+        -0.0001673540223615366,
+        -0.00019448623368002117,
+        -0.00022001823563518584,
+        -0.0002493899571451195,
+        -0.0002772214862461102,
+        -0.00026701445684647557,
+        -0.00019180904806953263,
+        -3.577198642591809e-05,
+        -4.4287881361684323e-05,
+        -8.008125385341688e-05,
+        -7.180388194146187e-05,
+        1.561716642999554e-05,
+        9.012781303663342e-06,
+        -5.2665746139929056e-05,
+        -8.251235391242505e-05,
+        -2.0754516330192792e-05,
+        7.608457150443918e-05,
+        0.00021639577615863593,
+        0.00031084966577625767,
+        0.0004958132151682277,
+        0.000856609133783924,
+        0.001025737671524864,
+        0.001233019264010998,
+        0.001447445191841125,
+        0.001928756106292946,
+        0.0023145957928216287,
+        0.0026628488864911502,
+        0.0030420646891674234,
+        0.0035532540067813884
       ],
       "I_ex_nl_disc": [
         0.0,
@@ -10171,7 +10110,7 @@
       ],
       "beta_ex_deb_cont": 3.623595346069753,
       "beta_ex_deb_disc": 1.5772244769142638,
-      "beta_ex_nl_cont": 4.7671074798171045,
+      "beta_ex_nl_cont": 3.8836092072440165,
       "beta_ex_nl_disc": 1.6720455080544898,
       "beta_CR": 2.2999462382931966,
       "beta_nPW": 1.8721589932992244
@@ -10799,41 +10738,41 @@
         0.0019125875218804697
       ],
       "I_ex_nl_cont": [
-        -7.492051828440047e-05,
-        -8.684475999310271e-05,
-        -0.00010067322067173729,
-        -0.00011671646166548178,
-        -0.0001353495140044101,
-        -0.00015698425004859277,
-        -0.0001820728472203627,
-        -0.0002112212031759274,
-        -0.0002430907780560962,
-        -0.0002784609714356727,
-        -0.00030255606777113516,
-        -0.00029103688920520724,
-        -0.0002099001164801069,
-        -5.661552495029074e-05,
-        -7.502567072643841e-05,
-        -0.0001380646993161213,
-        -0.00014631823262951493,
-        -5.34201620334228e-05,
-        -4.5936836578331676e-05,
-        -0.00013507721682183408,
-        -0.0002016862162768651,
-        -0.00017806059700214505,
-        -6.168586176024944e-05,
-        7.094395722083164e-05,
-        0.00014424465484771422,
-        0.0005015820954268361,
-        0.0006077375838009062,
-        0.000732761466109795,
-        0.0008889759880263103,
-        0.001108087156129929,
-        0.001499386303876942,
-        0.0016730968962508806,
-        0.0018710095369236634,
-        0.0020868303122881585,
-        0.002503118056573715
+        -7.256005031554537e-05,
+        -8.429039632794e-05,
+        -9.791635154246585e-05,
+        -0.0001137439769505621,
+        -0.00013212865634020857,
+        -0.00015348301237921811,
+        -0.0001782860818983662,
+        -0.0002070939467463607,
+        -0.000238598432443133,
+        -0.000273548587013116,
+        -0.0002971846484817582,
+        -0.000285117947333693,
+        -0.00020335292755853008,
+        -4.9338444174662065e-05,
+        -6.689454121236687e-05,
+        -0.00012890436079706703,
+        -0.0001358900808277843,
+        -4.14544364447251e-05,
+        -3.206419674912876e-05,
+        -0.0001188033212844049,
+        -0.00018237261684318556,
+        -0.0001548514466753186,
+        -3.345875220315078e-05,
+        0.00010567490990878075,
+        0.00018749684924487418,
+        0.0005559841015876058,
+        0.0006768093268842978,
+        0.0008212069586776187,
+        0.0010030450402758254,
+        0.001256062368632081,
+        0.0016922883816978792,
+        0.0019255277002817681,
+        0.002202294032862203,
+        0.0025224699996295695,
+        0.003076699807582491
       ],
       "I_ex_nl_disc": [
         0.0,
@@ -10985,7 +10924,7 @@
       ],
       "beta_ex_deb_cont": 2.8593400435982903,
       "beta_ex_deb_disc": 2.013616026351517,
-      "beta_ex_nl_cont": 3.001667378621268,
+      "beta_ex_nl_cont": 2.8451358470141277,
       "beta_ex_nl_disc": 2.0274884681473,
       "beta_CR": 2.5231677521863447,
       "beta_nPW": 2.1165012537663777
@@ -11637,41 +11576,41 @@
         0.0014628657164291077
       ],
       "I_ex_nl_cont": [
-        -7.776023987633206e-05,
-        -9.019525741468523e-05,
-        -0.00010462539631514168,
-        -0.00012139716484966784,
-        -0.00014086640620597472,
-        -0.00016346790629903917,
-        -0.00018975100816847506,
-        -0.00022026002522587207,
-        -0.00025571143513821744,
-        -0.0002968924603359558,
-        -0.00034474426429293033,
-        -0.0003909591753858745,
-        -0.00026487159292032603,
-        -3.9851950830917834e-05,
-        -0.00012708535554393412,
-        -0.00022531356434946981,
-        -0.0002899486545713644,
-        -0.00011424973256508278,
-        -0.0001389362510536014,
-        -0.0003113039473077433,
-        -0.00047930106188192353,
-        -0.000500877309064807,
-        -0.00039420955647698685,
-        0.00019672675311756434,
-        0.0002421314866994373,
-        -2.9376599192196522e-05,
-        -1.8599098209543582e-05,
-        0.0001780041143837367,
-        0.0006370776228356509,
-        0.000576455434107866,
-        0.0005898495451055466,
-        0.0007395737462975831,
-        0.0010655870305509279,
-        0.001450463519410028,
-        0.002309492996002062
+        -7.530696279007232e-05,
+        -8.754650420101188e-05,
+        -0.00010177532199400503,
+        -0.00011831673056228863,
+        -0.000137546592132947,
+        -0.00015990185728776449,
+        -0.00018589049356104595,
+        -0.0002161030277162171,
+        -0.0002512259639698481,
+        -0.00029205738305815076,
+        -0.0003395250765957281,
+        -0.00038533028444959596,
+        -0.00025880891201047156,
+        -3.331160946025251e-05,
+        -0.00012001033718971944,
+        -0.00021767430554336833,
+        -0.00028170698658373176,
+        -0.00010534343965754955,
+        -0.00012928820313356224,
+        -0.000300875397266245,
+        -0.00046799894823448883,
+        -0.0004886099906262209,
+        -0.0003808648795386128,
+        0.00021125497045523106,
+        0.0002579787802685866,
+        -1.2016125378818548e-05,
+        4.718815692461402e-07,
+        0.00019904255598198178,
+        0.0006603881331707605,
+        0.0006024681500997704,
+        0.000619074208161971,
+        0.0007726741958440364,
+        0.0011034155783462216,
+        0.0014941361949319543,
+        0.002360486357267438
       ],
       "I_ex_nl_disc": [
         0.0,
@@ -11823,7 +11762,7 @@
       ],
       "beta_ex_deb_cont": 1.5550003355618895,
       "beta_ex_deb_disc": 3.205879020880137,
-      "beta_ex_nl_cont": 1.6154536512792004,
+      "beta_ex_nl_cont": 1.5548625132808063,
       "beta_ex_nl_disc": 3.205879020880137,
       "beta_CR": 3.1868614881500807,
       "beta_nPW": 2.8338758741565377
@@ -11833,7 +11772,7 @@
     "N1000_Tp0.50": {
       "n_fb": 80,
       "n_eh": 79,
-      "note": "s0062 dropped from N1000_Tp0.50",
+      "note": "unpaired slices of 80 vs 79 after dropping s0062",
       "eIS_fb": 0.23751406195438918,
       "eIS_eh": 0.2370408239589348,
       "G_simple_fb": 5.678953809311951,
@@ -11979,26 +11918,26 @@
       "beta_fb": {
         "wsum": 1.0,
         "n": 1,
-        "beta": NaN,
-        "se_boot": NaN,
+        "beta": null,
+        "se_boot": null,
         "ci95": [
-          NaN,
-          NaN
+          null,
+          null
         ],
-        "dlogL_4_vs_35": NaN,
-        "ks": NaN
+        "dlogL_4_vs_35": null,
+        "ks": null
       },
       "beta_eh": {
         "wsum": 3.0,
         "n": 3,
-        "beta": NaN,
-        "se_boot": NaN,
+        "beta": null,
+        "se_boot": null,
         "ci95": [
-          NaN,
-          NaN
+          null,
+          null
         ],
-        "dlogL_4_vs_35": NaN,
-        "ks": NaN
+        "dlogL_4_vs_35": null,
+        "ks": null
       },
       "Ag_fb": 0.271727810907013,
       "Ag_eh": 0.7952526931009901,
@@ -12011,41 +11950,41 @@
         "n": 1810,
         "lmin": 0.2823107497586977,
         "alpha": 3.228805600475649,
-        "beta": 3.4576112009512983,
-        "se_beta": 0.10477626154233652,
-        "dlogL_4_vs_35": -12.32100532211939
+        "se_alpha_iid": 0.05238813077116826,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 1151,
         "lmin": 0.3528884371983721,
         "alpha": 3.352090014143231,
-        "beta": 3.704180028286462,
-        "se_beta": 0.13865842792207794,
-        "dlogL_4_vs_35": -1.06805151580636
+        "se_alpha_iid": 0.06932921396103897,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 769,
         "lmin": 0.42346612463804656,
         "alpha": 3.426578751557525,
-        "beta": 3.8531575031150496,
-        "se_beta": 0.17500933562333487,
-        "dlogL_4_vs_35": 1.7954651547751155
+        "se_alpha_iid": 0.08750466781166744,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 395,
         "lmin": 0.5646214995173954,
         "alpha": 3.5268224333361387,
-        "beta": 4.053644866672277,
-        "se_beta": 0.2542764688856792,
-        "dlogL_4_vs_35": 2.5366995177419653
+        "se_alpha_iid": 0.1271382344428396,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 232,
         "lmin": 0.7057768743967442,
         "alpha": 3.6493557375888535,
-        "beta": 4.298711475177707,
-        "se_beta": 0.3478774512792315,
-        "dlogL_4_vs_35": 2.551524815001585
+        "se_alpha_iid": 0.17393872563961574,
+        "max_kth": null,
+        "rank_at_cut": null
       }
     ],
     "N1000EH_Tp0.50": [
@@ -12053,41 +11992,41 @@
         "n": 1793,
         "lmin": 0.29634657928974334,
         "alpha": 3.022367100685312,
-        "beta": 3.0447342013706242,
-        "se_beta": 0.09552121602238142,
-        "dlogL_4_vs_35": -32.73480389484189
+        "se_alpha_iid": 0.04776060801119071,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 1187,
         "lmin": 0.37043322411217916,
         "alpha": 3.124222190157928,
-        "beta": 3.2484443803158563,
-        "se_beta": 0.12331178302191956,
-        "dlogL_4_vs_35": -14.635260210106935
+        "se_alpha_iid": 0.06165589151095978,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 819,
         "lmin": 0.44451986893461504,
         "alpha": 3.1686353534103855,
-        "beta": 3.337270706820771,
-        "se_beta": 0.1515565038239457,
-        "dlogL_4_vs_35": -8.123950594982603
+        "se_alpha_iid": 0.07577825191197285,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 461,
         "lmin": 0.5926931585794867,
         "alpha": 3.304757690461804,
-        "beta": 3.6095153809236082,
-        "se_beta": 0.21468653457522768,
-        "dlogL_4_vs_35": -1.4340590065421566
+        "se_alpha_iid": 0.10734326728761384,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 288,
         "lmin": 0.7408664482243583,
         "alpha": 3.4382347828566546,
-        "beta": 3.8764695657133093,
-        "se_beta": 0.28734872484714163,
-        "dlogL_4_vs_35": 0.8142686384212539
+        "se_alpha_iid": 0.14367436242357082,
+        "max_kth": null,
+        "rank_at_cut": null
       }
     ],
     "N1000_Tp0.08": [
@@ -12095,41 +12034,41 @@
         "n": 2341,
         "lmin": 0.23522480612090604,
         "alpha": 4.059067722150828,
-        "beta": 5.118135444301656,
-        "se_beta": 0.12644986801927954,
-        "dlogL_4_vs_35": 55.33250960740543
+        "se_alpha_iid": 0.06322493400963977,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 1228,
         "lmin": 0.29403100765113255,
         "alpha": 4.239556871783808,
-        "beta": 5.479113743567616,
-        "se_beta": 0.18489127649032147,
-        "dlogL_4_vs_35": 34.61666584832619
+        "se_alpha_iid": 0.09244563824516074,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 667,
         "lmin": 0.3528372091813591,
         "alpha": 4.1789499016688145,
-        "beta": 5.357899803337629,
-        "se_beta": 0.24617886352710552,
-        "dlogL_4_vs_35": 17.82103554511457
+        "se_alpha_iid": 0.12308943176355276,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 261,
         "lmin": 0.4704496122418121,
         "alpha": 4.100554165564592,
-        "beta": 5.201108331129184,
-        "se_beta": 0.38383896954052255,
-        "dlogL_4_vs_35": 6.4544694920304835
+        "se_alpha_iid": 0.19191948477026127,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 130,
         "lmin": 0.5880620153022651,
         "alpha": 4.0509941244023935,
-        "beta": 5.101988248804787,
-        "se_beta": 0.5351797727331494,
-        "dlogL_4_vs_35": 3.0446013559281795
+        "se_alpha_iid": 0.2675898863665747,
+        "max_kth": null,
+        "rank_at_cut": null
       }
     ],
     "N1000_Tp0.14": [
@@ -12137,41 +12076,41 @@
         "n": 3661,
         "lmin": 0.28414532850889834,
         "alpha": 3.1306920644654745,
-        "beta": 3.261384128930949,
-        "se_beta": 0.07042888609270422,
-        "dlogL_4_vs_35": -43.83041981205588
+        "se_alpha_iid": 0.03521444304635211,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 2321,
         "lmin": 0.3551816606361229,
         "alpha": 3.186727803153034,
-        "beta": 3.3734556063060683,
-        "se_beta": 0.0907793674501235,
-        "dlogL_4_vs_35": -20.809055986073645
+        "se_alpha_iid": 0.04538968372506175,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 1616,
         "lmin": 0.4262179927633475,
         "alpha": 3.2918217246847843,
-        "beta": 3.5836434493695686,
-        "se_beta": 0.11402239246962796,
-        "dlogL_4_vs_35": -6.016388455695733
+        "se_alpha_iid": 0.05701119623481398,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 845,
         "lmin": 0.5682906570177967,
         "alpha": 3.3491370429633505,
-        "beta": 3.698274085926701,
-        "se_beta": 0.16162554204704294,
-        "dlogL_4_vs_35": -0.897003769706771
+        "se_alpha_iid": 0.08081277102352147,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 490,
         "lmin": 0.7103633212722458,
         "alpha": 3.296371958490456,
-        "beta": 3.592743916980912,
-        "se_beta": 0.20747902125061365,
-        "dlogL_4_vs_35": -1.7183638207800414
+        "se_alpha_iid": 0.10373951062530683,
+        "max_kth": null,
+        "rank_at_cut": null
       }
     ],
     "N1000_Tp0.50": [
@@ -12179,41 +12118,41 @@
         "n": 3377,
         "lmin": 0.31015206150996005,
         "alpha": 2.990846182874936,
-        "beta": 2.981692365749872,
-        "se_beta": 0.06851760470432663,
-        "dlogL_4_vs_35": -68.26344952219051
+        "se_alpha_iid": 0.03425880235216332,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 2226,
         "lmin": 0.38769007688745005,
         "alpha": 3.0639472642916723,
-        "beta": 3.1278945285833446,
-        "se_beta": 0.08749153017435411,
-        "dlogL_4_vs_35": -35.09647425583239
+        "se_alpha_iid": 0.043745765087177056,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 1576,
         "lmin": 0.4652280922649401,
         "alpha": 3.1445146426010266,
-        "beta": 3.2890292852020533,
-        "se_beta": 0.10803908688643354,
-        "dlogL_4_vs_35": -17.676383068022915
+        "se_alpha_iid": 0.05401954344321677,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 866,
         "lmin": 0.6203041230199201,
         "alpha": 3.2046951924949965,
-        "beta": 3.409390384989993,
-        "se_beta": 0.14983718479842253,
-        "dlogL_4_vs_35": -6.957309063610296
+        "se_alpha_iid": 0.07491859239921127,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 549,
         "lmin": 0.7753801537749001,
         "alpha": 3.315957976542457,
-        "beta": 3.6319159530849143,
-        "se_beta": 0.19768535558146622,
-        "dlogL_4_vs_35": -1.4198102479632553
+        "se_alpha_iid": 0.09884267779073311,
+        "max_kth": null,
+        "rank_at_cut": null
       }
     ],
     "N4000EH_Tp0.14": [
@@ -12221,41 +12160,41 @@
         "n": 269,
         "lmin": 0.5533791512923268,
         "alpha": 3.363509052768072,
-        "beta": 3.7270181055361444,
-        "se_beta": 0.28821138056767137,
-        "dlogL_4_vs_35": -0.11147693325949604
+        "se_alpha_iid": 0.14410569028383569,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 155,
         "lmin": 0.6917239391154085,
         "alpha": 3.310101558701108,
-        "beta": 3.620203117402216,
-        "se_beta": 0.3711036447353041,
-        "dlogL_4_vs_35": -0.4432743754944113
+        "se_alpha_iid": 0.18555182236765205,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 105,
         "lmin": 0.8300687269384903,
         "alpha": 3.3870276732478444,
-        "beta": 3.7740553464956887,
-        "se_beta": 0.4659000960905478,
-        "dlogL_4_vs_35": 0.06591418640311986
+        "se_alpha_iid": 0.2329500480452739,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 59,
         "lmin": 1.1067583025846537,
         "alpha": 3.763470098541179,
-        "beta": 4.526940197082358,
-        "se_beta": 0.7195463253142923,
-        "dlogL_4_vs_35": 0.8787782585133286
+        "se_alpha_iid": 0.35977316265714615,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 30,
         "lmin": 1.383447878230817,
         "alpha": 3.4915880712899474,
-        "beta": 3.983176142579895,
-        "se_beta": 0.9097993271041961,
-        "dlogL_4_vs_35": 0.15068707555079897
+        "se_alpha_iid": 0.45489966355209804,
+        "max_kth": null,
+        "rank_at_cut": null
       }
     ],
     "N4000EH_Tp0.50": [
@@ -12263,41 +12202,41 @@
         "n": 714,
         "lmin": 0.6056681311564134,
         "alpha": 3.260723145195022,
-        "beta": 3.5214462903900436,
-        "se_beta": 0.16921087467322457,
-        "dlogL_4_vs_35": -3.729628368279805
+        "se_alpha_iid": 0.08460543733661229,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 440,
         "lmin": 0.7570851639455167,
         "alpha": 3.3257402349590235,
-        "beta": 3.651480469918047,
-        "se_beta": 0.2217506306336683,
-        "dlogL_4_vs_35": -0.9381426923657727
+        "se_alpha_iid": 0.11087531531683414,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 290,
         "lmin": 0.9085021967346201,
         "alpha": 3.3604121644195506,
-        "beta": 3.720824328839101,
-        "se_beta": 0.27721634986712496,
-        "dlogL_4_vs_35": -0.16042519663113808
+        "se_alpha_iid": 0.13860817493356248,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 153,
         "lmin": 1.2113362623128268,
         "alpha": 3.5067208756994037,
-        "beta": 4.013441751398807,
-        "se_beta": 0.4053127429195859,
-        "dlogL_4_vs_35": 0.86118037482278
+        "se_alpha_iid": 0.20265637145979296,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 85,
         "lmin": 1.5141703278910335,
         "alpha": 3.4223250486868446,
-        "beta": 3.8446500973736892,
-        "se_beta": 0.5254760817972358,
-        "dlogL_4_vs_35": 0.18308045775452797
+        "se_alpha_iid": 0.2627380408986179,
+        "max_kth": null,
+        "rank_at_cut": null
       }
     ],
     "N4000_Tp0.08": [
@@ -12305,41 +12244,41 @@
         "n": 835,
         "lmin": 0.36566952407044456,
         "alpha": 4.248870812536653,
-        "beta": 5.497741625073306,
-        "se_beta": 0.22486362127988188,
-        "dlogL_4_vs_35": 23.72293710116776
+        "se_alpha_iid": 0.11243181063994094,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 409,
         "lmin": 0.4570869050880557,
         "alpha": 4.298774181764594,
-        "beta": 5.597548363529189,
-        "se_beta": 0.326227770825038,
-        "dlogL_4_vs_35": 12.096088508215814
+        "se_alpha_iid": 0.163113885412519,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 220,
         "lmin": 0.5485042861056668,
         "alpha": 4.203932478812591,
-        "beta": 5.407864957625183,
-        "se_beta": 0.4320181673113927,
-        "dlogL_4_vs_35": 6.01290923248834
+        "se_alpha_iid": 0.21600908365569635,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 93,
         "lmin": 0.7313390481408891,
         "alpha": 4.506120766262306,
-        "beta": 6.012241532524612,
-        "se_beta": 0.7271355741010471,
-        "dlogL_4_vs_35": 3.1672674976895365
+        "se_alpha_iid": 0.36356778705052356,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 42,
         "lmin": 0.9141738101761114,
         "alpha": 4.370599577962727,
-        "beta": 5.741199155925454,
-        "se_beta": 1.0401896125209238,
-        "dlogL_4_vs_35": 1.3099688947025143
+        "se_alpha_iid": 0.5200948062604619,
+        "max_kth": null,
+        "rank_at_cut": null
       }
     ],
     "N4000_Tp0.14": [
@@ -12347,41 +12286,41 @@
         "n": 1330,
         "lmin": 0.5644551731650388,
         "alpha": 3.3260200599690584,
-        "beta": 3.6520401199381167,
-        "se_beta": 0.12756091653285553,
-        "dlogL_4_vs_35": -2.8185504892846893
+        "se_alpha_iid": 0.06378045826642777,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 811,
         "lmin": 0.7055689664562985,
         "alpha": 3.4092145460778225,
-        "beta": 3.818429092155645,
-        "se_beta": 0.16919792988494647,
-        "dlogL_4_vs_35": 1.2913198142097144
+        "se_alpha_iid": 0.08459896494247324,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 524,
         "lmin": 0.8466827597475581,
         "alpha": 3.421443415253126,
-        "beta": 3.8428868305062522,
-        "se_beta": 0.21156249348818143,
-        "dlogL_4_vs_35": 1.1089468626684607
+        "se_alpha_iid": 0.10578124674409072,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 260,
         "lmin": 1.1289103463300776,
         "alpha": 3.4309331934835585,
-        "beta": 3.861866386967117,
-        "se_beta": 0.3015201534578301,
-        "dlogL_4_vs_35": 0.6550313480471175
+        "se_alpha_iid": 0.15076007672891506,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 153,
         "lmin": 1.411137932912597,
         "alpha": 3.50828089892887,
-        "beta": 4.01656179785774,
-        "se_beta": 0.4055649837256058,
-        "dlogL_4_vs_35": 0.8706706838868854
+        "se_alpha_iid": 0.2027824918628029,
+        "max_kth": null,
+        "rank_at_cut": null
       }
     ],
     "N4000_Tp0.50": [
@@ -12389,41 +12328,41 @@
         "n": 1746,
         "lmin": 0.6245448830848899,
         "alpha": 3.2027080030982304,
-        "beta": 3.405416006196461,
-        "se_beta": 0.10543014545846403,
-        "dlogL_4_vs_35": -14.205706985492043
+        "se_alpha_iid": 0.05271507272923202,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 1088,
         "lmin": 0.7806811038561123,
         "alpha": 3.2611077955808065,
-        "beta": 3.522215591161613,
-        "se_beta": 0.13709979811892897,
-        "dlogL_4_vs_35": -5.66277565106418
+        "se_alpha_iid": 0.06854989905946449,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 722,
         "lmin": 0.9368173246273348,
         "alpha": 3.2776353329316406,
-        "beta": 3.555270665863281,
-        "se_beta": 0.16952961989326767,
-        "dlogL_4_vs_35": -3.178566101048432
+        "se_alpha_iid": 0.08476480994663384,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 371,
         "lmin": 1.2490897661697797,
         "alpha": 3.2443322539426944,
-        "beta": 3.488664507885389,
-        "se_beta": 0.23303984981548007,
-        "dlogL_4_vs_35": -2.237571848786729
+        "se_alpha_iid": 0.11651992490774003,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 225,
         "lmin": 1.5613622077122247,
         "alpha": 3.2359479332625436,
-        "beta": 3.471895866525087,
-        "se_beta": 0.2981263911016725,
-        "dlogL_4_vs_35": -1.4509992940366487
+        "se_alpha_iid": 0.14906319555083625,
+        "max_kth": null,
+        "rank_at_cut": null
       }
     ],
     "N500_Tp0.08": [
@@ -12431,41 +12370,41 @@
         "n": 2467,
         "lmin": 0.17670988633676624,
         "alpha": 3.7825550462964,
-        "beta": 4.5651100925928,
-        "se_beta": 0.11204414980237236,
-        "dlogL_4_vs_35": 38.275587436321075
+        "se_alpha_iid": 0.05602207490118618,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 1385,
         "lmin": 0.2208873579209578,
         "alpha": 3.967879992277155,
-        "beta": 4.93575998455431,
-        "se_beta": 0.15949660565684465,
-        "dlogL_4_vs_35": 29.258545724766236
+        "se_alpha_iid": 0.07974830282842232,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 839,
         "lmin": 0.26506482950514937,
         "alpha": 4.150615836936189,
-        "beta": 5.301231673872378,
-        "se_beta": 0.21754267622861082,
-        "dlogL_4_vs_35": 21.82318657480755
+        "se_alpha_iid": 0.10877133811430541,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 336,
         "lmin": 0.3534197726735325,
         "alpha": 4.193854098422759,
-        "beta": 5.387708196845518,
-        "se_beta": 0.348478051539696,
-        "dlogL_4_vs_35": 9.100620647919925
+        "se_alpha_iid": 0.174239025769848,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 165,
         "lmin": 0.4417747158419156,
         "alpha": 4.258281544742365,
-        "beta": 5.51656308948473,
-        "se_beta": 0.5073137484725815,
-        "dlogL_4_vs_35": 4.724437314937063
+        "se_alpha_iid": 0.25365687423629074,
+        "max_kth": null,
+        "rank_at_cut": null
       }
     ],
     "N500_Tp0.14": [
@@ -12473,41 +12412,41 @@
         "n": 3497,
         "lmin": 0.2040521165074196,
         "alpha": 3.008788787385778,
-        "beta": 3.017577574771556,
-        "se_beta": 0.06793857839593197,
-        "dlogL_4_vs_35": -66.76678165792327
+        "se_alpha_iid": 0.033969289197965984,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 2272,
         "lmin": 0.2550651456342745,
         "alpha": 3.055871605663527,
-        "beta": 3.1117432113270542,
-        "se_beta": 0.0862624563262157,
-        "dlogL_4_vs_35": -36.90275328152211
+        "se_alpha_iid": 0.04313122816310785,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 1588,
         "lmin": 0.3060781747611294,
         "alpha": 3.0977143349198815,
-        "beta": 3.195428669839763,
-        "se_beta": 0.10528126453594705,
-        "dlogL_4_vs_35": -21.941106066838074
+        "se_alpha_iid": 0.052640632267973525,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 861,
         "lmin": 0.4081042330148392,
         "alpha": 3.08070749447919,
-        "beta": 3.16141498895838,
-        "se_beta": 0.14182064342562378,
-        "dlogL_4_vs_35": -12.734985163231954
+        "se_alpha_iid": 0.07091032171281189,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 549,
         "lmin": 0.510130291268549,
         "alpha": 3.12011237837715,
-        "beta": 3.2402247567542997,
-        "se_beta": 0.1809683826896811,
-        "dlogL_4_vs_35": -6.894211312293805
+        "se_alpha_iid": 0.09048419134484055,
+        "max_kth": null,
+        "rank_at_cut": null
       }
     ],
     "N500_Tp0.50": [
@@ -12515,41 +12454,41 @@
         "n": 3667,
         "lmin": 0.2020937347703139,
         "alpha": 2.8634796277759063,
-        "beta": 2.7269592555518125,
-        "se_beta": 0.061545908939235096,
-        "dlogL_4_vs_35": -105.59899779649095
+        "se_alpha_iid": 0.030772954469617548,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 2461,
         "lmin": 0.2526171684628924,
         "alpha": 2.9047381897670093,
-        "beta": 2.8094763795340185,
-        "se_beta": 0.07679085060330137,
-        "dlogL_4_vs_35": -63.71804256423411
+        "se_alpha_iid": 0.03839542530165069,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 1776,
         "lmin": 0.30314060215547084,
         "alpha": 2.9535884337566527,
-        "beta": 2.9071768675133054,
-        "se_beta": 0.0927132041154864,
-        "dlogL_4_vs_35": -40.153797035288335
+        "se_alpha_iid": 0.0463566020577432,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 1053,
         "lmin": 0.4041874695406278,
         "alpha": 3.0476898731931215,
-        "beta": 3.095379746386243,
-        "se_beta": 0.12620599716318212,
-        "dlogL_4_vs_35": -17.614883725839604
+        "se_alpha_iid": 0.06310299858159106,
+        "max_kth": null,
+        "rank_at_cut": null
       },
       {
         "n": 665,
         "lmin": 0.5052343369257848,
         "alpha": 3.035264403584641,
-        "beta": 3.070528807169282,
-        "se_beta": 0.15784833669851794,
-        "dlogL_4_vs_35": -11.61997564656383
+        "se_alpha_iid": 0.07892416834925897,
+        "max_kth": null,
+        "rank_at_cut": null
       }
     ]
   },
@@ -12563,32 +12502,32 @@
         "PR<0.005": {
           "wsum": 1.0,
           "n": 1,
-          "beta": NaN,
+          "beta": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN
+          "dlogL_4_vs_35": null
         },
         "PR<0.01": {
           "wsum": 1.0,
           "n": 1,
-          "beta": NaN,
+          "beta": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN
+          "dlogL_4_vs_35": null
         },
         "PR<0.02": {
           "wsum": 4.0,
           "n": 4,
-          "beta": NaN,
+          "beta": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN
+          "dlogL_4_vs_35": null
         },
         "PR<0.05": {
           "wsum": 23.0,
@@ -12672,26 +12611,26 @@
         "0.50": {
           "wsum": 1.0,
           "n": 1,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.60": {
           "wsum": 4.0,
           "n": 4,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.70": {
           "wsum": 8.0,
@@ -12756,32 +12695,32 @@
         "PR<0.005": {
           "wsum": 1.0,
           "n": 1,
-          "beta": NaN,
+          "beta": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN
+          "dlogL_4_vs_35": null
         },
         "PR<0.01": {
           "wsum": 3.0,
           "n": 3,
-          "beta": NaN,
+          "beta": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN
+          "dlogL_4_vs_35": null
         },
         "PR<0.02": {
           "wsum": 7.0,
           "n": 7,
-          "beta": NaN,
+          "beta": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN
+          "dlogL_4_vs_35": null
         },
         "PR<0.05": {
           "wsum": 20.0,
@@ -12865,50 +12804,50 @@
         "0.50": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.60": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.70": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.80": {
           "wsum": 5.0,
           "n": 5,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.90": {
           "wsum": 39.0,
@@ -12947,52 +12886,52 @@
         "PR<0.005": {
           "wsum": 1.0,
           "n": 1,
-          "beta": NaN,
+          "beta": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN
+          "dlogL_4_vs_35": null
         },
         "PR<0.01": {
           "wsum": 1.0,
           "n": 1,
-          "beta": NaN,
+          "beta": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN
+          "dlogL_4_vs_35": null
         },
         "PR<0.02": {
           "wsum": 4.0,
           "n": 4,
-          "beta": NaN,
+          "beta": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN
+          "dlogL_4_vs_35": null
         },
         "PR<0.05": {
           "wsum": 5.0,
           "n": 5,
-          "beta": NaN,
+          "beta": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN
+          "dlogL_4_vs_35": null
         },
         "PR<0.1": {
           "wsum": 12.0,
           "n": 12,
-          "beta": NaN,
+          "beta": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN
+          "dlogL_4_vs_35": null
         },
         "PR<0.2": {
           "wsum": 30.0,
@@ -13054,62 +12993,62 @@
         "0.50": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.60": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.70": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.80": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.90": {
           "wsum": 2.0,
           "n": 2,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "1.00": {
           "wsum": 88.0,
@@ -13135,52 +13074,52 @@
         "PR<0.005": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
+          "beta": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN
+          "dlogL_4_vs_35": null
         },
         "PR<0.01": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
+          "beta": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN
+          "dlogL_4_vs_35": null
         },
         "PR<0.02": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
+          "beta": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN
+          "dlogL_4_vs_35": null
         },
         "PR<0.05": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
+          "beta": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN
+          "dlogL_4_vs_35": null
         },
         "PR<0.1": {
           "wsum": 11.0,
           "n": 11,
-          "beta": NaN,
+          "beta": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN
+          "dlogL_4_vs_35": null
         },
         "PR<0.2": {
           "wsum": 31.0,
@@ -13242,14 +13181,14 @@
         "0.50": {
           "wsum": 3.0,
           "n": 3,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.60": {
           "wsum": 20.0,
@@ -13327,52 +13266,52 @@
         "PR<0.005": {
           "wsum": 1.0,
           "n": 1,
-          "beta": NaN,
+          "beta": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN
+          "dlogL_4_vs_35": null
         },
         "PR<0.01": {
           "wsum": 1.0,
           "n": 1,
-          "beta": NaN,
+          "beta": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN
+          "dlogL_4_vs_35": null
         },
         "PR<0.02": {
           "wsum": 1.0,
           "n": 1,
-          "beta": NaN,
+          "beta": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN
+          "dlogL_4_vs_35": null
         },
         "PR<0.05": {
           "wsum": 3.0,
           "n": 3,
-          "beta": NaN,
+          "beta": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN
+          "dlogL_4_vs_35": null
         },
         "PR<0.1": {
           "wsum": 13.0,
           "n": 13,
-          "beta": NaN,
+          "beta": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN
+          "dlogL_4_vs_35": null
         },
         "PR<0.2": {
           "wsum": 42.0,
@@ -13434,14 +13373,14 @@
         "0.50": {
           "wsum": 7.0,
           "n": 7,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "0.60": {
           "wsum": 23.0,
@@ -13518,26 +13457,26 @@
         "500": {
           "wsum": 3.0,
           "n": 3,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "1000": {
           "wsum": 3.0,
           "n": 3,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "4000": {
           "wsum": 29.0,
@@ -13560,26 +13499,26 @@
         "500": {
           "wsum": 4.0,
           "n": 4,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "1000": {
           "wsum": 7.0,
           "n": 7,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "4000": {
           "wsum": 15.0,
@@ -13602,38 +13541,38 @@
         "500": {
           "wsum": 1.0,
           "n": 1,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "1000": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         },
         "4000": {
           "wsum": 0.0,
           "n": 0,
-          "beta": NaN,
-          "se_boot": NaN,
+          "beta": null,
+          "se_boot": null,
           "ci95": [
-            NaN,
-            NaN
+            null,
+            null
           ],
-          "dlogL_4_vs_35": NaN,
-          "ks": NaN
+          "dlogL_4_vs_35": null,
+          "ks": null
         }
       }
     }
@@ -13699,5 +13638,12 @@
         }
       }
     }
+  },
+  "notes": {
+    "null": "Missing, undefined or not fitted.",
+    "weighted_fits": "mixed_band is the finite, truncated density fit. upper uses all retained frequencies up to the high cut.",
+    "bond": "alpha is the eigenvalue density index. se_alpha_iid assumes independent Pareto draws at fixed cutoff. The original summaries lacked max_kth and rank_at_cut.",
+    "wsf_collapse": "A descending grid at N=4000, Tp=0.08 invalidated the cross-size spreads there. The excluded endpoints are recorded.",
+    "subtraction": "Linear columns retained. The revised nonlinear continuum uses both dispersion signs and analytic k-space counts."
   }
 }
