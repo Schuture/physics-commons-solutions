@@ -63,6 +63,21 @@ def mismatch_example():
                                shifts_eV=x.tolist(), obs=obs.tolist(), phases=phases.tolist()))
 
 
+def competing_fits():
+    """Resolve the separated adiabatic minima at one new 45-degree sample."""
+    r = setting(1030, 45, .007)
+    x = np.arange(-160,321)/400.
+    _, t = batched(r, x, np.full_like(x, 2.), nk=256, spc=256)
+    models = t[3:,:,3]
+    fits = []
+    for stride in [8,4,2,1]:
+        full, ad = [fit(obs, models[::stride], x[::stride]) for obs in t[:2]]
+        fits.append(dict(step_eV=stride/400., full=full, adiabatic=ad))
+        print('Gap spacing', stride/400., 'full', full['dP'], 'adiabatic', ad['dP'])
+    dump('competing_fits', dict(point=r, Nk=256, spc=256, data_fs=2., fits=fits,
+                                shifts_eV=x.tolist(), obs=t[:2].tolist(), phases=models.tolist()))
+
+
 def main(points=POINTS, previous=()):
     out = list(previous)
     for lam, angle, field in points:
@@ -89,4 +104,5 @@ def main(points=POINTS, previous=()):
 if __name__ == '__main__':
     weak_800()
     mismatch_example()
+    competing_fits()
     main()

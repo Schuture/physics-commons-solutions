@@ -1,9 +1,8 @@
-"""Final clean supplemental checks:
-1. Vampa (2015) semiclassical saddle-point retrieval cross-check
-2. Monte Carlo Cramér-Rao verification of Fisher sigma_retrieval
-3. Clean 1D Kronig-Penney plane-wave TDSE (nb_act=3, Npw=21 & 31)
-4. Wide-bracket 7-band MgO CB1-CB2 red-shift check
-5. Converged 2D (001) (24x32) angle check at 1300 nm (phi=0, 45 deg)
+"""Supplementary checks retained from the original study.
+
+These cover matched phase-noise Monte Carlo, a three-active-band
+Kronig-Penney model, a wider seven-band gap search and phase comparisons
+on a 24 by 32 plane grid. The trajectory study is in vampa_sc.py.
 """
 from paths import DATA_DIR, json_safe
 import json, os, subprocess, sys, time
@@ -78,7 +77,7 @@ def mc_cramer_rao():
 
 def clean_kp_check():
     print("\n=== 2. Clean 1D KP-TDSE (nb_act=3: core+VB+CB1, Npw=21 & 31) ===", flush=True)
-    # Note: in nb_act=3, there is zero missing CB1-CB2 kinematic coupling in mode=1!
+    # There is only one active conduction band in the three-band check.
     w = 45.56335 / 1300.0
     eg0 = 7.8
     out = []

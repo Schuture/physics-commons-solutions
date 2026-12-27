@@ -83,9 +83,9 @@ def main():
         json.dump(json_safe(s3a), f, indent=1, allow_nan=False)
     print(f"Suite 3a done in {time.time()-t0:.1f}s\n", flush=True)
 
-    # === Suite 3b: 7-band MgO (CB1-CB2 Floquet resonance!) ===
+    # === Suite 3b: 7-band MgO sensitivity study ===
     t1 = time.time()
-    print("=== Suite 3b: 7-band MgO (CB2-CB1=1.27 eV at X) ===", flush=True)
+    print("=== Suite 3b: 7-band MgO ===", flush=True)
     s3b = []
     for lam in [800, 1300]:
         for F0 in [0.009, 0.015, 0.022, 0.028]:
@@ -93,13 +93,13 @@ def main():
                                    eg_lo_off=-0.3, eg_hi_off=0.6, eg_step=0.10, qmax_cap=22.0)
             s3b.append(rec)
             print("  7b " + fmt(rec), flush=True)
-    # CB2-shift scan at 800 nm (hbar*omega = 1.55 eV), F0 = 0.020: tunes CB1-CB2 across 1-photon resonance!
+    # Vary the Mg 3p onsite offset at 800 nm and F0 = 0.020.
     for cb2_ev in [-0.5, 0.0, 0.8, 4.0]:
         rec = eval_sbe_general(7, 7.8, 1.90, cb2_ev, 0, 0.020, 800, 0.0, 1, 32, 1, 1,
                                eg_lo_off=-0.3, eg_hi_off=0.6, eg_step=0.10, qmax_cap=22.0)
         s3b.append(rec)
         print(f"  7b cb2={cb2_ev:+.1f} " + fmt(rec), flush=True)
-    # Also test deph_cb = 1 (dephase CB1-CB2 coherence too)
+    # deph_cb = 1 damps coherences with separations above 0.01 au.
     rec = eval_sbe_general(7, 7.8, 1.90, 0.0, 1, 0.020, 800, 0.0, 1, 32, 1, 1,
                            eg_lo_off=-0.3, eg_hi_off=0.6, eg_step=0.10, qmax_cap=22.0)
     s3b.append(rec)
@@ -108,7 +108,7 @@ def main():
         json.dump(json_safe(s3b), f, indent=1, allow_nan=False)
     print(f"Suite 3b done in {time.time()-t1:.1f}s\n", flush=True)
 
-    # === Suite 5: Complete convergence & sensitivity tables (+ one size beyond!) ===
+    # === Suite 5: Resolution and parameter sweeps ===
     t2 = time.time()
     print("=== Suite 5: Convergence tables (at lam=1300 nm, phi=0, F0=0.018 a.u.) ===", flush=True)
     s5 = dict(Nk=[], spc=[], T2=[], Nc=[], eps=[], ntheta=[], dim2_Nk=[], kp_Npw=[])

@@ -1,10 +1,85 @@
 {
   "verdict": "result",
   "status": "partial result",
-  "claim": "In a four-band MgO tight-binding model with 1D momentum slices, the sampled gap errors and classification scores apply only when T2 is known exactly at 2.0 fs, with 0.10 rad assumed phase noise. The field-free retrieval can fail below 0.009 a.u. at 45 degrees. At 1600 nm and 0.007 a.u. the 64-point slice and uniform 0.010 eV gap scan give +0.0293 eV against 0.0156 eV, and at 1300 nm and 0.008 a.u. +0.0293 eV against 0.0127 eV. Passes can recur. The first failing sample is not a sharp boundary. The matched undressed control recovers the true gap by construction. With T2 mismatched the undressed control itself can fail.",
-  "still_open": "A measurement or first-principles boundary for bulk MgO and a calibrated retrieval with uncertain dephasing.",
+  "claim": "In a four-band MgO tight-binding model on two one-dimensional momentum lines, the sampled field map and classification scores hold only when T2 is known exactly at 2.0 fs, with assumed phase noise 0.10 rad. A failure means that the absolute bias of a field-free two-color gap fit exceeds its local phase-only standard error. Across 800–2000 nm at 0° and 45°, first failures on the extended scan span 0.005–0.015 a.u. (0.257–0.771 V/Å) with the original propagation and 0.007–0.015 a.u. (0.360–0.771 V/Å) with 256 momenta and 256 steps per cycle. Passes recur. The first failing sample is not a sharp boundary. At 45° on the 64-momentum uniform 0.010 eV trial grid, 1600 nm at 0.007 a.u. gives +0.0293 eV against 0.0156 eV and 1300 nm at 0.008 a.u. gives +0.0293 eV against 0.0127 eV. Both have passes 0.001 a.u. lower. The trajectory-averaged AC-Stark/Bloch–Siegert gap estimate divided by retrieval uncertainty ranks failures with full and adiabatic ROC areas 0.870 and 0.978 on the extended posted fit (147 selected settings), 0.896 and 0.989 on the uniform 64-momentum scan, and 0.906 and 0.985 on the uniform 256-momentum scan (148 selected settings each). Matched undressed controls recover the gap by construction. With data at 2.0 fs and templates at 1.8 or 2.2 fs, respectively 49 and 41 of the original 186 undressed fits exceed their phase-only errors.",
+  "still_open": "A measured or first-principles map for bulk MgO, a calibrated inference with uncertain dephasing and propagation, and separation of dressing from other changes in the dynamics.",
   "closest_prior_result": "Zhao et al. (arXiv:2507.03791) studied Floquet features in MgO. Pillai et al. (arXiv:2611.00354) calculated quasienergies and harmonic currents in tight-binding models.",
-  "searches": ["https://arxiv.org/abs/2507.03791", "https://arxiv.org/abs/2611.00354", "https://arxiv.org/abs/2309.13003", "https://doi.org/10.1103/PhysRevLett.115.193603"],
-  "verification": "All 186 original resolved controls have zero loss and zero phase residual at the reference template.",
-  "weakest_step": "Model line scans with exact dephasing. The retrieval has numerical and model sensitivity."
+  "searches": [
+    "https://arxiv.org/abs/2507.03791",
+    "https://arxiv.org/abs/2611.00354",
+    "https://arxiv.org/abs/2309.13003",
+    "https://doi.org/10.1103/PhysRevLett.115.193603"
+  ],
+  "verification": "All 186 original matched grid fits have exactly zero control loss and phase residual. With 1.8 and 2.2 fs templates the 0°, 1030 nm, 0.009 a.u. control gives +0.07107 versus 0.02518 eV and −0.04001 versus 0.02016 eV. The two reviewed low-field full-model failures and the next lower passes retain their decisions in all six local momentum and time mesh tests. Run bash reproduce.sh analysis to check the archived data and regenerate figures.",
+  "weakest_step": "The assumed local precision depends on the phase mask and template sensitivity. Some decisions change with momentum, time and gap discretization. The control removes feedback, depletion and population current together and does not isolate a unique physical mechanism.",
+  "conditions": {
+    "property": "equilibrium direct gap at Gamma",
+    "P0_eV": 7.8,
+    "T2_known_exactly_fs": 2.0,
+    "sigma_phase_rad": 0.1,
+    "includes_T2_uncertainty": false,
+    "criterion": "absolute bias > sigma_ret",
+    "nominal_wavelengths_nm": [
+      800,
+      1030,
+      1300,
+      1600,
+      2000
+    ],
+    "angles_deg": [
+      0,
+      45
+    ]
+  },
+  "first_failing_samples_au": {
+    "posted_method_extended": {
+      "0": [
+        0.012,
+        0.009,
+        0.015,
+        0.012,
+        0.015
+      ],
+      "45": [
+        0.015,
+        0.008,
+        0.008,
+        0.005,
+        0.009
+      ]
+    },
+    "review": {
+      "0": [
+        0.012,
+        0.009,
+        0.015,
+        0.009,
+        0.015
+      ],
+      "45": [
+        0.015,
+        0.008,
+        0.008,
+        0.005,
+        0.009
+      ]
+    },
+    "fine": {
+      "0": [
+        0.012,
+        0.009,
+        0.015,
+        0.012,
+        0.015
+      ],
+      "45": [
+        0.008,
+        0.008,
+        0.008,
+        0.007,
+        0.007
+      ]
+    }
+  },
+  "sample_order": "Columns follow nominal_wavelengths_nm. Keys 0 and 45 are polarization angles in degrees. Separate 800 nm mask checks are excluded from the regular scans."
 }

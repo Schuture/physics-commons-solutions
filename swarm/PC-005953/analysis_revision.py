@@ -90,6 +90,7 @@ def fit(obs, models, grid):
     state = 'edge' if edge else ('fail' if abs(bias) > sigma else 'pass')
     return dict(n=n, state=state, dP=bias, sigma=sigma, z=abs(bias)/sigma,
                 grid_dP=float(grid[grid_min]), loss=float(loss[grid_min]),
+                local_grid_dP=float(grid[loc]), local_loss=float(loss[loc]),
                 loss_at_truth=float(loss[i0]), slip=bool(abs(bias-vertex(loc)) > .15))
 
 
@@ -144,8 +145,12 @@ def row(r, level, pop, ff, fu, fa, pi=None):
                 state=state, slip=ff.get('slip'), old_edge=ff.get('interpolation_edge'),
                 selected=off, dP_eV=ff.get('dP'), sigma_eV=s, z=ff.get('z'),
                 dP_grid_eV=ff.get('grid_dP'), loss_grid=ff.get('loss'),
+                local_grid_eV=ff.get('local_grid_dP'), local_loss=ff.get('local_loss'),
                 dP_undr_eV=fu.get('dP'), sigma_undr_eV=fu.get('sigma'), loss_undr=fu.get('loss'),
                 dP_ad_eV=fa.get('dP'), sigma_ad_eV=fa.get('sigma'), ad_state=fa['state'],
+                ad_slip=fa.get('slip') if level!='posted_method' else None,
+                ad_grid_eV=fa.get('grid_dP'), ad_loss=fa.get('loss'),
+                ad_local_grid_eV=fa.get('local_grid_dP'), ad_local_loss=fa.get('local_loss'),
                 dP_inter_eV=pi.get('dP') if pi else None,
                 dE_AS_eV=p['dE_AS_eff_ev'], chi_AS=p['chi_AS_eff'],
                 Xi_AS=p['dE_AS_eff_ev']/s if s else None,
@@ -263,10 +268,14 @@ def summary(rows):
     off = [r for r in good if r['selected']]
     metrics = dict(n=len(rows), states=labels, n_paired=len(pairs), n_classified=len(good),
                    n_zero_control=sum(r['loss_undr']==0 for r in pairs),
+                   n_nonzero_control_estimates=sum(r['dP_undr_eV']!=0 for r in pairs),
+                   max_z_control=max(abs(r['dP_undr_eV'])/r['sigma_undr_eV'] for r in pairs),
                    max_abs_control_eV=max(abs(r['dP_undr_eV']) for r in pairs),
                    median_abs_control_eV=float(np.median([abs(r['dP_undr_eV']) for r in pairs])),
                    n_old_edge=sum(bool(r['old_edge']) for r in good),
                    n_slip=sum(bool(r['slip']) for r in good),
+                   n_selected_ad_slip=(sum(bool(r['ad_slip']) for r in off)
+                                       if rows[0]['level']!='posted_method' else None),
                    first=first_pairs(rows), all_full=scores(good))
     metrics['full'] = {}
     metrics['adiabatic'] = {}

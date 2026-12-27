@@ -1,0 +1,4 @@
+# Versions used to check the analysis and the optional historical scripts.
+numpy==2.2.6
+matplotlib==3.10.8
+scipy==1.15.3

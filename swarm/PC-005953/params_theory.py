@@ -1,4 +1,4 @@
-"""Exact analytical and numerical dimensionless dressing parameters for rocksalt MgO."""
+"""Candidate dimensionless predictors for the rocksalt MgO model."""
 import numpy as np
 
 EV = 27.211386245988
@@ -126,10 +126,10 @@ def compute_all_params(F0, omega, phi, p, nband=4, nt=64):
             # Sum-over-states 2nd-order AC-Stark/Bloch-Siegert shift of (CB1 - VB) from pair (v, CB1)
             # Note: for monochromatic F(t)=F0 cos wt, each level shifts by +- (F0 d)^2 * eg / (2*(eg^2 - w^2)),
             # and instantaneous F(t)^2 = F0^2 cos^2 wt replaces F0^2/2 -> instantaneous factor is 2*Ft^2!
-            # Wait: check! cycle avg of 2*Ft^2 = 2*(F0^2/2) = F0^2 -> gives (F0 d)^2 * eg / (eg^2 - w^2)! EXACT!
+            # The factor 2 restores the fixed-pair result after cycle averaging.
             dE_stark += 2.0 * (Ft * dv)**2 * egv / (egv*egv - omega*omega)
             dE_ad_sum += 0.5 * (np.sqrt(egv*egv + 4.0*(Ft*dv)**2) - egv) * 2.0
-        # Also include exact CB1-CB2..CB4 repulsion if 7-band (pushes CB1 DOWN!)
+        # Additional perturbative terms for upper conduction bands in the seven-band model.
         if nband == 7:
             for cb in range(4, 7):
                 de = vals[cb] - vals[3]
@@ -143,7 +143,7 @@ def compute_all_params(F0, omega, phi, p, nband=4, nt=64):
         ad_vals.append(dE_ad_sum)
         rabi_vals.append(abs(Ft) * np.sqrt(d2_eff))
 
-    # Also compute exact 2-level instantaneous Floquet average (using trajectory-avg dE_BS pole-safe)
+    # Truncated two-level Floquet calculation at Gamma, retained for comparison.
     eg_min = float(np.min(eg_traj))
     dE_fl0 = floquet_2lvl_gap_shift(eg0, d0, F0, omega) if abs(eg0 - omega) > 1e-3 else np.nan
     gamma_K = omega * np.sqrt(2.0 * mu * eg0) / F0

@@ -21,6 +21,8 @@
       "z": 0.7538365388445187,
       "grid_dP": -0.05,
       "loss": 0.2703021602397427,
+      "local_grid_dP": -0.05,
+      "local_loss": 0.2703021602397427,
       "loss_at_truth": 0.7284629583283587,
       "slip": false
     },
@@ -32,6 +34,8 @@
       "z": 0.0,
       "grid_dP": 0.0,
       "loss": 0.0,
+      "local_grid_dP": 0.0,
+      "local_loss": 0.0,
       "loss_at_truth": 0.0,
       "slip": false
     },
@@ -179,6 +183,8 @@
       "z": 1.012705751150889,
       "grid_dP": 0.43,
       "loss": 0.018010168866948006,
+      "local_grid_dP": 0.43,
+      "local_loss": 0.018010168866948006,
       "loss_at_truth": 0.314228546027324,
       "slip": false
     },
@@ -210,6 +216,8 @@
       "z": 0.9993666222807728,
       "grid_dP": 0.41,
       "loss": 0.016911143400251318,
+      "local_grid_dP": 0.41,
+      "local_loss": 0.016911143400251318,
       "loss_at_truth": 0.33315394300228207,
       "slip": false
     },
@@ -241,6 +249,8 @@
       "z": 0.9852002237984145,
       "grid_dP": 0.4,
       "loss": 0.015406213571607204,
+      "local_grid_dP": 0.4,
+      "local_loss": 0.015406213571607204,
       "loss_at_truth": 0.35230847101137414,
       "slip": false
     },
@@ -272,6 +282,8 @@
       "z": 0.9814767993106736,
       "grid_dP": 0.39,
       "loss": 0.014723840091304783,
+      "local_grid_dP": 0.39,
+      "local_loss": 0.014723840091304783,
       "loss_at_truth": 0.3561590065854711,
       "slip": false
     },
@@ -283,6 +295,8 @@
       "z": 0.0,
       "grid_dP": 0.0,
       "loss": 0.0,
+      "local_grid_dP": 0.0,
+      "local_loss": 0.0,
       "loss_at_truth": 0.0,
       "slip": false
     },
@@ -394,6 +408,8 @@
       "z": 2.227285631544363,
       "grid_dP": 0.19,
       "loss": 8.805950276459122,
+      "local_grid_dP": 0.19,
+      "local_loss": 8.805950276459122,
       "loss_at_truth": 17.61930815247843,
       "slip": false
     },
@@ -405,6 +421,8 @@
       "z": 0.0,
       "grid_dP": 0.0,
       "loss": 0.0,
+      "local_grid_dP": 0.0,
+      "local_loss": 0.0,
       "loss_at_truth": 0.0,
       "slip": false
     },
@@ -516,6 +534,8 @@
       "z": 2.213879697461077,
       "grid_dP": 0.19,
       "loss": 8.788535549932334,
+      "local_grid_dP": 0.19,
+      "local_loss": 8.788535549932334,
       "loss_at_truth": 17.44063647815078,
       "slip": false
     },
@@ -527,6 +547,8 @@
       "z": 0.0,
       "grid_dP": 0.0,
       "loss": 0.0,
+      "local_grid_dP": 0.0,
+      "local_loss": 0.0,
       "loss_at_truth": 0.0,
       "slip": false
     },
@@ -554,6 +576,8 @@
       "z": 2.196978139553195,
       "grid_dP": 0.18,
       "loss": 8.763438611303828,
+      "local_grid_dP": 0.18,
+      "local_loss": 8.763438611303828,
       "loss_at_truth": 17.244865917756563,
       "slip": false
     },
@@ -565,6 +589,8 @@
       "z": 0.0,
       "grid_dP": 0.0,
       "loss": 0.0,
+      "local_grid_dP": 0.0,
+      "local_loss": 0.0,
       "loss_at_truth": 0.0,
       "slip": false
     },
@@ -592,6 +618,8 @@
       "z": 2.176533805703867,
       "grid_dP": 0.18,
       "loss": 8.73212762849474,
+      "local_grid_dP": 0.18,
+      "local_loss": 8.73212762849474,
       "loss_at_truth": 17.032440704897933,
       "slip": false
     },
@@ -603,6 +631,8 @@
       "z": 0.0,
       "grid_dP": 0.0,
       "loss": 0.0,
+      "local_grid_dP": 0.0,
+      "local_loss": 0.0,
       "loss_at_truth": 0.0,
       "slip": false
     },
@@ -630,6 +660,8 @@
       "z": 2.02234589072182,
       "grid_dP": 0.16,
       "loss": 8.516030047136677,
+      "local_grid_dP": 0.16,
+      "local_loss": 8.516030047136677,
       "loss_at_truth": 15.74066484950351,
       "slip": false
     },
@@ -641,6 +673,8 @@
       "z": 0.0,
       "grid_dP": 0.0,
       "loss": 0.0,
+      "local_grid_dP": 0.0,
+      "local_loss": 0.0,
       "loss_at_truth": 0.0,
       "slip": false
     },
@@ -668,6 +702,8 @@
       "z": 0.12402650805735893,
       "grid_dP": -0.02,
       "loss": 1.2088471154394846,
+      "local_grid_dP": -0.02,
+      "local_loss": 1.2088471154394846,
       "loss_at_truth": 1.249223421655556,
       "slip": false
     },
@@ -679,6 +715,8 @@
       "z": 0.0,
       "grid_dP": 0.0,
       "loss": 0.0,
+      "local_grid_dP": 0.0,
+      "local_loss": 0.0,
       "loss_at_truth": 0.0,
       "slip": false
     },

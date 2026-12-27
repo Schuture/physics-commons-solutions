@@ -23,6 +23,8 @@
       "z": 0.0,
       "grid_dP": 0.0,
       "loss": 0.0,
+      "local_grid_dP": 0.0,
+      "local_loss": 0.0,
       "loss_at_truth": 0.0,
       "slip": false
     },
@@ -35,6 +37,8 @@
       "z": 2.7770832633593985,
       "grid_dP": 0.07,
       "loss": 2.9103092141503533,
+      "local_grid_dP": 0.07,
+      "local_loss": 2.9103092141503533,
       "loss_at_truth": 20.305879541091247,
       "slip": false
     },
@@ -47,6 +51,8 @@
       "z": 2.004964173159775,
       "grid_dP": -0.04,
       "loss": 2.838955745048891,
+      "local_grid_dP": -0.04,
+      "local_loss": 2.838955745048891,
       "loss_at_truth": 6.253664485995914,
       "slip": false
     }

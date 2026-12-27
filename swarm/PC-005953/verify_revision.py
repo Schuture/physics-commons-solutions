@@ -61,6 +61,9 @@ def archived_control(rows):
             residual.append(abs(u['P']-r['eg0_ev']))
     assert len(residual) == 186 and np.median(residual) == 0.
     near(max(residual), .005545455)
+    assert np.count_nonzero(residual)==31
+    near(max(abs(r['dP_undr_eV'])/r['sigma_undr_eV'] for r in rows
+             if not r['added'] and r['state'] in KEEP),.685718451)
     print('Original controls with zero grid residual', len(residual),
           'maximum interpolated displacement (eV)', max(residual))
 
@@ -143,6 +146,70 @@ def audit_phases(rows, mm, level):
     print(level, 'independently checked fits', tests)
 
 
+def audit_coarse():
+    """Check broad uniform runs against archived four-band forward diagnostics."""
+    coarse = {}
+    for suite in ('suite1a_phi0', 'suite1b_phi45', 'suite2_ablation', 'suite1b_phi45_low'):
+        for r in read(suite):
+            coarse[key(r)] = r
+    pop, rms = [], []
+    with np.load(DATA/'phases_review.npz',allow_pickle=False) as lib:
+        for j,r in enumerate(json.loads(str(lib['metadata']))['points']):
+            old = coarse.pop(key(r))
+            pop.append(abs(float(lib[f'pop_{j:03}'])-old['pop_end']))
+            obs = lib[f'obs_{j:03}']
+            mask = []
+            for i,mode in [(0,'full'),(1,'adia'),(3,'undr')]:
+                A,B = obs[i,:,1:3].T
+                ok = (B>=.001*max(B)) & (B>=.05*(A+1.e-30))
+                assert old['fit_'+mode]['n_harm']==int(ok.sum())
+                if i==0:
+                    mask = ok
+            if not mask.any():
+                assert old['rms_dphi_fu'] is None
+                continue
+            for a,b,label in [(0,3,'fu'),(1,3,'au'),(0,1,'fa')]:
+                delta = obs[a,mask,3]-obs[b,mask,3]
+                v = (delta+np.pi)%(2*np.pi)-np.pi
+                rms.append(abs(float(np.sqrt(np.mean(v**2)))-old['rms_dphi_'+label]))
+    assert not coarse and len(pop)==215 and max(pop)<1.e-9 and max(rms)<1.e-5
+    print('Forward comparisons (settings, max pop error, max RMS phase discrepancy)',len(pop),max(pop),max(rms))
+
+
+def audit_orbital():
+    """Match short original-orbital spectra to their entries in the broad scan."""
+    refs = {key(r['point']):r for r in read('orbital_examples')}
+    assert len(refs)==5
+    worst = 0.
+    with np.load(DATA/'phases_review.npz',allow_pickle=False) as lib:
+        meta = json.loads(str(lib['metadata']))
+        for j,r in enumerate(meta['points']):
+            if key(r) not in refs:
+                continue
+            ref = refs.pop(key(r))
+            a = np.array(ref['spectra'])
+            grid = np.array(ref['grid'])
+            times = ref['template_fs']
+            assert times == meta['config']['t2'][:len(times)]
+            idx = np.rint(100*grid).astype(int)+40
+            obs = lib[f'obs_{j:03}']
+            phase = lib[f'phase_{j:03}'][:len(times),idx]
+            zero = 3+len(grid)//2
+            before = np.concatenate([a[:3],a[zero:zero+1]])
+            peak = before[:,:,1:3].max(axis=1)[:,None,:]
+            assert np.array_equal(obs[:,:,0],before[:,:,0])
+            assert np.max(abs(obs[:,:,1:3]-before[:,:,1:3])/peak)<1.e-7
+            near(float(lib[f'pop_{j:03}']),ref['pop'],1.e-9)
+            pred = np.vstack([obs[:3,:,3],phase.reshape(-1,len(obs[0]))])
+            mask = ((a[:,:,2]>=.001*a[:,:,2].max(axis=1)[:,None]) &
+                    (a[:,:,2]/(a[:,:,1]+1.e-30)>=.05))
+            mask[3:] |= mask[:3].any(axis=0) | mask[zero]
+            dphi = abs(np.angle(np.exp(1j*(a[:,:,3]-pred))))[mask]
+            worst = max(worst,float(dphi.max()))
+    assert not refs and worst < 1.e-6
+    print('Five original orbital checks, largest phase discrepancy (rad)',worst)
+
+
 def mismatch_counts(rows, metrics):
     assert len(rows) == 3*215
     for group, keep, total, expected in [
@@ -204,6 +271,9 @@ def check_score(points, score, column, target):
 def check_level(name, rows, report):
     assert len(rows)==len(set(map(key,rows)))==report['n']
     assert Counter(r['state'] for r in rows)==report['states']
+    assert sum(r['state']!='unresolved' for r in rows)==report['n_paired']
+    assert sum(r['state'] in KEEP for r in rows)==report['n_classified']
+    assert report['n_zero_control']==report['n_paired']
     for r in rows:
         near(r['F_VA'],51.422067*r['F0'])
         paired = min(r['n_full'],r['n_undr'])>=2
@@ -219,6 +289,20 @@ def check_level(name, rows, report):
         use = [r for r in chosen if kind=='full' or r['ad_state'] in KEEP]
         for variable, metric in report[kind].items():
             check_score(use,metric,variable,target)
+        corr = np.corrcoef([r['dE_AS_eV'] for r in use], [r[target] for r in use])
+        near(corr[0,1]**2, report['signed_'+kind]['R2_fit'])
+    for name_group in ('MgO_only','ablation_Eg_d'):
+        use = [r for r in chosen if r['tag']==name_group or
+               (name_group=='MgO_only' and r['tag'].startswith('MgO'))]
+        check_score(use, report['groups'][name_group], 'Xi_AS', 'dP_eV')
+    accuracy = []
+    for fold in report['held_out']:
+        test = [r for r in chosen if r['lam_nm']==fold['held_nm']]
+        assert len(test)==fold['n']
+        correct = sum((r['Xi_AS']>=fold['threshold'])==(r['state']=='fail') for r in test)
+        assert correct==fold['correct']
+        accuracy.append(correct/len(test))
+    near(np.mean(accuracy),report['mean_accuracy'])
     hits = []
     for pair in report['first']:
         scan = [r for r in rows if r['lam_nm']==pair['lam_nm'] and
@@ -285,6 +369,27 @@ def stark_check(rows):
 
 def check_examples(rows):
     lookup = {(r['level'],key(r)):r for r in rows}
+    branches = read('competing_fits')
+    spectra = np.array(branches['obs'])
+    library = np.array(branches['phases'])
+    assert key(branches['point'])==(45,1030,.007,7.8,1.9)
+    assert [q['step_eV'] for q in branches['fits']]==[.020,.010,.005,.0025]
+    for case in branches['fits']:
+        step = case['step_eV']
+        stride = round(step/.0025)
+        for j,mode in enumerate(['full','adiabatic']):
+            pred = case[mode]
+            dp,sig,state,loss = refit(spectra[j],library[::stride],pred['n'],step)
+            near(dp,pred['dP'])
+            near(sig,pred['sigma'])
+            near(loss,pred['loss'])
+            assert state==('fail' if j==1 and step<.02 else 'pass')
+        if step in (.01,.02):
+            level = 'fine' if step==.01 else 'fine_20meV'
+            stored = lookup[level,key(branches['point'])]
+            assert stored['ad_slip']==(step==.01)
+            near(case['adiabatic']['dP'],stored['dP_ad_eV'])
+            near(case['full']['dP'],stored['dP_eV'])
     for field in [.009,.012,.015,.018,.021]:
         r = lookup['posted_method',(0,1030,field,7.8,1.9)]
         assert (r['state']=='pass') == (field>=.015)
@@ -295,6 +400,10 @@ def check_examples(rows):
         assert r['state']=='fail'
     added = [r for r in rows if r['level']=='review' and r['added']]
     assert Counter(r['state'] for r in added)=={'pass':13,'fail':5,'unresolved':7}
+    mid = read('weak_800_posted')
+    assert key(mid)==(45,800,.0085,7.8,1.9)
+    assert mid['fit_full']['n_harm']==mid['fit_undr']['n_harm']==3
+    assert abs(mid['fit_full']['P']-7.8) < mid['fit_full']['sigma_F0']
     weak = {(e['Nk'],e['point']['F0']):e for e in read('weak_800')}
     for nk,f,n,state in [(64,.0085,3,'pass'),(256,.0085,3,'pass'),
                          (256,.00786,2,'pass'),(256,.00787,3,'fail')]:
@@ -311,6 +420,8 @@ def check_examples(rows):
         near(r['z'],abs(r['dP_eV'])/r['sigma_eV'])
         if (r['lam_nm'],r['F0']) in [(1600,.007),(1300,.008)]:
             assert r['state']=='fail'
+        if (r['lam_nm'],r['F0']) in [(1600,.006),(1300,.007)]:
+            assert r['state']=='pass'
         if r['step_eV']==.010 and (r['Nk'],r['spc']) in [(64,128),(256,256)]:
             name = 'review' if r['Nk']==64 else 'fine'
             a = lookup[name,(r['phi_deg'],r['lam_nm'],r['F0'],7.8,1.9)]
@@ -330,8 +441,12 @@ def main():
     assert len(rows)==860
     posted = [r for r in rows if r['level']=='posted_method']
     archived_control(posted)
+    assert {key(r) for r in posted if r['state'] in KEEP} == {
+        key(r) for r in mm if r['paired'] and r['template_fs']==2.}
     for level in ('review','fine'):
         audit_phases(rows,mm,level)
+    audit_coarse()
+    audit_orbital()
     mismatch_counts(mm, results['t2_counts'])
     check_level('posted',[r for r in posted if not r['added']],results['posted'])
     check_level('posted_method_extended',posted,results['posted_method_extended'])
