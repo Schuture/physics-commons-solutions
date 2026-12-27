@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Clean damped-Hartree (NO Anderson) verification & fix for n=20, 26, 32, 40 (PC-013944).
-Saves submission/PC-013944/results_n20_surface_clean.json.
+Saves results_n20_surface_clean.json alongside this script.
 """
 import json, math, os, sys, time
 import numpy as np
@@ -20,8 +20,12 @@ K_TO_MEV = 1.0 / 11.60451812
 MEV_TO_MK = 11604.51812
 
 
-def solve_hartree_damped(n, D0, ne_nm2, eps_r=4.0, T_eV=0.001, max_iter=200, tol=2e-5, mix=0.10):
-    kx, ky, wk = make_polar_kgrid(0.65, 28 if n <= 20 else 24, 1.6, 10 if n <= 20 else 8, 8 if n <= 20 else 6, c3_reduce=True)
+def solve_hartree_damped(n, D0, ne_nm2, eps_r=4.0, T_eV=0.001, max_iter=200, tol=2e-5, mix=0.10,
+                         fold_angles=False, grid=None):
+    if grid is None:
+        grid = (28, 10, 8) if n <= 20 else (24, 8, 6)
+    kx, ky, wk = make_polar_kgrid(0.65, grid[0], 1.6, grid[1], grid[2],
+                                  c3_reduce=True, fold_angles=fold_angles)
     n0, _, _, _, _ = layer_densities_from_u(n, np.zeros(n), kx, ky, wk, 0.0, T_eV)
     n0 = 0.5 * (n0 + n0[::-1])
     u = linear_u(n, D_IL * D0 / (eps_r * (1.0 + 0.15 * n)))

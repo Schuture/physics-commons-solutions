@@ -1,114 +1,179 @@
 #!/usr/bin/env python3
-"""Summarize and plot PC-013944 results from benchmarks_2512.json, results_scan.json,
-results_dynamical.json, and results_convergence.json.
-"""
-import json, math, os
-import numpy as np
+"""Draw the revised summary from the numerical records, without fitting curves."""
+import json
+from pathlib import Path
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 
-D = os.path.dirname(os.path.abspath(__file__))
+ROOT = Path(__file__).resolve().parent
+INK = "#152d42"
+NAVY = "#175888"
+OCHRE = "#ad4a0c"
+TEAL = "#00796e"
+MUTED = "#546677"
 
 
 def load(name):
-    p = os.path.join(D, name)
-    return json.load(open(p)) if os.path.exists(p) else None
+    return json.loads((ROOT / name).read_text())
+
+
+def setup(ax, title, subtitle, xlabel, ylabel, unit=True):
+    ax.set_title(title, loc="left", fontweight="bold", fontsize=14, pad=27, color=INK)
+    ax.text(0., 1.025, subtitle, transform=ax.transAxes, color=MUTED, fontsize=10.5,
+            va="bottom")
+    ax.set_axisbelow(True)
+    ax.grid(axis="y", lw=.8, color="#dfe6ec")
+    for pos in ("right", "top"):
+        ax.spines[pos].set_visible(False)
+    for pos in ("bottom", "left"):
+        ax.spines[pos].set_color("#b1bdc6")
+    ax.tick_params(length=3, width=.75, colors=MUTED, labelsize=10)
+    ax.set_xlabel(xlabel, color=INK, labelpad=6)
+    ax.set_ylabel(ylabel, color=INK, labelpad=6)
+    if unit:
+        ax.axhline(1, color=MUTED, lw=1.15, ls=(0, (4, 3)), zorder=1)
+
+
+def legend(ax, where="best", **kw):
+    ax.legend(loc=where, fontsize=9.5, facecolor="white", edgecolor="none",
+              framealpha=.94, borderaxespad=.35, labelcolor=INK, **kw)
+
+
+def layer_plot(ax, table):
+    setup(ax, "a   Layer comparison", "0.1 K, constant coupling, cap of 180",
+          "Layer number", r"$\mu_Z$")
+    ns = [r["n"] for r in table]
+    selected = [r["g0"]["1"]["mu_Z"] for r in table]
+    single = [load(f"grid/n_{n}.json")["summary"]["mu_Z"]["single"]["value"] for n in ns]
+    ax.scatter(ns, selected, s=55, color=NAVY, edgecolors="white", linewidth=.7, zorder=4,
+               label=r"Static selections ($m=+1$)")
+    ax.scatter(ns, single, s=40, facecolors="none", edgecolors=TEAL, marker="s",
+               linewidth=1.5, zorder=5, label="Best with one crossing per ray")
+    j = np.argmax(selected)
+    ax.annotate(f"{selected[j]:.3f} at n = {ns[j]}", (ns[j], selected[j]), (-8, 9),
+                textcoords="offset points", ha="center", fontsize=10, color=NAVY,
+                weight="semibold")
+    ax.set_xticks(ns)
+    ax.set(xlim=(3.5, 20.5), ylim=(0, 2.06))
+    ax.set_yticks([0., .5, 1., 1.5, 2.])
+    legend(ax, "upper right")
+
+
+def temperature_plot(ax, data):
+    setup(ax, "b   Temperature crossings", "Same band state at each temperature, cap of 280",
+          "Temperature (K)", r"$\mu_Z$ at $g_0$, $m=+1$")
+    for n, color, marker in ((9, NAVY, "o"), (8, OCHRE, "s"), (12, MUTED, "^")):
+        r = data["audit"] if n == 12 else next(a for a in data["table"] if a["n"] == n)
+        pts = sorted(r["temperatures"] + r["extra_temperatures"], key=lambda p: p["T_K"])
+        lab = f"n = {n}" if n != 12 else "n = 12, lower-field check"
+        ax.plot([p["T_K"] for p in pts], [p["mu_Z"] for p in pts], color=color, lw=1.6,
+                label=lab)
+        ax.scatter([p["T_K"] for p in r["temperatures"]],
+                   [p["mu_Z"] for p in r["temperatures"]], s=28, marker=marker, color=color,
+                   zorder=3, edgecolors="white", linewidth=.55)
+        if r["crossing"]:
+            tc = r["crossing"]["log_interpolated_K"]
+            ax.plot(tc, 1, "o", markerfacecolor="white", markeredgecolor=color,
+                    markeredgewidth=1.6, ms=7, zorder=5)
+            ax.annotate(f"{tc:.2f} K", (tc, 1.), xytext=(-4, 21 if n == 9 else -20),
+                        textcoords="offset points", ha="right", fontsize=10, color=color)
+    ax.set_xscale("log")
+    ax.set_xticks([.05, .1, .2, .5, 1., 2.], ["0.05", "0.1", "0.2", "0.5", "1", "2"])
+    ax.minorticks_off()
+    ax.set(xlim=(.045, 2.25), ylim=(0., 2.06))
+    ax.set_yticks([0., .5, 1., 1.5, 2.])
+    legend(ax, "upper right", ncol=1, handlelength=1.4)
+
+
+def density_plot(ax):
+    setup(ax, "c   Beyond the old density endpoint",
+          r"$D_0=1.0$ V/nm, 0.1 K, wide radial mesh, cap of 180",
+          r"Density ($10^{12}$ cm$^{-2}$)", r"$\mu_Z$ at $g_0$, $m=+1$")
+    top = 0
+    for n, color, symbol in ((12, NAVY, "o"), (16, OCHRE, "s"), (20, TEAL, "^")):
+        rows = load(f"density_{n}.json")["rows"]
+        extra = load(f"local_{n}.json")["extra"]
+        merged = sorted(rows + extra, key=lambda r: r["ne"])
+        x = [r["ne"] for r in merged]
+        y = [r["g0"]["1"]["mu_Z"] for r in merged]
+        ax.plot(x, y, lw=1.35, color=color, marker=symbol, markersize=4.6, mew=.4,
+                markeredgecolor="white", label=f"n = {n}")
+        top = max(top, *y)
+    ax.set_xlim(2.065, 3.13)
+    ax.set_xticks([2.1, 2.3, 2.5, 2.7, 2.9, 3.1])
+    ax.set_ylim(-.025, max(1.6, top * 1.19))
+    legend(ax, "upper right", handlelength=1.6)
+
+
+def surface_plot(ax):
+    setup(ax, "d   Fixed gates and two couplings",
+          r"$D_0=1.0$ V/nm, $n_e=0.85\times10^{12}$ cm$^{-2}$",
+          "Layer number", r"Static $\lambda_0$", unit=False)
+    groups = load("results_n20_surface_clean.json")["surface_limit_clean"]
+    seq = next(g["seq"] for g in groups if g["ne"] == .85)
+    ns = [r["n"] for r in seq]
+    for field, label, marker, ls, color in (
+            ("lam0_g0", r"Constant $g_0$", "o", "-", NAVY),
+            ("lam0_4g_n", r"Imposed $4g_0/n$", "s", "--", OCHRE)):
+        y = [r[field] for r in seq]
+        ax.plot(ns, y, color=color, ls=ls, marker=marker, lw=1.8, markersize=6.5,
+                markeredgecolor="white", markeredgewidth=.7, label=label)
+        ax.annotate(f"{y[-1]:.3f}", (ns[-1], y[-1]), xytext=(0, 9),
+                    textcoords="offset points", color=color, ha="center", fontsize=10)
+    ax.set_xticks(ns)
+    ax.set(xlim=(6, 42.3), ylim=(-.005, .625))
+    legend(ax, "upper right")
+
+
+def pocket_figure(data):
+    """Direct occupied-region plots on the fine grid of pocket_check.py."""
+    from pocket_check import energy_grid
+    states = [next(r for r in data["table"] if r["n"] == n) for n in (6, 9)]
+    states.append(data["audit"])
+    fig, axes = plt.subplots(1, 3, figsize=(12.5, 4.6), sharey=True)
+    fig.subplots_adjust(left=.065, right=.99, bottom=.14, top=.84, wspace=.13)
+    for i, (ax, row) in enumerate(zip(axes, states)):
+        r, th, e, _, _ = energy_grid(row["hartree"])
+        # Close the angular seam. The winding is plotted in Cartesian k.
+        k = r[:, None]*np.exp(1j*np.r_[th, 2*np.pi][None, :])
+        z = np.column_stack((e, e[:, 0]))
+        ax.contourf(k.real, k.imag, z, levels=[z.min()-1., 0.], colors=["#99d6cc"])
+        ax.contour(k.real, k.imag, z, levels=[0.], colors=[NAVY], linewidths=1.3)
+        ax.set_aspect("equal")
+        ax.set(xlim=(-.67, .67), ylim=(-.67, .67))
+        ax.set_xlabel(r"$k_x$ (nm$^{-1}$)", color=INK)
+        if not i:
+            ax.set_ylabel(r"$k_y$ (nm$^{-1}$)", color=INK)
+        ax.set_xticks([-.6, -.3, 0., .3, .6])
+        ax.set_yticks([-.6, -.3, 0., .3, .6])
+        ax.tick_params(length=3, colors=MUTED, labelsize=10)
+        for spine in ax.spines.values():
+            spine.set_color("#b1bdc6")
+        ax.set_title(f"{row['n']} layers", loc="left", pad=26, color=INK,
+                     fontsize=14, fontweight="bold")
+        ax.text(0., 1.025, rf"$D_0={row['D0']:.1f},\ n_e={row['ne']:.2f}$",
+                transform=ax.transAxes, va="bottom", color=MUTED, fontsize=11)
+    fig.savefig(ROOT / "pockets_PC013944.png", dpi=145, bbox_inches="tight", pad_inches=.15)
+    plt.close(fig)
 
 
 def main():
-    scan = load("results_scan.json")
-    dyn = load("results_dynamical.json")
-    conv = load("results_convergence.json")
-    bm = load("benchmarks_2512.json")
-
-    if scan is None:
-        print("results_scan.json not found yet.")
-        return
-
-    ns = scan["ns"]
-    print("=== SUMMARY: Max Tc vs n (gapped single-flavor QM, D0 in [0.2..1.5] V/nm, ne in [0.15..2.1]e12) ===")
-    print(f"{'n':>3} | {'T1(g0)':>9} {'Bk2':>5} {'L':>2} | {'T1(sN)':>8} | {'T1(4g/n)':>8} | {'T1(g/n)':>8} | {'T2(g0)':>9} {'(sngl)':>8} | {'T2(4g/n)':>8} | {'T2(g/n)':>8} | {'maxRho':>6} {'Bk2s':>5}")
-    for n in ns:
-        o = scan["per_n_opt"][str(n)]
-        t1c = o["tier1_const_g0_all"]
-        t1s = o["tier1_sqrt_n_all"]
-        t1i4 = o["tier1_inv_n_norm4_all"]
-        t1i = o["tier1_inv_n_all"]
-        t2c = o["tier2_const_g0_all"]
-        t2sg = o["tier2_const_g0_single"]
-        t2i4 = o["tier2_inv_n_norm4_all"]
-        t2i = o["tier2_inv_n_all"]
-        mr = o["max_rho_sp_gapped"]
-        bs = o["max_Bk2_single"]
-        # Retrieve best_L for t1c
-        match = [r for r in scan["rows"] if r["n"] == n and r["D0_V_nm"] == t1c["D0"] and r["ne_1e12"] == t1c["ne"]]
-        bL = match[0]["tier1"]["const_g0"]["best_L"] if match else None
-        print(f"{n:3d} | {t1c['val']:9.1f} {t1c['Bk2_sp']:5.2f} {str(bL):>2} | {t1s['val']:8.1f} | {t1i4['val']:8.1f} | {t1i['val']:8.1f} | "
-              f"{t2c['val']:9.1f} {(t2sg['val'] if t2sg else 0):8.1f} | {t2i4['val']:8.1f} | {t2i['val']:8.1f} | "
-              f"{mr['val']:6.2f} {(bs['val'] if bs else 0):5.2f}")
-
-    # Plot 1: Tc_max(n) across models & g(n) scalings + B*k_F^2 saturation
-    fig, axes = plt.subplots(1, 3, figsize=(14, 4.4), dpi=150)
-
-    ax = axes[0]
-    ax.plot(ns, [scan["per_n_opt"][str(n)]["tier1_const_g0_all"]["val"] for n in ns], "o-", label="Tier 1: const $g_0$ (no $Z$)")
-    ax.plot(ns, [scan["per_n_opt"][str(n)]["tier1_sqrt_n_all"]["val"] for n in ns], "s--", label="Tier 1: $g_0(4/n)^{1/2}$")
-    ax.plot(ns, [scan["per_n_opt"][str(n)]["tier1_inv_n_norm4_all"]["val"] for n in ns], "^:", label="Tier 1: $g_0(4/n)$")
-    ax.plot(ns, [scan["per_n_opt"][str(n)]["tier1_inv_n_all"]["val"] for n in ns], "v:", label="Tier 1: $g_0/n$")
-    if dyn and dyn.get("Z_effect"):
-        zn = [r["n"] for r in dyn["Z_effect"]]
-        ax.plot(zn, [max(r["const_g0"]["Tc_mK"], 1.0) for r in dyn["Z_effect"]], "D-", lw=1.6, label="Tier 1: const $g_0$ + full $Z$")
-    ax.set_yscale("log")
-    ax.set_ylim(1, 1e4)
-    ax.set_xlabel("Layer number $n$")
-    ax.set_ylabel(r"$\max_{n_e, D} T_c$ (mK)")
-    ax.set_title("Circular-FS phonon LGE (Tier 1)")
-    ax.legend(fontsize=7.5)
-    ax.grid(True, alpha=0.3)
-
-    ax = axes[1]
-    ax.plot(ns, [scan["per_n_opt"][str(n)]["tier2_const_g0_all"]["val"] for n in ns], "o-", label="Tier 2: const $g_0$ (all gapped)")
-    ax.plot(ns, [max(scan["per_n_opt"][str(n)]["tier2_const_g0_single"]["val"], 1e-3) if scan["per_n_opt"][str(n)]["tier2_const_g0_single"] else 1e-3 for n in ns], "o--", label="Tier 2: const $g_0$ (single FS)")
-    ax.plot(ns, [max(scan["per_n_opt"][str(n)]["tier2_sqrt_n_all"]["val"], 1e-3) for n in ns], "s--", label="Tier 2: $g_0(4/n)^{1/2}$")
-    ax.plot(ns, [max(scan["per_n_opt"][str(n)]["tier2_inv_n_norm4_all"]["val"], 1e-3) for n in ns], "^:", label="Tier 2: $g_0(4/n)$")
-    ax.set_yscale("log")
-    ax.set_ylim(1e-1, 1e5)
-    ax.set_xlabel("Layer number $n$")
-    ax.set_ylabel(r"$\max_{n_e, D} T_c$ (mK)")
-    ax.set_title("SWMc + Bloch + TW pair-breaking (Tier 2)")
-    ax.legend(fontsize=7.5)
-    ax.grid(True, alpha=0.3)
-
-    ax = axes[2]
-    if dyn and dyn.get("fixed_D0_ne_limit"):
-        for grp in dyn["fixed_D0_ne_limit"]:
-            seq = grp["seq"]
-            ax.plot([s["n"] for s in seq], [s["avg_Bk2"] for s in seq], "o-",
-                    label=f"$D_0={grp['D0']}, n_e={grp['ne_1e12']}$")
-            ax.axhline(grp["chiral_inf_Bk2"], ls="--", alpha=0.45, color="gray")
-    ax.axhline(2.5, ls=":", color="red", alpha=0.6, label=r"$L=1\to 3$ ($\mathcal{B}k_F^2\approx 2.5$)")
-    ax.set_xlabel("Layer number $n$")
-    ax.set_ylabel(r"$\overline{\mathcal{B}k^2}$ (pair FS)")
-    ax.set_title(r"Saturation of $\overline{\mathcal{B}k^2}$ at fixed $(D_0, n_e)$")
-    ax.legend(fontsize=7.5)
-    ax.grid(True, alpha=0.3)
-
-    plt.tight_layout()
-    out_png = os.path.join(D, "summary_PC013944.png")
-    plt.savefig(out_png)
-    print(f"\nSaved plot: {out_png}")
-
-    if dyn and dyn.get("rpa_kl"):
-        print("\n=== Tier 4 Static RPA Kohn-Luttinger cross-check ===")
-        for r in dyn["rpa_kl"]:
-            print(f"  n={r['n']:2d} ({r['D0']},{r['ne']},{r['topo']}): lam_KL={r['lambda_best']:.4f} (m={r['best_irrep']})")
-
-    if conv:
-        print("\n=== Convergence checks ===")
-        for k in ("hartree", "fs_mesh", "dyn_cutoff", "surface_conv"):
-            if conv.get(k):
-                print(f"  [{k}]: {len(conv[k])} rows")
+    plt.rcParams.update({"font.family": "DejaVu Sans", "mathtext.fontset": "dejavusans",
+                         "axes.labelsize": 11.5, "figure.facecolor": "white"})
+    fig, axes = plt.subplots(2, 2, figsize=(12.5, 8.6))
+    fig.subplots_adjust(left=.078, right=.978, top=.88, bottom=.09,
+                        wspace=.23, hspace=.55)
+    data = load("results_review.json")
+    layer_plot(axes[0, 0], data["table"])
+    temperature_plot(axes[0, 1], data)
+    density_plot(axes[1, 0])
+    surface_plot(axes[1, 1])
+    fig.savefig(ROOT / "summary_PC013944.png", dpi=180, bbox_inches="tight", pad_inches=.18)
+    plt.close(fig)
+    pocket_figure(data)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,2295 @@
+[
+  {
+    "n": 4,
+    "tested": [
+      {
+        "n": 4,
+        "D0": 1.2,
+        "ne": 0.25,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 235.58415178922547,
+        "mu_minus_v_meV": 115.32357742020781,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "0": 105,
+              "2": 111
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 3,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 3,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "0": 213,
+              "2": 219
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 3,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 3,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.67654243344458,
+        "passes": false
+      },
+      {
+        "n": 4,
+        "D0": 1.5,
+        "ne": 0.25,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 211.96135780906755,
+        "mu_minus_v_meV": 143.14154229270142,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "2": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 1
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "2": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 1
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.421455150670133,
+        "passes": false
+      },
+      {
+        "n": 4,
+        "D0": 1.2,
+        "ne": 0.4,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 233.9287504154829,
+        "mu_minus_v_meV": 117.24031325772692,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "2": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 1
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "2": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 1
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.41003709608339856,
+        "passes": false
+      },
+      {
+        "n": 4,
+        "D0": 1.0,
+        "ne": 0.4,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 250.45722088625067,
+        "mu_minus_v_meV": 95.91339426287155,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.310087003097855,
+        "passes": true
+      }
+    ],
+    "grid_count": 73
+  },
+  {
+    "n": 5,
+    "tested": [
+      {
+        "n": 5,
+        "D0": 1.2,
+        "ne": 0.4,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 190.63508876259246,
+        "mu_minus_v_meV": 118.99971528510324,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "0": 27,
+              "2": 189
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 3,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 3,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "0": 51,
+              "2": 381
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 3,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 3,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.5910341740493235,
+        "passes": false
+      },
+      {
+        "n": 5,
+        "D0": 1.0,
+        "ne": 0.55,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 207.82418918917088,
+        "mu_minus_v_meV": 97.92870149144703,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 198,
+              "3": 18
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 402,
+              "3": 30
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.49076970593905656,
+        "passes": true
+      }
+    ],
+    "grid_count": 66
+  },
+  {
+    "n": 6,
+    "tested": [
+      {
+        "n": 6,
+        "D0": 1.0,
+        "ne": 0.7,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 174.5254453467536,
+        "mu_minus_v_meV": 97.55180773118126,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 108,
+              "3": 108
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 222,
+              "3": 210
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.9490678113344941,
+        "passes": true
+      }
+    ],
+    "grid_count": 61
+  },
+  {
+    "n": 7,
+    "tested": [
+      {
+        "n": 7,
+        "D0": 1.0,
+        "ne": 1.0,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 146.9794003116584,
+        "mu_minus_v_meV": 97.64263504247842,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 63,
+              "3": 153
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 3
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 3
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 123,
+              "3": 309
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 3
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 3
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.8383123488648131,
+        "passes": false
+      },
+      {
+        "n": 7,
+        "D0": 1.0,
+        "ne": 0.7,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 149.94864062697948,
+        "mu_minus_v_meV": 94.18739331662458,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 75,
+              "3": 141
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 4,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 4,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 147,
+              "3": 285
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 4,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 4,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.8304389504875552,
+        "passes": false
+      },
+      {
+        "n": 7,
+        "D0": 1.0,
+        "ne": 0.85,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 148.44850767231856,
+        "mu_minus_v_meV": 95.937754580737,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 45,
+              "3": 171
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 4,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 4,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 87,
+              "3": 345
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 4,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 4,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.7715437189998446,
+        "passes": false
+      },
+      {
+        "n": 7,
+        "D0": 1.0,
+        "ne": 0.55,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 151.50085708201212,
+        "mu_minus_v_meV": 92.36805694672162,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 105,
+              "3": 111
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 4,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 4,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 213,
+              "3": 219
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 4,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 4,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.5221943689736557,
+        "passes": false
+      },
+      {
+        "n": 7,
+        "D0": 0.8,
+        "ne": 1.0,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 169.27821726925546,
+        "mu_minus_v_meV": 70.24923866123689,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.4294715432345868,
+        "passes": true
+      }
+    ],
+    "grid_count": 58
+  },
+  {
+    "n": 8,
+    "tested": [
+      {
+        "n": 8,
+        "D0": 1.0,
+        "ne": 1.45,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 123.49558389590487,
+        "mu_minus_v_meV": 98.33415654987014,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 99,
+              "3": 117
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 3
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 3
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 201,
+              "3": 231
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 3
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 3
+              }
+            ]
+          }
+        ],
+        "mu_Z": 1.2166523628162684,
+        "passes": false
+      },
+      {
+        "n": 8,
+        "D0": 1.0,
+        "ne": 1.2,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 125.87187228292024,
+        "mu_minus_v_meV": 95.73314014802484,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "3": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "3": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.6699972148365998,
+        "passes": false
+      },
+      {
+        "n": 8,
+        "D0": 1.0,
+        "ne": 1.0,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 127.7880444964036,
+        "mu_minus_v_meV": 93.60407884929486,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "3": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "3": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.6313424459457381,
+        "passes": false
+      },
+      {
+        "n": 8,
+        "D0": 1.0,
+        "ne": 0.7,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 130.70827109774513,
+        "mu_minus_v_meV": 90.30782712275081,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 75,
+              "3": 141
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 4,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 4,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 147,
+              "3": 285
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 4,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 4,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.5985110638327139,
+        "passes": false
+      },
+      {
+        "n": 8,
+        "D0": 1.0,
+        "ne": 0.85,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 129.2368283098982,
+        "mu_minus_v_meV": 91.97589609254338,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 45,
+              "3": 171
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 4,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 4,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 87,
+              "3": 345
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 4,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 4,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.5942961104267972,
+        "passes": false
+      },
+      {
+        "n": 8,
+        "D0": 1.0,
+        "ne": 0.55,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 132.24113449207604,
+        "mu_minus_v_meV": 88.5606298137365,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 99,
+              "3": 117
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 4,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 4,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 201,
+              "3": 231
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 4,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 4,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.5027734601197008,
+        "passes": false
+      },
+      {
+        "n": 8,
+        "D0": 0.8,
+        "ne": 0.85,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 153.7588033363121,
+        "mu_minus_v_meV": 62.65199664553606,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.430507658071719,
+        "passes": true
+      }
+    ],
+    "grid_count": 51
+  },
+  {
+    "n": 9,
+    "tested": [
+      {
+        "n": 9,
+        "D0": 1.0,
+        "ne": 1.75,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 105.4042603470487,
+        "mu_minus_v_meV": 96.86447552819891,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 105,
+              "3": 111
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 3
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 3
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 213,
+              "3": 219
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 3
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 3
+              }
+            ]
+          }
+        ],
+        "mu_Z": 1.7923504335574245,
+        "passes": false
+      },
+      {
+        "n": 9,
+        "D0": 1.0,
+        "ne": 1.45,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 108.29137125058952,
+        "mu_minus_v_meV": 93.89141409003115,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "3": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "3": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.6221924780403898,
+        "passes": false
+      },
+      {
+        "n": 9,
+        "D0": 1.0,
+        "ne": 0.7,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 115.40824643817427,
+        "mu_minus_v_meV": 86.25628843550558,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 69,
+              "3": 147
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 4,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 4,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 135,
+              "3": 297
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 4,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 4,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.5351320455657275,
+        "passes": false
+      },
+      {
+        "n": 9,
+        "D0": 1.0,
+        "ne": 1.2,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 110.6890979720698,
+        "mu_minus_v_meV": 91.37115132519183,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "3": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "3": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.5119416704317885,
+        "passes": false
+      },
+      {
+        "n": 9,
+        "D0": 1.0,
+        "ne": 1.0,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 112.55518505072939,
+        "mu_minus_v_meV": 89.37074630907672,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "3": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "3": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.48851812627226904,
+        "passes": false
+      },
+      {
+        "n": 9,
+        "D0": 1.0,
+        "ne": 0.85,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 113.95738951982977,
+        "mu_minus_v_meV": 87.84746477057692,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 39,
+              "3": 177
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 4,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 4,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 81,
+              "3": 351
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 4,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 4,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.4795283370621907,
+        "passes": false
+      },
+      {
+        "n": 9,
+        "D0": 0.8,
+        "ne": 1.0,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 137.57025125045007,
+        "mu_minus_v_meV": 60.46792736732855,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.4314032156129312,
+        "passes": true
+      }
+    ],
+    "grid_count": 51
+  },
+  {
+    "n": 10,
+    "tested": [
+      {
+        "n": 10,
+        "D0": 1.0,
+        "ne": 1.75,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 93.11629599044807,
+        "mu_minus_v_meV": 92.33835399222383,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 57,
+              "3": 159
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 3
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 3
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 117,
+              "3": 315
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 3
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 3
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.678221252460909,
+        "passes": false
+      },
+      {
+        "n": 10,
+        "D0": 1.0,
+        "ne": 1.45,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 96.0315823593692,
+        "mu_minus_v_meV": 89.46037914389116,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "3": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "3": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.5024497919479665,
+        "passes": false
+      },
+      {
+        "n": 10,
+        "D0": 1.0,
+        "ne": 1.2,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 98.38761360415099,
+        "mu_minus_v_meV": 87.08137559344455,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "3": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "3": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.44291583763586273,
+        "passes": false
+      },
+      {
+        "n": 10,
+        "D0": 1.0,
+        "ne": 1.0,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 100.23151045033184,
+        "mu_minus_v_meV": 85.177997326255,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "3": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "3": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.41917918991750974,
+        "passes": false
+      },
+      {
+        "n": 10,
+        "D0": 1.0,
+        "ne": 0.85,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 101.64187717018415,
+        "mu_minus_v_meV": 83.70311292637325,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 33,
+              "3": 183
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 4,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 4,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 63,
+              "3": 369
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 4,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 4,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.41483636755700826,
+        "passes": false
+      },
+      {
+        "n": 10,
+        "D0": 0.8,
+        "ne": 1.0,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 126.28584105931418,
+        "mu_minus_v_meV": 55.88024913925601,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.4135522434446945,
+        "passes": true
+      }
+    ],
+    "grid_count": 50
+  },
+  {
+    "n": 12,
+    "tested": [
+      {
+        "n": 12,
+        "D0": 1.0,
+        "ne": 2.1,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 71.37923628983262,
+        "mu_minus_v_meV": 86.71402522637928,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 69,
+              "3": 147
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 3
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 3
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 141,
+              "3": 291
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 3
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 3
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.6656781553959655,
+        "passes": false
+      },
+      {
+        "n": 12,
+        "D0": 0.8,
+        "ne": 0.7,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 115.8410524793721,
+        "mu_minus_v_meV": 40.29145024250773,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.5404186235508339,
+        "passes": true
+      }
+    ],
+    "grid_count": 45
+  },
+  {
+    "n": 16,
+    "tested": [
+      {
+        "n": 16,
+        "D0": 0.8,
+        "ne": 1.2,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 86.16379110289367,
+        "mu_minus_v_meV": 37.26198035727212,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.5235839599630636,
+        "passes": true
+      }
+    ],
+    "grid_count": 43
+  },
+  {
+    "n": 20,
+    "tested": [
+      {
+        "n": 20,
+        "D0": 1.0,
+        "ne": 1.75,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 39.78163032834829,
+        "mu_minus_v_meV": 57.66432232269522,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "3": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "3": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.4556106810210619,
+        "passes": false
+      },
+      {
+        "n": 20,
+        "D0": 1.0,
+        "ne": 1.45,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 42.427978970238286,
+        "mu_minus_v_meV": 55.677434791803215,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "3": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "3": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.4519095126309241,
+        "passes": false
+      },
+      {
+        "n": 20,
+        "D0": 1.0,
+        "ne": 2.1,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 36.42078580347473,
+        "mu_minus_v_meV": 60.1585275301758,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "3": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "3": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.44084001822916635,
+        "passes": false
+      },
+      {
+        "n": 20,
+        "D0": 1.0,
+        "ne": 1.2,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 44.5226080856066,
+        "mu_minus_v_meV": 54.09119253245598,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "3": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "3": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.43293700418712705,
+        "passes": false
+      },
+      {
+        "n": 20,
+        "D0": 1.0,
+        "ne": 0.85,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 47.55733625897459,
+        "mu_minus_v_meV": 51.76096954148629,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "3": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "3": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 2,
+                "holes": 1
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 2,
+                "holes": 1
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.3767621452123022,
+        "passes": false
+      },
+      {
+        "n": 20,
+        "D0": 1.0,
+        "ne": 0.7,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 48.781519000519815,
+        "mu_minus_v_meV": 50.80464307908688,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 57,
+              "3": 159
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 4,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 4,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 117,
+              "3": 315
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 4,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 4,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.3389468133549882,
+        "passes": false
+      },
+      {
+        "n": 20,
+        "D0": 1.0,
+        "ne": 0.4,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 51.71319457303434,
+        "mu_minus_v_meV": 48.40282611907723,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 135,
+              "3": 81
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 4,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 4,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 273,
+              "3": 159
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 4,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 4,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.23085590841147513,
+        "passes": false
+      },
+      {
+        "n": 20,
+        "D0": 0.8,
+        "ne": 1.45,
+        "radius_nm_inv": 0.9,
+        "c2_minus_mu_meV": 69.86004003723251,
+        "mu_minus_v_meV": 31.910321460700988,
+        "agreement": true,
+        "meshes": [
+          {
+            "radial_samples": 361,
+            "rays": 216,
+            "radial_crossing_histogram": {
+              "1": 216
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 0
+              }
+            ]
+          },
+          {
+            "radial_samples": 721,
+            "rays": 432,
+            "radial_crossing_histogram": {
+              "1": 432
+            },
+            "tests": [
+              {
+                "connectivity": 4,
+                "filled_regions": 1,
+                "holes": 0
+              },
+              {
+                "connectivity": 8,
+                "filled_regions": 1,
+                "holes": 0
+              }
+            ]
+          }
+        ],
+        "mu_Z": 0.22888260684916198,
+        "passes": true
+      }
+    ],
+    "grid_count": 30
+  }
+]

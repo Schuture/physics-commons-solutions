@@ -1,14 +1,8 @@
 #!/usr/bin/env python3
-"""Targeted follow-up for PC-013944 (1 CPU core):
-1. Complete results_convergence.json (adding n=32, 40 with exact CB outer-surface weight `stop`
-   and larger r_max=0.75, plus fixing KeyError guard).
-2. Stress-test high D0 (1.5, 2.0, 2.5 V/nm) and low ne (0.05, 0.10, 0.15e12) for n=10, 12, 16, 20, 26
-   to verify that Tc collapse is NOT a domain-boundary artifact!
-3. Extract exact radial trashcan band profile E_CB(k_x) and B(k_x)*k_x^2 for n=4, 8, 12, 16, 20
-   at D0=1.0, ne=0.85e12, proving the mechanism of the ring-collapse (k_min -> k* = 0.575 nm^-1!).
-4. Compute exact Eliashberg Z(omega_n) + Tier 2 dynamical Tc for the peak n=4, 6, 8, 9, 10, 12, 16
-   points (checking T=0.05, 0.1, 0.2, 0.5, 1.0 K) and bare-linear V_z comparison (no Hartree).
-5. Check exact rpa_kl_static at n=16, 20 + high-D0 n=16, and check results_dynamical.json for n=16, 20.
+"""Original ancillary checks and updated temperature records for PC-013944.
+
+These high-field and radial tests are finite samples, not a density
+optimization. Use results_n20_surface_clean.json for thick stacks.
 """
 import json, math, os, sys, time
 import numpy as np
@@ -86,7 +80,7 @@ def main():
         out["high_D0_low_ne"].append(rec)
         print(f"  n={n:2d} (gap={n_gap:2d}): T1={best_t1:7.1f} T1_Z={best_t1z:6.1f} T2={best_t2:8.1f} mK lam0={best_lam0:.3f} | {best_info}", flush=True)
 
-    # 3. Trashcan profile at fixed (D0=1.0, ne=0.85) showing k_min -> k* = 0.575 nm^-1!
+    # 3. Original conduction-band dispersion cut at D0=1.0 and ne=0.85.
     print("\n=== Trashcan radial dispersion E_CB(kx) & B*k^2 (D0=1.0, ne=0.85) ===", flush=True)
     ks = np.linspace(0.0, 0.70, 141)
     for n in (4, 6, 8, 12, 16, 20):
@@ -161,29 +155,10 @@ def main():
               f"lam0={sconv[-1]['lam0_best']:.3f} Tc={sconv[-1]['Tc_static_mK']:.1f} mK", flush=True)
     out["convergence"]["surface_conv"] = sconv
 
-    # 6. Check Tier 2 dynamical Tc bracket for n=6, 8, 10, 12 at best_gapped (with full Z!)
-    print("\n=== Tier 2 Dynamical+Z Tc estimates (m=1) ===", flush=True)
-    for rec in dyn["dynamical_realistic"]:
-        if rec["tag"] != "best_gapped" or rec["n"] not in (4, 6, 8, 10, 12):
-            continue
-        n, D0, ne12 = rec["n"], rec["D0"], rec["ne"]
-        h = solve_hartree(n, D0, ne12 * 0.01, eps_r=4.0, T_eV=0.001, n_rin=28, n_rout=10, n_th=8, tol=2e-5)
-        fs = extract_symmetrized_fs(n, h["u_eV"], h["mu_qm_eV"], n_th=72, r_max=0.68, n_r=260)
-        vals = {}
-        for T_K in (0.05, 0.1, 0.2, 0.5, 1.0, 2.0):
-            ev_z, info = dynamical_phonon_lge_realistic(fs, G0_PH, T_K * K_TO_MEV * 1e-3, m_irrep=1,
-                                                        Lambda_over_O0=5.5, with_Z=True, n_omega_cap=280)
-            vals[f"{T_K}K"] = {"mu_Z": ev_z, "Nh": info["Nh"], "Lam_O0": info["Lambda_actual_over_O0"]}
-        # Interpolate Tc where mu_Z = 1 in log(T)
-        ts = [0.05, 0.1, 0.2, 0.5, 1.0, 2.0]
-        mus = [vals[f"{t}K"]["mu_Z"] for t in ts]
-        tc_est = None
-        for i in range(len(ts) - 1):
-            if (mus[i] - 1.0) * (mus[i + 1] - 1.0) <= 0:
-                tc_est = math.exp(math.log(ts[i]) + (1.0 - mus[i]) / (mus[i + 1] - mus[i]) * (math.log(ts[i + 1]) - math.log(ts[i])))
-                break
-        out["dyn_Tc_brackets"].append({"n": n, "D0": D0, "ne": ne12, "Tc_Z_K_est": tc_est, "vals": vals})
-        print(f"  n={n:2d} ({D0},{ne12}): mu_Z(0.05..2K)={[round(m,3) for m in mus]} -> Tc_Z≈{f'{tc_est*1e3:.0f} mK' if tc_est else '<50 mK'}", flush=True)
+    # 6. Use the temperature data from the same band states as Table 3.2.
+    from table_records import temperature_records, TEMP_NOTE
+    out["dyn_Tc_brackets"] = temperature_records()
+    out["note"] = TEMP_NOTE
 
     # 7. Exact RPA KL check at n=16 (high-D0) and n=20
     print("\n=== Extra static RPA KL check (n=16, 20) ===", flush=True)

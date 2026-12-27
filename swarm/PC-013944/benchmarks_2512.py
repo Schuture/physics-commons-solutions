@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Reproduce arXiv:2512.23790 (PRL 137, 026001) benchmarks:
-- Table S1 (L=1, B=0 convergence vs N at T/Omega_0 = 1e-3, 5e-4, 1e-4)
+- Table I (L=1, B=0 convergence vs N at T/Omega_0 = 1e-3, 5e-4, 1e-4)
 - Fig. 1 (L=1,3,5, B=0 at Tc/Omega_0 = 1e-3)
 - Fig. 2 (Tc vs lambda_tilde = lambda/20.7 for L=1, B=0)
 - Fig. 3 (L=1, B*kF^2 = 0, 0.2, 0.4, 0.6 at Tc/Omega_0 = 1e-3)
 - Fig. 4 (Tc/Omega_0 vs B*kF^2 in [0, 6] for L=1, 3, 5 at lambda=1)
-- Fig. S1 (continuum k.p B*k^2 contour averages for n=4, 5, 6)
+- Fig. S2 (continuum k.p B*k^2 contour averages for n=4, 5, 6)
 Uses exact even-frequency parity reduction + FFT Toeplitz/Hankel matvec for large N.
 """
 import json, math, os, time
@@ -160,11 +160,11 @@ def solve_Tc(L, x, lam, T_min=1e-5, T_max=0.5, Lambda_over_O0=6.0):
 
 
 def verify_S1_swmc():
-    """Reproduce Fig. S1 of 2512.23790: B*k_F^2 for n=4, 5, 6."""
+    """Compare with Fig. S2 of 2512.23790: B*k_F^2 for n=4, 5, 6."""
     a = 0.246
     g0, g1, g2, g3, g4, delta = 3.1, 0.38, -0.015, -0.29, -0.141, 0.0105
     v0, v3, v4 = [math.sqrt(3) / 2.0 * a * g for g in (g0, g3, g4)]
-    tau = -1.0  # matches Fig. S1 positive B > 0 and indentation at +k_x
+    tau = -1.0  # matches Fig. S2 positive B > 0 and indentation at +k_x
 
     def compute_grid(n, Vz_meV, kmax=0.55, Nk=241):
         Vz = Vz_meV * 1e-3
@@ -303,7 +303,7 @@ def verify_S1_swmc():
             "grid_shell_Bk2": grid_Bk2, "max_Bk2": float(np.max(B * K2)), "Trg_over_B": float(dos_ratio),
             "ref_2512_BkF2": ref_B, "B0": float(B[100, 100]),
         }
-        print(f"Fig S1 n={n}: rho0={rho0:.2f} eV^-1 nm^-2, DOS-wt Bk^2={dos_Bk2:.3f}, unw Bk^2={unw_Bk2:.3f}, "
+        print(f"Fig S2 n={n}: rho0={rho0:.2f} eV^-1 nm^-2, DOS-wt Bk^2={dos_Bk2:.3f}, unw Bk^2={unw_Bk2:.3f}, "
               f"grid-shell={grid_Bk2:.3f}, max(Bk^2)={np.max(B*K2):.2f}, Trg/B={dos_ratio:.3f} (ref={ref_B})")
     return results
 
@@ -312,8 +312,8 @@ def main():
     t0 = time.time()
     out = {}
 
-    # 1. Table S1
-    print("=== Table S1 (L=1, B=0) ===")
+    # 1. Table I
+    print("=== Table I (L=1, B=0) ===")
     tab = {}
     cases = [
         (1e-3, [800, 1600, 2400, 3200, 4000], [3.25304, 3.24390, 3.24324, 3.24310, 3.24306]),
@@ -328,6 +328,7 @@ def main():
             Lam = math.pi * T * (N - 1)
             tab[f"{T:.4g}"].append({"N": N, "Lambda_O0": round(Lam, 3), "lambda": lam_c, "ref": ref, "abs_err": err})
             print(f"  T={T:.4g} N={N:5d} Lam/O0={Lam:5.2f} lambda={lam_c:.5f} (ref={ref:.5f}, diff={err:.2e})")
+    # Preserve the historical JSON key for Table I in the preprint supplement.
     out["table_S1"] = tab
 
     # 2. Fig 1 (L=1,3,5, B=0, Tc=1e-3)
@@ -377,11 +378,12 @@ def main():
         print(f"  L={L}: {summary}")
     out["fig4"] = fig4
 
-    # 6. Fig S1
-    print("\n=== Fig. S1 (SWMc continuum k.p) ===")
+    # 6. Fig S2
+    print("\n=== Fig. S2 (SWMc continuum k.p) ===")
+    # Preserve the historical key. The Fermi contours are Fig. S2 in v2.
     out["fig_S1"] = verify_S1_swmc()
 
-    with open("submission/PC-013944/benchmarks_2512.json", "w") as f:
+    with open(os.path.join(os.path.dirname(__file__), "benchmarks_2512.json"), "w") as f:
         json.dump(out, f, indent=2)
     print(f"\nSaved benchmarks_2512.json in {time.time() - t0:.1f}s")
 

@@ -4,13 +4,12 @@
   both WITHOUT and WITH normal-state Eliashberg renormalization Z(omega_n),
   using FFT Toeplitz+Hankel matvec to reach low Tc/Omega_0 cleanly.
 - Tier 2: Realistic 2n x 2n SWMc trigonally-warped Fermi contour(s),
-  exact gauge-invariant Bloch form factors F_{k,k'} = <u_k|u_{k'}>,
+  Bloch form factors F_{k,k'} = <u_k|u_{k'}> in a C3-covariant gauge,
   symmetrized pair dispersion xi_bar = (xi(k)+xi(-k))/2 and trigonal-warping
   pair-breaking mismatch delta_k = (xi(k)-xi(-k))/2, C3 irrep projection (m=0,+1,-1),
-  exact static digamma BCS equation + full frequency-dependent phonon LGE
-  (including both even-freq-projected and full coupled even+odd-freq verification).
+  static digamma BCS equation + even-frequency projected dynamical phonon LGE.
 - Tier 3: Finite-momentum Q != 0 pair-breaking check.
-- Tier 4: Static & dynamical RPA-screened Coulomb (Kohn-Luttinger) cross-check
+- Tier 4: Static RPA-screened Coulomb (Kohn-Luttinger) cross-check
   with full Bloch form factors (V_q = 2*pi*e^2/(eps*q) * tanh(q*d_M)).
 """
 import math
@@ -205,7 +204,8 @@ def single_particle_fs_obs(n, u_layers, mu_eV, n_th=60, r_max=0.68, n_r=300, tau
 
 
 def extract_symmetrized_fs(n, u_layers, mu_eV, n_th=72, r_max=0.65, n_r=320, Q=(0.0, 0.0),
-                           tau=-1.0, include_g2=True, include_g3=True, include_g4=True, include_delta=True):
+                           tau=-1.0, include_g2=True, include_g3=True, include_g4=True,
+                           include_delta=True, theta_shift=0.):
     """Extract all crossings of xi_bar(k;Q) = 0.5*(E(k+Q/2)+E(-k+Q/2)) - mu_eV = 0 along rays.
     Guarantees inversion-paired points (k, -k) when n_th is even, and C3-orbit structure when n_th % 6 == 0.
     Returns dict with arrays: kx, ky, th, r, wk_dos, delta_eV, u_plus, u_minus, pair_idx, n_cross_per_th, topology.
@@ -213,10 +213,19 @@ def extract_symmetrized_fs(n, u_layers, mu_eV, n_th=72, r_max=0.65, n_r=320, Q=(
     assert n_th % 6 == 0, "n_th must be a multiple of 6 for exact C3 and inversion pairing"
     ths = np.linspace(0.0, 2.0 * math.pi, n_th, endpoint=False)
     dth = 2.0 * math.pi / n_th
+    # Optional fractional offset in units of one angular step, only used
+    # in the independent quadrature sensitivity test.
+    if theta_shift:
+        ths += theta_shift * dth
     rs = np.linspace(0.002, r_max, n_r)
     dr = rs[1] - rs[0]
 
-    ep, em = _eval_band_polar(rs, ths, n, u_layers, Q, n, tau, include_g2, include_g3, include_g4, include_delta)
+    # Only these columns are read in the two loops below. At Q=0 the
+    # symmetrized dispersion is invariant under C3 and inversion. At
+    # nonzero Q only inversion is used. Keep the original angle array
+    # for the reconstructed momenta and the very same radial stencil.
+    rays = ths[:n_th // (6 if Q == (0.0, 0.0) and include_g3 is not None else 2)]
+    ep, em = _eval_band_polar(rs, rays, n, u_layers, Q, n, tau, include_g2, include_g3, include_g4, include_delta)
     xi_bar = 0.5 * (ep + em) - mu_eV
     delta = 0.5 * (ep - em)
 
@@ -521,7 +530,7 @@ def static_bcs_realistic(fs, g_eV_nm2, T_min=1e-7, T_max=0.05, Lambda_ph_eV=None
 def dynamical_phonon_lge_realistic(fs, g_eV_nm2, T_eV, m_irrep=None, Lambda_over_O0=5.5,
                                    with_Z=False, n_omega_cap=300, use_exact_delta=True):
     """Solve full (k, omega_n) dynamical acoustic-phonon LGE on realistic FS!
-    Returns largest real eigenvalue mu_max (SC exists at T_eV when mu_max >= 1).
+    Returns the leading eigenvalue. Unity is the linearized instability criterion.
     Uses C3 projection (reduces k-dim 3x) and even-frequency parity (reduces omega-dim 2x).
     """
     kx, ky, wk, dl = fs["kx"], fs["ky"], fs["wk"], fs["delta_eV"]
@@ -646,7 +655,7 @@ def dynamical_phonon_lge_realistic(fs, g_eV_nm2, T_eV, m_irrep=None, Lambda_over
 
 
 # ---------------------------------------------------------------------------
-# Tier 4: Static & dynamical RPA-screened Coulomb (Kohn-Luttinger) cross-check
+# Tier 4: Static RPA-screened Coulomb (Kohn-Luttinger) cross-check
 # ---------------------------------------------------------------------------
 
 def rpa_kl_static(fs, n_layers, u_layers, mu_eV, eps=5.0, d_M=30.0,

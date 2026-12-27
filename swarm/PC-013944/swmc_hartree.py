@@ -5,10 +5,10 @@
 - Self-consistent layer-resolved dual-gate Hartree screening (4-flavor valence-band
   background + 1-flavor quarter-metal doped carriers n_e)
 - Optional ablation flags: include_g2, include_g3 (trigonal warping), include_g4, include_delta
-- Exact chiral-limit N-layer and N->infinity analytical checks
+- Chiral one-surface trial-state geometry
 
 Conventions (matching Ghazaryan et al. PRB 107, 104502 [arXiv:2211.02492] and
-Chou et al. PRL 137, 026001 [arXiv:2512.23790] Fig. S1):
+Chou et al. PRL 137, 026001 [arXiv:2512.23790] Fig. S2):
   a = 0.246 nm, g0 = 3.1, g1 = 0.38, g2 = -0.015, g3 = -0.29, g4 = -0.141, delta = 0.0105 eV
   tau = -1, u_l >= u_{l+1} (positive D0 drives active conduction-band electrons to layer l = 0 [A_1], gives B(k) > 0; opposite valence surface is l = n-1)
   d_il = 0.335 nm, e / eps0 = 18.095128 V nm
@@ -124,7 +124,7 @@ def band_observables(kx, ky, n, u_layers, band_idx=None, tau=-1.0,
     return ec, Om, Trg, vx, vy, u, surf_bot, surf_top
 
 
-def make_polar_kgrid(k_inner=0.65, n_rin=65, k_cut=1.6, n_rout=25, n_th=24, c3_reduce=True):
+def make_polar_kgrid(k_inner=0.65, n_rin=65, k_cut=1.6, n_rout=25, n_th=24, c3_reduce=True, fold_angles=False):
     """Polar quadrature grid exploiting C3 symmetry (theta in [0, 2pi/3) with factor 3).
     Returns kx, ky, wk where wk satisfies sum_k wk * 1 = area / (2pi)^2 in nm^-2.
     """
@@ -142,6 +142,14 @@ def make_polar_kgrid(k_inner=0.65, n_rin=65, k_cut=1.6, n_rout=25, n_th=24, c3_r
     mult = 3.0 if c3_reduce else 1.0
     th = np.linspace(0.0, period, n_th, endpoint=False) + 0.5 * period / n_th
     dth = period / n_th
+    # Optional speedup for repeated field runs only. H(kx,-ky)=H(kx,ky)*
+    # and C3 leave energies and layer probabilities unchanged. The second
+    # half of this midpoint grid is a reflected copy of the first half.
+    if fold_angles:
+        if n_th % 2:
+            raise ValueError("fold_angles requires an even number of angular nodes")
+        th = th[:n_th // 2]
+        mult *= 2
 
     RR, TT = np.meshgrid(rs, th, indexing="ij")
     WR, _ = np.meshgrid(wrs, th, indexing="ij")
@@ -203,12 +211,14 @@ def layer_densities_from_u(n, u_layers, kx, ky, wk, n_e_nm2, T_eV=0.0005,
 
 def solve_hartree(n, D0_V_nm, n_e_nm2, eps_r=4.0, T_eV=0.001, k_cut=1.6,
                   n_rin=45, n_rout=18, n_th=18, max_iter=80, tol=1e-5, mix=0.25,
-                  include_g2=True, include_g3=True, include_g4=True, include_delta=True):
+                  include_g2=True, include_g3=True, include_g4=True, include_delta=True,
+                  fold_angles=False):
     """Self-consistent layer-resolved dual-gate Hartree potential u_l (eV) with zero mean.
     D0_V_nm = D / eps0 > 0 drives electrons to layer n-1 (so u_0 > u_{n-1}).
     Subtracts the D0=0, n_e=0 intrinsic background density n_m^(0).
     """
-    kx, ky, wk = make_polar_kgrid(0.65, n_rin, k_cut, n_rout, n_th, c3_reduce=True)
+    kx, ky, wk = make_polar_kgrid(0.65, n_rin, k_cut, n_rout, n_th, c3_reduce=True,
+                                 fold_angles=fold_angles)
     # Reference background at D0=0, n_e=0 (symmetric by inversion -> average u and reversed u)
     u0 = np.zeros(n, dtype=np.float64)
     n0, _, _, _, _ = layer_densities_from_u(n, u0, kx, ky, wk, 0.0, T_eV,
@@ -270,7 +280,8 @@ def solve_hartree(n, D0_V_nm, n_e_nm2, eps_r=4.0, T_eV=0.001, k_cut=1.6,
         else:
             u = u + alpha * f
         u -= np.mean(u)
-    # Check physical gap & QM stability (is VB below mu_qm and is CB separated from VB?)
+    # Indirect gap on the sampled grid. Keep the legacy JSON key below.
+    # This screen does not test stability of the imposed flavor polarization.
     gap_dir = cb_min - vb_max
     V_drop_eV = float(u[0] - u[-1])
     V_eff_per_layer_meV = V_drop_eV / max(n - 1, 1) * 1e3
@@ -293,21 +304,27 @@ def solve_hartree(n, D0_V_nm, n_e_nm2, eps_r=4.0, T_eV=0.001, k_cut=1.6,
 
 
 def chiral_analytic_Bk2(n, r):
-    """Exact chiral-limit B_N(k)*k^2 for r = v0*k/gamma1 (n=None for n->infinity)."""
-    r = np.asarray(r, dtype=np.float64)
-    u = r * r
+    """Geometry of the normalized one-surface ansatz (r*exp(-i phi))^l.
+
+    This truncated trial state need not be an eigenvector for a finite
+    stack. For n=None use the normalizable, semi-infinite branch r<1.
+    """
+    u = np.asarray(r, dtype=float)**2
     if n is None:
-        return 2.0 * u / (1.0 - u) ** 2
-    ls = np.arange(n, dtype=np.float64)
-    def avg_l(uu):
-        # stable for any uu
-        lu = ls[None, :] * np.log(np.maximum(uu[:, None], 1e-300))
-        lu -= np.max(lu, axis=1, keepdims=True)
-        w = np.exp(lu)
-        return np.sum(w * ls[None, :], axis=1) / np.sum(w, axis=1)
-    eps = 1e-6 * np.maximum(u, 1e-4)
-    davg = (avg_l(u + eps) - avg_l(np.maximum(u - eps, 1e-12))) / (2.0 * eps)
-    return 2.0 * u * davg
+        if np.any(u >= 1.):
+            raise ValueError("The semi-infinite state requires r<1")
+        return 2. * u / (1. - u)**2
+    if n < 1:
+        raise ValueError("Expected a positive layer number")
+    layers = np.arange(n)
+    # Scale by the largest term to avoid overflow. The value at r=1
+    # follows directly from uniform weights, without differentiation.
+    log_w = np.log(np.maximum(u[..., None], 1.e-300)) * layers
+    w = np.exp(log_w - log_w.max(axis=-1, keepdims=True))
+    w /= w.sum(axis=-1, keepdims=True)
+    mean = (w * layers).sum(axis=-1, keepdims=True)
+    var = (w * (layers - mean)**2).sum(axis=-1)
+    return np.where(u == 0, 0., 2. * var)
 
 
 if __name__ == "__main__":

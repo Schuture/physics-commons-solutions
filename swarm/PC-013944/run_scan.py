@@ -1,12 +1,8 @@
 #!/usr/bin/env python3
-"""Production scan for PC-013944: Layer-number limit of quarter-metal superconductivity
-in rhombohedral n-layer graphene (n = 4..12, 16, 20, and n=32 surface-state limit).
+"""Alternative early parameter scan. Not used for the reported comparison.
 
-Outputs:
-  submission/PC-013944/results_scan.json       - full (n, D0, ne) Hartree+FS+Tier1+Tier2 summary
-  submission/PC-013944/results_dynamical.json  - Tier 2 dynamical LGE (with/without Z, with/without g3)
-                                                 + Tier 3 finite-Q + Tier 4 static RPA KL cross-check
-  submission/PC-013944/results_convergence.json - k-grid, Hartree cutoff, Matsubara cutoff, n->inf checks
+Writes alternative_results_*.json to avoid overwriting the published grid.
+For the static selection use run_scan_fast.py and fix_n20_and_surface.py.
 """
 import json, math, os, sys, time
 import numpy as np
@@ -173,9 +169,9 @@ def run_phase_b_and_c_scan(ns=(4, 5, 6, 7, 8, 9, 10, 12, 16, 20)):
               f"T2(g0)={t2c['val']:8.1f} mK [single={t2s['val'] if t2s else 0:7.1f}] T2(4g0/n)={t2i['val']:7.1f} mK", flush=True)
 
     out = {"ns": list(ns), "D0_grid": D0_grid, "ne_grid": ne_grid, "per_n_opt": per_n_opt, "rows": all_rows}
-    with open("submission/PC-013944/results_scan.json", "w") as f:
+    with open(os.path.join(os.path.dirname(__file__), "alternative_results_scan.json"), "w") as f:
         json.dump(out, f, indent=2)
-    print(f"Saved results_scan.json in {time.time() - t_start:.1f}s\n")
+    print(f"Saved alternative_results_scan.json in {time.time() - t_start:.1f}s\n")
     return out
 
 
@@ -329,9 +325,9 @@ def run_surface_limit_and_refinement(scan):
                               "Bk2": fs["avg_Bk2"], "rho": fs["rho_pair"], **kl})
         print(f"n={n:2d} ({opt['D0']},{opt['ne']},{fs['topology']}): lambda_KL={kl['lambda_best']:.4f} (best m={kl['best_irrep']}, irreps={kl['irreps']})")
 
-    with open("submission/PC-013944/results_dynamical.json", "w") as f:
+    with open(os.path.join(os.path.dirname(__file__), "alternative_results_dynamical.json"), "w") as f:
         json.dump(out, f, indent=2)
-    print(f"\nSaved results_dynamical.json in {time.time() - t0:.1f}s")
+    print(f"\nSaved alternative_results_dynamical.json in {time.time() - t0:.1f}s")
     return out
 
 
@@ -400,9 +396,9 @@ def run_convergence_checks(scan):
         print(f"  Surface conv n={n:2d}: V_surf={h['V_surf_meV']:.2f}, gap={h['direct_gap_meV']:.2f}, "
               f"Bk2={fs['avg_Bk2']:.4f}, rho={fs['rho_pair']:.3f}, sbot={fs['avg_sbot']:.4f}, Tc={sb['Tc_best_mK']:.1f} mK")
 
-    with open("submission/PC-013944/results_convergence.json", "w") as f:
+    with open(os.path.join(os.path.dirname(__file__), "alternative_results_convergence.json"), "w") as f:
         json.dump(out, f, indent=2)
-    print(f"Saved results_convergence.json in {time.time() - t0:.1f}s")
+    print(f"Saved alternative_results_convergence.json in {time.time() - t0:.1f}s")
     return out
 
 

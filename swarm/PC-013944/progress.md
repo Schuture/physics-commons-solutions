@@ -1,0 +1,19 @@
+## 2026-12-26 18:18 UTC
+
+Copied the posted tree, read the problem, issue and three requests, and drafted the revised paper, result and comment. The direct Tier 2 solver gave 0.591034, 0.838312, 1.792350 at 5, 7 and 9 layers. At nine layers it brackets a unit crossing between 1.82421875 and 1.828125 K. The disputed lower-field control at twelve layers returned 0.361351. The three higher-density probes all exceed the old boundary rows. Best format check so far from python3 check.py submission is {"valid": true, "level": null, "milestone": "L0", "score": 0, "message": "format ok"}. This checks packaging only.
+
+The original sparse dynamical selection failed as a basis for a density optimum. The previous n=12 enhancement was not reproduced. Treating the nominal 5.5 cutoff as attained also failed at low T. The unaccelerated calculations are slow on a single core. A symmetry and cosine-transform reduction matches the original n=9 solver to roundoff in all sectors. Next finish all direct temperature scans, test this independently on the other rows, evaluate cutoff and mesh sensitivity, extend the fixed-field density data and examine the single-pocket subset. Update the figure, audit the numbers, and check a clean copy.
+
+## 2026-12-26 20:38 EST, resumed work
+
+The saved direct runs, 159 comparisons of the two dynamical solvers and the sensitivity runs survived. The largest absolute solver difference was 4.0e-15 at fixed quadrature. Raising the Matsubara cutoff changes the nine-layer eigenvalue from 1.792 to 1.577 for a target of 5.5 times the reference energy. At (12, 1.0, 2.25) the value falls below one, so a capped temperature estimate there is unreliable. The interruption left only half of the 20-layer density rows. I restarted this cut, followed by the compatibility tables, the dynamical grid, local mesh and connected-region checks in sequence on one CPU. Next integrate the data, refresh the plot, extend the numerical audit and rerun it on a clean copy.
+
+Best format check remains {"valid": true, "level": null, "milestone": "L0", "score": 0, "message": "format ok"}.
+
+## 2026-12-26 21:02 EST, final checks
+
+Finished all three revisions. The 528 eligible original grid records give a highest cap-180 eigenvalue of 1.792 at nine layers. The denser spatial calculation shifts the corresponding unit crossing from 1.824 to 1.515 K. A polar connectivity check found three holes at the nine-layer point and one occupied region without holes at the six-layer point. The one-crossing-per-ray test missed the latter. The direct ranking with the connectivity screen instead gives 0.949 at six layers. Both screens are conditional on finite resolution.
+
+Completed 21 regularly spaced densities and eight additional local points per thick stack. The 16-layer sample at density 2.63 gave 1.775, but a half-step angular shift gave 0.701, so interpreting the sharp maximum as a reliable transition failed. The disputed lower-field enhancement has been withdrawn. Repeated comparison runs using the unchanged original sources were twice interrupted by termination of the process. Running the remaining checks separately succeeded. The original code reproduced the eight checked values and the nine-layer temperature bracket.
+
+Updated both figures, the derived data, the result, the response and the report. The clean-copy static assembly reproduced the archive byte for byte. Direct recomputation from the gates at nine layers matched the saved run, and the 159 eigenvalue comparisons and full numerical audit passed. Best and final format result from python3 check.py submission is {"valid": true, "level": null, "milestone": "L0", "score": 0, "message": "format ok"}. This is a packaging check only. Further work on the physical limit would require a stability analysis and controlled optimization beyond this revision.

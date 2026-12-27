@@ -1,16 +1,10 @@
 #!/usr/bin/env python3
-"""Fast, Anderson-accelerated, checkpointed, 1-core production solver for PC-013944:
-Layer-number limit of quarter-metal superconductivity in rhombohedral n-layer graphene
-(n = 4, 5, 6, 7, 8, 9, 10, 12, 16, 20, plus n=32/40 surface-state limit).
+"""Checkpointed static scan, original auxiliary models and revised dynamical table.
 
-Key speedups vs run_scan.py (zero physics loss, verified in results_convergence.json):
-- Anderson(m=5) mixing in solve_hartree (3-5x fewer iterations)
-- Fast Hartree grid (n_rin=26, n_rout=10, n_th=8; checked vs n_rin=54, n_rout=28, n_th=18)
-- Exact fast Tier 1 solver: evaluates lambda_c(T) only when needed, skips L far from x,
-  uses T_max = 1.0*O0 (no 0.3*O0 clipping!), and computes full Eliashberg Z(omega_n)
-  at ALL optimal points!
-- Per-n checkpointing to submission/PC-013944/checkpoints/n_<n>.json
-- Runs cleanly on 1 CPU core (OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1).
+Use --static-only to assemble results_scan.json from checkpoints. With
+--force, recompute all static points. In the revised analysis the original
+Anderson n=20 checkpoint is retained only for provenance. Always use
+fix_n20_and_surface.py for the damped n=20 selection.
 """
 import json, math, os, sys, time
 import numpy as np
@@ -56,7 +50,7 @@ def scan_one_n(n, D0_grid, ne_grid, eps_r=4.0, force=False):
         return data
 
     t0 = time.time()
-    # Slightly tighten Hartree grid for large n while keeping <0.2 meV accuracy (verified in convergence!)
+    # The historical static grid was coarser at n=16 and 20.
     n_rin, n_rout, n_th_h = (28, 10, 8) if n <= 12 else (24, 8, 6)
     n_rows = []
 
@@ -84,8 +78,7 @@ def scan_one_n(n, D0_grid, ne_grid, eps_r=4.0, force=False):
                 "inv_n_norm4": G0_PH * (4.0 / n),
                 "inv_n": G0_PH / n,
             }
-            # Only solve Tier 1 with fast N_cap=8000 (T_min=2.2e-4 guarantees Lambda/O0>=5.5!)
-            # and T_max = 1.0*O0 (no clipping!)
+            # Original Tier 1 frequency bounds, N_cap=8000, T_max/O0=1.5.
             t1 = {}
             for gname, gv in g_map.items():
                 lam = gv * rho
@@ -177,8 +170,8 @@ def run_refinement_and_checks(ns, per_n_opt, all_rows):
     out = {"Z_effect": [], "Z_effect_global_best": [], "dynamical_realistic": [],
            "finite_Q": [], "rpa_kl": [], "fixed_D0_ne_limit": []}
 
-    # 1. Tier 1 WITH FULL Eliashberg Z(omega_n) — evaluated over TOP 5 (D0, ne) points per n!
-    print("\n=== Tier 1 with FULL Eliashberg Z(omega_n) (top 5 candidates per n) ===", flush=True)
+    # 1. Tier 1 with Z on the union of two shortlists per n.
+    print("\n=== Tier 1 with FULL Eliashberg Z(omega_n) (shortlists per n) ===", flush=True)
     for n in ns:
         gapped = [r for r in all_rows if r["n"] == n and r["direct_gap_meV"] > 2.0 and r["ef_minus_vb_meV"] > 2.0]
         if not gapped:
@@ -261,52 +254,11 @@ def run_refinement_and_checks(ns, per_n_opt, all_rows):
               f"Bk2_sp={[round(s['Bk2_sp'],2) for s in seq]} | V_surf={[round(s['V_surf_meV'],1) for s in seq]} | "
               f"gap={[round(s['gap_meV'],1) for s in seq]}", flush=True)
 
-    # 3. Tier 2 realistic FULL dynamical phonon LGE (with & without Z) at n=4, 6, 8, 10, 12, 16, 20
-    #    Use BOTH best single-FS point AND best gapped point (where rho_pair < 25, avoiding singular spike)
-    print("\n=== Tier 2 Realistic Dynamical Phonon LGE (exact Bloch + delta_TW + Z) ===", flush=True)
-    for n in (4, 6, 8, 10, 12, 16, 20):
-        opt = per_n_opt[str(n)]
-        # Pick best gapped non-spiky point by tier2_lam0
-        gapped_ok = [r for r in all_rows if r["n"] == n and r["direct_gap_meV"] > 2.0 and r["ef_minus_vb_meV"] > 2.0]
-        if not gapped_ok:
-            continue
-        r_best = max(gapped_ok, key=lambda r: r["tier2_static"]["const_g0"]["Tc_mK"])
-        r_sng = opt["tier2_const_g0_single"]
-        pts_to_run = [("best_gapped", r_best["D0_V_nm"], r_best["ne_1e12"])]
-        if r_sng and (r_sng["D0"], r_sng["ne"]) != (r_best["D0_V_nm"], r_best["ne_1e12"]):
-            pts_to_run.append(("best_single", r_sng["D0"], r_sng["ne"]))
-        for tag, D0, ne12 in pts_to_run:
-            h = solve_hartree(n, D0, ne12 * 0.01, eps_r=4.0, T_eV=0.001, n_rin=28, n_rout=10, n_th=8, tol=2e-5, mix=0.3)
-            fs = extract_symmetrized_fs(n, h["u_eV"], h["mu_qm_eV"], n_th=72, r_max=0.68, n_r=260)
-            if fs["n_pts"] == 0 or fs["n_pts"] > 288:
-                continue
-            rec = {"n": n, "tag": tag, "D0": D0, "ne": ne12, "topo": fs["topology"], "n_pts": fs["n_pts"],
-                   "Bk2": fs["avg_Bk2"], "rho_pair": fs["rho_pair"], "avg_delta_meV": fs["avg_delta_meV"], "evals": {}}
-            for gname, gv in [("const_g0", G0_PH), ("inv_n_norm4", G0_PH * (4.0 / n))]:
-                res_t = {}
-                for T_K in (0.1, 0.5, 2.0):
-                    T_eV = T_K * K_TO_MEV * 1e-3
-                    ev_m = {}
-                    for m in (0, 1, -1):
-                        ev, info = dynamical_phonon_lge_realistic(
-                            fs, gv, T_eV, m_irrep=m, Lambda_over_O0=5.5,
-                            with_Z=False, n_omega_cap=180, use_exact_delta=True
-                        )
-                        ev_m[str(m)] = ev
-                    bm = int(max(ev_m, key=lambda k: ev_m[k]))
-                    ev_z, _ = dynamical_phonon_lge_realistic(
-                        fs, gv, T_eV, m_irrep=bm, Lambda_over_O0=5.5,
-                        with_Z=True, n_omega_cap=180, use_exact_delta=True
-                    )
-                    res_t[f"{T_K}K"] = {"noZ": ev_m, "best_m": bm, "with_Z_best": ev_z,
-                                        "Nh": info["Nh"], "Lam_O0": info["Lambda_actual_over_O0"]}
-                rec["evals"][gname] = res_t
-            out["dynamical_realistic"].append(rec)
-            e0 = rec["evals"]["const_g0"]["0.1K"]
-            e1 = rec["evals"]["inv_n_norm4"]["0.1K"]
-            print(f"  n={n:2d} [{tag:11s}] ({D0},{ne12},{fs['topology']},d={fs['avg_delta_meV']:.2f}meV): "
-                  f"0.1K g0={max(e0['noZ'].values()):.3f} (Z={e0['with_Z_best']:.3f},m={e0['best_m']}) | "
-                  f"4g/n={max(e1['noZ'].values()):.3f} (Z={e1['with_Z_best']:.3f})", flush=True)
+    # 3. Realistic Q=0 dynamics for every Table 3.2 selection, including
+    # n=5, 7, 9 and the damped n=20 row. Full grid in coarse_grid.py.
+    from table_records import dynamical_records, DYN_NOTE
+    out["dynamical_realistic"] = dynamical_records()
+    out["note"] = DYN_NOTE
 
     # 4. Tier 3 finite-Q check (trigonal-warping rescue test)
     print("\n=== Tier 3 Finite-Q check ===", flush=True)
@@ -430,19 +382,26 @@ def run_convergence_checks():
 
 
 def main():
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--static-only", action="store_true", help="stop after the static scan")
+    parser.add_argument("--force", action="store_true", help="ignore existing checkpoints")
+    args = parser.parse_args()
     ns = [4, 5, 6, 7, 8, 9, 10, 12, 16, 20]
     D0_grid = [0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.5]
     ne_grid = [0.15, 0.25, 0.40, 0.55, 0.70, 0.85, 1.00, 1.20, 1.45, 1.75, 2.10]
     per_n_opt = {}
     all_rows = []
     for n in ns:
-        data = scan_one_n(n, D0_grid, ne_grid)
+        data = scan_one_n(n, D0_grid, ne_grid, force=args.force)
         per_n_opt[str(n)] = data["opt"]
         all_rows.extend(data["rows"])
     scan = {"ns": ns, "D0_grid": D0_grid, "ne_grid": ne_grid, "per_n_opt": per_n_opt, "rows": all_rows}
     with open(os.path.join(D, "results_scan.json"), "w") as f:
         json.dump(scan, f, indent=2)
     print("Saved results_scan.json", flush=True)
+    if args.static_only:
+        return
     run_refinement_and_checks(ns, per_n_opt, all_rows)
     run_convergence_checks()
     print("ALL DONE.", flush=True)
