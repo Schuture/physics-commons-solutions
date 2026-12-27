@@ -1,0 +1,106 @@
+{
+  "metadata": {
+    "description": "Verified IXPE, NICER, and NuSTAR observational benchmarks for subcritical accreting X-ray pulsars Her X-1 and Cen X-3, extracted directly from opened arXiv HTML papers.",
+    "sources": [
+      "Doroshenko et al. 2022, Nature Astronomy (arXiv:2206.07138)",
+      "Tsygankov et al. 2022, ApJL 941, L14 (arXiv:2209.02447)",
+      "Garg et al. 2023, ApJL (arXiv:2304.00889)",
+      "Zhao et al. 2024, MNRAS (arXiv:2405.00509)",
+      "Zhao et al. 2026 (arXiv:2603.02780)"
+    ]
+  },
+  "Her_X_1": {
+    "E_cyc_keV": 38.0,
+    "B_p_surface_G": 4.0e12,
+    "L_X_main_on_erg_s": 1.8e37,
+    "Mdot_main_on_g_s": 1.0e17,
+    "geometry": {
+      "i_orb_deg": 100.4,
+      "i_orb_err_deg": 4.9,
+      "i_p_canonical_deg": 85.0,
+      "i_p_range_deg": [68.0, 109.0],
+      "theta_m_deg": 12.1,
+      "theta_m_err_deg": 3.7,
+      "theta_m_main_on_range_deg": [12.0, 14.5],
+      "chi_p_deg": 56.9,
+      "chi_p_err_deg": 1.6,
+      "psi_min_deg": 72.9,
+      "psi_max_deg": 97.1,
+      "source": "arXiv:2206.07138 Table 1; arXiv:2405.00509 Table 3"
+    },
+    "epochs_2_8_keV": [
+      {"obsid": "01001899", "state": "Main-on", "phi_35": "-0.03-0.18", "PD_pct": 8.63, "PD_err": 0.62, "PA_deg": 59.2, "PA_err": 2.1, "source": "arXiv:2405.00509 Table 2 (pcube)"},
+      {"obsid": "02003801", "state": "Short-on", "phi_35": "0.67-0.74", "PD_pct": 18.2, "PD_err": 2.3, "PA_deg": 42.5, "PA_err": 3.7, "source": "arXiv:2405.00509 Table 2 (pcube)"},
+      {"obsid": "02004001", "state": "Main-on", "phi_35": "0.13-0.27", "PD_pct": 8.61, "PD_err": 0.60, "PA_deg": 48.0, "PA_err": 2.0, "source": "arXiv:2405.00509 Table 2 (pcube)"},
+      {"obsid": "02003901", "state": "Short-on", "phi_35": "0.60-0.69", "PD_pct": 19.2, "PD_err": 1.4, "PA_deg": 41.8, "PA_err": 2.0, "source": "arXiv:2405.00509 Table 2 (pcube)"},
+      {"obsid": "02004101", "state": "Main-on", "phi_35": "0.05-0.20", "PD_pct": 10.08, "PD_err": 0.61, "PA_deg": 52.6, "PA_err": 1.7, "source": "arXiv:2405.00509 Table 2 (pcube)"}
+    ],
+    "energy_dependence_2_7_keV": {
+      "Gamma_PD": -0.46,
+      "Gamma_PD_err": 0.20,
+      "note_PD": "PD(E) propto E^(-Gamma_PD) = E^(+0.46 +- 0.20); constant PD preferred by BIC (2 sigma mild rise)",
+      "Gamma_PA": 0.04,
+      "Gamma_PA_err": 0.10,
+      "note_PA": "PA energy-independent within errors; no 90 deg mode switch in 2-8 keV",
+      "phase_resolved_PD_range_pct": [5.0, 15.0],
+      "source": "arXiv:2206.07138 Sec. Results/Methods; arXiv:2304.00889; arXiv:2405.00509"
+    }
+  },
+  "Cen_X_3": {
+    "E_cyc_keV": 30.3,
+    "E_cyc_err_keV": 0.2,
+    "B_p_surface_G": 3.3e12,
+    "L_2_8_bright_erg_s": 1.9e37,
+    "L_2_8_low_erg_s": 1.1e36,
+    "Mdot_bright_g_s": 2.0e17,
+    "Mdot_low_g_s": 1.0e16,
+    "geometry": {
+      "i_orb_deg": 70.2,
+      "i_orb_err_deg": 2.7,
+      "i_p_canonical_deg": 70.2,
+      "theta_m_deg": 17.0,
+      "chi_p_deg": 49.0,
+      "psi_min_deg": 53.2,
+      "psi_max_deg": 87.2,
+      "source": "arXiv:2209.02447 Abstract; arXiv:2603.02780 Sec. 1 & Table 3"
+    },
+    "phase_averaged_bright": {
+      "PD_pct": 5.8,
+      "PD_err": 0.3,
+      "PA_deg": 49.6,
+      "PA_err": 1.5,
+      "PD_slope_pct_per_keV": -0.3,
+      "PD_slope_err": 0.2,
+      "PA_slope_deg_per_keV": -3.9,
+      "PA_slope_err": 1.2,
+      "source": "arXiv:2209.02447 Table 2; arXiv:2603.02780 Table 2"
+    },
+    "energy_resolved_bright": [
+      {"E_min": 2.0, "E_max": 3.0, "E_mid": 2.5, "PD_pct": 6.8, "PD_err": 0.6, "PA_deg": 53.4, "PA_err": 2.5},
+      {"E_min": 3.0, "E_max": 4.0, "E_mid": 3.5, "PD_pct": 5.5, "PD_err": 0.5, "PA_deg": 47.6, "PA_err": 2.7},
+      {"E_min": 4.0, "E_max": 6.0, "E_mid": 5.0, "PD_pct": 5.5, "PD_err": 0.6, "PA_deg": 48.0, "PA_err": 3.0},
+      {"E_min": 6.0, "E_max": 8.0, "E_mid": 7.0, "PD_pct": 5.2, "PD_err": 1.2, "PA_deg": 31.7, "PA_err": 6.4}
+    ],
+    "phase_resolved_bright_2209_02447_Table3": [
+      {"phi_min": 0.00, "phi_max": 0.20, "N_H_22": 2.9, "Gamma": 1.49, "PD_pct": 3.1, "PD_err": 0.9, "PA_deg": 45.8, "PA_err": 8.3},
+      {"phi_min": 0.20, "phi_max": 0.26, "N_H_22": 2.5, "Gamma": 1.49, "PD_pct": 15.1, "PD_err": 2.4, "PA_deg": 69.8, "PA_err": 4.6},
+      {"phi_min": 0.26, "phi_max": 0.32, "N_H_22": 2.3, "Gamma": 1.35, "PD_pct": 14.7, "PD_err": 2.2, "PA_deg": 60.9, "PA_err": 4.4},
+      {"phi_min": 0.32, "phi_max": 0.42, "N_H_22": 2.9, "Gamma": 1.41, "PD_pct": 6.8, "PD_err": 1.1, "PA_deg": 61.0, "PA_err": 4.5},
+      {"phi_min": 0.42, "phi_max": 0.51, "N_H_22": 2.9, "Gamma": 1.26, "PD_pct": 5.1, "PD_err": 0.8, "PA_deg": 59.2, "PA_err": 4.7},
+      {"phi_min": 0.51, "phi_max": 0.59, "N_H_22": 3.0, "Gamma": 1.19, "PD_pct": 5.1, "PD_err": 0.8, "PA_deg": 52.3, "PA_err": 4.7},
+      {"phi_min": 0.59, "phi_max": 0.67, "N_H_22": 3.4, "Gamma": 1.36, "PD_pct": 7.2, "PD_err": 0.9, "PA_deg": 58.4, "PA_err": 3.6},
+      {"phi_min": 0.67, "phi_max": 0.75, "N_H_22": 3.4, "Gamma": 1.49, "PD_pct": 11.3, "PD_err": 1.0, "PA_deg": 50.0, "PA_err": 2.6},
+      {"phi_min": 0.75, "phi_max": 0.85, "N_H_22": 3.1, "Gamma": 1.49, "PD_pct": 11.2, "PD_err": 1.1, "PA_deg": 32.6, "PA_err": 2.8},
+      {"phi_min": 0.85, "phi_max": 1.00, "N_H_22": 3.2, "Gamma": 1.50, "PD_pct": 4.3, "PD_err": 0.9, "PA_deg": 13.9, "PA_err": 6.0}
+    ],
+    "phase_resolved_absorption_2603_02780_Table5": [
+      {"phi_min": 0.000, "phi_max": 0.143, "N_H_22": 3.70, "f_cov": 0.510, "Gamma": 1.390, "norm": 0.580},
+      {"phi_min": 0.143, "phi_max": 0.286, "N_H_22": 5.40, "f_cov": 0.380, "Gamma": 1.240, "norm": 0.400},
+      {"phi_min": 0.286, "phi_max": 0.429, "N_H_22": 3.30, "f_cov": 0.625, "Gamma": 1.240, "norm": 1.090},
+      {"phi_min": 0.429, "phi_max": 0.572, "N_H_22": 2.51, "f_cov": 0.580, "Gamma": 1.052, "norm": 0.890},
+      {"phi_min": 0.572, "phi_max": 0.715, "N_H_22": 2.37, "f_cov": 0.596, "Gamma": 1.158, "norm": 0.648},
+      {"phi_min": 0.715, "phi_max": 0.858, "N_H_22": 3.13, "f_cov": 0.589, "Gamma": 1.340, "norm": 0.592},
+      {"phi_min": 0.858, "phi_max": 1.000, "N_H_22": 3.20, "f_cov": 0.570, "Gamma": 1.350, "norm": 0.600}
+    ]
+  }
+}
