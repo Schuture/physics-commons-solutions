@@ -44,41 +44,54 @@
   "mismip": [
     {
       "nx": 40,
-      "xg_num_km": 1232.599,
+      "xg_num_km": 1231.764,
       "xg_exact_km": 1231.819,
-      "err_pct": 0.0633
+      "err_pct": -0.0044
     },
     {
       "nx": 80,
-      "xg_num_km": 1231.785,
+      "xg_num_km": 1231.763,
       "xg_exact_km": 1231.819,
-      "err_pct": -0.0028
+      "err_pct": -0.0046
     },
     {
       "nx": 160,
-      "xg_num_km": 1231.772,
+      "xg_num_km": 1231.762,
       "xg_exact_km": 1231.819,
-      "err_pct": -0.0038
+      "err_pct": -0.0046
     },
     {
       "nx": 320,
-      "xg_num_km": 1231.771,
+      "xg_num_km": 1231.762,
       "xg_exact_km": 1231.819,
-      "err_pct": -0.0039
+      "err_pct": -0.0046
     }
   ],
   "mass_conservation": {
-    "wais_5kyr_rel_err": 5.728103212692496e-14,
+    "wais_5kyr_rel_err": 6.1854304918404e-11,
     "gris_wet_step_max_rel_err": 3.804733590568778e-15,
     "gris_steady_dV_over_V": 4.819753727269518e-05,
-    "gris_retreat_note": "Semismooth Newton solves obstacle problem H>=0 strictly conserving flux across all wet cells; dry coastal cells with H=0 and SMB<0 are clamped by complementarity."
+    "gris_retreat_note": "Semismooth Newton solves obstacle problem H>=0 strictly conserving flux across all wet cells; dry coastal cells with H=0 and SMB<0 are clamped by complementarity.",
+    "wais_5kyr_without_hg_dxg_rel_err": 0.007938990882811999,
+    "wais_5kyr_xg_km": [
+      476.83,
+      468.91
+    ],
+    "wais_retreat_2kyr_rel_err": 2.241945362733167e-12,
+    "wais_retreat_2kyr_without_hg_dxg_rel_err": 0.6104137959706202,
+    "wais_retreat_2kyr_xg_km": [
+      476.83,
+      72.27
+    ],
+    "wais_retreat_hg_dxg_frac_of_dV": 0.6366,
+    "wais_budget_note": "Coupled ALE finite-volume solver enforces exact moving-boundary budget dV = (a*x_g - q_g)*dt + h_g*dx_g to Newton tolerance across both mild transients and ~400 km runaway MISI collapse."
   },
   "hysteresis": {},
   "tc_exact": {
     "G1_asym_pdd": 2.0667,
     "G2_radial_debm": 2.2213,
-    "W1_lowTc": 0.7291,
-    "W2_modTc": 1.3104,
+    "W1_lowTc": 0.7338,
+    "W2_modTc": 1.308,
     "W2_cav": 1.0994
   }
 }

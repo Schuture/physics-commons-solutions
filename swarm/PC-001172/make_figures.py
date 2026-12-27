@@ -140,14 +140,23 @@ def fig2_overshoot_boundaries():
             ax.loglog(xs, ym * (xs / xm) ** (-1.0), "-.", lw=1.2, color="#666666", label="Equal deg-yr ($\\Delta P^{-1}$)")
             binfo = fits.get(model, {}).get(f"T_post_{tp0}", None)
             if binfo:
-                ax.text(0.97, 0.95, f"$\\beta_{{all}}={binfo['beta_all']:.2f}$\n(at $T_{{\\rm post}}={tp0:.2g}$ °C)",
-                        transform=ax.transAxes, ha="right", va="top", fontsize=8.0,
+                bf_tc = binfo.get("beta_far_dP_ge_1.5")
+                bf_ref = binfo.get("beta_far_ref_dP_ge_1.5")
+                bn_tc = binfo.get("beta_near_dP_le_1.2")
+                bn_ref = binfo.get("beta_near_ref_dP_le_1.2")
+                lines = [f"$T_{{\\rm post}}={tp0:.2g}$ °C ($D_{{T_c}}$ / $D_{{\\rm ref}}$):"]
+                if bn_tc is not None and bn_ref is not None:
+                    lines.append(f"$\\beta_{{\\rm near}}={bn_tc:.2f}$ / ${bn_ref:.2f}$")
+                if bf_tc is not None and bf_ref is not None:
+                    lines.append(f"$\\beta_{{\\rm far}}={bf_tc:.2f}$ / ${bf_ref:.2f}$")
+                ax.text(0.97, 0.95, "\n".join(lines),
+                        transform=ax.transAxes, ha="right", va="top", fontsize=7.2,
                         bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="#cccccc", alpha=0.9))
         ax.set_xlabel("Peak excess warming $P - T_c$ (°C)")
         ax.set_ylabel("Critical duration $D_{\\rm crit}$ above $T_c$ (yr)")
         ax.set_title(title)
         if extra_model:
-            ax.set_ylim(210, 4200)
+            ax.set_ylim(140, 2600)
             ax.legend(loc="lower left", fontsize=6.4, ncol=2)
         else:
             ax.legend(loc="lower left", fontsize=7.0, ncol=1)
@@ -268,29 +277,21 @@ def fig4_sensitivities_and_convergence():
 
     # (c) Convergence table plot (relative to refined_2_beyond!)
     ax = axes[2]
-    for model, col, lbl in [("G1_asym_pdd", "#1f4e79", "GrIS G1 (4.0, 0.5)"), ("W2_modTc", "#6c3483", "WAIS W2 (2.5, 0.5)")]:
+    for model, col, lbl in [("G1_asym_pdd", "#1f4e79", "GrIS G1 (4.0, 0.5)"), ("W2_modTc", "#6c3483", "WAIS W2 (2.5, 0.5, joint $n_{\\rm bed}$)")]:
         sub = [r for r in conv if r["model"] == model and r["tag"] in ("coarse", "relied", "refined_1", "refined_2_beyond")]
         order = ["coarse", "relied", "refined_1", "refined_2_beyond"]
         sub = sorted(sub, key=lambda r: order.index(r["tag"]))
-        # Exclude WAIS coarse nx=40 where sill collapsed during spinup (note on plot!)
-        if model == "W2_modTc":
-            sub_plot = [r for r in sub if r["tag"] != "coarse"]
-        else:
-            sub_plot = sub
         d_ref = flt(sub[-1]["D_crit"])
-        nx = [int(r["nx"]) for r in sub_plot]
-        rel = [100.0 * (flt(r["D_crit"]) - d_ref) / d_ref for r in sub_plot]
+        nx = [int(r["nx"]) for r in sub]
+        rel = [100.0 * (flt(r["D_crit"]) - d_ref) / d_ref for r in sub]
         ax.plot(nx, rel, "-o", ms=5, lw=1.8, color=col, label=lbl)
-    ax.text(0.97, 0.06, "WAIS $n_x=40$: sill collapsed\nduring spinup ($V_0=0.18$ m SLE)",
-            transform=ax.transAxes, ha="right", va="bottom", fontsize=6.8, color="#6c3483",
-            bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="#cccccc", alpha=0.9))
     ax.axhline(0.0, color="k", lw=0.9)
     ax.axvline(80, color="gray", ls=":", lw=1.2, label="Relied ($n_x=80$)")
     ax.set_xticks([40, 80, 160, 240])
-    ax.set_xlabel("Grid cells $n_x$ (with simultaneous $\\Delta t$ refinement)")
+    ax.set_xlabel("Grid cells $n_x$ (joint $\\Delta t$, and $n_{\\rm bed}=150..900$ for WAIS)")
     ax.set_ylabel("$(D_{\\rm crit} - D_{\\rm crit,240}) / D_{\\rm crit,240}$ (%)")
     ax.set_title("(c) Numerical convergence of $D_{\\rm crit}$")
-    ax.legend(loc="best", fontsize=7.5)
+    ax.legend(loc="best", fontsize=7.2)
 
     plt.tight_layout()
     fig.savefig(HERE / "fig4_sensitivities_and_convergence.png", bbox_inches="tight")
