@@ -1,0 +1,114 @@
+{
+  "description": "50-yr 2x2 factorial ablation from identical 100-yr cold-start restart (scl_fwf=0.65, 278 ppm) separating dt_ocn (yearlen/nyear) from dt_atm (dt_ocn/ndta).",
+  "cases": [
+    {
+      "name": "A_ny96_ndta5",
+      "nyear": 96,
+      "ndta": 5,
+      "dt_ocn_days": 3.8047,
+      "dt_atm_days": 0.7609,
+      "fw_atl_y10_sv": -0.08516,
+      "fw_atl_y50_sv": -0.08049,
+      "amoc_y50_sv": 6.2572,
+      "sat_nh_y50_c": 10.8496
+    },
+    {
+      "name": "B_ny192_ndta5",
+      "nyear": 192,
+      "ndta": 5,
+      "dt_ocn_days": 1.9023,
+      "dt_atm_days": 0.3805,
+      "fw_atl_y10_sv": -0.10826,
+      "fw_atl_y50_sv": -0.1046,
+      "amoc_y50_sv": 6.8223,
+      "sat_nh_y50_c": 10.8501
+    },
+    {
+      "name": "C_ny96_ndta10",
+      "nyear": 96,
+      "ndta": 10,
+      "dt_ocn_days": 3.8047,
+      "dt_atm_days": 0.3805,
+      "fw_atl_y10_sv": -0.08496,
+      "fw_atl_y50_sv": -0.08031,
+      "amoc_y50_sv": 6.2525,
+      "sat_nh_y50_c": 10.8495
+    },
+    {
+      "name": "D_ny192_ndta3",
+      "nyear": 192,
+      "ndta": 3,
+      "dt_ocn_days": 1.9023,
+      "dt_atm_days": 0.6341,
+      "fw_atl_y10_sv": -0.10847,
+      "fw_atl_y50_sv": -0.10481,
+      "amoc_y50_sv": 6.8275,
+      "sat_nh_y50_c": 10.85
+    },
+    {
+      "name": "E_ny192_ndta2",
+      "nyear": 192,
+      "ndta": 2,
+      "dt_ocn_days": 1.9023,
+      "dt_atm_days": 0.9512,
+      "fw_atl_y10_sv": -0.10895,
+      "fw_atl_y50_sv": -0.10526,
+      "amoc_y50_sv": 6.8423,
+      "sat_nh_y50_c": 10.85
+    },
+    {
+      "name": "F_ny96_ndta20",
+      "nyear": 96,
+      "ndta": 20,
+      "dt_ocn_days": 3.8047,
+      "dt_atm_days": 0.1902,
+      "fw_atl_y10_sv": -0.08492,
+      "fw_atl_y50_sv": -0.08027,
+      "amoc_y50_sv": 6.2518,
+      "sat_nh_y50_c": 10.8495
+    },
+    {
+      "name": "G_ny384_ndta5",
+      "nyear": 384,
+      "ndta": 5,
+      "dt_ocn_days": 0.9512,
+      "dt_atm_days": 0.1902,
+      "fw_atl_y10_sv": -0.12544,
+      "fw_atl_y50_sv": -0.12136,
+      "amoc_y50_sv": 7.2803,
+      "sat_nh_y50_c": 10.8721
+    }
+  ],
+  "surflux_finite_tau_knockout": {
+    "description": "Diagnostic knockout replacing only surflux.F:723-737 instantaneous moisture clipping (flag_ents=.false.) with finite-timescale precipitation lambdapptn=min(1, 365.25/(nyear*timepptn)) at timepptn=7.30 d from identical init100 restart.",
+    "cases": [
+      {
+        "name": "KO_ny96_ndta5",
+        "nyear": 96,
+        "ndta": 5,
+        "dt_ocn_days": 3.8047,
+        "fw_atl_y10_sv": -0.06218,
+        "fw_atl_y50_sv": -0.04188,
+        "amoc_y50_sv": 5.3299
+      },
+      {
+        "name": "KO_ny192_ndta5",
+        "nyear": 192,
+        "ndta": 5,
+        "dt_ocn_days": 1.9023,
+        "fw_atl_y10_sv": -0.06678,
+        "fw_atl_y50_sv": -0.04178,
+        "amoc_y50_sv": 5.3189
+      },
+      {
+        "name": "KO_ny384_ndta5",
+        "nyear": 384,
+        "ndta": 5,
+        "dt_ocn_days": 0.9512,
+        "fw_atl_y10_sv": -0.0691,
+        "fw_atl_y50_sv": -0.04269,
+        "amoc_y50_sv": 5.3116
+      }
+    ]
+  }
+}

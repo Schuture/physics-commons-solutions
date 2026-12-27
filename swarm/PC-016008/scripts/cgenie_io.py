@@ -11,7 +11,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-REPO = Path("")
+REPO = Path.cwd().resolve()
 CGENIE_ROOT = REPO / ".tmp" / "cgenie"
 CGENIE_EXE = CGENIE_ROOT / "cgenie.muffin" / "genie-main" / "genie.exe"
 GOLD_INPUT = CGENIE_ROOT / "cgenie.muffin" / "genie-goldstein" / "data" / "input"
@@ -143,7 +143,7 @@ def co2_to_rf(co2_ppm: float | np.ndarray, co2_pi: float = CO2_PI, delf2x: float
     return delf2x * np.log(np.asarray(co2_ppm) / co2_pi)
 
 
-def srm_rf_to_solar(df_srm_wm2: float, eff_coalb: float = 0.175724) -> float:
+def srm_rf_to_solar(df_srm_wm2: float, eff_coalb: float = 0.175743) -> float:
     """Convert target planetary-mean SW forcing (W/m2, negative for cooling) to cGENIE solar constant S0."""
     return S0_NOM + df_srm_wm2 / eff_coalb
 
