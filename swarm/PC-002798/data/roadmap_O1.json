@@ -5,8 +5,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "conservative",
-    "sigma_fNL_eq": 67.75309743487945
+    "sigma_fNL_eq": 66.69121789413055
   },
   {
     "config": "MegaMapper_baseline",
@@ -14,8 +15,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "sbp",
-    "sigma_fNL_eq": 61.157067877371155
+    "sigma_fNL_eq": 60.38607604697958
   },
   {
     "config": "MegaMapper_baseline",
@@ -23,8 +25,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 55.88568974849339
+    "sigma_fNL_eq": 55.34553932035695
   },
   {
     "config": "MegaMapper_baseline",
@@ -32,8 +35,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 47.750804068882864
+    "sigma_fNL_eq": 47.437430509091485
   },
   {
     "config": "MegaMapper_baseline",
@@ -41,8 +45,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 7.769691657265636
+    "sigma_fNL_eq": 7.7697273457433775
   },
   {
     "config": "MegaMapper_baseline",
@@ -50,8 +55,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "conservative",
-    "sigma_fNL_eq": 44.487104094273555
+    "sigma_fNL_eq": 43.91396334527108
   },
   {
     "config": "MegaMapper_baseline",
@@ -59,8 +65,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "sbp",
-    "sigma_fNL_eq": 43.56288841858293
+    "sigma_fNL_eq": 43.03252973815439
   },
   {
     "config": "MegaMapper_baseline",
@@ -68,8 +75,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 42.22208941767966
+    "sigma_fNL_eq": 41.73528127441168
   },
   {
     "config": "MegaMapper_baseline",
@@ -77,8 +85,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 37.967535842549964
+    "sigma_fNL_eq": 37.59901407521602
   },
   {
     "config": "MegaMapper_baseline",
@@ -86,8 +95,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 5.439167780435775
+    "sigma_fNL_eq": 5.438979050558033
   },
   {
     "config": "MegaMapper_baseline",
@@ -95,8 +105,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "conservative",
-    "sigma_fNL_eq": 25.98280375270573
+    "sigma_fNL_eq": 26.335041429225104
   },
   {
     "config": "MegaMapper_baseline",
@@ -104,8 +115,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "sbp",
-    "sigma_fNL_eq": 25.16294181005181
+    "sigma_fNL_eq": 25.512111892399066
   },
   {
     "config": "MegaMapper_baseline",
@@ -113,8 +125,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 24.612812643563874
+    "sigma_fNL_eq": 24.973170215057586
   },
   {
     "config": "MegaMapper_baseline",
@@ -122,8 +135,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 23.96004614885552
+    "sigma_fNL_eq": 24.352581784347542
   },
   {
     "config": "MegaMapper_baseline",
@@ -131,8 +145,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 3.6313503427904066
+    "sigma_fNL_eq": 3.6305884659245624
   },
   {
     "config": "MegaMapper_baseline",
@@ -140,8 +155,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "conservative",
-    "sigma_fNL_eq": 19.338127111371985
+    "sigma_fNL_eq": 18.626307526942238
   },
   {
     "config": "MegaMapper_baseline",
@@ -149,8 +165,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "sbp",
-    "sigma_fNL_eq": 18.447614754783206
+    "sigma_fNL_eq": 17.7785807624875
   },
   {
     "config": "MegaMapper_baseline",
@@ -158,8 +175,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 17.382569623675856
+    "sigma_fNL_eq": 16.79566027937024
   },
   {
     "config": "MegaMapper_baseline",
@@ -167,8 +185,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 16.631945273104513
+    "sigma_fNL_eq": 15.886077629225197
   },
   {
     "config": "MegaMapper_baseline",
@@ -176,8 +195,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 2.900974854944181
+    "sigma_fNL_eq": 2.9016077151000843
   },
   {
     "config": "MegaMapper_baseline",
@@ -185,8 +205,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "conservative",
-    "sigma_fNL_eq": 16.309632058131267
+    "sigma_fNL_eq": 15.85632175357133
   },
   {
     "config": "MegaMapper_baseline",
@@ -194,8 +215,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "sbp",
-    "sigma_fNL_eq": 15.39682780525769
+    "sigma_fNL_eq": 14.953916223981711
   },
   {
     "config": "MegaMapper_baseline",
@@ -203,8 +225,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 14.625710528930812
+    "sigma_fNL_eq": 14.270073899155836
   },
   {
     "config": "MegaMapper_baseline",
@@ -212,8 +235,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 13.67474164894734
+    "sigma_fNL_eq": 13.246061843998952
   },
   {
     "config": "MegaMapper_baseline",
@@ -221,8 +245,9 @@
     "z": 3.2,
     "nbar": 0.00025,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 2.8762424283581254
+    "sigma_fNL_eq": 2.8768067656663954
   },
   {
     "config": "MM_10x_nbar",
@@ -230,8 +255,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "conservative",
-    "sigma_fNL_eq": 42.81015541642613
+    "sigma_fNL_eq": 42.17376011499856
   },
   {
     "config": "MM_10x_nbar",
@@ -239,8 +265,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "sbp",
-    "sigma_fNL_eq": 37.02264284929293
+    "sigma_fNL_eq": 36.783484283451784
   },
   {
     "config": "MM_10x_nbar",
@@ -248,8 +275,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 39.47786918337513
+    "sigma_fNL_eq": 39.08421730841421
   },
   {
     "config": "MM_10x_nbar",
@@ -257,8 +285,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 27.964472027110016
+    "sigma_fNL_eq": 27.943263508763117
   },
   {
     "config": "MM_10x_nbar",
@@ -266,8 +295,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 5.377540563674586
+    "sigma_fNL_eq": 5.3779490218553425
   },
   {
     "config": "MM_10x_nbar",
@@ -275,8 +305,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "conservative",
-    "sigma_fNL_eq": 27.461319614780194
+    "sigma_fNL_eq": 26.99934752768479
   },
   {
     "config": "MM_10x_nbar",
@@ -284,8 +315,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "sbp",
-    "sigma_fNL_eq": 25.660116271198085
+    "sigma_fNL_eq": 25.302091107142754
   },
   {
     "config": "MM_10x_nbar",
@@ -293,8 +325,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 25.552556825325706
+    "sigma_fNL_eq": 25.217748811358238
   },
   {
     "config": "MM_10x_nbar",
@@ -302,8 +335,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 21.288763649949185
+    "sigma_fNL_eq": 21.155179126321944
   },
   {
     "config": "MM_10x_nbar",
@@ -311,8 +345,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 3.3624065413009565
+    "sigma_fNL_eq": 3.362523395859764
   },
   {
     "config": "MM_10x_nbar",
@@ -320,8 +355,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "conservative",
-    "sigma_fNL_eq": 14.323538662864795
+    "sigma_fNL_eq": 14.570449163282692
   },
   {
     "config": "MM_10x_nbar",
@@ -329,8 +365,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "sbp",
-    "sigma_fNL_eq": 13.395389881107178
+    "sigma_fNL_eq": 13.656075641660529
   },
   {
     "config": "MM_10x_nbar",
@@ -338,8 +375,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 13.515197888218502
+    "sigma_fNL_eq": 13.750852038624876
   },
   {
     "config": "MM_10x_nbar",
@@ -347,8 +385,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 11.909301185216137
+    "sigma_fNL_eq": 12.156876496929035
   },
   {
     "config": "MM_10x_nbar",
@@ -356,8 +395,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 1.8559146715619648
+    "sigma_fNL_eq": 1.8558550975896775
   },
   {
     "config": "MM_10x_nbar",
@@ -365,8 +405,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "conservative",
-    "sigma_fNL_eq": 8.76035286608575
+    "sigma_fNL_eq": 8.316277491032798
   },
   {
     "config": "MM_10x_nbar",
@@ -374,8 +415,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "sbp",
-    "sigma_fNL_eq": 8.555684734471667
+    "sigma_fNL_eq": 8.115133112211362
   },
   {
     "config": "MM_10x_nbar",
@@ -383,8 +425,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 8.290488394240901
+    "sigma_fNL_eq": 7.923262189562966
   },
   {
     "config": "MM_10x_nbar",
@@ -392,8 +435,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 7.467698543088133
+    "sigma_fNL_eq": 7.165129704945585
   },
   {
     "config": "MM_10x_nbar",
@@ -401,8 +445,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 1.2425547583860888
+    "sigma_fNL_eq": 1.2427671505607716
   },
   {
     "config": "MM_10x_nbar",
@@ -410,8 +455,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "conservative",
-    "sigma_fNL_eq": 6.285462977075088
+    "sigma_fNL_eq": 6.051425239524087
   },
   {
     "config": "MM_10x_nbar",
@@ -419,8 +465,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "sbp",
-    "sigma_fNL_eq": 6.23970064345593
+    "sigma_fNL_eq": 6.005671580903668
   },
   {
     "config": "MM_10x_nbar",
@@ -428,8 +475,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 6.168277648310199
+    "sigma_fNL_eq": 5.9523352049180875
   },
   {
     "config": "MM_10x_nbar",
@@ -437,8 +485,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 5.725699224027356
+    "sigma_fNL_eq": 5.557240631783636
   },
   {
     "config": "MM_10x_nbar",
@@ -446,8 +495,9 @@
     "z": 3.2,
     "nbar": 0.0025,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 1.130826930918702
+    "sigma_fNL_eq": 1.130957217712232
   },
   {
     "config": "StageV_V500_z3.2",
@@ -455,8 +505,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "conservative",
-    "sigma_fNL_eq": 24.87544954783687
+    "sigma_fNL_eq": 24.442284422090296
   },
   {
     "config": "StageV_V500_z3.2",
@@ -464,8 +515,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "sbp",
-    "sigma_fNL_eq": 22.9260627209374
+    "sigma_fNL_eq": 22.653826210380927
   },
   {
     "config": "StageV_V500_z3.2",
@@ -473,8 +525,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 23.16145644370998
+    "sigma_fNL_eq": 22.87230415362746
   },
   {
     "config": "StageV_V500_z3.2",
@@ -482,8 +535,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 19.002819888930404
+    "sigma_fNL_eq": 18.933026285353474
   },
   {
     "config": "StageV_V500_z3.2",
@@ -491,8 +545,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 3.0222599460302035
+    "sigma_fNL_eq": 3.0224813134192883
   },
   {
     "config": "StageV_V500_z3.2",
@@ -500,8 +555,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "conservative",
-    "sigma_fNL_eq": 15.81519487652999
+    "sigma_fNL_eq": 15.562956643019087
   },
   {
     "config": "StageV_V500_z3.2",
@@ -509,8 +565,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "sbp",
-    "sigma_fNL_eq": 15.089121980358561
+    "sigma_fNL_eq": 14.851978639121558
   },
   {
     "config": "StageV_V500_z3.2",
@@ -518,8 +575,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 15.197331496066514
+    "sigma_fNL_eq": 14.985555137183566
   },
   {
     "config": "StageV_V500_z3.2",
@@ -527,8 +585,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 13.592122813569645
+    "sigma_fNL_eq": 13.447356633657721
   },
   {
     "config": "StageV_V500_z3.2",
@@ -536,8 +595,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 1.8997753977283462
+    "sigma_fNL_eq": 1.8998349263593262
   },
   {
     "config": "StageV_V500_z3.2",
@@ -545,8 +605,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "conservative",
-    "sigma_fNL_eq": 8.242607604726578
+    "sigma_fNL_eq": 8.385838726138058
   },
   {
     "config": "StageV_V500_z3.2",
@@ -554,8 +615,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "sbp",
-    "sigma_fNL_eq": 7.99737372989774
+    "sigma_fNL_eq": 8.133036916299849
   },
   {
     "config": "StageV_V500_z3.2",
@@ -563,8 +625,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 7.929872222678328
+    "sigma_fNL_eq": 8.065910406142109
   },
   {
     "config": "StageV_V500_z3.2",
@@ -572,8 +635,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 7.166179785232811
+    "sigma_fNL_eq": 7.308342162208668
   },
   {
     "config": "StageV_V500_z3.2",
@@ -581,8 +645,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 1.0603369435824554
+    "sigma_fNL_eq": 1.0602929421082103
   },
   {
     "config": "StageV_V500_z3.2",
@@ -590,8 +655,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "conservative",
-    "sigma_fNL_eq": 5.073262927219489
+    "sigma_fNL_eq": 4.820656769123794
   },
   {
     "config": "StageV_V500_z3.2",
@@ -599,8 +665,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "sbp",
-    "sigma_fNL_eq": 5.009303701386842
+    "sigma_fNL_eq": 4.754115188328598
   },
   {
     "config": "StageV_V500_z3.2",
@@ -608,8 +675,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 4.954491603572518
+    "sigma_fNL_eq": 4.721515352830143
   },
   {
     "config": "StageV_V500_z3.2",
@@ -617,8 +685,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 4.528891977926893
+    "sigma_fNL_eq": 4.338150763914714
   },
   {
     "config": "StageV_V500_z3.2",
@@ -626,8 +695,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 0.7205804750154653
+    "sigma_fNL_eq": 0.7206975061831843
   },
   {
     "config": "StageV_V500_z3.2",
@@ -635,8 +705,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "conservative",
-    "sigma_fNL_eq": 3.675705392193649
+    "sigma_fNL_eq": 3.539791593997976
   },
   {
     "config": "StageV_V500_z3.2",
@@ -644,8 +715,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "sbp",
-    "sigma_fNL_eq": 3.6630541323688126
+    "sigma_fNL_eq": 3.526876978637728
   },
   {
     "config": "StageV_V500_z3.2",
@@ -653,8 +725,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 3.64874367327723
+    "sigma_fNL_eq": 3.5169851432404147
   },
   {
     "config": "StageV_V500_z3.2",
@@ -662,8 +735,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 3.4832998337198355
+    "sigma_fNL_eq": 3.368409183545819
   },
   {
     "config": "StageV_V500_z3.2",
@@ -671,8 +745,9 @@
     "z": 3.2,
     "nbar": 0.002,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 0.6649646682152051
+    "sigma_fNL_eq": 0.6650352390306276
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -680,8 +755,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "conservative",
-    "sigma_fNL_eq": 17.077984879644625
+    "sigma_fNL_eq": 16.81774585228006
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -689,8 +765,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "sbp",
-    "sigma_fNL_eq": 15.46747858246178
+    "sigma_fNL_eq": 15.321327113188994
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -698,8 +775,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 15.934677990537143
+    "sigma_fNL_eq": 15.758049943566773
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -707,8 +785,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 13.021517786385521
+    "sigma_fNL_eq": 12.979267764007883
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -716,8 +795,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 1.885239727615387
+    "sigma_fNL_eq": 1.8853322606342204
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -725,8 +805,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "conservative",
-    "sigma_fNL_eq": 11.016546704884073
+    "sigma_fNL_eq": 10.845048603864733
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -734,8 +815,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "sbp",
-    "sigma_fNL_eq": 10.294924412461569
+    "sigma_fNL_eq": 10.145126258488915
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -743,8 +825,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 10.579463546677
+    "sigma_fNL_eq": 10.435149507857854
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -752,8 +835,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 9.359903992503606
+    "sigma_fNL_eq": 9.263301831769772
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -761,8 +845,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 1.1934243823899329
+    "sigma_fNL_eq": 1.1934484605521527
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -770,8 +855,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "conservative",
-    "sigma_fNL_eq": 5.634398352010707
+    "sigma_fNL_eq": 5.734305340838121
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -779,8 +865,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "sbp",
-    "sigma_fNL_eq": 5.4647401447050346
+    "sigma_fNL_eq": 5.55907083473206
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -788,8 +875,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 5.307360012425241
+    "sigma_fNL_eq": 5.398778732253359
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -797,8 +885,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 4.8864290074891095
+    "sigma_fNL_eq": 4.983564367832744
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -806,8 +895,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 0.672009626798183
+    "sigma_fNL_eq": 0.6719848583868725
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -815,8 +905,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "conservative",
-    "sigma_fNL_eq": 3.446103422164523
+    "sigma_fNL_eq": 3.2526972661224725
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -824,8 +915,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "sbp",
-    "sigma_fNL_eq": 3.3994627804685105
+    "sigma_fNL_eq": 3.209504866268426
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -833,8 +925,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 3.2901798315230604
+    "sigma_fNL_eq": 3.119428134755043
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -842,8 +935,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 2.936653641421357
+    "sigma_fNL_eq": 2.8045625111892076
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -851,8 +945,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 0.45961932022883134
+    "sigma_fNL_eq": 0.45968161932028107
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -860,8 +955,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "conservative",
-    "sigma_fNL_eq": 2.45791401189714
+    "sigma_fNL_eq": 2.354359510077766
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -869,8 +965,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "sbp",
-    "sigma_fNL_eq": 2.449137137422641
+    "sigma_fNL_eq": 2.3465638089827046
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -878,8 +975,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 2.423545904421414
+    "sigma_fNL_eq": 2.325347577942307
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -887,8 +985,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 2.2653261974842755
+    "sigma_fNL_eq": 2.1879400641961295
   },
   {
     "config": "StageV_V1000_z4.0",
@@ -896,8 +995,9 @@
     "z": 4.0,
     "nbar": 0.002,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 0.4269924191300353
+    "sigma_fNL_eq": 0.4270312416967961
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -905,8 +1005,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "conservative",
-    "sigma_fNL_eq": 12.147880440040362
+    "sigma_fNL_eq": 12.095844295728867
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -914,8 +1015,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "sbp",
-    "sigma_fNL_eq": 11.14002264488607
+    "sigma_fNL_eq": 11.130582689304376
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -923,8 +1025,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 10.248976539047518
+    "sigma_fNL_eq": 10.223672576325589
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -932,8 +1035,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 7.675736023502041
+    "sigma_fNL_eq": 7.668113566089861
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -941,8 +1045,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.15,
+    "dk_B": 0.005,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 1.783505035119878
+    "sigma_fNL_eq": 1.7836067062995793
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -950,8 +1055,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "conservative",
-    "sigma_fNL_eq": 7.741715576238007
+    "sigma_fNL_eq": 7.680268008870188
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -959,8 +1065,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "sbp",
-    "sigma_fNL_eq": 6.592831062022554
+    "sigma_fNL_eq": 6.5746323910286
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -968,8 +1075,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 7.297762152407529
+    "sigma_fNL_eq": 7.25238469937655
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -977,8 +1085,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 5.001690154423407
+    "sigma_fNL_eq": 4.995672846004851
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -986,8 +1095,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.2,
+    "dk_B": 0.005,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 1.102335790267669
+    "sigma_fNL_eq": 1.1023709227644882
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -995,8 +1105,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "conservative",
-    "sigma_fNL_eq": 3.802551319595492
+    "sigma_fNL_eq": 3.887351461153263
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -1004,8 +1115,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "sbp",
-    "sigma_fNL_eq": 3.4205636914998148
+    "sigma_fNL_eq": 3.468484156061823
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -1013,8 +1125,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 3.73354067155341
+    "sigma_fNL_eq": 3.81491604993471
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -1022,8 +1135,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 2.89763020044951
+    "sigma_fNL_eq": 2.9162761844339196
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -1031,8 +1145,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.3,
+    "dk_B": 0.005,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 0.5882808538214789
+    "sigma_fNL_eq": 0.5882804059692578
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -1040,8 +1155,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "conservative",
-    "sigma_fNL_eq": 2.4122237219985228
+    "sigma_fNL_eq": 2.2410675826544146
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -1049,8 +1165,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "sbp",
-    "sigma_fNL_eq": 2.1547880309550793
+    "sigma_fNL_eq": 2.0193936249241577
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -1058,8 +1175,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 2.3836870884146153
+    "sigma_fNL_eq": 2.217477671042105
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -1067,8 +1185,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 1.9119980548251163
+    "sigma_fNL_eq": 1.8081255492658637
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -1076,8 +1195,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.45,
+    "dk_B": 0.01,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 0.36780494132583585
+    "sigma_fNL_eq": 0.3678748805504082
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -1085,8 +1205,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "conservative",
-    "sigma_fNL_eq": 1.6892904614970794
+    "sigma_fNL_eq": 1.5971380755562687
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -1094,8 +1215,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "sbp",
-    "sigma_fNL_eq": 1.5926281066729353
+    "sigma_fNL_eq": 1.5112815469748166
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -1103,8 +1225,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "tight_quad",
-    "sigma_fNL_eq": 1.6810200701648677
+    "sigma_fNL_eq": 1.590013218037722
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -1112,8 +1235,9 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "tight_all_bias",
-    "sigma_fNL_eq": 1.4148417534768525
+    "sigma_fNL_eq": 1.3535271020755624
   },
   {
     "config": "CV_limit_V1000_z4",
@@ -1121,7 +1245,8 @@
     "z": 4.0,
     "nbar": 1.0,
     "k_max_B": 0.6,
+    "dk_B": 0.01,
     "prior": "fixed_bias",
-    "sigma_fNL_eq": 0.29946707904812647
+    "sigma_fNL_eq": 0.2995193758070643
   }
 ]

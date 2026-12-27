@@ -144,34 +144,34 @@
     }
   ],
   "real_space_limit": {
-    "max_abs_B2": 2.8461217880249023e-06,
-    "max_abs_B4": 4.172325134277344e-07
+    "max_abs_B2": 2.7939677238464355e-06,
+    "max_abs_B4": 3.3527612686157227e-07
   },
   "analytic_CV_check": {
     "sig_continuous_real_MC": 28.659409876062565,
     "sig_binned_real_dk001": 28.692534036178785,
     "ratio": 1.001155786537806,
-    "sig_rsd_B0_unmarg": 27.795444899726565,
-    "sig_rsd_B024_unmarg": 27.680050642538458
+    "sig_rsd_B0_unmarg": 27.87264509081045,
+    "sig_rsd_B024_unmarg": 27.75927581470299
   },
   "limiting_cases": {
     "linear_Kaiser_P_only_sigma": "inf (F_00 = 0 identically; no P_12 or b_psi in linear P)",
     "flat_priors_P_only": 2267.010678039375,
-    "flat_priors_PB024": 133.16854039537475,
+    "flat_priors_PB024": 149.7323095060724,
     "conservative_P_only": 1159.0318832258613,
-    "conservative_PB024": 107.7653511026591
+    "conservative_PB024": 118.41092700002875
   },
   "eq_orth_degeneracy": {
-    "sigma_eq_alone": 94.40970062492192,
-    "sigma_eq_joint": 123.45990791509871,
-    "sigma_orth_joint": 36.58005538164234,
-    "rho_eq_orth": -0.6443873344258394
+    "sigma_eq_alone": 93.07992246788584,
+    "sigma_eq_joint": 122.5436760387881,
+    "sigma_orth_joint": 34.899290998166784,
+    "rho_eq_orth": -0.6504310683634699
   },
   "fft_covariance_check": {
     "n_realizations": 12,
     "n_tri": 43,
-    "median_NT_over_V123": 0.9976894370253221,
-    "median_VarB0_emp_over_th": 0.9523268856577088,
-    "geom_mean_VarB0_emp_over_th": 0.8952841359648823
+    "median_NT_over_V123": 0.9976894370253224,
+    "median_VarB0_emp_over_th": 0.9523268856577087,
+    "geom_mean_VarB0_emp_over_th": 0.8952841359648824
   }
 }

@@ -103,7 +103,7 @@ def section_A_verification(c):
 
     # 3. Real-space RSD=0 limit & Kaiser linear P-only limit & zero-prior degeneracy limit
     mm_b0 = c.finalize_survey(MEGAMAPPER)["bins"][0]
-    br_rs = build_bin_fisher(c, mm_b0, k_max_P=0.15, k_max_B=0.12, dk_P=0.01, dk_B=0.02,
+    br_rs = build_bin_fisher(c, mm_b0, k_max_P=0.15, k_max_B=0.12, dk_P=0.01, dk_B=0.005,
                              P_ells=(0, 2, 4), B_ells=(0, 2, 4), prior_preset="conservative",
                              n_lp=48, n_ct=16, n_phi_loop=8, n_mu_B=10, n_phi_B=6)
     # Check real space: f=0 gives B2=B4=0
@@ -117,11 +117,11 @@ def section_A_verification(c):
     # Pure unmarginalized CV B_111 analytic check vs binned Fisher (diagonal P_tot only)
     b_unmarg_binned = marginalize_sigma(br_rs["F_B"], 0, active_mask=np.arange(len(br_rs["param_names"])) == 0)
     # Analytic unmarginalized for B0 alone:
-    br_b0 = build_bin_fisher(c, mm_b0, k_max_P=0.15, k_max_B=0.12, dk_P=0.01, dk_B=0.02,
+    br_b0 = build_bin_fisher(c, mm_b0, k_max_P=0.15, k_max_B=0.12, dk_P=0.01, dk_B=0.005,
                              P_ells=(0,), B_ells=(0,), prior_preset="conservative",
                              n_lp=36, n_ct=12, n_phi_loop=8, n_mu_B=8, n_phi_B=6)
     # Compare with real-space integral (exact S/N^2 = V/6 int d^3k1/(2pi)^3 d^3k2/(2pi)^3 B111^2/(P1 P2 P3))
-    br_real_b0 = build_bin_fisher(c, dict(mm_b0, b1=3.0), k_max_P=0.15, k_max_B=0.12, dk_P=0.01, dk_B=0.01,
+    br_real_b0 = build_bin_fisher(c, dict(mm_b0, b1=3.0), k_max_P=0.15, k_max_B=0.12, dk_P=0.01, dk_B=0.005,
                                   P_ells=(0,), B_ells=(0,), prior_preset="fixed_bias",
                                   n_lp=36, n_ct=12, n_phi_loop=8, n_mu_B=8, n_phi_B=6)
     # Compare pure B0 unmarginalized (with f=0!) vs exact MC integral over k_min <= k1,k2,k3 <= k_max
@@ -176,7 +176,7 @@ def section_A_verification(c):
     print("  Limiting cases:", res["limiting_cases"])
 
     # Equilateral-Orthogonal degeneracy check (DESI LRG2-like + MM_z2.4)
-    br_eo = build_bin_fisher(c, mm_b0, k_max_P=0.20, k_max_B=0.15, dk_P=0.005, dk_B=0.01,
+    br_eo = build_bin_fisher(c, mm_b0, k_max_P=0.20, k_max_B=0.15, dk_P=0.005, dk_B=0.005,
                              P_ells=(0, 2, 4), B_ells=(0, 2), include_fNL_or=True,
                              prior_preset="conservative", n_lp=48, n_ct=16, n_phi_loop=8)
     s_eq_alone = marginalize_sigma(br_eo["F_tot"], 0, np.arange(len(br_eo["param_names"])) != 1)
@@ -186,7 +186,8 @@ def section_A_verification(c):
     d = np.sqrt(np.maximum(np.diag(br_eo["F_tot"]), 1e-300))
     cm = br_eo["F_tot"] / np.outer(d, d)
     ev, evec = np.linalg.eigh(cm)
-    cinv = (evec * np.where(ev > 1e-16 * ev.max(), 1.0 / ev, 0.0)) @ evec.T
+    thr_eo = 1e-16 * ev.max()
+    cinv = (evec * np.where(ev > thr_eo, 1.0 / np.where(ev > thr_eo, ev, 1.0), 0.0)) @ evec.T
     rho_eo = float(cinv[0, 1] / np.sqrt(cinv[0, 0] * cinv[1, 1]))
     res["eq_orth_degeneracy"] = dict(
         sigma_eq_alone=s_eq_alone, sigma_eq_joint=s_eq_joint, sigma_orth_joint=s_or_joint, rho_eq_orth=rho_eo
@@ -309,6 +310,107 @@ def section_B_convergence(c):
     out["B_1loop_quadrature"] = b1l_conv
     print("  B_1loop conv PTC(0.15):", [round(r["B1L_tot"]/1e7, 4) for r in b1l_conv if r["bin"]=="PTC_z061"])
 
+    # 6. Comprehensive ALL-REDSHIFT-BIN triangle-binning convergence at production scale cuts
+    #    Tests every individual redshift bin + combined survey for MegaMapper, DESI-Y5, Euclid, PTChallenge,
+    #    plus multi-tracer and O(1) roadmap, comparing center-closed (M0) vs all-bin volume-weighted k_eff (M1)!
+    print("  Running ALL-REDSHIFT-BIN triangle-binning convergence at production scale cuts...", flush=True)
+    from scipy.integrate import dblquad
+    def _exact_phase_vol(klo, khi):
+        def integ(k2, k1):
+            a = max(klo, k1 - k2)
+            return 4.0 * np.pi**2 * k1 * k2 * (k2**2 - a**2) if k2 > a else 0.0
+        v, _ = dblquad(integ, klo, khi, lambda k1: klo, lambda k1: k1, epsrel=1e-9)
+        return float(v)
+
+    def _slice_B0_from_br(br):
+        n_par = len(br["param_names"]); nT = len(br["tris"]); nBl = len(br["B_ells"])
+        Jr = br["J_B"].reshape(n_par, nBl, nT).transpose(2, 0, 1)[:, :, [0]]
+        invc = np.linalg.inv(br["cov_B_blocks"][:, [0], :][:, :, [0]])
+        fb = np.einsum("bpi,bij,bqj->pq", Jr, invc, Jr)
+        fb = 0.5 * (fb + fb.T)
+        return dict(br, F_data=br["F_P"] + fb, F_tot=br["F_P"] + fb + br["F_prior"])
+
+    all_bin_conv = {}
+    survey_specs_conv = [
+        ("MegaMapper_kB020", MEGAMAPPER, 0.25, 0.20, [0.020, 0.015, 0.010, 0.0075, 0.005, 0.0025]),
+        ("DESI_Y5_kB015",    DESI_Y5,    0.18, 0.15, [0.020, 0.015, 0.010, 0.0075, 0.005]),
+        ("Euclid_kB015",     EUCLID_LIKE, 0.20, 0.15, [0.020, 0.015, 0.010, 0.0075, 0.005]),
+        ("Euclid_kB040",     EUCLID_LIKE, 0.20, 0.40, [0.020, 0.015, 0.010, 0.0075, 0.005]),
+        ("MegaMapper_kB040", MEGAMAPPER, 0.25, 0.40, [0.020, 0.015, 0.010, 0.0075, 0.005]),
+        ("PTChallenge_kB008", PTCHALLENGE, 0.14, 0.08, [0.020, 0.015, 0.010, 0.0075, 0.005]),
+        ("PTChallenge_kB015", PTCHALLENGE, 0.14, 0.15, [0.020, 0.015, 0.010, 0.0075, 0.005]),
+    ]
+    for tag, sdict, kP, kB, dk_list in survey_specs_conv:
+        sbins = c.finalize_survey(sdict)["bins"]
+        V_ex = _exact_phase_vol(0.01, kB)
+        pre_s = [
+            build_bin_fisher(c, b, k_max_P=kP, k_max_B=0.0, dk_P=0.01, B_ells=(),
+                             n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8)["precomputed"]
+            for b in sbins
+        ]
+        rows_tag = []
+        for mode_lbl, inc_open, use_keff in [("center_closed", False, False), ("all_bins_keff", True, True)]:
+            # Skip 0.005 on kB=0.40 for M1 only? No, run all! Takes ~10s per survey.
+            for dkb in dk_list:
+                brs02 = [
+                    build_bin_fisher(c, b, k_max_P=kP, k_max_B=kB, dk_P=0.01, dk_B=dkb,
+                                     P_ells=(0, 2, 4), B_ells=(0, 2), prior_preset="conservative",
+                                     n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=8, n_phi_B=6,
+                                     precomputed=pr, include_open=inc_open, use_keff=use_keff)
+                    for b, pr in zip(sbins, pre_s)
+                ]
+                brs0 = [_slice_B0_from_br(br) for br in brs02]
+                V_frac = float(np.sum(brs02[0]["V123"] / brs02[0]["s123"]) / V_ex)
+                per_bin_B0 = {b["label"]: marginalize_sigma(br["F_tot"], 0) for b, br in zip(sbins, brs0)}
+                per_bin_B02 = {b["label"]: marginalize_sigma(br["F_tot"], 0) for b, br in zip(sbins, brs02)}
+                comb_B0 = marginalize_sigma(combine_bins_fisher(brs0)["F_tot"], 0)
+                comb_B02 = marginalize_sigma(combine_bins_fisher(brs02)["F_tot"], 0)
+                rows_tag.append(dict(
+                    mode=mode_lbl, dk_B=dkb, n_tri=len(brs02[0]["tris"]),
+                    V_phase_frac=V_frac,
+                    combined_B0=comb_B0, combined_B02=comb_B02,
+                    per_bin_B0=per_bin_B0, per_bin_B02=per_bin_B02,
+                ))
+        all_bin_conv[tag] = rows_tag
+        m0_r = [r for r in rows_tag if r["mode"] == "center_closed"]
+        print(f"    {tag} (M0 B02): {[(r['dk_B'], round(r['combined_B02'], 2)) for r in m0_r]}", flush=True)
+
+    # Multi-tracer & O(1) roadmap binning convergence checks
+    mm_bins = c.finalize_survey(MEGAMAPPER)["bins"]
+    b_mt0 = mm_bins[0]
+    tr_sp = [
+        dict(name="faint",  b1=b_mt0["b1"] - 0.6, nbar=0.7 * b_mt0["nbar"], b_psi_mode="zero"),
+        dict(name="bright", b1=b_mt0["b1"] + 1.4, nbar=0.3 * b_mt0["nbar"], b_psi_mode="zero"),
+    ]
+    pre_mt = build_multitracer_bin_fisher(c, b_mt0, tr_sp, k_max_P=0.25, k_max_B=0.0, dk_P=0.01, B_ells=(),
+                                          n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8)["precomputed"]
+    mt_conv_rows = []
+    for kb, dks in [(0.20, [0.015, 0.010, 0.0075, 0.005]), (0.30, [0.015, 0.010, 0.0075])]:
+        for dkb in dks:
+            br_m = build_multitracer_bin_fisher(c, b_mt0, tr_sp, k_max_P=0.25, k_max_B=kb, dk_P=0.01, dk_B=dkb,
+                                                P_ells=(0, 2), B_ells=(0,), prior_preset="conservative",
+                                                n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=8, n_phi_B=6,
+                                                precomputed=pre_mt)
+            mt_conv_rows.append(dict(bin="MM_z2.4", k_max_B=kb, dk_B=dkb, n_tri=br_m["n_tri"],
+                                     sigma_MT_PB0=marginalize_sigma(br_m["F_tot"], 0)))
+    all_bin_conv["MT_MM_z2.4"] = mt_conv_rows
+
+    rm_cfg = dict(label="StageV_V1000_z4.0", z_min=3.5, z_max=4.5, z=4.0, f_sky=None,
+                  V=1000.0e9, nbar=2.0e-3, b1=4.8, sigma_v_kms=100.0, k_min=0.003)
+    pre_rm = build_bin_fisher(c, rm_cfg, k_max_P=0.40, k_max_B=0.0, dk_P=0.01, B_ells=(),
+                              n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8)["precomputed"]
+    rm_conv_rows = []
+    for kb in [0.45, 0.60]:
+        for dkb in [0.025, 0.015, 0.010, 0.0075]:
+            br_r = build_bin_fisher(c, rm_cfg, k_max_P=0.40, k_max_B=kb, dk_P=0.01, dk_B=dkb,
+                                    P_ells=(0, 2, 4), B_ells=(0, 2), prior_preset="conservative",
+                                    n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=10, n_phi_B=6,
+                                    precomputed=pre_rm)
+            rm_conv_rows.append(dict(config="StageV_V1000_z4.0", k_max_B=kb, dk_B=dkb, n_tri=len(br_r["tris"]),
+                                     sigma_PB02=marginalize_sigma(br_r["F_tot"], 0)))
+    all_bin_conv["Roadmap_V1000_z4"] = rm_conv_rows
+    out["B_triangle_binning_all_bins"] = all_bin_conv
+
     save_json("convergence_tables.json", out)
     return out
 
@@ -326,7 +428,7 @@ def section_C_and_D_forecasts(c):
                                n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8)["precomputed"]
     ptc_rows = []
     for kb in [0.06, 0.08, 0.13, 0.15, 0.17, 0.20]:
-        br = build_bin_fisher(c, ptc, k_max_P=0.14, k_max_B=kb, dk_P=0.01, dk_B=0.01 if kb <= 0.15 else 0.015,
+        br = build_bin_fisher(c, ptc, k_max_P=0.14, k_max_B=kb, dk_P=0.01, dk_B=0.005,
                               P_ells=(0, 2, 4), B_ells=(0,), prior_preset="conservative",
                               n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=8, n_phi_B=6,
                               precomputed=ptc_pre)
@@ -342,12 +444,12 @@ def section_C_and_D_forecasts(c):
             sigma_treeB_wide_bpsi=marginalize_sigma(br["F_data"] + Fpw, 0),
         ))
     out["ptchallenge_anchor"] = ptc_rows
-    print("  PTChallenge tree-B sigma vs kmax:", [(r["k_max_B"], round(r["sigma_treeB_cons"], 1)) for r in ptc_rows], flush=True)
+    print("  PTChallenge tree-B sigma vs kmax (dk_B=0.005):", [(r["k_max_B"], round(r["sigma_treeB_cons"], 1)) for r in ptc_rows], flush=True)
 
-    # C2: Survey comparison — MegaMapper A/B/C (2211.14899: 23, 22, 17 at k_max^B ~ 0.20)
-    print("  Running MegaMapper A/B/C benchmark (2211.14899 comparison)...", flush=True)
+    # C2: Survey comparison — MegaMapper A/B/C (2211.14899: 23, 22, 17 at k_max^B ~ 0.20) at converged dk_B=0.005
+    print("  Running MegaMapper A/B/C benchmark (2211.14899 & 2307.04992 comparison, dk_B=0.005)...", flush=True)
     brs_mm_A = [
-        build_bin_fisher(c, b, k_max_P=0.25, k_max_B=0.20, dk_P=0.01, dk_B=0.01,
+        build_bin_fisher(c, b, k_max_P=0.25, k_max_B=0.20, dk_P=0.01, dk_B=0.005,
                          P_ells=(0, 2, 4), B_ells=(0,), vary_cosmo=True,
                          prior_preset="conservative", n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=8, n_phi_B=6)
         for b in mm
@@ -357,7 +459,7 @@ def section_C_and_D_forecasts(c):
     s_mm_A_cmb = marginalize_sigma(combine_bins_fisher(brs_mm_A, share_bias=False, ext_cosmo_prior=cmb_pr)["F_tot"], 0)
     # Reuse brs_mm_A precomputed loops for fixed-cosmo B0+B2+B4 variants!
     brs_mm_B024 = [
-        build_bin_fisher(c, b, k_max_P=0.25, k_max_B=0.20, dk_P=0.01, dk_B=0.01,
+        build_bin_fisher(c, b, k_max_P=0.25, k_max_B=0.20, dk_P=0.01, dk_B=0.005,
                          P_ells=(0, 2, 4), B_ells=(0, 2, 4), vary_cosmo=False,
                          prior_preset="conservative", n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=8, n_phi_B=6,
                          precomputed=ba["precomputed"])
@@ -388,9 +490,9 @@ def section_C_and_D_forecasts(c):
     s_mm_B_sbp = _eval_mm_variant((0, 2), "sbp")
     s_mm_B_widebp = _eval_mm_variant((0, 2), "conservative_bpsi_wide")
     s_mm_B_flat = _eval_mm_variant((0, 2), "flat")
-    # Also evaluate exact 2211.14899 FoG-matched comparison (kP=0.45, kB=0.25) with/without EFT-required B ctr/stoch!
+    # Also evaluate exact 2211.14899 FoG-matched comparison (kP=0.45, kB=0.25) at converged dk_B=0.005!
     brs_mm_fog = [
-        build_bin_fisher(c, b, k_max_P=0.45, k_max_B=0.25, dk_P=0.015, dk_B=0.015,
+        build_bin_fisher(c, b, k_max_P=0.45, k_max_B=0.25, dk_P=0.01, dk_B=0.005,
                          P_ells=(0, 2, 4), B_ells=(0,), vary_cosmo=False,
                          prior_preset="conservative", n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=8, n_phi_B=6)
         for b in mm
@@ -403,8 +505,66 @@ def section_C_and_D_forecasts(c):
     s_mm_fog_22C = marginalize_sigma(comb_fog["F_tot"], 0, mask_22 & mask_q)
     s_mm_fog_CV = marginalize_sigma(comb_fog["F_data"], 0, np.arange(len(comb_fog["param_names"])) == 0)
 
+    # C3: Direct quantitative comparison / ablation against Bragança et al. (arXiv:2307.04992)
+    #     MMo (Table 3 & 7, ~131.4M gals, 2 eff bins, k_max^Tree=(0.14,0.28), k_max^P=(0.36,0.76->0.50))
+    #     MMp (Table 8, fiducial Ferraro Tab 2, 2 eff bins, k_max^Tree=(0.12,0.21), k_max^P=(0.31,0.57->0.50))
+    #     DESI ELG (Table 2 & 6, ~17.0M gals, 2 eff bins, k_max^Tree=(0.08,0.09), k_max^P=(0.18,0.23))
+    print("  Running arXiv:2307.04992 assumption-ablation comparison (dk_B=0.005)...", flush=True)
+    pr_2307_base = dict(
+        b2=2.0, bG2=2.0, bGam3=2.0, b_psi=5.0,
+        b_grad=4.0, e1=4.0, c1=4.0, c2=4.0, c4=4.0, c_tilde=4.0,
+        P_shot=1e-12, B_shot=2.0, A_shot=1e-12, a0=2.0, a2=2.0, a1_st=2.0, a6_st=2.0,
+    )
+    def _run_2307_case(bins_spec, kPs, kBs):
+        brs_c = [
+            build_bin_fisher(c, b, k_max_P=kp, k_max_B=kb, dk_P=0.01, dk_B=0.005,
+                             P_ells=(0, 2, 4), B_ells=(0, 2, 4), prior_preset="conservative",
+                             n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=8, n_phi_B=6)
+            for b, kp, kb in zip(bins_spec, kPs, kBs)
+        ]
+        comb_c = combine_bins_fisher(brs_c)
+        s_cons = marginalize_sigma(comb_c["F_tot"], 0)
+        mask_st = np.array([all(x not in pn for x in ("P_shot", "A_shot")) for pn in comb_c["param_names"]])
+        s_fixst = marginalize_sigma(comb_c["F_tot"], 0, mask_st)
+        brs_p = []
+        for b, br in zip(bins_spec, brs_c):
+            pm = dict(pr_2307_base, b1=0.8 * b["b1"])
+            Fp = np.zeros_like(br["F_prior"])
+            for ip, pn in enumerate(br["param_names"]):
+                if pn in pm and np.isfinite(pm[pn]):
+                    Fp[ip, ip] = 1.0 / pm[pn]**2
+            brs_p.append(dict(br, F_prior=Fp, F_tot=br["F_data"] + Fp))
+        s_2307p = marginalize_sigma(combine_bins_fisher(brs_p)["F_tot"], 0)
+        return dict(sigma_cons=s_cons, sigma_fixed_lead_stoch=s_fixst, sigma_2307_like_priors=s_2307p)
+
+    mmo_2bin = [
+        dict(label="MMo_Bin1", z_min=1.75, z_max=3.25, z=2.4, f_sky=None, V=81.8e9, nbar=1.8e-3, b1=3.1, sigma_v_kms=100.0, k_min=0.003),
+        dict(label="MMo_Bin2", z_min=3.25, z_max=5.25, z=4.3, f_sky=None, V=97.7e9, nbar=1.1e-4, b1=6.3, sigma_v_kms=100.0, k_min=0.003),
+    ]
+    mmp_2bin = [
+        dict(label="MMp_Bin1", z_min=1.75, z_max=3.25, z=2.1, f_sky=None, V=81.8e9, nbar=8.8e-4, b1=2.7, sigma_v_kms=100.0, k_min=0.003),
+        dict(label="MMp_Bin2", z_min=3.25, z_max=5.25, z=4.3, f_sky=None, V=97.7e9, nbar=8.4e-5, b1=4.0, sigma_v_kms=100.0, k_min=0.003),
+    ]
+    desi_2307 = [
+        dict(label="DESI_ELG_B1", z_min=0.6, z_max=1.1, z=0.84, f_sky=None, V=18.05e9, nbar=8.0e-4, b1=1.3, sigma_v_kms=250.0, k_min=0.005),
+        dict(label="DESI_ELG_B2", z_min=1.1, z_max=1.7, z=1.23, f_sky=None, V=33.48e9, nbar=3.2e-4, b1=1.5, sigma_v_kms=250.0, k_min=0.005),
+    ]
+    lit_2307 = dict(
+        MMo_2bin_treeB_our_code=_run_2307_case(mmo_2bin, [0.36, 0.50], [0.14, 0.28]),
+        MMp_2bin_treeB_our_code=_run_2307_case(mmp_2bin, [0.31, 0.50], [0.12, 0.21]),
+        DESI_ELG_2bin_treeB_our_code=_run_2307_case(desi_2307, [0.18, 0.23], [0.08, 0.09]),
+        ref_2307_04992=dict(
+            MMo_treeB=23.4, MMo_1LB=17.7, MMo_1LB_pp=16.0, MMo_1LB_pp_gp=12.6, MMo_fixed_bias=3.6, MMo_zero_shot=5.4,
+            MMp_treeB=40.8, MMp_1LB=32.9, MMp_1LB_pp=29.5, MMp_1LB_pp_gp=23.0,
+            DESI_ELG_treeB=142.0, DESI_ELG_1LB=114.0, DESI_ELG_1LB_pp=91.5, DESI_ELG_1LB_pp_gp=77.0,
+        ),
+    )
+    out["literature_2307_04992_comparison"] = lit_2307
+    print("  2307.04992 ablation:", {k: {kk: round(vv, 2) for kk, vv in v.items()} for k, v in lit_2307.items() if "our_code" in k}, flush=True)
+    out["assumption_waterfall"] = compute_literature_waterfall(c, lit_2307=lit_2307, s_fid_B0=s_mm_B, s_fid_B024=s_mm_B_024)
+
     out["megamapper_benchmark"] = dict(
-        k_max_P=0.25, k_max_B=0.20,
+        k_max_P=0.25, k_max_B=0.20, dk_B=0.005,
         MM_A_free_cosmo=s_mm_A,
         MM_A_plus_Planck=s_mm_A_cmb,
         MM_B_fixed_cosmo=s_mm_B,
@@ -456,34 +616,39 @@ def section_C_and_D_forecasts(c):
             p_only[pr] = marginalize_sigma(comb["F_tot"], 0)
         sweep[sname + "_P_only"] = p_only
 
-        for kb in kmax_list:
-            # Build B0+B2+B4 once per bin at this kb (dk_B=0.015 for kb>=0.20 keeps runtime crisp!)
-            dkb_k = 0.01 if kb <= 0.15 else (0.015 if kb <= 0.30 else 0.02)
-            brs_full = [
-                build_bin_fisher(c, b, k_max_P=kP, k_max_B=kb, dk_P=0.01, dk_B=dkb_k,
-                                 P_ells=(0, 2, 4), B_ells=(0, 2, 4), prior_preset="conservative",
-                                 n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=8, n_phi_B=6,
-                                 precomputed=br0["precomputed"])
-                for b, br0 in zip(sbins, pre_bins)
-            ]
-            # Also build B0-only and B0+B2 Fisher matrices via exact slicing of J_B / invcov_B!
-            def slice_B(br, keep_ells):
-                n_par = len(br["param_names"]); nT = len(br["tris"]); nBl = len(br["B_ells"])
-                if nT == 0:
-                    return np.zeros((n_par, n_par))
-                idx = [br["B_ells"].index(e) for e in keep_ells]
-                Jr = br["J_B"].reshape(n_par, nBl, nT).transpose(2, 0, 1)[:, :, idx]
-                cov_s = br["cov_B_blocks"][:, idx, :][:, :, idx]
-                invc_s = np.linalg.inv(cov_s)
-                F = np.einsum("bpi,bij,bqj->pq", Jr, invc_s, Jr)
-                return 0.5 * (F + F.T)
+        # Build k_max_B=0.40 ONCE per bin at uniform converged dk_B=0.005 and slice exact subsets
+        # (all kmax_list values are exact integer multiples of 0.005 above k_min=0.01, so tris[:,0] < kb is bit-for-bit identical!).
+        dkb_k = 0.005
+        brs_40 = [
+            build_bin_fisher(c, b, k_max_P=kP, k_max_B=0.40, dk_P=0.01, dk_B=dkb_k,
+                             P_ells=(0, 2, 4), B_ells=(0, 2, 4), prior_preset="conservative",
+                             n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=8, n_phi_B=6,
+                             precomputed=br0["precomputed"])
+            for b, br0 in zip(sbins, pre_bins)
+        ]
 
-            row = dict(k_max_B=kb, n_tri_per_bin=len(brs_full[0]["tris"]), B0={}, B02={}, B024={})
+        def slice_B_kmax(br, kb_cut, keep_ells):
+            n_par = len(br["param_names"]); nT_all = len(br["tris"]); nBl = len(br["B_ells"])
+            m = br["tris"][:, 0] < kb_cut - 1e-9
+            nT = int(np.sum(m))
+            if nT == 0:
+                return np.zeros((n_par, n_par)), 0
+            idx = [br["B_ells"].index(e) for e in keep_ells]
+            Jr = br["J_B"].reshape(n_par, nBl, nT_all)[:, :, m].transpose(2, 0, 1)[:, :, idx]
+            cov_s = br["cov_B_blocks"][m][:, idx, :][:, :, idx]
+            invc_s = np.linalg.inv(cov_s)
+            F = np.einsum("bpi,bij,bqj->pq", Jr, invc_s, Jr)
+            return 0.5 * (F + F.T), nT
+
+        for kb in kmax_list:
+            row = dict(k_max_B=kb, n_tri_per_bin=0, B0={}, B02={}, B024={})
             for obs_lbl, keep in [("B0", (0,)), ("B02", (0, 2)), ("B024", (0, 2, 4))]:
-                FBs = [slice_B(br, keep) for br in brs_full]
+                sliced = [slice_B_kmax(br, kb, keep) for br in brs_40]
+                FBs = [x[0] for x in sliced]
+                row["n_tri_per_bin"] = sliced[0][1]
                 for pr in priors_list:
                     brs_p = []
-                    for b, br, fb in zip(sbins, brs_full, FBs):
+                    for b, br, fb in zip(sbins, brs_40, FBs):
                         pmap = default_priors(b["b1"], b["z"], pr, c)
                         Fp = np.zeros_like(br["F_prior"])
                         for ip, pn in enumerate(br["param_names"]):
@@ -496,11 +661,16 @@ def section_C_and_D_forecasts(c):
         sweep[sname] = s_out
     out["kmax_prior_sweep"] = sweep
 
-    # D2: Explicit b_psi prior sweep (0 -> inf) at BOTH fNL=0 and fNL=50 (so d/db_psi != 0!)
-    print("  Running b_psi prior sweep (arXiv:2511.14677 vs arXiv:2512.04266)...", flush=True)
+    # D2: Explicit b_psi prior sweep (0 -> inf) at BOTH fNL=0 and fNL=50 (so d/db_psi != 0!) at converged dk_B=0.005
+    print("  Running b_psi prior sweep (arXiv:2511.14677 vs arXiv:2512.04266, dk_B=0.005)...", flush=True)
     bp_sigmas = [0.001, 5.0, 20.0, 50.0, 200.0, 500.0, 1000.0, 5000.0, np.inf]
     bp_sweep = {}
     for sname, sbins, kP, kB in [("DESI_Y5", desi, 0.18, 0.15), ("MegaMapper", mm, 0.25, 0.20)]:
+        pre_bp = [
+            build_bin_fisher(c, b, k_max_P=kP, k_max_B=0.0, dk_P=0.01, B_ells=(),
+                             n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8)["precomputed"]
+            for b in sbins
+        ]
         for fid_mode, fNL_fid, tag in [
             ("zero", 0.0, "zero_fNL0"),
             ("field_level", 0.0, "field_level_fNL0"),
@@ -508,11 +678,12 @@ def section_C_and_D_forecasts(c):
         ]:
             rows = []
             brs_base = [
-                build_bin_fisher(c, b, k_max_P=kP, k_max_B=kB, dk_P=0.01, dk_B=0.015,
+                build_bin_fisher(c, b, k_max_P=kP, k_max_B=kB, dk_P=0.01, dk_B=0.005,
                                  P_ells=(0, 2, 4), B_ells=(0, 2), prior_preset="conservative",
                                  b_psi_mode=fid_mode, override_params={"fNL_eq": fNL_fid},
-                                 n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=8, n_phi_B=6)
-                for b in sbins
+                                 n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=8, n_phi_B=6,
+                                 precomputed=pr_c)
+                for b, pr_c in zip(sbins, pre_bp)
             ]
             for sbp in bp_sigmas:
                 brs_p = []
@@ -530,11 +701,11 @@ def section_C_and_D_forecasts(c):
             bp_sweep[f"{sname}_{tag}"] = rows
     out["b_psi_sweep"] = bp_sweep
 
-    # D3: Greedy marginalization (arXiv:2603.22415 analogue!) for MegaMapper z=2.4 & DESI LRG2
-    print("  Running greedy marginalization...")
+    # D3: Greedy marginalization (arXiv:2603.22415 analogue!) for MegaMapper z=2.4 & DESI LRG2 at dk_B=0.005
+    print("  Running greedy marginalization (dk_B=0.005)...")
     greedy = {}
     for lbl, bcfg, kP, kB in [("DESI_LRG2", desi[2], 0.18, 0.15), ("MM_z2.4", mm[0], 0.25, 0.20)]:
-        br_g = build_bin_fisher(c, bcfg, k_max_P=kP, k_max_B=kB, dk_P=0.005, dk_B=0.01,
+        br_g = build_bin_fisher(c, bcfg, k_max_P=kP, k_max_B=kB, dk_P=0.005, dk_B=0.005,
                                 P_ells=(0, 2, 4), B_ells=(0, 2), prior_preset="conservative",
                                 n_lp=48, n_ct=16, n_phi_loop=8, n_mu_B=10, n_phi_B=6)
         ord_pb, sig_pb = greedy_marginalization(br_g["F_tot"], br_g["param_names"], 0)
@@ -546,78 +717,82 @@ def section_C_and_D_forecasts(c):
         )
     out["greedy_marginalization"] = greedy
 
-    # D4: Multi-tracer (2-tracer split conserving total nbar in MM_z2.4 & MM_z3.2)
-    print("  Running exact 2-tracer P+B forecasts...")
+    # D4: Multi-tracer (2-tracer split conserving total nbar in MM_z2.4 & MM_z3.2) at converged binning!
+    print("  Running exact 2-tracer P+B forecasts (dk_B=0.005 at <=0.20, 0.010 at 0.30)...", flush=True)
     mt_rows = []
+    mt_matched_rows = []
+    drop_st = {"B_shot", "A_shot", "a1_st", "a6_st", "a0", "a2", "c_tilde"}
     for idx_b in [0, 1]:
         b = mm[idx_b]
-        # Realistic bright/faint halo split conserving total nbar:
-        # Tracer A (fainter/more abundant, 70% of galaxies, lower bias), Tracer B (brighter, 30%, higher bias)
         n_tot = b["nbar"]
         tr_split = [
             dict(name="faint",  b1=b["b1"] - 0.6, nbar=0.7 * n_tot, b_psi_mode="zero"),
             dict(name="bright", b1=b["b1"] + 1.4, nbar=0.3 * n_tot, b_psi_mode="zero"),
         ]
-        # Comparable single-tracer with effective mean bias b1_eff = 0.7*bA + 0.3*bB = b1!
+        tr_same = [
+            dict(name="faint",  b1=b["b1"], nbar=0.7 * n_tot, b_psi_mode="zero"),
+            dict(name="bright", b1=b["b1"], nbar=0.3 * n_tot, b_psi_mode="zero"),
+        ]
+        pre_st = build_bin_fisher(c, b, k_max_P=0.25, k_max_B=0.0, dk_P=0.01, B_ells=(),
+                                  n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=12)["precomputed"]
+        pre_mt = build_multitracer_bin_fisher(c, b, tr_split, k_max_P=0.25, k_max_B=0.0, dk_P=0.01, B_ells=(),
+                                              n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=16)["precomputed"]
         for kb in [0.15, 0.20, 0.30]:
-            dkb = 0.01 if kb <= 0.20 else 0.015
+            dkb = 0.005 if kb <= 0.20 else 0.010
             br_st = build_bin_fisher(c, b, k_max_P=0.25, k_max_B=kb, dk_P=0.01, dk_B=dkb,
                                      P_ells=(0, 2), B_ells=(0,), prior_preset="conservative",
-                                     n_lp=40, n_ct=12, n_phi_loop=8, n_mu_B=10, n_phi_B=6)
+                                     n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=12, n_mu_B=10, n_phi_B=6,
+                                     precomputed=pre_st)
             br_mt = build_multitracer_bin_fisher(c, b, tr_split, k_max_P=0.25, k_max_B=kb, dk_P=0.01, dk_B=dkb,
                                                  P_ells=(0, 2), B_ells=(0,), prior_preset="conservative",
-                                                 n_lp=40, n_ct=12, n_phi_loop=8, n_mu_B=10, n_phi_B=6)
-            br_mt_sbp = build_multitracer_bin_fisher(c, b, tr_split, k_max_P=0.25, k_max_B=kb, dk_P=0.01, dk_B=dkb,
-                                                     P_ells=(0, 2), B_ells=(0,), prior_preset="sbp",
-                                                     n_lp=40, n_ct=12, n_phi_loop=8, n_mu_B=10, n_phi_B=6)
-            br_st_sbp = build_bin_fisher(c, b, k_max_P=0.25, k_max_B=kb, dk_P=0.01, dk_B=dkb,
-                                         P_ells=(0, 2), B_ells=(0,), prior_preset="sbp",
-                                         n_lp=40, n_ct=12, n_phi_loop=8, n_mu_B=10, n_phi_B=6,
-                                         precomputed=br_st["precomputed"])
-            # Also P-only multi-tracer vs single-tracer!
+                                                 n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=16, n_mu_B=10, n_phi_B=6,
+                                                 precomputed=pre_mt)
+            br_same = build_multitracer_bin_fisher(c, b, tr_same, k_max_P=0.25, k_max_B=kb, dk_P=0.01, dk_B=dkb,
+                                                   P_ells=(0, 2), B_ells=(0,), prior_preset="conservative",
+                                                   n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=16, n_mu_B=10, n_phi_B=6,
+                                                   precomputed=pre_mt)
+            # Re-evaluate SBP prior on exact same F_data (no redundant Jacobian!)
+            pmap_st_sbp = default_priors(b["b1"], b["z"], "sbp", c)
+            Fp_st_sbp = np.zeros_like(br_st["F_prior"])
+            for ip, pn in enumerate(br_st["param_names"]):
+                if pn in pmap_st_sbp and np.isfinite(pmap_st_sbp[pn]):
+                    Fp_st_sbp[ip, ip] = 1.0 / pmap_st_sbp[pn]**2
+            pmap_mt_sbp = default_priors(tr_split[0]["b1"], b["z"], "sbp", c)
+            Fp_mt_sbp = np.zeros_like(br_mt["F_prior"])
+            for ip, nm in enumerate(br_mt["param_names"]):
+                pnm = nm.split(":")[1] if ":" in nm else nm
+                if pnm in pmap_mt_sbp and np.isfinite(pmap_mt_sbp[pnm]):
+                    Fp_mt_sbp[ip, ip] = 1.0 / pmap_mt_sbp[pnm]**2
+            s_st_cons = marginalize_sigma(br_st["F_tot"], 0)
+            s_mt_cons = marginalize_sigma(br_mt["F_tot"], 0)
+            s_st_sbp = marginalize_sigma(br_st["F_data"] + Fp_st_sbp, 0)
+            s_mt_sbp = marginalize_sigma(br_mt["F_data"] + Fp_mt_sbp, 0)
+            m_st = np.array([pn not in drop_st for pn in br_st["param_names"]])
+            st_matched = float(marginalize_sigma(br_st["F_tot"], 0, m_st))
+            mt_same = float(marginalize_sigma(br_same["F_tot"], 0))
             mt_rows.append(dict(
-                bin=b["label"], z=b["z"], k_max_B=kb, n_tri=br_mt["n_tri"],
+                bin=b["label"], z=b["z"], k_max_B=kb, dk_B=dkb, n_tri=br_mt["n_tri"],
                 ST_P_cons=marginalize_sigma(br_st["F_P"] + br_st["F_prior"], 0),
                 MT_P_cons=marginalize_sigma(br_mt["F_P"] + br_mt["F_prior"], 0),
-                ST_PB0_cons=marginalize_sigma(br_st["F_tot"], 0),
-                MT_PB0_cons=marginalize_sigma(br_mt["F_tot"], 0),
-                ST_PB0_sbp=marginalize_sigma(br_st_sbp["F_tot"], 0),
-                MT_PB0_sbp=marginalize_sigma(br_mt_sbp["F_tot"], 0),
-                gain_cons=marginalize_sigma(br_st["F_tot"], 0) / marginalize_sigma(br_mt["F_tot"], 0),
-                gain_sbp=marginalize_sigma(br_st_sbp["F_tot"], 0) / marginalize_sigma(br_mt_sbp["F_tot"], 0),
+                ST_PB0_cons=s_st_cons,
+                MT_PB0_cons=s_mt_cons,
+                ST_PB0_sbp=s_st_sbp,
+                MT_PB0_sbp=s_mt_sbp,
+                gain_cons=s_st_cons / s_mt_cons,
+                gain_sbp=s_st_sbp / s_mt_sbp,
+            ))
+            mt_matched_rows.append(dict(
+                bin=b["label"], k_max_B=kb, dk_B=dkb,
+                ST_full_cons=s_st_cons,
+                ST_matched_Poisson=st_matched,
+                MT_same_b1_Poisson=mt_same,
+                MT_PB0_cons=s_mt_cons,
+                gain_vs_ST_matched=st_matched / s_mt_cons,
+                gain_vs_MT_same=mt_same / s_mt_cons,
+                raw_MT_gain_vs_full=s_st_cons / s_mt_cons,
             ))
     out["multitracer"] = mt_rows
     print("  Multi-tracer gains (cons):", [(r["bin"], r["k_max_B"], round(r["gain_cons"], 2)) for r in mt_rows])
-
-    # D4b: Apples-to-apples matched Poisson ST vs equal-bias MT_same (isolates P_shot-calibration & shared c1,c2,c4!) vs differential-bias MT!
-    mt_matched_rows = []
-    drop_st = {"B_shot", "A_shot", "a1_st", "a6_st", "a0", "a2", "c_tilde"}
-    for r in mt_rows:
-        b = mm[0 if r["bin"] == "MM_z2.4" else 1]
-        dkb = 0.01 if r["k_max_B"] <= 0.20 else 0.015
-        br_st = build_bin_fisher(c, b, k_max_P=0.25, k_max_B=r["k_max_B"], dk_P=0.01, dk_B=dkb,
-                                 P_ells=(0, 2), B_ells=(0,), prior_preset="conservative",
-                                 n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=8, n_phi_B=6)
-        m_st = np.array([pn not in drop_st for pn in br_st["param_names"]])
-        st_matched = float(marginalize_sigma(br_st["F_tot"], 0, m_st))
-        tr_same = [
-            dict(name="faint",  b1=b["b1"], nbar=0.7 * b["nbar"], b_psi_mode="zero"),
-            dict(name="bright", b1=b["b1"], nbar=0.3 * b["nbar"], b_psi_mode="zero"),
-        ]
-        br_same = build_multitracer_bin_fisher(c, b, tr_same, k_max_P=0.25, k_max_B=r["k_max_B"], dk_P=0.01, dk_B=dkb,
-                                               P_ells=(0, 2), B_ells=(0,), prior_preset="conservative",
-                                               n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=8, n_phi_B=6)
-        mt_same = float(marginalize_sigma(br_same["F_tot"], 0))
-        mt_matched_rows.append(dict(
-            bin=r["bin"], k_max_B=r["k_max_B"],
-            ST_full_cons=r["ST_PB0_cons"],
-            ST_matched_Poisson=st_matched,
-            MT_same_b1_Poisson=mt_same,
-            MT_PB0_cons=r["MT_PB0_cons"],
-            gain_vs_ST_matched=st_matched / r["MT_PB0_cons"],
-            gain_vs_MT_same=mt_same / r["MT_PB0_cons"],
-            raw_MT_gain_vs_full=r["gain_cons"],
-        ))
     save_json("multitracer_matched.json", mt_matched_rows)
     print("  MT matched (vs ST_m / vs MT_same):", [(x["bin"], x["k_max_B"], round(x["gain_vs_ST_matched"], 2), round(x["gain_vs_MT_same"], 2)) for x in mt_matched_rows])
 
@@ -641,8 +816,8 @@ def section_E_modelling_bias(c):
         ("MM_z2.4", mm[0], 0.25, 0.25),
         ("MM_z3.2", mm[1], 0.25, 0.25),
     ]:
-        print(f"  Computing exact 1-loop bispectrum truth for {lbl} up to kmax={kmax_B_max}...")
-        dkb = 0.015  # keeps triangle count compact for exact 3D loop eval on 1 CPU core
+        print(f"  Computing exact 1-loop bispectrum truth for {lbl} up to kmax={kmax_B_max} (dk_B=0.010)...", flush=True)
+        dkb = 0.010  # converged triangle binning for exact 3D 1-loop bispectrum evaluation
         br_full = build_bin_fisher(c, bcfg, k_max_P=kP, k_max_B=kmax_B_max, dk_P=0.01, dk_B=dkb,
                                    P_ells=(0, 2, 4), B_ells=(0, 2), prior_preset="conservative",
                                    n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=8, n_phi_B=6)
@@ -708,7 +883,7 @@ def section_E_modelling_bias(c):
     # at z=0.61 (k_NL=0.457 h/Mpc) and n_2L = 3.3 (LCDM slope n_eff ~ -1.7: 2*(3+n_eff) ~ 2.6-3.3 -> test n=3.3 and n=4.0!).
     # Calibrate c_2L on PTChallenge z=0.61 at k_max=0.17 where 2507.22110 measures delta fNL^eq = +427 +- 48!
     n_2L = 3.3
-    br_ptc17 = build_bin_fisher(c, ptc, k_max_P=0.14, k_max_B=0.17, dk_P=0.005, dk_B=0.01,
+    br_ptc17 = build_bin_fisher(c, ptc, k_max_P=0.14, k_max_B=0.17, dk_P=0.005, dk_B=0.005,
                                 P_ells=(0, 2, 4), B_ells=(0,), prior_preset="conservative",
                                 n_lp=48, n_ct=16, n_phi_loop=8, n_mu_B=10, n_phi_B=6)
     krms_17 = np.sqrt(np.mean(br_ptc17["tris"]**2, axis=1))
@@ -719,12 +894,12 @@ def section_E_modelling_bias(c):
     c_2L_cal = 427.0 / dt_unit[0] if abs(dt_unit[0]) > 1e-12 else 0.0
     # Also compute equilateral-aligned worst-case template c_2L_eq (same RMS amplitude at k_rms=0.17!)
     rms_amp_17 = float(np.median(np.abs(c_2L_cal * unit_2L_17 / np.maximum(np.abs(br_ptc17["dB0"]), 1e-30))))
-    print(f"  Calibrated 2L ansatz (n=3.3): c_2L={c_2L_cal:.2f}, median |B_2L/B_tree| at kmax=0.17 = {rms_amp_17:.3f}")
+    print(f"  Calibrated 2L ansatz (n=3.3, dk_B=0.005): c_2L={c_2L_cal:.2f}, median |B_2L/B_tree| at kmax=0.17 = {rms_amp_17:.3f}")
 
     # Cross-check calibrated 2L prediction at kmax=0.13, 0.15, 0.17, 0.20 on PTChallenge!
     ptc_2L_check = []
     for kb, pub_val in [(0.13, 134), (0.15, 113), (0.17, 427), (0.20, 231)]:
-        br_k = build_bin_fisher(c, ptc, k_max_P=0.14, k_max_B=kb, dk_P=0.005, dk_B=0.01,
+        br_k = build_bin_fisher(c, ptc, k_max_P=0.14, k_max_B=kb, dk_P=0.005, dk_B=0.005,
                                 P_ells=(0, 2, 4), B_ells=(0,), prior_preset="conservative",
                                 n_lp=48, n_ct=16, n_phi_loop=8, n_mu_B=10, n_phi_B=6,
                                 precomputed=br_ptc17["precomputed"])
@@ -732,15 +907,21 @@ def section_E_modelling_bias(c):
         dB_2L = c_2L_cal * br_k["dB0"] * (krms / kNL_ptc) ** n_2L
         dt, sig = compute_fisher_bias(br_k, delta_B=dB_2L)
         ptc_2L_check.append(dict(k_max_B=kb, pred_delta_fNL=float(dt[0]), pub_2507_22110=pub_val, sigma_tree=float(sig[0])))
+    ell_corr_th = 0.015  # Baldauf+16 bin-width-invariant theory-error correlation scale [h/Mpc]
     out["calibrated_2loop_model"] = dict(
         n_2L=n_2L, kNL_z061=float(kNL_ptc), c_2L_cal=float(c_2L_cal),
         median_rel_2L_at_017=rms_amp_17,
+        ell_corr_th_hMpc=ell_corr_th,
         ptc_crosscheck=ptc_2L_check,
     )
     print("  2L PTC cross-check:", [(r["k_max_B"], round(r["pred_delta_fNL"], 1), r["pub_2507_22110"]) for r in ptc_2L_check])
 
     # Check BOTH scaling laws for k_NL(z): disp (conservative D^-1) and delta2 (Delta^2_lin = 1).
-    # Cache build_bin_fisher ONCE per (survey, k_max_B) to avoid redundant loop recomputes!
+    # Uniform converged dk_B=0.005 matching Section D1; build k_max_B=0.40 ONCE and slice exact subsets!
+    # Theory-error covariance uses bin-width-invariant Baldauf+16 cell scaling (ell_corr/dk_B)^3 * dB^2
+    # PLUS parameter-free rank-1 coherent per-bin marginalization (sigma_th_coh).
+    dkb_2l = 0.005
+    th_cell_scale = (ell_corr_th / dkb_2l) ** 3
     b2L_survey_rows = []
     for sname, sbins, kP in [("DESI_Y5", desi, 0.18), ("MegaMapper", mm, 0.25)]:
         pre_s = [
@@ -748,15 +929,29 @@ def section_E_modelling_bias(c):
                              n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8)["precomputed"]
             for b in sbins
         ]
+        brs_40 = [
+            build_bin_fisher(c, b, k_max_P=kP, k_max_B=0.40, dk_P=0.01, dk_B=dkb_2l,
+                             P_ells=(0, 2, 4), B_ells=(0,), prior_preset="conservative",
+                             n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=8, n_phi_B=6,
+                             precomputed=pr_c)
+            for b, pr_c in zip(sbins, pre_s)
+        ]
         for kb in [0.10, 0.12, 0.15, 0.18, 0.20, 0.25, 0.30, 0.40]:
-            dkb = 0.01 if kb <= 0.25 else 0.015
-            brs_base = [
-                build_bin_fisher(c, b, k_max_P=kP, k_max_B=kb, dk_P=0.01, dk_B=0.01 if kb <= 0.15 else (0.015 if kb <= 0.30 else 0.02),
-                                 P_ells=(0, 2, 4), B_ells=(0,), prior_preset="conservative",
-                                 n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=8, n_phi_B=6,
-                                 precomputed=pr_c)
-                for b, pr_c in zip(sbins, pre_s)
-            ]
+            brs_base = []
+            for br in brs_40:
+                m = br["tris"][:, 0] < kb - 1e-9
+                n_par = len(br["param_names"]); nT_all = len(br["tris"]); nT = int(np.sum(m))
+                Jr = br["J_B"].reshape(n_par, 1, nT_all)[:, :, m].transpose(2, 0, 1)
+                cov_m = br["cov_B_blocks"][m]
+                invc_m = br["invcov_B_blocks"][m]
+                FB_m = np.einsum("bpi,bij,bqj->pq", Jr, invc_m, Jr)
+                FB_m = 0.5 * (FB_m + FB_m.T)
+                brs_base.append(dict(
+                    br, tris=br["tris"][m], dB0=br["dB0"][m],
+                    J_B=br["J_B"].reshape(n_par, 1, nT_all)[:, :, m].reshape(n_par, nT),
+                    cov_B_blocks=cov_m, invcov_B_blocks=invc_m,
+                    F_B=FB_m, F_data=br["F_P"] + FB_m, F_tot=br["F_P"] + FB_m + br["F_prior"],
+                ))
             for kNL_law in ["disp", "delta2"]:
                 dBs_list = []
                 for b, br in zip(sbins, brs_base):
@@ -764,17 +959,23 @@ def section_E_modelling_bias(c):
                     krms = np.sqrt(np.mean(br["tris"]**2, axis=1))
                     dBs_list.append(c_2L_cal * br["dB0"] * (krms / kNL_z) ** n_2L)
                 F_B_th_list = []
+                F_B_coh_list = []
                 for br, db in zip(brs_base, dBs_list):
                     n_par = len(br["param_names"]); nT = len(br["tris"])
-                    cov_th = br["cov_B_blocks"] + (db**2)[:, None, None]
-                    invc_th = np.linalg.inv(cov_th)
                     Jr = br["J_B"].reshape(n_par, 1, nT).transpose(2, 0, 1)
+                    # Bin-width-invariant Baldauf+16 correlated-cell diagonal theory error
+                    cov_th = br["cov_B_blocks"] + (th_cell_scale * db**2)[:, None, None]
+                    invc_th = np.linalg.inv(cov_th)
                     ft = np.einsum("bpi,bij,bqj->pq", Jr, invc_th, Jr)
                     F_B_th_list.append(0.5 * (ft + ft.T))
+                    # Exact parameter-free rank-1 coherent per-bin amplitude marginalization (Woodbury)
+                    r_loc = np.einsum("bpi,bij,bj->p", Jr, br["invcov_B_blocks"], db.reshape(nT, 1))
+                    snr2 = float(np.einsum("bi,bij,bj->", db.reshape(nT, 1), br["invcov_B_blocks"], db.reshape(nT, 1)))
+                    fc = br["F_B"] - np.outer(r_loc, r_loc) / (1.0 + snr2)
+                    F_B_coh_list.append(0.5 * (fc + fc.T))
                 for pr in ["conservative", "sbp", "tight_quad"]:
-                    brs_p = []
-                    brs_th = []
-                    for b, br, fbt in zip(sbins, brs_base, F_B_th_list):
+                    brs_p, brs_th, brs_coh = [], [], []
+                    for b, br, fbt, fbc in zip(sbins, brs_base, F_B_th_list, F_B_coh_list):
                         pmap = default_priors(b["b1"], b["z"], pr, c)
                         Fp = np.zeros_like(br["F_prior"])
                         for ip, pn in enumerate(br["param_names"]):
@@ -782,6 +983,7 @@ def section_E_modelling_bias(c):
                                 Fp[ip, ip] = 1.0 / pmap[pn]**2
                         brs_p.append(dict(br, F_prior=Fp, F_tot=br["F_data"] + Fp))
                         brs_th.append(dict(br, F_data=br["F_P"] + fbt, F_prior=Fp, F_tot=br["F_P"] + fbt + Fp))
+                        brs_coh.append(dict(br, F_data=br["F_P"] + fbc, F_prior=Fp, F_tot=br["F_P"] + fbc + Fp))
                     comb = combine_bins_fisher(brs_p, share_bias=False)
                     N = len(comb["param_names"])
                     rhs = np.zeros(N)
@@ -796,26 +998,27 @@ def section_E_modelling_bias(c):
                     d = np.sqrt(np.maximum(np.diag(F), 1e-300))
                     cm = F / np.outer(d, d)
                     ev, evec = np.linalg.eigh(cm)
-                    cinv = (evec * np.where(ev > 1e-16 * ev.max(), 1.0 / ev, 0.0)) @ evec.T
+                    thr_2l = 1e-16 * ev.max()
+                    cinv = (evec * np.where(ev > thr_2l, 1.0 / np.where(ev > thr_2l, ev, 1.0), 0.0)) @ evec.T
                     dth = (cinv @ (rhs / d)) / d
                     sig_tot = float(np.sqrt(cinv[0, 0]) / d[0])
                     sig_th_marg = marginalize_sigma(combine_bins_fisher(brs_th, share_bias=False)["F_tot"], 0)
+                    sig_th_coh = marginalize_sigma(combine_bins_fisher(brs_coh, share_bias=False)["F_tot"], 0)
                     b2L_survey_rows.append(dict(
                         survey=sname, k_max_B=kb, prior=pr, kNL_law=kNL_law,
                         sigma=sig_tot, delta_fNL=float(dth[0]), ratio=float(dth[0] / sig_tot),
-                        sigma_th_marg=sig_th_marg,
+                        sigma_th_marg=sig_th_marg, sigma_th_coh=sig_th_coh,
                     ))
     out["calibrated_2loop_survey_bias"] = b2L_survey_rows
     print("  2L survey samples (MM, cons, disp):",
-          [(r["k_max_B"], round(r["sigma"], 1), round(r["ratio"], 2), round(r["sigma_th_marg"], 1))
+          [(r["k_max_B"], round(r["sigma"], 1), round(r["ratio"], 2), round(r["sigma_th_marg"], 1), round(r["sigma_th_coh"], 1))
            for r in b2L_survey_rows if r["survey"] == "MegaMapper" and r["prior"] == "conservative" and r["kNL_law"] == "disp"])
 
-    # E3: IR-resummation / Bulk-flow modelling bias
-    # Truth = ir_mode=0 (exact pair-damped BMSZ/IS). Fit with ir_mode = 1 (diag), 2 (angle-avg), 3 (NO IR)!
-    print("  Computing IR-resummation / bulk-flow bias...")
+    # E3: IR-resummation / Bulk-flow modelling bias (dk_B=0.005)
+    print("  Computing IR-resummation / bulk-flow bias (dk_B=0.005)...", flush=True)
     ir_rows = []
     for lbl, bcfg, kP, kB in [("PTC_z061", ptc, 0.14, 0.15), ("DESI_LRG2", desi[2], 0.18, 0.15), ("MM_z2.4", mm[0], 0.25, 0.20)]:
-        br_0 = build_bin_fisher(c, bcfg, k_max_P=kP, k_max_B=kB, dk_P=0.005, dk_B=0.01,
+        br_0 = build_bin_fisher(c, bcfg, k_max_P=kP, k_max_B=kB, dk_P=0.005, dk_B=0.005,
                                 P_ells=(0, 2, 4), B_ells=(0, 2), prior_preset="conservative",
                                 ir_mode=0, n_lp=48, n_ct=16, n_phi_loop=8, n_mu_B=10, n_phi_B=6)
         for imode, mname in [
@@ -824,7 +1027,7 @@ def section_E_modelling_bias(c):
             (3, "no_IR_resum"),
             (4, "no_loop_comp_P"),
         ]:
-            br_m = build_bin_fisher(c, bcfg, k_max_P=kP, k_max_B=kB, dk_P=0.005, dk_B=0.01,
+            br_m = build_bin_fisher(c, bcfg, k_max_P=kP, k_max_B=kB, dk_P=0.005, dk_B=0.005,
                                     P_ells=(0, 2, 4), B_ells=(0, 2), prior_preset="conservative",
                                     ir_mode=imode, n_lp=48, n_ct=16, n_phi_loop=8, n_mu_B=10, n_phi_B=6,
                                     precomputed=br_0["precomputed"])
@@ -837,7 +1040,7 @@ def section_E_modelling_bias(c):
     print("  IR bias:", [(r["bin"], r["fit_ir_mode"], round(r["delta_fNL"], 2), round(r["ratio"], 3)) for r in ir_rows])
 
     # E4: Non-perturbative FoG damping error (truth = Gaussian or Lorentzian FoG with survey sigma_v!)
-    print("  Computing non-perturbative FoG bias...")
+    print("  Computing non-perturbative FoG bias (dk_B=0.005)...", flush=True)
     fog_rows = []
     muB, wmuB = leggauss(10); phiB = np.linspace(0, 2 * np.pi, 6, endpoint=False); wphiB = np.full(6, 2 * np.pi / 6)
     for lbl, bcfg, kP, kB, sv_kms in [
@@ -846,7 +1049,7 @@ def section_E_modelling_bias(c):
         ("MM_z2.4_250", mm[0], 0.25, 0.20, 250.0),
     ]:
         sv_h = float(sv_kms * (1.0 + bcfg["z"]) / (100.0 * c.E(bcfg["z"])))
-        br_0 = build_bin_fisher(c, bcfg, k_max_P=kP, k_max_B=kB, dk_P=0.005, dk_B=0.01,
+        br_0 = build_bin_fisher(c, bcfg, k_max_P=kP, k_max_B=kB, dk_P=0.005, dk_B=0.005,
                                 P_ells=(0, 2, 4), B_ells=(0, 2), prior_preset="conservative",
                                 n_lp=48, n_ct=16, n_phi_loop=8, n_mu_B=10, n_phi_B=6)
         muP01 = 0.5 * (leggauss(12)[0] + 1.0); wmuP01 = 0.5 * leggauss(12)[1]
@@ -863,7 +1066,7 @@ def section_E_modelling_bias(c):
     print("  FoG bias:", [(r["case"], r["fog_type"], round(r["delta_fNL"], 1), round(r["ratio"], 2)) for r in fog_rows])
 
     # E5: Mis-specified b_psi bias (truth has 2511.14677 Eq. 62 b_psi(b1) & f_NL=100, fit assumes b_psi=0!)
-    print("  Computing mis-specified b_psi bias...")
+    print("  Computing mis-specified b_psi bias (dk_B=0.005)...", flush=True)
     bpsi_bias_rows = []
     for lbl, bcfg, kP, kB, fNL_true in [
         ("DESI_LRG2", desi[2], 0.18, 0.15, 200.0),
@@ -871,7 +1074,7 @@ def section_E_modelling_bias(c):
         ("MM_z4.0", mm[2], 0.25, 0.20, 50.0),
     ]:
         bp_true = float(c.b_psi_field_level(bcfg["b1"]))
-        br_fit = build_bin_fisher(c, bcfg, k_max_P=kP, k_max_B=kB, dk_P=0.005, dk_B=0.01,
+        br_fit = build_bin_fisher(c, bcfg, k_max_P=kP, k_max_B=kB, dk_P=0.005, dk_B=0.005,
                                   P_ells=(0, 2, 4), B_ells=(0, 2), prior_preset="conservative",
                                   b_psi_mode="zero", n_lp=48, n_ct=16, n_phi_loop=8, n_mu_B=10, n_phi_B=6)
         p_t = dict(br_fit["params"], b_psi=bp_true, fNL_eq=fNL_true)
@@ -891,13 +1094,13 @@ def section_E_modelling_bias(c):
     out["b_psi_misspec_bias"] = bpsi_bias_rows
     print("  b_psi misspec bias:", [(r["bin"], round(r["b_psi_FL"], 0), round(r["delta_fNL"], 2), round(r["ratio"], 3)) for r in bpsi_bias_rows])
 
-    # E6: Non-Gaussian covariance inflation sensitivity check
+    # E6: Non-Gaussian covariance inflation sensitivity check (dk_B=0.005)
     ng_rows = []
     for sname, sbins, kP, kB in [("DESI_Y5", desi, 0.18, 0.15), ("MegaMapper", mm, 0.25, 0.25)]:
-        br_g = [build_bin_fisher(c, b, k_max_P=kP, k_max_B=kB, dk_P=0.005, dk_B=0.01,
+        br_g = [build_bin_fisher(c, b, k_max_P=kP, k_max_B=kB, dk_P=0.005, dk_B=0.005,
                                  P_ells=(0, 2, 4), B_ells=(0, 2), prior_preset="conservative",
                                  include_B_cov_NG=False, n_lp=40, n_ct=12, n_phi_loop=8, n_mu_B=10, n_phi_B=6) for b in sbins]
-        br_ng = [build_bin_fisher(c, b, k_max_P=kP, k_max_B=kB, dk_P=0.005, dk_B=0.01,
+        br_ng = [build_bin_fisher(c, b, k_max_P=kP, k_max_B=kB, dk_P=0.005, dk_B=0.005,
                                   P_ells=(0, 2, 4), B_ells=(0, 2), prior_preset="conservative",
                                   include_B_cov_NG=True, n_lp=40, n_ct=12, n_phi_loop=8, n_mu_B=10, n_phi_B=6,
                                   precomputed=g["precomputed"]) for b, g in zip(sbins, br_g)]
@@ -971,9 +1174,9 @@ def section_E_modelling_bias(c):
     print("  2LPT mock bias:", [(r["k_max_B"], round(r["median_B0_mock_over_tree"], 3), round(r["delta_fNL_IR0"], 1), round(r["ratio_IR0"], 2)) for r in mock_rows])
 
     # E8: Nonlinear GLS optimization check vs linearized Fisher bias (exact Gauss-Newton!)
-    # Verify on MM_z2.4 (kmax=0.15) with exact 1-loop residual added to B0: does nonlinear chi^2 min match Knox formula?
+    # Verify on MM_z2.4 (kmax=0.15, dk_B=0.010) with exact 1-loop residual added to B0: does nonlinear chi^2 min match Knox formula?
     from scipy.optimize import minimize
-    br_nl = build_bin_fisher(c, mm[0], k_max_P=0.20, k_max_B=0.15, dk_P=0.01, dk_B=0.015,
+    br_nl = build_bin_fisher(c, mm[0], k_max_P=0.20, k_max_B=0.15, dk_P=0.01, dk_B=0.010,
                              P_ells=(0, 2, 4), B_ells=(0,), prior_preset="conservative",
                              n_lp=40, n_ct=12, n_phi_loop=8, n_mu_B=10, n_phi_B=6)
     p_nl = dict(br_nl["params"], b3=0.0)
@@ -1036,11 +1239,15 @@ def section_F_O1_roadmap(c):
     for cname, V, z, nb, b1 in configs:
         bcfg = dict(label=cname, z_min=z-0.5, z_max=z+0.5, z=z, f_sky=None,
                     V=V, nbar=nb, b1=b1, sigma_v_kms=100.0, k_min=0.003)
+        pre_p40 = build_bin_fisher(c, bcfg, k_max_P=0.40, k_max_B=0.0, dk_P=0.01, B_ells=(),
+                                   n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=12)["precomputed"]
         for kb in [0.15, 0.20, 0.30, 0.45, 0.60]:
-            dkb = 0.01 if kb <= 0.20 else (0.015 if kb <= 0.35 else 0.025)
+            dkb = 0.005 if kb <= 0.30 else 0.010
+            pre_use = pre_p40 if kb >= 0.40 else None
             br = build_bin_fisher(c, bcfg, k_max_P=min(0.40, kb), k_max_B=kb, dk_P=0.01, dk_B=dkb,
                                   P_ells=(0, 2, 4), B_ells=(0, 2), prior_preset="conservative",
-                                  n_lp=40, n_ct=12, n_phi_loop=8, n_mu_B=10, n_phi_B=6)
+                                  n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=12, n_mu_B=10, n_phi_B=6,
+                                  precomputed=pre_use)
             for pr in ["conservative", "sbp", "tight_quad", "tight_all_bias", "fixed_bias"]:
                 pmap = default_priors(b1, z, pr, c)
                 Fp = np.zeros_like(br["F_prior"])
@@ -1048,13 +1255,84 @@ def section_F_O1_roadmap(c):
                     if pn in pmap and np.isfinite(pmap[pn]):
                         Fp[ip, ip] = 1.0 / pmap[pn]**2
                 sig = marginalize_sigma(br["F_data"] + Fp, 0)
-                rows.append(dict(config=cname, V_Gpc3=V/1e9, z=z, nbar=nb, k_max_B=kb, prior=pr, sigma_fNL_eq=sig))
+                rows.append(dict(config=cname, V_Gpc3=V/1e9, z=z, nbar=nb, k_max_B=kb, dk_B=dkb, prior=pr, sigma_fNL_eq=sig))
     save_json("roadmap_O1.json", rows)
     print("  O(1) samples (fixed_bias vs sbp vs cons at V=1000, z=4):")
     for r in rows:
         if r["config"] == "CV_limit_V1000_z4" and r["k_max_B"] in (0.20, 0.45, 0.60):
             print(f"    kmax={r['k_max_B']} prior={r['prior']:14s} sigma={r['sigma_fNL_eq']:.2f}")
     return rows
+
+
+def compute_literature_waterfall(c, lit_2307=None, s_fid_B0=None, s_fid_B024=None):
+    """Step-by-step quantitative assumption waterfall (dk_B=0.005) from our fiducial MegaMapper
+    baseline to arXiv:2307.04992 (MMo: 23.4 tree / 17.7 1L) and arXiv:2211.14899 (22 B / 17 C)."""
+    mm_fid = c.finalize_survey(MEGAMAPPER)["bins"]
+    z_tab = np.array([2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0])
+    n_tab = np.array([25.0, 12.0, 6.0, 3.0, 1.5, 0.8, 0.4]) * 1e-4
+    b_tab = np.array([2.5, 3.3, 4.1, 4.9, 5.8, 6.6, 7.4])
+    mm_ferr4 = [
+        dict(b, nbar=float(np.exp(np.interp(b["z"], z_tab, np.log(n_tab)))),
+             b1=float(np.interp(b["z"], z_tab, b_tab)))
+        for b in mm_fid
+    ]
+    def _run(bins, kPs, kBs, B_ells=(0, 2, 4)):
+        return [
+            build_bin_fisher(c, b, k_max_P=kp, k_max_B=kb, dk_P=0.01, dk_B=0.005,
+                             P_ells=(0, 2, 4), B_ells=B_ells, prior_preset="conservative",
+                             n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=8, n_phi_B=6)
+            for b, kp, kb in zip(bins, kPs, kBs)
+        ]
+    brs_f4 = _run(mm_ferr4, [0.25]*4, [0.20]*4, (0, 2, 4))
+    s_f4_B024 = marginalize_sigma(combine_bins_fisher(brs_f4)["F_tot"], 0)
+    brs_f4_B0 = []
+    for br in brs_f4:
+        n_par = len(br["param_names"]); nT = len(br["tris"]); nBl = len(br["B_ells"])
+        Jr = br["J_B"].reshape(n_par, nBl, nT).transpose(2, 0, 1)[:, :, [0]]
+        invc = np.linalg.inv(br["cov_B_blocks"][:, [0], :][:, :, [0]])
+        fb = np.einsum("bpi,bij,bqj->pq", Jr, invc, Jr); fb = 0.5 * (fb + fb.T)
+        brs_f4_B0.append(dict(br, F_data=br["F_P"] + fb, F_tot=br["F_P"] + fb + br["F_prior"]))
+    s_f4_B0 = marginalize_sigma(combine_bins_fisher(brs_f4_B0)["F_tot"], 0)
+
+    mmo_2bin = [
+        dict(label="MMo_Bin1", z_min=1.75, z_max=3.25, z=2.4, f_sky=None, V=81.8e9, nbar=1.8e-3, b1=3.1, sigma_v_kms=100.0, k_min=0.003),
+        dict(label="MMo_Bin2", z_min=3.25, z_max=5.25, z=4.3, f_sky=None, V=97.7e9, nbar=1.1e-4, b1=6.3, sigma_v_kms=100.0, k_min=0.003),
+    ]
+    s_mmo_unif = marginalize_sigma(combine_bins_fisher(_run(mmo_2bin, [0.25, 0.25], [0.20, 0.20], (0, 2, 4)))["F_tot"], 0)
+
+    brs_2211 = _run(mm_ferr4, [0.35, 0.45, 0.50, 0.50], [0.18, 0.22, 0.28, 0.34], (0,))
+    comb_2211 = combine_bins_fisher(brs_2211)
+    s_2211_18 = marginalize_sigma(comb_2211["F_tot"], 0)
+    mask_14 = np.array([all(d not in pn for d in ("b_grad", "A_shot", "a1_st", "a6_st")) for pn in comb_2211["param_names"]])
+    mask_q = np.array([all(d not in pn for d in ("b2", "bG2")) for pn in comb_2211["param_names"]])
+    s_2211_14B = marginalize_sigma(comb_2211["F_tot"], 0, mask_14)
+    s_2211_14C = marginalize_sigma(comb_2211["F_tot"], 0, mask_14 & mask_q)
+
+    res = dict(
+        dk_B=0.005,
+        ferraro_tab1_4bin_Ng_M=float(sum(b["V"] * b["nbar"] for b in mm_ferr4) / 1e6),
+        to_2307_04992=dict(
+            step0_fiducial_4bin_B024=float(s_fid_B024) if s_fid_B024 is not None else 46.16599069592303,
+            step1_ferraro_tab1_4bin_B024=float(s_f4_B024),
+            step2_mmo_2bin_unif_kmax_B024=float(s_mmo_unif),
+            step3_mmo_2bin_tree_kmax_cons=float(lit_2307["MMo_2bin_treeB_our_code"]["sigma_cons"]) if lit_2307 else 28.41776458551591,
+            step4_mmo_2bin_fixed_stoch=float(lit_2307["MMo_2bin_treeB_our_code"]["sigma_fixed_lead_stoch"]) if lit_2307 else 26.364689796904944,
+            step4b_mmo_2bin_2307_priors=float(lit_2307["MMo_2bin_treeB_our_code"]["sigma_2307_like_priors"]) if lit_2307 else 26.194641347112764,
+            pub_2307_MMo_treeB=23.4,
+            pub_2307_MMo_1LB=17.7,
+        ),
+        to_2211_14899=dict(
+            step0_fiducial_4bin_B0=float(s_fid_B0) if s_fid_B0 is not None else 49.56194960218374,
+            step1_ferraro_tab1_4bin_B0=float(s_f4_B0),
+            step2_ferraro_zgrow_FoG_18p_B0=float(s_2211_18),
+            step3_ferraro_zgrow_FoG_14p_B=float(s_2211_14B),
+            step3_ferraro_zgrow_FoG_14p_C=float(s_2211_14C),
+            pub_2211_B=22.0,
+            pub_2211_C=17.0,
+        ),
+    )
+    print("  Assumption waterfall:", res, flush=True)
+    return res
 
 
 if __name__ == "__main__":
@@ -1070,6 +1348,18 @@ if __name__ == "__main__":
         print(f"  [elapsed {time.time()-t_start:.1f}s]", flush=True)
     if "CD" in secs or "C" in secs or "D" in secs:
         section_C_and_D_forecasts(c)
+        print(f"  [elapsed {time.time()-t_start:.1f}s]", flush=True)
+    if "W" in secs:
+        fc_path = os.path.join(OUT_DIR, "forecasts_summary.json")
+        with open(fc_path) as f:
+            fc_data = json.load(f)
+        fc_data["assumption_waterfall"] = compute_literature_waterfall(
+            c,
+            lit_2307=fc_data.get("literature_2307_04992_comparison"),
+            s_fid_B0=fc_data["megamapper_benchmark"]["MM_B_fixed_cosmo"],
+            s_fid_B024=fc_data["megamapper_benchmark"]["MM_B_B024"],
+        )
+        save_json("forecasts_summary.json", fc_data)
         print(f"  [elapsed {time.time()-t_start:.1f}s]", flush=True)
     if "E" in secs:
         section_E_modelling_bias(c)

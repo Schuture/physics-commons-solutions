@@ -4,14 +4,273 @@ validation for redshift-space P_ell + B_ell equilateral PNG inference.
 """
 import numpy as np
 from numpy.polynomial.legendre import leggauss
+from numba import njit
 from cosmo import Cosmology, PLANCK18
 from eft_models import (
     EFTBinModel,
     coevolution_biases,
     _eval_B_tree_multipoles_single,
     _eval_B_tree_MT_multipoles_single,
+    _eval_B_tree_MT_multipoles_batch,
     K_NL_REF,
 )
+
+
+@njit(cache=True)
+def _exact_V123_keff_njit(k1_lo, k1_hi, k2_lo, k2_hi, k3_lo, k3_hi, u, w):
+    q1 = 0.5 * (k1_hi - k1_lo) * u + 0.5 * (k1_hi + k1_lo)
+    wq1 = 0.5 * (k1_hi - k1_lo) * w
+    q2 = 0.5 * (k2_hi - k2_lo) * u + 0.5 * (k2_hi + k2_lo)
+    wq2 = 0.5 * (k2_hi - k2_lo) * w
+    V = 0.0
+    m1 = 0.0
+    m2 = 0.0
+    m3 = 0.0
+    for i in range(len(u)):
+        qi1 = q1[i]
+        wi1 = wq1[i] * qi1
+        for j in range(len(u)):
+            qi2 = q2[j]
+            a = abs(qi1 - qi2)
+            if k3_lo > a:
+                a = k3_lo
+            b = qi1 + qi2
+            if k3_hi < b:
+                b = k3_hi
+            if b <= a:
+                continue
+            w12 = wi1 * wq2[j] * qi2
+            dV = 0.5 * (b * b - a * a)
+            d3 = (b * b * b - a * a * a) / 3.0
+            V += w12 * dV
+            m1 += w12 * qi1 * dV
+            m2 += w12 * qi2 * dV
+            m3 += w12 * d3
+    if V <= 0.0:
+        return 0.0, 0.0, 0.0, 0.0
+    return 8.0 * np.pi * np.pi * V, m1 / V, m2 / V, m3 / V
+
+
+@njit(cache=True)
+def _make_triangles_njit(edges, centers, include_boundary, include_open, use_keff, u, w):
+    nb = len(centers)
+    max_n = nb * (nb + 1) * (nb + 2) // 6
+    tris = np.empty((max_n, 3))
+    V123 = np.empty(max_n)
+    s123 = np.empty(max_n, dtype=np.int64)
+    idxs = np.empty((max_n, 3), dtype=np.int64)
+    cnt = 0
+    for i in range(nb):
+        for j in range(i + 1):
+            for l in range(j + 1):
+                c1, c2, c3 = centers[i], centers[j], centers[l]
+                if not include_boundary and c1 > c2 + c3 + 1e-12:
+                    continue
+                if include_boundary and edges[i] > edges[j + 1] + edges[l + 1] - 1e-12:
+                    continue
+                if (not include_open) and c1 > c2 + c3 + 1e-9:
+                    continue
+                v, ke1, ke2, ke3 = _exact_V123_keff_njit(
+                    edges[i], edges[i + 1], edges[j], edges[j + 1], edges[l], edges[l + 1], u, w
+                )
+                if v <= 0.0:
+                    continue
+                if i == j and j == l:
+                    s = 6
+                elif i == j or j == l or i == l:
+                    s = 2
+                else:
+                    s = 1
+                if use_keff:
+                    tris[cnt, 0] = ke1
+                    tris[cnt, 1] = ke2
+                    tris[cnt, 2] = ke3
+                else:
+                    tris[cnt, 0] = c1
+                    tris[cnt, 1] = c2
+                    tris[cnt, 2] = c3
+                V123[cnt] = v
+                s123[cnt] = s
+                idxs[cnt, 0] = i
+                idxs[cnt, 1] = j
+                idxs[cnt, 2] = l
+                cnt += 1
+    return tris[:cnt], V123[:cnt], s123[:cnt], idxs[:cnt]
+
+
+@njit(cache=True)
+def _build_cov_B_blocks_njit(
+    tris, idxs, V123, Pnw_tri, Pw_tri, muB, wmuB, phiB, wphiB,
+    Sig2, dSig2, f, b1, nbar, P_shot, V, B_ells_arr
+):
+    n_tri = len(tris)
+    nBl = len(B_ells_arr)
+    nmu = len(muB)
+    nph = len(phiB)
+    cov = np.zeros((n_tri, nBl, nBl))
+    inv_n = (1.0 + P_shot) / nbar
+    pref0 = (2.0 * np.pi) ** 6 / V
+    all_p = np.array([[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]], dtype=np.int64)
+    for it in range(n_tri):
+        k1, k2, k3 = tris[it, 0], tris[it, 1], tris[it, 2]
+        c12 = (k3 * k3 - k1 * k1 - k2 * k2) / (2.0 * k1 * k2)
+        if c12 > 1.0:
+            c12 = 1.0
+        elif c12 < -1.0:
+            c12 = -1.0
+        s12 = np.sqrt(max(0.0, 1.0 - c12 * c12))
+        i0, i1, i2 = idxs[it, 0], idxs[it, 1], idxs[it, 2]
+        p_act = np.empty((6, 3), dtype=np.int64)
+        np_act = 0
+        for ip in range(6):
+            q0, q1, q2 = all_p[ip, 0], all_p[ip, 1], all_p[ip, 2]
+            v0 = i0 if q0 == 0 else (i1 if q0 == 1 else i2)
+            v1 = i0 if q1 == 0 else (i1 if q1 == 1 else i2)
+            v2 = i0 if q2 == 0 else (i1 if q2 == 1 else i2)
+            if v0 == i0 and v1 == i1 and v2 == i2:
+                p_act[np_act, 0] = q0
+                p_act[np_act, 1] = q1
+                p_act[np_act, 2] = q2
+                np_act += 1
+        pref = pref0 / V123[it]
+        pnw1, pnw2, pnw3 = Pnw_tri[it, 0], Pnw_tri[it, 1], Pnw_tri[it, 2]
+        pw1, pw2, pw3 = Pw_tri[it, 0], Pw_tri[it, 1], Pw_tri[it, 2]
+        for im in range(nmu):
+            mu1 = muB[im]
+            sm1 = np.sqrt(max(0.0, 1.0 - mu1 * mu1))
+            wm = 0.5 * wmuB[im]
+            for iph in range(nph):
+                ph = phiB[iph]
+                w = wm * wphiB[iph] / (2.0 * np.pi)
+                mu2 = c12 * mu1 - s12 * np.cos(ph) * sm1
+                mu3 = -(k1 * mu1 + k2 * mu2) / k3
+                m1_2, m2_2, m3_2 = mu1 * mu1, mu2 * mu2, mu3 * mu3
+                st1 = Sig2 * (1.0 + f * m1_2 * (2.0 + f)) + dSig2 * f * f * m1_2 * (m1_2 - 1.0)
+                st2 = Sig2 * (1.0 + f * m2_2 * (2.0 + f)) + dSig2 * f * f * m2_2 * (m2_2 - 1.0)
+                st3 = Sig2 * (1.0 + f * m3_2 * (2.0 + f)) + dSig2 * f * f * m3_2 * (m3_2 - 1.0)
+                x1, x2, x3 = k1 * k1 * st1, k2 * k2 * st2, k3 * k3 * st3
+                P1 = (b1 + f * m1_2) ** 2 * (pnw1 + np.exp(-x1) * (1.0 + x1) * pw1) + inv_n
+                P2 = (b1 + f * m2_2) ** 2 * (pnw2 + np.exp(-x2) * (1.0 + x2) * pw2) + inv_n
+                P3 = (b1 + f * m3_2) ** 2 * (pnw3 + np.exp(-x3) * (1.0 + x3) * pw3) + inv_n
+                PPP = w * P1 * P2 * P3
+                for bi in range(nBl):
+                    li = B_ells_arr[bi]
+                    Li = 1.0 if li == 0 else (0.5 * (3.0 * m1_2 - 1.0) if li == 2 else 0.125 * (35.0 * m1_2 * m1_2 - 30.0 * m1_2 + 3.0))
+                    for bj in range(nBl):
+                        lj = B_ells_arr[bj]
+                        Lj_sum = 0.0
+                        for ipa in range(np_act):
+                            idx_p = p_act[ipa, 0]
+                            mp = mu1 if idx_p == 0 else (mu2 if idx_p == 1 else mu3)
+                            mp2 = mp * mp
+                            Lp = 1.0 if lj == 0 else (0.5 * (3.0 * mp2 - 1.0) if lj == 2 else 0.125 * (35.0 * mp2 * mp2 - 30.0 * mp2 + 3.0))
+                            Lj_sum += Lp
+                        cov[it, bi, bj] += pref * (2 * li + 1) * (2 * lj + 1) * Li * Lj_sum * PPP
+    return cov
+
+
+@njit(cache=True)
+def _build_cov_B_MT_blocks_njit(
+    tris, idxs, V123, Pnw_tri, Pw_tri, muB, wmuB, phiB, wphiB,
+    Sig2, dSig2, f, b1_t, nbar_t, V, b_ch_arr, B_ells_arr
+):
+    n_tri = len(tris)
+    nCh = len(b_ch_arr)
+    nBl = len(B_ells_arr)
+    nBc = nCh * nBl
+    nmu = len(muB)
+    nph = len(phiB)
+    cov_all = np.zeros((n_tri, nBc, nBc))
+    pref0 = (2.0 * np.pi) ** 6 / V
+    all_p = np.array([[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]], dtype=np.int64)
+    inv_nb0 = 1.0 / nbar_t[0]
+    inv_nb1 = 1.0 / nbar_t[1]
+    for it in range(n_tri):
+        k1, k2, k3 = tris[it, 0], tris[it, 1], tris[it, 2]
+        c12 = (k3 * k3 - k1 * k1 - k2 * k2) / (2.0 * k1 * k2)
+        if c12 > 1.0:
+            c12 = 1.0
+        elif c12 < -1.0:
+            c12 = -1.0
+        s12 = np.sqrt(max(0.0, 1.0 - c12 * c12))
+        i0, i1, i2 = idxs[it, 0], idxs[it, 1], idxs[it, 2]
+        p_act = np.empty((6, 3), dtype=np.int64)
+        np_act = 0
+        for ip in range(6):
+            q0, q1, q2 = all_p[ip, 0], all_p[ip, 1], all_p[ip, 2]
+            v0 = i0 if q0 == 0 else (i1 if q0 == 1 else i2)
+            v1 = i0 if q1 == 0 else (i1 if q1 == 1 else i2)
+            v2 = i0 if q2 == 0 else (i1 if q2 == 1 else i2)
+            if v0 == i0 and v1 == i1 and v2 == i2:
+                p_act[np_act, 0] = q0
+                p_act[np_act, 1] = q1
+                p_act[np_act, 2] = q2
+                np_act += 1
+        pref = pref0 / V123[it]
+        pnw1, pnw2, pnw3 = Pnw_tri[it, 0], Pnw_tri[it, 1], Pnw_tri[it, 2]
+        pw1, pw2, pw3 = Pw_tri[it, 0], Pw_tri[it, 1], Pw_tri[it, 2]
+        Pt = np.empty((3, 2, 2))
+        for im in range(nmu):
+            mu1 = muB[im]
+            sm1 = np.sqrt(max(0.0, 1.0 - mu1 * mu1))
+            wm = 0.5 * wmuB[im]
+            for iph in range(nph):
+                ph = phiB[iph]
+                w = wm * wphiB[iph] / (2.0 * np.pi)
+                mu2 = c12 * mu1 - s12 * np.cos(ph) * sm1
+                mu3 = -(k1 * mu1 + k2 * mu2) / k3
+                m1_2, m2_2, m3_2 = mu1 * mu1, mu2 * mu2, mu3 * mu3
+                st1 = Sig2 * (1.0 + f * m1_2 * (2.0 + f)) + dSig2 * f * f * m1_2 * (m1_2 - 1.0)
+                st2 = Sig2 * (1.0 + f * m2_2 * (2.0 + f)) + dSig2 * f * f * m2_2 * (m2_2 - 1.0)
+                st3 = Sig2 * (1.0 + f * m3_2 * (2.0 + f)) + dSig2 * f * f * m3_2 * (m3_2 - 1.0)
+                x1, x2, x3 = k1 * k1 * st1, k2 * k2 * st2, k3 * k3 * st3
+                Pir1 = pnw1 + np.exp(-x1) * (1.0 + x1) * pw1
+                Pir2 = pnw2 + np.exp(-x2) * (1.0 + x2) * pw2
+                Pir3 = pnw3 + np.exp(-x3) * (1.0 + x3) * pw3
+                z10, z11 = b1_t[0] + f * m1_2, b1_t[1] + f * m1_2
+                z20, z21 = b1_t[0] + f * m2_2, b1_t[1] + f * m2_2
+                z30, z31 = b1_t[0] + f * m3_2, b1_t[1] + f * m3_2
+                Pt[0, 0, 0] = z10 * z10 * Pir1 + inv_nb0
+                Pt[0, 0, 1] = z10 * z11 * Pir1
+                Pt[0, 1, 0] = Pt[0, 0, 1]
+                Pt[0, 1, 1] = z11 * z11 * Pir1 + inv_nb1
+                Pt[1, 0, 0] = z20 * z20 * Pir2 + inv_nb0
+                Pt[1, 0, 1] = z20 * z21 * Pir2
+                Pt[1, 1, 0] = Pt[1, 0, 1]
+                Pt[1, 1, 1] = z21 * z21 * Pir2 + inv_nb1
+                Pt[2, 0, 0] = z30 * z30 * Pir3 + inv_nb0
+                Pt[2, 0, 1] = z30 * z31 * Pir3
+                Pt[2, 1, 0] = Pt[2, 0, 1]
+                Pt[2, 1, 1] = z31 * z31 * Pir3 + inv_nb1
+
+                for i1c in range(nCh):
+                    t10, t11, t12 = b_ch_arr[i1c, 0], b_ch_arr[i1c, 1], b_ch_arr[i1c, 2]
+                    for l1i in range(nBl):
+                        r = i1c * nBl + l1i
+                        l1 = B_ells_arr[l1i]
+                        L1 = 1.0 if l1 == 0 else (0.5 * (3.0 * m1_2 - 1.0) if l1 == 2 else 0.125 * (35.0 * m1_2 * m1_2 - 30.0 * m1_2 + 3.0))
+                        for i2c in range(nCh):
+                            t20, t21, t22 = b_ch_arr[i2c, 0], b_ch_arr[i2c, 1], b_ch_arr[i2c, 2]
+                            for l2i in range(nBl):
+                                co = i2c * nBl + l2i
+                                if co < r:
+                                    continue
+                                l2 = B_ells_arr[l2i]
+                                acc = 0.0
+                                for ipa in range(np_act):
+                                    p0, p1, p2 = p_act[ipa, 0], p_act[ipa, 1], p_act[ipa, 2]
+                                    mp = mu1 if p0 == 0 else (mu2 if p0 == 1 else mu3)
+                                    mp2 = mp * mp
+                                    Lp = 1.0 if l2 == 0 else (0.5 * (3.0 * mp2 - 1.0) if l2 == 2 else 0.125 * (35.0 * mp2 * mp2 - 30.0 * mp2 + 3.0))
+                                    c20 = t20 if p0 == 0 else (t21 if p0 == 1 else t22)
+                                    c21 = t20 if p1 == 0 else (t21 if p1 == 1 else t22)
+                                    c22 = t20 if p2 == 0 else (t21 if p2 == 1 else t22)
+                                    acc += Lp * Pt[0, t10, c20] * Pt[1, t11, c21] * Pt[2, t12, c22]
+                                cov_all[it, r, co] += pref * (2 * l1 + 1) * (2 * l2 + 1) * w * L1 * acc
+        for r in range(nBc):
+            for co in range(r + 1, nBc):
+                cov_all[it, co, r] = cov_all[it, r, co]
+    return cov_all
 
 
 def make_k_bins(k_min, k_max, dk):
@@ -46,46 +305,25 @@ def exact_V123(k1_lo, k1_hi, k2_lo, k2_hi, k3_lo, k3_hi, n_q=10):
     return float(4.0 * np.pi**2 * val)
 
 
-def make_triangles(k_min, k_max, dk, include_boundary=True, n_q=10):
-    """Generate ordered triangle bins (k1 >= k2 >= k3) with exact V123 and symmetry factor s123."""
+def make_triangles(k_min, k_max, dk, include_boundary=True, n_q=10, include_open=False, use_keff=False):
+    """Generate ordered triangle bins (k1 >= k2 >= k3) with exact V123 and symmetry factor s123.
+    Default (include_open=False, use_keff=False): center-closed bins (c1 <= c2+c3) evaluated at bin centers.
+    If include_open=True and use_keff=True: includes all bins with V123 > 0 (conserving 100% of phase-space
+    volume) and evaluates each bin at its exact volume-weighted triangle centroid (k1_eff, k2_eff, k3_eff).
+    """
     centers, edges = make_k_bins(k_min, k_max, dk)
-    nb = len(centers)
-    tris = []
-    V123s = []
-    s123s = []
-    idxs = []
-    for i in range(nb):
-        for j in range(i + 1):
-            for l in range(j + 1):
-                c1, c2, c3 = centers[i], centers[j], centers[l]
-                if not include_boundary and c1 > c2 + c3 + 1e-12:
-                    continue
-                if include_boundary and edges[i] > edges[j + 1] + edges[l + 1] - 1e-12:
-                    continue
-                # For standard center-closed triangles, require c1 <= c2 + c3 + 1e-9
-                if c1 > c2 + c3 + 1e-9:
-                    continue
-                v = exact_V123(edges[i], edges[i + 1], edges[j], edges[j + 1], edges[l], edges[l + 1], n_q=n_q)
-                if v <= 0.0:
-                    continue
-                if i == j == l:
-                    s = 6
-                elif i == j or j == l or i == l:
-                    s = 2
-                else:
-                    s = 1
-                tris.append([c1, c2, c3])
-                V123s.append(v)
-                s123s.append(s)
-                idxs.append([i, j, l])
-    return (
-        np.array(tris, dtype=float),
-        np.array(V123s, dtype=float),
-        np.array(s123s, dtype=int),
-        np.array(idxs, dtype=int),
-        centers,
-        edges,
-    )
+    if len(centers) == 0:
+        return (
+            np.zeros((0, 3), dtype=float),
+            np.zeros(0, dtype=float),
+            np.zeros(0, dtype=int),
+            np.zeros((0, 3), dtype=int),
+            centers,
+            edges,
+        )
+    u, w = leggauss(n_q)
+    tris, V123s, s123s, idxs = _make_triangles_njit(edges, centers, bool(include_boundary), bool(include_open), bool(use_keff), u, w)
+    return tris, V123s, s123s, idxs, centers, edges
 
 
 def default_bin_params(bin_cfg, cosmo, b_psi_mode="zero"):
@@ -221,6 +459,8 @@ def build_bin_fisher(
     theory_err_B_rel=None,
     precomputed=None,
     override_params=None,
+    include_open=False,
+    use_keff=False,
 ):
     """Build exact data vector, covariance matrix, Jacobian, and Fisher matrix for one redshift bin.
     Returns dict with keys: param_names, F_data, F_prior, F_tot, data_P, data_B, cov_P, cov_B, J_P, J_B, tris, ...
@@ -245,7 +485,9 @@ def build_bin_fisher(
 
     # Bispectrum setup
     if len(B_ells) > 0 and k_max_B >= k_min_B + dk_B:
-        tris, V123, s123, idxs, kB_c, kB_e = make_triangles(k_min_B, k_max_B, dk_B)
+        tris, V123, s123, idxs, kB_c, kB_e = make_triangles(
+            k_min_B, k_max_B, dk_B, include_open=include_open, use_keff=use_keff
+        )
     else:
         tris = np.zeros((0, 3))
         V123 = np.zeros(0)
@@ -256,6 +498,14 @@ def build_bin_fisher(
     muB, wmuB = leggauss(n_mu_B)
     phiB = np.linspace(0.0, 2.0 * np.pi, n_phi_B, endpoint=False)
     wphiB = np.full(n_phi_B, 2.0 * np.pi / n_phi_B)
+    if n_tri > 0:
+        Pnw_tri = cosmo.P_nw(tris, z)
+        Pw_tri = cosmo.P_w(tris, z)
+        M_tri = cosmo.M(tris, z)
+        tri_cache = (Pnw_tri, Pw_tri, M_tri)
+    else:
+        Pnw_tri = Pw_tri = M_tri = np.zeros((0, 3))
+        tri_cache = None
 
     if precomputed is not None:
         P22_b, P13_b, I12_b = precomputed
@@ -271,10 +521,10 @@ def build_bin_fisher(
             vec.append(P_l)
         return np.concatenate(vec), Pg
 
-    def eval_B_ells_vec(pars, mod=model):
+    def eval_B_ells_vec(pars, mod=model, tc=tri_cache):
         if n_tri == 0:
             return np.zeros(0)
-        B0, B2, B4 = mod.eval_B_multipoles(tris, muB, wmuB, phiB, wphiB, pars, ir_mode=ir_mode)
+        B0, B2, B4 = mod.eval_B_multipoles(tris, muB, wmuB, phiB, wphiB, pars, ir_mode=ir_mode, tri_cache=tc)
         mp = {0: B0, 2: B2, 4: B4}
         return np.concatenate([mp[ell] for ell in B_ells])
 
@@ -296,43 +546,12 @@ def build_bin_fisher(
 
     # Exact Gaussian covariance for B_ell (block diagonal in triangle bin, with exact stabilizer sum!)
     nBl = len(B_ells)
-    cov_B_blocks = np.zeros((n_tri, nBl, nBl))
     if n_tri > 0:
-        # Interpolate P_tot(k, mu) on fine mu via spline or evaluate tree+1L directly on unique kB
-        kB_u = np.unique(tris)
-        # Smooth tree/linear Kaiser P_tot(k, mu) + Poisson shot noise for Gaussian bispectrum covariance
-        def P_tot_fn(k_val, mu_val):
-            P_ir = cosmo.P_IR(k_val, mu_val, z=z, angle_avg=False, loop_comp=True)
-            z1 = params["b1"] + model.f * mu_val**2
-            return z1**2 * P_ir + (1.0 / params["nbar"]) * (1.0 + params["P_shot"])
-
-        for it in range(n_tri):
-            k1, k2, k3 = float(tris[it, 0]), float(tris[it, 1]), float(tris[it, 2])
-            c12 = np.clip((k3**2 - k1**2 - k2**2) / (2.0 * k1 * k2), -1.0, 1.0)
-            s12 = np.sqrt(max(0.0, 1.0 - c12**2))
-            perms = stabilizer_perms(idxs[it])
-            pref = (2.0 * np.pi)**6 / (V * V123[it])
-
-            mu1 = muB[:, None]
-            sm1 = np.sqrt(np.maximum(0.0, 1.0 - mu1**2))
-            ph = phiB[None, :]
-            mu2 = c12 * mu1 - s12 * np.cos(ph) * sm1
-            mu3 = -(k1 * mu1 + k2 * mu2) / k3
-            mus = [mu1 * np.ones_like(ph), mu2, mu3]
-
-            P1 = P_tot_fn(k1, mus[0])
-            P2 = P_tot_fn(k2, mus[1])
-            P3 = P_tot_fn(k3, mus[2])
-            PPP = P1 * P2 * P3
-            W = (0.5 * wmuB[:, None]) * (wphiB[None, :] / (2.0 * np.pi))
-
-            for i, li in enumerate(B_ells):
-                Li = legendre(li, mus[0])
-                for j, lj in enumerate(B_ells):
-                    Lj_sum = np.zeros_like(PPP)
-                    for p in perms:
-                        Lj_sum += legendre(lj, mus[p[0]])
-                    cov_B_blocks[it, i, j] = pref * (2 * li + 1) * (2 * lj + 1) * np.sum(W * Li * Lj_sum * PPP)
+        B_ells_arr = np.array(B_ells, dtype=np.int64)
+        cov_B_blocks = _build_cov_B_blocks_njit(
+            tris, idxs.astype(np.int64), V123, Pnw_tri, Pw_tri, muB, wmuB, phiB, wphiB,
+            model.Sig2, model.dSig2, model.f, params["b1"], params["nbar"], params["P_shot"], V, B_ells_arr
+        )
 
         # Optional rough non-Gaussian diagonal inflation check (Chan & Blot 2017 scaling: 1 + c * (k/k_NL)^2)
         if include_B_cov_NG:
@@ -356,6 +575,7 @@ def build_bin_fisher(
 
         invcov_B_blocks = np.linalg.inv(cov_B_blocks)
     else:
+        cov_B_blocks = np.zeros((0, nBl, nBl))
         invcov_B_blocks = np.zeros((0, nBl, nBl))
 
     # Parameter list
@@ -518,7 +738,8 @@ def marginalize_sigma(F, idx=0, active_mask=None, reg=1e-18):
     corr = sub_k / np.outer(dk, dk)
     # Regularize exact zero modes (e.g. unconstrained parameters in P-only) via eigendecomposition pseudoinverse
     evals, evecs = np.linalg.eigh(corr)
-    inv_e = np.where(evals > reg * np.max(evals), 1.0 / evals, 0.0)
+    thr = reg * np.max(evals)
+    inv_e = np.where(evals > thr, 1.0 / np.where(evals > thr, evals, 1.0), 0.0)
     # Wait: if fNL lies in nullspace, return inf!
     idx_k = int(np.sum(keep[:new_idx]))
     # Check nullspace projection of e_{idx_k}
@@ -620,7 +841,8 @@ def compute_fisher_bias(br, delta_P=None, delta_B=None, use_P=True, use_B=True, 
     d = np.sqrt(np.maximum(np.diag(subF), 1e-300))
     corr = subF / np.outer(d, d)
     evals, evecs = np.linalg.eigh(corr)
-    inv_e = np.where(evals > 1e-16 * np.max(evals), 1.0 / evals, 0.0)
+    thr = 1e-16 * np.max(evals)
+    inv_e = np.where(evals > thr, 1.0 / np.where(evals > thr, evals, 1.0), 0.0)
     corr_inv = (evecs * inv_e) @ evecs.T
     dtheta_sub = (corr_inv @ (subR / d)) / d
     var_sub = np.diag(corr_inv) / d**2
@@ -667,6 +889,8 @@ def build_multitracer_bin_fisher(
     ir_mode=0,
     n_mu_P=16, n_mu_B=10, n_phi_B=6,
     n_lp=48, n_ct=12, n_phi_loop=8,
+    include_open=False, use_keff=False,
+    precomputed=None,
 ):
     """Exact 2-tracer Fisher matrix for P_{AA, AB, BB} and all ordered B_{a,b,c} (8 unique channels
     for 2 tracers when triangle legs are ordered k1 >= k2 >= k3: AAA, AAB, ABA, BAA, ABB, BAB, BBA, BBB)
@@ -686,7 +910,10 @@ def build_multitracer_bin_fisher(
     muP_01 = 0.5 * (muP + 1.0)
     wmuP_01 = 0.5 * wmuP
 
-    P22_b, P13_b, I12_b = model.precompute_P_loops(kP, muP_01, shape="equil")
+    if precomputed is not None:
+        P22_b, P13_b, I12_b = precomputed
+    else:
+        P22_b, P13_b, I12_b = model.precompute_P_loops(kP, muP_01, shape="equil")
 
     # Tracer parameter arrays
     b1_t = np.array([t["b1"] for t in tracers], dtype=float)
@@ -791,7 +1018,9 @@ def build_multitracer_bin_fisher(
 
     # Bispectrum setup
     if len(B_ells) > 0 and k_max_B >= k_min_B + dk_B:
-        tris, V123, s123, idxs, _, _ = make_triangles(k_min_B, k_max_B, dk_B)
+        tris, V123, s123, idxs, _, _ = make_triangles(
+            k_min_B, k_max_B, dk_B, include_open=include_open, use_keff=use_keff
+        )
     else:
         tris = np.zeros((0, 3)); V123 = np.zeros(0); idxs = np.zeros((0, 3), dtype=int)
     n_tri = len(tris)
@@ -799,30 +1028,26 @@ def build_multitracer_bin_fisher(
     phiB = np.linspace(0.0, 2.0 * np.pi, n_phi_B, endpoint=False)
     wphiB = np.full(n_phi_B, 2.0 * np.pi / n_phi_B)
     nBl = len(B_ells)
-    k_u = np.unique(tris) if n_tri > 0 else np.zeros(0)
-    Pnw_map = {float(k): float(cosmo.P_nw(k, z)) for k in k_u}
-    Pw_map = {float(k): float(cosmo.P_w(k, z)) for k in k_u}
-    M_map = {float(k): float(cosmo.M(k, z)) for k in k_u}
+    b_ch_arr = np.array(b_ch, dtype=np.int64)
+    B_ells_arr = np.array(B_ells, dtype=np.int64)
+    if n_tri > 0:
+        Pnw_tri = cosmo.P_nw(tris, z)
+        Pw_tri = cosmo.P_w(tris, z)
+        M_tri = cosmo.M(tris, z)
+    else:
+        Pnw_tri = Pw_tri = M_tri = np.zeros((0, 3))
 
     def eval_B_vec(st):
-        out = np.zeros((len(b_ch) * nBl, n_tri))
-        for it in range(n_tri):
-            k1, k2, k3 = float(tris[it, 0]), float(tris[it, 1]), float(tris[it, 2])
-            for ic, (ta, tb, tc) in enumerate(b_ch):
-                b0, b2, b4 = _eval_B_tree_MT_multipoles_single(
-                    k1, k2, k3, muB, wmuB, phiB, wphiB,
-                    Pnw_map[k1], Pnw_map[k2], Pnw_map[k3],
-                    Pw_map[k1], Pw_map[k2], Pw_map[k3],
-                    M_map[k1], M_map[k2], M_map[k3], cosmo.A_phi,
-                    model.Sig2, model.dSig2, model.f,
-                    st["b1"], st["b2"], st["bG2"], st["b_psi"], st["b_grad"], nbar_t, st["P_shot"],
-                    st["e1"], st["c1"], st["c2"], st["c4"], st["fNL_eq"], 0.0,
-                    ta, tb, tc, ir_mode
-                )
-                mp = {0: b0, 2: b2, 4: b4}
-                for li, ell in enumerate(B_ells):
-                    out[ic * nBl + li, it] = mp[ell]
-        return out
+        if n_tri == 0:
+            return np.zeros((len(b_ch) * nBl, 0))
+        return _eval_B_tree_MT_multipoles_batch(
+            tris, Pnw_tri, Pw_tri, M_tri,
+            muB, wmuB, phiB, wphiB, cosmo.A_phi,
+            model.Sig2, model.dSig2, model.f,
+            st["b1"], st["b2"], st["bG2"], st["b_psi"], st["b_grad"], nbar_t, st["P_shot"],
+            st["e1"], st["c1"], st["c2"], st["c4"], st["fNL_eq"], 0.0,
+            b_ch_arr, B_ells_arr, ir_mode
+        )
 
     # Compute Jacobians
     J_P = np.zeros((n_par, nPc, nkP))
@@ -857,61 +1082,17 @@ def build_multitracer_bin_fisher(
     # across identical channels! Use eigendecomposition pseudoinverse per triangle!
     F_B = np.zeros((n_par, n_par))
     if n_tri > 0:
-        nBc = len(b_ch) * nBl
+        cov_all = _build_cov_B_MT_blocks_njit(
+            tris, idxs.astype(np.int64), V123, Pnw_tri, Pw_tri, muB, wmuB, phiB, wphiB,
+            model.Sig2, model.dSig2, model.f, b1_t, nbar_t, V, b_ch_arr, B_ells_arr
+        )
         for it in range(n_tri):
-            k1, k2, k3 = float(tris[it, 0]), float(tris[it, 1]), float(tris[it, 2])
-            c12 = np.clip((k3**2 - k1**2 - k2**2) / (2.0 * k1 * k2), -1.0, 1.0)
-            s12 = np.sqrt(max(0.0, 1.0 - c12**2))
-            perms = stabilizer_perms(idxs[it])
-            pref = (2.0 * np.pi)**6 / (V * V123[it])
-
-            mu1 = muB[:, None]
-            sm1 = np.sqrt(np.maximum(0.0, 1.0 - mu1**2))
-            ph = phiB[None, :]
-            mu2 = c12 * mu1 - s12 * np.cos(ph) * sm1
-            mu3 = -(k1 * mu1 + k2 * mu2) / k3
-            mus = [mu1 * np.ones_like(ph), mu2, mu3]
-            W = (0.5 * wmuB[:, None]) * (wphiB[None, :] / (2.0 * np.pi))
-
-            # P_tot matrix at each of 3 legs: shape (3, 2, 2, n_mu, n_phi)
-            Pt = np.zeros((3, 2, 2) + mus[0].shape)
-            ks = (k1, k2, k3)
-            for leg in range(3):
-                Pir = cosmo.P_IR(ks[leg], mus[leg], z=z, angle_avg=False, loop_comp=True)
-                for a in range(2):
-                    za = b1_t[a] + model.f * mus[leg]**2
-                    for b in range(2):
-                        zb = b1_t[b] + model.f * mus[leg]**2
-                        Pt[leg, a, b] = za * zb * Pir + ((1.0 / nbar_t[a]) if a == b else 0.0)
-
-            cov_t = np.zeros((nBc, nBc))
-            for i1, t1 in enumerate(b_ch):
-                for l1i, l1 in enumerate(B_ells):
-                    r = i1 * nBl + l1i
-                    L1 = legendre(l1, mus[0])
-                    for i2, t2 in enumerate(b_ch):
-                        for l2i, l2 in enumerate(B_ells):
-                            co = i2 * nBl + l2i
-                            if co < r:
-                                continue
-                            acc = 0.0
-                            for p in perms:
-                                Lp = legendre(l2, mus[p[0]])
-                                prod = (
-                                    Pt[0, t1[0], t2[p[0]]]
-                                    * Pt[1, t1[1], t2[p[1]]]
-                                    * Pt[2, t1[2], t2[p[2]]]
-                                )
-                                acc += np.sum(W * L1 * Lp * prod)
-                            val = pref * (2 * l1 + 1) * (2 * l2 + 1) * acc
-                            cov_t[r, co] = val
-                            cov_t[co, r] = val
-
-            # Pseudoinverse handling exact symmetry-duplicate channels (e.g. AAB == ABA on equilateral)
+            cov_t = cov_all[it]
             d = np.sqrt(np.maximum(np.diag(cov_t), 1e-300))
             cm = cov_t / np.outer(d, d)
             ev, evec = np.linalg.eigh(cm)
-            inv_ev = np.where(ev > 1e-10 * np.max(ev), 1.0 / ev, 0.0)
+            thr = 1e-10 * np.max(ev)
+            inv_ev = np.where(ev > thr, 1.0 / np.where(ev > thr, ev, 1.0), 0.0)
             invcov_t = ((evec * inv_ev) @ evec.T) / np.outer(d, d)
             Jt = J_B[:, :, it]
             F_B += Jt @ invcov_t @ Jt.T
@@ -929,4 +1110,5 @@ def build_multitracer_bin_fisher(
         param_names=pnames,
         F_P=F_P, F_B=F_B, F_data=F_P + F_B, F_prior=F_prior, F_tot=F_P + F_B + F_prior,
         n_tri=n_tri,
+        precomputed=(P22_b, P13_b, I12_b),
     )

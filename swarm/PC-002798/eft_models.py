@@ -1100,6 +1100,75 @@ def _eval_B_tree_MT_multipoles_single(
     return B0, B2, B4
 
 
+@njit(cache=True)
+def _eval_B_tree_multipoles_batch(
+    tris, Pnw_tri, Pw_tri, M_tri,
+    mu_nodes, w_mu, phi_nodes, w_phi, A_phi,
+    Sig2, dSig2, Sig_pair12, f,
+    b1, b2_bias, bG2, b_psi, b_grad, e1, c1, c2, c4,
+    P_shot, B_shot, A_shot, a1_st, a6_st, nbar,
+    fNL_eq, fNL_or, ir_mode, fog_sv, fog_type
+):
+    """Numba-compiled batch loop over all triangles (bit-for-bit identical to single-triangle kernel)."""
+    n_tri = len(tris)
+    B0_arr = np.empty(n_tri)
+    B2_arr = np.empty(n_tri)
+    B4_arr = np.empty(n_tri)
+    for i in range(n_tri):
+        v0, v2, v4 = _eval_B_tree_multipoles_single(
+            tris[i, 0], tris[i, 1], tris[i, 2],
+            mu_nodes, w_mu, phi_nodes, w_phi,
+            Pnw_tri[i, 0], Pnw_tri[i, 1], Pnw_tri[i, 2],
+            Pw_tri[i, 0], Pw_tri[i, 1], Pw_tri[i, 2],
+            M_tri[i, 0], M_tri[i, 1], M_tri[i, 2], A_phi,
+            Sig2, dSig2, Sig_pair12, f,
+            b1, b2_bias, bG2, b_psi, b_grad, e1, c1, c2, c4,
+            P_shot, B_shot, A_shot, a1_st, a6_st, nbar,
+            fNL_eq, fNL_or, ir_mode, fog_sv, fog_type
+        )
+        B0_arr[i] = v0
+        B2_arr[i] = v2
+        B4_arr[i] = v4
+    return B0_arr, B2_arr, B4_arr
+
+
+@njit(cache=True)
+def _eval_B_tree_MT_multipoles_batch(
+    tris, Pnw_tri, Pw_tri, M_tri,
+    mu_nodes, w_mu, phi_nodes, w_phi, A_phi,
+    Sig2, dSig2, f,
+    b1_t, b2_t, bG2_t, bpsi_t, bgrad_t, nbar_t, Pshot_t,
+    e1, c1, c2, c4, fNL_eq, fNL_or,
+    b_ch_arr, B_ells_arr, ir_mode
+):
+    """Numba-compiled batch loop over all triangles and multi-tracer channels."""
+    n_tri = len(tris)
+    nCh = len(b_ch_arr)
+    nBl = len(B_ells_arr)
+    out = np.empty((nCh * nBl, n_tri))
+    for it in range(n_tri):
+        k1, k2, k3 = tris[it, 0], tris[it, 1], tris[it, 2]
+        pnw1, pnw2, pnw3 = Pnw_tri[it, 0], Pnw_tri[it, 1], Pnw_tri[it, 2]
+        pw1, pw2, pw3 = Pw_tri[it, 0], Pw_tri[it, 1], Pw_tri[it, 2]
+        m1, m2, m3 = M_tri[it, 0], M_tri[it, 1], M_tri[it, 2]
+        for ic in range(nCh):
+            ta = b_ch_arr[ic, 0]
+            tb = b_ch_arr[ic, 1]
+            tc = b_ch_arr[ic, 2]
+            v0, v2, v4 = _eval_B_tree_MT_multipoles_single(
+                k1, k2, k3, mu_nodes, w_mu, phi_nodes, w_phi,
+                pnw1, pnw2, pnw3, pw1, pw2, pw3, m1, m2, m3, A_phi,
+                Sig2, dSig2, f,
+                b1_t, b2_t, bG2_t, bpsi_t, bgrad_t, nbar_t, Pshot_t,
+                e1, c1, c2, c4, fNL_eq, fNL_or,
+                ta, tb, tc, ir_mode
+            )
+            for li in range(nBl):
+                ell = B_ells_arr[li]
+                out[ic * nBl + li, it] = v0 if ell == 0 else (v2 if ell == 2 else v4)
+    return out
+
+
 # ---------------------------------------------------------------------------
 # High-level helper class wrapping a single redshift bin
 # ---------------------------------------------------------------------------
@@ -1202,35 +1271,29 @@ class EFTBinModel:
         return P_det + P_st
 
     def eval_B_multipoles(self, tris, mu_nodes, w_mu, phi_nodes, w_phi, params,
-                          ir_mode=0, fog_sv=0.0, fog_type=0):
+                          ir_mode=0, fog_sv=0.0, fog_type=0, tri_cache=None):
         """Evaluate (B0, B2, B4) arrays of shape (n_tri,) for list/array of triangles (k1, k2, k3)."""
         n_tri = len(tris)
-        B0 = np.empty(n_tri)
-        B2 = np.empty(n_tri)
-        B4 = np.empty(n_tri)
-        # Cache Pnw, Pw, M for unique k values
-        k_u = np.unique(tris)
-        Pnw_map = {float(k): float(self.cosmo.P_nw(k, self.z)) for k in k_u}
-        Pw_map = {float(k): float(self.cosmo.P_w(k, self.z)) for k in k_u}
-        M_map = {float(k): float(self.cosmo.M(k, self.z)) for k in k_u}
-        for i in range(n_tri):
-            k1, k2, k3 = float(tris[i, 0]), float(tris[i, 1]), float(tris[i, 2])
-            b0, b2, b4 = _eval_B_tree_multipoles_single(
-                k1, k2, k3, mu_nodes, w_mu, phi_nodes, w_phi,
-                Pnw_map[k1], Pnw_map[k2], Pnw_map[k3],
-                Pw_map[k1], Pw_map[k2], Pw_map[k3],
-                M_map[k1], M_map[k2], M_map[k3], self.cosmo.A_phi,
-                self.Sig2, self.dSig2, 0.0, self.f,
-                params["b1"], params["b2"], params["bG2"], params.get("b_psi", 0.0),
-                params.get("b_grad", 0.0), params.get("e1", 0.0),
-                params.get("c1", 0.0), params.get("c2", 0.0), params.get("c4", 0.0),
-                params.get("P_shot", 0.0), params.get("B_shot", 1.0), params.get("A_shot", 1.0),
-                params.get("a1_st", 0.0), params.get("a6_st", 0.0), params.get("nbar", 1e30),
-                params.get("fNL_eq", 0.0), params.get("fNL_or", 0.0),
-                ir_mode, fog_sv, fog_type
-            )
-            B0[i], B2[i], B4[i] = b0, b2, b4
-        return B0, B2, B4
+        if n_tri == 0:
+            return np.zeros(0), np.zeros(0), np.zeros(0)
+        if tri_cache is not None:
+            Pnw_tri, Pw_tri, M_tri = tri_cache
+        else:
+            Pnw_tri = self.cosmo.P_nw(tris, self.z)
+            Pw_tri = self.cosmo.P_w(tris, self.z)
+            M_tri = self.cosmo.M(tris, self.z)
+        return _eval_B_tree_multipoles_batch(
+            tris, Pnw_tri, Pw_tri, M_tri,
+            mu_nodes, w_mu, phi_nodes, w_phi, self.cosmo.A_phi,
+            self.Sig2, self.dSig2, 0.0, self.f,
+            params["b1"], params["b2"], params["bG2"], params.get("b_psi", 0.0),
+            params.get("b_grad", 0.0), params.get("e1", 0.0),
+            params.get("c1", 0.0), params.get("c2", 0.0), params.get("c4", 0.0),
+            params.get("P_shot", 0.0), params.get("B_shot", 1.0), params.get("A_shot", 1.0),
+            params.get("a1_st", 0.0), params.get("a6_st", 0.0), params.get("nbar", 1e30),
+            params.get("fNL_eq", 0.0), params.get("fNL_or", 0.0),
+            ir_mode, fog_sv, fog_type
+        )
 
     def eval_B1loop_real(self, tris, params, include_B411=False, lp_n=48, ct_n=14, ph_n=10, p_max=2.5):
         """Compute exact 1-loop real-space (B222, B321_I, B321_II, B411) for array of triangles."""

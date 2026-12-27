@@ -266,9 +266,91 @@ def fig4_roadmap():
     plt.close(fig)
 
 
+def fig5_convergence_and_waterfall():
+    ct = load("convergence_tables.json")["B_triangle_binning_all_bins"]
+    fc = load("forecasts_summary.json")
+    wf = fc["assumption_waterfall"]
+    fig, axes = plt.subplots(1, 2, figsize=(13.5, 4.7))
+
+    # Left: All-survey triangle-binning convergence (M0 center_closed vs M1 all_bins_keff)
+    ax = axes[0]
+    series = [
+        ("MegaMapper_kB020", "MegaMapper ($k_{\\max}^B=0.20$)", "#d62728", "o"),
+        ("DESI_Y5_kB015",    "DESI-Y5 ($k_{\\max}^B=0.15$)",    "#1f77b4", "s"),
+        ("Euclid_kB015",     "Euclid ($k_{\\max}^B=0.15$)",     "#2ca02c", "^"),
+        ("Euclid_kB040",     "Euclid ($k_{\\max}^B=0.40$)",     "#9467bd", "D"),
+    ]
+    for tag, lbl, col, mk in series:
+        rows = ct[tag]
+        m0 = [r for r in rows if r["mode"] == "center_closed"]
+        m1 = [r for r in rows if r["mode"] == "all_bins_keff"]
+        ref = [r["combined_B02"] for r in m1 if abs(r["dk_B"] - 0.005) < 1e-6][0]
+        ax.plot([r["dk_B"] for r in m0], [r["combined_B02"] / ref for r in m0],
+                color=col, marker=mk, ls="-", lw=1.6, ms=4.5, label=lbl + " (M0)")
+        ax.plot([r["dk_B"] for r in m1], [r["combined_B02"] / ref for r in m1],
+                color=col, marker=mk, ls="--", lw=1.1, ms=3.5, alpha=0.65)
+    ax.axhline(1.0, color="k", lw=0.9, ls=":")
+    ax.axhspan(0.99, 1.01, color="gray", alpha=0.12, label="$\\pm 1\\%$ continuum band")
+    ax.axvline(0.005, color="darkgreen", ls="-.", lw=1.1, alpha=0.8, label="Prod. $\\Delta k_B=0.005$")
+    ax.invert_xaxis()
+    ax.set_xlabel(r"Triangle bin width $\Delta k_B\;[h\,\mathrm{Mpc}^{-1}]$ (finer $\rightarrow$)")
+    ax.set_ylabel(r"$\sigma(f_{\mathrm{NL}}^{\mathrm{eq}}) / \sigma_{\mathrm{M1}}(\Delta k_B=0.005)$ ($P+B_{0,2}$)")
+    ax.set_title("Binning Convergence: Center-Closed M0 (solid) vs. $k_{\\rm eff}$ M1 (dash)")
+    ax.set_ylim(0.85, 1.06)
+    ax.legend(fontsize=7.3, loc="lower right", framealpha=0.92)
+    ax.grid(True, alpha=0.25)
+
+    # Right: Step-by-step assumption waterfall to arXiv:2307.04992 & arXiv:2211.14899
+    ax = axes[1]
+    w23 = wf["to_2307_04992"]
+    w22 = wf["to_2211_14899"]
+    labels = [
+        "Baseline\n(41.6M, 4-bin,\n0.25/0.20, 18p)",
+        "+Ferraro Tab.1\ndensity\n(~88M, 4-bin)",
+        "2307: 2-bin\nMMo (131M)\nunif. kmax",
+        "2307: +MMo\nkP=(.36,.50)\nkB=(.14,.28)",
+        "2307: +fixed\nlead stoch.\n(our code)",
+        "2307 pub.\nMMo Tree-B\n/ 1L-B",
+        "2211: +z-grow\nFoG cuts\n14p B / C",
+        "2211 pub.\n(+Q0)\nB / C",
+    ]
+    xs = np.arange(len(labels))
+    vals_a = [
+        w23["step0_fiducial_4bin_B024"],
+        w23["step1_ferraro_tab1_4bin_B024"],
+        w23["step2_mmo_2bin_unif_kmax_B024"],
+        w23["step3_mmo_2bin_tree_kmax_cons"],
+        w23["step4b_mmo_2bin_2307_priors"],
+        w23["pub_2307_MMo_treeB"],
+        w22["step3_ferraro_zgrow_FoG_14p_B"],
+        w22["pub_2211_B"],
+    ]
+    colors = ["#1f77b4", "#2ca02c", "#ff7f0e", "#ff7f0e", "#d62728", "#8c564b", "#9467bd", "#555555"]
+    bars = ax.bar(xs, vals_a, width=0.62, color=colors, alpha=0.88, edgecolor="black", lw=0.6)
+    # Overlay 1L-B (17.7) and 2211 C (22.8 / 17) markers on last bars
+    ax.plot(5, w23["pub_2307_MMo_1LB"], "v", color="gold", mec="black", ms=7.5, zorder=5, label="2307 1L-B (17.7)")
+    ax.plot(6, w22["step3_ferraro_zgrow_FoG_14p_C"], "s", color="cyan", mec="black", ms=6.0, zorder=5, label="2211 14p C (22.8)")
+    ax.plot(7, w22["pub_2211_C"], "D", color="lime", mec="black", ms=6.0, zorder=5, label="2211 pub. C (17)")
+    for xi, v in zip(xs, vals_a):
+        ax.text(xi, v + 0.9, f"{v:.1f}", ha="center", va="bottom", fontsize=7.6, fontweight="bold")
+    ax.axhline(46, color="crimson", ls="--", lw=1.1, label="Planck ($\\approx 46$)")
+    ax.set_xticks(xs)
+    ax.set_xticklabels(labels, fontsize=6.6)
+    ax.set_ylim(0, 56)
+    ax.set_ylabel(r"MegaMapper $\sigma(f_{\mathrm{NL}}^{\mathrm{eq}})$")
+    ax.set_title("Assumption Waterfall: Baseline $\\rightarrow$ 2307.04992 & 2211.14899")
+    ax.legend(fontsize=7.0, loc="upper right", framealpha=0.92)
+    ax.grid(True, axis="y", alpha=0.25)
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIG_DIR, "fig5_convergence_and_waterfall.png"))
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     fig1_forecasts()
     fig2_bpsi_and_greedy()
     fig3_modelling_bias()
     fig4_roadmap()
-    print("All 4 figures saved to", FIG_DIR)
+    fig5_convergence_and_waterfall()
+    print("All 5 figures saved to", FIG_DIR)
