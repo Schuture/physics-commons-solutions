@@ -2,25 +2,29 @@
 """Master reproducible experiment suite for PC-013830.
 
 Runs:
-  1. Theorem 1: Exact algebraic reduction of JM-LWP to Hoffmann, Glassmeier, & Feingold (2024).
+  1. Theorem 1: Exact algebraic reduction of JM-LWP to Hoffmann, Glassmeier, & Feingold (2024)
+     solved directly via JM-LWP Eq. (1) / jm_lwp_terms (both ideal-activation N_sat -> inf
+     and activated-droplet N := Nd_f identifications).
   2. Theorem 2 & 3: Exact IFT elasticity verification, Schwarz symmetry, & E_col ablation.
   3. Activation closure verification against exact kappa-Kohler parcel solver.
-  4. Tier 1 JM-LWP full phase diagram in (RH+, h_c, N_f, N_c), non-monotonicity, limits,
+  4. Tier 1 JM-LWP full phase diagram in (RH+, h_c, N_f, N_c), Eq. (5) active-clip audit &
+     bound sensitivity (vs unclipped prognostic Lilly MBL), non-monotonicity, limits,
      sign-reversal thresholds RH*(h_c), albedo susceptibility S, and GCM runtime benchmark.
   5. Tier 2 Process-level validation:
        - Golovin (1963) exact kernel & mass conservation convergence (n_bins = 32, 48, 64, 96)
        - Parcel solver convergence (n_dry_f = 30, 60, 120; dt = 0.1, 0.05, 0.025 s)
-       - Coupled MBL + SCE convergence (n_bins = 24, 36, 48, 64, 96; dt_sce = 20, 10, 5, 2.5 s;
-         dt_mbl = 120, 60, 30, 15 s) + 1D multi-layer column check (N_z = 1, 4, 8, 12)
+       - Coupled MBL + SCE convergence (n_bins = 24, 36, 48, 64, 96; dt_sce = 20, 10, 5, 2.5, 1.25 s;
+         dt_mbl = 120, 60, 30, 15 s) + 1D multi-layer column check (N_z = 4, 8, 12)
        - Causal fixed-meteorology grid across RH+, thickness h_c0, (FA, CSA)
        - Kernel comparison: Hall-like E(R,r) vs Long (1974) polynomial (testing Theorem 3!)
        - Physical ablations & sensitivities (a2=0, Wood 2007 off, subcloud evap off, exp vs lorentz,
-         dtheta_l, F0 diurnal mean, rg_c, t_end = 6, 12, 24, 48 h)
-  6. Publication-grade diagnostic figures in submission/PC-013830/figs/.
+         dtheta_l, F0 diurnal mean, rg_c, t_end = 6, 12, 24 h)
+       - Systematic a2 sweep (0..40) in both SCE-MBL and JM-LWP + NT86/GB01/BBU07 calibration
+  6. Publication-grade diagnostic figures in figs/.
 
 Run with:
   export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-  python3 submission/PC-013830/run_experiments.py
+  python3 run_experiments.py
 """
 import json
 import math
@@ -54,27 +58,84 @@ def main():
     results = {}
 
     # ------------------------------------------------------------------
-    # 1. Exact HGF24 Reduction (Theorem 1)
+    # 1. Exact HGF24 Reduction (Theorem 1 — solved directly via JM-LWP Eq. 1)
     # ------------------------------------------------------------------
-    print("\n[1] Theorem 1: Exact HGF24 reduction")
-    hgf_check = []
+    print("\n[1] Theorem 1: Exact HGF24 reduction (direct JM-LWP Eq. 1 solve, NO bypass)")
+    hgf_ideal = []
+    hgf_ndf = []
     for N in [5, 10, 30, 100, 300, 1000, 3000]:
-        ex = MT.hgf24_exact(N)
-        jm = MT.jm_lwp_steady_state(N, 0.0, 0.5, hgf24_limit=True)
-        diff = abs(ex["L_gm2"] - jm["L_gm2"])
-        hgf_check.append({
-            "N_cm3": N, "L_gm2": ex["L_gm2"], "L_inf_h_gm2": ex["L_inf_h_gm2"],
-            "m_inf": ex["m_inf"], "tau_p_h": ex["tau_p_h"], "max_diff": diff,
+        # Mode A: ideal activation (N_sat = inf => Nd_f = Nf)
+        ex_nf = MT.hgf24_exact(N)
+        jm_a = MT.jm_lwp_hgf24_limit(N, ideal_activation=True)
+        diff_L_a = abs(ex_nf["L_gm2"] - jm_a["L_gm2"])
+        diff_Pf_a = abs(ex_nf["P_f"] - jm_a["P_f"])
+        hgf_ideal.append({
+            "N_cm3": N, "L_hgf_gm2": ex_nf["L_gm2"], "L_jm_gm2": jm_a["L_gm2"],
+            "L_inf_h_gm2": ex_nf["L_inf_h_gm2"], "m_inf": ex_nf["m_inf"],
+            "tau_p_h": ex_nf["tau_p_h"], "abs_diff_L_gm2": diff_L_a,
+            "abs_diff_Pf": diff_Pf_a, "tendency_residual": abs(jm_a["tendency_residual"]),
         })
-        print(f"  N={N:4d}: L={ex['L_gm2']:6.2f} g/m2, m={ex['m_inf']:+.4f}, tau_p={ex['tau_p_h']:6.2f} h, diff={diff:.2e}")
-    # Verify HGF24 Eq. (9): m_{inf,l} = 2/3*(m_{inf,h}+1) = 0.24
-    m_low = MT.hgf24_exact(0.1)["m_inf"]
-    m_high = MT.hgf24_exact(1e5)["m_inf"]
+        # Mode B: finite activation (N_sat = 3083) with HGF24's N identified as Nd_f in both terms
+        jm_b = MT.jm_lwp_hgf24_limit(N, ideal_activation=False)
+        Nd_f = jm_b["N_eff_cm3"]
+        ex_nd = MT.hgf24_exact(Nd_f)
+        diff_L_b = abs(ex_nd["L_gm2"] - jm_b["L_gm2"])
+        diff_Pf_b = abs(ex_nd["P_f"] - jm_b["P_f"])
+        hgf_ndf.append({
+            "Nf_cm3": N, "Nd_f_cm3": Nd_f, "Pf_ratio_vs_raw_Nf": N / Nd_f,
+            "L_hgf_gm2": ex_nd["L_gm2"], "L_jm_gm2": jm_b["L_gm2"],
+            "abs_diff_L_gm2": diff_L_b, "abs_diff_Pf": diff_Pf_b,
+            "tendency_residual": abs(jm_b["tendency_residual"]),
+        })
+        print(f"  N={N:4d}: [ideal] L={jm_a['L_gm2']:6.2f} |dL|={diff_L_a:.2e} |dPf|={diff_Pf_a:.2e} "
+              f"res={abs(jm_a['tendency_residual']):.2e} | [N=Nd_f={Nd_f:7.2f}, raw ratio={N/Nd_f:.4f}] "
+              f"|dL|={diff_L_b:.2e} |dPf|={diff_Pf_b:.2e}")
+    # Verify HGF24 Eq. (9) asymptotic slopes directly by FD of JM-LWP steady state!
+    eps_t1 = 1e-4
+    L_lo_p = MT.jm_lwp_hgf24_limit(0.1 * math.exp(eps_t1), ideal_activation=True)["L"]
+    L_lo_m = MT.jm_lwp_hgf24_limit(0.1 * math.exp(-eps_t1), ideal_activation=True)["L"]
+    m_low_jm = math.log(L_lo_p / L_lo_m) / (2.0 * eps_t1)
+    L_hi_p = MT.jm_lwp_hgf24_limit(1e5 * math.exp(eps_t1), ideal_activation=True)["L"]
+    L_hi_m = MT.jm_lwp_hgf24_limit(1e5 * math.exp(-eps_t1), ideal_activation=True)["L"]
+    m_high_jm = math.log(L_hi_p / L_hi_m) / (2.0 * eps_t1)
+    m_low_hgf = MT.hgf24_exact(0.1)["m_inf"]
+    m_high_hgf = MT.hgf24_exact(1e5)["m_inf"]
+    # Also verify Mode B (finite N_sat) direct FD slopes d ln L / d ln N_d,f
+    def invert_nd_local(nd_tgt):
+        lo_i, hi_i = nd_tgt, max(nd_tgt * 10.0, 1e20)
+        while MT.activation_closure(hi_i, 0.0) < nd_tgt:
+            hi_i *= 10.0
+        for _ in range(120):
+            mid_i = math.sqrt(lo_i * hi_i)
+            if MT.activation_closure(mid_i, 0.0) < nd_tgt:
+                lo_i = mid_i
+            else:
+                hi_i = mid_i
+        return math.sqrt(lo_i * hi_i)
+    mode_b_slopes = {}
+    for sname, nd_v in [("low_0p1", 0.1), ("mid_100", 100.0), ("high_1e4", 1e4)]:
+        L_bp = MT.jm_lwp_hgf24_limit(invert_nd_local(nd_v * math.exp(eps_t1)), ideal_activation=False)["L"]
+        L_bm = MT.jm_lwp_hgf24_limit(invert_nd_local(nd_v * math.exp(-eps_t1)), ideal_activation=False)["L"]
+        m_b = math.log(L_bp / L_bm) / (2.0 * eps_t1)
+        m_h = MT.hgf24_exact(nd_v)["m_inf"]
+        mode_b_slopes[sname] = {"Nd_f": nd_v, "m_jm": m_b, "m_hgf": m_h, "abs_diff": abs(m_b - m_h)}
     results["theorem1_hgf24"] = {
-        "table": hgf_check, "m_low_limit": m_low, "m_low_exact": 2.0 / 3.0 * (-0.64 + 1.0),
-        "m_high_limit": m_high, "m_high_exact": -0.64,
+        "ideal_activation_table": hgf_ideal,
+        "ndf_identification_table": hgf_ndf,
+        "max_diff_L_ideal_gm2": max(r["abs_diff_L_gm2"] for r in hgf_ideal),
+        "max_diff_Pf_ideal": max(r["abs_diff_Pf"] for r in hgf_ideal),
+        "max_residual_ideal": max(r["tendency_residual"] for r in hgf_ideal),
+        "max_diff_L_ndf_gm2": max(r["abs_diff_L_gm2"] for r in hgf_ndf),
+        "max_diff_Pf_ndf": max(r["abs_diff_Pf"] for r in hgf_ndf),
+        "max_residual_ndf": max(r["tendency_residual"] for r in hgf_ndf),
+        "m_low_limit_jm": m_low_jm, "m_low_limit_hgf": m_low_hgf,
+        "m_low_exact": 2.0 / 3.0 * (-0.64 + 1.0),
+        "m_high_limit_jm": m_high_jm, "m_high_limit_hgf": m_high_hgf,
+        "m_high_exact": -0.64,
+        "mode_b_slopes": mode_b_slopes,
     }
-    print(f"  Limits: m_low={m_low:.6f} (exact 0.240000), m_high={m_high:.6f} (exact -0.640000)")
+    print(f"  Direct JM-LWP slopes: m_low={m_low_jm:.6f} (HGF24 {m_low_hgf:.6f}, exact 0.240000), "
+          f"m_high={m_high_jm:.6f} (HGF24 {m_high_hgf:.6f}, exact -0.640000)")
 
     # ------------------------------------------------------------------
     # 2. Theorem 2 & 3 Verification (IFT vs FD, Schwarz symmetry, E_col ablation)
@@ -246,6 +307,125 @@ def main():
     results["tier1_limits"] = limits_clean
     results["tier1_nonmono"] = {"nf": nf_curve.tolist(), "L_gm2": nonmono}
     results["gcm_us_per_col_step"] = us_per_col_step
+
+    # ------------------------------------------------------------------
+    # 4B. Eq. (5) Active-Clip Audit & Bound Sensitivity (vs Unclipped Lilly MBL)
+    # ------------------------------------------------------------------
+    print("\n[4B] Eq. (5) active-clip audit & bound sensitivity (hc0=340m, h0=800m)")
+    clip_audit = []
+    for rh in [0.05, 0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.80, 0.90, 0.95]:
+        env_r = MT.build_environment(rh, hc0=340.0)
+        corners = [MT.jm_lwp_steady_state(nf, nc, rh, hc0=340.0)
+                   for nf in (100.0, 400.0) for nc in (0.01, 0.40)]
+        lilly_12h = PM.run_lilly_noprecip(rh, hc0_target=340.0, h0=800.0, t_end_h=12.0)
+        row_c = {
+            "RH_plus": rh,
+            "rel_shift_raw": env_r["rel_shift_raw"],
+            "rel_shift_clipped": env_r["rel_shift_clipped"],
+            "base_clip_lo_active": env_r["base_clip_lo_active"],
+            "base_clip_hi_active": env_r["base_clip_hi_active"],
+            "L_base_clipped_gm2": env_r["L_base"] * 1e3,
+            "L_base_unclipped_gm2": env_r["L0"] * math.exp(env_r["rel_shift_raw"]) * 1e3,
+            "L_lilly_noprecip_12h_gm2": lilly_12h["L_gm2"],
+            "ent_arg_raw_min": min(c["ent_arg_raw"] for c in corners),
+            "ent_arg_raw_max": max(c["ent_arg_raw"] for c in corners),
+            "ent_clip_active_any": any(c["ent_clip_active"] for c in corners),
+        }
+        clip_audit.append(row_c)
+        print(f"  RH+={rh:.2f}: rel_shift={row_c['rel_shift_raw']:+6.3f} -> {row_c['rel_shift_clipped']:+5.2f} "
+              f"(L_base={row_c['L_base_clipped_gm2']:5.1f}, unclip={row_c['L_base_unclipped_gm2']:6.1f}, "
+              f"Lilly12h={row_c['L_lilly_noprecip_12h_gm2']:5.1f} g/m2) | "
+              f"ent_arg=[{row_c['ent_arg_raw_min']:+.3f}, {row_c['ent_arg_raw_max']:+.3f}]")
+
+    clip_configs = [
+        ("lo=-1.00, hi=+0.90, ent=1.5", -1.00, 0.90, 1.5),
+        ("default [-1.25, +0.90], ent=1.5", -1.25, 0.90, 1.5),
+        ("lo=-1.50, hi=+0.90, ent=1.5", -1.50, 0.90, 1.5),
+        ("lo=-2.00, hi=+0.90, ent=1.5", -2.00, 0.90, 1.5),
+        ("lo=-1.25, hi=+0.60, ent=1.5", -1.25, 0.60, 1.5),
+        ("lo=-1.25, hi=+1.20, ent=1.5", -1.25, 1.20, 1.5),
+        ("lo=-1.25, hi=+1.50, ent=1.5", -1.25, 1.50, 1.5),
+        ("lo=-1.25, hi=+0.90, ent=None", -1.25, 0.90, None),
+        ("all_unclipped", None, None, None),
+    ]
+    clip_sens = []
+    for label, lo_c, hi_c, ent_c in clip_configs:
+        p_c = dict(MT.DEFAULT_PARAMS, base_clip_lo=lo_c, base_clip_hi=hi_c, ent_clip=ent_c)
+        rh_entries = {}
+        for rh in [0.10, 0.20, 0.50, 0.90]:
+            s00 = MT.jm_lwp_steady_state(100, 0.01, rh, hc0=340, params=p_c)
+            s10 = MT.jm_lwp_steady_state(400, 0.01, rh, hc0=340, params=p_c)
+            s01 = MT.jm_lwp_steady_state(100, 0.40, rh, hc0=340, params=p_c)
+            s11 = MT.jm_lwp_steady_state(400, 0.40, rh, hc0=340, params=p_c)
+            rh_entries[f"RH{rh:.2f}"] = {
+                "L_base_gm2": s00["L_base_gm2"], "L00": s00["L_gm2"],
+                "dFA_loC": pct(s10["L"], s00["L"]), "dFA_hiC": pct(s11["L"], s01["L"]),
+                "dCSA_loF": pct(s01["L"], s00["L"]), "dCSA_hiF": pct(s11["L"], s10["L"]),
+                "cross": cross_log(s00["L"], s10["L"], s01["L"], s11["L"]),
+            }
+        # Sign-reversal thresholds at hc0=340m, h0=800m
+        dfa_c, dcsa_lo_c, dcsa_hi_c = [], [], []
+        for rh_f in rh_fine:
+            s00 = MT.jm_lwp_steady_state(100, 0.01, float(rh_f), hc0=340, params=p_c)
+            s10 = MT.jm_lwp_steady_state(400, 0.01, float(rh_f), hc0=340, params=p_c)
+            s01 = MT.jm_lwp_steady_state(100, 0.40, float(rh_f), hc0=340, params=p_c)
+            s11 = MT.jm_lwp_steady_state(400, 0.40, float(rh_f), hc0=340, params=p_c)
+            dfa_c.append(pct(s10["L"], s00["L"]))
+            dcsa_lo_c.append(pct(s01["L"], s00["L"]))
+            dcsa_hi_c.append(pct(s11["L"], s10["L"]))
+        clip_sens.append({
+            "label": label, "base_clip_lo": lo_c, "base_clip_hi": hi_c, "ent_clip": ent_c,
+            "rh_star_FA": find_zero(dfa_c),
+            "rh_star_CSA_loF": find_zero(dcsa_lo_c),
+            "rh_star_CSA_hiF": find_zero(dcsa_hi_c),
+            **rh_entries,
+        })
+        r10, r90 = rh_entries["RH0.10"], rh_entries["RH0.90"]
+        print(f"  {label:30s} | RH.10: L_b={r10['L_base_gm2']:5.1f} dFA={r10['dFA_loC']:+6.1f}/{r10['dFA_hiC']:+5.1f}% "
+              f"dCSA={r10['dCSA_loF']:+5.1f}/{r10['dCSA_hiF']:+6.1f}% | "
+              f"RH.90: L_b={r90['L_base_gm2']:6.1f} dFA={r90['dFA_loC']:+5.1f}/{r90['dFA_hiC']:+5.1f}% "
+              f"dCSA={r90['dCSA_loF']:+5.1f}/{r90['dCSA_hiF']:+5.1f}%")
+    results["tier1_clip_audit"] = clip_audit
+    results["tier1_clip_sensitivity"] = clip_sens
+
+    # 2D phase-diagram active-clip audit & unclipped Lilly-12h base-state substitution check
+    clip_audit_2d = []
+    for hc in hc_grid:
+        lo_rhs, hi_rhs, ent_lo_cnt = [], [], 0
+        for rh_v in rh_grid:
+            env_2d = MT.build_environment(float(rh_v), hc0=hc, h0=440.0 + hc)
+            if env_2d["base_clip_lo_active"]:
+                lo_rhs.append(round(float(rh_v), 2))
+            if env_2d["base_clip_hi_active"]:
+                hi_rhs.append(round(float(rh_v), 2))
+            for nf in (100.0, 400.0):
+                for nc in (0.01, 0.40):
+                    s2d = MT.jm_lwp_steady_state(nf, nc, float(rh_v), hc0=hc, env_kwargs={"h0": 440.0 + hc})
+                    if s2d["ent_clip_active"]:
+                        ent_lo_cnt += 1
+        clip_audit_2d.append({
+            "hc0_m": hc, "lo_active_rhs": lo_rhs,
+            "hi_active_min_rh": min(hi_rhs) if hi_rhs else None,
+            "ent_clip_active_corners": ent_lo_cnt,
+        })
+    lilly_sub_rows = []
+    for rh in [0.10, 0.20, 0.50, 0.90]:
+        lilly_12 = PM.run_lilly_noprecip(rh, hc0_target=340.0, h0=800.0, t_end_h=12.0)
+        env_l = MT.build_environment(rh, hc0=340.0)
+        env_l["L_base"] = lilly_12["L_gm2"] * 1e-3
+        env_l["hc_base"] = max(20.0, math.sqrt(2.0 * env_l["L_base"] / (MT.RHO_0 * MT.DEFAULT_PARAMS["f_ad"] * MT.GAMMA_QL)))
+        s00 = MT.jm_lwp_steady_state(100, 0.01, rh, env_override=env_l)
+        s10 = MT.jm_lwp_steady_state(400, 0.01, rh, env_override=env_l)
+        s01 = MT.jm_lwp_steady_state(100, 0.40, rh, env_override=env_l)
+        s11 = MT.jm_lwp_steady_state(400, 0.40, rh, env_override=env_l)
+        lilly_sub_rows.append({
+            "RH_plus": rh, "L_base_gm2": lilly_12["L_gm2"], "L00": s00["L_gm2"],
+            "dFA_loC": pct(s10["L"], s00["L"]), "dFA_hiC": pct(s11["L"], s01["L"]),
+            "dCSA_loF": pct(s01["L"], s00["L"]), "dCSA_hiF": pct(s11["L"], s10["L"]),
+            "cross": cross_log(s00["L"], s10["L"], s01["L"], s11["L"]),
+        })
+    results["tier1_clip_audit_2d"] = clip_audit_2d
+    results["tier1_lilly_base_substitution"] = lilly_sub_rows
 
     # ------------------------------------------------------------------
     # 5A. Tier 2 Golovin Exact Kernel & Parcel Convergence
@@ -440,6 +620,230 @@ def main():
     results["tier2_dt_refinement_2p5s"] = dt25_rows
 
     # ------------------------------------------------------------------
+    # 5F. Systematic a2 Sensitivity Sweep (SCE-MBL & JM-LWP) + NT86/GB01 Calibration
+    # ------------------------------------------------------------------
+    print("\n[5F] Systematic a2 sensitivity sweep & NT86/GB01/BBU07 calibration")
+    # Effective NT86 / GB01 mapping of a2 in our phi_sed * E_tot closure
+    nt86_cal = []
+    vt_alg10 = MT.vt_drop(10.0e-6)
+    vt_beard10 = float(PM.beard_terminal_velocity(10.0e-6, 283.0, 92000.0))
+    phi_alg10 = 1.0 / (1.0 + vt_alg10 / MT.DEFAULT_PARAMS["v0_sed"])
+    phi_beard10 = 1.0 / (1.0 + vt_beard10 / MT.DEFAULT_PARAMS["v0_sed"])
+    for rh in [0.10, 0.30, 0.50, 0.70, 0.90]:
+        env_c = MT.build_environment(rh, hc0=340.0)
+        theta_l0, qt0, dtheta_l, h0 = 288.5, env_c["qt0"], 8.5, 800.0
+        Tm = theta_l0 - 0.5 * (MT.G / MT.CP) * h0
+        p_top = MT.P0 * math.exp(-MT.G * h0 / (MT.RD * Tm))
+        tl_p = theta_l0 + dtheta_l
+        qtp = env_c["qtp"]
+        _, ql_ct, tv_ct = MT.sat_adjust(theta_l0, qt0, p_top)
+        _, _, tv_p = MT.sat_adjust(tl_p, qtp, p_top)
+        dtv = tv_p - tv_ct
+        chis = np.linspace(0.0, 1.0, 201)
+        tvs = np.array([MT.sat_adjust((1.0 - c) * theta_l0 + c * tl_p,
+                                      (1.0 - c) * qt0 + c * qtp, p_top)[2] for c in chis])
+        tv_lins = (1.0 - chis) * tv_ct + chis * tv_p
+        E_nt86 = float(2.0 * np.trapezoid(tv_lins - tvs, chis) / dtv)
+        E_gb01 = float((MT.LV * ql_ct) / (MT.CP * dtv))
+        E_tot = env_c["E_tot"]
+        nt86_cal.append({
+            "RH_plus": rh, "E_rev": env_c["E_rev"], "E_evap": env_c["E_evap_nt"],
+            "E_tot": E_tot, "E_NT86": E_nt86, "E_GB01": E_gb01,
+            "phi_sed_alg_10um": phi_alg10, "phi_sed_beard_10um": phi_beard10,
+            "A_over_A0_a2_32_alg": 1.0 + 32.0 * phi_alg10 * E_tot,
+            "A_over_A0_a2_32_beard": 1.0 + 32.0 * phi_beard10 * E_tot,
+            "a2_equiv_NT86_32_alg": 32.0 * phi_alg10 * E_tot / E_nt86,
+            "a2_equiv_NT86_32_beard": 32.0 * phi_beard10 * E_tot / E_nt86,
+            "a2_equiv_GB01_32_beard": 32.0 * phi_beard10 * E_tot / E_gb01,
+            "a2_equiv_NT86_16_beard": 16.0 * phi_beard10 * E_tot / E_nt86,
+            "a2_equiv_GB01_16_beard": 16.0 * phi_beard10 * E_tot / E_gb01,
+        })
+        c = nt86_cal[-1]
+        print(f"  NT86 map RH+={rh:.2f}: E_tot={E_tot:.4f}, E_NT86={E_nt86:.4f}, E_GB01={E_gb01:.4f} | "
+              f"a2=32 (Beard phi={phi_beard10:.3f}) => A/A0={c['A_over_A0_a2_32_beard']:.2f}, "
+              f"equiv a2_NT86={c['a2_equiv_NT86_32_beard']:.1f} (a2=16 => {c['a2_equiv_NT86_16_beard']:.1f})")
+
+    # Tier 1 JM-LWP a2 sweep
+    t1_a2_rows = []
+    for a2_val in [0.0, 8.0, 16.0, 24.0, 32.0, 40.0]:
+        p_a2 = dict(MT.DEFAULT_PARAMS, a2=a2_val)
+        entry = {"a2": a2_val}
+        for rh in [0.10, 0.50, 0.90]:
+            s00 = MT.jm_lwp_steady_state(100, 0.01, rh, hc0=340, params=p_a2)
+            s10 = MT.jm_lwp_steady_state(400, 0.01, rh, hc0=340, params=p_a2)
+            s01 = MT.jm_lwp_steady_state(100, 0.40, rh, hc0=340, params=p_a2)
+            s11 = MT.jm_lwp_steady_state(400, 0.40, rh, hc0=340, params=p_a2)
+            entry[f"RH{rh:.2f}"] = {
+                "L00": s00["L_gm2"], "we00": s00["we_mms"],
+                "dFA_loC": pct(s10["L"], s00["L"]), "dFA_hiC": pct(s11["L"], s01["L"]),
+                "dCSA_loF": pct(s01["L"], s00["L"]), "dCSA_hiF": pct(s11["L"], s10["L"]),
+                "cross": cross_log(s00["L"], s10["L"], s01["L"], s11["L"]),
+            }
+        t1_a2_rows.append(entry)
+
+    # Tier 2 SCE-MBL a2 sweep (fine resolution at RH+=0.10 to pinpoint sign threshold)
+    t2_a2_dry = []
+    for a2_val in [0.0, 8.0, 12.0, 16.0, 20.0, 22.0, 23.0, 24.0, 28.0, 32.0, 40.0]:
+        r00 = PM.run_coupled_mbl(180, 0.005, 0.10, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=a2_val)
+        r10 = PM.run_coupled_mbl(600, 0.005, 0.10, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=a2_val)
+        r01 = PM.run_coupled_mbl(180, 0.50, 0.10, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=a2_val)
+        r11 = PM.run_coupled_mbl(600, 0.50, 0.10, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=a2_val)
+        row = {
+            "a2": a2_val, "RH_plus": 0.10, "L00": r00["L_gm2"], "we00": r00["we_mms"],
+            "mean_A_over_A0": r00["mean_A_over_A0"], "mean_phi_sed": r00["mean_phi_sed"],
+            "mean_Etot": r00["mean_Etot"], "mean_Ent86": r00["mean_Ent86"],
+            "mean_equiv_a2_NT86": r00["mean_equiv_a2_NT86"],
+            "dFA_loC": pct(r10["L_gm2"], r00["L_gm2"]), "dFA_hiC": pct(r11["L_gm2"], r01["L_gm2"]),
+            "dCSA_loF": pct(r01["L_gm2"], r00["L_gm2"]), "dCSA_hiF": pct(r11["L_gm2"], r10["L_gm2"]),
+            "cross": cross_log(r00["L_gm2"], r10["L_gm2"], r01["L_gm2"], r11["L_gm2"]),
+        }
+        t2_a2_dry.append(row)
+        print(f"  SCE-MBL RH+=0.10 a2={a2_val:4.1f}: L00={row['L00']:5.1f} we00={row['we00']:.2f} "
+              f"dFA={row['dFA_loC']:+5.1f}%/{row['dFA_hiC']:+5.1f}% "
+              f"dCSA={row['dCSA_loF']:+5.1f}%/{row['dCSA_hiF']:+5.1f}% x={row['cross']:+.3f}")
+
+    t2_a2_mid_hi = []
+    for a2_val in [0.0, 8.0, 16.0, 24.0, 32.0, 40.0]:
+        entry = {"a2": a2_val}
+        for rh in [0.50, 0.90]:
+            r00 = PM.run_coupled_mbl(180, 0.005, rh, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=a2_val)
+            r10 = PM.run_coupled_mbl(600, 0.005, rh, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=a2_val)
+            r01 = PM.run_coupled_mbl(180, 0.50, rh, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=a2_val)
+            r11 = PM.run_coupled_mbl(600, 0.50, rh, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=a2_val)
+            entry[f"RH{rh:.2f}"] = {
+                "L00": r00["L_gm2"], "we00": r00["we_mms"],
+                "mean_A_over_A0": r00["mean_A_over_A0"], "mean_phi_sed": r00["mean_phi_sed"],
+                "mean_Etot": r00["mean_Etot"], "mean_Ent86": r00["mean_Ent86"],
+                "mean_equiv_a2_NT86": r00["mean_equiv_a2_NT86"],
+                "dFA_loC": pct(r10["L_gm2"], r00["L_gm2"]), "dFA_hiC": pct(r11["L_gm2"], r01["L_gm2"]),
+                "dCSA_loF": pct(r01["L_gm2"], r00["L_gm2"]), "dCSA_hiF": pct(r11["L_gm2"], r10["L_gm2"]),
+                "cross": cross_log(r00["L_gm2"], r10["L_gm2"], r01["L_gm2"], r11["L_gm2"]),
+            }
+        t2_a2_mid_hi.append(entry)
+
+    # Thickness check at a2=16, RH+=0.10 to test whether thinner clouds recover opposite signs
+    t2_a2_16_thick = []
+    for hc in [220, 260, 300, 360]:
+        r00 = PM.run_coupled_mbl(180, 0.005, 0.10, hc0_target=hc, dt_sce=5.0, kernel_mode=0, a2=16.0)
+        r10 = PM.run_coupled_mbl(600, 0.005, 0.10, hc0_target=hc, dt_sce=5.0, kernel_mode=0, a2=16.0)
+        r01 = PM.run_coupled_mbl(180, 0.50, 0.10, hc0_target=hc, dt_sce=5.0, kernel_mode=0, a2=16.0)
+        r11 = PM.run_coupled_mbl(600, 0.50, 0.10, hc0_target=hc, dt_sce=5.0, kernel_mode=0, a2=16.0)
+        t2_a2_16_thick.append({
+            "hc0_m": hc, "a2": 16.0, "RH_plus": 0.10, "L00": r00["L_gm2"], "we00": r00["we_mms"],
+            "dFA_loC": pct(r10["L_gm2"], r00["L_gm2"]), "dFA_hiC": pct(r11["L_gm2"], r01["L_gm2"]),
+            "dCSA_loF": pct(r01["L_gm2"], r00["L_gm2"]), "dCSA_hiF": pct(r11["L_gm2"], r10["L_gm2"]),
+            "cross": cross_log(r00["L_gm2"], r10["L_gm2"], r01["L_gm2"], r11["L_gm2"]),
+        })
+
+    # dt_sce = 2.5 s confirmation at a2 = 16 and a2 = 23 (RH+ = 0.10)
+    t2_a2_dt25 = []
+    for a2_val in [16.0, 23.0]:
+        r00 = PM.run_coupled_mbl(180, 0.005, 0.10, hc0_target=360, dt_sce=2.5, kernel_mode=0, a2=a2_val)["L_gm2"]
+        r10 = PM.run_coupled_mbl(600, 0.005, 0.10, hc0_target=360, dt_sce=2.5, kernel_mode=0, a2=a2_val)["L_gm2"]
+        r01 = PM.run_coupled_mbl(180, 0.50, 0.10, hc0_target=360, dt_sce=2.5, kernel_mode=0, a2=a2_val)["L_gm2"]
+        r11 = PM.run_coupled_mbl(600, 0.50, 0.10, hc0_target=360, dt_sce=2.5, kernel_mode=0, a2=a2_val)["L_gm2"]
+        t2_a2_dt25.append({
+            "a2": a2_val, "RH_plus": 0.10, "dt_sce": 2.5,
+            "dFA_loC": pct(r10, r00), "dFA_hiC": pct(r11, r01),
+            "dCSA_loF": pct(r01, r00), "dCSA_hiF": pct(r11, r10),
+            "cross": cross_log(r00, r10, r01, r11),
+        })
+
+    # Textbook Nicholls & Turton (1986) integral E_NT86 = 1 - Delta_m/Delta_0 directly in SCE-MBL
+    t2_nt86_direct = []
+    for a2_nt in [15.0, 20.0, 25.0, 30.0]:
+        r00 = PM.run_coupled_mbl(180, 0.005, 0.10, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=a2_nt, use_nt86_integral=True)
+        r10 = PM.run_coupled_mbl(600, 0.005, 0.10, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=a2_nt, use_nt86_integral=True)
+        r01 = PM.run_coupled_mbl(180, 0.50, 0.10, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=a2_nt, use_nt86_integral=True)
+        r11 = PM.run_coupled_mbl(600, 0.50, 0.10, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=a2_nt, use_nt86_integral=True)
+        t2_nt86_direct.append({
+            "a2_NT": a2_nt, "RH_plus": 0.10, "L00": r00["L_gm2"], "we00": r00["we_mms"],
+            "mean_A_over_A0": r00["mean_A_over_A0"],
+            "dFA_loC": pct(r10["L_gm2"], r00["L_gm2"]), "dFA_hiC": pct(r11["L_gm2"], r01["L_gm2"]),
+            "dCSA_loF": pct(r01["L_gm2"], r00["L_gm2"]), "dCSA_hiF": pct(r11["L_gm2"], r10["L_gm2"]),
+            "cross": cross_log(r00["L_gm2"], r10["L_gm2"], r01["L_gm2"], r11["L_gm2"]),
+        })
+
+    # Exponential phi_sed (Bretherton et al. 2007), v0_sed sensitivity, and multi-layer Nz=8 a2 check
+    t2_a2_exp_sed = []
+    for a2_val in [16.0, 20.0, 24.0, 32.0]:
+        r00 = PM.run_coupled_mbl(180, 0.005, 0.10, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=a2_val, sed_shape="exp")
+        r10 = PM.run_coupled_mbl(600, 0.005, 0.10, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=a2_val, sed_shape="exp")
+        r01 = PM.run_coupled_mbl(180, 0.50, 0.10, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=a2_val, sed_shape="exp")
+        r11 = PM.run_coupled_mbl(600, 0.50, 0.10, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=a2_val, sed_shape="exp")
+        t2_a2_exp_sed.append({
+            "a2": a2_val, "sed_shape": "exp", "RH_plus": 0.10, "L00": r00["L_gm2"], "we00": r00["we_mms"],
+            "dFA_loC": pct(r10["L_gm2"], r00["L_gm2"]), "dFA_hiC": pct(r11["L_gm2"], r01["L_gm2"]),
+            "dCSA_loF": pct(r01["L_gm2"], r00["L_gm2"]), "dCSA_hiF": pct(r11["L_gm2"], r10["L_gm2"]),
+            "cross": cross_log(r00["L_gm2"], r10["L_gm2"], r01["L_gm2"], r11["L_gm2"]),
+        })
+    t2_a2_v0_check = []
+    for a2_val in [16.0, 32.0]:
+        for v0_val in [0.008, 0.022]:
+            r00 = PM.run_coupled_mbl(180, 0.005, 0.10, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=a2_val, v0_sed=v0_val)
+            r10 = PM.run_coupled_mbl(600, 0.005, 0.10, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=a2_val, v0_sed=v0_val)
+            r01 = PM.run_coupled_mbl(180, 0.50, 0.10, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=a2_val, v0_sed=v0_val)
+            r11 = PM.run_coupled_mbl(600, 0.50, 0.10, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=a2_val, v0_sed=v0_val)
+            t2_a2_v0_check.append({
+                "a2": a2_val, "v0_sed": v0_val, "RH_plus": 0.10, "L00": r00["L_gm2"], "we00": r00["we_mms"],
+                "dFA_loC": pct(r10["L_gm2"], r00["L_gm2"]), "dFA_hiC": pct(r11["L_gm2"], r01["L_gm2"]),
+                "dCSA_loF": pct(r01["L_gm2"], r00["L_gm2"]), "dCSA_hiF": pct(r11["L_gm2"], r10["L_gm2"]),
+                "cross": cross_log(r00["L_gm2"], r10["L_gm2"], r01["L_gm2"], r11["L_gm2"]),
+            })
+    t2_a2_multiz = []
+    for a2_val in [16.0, 24.0, 32.0]:
+        r00 = PM.run_coupled_mbl_multiz(180, 0.005, 0.10, nz=8, n_bins=36, dt_sce=10.0, kernel_mode=0, a2=a2_val)
+        r10 = PM.run_coupled_mbl_multiz(600, 0.005, 0.10, nz=8, n_bins=36, dt_sce=10.0, kernel_mode=0, a2=a2_val)
+        r01 = PM.run_coupled_mbl_multiz(180, 0.50, 0.10, nz=8, n_bins=36, dt_sce=10.0, kernel_mode=0, a2=a2_val)
+        r11 = PM.run_coupled_mbl_multiz(600, 0.50, 0.10, nz=8, n_bins=36, dt_sce=10.0, kernel_mode=0, a2=a2_val)
+        t2_a2_multiz.append({
+            "a2": a2_val, "nz": 8, "RH_plus": 0.10, "L00": r00["L_gm2"], "we00": r00["we_mms"],
+            "dFA_loC": pct(r10["L_gm2"], r00["L_gm2"]), "dFA_hiC": pct(r11["L_gm2"], r01["L_gm2"]),
+            "dCSA_loF": pct(r01["L_gm2"], r00["L_gm2"]), "dCSA_hiF": pct(r11["L_gm2"], r10["L_gm2"]),
+            "cross": cross_log(r00["L_gm2"], r10["L_gm2"], r01["L_gm2"], r11["L_gm2"]),
+        })
+
+    # Full RH+ sweep at a2=16 and dry RH+=0.10 bin-count convergence check (K=36,48,64,96)
+    t2_a2_16_rh = []
+    for rh in [0.10, 0.25, 0.40, 0.50, 0.65, 0.80, 0.90]:
+        r00 = PM.run_coupled_mbl(180, 0.005, rh, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=16.0)["L_gm2"]
+        r10 = PM.run_coupled_mbl(600, 0.005, rh, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=16.0)["L_gm2"]
+        r01 = PM.run_coupled_mbl(180, 0.50, rh, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=16.0)["L_gm2"]
+        r11 = PM.run_coupled_mbl(600, 0.50, rh, hc0_target=360, dt_sce=5.0, kernel_mode=0, a2=16.0)["L_gm2"]
+        t2_a2_16_rh.append({
+            "RH_plus": rh, "a2": 16.0, "L00": r00,
+            "dFA_loC": pct(r10, r00), "dFA_hiC": pct(r11, r01),
+            "dCSA_loF": pct(r01, r00), "dCSA_hiF": pct(r11, r10),
+            "cross": cross_log(r00, r10, r01, r11),
+        })
+    t2_dry_k_conv = []
+    for a2_val in [16.0, 32.0]:
+        for nb in [36, 48, 64, 96]:
+            r00 = PM.run_coupled_mbl(180, 0.005, 0.10, hc0_target=360, n_bins=nb, dt_sce=5.0, kernel_mode=0, a2=a2_val)["L_gm2"]
+            r10 = PM.run_coupled_mbl(600, 0.005, 0.10, hc0_target=360, n_bins=nb, dt_sce=5.0, kernel_mode=0, a2=a2_val)["L_gm2"]
+            r01 = PM.run_coupled_mbl(180, 0.50, 0.10, hc0_target=360, n_bins=nb, dt_sce=5.0, kernel_mode=0, a2=a2_val)["L_gm2"]
+            r11 = PM.run_coupled_mbl(600, 0.50, 0.10, hc0_target=360, n_bins=nb, dt_sce=5.0, kernel_mode=0, a2=a2_val)["L_gm2"]
+            t2_dry_k_conv.append({
+                "a2": a2_val, "n_bins": nb, "RH_plus": 0.10, "L00": r00,
+                "dFA_loC": pct(r10, r00), "dFA_hiC": pct(r11, r01),
+                "dCSA_loF": pct(r01, r00), "dCSA_hiF": pct(r11, r10),
+                "cross": cross_log(r00, r10, r01, r11),
+            })
+
+    results["nt86_a2_calibration"] = nt86_cal
+    results["tier1_a2_sweep"] = t1_a2_rows
+    results["tier2_a2_sweep_dry"] = t2_a2_dry
+    results["tier2_a2_sweep_mid_hi"] = t2_a2_mid_hi
+    results["tier2_a2_16_thickness"] = t2_a2_16_thick
+    results["tier2_a2_dt25_check"] = t2_a2_dt25
+    results["tier2_nt86_direct"] = t2_nt86_direct
+    results["tier2_a2_exp_sed"] = t2_a2_exp_sed
+    results["tier2_a2_v0_check"] = t2_a2_v0_check
+    results["tier2_a2_multiz"] = t2_a2_multiz
+    results["tier2_a2_16_rh_sweep"] = t2_a2_16_rh
+    results["tier2_dry_k_convergence"] = t2_dry_k_conv
+
+    # ------------------------------------------------------------------
     # Save results JSON
     # ------------------------------------------------------------------
     results["elapsed_s"] = time.time() - t_start
@@ -572,6 +976,58 @@ def make_figures(res):
     axes[2].legend(fontsize=8)
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig4_convergence.png"), dpi=160)
+    plt.close(fig)
+
+    # Fig 5: Eq. (5) active-clip audit & sensitivity + spectral-bin a2 sensitivity
+    fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.1))
+
+    # Panel (a): Eq. (5) unclipped vs clipped rel_shift and L_base comparison
+    ca = res["tier1_clip_audit"]
+    rh_c = [r["RH_plus"] * 100 for r in ca]
+    ax = axes[0]
+    ax.axhline(0.90, color="tab:red", ls="--", lw=1.3, label="Upper clip (+0.90)")
+    ax.axhline(-1.25, color="tab:blue", ls="--", lw=1.3, label="Lower clip (-1.25)")
+    ax.plot(rh_c, [r["rel_shift_raw"] for r in ca], "o-", lw=2, color="k", label="Unclipped exponent")
+    ax.plot(rh_c, [r["rel_shift_clipped"] for r in ca], "s-", lw=2, color="tab:purple", label="Clipped exponent")
+    ax.set_xlabel("Cloud-top RH$_+$ (%)")
+    ax.set_ylabel("Eq. (5) base-state exponent")
+    ax.set_title("(a) JM-LWP Eq. (5) Active Clip")
+    ax.legend(fontsize=7.5, loc="upper left")
+
+    # Panel (b): Spectral-bin RH+ = 10% dry FA/CSA responses vs a2
+    a2d = res["tier2_a2_sweep_dry"]
+    a2_vals = [r["a2"] for r in a2d]
+    ax = axes[1]
+    ax.axhline(0, color="k", lw=0.8)
+    ax.axvline(16.0, color="gray", ls=":", lw=1.2, label="$a_2=16$ (same-sign/bg)")
+    ax.axvline(23.0, color="tab:green", ls="--", lw=1.2, label="$a_2\\geq 23$ (strict opp.)")
+    ax.axvline(32.0, color="k", ls="-.", lw=1.1, label="Default $a_2=32$")
+    ax.plot(a2_vals, [r["dFA_loC"] for r in a2d], "o-", lw=1.8, color="tab:blue", label="FA (low CSA)")
+    ax.plot(a2_vals, [r["dFA_hiC"] for r in a2d], "s--", lw=1.6, color="navy", label="FA (high CSA)")
+    ax.plot(a2_vals, [r["dCSA_loF"] for r in a2d], "o-", lw=1.8, color="tab:red", label="CSA (low FA)")
+    ax.plot(a2_vals, [r["dCSA_hiF"] for r in a2d], "s--", lw=1.6, color="darkred", label="CSA (high FA)")
+    ax.set_xlabel("Evaporative enhancement $a_2$")
+    ax.set_ylabel("$\\Delta$LWP / LWP (%) at RH$_+$ = 10%")
+    ax.set_ylim(-48, 118)
+    ax.set_title("(b) SCE-MBL Dry Regime vs $a_2$")
+    ax.legend(fontsize=6.8, ncol=2, loc="upper left", framealpha=0.92)
+
+    # Panel (c): Spectral-bin RH+ = 50% & 90% responses and w_e vs a2
+    a2m = res["tier2_a2_sweep_mid_hi"]
+    a2_mvals = [r["a2"] for r in a2m]
+    ax = axes[2]
+    ax.axhline(0, color="k", lw=0.8)
+    ax.plot(a2_mvals, [r["RH0.90"]["dFA_loC"] for r in a2m], "o-", lw=1.8, color="tab:blue", label="FA lo-CSA (90%)")
+    ax.plot(a2_mvals, [r["RH0.90"]["dCSA_loF"] for r in a2m], "o-", lw=1.8, color="tab:red", label="CSA lo-FA (90%)")
+    ax.plot(a2_mvals, [r["RH0.50"]["dFA_loC"] for r in a2m], "^--", lw=1.5, color="tab:cyan", label="FA lo-CSA (50%)")
+    ax.plot(a2_mvals, [r["RH0.50"]["dCSA_loF"] for r in a2m], "^--", lw=1.5, color="tab:orange", label="CSA lo-FA (50%)")
+    ax.set_xlabel("Evaporative enhancement $a_2$")
+    ax.set_ylabel("$\\Delta$LWP / LWP (%)")
+    ax.set_title("(c) SCE-MBL Humid/Transition vs $a_2$")
+    ax.legend(fontsize=7.2, loc="best")
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIG_DIR, "fig5_clip_and_a2_sensitivity.png"), dpi=160)
     plt.close(fig)
 
 

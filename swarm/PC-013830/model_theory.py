@@ -133,12 +133,14 @@ def hgf24_exact(N_cm3, L0=0.090, N0=100.0, m_h=-0.64, tau_t=32400.0, c1=7600.0):
 def activation_closure(Nf_cm3, Nc_cm3, N_sat=3083.0, p_act=0.873, lambda_c=0.0163, N_comp=1e12):
     """Analytical bimodal activation closure capturing Twomey sublinearity & CSA vapor competition.
     Returns Nd_f [cm^-3]. Calibrated against activate_bimodal_parcel() in process_model.py.
+    Setting N_sat=None or math.inf switches off fine-mode activation sublinearity (Nd_f = Nf for Nc=0).
     """
     Nf = max(Nf_cm3, 0.0)
     Nc = max(Nc_cm3, 0.0)
     if Nf == 0.0:
         return 0.0
-    return Nf / ((1.0 + (Nf / N_sat) ** p_act) * (1.0 + lambda_c * Nc / (1.0 + Nf / N_comp)))
+    sat_term = 0.0 if (N_sat is None or math.isinf(N_sat)) else (Nf / N_sat) ** p_act
+    return Nf / ((1.0 + sat_term) * (1.0 + lambda_c * Nc / (1.0 + Nf / N_comp)))
 
 
 def jm_lwp_terms(L, Nf_cm3, Nc_cm3, env, params=None):
@@ -199,8 +201,13 @@ def jm_lwp_terms(L, Nf_cm3, Nc_cm3, env, params=None):
     # Thermodynamic carrying capacity L_inf_h (exponentially positive Lilly linearization
     # around the RH-dependent non-precipitating base state L_base, evaluated with hc_base!)
     dL_dhc_b = RHO_0 * p["f_ad"] * GAMMA_QL * env["hc_base"]
-    ent_arg = -dL_dhc_b * env["eta_ent"] * (we - env["we_ref"]) * env["tau_t"] / max(env["L_base"], 1e-4)
-    ent_arg = max(-1.5, min(1.5, ent_arg))
+    ent_arg_raw = -dL_dhc_b * env["eta_ent"] * (we - env["we_ref"]) * env["tau_t"] / max(env["L_base"], 1e-4)
+    ent_clip = p.get("ent_clip", 1.5)
+    if ent_clip is not None:
+        ent_arg = max(-ent_clip, min(ent_clip, ent_arg_raw))
+    else:
+        ent_arg = ent_arg_raw
+    ent_clip_active = (ent_clip is not None) and (abs(ent_arg_raw) > ent_clip)
     L_inf_h = env["L_base"] * math.exp(ent_arg)
 
     # Precipitation fluxes
@@ -230,6 +237,7 @@ def jm_lwp_terms(L, Nf_cm3, Nc_cm3, env, params=None):
         "r_e_f": r_e_f, "r_g_exit": r_g_exit, "r_g_mid": r_g_mid,
         "E_col": E_col, "f_R": f_R, "vt_eff": vt_eff, "phi_sed": phi_sed,
         "A_eff": A_eff, "we": we, "Nd_f_cm3": Nd_f_cm3, "hc_eff": hc_eff,
+        "ent_arg_raw": ent_arg_raw, "ent_arg": ent_arg, "ent_clip_active": ent_clip_active,
     }
 
 
@@ -249,10 +257,13 @@ DEFAULT_PARAMS = {
     "r_aut": 10.5e-6,         # fine autoconversion onset radius
     "n_aut": 4.0,             # 0 recovers exact HGF24 continuous law
     "w_mix": 0.45,            # MBL convective overturning velocity [m/s]
-    "N_sat": 3083.0,          # fitted to kappa-Kohler parcel solver (RMSE 1.22%, max 3.20% on [30,600]x[0,1])
+    "N_sat": 3083.0,          # fitted to kappa-Kohler parcel solver (RMSE 1.22%, max 3.19% on [30,600]x[0,1])
     "p_act": 0.873,
     "lambda_c": 0.0163,
     "N_comp": 1e12,
+    "base_clip_lo": -1.25,    # lower bound on Eq. (5) base-state exponent (None disables)
+    "base_clip_hi": 0.90,     # upper bound on Eq. (5) base-state exponent (None disables)
+    "ent_clip": 1.5,          # symmetric bound on Eq. (5) entrainment perturbation exponent (None disables)
 }
 
 
@@ -307,8 +318,15 @@ def build_environment(RH_plus, hc0=340.0, h0=800.0, theta_l0=288.5, dtheta_l=8.5
 
     # Smooth positive Lilly non-precipitating base LWP(RH_+, hc0)
     dL_dhc0 = RHO_0 * p["f_ad"] * GAMMA_QL * hc0
-    rel_shift = dL_dhc0 * (S_0 - eta_ent * we_ref) * min(tau_t, 12.0 * 3600.0) / max(L0, 1e-4)
-    L_base = L0 * math.exp(max(-1.25, min(0.90, rel_shift)))
+    rel_shift_raw = dL_dhc0 * (S_0 - eta_ent * we_ref) * min(tau_t, 12.0 * 3600.0) / max(L0, 1e-4)
+    lo_c = p.get("base_clip_lo", -1.25)
+    hi_c = p.get("base_clip_hi", 0.90)
+    rel_shift = rel_shift_raw
+    if lo_c is not None:
+        rel_shift = max(lo_c, rel_shift)
+    if hi_c is not None:
+        rel_shift = min(hi_c, rel_shift)
+    L_base = L0 * math.exp(rel_shift)
     hc_base = max(20.0, math.sqrt(2.0 * L_base / (RHO_0 * p["f_ad"] * GAMMA_QL)))
 
     return {
@@ -317,42 +335,87 @@ def build_environment(RH_plus, hc0=340.0, h0=800.0, theta_l0=288.5, dtheta_l=8.5
         "E_rev": E_rev, "E_evap_nt": E_evap_nt, "E_tot": E_tot,
         "B_tot0": B_tot0, "S_0": S_0, "we_ref": we_ref,
         "tau_t": tau_t, "tau_eff": tau_eff, "L_base": L_base, "hc_base": hc_base,
+        "rel_shift_raw": rel_shift_raw, "rel_shift_clipped": rel_shift,
+        "base_clip_lo_active": (lo_c is not None) and (rel_shift_raw < lo_c),
+        "base_clip_hi_active": (hi_c is not None) and (rel_shift_raw > hi_c),
     }
 
 
+def jm_lwp_hgf24_limit(Nf_cm3, ideal_activation=True, L0=0.090, N0=100.0, m_h=-0.64,
+                       tau_t=32400.0, params=None):
+    """Solve JM-LWP Eq. (1) directly via jm_lwp_terms in the Theorem 1 HGF24 reduction limit
+    (without calling hgf24_exact):
+      - Nc = 0, n_aut = 0, a2 = 0, eta_ent = 0, tau_t = tau_eff = 32400 s.
+      - If ideal_activation=True: N_sat = inf so Nd_f = Nf, and L_base = L0*(Nf/N0)**m_h.
+      - If ideal_activation=False: finite N_sat retained and HGF24's N is identified with
+        Nd_f from Eq. (3) in both L_inf_h = L0*(Nd_f/N0)**m_h and P_f = c1*L^(3/2)/Nd_f.
+    """
+    base_p = DEFAULT_PARAMS if params is None else params
+    p = dict(base_p, n_aut=0.0, a2=0.0)
+    if ideal_activation:
+        p["N_sat"] = math.inf
+        N_eff = Nf_cm3
+    else:
+        N_eff = activation_closure(Nf_cm3, 0.0, p["N_sat"], p["p_act"], p["lambda_c"], p["N_comp"])
+    L_inf_h_tgt = L0 * (N_eff / N0) ** m_h
+    hc_b = max(20.0, math.sqrt(2.0 * L_inf_h_tgt / (RHO_0 * p["f_ad"] * GAMMA_QL)))
+    env_hgf = {
+        "RH_plus": 0.5, "hc0": hc_b, "h0": 800.0, "L0": L0,
+        "eta_ent": 0.0, "dtv_base": 5.0, "E_rev": 0.0, "E_evap_nt": 0.0, "E_tot": 0.0,
+        "B_tot0": 1.0e-3, "S_0": 0.0, "we_ref": 0.0,
+        "tau_t": tau_t, "tau_eff": tau_t, "L_base": L_inf_h_tgt, "hc_base": hc_b,
+        "rel_shift_raw": 0.0, "rel_shift_clipped": 0.0,
+        "base_clip_lo_active": False, "base_clip_hi_active": False,
+    }
+    sol = jm_lwp_steady_state(Nf_cm3, 0.0, 0.5, params=p, env_override=env_hgf)
+    sol["N_eff_cm3"] = N_eff
+    sol["ideal_activation"] = ideal_activation
+    sol["tendency_residual"] = (sol["L_inf_h"] - sol["L"]) / tau_t - sol["P_tot"]
+    return sol
+
+
 def jm_lwp_steady_state(Nf_cm3, Nc_cm3, RH_plus, hc0=340.0, params=None, hgf24_limit=False,
-                        env_kwargs=None, tau_adj_h=12.0):
+                        env_kwargs=None, tau_adj_h=12.0, env_override=None):
     """Solve JM-LWP steady state dL/dt = (L_inf_h(L) - L)/tau_eff - (P_f + P_c) = 0.
-    Uses Brent root-finding on ln(L) for guaranteed uniqueness/bracketing and machine precision.
+    Uses bisection on ln(L) for guaranteed uniqueness/bracketing and machine precision.
     """
     p = DEFAULT_PARAMS if params is None else params
     if hgf24_limit:
-        return hgf24_exact(Nf_cm3, c1=p["c1_fine"])
+        return jm_lwp_hgf24_limit(Nf_cm3, ideal_activation=True, params=p)
 
-    ekw = {} if env_kwargs is None else dict(env_kwargs)
-    env = build_environment(RH_plus, hc0=hc0, tau_adj_h=tau_adj_h, params=p, **ekw)
+    if env_override is not None:
+        env = env_override
+    else:
+        ekw = {} if env_kwargs is None else dict(env_kwargs)
+        env = build_environment(RH_plus, hc0=hc0, tau_adj_h=tau_adj_h, params=p, **ekw)
 
     def residual(lnL):
         L = math.exp(lnL)
         t = jm_lwp_terms(L, Nf_cm3, Nc_cm3, env, p)
         return (t["L_inf_h"] - L) - env["tau_eff"] * t["P_tot"]
 
-    # Bracket root rigorously in [1e-4, 2.0] kg/m^2
-    lo, hi = math.log(1e-4), math.log(2.0)
+    # Bracket root rigorously across wide physical & asymptotic range
+    lo = math.log(1e-8)
+    hi = math.log(max(2.0, 2.0 * env["L_base"]))
     flo, fhi = residual(lo), residual(hi)
+    for _ in range(24):
+        if fhi < 0.0:
+            break
+        hi += math.log(4.0)
+        fhi = residual(hi)
     if flo <= 0.0:
         lnL = lo
     elif fhi >= 0.0:
         lnL = hi
     else:
-        for _ in range(90):
+        for _ in range(120):
             mid = 0.5 * (lo + hi)
             fm = residual(mid)
             if fm > 0.0:
                 lo = mid
             else:
                 hi = mid
-            if hi - lo < 1e-13:
+            if hi - lo < 1e-15:
                 break
         lnL = 0.5 * (lo + hi)
 
@@ -368,6 +431,10 @@ def jm_lwp_steady_state(Nf_cm3, Nc_cm3, RH_plus, hc0=340.0, params=None, hgf24_l
         "Pf_mmd": t["P_f"] * 86400.0, "Pc_mmd": t["P_c"] * 86400.0,
         "re_um": t["r_e_f"] * 1e6, "vt_cms": t["vt_eff"] * 100.0,
         "we_mms": t["we"] * 1e3, "residual": residual(lnL),
+        "rel_shift_raw": env["rel_shift_raw"],
+        "rel_shift_clipped": env["rel_shift_clipped"],
+        "base_clip_lo_active": env["base_clip_lo_active"],
+        "base_clip_hi_active": env["base_clip_hi_active"],
     })
     return out
 
@@ -437,6 +504,18 @@ def jm_lwp_analytic_elasticities(Nf_cm3, Nc_cm3, RH_plus, hc0=340.0, params=None
         "rP_star_FA": (-m_hf / (-eps_Pf + m_hf)) if (-eps_Pf + m_hf) > 0 and m_hf < 0 else None,
         "rP_star_CSA": (m_hc / (eps_Pc - m_hc)) if (eps_Pc - m_hc) > 0 and m_hc > 0 else None,
     }
+
+
+def jm_lwp_step(L, dt, Nf_cm3, Nc_cm3, env, params=None):
+    """Unconditionally positive semi-implicit GCM column update for JM-LWP Eq. (1):
+        (L_new - L)/dt = (L_inf_h(L) - L_new)/tau_eff - (P_tot(L)/L) * L_new
+    Stable and strictly positive at GCM timesteps up to dt = 1800 s (30 min).
+    """
+    t = jm_lwp_terms(L, Nf_cm3, Nc_cm3, env, params)
+    tau = env["tau_eff"]
+    denom = 1.0 + dt / tau + dt * (t["P_tot"] / max(L, 1e-12))
+    L_new = (L + (dt / tau) * t["L_inf_h"]) / denom
+    return L_new, t
 
 
 def albedo_susceptibility(m_f, A=0.5):

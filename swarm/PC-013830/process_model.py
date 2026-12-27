@@ -106,18 +106,22 @@ def cloud_base_and_lwp(theta_l, qt, h, p_sfc=P0, f_ad=0.75, n_sub=40):
     return zb, hc, lwp, f_ad * ql_t, tv_top, p_top
 
 
-def buoyancy_reversal(theta_l, qt, theta_lp, qtp, p_top, n_chi=101):
+def buoyancy_reversal_full(theta_l, qt, theta_lp, qtp, p_top, n_chi=101):
+    """Return (dtv, E_rev, E_evap, E_nt86) where E_nt86 = 1 - Delta_m/Delta_0 = 2*int_0^1 (tv_lin - tv)/dtv dchi."""
     _, ql_ct, tv_ct = sat_adjust(theta_l, qt, p_top)
     _, _, tv_p = sat_adjust(theta_lp, qtp, p_top)
     dtv = tv_p - tv_ct
     if ql_ct <= 1e-8 or dtv <= 0.1:
-        return max(dtv, 0.5), 0.0, 0.0
+        return max(dtv, 0.5), 0.0, 0.0, 0.0
     tv_min = tv_ct
     max_def = 0.0
     chi_s = 1.0
     found = False
+    area = 0.0
+    prev_diff = 0.0
+    dchi = 1.0 / (n_chi - 1)
     for i in range(n_chi):
-        chi = i / (n_chi - 1)
+        chi = i * dchi
         _, ql_m, tv_m = sat_adjust(
             (1.0 - chi) * theta_l + chi * theta_lp,
             (1.0 - chi) * qt + chi * qtp,
@@ -126,13 +130,22 @@ def buoyancy_reversal(theta_l, qt, theta_lp, qtp, p_top, n_chi=101):
         if tv_m < tv_min:
             tv_min = tv_m
         tv_lin = (1.0 - chi) * tv_ct + chi * tv_p
-        if tv_lin - tv_m > max_def:
-            max_def = tv_lin - tv_m
+        diff = tv_lin - tv_m
+        if diff > max_def:
+            max_def = diff
+        if i > 0:
+            area += 0.5 * (prev_diff + diff) * dchi
+        prev_diff = diff
         if (not found) and ql_m <= 1e-9:
             chi_s = chi
             found = True
     den = max(dtv, 1.0)
-    return dtv, max(0.0, tv_ct - tv_min) / den, (1.0 - chi_s) * max_def / den
+    return dtv, max(0.0, tv_ct - tv_min) / den, (1.0 - chi_s) * max_def / den, 2.0 * area / den
+
+
+def buoyancy_reversal(theta_l, qt, theta_lp, qtp, p_top, n_chi=101):
+    dtv, E_rev, E_evap, _ = buoyancy_reversal_full(theta_l, qt, theta_lp, qtp, p_top, n_chi=n_chi)
+    return dtv, E_rev, E_evap
 
 
 @njit
@@ -460,7 +473,7 @@ def run_coupled_mbl(Nf_cm3, Nc_cm3, RH_plus, hc0_target=360.0, h0=800.0,
                     dt_mbl=60.0, dt_sce=10.0, n_bins=48, kernel_mode=0,
                     rg_c=2.4e-6, lwc_eff_fac=0.65,
                     use_subcloud_evap=True, use_wood_stab=True,
-                    sed_shape="lorentz"):
+                    sed_shape="lorentz", use_nt86_integral=False):
     """Run full 1D coupled mixed-layer MBL + exact kappa-Kohler + spectral-bin SCE."""
     zb0 = max(50.0, h0 - hc0_target)
     Tm_b = theta_l0 - 0.5 * (G / CP) * zb0
@@ -502,6 +515,7 @@ def run_coupled_mbl(Nf_cm3, Nc_cm3, RH_plus, hc0_target=360.0, h0=800.0,
     CH = CE = 1.2e-3
     qs_sst = qsat(SST, P0)
     P_last = we_last = reff_last = vt_last = 0.0
+    sum_A_rat = sum_phi = sum_Etot = sum_Ent86 = sum_eqNT = 0.0
 
     for _ in range(n_steps):
         zb, hc, lwp, ql_top, _, p_top = cloud_base_and_lwp(tl, qt, h, f_ad=f_ad)
@@ -532,13 +546,22 @@ def run_coupled_mbl(Nf_cm3, Nc_cm3, RH_plus, hc0_target=360.0, h0=800.0,
         dtl = tl_p - tl
         dqt = qtp - qt
 
-        dtv, E_rev, E_evap = buoyancy_reversal(tl, qt, tl_p, qtp, p_top)
+        dtv, E_rev, E_evap, E_nt86 = buoyancy_reversal_full(tl, qt, tl_p, qtp, p_top)
         if hc > 20.0:
             xs = vt_eff / v0_sed
             phi_sed = math.exp(-xs) if sed_shape == "exp" else 1.0 / (1.0 + xs)
         else:
             phi_sed = 1.0
-        A_eff = A0 * (1.0 + a2 * phi_sed * (E_rev + 0.6 * E_evap))
+        E_tot = E_rev + 0.6 * E_evap
+        E_used = E_nt86 if use_nt86_integral else E_tot
+        A_rat = 1.0 + a2 * phi_sed * E_used
+        A_eff = A0 * A_rat
+        sum_A_rat += A_rat
+        sum_phi += phi_sed
+        sum_Etot += E_tot
+        sum_Ent86 += E_nt86
+        if E_nt86 > 1e-6:
+            sum_eqNT += (a2 * phi_sed * E_used) / E_nt86
         B_rad = 1.15 * dFR / (rho_0 * CP)
         B_sfc = 0.5 * (F_th + 0.608 * tl * F_q)
         B_stab = (0.8 * (zb / max(h, 100.0)) * (LV * P_evap / (rho_0 * CP))) if use_wood_stab else 0.0
@@ -555,6 +578,11 @@ def run_coupled_mbl(Nf_cm3, Nc_cm3, RH_plus, hc0_target=360.0, h0=800.0,
         "P_mmd": P_last * 86400.0, "we_mms": we_last * 1e3,
         "re_um": reff_last * 1e6, "vt_cms": vt_last * 100.0,
         "Nd_f_cm3": Nd_f * 1e-6, "rwc_um": rwv * 1e6, "Smax_pct": smax,
+        "mean_A_over_A0": sum_A_rat / n_steps,
+        "mean_phi_sed": sum_phi / n_steps,
+        "mean_Etot": sum_Etot / n_steps,
+        "mean_Ent86": sum_Ent86 / n_steps,
+        "mean_equiv_a2_NT86": sum_eqNT / n_steps,
     }
 
 
@@ -730,3 +758,41 @@ def run_coupled_mbl_multiz(Nf_cm3, Nc_cm3, RH_plus, nz=8, hc0_target=360.0,
 
     _, hc, lwp, _, _, _ = cloud_base_and_lwp(tl, qt, h, f_ad=f_ad)
     return {"L_gm2": lwp * 1e3, "P_mmd": P_last * 86400.0, "we_mms": we_last * 1e3, "vt_cms": vt_last * 100.0}
+
+
+def run_lilly_noprecip(RH_plus, hc0_target=340.0, h0=800.0, theta_l0=288.5,
+                       dtheta_l_init=8.5, D_div=3.75e-6, F0=70.0, kappa_r=85.0,
+                       SST=291.5, U10=7.0, f_ad=0.75, A0=0.20, a2=32.0,
+                       v0_sed=0.014, r_e_ref_um=10.0, t_end_h=12.0, dt_mbl=60.0):
+    """Unclipped prognostic non-precipitating Lilly mixed-layer integration (benchmark for JM-LWP L_base)."""
+    zb0 = max(50.0, h0 - hc0_target)
+    Tm_b = theta_l0 - 0.5 * (G / CP) * zb0
+    p_b = P0 * math.exp(-G * zb0 / (RD * Tm_b))
+    qt0 = qsat(theta_l0 * exner(p_b), p_b)
+    _, _, lwp0, _, _, p_top0 = cloud_base_and_lwp(theta_l0, qt0, h0, f_ad=f_ad)
+    theta_lp_inv = theta_l0 + dtheta_l_init
+    p_p50 = p_top0 - 5000.0
+    qtp = RH_plus * qsat((theta_lp_inv + 0.004 * 450.0) * exner(p_p50), p_p50)
+    h, qt, tl = h0, qt0, theta_l0
+    rho_0 = 1.15
+    qs_sst = qsat(SST, P0)
+    vt_ref = beard_terminal_velocity(r_e_ref_um * 1e-6, 283.0, 92000.0)
+    phi_ref = 1.0 / (1.0 + vt_ref / v0_sed)
+    n_steps = int(round(t_end_h * 3600.0 / dt_mbl))
+    we_last = 0.0
+    for _ in range(n_steps):
+        zb, hc, lwp, _, _, p_top = cloud_base_and_lwp(tl, qt, h, f_ad=f_ad)
+        dFR = F0 * (1.0 - math.exp(-kappa_r * max(lwp, 0.0)))
+        F_th = 1.2e-3 * U10 * (SST - tl)
+        F_q = 1.2e-3 * U10 * (qs_sst - qt)
+        tl_p = theta_lp_inv + 0.004 * (h - h0)
+        dtv, E_rev, E_evap = buoyancy_reversal(tl, qt, tl_p, qtp, p_top)
+        A_eff = A0 * (1.0 + a2 * (phi_ref if hc > 20.0 else 1.0) * (E_rev + 0.6 * E_evap))
+        B_tot = 1.15 * dFR / (rho_0 * CP) + 0.5 * (F_th + 0.608 * tl * F_q)
+        w_e = min(0.03, A_eff * max(0.0, B_tot) / max(dtv, 0.5))
+        h = max(200.0, h + (w_e - D_div * h) * dt_mbl)
+        qt += ((F_q + w_e * (qtp - qt)) / h) * dt_mbl
+        tl += ((F_th + w_e * (tl_p - tl) - dFR / (rho_0 * CP)) / h) * dt_mbl
+        we_last = w_e
+    _, hc, lwp, _, _, _ = cloud_base_and_lwp(tl, qt, h, f_ad=f_ad)
+    return {"L0_gm2": lwp0 * 1e3, "L_gm2": lwp * 1e3, "hc_m": hc, "h_m": h, "we_mms": we_last * 1e3}
