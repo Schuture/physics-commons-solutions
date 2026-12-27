@@ -1,29 +1,22 @@
 #!/usr/bin/env python3
 """
-Curate the PC-010855 multi-source molecular crystal benchmark with independent
-ground-truth labels and compute all raw geometric similarity metrics.
+Upstream curation for PC-010855. Requires external CIFs and DFT files.
 
-Tiers:
-  A. cod_vt_same     : Experimental variable-T / redetermination series from COD (same form)
-  B. cod_poly_diff   : Distinct named experimental polymorphs from COD (different form)
-  C. pv18_poly       : Weatherby/Otero-de-la-Roza PV18 pairs (17 distinct + 2 audited dupes)
-  D. x23_expt_vs_dft : X23 experimental finite-T vs 0 K B86bPBE-XDM DFT-relaxed (same form)
-  E. csp_vs_expt     : CCDC CSP Blind Test 1-5 initial submitted structures vs expt
-                       (labels determined independently from QE B86bPBE-XDM DFT-relaxed identity)
-  F. csp_cand_close  : Close candidate-vs-candidate CSP pairs (|dE_DFT| < 0.25 kJ/mol)
-                       including both duplicate submissions and distinct near-degenerate packings
-  G. csp_init_vs_dft : Initial submitted CSP structure vs its own B86bPBE-XDM relaxation (same)
-
-Also adds a controlled synthetic check flag later (never mixed into real test error rates).
+The labels mix source form assignments (COD, retained PV18 polymorphs),
+an audit of two PV18 pairs, linked input/relaxation controls (X23 and G)
+and DFT geometry/energy proxies (E and F). For the 869 retained records
+use make_final_tables.py instead. That analysis checks the proxy labels
+against the posted DFT values without running this structure pipeline.
 """
 import os, sys, glob, json, time, itertools
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from geom_metrics import parse_structure, compute_all_geom, compack_overlay, vc_pwdf
+from decision_rules import r0
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-COD_DIR = os.path.join(ROOT, 'work/PC-010855/cod')
-REF_DIR = os.path.join(ROOT, 'work/PC-010855/refdata')
+DATA_ROOT = os.path.abspath('work/PC-010855')
+COD_DIR = os.path.join(DATA_ROOT, 'cod')
+REF_DIR = os.path.join(DATA_ROOT, 'refdata')
 
 def cod_path(cid):
     return os.path.join(COD_DIR, f'{cid}.cif')
@@ -36,7 +29,7 @@ def load_din_energies(path):
     while i + 5 < len(lines):
         n1, n2, v = lines[i+1], lines[i+3], float(lines[i+5].split()[0])
         vals[n2] = 0.0
-        vals[n1] = v * 4.184 # kJ/mol/mol
+        vals[n1] = v * 4.184  # kcal/mol to kJ/mol
         i += 6
     return vals
 
@@ -92,7 +85,7 @@ def build_manifest():
                         'source': f'COD {a} vs {b} ({note})',
                     })
 
-    # ---- Tier C: PV18 pairs (17 distinct + 2 audited redundant settings!) ----
+    # ---- Tier C: PV18 pairs (17 distinct + 2 audit decisions) ----
     pv18_din = os.path.join(REF_DIR, '10_din/pv18.din')
     lines = [l.strip() for l in open(pv18_din).read().splitlines() if l.strip() and not l.strip().startswith('#')]
     i = 0
@@ -100,7 +93,8 @@ def build_manifest():
         n1, n2, val = lines[i+1], lines[i+3], lines[i+5].split()
         dE_dft = float(val[0]) * 4.184
         lbl = val[1]
-        is_dupe = lbl in ('PYRAZI', 'BNZQUI') # verified: exact swapped axes, dE<0.002 kJ/mol, rmsd<=0.023 A, VC=0.000
+        # Retain the original audit decisions as controls.
+        is_dupe = lbl in ('PYRAZI', 'BNZQUI')
         pairs.append({
             'id': f'C_pv18_{lbl}',
             'tier': 'pv18_dupe_audit' if is_dupe else 'pv18_poly_diff',
@@ -144,7 +138,7 @@ def build_manifest():
         expt_names = [n for n in names if 'expt' in n]
         ref_expt = expt_names[0]
         # Tier E: every non-ref_expt structure (initial!) vs ref_expt (initial!)
-        # Label independently from QE B86bPBE-XDM DFT-relaxed geometry + DFT dE!
+        # Assign a proxy label using DFT geometry and energy cuts (tier E).
         p_expt_dft = os.path.join(REF_DIR, f'25_polymorph/b86bpbe-xdm/{mol}/{ref_expt}.scf.in')
         s_expt_dft = get_s(p_expt_dft)
         for nm in names:
@@ -154,10 +148,15 @@ def build_manifest():
             p_cand_init = os.path.join(REF_DIR, f'25_polymorph/expt/{mol}/{nm}.cif')
             p_expt_init = os.path.join(REF_DIR, f'25_polymorph/expt/{mol}/{ref_expt}.cif')
             s_cand_dft = get_s(p_cand_dft)
-            dE_dft = abs(din_vals.get(nm, 999.0) - din_vals.get(ref_expt, 0.0))
-            # Check DFT-relaxed identity
-            cp_d = compack_overlay(s_cand_dft, s_expt_dft, n_cluster=20)
-            vp_d = vc_pwdf(s_cand_dft, s_expt_dft, allow_supercell=True)
+            dE_dft = abs(din_vals[nm] - din_vals[ref_expt])
+            # The numerical search can depend on order. To reproduce the
+            # retained DFT descriptors use reference first for the two
+            # multicomponent E groups rechecked in the posted data.
+            left, right = s_cand_dft, s_expt_dft
+            if mol in ('xix', 'xxi'):
+                left, right = s_expt_dft, s_cand_dft
+            cp_d = compack_overlay(left, right, n_cluster=20)
+            vp_d = vc_pwdf(left, right, allow_supercell=True)
             is_same_dft = (cp_d['n_match'] == 20 and cp_d['rmsd_20'] < 0.35 and vp_d['vc_pwdf'] < 0.04 and dE_dft < 0.25)
             is_diff_dft = (cp_d['n_match'] < 20 or cp_d['rmsd_20'] > 0.55 or vp_d['vc_pwdf'] > 0.07 or dE_dft > 0.40)
             if is_same_dft:
@@ -178,11 +177,11 @@ def build_manifest():
                 'dft_check': {'nm': cp_d['n_match'], 'rmsd': cp_d['rmsd_20'], 'vc': vp_d['vc_pwdf']},
                 'source': f'CSP-BT {mol}: {ref_expt} vs {nm} (label from QE B86bPBE-XDM relaxed)',
             })
-        # Tier F: close candidate-vs-candidate pairs (|dE_DFT| < 0.20 kJ/mol, non-expt)
+        # Tier F: close non-reference pairs (|dE_DFT| <= 0.20 kJ/mol)
         cands = [n for n in names if n != ref_expt]
         f_count = 0
         for a, b in itertools.combinations(cands, 2):
-            dE_dft = abs(din_vals.get(a, 999.0) - din_vals.get(b, 0.0))
+            dE_dft = abs(din_vals[a] - din_vals[b])
             if dE_dft > 0.20:
                 continue
             s_a_dft = get_s(os.path.join(REF_DIR, f'25_polymorph/b86bpbe-xdm/{mol}/{a}.scf.in'))
@@ -208,7 +207,7 @@ def build_manifest():
                 'source': f'CSP-BT {mol} close pair: {a} vs {b} (|dE_DFT|={dE_dft:.4f} kJ/mol)',
             })
             f_count += 1
-        # Tier G: expt_init vs expt_dft + first 3 non-expt candidates init vs dft (same form check!)
+        # Tier G: linked pairs labelled same by construction, including reference entries
         pick_g = expt_names + [n for n in names if n not in expt_names][:3]
         for nm in pick_g:
             p_i = os.path.join(REF_DIR, f'25_polymorph/expt/{mol}/{nm}.cif')
@@ -252,7 +251,7 @@ if __name__ == '__main__':
         if (idx + 1) % 100 == 0:
             print(f'  {idx+1}/{len(pairs)} ({time.time()-t1:.1f}s)')
 
-    out_path = os.path.join(os.path.dirname(__file__), 'benchmark_pairs.json')
+    out_path = os.path.join(DATA_ROOT, 'benchmark_pairs.json')
     json.dump({'pairs': pairs, 'gray_zone': gz}, open(out_path, 'w'), indent=1)
     print(f'Saved {out_path} ({time.time()-t0:.1f}s total)')
 
@@ -281,7 +280,7 @@ if __name__ == '__main__':
 
     print('\n=== Raw Geometric Baselines (ALL pairs) ===')
     for nm, fn in [('PXS >= 0.965', p_pxs), ('COMPACK20 < 0.30 A', p_cp03), ('COMPACK20 < 0.50 A', p_cp05),
-                   ('VC-PWDF < 0.03', p_vc), ('VC-PWDF-super < 0.03', p_vcs), ('COMPACK0.5 + VC<0.03', p_comb)]:
+                   ('VC-PWDF < 0.03', p_vc), ('VC-PWDF-super < 0.03', p_vcs), ('COMPACK0.5 + VC<0.03', p_comb), ('R0: COMPACK0.5 + VCs<0.05', r0)]:
         eval_rule(nm, fn, pairs)
 
     disagree = [p for p in pairs if p_pxs(p) != p_cp05(p)]
@@ -293,9 +292,9 @@ if __name__ == '__main__':
     print(f'  VC-PWDF vs COMPACK-20(0.5A) disagree: {len(disagree_vc)} pairs')
     for nm, fn in [('COMPACK20 < 0.50 A', p_cp05), ('VC-PWDF < 0.03', p_vc)]:
         eval_rule(nm, fn, disagree_vc)
-    # Near-identical distinct polymorphs
+    # Near-identical pairs labelled distinct, including DFT proxies
     near_diff = [p for p in pairs if p['label'] == 0 and (p['geom']['pxs_raw'] > 0.90 or p['geom']['vc_pwdf_super'] < 0.08 or (p['geom']['n_match'] >= 14 and p['geom']['rmsd_20'] < 0.8))]
-    print(f'\n=== Near-identical Distinct Polymorphs: {len(near_diff)} pairs ===')
+    print(f'\n=== Near-identical pairs labelled distinct: {len(near_diff)} pairs ===')
     for p in near_diff[:20]:
         g = p['geom']
         print(f"  {p['id']:38s} PXS={g['pxs_raw']:.3f} VC={g['vc_pwdf']:.3f} VCs={g['vc_pwdf_super']:.3f} nm={g['n_match']:2d} rmsd={g['rmsd_20']:.3f}")

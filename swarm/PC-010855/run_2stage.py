@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """
-Fast 2-stage pairwise pipeline for PC-010855 (memory-safe, zero OOM):
-  Stage 1: Compute post_geom + dE_lat + dE_unrel for ALL pairs from cached relaxed_mace/*.npz
-           (NO MACE calls! Uses 3 pure-Python shards -> ~2 min total!).
-  Stage 2: Compute quaternion-SLERP single-point barrier (s=0.25, 0.5, 0.75) + elastic
-           deformation energy ONLY for close/borderline pairs (post_nm>=12 or post_VCs<0.15
-           or pxs_raw>0.85 or dE_lat<2.0, N<=130) -> ~2 min total!
+Upstream structure processing for PC-010855.
+
+The postgeom stage uses an external cache of MACE relaxation endpoints.
+The optional barrier stage does not enter the reported comparisons.
+To reproduce the analysis from the posted pairs run make_final_tables.py.
 """
 import os, sys, json, time, argparse, warnings
 warnings.filterwarnings('ignore')
@@ -49,7 +48,7 @@ def main():
         def get_rs(p):
             if p not in struct_cache:
                 r = rcache[p]
-                # Guard exploded relaxed cells (fmax > 1000) to avoid OOM in extract_molecules!
+                # Guard exploded relaxed cells (fmax > 10000) to avoid OOM in extract_molecules!
                 if r['fmax_end'] > 1e4 or not np.all(np.isfinite(r['cell'])) or abs(np.linalg.det(r['cell'])) < 5.0:
                     struct_cache[p] = None
                 else:

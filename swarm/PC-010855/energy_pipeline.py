@@ -1,19 +1,14 @@
 #!/usr/bin/env python3
 """
-Energetic and basin-connectivity pipeline for PC-010855.
-Supports two independent engines:
-  - 'mace': MACE-OFF23 (small, trained on SPICE wB97M-D3(BJ)/def2-TZVPPD — independent of QE B86bPBE-XDM!)
-  - 'mmff': Periodic MMFF94 (fast C++ buffered-14-7 + 3D Ewald kernel ff_kernel.so)
+Upstream relaxation and exploratory path code for PC-010855.
 
-For each unique crystal structure, performs unconstrained P1 variable-cell relaxation
-and caches the minimum. For each benchmark pair (A, B), computes:
-  - Post-minimization geometric collapse (post_rmsd20, post_nmatch, post_vc_pwdf,
-    post_vc_pwdf_super, post_strain, post_dV_rel, post_rmsd_conf)
-  - Lattice-energy gap dE_lat_kj (per molecule) and dE_atom_kj (per atom)
-  - Unrelaxed single-point energy gap dE_unrel_kj
-  - Quaternion-SLERP molecular pathway barrier dE_barrier_raw_kj (on cell-matched pairs)
-  - Shared-averaged-cell midpoint relaxation (for borderline / close pairs, testing PMC13439669!)
-  - Rigid-molecule cell-deformation energy dE_def_kj
+The distributed pair descriptors use the MACE-OFF23(small) relaxations
+(--mode relax_shard --engine mace --fmax 0.05 --steps 60 --dtype float32)
+and run_2stage.py --stage postgeom. These require external structures,
+model weights and dependencies. A recorded final energy need not be
+a converged minimum. The MMFF engine and exploratory paths are not used
+in the reported results. MMFF would require a separate crystal_ff module.
+Use make_final_tables.py to reproduce the comparisons from the saved data.
 """
 import os, sys, json, time, math, hashlib, warnings, argparse
 warnings.filterwarnings('ignore')
@@ -212,7 +207,7 @@ def make_mace_calc(model='small', dtype='float32'):
     torch.set_num_threads(1)
     return mace_off(model=model, device='cpu', default_dtype=dtype)
 
-def relax_one_mace(calc, s, fmax=0.05, steps=80):
+def relax_one_mace(calc, s, fmax=0.05, steps=60):
     from ase import Atoms
     from ase.filters import FrechetCellFilter
     from ase.optimize import LBFGS
@@ -250,7 +245,7 @@ def main():
     ap.add_argument('--shard', type=int, default=0)
     ap.add_argument('--nshards', type=int, default=1)
     ap.add_argument('--fmax', type=float, default=0.05)
-    ap.add_argument('--steps', type=int, default=80)
+    ap.add_argument('--steps', type=int, default=60)
     ap.add_argument('--dtype', default='float32')
     ap.add_argument('--include_tiers', default='')
     ap.add_argument('--skip_midpoint', action='store_true')

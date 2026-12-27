@@ -1,0 +1,18 @@
+DFT proxy gaps matched 680. Energy tables checked 13.
+Gallic acid monohydrate (input order in the posted data, then reversed)
+input xxi-expt.cif             first    n=20, r=0.263720, v_s=0.058762
+input xxi-vaneijck-1.cif       first    n=20, r=0.263720, v_s=0.058234
+DFT   xxi-expt.scf.in          first    n=20, r=0.098462, v_s=0.002113
+DFT   xxi-vaneijck-1.scf.in    first    n=20, r=0.098462, v_s=0.002038
+Matched 37 COD file identifiers, temperatures, space groups and DOI fields.
+Checked 100 input pairs and 0 DFT comparisons
+Checked 200 input pairs and 55 DFT comparisons
+Checked 300 input pairs and 147 DFT comparisons
+E_bt_xi_xi-day-3_vs_xi-expt DFT overlay: default 0 matches (component formulas differ), without formula check 15 matches, RMSD 0.953301.
+Checked 400 input pairs and 239 DFT comparisons
+Checked 500 input pairs and 335 DFT comparisons
+Checked 600 input pairs and 431 DFT comparisons
+Checked 700 input pairs and 524 DFT comparisons
+Checked 800 input pairs and 620 DFT comparisons
+Recomputed input descriptors and checked gap scaling on 869 pairs. R0 splits 32, merges 0.
+Recomputed DFT comparisons and labels on 680 proxy pairs.

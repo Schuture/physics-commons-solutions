@@ -828,19 +828,22 @@ def _build_cluster(struct, mol_idx, n_cluster, include_h=False, extra=20):
         })
     return cluster
 
-def compack_overlay(A, B, n_cluster=20, include_h=False, mol_dist_tol=1.5, atom_max_tol=2.0):
+def compack_overlay(A, B, n_cluster=20, include_h=False, mol_dist_tol=1.5, atom_max_tol=2.0,
+                    *, check_formula_sets=True):
     """
     COMPACK-style molecular cluster overlay (Motherwell & Chisholm 2005).
     Compares coordination shells of n_cluster molecules allowing proper rotations AND reflections
     (to match enantiomorphs/inverted settings), optimizing Kabsch alignment over matched cluster atoms.
     Returns n_match (out of n_cluster), rmsd_N (Angstrom), rmsd_conf (1-mol RMSD), inverted flag.
+    Leave check_formula_sets enabled for classification. The optional source
+    audit also evaluates one legacy overlay without that early rejection.
     """
     if len(A['mols']) == 0 or len(B['mols']) == 0:
         return {'n_match': 0, 'rmsd_20': 99.0, 'rmsd_conf': 99.0, 'inverted': False}
     # Check full multicomponent composition compatibility (largest molecule as central reference!)
     fa_cnt = Counter(m['formula'] for m in A['mols'])
     fb_cnt = Counter(m['formula'] for m in B['mols'])
-    if fa_cnt != fb_cnt:
+    if check_formula_sets and fa_cnt != fb_cnt:
         # Check if one is a supercell multiple (Z_A == k * Z_B)
         # Allow if the SET of distinct molecular formulas matches (for Z=4 vs Z=2 etc.)
         if set(fa_cnt.keys()) != set(fb_cnt.keys()):
