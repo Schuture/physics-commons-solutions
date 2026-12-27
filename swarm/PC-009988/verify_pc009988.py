@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-Exact numerical verification for PC-009988 partial results:
-  - Theorem N1: General classical-input flag-decoder lower bound & independent-set Bernoulli(p) coupling
-  - Theorem N2: Degree-distance no-go for linear-code-supported constant-locality bounded-degree IQP
-  - Theorem 3:  Exact 0-TV-error CCZ-noise absorption lemma on [[15,1,3]] quantum RM code
-                + Knill-Laflamme |+_L> vs |-_L> indistinguishability for all wt < d_X^{log}
-  - Theorem N4: Universal single-qubit thermal min-entropy bound Tr(P_i rho_beta) >= (1/2) e^{-2 beta Delta}
+Finite checks for the partial results in PC-009988. Use Python 3.10+ with NumPy.
+  - Theorem N1: Individual physical input bits, an independent-set coupling,
+                and a collective majority example on a ferromagnetic torus
+  - Theorem N2: IQP outputs supported in a binary linear code
+  - Theorem 3:  Correctable CCZ errors and logical matrix elements
+                on the [[15,1,3]] quantum Reed-Muller code
+  - Theorem N4: Explicit lower bound on local Gibbs marginals
 """
 
 from __future__ import annotations
@@ -13,12 +14,45 @@ from __future__ import annotations
 import itertools
 import math
 import random
+from fractions import Fraction
+
 import numpy as np
 
 
 # ---------------------------------------------------------------------------
-# 1. Theorem N1: Classical-input bounded-degree no-go & exact Bayes error
+# Binary vectors store coordinate j in bit j of an integer.
 # ---------------------------------------------------------------------------
+
+
+def parity(x):
+    return x.bit_count() % 2
+
+
+def binary_span(rows):
+    words = [0]
+    for row in rows:
+        words += [word ^ row for word in words]
+    assert len(set(words)) == len(words), "Expected independent generators"
+    return set(words)
+
+
+def binary_kernel(rows, n):
+    return {x for x in range(1 << n) if all(not parity(x & r) for r in rows)}
+
+
+def walsh(values):
+    """Unnormalized Walsh transform. Integer input stays exact."""
+    y = list(values)
+    assert len(y).bit_count() == 1
+    half = 1
+    while half < len(y):
+        for start in range(0, len(y), 2 * half):
+            for i in range(start, start + half):
+                j = i + half
+                y[i], y[j] = y[i] + y[j], y[i] - y[j]
+        half *= 2
+    return y
+
 
 def gf2_inv(M: np.ndarray) -> np.ndarray:
     n = M.shape[0]
@@ -39,136 +73,232 @@ def gf2_inv(M: np.ndarray) -> np.ndarray:
     return A[:, n:]
 
 
-def exact_bayes_err_from_H0(H0_vals: np.ndarray, n: int, i: int, beta: float, reveal_other_data: bool = True) -> float:
-    """Exact minimum Bayes error predicting x_i from x_{-i} (when reveal_other_data=True)."""
-    assert reveal_other_data
-    e = np.exp(-beta * (H0_vals - np.min(H0_vals)))
-    Z = np.sum(e)
-    p = e / Z
-    err = 0.0
-    bit = 1 << i
+# ---------------------------------------------------------------------------
+# 1. Theorem N1: Recovery of one physical data bit
+# ---------------------------------------------------------------------------
+
+
+def bayes_error(energies, i, beta, max_gap):
+    """Enumerate the Bayes risk, checking every conditional energy gap."""
+    w = np.exp(-beta * (energies - min(energies)))
+    mask = 1 << i
+    zeros = np.array([x for x in range(len(w)) if not x & mask])
+    ones = zeros | mask
+    assert np.max(abs(energies[zeros] - energies[ones])) <= max_gap + 1e-14
+    lower = 1 / (1 + math.exp(beta * max_gap))
+    errors = np.minimum(w[zeros], w[ones])
+    assert np.min(errors / (w[zeros] + w[ones])) >= lower - 1e-14
+    return float(errors.sum() / w.sum())
+
+
+def test_torus_majority():
+    """Section 2. Sum integer weights on a 4 x 4 torus at beta = ln(2)."""
+    side = 4
+    n = side**2
+
+    def bit(a, b):
+        return 1 << ((a % side) * side + b % side)
+
+    # Each unordered edge is listed once, in the positive coordinate direction.
+    sites = list(itertools.product(range(side), repeat=2))
+    edges = [bit(a, b) | bit(a + da, b + db) for a, b in sites for da, db in [(1, 0), (0, 1)]]
+    assert len(set(edges)) == len(edges) == 32
+    assert all(sum(bool(edge & bit(*v)) for edge in edges) == 4 for v in sites)
+    data = sum(bit(a, b) for a, b in sites if (a + b) % 2 == 0 and (a, b) != (0, 0))
+    flags = ((1 << n) - 1) ^ data
+    assert data.bit_count() == 7 and flags.bit_count() == 9
+    assert all((edge & data).bit_count() <= 1 for edge in edges)
+
+    total = wrong = majority_ones = flag_ones = 0
+    weights = []
     for x in range(1 << n):
-        if x & bit:
+        # H0 = -sum Z_u Z_v. Multiplication by 2^32 clears all denominators.
+        cut = sum((x & edge).bit_count() == 1 for edge in edges)
+        weight = 4 ** (len(edges) - cut)
+        weights.append(weight)
+        target = 2 * (x & data).bit_count() > data.bit_count()
+        guess = 2 * (x & flags).bit_count() > flags.bit_count()
+        total += weight
+        majority_ones += weight * target
+        flag_ones += weight * guess
+        wrong += weight * (target != guess)
+    assert 2 * majority_ones == total == 2 * flag_ones
+    majority_error = Fraction(wrong, total)
+
+    # Compare with the optimal estimate of one physical spin, given all others.
+    i = bit(0, 2)
+    assert i & data
+    bound = Fraction(1, 1 + 4**4)
+    bayes_weight = 0
+    for x, w0 in enumerate(weights):
+        if x & i:
             continue
-        p0 = p[x]
-        p1 = p[x | bit]
-        err += min(p0, p1)
-    return float(err)
+        w1 = weights[x | i]
+        assert min(w0, w1) * bound.denominator >= w0 + w1
+        bayes_weight += min(w0, w1)
+    physical_error = Fraction(bayes_weight, total)
+    assert majority_error < bound <= physical_error
+    assert (total, wrong, bayes_weight) == torus_by_sublattice()
+    print(
+        f"[PASS] N1 torus: majority={wrong}/{total} ~ {float(majority_error):.10f}"
+        f" < {bound} ~ {float(bound):.10f} <= physical Bayes ~ {float(physical_error):.10f}"
+    )
+
+
+def torus_by_sublattice():
+    """Independent check by conditioning on the eight odd sites."""
+    sites = list(itertools.product(range(4), repeat=2))
+    odd = [(a, b) for a, b in sites if (a + b) % 2]
+    even = sorted(set(sites) - set(odd))
+    total = wrong = physical = 0
+    for bits in itertools.product((0, 1), repeat=len(odd)):
+        occupied = dict(zip(odd, bits, strict=True))
+        # All edges have one endpoint on the even sublattice. Conditioned on
+        # the odd sites, the weights for the even sites factor independently.
+        factors = {}
+        for a, b in even:
+            neighbors = [(a - 1, b), (a + 1, b), (a, b - 1), (a, b + 1)]
+            ones = sum(occupied[i % 4, j % 4] for i, j in neighbors)
+            factors[a, b] = (4 ** (4 - ones), 4**ones)
+        mass = math.prod(u + v for u, v in factors.values())
+        total += mass
+        w0, w1 = factors[0, 2]
+        physical += (mass // (w0 + w1)) * min(w0, w1)
+
+        # Variable degree in the product polynomial counts the data ones.
+        flag_weights = factors.pop((0, 0))
+        coeff = [1]
+        for u, v in factors.values():
+            coeff = [u * a + v * b for a, b in zip([*coeff, 0], [0, *coeff], strict=True)]
+        assert sum(coeff) * sum(flag_weights) == mass
+        for extra, weight in enumerate(flag_weights):
+            guess = sum(bits) + extra >= 5
+            wrong += weight * (sum(coeff[:4]) if guess else sum(coeff[4:]))
+    return total, wrong, physical
 
 
 def test_theorem_N1():
+    def test_linear(inverse, beta):
+        # Inputs are columns, ordered with bit zero least significant.
+        r = len(inverse)
+        inputs = np.array([[x >> b & 1 for x in range(1 << r)] for b in range(r)])
+        energies = ((inverse @ inputs) % 2).sum(axis=0)
+        risks = []
+        for i, c in enumerate(inverse.sum(axis=0)):
+            err = bayes_error(energies, i, beta, c)
+            assert energies[0] == 0 and energies[1 << i] == c
+            assert err >= 1 / (1 + math.exp(beta * c)) - 1e-14
+            risks.append(err)
+        return risks
+
     rng = random.Random(2026)
-    # (a) Repetition-code star vs path vs binary tree vs random invertible M in GL_r(F_2)
     for beta in (1.0, 1.87, 3.0):
-        q = math.exp(-beta) / (1.0 + math.exp(-beta))
-        # Star (RW26 Lemma 19): x_j = s_1 ^ s_j for j>=2, x_1 = s_1
+        q = 1.0 / (1.0 + math.exp(beta))
         for r in (3, 5, 7):
-            M = np.eye(r, dtype=np.int8)
-            M[1:, 0] = 1
-            Minv = gf2_inv(M)
-            c0 = int(np.sum(Minv[:, 0]))
-            assert c0 == r
-            # H0(x) = sum_j (Minv @ x)_j
-            H0 = np.zeros(1 << r, dtype=np.float64)
-            for x in range(1 << r):
-                xv = np.array([(x >> b) & 1 for b in range(r)], dtype=np.int8)
-                H0[x] = float(np.sum((Minv @ xv) % 2))
-            err = exact_bayes_err_from_H0(H0, r, 0, beta)
-            lb = 1.0 / (1.0 + math.exp(beta * c0))
-            assert err + 1e-15 >= lb
-            # Also check exact upper bound for RW26 majority decoder on flags x_1..x_{r-1}
+            star = np.eye(r, dtype=int)
+            star[1:, 0] = 1
+            assert np.array_equal(gf2_inv(star), star)
+            err = test_linear(star, beta)[0]
+            tail = sum(
+                math.comb(r, j) * q**j * (1 - q) ** (r - j) for j in range(r // 2 + 1, r + 1)
+            )
+            assert abs(err - tail) < 1e-14
+            assert err <= (4 * q * (1 - q)) ** (r / 2) + 1e-14
             if beta == 1.87 and r == 5:
-                print(f"[PASS] N1 star r={r} beta={beta}: c0={c0}, bayes_err={err:.4e} >= lb={lb:.4e}, q={q:.4f}")
+                bound = 1.0 / (1.0 + math.exp(beta * r))
+                print(f"[PASS] N1 star r={r}, beta={beta}: Bayes={err:.4e} >= {bound:.4e}")
 
-        # Also check 1D Ising chain H_0(x) = x_1 + sum_{j=2}^r (x_{j-1} ^ x_j): c_1 = 2, p_fail(1) >= q^2/(q^2+(1-q)^2)
-        for r in (3, 5, 7):
-            Minv = np.eye(r, dtype=np.int8)
-            for j in range(1, r):
-                Minv[j, j - 1] = 1
-            assert int(np.sum(Minv[:, 0])) == 2
-            H0 = np.zeros(1 << r, dtype=np.float64)
-            for x in range(1 << r):
-                xv = np.array([(x >> b) & 1 for b in range(r)], dtype=np.int8)
-                H0[x] = float(np.sum((Minv @ xv) % 2))
-            err = exact_bayes_err_from_H0(H0, r, 0, beta)
-            lb = 1.0 / (1.0 + math.exp(2.0 * beta))
-            assert err + 1e-15 >= lb
-            assert abs(lb - (q * q) / (q * q + (1.0 - q) ** 2)) < 1e-15
+            for tree in (False, True):
+                inverse = np.eye(r, dtype=int)
+                for j in range(1, r):
+                    parent = (j - 1) // 2 if tree else j - 1
+                    inverse[j, parent] = 1
+                assert inverse[:, 0].sum() == (3 if tree else 2)
+                test_linear(inverse, beta)
 
-        # Random invertible CNOT networks M in GL_6(F_2)
-        r = 6
-        for trial in range(10):
-            M = np.eye(r, dtype=np.int8)
+        for _ in range(10):
+            M = np.eye(6, dtype=int)
             for _ in range(30):
-                a, b = rng.sample(range(r), 2)
+                a, b = rng.sample(range(6), 2)
                 M[b] ^= M[a]
-            Minv = gf2_inv(M)
-            c0 = int(np.sum(Minv[:, 0]))
-            H0 = np.zeros(1 << r, dtype=np.float64)
-            for x in range(1 << r):
-                xv = np.array([(x >> b) & 1 for b in range(r)], dtype=np.int8)
-                H0[x] = float(np.sum((Minv @ xv) % 2))
-            err = exact_bayes_err_from_H0(H0, r, 0, beta)
-            lb = 1.0 / (1.0 + math.exp(beta * c0))
-            assert err + 1e-15 >= lb
+            inverse = gf2_inv(M)
+            assert np.array_equal(M @ inverse % 2, np.eye(6))
+            test_linear(inverse, beta)
 
-        # Nonlinear classical 3-local Toffoli Hamiltonian with ||h_a|| <= 1, degree Delta_0
-        n_nl = 7
+        # Nonlinear diagonal three-spin interactions with bounded coefficients.
         terms = [(0, 1, 2), (0, 3, 4), (1, 3, 5), (2, 4, 6), (0, 5, 6), (1, 4, 5)]
-        coeffs = [rng.uniform(-1.0, 1.0) for _ in terms]
-        deg = [sum(1 for t in terms if v in t) for v in range(n_nl)]
-        H0 = np.zeros(1 << n_nl, dtype=np.float64)
-        for x in range(1 << n_nl):
-            val = 0.0
-            for (a, b, c), coef in zip(terms, coeffs):
-                sa = 1 - 2 * ((x >> a) & 1)
-                sb = 1 - 2 * ((x >> b) & 1)
-                sc = 1 - 2 * ((x >> c) & 1)
-                val += coef * sa * sb * sc
-            H0[x] = val
-        for v in range(n_nl):
-            err = exact_bayes_err_from_H0(H0, n_nl, v, beta)
-            lb = 1.0 / (1.0 + math.exp(2.0 * beta * deg[v]))
-            assert err + 1e-15 >= lb
+        masks = [sum(1 << i for i in term) for term in terms]
+        coeffs = [rng.uniform(-1, 1) for _ in terms]
+        energies = np.array(
+            [
+                sum(a * (-1) ** parity(mask & x) for a, mask in zip(coeffs, masks, strict=True))
+                for x in range(1 << 7)
+            ]
+        )
+        for i in range(7):
+            degree = sum(i in term for term in terms)
+            bayes_error(energies, i, beta, 2 * degree)
+    print("[PASS] N1 physical-bit bounds for paths, trees, linear maps and three-spin terms")
 
-    # Verify exact independent-set Bernoulli(p) decomposition on a 6-qubit Ising graph
+
+def test_iqp_noise():
+    """Check the coupling before and after an IQP unitary, retaining the flags."""
     edges = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0), (0, 3)]
-    ind_set = [0, 2, 4]  # pairwise non-adjacent!
+    # Coordinates in order of increasing bit significance: independent set,
+    # one other data bit, two flags.
+    independent = (0, 2, 4)
+    order = (*independent, 1, 3, 5)
+    assert all(i not in independent or j not in independent for i, j in edges)
     beta = 1.5
-    deg_max = 3
-    p_noise = 1.0 / (1.0 + math.exp(2.0 * beta * deg_max))
-    H0 = np.zeros(1 << 6, dtype=np.float64)
-    for x in range(1 << 6):
-        H0[x] = sum((1 - 2 * ((x >> u) & 1)) * (1 - 2 * ((x >> v) & 1)) for u, v in edges)
-    w = np.exp(-beta * (H0 - np.min(H0)))
-    mu = w / np.sum(w)
-    # Condition on every assignment to {1, 3, 5}; verify exact product + T_p^{-1} >= 0
-    Tp_inv = np.array([[1 - p_noise, -p_noise], [-p_noise, 1 - p_noise]]) / (1 - 2 * p_noise)
-    for rest in range(8):
-        x_base = (((rest >> 0) & 1) << 1) | (((rest >> 1) & 1) << 3) | (((rest >> 2) & 1) << 5)
-        cond = np.zeros(8, dtype=np.float64)
-        for s in range(8):
-            xi = x_base | (((s >> 0) & 1) << 0) | (((s >> 1) & 1) << 2) | (((s >> 2) & 1) << 4)
-            cond[s] = mu[xi]
-        cond /= np.sum(cond)
-        # Apply (Tp_inv)^{otimes 3}
-        deconv = cond.reshape(2, 2, 2)
-        for ax in range(3):
-            deconv = np.tensordot(Tp_inv, deconv, axes=([1], [ax]))
-            deconv = np.moveaxis(deconv, 0, ax)
-        assert np.all(deconv >= -1e-14), f"Negative deconv: {np.min(deconv)}"
-        # Verify product structure
-        m0 = np.sum(cond.reshape(2, 2, 2), axis=(1, 2))
-        m1 = np.sum(cond.reshape(2, 2, 2), axis=(0, 2))
-        m2 = np.sum(cond.reshape(2, 2, 2), axis=(0, 1))
-        prod = np.einsum("i,j,k->ijk", m0, m1, m2)
-        assert np.max(np.abs(cond.reshape(2, 2, 2) - prod)) < 1e-14
-    print(f"[PASS] N1 independent-set exact Bern(p)^|I| deconvolution (p={p_noise:.4e}) & nonlinear 3-local bounds")
+    delta = max(sum(i in edge for edge in edges) for i in order)
+    p = 1 / (1 + math.exp(2 * beta * delta))
+    energies = []
+    for word in range(64):
+        spins = {site: 1 - 2 * (word >> j & 1) for j, site in enumerate(order)}
+        energies.append(sum(spins[i] * spins[j] for i, j in edges))
+    mu = np.exp(-beta * np.array(energies)).reshape(8, 8)
+    mu /= mu.sum()
+    # Rows fix all variables outside the independent set.
+    masses = mu.sum(axis=1, keepdims=True)
+    cond = mu / masses
+    bits = np.array([[x >> j & 1 for j in range(3)] for x in range(8)])
+    params = cond @ bits
+
+    def product_probs(prob):
+        p1 = prob[:, None, :]
+        return np.prod(np.where(bits[None, :, :], p1, 1 - p1), axis=2)
+
+    assert np.max(abs(cond - product_probs(params))) < 1e-13
+    base_params = (params - p) / (1 - 2 * p)
+    assert base_params.min() >= -1e-13 and base_params.max() <= 1 + 1e-13
+    latent = masses * product_probs(base_params.clip(0, 1))
+    flip = np.array([[1 - p, p], [p, 1 - p]])
+    noise = np.kron(np.kron(flip, flip), flip)
+    assert np.max(abs(mu - latent @ noise.T)) < 1e-13
+    assert np.linalg.solve(noise, cond.T).min() >= -1e-13
+
+    # The IQP circuit acts on all four data sites. Check the full joint law
+    # with the four values of the flags stored as separate rows.
+    had = np.array([[(-1) ** parity(x & z) for x in range(16)] for z in range(16)]) / 4
+    phases = [
+        np.exp(1j * math.pi * ((x & 1) / 4 + ((x & 6) == 6) / 2 + ((x & 11) == 11)))
+        for x in range(16)
+    ]
+    U = (had * phases) @ had
+    assert np.max(abs(U @ U.conj().T - np.eye(16))) < 1e-13
+    channel = abs(U) ** 2
+    actual = mu.reshape(4, 16) @ channel.T
+    unflipped = latent.reshape(4, 16) @ channel.T
+    reconstructed = unflipped @ np.kron(np.eye(2), noise).T
+    assert abs(unflipped.sum() - 1) < 1e-13 and unflipped.min() >= 0
+    assert np.max(abs(actual - reconstructed)) < 1e-13
+    print("[PASS] N1 independent noise coupling on the joint IQP output and flags")
 
 
 # ---------------------------------------------------------------------------
-# 2. Theorem N2: Degree-distance no-go for linear-code-supported IQP circuits
+# 2. Theorem N2: IQP outputs with exact linear-code support
 # ---------------------------------------------------------------------------
+
 
 def gf2_nullspace(A: np.ndarray) -> list[np.ndarray]:
     m, n = A.shape
@@ -201,482 +331,347 @@ def gf2_nullspace(A: np.ndarray) -> list[np.ndarray]:
     return basis
 
 
-def span_gf2(gens: np.ndarray) -> list[np.ndarray]:
-    k, n = gens.shape
-    out = []
-    for mask in range(1 << k):
-        v = np.zeros(n, dtype=np.int8)
-        for b in range(k):
-            if (mask >> b) & 1:
-                v ^= gens[b]
-        out.append(v)
-    return out
+def row_mask(row):
+    return sum(int(value) << j for j, value in enumerate(row))
 
 
 def test_theorem_N2():
-    # (a) Classical [8, 4, 4] extended Hamming code: any deg<=2 IQP with |N(i)| <= 3 must be linear (product state)!
-    H_ext_ham = np.array([
-        [1, 1, 1, 1, 1, 1, 1, 1],
-        [0, 0, 0, 0, 1, 1, 1, 1],
-        [0, 0, 1, 1, 0, 0, 1, 1],
-        [0, 1, 0, 1, 0, 1, 0, 1],
-    ], dtype=np.int8)
-    # Test: find ALL C_X^perp-invariant F_2 polynomials of deg<=2 on 8 qubits
-    # Note: d(C_X) = 4, and for k_D = 2, check Corollary 2a on any subset of deg<=2 terms with |N(i)| <= 3!
-    # Also check exact identity supp(P_U) subset C_X <=> phi(x+s) == phi(x) mod 2pi on random examples:
+    # Corollary 2a. Enumerate all invariant quadratic sign polynomials
+    # without constant term, solving the linear period constraints over F_2.
     n = 6
-    # Use a [6, 3, 3] classical code C_X with parity-check matrix H_X (3x6)
-    H_633 = np.array([
-        [1, 0, 0, 1, 1, 0],
-        [0, 1, 0, 1, 0, 1],
-        [0, 0, 1, 0, 1, 1],
-    ], dtype=np.int8)
-    # Enumerate ALL deg<=2 F_2 polynomials invariant under C_X^perp = rowspan(H_633)
-    mons2 = [c for d in (1, 2) for c in itertools.combinations(range(n), d)]
-    rows = []
-    for s in H_633:
-        for xi in range(1 << n):
-            x = np.array([(xi >> b) & 1 for b in range(n)], dtype=np.int8)
-            xs = x ^ s
-            row = []
-            for mon in mons2:
-                v1 = v2 = 1
-                for idx in mon:
-                    v1 &= x[idx]; v2 &= xs[idx]
-                row.append(v1 ^ v2)
-            if any(row):
-                rows.append(row)
-    basis = gf2_nullspace(np.array(rows, dtype=np.int8))
-    # Verify: EVERY non-linear invariant has max_i |N(i)| >= d(C_X) = 3!
-    # (Even stronger: test 30 random linear combinations!)
-    rng = random.Random(7)
-    checked = 0
-    for trial in range(40):
-        vec = np.zeros(len(mons2), dtype=np.int8)
-        for bv in basis:
-            if rng.randrange(2):
-                vec ^= bv
-        terms = [mons2[j] for j in range(len(mons2)) if vec[j]]
-        quad = [t for t in terms if len(t) == 2]
-        if not quad:
-            continue
-        checked += 1
-        max_nb = max(
-            len(set().union(*[set(t) - {q} for t in quad if q in t])) if any(q in t for t in quad) else 0
-            for q in range(n)
-        )
-        assert max_nb >= 3, f"Counterexample to Cor 2a! max_nb={max_nb}, quad={quad}"
-    # Also verify exact Fourier equivalence supp(P_U) subset C_X on a nonzero invariant!
-    v_test = basis[-1]
-    phi = np.zeros(1 << n, dtype=np.float64)
-    for j, mon in enumerate(mons2):
-        if v_test[j]:
-            for xi in range(1 << n):
-                val = 1
-                for idx in mon:
-                    val &= (xi >> idx) & 1
-                phi[xi] += math.pi * val
-    amp = np.exp(1j * phi) / math.sqrt(1 << n)
-    # Fast Walsh-Hadamard transform = H^{otimes n} amp
-    for b in range(n):
-        step = 1 << b
-        for i in range(0, 1 << n, 2 * step):
-            u = amp[i:i + step].copy()
-            v = amp[i + step:i + 2 * step].copy()
-            amp[i:i + step] = (u + v) / math.sqrt(2.0)
-            amp[i + step:i + 2 * step] = (u - v) / math.sqrt(2.0)
-    probs = np.abs(amp) ** 2
-    for z in range(1 << n):
-        zv = np.array([(z >> b) & 1 for b in range(n)], dtype=np.int8)
-        if np.any((H_633 @ zv) % 2):
-            assert probs[z] < 1e-24
-    print(f"[PASS] N2 Cor 2a on [6,3,3] classical code: dim={len(basis)}, {checked} nonlinear invariants all have max|N(i)|>=3, supp(P_U) subset C_X exact")
+    checks = [0b011001, 0b101010, 0b110100]
+    cx = binary_kernel(checks, n)
+    assert len(cx) == 8 and min(x.bit_count() for x in cx if x) == 3
+    monomials = [
+        sum(1 << i for i in t) for d in (1, 2) for t in itertools.combinations(range(n), d)
+    ]
+    # For each x, bit j gives the value of monomial j on x.
+    truth = [row_mask((x & m) == m for m in monomials) for x in range(1 << n)]
+    constraints = [
+        [((a ^ truth[x ^ s]) >> j) & 1 for j in range(len(monomials))]
+        for s in checks
+        for x, a in enumerate(truth)
+    ]
+    basis = gf2_nullspace(np.array(constraints, dtype=np.int8))
+    invariants = binary_span([row_mask(r) for r in basis])
+    nonlinear = 0
+    for v in invariants:
+        signs = [(-1) ** parity(a & v) for a in truth]
+        assert all(signs[x] == signs[x ^ s] for x in range(1 << n) for s in checks)
+        assert {z for z, amp in enumerate(walsh(signs)) if amp} <= cx
+        edges = [m for j, m in enumerate(monomials) if m.bit_count() == 2 and v >> j & 1]
+        if edges:
+            nonlinear += 1
+            assert max(sum(e >> i & 1 for e in edges) for i in range(n)) >= 3
+    assert len(invariants) == 64 and nonlinear == 56
+    print(
+        f"[PASS] N2a [6,3,3]: {len(invariants)} invariant sign polynomials,"
+        f" {nonlinear} nonlinear, all nonlinear examples have max neighborhood >= 3"
+    )
 
-    # (a2) Sharpness of +1 in Cor 2a for general real theta_S:
-    # N=2, C_X={00,11} (d=2), phi=(pi/2)(x0+x1) + pi*x0*x1 has |N(0)|=1, d(C_X)=|N(0)|+1=2,
-    # IS invariant under C_X^perp={00,11}, and produces an entangled Bell state!
-    phi_sharp = np.array([0.0, math.pi / 2.0, math.pi / 2.0, 2.0 * math.pi])
-    amp_sh = np.exp(1j * phi_sharp) / 2.0
-    for b in range(2):
-        step = 1 << b
-        for i in range(0, 4, 2 * step):
-            u, v = amp_sh[i:i + step].copy(), amp_sh[i + step:i + 2 * step].copy()
-            amp_sh[i:i + step] = (u + v) / math.sqrt(2.0)
-            amp_sh[i + step:i + 2 * step] = (u - v) / math.sqrt(2.0)
-    p_sh = np.abs(amp_sh) ** 2
-    assert p_sh[1] < 1e-24 and p_sh[2] < 1e-24 and abs(p_sh[0] - 0.5) < 1e-12 and abs(p_sh[3] - 0.5) < 1e-12
-    # And check on [6,3,3] (d=3) with general real theta_S (e.g. from {0, pi/2, pi, 3pi/2}) and |N(i)|<=1 (d > |N(i)|+1 = 2):
-    # Every disjoint-pair invariant over Z_4 must have zero quadratic coefficients!
-    rng_sh = random.Random(123)
-    for pair in [(0, 1), (2, 3), (4, 5)]:
-        for _ in range(10):
-            # Test non-zero quadratic theta_q in {pi/2, pi, 3pi/2} and arbitrary linear theta_l in {0, pi/2, pi, 3pi/2}
-            a0 = rng_sh.randrange(4) * (math.pi / 2.0)
-            a1 = rng_sh.randrange(4) * (math.pi / 2.0)
-            bq = rng_sh.randrange(1, 4) * (math.pi / 2.0)
-            inv_ok = True
-            for s in H_633:
-                for xi in range(1 << 6):
-                    x0, x1 = (xi >> pair[0]) & 1, (xi >> pair[1]) & 1
-                    y0, y1 = x0 ^ int(s[pair[0]]), x1 ^ int(s[pair[1]])
-                    dphi = (a0 * y0 + a1 * y1 + bq * y0 * y1) - (a0 * x0 + a1 * x1 + bq * x0 * x1)
-                    if abs(math.cos(dphi) - 1.0) > 1e-9 or abs(math.sin(dphi)) > 1e-9:
-                        inv_ok = False
-                        break
-                if not inv_ok:
-                    break
-            assert not inv_ok
-    print("[PASS] N2 Cor 2a real-theta sharpness: N=2 Bell state at d=|N(i)|+1=2; [6,3,3] kills disjoint-pair real-theta invariants (d=3 > 2)")
+    # Real-phase boundary example. The unnormalized coefficients are divided
+    # by 4 to obtain the amplitudes. The two off-code amplitudes vanish.
+    assert walsh([1, 1j, 1j, 1]) == [2 + 2j, 0, 0, 2 - 2j]
+    # On the [6,3,3] code test each single-pair phase in a pi/2 grid.
+    for i, j in itertools.combinations(range(n), 2):
+        for a, b, c in itertools.product(range(4), range(4), (1, 2, 3)):
+            phase = []
+            for x in range(1 << n):
+                u, v = (x >> i) & 1, (x >> j) & 1
+                phase.append((a * u + b * v + c * u * v) % 4)
+            assert any(phase[x ^ s] != phase[x] for s in checks for x in range(1 << n))
+    print("[PASS] N2a Bell boundary and single-pair pi/2 grid")
 
-    # (b) Verify Cor 2b + 2c on [[7,1,3]] Steane AND [[8,4,4]]-derived CSS?
-    # Use [[9,1,3]] Shor code? Wait: Shor has d_X = 3, d_Z = 3, with Z-stabilizers of weight 2!
-    # Check Shor [[9,1,3]] (X-stabs: X1..X6, X4..X9 [wt 6]; Z-stabs: Z1Z2, Z2Z3, Z4Z5, Z5Z6, Z7Z8, Z8Z9 [wt 2]!):
-    # Here d_X = min_{C_X \ C_Z^perp} wt = 3, and Z-stabs have weight 2 < 3!
-    # Build H_X (2 x 9) and H_Z (6 x 9) for Shor [[9,1,3]]
-    HX_shor = np.array([
-        [1, 1, 1, 1, 1, 1, 0, 0, 0],
-        [0, 0, 0, 1, 1, 1, 1, 1, 1],
-    ], dtype=np.int8)
-    HZ_shor = np.array([
-        [1, 1, 0, 0, 0, 0, 0, 0, 0],
-        [0, 1, 1, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 1, 1, 0, 0, 0, 0],
-        [0, 0, 0, 0, 1, 1, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 1, 1, 0],
-        [0, 0, 0, 0, 0, 0, 0, 1, 1],
-    ], dtype=np.int8)
-    assert np.all((HX_shor @ HZ_shor.T) % 2 == 0)
-    # Test Corollary 2c: phi(x) = pi * (s_1(x) s_3(x)) = pi * (x0+x1)(x3+x4) has |N(i)| = 2 < d_X = 3!
-    # Check: (1) invariant under C_X^perp, (2) c_s = c_0 = 0 (independent of s!), (3) P_U supported on im(HZ^T) = C_Z^perp!
-    phi_shor = np.zeros(1 << 9, dtype=np.float64)
-    for xi in range(1 << 9):
-        s1 = ((xi >> 0) ^ (xi >> 1)) & 1
-        s3 = ((xi >> 3) ^ (xi >> 4)) & 1
-        phi_shor[xi] = math.pi * (s1 & s3)
-    # Check invariance under HX_shor
-    for row in HX_shor:
-        rm = sum(int(row[j]) << j for j in range(9))
-        for xi in range(1 << 9):
-            assert abs(math.cos(phi_shor[xi] - phi_shor[xi ^ rm]) - 1.0) < 1e-12
-    # Check WHT -> P_U supported on C_Z^perp = ker(C_Z)
-    amp_s = np.exp(1j * phi_shor) / math.sqrt(1 << 9)
-    for b in range(9):
-        step = 1 << b
-        for i in range(0, 1 << 9, 2 * step):
-            u = amp_s[i:i + step].copy()
-            v = amp_s[i + step:i + 2 * step].copy()
-            amp_s[i:i + step] = (u + v) / math.sqrt(2.0)
-            amp_s[i + step:i + 2 * step] = (u - v) / math.sqrt(2.0)
-    ps = np.abs(amp_s) ** 2
-    # Shor [[9,1,3]] logical X (generator of C_Z / C_X^perp) is X_0 X_1 X_2 (even overlap with all 6 Z-stabs!)
-    lx_shor = np.array([1, 1, 1, 0, 0, 0, 0, 0, 0], dtype=np.int8)
-    assert np.all((HZ_shor @ lx_shor) % 2 == 0)
-    CZ_shor = span_gf2(np.vstack([HX_shor, lx_shor[None, :]]))
-    supp = [z for z in range(1 << 9) if ps[z] > 1e-12]
-    for z in supp:
-        zv = np.array([(z >> b) & 1 for b in range(9)], dtype=np.int8)
-        for u in CZ_shor:
-            assert int(np.dot(zv, u)) % 2 == 0, "Not in C_Z^perp!"
-    # Also verify Corollary 2c: support lies in im(HZ_shor^T), and c_s = c_0 = 0 is constant in s!
-    # Check directly that for every pair of X-coset representatives, phase is independent of l_X!
-    assert (1 << 9) == 512
-    # Check exact weight-2 generator distance of C_Z^perp:
-    min_czp = min(int(np.sum(v)) for v in span_gf2(HZ_shor) if np.any(v))
-    assert min_czp == 2
-    # Explicitly verify Cor 2c matrix factorization Q = H_Z^T M H_Z mod 2 and pointwise LR bound!
-    Q_shor = np.zeros((9, 9), dtype=np.int8)
-    for i in (0, 1):
-        for j in (3, 4):
-            Q_shor[i, j] = Q_shor[j, i] = 1
-    # Right inverse G of HZ_shor (9 x 6)
-    G_shor = np.zeros((9, 6), dtype=np.int8)
-    G_shor[0, 0] = 1; G_shor[2, 1] = 1; G_shor[3, 2] = 1
-    G_shor[5, 3] = 1; G_shor[6, 4] = 1; G_shor[8, 5] = 1
-    assert np.array_equal((HZ_shor @ G_shor) % 2, np.eye(6, dtype=np.int8))
-    M_shor = (G_shor.T @ Q_shor @ G_shor) % 2
-    assert np.array_equal((HZ_shor.T @ M_shor @ HZ_shor) % 2, Q_shor)
-    # Check pointwise likelihood ratio under Bern(q) noise on z = H_Z^T y (row wt w = 2)
-    q_err = 0.1
-    for f in range(6):
-        hf = HZ_shor[f]
-        assert int(np.sum(hf)) == 2
-        y0 = np.zeros(9, dtype=np.int8)
-        y1 = hf.copy()
-        min_lr = float("inf")
-        for tz in range(1 << 9):
-            tzv = np.array([(tz >> b) & 1 for b in range(9)], dtype=np.int8)
-            d0 = int(np.sum(tzv ^ y0)); d1 = int(np.sum(tzv ^ y1))
-            p0 = (q_err ** d0) * ((1 - q_err) ** (9 - d0))
-            p1 = (q_err ** d1) * ((1 - q_err) ** (9 - d1))
-            min_lr = min(min_lr, p1 / p0)
-        assert min_lr + 1e-15 >= (q_err / (1.0 - q_err)) ** 2
-    print(f"[PASS] N2 Cor 2b+2c on Shor [[9,1,3]]: |N(i)|=2 < d_X=3, Q=H_Z^T M H_Z exact, |supp(P_U)|={len(supp)} in C_Z^perp (d(C_Z^perp)={min_czp}), LR>=(q/(1-q))^2")
+    # Corollaries 2b and 2c. Shor code, with logical X represented by
+    # three Xs in the first block and logical Z by one Z in each block.
+    hx = [0b000111111, 0b111111000]
+    hz = [p << j for j in (0, 3, 6) for p in (0b011, 0b110)]
+    cx = binary_kernel(hx, 9)
+    cz = binary_kernel(hz, 9)
+    cz_perp = binary_span(hz)
+    assert cz_perp <= cx and binary_span(hx) <= cz
+    assert min(x.bit_count() for x in cx - cz_perp) == 3
+    assert min(z.bit_count() for z in cz_perp if z) == 2
 
-    # Verify Corollary 2b on a non-trivial degree-2 invariant on Steane [[7,1,3]] (also checks affine-linearity on C_Z!)
-    H_st = np.array([
-        [1, 0, 1, 0, 1, 0, 1],
-        [0, 1, 1, 0, 0, 1, 1],
-        [0, 0, 0, 1, 1, 1, 1],
-    ], dtype=np.int8)
-    # Test phi = pi * x_0*(x_1+x_2+x_3+x_4) + pi*(x_1+x_2)*(x_3+x_4) + pi*x_0 (deg 2 invariant!)
-    CZ_st = span_gf2(np.vstack([H_st, np.ones((1, 7), dtype=np.int8)]))
-    for xi in range(1 << 7):
-        def f_st(m):
-            x = [(m >> b) & 1 for b in range(7)]
-            return (x[0] * (x[1] ^ x[2] ^ x[3] ^ x[4]) ^ ((x[1] ^ x[2]) & (x[3] ^ x[4])) ^ x[0]) & 1
-        # Check second derivative on C_Z is 0 mod 2 for random pairs (u, v) in C_Z
-        for u_v in CZ_st[:8]:
-            um = sum(int(u_v[j]) << j for j in range(7))
-            for v_v in CZ_st[:8]:
-                vm = sum(int(v_v[j]) << j for j in range(7))
-                assert (f_st(xi ^ um ^ vm) ^ f_st(xi ^ um) ^ f_st(xi ^ vm) ^ f_st(xi)) == 0
-    print("[PASS] N2 Cor 2b affine-linearity on all cosets x_0 + C_Z verified on Steane [[7,1,3]]")
+    hz_matrix = np.array([[h >> j & 1 for j in range(9)] for h in hz])
+    right_inv = np.eye(9, dtype=int)[:, [0, 2, 3, 5, 6, 8]]
+    assert np.array_equal(hz_matrix @ right_inv % 2, np.eye(6))
+    # First use a product of two syndrome bits. Then use a triangle with
+    # a linear correction and a logical shift to test a nonzero character.
+    logical_z = 0b001001001
+    assert logical_z in cx - cz_perp
+    examples = [
+        ([(0, 3), (0, 4), (1, 3), (1, 4)], 0, 0),
+        ([(0, 1), (0, 2), (1, 2)], 1 ^ logical_z, logical_z),
+    ]
+    for pairs, linear, character in examples:
+        Q = np.zeros((9, 9), dtype=int)
+        for i, j in pairs:
+            Q[i, j] = Q[j, i] = 1
+        assert Q.sum(axis=1).max() == 2
+        M = right_inv.T @ Q @ right_inv % 2
+        assert np.array_equal(M, M.T)
+        assert np.array_equal(hz_matrix.T @ M @ hz_matrix % 2, Q)
+        signs = []
+        for x in range(1 << 9):
+            exp = parity(x & linear) + sum((x >> i & 1) * (x >> j & 1) for i, j in pairs)
+            signs.append((-1) ** exp)
+        for x, sign in enumerate(signs):
+            assert all(signs[x ^ h] == sign for h in hx)
+            assert all(signs[x ^ u] == sign * (-1) ** parity(character & u) for u in cz)
+        support = {z for z, v in enumerate(walsh(signs)) if v}
+        assert len(support) == 4 and support <= cx
+        assert {z ^ character for z in support} <= cz_perp
+
+    # Translation invariance allows the first codeword of each pair to be
+    # zero. At q=1/10 each BSC likelihood has common denominator 10^9.
+    probs = [9 ** (9 - v.bit_count()) for v in range(1 << 9)]
+    for h in hz:
+        assert h.bit_count() == 2
+        pair = [(p0, probs[v ^ h]) for v, p0 in enumerate(probs)]
+        assert all(p0 <= 81 * p1 and p1 <= 81 * p0 for p0, p1 in pair)
+        risk = Fraction(sum(min(p0, p1) for p0, p1 in pair), 2 * sum(probs))
+        assert risk >= Fraction(1, 1 + 81)
+    print(
+        "[PASS] N2b/c Shor: two characters, factorization, exact support and pairwise likelihoods"
+    )
+
+    # The Steane example falls outside d_Z^log > max |N(i)|. Explicitly
+    # check its coset restrictions on *all* words in C_Z, including the
+    # nontrivial logical coset of C_X^perp.
+    checks = [0b1010101, 0b1100110, 0b1111000]
+    cz = binary_kernel(checks, 7)
+    assert len(cz) == 16
+    assert min(x.bit_count() for x in cz - binary_span(checks)) == 3
+    a, b = 0b0000111, 0b0011001
+    assert a in cz and b in cz
+    f = [parity(x & a) & parity(x & b) for x in range(1 << 7)]
+    assert all(f[x] == f[x ^ s] for x in range(1 << 7) for s in checks)
+    for x in range(1 << 7):
+        for u, v in itertools.product(cz, repeat=2):
+            assert (f[x] ^ f[x ^ u] ^ f[x ^ v] ^ f[x ^ u ^ v]) == 0
+    ones = (1 << 7) - 1
+    assert ones in cz and (f[0] ^ f[ones]) != (f[2] ^ f[2 ^ ones])
+    print("[PASS] Steane control outside the distance hypothesis: coset-dependent characters")
 
 
 # ---------------------------------------------------------------------------
-# 3. Theorem 3: Exact CCZ-noise absorption on [[15,1,3]] quantum RM code
-#               + Knill-Laflamme |+_L> vs |-_L> indistinguishability
+# 3. Transversal CCZ on three [[15,1,3]] quantum Reed-Muller blocks
 # ---------------------------------------------------------------------------
+
 
 def test_theorem_3():
-    # [[15, 1, 3]] quantum Reed-Muller code:
-    # C_X^perp = simplex [15, 4, 8], C_Z = span(C_X^perp, 1^15) [15, 5, 7], C_X = ker(G_X) [15, 11, 3]
-    pts = np.array([[(i >> b) & 1 for b in range(4)] for i in range(1, 16)], dtype=np.int8)
-    GX = pts.T  # 4 x 15
-    ones = np.ones((1, 15), dtype=np.int8)
-    GZ = np.vstack([GX, ones])  # 5 x 15
-    assert np.all((GX @ GZ.T) % 2 == 0)
+    # X checks are rows of the matrix with columns 1,...,15 in binary.
+    gx = [sum(((j + 1) >> b & 1) << j for j in range(15)) for b in range(4)]
+    ones = (1 << 15) - 1
+    cx_perp = binary_span(gx)
+    cx = binary_kernel(gx, 15)
+    cz = binary_span([*gx, ones])
+    cz_perp = binary_kernel([*gx, ones], 15)
+    assert cx_perp <= cz and cz_perp <= cx
+    assert len(cx) == 2048 and len(cz) == 32
+    assert min(b.bit_count() for b in cx if b) == 3
+    z_logicals = cx - cz_perp
+    assert min(b.bit_count() for b in z_logicals) == 3  # d_Z^log
+    assert min(c.bit_count() for c in cz - cx_perp) == 7  # d_X^log
 
-    # Verify d_Z^{log} = min_{C_X \ C_Z^perp} wt = 3, d_X^{log} = min_{C_Z \ C_X^perp} wt = 7
-    cz_list = []
-    for mask in range(32):
-        v = np.zeros(15, dtype=np.int8)
-        for b in range(5):
-            if (mask >> b) & 1:
-                v ^= GZ[b]
-        cz_list.append((v, (mask >> 4) & 1))
-    min_xlog = min(int(np.sum(v)) for v, l in cz_list if l == 1)
-    assert min_xlog == 7
-    # Build syndrome lookup for C_X (unique weight-1 errors)
-    syn_map = {tuple(GX[:, j]): j for j in range(15)}
-    assert len(syn_map) == 15
+    # Transversality and ideal X support. The logical labels are parity.
+    for c2, c3 in itertools.product(cz, repeat=2):
+        assert (c2 & c3) in cx
+        for c1 in cz:
+            assert parity(c1 & c2 & c3) == (parity(c1) & parity(c2) & parity(c3))
 
-    # Exact verification of transversal CCZ on 3 copies
-    cz_arr = np.array([v for v, _ in cz_list], dtype=np.int8)  # 32 x 15
-    cz_log = np.array([l for _, l in cz_list], dtype=np.int8)  # 32
-    # Check exact logical CCZ phase sum(c1 & c2 & c3) == l1*l2*l3 mod 2
-    for i1 in range(32):
-        for i2 in range(32):
-            c12 = cz_arr[i1] & cz_arr[i2]
-            par = (cz_arr @ c12) & 1
-            assert np.all(par == (cz_log[i1] & cz_log[i2] & cz_log))
+    def decode(b):
+        syndrome = sum(parity(b & row) << j for j, row in enumerate(gx))
+        if syndrome:
+            b ^= 1 << (syndrome - 1)
+        return parity(b)
 
-    # Build basis of C_Z^perp (10 x 15) and C_X (11 x 15)
-    # Note: for |Psi> = U_CCZ |+_L^3>, the exact X-basis amplitude <b1,b2,b3|Psi> is:
-    # (1/32^{3/2}) sum_{c1,c2,c3 in C_Z} (-1)^{c1.(c2*c3) + b1.c1 + b2.c2 + b3.c3}
-    # Summing over c1 in C_Z gives 32 * 1[b1 + c2*c3 in C_Z^perp]!
-    # So to compute the EXACT logical distribution P(m1, m2, m3) (AND the exact distribution under
-    # X^{x1} X^{x2} X^{x3} Z^{z1} Z^{z2} Z^{z3} before U_CCZ!!), we can evaluate EXACTLY over all
-    # (c2, c3) in C_Z^2 (only 32*32=1024 pairs!) and all u1 in C_Z^perp (2^10=1024, or notice for
-    # ANY decoded bit m1, Dec(b1) only depends on b1 mod C_Z^perp = (c2*c3) . 1^15? No, if b1 is in C_X
-    # then Dec(b1) = b1 . 1^15 mod 2!).
-    # Wait: test EXACTLY on ALL 4^3 = 64 states for a SINGLE pair (c2, c3), i.e., check the EXACT
-    # operator identity E_{x,z}^dag Pi_{Dec=m} E_{x,z} |Psi> == Pi_{Dec=m} |Psi>!
-    # To check it directly on |Psi> without approximations:
-    # 1. Compute EXACT ideal logical output distribution P_ideal(m1, m2, m3) of U_CCZ |+_L^3>:
-    #    P_ideal(m1, m2, m3) = (1/8) * |sum_{a,b,c in {0,1}} (-1)^{abc + a m1 + b m2 + c m3}|^2 / 8
-    P_ideal = np.zeros((2, 2, 2), dtype=np.float64)
-    for m1 in (0, 1):
-        for m2 in (0, 1):
-            for m3 in (0, 1):
-                amp = sum((-1) ** ((a & b & c) ^ (a & m1) ^ (b & m2) ^ (c & m3))
-                          for a in (0, 1) for b in (0, 1) for c in (0, 1))
-                P_ideal[m1, m2, m3] = (amp / 8.0) ** 2
-    assert abs(np.sum(P_ideal) - 1.0) < 1e-15
+    # Fix how the decoder changes under each shift of weight <= 1, and
+    # under shifts confined to the first two coordinates of a block.
+    for b in cx:
+        assert decode(b) == parity(b)
+        for site in range(15):
+            assert decode(b ^ (1 << site)) == parity(b)
+        for shift in range(4):
+            assert decode(b ^ shift) == parity(b) ^ int(shift == 3)
 
-    # 2. Compute EXACT P_noisy(m1, m2, m3) for E = U_CCZ (X_{e} ⊗ I ⊗ I) U_CCZ^dag = X_e CZ_{e2, e3}
-    #    directly on the FULL [[15,1,3]]^3 code (using exact sampling-free algebraic expansion!):
-    #    Note: for |Psi> = sum_{b1,b2,b3 in C_X} psi(b1,b2,b3) |b1,b2,b3>_X:
-    #    CZ_{e2, e3} acts purely on coordinates (b2[e], b3[e]) in {0,1}^2, mixing |b2,b3>_X <-> |b2+u e_e, b3+v e_e>_X.
-    #    Verify BOTH:
-    #      (i) b1, b2, b3 in C_X for EVERY nonzero amplitude of |Psi>, AND
-    #      (ii) For EVERY (b1, b2, b3) in C_X^3 and EVERY e in [15], ALL 4 vectors (b2 + u e_e, b3 + v e_e)
-    #           decode under Dec to the EXACT same (m2, m3) as (b2, b3)!
-    #    (iii) Therefore CZ_{e2, e3}^dag Pi_{Dec=m} CZ_{e2, e3} |Psi> = Pi_{Dec=m} |Psi> EXACTLY!
-    # Verify (i) exhaustively over ALL 32^2 = 1024 pairs (c2, c3) in C_Z^2:
-    # For fixed (c2, c3), the sum over c1 in C_Z is nonzero iff b1 + c2*c3 is orthogonal to C_Z,
-    # hence b1 in c2*c3 + C_Z^perp subset C_X (iff c2*c3 in C_X = ker(GX)!).
-    for i2 in range(32):
-        for i3 in range(32):
-            c23 = cz_arr[i2] & cz_arr[i3]
-            assert np.all((GX @ c23) % 2 == 0), "c2*c3 not in C_X!"
-    # Also verify exact Dec(b + f) == Dec(b) for ALL b in C_X (2048 codewords!) and ALL wt(f) <= 1!
-    CX_basis = gf2_nullspace(GX)
-    CX_all = span_gf2(np.array(CX_basis, dtype=np.int8))
-    assert len(CX_all) == 2048
-    def dec_rm15(b: np.ndarray) -> int:
-        s = tuple((GX @ b) % 2)
-        if any(s):
-            bc = b.copy()
-            bc[syn_map[s]] ^= 1
-            return int(np.sum(bc)) & 1
-        return int(np.sum(b)) & 1
-    for b in CX_all:
-        m0 = dec_rm15(b)
-        assert m0 == (int(np.sum(b)) & 1)
-        for e in range(15):
-            bf = b.copy()
-            bf[e] ^= 1
-            assert dec_rm15(bf) == m0
-    # Verify weight-2 X-error breaks the guarantee (sharpness of t = (d_X - 1)/2 = 1!):
-    b0 = CX_all[0].copy()
-    m0 = dec_rm15(b0)
-    b0[0] ^= 1
-    b0[1] ^= 1
-    assert dec_rm15(b0) != m0, "Expected weight-2 error to break [[15,1,3]] decoder!"
+    def ccz(u):
+        return -1 if u == 7 else 1
 
-    # (3) Knill-Laflamme verification: |+_L> vs |-_L> indistinguishable by ALL Paulis of weight < d_X^{log} = 7!
-    # Check: <+_L| X^u Z^v |+_L> - <-_L| X^u Z^v |-_L> != 0  <=>  u in C_Z \ C_X^perp (wt(u) >= 7) AND v in C_X (Wait: actually Z^v maps |+_L> to |+_L> iff v in C_Z^perp, and to |-_L> iff v in C_X \ C_Z^perp!).
-    # Wait: compute <+_L| X^u Z^v |+_L> = 1[u in C_Z] * 1[v in C_X^perp], wait:
-    # X^u Z^v |c> = (-1)^{v.c} |c + u>. Sum over c in C_Z gives nonzero iff u in C_Z AND v in C_Z^perp!
-    # For |-_L> = sum_{c in C_Z} (-1)^{l.c} |c>, phase is (-1)^{l.u} * 1[u in C_Z] * 1[v in C_Z^perp]!
-    # So difference is nonzero iff u in C_Z \ C_X^perp (wt(u) >= 7)!
-    # Verify exact P_noisy(m1,m2,m3) == P_ideal(m1,m2,m3) (TV = 0.0) for E = X_(1,0) X_(2,0) Z_(3,0)
-    # Using exact Parseval reduction on (c2, c3) in C_Z^2 (each coordinate pattern (x1,x2,x3) in {0,1}^3):
-    # For E = U_CCZ (X_(1,0) X_(2,0) Z_(3,0)) U_CCZ^dag = X_(1,0) X_(2,0) * diag( (-1)^{c2[0]*c3[0] + c1[0]*c3[0] + c1[0]*c2[0] + c3[0]} )
-    # Note: c1[0] is on block 1, c2[0] on block 2, c3[0] on block 3 -> S_i = {0} (|S_i| = 1) for ALL 3 blocks!
-    # Expand b_i = b_i' + f_i e_0 (b_i' in C_X, f_i in {0,1}); summing over b_i' in C_X with Dec(b_i')=m_i and f_i in {0,1}
-    # yields exact Parseval sum over (x1, x2, x3) in {0,1}^3:
-    P_noisy = np.zeros((2, 2, 2), dtype=np.float64)
-    # Precompute count of c in C_Z with l(c)=a and c[0]=x:
-    cnt_ax = np.zeros((2, 2), dtype=np.float64)
-    for v, l in cz_list:
-        cnt_ax[l, int(v[0])] += 1.0
-    assert np.all(cnt_ax == 8.0)  # |C_Z|/4 = 8 for every (a, x)
-    # Sum over (x1,x2,x3) in {0,1}^3 WITHOUT factoring out err_ph; check also the raw Dec-flip formula for wt-2 X_(1,0)X_(1,1):
-    # Note: E_1 = X_(1,0) X_(2,0) Z_(3,0) has S_i = {0} (Dec(b_i' + f_i e_0) = Dec(b_i') for f_i in {0,1}).
-    # Exact Parseval over f_i in {0,1} equates (x_i == x_i'); then P_noisy(m) = (1/8) sum_{x1,x2,x3} | (1/8) sum_{a1,a2,a3} (-1)^{...} |^2.
-    # For E_2 = X_(1,0) X_(1,1), S_2 = S_3 = {0,1}, and Dec(b' + f_0 e_0 + f_1 e_1) = Dec(b') ^ (f_0 & f_1)!
-    # Check exact Dec(b + f_0 e_0 + f_1 e_1) == Dec(b) ^ (f_0 & f_1) for ALL b in C_X (2048 codewords)!
-    for b in CX_all:
-        m0 = dec_rm15(b)
-        for f0 in (0, 1):
-            for f1 in (0, 1):
-                bf = b.copy(); bf[0] ^= f0; bf[1] ^= f1
-                assert dec_rm15(bf) == (m0 ^ (f0 & f1))
-    # Compute exact P_noisy_2(m1, m2, m3) for E_2 = X_(1,0) X_(1,1) -> CZ_(2,0),(3,0) CZ_(2,1),(3,1):
-    # Expand CZ_(2,0),(3,0) CZ_(2,1),(3,1) in Z-basis: (-1)^{c2[0]c3[0] + c2[1]c3[1]} = (1/4) sum_{f2,f3 in F_2^2} c_{f2,f3} Z^{f2}_2 Z^{f3}_3!
-    # So exact coefficient on |b2' + f2, b3' + f3>_X is alpha(f2, f3) = (1/16) sum_{x2,x3 in F_2^2} (-1)^{x2.x3 + f2.x2 + f3.x3}.
-    # Summing |amp|^2 over b2', b3' in C_X (with Dec(b2') ^ (f2[0]&f2[1]) = m2, Dec(b3') ^ (f3[0]&f3[1]) = m3) gives:
-    # P_noisy_2(m1, m2, m3) = sum_{f2, f3 in F_2^2} |alpha(f2, f3)|^2 * P_ideal(m1, m2 ^ (f2[0]&f2[1]), m3 ^ (f3[0]&f3[1]))!
-    # Check |alpha(f2, f3)|^2 for f2, f3 in F_2^2 (since c_i[0], c_i[1] are uniform & indep of l(c_i)!):
-    cnt_axx = np.zeros((2, 2, 2), dtype=np.int64)
-    for v, l in cz_list:
-        cnt_axx[l, int(v[0]), int(v[1])] += 1
-    assert np.all(cnt_axx == 4)  # |C_Z|/8 = 4 for every (l, c[0], c[1])!
-    P_noisy_2 = np.zeros((2, 2, 2), dtype=np.float64)
-    for f20, f21, f30, f31 in itertools.product((0, 1), repeat=4):
-        alpha = 0.0
-        for x20, x21, x30, x31 in itertools.product((0, 1), repeat=4):
-            ph = (x20 & x30) ^ (x21 & x31) ^ (f20 & x20) ^ (f21 & x21) ^ (f30 & x30) ^ (f31 & x31)
-            alpha += (-1) ** ph
-        w = (alpha / 16.0) ** 2
-        d2 = f20 & f21
-        d3 = f30 & f31
-        for m1, m2, m3 in itertools.product((0, 1), repeat=3):
-            P_noisy_2[m1, m2 ^ d2, m3 ^ d3] += w * P_ideal[m1, m2, m3]
-    tv_2 = 0.5 * float(np.sum(np.abs(P_noisy_2 - P_ideal)))
-    assert abs(np.sum(P_noisy_2) - 1.0) < 1e-15 and tv_2 > 0.05
-    # Verify exact P_noisy(m1,m2,m3) for E_1 = X_(1,0) X_(2,0) Z_(3,0) via the same Pauli expansion (|S_i| = 1):
-    for m1 in (0, 1):
-        for m2 in (0, 1):
-            for m3 in (0, 1):
-                val = 0.0
-                for x1 in (0, 1):
-                    for x2 in (0, 1):
-                        for x3 in (0, 1):
-                            err_ph = (-1) ** ((x2 & x3) ^ (x1 & x3) ^ (x1 & x2) ^ x3)
-                            amp = 0.0
-                            for a1 in (0, 1):
-                                for a2 in (0, 1):
-                                    for a3 in (0, 1):
-                                        amp += err_ph * (-1) ** ((a1 & a2 & a3) ^ (m1 & a1) ^ (m2 & a2) ^ (m3 & a3))
-                            val += (amp / 8.0) ** 2
-                P_noisy[m1, m2, m3] = val / 8.0
-    tv_1 = 0.5 * float(np.sum(np.abs(P_noisy - P_ideal)))
-    assert tv_1 < 1e-15
-    # Verify exact Knill-Laflamme conditions on [[15,1,3]]:
-    # <+_L| X^u Z^v |+_L> - <-_L| X^u Z^v |-_L> = (1 - (-1)^{l_Z.u}) * 1[u in C_Z] * 1[v in C_Z^perp]
-    # <+_L| X^u Z^v |-_L> = 1[u in C_Z] * 1[v in l_Z + C_Z^perp]
-    # Check ALL wt(u,v) <= 2 have <+_L|X^u Z^v|-_L> == 0, and ALL wt(u,v) <= 6 with u in C_Z have <+_L|O|+_L> == <-_L|O|-_L>!
-    cz_set = {tuple(v) for v, _ in cz_list}
-    cxp_list = span_gf2(GX)
-    cxp_set = {tuple(v) for v in cxp_list}
-    # Verify: no vector in C_Z \ C_X^perp has weight <= 6
-    for v, l in cz_list:
-        if l == 1:
-            assert int(np.sum(v)) >= 7
-        else:
-            assert tuple(v) in cxp_set
-    # Verify: no vector in C_X \ C_Z^perp has weight <= 2 (so <+_L| X^u Z^v |-_L> = 0 for all wt <= 2!)
-    for b in CX_all:
-        if int(np.sum(b)) & 1:
-            assert int(np.sum(b)) >= 3
-    print(f"[PASS] Thm 3 [[15,1,3]] RM code: all 1024 c2*c3 in C_X; all 2048 b in C_X satisfy exact 0-TV absorption for |S_i|<=1 (TV={tv_1:.1e}); wt-2 X_(1,0)X_(1,1) gives TV={tv_2:.4f}; KL exact (d_Z^log=3, d_X^log=7)")
+    # Ideal logical probabilities have denominator 8^2 = 64.
+    ideal = [a * a for a in walsh([ccz(u) for u in range(8)])]
+    assert ideal == [36] + [4] * 7
+    assert all(sum(ideal[r ^ a] for a in range(8)) == 64 for r in range(8))
+
+    # An independent decoded-law calculation applies the error BEFORE CCZ.
+    # The five generator coefficients label words c in C_Z. For an X outcome
+    # b, the Fourier index consists of the four syndrome bits and parity(b).
+    words = np.array(
+        [sum((parity(t & j) ^ (t >> 4)) << (j - 1) for j in range(1, 16)) for t in range(32)]
+    )
+    assert set(words) == cz
+    parity_table = np.array([parity(v) for v in range(1 << 15)], dtype=np.int64)
+    W = np.array([[(-1) ** parity(q & t) for t in range(32)] for q in range(32)], dtype=np.int64)
+    label = np.array([(q >> 4) ^ int((q & 15) != 0) for q in range(32)])
+    # All physical words with the same index receive the same logical label.
+    for b in range(1 << 15):
+        q = sum(parity(b & row) << j for j, row in enumerate([*gx, ones]))
+        assert label[q] == decode(b)
+    decoded = label[:, None, None] | (label[None, :, None] << 1) | (label[None, None, :] << 2)
+    groups = [np.where(decoded == r) for r in range(8)]
+
+    def direct_tv(x_masks, z_masks):
+        """Exact TV from the unpropagated input errors, using 32^3 amplitudes."""
+        u, v, w = words[:, None, None], words[None, :, None], words[None, None, :]
+        x1, x2, x3 = x_masks
+        z1, z2, z3 = z_masks
+        # The X-basis overlap includes (-1)^(b.x), constant in this sum,
+        # which disappears on squaring. The Z and CCZ phases remain inside.
+        masks = ((u ^ x1) & (v ^ x2) & (w ^ x3)) ^ (z1 & u) ^ (z2 & v) ^ (z3 & w)
+        amp = 1 - 2 * parity_table[masks]
+        for axis in range(3):
+            amp = np.moveaxis(np.tensordot(W, amp, axes=(1, axis)), 0, axis)
+        # The unnormalized transform has entries <= 32^3 in absolute value.
+        # Each index triple has 2^(3*10) physical preimages of equal probability.
+        # Their combined mass is squared amplitude divided by (32^3)^2.
+        denom = 32**6
+        numerators = [int(np.sum(amp[group] ** 2)) for group in groups]
+        assert sum(numerators) == denom
+        distance = sum(abs(v - p * (denom // 64)) for v, p in zip(numerators, ideal, strict=True))
+        return Fraction(distance, 2 * denom)
+
+    # Verify each of the 64 masks X^x Z^z on a single transverse triple.
+    # The diagonal factor is (-1)^(z.u) * CCZ(u) * CCZ(u xor x).
+    # Compare the Walsh expansion with the direct 8 by 8 conjugation,
+    # including the final X^x sign in the X basis.
+    had = np.array([[(-1) ** parity(r & u) for u in range(8)] for r in range(8)])
+    gate = np.diag([ccz(u) for u in range(8)])
+    for x, z in itertools.product(range(8), repeat=2):
+        phase = [(-1) ** parity(u & z) * ccz(u) * ccz(u ^ x) for u in range(8)]
+        coeffs = walsh(phase)
+        pauli = np.zeros((8, 8), dtype=int)
+        for u in range(8):
+            pauli[u ^ x, u] = (-1) ** parity(u & z)
+        direct = had @ gate @ pauli @ gate @ had
+        for r, b in itertools.product(range(8), repeat=2):
+            assert direct[r, b] == (-1) ** parity(r & x) * coeffs[r ^ b]
+        allowed = z
+        for j in range(3):
+            if x & (1 << j):
+                allowed |= 7 ^ (1 << j)
+        assert all(c == 0 or (f & ~allowed) == 0 for f, c in enumerate(coeffs))
+        # The masks act at coordinate zero of the three blocks.
+        x_masks = [(x >> j) & 1 for j in range(3)]
+        z_masks = [(z >> j) & 1 for j in range(3)]
+        assert direct_tv(x_masks, z_masks) == 0
+
+    # Control outside the correction guarantee. X errors on sites 0 and 1
+    # of block 1 induce two CZs on blocks 2 and 3. Use two bits per block.
+    coeffs = walsh([(-1) ** parity((u & 3) & (u >> 2)) for u in range(16)])
+    assert all(abs(c) == 4 for c in coeffs)
+    tv2 = direct_tv([0b11, 0, 0], [0, 0, 0])
+    assert tv2 == Fraction(7, 32)
+
+    # For a Pauli X^u Z^v, a shift u outside C_Z makes the overlap zero.
+    # For u in C_Z, the sums over c in C_Z reduce to these Fourier sums
+    # evaluated at v or v xor ones. Test the support of both sums.
+    char_sum = walsh([int(c in cz) for c in range(1 << 15)])
+    for v in range(1 << 15):
+        assert char_sum[v] == len(cz) * int(v in cz_perp)
+        assert char_sum[v ^ ones] == len(cz) * int(v in z_logicals)
+    assert {u for u in cz if parity(u)} == cz - cx_perp
+    print(
+        f"[PASS] Theorem 3: {len(cx)} codewords, d_Z=3, d_X=7,"
+        f" 64 one-coordinate Pauli patterns give TV=0, two-site control TV={tv2}"
+    )
 
 
 # ---------------------------------------------------------------------------
-# 4. Theorem N4: Universal single-qubit thermal min-entropy bound
+# 4. Explicit lower bound on reduced Gibbs eigenvalues
 # ---------------------------------------------------------------------------
+
+
+def gibbs(H, beta):
+    energies, vecs = np.linalg.eigh(H)
+    weights = np.exp(-beta * (energies - energies[0]))
+    return (vecs * (weights / weights.sum())) @ vecs.conj().T
+
+
+def reduced_state(rho, keep, n):
+    """Trace out the complement. Tensor site 0 is the first Kronecker factor."""
+    order = list(keep) + [i for i in range(n) if i not in keep]
+    axes = order + [i + n for i in order]
+    d, env = 1 << len(keep), 1 << (n - len(keep))
+    matrix = rho.reshape([2] * (2 * n)).transpose(axes).reshape(d, env, d, env)
+    return np.trace(matrix, axis1=1, axis2=3)
+
 
 def test_theorem_N4():
-    rng = np.random.default_rng(999)
-    paulis = [
-        np.array([[1, 0], [0, 1]], dtype=np.complex128),
-        np.array([[0, 1], [1, 0]], dtype=np.complex128),
-        np.array([[0, -1j], [1j, 0]], dtype=np.complex128),
-        np.array([[1, 0], [0, -1]], dtype=np.complex128),
-    ]
-    def kron_op(op_dict, n):
-        res = np.array([[1.0]], dtype=np.complex128)
-        for i in range(n):
-            res = np.kron(res, op_dict.get(i, paulis[0]))
-        return res
+    identity = np.eye(2)
+    X = np.array([[0, 1], [1, 0]])
+    Y = np.array([[0, -1j], [1j, 0]])
+    Z = np.diag([1, -1])
 
+    # Positive coefficient on Z makes |0> the higher-energy eigenstate.
+    for delta in (1, 2, 4):
+        rho = gibbs(delta * Z, math.log(2))
+        expected = Fraction(1, 1 + 4**delta)
+        assert math.isclose(rho[0, 0], float(expected), rel_tol=1e-13)
+        assert Fraction(1, 2 * 4**delta) <= expected < Fraction(1, 2)
+
+    count = 0
     min_ratio = float("inf")
+    argmin = None
     for n in (4, 5):
-        # Random 2-local non-commuting Hamiltonian with ||h_a|| <= 1
-        terms = []
+
+        def embed(operators, num_sites=n):
+            op = np.array([[1]])
+            for j in range(num_sites):
+                op = np.kron(op, operators.get(j, identity))
+            return op
+
+        # Noncommuting ring with fields so that the single-site marginals
+        # can be polarized. Each site belongs to its field and two edges.
+        H = np.zeros((1 << n, 1 << n), dtype=complex)
         for i in range(n):
-            for j in range(i + 1, n):
-                if rng.random() < 0.7:
-                    pi, pj = int(rng.integers(1, 4)), int(rng.integers(1, 4))
-                    coef = float(rng.uniform(-1.0, 1.0))
-                    terms.append(({i: pi, j: pj}, coef))
-        deg = [sum(1 for d, _ in terms if v in d) for v in range(n)]
-        H = np.zeros((1 << n, 1 << n), dtype=np.complex128)
-        for d, coef in terms:
-            H += coef * kron_op({k: paulis[v] for k, v in d.items()}, n)
-        evals, evecs = np.linalg.eigh(H)
-        for beta in (0.5, 1.0, 2.0, 3.0):
-            w = np.exp(-beta * (evals - evals[0]))
-            rho = (evecs * (w / np.sum(w))) @ evecs.conj().T
-            for i in range(n):
-                # Random rank-1 single-qubit projector P_i = |psi><psi|
-                v = rng.normal(size=2) + 1j * rng.normal(size=2)
-                v /= np.linalg.norm(v)
-                P1 = np.outer(v, v.conj())
-                Pi = kron_op({i: P1}, n)
-                prob = float(np.real(np.trace(Pi @ rho)))
-                lb = 0.5 * math.exp(-2.0 * beta * deg[i])
-                assert prob + 1e-13 >= lb, f"Failed N4: prob={prob} < lb={lb}"
-                min_ratio = min(min_ratio, prob / lb)
-    print(f"[PASS] N4 universal single-qubit thermal min-entropy bound on random non-commuting 2-local H (n=4,5; beta=0.5..3): min(prob/lb)={min_ratio:.3f} >= 1.0")
+            H += ((n - i) / n) * embed({i: Z})
+            H += ((-1) ** i * (i + 2) / (n + 1)) * embed({i: X, (i + 1) % n: Y})
+        assert np.array_equal(H, H.conj().T)
+        delta = 3
+        for beta in (0.1, 0.5, 1.0, 2.0, 3.0):
+            rho = gibbs(H, beta)
+            assert abs(np.trace(rho) - 1) < 1e-12
+            for t in (1, 2, 3):
+                bound = 2.0 ** (-t) * math.exp(-2 * beta * t * delta)
+                for keep in itertools.combinations(range(n), t):
+                    red = reduced_state(rho, keep, n)
+                    assert abs(np.trace(red) - 1) < 1e-12
+                    assert np.max(abs(red - red.conj().T)) < 1e-12
+                    # A check against a full-system trace for this site order.
+                    obs = embed({j: Z for j in keep})
+                    diag = np.array([(-1) ** parity(v) for v in range(1 << t)])
+                    assert abs(np.trace(rho @ obs) - np.diag(red) @ diag) < 1e-12
+                    smallest = float(np.linalg.eigvalsh(red)[0])
+                    assert smallest >= bound, (n, beta, keep, smallest, bound)
+                    if smallest / bound < min_ratio:
+                        min_ratio = smallest / bound
+                        argmin = n, beta, keep
+                    count += 1
+    assert count == 195 and argmin is not None
+    print(
+        f"[PASS] N4: positive-Z check and {count} reduced states (t=1,2,3),"
+        f" min eigenvalue/bound={min_ratio:.6f} at (n, beta, sites)={argmin}"
+    )
 
 
 if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("Use Python without -O to run the assertions.")
     test_theorem_N1()
+    test_iqp_noise()
+    test_torus_majority()
     test_theorem_N2()
     test_theorem_3()
     test_theorem_N4()
-    print("\nALL PC-009988 VERIFICATIONS PASSED!")
+    print("All finite checks passed.")
