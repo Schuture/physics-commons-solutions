@@ -49,39 +49,42 @@ def predict_3d_void_profile(
     include_2void: bool = True,
     seed: int = 42,
     window: str = "tophat",
+    preserve_enclosed_mass: bool = True,
 ):
     """
     Parameter-free prediction of real-space void profile delta_vm(r) for 3D
     spherical voids with Eulerian enclosed density Delta_E(<R_v) = Delta_E_th.
+    Uses self-consistent inversion mode ('spherical' or 'zeldovich') so the
+    predicted profile reproduces Delta_E(<R_v) = Delta_E_th.
     """
-    # Exact Lagrangian mapping: R_L = R_v * (1 + Delta_th)^(1/3), delta_v_L = sph_inv(Delta_th)
     R_L = R_E_target * ((1.0 + Delta_E_th) ** (1.0 / 3.0))
-    d_vL = vt.invert_delta_E_to_delta_L(Delta_E_th, Om0=cosmo.Om, z=z)
+    d_vL = vt.invert_delta_E_to_delta_L(Delta_E_th, Om0=cosmo.Om, z=z, mode=mode)
 
     rL = np.geomspace(max(0.05 * R_L, 0.3), max(5.5 * R_L, 80.0), 180)
     dL_ep, meta = vt.excursion_peak_langevin_profile(
-        rL, cosmo, R_L=R_L, delta_v_L=d_vL, z=z, n_traj=n_traj, n_steps=n_steps, seed=seed, window=window
+        rL, cosmo, R_L=R_L, delta_v_L=d_vL, z=z, n_traj=n_traj, n_steps=n_steps,
+        seed=seed, window=window, preserve_enclosed_mass=preserve_enclosed_mass,
     )
     rE, dE, DE = vt.map_lagrangian_to_eulerian_profile(rL, dL_ep, Om0=cosmo.Om, z=z, mode=mode)
 
-    # Also compute pure BBKS Gaussian profile (with exact Lagrangian-to-Eulerian mapping) for comparison
+    # Pure BBKS Gaussian profile (with consistent Lagrangian-to-Eulerian mapping) for comparison
     dL_bbks, bmeta = vt.bbks_lagrangian_profile(rL, cosmo, R_L=R_L, delta_v_L=d_vL, z=z, window="gaussian", add_curvature=True)
     rE_b, dE_b, DE_b = vt.map_lagrangian_to_eulerian_profile(rL, dL_bbks, Om0=cosmo.Om, z=z, mode=mode)
 
-    # Cosmology-fixed 2-void linear clustering tail beyond void exclusion r > 1.8 R_v:
-    # HVDM-style additive transition using exact PBS bias b_v_pbs * xi_mm(r)
+    # Cosmology-fixed 2-void linear clustering tail beyond void exclusion r > 2 R_v
     xi_lin = cosmo.xi_mm_lin(rE, z=z)
     if include_2void:
-        # Smooth exclusion switch S(r) = 0.5*(1 + tanh((r/R_E - 2.0)/0.3)) so 1-void dominates inside & 2-void tail enters outside
-        # (Zero free parameter fitted to data: fixed geometric exclusion at r = 2 R_v for non-overlapping spheres!)
         ex_w = 0.5 * (1.0 + np.tanh((rE / R_E_target - 2.0) / 0.3))
         dE_tot = dE + ex_w * (meta["b_v_pbs"] * xi_lin)
     else:
         dE_tot = dE
 
-    # Compute mass compensation integral up to 4 R_v
     m_comp = float(np.trapezoid((rE**2) * dE, rE))
-    meta.update({"R_E_target": R_E_target, "Delta_E_th": Delta_E_th, "mass_comp_int": m_comp, "bbks_nu": bmeta["nu"]})
+    Delta_E_at_Rv = float(np.interp(R_E_target, rE, DE))
+    meta.update({
+        "R_E_target": R_E_target, "Delta_E_th": Delta_E_th, "Delta_E_at_Rv": Delta_E_at_Rv,
+        "mode": mode, "mass_comp_int": m_comp, "bbks_nu": bmeta["nu"],
+    })
     return (rE, dE_tot, dE, DE), (rE_b, dE_b, DE_b), meta
 
 
@@ -102,7 +105,12 @@ def measure_ensemble(
     if slab_cfg is not None:
         rp_edges = np.linspace(0.0, 36.0, 19)
         rl_edges = np.linspace(0.0, 72.0, 19)
-        res_slab = {"rp_edges": rp_edges, "rl_edges": rl_edges, "prof_sum": np.zeros((18, 18)), "n_voids": 0, "n_boxes": 0, "d_means": []}
+        res_slab = {
+            "rp_edges": rp_edges, "rl_edges": rl_edges,
+            "prof_sum": np.zeros((18, 18)), "n_voids": 0, "n_boxes": 0, "d_means": [],
+            "prof_u_sum": np.zeros((18, 18)), "n_voids_u": 0, "d_means_u": [],
+            "Delta_chi_eff": float("nan"), "n_sl": 0, "N": N, "L": L,
+        }
 
     t_tot = 0.0
     pk_ratios = []
@@ -129,6 +137,16 @@ def measure_ensemble(
                 res_slab["n_voids"] += nv2
                 res_slab["d_means"].append(dm2)
                 res_slab["n_boxes"] += 1
+            pru, nvu, dmu, dchi_eff, n_sl = pm.find_and_stack_slab_unconstrained_2d(
+                delta, L, R_v2d=Rv2, Delta_chi=dchi, delta_th2d=dth2,
+                rp_edges=res_slab["rp_edges"], rl_edges=res_slab["rl_edges"], max_per_slice=400, seed=77 + sd,
+            )
+            if nvu > 0:
+                res_slab["prof_u_sum"] += pru * nvu
+                res_slab["n_voids_u"] += nvu
+                res_slab["d_means_u"].append(dmu)
+                res_slab["Delta_chi_eff"] = float(dchi_eff)
+                res_slab["n_sl"] = int(n_sl)
 
     out_3d = {}
     for cfg, d in res_3d.items():
@@ -148,11 +166,17 @@ def measure_ensemble(
     out_slab = None
     if res_slab is not None and res_slab["n_voids"] > 0:
         out_slab = {
-            "R_v2d": slab_cfg[0], "Delta_chi": slab_cfg[1], "delta_th2d": slab_cfg[2],
+            "N": res_slab["N"], "L": res_slab["L"], "dx": res_slab["L"] / res_slab["N"],
+            "R_v2d": slab_cfg[0], "Delta_chi": slab_cfg[1], "Delta_chi_eff": res_slab["Delta_chi_eff"],
+            "n_sl": res_slab["n_sl"], "delta_th2d": slab_cfg[2],
             "n_voids": res_slab["n_voids"], "mean_d2d": float(np.mean(res_slab["d_means"])),
+            "n_voids_u": res_slab["n_voids_u"],
+            "mean_d2d_u": float(np.mean(res_slab["d_means_u"])) if res_slab["d_means_u"] else float("nan"),
+            "rp_edges": res_slab["rp_edges"].tolist(), "rl_edges": res_slab["rl_edges"].tolist(),
             "rp_mid": (0.5 * (res_slab["rp_edges"][:-1] + res_slab["rp_edges"][1:])).tolist(),
             "rl_mid": (0.5 * (res_slab["rl_edges"][:-1] + res_slab["rl_edges"][1:])).tolist(),
             "delta_2d3d_pm": (res_slab["prof_sum"] / res_slab["n_voids"]).tolist(),
+            "delta_2d3d_pm_unconstr": (res_slab["prof_u_sum"] / max(res_slab["n_voids_u"], 1)).tolist(),
         }
     return out_3d, out_slab, float(t_tot), float(np.mean(pk_ratios))
 
@@ -212,6 +236,21 @@ def main():
         g23, _ = vt.projected_slab_2d_profile_3d(np.array([0.0, 12.0])[:, None], np.array([0.0, 20.0])[None, :], c_fid, 12.0, -0.45, 50.0, z=0.0, nk_perp=nk, nk_par=nk)
         conv_2d.append({"nk": nk, "d_0_0": float(g23[0, 0]), "d_0_20": float(g23[0, 1]), "d_12_0": float(g23[1, 0])})
 
+    conv_2d_1lpt = []
+    rp_e_c = np.linspace(0.0, 36.0, 19)
+    rl_e_c = np.linspace(0.0, 72.0, 19)
+    for nk_l, nq_l in [(120, 161), (200, 241), (320, 321)]:
+        _, mt_l, ev_l = vt.projected_slab_2d_1lpt_profile_3d(
+            np.array([0.0]), np.array([0.0]), c_fid, 12.0, -0.4605, 50.78125, z=0.0, add_curvature=False, nk=nk_l, nq=nq_l
+        )
+        g_l = vt.bin_slab_profile_area(ev_l, rp_e_c, rl_e_c)
+        _, _, _, ds_l = vt.slab_grid_to_deltasigma(g_l, rp_e_c, rl_e_c, rho_m0)
+        conv_2d_1lpt.append({
+            "nk": nk_l, "nq": nq_l, "R_L_perp": mt_l["R_L_perp"], "Delta_chi_L": mt_l["Delta_chi_L"],
+            "delta_vL": mt_l["delta_vL"], "Delta_E_got": mt_l["Delta_E_got"],
+            "DS_12": float(ds_l[5]), "DS_20": float(ds_l[9]),
+        })
+
     # ---------- 3. Multi-seed 2LPT+PM Validation (fiducial + convergence + 2nd cosmo!) ----------
     void_cfgs = [(15.0, -0.5), (18.0, -0.5), (22.0, -0.5), (15.0, -0.7)]
     slab_cfg = (12.0, 50.0, -0.35)
@@ -254,11 +293,12 @@ def main():
             Rv = pd_d["Rv"]
             dth = pd_d["mean_d_found"]  # exact threshold mean of selected catalog (not fitted to profile!)
             (rE, dEt, dE_1v, _), (rEb, dEb, _), mt = predict_3d_void_profile(cos, Rv, dth, z=0.0, n_traj=50000, n_steps=40, mode="spherical", include_2void=True)
-            (rEz, dEz, _, _), _, _ = predict_3d_void_profile(cos, Rv, dth, z=0.0, n_traj=50000, n_steps=40, mode="zeldovich", include_2void=True)
+            (rEz, dEz, dEz_1v, _), _, mt_z = predict_3d_void_profile(cos, Rv, dth, z=0.0, n_traj=50000, n_steps=40, mode="zeldovich", include_2void=True)
             R_ev = np.array(pd_d["R_eval"])
             _, _, ds_ep_sph = vt.abel_deltasigma_thin(rE, dEt, R_ev, cos.rho_m0_msun_h())
             _, _, ds_ep_1v = vt.abel_deltasigma_thin(rE, dE_1v, R_ev, cos.rho_m0_msun_h())
             _, _, ds_ep_zel = vt.abel_deltasigma_thin(rEz, dEz, R_ev, cos.rho_m0_msun_h())
+            _, _, ds_ep_zel_1v = vt.abel_deltasigma_thin(rEz, dEz_1v, R_ev, cos.rho_m0_msun_h())
             _, _, ds_bbks = vt.abel_deltasigma_thin(rEb, dEb, R_ev, cos.rho_m0_msun_h())
             ds_pm = np.array(pd_d["DS_pm"])
             # Fractional RMS error over R/Rv in [0.4, 1.5]
@@ -266,64 +306,176 @@ def main():
             def rms_frac(a, b):
                 return float(np.sqrt(np.mean(((a[m_in] - b[m_in]) / np.maximum(np.abs(b[m_in]), 1e-30)) ** 2)) * 100.0)
             theory_vs_pm[f"{label}_{key}"] = {
-                "cosmo": label, "Rv": Rv, "mean_d_found": dth, "b_v_pbs": mt["b_v_pbs"],
+                "cosmo": label, "Rv": Rv, "mean_d_found": dth,
+                "Delta_E_at_Rv_sph": mt["Delta_E_at_Rv"], "Delta_E_at_Rv_zel": mt_z["Delta_E_at_Rv"],
+                "b_v_pbs": mt["b_v_pbs"], "b_v_pbs_zel": mt_z["b_v_pbs"],
                 "R_eval": R_ev.tolist(), "DS_pm": ds_pm.tolist(),
                 "DS_ep_sph_2v": ds_ep_sph.tolist(), "DS_ep_sph_1v": ds_ep_1v.tolist(),
-                "DS_ep_zel_2v": ds_ep_zel.tolist(), "DS_bbks_sph": ds_bbks.tolist(),
+                "DS_ep_zel_2v": ds_ep_zel.tolist(), "DS_ep_zel_1v": ds_ep_zel_1v.tolist(),
+                "DS_bbks_sph": ds_bbks.tolist(),
                 "r_mid_pm": pd_d["r_mid"], "delta_pm": pd_d["delta_pm"], "delta_pm_se": pd_d["delta_pm_se"],
-                "rE_th": rE.tolist(), "dE_th_2v": dEt.tolist(), "dE_th_1v": dE_1v.tolist(), "dE_th_zel": dEz.tolist(),
+                "rE_th": rE.tolist(), "dE_th_2v": dEt.tolist(), "dE_th_1v": dE_1v.tolist(),
+                "rEz_th": rEz.tolist(), "dE_th_zel": dEz.tolist(), "dE_th_zel_1v": dEz_1v.tolist(),
                 "rms_pct_ep_sph_2v": rms_frac(ds_ep_sph, ds_pm),
                 "rms_pct_ep_sph_1v": rms_frac(ds_ep_1v, ds_pm),
                 "rms_pct_ep_zel_2v": rms_frac(ds_ep_zel, ds_pm),
+                "rms_pct_ep_zel_1v": rms_frac(ds_ep_zel_1v, ds_pm),
                 "rms_pct_bbks_sph": rms_frac(ds_bbks, ds_pm),
             }
-            print(f"   {label}_{key}: RMS(R<=1.5Rv) EP+sph+2v={rms_frac(ds_ep_sph,ds_pm):.1f}% | 1v={rms_frac(ds_ep_1v,ds_pm):.1f}% | Zel={rms_frac(ds_ep_zel,ds_pm):.1f}% | BBKS={rms_frac(ds_bbks,ds_pm):.1f}%")
+            print(f"   {label}_{key}: DE(Rv) sph={mt['Delta_E_at_Rv']:.4f} zel={mt_z['Delta_E_at_Rv']:.4f} (in={dth:.4f}) | RMS(<=1.5Rv) EP+sph+2v={rms_frac(ds_ep_sph,ds_pm):.1f}% (1v={rms_frac(ds_ep_1v,ds_pm):.1f}%) | Zel+2v={rms_frac(ds_ep_zel,ds_pm):.1f}% (1v={rms_frac(ds_ep_zel_1v,ds_pm):.1f}%) | BBKS={rms_frac(ds_bbks,ds_pm):.1f}%")
 
-    # ---------- 5. 2D Projected Slab Void LOS Elongation: Theory vs PM ----------
+    # ---------- 5. 2D Projected Slab Voids: LOS Elongation & Same-Projection DeltaSigma(R) ----------
     slab_res = {}
     if pm_fid_slab is not None:
+        from scipy.interpolate import RegularGridInterpolator
+        rp_e = np.array(pm_fid_slab["rp_edges"])
+        rl_e = np.array(pm_fid_slab["rl_edges"])
         rp_m = np.array(pm_fid_slab["rp_mid"])
         rl_m = np.array(pm_fid_slab["rl_mid"])
         d_pm23 = np.array(pm_fid_slab["delta_2d3d_pm"])
-        d_th23, m23 = vt.projected_slab_2d_profile_3d(rp_m[:, None], rl_m[None, :], c_fid, R_v2d=12.0, delta_v2d=pm_fid_slab["mean_d2d"], Delta_chi=50.0, z=0.0, nk_perp=240, nk_par=240)
-        # Measure half-depth axis ratio r_par(delta = 0.5 d0) / r_perp(delta = 0.5 d0)
+        d_pm23_u = np.array(pm_fid_slab["delta_2d3d_pm_unconstr"])
+        dchi_eff_128 = pm_fid_slab["Delta_chi_eff"]
+        dx_128 = pm_fid_slab["dx"]
+        n_sl_128 = pm_fid_slab["n_sl"]
+
+        # Original linear 2D-peak conditional profile evaluated at midpoints and on exact N=128^3 lattice
+        d_th23, _ = vt.projected_slab_2d_profile_3d(rp_m[:, None], rl_m[None, :], c_fid, R_v2d=12.0, delta_v2d=pm_fid_slab["mean_d2d"], Delta_chi=50.0, z=0.0, nk_perp=240, nk_par=240, add_curvature=True)
+        d_th23_lat = vt.bin_slab_profile_lattice(
+            lambda rpa, rla: vt.projected_slab_2d_profile_3d(rpa[:, None], rla[None, :], c_fid, 12.0, pm_fid_slab["mean_d2d"], dchi_eff_128, z=0.0, nk_perp=240, nk_par=240, add_curvature=True)[0],
+            rp_e, rl_e, dx=dx_128, n_sl=n_sl_128,
+        )
+        # Nonlinear exact-Jacobian 3D axisymmetric 1LPT for N=128^3 greedy (peak) and unconstrained (1pt)
+        _, mt_1lpt_g128, ev_1lpt_g128 = vt.projected_slab_2d_1lpt_profile_3d(rp_m, rl_m, c_fid, 12.0, pm_fid_slab["mean_d2d"], dchi_eff_128, z=0.0, add_curvature=True, nk=200, nq=241)
+        d_1lpt_g128 = vt.bin_slab_profile_area(ev_1lpt_g128, rp_e, rl_e)
+        _, mt_1lpt_u128, ev_1lpt_u128 = vt.projected_slab_2d_1lpt_profile_3d(rp_m, rl_m, c_fid, 12.0, pm_fid_slab["mean_d2d_u"], dchi_eff_128, z=0.0, add_curvature=False, nk=200, nq=241)
+        d_1lpt_u128 = vt.bin_slab_profile_area(ev_1lpt_u128, rp_e, rl_e)
+
         def axis_ratio(arr):
             d0 = float(arr[0, 0])
             half = 0.5 * d0
-            # arr[0, :] and arr[:, 0] increase monotonically from d0 < 0 toward 0
             rl_h = float(np.interp(half, arr[0, :], rl_m))
             rp_h = float(np.interp(half, arr[:, 0], rp_m))
             return rl_h / max(rp_h, 1e-6), rl_h, rp_h
+
         ar_pm, rl_pm, rp_pm = axis_ratio(d_pm23)
         ar_th, rl_th, rp_th = axis_ratio(d_th23)
-        # Compare lensing gamma_t * Sigma_c of elongated 2D slab void vs naive isotropic profile of same central depth!
+
+        # Identical same-projection DeltaSigma(R) comparison on binned grids (R = 2, 4, ..., 34 h^-1 Mpc)
+        R_sl, _, _, ds_pm_g128 = vt.slab_grid_to_deltasigma(d_pm23, rp_e, rl_e, rho_m0)
+        _, _, _, ds_lin_mid_g128 = vt.slab_grid_to_deltasigma(d_th23, rp_e, rl_e, rho_m0)
+        _, _, _, ds_lin_lat_g128 = vt.slab_grid_to_deltasigma(d_th23_lat, rp_e, rl_e, rho_m0)
+        _, _, _, ds_1lpt_g128 = vt.slab_grid_to_deltasigma(d_1lpt_g128, rp_e, rl_e, rho_m0)
+        _, _, _, ds_pm_u128 = vt.slab_grid_to_deltasigma(d_pm23_u, rp_e, rl_e, rho_m0)
+        _, _, _, ds_1lpt_u128 = vt.slab_grid_to_deltasigma(d_1lpt_u128, rp_e, rl_e, rho_m0)
+
+        m8_30 = (R_sl >= 8.0) & (R_sl <= 30.0)
+        def _slab_err_stats(th, pm_v):
+            rel = (th / pm_v - 1.0) * 100.0
+            return {
+                "rel_pct_all": rel.tolist(),
+                "rms_8_30_pct": float(np.sqrt(np.mean((rel[m8_30]) ** 2))),
+                "min_8_30_pct": float(np.min(rel[m8_30])),
+                "max_8_30_pct": float(np.max(rel[m8_30])),
+                "rel_at_4_pct": float(rel[np.argmin(np.abs(R_sl - 4.0))]),
+                "rel_at_12_pct": float(rel[np.argmin(np.abs(R_sl - 12.0))]),
+            }
+
+        # Beyond-thin-lens elongation boost (linear peak profile, for continuity)
         R_ev2 = np.linspace(3.0, 30.0, 12)
-        def d23_fn(rp_a, rl_a):
-            return vt.projected_slab_2d_profile_3d(np.abs(rp_a), np.abs(rl_a), c_fid, 12.0, pm_fid_slab["mean_d2d"], 50.0, z=0.0, nk_perp=160, nk_par=160)[0]
-        # Fast interpolated 2D grid for beyond-thin-lens integral
         rp_fg = np.linspace(0.0, 45.0, 40)
         rl_fg = np.linspace(0.0, 120.0, 50)
         d_fg = vt.projected_slab_2d_profile_3d(rp_fg[:, None], rl_fg[None, :], c_fid, 12.0, pm_fid_slab["mean_d2d"], 50.0, z=0.0, nk_perp=200, nk_par=200)[0]
-        from scipy.interpolate import RegularGridInterpolator
         interp_23 = RegularGridInterpolator((rp_fg, rl_fg), d_fg, bounds_error=False, fill_value=0.0)
         def interp_fn(rp_a, rl_a):
             pts = np.stack([np.clip(np.abs(rp_a), 0, 45.0), np.clip(np.abs(rl_a), 0, 120.0)], axis=-1)
             return interp_23(pts)
         _, _, _, ds_slab_exact = vt.beyond_thin_lens_gamma_t(R_ev2, interp_fn, c_fid, 0.48, 0.80, L_los=120.0, n_chi=500)
-        # Compare to isotropic slice using transverse profile d_fg[:, 0] at r_par = 0!
-        r_iso_g = np.sqrt(rp_fg[:, None] ** 2 + rl_fg[None, :] ** 2)
         interp_iso_1d = lambda r_a: np.interp(r_a, rp_fg, d_fg[:, 0], right=0.0)
         _, _, _, ds_iso_exact = vt.beyond_thin_lens_gamma_t(R_ev2, lambda rp_a, rl_a: interp_iso_1d(np.sqrt(rp_a**2 + rl_a**2)), c_fid, 0.48, 0.80, L_los=120.0, n_chi=500)
-        # Ratio of 2D-elongated slab void lensing signal to naive isotropic 3D void of same transverse profile!
         slab_ratio = ds_slab_exact / np.where(np.abs(ds_iso_exact) > 1e-30, ds_iso_exact, 1e-30)
+
         slab_res = {
-            "pm": pm_fid_slab, "d_th23": d_th23.tolist(),
+            "pm": pm_fid_slab, "d_th23": d_th23.tolist(), "d_th23_lattice": d_th23_lat.tolist(),
+            "d_1lpt_g128": d_1lpt_g128.tolist(), "d_1lpt_u128": d_1lpt_u128.tolist(),
             "axis_ratio_pm": ar_pm, "rl_half_pm": rl_pm, "rp_half_pm": rp_pm,
             "axis_ratio_th": ar_th, "rl_half_th": rl_th, "rp_half_th": rp_th,
+            "R_edges_slab": R_sl.tolist(),
+            "DS_pm_g128": ds_pm_g128.tolist(), "DS_lin_mid_g128": ds_lin_mid_g128.tolist(),
+            "DS_lin_lat_g128": ds_lin_lat_g128.tolist(), "DS_1lpt_g128": ds_1lpt_g128.tolist(),
+            "DS_pm_u128": ds_pm_u128.tolist(), "DS_1lpt_u128": ds_1lpt_u128.tolist(),
+            "err_g128_lin_mid": _slab_err_stats(ds_lin_mid_g128, ds_pm_g128),
+            "err_g128_lin_lat": _slab_err_stats(ds_lin_lat_g128, ds_pm_g128),
+            "err_g128_1lpt_pk": _slab_err_stats(ds_1lpt_g128, ds_pm_g128),
+            "err_u128_1lpt_1pt": _slab_err_stats(ds_1lpt_u128, ds_pm_u128),
             "R_eval": R_ev2.tolist(), "DS_slab_exact": ds_slab_exact.tolist(), "DS_iso_same_transverse": ds_iso_exact.tolist(),
             "slab_over_iso_at_Rv": float(np.interp(12.0, R_ev2, slab_ratio)),
+            "slab_over_iso_profile": slab_ratio.tolist(),
         }
-        print(f"5. 2D slab LOS elongation: PM={ar_pm:.2f} (r_par={rl_pm:.1f}/r_perp={rp_pm:.1f}) | Theory={ar_th:.2f} (r_par={rl_th:.1f}/r_perp={rp_th:.1f}) | DS_slab/DS_iso(Rv)={slab_res['slab_over_iso_at_Rv']:.2f}x")
+
+        # N=256^3 (dx=1.95 h^-1 Mpc) 2D slab comparison (greedy & unconstrained)
+        if pm_256_slab is not None:
+            d_g256 = np.array(pm_256_slab["delta_2d3d_pm"])
+            d_u256 = np.array(pm_256_slab["delta_2d3d_pm_unconstr"])
+            dchi_256 = pm_256_slab["Delta_chi_eff"]
+            dm_g256 = pm_256_slab["mean_d2d"]
+            dm_u256 = pm_256_slab["mean_d2d_u"]
+
+            d_lin_g256 = vt.bin_slab_profile_area(
+                lambda rpa, rla: vt.projected_slab_2d_profile_3d(rpa[:, None], rla[None, :], c_fid, 12.0, dm_g256, dchi_256, z=0.0, nk_perp=240, nk_par=240, add_curvature=True)[0],
+                rp_e, rl_e,
+            )
+            d_lin_u256 = vt.bin_slab_profile_area(
+                lambda rpa, rla: vt.projected_slab_2d_profile_3d(rpa[:, None], rla[None, :], c_fid, 12.0, dm_u256, dchi_256, z=0.0, nk_perp=240, nk_par=240, add_curvature=False)[0],
+                rp_e, rl_e,
+            )
+            _, mt_g256, ev_g256 = vt.projected_slab_2d_1lpt_profile_3d(rp_m, rl_m, c_fid, 12.0, dm_g256, dchi_256, z=0.0, add_curvature=True, nk=200, nq=241)
+            d_1lpt_g256 = vt.bin_slab_profile_area(ev_g256, rp_e, rl_e)
+            _, mt_u256, ev_u256 = vt.projected_slab_2d_1lpt_profile_3d(rp_m, rl_m, c_fid, 12.0, dm_u256, dchi_256, z=0.0, add_curvature=False, nk=200, nq=241)
+            d_1lpt_u256 = vt.bin_slab_profile_area(ev_u256, rp_e, rl_e)
+
+            _, _, _, ds_pm_g256 = vt.slab_grid_to_deltasigma(d_g256, rp_e, rl_e, rho_m0)
+            _, _, _, ds_lin_g256 = vt.slab_grid_to_deltasigma(d_lin_g256, rp_e, rl_e, rho_m0)
+            _, _, _, ds_1lpt_g256 = vt.slab_grid_to_deltasigma(d_1lpt_g256, rp_e, rl_e, rho_m0)
+            _, _, _, ds_pm_u256 = vt.slab_grid_to_deltasigma(d_u256, rp_e, rl_e, rho_m0)
+            _, _, _, ds_lin_u256 = vt.slab_grid_to_deltasigma(d_lin_u256, rp_e, rl_e, rho_m0)
+            _, _, _, ds_1lpt_u256 = vt.slab_grid_to_deltasigma(d_1lpt_u256, rp_e, rl_e, rho_m0)
+
+            # Nonlinear 1pt+1LPT elongation boost (z_l=0.48, z_s=0.80)
+            d_fg_nl = ev_u256(rp_fg, rl_fg)
+            ip_nl = RegularGridInterpolator((rp_fg, rl_fg), d_fg_nl, bounds_error=False, fill_value=0.0)
+            def fn_nl(rp_a, rl_a):
+                pts = np.stack([np.clip(np.abs(rp_a), 0, 45.0), np.clip(np.abs(rl_a), 0, 120.0)], axis=-1)
+                return ip_nl(pts)
+            _, _, _, ds_sl_nl = vt.beyond_thin_lens_gamma_t(R_ev2, fn_nl, c_fid, 0.48, 0.80, L_los=120.0, n_chi=500)
+            _, _, _, ds_is_nl = vt.beyond_thin_lens_gamma_t(
+                R_ev2, lambda rp_a, rl_a: np.interp(np.sqrt(rp_a**2 + rl_a**2), rp_fg, d_fg_nl[:, 0], right=0.0),
+                c_fid, 0.48, 0.80, L_los=120.0, n_chi=500,
+            )
+            nl_ratio = ds_sl_nl / np.where(np.abs(ds_is_nl) > 1e-30, ds_is_nl, 1e-30)
+
+            ar_g256, rl_g256, rp_g256 = axis_ratio(d_g256)
+            ar_u256, rl_u256, rp_u256 = axis_ratio(d_u256)
+            ar_1lpt_u, rl_1lpt_u, rp_1lpt_u = axis_ratio(d_1lpt_u256)
+
+            slab_res["pm_256"] = pm_256_slab
+            slab_res["n256"] = {
+                "meta_1lpt_u256": mt_u256, "meta_1lpt_g256": mt_g256,
+                "d_1lpt_u256": d_1lpt_u256.tolist(), "d_1lpt_g256": d_1lpt_g256.tolist(),
+                "axis_ratio_pm_g256": ar_g256, "rl_half_pm_g256": rl_g256, "rp_half_pm_g256": rp_g256,
+                "axis_ratio_pm_u256": ar_u256, "rl_half_pm_u256": rl_u256, "rp_half_pm_u256": rp_u256,
+                "axis_ratio_1lpt_u256": ar_1lpt_u, "rl_half_1lpt_u256": rl_1lpt_u, "rp_half_1lpt_u256": rp_1lpt_u,
+                "DS_pm_g256": ds_pm_g256.tolist(), "DS_lin_g256": ds_lin_g256.tolist(), "DS_1lpt_g256": ds_1lpt_g256.tolist(),
+                "DS_pm_u256": ds_pm_u256.tolist(), "DS_lin_u256": ds_lin_u256.tolist(), "DS_1lpt_u256": ds_1lpt_u256.tolist(),
+                "err_g256_lin_pk": _slab_err_stats(ds_lin_g256, ds_pm_g256),
+                "err_g256_1lpt_pk": _slab_err_stats(ds_1lpt_g256, ds_pm_g256),
+                "err_u256_lin_1pt": _slab_err_stats(ds_lin_u256, ds_pm_u256),
+                "err_u256_1lpt_1pt": _slab_err_stats(ds_1lpt_u256, ds_pm_u256),
+                "nl_slab_over_iso_at_Rv": float(np.interp(12.0, R_ev2, nl_ratio)),
+                "nl_slab_over_iso_profile": nl_ratio.tolist(),
+            }
+            print(f"   N=256^3 2D slab DS RMS(8..30): Unconstr 1pt+1LPT={slab_res['n256']['err_u256_1lpt_1pt']['rms_8_30_pct']:.2f}% (Lin1pt={slab_res['n256']['err_u256_lin_1pt']['rms_8_30_pct']:.1f}%) | Greedy LinPk={slab_res['n256']['err_g256_lin_pk']['rms_8_30_pct']:.1f}%, 1LPT_pk={slab_res['n256']['err_g256_1lpt_pk']['rms_8_30_pct']:.1f}%")
+
+        print(f"5. 2D slab N=128^3 greedy DS(8..30) LinLat RMS={slab_res['err_g128_lin_lat']['rms_8_30_pct']:.1f}% [{slab_res['err_g128_lin_lat']['min_8_30_pct']:+.1f}%, {slab_res['err_g128_lin_lat']['max_8_30_pct']:+.1f}%] (R=4: {slab_res['err_g128_lin_lat']['rel_at_4_pct']:+.1f}%) | AR PM={ar_pm:.2f} Th={ar_th:.2f}")
 
     # ---------- 6. Cosmological Derivatives (Om, sigma8, M_nu) & Parameter Bias ----------
     print("6. Computing cosmological derivatives (Om, sigma8, M_nu) & parameter biases...", flush=True)
@@ -383,7 +535,7 @@ def main():
     with open(RES / "thin_lens_benchmark.json", "w") as f:
         json.dump(thin_bench, f, indent=2)
     with open(RES / "convergence_tables.json", "w") as f:
-        json.dump({"excursion_peak": conv_ep, "n_chi": conv_nchi, "slab_2d_nk": conv_2d, "pm": pm_conv}, f, indent=2)
+        json.dump({"excursion_peak": conv_ep, "n_chi": conv_nchi, "slab_2d_nk": conv_2d, "slab_2d_1lpt": conv_2d_1lpt, "pm": pm_conv}, f, indent=2)
     with open(RES / "theory_vs_pm.json", "w") as f:
         json.dump(theory_vs_pm, f)
     if slab_res:
@@ -400,7 +552,7 @@ def main():
         Rv = d["Rv"]
         axes[0].errorbar(np.array(d["r_mid_pm"]) / Rv, d["delta_pm"], yerr=d["delta_pm_se"], fmt="o", ms=3.5, color=col, alpha=0.8, label=f"PM {lab}")
         axes[0].plot(np.array(d["rE_th"]) / Rv, d["dE_th_2v"], "-", lw=2.0, color=col, label=f"EP+Sph+2v {lab}")
-        axes[0].plot(np.array(d["rE_th"]) / Rv, d["dE_th_zel"], "--", lw=1.2, color=col, alpha=0.65)
+        axes[0].plot(np.array(d["rEz_th"]) / Rv, d["dE_th_zel"], "--", lw=1.2, color=col, alpha=0.65, label=f"EP+Zel+2v (consistent)")
         axes[1].plot(np.array(d["R_eval"]) / Rv, d["DS_pm"], "o", ms=5.0, color=col, label=f"PM {lab}")
         axes[1].plot(np.array(d["R_eval"]) / Rv, d["DS_ep_sph_2v"], "-", lw=2.0, color=col, label=f"EP+Sph+2v (RMS {d['rms_pct_ep_sph_2v']:.1f}%)")
         axes[1].plot(np.array(d["R_eval"]) / Rv, d["DS_bbks_sph"], ":", lw=1.5, color=col, alpha=0.8, label=f"BBKS+Sph ({d['rms_pct_bbks_sph']:.1f}%)")
@@ -417,31 +569,69 @@ def main():
     fig.savefig(FIG / "fig1_3d_void_profile_and_deltasigma.png", dpi=180)
     plt.close(fig)
 
-    # Fig 2: Beyond-thin-lens breakdown (2311.14586 App. A) + 2D slab LOS elongation!
-    fig, axes = plt.subplots(1, 2, figsize=(11.8, 4.6))
-    ax = axes[0]
+    # Fig 2: Beyond-thin-lens breakdown (2311.14586 App. A) + 2D slab LOS elongation & DeltaSigma(R) validation!
+    fig, axes = plt.subplots(2, 2, figsize=(12.2, 8.8))
+    ax = axes[0, 0]
     for zs, col in [(0.50, "#d62728"), (0.80, "#ff7f0e"), (1.50, "#1f77b4")]:
         sub = [b for b in thin_bench if b["z_s"] == zs]
         ax.plot([b["Rv"] for b in sub], [b["max_abs_rel_pct"] for b in sub], "o-", color=col, lw=1.8, label=f"$z_l=0.48, z_s={zs:.2f}$")
     ax.axhline(5.0, color="k", ls="--", lw=1.0, label="5% threshold (2311.14586)")
     ax.set_yscale("log"); ax.set_xlabel(r"$R_v\,[h^{-1}\mathrm{Mpc}]$"); ax.set_ylabel(r"$\max|\Sigma_c\gamma_t / \Delta\Sigma_{\rm thin} - 1|$ [%]")
-    ax.set_title("Beyond-Thin-Lens Breakdown (OCVF App. A)")
+    ax.set_title("(a) Beyond-Thin-Lens Breakdown (OCVF App. A)")
     ax.legend(fontsize=8); ax.grid(True, alpha=0.25)
 
-    ax = axes[1]
+    ax = axes[0, 1]
     if slab_res:
         rp_m = np.array(slab_res["pm"]["rp_mid"])
         rl_m = np.array(slab_res["pm"]["rl_mid"])
-        d_pm23 = np.array(slab_res["pm"]["delta_2d3d_pm"])
-        d_th23 = np.array(slab_res["d_th23"])
-        ax.plot(rl_m, d_pm23[0, :], "o-", color="#d62728", lw=1.8, label=r"PM $r_\parallel$ ($r_\perp\approx 1$)")
-        ax.plot(rl_m, d_th23[0, :], "--", color="#d62728", lw=1.6, label=r"Theory $r_\parallel$ (AR=" + f"{slab_res['axis_ratio_th']:.2f})")
-        ax.plot(rp_m, d_pm23[:, 0], "s-", color="#1f77b4", lw=1.8, label=r"PM $r_\perp$ ($r_\parallel\approx 2$)")
-        ax.plot(rp_m, d_th23[:, 0], "--", color="#1f77b4", lw=1.6, label=r"Theory $r_\perp$ (PM AR=" + f"{slab_res['axis_ratio_pm']:.2f})")
+        if "n256" in slab_res:
+            d_pm_u = np.array(slab_res["pm_256"]["delta_2d3d_pm_unconstr"])
+            d_th_u = np.array(slab_res["n256"]["d_1lpt_u256"])
+            ax.plot(rl_m, d_pm_u[0, :], "o-", color="#d62728", ms=4, lw=1.7, label=rf"PM $N=256^3$ unconstr $r_\parallel$ (AR={slab_res['n256']['axis_ratio_pm_u256']:.2f})")
+            ax.plot(rl_m, d_th_u[0, :], "--", color="#d62728", lw=1.6, label=rf"1pt+1LPT $r_\parallel$ (AR={slab_res['n256']['axis_ratio_1lpt_u256']:.2f})")
+            ax.plot(rp_m, d_pm_u[:, 0], "s-", color="#1f77b4", ms=4, lw=1.7, label=r"PM $N=256^3$ unconstr $r_\perp$")
+            ax.plot(rp_m, d_th_u[:, 0], "--", color="#1f77b4", lw=1.6, label=r"1pt+1LPT $r_\perp$")
+        else:
+            d_pm23 = np.array(slab_res["pm"]["delta_2d3d_pm"])
+            d_th23 = np.array(slab_res["d_th23"])
+            ax.plot(rl_m, d_pm23[0, :], "o-", color="#d62728", lw=1.8, label=r"PM $r_\parallel$ ($r_\perp\approx 1$)")
+            ax.plot(rl_m, d_th23[0, :], "--", color="#d62728", lw=1.6, label=r"Theory $r_\parallel$ (AR=" + f"{slab_res['axis_ratio_th']:.2f})")
+            ax.plot(rp_m, d_pm23[:, 0], "s-", color="#1f77b4", lw=1.8, label=r"PM $r_\perp$ ($r_\parallel\approx 2$)")
+            ax.plot(rp_m, d_th23[:, 0], "--", color="#1f77b4", lw=1.6, label=r"Theory $r_\perp$ (PM AR=" + f"{slab_res['axis_ratio_pm']:.2f})")
         ax.axhline(0.0, color="k", lw=0.7, ls=":")
         ax.set_xlim(0, 60); ax.set_xlabel(r"Separation [$h^{-1}\mathrm{Mpc}$]"); ax.set_ylabel(r"$\delta_{\rm vm}^{\rm (2D)}(r_\perp, r_\parallel)$")
-        ax.set_title(r"2D Slab Void LOS Elongation ($\Delta\chi=50, R_{v,2\rm D}=12$)")
+        ax.set_title(r"(b) 2D Slab Void LOS Elongation ($\Delta\chi\approx 50, R_{v,2\rm D}=12$)")
         ax.legend(fontsize=7.4); ax.grid(True, alpha=0.25)
+
+    ax = axes[1, 0]
+    if slab_res and "n256" in slab_res:
+        R_sl = np.array(slab_res["R_edges_slab"])
+        m_p = (R_sl >= 4.0) & (R_sl <= 32.0)
+        n2 = slab_res["n256"]
+        ax.plot(R_sl[m_p], np.array(n2["DS_pm_u256"])[m_p], "ko", ms=5, label=r"PM $N=256^3$ unconstr ($\Delta x=1.95$)")
+        ax.plot(R_sl[m_p], np.array(n2["DS_1lpt_u256"])[m_p], "-", color="#1f77b4", lw=2.0, label=f"1pt+1LPT (RMS 8-30: {n2['err_u256_1lpt_1pt']['rms_8_30_pct']:.1f}%)")
+        ax.plot(R_sl[m_p], np.array(n2["DS_lin_u256"])[m_p], ":", color="#d62728", lw=1.7, label=f"Linear 1pt (RMS 8-30: {n2['err_u256_lin_1pt']['rms_8_30_pct']:.1f}%)")
+        ax.axhline(0.0, color="k", lw=0.7, ls=":")
+        ax.set_xlabel(r"$R\,[h^{-1}\mathrm{Mpc}]$"); ax.set_ylabel(r"$\Delta\Sigma(R)\,[h\,M_\odot\,\mathrm{Mpc}^{-2}]$")
+        ax.set_title(r"(c) 2D Slab $\Delta\Sigma(R)$: Unconstrained Regions")
+        ax.legend(fontsize=7.6); ax.grid(True, alpha=0.25)
+
+    ax = axes[1, 1]
+    if slab_res:
+        R_sl = np.array(slab_res["R_edges_slab"])
+        m_p = (R_sl >= 4.0) & (R_sl <= 32.0)
+        ax.plot(R_sl[m_p], np.array(slab_res["DS_pm_g128"])[m_p], "o", ms=4.5, color="#7f7f7f", label=r"PM $N=128^3$ greedy ($\Delta x=3.91$)")
+        ax.plot(R_sl[m_p], np.array(slab_res["DS_lin_lat_g128"])[m_p], "--", color="#7f7f7f", lw=1.4, label=f"Lin 2D-peak lat (RMS: {slab_res['err_g128_lin_lat']['rms_8_30_pct']:.1f}%)")
+        if "n256" in slab_res:
+            n2 = slab_res["n256"]
+            ax.plot(R_sl[m_p], np.array(n2["DS_pm_g256"])[m_p], "ko", ms=5, label=r"PM $N=256^3$ greedy ($\Delta x=1.95$)")
+            ax.plot(R_sl[m_p], np.array(n2["DS_lin_g256"])[m_p], ":", color="#d62728", lw=1.6, label=f"Lin 2D-peak (RMS: {n2['err_g256_lin_pk']['rms_8_30_pct']:.1f}%)")
+            ax.plot(R_sl[m_p], np.array(n2["DS_1lpt_g256"])[m_p], "-", color="#1f77b4", lw=1.8, label=f"1LPT 2D-peak (RMS: {n2['err_g256_1lpt_pk']['rms_8_30_pct']:.1f}%)")
+        ax.axhline(0.0, color="k", lw=0.7, ls=":")
+        ax.set_xlabel(r"$R\,[h^{-1}\mathrm{Mpc}]$"); ax.set_ylabel(r"$\Delta\Sigma(R)\,[h\,M_\odot\,\mathrm{Mpc}^{-2}]$")
+        ax.set_title(r"(d) 2D Slab $\Delta\Sigma(R)$: Greedy Voids & Resolution")
+        ax.legend(fontsize=7.2); ax.grid(True, alpha=0.25)
+
     fig.tight_layout()
     fig.savefig(FIG / "fig2_thinlens_and_2d_elongation.png", dpi=180)
     plt.close(fig)

@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
 """
-Supplemental exact checks for PC-007003 (standalone version in submission/PC-007003/):
-  1. Recomputes exact 2D slab axis ratios (monotonic np.interp) and updates
-     results/slab_2d_elongation.json + figures/fig2_thinlens_and_2d_elongation.png.
-  2. Compares zero-free-param theory (1pt+Sph, EP+Sph) against both unconstrained
-     thresholded regions (delta_18 <= -0.5) and greedy non-overlapping spherical
-     voids over 6x N=128^3 L=500 PM boxes, recording per-seed SE and fixed b_v_mc.
-  3. Runs 1x N=256^3 L=1000 (dx=3.91 h^-1 Mpc) PM box and n_chi=3200 check,
-     updating results/convergence_tables.json and saving
-     results/supplement_selection_and_bias.json.
+Supplemental exact checks for PC-007003:
+  1. Compares zero-free-param theory (1pt+Sph, 1pt+Zel, EP+Sph, EP+Zel) against
+     unconstrained thresholded 3D regions (delta_18 <= -0.5) and greedy
+     non-overlapping spherical voids over 6x N=128^3 L=500 PM boxes (plus 1x N=256^3
+     L=500 check for unconstrained 3D resolution sensitivity), recording per-seed SE,
+     exact Delta_E(<R_v), and fixed b_v_mc.
+  2. Runs a pure linear Gaussian field greedy control for 3D spherical voids.
+  3. Audits Point-2 Zel'dovich variants across all 6 cases in results/theory_vs_pm.json:
+     simple consistent Zel'dovich inversion (without inner-blend mass conservation),
+     root-found delta_vL matching exact Delta_E(<R_v) on the uncompensated inner blend,
+     and exact mass-conserving EP+Sph / EP+Zel.
+  4. Runs 2D projected-slab resolution convergence (2x N=192^3 L=500 fiducial) and
+     out-of-sample shifted-cosmology validation (1x N=256^3 L=500, Om=0.25, sigma8=0.90)
+     for both unconstrained (1pt+1LPT) and greedy 2D slab stacks.
+  5. Runs 1x N=256^3 L=1000 (dx=3.91 h^-1 Mpc) PM box and n_chi=3200 check, updating
+     results/convergence_tables.json and saving results/supplement_selection_and_bias.json.
 """
 from __future__ import annotations
 
@@ -24,70 +31,45 @@ os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["MKL_NUM_THREADS"] = "1"
 os.environ["NUMBA_NUM_THREADS"] = "1"
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
+from scipy.optimize import brentq
 
 PC = Path(__file__).resolve().parent
 RES = PC / "results"
-FIG = PC / "figures"
 sys.path.insert(0, str(PC))
 
 import cosmology_pk as cpk
 import void_theory as vt
 import pm_sim_validate as pm
+import run_void_lensing_study as rvs
+
+
+def _rms_frac(a: np.ndarray, b: np.ndarray, mask) -> float:
+    return float(np.sqrt(np.mean(((a[mask] - b[mask]) / np.maximum(np.abs(b[mask]), 1e-30)) ** 2)) * 100.0)
+
+
+def _slab_stats(th: np.ndarray, pm_v: np.ndarray, R_sl: np.ndarray) -> dict:
+    m8 = (R_sl >= 8.0) & (R_sl <= 30.0)
+    m6 = (R_sl >= 6.0) & (R_sl <= 30.0)
+    rel = (th / pm_v - 1.0) * 100.0
+    return {
+        "rel_pct_all": rel.tolist(),
+        "rms_8_30_pct": float(np.sqrt(np.mean(rel[m8] ** 2))),
+        "rms_6_30_pct": float(np.sqrt(np.mean(rel[m6] ** 2))),
+        "min_8_30_pct": float(np.min(rel[m8])),
+        "max_8_30_pct": float(np.max(rel[m8])),
+        "rel_at_4_pct": float(rel[np.argmin(np.abs(R_sl - 4.0))]),
+        "rel_at_12_pct": float(rel[np.argmin(np.abs(R_sl - 12.0))]),
+    }
 
 
 def main():
     t0 = time.time()
     c_fid = cpk.Cosmology()
+    c_alt = cpk.Cosmology(Om=0.25, Ob=0.0493, h=0.6736, ns=0.9649, sigma8=0.90, M_nu=0.0)
 
-    s = json.load(open(RES / "slab_2d_elongation.json"))
-    rp_m = np.array(s["pm"]["rp_mid"])
-    rl_m = np.array(s["pm"]["rl_mid"])
-    d_pm23 = np.array(s["pm"]["delta_2d3d_pm"])
-    d_th23 = np.array(s["d_th23"])
-
-    def true_ar(arr):
-        half = 0.5 * float(arr[0, 0])
-        rl_h = float(np.interp(half, arr[0, :], rl_m))
-        rp_h = float(np.interp(half, arr[:, 0], rp_m))
-        return rl_h / max(rp_h, 1e-6), rl_h, rp_h
-
-    ar_pm, rl_pm, rp_pm = true_ar(d_pm23)
-    ar_th, rl_th, rp_th = true_ar(d_th23)
-    s.update({
-        "axis_ratio_pm": ar_pm, "rl_half_pm": rl_pm, "rp_half_pm": rp_pm,
-        "axis_ratio_th": ar_th, "rl_half_th": rl_th, "rp_half_th": rp_th,
-    })
-    ds_sl = np.array(s["DS_slab_exact"])
-    ds_is = np.array(s["DS_iso_same_transverse"])
-    s["slab_over_iso_profile"] = (ds_sl / np.where(np.abs(ds_is) > 1e-30, ds_is, 1e-30)).tolist()
-    with open(RES / "slab_2d_elongation.json", "w") as f:
-        json.dump(s, f)
-
-    tb = json.load(open(RES / "thin_lens_benchmark.json"))
-    fig, axes = plt.subplots(1, 2, figsize=(11.8, 4.6))
-    for zs, col in [(0.5, "#d62728"), (0.8, "#ff7f0e"), (1.5, "#1f77b4")]:
-        sub = [b for b in tb if b["z_s"] == zs]
-        axes[0].plot([b["Rv"] for b in sub], [b["max_abs_rel_pct"] for b in sub], "o-", color=col, lw=1.8, label=rf"$z_l=0.48, z_s={zs:.2f}$")
-    axes[0].axhline(5.0, color="k", ls="--", lw=1.1, label="5% threshold (2311.14586)")
-    axes[0].set_yscale("log"); axes[0].set_xlabel(r"$R_v\,[h^{-1}\mathrm{Mpc}]$"); axes[0].set_ylabel(r"$\max|\Sigma_c \gamma_t / \Delta\Sigma_{\rm thin} - 1|$ [%]")
-    axes[0].set_title("Beyond-Thin-Lens Breakdown (OCVF App. A)"); axes[0].legend(fontsize=7.5); axes[0].grid(True, alpha=0.25)
-
-    axes[1].plot(rl_m, d_pm23[0, :], "o-", color="#d62728", ms=4, lw=1.7, label=rf"PM $r_\parallel$ ($r_\perp\approx 1$)")
-    axes[1].plot(rl_m, d_th23[0, :], "--", color="#d62728", lw=1.6, label=rf"Theory $r_\parallel$ (AR={ar_th:.2f})")
-    axes[1].plot(rp_m, d_pm23[:, 0], "s-", color="#1f77b4", ms=4, lw=1.7, label=rf"PM $r_\perp$ ($r_\parallel\approx 2$)")
-    axes[1].plot(rp_m, d_th23[:, 0], "--", color="#1f77b4", lw=1.6, label=rf"Theory $r_\perp$ (PM AR={ar_pm:.2f})")
-    axes[1].axhline(0.0, color="k", lw=0.7, ls=":")
-    axes[1].set_xlim(0, 60); axes[1].set_xlabel(r"Separation $[h^{-1}\mathrm{Mpc}]$"); axes[1].set_ylabel(r"$\delta_{\rm vm}^{(2D)}(r_\perp, r_\parallel)$")
-    axes[1].set_title(r"2D Slab Void LOS Elongation ($\Delta\chi=50, R_{v,\rm 2D}=12$)")
-    axes[1].legend(fontsize=7.5); axes[1].grid(True, alpha=0.25)
-    fig.tight_layout()
-    fig.savefig(FIG / "fig2_thinlens_and_2d_elongation.png", dpi=180)
-    plt.close(fig)
-
+    # ---------- 1. 6x N=128^3 L=500: Unconstrained vs Greedy 3D Spherical Voids ----------
+    print("1. Running 6x N=128^3 unconstrained vs greedy 3D spherical checks...", flush=True)
     r_edges = np.linspace(0.0, 56.0, 29)
     rm = 0.5 * (r_edges[:-1] + r_edges[1:])
     R_eval = np.array([0.4, 0.6, 0.8, 1.0, 1.2, 1.5, 2.0, 2.5]) * 18.0
@@ -124,17 +106,173 @@ def main():
 
     mean_d_all = float(np.mean(d_all))
     R_L = 18.0 * ((1.0 + mean_d_all) ** (1.0 / 3.0))
-    dvL = vt.invert_delta_E_to_delta_L(mean_d_all, Om0=c_fid.Om, z=0.0)
+    dvL_s = vt.invert_delta_E_to_delta_L(mean_d_all, Om0=c_fid.Om, z=0.0, mode="spherical")
+    dvL_z = vt.invert_delta_E_to_delta_L(mean_d_all, Om0=c_fid.Om, z=0.0, mode="zeldovich")
     rL = np.geomspace(0.5, 95.0, 180)
-    dL_1pt = dvL * c_fid.xi_cross_W(rL, R_L, 0.0, "tophat") / c_fid.sigma_j_sq(R_L, 0, 0.0, "tophat")
-    dL_ep, meta_ep = vt.excursion_peak_langevin_profile(rL, c_fid, R_L, dvL, z=0.0, n_traj=50000, n_steps=40, seed=42)
-    rE1, dE1, _ = vt.map_lagrangian_to_eulerian_profile(rL, dL_1pt, Om0=c_fid.Om, z=0.0, mode="spherical")
-    rEe, dEe, _ = vt.map_lagrangian_to_eulerian_profile(rL, dL_ep, Om0=c_fid.Om, z=0.0, mode="spherical")
-    _, _, ds_1pt_all = vt.abel_deltasigma_thin(rE1, dE1, R_eval, c_fid.rho_m0_msun_h())
-    _, _, ds_ep_all = vt.abel_deltasigma_thin(rEe, dEe, R_eval, c_fid.rho_m0_msun_h())
-    m_in = R_eval <= 1.55 * 18.0
-    rms = lambda a, b, mask: float(np.sqrt(np.mean(((a[mask] - b[mask]) / np.abs(b[mask])) ** 2)) * 100.0)
+    dL_1pt_s = dvL_s * c_fid.xi_cross_W(rL, R_L, 0.0, "tophat") / c_fid.sigma_j_sq(R_L, 0, 0.0, "tophat")
+    dL_1pt_z = dvL_z * c_fid.xi_cross_W(rL, R_L, 0.0, "tophat") / c_fid.sigma_j_sq(R_L, 0, 0.0, "tophat")
+    dL_ep_s, meta_ep = vt.excursion_peak_langevin_profile(rL, c_fid, R_L, dvL_s, z=0.0, n_traj=50000, n_steps=40, seed=42, preserve_enclosed_mass=True)
+    dL_ep_z, _ = vt.excursion_peak_langevin_profile(rL, c_fid, R_L, dvL_z, z=0.0, n_traj=50000, n_steps=40, seed=42, preserve_enclosed_mass=True)
 
+    rE1s, dE1s, DE1s = vt.map_lagrangian_to_eulerian_profile(rL, dL_1pt_s, Om0=c_fid.Om, z=0.0, mode="spherical")
+    rE1z, dE1z, DE1z = vt.map_lagrangian_to_eulerian_profile(rL, dL_1pt_z, Om0=c_fid.Om, z=0.0, mode="zeldovich")
+    rEes, dEes, DEes = vt.map_lagrangian_to_eulerian_profile(rL, dL_ep_s, Om0=c_fid.Om, z=0.0, mode="spherical")
+    rEez, dEez, DEez = vt.map_lagrangian_to_eulerian_profile(rL, dL_ep_z, Om0=c_fid.Om, z=0.0, mode="zeldovich")
+    _, _, ds_1pt_all = vt.abel_deltasigma_thin(rE1s, dE1s, R_eval, c_fid.rho_m0_msun_h())
+    _, _, ds_1pt_zel_all = vt.abel_deltasigma_thin(rE1z, dE1z, R_eval, c_fid.rho_m0_msun_h())
+    _, _, ds_ep_all = vt.abel_deltasigma_thin(rEes, dEes, R_eval, c_fid.rho_m0_msun_h())
+    _, _, ds_ep_zel_all = vt.abel_deltasigma_thin(rEez, dEez, R_eval, c_fid.rho_m0_msun_h())
+    m_in = R_eval <= 1.55 * 18.0
+    print(f"   Unconstr 3D (N=128): 1pt+Sph={_rms_frac(ds_1pt_all, ds_all, m_in):.2f}% | 1pt+Zel={_rms_frac(ds_1pt_zel_all, ds_all, m_in):.2f}% | EP+Sph={_rms_frac(ds_ep_all, ds_all, m_in):.2f}% | EP+Zel={_rms_frac(ds_ep_zel_all, ds_all, m_in):.2f}%")
+
+    # ---------- 2. Pure Linear Gaussian Field Greedy 3D Control ----------
+    print("2. Running pure linear Gaussian field greedy 3D control...", flush=True)
+    rng_g = np.random.default_rng(314)
+    wn = rng_g.standard_normal((128, 128, 128)).astype(np.float32)
+    dk = np.fft.rfftn(wn, axes=(0, 1, 2))
+    kmag = np.sqrt(kx[:, None, None] ** 2 + ky[None, :, None] ** 2 + kz[None, None, :] ** 2)
+    pk0 = np.zeros_like(kmag, dtype=np.float64)
+    pos_k = kmag > 0
+    pk0[pos_k] = c_fid.pk_lin(kmag[pos_k].astype(np.float64), z=0.0)
+    dk *= np.sqrt(pk0 * (128**3) / (500.0**3)).astype(np.float32)
+    dk[0, 0, 0] = 0.0
+    delta_lin = np.fft.irfftn(dk, s=(128, 128, 128), axes=(0, 1, 2)).astype(np.float32)
+    cen_lg, dv_lg = pm.find_spherical_voids_3d(delta_lin, 500.0, R_v=18.0, delta_th=-0.5)
+    ss_lg, cc_lg = pm.stack_3d_profile(delta_lin, cen_lg, 500.0, r_edges)
+    p_lg = ss_lg / np.maximum(cc_lg, 1)
+    dL_bbks_lg, _ = vt.bbks_lagrangian_profile(rm, c_fid, R_L=18.0, delta_v_L=float(np.mean(dv_lg)), z=0.0, window="tophat", add_curvature=True)
+    gauss_ctrl = {
+        "n_voids": int(len(cen_lg)), "mean_d": float(np.mean(dv_lg)),
+        "r_mid": rm.tolist(), "delta_greedy_gauss": p_lg.tolist(), "delta_bbks_tophat": dL_bbks_lg.tolist(),
+    }
+    print(f"   Gaussian greedy control: n={len(cen_lg)}, mean_d={np.mean(dv_lg):.3f}, d(1.5Rv)={np.interp(27.0, rm, p_lg):+.3f} vs BBKS {np.interp(27.0, rm, dL_bbks_lg):+.3f}")
+
+    # ---------- 3. Point-2 Zel'dovich Audit Across All 6 Cases in theory_vs_pm.json ----------
+    print("3. Auditing Point-2 Zel'dovich inversion variants across all 6 cases...", flush=True)
+    tvp = json.load(open(RES / "theory_vs_pm.json"))
+    p2_audit = {}
+    for key, v in tvp.items():
+        cos = c_fid if v["cosmo"] == "fid" else c_alt
+        Rv = v["Rv"]; dth = v["mean_d_found"]
+        R_ev = np.array(v["R_eval"]); ds_pm = np.array(v["DS_pm"])
+        mi = R_ev <= 1.55 * Rv
+        R_L_k = Rv * ((1.0 + dth) ** (1.0 / 3.0))
+        d_vL_zel = vt.invert_delta_E_to_delta_L(dth, Om0=cos.Om, z=0.0, mode="zeldovich")
+        rL_k = np.geomspace(max(0.05 * R_L_k, 0.3), max(5.5 * R_L_k, 80.0), 180)
+
+        # (a) Simple consistent Zel'dovich inversion WITHOUT inner mass conservation
+        (rEz_si, dEz_si_2v, dEz_si_1v, _), _, mt_si = rvs.predict_3d_void_profile(
+            cos, Rv, dth, z=0.0, n_traj=50000, n_steps=40, mode="zeldovich", include_2void=True, preserve_enclosed_mass=False
+        )
+        _, _, ds_si_2v = vt.abel_deltasigma_thin(rEz_si, dEz_si_2v, R_ev, cos.rho_m0_msun_h())
+        _, _, ds_si_1v = vt.abel_deltasigma_thin(rEz_si, dEz_si_1v, R_ev, cos.rho_m0_msun_h())
+
+        # (b) Root-found delta_vL on preserve_enclosed_mass=False so Delta_E(<R_v) == dth exactly
+        def _de_uncomp(dv_try):
+            dL_t, _ = vt.excursion_peak_langevin_profile(rL_k, cos, R_L_k, dv_try, z=0.0, n_traj=50000, n_steps=40, seed=42, preserve_enclosed_mass=False)
+            rE_t, _, DE_t = vt.map_lagrangian_to_eulerian_profile(rL_k, dL_t, Om0=cos.Om, z=0.0, mode="zeldovich")
+            return float(np.interp(Rv, rE_t, DE_t))
+        dv_bq = float(brentq(lambda dv: _de_uncomp(dv) - dth, d_vL_zel * 1.3, d_vL_zel * 0.7, xtol=1e-4))
+        dL_bq, mt_bq = vt.excursion_peak_langevin_profile(rL_k, cos, R_L_k, dv_bq, z=0.0, n_traj=50000, n_steps=40, seed=42, preserve_enclosed_mass=False)
+        rE_bq, dE_bq_1v, DE_bq = vt.map_lagrangian_to_eulerian_profile(rL_k, dL_bq, Om0=cos.Om, z=0.0, mode="zeldovich")
+        ex_wb = 0.5 * (1.0 + np.tanh((rE_bq / Rv - 2.0) / 0.3))
+        dE_bq_2v = dE_bq_1v + ex_wb * (mt_bq["b_v_pbs"] * cos.xi_mm_lin(rE_bq, z=0.0))
+        _, _, ds_bq_2v = vt.abel_deltasigma_thin(rE_bq, dE_bq_2v, R_ev, cos.rho_m0_msun_h())
+        _, _, ds_bq_1v = vt.abel_deltasigma_thin(rE_bq, dE_bq_1v, R_ev, cos.rho_m0_msun_h())
+
+        p2_audit[key] = {
+            "mean_d_found": dth,
+            "simple_inv_no_mc": {
+                "Delta_E_at_Rv": mt_si["Delta_E_at_Rv"],
+                "rms_2v_pct": _rms_frac(ds_si_2v, ds_pm, mi), "rms_1v_pct": _rms_frac(ds_si_1v, ds_pm, mi),
+            },
+            "brentq_no_mc": {
+                "dv_root": dv_bq, "Delta_E_at_Rv": float(np.interp(Rv, rE_bq, DE_bq)),
+                "rms_2v_pct": _rms_frac(ds_bq_2v, ds_pm, mi), "rms_1v_pct": _rms_frac(ds_bq_1v, ds_pm, mi),
+            },
+            "exact_mc_sph": {"Delta_E_at_Rv": v["Delta_E_at_Rv_sph"], "rms_2v_pct": v["rms_pct_ep_sph_2v"], "rms_1v_pct": v["rms_pct_ep_sph_1v"]},
+            "exact_mc_zel": {"Delta_E_at_Rv": v["Delta_E_at_Rv_zel"], "rms_2v_pct": v["rms_pct_ep_zel_2v"], "rms_1v_pct": v["rms_pct_ep_zel_1v"]},
+        }
+        print(f"   {key:15s}: simpleInv={p2_audit[key]['simple_inv_no_mc']['rms_2v_pct']:.2f}% (DE={mt_si['Delta_E_at_Rv']:.4f}) | brentqOrig={p2_audit[key]['brentq_no_mc']['rms_2v_pct']:.2f}% | exactZel={v['rms_pct_ep_zel_2v']:.2f}% | exactSph={v['rms_pct_ep_sph_2v']:.2f}%")
+
+    # ---------- 4. 2D Slab Resolution Ladder (N=192^3) & Out-of-Sample Alt Cosmo (N=256^3) + Unconstr 3D N=256^3 ----------
+    print("4. Running 2x N=192^3 fiducial + 1x N=256^3 alt-cosmo 2D slab checks + 1x N=256^3 fid 3D unconstr...", flush=True)
+    rp_e = np.linspace(0.0, 36.0, 19)
+    rl_e = np.linspace(0.0, 72.0, 19)
+    rp_m = 0.5 * (rp_e[:-1] + rp_e[1:])
+    rl_m = 0.5 * (rl_e[:-1] + rl_e[1:])
+
+    def _run_slab_ensemble(cosmo, N, L, seeds):
+        g_sum, g_nv, g_dm = np.zeros((18, 18)), 0, []
+        u_sum, u_nv, u_dm = np.zeros((18, 18)), 0, []
+        dchi_eff = float("nan")
+        for sd in seeds:
+            delta, _ = pm.run_pm(cosmo, N=N, L=L, z_i=49.0, z_f=0.0, n_steps=25, seed=sd)
+            pg, ng, dmg = pm.find_and_stack_slab_voids_2d(delta, L, 12.0, 50.0, -0.35, rp_e, rl_e)
+            pu, nu, dmu, dchi_eff, _ = pm.find_and_stack_slab_unconstrained_2d(delta, L, 12.0, 50.0, -0.35, rp_e, rl_e, max_per_slice=400, seed=77 + sd)
+            g_sum += pg * ng; g_nv += ng; g_dm.append(dmg * ng)
+            u_sum += pu * nu; u_nv += nu; u_dm.append(dmu * nu)
+        pg_m = g_sum / g_nv; dmg_m = float(np.sum(g_dm) / g_nv)
+        pu_m = u_sum / u_nv; dmu_m = float(np.sum(u_dm) / u_nv)
+        _, mt_u, ev_u = vt.projected_slab_2d_1lpt_profile_3d(rp_m, rl_m, cosmo, 12.0, dmu_m, dchi_eff, z=0.0, add_curvature=False, nk=200, nq=241)
+        _, mt_g, ev_g = vt.projected_slab_2d_1lpt_profile_3d(rp_m, rl_m, cosmo, 12.0, dmg_m, dchi_eff, z=0.0, add_curvature=True, nk=200, nq=241)
+        g_u_th = vt.bin_slab_profile_area(ev_u, rp_e, rl_e)
+        g_g_th = vt.bin_slab_profile_area(ev_g, rp_e, rl_e)
+        g_g_lin = vt.bin_slab_profile_area(
+            lambda rpa, rla: vt.projected_slab_2d_profile_3d(rpa[:, None], rla[None, :], cosmo, 12.0, dmg_m, dchi_eff, z=0.0, nk_perp=240, nk_par=240, add_curvature=True)[0],
+            rp_e, rl_e,
+        )
+        R_sl, _, _, ds_pm_u = vt.slab_grid_to_deltasigma(pu_m, rp_e, rl_e, cosmo.rho_m0_msun_h())
+        _, _, _, ds_th_u = vt.slab_grid_to_deltasigma(g_u_th, rp_e, rl_e, cosmo.rho_m0_msun_h())
+        _, _, _, ds_pm_g = vt.slab_grid_to_deltasigma(pg_m, rp_e, rl_e, cosmo.rho_m0_msun_h())
+        _, _, _, ds_th_g = vt.slab_grid_to_deltasigma(g_g_th, rp_e, rl_e, cosmo.rho_m0_msun_h())
+        _, _, _, ds_lin_g = vt.slab_grid_to_deltasigma(g_g_lin, rp_e, rl_e, cosmo.rho_m0_msun_h())
+        return {
+            "N": N, "L": L, "dx": L / N, "seeds": seeds, "Delta_chi_eff": dchi_eff,
+            "n_voids_g": g_nv, "mean_d2d_g": dmg_m, "n_voids_u": u_nv, "mean_d2d_u": dmu_m,
+            "R_edges_slab": R_sl.tolist(),
+            "DS_pm_u": ds_pm_u.tolist(), "DS_1lpt_u": ds_th_u.tolist(),
+            "DS_pm_g": ds_pm_g.tolist(), "DS_1lpt_g": ds_th_g.tolist(), "DS_lin_g": ds_lin_g.tolist(),
+            "err_u_1lpt": _slab_stats(ds_th_u, ds_pm_u, R_sl),
+            "err_g_1lpt": _slab_stats(ds_th_g, ds_pm_g, R_sl),
+            "err_g_lin": _slab_stats(ds_lin_g, ds_pm_g, R_sl),
+            "meta_u_1lpt": mt_u,
+        }
+
+    slab_n192_fid = _run_slab_ensemble(c_fid, 192, 500.0, [100, 101])
+    slab_n256_alt = _run_slab_ensemble(c_alt, 256, 500.0, [200])
+    print(f"   N=192 fid slab: unconstr 1pt+1LPT RMS(8..30)={slab_n192_fid['err_u_1lpt']['rms_8_30_pct']:.2f}% | greedy 1LPT={slab_n192_fid['err_g_1lpt']['rms_8_30_pct']:.1f}%, LinPk={slab_n192_fid['err_g_lin']['rms_8_30_pct']:.1f}%")
+    print(f"   N=256 alt slab: unconstr 1pt+1LPT RMS(8..30)={slab_n256_alt['err_u_1lpt']['rms_8_30_pct']:.2f}% | greedy 1LPT={slab_n256_alt['err_g_1lpt']['rms_8_30_pct']:.1f}%, LinPk={slab_n256_alt['err_g_lin']['rms_8_30_pct']:.1f}%")
+
+    # Also check 3D unconstrained regions on 1x N=256^3 L=500 fiducial (seed 100) to verify mesh convergence of 1pt+Sph!
+    d256_f, _ = pm.run_pm(c_fid, N=256, L=500.0, z_i=49.0, z_f=0.0, n_steps=25, seed=100)
+    dx256 = 500.0 / 256
+    kx2, ky2, kz2 = pm.k_grid(256, 500.0)
+    kr2 = np.sqrt(kx2[:, None, None] ** 2 + ky2[None, :, None] ** 2 + kz2[None, None, :] ** 2) * 18.0
+    W256 = np.ones_like(kr2); m2 = kr2 > 1e-3; W256[m2] = 3.0 * (np.sin(kr2[m2]) - kr2[m2] * np.cos(kr2[m2])) / (kr2[m2] ** 3)
+    d_sm256 = np.fft.irfftn(np.fft.rfftn(d256_f, axes=(0, 1, 2)) * W256, s=(256, 256, 256), axes=(0, 1, 2))
+    cand256 = np.argwhere(d_sm256 <= -0.5)
+    pick256 = np.random.default_rng(123).choice(len(cand256), size=min(2000, len(cand256)), replace=False)
+    c_u256 = (cand256[pick256] + 0.5) * dx256
+    mean_d_u256 = float(np.mean(d_sm256[cand256[pick256, 0], cand256[pick256, 1], cand256[pick256, 2]]))
+    sa256, ca256 = pm.stack_3d_profile(d256_f, c_u256, 500.0, r_edges)
+    p_u256 = sa256 / np.maximum(ca256, 1)
+    _, _, ds_u256 = vt.abel_deltasigma_thin(rm, p_u256, R_eval, c_fid.rho_m0_msun_h())
+    R_L_u256 = 18.0 * ((1.0 + mean_d_u256) ** (1.0 / 3.0))
+    dvL_u256 = vt.invert_delta_E_to_delta_L(mean_d_u256, Om0=c_fid.Om, z=0.0, mode="spherical")
+    dL_1pt_u256 = dvL_u256 * c_fid.xi_cross_W(rL, R_L_u256, 0.0, "tophat") / c_fid.sigma_j_sq(R_L_u256, 0, 0.0, "tophat")
+    rE_u256, dE_u256, _ = vt.map_lagrangian_to_eulerian_profile(rL, dL_1pt_u256, Om0=c_fid.Om, z=0.0, mode="spherical")
+    _, _, ds_1pt_u256 = vt.abel_deltasigma_thin(rE_u256, dE_u256, R_eval, c_fid.rho_m0_msun_h())
+    unconstr_3d_n256 = {
+        "mean_d_u256": mean_d_u256, "DS_all_pm_256": ds_u256.tolist(), "DS_1pt_sph_256": ds_1pt_u256.tolist(),
+        "rms_le15Rv_pct": _rms_frac(ds_1pt_u256, ds_u256, m_in),
+        "rms_le25Rv_pct": _rms_frac(ds_1pt_u256, ds_u256, slice(None)),
+        "DS18_shift_256_vs_128_pct": float((ds_u256[3] / ds_all[3] - 1.0) * 100.0),
+    }
+    print(f"   Unconstr 3D N=256^3: mean_d={mean_d_u256:.4f}, 1pt+Sph RMS(<=1.5Rv)={unconstr_3d_n256['rms_le15Rv_pct']:.2f}% (<=2.5Rv={unconstr_3d_n256['rms_le25Rv_pct']:.2f}%), DS18 shift 256/128={unconstr_3d_n256['DS18_shift_256_vs_128_pct']:+.2f}%")
+
+    # ---------- 5. N=256^3 L=1000 & n_chi=3200 Convergence Updates ----------
+    print("5. Running 1x N=256^3 L=1000 and n_chi=3200 convergence checks...", flush=True)
     d256, _ = pm.run_pm(c_fid, N=256, L=1000.0, z_i=49.0, z_f=0.0, n_steps=25, seed=101)
     cen256, _ = pm.find_spherical_voids_3d(d256, 1000.0, R_v=18.0, delta_th=-0.5)
     ss256, cc256 = pm.stack_3d_profile(d256, cen256, 1000.0, r_edges)
@@ -158,13 +296,35 @@ def main():
     supp = {
         "b_v_mc_fixed": meta_ep["b_v_mc"], "b_v_pbs": meta_ep["b_v_pbs"], "mean_d_all": mean_d_all,
         "n128_L500_DS18_mean": ds18_mean, "n128_L500_DS18_se": ds18_se, "n128_L500_DS18_seeds": ds18_seeds,
-        "unconstrained_rms_le15Rv_pct": {"1pt_sph": rms(ds_1pt_all, ds_all, m_in), "ep_sph": rms(ds_ep_all, ds_all, m_in)},
-        "unconstrained_rms_le25Rv_pct": {"1pt_sph": rms(ds_1pt_all, ds_all, slice(None)), "ep_sph": rms(ds_ep_all, ds_all, slice(None))},
+        "unconstrained_Delta_E_at_Rv": {
+            "1pt_sph": float(np.interp(18.0, rE1s, DE1s)),
+            "1pt_zel": float(np.interp(18.0, rE1z, DE1z)),
+            "ep_sph": float(np.interp(18.0, rEes, DEes)),
+            "ep_zel": float(np.interp(18.0, rEez, DEez)),
+        },
+        "unconstrained_rms_le15Rv_pct": {
+            "1pt_sph": _rms_frac(ds_1pt_all, ds_all, m_in),
+            "1pt_zel": _rms_frac(ds_1pt_zel_all, ds_all, m_in),
+            "ep_sph": _rms_frac(ds_ep_all, ds_all, m_in),
+            "ep_zel": _rms_frac(ds_ep_zel_all, ds_all, m_in),
+        },
+        "unconstrained_rms_le25Rv_pct": {
+            "1pt_sph": _rms_frac(ds_1pt_all, ds_all, slice(None)),
+            "1pt_zel": _rms_frac(ds_1pt_zel_all, ds_all, slice(None)),
+            "ep_sph": _rms_frac(ds_ep_all, ds_all, slice(None)),
+            "ep_zel": _rms_frac(ds_ep_zel_all, ds_all, slice(None)),
+        },
+        "unconstrained_3d_n256": unconstr_3d_n256,
+        "linear_gaussian_greedy_control": gauss_ctrl,
+        "point2_zel_audit": p2_audit,
+        "slab_n192_fid": slab_n192_fid,
+        "slab_n256_alt": slab_n256_alt,
         "r_mid": rm.tolist(), "delta_all_pm": p_all.tolist(), "delta_greedy_pm": p_grd.tolist(),
         "DS_all_pm": ds_all.tolist(), "DS_greedy_pm": ds_grd.tolist(),
-        "DS_1pt_all": ds_1pt_all.tolist(), "DS_ep_all": ds_ep_all.tolist(), "R_eval": R_eval.tolist(),
-        "mass_comp_int_1pt": float(np.trapezoid((rE1**2) * dE1, rE1)),
-        "mass_comp_int_ep": float(np.trapezoid((rEe**2) * dEe, rEe)),
+        "DS_1pt_all": ds_1pt_all.tolist(), "DS_1pt_zel_all": ds_1pt_zel_all.tolist(),
+        "DS_ep_all": ds_ep_all.tolist(), "DS_ep_zel_all": ds_ep_zel_all.tolist(), "R_eval": R_eval.tolist(),
+        "mass_comp_int_1pt": float(np.trapezoid((rE1s**2) * dE1s, rE1s)),
+        "mass_comp_int_ep": float(np.trapezoid((rEes**2) * dEes, rEes)),
     }
     with open(RES / "supplement_selection_and_bias.json", "w") as f:
         json.dump(supp, f, indent=2)

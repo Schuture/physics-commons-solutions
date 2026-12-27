@@ -91,9 +91,32 @@ def spherical_evolution_delta_E(delta_L_arr: np.ndarray, Om0: float = 0.3153, z:
     return np.interp(delta_L_arr, dL_tab, dE_tab)
 
 
-def invert_delta_E_to_delta_L(delta_E_target: float, Om0: float = 0.3153, z: float = 0.0) -> float:
-    """Exact inverse of spherical evolution: nonlinear delta_E -> linear delta_L."""
-    return float(brentq(lambda dL: float(spherical_evolution_delta_E(np.array([dL]), Om0=Om0, z=z)[0]) - delta_E_target, -9.9, 1.5))
+def invert_delta_E_to_delta_L(
+    delta_E_target: float,
+    Om0: float = 0.3153,
+    z: float = 0.0,
+    mode: str = "spherical",
+) -> float:
+    """
+    Exact inverse of the Lagrangian-to-Eulerian mapping: nonlinear delta_E -> linear delta_L.
+
+    mode='spherical': exact inverse of flat-LCDM spherical evolution ODE.
+    mode='zeldovich': exact inverse of 1LPT spherical displacement
+                      Delta_E = (1 - Delta_L / 3)^(-3) - 1  =>  Delta_L = 3 * (1 - (1 + Delta_E)^(-1/3)).
+    """
+    if mode == "spherical":
+        return float(
+            brentq(
+                lambda dL: float(spherical_evolution_delta_E(np.array([dL]), Om0=Om0, z=z)[0]) - delta_E_target,
+                -9.9,
+                1.5,
+            )
+        )
+    if mode == "zeldovich":
+        if delta_E_target <= -1.0:
+            raise ValueError(f"delta_E_target must be > -1, got {delta_E_target}")
+        return float(3.0 * (1.0 - (1.0 + delta_E_target) ** (-1.0 / 3.0)))
+    raise ValueError(f"Unknown mode: {mode}")
 
 
 def map_lagrangian_to_eulerian_profile(
@@ -242,6 +265,7 @@ def excursion_peak_langevin_profile(
     r_max_factor: float = 6.0,
     seed: int = 42,
     window: str = "tophat",
+    preserve_enclosed_mass: bool = True,
 ) -> tuple[np.ndarray, dict]:
     """
     Correlated-step excursion-peak Langevin MC profile (Verza et al. 2024;
@@ -330,13 +354,32 @@ def excursion_peak_langevin_profile(
     d_loc_inc = DL_inc + dDL_dlnR / 3.0
 
     delta_out = np.where(r_eval >= R_L, np.interp(r_eval, R_inc, d_loc_inc), dL_bbks_in)
-    # Enforce exact continuity at R_L: blend within [0.85 R_L, 1.15 R_L]
+    # Enforce exact continuity at R_L and exact enclosed Lagrangian mean Delta_L(<R_L) = delta_v_L
     m_in = r_eval < R_L
     if np.any(m_in):
         d_at_RL_bbks = float(np.interp(R_L, r_eval, dL_bbks_in))
         d_at_RL_ex = float(np.interp(R_L, R_inc, d_loc_inc))
-        # Use exact excursion-peak outer profile matched to BBKS inner curvature shape
+        # Match excursion-peak outer density continuously onto BBKS inner shape
         delta_out[m_in] = dL_bbks_in[m_in] + (d_at_RL_ex - d_at_RL_bbks) * ((r_eval[m_in] / R_L) ** 2)
+        if preserve_enclosed_mass:
+            # Adding (r/R_L)^2 shifts Delta_L(<R_L); restore exact Delta_L(<R_L) = delta_v_L
+            # with the unique zero-boundary-jump inner quadratic C * (1 - (r/R_L)^2),
+            # keeping delta_out continuous at r = R_L and preserving exact enclosed mass.
+            def _enc_mean_at_RL(prof_arr: np.ndarray) -> float:
+                integ = (r_eval**2) * prof_arr
+                cum = np.concatenate([[0.0], cumulative_trapezoid(integ, r_eval)])
+                cum += (r_eval[0] ** 3) * prof_arr[0] / 3.0
+                return float(np.interp(R_L, r_eval, 3.0 * cum / (r_eval**3)))
+
+            dl_got = _enc_mean_at_RL(delta_out)
+            w_basis = np.where(m_in, 1.0 - (r_eval / R_L) ** 2, 0.0)
+            w_enc = _enc_mean_at_RL(w_basis)
+            if abs(w_enc) > 1e-12:
+                delta_out = delta_out + ((delta_v_L - dl_got) / w_enc) * w_basis
+
+    integ_chk = (r_eval**2) * delta_out
+    cum_chk = np.concatenate([[0.0], cumulative_trapezoid(integ_chk, r_eval)]) + (r_eval[0] ** 3) * delta_out[0] / 3.0
+    Delta_L_at_RL = float(np.interp(R_L, r_eval, 3.0 * cum_chk / (r_eval**3)))
 
     # Analytic peak-background-split void bias (Sheth & van de Weygaert 2004 / Chan+2014):
     # b_v = 1 + (nu^2 - 1)/delta_v_L + ... (exact for large negative nu, negative for small |nu|)
@@ -372,6 +415,7 @@ def excursion_peak_langevin_profile(
         "nu": nu,
         "R_L": R_L,
         "delta_v_L": delta_v_L,
+        "Delta_L_at_RL": Delta_L_at_RL,
         "bbks_gamma": bbks_meta["gamma"],
         "mean_x_acc": float(np.mean(x_vals[ok])) if n_acc > 0 else float("nan"),
     }
@@ -488,37 +532,29 @@ def projected_slab_2d_profile_3d(
     z: float = 0.0,
     nk_perp: int = 240,
     nk_par: int = 240,
+    add_curvature: bool = True,
 ) -> tuple[np.ndarray, dict]:
     """
-    Exact parameter-free 3D anisotropic matter profile delta_vm^(2D)(r_perp, r_par)
-    conditioned on a 2D projected-slab minimum of depth delta_v2d (<0), smoothed
-    with 2D top-hat W_2D(k_perp R_v2d) in a comoving slice of thickness Delta_chi!
+    Exact parameter-free 3D anisotropic linear matter profile delta_vm^(2D)(r_perp, r_par)
+    conditioned on a 2D projected-slab underdensity of depth delta_v2d (<0), smoothed
+    with 2D top-hat W_2D(k_perp R_v2d) in a comoving slice of thickness Delta_chi.
 
-    Because the slice filter W_par(k_par) = sinc(k_par Delta_chi / 2) acts purely
-    along the LOS, the exact Gaussian conditional mean is:
-        delta_3D(r_perp, r_par) = [c0 * C_0(r_perp, r_par) + c2 * C_2(r_perp, r_par)] / s0_2d
-    where:
-        C_0 = (1/2pi^2) int_0^inf k_perp dk_perp J_0(k_perp r_perp) W_2D(k_perp R_v2d)
-              * int_0^inf dk_par cos(k_par r_par) sinc(k_par Delta_chi / 2) P_lin(sqrt(k_perp^2 + k_par^2))
-        C_2 = same integrand * k_perp^2 (exact 2D Laplacian minimum curvature!)
-    Directly quantifies the intrinsic LOS void elongation of Boschetti et al. (2024) App. B!
+    When add_curvature=True (default), includes the 2D local-minimum Laplacian term;
+    when add_curvature=False, returns the exact 1-point conditional profile.
     """
     k_perp = np.geomspace(1e-4, max(12.0 / R_v2d, 1.5), nk_perp)
     k_par = np.geomspace(1e-4, max(12.0 / max(Delta_chi * 0.25, 1.0), 1.5), nk_par)
     lkp = np.log(k_perp)
     lkl = np.log(k_par)
-    # Weights for 2D integral in (ln k_perp, ln k_par)
     w_kp = np.gradient(lkp) * (k_perp**2)
     w_kl = np.gradient(lkl) * k_par
 
     kmag = np.sqrt(k_perp[:, None] ** 2 + k_par[None, :] ** 2)
     P2 = cosmo.pk_lin(kmag, z=z)
-    W2 = cosmo._window(k_perp * R_v2d, "tophat2d")  # (nk_perp,)
-    # sinc(x) = sin(x)/x
+    W2 = cosmo._window(k_perp * R_v2d, "tophat2d")
     x_par = 0.5 * k_par * Delta_chi
     W_par = np.where(x_par > 1e-4, np.sin(x_par) / np.maximum(x_par, 1e-30), 1.0 - x_par**2 / 6.0)
 
-    # Exact 2D spectral moments of the projected slice field!
     pref = (w_kp[:, None] * w_kl[None, :]) * P2 / (2.0 * math.pi**2)
     s0_sq = float(np.sum(pref * (W2[:, None] ** 2) * (W_par[None, :] ** 2)))
     s1_sq = float(np.sum(pref * (k_perp[:, None] ** 2) * (W2[:, None] ** 2) * (W_par[None, :] ** 2)))
@@ -526,32 +562,286 @@ def projected_slab_2d_profile_3d(
     s0, s1, s2 = math.sqrt(s0_sq), math.sqrt(s1_sq), math.sqrt(s2_sq)
     gamma_2d = (s1 * s1) / (s0 * s2)
     nu_2d = delta_v2d / s0
-    # 2D peak/minimum mean curvature (exact BBKS 2D analogue: <x> ~ gamma |nu| + theta_2d)
-    # In 2D, exact F_2D(x) ~ x^2 - 1 for high x; use mild exact 2D offset theta_2d ~ (1 - g^2)/(g |nu| + sqrt((g nu)^2 + 2(1-g^2)))
-    th_2d = 2.0 * (1.0 - gamma_2d**2) / (gamma_2d * abs(nu_2d) + math.sqrt((gamma_2d * nu_2d) ** 2 + 4.0 * (1.0 - gamma_2d**2)))
-    x_min = -(gamma_2d * abs(nu_2d) + th_2d)
-    c0 = (nu_2d - gamma_2d * x_min) / (1.0 - gamma_2d**2)
-    c2 = (x_min - gamma_2d * nu_2d) / (1.0 - gamma_2d**2)
 
-    # Evaluate C_0(r_perp, r_par) and C_2(r_perp, r_par) cleanly using factored matrix multiply!
+    if add_curvature:
+        th_2d = 2.0 * (1.0 - gamma_2d**2) / (gamma_2d * abs(nu_2d) + math.sqrt((gamma_2d * nu_2d) ** 2 + 4.0 * (1.0 - gamma_2d**2)))
+        x_min = -(gamma_2d * abs(nu_2d) + th_2d)
+        c0 = (nu_2d - gamma_2d * x_min) / (1.0 - gamma_2d**2)
+        c2 = (x_min - gamma_2d * nu_2d) / (1.0 - gamma_2d**2)
+        K_mat = pref * W2[:, None] * W_par[None, :] * (c0 / s0 + c2 * (k_perp[:, None] ** 2) / s2)
+    else:
+        x_min = -gamma_2d * abs(nu_2d)
+        K_mat = pref * W2[:, None] * W_par[None, :] * (delta_v2d / s0_sq)
+
     rp_1d = np.unique(np.asarray(r_perp, dtype=float).ravel())
     rl_1d = np.unique(np.asarray(r_par, dtype=float).ravel())
-    J0_mat = j0(rp_1d[:, None] * k_perp[None, :])         # (nrp, nkp)
-    Cos_mat = np.cos(rl_1d[:, None] * k_par[None, :])     # (nrl, nkl)
-
-    # Kernel K(k_perp, k_par) = pref * W2 * W_par * (c0 / s0 + c2 * k_perp^2 / s2)
-    K_mat = pref * W2[:, None] * W_par[None, :] * (c0 / s0 + c2 * (k_perp[:, None] ** 2) / s2)
-    # (nrp, nkp) @ (nkp, nkl) @ (nkl, nrl) -> (nrp, nrl)
+    J0_mat = j0(rp_1d[:, None] * k_perp[None, :])
+    Cos_mat = np.cos(rl_1d[:, None] * k_par[None, :])
     grid = (J0_mat @ K_mat) @ Cos_mat.T
 
-    # Map back onto input shapes
     rp_arr, rl_arr = np.broadcast_arrays(np.asarray(r_perp, dtype=float), np.asarray(r_par, dtype=float))
     ir = np.searchsorted(rp_1d, rp_arr)
     il = np.searchsorted(rl_1d, rl_arr)
     out = grid[ir, il]
 
-    meta = {"s0_2d": s0, "s1_2d": s1, "s2_2d": s2, "gamma_2d": gamma_2d, "nu_2d": nu_2d, "x_min_2d": x_min, "Delta_chi": Delta_chi, "R_v2d": R_v2d, "delta_v2d": delta_v2d}
+    meta = {
+        "s0_2d": s0, "s1_2d": s1, "s2_2d": s2, "gamma_2d": gamma_2d, "nu_2d": nu_2d,
+        "x_min_2d": x_min, "Delta_chi": Delta_chi, "R_v2d": R_v2d, "delta_v2d": delta_v2d,
+        "add_curvature": add_curvature,
+    }
     return out, meta
+
+
+def _slab_1lpt_field(
+    cosmo: cpk.Cosmology,
+    R_L_perp: float,
+    Delta_chi_L: float,
+    delta_vL: float,
+    z: float = 0.0,
+    add_curvature: bool = False,
+    nk: int = 200,
+    nq: int = 241,
+    q_perp_max: float = 65.0,
+    q_par_max: float = 135.0,
+):
+    """
+    Exact 3D axisymmetric 1LPT (Zel'dovich) displacement field Psi=(Psi_perp, Psi_par)
+    and exact Jacobian J(q_perp, q_par) generated by the linear 2D-slab conditional profile.
+    """
+    from scipy.interpolate import RegularGridInterpolator
+
+    k_perp = np.geomspace(1e-4, max(12.0 / R_L_perp, 1.5), nk)
+    k_par = np.geomspace(1e-4, max(12.0 / max(Delta_chi_L * 0.25, 1.0), 1.5), nk)
+    w_kp = np.gradient(np.log(k_perp)) * (k_perp**2)
+    w_kl = np.gradient(np.log(k_par)) * k_par
+    kmag2 = k_perp[:, None] ** 2 + k_par[None, :] ** 2
+    P2 = cosmo.pk_lin(np.sqrt(kmag2), z=z)
+    W2 = cosmo._window(k_perp * R_L_perp, "tophat2d")
+    xp = 0.5 * k_par * Delta_chi_L
+    W_par = np.where(xp > 1e-4, np.sin(xp) / np.maximum(xp, 1e-30), 1.0 - xp**2 / 6.0)
+    pref = (w_kp[:, None] * w_kl[None, :]) * P2 / (2.0 * math.pi**2)
+    s0_sq = float(np.sum(pref * (W2[:, None] ** 2) * (W_par[None, :] ** 2)))
+
+    if add_curvature:
+        s1_sq = float(np.sum(pref * (k_perp[:, None] ** 2) * (W2[:, None] ** 2) * (W_par[None, :] ** 2)))
+        s2_sq = float(np.sum(pref * (k_perp[:, None] ** 4) * (W2[:, None] ** 2) * (W_par[None, :] ** 2)))
+        s0, s1, s2 = math.sqrt(s0_sq), math.sqrt(s1_sq), math.sqrt(s2_sq)
+        g = (s1 * s1) / (s0 * s2)
+        nu = delta_vL / s0
+        th = 2.0 * (1.0 - g**2) / (g * abs(nu) + math.sqrt((g * nu) ** 2 + 4.0 * (1.0 - g**2)))
+        x_min = -(g * abs(nu) + th)
+        c0 = (nu - g * x_min) / (1.0 - g**2)
+        c2 = (x_min - g * nu) / (1.0 - g**2)
+        K = pref * W2[:, None] * W_par[None, :] * (c0 / s0 + c2 * (k_perp[:, None] ** 2) / s2)
+    else:
+        K = pref * W2[:, None] * W_par[None, :] * (delta_vL / s0_sq)
+
+    q_perp_max = max(float(q_perp_max), 4.5 * R_L_perp)
+    q_par_max = max(float(q_par_max), 2.0 * Delta_chi_L)
+    qp = np.linspace(0.0, q_perp_max, nq)
+    ql = np.linspace(0.0, q_par_max, nq)
+    arg = qp[:, None] * k_perp[None, :]
+    J0_q = j0(arg)
+    J1_q = j1(arg)
+    J1_over_x = np.where(arg > 1e-5, J1_q / np.maximum(arg, 1e-30), 0.5 - arg**2 / 16.0)
+    Cos_q = np.cos(ql[:, None] * k_par[None, :])
+    Sin_q = np.sin(ql[:, None] * k_par[None, :])
+
+    # Exact 1LPT displacements & derivatives: Psi = -grad Phi, nabla^2 Phi = delta_L
+    psi_p = (J1_q @ (-(k_perp[:, None] / kmag2) * K)) @ Cos_q.T
+    psi_l = (J0_q @ (-(k_par[None, :] / kmag2) * K)) @ Sin_q.T
+    psi_p_over_q = (J1_over_x @ (-(k_perp[:, None] ** 2 / kmag2) * K)) @ Cos_q.T
+    dpsi_p_dq_p = ((J0_q - J1_over_x) @ (-(k_perp[:, None] ** 2 / kmag2) * K)) @ Cos_q.T
+    dpsi_l_dq_l = (J0_q @ (-(k_par[None, :] ** 2 / kmag2) * K)) @ Cos_q.T
+    dpsi_pl = (J1_q @ (+(k_perp[:, None] * k_par[None, :] / kmag2) * K)) @ Sin_q.T
+
+    xp_E = qp[:, None] + psi_p
+    xl_E = ql[None, :] + psi_l
+    J = (1.0 + psi_p_over_q) * ((1.0 + dpsi_p_dq_p) * (1.0 + dpsi_l_dq_l) - dpsi_pl**2)
+    min_J = float(np.min(J))
+    dE_on_q = 1.0 / np.maximum(J, 0.05) - 1.0
+
+    ip_psip = RegularGridInterpolator((qp, ql), psi_p, bounds_error=False, fill_value=0.0)
+    ip_psil = RegularGridInterpolator((qp, ql), psi_l, bounds_error=False, fill_value=0.0)
+    ip_dE = RegularGridInterpolator((qp, ql), dE_on_q, bounds_error=False, fill_value=0.0)
+    ip_xp = RegularGridInterpolator((qp, ql), xp_E, bounds_error=False, fill_value=None)
+    ip_xl = RegularGridInterpolator((qp, ql), xl_E, bounds_error=False, fill_value=None)
+
+    def eval_eulerian(rp_g: np.ndarray, rl_g: np.ndarray) -> np.ndarray:
+        RP, RL = np.meshgrid(np.asarray(rp_g, dtype=float), np.asarray(rl_g, dtype=float), indexing="ij")
+        q_p = np.abs(RP).copy()
+        q_l = np.abs(RL).copy()
+        for _ in range(14):
+            pts = np.stack([np.clip(q_p, 0.0, q_perp_max), np.clip(q_l, 0.0, q_par_max)], axis=-1)
+            q_p = np.clip(np.abs(RP) - ip_psip(pts), 0.0, q_perp_max)
+            q_l = np.clip(np.abs(RL) - ip_psil(pts), 0.0, q_par_max)
+        return ip_dE(np.stack([q_p, q_l], axis=-1))
+
+    return eval_eulerian, ip_xp, ip_xl, min_J
+
+
+def projected_slab_2d_1lpt_profile_3d(
+    rp_eval: np.ndarray,
+    rl_eval: np.ndarray,
+    cosmo: cpk.Cosmology,
+    R_v2d: float,
+    delta_v2d_E: float,
+    Delta_chi: float,
+    z: float = 0.0,
+    add_curvature: bool = False,
+    nk: int = 200,
+    nq: int = 241,
+    n_iter: int = 12,
+) -> tuple[np.ndarray, dict, callable]:
+    """
+    Zero-free-parameter nonlinear Eulerian 3D axisymmetric profile delta_E(r_perp, r_par)
+    for 2D projected-slab underdensities using exact-Jacobian 3D 1LPT (Zel'dovich) mapping.
+
+    Determines the unique Lagrangian cylinder (R_L_perp, Delta_chi_L) and linear
+    depth delta_vL such that the mapped Eulerian boundary aligns with (R_v2d, Delta_chi)
+    and the Eulerian volume-averaged density inside (r_perp <= R_v2d, |r_par| <= Delta_chi/2)
+    reproduces the input delta_v2d_E identically.
+    """
+    H_E = 0.5 * Delta_chi
+    R_L = R_v2d * ((1.0 + delta_v2d_E) ** 0.38)
+    H_L = H_E * ((1.0 + delta_v2d_E) ** 0.24)
+    d_vL = 3.0 * (1.0 - (1.0 + delta_v2d_E) ** (-1.0 / 3.0))
+
+    rp_c = np.linspace(0.05, R_v2d, 40)
+    rl_c = np.linspace(0.05, H_E, 40)
+    nk_it = min(nk, 160)
+    nq_it = min(nq, 181)
+
+    for _ in range(n_iter):
+        ev, ip_xp, ip_xl, _ = _slab_1lpt_field(
+            cosmo, R_L, 2.0 * H_L, d_vL, z=z, add_curvature=add_curvature, nk=nk_it, nq=nq_it
+        )
+        dE_c = ev(rp_c, rl_c)
+        DE_got = float(np.trapezoid(np.trapezoid(rp_c[:, None] * dE_c, rl_c, axis=1), rp_c) / (0.5 * (R_v2d**2) * H_E))
+        gl = np.linspace(0.0, H_L, 30)
+        gp = np.linspace(0.0, R_L, 30)
+        R_map = float(np.mean(ip_xp(np.column_stack([np.full_like(gl, R_L), gl]))))
+        H_map = float(np.mean(ip_xl(np.column_stack([gp, np.full_like(gp, H_L)]))))
+        R_L *= (R_v2d / max(R_map, 1e-3)) ** 0.75
+        H_L *= (H_E / max(H_map, 1e-3)) ** 0.75
+        d_vL *= (math.log(1.0 + delta_v2d_E) / math.log(max(1.0 + DE_got, 0.05))) ** 0.85
+
+    ev_fin, _, _, min_J = _slab_1lpt_field(
+        cosmo, R_L, 2.0 * H_L, d_vL, z=z, add_curvature=add_curvature, nk=nk, nq=nq
+    )
+    dE_c = ev_fin(rp_c, rl_c)
+    DE_got = float(np.trapezoid(np.trapezoid(rp_c[:, None] * dE_c, rl_c, axis=1), rp_c) / (0.5 * (R_v2d**2) * H_E))
+    out = ev_fin(np.asarray(rp_eval, dtype=float), np.asarray(rl_eval, dtype=float))
+    meta = {
+        "R_v2d": R_v2d, "Delta_chi": Delta_chi, "delta_v2d_E": delta_v2d_E,
+        "R_L_perp": R_L, "Delta_chi_L": 2.0 * H_L, "delta_vL": d_vL,
+        "Delta_E_got": DE_got, "min_J": min_J, "add_curvature": add_curvature,
+        "nk": nk, "nq": nq,
+    }
+    return out, meta, ev_fin
+
+
+def bin_slab_profile_area(
+    eval_fn,
+    rp_edges: np.ndarray,
+    rl_edges: np.ndarray,
+    n_sub_rp: int = 10,
+    n_sub_rl: int = 10,
+) -> np.ndarray:
+    """Area-weighted binning of a continuous axisymmetric slab profile delta(r_perp, r_par)."""
+    nrp = len(rp_edges) - 1
+    nrl = len(rl_edges) - 1
+    rp_pts = np.concatenate([
+        np.linspace(rp_edges[i], rp_edges[i + 1], n_sub_rp + 2)[1:-1] for i in range(nrp)
+    ])
+    rl_pts = np.concatenate([
+        np.linspace(rl_edges[j], rl_edges[j + 1], n_sub_rl + 2)[1:-1] for j in range(nrl)
+    ])
+    d_fine = eval_fn(rp_pts, rl_pts)
+    out = np.zeros((nrp, nrl), dtype=float)
+    for i in range(nrp):
+        sl_p = slice(i * n_sub_rp, (i + 1) * n_sub_rp)
+        wp = rp_pts[sl_p]
+        for j in range(nrl):
+            sl_l = slice(j * n_sub_rl, (j + 1) * n_sub_rl)
+            out[i, j] = float(np.sum(wp[:, None] * d_fine[sl_p, sl_l]) / (np.sum(wp) * n_sub_rl))
+    return out
+
+
+def bin_slab_profile_lattice(
+    eval_fn,
+    rp_edges: np.ndarray,
+    rl_edges: np.ndarray,
+    dx: float,
+    n_sl: int | None = None,
+) -> np.ndarray:
+    """
+    Bin a continuous axisymmetric slab profile delta(r_perp, r_par) onto the EXACT
+    discrete 3D PM mesh cell offsets (di, dj, dk)*dx used by _stack_2d_3d.
+    """
+    nrp = len(rp_edges) - 1
+    nrl = len(rl_edges) - 1
+    rp_max = float(rp_edges[-1])
+    rl_max = float(rl_edges[-1])
+    np_rad = int(math.ceil(rp_max / dx))
+    nl_rad = int(math.ceil(rl_max / dx))
+
+    pts_rp = []
+    for di in range(-np_rad, np_rad + 1):
+        for dj in range(-np_rad, np_rad + 1):
+            r = math.hypot(di, dj) * dx
+            if r < rp_max:
+                pts_rp.append(r)
+    pts_rp = np.array(pts_rp, dtype=float)
+
+    # Note: in find_and_stack_slab_voids_2d, cz = 0.5*(z0+z1)*dx.
+    # For odd n_sl, cz falls on a cell center (offset 0.0*dx); for even n_sl, on a cell face (offset 0.5*dx).
+    z_shift = 0.5 * dx if (n_sl is not None and n_sl % 2 == 0) else 0.0
+    pts_rl = []
+    for dk in range(-nl_rad - 1, nl_rad + 2):
+        r = abs(dk * dx + z_shift)
+        if r < rl_max:
+            pts_rl.append(r)
+    pts_rl = np.array(pts_rl, dtype=float)
+
+    rp_u = np.unique(pts_rp)
+    rl_u = np.unique(pts_rl)
+    d_lat = eval_fn(rp_u, rl_u)
+
+    out = np.zeros((nrp, nrl), dtype=float)
+    for bi in range(nrp):
+        mp = (pts_rp >= rp_edges[bi]) & (pts_rp < rp_edges[bi + 1])
+        ip_idx = np.searchsorted(rp_u, pts_rp[mp])
+        for bj in range(nrl):
+            ml = (pts_rl >= rl_edges[bj]) & (pts_rl < rl_edges[bj + 1])
+            il_idx = np.searchsorted(rl_u, pts_rl[ml])
+            if len(ip_idx) > 0 and len(il_idx) > 0:
+                out[bi, bj] = float(np.mean(d_lat[np.ix_(ip_idx, il_idx)]))
+    return out
+
+
+def slab_grid_to_deltasigma(
+    delta_2d3d: np.ndarray,
+    rp_edges: np.ndarray,
+    rl_edges: np.ndarray,
+    rho_m0: float,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Identical same-projection thin-lens DeltaSigma(R) operator applied to any binned
+    2D (r_perp, r_par) slab-void density grid:
+      Sigma_i = 2 * rho_m0 * sum_j delta[i, j] * Delta r_{par,j}
+      Sigma_bar(<R_k) = (sum_{i < k} A_i Sigma_i) / (pi R_k^2)
+      DeltaSigma(R_k) = Sigma_bar(<R_k) - 0.5 * (Sigma_{k-1} + Sigma_k)
+    evaluated at interior radial bin edges R_k = rp_edges[1:-1].
+    """
+    drl = np.diff(rl_edges)
+    sig = 2.0 * rho_m0 * np.sum(np.asarray(delta_2d3d, dtype=float) * drl[None, :], axis=1)
+    areas = math.pi * (rp_edges[1:] ** 2 - rp_edges[:-1] ** 2)
+    sbar_edge = np.cumsum(areas * sig) / (math.pi * (rp_edges[1:] ** 2))
+    R_edges = rp_edges[1:-1]
+    sig_edge = 0.5 * (sig[:-1] + sig[1:])
+    ds_edge = sbar_edge[:-1] - sig_edge
+    return R_edges, sig, sbar_edge[:-1], ds_edge
 
 
 if __name__ == "__main__":

@@ -465,6 +465,68 @@ def find_and_stack_slab_voids_2d(delta: np.ndarray, L: float, R_v2d: float, Delt
     return prof, n_voids, float(np.mean(dvals_all)) if dvals_all else float("nan")
 
 
+def find_and_stack_slab_unconstrained_2d(
+    delta: np.ndarray,
+    L: float,
+    R_v2d: float,
+    Delta_chi: float,
+    delta_th2d: float = -0.35,
+    rp_edges=None,
+    rl_edges=None,
+    max_per_slice: int = 400,
+    seed: int = 77,
+):
+    """Stack unconstrained randomly sampled 2D projected-slab underdense cells (Delta_2D <= delta_th2d)."""
+    from scipy.special import j1
+    N = delta.shape[0]
+    dx = L / N
+    n_sl = max(1, int(round(Delta_chi / dx)))
+    n_slices = max(1, N // n_sl)
+    kf = 2.0 * math.pi / L
+    kx = np.fft.fftfreq(N, d=1.0 / N) * kf
+    ky = np.fft.rfftfreq(N, d=1.0 / N) * kf
+    kp = np.sqrt(kx[:, None] ** 2 + ky[None, :] ** 2)
+    kr = kp * R_v2d
+    W2 = np.ones_like(kr)
+    m = kr > 1e-3
+    W2[m] = 2.0 * j1(kr[m]) / kr[m]
+
+    nrp = len(rp_edges) - 1
+    nrl = len(rl_edges) - 1
+    sums = np.zeros((nrp, nrl), dtype=np.float64)
+    cnts = np.zeros((nrp, nrl), dtype=np.int64)
+    n_voids = 0
+    dvals_all = []
+    rng = np.random.default_rng(seed)
+
+    for s in range(n_slices):
+        z0 = s * n_sl
+        z1 = z0 + n_sl
+        if z1 > N:
+            break
+        cz = 0.5 * (z0 + z1) * dx
+        slab = np.mean(delta[:, :, z0:z1], axis=2)
+        d_sm = np.fft.irfft2(np.fft.rfft2(slab) * W2, s=(N, N))
+        cand = np.argwhere(d_sm <= delta_th2d)
+        if len(cand) == 0:
+            continue
+        pick = rng.choice(len(cand), size=min(max_per_slice, len(cand)), replace=False)
+        c_sel = cand[pick]
+        dvals_all.extend(d_sm[c_sel[:, 0], c_sel[:, 1]].tolist())
+        c3 = np.column_stack([
+            (c_sel[:, 0] + 0.5) * dx,
+            (c_sel[:, 1] + 0.5) * dx,
+            np.full(len(c_sel), cz, dtype=np.float64),
+        ])
+        ss, cc = _stack_2d_3d(delta, c3, L, rp_edges, rl_edges)
+        sums += ss
+        cnts += cc
+        n_voids += len(c_sel)
+
+    prof = sums / np.maximum(cnts, 1)
+    return prof, n_voids, float(np.mean(dvals_all)) if dvals_all else float("nan"), n_sl * dx, n_sl
+
+
 @nb.njit(cache=True)
 def _stack_2d_3d(delta: np.ndarray, centers: np.ndarray, L: float, rp_edges: np.ndarray, rl_edges: np.ndarray):
     N = delta.shape[0]
