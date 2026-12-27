@@ -1,37 +1,56 @@
-"""Parametric population-distinguishability study for PC-009008.
+"""Parametric population-distinguishability study for PC-009008 (revised).
 
 Compares rival PBH formation mechanisms in an overlapping stellar-mass window
 m in [1, 100] M_sun (explicitly noting that concrete lattice-calibrated Q-ball
-PBH models such as Kasuya et al. 2025, arXiv:2511.17075, predict asteroid masses
-1e-15 to 5e-12 M_sun, so the LVK/3G comparison here is a parametric template
-study):
-  - Model A (horizon-reentry collapse): negligible birth spin (a_0 ~ 1e-3),
-    evolved under Bondi/Salpeter thin-disk accretion spin-up (De Luca et al.
-    2020, arXiv:2003.02778) and a fraction f_core of 1g+1g->2g dynamical
-    capture/core mergers (Hofmann, Barausse & Rezzolla 2016, arXiv:1605.01938;
-    motivated by Barcelo-Sastre & Garcia-Bellido 2026, arXiv:2609.01331).
-    Mass template: critical-collapse low-mass tail m^(1/gamma) (gamma=0.36)
-    with log-normal peak.
-  - Model B (subhorizon scalar-lump / Q-ball collapse template): mixture of
-    high-spin uncooled (mean ~0.63, Flores & Kusenko 2021, arXiv:2106.03237)
-    and scalar-radiation-cooled (a -> 0) fraction f_cool. Mass template:
-    rescaled broken power law m^(+5/6) / m^(-5/2) from arXiv:2511.17075
-    Eqs. (60)-(61) (with beta_f(M) in Eqs. 58-59).
+PBH models such as Kasuya et al. 2025/2026, arXiv:2511.17075, predict asteroid
+masses 1e-15 to 5e-12 M_sun, so the LVK/3G comparison here is a parametric
+template study):
+  - Model A (horizon-reentry collapse): negligible birth spin (a_0 = 1e-3) and
+    re-centered log-normal / critical-collapse number template dn_A/dln m
+    centered at m_c = 15 M_sun (sigma = 0.6, geometric mean 14.98 M_sun; DM
+    mass abundance f_A(m) ~ m dn_A/dln m peaks at 21.50 M_sun).
+  - Model B (subhorizon scalar-lump / Q-ball template): birth spin mixture
+    (1 - f_cool) Beta(3.5, 2.0) [mean 0.636, Flores & Kusenko 2021,
+    arXiv:2106.03237] + cooled fraction f_cool at a_0 = 1e-3, with birth
+    number distribution dn_B/dln m ~ f_B(m)/m converted from the Kasuya et al.
+    (arXiv:2511.17075, Eqs. 60-61) DM mass abundance f_B(m) ~ (m/m_c)^(+5/6)
+    [m <= m_c], (m/m_c)^(-5/2) [m > m_c], giving dn_B/dln m ~ (m/m_c)^(-1/6)
+    [m <= m_c], (m/m_c)^(-7/2) [m > m_c] (break mass m_c = 15 M_sun, geometric
+    mean 4.00 M_sun on [1, 100] M_sun).
+  - Post-formation evolution applied symmetrically to BOTH models:
+      1. Bondi-Salpeter thin-disk accretion (De Luca et al. 2020,
+         arXiv:2003.02778) integrated directly on all 401 mass nodes with
+         exact Bardeen (1970) thin-disk spin-up from arbitrary birth spin chi_0.
+      2. Second-generation (1g+1g -> 2g) dynamical core mergers (motivated by
+         Barcelo-Sastre & Garcia-Bellido 2026, arXiv:2609.01331) computed from
+         each model's own spinning 1g+1g parents using HBR16 final spin
+         (Hofmann, Barausse & Rezzolla 2016, arXiv:1605.01938) AND BMR12
+         radiated-energy remnant mass growth M_rem = (1 - E_rad/M)(m_1 + m_2)
+         (Barausse, Morozova & Rezzolla 2012, arXiv:1206.3803, Eq. 18).
+      3. Controls & sensitivities: matched-birth-mass pure spin-only control,
+         early core-collapse ordering (2g -> accretion vs accretion -> 2g),
+         asymmetric 2g core fractions (f_core,A != f_core,B), mass-abundance
+         peak alignment and lower-cutoff M_lo sensitivity, random unequal-mass
+         pairing cross-check, and step-by-step ablation from the original run.
   - Observable 3 (redshift evolution): clustered PBH binary merger rate
     R(z) ~ t(z)^(-45/14) for t > t_sup (Stasenko 2025, arXiv:2506.11290
     Eq. 26) vs canonical isolated Poisson R(z) ~ t(z)^(-34/37) across 3G
     redshift horizons z_max and transition redshifts z_sup.
 
-Usage (1 CPU core, <1 GB RAM, ~1-2 min):
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 submission/PC-009008/solve_pc009008.py
+Usage (1 CPU core, <1 GB RAM, ~35-50 s):
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 submission/solve_pc009008.py
 """
-import os, json, time
+import os
+import json
+import time
+
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 import numpy as np
-from scipy.integrate import solve_ivp, quad
-from scipy.stats import norm, beta as beta_dist
+from scipy.integrate import solve_ivp
+from scipy.special import erf
+from scipy.stats import beta as beta_dist, binom
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -44,7 +63,8 @@ OM_M = 0.315
 OM_L = 1.0 - OM_M
 SEC_PER_YR = 365.25 * 86400.0
 TAU_SALP_YR = 4.5e8  # Salpeter timescale [yr], arXiv:2003.12589 / 2003.02778
-C_KM_S = 299792.458
+Z_90 = 1.2815515655446004  # norm.ppf(0.90)
+LN_10 = np.log(10.0)
 
 
 # ----------------------------------------------------------------------
@@ -57,8 +77,6 @@ def E_z(z):
 def t_of_z_yr(z):
     """Cosmic age t(z) [yr] in flat LCDM."""
     z = np.atleast_1d(np.asarray(z, dtype=float))
-    # Analytic flat LCDM formula:
-    # t(z) = (2 / (3 H0 sqrt(OM_L))) * arcsinh(sqrt(OM_L / OM_M) * (1+z)^(-3/2))
     pref = 2.0 / (3.0 * H0_S * np.sqrt(OM_L) * SEC_PER_YR)
     return pref * np.arcsinh(np.sqrt(OM_L / OM_M) * (1.0 + z) ** (-1.5))
 
@@ -82,6 +100,15 @@ def r_isco_kerr(chi):
     z1 = 1.0 + (1.0 - chi**2) ** (1.0 / 3.0) * ((1.0 + chi) ** (1.0 / 3.0) + (1.0 - chi) ** (1.0 / 3.0))
     z2 = np.sqrt(3.0 * chi**2 + z1**2)
     return 3.0 + z2 - np.sqrt(np.maximum((3.0 - z1) * (3.0 + z1 + 2.0 * z2), 0.0))
+
+
+def r_isco_signed(a):
+    """Signed Kerr ISCO radius: prograde for a >= 0, retrograde for a < 0."""
+    aa = np.abs(np.clip(a, -0.9999, 0.9999))
+    z1 = 1.0 + (1.0 - aa**2) ** (1.0 / 3.0) * ((1.0 + aa) ** (1.0 / 3.0) + (1.0 - aa) ** (1.0 / 3.0))
+    z2 = np.sqrt(3.0 * aa**2 + z1**2)
+    rt = np.sqrt(np.maximum((3.0 - z1) * (3.0 + z1 + 2.0 * z2), 0.0))
+    return np.where(a >= 0.0, 3.0 + z2 - rt, 3.0 + z2 + rt)
 
 
 def E_isco_kerr(chi):
@@ -115,25 +142,49 @@ def spin_vs_mass_ratio_ode(m_ratio_grid, chi0=1e-3, chi_max=0.998):
 
 
 def bardeen_analytic_M_ratio(chi):
-    """Exact Bardeen (1970) mass ratio M/M_0 to spin a BH up from chi_0=0 to chi.
-
-    M / M_0 = sqrt(6 / r_ISCO(chi)) [exact for 0 <= chi <= 1; -> sqrt(6) = 2.44949 at chi=1].
-    """
+    """Exact Bardeen (1970) mass ratio M/M_0 = sqrt(6 / r_ISCO(chi)) from chi_0 = 0."""
     return np.sqrt(6.0 / r_isco_kerr(chi))
+
+
+# High-resolution inverse r_ISCO lookup tables for exact Bardeen spin evolution
+_CHI_LOOKUP = np.linspace(0.0, 0.9999, 10000)
+_RISCO_LOOKUP = r_isco_kerr(_CHI_LOOKUP)
+_A_SIGNED_LOOKUP = np.linspace(-0.9999, 0.9999, 20000)
+_RSIGNED_LOOKUP = r_isco_signed(_A_SIGNED_LOOKUP)
+
+
+def spin_up_bardeen_exact(chi0, lambda_disk, chi_max=0.998):
+    """Exact Bardeen (1970) thin-disk spin-up from arbitrary prograde initial spin chi0.
+
+    Since d chi / d ln M = F(chi) - 2 chi is autonomous during the thin-disk phase
+    (mdot >= 1), r_ISCO(chi_f) = r_ISCO(chi_0) * exp(-2 * lambda_disk), capped at chi_max.
+    """
+    r0 = r_isco_kerr(np.asarray(chi0, dtype=float))
+    rf = r0 * np.exp(-2.0 * np.asarray(lambda_disk, dtype=float))
+    cf = np.interp(rf, _RISCO_LOOKUP[::-1], _CHI_LOOKUP[::-1])
+    return np.clip(cf, 0.0, chi_max)
+
+
+def spin_evolve_bardeen_signed_exact(a0_signed, lambda_disk, chi_max=0.998):
+    """Exact Bardeen (1970) thin-disk spin evolution for signed spin a0 in [-1, 1].
+
+    Handles retrograde spin-down (a0 < 0 -> 0) seamlessly followed by prograde spin-up
+    via r_ISCO_signed(a_f) = r_ISCO_signed(a_0) * exp(-2 * lambda_disk).
+    """
+    r0 = r_isco_signed(np.asarray(a0_signed, dtype=float))
+    rf = r0 * np.exp(-2.0 * np.asarray(lambda_disk, dtype=float))
+    af = np.interp(rf, _RSIGNED_LOOKUP[::-1], _A_SIGNED_LOOKUP[::-1])
+    return np.clip(af, -chi_max, chi_max)
 
 
 def accretion_mdot(M_Msun, z, lambda_scale=1.0, z_cut=10.0):
     """Effective Bondi-Hoyle-Lyttleton Eddington ratio mdot(M, z).
 
-    Follows the phenomenological scaling inspired by De Luca et al. (2020,
-    arXiv:2003.02778 / 2003.12589): mdot = lambda_scale * 0.016 * (M / M_sun)
-    * ((1 + z) / 20)^(-1.0) prior to structure-formation cutoff z_cut,
-    modulated by lambda_scale (capturing baryon-velocity/feedback uncertainty)
-    and capped at Eddington mdot <= 10. For lambda_scale=1 and z_cut=10, the
-    transition from chi~0 to chi>=0.5 occurs at M ~ 25.1 M_sun (reproducing
-    the O(20-35 M_sun) transition of Model I in arXiv:2003.02778). Note that
-    at z_cut=7, lambda_scale=1, M_init=31.6 M_sun exhibits illustrative runaway
-    growth (M_final = 8041 M_sun, Lambda=5.538) ignoring CMB accretion limits.
+    Phenomenological scaling inspired by De Luca et al. (2020, arXiv:2003.02778):
+    mdot = lambda_scale * 0.016 * (M / M_sun) * ((1 + z) / 20)^(-1.0) prior to
+    structure-formation cutoff z_cut, capped at mdot <= 10. Note that at z_cut=7,
+    lambda_scale=1, M_init=31.6 M_sun exhibits illustrative runaway growth
+    (M_final = 8041 M_sun, Lambda = 5.538) ignoring CMB accretion limits.
     """
     if z < z_cut:
         return 0.0
@@ -141,43 +192,69 @@ def accretion_mdot(M_Msun, z, lambda_scale=1.0, z_cut=10.0):
     return float(np.clip(md, 0.0, 10.0))
 
 
-def evolve_pbh_accretion(M_init, z_cut=10.0, lambda_scale=1.0, chi0=1e-3, chi_max=0.998, z_start=300.0):
-    """Evolve (ln M, chi) from z_start down to z_cut using dM/dt = mdot * M / tau_Salp.
+def evolve_pbh_accretion(M_init, z_cut=10.0, lambda_scale=1.0, chi0=1e-3,
+                         chi_max=0.998, z_start=300.0):
+    """Evolve (ln M, chi, Lambda_disk) from z_start down to z_cut.
 
-    Returns (M_final, chi_final, Lambda_acc) where Lambda_acc = ln(M_final / M_init).
+    Returns (M_final, chi_final, Lambda_acc, Lambda_disk) where Lambda_acc = ln(M_f/M_i)
+    and Lambda_disk = integral_{mdot >= 1} d ln M drives thin-disk spin-up.
     """
     if z_cut >= z_start or lambda_scale <= 0.0:
-        return float(M_init), float(chi0), 0.0
+        return float(M_init), float(chi0), 0.0, 0.0
     t_start = float(t_of_z_yr(z_start)[0])
     t_end = float(t_of_z_yr(z_cut)[0])
-    # Map t -> z by interpolation table for speed
     z_tab = np.geomspace(max(z_cut, 0.05), z_start, 600)[::-1]
     t_tab = t_of_z_yr(z_tab)
 
     def rhs(t, y):
-        lnM, chi = y
+        lnM, chi, ldisk = y
         M = np.exp(lnM)
         z = float(np.interp(t, t_tab, z_tab))
         md = accretion_mdot(M, z, lambda_scale=lambda_scale, z_cut=z_cut)
         dlnM_dt = md / TAU_SALP_YR
-        # Thin-disk spin-up occurs when mdot >= 1 (2003.02778 Sec. 2/3)
-        if md >= 1.0 and chi < chi_max:
-            dchi_dt = (float(F_bardeen(max(chi, 0.0))) - 2.0 * chi) * dlnM_dt
+        if md >= 1.0:
+            dld_dt = dlnM_dt
+            dchi_dt = (float(F_bardeen(max(chi, 0.0))) - 2.0 * chi) * dlnM_dt if chi < chi_max else 0.0
         else:
+            dld_dt = 0.0
             dchi_dt = 0.0
-        return [dlnM_dt, dchi_dt]
+        return [dlnM_dt, dchi_dt, dld_dt]
 
-    sol = solve_ivp(rhs, (t_start, t_end), [np.log(M_init), chi0],
+    sol = solve_ivp(rhs, (t_start, t_end), [np.log(M_init), chi0, 0.0],
                     method="RK45", rtol=1e-8, atol=1e-10)
     Mf = float(np.exp(sol.y[0, -1]))
     cf = float(np.clip(sol.y[1, -1], 0.0, chi_max))
-    return Mf, cf, float(sol.y[0, -1] - np.log(M_init))
+    return Mf, cf, float(sol.y[0, -1] - np.log(M_init)), float(sol.y[2, -1])
+
+
+def solve_accretion_on_grid(m_grid, z_cut, lambda_scale, z_start=300.0):
+    """Integrate (ln M_f, Lambda_disk) directly on every node of m_grid (zero interp error)."""
+    if z_cut >= z_start or lambda_scale <= 0.0:
+        return m_grid.copy(), np.zeros_like(m_grid)
+    t_start = float(t_of_z_yr(z_start)[0])
+    t_end = float(t_of_z_yr(z_cut)[0])
+    z_tab = np.geomspace(max(z_cut, 0.05), z_start, 600)[::-1]
+    t_tab = t_of_z_yr(z_tab)
+    mf_arr = np.empty_like(m_grid)
+    ld_arr = np.empty_like(m_grid)
+    for i, mi in enumerate(m_grid):
+        def rhs(t, y):
+            lnM, ldisk = y
+            z = float(np.interp(t, t_tab, z_tab))
+            md = accretion_mdot(np.exp(lnM), z, lambda_scale=lambda_scale, z_cut=z_cut)
+            dlnM_dt = md / TAU_SALP_YR
+            return [dlnM_dt, dlnM_dt if md >= 1.0 else 0.0]
+
+        sol = solve_ivp(rhs, (t_start, t_end), [np.log(mi), 0.0],
+                        method="RK45", rtol=1e-8, atol=1e-10)
+        mf_arr[i] = float(np.exp(sol.y[0, -1]))
+        ld_arr[i] = float(sol.y[1, -1])
+    return mf_arr, ld_arr
 
 
 # ----------------------------------------------------------------------
-# 3. Hofmann, Barausse & Rezzolla (2016, arXiv:1605.01938) final spin
+# 3. HBR16 (arXiv:1605.01938) final spin & BMR12 (arXiv:1206.3803) final mass
 # ----------------------------------------------------------------------
-# Fit coefficients for n_M=1, n_J=2 (parallel spins) from Table / Eq. (11) of 1605.01938
 HBR_K10 = 3.79245
 HBR_K00 = 16.0 * (0.68646 - np.sqrt(3.0) / 2.0) - HBR_K10 / 4.0  # -3.82116
 HBR_K01 = -1.2019
@@ -186,289 +263,482 @@ HBR_K11 = 1.18385
 HBR_K12 = 4.90494
 HBR_XI = 0.41616
 
+# Barausse, Morozova & Rezzolla (2012, arXiv:1206.3803, Eq. 18) radiated energy fit
+BMR_P0 = 0.04827
+BMR_P1 = 0.01707
+
 
 def hbr16_final_spin_mag(q, a1_vec, a2_vec):
-    """Final Kerr spin magnitude from HBR16 (arXiv:1605.01938 Eq. 7) for generic spins.
-
-    q = m2 / m1 <= 1; a1_vec, a2_vec have shape (..., 3) with L_hat along z.
-    """
+    """Final Kerr spin magnitude from HBR16 (arXiv:1605.01938 Eq. 7) for generic spins."""
     nu = q / (1.0 + q) ** 2
     a1z, a2z = a1_vec[..., 2], a2_vec[..., 2]
     a_tot = (a1z + a2z * q**2) / (1.0 + q) ** 2
     a_eff = a_tot + HBR_XI * nu * (a1z + a2z)
-    # Clip a_eff to [-1, 1] for ISCO evaluation (prograde for >0, retrograde for <0)
     ae = np.clip(a_eff, -0.9999, 0.9999)
-    # For retrograde spins (ae < 0), use r_isco(+|ae|) with '+' sign
-    def _risco_signed(a):
-        aa = np.abs(a)
-        z1 = 1.0 + (1.0 - aa**2) ** (1.0 / 3.0) * ((1.0 + aa) ** (1.0 / 3.0) + (1.0 - aa) ** (1.0 / 3.0))
-        z2 = np.sqrt(3.0 * aa**2 + z1**2)
-        rt = np.sqrt(np.maximum((3.0 - z1) * (3.0 + z1 + 2.0 * z2), 0.0))
-        return np.where(a >= 0.0, 3.0 + z2 - rt, 3.0 + z2 + rt)
-    r = _risco_signed(ae)
+    r = r_isco_signed(ae)
     E_i = np.sqrt(1.0 - 2.0 / (3.0 * r))
     L_i = (2.0 / (3.0 * np.sqrt(3.0))) * (1.0 + 2.0 * np.sqrt(np.maximum(3.0 * r - 2.0, 0.0)))
-    # Note sign: for retrograde, L_ISCO is positive relative to L_hat
     a_z = (a_tot + nu * (L_i - 2.0 * a_tot * (E_i - 1.0))
            + HBR_K00 * nu**2 + HBR_K01 * nu**2 * ae + HBR_K02 * nu**2 * ae**2
            + HBR_K10 * nu**3 + HBR_K11 * nu**3 * ae + HBR_K12 * nu**3 * ae**2)
-    # Perpendicular spin vector contribution (in-plane components added in quadrature)
     qb = np.asarray(q, dtype=float)[..., None]
     a_perp = np.linalg.norm((a1_vec[..., :2] + a2_vec[..., :2] * qb**2) / (1.0 + qb) ** 2, axis=-1)
     return np.clip(np.sqrt(a_z**2 + a_perp**2), 0.0, 0.998)
 
 
+def bmr12_erad_frac(q, a1z, a2z):
+    """Radiated GW energy fraction E_rad / (m1 + m2) from BMR12 (arXiv:1206.3803 Eq. 18)."""
+    nu = q / (1.0 + q) ** 2
+    a_tilde = (a1z + (q**2) * a2z) / (1.0 + q) ** 2
+    r = r_isco_signed(a_tilde)
+    E_i = np.sqrt(1.0 - 2.0 / (3.0 * r))
+    erad = (nu * (1.0 - 4.0 * nu) * (1.0 - E_i)
+            + 16.0 * (nu**2) * (BMR_P0 + 4.0 * BMR_P1 * a_tilde * (a_tilde + 1.0)))
+    return np.clip(erad, 0.0, 0.25)
+
+
+def lz11_recoil_kick_kms(q, a1_vec, a2_vec, rng):
+    """GW recoil kick speed [km/s] via Lousto & Zlochower (2011, arXiv:1108.2009) NR fit."""
+    q = np.asarray(q, dtype=float)
+    eta = q / (1.0 + q) ** 2
+    v_m = 1.2e4 * (eta**2) * ((1.0 - q) / (1.0 + q)) * (1.0 - 0.93 * eta)
+    Delta = (a2_vec - q[:, None] * a1_vec) / (1.0 + q)[:, None]
+    St = (a2_vec + (q[:, None] ** 2) * a1_vec) / ((1.0 + q)[:, None] ** 2)
+    v_perp = 6.9e3 * (eta**2) * Delta[:, 2]
+    d_perp = np.linalg.norm(Delta[:, :2], axis=1)
+    V11, VA, VB, VC = 3677.76, 2481.21, 1792.45, 1506.52
+    st_z = St[:, 2]
+    v_par_amp = 16.0 * (eta**2) * d_perp * (V11 + 2.0 * VA * st_z + 4.0 * VB * (st_z**2) + 8.0 * VC * (st_z**3))
+    v_par = v_par_amp * np.cos(rng.uniform(0.0, 2.0 * np.pi, len(q)))
+    xi = np.deg2rad(145.0)
+    return np.sqrt((v_m + v_perp * np.cos(xi)) ** 2 + (v_perp * np.sin(xi)) ** 2 + v_par**2), v_par_amp
+
+
 # ----------------------------------------------------------------------
-# 4. Population models & noise-convolved 2D/1D likelihoods
+# 4. Grids, Mass Templates & Exact Closed-Form chi_eff Convolution
 # ----------------------------------------------------------------------
 M_LO, M_HI = 1.0, 100.0
 LNM_GRID = np.linspace(np.log(M_LO), np.log(M_HI), 401)
 M_GRID = np.exp(LNM_GRID)
 DLNM = LNM_GRID[1] - LNM_GRID[0]
+W_LNM = np.full_like(LNM_GRID, DLNM); W_LNM[0] *= 0.5; W_LNM[-1] *= 0.5
+
 CHI_GRID = np.linspace(-1.0, 1.0, 241)
 DCHI = CHI_GRID[1] - CHI_GRID[0]
+W_CHI = np.full_like(CHI_GRID, DCHI); W_CHI[0] *= 0.5; W_CHI[-1] *= 0.5
+W_2D = W_LNM[:, None] * W_CHI[None, :]
 
 
-def mass_pdf_A(lnm, m_c=15.0, sigma=0.6, gamma_cc=0.36):
-    """Model A (horizon-reentry critical-collapse) mass PDF in ln m on [M_LO, M_HI].
+def mass_pdf_A(lnm, m_c=15.0, sigma=0.6, gamma_cc=0.36, m_lo=M_LO):
+    """Model A birth number PDF dn_A/dln m on [m_lo, M_HI].
 
-    Combines low-mass critical-collapse scaling m^(1/gamma) with log-normal cutoff,
-    re-centered via m0 = m_c * exp(-sigma^2 / gamma_cc) so the mode in ln m sits
-    exactly at m = m_c (matching Model B's peak at m_c).
+    Algebraically equivalent to a log-normal number distribution centered at m_c:
+    (m/m0)^(1/gamma) exp[-ln^2(m/m0)/(2 sigma^2)] = const * exp[-ln^2(m/m_c)/(2 sigma^2)]
+    when m0 = m_c * exp(-sigma^2 / gamma). Its DM mass abundance f_A(m) ~ m dn_A/dln m
+    peaks at m_c * exp(sigma^2) = 21.50 M_sun for m_c = 15 M_sun, sigma = 0.6.
     """
     m0 = m_c * np.exp(-(sigma**2) / gamma_cc)
     m = np.exp(lnm)
     p = (m / m0) ** (1.0 / gamma_cc) * np.exp(-0.5 * ((lnm - np.log(m0)) / sigma) ** 2)
+    p = np.where(m >= m_lo, p, 0.0)
     w = np.full_like(lnm, lnm[1] - lnm[0]); w[0] *= 0.5; w[-1] *= 0.5
     return p / np.sum(p * w)
 
 
-def mass_pdf_B(lnm, m_c=15.0):
-    """Model B (Q-ball charge-distribution template, rescaled from arXiv:2511.17075 Eqs. 60-61).
+def mass_pdf_B_number(lnm, m_c=15.0, m_lo=M_LO):
+    """Model B birth number PDF dn_B/dln m ~ f_B(m)/m from Kasuya et al. (arXiv:2511.17075).
 
-    Broken power law: f(M) ~ (M/m_c)^(+5/6) for M < m_c, (M/m_c)^(-5/2) for M > m_c.
+    Kasuya et al. Eqs. (60)-(61) give the DM mass abundance f_B(m) ~ (m/m_c)^(+5/6)
+    for m <= m_c and (m/m_c)^(-5/2) for m > m_c. Converting mass abundance to event
+    number density per ln m divides by m:
+      dn_B/dln m ~ (m/m_c)^(-1/6) for m <= m_c, (m/m_c)^(-7/2) for m > m_c.
     """
-    r = np.exp(lnm) / m_c
+    m = np.exp(lnm)
+    r = m / m_c
+    p = np.where(r <= 1.0, r ** (-1.0 / 6.0), r ** (-7.0 / 2.0))
+    p = np.where(m >= m_lo, p, 0.0)
+    w = np.full_like(lnm, lnm[1] - lnm[0]); w[0] *= 0.5; w[-1] *= 0.5
+    return p / np.sum(p * w)
+
+
+def mass_pdf_B_abundance_legacy(lnm, m_c=15.0, m_lo=M_LO):
+    """Legacy (pre-revision) f_B(m) template without 1/m, retained only for ablation check."""
+    m = np.exp(lnm)
+    r = m / m_c
     p = np.where(r <= 1.0, r ** (5.0 / 6.0), r ** (-5.0 / 2.0))
+    p = np.where(m >= m_lo, p, 0.0)
     w = np.full_like(lnm, lnm[1] - lnm[0]); w[0] *= 0.5; w[-1] *= 0.5
     return p / np.sum(p * w)
 
 
-def chi_eff_tri_pdf(a, chi_grid=CHI_GRID):
-    """Exact PDF of chi_eff = (a/2)*(c1 + c2) for c1,c2 ~ U[-1,1] (symmetric equal-spin pair)."""
-    if a <= 1e-12:
-        p = np.zeros_like(chi_grid)
-        idx = int(np.argmin(np.abs(chi_grid)))
-        p[idx] = 1.0 / (chi_grid[1] - chi_grid[0])
-        return p
-    u = np.abs(chi_grid) / a
-    p = np.where(u <= 1.0, (1.0 - u) / a, 0.0)
-    dx = chi_grid[1] - chi_grid[0]
-    s = np.sum(p) * dx
-    if s <= 0.0:
-        idx = int(np.argmin(np.abs(chi_grid)))
-        p[idx] = 1.0 / dx
-        return p
-    return p / s
+def _gauss_int_0_1(a, b, z, s):
+    """Exact closed-form integrals I0 = int_a^b N(z-u; s) du and I1 = int_a^b u N(z-u; s) du."""
+    inv_sq2s = 1.0 / (np.sqrt(2.0) * s)
+    I0 = 0.5 * (erf((b - z) * inv_sq2s) - erf((a - z) * inv_sq2s))
+    inv_sq2pi = 1.0 / np.sqrt(2.0 * np.pi)
+    g_b = -s * inv_sq2pi * np.exp(-0.5 * ((b - z) / s) ** 2)
+    g_a = -s * inv_sq2pi * np.exp(-0.5 * ((a - z) / s) ** 2)
+    return I0, z * I0 + (g_b - g_a)
 
 
-def chi_eff_pdf_from_spin_samples(a_samples, chi_grid=CHI_GRID, n_pairs=120000, seed=0):
-    """Construct isotropic-orientation chi_eff PDF on chi_grid from component spin samples."""
-    rng = np.random.default_rng(seed)
-    a1 = rng.choice(a_samples, size=n_pairs, replace=True)
-    a2 = rng.choice(a_samples, size=n_pairs, replace=True)
-    c1 = rng.uniform(-1.0, 1.0, size=n_pairs)
-    c2 = rng.uniform(-1.0, 1.0, size=n_pairs)
-    chi_e = 0.5 * (a1 * c1 + a2 * c2)
-    hist, _ = np.histogram(chi_e, bins=np.linspace(-1.0 - DCHI / 2.0, 1.0 + DCHI / 2.0, len(chi_grid) + 1), density=True)
-    # Only smooth if spins have finite spread (avoid smearing a cold delta spike!)
-    if float(np.std(a_samples)) > 1e-2:
-        from scipy.ndimage import gaussian_filter1d
-        p = gaussian_filter1d(hist, sigma=0.7)
-    else:
-        p = hist.astype(float)
-    p = np.maximum(p, 0.0)
-    w = np.full_like(chi_grid, DCHI); w[0] *= 0.5; w[-1] *= 0.5
-    return p / np.sum(p * w)
+def trap_chi_eff_pdf_convolved(a1, a2, chi_grid, sigma_chi):
+    """Exact closed-form Gaussian-convolved PDF of chi_eff = 0.5*(a1*c1 + a2*c2) + N(0, sigma_chi^2).
 
-
-def convolve_1d_gaussian(x_grid, p_x, sigma_x):
-    """Exact Gaussian measurement-noise convolution on uniform grid x_grid."""
-    dx = x_grid[1] - x_grid[0]
-    # Kernel matrix K[i, j] = N(x_i; x_j, sigma_x)
-    diff = x_grid[:, None] - x_grid[None, :]
-    K = np.exp(-0.5 * (diff / sigma_x) ** 2) / (np.sqrt(2.0 * np.pi) * sigma_x)
-    w = np.full_like(x_grid, dx); w[0] *= 0.5; w[-1] *= 0.5
-    p_conv = K @ (p_x * w)
-    # Renormalize on grid (edges slightly trimmed -> keep proper density)
-    p_conv = np.maximum(p_conv, 1e-300)
-    return p_conv / np.sum(p_conv * w)
-
-
-def kl_div_1d(x_grid, p, q):
-    """D_KL(p || q) in nats on uniform grid x_grid."""
-    dx = x_grid[1] - x_grid[0]
-    w = np.full_like(x_grid, dx); w[0] *= 0.5; w[-1] *= 0.5
-    mask = p > 1e-30
-    return float(np.sum(w[mask] * p[mask] * np.log(p[mask] / np.maximum(q[mask], 1e-300))))
-
-
-def build_model_A_joint(z_cut, lambda_scale, f_core, sigma_lnm, sigma_chi, m_c=15.0,
-                        a_2g_samples=None, n_m_sub=51, rng_seed=1):
-    """Build exact noise-convolved joint PDF p_A(lnm_obs, chi_obs) incorporating M-spin correlation!
-
-    Crucial physics (2003.02778): accretion spins up HEAVY PBHs above M_trans while
-    light PBHs stay non-spinning, creating a mass-spin correlation! We compute
-    chi_acc(m) on the mass grid directly rather than factorizing p(m)p(chi).
+    Evaluates the analytic antiderivative of the trapezoidal distribution convolved with
+    a Gaussian kernel (machine-exact, zero quadrature or MC noise).
     """
-    # Compute final (M_f, chi_acc) for each initial mass on M_GRID
-    p_lnm = mass_pdf_A(LNM_GRID, m_c=m_c)
-    if lambda_scale > 0.0 and z_cut < 300.0:
-        Mf_arr = np.empty_like(M_GRID)
-        cf_arr = np.empty_like(M_GRID)
-        # Solve on 25 nodes and interpolate smoothly for speed
-        m_nodes = np.geomspace(M_LO, M_HI, 25)
-        mf_n, cf_n = np.empty(25), np.empty(25)
-        for i, mi in enumerate(m_nodes):
-            mf_n[i], cf_n[i], _ = evolve_pbh_accretion(mi, z_cut=z_cut, lambda_scale=lambda_scale)
-        Mf_arr = np.exp(np.interp(np.log(M_GRID), np.log(m_nodes), np.log(mf_n)))
-        cf_arr = np.interp(np.log(M_GRID), np.log(m_nodes), cf_n)
-    else:
-        Mf_arr = M_GRID.copy()
-        cf_arr = np.full_like(M_GRID, 1e-3)
-
-    # For each mass bin m_i, the component spin is either chi_acc(m_i) (prob 1-f_core)
-    # or a 2g dynamically captured spin drawn from a_2g_samples (prob f_core).
-    # Construct intrinsic 2D PDF p(lnm, chi_eff) (assuming equal-mass-pair approximation for speed
-    # with random cos theta_1, cos theta_2).
-    rng = np.random.default_rng(rng_seed)
-    n_ang = 400
-    c1 = rng.uniform(-1.0, 1.0, n_ang)
-    c2 = rng.uniform(-1.0, 1.0, n_ang)
-    chi_e_unit = 0.5 * (c1 + c2)  # distribution for a1=a2=1
-
-    # Map evolved masses back to LNM_GRID (mass-conserving histogram)
-    p_2d = np.zeros((len(LNM_GRID), len(CHI_GRID)), dtype=float)
-    w_lnm = np.full_like(LNM_GRID, DLNM); w_lnm[0] *= 0.5; w_lnm[-1] *= 0.5
-
-    # Precompute 2g chi_eff distribution once
-    p_chi_2g_base = chi_eff_pdf_from_spin_samples(a_2g_samples, n_pairs=60000, seed=7)
-    # Track fraction of initial PBHs that accrete beyond M_HI = 100 M_sun (dropped, NOT clamped!)
-    f_exited = 0.0
-    for i, mf in enumerate(Mf_arr):
-        lnmf = np.log(mf)
-        wt = p_lnm[i] * w_lnm[i]
-        if lnmf < LNM_GRID[0] or lnmf > LNM_GRID[-1]:
-            f_exited += wt
-            continue
-        im = int(np.argmin(np.abs(LNM_GRID - lnmf)))
-        a_acc = cf_arr[i]
-        # Exact analytic triangular PDF for equal-spin 1g+1g pair (zero MC noise!)
-        p_11 = chi_eff_tri_pdf(a_acc, CHI_GRID)
-        # 1g+2g: draw 1g angle + 2g spin*angle
-        a2_draw = rng.choice(a_2g_samples, size=2000, replace=True)
-        c1d = rng.uniform(-1.0, 1.0, 2000)
-        c2d = rng.uniform(-1.0, 1.0, 2000)
-        ce12 = 0.5 * (a_acc * c1d + a2_draw * c2d)
-        p_12 = np.zeros_like(CHI_GRID)
-        idx12 = np.clip(np.rint((ce12 + 1.0) / DCHI).astype(int), 0, len(CHI_GRID) - 1)
-        np.add.at(p_12, idx12, 1.0 / (2000.0 * DCHI))
-        p_c = ((1.0 - f_core) ** 2) * p_11 + 2.0 * f_core * (1.0 - f_core) * p_12 + (f_core**2) * p_chi_2g_base
-        p_2d[im] += wt * p_c
-
-    if np.sum(p_2d) <= 0.0:
-        raise RuntimeError("All accreted PBHs exited [1, 100] M_sun window")
-    # Renormalize strictly inside observation window [M_LO, M_HI]
-    p_2d /= np.sum(p_2d) * DLNM * DCHI
-    # Convolve in chi_eff then lnm (separable Gaussian kernel!)
-    Km = np.exp(-0.5 * ((LNM_GRID[:, None] - LNM_GRID[None, :]) / sigma_lnm) ** 2) / (np.sqrt(2.0 * np.pi) * sigma_lnm)
-    Kc = np.exp(-0.5 * ((CHI_GRID[:, None] - CHI_GRID[None, :]) / sigma_chi) ** 2) / (np.sqrt(2.0 * np.pi) * sigma_chi)
-    p_obs = (Km @ (p_2d * DLNM)) @ (Kc.T * DCHI)
-    p_obs = np.maximum(p_obs, 1e-300)
-    p_obs /= np.sum(p_obs) * DLNM * DCHI
-    return p_obs, Mf_arr, cf_arr, float(f_exited)
+    h1, h2 = 0.5 * max(float(a1), float(a2)), 0.5 * min(float(a1), float(a2))
+    z, s = chi_grid, float(sigma_chi)
+    if h1 <= 1e-12:
+        return np.exp(-0.5 * (z / s) ** 2) / (np.sqrt(2.0 * np.pi) * s)
+    if h2 <= 1e-12:
+        I0, _ = _gauss_int_0_1(-h1, h1, z, s)
+        return np.maximum(I0 / (2.0 * h1), 0.0)
+    a_max, a_min = 2.0 * h1, 2.0 * h2
+    I0_L, I1_L = _gauss_int_0_1(-h1 - h2, -h1 + h2, z, s)
+    p_L = ((h1 + h2) * I0_L + I1_L) / (a_max * a_min)
+    p_M = _gauss_int_0_1(-h1 + h2, h1 - h2, z, s)[0] / a_max if h1 > h2 + 1e-14 else 0.0
+    I0_R, I1_R = _gauss_int_0_1(h1 - h2, h1 + h2, z, s)
+    p_R = ((h1 + h2) * I0_R - I1_R) / (a_max * a_min)
+    return np.maximum(p_L + p_M + p_R, 0.0)
 
 
-def build_model_B_joint(f_cool, sigma_lnm, sigma_chi, m_c=15.0, same_mass_as_A=False,
-                        a_high_alpha=3.5, a_high_beta=2.0):
-    """Build exact noise-convolved joint PDF p_B(lnm_obs, chi_obs).
+def deposit_linear_1d(vals, grid):
+    """Return (idx_lo, idx_hi, w_lo, w_hi) for linear deposit onto sorted 1D grid."""
+    v = np.clip(vals, grid[0], grid[-1])
+    hi = np.clip(np.searchsorted(grid, v, side="right"), 1, len(grid) - 1)
+    lo = hi - 1
+    frac = (v - grid[lo]) / (grid[hi] - grid[lo])
+    return lo, hi, 1.0 - frac, frac
 
-    Spin mixture: (1 - f_cool) * Beta(alpha, beta) [mean = 3.5/5.5 = 0.636, matching
-    Flores & Kusenko 2021 arXiv:2106.03237] + f_cool * delta(a = 1e-3) [radiative cooling].
+
+# ----------------------------------------------------------------------
+# 5. Deterministic Population Evolution & Exact 2D Likelihood Engine
+# ----------------------------------------------------------------------
+class PopulationEngine:
+    """Deterministic grid engine for symmetric accretion, 2g mergers w/ BMR12 mass growth,
+    and exact noise-convolved 2D/1D likelihoods on (LNM_GRID, CHI_GRID).
     """
-    p_m = mass_pdf_A(LNM_GRID, m_c=m_c) if same_mass_as_A else mass_pdf_B(LNM_GRID, m_c=m_c)
-    rng = np.random.default_rng(123)
-    n_s = 60000
-    # Exact mixture: cooled-cooled (f_cool^2 -> tri(1e-3)), high-high ((1-f_cool)^2), cross (2*f_cool*(1-f_cool))
-    p_cc = chi_eff_tri_pdf(1e-3, CHI_GRID)
-    if f_cool >= 1.0:
-        p_chi = p_cc
-    else:
-        a_hi = beta_dist.rvs(a_high_alpha, a_high_beta, size=60000, random_state=rng)
-        p_hh = chi_eff_pdf_from_spin_samples(a_hi, n_pairs=60000, seed=19)
-        c1d = rng.uniform(-1.0, 1.0, 60000)
-        c2d = rng.uniform(-1.0, 1.0, 60000)
-        ce_hc = 0.5 * (a_hi * c1d + 1e-3 * c2d)
-        hist_hc, _ = np.histogram(ce_hc, bins=np.linspace(-1.0 - DCHI / 2.0, 1.0 + DCHI / 2.0, len(CHI_GRID) + 1), density=True)
-        from scipy.ndimage import gaussian_filter1d
-        p_hc = gaussian_filter1d(hist_hc, sigma=0.7)
-        p_hc /= np.sum(p_hc) * DCHI
-        p_chi = (f_cool**2) * p_cc + 2.0 * f_cool * (1.0 - f_cool) * p_hc + ((1.0 - f_cool) ** 2) * p_hh
-    p_m_obs = convolve_1d_gaussian(LNM_GRID, p_m, sigma_lnm)
-    p_c_obs = convolve_1d_gaussian(CHI_GRID, p_chi, sigma_chi)
-    p_obs = p_m_obs[:, None] * p_c_obs[None, :]
-    p_obs = np.maximum(p_obs, 1e-300)
-    p_obs /= np.sum(p_obs) * DLNM * DCHI
-    return p_obs, p_m_obs, p_c_obs
+
+    def __init__(self, n_a=51, n_iso=2000, n_beta_q=400, lnm_grid=LNM_GRID, chi_grid=CHI_GRID):
+        self.lnm_grid = lnm_grid
+        self.m_grid = np.exp(lnm_grid)
+        self.dlnm = float(lnm_grid[1] - lnm_grid[0])
+        self.w_lnm = np.full_like(lnm_grid, self.dlnm); self.w_lnm[0] *= 0.5; self.w_lnm[-1] *= 0.5
+        # Finite-volume cell edges whose widths match W_LNM identically
+        self.lnm_edges = np.empty(len(lnm_grid) + 1)
+        self.lnm_edges[0] = lnm_grid[0]
+        self.lnm_edges[1:-1] = 0.5 * (lnm_grid[:-1] + lnm_grid[1:])
+        self.lnm_edges[-1] = lnm_grid[-1]
+        self.chi_grid = chi_grid
+        self.dchi = float(chi_grid[1] - chi_grid[0])
+        self.w_chi = np.full_like(chi_grid, self.dchi); self.w_chi[0] *= 0.5; self.w_chi[-1] *= 0.5
+        self.w_2d = self.w_lnm[:, None] * self.w_chi[None, :]
+
+        # Spin magnitude grid: index 0 is exact birth spin 1e-3, last node is Thorne clamp 0.998
+        self.n_a = n_a
+        self.a_grid = np.linspace(0.0, 1.0, n_a)
+        self.a_grid[0] = 1e-3
+        self.a_grid[-1] = 0.998
+
+        # Precompute deterministic Beta(3.5, 2.0) spin distribution on a_grid
+        beta_q = beta_dist.ppf((np.arange(n_beta_q) + 0.5) / n_beta_q, 3.5, 2.0)
+        kl, kh, wl, wh = deposit_linear_1d(beta_q, self.a_grid)
+        self.p_beta = np.zeros(n_a)
+        np.add.at(self.p_beta, kl, wl / n_beta_q)
+        np.add.at(self.p_beta, kh, wh / n_beta_q)
+
+        # Precompute scale-invariant 2g equal-mass merger transition tensor K2G[k1, k2, dj, k_rem]
+        # Range of ln(2*(1 - E_rad/M)) is [0.588, 0.663] for E_rad/M in [0.031, 0.099]
+        self.dj_min = int(np.floor(np.log(2.0 * 0.75) / self.dlnm)) - 1
+        self.dj_max = int(np.ceil(np.log(2.0) / self.dlnm)) + 1
+        self.ndj = self.dj_max - self.dj_min + 1
+        self.K2G = np.zeros((n_a, n_a, self.ndj, n_a))
+
+        rng = np.random.default_rng(2026)
+        u1 = rng.normal(size=(n_iso, 3)); u1 /= np.linalg.norm(u1, axis=1, keepdims=True)
+        u2 = rng.normal(size=(n_iso, 3)); u2 /= np.linalg.norm(u2, axis=1, keepdims=True)
+        q_ones = np.ones(n_iso)
+        for i in range(n_a):
+            v1 = self.a_grid[i] * u1
+            for j in range(i, n_a):
+                v2 = self.a_grid[j] * u2
+                a_rem = hbr16_final_spin_mag(q_ones, v1, v2)
+                erad = bmr12_erad_frac(q_ones, v1[:, 2], v2[:, 2])
+                dlnm_rem = np.log(2.0 * (1.0 - erad))
+                dj_f = dlnm_rem / self.dlnm
+                dj_lo = np.floor(dj_f).astype(int)
+                fj = dj_f - dj_lo
+                k_lo, k_hi, wk_lo, wk_hi = deposit_linear_1d(a_rem, self.a_grid)
+                mat = np.zeros((self.ndj, n_a))
+                j0 = np.clip(dj_lo - self.dj_min, 0, self.ndj - 1)
+                j1 = np.clip(dj_lo + 1 - self.dj_min, 0, self.ndj - 1)
+                np.add.at(mat, (j0, k_lo), (1.0 - fj) * wk_lo / n_iso)
+                np.add.at(mat, (j0, k_hi), (1.0 - fj) * wk_hi / n_iso)
+                np.add.at(mat, (j1, k_lo), fj * wk_lo / n_iso)
+                np.add.at(mat, (j1, k_hi), fj * wk_hi / n_iso)
+                self.K2G[i, j] = mat
+                self.K2G[j, i] = mat
+
+        self.T_conv = {}
+        self.Km_cache = {}
+        self.acc_grid = {}
+
+    def prepare_detector(self, dname, sigma_lnm, sigma_chi):
+        if dname not in self.T_conv:
+            T = np.empty((self.n_a, self.n_a, len(self.chi_grid)))
+            for i in range(self.n_a):
+                for j in range(i, self.n_a):
+                    p = trap_chi_eff_pdf_convolved(self.a_grid[i], self.a_grid[j], self.chi_grid, sigma_chi)
+                    p = np.maximum(p, 1e-300)
+                    p /= float(np.sum(p * self.w_chi))
+                    T[i, j] = p
+                    T[j, i] = p
+            self.T_conv[dname] = T
+        if sigma_lnm not in self.Km_cache:
+            diff = self.lnm_grid[:, None] - self.lnm_grid[None, :]
+            self.Km_cache[sigma_lnm] = np.exp(-0.5 * (diff / sigma_lnm) ** 2) / (np.sqrt(2.0 * np.pi) * sigma_lnm)
+
+    def prepare_accretion(self, aname, z_cut, lambda_scale):
+        if aname not in self.acc_grid:
+            # Solve directly on all cell edges so finite-volume advection has zero aliasing
+            m_edges = np.exp(self.lnm_edges)
+            mf_e, ld_e = solve_accretion_on_grid(m_edges, z_cut=z_cut, lambda_scale=lambda_scale)
+            self.acc_grid[aname] = (np.log(mf_e), ld_e)
+
+    def build_birth_grid(self, model, f_cool=0.0, same_mass_as_A=False,
+                         legacy_mass_B=False, m_c_A=15.0, m_lo=M_LO):
+        """Return birth single-BH weight grid P0[j, k] summing to 1."""
+        if model == "A" or same_mass_as_A:
+            p_m = mass_pdf_A(self.lnm_grid, m_c=m_c_A, m_lo=m_lo)
+        elif legacy_mass_B:
+            p_m = mass_pdf_B_abundance_legacy(self.lnm_grid, m_c=15.0, m_lo=m_lo)
+        else:
+            p_m = mass_pdf_B_number(self.lnm_grid, m_c=15.0, m_lo=m_lo)
+        wm = p_m * self.w_lnm
+        wm /= float(wm.sum())
+        P0 = np.zeros((len(self.lnm_grid), self.n_a))
+        if model == "A" or f_cool >= 1.0:
+            P0[:, 0] = wm
+        else:
+            P0[:, 0] = f_cool * wm
+            P0 += (1.0 - f_cool) * wm[:, None] * self.p_beta[None, :]
+        return P0
+
+    def apply_accretion(self, P_in, aname, f_retro=0.0):
+        """Conservative finite-volume advection of P_in[j, k] under exact accretion map.
+
+        Maps each input mass cell [e_j, e_{j+1}] continuously onto [ln M_f(e_j), ln M_f(e_{j+1})]
+        with exact overlap fractions and local thin-disk spin-up Lambda_disk, eliminating
+        picket-fence aliasing where d(ln M_f)/d(ln M_i) > 1. Fraction above M_HI = 100 M_sun
+        is dropped into f_exited (exact probability conservation, NOT clamped). When f_retro > 0,
+        a fraction f_retro of accreting BHs start in retrograde disks (spin down then flip prograde).
+        """
+        if aname == "none":
+            return P_in.copy(), 0.0
+        lnm_fe, ld_e = self.acc_grid[aname]
+        edges = self.lnm_edges
+        l0, l1 = float(edges[0]), float(edges[-1])
+        nm = len(self.lnm_grid)
+        P_out = np.zeros_like(P_in)
+        f_ex = 0.0
+        for j in range(nm):
+            row = P_in[j]
+            sr = float(row.sum())
+            if sr <= 0.0:
+                continue
+            y_lo = float(lnm_fe[j])
+            y_hi = float(lnm_fe[j + 1])
+            cell_len = y_hi - y_lo
+            if y_lo >= l1 or y_hi <= l0:
+                f_ex += sr
+                continue
+            if cell_len <= 1e-14:
+                k_idx = min(int(np.searchsorted(edges, y_lo, side="right")) - 1, nm - 1)
+                ld_loc = 0.5 * (float(ld_e[j]) + float(ld_e[j + 1]))
+                if ld_loc > 0.0:
+                    ad = np.zeros(self.n_a)
+                    af_pro = spin_up_bardeen_exact(self.a_grid, ld_loc)
+                    kl, kh, wl, wh = deposit_linear_1d(af_pro, self.a_grid)
+                    np.add.at(ad, kl, (1.0 - f_retro) * row * wl)
+                    np.add.at(ad, kh, (1.0 - f_retro) * row * wh)
+                    if f_retro > 0.0:
+                        af_ret = np.abs(spin_evolve_bardeen_signed_exact(-self.a_grid, ld_loc))
+                        klr, khr, wlr, whr = deposit_linear_1d(af_ret, self.a_grid)
+                        np.add.at(ad, klr, f_retro * row * wlr)
+                        np.add.at(ad, khr, f_retro * row * whr)
+                else:
+                    ad = row
+                P_out[k_idx] += ad
+                continue
+            if y_hi > l1:
+                f_ex += sr * ((y_hi - max(y_lo, l1)) / cell_len)
+            if y_lo < l0:
+                f_ex += sr * ((min(y_hi, l0) - y_lo) / cell_len)
+            a_lo = max(y_lo, l0)
+            a_hi = min(y_hi, l1)
+            k_start = max(int(np.searchsorted(edges, a_lo, side="right")) - 1, 0)
+            k_end = min(int(np.searchsorted(edges, a_hi, side="left")), nm)
+            ld_lo, ld_hi = float(ld_e[j]), float(ld_e[j + 1])
+            for k in range(k_start, k_end):
+                ov_lo = max(a_lo, float(edges[k]))
+                ov_hi = min(a_hi, float(edges[k + 1]))
+                if ov_hi <= ov_lo:
+                    continue
+                frac = (ov_hi - ov_lo) / cell_len
+                t_mid = (0.5 * (ov_lo + ov_hi) - y_lo) / cell_len
+                ld_loc = (1.0 - t_mid) * ld_lo + t_mid * ld_hi
+                if ld_loc > 0.0:
+                    ad = np.zeros(self.n_a)
+                    af_pro = spin_up_bardeen_exact(self.a_grid, ld_loc)
+                    kl, kh, wl, wh = deposit_linear_1d(af_pro, self.a_grid)
+                    np.add.at(ad, kl, (1.0 - f_retro) * row * wl)
+                    np.add.at(ad, kh, (1.0 - f_retro) * row * wh)
+                    if f_retro > 0.0:
+                        af_ret = np.abs(spin_evolve_bardeen_signed_exact(-self.a_grid, ld_loc))
+                        klr, khr, wlr, whr = deposit_linear_1d(af_ret, self.a_grid)
+                        np.add.at(ad, klr, f_retro * row * wlr)
+                        np.add.at(ad, khr, f_retro * row * whr)
+                    P_out[k] += frac * ad
+                else:
+                    P_out[k] += frac * row
+        return P_out, float(f_ex)
+
+    def apply_2g_mergers(self, P_1g):
+        """Form 2g remnants with HBR16 final spin and BMR12 remnant mass growth from P_1g.
+
+        Returns (P_2g_in_window, f_exited_2g), where f_exited_2g includes both parents
+        already > 100 M_sun (whose remnants are > 190 M_sun) and remnants growing past 100 M_sun.
+        """
+        nm = len(self.lnm_grid)
+        wt = P_1g.sum(axis=1)
+        PA = np.divide(P_1g, wt[:, None], out=np.zeros_like(P_1g), where=wt[:, None] > 1e-15)
+        M = (PA @ self.K2G.reshape(self.n_a, -1)).reshape(nm, self.n_a, self.ndj * self.n_a)
+        dist = np.einsum("jk,jkm->jm", PA, M).reshape(nm, self.ndj, self.n_a)
+        dist *= wt[:, None, None]
+        P_2g = np.zeros_like(P_1g)
+        f_ex = 1.0 - float(wt.sum())
+        for idx_dj in range(self.ndj):
+            shift = self.dj_min + idx_dj
+            if shift < 0:
+                continue
+            n_keep = nm - shift
+            if n_keep > 1:
+                P_2g[shift:nm - 1] += dist[:n_keep - 1, idx_dj, :]
+                # Boundary cell nm-1 covers [ln(100)-d/2, ln(100)]; half of shifted full cell exits >100 M_sun
+                P_2g[nm - 1] += 0.5 * dist[n_keep - 1, idx_dj, :]
+                f_ex += 0.5 * float(dist[n_keep - 1, idx_dj, :].sum())
+                f_ex += float(dist[n_keep:, idx_dj, :].sum())
+            elif n_keep == 1:
+                P_2g[nm - 1] += 0.5 * dist[0, idx_dj, :]
+                f_ex += 0.5 * float(dist[0, idx_dj, :].sum())
+                f_ex += float(dist[1:, idx_dj, :].sum())
+            else:
+                f_ex += float(dist[:, idx_dj, :].sum())
+        return P_2g, float(f_ex)
+
+    def evolve_population(self, P0, aname, f_core, ordering="acc_then_2g"):
+        """Evolve birth grid P0 under accretion + 2g mergers with remnant mass growth.
+
+        Returns (P_bh_in_window, stats_dict) conserving total probability to machine precision.
+        """
+        if ordering == "acc_then_2g":
+            P1, ex1 = self.apply_accretion(P0, aname)
+            if f_core > 0.0:
+                P2, ex2 = self.apply_2g_mergers(P1)
+            else:
+                P2, ex2 = np.zeros_like(P1), 0.0
+        elif ordering == "2g_then_acc":
+            P1, ex1 = self.apply_accretion(P0, aname)
+            if f_core > 0.0:
+                P2_birth, ex2_birth = self.apply_2g_mergers(P0)
+                P2, ex2_acc = self.apply_accretion(P2_birth, aname)
+                ex2 = ex2_birth + ex2_acc
+            else:
+                P2, ex2 = np.zeros_like(P1), 0.0
+        else:
+            raise ValueError(f"Unknown ordering: {ordering}")
+
+        P_bh = (1.0 - f_core) * P1 + f_core * P2
+        f_ex_tot = (1.0 - f_core) * ex1 + f_core * ex2
+        in_win_tot = float(P_bh.sum())
+        if abs(in_win_tot + f_ex_tot - 1.0) > 1e-10:
+            raise RuntimeError(f"Probability conservation violated: {in_win_tot} + {f_ex_tot}")
+        f_2g_win = float(f_core * P2.sum() / in_win_tot) if (f_core > 0.0 and in_win_tot > 0.0) else 0.0
+        stats = {
+            "f_exited_total": float(f_ex_tot),
+            "f_exited_1g": float(ex1),
+            "f_exited_2g": float(ex2),
+            "f_2g_in_window": f_2g_win,
+        }
+        return P_bh, stats
+
+    def build_obs_2d(self, P_bh, dname, sigma_lnm):
+        """Construct exact noise-convolved 2D observable PDF p(lnm_obs, chi_obs)."""
+        P_norm = P_bh / float(P_bh.sum())
+        pm = P_norm.sum(axis=1)
+        PA = np.divide(P_norm, pm[:, None], out=np.zeros_like(P_norm), where=pm[:, None] > 1e-15)
+        T = self.T_conv[dname]
+        M = (PA @ T.reshape(self.n_a, -1)).reshape(len(self.lnm_grid), self.n_a, len(self.chi_grid))
+        p_2d_c = pm[:, None] * np.einsum("jk,jkc->jc", PA, M)
+        p_obs = self.Km_cache[sigma_lnm] @ p_2d_c
+        p_obs = np.maximum(p_obs, 1e-300)
+        p_obs /= float(np.sum(p_obs * self.w_2d))
+        return p_obs
 
 
-def mc_bayes_factor_stats(pA, pB, n_det_list, n_rep=800, seed=42):
-    """Compute exact per-event KL, Var(ln L_A/L_B), and N_det required for P(ln BF > ln 10) >= 0.90."""
-    # Exact 2D KL divergence & variance under A
-    w_tot = DLNM * DCHI
-    pm = pA * w_tot
-    pm /= pm.sum()
+# ----------------------------------------------------------------------
+# 6. KL Divergence, Analytic CLT N_det^90 & Finite-N MC Verification
+# ----------------------------------------------------------------------
+def kl_and_n90_1d(x_grid, p, q):
+    dx = x_grid[1] - x_grid[0]
+    w = np.full_like(x_grid, dx); w[0] *= 0.5; w[-1] *= 0.5
+    p = np.maximum(p, 1e-300); q = np.maximum(q, 1e-300)
+    p = p / float(np.sum(p * w)); q = q / float(np.sum(q * w))
+    llr = np.log(p / q)
+    kl = float(np.sum(w * p * llr))
+    if kl <= 1e-12:
+        return 0.0, 0.0, float("inf")
+    var = float(np.sum(w * p * (llr - kl) ** 2))
+    sqN = (Z_90 * np.sqrt(var) + np.sqrt((Z_90**2) * var + 4.0 * kl * LN_10)) / (2.0 * kl)
+    return kl, var, float(sqN**2)
+
+
+def mc_bayes_factor_stats(pA, pB, n_det_list, w_2d=W_2D, n_rep=800, seed=42):
+    """Exact 2D KL, Var(llr), analytic CLT N90, and finite-N Monte Carlo verification."""
+    pm = pA * w_2d
+    pm /= float(pm.sum())
     llr = np.log(np.maximum(pA, 1e-300) / np.maximum(pB, 1e-300))
     mu_1 = float(np.sum(pm * llr))
     var_1 = float(np.sum(pm * (llr - mu_1) ** 2))
-    # Analytic CLT estimate of N_det^90: N * mu_1 - 1.28155 * sqrt(N * var_1) = ln(10)
-    thr = np.log(10.0)
-    if mu_1 <= 1e-9:
-        n90_clt = np.inf
+    if mu_1 <= 1e-12:
+        mu_1, var_1, n90_clt = 0.0, 0.0, float("inf")
     else:
-        b = -1.2815515655446004 * np.sqrt(var_1)
-        disc = b**2 + 4.0 * mu_1 * thr
-        sqN = (-b + np.sqrt(disc)) / (2.0 * mu_1)
+        sqN = (Z_90 * np.sqrt(var_1) + np.sqrt((Z_90**2) * var_1 + 4.0 * mu_1 * LN_10)) / (2.0 * mu_1)
         n90_clt = float(sqN**2)
 
-    # Direct MC check at requested catalog sizes
-    rng = np.random.default_rng(seed)
-    flat_pm = pm.ravel()
-    flat_llr = llr.ravel()
     mc_out = {}
-    for nd in n_det_list:
-        idx = rng.choice(len(flat_pm), size=(n_rep, nd), replace=True, p=flat_pm)
-        lnbf = flat_llr[idx].sum(axis=1)
-        mc_out[str(nd)] = {
-            "mean_lnBF": float(lnbf.mean()),
-            "std_lnBF": float(lnbf.std(ddof=1)),
-            "se_mean": float(lnbf.std(ddof=1) / np.sqrt(n_rep)),
-            "P_BF_gt_10": float(np.mean(lnbf > thr)),
-        }
+    if n_det_list:
+        rng = np.random.default_rng(seed)
+        flat_pm = pm.ravel()
+        flat_llr = llr.ravel()
+        for nd in n_det_list:
+            idx = rng.choice(len(flat_pm), size=(n_rep, nd), replace=True, p=flat_pm)
+            lnbf = flat_llr[idx].sum(axis=1)
+            mc_out[str(nd)] = {
+                "mean_lnBF": float(lnbf.mean()),
+                "std_lnBF": float(lnbf.std(ddof=1)),
+                "se_mean": float(lnbf.std(ddof=1) / np.sqrt(n_rep)),
+                "P_BF_gt_10": float(np.mean(lnbf > LN_10)),
+            }
     return {"KL_nats": mu_1, "var_llr": var_1, "N90_analytic_CLT": n90_clt, "mc": mc_out}
 
 
 # ----------------------------------------------------------------------
-# 5. Redshift-evolution discriminator (Stasenko 2025 vs Poisson)
+# 7. Redshift-evolution discriminator (Stasenko 2025 vs Poisson)
 # ----------------------------------------------------------------------
 def redshift_shape_pdf(z_grid, mode="poisson", z_sup=2.0):
-    """Normalized observable merger redshift PDF dN/dz / N on [0, z_max].
-
-    Poisson: R(z) ~ t(z)^(-34/37)
-    Clustered (Stasenko 2025, arXiv:2506.11290 Eq. 26):
-      R(z) ~ t(z)^(-34/37) for t(z) <= t(z_sup) (high z, unperturbed),
-      R(z) ~ t(z)^(-45/14) for t(z) > t(z_sup) (low z, perturbed), matched continuously at z_sup.
-    """
+    """Normalized observable merger redshift PDF dN/dz / N on [0, z_max]."""
     tz = t_of_z_yr(z_grid)
     tsup = float(t_of_z_yr(z_sup)[0])
     if mode == "poisson":
@@ -483,137 +753,839 @@ def redshift_shape_pdf(z_grid, mode="poisson", z_sup=2.0):
     return dN / np.sum(dN * w)
 
 
+# ----------------------------------------------------------------------
+# 8. Random-pairing MC cross-check (for sensitivity disclosure)
+# ----------------------------------------------------------------------
+def run_pairing_sensitivity_mc(f_core=0.5, f_cool=0.5, seed=314):
+    """Compare equal-mass 1g+1g & observable pairing vs random unequal-mass pairing (no accr)."""
+    out = {}
+    for parent_mode, obs_mode in [("equal_mass", "equal_mass"),
+                                  ("random", "equal_mass"),
+                                  ("random", "random_m1")]:
+        rng = np.random.default_rng(seed)
+        N = 150000
+
+        def sample_m(model, same_mass=False):
+            pm = mass_pdf_A(LNM_GRID) if (model == "A" or same_mass) else mass_pdf_B_number(LNM_GRID)
+            cdf = np.cumsum(pm * W_LNM); cdf /= cdf[-1]
+            return np.exp(np.interp(rng.random(N), np.r_[0.0, cdf], np.r_[LNM_GRID[0], LNM_GRID]))
+
+        def build_one(model, same_mass=False):
+            m0 = sample_m(model, same_mass=same_mass)
+            if model == "A":
+                a0 = np.full(N, 1e-3)
+            else:
+                a0 = np.where(rng.random(N) < f_cool, 1e-3, beta_dist.rvs(3.5, 2.0, size=N, random_state=rng))
+            n2 = int(round(f_core * N)); n1 = N - n2
+            i1 = rng.integers(0, N, size=n2)
+            if parent_mode == "equal_mass":
+                m1 = m0[i1]; m2 = m1.copy(); a1 = a0[i1]
+                a2 = (np.full(n2, 1e-3) if model == "A"
+                      else np.where(rng.random(n2) < f_cool, 1e-3, beta_dist.rvs(3.5, 2.0, size=n2, random_state=rng)))
+            else:
+                i2 = rng.integers(0, N, size=n2)
+                m1, m2, a1, a2 = m0[i1], m0[i2], a0[i1], a0[i2]
+            swap = m2 > m1
+            mhi = np.where(swap, m2, m1); mlo = np.where(swap, m1, m2)
+            ahi = np.where(swap, a2, a1); alo = np.where(swap, a1, a2)
+            q = mlo / mhi
+            u1 = rng.normal(size=(n2, 3)); u1 /= np.linalg.norm(u1, axis=1, keepdims=True)
+            u2 = rng.normal(size=(n2, 3)); u2 /= np.linalg.norm(u2, axis=1, keepdims=True)
+            v1 = ahi[:, None] * u1; v2 = alo[:, None] * u2
+            a2g = hbr16_final_spin_mag(q, v1, v2)
+            m2g = (1.0 - bmr12_erad_frac(q, v1[:, 2], v2[:, 2])) * (mhi + mlo)
+            ma = np.concatenate([m0[:n1], m2g]); aa = np.concatenate([a0[:n1], a2g])
+            ok = (ma >= M_LO) & (ma <= M_HI)
+            ma, aa = ma[ok], aa[ok]
+
+            Ne = 200000
+            if obs_mode == "equal_mass":
+                ord_ = np.argsort(ma); ms, as_ = ma[ord_], aa[ord_]
+                k1 = rng.integers(0, len(ms), size=Ne)
+                k2 = np.clip(k1 + rng.integers(-150, 151, size=Ne), 0, len(ms) - 1)
+                mo = 0.5 * (ms[k1] + ms[k2])
+                ce = 0.5 * (as_[k1] * rng.uniform(-1, 1, Ne) + as_[k2] * rng.uniform(-1, 1, Ne))
+            else:
+                k1 = rng.integers(0, len(ma), size=Ne); k2 = rng.integers(0, len(ma), size=Ne)
+                mo = np.maximum(ma[k1], ma[k2])
+                ce = (ma[k1] * aa[k1] * rng.uniform(-1, 1, Ne) + ma[k2] * aa[k2] * rng.uniform(-1, 1, Ne)) / (ma[k1] + ma[k2])
+
+            H, _, _ = np.histogram2d(
+                np.log(mo), ce,
+                bins=[np.linspace(LNM_GRID[0] - DLNM / 2, LNM_GRID[-1] + DLNM / 2, len(LNM_GRID) + 1),
+                      np.linspace(CHI_GRID[0] - DCHI / 2, CHI_GRID[-1] + DCHI / 2, len(CHI_GRID) + 1)],
+            )
+            p2 = H / (H.sum() * DLNM * DCHI)
+            res_d = {}
+            for dn, sl, sc in [("LVK_O4", 0.15, 0.12), ("ET_CE", 0.02, 0.02)]:
+                Km = np.exp(-0.5 * ((LNM_GRID[:, None] - LNM_GRID[None, :]) / sl) ** 2) / (np.sqrt(2 * np.pi) * sl)
+                Kc = np.exp(-0.5 * ((CHI_GRID[:, None] - CHI_GRID[None, :]) / sc) ** 2) / (np.sqrt(2 * np.pi) * sc)
+                po = np.maximum((Km @ (p2 * DLNM)) @ (Kc.T * DCHI), 1e-300)
+                po /= float(np.sum(po * W_2D))
+                res_d[dn] = po
+            return res_d
+
+        pA = build_one("A", same_mass=False)
+        pB = build_one("B", same_mass=False)
+        pB_sm = build_one("B", same_mass=True)
+        key = f"parent_{parent_mode}__obs_{obs_mode}"
+        out[key] = {}
+        for dn in ["LVK_O4", "ET_CE"]:
+            _, _, ns = kl_and_n90_1d(CHI_GRID, W_LNM @ pA[dn], W_LNM @ pB[dn])
+            _, _, nm = kl_and_n90_1d(LNM_GRID, pA[dn] @ W_CHI, pB[dn] @ W_CHI)
+            nj = mc_bayes_factor_stats(pA[dn], pB[dn], [], n_rep=0)["N90_analytic_CLT"]
+            _, _, ns_sm = kl_and_n90_1d(CHI_GRID, W_LNM @ pA[dn], W_LNM @ pB_sm[dn])
+            out[key][dn] = {
+                "spin_only_N90": ns,
+                "mass_only_N90": nm,
+                "joint_N90": nj,
+                "spin_only_matched_mass_N90": ns_sm,
+            }
+    return out
+
+
+# ----------------------------------------------------------------------
+# Main execution
+# ----------------------------------------------------------------------
 def main():
     t0 = time.time()
-    print("[1/4] Validating Bardeen-Thorne accretion ODE & HBR16 final-spin fit...")
-    # Analytic Bardeen (1970) check below extremal clamp: chi_0 = 0 -> M/M_0 = sqrt(6 / r_ISCO(chi))
+    print("[1/6] Running physics & numerical benchmarks...")
+    # 1a. Bardeen (1970) from chi0=0 and arbitrary chi0 > 0
     mr_grid = np.linspace(1.0, 2.40, 100)
     chi_ode = spin_vs_mass_ratio_ode(mr_grid, chi0=0.0, chi_max=0.99999)
-    mr_analytic = bardeen_analytic_M_ratio(chi_ode)
-    bardeen_max_err = float(np.max(np.abs(mr_analytic - mr_grid)))
-    # Also check HBR16 equal-mass non-spinning benchmark
+    bardeen_max_err = float(np.max(np.abs(bardeen_analytic_M_ratio(chi_ode) - mr_grid)))
+
+    nonzero_chi0_max_err = 0.0
+    for mi in [15.0, 22.0, 30.0]:
+        for c0 in [1e-3, 0.3, 0.65, 0.9]:
+            _, cf_ode, _, ldisk = evolve_pbh_accretion(mi, z_cut=10.0, lambda_scale=1.0, chi0=c0)
+            cf_ana = float(spin_up_bardeen_exact(c0, ldisk))
+            nonzero_chi0_max_err = max(nonzero_chi0_max_err, abs(cf_ode - cf_ana))
+
+    # 1b. HBR16 & BMR12 benchmarks
     a_eq = float(hbr16_final_spin_mag(1.0, np.zeros(3), np.zeros(3)))
-    # Generate 2g spin distribution from isotropic 1g+1g mergers (zero 1g spin)
-    rng = np.random.default_rng(77)
-    n_2g = 40000
-    v1 = np.zeros((n_2g, 3)); v2 = np.zeros((n_2g, 3))
-    q_2g = np.clip(rng.uniform(0.5, 1.0, n_2g), 0.1, 1.0)
-    a_2g_0 = hbr16_final_spin_mag(q_2g, v1, v2)
-    # Also check 1g+1g with modest spin (a=0.5, isotropic) for verification
-    u1 = rng.normal(size=(n_2g, 3)); u1 /= np.linalg.norm(u1, axis=1, keepdims=True)
-    u2 = rng.normal(size=(n_2g, 3)); u2 /= np.linalg.norm(u2, axis=1, keepdims=True)
-    a_2g_iso = hbr16_final_spin_mag(q_2g, 0.5 * u1, 0.5 * u2)
-    print(f"  Bardeen (1970) M/M_0 max abs err = {bardeen_max_err:.3e} | HBR16(q=1,0,0) = {a_eq:.5f} (ref 0.68646)")
-    print(f"  2g spin from spinless 1g+1g (q in [0.5,1]): med={np.median(a_2g_0):.3f}, range=[{a_2g_0.min():.3f}, {a_2g_0.max():.3f}]")
-    # Report exact peak and geometric mean of Model A and Model B intrinsic mass PDFs
-    _w_m = np.full_like(LNM_GRID, DLNM); _w_m[0] *= 0.5; _w_m[-1] *= 0.5
-    _pA0 = mass_pdf_A(LNM_GRID); _pB0 = mass_pdf_B(LNM_GRID)
+    erad_0 = float(bmr12_erad_frac(1.0, 0.0, 0.0))
+    erad_pos = float(bmr12_erad_frac(1.0, 1.0, 1.0))
+    erad_neg = float(bmr12_erad_frac(1.0, -1.0, -1.0))
+
+    # 1c. Exact closed-form trapezoidal convolution benchmark vs ultra-fine quadrature
+    u_fine = np.linspace(-1.0, 1.0, 20001)
+    du_f = u_fine[1] - u_fine[0]
+    trap_max_err = 0.0
+    for a1t, a2t in [(0.686, 1e-3), (0.686, 0.686), (0.998, 0.4)]:
+        p_ex = trap_chi_eff_pdf_convolved(a1t, a2t, CHI_GRID, 0.02)
+        h1, h2 = 0.5 * max(a1t, a2t), 0.5 * min(a1t, a2t)
+        au = np.abs(u_fine)
+        p_u = np.where(au <= h1 - h2, 1.0 / (2 * h1),
+                       np.where(au <= h1 + h2, (h1 + h2 - au) / (4 * h1 * h2), 0.0))
+        p_u /= np.sum(p_u) * du_f
+        Kf = np.exp(-0.5 * ((CHI_GRID[:, None] - u_fine[None, :]) / 0.02) ** 2) / (np.sqrt(2 * np.pi) * 0.02)
+        trap_max_err = max(trap_max_err, float(np.max(np.abs(p_ex - Kf @ (p_u * du_f)))))
+
+    # 1d. Intrinsic mass template statistics
+    pA0 = mass_pdf_A(LNM_GRID)
+    pB0 = mass_pdf_B_number(LNM_GRID)
+    pB0_leg = mass_pdf_B_abundance_legacy(LNM_GRID)
     mass_stats = {
-        "m_peak_A_Msun": float(M_GRID[np.argmax(_pA0)]),
-        "m_peak_B_Msun": float(M_GRID[np.argmax(_pB0)]),
-        "m_gmean_A_Msun": float(np.exp(np.sum(_pA0 * LNM_GRID * _w_m))),
-        "m_gmean_B_Msun": float(np.exp(np.sum(_pB0 * LNM_GRID * _w_m))),
+        "m_mode_A_num_Msun": float(M_GRID[np.argmax(pA0)]),
+        "m_peak_A_abundance_Msun": float(15.0 * np.exp(0.6**2)),
+        "m_gmean_A_Msun": float(np.exp(np.sum(pA0 * LNM_GRID * W_LNM))),
+        "m_break_B_Msun": 15.0,
+        "m_mode_B_num_Msun": float(M_GRID[np.argmax(pB0)]),
+        "m_gmean_B_num_Msun": float(np.exp(np.sum(pB0 * LNM_GRID * W_LNM))),
+        "m_gmean_B_legacy_abundance_Msun": float(np.exp(np.sum(pB0_leg * LNM_GRID * W_LNM))),
+        "frac_A_gt_15p8": float(np.sum(pA0[M_GRID >= 15.8] * W_LNM[M_GRID >= 15.8])),
+        "frac_A_gt_25p1": float(np.sum(pA0[M_GRID >= 25.1] * W_LNM[M_GRID >= 25.1])),
+        "frac_B_num_gt_15p8": float(np.sum(pB0[M_GRID >= 15.8] * W_LNM[M_GRID >= 15.8])),
+        "frac_B_num_gt_25p1": float(np.sum(pB0[M_GRID >= 25.1] * W_LNM[M_GRID >= 25.1])),
         "n_m_grid": int(len(LNM_GRID)),
         "dlnm": float(DLNM),
     }
-    print("  Intrinsic mass templates:", {k: round(v, 4) if isinstance(v, float) else v for k, v in mass_stats.items()})
 
-    # Model I accretion transition curve (reproducing 2003.02778 transition near ~20-35 M_sun)
+    # 1e. Accretion transition curves (both chi0 = 1e-3 and chi0 = 0.636)
     m_acc_tab = np.geomspace(1.0, 100.0, 21)
     acc_curves = {}
     for zc in [30.0, 15.0, 10.0, 7.0]:
-        mf_l, cf_l, lam_l = [], [], []
+        mf_l, cf0_l, cfhi_l, lam_l, ldisk_l = [], [], [], [], []
         for mi in m_acc_tab:
-            mf, cf, lam = evolve_pbh_accretion(mi, z_cut=zc, lambda_scale=1.0)
-            mf_l.append(mf); cf_l.append(cf); lam_l.append(lam)
-        acc_curves[f"zcut_{int(zc)}"] = {"M_init": m_acc_tab.tolist(), "M_final": mf_l, "chi_final": cf_l, "Lambda_acc": lam_l}
-        # Report transition mass where chi > 0.5
-        arr_c = np.array(cf_l)
-        mt = float(m_acc_tab[np.argmax(arr_c >= 0.5)]) if np.any(arr_c >= 0.5) else np.inf
-        print(f"  Accretion z_cut={zc:4.1f}: M(chi>=0.5) = {mt:5.1f} M_sun, chi(30)={cf_l[15]:.3f}, Lambda(30)={lam_l[15]:.3f}")
+            mf, cf0, lam, ld = evolve_pbh_accretion(mi, z_cut=zc, lambda_scale=1.0, chi0=1e-3)
+            cfhi = float(spin_up_bardeen_exact(0.636, ld))
+            mf_l.append(mf); cf0_l.append(cf0); cfhi_l.append(cfhi)
+            lam_l.append(lam); ldisk_l.append(ld)
+        acc_curves[f"zcut_{int(zc)}"] = {
+            "M_init": m_acc_tab.tolist(),
+            "M_final": mf_l,
+            "chi_final_from_0": cf0_l,
+            "chi_final_from_0636": cfhi_l,
+            "Lambda_acc": lam_l,
+            "Lambda_disk": ldisk_l,
+        }
+    print(f"  Bardeen err (chi0=0): {bardeen_max_err:.2e} | nonzero-chi0 err: {nonzero_chi0_max_err:.2e}")
+    print(f"  HBR16(q=1,0,0) = {a_eq:.5f} | BMR12 E_rad/M(0,+1,-1) = {erad_0:.5f}, {erad_pos:.5f}, {erad_neg:.5f}")
+    print(f"  Exact trap-conv err: {trap_max_err:.2e} | gmean A={mass_stats['m_gmean_A_Msun']:.2f}, B_num={mass_stats['m_gmean_B_num_Msun']:.2f} M_sun")
 
-    print("[2/4] Computing hierarchical Bayesian distinguishability (LVK-O4 vs ET/CE)...")
+    # ------------------------------------------------------------------
+    print("[2/6] Building exact 401-node deterministic population engine...")
+    engine = PopulationEngine(n_a=51, n_iso=2000, n_beta_q=400)
     detectors = {
         "LVK_O4": {"sigma_lnm": 0.15, "sigma_chi": 0.12},
         "ET_CE":  {"sigma_lnm": 0.02, "sigma_chi": 0.02},
     }
+    for dname, dcfg in detectors.items():
+        engine.prepare_detector(dname, dcfg["sigma_lnm"], dcfg["sigma_chi"])
 
-    # Zero-separation null calibration test & MC convergence check
-    pA_null, _, _, _ = build_model_A_joint(30.0, 0.0, 0.0, 0.12, 0.12, a_2g_samples=a_2g_0)
-    null_test = mc_bayes_factor_stats(pA_null, pA_null, [100, 500], n_rep=800, seed=1)
-    pB_conv, _, _ = build_model_B_joint(0.0, 0.02, 0.02)
-    pA_conv, _, _, _ = build_model_A_joint(10.0, 1.0, 0.10, 0.02, 0.02, a_2g_samples=a_2g_0)
-    mc_conv = {}
-    for nrep in [50, 200, 800, 3200]:
-        st = mc_bayes_factor_stats(pA_conv, pB_conv, [100], n_rep=nrep, seed=42)
-        mc_conv[str(nrep)] = st["mc"]["100"]
-    print(f"  Null test (pB=pA): KL={null_test['KL_nats']:.2e}, mean_lnBF(N=500)={null_test['mc']['500']['mean_lnBF']:.2e}")
-    print("  MC conv (N_det=100, ET/CE):", {k: round(v["mean_lnBF"], 3) for k, v in mc_conv.items()})
-
-    # Grid over (f_core, f_cool) at three accretion levels: none (z_cut=30), moderate (z_cut=10, lam=1), strong (z_cut=7, lam=2)
-    f_cores = [0.0, 0.05, 0.10, 0.25, 0.50]
-    f_cools = [0.0, 0.25, 0.50, 0.75, 0.90, 1.00]
     acc_regimes = {
         "none":     (30.0, 0.0),
         "moderate": (10.0, 1.0),
         "strong":   (7.0,  1.0),
     }
+    for aname, (zc, lam) in acc_regimes.items():
+        engine.prepare_accretion(aname, zc, lam)
+
+    # Check exact accretion ODE vs 25-node interpolation accuracy
+    mn25 = np.geomspace(1.0, 100.0, 25)
+    mf25, ld25 = solve_accretion_on_grid(mn25, z_cut=7.0, lambda_scale=1.0)
+    lnmf_ex_e, ld_ex_e = engine.acc_grid["strong"]
+    lnmf_ex = np.interp(LNM_GRID, engine.lnm_edges, lnmf_ex_e)
+    ld_ex = np.interp(LNM_GRID, engine.lnm_edges, ld_ex_e)
+    in_w7 = lnmf_ex <= np.log(100.0)
+    acc_ode_interp_err_25 = {
+        "max_dlnMf_in_window_zcut7": float(np.max(np.abs(np.interp(LNM_GRID[in_w7], np.log(mn25), np.log(mf25)) - lnmf_ex[in_w7]))),
+        "max_dLambda_disk_in_window_zcut7": float(np.max(np.abs(np.interp(LNM_GRID[in_w7], np.log(mn25), ld25) - ld_ex[in_w7]))),
+    }
+
+    # Exact null calibration test (p_B = p_A and matched-mass f_cool=1 across all regimes & f_core)
+    P0_A = engine.build_birth_grid("A")
+    P_null, _ = engine.evolve_population(P0_A, "none", 0.0)
+    pA_null = engine.build_obs_2d(P_null, "LVK_O4", 0.15)
+    null_test = mc_bayes_factor_stats(pA_null, pA_null, [100, 500], n_rep=800, seed=1)
+
+    matched_null_max_kl = 0.0
+    P0_B_sm1 = engine.build_birth_grid("B", f_cool=1.0, same_mass_as_A=True)
+    for aname in acc_regimes:
+        for fc in [0.0, 0.25, 0.5]:
+            PA_t, _ = engine.evolve_population(P0_A, aname, fc)
+            PB_t, _ = engine.evolve_population(P0_B_sm1, aname, fc)
+            pA_t = engine.build_obs_2d(PA_t, "ET_CE", 0.02)
+            pB_t = engine.build_obs_2d(PB_t, "ET_CE", 0.02)
+            matched_null_max_kl = max(matched_null_max_kl, mc_bayes_factor_stats(pA_t, pB_t, [])["KL_nats"])
+
+    # MC convergence check (N_det=100, ET/CE, moderate accretion, f_core=0.10, f_cool=0)
+    PA_c, _ = engine.evolve_population(P0_A, "moderate", 0.10)
+    PB_c, _ = engine.evolve_population(engine.build_birth_grid("B", f_cool=0.0), "moderate", 0.10)
+    pA_conv = engine.build_obs_2d(PA_c, "ET_CE", 0.02)
+    pB_conv = engine.build_obs_2d(PB_c, "ET_CE", 0.02)
+    mc_conv = {}
+    for nrep in [50, 200, 800, 3200]:
+        mc_conv[str(nrep)] = mc_bayes_factor_stats(pA_conv, pB_conv, [100], n_rep=nrep, seed=42)["mc"]["100"]
+
+    # Small-N exact finite-N MC vs CLT verification (20,000 catalogs)
+    def _exact_mc_n90_1d(x, p, q, n_max=60, n_rep=20000, seed=7):
+        dx = x[1] - x[0]
+        w = np.full_like(x, dx); w[0] *= 0.5; w[-1] *= 0.5
+        p = np.maximum(p, 1e-300); q = np.maximum(q, 1e-300)
+        pm = p * w; pm /= float(pm.sum())
+        p /= float(np.sum(p * w)); q /= float(np.sum(q * w))
+        llr = np.log(p / q)
+        rng_m = np.random.default_rng(seed)
+        idx = rng_m.choice(len(x), size=(n_rep, n_max), replace=True, p=pm)
+        probs = np.mean(np.cumsum(llr[idx], axis=1) > LN_10, axis=0)
+        n_mc = int(np.argmax(probs >= 0.90) + 1) if np.any(probs >= 0.90) else None
+        return n_mc, probs
+
+    finite_n_mc_check = {}
+    P0_B0 = engine.build_birth_grid("B", f_cool=0.0)
+    for dname, dcfg in detectors.items():
+        sl = dcfg["sigma_lnm"]
+        finite_n_mc_check[dname] = {}
+        for aname in acc_regimes:
+            PA_f, _ = engine.evolve_population(P0_A, aname, 0.0)
+            PB_f, _ = engine.evolve_population(P0_B0, aname, 0.0)
+            pA_f = engine.build_obs_2d(PA_f, dname, sl)
+            pB_f = engine.build_obs_2d(PB_f, dname, sl)
+            _, _, nclt_m = kl_and_n90_1d(LNM_GRID, pA_f @ W_CHI, pB_f @ W_CHI)
+            nmc_m, pr_m = _exact_mc_n90_1d(LNM_GRID, pA_f @ W_CHI, pB_f @ W_CHI, n_max=15)
+            _, _, nclt_s = kl_and_n90_1d(CHI_GRID, W_LNM @ pA_f, W_LNM @ pB_f)
+            nmc_s, pr_s = _exact_mc_n90_1d(CHI_GRID, W_LNM @ pA_f, W_LNM @ pB_f, n_max=60)
+            finite_n_mc_check[dname][aname] = {
+                "mass_only_CLT": nclt_m,
+                "mass_only_MC_N90": nmc_m,
+                "mass_only_P_at_ceil_CLT": float(pr_m[int(np.ceil(nclt_m)) - 1]),
+                "spin_00_CLT": nclt_s,
+                "spin_00_MC_N90": nmc_s,
+            }
+
+    print(f"  Null test KL={null_test['KL_nats']:.2e} | matched-mass f_cool=1 max KL={matched_null_max_kl:.2e}")
+    print(f"  25-node interp err (eliminated by 401-node ODE): dlnMf={acc_ode_interp_err_25['max_dlnMf_in_window_zcut7']:.3e}")
+
+    # ------------------------------------------------------------------
+    print("[3/6] Computing full revised & matched-mass distinguishability grids...")
+    f_cores = [0.0, 0.05, 0.10, 0.25, 0.50]
+    f_cools = [0.0, 0.25, 0.50, 0.75, 0.90, 1.00]
+
+    # Pre-evolve all single-BH grids once (shared across detectors!)
+    evolved_A = {}
+    evolved_B = {}
+    evolved_B_sm = {}
+    exited_stats = {"Model_A": {}, "Model_B": {}}
+
+    for aname in acc_regimes:
+        evolved_A[aname] = {}
+        evolved_B[aname] = {}
+        evolved_B_sm[aname] = {}
+        exited_stats["Model_A"][aname] = {}
+        exited_stats["Model_B"][aname] = {}
+        for fc in f_cores:
+            PA, stA = engine.evolve_population(P0_A, aname, fc, ordering="acc_then_2g")
+            evolved_A[aname][fc] = PA
+            exited_stats["Model_A"][aname][f"{fc:.2f}"] = stA
+            evolved_B[aname][fc] = {}
+            evolved_B_sm[aname][fc] = {}
+            for fcl in f_cools:
+                P0_B = engine.build_birth_grid("B", f_cool=fcl)
+                PB, stB = engine.evolve_population(P0_B, aname, fc, ordering="acc_then_2g")
+                evolved_B[aname][fc][fcl] = PB
+                if fcl == 0.0:
+                    exited_stats["Model_B"][aname][f"{fc:.2f}"] = stB
+                P0_Bsm = engine.build_birth_grid("B", f_cool=fcl, same_mass_as_A=True)
+                PBsm, _ = engine.evolve_population(P0_Bsm, aname, fc, ordering="acc_then_2g")
+                evolved_B_sm[aname][fc][fcl] = PBsm
 
     dist_results = {}
-    f_exited_map = {}
+    spin_matched_results = {}
+
     for dname, dcfg in detectors.items():
-        slnm, schi = dcfg["sigma_lnm"], dcfg["sigma_chi"]
-        dist_results[dname] = {"spin_only": {}, "mass_only": {}, "joint": {}}
+        slnm = dcfg["sigma_lnm"]
+        dist_results[dname] = {"mass_only": {}, "spin_only": {}, "joint": {}}
+        spin_matched_results[dname] = {}
 
-        # Mass-only (independent of f_cool; depends on accretion via M_final!)
-        pB_j_tmp, pB_m_obs, _ = build_model_B_joint(0.0, slnm, schi, same_mass_as_A=False)
-        for aname, (zc, lam) in acc_regimes.items():
-            pA_j_0, _, _, f_ex = build_model_A_joint(zc, lam, 0.0, slnm, schi, a_2g_samples=a_2g_0)
-            f_exited_map[aname] = f_ex
-            pA_m_obs = pA_j_0.sum(axis=1) * DCHI
-            kl_m = kl_div_1d(LNM_GRID, pA_m_obs, pB_m_obs)
-            llr_m = np.log(np.maximum(pA_m_obs, 1e-300) / np.maximum(pB_m_obs, 1e-300))
-            vm = float(np.sum(pA_m_obs * DLNM * (llr_m - kl_m) ** 2))
-            sqN = (1.28155 * np.sqrt(vm) + np.sqrt(1.28155**2 * vm + 4 * kl_m * np.log(10.0))) / (2 * kl_m)
-            dist_results[dname]["mass_only"][aname] = {"KL_nats": kl_m, "N90_CLT": float(sqN**2), "f_exited_100Msun": f_ex}
-
-        # Spin-only and Joint grids over (acc_regime, f_core, f_cool)
-        for aname, (zc, lam) in acc_regimes.items():
+        for aname in acc_regimes:
+            dist_results[dname]["mass_only"][aname] = {}
             dist_results[dname]["spin_only"][aname] = {}
             dist_results[dname]["joint"][aname] = {}
+            spin_matched_results[dname][aname] = {}
+
             for fc in f_cores:
-                pA_j, _, _, _ = build_model_A_joint(zc, lam, fc, slnm, schi, a_2g_samples=a_2g_0)
-                pA_c_obs = pA_j.sum(axis=0) * DLNM
-                row_s, row_j = {}, {}
+                pA_j = engine.build_obs_2d(evolved_A[aname][fc], dname, slnm)
+                pA_m = pA_j @ W_CHI
+                pA_c = W_LNM @ pA_j
+
+                # Mass-only (computed at f_cool=0; check sensitivity to f_cool via BMR12 spin-dep E_rad is <0.3%)
+                pB_j0 = engine.build_obs_2d(evolved_B[aname][fc][0.0], dname, slnm)
+                kl_m, _, n90_m = kl_and_n90_1d(LNM_GRID, pA_m, pB_j0 @ W_CHI)
+                dist_results[dname]["mass_only"][aname][f"{fc:.2f}"] = {
+                    "KL_nats": kl_m,
+                    "N90_CLT": n90_m,
+                    "f_exited_A": exited_stats["Model_A"][aname][f"{fc:.2f}"]["f_exited_total"],
+                    "f_exited_B": exited_stats["Model_B"][aname][f"{fc:.2f}"]["f_exited_total"],
+                }
+
+                row_s, row_j, row_sm = {}, {}, {}
                 for fcl in f_cools:
-                    pB_j, _, pB_c_obs = build_model_B_joint(fcl, slnm, schi, same_mass_as_A=False)
-                    # Spin-only KL & N90
-                    kl_s = kl_div_1d(CHI_GRID, pA_c_obs, pB_c_obs)
-                    llr_s = np.log(np.maximum(pA_c_obs, 1e-300) / np.maximum(pB_c_obs, 1e-300))
-                    vs = float(np.sum(pA_c_obs * DCHI * (llr_s - kl_s) ** 2))
-                    if kl_s > 1e-7:
-                        sqNs = (1.28155 * np.sqrt(vs) + np.sqrt(1.28155**2 * vs + 4 * kl_s * np.log(10.0))) / (2 * kl_s)
-                        n90_s = float(sqNs**2)
-                    else:
-                        n90_s = float("inf")
+                    pB_j = pB_j0 if fcl == 0.0 else engine.build_obs_2d(evolved_B[aname][fc][fcl], dname, slnm)
+                    kl_s, _, n90_s = kl_and_n90_1d(CHI_GRID, pA_c, W_LNM @ pB_j)
                     row_s[f"{fcl:.2f}"] = {"KL_nats": kl_s, "N90_CLT": n90_s}
-                    # Joint (mass + spin)
-                    st_j = mc_bayes_factor_stats(pA_j, pB_j, [50, 200, 1000], n_rep=400, seed=101)
+
+                    st_j = mc_bayes_factor_stats(pA_j, pB_j, [5, 10, 50], n_rep=400, seed=101)
                     row_j[f"{fcl:.2f}"] = {
                         "KL_nats": st_j["KL_nats"],
                         "N90_CLT": st_j["N90_analytic_CLT"],
+                        "P_BF10_N5": st_j["mc"]["5"]["P_BF_gt_10"],
+                        "P_BF10_N10": st_j["mc"]["10"]["P_BF_gt_10"],
                         "P_BF10_N50": st_j["mc"]["50"]["P_BF_gt_10"],
-                        "P_BF10_N200": st_j["mc"]["200"]["P_BF_gt_10"],
-                        "P_BF10_N1000": st_j["mc"]["1000"]["P_BF_gt_10"],
                     }
+
+                    pB_sm = engine.build_obs_2d(evolved_B_sm[aname][fc][fcl], dname, slnm)
+                    kl_sm, _, n90_sm = kl_and_n90_1d(CHI_GRID, pA_c, W_LNM @ pB_sm)
+                    row_sm[f"{fcl:.2f}"] = {"KL_nats": kl_sm, "N90_CLT": n90_sm}
+
                 dist_results[dname]["spin_only"][aname][f"{fc:.2f}"] = row_s
                 dist_results[dname]["joint"][aname][f"{fc:.2f}"] = row_j
-        print(f"  {dname} mass-only N90:", {k: round(v["N90_CLT"], 1) for k, v in dist_results[dname]["mass_only"].items()})
-        print(f"  {dname} spin-only (f_core=0, f_cool=0) N90:", {k: round(dist_results[dname]["spin_only"][k]["0.00"]["0.00"]["N90_CLT"], 1) for k in acc_regimes})
-        print(f"  {dname} spin-only (f_core=0.5, f_cool=0) N90:", {k: round(dist_results[dname]["spin_only"][k]["0.50"]["0.00"]["N90_CLT"], 1) for k in acc_regimes})
-        print(f"  {dname} spin-only (f_core=0, f_cool=0.9) N90:", {k: round(dist_results[dname]["spin_only"][k]["0.00"]["0.90"]["N90_CLT"], 1) for k in acc_regimes})
+                spin_matched_results[dname][aname][f"{fc:.2f}"] = row_sm
 
-    print("[3/4] Testing clustered merger-rate redshift evolution (Stasenko 2025 vs Poisson)...")
+        print(f"  {dname} mass-only (fc=0.00 / 0.50):",
+              {k: f"{dist_results[dname]['mass_only'][k]['0.00']['N90_CLT']:.2f}/{dist_results[dname]['mass_only'][k]['0.50']['N90_CLT']:.2f}" for k in acc_regimes})
+        print(f"  {dname} spin-only FULL (0,0):", {k: round(dist_results[dname]["spin_only"][k]["0.00"]["0.00"]["N90_CLT"], 1) for k in acc_regimes})
+        print(f"  {dname} spin-only FULL (0.5,0.5):", {k: round(dist_results[dname]["spin_only"][k]["0.50"]["0.50"]["N90_CLT"], 1) for k in acc_regimes})
+        print(f"  {dname} spin-only MATCHED-MASS (0,0.9):", {k: round(spin_matched_results[dname][k]["0.00"]["0.90"]["N90_CLT"], 1) for k in acc_regimes})
+        print(f"  {dname} spin-only MATCHED-MASS (0.5,0.5):", {k: round(spin_matched_results[dname][k]["0.50"]["0.50"]["N90_CLT"], 1) for k in acc_regimes})
+
+    # ------------------------------------------------------------------
+    print("[4/6] Running ablation, ordering, asymmetric-2g, mass-cutoff & pairing sensitivities...")
+    # 4a. Step-by-step reviewer ablation checks
+    ablation = {}
+    # Fix 1 alone: legacy f_B(M) without 1/M, accretion on BOTH A & B, fc=0
+    PA_str0, _ = engine.evolve_population(P0_A, "strong", 0.0)
+    PB_leg_str00, _ = engine.evolve_population(engine.build_birth_grid("B", f_cool=0.0, legacy_mass_B=True), "strong", 0.0)
+    PB_leg_str09, _ = engine.evolve_population(engine.build_birth_grid("B", f_cool=0.9, legacy_mass_B=True), "strong", 0.0)
+    ablation["fix1_only_strong_accretion_legacy_massB"] = {}
+    for dname, dcfg in detectors.items():
+        sl = dcfg["sigma_lnm"]
+        pA = engine.build_obs_2d(PA_str0, dname, sl)
+        pB00 = engine.build_obs_2d(PB_leg_str00, dname, sl)
+        pB09 = engine.build_obs_2d(PB_leg_str09, dname, sl)
+        ablation["fix1_only_strong_accretion_legacy_massB"][dname] = {
+            "mass_only_N90": kl_and_n90_1d(LNM_GRID, pA @ W_CHI, pB00 @ W_CHI)[2],
+            "spin_only_fc0_fcl0_N90": kl_and_n90_1d(CHI_GRID, W_LNM @ pA, W_LNM @ pB00)[2],
+            "spin_only_fc0_fcl0p9_N90": kl_and_n90_1d(CHI_GRID, W_LNM @ pA, W_LNM @ pB09)[2],
+        }
+    # Fix 2 alone (no accretion, legacy mass_B, symmetric 2g w/ mass growth at fc=fcl=0.5)
+    PA_n05, _ = engine.evolve_population(P0_A, "none", 0.5)
+    PB_leg_n05, _ = engine.evolve_population(engine.build_birth_grid("B", f_cool=0.5, legacy_mass_B=True), "none", 0.5)
+    ablation["fix2_only_symmetric_2g_no_acc_legacy_massB"] = {}
+    for dname, dcfg in detectors.items():
+        sl = dcfg["sigma_lnm"]
+        pA = engine.build_obs_2d(PA_n05, dname, sl)
+        pB = engine.build_obs_2d(PB_leg_n05, dname, sl)
+        ablation["fix2_only_symmetric_2g_no_acc_legacy_massB"][dname] = {
+            "spin_only_fc0p5_fcl0p5_N90": kl_and_n90_1d(CHI_GRID, W_LNM @ pA, W_LNM @ pB)[2],
+            "mass_only_fc0p5_N90": kl_and_n90_1d(LNM_GRID, pA @ W_CHI, pB @ W_CHI)[2],
+            "joint_fc0p5_fcl0p5_N90": mc_bayes_factor_stats(pA, pB, [])["N90_analytic_CLT"],
+        }
+    # Fix 3 alone: no accretion, fc=0, corrected dn_B/dln m ~ f_B(m)/m
+    ablation["fix3_only_number_dist_no_acc_fc0"] = {
+        dname: {"mass_only_N90": dist_results[dname]["mass_only"]["none"]["0.00"]["N90_CLT"]}
+        for dname in detectors
+    }
+
+    # 4b. Early core-collapse ordering sensitivity (2g -> accretion)
+    ordering_sens = {}
+    for aname in ["moderate", "strong"]:
+        ordering_sens[aname] = {}
+        for fc in [0.25, 0.50]:
+            PA_e2, stA_e2 = engine.evolve_population(P0_A, aname, fc, ordering="2g_then_acc")
+            ordering_sens[aname][f"{fc:.2f}"] = {"f_exited_A": stA_e2["f_exited_total"]}
+            for dname, dcfg in detectors.items():
+                sl = dcfg["sigma_lnm"]
+                pA = engine.build_obs_2d(PA_e2, dname, sl)
+                d_row = {}
+                for fcl in [0.0, 0.5, 0.9, 1.0]:
+                    PB_e2, stB_e2 = engine.evolve_population(engine.build_birth_grid("B", f_cool=fcl), aname, fc, ordering="2g_then_acc")
+                    PBsm_e2, _ = engine.evolve_population(engine.build_birth_grid("B", f_cool=fcl, same_mass_as_A=True), aname, fc, ordering="2g_then_acc")
+                    pB = engine.build_obs_2d(PB_e2, dname, sl)
+                    pBsm = engine.build_obs_2d(PBsm_e2, dname, sl)
+                    d_row[f"{fcl:.2f}"] = {
+                        "spin_full_N90": kl_and_n90_1d(CHI_GRID, W_LNM @ pA, W_LNM @ pB)[2],
+                        "spin_matched_mass_N90": kl_and_n90_1d(CHI_GRID, W_LNM @ pA, W_LNM @ pBsm)[2],
+                        "mass_only_N90": kl_and_n90_1d(LNM_GRID, pA @ W_CHI, pB @ W_CHI)[2],
+                        "joint_N90": mc_bayes_factor_stats(pA, pB, [])["N90_analytic_CLT"],
+                    }
+                    if fcl == 0.0:
+                        ordering_sens[aname][f"{fc:.2f}"]["f_exited_B"] = stB_e2["f_exited_total"]
+                ordering_sens[aname][f"{fc:.2f}"][dname] = d_row
+
+    # 4c. Asymmetric 2g core fractions (f_core,A != f_core,B), matched birth mass, no accretion & moderate accretion
+    asym_pairs = [(0.50, 0.00), (0.50, 0.25), (0.50, 0.50), (0.25, 0.50), (0.00, 0.50)]
+    asym_2g = {}
+    for aname in ["none", "moderate"]:
+        asym_2g[aname] = {}
+        for fcA, fcB in asym_pairs:
+            key = f"fcA_{fcA:.2f}_fcB_{fcB:.2f}"
+            asym_2g[aname][key] = {}
+            PA_a, _ = engine.evolve_population(P0_A, aname, fcA)
+            for dname, dcfg in detectors.items():
+                sl = dcfg["sigma_lnm"]
+                pA = engine.build_obs_2d(PA_a, dname, sl)
+                asym_2g[aname][key][dname] = {}
+                for fcl in [0.0, 0.25, 0.50, 0.75, 0.90, 1.00]:
+                    PB_a, _ = engine.evolve_population(engine.build_birth_grid("B", f_cool=fcl, same_mass_as_A=True), aname, fcB)
+                    pB = engine.build_obs_2d(PB_a, dname, sl)
+                    asym_2g[aname][key][dname][f"{fcl:.2f}"] = {
+                        "spin_only_N90": kl_and_n90_1d(CHI_GRID, W_LNM @ pA, W_LNM @ pB)[2],
+                        "mass_only_N90": kl_and_n90_1d(LNM_GRID, pA @ W_CHI, pB @ W_CHI)[2],
+                        "joint_N90": mc_bayes_factor_stats(pA, pB, [])["N90_analytic_CLT"],
+                    }
+
+    # 4d. Mass-template alignment & lower-cutoff M_lo sensitivity
+    mass_sens = {}
+    for label, mca, mlo in [
+        ("default_modeA15_Mlo1", 15.0, 1.0),
+        ("abundance_peak_matched_modeA10p47_Mlo1", 15.0 * np.exp(-(0.6**2)), 1.0),
+        ("cutoff_Mlo3_modeA15", 15.0, 3.0),
+        ("cutoff_Mlo5_modeA15", 15.0, 5.0),
+    ]:
+        mass_sens[label] = {}
+        P0A_s = engine.build_birth_grid("A", m_c_A=mca, m_lo=mlo)
+        P0B_s = engine.build_birth_grid("B", f_cool=0.0, m_lo=mlo)
+        for aname in acc_regimes:
+            PA_s, _ = engine.evolve_population(P0A_s, aname, 0.0)
+            PB_s, _ = engine.evolve_population(P0B_s, aname, 0.0)
+            mass_sens[label][aname] = {}
+            for dname, dcfg in detectors.items():
+                sl = dcfg["sigma_lnm"]
+                pA = engine.build_obs_2d(PA_s, dname, sl)
+                pB = engine.build_obs_2d(PB_s, dname, sl)
+                mass_sens[label][aname][dname] = kl_and_n90_1d(LNM_GRID, pA @ W_CHI, pB @ W_CHI)[2]
+
+    # 4e. Random unequal-mass parent & observable pairing sensitivity cross-check
+    pairing_sens = run_pairing_sensitivity_mc(f_core=0.5, f_cool=0.5)
+
+    # 4f. Extended physical & numerical robustness checks
+    # (i) Retrograde-to-prograde thin-disk accretion (50% random initial disk orientation)
+    retro_ode_max_err = 0.0
+    for a0_r in [-0.95, -0.636, -0.3]:
+        for ld_r in [0.05, 0.15, 0.4, 1.0]:
+            def _rhs_r(lnm, y):
+                a = float(np.clip(y[0], -0.9999, 0.998))
+                r = float(r_isco_signed(a))
+                Ei = np.sqrt(1.0 - 2.0 / (3.0 * r))
+                Li = (2.0 / (3.0 * np.sqrt(3.0))) * (1.0 + 2.0 * np.sqrt(max(3.0 * r - 2.0, 0.0)))
+                da = Li / Ei - 2.0 * a
+                return [0.0] if (a >= 0.998 and da > 0.0) else [da]
+            sol_r = solve_ivp(_rhs_r, (0.0, ld_r), [a0_r], method="RK45", rtol=1e-10, atol=1e-12)
+            retro_ode_max_err = max(retro_ode_max_err, abs(float(sol_r.y[0, -1]) - float(spin_evolve_bardeen_signed_exact(a0_r, ld_r))))
+
+    retro_sens = {"bardeen_retrograde_ode_max_abs_err": retro_ode_max_err}
+    for aname in ["moderate", "strong"]:
+        retro_sens[aname] = {}
+        PA_r, _ = engine.apply_accretion(P0_A, aname, f_retro=0.5)
+        for fcl in [0.0, 0.5, 0.9]:
+            PB_r, _ = engine.apply_accretion(engine.build_birth_grid("B", f_cool=fcl), aname, f_retro=0.5)
+            PBsm_r, _ = engine.apply_accretion(engine.build_birth_grid("B", f_cool=fcl, same_mass_as_A=True), aname, f_retro=0.5)
+            retro_sens[aname][f"{fcl:.2f}"] = {}
+            for dname, dcfg in detectors.items():
+                sl = dcfg["sigma_lnm"]
+                pA_r = engine.build_obs_2d(PA_r, dname, sl)
+                pB_r = engine.build_obs_2d(PB_r, dname, sl)
+                pBsm_r = engine.build_obs_2d(PBsm_r, dname, sl)
+                retro_sens[aname][f"{fcl:.2f}"][dname] = {
+                    "spin_full_N90": kl_and_n90_1d(CHI_GRID, W_LNM @ pA_r, W_LNM @ pB_r)[2],
+                    "spin_matched_mass_N90": kl_and_n90_1d(CHI_GRID, W_LNM @ pA_r, W_LNM @ pBsm_r)[2],
+                }
+
+    # (ii) LVK-like mass-dependent GW detection-volume weighting sensitivity (f_core=0)
+    sel_weights = {
+        "uniform": np.ones_like(M_GRID),
+        "power_m1p5": M_GRID ** 1.5,
+        "LVK_O4_like_m2p2_exp70": (M_GRID ** 2.2) * np.exp(-((M_GRID / 70.0) ** 2)),
+    }
+    selection_sens = {}
+    for sname, sw in sel_weights.items():
+        selection_sens[sname] = {}
+        for aname in acc_regimes:
+            PA_w = evolved_A[aname][0.0] * sw[:, None]
+            PB0_w = evolved_B[aname][0.0][0.0] * sw[:, None]
+            PB9_w = evolved_B[aname][0.0][0.9] * sw[:, None]
+            pA_l = engine.build_obs_2d(PA_w, "LVK_O4", 0.15)
+            pB0_l = engine.build_obs_2d(PB0_w, "LVK_O4", 0.15)
+            pB9_l = engine.build_obs_2d(PB9_w, "LVK_O4", 0.15)
+            selection_sens[sname][aname] = {
+                "LVK_mass_only_N90": kl_and_n90_1d(LNM_GRID, pA_l @ W_CHI, pB0_l @ W_CHI)[2],
+                "LVK_spin_00_N90": kl_and_n90_1d(CHI_GRID, W_LNM @ pA_l, W_LNM @ pB0_l)[2],
+                "LVK_spin_0_0p9_N90": kl_and_n90_1d(CHI_GRID, W_LNM @ pA_l, W_LNM @ pB9_l)[2],
+                "LVK_joint_00_N90": mc_bayes_factor_stats(pA_l, pB0_l, [])["N90_analytic_CLT"],
+            }
+
+    # (iii) True Niemeyer-Jedamzik critical-collapse Model A vs log-normal Model A (f_core=0)
+    rA_nj = M_GRID / 15.0
+    pA_nj = (rA_nj ** (1.0 / 0.36)) * np.exp(-(rA_nj ** (1.0 / 0.36)))
+    pA_nj /= float(np.sum(pA_nj * W_LNM))
+    P0A_nj = np.zeros((len(LNM_GRID), engine.n_a))
+    P0A_nj[:, 0] = pA_nj * W_LNM
+    P0A_nj[:, 0] /= float(P0A_nj[:, 0].sum())
+    nj_sens = {"m_gmean_NJ_Msun": float(np.exp(np.sum(pA_nj * LNM_GRID * W_LNM)))}
+    for aname in acc_regimes:
+        PA_nj, _ = engine.evolve_population(P0A_nj, aname, 0.0)
+        nj_sens[aname] = {}
+        for dname, dcfg in detectors.items():
+            sl = dcfg["sigma_lnm"]
+            pA_n = engine.build_obs_2d(PA_nj, dname, sl)
+            pB0_n = engine.build_obs_2d(evolved_B[aname][0.0][0.0], dname, sl)
+            pB9_n = engine.build_obs_2d(evolved_B[aname][0.0][0.9], dname, sl)
+            nj_sens[aname][dname] = {
+                "mass_only_N90": kl_and_n90_1d(LNM_GRID, pA_n @ W_CHI, pB0_n @ W_CHI)[2],
+                "spin_00_N90": kl_and_n90_1d(CHI_GRID, W_LNM @ pA_n, W_LNM @ pB0_n)[2],
+                "spin_0_0p9_N90": kl_and_n90_1d(CHI_GRID, W_LNM @ pA_n, W_LNM @ pB9_n)[2],
+            }
+
+    # (iv) Capture-cross-section-weighted (sigma_cap ~ m^2) 2g formation sensitivity (f_core=f_cool=0.5)
+    cap2g_sens = {}
+    w_cap = (M_GRID ** 2)[:, None]
+    for aname in ["none", "moderate"]:
+        P1A_c, _ = engine.apply_accretion(P0_A, aname)
+        P1B_c, _ = engine.apply_accretion(engine.build_birth_grid("B", f_cool=0.5), aname)
+        P1A_w = P1A_c * w_cap; P1A_w *= float(P1A_c.sum()) / float(P1A_w.sum())
+        P1B_w = P1B_c * w_cap; P1B_w *= float(P1B_c.sum()) / float(P1B_w.sum())
+        P2A_c, _ = engine.apply_2g_mergers(P1A_w)
+        P2B_c, _ = engine.apply_2g_mergers(P1B_w)
+        PA_cap = 0.5 * P1A_c + 0.5 * P2A_c
+        PB_cap = 0.5 * P1B_c + 0.5 * P2B_c
+        cap2g_sens[aname] = {}
+        for dname, dcfg in detectors.items():
+            sl = dcfg["sigma_lnm"]
+            pA_cp = engine.build_obs_2d(PA_cap, dname, sl)
+            pB_cp = engine.build_obs_2d(PB_cap, dname, sl)
+            cap2g_sens[aname][dname] = {
+                "spin_only_N90": kl_and_n90_1d(CHI_GRID, W_LNM @ pA_cp, W_LNM @ pB_cp)[2],
+                "mass_only_N90": kl_and_n90_1d(LNM_GRID, pA_cp @ W_CHI, pB_cp @ W_CHI)[2],
+                "joint_N90": mc_bayes_factor_stats(pA_cp, pB_cp, [])["N90_analytic_CLT"],
+            }
+
+    # (v) GW recoil-kick retention comparison (Lousto & Zlochower 2011, arXiv:1108.2009)
+    ths_k = np.linspace(0.0, 0.5 * np.pi, 91)
+    _, vp_bench = lz11_recoil_kick_kms(
+        np.ones_like(ths_k),
+        np.column_stack([np.sin(ths_k), np.zeros_like(ths_k), np.cos(ths_k)]),
+        np.column_stack([-np.sin(ths_k), np.zeros_like(ths_k), np.cos(ths_k)]),
+        np.random.default_rng(0),
+    )
+    rng_k = np.random.default_rng(99)
+    n_k = 50000
+    q_k = rng_k.uniform(0.5, 1.0, n_k)
+    recoil_sens = {
+        "lz11_hangup_max_kms": float(vp_bench.max()),
+        "lz11_superkick_theta90_kms": float(vp_bench[-1]),
+    }
+    for klbl, a1m, a2m in [
+        ("Model_A_spinless", np.full(n_k, 1e-3), np.full(n_k, 1e-3)),
+        ("Model_B_uncooled_fcool0", beta_dist.rvs(3.5, 2.0, size=n_k, random_state=rng_k),
+         beta_dist.rvs(3.5, 2.0, size=n_k, random_state=rng_k)),
+        ("Model_B_fcool0p5",
+         np.where(rng_k.random(n_k) < 0.5, 1e-3, beta_dist.rvs(3.5, 2.0, size=n_k, random_state=rng_k)),
+         np.where(rng_k.random(n_k) < 0.5, 1e-3, beta_dist.rvs(3.5, 2.0, size=n_k, random_state=rng_k))),
+    ]:
+        u1k = rng_k.normal(size=(n_k, 3)); u1k /= np.linalg.norm(u1k, axis=1, keepdims=True)
+        u2k = rng_k.normal(size=(n_k, 3)); u2k /= np.linalg.norm(u2k, axis=1, keepdims=True)
+        vk, _ = lz11_recoil_kick_kms(q_k, a1m[:, None] * u1k, a2m[:, None] * u2k, rng_k)
+        recoil_sens[klbl] = {
+            "median_vkick_kms": float(np.median(vk)),
+            "P_retained_vesc50": float(np.mean(vk < 50.0)),
+            "P_retained_vesc200": float(np.mean(vk < 200.0)),
+        }
+
+    # (vii) Uncooled Model B spin-prior sensitivity & CMB-safer non-runaway accretion check
+    spin_prior_sens = {}
+    p_beta_default = engine.p_beta.copy()
+    for plbl, al_p, be_p in [("Beta_2_3_mean0p40", 2.0, 3.0),
+                             ("Beta_3p5_2_mean0p64", 3.5, 2.0),
+                             ("Beta_6_1p5_mean0p80", 6.0, 1.5)]:
+        bq_p = beta_dist.ppf((np.arange(400) + 0.5) / 400, al_p, be_p)
+        klp, khp, wlp, whp = deposit_linear_1d(bq_p, engine.a_grid)
+        pb_p = np.zeros(engine.n_a)
+        np.add.at(pb_p, klp, wlp / 400.0); np.add.at(pb_p, khp, whp / 400.0)
+        engine.p_beta = pb_p
+        spin_prior_sens[plbl] = {}
+        for aname in ["none", "moderate"]:
+            spin_prior_sens[plbl][aname] = {}
+            for dname, dcfg in detectors.items():
+                sl = dcfg["sigma_lnm"]
+                pA0_p = engine.build_obs_2d(evolved_A[aname][0.0], dname, sl)
+                pA5_p = engine.build_obs_2d(evolved_A[aname][0.5], dname, sl)
+                PB0p, _ = engine.evolve_population(engine.build_birth_grid("B", f_cool=0.0, same_mass_as_A=True), aname, 0.0)
+                PB5p, _ = engine.evolve_population(engine.build_birth_grid("B", f_cool=0.5, same_mass_as_A=True), aname, 0.5)
+                pB0_p = engine.build_obs_2d(PB0p, dname, sl)
+                pB5_p = engine.build_obs_2d(PB5p, dname, sl)
+                spin_prior_sens[plbl][aname][dname] = {
+                    "matched_spin_00_N90": kl_and_n90_1d(CHI_GRID, W_LNM @ pA0_p, W_LNM @ pB0_p)[2],
+                    "matched_spin_0p5_0p5_N90": kl_and_n90_1d(CHI_GRID, W_LNM @ pA5_p, W_LNM @ pB5_p)[2],
+                }
+    engine.p_beta = p_beta_default
+
+    cmb_safe_sens = {}
+    for clbl, zc_c, lam_c in [("zcut10_lam0p5", 10.0, 0.5), ("zcut7_lam0p3", 7.0, 0.3)]:
+        engine.prepare_accretion(clbl, zc_c, lam_c)
+        mf31, cf31, _, _ = evolve_pbh_accretion(31.6228, z_cut=zc_c, lambda_scale=lam_c)
+        PA_cs, stA_cs = engine.evolve_population(P0_A, clbl, 0.0)
+        PB0_cs, _ = engine.evolve_population(engine.build_birth_grid("B", f_cool=0.0, same_mass_as_A=True), clbl, 0.0)
+        PB9_cs, _ = engine.evolve_population(engine.build_birth_grid("B", f_cool=0.9, same_mass_as_A=True), clbl, 0.0)
+        cmb_safe_sens[clbl] = {
+            "M_final_from_31p6": mf31,
+            "chi_final_from_31p6": cf31,
+            "f_exited_A": stA_cs["f_exited_total"],
+        }
+        for dname, dcfg in detectors.items():
+            sl = dcfg["sigma_lnm"]
+            pA_cs = engine.build_obs_2d(PA_cs, dname, sl)
+            pB0_cs = engine.build_obs_2d(PB0_cs, dname, sl)
+            pB9_cs = engine.build_obs_2d(PB9_cs, dname, sl)
+            cmb_safe_sens[clbl][dname] = {
+                "matched_spin_00_N90": kl_and_n90_1d(CHI_GRID, W_LNM @ pA_cs, W_LNM @ pB0_cs)[2],
+                "matched_spin_0_0p9_N90": kl_and_n90_1d(CHI_GRID, W_LNM @ pA_cs, W_LNM @ pB9_cs)[2],
+            }
+
+    # (viii) Nuisance-marginalized & strictly conservative profile-GLRT model selection
+    # Tests whether unknown horizon-reentry Model A (z_cut in [7,30], f_core_A in [0,0.5],
+    # and optionally floating birth peak m_c_A in [8,22] M_sun) can mimic Model B under matched birth mass!
+    z_nuis = [30.0, 15.0, 10.0, 7.0]
+    fc_nuis = [0.0, 0.10, 0.25, 0.40, 0.50]
+    mc_nuis = [8.0, 10.0, 12.0, 15.0, 18.0, 22.0]
+    engine.prepare_accretion("z15", 15.0, 1.0)
+    z_key_map = {30.0: "none", 15.0: "z15", 10.0: "moderate", 7.0: "strong"}
+
+    fam_A_2d = {dn: {} for dn in detectors}
+    fam_A_3d = {dn: {} for dn in detectors}
+    for mc_v in mc_nuis:
+        P0A_m = P0_A if mc_v == 15.0 else engine.build_birth_grid("A", m_c_A=mc_v)
+        for zc_v in z_nuis:
+            ak = z_key_map[zc_v]
+            for fc_v in fc_nuis:
+                PA_m, _ = engine.evolve_population(P0A_m, ak, fc_v)
+                for dn, dcfg in detectors.items():
+                    po_m = engine.build_obs_2d(PA_m, dn, dcfg["sigma_lnm"])
+                    fam_A_3d[dn][(zc_v, fc_v, mc_v)] = po_m
+                    if mc_v == 15.0:
+                        fam_A_2d[dn][(zc_v, fc_v)] = po_m
+
+    def _eval_glrt_and_marg(p_true, fam_alt, is_1d=False, n_max=500, n_rep=1500, seed=42):
+        w = W_CHI if is_1d else W_2D
+        pt = np.maximum(p_true, 1e-300); pt /= float(np.sum(pt * w))
+        pm = (pt * w).ravel(); pm /= float(pm.sum())
+        log_pt = np.log(pt).ravel()
+        keys = list(fam_alt.keys())
+        log_alts = []
+        kls = []
+        for k in keys:
+            qa = np.maximum(fam_alt[k], 1e-300); qa /= float(np.sum(qa * w))
+            lqa = np.log(qa).ravel()
+            kls.append(float(np.sum(pm * (log_pt - lqa))))
+            log_alts.append(lqa)
+        best_i = int(np.argmin(kls))
+        best_k = keys[best_i]
+        best_kl = kls[best_i]
+        log_alts = np.array(log_alts)
+
+        def _bsearch(mode):
+            rng_g = np.random.default_rng(seed)
+            def _p(N_ev):
+                idx = rng_g.choice(len(pm), size=(n_rep, N_ev), replace=True, p=pm)
+                ll_t = log_pt[idx].sum(axis=1)
+                ll_a = log_alts[:, idx].sum(axis=2)
+                if mode == "glrt":
+                    lnbf = ll_t - ll_a.max(axis=0)
+                else:
+                    mx = ll_a.max(axis=0)
+                    lnbf = ll_t - (mx + np.log(np.mean(np.exp(ll_a - mx[None, :]), axis=0)))
+                return float(np.mean(lnbf > LN_10))
+            if _p(n_max) < 0.90:
+                return None
+            lo, hi = 1, n_max
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if _p(mid) >= 0.90:
+                    hi = mid
+                else:
+                    lo = mid + 1
+            return int(lo)
+
+        return {
+            "worst_A_param": str(best_k),
+            "min_KL_nats": best_kl,
+            "N90_profile_GLRT": _bsearch("glrt"),
+            "N90_Bayes_marg": _bsearch("marg"),
+        }
+
+    nuisance_marg_sens = {}
+    for tlbl, t_zc, t_fc, t_fcl in [
+        ("B_none_fc0_fcl0", 30.0, 0.0, 0.0),
+        ("B_mod_fc0_fcl0", 10.0, 0.0, 0.0),
+        ("B_none_fc0_fcl0p5", 30.0, 0.0, 0.5),
+        ("B_mod_fc0p25_fcl0", 10.0, 0.25, 0.0),
+    ]:
+        PB_nt, _ = engine.evolve_population(
+            engine.build_birth_grid("B", f_cool=t_fcl, same_mass_as_A=True),
+            z_key_map[t_zc], t_fc,
+        )
+        nuisance_marg_sens[tlbl] = {}
+        for dn, dcfg in detectors.items():
+            pB_2d = engine.build_obs_2d(PB_nt, dn, dcfg["sigma_lnm"])
+            pB_1d = W_LNM @ pB_2d
+            fam_1d = {k: W_LNM @ v for k, v in fam_A_2d[dn].items()}
+            nuisance_marg_sens[tlbl][dn] = {
+                "spin_only_2D_nuisance": _eval_glrt_and_marg(pB_1d, fam_1d, is_1d=True),
+                "joint_2D_nuisance_zc_fc": _eval_glrt_and_marg(pB_2d, fam_A_2d[dn], is_1d=False),
+                "joint_3D_nuisance_zc_fc_mc": _eval_glrt_and_marg(pB_2d, fam_A_3d[dn], is_1d=False),
+            }
+
+    # (ix) Template-free (model-independent) mass-spin observables under matched birth mass:
+    # Pearson correlation rho(ln m_obs, |chi_eff,obs|) and low-mass spin tail P(|chi| > chi_thr | m < 12 M_sun)
+    def _obs_mass_spin_stats(p2d, m_cut=12.0, chi_thr=0.25):
+        pm = p2d * W_2D; pm /= float(pm.sum())
+        lnm_2d = LNM_GRID[:, None]
+        achi_2d = np.abs(CHI_GRID[None, :])
+        mu_m = float(np.sum(pm * lnm_2d))
+        mu_c = float(np.sum(pm * achi_2d))
+        cov = float(np.sum(pm * (lnm_2d - mu_m) * (achi_2d - mu_c)))
+        sd_m = float(np.sqrt(np.sum(pm * (lnm_2d - mu_m) ** 2)))
+        sd_c = float(np.sqrt(np.sum(pm * (achi_2d - mu_c) ** 2)))
+        rho = cov / (sd_m * sd_c) if (sd_m > 0.0 and sd_c > 0.0) else 0.0
+        mask_lo = M_GRID < m_cut
+        pm_lo = pm[mask_lo]
+        f_lo = float(pm_lo.sum())
+        p_hi = float(pm_lo[:, np.abs(CHI_GRID) > chi_thr].sum() / f_lo) if f_lo > 0.0 else 0.0
+        return rho, f_lo, p_hi
+
+    template_free_obs = {}
+    for dn, dcfg in detectors.items():
+        sl = dcfg["sigma_lnm"]
+        chi_thr = 0.25 if dn == "LVK_O4" else 0.15
+        template_free_obs[dn] = {"m_cut_Msun": 12.0, "chi_thr": chi_thr}
+        for aname in acc_regimes:
+            template_free_obs[dn][aname] = {}
+            for fc in [0.0, 0.25, 0.50]:
+                pA_tf = engine.build_obs_2d(evolved_A[aname][fc], dn, sl)
+                pB0_tf = engine.build_obs_2d(evolved_B_sm[aname][fc][0.0], dn, sl)
+                pB5_tf = engine.build_obs_2d(evolved_B_sm[aname][fc][0.5], dn, sl)
+                rA, fA, qA = _obs_mass_spin_stats(pA_tf, 12.0, chi_thr)
+                rB0, fB0, qB0 = _obs_mass_spin_stats(pB0_tf, 12.0, chi_thr)
+                rB5, fB5, qB5 = _obs_mass_spin_stats(pB5_tf, 12.0, chi_thr)
+                n_lo_req = None
+                for nl in range(1, 300):
+                    k_crit = int(binom.ppf(0.99, nl, qA)) + 1
+                    if 1.0 - float(binom.cdf(k_crit - 1, nl, qB0)) >= 0.90:
+                        n_lo_req = nl
+                        break
+                n_tot_est = int(np.ceil(n_lo_req / fB0)) if (n_lo_req and fB0 > 0.0) else None
+                template_free_obs[dn][aname][f"{fc:.2f}"] = {
+                    "rho_A": rA, "rho_B_fcool0": rB0, "rho_B_fcool0p5": rB5,
+                    "P_hi_lo_A": qA, "P_hi_lo_B_fcool0": qB0, "P_hi_lo_B_fcool0p5": qB5,
+                    "f_lo_B": fB0,
+                    "N_lo_binom_p01_pow90": n_lo_req,
+                    "N_tot_est_binom": n_tot_est,
+                }
+
+    # Save recoil kick samples for Figure 3c
+    recoil_plot_samples = {}
+    rng_kp = np.random.default_rng(99)
+    q_kp = rng_kp.uniform(0.5, 1.0, n_k)
+    for klbl, a1m, a2m in [
+        ("Model_A_spinless", np.full(n_k, 1e-3), np.full(n_k, 1e-3)),
+        ("Model_B_uncooled_fcool0", beta_dist.rvs(3.5, 2.0, size=n_k, random_state=rng_kp),
+         beta_dist.rvs(3.5, 2.0, size=n_k, random_state=rng_kp)),
+        ("Model_B_fcool0p5",
+         np.where(rng_kp.random(n_k) < 0.5, 1e-3, beta_dist.rvs(3.5, 2.0, size=n_k, random_state=rng_kp)),
+         np.where(rng_kp.random(n_k) < 0.5, 1e-3, beta_dist.rvs(3.5, 2.0, size=n_k, random_state=rng_kp))),
+    ]:
+        u1k = rng_kp.normal(size=(n_k, 3)); u1k /= np.linalg.norm(u1k, axis=1, keepdims=True)
+        u2k = rng_kp.normal(size=(n_k, 3)); u2k /= np.linalg.norm(u2k, axis=1, keepdims=True)
+        recoil_plot_samples[klbl], _ = lz11_recoil_kick_kms(q_kp, a1m[:, None] * u1k, a2m[:, None] * u2k, rng_kp)
+    # (vi) K2G orientation sampling convergence (n_iso=2000 vs 10000) & [0.5,200] obs-edge check
+    eng_iso = PopulationEngine(n_a=51, n_iso=10000, n_beta_q=400)
+    eng_iso.prepare_detector("ET_CE", 0.02, 0.02)
+    eng_iso.acc_grid = engine.acc_grid
+    PA_i10, _ = eng_iso.evolve_population(eng_iso.build_birth_grid("A"), "strong", 0.5)
+    PB_i10, _ = eng_iso.evolve_population(eng_iso.build_birth_grid("B", f_cool=0.5), "strong", 0.5)
+    pA_i10 = eng_iso.build_obs_2d(PA_i10, "ET_CE", 0.02)
+    pB_i10 = eng_iso.build_obs_2d(PB_i10, "ET_CE", 0.02)
+    lnm_ext = np.linspace(np.log(0.5), np.log(200.0), 601)
+    pA_t = mass_pdf_A(LNM_GRID) * W_LNM; pA_t /= pA_t.sum()
+    pB_t = mass_pdf_B_number(LNM_GRID) * W_LNM; pB_t /= pB_t.sum()
+    obs_edge_sens = {}
+    for dname, dcfg in detectors.items():
+        sl = dcfg["sigma_lnm"]
+        K_ext = np.exp(-0.5 * ((lnm_ext[:, None] - LNM_GRID[None, :]) / sl) ** 2) / (np.sqrt(2 * np.pi) * sl)
+        obs_edge_sens[dname] = {
+            "mass_only_trunc_1_100": dist_results[dname]["mass_only"]["none"]["0.00"]["N90_CLT"],
+            "mass_only_ext_0p5_200": kl_and_n90_1d(lnm_ext, K_ext @ pA_t, K_ext @ pB_t)[2],
+        }
+    n_iso_conv = {
+        "n_iso_2000_ET_strong_0p5_0p5_spin_N90": dist_results["ET_CE"]["spin_only"]["strong"]["0.50"]["0.50"]["N90_CLT"],
+        "n_iso_10000_ET_strong_0p5_0p5_spin_N90": kl_and_n90_1d(CHI_GRID, W_LNM @ pA_i10, W_LNM @ pB_i10)[2],
+        "n_iso_2000_ET_strong_0p5_0p5_joint_N90": dist_results["ET_CE"]["joint"]["strong"]["0.50"]["0.50"]["N90_CLT"],
+        "n_iso_10000_ET_strong_0p5_0p5_joint_N90": mc_bayes_factor_stats(pA_i10, pB_i10, [])["N90_analytic_CLT"],
+    }
+
+    # ------------------------------------------------------------------
+    print("[5/6] Testing clustered merger-rate redshift evolution & grid convergence...")
     z_max_list = [1.0, 2.0, 5.0, 10.0, 20.0, 30.0]
     z_sup_list = [0.5, 1.0, 2.0, 5.0, 10.0]
     z_results = {}
@@ -623,104 +1595,342 @@ def main():
         z_results[f"zmax_{zmax:.0f}"] = {}
         for zsup in z_sup_list:
             p_cl = redshift_shape_pdf(zg, mode="clustered", z_sup=zsup)
-            kl_cp = kl_div_1d(zg, p_cl, p_pois)
-            llr = np.log(np.maximum(p_cl, 1e-300) / np.maximum(p_pois, 1e-300))
-            dz = zg[1] - zg[0]
-            w = np.full_like(zg, dz); w[0] *= 0.5; w[-1] *= 0.5
-            vc = float(np.sum(w * p_cl * (llr - kl_cp) ** 2))
-            if kl_cp > 1e-8:
-                sqN = (1.28155 * np.sqrt(vc) + np.sqrt(1.28155**2 * vc + 4 * kl_cp * np.log(10.0))) / (2 * kl_cp)
-                n90 = float(sqN**2)
-            else:
-                n90 = float("inf")
+            kl_cp, _, n90 = kl_and_n90_1d(zg, p_cl, p_pois)
             z_results[f"zmax_{zmax:.0f}"][f"zsup_{zsup:.1f}"] = {"KL_nats": kl_cp, "N90_CLT": n90}
-    print("  Redshift N90 (z_sup=2.0):", {f"z<={z}": round(z_results[f"zmax_{z:.0f}"]["zsup_2.0"]["N90_CLT"], 1) for z in z_max_list})
 
-    print("[4/4] Generating plots & saving outputs...")
-    # Grid convergence check on KL(A||B) for both mass and spin
+    # Redshift robustness check (z_sup = 2.0): fixed-observing-time ratio T_obs^90(z_max)/T_obs^90(z_sup),
+    # heteroscedastic redshift noise sigma_z = alpha*(1+z), and soft SNR horizon p_det = 1/(1+(z/z_h)^4)
+    def _unnorm_dN_dz(zg_i, mode="poisson", z_sup=2.0):
+        tz_i = t_of_z_yr(zg_i)
+        ts_i = float(t_of_z_yr(z_sup)[0])
+        if mode == "poisson":
+            R_i = (tz_i / tz_i[0]) ** (-34.0 / 37.0)
+        else:
+            R_i = np.where(tz_i <= ts_i,
+                           (ts_i / tz_i[0]) ** (-45.0 / 14.0) * (tz_i / ts_i) ** (-34.0 / 37.0),
+                           (tz_i / tz_i[0]) ** (-45.0 / 14.0))
+        return R_i * dVc_dz_shape(zg_i) / (1.0 + zg_i)
+
+    z_rob_zsup2 = {}
+    zg2_ref = np.linspace(0.01, 2.0, 600)
+    w2_ref = np.full_like(zg2_ref, zg2_ref[1] - zg2_ref[0]); w2_ref[0] *= 0.5; w2_ref[-1] *= 0.5
+    T_ref_z2 = z_results["zmax_2"]["zsup_2.0"]["N90_CLT"] / float(np.sum(_unnorm_dN_dz(zg2_ref, "clustered", 2.0) * w2_ref))
+    for zmax in z_max_list:
+        zg = np.linspace(0.01, zmax, 600)
+        wz = np.full_like(zg, zg[1] - zg[0]); wz[0] *= 0.5; wz[-1] *= 0.5
+        rate_int = float(np.sum(_unnorm_dN_dz(zg, "clustered", 2.0) * wz))
+        entry = {
+            "fixed_N_N90": z_results[f"zmax_{zmax:.0f}"]["zsup_2.0"]["N90_CLT"],
+            "T_obs_ratio_vs_zmax2": (z_results[f"zmax_{zmax:.0f}"]["zsup_2.0"]["N90_CLT"] / rate_int) / T_ref_z2,
+        }
+        if zmax in (2.0, 5.0, 10.0):
+            p_cl = redshift_shape_pdf(zg, "clustered", 2.0)
+            p_po = redshift_shape_pdf(zg, "poisson", 2.0)
+            for tag_n, alp in [("ET_sigz_0p05", 0.05), ("LVK_sigz_0p20", 0.20)]:
+                sz = alp * (1.0 + zg)
+                Kz = np.exp(-0.5 * ((zg[:, None] - zg[None, :]) / sz[None, :]) ** 2) / (np.sqrt(2.0 * np.pi) * sz[None, :])
+                entry[f"N90_{tag_n}"] = kl_and_n90_1d(zg, Kz @ (p_cl * wz), Kz @ (p_po * wz))[2]
+            zgs = np.linspace(0.01, min(2.0 * zmax, 30.0), 800)
+            ws = np.full_like(zgs, zgs[1] - zgs[0]); ws[0] *= 0.5; ws[-1] *= 0.5
+            pdet = 1.0 / (1.0 + (zgs / zmax) ** 4)
+            rcs = _unnorm_dN_dz(zgs, "clustered", 2.0) * pdet
+            rps = _unnorm_dN_dz(zgs, "poisson", 2.0) * pdet
+            entry["N90_soft_horizon"] = kl_and_n90_1d(zgs, rcs / float(np.sum(rcs * ws)), rps / float(np.sum(rps * ws)))[2]
+        z_rob_zsup2[f"zmax_{zmax:.0f}"] = entry
+    # Grid convergence: (n_m, n_chi) for birth mass, spin, AND finite-volume strong-accretion ET/CE mass+spin
     grid_conv = {}
     for nx_m, nx_c in [(201, 121), (401, 241), (801, 481)]:
         lnm_g = np.linspace(np.log(M_LO), np.log(M_HI), nx_m)
         cg = np.linspace(-1.0, 1.0, nx_c)
-        pmA = convolve_1d_gaussian(lnm_g, mass_pdf_A(lnm_g), 0.02)
-        pmB = convolve_1d_gaussian(lnm_g, mass_pdf_B(lnm_g), 0.02)
-        pcA = convolve_1d_gaussian(cg, chi_eff_tri_pdf(0.001, cg), 0.02)
-        pcB = convolve_1d_gaussian(cg, chi_eff_tri_pdf(0.636, cg), 0.02)
+        wm = np.full_like(lnm_g, lnm_g[1] - lnm_g[0]); wm[0] *= 0.5; wm[-1] *= 0.5
+        Km_g = np.exp(-0.5 * ((lnm_g[:, None] - lnm_g[None, :]) / 0.02) ** 2) / (np.sqrt(2 * np.pi) * 0.02)
+        pmA = Km_g @ (mass_pdf_A(lnm_g) * wm)
+        pmB = Km_g @ (mass_pdf_B_number(lnm_g) * wm)
+        pcA = trap_chi_eff_pdf_convolved(1e-3, 1e-3, cg, 0.02)
+        pcB = trap_chi_eff_pdf_convolved(0.636, 0.636, cg, 0.02)
+        # Also test finite-volume strong accretion (z_cut=7) mass-only KL at ET/CE (sigma=0.02)
+        edges_g = np.empty(nx_m + 1)
+        edges_g[0] = lnm_g[0]; edges_g[1:-1] = 0.5 * (lnm_g[:-1] + lnm_g[1:]); edges_g[-1] = lnm_g[-1]
+        lnmf_e_g = np.interp(edges_g, engine.lnm_edges, engine.acc_grid["strong"][0])
+        def _advect_1d_mass(p_birth):
+            w_in = p_birth * wm; w_in /= float(w_in.sum())
+            w_out = np.zeros(nx_m)
+            l0_g, l1_g = float(edges_g[0]), float(edges_g[-1])
+            for jj in range(nx_m):
+                yl, yh = float(lnmf_e_g[jj]), float(lnmf_e_g[jj + 1])
+                if yl >= l1_g or yh <= l0_g or yh <= yl:
+                    continue
+                al, ah = max(yl, l0_g), min(yh, l1_g)
+                ks = max(int(np.searchsorted(edges_g, al, side="right")) - 1, 0)
+                ke = min(int(np.searchsorted(edges_g, ah, side="left")), nx_m)
+                for kk in range(ks, ke):
+                    ov = min(ah, float(edges_g[kk + 1])) - max(al, float(edges_g[kk]))
+                    if ov > 0.0:
+                        w_out[kk] += w_in[jj] * (ov / (yh - yl))
+            w_out /= float(w_out.sum())
+            return Km_g @ w_out
+        pmA_s = _advect_1d_mass(mass_pdf_A(lnm_g))
+        pmB_s = _advect_1d_mass(mass_pdf_B_number(lnm_g))
         grid_conv[f"({nx_m},{nx_c})"] = {
-            "KL_mass_ETCE": kl_div_1d(lnm_g, pmA, pmB),
-            "KL_spin_ETCE_000_vs_064": kl_div_1d(cg, pcA, pcB),
+            "KL_mass_ETCE_none": kl_and_n90_1d(lnm_g, pmA, pmB)[0],
+            "KL_mass_ETCE_strong": kl_and_n90_1d(lnm_g, pmA_s, pmB_s)[0],
+            "KL_spin_ETCE_000_vs_064": kl_and_n90_1d(cg, pcA, pcB)[0],
         }
 
-    # Plot 1: Spin-only N90 degeneracy heatmap (f_core vs f_cool) for ET/CE across accretion regimes
-    fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.3), sharey=True)
-    for ax, (aname, title) in zip(axes, [("none", "No Accretion ($z_{\\rm cut}=30$)"),
-                                          ("moderate", "Moderate Accr. ($z_{\\rm cut}=10, \\lambda=1$)"),
-                                          ("strong", "Strong Accr. ($z_{\\rm cut}=7, \\lambda=1$)")]):
-        mat = np.array([[dist_results["ET_CE"]["spin_only"][aname][f"{fc:.2f}"][f"{fcl:.2f}"]["N90_CLT"]
-                         for fcl in f_cools] for fc in f_cores])
-        im = ax.imshow(np.log10(np.clip(mat, 1.0, 1e5)), origin="lower", aspect="auto",
-                       cmap="viridis_r", vmin=0.5, vmax=4.0)
-        ax.set_xticks(range(len(f_cools))); ax.set_xticklabels([f"{x:.2f}" for x in f_cools])
-        ax.set_yticks(range(len(f_cores))); ax.set_yticklabels([f"{x:.2f}" for x in f_cores])
-        ax.set_xlabel(r"Scalar cooling fraction $f_{\rm cool}$ (Model B)")
-        if ax is axes[0]:
-            ax.set_ylabel(r"2g core-capture fraction $f_{\rm core}$ (Model A)")
-        ax.set_title(title, fontsize=10.5)
-        for i in range(len(f_cores)):
-            for j in range(len(f_cools)):
-                val = mat[i, j]
-                txt = f"{val:.0f}" if val < 1e4 else ">1e4"
-                ax.text(j, i, txt, ha="center", va="center", fontsize=7.0,
-                        color="white" if np.log10(min(val, 1e5)) > 2.2 else "black")
-    fig.suptitle(r"ET/CE Spin-Only $N_{\rm det}^{90}$ (Bayes Factor $>10$, 90% prob.): Horizon-Reentry (A) vs Q-Ball Template (B)", fontsize=11.5)
-    fig.tight_layout(rect=[0, 0, 1, 0.94])
+    # Spin-magnitude grid convergence: n_a = 51 vs 101 on ET/CE none(0.5, 0.5) & LVK strong matched(0, 0.9)
+    eng_101 = PopulationEngine(n_a=101, n_iso=2000, n_beta_q=400)
+    eng_101.prepare_detector("ET_CE", 0.02, 0.02)
+    eng_101.prepare_detector("LVK_O4", 0.15, 0.12)
+    eng_101.acc_grid["strong"] = engine.acc_grid["strong"]
+    PA_101_n, _ = eng_101.evolve_population(eng_101.build_birth_grid("A"), "none", 0.5)
+    PB_101_n, _ = eng_101.evolve_population(eng_101.build_birth_grid("B", f_cool=0.5), "none", 0.5)
+    pA_101_e = eng_101.build_obs_2d(PA_101_n, "ET_CE", 0.02)
+    pB_101_e = eng_101.build_obs_2d(PB_101_n, "ET_CE", 0.02)
+    PA_101_s, _ = eng_101.evolve_population(eng_101.build_birth_grid("A"), "strong", 0.0)
+    PB_101_s, _ = eng_101.evolve_population(eng_101.build_birth_grid("B", f_cool=0.9, same_mass_as_A=True), "strong", 0.0)
+    pA_101_sl = eng_101.build_obs_2d(PA_101_s, "LVK_O4", 0.15)
+    pB_101_sl = eng_101.build_obs_2d(PB_101_s, "LVK_O4", 0.15)
+    spin_grid_conv = {
+        "n_a_51": {
+            "ET_none_0p5_0p5_spin_N90": dist_results["ET_CE"]["spin_only"]["none"]["0.50"]["0.50"]["N90_CLT"],
+            "ET_none_0p5_0p5_joint_N90": dist_results["ET_CE"]["joint"]["none"]["0.50"]["0.50"]["N90_CLT"],
+            "LVK_strong_matched_0_0p9_spin_N90": spin_matched_results["LVK_O4"]["strong"]["0.00"]["0.90"]["N90_CLT"],
+        },
+        "n_a_101": {
+            "ET_none_0p5_0p5_spin_N90": kl_and_n90_1d(CHI_GRID, W_LNM @ pA_101_e, W_LNM @ pB_101_e)[2],
+            "ET_none_0p5_0p5_joint_N90": mc_bayes_factor_stats(pA_101_e, pB_101_e, [])["N90_analytic_CLT"],
+            "LVK_strong_matched_0_0p9_spin_N90": kl_and_n90_1d(CHI_GRID, W_LNM @ pA_101_sl, W_LNM @ pB_101_sl)[2],
+        },
+    }
+    print("  Spin-grid conv (n_a=51 vs 101):",
+          {k: {kk: round(vv, 3) for kk, vv in v.items()} for k, v in spin_grid_conv.items()})
+
+    # ------------------------------------------------------------------
+    print("[6/6] Generating updated publication figures & writing results_main.json...")
+    # Figure 1: 2x3 ET/CE Spin-Only N_det^90 heatmaps
+    # Top row: Full revised templates (distinct birth masses, accretion + 2g w/ BMR12 mass growth on both)
+    # Bottom row: Matched-birth-mass control (isolating pure spin-origin signatures from mass-induced accretion)
+    fig, axes = plt.subplots(2, 3, figsize=(13.6, 7.6), sharex=True, sharey=True)
+    col_specs = [
+        ("none", r"No Accretion ($z_{\rm cut}=30$)"),
+        ("moderate", r"Moderate Accr. ($z_{\rm cut}=10, \lambda=1$)"),
+        ("strong", r"Strong Accr. ($z_{\rm cut}=7, \lambda=1$)"),
+    ]
+    row_specs = [
+        (dist_results["ET_CE"]["spin_only"], "Full Revised Templates\n(Model A $15.0\\,M_\\odot$ vs B $dn/d\\ln m$, $4.0\\,M_\\odot$)"),
+        (spin_matched_results["ET_CE"], "Matched-Birth-Mass Control\n(Pure Spin Isolation)"),
+    ]
+    for r_idx, (src, row_lbl) in enumerate(row_specs):
+        for c_idx, (aname, col_title) in enumerate(col_specs):
+            ax = axes[r_idx, c_idx]
+            mat = np.array([[src[aname][f"{fc:.2f}"][f"{fcl:.2f}"]["N90_CLT"]
+                             for fcl in f_cools] for fc in f_cores])
+            ax.imshow(np.log10(np.clip(mat, 1.0, 1e5)), origin="lower", aspect="auto",
+                      cmap="viridis_r", vmin=0.3, vmax=4.2)
+            ax.set_xticks(range(len(f_cools))); ax.set_xticklabels([f"{x:.2f}" for x in f_cools])
+            ax.set_yticks(range(len(f_cores))); ax.set_yticklabels([f"{x:.2f}" for x in f_cores])
+            if r_idx == 0:
+                ax.set_title(col_title, fontsize=10.5)
+            if r_idx == 1:
+                ax.set_xlabel(r"Scalar cooling fraction $f_{\rm cool}$ (Model B)", fontsize=9.5)
+            if c_idx == 0:
+                ax.set_ylabel(row_lbl + "\n" + r"Symmetric 2g fraction $f_{\rm core}$", fontsize=9.0)
+            for i in range(len(f_cores)):
+                for j in range(len(f_cools)):
+                    val = mat[i, j]
+                    if not np.isfinite(val):
+                        txt = r"$\infty$"
+                        col_t = "white"
+                    elif val >= 1e4:
+                        txt = ">1e4"
+                        col_t = "white"
+                    else:
+                        txt = f"{val:.0f}" if val >= 10 else f"{val:.1f}"
+                        col_t = "white" if np.log10(min(val, 1e5)) > 2.3 else "black"
+                    ax.text(j, i, txt, ha="center", va="center", fontsize=7.5, color=col_t)
+    fig.suptitle(
+        r"ET/CE Spin-Only $N_{\rm det}^{90}$ (BF $>10$, 90% prob.): Symmetric Accretion & 2g Mergers (with BMR12 Mass Growth)",
+        fontsize=11.5,
+    )
+    fig.tight_layout(rect=[0, 0, 1, 0.95])
     fig.savefig(os.path.join(HERE, "fig1_spin_distinguishability_map.png"), dpi=160)
     plt.close(fig)
 
-    # Plot 2: Accretion spin-up curves + Redshift-evolution N90
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.8, 4.4))
+    # Figure 2: 2x2 summary of (a) Birth & evolved mass distributions, (b) Accretion spin-up for chi0=0 & 0.64,
+    # (c) Asymmetric 2g degeneracy shift (fcA vs fcB), (d) Clustered vs Poisson redshift scaling
+    fig, axes = plt.subplots(2, 2, figsize=(11.8, 8.4))
+    ax_m, ax_a, ax_asym, ax_z = axes[0, 0], axes[0, 1], axes[1, 0], axes[1, 1]
+
+    # (a) Mass distributions dn/dln m (smooth finite-volume densities)
+    ax_m.plot(M_GRID, pA0, color="navy", lw=2.0, label=r"Model A birth ($15.0\,M_\odot$)")
+    ax_m.plot(M_GRID, pB0, color="crimson", lw=2.0, label=r"Model B birth $dn/d\ln m \propto f_B/m$")
+    ax_m.plot(M_GRID, pB0_leg, color="crimson", lw=1.2, ls=":", alpha=0.65, label=r"Legacy $f_B(m)$ (abundance)")
+    PA_mod05_m = evolved_A["moderate"][0.50].sum(axis=1) / W_LNM
+    PA_mod05_m /= float(np.sum(PA_mod05_m * W_LNM))
+    PB_mod05_m = evolved_B["moderate"][0.50][0.0].sum(axis=1) / W_LNM
+    PB_mod05_m /= float(np.sum(PB_mod05_m * W_LNM))
+    ax_m.plot(M_GRID, PA_mod05_m, color="navy", lw=1.8, ls="--", label=r"Model A ($z_{\rm cut}=10, f_{\rm core}=0.5$)")
+    ax_m.plot(M_GRID, PB_mod05_m, color="crimson", lw=1.8, ls="--", label=r"Model B ($z_{\rm cut}=10, f_{\rm core}=0.5$)")
+    ax_m.set_xscale("log"); ax_m.set_xlim(1.0, 100.0); ax_m.set_ylim(0.0, 0.88)
+    ax_m.set_xlabel(r"PBH mass $M\,[M_\odot]$")
+    ax_m.set_ylabel(r"Normalized number PDF $p(\ln M)$")
+    ax_m.set_title("(a) Number Mass Distributions & 2g/Accretion Growth")
+    ax_m.grid(alpha=0.3); ax_m.legend(fontsize=7.3, loc="upper left", framealpha=0.9)
+
+    # (b) Thin-disk accretion spin-up from chi0=1e-3 (solid) and chi0=0.636 (dashed)
     for zc, col in [(30, "gray"), (15, "teal"), (10, "navy"), (7, "crimson")]:
         c = acc_curves[f"zcut_{zc}"]
-        ax1.plot(c["M_init"], c["chi_final"], color=col, lw=1.8, label=rf"$z_{{\rm cut}} = {zc}$")
-    ax1.set_xscale("log")
-    ax1.set_xlabel(r"Initial PBH mass $M_i\,[M_\odot]$")
-    ax1.set_ylabel(r"Final spin $\chi_f$ (at $z_{\rm cut}$)")
-    ax1.set_title("Thin-Disk Accretion Spin-Up (Eq. 3.6, 2003.02778)")
-    ax1.grid(alpha=0.3); ax1.legend()
+        ax_a.plot(c["M_init"], c["chi_final_from_0"], color=col, lw=1.8, label=rf"$z_{{\rm cut}}={zc}$ ($\chi_0=10^{{-3}}$)")
+        if zc in (10, 7):
+            ax_a.plot(c["M_init"], c["chi_final_from_0636"], color=col, lw=1.4, ls="--",
+                      label=rf"$z_{{\rm cut}}={zc}$ ($\chi_0=0.636$)")
+    ax_a.set_xscale("log")
+    ax_a.set_xlabel(r"Initial PBH mass $M_i\,[M_\odot]$")
+    ax_a.set_ylabel(r"Final spin $\chi_f$ (at $z_{\rm cut}$)")
+    ax_a.set_title("(b) Thin-Disk Spin-Up on Both Models (2003.02778)")
+    ax_a.grid(alpha=0.3); ax_a.legend(fontsize=7.5, loc="lower right")
 
+    # (c) Asymmetric 2g core fractions (matched birth mass, no accretion, ET/CE)
+    fcl_vals = [0.0, 0.25, 0.50, 0.75, 0.90, 1.00]
+    asym_styles = [
+        ("fcA_0.50_fcB_0.00", r"$f_{\rm core,A}=0.50, f_{\rm core,B}=0.00$", "crimson", "-o"),
+        ("fcA_0.50_fcB_0.25", r"$f_{\rm core,A}=0.50, f_{\rm core,B}=0.25$", "darkorange", "-s"),
+        ("fcA_0.50_fcB_0.50", r"$f_{\rm core,A}=0.50, f_{\rm core,B}=0.50$ (sym.)", "navy", "-^"),
+        ("fcA_0.25_fcB_0.50", r"$f_{\rm core,A}=0.25, f_{\rm core,B}=0.50$", "teal", "-D"),
+        ("fcA_0.00_fcB_0.50", r"$f_{\rm core,A}=0.00, f_{\rm core,B}=0.50$", "gray", "-v"),
+    ]
+    for key, lbl, col, fmt in asym_styles:
+        ys = [min(asym_2g["none"][key]["ET_CE"][f"{x:.2f}"]["spin_only_N90"], 5e4) for x in fcl_vals]
+        ax_asym.plot(fcl_vals, ys, fmt, color=col, lw=1.6, ms=4.5, label=lbl)
+    ax_asym.set_yscale("log"); ax_asym.set_ylim(1.0, 6e4)
+    ax_asym.set_xlabel(r"Scalar cooling fraction $f_{\rm cool}$ (Model B)")
+    ax_asym.set_ylabel(r"ET/CE Spin-Only $N_{\rm det}^{90}$ (clipped at $5\times 10^4$)")
+    ax_asym.set_title(r"(c) Asymmetric 2g Degeneracy: $1-f_{\rm core,A} \approx (1-f_{\rm core,B})f_{\rm cool}$")
+    ax_asym.grid(alpha=0.3); ax_asym.legend(fontsize=7.3, loc="upper left")
+
+    # (d) Clustered vs Poisson redshift scaling
     for zsup, col in [(0.5, "crimson"), (1.0, "darkorange"), (2.0, "navy"), (5.0, "teal"), (10.0, "gray")]:
         ys = [z_results[f"zmax_{zm:.0f}"][f"zsup_{zsup:.1f}"]["N90_CLT"] for zm in z_max_list]
-        ax2.plot(z_max_list, ys, marker="o", color=col, lw=1.7, label=rf"$z_{{\rm sup}}={zsup:.1f}$")
-    ax2.set_yscale("log")
-    ax2.set_xlabel(r"Detector redshift horizon $z_{\max}$")
-    ax2.set_ylabel(r"$N_{\rm det}^{90}$ (BF $>10$, 90% prob.)")
-    ax2.set_title("Clustered ($t^{-45/14}$) vs Poisson ($t^{-34/37}$) Redshift Scaling")
-    ax2.grid(alpha=0.3); ax2.legend(fontsize=8)
+        ax_z.plot(z_max_list, ys, marker="o", color=col, lw=1.7, label=rf"$z_{{\rm sup}}={zsup:.1f}$")
+    ax_z.set_yscale("log")
+    ax_z.set_xlabel(r"Detector redshift horizon $z_{\max}$")
+    ax_z.set_ylabel(r"$N_{\rm det}^{90}$ (BF $>10$, 90% prob.)")
+    ax_z.set_title(r"(d) Clustered ($t^{-45/14}$) vs Poisson ($t^{-34/37}$) Redshift Scaling")
+    ax_z.grid(alpha=0.3); ax_z.legend(fontsize=7.8)
+
     fig.tight_layout()
     fig.savefig(os.path.join(HERE, "fig2_accretion_and_redshift.png"), dpi=160)
+    plt.close(fig)
+
+    # Figure 3: 1x3 Extended Robustness & Selection Summary
+    # (a) LVK-O4 spin-only N90 vs f_cool (matched-mass monotonic degradation vs full-template mass-mediated offset)
+    # (b) LVK-O4 mass-only sensitivity to lower cutoff M_lo, abundance-peak alignment, and V_det(m) selection
+    # (c) GW recoil-kick CDF / survival curves (Lousto & Zlochower 2011) vs cluster escape velocity v_esc
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(14.2, 4.4))
+
+    # (a) LVK-O4 spin-only N90 vs f_cool at f_core = 0 (solid = matched-mass, dashed = full distinct-mass)
+    fcl_sub = [0.0, 0.25, 0.50, 0.75, 0.90]
+    for aname, col, lbl in [("none", "gray", r"No accr. ($z_{\rm cut}=30$)"),
+                            ("moderate", "navy", r"Mod. accr. ($z_{\rm cut}=10$)"),
+                            ("strong", "crimson", r"Strong accr. ($z_{\rm cut}=7$)")]:
+        y_sm = [spin_matched_results["LVK_O4"][aname]["0.00"][f"{x:.2f}"]["N90_CLT"] for x in fcl_sub]
+        y_fl = [dist_results["LVK_O4"]["spin_only"][aname]["0.00"][f"{x:.2f}"]["N90_CLT"] for x in fcl_sub]
+        ax1.plot(fcl_sub, y_sm, "-o", color=col, lw=1.9, ms=4.5, label=lbl + " (matched $m$)")
+        if aname != "none":
+            ax1.plot(fcl_sub, y_fl, "--s", color=col, lw=1.4, ms=4.0, alpha=0.8, label=lbl + " (full $m$)")
+    ax1.set_yscale("log"); ax1.set_ylim(5.0, 3e3)
+    ax1.set_xlabel(r"Scalar cooling fraction $f_{\rm cool}$ ($f_{\rm core}=0$)")
+    ax1.set_ylabel(r"LVK-O4 Spin-Only $N_{\rm det}^{90}$")
+    ax1.set_title("(a) LVK-O4 Accretion: Pure Spin vs Mass-Mediated")
+    ax1.grid(alpha=0.3); ax1.legend(fontsize=6.8, loc="upper left")
+
+    # (b) LVK-O4 mass-only sensitivity bars across accretion regimes
+    cats = [
+        ("Default\n($M_{\\rm lo}=1$)", [mass_sens["default_modeA15_Mlo1"][a]["LVK_O4"] for a in ["none", "moderate", "strong"]]),
+        ("Abund.\nmatched", [mass_sens["abundance_peak_matched_modeA10p47_Mlo1"][a]["LVK_O4"] for a in ["none", "moderate", "strong"]]),
+        ("$M_{\\rm lo}=3$\n$M_\\odot$", [mass_sens["cutoff_Mlo3_modeA15"][a]["LVK_O4"] for a in ["none", "moderate", "strong"]]),
+        ("$M_{\\rm lo}=5$\n$M_\\odot$", [mass_sens["cutoff_Mlo5_modeA15"][a]["LVK_O4"] for a in ["none", "moderate", "strong"]]),
+        ("LVK $V_{\\rm det}$\n($m^{2.2}e^{-(m/70)^2}$)", [selection_sens["LVK_O4_like_m2p2_exp70"][a]["LVK_mass_only_N90"] for a in ["none", "moderate", "strong"]]),
+    ]
+    x_pos = np.arange(len(cats))
+    bw = 0.25
+    for idx_a, (albl, col) in enumerate([("None", "gray"), ("Moderate", "navy"), ("Strong", "crimson")]):
+        vals = [c[1][idx_a] for c in cats]
+        ax2.bar(x_pos + (idx_a - 1) * bw, vals, width=bw, color=col, alpha=0.85, label=albl)
+    ax2.set_yscale("log"); ax2.set_ylim(2.0, 120.0)
+    ax2.set_xticks(x_pos); ax2.set_xticklabels([c[0] for c in cats], fontsize=7.5)
+    ax2.set_ylabel(r"LVK-O4 Mass-Only $N_{\rm det}^{90}$ ($f_{\rm core}=0$)")
+    ax2.set_title("(b) Mass-Only Sensitivity to Cutoffs & Selection")
+    ax2.grid(axis="y", alpha=0.3); ax2.legend(fontsize=7.5, loc="upper left")
+
+    # (c) GW recoil-kick retention CDF P(v_kick < v_esc)
+    v_grid = np.geomspace(10.0, 3000.0, 300)
+    for klbl, lbl, col, ls in [
+        ("Model_A_spinless", r"Model A (spinless 1g+1g)", "navy", "-"),
+        ("Model_B_fcool0p5", r"Model B ($f_{\rm cool}=0.5$)", "darkorange", "--"),
+        ("Model_B_uncooled_fcool0", r"Model B (uncooled $f_{\rm cool}=0$)", "crimson", "-."),
+    ]:
+        vs = np.sort(recoil_plot_samples[klbl])
+        cdf_v = np.searchsorted(vs, v_grid, side="right") / float(len(vs))
+        ax3.plot(v_grid, cdf_v, color=col, ls=ls, lw=2.0, label=lbl)
+    ax3.axvline(50.0, color="gray", ls=":", lw=1.2, label=r"$v_{\rm esc}=50, 200\,\mathrm{km/s}$")
+    ax3.axvline(200.0, color="gray", ls=":", lw=1.2)
+    ax3.set_xscale("log"); ax3.set_xlim(10.0, 3000.0); ax3.set_ylim(0.0, 1.05)
+    ax3.set_xlabel(r"Cluster escape speed $v_{\rm esc}\,[\mathrm{km/s}]$")
+    ax3.set_ylabel(r"2g retention probability $P(v_{\rm kick} < v_{\rm esc})$")
+    ax3.set_title("(c) GW Recoil Retention (LZ11 NR Fit, $q\\in[0.5,1]$)")
+    ax3.grid(alpha=0.3); ax3.legend(fontsize=7.3, loc="lower right")
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(HERE, "fig3_robustness_and_selection.png"), dpi=160)
     plt.close(fig)
 
     out = {
         "benchmarks": {
             "bardeen_1970_M_ratio_max_abs_err": bardeen_max_err,
+            "bardeen_nonzero_chi0_max_abs_err": nonzero_chi0_max_err,
             "hbr16_q1_nonspinning_af": a_eq,
             "hbr16_ref": 0.68646,
-            "spin_2g_from_spinless_median": float(np.median(a_2g_0)),
-            "spin_2g_from_05_iso_median": float(np.median(a_2g_iso)),
+            "bmr12_q1_erad_spinless": erad_0,
+            "bmr12_q1_erad_aligned_extremal": erad_pos,
+            "bmr12_q1_erad_antialigned_extremal": erad_neg,
+            "exact_trap_conv_max_abs_err": trap_max_err,
+            "accretion_25node_interp_err_eliminated": acc_ode_interp_err_25,
         },
         "mass_template_stats": mass_stats,
         "null_calibration_test": null_test,
+        "matched_mass_fcool1_max_KL": matched_null_max_kl,
         "mc_convergence_N100_ETCE": mc_conv,
+        "finite_N_mc_vs_clt_check": finite_n_mc_check,
         "mass_grid_convergence_KL": grid_conv,
+        "spin_grid_convergence_n_a": spin_grid_conv,
+        "k2g_n_iso_convergence": n_iso_conv,
+        "obs_domain_edge_check": obs_edge_sens,
         "accretion_curves": acc_curves,
-        "f_exited_100Msun": f_exited_map,
+        "f_exited_100Msun": exited_stats,
         "distinguishability": dist_results,
+        "spin_only_matched_birth_mass": spin_matched_results,
+        "ablation_from_original": ablation,
+        "ordering_sensitivity_2g_then_acc": ordering_sens,
+        "asymmetric_2g_sensitivity": asym_2g,
+        "mass_alignment_and_cutoff_sensitivity": mass_sens,
+        "pairing_sensitivity_mc": pairing_sens,
+        "retrograde_accretion_sensitivity": retro_sens,
+        "selection_volume_sensitivity": selection_sens,
+        "niemeyer_jedamzik_model_A_sensitivity": nj_sens,
+        "capture_weighted_2g_sensitivity": cap2g_sens,
+        "recoil_kick_retention_lz11": recoil_sens,
+        "spin_prior_sensitivity": spin_prior_sens,
+        "cmb_safe_accretion_sensitivity": cmb_safe_sens,
+        "nuisance_marginalized_selection": nuisance_marg_sens,
+        "template_free_mass_spin_observables": template_free_obs,
         "redshift_evolution": z_results,
+        "redshift_robustness_zsup2": z_rob_zsup2,
         "runtime_s": float(time.time() - t0),
     }
     with open(os.path.join(HERE, "results_main.json"), "w") as f:
         json.dump(out, f, indent=2)
-    print(f"DONE in {time.time()-t0:.1f}s -> submission/PC-009008/results_main.json")
+    print(f"DONE in {time.time() - t0:.1f}s -> {os.path.join(HERE, 'results_main.json')}")
 
 
 if __name__ == "__main__":
