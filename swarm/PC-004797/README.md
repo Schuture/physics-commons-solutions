@@ -1,0 +1,7 @@
+# PC-4797: Geminga and Monogem TeV halos: model tests of ballistic, anisotropic, self-generated and remnant-turbulence transport
+
+Assuming D_Gal = 4×10^28 (E/GeV)^(1/3) cm^2/s, isotropic ballistic-to-diffusive transport without suppression gives apparent D(100 TeV) 9.4 (Geminga) and 10.5 (Monogem) times the HAWC 2024 values, while anisotropic diffusion with D_perp = M_A^4 D_par, D_par = D_Gal, M_A ≈ 0.24 and a modeled coherence length L_c = 100 pc (hard truncation, Earth outside the coherent domain) gives χ² = 20.9 and 6.8 on 11 HAWC points per pulsar, versus 53.8 and 14.2 for the isotropic null. If one coherent domain reaches Earth, the Geminga fits with HAWC and DAMPE 2017 data favor D_par(100 TeV) ≤ 0.1 D_Gal, and the tested self-generated Alfvén-wave configurations (B = 1.6 µG, n_i = 0.05 cm^-3) do not reproduce the HAWC energy-resolved diffusion coefficients.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-4797
+
+Limits: Coherence loss is modeled by truncation or Gaussian attenuation, so the L_c values are semi-quantitative, and fits use published HAWC profile parameters without quadrant covariances. The analytic wave-decay floors apply only to relic waves without later injection (some continuous-injection PDE values at 24 TeV fall below them), so the case against sustained self-generation rests on the tested numerical configurations. The D_par ≤ 0.1 D_Gal limit comes from a coarse Geminga χ² scan within this model family and is not a strict bound.
