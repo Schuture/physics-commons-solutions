@@ -4,40 +4,177 @@
   "f_kf": 0.05,
   "S_ssa_zsm_um2cm3": 9.2193,
   "S_ssa_cao_tot_um2cm3": 17.4509,
-  "Arctic_Coastal_MAM": {
-    "S_dust_min_um2cm3": 0.05245,
-    "S_soil_org_um2cm3": 0.0,
-    "S_ssa_um2cm3": 9.2193,
-    "A_bio_L": 0.001487
+  "note": "All fixed-SSA fits are conditional scenarios; unconstrained_free_fit entries are exported alongside.",
+  "3comp_U17": {
+    "Arctic_Coastal_MAM": {
+      "conditional_fixed_ssa": {
+        "S_dust_um2cm3": 0.0225834,
+        "S_ssa_um2cm3": 9.21934,
+        "A_bio_L": 0.00109989
+      },
+      "unconstrained_free_fit": {
+        "S_dust_um2cm3": 9.23504e-06,
+        "S_ssa_um2cm3": 67.0556,
+        "A_bio_L": 0.00114347
+      }
+    },
+    "Arctic_Coastal_DJF": {
+      "conditional_fixed_ssa": {
+        "S_dust_um2cm3": 0.0295893,
+        "S_ssa_um2cm3": 9.21934,
+        "A_bio_L": 0.000880243
+      },
+      "unconstrained_free_fit": {
+        "S_dust_um2cm3": 8.49976e-06,
+        "S_ssa_um2cm3": 88.8107,
+        "A_bio_L": 0.000917413
+      }
+    },
+    "Arctic_Coastal_JJA": {
+      "conditional_fixed_ssa": {
+        "S_dust_um2cm3": 0.0682879,
+        "S_ssa_um2cm3": 9.21934,
+        "A_bio_L": 0.0044024
+      },
+      "unconstrained_free_fit": {
+        "S_dust_um2cm3": 1.47449e-05,
+        "S_ssa_um2cm3": 247.894,
+        "A_bio_L": 0.00422504
+      }
+    },
+    "Arctic_Coastal_SON": {
+      "conditional_fixed_ssa": {
+        "S_dust_um2cm3": 0.0559432,
+        "S_ssa_um2cm3": 9.21934,
+        "A_bio_L": 0.00211305
+      },
+      "unconstrained_free_fit": {
+        "S_dust_um2cm3": 1.22813e-05,
+        "S_ssa_um2cm3": 196.353,
+        "A_bio_L": 0.00201352
+      }
+    },
+    "Arctic_Coastal_ALL": {
+      "conditional_fixed_ssa": {
+        "S_dust_um2cm3": 0.0281131,
+        "S_ssa_um2cm3": 9.21934,
+        "A_bio_L": 0.00164809
+      },
+      "unconstrained_free_fit": {
+        "S_dust_um2cm3": 3.12686e-06,
+        "S_ssa_um2cm3": 86.8023,
+        "A_bio_L": 0.0016689
+      }
+    },
+    "Arctic_Ocean_PS106_MJJ": {
+      "conditional_fixed_ssa": {
+        "S_dust_um2cm3": 0.0380898,
+        "S_ssa_um2cm3": 12.0,
+        "A_bio_L": 0.00142373
+      },
+      "unconstrained_free_fit": {
+        "S_dust_um2cm3": 3.35452e-06,
+        "S_ssa_um2cm3": 96.4173,
+        "A_bio_L": 0.00159614
+      }
+    },
+    "Antarctic_NM_ALL": {
+      "conditional_fixed_ssa": {
+        "S_dust_um2cm3": 6.57499e-05,
+        "S_ssa_um2cm3": 0.15,
+        "A_bio_L": 1.03741e-05
+      },
+      "unconstrained_free_fit": {
+        "S_dust_um2cm3": 5.07518e-08,
+        "S_ssa_um2cm3": 0.293484,
+        "A_bio_L": 1.07401e-05
+      }
+    }
   },
-  "Arctic_Coastal_DJF": {
-    "S_dust_min_um2cm3": 0.11235,
-    "S_soil_org_um2cm3": 0.0,
-    "S_ssa_um2cm3": 9.2193,
-    "A_bio_L": 0.001323
-  },
-  "Arctic_Coastal_JJA": {
-    "S_dust_min_um2cm3": 0.3714,
-    "S_soil_org_um2cm3": 0.0,
-    "S_ssa_um2cm3": 9.2193,
-    "A_bio_L": 0.005271
-  },
-  "Arctic_Coastal_SON": {
-    "S_dust_min_um2cm3": 0.33494,
-    "S_soil_org_um2cm3": 0.0,
-    "S_ssa_um2cm3": 9.2193,
-    "A_bio_L": 0.002877
-  },
-  "Arctic_Ocean_PS106_MJJ": {
-    "S_dust_min_um2cm3": 0.01896,
-    "S_soil_org_um2cm3": 0.05997,
-    "S_ssa_um2cm3": 12.0,
-    "A_bio_L": 0.001247
-  },
-  "Antarctic_NM_ALL": {
-    "S_dust_min_um2cm3": 9e-05,
-    "S_soil_org_um2cm3": 0.0,
-    "S_ssa_um2cm3": 0.15,
-    "A_bio_L": 1.2e-05
+  "3comp_KF": {
+    "Arctic_Coastal_MAM": {
+      "conditional_fixed_ssa": {
+        "S_dust_um2cm3": 0.052453,
+        "S_ssa_um2cm3": 9.21934,
+        "A_bio_L": 0.00148655
+      },
+      "unconstrained_free_fit": {
+        "S_dust_um2cm3": 5.50539e-06,
+        "S_ssa_um2cm3": 67.074,
+        "A_bio_L": 0.00114351
+      }
+    },
+    "Arctic_Coastal_DJF": {
+      "conditional_fixed_ssa": {
+        "S_dust_um2cm3": 0.112355,
+        "S_ssa_um2cm3": 9.21934,
+        "A_bio_L": 0.00132318
+      },
+      "unconstrained_free_fit": {
+        "S_dust_um2cm3": 1.15793e-05,
+        "S_ssa_um2cm3": 88.8263,
+        "A_bio_L": 0.00091745
+      }
+    },
+    "Arctic_Coastal_JJA": {
+      "conditional_fixed_ssa": {
+        "S_dust_um2cm3": 0.371413,
+        "S_ssa_um2cm3": 9.21934,
+        "A_bio_L": 0.00527127
+      },
+      "unconstrained_free_fit": {
+        "S_dust_um2cm3": 7.22482e-05,
+        "S_ssa_um2cm3": 247.904,
+        "A_bio_L": 0.00422516
+      }
+    },
+    "Arctic_Coastal_SON": {
+      "conditional_fixed_ssa": {
+        "S_dust_um2cm3": 0.335007,
+        "S_ssa_um2cm3": 9.21934,
+        "A_bio_L": 0.00287709
+      },
+      "unconstrained_free_fit": {
+        "S_dust_um2cm3": 3.79228e-05,
+        "S_ssa_um2cm3": 196.377,
+        "A_bio_L": 0.00201357
+      }
+    },
+    "Arctic_Coastal_ALL": {
+      "conditional_fixed_ssa": {
+        "S_dust_um2cm3": 0.0771383,
+        "S_ssa_um2cm3": 9.21934,
+        "A_bio_L": 0.00210956
+      },
+      "unconstrained_free_fit": {
+        "S_dust_um2cm3": 3.38631e-06,
+        "S_ssa_um2cm3": 86.8079,
+        "A_bio_L": 0.00166892
+      }
+    },
+    "Arctic_Ocean_PS106_MJJ": {
+      "conditional_fixed_ssa": {
+        "S_dust_um2cm3": 0.0326777,
+        "S_ssa_um2cm3": 12.0,
+        "A_bio_L": 0.00255174
+      },
+      "unconstrained_free_fit": {
+        "S_dust_um2cm3": 0.00994755,
+        "S_ssa_um2cm3": 71.706,
+        "A_bio_L": 0.00180726
+      }
+    },
+    "Antarctic_NM_ALL": {
+      "conditional_fixed_ssa": {
+        "S_dust_um2cm3": 8.68059e-05,
+        "S_ssa_um2cm3": 0.15,
+        "A_bio_L": 1.20313e-05
+      },
+      "unconstrained_free_fit": {
+        "S_dust_um2cm3": 0.000146213,
+        "S_ssa_um2cm3": 0.0144863,
+        "A_bio_L": 1.41982e-05
+      }
+    }
   }
 }
