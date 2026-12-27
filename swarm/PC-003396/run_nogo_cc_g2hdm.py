@@ -1,8 +1,10 @@
 """Finite singlet-free CC-g2HDM scan for PC-003396.
 
 Keep the published grid, phase convention, three selection tests and proxy
-wall speeds fixed. Re-evaluate every survivor with transport enabled. The
-nine named comparisons are separate from the extremum calculation.
+wall speeds fixed. Re-evaluate every survivor on the converged transport
+interval -1000 <= z*T_n <= 3000 (with an independent exact asymptotic-BC
+cross-check at each point). The nine named comparisons are separate from the
+extremum calculation.
 
     python3 run_nogo_cc_g2hdm.py
     python3 run_nogo_cc_g2hdm.py --point 6   # one-based survivor index
@@ -25,6 +27,14 @@ import transport as tr
 
 
 SPEEDS = {"010": 0.10, "030": 0.30, "055": 0.55}
+TRANSPORT_ZMIN_T = -1000.0
+TRANSPORT_ZMAX_T = 3000.0
+TRANSPORT_WALL_LO_T = -20.0
+TRANSPORT_WALL_HI_T = 30.0
+TRANSPORT_DZ_WALL_T = 0.125
+TRANSPORT_N_TAIL_LEFT = 160
+TRANSPORT_N_TAIL_RIGHT = 200
+TRANSPORT_TOL = 1e-6
 
 
 def passes(row):
@@ -32,7 +42,10 @@ def passes(row):
 
 
 def eval_pure_point(l2, l4, l5, l7, rho, run_ewbg=True):
-    """Original fixed-velocity estimator. No dilution or post-transition washout."""
+    """Fixed-velocity estimator on the converged transport interval.
+
+    No percolation, dynamical wall velocity, dilution or post-transition washout.
+    """
     try:
         m, ms, R, H, LamGW = mod.build_cc_g2hdm(l2, l4, l5, l7, rho)
     except Exception as exc:
@@ -68,7 +81,7 @@ def eval_pure_point(l2, l4, l5, l7, rho, run_ewbg=True):
         "l6": [float(m.l6.real), float(m.l6.imag)],
         "l7": [float(complex(l7).real), float(complex(l7).imag)],
         "rho": [float(complex(rho).real), float(complex(rho).imag)],
-        "mHp_tree_GeV": float(m.v * np.sqrt(m.l3/2)),
+        "mHp_tree_GeV": float(m.v * np.sqrt(m.l3 / 2)),
         "LamGW_GeV": float(LamGW),
         "masses_GeV": [float(x) for x in ms],
         "R_sm": [float(x) for x in R[i_sm]],
@@ -109,12 +122,19 @@ def eval_pure_point(l2, l4, l5, l7, rho, run_ewbg=True):
             Tn = float(root_scalar(lambda T: s3t(T) - 140.0, bracket=(Ts[i], Ts[i + 1]), xtol=0.1).root)
             break
     if Tn is None:
-        raise RuntimeError(f"No S3/T = 140 bracket for {(l2,l4,l5,l7,rho)}")
+        raise RuntimeError(f"No S3/T = 140 bracket for {(l2, l4, l5, l7, rho)}")
     pm, _ = m.find_min_1d(Tn)
     b3 = bn.solve_bounce_3d(m, Tn, pm, nr=65, full_coupled=False)
     if b3 is None or not b3["ok"]:
-        raise RuntimeError(f"Transverse solve failed for {(l2,l4,l5,l7,rho)}: "
+        raise RuntimeError(f"Transverse solve failed for {(l2, l4, l5, l7, rho)}: "
                            f"{b3 and b3['msg']}")
+    wall_lo_support = float((b3["r"][0] - b3["R_mid"]) * Tn)
+    wall_hi_support = float((b3["r"][-1] - b3["R_mid"]) * Tn)
+    if wall_lo_support < TRANSPORT_WALL_LO_T or wall_hi_support > TRANSPORT_WALL_HI_T:
+        raise RuntimeError(
+            f"Wall support [{wall_lo_support:.2f}, {wall_hi_support:.2f}] exceeds "
+            f"uniform core [{TRANSPORT_WALL_LO_T}, {TRANSPORT_WALL_HI_T}]"
+        )
     out.update({
         "Tc_GeV": float(Tc),
         "Tn_GeV": float(Tn),
@@ -122,18 +142,44 @@ def eval_pure_point(l2, l4, l5, l7, rho, run_ewbg=True):
         "LwT": float(b3["LwT"]),
         "dth": float(b3["dth"]),
         "virial_1d": float(b3["virial_1d"]),
+        "wall_support_zT": [wall_lo_support, wall_hi_support],
         "transverse_ok": bool(b3["ok"]),
         "transport": {},
     })
-    wall = bn.extract_wall_profile_for_transport(m, b3, Tn)
+    zeta_grid = bn.make_transport_zeta_grid(
+        TRANSPORT_ZMIN_T, TRANSPORT_ZMAX_T,
+        TRANSPORT_WALL_LO_T, TRANSPORT_WALL_HI_T,
+        TRANSPORT_DZ_WALL_T, TRANSPORT_N_TAIL_LEFT, TRANSPORT_N_TAIL_RIGHT,
+    )
+    wall = bn.extract_wall_profile_on_grid(m, b3, Tn, zeta_grid)
+    n_core = int(round((TRANSPORT_WALL_HI_T - TRANSPORT_WALL_LO_T) / TRANSPORT_DZ_WALL_T)) + 1
+    wall_asymp = bn.extract_wall_profile_for_transport(
+        m, b3, Tn, TRANSPORT_WALL_LO_T, TRANSPORT_WALL_HI_T, n_core
+    )
     for tag, speed in SPEEDS.items():
-        t = tr.solve_transport_ck(*wall, Tn, speed, sign_flip_positive=False)
+        t = tr.solve_transport_ck(
+            *wall, Tn, speed, tol=TRANSPORT_TOL,
+            sign_flip_positive=False, asymptotic_bc=False,
+        )
         if not t["ok"] or not np.isfinite(t["eta_B"]):
-            raise RuntimeError(f"Transport failure for {(l2,l4,l5,l7,rho)}, "
+            raise RuntimeError(f"Transport failure for {(l2, l4, l5, l7, rho)}, "
                                f"v={speed}: {t['msg']}")
+        ta = tr.solve_transport_ck(
+            *wall_asymp, Tn, speed, tol=TRANSPORT_TOL,
+            sign_flip_positive=False, asymptotic_bc=True,
+        )
+        if not ta["ok"] or not np.isfinite(ta["eta_B"]):
+            raise RuntimeError(f"Asymptotic-BC transport failure for {(l2, l4, l5, l7, rho)}, "
+                               f"v={speed}: {ta['msg']}")
         out[f"YB_vw{tag}"] = float(t["eta_B"])
         out[f"YB_ov_obs_vw{tag}"] = float(t["ratio_obs"])
-        out["transport"][tag] = {k: t[k] for k in ("ok", "nodes", "max_bc")}
+        out["transport"][tag] = {
+            "ok": t["ok"],
+            "nodes": t["nodes"],
+            "max_bc": t["max_bc"],
+            "ratio_asymptotic_bc": float(ta["ratio_obs"]),
+            "abs_diff_asymptotic_bc": float(abs(t["ratio_obs"] - ta["ratio_obs"])),
+        }
     return out
 
 
@@ -143,7 +189,7 @@ def grid_inputs():
             for l7 in (0.0, 0.03, 0.1, 0.2, 0.5, 1.0):
                 for r in (0.2, 0.5):
                     # Only the nondegenerate l7 = 0 rows use the pi/4 phase.
-                    rho = r * np.exp(1j*np.pi/4) if l4 != 0 and l7 == 0 else r * 1j
+                    rho = r * np.exp(1j * np.pi / 4) if l4 != 0 and l7 == 0 else r * 1j
                     yield l2, l4, l4, l7, rho
 
 
@@ -169,7 +215,7 @@ def transport_row(index, grid_id, point):
         raise RuntimeError(f"Inconsistent selection on grid row {grid_id}")
     row.update({"pass_id": index, "grid_id": grid_id})
     print(f"Survivor {index:2d} (grid {grid_id:3d})   " +
-          "  ".join(f"{row['YB_ov_obs_vw'+tag]:+.9g}" for tag in SPEEDS), flush=True)
+          "  ".join(f"{row['YB_ov_obs_vw' + tag]:+.9g}" for tag in SPEEDS), flush=True)
     return row
 
 
@@ -204,7 +250,7 @@ def maxima(rows):
         best = max(rows, key=lambda r: abs(r[field]))
         peaks[tag] = {
             "speed": speed, "grid_id": best["grid_id"], "pass_id": best["pass_id"],
-            "YB": best["YB_vw"+tag], "ratio": best[field], "abs_ratio": abs(best[field]),
+            "YB": best["YB_vw" + tag], "ratio": best[field], "abs_ratio": abs(best[field]),
         }
     return peaks
 
@@ -214,8 +260,32 @@ def assemble(cuts, rows, comparisons):
     if [r["grid_id"] for r in rows] != selected or len(set(selected)) != 23:
         raise ValueError("Missing, duplicate or out-of-order passing points")
     peaks = maxima(rows)
+    zeta_grid = bn.make_transport_zeta_grid(
+        TRANSPORT_ZMIN_T, TRANSPORT_ZMAX_T,
+        TRANSPORT_WALL_LO_T, TRANSPORT_WALL_HI_T,
+        TRANSPORT_DZ_WALL_T, TRANSPORT_N_TAIL_LEFT, TRANSPORT_N_TAIL_RIGHT,
+    )
+    max_asymp_diff = max(
+        r["transport"][tag]["abs_diff_asymptotic_bc"]
+        for r in rows for tag in SPEEDS
+    )
     return {
-        "scope": "Singlet-free fixed-speed estimates at 1D S3/T ~ 140. No percolation, computed speeds, reheating, washout or dilution in this grid.",
+        "scope": (
+            "Singlet-free fixed-speed estimates at 1D S3/T ~ 140 on the converged "
+            "transport interval -1000 <= z*T_n <= 3000. No percolation, computed "
+            "speeds, reheating, washout or dilution in this grid."
+        ),
+        "transport_settings": {
+            "zT_interval": [TRANSPORT_ZMIN_T, TRANSPORT_ZMAX_T],
+            "wall_core_zT": [TRANSPORT_WALL_LO_T, TRANSPORT_WALL_HI_T],
+            "dz_wall_T": TRANSPORT_DZ_WALL_T,
+            "n_tail_left": TRANSPORT_N_TAIL_LEFT,
+            "n_tail_right": TRANSPORT_N_TAIL_RIGHT,
+            "initial_nodes": int(zeta_grid.size),
+            "tol": TRANSPORT_TOL,
+            "bc": "dirichlet",
+            "max_abs_diff_vs_asymptotic_bc": float(max_asymp_diff),
+        },
         "scan_size": len(cuts),
         "n_pass_higgs_jila_bfb": len(rows),
         "YB_obs": tr.ETA_B_OBS,
@@ -238,9 +308,9 @@ def main():
     args = parser.parse_args()
     cuts, survivors = screen()
     print(f"{len(cuts)} grid points, {len(survivors)} pass. Signed YB / YB_obs at "
-          "0.10, 0.30, 0.55", flush=True)
+          "0.10, 0.30, 0.55 on [-1000, 3000]", flush=True)
     if args.point is not None:
-        print(json.dumps(transport_row(args.point, *survivors[args.point-1]),
+        print(json.dumps(transport_row(args.point, *survivors[args.point - 1]),
                          indent=2, allow_nan=False))
         return
 
@@ -249,7 +319,8 @@ def main():
     out = assemble(cuts, rows, named_comparisons(cache))
     path = Path(HERE) / "nogo_cc_g2hdm.json"
     path.write_text(json.dumps(out, indent=2, allow_nan=False) + "\n")
-    print(f"Saved {path.name}, grid maximum |YB| / YB_obs = {out['max_abs_YB_ov_obs']:.9g}")
+    print(f"Saved {path.name}, grid maximum |YB| / YB_obs = {out['max_abs_YB_ov_obs']:.9g} "
+          f"(max |diff vs asymp BC| = {out['transport_settings']['max_abs_diff_vs_asymptotic_bc']:.3e})")
 
 
 if __name__ == "__main__":

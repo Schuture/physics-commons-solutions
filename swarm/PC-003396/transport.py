@@ -34,20 +34,27 @@ ETA_B_OBS = 8.7e-11
 # Vectorized Gauss-Legendre quadrature grid for CK coefficient integrals
 _NW = 64
 _NY = 40
-_uw, _ww = np.polynomial.legendre.leggauss(_NW)
-_uy, _wy = np.polynomial.legendre.leggauss(_NY)
-_t = 0.5 * (_uw + 1.0)
 _s_map = 2.0
-_dw = -_s_map * np.log(1.0 - _t)
-_jac_w = _s_map / (1.0 - _t) * 0.5 * _ww
-_y = _uy
-_jac_y = _wy
 
 
-def ck_coeffs_point(x, vw, boson=False):
+@lru_cache(maxsize=8)
+def _quad_rule(nw=_NW, ny=_NY):
+    uw, ww = np.polynomial.legendre.leggauss(nw)
+    uy, wy = np.polynomial.legendre.leggauss(ny)
+    t = 0.5 * (uw + 1.0)
+    dw = -_s_map * np.log(1.0 - t)
+    jac_w = _s_map / (1.0 - t) * 0.5 * ww
+    return dw, jac_w, uy, wy
+
+
+_dw, _jac_w, _y, _jac_y = _quad_rule(_NW, _NY)
+
+
+def ck_coeffs_point(x, vw, boson=False, nw=_NW, ny=_NY):
     """2D Gauss-Legendre evaluation of CK (2001.00568) fluid coefficients."""
+    dw, jac_w, y_arr, wy_arr = _quad_rule(nw, ny)
     gw = 1.0 / np.sqrt(1.0 - vw * vw)
-    w = x + _dw
+    w = x + dw
     pw = np.sqrt(np.maximum(w * w - x * x, 0.0))
     wc = np.minimum(w, 500.0)
     if not boson:
@@ -66,8 +73,8 @@ def ck_coeffs_point(x, vw, boson=False):
 
     W = w[:, None]
     PW = pw[:, None]
-    Y = _y[None, :]
-    J = _jac_w[:, None] * _jac_y[None, :]
+    Y = y_arr[None, :]
+    J = jac_w[:, None] * wy_arr[None, :]
     pref = -3.0 / (np.pi ** 2 * gw)
 
     Pz = gw * (Y * PW - W * vw)
@@ -75,12 +82,12 @@ def ck_coeffs_point(x, vw, boson=False):
     fp_2 = fp[:, None]
     fpp_2 = fpp[:, None]
 
-    D0 = -6.0 / np.pi ** 2 * np.sum(w * pw * fp * _jac_w)
+    D0 = -6.0 / np.pi ** 2 * np.sum(w * pw * fp * jac_w)
     D1 = -vw * D0
     D2 = pref * np.sum(PW * (Pz ** 2 / E) * fp_2 * J)
-    hat_N0_over_2pi = np.sum(w * pw * f0 * _jac_w)
+    hat_N0_over_2pi = np.sum(w * pw * f0 * jac_w)
     K0 = (6.0 / np.pi ** 2) * hat_N0_over_2pi
-    Q1 = -(3.0 / (np.pi ** 2 * gw)) * np.sum(pw * fpp * _jac_w)
+    Q1 = -(3.0 / (np.pi ** 2 * gw)) * np.sum(pw * fpp * jac_w)
     Q2 = pref * np.sum(PW * (Pz / E) * fpp_2 * J)
     if x < 1e-8 and vw < 1e-8:
         Rbar = 0.0
@@ -88,7 +95,7 @@ def ck_coeffs_point(x, vw, boson=False):
         ratio = np.abs((pw - vw * w) / np.maximum(np.abs(pw + vw * w), 1e-30))
         ratio = np.maximum(ratio, 1e-30)
         Rbar = (1.0 / (4.0 * gw ** 2 * max(hat_N0_over_2pi, 1e-30))) * np.sum(
-            np.log(ratio) * f0 * _jac_w
+            np.log(ratio) * f0 * jac_w
         )
     if boson:
         return D0, D1, D2, Q1, Q2, Rbar, K0
@@ -98,7 +105,7 @@ def ck_coeffs_point(x, vw, boson=False):
     # For Q8o1 and Q9o1, sgn(Pz) / sqrt(Pz^2 + x^2) has a principal-value 1/(y-y0) peak at y0;
     # splitting [-1, y0] and [y0, 1] and subtracting g(y0) (integrated analytically via arsinh / ln)
     # yields machine-accurate, completely smooth coefficients all the way down to x = 0!
-    u_s, w_s = _uy, _wy  # Gauss-Legendre on [-1, 1]
+    u_s, w_s = y_arr, wy_arr  # Gauss-Legendre on [-1, 1]
     t_s = 0.5 * (u_s + 1.0)  # [0, 1]
     wt_s = 0.5 * w_s
 
@@ -109,11 +116,11 @@ def ck_coeffs_point(x, vw, boson=False):
             return 0.0, 0.0
         if y0 >= 1.0 or y0 <= -1.0:
             # No sign change inside [-1, 1]: P_z has fixed sign
-            ys = _y
+            ys = y_arr
             pz = a * (ys - y0)
             ez = np.sqrt(pz * pz + x_val * x_val + 1e-30)
-            i_pv = float(np.sum(g_fn(ys) * np.sign(pz) / ez * _wy))
-            i_c = float(np.sum(cusped_fn(ys) * np.abs(pz) / ez * _wy)) if cusped_fn is not None else 0.0
+            i_pv = float(np.sum(g_fn(ys) * np.sign(pz) / ez * wy_arr))
+            i_c = float(np.sum(cusped_fn(ys) * np.abs(pz) / ez * wy_arr)) if cusped_fn is not None else 0.0
             return i_pv, i_c
         # Sign change at y0 in (-1, 1): split [-1, y0] and [y0, 1] using symmetric radial mapping!
         # Let y = y0 + s * (1 - y0) on right and y = y0 - s * (1 + y0) on left, with s = t^2 clustered at y0!
@@ -149,14 +156,14 @@ def ck_coeffs_point(x, vw, boson=False):
     Q8o2 = 0.0
     Q9o1 = 0.0
     Q9o2 = 0.0
-    for idx in range(_NW):
+    for idx in range(nw):
         wi = float(w[idx])
         pwi = float(pw[idx])
         if pwi <= 1e-14:
             continue
         fpi = float(fp[idx])
         fppi = float(fpp[idx])
-        jwi = float(_jac_w[idx])
+        jwi = float(jac_w[idx])
         a = gw * pwi
         y0 = wi * vw / pwi
 
@@ -184,23 +191,199 @@ def ck_coeffs_point(x, vw, boson=False):
     return D0, D1, D2, Q1, Q2, Rbar, K0, Q8o1, Q8o2, Q9o1, Q9o2
 
 
-@lru_cache(maxsize=12)
-def build_ck_tables(vw, x_max=4.0, nx=50):
+@lru_cache(maxsize=24)
+def build_ck_splines(vw, x_max=4.0, nx=50, nw=_NW, ny=_NY):
     xs = np.concatenate([np.array([0.0]), np.geomspace(1e-3, x_max, nx - 1)])
-    f_vals = np.array([ck_coeffs_point(x, vw, boson=False) for x in xs])
-    b_vals = np.array([ck_coeffs_point(x, vw, boson=True) for x in xs])
-    f_spl = [CubicSpline(xs, f_vals[:, j]) for j in range(f_vals.shape[1])]
-    b_spl = [CubicSpline(xs, b_vals[:, j]) for j in range(b_vals.shape[1])]
+    f_vals = np.array([ck_coeffs_point(x, vw, boson=False, nw=nw, ny=ny) for x in xs])
+    b_vals = np.array([ck_coeffs_point(x, vw, boson=True, nw=nw, ny=ny) for x in xs])
+    f_spl = tuple(CubicSpline(xs, f_vals[:, j]) for j in range(f_vals.shape[1]))
+    b_spl = tuple(CubicSpline(xs, b_vals[:, j]) for j in range(b_vals.shape[1]))
+    return f_spl, b_spl, float(x_max)
+
+
+def build_ck_tables(vw, x_max=4.0, nx=50):
+    f_spl, b_spl, xm = build_ck_splines(vw, x_max=x_max, nx=nx)
 
     def eval_f(x):
-        xc = min(max(float(x), 0.0), x_max)
+        xc = min(max(float(x), 0.0), xm)
         return tuple(float(s(xc)) for s in f_spl)
 
     def eval_b(x):
-        xc = min(max(float(x), 0.0), x_max)
+        xc = min(max(float(x), 0.0), xm)
         return tuple(float(s(xc)) for s in b_spl)
 
     return eval_f, eval_b
+
+
+def _assemble_linear_system(
+    x,
+    mt2_v,
+    dmt2_v,
+    mt2_dth_v,
+    d_mt2_dth_v,
+    mw2_v,
+    vw,
+    gw,
+    f_spl,
+    b_spl,
+    f0_spl,
+    b0_spl,
+    x_max,
+    Gamma_ss,
+    Gamma_y,
+    Gamma_W,
+    D_q,
+    D_h,
+    mode,
+):
+    """Assemble batched M(z) (8,8,n) and F(z) (8,n) for U'(z) = M(z) U(z) + F(z)."""
+    n = x.size
+    xc = np.clip(x, 0.0, x_max)
+
+    D0_0 = float(f_spl[0](0.0))
+    D1_0 = -vw * D0_0 if mode == "fh06" else float(f_spl[1](0.0))
+    D2_0 = float(f_spl[2](0.0))
+    K0_0 = float(f_spl[6](0.0))
+
+    D0_b = float(b_spl[0](0.0))
+    D1_b = -vw * D0_b if mode == "fh06" else float(b_spl[1](0.0))
+    D2_b = float(b_spl[2](0.0))
+    K0_b = float(b_spl[6](0.0))
+    D2_b0 = float(b0_spl[2](0.0))
+
+    Gtot_bL = (1.0 / 3.0) / (D_q * D0_0)
+    Gtot_h = D2_b0 / (D_h * D0_b)
+
+    D0_t = f_spl[0](xc)
+    D1_t = -vw * D0_t if mode == "fh06" else f_spl[1](xc)
+    D2_t = f_spl[2](xc)
+    Q1_t = f_spl[3](xc)
+    Q2_t = f_spl[4](xc)
+    Rbar_t = f_spl[5](xc)
+    K0_t = f_spl[6](xc)
+    Q81 = f_spl[7](xc)
+    Q82 = f_spl[8](xc)
+    Q91 = f_spl[9](xc)
+    Q92 = f_spl[10](xc)
+    D2_t0 = f0_spl[2](xc)
+    Gtot_t = D2_t0 / (D_q * np.maximum(D0_t, 1e-12))
+
+    A = np.zeros((n, 8, 8))
+    A[:, 0, 0] = -D1_t
+    A[:, 0, 1] = 1.0
+    A[:, 1, 0] = -D2_t
+    A[:, 1, 1] = -vw
+    A[:, 2, 2] = -D1_0
+    A[:, 2, 3] = 1.0
+    A[:, 3, 2] = -D2_0
+    A[:, 3, 3] = -vw
+    A[:, 4, 4] = -D1_t
+    A[:, 4, 5] = 1.0
+    A[:, 5, 4] = -D2_t
+    A[:, 5, 5] = -vw
+    A[:, 6, 6] = -D1_b
+    A[:, 6, 7] = 1.0
+    A[:, 7, 6] = -D2_b
+    A[:, 7, 7] = -vw
+
+    S1_tL = vw * gw * (d_mt2_dth_v * Q81 - dmt2_v * mt2_dth_v * Q91)
+    S2_tL = vw * gw * (d_mt2_dth_v * Q82 - dmt2_v * mt2_dth_v * Q92)
+    S = np.zeros((n, 8))
+    S[:, 0] = S1_tL
+    S[:, 1] = S2_tL
+    S[:, 4] = -S1_tL
+    S[:, 5] = -S2_tL
+
+    G_m = mt2_v / 63.0
+    G_h = mw2_v / 50.0
+    G_yt = Gamma_y
+    G_yh = 0.75 * Gamma_y
+
+    C1 = np.zeros((n, 4, 8))
+    t0 = Gamma_ss * (1.0 + 9.0 * D0_t)
+    t2 = Gamma_ss * (1.0 + 9.0 * D0_0)
+    t4 = -Gamma_ss * (1.0 - 9.0 * D0_t)
+    C1[:, 0, 0] = t0 + G_yt + G_m + Gamma_W
+    C1[:, 0, 2] = t2 - Gamma_W
+    C1[:, 0, 4] = t4 - G_yt - G_m
+    C1[:, 0, 6] = G_yt
+    C1[:, 1, 0] = t0 - Gamma_W
+    C1[:, 1, 2] = t2 + G_yt + Gamma_W
+    C1[:, 1, 4] = t4 - G_yt
+    C1[:, 1, 6] = G_yt
+    C1[:, 2, 0] = -t0 - G_yt - G_m
+    C1[:, 2, 2] = -t2 - G_yt
+    C1[:, 2, 4] = -t4 + 2.0 * G_yt + G_m
+    C1[:, 2, 6] = -2.0 * G_yt
+    C1[:, 3, 0] = G_yh
+    C1[:, 3, 2] = G_yh
+    C1[:, 3, 4] = -2.0 * G_yh
+    C1[:, 3, 6] = 2.0 * G_yh + G_h
+
+    CB = np.zeros((n, 8, 8))
+    K0_vec = (K0_t, np.full(n, K0_0), K0_t, np.full(n, K0_b))
+    Gtot_vec = (Gtot_t, np.full(n, Gtot_bL), Gtot_t, np.full(n, Gtot_h))
+    for j in range(4):
+        CB[:, 2 * j, :] = K0_vec[j][:, None] * C1[:, j, :]
+        CB[:, 2 * j + 1, :] = -vw * K0_vec[j][:, None] * C1[:, j, :]
+        CB[:, 2 * j + 1, 2 * j + 1] -= Gtot_vec[j]
+
+    if mode != "fh06":
+        CB[:, 0, 0] -= dmt2_v * vw * gw * Q1_t
+        CB[:, 1, 0] -= dmt2_v * vw * gw * Q2_t
+        CB[:, 1, 1] -= dmt2_v * Rbar_t
+        CB[:, 4, 4] -= dmt2_v * vw * gw * Q1_t
+        CB[:, 5, 4] -= dmt2_v * vw * gw * Q2_t
+        CB[:, 5, 5] -= dmt2_v * Rbar_t
+
+    sol_all = np.linalg.solve(A, np.concatenate([CB, S[:, :, None]], axis=2))
+    M = np.transpose(sol_all[:, :, :8], (1, 2, 0))
+    F = sol_all[:, :, 8].T
+    return M, F
+
+
+def asymptotic_decay_lengths(
+    mt_brk_ov_T,
+    mw_brk_ov_T,
+    vw,
+    Gamma_ss_coeff=4.9e-4,
+    Gamma_y_coeff=4.2e-3,
+    Gamma_W_coeff=0.05,
+    D_q=6.0,
+    D_h=20.0,
+    mode="ck",
+    nx_table=50,
+    quad_order=(_NW, _NY),
+):
+    """Eigenvalues and slowest decay lengths (in z*T units) of the constant-coefficient
+    asymptotic transport ODEs in the symmetric (z -> +inf) and broken (z -> -inf) phases.
+    """
+    gw = 1.0 / np.sqrt(1.0 - vw * vw)
+    x_max = max(4.0, 1.1 * float(mt_brk_ov_T))
+    vw_coeff = 1e-4 if mode == "fh06" else vw
+    nw_q, ny_q = quad_order
+    f_spl, b_spl, xm = build_ck_splines(vw_coeff, x_max=x_max, nx=nx_table, nw=nw_q, ny=ny_q)
+    f0_spl, b0_spl, _ = build_ck_splines(1e-4, x_max=x_max, nx=nx_table, nw=nw_q, ny=ny_q)
+    xs = np.array([float(mt_brk_ov_T), 0.0])
+    mws = np.array([float(mw_brk_ov_T), 0.0])
+    z0 = np.zeros(2)
+    M, _ = _assemble_linear_system(
+        xs, xs ** 2, z0, z0, z0, mws ** 2,
+        vw, gw, f_spl, b_spl, f0_spl, b0_spl, xm,
+        Gamma_ss_coeff, Gamma_y_coeff, Gamma_W_coeff, D_q, D_h, mode,
+    )
+    ev_brk = np.sort(np.linalg.eigvals(M[:, :, 0]).real)
+    ev_sym = np.sort(np.linalg.eigvals(M[:, :, 1]).real)
+    sym_neg = ev_sym[ev_sym < -1e-9]
+    brk_pos = ev_brk[ev_brk > 1e-9]
+    brk_neg = ev_brk[ev_brk < -1e-9]
+    return {
+        "sym_eigvals": [float(e) for e in ev_sym],
+        "brk_eigvals": [float(e) for e in ev_brk],
+        "L_sym_max": float(-1.0 / sym_neg[-1]),
+        "L_brk_max": float(1.0 / brk_pos[0]),
+        "L_brk_roundtrip_max": float(1.0 / (brk_pos[0] - brk_neg[-1])),
+    }
 
 
 def solve_transport_ck(
@@ -221,8 +404,11 @@ def solve_transport_ck(
     D_h=20.0,
     mode="ck",
     tol=1e-4,
-    max_nodes=5000,
+    max_nodes=20000,
     sign_flip_positive=False,
+    asymptotic_bc=False,
+    nx_table=50,
+    quad_order=(_NW, _NY),
 ):
     """Solve the coupled 8-ODE WKB transport BVP.
 
@@ -242,14 +428,20 @@ def solve_transport_ck(
     mode : {'ck', 'fh06'}
         'ck' uses exact v_w-dependent CK (2001.00568) coefficient functions;
         'fh06' evaluates coefficients at v_w -> 0 while keeping advection v_w.
+    asymptotic_bc : bool
+        If False (default), impose Dirichlet BCs mu_i = 0 at both endpoints.
+        If True, impose exact invariant-subspace decay BCs at both endpoints
+        (assuming constant fields outside [z_grid[0], z_grid[-1]]) and add the
+        exact analytic symmetric-phase tail integral on [zeta[-1], +inf).
     """
     if alpha_W is None:
         alpha_W = (0.6529 ** 2) / (4.0 * np.pi)
     gw = 1.0 / np.sqrt(1.0 - vw * vw)
-    x_max = max(4.0, 1.1 * np.max(mt_arr) / T)
+    x_max = max(4.0, 1.1 * float(np.max(mt_arr)) / T)
     vw_coeff = 1e-4 if mode == "fh06" else vw
-    eval_f, eval_b = build_ck_tables(vw_coeff, x_max=x_max)
-    eval_f0, eval_b0 = build_ck_tables(1e-4, x_max=x_max)
+    nw_q, ny_q = quad_order
+    f_spl, b_spl, xm = build_ck_splines(vw_coeff, x_max=x_max, nx=nx_table, nw=nw_q, ny=ny_q)
+    f0_spl, b0_spl, _ = build_ck_splines(1e-4, x_max=x_max, nx=nx_table, nw=nw_q, ny=ny_q)
 
     zeta = z_grid * T
     mt2 = (mt_arr / T) ** 2
@@ -269,111 +461,106 @@ def solve_transport_ck(
     s_h = CubicSpline(zeta, h_ov_T)
 
     Gamma_sph = Gamma_sph_coeff * (alpha_W ** 5)
-    Gamma_ss = Gamma_ss_coeff
-    Gamma_y = Gamma_y_coeff
-    Gamma_W = Gamma_W_coeff
+    D0_0 = float(f_spl[0](0.0))
 
-    D0_0, D1_0, D2_0, _, _, _, K0_0, _, _, _, _ = eval_f(0.0)
-    D0_b, D1_b, D2_b, _, _, _, K0_b = eval_b(0.0)
-    if mode == "fh06":
-        D1_0 = -vw * D0_0
-        D1_b = -vw * D0_b
-    _, _, D2_b0, _, _, _, _ = eval_b0(0.0)
-    Gtot_bL = (1.0 / 3.0) / (D_q * D0_0)
-    Gtot_h = D2_b0 / (D_h * D0_b)
+    mf_cache = {}
 
-    # scipy evaluates the RHS many times at the same abscissae to form the
-    # Jacobian. Memoize only the U-independent terms, without rounding z.
-    @lru_cache(maxsize=16384)
-    def local_coefficients(zz):
-        x = max(float(s_mt(zz)), 0.0)
-        mt2_v = max(float(s_mt2(zz)), 0.0)
-        dmt2_v = float(s_dmt2(zz))
-        mt2_dth_v = float(s_mt2_dth(zz))
-        d_mt2_dth_v = float(s_d_mt2_dth(zz))
-        mw2_v = max(float(s_mw2(zz)), 0.0)
-
-        D0_t, D1_t, D2_t, Q1_t, Q2_t, Rbar_t, K0_t, Q81, Q82, Q91, Q92 = eval_f(x)
-        if mode == "fh06":
-            D1_t = -vw * D0_t
-        _, _, D2_t0, _, _, _, _, _, _, _, _ = eval_f0(x)
-        Gtot_t = D2_t0 / (D_q * max(D0_t, 1e-12))
-
-        A = np.zeros((8, 8))
-        A[0:2, 0:2] = [[-D1_t, 1.0], [-D2_t, -vw]]
-        A[2:4, 2:4] = [[-D1_0, 1.0], [-D2_0, -vw]]
-        A[4:6, 4:6] = [[-D1_t, 1.0], [-D2_t, -vw]]
-        A[6:8, 6:8] = [[-D1_b, 1.0], [-D2_b, -vw]]
-
-        S1_tL = -vw * gw * (-1.0) * (d_mt2_dth_v * Q81 - dmt2_v * mt2_dth_v * Q91)
-        S2_tL = -vw * gw * (-1.0) * (d_mt2_dth_v * Q82 - dmt2_v * mt2_dth_v * Q92)
-        S = np.array([S1_tL, S2_tL, 0.0, 0.0, -S1_tL, -S2_tL, 0.0, 0.0])
-        return A, S, dmt2_v, Q1_t, Q2_t, Rbar_t, mt2_v, mw2_v, D0_t, K0_t, Gtot_t
-
-    def rhs_single(zz, U):
-        A, S, dmt2_v, Q1_t, Q2_t, Rbar_t, mt2_v, mw2_v, D0_t, K0_t, Gtot_t = local_coefficients(zz)
-        BU = np.zeros(8)
-        if mode != "fh06":
-            BU[0] = dmt2_v * vw * gw * Q1_t * U[0]
-            BU[1] = dmt2_v * (vw * gw * Q2_t * U[0] + Rbar_t * U[1])
-            BU[4] = dmt2_v * vw * gw * Q1_t * U[4]
-            BU[5] = dmt2_v * (vw * gw * Q2_t * U[4] + Rbar_t * U[5])
-
-        mu_tL, u_tL, mu_bL, u_bL, mu_tR, u_tR, mu_h, u_h = U
-        G_m = mt2_v / 63.0
-        G_h = mw2_v / 50.0
-        G_yt = Gamma_y
-        G_yh = 0.75 * Gamma_y
-        tSS = Gamma_ss * (
-            (1.0 + 9.0 * D0_t) * mu_tL
-            + (1.0 + 9.0 * D0_0) * mu_bL
-            - (1.0 - 9.0 * D0_t) * mu_tR
+    def get_MF(zz):
+        key = zz.tobytes()
+        cached = mf_cache.get(key)
+        if cached is not None:
+            return cached
+        res = _assemble_linear_system(
+            np.maximum(s_mt(zz), 0.0),
+            np.maximum(s_mt2(zz), 0.0),
+            s_dmt2(zz),
+            s_mt2_dth(zz),
+            s_d_mt2_dth(zz),
+            np.maximum(s_mw2(zz), 0.0),
+            vw, gw, f_spl, b_spl, f0_spl, b0_spl, xm,
+            Gamma_ss_coeff, Gamma_y_coeff, Gamma_W_coeff, D_q, D_h, mode,
         )
-        dC1_bar = np.array([
-            G_yt * (mu_tL - mu_tR + mu_h) + G_m * (mu_tL - mu_tR) + Gamma_W * (mu_tL - mu_bL) + tSS,
-            G_yt * (mu_bL - mu_tR + mu_h) + Gamma_W * (mu_bL - mu_tL) + tSS,
-            -G_yt * (mu_tL + mu_bL - 2.0 * mu_tR + 2.0 * mu_h) + G_m * (mu_tR - mu_tL) - tSS,
-            G_yh * (mu_tL + mu_bL - 2.0 * mu_tR + 2.0 * mu_h) + G_h * mu_h,
-        ])
-        K0_vec = (K0_t, K0_0, K0_t, K0_b)
-        Gtot_vec = (Gtot_t, Gtot_bL, Gtot_t, Gtot_h)
-        u_vec = (u_tL, u_bL, u_tR, u_h)
-        dC = np.zeros(8)
-        for j in range(4):
-            dC[2 * j] = K0_vec[j] * dC1_bar[j]
-            dC[2 * j + 1] = -Gtot_vec[j] * u_vec[j] - vw * K0_vec[j] * dC1_bar[j]
-
-        return np.linalg.solve(A, S + dC - BU)
+        if len(mf_cache) < 32:
+            mf_cache[key] = res
+        return res
 
     def fun(zz, U):
-        out = np.zeros_like(U)
-        for k in range(zz.size):
-            out[:, k] = rhs_single(zz[k], U[:, k])
-        return out
+        M, F = get_MF(zz)
+        return np.einsum("ijk,jk->ik", M, U) + F
 
-    def bc(ya, yb):
-        return np.array([ya[0], ya[2], ya[4], ya[6], yb[0], yb[2], yb[4], yb[6]])
+    def fun_jac(zz, U):
+        return get_MF(zz)[0]
 
-    sol = solve_bvp(fun, bc, zeta, np.zeros((8, zeta.size)), tol=tol, max_nodes=max_nodes)
+    if not asymptotic_bc:
+        def bc(ya, yb):
+            return np.array([ya[0], ya[2], ya[4], ya[6], yb[0], yb[2], yb[4], yb[6]])
+
+        dbc_a = np.zeros((8, 8))
+        dbc_b = np.zeros((8, 8))
+        for idx, j in enumerate((0, 2, 4, 6)):
+            dbc_a[idx, j] = 1.0
+            dbc_b[idx + 4, j] = 1.0
+
+        def bc_jac(ya, yb):
+            return dbc_a, dbc_b
+    else:
+        M_ends, _ = get_MF(np.array([zeta[0], zeta[-1]]))
+        ev_L, V_L = np.linalg.eig(M_ends[:, :, 0])
+        ev_R, V_R = np.linalg.eig(M_ends[:, :, 1])
+        if np.max(np.abs(ev_L.imag)) > 1e-10 or np.max(np.abs(ev_R.imag)) > 1e-10:
+            raise RuntimeError("Complex asymptotic eigenvalues encountered")
+        inv_L = np.linalg.inv(V_L).real
+        inv_R = np.linalg.inv(V_R).real
+        idx_L_bad = np.where(ev_L.real < 0.0)[0]
+        idx_R_bad = np.where(ev_R.real > -1e-9)[0]
+        idx_R_good = np.where(ev_R.real <= -1e-9)[0]
+        if idx_L_bad.size != 4 or idx_R_bad.size != 4 or idx_R_good.size != 4:
+            raise RuntimeError("Unexpected asymptotic eigenmode split")
+        P_L = inv_L[idx_L_bad, :]
+        P_R = inv_R[idx_R_bad, :]
+        dbc_a = np.vstack([P_L, np.zeros((4, 8))])
+        dbc_b = np.vstack([np.zeros((4, 8)), P_R])
+
+        def bc(ya, yb):
+            return np.concatenate([P_L @ ya, P_R @ yb])
+
+        def bc_jac(ya, yb):
+            return dbc_a, dbc_b
+
+    sol = solve_bvp(
+        fun, bc, zeta, np.zeros((8, zeta.size)),
+        fun_jac=fun_jac, bc_jac=bc_jac, tol=tol, max_nodes=max_nodes,
+    )
     zz = sol.x
     U = sol.y
-    D0_t_arr = np.array([eval_f(max(float(s_mt(z)), 0.0))[0] for z in zz])
+    D0_t_arr = f_spl[0](np.clip(s_mt(zz), 0.0, xm))
     mu_BL = 0.5 * (1.0 + 4.0 * D0_t_arr) * U[0] + 0.5 * (1.0 + 4.0 * D0_0) * U[2] + 2.0 * D0_t_arr * U[4]
 
-    h_vals = np.maximum(np.array([float(s_h(z)) for z in zz]), 0.0)
+    h_vals = np.maximum(s_h(zz), 0.0)
     f_sph = np.minimum(1.0, 2.4 * np.exp(-40.0 * h_vals) / max(Gamma_sph, 1e-12))
-    damp = np.exp(-45.0 * Gamma_sph * np.maximum(zz, 0.0) / (4.0 * vw * gw))
-    integral = simpson(mu_BL * f_sph * damp, x=zz)
+    gamma_damp = 45.0 * Gamma_sph / (4.0 * vw * gw)
+    damp = np.exp(-gamma_damp * np.maximum(zz, 0.0))
+    integral = float(simpson(mu_BL * f_sph * damp, x=zz))
 
-    pref_exact = 405.0 * Gamma_sph / (4.0 * np.pi ** 2 * vw * gw * g_star)
-    # Also compute CK 2020 reference normalization (Gamma_sph = 1.0e-6 T^4, g_* = 106.75)
     g_sph_ck20 = 1.0e-6
     f_sph_ck20 = np.minimum(1.0, 2.4 * np.exp(-40.0 * h_vals) / g_sph_ck20)
-    damp_ck20 = np.exp(-45.0 * g_sph_ck20 * np.maximum(zz, 0.0) / (4.0 * vw * gw))
-    pref_ck20 = 405.0 * g_sph_ck20 / (4.0 * np.pi ** 2 * vw * gw * 106.75)
-    eta_ck20 = pref_ck20 * simpson(mu_BL * f_sph_ck20 * damp_ck20, x=zz)
+    gamma_damp_ck20 = 45.0 * g_sph_ck20 / (4.0 * vw * gw)
+    damp_ck20 = np.exp(-gamma_damp_ck20 * np.maximum(zz, 0.0))
+    integral_ck20 = float(simpson(mu_BL * f_sph_ck20 * damp_ck20, x=zz))
 
+    if asymptotic_bc:
+        c_good = inv_R[idx_R_good, :] @ U[:, -1]
+        w_BL = np.array([0.5 * (1.0 + 4.0 * D0_0), 0.0, 0.5 * (1.0 + 4.0 * D0_0), 0.0, 2.0 * D0_0, 0.0, 0.0, 0.0])
+        v_good = V_R[:, idx_R_good].real
+        lam_good = ev_R[idx_R_good].real
+        weights = c_good * (w_BL @ v_good)
+        integral += float(np.sum(weights * np.exp(-gamma_damp * zz[-1]) / (gamma_damp - lam_good)))
+        integral_ck20 += float(np.sum(weights * np.exp(-gamma_damp_ck20 * zz[-1]) / (gamma_damp_ck20 - lam_good)))
+
+    pref_exact = 405.0 * Gamma_sph / (4.0 * np.pi ** 2 * vw * gw * g_star)
+    pref_ck20 = 405.0 * g_sph_ck20 / (4.0 * np.pi ** 2 * vw * gw * 106.75)
     eta_B = pref_exact * integral
+    eta_ck20 = pref_ck20 * integral_ck20
     if sign_flip_positive and eta_B < 0:
         eta_B = -eta_B
         eta_ck20 = -eta_ck20

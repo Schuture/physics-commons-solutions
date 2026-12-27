@@ -4,7 +4,7 @@
 
 **Partial result.** We studied a finite grid of scale-invariant two-Higgs-doublet models and two examples with an additional dark scalar. **BM-A and BM-B are excluded by $B_s$ mixing** under the flavor constraint of [Nhi and Senaha, Fig. 5](https://arxiv.org/html/2509.14708v1#S3.F5). Neither the construction of an allowed model producing $Y_B^{\rm obs}=8.7\times10^{-11}$ nor a class-wide exclusion follows from these calculations.
 
-* **Without the singlet**, 23 of 120 inputs pass the original Higgs-coupling, sampled quartic-positivity and electron-EDM screens. For the 69 signed production estimates in §3 using the original numerical settings, the maximum values of $|Y_B|/Y_B^{\rm obs}$ at $v_w=0.10,0.30,0.55$ are **0.256741, 0.166046 and 0.116069**, respectively. All three come from the same point and have negative $Y_B$. At $v_w=0.10$ even the sign at this point depends on where the transport boundary conditions are imposed (§3.4). These are extrema of the specified computation. The grid does not determine physical wall speeds or bound the asymmetry in a class of models.
+* **Without the singlet**, 23 of 120 inputs pass the original Higgs-coupling, sampled quartic-positivity and electron-EDM screens. Re-evaluating all 69 signed transport estimates on the domain-converged interval $-1000\le zT_n\le3000$ (§3.2–3.4), the maximum values of $|Y_B|/Y_B^{\rm obs}$ at $v_w=0.10,0.30,0.55$ are **0.099871** (signed $+0.099871$, grid 37), **0.127857** (signed $-0.127857$, grid 14) and **0.116618** (signed $-0.116618$, grid 14), respectively, with overall maximum **0.127857** at $v_w=0.30$. Across all 69 solves, these results agree to $\le2.7\times10^{-8}$ with exact infinite-domain asymptotic boundary conditions (§3.4). These are production estimates at prescribed speeds and do not determine physical wall velocities or bound the asymmetry in a class of models.
 * **With the singlet**, the calculated charged-Higgs shifts in $\Delta M_s$ are **+8.68%** (BM-A) and **+8.41%** (BM-B), versus **+2.75%** at the approximate reference boundary (§5.2). The original thermal histories illustrate how the computed wall velocities, CP-violating transport and washout enter the prediction. The two friction prescriptions give $Y_B^{\rm fin}/Y_B^{\rm obs}=0.609$ and $0.868$ for BM-A, $0.277$ and $0.387$ for BM-B. Their spread is a sensitivity check. Neither example reaches the central target with our default sphaleron rate. At zero subtraction momentum the computed three-loop electron-EDM insertion alone exceeds the JILA limit for BM-A. For BM-B this one term is just below the limit. The full EDM remains undetermined (§5.3).
 
 ## 2. Model and conventions
@@ -69,73 +69,116 @@ For the 23 sets of **tadpole-adjusted** coefficients this ranges from $-1.2952\t
 
 ### 3.2 Calculation for all survivors
 
-[run_nogo_cc_g2hdm.py](run_nogo_cc_g2hdm.py) first screens the grid and then calls `eval_pure_point(..., run_ewbg=True)` for **every** survivor. We use the original estimator so that the result can be compared directly to the earlier examples. We find $T_c$ on the $\varphi_1$ axis and use the one-dimensional $S_3/T\simeq140$ crossing (temperature root tolerance 0.1 GeV) as a proxy for $T_n$. We hold this radial profile fixed and solve for the two transverse fields with 65 initial nodes (`full_coupled=False`). The wall profile supplies $|m_t|$ and $\arg m_t$ to the transport calculation of §7.1 on $-30\le zT_n\le50$ with 320 initial nodes and tolerance $10^{-4}$. We pass $T_n$ and **prescribed** speeds $0.10,0.30,0.55$ to the solver. Signs are retained.
+[run_nogo_cc_g2hdm.py](run_nogo_cc_g2hdm.py) first screens the grid and then calls `eval_pure_point(..., run_ewbg=True)` for **every** survivor. We find $T_c$ on the $\varphi_1$ axis and use the one-dimensional $S_3/T\simeq140$ crossing (temperature root tolerance 0.1 GeV) as a proxy for $T_n$. We hold this radial profile fixed and solve for the two transverse fields with 65 initial nodes (`full_coupled=False`). Across all 23 survivors the bounce profile support lies strictly inside $-5.0<zT_n<12.7$.
+
+The wall profile supplies $|m_t|$ and $\arg m_t$ to the transport calculation of §7.1 on the converged interval $-1000\le zT_n\le3000$ with Dirichlet boundary conditions $\mu_i=0$ at both endpoints, BVP tolerance $10^{-6}$ and 761 initial nodes: uniform spacing $\Delta(zT_n)=0.125$ across the wall core $[-20,30]$ joined smoothly to geometrically graded constant-field tails (160 nodes on $[-1000,-20]$ and 200 nodes on $[30,3000]$, adjacent step ratio $\le1.033$). We pass $T_n$ and **prescribed** speeds $0.10,0.30,0.55$ to the solver and retain signs. As an independent domain check, every survivor and speed is also solved on $[-20,30]$ with exact invariant-subspace asymptotic boundary conditions and the analytic symmetric-phase tail integral (§3.4); the two agree to $\le2.71\times10^{-8}$ across all 69 evaluations.
 
 These are production estimates before any subsequent washout or entropy dilution. This scan does not compute percolation, wall dynamics, hydrodynamic heating or reheating for its 23 points. It cannot establish the final yield for a self-consistent history in this sector.
 
 ### 3.3 Signed yields
 
-The last three columns are signed $Y_B/Y_B^{\rm obs}$. Here $L=\lambda_4=\lambda_5$, $r=|\rho_{tt}|$, $\phi=\arg\rho_{tt}$ in degrees and $d=|d_e^{\rm BZ}|/(4.1\times10^{-30}\ e\,\mathrm{cm})$. The first index counts only survivors and the second counts all original inputs. [scan.csv](scan.csv) includes the unnormalized $Y_B$ as well. [nogo_cc_g2hdm.json](nogo_cc_g2hdm.json) records all 120 cut decisions and the solver diagnostics.
+The last three columns are converged signed $Y_B/Y_B^{\rm obs}$ on $-1000\le zT_n\le3000$. Here $L=\lambda_4=\lambda_5$, $r=|\rho_{tt}|$, $\phi=\arg\rho_{tt}$ in degrees and $d=|d_e^{\rm BZ}|/(4.1\times10^{-30}\ e\,\mathrm{cm})$. The first index counts only survivors and the second counts all original inputs. [scan.csv](scan.csv) includes the unnormalized $Y_B$ as well. [nogo_cc_g2hdm.json](nogo_cc_g2hdm.json) records all 120 cut decisions, solver diagnostics and the per-point asymptotic-BC cross-checks.
 
 | Pass | Grid | $\lambda_2$ | $L$ | $\lambda_7$ | $r$ | $\phi$ | $d$ | 0.10 | 0.30 | 0.55 |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1 | 1 | 0.5 | 0 | 0 | 0.2 | 90 | 0.0000 | 0 | 0 | 0 |
 | 2 | 2 | 0.5 | 0 | 0 | 0.5 | 90 | 0.0000 | 0 | 0 | 0 |
-| 3 | 3 | 0.5 | 0 | 0.03 | 0.2 | 90 | 0.3434 | +0.000280 | -0.000415 | +0.001144 |
-| 4 | 4 | 0.5 | 0 | 0.03 | 0.5 | 90 | 0.8565 | +0.001653 | -0.000101 | +0.003346 |
-| 5 | 13 | 0.5 | -1 | 0 | 0.2 | 45 | 0.1607 | -0.045875 | -0.029121 | -0.019715 |
-| 6 | 14 | 0.5 | -1 | 0 | 0.5 | 45 | 0.9935 | **-0.256741** | **-0.166046** | **-0.116069** |
-| 7 | 15 | 0.5 | -1 | 0.03 | 0.2 | 90 | 0.4107 | -0.008901 | -0.006588 | -0.002102 |
-| 8 | 25 | 0.5 | -1.5 | 0 | 0.2 | 45 | 0.2951 | -0.077679 | -0.048798 | -0.034235 |
-| 9 | 27 | 0.5 | -1.5 | 0.03 | 0.2 | 90 | 0.4684 | -0.015406 | -0.010867 | -0.004298 |
-| 10 | 37 | 0.5 | -2 | 0 | 0.2 | 45 | 0.5481 | -0.118161 | -0.072584 | -0.056299 |
-| 11 | 39 | 0.5 | -2 | 0.03 | 0.2 | 90 | 0.5782 | -0.024913 | -0.016924 | -0.007277 |
-| 12 | 51 | 0.5 | -2.5 | 0.03 | 0.2 | 90 | 0.9546 | -0.042869 | -0.027593 | -0.011663 |
+| 3 | 3 | 0.5 | 0 | 0.03 | 0.2 | 90 | 0.3434 | -0.015502 | -0.002591 | +0.001095 |
+| 4 | 4 | 0.5 | 0 | 0.03 | 0.5 | 90 | 0.8565 | -0.037104 | -0.005377 | +0.003225 |
+| 5 | 13 | 0.5 | -1 | 0 | 0.2 | 45 | 0.1607 | +0.007614 | -0.022713 | -0.019865 |
+| 6 | 14 | 0.5 | -1 | 0 | 0.5 | 45 | 0.9935 | +0.060546 | **-0.127857** | **-0.116618** |
+| 7 | 15 | 0.5 | -1 | 0.03 | 0.2 | 90 | 0.4107 | -0.024169 | -0.008887 | -0.002216 |
+| 8 | 25 | 0.5 | -1.5 | 0 | 0.2 | 45 | 0.2951 | +0.027257 | -0.035759 | -0.034351 |
+| 9 | 27 | 0.5 | -1.5 | 0.03 | 0.2 | 90 | 0.4684 | -0.030515 | -0.013235 | -0.004440 |
+| 10 | 37 | 0.5 | -2 | 0 | 0.2 | 45 | 0.5481 | **+0.099871** | -0.044794 | -0.056236 |
+| 11 | 39 | 0.5 | -2 | 0.03 | 0.2 | 90 | 0.5782 | -0.040341 | -0.019410 | -0.007455 |
+| 12 | 51 | 0.5 | -2.5 | 0.03 | 0.2 | 90 | 0.9546 | -0.065055 | -0.030847 | -0.011886 |
 | 13 | 61 | 1.0 | 0 | 0 | 0.2 | 90 | 0.0000 | 0 | 0 | 0 |
 | 14 | 62 | 1.0 | 0 | 0 | 0.5 | 90 | 0.0000 | 0 | 0 | 0 |
-| 15 | 63 | 1.0 | 0 | 0.03 | 0.2 | 90 | 0.3439 | +0.002185 | +0.001060 | +0.001786 |
-| 16 | 64 | 1.0 | 0 | 0.03 | 0.5 | 90 | 0.8579 | +0.006099 | +0.003343 | +0.004846 |
-| 17 | 73 | 1.0 | -1 | 0 | 0.2 | 45 | 0.1621 | -0.046048 | -0.029852 | -0.019427 |
-| 18 | 75 | 1.0 | -1 | 0.03 | 0.2 | 90 | 0.4120 | -0.006509 | -0.004839 | -0.001252 |
-| 19 | 85 | 1.0 | -1.5 | 0 | 0.2 | 45 | 0.2981 | -0.077557 | -0.049824 | -0.033573 |
-| 20 | 87 | 1.0 | -1.5 | 0.03 | 0.2 | 90 | 0.4706 | -0.012595 | -0.008878 | -0.003268 |
-| 21 | 97 | 1.0 | -2 | 0 | 0.2 | 45 | 0.5550 | -0.116888 | -0.073665 | -0.054608 |
-| 22 | 99 | 1.0 | -2 | 0.03 | 0.2 | 90 | 0.5824 | -0.021497 | -0.014598 | -0.005961 |
-| 23 | 111 | 1.0 | -2.5 | 0.03 | 0.2 | 90 | 0.9685 | -0.039308 | -0.025334 | -0.009939 |
+| 15 | 63 | 1.0 | 0 | 0.03 | 0.2 | 90 | 0.3439 | -0.013301 | -0.000980 | +0.001750 |
+| 16 | 64 | 1.0 | 0 | 0.03 | 0.5 | 90 | 0.8579 | -0.031815 | -0.001577 | +0.004767 |
+| 17 | 73 | 1.0 | -1 | 0 | 0.2 | 45 | 0.1621 | +0.005199 | -0.023897 | -0.019544 |
+| 18 | 75 | 1.0 | -1 | 0.03 | 0.2 | 90 | 0.4120 | -0.022020 | -0.007055 | -0.001340 |
+| 19 | 85 | 1.0 | -1.5 | 0 | 0.2 | 45 | 0.2981 | +0.023411 | -0.037788 | -0.033704 |
+| 20 | 87 | 1.0 | -1.5 | 0.03 | 0.2 | 90 | 0.4706 | -0.028457 | -0.011238 | -0.003388 |
+| 21 | 97 | 1.0 | -2 | 0 | 0.2 | 45 | 0.5550 | +0.095813 | -0.047693 | -0.054799 |
+| 22 | 99 | 1.0 | -2 | 0.03 | 0.2 | 90 | 0.5824 | -0.038687 | -0.017233 | -0.006140 |
+| 23 | 111 | 1.0 | -2.5 | 0.03 | 0.2 | 90 | 0.9685 | -0.068743 | -0.029474 | -0.010157 |
 
-**Extrema on this grid.** All three absolute maxima occur at pass 6 (grid 14),
-$$
-(\lambda_2,\lambda_4,\lambda_5,\lambda_7,\rho_{tt})
-=(0.5,-1,-1,0,0.5e^{i\pi/4}).
-$$
-The signed yields there are $(-2.23365,-1.44460,-1.00980)\times10^{-11}$. In increasing order of speed their magnitudes divided by $Y_B^{\rm obs}$ are **0.256741, 0.166046 and 0.116069**. The largest is at $v_w=0.10$ and has the opposite sign to the observed positive asymmetry in the stated convention. The maximum magnitudes restricted to $L=0$ and $L=-2$ are 0.006099 (pass 16) and 0.118161 (pass 10), both at $v_w=0.10$. In particular, the latter has $\lambda_2=0.5$, $\lambda_7=0$ and $\rho_{tt}=0.2e^{i\pi/4}$.
+**Extrema on this grid.** Across the three speeds, the absolute maxima no longer occur at a single point:
 
-At grid 14, $\mathrm{Im}(\lambda_5\rho_{tt}^2)=-0.25$, $\kappa_V^2=0.99984$, the sampled minimum is 0.002374 and $d_e^{\rm BZ}=-4.0733\times10^{-30}\ e\,\mathrm{cm}$. The point barely passes the EDM cut ($d=0.99350$). Changing only $\lambda_2$ to 1 gives $d=1.00223$ (grid 74), just outside the cut. For orientation, evaluating the §5.2 formula at grid 14 with $m_{H^\pm}=v\sqrt{\lambda_3/2}=398.42$ GeV gives a +7.49% shift, above the cited reference. This diagnostic leaves the original selection unchanged.
+* At $v_w=0.10$, the maximum magnitude occurs at **pass 10 (grid 37)**, $(\lambda_2,\lambda_4,\lambda_5,\lambda_7,\rho_{tt})=(0.5,-2,-2,0,0.2e^{i\pi/4})$, with signed yield $Y_B=+8.68879\times10^{-12}$ and signed ratio **+0.099871** ($|Y_B|/Y_B^{\rm obs}=0.099871$). At this speed pass 6 (grid 14) drops from the short-interval artifact $-0.256741$ to $+0.060546$ (fifth largest in magnitude, behind grids 37, 97, 111 and 51).
+* At $v_w=0.30$ and $0.55$, the maxima remain at **pass 6 (grid 14)**, $(\lambda_2,\lambda_4,\lambda_5,\lambda_7,\rho_{tt})=(0.5,-1,-1,0,0.5e^{i\pi/4})$, with signed yields $(-1.11235,-1.01458)\times10^{-11}$ and signed ratios **-0.127857** and **-0.116618** ($|Y_B|/Y_B^{\rm obs}=0.127857$ and $0.116618$). The overall grid maximum across all 69 converged evaluations is **0.127857** at $v_w=0.30$ (grid 14).
+* Restricted to fixed mass splittings $L=0,-1,-1.5,-2,-2.5$, the largest magnitudes across all three speeds are 0.037104 (pass 4, $v_w=0.10$, signed $-0.037104$), 0.127857 (pass 6, $v_w=0.30$, signed $-0.127857$), 0.037788 (pass 19, $v_w=0.30$, signed $-0.037788$), 0.099871 (pass 10, $v_w=0.10$, signed $+0.099871$) and 0.068743 (pass 23, $v_w=0.10$, signed $-0.068743$).
 
-The nine named comparisons in `ewbg_benchmarks` are kept separate. In particular, `BM_cust_m2p0_l7_0p02` has $\lambda_2=0.8$, $\lambda_7=0.02$ and lies outside this grid. Its value was previously mistaken for a grid extremum.
+At grid 14, $\mathrm{Im}(\lambda_5\rho_{tt}^2)=-0.25$, $\kappa_V^2=0.99984$, the sampled minimum is 0.002374 and $d_e^{\rm BZ}=-4.0733\times10^{-30}\ e\,\mathrm{cm}$ ($d=0.99350$; changing only $\lambda_2$ to 1 gives $d=1.00223$ at grid 74, just outside the cut). For orientation, evaluating the §5.2 formula at grid 14 with $m_{H^\pm}=v\sqrt{\lambda_3/2}=398.42$ GeV gives a +7.49% shift in $\Delta M_s$, above the cited reference. At grid 37, $\mathrm{Im}(\lambda_5\rho_{tt}^2)=-0.08$, $\kappa_V^2=0.99986$, the sampled minimum is 0.002998, $d_e^{\rm BZ}=-2.2472\times10^{-30}\ e\,\mathrm{cm}$ ($d=0.54810$), and with $m_{H^\pm}=408.05$ GeV and $|\rho_{tt}|=0.2$ the §5.2 formula gives +1.12%. These diagnostics leave the original selection unchanged.
 
-All 23 transverse solves and 69 transport solves report success. As a check on the reuse of repeated gradients and transport coefficients in the revised code, we reran all 23 points with the original evaluator and `run_ewbg=True`. All 69 signed ratios agree exactly in the same numerical environment. The [report](report.md) includes the comparison procedure. The maximum $|K/(-3P)-1|$ for the 1D profiles is $1.26\times10^{-4}$, where $K$ and $P$ are the integrated gradient and potential terms of $S_3$. The largest absolute endpoint residual for the transport boundary conditions is $3.97\times10^{-23}$. The four rows with $L=\lambda_7=0$ give zero at all three speeds, as expected when the phase can be removed. The digits in the table facilitate reproduction.
+The nine named comparisons in `ewbg_benchmarks` are kept separate and are re-evaluated on the same converged interval. In particular, `BM_cust_m2p0_l7_0p02` has $\lambda_2=0.8$, $\lambda_7=0.02$ and lies outside this grid; its short-interval value ($0.034$) was previously mistaken for a grid extremum.
 
-**Limit of the transport approximation.** For $h(r)=\sqrt{\sum_i\varphi_i^2}$ we estimate $L_w=h(0)/(2|h'(r_{1/2})|)$ at the grid point nearest $h(0)/2$. Across the 23 rows $L_wT_n$ ranges from 1.95 to 2.03 and is 1.98 at grid 14. The gradient expansion used for the semiclassical source assumes $L_wT\gg1$ [van de Vis, de Vries and Postma, Eq. (3.1)](https://arxiv.org/pdf/2508.09989#page=22). The profiles provide little scale separation. Even an accurate numerical solution of the transport equations can therefore have a large modeling error.
+All 23 transverse solves and 69 transport solves report success. Supplying the exact analytical Jacobian for the linear transport ODE in [transport.py](transport.py) reproduces the unvectorized original solver to $<4\times10^{-12}$ on identical inputs while allowing long-domain runs and full convergence checks. The maximum $|K/(-3P)-1|$ for the 1D profiles is $1.26\times10^{-4}$, where $K$ and $P$ are the integrated gradient and potential terms of $S_3$. The largest absolute endpoint residual for the transport boundary conditions is $4.51\times10^{-25}$, and the largest absolute difference between $[-1000,3000]$ Dirichlet BCs and exact infinite-domain asymptotic BCs across all 69 evaluations is $2.71\times10^{-8}$. The four rows with $L=\lambda_7=0$ give zero at all three speeds, as expected when the phase can be removed.
 
-### 3.4 Transport interval and resolution at grid 14
+**Limit of the transport approximation.** For $h(r)=\sqrt{\sum_i\varphi_i^2}$ we estimate $L_w=h(0)/(2|h'(r_{1/2})|)$ at the grid point nearest $h(0)/2$. Across the 23 rows $L_wT_n$ ranges from 1.95 to 2.03 (1.98 at grid 14, 1.96 at grid 37). The gradient expansion used for the semiclassical source assumes $L_wT\gg1$ [van de Vis, de Vries and Postma, Eq. (3.1)](https://arxiv.org/pdf/2508.09989#page=22). The profiles provide little scale separation. Even an accurate numerical solution of the transport equations can therefore have a large modeling error.
 
-The maxima above use the original interval and sampling. To test the largest estimate, [scan_sensitivity.py](scan_sensitivity.py) holds the parameters of grid 14 and its proxy $T_n=76.7341$ GeV fixed. The four dimensionless chemical potentials are set to zero at both ends. We vary the transport solver tolerance, the sampling of the wall in $zT_n$ and the endpoints. The last row varies the number of initial radial nodes $n_r$ used to obtain the transverse profile on the same interval as the fifth row. Here $n_z$ counts the initial transport nodes. Each of the last three columns gives signed $Y_B/Y_B^{\rm obs}$. [scan_sensitivity.json](scan_sensitivity.json) contains the solver diagnostics.
+### 3.4 Transport domain convergence and resolution at grids 14 and 37
+
+Outside the bounce-profile support ($-5.0<zT_n<12.7$), the fields are constant and the 8-ODE system reduces to homogeneous constant-coefficient linear equations $U'(\zeta)=M_{\pm\infty}U(\zeta)$. The eigenvalues of $M_{\pm\infty}$ explain why short intervals fail, particularly at $v_w=0.10$:
+
+* In the **symmetric phase** ($\zeta\to+\infty$), $M_{+\infty}$ has four negative eigenvalues, one exact zero mode (conserved hypercharge combination with $\mu_{B_L}=0$) and three positive eigenvalues. The longest symmetric-phase decay lengths $\ell_{\rm sym}=-1/\lambda_{-1}$ are **157.29** ($v_w=0.10$), **49.19** ($v_w=0.30$) and **19.87** ($v_w=0.55$). Imposing $\mu_i(z_{\max})=0$ on a short interval truncates the symmetric-phase diffusion tail and excites the $\lambda=0$ mode.
+* In the **broken phase** ($\zeta\to-\infty$), $M_{-\infty}$ has four positive (decaying) and four negative (growing) eigenvalues. At grid 14 ($m_t(0)/T_n=2.046$, $m_W(0)/T_n=0.954$), the slowest decaying lengths $\ell_{\rm brk}=1/\lambda_{+1}$ are **60.01, 105.53 and 172.22**, while the round-trip attenuation lengths $1/(\lambda_{+1}+|\lambda_{-1}|)$ governing reflections from an artificial boundary at $z_{\min}$ back to the wall are **20.53, 19.77 and 13.67** at $v_w=0.10,0.30,0.55$ (and nearly identical at grid 37: 20.52, 19.74 and 13.65).
+
+Thus $z_{\min}T_n=-50$ or $-80$ still leaves $O(2\%\text{–}9\%)$ broken-phase boundary reflections at $v_w=0.10$, and $z_{\max}T_n=500$ leaves $e^{-500/157.3}\approx4\%$ symmetric-phase tail truncation. At $zT_n\in[-1000,3000]$ both boundary effects fall below $10^{-8}$.
+
+[scan_sensitivity.py](scan_sensitivity.py) tests domain convergence, mesh grading, exact asymptotic boundary conditions, solver tolerance, wall-mesh spacing and radial profile sampling at both grid 14 ($T_n=76.7341$ GeV) and grid 37 ($T_n=76.7689$ GeV). The exact asymptotic-BC test projects out the four growing broken-phase modes at $\zeta=-20$ and the four non-decaying symmetric-phase modes ($\lambda\ge0$) at $\zeta=30$, then adds the exact analytic tail integral $\int_{30}^{\infty}\mu_{B_L}(\zeta)e^{-\gamma_{\rm damp}\zeta}\,d\zeta$ from the eigen-decomposition of $M_{+\infty}$. Each of the last three columns is signed $Y_B/Y_B^{\rm obs}$; [scan_sensitivity.json](scan_sensitivity.json) records all eigenvalues and solver diagnostics.
+
+**Grid 14 (pass 6, maximizer at $v_w=0.30$ and $0.55$):**
 
 | Test | $n_r$ | $zT_n$ interval | $n_z$ | Tolerance | 0.10 | 0.30 | 0.55 |
 |---|---:|:---:|---:|---:|---:|---:|---:|
-| Original | 65 | $[-30,50]$ | 320 | $10^{-4}$ | -0.256741 | -0.166046 | -0.116069 |
-| Tighter tolerance | 65 | $[-30,50]$ | 320 | $10^{-6}$ | -0.256741 | -0.166046 | -0.116069 |
-| Finer mesh | 65 | $[-30,50]$ | 641 | $10^{-6}$ | -0.255225 | -0.164745 | -0.115321 |
-| Extend symmetric side | 65 | $[-30,80]$ | 881 | $10^{-6}$ | -0.142875 | -0.135447 | -0.116333 |
-| Extend broken side | 65 | $[-50,80]$ | 1041 | $10^{-6}$ | -0.098313 | -0.126544 | -0.116056 |
-| Longer symmetric side | 65 | $[-50,140]$ | 1521 | $10^{-6}$ | +0.000525 | -0.125561 | -0.116625 |
-| Longest symmetric side | 65 | $[-50,240]$ | 2321 | $10^{-6}$ | +0.018326 | -0.129550 | -0.116671 |
-| Finer radial mesh | 129 | $[-50,80]$ | 1041 | $10^{-6}$ | -0.098083 | -0.126283 | -0.116210 |
+| Original short | 65 | $[-30,50]$ | 320 | $10^{-4}$ | -0.256741 | -0.166046 | -0.116069 |
+| Short, finer mesh | 65 | $[-30,50]$ | 641 | $10^{-6}$ | -0.255225 | -0.164745 | -0.115321 |
+| Review $[-50,500]$ | 65 | $[-50,500]$ | 761 | $10^{-6}$ | +0.021332 | -0.130287 | -0.116671 |
+| Review $[-80,500]$ | 65 | $[-80,500]$ | 761 | $10^{-6}$ | +0.050999 | -0.128080 | -0.116622 |
+| Extended broken | 65 | $[-150,500]$ | 761 | $10^{-6}$ | +0.059339 | -0.127853 | -0.116618 |
+| Medium domain | 65 | $[-300,1000]$ | 761 | $10^{-6}$ | +0.060502 | -0.127857 | -0.116618 |
+| Long domain (stretched) | 65 | $[-500,1500]$ | 761 | $10^{-6}$ | +0.060544 | -0.127857 | -0.116618 |
+| Long domain (uniform) | 65 | $[-500,1500]$ | 16001 | $10^{-6}$ | +0.060544 | -0.127857 | -0.116618 |
+| Production (stretched) | 65 | $[-1000,3000]$ | 761 | $10^{-6}$ | **+0.060546** | **-0.127857** | **-0.116618** |
+| Longest domain | 65 | $[-1500,4000]$ | 761 | $10^{-6}$ | +0.060546 | -0.127857 | -0.116618 |
+| Exact asymptotic BCs | 65 | $[-20,30]$ | 401 | $10^{-6}$ | +0.060546 | -0.127857 | -0.116618 |
+| Tighter tolerance | 65 | $[-1000,3000]$ | 761 | $10^{-7}$ | +0.060537 | -0.127516 | -0.116532 |
+| Finer wall mesh ($\Delta=0.0625$) | 65 | $[-1000,3000]$ | 1161 | $10^{-6}$ | +0.061862 | -0.127321 | -0.116530 |
+| Finer radial mesh | 129 | $[-1000,3000]$ | 761 | $10^{-6}$ | +0.061599 | -0.127550 | -0.116778 |
+| Finer radial + wall | 129 | $[-1000,3000]$ | 1161 | $10^{-6}$ | +0.062408 | -0.127019 | -0.116572 |
 
-Tightening the tolerance alone leaves the ratios unchanged at the precision shown. Refining the initial transport mesh on the original interval changes the magnitudes by less than 0.8%. Starting with the finer mesh, we hold the spacing $\Delta(zT_n)=0.125$ fixed. Moving the symmetric-phase endpoint from 50 to 80 changes the $v_w=0.10$ ratio from −0.255225 to −0.142875. Moving the broken-phase endpoint from −30 to −50 then gives −0.098313. Together these changes reduce the magnitude by 61.5% at 0.10 and 23.2% at 0.30. At 0.55 it increases by 0.6%. On $[-50,80]$, refining the radial mesh from 65 to 129 initial nodes changes each magnitude by less than 0.24%.
+**Grid 37 (pass 10, maximizer at $v_w=0.10$):**
 
-**At 0.10 even the sign is sensitive to the interval.** Extending the symmetric side to 240 gives +0.018326. A small boundary residual checks that the chemical potentials vanish at the chosen endpoints. It does not check that the transport tail is negligible there. We make no inference of convergence to the infinite-domain result. These tests are for one input and do not replace any of the original 69 estimates.
+| Test | $n_r$ | $zT_n$ interval | $n_z$ | Tolerance | 0.10 | 0.30 | 0.55 |
+|---|---:|:---:|---:|---:|---:|---:|---:|
+| Original short | 65 | $[-30,50]$ | 320 | $10^{-4}$ | -0.118161 | -0.072584 | -0.056299 |
+| Short, finer mesh | 65 | $[-30,50]$ | 641 | $10^{-6}$ | -0.117271 | -0.071684 | -0.055686 |
+| Review $[-50,500]$ | 65 | $[-50,500]$ | 761 | $10^{-6}$ | +0.072506 | -0.046553 | -0.056271 |
+| Review $[-80,500]$ | 65 | $[-80,500]$ | 761 | $10^{-6}$ | +0.093276 | -0.044958 | -0.056238 |
+| Extended broken | 65 | $[-150,500]$ | 761 | $10^{-6}$ | +0.099103 | -0.044792 | -0.056236 |
+| Medium domain | 65 | $[-300,1000]$ | 761 | $10^{-6}$ | +0.099844 | -0.044794 | -0.056236 |
+| Long domain (stretched) | 65 | $[-500,1500]$ | 761 | $10^{-6}$ | +0.099870 | -0.044794 | -0.056236 |
+| Long domain (uniform) | 65 | $[-500,1500]$ | 16001 | $10^{-6}$ | +0.099870 | -0.044794 | -0.056236 |
+| Production (stretched) | 65 | $[-1000,3000]$ | 761 | $10^{-6}$ | **+0.099871** | **-0.044794** | **-0.056236** |
+| Longest domain | 65 | $[-1500,4000]$ | 761 | $10^{-6}$ | +0.099871 | -0.044794 | -0.056236 |
+| Exact asymptotic BCs | 65 | $[-20,30]$ | 401 | $10^{-6}$ | +0.099871 | -0.044794 | -0.056236 |
+| Tighter tolerance | 65 | $[-1000,3000]$ | 761 | $10^{-7}$ | +0.099871 | -0.044793 | -0.056238 |
+| Finer wall mesh ($\Delta=0.0625$) | 65 | $[-1000,3000]$ | 1161 | $10^{-6}$ | +0.100442 | -0.044448 | -0.056166 |
+| Finer radial mesh | 129 | $[-1000,3000]$ | 761 | $10^{-6}$ | +0.100855 | -0.044444 | -0.056299 |
+| Finer radial + wall | 129 | $[-1000,3000]$ | 1161 | $10^{-6}$ | +0.101230 | -0.044117 | -0.056139 |
+
+At both points, extending from $[-1000,3000]$ to $[-1500,4000]$ leaves all six decimal places unchanged (differences $<6\times10^{-9}$), the stretched grid on $[-500,1500]$ matches the 16,001-node uniform grid at the same $\Delta(zT_n)=0.125$ to $3\times10^{-8}$, and the $[-1000,3000]$ Dirichlet solutions match the exact infinite-domain asymptotic-BC solutions to $\le2.7\times10^{-8}$. Physically, on the $\lambda_7=0,\ \phi=45^\circ$ branch (including grids 14 and 37), $\mu_{B_L}(\zeta)$ changes sign ahead of the wall—negative near the wall ($0<\zeta\lesssim20$) and positive in a broad intermediate diffusion lobe ($20\lesssim\zeta\lesssim150$) before decaying over $\ell_{\rm sym}=157.3$—so imposing $\mu_i(50)=0$ truncated the positive lobe and caused the large artificial negative yield at $v_w=0.10$.
+
+![Domain convergence and asymptotic-BC residual at grids 14 and 37](fig_convergence.png)
+
+With domain truncation eliminated, [scan_sensitivity.json](scan_sensitivity.json) separates the remaining discretization and profile-modeling sensitivities on $[-1000,3000]$:
+
+* **Wall and radial discretization:** halving the wall spacing to $\Delta(zT_n)=0.0625$ and doubling the radial bounce mesh to $n_r=129$ shifts the converged ratios by at most 3.1% at grid 14 ($+0.060546$ to $+0.062408$ at $v_w=0.10$; $-0.127857$ to $-0.127019$ at $0.30$; $-0.116618$ to $-0.116572$ at $0.55$) and 1.5% at grid 37 ($+0.099871$ to $+0.101230$ at $0.10$). Doubling the CK coefficient quadrature resolution (`_NW=128, _NY=80, nx=100`) shifts grid 14 by $\le0.24\%$.
+* **Nucleation proxy and phase cutoff:** tightening the $S_3/T=140$ root tolerance from $0.1$ to $10^{-4}$ GeV shifts $T_n$ by $\le0.01$ GeV and changes the ratios by $\le0.15\%$ at both points (`tight_Tn`). Lowering the phase-freeze threshold from $2\%$ to $1\%$ of $h_0$ shifts the ratios by $-2.9\%,+0.5\%,-0.02\%$ at grid 14 and $-1.1\%,+0.9\%,0.0\%$ at grid 37 (`phase_cutoff_0p01`), because the source is weighted by $|m_t|^2\propto h^2$ in the outer tail.
+* **Full three-field bounce relaxation:** solving the fully coupled 3-field bounce (`full_coupled=True`, $n_r=80$) leaves grid 37 almost unchanged ($+0.099836,-0.044880,-0.056256$; $\le0.19\%$), and shifts grid 14 to $+0.050423,-0.132430,-0.116971$ ($-16.7\%,+3.6\%,+0.3\%$), preserving the maximizer at every speed. All of these shifts remain smaller than the WKB gradient-expansion uncertainty expected at $L_wT_n\approx2$.
 
 ## 4. Extended model, first transition
 
@@ -307,7 +350,7 @@ All entries below are signed ratios to $8.7\times10^{-11}$. Both examples are ex
 | BM-B | `twz` | 0.2784 | 0.2772 | 0.1539 |
 | BM-B | `twzphi` | 0.3888 | 0.3871 | 0.3509 |
 
-The field `YB_ck20_at_vp` in the archive uses $q=10^{-6}$, $g_*=106.75$ before final washout and dilution as a normalization comparison. We use the default prescription above for all reported maxima and final yields. The following figure varies only the speed parameter with $T_+$ fixed at the BM-A `twz` value. Points on that curve are not separate thermal histories.
+The field `YB_ck20_at_vp` in the archive uses $q=10^{-6}$, $g_*=106.75$ before final washout and dilution as a normalization comparison. We use the default prescription above for all reported maxima and final yields. The following figure retains the archived $[-30,50]$ speed scan with $T_+$ fixed at the BM-A `twz` value; points on that curve are not separate thermal histories. As checked in §8 and [scan_sensitivity.json](scan_sensitivity.json), extending $[-30,50]$ to $[-1000,3000]$ changes the hydrodynamic states ($v_+\approx0.40\text{–}0.49$) by $1.3\%\text{–}2.3\%$, whereas at the low-speed left edge ($v=0.10$) the archived $[-30,50]$ curve overestimates the converged value by $15.2\%$ ($1.328\to1.127$).
 
 ![Initial baryon ratio at fixed temperature for the excluded BM-A](fig_yb_vs_vw.png)
 
@@ -320,8 +363,8 @@ The field `YB_ck20_at_vp` in the archive uses $q=10^{-6}$, $g_*=106.75$ before f
 | Test | Outcome |
 |---|---|
 | 1D shooting potential grid 90 to 180, maximum radius $50/T$ to $75/T$, smaller integration step | $S_3/T=123.08389$ to $123.08409$ at $T_p$ |
-| `twz` transport, $[-30,50]$ in $zT_p$ with 320 initial nodes and tolerance $10^{-4}$ to $[-50,80]$ with 640 initial nodes and $10^{-6}$ | 0.6106 to 0.6150 (0.72%) |
-| Same change for `twzphi` | 0.8706 to 0.8735 (0.33%) |
+| `twz` transport, $[-30,50]$ in $zT_p$ with 320 initial nodes and tolerance $10^{-4}$ to $[-50,80]$ with 640 initial nodes and $10^{-6}$ | 0.6106 to 0.6150 (0.72%); extending to $[-1000,3000]$ gives 0.6183 (+1.27%, $\le3.2\times10^{-9}$ vs asymptotic BCs; BM-B: 0.2784 to 0.2822, +1.38%) |
+| Same change for `twzphi` | 0.8706 to 0.8735 (0.33%); extending to $[-1000,3000]$ gives 0.8905 (+2.28%, $\le1.2\times10^{-8}$ vs asymptotic BCs; BM-B: 0.3888 to 0.3969, +2.08%) |
 | Vary $\Gamma_W/T$ from 0.005 to 0.5 at the `twz` state | 0.802 to 0.527 |
 | Vary $D_q T$ from 3 to 12 | 0.377 to 0.782 |
 | Tanh profile with $0.8,1,1.2$ times the bounce width | 0.637, 0.549, 0.484 |

@@ -1,4 +1,4 @@
-# [PC-3396] Partial result on electroweak baryogenesis in conformal two-Higgs-doublet models
+# [PC-3396] Solution: Partial result on electroweak baryogenesis in conformal two-Higgs-doublet models
 
 ### Problem
 
@@ -6,7 +6,7 @@
 
 ### Which open part does this address?
 
-We investigate a CP-violating source and its transport during a conformal electroweak transition. The two singlet-extended examples have thermal histories but fail the cited flavor constraint. The singlet-free calculation samples a discrete grid with imposed velocities. An allowed history yielding the observed asymmetry and a class-wide exclusion both remain open.
+We investigate a CP-violating top-Yukawa source and its transport during a classically conformal electroweak transition. The singlet-free calculation samples a discrete 120-point grid with prescribed wall velocities on a domain-converged transport interval, without percolation, computed wall speeds or post-reheating washout. The two singlet-extended thermal histories include completion, computed wall speeds and washout, but both benchmarks are excluded by the cited $B_s$ mixing constraint. An allowed thermal history yielding the observed baryon asymmetry and a class-wide exclusion both remain open.
 
 ### Earlier submissions this builds on
 
@@ -14,13 +14,13 @@ None.
 
 ### Result
 
-The singlet-free calculation uses a 120-point grid with $\rho_{ee}=0$ and $\lambda_4=\lambda_5\in\{0,-1,-1.5,-2,-2.5\}$. We evaluate transport at each of the 23 points passing the original Higgs-coupling, sampled quartic-positivity and electron-EDM screens. On the original transport interval $-30\le zT_n\le50$, the maxima of $|Y_B|/Y_B^{\rm obs}$ for $v_w=0.10,0.30,0.55$ are **0.256741, 0.166046 and 0.116069**, respectively. All three occur at $\lambda_2=0.5$, $\lambda_4=\lambda_5=-1$, $\lambda_7=0$, $\rho_{tt}=0.5e^{i\pi/4}$ with negative signed $Y_B$.
+The singlet-free calculation uses a 120-point grid with $\rho_{ee}=0$ and $\lambda_4=\lambda_5\in\{0,-1,-1.5,-2,-2.5\}$. We evaluate transport at all 23 points passing the original Higgs-coupling, sampled quartic-positivity and electron-EDM screens on the domain-converged interval $-1000\le zT_n\le3000$ (uniform wall spacing $\Delta(zT_n)=0.125$ across $[-20,30]$ with smoothly stretched geometric tails, tolerance $10^{-6}$). Across all 69 evaluations, the converged maxima of $|Y_B|/Y_B^{\rm obs}$ at $v_w=0.10,0.30,0.55$ are **0.099871** (signed $+0.099871$, grid 37: $\lambda_2=0.5$, $\lambda_4=\lambda_5=-2$, $\lambda_7=0$, $\rho_{tt}=0.2e^{i\pi/4}$), **0.127857** (signed $-0.127857$, grid 14: $\lambda_2=0.5$, $\lambda_4=\lambda_5=-1$, $\lambda_7=0$, $\rho_{tt}=0.5e^{i\pi/4}$) and **0.116618** (signed $-0.116618$, grid 14), with overall maximum **0.127857** at $v_w=0.30$.
 
-At $v_w=0.10$ the sign at this point changes on extending the transport interval (§3.4). We quote these values only for the specified numerical settings. They are production estimates at prescribed speeds, without a percolation, wall-velocity or post-reheating calculation in this sector. The original screens do not include $B_s$ mixing. A fixed field direction missed by the positivity sample gives negative values of the tested quartic. The screen does not establish physical vacuum stability.
+All 69 evaluations agree to $\le2.7\times10^{-8}$ with exact infinite-domain invariant-subspace asymptotic boundary conditions and the analytic symmetric-phase tail integral; extending to $[-1500,4000]$ leaves grids 14 and 37 unchanged to 7 decimal places (§3.4). These are production estimates at prescribed speeds without percolation, computed wall velocities, reheating, dilution or washout. The original screens do not include $B_s$ mixing, and a fixed field direction missed by the 2,000-point positivity sample gives negative values of the tested quartic, so the screen does not establish physical vacuum stability.
 
-In the gauged $U(1)_X$ extension, both **BM-A and BM-B are excluded** under the $B_s$ mixing constraint discussed with [Fig. 5 of arXiv:2509.14708](https://arxiv.org/html/2509.14708v1#S3.F5). With $\rho_{tt}=-0.5i$ and charged-Higgs masses 350 and 360 GeV, the leading-order shifts in $\Delta M_s$ are +8.68% and +8.41% relative to the SM. The same calculation gives +2.75% at the approximate reference boundary of 382 GeV and $|\rho_{tt}|=0.30$.
+In the gauged $U(1)_X$ extension, both **BM-A and BM-B are excluded** under the $B_s$ mixing constraint discussed with [Fig. 5 of arXiv:2509.14708](https://arxiv.org/html/2509.14708v1#S3.F5). With $\rho_{tt}=-0.5i$ and charged-Higgs masses 350 and 360 GeV, the leading-order shifts in $\Delta M_s$ are **+8.68%** and **+8.41%** relative to the SM. The same calculation gives **+2.75%** at the approximate reference boundary of 382 GeV and $|\rho_{tt}|=0.30$.
 
-The two thermal examples are retained for comparison. The two friction models yield $Y_B^{\rm fin}/Y_B^{\rm obs}=0.609,0.868$ for BM-A and $0.277,0.387$ for BM-B. The photon-mediated three-loop self-energy insertion at $p_{\rm sub}^2=0$ alone gives 2.20 and 0.95 times the JILA 2023 electron-EDM limit, respectively. Other three-loop contributions are missing.
+The two thermal examples are retained only as excluded illustrations. The two friction models yield $Y_B^{\rm fin}/Y_B^{\rm obs}=0.609,0.868$ for BM-A and $0.277,0.387$ for BM-B. The photon-mediated three-loop self-energy insertion at $p_{\rm sub}^2=0$ alone gives 2.20 and 0.95 times the JILA 2023 electron-EDM limit, respectively; other three-loop contributions are missing.
 
 ### Claim
 

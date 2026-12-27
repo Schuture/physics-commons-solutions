@@ -1,6 +1,6 @@
 {
   "verdict": "partial result",
-  "claim": "Of 120 singlet-free conformal two-Higgs-doublet inputs, 23 pass the original numerical screens. In 69 fixed-speed transport evaluations on the original interval -30 <= z*Tn <= 50 the maxima of |Y_B|/Y_B^obs are 0.256741, 0.166046 and 0.116069 at v_w = 0.10, 0.30 and 0.55. All three occur at lambda2 = 0.5, lambda4 = lambda5 = -1, lambda7 = 0, rho_tt = 0.5 exp(i pi/4) and have negative signed Y_B. These are production estimates only. Even the sign at v_w = 0.10 is sensitive to the transport interval. The sample of field directions does not establish boundedness. In the gauged U(1)_X singlet extension BM-A and BM-B are excluded under the B_s mixing constraint of arXiv:2509.14708 Fig. 5. Their leading-order shifts to Delta M_s are +8.68% and +8.41%, versus +2.75% at the approximate reference boundary. We retain the thermal histories as excluded illustrations. Neither a viable example nor a class-wide exclusion is established.",
+  "claim": "Of 120 singlet-free conformal two-Higgs-doublet inputs, 23 pass the original numerical screens. In 69 fixed-speed transport evaluations on the domain-converged interval -1000 <= z*Tn <= 3000 (verified to <= 2.7e-8 against exact infinite-domain asymptotic boundary conditions across all 69 solves), the maxima of |Y_B|/Y_B^obs at v_w = 0.10, 0.30 and 0.55 are 0.099871 (signed +0.099871, grid 37: lambda2 = 0.5, lambda4 = lambda5 = -2, lambda7 = 0, rho_tt = 0.2 exp(i pi/4)), 0.127857 (signed -0.127857, grid 14: lambda2 = 0.5, lambda4 = lambda5 = -1, lambda7 = 0, rho_tt = 0.5 exp(i pi/4)), and 0.116618 (signed -0.116618, grid 14), with overall maximum 0.127857 at v_w = 0.30. These are production estimates at prescribed speeds without percolation, computed wall speeds, reheating, dilution or washout; the sampled positivity screen misses a negative quartic direction and does not establish physical vacuum stability. In the gauged U(1)_X singlet extension BM-A and BM-B are excluded under the B_s mixing constraint of arXiv:2509.14708 Fig. 5. Their leading-order shifts to Delta M_s are +8.68% and +8.41%, versus +2.75% at the approximate reference boundary. We retain the thermal histories as excluded illustrations. Neither a viable example nor a class-wide exclusion is established.",
   "still_open": "An allowed classically conformal model producing the observed final asymmetry with a completed transition, computed wall speed, CP-violating transport and post-reheating survival in one history, or an exclusion for a stated class.",
   "YB_obs": 8.7e-11,
   "singlet_free": {
@@ -8,59 +8,93 @@
     "n_pass_higgs_jila_bfb": 23,
     "n_transport_passing": 69,
     "selection": "kappa_V^2 >= 0.90, positive sampled doublet quartic and lambda2 > 0, |de_BZ| < 4.1e-30 e cm. No mixing cut.",
-    "method": "1D S3/T about 140, transverse fields on fixed 1D profile, two-moment WKB at prescribed velocities. No percolation, dynamical velocity, washout or entropy dilution here.",
+    "method": "1D S3/T about 140, transverse fields on fixed 1D profile, two-moment WKB at prescribed velocities on -1000 <= z*Tn <= 3000 (uniform dz*Tn = 0.125 across [-20, 30] with smoothly stretched geometric tails, tol = 1e-6). No percolation, dynamical velocity, washout or entropy dilution here.",
+    "transport_settings": {
+      "zT_interval": [
+        -1000.0,
+        3000.0
+      ],
+      "wall_core_zT": [
+        -20.0,
+        30.0
+      ],
+      "dz_wall_T": 0.125,
+      "n_tail_left": 160,
+      "n_tail_right": 200,
+      "initial_nodes": 761,
+      "tol": 1e-06,
+      "bc": "dirichlet",
+      "max_abs_diff_vs_asymptotic_bc": 2.707359084835881e-08
+    },
     "Lw_Tn_range": [
       1.949662692922471,
       2.031578968417271
     ],
-    "max_abs_YB_ov_obs": 0.2567408743629329,
+    "max_abs_YB_ov_obs": 0.1278565846749013,
     "max_abs_YB_ov_obs_by_speed": {
       "010": {
         "speed": 0.1,
-        "grid_id": 14,
-        "pass_id": 6,
-        "YB": -2.2336456069575163e-11,
-        "ratio": -0.2567408743629329,
-        "abs_ratio": 0.2567408743629329
+        "grid_id": 37,
+        "pass_id": 10,
+        "YB": 8.688790439091689e-12,
+        "ratio": 0.09987115447231827,
+        "abs_ratio": 0.09987115447231827
       },
       "030": {
         "speed": 0.3,
         "grid_id": 14,
         "pass_id": 6,
-        "YB": -1.4445962496773986e-11,
-        "ratio": -0.16604554593993087,
-        "abs_ratio": 0.16604554593993087
+        "YB": -1.1123522866716411e-11,
+        "ratio": -0.1278565846749013,
+        "abs_ratio": 0.1278565846749013
       },
       "055": {
         "speed": 0.55,
         "grid_id": 14,
         "pass_id": 6,
-        "YB": -1.0098024247863377e-11,
-        "ratio": -0.11606924422831469,
-        "abs_ratio": 0.11606924422831469
+        "YB": -1.0145777349310382e-11,
+        "ratio": -0.11661813045184348,
+        "abs_ratio": 0.11661813045184348
       }
     },
     "max_abs_YB_ov_obs_by_lambda4_eq_lambda5": {
-      "0": 0.006098563395567288,
-      "-1": 0.2567408743629329,
-      "-1.5": 0.07767866717025905,
-      "-2": 0.1181608941738257,
-      "-2.5": 0.04286880698418946
+      "0": 0.037103932260739006,
+      "-1": 0.1278565846749013,
+      "-1.5": 0.03778811430766601,
+      "-2": 0.09987115447231827,
+      "-2.5": 0.06874307147103385
     },
-    "maximizer": {
-      "pass_id": 6,
-      "grid_id": 14,
-      "lambda2": 0.5,
-      "lambda4": -1.0,
-      "lambda5": -1.0,
-      "lambda7": 0.0,
-      "rho_tt_re_im": [
-        0.3535533905932738,
-        0.35355339059327373
-      ],
-      "abs_de_BZ_over_JILA": 0.9934985665634187,
-      "mHp_tree_GeV": 398.4220725299975,
-      "LO_DeltaMs_relative_shift_without_filtering": 0.07491030671510807
+    "maximizers": {
+      "overall_and_vw030_vw055": {
+        "pass_id": 6,
+        "grid_id": 14,
+        "lambda2": 0.5,
+        "lambda4": -1.0,
+        "lambda5": -1.0,
+        "lambda7": 0.0,
+        "rho_tt_re_im": [
+          0.3535533905932738,
+          0.35355339059327373
+        ],
+        "abs_de_BZ_over_JILA": 0.9934985665634187,
+        "mHp_tree_GeV": 398.4220725299975,
+        "LO_DeltaMs_relative_shift_without_filtering": 0.07491030671510807
+      },
+      "vw010": {
+        "pass_id": 10,
+        "grid_id": 37,
+        "lambda2": 0.5,
+        "lambda4": -2.0,
+        "lambda5": -2.0,
+        "lambda7": 0.0,
+        "rho_tt_re_im": [
+          0.14142135623730953,
+          0.1414213562373095
+        ],
+        "abs_de_BZ_over_JILA": 0.5480951566114056,
+        "mHp_tree_GeV": 408.05264489079354,
+        "LO_DeltaMs_relative_shift_without_filtering": 0.01120509637066143
+      }
     },
     "stability_caveat": {
       "test": "Phi2 = i Phi1/500, X1 = 1, same tadpole-adjusted polynomial used in sampled screen",
@@ -68,20 +102,145 @@
       "V4_max_among_survivors_on_direction": -1.7868617682516808e-05,
       "interpretation": "Sample misses a negative direction. No conclusion on stability of the full loop-corrected potential."
     },
-    "transport_interval_check": {
-      "grid_id": 14,
-      "Tn_GeV": 76.73407848358154,
-      "ratio_at_010_by_case": {
-        "original": -0.2567408743629329,
-        "tolerance": -0.2567408743629329,
-        "mesh": -0.2552251861544839,
-        "ahead": -0.14287510178678076,
-        "domain": -0.0983131713374509,
-        "long": 0.0005245352546933607,
-        "longer": 0.018326126882164746,
-        "radial": -0.09808334609076372
+    "transport_convergence_check": {
+      "grid_14": {
+        "pass_id": 6,
+        "grid_id": 14,
+        "Tn_GeV": 76.73407848358154,
+        "asymptotic_decay_lengths_zT": {
+          "010": {
+            "L_sym_max": 157.28619034796122,
+            "L_brk_max": 60.0097762896187,
+            "L_brk_roundtrip_max": 20.53427343442406
+          },
+          "030": {
+            "L_sym_max": 49.18505213160774,
+            "L_brk_max": 105.53296893713052,
+            "L_brk_roundtrip_max": 19.76535691387923
+          },
+          "055": {
+            "L_sym_max": 19.870950108223067,
+            "L_brk_max": 172.21521257680408,
+            "L_brk_roundtrip_max": 13.666639968054776
+          }
+        },
+        "ratio_by_case": {
+          "original_short": {
+            "010": -0.25674087436366066,
+            "030": -0.16604554593975254,
+            "055": -0.11606924422878057
+          },
+          "review_50_500": {
+            "010": 0.02133240604446102,
+            "030": -0.13028733299485906,
+            "055": -0.11667118686454059
+          },
+          "review_80_500": {
+            "010": 0.050999330922559906,
+            "030": -0.12807951046843646,
+            "055": -0.11662172020064394
+          },
+          "ext_500_1500": {
+            "010": 0.060543585163913116,
+            "030": -0.1278565848494965,
+            "055": -0.11661813061262118
+          },
+          "uniform_500_1500": {
+            "010": 0.06054361327018568,
+            "030": -0.12785658513473402,
+            "055": -0.11661813087748706
+          },
+          "production": {
+            "010": 0.060545644358997217,
+            "030": -0.1278565846749013,
+            "055": -0.11661813045184348
+          },
+          "ext_1500_4000": {
+            "010": 0.06054563875918576,
+            "030": -0.12785658458330035,
+            "055": -0.11661813036876824
+          },
+          "asymptotic_bc": {
+            "010": 0.060545671432588065,
+            "030": -0.1278565851317856,
+            "055": -0.11661813087596164
+          },
+          "radial_129_fine": {
+            "010": 0.062407589060887364,
+            "030": -0.1270190589360615,
+            "055": -0.11657156919692757
+          }
+        }
       },
-      "interpretation": "One-point sensitivity tests only. The extrema are for the original numerical settings. No interval-independent bound."
+      "grid_37": {
+        "pass_id": 10,
+        "grid_id": 37,
+        "Tn_GeV": 76.7689099983016,
+        "asymptotic_decay_lengths_zT": {
+          "010": {
+            "L_sym_max": 157.28619034796122,
+            "L_brk_max": 60.10601639829435,
+            "L_brk_roundtrip_max": 20.51697846713651
+          },
+          "030": {
+            "L_sym_max": 49.18505213160774,
+            "L_brk_max": 105.75621159642054,
+            "L_brk_roundtrip_max": 19.74240138977091
+          },
+          "055": {
+            "L_sym_max": 19.870950108223067,
+            "L_brk_max": 172.61744538530203,
+            "L_brk_roundtrip_max": 13.653571852247666
+          }
+        },
+        "ratio_by_case": {
+          "original_short": {
+            "010": -0.11816089417365154,
+            "030": -0.07258356945674611,
+            "055": -0.05629887791722717
+          },
+          "review_50_500": {
+            "010": 0.07250648316713047,
+            "030": -0.046553126986883915,
+            "055": -0.0562712163796302
+          },
+          "review_80_500": {
+            "010": 0.09327627425009573,
+            "030": -0.04495766977259915,
+            "055": -0.05623825554731059
+          },
+          "ext_500_1500": {
+            "010": 0.09986988923448163,
+            "030": -0.044793702879800855,
+            "055": -0.05623585539644235
+          },
+          "uniform_500_1500": {
+            "010": 0.09986990908998407,
+            "030": -0.04479370233574087,
+            "055": -0.05623585550726334
+          },
+          "production": {
+            "010": 0.09987115447231827,
+            "030": -0.04479370323524172,
+            "055": -0.056235855328952686
+          },
+          "ext_1500_4000": {
+            "010": 0.09987115007196441,
+            "030": -0.044793703419960175,
+            "055": -0.05623585529404557
+          },
+          "asymptotic_bc": {
+            "010": 0.09987117567356375,
+            "030": -0.04479370233421768,
+            "055": -0.05623585550653387
+          },
+          "radial_129_fine": {
+            "010": 0.10122962715840032,
+            "030": -0.0441172574723376,
+            "055": -0.056138617480400645
+          }
+        }
+      }
     },
     "data": [
       "nogo_cc_g2hdm.json",
@@ -148,6 +307,6 @@
     "https://arxiv.org/abs/2411.18639",
     "https://arxiv.org/abs/2212.11841"
   ],
-  "verification": "verify.py reconstructs selection and extrema from saved data. The --recompute-cuts option recalculates the zero-temperature screen. run_nogo_cc_g2hdm.py reruns the 23 survivors at three speeds. bs_mixing.py evaluates both box contributions and checks the loop functions by quadrature. run_all.py reproduces the two thermal illustrations. scan_sensitivity.py varies the numerical settings at the maximizing input. washout_check.py checks the direct thermal integrals during cooling.",
+  "verification": "verify.py reconstructs selection, converged extrema, asymptotic-BC agreement and sensitivity checks from saved data. The --recompute-cuts option recalculates the zero-temperature screen. run_nogo_cc_g2hdm.py reruns all 23 survivors on [-1000, 3000] and checks every solve against exact asymptotic BCs. scan_sensitivity.py checks domain, uniform-grid, tolerance, wall-mesh and radial convergence at grids 14 and 37. bs_mixing.py evaluates both box contributions and checks the loop functions by quadrature. run_all.py reproduces the two thermal illustrations. washout_check.py checks the direct thermal integrals during cooling.",
   "weakest_step": "The scan uses approximate profiles and imposed velocities. The widths Lw*T are near two, so the WKB gradient expansion may be unreliable. The extended examples use a 1D action table and a coupled profile at percolation, with approximate friction and two-moment transport. The three-loop electron EDM is incomplete. A full fit would require controlled flavor inputs and matching corrections beyond the LO comparison."
 }

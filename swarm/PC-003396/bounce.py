@@ -249,10 +249,56 @@ def solve_bounce_3d(m, T, p1_true, nr=80, rmax_fac=45.0, tol=1e-3, max_nodes=800
     }
 
 
-def extract_wall_profile_for_transport(m, b3, T, z_min_T=-30.0, z_max_T=50.0, n_z=320):
-    """Map radial 3-field bounce profile onto wall-frame coordinate z (broken z<0, sym z>0)."""
+def make_transport_zeta_grid(
+    z_min_T=-1000.0,
+    z_max_T=3000.0,
+    wall_lo_T=-20.0,
+    wall_hi_T=30.0,
+    dz_wall_T=0.125,
+    n_tail_left=160,
+    n_tail_right=200,
+):
+    """Build a dimensionless zeta = z * T mesh that is uniform across the wall
+    [wall_lo_T, wall_hi_T] with spacing dz_wall_T and smoothly stretched
+    geometrically in the constant-field asymptotic tails.
+    """
+    n_core = int(round((wall_hi_T - wall_lo_T) / dz_wall_T))
+    core = np.linspace(wall_lo_T, wall_hi_T, n_core + 1)
+
+    def _geom_tail(dist, n):
+        if dist <= 0.0:
+            return np.array([])
+        if dist <= n * dz_wall_T:
+            n_u = max(1, int(round(dist / dz_wall_T)))
+            return np.linspace(0.0, dist, n_u + 1)[1:]
+        q = root_scalar(
+            lambda r: dz_wall_T * r * (r ** n - 1.0) / (r - 1.0) - dist,
+            bracket=(1.0 + 1e-12, 2.0),
+            method="brentq",
+            xtol=1e-14,
+            rtol=1e-14,
+        ).root
+        pts = np.cumsum(dz_wall_T * (q ** np.arange(1, n + 1)))
+        pts[-1] = dist
+        return pts
+
+    if z_min_T < wall_lo_T:
+        left = wall_lo_T - _geom_tail(wall_lo_T - z_min_T, n_tail_left)[::-1]
+    else:
+        left = np.array([])
+        core = core[core >= z_min_T - 1e-12]
+    if z_max_T > wall_hi_T:
+        right = wall_hi_T + _geom_tail(z_max_T - wall_hi_T, n_tail_right)
+    else:
+        right = np.array([])
+        core = core[core <= z_max_T + 1e-12]
+    return np.concatenate([left, core, right])
+
+
+def extract_wall_profile_on_grid(m, b3, T, zeta_grid):
+    """Map radial 3-field bounce profile onto a supplied dimensionless zeta = z*T grid."""
     zr = b3["r"] - b3["R_mid"]
-    ze = np.linspace(z_min_T / T, z_max_T / T, n_z)
+    ze = np.asarray(zeta_grid, dtype=float) / T
     p1e = np.interp(ze, zr, b3["p1"], left=b3["p1"][0], right=0.0)
     p2e = np.interp(ze, zr, b3["p2"], left=b3["p2"][0], right=0.0)
     p3e = np.interp(ze, zr, b3["p3"], left=b3["p3"][0], right=0.0)
@@ -265,6 +311,11 @@ def extract_wall_profile_for_transport(m, b3, T, z_min_T=-30.0, z_max_T=50.0, n_
         the[idx_sym[0]:] = the[idx_sym[0]]
     mwe = 0.5 * m.g * h_e
     return ze, mte, the, mwe, h_e
+
+
+def extract_wall_profile_for_transport(m, b3, T, z_min_T=-30.0, z_max_T=50.0, n_z=320):
+    """Map radial 3-field bounce profile onto wall-frame coordinate z (broken z<0, sym z>0)."""
+    return extract_wall_profile_on_grid(m, b3, T, np.linspace(z_min_T, z_max_T, n_z))
 
 
 def compute_step_history(
