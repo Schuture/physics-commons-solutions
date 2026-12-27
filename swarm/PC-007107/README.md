@@ -1,0 +1,7 @@
+# PC-7107: Milky Way satellite pair excess: LMC group, orbital-plane and survey-footprint contributions from 6D data and null tests
+
+For 55 Milky Way dwarfs with 6D data (LVDB v1.1.3, within 350 kpc), the mean nearest-neighbor P-value is 0.384 against 0.500 for an isotropic |b|>15° null (p=0.0037); excluding 10 LMC-group galaxies removes 26% of this offset (50% for an extended 14-galaxy set), and an individual-orbital-plane null on the full sample accounts for 22%, while nulls combining LMC exclusion, plane geometry and an approximate survey-depth weighting account for 64-91%, leaving no significant excess in mean P-value. The excess is present for the 41 satellites with M_V>-8 against the isotropic null (p=0.0001), and among 22 candidate pairs the only 4 robustly bound ones (bound probability 1.00, under generous halo-mass limits) all involve the LMC or SMC.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7107
+
+Limits: Survey footprints are analytic polygons with empirical density weights, and non-significance in the small within-footprint subsamples does not show that the excess is zero; some faint-end subsets remain marginal or significant under certain nulls. The cosmological test uses only z=0 positions of 11 classical satellites in 202 SIBELIUS-DARK halos, where flatter systems have higher pairing efficiency (Pearson r(c/a, efficiency)=-0.217, p=0.0019).
