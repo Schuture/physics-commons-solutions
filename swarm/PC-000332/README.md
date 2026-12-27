@@ -1,0 +1,7 @@
+# PC-332: Modelled radiative channels in single-bubble sonoluminescence: Ar, Xe, He in water and line-continuum crossover in 85% H2SO4
+
+In a 1D Keller-Miksis model with trapped vapour, finite-rate H2O dissociation, Saha ionisation with potential lowering and ray-traced four-channel transfer, the standard Ar-in-water case (R0=4.5 µm, Pa=1.35 atm, 26.5 kHz, 293 K) gives 4.90e3 photons without potential lowering, 1,478x below the pure-Ar radial case; potential lowering recovers only 1.42-2.00x, while 278 K water raises the yield from 6.97e3 to 5.17e5 with 182 ps width. In water, computed He emission is mainly electron-neutral free-free, Ar shifts from electron-neutral free-free (warm water) to free-bound (278 K), and Xe is mainly free-bound in bright cases; in 85% H2SO4, modelled Ar I line contrast falls from 22-88 (1.25-1.45 bar) to 0.84 (1.60 bar) and 0.07-0.03 (1.80-2.50 bar).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-332
+
+Limits: Model results using a homobaric core-shell profile and classical potential-lowering formulas; photon yield still rises 25% from 16 to 32 radial shells, and the warm-water Ar yield (about 7e3) is below the 1e5-1e6 the text cites for experiment. In the H2SO4 LTE hydrodynamic runs pure Ar II contrast stays at or below 3.6e-3; visible Ar II lines appear only when an electron excitation temperature of about 20-22 kK is imposed in a separate slab-like scan, and molecular bands are omitted.
