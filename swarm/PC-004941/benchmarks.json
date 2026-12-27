@@ -90,20 +90,20 @@
     }
   },
   "benchmark_3_morales2026": {
-    "bench_fcl_over_fsm_30pc": 3.2100574944243787,
+    "bench_fcl_over_fsm_30pc": 3.2098977165327045,
     "paper_bench_fcl_over_fsm": 2.89,
-    "bench_W_vs_published": 3.8106653854990036,
+    "bench_W_vs_published": 3.810475712858489,
     "paper_bench_W_pub": 3.44,
-    "stress_fcl_over_fsm_30pc": 2.741291947342496,
+    "stress_fcl_over_fsm_30pc": 2.741214091538069,
     "paper_stress_fcl_over_fsm": 2.52,
-    "stress_W_vs_published": 6.556402077879665,
+    "stress_W_vs_published": 6.556215868614936,
     "paper_stress_W_pub": 6.03,
-    "bench_0p2pc_rel_pct": 3.2942750746740135,
+    "bench_0p2pc_rel_pct": 3.293387724866892,
     "paper_0p2pc_rel_pct": 3.4,
-    "bench_200pc_rel_pct": -19.59496318784899,
+    "bench_200pc_rel_pct": -19.59084739129484,
     "paper_200pc_rel_pct": -12.5,
-    "bench_isolated_fields_fcl_over_fsm": 3.0792613170514005,
-    "ogle20_5e3_weakening_pct": 16.714342248665304,
+    "bench_isolated_fields_fcl_over_fsm": 3.0791416606937214,
+    "ogle20_5e3_weakening_pct": 16.715783594465904,
     "paper_ogle20_max_pct": 16.4
   },
   "benchmark_4_smooth_limit": {

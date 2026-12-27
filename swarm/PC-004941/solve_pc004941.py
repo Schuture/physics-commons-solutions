@@ -122,6 +122,10 @@ class ConstraintCurves:
         self.ufd_m, self.ufd_f = load_two_col(data_dir / "UFdwarfs.txt", 1)
         self.wb_m, self.wb_f = load_two_col(data_dir / "WideBinaries.txt", 1)
         self.frb_m, self.frb_f = load_two_col(data_dir / "FRB-Leung2022.txt", 1)
+        # Published Planck CMB accretion limits on massive compact objects (from bradkav/PBHbounds)
+        self.cmb_agius_m, self.cmb_agius_f = load_two_col(data_dir / "CMB-Agius2024.txt", 1)
+        self.cmb_serp_m, self.cmb_serp_f = load_two_col(data_dir / "CMB.txt", 1)
+        self.cmb_ahk_m, self.cmb_ahk_f = load_two_col(data_dir / "CMB_withoutDM.txt", 1)
 
         # Load Tkachev & Pilipenko (2026) universal disruption calibration
         tk = json.loads((data_dir / "tkachev2026_data.json").read_text())
@@ -174,16 +178,44 @@ class ConstraintCurves:
         f_lim = 0.01 / OMEGA_DM  # 0.03788
         return np.where((m >= 1e6) & (m <= 1e8), f_lim, np.inf)
 
-    def f_ufd(self, m, extend_high: bool = True):
+    def f_ufd(self, m, extend_high: bool = True, poisson_turn: bool = False):
         m = np.asarray(m, dtype=float)
         val = self._log_interp(m, self.ufd_m, self.ufd_f)
-        if extend_high:
-            # Brandt (2016): bound continues flat/stronger above 1e4 M_sun (up to ~1e8 M_sun)
+        if poisson_turn:
+            # Single-galaxy Eridanus II incredulity turnover above ~1e4 M_sun (Carr+21 Eq. 31, M_EriII ~ 1.2e7 M_sun)
+            f_hi = np.minimum(1.0, np.maximum(self.ufd_f[-1] * (self.ufd_m[-1] / np.maximum(m, 1.0)), 3.0 * m / 1.2e7))
+            val = np.where((m > self.ufd_m[-1]) & (m <= 1e8), f_hi, val)
+        elif extend_high:
+            # Brandt (2016) Eri II + 10 compact UFDs / Segue 1 ensemble: flat conservative floor above 1.16e4 M_sun
             val = np.where((m > self.ufd_m[-1]) & (m <= 1e8), self.ufd_f[-1], val)
         return val
 
     def f_wb(self, m):
         return self._log_interp(np.asarray(m, dtype=float), self.wb_m, self.wb_f)
+
+    def f_cmb_agius(self, m, extend_high: bool = True):
+        # Agius et al. (2024, arXiv:2403.18895): Park-Ricotti accretion + DM mini-halo
+        m = np.asarray(m, dtype=float)
+        val = self._log_interp(m, self.cmb_agius_m, self.cmb_agius_f)
+        if extend_high:
+            val = np.where((m > self.cmb_agius_m[-1]) & (m <= 1e8), self.cmb_agius_f[-1], val)
+        return val
+
+    def f_cmb_serpico(self, m, extend_high: bool = True):
+        # Serpico et al. (2020, arXiv:2002.10771): spherical Bondi accretion + DM halo
+        m = np.asarray(m, dtype=float)
+        val = self._log_interp(m, self.cmb_serp_m, self.cmb_serp_f)
+        if extend_high:
+            val = np.where((m > self.cmb_serp_m[-1]) & (m <= 1e8), self.cmb_serp_f[-1], val)
+        return val
+
+    def f_cmb_ahk(self, m, extend_high: bool = True):
+        # Ali-Haimoud & Kamionkowski (2017, arXiv:1612.05644): bare collisional ionization (no DM halo)
+        m = np.asarray(m, dtype=float)
+        val = self._log_interp(m, self.cmb_ahk_m, self.cmb_ahk_f)
+        if extend_high:
+            val = np.where((m > self.cmb_ahk_m[-1]) & (m <= 1e8), self.cmb_ahk_f[-1], val)
+        return val
 
     def f_frb(self, m):
         return self._log_interp(np.asarray(m, dtype=float), self.frb_m, self.frb_f)
@@ -300,7 +332,12 @@ class ModelConfig:
     non_plps_g: float = 0.0            # 2603.23412 sensitivity ONLY: 0.0 (clean), 0.60 (M1), 0.93 (M5)
     include_sne: bool = True
     include_vlbi: bool = True
-    include_external_astro: bool = False  # UFD + Wide Binaries (reported separately!)
+    include_external_astro: bool = False  # UFD + Wide Binaries (True in sightline-resolved headline)
+    ufd_rcut_pc: float = 13.0             # Eridanus II star cluster half-light radius (Brandt 2016)
+    wb_rcut_pc: float = 0.3               # Halo wide-binary max separation ~63,000 AU (1406.5169)
+    ufd_poisson_turn: bool = False        # Sensitivity: single-galaxy Eri II incredulity turnover >1.16e4 M_sun
+    cmb_accretion_mode: str = "none"      # "none", "agius24", "serpico20", "ahk17"
+    cmb_bondi_veff_kms: float = 4.4       # Effective gas speed at z~600 for R_Bondi = G M_cl / v_eff^2
     allow_partial_fcl: bool = True     # Optimize f_cl in [0, 1] vs fix f_cl=1
     mu_max: float = 4.7e-5             # COBE/FIRAS 95% CL (Bianchini & Fabbian 2022 / 2502.01617)
     y_max: float = 1.5e-5              # COBE/FIRAS 95% CL (Fixsen et al. 1996)
@@ -481,6 +518,10 @@ class DisruptionEngine:
             return (0.11 * t_ev >= T0_YR).astype(float)
         elif self.cfg.evap_mode == "spitzer_linear":
             return np.clip(1.0 - ratio, 0.0, 1.0)
+        elif self.cfg.evap_mode == "spitzer_constE":
+            # Isolated constant-energy Spitzer evaporation: M(t)/M0 = (1 - 7/2 * t/t_ev)^(2/7)
+            arg = np.maximum(1.0 - 3.5 * ratio, 0.0)
+            return np.where(3.5 * ratio < 1.0, arg**(2.0 / 7.0), 0.0)
         elif self.cfg.evap_mode == "exp":
             return np.exp(-ratio)
         else:
@@ -1653,6 +1694,9 @@ def main():
           f"OGLE20(5e-3)={b3['ogle20_5e3_weakening_pct']:+.1f}% (<=16.4%)")
     print("  B4 smooth limit:", benchmarks["benchmark_4_smooth_limit"])
     print("  B5 (2502.01617) b1:", {k: round(v["b1_calc"], 1) for k, v in benchmarks["benchmark_5_crescimbeni2025"].items()})
+    if "--benchmarks-only" in sys.argv:
+        print(f"\nBenchmarks done in {time.time() - t_start:.1f}s -> benchmarks.json")
+        return
 
     # Primary PBH mass grid: 4 points per decade across [1e-10, 1e2] + key benchmark masses
     mass_grid = np.unique(np.concatenate([
@@ -1814,10 +1858,6 @@ def main():
         "combine_per_channel": ModelConfig(combine_mode="per_channel"),
         "no_sne_no_vlbi": ModelConfig(include_sne=False, include_vlbi=False),
         "ext_astro_on": ModelConfig(include_external_astro=True),
-        "B_np_firas_9e5": ModelConfig(mu_max=9.0e-5, ng_pert_limit=1.0),
-        "B_np_pixie_3e8": ModelConfig(mu_max=3.0e-8, ng_pert_limit=1.0),
-        "B_np_pert_0p3": ModelConfig(mu_max=4.7e-5, ng_pert_limit=0.3),
-        "B_np_pert_3p0": ModelConfig(mu_max=4.7e-5, ng_pert_limit=3.0),
         "B_broad_firas_9e5": ModelConfig(mu_max=9.0e-5, ng_pert_limit=1.0),
         "B_broad_pixie_3e8": ModelConfig(mu_max=3.0e-8, ng_pert_limit=1.0),
         "wide_only_lya60": ModelConfig(wide_only=True, lya_fM_max=60.0),

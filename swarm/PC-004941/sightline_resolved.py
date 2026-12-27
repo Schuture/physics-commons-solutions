@@ -1,21 +1,36 @@
 #!/usr/bin/env python3
 """
-Sightline-resolved Einstein-radius addendum for PC-004941.
+Authoritative sightline-resolved solver for PC-004941 (revised after peer review).
 
-Replaces the binary midpoint x=0.5 compact-vs-wide switch in solve_pc004941.py and
-branch_b_and_checks.py with the exact sightline-integrated compact fraction f_comp(x)
-and masked wide-cluster N_eff_W along the MW+LMC, MW+SMC, MW+M31, and cosmological
-(D_S = 2 Gpc) sightlines:
+Computes the sightline-integrated extremal microlensing weakening factor
+    W_max(M_PBH) = f_PBH^{max, clustered}(M_PBH) / f_PBH^{max, smooth}(M_PBH)
+for monochromatic PBHs across M_PBH in [1e-10, 100] M_sun, with:
+  - Exact sightline-integrated compact fraction f_comp(x) and masked wide-cluster
+    N_eff_W along MW+LMC, MW+SMC, MW+M31, and cosmological (D_S = 2 Gpc) sightlines;
+  - Exact analytical continuous optimization over f_cl in [0, 1] (plus f_cl = 1 check);
+  - Continuous two-body evaporation headline (spitzer_linear: S_ev = max(0, 1 - t0/t_ev),
+    cross-checked against exponential exp(-t0/t_ev) and isolated constant-energy
+    (1 - 3.5 t0/t_ev)^(2/7), with unphysical step evaporation retained only for comparison);
+  - Existing dynamical bounds on massive compact objects applied in the headline:
+    Eridanus II UFD star-cluster heating (Brandt 2016, arXiv:1605.03665, R_cl < 13 pc)
+    and Galactic halo wide binaries (Monroy-Rodriguez & Allen 2014, arXiv:1406.5169,
+    R_cl < 0.3 pc), plus sensitivities to 30 pc UFD cutoff and single-galaxy incredulity
+    turnover above 1.16e4 M_sun;
+  - Explicit CMB accretion comparison columns applying published Planck CMB accretion
+    bounds (Agius et al. 2024 arXiv:2403.18895 Park-Ricotti+DM halo; Serpico et al. 2020
+    arXiv:2002.10771 spherical+DM halo; Ali-Haimoud & Kamionkowski 2017 arXiv:1612.05644
+    bare collisional ionization) to clusters satisfying R_cl < R_Bondi(M_cl, z=600),
+    using formation mass M_cl and z~600 clustered fraction f_PBH * f_cl;
+  - Branch B (single-field local non-Gaussian inflation) enforcing BOTH COBE/FIRAS
+    mu/y-distortions AND the exact Planck 2018 dark-matter isocurvature bound
+    (-0.0327 < b(f_NL, M_PBH, f_PBH) * f_PBH < 0.0308; Bartolo et al. 2020
+    arXiv:1909.12619; De Luca et al. 2021 arXiv:2103.16369) for scale-independent f_NL,
+    plus explicitly separated scale-dependent f_NL(k_CMB) = 0 sub-cases (FIRAS, PIXIE,
+    Voyage2050, and with Agius+24 CMB accretion);
+  - Rate-weighted vs tau-weighted cross-checks, 3-level grid convergence on the revised
+    headline, exact Peters (1964) GW-capture diagnostics, and z=600 Bondi radii.
 
-    f_PBH * [ f_sm / f_sm_surv + f_cl * S_tot * ( f_comp / f_C(M_lens)
-              + N_eff_W(M_lens, R_cl) / (N_exp_tot * f_sm_surv) ) ] <= 1
-
-Also checks optical-depth weighting vs event-rate weighting, grid convergence,
-paired Branch B under sightline resolution (including continuous evaporation),
-exact GW-capture timescale (Peters 1964 / Mouri & Taniguchi 2002 Eq. 5), and
-collective CMB Bondi radius R_Bondi / R_cl at z=600.
-
-Runs on 1 CPU core (<500 MB RAM).
+Single-core execution (OMP_NUM_THREADS=1, <500 MB RAM).
 """
 import csv
 import json
@@ -24,7 +39,7 @@ import os
 import sys
 import time
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
@@ -47,7 +62,6 @@ from solve_pc004941 import (
     OMEGA_OGLE_20YR_DEG2,
     OMEGA_OGLE_HC_LMC_DEG2,
     OMEGA_OGLE_HC_SMC_DEG2,
-    RHO_C0_PC3,
     R_S_PER_MSUN_PC,
     T0_YR,
     YR_PER_PC_KMS,
@@ -66,6 +80,100 @@ from solve_pc004941 import (
     einstein_radius_pc,
     k_from_m_pbh_mpc,
 )
+
+
+# -----------------------------------------------------------------------------
+# Exact Planck 2018 Isocurvature Bias & f_NL Bound (Bartolo+20 / De Luca+21)
+# -----------------------------------------------------------------------------
+def bartolo20_isocurv_bias(fNL: float, nu_g: float, zeta_c: float = 0.59) -> float:
+    """
+    Exact nonlinear local-NG PBH bias b = d ln(beta) / d zeta_L on CMB scales
+    from Bartolo et al. (2020, arXiv:1909.12619, Eq. 569) / Young & Byrnes (2015,
+    arXiv:1503.01505) in the small-variance (sigma_s << zeta_c) limit for
+    zeta = zeta_g + (3/5) f_NL zeta_g^2. Reduces to b = (6/5) f_NL nu_g^2 for
+    small |f_NL| and grows monotonically as sqrt(f_NL) nu_g^2 for large f_NL > 0.
+    """
+    if abs(fNL) < 1e-12:
+        return 0.0
+    disc = 25.0 + 60.0 * zeta_c * fNL
+    if disc <= 0.0:
+        return float("inf")
+    sq = math.sqrt(disc)
+    zplus = (-5.0 + sq) / (6.0 * fNL)
+    sig_s = zplus / max(nu_g, 1e-12)
+    return (25.0 + 30.0 * zeta_c * fNL - 5.0 * sq) / (3.0 * fNL * sig_s**2 * sq)
+
+
+def fNL_max_from_planck_isocurv(f_pbh: float, nu_g: float,
+                                bf_lim: float = 0.0327, zeta_c: float = 0.59) -> float:
+    """
+    Maximum |f_NL| allowed by Planck 2018 95% CL dark-matter isocurvature bounds
+    (100 beta_iso < 0.095 correlated -> b*f_PBH < 0.0308; < 0.107 anti-correlated
+    -> |b*f_PBH| < 0.0327; Akrami et al. 2018 / Bartolo et al. 2020 / De Luca et al.
+    2021 arXiv:2103.16369). Uses 0.0327 conservatively to bound both signs.
+    """
+    if f_pbh <= 0.0:
+        return float("inf")
+    lo, hi = 0.0, 200.0
+    for _ in range(48):
+        mid = 0.5 * (lo + hi)
+        if bartolo20_isocurv_bias(mid, nu_g, zeta_c) * f_pbh <= bf_lim:
+            lo = mid
+        else:
+            hi = mid
+    return lo
+
+
+# -----------------------------------------------------------------------------
+# Exact Continuous f_cl Optimization (Piecewise-Linear Convex Minimization)
+# -----------------------------------------------------------------------------
+def opt_fcl_exact(a_list: List[float], b_list: List[float]) -> Tuple[float, float]:
+    """
+    Exact global maximum of f_PBH over f_cl in [0, 1] subject to linear constraints
+        f_PBH * (a_k + b_k * f_cl) <= 1   for all k.
+    Equivalent to minimizing the convex piecewise-linear function max_k (a_k + b_k * x)
+    over x in [0, 1], whose minimum must lie at 0, 1, or a pairwise intersection.
+    Returns (f_cl_opt, f_PBH_max).
+    """
+    cands = [0.0, 1.0]
+    K = len(a_list)
+    for j in range(K):
+        aj, bj = a_list[j], b_list[j]
+        for k in range(j + 1, K):
+            db = bj - b_list[k]
+            if abs(db) > 1e-30:
+                x = (a_list[k] - aj) / db
+                if 0.0 < x < 1.0:
+                    cands.append(x)
+    best_x = 0.0
+    best_v = float("inf")
+    for x in cands:
+        v = 0.0
+        for k in range(K):
+            vk = a_list[k] + b_list[k] * x
+            if vk > v:
+                v = vk
+        if v < best_v:
+            best_v = v
+            best_x = x
+    return best_x, (1.0 / best_v if best_v > 0.0 else 1.0)
+
+
+# -----------------------------------------------------------------------------
+# Helper for CMB Accretion Curves
+# -----------------------------------------------------------------------------
+def get_cmb_accretion_limit(curves: ConstraintCurves, M_cl: np.ndarray,
+                            mode: str) -> np.ndarray:
+    if mode == "none":
+        return np.full(len(M_cl), np.inf, dtype=float)
+    elif mode == "agius24":
+        return curves.f_cmb_agius(M_cl, extend_high=True)
+    elif mode == "serpico20":
+        return curves.f_cmb_serpico(M_cl, extend_high=True)
+    elif mode == "ahk17":
+        return curves.f_cmb_ahk(M_cl, extend_high=True)
+    else:
+        raise ValueError(f"Unknown cmb_accretion_mode: {mode}")
 
 
 # -----------------------------------------------------------------------------
@@ -105,7 +213,6 @@ class SightlineLensing:
                 (wide.DL_m31, wide.r_m31_h,  M31_D_KPC, OMEGA_HSC_DEG2, 1.0, 180.0 / math.sqrt(2)),
             ],
         }
-        # Precompute node weights, normalized rate/tau weights, unit R_E(x) [pc at 1 M_sun], and apertures
         self.meta = {}
         for name, comps in self.surveys.items():
             items = []
@@ -129,13 +236,14 @@ class SightlineLensing:
                     "rate_w": rate_w, "tau_w": tau_w, "Rf_pc": Rf_pc, "dDL_pc": dDL_pc,
                     "pos": np.where(rho > 0)[0],
                 })
+            sum_rate = float(sum(np.sum(z["rate_w"]) for z in items))
+            sum_tau = float(sum(np.sum(z["tau_w"]) for z in items))
             for it in items:
                 it["w_norm"] = (it["rate_w"] if weight_mode == "rate" else it["tau_w"]) / tot_w
-                it["rate_w_norm"] = it["rate_w"] / float(sum(np.sum(z["rate_w"]) for z in items))
-                it["tau_w_norm"] = it["tau_w"] / float(sum(np.sum(z["tau_w"]) for z in items))
+                it["rate_w_norm"] = it["rate_w"] / sum_rate
+                it["tau_w_norm"] = it["tau_w"] / sum_tau
             self.meta[name] = (items, tot_rate_norm)
 
-        # Cosmological sightline (D_S = 2 Gpc, uniform comoving x in (0,1), tau weight x(1-x))
         x_cos = np.linspace(0.0025, 0.9975, 200)
         w_cos = x_cos * (1.0 - x_cos)
         self.cos_w = w_cos / np.sum(w_cos)
@@ -150,7 +258,7 @@ class SightlineLensing:
         fc_tau = np.zeros(len(M_eff), dtype=float)
         for it in items:
             pos = it["pos"]
-            re1 = it["RE_1msun_pc"][pos]  # (P,)
+            re1 = it["RE_1msun_pc"][pos]
             comp = ratio_thr[:, None] < re1[None, :]
             fc_rate += comp @ it["rate_w_norm"][pos]
             fc_tau += comp @ it["tau_w_norm"][pos]
@@ -169,8 +277,8 @@ class SightlineLensing:
         """
         Exact N_eff_W / N_exp_tot evaluated ONLY over sightline nodes k where
         R_cl >= R_E(M_eff_re, x_k) * re_factor.
-        Alpha normalization stays over ALL sightline nodes so N_eff_W/N_exp_tot -> 1 - f_comp_rate
-        in the small-M_cl wide limit!
+        Includes exact per-node linear-regime fast path (lambda < 2e-3 -> exact rate weight
+        to O(1e-6)) for 10-30x speedup on small-M_cl wide nodes.
         """
         n_pts = len(M_lens)
         out = np.zeros(n_pts, dtype=float)
@@ -183,7 +291,6 @@ class SightlineLensing:
         items, tot_rate_norm = self.meta[name]
         min_re1 = it_min_re1(items)
 
-        # Precompute exact discrete mask keys and filter candidates BEFORE wide N_eff!
         todo = []
         mask_map = {}
         for i in range(n_pts):
@@ -192,7 +299,6 @@ class SightlineLensing:
                 wide_w_sum = 1.0
             else:
                 thr = float(ratio_thr[i])
-                # Skip completely compact points immediately (zero wide nodes!)
                 if thr < min_re1:
                     out[i] = 0.0
                     continue
@@ -211,7 +317,7 @@ class SightlineLensing:
                     continue
                 mk_tuple = tuple(bits)
                 wide_w_sum = wsum
-            rk = -99.0 if R_cl[i] < 0.1 else round(math.log10(max(float(R_cl[i]), 1e-30)), 3)
+            rk = -99.0 if R_cl[i] < 0.1 else round(math.log10(max(float(R_cl[i]), 1e-30)), 2)
             key = (self.weight_mode, name, nexp_key, round(math.log10(max(float(M_lens[i]), 1e-30)), 3), rk, mk_tuple)
             if key in self._neff_cache:
                 out[i] = self._neff_cache[key]
@@ -223,8 +329,6 @@ class SightlineLensing:
             return out
 
         alpha = N_exp_tot / tot_rate_norm
-
-        # Precompute y_pm and max y_pm for big-cluster threshold
         y_list = []
         y_max_global = 0.0
         for it in items:
@@ -234,7 +338,6 @@ class SightlineLensing:
             if len(it["pos"]) > 0:
                 y_max_global = max(y_max_global, float(np.max(y_pm[it["pos"]])))
 
-        # Group by (rk, mk_tuple) so Rc_eff and exact wide mask are identical within each group!
         groups: Dict[Tuple[float, Tuple], List[int]] = {}
         for idx_pos, (i, key) in enumerate(todo):
             groups.setdefault((key[4], key[5]), []).append(idx_pos)
@@ -252,15 +355,21 @@ class SightlineLensing:
             big_idx = np.where(~small_mask)[0]
             if len(big_idx) > 0:
                 Mc_b = Mc[big_idx]
+                Mc_b_max = float(np.max(Mc_b))
                 acc = np.zeros(len(Mc_b), dtype=float)
                 for c_idx, (it, y_pm) in enumerate(zip(items, y_list)):
                     pos = it["pos"]
                     wk = pos if wide_only_override else pos[bool_masks[c_idx]]
                     for k in wk:
-                        r1 = it["Rf_pc"][k]
                         yp = y_pm[k]
-                        if yp <= 0:
+                        if yp <= 0.0:
                             continue
+                        # Exact linear limit at node k when lambda_max < 2e-3:
+                        # (rho_k / Mc) * int_0^{r1+Rc} 2pi b (lam * eta) db = rho_k * yp * pi r1^2 = N_exp_tot * rate_w_norm[k]
+                        if Mc_b_max * yp < 2e-3:
+                            acc += N_exp_tot * it["rate_w_norm"][k]
+                            continue
+                        r1 = it["Rf_pc"][k]
                         lam_base = Mc_b * yp
                         rho_k = it["rho"][k] * it["dDL_pc"][k]
                         if Rc < r1:
@@ -295,10 +404,6 @@ class SightlineLensing:
                                       M_eff_re: np.ndarray, f_sm_95: float,
                                       f_compact_arr: np.ndarray, re_factor: float = 1.0,
                                       wide_only_override: bool = False) -> Tuple[np.ndarray, np.ndarray]:
-        """
-        Returns (rate_per_f_cl_surv, f_comp_used) such that survey bound is:
-            f_PBH * (f_sm_frac / f_sm_95 + f_cl_frac * rate_per_f_cl_surv) <= 1.
-        """
         if wide_only_override:
             fc_u = np.zeros(len(M_lens), dtype=float)
             neff_w = self.wide_neff_ratio_masked(name, M_lens, R_cl, M_eff_re, f_sm_95, re_factor, True)
@@ -312,7 +417,7 @@ class SightlineLensing:
 
 
 # -----------------------------------------------------------------------------
-# Sightline-Resolved Branch A Optimizer
+# Sightline-Resolved Branch A Optimizer (Continuous f_cl + Ext Astro + CMB)
 # -----------------------------------------------------------------------------
 def build_grid_with_ridges(M_pbh: float, cfg: ModelConfig, dyn: DisruptionEngine,
                            dlogM: float = 0.10, dlogR: float = 0.15) -> Tuple[np.ndarray, np.ndarray]:
@@ -320,8 +425,13 @@ def build_grid_with_ridges(M_pbh: float, cfg: ModelConfig, dyn: DisruptionEngine
     logM_hi = math.log10(cfg.lya_fM_max / max(1e-4, 1e-10))
     logM_hi = min(max(logM_hi, logM_lo + 0.5), 11.0)
     M_g = 10.0**np.arange(logM_lo, logM_hi + 0.5 * dlogM, dlogM)
-    # Add exact Ly-alpha intersection M_cl points and key cluster masses
-    extra_M = [cfg.lya_fM_max / f for f in (0.421, 0.263, 0.262, 0.10, 0.05, 0.02, 0.01) if 3.0 * M_pbh <= cfg.lya_fM_max / f <= 1e11]
+    # Key cluster mass knots (Ly-alpha, OGLE-20yr == Eri II / CMB intersections, Eri II upper edge)
+    extra_M = [cfg.lya_fM_max / f for f in (0.421, 0.263, 0.262, 0.10, 0.05, 0.02, 0.01)
+               if 3.0 * M_pbh <= cfg.lya_fM_max / f <= 1e11]
+    extra_M += [m for m in (10.0, 15.0, 20.0, 24.71, 27.0, 30.0, 35.13, 40.0, 100.0, 300.0,
+                            318.20, 340.0, 486.11, 1000.0, 2200.0, 3000.0, 3266.65, 5400.0,
+                            10000.0, 11556.0, 14000.0, 50000.0, 1e5)
+                if 3.0 * M_pbh <= m <= 10.0**logM_hi]
     M_g = np.unique(np.concatenate([M_g, np.array(extra_M)]))
 
     R_g = 10.0**np.arange(-6.0, 2.5 + 0.5 * dlogR, dlogR)
@@ -329,13 +439,14 @@ def build_grid_with_ridges(M_pbh: float, cfg: ModelConfig, dyn: DisruptionEngine
     M_list = [MM.ravel()]
     R_list = [RR.ravel()]
 
-    # Exact analytical sightline-transition ridges across LMC & M31 Einstein radii
+    # Sightline-transition ridges across LMC & M31 Einstein radii
     for D_src in (LMC_D_KPC, M31_D_KPC):
         re_mid = einstein_radius_pc(M_g, D_src) * cfg.re_factor
         for frac in (0.05, 0.10, 0.20, 0.35, 0.50, 0.70, 0.85, 0.999, 1.001):
             M_list.append(M_g)
             R_list.append(re_mid * frac)
-    # Exact evaporation boundary ridge R_ev(M_cl) (where t_ev = t_0) via log-bisection
+
+    # Evaporation boundary ridge R_ev(M_cl) (where t_ev = t_0) and continuous-evap multiples
     def ev_ridge(M_arr):
         lo = np.full(len(M_arr), -6.5)
         hi = np.full(len(M_arr), 2.5)
@@ -347,13 +458,21 @@ def build_grid_with_ridges(M_pbh: float, cfg: ModelConfig, dyn: DisruptionEngine
         return 10.0**hi
 
     r_ev = ev_ridge(M_g)
-    for mult in (1.001, 1.05, 1.2):
+    for mult in (1.001, 1.05, 1.2, 2.0, 3.0, 5.0, 8.0):
         M_list.append(M_g)
         R_list.append(r_ev * mult)
 
+    # Dynamical cutoff ridges (Eri II / UFD edge) and CMB Bondi-radius ridge
+    if cfg.include_external_astro:
+        M_list.append(M_g)
+        R_list.append(np.full_like(M_g, cfg.ufd_rcut_pc * 1.001))
+    if cfg.cmb_accretion_mode != "none":
+        r_bondi = G_PC * M_g / (cfg.cmb_bondi_veff_kms**2)
+        M_list.append(M_g)
+        R_list.append(r_bondi * 1.001)
+
     M_all = np.concatenate(M_list)
     R_all = np.concatenate(R_list)
-    # Filter physical bounds: outside 3 R_S of cluster and <= 300 pc
     ok = (R_all > 3.0 * R_S_PER_MSUN_PC * M_all) & (R_all <= 300.0)
     if cfg.rd_collapse_only:
         C_rd = 200.0
@@ -372,36 +491,37 @@ def optimize_branch_a_sr(M_pbh: float, cfg: ModelConfig, curves: ConstraintCurve
     f_sm_ero = float(curves.f_eros(M_pbh))
     f_sm_best = float(min(1.0, f_sm_hsc, f_sm_ohc, f_sm_o20, f_sm_ero))
 
+    def empty_rec(reason: str) -> Dict:
+        return {
+            "M_pbh": M_pbh, "f_smooth_best": f_sm_best, "f_pbh_max": f_sm_best, "W_max": 1.0,
+            "M_cl_opt": None, "R_cl_opt_pc": None, "f_cl_opt": 0.0, "S_tot_opt": 0.0,
+            "f_comp_lmc": 0.0, "f_comp_m31": 0.0, "f_comp_cos": 0.0,
+            "t_ev_over_t0": None, "binding": reason,
+        }
+
     M_v, R_v = build_grid_with_ridges(M_pbh, cfg, dyn, dlogM, dlogR)
     if strict_wide_all:
         keep_w = R_v >= einstein_radius_pc(M_v, M31_D_KPC) * cfg.re_factor
         M_v, R_v = M_v[keep_w], R_v[keep_w]
     if len(M_v) == 0:
-        return {"M_pbh": M_pbh, "f_smooth_best": f_sm_best, "f_pbh_max": f_sm_best, "W_max": 1.0,
-                "M_cl_opt": None, "R_cl_opt_pc": None, "f_cl_opt": 0.0, "S_tot_opt": 0.0,
-                "f_comp_lmc": 0.0, "f_comp_m31": 0.0, "t_ev_over_t0": None, "binding": "no_grid"}
+        return empty_rec("no_grid")
 
     S_ev_v = dyn.survival_evap(M_v, R_v, M_pbh)
     keep = S_ev_v > 1e-4
     M_v, R_v = M_v[keep], R_v[keep]
     if len(M_v) == 0:
-        return {"M_pbh": M_pbh, "f_smooth_best": f_sm_best, "f_pbh_max": f_sm_best, "W_max": 1.0,
-                "M_cl_opt": None, "R_cl_opt_pc": None, "f_cl_opt": 0.0, "S_tot_opt": 0.0,
-                "f_comp_lmc": 0.0, "f_comp_m31": 0.0, "t_ev_over_t0": None, "binding": "evaporation"}
+        return empty_rec("evaporation")
 
     S_stat_los = dyn.mean_survival_lmc_static_parts(M_v, R_v, M_pbh)
     S_stat_avg = S_stat_los @ dyn.w_lmc
     keep = S_stat_avg > 1e-3
     M_v, R_v, S_stat_los, S_stat_avg = M_v[keep], R_v[keep], S_stat_los[keep], S_stat_avg[keep]
     if len(M_v) == 0:
-        return {"M_pbh": M_pbh, "f_smooth_best": f_sm_best, "f_pbh_max": f_sm_best, "W_max": 1.0,
-                "M_cl_opt": None, "R_cl_opt_pc": None, "f_cl_opt": 0.0, "S_tot_opt": 0.0,
-                "f_comp_lmc": 0.0, "f_comp_m31": 0.0, "t_ev_over_t0": None, "binding": "tidal_or_evap"}
+        return empty_rec("tidal_or_evap")
 
     M_lens = M_v * S_stat_avg
     M_eff_re = M_lens if cfg.use_surv_mass_for_re else M_v
 
-    # Fast exact optimistic pre-filter (assumes wide rate = 0!) before computing wide N_eff!
     fc_cos = np.zeros(len(M_v)) if strict_wide_all else sl.compact_frac_cosmo(M_eff_re, R_v, cfg.re_factor)
     rate_cos = np.zeros(len(M_v))
     if cfg.include_sne:
@@ -410,19 +530,32 @@ def optimize_branch_a_sr(M_pbh: float, cfg: ModelConfig, curves: ConstraintCurve
         fv = curves.f_vlbi_milli(M_lens)
         rate_cos = np.maximum(rate_cos, np.where(np.isfinite(fv), fc_cos / np.maximum(fv, 1e-30), 0.0))
 
+    # Dynamical limits on massive compact objects at z=0: constrain f_PBH * f_cl * S_tot <= f_ext
     f_ext = np.ones(len(M_v))
     if cfg.include_external_astro:
-        ufd_m = R_v < 13.0
-        wb_m = R_v < 10.0
-        f_ext[ufd_m] = np.minimum(f_ext[ufd_m], curves.f_ufd(M_lens[ufd_m]))
+        ufd_m = R_v < cfg.ufd_rcut_pc
+        wb_m = R_v < cfg.wb_rcut_pc
+        f_ext[ufd_m] = np.minimum(
+            f_ext[ufd_m],
+            curves.f_ufd(M_lens[ufd_m], extend_high=True, poisson_turn=cfg.ufd_poisson_turn),
+        )
         f_ext[wb_m] = np.minimum(f_ext[wb_m], curves.f_wb(M_lens[wb_m]))
+
+    # CMB accretion limit at z~600: applies to formation mass M_v and z~600 clustered
+    # fraction f_PBH * f_cl <= f_cmb(M_v) whenever R_cl < R_Bondi(M_v, z=600)
+    f_cmb = np.ones(len(M_v))
+    if cfg.cmb_accretion_mode != "none":
+        R_bondi = G_PC * M_v / (cfg.cmb_bondi_veff_kms**2)
+        cmb_m = R_v < R_bondi
+        if np.any(cmb_m):
+            f_cmb[cmb_m] = np.minimum(f_cmb[cmb_m], get_cmb_accretion_limit(curves, M_v[cmb_m], cfg.cmb_accretion_mode))
 
     sr_ohc = (1.0 / f_sm_ohc) if np.isfinite(f_sm_ohc) else 0.0
     sr_o20 = (1.0 / f_sm_o20) if np.isfinite(f_sm_o20) else 0.0
     sr_ero = (1.0 / f_sm_ero) if np.isfinite(f_sm_ero) else 0.0
     sr_hsc = (1.0 / f_sm_hsc) if np.isfinite(f_sm_hsc) else 0.0
 
-    # Optimistic upper bound on f_PBH (exact: drop wide rate, keep only compact, Ly-a, cosmo, ext, survival)
+    # Optimistic pre-filter (exact upper bound dropping wide lensing rate)
     fc_ohc = np.zeros(len(M_v)) if strict_wide_all else sl.compact_fracs("ohc", M_eff_re, R_v, cfg.re_factor)[0]
     fc_o20 = np.zeros(len(M_v)) if strict_wide_all else sl.compact_fracs("o20", M_eff_re, R_v, cfg.re_factor)[0]
     fc_hsc = np.zeros(len(M_v)) if strict_wide_all else sl.compact_fracs("hsc", M_eff_re, R_v, cfg.re_factor)[0]
@@ -430,29 +563,30 @@ def optimize_branch_a_sr(M_pbh: float, cfg: ModelConfig, curves: ConstraintCurve
     f_c_o20 = curves.f_ogle20(M_lens, cfg.ogle20_mode)
     f_c_ero = curves.f_eros(M_lens)
     f_c_hsc = curves.f_hsc(M_lens)
+
     def opt_lim(f_c_arr, fc_u):
         lim = np.where((fc_u > 0) & np.isfinite(f_c_arr), f_c_arr / np.maximum(fc_u, 1e-30), np.inf)
         return (lim + f_sm_best) if cfg.allow_partial_fcl else lim
-    f_lya_opt = (cfg.lya_fM_max / np.maximum(M_v, 1e-30)) + (f_sm_best if cfg.allow_partial_fcl else 0.0)
-    f_cos_opt = np.where(rate_cos > 0, 1.0 / np.maximum(rate_cos, 1e-30), np.inf) + (f_sm_best if cfg.allow_partial_fcl else 0.0)
-    f_ext_opt = np.where(f_ext < 1.0, f_ext, np.inf) + (f_sm_best if cfg.allow_partial_fcl else 0.0)
+
+    add_sm = f_sm_best if cfg.allow_partial_fcl else 0.0
+    f_lya_opt = (cfg.lya_fM_max / np.maximum(M_v, 1e-30)) + add_sm
+    f_cos_opt = np.where(rate_cos > 0, 1.0 / np.maximum(rate_cos, 1e-30), np.inf) + add_sm
+    f_ext_opt = np.where(f_ext < 1.0, f_ext / np.maximum(S_stat_avg, 1e-12), np.inf) + add_sm
+    f_cmb_opt = np.where(f_cmb < 1.0, f_cmb, np.inf) + add_sm
     f_surv_opt = f_sm_best / np.maximum(1.0 - S_stat_avg, 1e-12)
     pot = np.minimum.reduce([
-        np.ones(len(M_v)), f_lya_opt, f_cos_opt, f_ext_opt, f_surv_opt,
+        np.ones(len(M_v)), f_lya_opt, f_cos_opt, f_ext_opt, f_cmb_opt, f_surv_opt,
         opt_lim(f_c_ohc, fc_ohc), opt_lim(f_c_o20, fc_o20), opt_lim(f_c_ero, fc_o20), opt_lim(f_c_hsc, fc_hsc),
     ])
     cand = pot > f_sm_best * 1.001
     if not np.any(cand):
-        return {"M_pbh": M_pbh, "f_smooth_best": f_sm_best, "f_pbh_max": f_sm_best, "W_max": 1.0,
-                "M_cl_opt": None, "R_cl_opt_pc": None, "f_cl_opt": 0.0, "S_tot_opt": 0.0,
-                "f_comp_lmc": 0.0, "f_comp_m31": 0.0, "f_comp_cos": 0.0,
-                "t_ev_over_t0": None, "binding": "smooth_limit"}
-    M_v, R_v, S_stat_los, S_stat_avg, M_lens, M_eff_re, fc_cos, rate_cos, f_ext = [
-        x[cand] for x in (M_v, R_v, S_stat_los, S_stat_avg, M_lens, M_eff_re, fc_cos, rate_cos, f_ext)
+        return empty_rec("smooth_limit")
+
+    M_v, R_v, S_stat_los, S_stat_avg, M_lens, M_eff_re, fc_cos, rate_cos, f_ext, f_cmb = [
+        x[cand] for x in (M_v, R_v, S_stat_los, S_stat_avg, M_lens, M_eff_re, fc_cos, rate_cos, f_ext, f_cmb)
     ]
     f_c_ohc, f_c_o20, f_c_ero, f_c_hsc = f_c_ohc[cand], f_c_o20[cand], f_c_ero[cand], f_c_hsc[cand]
 
-    # Now compute exact sightline-integrated effective survey rate factors ONLY on candidates!
     rate_ohc, fc_ohc = sl.effective_cluster_rate_factor(
         "ohc", M_lens, R_v, M_eff_re, f_sm_ohc, f_c_ohc, cfg.re_factor, strict_wide_all)
     rate_o20, fc_o20 = sl.effective_cluster_rate_factor(
@@ -467,6 +601,8 @@ def optimize_branch_a_sr(M_pbh: float, cfg: ModelConfig, curves: ConstraintCurve
         fcl = f_cl * S_tot
         lims = [("DM_unity", 1.0)]
         lims.append(("Lya", cfg.lya_fM_max / max((1.0 - f_cl) * M_pbh + f_cl * M_v[i], 1e-30)))
+        if f_cl > 0 and f_cmb[i] < 1.0:
+            lims.append(("CMB_acc", f_cmb[i] / f_cl))
         if fcl > 0:
             if rate_cos[i] > 0:
                 lims.append(("cosmo_lens", 1.0 / (fcl * rate_cos[i])))
@@ -485,16 +621,31 @@ def optimize_branch_a_sr(M_pbh: float, cfg: ModelConfig, curves: ConstraintCurve
         return float(val_min), name_min
 
     best_f = f_sm_best
-    best_rec = {
-        "M_pbh": M_pbh, "f_smooth_best": f_sm_best, "f_pbh_max": f_sm_best, "W_max": 1.0,
-        "M_cl_opt": None, "R_cl_opt_pc": None, "f_cl_opt": 0.0, "S_tot_opt": 0.0,
-        "f_comp_lmc": 0.0, "f_comp_m31": 0.0, "f_comp_cos": 0.0,
-        "t_ev_over_t0": None, "binding": "smooth_limit",
-    }
-    fcl_vals = [1.0, 0.99, 0.95, 0.9, 0.7, 0.5, 0.2] if cfg.allow_partial_fcl else [1.0]
+    best_rec = empty_rec("smooth_limit")
     for i in range(len(M_v)):
-        for f_cl in fcl_vals:
-            f_up, _ = eval_fmax_at_S(i, float(S_stat_avg[i]), f_cl)
+        S0 = float(S_stat_avg[i])
+        if cfg.allow_partial_fcl:
+            a_l = [1.0, M_pbh / cfg.lya_fM_max, 0.0, 0.0, 0.0, sr_ohc, sr_o20, sr_ero, sr_hsc]
+            b_l = [
+                0.0,
+                (M_v[i] - M_pbh) / cfg.lya_fM_max,
+                (1.0 / f_cmb[i]) if f_cmb[i] < 1.0 else 0.0,
+                S0 * rate_cos[i],
+                (S0 / f_ext[i]) if f_ext[i] < 1.0 else 0.0,
+                S0 * (rate_ohc[i] - sr_ohc),
+                S0 * (rate_o20[i] - sr_o20),
+                S0 * (rate_ero[i] - sr_ero),
+                S0 * (rate_hsc[i] - sr_hsc),
+            ]
+            fcl_opt, f_up_opt = opt_fcl_exact(a_l, b_l)
+            if f_up_opt <= best_f:
+                continue
+            fcl_cands = [fcl_opt] if abs(fcl_opt - 1.0) < 1e-6 else [fcl_opt, 1.0]
+        else:
+            fcl_cands = [1.0]
+
+        for f_cl in fcl_cands:
+            f_up, _ = eval_fmax_at_S(i, S0, f_cl)
             if f_up <= best_f:
                 continue
             def S_at_f(f_try: float) -> float:
@@ -533,74 +684,99 @@ def optimize_branch_a_sr(M_pbh: float, cfg: ModelConfig, curves: ConstraintCurve
 
 
 # -----------------------------------------------------------------------------
-# Sightline-Resolved Exact Paired Branch B
+# Sightline-Resolved Exact Paired Branch B (Isocurvature + Scale-Dependent)
 # -----------------------------------------------------------------------------
 def eval_branch_b_sr(M_pbh: float, curves: ConstraintCurves, dyn: DisruptionEngine,
                      sl: SightlineLensing, mu_max: float = 4.7e-5, y_max: float = 1.5e-5,
-                     mode: str = "nonpert_tail", fNL_cap: float = np.inf,
-                     evap_mode: str = "step", lya_fM_max: float = 860.0) -> Dict:
+                     mode: str = "nonpert_tail", enforce_planck_isocurv: bool = True,
+                     include_external_astro: bool = True, cmb_accretion_mode: str = "none",
+                     cmb_bondi_veff_kms: float = 4.4, lya_fM_max: float = 860.0,
+                     nu_max: float = 7.0, allow_partial_fcl: bool = True,
+                     fNL_cap: float = float("inf")) -> Dict:
     f_sm_hsc = float(curves.f_hsc(M_pbh))
     f_sm_ohc = float(curves.f_ogle_hc(M_pbh))
     f_sm_o20 = float(curves.f_ogle20(M_pbh, "relC"))
     f_sm_ero = float(curves.f_eros(M_pbh))
     f_sm_best = float(min(1.0, f_sm_hsc, f_sm_ohc, f_sm_o20, f_sm_ero))
-    sr_ohc = (1.0 / f_sm_ohc) if np.isfinite(f_sm_ohc) else 0.0
-    sr_o20 = (1.0 / f_sm_o20) if np.isfinite(f_sm_o20) else 0.0
-    sr_ero = (1.0 / f_sm_ero) if np.isfinite(f_sm_ero) else 0.0
-    sr_hsc = (1.0 / f_sm_hsc) if np.isfinite(f_sm_hsc) else 0.0
+    sr_map = {
+        "ohc": (1.0 / f_sm_ohc) if np.isfinite(f_sm_ohc) else 0.0,
+        "o20": (1.0 / f_sm_o20) if np.isfinite(f_sm_o20) else 0.0,
+        "ero": (1.0 / f_sm_ero) if np.isfinite(f_sm_ero) else 0.0,
+        "hsc": (1.0 / f_sm_hsc) if np.isfinite(f_sm_hsc) else 0.0,
+    }
+    # Evaluate most-constraining smooth survey first to prune candidates immediately
+    survey_order = sorted(["ohc", "hsc", "o20", "ero"], key=lambda s: -sr_map[s])
+    f_sm_map = {"ohc": f_sm_ohc, "o20": f_sm_o20, "ero": f_sm_ero, "hsc": f_sm_hsc}
 
     k_pbh = k_from_m_pbh_mpc(M_pbh)
     k_lo_grid = np.geomspace(1.0, min(0.5 * k_pbh, 3.0e6), 120)
     w_mu_arr = W_mu_firas(k_lo_grid)
     w_y_arr = W_y_firas(k_lo_grid)
-    Al_max = np.minimum(
+    Al_max = np.minimum(0.05, np.minimum(
         np.where(w_mu_arr > 0, mu_max / np.maximum(w_mu_arr, 1e-300), np.inf),
         np.where(w_y_arr > 0, y_max / np.maximum(w_y_arr, 1e-300), np.inf),
-    )
+    ))
     As_min = 1e-3
-    fNL_max_pert = np.sqrt(1.0 / (0.36 * As_min))
-    fNL_max_arr = np.minimum(
-        np.sqrt(1.0 / (0.36 * np.maximum(Al_max, 1e-300))),
-        np.minimum(fNL_max_pert, fNL_cap),
-    )
+    fNL_pert_arr = np.minimum(fNL_cap, np.sqrt(1.0 / (0.36 * np.maximum(Al_max, As_min))))
+
     if mode == "twoscale_linear":
         nu_grid = np.array([0.0])
         p_patch_grid = np.array([1.0])
-    else:
-        nu_grid = np.linspace(0.5, 4.5, 17)
+    elif nu_max <= 4.5:
+        nu_grid = np.linspace(0.5, nu_max, 25)
         p_patch_grid = 0.5 * erfc(nu_grid / math.sqrt(2.0))
+    else:
+        nu_grid = np.concatenate([np.linspace(0.5, 4.5, 25), np.linspace(4.75, nu_max, 10)])
+        p_patch_grid = 0.5 * erfc(nu_grid / math.sqrt(2.0))
+
     K_mesh, N_mesh = np.meshgrid(k_lo_grid, nu_grid, indexing="ij")
     Al_mesh = Al_max[:, None] * np.ones_like(N_mesh)
-    fNL_mesh = fNL_max_arr[:, None] * np.ones_like(N_mesh)
+    fNL_pert_mesh = fNL_pert_arr[:, None] * np.ones_like(N_mesh)
     p_patch_mesh = np.ones_like(K_mesh) * p_patch_grid[None, :]
     r_kpc_mesh = 1.0e3 / K_mesh
 
-    # Fast 2-stage search: 30-point coarse scan + 12-point local refinement around top feasible f
     f_grid_coarse = np.geomspace(f_sm_best, 1.0, 32)
     C_rd = 200.0
-    rec_best = {"M_pbh": M_pbh, "f_smooth_best": f_sm_best, "f_pbh_max": f_sm_best,
-                "W_max": 1.0, "M_cl_opt": None, "R_cl_opt_pc": None, "f_comp_lmc": 0.0,
-                "f_comp_m31": 0.0, "k_min_opt": None, "xi_opt": None, "S_tot_opt": 0.0,
-                "evap_mode": evap_mode}
+    rec_best = {
+        "M_pbh": M_pbh, "f_smooth_best": f_sm_best, "f_pbh_max": f_sm_best,
+        "W_max": 1.0, "M_cl_opt": None, "R_cl_opt_pc": None, "f_cl_opt": 0.0,
+        "f_comp_lmc": 0.0, "f_comp_m31": 0.0, "k_min_opt": None, "xi_opt": None,
+        "nu_l_opt": None, "fNL_opt": None, "Al_opt": None, "S_tot_opt": 0.0,
+        "evap_mode": dyn.cfg.evap_mode, "isocurv": enforce_planck_isocurv,
+    }
 
     def check_f(f_try: float) -> Optional[Dict]:
         if f_try <= f_sm_best * 1.001:
             return None
         bt = max(beta_target(M_pbh, f_try), 1e-300)
         nu_s = math.sqrt(max(2.0 * math.log(1.0 / bt), 1.0))
+        fNL_iso = fNL_max_from_planck_isocurv(f_try, nu_s, bf_lim=0.0327) if enforce_planck_isocurv else np.inf
+        fNL_mesh = np.minimum(fNL_pert_mesh, fNL_iso)
         M_bg = (4.0 * math.pi / 3.0) * r_kpc_mesh**3 * 30.0 * f_try
         if mode == "twoscale_linear":
             xi_eff = np.minimum(1.0, 4.0 * nu_s**4 * fNL_mesh**2 * Al_mesh)
+            fcl_max_mesh = np.ones_like(xi_eff)
         else:
             boost = 1.0 + 1.2 * fNL_mesh * N_mesh * np.sqrt(Al_mesh)
             log_enh = np.minimum(0.5 * nu_s**2 * (1.0 - 1.0 / boost**2), 50.0)
-            enh = np.minimum(np.exp(log_enh), 1.0 / np.maximum(p_patch_mesh, 1e-300))
+            enh_raw = np.exp(log_enh)
+            enh = np.minimum(enh_raw, 1.0 / np.maximum(p_patch_mesh, 1e-300))
+            fcl_max_mesh = np.minimum(1.0, p_patch_mesh * enh_raw)
             xi_eff = np.maximum(enh - 1.0, 0.0)
         M_cl = M_bg * (1.0 + xi_eff)
-        ok = (M_cl >= 3.0 * M_pbh) & (f_try * M_cl <= lya_fM_max)
+        # Optimistic Ly-alpha filter (if partial f_cl allowed, minimum f_cl needed to beat f_sm_best is 1 - f_sm_best/f_try)
+        fcl_min_need = max(0.0, 1.0 - f_sm_best / f_try) if allow_partial_fcl else 1.0
+        ok = (M_cl >= 3.0 * M_pbh) & (fcl_max_mesh >= fcl_min_need - 1e-9)
+        if allow_partial_fcl:
+            ok &= (f_try * ((1.0 - fcl_min_need) * M_pbh + fcl_min_need * M_cl) <= lya_fM_max)
+        else:
+            ok &= (f_try * M_cl <= lya_fM_max)
         if not np.any(ok):
             return None
-        mc_a, xi_a, km_a, nl_a, fnl_a, al_a = [x[ok].ravel() for x in (M_cl, xi_eff, K_mesh, N_mesh, fNL_mesh, Al_mesh)]
+
+        mc_a, xi_a, km_a, nl_a, fnl_a, al_a, fclm_a = [
+            x[ok].ravel() for x in (M_cl, xi_eff, K_mesh, N_mesh, fNL_mesh, Al_mesh, fcl_max_mesh)
+        ]
         dm_a = f_try * np.maximum(xi_a, 1e-6)
         rc_rd = 0.05 * np.maximum(dm_a, 1e-30)**(-4.0 / 3.0) * (mc_a / C_rd)**(1.0 / 3.0)
         z1_a = 3400.0 * dm_a / 1.686
@@ -610,96 +786,149 @@ def eval_branch_b_sr(M_pbh: float, curves: ConstraintCurves, dyn: DisruptionEngi
         ok2 = np.isfinite(rc_a) & (rc_a > 3.0 * R_S_PER_MSUN_PC * mc_a) & (rc_a <= 300.0)
         if not np.any(ok2):
             return None
-        mc_a, xi_a, rc_a, km_a, nl_a, fnl_a, al_a = [x[ok2] for x in (mc_a, xi_a, rc_a, km_a, nl_a, fnl_a, al_a)]
+        mc_a, xi_a, rc_a, km_a, nl_a, fnl_a, al_a, fclm_a = [
+            x[ok2] for x in (mc_a, xi_a, rc_a, km_a, nl_a, fnl_a, al_a, fclm_a)
+        ]
         S_ev = dyn.survival_evap(mc_a, rc_a, M_pbh)
         ok3 = S_ev > 1e-4
         if not np.any(ok3):
             return None
-        mc_a, xi_a, rc_a, km_a, nl_a, fnl_a, al_a = [x[ok3] for x in (mc_a, xi_a, rc_a, km_a, nl_a, fnl_a, al_a)]
+        mc_a, xi_a, rc_a, km_a, nl_a, fnl_a, al_a, fclm_a = [
+            x[ok3] for x in (mc_a, xi_a, rc_a, km_a, nl_a, fnl_a, al_a, fclm_a)
+        ]
         S_tot = dyn.mean_survival_lmc(mc_a, rc_a, M_pbh, f_try)
-        ok4 = ((1.0 - S_tot) * f_try) <= f_sm_best
+        # Need f_try * (1 - fcl_max * S_tot) <= f_sm_best
+        ok4 = ((1.0 - fclm_a * S_tot) * f_try) <= f_sm_best
         if not np.any(ok4):
             return None
-        mc_a, xi_a, rc_a, km_a, nl_a, fnl_a, al_a, S_tot = [x[ok4] for x in (mc_a, xi_a, rc_a, km_a, nl_a, fnl_a, al_a, S_tot)]
-        fsm = 1.0 - S_tot
-        fcl = S_tot
+        mc_a, xi_a, rc_a, km_a, nl_a, fnl_a, al_a, fclm_a, S_tot = [
+            x[ok4] for x in (mc_a, xi_a, rc_a, km_a, nl_a, fnl_a, al_a, fclm_a, S_tot)
+        ]
         Ml = mc_a * S_tot
 
+        # Compute feasible f_cl interval [fcl_lo, fcl_hi] for each candidate from non-lensing bounds
+        fcl_lo = np.maximum(0.0, (1.0 - f_sm_best / f_try) / np.maximum(S_tot, 1e-12)) if allow_partial_fcl else fclm_a.copy()
+        fcl_hi = fclm_a.copy()
+        # Ly-alpha upper bound on f_cl
+        lya_hi = np.where(mc_a > M_pbh, (lya_fM_max / f_try - M_pbh) / np.maximum(mc_a - M_pbh, 1e-30), 1.0)
+        fcl_hi = np.minimum(fcl_hi, lya_hi)
+        # External astro upper bound on f_cl (at z=0: f_try * f_cl * S_tot <= f_ext)
+        f_ext = np.ones(len(mc_a))
+        if include_external_astro:
+            u = rc_a < 13.0
+            w = rc_a < 0.3
+            f_ext[u] = np.minimum(f_ext[u], curves.f_ufd(Ml[u], extend_high=True))
+            f_ext[w] = np.minimum(f_ext[w], curves.f_wb(Ml[w]))
+            fcl_hi = np.minimum(fcl_hi, np.where(f_ext < 1.0, f_ext / np.maximum(f_try * S_tot, 1e-30), 1.0))
+        # CMB accretion upper bound on f_cl (at z~600: f_try * f_cl <= f_cmb(M_cl))
+        if cmb_accretion_mode != "none":
+            cm = rc_a < (G_PC * mc_a / (cmb_bondi_veff_kms**2))
+            f_cmb = np.ones(len(mc_a))
+            if np.any(cm):
+                f_cmb[cm] = np.minimum(f_cmb[cm], get_cmb_accretion_limit(curves, mc_a[cm], cmb_accretion_mode))
+            fcl_hi = np.minimum(fcl_hi, np.where(f_cmb < 1.0, f_cmb / f_try, 1.0))
+        # Cosmological lensing upper bound on f_cl
         fc_cos = sl.compact_frac_cosmo(mc_a, rc_a)
         rate_cos = fc_cos / np.maximum(curves.f_sne(Ml), 1e-30)
         fv = curves.f_vlbi_milli(Ml)
         rate_cos = np.maximum(rate_cos, np.where(np.isfinite(fv), fc_cos / np.maximum(fv, 1e-30), 0.0))
-        ok_cos = (f_try * fcl * rate_cos) <= 1.0
-        if not np.any(ok_cos):
+        fcl_hi = np.minimum(fcl_hi, np.where(rate_cos > 0, 1.0 / np.maximum(f_try * S_tot * rate_cos, 1e-30), 1.0))
+
+        ok_iv = fcl_lo <= fcl_hi + 1e-9
+        if not np.any(ok_iv):
             return None
-        mc_a, xi_a, rc_a, km_a, nl_a, fnl_a, al_a, S_tot, fsm, fcl, Ml = [
-            x[ok_cos] for x in (mc_a, xi_a, rc_a, km_a, nl_a, fnl_a, al_a, S_tot, fsm, fcl, Ml)
+        mc_a, xi_a, rc_a, km_a, nl_a, fnl_a, al_a, S_tot, Ml, fcl_lo, fcl_hi = [
+            x[ok_iv] for x in (mc_a, xi_a, rc_a, km_a, nl_a, fnl_a, al_a, S_tot, Ml, fcl_lo, fcl_hi)
         ]
 
+        # Compact-only pre-filter on [fcl_lo, fcl_hi] before computing wide N_eff
         _, fcr_lmc, _ = sl.compact_fracs("o20", mc_a, rc_a)
         _, fcr_hsc, _ = sl.compact_fracs("hsc", mc_a, rc_a)
         _, fcr_ohc, _ = sl.compact_fracs("ohc", mc_a, rc_a)
-        def pre_ok(sr, fcr, fc_arr):
+        fcl_lo_p = fcl_lo.copy()
+        fcl_hi_p = fcl_hi.copy()
+        for sr, fcr, fc_arr in (
+            (sr_map["ohc"], fcr_ohc, curves.f_ogle_hc(Ml)),
+            (sr_map["o20"], fcr_lmc, curves.f_ogle20(Ml, "relC")),
+            (sr_map["ero"], fcr_lmc, curves.f_eros(Ml)),
+            (sr_map["hsc"], fcr_hsc, curves.f_hsc(Ml)),
+        ):
             rc_part = np.where(np.isfinite(fc_arr), fcr / np.maximum(fc_arr, 1e-30), 0.0)
-            return f_try * (fsm * sr + fcl * rc_part) <= 1.0
-        ok_pre = (pre_ok(sr_ohc, fcr_ohc, curves.f_ogle_hc(Ml))
-                  & pre_ok(sr_o20, fcr_lmc, curves.f_ogle20(Ml, "relC"))
-                  & pre_ok(sr_ero, fcr_lmc, curves.f_eros(Ml))
-                  & pre_ok(sr_hsc, fcr_hsc, curves.f_hsc(Ml)))
+            # f_try * [sr + f_cl * S_tot * (rc_part - sr)] <= 1
+            coef = S_tot * (rc_part - sr)
+            rhs = 1.0 / f_try - sr
+            safe_coef = np.where(np.abs(coef) > 1e-30, coef, 1.0)
+            fcl_lo_p = np.where(coef < -1e-30, np.maximum(fcl_lo_p, rhs / safe_coef), fcl_lo_p)
+            fcl_hi_p = np.where(coef > 1e-30, np.minimum(fcl_hi_p, rhs / safe_coef), fcl_hi_p)
+            fcl_hi_p = np.where((np.abs(coef) <= 1e-30) & (rhs < 0.0), -1.0, fcl_hi_p)
+        ok_pre = fcl_lo_p <= fcl_hi_p + 1e-9
         if not np.any(ok_pre):
             return None
+
         idx = np.where(ok_pre)[0]
-        # Subsample duplicates in (logM, logR, log_fcr) to avoid calling wide_neff on 1000 identical points!
         seen = set()
         keep_idx = []
         for ii in idx:
-            key_d = (round(math.log10(max(Ml[ii], 1e-30)), 2),
-                     -99 if rc_a[ii] < 0.1 else round(math.log10(rc_a[ii]), 2),
-                     round(fcr_lmc[ii], 2), round(fcr_hsc[ii], 2), round(fcr_ohc[ii], 2))
-            if key_d not in seen:
-                seen.add(key_d)
+            kd = (
+                round(math.log10(max(Ml[ii], 1e-30)), 2),
+                -99 if rc_a[ii] < 0.1 else round(math.log10(rc_a[ii]), 2),
+                round(fcr_lmc[ii], 2), round(fcr_hsc[ii], 2), round(fcr_ohc[ii], 2),
+            )
+            if kd not in seen:
+                seen.add(kd)
                 keep_idx.append(ii)
         idx = np.array(keep_idx, dtype=int)
-        mc_p, xi_p, rc_p, km_p, nl_p, fnl_p, al_p, S_p, fsm_p, fcl_p, Ml_p = [
-            x[idx] for x in (mc_a, xi_a, rc_a, km_a, nl_a, fnl_a, al_a, S_tot, fsm, fcl, Ml)
+        mc_p, xi_p, rc_p, km_p, nl_p, fnl_p, al_p, S_p, Ml_p, fl_p, fh_p = [
+            x[idx] for x in (mc_a, xi_a, rc_a, km_a, nl_a, fnl_a, al_a, S_tot, Ml, fcl_lo_p, fcl_hi_p)
         ]
-        # Evaluate wide_neff sequentially by survey so each survey filters out failing candidates!
+
+        # Full sightline-resolved survey evaluation in order of most-binding smooth survey
         active = np.ones(len(idx), dtype=bool)
-        r_ohc, fc_o_u = sl.effective_cluster_rate_factor("ohc", Ml_p, rc_p, mc_p, f_sm_ohc, curves.f_ogle_hc(Ml_p))
-        active &= (f_try * (fsm_p * sr_ohc + fcl_p * r_ohc) <= 1.0)
-        if not np.any(active):
-            return None
-        r_hsc = np.zeros(len(idx)); fc_h_u = np.zeros(len(idx))
-        ia = np.where(active)[0]
-        r_h, fh = sl.effective_cluster_rate_factor("hsc", Ml_p[ia], rc_p[ia], mc_p[ia], f_sm_hsc, curves.f_hsc(Ml_p[ia]))
-        r_hsc[ia], fc_h_u[ia] = r_h, fh
-        active[ia] &= (f_try * (fsm_p[ia] * sr_hsc + fcl_p[ia] * r_h) <= 1.0)
-        if not np.any(active):
-            return None
-        fc_20_u = np.zeros(len(idx))
-        ia = np.where(active)[0]
-        r_20, f20 = sl.effective_cluster_rate_factor("o20", Ml_p[ia], rc_p[ia], mc_p[ia], f_sm_o20, curves.f_ogle20(Ml_p[ia], "relC"))
-        fc_20_u[ia] = f20
-        active[ia] &= (f_try * (fsm_p[ia] * sr_o20 + fcl_p[ia] * r_20) <= 1.0)
-        if not np.any(active):
-            return None
-        ia = np.where(active)[0]
-        r_ero, _ = sl.effective_cluster_rate_factor("ero", Ml_p[ia], rc_p[ia], mc_p[ia], f_sm_ero, curves.f_eros(Ml_p[ia]))
-        active[ia] &= (f_try * (fsm_p[ia] * sr_ero + fcl_p[ia] * r_ero) <= 1.0)
+        fc_u_map = {}
+        f_arr_fns = {
+            "ohc": lambda m: curves.f_ogle_hc(m),
+            "o20": lambda m: curves.f_ogle20(m, "relC"),
+            "ero": lambda m: curves.f_eros(m),
+            "hsc": lambda m: curves.f_hsc(m),
+        }
+        for sname in survey_order:
+            ia = np.where(active)[0]
+            if len(ia) == 0:
+                return None
+            sr = sr_map[sname]
+            r_s, fc_u = sl.effective_cluster_rate_factor(
+                sname, Ml_p[ia], rc_p[ia], mc_p[ia], f_sm_map[sname], f_arr_fns[sname](Ml_p[ia])
+            )
+            if sname in ("o20", "hsc"):
+                arr = np.zeros(len(idx))
+                arr[ia] = fc_u
+                fc_u_map[sname] = arr
+            coef = S_p[ia] * (r_s - sr)
+            rhs = 1.0 / f_try - sr
+            safe_coef = np.where(np.abs(coef) > 1e-30, coef, 1.0)
+            fl_new = np.where(coef < -1e-30, np.maximum(fl_p[ia], rhs / safe_coef), fl_p[ia])
+            fh_new = np.where(coef > 1e-30, np.minimum(fh_p[ia], rhs / safe_coef), fh_p[ia])
+            fh_new = np.where((np.abs(coef) <= 1e-30) & (rhs < 0.0), -1.0, fh_new)
+            fl_p[ia], fh_p[ia] = fl_new, fh_new
+            active[ia] &= (fl_new <= fh_new + 1e-9)
         if not np.any(active):
             return None
         i = int(np.where(active)[0][0])
+        fcl_use = float(min(fh_p[i], max(fl_p[i], 0.5 * (fl_p[i] + fh_p[i]))))
+        # Ensure we have LMC/M31 compact fractions even if o20/hsc ran earlier
+        fc_lmc_i = float(fc_u_map["o20"][i]) if "o20" in fc_u_map else float(sl.compact_fracs("o20", mc_p[i:i+1], rc_p[i:i+1])[0][0])
+        fc_m31_i = float(fc_u_map["hsc"][i]) if "hsc" in fc_u_map else float(sl.compact_fracs("hsc", mc_p[i:i+1], rc_p[i:i+1])[0][0])
         return {
             "M_pbh": M_pbh, "f_smooth_best": f_sm_best, "f_pbh_max": float(f_try),
             "W_max": float(f_try / f_sm_best), "M_cl_opt": float(mc_p[i]),
-            "R_cl_opt_pc": float(rc_p[i]), "f_comp_lmc": float(fc_20_u[i]),
-            "f_comp_m31": float(fc_h_u[i]), "k_min_opt": float(km_p[i]),
-            "xi_opt": float(xi_p[i]), "nu_l_opt": float(nl_p[i]),
-            "fNL_opt": float(fnl_p[i]), "Al_opt": float(al_p[i]),
-            "S_tot_opt": float(S_p[i]), "evap_mode": evap_mode,
+            "R_cl_opt_pc": float(rc_p[i]), "f_cl_opt": fcl_use,
+            "f_comp_lmc": fc_lmc_i, "f_comp_m31": fc_m31_i,
+            "k_min_opt": float(km_p[i]), "xi_opt": float(xi_p[i]),
+            "nu_l_opt": float(nl_p[i]), "fNL_opt": float(fnl_p[i]),
+            "Al_opt": float(al_p[i]), "S_tot_opt": float(S_p[i]),
+            "evap_mode": dyn.cfg.evap_mode, "isocurv": enforce_planck_isocurv,
         }
 
-    # Coarse scan descending; once a feasible f_k is found, refine [f_k, f_{k+1}] by 10-step bisection!
     hit_idx = None
     for idx_f in range(len(f_grid_coarse) - 1, -1, -1):
         r = check_f(float(f_grid_coarse[idx_f]))
@@ -721,8 +950,10 @@ def eval_branch_b_sr(M_pbh: float, curves: ConstraintCurves, dyn: DisruptionEngi
     return rec_best
 
 
+# -----------------------------------------------------------------------------
+# Exact Peters (1964) GW-capture & z=600 CMB Bondi Diagnostics
+# -----------------------------------------------------------------------------
 def gw_and_bondi(M_cl: float, R_cl_pc: float, M_pbh: float) -> dict:
-    """Exact Peters (1964) / Mouri & Taniguchi (2002) GW-capture + z=600 CMB Bondi radius."""
     N_cl = M_cl / M_pbh
     v_c = math.sqrt(G_PC * M_cl / R_cl_pc)
     beta = v_c / C_KMS
@@ -731,170 +962,199 @@ def gw_and_bondi(M_cl: float, R_cl_pc: float, M_pbh: float) -> dict:
     sig_cap = coeff * R_S**2 * beta**(-18.0 / 7.0)
     n_pbh = N_cl / ((4.0 * math.pi / 3.0) * R_cl_pc**3)
     t_gw_yr = 1.0 / max(n_pbh * sig_cap * v_c / YR_PER_PC_KMS, 1e-300)
-    # Collective Bondi radius at z~600 (c_s ~ 4.4 km/s): R_B = G M_cl / c_s^2
-    R_bondi_pc = G_PC * M_cl / (4.4**2)
+    R_bondi_cs = G_PC * M_cl / (4.4**2)
+    R_bondi_v9 = G_PC * M_cl / (9.1**2)
     return {
         "M_cl": M_cl, "R_cl_pc": R_cl_pc, "M_pbh": M_pbh,
         "v_c_over_c": beta, "R_cl_over_RS_cluster": R_cl_pc / (R_S_PER_MSUN_PC * M_cl),
         "t_gw_over_t0": t_gw_yr / T0_YR,
-        "R_Bondi_z600_pc": R_bondi_pc, "R_Bondi_over_R_cl": R_bondi_pc / R_cl_pc,
+        "R_Bondi_z600_cs4p4_pc": R_bondi_cs, "R_Bondi_cs4p4_over_R_cl": R_bondi_cs / R_cl_pc,
+        "R_Bondi_z600_v9p1_pc": R_bondi_v9, "R_Bondi_v9p1_over_R_cl": R_bondi_v9 / R_cl_pc,
+        "rB_indiv_over_dPBH": N_cl**(-2.0 / 3.0),
     }
 
 
 def main():
     t0 = time.time()
-    sec56_only = "--sec56" in sys.argv
     curves = ConstraintCurves(DATA_DIR)
     wide = WideClusterLensing(curves)
     sl_rate = SightlineLensing(wide, weight_mode="rate")
     sl_tau = SightlineLensing(wide, weight_mode="tau")
 
-    dyn_step = DisruptionEngine(curves, ModelConfig(evap_mode="step"))
     dyn_lin = DisruptionEngine(curves, ModelConfig(evap_mode="spitzer_linear"))
     dyn_exp = DisruptionEngine(curves, ModelConfig(evap_mode="exp"))
-    dyn_cc = DisruptionEngine(curves, ModelConfig(evap_mode="core_collapse"))
+    dyn_cE  = DisruptionEngine(curves, ModelConfig(evap_mode="spitzer_constE"))
+    dyn_step = DisruptionEngine(curves, ModelConfig(evap_mode="step"))
+    dyn_cc  = DisruptionEngine(curves, ModelConfig(evap_mode="core_collapse"))
+    dyn_dl14 = DisruptionEngine(curves, ModelConfig(evap_mode="spitzer_linear", evap_prefactor="dl14"))
+    dyn_asm  = DisruptionEngine(curves, ModelConfig(evap_mode="spitzer_linear", coll_mode="assembly_calibrated"))
 
     masses_A = [1e-10, 3.162278e-10, 1e-9, 3.162278e-9, 1e-8, 1e-7, 2e-6, 1e-5, 1e-4, 1e-3, 5e-3, 1e-2, 0.25, 1.0, 30.0, 100.0]
-    masses_B = [1e-10, 1e-9, 1e-8, 2e-6, 1e-4, 5e-3, 1.0]
+    masses_B = [1e-10, 1e-9, 1e-8, 1e-7, 2e-6, 1e-4, 5e-3, 1.0]
 
     variants_A = [
-        ("A_fid_step",     ModelConfig(evap_mode="step"), dyn_step, False),
-        ("A_evap_linear",  ModelConfig(evap_mode="spitzer_linear"), dyn_lin, False),
-        ("A_evap_exp",     ModelConfig(evap_mode="exp"), dyn_exp, False),
-        ("A_core_collapse",ModelConfig(evap_mode="core_collapse"), dyn_cc, False),
-        ("A_murgia60",     ModelConfig(lya_fM_max=60.0), dyn_step, False),
-        ("A_ext_astro",    ModelConfig(include_external_astro=True), dyn_step, False),
-        ("A_RD_collapse",  ModelConfig(rd_collapse_only=True), dyn_step, False),
-        ("A_wide_ALL",     ModelConfig(), dyn_step, True),
+        # --- Primary revised headline (continuous evap + Eri II + wide binaries, NO CMB accretion) ---
+        ("A_headline",              ModelConfig(evap_mode="spitzer_linear", include_external_astro=True), dyn_lin, False),
+        ("A_headline_exp",          ModelConfig(evap_mode="exp",            include_external_astro=True), dyn_exp, False),
+        ("A_headline_constE",       ModelConfig(evap_mode="spitzer_constE", include_external_astro=True), dyn_cE,  False),
+        ("A_headline_fcl1",         ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, allow_partial_fcl=False), dyn_lin, False),
+        ("A_headline_murgia60",     ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, lya_fM_max=60.0), dyn_lin, False),
+        # --- With single-object Planck CMB accretion applied for R_cl < R_Bondi(M_cl, z=600) ---
+        ("A_CMB_Agius24",           ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, cmb_accretion_mode="agius24",   cmb_bondi_veff_kms=4.4), dyn_lin, False),
+        ("A_CMB_Serpico20",         ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, cmb_accretion_mode="serpico20", cmb_bondi_veff_kms=4.4), dyn_lin, False),
+        ("A_CMB_AHK17",             ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, cmb_accretion_mode="ahk17",     cmb_bondi_veff_kms=4.4), dyn_lin, False),
+        ("A_CMB_Agius24_v9",        ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, cmb_accretion_mode="agius24",   cmb_bondi_veff_kms=9.1), dyn_lin, False),
+        # --- Structural / physical sub-branches ---
+        ("A_wide_ALL",              ModelConfig(evap_mode="spitzer_linear", include_external_astro=True), dyn_lin, True),
+        ("A_RD_collapse",           ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, rd_collapse_only=True), dyn_lin, False),
+        # --- Comparison columns (legacy / unconstrained variants) ---
+        ("A_core_collapse_ext",     ModelConfig(evap_mode="core_collapse",  include_external_astro=True), dyn_cc,   False),
+        ("A_step_ext",              ModelConfig(evap_mode="step",           include_external_astro=True), dyn_step, False),
+        ("A_lin_noext",             ModelConfig(evap_mode="spitzer_linear", include_external_astro=False), dyn_lin, False),
+        ("A_step_noext",            ModelConfig(evap_mode="step",           include_external_astro=False), dyn_step, False),
     ]
+
+    print("=== 1. Sightline-resolved Branch A (revised headline + CMB + comparisons) ===", flush=True)
     res_A: Dict[str, Dict[str, Dict]] = {}
-    res_tau = {"A_fid_step_tau": {}, "A_evap_linear_tau": {}}
-    wlmc_check = {}
-    conv = {}
-    if not sec56_only:
-        print("=== 1. Sightline-resolved Branch A (event-rate weighted) ===")
-        for vname, cfg, dyn, swa in variants_A:
-            res_A[vname] = {}
-            line = []
-            for m in masses_A:
-                r = optimize_branch_a_sr(m, cfg, curves, dyn, sl_rate, dlogM=0.10, dlogR=0.15, strict_wide_all=swa)
-                res_A[vname][f"{m:.2e}"] = r
+    for vname, cfg, dyn, swa in variants_A:
+        t1 = time.time()
+        res_A[vname] = {}
+        line = []
+        for m in masses_A:
+            r = optimize_branch_a_sr(m, cfg, curves, dyn, sl_rate, dlogM=0.10, dlogR=0.15, strict_wide_all=swa)
+            res_A[vname][f"{m:.2e}"] = r
+            if m in (1e-10, 1e-9, 1e-8, 1e-7, 2e-6, 1e-4, 5e-3, 1.0):
                 line.append(f"{m:.0e}:{r['W_max']:.2f}")
-            print(f"  {vname:16s} " + " ".join(line), flush=True)
+        print(f"  {vname:20s} " + " ".join(line) + f"  [{time.time()-t1:.1f}s]", flush=True)
 
-        print("\n=== 2. Tau-weighted vs rate-weighted check (A_fid_step & A_evap_linear) ===")
+    print("\n=== 2. Tau-weighted vs rate-weighted check (A_headline & A_CMB_Agius24) ===", flush=True)
+    res_tau = {"A_headline_tau": {}, "A_CMB_Agius24_tau": {}}
+    cfg_hl = ModelConfig(evap_mode="spitzer_linear", include_external_astro=True)
+    cfg_cmb = ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, cmb_accretion_mode="agius24", cmb_bondi_veff_kms=4.4)
+    for m in masses_B:
+        r1 = optimize_branch_a_sr(m, cfg_hl, curves, dyn_lin, sl_tau, dlogM=0.10, dlogR=0.15)
+        r2 = optimize_branch_a_sr(m, cfg_cmb, curves, dyn_lin, sl_tau, dlogM=0.10, dlogR=0.15)
+        res_tau["A_headline_tau"][f"{m:.2e}"] = r1
+        res_tau["A_CMB_Agius24_tau"][f"{m:.2e}"] = r2
+        print(f"  M={m:.0e}: hl rate={res_A['A_headline'][f'{m:.2e}']['W_max']:.2f} vs tau={r1['W_max']:.2f} | "
+              f"CMB rate={res_A['A_CMB_Agius24'][f'{m:.2e}']['W_max']:.2f} vs tau={r2['W_max']:.2f}", flush=True)
+
+    print("\n=== 3. Dynamical & evaporation sensitivity checks on A_headline ===", flush=True)
+    sens_A_cfgs = [
+        ("ufd_rcut_30pc",      ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_rcut_pc=30.0), dyn_lin),
+        ("wb_rcut_10pc",       ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, wb_rcut_pc=10.0),  dyn_lin),
+        ("ufd_poisson_turn",   ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_poisson_turn=True), dyn_lin),
+        ("evap_dl14",          ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, evap_prefactor="dl14"), dyn_dl14),
+        ("coll_assembly",      ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, coll_mode="assembly_calibrated"), dyn_asm),
+        ("ogle20_strict",      ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ogle20_mode="strict"), dyn_lin),
+    ]
+    res_sens: Dict[str, Dict[str, float]] = {}
+    for sname, scfg, sdyn in sens_A_cfgs:
+        res_sens[sname] = {}
+        line = []
         for m in masses_B:
-            r1 = optimize_branch_a_sr(m, ModelConfig(evap_mode="step"), curves, dyn_step, sl_tau, dlogM=0.10, dlogR=0.15)
-            r2 = optimize_branch_a_sr(m, ModelConfig(evap_mode="spitzer_linear"), curves, dyn_lin, sl_tau, dlogM=0.10, dlogR=0.15)
-            res_tau["A_fid_step_tau"][f"{m:.2e}"] = r1
-            res_tau["A_evap_linear_tau"][f"{m:.2e}"] = r2
-            print(f"  M={m:.0e}: step rate={res_A['A_fid_step'][f'{m:.2e}']['W_max']:.2f} vs tau={r1['W_max']:.2f} | "
-                  f"lin rate={res_A['A_evap_linear'][f'{m:.2e}']['W_max']:.2f} vs tau={r2['W_max']:.2f}", flush=True)
+            r = optimize_branch_a_sr(m, scfg, curves, sdyn, sl_rate, dlogM=0.10, dlogR=0.15)
+            res_sens[sname][f"{m:.2e}"] = round(r["W_max"], 4)
+            line.append(f"{m:.0e}:{r['W_max']:.2f}")
+        print(f"  {sname:20s} " + " ".join(line), flush=True)
 
-        print("\n=== 3. Sightline-resolved exact wide_LMC_compact_M31 check at 1e-10, 1e-9 ===")
-        for m_cl, r_pc in [(1965.5, 8.510e-3), (1965.5, 2.158e-3), (1965.5, 4.25e-4),
-                           (3275.3, 2.785e-3), (3275.3, 1.393e-3), (22443.0, 7.137e-3), (22443.0, 3.645e-3),
-                           (0.0973, 5.988e-5)]:
-            _, fr_l, ft_l = sl_rate.compact_fracs("o20", np.array([m_cl]), np.array([r_pc]))
-            _, fr_m, ft_m = sl_rate.compact_fracs("hsc", np.array([m_cl]), np.array([r_pc]))
-            wlmc_check[f"M{m_cl}_R{r_pc}"] = {
-                "f_comp_lmc_rate": float(fr_l[0]), "f_comp_lmc_tau": float(ft_l[0]),
-                "f_comp_m31_rate": float(fr_m[0]), "f_comp_m31_tau": float(ft_m[0]),
-            }
-            print(f"  M={m_cl:8.4g} R={r_pc:.3e} pc -> LMC(r/t)={fr_l[0]:.3f}/{ft_l[0]:.3f}, M31(r/t)={fr_m[0]:.3f}/{ft_m[0]:.3f}", flush=True)
-
-        print("\n=== 4. Grid convergence check (A_fid_step, sightline-resolved) ===")
-        for m in (1e-10, 1e-9, 2e-6, 1e-4):
+    print("\n=== 4. 3-level grid convergence check (A_headline & A_CMB_Agius24) ===", flush=True)
+    conv = {}
+    for label, c_conv, m_list in [
+        ("A_headline", cfg_hl, (1e-10, 1e-9, 1e-7, 2e-6, 1e-4)),
+        ("A_CMB_Agius24", cfg_cmb, (1e-9, 2e-6)),
+    ]:
+        conv[label] = {}
+        for m in m_list:
             levels = []
             for dm, dr in ((0.20, 0.30), (0.10, 0.15), (0.05, 0.075)):
-                r = optimize_branch_a_sr(m, ModelConfig(evap_mode="step"), curves, dyn_step, sl_rate, dlogM=dm, dlogR=dr)
+                r = optimize_branch_a_sr(m, c_conv, curves, dyn_lin, sl_rate, dlogM=dm, dlogR=dr)
                 levels.append({"dlogM": dm, "dlogR": dr, "W_max": r["W_max"], "M_cl": r["M_cl_opt"], "R_cl_pc": r["R_cl_opt_pc"]})
-            rel = abs(levels[-1]["W_max"] - levels[-2]["W_max"]) / levels[-2]["W_max"]
-            conv[f"{m:.2e}"] = {"levels": levels, "rel_change_finest": rel}
-            print(f"  M={m:.0e}: {[round(l['W_max'], 3) for l in levels]} (finest diff {rel*100:.3f}%)", flush=True)
-    else:
-        # Just compute full optimum details for headline masses (fast ~15s)
-        print("=== Headline Branch A optimum details (sec56 mode) ===")
-        for vname, cfg, dyn, swa in [("A_fid_step", ModelConfig(evap_mode="step"), dyn_step, False),
-                                     ("A_evap_linear", ModelConfig(evap_mode="spitzer_linear"), dyn_lin, False)]:
-            res_A[vname] = {}
-            for m in masses_B:
-                r = optimize_branch_a_sr(m, cfg, curves, dyn, sl_rate, dlogM=0.10, dlogR=0.15, strict_wide_all=swa)
-                res_A[vname][f"{m:.2e}"] = r
-                print(f"  {vname:14s} M={m:.0e} W={r['W_max']:.2f} Mcl={r['M_cl_opt']} Rcl={r['R_cl_opt_pc']} "
-                      f"fcL={r['f_comp_lmc']:.3f} fcM={r['f_comp_m31']:.3f} fcl={r['f_cl_opt']} tev/t0={r['t_ev_over_t0']} bind={r['binding']}", flush=True)
+            rel = abs(levels[-1]["W_max"] - levels[-2]["W_max"]) / max(levels[-2]["W_max"], 1e-12)
+            conv[label][f"{m:.2e}"] = {"levels": levels, "rel_change_finest": rel}
+            print(f"  {label:14s} M={m:.0e}: {[round(l['W_max'], 3) for l in levels]} (finest diff {rel*100:.3f}%)", flush=True)
 
-    print("\n=== 5. Sightline-resolved exact paired Branch B ===")
+    print("\n=== 5. Sightline-resolved exact paired Branch B (Planck 2018 isocurv + scale-dep) ===", flush=True)
     b_cfgs = [
-        ("B_twoscale_linear_FIRAS", dict(mu_max=4.7e-5, mode="twoscale_linear", fNL_cap=np.inf, evap_mode="step")),
-        ("B_nonpert_FIRAS_4p7e5",   dict(mu_max=4.7e-5, mode="nonpert_tail", fNL_cap=np.inf, evap_mode="step")),
-        ("B_nonpert_FIRAS_evap_lin",dict(mu_max=4.7e-5, mode="nonpert_tail", fNL_cap=np.inf, evap_mode="linear")),
-        ("B_nonpert_isocurv_fNL1",  dict(mu_max=4.7e-5, mode="nonpert_tail", fNL_cap=1.0, evap_mode="step")),
-        ("B_nonpert_PIXIE_3e8",     dict(mu_max=3.0e-8, mode="nonpert_tail", fNL_cap=np.inf, evap_mode="step")),
-        ("B_nonpert_Voyage_1p9e9",  dict(mu_max=1.9e-9, mode="nonpert_tail", fNL_cap=np.inf, evap_mode="step")),
+        # Scale-independent local NG (exact Planck 2018 isocurvature -0.0327 < b*f_PBH < 0.0308)
+        ("B_twoscale_lin_FIRAS",         dyn_lin,  dict(mu_max=4.7e-5, mode="twoscale_linear", enforce_planck_isocurv=True,  include_external_astro=True,  cmb_accretion_mode="none",    nu_max=7.0)),
+        ("B_nonpert_FIRAS_isocurv",      dyn_lin,  dict(mu_max=4.7e-5, mode="nonpert_tail",    enforce_planck_isocurv=True,  include_external_astro=True,  cmb_accretion_mode="none",    nu_max=7.0)),
+        ("B_nonpert_isocurv_step_noext", dyn_step, dict(mu_max=4.7e-5, mode="nonpert_tail",    enforce_planck_isocurv=True,  include_external_astro=False, cmb_accretion_mode="none",    nu_max=7.0)),
+        # Scale-dependent f_NL(k_CMB)=0 (vanishing on CMB scales; continuous evap + ext_astro, nu_l <= 7.0)
+        ("B_scaledep_FIRAS_hl",          dyn_lin,  dict(mu_max=4.7e-5, mode="nonpert_tail",    enforce_planck_isocurv=False, include_external_astro=True,  cmb_accretion_mode="none",    nu_max=7.0)),
+        ("B_scaledep_FIRAS_CMB_Agius24", dyn_lin,  dict(mu_max=4.7e-5, mode="nonpert_tail",    enforce_planck_isocurv=False, include_external_astro=True,  cmb_accretion_mode="agius24", nu_max=7.0)),
+        ("B_scaledep_PIXIE_hl",          dyn_lin,  dict(mu_max=3.0e-8, mode="nonpert_tail",    enforce_planck_isocurv=False, include_external_astro=True,  cmb_accretion_mode="none",    nu_max=7.0)),
+        ("B_scaledep_Voyage_hl",         dyn_lin,  dict(mu_max=1.9e-9, mode="nonpert_tail",    enforce_planck_isocurv=False, include_external_astro=True,  cmb_accretion_mode="none",    nu_max=7.0)),
+        ("B_scaledep_FIRAS_step_noext",  dyn_step, dict(mu_max=4.7e-5, mode="nonpert_tail",    enforce_planck_isocurv=False, include_external_astro=False, cmb_accretion_mode="none",    nu_max=4.5)),
     ]
     res_B: Dict[str, Dict[str, Dict]] = {}
-    for bname, kw in b_cfgs:
+    for bname, dyn_b, kw in b_cfgs:
+        t1 = time.time()
         res_B[bname] = {}
-        dyn_b = dyn_lin if kw["evap_mode"] == "linear" else dyn_step
         line = []
         for m in masses_B:
             r = eval_branch_b_sr(m, curves, dyn_b, sl_rate, **kw)
             res_B[bname][f"{m:.2e}"] = r
             line.append(f"{m:.0e}:{r['W_max']:.2f}")
-        print(f"  {bname:25s} " + " ".join(line), flush=True)
+        print(f"  {bname:29s} " + " ".join(line) + f"  [{time.time()-t1:.1f}s]", flush=True)
 
-    print("\n=== 6. Exact Peters (1964) GW-capture & z=600 CMB Bondi diagnostics ===")
+    print("\n=== 6. Exact Peters (1964) GW-capture & z=600 CMB Bondi diagnostics ===", flush=True)
     diag = []
-    for label, vsrc, m in [
-        ("A_fid_step", res_A["A_fid_step"], 1e-10),
-        ("A_fid_step", res_A["A_fid_step"], 1e-9),
-        ("A_fid_step", res_A["A_fid_step"], 1e-8),
-        ("A_fid_step", res_A["A_fid_step"], 2e-6),
-        ("A_fid_step", res_A["A_fid_step"], 1e-4),
-        ("A_fid_step", res_A["A_fid_step"], 5e-3),
-        ("A_evap_linear", res_A["A_evap_linear"], 2e-6),
-        ("A_evap_linear", res_A["A_evap_linear"], 1e-4),
-    ]:
-        rec = vsrc[f"{m:.2e}"]
-        if rec["M_cl_opt"] is not None:
-            d = gw_and_bondi(rec["M_cl_opt"], rec["R_cl_opt_pc"], m)
-            d["variant"] = label
-            diag.append(d)
-            print(f"  {label:14s} M={m:.0e} Mcl={d['M_cl']:.3e} Rcl={d['R_cl_pc']:.3e} pc | "
-                  f"t_gw/t0={d['t_gw_over_t0']:.2e} | R_B/R_cl={d['R_Bondi_over_R_cl']:.1f}", flush=True)
+    for label in ("A_headline", "A_CMB_Agius24"):
+        for m in (1e-10, 1e-9, 1e-8, 1e-7, 2e-6, 1e-5, 1e-4, 1e-3, 5e-3, 1.0):
+            rec = res_A[label][f"{m:.2e}"]
+            if rec["M_cl_opt"] is not None:
+                d = gw_and_bondi(rec["M_cl_opt"], rec["R_cl_opt_pc"], m)
+                d["variant"] = label
+                d["W_max"] = rec["W_max"]
+                d["f_pbh_max"] = rec["f_pbh_max"]
+                d["f_cl_opt"] = rec["f_cl_opt"]
+                d["S_tot_opt"] = rec["S_tot_opt"]
+                d["t_ev_over_t0"] = rec["t_ev_over_t0"]
+                d["binding"] = rec["binding"]
+                diag.append(d)
+                print(f"  {label:14s} M={m:7.1e} W={rec['W_max']:5.2f} Mcl={d['M_cl']:.2e} Rcl={d['R_cl_pc']:.2e} pc | "
+                      f"tev/t0={rec['t_ev_over_t0']:.1f} t_gw/t0={d['t_gw_over_t0']:.1e} R_B/R_cl={d['R_Bondi_cs4p4_over_R_cl']:.1e} bind={rec['binding']}", flush=True)
 
-    # Save JSON + compact CSV
+    # Save full JSON + clean CSV
     out = {
         "runtime_sec": time.time() - t0,
         "masses_A": masses_A,
         "masses_B": masses_B,
         "branch_A_rate_weighted": res_A,
         "branch_A_tau_weighted": res_tau,
-        "sightline_geometry_audit": wlmc_check,
+        "branch_A_headline_sensitivities": res_sens,
         "convergence_rate_weighted": conv,
         "branch_B_exact_paired_sr": res_B,
         "gw_and_bondi_diagnostics": diag,
     }
-    out_path = HERE / ("sightline_resolved_sec56.json" if sec56_only else "sightline_resolved.json")
-    out_path.write_text(json.dumps(out, indent=2))
+    (HERE / "sightline_resolved.json").write_text(json.dumps(out, indent=2))
 
-    # Write flat CSV table only when full run finishes
-    if not sec56_only:
-        with open(HERE / "sightline_resolved.csv", "w", newline="") as f:
-            w = csv.writer(f)
-            cols = ["M_pbh_Msun", "f_smooth_best"] + [v[0] for v in variants_A] + [b[0] for b in b_cfgs]
-            w.writerow(cols)
-            for m in masses_A:
-                mk = f"{m:.2e}"
-                row = [f"{m:.6e}", f"{res_A['A_fid_step'][mk]['f_smooth_best']:.6e}"]
-                for vname, _, _, _ in variants_A:
-                    row.append(f"{res_A[vname][mk]['W_max']:.4f}")
-                for bname, _ in b_cfgs:
-                    row.append(f"{res_B[bname][mk]['W_max']:.4f}" if mk in res_B[bname] else "")
-                w.writerow(row)
+    with (HERE / "sightline_resolved.csv").open("w", newline="") as f:
+        w = csv.writer(f)
+        cols = ["M_pbh_Msun", "f_smooth_best"] + [v[0] for v in variants_A] + [b[0] for b in b_cfgs]
+        w.writerow(cols)
+        for m in masses_A:
+            mk = f"{m:.2e}"
+            row = [f"{m:.6e}", f"{res_A['A_headline'][mk]['f_smooth_best']:.6e}"]
+            for vname, _, _, _ in variants_A:
+                row.append(f"{res_A[vname][mk]['W_max']:.4f}")
+            for bname, _, _ in b_cfgs:
+                row.append(f"{res_B[bname][mk]['W_max']:.4f}" if mk in res_B[bname] else "")
+            w.writerow(row)
 
-    print(f"\nDone in {time.time() - t0:.1f}s -> {out_path.name}")
+    # Write clean sightline-resolved sensitivity_table.csv around the revised A_headline
+    with (HERE / "sensitivity_table.csv").open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["variant"] + [f"W_{m:.2e}" for m in masses_B])
+        for vname, _, _, _ in variants_A:
+            w.writerow([vname] + [f"{res_A[vname][f'{m:.2e}']['W_max']:.4f}" for m in masses_B])
+        for sname, _, _ in sens_A_cfgs:
+            w.writerow([sname] + [f"{res_sens[sname][f'{m:.2e}']:.4f}" for m in masses_B])
+        for bname, _, _ in b_cfgs:
+            w.writerow([bname] + [f"{res_B[bname][f'{m:.2e}']['W_max']:.4f}" for m in masses_B])
+
+    print(f"\nDone in {time.time() - t0:.1f}s -> sightline_resolved.{{json,csv}}, sensitivity_table.csv", flush=True)
 
 
 if __name__ == "__main__":
