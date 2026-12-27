@@ -141,10 +141,10 @@ def extra_checks_run(run_dir, res, block_len=3):
     z_s7m = res["exponents"]["7"]["zeta_mix"]
 
     # Predict log-normal dissipation-increment anomaly delta_{2q-2} = (zeta_{2q+1}^par - 1) - zeta_{2q-2}^th
-    # Under K62 log-normal: mu * [p/3(1-p/3) - (p-3)/3(1-(p-3)/3)] = -mu * (2p-3)/3 (p=5 -> -7/3 mu, p=7 -> -11/3 mu)
+    # Under K62 log-normal: mu * [p/3(1-p/3) - (p-3)/3(1-(p-3)/3)] = -mu * 2*(p-3)/3 (p=5 -> -4/3 mu, p=7 -> -8/3 mu)
     mu = res["mu_mix"]
-    pred_d2 = -mu * (7.0 / 3.0) if math.isfinite(mu) else float("nan")
-    pred_d4 = -mu * (11.0 / 3.0) if math.isfinite(mu) else float("nan")
+    pred_d2 = -mu * (4.0 / 3.0) if math.isfinite(mu) else float("nan")
+    pred_d4 = -mu * (8.0 / 3.0) if math.isfinite(mu) else float("nan")
 
     # Direct comparison: KHM small-r damping C_alpha vs forcing C_F ratio
     res["window_halving"] = wh

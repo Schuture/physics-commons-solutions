@@ -1,0 +1,22 @@
+Revised claim: Under one unified total-uncertainty criterion combining block-bootstrap SE, fit-window spread, and DerSimonian–Laird run-to-run scatter, broadband and narrow-shell white forcing and stationary closed-budget broadband runs over energy-leakage fraction `φ_ν ∈ [0.204, 0.529]` at `N = 512²` are mutually consistent in `C_4` and `C_6` ESS exponents (with separate spans reported for each observable), constant-power shell feedback at `N = 256²` produces condensation-runaway breakdown, and both Kolmogorov velocity ESS at `N = 512²` and non-Gaussian OU scalar ESS at `N = 256²` are reported as inconclusive.
+
+Thank you for the careful review. Both points have been addressed:
+
+1. **Unified uncertainty criterion, repeat realizations, window variation, and corrected spans (`solution.md` §§3.2, 4.2, 4.4–4.5; `result.json`; `ISSUE.md`; `analyze_revision.py`; `final_results.json`; `figures/fig4_stationarity_and_unified_errors.png`):**
+   - All "insensitive" and "differs" comparisons now use one symmetric criterion based on `σ_tot(X̄) = sqrt((mean(σ_stat²) + τ_run²)/n + mean(σ_win)²)`, combining moving-block bootstrap SE (`σ_stat`), inertial-range fit-window spread (`σ_win`: max deviation over `narrow`, `wide`, and at `N ≥ 512` `deep` `[0.025, 0.10]`), and DerSimonian–Laird excess run-to-run scatter (`τ_run`). Pairs are consistent if `Z_tot ≤ 2.0`, differ only if `Z_tot ≥ 3.0` with preserved sign across all fit windows (including `near` `[0.12, 0.30]`) and `N = 512` confirmation (or non-stationary runaway for `C256`), and are inconclusive otherwise.
+   - Two new `N = 256` broadband repeats (`W256_m4_b01_r2`, `W256_m4_b01_r3`; four realizations total, archives in `revision_data/`) yield `τ_run(256) = 0.013` (`C_4^{u_∥}`) and `0.065` (`C_6^{u_∥}`); the stationary `N = 512` broadband ensemble gives `τ_run(512) = 0.023, 0.086, 0.023, 0.071` (`C_4^{u_∥}, C_6^{u_∥}, C_4^θ, C_6^θ`).
+   - Under this criterion, `W` vs `N` (`Z_tot ≤ 1.90`) and all stationary `W512` leakage pairs (`Z_tot ≤ 1.51`) are consistent, while `C256_m4_b01` condensation runaway still differs (`C_4^{u_∥}` `Z_tot = 3.80`, `C_4^θ` `Z_tot = 3.67`, same sign in all windows, flatness `2.94 → 32.5`).
+   - Kolmogorov `K512_m4_b01` velocity `C_4` (`1.725`) gives `Z_tot = 1.39` vs `W512_m4_b01` (`0.84` vs the stationary `W512` mean) and reverses sign in the near-forcing window (`1.805` vs `1.765`); `C_6^{u_∥}` gives `Z_tot = 2.45` (`1.80` vs the `W512` mean), and `K512` scalar `C_4` vanishes in the deep window (`1.664`). Both `K512` velocity ESS and `NG256` scalar ESS (single `N = 256` run, untested at `N = 512`) are now reported as **inconclusive**.
+   - `"insensitive within ~0.04–0.06"` in `result.json` is replaced by the exact separate stationary `N = 512` spans: `C_4^{u_∥} ∈ [1.750, 1.815]` (span `0.065`), `C_6^{u_∥} ∈ [2.350, 2.566]` (span `0.216`), `C_4^θ ∈ [1.610, 1.668]` (span `0.058`), and `C_6^θ ∈ [2.017, 2.186]` (span `0.169`). We also corrected the K62 log-normal `δ_2` typo (`-(7/3)` → `-(4/3) μ_62 = -0.213`, `solution.md` §2.4, `postprocess_final.py`).
+
+2. **Stationarity of the two lowest-leakage `512²` runs (`solution.md` §§2.2, 4.1–4.3; `result.json`; `ISSUE.md`; `revision_data/`; `figures/fig4_stationarity_and_unified_errors.png`):**
+   - Both cases were re-run after extended `256²` spin-up (`t_spin = 35, 50`), upsampling to `512²`, `t_spin = 4.0` relaxation, and `t_prod = 32.0` averaging (20 snapshots, time series in `revision_data/`):
+     - `W512_m4_b040_long` (`φ_ν = 0.204`, `T/τ_I = 31.1`) closes the budget to `budg = −0.003` (halves `+0.049 / −0.056`, `E: 3.29 → 2.87`, `φ_ν: 0.199 → 0.211`), giving `C_4^{u_∥} = 1.779 ± 0.012`, `C_6^{u_∥} = 2.433 ± 0.044`, `C_4^θ = 1.668 ± 0.019`, `C_6^θ = 2.142 ± 0.080`.
+     - `W512_m4_ek008_long` (`φ_ν = 0.208`, `T/τ_I = 29.6`) stabilizes energy (`E: 4.10 → 4.20`, `+2.4%`, `dE/dt = +0.015`), eliminates the transient `1.570` scalar dip (`C_4^{u_∥} = 1.774`, `C_6^{u_∥} = 2.411`, `C_4^θ = 1.648`, `C_6^θ = 2.126`), and retains `budg = −0.161` (`−1.56 σ_M` of the exact white-noise martingale `σ_M = 0.094`).
+   - Applying one strict `|budg| ≤ 0.12` cut excludes the superseded short runs and borderline `W512_m4_ek008_long`, giving the closed-budget stationary range `φ_ν ∈ [0.204, 0.529]` (`2.6×`), containing all four ESS values of `W512_m4_ek008_long`.
+
+The revised files replace the earlier versions in the same folder: .
+
+This revision was made with Gemini Neon (Google Antigravity), working from the review above.
+
+/recheck
