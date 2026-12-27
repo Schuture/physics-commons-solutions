@@ -33,6 +33,7 @@ def run_shape(shape, out_dir="."):
     steps = [df_step, 0.05, 0.08, 0.08, 0.25, 0.03]
     theta_fid = np.array([0.0, b1L, b2L, bK2L, b_nab, math.log(P_eps_fid)])
     Pinv = np.diag(1.0 / (prior_std**2))
+    Pinv_flat = Pinv.copy(); Pinv_flat[0, 0] = 0.0
 
     fm = ForwardModel2LPT(N_g, L, cosmo, z=z, shape=shape, k_ic=k_ic)
     sm = SqueezedModulatedLikelihood(N_g, L, cosmo, z=z, shape=shape, k_ic=k_ic)
@@ -80,7 +81,8 @@ def run_shape(shape, out_dir="."):
         en = np.fft.rfftn(np.random.default_rng(360000 + s).normal(0.0, math.sqrt(P_eps_fid / dV), (N_g, N_g, N_g))); en[0, 0, 0] = 0.0
         resp_data.append((fm.forward_operators(x, 0.0), fm.forward_operators(x, +df_step), fm.forward_operators(x, -df_step), en))
 
-    out = {"shape": shape, "N_g": N_g, "N_pm": N_pm, "L": L, "z": z, "kP_high": kP_high,
+    out = {"shape": shape, "mock_f_nl_true": 0.0, "shared_gaussian_ic_mocks": True,
+           "N_g": N_g, "N_pm": N_pm, "L": L, "z": z, "kP_high": kP_high,
            "nbar": nbar, "n_cov": n_cov, "n_resp": n_resp, "n_mock": n_mock, "configs": {}}
 
     # Also test scalar f_NL-only + 6-param marginalized pure-(L,H,H) O(M) and 1 Lanczos exp(-M) check!
@@ -120,10 +122,11 @@ def run_shape(shape, out_dir="."):
                 dP[mt][s] = gauss_s_and_H(mf[mt], mF | mH)[0] - spc
                 dOM[mt][s] = o_m_pure_score(sm, mf[mt], Pg0_3d, mS, mH, theta_fid, steps) - soc
 
-        def pack(H_tot, J_tot, dd_dict):
-            Ht = H_tot + Pinv
+        def pack(H_tot, J_tot, dd_dict, pinv_use=None):
+            Pm = Pinv if pinv_use is None else pinv_use
+            Ht = H_tot + Pm
             Hi = np.linalg.inv(Ht)
-            covG = Hi @ (J_tot + Pinv) @ Hi.T
+            covG = Hi @ (J_tot + Pm) @ Hi.T
             sigG = math.sqrt(max(covG[0, 0], 0.0))
             rm = {"sig_G": sigG, "H_00": float(Ht[0, 0]), "J_00": float(J_tot[0, 0])}
             for mt in dd_dict:
@@ -134,13 +137,16 @@ def run_shape(shape, out_dir="."):
 
         J_om_00 = float(np.var(S_om[:, 0], ddof=1))
         alpha_om = max(float(H_om[0, 0] / max(J_om_00, 1e-30)), 0.0)
+        J_om_cov = hf6 * np.cov(S_P + alpha_om * S_om, rowvar=False)
+        d_om_dict = {mt: dP[mt] + alpha_om * dOM[mt] for mt in dP}
         rec = {
             "kF": kF, "kS": kS,
             "H_P_00": float(H_P[0, 0]), "H_om_00": float(H_om[0, 0]), "J_om_00": J_om_00,
             "mu_om_0": float(np.mean(S_om[:, 0])), "alpha_om": alpha_om,
-            "P_full": pack(H_P, H_P, dP),
-            "P_plus_wOM": pack(H_P + alpha_om * H_om, hf6 * np.cov(S_P + alpha_om * S_om, rowvar=False),
-                               {mt: dP[mt] + alpha_om * dOM[mt] for mt in dP}),
+            "P_full": pack(H_P, H_P, dP, Pinv),
+            "P_plus_wOM": pack(H_P + alpha_om * H_om, J_om_cov, d_om_dict, Pinv),
+            "P_full_flat": pack(H_P, H_P, dP, Pinv_flat),
+            "P_plus_wOM_flat": pack(H_P + alpha_om * H_om, J_om_cov, d_om_dict, Pinv_flat),
         }
 
         if do_expm:
@@ -182,10 +188,10 @@ def run_shape(shape, out_dir="."):
             rec["edgeworth_neg_frac"] = eneg / nc_e
             rec["H_sm_00"] = float(H_sm[0, 0]); rec["J_sm_00"] = J_sm_00
             rec["mu_sm_0"] = float(np.mean(S_sm[:, 0])); rec["alpha_sm"] = alpha_sm
-            rec["P_plus_wSM"] = pack(
-                H_P + alpha_sm * H_sm, hf_e * np.cov(S_P[:nc_e] + alpha_sm * S_sm, rowvar=False),
-                {mt: dP[mt][:nm_e] + alpha_sm * dSM[mt] for mt in dSM},
-            )
+            J_sm_cov = hf_e * np.cov(S_P[:nc_e] + alpha_sm * S_sm, rowvar=False)
+            d_sm_dict = {mt: dP[mt][:nm_e] + alpha_sm * dSM[mt] for mt in dSM}
+            rec["P_plus_wSM"] = pack(H_P + alpha_sm * H_sm, J_sm_cov, d_sm_dict, Pinv)
+            rec["P_plus_wSM_flat"] = pack(H_P + alpha_sm * H_sm, J_sm_cov, d_sm_dict, Pinv_flat)
 
         rec["dt_s"] = time.time() - t0
         key = f"kF{kF:.2f}_kS{kS:.2f}"

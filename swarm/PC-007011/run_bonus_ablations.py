@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """
-Targeted physics ablations for PC-007011:
+Targeted physics ablations for PC-007011 (primary = flat f_NL prior, with
+Andrews+2026 Gaussian f_NL prior also recorded):
 1. Number density ablation (nbar = 1e-4 matching Andrews+2026 arXiv:2603.20855,
-   vs 3e-4 fiducial, vs 1e-3 high-density) on FastPM+cubic+Poisson mocks (local & eq).
+   vs 3e-4 fiducial, vs 1e-3 high-density) on FastPM(64^3)+cubic+Poisson mocks
+   (Gaussian ICs, f_NL = 0; identical mock fields analyzed with local & eq models).
 2. Primordial bias prior ablation:
    - Local: universality fixed b_phi vs free b_phi with prior sigma(b_phi) = 0.5, 1.0, 2.0
-     (cf. Sullivan & Chen 2025, arXiv:2410.18039) at f_NL = 0 and f_NL = 50!
+     (cf. Sullivan & Chen 2025, arXiv:2410.18039) at f_NL = 50.
    - Equilateral: b_psi = 1.0 scale-dependent bias channel vs b_psi = 0 (cf. Sharma+2025, arXiv:2511.14677).
 3. Bispectrum triangle-binning convergence (Delta k_B = 0.020 vs 0.030).
 
-Uses N_g = 64^3, N_pm = 64^3 (fast ~2 min total!) with matched-seed control variates.
+Uses N_g = 64^3, N_pm = 64^3 with matched-seed control variates.
 Usage:
   OMP_NUM_THREADS=1 python3 run_bonus_ablations.py
 """
@@ -32,7 +34,8 @@ def eval_fisher(derivs, C, prior_std, idx, dm_arr=None):
     R = Cs / np.outer(sd, sd)
     Ri = np.linalg.inv(R)
     Dw = derivs[:, idx] / sd[None, :]
-    Pinv = np.diag(1.0 / (prior_std**2))
+    pinv_diag = np.array([0.0 if (not np.isfinite(s) or s > 1e11) else 1.0 / (s**2) for s in prior_std])
+    Pinv = np.diag(pinv_diag)
     H = Dw @ Ri @ Dw.T + Pinv
     Hi = np.linalg.inv(H)
     sig = math.sqrt(max(Hi[0, 0], 0.0))
@@ -68,7 +71,7 @@ def run_nbar_and_binning_ablation():
     C_l = arr_l["C_emp"]; D_l = arr_l["derivs"]
     kP_c = arr_l["k_P_c"]; kB_c = arr_l["k_B_c"]; tris = arr_l["tris"]
     nP = len(kP_c); nB = len(tris); n_cov = res_l["n_cov"]
-    prior_l = np.array(res_l["prior_std"])
+    prior_l = np.array([100.0, 1e12, 3.0, 3.0, 5.0, 1e12])  # Andrews+2026 Gauss f_NL prior (also evaluate flat below)
     fm_l = ForwardModel2LPT(N_g, L, cosmo, z=z, shape="local", k_ic=k_ic)
     pk_s = build_pk_setup(N_g, L, np.array([0.005,0.012,0.020,0.030,0.042,0.056,0.072,0.090,0.105,0.120,0.135,0.150,0.165,0.180,0.195,0.210,0.225]), np.array([0.005,0.025,0.050,0.075,0.100,0.120,0.140]))
     b_s = build_bispectrum_setup(N_g, L, k_edges_B20)
@@ -100,11 +103,11 @@ def run_nbar_and_binning_ablation():
         idx = np.array([b for b in range(nP) if kP_c[b] <= kpair[0]+1e-6] + [nP+ti for ti,(i,j,l) in enumerate(tris) if kB_c[l] <= kpair[1]+1e-6])
         hf = (n_cov - 1.0) / (n_cov - len(idx) - 2.0)
         row = {}
-        for lbl, sig_bp in [("fixed_univ", 1e-6), ("prior_0.5", 0.5), ("prior_1.0", 1.0), ("prior_2.0", 2.0), ("flat_bphi", 1e6)]:
+        for lbl, sig_bp in [("fixed_univ", 1e-6), ("prior_0.5", 0.5), ("prior_1.0", 1.0), ("prior_2.0", 2.0), ("flat_bphi", 1e12)]:
             p7 = np.append(prior_l, sig_bp)
             s_fnl, _ = eval_fisher(D7, C_l * hf, p7, idx)
-            # Also flat f_NL prior
-            p7f = p7.copy(); p7f[0] = 1e6
+            # Also flat f_NL prior (primary)
+            p7f = p7.copy(); p7f[0] = 1e12
             s_fnl_flat, _ = eval_fisher(D7, C_l * hf, p7f, idx)
             row[lbl] = {"sig": s_fnl, "sig_flat_fnl": s_fnl_flat}
         out["bphi_prior_ablation"][f"{kpair[0]:.2f}_{kpair[1]:.2f}"] = row
@@ -112,12 +115,13 @@ def run_nbar_and_binning_ablation():
     for kp, row in out["bphi_prior_ablation"].items():
         print(f"  ({kp}): " + " | ".join(f"{k}={v['sig']:.1f} (flat={v['sig_flat_fnl']:.1f})" for k, v in row.items()))
 
-    # 2. Triangle-binning convergence (Delta k_B = 0.020 vs 0.030) for local & eq using fast saved/new 2LPT cov
+    # 2. Triangle-binning convergence (Delta k_B = 0.020 vs 0.030) under PRIMARY flat f_NL prior
     pk_s2 = build_pk_setup(N_g, L, k_edges_P, k_edges_OC)
     b_s20 = build_bispectrum_setup(N_g, L, k_edges_B20)
     b_s30 = build_bispectrum_setup(N_g, L, k_edges_B30)
-    for sh, df_s, p_std in [("local", 40.0, np.array([100.0, 1e6, 3.0, 3.0, 5.0, 1e6])),
-                            ("equilateral", 200.0, np.array([1000.0, 1e6, 3.0, 3.0, 5.0, 1e6]))]:
+    p_flat = np.array([1e12, 1e12, 3.0, 3.0, 5.0, 1e12])
+    for sh, df_s, p_std in [("local", 40.0, p_flat),
+                            ("equilateral", 200.0, p_flat)]:
         fm = ForwardModel2LPT(N_g, L, cosmo, z=z, shape=sh, k_ic=k_ic)
         nP2 = len(k_edges_P) - 1; nB30 = len(b_s30["tris"])
         ntot30 = nP2 + nB30 + 2 * (len(k_edges_OC) - 1)
@@ -155,9 +159,9 @@ def run_nbar_and_binning_ablation():
         out["dkB_convergence"][sh] = rec
         print(f"[dkB convergence {sh}]: " + " | ".join(f"k={k}: {v['sig_dkB020']:.1f} vs {v['sig_dkB030']:.1f} ({v['ratio_030_020']:.3f})" for k, v in rec.items()))
 
-    # 3. Number density ablation (nbar = 1e-4, 3e-4, 1e-3) on local & eq with 2LPT cov (n_cov=240) + 12 FastPM(64^3)+cubic+Poisson mocks
-    for sh, df_s, p_std in [("local", 40.0, np.array([100.0, 1e6, 3.0, 3.0, 5.0, 1e6])),
-                            ("equilateral", 200.0, np.array([1000.0, 1e6, 3.0, 3.0, 5.0, 1e6]))]:
+    # 3. Number density ablation (nbar = 1e-4, 3e-4, 1e-3) on shared f_NL=0 FastPM(64^3)+cubic+Poisson mocks (PRIMARY flat f_NL prior)
+    for sh, df_s, p_std in [("local", 40.0, p_flat),
+                            ("equilateral", 200.0, p_flat)]:
         fm = ForwardModel2LPT(N_g, L, cosmo, z=z, shape=sh, k_ic=k_ic)
         nP2 = len(k_edges_P) - 1; nB30 = len(b_s30["tris"]); ntot30 = nP2 + nB30 + 2*(len(k_edges_OC)-1)
         def ev30(dk):
@@ -232,7 +236,7 @@ def run_nbar_and_binning_ablation():
     # 4. Equilateral b_psi = 1.0 check (scale-dependent equilateral PNG bias channel, Sharma+2025 arXiv:2511.14677)
     fm_e0 = ForwardModel2LPT(N_g, L, cosmo, z=z, shape="equilateral", k_ic=k_ic, b_psi_fid=0.0)
     fm_e1 = ForwardModel2LPT(N_g, L, cosmo, z=z, shape="equilateral", k_ic=k_ic, b_psi_fid=1.0)
-    Pe = 1.0 / 3e-4; p_eq = np.array([1000.0, 1e6, 3.0, 3.0, 5.0, 1e6])
+    Pe = 1.0 / 3e-4; p_eq = p_flat
     nP2 = len(k_edges_P)-1; nB30 = len(b_s30["tris"]); ntot30 = nP2+nB30+2*(len(k_edges_OC)-1)
     def ev30(dk):
         p, b, oc = measure_summary(dk, N_g, L, pk_s2, b_s30, oc_k_cut=0.14)

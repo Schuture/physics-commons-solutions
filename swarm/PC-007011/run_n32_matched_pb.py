@@ -48,10 +48,11 @@ def run_shape_n32(shape, out_dir="."):
 
     if shape == "local":
         df_step = 40.0
-        prior_std = np.array([100.0, 1e6, 3.0, 3.0, 5.0, 1e6])
+        prior_std_gauss = np.array([100.0, 1e12, 3.0, 3.0, 5.0, 1e12])
     else:
         df_step = 200.0
-        prior_std = np.array([1000.0, 1e6, 3.0, 3.0, 5.0, 1e6])
+        prior_std_gauss = np.array([1000.0, 1e12, 3.0, 3.0, 5.0, 1e12])
+    prior_std = prior_std_gauss.copy(); prior_std[0] = 1e12  # PRIMARY: flat f_NL prior
     steps = [df_step, 0.05, 0.08, 0.08, 0.25, 0.03]
 
     k1, kr, _, _ = make_kgrid(N_g, L)
@@ -127,25 +128,30 @@ def run_shape_n32(shape, out_dir="."):
         diffs["gb3_poiss"][s] = vp - vc
 
     kP_c = pk_setup["k_centers"]; kB_c = b_setup["k_centers"]; tris = b_setup["tris"]
-    out = {"shape": shape, "N_g": N_g, "N_pm": N_pm, "L": L, "z": z, "nbar": nbar,
-           "n_cov": n_cov, "n_mock": n_mock, "k_P_c": kP_c.tolist(), "k_B_c": kB_c.tolist(), "results": {}}
-    print(f"\n=== N=32 Matched P / P+B [{shape}] ===")
+    out = {"shape": shape, "mock_f_nl_true": 0.0, "shared_gaussian_ic_mocks": True,
+           "primary_fnl_prior": "flat",
+           "N_g": N_g, "N_pm": N_pm, "L": L, "z": z, "nbar": nbar,
+           "n_cov": n_cov, "n_mock": n_mock, "k_P_c": kP_c.tolist(), "k_B_c": kB_c.tolist(),
+           "results": {}, "results_gauss_prior": {}}
+    print(f"\n=== N=32 Matched P / P+B [{shape}] (flat f_NL prior) ===")
     for kF in [0.06, 0.08, 0.095]:
         idx_P = np.array([b for b in range(nP) if kP_c[b] <= kF + 1e-6])
         idx_PB = np.array(list(idx_P) + [nP + ti for ti, (i, j, l) in enumerate(tris) if kB_c[l] <= kF + 1e-6])
         hf_P = (n_cov - 1.0) / (n_cov - len(idx_P) - 2.0)
         hf_PB = (n_cov - 1.0) / (n_cov - len(idx_PB) - 2.0)
-        rec = {}
-        for mname, idx, hf in [("P_only", idx_P, hf_P), ("PB_full", idx_PB, hf_PB)]:
-            sig, _ = eval_fisher(derivs, C_emp * hf, prior_std, idx)
-            rm = {"sig": sig, "n_bins": int(len(idx))}
-            for mt in ["null", "grav", "gb3", "gb3_poiss"]:
-                _, ba = eval_fisher(derivs, C_emp * hf, prior_std, idx, diffs[mt])
-                bm = float(np.mean(ba)); bse = float(np.std(ba, ddof=1) / math.sqrt(n_mock))
-                rm[mt] = {"bias": bm, "bias_se": bse, "b_over_s": bm / sig, "b_over_s_se": bse / sig}
-            rec[mname] = rm
-        out["results"][f"{kF:.3f}".rstrip("0").rstrip(".") if kF != 0.095 else "0.095"] = rec
-        rp, rb = rec["P_only"], rec["PB_full"]
+        kkey = f"{kF:.3f}".rstrip("0").rstrip(".") if kF != 0.095 else "0.095"
+        for okey, pr in [("results", prior_std), ("results_gauss_prior", prior_std_gauss)]:
+            rec = {}
+            for mname, idx, hf in [("P_only", idx_P, hf_P), ("PB_full", idx_PB, hf_PB)]:
+                sig, _ = eval_fisher(derivs, C_emp * hf, pr, idx)
+                rm = {"sig": sig, "n_bins": int(len(idx))}
+                for mt in ["null", "grav", "gb3", "gb3_poiss"]:
+                    _, ba = eval_fisher(derivs, C_emp * hf, pr, idx, diffs[mt])
+                    bm = float(np.mean(ba)); bse = float(np.std(ba, ddof=1) / math.sqrt(n_mock))
+                    rm[mt] = {"bias": bm, "bias_se": bse, "b_over_s": bm / sig, "b_over_s_se": bse / sig}
+                rec[mname] = rm
+            out[okey][kkey] = rec
+        rp, rb = out["results"][kkey]["P_only"], out["results"][kkey]["PB_full"]
         print(f"  kF={kF}: P sig={rp['sig']:.1f} (gb3={rp['gb3']['b_over_s']:+.3f}, poiss={rp['gb3_poiss']['b_over_s']:+.3f}) | "
               f"P+B({rb['n_bins']}) sig={rb['sig']:.1f} (grav={rb['grav']['b_over_s']:+.3f}, gb3={rb['gb3']['b_over_s']:+.3f}, poiss={rb['gb3_poiss']['b_over_s']:+.3f})")
 

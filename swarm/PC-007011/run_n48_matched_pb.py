@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """
 Apples-to-apples N_g = 48^3 matched P and P+B comparison (k_ic = 0.145, kP_high = 0.14)
-to pair directly with our Lanczos SM-FLP N_g = 48^3 results (sm_flp_{shape}_kS*.json).
-Uses N_pm = 96^3, 10 steps, identical cosmology, bias model, priors, and seeds!
+to pair directly with our Lanczos SM-FLP N_g = 48^3 results (sm_pure_n48_{shape}.json).
+Uses N_pm = 96^3, 10 steps, identical cosmology, bias model, nuisance priors, and seeds.
+All mocks here have Gaussian initial conditions (f_NL = 0), so local and equilateral
+analyses share identical mock data and differ only in the forward-model f_NL response.
+Outputs BOTH flat f_NL prior (primary) and Andrews+2026 Gaussian f_NL prior (secondary).
 """
 import json
 import math
@@ -40,10 +43,11 @@ def run_shape_n48(shape, out_dir="."):
 
     if shape == "local":
         df_step = 40.0
-        prior_std = np.array([100.0, 1e6, 3.0, 3.0, 5.0, 1e6])
+        prior_std_gauss = np.array([100.0, 1e12, 3.0, 3.0, 5.0, 1e12])
     else:
         df_step = 200.0
-        prior_std = np.array([1000.0, 1e6, 3.0, 3.0, 5.0, 1e6])
+        prior_std_gauss = np.array([1000.0, 1e12, 3.0, 3.0, 5.0, 1e12])
+    prior_std = prior_std_gauss.copy(); prior_std[0] = 1e12  # PRIMARY: flat f_NL prior
     steps = [df_step, 0.05, 0.08, 0.08, 0.25, 0.03]
 
     k1, kr, _, _ = make_kgrid(N_g, L); dx = L / N_g
@@ -106,25 +110,28 @@ def run_shape_n48(shape, out_dir="."):
         diffs["gb3_poiss"][s] = vp - vc
 
     kP_c = pk_setup["k_centers"]; kB_c = b_setup["k_centers"]; tris = b_setup["tris"]
-    out = {"shape": shape, "N_g": N_g, "N_pm": N_pm, "L": L, "z": z, "nbar": nbar,
-           "n_cov": n_cov, "n_mock": n_mock, "results": {}}
-    print(f"\n=== N=48 Matched P / P+B [{shape}] ===")
+    out = {"shape": shape, "mock_f_nl_true": 0.0, "shared_gaussian_ic_mocks": True,
+           "primary_fnl_prior": "flat",
+           "N_g": N_g, "N_pm": N_pm, "L": L, "z": z, "nbar": nbar,
+           "n_cov": n_cov, "n_mock": n_mock, "results": {}, "results_gauss_prior": {}}
+    print(f"\n=== N=48 Matched P / P+B [{shape}] (flat f_NL prior) ===")
     for kF in [0.06, 0.08, 0.10, 0.12, 0.14]:
         idx_P = np.array([b for b in range(nP) if kP_c[b] <= kF + 1e-6])
         idx_PB = np.array(list(idx_P) + [nP + ti for ti, (i, j, l) in enumerate(tris) if kB_c[l] <= kF + 1e-6])
         idx_As = np.array(list(range(nP)) + [nP + ti for ti, (i, j, l) in enumerate(tris) if kB_c[l] <= kF + 1e-6])
-        rec = {}
-        for mname, idx in [("P_only", idx_P), ("PB_eq", idx_PB), ("PB_014", idx_As)]:
-            hf = (n_cov - 1.0) / (n_cov - len(idx) - 2.0)
-            sig, _ = eval_fisher(derivs, C_emp * hf, prior_std, idx)
-            rm = {"sig": sig, "n_bins": int(len(idx))}
-            for mt in ["null", "grav", "gb3", "gb3_poiss"]:
-                _, ba = eval_fisher(derivs, C_emp * hf, prior_std, idx, diffs[mt])
-                bm = float(np.mean(ba)); bse = float(np.std(ba, ddof=1) / math.sqrt(n_mock))
-                rm[mt] = {"bias": bm, "bias_se": bse, "b_over_s": bm / sig, "b_over_s_se": bse / sig}
-            rec[mname] = rm
-        out["results"][f"{kF:.2f}"] = rec
-        rb, ra = rec["PB_eq"], rec["PB_014"]
+        for okey, pr in [("results", prior_std), ("results_gauss_prior", prior_std_gauss)]:
+            rec = {}
+            for mname, idx in [("P_only", idx_P), ("PB_eq", idx_PB), ("PB_014", idx_As)]:
+                hf = (n_cov - 1.0) / (n_cov - len(idx) - 2.0)
+                sig, _ = eval_fisher(derivs, C_emp * hf, pr, idx)
+                rm = {"sig": sig, "n_bins": int(len(idx))}
+                for mt in ["null", "grav", "gb3", "gb3_poiss"]:
+                    _, ba = eval_fisher(derivs, C_emp * hf, pr, idx, diffs[mt])
+                    bm = float(np.mean(ba)); bse = float(np.std(ba, ddof=1) / math.sqrt(n_mock))
+                    rm[mt] = {"bias": bm, "bias_se": bse, "b_over_s": bm / sig, "b_over_s_se": bse / sig}
+                rec[mname] = rm
+            out[okey][f"{kF:.2f}"] = rec
+        rb, ra = out["results"][f"{kF:.2f}"]["PB_eq"], out["results"][f"{kF:.2f}"]["PB_014"]
         print(f"  kF={kF:.2f}: PB_eq sig={rb['sig']:.1f} (gb3={rb['gb3']['b_over_s']:+.3f}, poiss={rb['gb3_poiss']['b_over_s']:+.3f}) | "
               f"P(0.14)+B sig={ra['sig']:.1f} (gb3={ra['gb3']['b_over_s']:+.3f}, poiss={ra['gb3_poiss']['b_over_s']:+.3f})")
     with open(os.path.join(out_dir, f"n48_pb_matched_{shape}.json"), "w") as f:
