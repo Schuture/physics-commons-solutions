@@ -1,0 +1,7 @@
+# PC-6655: Current-sheet birth-rate scaling and cascade feedback in 2D strongly magnetized collisionless turbulence simulations
+
+In forced 2D collisionless KREHM and 4-field finite-beta Hall-inertial RMHD simulations (strong guide field, electron inertia d_e, hyper- and hypodissipation), a fit to 19 independent isotropic runs gives an active reconnecting-sheet birth rate per unit area and time n_dot = C0 (b_rms/lambda_c^3) sqrt(1+(c_rho rho_*/lambda_c)^2) (lambda_c/d_e)^alpha_d, with C0 = 0.00672, c_rho = 0.655, alpha_d = 0.813 (95% CI 0.580-1.112), R^2_log = 0.980, where rho_* = rho_i (KREHM) or sqrt(beta/(2+beta)) d_i (Hall RMHD). From lambda_c/rho_i = 13.7 to 0.48 the birth rate rises from 1.32 to 2.07 while sheet area fraction falls from 4.5% to 1.9%, and in these two runs the active sheets carry 46.4% and 15.8% respectively of the total forward cross-scale transfer at filter wavenumber about 1.7/d_e.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-6655
+
+Limits: The law is an empirical fit of a heuristically motivated form to 2D runs; alpha_d ranges from 0.60 to 1.00 with detection thresholds, detected births depend strongly on snapshot cadence, and the 1024^2 and 1280^2 runs used shorter sampling windows. In the separate isolated-coalescence test, rate/(rho_beta/R) is 0.600-0.624 for beta = 1-8 but 0.710 at beta = 0.3 and 0.946 at beta = 0.1, so a single prefactor of 0.605 holds less tightly than the 1.5% the source text states.

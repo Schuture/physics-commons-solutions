@@ -1,0 +1,42 @@
+{
+  "problem_id": "PC-006655",
+  "title": "Formation rate of turbulence-generated current sheets and feedback of transient reconnection on turbulent cascades",
+  "verdict": "result",
+  "claim": "In the strongly magnetized 2D collisionless two-scale turbulence regime (validated 2D isothermal KREHM with exact ion FLR Gamma_0 and 4-field finite-beta Hall-inertial RMHD across 36 production simulations + 1 pilot up to 1280^2), we determine: (1) a dimensionally exact unified scaling law for the dynamical birth rate of active reconnecting current sheets per unit area and time, n_dot_rec = 0.00672 * (b_rms / lambda_c^3) * sqrt(1 + (0.655 * rho_* / lambda_c)^2) * (lambda_c / d_e)^0.813 (R^2_log = 0.9803, RMSE_log = 0.0939 [1.098x], F = 92.4 [9.6 sigma] over alpha_d = 0 across N = 19 deduplicated independent forced KREHM and finite-beta HALL4 runs, with rho_* = rho_i in KREHM and sqrt(beta/(2+beta))*d_i in HALL4); (2) a static-vs-dynamical sign reversal across the electron-only to ion-coupled transition (lambda_c/rho_i = 0.48 -> 13.7), where dynamical sheet births rise 1.6-1.8x (1.15-1.32 -> 2.07) and local reconnection rate surges 3.3x (0.478 -> 1.564) while lifetimes shrink 4.6x (0.481 -> 0.104), causing static snapshot active density and area fraction f_area to drop 2.4-2.7x (5.1% -> 1.9%); (3) direct numerical validation of Liu+2025's conjectured finite-beta electron-only reconnection scaling R_rec = 0.605*sqrt(beta/(2+beta))*d_i/R (to 1.5% across beta in [1, 8]) and demonstration that increasing beta in [0.05, 5.0] at fixed lambda_c/d_i ~ 0.67 drives forced turbulence from ion-coupled (chi_ion=0.425) into electron-only (chi_ion=0.089) while collapsing directly onto the universal M2 birth-rate law; and (4) exact Aluie Gaussian-filtered cross-scale transfer feedback (global conservation error 2.7e-15 to 2.6e-10) showing 7.4-10.3x spatial concentration of sub-ion forward transfer in active reconnecting sheets (carrying up to 46.4% of Pi_tot at k_l ~ 1.7/d_e, 24.5-25.7% of J_z^2, and 40-41% of hyper-dissipation in 4.5-5.1% of the area in ion-coupled turbulence; 51-56% of J_z^2 in all intense sheets |J_z|>=1.5 J_rms), a spatially separated dual cascade at lambda_c (negative bulk Pi_B vs positive sheet Pi_B^rec), and a 2.6x electron-only surge in upscale inverse magnetic transfer (139x in Pi_Hall, supplying 39% of inverse Pi_B) alongside a 2.34x increase in peak forward cascade.",
+  "still_open": "Extending the dynamical sheet-birth scaling law and conditioned Aluie cross-scale transfer budget from 2D strongly magnetized isothermal fluid/gyrofluid models (KREHM and 4-field Hall-inertial RMHD) to fully 3D weak-guide-field (delta B/B_0 ~ 1) collisionless kinetic turbulence with 3D oblique tearing/flux-rope kinking, non-gyrotropic ion kinetics in quasi-parallel planetary bow shocks and foreshocks, and velocity-space electron/ion Landau damping.",
+  "closest_prior_result": "Liu et al. (2025, PRL 134, 155201, arXiv:2407.06020) derived the low-beta electron-only reconnection rate scaling ~ rho_i/R and decaying inverse magnetic energy transfer (E ~ t^-2/3, R ~ t^1/3) in 2D/3D KREHM and conjectured a finite-beta generalization ~ sqrt(beta/(2+beta))*d_i/R without numerical validation or forced steady-state sheet-formation rates; Khan et al. (2026, PRE, arXiv:2510.07502; Nov 2026, arXiv:2611.17450) showed in static peak-turbulence snapshots (2D MHD, 2.5D PIC, and MMS magnetosheath) that upstream reconnecting fields track correlation-scale increments and estimate ~1/5 of cascade dissipation via reconnection without measuring dynamical birth rates per unit volume-time, sheet lifetimes, or Aluie cross-scale transfer feedback; Foldes et al. (2024, arXiv:2408.02505) measured space-filtered dual energy transfer in one 2D3V hybrid-Vlasov run at beta_i=1 without parametric scans or sheet-birth rates; Shi et al. (2026, ApJ, arXiv:2510.16707) cataloged static current sheets in a single 2D resistive MHD run.",
+  "searches": [
+    "arXiv API, OpenAlex, Zenodo, and direct PDF/HTML downloads (2024-Dec 2026) covering Nakamura+2025 (2407.09670), Russell+2025 (2512.11631), Liu+2025 (2407.06020), Khan+2026 (2510.07502, 2611.17450), Stawarz+2024 (2407.20787), Foldes+2024 (2408.02505), Granier+2024 (2405.16686), Shi+2026 (2510.16707), Albert+2026 (2611.02199), Wang+2026 (2612.23531)",
+    "36 production pseudospectral 2D KREHM and 4-field finite-beta HALL4 direct numerical simulations + 1 pilot (N=256^2 to 1280^2) plus pre-production V1-V3 validation suite archived in submission/PC-006655/data/"
+  ],
+  "verification": "Independently verified by worker verify-1 (author was solve-sheets) via .tmp/verify_PC-006655/independent_audit.py and isolated clean-copy reproduction: (1) clean-copy execution of `OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 python3 code/reproduce.py --fast` compiled solver2d.c with zero warnings and passed in 61.9s with zero .tmp/ dependencies (V1 dispersion max rel_err=3.49e-9; V2 KREHM dW/W0=3.81e-11 order 4.72 & HALL4 1.25e-12 order 4.97; V3a tearing 7.24e-5; V3b coalescence 0.640/0.610; live 256^2 electron-only & ion-coupled runs with Aluie conservation error 1.4e-11–3.4e-10; all 4 figures cleanly regenerated); (2) independently audited KREHM and HALL4 PDEs, 2/3 dealiasing, RK4, Galilean-invariant Eyink-Aluie cross-scale transfer signs, Suite A 5-resolution convergence up to 1280^2 (0.44%–1.05% vs 1024^2), dt/2, hypodissipation, nu_H/4, and threshold sensitivity; (3) audit caught and verified fixes for 4 items before sign-off: deduplicating exact PDE-rescaled B3_b0.10/0.16/0.40 trajectories to N=19 independent runs (yielding C0=0.00672 [0.00374,0.01048], c_rho=0.655 [0.452,0.840], alpha_d=0.813 [0.580,1.112], R2_log=0.9803, RMSE_log=0.0939, F=92.4 [9.61 sigma]; corroborated independently by Little's Law n_dot_little alpha_d=0.746, R2_log=0.9809 and unweighted OLS), adding all required check.py keys, reporting exact full-campaign ranges and nuances (Little's Law, Khan+2026 ratios, Rice ratio, theta_E, B4_de0.018 cadence, B5_aniso), and clarifying --full help text. Confirmed 2025–Dec 2026 novelty and opened primary sources.",
+  "weakest_step": "All simulations are 2D strongly magnetized (delta B_perp << B_0) isothermal fluid/gyrofluid models (KREHM and 4-field Hall-inertial RMHD) with electron inertia d_e breaking frozen-in flux and 6th-order hyperdissipation; they do not include 3D oblique tearing/flux-rope kinking, weak-guide-field non-gyrotropic ion kinetics in quasi-parallel bow shocks/magnetosheaths, or kinetic Landau phase-mixing dissipation. Additionally, the 1024^2 and 1280^2 resolution-beyond runs used shorter statistical sampling windows (1.2-1.8 tau_nl vs 3.5 tau_nl at 384^2/512^2), yielding larger Poisson uncertainty on their tracking birth rates (15-20%) even though matched-time PDE fields and morphology converged to ~1%, and B4_de0.018 sits near the cadence criterion delta t_snap/tau_life = 0.400 where minF_3 censors short events.",
+  "key_numbers": {
+    "M2_N_independent": 19,
+    "M2_C0": 0.00672,
+    "M2_C0_ci95": [0.00374, 0.01048],
+    "M2_c_rho": 0.655,
+    "M2_c_rho_ci95": [0.452, 0.840],
+    "M2_alpha_de": 0.813,
+    "M2_alpha_de_ci95": [0.580, 1.112],
+    "M2_R2_log": 0.9803,
+    "M2_RMSE_log": 0.0939,
+    "M2_F_stat_vs_M1": 92.4,
+    "M2_sigma_vs_M1": 9.61,
+    "fixed_diss_b_exponent_lc_corrected": 0.998,
+    "B1_chi_ion_range": [0.021, 0.820],
+    "B1_R_loc_range": [0.478, 1.564],
+    "B1_tau_life_range": [0.104, 0.481],
+    "B1_n_dot_range": [1.146, 2.070],
+    "B1_f_area_range": [0.019, 0.051],
+    "HALL4_coal_prefactor_beta1_to_8": 0.605,
+    "HALL4_turb_chi_ion_beta0.05_to_5": [0.425, 0.089],
+    "Aluie_max_cons_err_range": [2.7e-15, 2.6e-10],
+    "Aluie_Pi_rec_frac_subion_range": [0.158, 0.464],
+    "Aluie_concentration_factor_range": [7.4, 10.3],
+    "Aluie_inv_Pi_B_surge_eonly": 2.62,
+    "Aluie_inv_Pi_Hall_surge_eonly": 139.0,
+    "conv_1024_vs_1280_matched_time_pct": [0.44, 1.05]
+  },
+  "reproduction_command": "OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 python3 submission/PC-006655/code/reproduce.py --fast"
+}
