@@ -1,65 +1,65 @@
 {
   "10": {
-    "max_L_over_Ledd_nodrag": 3.4120650323979006e-05,
-    "f95_raw_profile_nodrag": 0.0005059590759969093,
-    "f95_eddcap_profile_nodrag": 0.0005059590759969093,
-    "max_L_over_Ledd_drag": 3.2985525599835116e-05,
-    "f95_raw_profile_drag": 0.0005126266699284523,
-    "f95_eddcap_profile_drag": 0.0005126266699284523,
-    "drag_relax_factor_eddcap": 1.0131781289196278
+    "max_L_over_Ledd_nodrag": 2.0612235643022505e-05,
+    "f95_raw_profile_nodrag": 0.0005606330343385989,
+    "f95_eddcap_profile_nodrag": 0.0005606330343385989,
+    "max_L_over_Ledd_drag": 1.989286133887837e-05,
+    "f95_raw_profile_drag": 0.0005672395929641708,
+    "f95_eddcap_profile_drag": 0.0005672395929641708,
+    "drag_relax_factor_eddcap": 1.0117841051470788
   },
   "30": {
-    "max_L_over_Ledd_nodrag": 0.00017934912226768914,
-    "f95_raw_profile_nodrag": 9.594867345881498e-05,
-    "f95_eddcap_profile_nodrag": 9.594867345881498e-05,
-    "max_L_over_Ledd_drag": 0.00015218999471457235,
-    "f95_raw_profile_drag": 0.00010021972286832189,
-    "f95_eddcap_profile_drag": 0.00010021972286832189,
-    "drag_relax_factor_eddcap": 1.044513897436427
+    "max_L_over_Ledd_nodrag": 0.0001329985379648823,
+    "f95_raw_profile_nodrag": 0.00010689112091213892,
+    "f95_eddcap_profile_nodrag": 0.00010689112091213892,
+    "max_L_over_Ledd_drag": 0.00010727675900639724,
+    "f95_raw_profile_drag": 0.00011113802497701795,
+    "f95_eddcap_profile_drag": 0.00011113802497701795,
+    "drag_relax_factor_eddcap": 1.039731121057004
   },
   "100": {
-    "max_L_over_Ledd_nodrag": 0.002928704056475872,
-    "f95_raw_profile_nodrag": 7.236221502724118e-06,
-    "f95_eddcap_profile_nodrag": 7.236221502724118e-06,
-    "max_L_over_Ledd_drag": 0.0024015724974770637,
-    "f95_raw_profile_drag": 7.762230143312095e-06,
-    "f95_eddcap_profile_drag": 7.762230143312095e-06,
-    "drag_relax_factor_eddcap": 1.0726910640297507
+    "max_L_over_Ledd_nodrag": 0.0015711356515974617,
+    "f95_raw_profile_nodrag": 7.236920702507655e-06,
+    "f95_eddcap_profile_nodrag": 7.236920702507655e-06,
+    "max_L_over_Ledd_drag": 0.0013708927656408854,
+    "f95_raw_profile_drag": 8.193794170468916e-06,
+    "f95_eddcap_profile_drag": 8.193794170468916e-06,
+    "drag_relax_factor_eddcap": 1.132221079558008
   },
   "300": {
-    "max_L_over_Ledd_nodrag": 0.013063834442535031,
-    "f95_raw_profile_nodrag": 7.276551408435769e-07,
-    "f95_eddcap_profile_nodrag": 7.276551408435769e-07,
-    "max_L_over_Ledd_drag": 0.010064372433308915,
-    "f95_raw_profile_drag": 8.555036947171925e-07,
-    "f95_eddcap_profile_drag": 8.555036947171925e-07,
-    "drag_relax_factor_eddcap": 1.1756993755660128
+    "max_L_over_Ledd_nodrag": 0.008601871527534234,
+    "f95_raw_profile_nodrag": 7.731558392764137e-07,
+    "f95_eddcap_profile_nodrag": 7.731558392764137e-07,
+    "max_L_over_Ledd_drag": 0.007344686358402612,
+    "f95_raw_profile_drag": 9.180902595686012e-07,
+    "f95_eddcap_profile_drag": 9.180902595686012e-07,
+    "drag_relax_factor_eddcap": 1.187458223723473
   },
   "1000": {
-    "max_L_over_Ledd_nodrag": 0.08884922211557708,
-    "f95_raw_profile_nodrag": 7.831192781650773e-08,
-    "f95_eddcap_profile_nodrag": 7.837059033190643e-08,
-    "max_L_over_Ledd_drag": 0.06102233846662186,
-    "f95_raw_profile_drag": 1.1604392299505108e-07,
-    "f95_eddcap_profile_drag": 1.1604392299505108e-07,
-    "drag_relax_factor_eddcap": 1.4807075269382906
+    "max_L_over_Ledd_nodrag": 0.07225958326331974,
+    "f95_raw_profile_nodrag": 8.326310355124184e-08,
+    "f95_eddcap_profile_nodrag": 8.337178066282089e-08,
+    "max_L_over_Ledd_drag": 0.0537173778788306,
+    "f95_raw_profile_drag": 1.246447635074521e-07,
+    "f95_eddcap_profile_drag": 1.246447635074521e-07,
+    "drag_relax_factor_eddcap": 1.4950473951318233
   },
   "3000": {
-    "max_L_over_Ledd_nodrag": 0.6383996189350484,
-    "f95_raw_profile_nodrag": 1.0426038760979456e-08,
-    "f95_eddcap_profile_nodrag": 1.3378961538579207e-08,
-    "max_L_over_Ledd_drag": 0.3069899710518053,
-    "f95_raw_profile_drag": 2.44532539723209e-08,
-    "f95_eddcap_profile_drag": 2.44532539723209e-08,
-    "drag_relax_factor_eddcap": 1.827739313085561
+    "max_L_over_Ledd_nodrag": 0.5437470375489316,
+    "f95_raw_profile_nodrag": 1.117176853711538e-08,
+    "f95_eddcap_profile_nodrag": 1.4151830747828394e-08,
+    "max_L_over_Ledd_drag": 0.29972696281654915,
+    "f95_raw_profile_drag": 2.6647812498345612e-08,
+    "f95_eddcap_profile_drag": 2.6647812498345612e-08,
+    "drag_relax_factor_eddcap": 1.8829940078554666
   },
   "10000": {
-    "max_L_over_Ledd_nodrag": 3.792704694906754,
-    "f95_raw_profile_nodrag": 1.6625880863963642e-09,
-    "f95_eddcap_profile_nodrag": 6.552855159885209e-09,
-    "max_L_over_Ledd_drag": 1.022721934508705,
-    "f95_raw_profile_drag": 8.787769371587865e-09,
-    "f95_eddcap_profile_drag": 9.141332425870276e-09,
-    "drag_relax_factor_eddcap": 1.3950151808376627
+    "max_L_over_Ledd_nodrag": 3.402239295123653,
+    "f95_raw_profile_nodrag": 1.8421584255556171e-09,
+    "f95_eddcap_profile_nodrag": 6.8008755980054765e-09,
+    "max_L_over_Ledd_drag": 1.1118316652140074,
+    "f95_raw_profile_drag": 8.927048873586596e-09,
+    "f95_eddcap_profile_drag": 9.852598320244786e-09,
+    "drag_relax_factor_eddcap": 1.448724973462873
   }
 }

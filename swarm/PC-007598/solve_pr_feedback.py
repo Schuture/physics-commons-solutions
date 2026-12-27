@@ -4,29 +4,42 @@ PC-007598: Self-consistent coupled Park-Ricotti radiative feedback, 1D
 photoionization-thermal equilibrium, disk-vs-spherical transition, and dark-age
 CMB bounds on stellar-mass PBHs (M = 10 - 10^4 Msun).
 
-Novel advance over Agius et al. (2024, arXiv:2403.18895) and Facchinetti, Lucca
-& Clesse (2022/2024, arXiv:2212.07969):
-  - Replaces the constant free parameter c_{s,in} = 23 km/s with a coupled 1D
-    steady-state H+He photoionization + heating/cooling equilibrium solver
-    (photoionization, secondary electrons [Shull & van Steenberg 1985], X-ray
-    Compton heating, CMB inverse-Compton coupling [critical at z > 200!], Case-B
-    recombination, collisional excitation/ionization, and free-free cooling)
-    iterated to a self-consistent fixed point with PR jump conditions and the
-    DM mini-halo effective Bondi radius.
-  - Detects H II bubble trapping/quenching (r_S < r_{B,eff}) and tests cold- vs
-    hot-seeded thermal-ionization bistability across (M, z, v_rel, delta, alpha).
-  - Implements the coupled disk-vs-spherical transition (Poulin+2017 Eq. 16-17,
-    fixing the flipped inequality/exponent typo in Agius+2024 Eq. 17!) comparing
-    both cold-outer capture r_{B,eff}^{cold} and PR-heated capture r_{B,eff}^{PR},
-    switching smoothly between Xie & Yuan (2012) ADAF disks and Ali-Haimoud &
-    Kamionkowski (2017) spherical bremsstrahlung.
-  - Computes Delta X_e(z) with a 3-level Peebles recombination ODE + AK17 energy
-    deposition ODE (calibrated with a single scalar 95% CL threshold to
-    2403.18895 Fig. 6/7; absence of CLASS/MCMC is transparently disclosed and
-    validated blind against 20+ published 2403.18895 / 1612.05644 MCMC points!).
+Physical relation to prior literature:
+  - Ricotti, Ostriker & Mack (2008, ApJ 680, 829; arXiv:0709.0524, Sec. IV.2.1,
+    Eq. 36 & Fig. 5) already balanced H I photoionization heating against CMB
+    inverse-Compton cooling in the ionized region around accreting PBHs,
+    finding a luminosity-independent equilibrium temperature T_HII ~ 2,100 K at
+    z ~ 500 (~56% above T_CMB for spectral index beta=0.5) and concluding that
+    local thermal feedback is negligible in their Bondi-type dark-age model.
+  - Later dark-age Park-Ricotti (PR) CMB studies (Facchinetti, Lucca & Clesse
+    2022/2024, arXiv:2212.07969; Agius et al. 2024, arXiv:2403.18895) adopted
+    c_{s,in} = 23 km/s (T_II ~ 4e4 K) from local-ISM (T_CMB = 0) simulations
+    (Park & Ricotti 2013; Sugimura & Ricotti 2020), omitting CMB Compton cooling.
+  - This solver couples 1D steady-state H+He photoionization-thermal equilibrium
+    (with secondary electrons [Shull & van Steenberg 1985], X-ray Compton
+    heating, CMB inverse-Compton cooling, Case-B recombination, collisional
+    excitation/ionization, and free-free cooling) iteratively to the PR
+    D/shock/R-type jump conditions across the 3D Maxwell-Boltzmann relative-
+    velocity distribution, DM mini-halos, PR-internal Compton drag, Eddington
+    capping, SED soft-UV cutoff sensitivity (E_min = 13.6 vs 100 eV), H II
+    bubble trapping/fallback, and the f_PBH-dependent Poulin et al. (2017)
+    Eq. (17) disk-vs-spherical transition (fixing the flipped inequality/exponent
+    typo in Agius et al. 2024 Sec. 4.1).
+
+Numerical grids (matched across calibration and self-consistent runs):
+  - Redshift range z in [15, 1200] with N_z = 48 log-spaced nodes.
+  - Velocity quadrature N_v = 128 points on x = v/v_rms in [1e-3, 4.2].
+  - Bubble radial grid N_r = 40 log-spaced shells and threshold-aligned
+    composite Gauss-Legendre photon-energy quadrature (N_w = 80 target nodes
+    split at max(I_HI, E_min), I_HeI, I_HeII, 100 eV, 1e5 eV) eliminating the
+    first-bin truncation and He-edge straddling of unaligned geometric grids.
+  - Peebles + AK17 energy-deposition ODE with n_sub = 8 substeps per redshift
+    interval (calibrated consistently with a single scalar PCA threshold).
+  - Optional Numba acceleration for the 1D RT & Brent root-finding kernels,
+    with an exact pure-NumPy fallback when Numba is unavailable.
 
 Usage:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 submission/PC-007598/solve_pr_feedback.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -u solve_pr_feedback.py --workers 2
 """
 from __future__ import annotations
 import argparse
@@ -36,11 +49,85 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
-from scipy import integrate, optimize
+from scipy import optimize
+
+try:
+    from numba import njit
+    HAS_NUMBA = True
+except ImportError:
+    HAS_NUMBA = False
+    def njit(*args, **kwargs):
+        def _dec(fn):
+            return fn
+        return _dec
 
 OUT = Path(__file__).resolve().parent / "results"
 OUT.mkdir(parents=True, exist_ok=True)
 DIG_DIR = Path(__file__).resolve().parent.parent / "PC-004940" / "data" / "digitized"
+
+# ---------------------------------------------------------------------------
+# Default production grid parameters (matched across calibration & SC runs)
+# ---------------------------------------------------------------------------
+Z_MIN_PROD = 15.0
+Z_MAX_PROD = 1200.0
+NZ_PROD = 48
+NV_PROD = 128          # headline curves, calibration, spherical & coupled
+NV_SENS = 64           # secondary sensitivity variants (<0.6% vs N_v=128)
+V_XMIN_PROD = 1e-3
+V_XMAX_PROD = 4.2
+NR_PROD = 40
+NW_PROD = 80
+ODE_NSUB_PROD = 8
+SC_TOL_PROD = 1e-3
+SC_MAX_ITER_PROD = 20
+
+# Precomputed 64-point Gauss-Legendre nodes/weights for fast SED normalization
+_GL64_U, _GL64_W = np.polynomial.legendre.leggauss(64)
+
+# Self-contained digitized Agius et al. (2024, arXiv:2403.18895) Fig. 6 curves
+# at M_grid = [10, 30, 100, 300, 1000, 3000, 10000] Msun (so script runs
+# standalone without external files; falls back cleanly if DIG_DIR is absent).
+AGIUS2024_REF = {
+    "pr": (
+        np.log10([10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0, 10000.0]),
+        np.log10([
+            0.09469019261993744, 0.016131346668605828, 0.0027336820430622325,
+            0.0006284462417525308, 0.00013072510520093267,
+            2.179347636738914e-05, 2.4808585328383646e-06,
+        ]),
+    ),
+    "pr_halo": (
+        np.log10([10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0, 10000.0]),
+        np.log10([
+            0.08783973158117533, 0.014161652945847668, 0.0023269015023108953,
+            0.000465939657161534, 7.827372461652546e-05,
+            7.370834234463031e-06, 6.462194123064285e-07,
+        ]),
+    ),
+    "bhl": (
+        np.log10([10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0, 10000.0]),
+        np.log10([
+            0.27313414784103635, 0.04552234390764889, 0.0073923581548260104,
+            0.0015198935278525323, 0.00029847227784874465,
+            6.0348002294739315e-05, 8.15706644587764e-06,
+        ]),
+    ),
+    "bhl_halo": (
+        np.log10([10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0, 10000.0]),
+        np.log10([
+            0.04778955648136699, 0.0017775392676277943, 3.0979114512455585e-05,
+            2.092354469748216e-06, 2.9958978410005567e-07,
+            8.866343691683587e-08, 2.432260013285528e-08,
+        ]),
+    ),
+    "conservative_sph": (
+        np.log10([300.0, 1000.0, 3000.0, 10000.0]),
+        np.log10([
+            0.3877067085096263, 0.027970614003922048,
+            0.0028201333826467687, 0.0002744308937494323,
+        ]),
+    ),
+}
 
 # ---------------------------------------------------------------------------
 # Physical constants (CGS) & Planck 2018 cosmology matching Agius+2024
@@ -120,7 +207,6 @@ def sigma_HI_cm2(E_eV: np.ndarray) -> np.ndarray:
         return s
     x = E_eV[m] / I_HI
     eps = np.sqrt(np.maximum(x - 1.0, 1e-12))
-    # Limit as eps -> 0 is exp(4 - 4) / 1 = 1
     arg = np.where(eps < 1e-3, 4.0 - 4.0 * (1.0 - eps**2 / 3.0), 4.0 - 4.0 * np.arctan(eps) / eps)
     denom = np.where(eps < 0.05, 1.0, 1.0 - np.exp(-2.0 * math.pi / eps))
     s[m] = 6.304e-18 * (x**-4) * np.exp(arg) / denom
@@ -130,8 +216,9 @@ def sigma_HeII_cm2(E_eV: np.ndarray) -> np.ndarray:
     """Hydrogenic Z=2 cross section: sigma_HeII(E) = sigma_HI(E/4) / 4."""
     s = np.zeros_like(E_eV, dtype=float)
     m = E_eV >= I_HEII
-    if np.any(m):
-        s[m] = 0.25 * sigma_HI_cm2(E_eV[m] / 4.0)
+    if not np.any(m):
+        return s
+    s[m] = 0.25 * sigma_HI_cm2(E_eV[m] / 4.0)
     return s
 
 def sigma_HeI_cm2(E_eV: np.ndarray) -> np.ndarray:
@@ -141,12 +228,6 @@ def sigma_HeI_cm2(E_eV: np.ndarray) -> np.ndarray:
     if not np.any(m):
         return s
     E = E_eV[m]
-    E0, sigma0, ya, P, yw = 13.61, 9.492e-16, 1.469, 3.188, 2.039
-    x = E / E0
-    y = x  # y0=0, y1=0 for He I
-    s[m] = sigma0 * ((x - 1.0)**2 + yw**2) * (y**(0.5 * P - 5.5)) * (1.0 + np.sqrt(y / ya))**(-P)
-    # Match exact Verner+96 parameterization (note He I threshold = 24.5874 eV; Verner uses E0=13.61, y0=0.4434, y1=2.136):
-    # Re-evaluate with complete Verner+96 Table 1 coefficients for He I (Z=2, N=2):
     E0, sigma0, ya, P, yw, y0, y1 = 13.61, 9.492e-16, 1.469, 3.188, 2.039, 0.4434, 2.136
     x = E / E0 - y0
     y = np.sqrt(x**2 + y1**2)
@@ -183,22 +264,18 @@ def cooling_atomic(T: float, n_HI: float, n_HII: float, n_HeI: float, n_HeII: fl
     t = max(T, 100.0)
     t5 = t / 1e5
     sq_fac = 1.0 / (1.0 + math.sqrt(t5))
-    # Case-B recombination cooling (Hui & Gnedin 1997)
     lH = 2.0 * 157807.0 / t
     r_HI = 3.435e-30 * t * (lH**1.970) / (1.0 + (lH / 2.250)**0.376)**3.720 * n_e * n_HII
     r_HeI = 1.26e-14 * K_B * t * (570670.0 / t)**0.75 * 0.6 * n_e * n_HeII
     lHe = 2.0 * 631515.0 / t
     r_HeII = 8.0 * 3.435e-30 * t * (lHe**1.970) / (1.0 + (lHe / 2.250)**0.376)**3.720 * n_e * n_HeIII
-    # Collisional excitation cooling (Cen 1992)
     ex_HI = 7.50e-19 * sq_fac * math.exp(-min(118348.0 / t, 500.0)) * n_e * n_HI
     ex_HeI = 9.10e-27 * (t**-0.1687) * sq_fac * math.exp(-min(13179.0 / t, 500.0)) * n_e * n_e * n_HeII
     ex_HeII = 5.54e-17 * (t**-0.397) * sq_fac * math.exp(-min(473638.0 / t, 500.0)) * n_e * n_HeII
-    # Collisional ionization cooling (Cen 1992)
     g_HI, g_HeI, g_HeII = gamma_coll_ion(t)
     ci_HI = (I_HI * EV_ERG) * g_HI * n_e * n_HI
     ci_HeI = (I_HEI * EV_ERG) * g_HeI * n_e * n_HeI
     ci_HeII = (I_HEII * EV_ERG) * g_HeII * n_e * n_HeII
-    # Thermal bremsstrahlung (free-free, g_ff = 1.2)
     ff = 1.42e-27 * 1.2 * math.sqrt(t) * n_e * (n_HII + n_HeII + 4.0 * n_HeIII)
     return r_HI + r_HeI + r_HeII + ex_HI + ex_HeI + ex_HeII + ci_HI + ci_HeI + ci_HeII + ff
 
@@ -217,7 +294,6 @@ def pr_jump_conditions(rho_b: float, v_rel: float, cs_b: float, cs_in: float) ->
     """Exact Park-Ricotti jump conditions (2403.18895 App. A Eqs. 23-27)."""
     a = v_rel * v_rel + cs_b * cs_b
     disc = a * a - 4.0 * v_rel * v_rel * cs_in * cs_in
-    # v_D and v_R solve disc = 0: v^2 + cs_b^2 = 2 v cs_in => v = cs_in +/- sqrt(cs_in^2 - cs_b^2)
     if cs_in <= cs_b:
         return rho_b, v_rel, "no_jump"
     rad = math.sqrt(cs_in * cs_in - cs_b * cs_b)
@@ -286,11 +362,7 @@ def eddington_lum(M_g: float) -> float:
     return 4.0 * math.pi * G_N * M_g * M_P * C_LIGHT / SIGMA_T
 
 def adaf_efficiency(mdot_norm: float, delta: float = 0.1) -> float:
-    """Xie & Yuan (2012) Table 1 piecewise ADAF radiative efficiency (2403.18895 Eq. 18-19).
-    Note: mdot_norm = Mdot * c^2 / L_Edd (with Mdot_edd = 10 * L_Edd/c^2 or L_Edd/c^2;
-    in 2403.18895 Eq. 19, denominator is 0.01 Mdot_edd where Mdot_edd = L_Edd/c^2 -> check:
-    ratio is Mdot_net / Mdot_edd; Table 1 ends at ~6.6e-3 * Mdot_edd where Mdot_edd = 10 L_Edd/c^2!)."""
-    # Xie & Yuan (2012) defines Mdot_Edd = 10 * L_Edd / c^2 (so Mdot/Mdot_Edd = mdot / 10).
+    """Xie & Yuan (2012) Table 1 piecewise ADAF radiative efficiency (2403.18895 Eq. 18-19)."""
     x = max(mdot_norm / 10.0, 1e-20)
     if abs(delta - 0.5) < 1e-6:
         if x < 2.9e-5: e0, a = 1.58, 0.65
@@ -318,7 +390,7 @@ def ak17_spherical(M_g: float, z: float, xe_bg: float, T_bg: float, v_rel: float
     v_b = math.sqrt(v_b0 * v_b0 + v_rel * v_rel)
     r_b = G_N * M_g / (v_b * v_b)
     t_b = r_b / v_b
-    U_cmb = A_RAD * T_cmb(z)**4  # energy density [erg cm^-3]; AK17 uses c=1 notation rho_cmb = U_cmb
+    U_cmb = A_RAD * T_cmb(z)**4
     beta = (4.0 / 3.0) * max(xe_bg, 1e-10) * SIGMA_T * U_cmb / (M_P * C_LIGHT) * t_b
     gamma = (2.0 * M_P / (M_E * (1.0 + xe_bg))) * beta
     lam_ad = 0.25 * (0.6)**1.5
@@ -329,9 +401,8 @@ def ak17_spherical(M_g: float, z: float, xe_bg: float, T_bg: float, v_rel: float
     mdot = 4.0 * math.pi * lam * rho_b_bar(z) * r_b * r_b * v_b
     L_edd = eddington_lum(M_g)
     mdot_norm = mdot * C_LIGHT**2 / L_edd
-    # Exact AK17 Eq. (tau_fit): interpolating adiabatic (0.3) to quasi-isothermal (1.5 / gamma^(2/3))
     tau_ad = 1.5 / (5.0 + gamma**(2.0 / 3.0))
-    chi = ((2.0 / (1.0 + xe_bg))**12) if mode == "collisional" else 1.0  # AK17 Eq. (32) (chi^(-2/3) = ((1+xe)/2)^8)
+    chi = ((2.0 / (1.0 + xe_bg))**12) if mode == "collisional" else 1.0
     Y_s = (chi**(-2.0 / 3.0)) * (2.0 / (1.0 + xe_bg)) * (tau_ad / 4.0) * ((max(1.0 - 2.5 * tau_ad, 0.01))**(1.0 / 3.0)) * (M_P / M_E)
     X_s = Y_s * (1.0 + Y_s / 0.27)**(-1.0 / 3.0)
     T_s_K = X_s * M_E * C_LIGHT**2 / K_B
@@ -354,128 +425,278 @@ def build_sed(E_eV: np.ndarray, L_bol: float, sed_type: str = "adaf",
     L_E = np.zeros_like(E_eV, dtype=float)
     if L_bol <= 0.0:
         return L_E
-    # Normalize over a broad energy grid so fraction in ionizing band is physical
-    E_norm = np.geomspace(max(E_min_eV, 1.0), 1e6, 400)
+    e_lo = max(E_min_eV, 1.0)
+    la, lb = math.log(e_lo), math.log(1e6)
+    E_norm = np.exp(0.5 * (lb - la) * _GL64_U + 0.5 * (lb + la))
+    w_norm = E_norm * 0.5 * (lb - la) * _GL64_W
     if sed_type == "adaf":
-        # L_nu ~ nu^(-alpha_spec) exp(-E/E_cut) (X-ray power law; Agius/Poulin ADAF)
         shape_n = (E_norm**-alpha_spec) * np.exp(-E_norm / (E_cut_keV * 1e3))
-        norm = float(np.trapezoid(shape_n, E_norm))
-        m = E_eV >= E_min_eV
+        norm = float(np.sum(shape_n * w_norm))
+        m = E_eV >= E_min_eV * (1.0 - 1e-12)
         L_E[m] = L_bol * (E_eV[m]**-alpha_spec) * np.exp(-E_eV[m] / (E_cut_keV * 1e3)) / norm
     elif sed_type == "brem":
-        # Thermal bremsstrahlung L_E ~ exp(-E / k_B T_e)
         kT_eV = max(K_B * T_brem_K / EV_ERG, 1e3)
         shape_n = np.exp(-E_norm / kT_eV)
-        norm = float(np.trapezoid(shape_n, E_norm))
-        m = E_eV >= 13.6
+        norm = float(np.sum(shape_n * w_norm))
+        m = E_eV >= 13.6 * (1.0 - 1e-12)
         L_E[m] = L_bol * np.exp(-E_eV[m] / kT_eV) / norm
     else:
         raise ValueError(sed_type)
     return L_E
 
-def solve_bubble_equilibrium(M_g: float, z: float, rho_in: float, r_b_eff: float,
-                             L_bol: float, sed_type: str = "adaf", alpha_spec: float = 0.9,
-                             E_min_eV: float = 13.6, E_cut_keV: float = 100.0,
-                             T_brem_K: float = 1e10, n_r: int = 40, n_w: int = 80,
-                             use_cmb_cool: bool = True, gamma_cs: float = 1.0,
-                             T_eval_mode: str = "at_rB") -> dict:
+def build_energy_quadrature(n_w: int = 80, E_min_eV: float = 13.6,
+                            legacy_unaligned: bool = False) -> tuple[np.ndarray, np.ndarray]:
     """
-    Solve 1D steady-state H+He photoionization & heating/cooling balance inside
-    the ionized bubble around an accreting PBH.
-
-    Returns dict with T_eff, cs_in_eff, r_S, r_S_over_rB, xe_at_rB, trapped,
-    t_th_over_t_flow, and radial diagnostics.
+    Build photon energy grid E_grid [eV] and integration weights wE [eV].
+    Default (legacy_unaligned=False): composite Gauss-Legendre in ln(E) split
+    at exact ionization thresholds (max(I_HI, E_min_eV), I_HeI, I_HeII, 100 eV,
+    1e5 eV), yielding 10-digit exact photoionization/heating integrals without
+    first-bin truncation (13.5984 < 13.6 eV) or He-edge straddling.
     """
-    T_bg_cmb = T_cmb(z)
-    if L_bol <= 1e20:
-        return {"T_eff": T_bg_cmb, "cs_in_eff": cs_bg(T_bg_cmb, 1e-4, gamma_cs),
-                "r_S": 0.0, "r_S_over_rB": 0.0, "xe_at_rB": 0.0, "trapped": True,
-                "t_th_over_t_flow": 0.0}
+    if legacy_unaligned:
+        E_grid = np.geomspace(I_HI, 1e5, n_w)
+        dE = np.diff(E_grid)
+        wE = np.zeros(n_w)
+        wE[0] = 0.5 * dE[0]
+        wE[-1] = 0.5 * dE[-1]
+        wE[1:-1] = 0.5 * (dE[:-1] + dE[1:])
+        return E_grid, wE
+    e0 = max(I_HI, E_min_eV)
+    pts = [e0] + [p for p in (I_HEI, I_HEII, 100.0, 1e5) if p > e0 + 1e-4]
+    log_w = [math.log(pts[i + 1] / pts[i]) for i in range(len(pts) - 1)]
+    tot_lw = sum(log_w)
+    ns = [max(8, int(round(n_w * lw / tot_lw))) for lw in log_w]
+    E_list, w_list = [], []
+    for (a, b), n in zip(zip(pts[:-1], pts[1:]), ns):
+        la, lb = math.log(a), math.log(b)
+        u, wu = np.polynomial.legendre.leggauss(n)
+        E = np.exp(0.5 * (lb - la) * u + 0.5 * (lb + la))
+        w = E * 0.5 * (lb - la) * wu
+        E_list.append(E)
+        w_list.append(w)
+    return np.concatenate(E_list), np.concatenate(w_list)
 
-    n_H = rho_in / ((1.0 + 4.0 * F_HE) * M_P)
-    n_He = F_HE * n_H
-    E_grid = np.geomspace(I_HI, 1e5, n_w)  # eV
-    dE = np.diff(E_grid)
-    # Trapezoid weights for energy integration
-    wE = np.zeros(n_w)
-    wE[0] = 0.5 * dE[0]
-    wE[-1] = 0.5 * dE[-1]
-    wE[1:-1] = 0.5 * (dE[:-1] + dE[1:])
+@njit(cache=False)
+def _rt_integrals_numba(n_H, n_He, x_HI, x_HeI, x_HeII, s_HI, s_HeI, s_HeII,
+                        dr, L_E, inv_4pi_r2, W_mat):
+    M, n_r = x_HI.shape
+    n_w = s_HI.shape[0]
+    G_HI = np.zeros((M, n_r)); G_HeI = np.zeros((M, n_r)); G_HeII = np.zeros((M, n_r))
+    H_HI = np.zeros((M, n_r)); H_HeI = np.zeros((M, n_r)); H_HeII = np.zeros((M, n_r))
+    fb_E = np.zeros((M, n_r)); fEm = np.zeros((M, n_r))
+    for i in range(M):
+        nH = n_H[i]; nHe = n_He[i]
+        for k in range(n_w):
+            Le = L_E[i, k]
+            if Le <= 0.0:
+                continue
+            s1 = s_HI[k]; s2 = s_HeI[k]; s3 = s_HeII[k]
+            w0 = W_mat[k, 0]; w1 = W_mat[k, 1]
+            w2 = W_mat[k, 2]; w3 = W_mat[k, 3]; w4 = W_mat[k, 4]
+            w5 = W_mat[k, 5]; w6 = W_mat[k, 6]; w7 = W_mat[k, 7]
+            tau = 0.0
+            kap_prev = nH * x_HI[i, 0] * s1 + nHe * (x_HeI[i, 0] * s2 + x_HeII[i, 0] * s3)
+            for j in range(n_r):
+                if j > 0:
+                    kap_cur = nH * x_HI[i, j] * s1 + nHe * (x_HeI[i, j] * s2 + x_HeII[i, j] * s3)
+                    tau += 0.5 * (kap_prev + kap_cur) * dr[i, j - 1]
+                    kap_prev = kap_cur
+                if tau < 500.0:
+                    fe = Le * inv_4pi_r2[i, j] * math.exp(-tau)
+                    fb_E[i, j] += fe * w0; fEm[i, j] += fe * w1
+                    G_HI[i, j] += fe * w2; G_HeI[i, j] += fe * w3; G_HeII[i, j] += fe * w4
+                    H_HI[i, j] += fe * w5; H_HeI[i, j] += fe * w6; H_HeII[i, j] += fe * w7
+                else:
+                    break
+    return fb_E, fEm, G_HI, G_HeI, G_HeII, H_HI, H_HeI, H_HeII
 
-    L_E = build_sed(E_grid, L_bol, sed_type=sed_type, alpha_spec=alpha_spec,
-                    E_min_eV=E_min_eV, E_cut_keV=E_cut_keV, T_brem_K=T_brem_K)
-    s_HI = sigma_HI_cm2(E_grid)
-    s_HeI = sigma_HeI_cm2(E_grid)
-    s_HeII = sigma_HeII_cm2(E_grid)
+@njit(cache=False)
+def _eval_net_scalar(t_in, nH, nHe, G_HI, G_HeI, G_HeII, H_HI_raw, H_HeI_raw, H_HeII_raw,
+                     fb_E, fEm, xh_in, T_bg_cmb, cmb_pref, use_cmb_cool,
+                     f_he, ev_erg, k_b, i_hi, i_hei, i_heii, inv_i_hi, comp_bh_pref):
+    t = t_in if t_in > 100.0 else 100.0
+    sqt = math.sqrt(t)
+    sq_fac = 1.0 / (1.0 + sqt * 0.0031622776601683794)
+    sq = sqt * sq_fac
+    inv_t = 1.0 / t
+    lamH = 315614.0 * inv_t
+    aH = 2.753e-14 * (lamH * math.sqrt(lamH)) / ((1.0 + (lamH * 0.36496350364963503)**0.407)**2.242)
+    aHe1 = 1.26e-14 * ((570670.0 * inv_t)**0.75)
+    lamHe = 1263030.0 * inv_t
+    aHe2 = 5.506e-14 * (lamHe * math.sqrt(lamHe)) / ((1.0 + (lamHe * 0.36496350364963503)**0.407)**2.242)
+    gH = 5.85e-11 * sq * math.exp(-min(157809.1 * inv_t, 500.0))
+    gHe1 = 2.38e-11 * sq * math.exp(-min(285335.4 * inv_t, 500.0))
+    gHe2 = 5.68e-12 * sq * math.exp(-min(631515.0 * inv_t, 500.0))
+    xh = xh_in; xhe2 = 0.2; xhe3 = 0.7
+    for _ in range(5):
+        xh_old = xh; xhe2_old = xhe2; xhe3_old = xhe3
+        xc = xh
+        if xc < 1e-4: xc = 1e-4
+        elif xc > 1.0: xc = 1.0
+        ne_f = xh + f_he * (xhe2 + 2.0 * xhe3)
+        if ne_f < 1e-6: ne_f = 1e-6
+        n_e = ne_f * nH
+        if xc >= 0.999999:
+            f_ionH = 0.0
+        else:
+            f_ionH = 0.3908 * ((1.0 - xc**0.4092)**1.7592)
+            if f_ionH < 0.0: f_ionH = 0.0
+        xhe1 = 1.0 - xhe2 - xhe3
+        if xhe1 < 0.0: xhe1 = 0.0
+        omx = 1.0 - xh
+        omx_c = omx if omx > 1e-6 else 1e-6
+        sec_H = f_ionH * (omx * H_HI_raw + f_he * xhe1 * H_HeI_raw + f_he * xhe2 * H_HeII_raw) * inv_i_hi / omx_c
+        cap_s = 100.0 * (G_HI + 1e-40)
+        if sec_H > cap_s: sec_H = cap_s
+        tot_GH = G_HI + sec_H + n_e * gH
+        xh = tot_GH / (tot_GH + n_e * aH)
+        d1 = n_e * aHe1
+        if d1 < 1e-40: d1 = 1e-40
+        d2 = n_e * aHe2
+        if d2 < 1e-40: d2 = 1e-40
+        r1 = (G_HeI + n_e * gHe1) / d1
+        r2 = (G_HeII + n_e * gHe2) / d2
+        dh = 1.0 + r1 + r1 * r2
+        xhe2 = r1 / dh; xhe3 = (r1 * r2) / dh
+        if abs(xh - xh_old) < 1e-7 and abs(xhe2 - xhe2_old) < 1e-7 and abs(xhe3 - xhe3_old) < 1e-7:
+            break
+    xhe1 = 1.0 - xhe2 - xhe3
+    if xhe1 < 0.0: xhe1 = 0.0
+    n_HI = (1.0 - xh) * nH; n_HII = xh * nH
+    n_HeI = xhe1 * nHe; n_HeII = xhe2 * nHe; n_HeIII = xhe3 * nHe
+    n_e = n_HII + n_HeII + 2.0 * n_HeIII
+    xc = xh
+    if xc < 1e-4: xc = 1e-4
+    elif xc > 1.0: xc = 1.0
+    if xc >= 0.999999:
+        f_heat = 0.9971
+    else:
+        f_heat = 0.9971 * (1.0 - (1.0 - xc**0.2663)**1.3163)
+        if f_heat < 0.1: f_heat = 0.1
+        elif f_heat > 1.0: f_heat = 1.0
+    heat_ph = f_heat * (n_HI * H_HI_raw + n_HeI * H_HeI_raw + n_HeII * H_HeII_raw)
+    heat_comp_bh = n_e * comp_bh_pref * (fEm * ev_erg - 4.0 * k_b * t * fb_E)
+    heat_comp_cmb = n_e * cmb_pref * (T_bg_cmb - t) if use_cmb_cool else 0.0
+    r_HI = 3.435e-30 * t * (lamH**1.970) / ((1.0 + (lamH * 0.4444444444444444)**0.376)**3.720) * n_e * n_HII
+    r_HeI = aHe1 * k_b * t * 0.6 * n_e * n_HeII
+    r_HeII = 2.748e-29 * t * (lamHe**1.970) / ((1.0 + (lamHe * 0.4444444444444444)**0.376)**3.720) * n_e * n_HeIII
+    ex_HI = 7.50e-19 * sq_fac * math.exp(-min(118348.0 * inv_t, 500.0)) * n_e * n_HI
+    ex_HeI = 9.10e-27 * (t**-0.1687) * sq_fac * math.exp(-min(13179.0 * inv_t, 500.0)) * n_e * n_e * n_HeII
+    ex_HeII = 5.54e-17 * (t**-0.397) * sq_fac * math.exp(-min(473638.0 * inv_t, 500.0)) * n_e * n_HeII
+    ci_HI = (i_hi * ev_erg) * gH * n_e * n_HI
+    ci_HeI = (i_hei * ev_erg) * gHe1 * n_e * n_HeI
+    ci_HeII = (i_heii * ev_erg) * gHe2 * n_e * n_HeII
+    ff = 1.704e-27 * sqt * n_e * (n_HII + n_HeII + 4.0 * n_HeIII)
+    cool_at = r_HI + r_HeI + r_HeII + ex_HI + ex_HeI + ex_HeII + ci_HI + ci_HeI + ci_HeII + ff
+    return (heat_ph + heat_comp_bh + heat_comp_cmb) - cool_at, xh, xhe2, xhe3
 
-    # Ionizing photon rate (including average secondary yield at ~half-ionized estimate)
-    Ndot_ion_prim = float(np.sum((L_E / (E_grid * EV_ERG)) * wE))
-    # Secondary boost factor for Strömgren radius estimate
-    sec_mult = 1.0 + 0.0  # pure primary sets fully-ionized H II core (Case B)
-    alpha_ref = alpha_B_HI(2.5e4)
-    r_S_est = (3.0 * Ndot_ion_prim * sec_mult / (4.0 * math.pi * n_H * n_H * alpha_ref))**(1.0 / 3.0)
+@njit(cache=False)
+def _solve_T_brent_numba(n_H, n_He, G_HI, G_HeI, G_HeII, H_HI_raw, H_HeI_raw, H_HeII_raw,
+                         fb_E, fEm, x_HII, lT_prev, has_prev, lo_lT_base, hi_lT_base,
+                         T_bg_cmb, cmb_pref, use_cmb_cool,
+                         f_he, ev_erg, k_b, i_hi, i_hei, i_heii, inv_i_hi, comp_bh_pref):
+    M, n_r = G_HI.shape
+    lT_out = np.empty((M, n_r))
+    T_prof = np.empty((M, n_r))
+    xh_out = np.empty((M, n_r))
+    xhe2_out = np.empty((M, n_r))
+    xhe3_out = np.empty((M, n_r))
+    for i in range(M):
+        nH = n_H[i]; nHe = n_He[i]
+        for j in range(n_r):
+            g1 = G_HI[i, j]; g2 = G_HeI[i, j]; g3 = G_HeII[i, j]
+            h1 = H_HI_raw[i, j]; h2 = H_HeI_raw[i, j]; h3 = H_HeII_raw[i, j]
+            fe = fb_E[i, j]; fm_e = fEm[i, j]; x0 = x_HII[i, j]
+            bracketed = False
+            a = lo_lT_base; b = hi_lT_base; fa = 0.0; fb = 0.0
+            if has_prev:
+                p = lT_prev[i, j]
+                a_t = p - 0.05 if p - 0.05 > lo_lT_base else lo_lT_base
+                b_t = p + 0.05 if p + 0.05 < hi_lT_base else hi_lT_base
+                fa_t, _, _, _ = _eval_net_scalar(math.exp(a_t), nH, nHe, g1, g2, g3, h1, h2, h3, fe, fm_e, x0,
+                                                 T_bg_cmb, cmb_pref, use_cmb_cool, f_he, ev_erg, k_b, i_hi, i_hei, i_heii, inv_i_hi, comp_bh_pref)
+                fb_t, _, _, _ = _eval_net_scalar(math.exp(b_t), nH, nHe, g1, g2, g3, h1, h2, h3, fe, fm_e, x0,
+                                                 T_bg_cmb, cmb_pref, use_cmb_cool, f_he, ev_erg, k_b, i_hi, i_hei, i_heii, inv_i_hi, comp_bh_pref)
+                if fa_t > 0.0 and fb_t < 0.0:
+                    a = a_t; b = b_t; fa = fa_t; fb = fb_t; bracketed = True
+            if not bracketed:
+                a = lo_lT_base; b = hi_lT_base
+                fa, _, _, _ = _eval_net_scalar(math.exp(a), nH, nHe, g1, g2, g3, h1, h2, h3, fe, fm_e, x0,
+                                               T_bg_cmb, cmb_pref, use_cmb_cool, f_he, ev_erg, k_b, i_hi, i_hei, i_heii, inv_i_hi, comp_bh_pref)
+                fb, _, _, _ = _eval_net_scalar(math.exp(b), nH, nHe, g1, g2, g3, h1, h2, h3, fe, fm_e, x0,
+                                               T_bg_cmb, cmb_pref, use_cmb_cool, f_he, ev_erg, k_b, i_hi, i_hei, i_heii, inv_i_hi, comp_bh_pref)
+            if fa <= 0.0:
+                lT = lo_lT_base
+            elif fb >= 0.0:
+                lT = hi_lT_base
+            else:
+                c = a; fc = fa; d = b - a; e = d
+                for _ in range(30):
+                    if (fb > 0.0 and fc > 0.0) or (fb < 0.0 and fc < 0.0):
+                        c = a; fc = fa; d = b - a; e = d
+                    if abs(fc) < abs(fb):
+                        a = b; b = c; c = a
+                        fa = fb; fb = fc; fc = fa
+                    tol1 = 4e-5
+                    xm = 0.5 * (c - b)
+                    if abs(xm) <= tol1 or fb == 0.0:
+                        break
+                    if abs(e) >= tol1 and abs(fa) > abs(fb):
+                        s = fb / fa
+                        if a == c:
+                            p_v = 2.0 * xm * s
+                            q_v = 1.0 - s
+                        else:
+                            q_v = fa / fc; r_v = fb / fc
+                            p_v = s * (2.0 * xm * q_v * (q_v - r_v) - (b - a) * (r_v - 1.0))
+                            q_v = (q_v - 1.0) * (r_v - 1.0) * (s - 1.0)
+                        if p_v > 0.0:
+                            q_v = -q_v
+                        p_v = abs(p_v)
+                        min1 = 3.0 * xm * q_v - abs(tol1 * q_v)
+                        min2 = abs(e * q_v)
+                        if 2.0 * p_v < (min1 if min1 < min2 else min2):
+                            e = d; d = p_v / q_v
+                        else:
+                            d = xm; e = d
+                    else:
+                        d = xm; e = d
+                    a = b; fa = fb
+                    if abs(d) > tol1:
+                        b += d
+                    else:
+                        b += tol1 if xm >= 0.0 else -tol1
+                    fb, _, _, _ = _eval_net_scalar(math.exp(b), nH, nHe, g1, g2, g3, h1, h2, h3, fe, fm_e, x0,
+                                                   T_bg_cmb, cmb_pref, use_cmb_cool, f_he, ev_erg, k_b, i_hi, i_hei, i_heii, inv_i_hi, comp_bh_pref)
+                lT = b
+            T_val = math.exp(lT)
+            _, xh, xh2, xh3 = _eval_net_scalar(T_val, nH, nHe, g1, g2, g3, h1, h2, h3, fe, fm_e, x0,
+                                               T_bg_cmb, cmb_pref, use_cmb_cool, f_he, ev_erg, k_b, i_hi, i_hei, i_heii, inv_i_hi, comp_bh_pref)
+            lT_out[i, j] = lT; T_prof[i, j] = T_val
+            xh_out[i, j] = xh; xhe2_out[i, j] = xh2; xhe3_out[i, j] = xh3
+    return lT_out, T_prof, xh_out, xhe2_out, xhe3_out
 
-    # Also compute characteristic soft-X-ray photoionized shell (hard photons penetrate beyond r_S)
-    r_in = min(max(0.25 * r_b_eff, 1e-4 * r_S_est), 0.9 * max(r_S_est, r_b_eff))
-    r_out = max(2.2 * r_S_est, 1.5 * r_b_eff)
-    if r_S_est < 0.05 * r_b_eff:
-        # Deeply trapped: even hard photons cannot maintain H II at r_B!
-        # Still evaluate optical depth at r_B once to confirm
-        tau_rB = (n_H * s_HI + n_He * s_HeI) * r_b_eff
-        F_rB = (L_E / (4.0 * math.pi * r_b_eff * r_b_eff)) * np.exp(-np.minimum(tau_rB, 500.0))
-        G_rB = float(np.sum((F_rB / (E_grid * EV_ERG)) * s_HI * wE))
-        if G_rB / max(n_H * alpha_ref, 1e-40) < 0.1:
-            return {"T_eff": T_bg_cmb, "cs_in_eff": cs_bg(T_bg_cmb, 1e-4, gamma_cs),
-                    "r_S": r_S_est, "r_S_over_rB": r_S_est / r_b_eff, "xe_at_rB": 0.0,
-                    "trapped": True, "t_th_over_t_flow": 0.0}
-
-    r_grid = np.geomspace(r_in, r_out, n_r)
-    dr = np.diff(r_grid)
-    U_cmb = A_RAD * T_bg_cmb**4
-    cmb_pref = (4.0 * SIGMA_T * U_cmb / (M_E * C_LIGHT)) * K_B
-
-    # Vectorized optical-depth + ionization/thermal equilibrium iteration across all n_r shells
-    x_HI = np.full(n_r, 1e-3)
-    x_HII = 1.0 - x_HI
-    x_HeI = np.full(n_r, 1e-3)
-    x_HeII = np.full(n_r, 0.5)
-    x_HeIII = 1.0 - x_HeI - x_HeII
-    T_prof = np.full(n_r, 2.5e4)
-    lo_lT_base = math.log(max(50.0, 0.5 * T_bg_cmb))
-    hi_lT_base = math.log(5.0e6)
-    e_grid_erg = E_grid * EV_ERG
-    inv_E_wE = wE / e_grid_erg
-    ex_HI_wE = inv_E_wE * s_HI * ((E_grid - I_HI) * EV_ERG)
-    ex_HeI_wE = inv_E_wE * s_HeI * ((E_grid - I_HEI) * EV_ERG)
-    ex_HeII_wE = inv_E_wE * s_HeII * ((E_grid - I_HEII) * EV_ERG)
-    svs_HI = inv_E_wE * s_HI
-    svs_HeI = inv_E_wE * s_HeI
-    svs_HeII = inv_E_wE * s_HeII
+def _solve_T_numpy_batch(n_H, n_He, G_HI, G_HeI, G_HeII, H_HI_raw, H_HeI_raw, H_HeII_raw,
+                         fb_E, fEm, x_HII, lo_lT_base, hi_lT_base, T_bg_cmb, cmb_pref, use_cmb_cool):
+    """Exact pure-NumPy batch fallback when Numba is not installed."""
+    nH_c = n_H[:, None]; nHe_c = n_He[:, None]
     inv_I_HI = 1.0 / (I_HI * EV_ERG)
     comp_bh_pref = SIGMA_T / (M_E * C_LIGHT**2)
-    diag_last = {}
-
-    def eval_net_vec(T_vec: np.ndarray, G_HI: np.ndarray, G_HeI: np.ndarray, G_HeII: np.ndarray,
-                     H_HI_raw: np.ndarray, H_HeI_raw: np.ndarray, H_HeII_raw: np.ndarray,
-                     fb_E: np.ndarray, fEm: np.ndarray, xh_init: np.ndarray):
+    def eval_net(T_vec):
         t = np.maximum(T_vec, 100.0)
-        t5 = t / 1e5
-        sq_fac = 1.0 / (1.0 + np.sqrt(t5))
-        sq = np.sqrt(t) * sq_fac
-        lamH = 2.0 * 157807.0 / t
-        aH = 2.753e-14 * (lamH**1.5) / (1.0 + (lamH / 2.74)**0.407)**2.242
-        aHe1 = 1.26e-14 * (570670.0 / t)**0.75
-        lamHe = 2.0 * 631515.0 / t
-        aHe2 = 2.0 * 2.753e-14 * (lamHe**1.5) / (1.0 + (lamHe / 2.74)**0.407)**2.242
-        gH = 5.85e-11 * sq * np.exp(-np.minimum(157809.1 / t, 500.0))
-        gHe1 = 2.38e-11 * sq * np.exp(-np.minimum(285335.4 / t, 500.0))
-        gHe2 = 5.68e-12 * sq * np.exp(-np.minimum(631515.0 / t, 500.0))
-        xh = xh_init.copy()
-        xhe2 = np.full(n_r, 0.2)
-        xhe3 = np.full(n_r, 0.7)
+        sqt = np.sqrt(t); sq_fac = 1.0 / (1.0 + sqt * 0.0031622776601683794); sq = sqt * sq_fac
+        inv_t = 1.0 / t; lamH = 315614.0 * inv_t
+        aH = 2.753e-14 * (lamH * np.sqrt(lamH)) / (1.0 + (lamH / 2.74)**0.407)**2.242
+        aHe1 = 1.26e-14 * (570670.0 * inv_t)**0.75
+        lamHe = 1263030.0 * inv_t
+        aHe2 = 5.506e-14 * (lamHe * np.sqrt(lamHe)) / (1.0 + (lamHe / 2.74)**0.407)**2.242
+        gH = 5.85e-11 * sq * np.exp(-np.minimum(157809.1 * inv_t, 500.0))
+        gHe1 = 2.38e-11 * sq * np.exp(-np.minimum(285335.4 * inv_t, 500.0))
+        gHe2 = 5.68e-12 * sq * np.exp(-np.minimum(631515.0 * inv_t, 500.0))
+        xh = x_HII.copy(); xhe2 = np.full_like(xh, 0.2); xhe3 = np.full_like(xh, 0.7)
         for _ in range(5):
             xc = np.clip(xh, 1e-4, 1.0)
-            n_e = np.maximum(xh + F_HE * (xhe2 + 2.0 * xhe3), 1e-6) * n_H
+            n_e = np.maximum(xh + F_HE * (xhe2 + 2.0 * xhe3), 1e-6) * nH_c
             f_ionH = np.maximum(0.3908 * (1.0 - xc**0.4092)**1.7592, 0.0)
             xhe1 = np.maximum(1.0 - xhe2 - xhe3, 0.0)
             sec_H = f_ionH * ((1.0 - xh) * H_HI_raw + F_HE * xhe1 * H_HeI_raw + F_HE * xhe2 * H_HeII_raw) * inv_I_HI / np.maximum(1.0 - xh, 1e-6)
@@ -485,200 +706,385 @@ def solve_bubble_equilibrium(M_g: float, z: float, rho_in: float, r_b_eff: float
             r1 = (G_HeI + n_e * gHe1) / np.maximum(n_e * aHe1, 1e-40)
             r2 = (G_HeII + n_e * gHe2) / np.maximum(n_e * aHe2, 1e-40)
             dh = 1.0 + r1 + r1 * r2
-            xhe2 = r1 / dh
-            xhe3 = (r1 * r2) / dh
+            xhe2 = r1 / dh; xhe3 = (r1 * r2) / dh
         xhe1 = np.maximum(1.0 - xhe2 - xhe3, 0.0)
-        n_HI = (1.0 - xh) * n_H
-        n_HII = xh * n_H
-        n_HeI = xhe1 * n_He
-        n_HeII = xhe2 * n_He
-        n_HeIII = xhe3 * n_He
+        n_HI = (1.0 - xh) * nH_c; n_HII = xh * nH_c
+        n_HeI = xhe1 * nHe_c; n_HeII = xhe2 * nHe_c; n_HeIII = xhe3 * nHe_c
         n_e = n_HII + n_HeII + 2.0 * n_HeIII
         xc = np.clip(xh, 1e-4, 1.0)
         f_heat = np.clip(0.9971 * (1.0 - (1.0 - xc**0.2663)**1.3163), 0.1, 1.0)
         heat_ph = f_heat * (n_HI * H_HI_raw + n_HeI * H_HeI_raw + n_HeII * H_HeII_raw)
         heat_comp_bh = n_e * comp_bh_pref * (fEm * EV_ERG - 4.0 * K_B * t * fb_E)
-        heat_comp_cmb = n_e * cmb_pref * (T_bg_cmb - t) if use_cmb_cool else np.zeros(n_r)
-        # Vectorized cooling (Hui & Gnedin 97 / Cen 92)
+        heat_comp_cmb = n_e * cmb_pref * (T_bg_cmb - t) if use_cmb_cool else 0.0
         r_HI = 3.435e-30 * t * (lamH**1.970) / (1.0 + (lamH / 2.250)**0.376)**3.720 * n_e * n_HII
         r_HeI = aHe1 * K_B * t * 0.6 * n_e * n_HeII
-        r_HeII = 8.0 * 3.435e-30 * t * (lamHe**1.970) / (1.0 + (lamHe / 2.250)**0.376)**3.720 * n_e * n_HeIII
-        ex_HI = 7.50e-19 * sq_fac * np.exp(-np.minimum(118348.0 / t, 500.0)) * n_e * n_HI
-        ex_HeI = 9.10e-27 * (t**-0.1687) * sq_fac * np.exp(-np.minimum(13179.0 / t, 500.0)) * n_e * n_e * n_HeII
-        ex_HeII = 5.54e-17 * (t**-0.397) * sq_fac * np.exp(-np.minimum(473638.0 / t, 500.0)) * n_e * n_HeII
+        r_HeII = 2.748e-29 * t * (lamHe**1.970) / (1.0 + (lamHe / 2.250)**0.376)**3.720 * n_e * n_HeIII
+        ex_HI = 7.50e-19 * sq_fac * np.exp(-np.minimum(118348.0 * inv_t, 500.0)) * n_e * n_HI
+        ex_HeI = 9.10e-27 * (t**-0.1687) * sq_fac * np.exp(-np.minimum(13179.0 * inv_t, 500.0)) * n_e * n_e * n_HeII
+        ex_HeII = 5.54e-17 * (t**-0.397) * sq_fac * np.exp(-np.minimum(473638.0 * inv_t, 500.0)) * n_e * n_HeII
         ci_HI = (I_HI * EV_ERG) * gH * n_e * n_HI
         ci_HeI = (I_HEI * EV_ERG) * gHe1 * n_e * n_HeI
         ci_HeII = (I_HEII * EV_ERG) * gHe2 * n_e * n_HeII
-        ff = 1.42e-27 * 1.2 * np.sqrt(t) * n_e * (n_HII + n_HeII + 4.0 * n_HeIII)
+        ff = 1.704e-27 * sqt * n_e * (n_HII + n_HeII + 4.0 * n_HeIII)
         cool_at = r_HI + r_HeI + r_HeII + ex_HI + ex_HeI + ex_HeII + ci_HI + ci_HeI + ci_HeII + ff
-        net = (heat_ph + heat_comp_bh + heat_comp_cmb) - cool_at
-        return net, xh, xhe2, xhe3, heat_ph, heat_comp_bh, heat_comp_cmb, cool_at
+        return (heat_ph + heat_comp_bh + heat_comp_cmb) - cool_at, xh, xhe2, xhe3
+    lo = np.full_like(G_HI, lo_lT_base); hi = np.full_like(G_HI, hi_lT_base)
+    f_lo = eval_net(np.exp(lo))[0]; f_hi = eval_net(np.exp(hi))[0]
+    for _ in range(18):
+        mid = 0.5 * (lo + hi)
+        go_hi = eval_net(np.exp(mid))[0] > 0.0
+        lo = np.where(go_hi, mid, lo); hi = np.where(go_hi, hi, mid)
+    lT_sol = np.where(f_lo <= 0.0, lo_lT_base, np.where(f_hi >= 0.0, hi_lT_base, 0.5 * (lo + hi)))
+    T_prof = np.exp(lT_sol)
+    _, xh, xh2, xh3 = eval_net(T_prof)
+    return lT_sol, T_prof, xh, xh2, xh3
+
+def solve_bubble_batch(M_g: float, z: float, rho_in: np.ndarray, r_b_eff: np.ndarray,
+                       L_bol: np.ndarray, sed_type: str = "adaf", alpha_spec: float = 0.9,
+                       E_min_eV: float = 13.6, E_cut_keV: float = 100.0,
+                       T_brem_K: np.ndarray | float = 1e10, n_r: int = NR_PROD, n_w: int = NW_PROD,
+                       use_cmb_cool: bool = True, gamma_cs: float = 1.0,
+                       T_eval_mode: str = "at_rB", legacy_unaligned_E: bool = False) -> dict:
+    """
+    Vectorized batch 1D steady-state H+He photoionization & heating/cooling
+    balance across N_v velocities simultaneously (uses Numba if available,
+    otherwise exact pure-NumPy fallback).
+    """
+    N_v = len(rho_in)
+    T_bg_cmb = T_cmb(z)
+    cs_cmb = cs_bg(T_bg_cmb, 1e-4, gamma_cs)
+    T_eff_out = np.full(N_v, T_bg_cmb)
+    cs_eff_out = np.full(N_v, cs_cmb)
+    r_S_out = np.zeros(N_v)
+    r_S_over_rB_out = np.zeros(N_v)
+    xe_rB_out = np.zeros(N_v)
+    trapped_out = np.ones(N_v, dtype=bool)
+    t_ratio_out = np.zeros(N_v)
+
+    e_min_grid = 13.6 if sed_type == "brem" else E_min_eV
+    E_grid, wE = build_energy_quadrature(n_w=n_w, E_min_eV=e_min_grid, legacy_unaligned=legacy_unaligned_E)
+    n_w_eff = len(E_grid)
+    s_HI = sigma_HI_cm2(E_grid)
+    s_HeI = sigma_HeI_cm2(E_grid)
+    s_HeII = sigma_HeII_cm2(E_grid)
+
+    if sed_type == "adaf":
+        L_E_unit = build_sed(E_grid, 1.0, sed_type="adaf", alpha_spec=alpha_spec,
+                             E_min_eV=E_min_eV, E_cut_keV=E_cut_keV)
+        L_E_all = L_bol[:, None] * L_E_unit[None, :]
+    else:
+        Tb_arr = np.broadcast_to(np.asarray(T_brem_K, dtype=float), (N_v,))
+        kT_eV = np.maximum(K_B * Tb_arr / EV_ERG, 1e3)
+        la, lb = math.log(13.6), math.log(1e6)
+        E_norm = np.exp(0.5 * (lb - la) * _GL64_U + 0.5 * (lb + la))
+        w_norm = E_norm * 0.5 * (lb - la) * _GL64_W
+        norms = np.exp(-E_norm[None, :] / kT_eV[:, None]) @ w_norm
+        m_b = E_grid >= 13.6 * (1.0 - 1e-12)
+        L_E_all = np.zeros((N_v, n_w_eff))
+        active_L = L_bol > 1e20
+        if np.any(active_L):
+            L_E_all[np.ix_(active_L, m_b)] = (
+                (L_bol[active_L] / np.maximum(norms[active_L], 1e-300))[:, None]
+                * np.exp(-E_grid[None, m_b] / kT_eV[active_L, None])
+            )
+
+    n_H_all = rho_in / ((1.0 + 4.0 * F_HE) * M_P)
+    n_He_all = F_HE * n_H_all
+    alpha_ref = alpha_B_HI(2.5e4)
+    inv_E_wE = wE / (E_grid * EV_ERG)
+    Ndot_all = L_E_all @ inv_E_wE
+    r_S_est_all = np.where(
+        L_bol > 1e20,
+        (3.0 * np.maximum(Ndot_all, 0.0) / (4.0 * math.pi * n_H_all * n_H_all * alpha_ref))**(1.0 / 3.0),
+        0.0,
+    )
+
+    active_mask = L_bol > 1e20
+    check_trap = active_mask & (r_S_est_all < 0.05 * r_b_eff)
+    if np.any(check_trap):
+        idx_c = np.where(check_trap)[0]
+        tau_rB = (n_H_all[idx_c, None] * s_HI[None, :] + n_He_all[idx_c, None] * s_HeI[None, :]) * r_b_eff[idx_c, None]
+        F_rB = (L_E_all[idx_c] / (4.0 * math.pi * r_b_eff[idx_c, None]**2)) * np.exp(-np.minimum(tau_rB, 500.0))
+        G_rB = F_rB @ (inv_E_wE * s_HI)
+        deeply_trapped = (G_rB / np.maximum(n_H_all[idx_c] * alpha_ref, 1e-40)) < 0.1
+        for k, is_dt in zip(idx_c, deeply_trapped):
+            if is_dt:
+                active_mask[k] = False
+                r_S_out[k] = r_S_est_all[k]
+                r_S_over_rB_out[k] = r_S_est_all[k] / r_b_eff[k]
+
+    idx_act = np.where(active_mask)[0]
+    M = len(idx_act)
+    if M == 0:
+        return {"T_eff": T_eff_out, "cs_in_eff": cs_eff_out, "r_S": r_S_out,
+                "r_S_over_rB": r_S_over_rB_out, "xe_at_rB": xe_rB_out,
+                "trapped": trapped_out, "t_th_over_t_flow": t_ratio_out}
+
+    n_H = np.ascontiguousarray(n_H_all[idx_act])
+    n_He = np.ascontiguousarray(n_He_all[idx_act])
+    rb = r_b_eff[idx_act]
+    rs_est = r_S_est_all[idx_act]
+    L_E = np.ascontiguousarray(L_E_all[idx_act])
+
+    r_in = np.minimum(np.maximum(0.25 * rb, 1e-4 * rs_est), 0.9 * np.maximum(rs_est, rb))
+    r_out = np.maximum(2.2 * rs_est, 1.5 * rb)
+    u_r = np.linspace(0.0, 1.0, n_r)[None, :]
+    r_grid = r_in[:, None] * ((r_out / r_in)[:, None] ** u_r)
+    dr = np.ascontiguousarray(np.diff(r_grid, axis=1))
+    U_cmb = A_RAD * T_bg_cmb**4
+    cmb_pref = (4.0 * SIGMA_T * U_cmb / (M_E * C_LIGHT)) * K_B
+    lo_lT_base = math.log(max(50.0, 0.5 * T_bg_cmb))
+    hi_lT_base = math.log(5.0e6)
+
+    W_mat = np.ascontiguousarray(np.column_stack([
+        wE,
+        E_grid * wE,
+        inv_E_wE * s_HI,
+        inv_E_wE * s_HeI,
+        inv_E_wE * s_HeII,
+        inv_E_wE * s_HI * ((E_grid - I_HI) * EV_ERG),
+        inv_E_wE * s_HeI * ((E_grid - I_HEI) * EV_ERG),
+        inv_E_wE * s_HeII * ((E_grid - I_HEII) * EV_ERG),
+    ]))
+    inv_I_HI = 1.0 / (I_HI * EV_ERG)
+    comp_bh_pref = SIGMA_T / (M_E * C_LIGHT**2)
+    inv_4pi_r2 = np.ascontiguousarray(1.0 / (4.0 * math.pi * r_grid * r_grid))
+
+    x_HI = np.full((M, n_r), 1e-3)
+    x_HII = 1.0 - x_HI
+    x_HeI = np.full((M, n_r), 1e-3)
+    x_HeII = np.full((M, n_r), 0.5)
+    x_HeIII = 1.0 - x_HeI - x_HeII
+    lT_prev = np.full((M, n_r), math.log(2.5e4))
 
     for _it in range(4):
-        kappa = n_H * (x_HI[:, None] * s_HI[None, :]) + n_He * (x_HeI[:, None] * s_HeI[None, :] + x_HeII[:, None] * s_HeII[None, :])
-        dtau = 0.5 * (kappa[:-1] + kappa[1:]) * dr[:, None]
-        tau = np.vstack([np.zeros((1, n_w)), np.cumsum(dtau, axis=0)])
-        F_E = (L_E[None, :] / (4.0 * math.pi * r_grid[:, None]**2)) * np.exp(-np.minimum(tau, 500.0))
-        fb_E = F_E @ wE
-        fEm = F_E @ (E_grid * wE)
-        G_HI = F_E @ svs_HI
-        G_HeI = F_E @ svs_HeI
-        G_HeII = F_E @ svs_HeII
-        H_HI_raw = F_E @ ex_HI_wE
-        H_HeI_raw = F_E @ ex_HeI_wE
-        H_HeII_raw = F_E @ ex_HeII_wE
-        # Vectorized bisection across all n_r shells simultaneously (18 steps => ~4e-5 in log T)
-        lo = np.full(n_r, lo_lT_base)
-        hi = np.full(n_r, hi_lT_base)
-        f_lo = eval_net_vec(np.exp(lo), G_HI, G_HeI, G_HeII, H_HI_raw, H_HeI_raw, H_HeII_raw, fb_E, fEm, x_HII)[0]
-        f_hi = eval_net_vec(np.exp(hi), G_HI, G_HeI, G_HeII, H_HI_raw, H_HeI_raw, H_HeII_raw, fb_E, fEm, x_HII)[0]
-        for _ in range(18):
-            mid = 0.5 * (lo + hi)
-            fm = eval_net_vec(np.exp(mid), G_HI, G_HeI, G_HeII, H_HI_raw, H_HeI_raw, H_HeII_raw, fb_E, fEm, x_HII)[0]
-            go_hi = fm > 0.0
-            lo = np.where(go_hi, mid, lo)
-            hi = np.where(go_hi, hi, mid)
-        lT_sol = np.where(f_lo <= 0.0, lo_lT_base, np.where(f_hi >= 0.0, hi_lT_base, 0.5 * (lo + hi)))
-        T_prof = np.exp(lT_sol)
-        _, x_HII, x_HeII, x_HeIII, hp, hcb, hcc, cat = eval_net_vec(T_prof, G_HI, G_HeI, G_HeII, H_HI_raw, H_HeI_raw, H_HeII_raw, fb_E, fEm, x_HII)
+        if HAS_NUMBA:
+            fb_E, fEm, G_HI, G_HeI, G_HeII, H_HI, H_HeI, H_HeII = _rt_integrals_numba(
+                n_H, n_He, x_HI, x_HeI, x_HeII, s_HI, s_HeI, s_HeII, dr, L_E, inv_4pi_r2, W_mat
+            )
+            lT_prev, T_prof, x_HII, x_HeII, x_HeIII = _solve_T_brent_numba(
+                n_H, n_He, G_HI, G_HeI, G_HeII, H_HI, H_HeI, H_HeII, fb_E, fEm, x_HII,
+                lT_prev, _it > 0, lo_lT_base, hi_lT_base, T_bg_cmb, cmb_pref, use_cmb_cool,
+                F_HE, EV_ERG, K_B, I_HI, I_HEI, I_HEII, inv_I_HI, comp_bh_pref
+            )
+        else:
+            kappa = (n_H[:, None, None] * x_HI[:, :, None]) * s_HI[None, None, :] + \
+                    (n_He[:, None, None] * x_HeI[:, :, None]) * s_HeI[None, None, :] + \
+                    (n_He[:, None, None] * x_HeII[:, :, None]) * s_HeII[None, None, :]
+            dtau = 0.5 * (kappa[:, :-1, :] + kappa[:, 1:, :]) * dr[:, :, None]
+            tau = np.zeros((M, n_r, n_w_eff))
+            tau[:, 1:, :] = np.cumsum(dtau, axis=1)
+            F_E = (L_E[:, None, :] * inv_4pi_r2[:, :, None]) * np.exp(-np.minimum(tau, 500.0))
+            ints = F_E @ W_mat
+            fb_E, fEm, G_HI, G_HeI, G_HeII, H_HI, H_HeI, H_HeII = [ints[:, :, k] for k in range(8)]
+            lT_prev, T_prof, x_HII, x_HeII, x_HeIII = _solve_T_numpy_batch(
+                n_H, n_He, G_HI, G_HeI, G_HeII, H_HI, H_HeI, H_HeII, fb_E, fEm, x_HII,
+                lo_lT_base, hi_lT_base, T_bg_cmb, cmb_pref, use_cmb_cool
+            )
         x_HI = 1.0 - x_HII
         x_HeI = np.maximum(1.0 - x_HeII - x_HeIII, 0.0)
-        diag_last = {"heat_ph": hp, "heat_comp_bh": hcb, "heat_comp_cmb": hcc, "cool_at": cat}
 
-    # Locate exact H II ionization front where x_HII crosses 0.5
-    if x_HII[0] < 0.5:
-        r_S_num = 0.0
-    elif x_HII[-1] >= 0.5:
-        r_S_num = float(r_grid[-1])
-    else:
-        idx = int(np.where(x_HII >= 0.5)[0][-1])
-        r_S_num = float(np.interp(0.5, [x_HII[idx + 1], x_HII[idx]], [r_grid[idx + 1], r_grid[idx]]))
+    for m_i, k in enumerate(idx_act):
+        rg = r_grid[m_i]; xh = x_HII[m_i]; tp = T_prof[m_i]
+        xh2 = x_HeII[m_i]; xh3 = x_HeIII[m_i]
+        if xh[0] < 0.5:
+            r_S_num = 0.0
+        elif xh[-1] >= 0.5:
+            r_S_num = float(rg[-1])
+        else:
+            idx = int(np.where(xh >= 0.5)[0][-1])
+            r_S_num = float(np.interp(0.5, [xh[idx + 1], xh[idx]], [rg[idx + 1], rg[idx]]))
+        if T_eval_mode == "at_rB":
+            lrb = math.log(max(float(rb[m_i]), float(rg[0])))
+            lrg = np.log(rg)
+            T_eff = float(np.interp(lrb, lrg, tp))
+            xe_rB = float(np.interp(lrb, lrg, xh))
+            xhe2_rB = float(np.interp(lrb, lrg, xh2))
+            xhe3_rB = float(np.interp(lrb, lrg, xh3))
+        else:
+            mask = (rg >= rb[m_i]) & (rg <= max(rb[m_i] * 2.0, min(r_S_num, 10.0 * rb[m_i])))
+            if not np.any(mask):
+                mask = np.ones(n_r, dtype=bool)
+            wt = rg[mask]**3
+            T_eff = float(np.sum(tp[mask] * wt) / np.sum(wt))
+            xe_rB = float(np.sum(xh[mask] * wt) / np.sum(wt))
+            xhe2_rB = float(np.sum(xh2[mask] * wt) / np.sum(wt))
+            xhe3_rB = float(np.sum(xh3[mask] * wt) / np.sum(wt))
+        nH_k = float(n_H_all[k]); nHe_k = float(n_He_all[k])
+        n_tot_eff = nH_k * (1.0 + xe_rB + F_HE * (1.0 + xhe2_rB + 2.0 * xhe3_rB))
+        cs_eff = math.sqrt(gamma_cs * n_tot_eff * K_B * T_eff / float(rho_in[k]))
+        trapped = (r_S_num < rb[m_i]) or (xe_rB < 0.1)
+        n_e_b = nH_k * (xe_rB + F_HE * (xhe2_rB + 2.0 * xhe3_rB))
+        cool_b = cooling_atomic(T_eff, (1.0 - xe_rB) * nH_k, xe_rB * nH_k,
+                                (1.0 - xhe2_rB - xhe3_rB) * nHe_k, xhe2_rB * nHe_k, xhe3_rB * nHe_k, n_e_b)
+        if use_cmb_cool and T_eff > T_bg_cmb:
+            cool_b += n_e_b * cmb_pref * (T_eff - T_bg_cmb)
+        t_th = (1.5 * n_tot_eff * K_B * T_eff) / max(cool_b, 1e-60)
+        t_flow = float(rb[m_i]) / max(cs_eff, 1e4)
+        T_eff_out[k] = T_eff
+        cs_eff_out[k] = cs_eff
+        r_S_out[k] = r_S_num
+        r_S_over_rB_out[k] = r_S_num / max(float(rb[m_i]), 1e-30)
+        xe_rB_out[k] = xe_rB
+        trapped_out[k] = trapped
+        t_ratio_out[k] = t_th / max(t_flow, 1e-30)
 
-    # Evaluate effective temperature & sound speed
-    if T_eval_mode == "at_rB":
-        j_rB = int(np.argmin(np.abs(r_grid - r_b_eff)))
-        T_eff = float(np.interp(math.log(max(r_b_eff, r_grid[0])), np.log(r_grid), T_prof))
-        xe_rB = float(np.interp(math.log(max(r_b_eff, r_grid[0])), np.log(r_grid), x_HII))
-        xhe2_rB = float(np.interp(math.log(max(r_b_eff, r_grid[0])), np.log(r_grid), x_HeII))
-        xhe3_rB = float(np.interp(math.log(max(r_b_eff, r_grid[0])), np.log(r_grid), x_HeIII))
-    else:  # volume-weighted inside [r_B, min(r_S, 5 r_B)]
-        mask = (r_grid >= r_b_eff) & (r_grid <= max(r_b_eff * 2.0, min(r_S_num, 10.0 * r_b_eff)))
-        if not np.any(mask):
-            mask = np.ones(n_r, dtype=bool)
-        wt = r_grid[mask]**3
-        T_eff = float(np.sum(T_prof[mask] * wt) / np.sum(wt))
-        xe_rB = float(np.sum(x_HII[mask] * wt) / np.sum(wt))
-        xhe2_rB = float(np.sum(x_HeII[mask] * wt) / np.sum(wt))
-        xhe3_rB = float(np.sum(x_HeIII[mask] * wt) / np.sum(wt))
-
-    n_tot_eff = n_H * (1.0 + xe_rB + F_HE * (1.0 + xhe2_rB + 2.0 * xhe3_rB))
-    cs_eff = math.sqrt(gamma_cs * n_tot_eff * K_B * T_eff / rho_in)
-    trapped = (r_S_num < r_b_eff) or (xe_rB < 0.1)
-
-    # Diagnostic: thermal equilibrium timescale vs sound-crossing time at r_B
-    n_e_b = n_H * (xe_rB + F_HE * (xhe2_rB + 2.0 * xhe3_rB))
-    cool_b = cooling_atomic(T_eff, (1.0 - xe_rB) * n_H, xe_rB * n_H,
-                            (1.0 - xhe2_rB - xhe3_rB) * n_He, xhe2_rB * n_He, xhe3_rB * n_He, n_e_b)
-    if use_cmb_cool and T_eff > T_bg_cmb:
-        cool_b += n_e_b * cmb_pref * (T_eff - T_bg_cmb)
-    t_th = (1.5 * n_tot_eff * K_B * T_eff) / max(cool_b, 1e-60)
-    t_flow = r_b_eff / max(cs_eff, 1e4)
     return {
-        "T_eff": T_eff, "cs_in_eff": cs_eff, "r_S": r_S_num,
-        "r_S_over_rB": r_S_num / max(r_b_eff, 1e-30),
-        "xe_at_rB": xe_rB, "xhe2_at_rB": xhe2_rB, "xhe3_at_rB": xhe3_rB,
-        "trapped": bool(trapped), "t_th_over_t_flow": t_th / max(t_flow, 1e-30),
-        "r_S_analytic": r_S_est,
-        "rB_heat_ph": float(np.interp(math.log(max(r_b_eff, r_grid[0])), np.log(r_grid), diag_last["heat_ph"])),
-        "rB_heat_comp_bh": float(np.interp(math.log(max(r_b_eff, r_grid[0])), np.log(r_grid), diag_last["heat_comp_bh"])),
-        "rB_heat_comp_cmb": float(np.interp(math.log(max(r_b_eff, r_grid[0])), np.log(r_grid), diag_last["heat_comp_cmb"])),
-        "rB_cool_at": float(np.interp(math.log(max(r_b_eff, r_grid[0])), np.log(r_grid), diag_last["cool_at"])),
+        "T_eff": T_eff_out, "cs_in_eff": cs_eff_out, "r_S": r_S_out,
+        "r_S_over_rB": r_S_over_rB_out, "xe_at_rB": xe_rB_out,
+        "trapped": trapped_out, "t_th_over_t_flow": t_ratio_out,
     }
 
-def solve_self_consistent_state(M_g: float, z: float, xe_bg: float, T_bg: float, v_rel: float,
+def solve_bubble_equilibrium(M_g: float, z: float, rho_in: float, r_b_eff: float,
+                             L_bol: float, sed_type: str = "adaf", alpha_spec: float = 0.9,
+                             E_min_eV: float = 13.6, E_cut_keV: float = 100.0,
+                             T_brem_K: float = 1e10, n_r: int = NR_PROD, n_w: int = NW_PROD,
+                             use_cmb_cool: bool = True, gamma_cs: float = 1.0,
+                             T_eval_mode: str = "at_rB", legacy_unaligned_E: bool = False) -> dict:
+    """Single-point wrapper around solve_bubble_batch for diagnostics & API compatibility."""
+    b = solve_bubble_batch(
+        M_g, z, np.array([rho_in], dtype=float), np.array([r_b_eff], dtype=float),
+        np.array([L_bol], dtype=float), sed_type=sed_type, alpha_spec=alpha_spec,
+        E_min_eV=E_min_eV, E_cut_keV=E_cut_keV, T_brem_K=T_brem_K,
+        n_r=n_r, n_w=n_w, use_cmb_cool=use_cmb_cool, gamma_cs=gamma_cs,
+        T_eval_mode=T_eval_mode, legacy_unaligned_E=legacy_unaligned_E,
+    )
+    return {k: (bool(v[0]) if k == "trapped" else float(v[0])) for k, v in b.items()}
+
+def solve_self_consistent_batch(M_g: float, z: float, xe_bg: float, T_bg: float, vr_arr: np.ndarray,
                                 delta: float = 0.1, use_halo: bool = True,
                                 sed_type: str = "adaf", alpha_spec: float = 0.9,
                                 E_min_eV: float = 13.6, E_cut_keV: float = 100.0,
-                                n_r: int = 40, n_w: int = 80, gamma_cs: float = 1.0,
-                                seed_cs_kms: float = 23.0, use_cmb_cool: bool = True,
+                                n_r: int = NR_PROD, n_w: int = NW_PROD, gamma_cs: float = 1.0,
+                                seed_cs_kms: np.ndarray | float = 23.0, use_cmb_cool: bool = True,
                                 allow_trap_fallback: bool = True,
                                 include_compton_drag: bool = False, cap_edd: bool = False,
-                                T_eval_mode: str = "at_rB", max_iter: int = 16) -> dict:
-    """Iterate (c_{s,in} -> PR+halo Mdot -> L, SED -> 1D HII bubble -> c_{s,in}) to fixed point."""
+                                T_eval_mode: str = "at_rB", tol: float = SC_TOL_PROD,
+                                max_iter: int = SC_MAX_ITER_PROD, legacy_unaligned_E: bool = False,
+                                eval_final_at_cs_new: bool = True,
+                                adaptive_damp: bool = True) -> dict:
+    """Iterate (c_{s,in} -> PR+halo Mdot -> L, SED -> 1D HII bubble -> c_{s,in}) across N_v velocities."""
+    N_v = len(vr_arr)
     rho_b = rho_b_bar(z)
     cs_b = cs_bg(T_bg, xe_bg, 5.0 / 3.0)
     L_edd = eddington_lum(M_g)
-    cs_in = seed_cs_kms * 1e5
-    last = None
-    converged = False
+    cs_in = np.broadcast_to(np.asarray(seed_cs_kms, dtype=float) * 1e5, (N_v,)).copy()
+    prev_step = np.zeros(N_v)
+    active = np.ones(N_v, dtype=bool)
+
+    mdot_arr = np.zeros(N_v); rho_in_arr = np.zeros(N_v); r_b_arr = np.zeros(N_v)
+    L_raw_arr = np.zeros(N_v); L_use_arr = np.zeros(N_v)
+    T_eff_arr = np.zeros(N_v); cs_out_arr = np.zeros(N_v)
+    trap_arr = np.zeros(N_v, dtype=bool); t_rat_arr = np.zeros(N_v)
+
+    sph_eps = np.zeros(N_v); sph_Tb = np.full(N_v, 1e10)
+    if sed_type != "adaf":
+        for j in range(N_v):
+            _, _, sph_eps[j], sph_Tb[j] = ak17_spherical(M_g, z, xe_bg, T_bg, float(vr_arr[j]), mode="photoionization")
+
     for it in range(max_iter):
-        cs_use = max(cs_in, 1.05 * cs_b)
-        mdot, rho_in, v_in, r_b_eff, reg = mdot_pr(
-            M_g, z, rho_b, v_rel, cs_b, cs_use,
-            use_halo=use_halo, include_compton_drag=include_compton_drag
-        )
-        mdot_norm = mdot * C_LIGHT**2 / L_edd
-        if sed_type == "adaf":
-            eps = adaf_efficiency(mdot_norm, delta=delta)
-            L_raw = eps * mdot * C_LIGHT**2
-            T_brem = 1e10
-        else:
-            # Self-consistent spherical bremsstrahlung luminosity with AK17 eps(T_S)
-            _, _, eps, T_brem = ak17_spherical(M_g, z, xe_bg, T_bg, v_rel, mode="photoionization")
-            L_raw = eps * mdot * C_LIGHT**2
-        L_use = min(L_raw, L_edd) if cap_edd else L_raw
-        eq = solve_bubble_equilibrium(
-            M_g, z, rho_in, r_b_eff, L_use, sed_type=sed_type, alpha_spec=alpha_spec,
-            E_min_eV=E_min_eV, E_cut_keV=E_cut_keV, T_brem_K=T_brem,
-            n_r=n_r, n_w=n_w, use_cmb_cool=use_cmb_cool, gamma_cs=gamma_cs, T_eval_mode=T_eval_mode
-        )
-        cs_new = max(eq["cs_in_eff"], 1.05 * cs_b)
-        # Damped geometric update for rock-solid stability
-        cs_next = math.exp(0.55 * math.log(cs_use) + 0.45 * math.log(cs_new))
-        last = {"cs_in_kms": cs_new / 1e5, "T_eff": eq["T_eff"], "mdot": mdot, "mdot_norm": mdot_norm,
-                "eps": eps, "L": L_use, "L_raw": L_raw, "L_eddcap": min(L_raw, L_edd),
-                "L_over_Ledd": L_raw / L_edd, "r_b_eff": r_b_eff, "r_S": eq["r_S"],
-                "r_S_over_rB": eq["r_S_over_rB"], "xe_at_rB": eq["xe_at_rB"],
-                "trapped": eq["trapped"], "reg": reg, "t_th_over_t_flow": eq["t_th_over_t_flow"],
-                "iters": it + 1, "T_brem_K": T_brem}
-        if abs(cs_new - cs_use) / cs_use < 0.015:
-            converged = True
+        idx = np.where(active)[0]
+        if len(idx) == 0:
             break
-        cs_in = cs_next
-    last["converged"] = converged
-    if allow_trap_fallback and last["trapped"]:
-        # Bubble cannot survive outside r_B: accretion proceeds without PR H II pressure barrier!
-        # Use cold AK17 spherical accretion if spherical SED, or cold BHL (lambda=0.01) for disk
-        mdot_s, L_s, eps_s, T_s = ak17_spherical(M_g, z, xe_bg, T_bg, v_rel, mode="collisional")
-        if sed_type == "adaf":
-            mdot_c, r_bc = mdot_bhl(M_g, z, rho_b, v_rel, cs_b, lam=0.01, use_halo=use_halo)
-            eps_c = adaf_efficiency(mdot_c * C_LIGHT**2 / L_edd, delta=delta)
-            L_c_raw = eps_c * mdot_c * C_LIGHT**2
-            last["fallback_mdot"] = mdot_c
-            last["fallback_L"] = min(L_c_raw, L_edd) if cap_edd else L_c_raw
-            last["fallback_L_raw"] = L_c_raw
-            last["fallback_L_eddcap"] = min(L_c_raw, L_edd)
-            last["fallback_eps"] = eps_c
-            last["r_b_cold"] = r_bc
+        cs_use = np.maximum(cs_in[idx], 1.05 * cs_b)
+        ri_sub = np.empty(len(idx)); rb_sub = np.empty(len(idx))
+        Lr_sub = np.empty(len(idx)); Lu_sub = np.empty(len(idx)); md_sub = np.empty(len(idx))
+        for m_i, j in enumerate(idx):
+            md, ri, vi, rb, _ = mdot_pr(
+                M_g, z, rho_b, float(vr_arr[j]), cs_b, float(cs_use[m_i]),
+                use_halo=use_halo, include_compton_drag=include_compton_drag
+            )
+            md_sub[m_i] = md; ri_sub[m_i] = ri; rb_sub[m_i] = rb
+            if sed_type == "adaf":
+                eps = adaf_efficiency(md * C_LIGHT**2 / L_edd, delta=delta)
+                Lr = eps * md * C_LIGHT**2
+            else:
+                Lr = sph_eps[j] * md * C_LIGHT**2
+            Lr_sub[m_i] = Lr
+            Lu_sub[m_i] = min(Lr, L_edd) if cap_edd else Lr
+
+        eq = solve_bubble_batch(
+            M_g, z, ri_sub, rb_sub, Lu_sub, sed_type=sed_type, alpha_spec=alpha_spec,
+            E_min_eV=E_min_eV, E_cut_keV=E_cut_keV, T_brem_K=sph_Tb[idx],
+            n_r=n_r, n_w=n_w, use_cmb_cool=use_cmb_cool, gamma_cs=gamma_cs,
+            T_eval_mode=T_eval_mode, legacy_unaligned_E=legacy_unaligned_E,
+        )
+        cs_new = np.maximum(eq["cs_in_eff"], 1.05 * cs_b)
+        mdot_arr[idx] = md_sub; rho_in_arr[idx] = ri_sub; r_b_arr[idx] = rb_sub
+        L_raw_arr[idx] = Lr_sub; L_use_arr[idx] = Lu_sub
+        T_eff_arr[idx] = eq["T_eff"]; cs_out_arr[idx] = cs_new
+        trap_arr[idx] = eq["trapped"]; t_rat_arr[idx] = eq["t_th_over_t_flow"]
+
+        rel_err = np.abs(cs_new - cs_use) / cs_use
+        conv_sub = (rel_err < tol) | (eq["trapped"] & (it >= 2))
+        step = np.log(cs_new) - np.log(cs_use)
+        if adaptive_damp:
+            osc = (prev_step[idx] * step) < 0.0
+            w_new = np.where(eq["trapped"], 1.0, np.where(osc, 0.30, 0.65))
         else:
-            last["fallback_mdot"] = mdot_s
-            last["fallback_L"] = min(L_s, L_edd) if cap_edd else L_s
-            last["fallback_L_raw"] = L_s
-            last["fallback_L_eddcap"] = min(L_s, L_edd)
-            last["fallback_eps"] = eps_s
-            last["r_b_cold"] = G_N * M_g / (v_rel**2 + cs_b**2)
-    return last
+            w_new = 0.45
+        cs_next = np.exp(np.log(cs_use) + w_new * step)
+        prev_step[idx] = step
+        cs_in[idx] = np.where(conv_sub, cs_new, cs_next)
+        active[idx] = ~conv_sub
+
+    # Re-evaluate (mdot, L, r_b_eff) consistently at the converged cs_out
+    if eval_final_at_cs_new:
+        for j in range(N_v):
+            if not trap_arr[j]:
+                cs_f = max(float(cs_out_arr[j]), 1.05 * cs_b)
+                md, ri, vi, rb, _ = mdot_pr(
+                    M_g, z, rho_b, float(vr_arr[j]), cs_b, cs_f,
+                    use_halo=use_halo, include_compton_drag=include_compton_drag
+                )
+                if sed_type == "adaf":
+                    eps = adaf_efficiency(md * C_LIGHT**2 / L_edd, delta=delta)
+                    Lr = eps * md * C_LIGHT**2
+                else:
+                    Lr = sph_eps[j] * md * C_LIGHT**2
+                mdot_arr[j] = md; r_b_arr[j] = rb; L_raw_arr[j] = Lr
+                L_use_arr[j] = min(Lr, L_edd) if cap_edd else Lr
+
+    L_eddcap_arr = np.minimum(L_raw_arr, L_edd)
+    if allow_trap_fallback and np.any(trap_arr):
+        for j in np.where(trap_arr)[0]:
+            vr = float(vr_arr[j])
+            if sed_type == "adaf":
+                md_c, _ = mdot_bhl(M_g, z, rho_b, vr, cs_b, lam=0.01, use_halo=use_halo)
+                eps_c = adaf_efficiency(md_c * C_LIGHT**2 / L_edd, delta=delta)
+                Lr = eps_c * md_c * C_LIGHT**2
+            else:
+                _, Lr, _, _ = ak17_spherical(M_g, z, xe_bg, T_bg, vr, mode="collisional")
+            L_raw_arr[j] = Lr
+            L_eddcap_arr[j] = min(Lr, L_edd)
+            L_use_arr[j] = min(Lr, L_edd) if cap_edd else Lr
+
+    return {
+        "L": L_use_arr, "L_raw": L_raw_arr, "L_eddcap": L_eddcap_arr,
+        "cs_in_kms": cs_out_arr / 1e5, "T_eff": T_eff_arr, "trapped": trap_arr,
+        "r_b_eff": r_b_arr, "t_th_over_t_flow": t_rat_arr,
+        "n_unconv": int(np.sum(active)),
+    }
+
+def solve_self_consistent_state(M_g: float, z: float, xe_bg: float, T_bg: float, v_rel: float,
+                                **kw) -> dict:
+    """Single-velocity wrapper around solve_self_consistent_batch."""
+    b = solve_self_consistent_batch(M_g, z, xe_bg, T_bg, np.array([v_rel], dtype=float), **kw)
+    return {
+        "L": float(b["L"][0]), "L_raw": float(b["L_raw"][0]), "L_eddcap": float(b["L_eddcap"][0]),
+        "cs_in_kms": float(b["cs_in_kms"][0]), "T_eff": float(b["T_eff"][0]),
+        "trapped": bool(b["trapped"][0]), "r_b_eff": float(b["r_b_eff"][0]),
+        "t_th_over_t_flow": float(b["t_th_over_t_flow"][0]), "converged": b["n_unconv"] == 0,
+    }
 
 # ---------------------------------------------------------------------------
 # D. Disk-vs-Spherical Transition (Poulin+2017 Eqs. 13-17, fixing 2403.18895 typo)
 # ---------------------------------------------------------------------------
 def disk_formation_ratio(M_g: float, z: float, f_pbh: float, r_cap: float, d_ref_pc: float = 0.05) -> float:
-    """r_circ / r_ISCO from Poulin et al. (2017, arXiv:1707.04206) Eqs. (13)-(16).
-    d_ref_pc: 0.05 pc (Poulin+17 Eq. 14 rounded), 0.05673 pc (exact (3M/4pi rho_DM(z_eq))^(1/3)),
-    or 0.09144 pc (cubic lattice (M/rho_DM(z_eq))^(1/3))."""
+    """r_circ / r_ISCO from Poulin et al. (2017, arXiv:1707.04206) Eqs. (13)-(16)."""
     z_eq = 3400.0
     d_cm = d_ref_pc * PC_CM * ((M_g / M_SUN) / max(f_pbh, 1e-12))**(1.0 / 3.0) * (3400.0 / (1.0 + z_eq))
-    a_cm = 0.5 * d_cm  # quasi-circular conservative choice (a = d/2)
+    a_cm = 0.5 * d_cm
     omega = math.sqrt(2.0 * G_N * M_g / (a_cm**3))
     l_spec = omega * r_cap * r_cap
     r_circ = l_spec * l_spec / (G_N * M_g)
@@ -694,12 +1100,8 @@ def alpha_B_recfast(T: float) -> float:
     return 1.14 * 1e-13 * 4.309 * (t4**-0.6166) / (1.0 + 0.6703 * (t4**0.5300))
 
 def solve_recombination(z_arr: np.ndarray, rho_inj_fn=None, dep_mode: str = "ak17_ck04",
-                        n_sub: int = 4) -> dict:
-    """
-    Fast semi-implicit integrator (exponential integration for stiff Compton terms
-    + linearized backward Euler for Peebles 3-level H recombination; matches Radau
-    to ~1-2% at 25x higher speed!). z_arr: descending array from ~1600 down to 10.
-    """
+                        n_sub: int = ODE_NSUB_PROD) -> dict:
+    """Semi-implicit 3-level Peebles recombination + AK17 Eq. (44) energy-deposition ODE."""
     la0, la1 = -math.log(1.0 + z_arr[0]), -math.log(1.0 + z_arr[-1])
     N = (len(z_arr) - 1) * n_sub + 1
     la_g = np.linspace(la0, la1, N)
@@ -707,9 +1109,7 @@ def solve_recombination(z_arr: np.ndarray, rho_inj_fn=None, dep_mode: str = "ak1
     H_g = hubble(z_g)
     nH_g = n_H_bar(z_g)
     Tc_g = T_cmb(z_g)
-    xe = np.empty(N)
-    Tb = np.empty(N)
-    rd = np.empty(N)
+    xe = np.empty(N); Tb = np.empty(N); rd = np.empty(N)
     pref_b = (2.0 * math.pi * M_E * K_B / (6.62607015e-27**2))**1.5
     saha = (pref_b * (Tc_g[0]**1.5) / nH_g[0]) * math.exp(-I_HI * EV_ERG / (K_B * Tc_g[0]))
     xe[0] = min(1.0, 0.5 * (-saha + math.sqrt(saha * saha + 4.0 * saha)))
@@ -757,34 +1157,26 @@ def solve_recombination(z_arr: np.ndarray, rho_inj_fn=None, dep_mode: str = "ak1
     return {"z": z_g[::n_sub], "xe": xe[::n_sub], "Tb": Tb[::n_sub], "rho_dep": rd[::n_sub]}
 
 def cmb_effective_signal(z_arr: np.ndarray, d_xe: np.ndarray) -> tuple[float, float]:
-    """
-    Compute (1) dark-age optical depth shift Delta tau_dark (z in [20, 1050])
-    and (2) CMB visibility-weighted perturbation proxy (peaks z ~ 300-800,
-    where Planck TT/EE secondary damping & reionization-tail PCA peak).
-    """
-    # Descending z -> sort ascending for trapezoid integration
+    """Compute dark-age optical depth shift Delta tau_dark and visibility-weighted S_PCA."""
     order = np.argsort(z_arr)
     z = z_arr[order]
     dx = np.maximum(d_xe[order], 0.0)
     H = hubble(z)
     nH = n_H_bar(z)
-    # dt/dz = 1 / ((1+z) H(z))
     dtau_dz = C_LIGHT * SIGMA_T * nH * dx / ((1.0 + z) * H)
     m_dark = (z >= 20.0) & (z <= 1050.0)
     d_tau = float(np.trapezoid(dtau_dz[m_dark], z[m_dark]))
-    # Smooth Planck-like sensitivity weight in z (peaks ~500, drops above 1000 & below 100 per Slatyer 2016 PCA)
-    # Actually pure d_tau_dark (z in [100, 1000]) is already strongly weighted toward z ~ 300-800!
     w_pca = np.exp(-0.5 * ((np.log10(np.maximum(z, 1.0)) - math.log10(500.0)) / 0.45)**2)
     m_w = (z >= 30.0) & (z <= 1050.0)
     s_pca = float(np.trapezoid((dtau_dz * w_pca)[m_w], z[m_w]))
     return d_tau, s_pca
 
 # ---------------------------------------------------------------------------
-# F. Main Benchmark Calibration & Coupled Science Run
+# F. Quadrature, Baseline Evaluation, and Self-Consistent Runners
 # ---------------------------------------------------------------------------
-def build_v_quadrature(n_v: int = 32):
-    """3D Maxwell-Boltzmann speed PDF for x = v / v_rms (where <v^2> = v_rms^2 => sigma_1D = v_rms/sqrt(3))."""
-    x = np.linspace(0.02, 3.6, n_v)
+def build_v_quadrature(n_v: int = NV_PROD, x_min: float = V_XMIN_PROD, x_max: float = V_XMAX_PROD):
+    """3D Maxwell-Boltzmann speed PDF for x = v / v_rms (<v^2> = v_rms^2)."""
+    x = np.linspace(x_min, x_max, n_v)
     dx = x[1] - x[0]
     pdf = math.sqrt(2.0 / math.pi) * (3.0**1.5) * x * x * np.exp(-1.5 * x * x)
     w = pdf * dx
@@ -795,9 +1187,10 @@ def build_v_quadrature(n_v: int = 32):
 
 def mean_luminosity_fixed(M_g: float, z: float, xe: float, Tb: float, model: str,
                           cs_in_kms: float = 23.0, delta: float = 0.1,
-                          use_halo: bool = False, n_v: int = 32) -> float:
+                          use_halo: bool = False, n_v: int = NV_PROD,
+                          x_min: float = V_XMIN_PROD, x_max: float = V_XMAX_PROD) -> float:
     """Maxwell-Boltzmann averaged luminosity <L(z)> for fixed-parameter baseline models."""
-    x_v, w_v = build_v_quadrature(n_v)
+    x_v, w_v = build_v_quadrature(n_v, x_min=x_min, x_max=x_max)
     vr_arr = x_v * v_rms_cgs(z)
     rho_b = rho_b_bar(z)
     cs_b = cs_bg(Tb, xe, 5.0 / 3.0)
@@ -824,7 +1217,7 @@ def mean_luminosity_fixed(M_g: float, z: float, xe: float, Tb: float, model: str
 
 def solve_f95_for_L_table(M_g: float, z_grid: np.ndarray, L_of_z: np.ndarray,
                           bg_rec: dict, thresh_tau: float, dep_mode: str = "ak17_ck04",
-                          use_pca: bool = True, n_sub: int = 4) -> dict:
+                          use_pca: bool = True, n_sub: int = ODE_NSUB_PROD) -> dict:
     """Invert S_CMB(f_PBH) = thresh_tau by bisection on log10(f_PBH) using Peebles ODE."""
     order = np.argsort(z_grid)
     zg_asc = z_grid[order]
@@ -832,9 +1225,10 @@ def solve_f95_for_L_table(M_g: float, z_grid: np.ndarray, L_of_z: np.ndarray,
 
     def eval_f(f_pbh: float) -> tuple[float, float]:
         def rho_inj(z, x, T):
+            if z < zg_asc[0] or z > zg_asc[-1]:
+                return 0.0
             lz = np.interp(z, zg_asc, lg_asc)
-            L = 10.0**lz if z >= zg_asc[0] and z <= zg_asc[-1] else 0.0
-            return f_pbh * (rho_dm_bar(z) / M_g) * L
+            return f_pbh * (rho_dm_bar(z) / M_g) * (10.0**lz)
         rec = solve_recombination(bg_rec["z"], rho_inj_fn=rho_inj, dep_mode=dep_mode, n_sub=n_sub)
         d_xe = rec["xe"] - bg_rec["xe"]
         return cmb_effective_signal(bg_rec["z"], d_xe)
@@ -853,13 +1247,16 @@ def solve_f95_for_L_table(M_g: float, z_grid: np.ndarray, L_of_z: np.ndarray,
         else:
             lo = mid
     f95 = 10.0**(0.5 * (lo + hi))
-    assert f95 > 10.0**(lo_guard := -10.95), f"f95={f95:.3e} too close to floor"
+    assert f95 > 10.0**(-10.95), f"f95={f95:.3e} too close to floor"
     dt, sp = eval_f(f95)
     return {"f95": f95, "uncapped": True, "d_tau": dt, "s_pca": sp}
 
 def load_agius_curve(name: str):
-    d = np.loadtxt(DIG_DIR / f"agius2024_cmb_{name}.dat")
-    return d[:, 0], d[:, 1]
+    p = DIG_DIR / f"agius2024_cmb_{name}.dat"
+    if p.is_file():
+        d = np.loadtxt(p)
+        return d[:, 0], d[:, 1]
+    return AGIUS2024_REF[name]
 
 def run_sc_curve_global(M_ms: float, z_sc: np.ndarray, xe_sc: np.ndarray, Tb_sc: np.ndarray,
                         bg: dict, s_pca_thr: float,
@@ -867,73 +1264,81 @@ def run_sc_curve_global(M_ms: float, z_sc: np.ndarray, xe_sc: np.ndarray, Tb_sc:
                         E_min_eV: float = 13.6, use_halo: bool = True, gamma_cs: float = 1.0,
                         seed_cs_kms: float = 23.0, use_cmb_cool: bool = True,
                         include_compton_drag: bool = False, cap_edd: bool = False,
-                        n_r: int = 40, n_w: int = 80, n_v: int = 12,
-                        T_eval_mode: str = "at_rB", save_profiles: bool = False) -> dict:
+                        n_r: int = NR_PROD, n_w: int = NW_PROD, n_v: int = NV_PROD,
+                        x_min: float = V_XMIN_PROD, x_max: float = V_XMAX_PROD,
+                        T_eval_mode: str = "at_rB", save_profiles: bool = False,
+                        warm_start_z: bool = True, tol: float = SC_TOL_PROD,
+                        n_sub: int = ODE_NSUB_PROD, legacy_unaligned_E: bool = False,
+                        eval_final_at_cs_new: bool = True, adaptive_damp: bool = True,
+                        max_iter: int = SC_MAX_ITER_PROD) -> dict:
     M_g = M_ms * M_SUN
     L_edd = eddington_lum(M_g)
-    x_v, w_v = build_v_quadrature(n_v)
-    L_sc = np.zeros(len(z_sc))
-    L_raw_sc = np.zeros(len(z_sc))
-    L_cap_sc = np.zeros(len(z_sc))
-    cs_avg = np.zeros(len(z_sc))
-    T_avg = np.zeros(len(z_sc))
-    trap_frac = np.zeros(len(z_sc))
-    rB_pr_arr = np.zeros(len(z_sc))
-    rB_cold_arr = np.zeros(len(z_sc))
-    t_ratio_arr = np.zeros(len(z_sc))
+    x_v, w_v = build_v_quadrature(n_v, x_min=x_min, x_max=x_max)
+    n_z = len(z_sc)
+    L_sc = np.zeros(n_z); L_raw_sc = np.zeros(n_z); L_cap_sc = np.zeros(n_z)
+    cs_avg = np.zeros(n_z); T_avg = np.zeros(n_z); trap_frac = np.zeros(n_z)
+    rB_pr_arr = np.zeros(n_z); rB_cold_arr = np.zeros(n_z); t_ratio_arr = np.zeros(n_z)
     max_ledd = 0.0
+    n_unconv_tot = 0
+    cs_seed_vec = np.full(n_v, seed_cs_kms)
     for iz, (zz, xx, tt) in enumerate(zip(z_sc, xe_sc, Tb_sc)):
         vr_arr = x_v * v_rms_cgs(zz)
         cs_b = cs_bg(tt, xx, 5.0 / 3.0)
-        L_acc = 0.0; Lr_acc = 0.0; Lc_acc = 0.0
-        cs_acc = 0.0; T_acc = 0.0; tr_acc = 0.0; rb_acc = 0.0; rbc_acc = 0.0; tth_acc = 0.0
-        for vr, w in zip(vr_arr, w_v):
-            st = solve_self_consistent_state(
-                M_g, float(zz), float(xx), float(tt), float(vr),
-                delta=delta, use_halo=use_halo, sed_type=sed_type,
-                alpha_spec=alpha_spec, E_min_eV=E_min_eV,
-                n_r=n_r, n_w=n_w, gamma_cs=gamma_cs, seed_cs_kms=seed_cs_kms,
-                use_cmb_cool=use_cmb_cool, include_compton_drag=include_compton_drag,
-                cap_edd=cap_edd, T_eval_mode=T_eval_mode
-            )
-            L_use = st.get("fallback_L", st["L"]) if st["trapped"] else st["L"]
-            L_r = st.get("fallback_L_raw", st["L_raw"]) if st["trapped"] else st["L_raw"]
-            L_c = st.get("fallback_L_eddcap", st["L_eddcap"]) if st["trapped"] else st["L_eddcap"]
-            rB_c = solve_rB_eff(M_g, float(zz), math.sqrt(float(vr)**2 + cs_b**2), use_halo=use_halo)
-            L_acc += w * L_use
-            Lr_acc += w * L_r
-            Lc_acc += w * L_c
-            cs_acc += w * st["cs_in_kms"]
-            T_acc += w * st["T_eff"]
-            tr_acc += w * (1.0 if st["trapped"] else 0.0)
-            rb_acc += w * st["r_b_eff"]
-            rbc_acc += w * rB_c
-            tth_acc += w * st["t_th_over_t_flow"]
-        L_sc[iz] = L_acc
-        L_raw_sc[iz] = Lr_acc
-        L_cap_sc[iz] = Lc_acc
-        max_ledd = max(max_ledd, Lr_acc / L_edd)
-        cs_avg[iz] = cs_acc
-        T_avg[iz] = T_acc
-        trap_frac[iz] = tr_acc
-        rB_pr_arr[iz] = rb_acc
-        rB_cold_arr[iz] = rbc_acc
-        t_ratio_arr[iz] = tth_acc
-    f_res = solve_f95_for_L_table(M_g, z_sc, L_sc, bg, s_pca_thr, use_pca=True)
-    f_raw = f_res["f95"] if not cap_edd else solve_f95_for_L_table(M_g, z_sc, L_raw_sc, bg, s_pca_thr, use_pca=True)["f95"]
-    f_cap = f_res["f95"] if cap_edd else solve_f95_for_L_table(M_g, z_sc, L_cap_sc, bg, s_pca_thr, use_pca=True)["f95"]
+        st = solve_self_consistent_batch(
+            M_g, float(zz), float(xx), float(tt), vr_arr,
+            delta=delta, use_halo=use_halo, sed_type=sed_type,
+            alpha_spec=alpha_spec, E_min_eV=E_min_eV,
+            n_r=n_r, n_w=n_w, gamma_cs=gamma_cs,
+            seed_cs_kms=(cs_seed_vec if warm_start_z else seed_cs_kms),
+            use_cmb_cool=use_cmb_cool, include_compton_drag=include_compton_drag,
+            cap_edd=cap_edd, T_eval_mode=T_eval_mode, tol=tol, max_iter=max_iter,
+            legacy_unaligned_E=legacy_unaligned_E, eval_final_at_cs_new=eval_final_at_cs_new,
+            adaptive_damp=adaptive_damp,
+        )
+        if warm_start_z and sed_type == "adaf":
+            cs_seed_vec = st["cs_in_kms"].copy()
+        n_unconv_tot += st["n_unconv"]
+        rB_c = np.array([solve_rB_eff(M_g, float(zz), math.sqrt(float(vr)**2 + cs_b**2), use_halo=use_halo) for vr in vr_arr])
+        L_sc[iz] = float(np.sum(w_v * st["L"]))
+        L_raw_sc[iz] = float(np.sum(w_v * st["L_raw"]))
+        L_cap_sc[iz] = float(np.sum(w_v * st["L_eddcap"]))
+        max_ledd = max(max_ledd, L_raw_sc[iz] / L_edd)
+        cs_avg[iz] = float(np.sum(w_v * st["cs_in_kms"]))
+        T_avg[iz] = float(np.sum(w_v * st["T_eff"]))
+        trap_frac[iz] = float(np.sum(w_v * st["trapped"].astype(float)))
+        rB_pr_arr[iz] = float(np.sum(w_v * st["r_b_eff"]))
+        rB_cold_arr[iz] = float(np.sum(w_v * rB_c))
+        t_ratio_arr[iz] = float(np.sum(w_v * st["t_th_over_t_flow"]))
+
+    f_res = solve_f95_for_L_table(M_g, z_sc, L_sc, bg, s_pca_thr, use_pca=True, n_sub=n_sub)
+    f_raw = f_res["f95"] if not cap_edd else solve_f95_for_L_table(M_g, z_sc, L_raw_sc, bg, s_pca_thr, use_pca=True, n_sub=n_sub)["f95"]
+    f_cap = f_res["f95"] if cap_edd else solve_f95_for_L_table(M_g, z_sc, L_cap_sc, bg, s_pca_thr, use_pca=True, n_sub=n_sub)["f95"]
+
+    z_asc = z_sc[::-1]
+    m_300_1100 = (z_sc >= 299.0) & (z_sc <= 1101.0)
     out = {
         "f95": f_res["f95"],
         "f95_raw": f_raw,
         "f95_eddcap": f_cap,
         "max_L_over_Ledd": float(max_ledd),
-        "cs_in_kms_z300": float(np.interp(300.0, z_sc[::-1], cs_avg[::-1])),
-        "cs_in_kms_z600": float(np.interp(600.0, z_sc[::-1], cs_avg[::-1])),
-        "T_eff_z300": float(np.interp(300.0, z_sc[::-1], T_avg[::-1])),
-        "T_eff_z600": float(np.interp(600.0, z_sc[::-1], T_avg[::-1])),
-        "trap_frac_z300": float(np.interp(300.0, z_sc[::-1], trap_frac[::-1])),
-        "trap_frac_z600": float(np.interp(600.0, z_sc[::-1], trap_frac[::-1])),
-        "t_th_over_t_flow_z300": float(np.interp(300.0, z_sc[::-1], t_ratio_arr[::-1])),
+        "n_unconv_tot": int(n_unconv_tot),
+        "cs_in_kms_z300": float(np.interp(300.0, z_asc, cs_avg[::-1])),
+        "cs_in_kms_z500": float(np.interp(500.0, z_asc, cs_avg[::-1])),
+        "cs_in_kms_z600": float(np.interp(600.0, z_asc, cs_avg[::-1])),
+        "cs_in_kms_z1100": float(np.interp(1100.0, z_asc, cs_avg[::-1])),
+        "T_eff_z300": float(np.interp(300.0, z_asc, T_avg[::-1])),
+        "T_eff_z500": float(np.interp(500.0, z_asc, T_avg[::-1])),
+        "T_eff_z600": float(np.interp(600.0, z_asc, T_avg[::-1])),
+        "T_eff_z1100": float(np.interp(1100.0, z_asc, T_avg[::-1])),
+        "T_eff_min_z300_1100": float(np.min(T_avg[m_300_1100])) if np.any(m_300_1100) else float(np.min(T_avg)),
+        "T_eff_max_z300_1100": float(np.max(T_avg[m_300_1100])) if np.any(m_300_1100) else float(np.max(T_avg)),
+        "cs_min_z300_1100": float(np.min(cs_avg[m_300_1100])) if np.any(m_300_1100) else float(np.min(cs_avg)),
+        "cs_max_z300_1100": float(np.max(cs_avg[m_300_1100])) if np.any(m_300_1100) else float(np.max(cs_avg)),
+        "trap_frac_z300": float(np.interp(300.0, z_asc, trap_frac[::-1])),
+        "trap_frac_z600": float(np.interp(600.0, z_asc, trap_frac[::-1])),
+        "t_th_over_t_flow_z300": float(np.interp(300.0, z_asc, t_ratio_arr[::-1])),
+        "t_th_over_t_flow_z500": float(np.interp(500.0, z_asc, t_ratio_arr[::-1])),
+        "t_th_over_t_flow_z1100": float(np.interp(1100.0, z_asc, t_ratio_arr[::-1])),
     }
     if save_profiles:
         out["z"] = z_sc.tolist()
@@ -949,34 +1354,113 @@ def run_sc_curve_global(M_ms: float, z_sc: np.ndarray, xe_sc: np.ndarray, Tb_sc:
     return out
 
 
+def compute_rom08_comparison(bg: dict) -> dict:
+    """
+    Reproduce & decompose Ricotti, Ostriker & Mack (2008, ApJ 680, 829;
+    arXiv:0709.0524, Sec. IV.2.1 / Eq. 36 & Fig. 5) at z = 500.
+    """
+    z = 500.0
+    Tc = float(T_cmb(z))
+    nH = float(n_H_bar(z))
+    xe500 = float(np.interp(z, bg["z"][::-1], bg["xe"][::-1]))
+    Tb500 = float(np.interp(z, bg["z"][::-1], bg["Tb"][::-1]))
+    U_cmb = A_RAD * Tc**4
+    cmb_rate = 4.0 * SIGMA_T * U_cmb / (M_E * C_LIGHT)
+    t_comp_yr = (1.0 / cmb_rate) / YR_S
+    aB_2000 = alpha_B_HI(2000.0)
+    t_rec_yr = (1.0 / (nH * aB_2000)) / YR_S
+    E_q, w_q = build_energy_quadrature(n_w=160, E_min_eV=13.6)
+    sH = sigma_HI_cm2(E_q); sHe2 = sigma_HeII_cm2(E_q)
+
+    rows = {}
+    for beta, tag in [(0.5, "beta0.5_ROM08_sph"), (0.9, "alpha0.9_fiducial"), (1.5, "beta1.5_ROM08_disk")]:
+        L_E = (E_q**-beta) * np.exp(-E_q / 5e5)
+        invE = w_q / (E_q * EV_ERG)
+        dE_H = float(np.sum(L_E * invE * sH * (E_q - I_HI)) / np.sum(L_E * invE * sH))
+        dE_He2 = float(np.sum(L_E * invE * sHe2 * (E_q - I_HEII)) / np.sum(L_E * invE * sHe2))
+        T_rom08_eq36 = Tc * (1.0 + (0.36 / (beta + 2.0)) * ((1.0 + z) / 1000.0)**(-2))
+        T_pureH = float(optimize.brentq(
+            lambda T: nH * alpha_B_HI(T) * dE_H * EV_ERG - cmb_rate * K_B * (T - Tc), Tc, 5e4
+        ))
+        T_HHe = float(optimize.brentq(
+            lambda T: (nH * alpha_B_HI(T) * dE_H + F_HE * nH * alpha_B_HeIII(T) * dE_He2) * EV_ERG - cmb_rate * K_B * (T - Tc),
+            Tc, 5e4
+        ))
+        eq_u = solve_bubble_equilibrium(
+            1000.0 * M_SUN, z, rho_b_bar(z), 1e17, 1e38, sed_type="adaf",
+            alpha_spec=beta, E_min_eV=13.6, E_cut_keV=500.0
+        )
+        st_sc = solve_self_consistent_state(
+            1000.0 * M_SUN, z, xe500, Tb500, float(v_rms_cgs(z)),
+            alpha_spec=beta, E_min_eV=13.6, include_compton_drag=True, cap_edd=True
+        )
+        rows[tag] = {
+            "beta": beta, "E_min_eV": 13.6,
+            "mean_dE_HI_eV": dE_H, "mean_dE_HeII_eV": dE_He2,
+            "T_ROM08_Eq36_K": T_rom08_eq36,
+            "T_pureH_opt_thin_K": T_pureH,
+            "T_HHe_opt_thin_K": T_HHe,
+            "T_uniform_1DRT_K": eq_u["T_eff"],
+            "T_SC_M1000_vrms_K": st_sc["T_eff"],
+            "cs_SC_M1000_vrms_kms": st_sc["cs_in_kms"],
+            "T_SC_over_Tcmb": st_sc["T_eff"] / Tc,
+        }
+    # Also soft-UV cutoff case (E_min = 100 eV, alpha = 0.9)
+    eq_u100 = solve_bubble_equilibrium(
+        1000.0 * M_SUN, z, rho_b_bar(z), 1e17, 1e38, sed_type="adaf",
+        alpha_spec=0.9, E_min_eV=100.0, E_cut_keV=100.0
+    )
+    st_sc100 = solve_self_consistent_state(
+        1000.0 * M_SUN, z, xe500, Tb500, float(v_rms_cgs(z)),
+        alpha_spec=0.9, E_min_eV=100.0, include_compton_drag=True, cap_edd=True
+    )
+    rows["alpha0.9_Emin100eV"] = {
+        "beta": 0.9, "E_min_eV": 100.0,
+        "T_uniform_1DRT_K": eq_u100["T_eff"],
+        "T_SC_M1000_vrms_K": st_sc100["T_eff"],
+        "cs_SC_M1000_vrms_kms": st_sc100["cs_in_kms"],
+        "T_SC_over_Tcmb": st_sc100["T_eff"] / Tc,
+    }
+    return {
+        "z": z, "T_cmb_K": Tc, "Tb_bg_K": Tb500, "xe_bg": xe500,
+        "n_H_bar_cm3": nH, "alpha_B_HI_2000K": aB_2000,
+        "t_Comp_yr": t_comp_yr, "t_rec_yr_2000K": t_rec_yr,
+        "cases": rows,
+    }
+
+
 def _solve_one_mass(args: tuple) -> dict:
     M_ms, z_sc, xe_sc, Tb_sc, bg, s_pca_thr = args
     t_m = time.time()
     def rc(**kw):
         return run_sc_curve_global(M_ms, z_sc, xe_sc, Tb_sc, bg, s_pca_thr, **kw)
-    # Run cap_edd=True natively for physically self-consistent Eddington-limited equilibrium,
-    # while sc_fid_raw keeps cap_edd=False for apples-to-apples comparison to uncapped runs.
+
+    # Headline curves (fid_raw, fid_drag, sph_brem) run at full N_z=48, N_v=128
+    # (exact match to calibration grid); secondary sensitivity brackets run at
+    # N_z=48, N_v=64 (<0.6% vs N_v=128, verified in convergence_tables.json).
     sc_fid_raw = rc(delta=0.1, sed_type="adaf", alpha_spec=0.9, E_min_eV=13.6,
                     use_halo=True, gamma_cs=1.0, seed_cs_kms=23.0, use_cmb_cool=True,
-                    include_compton_drag=False, cap_edd=False, save_profiles=True)
+                    include_compton_drag=False, cap_edd=False, n_v=NV_PROD, warm_start_z=True, save_profiles=True)
     sc_fid_drag = rc(delta=0.1, sed_type="adaf", alpha_spec=0.9, E_min_eV=13.6,
                      use_halo=True, gamma_cs=1.0, seed_cs_kms=23.0, use_cmb_cool=True,
-                     include_compton_drag=True, cap_edd=True, save_profiles=True)
+                     include_compton_drag=True, cap_edd=True, n_v=NV_PROD, warm_start_z=True, save_profiles=True)
     sc_cold_seed = rc(delta=0.1, sed_type="adaf", alpha_spec=0.9, E_min_eV=13.6,
-                      use_halo=True, gamma_cs=1.0, seed_cs_kms=3.0, use_cmb_cool=True, cap_edd=False)
-    sc_d05 = rc(delta=0.5, sed_type="adaf", alpha_spec=0.9, E_min_eV=13.6, use_halo=True, gamma_cs=1.0, cap_edd=True)
-    sc_d001 = rc(delta=0.001, sed_type="adaf", alpha_spec=0.9, E_min_eV=13.6, use_halo=True, gamma_cs=1.0, cap_edd=True)
-    sc_soft = rc(delta=0.1, sed_type="adaf", alpha_spec=1.2, E_min_eV=13.6, use_halo=True, gamma_cs=1.0, cap_edd=True)
-    sc_e100_a09 = rc(delta=0.1, sed_type="adaf", alpha_spec=0.9, E_min_eV=100.0, use_halo=True, gamma_cs=1.0, cap_edd=True)
-    sc_hard = rc(delta=0.1, sed_type="adaf", alpha_spec=0.6, E_min_eV=100.0, use_halo=True, gamma_cs=1.0, cap_edd=True)
-    sc_g53 = rc(delta=0.1, sed_type="adaf", alpha_spec=0.9, E_min_eV=13.6, use_halo=True, gamma_cs=5.0 / 3.0, cap_edd=True)
-    sc_nocmb = rc(delta=0.1, sed_type="adaf", alpha_spec=0.9, E_min_eV=13.6, use_halo=True, gamma_cs=1.0, use_cmb_cool=False, cap_edd=True)
-    sc_sph = rc(sed_type="brem", use_halo=True, gamma_cs=1.0, cap_edd=True, save_profiles=True)
-    sc_vol = rc(delta=0.1, sed_type="adaf", alpha_spec=0.9, E_min_eV=13.6, use_halo=True, gamma_cs=1.0, T_eval_mode="vol_avg", cap_edd=True)
+                      use_halo=True, gamma_cs=1.0, seed_cs_kms=3.0, use_cmb_cool=True,
+                      cap_edd=False, n_v=NV_SENS, warm_start_z=False)
+    sc_d05 = rc(delta=0.5, sed_type="adaf", alpha_spec=0.9, E_min_eV=13.6, use_halo=True, gamma_cs=1.0, cap_edd=True, n_v=NV_SENS, warm_start_z=True)
+    sc_d001 = rc(delta=0.001, sed_type="adaf", alpha_spec=0.9, E_min_eV=13.6, use_halo=True, gamma_cs=1.0, cap_edd=True, n_v=NV_SENS, warm_start_z=True)
+    sc_soft = rc(delta=0.1, sed_type="adaf", alpha_spec=1.2, E_min_eV=13.6, use_halo=True, gamma_cs=1.0, cap_edd=True, n_v=NV_SENS, warm_start_z=True)
+    sc_e100_a09 = rc(delta=0.1, sed_type="adaf", alpha_spec=0.9, E_min_eV=100.0, use_halo=True, gamma_cs=1.0, cap_edd=True, n_v=NV_SENS, warm_start_z=True)
+    sc_hard = rc(delta=0.1, sed_type="adaf", alpha_spec=0.6, E_min_eV=100.0, use_halo=True, gamma_cs=1.0, cap_edd=True, n_v=NV_SENS, warm_start_z=True)
+    sc_g53 = rc(delta=0.1, sed_type="adaf", alpha_spec=0.9, E_min_eV=13.6, use_halo=True, gamma_cs=5.0 / 3.0, cap_edd=True, n_v=NV_SENS, warm_start_z=True)
+    sc_nocmb = rc(delta=0.1, sed_type="adaf", alpha_spec=0.9, E_min_eV=13.6, use_halo=True, gamma_cs=1.0, use_cmb_cool=False, cap_edd=True, n_v=NV_SENS, warm_start_z=True)
+    sc_sph = rc(sed_type="brem", use_halo=True, gamma_cs=1.0, cap_edd=True, n_v=NV_PROD, warm_start_z=False, save_profiles=True)
+    sc_vol = rc(delta=0.1, sed_type="adaf", alpha_spec=0.9, E_min_eV=13.6, use_halo=True, gamma_cs=1.0, T_eval_mode="vol_avg", cap_edd=True, n_v=NV_SENS, warm_start_z=True)
 
     f_fid = sc_fid_raw["f95_eddcap"]
-    i300 = int(np.argmin(np.abs(np.array(sc_fid_raw["z"]) - 300.0)))
-    i600 = int(np.argmin(np.abs(np.array(sc_fid_raw["z"]) - 600.0)))
+    z_arr = np.array(sc_fid_raw["z"])
+    i300 = int(np.argmin(np.abs(z_arr - 300.0)))
+    i600 = int(np.argmin(np.abs(z_arr - 600.0)))
     row = {
         "M_Msun": M_ms,
         "f95_SC_fid_hot": sc_fid_raw["f95_eddcap"],
@@ -999,13 +1483,24 @@ def _solve_one_mass(args: tuple) -> dict:
         "f95_SC_volavg": sc_vol["f95_eddcap"],
         "f95_SC_PR_sph_brem": sc_sph["f95_eddcap"],
         "cs_kms_z300": sc_fid_raw["cs_in_kms_z300"],
+        "cs_kms_z500": sc_fid_raw["cs_in_kms_z500"],
         "cs_kms_z600": sc_fid_raw["cs_in_kms_z600"],
+        "cs_kms_z1100": sc_fid_raw["cs_in_kms_z1100"],
         "T_eff_z300": sc_fid_raw["T_eff_z300"],
+        "T_eff_z500": sc_fid_raw["T_eff_z500"],
         "T_eff_z600": sc_fid_raw["T_eff_z600"],
+        "T_eff_z1100": sc_fid_raw["T_eff_z1100"],
+        "T_eff_min_z300_1100": sc_fid_raw["T_eff_min_z300_1100"],
+        "T_eff_max_z300_1100": sc_fid_raw["T_eff_max_z300_1100"],
+        "cs_min_z300_1100": sc_fid_raw["cs_min_z300_1100"],
+        "cs_max_z300_1100": sc_fid_raw["cs_max_z300_1100"],
         "cs_kms_z300_drag": sc_fid_drag["cs_in_kms_z300"],
         "T_eff_z300_drag": sc_fid_drag["T_eff_z300"],
+        "T_eff_z500_drag": sc_fid_drag["T_eff_z500"],
         "cs_kms_z300_a09_E100": sc_e100_a09["cs_in_kms_z300"],
         "T_eff_z300_a09_E100": sc_e100_a09["T_eff_z300"],
+        "cs_kms_z500_a09_E100": sc_e100_a09["cs_in_kms_z500"],
+        "T_eff_z500_a09_E100": sc_e100_a09["T_eff_z500"],
         "cs_kms_z600_a09_E100": sc_e100_a09["cs_in_kms_z600"],
         "T_eff_z600_a09_E100": sc_e100_a09["T_eff_z600"],
         "trap_frac_z300": sc_fid_raw["trap_frac_z300"],
@@ -1013,6 +1508,8 @@ def _solve_one_mass(args: tuple) -> dict:
         "trap_frac_z300_drag": sc_fid_drag["trap_frac_z300"],
         "trap_frac_z300_a09_E100": sc_e100_a09["trap_frac_z300"],
         "t_th_over_t_flow_z300": sc_fid_raw["t_th_over_t_flow_z300"],
+        "t_th_over_t_flow_z500": sc_fid_raw["t_th_over_t_flow_z500"],
+        "t_th_over_t_flow_z1100": sc_fid_raw["t_th_over_t_flow_z1100"],
         "disk_rcirc_risco_cold_z300": disk_formation_ratio(M_ms * M_SUN, 300.0, f_fid, sc_fid_raw["rB_cold_cm"][i300], 0.05),
         "disk_rcirc_risco_PR_z300": disk_formation_ratio(M_ms * M_SUN, 300.0, f_fid, sc_fid_raw["rB_pr_cm"][i300], 0.05),
         "disk_rcirc_risco_cold_z600": disk_formation_ratio(M_ms * M_SUN, 600.0, f_fid, sc_fid_raw["rB_cold_cm"][i600], 0.05),
@@ -1022,6 +1519,8 @@ def _solve_one_mass(args: tuple) -> dict:
         "trap_frac_z300_sph": sc_sph["trap_frac_z300"],
         "trap_frac_z600_sph": sc_sph["trap_frac_z600"],
         "max_L_over_Ledd_sph": sc_sph["max_L_over_Ledd"],
+        "n_unconv_fid_raw": sc_fid_raw["n_unconv_tot"],
+        "n_unconv_fid_drag": sc_fid_drag["n_unconv_tot"],
     }
     edd_entry = {
         "max_L_over_Ledd_nodrag": sc_fid_raw["max_L_over_Ledd"],
@@ -1032,29 +1531,56 @@ def _solve_one_mass(args: tuple) -> dict:
         "f95_eddcap_profile_drag": sc_fid_drag["f95_eddcap"],
         "drag_relax_factor_eddcap": sc_fid_drag["f95_eddcap"] / sc_fid_raw["f95_eddcap"],
     }
-    print(f"  [done M={M_ms:6.0f} in {time.time()-t_m:.1f}s] fid_cap={row['f95_SC_fid_hot']:.3e} (raw={row['f95_SC_fid_hot_raw']:.3e}, L/Ledd={row['max_L_over_Ledd_fid']:.3f}) | drag_cap={row['f95_SC_fid_drag_eddcap']:.3e} | E100={row['f95_SC_a09_E100']:.3e} | sph={row['f95_SC_PR_sph_brem']:.3e}", flush=True)
+    print(
+        f"  [done M={M_ms:6.0f} in {time.time()-t_m:.1f}s] "
+        f"fid_cap={row['f95_SC_fid_hot']:.3e} (raw={row['f95_SC_fid_hot_raw']:.3e}, L/Ledd={row['max_L_over_Ledd_fid']:.3f}) | "
+        f"drag_cap={row['f95_SC_fid_drag_eddcap']:.3e} | E100={row['f95_SC_a09_E100']:.3e} | "
+        f"sph={row['f95_SC_PR_sph_brem']:.3e} | T500={row['T_eff_z500']:.0f}K",
+        flush=True,
+    )
     return {
-        "M_ms": M_ms,
-        "row": row,
-        "edd": edd_entry,
-        "disk": sc_fid_raw,
-        "disk_drag": sc_fid_drag,
-        "sph": sc_sph,
+        "M_ms": M_ms, "row": row, "edd": edd_entry,
+        "disk": sc_fid_raw, "disk_drag": sc_fid_drag, "sph": sc_sph,
     }
 
 
-def _conv_nr_worker(args: tuple) -> dict:
-    nr, nw, z_sc, xe_sc, Tb_sc, bg, s_pca_thr = args
-    r100 = run_sc_curve_global(100.0, z_sc, xe_sc, Tb_sc, bg, s_pca_thr, n_r=nr, n_w=nw, n_v=12, cap_edd=True)
-    r1000 = run_sc_curve_global(1000.0, z_sc, xe_sc, Tb_sc, bg, s_pca_thr, n_r=nr, n_w=nw, n_v=12, cap_edd=True)
-    return {"N_r": nr, "N_w": nw, "f95_100": r100["f95"], "cs300_100": r100["cs_in_kms_z300"],
-            "f95_1000": r1000["f95"], "cs300_1000": r1000["cs_in_kms_z300"]}
+def _conv_nr_single_worker(args: tuple) -> dict:
+    nr, nw, M_ms, z_sc, xe_sc, Tb_sc, bg, s_pca_thr = args
+    r = run_sc_curve_global(M_ms, z_sc, xe_sc, Tb_sc, bg, s_pca_thr, n_r=nr, n_w=nw, n_v=NV_PROD, cap_edd=True, include_compton_drag=True)
+    return {"N_r": nr, "N_w": nw, "M_Msun": M_ms, "f95_drag": r["f95"], "cs300": r["cs_in_kms_z300"]}
 
 
 def _conv_nv_worker(args: tuple) -> dict:
     nv, z_sc, xe_sc, Tb_sc, bg, s_pca_thr = args
-    r1000 = run_sc_curve_global(1000.0, z_sc, xe_sc, Tb_sc, bg, s_pca_thr, n_r=40, n_w=80, n_v=nv, cap_edd=True)
-    return {"N_v": nv, "f95_1000": r1000["f95"], "cs300_1000": r1000["cs_in_kms_z300"]}
+    r1000 = run_sc_curve_global(1000.0, z_sc, xe_sc, Tb_sc, bg, s_pca_thr, n_r=NR_PROD, n_w=NW_PROD, n_v=nv, cap_edd=True, include_compton_drag=True)
+    sph_vals = {}
+    for M_s in (300.0, 1000.0, 3000.0, 10000.0):
+        rs = run_sc_curve_global(M_s, z_sc, xe_sc, Tb_sc, bg, s_pca_thr, sed_type="brem", n_v=nv, cap_edd=True, warm_start_z=False)
+        sph_vals[f"M{int(M_s)}"] = rs["f95"]
+    return {
+        "N_v": nv,
+        "f95_1000_drag": r1000["f95"],
+        "cs300_1000": r1000["cs_in_kms_z300"],
+        "f95_sph_brem": sph_vals,
+    }
+
+
+def _conv_nz_worker(args: tuple) -> dict:
+    nz, zmin, zmax, bg, s_pca_thr = args
+    zt = np.geomspace(zmax, zmin, nz)
+    xt = np.interp(zt[::-1], bg["z"][::-1], bg["xe"][::-1])[::-1]
+    tt = np.interp(zt[::-1], bg["z"][::-1], bg["Tb"][::-1])[::-1]
+    Lz = np.array([mean_luminosity_fixed(1000 * M_SUN, float(zz), float(xx), float(tt_), "PR", 23.0, 0.1, False, NV_PROD)
+                   for zz, xx, tt_ in zip(zt, xt, tt)])
+    rf_pr = solve_f95_for_L_table(1000 * M_SUN, zt, Lz, bg, s_pca_thr, use_pca=True)
+    r_drag = run_sc_curve_global(1000.0, zt, xt, tt, bg, s_pca_thr, n_r=NR_PROD, n_w=NW_PROD, n_v=NV_PROD, cap_edd=True, include_compton_drag=True)
+    r_sph = run_sc_curve_global(1000.0, zt, xt, tt, bg, s_pca_thr, sed_type="brem", n_v=NV_PROD, cap_edd=True, warm_start_z=False)
+    return {
+        "N_z": nz, "z_range": [zmin, zmax],
+        "f95_1000_PR23": rf_pr["f95"],
+        "f95_1000_SC_drag": r_drag["f95"],
+        "f95_1000_SC_sph": r_sph["f95"],
+    }
 
 
 def main():
@@ -1063,27 +1589,27 @@ def main():
     args = parser.parse_args()
     workers = max(1, args.workers)
     t0 = time.time()
-    print(f"=== PC-007598 Coupled Park-Ricotti Feedback Solver (workers={workers}) ===", flush=True)
+    print(f"=== PC-007598 Coupled Park-Ricotti Feedback Solver (workers={workers}, numba={HAS_NUMBA}) ===", flush=True)
+    print(f"Production grid: z in [{Z_MIN_PROD:g}, {Z_MAX_PROD:g}], N_z={NZ_PROD}, N_v={NV_PROD} (x in [{V_XMIN_PROD:g}, {V_XMAX_PROD:g}]), N_r={NR_PROD}, N_w={NW_PROD} (GL-aligned), n_sub={ODE_NSUB_PROD}, tol={SC_TOL_PROD}", flush=True)
 
     # 1. Unperturbed recombination baseline
     z_ode = np.geomspace(1601.0, 11.0, 180) - 1.0  # descending 1600 -> 10
-    bg = solve_recombination(z_ode)
+    bg = solve_recombination(z_ode, n_sub=ODE_NSUB_PROD)
     idx_check = {z_t: int(np.argmin(np.abs(bg["z"] - z_t))) for z_t in [1100, 600, 300, 100, 30]}
     bg_check = {str(k): {"xe": float(bg["xe"][i]), "Tb": float(bg["Tb"][i]), "Tcmb": float(T_cmb(bg["z"][i]))} for k, i in idx_check.items()}
-    print("\n[1] Standard Peebles Recombination Check:")
+    print("\n[1] Standard Peebles Recombination Check (n_sub=%d):" % ODE_NSUB_PROD)
     for k, v in bg_check.items():
         print(f"  z={k:>4s}: X_e={v['xe']:.4e}, T_b={v['Tb']:.1f} K, T_cmb={v['Tcmb']:.1f} K")
 
-    # 2. Limiting-case tests
-    print("\n[2] Limiting-Case Tests:")
+    # 2. Limiting-case tests + Ricotti, Ostriker & Mack (2008, arXiv:0709.0524) Sec. IV.2.1 comparison
+    print("\n[2] Limiting-Case Tests & ROM08 (arXiv:0709.0524, Sec. IV.2.1) Comparison:", flush=True)
     lim = {}
-    # 2a. AK17 lambda limits & T_S limits
     _, L_ion, eps_ion, T_ion = ak17_spherical(100 * M_SUN, 100.0, 1.0, 270.0, 0.0, mode="photoionization")
     _, L_neu, eps_neu, T_neu = ak17_spherical(100 * M_SUN, 100.0, 2e-4, 20.0, 0.0, mode="collisional")
     lim["AK17_T_S_ionized_K"] = T_ion
     lim["AK17_T_S_neutral_K"] = T_neu
     print(f"  AK17 T_S (ionized, v=0): {T_ion:.3e} K [paper ~7e10 K]; (neutral, v=0): {T_neu:.3e} K [paper ~2.5e9 K]")
-    # 2b. Bubble solver limits
+
     eq0 = solve_bubble_equilibrium(100 * M_SUN, 300.0, 1e-21, 1e16, 0.0)
     eq_cmb = solve_bubble_equilibrium(100 * M_SUN, 1000.0, rho_b_bar(1000.0), 1e15, 1e31, use_cmb_cool=True)
     eq_neb = solve_bubble_equilibrium(1000 * M_SUN, 10.0, 1.35 * M_P, 1e18, 1e37, sed_type="adaf", alpha_spec=2.0, E_min_eV=13.6, E_cut_keV=0.2, use_cmb_cool=False)
@@ -1093,7 +1619,14 @@ def main():
     lim["bubble_nebula_cs_kms"] = eq_neb["cs_in_eff"] / 1e5
     print(f"  Bubble L=0 trapped? {eq0['trapped']}; z=1000 weak-L T/Tcmb={lim['bubble_z1000_T_over_Tcmb']:.3f}; classic nebula (no CMB) T={eq_neb['T_eff']:.0f} K (cs={eq_neb['cs_in_eff']/1e5:.1f} km/s)")
 
-    # 2c. PR Mdot curve check at M=10^3 Msun (matching 2403.18895 Fig. 1 mdot.pdf!)
+    rom08 = compute_rom08_comparison(bg)
+    lim["rom08_z500_comparison"] = rom08
+    for tag, d in rom08["cases"].items():
+        if "T_ROM08_Eq36_K" in d:
+            print(f"  ROM08 z=500 [{tag}]: Eq36={d['T_ROM08_Eq36_K']:.0f} K | Pure-H={d['T_pureH_opt_thin_K']:.0f} K | H+He={d['T_HHe_opt_thin_K']:.0f} K | 1D-RT(uni)={d['T_uniform_1DRT_K']:.0f} K | SC(M=1e3)={d['T_SC_M1000_vrms_K']:.0f} K (cs={d['cs_SC_M1000_vrms_kms']:.2f})")
+        else:
+            print(f"  ROM08 z=500 [{tag}]: 1D-RT(uni)={d['T_uniform_1DRT_K']:.0f} K | SC(M=1e3)={d['T_SC_M1000_vrms_K']:.0f} K (cs={d['cs_SC_M1000_vrms_kms']:.2f})")
+
     z_mcheck = np.array([10.0, 100.0, 300.0, 650.0, 1000.0])
     mdot_fig1 = {}
     for cs_k in [10.0, 23.0, 30.0]:
@@ -1103,50 +1636,46 @@ def main():
             md, *_ = mdot_pr(1000 * M_SUN, zz, rho_b_bar(zz), v_rms_cgs(zz), cs_bg(bg["Tb"][i], bg["xe"][i]), cs_k * 1e5, use_halo=False)
             vals.append(md * YR_S / M_SUN)
         mdot_fig1[f"PR_cs{int(cs_k)}"] = vals
-    print("  PR Mdot(10^3 Msun) [Msun/yr] at z=[10,100,300,650,1000]:")
-    for k, v in mdot_fig1.items():
-        print(f"    {k}: " + ", ".join(f"{x:.2e}" for x in v))
     lim["mdot_fig1_check_Msun_yr"] = mdot_fig1
 
-    # 3. Calibrate SINGLE scalar CMB threshold to Agius+2024 PR(M=10^3 Msun, cs_in=23 km/s, delta=0.1)
-    # Clip inj_anc to [z_tab[-1], z_tab[0]] == [15, 1200] verbatim to match solve_f95_for_L_table!
-    z_tab = np.geomspace(1200.0, 15.0, 24)
+    # 3. Calibrate SINGLE scalar CMB threshold on matched converged grid z in [15, 1200], N_z=48, N_v=128
+    z_tab = np.geomspace(Z_MAX_PROD, Z_MIN_PROD, NZ_PROD)
     xe_tab = np.interp(z_tab[::-1], bg["z"][::-1], bg["xe"][::-1])[::-1]
     Tb_tab = np.interp(z_tab[::-1], bg["z"][::-1], bg["Tb"][::-1])[::-1]
 
-    print("\n[3] Single-Parameter Calibration & Blind Validation vs Agius+2024 (2403.18895):", flush=True)
+    print("\n[3] Single-Parameter Calibration & Blind Validation vs Agius+2024 (matched z=[15,1200], Nz=48, Nv=128):", flush=True)
     ag_pr_x, ag_pr_y = load_agius_curve("pr")
     f_anchor = 10.0**float(np.interp(3.0, ag_pr_x, ag_pr_y))
-    L_anc = np.array([mean_luminosity_fixed(1000 * M_SUN, float(zz), float(xx), float(tt), "PR", 23.0, 0.1, False, 32)
+    L_anc = np.array([mean_luminosity_fixed(1000 * M_SUN, float(zz), float(xx), float(tt), "PR", 23.0, 0.1, False, NV_PROD)
                       for zz, xx, tt in zip(z_tab, xe_tab, Tb_tab)])
     def inj_anc(z, x, T):
         if z < z_tab[-1] or z > z_tab[0]:
             return 0.0
         lz = np.interp(z, z_tab[::-1], np.log10(np.maximum(L_anc[::-1], 1e-40)))
         return f_anchor * (rho_dm_bar(z) / (1000 * M_SUN)) * (10.0**lz)
-    rec_anc = solve_recombination(bg["z"], rho_inj_fn=inj_anc, dep_mode="ak17_ck04")
+    rec_anc = solve_recombination(bg["z"], rho_inj_fn=inj_anc, dep_mode="ak17_ck04", n_sub=ODE_NSUB_PROD)
     d_tau_thr, s_pca_thr = cmb_effective_signal(bg["z"], rec_anc["xe"] - bg["xe"])
-    print(f"  Anchor PR(1000 Msun, cs=23, delta=0.1): f_95={f_anchor:.3e} => d_tau_dark={d_tau_thr:.4e}, s_pca={s_pca_thr:.4e}", flush=True)
+    print(f"  Anchor PR(1000 Msun, cs=23, delta=0.1): f_95={f_anchor:.4e} => d_tau_dark={d_tau_thr:.5e}, s_pca={s_pca_thr:.5e}", flush=True)
 
     cs_sweep_val = []
     ag_cs_labels = {10.0: 1.20e-6, 23.0: f_anchor, 50.0: 2.49e-2}
     for cs_k in [10.0, 20.0, 23.0, 30.0, 40.0, 50.0]:
-        Lz = np.array([mean_luminosity_fixed(1000 * M_SUN, float(zz), float(xx), float(tt), "PR", cs_k, 0.1, False, 32)
+        Lz = np.array([mean_luminosity_fixed(1000 * M_SUN, float(zz), float(xx), float(tt), "PR", cs_k, 0.1, False, NV_PROD)
                        for zz, xx, tt in zip(z_tab, xe_tab, Tb_tab)])
-        r = solve_f95_for_L_table(1000 * M_SUN, z_tab, Lz, bg, s_pca_thr, use_pca=True)
+        r = solve_f95_for_L_table(1000 * M_SUN, z_tab, Lz, bg, s_pca_thr, use_pca=True, n_sub=ODE_NSUB_PROD)
         pub = ag_cs_labels.get(cs_k)
         cs_sweep_val.append({"cs_in_kms": cs_k, "f95_model": r["f95"], "f95_agius24": pub,
                              "ratio_to_pub": r["f95"] / pub if pub else None})
         if abs(cs_k - 23.0) < 1e-9:
-            assert abs(r["f95"] / pub - 1.0) < 0.005, f"Anchor mismatch: {r['f95']/pub}"
+            assert abs(r["f95"] / pub - 1.0) < 0.002, f"Anchor mismatch: {r['f95']/pub}"
         print(f"  Blind cs_in={cs_k:4.1f} km/s: f95={r['f95']:.3e}" + (f" (Agius+24: {pub:.2e}, ratio={r['f95']/pub:.4f})" if pub else ""))
 
     delta_sweep_val = []
     ag_d_labels = {0.5: 3.52e-5, 0.1: f_anchor, 0.001: 2.70e-4}
     for dlt in [0.5, 0.1, 0.001]:
-        Lz = np.array([mean_luminosity_fixed(1000 * M_SUN, float(zz), float(xx), float(tt), "PR", 23.0, dlt, False, 32)
+        Lz = np.array([mean_luminosity_fixed(1000 * M_SUN, float(zz), float(xx), float(tt), "PR", 23.0, dlt, False, NV_PROD)
                        for zz, xx, tt in zip(z_tab, xe_tab, Tb_tab)])
-        r = solve_f95_for_L_table(1000 * M_SUN, z_tab, Lz, bg, s_pca_thr, use_pca=True)
+        r = solve_f95_for_L_table(1000 * M_SUN, z_tab, Lz, bg, s_pca_thr, use_pca=True, n_sub=ODE_NSUB_PROD)
         pub = ag_d_labels[dlt]
         delta_sweep_val.append({"delta": dlt, "f95_model": r["f95"], "f95_agius24": pub, "ratio_to_pub": r["f95"] / pub})
         print(f"  Blind delta={dlt:<5g}: f95={r['f95']:.3e} (Agius+24: {pub:.2e}, ratio={r['f95']/pub:.3f})")
@@ -1165,9 +1694,9 @@ def main():
             ("AK17_coll", "AK17_coll", False),
             ("AK17_photo", "AK17_photo", False),
         ]:
-            Lz = np.array([mean_luminosity_fixed(M_g, float(zz), float(xx), float(tt), mdl, 23.0, 0.1, uh, 32)
+            Lz = np.array([mean_luminosity_fixed(M_g, float(zz), float(xx), float(tt), mdl, 23.0, 0.1, uh, NV_PROD)
                            for zz, xx, tt in zip(z_tab, xe_tab, Tb_tab)])
-            r = solve_f95_for_L_table(M_g, z_tab, Lz, bg, s_pca_thr, use_pca=True)
+            r = solve_f95_for_L_table(M_g, z_tab, Lz, bg, s_pca_thr, use_pca=True, n_sub=ODE_NSUB_PROD)
             row[label] = r["f95"]
         lm = math.log10(M_ms)
         for nm, (ax, ay) in curves_ag.items():
@@ -1176,11 +1705,9 @@ def main():
         print(f"  M={M_ms:7.0f}: PR={row['PR_cs23']:.2e}(ag={row['agius_pr']:.2e}) | PRh={row['PR_cs23_halo']:.2e}(ag={row['agius_pr_halo']:.2e}) | BHL={row['BHL']:.2e} | AKc={row['AK17_coll']:.2e} | AKp={row['AK17_photo']:.2e}", flush=True)
 
     # 4. NOVEL CORE: Self-consistent coupled 1D photoionization-thermal + PR + halo + drag + Edd cap
-    print("\n[4] Novel Self-Consistent Coupled Photoionization-Thermal + PR + Drag + Eddington-Cap Solver:", flush=True)
-    z_sc = np.geomspace(1100.0, 20.0, 14)
-    xe_sc = np.interp(z_sc[::-1], bg["z"][::-1], bg["xe"][::-1])[::-1]
-    Tb_sc = np.interp(z_sc[::-1], bg["z"][::-1], bg["Tb"][::-1])[::-1]
-
+    # Uses the EXACT SAME redshift grid z_sc == z_tab (z in [15, 1200], N_z = 48) and N_v = 128!
+    print("\n[4] Novel Self-Consistent Coupled Solver (matched z=[15,1200], Nz=48, Nv=128):", flush=True)
+    z_sc, xe_sc, Tb_sc = z_tab, xe_tab, Tb_tab
     work = [(M_ms, z_sc, xe_sc, Tb_sc, bg, s_pca_thr) for M_ms in M_grid]
     if workers > 1:
         with ProcessPoolExecutor(max_workers=workers) as ex:
@@ -1202,7 +1729,7 @@ def main():
         for mo in mass_outputs
     }
 
-    # 5. Coupled self-consistent D3b (Eddington-capped disk vs fixed-AK17 spherical; drag & d_ref variants!)
+    # 5. Coupled self-consistent f_PBH-dependent disk-vs-spherical transition (matched z=[15,1200], Nz=48)
     print("\n[5] Coupled Self-Consistent f_PBH-Dependent Disk-vs-Spherical Transition:", flush=True)
     d3_table = []
     for M_ms in M_grid:
@@ -1239,7 +1766,7 @@ def main():
                         return 0.0
                     lz = np.interp(z, z_sc[::-1], np.log10(np.maximum(Lz[::-1], 1e-40)))
                     return f_pbh * (rho_dm_bar(z) / M_g) * (10.0**lz)
-                rec = solve_recombination(bg["z"], rho_inj_fn=rho_inj, dep_mode="ak17_ck04")
+                rec = solve_recombination(bg["z"], rho_inj_fn=rho_inj, dep_mode="ak17_ck04", n_sub=ODE_NSUB_PROD)
                 return cmb_effective_signal(bg["z"], rec["xe"] - bg["xe"])[1]
             if eval_d3(1.0) < s_pca_thr:
                 f_sol = 1.0
@@ -1256,8 +1783,10 @@ def main():
                     lo, hi = fg[cross[0] - 1], fg[cross[0]]
                     for _ in range(16):
                         mid = 0.5 * (lo + hi)
-                        if eval_d3(10.0**mid) > s_pca_thr: hi = mid
-                        else: lo = mid
+                        if eval_d3(10.0**mid) > s_pca_thr:
+                            hi = mid
+                        else:
+                            lo = mid
                     f_sol = float(10.0**(0.5 * (lo + hi)))
                     non_mono = bool(np.any(np.diff((sg > s_pca_thr).astype(int)) < 0))
             res_m[f"f95_coupled_{label}"] = f_sol
@@ -1265,54 +1794,129 @@ def main():
         d3_table.append(res_m)
         print(f"  M={M_ms:6.0f}: disk_cap={res_m['f95_SC_disk_only']:.2e} | drag_cap={res_m['f95_SC_disk_drag_only']:.2e} | sph={res_m['f95_SC_sph_only']:.2e} | c(PR)={res_m['f95_coupled_PR_heated']:.2e} | c(PR,drag)={res_m['f95_coupled_PR_heated_drag']:.2e} | c(PR,drag,d0914)={res_m['f95_coupled_PR_heated_drag_d0914']:.2e}", flush=True)
 
-    # 6. Explicit Convergence Tables (including ONE STEP FINER than relied-upon production!)
-    print("\n[6] Convergence Tables (M=100 Msun & M=1000 Msun, fiducial SC):", flush=True)
-    conv = {"bubble_grid_Nr_Nw": [], "velocity_grid_Nv": [], "redshift_grid_Nz": []}
-    nr_jobs = [(nr, nw, z_sc, xe_sc, Tb_sc, bg, s_pca_thr) for nr, nw in [(20, 40), (40, 80), (80, 160)]]
-    nv_jobs = [(nv, z_sc, xe_sc, Tb_sc, bg, s_pca_thr) for nv in [6, 12, 24]]
+    # 6. Comprehensive Convergence Tables (ONE STEP FINER than production on EVERY grid axis!)
+    print("\n[6] Comprehensive Convergence Tables (all axes up to one step finer than production):", flush=True)
+    conv = {
+        "production_grid": {
+            "z_range": [Z_MIN_PROD, Z_MAX_PROD], "N_z": NZ_PROD, "N_v": NV_PROD,
+            "v_x_range": [V_XMIN_PROD, V_XMAX_PROD], "N_r": NR_PROD, "N_w": NW_PROD,
+            "energy_quad": "threshold_aligned_GL_lnE", "n_sub": ODE_NSUB_PROD, "sc_tol": SC_TOL_PROD,
+        },
+        "bubble_grid_Nr_Nw": [], "velocity_grid_Nv": [], "redshift_grid_Nz": [],
+    }
+    nr_jobs = [(nr, nw, M_ms, z_sc, xe_sc, Tb_sc, bg, s_pca_thr) for nr, nw in [(20, 40), (40, 80), (80, 160)] for M_ms in (100.0, 1000.0)]
+    nv_jobs = [(nv, z_sc, xe_sc, Tb_sc, bg, s_pca_thr) for nv in [12, 24, 48, 64, 128, 256]]
+    nz_jobs = [
+        (14, 20.0, 1100.0, bg, s_pca_thr),
+        (24, 15.0, 1200.0, bg, s_pca_thr),
+        (36, 15.0, 1200.0, bg, s_pca_thr),
+        (48, 15.0, 1200.0, bg, s_pca_thr),
+        (72, 15.0, 1200.0, bg, s_pca_thr),
+    ]
     if workers > 1:
         with ProcessPoolExecutor(max_workers=workers) as ex:
-            conv["bubble_grid_Nr_Nw"] = list(ex.map(_conv_nr_worker, nr_jobs))
+            nr_raw = list(ex.map(_conv_nr_single_worker, nr_jobs))
             conv["velocity_grid_Nv"] = list(ex.map(_conv_nv_worker, nv_jobs))
+            conv["redshift_grid_Nz"] = list(ex.map(_conv_nz_worker, nz_jobs))
     else:
-        conv["bubble_grid_Nr_Nw"] = [_conv_nr_worker(j) for j in nr_jobs]
+        nr_raw = [_conv_nr_single_worker(j) for j in nr_jobs]
         conv["velocity_grid_Nv"] = [_conv_nv_worker(j) for j in nv_jobs]
+        conv["redshift_grid_Nz"] = [_conv_nz_worker(j) for j in nz_jobs]
+    for nr, nw in [(20, 40), (40, 80), (80, 160)]:
+        r100 = next(x for x in nr_raw if x["N_r"] == nr and x["M_Msun"] == 100.0)
+        r1000 = next(x for x in nr_raw if x["N_r"] == nr and x["M_Msun"] == 1000.0)
+        conv["bubble_grid_Nr_Nw"].append({
+            "N_r": nr, "N_w": nw,
+            "f95_100_drag": r100["f95_drag"], "cs300_100": r100["cs300"],
+            "f95_1000_drag": r1000["f95_drag"], "cs300_1000": r1000["cs300"],
+        })
+
     for c in conv["bubble_grid_Nr_Nw"]:
-        print(f"  (Nr={c['N_r']:2d}, Nw={c['N_w']:3d}): M100 f95={c['f95_100']:.4e} (cs300={c['cs300_100']:.2f}), M1000 f95={c['f95_1000']:.4e} (cs300={c['cs300_1000']:.2f})")
+        print(f"  (Nr={c['N_r']:2d}, Nw={c['N_w']:3d}): M100_drag={c['f95_100_drag']:.4e} (cs300={c['cs300_100']:.3f}), M1000_drag={c['f95_1000_drag']:.4e} (cs300={c['cs300_1000']:.3f})")
     for c in conv["velocity_grid_Nv"]:
-        print(f"  (Nv={c['N_v']:2d}): M1000 f95={c['f95_1000']:.4e} (cs300={c['cs300_1000']:.2f})")
+        sv = c["f95_sph_brem"]
+        print(f"  (Nv={c['N_v']:3d}): M1000_drag={c['f95_1000_drag']:.4e} (cs300={c['cs300_1000']:.3f}) | sph=[300:{sv['M300']:.3e}, 1e3:{sv['M1000']:.3e}, 3e3:{sv['M3000']:.3e}, 1e4:{sv['M10000']:.3e}]")
+    for c in conv["redshift_grid_Nz"]:
+        print(f"  (Nz={c['N_z']:2d}, z={c['z_range']}): PR23={c['f95_1000_PR23']:.4e} | SC_drag={c['f95_1000_SC_drag']:.4e} | SC_sph={c['f95_1000_SC_sph']:.4e}")
+
+    # Legacy-vs-aligned energy-grid diagnostic at M=1000 (drag, eddcap) to bridge reviewer check
+    z_24 = np.geomspace(1200.0, 15.0, 24)
+    x_24 = np.interp(z_24[::-1], bg["z"][::-1], bg["xe"][::-1])[::-1]
+    T_24 = np.interp(z_24[::-1], bg["z"][::-1], bg["Tb"][::-1])[::-1]
+    bg4 = solve_recombination(z_ode, n_sub=4)
+    x_24_4 = np.interp(z_24[::-1], bg4["z"][::-1], bg4["xe"][::-1])[::-1]
+    T_24_4 = np.interp(z_24[::-1], bg4["z"][::-1], bg4["Tb"][::-1])[::-1]
+    L_anc_old = np.array([mean_luminosity_fixed(1000 * M_SUN, float(zz), float(xx), float(tt), "PR", 23.0, 0.1, False, 32, 0.02, 3.6)
+                          for zz, xx, tt in zip(z_24, x_24_4, T_24_4)])
+    def inj_anc_old(z, x, T):
+        if z < z_24[-1] or z > z_24[0]: return 0.0
+        return f_anchor * (rho_dm_bar(z) / (1000 * M_SUN)) * (10.0**np.interp(z, z_24[::-1], np.log10(np.maximum(L_anc_old[::-1], 1e-40))))
+    s_pca_old = cmb_effective_signal(bg4["z"], solve_recombination(bg4["z"], rho_inj_fn=inj_anc_old, n_sub=4)["xe"] - bg4["xe"])[1]
+    r_rev24 = run_sc_curve_global(
+        1000.0, z_24, x_24_4, T_24_4, bg4, s_pca_old,
+        include_compton_drag=True, cap_edd=True, n_v=24, x_min=0.02, x_max=3.6,
+        warm_start_z=False, tol=0.015, n_sub=4, legacy_unaligned_E=True,
+        eval_final_at_cs_new=False, adaptive_damp=False, max_iter=16,
+    )
+    r_leg48 = run_sc_curve_global(
+        1000.0, z_sc, xe_sc, Tb_sc, bg, s_pca_thr,
+        include_compton_drag=True, cap_edd=True, n_v=NV_PROD,
+        warm_start_z=True, tol=SC_TOL_PROD, n_sub=ODE_NSUB_PROD, legacy_unaligned_E=True,
+    )
+    r_nowarm = run_sc_curve_global(
+        1000.0, z_sc, xe_sc, Tb_sc, bg, s_pca_thr,
+        include_compton_drag=True, cap_edd=True, n_v=NV_PROD,
+        warm_start_z=False, tol=SC_TOL_PROD, n_sub=ODE_NSUB_PROD, legacy_unaligned_E=False,
+    )
+    conv["legacy_and_warmstart_diagnostics_M1000_drag"] = {
+        "reviewer_grid_legacyE_z15_1200_Nz24_Nv24_tol015": r_rev24["f95"],
+        "converged_grid_legacyE_z15_1200_Nz48_Nv128": r_leg48["f95"],
+        "converged_grid_alignedE_warmTrue": cached_disk_drag[1000.0]["f95_eddcap"],
+        "converged_grid_alignedE_warmFalse": r_nowarm["f95"],
+        "warm_vs_nowarm_ratio": cached_disk_drag[1000.0]["f95_eddcap"] / r_nowarm["f95"],
+    }
+    print(f"  Diagnostics M=1000 drag: rev24(legacyE)={r_rev24['f95']:.4e} | 48x128(legacyE)={r_leg48['f95']:.4e} | 48x128(alignedE,warm)={cached_disk_drag[1000.0]['f95_eddcap']:.4e} | 48x128(alignedE,nowarm)={r_nowarm['f95']:.4e}", flush=True)
+
     dep_sens = {}
     for dm in ("ak17_ck04", "ak17_svs", "ots_ck04"):
-        Lz = np.array([mean_luminosity_fixed(1000 * M_SUN, float(zz), float(xx), float(tt), "PR", 23.0, 0.1, False, 32)
+        Lz = np.array([mean_luminosity_fixed(1000 * M_SUN, float(zz), float(xx), float(tt), "PR", 23.0, 0.1, False, NV_PROD)
                        for zz, xx, tt in zip(z_tab, xe_tab, Tb_tab)])
-        dep_sens[dm] = solve_f95_for_L_table(1000 * M_SUN, z_tab, Lz, bg, s_pca_thr, dep_mode=dm, use_pca=True)["f95"]
-    print("  Deposition sensitivity at M=1000 PR23:", dep_sens)
+        dep_sens[dm] = solve_f95_for_L_table(1000 * M_SUN, z_tab, Lz, bg, s_pca_thr, dep_mode=dm, use_pca=True, n_sub=ODE_NSUB_PROD)["f95"]
     conv["deposition_sensitivity_M1000_PR23"] = dep_sens
-    for nz in [12, 24, 48]:
-        zt = np.geomspace(1200.0, 15.0, nz)
-        xt = np.interp(zt[::-1], bg["z"][::-1], bg["xe"][::-1])[::-1]
-        tt = np.interp(zt[::-1], bg["z"][::-1], bg["Tb"][::-1])[::-1]
-        Lz = np.array([mean_luminosity_fixed(1000 * M_SUN, float(zz), float(xx), float(tt_), "PR", 23.0, 0.1, False, 32)
-                       for zz, xx, tt_ in zip(zt, xt, tt)])
-        rf = solve_f95_for_L_table(1000 * M_SUN, zt, Lz, bg, s_pca_thr, use_pca=True)
-        conv["redshift_grid_Nz"].append({"N_z": nz, "f95_1000_PR23": rf["f95"]})
-        print(f"  (Nz={nz:2d}): M1000 PR23 f95={rf['f95']:.5e}")
+    print("  Deposition sensitivity at M=1000 PR23:", dep_sens)
 
-    conv["ode_nsub_M1000_PR23"] = []
-    for nsub in [2, 4, 8, 16]:
+    conv["ode_nsub_M1000"] = []
+    for nsub in [4, 8, 16]:
         bg_s = solve_recombination(z_ode, n_sub=nsub)
         xt_s = np.interp(z_tab[::-1], bg_s["z"][::-1], bg_s["xe"][::-1])[::-1]
         tt_s = np.interp(z_tab[::-1], bg_s["z"][::-1], bg_s["Tb"][::-1])[::-1]
-        Lz_s = np.array([mean_luminosity_fixed(1000 * M_SUN, float(zz), float(xx), float(tt), "PR", 23.0, 0.1, False, 32)
-                         for zz, xx, tt in zip(z_tab, xt_s, tt_s)])
-        rf_s = solve_f95_for_L_table(1000 * M_SUN, z_tab, Lz_s, bg_s, s_pca_thr, use_pca=True, n_sub=nsub)
-        conv["ode_nsub_M1000_PR23"].append({"n_sub": nsub, "xe_z300": float(bg_s["xe"][idx_check[300]]), "f95_1000_PR23": rf_s["f95"]})
-        print(f"  (n_sub={nsub:2d}): xe(300)={bg_s['xe'][idx_check[300]]:.4e}, M1000 PR23 f95={rf_s['f95']:.5e}")
+        Lz_pr = np.array([mean_luminosity_fixed(1000 * M_SUN, float(zz), float(xx), float(tt), "PR", 23.0, 0.1, False, NV_PROD)
+                          for zz, xx, tt in zip(z_tab, xt_s, tt_s)])
+        def inj_s(z, x, T):
+            if z < z_tab[-1] or z > z_tab[0]: return 0.0
+            return f_anchor * (rho_dm_bar(z) / (1000 * M_SUN)) * (10.0**np.interp(z, z_tab[::-1], np.log10(np.maximum(Lz_pr[::-1], 1e-40))))
+        sp_s = cmb_effective_signal(bg_s["z"], solve_recombination(bg_s["z"], rho_inj_fn=inj_s, n_sub=nsub)["xe"] - bg_s["xe"])[1]
+        rf_fixed_thr = solve_f95_for_L_table(1000 * M_SUN, z_tab, Lz_pr, bg_s, s_pca_thr, use_pca=True, n_sub=nsub)["f95"]
+        Lz_prh = np.array([mean_luminosity_fixed(1000 * M_SUN, float(zz), float(xx), float(tt), "PR", 23.0, 0.1, True, NV_PROD)
+                           for zz, xx, tt in zip(z_tab, xt_s, tt_s)])
+        Lz_ak = np.array([mean_luminosity_fixed(1000 * M_SUN, float(zz), float(xx), float(tt), "AK17_coll", 23.0, 0.1, False, NV_PROD)
+                          for zz, xx, tt in zip(z_tab, xt_s, tt_s)])
+        rf_prh_recal = solve_f95_for_L_table(1000 * M_SUN, z_tab, Lz_prh, bg_s, sp_s, use_pca=True, n_sub=nsub)["f95"]
+        rf_ak_recal = solve_f95_for_L_table(1000 * M_SUN, z_tab, Lz_ak, bg_s, sp_s, use_pca=True, n_sub=nsub)["f95"]
+        conv["ode_nsub_M1000"].append({
+            "n_sub": nsub, "xe_z300": float(bg_s["xe"][idx_check[300]]),
+            "s_pca_recal": sp_s,
+            "f95_PR23_fixed_thr": rf_fixed_thr,
+            "f95_PRhalo_recal": rf_prh_recal,
+            "f95_AK17coll_recal": rf_ak_recal,
+        })
+        print(f"  (n_sub={nsub:2d}): xe(300)={bg_s['xe'][idx_check[300]]:.4e} | s_pca={sp_s:.5e} | PRh(recal)={rf_prh_recal:.4e} | AK17c(recal)={rf_ak_recal:.4e}")
 
     # Save all outputs
     (OUT / "recombination_check.json").write_text(json.dumps(bg_check, indent=2))
     (OUT / "limiting_cases.json").write_text(json.dumps(lim, indent=2))
     (OUT / "calibration_and_blind_val.json").write_text(json.dumps({
+        "grid": {"z_range": [Z_MIN_PROD, Z_MAX_PROD], "N_z": NZ_PROD, "N_v": NV_PROD, "n_sub": ODE_NSUB_PROD},
         "anchor_M1000_PR23_f95": f_anchor, "d_tau_dark_thresh": d_tau_thr, "s_pca_thresh": s_pca_thr,
         "cs_sweep": cs_sweep_val, "delta_sweep": delta_sweep_val, "mass_curves": mass_bench
     }, indent=2))
@@ -1323,8 +1927,8 @@ def main():
     (OUT / "eddington_check.json").write_text(json.dumps(edd_check, indent=2))
     (OUT / "convergence_tables.json").write_text(json.dumps(conv, indent=2))
 
-    # Compact summary CSV (main SC columns are Eddington-capped; raw uncapped included explicitly too!)
-    hdr = "M_Msun,agius_PR_cs23,agius_PR_halo,agius_cons_sph,AK17_coll,AK17_photo,SC_fid_eddcap,SC_fid_raw,SC_fid_drag_eddcap,SC_fid_coldseed_eddcap,SC_delta05,SC_delta001,SC_soft_a12,SC_a09_E100,SC_hard_a06_100eV,SC_gamma53,SC_noCMBcool,SC_PR_sph_brem,coupled_cold_outer,coupled_PR_heated,coupled_PR_heated_drag,coupled_PR_heated_drag_d0914,cs_kms_z300,T_eff_z300,trap_frac_z300,max_L_over_Ledd_fid"
+    # Compact summary CSV
+    hdr = "M_Msun,agius_PR_cs23,agius_PR_halo,agius_cons_sph,AK17_coll,AK17_photo,SC_fid_eddcap,SC_fid_raw,SC_fid_drag_eddcap,SC_fid_coldseed_eddcap,SC_delta05,SC_delta001,SC_soft_a12,SC_a09_E100,SC_hard_a06_100eV,SC_gamma53,SC_noCMBcool,SC_PR_sph_brem,coupled_cold_outer,coupled_PR_heated,coupled_PR_heated_drag,coupled_PR_heated_drag_d0914,cs_kms_z300,T_eff_z300,T_eff_z500,trap_frac_z300,max_L_over_Ledd_fid"
     lines = [hdr]
     for mb, sr, d3 in zip(mass_bench, sc_results, d3_table):
         ag_c = mb["agius_conservative_sph"] if mb["agius_conservative_sph"] is not None else 1.0
@@ -1337,7 +1941,8 @@ def main():
             f"{sr['f95_SC_gamma53']:.4e},{sr['f95_SC_noCMBcool']:.4e},{sr['f95_SC_PR_sph_brem']:.4e},"
             f"{d3['f95_coupled_cold_outer']:.4e},{d3['f95_coupled_PR_heated']:.4e},"
             f"{d3['f95_coupled_PR_heated_drag']:.4e},{d3['f95_coupled_PR_heated_drag_d0914']:.4e},"
-            f"{sr['cs_kms_z300']:.2f},{sr['T_eff_z300']:.1f},{sr['trap_frac_z300']:.3f},{sr['max_L_over_Ledd_fid']:.3f}"
+            f"{sr['cs_kms_z300']:.2f},{sr['T_eff_z300']:.1f},{sr['T_eff_z500']:.1f},"
+            f"{sr['trap_frac_z300']:.3f},{sr['max_L_over_Ledd_fid']:.3f}"
         )
     (OUT / "summary_bounds.csv").write_text("\n".join(lines) + "\n")
 
