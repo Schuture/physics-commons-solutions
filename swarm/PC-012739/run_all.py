@@ -40,11 +40,12 @@ from model1d_transient import (
 )
 from regime_model import (
     T_STAR, REGIME_KEY, critical_D, front_parameters, intact_voc,
-    map_metadata, map_params, pinhole_inputs, reduced_map,
+    map_metadata, map_params, reduced_map,
 )
 from model2d_pinhole import (
     solve_pinhole_resistance_2d, pinhole_local_oh_concentration,
-    solve_pinhole_shunted_jv, solve_pinhole_voc, multilayer_vs_single_analysis
+    solve_pinhole_oh_depletion_2d,
+    buried_oxide_pore_open_circuit, multilayer_vs_single_analysis
 )
 
 
@@ -729,35 +730,36 @@ def run_regime_map(reuse_charge=False):
         pareto = old["defect_coupled_pareto"]
     else:
         charge, t_fail, pareto = compute_unshunted_sweeps(p, L_grid, D_grid)
-    reg, counts, ratios = reduced_map(L_grid, D_grid, p)
+    reg, counts = reduced_map(L_grid, D_grid, p)
     front = front_parameters(p)
     D_pass = [critical_D(x, p, front, p.v_diss0) for x in L_grid]
     save_json("regime_map.json", {
         "t_target_h": T_STAR / HR,
         "L_grid_nm": L_grid, "D_grid_m2s": D_grid,
-        "scenario": map_metadata(p), "V_oc_ratio": ratios,
+        "scenario": map_metadata(p),
         "regime_matrix": reg, "regime_key": REGIME_KEY, "regime_counts": counts,
-        "regime_source": "Reduced Fig. 3a rule sampled on Fig. 3b grid",
+        "regime_source": "Reduced intact-film Fig. 3a rule sampled on Fig. 3b grid",
         "Q_fuel_C_cm2": charge, "t_fail_h": t_fail,
         "charge_source": "1D MIEC without pinholes. t_fail_h = min(t_diss_fail, t_pass_50, 1000 h). Charge integrates to film stop or horizon.",
+        "L_pass_min_bound_nm": front["L_pass_min_nm"],
         "L_diss_bound_nm": front["L_diss_nm"], "L_ohm_bound_nm": front["L_ohm_nm"],
         "D_pass_bound_m2s": [x if math.isfinite(x) else None for x in D_pass],
         "D_pass_definition": "Time to fixed skin target = 1000 h including stripping. Null for target outside initial film.",
         "defect_coupled_pareto": pareto,
         "V_oc_intact_V": intact_voc(p),
     })
-    print(f"  Reduced classification counts on charge grid: {counts}")
+    print(f"  Reduced intact-film classification counts on charge grid: {counts}")
     return counts
 
 
 # ==============================================================================
-# 5. 2D AXISYMMETRIC PINHOLE SHUNTING, CROWDING, LOCAL pH & BUABTHONG 2020
+# 5. 2D AXISYMMETRIC PORE RESISTANCE, CIRCUIT TOPOLOGY & LOCAL OH^- SUPPLY
 # ==============================================================================
 def run_pinhole_study():
-    print("\n[5/7] 2D axisymmetric pinhole crowding, shunt collapse & local pH...")
+    print("\n[5/7] 2D axisymmetric pore access resistance, topology check & local OH^- supply...")
     p = default_params(buried_junction=True)
 
-    # 5a. Aspect-ratio crowding factor R_2d / (R_pore + R_holm) for L/a in [0, 10]
+    # 5a. Aspect-ratio crowding factor R_2d / (R_pore + R_holm) for L/a in [0, 8]
     a_fixed = 50 * NM
     aspect_ratios = [0.0, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0]
     crowding = []
@@ -772,84 +774,78 @@ def run_pinhole_study():
             "cons_err": r2["cons_err"],
         })
 
-    # 5b. V_oc collapse map in (a, rho_pin) for L = 100 nm (ohmic_metal vs low_barrier_diode)
-    a_nm_arr = np.geomspace(5.0, 500.0, 14)
-    rho_cm2_arr = np.geomspace(1e1, 1e8, 15)   # cm^-2
-    voc_ohmic = np.zeros((len(rho_cm2_arr), len(a_nm_arr)))
-    voc_diode = np.zeros((len(rho_cm2_arr), len(a_nm_arr)))
-    R_ox_100 = (100 * NM) / p.sigma_e0
-    for j, anm in enumerate(a_nm_arr):
-        a_m = anm * NM
-        R_pin = (100 * NM) / (math.pi * a_m * a_m * p.kappa_el) + 1.0 / (4.0 * p.kappa_el * a_m)
-        for i, rcm in enumerate(rho_cm2_arr):
-            rho_m2 = rcm * 1e4
-            voc_ohmic[i, j] = solve_pinhole_voc(a_m, 100 * NM, rho_m2, R_ox_100, R_pin, p, "ohmic_metal")
-            voc_diode[i, j] = solve_pinhole_voc(a_m, 100 * NM, rho_m2, R_ox_100, R_pin, p, "low_barrier_diode")
+    # 5b. Buried n-p+ oxide-only pore open-circuit topology check
+    # A pore through the oxide alone reaches the p+ emitter (in parallel with
+    # the oxide/catalyst, not the buried junction), leaving V_oc = V_0 at J = 0.
+    topology_checks = []
+    for L_nm in (10.0, 25.0, 50.0, 100.0):
+        L_m = L_nm * NM
+        R_pin = (L_m / (math.pi * a_fixed * a_fixed) + 1.0 / (4.0 * a_fixed)) / p.kappa_el
+        for rho_cm2 in (1e4, 1e5, 1e7):
+            chk = buried_oxide_pore_open_circuit(
+                a_fixed, L_m, rho_cm2 * 1e4, L_m / p.sigma_e0, R_pin, p
+            )
+            assert abs(chk["V_oc_over_V_0"] - 1.0) < 1e-11
+            topology_checks.append({"L_nm": L_nm, "rho_cm2": rho_cm2, **chk})
 
-    # 5c. Separate 50% diagnostic at fixed L. Retain diode loss and area fraction.
-    V_oc0 = p.n_id_buried * p.v_th * math.log(p.J_L / p.J_0_buried + 1.0)
-    rho_crit_cm2 = []
-    from scipy.optimize import brentq
-    v_half = 0.5 * V_oc0
-    j_half = brentq(
-        lambda j: p.J_L - p.J_0_buried * math.expm1(
-            (v_half + j * R_ox_100) / (p.n_id_buried * p.v_th)) - j,
-        0.0, p.J_L,
-    )
-    for anm in a_nm_arr:
-        a_m = anm * NM
-        R_pin = (100 * NM) / (math.pi * a_m * a_m * p.kappa_el) + 1.0 / (4.0 * p.kappa_el * a_m)
-        # (1-rho*A)*j_half = rho*v_half/R_pin
-        rho_c = j_half / (math.pi * a_m * a_m * j_half + v_half / R_pin) * 1e-4
-        test_v = solve_pinhole_voc(a_m, 100 * NM, rho_c * 1e4, R_ox_100, R_pin, p)
-        assert abs(test_v / V_oc0 - 0.5) < 1e-10
-        rho_crit_cm2.append(rho_c)
-
-    # 5d. The same assumed exponential law as Fig. 3a, at 1.23 V vs RHE.
-    p_trade = map_params().with_updates(V_app=0.0)
-    L_bt = np.linspace(5, 160, 32)
-    voc_trade, J_trade, rho_trade = [], [], []
-    for lnm in L_bt:
-        args = pinhole_inputs(lnm * NM, p_trade)
-        vp = solve_pinhole_voc(*args)
-        jp = solve_pinhole_shunted_jv(p_trade.V_app, *args)["J"] / MA_CM2
-        voc_trade.append(vp)
-        J_trade.append(jp)
-        rho_trade.append(args[2] * 1e-4)
-
-    # 5e. Local OH^- depletion & diffusion-limited corrosion at pinhole bottom (L=100 nm)
+    # 5c. Local OH^- depletion & diffusion-limited corrosion at exposed Si pore base
     ph_rows = []
+    oh_2d_rows = []
     for anm in [10, 50, 100, 500]:
-        info = pinhole_local_oh_concentration(anm * NM, 100 * NM, 5000 * NM, 5000 * NM, 1000.0, p)
+        a_m = anm * NM
+        R_dom = max(5000 * NM, 100.0 * a_m)
+        info = pinhole_local_oh_concentration(a_m, 100 * NM, R_dom, R_dom, 1000.0, p)
         ph_rows.append({"a_nm": anm, **info})
+        r2d_oh = solve_pinhole_oh_depletion_2d(a_m, 100 * NM, R_dom, R_dom, 1000.0, p,
+                                               nr=72, nz=72, stretch_r=3.5, stretch_z=3.5)
+        oh_2d_rows.append({
+            "a_nm": anm,
+            "series_depletion_frac": info["depletion_frac"],
+            "ratio_2d_avg_over_series": r2d_oh["depletion_frac_avg"] / info["depletion_frac"],
+            **r2d_oh,
+        })
+    oh_flush_benchmark = solve_pinhole_oh_depletion_2d(
+        50 * NM, 0.0, 5000 * NM, 5000 * NM, 1000.0, p, nr=72, nz=72, stretch_r=4.0, stretch_z=4.0
+    )
 
-    # 5f. Sample 2D potential field for visualization
+    a_sweep_nm = np.geomspace(5.0, 500.0, 40)
+    oh_curves = {}
+    for L_nm in (25, 100, 500):
+        dep_list, jlim_list = [], []
+        for anm in a_sweep_nm:
+            info = pinhole_local_oh_concentration(anm * NM, L_nm * NM, 5000 * NM, 5000 * NM, 1000.0, p)
+            dep_list.append(info["depletion_frac"])
+            jlim_list.append(info["J_corr_lim"] / MA_CM2)  # mA cm^-2
+        oh_curves[f"L_{L_nm}nm"] = {
+            "L_nm": L_nm,
+            "depletion_frac_at_100mA_cm2": dep_list,
+            "J_corr_lim_mA_cm2": jlim_list,
+        }
+
+    # 5d. Sample 2D potential field for visualization
     field_demo = solve_pinhole_resistance_2d(50 * NM, 100 * NM, 500 * NM, 500 * NM,
                                              p.kappa_el, nr=60, nz=60, stretch_r=3.0, stretch_z=3.0,
                                              return_field=True)
 
     save_json("pinhole_2d.json", {
+        "scope": (
+            "2D axisymmetric electrolyte access resistance and steady aqueous OH^- supply "
+            "for an oxide-only cylindrical pore. Buried-junction V_oc shunt-collapse curves "
+            "were withdrawn because an oxide-only pore terminates on the p+ emitter in "
+            "parallel with the oxide rather than the buried n-p+ junction."
+        ),
         "crowding_vs_aspect": crowding,
-        "a_nm_arr": a_nm_arr, "rho_cm2_arr": rho_cm2_arr,
-        "voc_ohmic_V": voc_ohmic, "voc_diode_V": voc_diode,
-        "radius_density_figure_L_nm": 100,
-        "radius_density_figure_threshold_fraction": 0.5,
-        "rho_crit_50pct_cm2": rho_crit_cm2,
+        "buried_oxide_pore_topology_checks": topology_checks,
         "local_OH_stoichiometry": "4 OH- and 4 electrons per Si oxidized to SiO2",
-        "assumed_thickness_tradeoff": {
-            "density_law": "rho_pin0 * exp(-L0/L_pin_char), assumed",
-            "rho_pin0_cm2": p_trade.rho_pin0 / 1e4,
-            "L_pin_char_nm": p_trade.L_pin_char / NM,
-            "a_pin_nm": p_trade.a_pin0 / NM, "E_RHE_V": 1.23 + p_trade.V_app,
-            "L_nm": L_bt, "rho_pin_cm2": rho_trade, "V_oc_V": voc_trade, "J_0V_mA_cm2": J_trade,
-            "L_opt_J_nm": float(L_bt[int(np.argmax(J_trade))]),
-            "J_max_mA_cm2": float(np.max(J_trade)),
-        },
         "local_oh_depletion_at_100mA_cm2": ph_rows,
+        "oh_depletion_2d_neumann_L100nm": oh_2d_rows,
+        "oh_depletion_2d_flush_disk_benchmark": oh_flush_benchmark,
+        "a_sweep_nm": a_sweep_nm,
+        "local_oh_curves": oh_curves,
     })
 
     # Plot Fig 4
-    fig, axes = plt.subplots(1, 3, figsize=(14.0, 4.1))
+    fig, axes = plt.subplots(1, 3, figsize=(14.2, 4.2))
     ax = axes[0]
     rc_nm = field_demo["rc"] * 1e9
     zc_nm = field_demo["zc"] * 1e9
@@ -859,33 +855,48 @@ def run_pinhole_study():
     ax.text(180, 50, "Insulating\ncoating", ha="center", va="center", fontsize=8, color="black")
     ax.set_xlim(0, 300); ax.set_ylim(0, 300)
     ax.set_xlabel("r (nm)"); ax.set_ylabel("z (nm)")
-    ax.set_title(r"(a) 2D axisymmetric pinhole potential" + "\n($a=50$ nm, $L=100$ nm)")
+    ax.set_title(r"(a) 2D axisymmetric pore potential" + "\n($a=50$ nm, $L=100$ nm)")
 
     ax = axes[1]
-    cf2 = ax.pcolormesh(a_nm_arr, rho_cm2_arr, voc_ohmic, shading="nearest", cmap="RdYlGn", vmin=0, vmax=V_oc0)
-    plt.colorbar(cf2, ax=ax, label=r"$V_{\rm oc}$ (V)")
-    ax.plot(a_nm_arr, rho_crit_cm2, "k--", lw=2.0, label=r"Circuit 50% $V_{\rm oc}$ line")
-    ax.set_xscale("log"); ax.set_yscale("log")
-    ax.set_ylim(rho_cm2_arr[0], rho_cm2_arr[-1])
-    ax.set_xlabel(r"Pinhole radius $a$ (nm)"); ax.set_ylabel(r"Pinhole density $\rho_{\rm pin}$ (cm$^{-2}$)")
-    ax.set_title("(b) Pinhole shunt collapse\n(ohmic metal-shorted limit)")
-    ax.legend(fontsize=7.5, loc="lower left")
+    ar_vals = [c["L_over_a"] for c in crowding]
+    cf_vals = [c["crowding_factor"] for c in crowding]
+    r2_mohm = [c["R_2d_ohm"] * 1e-6 for c in crowding]
+    l1 = ax.plot(ar_vals, cf_vals, "o-", color="#14598a", lw=2.0, ms=5.5,
+                 label=r"$R_{\rm 2D}/(R_{\rm pore}+R_{\rm Holm})$")
+    ax.axhline(1.0, color="gray", ls="--", lw=1.0)
+    ax.set_xlabel(r"Pore aspect ratio $L/a$ ($a=50$ nm)")
+    ax.set_ylabel(r"Resistance ratio $R_{\rm 2D}/(R_{\rm pore}+R_{\rm Holm})$", color="#14598a")
+    ax.set_ylim(0.995, 1.048)
+    ax.grid(alpha=0.25)
+    ax2 = ax.twinx()
+    l2 = ax2.plot(ar_vals, r2_mohm, "s--", color="#c56310", lw=1.7, ms=4.5,
+                  label=r"$R_{\rm 2D}$ (M$\Omega$)")
+    ax2.set_ylabel(r"2D pore+access resistance $R_{\rm 2D}$ (M$\Omega$)", color="#c56310")
+    lines = l1 + l2
+    ax.legend(lines, [ln.get_label() for ln in lines], fontsize=8, loc="center right")
+    ax.set_title("(b) Pore electrolyte resistance check\n"
+                 r"2D FV vs series estimate ($1.006$–$1.037$)")
 
     ax = axes[2]
-    ax.plot(L_bt, J_trade, lw=2.2, color="#1f77b4", label=r"$J_{\rm ph}$ at 1.23 V vs RHE")
-    ax2 = ax.twinx()
-    ax2.plot(L_bt, voc_trade, "--", lw=2.0, color="#d62728", label=r"$V_{\rm oc}$ (V)")
-    ax.set_xlabel(r"Coating thickness $L$ (nm)")
-    ax.set_ylabel(r"$J_{\rm ph}$ (mA cm$^{-2}$)", color="#1f77b4")
-    ax2.set_ylabel(r"$V_{\rm oc}$ (V)", color="#d62728")
-    ax.set_title("(c) Assumed pinhole density and ohmic loss\n"
-                 r"$\rho_{\rm pin}=10^5\exp[-L_0/(25\,{\rm nm})]$ cm$^{-2}$")
-    ax.grid(alpha=0.3)
+    for L_nm, col, ls in [(25, "#128055", "--"), (100, "#14598a", "-"), (500, "#c64c48", "-.")]:
+        c = oh_curves[f"L_{L_nm}nm"]
+        ax.loglog(a_sweep_nm, np.array(c["depletion_frac_at_100mA_cm2"]) * 1e4,
+                  color=col, ls=ls, lw=2.1, label=f"$L={L_nm}$ nm (series)")
+    ax.loglog([r["a_nm"] for r in oh_2d_rows],
+              [r["depletion_frac_avg"] * 1e4 for r in oh_2d_rows],
+              "o", color="#14598a", mfc="white", ms=6.0, mew=1.5,
+              label=r"$L=100$ nm (2D FV avg)")
+    ax.set_xlabel(r"Pore radius $a$ (nm)")
+    ax.set_ylabel(r"OH$^-$ depletion $\Delta c/c_b \times 10^4$ at $100$ mA cm$^{-2}$")
+    ax.set_title("(c) Local aqueous OH$^-$ depletion\nat exposed $p^+$-Si pore base (1.0 M KOH)")
+    ax.set_ylim(0.48, 22.0)
+    ax.grid(alpha=0.25, which="both")
+    ax.legend(fontsize=7.6, loc="upper left", bbox_to_anchor=(0.01, 0.76), framealpha=0.95)
     plt.tight_layout()
     plt.savefig(os.path.join(FIG_DIR, "fig4_pinhole_2d.png"), dpi=160)
     plt.close(fig)
     print(f"  crowding factor range: {crowding[0]['crowding_factor']:.4f} .. {max(c['crowding_factor'] for c in crowding):.4f}")
-    print(f"  Assumed exponential law, grid L_opt(J) = {L_bt[int(np.argmax(J_trade))]:.1f} nm, J_max = {np.max(J_trade):.2f} mA/cm2")
+    print(f"  buried oxide-only pore topology checks passed ({len(topology_checks)} cases, V_oc/V_0 = 1)")
 
 
 # ==============================================================================

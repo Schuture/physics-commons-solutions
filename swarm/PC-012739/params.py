@@ -124,12 +124,11 @@ class Params:
     kappa_el: float = 21.0           # S m^-1 (0.21 S cm^-1)
     D_oh_aq: float = 5.3e-9          # m^2 s^-1 (5.3e-5 cm^2 s^-1)
 
-    # Illustrative pinhole parameters. The thickness trend is motivated
-    # qualitatively by Buabthong et al. (GaAs), with no fit to Si or GaAs.
-    a_pin0: float = 50.0 * NM        # m assumed initial pinhole radius
-    rho_pin0: float = 1.0e8          # m^-2 for multilayer example, map overrides to 1e9 m^-2
-    L_pin_char: float = 25.0 * NM    # assumed decay length for rho_pin0 * exp(-L_0/L_pin_char)
-    Phi_B_pin: float = 0.35          # eV lowered barrier at exposed pinhole (shunt)
+    # Illustrative pore geometry inputs for §5.4 (2D electrolyte access and local
+    # OH^- supply) and §5.5 (multilayer independent geometric pore overlap).
+    # No buried-junction V_oc shunt screen is applied to the operating map.
+    a_pin0: float = 50.0 * NM        # m reference cylindrical pore radius
+    rho_pin0: float = 1.0e8          # m^-2 (1e4 cm^-2) for §5.5 multilayer overlap example
 
     @property
     def v_th(self) -> float:

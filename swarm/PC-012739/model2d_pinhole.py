@@ -1,21 +1,27 @@
-"""Static axisymmetric pore resistance, shunt circuit and local supply estimates.
+"""Static axisymmetric pore resistance, local OH^- supply and circuit topology checks.
 
 Unit cell: cylinder of radius R_cell = 1 / sqrt(pi * rho_pin), containing a
-central cylindrical pinhole of radius a piercing a protective coating of thickness L,
+central cylindrical pore of radius a piercing a protective coating of thickness L,
 with an electrolyte reservoir z in [L, L + H_el] above it.
 
 Components:
 1. Axisymmetric finite-volume conduction PDE:
      (1/r) d_r(r * sigma(r,z) * d_r phi) + d_z(sigma(r,z) * d_z phi) = 0
-   with sigma = kappa_el in electrolyte reservoir and pinhole (r < a, z < L),
+   with sigma = kappa_el in electrolyte reservoir and pore (r < a, z < L),
    and sigma = sigma_coat for (r >= a, z < L), set to zero in the pore tests.
    Compared with the Holm/Newman circular-disk spreading resistance:
      R_spread = 1 / (4 * kappa_el * a)  (for L = 0, R_cell >> a)
    and pore+spreading series approximation:
      R_pin_approx = L / (pi * a^2 * kappa_el) + 1 / (4 * kappa_el * a).
-2. A series-resistance estimate of local OH^- depletion.
-3. Parallel intact-area and pinhole branches with user-supplied pore resistance.
-   The regime map uses R_pin_approx above. It is a static initial-film screen.
+2. A series-resistance estimate of steady local OH^- depletion at the exposed
+   Si pore base during localized alkaline corrosion.
+3. Three-node circuit topology check for a buried n-p+-Si junction with an
+   oxide-only pore: the pore terminates on the p+ emitter (in parallel with the
+   oxide + catalyst, in series with the buried junction), so at open circuit
+   I_junc = J = 0 and V_d = V_0 independently of pore density and resistance.
+   The earlier parallel-to-junction ohmic shunt model for the buried stack was
+   withdrawn because it required an unmodeled low-resistance path directly to
+   the n-type base.
 4. Multilayer vs single-layer analysis for ideal sequential barriers and
    independent geometric overlap. No time-dependent pit growth is simulated.
 """
@@ -24,7 +30,7 @@ import numpy as np
 from scipy.sparse import lil_matrix, csr_matrix
 from scipy.sparse.linalg import spsolve
 from scipy.optimize import brentq
-from params import Q_E, F_FAR, Params
+from params import F_FAR, Params
 
 
 def _stretched_grid_1d(x_min: float, x_max: float, n: int,
@@ -234,145 +240,281 @@ def pinhole_local_oh_concentration(a: float, L: float, R_cell: float, H_el: floa
     }
 
 
-def solve_pinhole_shunted_jv(V_app: float, a: float, L: float, rho_pin: float,
-                             R_ox_intact: float, R_pin_ohm: float,
-                             p: Params, pinhole_mode: str = "ohmic_metal") -> dict:
-    """Couple intact protected photoanode in parallel with shunting pinholes.
+def solve_pinhole_oh_depletion_2d(a: float, L: float, R_cell: float, H_el: float,
+                                  J_si_pin: float, p: Params,
+                                  nr: int = 72, nz: int = 72,
+                                  stretch_r: float = 3.5, stretch_z: float = 3.5) -> dict:
+    """2D axisymmetric FV solve for steady OH^- diffusion with uniform Neumann sink at pore base.
 
-    pinhole_mode:
-      - "ohmic_metal": worst-case catalyst/electrolyte-shorted pinhole in series with
-        supplied pore+spreading resistance R_pin_ohm (I_pin = V_ph / R_pin_ohm).
-      - "low_barrier_diode": exposed n-Si pinhole with lowered barrier Phi_B_pin
-        in series with R_pin_ohm (I_pin = pi*a^2 * J_0(Phi_B_pin) * (exp(V_d/V_T)-1)).
-    Returns macroscopic J, V_ph, J_intact, J_shunt, f_pin, and shunt ratio.
+    Solves -div(D_oh_aq grad u) = 0 for depletion u = c_bulk - c >= 0 on the same
+    pore+reservoir geometry as solve_pinhole_resistance_2d, with prescribed uniform
+    OH^- flux q_sink = J_si_pin / F_FAR at (z = 0, r < a) and u = 0 at z = L + H_el.
+    For a flush disk (L = 0, R_cell, H_el >> a), exact half-space theory gives
+    area-averaged access length 8*a/(3*pi) = 0.84883*a and center access length 1.0*a
+    (compared to the Dirichlet/Holm estimate pi*a/4 = 0.78540*a).
     """
-    vt = p.v_th
-    f_pin = min(0.9999, rho_pin * math.pi * a * a)
-    # Intact area diode saturation current
-    if p.buried_junction:
-        J_0_int = p.J_0_buried
-        n_id = p.n_id_buried
+    r_faces = _stretched_grid_1d(0.0, R_cell, nr, focus=a, strength=stretch_r)
+    idx_a = int(np.argmin(np.abs(r_faces - a)))
+    idx_a = max(1, min(nr - 1, idx_a))
+    r_faces[idx_a] = a
+    if idx_a > 1:
+        u_l = np.linspace(0.0, 1.0, idx_a + 1)
+        r_faces[:idx_a + 1] = a * np.tanh(stretch_r * u_l) / math.tanh(stretch_r)
+    if nr - idx_a > 1:
+        u_r = np.linspace(0.0, 1.0, nr - idx_a + 1)
+        r_faces[idx_a:] = a + (R_cell - a) * (1.0 - np.tanh(stretch_r * (1.0 - u_r)) / math.tanh(stretch_r))
+
+    if L > 0.0:
+        n_z_bot = max(8, nz // 3)
+        n_z_top = nz - n_z_bot
+        u_b = np.linspace(0.0, 1.0, n_z_bot + 1)
+        z_bot = L * (1.0 - np.tanh(stretch_z * (1.0 - u_b)) / math.tanh(stretch_z))
+        u_t = np.linspace(0.0, 1.0, n_z_top + 1)
+        z_top = L + H_el * (1.0 - np.tanh(stretch_z * (1.0 - u_t)) / math.tanh(stretch_z))
+        z_faces = np.concatenate([z_bot[:-1], z_top])
+        idx_L = n_z_bot
     else:
-        J_0_int = Q_E * p.S_n_it * p.N_C_si * math.exp(-p.Phi_B0 / vt)
-        n_id = 1.0
-    J_0_pin = Q_E * p.S_n_it * p.N_C_si * math.exp(-p.Phi_B_pin / vt)
+        u_t = np.linspace(0.0, 1.0, nz + 1)
+        z_faces = H_el * (1.0 - np.tanh(stretch_z * (1.0 - u_t)) / math.tanh(stretch_z))
+        idx_L = 0
 
-    def J_intact_of(V_ph: float) -> float:
-        # Exact sign: V_d = V_ph + J * R_ox_intact  (higher R_ox pushes diode forward -> chokes J!)
-        if R_ox_intact <= 0.0:
-            return p.J_L - J_0_int * (math.exp(min(V_ph / (n_id * vt), 100.0)) - 1.0)
-        def res(J):
-            Vd = V_ph + J * R_ox_intact
-            return p.J_L - J_0_int * (math.exp(min(Vd / (n_id * vt), 100.0)) - 1.0) - J
-        hi = p.J_L * 1.1
-        lo = -max(abs(V_ph) / R_ox_intact, 1e3)
-        while res(lo) < 0:
-            lo *= 4.0
-        while res(hi) > 0:
-            hi *= 2.0
-        return brentq(res, lo, hi, xtol=1e-4, maxiter=80)
+    nr_c, nz_c = len(r_faces) - 1, len(z_faces) - 1
+    dr, dz = np.diff(r_faces), np.diff(z_faces)
+    D_arr = np.full((nr_c, nz_c), p.D_oh_aq)
+    if L > 0.0:
+        D_arr[idx_a:, :idx_L] = 0.0
 
-    def J_shunt_of(V_ph: float) -> float:
-        # Macroscopic shunt current density drawn from back contact through rho_pin pinholes
-        if rho_pin <= 0.0 or a <= 0.0:
-            return 0.0
-        if pinhole_mode == "ohmic_metal":
-            return rho_pin * (V_ph / R_pin_ohm)
-        # Low-barrier diode in series with 2D spreading resistance R_pin_ohm
-        A_p = math.pi * a * a
-        def res_p(Ip):
-            Vd = V_ph - Ip * R_pin_ohm
-            return A_p * J_0_pin * (math.exp(min(Vd / vt, 100.0)) - 1.0) - Ip
-        if V_ph <= 0.0:
-            return rho_pin * max(-A_p * J_0_pin, V_ph / R_pin_ohm)
-        hi = V_ph / R_pin_ohm + 1e-18
-        lo = 0.0
-        if res_p(hi) >= 0.0:
-            return rho_pin * hi
-        Ip_sol = brentq(res_p, lo, hi, xtol=1e-18, rtol=1e-6, maxiter=80)
-        return rho_pin * Ip_sol
+    q_sink = J_si_pin / F_FAR
+    N = nr_c * nz_c
+    def nid(i, j):
+        return i * nz_c + j
 
-    # Solve macroscopic J = (1 - f_pin)*J_intact(V_ph) - J_shunt(V_ph) with V_ph = eta_cat(J) - V_app
-    # Strictly decreasing in J: res_tot(-inf) = +inf, res_tot(+inf) = -inf.
-    from model1d_electronic import oer_overpotential
-    def res_tot(J):
-        eta = oer_overpotential(J, p)
-        V_ph = eta - V_app
-        return (1.0 - f_pin) * J_intact_of(V_ph) - J_shunt_of(V_ph) - J
+    A = lil_matrix((N, N), dtype=float)
+    b = np.zeros(N, dtype=float)
+    for i in range(nr_c):
+        area_z = math.pi * (r_faces[i + 1] ** 2 - r_faces[i] ** 2)
+        for j in range(nz_c):
+            row = nid(i, j)
+            Dc = D_arr[i, j]
+            if Dc <= 0.0:
+                A[row, row] = 1.0
+                continue
+            diag = 0.0
+            if i > 0 and D_arr[i - 1, j] > 0.0:
+                cond = (2.0 * math.pi * r_faces[i] * dz[j]) / (0.5 * dr[i] / Dc + 0.5 * dr[i - 1] / D_arr[i - 1, j])
+                diag += cond
+                A[row, nid(i - 1, j)] -= cond
+            if i < nr_c - 1 and D_arr[i + 1, j] > 0.0:
+                cond = (2.0 * math.pi * r_faces[i + 1] * dz[j]) / (0.5 * dr[i] / Dc + 0.5 * dr[i + 1] / D_arr[i + 1, j])
+                diag += cond
+                A[row, nid(i + 1, j)] -= cond
+            if j > 0 and D_arr[i, j - 1] > 0.0:
+                cond = area_z / (0.5 * dz[j] / Dc + 0.5 * dz[j - 1] / D_arr[i, j - 1])
+                diag += cond
+                A[row, nid(i, j - 1)] -= cond
+            elif j == 0 and i < idx_a:
+                b[row] += q_sink * area_z
+            if j < nz_c - 1 and D_arr[i, j + 1] > 0.0:
+                cond = area_z / (0.5 * dz[j] / Dc + 0.5 * dz[j + 1] / D_arr[i, j + 1])
+                diag += cond
+                A[row, nid(i, j + 1)] -= cond
+            elif j == nz_c - 1:
+                cond = area_z * Dc / (0.5 * dz[-1])
+                diag += cond
+            A[row, row] = diag
 
-    lo, hi = -200.0, p.J_L * 1.05
-    while res_tot(lo) < 0.0 and lo > -1e12:
-        lo *= 10.0
-    while res_tot(hi) > 0.0 and hi < 1e12:
-        hi *= 10.0
-    if res_tot(lo) < 0.0:
-        J_sol = lo
-    elif res_tot(hi) > 0.0:
-        J_sol = hi
-    else:
-        J_sol = brentq(res_tot, lo, hi, xtol=1e-6, rtol=1e-8, maxiter=100)
-    eta = oer_overpotential(J_sol, p)
-    V_ph = eta - V_app
-    J_int = (1.0 - f_pin) * J_intact_of(V_ph)
-    J_sh = J_shunt_of(V_ph)
+    u = spsolve(csr_matrix(A), b).reshape((nr_c, nz_c))
+    u_base = u[:idx_a, 0] + q_sink * (0.5 * dz[0]) / p.D_oh_aq
+    areas = math.pi * (r_faces[1:idx_a + 1] ** 2 - r_faces[:idx_a] ** 2)
+    u_avg = float(np.sum(u_base * areas) / np.sum(areas))
+    u_max = float(np.max(u_base))
+    flux_in = q_sink * math.pi * a * a
+    flux_out = float(sum(
+        math.pi * (r_faces[i + 1] ** 2 - r_faces[i] ** 2) * D_arr[i, -1] * u[i, -1] / (0.5 * dz[-1])
+        for i in range(nr_c)
+    ))
+    cons_err = abs(flux_in - flux_out) / max(flux_in, 1e-30)
     return {
-        "J": J_sol, "V_ph": V_ph, "eta_cat": eta,
-        "J_intact": J_int, "J_shunt": J_sh,
-        "f_pin": f_pin, "shunt_frac": J_sh / max(p.J_L, 1e-12),
+        "depletion_frac_avg": u_avg / p.c_b_koh,
+        "depletion_frac_center": u_max / p.c_b_koh,
+        "L_eff_avg_over_a": (u_avg * p.D_oh_aq / q_sink - L) / a,
+        "L_eff_center_over_a": (u_max * p.D_oh_aq / q_sink - L) / a,
+        "cons_err": cons_err,
+        "nr": nr_c, "nz": nz_c,
     }
 
 
-def solve_pinhole_voc(a: float, L: float, rho_pin: float,
-                      R_ox_intact: float, R_pin_ohm: float,
-                      p: Params, pinhole_mode: str = "ohmic_metal") -> float:
-    """Open-circuit V_oc [V] of the parallel circuit.
+def solve_buried_oxide_pore_jv(V_app: float, a: float, L: float, rho_pin: float,
+                               R_ox_intact: float, R_pin_ohm: float,
+                               p: Params, R_int_pore_ohm: float = 0.0) -> dict:
+    """Solve the 3-node nonlinear KCL circuit for an oxide-only pore on buried n-p+-Si.
 
-    At J = 0, eta_cat = 0 and the intact branch must carry the shunt
-    current. In the ohmic limit this gives a single decreasing residual
-    in V_oc. This avoids nesting a zero-current solve inside a voltage
-    solve near the very steep inverse Butler-Volmer curve at J = 0.
-    The original J-V evaluation is retained below for cross-checks and
-    for the low-barrier mode.
+    Nodes:
+      - B: n-Si base (back contact, at potential -V_app relative to electrolyte S)
+      - E: p+ Si emitter (under intact oxide and at the base of an oxide-only pore)
+      - S: bulk aqueous electrolyte (reference potential 0)
+
+    Circuit topology:
+      - Buried n-p+ diode connects B to E:
+          I_junc(V_d) = J_L - J_0_buried * (exp(V_d / (n_id * V_T)) - 1),
+          with V_d = dphi_ES - V_app and dphi_ES = phi_E - phi_S.
+      - Between E and S, two branches lie in PARALLEL with each other (and in SERIES
+        with the buried diode):
+          (1) Intact oxide + NiFe OER catalyst (area fraction 1 - f):
+              eta_cat(i_int) + i_int * R_ox_intact = dphi_ES.
+          (2) Oxide-only pore (density rho_pin, resistance R_pin_ohm + R_int_pore_ohm
+              at equal reversible reference potential):
+              I_pore = dphi_ES / (R_pin_ohm + R_int_pore_ohm).
+      - KCL at node E:
+          I_junc(dphi_ES - V_app) = (1 - f) * i_int(dphi_ES) + rho_pin * I_pore(dphi_ES).
     """
-    if pinhole_mode != "ohmic_metal":
-        return solve_pinhole_voc_via_jv(a, L, rho_pin, R_ox_intact, R_pin_ohm,
-                                        p, pinhole_mode)
-    if p.buried_junction:
-        j0, vt = p.J_0_buried, p.n_id_buried * p.v_th
-    else:
-        j0 = Q_E * p.S_n_it * p.N_C_si * math.exp(-p.Phi_B0 / p.v_th)
-        vt = p.v_th
-    voc0 = vt * math.log1p(p.J_L / j0)
-    if rho_pin <= 0.0 or a <= 0.0 or math.isinf(R_pin_ohm):
-        return voc0
-    fraction = min(0.9999, rho_pin * math.pi * a * a)
-    conductance = rho_pin / ((1.0 - fraction) * R_pin_ohm)
-    factor = 1.0 + conductance * max(0.0, R_ox_intact)
+    if not p.buried_junction:
+        raise ValueError("solve_buried_oxide_pore_jv applies to buried_junction=True.")
+    from model1d_electronic import oer_overpotential
 
-    def residual(v):
-        return p.J_L - j0 * math.expm1(v * factor / vt) - conductance * v
+    n_vt = p.n_id_buried * p.v_th
+    f_pin = min(0.9999, max(0.0, rho_pin * math.pi * a * a))
+    R_pore_tot = R_pin_ohm + max(0.0, R_int_pore_ohm)
 
-    # The diode voltage is <= voc0. The small margin covers roundoff
-    # as rho_pin approaches zero and the upper endpoint becomes the root.
-    return brentq(residual, 0.0, (voc0 + 1e-12) / factor, xtol=1e-14)
+    def i_intact_of(dphi_ES: float) -> float:
+        if dphi_ES == 0.0:
+            return 0.0
+        def res_i(i_val: float) -> float:
+            return oer_overpotential(i_val, p) + i_val * R_ox_intact - dphi_ES
+        lo, hi = -10.0, 10.0
+        while res_i(lo) > 0.0:
+            lo *= 4.0
+        while res_i(hi) < 0.0:
+            hi *= 4.0
+        return brentq(res_i, lo, hi, xtol=1e-13, rtol=1e-13, maxiter=120)
+
+    def J_ES_of(dphi_ES: float) -> tuple:
+        i_int = i_intact_of(dphi_ES)
+        I_pore = (dphi_ES / R_pore_tot) if (rho_pin > 0.0 and math.isfinite(R_pore_tot) and R_pore_tot > 0.0) else 0.0
+        return (1.0 - f_pin) * i_int, rho_pin * I_pore
+
+    def kcl_node_E(dphi_ES: float) -> float:
+        V_d = dphi_ES - V_app
+        I_junc = p.J_L - p.J_0_buried * math.expm1(min(V_d / n_vt, 100.0))
+        J_int, J_pore = J_ES_of(dphi_ES)
+        return I_junc - (J_int + J_pore)
+
+    V_0 = n_vt * math.log1p(p.J_L / p.J_0_buried)
+    lo = min(-1.0, V_app - 1.0)
+    hi = max(1.0, V_app + V_0 + 0.5)
+    while kcl_node_E(lo) < 0.0:
+        lo -= 1.0
+    while kcl_node_E(hi) > 0.0:
+        hi += 0.5
+    dphi_ES = brentq(kcl_node_E, lo, hi, xtol=1e-14, rtol=1e-14, maxiter=120)
+    V_d = dphi_ES - V_app
+    I_junc = p.J_L - p.J_0_buried * math.expm1(min(V_d / n_vt, 100.0))
+    J_int, J_pore = J_ES_of(dphi_ES)
+    J_tot = J_int + J_pore
+    G_intact = (1.0 - f_pin) / R_ox_intact if R_ox_intact > 0.0 else math.inf
+    G_pore = rho_pin / R_pore_tot if (rho_pin > 0.0 and math.isfinite(R_pore_tot) and R_pore_tot > 0.0) else 0.0
+    R_eff_ES = 1.0 / (G_intact + G_pore) if (G_intact + G_pore) > 0.0 else math.inf
+    return {
+        "J_A_m2": J_tot,
+        "I_junc_A_m2": I_junc,
+        "J_intact_A_m2": J_int,
+        "J_pore_A_m2": J_pore,
+        "kcl_residual_A_m2": abs(I_junc - J_tot),
+        "V_d_V": V_d,
+        "dphi_ES_V": dphi_ES,
+        "f_pin": f_pin,
+        "R_ox_intact_ohm_m2": R_ox_intact,
+        "R_eff_ES_ohm_m2": R_eff_ES,
+    }
 
 
-def solve_pinhole_voc_via_jv(a: float, L: float, rho_pin: float,
-                              R_ox_intact: float, R_pin_ohm: float,
-                              p: Params, pinhole_mode: str = "ohmic_metal") -> float:
-    """Original nested open-circuit solve via solve_pinhole_shunted_jv.
+def buried_oxide_pore_open_circuit(a: float, L: float, rho_pin: float,
+                                   R_ox_intact: float, R_pin_ohm: float,
+                                   p: Params, R_int_pore_ohm: float = 0.0) -> dict:
+    """Numerically solve J(V_app) = 0 for the 3-node buried n-p+ oxide-only pore circuit.
 
-    The lower accuracy of this route is tested by review_checks.py.
+    Finds V_oc = -V_app|_{J=0} directly by root-finding on solve_buried_oxide_pore_jv
+    without hardcoding V_oc = V_0, verifying numerically that an oxide-only pore
+    in parallel with the oxide/catalyst leaves V_oc = V_0 unchanged at open circuit.
     """
-    def res(V_a):
-        return solve_pinhole_shunted_jv(V_a, a, L, rho_pin, R_ox_intact,
-                                        R_pin_ohm, p, pinhole_mode)["J"]
-    lo, hi = -1.2, 0.2
-    if res(hi) <= 0.0:
-        return 0.0
-    if res(lo) >= 0.0:
-        return -lo
-    return -brentq(res, lo, hi, xtol=1e-6, maxiter=80)
+    if not p.buried_junction:
+        raise ValueError("buried_oxide_pore_open_circuit applies to buried_junction=True.")
+    V_0 = p.n_id_buried * p.v_th * math.log1p(p.J_L / p.J_0_buried)
+
+    def J_of_Vapp(V_app: float) -> float:
+        return solve_buried_oxide_pore_jv(
+            V_app, a, L, rho_pin, R_ox_intact, R_pin_ohm, p, R_int_pore_ohm
+        )["J_A_m2"]
+
+    V_app_oc = brentq(J_of_Vapp, -V_0 - 0.3, 0.2, xtol=1e-13, rtol=1e-13, maxiter=100)
+    sol = solve_buried_oxide_pore_jv(
+        V_app_oc, a, L, rho_pin, R_ox_intact, R_pin_ohm, p, R_int_pore_ohm
+    )
+    V_oc = -V_app_oc
+    return {
+        "I_junc_A_m2": sol["I_junc_A_m2"],
+        "J_A_m2": sol["J_A_m2"],
+        "kcl_residual_A_m2": sol["kcl_residual_A_m2"],
+        "V_d_V": sol["V_d_V"],
+        "V_0_V": V_0,
+        "V_oc_V": V_oc,
+        "V_oc_over_V_0": V_oc / V_0,
+        "dphi_ES_V": sol["dphi_ES_V"],
+        "f_pin": sol["f_pin"],
+        "R_ox_intact_ohm_m2": sol["R_ox_intact_ohm_m2"],
+        "R_eff_ES_ohm_m2": sol["R_eff_ES_ohm_m2"],
+    }
+
+
+def buried_oxide_pore_galvanic_check(a: float, L: float, rho_pin: float,
+                                     R_ox_intact: float, J_corr_pore_A_m2: float,
+                                     p: Params) -> dict:
+    """Open-circuit check with an anodic p+-Si corrosion current at the oxide-only pore.
+
+    Even when bare p+-Si at the base of an oxide-only pore drives a nonzero local
+    anodic corrosion current density J_corr_pore_A_m2 (> 0 leaving p+-Si into KOH),
+    KCL at node B (n-Si base) at J_ext = 0 still requires I_junc = 0, hence
+    V_d = V_0 identically. The internal galvanic loop is closed on the p+ side
+    by an equal cathodic current on the intact catalyst, shifting only the p+/KOH
+    mixed potential dphi_ES negatively rather than shunting the buried junction.
+    """
+    if not p.buried_junction:
+        raise ValueError("buried_oxide_pore_galvanic_check applies to buried_junction=True.")
+    from model1d_electronic import oer_overpotential
+
+    n_vt = p.n_id_buried * p.v_th
+    V_0 = n_vt * math.log1p(p.J_L / p.J_0_buried)
+    f_pin = min(0.9999, max(0.0, rho_pin * math.pi * a * a))
+    J_pore_macro = f_pin * J_corr_pore_A_m2
+
+    # Solve node-E KCL at J_ext = 0: (1 - f_pin) * i_int(dphi_ES) + J_pore_macro = 0
+    def res_es(dphi_ES: float) -> float:
+        def res_i(i_val: float) -> float:
+            return oer_overpotential(i_val, p) + i_val * R_ox_intact - dphi_ES
+        lo, hi = -10.0, 10.0
+        while res_i(lo) > 0.0:
+            lo *= 4.0
+        while res_i(hi) < 0.0:
+            hi *= 4.0
+        i_int = brentq(res_i, lo, hi, xtol=1e-13, rtol=1e-13, maxiter=120)
+        return (1.0 - f_pin) * i_int + J_pore_macro
+
+    dphi_ES = brentq(res_es, -2.0, 2.0, xtol=1e-13, rtol=1e-13, maxiter=120)
+    # Solve node-B KCL at J_ext = 0: I_junc(V_d) = 0
+    V_d = brentq(
+        lambda v: p.J_L - p.J_0_buried * math.expm1(min(v / n_vt, 100.0)),
+        0.0, V_0 + 0.2, xtol=1e-14, rtol=1e-14, maxiter=100,
+    )
+    I_junc = p.J_L - p.J_0_buried * math.expm1(min(V_d / n_vt, 100.0))
+    return {
+        "I_junc_A_m2": I_junc,
+        "V_d_V": V_d,
+        "V_0_V": V_0,
+        "V_d_minus_V_0_V": V_d - V_0,
+        "dphi_ES_V": dphi_ES,
+        "f_pin": f_pin,
+        "J_corr_pore_mA_cm2": J_corr_pore_A_m2 / 10.0,
+    }
 
 
 def multilayer_vs_single_analysis(L_tot: float, n_layers: int, p: Params,

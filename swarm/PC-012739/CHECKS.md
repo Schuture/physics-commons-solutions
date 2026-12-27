@@ -1,113 +1,180 @@
-# Checks on the pinhole screen and front coefficients
+# Checks on buried-junction pore topology, intact-film boundaries and front coefficients
 
-These checks concern the stated idealized circuit and drift models. Run
+These checks concern the buried $n$-$p^+$-Si circuit topology, the four-regime
+intact-film operating map and the conditional drift models. Run
 `python3 review_checks.py` to regenerate [the numerical values](data/review_checks.json).
 The calculations use SI units internally.
 
-## Open circuit
+## Buried $n$-$p^+$ oxide-only pore circuit topology
 
-Let $V=V_{\rm oc}$, $U=n_{\rm id}V_T$, $J_0=J_{0,b}$,
-$\sigma=\sigma_{e,0}$ and $L=L_0$. Write $a$ for the pore radius, $A=\pi a^2$,
-$\rho=\rho_0 e^{-L/d}$, $f=A\rho$, $f_0=A\rho_0$, $b=\pi a/4$ and
-$C_0=\kappa_{\rm el} f_0$. Here $b$ is a geometric length, unrelated to ion mobility.
-The constant-density control sets $d=\infty$. The area fraction is at most
-$7.854\times10^{-6}$ in these tests, below the numerical area cap.
-The series estimate for one pore and its access region gives
+Let node $B$ be the $n$-Si base (back contact), node $E$ be the $p^+$ Si emitter
+and node $S$ be the bulk aqueous electrolyte. For a buried $n$-$p^+$-Si /
+a-TiO$_2$ / NiFe photoanode, the illuminated homojunction connects $B$ to $E$:
 
 $$
-R_{\rm pin}=\frac{L+b}{\kappa_{\rm el}A},\qquad
-S=\frac{(1-f)R_{\rm pin}}{\rho}
- = \frac{(L+b)(e^{L/d}-f_0)}{C_0}.
+I_{\rm junc}(V_d)=J_L-J_{0,b}\left[\exp\!\left(\frac{V_d}{U}\right)-1\right],
+\qquad V_d=\phi_E-\phi_B,\qquad U=n_{\rm id}V_T.
 $$
 
-$S$ has units of $\Omega\,{\rm m}^2$. At zero terminal current, the intact branch still
-carries a current density $i$ per intact area to supply the shunt.
-Thus $(1-f)i=\rho V/R_{\rm pin}$ and the intact diode voltage $V_d$ includes
-the drop across $L/\sigma$ even at open circuit. The equations are
+A cylindrical pore of radius $a$ and depth $L$ through the a-TiO$_2$ oxide alone
+terminates on the $p^+$ emitter (node $E$), not on the $n$-Si base (node $B$).
+Therefore, between $E$ and $S$ there are two parallel paths:
+
+1. The intact coating + catalyst branch (area fraction $1-f$, $f=\rho_{\rm pin}\pi a^2$),
+   with oxide area resistance $R_{\rm ox}=L/\sigma_{e,0}$ in series with OER
+   kinetics $\eta_{\rm OER}(i_{\rm int})$.
+2. The oxide-only pore branch (density $\rho_{\rm pin}$), with pore plus access
+   electrolyte resistance $R_{\rm pin}=[L/(\pi a^2)+1/(4a)]/\kappa_{\rm el}$ in
+   series with the $p^+$-Si/electrolyte interfacial impedance $Z_{p^+\text{-Si/el}}$.
+
+Both branches are in **series** with the buried $n$-$p^+$ diode ($B\to E$) and
+in **parallel with each other** ($E\to S$). By Kirchhoff's current law at node
+$B$, the external terminal current density equals the junction current:
 
 $$
-V=i S,\qquad V_d=i(S+L/\sigma),\qquad
-i=J_L-J_0[\exp(V_d/U)-1].
+J = I_{\rm junc}(V_d) = (1-f)\,i_{\rm int} + \rho_{\rm pin}\,I_{\rm pore}.
 $$
 
-The right-hand side of the last equation decreases strictly in $i$. The solution
-is positive and $i\le J_L$. Setting $i=0$ in the unshunted diode gives
-$V_0=U\log(1+J_L/J_0)=0.58242960$ V. The shunt cutoff is $qV_0$ with $q=0.75$
-in the baseline. To check the root independently, set $V=qV_0$ first and solve
+At open circuit ($J=0$), $I_{\rm junc}=0$ identically, so
 
 $$
-J_L-\frac{V}{S}-J_0\left[\exp\left(\frac{V(1+L/(\sigma S))}{U}\right)-1\right]=0
+V_d = V_0 = U\ln\!\left(1+\frac{J_L}{J_{0,b}}\right) = 0.58242960\ {\rm V},
 $$
 
-for $L$. The sign of this residual is the sign of $V_{\rm oc}-qV_0$.
-
-The new single-voltage solve in `solve_pinhole_voc` and the fixed-voltage calculation
-agree within $10^{-8}$ nm at all 32 crossings. As a check with the original
-nested solver, `solve_pinhole_voc_via_jv` brackets every threshold at the
-reported root $\pm 0.1$ nm. Over the 180 baseline thicknesses the largest
-absolute difference in voltage fraction is $9.43\times10^{-5}$, and all 180
-shunt decisions agree. The numerical agreement concerns the equations.
-The pinhole density, geometry and cutoff have much larger physical uncertainty.
-
-## Constant-density maximum
-
-Put $g=J_0\exp(V_d/U)/U$. Differentiating the open-circuit equations gives
+independent of $\rho_{\rm pin}$, $a$, $L$ and $R_{\rm pin}$. Absent a separate
+galvanic mixed-potential corrosion loop between bare $p^+$-Si and the NiFe
+catalyst, both $E\to S$ branches equilibrate at $\phi_E-\phi_S=0$ when $J=0$,
+giving $V_{\rm oc}=V_0$ with zero shunting loss. Even under anodic load in an
+idealized ohmic pore limit ($R_{\rm int,pore}\ge 0$), the effective parallel
+area resistance between $E$ and $S$,
 
 $$
-\frac{dV}{dL}
- = \frac{i\,[S'+g(LS'-S)/\sigma]}{1+g(S+L/\sigma)}.
+R_{{\rm eff},ES}=\left[\frac{1-f}{R_{\rm ox}}+\frac{\rho_{\rm pin}}{R_{\rm pin}+R_{\rm int,pore}}\right]^{-1}\le\frac{R_{\rm ox}}{1-f},
 $$
 
-For constant density, $C=C_0/(1-f_0)$ and $S=(L+b)/C$. Hence the derivative
-has the sign of $1-gb/\sigma$. The diode voltage increases strictly with
-$T=S+L/\sigma$ since $dV_d/dT=i/(1+gT)>0$. Therefore $g$ increases with $L$,
-and a positive stationary thickness is the unique maximum.
-Solving $g=\sigma/b$ gives
+acts across the oxide rather than across the buried junction.
+
+By contrast, the withdrawn circuit $J=(1-f)i-\rho_{\rm pin}V_{\rm ph}/R_{\rm pin}$
+places $R_{\rm pin}$ directly from $S$ to $B$ (in parallel with the junction),
+which requires a defect penetrating through the entire $p^+$ emitter to the
+$n$-Si base and neglects $n$-Si/electrolyte interfacial kinetics. Because
+neither assumption is supported for an as-deposited ALD oxide pore of depth $L_0$,
+the buried-junction pinhole shunt screen and its thickness boundary (previously
+28.20 nm / 29.0 nm) are withdrawn. `review_checks.py` solves the coupled
+three-node nonlinear KCL circuit (`solve_buried_oxide_pore_jv` and
+`buried_oxide_pore_open_circuit`) numerically by root-finding across 28
+thickness–density pairs spanning $L_0=1$–$2500$ nm and
+$\rho_{\rm pin}=0$–$10^8$ cm$^{-2}$, verifying $\max|V_{\rm oc}-V_0|=7.7\times10^{-13}$ V
+and $R_{{\rm eff},ES}\le R_{\rm ox}/(1-f)$, and confirming at $L_0=1500$ nm,
+$V_{\rm app}=0.30$ V that an idealized ohmic oxide-only pore ($10^5$ cm$^{-2}$)
+bypasses $R_{\rm ox}$ (raising $J$ from 12.35 to 21.30 mA cm$^{-2}$) rather than
+shunting the buried junction. A companion galvanic check
+(`buried_oxide_pore_galvanic_check`) further confirms that even when bare
+$p^+$-Si at the pore base drives a nonzero local anodic corrosion current
+($1$–$100$ mA cm$^{-2}$ at $L_0=50$ nm, $\rho_{\rm pin}=10^5$ cm$^{-2}$), KCL
+at node $B$ still enforces $I_{\rm junc}=0$ and $V_d=V_0$ identically
+($|V_d-V_0|<10^{-13}$ V), while the internal cathodic balance on NiFe shifts
+only $\Delta\phi_{ES}$ negatively ($-25.5$ to $-254.4$ mV) rather than shunting
+the buried junction. Accounting for finite lateral $p^+$ emitter sheet
+resistance $R_{\rm sh}$ leaves $\phi_E(r)\equiv\phi_S$, $V_{\rm oc}=V_0$ as the
+exact open-circuit solution at equal reversible potential, and even under a
+$100$ mA cm$^{-2}$ local anodic corrosion current at a 50 nm pore
+($\rho_{\rm pin}=10^5$ cm$^{-2}$, $R_{\rm cell}=17.84\ \mu$m) with
+$R_{\rm sh}=100\ \Omega/\square$, the axisymmetric lateral spreading drop
+$(R_{\rm sh}I_{\rm pore}/2\pi)\ln(R_{\rm cell}/a)=7.4\times10^{-10}$ V $<1$ nV,
+justifying the lumped node-$E$ model. Solving the full 2D axisymmetric Laplace
+PDE (`solve_pinhole_resistance_2d` with finite coating conductivity
+$\sigma_{\rm coat}=\sigma_{e,0}=3\times10^{-4}$ S m$^{-1}$ on the equipotential
+$p^+$ emitter base at $R_{\rm cell}=17.84\ \mu$m) directly confirms the
+parallel-to-oxide decomposition $R_{{\rm eff},ES}$ within $0.26$–$1.79\%$ across
+$L_0=25, 100$ and $500$ nm ($R_{\rm eff,2D}<R_{\rm ox}$ in every case, flux
+conservation $\le 4.5\times10^{-11}$).
+
+As an independent 2D check of the steady aqueous OH$^-$ supply formula in §5.4,
+`solve_pinhole_oh_depletion_2d` solves $-\nabla\cdot(D_{\rm OH,aq}\nabla u)=0$
+with uniform Neumann flux $q=J_{\rm corr}/F_{\rm Far}$ on the pore base disk.
+For a flush disk ($L=0$, $a=50$ nm), refining $n_r=n_z=24,48,72,96$ converges
+monotonically toward the exact Carslaw–Jaeger values $8a/(3\pi)=0.84883a$ and
+$1.00000a$: at $n=72$ it gives $0.8509a$ (+0.24%) and $1.0010a$ (+0.10%), and
+at $n=96$ it reaches $0.8495a$ (+0.081%) and $1.0001a$ (+0.012%), with flux
+conservation error $\le 5.1\times10^{-12}$. At $L=100$ nm and $100$ mA cm$^{-2}$, the 2D
+base-averaged OH$^-$ depletion agrees with the Holm/pore series estimate within
+0.7–4.5% across $a=10$–$500$ nm ($2.12\times10^{-4}$ to $1.01\times10^{-3}$;
+center peak $1.09\times10^{-3}$ at $a=500$ nm).
+
+## Intact-film operating-map boundaries
+
+For the intact (pinhole-free) buried $n$-$p^+$ operating scenario at $E_{\rm RHE}=1.53$ V
+($V_{\rm app}=0.30$ V), $J_*=J_L/2=175$ A m$^{-2}$, $\sigma_{e,0}=3\times10^{-4}$ S m$^{-1}$,
+$\sigma_p=0.01\sigma_{e,0}=3\times10^{-6}$ S m$^{-1}$, $v_{\rm diss}=0.05$ nm h$^{-1}$
+and horizon $t_*=1000$ h, the available voltage budget is
 
 $$
-V_d^*=U\ln\frac{\sigma U}{bJ_0},\quad
-i^*=J_L+J_0-\frac{\sigma U}{b},\quad
-L^*=\frac{V_d^*/i^*-b/C}{1/C+1/\sigma}.
+\Delta V_{\rm av}=V_0+V_{\rm app}-\eta(J_*)=0.62268954\ {\rm V},
+\qquad R_*=\frac{\Delta V_{\rm av}}{J_*}=3.558226\times10^{-3}\ \Omega\,{\rm m}^2.
 $$
 
-At $\rho_0=10^9$ m$^{-2}$, $a=50$ nm, $\kappa_{\rm el}=21$ S/m,
-$\sigma=3\times10^{-4}$ S/m, $J_L=350$ A/m$^2$, $J_0=5\times10^{-8}$ A/m$^2$
-and $U=k_B(298.15\,{\rm K})/e$, this gives $L^*=367.596$ nm and
-$V^*=i^*(L^*+b)/C=0.379209$ V. The maximum fraction **0.651081** is below
-0.75. The integer grid from 2 through 2000 nm independently peaks at 368 nm.
-Thus none of these thicknesses passes the pinhole screen with constant density.
-The regime classifier gives initial ohmic limitation priority where both tests fail.
+This sets three exact thickness landmarks in the reduced 1D classifier:
 
-## Decaying densities and the 50 nm limit
+- **Initial ohmic limit:** $L_{\rm ohm}=\sigma_{e,0}R_*=1067.468$ nm. For
+  $L_0\ge L_{\rm ohm}$, the unpassivated film resistance already meets or
+  exceeds $R_*$ (Regime 1).
+- **Minimum thickness for half-current self-passivation:** the fixed-thickness
+  skin target $\ell_{p,50}=(R_*-L_0/\sigma_{e,0})/(1/\sigma_p-1/\sigma_{e,0})$
+  satisfies $\ell_{p,50}\le L_0$ if and only if $L_0/\sigma_p\ge R_*$, i.e.
 
-For $0<d\le60$ nm, $V$ is increasing for this parameter set. To see this,
-$S'>0$ and $LS'\ge S$ already imply $V'>0$. In the remaining case $LS'<S$,
-the expression for $S$ gives $L(L+b)<bd$, so $L<32.727$ nm and $L/d<1$.
-Then
+  $$
+  L_{\rm pass,min}=\sigma_p R_*=\frac{\sigma_p}{\sigma_{e,0}}L_{\rm ohm}=10.6747\ {\rm nm}.
+  $$
 
-$$
-V_d\le J_L(S+L/\sigma)
- < J_L\left[\frac{(33\,{\rm nm}+b)\exp(1)}{C_0}
-                 +\frac{33\,{\rm nm}}{\sigma}\right]
- \simeq 0.45538\,{\rm V}<V_d^*=0.56757\,{\rm V}.
-$$
+  For $L_0<L_{\rm pass,min}$, even a completely passivated film at conductivity
+  $\sigma_p$ has resistance below $R_*$, so self-passivation cannot trigger the
+  $J_L/2$ criterion and uniform dissolution wins (Regime 3).
+- **Uniform dissolution limit:** $L_{\rm diss}=v_{\rm diss}t_*=50.00$ nm. For
+  $L_0\le L_{\rm diss}$ without prior passivation, the film dissolves before
+  $t_*$ (Regime 3).
 
-Consequently $g<\sigma/b$. Since $S/S'\le L+b$, the numerator in $V'$ is
-at least $iS'(1-gb/\sigma)>0$. The bracketed crossings of the decaying
-cases are therefore unambiguous.
-
-There is also a short separate check for $d=60$ nm. Since $S$ increases,
-every film with $0\le L\le50$ nm satisfies
+For $L_{\rm pass,min}\le L_0<L_{\rm ohm}$, the reduced stripping ODE
+$\dot\ell_p=K/\ell_p-v_{\rm diss}$ with $K=D_{\rm ion}\lambda(1+\Delta V_{\rm av}/V_T)$
+reaches $\ell_{p,50}$ in time
 
 $$
-V=iS\le J_L S(50\,{\rm nm})=0.435888\,{\rm V}
- <0.75 V_0=0.436822\,{\rm V}.
+t_{p50}=\frac{\ell_{p,50}}{v_{\rm diss}}\left[-1-\frac{\ln(1-x)}{x}\right],
+\qquad x=\frac{v_{\rm diss}\ell_{p,50}}{K}\in(0,1),
 $$
 
-The solved ratio at 50 nm is 0.732386. The initial shunt test therefore
-removes the entire interval in which uniform dissolution could be the first
-classified loss by 1000 h at 0.05 nm/h. The chemical thinning process still
-occurs in the model.
+which increases strictly from $0$ to $\infty$ as $x$ increases from $0$ to $1$.
+The critical diffusivity $D_{\rm crit}(L_0)$ solving
+$t_{p50}=\min(t_*,L_0/v_{\rm diss})$ is therefore unique and scales inversely
+with $\lambda$:
+
+$$
+\frac{D_{\rm crit,vac}(L_0)}{D_{\rm crit,const}(L_0)}
+ = \frac{\lambda_{\rm const}(\nu)}{\lambda_{\rm vac}(\nu)}
+ = \left(1+\sqrt{\frac{\nu}{1+\nu}}\right)^2.
+$$
+
+At $\nu=0.1$, this ratio is $1.69393$ at every $L_0\in[L_{\rm pass,min},L_{\rm ohm})$
+(for example, $9.520\times10^{-24}$ vs $5.620\times10^{-24}$ m$^2$ s$^{-1}$ at
+$L_0=150$ nm). As $L_0\to L_{\rm ohm}^-$, $\ell_{p,50}\to 0$ and
+$v_{\rm diss}t_*/\ell_{p,50}\to\infty$, so $1-x\to 0$ exponentially and
+$K_{\rm crit}\to v_{\rm diss}\ell_{p,50}$. Because $\ell_{p,50}$ is evaluated at the initial thickness $L_0$, films just
+above $L_{\rm pass,min}$ can thin below $L_{\rm pass,min}$ at
+$t_{\rm thin}=(L_0-L_{\rm pass,min})/v_{\rm diss}<t_{\rm diss}$ before reaching
+$\ell_{p,50}$. Replacing the fixed target with the moving-thickness target
+$\ell_{p,50}(t)=\ell_{p,50}(0)+\frac{\sigma_p}{\sigma_{e,0}-\sigma_p}v_{\rm diss}t$
+up to $\min(t_*,t_{\rm thin})$ (`critical_D_moving_target` in `regime_model.py`)
+quantifies this approximation directly: for $L_0\ge50$ nm it raises $D_{\rm crit}$
+by only $4.6$–$4.9\%$ ($9.52\times10^{-24}\to9.97\times10^{-24}$ m$^2$ s$^{-1}$
+at $150$ nm), whereas right above $L_{\rm pass,min}$ it raises $D_{\rm crit}$ by
+$1.24\times$ at $20$ nm, $1.72\times$ at $15$ nm and $3.90\times$ at $12$ nm
+(approaching the $N_{\rm ox}=241$ 1D MIEC PDE half-current thresholds
+$1.28\times10^{-23}$, $1.90\times10^{-23}$ and $4.32\times10^{-23}$ m$^2$ s$^{-1}$
+saved in `data/regime_map_5regime.json` within $11$–$16\%$). `review_checks.py` verifies the exact reduced boundary
+inversions, moving-target ratios, independent DOP853 time-stepping integration of
+$d(\ell_p^2)/dt=2K-2v_{\rm diss}\sqrt{\ell_p^2}$ (matching `critical_D` within
+$1.4\times10^{-13}$ relative error and `critical_D_moving_target` within
+$1.7\times10^{-8}$ nm across $L_0=12$–$500$ nm) and grid counts across $180\times160$ points.
 
 ## Drift comparison
 

@@ -9,612 +9,424 @@
     "sigma_e0_S_m": 0.0003,
     "sigma_p_ratio": 0.01,
     "v_diss_nm_h": 0.05,
-    "kappa_el_S_m": 21.0,
-    "rho_pin0_m2": 1000000000.0,
-    "rho_pin0_cm2": 100000.0,
-    "rho_pin_law": "rho_pin0 * exp(-L0/L_pin_char), initial film only",
-    "L_pin_char_nm": 25.0,
-    "pinhole_status": "assumed prefactor, radius, exponential decay length and cutoff",
-    "a_pin_nm": 50.0,
-    "pinhole_mode": "ohmic_metal, R_pin = (L0/(pi*a^2)+1/(4*a))/kappa_el",
-    "R_ox_intact": "L0/sigma_e0",
     "V_oc_intact_V": 0.582429597633839,
-    "V_oc_threshold_fraction": 0.75,
-    "V_oc_threshold_V": 0.4368221982253792,
-    "shunt_rule": "V_oc / V_oc_intact < V_oc_threshold_fraction",
-    "L_pin_crossing_nm": 28.195944443585134,
+    "L_pass_min_nm": 10.674677882781566,
+    "L_diss_nm": 50.00000000000001,
+    "L_ohm_nm": 1067.4677882781566,
     "front_mobility": "b/b0 = 1 - c/c_max (assumed)",
-    "nu": 0.1
+    "nu": 0.1,
+    "pinhole_shunt_status": "Withdrawn for buried n-p+ junction: an oxide-only pore reaches the p+ emitter in parallel with the oxide rather than the junction and does not lower V_oc as previously modeled.",
+    "scope": "Intact-film (1D) reduced operating map; excludes 2D pinhole pitting and undercutting."
   },
-  "constant_control": {
-    "density_cm2": 100000.0,
-    "a_nm": 50.0,
-    "R_series_b_m": 3.9269908169872415e-08,
-    "area_fraction": 7.853981633974484e-06,
-    "C_S_m": 0.00016493490970921582,
-    "intact_current_at_max_A_m2": 153.72315359077902,
-    "diode_voltage_at_max_V": 0.5675688297632899,
-    "peak_L_nm": 367.59622921241976,
-    "max_V_oc_V": 0.3792086577545831,
-    "max_V_oc_ratio": 0.6510806787552433,
-    "grid_2_to_2000_nm_step_1": {
-      "n": 1999,
-      "peak_L_nm": 368.0,
-      "max_ratio": 0.6510806701790269,
-      "passing_count_75pct": 0
+  "buried_oxide_pore_topology": {
+    "n_cases": 28,
+    "V_0_V": 0.582429597633839,
+    "max_abs_Voc_minus_V0_V": 7.713829575095588e-13,
+    "load_check_L1500nm_Vapp0p30V": {
+      "J_intact_mA_cm2": 12.351125270515375,
+      "J_with_ohmic_oxide_pore_1e5cm2_mA_cm2": 21.297074599150108
     },
+    "galvanic_mixed_potential_L50nm_rho1e5cm2": [
+      {
+        "I_junc_A_m2": 5.115907697472721e-13,
+        "V_d_V": 0.582429597633839,
+        "V_0_V": 0.582429597633839,
+        "V_d_minus_V_0_V": 0.0,
+        "dphi_ES_V": -0.025504897777622926,
+        "f_pin": 7.853981633974484e-06,
+        "J_corr_pore_mA_cm2": 1.0
+      },
+      {
+        "I_junc_A_m2": 5.115907697472721e-13,
+        "V_d_V": 0.582429597633839,
+        "V_0_V": 0.582429597633839,
+        "V_d_minus_V_0_V": 0.0,
+        "dphi_ES_V": -0.13607025873146836,
+        "f_pin": 7.853981633974484e-06,
+        "J_corr_pore_mA_cm2": 10.0
+      },
+      {
+        "I_junc_A_m2": 5.115907697472721e-13,
+        "V_d_V": 0.582429597633839,
+        "V_0_V": 0.582429597633839,
+        "V_d_minus_V_0_V": 0.0,
+        "dphi_ES_V": -0.25438870179242534,
+        "f_pin": 7.853981633974484e-06,
+        "J_corr_pore_mA_cm2": 100.0
+      }
+    ],
+    "lateral_emitter_drop_bound_Rsh100_100mA_cm2_V": 7.34655621265045e-10,
+    "parallel_oxide_pore_2d_pde_rho1e5cm2": [
+      {
+        "L_nm": 25.0,
+        "R_ox_ohm_m2": 8.333333333333334e-05,
+        "R_eff_1d_series_ohm_m2": 6.865222292764393e-05,
+        "R_eff_2d_ohm_m2": 6.988363105965955e-05,
+        "ratio_2d_over_1d_series": 1.0179369010864143,
+        "cons_err": 1.07140665746145e-12
+      },
+      {
+        "L_nm": 100.0,
+        "R_ox_ohm_m2": 0.0003333333333333334,
+        "R_eff_1d_series_ohm_m2": 0.00023899147898368301,
+        "R_eff_2d_ohm_m2": 0.00024094835671440356,
+        "ratio_2d_over_1d_series": 1.0081880648592252,
+        "cons_err": 1.2380171993270666e-12
+      },
+      {
+        "L_nm": 500.0,
+        "R_ox_ohm_m2": 0.001666666666666667,
+        "R_eff_1d_series_ohm_m2": 0.001103945989679654,
+        "R_eff_2d_ohm_m2": 0.0011067765843230948,
+        "ratio_2d_over_1d_series": 1.0025640698638365,
+        "cons_err": 4.5324983688486023e-11
+      }
+    ],
     "samples": [
       {
-        "L_nm": 2,
-        "V_oc_ratio": 0.15036457156629765,
-        "original_JV_ratio": 0.15037525298389673
+        "L_nm": 1.0,
+        "rho_cm2": 100000.0,
+        "I_junc_A_m2": -1.944044925039634e-11,
+        "J_A_m2": -2.06956446707828e-11,
+        "kcl_residual_A_m2": 1.2551954203864602e-12,
+        "V_d_V": 0.5824295976338404,
+        "V_0_V": 0.582429597633839,
+        "V_oc_V": 0.5824295976338455,
+        "V_oc_over_V_0": 1.0000000000000113,
+        "dphi_ES_V": -5.052992740297396e-15,
+        "f_pin": 7.853981633974484e-06,
+        "R_ox_intact_ohm_m2": 3.3333333333333337e-06,
+        "R_eff_ES_ohm_m2": 3.288463914140642e-06
       },
       {
-        "L_nm": 10,
-        "V_oc_ratio": 0.1795121166753104,
-        "original_JV_ratio": 0.17951228936005972
+        "L_nm": 10.0,
+        "rho_cm2": 100000.0,
+        "I_junc_A_m2": 5.115907697472721e-13,
+        "J_A_m2": -3.68527112705658e-13,
+        "kcl_residual_A_m2": 8.801178824529301e-13,
+        "V_d_V": 0.582429597633839,
+        "V_0_V": 0.582429597633839,
+        "V_oc_V": 0.5824295976338391,
+        "V_oc_over_V_0": 1.0000000000000002,
+        "dphi_ES_V": -1.1009987362447663e-16,
+        "f_pin": 7.853981633974484e-06,
+        "R_ox_intact_ohm_m2": 3.3333333333333335e-05,
+        "R_eff_ES_ohm_m2": 2.9987419901530433e-05
       },
       {
-        "L_nm": 25,
-        "V_oc_ratio": 0.23416374818777969,
-        "original_JV_ratio": 0.23417572734732434
+        "L_nm": 28.2,
+        "rho_cm2": 100000.0,
+        "I_junc_A_m2": -6.662048690486699e-11,
+        "J_A_m2": -6.787795276872903e-11,
+        "kcl_residual_A_m2": 1.2574658638620348e-12,
+        "V_d_V": 0.5824295976338439,
+        "V_0_V": 0.582429597633839,
+        "V_oc_V": 0.5824295976338717,
+        "V_oc_over_V_0": 1.0000000000000562,
+        "dphi_ES_V": -2.776699896279859e-14,
+        "f_pin": 7.853981633974484e-06,
+        "R_ox_intact_ohm_m2": 9.400000000000001e-05,
+        "R_eff_ES_ohm_m2": 7.643644100049284e-05
       },
       {
-        "L_nm": 29,
-        "V_oc_ratio": 0.24873750532418368,
-        "original_JV_ratio": 0.24875650085722406
+        "L_nm": 50.0,
+        "rho_cm2": 100000.0,
+        "I_junc_A_m2": -4.177991286269389e-11,
+        "J_A_m2": -5.328270175441827e-11,
+        "kcl_residual_A_m2": 1.1502788891724378e-11,
+        "V_d_V": 0.5824295976338421,
+        "V_0_V": 0.582429597633839,
+        "V_oc_V": 0.5824295976338709,
+        "V_oc_over_V_0": 1.0000000000000548,
+        "dphi_ES_V": -2.8837930133753614e-14,
+        "f_pin": 7.853981633974484e-06,
+        "R_ox_intact_ohm_m2": 0.0001666666666666667,
+        "R_eff_ES_ohm_m2": 0.00012742852597709907
       },
       {
-        "L_nm": 50,
-        "V_oc_ratio": 0.32524913626654645,
-        "original_JV_ratio": 0.325200081045353
+        "L_nm": 100.0,
+        "rho_cm2": 100000.0,
+        "I_junc_A_m2": -7.389644451905042e-13,
+        "J_A_m2": 2.839931819957581e-14,
+        "kcl_residual_A_m2": 7.6736376339008e-13,
+        "V_d_V": 0.5824295976338391,
+        "V_0_V": 0.582429597633839,
+        "V_oc_V": 0.5824295976338391,
+        "V_oc_over_V_0": 1.0000000000000002,
+        "dphi_ES_V": 2.1197348471859787e-17,
+        "f_pin": 7.853981633974484e-06,
+        "R_ox_intact_ohm_m2": 0.0003333333333333334,
+        "R_eff_ES_ohm_m2": 0.00023899147898368301
       },
       {
-        "L_nm": 100,
-        "V_oc_ratio": 0.5067629737817398,
-        "original_JV_ratio": 0.5067982843207147
+        "L_nm": 500.0,
+        "rho_cm2": 100000.0,
+        "I_junc_A_m2": 5.115907697472721e-13,
+        "J_A_m2": -3.4420356258035615e-15,
+        "kcl_residual_A_m2": 5.150328053730757e-13,
+        "V_d_V": 0.582429597633839,
+        "V_0_V": 0.582429597633839,
+        "V_oc_V": 0.582429597633839,
+        "V_oc_over_V_0": 1.0,
+        "dphi_ES_V": -1.1789336783404928e-17,
+        "f_pin": 7.853981633974484e-06,
+        "R_ox_intact_ohm_m2": 0.001666666666666667,
+        "R_eff_ES_ohm_m2": 0.001103945989679654
       },
       {
-        "L_nm": 150,
-        "V_oc_ratio": 0.6241585420787822,
-        "original_JV_ratio": 0.6241340189562632
-      },
-      {
-        "L_nm": 200,
-        "V_oc_ratio": 0.6445088030519833,
-        "original_JV_ratio": 0.6445343659666974
-      },
-      {
-        "L_nm": 300,
-        "V_oc_ratio": 0.6506961724251361,
-        "original_JV_ratio": 0.6507140377768771
-      },
-      {
-        "L_nm": 367.59622921241976,
-        "V_oc_ratio": 0.6510806787552432,
-        "original_JV_ratio": 0.6510996506054897
-      },
-      {
-        "L_nm": 500,
-        "V_oc_ratio": 0.6506114963104346,
-        "original_JV_ratio": 0.6506205995920047
-      },
-      {
-        "L_nm": 1000,
-        "V_oc_ratio": 0.6485977992075102,
-        "original_JV_ratio": 0.6485483529222457
-      },
-      {
-        "L_nm": 2000,
-        "V_oc_ratio": 0.6470784431406925,
-        "original_JV_ratio": 0.6470886999264718
+        "L_nm": 2500.0,
+        "rho_cm2": 100000.0,
+        "I_junc_A_m2": -7.389644451905042e-13,
+        "J_A_m2": -6.330326961124006e-15,
+        "kcl_residual_A_m2": 7.326341182293802e-13,
+        "V_d_V": 0.5824295976338391,
+        "V_0_V": 0.582429597633839,
+        "V_oc_V": 0.5824295976338392,
+        "V_oc_over_V_0": 1.0000000000000004,
+        "dphi_ES_V": -9.746737863311e-17,
+        "f_pin": 7.853981633974484e-06,
+        "R_ox_intact_ohm_m2": 0.008333333333333335,
+        "R_eff_ES_ohm_m2": 0.005406801782509559
       }
     ]
   },
-  "original_solver_baseline_grid": {
-    "n_thicknesses": 180,
-    "n_classification_differences": 0,
-    "max_abs_fraction_difference": 9.429889657797119e-05,
-    "last_failing_nm": 27.71410039050538,
-    "first_passing_nm": 28.952341376037122,
-    "original_ratios_at_bracket": [
-      0.7334022117351834,
-      0.7742456510048881
-    ],
-    "direct_ratios_at_bracket": [
-      0.7333743862202641,
-      0.7742421654149572
+  "intact_film_map": {
+    "L_pass_min_nm": 10.674677882781566,
+    "L_diss_nm": 50.00000000000001,
+    "L_ohm_nm": 1067.4677882781566,
+    "counts_180x160_vacancy": {
+      "0": 3957,
+      "1": 3200,
+      "2": 10692,
+      "3": 10951
+    },
+    "counts_180x160_constant": {
+      "0": 3641,
+      "1": 3200,
+      "2": 11171,
+      "3": 10788
+    },
+    "D_crit_vac_over_const_at_nu_0p1": 1.6939317800646185,
+    "D_crit_150nm_vdiss_0p20_m2s": 3.801442385482579e-23,
+    "dop853_ode_max_fixed_rel_err": 1.3879067356105447e-13,
+    "dop853_ode_max_moving_gap_nm": 1.657387382891784e-08,
+    "boundary_samples": [
+      {
+        "L_nm": 5.0,
+        "lp_50_nm": 10.73199786139552,
+        "time_limit_h": 99.99999999999999,
+        "D_crit_vac_coupled_m2s": null,
+        "D_crit_vac_moving_target_m2s": null,
+        "moving_over_fixed_ratio": null,
+        "D_crit_const_coupled_m2s": null,
+        "D_crit_vac_nodiss_m2s": null,
+        "stripping_factor_vac": null
+      },
+      {
+        "L_nm": 10.0,
+        "lp_50_nm": 10.68149281089047,
+        "time_limit_h": 199.99999999999997,
+        "D_crit_vac_coupled_m2s": null,
+        "D_crit_vac_moving_target_m2s": null,
+        "moving_over_fixed_ratio": null,
+        "D_crit_const_coupled_m2s": null,
+        "D_crit_vac_nodiss_m2s": null,
+        "stripping_factor_vac": null
+      },
+      {
+        "L_nm": 12.0,
+        "lp_50_nm": 10.661290790688449,
+        "time_limit_h": 239.99999999999997,
+        "D_crit_vac_coupled_m2s": 1.3205463254146043e-23,
+        "D_crit_vac_moving_target_m2s": 5.152908548566632e-23,
+        "moving_over_fixed_ratio": 3.9021035834913276,
+        "D_crit_const_coupled_m2s": 7.795746800170603e-24,
+        "D_crit_vac_nodiss_m2s": 1.1656075552593107e-24,
+        "stripping_factor_vac": 11.32925331048343
+      },
+      {
+        "L_nm": 15.0,
+        "lp_50_nm": 10.630987760385418,
+        "time_limit_h": 300.0,
+        "D_crit_vac_coupled_m2s": 1.2385344580111687e-23,
+        "D_crit_vac_moving_target_m2s": 2.1251615682722198e-23,
+        "moving_over_fixed_ratio": 1.7158679393424319,
+        "D_crit_const_coupled_m2s": 7.311595854019117e-24,
+        "D_crit_vac_nodiss_m2s": 1.1589908624103274e-24,
+        "stripping_factor_vac": 10.686317711214878
+      },
+      {
+        "L_nm": 20.0,
+        "lp_50_nm": 10.580482709880368,
+        "time_limit_h": 399.99999999999994,
+        "D_crit_vac_coupled_m2s": 1.1636086143711024e-23,
+        "D_crit_vac_moving_target_m2s": 1.4430215267465372e-23,
+        "moving_over_fixed_ratio": 1.2401261978680431,
+        "D_crit_const_coupled_m2s": 6.8692767209711e-24,
+        "D_crit_vac_nodiss_m2s": 1.1480048935890979e-24,
+        "stripping_factor_vac": 10.135920333346501
+      },
+      {
+        "L_nm": 40.0,
+        "lp_50_nm": 10.378462507860165,
+        "time_limit_h": 799.9999999999999,
+        "D_crit_vac_coupled_m2s": 1.0730053180636235e-23,
+        "D_crit_vac_moving_target_m2s": 1.123899069922838e-23,
+        "moving_over_fixed_ratio": 1.0474310341267077,
+        "D_crit_const_coupled_m2s": 6.33440691467924e-24,
+        "D_crit_vac_nodiss_m2s": 1.1045841757259527e-24,
+        "stripping_factor_vac": 9.714110899320325
+      },
+      {
+        "L_nm": 50.0,
+        "lp_50_nm": 10.277452406850067,
+        "time_limit_h": 999.9999999999999,
+        "D_crit_vac_coupled_m2s": 1.0569955751689411e-23,
+        "D_crit_vac_moving_target_m2s": 1.1053637979265613e-23,
+        "moving_over_fixed_ratio": 1.0457600995632261,
+        "D_crit_const_coupled_m2s": 6.2398945908472166e-24,
+        "D_crit_vac_nodiss_m2s": 1.083187711247445e-24,
+        "stripping_factor_vac": 9.758193932533263
+      },
+      {
+        "L_nm": 100.0,
+        "lp_50_nm": 9.772401901799562,
+        "time_limit_h": 1000.0,
+        "D_crit_vac_coupled_m2s": 1.004399654907628e-23,
+        "D_crit_vac_moving_target_m2s": 1.0510444469524555e-23,
+        "moving_over_fixed_ratio": 1.0464404700030658,
+        "D_crit_const_coupled_m2s": 5.929398496020383e-24,
+        "D_crit_vac_nodiss_m2s": 9.793443333855499e-25,
+        "stripping_factor_vac": 10.255837713743265
+      },
+      {
+        "L_nm": 150.0,
+        "lp_50_nm": 9.267351396749056,
+        "time_limit_h": 1000.0,
+        "D_crit_vac_coupled_m2s": 9.519670314372284e-24,
+        "D_crit_vac_moving_target_m2s": 9.967250959783501e-24,
+        "moving_over_fixed_ratio": 1.047016401895293,
+        "D_crit_const_coupled_m2s": 5.619866411626763e-24,
+        "D_crit_vac_nodiss_m2s": 8.80732529741396e-25,
+        "stripping_factor_vac": 10.808809704312257
+      },
+      {
+        "L_nm": 500.0,
+        "lp_50_nm": 5.731997861395521,
+        "time_limit_h": 1000.0,
+        "D_crit_vac_coupled_m2s": 5.878476984994619e-24,
+        "D_crit_vac_moving_target_m2s": 6.1648963915961165e-24,
+        "moving_over_fixed_ratio": 1.0487234035843995,
+        "D_crit_const_coupled_m2s": 3.4703150706401955e-24,
+        "D_crit_vac_nodiss_m2s": 3.369339823290762e-25,
+        "stripping_factor_vac": 17.446969713055648
+      },
+      {
+        "L_nm": 1000.0,
+        "lp_50_nm": 0.6814928108904705,
+        "time_limit_h": 1000.0,
+        "D_crit_vac_coupled_m2s": 6.9886622853438785e-25,
+        "D_crit_vac_moving_target_m2s": 7.329612941855657e-25,
+        "moving_over_fixed_ratio": 1.0487862544491233,
+        "D_crit_const_coupled_m2s": 4.1257046875153857e-25,
+        "D_crit_vac_nodiss_m2s": 4.762723105203218e-27,
+        "stripping_factor_vac": 146.7366909848034
+      }
     ]
   },
-  "sensitivity": [
-    {
-      "decay_nm": 15,
-      "V_oc_threshold_fraction": 0.5,
-      "crossing_nm": 14.152108055033821,
-      "fixed_voltage_crossing_nm": 14.152108055031974,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.4957437883493483,
-        0.5042865645242257
-      ],
-      "last_failing_grid_nm": 13.771279874879378,
-      "first_passing_grid_nm": 14.386568227163256,
-      "max_dissolution_interval_width_nm": 35.847891944966186,
-      "n_dissolution_grid_points": 1776,
-      "n_shunt_grid_points": 9760
+  "local_oh_depletion_L100nm_100mA_cm2": {
+    "flush_disk_benchmark": {
+      "nr_nz": 72,
+      "L_eff_avg_over_a": 0.8508774937816456,
+      "rel_err_avg": 0.0024164313384921966,
+      "L_eff_center_over_a": 1.0010226166017777,
+      "err_center": 0.001022616601777715,
+      "cons_err": 1.1446065312556902e-12
     },
-    {
-      "decay_nm": 15,
-      "V_oc_threshold_fraction": 0.6,
-      "crossing_nm": 16.299155363819768,
-      "fixed_voltage_crossing_nm": 16.299155363819683,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.5949579835961074,
-        0.6051448466394911
-      ],
-      "last_failing_grid_nm": 15.700844768026768,
-      "first_passing_grid_nm": 16.402344337751313,
-      "max_dissolution_interval_width_nm": 33.700844636180236,
-      "n_dissolution_grid_points": 1590,
-      "n_shunt_grid_points": 10240
-    },
-    {
-      "decay_nm": 15,
-      "V_oc_threshold_fraction": 0.65,
-      "crossing_nm": 17.252713699677173,
-      "fixed_voltage_crossing_nm": 17.252713699669307,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.6446470393177408,
-        0.6554330311935523
-      ],
-      "last_failing_grid_nm": 17.1351862749468,
-      "first_passing_grid_nm": 17.900770928296364,
-      "max_dissolution_interval_width_nm": 32.747286300322834,
-      "n_dissolution_grid_points": 1466,
-      "n_shunt_grid_points": 10560
-    },
-    {
-      "decay_nm": 15,
-      "V_oc_threshold_fraction": 0.7,
-      "crossing_nm": 18.15345299389555,
-      "fixed_voltage_crossing_nm": 18.15345299389555,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.6943534665423582,
-        0.7056811446831327
-      ],
-      "last_failing_grid_nm": 17.900770928296364,
-      "first_passing_grid_nm": 18.70056121279809,
-      "max_dissolution_interval_width_nm": 31.84654700610446,
-      "n_dissolution_grid_points": 1404,
-      "n_shunt_grid_points": 10720
-    },
-    {
-      "decay_nm": 15,
-      "V_oc_threshold_fraction": 0.75,
-      "crossing_nm": 19.042590891943007,
-      "fixed_voltage_crossing_nm": 19.042590891943007,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.7444792907391374,
-        0.7554624300675951
-      ],
-      "last_failing_grid_nm": 18.70056121279809,
-      "first_passing_grid_nm": 19.536085405171466,
-      "max_dissolution_interval_width_nm": 30.957409108057,
-      "n_dissolution_grid_points": 1342,
-      "n_shunt_grid_points": 10880
-    },
-    {
-      "decay_nm": 15,
-      "V_oc_threshold_fraction": 0.8,
-      "crossing_nm": 20.03150889992241,
-      "fixed_voltage_crossing_nm": 20.03150889990435,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.7954685209251648,
-        0.8044265106672692
-      ],
-      "last_failing_grid_nm": 19.536085405171466,
-      "first_passing_grid_nm": 20.408940064160117,
-      "max_dissolution_interval_width_nm": 29.968491100077596,
-      "n_dissolution_grid_points": 1281,
-      "n_shunt_grid_points": 11040
-    },
-    {
-      "decay_nm": 15,
-      "V_oc_threshold_fraction": 0.85,
-      "crossing_nm": 21.464540982968344,
-      "fixed_voltage_crossing_nm": 21.464540982965392,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.8473604585312249,
-        0.8525856445149473
-      ],
-      "last_failing_grid_nm": 21.320793081310956,
-      "first_passing_grid_nm": 22.2733868680595,
-      "max_dissolution_interval_width_nm": 28.535459017031663,
-      "n_dissolution_grid_points": 1159,
-      "n_shunt_grid_points": 11360
-    },
-    {
-      "decay_nm": 15,
-      "V_oc_threshold_fraction": 0.9,
-      "crossing_nm": 24.455343459887647,
-      "fixed_voltage_crossing_nm": 24.45534345988849,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.8989052678906143,
-        0.9010208347593572
-      ],
-      "last_failing_grid_nm": 24.30815912118078,
-      "first_passing_grid_nm": 25.39422572563694,
-      "max_dissolution_interval_width_nm": 25.54465654011236,
-      "n_dissolution_grid_points": 976,
-      "n_shunt_grid_points": 11840
-    },
-    {
-      "decay_nm": 25,
-      "V_oc_threshold_fraction": 0.5,
-      "crossing_nm": 20.697567807447243,
-      "fixed_voltage_crossing_nm": 20.697567807449666,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.49719523590539944,
-        0.502852919893526
-      ],
-      "last_failing_grid_nm": 20.408940064160117,
-      "first_passing_grid_nm": 21.320793081310956,
-      "max_dissolution_interval_width_nm": 29.302432192552764,
-      "n_dissolution_grid_points": 1220,
-      "n_shunt_grid_points": 11200
-    },
-    {
-      "decay_nm": 25,
-      "V_oc_threshold_fraction": 0.6,
-      "crossing_nm": 23.944955063741123,
-      "fixed_voltage_crossing_nm": 23.944955063734874,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.5966874571659162,
-        0.6033436226349571
-      ],
-      "last_failing_grid_nm": 23.268541685211147,
-      "first_passing_grid_nm": 24.30815912118078,
-      "max_dissolution_interval_width_nm": 26.055044936258884,
-      "n_dissolution_grid_points": 1037,
-      "n_shunt_grid_points": 11680
-    },
-    {
-      "decay_nm": 25,
-      "V_oc_threshold_fraction": 0.65,
-      "crossing_nm": 25.397773762225096,
-      "fixed_voltage_crossing_nm": 25.39777376222724,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.646458269050038,
-        0.6536123430022515
-      ],
-      "last_failing_grid_nm": 25.39422572563694,
-      "first_passing_grid_nm": 26.528816805493918,
-      "max_dissolution_interval_width_nm": 24.60222623777491,
-      "n_dissolution_grid_points": 915,
-      "n_shunt_grid_points": 12000
-    },
-    {
-      "decay_nm": 25,
-      "V_oc_threshold_fraction": 0.7,
-      "crossing_nm": 26.785096256640472,
-      "fixed_voltage_crossing_nm": 26.785096256640482,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.6963618048596726,
-        0.7036673798443965
-      ],
-      "last_failing_grid_nm": 26.528816805493918,
-      "first_passing_grid_nm": 27.71410039050538,
-      "max_dissolution_interval_width_nm": 23.214903743359535,
-      "n_dissolution_grid_points": 854,
-      "n_shunt_grid_points": 12160
-    },
-    {
-      "decay_nm": 25,
-      "V_oc_threshold_fraction": 0.75,
-      "crossing_nm": 28.195944443585134,
-      "fixed_voltage_crossing_nm": 28.19594444358482,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.7466152488479469,
-        0.7533530686553266
-      ],
-      "last_failing_grid_nm": 27.71410039050538,
-      "first_passing_grid_nm": 28.952341376037122,
-      "max_dissolution_interval_width_nm": 21.804055556414873,
-      "n_dissolution_grid_points": 793,
-      "n_shunt_grid_points": 12320
-    },
-    {
-      "decay_nm": 25,
-      "V_oc_threshold_fraction": 0.8,
-      "crossing_nm": 29.890127793518065,
-      "fixed_voltage_crossing_nm": 29.890127793518122,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.7975102277709222,
-        0.8024578846309848
-      ],
-      "last_failing_grid_nm": 28.952341376037122,
-      "first_passing_grid_nm": 30.24590585093516,
-      "max_dissolution_interval_width_nm": 20.109872206481942,
-      "n_dissolution_grid_points": 732,
-      "n_shunt_grid_points": 12480
-    },
-    {
-      "decay_nm": 25,
-      "V_oc_threshold_fraction": 0.85,
-      "crossing_nm": 32.67958797868682,
-      "fixed_voltage_crossing_nm": 32.679587978666966,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.848668937847858,
-        0.8513129625481209
-      ],
-      "last_failing_grid_nm": 31.59726561875908,
-      "first_passing_grid_nm": 33.009002921019984,
-      "max_dissolution_interval_width_nm": 17.32041202131319,
-      "n_dissolution_grid_points": 610,
-      "n_shunt_grid_points": 12800
-    },
-    {
-      "decay_nm": 25,
-      "V_oc_threshold_fraction": 0.9,
-      "crossing_nm": 38.968806846992734,
-      "fixed_voltage_crossing_nm": 38.96880684699273,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.8994903714449142,
-        0.9005487037902078
-      ],
-      "last_failing_grid_nm": 37.63406419149669,
-      "first_passing_grid_nm": 39.3155202040472,
-      "max_dissolution_interval_width_nm": 11.031193153007273,
-      "n_dissolution_grid_points": 366,
-      "n_shunt_grid_points": 13440
-    },
-    {
-      "decay_nm": 40,
-      "V_oc_threshold_fraction": 0.5,
-      "crossing_nm": 28.326520439966036,
-      "fixed_voltage_crossing_nm": 28.32652043996709,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.4980000770718102,
-        0.501992892701545
-      ],
-      "last_failing_grid_nm": 27.71410039050538,
-      "first_passing_grid_nm": 28.952341376037122,
-      "max_dissolution_interval_width_nm": 21.67347956003397,
-      "n_dissolution_grid_points": 793,
-      "n_shunt_grid_points": 12320
-    },
-    {
-      "decay_nm": 40,
-      "V_oc_threshold_fraction": 0.6,
-      "crossing_nm": 32.97691793247259,
-      "fixed_voltage_crossing_nm": 32.976917932471586,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.5976866433878933,
-        0.60231146433396
-      ],
-      "last_failing_grid_nm": 31.59726561875908,
-      "first_passing_grid_nm": 33.009002921019984,
-      "max_dissolution_interval_width_nm": 17.02308206752742,
-      "n_dissolution_grid_points": 610,
-      "n_shunt_grid_points": 12800
-    },
-    {
-      "decay_nm": 40,
-      "V_oc_threshold_fraction": 0.65,
-      "crossing_nm": 35.08038586925201,
-      "fixed_voltage_crossing_nm": 35.080385869252005,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.6475629193511425,
-        0.6524900357663215
-      ],
-      "last_failing_grid_nm": 34.483815371448536,
-      "first_passing_grid_nm": 36.02452111072144,
-      "max_dissolution_interval_width_nm": 14.919614130747995,
-      "n_dissolution_grid_points": 488,
-      "n_shunt_grid_points": 13120
-    },
-    {
-      "decay_nm": 40,
-      "V_oc_threshold_fraction": 0.7,
-      "crossing_nm": 37.12683546999042,
-      "fixed_voltage_crossing_nm": 37.12683546999041,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.6975884076116908,
-        0.7024113892784991
-      ],
-      "last_failing_grid_nm": 36.02452111072144,
-      "first_passing_grid_nm": 37.63406419149669,
-      "max_dissolution_interval_width_nm": 12.87316453000959,
-      "n_dissolution_grid_points": 427,
-      "n_shunt_grid_points": 13280
-    },
-    {
-      "decay_nm": 40,
-      "V_oc_threshold_fraction": 0.75,
-      "crossing_nm": 39.31973411402596,
-      "fixed_voltage_crossing_nm": 39.31973411402586,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.7479417214262851,
-        0.7520718366375648
-      ],
-      "last_failing_grid_nm": 39.3155202040472,
-      "first_passing_grid_nm": 41.07210215324265,
-      "max_dissolution_interval_width_nm": 10.680265885974045,
-      "n_dissolution_grid_points": 305,
-      "n_shunt_grid_points": 13600
-    },
-    {
-      "decay_nm": 40,
-      "V_oc_threshold_fraction": 0.8,
-      "crossing_nm": 42.289790346972936,
-      "fixed_voltage_crossing_nm": 42.28979034696192,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.7986884742918161,
-        0.8013069389853206
-      ],
-      "last_failing_grid_nm": 41.07210215324265,
-      "first_passing_grid_nm": 42.907166598109676,
-      "max_dissolution_interval_width_nm": 7.710209653027071,
-      "n_dissolution_grid_points": 244,
-      "n_shunt_grid_points": 13760
-    },
-    {
-      "decay_nm": 40,
-      "V_oc_threshold_fraction": 0.85,
-      "crossing_nm": 47.945222219163824,
-      "fixed_voltage_crossing_nm": 47.94522221916388,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.849410728161154,
-        0.8505982756529287
-      ],
-      "last_failing_grid_nm": 46.82692575153617,
-      "first_passing_grid_nm": 48.91911051939782,
-      "max_dissolution_interval_width_nm": 2.054777780836183,
-      "n_dissolution_grid_points": 61,
-      "n_shunt_grid_points": 14240
-    },
-    {
-      "decay_nm": 40,
-      "V_oc_threshold_fraction": 0.9,
-      "crossing_nm": 60.79817056639789,
-      "fixed_voltage_crossing_nm": 60.7981705663981,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.899713630312252,
-        0.9002847134855582
-      ],
-      "last_failing_grid_nm": 58.2653248445946,
-      "first_passing_grid_nm": 60.86856695750168,
-      "max_dissolution_interval_width_nm": 0.0,
-      "n_dissolution_grid_points": 0,
-      "n_shunt_grid_points": 15040
-    },
-    {
-      "decay_nm": 60,
-      "V_oc_threshold_fraction": 0.5,
-      "crossing_nm": 36.021911787857036,
-      "fixed_voltage_crossing_nm": 36.021911787857036,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.49854936296317864,
-        0.50150817396515
-      ],
-      "last_failing_grid_nm": 34.483815371448536,
-      "first_passing_grid_nm": 36.02452111072144,
-      "max_dissolution_interval_width_nm": 13.978088212142971,
-      "n_dissolution_grid_points": 488,
-      "n_shunt_grid_points": 13120
-    },
-    {
-      "decay_nm": 60,
-      "V_oc_threshold_fraction": 0.6,
-      "crossing_nm": 42.241944404050486,
-      "fixed_voltage_crossing_nm": 42.241944404050486,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.5982908575451806,
-        0.6017035733442524
-      ],
-      "last_failing_grid_nm": 41.07210215324265,
-      "first_passing_grid_nm": 42.907166598109676,
-      "max_dissolution_interval_width_nm": 7.758055595949521,
-      "n_dissolution_grid_points": 244,
-      "n_shunt_grid_points": 13760
-    },
-    {
-      "decay_nm": 60,
-      "V_oc_threshold_fraction": 0.65,
-      "crossing_nm": 45.09742863167832,
-      "fixed_voltage_crossing_nm": 45.09742863167832,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.648242350546077,
-        0.651831478372539
-      ],
-      "last_failing_grid_nm": 44.824220065701915,
-      "first_passing_grid_nm": 46.82692575153617,
-      "max_dissolution_interval_width_nm": 4.902571368321688,
-      "n_dissolution_grid_points": 122,
-      "n_shunt_grid_points": 14080
-    },
-    {
-      "decay_nm": 60,
-      "V_oc_threshold_fraction": 0.7,
-      "crossing_nm": 47.95757689541373,
-      "fixed_voltage_crossing_nm": 47.95757689541374,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.6983218658787943,
-        0.7016939751763344
-      ],
-      "last_failing_grid_nm": 46.82692575153617,
-      "first_passing_grid_nm": 48.91911051939782,
-      "max_dissolution_interval_width_nm": 2.042423104586277,
-      "n_dissolution_grid_points": 61,
-      "n_shunt_grid_points": 14240
-    },
-    {
-      "decay_nm": 60,
-      "V_oc_threshold_fraction": 0.75,
-      "crossing_nm": 51.279675611231596,
-      "fixed_voltage_crossing_nm": 51.27967561123074,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.7487050224954649,
-        0.7513139925812263
-      ],
-      "last_failing_grid_nm": 51.10477221389133,
-      "first_passing_grid_nm": 53.388087299708886,
-      "max_dissolution_interval_width_nm": 0.0,
-      "n_dissolution_grid_points": 0,
-      "n_shunt_grid_points": 14560
-    },
-    {
-      "decay_nm": 60,
-      "V_oc_threshold_fraction": 0.8,
-      "crossing_nm": 56.52130411490184,
-      "fixed_voltage_crossing_nm": 56.521304114901845,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.7993215216538186,
-        0.8007105831847189
-      ],
-      "last_failing_grid_nm": 55.77341884221474,
-      "first_passing_grid_nm": 58.2653248445946,
-      "max_dissolution_interval_width_nm": 0.0,
-      "n_dissolution_grid_points": 0,
-      "n_shunt_grid_points": 14880
-    },
-    {
-      "decay_nm": 60,
-      "V_oc_threshold_fraction": 0.85,
-      "crossing_nm": 67.60987502779433,
-      "fixed_voltage_crossing_nm": 67.60987502779244,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.8496669851061281,
-        0.8503000050532624
-      ],
-      "last_failing_grid_nm": 66.42917935408282,
-      "first_passing_grid_nm": 69.39717511625608,
-      "max_dissolution_interval_width_nm": 0.0,
-      "n_dissolution_grid_points": 0,
-      "n_shunt_grid_points": 15520
-    },
-    {
-      "decay_nm": 60,
-      "V_oc_threshold_fraction": 0.9,
-      "crossing_nm": 90.76614014487524,
-      "fixed_voltage_crossing_nm": 90.76614014487535,
-      "original_JV_ratios_at_root_minus_plus_0p1nm": [
-        0.899844332829694,
-        0.9001030316866598
-      ],
-      "last_failing_grid_nm": 90.206788774442,
-      "first_passing_grid_nm": 94.23714665941182,
-      "max_dissolution_interval_width_nm": 0.0,
-      "n_dissolution_grid_points": 0,
-      "n_shunt_grid_points": 16640
-    }
-  ],
-  "bounds": {
-    "monotonicity_cutoff_nm": 32.72653856099491,
-    "diode_voltage_bound_V": 0.4553798011800187,
-    "diode_derivative_threshold_V": 0.5675688297632899,
-    "60nm_decay_ratio_at_50nm": 0.7323856172347475,
-    "60nm_decay_upper_bound_V_up_to_50nm": 0.43588762772317957,
-    "60nm_decay_upper_bound_ratio_up_to_50nm": 0.7483953931840065
+    "flush_disk_convergence": [
+      {
+        "nr_nz": 24,
+        "L_eff_avg_over_a": 0.8764558473790907,
+        "rel_err_avg": 0.03255021924573803,
+        "L_eff_center_over_a": 1.0191107856658308,
+        "err_center": 0.0191107856658308,
+        "cons_err": 2.2562028463698617e-14
+      },
+      {
+        "nr_nz": 48,
+        "L_eff_avg_over_a": 0.8549369452726205,
+        "rel_err_avg": 0.007198859956611364,
+        "L_eff_center_over_a": 1.0039180192948192,
+        "err_center": 0.003918019294819164,
+        "cons_err": 1.1393067259118685e-12
+      },
+      {
+        "nr_nz": 72,
+        "L_eff_avg_over_a": 0.8508774937816456,
+        "rel_err_avg": 0.0024164313384921966,
+        "L_eff_center_over_a": 1.0010226166017777,
+        "err_center": 0.001022616601777715,
+        "cons_err": 1.1446065312556902e-12
+      },
+      {
+        "nr_nz": 96,
+        "L_eff_avg_over_a": 0.8495171033008595,
+        "rel_err_avg": 0.0008137590608230742,
+        "L_eff_center_over_a": 1.0001161197724426,
+        "err_center": 0.0001161197724426355,
+        "cons_err": 5.110980850571943e-12
+      }
+    ],
+    "L100nm_rows": [
+      {
+        "a_nm": 10,
+        "c_oh_base_M": 0.9997890891039328,
+        "depletion_frac": 0.00021091089606718104,
+        "J_corr_lim": 4741338.729514818,
+        "I_corr_lim": 1.4895354920824516e-09,
+        "R_geom": 343309886.1837907,
+        "depletion_frac_2d_avg": 0.00021229609591084687,
+        "depletion_frac_2d_center": 0.00021229609591085614,
+        "ratio_2d_avg_over_series": 1.0065677016668906,
+        "cons_err_2d": 4.076709641817943e-12
+      },
+      {
+        "a_nm": 50,
+        "c_oh_base_M": 0.9997276545503254,
+        "depletion_frac": 0.0002723454496746091,
+        "J_corr_lim": 3671807.2624116642,
+        "I_corr_lim": 2.8838306802475336e-08,
+        "R_geom": 17732395.447351627,
+        "depletion_frac_2d_avg": 0.0002767458336884478,
+        "depletion_frac_2d_center": 0.0002767590239344461,
+        "ratio_2d_avg_over_series": 1.0161573619794133,
+        "cons_err_2d": 1.6011469058734845e-12
+      },
+      {
+        "a_nm": 100,
+        "c_oh_base_M": 0.999650861358316,
+        "depletion_frac": 0.00034913864168389415,
+        "J_corr_lim": 2864191.7009730125,
+        "I_corr_lim": 8.998123606249671e-08,
+        "R_geom": 5683098.861837907,
+        "depletion_frac_2d_avg": 0.0003574431337195584,
+        "depletion_frac_2d_center": 0.00035844766643863536,
+        "ratio_2d_avg_over_series": 1.023785657169346,
+        "cons_err_2d": 1.6196205130719492e-12
+      },
+      {
+        "a_nm": 500,
+        "c_oh_base_M": 0.9990365158222418,
+        "depletion_frac": 0.0009634841777581747,
+        "J_corr_lim": 1037899.763260036,
+        "I_corr_lim": 8.15164567855079e-07,
+        "R_geom": 627323.9544735162,
+        "depletion_frac_2d_avg": 0.00100725734778548,
+        "depletion_frac_2d_center": 0.001091417857642588,
+        "ratio_2d_avg_over_series": 1.0454321628084815,
+        "cons_err_2d": 9.960484447780697e-13
+      }
+    ]
   },
   "front_comparison": [
     {
@@ -709,5 +521,5 @@
     }
   ],
   "grid": "180 geomspace(1,2500) nm x 160 geomspace(1e-26,1e-18) m^2/s",
-  "definition": "The pinhole screen is applied to L0. The width below 50 nm is available for dissolution only if passivation does not occur first."
+  "definition": "Four-regime intact-film (1D) reduced map for buried n-p+-Si. The earlier pinhole-shunt regime was withdrawn because an oxide-only pore terminates on the p+ emitter in parallel with the oxide rather than the junction."
 }

@@ -1,4 +1,4 @@
-# [PC-12739] Coupled transport in a Si/a-TiO₂/NiFe photoanode – conditional front law and operating map
+# [PC-12739] Solution: Coupled transport in a Si/a-TiO₂/NiFe photoanode – conditional front law and intact-film operating map
 
 ### Problem
 
@@ -6,34 +6,34 @@
 
 ### Which open part does this address?
 
-For a specified Si photoanode, the model links ion penetration and loss of electronic conduction paths to interfacial photovoltage, useful current and chemical degradation. It treats pinhole shunting as a separate initial-film test. Independent calibration of solid-state ion mobility, defect passivation, dissolution, pinhole statistics and Si attack in a common series of coatings remains open.
+For a specified Si photoanode with an intact protective coating, the model links ion penetration, defect passivation and uniform dissolution to interfacial photovoltage, useful current and chemical degradation in one dimension, alongside static 2D pore checks of electrolyte access resistance and local OH⁻ supply for corrosion. Independent calibration of solid-state ion mobility, defect passivation, dissolution, Si attack and localized 2D/3D pore-initiated pitting and undercutting in a common series of coatings remains open.
 
 ### Earlier submissions this builds on
 
-None.
+None
 
 ### Result
 
-For n-Si/a-TiO₂/NiFe in 1.0 M KOH at 298.15 K under AM1.5G illumination ($J_L=35$ mA cm$^{-2}$), we use a buried $n$–$p^+$ junction for the operating map. The applied potential is 1.53 V vs RHE. As OH⁻ deactivates conducting defects, the resistance of the passivated region increases. Subsequent thinning can raise the current even as protection is lost.
+For n-Si/a-TiO₂/NiFe in 1.0 M KOH at 298.15 K under AM1.5G illumination ($J_L=35$ mA cm$^{-2}$), we use a buried $n$–$p^+$ junction at 1.53 V vs RHE for the intact-film operating map. As OH⁻ deactivates conducting defects, the resistance of the passivated region increases. Subsequent thinning can raise the current even as protection is lost.
 
-With a saturated OH⁻ supply, fast irreversible reaction, negligible dissolution, large Péclet number and approximately constant potential drop across that region, the drift model gives $\ell_p^2=2K_{\rm drift}\lambda t$ with $K_{\rm drift}=D_{\rm ion}\Delta\psi_{\rm ox}/V_T$. For $\nu=N_{d,0}/c_{\max}$ and **assumed per-ion mobility** $b=b_0(1-c/c_{\max})$, $\lambda=(\sqrt{1+\nu}-\sqrt{\nu})^2$. For six $\nu$ values from 0.05 to 2, the finite-field simulation using this same mobility differs from the drift coefficient by 1.8–9.9% at the original samples and 2.0–11.0% with finer resolution and near-half passivation sampling (§3.3). With constant mobility the corresponding saturated drift balance gives $1/(1+\nu)$. At fixed depth the ratio of vacancy-dependent to constant-mobility times tends to four as $\nu$ becomes large. Increasing large $\nu$ tenfold increases the time about tenfold in either case, other inputs held fixed.
+With a saturated OH⁻ supply, fast irreversible reaction, negligible dissolution, large Péclet number and approximately constant potential drop across that region, the drift model gives $\ell_p^2=2K_{\rm drift}\lambda t$ with $K_{\rm drift}=D_{\rm ion}\Delta\psi_{\rm ox}/V_T$. For $\nu=N_{d,0}/c_{\max}$ and **assumed per-ion mobility** $b=b_0(1-c/c_{\max})$, $\lambda_{\rm vac}=(\sqrt{1+\nu}-\sqrt{\nu})^2$. For six $\nu$ values from 0.05 to 2, the finite-field simulation using this same mobility differs from the drift coefficient by 1.8–9.9% at the original samples and 2.0–11.0% with finer resolution and near-half passivation sampling (§3.3). With constant mobility the corresponding saturated drift balance gives $\lambda_{\rm const}=1/(1+\nu)$. At fixed depth the ratio of vacancy-dependent to constant-mobility times is 1.694 at $\nu=0.1$ and tends to four as $\nu$ becomes large. Increasing large $\nu$ tenfold increases the time about tenfold in either case, other inputs held fixed.
 
-The illustrative 1000 h map uses dissolution at 0.05 nm/h, $\sigma_{e,0}=3\times10^{-4}$ S/m, 50 nm radius ohmic pinholes and an **assumed thickness-dependent density** $\rho_{\rm pin}(L_0)=10^5\exp[-L_0/(25\,{\rm nm})]$ cm$^{-2}$. A film is pinhole-shunted if $V_{\rm oc}$ **falls below 75% of its intact value**. The crossing is 28.20 nm (first passing grid point 28.952 nm, previously rounded to 29.0 nm). Until the 50 nm dissolution limit, dissolution is the next failure mode if passivation does not occur first. Above 50 nm and below the estimated 1067.5 nm ohmic limit, the outcome depends on ion diffusivity. These classifications describe the reduced model. The 1D charge sweeps omit pinholes.
+**Withdrawal of buried-junction pinhole shunt boundary.** We withdraw the earlier pinhole-shunt regime and thickness boundary (28.20 nm / 29.0 nm) from the buried $n$–$p^+$ operating map and Figs. 3–4. A pore through the oxide alone terminates on the $p^+$ emitter and sits in parallel with the oxide/catalyst rather than the buried $n$–$p^+$ junction, so at open circuit $I_{\rm junc}=J=0$ and $V_d=V_0=0.58243$ V identically (giving $V_{\rm oc}=V_0$ absent a separate galvanic corrosion mixed-potential loop; §§2.4, 5.4, `CHECKS.md`). The previous shunt circuit required an unsupported emitter-penetrating path to the $n$-Si base neglecting Si/electrolyte interfacial kinetics. Static 2D pore calculations are retained only for electrolyte access resistance ($R_{\rm 2D}/(R_{\rm pore}+R_{\rm Holm})=1.006$–$1.037$) and steady local OH⁻ supply at an exposed $p^+$-Si pore base ($\Delta c/c_b=2.11\times10^{-4}$–$9.63\times10^{-4}$ at 100 mA cm$^{-2}$, $L=100$ nm, $a=10$–$500$ nm).
 
-The 25 nm decay length and the 75% criterion are scenario choices. At 75%, varying the decay length from 15 to 60 nm shifts the crossing from 19.04 to 51.28 nm, removing the dissolution window at 60 nm. At 25 nm, the 70% and 80% crossings are 26.79 and 29.89 nm. A **constant** density of $10^5$ cm$^{-2}$ gives a maximum ratio of only 0.6511 in this circuit.
+**Intact-film 1000 h operating map.** At $v_{\rm diss}=0.05$ nm/h, $\sigma_{e,0}=3\times10^{-4}$ S/m and $\sigma_p/\sigma_{e,0}=0.01$, the reduced 1D map classifies four uniform intact-film regimes (Fig. 3a): uniform dissolution below $L_{\rm pass,min}=\sigma_p\Delta V_{\rm av}/(0.5 J_L)=10.675$ nm (where even complete passivation cannot reduce current to $J_L/2$); competition between self-passivation and uniform dissolution from 10.675 to $L_{\rm diss}=50.0$ nm; competition between self-passivation and 1000 h survival from 50.0 to $L_{\rm ohm}=1067.5$ nm; and initial ohmic limitation at $L_0\ge1067.5$ nm. With $\lambda_{\rm vac}(\nu=0.1)$, stripping raises the critical diffusivity at 150 nm from $8.81\times10^{-25}$ to $9.52\times10^{-24}$ m²/s ($5.62\times10^{-24}$ m²/s under $\lambda_{\rm const}$; $3.80\times10^{-23}$ m²/s at $v_{\rm diss}=0.20$ nm/h). Seven intact-film 1D MIEC checks agree with all four reduced regimes, including the 10.675 nm threshold (5 vs 20 nm at $D_{\rm ion}=10^{-21}$ m²/s). Localized 2D/3D pitting and undercutting at coating pores lie outside this 1D map.
 
 ### Claim
 
-Partial result. The boundaries are sensitive to assumed material parameters and failure tests. The mobility law and quantitative lifetimes need experimental tests.
+Partial result for an intact protective coating on a buried $n$–$p^+$ Si photoanode. The front law is conditional on the assumed vacancy-dependent mobility, the operating map omits localized 2D/3D pore-initiated pitting and undercutting, and quantitative boundaries and lifetimes require experimental calibration.
 
 ### Checker verdict
 
-The platform record lists no problem-specific checker. The included numerical checks test internal consistency.
+no checking program for this problem
 
 ### Materials
 
-[Solution](solution.md) · [Reproduction instructions](README.md) · [Circuit checks](CHECKS.md) · [Numerical results](data/review_checks.json)
+https://github.com/Schuture/physics-commons-solutions/tree/e1882285cdc51837cf6c96e8ce1046d1579c26ba/swarm/PC-012739
 
-### Sources relevant to the revision
+### Sources used
 
-[Buabthong et al. (2020)](https://doi.org/10.1039/D0EE02032J) provide qualitative context for a decrease in pinhole density with thickness on GaAs. [Kilic, Bazant and Ajdari (2007), Eqs. (11)–(14)](https://doi.org/10.1103/PhysRevE.75.021503) use constant mobility in the displayed modified transport equations. See §§1–2 of the solution for device and transport references.
+[Kilic, Bazant and Ajdari (2007), Eqs. (11)–(14)](https://doi.org/10.1103/PhysRevE.75.021503) use constant mobility in the displayed modified transport equations. [Buabthong et al. (2020)](https://doi.org/10.1039/D0EE02032J) provide qualitative context for coating pinholes and localized corrosion on GaAs. See §§1–2 of the solution for device and transport references.

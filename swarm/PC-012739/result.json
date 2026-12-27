@@ -1,8 +1,8 @@
 {
   "verdict": "partial",
-  "claim": "For a buried n-p+-Si/a-TiO2/NiFe photoanode in 1.0 M KOH at 298.15 K under AM1.5G (J_L = 35 mA cm^-2), a continuum model links OH- uptake, passivation of conducting defects and thinning to interfacial photovoltage, useful current and Si loss. In a high-Peclet, fast irreversible front model with saturated supply, negligible dissolution and fixed voltage drop across the passivated region, l_p^2 = 2 K_drift lambda t. The assumed per-ion mobility b(c) = b0 (1 - c/c_max) gives lambda = (sqrt(1+nu) - sqrt(nu))^2, nu = N_d0/c_max. Constant mobility gives 1/(1+nu) in the saturated drift comparison. At fixed depth, diffusivity and driving, the vacancy-to-constant time ratio tends to four at large nu. The time within either model increases about tenfold per decade of large nu. For the illustrative 1000 h map at 1.53 V vs RHE, 0.05 nm/h dissolution and sigma_e0 = 3e-4 S/m, the initial 50 nm radius ohmic pinholes have assumed density rho_pin(L0) = 10^5 exp[-L0/(25 nm)] cm^-2. Shunting means V_oc below 75% of its intact value. The crossing is 28.20 nm (first passing grid point 28.952 nm, originally rounded to 29.0 nm). Dissolution can dominate through 50 nm if passivation does not intervene. From above 50 nm to the estimated 1067.5 nm ohmic limit the reduced model distinguishes survival through 1000 h from self-passivation. A constant 10^5 cm^-2 instead gives a maximum voltage ratio of 0.6511. The boundaries are conditional on the selected material inputs, transport laws and failure tests.",
+  "claim": "For a buried n-p+-Si/a-TiO2/NiFe photoanode in 1.0 M KOH at 298.15 K under AM1.5G (J_L = 35 mA cm^-2), a 1D intact-film continuum model links OH- uptake, passivation of conducting defects and thinning to interfacial photovoltage, useful current and Si loss. In a high-Peclet, fast irreversible front model with saturated supply, negligible dissolution and fixed voltage drop across the passivated region, l_p^2 = 2 K_drift lambda t. The assumed per-ion mobility b(c) = b0 (1 - c/c_max) gives lambda = (sqrt(1+nu) - sqrt(nu))^2, nu = N_d0/c_max, whereas constant mobility gives 1/(1+nu) in the saturated drift comparison. At fixed depth, diffusivity and driving, the vacancy-to-constant time ratio tends to four at large nu, and the time within either model increases about tenfold per decade of large nu. The earlier buried-junction pinhole-shunt boundary is withdrawn because an oxide-only pore reaches the p+ emitter in parallel with the oxide/catalyst rather than the buried n-p+ junction and does not lower V_oc as previously modeled. The revised 1000 h operating map at 1.53 V vs RHE, 0.05 nm/h dissolution and sigma_e0 = 3e-4 S/m (sigma_p/sigma_e0 = 0.01) classifies four intact-film (1D) regimes: uniform dissolution below L_pass_min = 10.67 nm (where full passivation cannot reduce current to J_L/2), competition between self-passivation and uniform dissolution from 10.67 to 50.0 nm, competition between self-passivation and 1000 h survival from 50.0 to 1067.5 nm, and initial ohmic limitation at or above 1067.5 nm. Separate 2D pore calculations quantify electrolyte access resistance and steady local OH- supply for corrosion. All boundaries are conditional on intact-film assumptions, selected material inputs and the assumed ion mobility law.",
   "map": {
-    "system": "n-p+-Si / amorphous TiO2 / NiFe, 1.0 M KOH",
+    "system": "n-p+-Si / amorphous TiO2 / NiFe, 1.0 M KOH (intact-film 1D map)",
     "T_K": 298.15,
     "E_RHE_V": 1.53,
     "J_L_mA_cm2": 35.0,
@@ -11,53 +11,32 @@
     "sigma_e0_S_m": 0.0003,
     "sigma_p_over_sigma_e0": 0.01,
     "nu": 0.1,
-    "pinhole_radius_nm": 50,
-    "rho_pin0_cm2": 100000,
-    "rho_pin_law": "rho_pin0 * exp(-L0/L_pin_char) evaluated at initial thickness",
-    "L_pin_char_nm": 25,
-    "assumption_status": "Exponential density, prefactor, decay length, radius and cutoff assumed, without a fit to the Si system.",
-    "V_oc_min_fraction": 0.75,
     "V_oc_intact_V": 0.58243,
-    "V_oc_cutoff_V": 0.43682,
-    "L_pin_crossing_nm": 28.19594,
-    "L_pin_first_passing_grid_nm": 28.95234,
+    "L_pass_min_nm": 10.6747,
     "L_diss_nm": 50.0,
     "L_ohm_nm": 1067.5,
-    "decay_lengths_nm": [
-      15,
-      25,
-      40,
-      60
-    ],
-    "crossings_75pct_nm": [
-      19.04,
-      28.2,
-      39.32,
-      51.28
-    ],
-    "thresholds_at_25nm_decay": [
-      0.7,
-      0.75,
-      0.8
-    ],
-    "crossings_at_25nm_decay_nm": [
-      26.79,
-      28.2,
-      29.89
-    ],
-    "sensitivity": "At 60 nm decay length and 75% retention, all films through the dissolution limit are flagged as shunted. The 1D current and charge sweeps omit pinholes.",
+    "D_pass_20nm_coupled_m2s": 1.1636e-23,
+    "D_pass_50nm_coupled_m2s": 1.0570e-23,
+    "D_pass_150nm_coupled_m2s": 9.5197e-24,
+    "D_pass_150nm_coupled_const_m2s": 5.6199e-24,
+    "D_pass_150nm_nodiss_m2s": 8.8073e-25,
+    "regime_counts_180x160": {
+      "0": 3957,
+      "1": 3200,
+      "2": 10692,
+      "3": 10951
+    },
+    "pinhole_shunt_status": "Withdrawn for buried n-p+ junction: oxide-only pores terminate on the p+ emitter in parallel with the oxide/catalyst rather than across the buried junction, leaving V_oc = V_0 at open circuit in the 3-node circuit. Localized pitting and undercutting at pores lie outside the 1D map.",
+    "sensitivity": "Switching from vacancy-dependent to constant mobility lowers D_crit(L0) by the exact factor 1.6939 at nu = 0.1 (tending to 4 at large nu). Stripping at 0.05 nm/h raises D_crit(150 nm) by 10.8x relative to zero stripping; increasing v_diss to 0.20 nm/h raises D_crit(150 nm) to 3.80e-23 m^2/s.",
     "data": [
       "data/regime_map_5regime.json",
       "data/regime_map.json",
-      "data/review_checks.json"
-    ],
-    "constant_density_cm2": 100000.0,
-    "constant_density_max_V_oc_fraction": 0.6510807,
-    "constant_density_peak_L_nm": 367.596,
-    "ratio_at_50nm_for_d60": 0.732386
+      "data/review_checks.json",
+      "data/pinhole_2d.json"
+    ]
   },
-  "still_open": "Measure solid-state OH- and K+ transport, concentration-dependent mobility, partitioning, site density, passivation, dissolution, Si attack and pinhole statistics in the same operating film series. Test voltage, useful current and chemical loss together. Swelling, delamination and coupled transient pit growth remain outside the model.",
-  "closest_prior_result": "Mills et al. (2014) and Lin et al. (2015) model ion-permeable catalyst junctions. Nunez et al. (2019) characterize defect-mediated electronic conduction. Ros et al. (2019), Buabthong et al. (2020), Dong et al. (2023) and Palmolahti et al. (2024) motivate passivation, pinholes, Cl and microstructure effects. Zhou et al. (2026) study multilayers on a Si photocathode. These motivate separate model ingredients. Kilic, Bazant and Ajdari (2007), Phys. Rev. E 75, 021503, Eqs. (11)-(14), use constant per-ion mobility. The vacancy factor here is an additional kinetic assumption.",
+  "still_open": "Measure solid-state OH- and K+ transport, concentration-dependent mobility, partitioning, site density, passivation, dissolution, Si attack and localized pore-initiated pitting/undercutting kinetics in the same operating film series. Test photovoltage, useful current and chemical loss together. Swelling, delamination, emitter breach and coupled 2D/3D transient pit growth remain outside the model.",
+  "closest_prior_result": "Mills et al. (2014) and Lin et al. (2015) model ion-permeable catalyst junctions. Nunez et al. (2019) characterize defect-mediated electronic conduction. Ros et al. (2019), Buabthong et al. (2020), Dong et al. (2023) and Palmolahti et al. (2024) motivate passivation, pore-mediated corrosion, Cl and microstructure effects. Zhou et al. (2026) study multilayers on a Si photocathode. Kilic, Bazant and Ajdari (2007), Phys. Rev. E 75, 021503, Eqs. (11)-(14), use constant per-ion mobility; the vacancy factor here is an additional kinetic assumption.",
   "searches": [
     "Kilic Bazant Ajdari 2007 modified Poisson Nernst Planck constant mobility, 10.1103/PhysRevE.75.021503",
     "Buabthong 2020 pinhole density and coating thickness on GaAs, 10.1039/D0EE02032J",
@@ -66,8 +45,8 @@
     "Dong 2023 residual chlorine in protective TiO2, 10.1038/s41467-023-37154-z",
     "Zhou 2026 oxide metal multilayer photocathodes, 10.1038/s41467-026-68665-0"
   ],
-  "verification": "The six original finite-Peclet MIEC samples at nu from 0.05 to 2 differ from the vacancy drift coefficients by 1.8-9.9%. With 241 nodes, smaller steps and near-half passivation sampling, differences are 2.0-11.0%. These simulations share the assumed kinetics. The separate 1600-cell drift-only tests give maximum relative differences of 0.678% (vacancy) and 0.176% (constant). The 2-40 h current slope in a separate no-dissolution simulation is -0.5023. review_checks.py checks the 180 original shunt decisions and brackets 32 shunt crossings with the original nested J-V solution, tests the constant-density control and checks both drift balances. CHECKS.md derives the maximum and the 60 nm exclusion bound. The 1D comparisons in data/regime_map_5regime.json only test unshunted behavior. These are internal model checks.",
-  "weakest_step": "The vacancy-dependent mobility in amorphous TiO2 and the exponential through-pinhole density are uncalibrated. The 75% retention criterion is operational. The reduced map uses a fixed resistance target and a stripping approximation, and is sensitive to these choices, ionic diffusivity and corrosion rates.",
+  "verification": "The six original finite-Peclet MIEC samples at nu from 0.05 to 2 differ from the vacancy drift coefficients by 1.8-9.9%. With 241 nodes, smaller steps and near-half passivation sampling, differences are 2.0-11.0%. These simulations share the assumed kinetics. The separate 1600-cell drift-only tests give maximum relative differences of 0.678% (vacancy) and 0.176% (constant). The 2-40 h current slope in a separate no-dissolution simulation is -0.5023. review_checks.py verifies the numerical 3-node buried-junction oxide-only pore KCL solver (max |V_oc - V_0| = 7.7e-13 V across 28 thickness-density pairs, anodic bypass at 1500 nm, V_d = V_0 under 1-100 mA/cm^2 local galvanic p+-Si corrosion, and <1 nV lateral emitter spreading drop at R_sh = 100 ohm/sq), the 4-regime intact-film boundary inversions and grid counts, 2D uniform-flux Neumann FV verification of local OH- depletion (0.7-4.5% agreement with series estimate at L = 100 nm, flush-disk 0.24% vs 8/(3pi)), and both drift balances. Seven intact-film 1D MIEC spot checks plus 481-node refinements in data/regime_map_5regime.json confirm all four regimes including the L_pass_min = 10.675 nm threshold (5 nm vs 20 nm at D_ion = 1e-21 m^2/s). These are internal model checks.",
+  "weakest_step": "The vacancy-dependent mobility in amorphous TiO2 and solid-state ion/passivation/corrosion parameters are uncalibrated on a common Si/a-TiO2 series. The reduced intact-film map omits 2D/3D localized pitting, undercutting and delamination at coating pores, uses a fixed initial-thickness resistance target and stripping ODE, and is sensitive to ionic diffusivity, mobility law and dissolution rate.",
   "front": {
     "regime": "Single mobile species, saturated reservoir, drift-only interior, sharp irreversible front, fixed voltage drop, no dissolution",
     "nu": "N_d0 / c_max",
