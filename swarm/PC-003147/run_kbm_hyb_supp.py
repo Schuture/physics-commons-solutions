@@ -4,7 +4,7 @@ Targeted supplement for KBM and HYBRID turn-off + ExB shear regimes where D2=0.2
 triggered cfl_collapse in the initial suite. Uses stronger physical perpendicular
 dissipation D2=0.55 (still << gamma_KBM) and gentler kB so ALL 6 turn-offs and the
 ExB shear scan reach crisp, statistically steady turbulence on 2 CPU cores.
-Appends/updates records inside submission/PC-003147/data/dns_experiments.json.
+Appends/updates records inside data/dns_experiments.json.
 """
 import json, os, sys, time
 from multiprocessing import Pool

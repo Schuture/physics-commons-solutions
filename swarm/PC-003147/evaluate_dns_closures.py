@@ -88,16 +88,21 @@ def fit_power_loo(x, y, bounds=((1e-6, 1e6), (0.0, 4.0))):
     x = np.maximum(np.asarray(x, float), 1e-9)
     y = np.asarray(y, float)
     def fit_one(xi, yi):
-        # Fit y = c * x^a via multi-start least squares (log init + linear refine)
+        # Multi-start least squares across exponent grid with exact linear c0 initialization
+        best_x, best_f = None, np.inf
+        starts = list(np.linspace(bounds[1][0], bounds[1][1], 17))
         pos = (yi > 1e-6) & (xi > 1e-8)
         if np.sum(pos) >= 2:
-            a0, lc0 = np.polyfit(np.log(xi[pos]), np.log(yi[pos]), 1)
-            a0 = float(np.clip(a0, bounds[1][0], bounds[1][1]))
-            c0 = float(np.clip(np.exp(lc0), bounds[0][0], bounds[0][1]))
-        else:
-            c0, a0 = 1.0, 1.0
-        sol = minimize(lambda th: np.sum((yi - th[0] * (xi ** th[1]))**2), [c0, a0], bounds=bounds)
-        return sol.x
+            a0, _ = np.polyfit(np.log(xi[pos]), np.log(yi[pos]), 1)
+            starts.append(float(np.clip(a0, bounds[1][0], bounds[1][1])))
+        for a0 in starts:
+            xa = xi ** a0
+            c0 = float(np.clip(np.dot(xa, yi) / max(np.dot(xa, xa), 1e-30), bounds[0][0], bounds[0][1]))
+            sol = minimize(lambda th: np.sum((yi - th[0] * (xi ** th[1]))**2), [c0, a0],
+                           bounds=bounds, method='L-BFGS-B', options={'ftol': 1e-15, 'gtol': 1e-12})
+            if sol.fun < best_f:
+                best_f, best_x = float(sol.fun), sol.x.copy()
+        return best_x
     th_full = fit_one(x, y)
     pred_full = th_full[0] * (x ** th_full[1])
     pred_loo = np.zeros_like(y)
@@ -239,9 +244,24 @@ def main():
     x_em = np.maximum(np.array([d['ql_mtm_em'] for d in db]), 1e-9)
     ratio_km = np.array([d['kbm_gam_max'] / max(d['mtm_gam_max'], 1e-2) if d['mtm_gam_max'] > 0 else 10.0 for d in db])
     def fit_q4(xm, rk, yi):
-        sol = minimize(lambda th: np.sum((yi - th[0] * (xm ** th[1]) * np.exp(-th[2] * rk))**2),
-                       [1.0, 0.5, 1.0], bounds=[(1e-5, 1e5), (0.0, 3.0), (0.0, 10.0)])
-        return sol.x
+        # Vectorized 2D variable-projection screen + multi-start L-BFGS-B polish
+        ag = np.linspace(0.0, 3.0, 31)
+        ckg = np.linspace(0.0, 10.0, 41)
+        F = (xm[:, None, None] ** ag[None, :, None]) * np.exp(-ckg[None, None, :] * rk[:, None, None])
+        denom = np.maximum(np.sum(F * F, axis=0), 1e-30)
+        C = np.clip(np.tensordot(yi, F, axes=(0, 0)) / denom, 1e-5, 1e5)
+        RSS = np.sum((yi[:, None, None] - C[None, :, :] * F)**2, axis=0)
+        flat_idx = np.argsort(RSS, axis=None)[:6]
+        best_x, best_f = None, np.inf
+        starts = [(float(C.ravel()[k]), float(ag[k // len(ckg)]), float(ckg[k % len(ckg)])) for k in flat_idx]
+        starts.append((1.0, 0.5, 1.0))
+        for c0, a0, ck0 in starts:
+            sol = minimize(lambda th: np.sum((yi - th[0] * (xm ** th[1]) * np.exp(-th[2] * rk))**2),
+                           [c0, a0, ck0], bounds=[(1e-5, 1e5), (0.0, 3.0), (0.0, 10.0)],
+                           method='L-BFGS-B', options={'ftol': 1e-15, 'gtol': 1e-12})
+            if sol.fun < best_f:
+                best_f, best_x = float(sol.fun), sol.x.copy()
+        return best_x
     th4m = fit_q4(x_em, ratio_km, y_em)
     p4m_f = th4m[0] * (x_em ** th4m[1]) * np.exp(-th4m[2] * ratio_km)
     p4m_l = np.zeros_like(y_em)
@@ -261,9 +281,24 @@ def main():
     hb_arr = np.maximum(np.array([d['hat_beta'] for d in db]), 0.1)
     # Test on the clean MTM+aT=0+hb subset (excluding transient KBM bursts with pb < -50%)
     def fit_q5_es(xe, hba, yi):
-        sol = minimize(lambda th: np.sum((yi - th[0] * (xe ** th[1]) * (hba ** (-th[2])))**2),
-                       [2.0, 1.0, 1.5], bounds=[(1e-5, 1e5), (0.0, 3.0), (0.0, 4.0)])
-        return sol.x
+        # Vectorized 2D variable-projection screen + multi-start L-BFGS-B polish
+        ag = np.linspace(0.0, 3.0, 31)
+        bg = np.linspace(0.0, 4.0, 41)
+        F = (xe[:, None, None] ** ag[None, :, None]) * (hba[:, None, None] ** (-bg[None, None, :]))
+        denom = np.maximum(np.sum(F * F, axis=0), 1e-30)
+        C = np.clip(np.tensordot(yi, F, axes=(0, 0)) / denom, 1e-5, 1e5)
+        RSS = np.sum((yi[:, None, None] - C[None, :, :] * F)**2, axis=0)
+        flat_idx = np.argsort(RSS, axis=None)[:6]
+        best_x, best_f = None, np.inf
+        starts = [(float(C.ravel()[k]), float(ag[k // len(bg)]), float(bg[k % len(bg)])) for k in flat_idx]
+        starts.append((2.0, 1.0, 1.5))
+        for c0, a0, b0 in starts:
+            sol = minimize(lambda th: np.sum((yi - th[0] * (xe ** th[1]) * (hba ** (-th[2])))**2),
+                           [c0, a0, b0], bounds=[(1e-5, 1e5), (0.0, 3.0), (0.0, 4.0)],
+                           method='L-BFGS-B', options={'ftol': 1e-15, 'gtol': 1e-12})
+            if sol.fun < best_f:
+                best_f, best_x = float(sol.fun), sol.x.copy()
+        return best_x
     # Note: fit ES on MTM-dominated stationary runs (kB == 0) separately to avoid transient KBM burst bias!
     mtm_idx = np.array([d['kB'] == 0.0 for d in db])
     if np.sum(mtm_idx) >= 6:
@@ -321,6 +356,23 @@ def main():
         'rms_es_full': eq11_rms(y_es, p4e_all_f), 'rms_es_loo': eq11_rms(y_es, p4e_all_l),
         'rms_em_full': eq11_rms(y_em, p4m_f), 'rms_em_loo': eq11_rms(y_em, p4m_l),
         'rms_tot_loo': eq11_rms(y_tot, p4e_all_l + p4m_l),
+    }
+
+    # Leverage sensitivity check: drop highest-flux point C_MTM_hb0.5 (Qe_tot=44.12, Qe_em=7.77)
+    keep_no_hb = np.array([d['name'] != 'C_MTM_hb0.5' for d in db])
+    xm_nh, rk_nh, ym_nh = x_em[keep_no_hb], ratio_km[keep_no_hb], y_em[keep_no_hb]
+    th4_nh = fit_q4(xm_nh, rk_nh, ym_nh)
+    p4_nh_f = th4_nh[0] * (xm_nh ** th4_nh[1]) * np.exp(-th4_nh[2] * rk_nh)
+    p4_nh_l = np.zeros_like(ym_nh)
+    for i in range(len(ym_nh)):
+        mm = np.ones(len(ym_nh), dtype=bool); mm[i] = False
+        th = fit_q4(xm_nh[mm], rk_nh[mm], ym_nh[mm])
+        p4_nh_l[i] = th[0] * (xm_nh[i] ** th[1]) * np.exp(-th[2] * rk_nh[i])
+    mtm_nh = np.array([d['kB'] == 0.0 and d['name'] != 'C_MTM_hb0.5' for d in db])
+    th5_nh, p5_nh_f, p5_nh_l = fit_power_loo(x_em[mtm_nh], y_em[mtm_nh])
+    ql_results['leverage_without_C_MTM_hb0p5'] = {
+        'QL4_N': int(len(ym_nh)), 'QL4_rms_em_full': eq11_rms(ym_nh, p4_nh_f), 'QL4_rms_em_loo': eq11_rms(ym_nh, p4_nh_l),
+        'QL5_N': int(np.sum(mtm_nh)), 'QL5_rms_em_full': eq11_rms(y_em[mtm_nh], p5_nh_f), 'QL5_rms_em_loo': eq11_rms(y_em[mtm_nh], p5_nh_l),
     }
 
     # Zhang et al. (2026) r_MR scaling check on MTM hat_beta scan!

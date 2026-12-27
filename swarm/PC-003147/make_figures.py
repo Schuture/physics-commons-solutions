@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate summary figures for submission/PC-003147/."""
+"""Generate summary figures for PC-003147."""
 import json, os
 import numpy as np
 import matplotlib
@@ -23,38 +23,58 @@ def fig1_najlaoui():
     tglf_apar = np.array([x['tglf_apar'] for x in eu + es])
     sh = np.array([0]*len(eu) + [1]*len(es))
 
-    m2 = next(r for r in c['models_tglf_phi_base'] if r['model'].startswith('M2:'))
     m4 = next(r for r in c['models_tglf_phi_base'] if r['model'].startswith('M4:'))
+    m4_12 = next(r for r in c['n12_without_case12']['models_tglf_phi_base'] if r['model'].startswith('M4:'))
+    m2h = next(r for r in c['models_gkw_phi_hybrid'] if r['model'].startswith('M2-'))
     m3h = next(r for r in c['models_gkw_phi_hybrid'] if r['model'].startswith('M3-'))
+    m3h_12 = next(r for r in c['n12_without_case12']['models_gkw_phi_hybrid'] if r['model'].startswith('M3-'))
 
-    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.3))
-    # Panel A: Total Qe parity (TGLF vs M2 LOO vs M3-hybrid LOO)
+    fig, axes = plt.subplots(1, 3, figsize=(15.0, 4.4))
+    # Panel A: Total Qe parity (TGLF vs M4 LOO vs M2-hybrid LOO; note M3-hybrid C12 blow-up)
     ax = axes[0]
-    lim = [0, 31]
+    lim = [0, 32]
     ax.plot(lim, lim, 'k--', lw=1, label='1:1')
-    ax.scatter(gkw_tot[sh==0], tglf_tot[sh==0], c='#d62728', marker='s', s=42, alpha=0.85, label='TGLF (unsheared, 64.7%)')
-    ax.scatter(gkw_tot[sh==1], tglf_tot[sh==1], c='#1f77b4', marker='s', s=42, alpha=0.85, label='TGLF (sheared)')
-    ax.scatter(gkw_tot, m4['loo_pred_tot'], c='#2ca02c', marker='^', s=46, alpha=0.9, label=f"M4 TGLF-phi+MTM LOO ({m4['rms_tot_loo']:.1f}%)")
-    ax.scatter(gkw_tot, m3h['loo_pred_tot'], c='#9467bd', marker='o', s=32, alpha=0.9, label=f"M3h GKW-phi^2.2 LOO ({m3h['rms_tot_loo']:.1f}%)")
+    ax.scatter(gkw_tot[sh==0], tglf_tot[sh==0], c='#d62728', marker='s', s=40, alpha=0.85, label='TGLF unsheared (64.7%; N=12: 55.7%)')
+    ax.scatter(gkw_tot[sh==1], tglf_tot[sh==1], c='#1f77b4', marker='s', s=40, alpha=0.85, label='TGLF sheared')
+    ax.scatter(gkw_tot, m4['loo_pred_tot'], c='#2ca02c', marker='^', s=46, alpha=0.9,
+               label=f"M4 TGLF-$\\phi$ LOO ({m4['rms_tot_loo']:.1f}%; N=12: {m4_12['rms_tot_loo']:.1f}%)")
+    ax.scatter(gkw_tot, m2h['loo_pred_tot'], c='#ff7f0e', marker='d', s=34, alpha=0.9,
+               label=f"M2h GKW-$\\phi$ LOO ({m2h['rms_tot_loo']:.1f}%)")
+    ax.scatter(gkw_tot[:12], m3h['loo_pred_tot'][:12], c='#9467bd', marker='o', s=26, alpha=0.75,
+               label=f"M3h GKW-$\\phi^\\alpha$ LOO ({m3h['rms_tot_loo']:.1f}%, C12 off-scale)")
+    ax.annotate(f"M3h C12 LOO: {m3h['loo_pred_tot'][12]:.1f}\n(+122%, off-scale)",
+                xy=(gkw_tot[12], 31.6), xytext=(17.8, 28.8),
+                arrowprops=dict(arrowstyle='->', color='#9467bd', lw=1.2),
+                fontsize=7.2, color='#9467bd', fontweight='bold')
+    ax.set_xlim(lim); ax.set_ylim(lim)
     ax.set_xlabel('GKW nonlinear $Q_e/Q_{GB}$')
     ax.set_ylabel('Predicted $Q_e/Q_{GB}$')
     ax.set_title('Najlaoui 2025 JET #75225 (N=13): Total $Q_e$')
-    ax.legend(fontsize=7.5, loc='upper left')
+    ax.legend(fontsize=6.5, loc='upper left', framealpha=0.92)
     ax.grid(alpha=0.25)
 
-    # Panel B: Magnetic flutter Qe(Apar) vs Qe(phi) power law (alpha=2.19)
+    # Panel B: Magnetic flutter Qe(Apar) vs Qe(phi): Case-12 leverage in M3-hybrid
     ax = axes[1]
     gkw_phi = np.array([x['gkw_phi'] for x in eu + es])
-    ax.scatter(gkw_phi[sh==0], gkw_apar[sh==0], c='#d62728', marker='o', s=50, label='GKW unsheared ($\\gamma_{EN}=0$)')
-    ax.scatter(gkw_phi[sh==1], gkw_apar[sh==1], c='#1f77b4', marker='D', s=50, label='GKW sheared ($\\gamma_{EN}=0.05$)')
-    ax.scatter(gkw_phi, tglf_apar, c='gray', marker='x', s=38, label='TGLF $Q_e(A_\\parallel)$ (100.4% err)')
-    xg = np.linspace(0.05, 11.5, 100)
-    th = m3h['theta_full']
-    ax.plot(xg, th[0]*(xg**th[1]), 'k-', lw=1.6, label=f'Fit: {th[0]:.3f}$\\,[Q_e(\\phi)]^{{{th[1]:.2f}}}$')
+    ax.scatter(gkw_phi[sh==0], gkw_apar[sh==0], c='#d62728', marker='o', s=48, label='GKW unsheared ($\\gamma_{EN}=0$)')
+    ax.scatter(gkw_phi[sh==1], gkw_apar[sh==1], c='#1f77b4', marker='D', s=48, label='GKW sheared ($\\gamma_{EN}=0.05$)')
+    ax.scatter(gkw_phi, tglf_apar, c='gray', marker='x', s=36, label='TGLF $Q_e(A_\\parallel)$ (100.4% err)')
+    xg = np.linspace(0.05, 11.5, 200)
+    th13 = m3h['theta_full']
+    th12 = m3h_12['theta_full']
+    ax.plot(xg, th13[0]*(xg**th13[1]), 'k-', lw=1.6,
+            label=f'N=13: {th13[0]:.3f}$\\,[Q_e(\\phi)]^{{{th13[1]:.2f}}}$ (LOO {m3h["rms_apar_loo"]:.0f}%)')
+    ax.plot(xg, th12[0]*(xg**th12[1]), color='#9467bd', ls='--', lw=1.6,
+            label=f'N=12 (no C12): {th12[0]:.4f}$\\,[Q_e(\\phi)]^{{{th12[1]:.2f}}}$')
+    ax.annotate(f"N=12 fit at C12:\n$Q_e(A_\\parallel)={m3h['loo_pred_apar'][12]:.1f}$",
+                xy=(9.0, 21.2), xytext=(6.0, 17.5),
+                arrowprops=dict(arrowstyle='->', color='#9467bd', lw=1.1),
+                fontsize=7.1, color='#9467bd')
+    ax.set_xlim(-0.3, 11.7); ax.set_ylim(-1.2, 22.5)
     ax.set_xlabel('GKW $Q_e(\\phi)/Q_{GB}$')
     ax.set_ylabel('$Q_e(A_\\parallel)/Q_{GB}$')
-    ax.set_title('Quadratic Flutter Scaling ($\\alpha\\approx 2.2$)')
-    ax.legend(fontsize=7.5)
+    ax.set_title('Flutter vs $Q_e(\\phi)$: Case-12 Leverage')
+    ax.legend(fontsize=6.5, loc='upper left', framealpha=0.92)
     ax.grid(alpha=0.25)
 
     # Panel C: Fig. 13 k_theta*rho_s spectra (Case 4 vs Case 12)
@@ -154,8 +174,97 @@ def fig3_convergence():
     plt.close(fig)
 
 
+def fig4_ajay_check():
+    p = os.path.join(DATA, 'ajay_flattening_check.json')
+    if not os.path.exists(p):
+        return
+    d = json.load(open(p))
+    s_dns = json.load(open(os.path.join(DATA, 'dns_analysis_summary.json')))
+    orig_mtm = {r['variant']: r for r in s_dns['turnoffs']['MTM']}
+    pooled = d['pooled_t70_140_2seed']
+    r96_map = {
+        'full': d['runs']['MTM_96_t100_full_s1']['result']['stats'],
+        'no_zf_Te': d['runs']['MTM_96_t100_noTe_s1']['result']['stats'],
+        'no_zf_psi': d['runs']['MTM_96_t100_noPsi_s1']['result']['stats'],
+        'no_zf_phi': d['runs']['MTM_96_t100_noPhi_s1']['result']['stats'],
+    }
+    r128_f = d['runs']['MTM_128_t100_full_s1']['result']['stats']
+    r128_n = d['runs']['MTM_128_t100_noTe_s1']['result']['stats']
+
+    fig, axes = plt.subplots(1, 3, figsize=(15.2, 4.4))
+
+    # Panel A: Flutter heat flux Qe_em across windows & resolutions
+    ax = axes[0]
+    variants = ['full', 'no_zf_Te', 'no_zf_psi', 'no_zf_phi']
+    x = np.arange(len(variants))
+    w = 0.20
+    y_orig = [orig_mtm[v]['Qe_em'] for v in variants]
+    e_orig = [orig_mtm[v]['Qe_em_se'] for v in variants]
+    y_pool = [pooled[v]['Qe_em'] for v in variants]
+    e_pool = [pooled[v]['Qe_em_se'] for v in variants]
+    y_96 = [r96_map[v]['Qe_em'] for v in variants]
+    e_96 = [r96_map[v]['Qe_em_se'] for v in variants]
+    ax.bar(x - 1.5*w, y_orig, w, yerr=e_orig, capsize=2.0, color='#1f77b4', label='64x32 t=35..70 (s1)')
+    ax.bar(x - 0.5*w, y_pool, w, yerr=e_pool, capsize=2.0, color='#d62728', label='64x32 t=70..140 (2-seed)')
+    ax.bar(x + 0.5*w, y_96,   w, yerr=e_96,   capsize=2.0, color='#2ca02c', label='96x48 t=50..100 (s1)')
+    ax.bar([0 + 1.5*w, 1 + 1.5*w], [r128_f['Qe_em'], r128_n['Qe_em']], w,
+           yerr=[r128_f['Qe_em_se'], r128_n['Qe_em_se']], capsize=2.0, color='#9467bd', label='128x64 t=50..100 (s1)')
+    ax.annotate('no $T_e$ surge: 1.39x–1.85x\n(128x64: +2.61$\\sigma$; Ajay+23: 3.56x)',
+                xy=(1.0, 7.25), xytext=(-0.42, 10.6),
+                arrowprops=dict(arrowstyle='->', color='#333333', lw=1.0),
+                fontsize=6.9, fontweight='bold')
+    ax.set_xticks(x)
+    ax.set_xticklabels(['full', 'no $T_e$', 'no $\\psi$', 'no $\\phi$'], fontsize=8.5)
+    ax.set_ylim(0, 13.2)
+    ax.set_ylabel('Flutter electron heat flux $Q_e^{\\rm em}$')
+    ax.set_title('MTM Turn-Off Robustness (cf. Ajay+23 Sec. 5)')
+    ax.legend(fontsize=6.4, loc='upper right', framealpha=0.95)
+    ax.grid(axis='y', alpha=0.25)
+
+    # Panel B: Radial effective temperature gradient kTe_eff(x)/kTe
+    ax = axes[1]
+    pr_s1 = d['runs']['MTM_64_t140_full_s1']['result']['profiles']
+    pr_s2 = d['runs']['MTM_64_t140_full_s2']['result']['profiles']
+    pr_128 = d['runs']['MTM_128_t100_full_s1']['result']['profiles']
+    xn = np.array(pr_s1['x']) / (16.0 * np.pi)
+    xn128 = np.array(pr_128['x']) / (16.0 * np.pi)
+    ax.axhline(1.0, color='k', ls=':', lw=1.0, label='Uniform ($\\kappa_{Te}^{\\rm eff}=\\kappa_{Te}$)')
+    ax.axvline(0.0, color='gray', ls='--', lw=0.9, alpha=0.7, label='Rational surfaces ($B_{0y}=0$)')
+    ax.axvline(0.5, color='gray', ls='--', lw=0.9, alpha=0.7)
+    ax.plot(xn, pr_s1['kTe_eff_over_kTe'], color='#1f77b4', alpha=0.55, lw=1.1, label='64x32 t=70..140 (s1)')
+    ax.plot(xn, pr_s2['kTe_eff_over_kTe'], color='#ff7f0e', alpha=0.55, lw=1.1, label='64x32 t=70..140 (s2)')
+    ax.plot(xn128, pr_128['kTe_eff_over_kTe'], color='#9467bd', alpha=0.75, lw=1.3, label='128x64 t=50..100')
+    ax.plot(xn, 1.0 - np.array(d['dT_sym_over_kTe']), color='#d62728', lw=2.0, label='64x32 symmetrized avg')
+    ax.set_xlabel('$x / L_x$')
+    ax.set_ylabel('$\\kappa_{Te}^{\\rm eff}(x) / \\kappa_{Te}$')
+    ax.set_title('Radial Corrugation (Broad vs LMRS-Pinned)')
+    ax.legend(fontsize=6.5, loc='lower right', framealpha=0.9)
+    ax.grid(alpha=0.25)
+
+    # Panel C: Tertiary linear stability (Ajay+23 Sec. 4)
+    ax = axes[2]
+    tert = d['tertiary_stability']
+    kys = [r['ky'] for r in tert]
+    gu = [r['uniform']['gamma'] for r in tert]
+    gc = [r['corrugated_sym']['gamma'] for r in tert]
+    gs1 = [r['corrugated_s1']['gamma'] for r in tert]
+    ax.plot(kys, gu, 'k-o', ms=4.5, lw=1.6, label='Uniform $\\kappa_{Te}=5$')
+    ax.plot(kys, gc, 'r-s', ms=4.5, lw=1.6, label='Symmetrized $\\kappa_{Te}^{\\rm eff}(x)$ (-9%..-63%)')
+    ax.plot(kys, gs1, 'b--^', ms=4.0, lw=1.2, alpha=0.75, label='Seed-1 $\\kappa_{Te}^{\\rm eff}(x)$')
+    ax.set_xlabel('$k_y \\rho_s$')
+    ax.set_ylabel('Linear MTM growth rate $\\gamma$')
+    ax.set_title('Tertiary Stability Check (cf. Ajay+23 Sec. 4)')
+    ax.legend(fontsize=7.2)
+    ax.grid(alpha=0.25)
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIG, 'fig4_ajay_zonal_te_check.png'), dpi=160)
+    plt.close(fig)
+
+
 if __name__ == '__main__':
     fig1_najlaoui()
     fig2_dns_turnoffs_shear()
     fig3_convergence()
+    fig4_ajay_check()
     print('Saved figures to', FIG)

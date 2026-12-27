@@ -7,7 +7,7 @@ Runs:
   C) Parameter database for mode-specific 2-channel QL saturation closure (16 runs + linear spectra)
   D) Convergence suite: grid (64x32, 96x48, 128x64, 192x96), box, CFL/dt, nu4, seed (10 runs)
 
-Saves every completed run incrementally to submission/PC-003147/data/dns_experiments.json.
+Saves every completed run incrementally to data/dns_experiments.json.
 """
 import json, os, sys, time
 from dataclasses import asdict

@@ -181,8 +181,9 @@ def main():
         'mtm_VE1p4_ky0p375': {'gamma': m_lv['gamma'], 'omega': m_lv['omega'], 'mode_type': m_lv['mode_type']},
     }
 
-    os.makedirs('submission/PC-003147/data', exist_ok=True)
-    with open('submission/PC-003147/data/verification_checks.json', 'w') as f:
+    data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data')
+    os.makedirs(data_dir, exist_ok=True)
+    with open(os.path.join(data_dir, 'verification_checks.json'), 'w') as f:
         json.dump(report, f, indent=2)
     print(json.dumps(report, indent=2))
 
