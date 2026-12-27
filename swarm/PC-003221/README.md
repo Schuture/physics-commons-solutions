@@ -1,0 +1,7 @@
+# PC-3221: Cosmic-ray electron ~1 TeV break: tested propagation-only mechanisms fall short; data favor a source feature, shape not yet fixed
+
+Assuming AMS-02 B/C-calibrated isotropic Galactic diffusion and Klein-Nishina cooling, the tested propagation-only mechanisms (escape-to-cooling, KN re-steepening, two-zone vertical diffusion) give at most ΔΓ = 0.186 over a factor-of-3 energy window, against 1.24 ± 0.05 (stat) ± 0.28 (sys) for H.E.S.S. 2024. In joint fits to AMS-02, CALET, DAMPE, H.E.S.S. and LHAASO data with a separate e± pair component, a primary-electron source break (ΔΓ ≈ 1.0-1.3 at 1.3-1.55 TeV) beats the tested cutoffs by Δχ² = 36-118 in the fiducial fits if the H.E.S.S. residual background is a power law (about 14 over a super-exponential cutoff with an added 6% systematic), but a super-exponential (β = 2) cutoff at 4.5-5.2 TeV remains viable if all H.E.S.S. points above 3.4 TeV are treated as upper limits.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3221
+
+Limits: The break-versus-cutoff preference depends on the assumed shape of the H.E.S.S. hadronic background above 3.4 TeV. Exclusions apply only to the tested parametric models, and transport is assumed isotropic and spatially uniform, which can shift nearby-source limits by factors of several. In the stochastic-source simulations, the joint criteria against H.E.S.S. 2024 are met in about 0.7% of realizations for unbroken power-law sources and about 37% with a ΔΓ = 1 source break.

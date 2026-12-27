@@ -1,0 +1,1442 @@
+{
+  "nearby_catalog": [
+    {
+      "name": "Vela",
+      "d_kpc": 0.28,
+      "t_yr": 11400.0,
+      "l_deg": 263.6,
+      "b_deg": -2.8,
+      "E_max_cool_GeV": 100418.04156703992,
+      "bounds": [
+        {
+          "release": "burst",
+          "Gamma": 1.8,
+          "W_max_spec_1e48erg": 0.0020278965476711796,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 0.17351511695115485,
+          "W_max_aniso_M2_1e48erg": 0.2402517003939067,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 31622.0,
+          "max_frac_at_1TeV": 0.0036766898578645805
+        },
+        {
+          "release": "burst",
+          "Gamma": 2.0,
+          "W_max_spec_1e48erg": 0.0045032084633835215,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 0.17956635839164034,
+          "W_max_aniso_M2_1e48erg": 0.24863034238842507,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 24800.0,
+          "max_frac_at_1TeV": 0.007669889388713869
+        },
+        {
+          "release": "burst",
+          "Gamma": 2.2,
+          "W_max_spec_1e48erg": 0.015112342202097812,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 0.28083168415708365,
+          "W_max_aniso_M2_1e48erg": 0.38884387037134654,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 15500.0,
+          "max_frac_at_1TeV": 0.01600784466479268
+        },
+        {
+          "release": "burst",
+          "Gamma": 2.4,
+          "W_max_spec_1e48erg": 0.06998166836003748,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 0.6060521818644746,
+          "W_max_aniso_M2_1e48erg": 0.8391491748892724,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 11300.0,
+          "max_frac_at_1TeV": 0.033426514240326104
+        },
+        {
+          "release": "continuous_pwn",
+          "Gamma": 1.8,
+          "W_max_spec_1e48erg": 0.0014388480099029107,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 0.20040311577161846,
+          "W_max_aniso_M2_1e48erg": 0.27748123722224094,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 39200.0,
+          "max_frac_at_1TeV": 0.0017028091565141313
+        },
+        {
+          "release": "continuous_pwn",
+          "Gamma": 2.0,
+          "W_max_spec_1e48erg": 0.0030714808132448275,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 0.20713800101799965,
+          "W_max_aniso_M2_1e48erg": 0.2868064629479995,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 39200.0,
+          "max_frac_at_1TeV": 0.0034169644736110802
+        },
+        {
+          "release": "continuous_pwn",
+          "Gamma": 2.2,
+          "W_max_spec_1e48erg": 0.00990334297675776,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 0.32355509897100443,
+          "W_max_aniso_M2_1e48erg": 0.44799936780600613,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 31622.0,
+          "max_frac_at_1TeV": 0.006856284658898415
+        },
+        {
+          "release": "continuous_pwn",
+          "Gamma": 2.4,
+          "W_max_spec_1e48erg": 0.04403785387104386,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 0.6973955729862055,
+          "W_max_aniso_M2_1e48erg": 0.9656246395193613,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 24800.0,
+          "max_frac_at_1TeV": 0.013756688848662447
+        }
+      ]
+    },
+    {
+      "name": "Monogem",
+      "d_kpc": 0.288,
+      "t_yr": 110000.0,
+      "l_deg": 201.1,
+      "b_deg": 8.3,
+      "E_max_cool_GeV": 6253.557574925255,
+      "bounds": [
+        {
+          "release": "burst",
+          "Gamma": 1.8,
+          "W_max_spec_1e48erg": 0.7280872444439428,
+          "binding_spec_exp": "HESS24_det",
+          "binding_spec_E_GeV": 4300.0,
+          "W_max_aniso_M1_1e48erg": 11.049256074439468,
+          "W_max_aniso_M2_1e48erg": 14.896038610762215,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 3400.0,
+          "max_frac_at_1TeV": 0.18674860540890342
+        },
+        {
+          "release": "burst",
+          "Gamma": 2.0,
+          "W_max_spec_1e48erg": 1.441789703004239,
+          "binding_spec_exp": "HESS24_det",
+          "binding_spec_E_GeV": 4300.0,
+          "W_max_aniso_M1_1e48erg": 8.907136054546426,
+          "W_max_aniso_M2_1e48erg": 10.313525957895862,
+          "binding_aniso_E_GeV": 65.0,
+          "E_peak_GeV": 2700.0,
+          "max_frac_at_1TeV": 0.33088815226361595
+        },
+        {
+          "release": "burst",
+          "Gamma": 2.2,
+          "W_max_spec_1e48erg": 3.8287510480865783,
+          "binding_spec_exp": "HESS24_det",
+          "binding_spec_E_GeV": 3400.0,
+          "W_max_aniso_M1_1e48erg": 8.082064171558248,
+          "W_max_aniso_M2_1e48erg": 9.645992187165502,
+          "binding_aniso_E_GeV": 48.5,
+          "E_peak_GeV": 1600.0,
+          "max_frac_at_1TeV": 0.5206512439065709
+        },
+        {
+          "release": "burst",
+          "Gamma": 2.4,
+          "W_max_spec_1e48erg": 13.643022491364967,
+          "binding_spec_exp": "HESS24_det",
+          "binding_spec_E_GeV": 3400.0,
+          "W_max_aniso_M1_1e48erg": 9.827224277205175,
+          "W_max_aniso_M2_1e48erg": 12.448855648834204,
+          "binding_aniso_E_GeV": 48.5,
+          "E_peak_GeV": 666.2,
+          "max_frac_at_1TeV": 0.7274945864466782
+        },
+        {
+          "release": "continuous_pwn",
+          "Gamma": 1.8,
+          "W_max_spec_1e48erg": 0.1004581617308508,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 3.9801314327086814,
+          "W_max_aniso_M2_1e48erg": 5.510951214519712,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 4300.0,
+          "max_frac_at_1TeV": 0.036317907940315336
+        },
+        {
+          "release": "continuous_pwn",
+          "Gamma": 2.0,
+          "W_max_spec_1e48erg": 0.22292025201034799,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 4.198369810708857,
+          "W_max_aniso_M2_1e48erg": 5.811046383986279,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 3899.0,
+          "max_frac_at_1TeV": 0.07319974401941741
+        },
+        {
+          "release": "continuous_pwn",
+          "Gamma": 2.2,
+          "W_max_spec_1e48erg": 0.7433805940187964,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 5.314359825976635,
+          "W_max_aniso_M2_1e48erg": 6.153469272183473,
+          "binding_aniso_E_GeV": 65.0,
+          "E_peak_GeV": 2700.0,
+          "max_frac_at_1TeV": 0.14684529861026352
+        },
+        {
+          "release": "continuous_pwn",
+          "Gamma": 2.4,
+          "W_max_spec_1e48erg": 3.403887822702177,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 6.704883003676662,
+          "W_max_aniso_M2_1e48erg": 7.9317688566566655,
+          "binding_aniso_E_GeV": 48.5,
+          "E_peak_GeV": 1300.0,
+          "max_frac_at_1TeV": 0.2934074419883187
+        }
+      ]
+    },
+    {
+      "name": "Geminga",
+      "d_kpc": 0.25,
+      "t_yr": 342000.0,
+      "l_deg": 195.1,
+      "b_deg": 4.3,
+      "E_max_cool_GeV": 1594.3865552210123,
+      "bounds": [
+        {
+          "release": "burst",
+          "Gamma": 1.8,
+          "W_max_spec_1e48erg": 23.39472978834485,
+          "binding_spec_exp": "CALET",
+          "binding_spec_E_GeV": 1454.7,
+          "W_max_aniso_M1_1e48erg": 194.90960085980728,
+          "W_max_aniso_M2_1e48erg": 225.68480099556635,
+          "binding_aniso_E_GeV": 65.0,
+          "E_peak_GeV": 1055.3,
+          "max_frac_at_1TeV": 1.0666338168116285
+        },
+        {
+          "release": "burst",
+          "Gamma": 2.0,
+          "W_max_spec_1e48erg": 36.73984270070463,
+          "binding_spec_exp": "CALET",
+          "binding_spec_E_GeV": 1055.3,
+          "W_max_aniso_M1_1e48erg": 115.59119802870258,
+          "W_max_aniso_M2_1e48erg": 141.06970606236942,
+          "binding_aniso_E_GeV": 48.5,
+          "E_peak_GeV": 790.0,
+          "max_frac_at_1TeV": 1.2303507014651869
+        },
+        {
+          "release": "burst",
+          "Gamma": 2.2,
+          "W_max_spec_1e48erg": 68.79803271910735,
+          "binding_spec_exp": "CALET",
+          "binding_spec_E_GeV": 529.0,
+          "W_max_aniso_M1_1e48erg": 102.64462653623364,
+          "W_max_aniso_M2_1e48erg": 133.2596542505778,
+          "binding_aniso_E_GeV": 48.5,
+          "E_peak_GeV": 447.7,
+          "max_frac_at_1TeV": 1.124504802889467
+        },
+        {
+          "release": "burst",
+          "Gamma": 2.4,
+          "W_max_spec_1e48erg": 146.43830879031057,
+          "binding_spec_exp": "CALET",
+          "binding_spec_E_GeV": 399.2,
+          "W_max_aniso_M1_1e48erg": 125.77387989294564,
+          "W_max_aniso_M2_1e48erg": 172.93908485280028,
+          "binding_aniso_E_GeV": 48.5,
+          "E_peak_GeV": 31.7,
+          "max_frac_at_1TeV": 0.8502639177048306
+        },
+        {
+          "release": "continuous_pwn",
+          "Gamma": 1.8,
+          "W_max_spec_1e48erg": 0.7886919817157803,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 45.06549795754646,
+          "W_max_aniso_M2_1e48erg": 62.398381787372024,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 39200.0,
+          "max_frac_at_1TeV": 0.05055929210774162
+        },
+        {
+          "release": "continuous_pwn",
+          "Gamma": 2.0,
+          "W_max_spec_1e48erg": 1.7216542591315125,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 48.68735710119246,
+          "W_max_aniso_M2_1e48erg": 67.41326367857417,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 1000.0,
+          "max_frac_at_1TeV": 0.08730402519532045
+        },
+        {
+          "release": "continuous_pwn",
+          "Gamma": 2.2,
+          "W_max_spec_1e48erg": 5.6537618094132736,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 55.30644856802543,
+          "W_max_aniso_M2_1e48erg": 65.67671962200902,
+          "binding_aniso_E_GeV": 48.5,
+          "E_peak_GeV": 620.0,
+          "max_frac_at_1TeV": 0.15164310801242356
+        },
+        {
+          "release": "continuous_pwn",
+          "Gamma": 2.4,
+          "W_max_spec_1e48erg": 25.517897185587973,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 67.49754851108361,
+          "W_max_aniso_M2_1e48erg": 85.10980326225624,
+          "binding_aniso_E_GeV": 48.5,
+          "E_peak_GeV": 31.7,
+          "max_frac_at_1TeV": 0.2651695241576198
+        }
+      ]
+    },
+    {
+      "name": "Cygnus_Loop",
+      "d_kpc": 0.725,
+      "t_yr": 20000.0,
+      "l_deg": 74.0,
+      "b_deg": -8.6,
+      "E_max_cool_GeV": 51423.34372545791,
+      "bounds": [
+        {
+          "release": "burst",
+          "Gamma": 1.8,
+          "W_max_spec_1e48erg": 0.02503985550263921,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 36.775978821333574,
+          "W_max_aniso_M2_1e48erg": 50.92058606030803,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 24800.0,
+          "max_frac_at_1TeV": 0.00018642042263188586
+        },
+        {
+          "release": "burst",
+          "Gamma": 2.0,
+          "W_max_spec_1e48erg": 0.061653831358468136,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 38.19127334343043,
+          "W_max_aniso_M2_1e48erg": 52.8802246293652,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 24800.0,
+          "max_frac_at_1TeV": 0.00042787777139876253
+        },
+        {
+          "release": "burst",
+          "Gamma": 2.2,
+          "W_max_spec_1e48erg": 0.22941499099607282,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 59.93734586235209,
+          "W_max_aniso_M2_1e48erg": 82.99017119402596,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 15500.0,
+          "max_frac_at_1TeV": 0.0009825074998191657
+        },
+        {
+          "release": "burst",
+          "Gamma": 2.4,
+          "W_max_spec_1e48erg": 1.177948495220448,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 129.79969209027232,
+          "W_max_aniso_M2_1e48erg": 179.7226505865309,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 15500.0,
+          "max_frac_at_1TeV": 0.0022570749277321996
+        },
+        {
+          "release": "continuous_pwn",
+          "Gamma": 1.8,
+          "W_max_spec_1e48erg": 0.03309298077275622,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 111.3894864679673,
+          "W_max_aniso_M2_1e48erg": 154.23159664795475,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 31622.0,
+          "max_frac_at_1TeV": 7.632336576794006e-05
+        },
+        {
+          "release": "continuous_pwn",
+          "Gamma": 2.0,
+          "W_max_spec_1e48erg": 0.07744150792604879,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 115.58455989797103,
+          "W_max_aniso_M2_1e48erg": 160.04015985872914,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 24800.0,
+          "max_frac_at_1TeV": 0.00016655298056792537
+        },
+        {
+          "release": "continuous_pwn",
+          "Gamma": 2.2,
+          "W_max_spec_1e48erg": 0.2735117999928089,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 181.2544618760667,
+          "W_max_aniso_M2_1e48erg": 250.9677164437846,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 24800.0,
+          "max_frac_at_1TeV": 0.00036312965274786006
+        },
+        {
+          "release": "continuous_pwn",
+          "Gamma": 2.4,
+          "W_max_spec_1e48erg": 1.3311910095824346,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 392.2113554037437,
+          "W_max_aniso_M2_1e48erg": 543.0618767128759,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 24800.0,
+          "max_frac_at_1TeV": 0.0007910025410983312
+        }
+      ]
+    },
+    {
+      "name": "Loop_I",
+      "d_kpc": 0.17,
+      "t_yr": 200000.0,
+      "l_deg": 329.0,
+      "b_deg": 17.5,
+      "E_max_cool_GeV": 3021.3834496901345,
+      "bounds": [
+        {
+          "release": "burst",
+          "Gamma": 1.8,
+          "W_max_spec_1e48erg": 4.412122035116868,
+          "binding_spec_exp": "CALET",
+          "binding_spec_E_GeV": 2241.5,
+          "W_max_aniso_M1_1e48erg": 71.62439819756628,
+          "W_max_aniso_M2_1e48erg": 82.93351370244517,
+          "binding_aniso_E_GeV": 65.0,
+          "E_peak_GeV": 2100.0,
+          "max_frac_at_1TeV": 0.5075364844574102
+        },
+        {
+          "release": "burst",
+          "Gamma": 2.0,
+          "W_max_spec_1e48erg": 7.8688308400203315,
+          "binding_spec_exp": "CALET",
+          "binding_spec_E_GeV": 1454.7,
+          "W_max_aniso_M1_1e48erg": 42.247696739539926,
+          "W_max_aniso_M2_1e48erg": 51.52198710838403,
+          "binding_aniso_E_GeV": 48.5,
+          "E_peak_GeV": 1454.7,
+          "max_frac_at_1TeV": 0.7644551301463611
+        },
+        {
+          "release": "burst",
+          "Gamma": 2.2,
+          "W_max_spec_1e48erg": 16.426552219304458,
+          "binding_spec_exp": "CALET",
+          "binding_spec_E_GeV": 1454.7,
+          "W_max_aniso_M1_1e48erg": 37.338237297718635,
+          "W_max_aniso_M2_1e48erg": 48.37139525826803,
+          "binding_aniso_E_GeV": 48.5,
+          "E_peak_GeV": 790.0,
+          "max_frac_at_1TeV": 0.8929729704535985
+        },
+        {
+          "release": "burst",
+          "Gamma": 2.4,
+          "W_max_spec_1e48erg": 47.31789470405008,
+          "binding_spec_exp": "CALET",
+          "binding_spec_E_GeV": 1454.7,
+          "W_max_aniso_M1_1e48erg": 45.53521288434955,
+          "W_max_aniso_M2_1e48erg": 62.61091771598063,
+          "binding_aniso_E_GeV": 48.5,
+          "E_peak_GeV": 31.7,
+          "max_frac_at_1TeV": 1.044465678349947
+        },
+        {
+          "release": "continuous_pwn",
+          "Gamma": 1.8,
+          "W_max_spec_1e48erg": 0.14014983234934747,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 8.32825319354955,
+          "W_max_aniso_M2_1e48erg": 11.531427498760914,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 50199.0,
+          "max_frac_at_1TeV": 0.026149125525893265
+        },
+        {
+          "release": "continuous_pwn",
+          "Gamma": 2.0,
+          "W_max_spec_1e48erg": 0.2993865296214407,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 8.714374873968104,
+          "W_max_aniso_M2_1e48erg": 12.06605751780199,
+          "binding_aniso_E_GeV": 850.0,
+          "E_peak_GeV": 31622.0,
+          "max_frac_at_1TeV": 0.04912234178865399
+        },
+        {
+          "release": "continuous_pwn",
+          "Gamma": 2.2,
+          "W_max_spec_1e48erg": 0.9630954894551302,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 13.507716426915954,
+          "W_max_aniso_M2_1e48erg": 15.64051375748163,
+          "binding_aniso_E_GeV": 65.0,
+          "E_peak_GeV": 1300.0,
+          "max_frac_at_1TeV": 0.09219753772003414
+        },
+        {
+          "release": "continuous_pwn",
+          "Gamma": 2.4,
+          "W_max_spec_1e48erg": 4.262113520180862,
+          "binding_spec_exp": "HESS24_UL",
+          "binding_spec_E_GeV": 24800.0,
+          "W_max_aniso_M1_1e48erg": 16.656068816915848,
+          "W_max_aniso_M2_1e48erg": 20.167163081223528,
+          "binding_aniso_E_GeV": 48.5,
+          "E_peak_GeV": 31.7,
+          "max_frac_at_1TeV": 0.1729798618817164
+        }
+      ]
+    }
+  ],
+  "catalog_diffusion_sensitivity": [
+    {
+      "source": "Vela",
+      "D_mult": 0.2,
+      "W_max_spec_1e48": 0.010094695048055442,
+      "W_max_aniso_M2_1e48": 37.0066968652333
+    },
+    {
+      "source": "Monogem",
+      "D_mult": 0.2,
+      "W_max_spec_1e48": 0.5102804771992692,
+      "W_max_aniso_M2_1e48": 4.412341536045765
+    },
+    {
+      "source": "Geminga",
+      "D_mult": 0.2,
+      "W_max_spec_1e48": 7.485741148805597,
+      "W_max_aniso_M2_1e48": 19.79461795807485
+    },
+    {
+      "source": "Vela",
+      "D_mult": 0.5,
+      "W_max_spec_1e48": 0.00883264738478141,
+      "W_max_aniso_M2_1e48": 0.7851819009046571
+    },
+    {
+      "source": "Monogem",
+      "D_mult": 0.5,
+      "W_max_spec_1e48": 1.495594443228599,
+      "W_max_aniso_M2_1e48": 5.797149926815126
+    },
+    {
+      "source": "Geminga",
+      "D_mult": 0.5,
+      "W_max_spec_1e48": 25.57225200842783,
+      "W_max_aniso_M2_1e48": 53.48469838928449
+    },
+    {
+      "source": "Vela",
+      "D_mult": 1.0,
+      "W_max_spec_1e48": 0.015112342180062995,
+      "W_max_aniso_M2_1e48": 0.3888438685344465
+    },
+    {
+      "source": "Monogem",
+      "D_mult": 1.0,
+      "W_max_spec_1e48": 3.8287510480051634,
+      "W_max_aniso_M2_1e48": 9.645992400652808
+    },
+    {
+      "source": "Geminga",
+      "D_mult": 1.0,
+      "W_max_spec_1e48": 68.79803263321973,
+      "W_max_aniso_M2_1e48": 133.25965437560512
+    },
+    {
+      "source": "Vela",
+      "D_mult": 3.0,
+      "W_max_spec_1e48": 0.05616652933636191,
+      "W_max_aniso_M2_1e48": 0.5008022392909749
+    },
+    {
+      "source": "Monogem",
+      "D_mult": 3.0,
+      "W_max_spec_1e48": 18.61534998029187,
+      "W_max_aniso_M2_1e48": 35.19009105733302
+    },
+    {
+      "source": "Geminga",
+      "D_mult": 3.0,
+      "W_max_spec_1e48": 345.7530084820639,
+      "W_max_aniso_M2_1e48": 636.3020512368199
+    }
+  ],
+  "stochastic_ensembles": {
+    "E1_Unbroken_PL": {
+      "n_mc": 20000,
+      "median_g_pre": 3.362604923841393,
+      "median_g_post_cal": 3.6002709546695923,
+      "median_g_post_hess": 3.54381511715379,
+      "p95_g_post_hess": 4.150373223431695,
+      "median_dip_850GeV": 0.00605208432010822,
+      "p95_dip_850GeV": 0.043404851856618215,
+      "P_break_CALET": {
+        "p": 0.0001,
+        "se": 7.070714249635605e-05,
+        "count": 2
+      },
+      "P_break_HESS24": {
+        "p": 0.00725,
+        "se": 0.0005998932196649668,
+        "count": 145
+      },
+      "P_tail_featureless": {
+        "p": 0.1041,
+        "se": 0.002159434995548604,
+        "count": 2082
+      },
+      "P_hess_ceiling": {
+        "p": 0.1086,
+        "se": 0.002200068635292999,
+        "count": 2172
+      },
+      "P_no_bump": {
+        "p": 0.9525,
+        "se": 0.0015040570135470262,
+        "count": 19050
+      },
+      "P_aniso_ok": {
+        "p": 0.9154,
+        "se": 0.001967775901875008,
+        "count": 18308
+      },
+      "P_joint_CALET": {
+        "p": 5e-05,
+        "se": 4.999874998437461e-05,
+        "count": 1
+      },
+      "P_joint_HESS24": {
+        "p": 0.00695,
+        "se": 0.0005874392521784699,
+        "count": 139
+      },
+      "E3F_quantiles": {
+        "100GeV": {
+          "q05": 105.77369106188068,
+          "q16": 111.0613800386282,
+          "q50": 121.55027699666013,
+          "q84": 141.105870413953,
+          "q95": 171.6021652223035
+        },
+        "500GeV": {
+          "q05": 80.96855098315038,
+          "q16": 86.47577400261964,
+          "q50": 98.45861311227272,
+          "q84": 121.32146866967716,
+          "q95": 158.38070050487008
+        },
+        "1000GeV": {
+          "q05": 48.82042302747131,
+          "q16": 54.49319407660571,
+          "q50": 66.99672830073573,
+          "q84": 92.32359525470545,
+          "q95": 134.6481115519019
+        },
+        "2000GeV": {
+          "q05": 25.86073863170961,
+          "q16": 31.229430494202497,
+          "q50": 44.06026612953322,
+          "q84": 70.95589987997974,
+          "q95": 117.16937816342573
+        },
+        "5000GeV": {
+          "q05": 9.119826986194933,
+          "q16": 13.635738069130872,
+          "q50": 25.542922758004586,
+          "q84": 54.742430265877694,
+          "q95": 108.40583450456519
+        },
+        "10000GeV": {
+          "q05": 4.6780835877976275,
+          "q16": 8.023500610884813,
+          "q50": 18.739150495105903,
+          "q84": 48.60265279993887,
+          "q95": 105.91202725061467
+        },
+        "25000GeV": {
+          "q05": 0.7364621240640683,
+          "q16": 2.1387385537014527,
+          "q50": 9.21678535418128,
+          "q84": 37.66490491367572,
+          "q95": 99.95159373682174
+        }
+      },
+      "nu_sn_Myr_kpc2": 35.0,
+      "W_per_sn_1e48erg": 1.39052640032225,
+      "mc_mean_over_analytic_300GeV": 0.9985056351620915,
+      "mc_mean_over_analytic_1TeV": 0.9962254362278453,
+      "mc_mean_over_analytic_5TeV": 0.9907116042974652,
+      "smooth_thin_g_post_hess": 3.264376270354104,
+      "smooth_fd_g_post_hess": 3.2989580339137787,
+      "delta_g_disk_geom_hess": 0.034581763559674794,
+      "delta_g_stoch_hess": 0.24485708324001143
+    },
+    "E1_lowRate_15": {
+      "n_mc": 20000,
+      "median_g_pre": 3.3827290922109063,
+      "median_g_post_cal": 3.6979598056882033,
+      "median_g_post_hess": 3.6620846207185345,
+      "p95_g_post_hess": 4.65403955641287,
+      "median_dip_850GeV": 0.006120917874556197,
+      "p95_dip_850GeV": 0.04234295071239817,
+      "P_break_CALET": {
+        "p": 0.00375,
+        "se": 0.0004322000404905117,
+        "count": 75
+      },
+      "P_break_HESS24": {
+        "p": 0.04755,
+        "se": 0.0015048089164408883,
+        "count": 951
+      },
+      "P_tail_featureless": {
+        "p": 0.25045,
+        "se": 0.0030636970925664304,
+        "count": 5009
+      },
+      "P_hess_ceiling": {
+        "p": 0.2643,
+        "se": 0.0031180563657509466,
+        "count": 5286
+      },
+      "P_no_bump": {
+        "p": 0.9235,
+        "se": 0.0018794646844247967,
+        "count": 18470
+      },
+      "P_aniso_ok": {
+        "p": 0.9167,
+        "se": 0.0019539845188741903,
+        "count": 18334
+      },
+      "P_joint_CALET": {
+        "p": 0.00275,
+        "se": 0.0003702997096947282,
+        "count": 55
+      },
+      "P_joint_HESS24": {
+        "p": 0.04275,
+        "se": 0.001430427165220236,
+        "count": 855
+      },
+      "E3F_quantiles": {
+        "100GeV": {
+          "q05": 99.59737930313388,
+          "q16": 105.73010314274283,
+          "q50": 118.5948399014957,
+          "q84": 143.29255020698056,
+          "q95": 181.48734847641515
+        },
+        "500GeV": {
+          "q05": 74.38464173185741,
+          "q16": 80.66563081919637,
+          "q50": 95.00018800107384,
+          "q84": 123.48695838104835,
+          "q95": 172.04322950816163
+        },
+        "1000GeV": {
+          "q05": 42.375963689177844,
+          "q16": 48.58847051200027,
+          "q50": 63.131868724130996,
+          "q84": 94.41360616278146,
+          "q95": 149.2461360639137
+        },
+        "2000GeV": {
+          "q05": 19.793790663331585,
+          "q16": 25.468519707620686,
+          "q50": 39.70828014875838,
+          "q84": 72.7325298496848,
+          "q95": 132.37295495731476
+        },
+        "5000GeV": {
+          "q05": 4.862785921378785,
+          "q16": 8.585969306427346,
+          "q50": 20.66794716224141,
+          "q84": 54.449807306082064,
+          "q95": 123.31692011605698
+        },
+        "10000GeV": {
+          "q05": 1.7092959028982289,
+          "q16": 4.038638968882799,
+          "q50": 13.636771851197931,
+          "q84": 46.159101055223694,
+          "q95": 120.13255469121795
+        },
+        "25000GeV": {
+          "q05": 0.07205703087344002,
+          "q16": 0.40157731058123874,
+          "q50": 4.729116066467951,
+          "q84": 31.702822846599204,
+          "q95": 106.17170193878769
+        }
+      },
+      "nu_sn_Myr_kpc2": 15.0,
+      "W_per_sn_1e48erg": 3.2445616007519167,
+      "mc_mean_over_analytic_300GeV": 1.0032524551560331,
+      "mc_mean_over_analytic_1TeV": 1.0085692941970745,
+      "mc_mean_over_analytic_5TeV": 1.0228773932036619,
+      "smooth_thin_g_post_hess": 3.264376270354104,
+      "smooth_fd_g_post_hess": 3.2989580339137787,
+      "delta_g_disk_geom_hess": 0.034581763559674794,
+      "delta_g_stoch_hess": 0.36312658680475574
+    },
+    "E1_highRate_60": {
+      "n_mc": 20000,
+      "median_g_pre": 3.3520319245246357,
+      "median_g_post_cal": 3.5521693017548914,
+      "median_g_post_hess": 3.4875173671830413,
+      "p95_g_post_hess": 3.9591732233712325,
+      "median_dip_850GeV": 0.006058782641044981,
+      "p95_dip_850GeV": 0.042897525657615884,
+      "P_break_CALET": {
+        "p": 0.0,
+        "se": 3.5355339059327374e-07,
+        "count": 0
+      },
+      "P_break_HESS24": {
+        "p": 0.0006,
+        "se": 0.00017315311143609288,
+        "count": 12
+      },
+      "P_tail_featureless": {
+        "p": 0.0419,
+        "se": 0.001416763741772071,
+        "count": 838
+      },
+      "P_hess_ceiling": {
+        "p": 0.0434,
+        "se": 0.0014407713212026398,
+        "count": 868
+      },
+      "P_no_bump": {
+        "p": 0.9651,
+        "se": 0.0012977285925801288,
+        "count": 19302
+      },
+      "P_aniso_ok": {
+        "p": 0.9173,
+        "se": 0.0019475716931604853,
+        "count": 18346
+      },
+      "P_joint_CALET": {
+        "p": 0.0,
+        "se": 3.5355339059327374e-07,
+        "count": 0
+      },
+      "P_joint_HESS24": {
+        "p": 0.00055,
+        "se": 0.0001657856296546839,
+        "count": 11
+      },
+      "E3F_quantiles": {
+        "100GeV": {
+          "q05": 109.238174253144,
+          "q16": 113.83171271706786,
+          "q50": 123.14879462223041,
+          "q84": 140.13830022454468,
+          "q95": 163.90067779629632
+        },
+        "500GeV": {
+          "q05": 84.56420564449391,
+          "q16": 89.70609579034164,
+          "q50": 100.42152124785949,
+          "q84": 120.52848033244925,
+          "q95": 148.81555258216997
+        },
+        "1000GeV": {
+          "q05": 52.53176834957936,
+          "q16": 57.774119319991776,
+          "q50": 69.19181741710818,
+          "q84": 91.55979978302504,
+          "q95": 124.69255513724478
+        },
+        "2000GeV": {
+          "q05": 29.458103515463925,
+          "q16": 34.61444945021067,
+          "q50": 46.39672313724256,
+          "q84": 70.4318873589026,
+          "q95": 107.25952928875044
+        },
+        "5000GeV": {
+          "q05": 12.23183402617572,
+          "q16": 16.77553429223587,
+          "q50": 28.35112409722443,
+          "q84": 54.34973468864569,
+          "q95": 97.9159562503901
+        },
+        "10000GeV": {
+          "q05": 6.976056426468432,
+          "q16": 10.88817051081261,
+          "q50": 21.721968635311605,
+          "q84": 48.35186252207309,
+          "q95": 95.76387399469313
+        },
+        "25000GeV": {
+          "q05": 1.7270439723110382,
+          "q16": 3.8963885271212884,
+          "q50": 12.31229191286842,
+          "q84": 38.61852910550542,
+          "q95": 91.75289362365473
+        }
+      },
+      "nu_sn_Myr_kpc2": 60.0,
+      "W_per_sn_1e48erg": 0.8111404001879792,
+      "mc_mean_over_analytic_300GeV": 1.0054647581418,
+      "mc_mean_over_analytic_1TeV": 1.009120276810685,
+      "mc_mean_over_analytic_5TeV": 1.022022115158852,
+      "smooth_thin_g_post_hess": 3.264376270354104,
+      "smooth_fd_g_post_hess": 3.2989580339137787,
+      "delta_g_disk_geom_hess": 0.034581763559674794,
+      "delta_g_stoch_hess": 0.18855933326926255
+    },
+    "E2_PL_Cut20TeV": {
+      "n_mc": 20000,
+      "median_g_pre": 3.3945770792664898,
+      "median_g_post_cal": 3.87872650875408,
+      "median_g_post_hess": 3.980534842692438,
+      "p95_g_post_hess": 4.84855625069988,
+      "median_dip_850GeV": 0.006172864227192682,
+      "p95_dip_850GeV": 0.0432827896325285,
+      "P_break_CALET": {
+        "p": 0.0043,
+        "se": 0.00046268293679365357,
+        "count": 86
+      },
+      "P_break_HESS24": {
+        "p": 0.1112,
+        "se": 0.002222999775078711,
+        "count": 2224
+      },
+      "P_tail_featureless": {
+        "p": 0.5014,
+        "se": 0.003535520046612662,
+        "count": 10028
+      },
+      "P_hess_ceiling": {
+        "p": 0.5015,
+        "se": 0.0035355179959943635,
+        "count": 10030
+      },
+      "P_no_bump": {
+        "p": 0.99055,
+        "se": 0.0006841307440833207,
+        "count": 19811
+      },
+      "P_aniso_ok": {
+        "p": 0.914,
+        "se": 0.001982473202845375,
+        "count": 18280
+      },
+      "P_joint_CALET": {
+        "p": 0.004,
+        "se": 0.0004463182720884279,
+        "count": 80
+      },
+      "P_joint_HESS24": {
+        "p": 0.11075,
+        "se": 0.0022190587813304993,
+        "count": 2215
+      },
+      "E3F_quantiles": {
+        "100GeV": {
+          "q05": 106.46839368856553,
+          "q16": 111.80262099301983,
+          "q50": 122.7369677084152,
+          "q84": 142.6495463138616,
+          "q95": 173.68161855944385
+        },
+        "500GeV": {
+          "q05": 79.70059595213061,
+          "q16": 85.4893795033649,
+          "q50": 97.4860978202812,
+          "q84": 120.34060831805802,
+          "q95": 157.1687696198896
+        },
+        "1000GeV": {
+          "q05": 46.1924128950084,
+          "q16": 51.741826352981185,
+          "q50": 63.725095013900074,
+          "q84": 88.50509423726875,
+          "q95": 129.74658193406182
+        },
+        "2000GeV": {
+          "q05": 22.1420875077866,
+          "q16": 27.04073090251291,
+          "q50": 38.41094318285966,
+          "q84": 63.619420728541606,
+          "q95": 106.25571661311662
+        },
+        "5000GeV": {
+          "q05": 4.775810099943239,
+          "q16": 7.609686192385313,
+          "q50": 15.8599157755685,
+          "q84": 38.18362519072219,
+          "q95": 78.01824687224727
+        },
+        "10000GeV": {
+          "q05": 1.1964572934419353,
+          "q16": 2.476751067588043,
+          "q50": 7.483193429089258,
+          "q84": 24.53088249411672,
+          "q95": 57.358418215080384
+        },
+        "25000GeV": {
+          "q05": 0.04782510836104135,
+          "q16": 0.07978820314799581,
+          "q50": 0.5509219997203048,
+          "q84": 4.8585882648706695,
+          "q95": 18.544295006520414
+        }
+      },
+      "nu_sn_Myr_kpc2": 35.0,
+      "W_per_sn_1e48erg": 1.4173743832618075,
+      "mc_mean_over_analytic_300GeV": 0.9967168474710933,
+      "mc_mean_over_analytic_1TeV": 0.9940869578541569,
+      "mc_mean_over_analytic_5TeV": 0.9828990527565122,
+      "smooth_thin_g_post_hess": 3.565182600591468,
+      "smooth_fd_g_post_hess": 3.615220515776226,
+      "delta_g_disk_geom_hess": 0.050037915184757864,
+      "delta_g_stoch_hess": 0.365314326916212
+    },
+    "E3_BPL_dG1_Part2": {
+      "n_mc": 20000,
+      "median_g_pre": 3.446994624855699,
+      "median_g_post_cal": 4.849536173281402,
+      "median_g_post_hess": 4.765131070080311,
+      "p95_g_post_hess": 5.48721222958416,
+      "median_dip_850GeV": 0.006753650066052579,
+      "p95_dip_850GeV": 0.04531387202459711,
+      "P_break_CALET": {
+        "p": 0.19005,
+        "se": 0.0027742656460764533,
+        "count": 3801
+      },
+      "P_break_HESS24": {
+        "p": 0.39885,
+        "se": 0.003462431786331682,
+        "count": 7977
+      },
+      "P_tail_featureless": {
+        "p": 0.9107,
+        "se": 0.0020165008058515626,
+        "count": 18214
+      },
+      "P_hess_ceiling": {
+        "p": 0.91085,
+        "se": 0.0020149724253696374,
+        "count": 18217
+      },
+      "P_no_bump": {
+        "p": 0.99905,
+        "se": 0.00021784139872852524,
+        "count": 19981
+      },
+      "P_aniso_ok": {
+        "p": 0.90995,
+        "se": 0.0020241170605970393,
+        "count": 18199
+      },
+      "P_joint_CALET": {
+        "p": 0.10745,
+        "se": 0.0021898001906566727,
+        "count": 2149
+      },
+      "P_joint_HESS24": {
+        "p": 0.36785,
+        "se": 0.0034098121465852044,
+        "count": 7357
+      },
+      "E3F_quantiles": {
+        "100GeV": {
+          "q05": 107.44581185944715,
+          "q16": 112.76645287101039,
+          "q50": 123.77935292209159,
+          "q84": 144.11476747812404,
+          "q95": 173.20128791284344
+        },
+        "500GeV": {
+          "q05": 78.09761969913514,
+          "q16": 83.69879900639013,
+          "q50": 95.76948439579144,
+          "q84": 119.00654645301547,
+          "q95": 154.67030054098177
+        },
+        "1000GeV": {
+          "q05": 39.255201327792825,
+          "q16": 44.32772714985225,
+          "q50": 56.24600651269175,
+          "q84": 81.11727968986929,
+          "q95": 120.89386749868088
+        },
+        "2000GeV": {
+          "q05": 12.477453421354845,
+          "q16": 15.045664279207815,
+          "q50": 21.69351793816225,
+          "q84": 37.72694213706737,
+          "q95": 65.40328446318404
+        },
+        "5000GeV": {
+          "q05": 1.0566907053527566,
+          "q16": 1.6746399349645849,
+          "q50": 3.653656422184056,
+          "q84": 9.518190268621327,
+          "q95": 20.618309449192473
+        },
+        "10000GeV": {
+          "q05": 0.2928817095745731,
+          "q16": 0.5053604017686251,
+          "q50": 1.3477509198423046,
+          "q84": 4.332674938803952,
+          "q95": 10.690689142858291
+        },
+        "25000GeV": {
+          "q05": 0.04957809778639474,
+          "q16": 0.06804130689161114,
+          "q50": 0.2121216485257167,
+          "q84": 1.0482709092433706,
+          "q95": 3.3750322820745704
+        }
+      },
+      "nu_sn_Myr_kpc2": 35.0,
+      "W_per_sn_1e48erg": 1.5794054280166732,
+      "mc_mean_over_analytic_300GeV": 0.9922373356542499,
+      "mc_mean_over_analytic_1TeV": 0.985555377397561,
+      "mc_mean_over_analytic_5TeV": 0.9593014033072566,
+      "smooth_thin_g_post_hess": 4.3366527065326395,
+      "smooth_fd_g_post_hess": 4.384001887947,
+      "delta_g_disk_geom_hess": 0.04734918141436051,
+      "delta_g_stoch_hess": 0.3811291821333107
+    },
+    "E4_BPL_free_Part2": {
+      "n_mc": 20000,
+      "median_g_pre": 3.445217433483287,
+      "median_g_post_cal": 4.89121866567046,
+      "median_g_post_hess": 4.81423498183165,
+      "p95_g_post_hess": 5.537073207147121,
+      "median_dip_850GeV": 0.00664030339598244,
+      "p95_dip_850GeV": 0.04469813273734055,
+      "P_break_CALET": {
+        "p": 0.1967,
+        "se": 0.0028107748931566895,
+        "count": 3934
+      },
+      "P_break_HESS24": {
+        "p": 0.42335,
+        "se": 0.003493742817523923,
+        "count": 8467
+      },
+      "P_tail_featureless": {
+        "p": 0.91545,
+        "se": 0.001967248046129415,
+        "count": 18309
+      },
+      "P_hess_ceiling": {
+        "p": 0.91555,
+        "se": 0.001966191718780242,
+        "count": 18311
+      },
+      "P_no_bump": {
+        "p": 0.9996,
+        "se": 0.0001413930691370613,
+        "count": 19992
+      },
+      "P_aniso_ok": {
+        "p": 0.9119,
+        "se": 0.0020042254114744674,
+        "count": 18238
+      },
+      "P_joint_CALET": {
+        "p": 0.1121,
+        "se": 0.002230847260571642,
+        "count": 2242
+      },
+      "P_joint_HESS24": {
+        "p": 0.3867,
+        "se": 0.0034435672637542596,
+        "count": 7734
+      },
+      "E3F_quantiles": {
+        "100GeV": {
+          "q05": 107.38441667172339,
+          "q16": 112.73918289630406,
+          "q50": 123.85185066960597,
+          "q84": 144.31303026926727,
+          "q95": 176.99744342631098
+        },
+        "500GeV": {
+          "q05": 78.23024892759399,
+          "q16": 83.78003388529444,
+          "q50": 95.9161760092928,
+          "q84": 119.22347379421372,
+          "q95": 156.7509108002678
+        },
+        "1000GeV": {
+          "q05": 39.43272791950802,
+          "q16": 44.56625406804225,
+          "q50": 56.58733374531509,
+          "q84": 81.67186962139594,
+          "q95": 122.84492275005151
+        },
+        "2000GeV": {
+          "q05": 12.33614518664187,
+          "q16": 14.921707213686231,
+          "q50": 21.754109721603072,
+          "q84": 38.02676695663928,
+          "q95": 67.42911429842475
+        },
+        "5000GeV": {
+          "q05": 0.9942966950960658,
+          "q16": 1.5679170108879357,
+          "q50": 3.4824529367213453,
+          "q84": 9.129170125090322,
+          "q95": 20.36117167502547
+        },
+        "10000GeV": {
+          "q05": 0.2696203802903688,
+          "q16": 0.45980043319578334,
+          "q50": 1.2549440568618535,
+          "q84": 4.09816839820612,
+          "q95": 10.27915563191777
+        },
+        "25000GeV": {
+          "q05": 0.04842686262705905,
+          "q16": 0.06393265472511302,
+          "q50": 0.18948905562958915,
+          "q84": 0.9804304219065153,
+          "q95": 3.1499073020826422
+        }
+      },
+      "nu_sn_Myr_kpc2": 35.0,
+      "W_per_sn_1e48erg": 1.5807877407918487,
+      "mc_mean_over_analytic_300GeV": 0.9967925093524669,
+      "mc_mean_over_analytic_1TeV": 0.9912265215398199,
+      "mc_mean_over_analytic_5TeV": 0.9602700667399665,
+      "smooth_thin_g_post_hess": 4.3752827290289025,
+      "smooth_fd_g_post_hess": 4.422893211217141,
+      "delta_g_disk_geom_hess": 0.04761048218823838,
+      "delta_g_stoch_hess": 0.3913417706145088
+    },
+    "E5_SuperExp2_Part2": {
+      "n_mc": 20000,
+      "median_g_pre": 3.4445134224540936,
+      "median_g_post_cal": 5.28541485084782,
+      "median_g_post_hess": 6.498104249486339,
+      "p95_g_post_hess": 6.891010092872662,
+      "median_dip_850GeV": 0.006407510451940349,
+      "p95_dip_850GeV": 0.04504287351149304,
+      "P_break_CALET": {
+        "p": 0.17805,
+        "se": 0.0027050711404693222,
+        "count": 3561
+      },
+      "P_break_HESS24": {
+        "p": 0.51745,
+        "se": 0.0035333800920648206,
+        "count": 10349
+      },
+      "P_tail_featureless": {
+        "p": 0.9268,
+        "se": 0.0018417621996338186,
+        "count": 18536
+      },
+      "P_hess_ceiling": {
+        "p": 0.9268,
+        "se": 0.0018417621996338186,
+        "count": 18536
+      },
+      "P_no_bump": {
+        "p": 0.9999,
+        "se": 7.070714249635216e-05,
+        "count": 19998
+      },
+      "P_aniso_ok": {
+        "p": 0.9094,
+        "se": 0.0020296753434970827,
+        "count": 18188
+      },
+      "P_joint_CALET": {
+        "p": 0.09895,
+        "se": 0.0021113845871844382,
+        "count": 1979
+      },
+      "P_joint_HESS24": {
+        "p": 0.42385,
+        "se": 0.0034942894664008587,
+        "count": 8477
+      },
+      "E3F_quantiles": {
+        "100GeV": {
+          "q05": 107.53379283429398,
+          "q16": 113.16714963784295,
+          "q50": 124.54226320475976,
+          "q84": 144.96569693893866,
+          "q95": 177.21728840805906
+        },
+        "500GeV": {
+          "q05": 77.96062343449364,
+          "q16": 83.8282144044645,
+          "q50": 96.07391995013097,
+          "q84": 119.16370197930245,
+          "q95": 156.57448701737704
+        },
+        "1000GeV": {
+          "q05": 41.40637247609739,
+          "q16": 46.7169965753606,
+          "q50": 58.595916112050716,
+          "q84": 82.48239990228849,
+          "q95": 122.33904154031822
+        },
+        "2000GeV": {
+          "q05": 14.736040883719033,
+          "q16": 18.56539743813528,
+          "q50": 27.97710213196215,
+          "q84": 49.05843539393461,
+          "q95": 87.35819669493105
+        },
+        "5000GeV": {
+          "q05": 0.26775849697893955,
+          "q16": 0.44806688968226727,
+          "q50": 1.461670223551334,
+          "q84": 6.11555073352194,
+          "q95": 17.61295737736098
+        },
+        "10000GeV": {
+          "q05": 0.09493260721807532,
+          "q16": 0.0949955701484486,
+          "q50": 0.09723701643019458,
+          "q84": 0.14940745295926025,
+          "q95": 0.44045690140061605
+        },
+        "25000GeV": {
+          "q05": 0.04340379627344123,
+          "q16": 0.04340379627344123,
+          "q50": 0.04340379627344123,
+          "q84": 0.04340379627344123,
+          "q95": 0.04340379627344146
+        }
+      },
+      "nu_sn_Myr_kpc2": 35.0,
+      "W_per_sn_1e48erg": 1.5832474676985904,
+      "mc_mean_over_analytic_300GeV": 1.0046973110684092,
+      "mc_mean_over_analytic_1TeV": 1.0081220565571336,
+      "mc_mean_over_analytic_5TeV": 1.0319571174070126,
+      "smooth_thin_g_post_hess": 5.767197005112915,
+      "smooth_fd_g_post_hess": 5.884829010301414,
+      "delta_g_disk_geom_hess": 0.11763200518849892,
+      "delta_g_stoch_hess": 0.613275239184925
+    }
+  },
+  "convergence_n_mc": [
+    {
+      "n_mc": 5000,
+      "E1_P_joint_CALET": 0.0,
+      "E1_P_joint_HESS24": 0.0062,
+      "E1_se": 0.0011100954913880157,
+      "E1_med_g_post": 3.545309652760345,
+      "E3_P_joint_CALET": 0.108,
+      "E3_P_joint_HESS24": 0.371,
+      "E3_se": 0.0068316762218360435,
+      "E3_med_g_post": 4.774218379801598
+    },
+    {
+      "n_mc": 10000,
+      "E1_P_joint_CALET": 0.0001,
+      "E1_P_joint_HESS24": 0.0078,
+      "E1_se": 0.000879724957017817,
+      "E1_med_g_post": 3.5438151130994924,
+      "E3_P_joint_CALET": 0.1128,
+      "E3_P_joint_HESS24": 0.3685,
+      "E3_se": 0.00482397916662168,
+      "E3_med_g_post": 4.768161000572316
+    },
+    {
+      "n_mc": 20000,
+      "E1_P_joint_CALET": 5e-05,
+      "E1_P_joint_HESS24": 0.00785,
+      "E1_se": 0.0006240343540222765,
+      "E1_med_g_post": 3.5450570368079943,
+      "E3_P_joint_CALET": 0.108,
+      "E3_P_joint_HESS24": 0.37155,
+      "E3_se": 0.0034168742843423434,
+      "E3_med_g_post": 4.76079721766736
+    },
+    {
+      "n_mc": 40000,
+      "E1_P_joint_CALET": 5e-05,
+      "E1_P_joint_HESS24": 0.006925,
+      "E1_se": 0.0004146397344382229,
+      "E1_med_g_post": 3.5461082619473006,
+      "E3_P_joint_CALET": 0.108825,
+      "E3_P_joint_HESS24": 0.3708,
+      "E3_se": 0.0024150950291862224,
+      "E3_med_g_post": 4.77170384275219
+    }
+  ],
+  "convergence_r_cut": [
+    {
+      "r_cut_kpc": 2.0,
+      "E1_P_joint_HESS24": 0.0083,
+      "E1_P_joint_CALET": 0.0004,
+      "E1_med_g_post": 3.5439472559578444,
+      "q50_1TeV": 67.22869488462925
+    },
+    {
+      "r_cut_kpc": 2.5,
+      "E1_P_joint_HESS24": 0.0081,
+      "E1_P_joint_CALET": 0.0,
+      "E1_med_g_post": 3.5465813055311655,
+      "q50_1TeV": 67.0014166996433
+    },
+    {
+      "r_cut_kpc": 4.0,
+      "E1_P_joint_HESS24": 0.0067,
+      "E1_P_joint_CALET": 0.0,
+      "E1_med_g_post": 3.548681918752176,
+      "q50_1TeV": 66.91368180569748
+    }
+  ]
+}
