@@ -1,168 +1,321 @@
-# PC-009329: DQC1-Hardness of Simplex-Normalized Persistent Betti Estimation
+# PC-009329 — Promise bounds and simplex normalization for Xin’s persistence family
 
-**Recommended verdict:** `partial` (completely resolves **Open Problem 2 of `arXiv:2610.00075` [3]** — proving inverse-polynomial boundary singular-value gaps $\Lambda_{\partial_d^{\mathrm{in}}}, \Lambda_{\partial_{d+1}^{\mathrm{out}}} \ge 1/\mathrm{poly}(N)$, a **constant** overlap and principal-angle separation $a_{\min} > 0.801002$, $\Lambda_{\Pi\Pi} > 0.553908 > 1/2$, and efficient $\mathrm{poly}(N, \log(1/\varepsilon))$-gate preparation of $\rho_{\mathcal{H}_{\mathrm{in}}}$, thereby placing the $\mathsf{BQP}_1^{G_2}$-hard unweighted and weighted instances of [3] squarely inside $\mathsf{BQP}$ and inside all gap promises of [1] and [2] — **and** establishes a rigorous quantitative denominator/amplification barrier for $R/m_i$ in [3] and any Hayakawa-blowup construction; the full conjecture asking for $\mathsf{DQC1}$-hardness of unweighted $R/m_i$ remains **open**).
+**Partial result.** The unweighted instances of [3, Corollary 6.1] meet the three spectral promises of PC-009329. The persistent rank is $6$ or $1$. In either case $R/m_i$ is exponentially small in the register size. Theorem 2(c) extends the counting argument only under the kernel-transfer hypotheses of [3, Theorem 3.3]. The $\mathsf{DQC1}$-hardness question for $R/m_i$ remains open.
 
----
+## 1. Problem and results
 
-## 1. Problem and Main Results
+Let $X_i\subseteq X_j$ be clique complexes of nested unweighted graphs on the same $N$ vertices. In degree $k$ put
 
-Let $X_i \subseteq X_j$ be clique complexes of two nested unweighted graphs on the same $N$ vertices. In degree $k$, let $R = \beta_k^{i,j} = \mathrm{rank}[H_k(X_i) \to H_k(X_j)]$ (over $\mathbb{R}$) and $m_i = |X_{i,k}| > 0$. **PC-009329** asks whether estimating $R/m_i$ to $1/\mathrm{poly}(N)$ additive error is $\mathsf{DQC1}$-hard under the McArdle–Gilyén–Berta [1] promises:
-1. $\Lambda_{\partial_k^i} := \sigma_{\min}^+(\partial_{X_i, k})/\sqrt{N} \ge 1/\mathrm{poly}(N)$,
-2. $\Lambda_{\partial_{k+1}^j} := \sigma_{\min}^+(\partial_{X_j, k+1})/\sqrt{N} \ge 1/\mathrm{poly}(N)$,
-3. $\Lambda_{\Pi\Pi} := 1 - \sigma_{\max, <1}\bigl(\Pi_{\ker\partial_{X_i,k}}\,\Pi_{\mathrm{im}\partial_{X_j,k+1}}\bigr) \ge 1/\mathrm{poly}(N)$ (both subspaces embedded in $C_k(X_j)$).
+$$
+R=\operatorname{rank}\big[H_k(X_i;\mathbb R)\longrightarrow H_k(X_j;\mathbb R)\big],\qquad m_i=|X_{i,k}|>0.
+$$
 
-*(Note: `2607.03278` is now at v3, 4 Dec 2026 [2], in which Normalized Harmonic Persistence is **Problem 7** — formerly Problem 9 in v1 as cited by [3].)*
+PC-009329 asks whether bounded-error one-clean-qubit computations reduce in polynomial time to estimating $R/m_i$ with inverse-polynomial additive error and bounded failure probability. Each of the following parameters must be at least inverse polynomial in $N$.
 
-We prove two theorems and verify them numerically on explicit weighted and unweighted nested clique complexes:
+$$
+\Lambda_{\partial_k^i}=\frac{\sigma_{\min}^+(\partial_k^i)}{\sqrt N},\qquad
+\Lambda_{\partial_{k+1}^j}=\frac{\sigma_{\min}^+(\partial_{k+1}^j)}{\sqrt N},\qquad
+\Lambda_{\Pi\Pi}=1-\sigma_{\max,<1}(P_{\ker\partial_k^i}P_{\operatorname{im}\partial_{k+1}^j}).
+$$
 
-1. **Theorem 1 (Complete resolution of Open Problem 2 of `arXiv:2610.00075` [3]).** Every filtration $X_{\mathrm{in}} \subseteq X_{\mathrm{out}}$ (degree $d$, $N$ vertices) produced by Xin's weighted reduction [3, Theorem 5.3] **and** its unweighted Hayakawa common-copy blow-up [3, Corollary 6.1] satisfies:
-   - **(a) Boundary singular-value promises:** $\Lambda_{\partial_d^{\mathrm{in}}} \ge \sqrt{\gamma_+(\Delta_{\mathrm{in},d})/N} \ge 1/\mathrm{poly}(N)$, $\Lambda_{\partial_{d+1}^{\mathrm{in}}} \ge \sqrt{\gamma_+(\Delta_{\mathrm{in},d})/N} \ge 1/\mathrm{poly}(N)$, $\Lambda_{\partial_d^{\mathrm{out}}} \ge \sqrt{\gamma_+(\Delta_{\mathrm{out},d})/N} \ge 1/\mathrm{poly}(N)$, and $\Lambda_{\partial_{d+1}^{\mathrm{out}}} \ge \sqrt{\gamma_+(\Delta_{\mathrm{out},d})/N} \ge 1/\mathrm{poly}(N)$. (Moreover, $\|\Delta_k(X)\| \le N$ and $\|\partial_k(X)\| \le \sqrt{N}$ for every unweighted simplicial complex $X$ on $N$ vertices.)
-   - **(b) Constant principal-angle / large-overlap and $\Lambda_{\Pi\Pi}$ bounds:** Whenever the transfer parameter obeys $\eta \in (0, 1/\sqrt{2})$, both the weighted complexes $(X_{\mathrm{in}}, X_{\mathrm{out}})$ and their unweighted blow-ups $(\widehat{X}_{\mathrm{in}}, \widehat{X}_{\mathrm{out}})$ satisfy
-     $$a_{\min}(\mathcal{H}_{\mathrm{in}}, \mathcal{H}_{\mathrm{out}}) := \gamma_+\bigl(\Pi_{\mathcal{H}_{\mathrm{in}}}\Pi_{\mathcal{H}_{\mathrm{out}}}\Pi_{\mathcal{H}_{\mathrm{in}}}\bigr) \ge \bigl(\sqrt{1-\eta^2} - \eta\bigr)^2 = 1 - 2\eta\sqrt{1-\eta^2},$$
-     $$\Lambda_{\Pi\Pi} = 1 - \sigma_{\max, <1}\bigl(\Pi_{\ker\partial_d^{\mathrm{in}}}\,\Pi_{\mathrm{im}\partial_{d+1}^{\mathrm{out}}}\bigr) \ge 1 - \sqrt{2\eta\sqrt{1-\eta^2}},$$
-     uniformly in the circuit size, register size $n$, and blow-up factor $F$. At [3, Theorem 5.3]'s choice $\eta_0 = 1/10$, this gives **$a_{\min} > 0.801002$** (every persisting principal angle $\theta < 0.462393\text{ rad} \approx 26.49^\circ$, bounded away from $\pi/2$ by $> 63.5^\circ$) and **$\Lambda_{\Pi\Pi} > 0.553908 > 1/2$**.
-   - **(c) Efficient preparation of the initial harmonic mixture $\rho_{\mathcal{H}_{\mathrm{in}}}$:** Preparing the exact 8-dimensional logical-kernel mixture $\rho_{\widehat{K}_{\mathrm{in}}}$ in $O(n\log F + L|U_x|)$ gates (compact encoding) or $O(N + L|U_x|)$ gates (direct encoding) and applying odd QSVT polar rectification to $A = \Pi_{\widehat{\mathcal{H}}_{\mathrm{in}}}\Pi_{\widehat{K}_{\mathrm{in}}}$ (all 8 nonzero singular values in $[\sqrt{1-\eta_0^2}, 1] \approx [0.995, 1]$) prepares $\rho_{\widehat{\mathcal{H}}_{\mathrm{in}}}$ to trace distance $\varepsilon$ in $\mathrm{poly}(N, \log(1/\varepsilon))$ gates (with success probability $\ge 1 - O(\varepsilon)$).
-   - **(d) Consequence:** The entire $\mathsf{BQP}_1^{G_2}$-hard family of [3, Theorem 5.3 & Corollary 6.1] satisfies **every** gap and access assumption of both Lowe et al. [2, Lemma 7] (placing this hard family inside $\mathsf{BQP}$) and McArdle–Gilyén–Berta [1, Theorem 1] (all three parameters $\Lambda_{\partial_d^{\mathrm{in}}}, \Lambda_{\partial_{d+1}^{\mathrm{out}}}, \Lambda_{\Pi\Pi} \ge 1/\mathrm{poly}(N)$, with $\Lambda_{\Pi\Pi} > 0.55$).
+Here $P_S$ is the orthogonal projector onto $S$, with both subspaces embedded in $C_k(X_j)$. Only positive singular values enter the boundary promises. The last maximum excludes singular values equal to one and is taken to be zero if none remain.
 
-2. **Theorem 2 (Quantitative $R/m_i$ denominator barrier and functorial amplification no-go).**
-   - **(a) Exponentially small $R/m_i$ in [3]:** For register size $n$ ($d = 2n - 1$) and blow-up factor $F = \lambda^{-2} \ge c_1^{-2} t_{\max}^2$ (from [3, Eq. (9)]), [3, Theorem 5.3] satisfies $m_{\mathrm{in}} \ge 8^n$ ($R/m_{\mathrm{in}} \le 6\cdot 8^{-n}$, YES/NO gap $\le 5\cdot 8^{-n}$), and unweighted [3, Corollary 6.1] satisfies $\widehat{m}_{\mathrm{in}} \ge (8F^2)^n$ ($R/\widehat{m}_{\mathrm{in}} \le 6(8F^2)^{-n}$, YES/NO gap $\le 5(8F^2)^{-n} = 2^{-\Omega(n\log n)}$). Thus estimating $R/\widehat{m}_{\mathrm{in}}$ to $1/\mathrm{poly}(N)$ on [3]'s instances is trivially solved by outputting $0$.
-   - **(b) No-go for functorial padding/amplification:** For any pair $(X_1 \subseteq X_2, d)$ whose persistent Betti gap $\Delta\beta_a^{1,2} = \beta_{a,\mathrm{yes}}^{1,2} - \beta_{a,\mathrm{no}}^{1,2}$ is supported only in degree $a = d$ (with common $m_1 = |X_{1,d}|$), neither disjoint union with any instance-independent pair $(K_1 \subseteq K_2)$, nor taking $M$ disjoint copies, nor taking the simplicial join $(X_1 * K_1 \subseteq X_2 * K_2)$ in *any* degree $d' \ge 1$, nor coning can increase the gap $\Delta R / m_1$.
-   - **(c) General Hayakawa-blowup barrier:** Any construction attaching $t$ clique gadgets of private weight $\lambda$ obeying $t\lambda^2 \le 1$ to a register $R$ of homology degree $d$ and applying Hayakawa's blow-up ($F = \lambda^{-2} \ge t$) satisfies $\beta_d(\widehat{X})/|\widehat{X}_d| \le F^{-(d+1)} \le t^{-(d+1)}$ — even if $R$ itself achieves $\beta_d(R)/|R_d| = 1 - o(1)$ (e.g., $R = K_{m,\dots,m}$ with $m = n+1$ and $d+1 = n/\log_2 n$ parts). Hence achieving $R/m_i \ge 1/\mathrm{poly}(N)$ in an unweighted complex requires either $d = O(\log N / \log F)$ (with super-constant active gadget locality) or an exact kernel-transfer theorem that avoids Hayakawa's vertex blow-up ($F = 1$).
+Below, $d$ is the target degree and $\mathcal R$ is the register complex on $n$ logical qubits. We reserve $R$ for the persistent rank. Even in the weighted construction, $m_{\rm in}$ counts each early $d$-simplex once. Hats denote the common-copy blow-up of [3, Section 6]. Each register vertex of weight $1$ becomes a clique of $F=\lambda^{-2}$ copies, each private vertex of weight $\lambda$ has one copy, and each edge gives all edges between the corresponding blocks. $N$ counts vertices of the complex being evaluated, including copies in the unweighted case.
 
-*(Open core remaining for `solved`: proving $\mathsf{DQC1}$-hardness of unweighted $R/m_i$ under the three promises of [1] faces three compounding gaps: (1) $\mathsf{DQC1}$ trace promise vs exact-kernel dimension, as $\mathsf{SDQC1} = \mathsf{DQC1}$ remains open [2] and [3, Sec. B.5] exhibits the trace-to-rank obstruction $f \le p \le r + (1-r)f$; (2) denominator $\beta_d^1$ vs $m_i = |X_{i,d}|$, ruled out for [3] and all blow-up/join/disjoint-union variants by Theorem 2; and (3) even the non-persistent unweighted case $X_i = X_j$, i.e. $\beta_k/|X_k|$ with $1/\mathrm{poly}(N)$ boundary gaps, has remained open since 2022 [1, 2].)*
+### Theorem 1. Spectral promises and preparation of the initial state
 
----
+Consider the weighted filtrations $X_1\subseteq X_2$ of [3, Theorem 5.3] and their unweighted blow-ups [3, Corollary 6.1]. Write $\mathcal H_i=\ker\Delta_{i,d}$ for an endpoint harmonic space and $\gamma_+$ for the least positive eigenvalue.
 
-## 2. Relation to Opened Literature
+**(a)** At each endpoint $i$, for $r=d,d+1$, every positive singular value of $\partial_r^i/\sqrt N$ is at least $\sqrt{\gamma_+(\Delta_{i,d})/N}\ge1/\operatorname{poly}(N)$. For unweighted complexes $\|\Delta_{i,k}\|\le N$ and $\|\partial_k^i\|\le\sqrt N$.
 
-- **McArdle, Gilyén, and Berta (2022/2026), `arXiv:2209.12887v3` [1]:** Theorem 1 (Eq. (1)) and Sec. 5.3–5.4 define $\Lambda_{\partial_k^i}$, $\Lambda_{\partial_{k+1}^j}$ (direct mapping $(\sqrt{N}, 2, 0)$ block-encoding of $\partial_k^i$, so normalized by $\sqrt{N}$), and $\Lambda_{\Pi\Pi}$ (separation of $1$ from smaller singular values of $\Pi_{\ker\partial_k^i}\Pi_{\mathrm{im}\partial_{k+1}^j}$, equal to $1$ when $i = j$). Sec. 7 (lines 2337–2342) explicitly notes that $\mathsf{DQC1}$-hardness of normalized (persistent) Betti numbers of a gapped clique complex remains open.
-- **Lowe, Kim, Bondesan, and Hayakawa (2026), `arXiv:2607.03278v3` (4 Dec 2026) [2]:** Problem 6 & Theorem 6 (Sec. 4.4, Appendix C.2) prove $\mathsf{DQC1}$-hardness of Normalized Quasi-Harmonic Persistence on *weighted* clique complexes with $G_1 = G_2$ and quasi-Betti denominator $\tilde{\beta}_{d,\eta}^1 = \mathrm{rank}\,P_{1,\eta}$ (not $m_i$). Problem 7 defines exact Normalized Harmonic Persistence ($\beta_d^{1,2}/\beta_d^1$), Definition 3 defines the large-overlap condition $a_{\min} \ge 1/\mathrm{poly}(n)$, Lemma 7 proves $\mathsf{BQP}$ containment given $\rho_{\mathcal{H}_d^1}$ and $a_{\min} \ge 1/\mathrm{poly}(n)$, and Conjecture 1 conjectures $\mathsf{SDQC1}$-hardness.
-- **Xin (2026), `arXiv:2610.00075v1` (5 Sep 2026) [3]:** Theorem 3.3 (Eqs. (8)–(10)), Lemma 4.1, and Theorem 4.2 prove finite-certificate exact kernel transfer and quotient naturality; Theorem 5.3 proves $\mathsf{BQP}_1^{G_2}$-hardness of weighted $\beta_d(X_{\mathrm{in}}\to X_{\mathrm{out}})/\beta_d(X_{\mathrm{in}}) \in \{3/4, 1/8\}$ ($\beta_d(X_{\mathrm{in}}) = 8$, $\eta_0 = 1/10$); Corollary 6.1 transfers this to unweighted graphs via Hayakawa's common-copy blow-up (Eqs. (23)–(24)). Sec. 8 Open Problem 2 explicitly leaves open whether these filtrations obey an inverse-polynomial lower bound on the nonzero principal angles between $\mathcal{H}_d(X_{\mathrm{in}})$ and $\mathcal{H}_d(X_{\mathrm{out}})$ and admit efficient preparation of $\rho_{\mathcal{H}_d(X_{\mathrm{in}})}$.
+**(b)** For a transfer parameter $0<\eta<1/\sqrt2$ satisfying [3, Theorem 3.3], the early and late spaces obey
 
-*(Literature check through 25 Dec 2026: no follow-up to [3] resolves Open Problem 2 or proves $\mathsf{DQC1}$-hardness of unweighted $R/m_i$.)*
+$$
+\begin{aligned}
+a_{\min}&=\gamma_+(P_{\mathcal H_1}P_{\mathcal H_2}P_{\mathcal H_1})> (\sqrt{1-\eta^2}-\eta)^2=1-2\eta\sqrt{1-\eta^2},\\
+\Lambda_{\Pi\Pi}&>1-\sqrt{2\eta\sqrt{1-\eta^2}}.
+\end{aligned}
+$$
 
----
+At the fixed choice $\eta_0=1/10$ these imply $a_{\min}>0.801002$ and $\Lambda_{\Pi\Pi}>0.553908$.
+
+**(c)** Given the reduction data, including the circuit and the register encoding, a quantum circuit of $\operatorname{poly}(N,\log(1/\varepsilon))$ gates prepares the uniform mixture $\rho_{\mathcal H_1}=P_{\mathcal H_1}/\dim\mathcal H_1$ to trace distance $\varepsilon$ with success probability $1-O(\varepsilon)$.
+
+**(d)** Thus the unweighted graphs meet all three spectral promises. With the preparation access in (c), the Betti-normalized problem on these outputs satisfies the conditions of [2, Lemma 7] for a quantum polynomial-time algorithm.
+
+### Theorem 2. Simplex normalization
+
+**(a) Fixed-eight reduction.** In [3, Theorem 5.3 and Corollary 6.1] the early simplex counts in degree $d=2n-1$ satisfy $m_{\rm in}\ge 8^n$ before copying and $\widehat m_{\rm in}\ge (8F^2)^n$ after copying, with $F=\lambda^{-2}$. Thus $R/m_{\rm in}\le 6\cdot 8^{-n}$ and $R/\widehat m_{\rm in}\le 6(8F^2)^{-n}=2^{-\Omega(n\log n)}$. For sufficiently large instances of this reduction, zero meets any fixed inverse-polynomial additive tolerance.
+
+**(b) Padding with common denominators.** Compare two filtrations whose persistent ranks differ only in degree $d\ge1$, with the same positive early $d$-simplex count. Disjoint union with a fixed pair, taking the same number of copies, and coning cannot increase the absolute gap of the two ratios in degree $d$. The same holds for joining with a fixed pair and measuring in degree $d'\ge1$ when the joined early $d'$-simplex counts are equal and positive. All ratios require nonzero denominators.
+
+**(c) Common-copy blow-up under exact kernel transfer.** Let $A$ be the early term set, $t=|A|\ge1$ its number of gadgets, and $d=\dim\mathcal R$. Assume the **early** complex $X=X_A$ on the bowtie register $\mathcal R$ satisfies all hypotheses and parameter choices of [3, Theorem 3.3, Eqs. (8)–(10)]. Assume $t\lambda^2\le1$ and $F=\lambda^{-2}\in\mathbb N$. For the common-copy blow-up $\widehat X$ and any later complex containing it, in the transfer degree $d$,
+
+$$
+\frac{R}{\widehat m_i}\le \frac{\beta_d(\widehat X)}{|\widehat X_d|}\le F^{-(d+1)}\le t^{-(d+1)},\qquad \widehat m_i=|\widehat X_d|.
+$$
+
+**Within this class**, for $F>1$, an inverse-polynomial value of $R/\widehat m_i$ requires $d=O(\log N/\log F)$. This is a necessary condition only.
+
+## 2. Relation to prior results
+
+[1] McArdle, Gilyén and Berta, [A streamlined quantum algorithm for topological data analysis with exponentially fewer qubits](https://arxiv.org/pdf/2209.12887v3). Sections 5.3–5.4 give the $\sqrt N$ boundary normalization for the direct encoding and discuss the projector-product gap. Section 7 identifies the hardness question for gapped clique complexes.
+
+[2] Lowe, Kim, Bondesan and Hayakawa, [Complexity of Normalized Persistence Problems for Topological Data Analysis and Local Hamiltonians](https://arxiv.org/pdf/2607.03278v3). Theorem 6 gives $\mathsf{DQC1}$-hardness for a weighted low-energy quantity with a low-energy dimension in the denominator. Problem 7 concerns exact $R/\beta_d(X_1)$. Definition 3 and Lemma 7 use the smallest positive **squared cosine** of the harmonic principal angles and access to the initial harmonic mixture.
+
+[3] Xin, [Exact Kernel Transfer to Clique Complexes and the Hardness of Normalized Persistence](https://arxiv.org/pdf/2610.00075v1). Theorems 3.3 and 4.2 give kernel transfer and identify the inclusion maps. Theorem 5.3 and Corollary 6.1 give $\mathsf{BQP}_1^{G_2}$-hardness for $R/\beta_d(X_1)$, with $\beta_d(X_1)=8$ and answers $3/4$ or $1/8$. The source has perfect completeness over $G_2=\{X,\mathrm{CX},\mathrm{CCX},H\otimes H\}$. Theorem 1 above addresses the access conditions of [2] discussed in [3, Sections 7–8]. The overlap estimate bounds persisting angles away from $\pi/2$. It does not give a lower bound on the sizes of positive angles measured from zero.
+
+[4] Gilyén, Su, Low and Wiebe, [Quantum singular value transformation and beyond](https://arxiv.org/pdf/1806.01838). Corollaries 10 and 18 and Lemmas 22 and 25 give the polynomial transformations, perturbation estimate and sign approximation used for state preparation.
 
 ## 3. Proofs
 
-### Proof of Theorem 1 (Resolution of Open Problem 2 of `arXiv:2610.00075`)
+### Proof of Theorem 1
 
-Throughout, fix an instance $X_1 = X_{\mathrm{in}} \subseteq X_2 = X_{\mathrm{out}}$ of degree $d = 2n - 1$ produced by [3, Theorem 5.3] (weighted, with common vertex weights $w : V \to \{1, \lambda\}$) or by [3, Corollary 6.1] (unweighted blow-up $\widehat{X}_1 \subseteq \widehat{X}_2$ on $N = O(F(n + t_{\max}))$ vertices with $F = \lambda^{-2} = 2^{2b}$ copies per register vertex and $1$ copy per private vertex). Let $Z_i = \ker \partial_{X_i, d}$, $B_i = \mathrm{im}\,\partial_{X_i, d+1}$, and $\mathcal{H}_i = \ker \Delta_{X_i, d} = Z_i \cap B_i^\perp$ ($i = 1, 2$), all embedded isometrically in $C_d(X_2)$ via the inclusion $J_{12} : C_d(X_1) \hookrightarrow C_d(X_2)$ (and analogously $\widehat{Z}_i, \widehat{B}_i, \widehat{\mathcal{H}}_i \subseteq C_d(\widehat{X}_2)$). Note $B_1 \subseteq B_2$ and $Z_1 \subseteq Z_2$ (and $\widehat{B}_1 \subseteq \widehat{B}_2$, $\widehat{Z}_1 \subseteq \widehat{Z}_2$).
+In degree $d=2n-1$ use normalized simplex coordinates. Deleting vertex $v$ has coefficient $\pm w(v)$, with the orientation sign. Shared simplices have the same weights and orientation at both endpoints. Thus inclusion is an isometry of chain spaces. All matrices here are real, and complexification for the quantum algorithm preserves ranks and singular values. In the late chain space put
 
-**(a) Operator norm and boundary singular-value gaps.** First, for any unweighted simplicial complex $X$ on $N$ vertices and any degree $k$, let $K_N$ be the full $(N-1)$-simplex and $P_{X_k}$ the coordinate projector onto $k$-simplices of $X$. Since $X$ is downward-closed, $\partial_{X,k} = P_{X_{k-1}}\partial_{K_N,k} P_{X_k} = \partial_{K_N,k} P_{X_k}$, while $\partial_{X,k+1} = P_{X_k}\partial_{K_N,k+1} P_{X_{k+1}}$. Because $\Delta_{K_N,k} = N I$ for $k \ge 1$ and $\Delta_{K_N,0} = N I - J \preceq N I$ in the unreduced complex (equivalently $\Delta_{K_N,k} = N I$ for all $k \ge 0$ in the augmented complex),
-$$0 \preceq \Delta_{X,k} = P_{X_k}\partial_{K_N,k}^*\partial_{K_N,k} P_{X_k} + P_{X_k}\partial_{K_N,k+1} P_{X_{k+1}}\partial_{K_N,k+1}^* P_{X_k} \preceq P_{X_k}\Delta_{K_N,k} P_{X_k} = N P_{X_k}.$$
-Hence $\|\Delta_{X,k}\| \le N$ and $\|\partial_{X,k}\| \le \sqrt{N}$, so $\partial_{X,k}/\sqrt{N}$ is always a contraction.
+$$
+Z_i=\ker\partial_d^i,\qquad B_i=\operatorname{im}\partial_{d+1}^i,\qquad
+\mathcal H_i=Z_i\cap B_i^\perp,\qquad i=1,2.
+$$
 
-Second, for any $i \in \{1, 2\}$, since $\partial_{\widehat{X}_i, d}\,\partial_{\widehat{X}_i, d+1} = 0$, every unit right singular vector $u$ of $\partial_{\widehat{X}_i, d}$ with singular value $\sigma > 0$ lies in $(\ker \partial_{\widehat{X}_i, d})^\perp = \mathrm{im}\,\partial_{\widehat{X}_i, d}^* \subseteq \ker \partial_{\widehat{X}_i, d+1}^*$, so $\Delta_{\widehat{X}_i, d} u = \sigma^2 u$ and hence $\sigma^2 \ge \gamma_+(\Delta_{\widehat{X}_i, d})$. Symmetrically, every unit left singular vector $v$ of $\partial_{\widehat{X}_i, d+1}$ with singular value $\sigma > 0$ satisfies $\partial_{\widehat{X}_i, d} v = 0$, so $\Delta_{\widehat{X}_i, d} v = \sigma^2 v$ and $\sigma^2 \ge \gamma_+(\Delta_{\widehat{X}_i, d})$. By [3, Corollary 6.1], $\gamma_+(\Delta_{\widehat{X}_i, d}) \ge \min\{F E_i, 1\} = \Omega(\eta_0^{26} g_i / t_{\max}^{24}) \ge 1/\mathrm{poly}(N)$, with $g_{\mathrm{in}} \ge 1/(8L^2)$ and $g_{\mathrm{out}} \ge 1/(27L^3)$ [3, Prop. 5.2]. Dividing by $\sqrt{N}$ yields
-$$\Lambda_{\partial_d^{\mathrm{in}}},\;\Lambda_{\partial_{d+1}^{\mathrm{in}}},\;\Lambda_{\partial_d^{\mathrm{out}}},\;\Lambda_{\partial_{d+1}^{\mathrm{out}}} \ge \sqrt{\frac{\min\{F E_{\mathrm{out}}, 1\}}{N}} = \frac{1}{\mathrm{poly}(N)}$$
-(and identically in [1]'s compact encoding with subnormalization $\sqrt{(N+1)(d+1)} \le N+1$, as well as in the weighted complex [3, Thm. 5.3] using $E_i$ in place of $\min\{F E_i, 1\}$). $\square$
+The orthogonal decomposition $Z_i=B_i\oplus\mathcal H_i$ gives $H_d(X_i)=Z_i/B_i\cong\mathcal H_i$, so $\beta_d(X_i)=\dim\ker\Delta_{i,d}$. Inclusion gives $Z_1\subseteq Z_2$ and $B_1\subseteq B_2$. Projecting an early harmonic representative onto $\mathcal H_2$ gives the representative of its image, since their difference is a late boundary.
 
-**(b) Constant large-overlap and $\Lambda_{\Pi\Pi}$ bounds.** We first prove the bound in the weighted complex $(X_1, X_2)$ for any $\eta \in (0, 1/\sqrt{2})$ such that [3, Theorem 3.3, Eq. (8)] makes $\|(I - P_{K_i})x\|^2 < \eta^2$ for every unit $x \in \mathcal{H}_i$ ($i = 1, 2$); by [3, Appendix A.5], Eq. (9) enforces this since $\langle x, \Delta_i x\rangle = 0 < E_i$. Here $K_2 \subseteq K_1 \subseteq V = Z_d(R) \subseteq Z_1 \subseteq Z_2$, $W_i = K_i^\perp \cap V \subseteq B_i$ ([3, Lemma 4.1]), and $\dim \mathcal{H}_i = \dim K_i$ ([3, Eq. (10)]).
+**(a) Boundary gaps.** For an unweighted complex $X$, let $D_k$ be the boundary of the full simplex on its $N$ vertices and $Q_k$ the coordinate projector onto $X_k$. Downward closure gives $\partial_{X,k}=D_kQ_k$ after zero extension. Hence
 
-*Step 1 (Adjoint leakage bound).* Consider $T := P_{K_i}|_{\mathcal{H}_i} : \mathcal{H}_i \to K_i$. For every unit $y \in \mathcal{H}_i$, $\|Ty\|^2 = 1 - \|(I - P_{K_i})y\|^2 > 1 - \eta^2$. Since $\dim \mathcal{H}_i = \dim K_i < \infty$, $T$ is bijective and all singular values of $T$ strictly exceed $\sqrt{1-\eta^2}$. Its adjoint $T^* : K_i \to \mathcal{H}_i$ satisfies $\langle T^*u, y\rangle = \langle u, P_{K_i}y\rangle = \langle u, y\rangle = \langle P_{\mathcal{H}_i}u, y\rangle$ for all $u \in K_i, y \in \mathcal{H}_i$, so $T^* = P_{\mathcal{H}_i}|_{K_i}$ and shares the same singular values. Hence, for every $u \in K_i$,
-$$\|P_{\mathcal{H}_i} u\|^2 \ge (1 - \eta^2)\|u\|^2.$$
-Since $K_i \subseteq V \subseteq Z_i = \mathcal{H}_i \oplus B_i$ orthogonally, $\|u\|^2 = \|P_{\mathcal{H}_i}u\|^2 + \|P_{B_i}u\|^2$, yielding
-$$\|P_{B_i} u\| \le \eta \|u\| \qquad \forall u \in K_i,\; i \in \{1, 2\}. \tag{1}$$
+$$
+0\preceq\Delta_{X,k}
+=Q_kD_k^*D_kQ_k+Q_kD_{k+1}Q_{k+1}D_{k+1}^*Q_k
+\preceq Q_k\Delta_{\rm full,k}Q_k\preceq NQ_k.
+$$
 
-*Step 2 (Exact alignment of $\mathcal{H}_1 \ominus (\mathcal{H}_1 \cap B_2)$ with $K_2$).* Let $v \in \mathcal{H}_1$ be a unit vector with $v \perp (\mathcal{H}_1 \cap B_2)$. Take any $y \in K_1 \cap K_2^\perp$. Because $y \in K_1 \subseteq V \subseteq Z_1 = \mathcal{H}_1 \oplus B_1$, we have $P_{\mathcal{H}_1} y = y - P_{B_1} y$. Moreover, $y \in K_2^\perp \cap V = W_2 \subseteq B_2$ and $P_{B_1} y \in B_1 \subseteq B_2$, so $P_{\mathcal{H}_1} y \in \mathcal{H}_1 \cap B_2$. Therefore
-$$0 = \langle v, P_{\mathcal{H}_1} y\rangle = \langle P_{\mathcal{H}_1} v, y\rangle = \langle v, y\rangle = \langle P_{K_1} v, y\rangle.$$
-As this holds for all $y \in K_1 \cap K_2^\perp$, we conclude $P_{K_1} v \in K_2$, and hence $u := P_{K_2} v = P_{K_1} v \in K_2$ with $\|u\| = \|P_{K_1} v\| > \sqrt{1 - \eta^2}$.
+Indeed the augmented full-simplex boundary is contraction by the all-ones vector in exterior coordinates. The sum of its two Laplacian terms is $NI$. In ordinary degree zero the missing augmentation gives $NI-\mathbf 1\mathbf 1^*$ instead. This proves both norm bounds.
 
-*Step 3 (Overlap lower bound).* Applying (1) at $i = 2$ to $u \in K_2$ and Cauchy–Schwarz,
-$$\langle P_{\mathcal{H}_2} v, P_{\mathcal{H}_2} u\rangle = \langle v, P_{\mathcal{H}_2} u\rangle = \langle v, u - P_{B_2} u\rangle = \|u\|^2 - \langle v, P_{B_2} u\rangle \ge \|u\|^2 - \|v\|\,\|P_{B_2} u\| \ge \|u\|(\|u\| - \eta).$$
-Since $\|P_{\mathcal{H}_2} u\| \le \|u\|$ and $\|u\| > \sqrt{1-\eta^2} > \eta$ (for $\eta < 1/\sqrt{2}$),
-$$\|P_{\mathcal{H}_2} v\| \ge \frac{\langle P_{\mathcal{H}_2} v, P_{\mathcal{H}_2} u\rangle}{\|P_{\mathcal{H}_2} u\|} \ge \|u\| - \eta > \sqrt{1 - \eta^2} - \eta > 0.$$
-Now observe that because $\mathcal{H}_1 \subseteq Z_1 \subseteq Z_2 = \mathcal{H}_2 \oplus B_2$, we have $\ker(\Pi_{\mathcal{H}_2}|_{\mathcal{H}_1}) = \mathcal{H}_1 \cap \mathcal{H}_2^\perp = \mathcal{H}_1 \cap B_2$. Hence $\mathcal{H}_1 \ominus (\mathcal{H}_1 \cap B_2)$ is precisely the support of all nonzero eigenvalues of $\Pi_{\mathcal{H}_1}\Pi_{\mathcal{H}_2}\Pi_{\mathcal{H}_1}$ (which is nonempty since $\beta_d^{1,2} = \dim K_2 \in \{6, 1\}$). For every unit $v$ in this subspace, $\langle v, \Pi_{\mathcal{H}_1}\Pi_{\mathcal{H}_2}\Pi_{\mathcal{H}_1} v\rangle = \|P_{\mathcal{H}_2} v\|^2$, so
-$$a_{\min}(\mathcal{H}_1, \mathcal{H}_2) = \gamma_+(\Pi_{\mathcal{H}_1}\Pi_{\mathcal{H}_2}\Pi_{\mathcal{H}_1}) > \bigl(\sqrt{1-\eta^2} - \eta\bigr)^2 = 1 - 2\eta\sqrt{1-\eta^2}. \tag{2}$$
+At either endpoint, weighted or unweighted, $\partial_d\partial_{d+1}=0$. A positive right singular mode of $\partial_d$ lies in $\operatorname{im}\partial_d^*\subseteq\ker\partial_{d+1}^*$, and a positive left singular mode of $\partial_{d+1}$ lies in $\ker\partial_d$. Each is an eigenvector of $\Delta_d=\partial_d^*\partial_d+\partial_{d+1}\partial_{d+1}^*$ at the square of its singular value. This gives the claimed bound after division by $\sqrt N$.
 
-*Step 4 (Exact transfer through Hayakawa's unweighted blow-up and $\Lambda_{\Pi\Pi}$).* Let $U_{i,d} : C_d(X_i, w) \to C_d(\widehat{X}_i, 1)$ be Hayakawa's symmetric lift isometries ($U_{i,d}^* U_{i,d} = I$). By [3, Eqs. (23)–(24)], $\widehat{\mathcal{H}}_i = U_{i,d}\mathcal{H}_i$ and $\widehat{J}_{12} U_{1,d} = U_{2,d} J_{12}$. Thus $\widehat{\mathcal{H}}_1$ (embedded in $C_d(\widehat{X}_2)$) equals $U_{2,d}(J_{12}\mathcal{H}_1)$ and $\widehat{\mathcal{H}}_2 = U_{2,d}\mathcal{H}_2$. Because $U_{2,d}$ is an isometry, $\Pi_{\widehat{\mathcal{H}}_1}\Pi_{\widehat{\mathcal{H}}_2}\Pi_{\widehat{\mathcal{H}}_1} = U_{2,d}(\Pi_{\mathcal{H}_1}\Pi_{\mathcal{H}_2}\Pi_{\mathcal{H}_1})U_{2,d}^*$, so the nonzero spectrum is **identical** (even in the presence of the asymmetric sector $(\mathrm{ran}\,U_{2,d})^\perp$):
-$$a_{\min}(\widehat{\mathcal{H}}_1, \widehat{\mathcal{H}}_2) = a_{\min}(\mathcal{H}_1, \mathcal{H}_2) > 1 - 2\eta\sqrt{1-\eta^2}.$$
-Finally, decompose $C_d(\widehat{X}_2) = \widehat{B}_1 \oplus \widehat{\mathcal{H}}_1 \oplus \widehat{Z}_1^\perp$ orthogonally. Since $\widehat{B}_1 \subseteq \widehat{B}_2$, the positive semidefinite operator $M := (\Pi_{\widehat{Z}_1}\Pi_{\widehat{B}_2})(\Pi_{\widehat{Z}_1}\Pi_{\widehat{B}_2})^* = \Pi_{\widehat{Z}_1}\Pi_{\widehat{B}_2}\Pi_{\widehat{Z}_1}$ acts as $I$ on $\widehat{B}_1$, as $0$ on $\widehat{Z}_1^\perp$, and preserves $\widehat{\mathcal{H}}_1$ (as $\langle b, \Pi_{\widehat{B}_2} h\rangle = \langle \Pi_{\widehat{B}_2} b, h\rangle = \langle b, h\rangle = 0$ for $b \in \widehat{B}_1, h \in \widehat{\mathcal{H}}_1$). On $\widehat{\mathcal{H}}_1 \subseteq \widehat{Z}_1 \subseteq \widehat{Z}_2 = \widehat{\mathcal{H}}_2 \oplus \widehat{B}_2$, we have $\Pi_{\widehat{B}_2} = \Pi_{\widehat{Z}_2} - \Pi_{\widehat{\mathcal{H}}_2}$, so
-$$M|_{\widehat{\mathcal{H}}_1} = \Pi_{\widehat{\mathcal{H}}_1} - \Pi_{\widehat{\mathcal{H}}_1}\Pi_{\widehat{\mathcal{H}}_2}\Pi_{\widehat{\mathcal{H}}_1}.$$
-Consequently, the singular values of $\Pi_{\widehat{Z}_1}\Pi_{\widehat{B}_2}$ strictly less than $1$ are exactly $\sqrt{1-\mu}$ for nonzero eigenvalues $\mu \in \mathrm{spec}(\Pi_{\widehat{\mathcal{H}}_1}\Pi_{\widehat{\mathcal{H}}_2}\Pi_{\widehat{\mathcal{H}}_1})\setminus\{0\}$ (with $\mu=1$ giving $0$). Using (2), every such $\sigma < 1$ obeys $\sigma \le \sqrt{1 - a_{\min}} < \sqrt{2\eta\sqrt{1-\eta^2}}$, so
-$$\Lambda_{\Pi\Pi} \ge 1 - \sqrt{2\eta\sqrt{1-\eta^2}}.$$
-Plugging in $\eta_0 = 1/10$ from [3, Theorem 5.3] yields $a_{\min} > (\sqrt{0.99} - 0.1)^2 = 0.8010025\dots > 0.801002$ ($\max_{\theta < \pi/2}\theta < \arccos(\sqrt{0.99}-0.1) = 0.462393\text{ rad} \approx 26.49^\circ$) and $\Lambda_{\Pi\Pi} > 1 - \sqrt{0.2\sqrt{0.99}} = 0.5539086\dots > 0.553908 > 1/2$. $\square$
+For the weighted reduction, [3, Proposition 5.2 and Theorem 5.3] supply endpoint lower bounds $E_i$ on the positive spectrum. With $L$ clock positions the logical gaps are at least $1/(8L^2)$ and $1/(27L^3)$. At fixed $\eta_0$ the dyadic choices of [3, Eq. (9)] give inverse-polynomial $E_i$. For the unweighted reduction [3, Corollary 6.1] gives the lower bound $\min\{FE_i,1\}$ at endpoint $i$. Both bounds are inverse polynomial in the respective vertex counts.
 
-**(c) Efficient preparation of $\rho_{\widehat{\mathcal{H}}_1}$ (and $\rho_{\mathcal{H}_1}$).** In [3, Theorem 5.3], the initial logical kernel is $K_1 = V C = \mathrm{span}\{|v_z\rangle : z \in \{0,1\}^3\}$ ($\dim K_1 = 8$), where
-$$|v_z\rangle = Z^{-1/2}\sum_{t=0}^{L-1} s_t\,|1^t 0^{L-1-t}\rangle_{\mathrm{clk}} \otimes \bigl(V_t |z, 0^{n_w}\rangle\bigr)_{\mathrm{work}}, \qquad s_t \in \{1, \sqrt{2}\},\; Z = \sum_{t=0}^{L-1} s_t^2 \in [L, 2L],$$
-and $V_t = g_t\cdots g_1$ is the unitary prefix of the split $G_2$ circuit ($g_t \in \{X, CX, CCX, H\}$). Let $W_{\mathrm{in}}$ be the unitary implementing $|z, 0^{\mathrm{anc}}\rangle \mapsto U_{1,d} E_R |v_z\rangle$ (omitting $U_{1,d}$ in the weighted case):
-1. Prepare the unary clock superposition $Z^{-1/2}\sum_{t=0}^{L-1} s_t |1^t 0^{L-1-t}\rangle$ sequentially in $O(L)$ gates via controlled $R_y$ rotations with angles $\theta_t = \arccos(s_t/\sqrt{\sum_{u\ge t} s_u^2})$ for $t = 0,\dots,L-2$.
-2. Apply controlled-$g_t$ controlled on clock bit $t$ for $t = 1,\dots,L-1$ in order ($O(L)$ controlled gates, bounded by $O(L|U_x|)$), producing $|v_z\rangle$ on the $n = (L-1)+3+n_w$ logical qubits.
-3. Apply the local qubit-to-bowtie-petal isometry $E_R : (\mathbb{C}^2)^{\otimes n} \to C_d(R)$ mapping each qubit $q$ on its contiguous 7-vertex bowtie $(v_0, v_1,\dots,v_6)$ to the normalized oriented 4-cycle petal $\frac{1}{2}(|v_0,v_1\rangle + |v_1,v_2\rangle + |v_2,v_3\rangle - |v_0,v_3\rangle)$ (for $|0\rangle$) or $\frac{1}{2}(|v_0,v_4\rangle + |v_4,v_5\rangle + |v_5,v_6\rangle - |v_0,v_6\rangle)$ (for $|1\rangle$). Each petal is closed ($\partial_1 = 0$) and has **even** Hamming weight $2$, so in [1]'s $N$-qubit fermionic encoding distinct bowties commute with zero Jordan–Wigner cross-signs ($O(n)$ gates).
-4. In the unweighted blow-up ($F = \lambda^{-2} = 2^{2b}$), implement Hayakawa's symmetric lift $U_{1,d}$: in the compact encoding, append $H^{\otimes 2b}$ to the low $2b$-bit copy index of each of the $2n$ vertex registers (automatically preserving strict vertex ordering whenever $v_0 < \cdots < v_{2n-1}$, $O(n\log F)$ gates); in the direct encoding, apply the controlled 1-hot Dicke map $|0\rangle \mapsto |0^F\rangle$, $|1\rangle \mapsto F^{-1/2}\sum_{c=1}^F |e_c\rangle$ to each register vertex's $F$-qubit block ($O(nF) = O(N)$ gates).
+**(b) Overlap and the projector-product gap.** In the weighted construction the logical kernels satisfy $K_2\subseteq K_1\subseteq V=Z_d(\mathcal R)\subseteq Z_1$. Equations (8)–(10) and Appendix A.5 of [3] give
 
-Applying $W_{\mathrm{in}}$ to the 3-qubit maximally mixed state $\frac{1}{8}\sum_{z\in\{0,1\}^3}|z\rangle\langle z| \otimes |0^{\mathrm{anc}}\rangle\langle 0^{\mathrm{anc}}|$ prepares $\rho_{\widehat{K}_1}$ exactly, and wrapping the reflection $2\Pi_{\widehat{K}_1} - I = W_{\mathrm{in}}(2 I_3 \otimes |0^{\mathrm{anc}}\rangle\langle 0^{\mathrm{anc}}| - I)W_{\mathrm{in}}^\dagger$ in a 1-ancilla LCU $\frac{1}{2}(I + (2\Pi_{\widehat{K}_1} - I))$ yields an exact $(1, 1, 0)$ block-encoding $V_{\Pi_{\widehat{K}_1}}$ of $\Pi_{\widehat{K}_1}$ in $\mathrm{poly}(N)$ gates.
+$$
+\dim\mathcal H_i=\dim K_i,\qquad
+\|(I-P_{K_i})h\|<\eta\quad(h\in\mathcal H_i,\ \|h\|=1). \tag{1}
+$$
 
-Next, because $\ker \Delta_{\widehat{X}_1, d} = \ker \partial_{\widehat{X}_1, d} \cap \ker \partial_{\widehat{X}_1, d+1}^*$ and $\partial_{\widehat{X}_1, d}\,\partial_{\widehat{X}_1, d+1} = 0$ forces $\Pi_{\ker \partial_{\widehat{X}_1, d}}$ and $\Pi_{\ker \partial_{\widehat{X}_1, d+1}^*}$ to **commute**, we have the exact factorization $\Pi_{\widehat{\mathcal{H}}_1} = \Pi_{\ker \partial_{\widehat{X}_1, d}}\,\Pi_{\ker \partial_{\widehat{X}_1, d+1}^*}$. By part (a) and [1, Table 5], applying even-degree singular-value threshold QSVT to $\partial_{\widehat{X}_1, d}/\sqrt{N}$ and $(\partial_{\widehat{X}_1, d+1}/\sqrt{N})^\dagger$ and multiplying yields a $(1, O(\log N), \delta_H)$ block-encoding $V_{\Pi_{\widehat{\mathcal{H}}_1}}$ of $\Pi_{\widehat{\mathcal{H}}_1}$ in $\mathrm{poly}(N, \log(1/\delta_H))$ gates (for any $\delta_H > 0$).
+In fact the energy term in [3, Eq. (8)] is zero and the weight choice makes the remaining term less than $\eta^2$. Thus all singular values of $P_{K_i}|_{\mathcal H_i}$ and of its adjoint $P_{\mathcal H_i}|_{K_i}$ exceed $\sqrt{1-\eta^2}$.
 
-Set $A := \Pi_{\widehat{\mathcal{H}}_1}\Pi_{\widehat{K}_1}$. By Step 1 of (b) and $\dim \widehat{\mathcal{H}}_1 = \dim \widehat{K}_1 = 8$, $A$ has rank $8$, right singular subspace $\widehat{K}_1$, left singular subspace $\widehat{\mathcal{H}}_1$, and all $8$ nonzero singular values in $[\sqrt{1-\eta_0^2}, 1] = [\sqrt{0.99}, 1]$. Let $W = \sum_{r=1}^8 |h_r\rangle\langle k_r|$ be its exact polar isometry ($\widehat{K}_1 \to \widehat{\mathcal{H}}_1$), which satisfies $W \rho_{\widehat{K}_1} W^* = \rho_{\widehat{\mathcal{H}}_1}$. Fix any target trace distance $\varepsilon \in (0, 1/2)$ and put $\delta' = \varepsilon / 12 \le 1/24$. Using an odd polynomial $P$ of degree $q = O(\log(1/\delta'))$ (approximating $\mathrm{sgn}(x)$ to error $\delta'$ on $[\sqrt{0.99}, 1]$ with $|P(x)| \le 1$ on $[-1,1]$ and $P(0)=0$), QSVT applied to $V_A = V_{\Pi_{\widehat{\mathcal{H}}_1}} V_{\Pi_{\widehat{K}_1}}$ with $\delta_H \le \min\{0.05, (\delta'/(4q))^2\}$ produces a matrix $P^{(\mathrm{SV})}(\widetilde{A})$ satisfying (by GSLW Lemma 22 via Hermitian dilation for odd $P$ with $|P| \le 1$ on $[-1,1]$, giving $\|P^{(\mathrm{SV})}(\widetilde{A}) - P^{(\mathrm{SV})}(A)\| \le 4q\sqrt{\delta_H} \le \delta'$, and $\|P^{(\mathrm{SV})}(A) - W\| \le \delta'$) $\|P^{(\mathrm{SV})}(\widetilde{A}) - W\| \le 2\delta' =: \tau \le 1/12$. Applying this block-encoding to $\rho_{\widehat{K}_1}$ and measuring the ancilla succeeds with probability $p \ge (1-\tau)^2$ and produces $\sigma'/p$ with $\|\sigma' - \rho_{\widehat{\mathcal{H}}_1}\|_1 \le 2\tau + \tau^2$, hence
-$$\left\|\frac{\sigma'}{p} - \rho_{\widehat{\mathcal{H}}_1}\right\|_1 \le \frac{2(2\tau + \tau^2)}{(1-\tau)^2} \le 6\tau = 12\delta' = \varepsilon.$$
-(The total depth is $\mathrm{poly}(N, \log(1/\varepsilon))$, and repeating $O(1)$ times succeeds with high probability. Note that [3, Thm. 5.3]'s weighted instances admit the same preparation since all register vertices have weight $1$ and $\lambda = 2^{-b} = 1/\mathrm{poly}(N)$.)
+To see the overlap, take a unit $h\in\mathcal H_2$. It is orthogonal to $B_1\subseteq B_2$, so
 
-**(d) $\mathsf{BQP}$ containment of [3]'s hard family.** Combining (a)–(c) satisfies all hypotheses of [2, Lemma 7] (so the hard family of [3, Theorem 5.3 & Corollary 6.1] is in $\mathsf{BQP}$, matching $\mathsf{BQP}_1^{G_2} \subseteq \mathsf{BQP}$) and all three spectral promises of [1, Theorem 1]. $\square$
+$$
+\|P_{\mathcal H_1}h\|=\|P_{Z_1}h\|\ge\|P_{K_2}h\|>\sqrt{1-\eta^2}>\sqrt{1-\eta^2}-\eta>0.
+$$
+
+The nonzero spectra of $P_{\mathcal H_2}P_{\mathcal H_1}P_{\mathcal H_2}$ and $P_{\mathcal H_1}P_{\mathcal H_2}P_{\mathcal H_1}$ agree, being the positive squared singular values of the same map. Since $\dim\mathcal H_2\in\{6,1\}$, the spectrum in question is nonempty. In particular,
+
+$$
+a_{\min}>(\sqrt{1-\eta^2}-\eta)^2. \tag{2}
+$$
+
+The normalized sum of the one-copy-per-block lifts defines an isometry $U_i$ in degree $d$. By [3, Eqs. (23)–(24)], $\widehat{\mathcal H}_i=U_i\mathcal H_i$ and $\widehat J U_1=U_2J$ for the two inclusion maps $J,\widehat J$. In the late space the same isometry $U_2$ thus acts on both harmonic subspaces. This preserves the overlap spectrum and also transfers (1) with $\widehat K_i=U_iK_i$.
+
+Finally, for either filtration the squared singular values of $P_{Z_1}P_{B_2}$ are the eigenvalues of $M=P_{Z_1}P_{B_2}P_{Z_1}$. On $B_1\oplus\mathcal H_1\oplus Z_1^\perp$, respectively, the three blocks are
+
+$$
+I,\qquad I_{\mathcal H_1}-(P_{\mathcal H_1}P_{\mathcal H_2}P_{\mathcal H_1})|_{\mathcal H_1},\qquad 0.
+$$
+
+Indeed $P_{B_2}$ fixes $B_1$, and $P_{B_2}=P_{Z_2}-P_{\mathcal H_2}$ with $Z_1\subseteq Z_2$. Each positive overlap eigenvalue $\mu$ therefore contributes a singular value $\sqrt{1-\mu}$ below one. Extra zero singular values do not affect the maximum. It follows that
+
+$$
+\Lambda_{\Pi\Pi}=1-\sqrt{1-a_{\min}}>1-\sqrt{2\eta\sqrt{1-\eta^2}}. \tag{3}
+$$
+
+At $\eta_0=1/10$ the right sides of (2) and (3) are approximately $0.8010025126$ and $0.5539086557$. The associated upper bound on a persisting angle is $\arccos(\sqrt{0.99}-0.1)\approx0.4623932870$ radians ($26.49^\circ$).
+
+**(c) Preparing the harmonic mixture.** Write $K,\mathcal H$ for the two early spaces in (1), using their lifted versions for an unweighted instance. They both have dimension eight. We first construct a unitary encoding $K$, then use quantum singular value transformation (QSVT) to map its uniform mixture to the one on $\mathcal H$.
+
+*Logical input.* The data of the reduction specify the split circuit and the labeled bowties. By [3, Eq. (18) and Proposition 5.2], before the bowtie encoding the eight orthonormal input histories are
+
+$$
+|v_z\rangle=\frac{1}{\sqrt{S}}\sum_{t=0}^{L-1}s_t
+|1^t0^{L-1-t}\rangle V_t|z,0^{n_w}\rangle,
+\quad z\in\{0,1\}^3,\quad S=\sum_t s_t^2.
+$$
+
+There are $L-1$ clock bits, three label bits and $n_w$ clean work bits, so $n=L-1+3+n_w$. Here $V_t$ is the unitary gate prefix with the gain and loss scalars removed. The amplitudes $s_t$ are $\sqrt2$ just after a gain step and $1$ otherwise. On the branch that has continued to clock position $t$, give the next bit amplitude $s_t/\sqrt{\sum_{u\ge t}s_u^2}$ on $|0\rangle$ and the positive complementary amplitude on $|1\rangle$. In the convention $R_y(\theta)|0\rangle=\cos(\theta/2)|0\rangle+\sin(\theta/2)|1\rangle$, this takes angle $2\arccos(s_t/\sqrt{\sum_{u\ge t}s_u^2})$. Use $t=0,\ldots,L-2$ and condition on the preceding bit being one after the first step. Applying each split gate in order controlled on its clock bit produces the prefixes.
+
+Encode each logical bit by its chosen petal on a contiguous bowtie. For a petal $(0,a,b,c,0)$ with $0<a<b<c$, use the unit cycle
+
+$$
+\tfrac12(|0,a\rangle+|a,b\rangle+|b,c\rangle-|0,c\rangle).
+$$
+
+The two cycles have disjoint edge supports. Concatenate the edges in the order of the bowties to obtain the oriented join. In the direct occupancy encoding, the local isometries have constant size. For unweighted outputs, map each occupied register vertex to the uniform one-excitation vector on its $F$ copies and each unoccupied one to the vacuum. Successive two-site rotations split one excitation among the $F$ sites in $O(F)$ gates. Equivalently, in a sorted vertex list each of the $2n$ copy labels can be prepared with $\log_2 F$ Hadamards because $F=2^{2b}$ here. Distinct blocks retain their order.
+
+These operations extend to a polynomial-size unitary $W_{\rm in}$ taking the three label qubits with clean workspace onto $K$. A maximally mixed label, obtained for example by discarding the other halves of three Bell pairs, produces $\rho_K=P_K/8$. Conjugating the reflection about the clean-workspace subspace by $W_{\rm in}$ implements $2P_K-I$. Averaging this with the identity by a controlled operation between Hadamards gives a unitary whose all-zero ancilla block is $P_K$.
+
+*Harmonic projector.* The relation $B_1\subseteq Z_1$ gives the commuting factorization on early $d$-chains
+
+$$
+P_{\mathcal H}=P_{\ker\partial_d^1}P_{\ker(\partial_{d+1}^1)^*}.
+$$
+
+For clarity, even a polynomial normalization of each boundary suffices for preparation. With an occupancy bit per vertex, sandwich a signed flip of bit $v$ between the input and output simplex tests. The sign is the parity factor $(-1)^{\sum_{u<v} x_u}$ for input string $x$. A flip surviving the tests removes a vertex. Preparing an index with amplitudes $\sqrt{w(v)/\alpha}$, controlling the flip, and unpreparing the index gives a block encoding of $\partial_r^1/\alpha$, where $\alpha=\sum_v w(v)\le N$. The tests count vertices and check graph edges reversibly. This works for both weight choices. The promise in (a) always uses $\sqrt N$.
+
+By (a), a known inverse-polynomial $\xi>0$ lower-bounds the positive singular values after this encoding. The even polynomial $(1-x^2)^m$ is one at zero, bounded by one on $[-1,1]$, and at most $\exp(-m\xi^2)$ on $[\xi,1]$. Apply it by QSVT [4, Corollary 18] to $\partial_d^1/\alpha$ and $(\partial_{d+1}^1)^*/\alpha$, with $m\ge \xi^{-2}\log(2/\delta_H)$ rounded up. Restrict the resulting kernel filters to valid early $d$-simplices to discard any zero padding. Multiplying their blocks with separate ancillas gives a contraction within $\delta_H$ of $P_{\mathcal H}$ in operator norm.
+
+*Polar isometry and precision.* Put $A=P_{\mathcal H}P_K$. By (1) and the adjoint argument, $A$ has eight positive singular values in $[\sqrt{0.99},1]$. Its polar isometry $W$ takes $K$ onto $\mathcal H$ and satisfies $W\rho_K W^*=\rho_{\mathcal H}$. The product of the preceding blocks gives a contraction $\widetilde A$ within $\delta_H$ of $A$.
+
+Take $0<\varepsilon<1/2$ and $e=\varepsilon/24$. By [4, Lemma 25], an odd real polynomial $P$ of degree $q=O(\log(1/e))$ is bounded by one on $[-1,1]$ and approximates the sign function to error $e$ on $|x|\in[\sqrt{0.99},1]$. Thus $\|P^{(\rm SV)}(A)-W\|\le e$, since $P(0)=0$. The real transformation in [4, Corollaries 10 and 18] averages two conjugate polynomial transformations. Applying [4, Lemma 22] to each gives
+
+$$
+\|P^{(\rm SV)}(\widetilde A)-P^{(\rm SV)}(A)\|\le4q\sqrt{\delta_H}.
+$$
+
+Choose $\delta_H\le(e/(4q))^2$. The resulting block $T$ obeys $\|T-W\|\le2e=:\tau$. On input $\rho_K$, the unnormalized success state $\sigma=T\rho_KT^*$ has probability $p=\operatorname{tr}\sigma\ge(1-\tau)^2$. Expanding $T=W+(T-W)$ yields $\|\sigma-\rho_{\mathcal H}\|_1\le2\tau+\tau^2$, hence
+
+$$
+\|\sigma/p-\rho_{\mathcal H}\|_1\le
+\frac{2(2\tau+\tau^2)}{(1-\tau)^2}\le6\tau.
+$$
+
+All circuits have $\operatorname{poly}(N,\log(1/\varepsilon))$ gates. The slack allows finite gate synthesis, for example by allocating total operator-norm error at most $\varepsilon/100$ across the circuit before measurement. The resulting trace distance is at most $\varepsilon$ conditional on success, with failure probability $O(\varepsilon)$.
+
+**(d) Scope of the algorithmic implication.** Parts (a) and (b) establish the promised gaps as properties of the graphs. The equality of the two positive overlap spectra in (b) gives the condition of [2, Definition 3]. For [2, Lemma 7] one can use half the endpoint gap bounds to exclude eigenvalues up to and including the cutoffs. With the reduction data, (c) supplies the required mixture to accuracy small compared with the inverse-polynomial estimation tolerance.
+
+In detail, the matrix $P_{\mathcal H_2}P_{\mathcal H_1}$ has $R$ positive singular values, all at least $\sqrt{a_{\min}}$. Use the odd transformation of (c) with the sign approximation starting at $\sqrt{a_{\min}}$ (or its known lower bound) to approximate its polar isometry. The success probability for the ideal isometry on $\rho_{\mathcal H_1}$ equals $R/\dim\mathcal H_1$, since the initial projector of that isometry has rank $R$. Operator error and preparation trace distance each change the probability by at most a constant times the error. Choosing both small compared with the tolerance and sampling independent trials suffices. This implication for $R/\beta_d(X_1)$ assumes access to the preparation circuit. The argument does not recover the source circuit from a graph pair alone.
+
+### Proof of Theorem 2
+
+**(a) The fixed-eight family.** Each of the $n$ bowties consists of two four-cycles meeting in one vertex. A top simplex of their join $\mathcal R$ chooses one of eight edges in each factor. Thus $d+1=2n$, $|\mathcal R_d|=8^n$, and $m_{\rm in}\ge8^n$. After blow-up, choosing one copy of each vertex of each such simplex gives at least $8^nF^{2n}$ distinct early $d$-simplices. By [3, Theorem 5.3 and Corollary 6.1], $R\in\{6,1\}$ for both the weighted and unweighted outputs, which gives the stated bounds. For a YES and a NO instance with the same early count $m$, the absolute difference of their ratios is $5/m$. The upper bound $6/m$ applies separately with each instance’s own count.
+
+The split history has one clock bit per transition and a clean-input constraint for each clean work bit [3, Section 5.1 and Appendix B.2]. There are only three unconstrained input bits and a constant number of local terms per transition, clock check or input check. Thus the maximum number $t_{\max}$ of terms at an endpoint is $\Theta(n)$ in this construction. Equation (9) of [3] gives $F\ge c_1^{-2}t_{\max}^2$. The first admissible dyadic weight at fixed $\eta_0$ gives $F=\operatorname{poly}(n)$, so $N=O(F(n+t_{\max}))$ is polynomial in $n$. The upper bound $6(8F^2)^{-n}$ is therefore smaller than $N^{-C}$ for every fixed $C>0$ once $n$ is large enough. Thus returning zero meets the required additive tolerance asymptotically on these outputs.
+
+**(b) Effect of padding.** Denote the common early count by $m$ and the absolute rank difference by $\Delta R$. For disjoint union with a fixed pair $Y_1\subseteq Y_2$, the fixed rank contribution cancels. The normalized difference is $\Delta R/(m+|Y_{1,d}|)\le \Delta R/m$. Taking $M\ge1$ disjoint copies multiplies both rank and count by $M$. Coning both endpoints makes them contractible, so their degree-$d$ rank vanishes.
+
+For joins, use augmented chains, with $|X_{1,-1}|=|Y_{1,-1}|=1$ for the empty simplex. Write $\widetilde r_a(X)$ for the rank on reduced homology of the pair $X_1\subseteq X_2$ in degree $a$. The reduced chain complex of a join is the shifted tensor product, by splitting each oriented simplex into its two ordered faces. Over $\mathbb R$ the resulting Künneth decomposition is natural for inclusions, so in degree $d'\ge1$ the joined rank and early count are
+
+$$
+R'=\sum_{a+b=d'-1}\widetilde r_a(X)\widetilde r_b(Y),\qquad
+m'=\sum_{a+b=d'-1}|X_{1,a}|\,|Y_{1,b}|.
+$$
+
+Here $a,b\ge-1$ and quantities below degree $-1$ are zero. The early and late $X$ are nonempty, so the reduced degree-zero ranks differ from ordinary ranks by one in both instances. Only $a=d$ contributes to the difference. Set $b=d'-1-d$. If $|Y_{1,b}|=0$, the gap is zero. Otherwise, for the **common** $m'>0$,
+
+$$
+\frac{\Delta R'}{m'}=\frac{\Delta R\,\widetilde r_b(Y)}{m'}
+\le \frac{\Delta R\,|Y_{1,b}|}{m\,|Y_{1,b}|}=\frac{\Delta R}{m}.
+$$
+
+Equal early simplex counts in every degree suffice for a common $m'$. Equality in degree $d$ alone need not control the other summands in $m'$.
+
+**(c) Exact kernel transfer and the degree condition.** Assume the early complex satisfies [3, Theorem 3.3]. This includes the fixed palette satisfying Assumption 3.1, its prescribed padding on the bowtie register, independent private interiors, and the logical gap and common weight conditions of the theorem. In particular, $\lambda$ and the cutoffs must meet [3, Eq. (9)] for the whole family of term sets. We use the additional inequality $t\lambda^2\le1$ only to conclude $F\ge t$.
+
+*Numerator.* Put $V=Z_d(\mathcal R)$ and $K_A=\ker(\sum_{j\in A}\Pi_j)\subseteq V$, where the $\Pi_j$ are the logical projectors on $V$. Since $C_{d+1}(\mathcal R)=0$, $\dim V=\beta_d(\mathcal R)$. The upper bound on $\beta_d(X_A)$ comes from concentration on **all** degree-$d$ chains [3, Eq. (8) and Appendix A.5]. Let $0<\eta<1$ be the transfer parameter. For any unit $h\in\ker\Delta_{X_A,d}$ the energy vanishes, so
+
+$$
+\|(I-P_{K_A})h\|^2\le C_{\rm pal}\,t\lambda^2<\eta^2<1.
+$$
+
+Here $C_{\rm pal}$ is the palette constant and the strict bound uses the transfer parameter choice. Thus projection into $K_A$ is injective on the harmonic space. In the opposite direction, the boundary intersection in [3, Lemma 4.1] injects $V/W_A$ into $H_d(X_A)$, where $W_A=\sum_{j\in A}\operatorname{ran}\Pi_j=V\cap K_A^\perp$. Since $\dim(V/W_A)=\dim K_A$, the two injections force $\beta_d(X_A)=\dim K_A$ [3, Theorem 3.3, Eq. (10)]. Thus the map $v+W_A\mapsto[v]$ is also surjective [3, Theorem 4.2]. This step excludes extra classes outside the register quotient.
+
+By [3, Eq. (23)] the Laplacian on the symmetric lift is equivalent to $F\Delta_{X_A,d}$, and its orthogonal complement has strictly positive spectrum. The blow-up therefore preserves the Betti number. Hence
+
+$$
+R\le\beta_d(\widehat X)=\beta_d(X_A)=\dim K_A
+\le\dim Z_d(\mathcal R)=\beta_d(\mathcal R)\le|\mathcal R_d|.
+$$
+
+The first inequality uses only the dimension of the source of the inclusion-induced map.
+
+*Denominator.* The register has $|\mathcal R_d|>0$ top simplices. Each contributes $F^{d+1}$ choices of one copy from each of its $d+1$ distinct blocks. The block labels recover the original simplex, so these choices are all distinct. Other simplices can only increase the count. Thus
+
+$$
+\widehat m_i\ge F^{d+1}|\mathcal R_d|,\qquad
+\frac{R}{\widehat m_i}\le\frac{\beta_d(\widehat X)}{\widehat m_i}
+\le\frac{\beta_d(\mathcal R)}{F^{d+1}|\mathcal R_d|}\le F^{-(d+1)}\le t^{-(d+1)}.
+$$
+
+*Consequence within the hypotheses of (c).* For $F>1$, if $R/\widehat m_i\ge N^{-C}$ for a fixed $C>0$, then
+
+$$
+(d+1)\log F\le C\log N,\qquad d+1\le C\frac{\log N}{\log F}.
+$$
+
+For $F=1$ the factor $F^{-(d+1)}$ is one and yields no degree restriction. There is no conclusion here about arbitrary clique attachments, other register encodings or other methods of removing weights.
+
+**Why the restriction matters.** Take one bowtie with a petal $(0,1,2,3,0)$. Attach $t=16$ gadgets, each adding one private vertex of weight $\lambda=1/4$ adjacent only to $0$ and $2$. The interiors are independent and $t\lambda^2=1$. The base graph is connected and triangle-free. Its first Betti number has increased from $8-7+1=2$ to $(8+32)-(7+16)+1=18$. Positive weights preserve homology by diagonal change of basis. Replacing each register vertex by a clique of $F=16$ copies preserves this Betti number too. Indeed, collapsing each block to one representative gives a simplicial retraction $r$ with section $s$. The map $sr$ is contiguous to the identity on the blow-up because each simplex and its representatives together form a clique. Straight-line interpolation within these simplices gives a homotopy. The edge count is
+
+$$
+8F^2+7\binom F2+32F=3400.
+$$
+
+For the identity filtration the ratio is $18/3400>1/256=F^{-2}$. Thus even the ratio bound can fail outside the transfer hypotheses. Section 4 gives an integer check.
 
 ---
 
-### Proof of Theorem 2 (Quantitative $R/m_i$ Denominator Barrier and Amplification No-Go)
+## 4. Checks on finite examples
 
-**(a) Exponential smallness in [3].** The register $R$ is the join of $n$ bowties ($d = 2n - 1$), each having $8$ edges (two petals of $4$ edges), so $|R_d| = 8^n$. Since $R \subseteq X_{\mathrm{in}}$, $m_{\mathrm{in}} = |X_{\mathrm{in}, d}| \ge 8^n$; with $R \in \{6, 1\}$, $R/m_{\mathrm{in}} \le 6\cdot 8^{-n}$ and the YES/NO gap is $5/m_{\mathrm{in}} \le 5\cdot 8^{-n}$. Under Hayakawa's blow-up [3, Corollary 6.1], every register vertex is replaced by a clique of $F = \lambda^{-2}$ copies, so each $d$-simplex of $R$ (having $d+1 = 2n$ register vertices) lifts to $F^{2n}$ distinct $d$-simplices in $\widehat{X}_{\mathrm{in}}$. Hence $\widehat{m}_{\mathrm{in}} \ge (8F^2)^n$, giving $R/\widehat{m}_{\mathrm{in}} \le 6(8F^2)^{-n}$ and YES/NO gap $\le 5(8F^2)^{-n}$. Since $F \ge c_1^{-2} t_{\max}^2 = \Omega(n^2)$ [3, Eq. (9)], this is $2^{-\Omega(n\log n)}$; outputting $0$ is trivially valid for any $1/\mathrm{poly}(N)$ additive error. $\square$
+### 4.1 The scope of Theorem 2(c)
 
-**(b) Functorial no-go.** Let $(X_1 \subseteq X_2, d)$ have YES/NO persistent-Betti gap $\Delta R = |R_{\mathrm{yes}} - R_{\mathrm{no}}|$ in degree $d$, $\Delta\beta_a^{1,2}(X) = 0$ for all $a \ne d$, and common $m_1 = |X_{1,d}|$. Let $(K_1 \subseteq K_2)$ be any instance-independent pair of nested simplicial complexes.
-- *Disjoint union:* $R' = R + \beta_d^{1,2}(K)$ and $m'_1 = m_1 + |K_{1,d}|$, so $\Delta R'/m'_1 = \Delta R/(m_1 + |K_{1,d}|) \le \Delta R/m_1$. Taking $M$ disjoint copies of $(X_1, X_2)$ gives $(MR)/(Mm_1) = R/m_1$ identically.
-- *Simplicial join:* Using augmented reduced homology in any degree $d' \ge 1$, the Künneth formula for joins gives $\widetilde{H}_{d'}(X_i * K_i) \cong \bigoplus_{a+b=d'-1} \widetilde{H}_a(X_i) \otimes \widetilde{H}_b(K_i)$ (natural under inclusion), and $m'_1 = \sum_{a+b=d'-1} |X_{1,a}|\,|K_{1,b}|$ (with $a,b \ge -1$, $|X_{1,-1}| = |K_{1,-1}| = 1$). Since only $a = d$ depends on the instance, put $b := d' - d - 1$. If $b < -1$ or $|K_{1,b}| = 0$, then $\beta_b^{1,2}(K) = 0$ and $\Delta R' = 0 \le \Delta R/m_1$ directly (while $K_1 = \emptyset$ gives equality $X_i * \emptyset = X_i$). Otherwise $b \ge -1$ and $|K_{1,b}| > 0$, so $\beta_b^{1,2}(K) \le \beta_b(K_1) \le |K_{1,b}|$ while $|X_{1,d}|\,|K_{1,b}|$ is a single nonnegative summand of $m'_1$, giving
-  $$\frac{\Delta R'}{m'_1} = \frac{\Delta R\cdot \beta_b^{1,2}(K)}{\sum_{a+c=d'-1}|X_{1,a}|\,|K_{1,c}|} \le \frac{\Delta R\cdot |K_{1,b}|}{m_1\cdot |K_{1,b}|} = \frac{\Delta R}{m_1}.$$
-- *Coning:* $X * \{\mathrm{pt}\}$ is contractible, so $R' = 0$. $\square$
+`verify_scope.py` builds the bowtie counterexample in Section 3 and enumerates every edge and triangle of each graph. It reduces integer boundary columns by leading faces. Every saved pivot is $1$ or $-1$, so the ranks are over $\mathbb Q$ and hence over $\mathbb R$, with no numerical threshold. The last column is the edge count minus the two ranks.
 
-**(c) General Hayakawa-blowup barrier.** Suppose $t$ clique gadgets of private weight $\lambda$ satisfying $t\lambda^2 \le 1$ are attached to a register $R$ of homology degree $d$, and Hayakawa's blow-up sets $F = \lambda^{-2} \ge t$ copies per weight-$1$ register vertex. Every $d$-simplex of $R$ lifts to $F^{d+1}$ simplices of $\widehat{X}$, while $\beta_d(\widehat{X}) = \beta_d(X) \le \beta_d(R) \le |R_d|$ (since adding gadgets only kills homology classes in $R$, or more generally for any complex with $\beta_d(X) \le \beta_d(R)$). Therefore
-$$\frac{\beta_d(\widehat{X})}{|\widehat{X}_d|} \le \frac{\beta_d(R)}{F^{d+1}|R_d|} \le F^{-(d+1)} \le t^{-(d+1)}.$$
-Even if $R$ uses a high-density multipartite encoding $K_{m,\dots,m}$ ($p = n/\log_2 n$ parts of size $m = n+1$, $d = p - 1$, $N = O(n^2/\log n)$, $\beta_d(R) = n^p = 2^n$, $\beta_d(R)/|R_d| = (1 - 1/(n+1))^p = 1 - o(1)$), any blow-up with $F = \Omega(t) = \mathrm{poly}(n)$ multiplies $|\widehat{X}_d|$ by $F^p = 2^{\Omega(n)}$, again making $R/\widehat{m}_i$ exponentially small. Reaching $R/\widehat{m}_i \ge 1/\mathrm{poly}(N)$ under Hayakawa's blow-up requires $d = O(\log N / \log F)$ (forcing super-constant active gadget locality to encode $> \mathrm{polylog}$ Hilbert-space dimension). $\square$
+| Complex | Vertices | Edges | Triangles | $\operatorname{rank}\partial_1$ | $\operatorname{rank}\partial_2$ | $\beta_1$ |
+|---|---:|---:|---:|---:|---:|---:|
+| Register | 7 | 8 | 0 | 6 | 0 | 2 |
+| With 16 private vertices | 23 | 40 | 0 | 22 | 0 | 18 |
+| After copying, $F=16$ | 128 | 3400 | 38480 | 127 | 3255 | 18 |
 
----
+This checks $18\cdot256>3400$ directly. The example violates the original unrestricted inequality and lies outside the revised theorem.
 
-## 4. Exact Numerical Verification (`verify_pc009329.py`)
+### 4.2 Local certificate and weighted example
 
-We construct an explicit 10-vertex clique-complex gadget for $|0\rangle - |1\rangle$ on a 7-vertex bowtie (3 private vertices forming a pinched triangulated cylinder between the two 4-cycle petals), verify it satisfies **all four conditions** of [3, Assumption 3.1] (`|S| = (10, 22, 12)`, $\dim V = 2$, $\dim Q = 1$, $\sigma_{\min}^+(D_0) = 0.6180$, $T_1$ coercivity $b = 1.0000$, exact filling alignment $1.000000000000000$), and attach two such gadgets to a 3-petal flower $F_3$ ($10$ vertices, $d = 1$, $\beta_1 = 3$): $X_1$ fills $|0\rangle - |1\rangle$ ($\beta_1 = 2$), $X_2$ additionally fills $|1\rangle - |2\rangle$ ($\beta_1 = 1$, $R = 1$, nontrivial rotation of $\mathcal{H}_1$ into $\mathcal{H}_2$).
+`verify_pc009329.py` gives a positive local example for [3, Assumption 3.1]. A cylinder joins the two bowtie petals using three private vertices. There are 10 vertices, 22 edges and 12 triangles. These checks use integer arithmetic.
 
-### 4.1 Weighted $F_3$ Filtration ($N = 16$, $m_1 = 26$, $|X_{2,1}| = 40$, $|X_{2,2}| = 24$)
+- At unit weight the triangle boundary has rank 12, dropping to 11 on its private edge rows. A chain listed in `verify_cylinder_certificate` has boundary the difference of the two oriented petals. Thus register-supported boundaries span exactly this line. The diagonal change of basis for positive weights fixes register coordinates.
+- Stack $\partial_1(\lambda)$ over $\partial_2(\lambda)^*$ to obtain the matrix $D_0+\lambda D_1$ in normalized coordinates. The rank of $D_0$ is 19. Two petal vectors and one private vector $q$ are mutually orthogonal kernel vectors of squared norm 4, so they span the kernel.
+- For the two private triangle differences forming the columns of $P$ in the code, $P^*P=2I$ and $P^*D_0=0$. Also $P^*D_1$ vanishes on the petals and $P^*D_1q=(-2,2)^T$. Thus $PP^*/2$ is a projector onto private outputs and the projected first-order map has norm ratio one on the private kernel line. Separately, the numerical positive singular-value floor of $D_0$ is approximately $0.6180$.
 
-| $\lambda$ | $\eta_{\mathrm{eff}}$ | $a_{\min}$ (LB) | $\Lambda_{\Pi\Pi}$ (LB) | $\Lambda_{\partial_1^{\mathrm{in}}}$ | $\Lambda_{\partial_2^{\mathrm{out}}}$ | $\gamma_+(\Delta_1)$ | $\gamma_+(\Delta_2)$ | $\beta_1/m_1$ |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1.00 | 0.70568 | 0.754319 (n/a) | 0.504338 (n/a) | 0.19250 | 0.11479 | n/a | n/a | 0.07692 |
-| 0.50 | 0.41323 | 0.915014 ($\ge 0.24740$) | 0.708476 ($\ge 0.13248$) | 0.19175 | 0.04711 | $7.020\times 10^{-2}$ | $3.551\times 10^{-2}$ | 0.07692 |
-| 0.25 | 0.21367 | 0.977206 ($\ge 0.58254$) | 0.849023 ($\ge 0.35389$) | 0.19144 | 0.01431 | $6.408\times 10^{-3}$ | $3.275\times 10^{-3}$ | 0.07692 |
-| 0.10 | 0.08616 | 0.996289 ($\ge 0.82833$) | 0.939086 ($\ge 0.58567$) | 0.19136 | 0.00246 | $1.929\times 10^{-4}$ | $9.696\times 10^{-5}$ | 0.07692 |
-| 0.05 | 0.04313 | 0.999070 ($\ge 0.91383$) | 0.969507 ($\ge 0.70645$) | 0.19135 | 0.00062 | $1.238\times 10^{-5}$ | $6.201\times 10^{-6}$ | 0.07692 |
+For a small filtration we use a three-petal flower with 10 register vertices and two such cylinders on six private vertices. The first joins petals 0 and 1. At the late step the three previously isolated vertices of the second cylinder join petals 1 and 2. Thus $N=16$, $m_1=26$, and the late complex has 40 edges and 24 triangles. Exact boundary ranks give early and late Betti numbers $2,1$ and persistent rank $R=1$. To compute $R$, the code subtracts from $\dim Z_1$ the dimension of late boundaries supported entirely on early simplices. These boundaries are automatically early cycles. Their dimension is the drop in the rank of the late boundary matrix upon deleting its early simplex rows. In particular $R/m_1=1/26$ while $\beta_1(X_1)/m_1=2/26$. This flower illustrates the linear algebra. It is separate from the circuit reduction and does not certify the palette or parameter choices of [3].
 
-### 4.2 Exact Unweighted Hayakawa Common-Copy Blow-Up ($F = \lambda^{-2}$)
+The spectral calculations use floating point. Here $\eta_{\rm eff}=\max_i\|(I-P_{K_i})P_{\mathcal H_i}\|$. With normalized petals $p_j$, the test spaces $K_1,K_2$ are spanned by $\{p_0+p_1,p_2\}$ and $\{p_0+p_1+p_2\}$, respectively. Parentheses give the right sides of (2) and (3) at the measured leakage. The last two columns give the positive degree-one Laplacian gaps at the two endpoints.
 
-| $F$ ($\lambda$) | $N$ | $\widehat{m}_1$ | $\|\widehat{J}U_1 - U_2 J\|_\infty$ | $a_{\min}$ (weighted) | $\Lambda_{\Pi\Pi}$ (weighted) | $\gamma_+(\widehat{\Delta}_1)$ ($\ge F\gamma_+$) | $\Lambda_{\partial_1^{\mathrm{in}}}$ | $\Lambda_{\partial_2^{\mathrm{out}}}$ | $\|\widehat{\Delta}_1\|$ ($\le N$) | $\beta_1/\widehat{m}_1$ |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 4 (1/2) | 46 | 302 | `0.0e+00` | 0.915014 (0.915014) | 0.708476 (0.708476) | 0.28081 ($\ge 0.28081$) | 0.22617 | 0.05557 | 31.0 ($\le 46$) | $6.623\times 10^{-3}$ |
-| 9 (1/3) | 96 | 1442 | `0.0e+00` | 0.960161 (0.960161) | 0.800403 (0.800403) | 0.16165 ($\ge 0.16165$) | 0.23457 | 0.02939 | 67.2 ($\le 96$) | $1.387\times 10^{-3}$ |
+| $\lambda$ | $\eta_{\rm eff}$ | $a_{\min}$ (bound) | $\Lambda_{\Pi\Pi}$ (bound) | $\Lambda_{\partial_1^1}$ | $\Lambda_{\partial_2^2}$ | Early gap | Late gap |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1.00 | 0.70568 | 0.754319 (8.140e-6) | 0.504338 (4.070e-6) | 0.19250 | 0.11479 | 5.502e-1 | 2.108e-1 |
+| 0.50 | 0.41323 | 0.915014 (0.24740) | 0.708476 (0.13248) | 0.19175 | 0.04711 | 7.020e-2 | 3.551e-2 |
+| 0.25 | 0.21367 | 0.977206 (0.58254) | 0.849023 (0.35389) | 0.19144 | 0.01431 | 6.408e-3 | 3.275e-3 |
+| 0.10 | 0.08616 | 0.996289 (0.82833) | 0.939086 (0.58567) | 0.19136 | 0.00246 | 1.929e-4 | 9.696e-5 |
+| 0.05 | 0.04313 | 0.999070 (0.91383) | 0.969507 (0.70645) | 0.19135 | 0.00062 | 1.238e-5 | 6.201e-6 |
 
-### 4.3 Additional Checks
+### 4.3 Unweighted common-copy example
 
-- **QSVT polar rectification (`F_3`, $\lambda = 0.25$):** Odd degree-31 Chebyshev fit to $\mathrm{erf}(5x)$ (rescaled to $\max_{[-1,1]}|P|=1$, $P(0)=0$) achieves $\max_{[0.9,1]}|P(x)-1| = 3.256\times 10^{-6}$, $p_{\mathrm{succ}} = 0.99999366$, and trace distance $3.793\times 10^{-9}$ between the rectified output and $\rho_{\mathcal{H}_1}$.
-- **Adversarial random subspace test (Theorem 1(b), 500 trials, $\eta \in [0.001, 0.70]$):** 500/500 pass, with $\min(a_{\min} - \mathrm{LB}) = 1.002\times 10^{-3}$ (showing bound (2) is essentially sharp) and $\min(\Lambda_{\Pi\Pi} - \mathrm{LB}) = 3.166\times 10^{-2}$.
-- **Theorem 2 quantitative bounds for [3] (setting $F = t_{\max}^2$ for illustration; generally $F \ge c_1^{-2} t_{\max}^2$):** At $(n, t_{\max}) = (20, 50)$ ($F=2500$): $5/m_1 \le 5\cdot 2^{-60}$, $5/\widehat{m}_1 \le 5\cdot 2^{-511}$ (exact exponent $-511.51$). At $(50, 200)$ ($F=40{,}000$): $5/m_1 \le 5\cdot 2^{-150}$, $5/\widehat{m}_1 \le 5\cdot 2^{-1678}$ (exact $-1678.77$). At $(100, 500)$ ($F=250{,}000$): $5/m_1 \le 5\cdot 2^{-300}$, $5/\widehat{m}_1 \le 5\cdot 2^{-3886}$ (exact $-3886.31$).
-- **Join & disjoint-union checks ($F_3$ with $C_4$ and $K_{3,3}$):** `F_3 * C_4`: $0.03846 \ge 0.00658$; `F_3 U C_4`: $0.03846 > 0.03333$; `F_3 * K_{3,3}`: $0.03846 \ge 0.01307$; `F_3 U K_{3,3}`: $0.03846 > 0.02857$. Norm bound $\|\Delta_k(X)\| \le N$ verified on random Erdős–Rényi clique complexes ($N=8,10,12$; $k=0,1,2$).
+The flower has 12 register edges, 12 mixed edges and two private edges at the early step. Thus the full count is $\widehat m_1=12F^2+10\binom F2+12F+2$. In each run the maximum entrywise discrepancy in $\widehat J U_1=U_2 J$ was zero. Both harmonic spaces agreed with their symmetric lifts to residual below $10^{-10}$. The values of $a_{\min}$ and $\Lambda_{\Pi\Pi}$ agreed with those at $\lambda=1/\sqrt F$ to within $10^{-11}$.
 
----
+| $F$ | $N$ | $\widehat m_1$ | $R/\widehat m_1$ | $a_{\min}$ | $\Lambda_{\Pi\Pi}$ | $\Lambda_{\partial_1^1}$ | $\Lambda_{\partial_2^2}$ | Early gap | Early norm |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 4 | 46 | 302 | $1/302$ | 0.915014 | 0.708476 | 0.22617 | 0.05557 | 0.28081 | 31.0 |
+| 9 | 96 | 1442 | $1/1442$ | 0.960161 | 0.800403 | 0.23457 | 0.02939 | 0.16165 | 67.2 |
 
-## 5. Files and Reproduction
+### 4.4 Other checks
 
-Directory: `submission/PC-009329/`
-- `solution.md` — this report.
-- `verify_pc009329.py` — complete verification suite (cylinder certificate, $F_3$ weighted & unweighted Hayakawa blow-ups, QSVT polar rectification, 500 random subspace tests, Theorem 2 barriers & join/disjoint-union checks).
+- On the flower at $\lambda=0.25$, the code fits an odd degree-31 Chebyshev polynomial to $\operatorname{erf}(5x)$ and leaves a $10^{-10}$ relative margin when scaling by the sampled maximum. `certify_odd_fit` treats the resulting coefficients as exact dyadic rationals. It bounds the polynomial by the extrema of its Bernstein coefficients on subdivided intervals, certifying $\lvert P\rvert\le1$ on $[-1,1]$ and $\lvert P-1\rvert\le3.257\times10^{-6}$ on $[0.9,1]$. The sampled maximum error on the latter interval was $3.256\times10^{-6}$. The matrix simulation gave success probability $0.99999366$ and trace distance $3.793\times10^{-9}$.
+- In 500 seeded trials the code constructs nested cycle and boundary spaces with $Z_i=B_i\oplus\mathcal H_i$ orthogonally. All passed the overlap and projector-product checks. The smallest differences from the lower bounds were $1.578\times10^{-3}$ and $3.902\times10^{-2}$, respectively. These finite tests make no claim about tightness. The Laplacian norm check also passed for random clique complexes on 8, 10 and 12 vertices in degrees 0 through 2.
+- To check padding, keep the flower’s early graph fixed and compare its late graph with a version where vertex 0 is joined to every other vertex. The latter clique complex is a cone. The persistent rank pairs in degrees 0, 1 and 2 are $(1,1),(1,0),(0,0)$. The initial gap is $1/26$. Integer boundary calculations give gaps $1/30$ and $1/35$ for disjoint union with $C_4$ and $K_{3,3}$, and $1/152$ and $4/306$ for their joins in degree 3.
+- For Theorem 2(a), the illustrative choices $(n,t_{\max})=(20,50),(50,200),(100,500)$ with $F=t_{\max}^2$ give $\lfloor\log_2((8F^2)^n)\rfloor=511,1678,3886$, respectively. Thus for a common count the gap is at most $5\cdot 2^{-b}$ for the indicated integer exponent $b$. The corresponding pre-copy exponents are $60,150,300$. These are counting examples only. The actual dyadic choice in [3] depends on palette constants.
 
-**Reproduction command (from repository root, 1 CPU core, ~14 s, exit 0):**
+## 5. Reproduction
+
+Run from the folder containing this file. The first command uses only the Python standard library. The second also uses NumPy and SciPy. It imports the integer boundary routine from `verify_scope.py`.
+
 ```bash
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 python3 submission/PC-009329/verify_pc009329.py
+python3 -B verify_scope.py
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 python3 -B verify_pc009329.py
 ```
 
----
+For the late boundary $D=\partial_{d+1}^{\rm out}$, the script obtains the image from the positive eigenspace of $DD^*$. It uses a $10^{-10}$ cutoff scaled by the larger of one and the spectral norm for the Laplacian eigenvalues and the early boundary singular values. The cutoff is absolute for squared harmonic overlaps and deviations of projector singular values from one. The script checks that the classifications are stable for cutoffs from $10^{-12}$ to $10^{-8}$ in these units. The proofs in Section 3 are independent of these tolerances.
 
-## 6. Weakest Step and Remaining Open Problem
+## 6. Scope and open question
 
-1. **Weakest step in Theorem 1:** Part (c) relies on the standard odd-QSVT sign polynomial approximation and robustness bound of Gilyén–Su–Low–Wiebe (cited via [1, Refs. 32, 39], not opened directly; the explicit degree-31 odd Chebyshev/erf witness in `verify_pc009329.py` confirms the polynomial and error bound concretely) and assumes [3, Eq. (9)] chooses $c_1$ so $C t_{\max}\lambda^2 < \eta^2$ (as stated in [3, Appendix A.5]). Also note that our numerical clique-complex test uses the simpler 10-vertex cylinder gadget ($\dim Q = 1$) rather than [3]'s 16–41-vertex palette, though the proof of Theorem 1 uses only the abstract statements of [3, Theorem 3.3, Lemma 4.1, Theorem 4.2, and Eqs. (23)–(24)] and applies to every palette member verbatim.
-2. **Remaining open problem preventing `solved`:** Proving (or refuting) $\mathsf{DQC1}$-hardness of estimating unweighted simplex-normalized persistent Betti numbers $R/m_i$ to $1/\mathrm{poly}(N)$ additive error under the three promises of [1] — which requires overcoming all three compounding gaps identified in Theorem 2 ($\mathsf{DQC1}$ trace promise vs exact kernel, denominator $\beta_d^1$ vs $m_i = |X_{i,d}|$, and unweighted $\beta_k/|X_k|$ hardness).
+Theorem 1 concerns the spectral promises on the outputs of [3] and state preparation with access to the reduction data. Theorem 2(a) explains why the fixed gap in $R/\beta_d(X_{\rm in})$ on those outputs disappears at inverse-polynomial precision after simplex normalization. Part (b) compares only the specified operations with common denominators. Part (c), including its necessary degree condition, assumes exact kernel transfer as in [3].
+
+The bounded-error $\mathsf{DQC1}$-hardness of estimating $R/m_i$ on general promised nested unweighted clique complexes remains unresolved by these results. A trace promise need not specify the dimension of a perfect accepting space [3, Appendix B.5]. The argument also gives no hardness reduction for the special case $X_i=X_j$, where $R/m_i=\beta_k(X_i)/|X_{i,k}|$.
