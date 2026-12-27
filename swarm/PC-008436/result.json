@@ -1,0 +1,77 @@
+{
+  "problem_id": "PC-008436",
+  "status": "partial result",
+  "claim": "For the stated Haldane and spin-conserving Kane–Mele families, a path in each sector connects spatial inversion partners while keeping the gap open, the index fixed and inversion symmetry broken. In a unique periodic response to a half-cycle-antisymmetric drive their harmonic fields differ by a factor of (-1)^(n+1). This excludes a gap-stable common-phase-invariant classifier that must change under the relative even–odd sign flip on those measurable pairs. The Rice–Mele chain illustrates a gapped path with inversion-symmetric intermediate points.",
+  "proof": "solution.md, Sections 1 and 2",
+  "revision": "Both Kane–Mele band inversions give shifts closer to (n+1)π than to nπ in the drive-referenced convention for n=1 through 12. The apparent return toward zero in the shifts of orders 10 and 12 was a coarse-grid effect. The observed deviations depend on the cut. These CW phases do not measure the emission times of the first-principles pulse studies.",
+  "band_inversion_check": {
+    "section": "3.3",
+    "nk_per_direction": 336,
+    "steps_per_cycle": 1120,
+    "method": "RK4 periodic state, y-polarized CW field, y detection",
+    "order_range": [
+      1,
+      12
+    ],
+    "highlighted_orders": [
+      10,
+      12
+    ],
+    "phase_shifts_rad": {
+      "NP_to_TP": [
+        3.095152227351676,
+        3.0326256061757224
+      ],
+      "NP_to_TP2_fixed_lambda_v": [
+        2.2969112279458184,
+        2.161411246821575
+      ]
+    },
+    "circular_distances_from_n_plus_1_pi_rad": {
+      "NP_to_TP": [
+        0.04644042623811373,
+        0.10896704741407959
+      ],
+      "NP_to_TP2_fixed_lambda_v": [
+        0.8446814256439694,
+        0.9801814067682209
+      ]
+    },
+    "last_grid_check": {
+      "from": [
+        288,
+        1120
+      ],
+      "to": [
+        336,
+        1120
+      ],
+      "max_change_rad": {
+        "TP": 0.00011720512625768009,
+        "TP2": 5.6140092941969755e-05
+      },
+      "max_relative_field_change": 7.836997123675929e-05
+    },
+    "last_time_check": {
+      "from": [
+        336,
+        560
+      ],
+      "to": [
+        336,
+        1120
+      ],
+      "max_change_rad": {
+        "TP": 0.00015844326873359904,
+        "TP2": 0.00014385220803259102
+      },
+      "max_relative_field_change": 0.00014498755457965448
+    },
+    "max_warmup_vs_periodic_shift_change_rad": 7.292388914947878e-10,
+    "data": [
+      "km_convergence.json",
+      "results_data.json"
+    ]
+  },
+  "limitations": "Classifiers insensitive to this flip, classes of fixed sublattice-potential sign, generic fixed-CEP pulses, Rashba spin mixing, first-principles materials and interactions remain open."
+}

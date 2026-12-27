@@ -1,30 +1,27 @@
-"""Reproducible, parallelized (3 processes, single-threaded BLAS/Numba) numerical suite for PC-008436.
+"""Reproducible numerical suite for PC-008436. Default: one worker.
 
 Experiments:
-  Exp 1: 1D Rice-Mele gap-preserving loop (IS strictly broken at endpoints, CW + pulses + shift vector).
-  Exp 2: 2D Haldane gap-preserving, I-never-restored loops in BOTH C=-1 (C3-symmetric!) and C=0 (detour).
-  Exp 3: 2D Kane-Mele (lambda_R=0, exact Qian et al. arXiv:2106.14263 params):
-         3a. FHS spin-Chern / Z2 verification + exact inversion operator check.
-         3b. Gap-preserving, T-preserving, I-never-restored loops in Z2=1 & Z2=0 (CW, ellip, pulses, CEP=pi).
-         3c. True topological band inversion NP->TP phase shifts (CW, fixed lam_v, Qian 160fs pulse).
-         3d. Fixed-Hamiltonian drive-strength E0 and ellipticity eps scans (showing pi jumps & arc coverage).
+  Exp 1: 1D Rice-Mele path (CW, pulses and shift vector).
+  Exp 2: 2D Haldane paths in C=-1 and C=0, both breaking inversion throughout.
+  Exp 3: 2D Kane-Mele (lambda_R=0, Qian et al., arXiv:2106.14263):
+         3a. FHS spin-Chern / Z2 verification.
+         3b. Inversion partners in Z2=1 and Z2=0 (CW and pulses).
+         3c. CW band inversions NP->TP and NP->TP2, with grid and time refinement (km_inversion.py).
+         3d. Fixed-Hamiltonian drive-strength E0 and ellipticity eps scans (exploratory).
   Exp 4: Convergence (nk, steps/cyc, T1/T2 independence, RK4 vs Rodrigues midpoint integrator)
          + centrosymmetric Haldane (delta=gamma=0) band inversion check.
 
-Saves compact output to results_data.json in this folder.
+Writes results_data.json, km_convergence.json and convergence_spotcheck.json here.
 """
 
+import argparse
 from concurrent.futures import ProcessPoolExecutor
 import json
 import os
-import sys
 import time
 import numpy as np
 
-OUT_DIR = os.path.dirname(os.path.abspath(__file__))
-if OUT_DIR not in sys.path:
-    sys.path.insert(0, OUT_DIR)
-
+import km_inversion as km
 from hhg_solver import (
     AU_TIME_FS,
     HaldaneParams,
@@ -45,17 +42,23 @@ from hhg_solver import (
     simulate_2d_haldane,
     simulate_2d_kanemele,
     simulate_cw_steady_state,
-    wavelength_um_to_omega_au,
     wrap_pi,
 )
 
-MAX_WORKERS = int(os.environ.get("PC008436_WORKERS", "3"))
+OUT_DIR = os.path.dirname(os.path.abspath(__file__))
+MAX_WORKERS = int(os.environ.get("PC008436_WORKERS", "1"))
 
 
 def _init_process():
     os.environ["NUMBA_NUM_THREADS"] = "1"
     os.environ["OMP_NUM_THREADS"] = "1"
     os.environ["OPENBLAS_NUM_THREADS"] = "1"
+
+
+def gap_bound(t, t2, R, Rp, x):
+    """Two cases of the discriminant bound in Sec. 2.3."""
+    s_min = np.sqrt(27/4 - 9*x - 4*np.sqrt(2)*x**1.5 - x*x)
+    return min(2*t*np.sqrt(2*x), 2*(2*abs(t2)*s_min - np.hypot(R, 1.5*Rp)))
 
 
 def phase_diff_table(E_a, E_b, max_show=15):
@@ -305,7 +308,7 @@ def exp2_haldane(pool):
             "chern": infos[0]["chern_int"], "R": R, "Rp": Rp,
             "min_gap": float(min(i["eg_direct_min"] for i in infos)),
             "K_point_min_gap": float(2.0 * (crit - np.sqrt(R**2 + (1.5 * Rp)**2))),
-            "steiner_global_lower_bound": 0.60832,
+            "steiner_global_lower_bound": gap_bound(t1, t2, R, Rp, 0.08),
             "inversion_check": inv_top, "shift_vector_y_reversal_err": shift_err_h,
             "max_err_lin_y": max_err_above_rel(top_y_tbl, 1e-8),
             "max_err_lin_x": max_err_above_rel(top_x_tbl, 1e-8),
@@ -324,29 +327,22 @@ def exp2_haldane(pool):
 
 
 def exp3_kanemele_qian(pool):
-    print("\n=== Exp 3: 2D Kane-Mele (Qian et al. arXiv:2106.14263 exact params) ===", flush=True)
-    t, lam_so, a0 = 0.08, 0.06 * 0.08, 5.16
-    crit = 3.0 * np.sqrt(3.0) * lam_so
-    lam_v_NP, lam_v_TP = 1.2 * crit, 0.8 * crit
-    omega = wavelength_um_to_omega_au(6.7)
-    T = 2.0 * np.pi / omega
+    print("\n=== Exp 3: 2D Kane-Mele (CW and pulses) ===", flush=True)
+    t, lam_so, a0 = km.T_HOP, km.LAMBDA_SO, km.A0
+    crit = km.CRIT
+    lam_v_NP, lam_v_TP = km.POINTS["NP"][0], km.POINTS["TP"][0]
+    omega, T, E0 = km.OMEGA, km.PERIOD, km.E0
     T_fs = T * AU_TIME_FS
-    E0 = mv_per_cm_to_au(7.18)
-    T1, T2 = T, 0.25 * T
-    n_warm = 22
-
-    info_NP_u = haldane_gap_and_chern(HaldaneParams(t, t, lam_v_NP, 0.0, +lam_so, 0.5*np.pi, a0), nk=66)
-    info_NP_d = haldane_gap_and_chern(HaldaneParams(t, t, lam_v_NP, 0.0, -lam_so, 0.5*np.pi, a0), nk=66)
-    info_TP_u = haldane_gap_and_chern(HaldaneParams(t, t, lam_v_TP, 0.0, +lam_so, 0.5*np.pi, a0), nk=66)
-    info_TP_d = haldane_gap_and_chern(HaldaneParams(t, t, lam_v_TP, 0.0, -lam_so, 0.5*np.pi, a0), nk=66)
-    lam_so_tp2 = 0.10 * t
-    info_tp2 = haldane_gap_and_chern(HaldaneParams(t, t, +lam_v_NP, 0.0, +lam_so_tp2, 0.5*np.pi, a0), nk=48)
+    T1, T2 = km.T1, km.T2
+    n_warm = km.WARMUP
 
     gamma_R_TP, gamma_R_NP = 0.25 * crit, 0.5 * crit
-    tp_loop_min_gap = min(
-        haldane_gap_and_chern(HaldaneParams(t, t, lam_v_TP*np.cos(th), gamma_R_TP*np.sin(th), +lam_so, 0.5*np.pi, a0), nk=48)["eg_direct_min"]
+    tp_info = [
+        haldane_gap_and_chern(HaldaneParams(t, t, lam_v_TP*np.cos(th), gamma_R_TP*np.sin(th), +lam_so, 0.5*np.pi, a0), nk=48)
         for th in np.linspace(0.0, np.pi, 21)
-    )
+    ]
+    assert all(info["chern_int"] == -1 for info in tp_info)
+    tp_loop_min_gap = min(info["eg_direct_min"] for info in tp_info)
     np_loop_min_gap = 1e9
     for s in np.linspace(0.0, 3.0, 31):
         if s <= 1.0:
@@ -361,7 +357,7 @@ def exp3_kanemele_qian(pool):
         np_loop_min_gap = min(np_loop_min_gap, iu["eg_direct_min"])
         assert iu["chern_int"] == 0
 
-    # Parallel batch 3b/3c endpoints (nk=54, spc=280, nw=22)
+    # Only the symmetry tests in 3b use these endpoints. See km_inversion for 3c.
     nk_km, spc = 54, 280
     ep_tasks = [
         (t, t, +lam_v_NP, 0.0, lam_so, a0, E0, omega, 0.0, 0.5*np.pi, nk_km, T1, T2, spc, n_warm),
@@ -370,7 +366,6 @@ def exp3_kanemele_qian(pool):
         (t, t, -lam_v_TP, 0.0, lam_so, a0, E0, omega, 0.0, 0.5*np.pi, nk_km, T1, T2, spc, n_warm),
         (t, t, +lam_v_TP, 0.0, lam_so, a0, E0, omega, 0.25, 0.5*np.pi, nk_km, T1, T2, spc, n_warm),
         (t, t, -lam_v_TP, 0.0, lam_so, a0, E0, omega, 0.25, 0.5*np.pi, nk_km, T1, T2, spc, n_warm),
-        (t, t, +lam_v_NP, 0.0, lam_so_tp2, a0, E0, omega, 0.0, 0.5*np.pi, nk_km, T1, T2, spc, n_warm),
     ]
     # Also scan 3d E0 (25 pts) and eps (25 pts) at fixed TP (+lam_v_TP) with nk=36, spc=200, nw=16
     e0_vals = np.linspace(1.5, 16.0, 25)
@@ -383,7 +378,7 @@ def exp3_kanemele_qian(pool):
         (t, t, +lam_v_TP, 0.0, lam_so, a0, E0, omega, float(ep), 0.5*np.pi, 36, T1, T2, 200, 16)
         for ep in eps_vals
     ]
-    # Plus intermediate TP loop trace (7 points, nk=36, spc=200, nw=16) so we see the smooth phase/amplitude path
+    # Additional sample points on the TP path (9 points, nk=36, spc=200, nw=16).
     km_loop_thetas = np.linspace(0.0, np.pi, 9)
     loop_tasks = [
         (t, t, lam_v_TP*np.cos(th), gamma_R_TP*np.sin(th), lam_so, a0, E0, omega, 0.0, 0.5*np.pi, 36, T1, T2, 200, 16)
@@ -391,21 +386,20 @@ def exp3_kanemele_qian(pool):
     ]
 
     all_km = list(pool.map(_run_km_cw_task, ep_tasks + e0_tasks + eps_tasks + loop_tasks))
-    ep_res = all_km[:7]
-    e0_res = all_km[7:7+25]
-    eps_res = all_km[7+25:7+50]
-    loop_res = all_km[7+50:]
+    i, j = len(ep_tasks), len(ep_tasks) + len(e0_tasks)
+    k = j + len(eps_tasks)
+    ep_res, e0_res = all_km[:i], all_km[i:j]
+    eps_res, loop_res = all_km[j:k], all_km[k:]
 
     E_NP_p, E_NP_m = ep_res[0][1], ep_res[1][1]
     E_TP_p, E_TP_m = ep_res[2][1], ep_res[3][1]
     E_TP_ep, E_TP_em = ep_res[4][1], ep_res[5][1]
-    E_TP2 = ep_res[6][1]
 
     km_NP_inv_tbl = phase_diff_table(E_NP_p, E_NP_m, 15)
     km_TP_inv_tbl = phase_diff_table(E_TP_p, E_TP_m, 15)
     km_TP_el_inv_tbl = phase_diff_table(E_TP_ep, E_TP_em, 15)
 
-    # Pulse checks: exact CEP=0 vs CEP=pi on 160 fs Gaussian (T1=inf, T2=T/4), plus 160/320/640 fs same-CEP check
+    # Pulse checks: exact CEP=0 vs CEP=pi on 160 fs Gaussian (T1=inf, T2=T/4), plus 160/320 fs same-CEP check
     km_pulse_inv = {}
     for fwhm_fs in [160.0, 320.0]:
         fwhm_au = fwhm_fs / AU_TIME_FS
@@ -417,7 +411,7 @@ def exp3_kanemele_qian(pool):
         _, _, Egp = harmonic_coeffs_pulse(tg, jyp, omega, 0.0, 15)
         _, _, Egm = harmonic_coeffs_pulse(tg, jym, omega, 0.0, 15)
         tbl = phase_diff_table(Egp, Egm, 15)
-        # Note: odd orders only vs all orders (even orders suffer wing leakage from 400x larger odd orders at finite FWHM!)
+        # Report odd and even orders separately for these finite pulses.
         odd_err = max(r["err_from_inv_shift"] for r in tbl if r["n"] % 2 == 1)
         even_err = max(r["err_from_inv_shift"] for r in tbl if r["n"] % 2 == 0)
         km_pulse_inv[f"fwhm_{int(fwhm_fs)}fs_T1inf"] = {
@@ -429,24 +423,6 @@ def exp3_kanemele_qian(pool):
     _, jy0_160 = simulate_2d_kanemele(t, t, +lam_v_TP, 0.0, lam_so, a0, make_gaussian_pulse_A(E0, omega, fwhm_160, 0.0, pol_angle=0.5*np.pi, cep=0.0), tg_160, nk=36, T1=np.inf, T2=T2)
     _, jypi_160 = simulate_2d_kanemele(t, t, -lam_v_TP, 0.0, lam_so, a0, make_gaussian_pulse_A(E0, omega, fwhm_160, 0.0, pol_angle=0.5*np.pi, cep=np.pi), tg_160, nk=36, T1=np.inf, T2=T2)
     km_cep_err = float(np.max(np.abs(jy0_160 + jypi_160)))
-
-    # True inversion NP->TP (CW + fixed lam_v)
-    inv_NP_TP_cw = []
-    inv_fixed_lv = []
-    for idx in range(15):
-        n = idx + 1
-        dp = float(wrap_pi(np.angle(E_TP_p[idx]) - np.angle(E_NP_p[idx])))
-        inv_NP_TP_cw.append({
-            "n": n, "amp_NP": float(np.abs(E_NP_p[idx])), "amp_TP": float(np.abs(E_TP_p[idx])),
-            "dphi_TP_minus_NP": dp, "dist_from_n_pi": float(abs(wrap_pi(dp - n*np.pi))),
-            "dist_from_np1_pi": float(abs(wrap_pi(dp - (n+1)*np.pi))),
-        })
-        dp2 = float(wrap_pi(np.angle(E_TP2[idx]) - np.angle(E_NP_p[idx])))
-        inv_fixed_lv.append({
-            "n": n, "amp_NP": float(np.abs(E_NP_p[idx])), "amp_TP2": float(np.abs(E_TP2[idx])),
-            "dphi": dp2, "dist_from_n_pi": float(abs(wrap_pi(dp2 - n*np.pi))),
-            "dist_from_np1_pi": float(abs(wrap_pi(dp2 - (n+1)*np.pi))),
-        })
 
     # Format E0 and eps scans + arc coverage
     def pack_scan(xvals, key, res_list):
@@ -492,16 +468,14 @@ def exp3_kanemele_qian(pool):
             "wavelength_um": 6.7, "omega_au": omega, "T_fs": T_fs,
             "E0_MV_cm": 7.18, "E0_au": E0, "T1_over_T": 1.0, "T2_over_T": 0.25, "n_warmup": n_warm,
         },
-        "NP_info": info_NP_u, "NP_dn_info": info_NP_d,
-        "TP_info": info_TP_u, "TP_dn_info": info_TP_d,
-        "TP2_fixed_lv_info": info_tp2,
-        "TP_loop_min_gap_au": tp_loop_min_gap, "TP_steiner_global_lower_bound_au": 0.005455,
+        "TP_loop_min_gap_au": tp_loop_min_gap,
+        "TP_steiner_global_lower_bound_au": gap_bound(t, lam_so, lam_v_TP, gamma_R_TP, 0.01),
+        "symmetry_test_settings": {"nk": nk_km, "steps_per_cycle": spc, "warmup_cycles": n_warm},
         "NP_loop_min_gap_au": np_loop_min_gap,
         "gamma_R_TP": gamma_R_TP, "gamma_R_NP": gamma_R_NP,
         "km_NP_inv_cw": km_NP_inv_tbl, "km_TP_inv_cw": km_TP_inv_tbl, "km_TP_ellip_inv_cw": km_TP_el_inv_tbl,
         "km_TP_cep_pi_err": km_cep_err, "km_TP_inv_pulses_T1inf": km_pulse_inv,
         "km_TP_loop_trace": km_loop_trace,
-        "true_inversion_NP_to_TP_cw": inv_NP_TP_cw, "true_inversion_fixed_lam_v": inv_fixed_lv,
         "E0_scan_fixed_TP": e0_scan, "E0_scan_coverage": e0_cov,
         "eps_scan_fixed_TP": eps_scan, "eps_scan_coverage": eps_cov,
     }
@@ -580,19 +554,100 @@ def exp4_convergence():
     }
 
 
+def spotchecks():
+    """Rebuild the additional integrator and fixed-TP drive checks (Secs. 3.4–3.5)."""
+    p = HaldaneParams(1.0, 1.0, 0.3, 0.0, 0.15)
+    A = make_cw_vector_potential(0.40, 0.35, pol_angle=0.5*np.pi)
+    scaling = {}
+    for spc in (200, 400, 800):
+        tg = np.linspace(0, 2*np.pi/0.35, spc+1)
+        rk = simulate_2d_haldane(p, A, tg, nk=16)
+        rod = simulate_2d_haldane(p, A, tg, nk=16, method="rodrigues")
+        scaling[str(spc)] = float(np.max(np.abs(np.asarray(rk)-np.asarray(rod))))
+    values = {}
+    for strength, eps in [(1.5, 0), (7.18, 0), (16, 0), (7.18, 0.3), (7.18, 0.6)]:
+        key = f"E0={strength},eps={eps}"
+        values[key] = {}
+        for nk in (36, 64, 96):
+            print(f"  {key}, nk={nk}", flush=True)
+            _, E = _run_km_cw_task((
+                km.T_HOP, km.T_HOP, km.POINTS["TP"][0], 0.0, km.LAMBDA_SO, km.A0,
+                mv_per_cm_to_au(strength), km.OMEGA, eps, np.pi/2, nk, km.T1, km.T2, 240, 18,
+            ))
+            row = {f"p{n}-{n-1}": float(wrap_pi(np.angle(E[n-1])-np.angle(E[n-2])))
+                   for n in (2, 4, 6, 8)}
+            row.update({f"amp{n}": float(np.abs(E[n-1])) for n in (2, 4, 6, 8)})
+            values[key][str(nk)] = row
+    return {"rk4_vs_rodrigues_scaling": scaling, "km_3d_nk_convergence": values}
+
+
+def save_json(name, data):
+    path = os.path.join(OUT_DIR, name)
+    with open(path + ".new", "w") as f:
+        json.dump(data, f, indent=2, allow_nan=False)
+        f.write("\n")
+    os.replace(path + ".new", path)
+    print(f"Saved {name}", flush=True)
+
+
+def load_json(name):
+    with open(os.path.join(OUT_DIR, name)) as f:
+        return json.load(f)
+
+
 def main():
-    t_start = time.time()
-    out_path = os.path.join(OUT_DIR, "results_data.json")
-    data = {}
-    data["exp1_rice_mele"] = exp1_rice_mele()
-    with ProcessPoolExecutor(max_workers=MAX_WORKERS, initializer=_init_process) as pool:
-        data["exp2_haldane"] = exp2_haldane(pool)
-        data["exp3_kanemele_qian"] = exp3_kanemele_qian(pool)
-    data["exp4_convergence"] = exp4_convergence()
-    data["elapsed_seconds"] = float(time.time() - t_start)
-    with open(out_path, "w") as f:
-        json.dump(data, f, indent=2)
-    print(f"\nSaved {out_path} in {data['elapsed_seconds']:.1f} s", flush=True)
+    parser = argparse.ArgumentParser(description="Rebuild all PC-008436 data or select a subset.")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--inversion", action="store_true", help="rerun only Sec. 3.3")
+    group.add_argument("--spotcheck", action="store_true", help="rerun convergence_spotcheck.json only")
+    group.add_argument("--show", action="store_true", help="print Sec. 3.3 from saved fields, no simulation")
+    group.add_argument("--baseline", action="store_true", help="rerun the other experiments using saved Sec. 3.3")
+    group.add_argument("--case", nargs=2, type=int, metavar=("NK", "STEPS"),
+                       help="compute one periodic Sec. 3.3 table only, without writing files")
+    group.add_argument("--direct", nargs=2, type=int, metavar=("NK", "STEPS"),
+                       help="same as --case using the original 22-cycle warm-up procedure")
+    args = parser.parse_args()
+    if args.case or args.direct:
+        nk, spc = args.case or args.direct
+        if nk <= 0 or spc <= 2*km.N_MAX:
+            parser.error("Use positive NK and more than twice the maximum order in steps per cycle.")
+        if args.case:
+            case = km.periodic_run(nk, spc)
+        else:
+            case = km.record(km.direct_fields(nk, spc), nk, spc)
+        km.print_case(case)
+        return
+    if args.show:
+        km.print_tables(load_json("km_convergence.json"))
+        return
+    if args.spotcheck:
+        save_json("convergence_spotcheck.json", spotchecks())
+        return
+
+    t0 = time.time()
+    if args.baseline:
+        study = load_json("km_convergence.json")
+    else:
+        study = km.run()
+        save_json("km_convergence.json", study)
+        km.print_tables(study)
+
+    exp = "exp3_kanemele_qian"
+    if args.inversion:
+        if not os.path.exists(os.path.join(OUT_DIR, "results_data.json")):
+            return  # Standalone run from source only. --show reads the fields in the study.
+        data = load_json("results_data.json")
+    else:
+        data = {"exp1_rice_mele": exp1_rice_mele()}
+        with ProcessPoolExecutor(max_workers=MAX_WORKERS, initializer=_init_process) as pool:
+            data["exp2_haldane"] = exp2_haldane(pool)
+            data[exp] = exp3_kanemele_qian(pool)
+        data["exp4_convergence"] = exp4_convergence()
+    data[exp].update(km.updated_fields(study))
+    save_json("results_data.json", data)
+    if not args.inversion and not args.baseline:
+        save_json("convergence_spotcheck.json", spotchecks())
+    print(f"Elapsed {time.time()-t0:.1f} s")
 
 
 if __name__ == "__main__":
