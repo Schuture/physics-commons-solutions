@@ -22,9 +22,11 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import analyze_transfer as at
 
-BIN = os.path.abspath(".tmp/PC-009644/sim_lif2d")
-TMP_ROOT = os.path.abspath(".tmp/PC-009644/lif_runs")
-OUT_PATH = os.path.abspath("submission/PC-009644/results/partD_lif2d.json")
+from project_paths import RESULTS, WORK
+
+BIN = os.path.join(WORK, "sim_lif2d")
+TMP_ROOT = os.path.join(WORK, "lif_runs")
+OUT_PATH = os.path.join(RESULTS, "partD_lif2d.json")
 
 os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
@@ -148,7 +150,10 @@ def analyze_lif(d):
             if nm in ("p_abs_1r", "p_net_1r", "p_spk_1r"):
                 pad = np.full(2000, tr[:b_pre].mean())
                 full_tr = np.concatenate([pad, tr])
-                tr_bp = at.apply_filter_1d(full_tr, "bp_causal_0.1_200", dt_ms=dt)[2000:]
+                # Reproduce the archived, padded step diagnostic. The 0.1 Hz
+                # high-pass transient extends into the response window.
+                tr_bp = at.apply_filter_1d(full_tr, "bp_causal_0.1_200", dt_ms=dt,
+                                           initial="zero")[2000:]
                 pt[f"{nm}_bp01"] = at.analyze_perturbation_trace(tr_bp, b_pre, b_on, dt, dh=d_re)
         rec["perturb"] = pt
     return rec
@@ -157,19 +162,20 @@ def analyze_lif(d):
 def main():
     os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
     os.makedirs(TMP_ROOT, exist_ok=True)
-    # Parameter sweep loaded from CLI JSON or default calibrated list
+    # The default parameters match the archived Part D runs.
     configs_json = os.environ.get("LIF_CONFIGS", "")
     if configs_json:
         configs = json.loads(configs_json)
     else:
         configs = [
             # (tag, JE, g, rate_ext, dt, T_ms, n_trials, d_rate_ext)
-            ("poisson_null",  0.00, 4.0, 660.0, 0.5, 100000, 60, 40.0),
-            ("subcrit_g5.5",  0.40, 5.5, 800.0, 0.5, 100000, 60, 40.0),
-            ("bal_g4.0",      0.40, 4.0, 720.0, 0.5, 100000, 60, 40.0),
-            ("exc_g3.5",      0.40, 3.5, 680.0, 0.5, 100000, 60, 40.0),
-            ("exc_g3.2",      0.40, 3.2, 660.0, 0.5, 100000, 60, 40.0),
-            ("bal_g4.0_dt025",0.40, 4.0, 720.0, 0.25, 60000,  0, 40.0),
+            ("poisson_null", 0.0, 4.0, 620.0, 0.5, 100000, 60, 30.0),
+            ("subcrit_g6.0", 0.5, 6.0, 660.0, 0.5, 100000, 60, 30.0),
+            ("bal_g4.0", 0.5, 4.0, 600.0, 0.5, 100000, 60, 30.0),
+            ("exc_g3.5", 0.5, 3.5, 580.0, 0.5, 100000, 60, 30.0),
+            ("exc_g3.0", 0.5, 3.0, 555.0, 0.5, 100000, 60, 30.0),
+            ("strong_g3.5", 0.8, 3.5, 550.0, 0.5, 100000, 60, 30.0),
+            ("bal_g4.0_dt025", 0.5, 4.0, 600.0, 0.25, 60000, 0, 30.0),
         ]
     results = []
     for tag, JE, g, re, dt, T_ms, n_tr, d_re in configs:

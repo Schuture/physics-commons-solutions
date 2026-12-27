@@ -5,7 +5,7 @@ Computes for every modality (full pop, subsampled spikes, continuous LFP with
 varying overlap lambda & temporal filter, thresholded LFP events):
   - Truncated discrete power-law MLE (alpha, tau), KS distance, LLR vs exp & lognormal
   - Mean size vs duration scaling exponent gamma_fit
-  - Crackling noise relation gamma_pred = (alpha - 1)/(tau - 1), DCC = |gamma_pred - gamma_fit|
+  - Crackling noise relation gamma_pred = (tau - 1)/(alpha - 1), DCC = |gamma_pred - gamma_fit|
   - Shape collapse exponent gamma_collapse & normalized collapse residual
   - MR branching ratio m_hat over standard & delayed lag windows + bi-exp fit
   - Integrated autocorrelation time tau_ACF
@@ -22,8 +22,12 @@ from scipy import optimize, signal, stats
 # ---------------------------------------------------------------------------
 # Temporal filtering
 # ---------------------------------------------------------------------------
-def apply_filter_1d(x, filt_name, dt_ms=2.0):
-    """Apply named temporal filter along axis=0 of 1D or 2D array (float64)."""
+def apply_filter_1d(x, filt_name, dt_ms=2.0, *, initial="steady"):
+    """Filter along axis 0. For causal stages, use a constant prehistory at
+    x[0] by default. initial="zero" reproduces the published Part E2 runs.
+    """
+    if initial not in ("steady", "zero"):
+        raise ValueError(f"Unknown initial state: {initial}")
     x = np.asarray(x, dtype=np.float64)
     if filt_name == "none":
         return x.copy()
@@ -35,6 +39,8 @@ def apply_filter_1d(x, filt_name, dt_ms=2.0):
         # have zero startup step transient (preserves DC gain = 1 for perturbations).
         b = np.array([1.0 - a], dtype=np.float64)
         ar = np.array([1.0, -a], dtype=np.float64)
+        if initial == "zero":
+            return signal.lfilter(b, ar, x, axis=0)
         zi_base = signal.lfilter_zi(b, ar)
         if x.ndim == 1:
             y, _ = signal.lfilter(b, ar, x, axis=0, zi=zi_base * x[0])
@@ -49,6 +55,8 @@ def apply_filter_1d(x, filt_name, dt_ms=2.0):
         if fh >= nyq:
             fh = 0.95 * nyq
         sos = signal.butter(2, [fl / nyq, fh / nyq], btype="bandpass", output="sos")
+        if initial == "zero":
+            return signal.sosfilt(sos, x, axis=0)
         zi_base = signal.sosfilt_zi(sos)
         if x.ndim == 1:
             y, _ = signal.sosfilt(sos, x, axis=0, zi=zi_base * x[0])
@@ -69,7 +77,7 @@ def apply_filter_1d(x, filt_name, dt_ms=2.0):
         parts = filt_name.split("_")
         tau_ms, fl, fh = float(parts[1]), float(parts[2]), float(parts[3])
         xm = x - np.mean(x, axis=0, keepdims=True)
-        y = apply_filter_1d(xm, f"syn_{tau_ms}", dt_ms=dt_ms)
+        y = apply_filter_1d(xm, f"syn_{tau_ms}", dt_ms=dt_ms, initial=initial)
         return apply_filter_1d(y, f"bp_{fl}_{fh}", dt_ms=dt_ms)
     if filt_name.startswith("hp_"):
         fl = float(filt_name.split("_")[1])
@@ -107,7 +115,7 @@ def lfp_to_events(V, theta=3.0, method="peak_exc"):
         ev[1:] = ((Z[:-1] <= theta) & (Z[1:] > theta)).astype(np.uint8)
         return ev
     elif method == "peak_exc":
-        # Fast NumPy vectorized excursion-peak detection (exact match to PMC9733887 Sec 4.7)
+        # One maximum per positive excursion exceeding the threshold
         for k in range(NE):
             z = Z[:, k]
             pos = z > 0.0
@@ -268,6 +276,21 @@ def fit_trunc_powerlaw(data, xmin, xmax):
                 n=int(n), xmin=int(xmin), xmax=int(xmax))
 
 
+def crackling_relation(alpha, tau, gamma_fit):
+    """Predict the slope of log E[S | D] vs log D and return its absolute mismatch.
+
+    For P(S) ~ S**(-alpha), P(D) ~ D**(-tau), the scaling relation is
+    tau - 1 = gamma * (alpha - 1). The 0.05 denominator margin therefore
+    belongs to the size exponent. Restrict the extended-tail exponents to values above one and
+    keep an estimable prediction even if the conditional slope is missing.
+    """
+    if not (np.isfinite(alpha) and np.isfinite(tau) and alpha > 1.05 and tau > 1):
+        return np.nan, np.nan
+    gamma_pred = float((tau - 1.0) / (alpha - 1.0))
+    dcc = float(abs(gamma_pred - gamma_fit)) if np.isfinite(gamma_fit) else np.nan
+    return gamma_pred, dcc
+
+
 def avalanche_metrics(sizes, durs, profiles, s_range=(2, 64), d_range=(2, 25),
                       fit_s_max_auto=True):
     if len(sizes) < 100:
@@ -285,7 +308,7 @@ def avalanche_metrics(sizes, durs, profiles, s_range=(2, 64), d_range=(2, 25),
     fit_s = fit_trunc_powerlaw(sizes, s_min, s_max)
     fit_d = fit_trunc_powerlaw(durs, d_min, d_max)
 
-    # Mean size vs duration <S>(D) ~ D^gamma_fit over D in [2, 20] with count >= 20
+    # Mean size vs duration <S>(D) ~ D^gamma_fit over D in [2, 24] with count >= 20
     ds, ms, cnts = [], [], []
     for D_val in range(2, min(25, int(durs.max()) + 1)):
         sel = sizes[durs == D_val]
@@ -304,13 +327,8 @@ def avalanche_metrics(sizes, durs, profiles, s_range=(2, 64), d_range=(2, 25),
     else:
         gamma_fit, gamma_r2, gamma_se = np.nan, np.nan, np.nan
 
-    # Crackling noise relation: gamma_pred = (alpha - 1)/(tau - 1)
-    a_val, t_val = fit_s["alpha"], fit_d["alpha"]
-    if np.isfinite(a_val) and np.isfinite(t_val) and t_val > 1.05:
-        gamma_pred = float((a_val - 1.0) / (t_val - 1.0))
-        dcc = float(abs(gamma_pred - gamma_fit)) if np.isfinite(gamma_fit) else np.nan
-    else:
-        gamma_pred, dcc = np.nan, np.nan
+    # fit_trunc_powerlaw names its exponent "alpha" for either marginal.
+    gamma_pred, dcc = crackling_relation(fit_s["alpha"], fit_d["alpha"], gamma_fit)
 
     # Shape collapse error over durations D in profiles (at least 3 durations, D >= 4)
     cand_Ds = sorted([D for D, (_, c) in profiles.items() if D >= 4 and c >= 20])
@@ -570,7 +588,7 @@ def analyze_perturbation_trace(trace, T_pre, T_on, dt_ms, dh=None):
     y0 = float(np.mean(on_seg[-min(10, T_on):])) if len(on_seg) > 0 else 0.0
     if y0 > 1e-9 and len(off_seg) >= 20:
         ts = np.arange(len(off_seg), dtype=np.float64) * dt_ms
-        # Fit on positive tail up to 50% of off_seg or first dip below 5% of peak
+        # Stop at the first dip below 5% of the late-on mean if at least five samples remain to fit.
         cut = len(off_seg)
         below = np.where(off_seg < 0.05 * y0)[0]
         if len(below) > 0 and below[0] >= 5:

@@ -1,27 +1,19 @@
 #!/usr/bin/env python3
-"""Exact analytical theory for 2D spatial branching network under sparse spike
-subsampling, spatial volume-conduction overlap, causal synaptic filtering, and
-bandpass filtering.
+"""Linear covariance model for the observation operators in PC-009644.
 
-Key closed-form results implemented here:
-1. Exact 2D torus spatiotemporal autocovariance C_s(q, k) in the sparse-firing
-   linear-noise approximation (with exact self-consistent innovation variance).
-2. Exact observation-filtered autocovariance C_V(k) for arbitrary spatial kernel
-   K_lambda(r) (single electrode, array sum, or sparse uniform subsampling f).
-3. Exact AR(1) causal synaptic low-pass filter formula r_Y(k; m, a) showing:
-   - strict positive transient bias m_eff(k) > max(m, a) for all finite k
-   - asymptotic pole lock lim_{k->inf} m_eff(k) = max(m, a)
-   - exact (m, a) <-> (a, m) permutation non-identifiability from single-modality ACF
-4. Exact bandpass-filtered autocovariance via Wiener-Khinchin inverse FFT.
-5. Exact Fano factor / variance-susceptibility decomposition and zero-lag
-   spatial-overlap correlation + bivariate-normal threshold exceedance probability.
+Closed forms apply within a linear, homogeneous, sparse-firing approximation.
+The normalized single-mode ACF under exponential smoothing is invariant to
+exchanging the poles. For two positive poles its finite-lag decay ratio is
+larger than either pole. The spatial calculation mixes modes. Functions retain
+the original names, including the 'exact_' prefix. Numerical bandpass spectra
+use weighted bins, and uniform random subsampling uses a large-N approximation.
 """
 import numpy as np
-from scipy import signal, stats
+from scipy import integrate, signal, stats
 
 
 def discrete_gaussian_kernel_2d(Lg, sigma_mm, dN_mm=0.1, rmax_sigma=6.0):
-    """Build exact rounded-Gaussian displacement probabilities on periodic Lg x Lg."""
+    """Truncate and renormalize the rounded-Gaussian probabilities on periodic Lg x Lg."""
     sig_c = sigma_mm / dN_mm
     rmax = min(Lg // 2, int(np.ceil(rmax_sigma * sig_c)))
     # Approximate rounding of continuous Gaussian N(0, sig_c^2) onto integer lattice
@@ -125,9 +117,9 @@ def ar1_exp_filter_acf(k, m, a):
 
 def exact_lfp_acf(Lg, m, s_bar, g_grid, max_lag=120, sigma_mm=0.3, dN_mm=0.1,
                   dt_ms=2.0, tau_syn_ms=0.0):
-    """Exact C_V(k) and normalized r_V(k) for k=0..max_lag with optional causal
+    """Linear-model C_V(k) and normalized r_V(k) for k=0..max_lag with optional causal
     exponential synaptic filter tau_syn_ms (0 = unfiltered).
-    Note: fft2 uses numpy forward convention; Parseval gives sum |g_hat|^2 / N^2.
+    With NumPy forward FFT normalization, sum |g|^2 = sum |g_hat|^2 / N.
     """
     N = Lg * Lg
     m_q = mode_branching_spectrum(Lg, m, sigma_mm, dN_mm)
@@ -151,7 +143,7 @@ def exact_lfp_acf(Lg, m, s_bar, g_grid, max_lag=120, sigma_mm=0.3, dN_mm=0.1,
 
 def exact_subsampled_spike_acf(Lg, m, s_bar, f, max_lag=120, sigma_mm=0.3, dN_mm=0.1,
                                dt_ms=2.0, tau_syn_ms=0.0):
-    """Exact ACF of uniformly subsampled spike count A_sub(t) (sampling fraction f = N_s / N)."""
+    """Large-N covariance model for a uniform sample with fraction f = N_s / N."""
     N = Lg * Lg
     Ns = f * N
     m_q = mode_branching_spectrum(Lg, m, sigma_mm, dN_mm)
@@ -166,7 +158,7 @@ def exact_subsampled_spike_acf(Lg, m, s_bar, f, max_lag=120, sigma_mm=0.3, dN_mm
         c_glob = spec_0[0, 0] * (m ** k if a == 0.0 else ar1_exp_filter_acf(k, m, a))
         # C_sub(k) = Ns * [f * c_glob + (1 - f) * c_loc]
         # Check f=1: N * c_glob = N * sig_eta2/(1-m^2) * m^k. EXACT!
-        # Check f=1/N: (1/N)*c_glob + (1-1/N)*c_loc = c_loc. EXACT!
+        # For fixed sample size the exact mixing weight would be (Ns-1)/(N-1).
         C[idx] = Ns * (f * c_glob + (1.0 - f) * c_loc)
     return lags, C, C / C[0]
 
@@ -174,7 +166,7 @@ def exact_subsampled_spike_acf(Lg, m, s_bar, f, max_lag=120, sigma_mm=0.3, dN_mm
 def exact_bandpass_acf(Lg, m, s_bar, g_grid, f_low_hz, f_high_hz, dt_ms=2.0,
                        max_lag=120, order=2, sigma_mm=0.3, dN_mm=0.1,
                        tau_syn_ms=0.0, n_fft=65536, zero_phase=True):
-    """Exact ACF after Butterworth bandpass filter (zero-phase sosfiltfilt -> |H|^4,
+    """Binned spectral approximation to the ACF after Butterworth filtering (zero-phase sosfiltfilt -> |H|^4,
     causal sosfilt -> |H|^2) via Wiener-Khinchin inverse FFT."""
     N = Lg * Lg
     m_q = mode_branching_spectrum(Lg, m, sigma_mm, dN_mm)
@@ -207,22 +199,18 @@ def exact_bandpass_acf(Lg, m, s_bar, g_grid, f_low_hz, f_high_hz, dt_ms=2.0,
         H2 = H2 * ((1.0 - a) ** 2) / np.abs(1.0 - a * np.exp(-1j * omega)) ** 2
 
     # Compute exact discrete PSD S_V(omega) = sum_q w_q * (1 - m_q^2) / |1 - m_q e^{-i omega}|^2
-    # Bin w_q onto 1D histogram of m_q for fast exact evaluation!
+    # Approximate the sum by grouping similar poles at their weighted mean.
     mq_flat = m_q.ravel()
     wq_flat = w_q.ravel()
-    # Keep only significant weights to be exact & fast
-    # Fast vectorized PSD evaluation using 100 bins and n_fft=32768
     edges = np.linspace(mq_flat.min() - 1e-12, mq_flat.max() + 1e-12, 101)
     bin_w, _ = np.histogram(mq_flat, bins=edges, weights=wq_flat)
     bin_wm, _ = np.histogram(mq_flat, bins=edges, weights=wq_flat * mq_flat)
     nz = bin_w > 0
     mb = bin_wm[nz] / bin_w[nz]
     wb = bin_w[nz]
-    # Also ensure q=0 mode stays exact in its own slot
-    w0 = wq_flat[0]
     cos_w = np.cos(omega)
     S_V = np.zeros_like(omega)
-    # Vectorized over chunks
+    # Accumulate the weighted contributions of nonempty bins
     for m_val, w_val in zip(mb, wb):
         S_V += w_val * (1.0 - m_val * m_val) / (1.0 + m_val * m_val - 2.0 * m_val * cos_w)
     # Multiply by filter transfer |H|^2 and irfft
@@ -238,9 +226,18 @@ def thresholded_bivariate_exceedance_ratio(rho, theta):
     p1 = stats.norm.sf(theta)
     if p1 <= 0:
         return np.nan
-    cov = np.array([[1.0, rho], [rho, 1.0]])
-    # P(X>t, Y>t) = P(-X<-t, -Y<-t) = Phi_2(-t, -t; rho)
-    p2 = stats.multivariate_normal.cdf([-theta, -theta], mean=[0.0, 0.0], cov=cov)
+    # Integrate over the first variate to avoid randomized CDF estimates.
+    if not (-1 <= rho <= 1):
+        raise ValueError("A correlation must lie between -1 and 1")
+    if rho == 1:
+        p2 = p1
+    elif rho == -1:
+        p2 = max(0.0, 2 * p1 - 1.0)
+    else:
+        sd = np.sqrt(1 - rho * rho)
+        def integrand(x):
+            return stats.norm.pdf(x) * stats.norm.sf((theta - rho * x) / sd)
+        p2, _ = integrate.quad(integrand, theta, np.inf, epsabs=1e-15, epsrel=1e-11)
     return float(p2 / (p1 * p1))
 
 

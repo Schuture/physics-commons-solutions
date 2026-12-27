@@ -1,12 +1,9 @@
 #!/usr/bin/env python3
-"""Part E follow-up:
-1. High-SNR held-out perturbation benchmark (n_trials=800, long T_on/T_off) so
-   observed tau_rel and chi/chi_0 have tight (<5%) error bars even at m=0.98, 0.99, 0.995.
-2. Direct quantitative test of Theorem 2B (Causal Negative-Lag Pole Cancellation):
-   paired negative-lag spike-to-LFP cross-covariance C_{s, V}(-k) recovers true m
-   even under heavy causal synaptic filtering (syn_20, syn_40) and sparse spikes
-   (sub_64 and raster64), breaking the single-modality (m, a) <-> (a, m) degeneracy!
-   Also tests zero-phase vs causal bandpass (where anti-causal leakage breaks Thm 2B).
+"""Part E follow-up.
+
+E1 uses separate trials for held-out step responses.
+E2 fits negative-lag, positive-lag and field autocorrelation decays.
+Spike readouts are the population, 64 grid sites and 640 random neurons.
 """
 import json
 import os
@@ -19,9 +16,11 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import analyze_transfer as at
 
-BIN = os.path.abspath(".tmp/PC-009644/sim_branching")
-TMP = os.path.abspath(".tmp/PC-009644/partE")
-OUT = os.path.abspath("submission/PC-009644/results/partE_followup.json")
+from project_paths import RESULTS, WORK
+
+BIN = os.path.join(WORK, "sim_branching")
+TMP = os.path.join(WORK, "partE")
+OUT = os.path.join(RESULTS, "partE_followup.json")
 
 os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
@@ -65,12 +64,12 @@ def run_cmd(tag, args):
 
 def main():
     os.makedirs(TMP, exist_ok=True)
+    os.makedirs(RESULTS, exist_ok=True)
     out = {"high_snr_perturb": [], "thm2b_xcorr": []}
 
     # E1: High-SNR held-out global step perturbation
-    # Choose dh_glob = 0.0005*(1-m) -> delta s_bar = 0.0005 = 25% of baseline (linear regime: s_bar=0.002 -> 0.0025 << 1!)
-    # Check SNR at m=0.99: dA = 40000*0.0005 = 20 spikes; SD=63; 800 trials -> SE=2.2 -> SNR = 9.0!
-    # Wait: use 0.0010*(1-m) -> delta s_bar = 0.001 (50% of baseline, still 0.003 << 1 so >99.7% linear!) -> SNR = 18!
+    # A step of 0.001*(1-m) per neuron adds 50% of the baseline rate
+    # in the linear steady-state calculation.
     for m, Ton, Toff, ntr in [
         (0.85, 150, 150, 800),
         (0.90, 200, 200, 800),
@@ -99,13 +98,16 @@ def main():
         pl = np.fromfile(os.path.join(d, "p_glob_lfp_sum.f64"), dtype=np.float64).reshape(Tp + Ton + Toff, len(knames))
         tr_1r = pl[:, kid_1r]
         tr_no = pl[:, kid_no]
+        # The E1 traces used a 2000-step constant pad, then zero filter states
+        # at the start of the pad. At a 0.1 Hz low edge, a transient remains.
+        # The validation targets are the unfiltered population responses.
         pad = np.full(2000, tr_1r[:Tp].mean())
         full_1r = np.concatenate([pad, tr_1r])
-        tr_syn20 = at.apply_filter_1d(full_1r, "syn_20", dt_ms=dt)[2000:]
-        tr_bp01 = at.apply_filter_1d(full_1r, "bp_causal_0.1_200", dt_ms=dt)[2000:]
-        tr_bp1 = at.apply_filter_1d(full_1r, "bp_causal_1_100", dt_ms=dt)[2000:]
-        tr_bp4 = at.apply_filter_1d(full_1r, "bp_causal_4_40", dt_ms=dt)[2000:]
-        # Exact analytical transient amplitude correction at late ON [0.5*Ton, Ton]
+        tr_syn20 = at.apply_filter_1d(full_1r, "syn_20", dt_ms=dt, initial="zero")[2000:]
+        tr_bp01 = at.apply_filter_1d(full_1r, "bp_causal_0.1_200", dt_ms=dt, initial="zero")[2000:]
+        tr_bp1 = at.apply_filter_1d(full_1r, "bp_causal_1_100", dt_ms=dt, initial="zero")[2000:]
+        tr_bp4 = at.apply_filter_1d(full_1r, "bp_causal_4_40", dt_ms=dt, initial="zero")[2000:]
+        # Measure the late response in the second half of the step
         res_A = at.analyze_perturbation_trace(pA, Tp, Ton, dt, dh=dh)
         res_1r = at.analyze_perturbation_trace(tr_1r, Tp, Ton, dt, dh=dh)
         res_no = at.analyze_perturbation_trace(tr_no, Tp, Ton, dt, dh=dh)
@@ -114,7 +116,7 @@ def main():
         res_bp1 = at.analyze_perturbation_trace(tr_bp1, Tp, Ton, dt, dh=dh)
         res_bp4 = at.analyze_perturbation_trace(tr_bp4, Tp, Ton, dt, dh=dh)
         res_s64 = at.analyze_perturbation_trace(pS64, Tp, Ton, dt, dh=dh)
-        # Also localized pulse RMS spread!
+        # Localized pulse RMS spread
         pLA = np.fromfile(os.path.join(d, "p_loc_A.f64"), dtype=np.float64)
         pLr2 = np.fromfile(os.path.join(d, "p_loc_r2.f64"), dtype=np.float64)
         dLA = float(np.mean(pLA[Tp + Ton // 2:Tp + Ton]) - np.mean(pLA[:Tp]))
@@ -129,7 +131,17 @@ def main():
         ))
         shutil.rmtree(d)
 
-    # E2: Theorem 2B causal negative-lag spike-LFP cross-covariance test!
+    out["thm2b_xcorr"], out["thm2b_xcorr_steady"] = negative_lag_runs()
+
+    with open(OUT, "w") as f:
+        json.dump(out, f, indent=2)
+    print(f"Saved {OUT}", flush=True)
+
+
+def negative_lag_runs():
+    """Repeat the five E2 simulations separately from the E1 step trials."""
+    os.makedirs(TMP, exist_ok=True)
+    results, steady_results = [], []
     for m in [0.00, 0.85, 0.90, 0.95, 0.99]:
         d = run_cmd(f"E2_m{m:.2f}", [
             "--mode", "lattice", "--Lg", "200", "--m", str(m),
@@ -139,44 +151,51 @@ def main():
         meta = json.load(open(os.path.join(d, "meta.json")))
         dt = meta["dt_ms"]
         kid_1r = meta["kern_names"].index("unscreened_1r")
-        kid_no = meta["kern_names"].index("no_overlap")
         pop = np.fromfile(os.path.join(d, "pop_A.i32"), dtype=np.int32).astype(np.float64)
         rc = np.fromfile(os.path.join(d, "raster64.u8"), dtype=np.uint8).reshape(meta["T_steps"], 64).sum(axis=1).astype(np.float64)
-        sub640 = np.fromfile(os.path.join(d, "sub_counts.i32"), dtype=np.int32).reshape(meta["T_steps"], 5)[:, 2].astype(np.float64)
+        sub640 = np.fromfile(os.path.join(d, "sub_counts.i32"), dtype=np.int32).reshape(meta["T_steps"], len(meta["sub_sizes"]))[:, meta["sub_sizes"].index(640)].astype(np.float64)
         lfp_sum = np.fromfile(os.path.join(d, "lfp_sum.f32"), dtype=np.float32).reshape(meta["T_steps"], len(meta["kern_names"]))
         lfp_1r = lfp_sum[:, kid_1r].astype(np.float64)
-        lfp_no = lfp_sum[:, kid_no].astype(np.float64)
 
-        max_lag = 50
-        nf = 3.0 / np.sqrt(len(pop))
-        row = {"m": m}
-        for fname in ["none", "syn_20", "syn_40", "bp_causal_0.1_200", "bp_0.1_200", "bp_causal_4_40"]:
-            lf = at.apply_filter_1d(lfp_1r, fname, dt_ms=dt)
-            ac_lfp, _ = at.compute_acf(lf, max_lag=max_lag)
-            mr_lfp = at.fit_mr_estimator(ac_lfp, dt_ms=dt, k_min=1, k_max=30, noise_floor=nf)["m_hat"]
-            res_f = {"lfp_auto_mr30": mr_lfp}
-            for sname, sarr in [("pop_A", pop), ("sub_640", sub640), ("raster64", rc)]:
-                xc = xcorr_asym(sarr, lf, max_lag=max_lag)
-                # Negative lags: k = 0, -1, -2, ..., -max_lag (LFP precedes spikes!)
-                xc_neg = xc[:max_lag + 1][::-1]  # index j corresponds to lag -j
-                # Positive lags: k = 0, +1, +2, ... (spikes precede LFP -> contains causal filter!)
-                xc_pos = xc[max_lag:]
-                # Fit MR on lags 0..30 (or 1..30) of negative-lag xcorr!
-                mr_neg = at.fit_mr_estimator(xc_neg, dt_ms=dt, k_min=1, k_max=30, noise_floor=nf)["m_hat"]
-                mr_neg_k0 = at.fit_mr_estimator(xc_neg, dt_ms=dt, k_min=0, k_max=30, noise_floor=nf)["m_hat"]
-                mr_pos = at.fit_mr_estimator(xc_pos, dt_ms=dt, k_min=1, k_max=30, noise_floor=nf)["m_hat"]
-                res_f[sname] = dict(
-                    xc_m1=float(xc_neg[1]), xc_0=float(xc_neg[0]), xc_p1=float(xc_pos[1]),
-                    xc_m5=float(xc_neg[5]), xc_p5=float(xc_pos[5]),
-                    mr_neg=mr_neg, mr_neg_k0=mr_neg_k0, mr_pos=mr_pos,
-                )
-            row[fname] = res_f
-        out["thm2b_xcorr"].append(row)
+        # The archived E2 table used zero filter states. Keep that series
+        # and compare the default steady initialization on the same traces.
+        inputs = (m, dt, pop, rc, sub640, lfp_1r)
+        results.append(fit_cross_correlations(*inputs, initial="zero"))
+        steady_results.append(fit_cross_correlations(*inputs, initial="steady"))
         shutil.rmtree(d)
+    return results, steady_results
 
-    with open(OUT, "w") as f:
-        json.dump(out, f, indent=2)
-    print(f"Saved {OUT}", flush=True)
+
+def fit_cross_correlations(m, dt, pop, rc, sub640, lfp_1r, *, initial):
+    """Fit the two primary filters and retain the original E2 controls."""
+    names = ("syn_40", "bp_causal_4_40")
+    if initial == "zero":
+        names = ("none", "syn_20", "syn_40", "bp_causal_0.1_200", "bp_0.1_200", "bp_causal_4_40")
+    max_lag = 50
+    nf = 3.0 / np.sqrt(len(pop))
+    row = {"m": m}
+    for fname in names:
+        lf = at.apply_filter_1d(lfp_1r, fname, dt_ms=dt, initial=initial)
+        ac_lfp, _ = at.compute_acf(lf, max_lag=max_lag)
+        mr_lfp = at.fit_mr_estimator(ac_lfp, dt_ms=dt, k_min=1, k_max=30, noise_floor=nf)["m_hat"]
+        res_f = {"lfp_auto_mr30": mr_lfp}
+        for sname, sarr in [("pop_A", pop), ("sub_640", sub640), ("raster64", rc)]:
+            xc = xcorr_asym(sarr, lf, max_lag=max_lag)
+            # Negative lags: k = 0, -1, -2, ..., -max_lag (LFP precedes spikes!)
+            xc_neg = xc[:max_lag + 1][::-1]  # index j corresponds to lag -j
+            # Positive lags: k = 0, +1, +2, ... (spikes precede LFP -> contains causal filter!)
+            xc_pos = xc[max_lag:]
+            # Fit MR on lags 0..30 (or 1..30) of negative-lag xcorr!
+            mr_neg = at.fit_mr_estimator(xc_neg, dt_ms=dt, k_min=1, k_max=30, noise_floor=nf)["m_hat"]
+            mr_neg_k0 = at.fit_mr_estimator(xc_neg, dt_ms=dt, k_min=0, k_max=30, noise_floor=nf)["m_hat"]
+            mr_pos = at.fit_mr_estimator(xc_pos, dt_ms=dt, k_min=1, k_max=30, noise_floor=nf)["m_hat"]
+            res_f[sname] = dict(
+                xc_m1=float(xc_neg[1]), xc_0=float(xc_neg[0]), xc_p1=float(xc_pos[1]),
+                xc_m5=float(xc_neg[5]), xc_p5=float(xc_pos[5]),
+                mr_neg=mr_neg, mr_neg_k0=mr_neg_k0, mr_pos=mr_pos,
+            )
+        row[fname] = res_f
+    return row
 
 
 if __name__ == "__main__":

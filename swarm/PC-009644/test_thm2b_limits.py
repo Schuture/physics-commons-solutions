@@ -2,11 +2,11 @@
 """Part F: Verify Theorem 2B boundary conditions & breaking cases.
 1. Test Theorem 2B on the 2D spatial E/I LIF network (bal_g4.0, delay=1 ms,
    inhibitory negative feedback causing non-Markovian negative ACF lobes).
-2. Compute exact causal filter transfer gain |H(z = m^-1)| (and z = m^-1
+2. Compute the causal filter transfer gain H(z = m^-1) (and z = m^-1
    evaluation of sum_j h_j m^j) for syn_40, bp_causal_0.1_200, and
    bp_causal_4_40 across m in [0.85, 0.995] to quantify DC-zero attenuation.
-3. Also verify exact Part E2 zero-phase anti-causal leakage across pop_A,
-   sub_640, and raster64 at m=0.00, plus Part D exact LIF DCC/sub_64 details.
+3. Also check Part E2 zero-phase anti-causal leakage across pop_A,
+   sub_640, and raster64 at m=0.00, plus Part D LIF DCC/sub_64 details.
 """
 import json
 import os
@@ -19,15 +19,18 @@ from scipy import signal
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import analyze_transfer as at
 from run_partE_followup import xcorr_asym
+from recompute_dcc import lif_diagnostics
 
 os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["MKL_NUM_THREADS"] = "1"
 os.environ["NUMBA_NUM_THREADS"] = "1"
 
-RES = os.path.abspath("submission/PC-009644/results")
-TMP = os.path.abspath(".tmp/PC-009644/partF")
-BIN_LIF = os.path.abspath(".tmp/PC-009644/sim_lif2d")
+from project_paths import RESULTS as RES, WORK
+
+TMP = os.path.join(WORK, "partF")
+BIN_LIF = os.path.join(WORK, "sim_lif2d")
+
 OUT = os.path.join(RES, "partF_thm2b_limits.json")
 
 
@@ -110,20 +113,7 @@ def main():
 
     # 4. Exact Part D DCC & sub_64 diagnostics + Part E2 zero-phase leakage summary
     D = json.load(open(os.path.join(RES, "partD_lif2d.json")))
-    d_diag = {}
-    for r in D:
-        d_diag[r["tag"]] = dict(
-            pop_A_mr30=r["spikes"]["pop_A"]["mr_m_30"],
-            sub_64_mr30=r["spikes"]["sub_64"]["mr_m_30"],
-            sub_64_r2=r["spikes"]["sub_64"]["mr_r2_30"],
-            dcc_spk_1r=r["lfp_thr"]["spike_lfp"]["unscreened_1r"]["bp01_200_3SD"].get("dcc"),
-            dcc_abs_1r=r["lfp_thr"]["abs_curr"]["unscreened_1r"]["bp01_200_3SD"].get("dcc"),
-            dcc_net_1r=r["lfp_thr"]["net_curr"]["unscreened_1r"]["bp01_200_3SD"].get("dcc"),
-            dcc_spk_tile=r["lfp_thr"]["spike_lfp"]["no_overlap"]["bp01_200_3SD"].get("dcc"),
-            dcc_abs_tile=r["lfp_thr"]["abs_curr"]["no_overlap"]["bp01_200_3SD"].get("dcc"),
-            dcc_net_tile=r["lfp_thr"]["net_curr"]["no_overlap"]["bp01_200_3SD"].get("dcc"),
-        )
-    out["partD_diagnostics"] = d_diag
+    out["partD_diagnostics"] = lif_diagnostics(D)
 
     E2 = json.load(open(os.path.join(RES, "partE_followup.json")))["thm2b_xcorr"]
     e2_m0 = [r for r in E2 if r["m"] == 0.0][0]["bp_0.1_200"]

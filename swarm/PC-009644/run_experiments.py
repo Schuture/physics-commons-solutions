@@ -2,13 +2,13 @@
 """Master runner for PC-009644 experiments on 1 CPU core.
 
 Runs the C++ sim_branching simulator across:
-  Part A: Main m-sweep (0.00, 0.85, 0.90, 0.95, 0.98, 0.99, 0.995) with multi-seed CIs
+  Part A: Main m-sweep (0.00, 0.85, 0.90, 0.95, 0.98, 0.99, 0.995) with multiple seeds
   Part B: Limiting cases (full-span array, dE sweep, low-rate 0.1 Hz isolated avalanches,
           quenched random-gas replica, bi-exponential degeneracy demo)
   Part C: Convergence tables (L = 10/20/40/60 mm, T = 25k..400k, dt = 1/2/4 ms)
 
 Saves compact JSON summaries (and small selected plot/check arrays in NPZ) into
-submission/PC-009644/results/, and deletes large raw binary dumps in .tmp/PC-009644/
+results/, and deletes large raw binary dumps in .tmp/PC-009644/
 immediately after each run.
 """
 import argparse
@@ -24,9 +24,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import analyze_transfer as at
 import theory
 
-BIN = os.path.abspath(".tmp/PC-009644/sim_branching")
-TMP_ROOT = os.path.abspath(".tmp/PC-009644/runs")
-OUT_ROOT = os.path.abspath("submission/PC-009644/results")
+from project_paths import RESULTS as OUT_ROOT, WORK
+
+BIN = os.path.join(WORK, "sim_branching")
+TMP_ROOT = os.path.join(WORK, "runs")
 
 os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
@@ -125,7 +126,7 @@ def analyze_single_run(run_dir, full_filter_sweep=False, save_traces=False):
             spk["raster64_grid"]["aval_bins"] = bs
     rec["spikes"] = spk
 
-    # 2. Continuous LFP across all 11 kernels (unfiltered + key filters) + exact theory!
+    # 2. Continuous LFP across all 11 kernels (unfiltered + key filters) + linear covariance predictions
     lfp_cont = {}
     if full_filter_sweep:
         filt_list = ["none", "syn_5", "syn_10", "syn_20", "syn_40", "bp_0.1_200", "bp_1_100", "bp_4_40", "bp_30_100", "synbp_10_0.1_200"]
@@ -321,12 +322,66 @@ def analyze_single_run(run_dir, full_filter_sweep=False, save_traces=False):
     return rec
 
 
+def length_convergence():
+    """Filter and detect on each full run, then analyze five nested prefixes."""
+    # C2: Simulation length T convergence (single T=400k run sliced!)
+    c2 = []
+    for m in [0.95, 0.99]:
+        tag = f"C2_T400k_m{m:.2f}"
+        rdir = run_sim(tag, [
+            "--mode", "lattice", "--Lg", "200", "--m", str(m),
+            "--T", "400000", "--burn", "5000", "--run_perturb", "0", "--seed", "801",
+            "--save_kernels_idx", "7",  # only the unscreened 1/r channels are needed
+        ])
+        run = at.load_run(rdir)
+        meta = run["meta"]
+        kid_1r = meta["kern_names"].index("unscreened_1r")
+        fk_1r = meta["full_kids"].index(kid_1r)
+        V_1r_bp = at.apply_filter_1d(run["lfp_full"][fk_1r].astype(np.float64), "bp_0.1_200", dt_ms=2.0)
+        ev_1r = at.lfp_to_events(V_1r_bp, theta=3.0, method="peak_exc").sum(axis=1)
+        rc = run["raster64"].sum(axis=1)
+        for T_sub in [25000, 50000, 100000, 200000, 400000]:
+            pop_s = run["pop_A"][:T_sub].astype(np.float64)
+            sub64_s = run["sub_counts"][:T_sub, 0].astype(np.float64)
+            lfp_s = run["lfp_sum"][:T_sub, kid_1r].astype(np.float64)
+            # Preserve the original C2/C3 causal-filter startup for this MR column.
+            lfp_syn = at.apply_filter_1d(lfp_s, "syn_20", dt_ms=2.0, initial="zero")
+            s_sp, d_sp, p_sp = at.extract_avalanches_from_counts(rc[:T_sub], bin_factor=2)
+            s_lf, d_lf, p_lf = at.extract_avalanches_from_counts(ev_1r[:T_sub], bin_factor=2)
+            # Retain the ingredients of both predictions for independent checks.
+            fields = ("alpha", "tau", "gamma_fit", "gamma_pred", "dcc", "n_gamma_D", "n_aval")
+            sp = at.avalanche_metrics(s_sp, d_sp, p_sp)
+            lf = at.avalanche_metrics(s_lf, d_lf, p_lf)
+            c2.append(dict(
+                m=m, seed=meta["seed"], T_steps=T_sub, T_sec=T_sub * 0.002,
+                pop_mr30=at.second_order_suite(pop_s, dt_ms=2.0)["mr_m_30"],
+                sub64_mr30=at.second_order_suite(sub64_s, dt_ms=2.0)["mr_m_30"],
+                lfp1r_none_mr30=at.second_order_suite(lfp_s, dt_ms=2.0)["mr_m_30"],
+                lfp1r_syn20_mr30=at.second_order_suite(lfp_syn, dt_ms=2.0)["mr_m_30"],
+                lfp1r_none_dfa_long=at.second_order_suite(lfp_s, dt_ms=2.0)["dfa_long"],
+                **{f"spk_aval_{key}": sp.get(key) for key in fields},
+                **{f"lfp_aval_{key}": lf.get(key) for key in fields},
+            ))
+        cleanup_run(rdir)
+    return c2
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--part", choices=["A", "B", "C", "all"], default="all")
+    ap.add_argument("--part", choices=["A", "B", "C", "C2", "all"], default="all")
     args = ap.parse_args()
     os.makedirs(OUT_ROOT, exist_ok=True)
     os.makedirs(TMP_ROOT, exist_ok=True)
+
+    if args.part == "C2":
+        # Refresh only the length study in an existing set of compact results.
+        path = os.path.join(OUT_ROOT, "partC_convergence.json")
+        with open(path) as f:
+            results_C = json.load(f)
+        results_C["T_conv"] = length_convergence()
+        with open(path, "w") as f:
+            json.dump(results_C, f, indent=2)
+        return
 
     if args.part in ("A", "all"):
         print("\n================ PART A: MAIN m-SWEEP ================", flush=True)
@@ -400,7 +455,7 @@ def main():
             cleanup_run(rdir)
         results_B["low_rate"] = b3
 
-        # B4: quenched random-gas replica (exact PMC9733887 topology at N=40k, K=1000)
+        # B4: random-position control with fixed neighborhoods (N=40k, target K=1000)
         b4 = []
         for m in [0.00, 0.95, 0.99]:
             tag = f"B4_quenched_m{m:.2f}"
@@ -477,42 +532,8 @@ def main():
                     json.dump({"L_conv": c1}, f, indent=2)
         results_C["L_conv"] = c1
 
-        # C2: Simulation length T convergence (single T=400k run sliced!)
-        c2 = []
-        for m in [0.95, 0.99]:
-            tag = f"C2_T400k_m{m:.2f}"
-            rdir = run_sim(tag, [
-                "--mode", "lattice", "--Lg", "200", "--m", str(m),
-                "--T", "400000", "--burn", "5000", "--run_perturb", "0", "--seed", "801",
-            ])
-            run = at.load_run(rdir)
-            meta = run["meta"]
-            kid_1r = meta["kern_names"].index("unscreened_1r")
-            fk_1r = meta["full_kids"].index(kid_1r)
-            V_1r_bp = at.apply_filter_1d(run["lfp_full"][fk_1r].astype(np.float64), "bp_0.1_200", dt_ms=2.0)
-            ev_1r = at.lfp_to_events(V_1r_bp, theta=3.0, method="peak_exc").sum(axis=1)
-            rc = run["raster64"].sum(axis=1)
-            for T_sub in [25000, 50000, 100000, 200000, 400000]:
-                # Also compute split-segment SE over blocks when T_sub == 400k
-                pop_s = run["pop_A"][:T_sub].astype(np.float64)
-                sub64_s = run["sub_counts"][:T_sub, 0].astype(np.float64)
-                lfp_s = run["lfp_sum"][:T_sub, kid_1r].astype(np.float64)
-                lfp_syn = at.apply_filter_1d(lfp_s, "syn_20", dt_ms=2.0)
-                s_sp, d_sp, p_sp = at.extract_avalanches_from_counts(rc[:T_sub], bin_factor=2)
-                s_lf, d_lf, p_lf = at.extract_avalanches_from_counts(ev_1r[:T_sub], bin_factor=2)
-                c2.append(dict(
-                    m=m, T_steps=T_sub, T_sec=T_sub * 0.002,
-                    pop_mr30=at.second_order_suite(pop_s, dt_ms=2.0)["mr_m_30"],
-                    sub64_mr30=at.second_order_suite(sub64_s, dt_ms=2.0)["mr_m_30"],
-                    lfp1r_none_mr30=at.second_order_suite(lfp_s, dt_ms=2.0)["mr_m_30"],
-                    lfp1r_syn20_mr30=at.second_order_suite(lfp_syn, dt_ms=2.0)["mr_m_30"],
-                    lfp1r_none_dfa_long=at.second_order_suite(lfp_s, dt_ms=2.0)["dfa_long"],
-                    spk_aval_alpha=at.avalanche_metrics(s_sp, d_sp, p_sp).get("alpha"),
-                    lfp_aval_alpha=at.avalanche_metrics(s_lf, d_lf, p_lf).get("alpha"),
-                    lfp_aval_dcc=at.avalanche_metrics(s_lf, d_lf, p_lf).get("dcc"),
-                ))
-            cleanup_run(rdir)
-        results_C["T_conv"] = c2
+        results_C["T_conv"] = length_convergence()
+
 
         # C3: Time step dt convergence holding tau_net = 40 ms and tau_syn = 20 ms fixed!
         c3 = []
@@ -531,7 +552,7 @@ def main():
             kid_1r = meta["kern_names"].index("unscreened_1r")
             pop_s = run["pop_A"].astype(np.float64)
             lfp_s = run["lfp_sum"][:, kid_1r].astype(np.float64)
-            lfp_syn = at.apply_filter_1d(lfp_s, "syn_20", dt_ms=dt_ms)
+            lfp_syn = at.apply_filter_1d(lfp_s, "syn_20", dt_ms=dt_ms, initial="zero")
             # Fit MR over physical lag window 4..60 ms!
             k_min = max(1, int(round(4.0 / dt_ms)))
             k_max = int(round(60.0 / dt_ms))
