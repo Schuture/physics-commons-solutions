@@ -190,6 +190,32 @@ def exact_mean_energy(W0: float, dW_dir: float, W_par: float, Lambda: float) -> 
     }
 
 
+def exact_gain_partition(f_E: float, f_n: float, Lambda: float, W0: float, dW_dir: float) -> float:
+    """
+    Exact energy-gain nonthermal partition f_nt_gain = (E_nt - N_nt * W0) / (E_tot - W0)
+    for a self-similar pure-Fermi spectrum (Lambda < 1, W_par = Phi_par = nu_c = 0) with
+    scale-invariant total-energy tail fraction f_E(Lambda) and tail number fraction f_n(Lambda):
+      f_nt_gain(Lambda, rho) = [f_E + (f_E - (1 - Lambda) * f_n) * rho] / (1 + Lambda * rho),
+    where rho = W0 / dW_dir = (3 * beta_e) / (4 * dW_dir).
+    """
+    if dW_dir <= 0.0:
+        return (f_E - (1.0 - Lambda) * f_n) / Lambda if Lambda > 0.0 else 0.0
+    rho = W0 / dW_dir
+    return float((f_E + (f_E - (1.0 - Lambda) * f_n) * rho) / (1.0 + Lambda * rho))
+
+
+def beta_e_firehose_crit(bg: float, tau_r_over_esc: float = 2.2,
+                         dW_dir: float = 0.05, c_fh: float = 0.5) -> float:
+    """
+    Exact critical upstream beta_e where Lambda_cap = Lambda_geo under the firehose cap
+    dW_cap(bg) = 0.5 * c_fh * (1 + bg^2):
+      beta_e_crit(bg) = (4/3) * [dW_cap(bg) * (tau_r/tau_esc0 * (1 + 2 bg^2) - 1) - dW_dir].
+    """
+    dW_cap = 0.5 * c_fh * (1.0 + bg * bg)
+    inv_lam_geo = tau_r_over_esc * (1.0 + 2.0 * bg * bg)
+    return float((4.0 / 3.0) * (dW_cap * (inv_lam_geo - 1.0) - dW_dir))
+
+
 def exact_aniso_fermi_F(W: np.ndarray, T_inj: float, Lambda: float,
                         n_mu: int = 128) -> np.ndarray:
     """
@@ -376,6 +402,7 @@ def solve_1d_steady(
     escape_mode: str = "constant",
     E_esc_ref: float = 1.0,
     self_consistent_Tbg: bool = False,
+    inflow_bc: bool = False,
 ) -> dict:
     """
     Solve steady-state 1D Chang-Cooper Fokker-Planck equation (tau_esc0 = 1).
@@ -417,11 +444,19 @@ def solve_1d_steady(
     else:
         raise ValueError(f"Unknown escape_mode: {escape_mode}")
 
+    # Optional exact analytical low-energy inflow J_{-1/2} = Lambda * W_min * F_M(W_min)/(1 + 1.5*Lambda)
+    # for pure Fermi (nu_c = W_par = Phi_par = 0, constant escape), eliminating the W_min boundary layer.
+    J_inflow = 0.0
+    rhs = F_inj.copy()
+    if inflow_bc and Lambda > 0.0 and nu_c == 0.0 and W_par == 0.0 and Phi_par == 0.0 and escape_mode == "constant":
+        J_inflow = float(Lambda * edges[0] * maxwellian_F(np.array([edges[0]]), T_inj)[0] / (1.0 + 1.5 * Lambda))
+        rhs[0] += J_inflow / dW[0]
+
     # Solve (with optional self-consistent T_bg = T_core loop, not typically needed at source)
     n_iter = 1
     for _ in range(15 if self_consistent_Tbg and nu_c > 0 else 1):
         M, c_L, c_R = _build_1d_flux_matrix(W, edges, dW, Lambda, W_par, nu_c, T_bg, tau_esc)
-        F = spsolve(M, F_inj)
+        F = spsolve(M, rhs)
         if not self_consistent_Tbg or nu_c <= 0:
             break
         # Update T_bg to thermal-bath energy balance: T_bg_new = (2/3) * <W>
@@ -464,10 +499,10 @@ def solve_1d_steady(
         P_epar = float(np.sum(W_par * F_f * dWc))
         P_coll = 0.0
 
-    # Discrete residual of PDE: M @ F - F_inj
-    pde_res = float(np.linalg.norm((M @ F - F_inj) * dW, ord=1))
-    # Energy conservation residual: W_inj_mean + P_total_flux - W_esc
-    energy_res = abs(W_inj_mean + P_total_flux - W_esc) / max(W_esc, 1e-30)
+    # Discrete residual of PDE: M @ F - rhs
+    pde_res = float(np.linalg.norm((M @ F - rhs) * dW, ord=1))
+    # Energy conservation residual: W_inj_mean + W[0]*J_inflow + P_total_flux - W_esc
+    energy_res = abs(W_inj_mean + W[0] * J_inflow + P_total_flux - W_esc) / max(W_esc, 1e-30)
     # Boundary mass pile-up in top bin
     top_bin_energy_frac = float((W[-1] * F[-1] * dW[-1]) / max(W_tot, 1e-30))
 
@@ -625,6 +660,74 @@ def solve_1d_timedep(
     }
 
 
+def solve_1d_self_thermalizing(
+    W: np.ndarray,
+    edges: np.ndarray,
+    dW: np.ndarray,
+    F_init: np.ndarray,
+    t_end: float = 100.0,
+    dt: float = 0.1,
+    nu_c: float = 1.0,
+    save_times: list[float] | None = None,
+) -> dict:
+    """
+    Strictly energy-conserving isolated coronal-trap Coulomb self-thermalization.
+    At every Backward-Euler step, solves for the unique effective bath temperature
+    T_bg*(t) satisfying <W(t+dt)> == <W(0)> (zero net collisional energy exchange
+    with an external reservoir), driving F(W, t) smoothly toward F_M(W; (2/3)<W>).
+    """
+    N_E = len(W)
+    F = np.array(F_init, dtype=float)
+    F /= np.sum(F * dW)
+    W_target = float(np.sum(W * F * dW))
+    T_eq = (2.0 / 3.0) * W_target
+    I_mat = sparse.eye(N_E, format="csc")
+    tau_inf = np.full(N_E, 1e300)
+
+    n_steps = int(round(t_end / dt))
+    dt_act = t_end / n_steps
+    save_idx = {} if save_times is None else {int(round(ts / dt_act)): round(ts, 6) for ts in save_times}
+    snapshots = {}
+    Tbg_hist = {}
+    if 0 in save_idx:
+        snapshots[save_idx[0]] = F.copy()
+        Tbg_hist[save_idx[0]] = float(2.0 * W[int(np.argmax(F))])
+
+    def step_T(F_cur, Tbg):
+        M, _, _ = _build_1d_flux_matrix(W, edges, dW, 0.0, 0.0, nu_c, Tbg, tau_inf)
+        return spsolve(I_mat + dt_act * M, F_cur)
+
+    T_prev = 0.8 * T_eq
+    max_W_err = 0.0
+    for k in range(1, n_steps + 1):
+        def resid(Tbg):
+            Fn = step_T(F, Tbg)
+            return float(np.sum(W * Fn * dW)) - W_target
+
+        # Fast tight bracket around previous step, falling back to wide bracket if needed
+        lo, hi = T_prev * 0.995, T_prev * 1.025
+        if resid(lo) * resid(hi) > 0.0:
+            lo, hi = 0.1 * T_eq, 1.5 * T_eq
+        T_star = float(optimize.brentq(resid, lo, hi, xtol=1e-12, rtol=1e-12))
+        F = step_T(F, T_star)
+        T_prev = T_star
+        w_err = abs(float(np.sum(W * F * dW)) - W_target) / W_target
+        if w_err > max_W_err:
+            max_W_err = w_err
+        if k in save_idx:
+            snapshots[save_idx[k]] = F.copy()
+            Tbg_hist[save_idx[k]] = T_star
+
+    return {
+        "W": W, "edges": edges, "dW": dW, "F": F,
+        "W_target": W_target, "T_eq": T_eq,
+        "max_energy_err": max_W_err,
+        "particle_err": abs(float(np.sum(F * dW)) - 1.0),
+        "min_F": float(np.min(F)),
+        "snapshots": snapshots, "Tbg_star": Tbg_hist,
+    }
+
+
 # ---------------------------------------------------------------------------
 # 2D Guiding-Center (W, mu) Pitch-Angle + Energy Fokker-Planck Solver
 # ---------------------------------------------------------------------------
@@ -750,6 +853,12 @@ def solve_2d_steady(
     N_tot = float(np.sum(F_W * dW))
     N_esc = float(np.sum(F_2d * rate_esc * dW[:, None] * dmu))
     W_tot = float(np.sum(W * F_W * dW))
+    W_esc = float(np.sum(W[:, None] * rate_esc * F_2d * dW[:, None] * dmu))
+    W_inj_mean = float(np.sum(W * F_inj_W * dW))
+    dWc = W[1:] - W[:-1]
+    J_W = pos_w * F_2d[:-1, :] + neg_w * F_2d[1:, :]
+    P_W_flux = float(np.sum(J_W * dWc[:, None] * dmu))
+    energy_err = abs(W_inj_mean + P_W_flux - W_esc) / max(W_esc, 1e-30)
     W_par_tot = float(np.sum(W[:, None] * (mu[None, :] ** 2) * F_2d * dW[:, None] * dmu))
     W_perp_tot = W_tot - W_par_tot
     aniso_ratio = 2.0 * W_par_tot / max(W_perp_tot, 1e-30)  # T_par / T_perp = 1 for isotropic!
@@ -758,8 +867,10 @@ def solve_2d_steady(
         "W": W, "edges": W_edges, "dW": dW, "mu": mu, "dmu": dmu,
         "F_2d": F_2d, "F": F_W,
         "N_tot": N_tot, "N_esc": N_esc, "particle_err": abs(N_esc - 1.0),
-        "W_tot": W_tot, "W_par": W_par_tot, "W_perp": W_perp_tot,
+        "W_tot": W_tot, "W_esc": W_esc, "P_W_flux": P_W_flux, "energy_err": energy_err,
+        "W_par": W_par_tot, "W_perp": W_perp_tot,
         "Tpar_over_Tperp": aniso_ratio,
+        "Ppar_minus_Pperp_over_Bx2_4pi": 2.0 * W_par_tot - W_perp_tot,
         "min_F": float(np.min(F_2d)),
         "top_bin_energy_frac": float((W[-1] * F_W[-1] * dW[-1]) / max(W_tot, 1e-30)),
     }
@@ -880,7 +991,9 @@ def fit_dual_maxwellian_kappa(W: np.ndarray, dW: np.ndarray, F: np.ndarray,
     f_nt_n_A21 = N_nt_A21 / max(N_tot, 1e-30)
     # Energy-gain fraction above initial E0 = 1.5 * T_e0 per electron
     dE_tot = W_tot - N_tot * E0
+    dE_tot_fit = E_tot_fit - N_tot * E0
     f_nt_gain_net = (E_nt_A21 - N_nt_A21 * E0) / dE_tot if dE_tot > 1e-12 else 0.0
+    f_nt_gain_net_fit = (E_nt_A21 - N_nt_A21 * E0) / dE_tot_fit if dE_tot_fit > 1e-12 else 0.0
     # Hoshino Eq. 14 variant using the dual fit: dE_int = 1.5*[N_M(T_M-T0) + N_kM(T_kM-T0)]
     dE_th_H = max(0.0, E_th_A21 - (N_M + N_kM) * E0)
     f_nt_gain_H14 = E_nt_A21 / (E_nt_A21 + dE_th_H) if (E_nt_A21 + dE_th_H) > 1e-12 else 0.0
@@ -922,10 +1035,13 @@ def fit_dual_maxwellian_kappa(W: np.ndarray, dW: np.ndarray, F: np.ndarray,
     return {
         "N_M": N_M, "T_M": T_M, "N_k": N_k, "T_kM": T_kM, "T_k": T_k, "kappa": kappa,
         "N_nt_A21": N_nt_A21, "W_th_per_part": W_th_per_part,
+        "E_tot_fit": E_tot_fit,
+        "E_fit_over_W_tot": E_tot_fit / max(W_tot, 1e-30),
         "f_nt_n_A21": f_nt_n_A21,
         "f_nt_E_A21": f_nt_E_A21,
         "f_nt_E_H23_dual": f_nt_E_H23,
         "f_nt_gain_net_A21": f_nt_gain_net,
+        "f_nt_gain_net_A21_fit": f_nt_gain_net_fit,
         "f_nt_gain_H14_A21": f_nt_gain_H14,
         "f_nt_gain_H23_dual": f_nt_gain_H23,
         "rms_log_err_dual": rms_log_err,
@@ -992,6 +1108,7 @@ def core_maxwellian_excess(W: np.ndarray, dW: np.ndarray, F: np.ndarray, E0: flo
         e_ei = float(np.sum(W * exc_inj * dW))
         out["f_nt_n_over_Tinj"] = n_ei / max(N_tot, 1e-30)
         out["f_nt_E_over_Tinj"] = e_ei / max(W_tot, 1e-30)
+        out["f_nt_gain_over_Tinj"] = (e_ei - n_ei * E0) / dE_tot if dE_tot > 1e-12 else 0.0
         out["E_nt_over_Tinj"] = e_ei
     return out
 
@@ -1034,12 +1151,21 @@ def fit_dual_maxwellian_kappa_pinned(W: np.ndarray, dW: np.ndarray, F: np.ndarra
     N_nt = max(0.0, N_k - N_kM)
     E_tot_fit = 1.5 * N_M * T_M_pin + 1.5 * N_k * T_k
     E_nt = max(0.0, 1.5 * N_k * T_k - 1.5 * N_kM * TkM)
+    E_th = E_tot_fit - E_nt
     dE_tot = W_tot - N_tot * E0
+    dE_tot_fit = E_tot_fit - N_tot * E0
+    dE_th_H = max(0.0, E_th - (N_M + N_kM) * E0)
     return {
         "T_M_pin": T_M_pin, "N_k": N_k, "T_kM": TkM, "kappa": k,
+        "N_nt_pinned": N_nt,
+        "E_nt_pinned": E_nt,
+        "E_tot_fit": E_tot_fit,
+        "E_fit_over_W_tot": E_tot_fit / max(W_tot, 1e-30),
         "f_nt_n_pinned": N_nt / max(N_tot, 1e-30),
         "f_nt_E_pinned": E_nt / max(E_tot_fit, 1e-30),
         "f_nt_gain_pinned": (E_nt - N_nt * E0) / dE_tot if dE_tot > 1e-12 else 0.0,
+        "f_nt_gain_pinned_fit": (E_nt - N_nt * E0) / dE_tot_fit if dE_tot_fit > 1e-12 else 0.0,
+        "f_nt_gain_H14_pinned": E_nt / (E_nt + dE_th_H) if (E_nt + dE_th_H) > 1e-12 else 0.0,
         "rms_log_err_pinned": float(np.sqrt(np.mean(res.fun ** 2))),
     }
 

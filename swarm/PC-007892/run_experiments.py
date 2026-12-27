@@ -154,15 +154,53 @@ def run_analytical_checks() -> dict:
             "f_nt_E_A21": dd["f_nt_E_A21"], "f_nt_E_Mtail": dm["f_nt_E_Mtail"],
             "f_nt_gain_net": dd["f_nt_gain_net_A21"],
             "L1_vs_aniso_exact": err_aniso, "L1_vs_iso_exact": err_iso,
-            "particle_err": s2["particle_err"],
+            "particle_err": s2["particle_err"], "energy_err": s2["energy_err"],
         })
     res["bridge_2d_aniso_to_iso"] = bridge_2d
+
+    # 1f. Exact scale-invariance of f_nt,E vs beta_e-dependence of f_nt,gain (fixed W/T_inj grid)
+    gain_scaling = []
+    lam_gs = 1.0 / 2.2
+    dT_dir_gs = 0.03333
+    dW_dir_gs = 1.5 * dT_dir_gs
+    # Reference scale-invariant f_E, f_n at beta_e = 0.125 on dimensionless grid x = W/T_inj in [1e-4, 4e3]
+    T_ref = 0.0625 + dT_dir_gs
+    s_ref = fp.solve_1d_steady(N_E=1200, W_min=1e-4 * T_ref, W_max=4e3 * T_ref,
+                               T_e0=0.0625, dT_dir=dT_dir_gs, Lambda=lam_gs)
+    dp_ref = fp.fit_dual_maxwellian_kappa_pinned(s_ref["W"], s_ref["dW"], s_ref["F"], T_M_pin=T_ref, E0=1.5 * 0.0625)
+    dd_ref = fp.fit_dual_maxwellian_kappa(s_ref["W"], s_ref["dW"], s_ref["F"], E0=1.5 * 0.0625)
+    for beta_e in [0.005, 0.02, 0.05, 0.125, 0.30]:
+        Te0 = 0.5 * beta_e
+        W0_g = 1.5 * Te0
+        T_inj_g = Te0 + dT_dir_gs
+        s_g = fp.solve_1d_steady(N_E=1200, W_min=1e-4 * T_inj_g, W_max=4e3 * T_inj_g,
+                                 T_e0=Te0, dT_dir=dT_dir_gs, Lambda=lam_gs)
+        dp_g = fp.fit_dual_maxwellian_kappa_pinned(s_g["W"], s_g["dW"], s_g["F"], T_M_pin=T_inj_g, E0=W0_g)
+        dd_g = fp.fit_dual_maxwellian_kappa(s_g["W"], s_g["dW"], s_g["F"], E0=W0_g)
+        # Note: exact formula applies to exact energy-consistent ratio (using numerical Lambda_eff_num = 1 - W_inj/W_tot)
+        lam_num = 1.0 - s_g["W_inj_mean"] / s_g["W_tot"]
+        g_pin_exact = fp.exact_gain_partition(dp_ref["f_nt_E_pinned"], dp_ref["f_nt_n_pinned"], lam_gs, W0_g, dW_dir_gs)
+        g_free_exact = fp.exact_gain_partition(dd_ref["f_nt_E_A21"], dd_ref["f_nt_n_A21"], lam_gs, W0_g, dW_dir_gs)
+        gain_scaling.append({
+            "beta_e": beta_e, "rho_W0_over_dWdir": W0_g / dW_dir_gs,
+            "f_nt_E_pinned_pct": 100.0 * dp_g["f_nt_E_pinned"],
+            "f_nt_n_pinned_pct": 100.0 * dp_g["f_nt_n_pinned"],
+            "f_nt_gain_pinned_pct": 100.0 * dp_g["f_nt_gain_pinned"],
+            "f_nt_gain_pinned_fit_pct": 100.0 * dp_g["f_nt_gain_pinned_fit"],
+            "f_nt_gain_pinned_analytic_pct": 100.0 * g_pin_exact,
+            "f_nt_E_free_pct": 100.0 * dd_g["f_nt_E_A21"],
+            "f_nt_gain_free_pct": 100.0 * dd_g["f_nt_gain_net_A21"],
+            "f_nt_gain_free_fit_pct": 100.0 * dd_g["f_nt_gain_net_A21_fit"],
+            "f_nt_gain_free_analytic_pct": 100.0 * g_free_exact,
+            "Lambda_num_effective": lam_num,
+        })
+    res["gain_partition_scaling"] = gain_scaling
     return res
 
 
 def run_benchmarks() -> dict:
     """Test 2: Quantitative benchmarks against digitized Arnold+21, Da+26, and PIC/obs points."""
-    with open(".tmp/PC-007892/benchmarks.json") as f:
+    with open(os.path.join(OUT_DIR, "digitized_benchmarks.json")) as f:
         bm = json.load(f)
 
     # 2a. Arnold+21 (2011.01147) guide-field scan at beta = 0.25 (beta_e = 0.125, T_e0 = 0.0625)
@@ -207,6 +245,8 @@ def run_benchmarks() -> dict:
                                 dT_dir=dT_dir_flat, Lambda=lam_th, nu_sc=8.0)
         p_2d = fp.measure_power_law_index(s2["W"], s2["F"], 1.5, 20.0)
         dd_2d = fp.fit_dual_maxwellian_kappa(s2["W"], s2["dW"], s2["F"], E0=W0)
+        dp_2d = fp.fit_dual_maxwellian_kappa_pinned(s2["W"], s2["dW"], s2["F"], T_M_pin=T_e0 + dT_dir_flat, E0=W0)
+        F_fh_2d = s2["Ppar_minus_Pperp_over_Bx2_4pi"] / (1.0 + bg * bg)
 
         # Derived Arnold+21 net energy-gain partition (subtracting initial W0 per particle from each component)
         n_nt_a = row["n_nt_pct"] / 100.0
@@ -227,6 +267,11 @@ def run_benchmarks() -> dict:
             "model_th_W_tot": sol_th["W_tot"],
             "model_th_f_nt_E_A21_pct": 100.0 * dd_th["f_nt_E_A21"],
             "model_th_f_nt_E_pinned_pct": 100.0 * dp_th["f_nt_E_pinned"],
+            "model_th_f_nt_n_pinned_pct": 100.0 * dp_th["f_nt_n_pinned"],
+            "model_th_f_nt_gain_pinned_pct": 100.0 * dp_th["f_nt_gain_pinned"],
+            "model_th_f_nt_gain_pinned_fit_pct": 100.0 * dp_th["f_nt_gain_pinned_fit"],
+            "model_th_f_nt_gain_H14_pinned_pct": 100.0 * dp_th["f_nt_gain_H14_pinned"],
+            "model_th_E_fit_over_W_pinned": dp_th["E_fit_over_W_tot"],
             "model_th_f_nt_E_over_Tinj_pct": 100.0 * dm_th["f_nt_E_over_Tinj"],
             "model_th_f_nt_n_over_Tinj_pct": 100.0 * dm_th["f_nt_n_over_Tinj"],
             "model_th_f_nt_n_A21_pct": 100.0 * dd_th["f_nt_n_A21"],
@@ -241,6 +286,9 @@ def run_benchmarks() -> dict:
             "model_dp_W_tot": sol_dp["W_tot"],
             "model_dp_f_nt_E_A21_pct": 100.0 * dd_dp["f_nt_E_A21"],
             "model_dp_f_nt_E_pinned_pct": 100.0 * dp_dp["f_nt_E_pinned"],
+            "model_dp_f_nt_gain_pinned_pct": 100.0 * dp_dp["f_nt_gain_pinned"],
+            "model_dp_f_nt_gain_pinned_fit_pct": 100.0 * dp_dp["f_nt_gain_pinned_fit"],
+            "model_dp_E_fit_over_W_pinned": dp_dp["E_fit_over_W_tot"],
             "model_dp_f_nt_E_over_Tinj_pct": 100.0 * dm_dp["f_nt_E_over_Tinj"],
             "model_dp_f_nt_n_A21_pct": 100.0 * dd_dp["f_nt_n_A21"],
             "model_dp_f_nt_E_Mtail_pct": 100.0 * dm_dp["f_nt_E_Mtail"],
@@ -250,18 +298,31 @@ def run_benchmarks() -> dict:
             "model_2d_nusc8_p": p_2d,
             "model_2d_nusc8_W_tot": s2["W_tot"],
             "model_2d_nusc8_f_nt_E_pct": 100.0 * dd_2d["f_nt_E_A21"],
+            "model_2d_nusc8_f_nt_gain_net_pct": 100.0 * dd_2d["f_nt_gain_net_A21"],
+            "model_2d_nusc8_f_nt_E_pinned_pct": 100.0 * dp_2d["f_nt_E_pinned"],
+            "model_2d_nusc8_f_nt_gain_pinned_pct": 100.0 * dp_2d["f_nt_gain_pinned"],
+            "model_2d_nusc8_f_nt_gain_pinned_fit_pct": 100.0 * dp_2d["f_nt_gain_pinned_fit"],
             "model_2d_nusc8_Tpar_Tperp": s2["Tpar_over_Tperp"],
+            "model_2d_nusc8_F_firehose_e": F_fh_2d,
         })
 
-    # Compute RMSE of zero-knob model_th vs Arnold+21
+    # Compute RMSE of zero-knob model_th vs Arnold+21 (both total-energy and gain-partition!)
     d_p_rmse = float(np.sqrt(np.mean([(r["model_th_delta_p"] - r["A21_delta_p"])**2 for r in a21_comp])))
     w_tot_th_rmse = float(np.sqrt(np.mean([(r["model_th_W_tot"] - r["A21_W_tot"])**2 for r in a21_comp])))
     w_tot_dp_rmse = float(np.sqrt(np.mean([(r["model_dp_W_tot"] - r["A21_W_tot"])**2 for r in a21_comp])))
+    w_tot_2d_rmse = float(np.sqrt(np.mean([(r["model_2d_nusc8_W_tot"] - r["A21_W_tot"])**2 for r in a21_comp])))
     f_nt_th_rmse = float(np.sqrt(np.mean([(r["model_th_f_nt_E_A21_pct"] - r["A21_E_nt_pct"])**2 for r in a21_comp])))
     f_nt_pin_rmse = float(np.sqrt(np.mean([(r["model_th_f_nt_E_pinned_pct"] - r["A21_E_nt_pct"])**2 for r in a21_comp])))
     f_nt_exc_rmse = float(np.sqrt(np.mean([(r["model_th_f_nt_E_over_Tinj_pct"] - r["A21_E_nt_pct"])**2 for r in a21_comp])))
     f_nt_dp_rmse = float(np.sqrt(np.mean([(r["model_dp_f_nt_E_A21_pct"] - r["A21_E_nt_pct"])**2 for r in a21_comp])))
     f_nt_dp_pin_rmse = float(np.sqrt(np.mean([(r["model_dp_f_nt_E_pinned_pct"] - r["A21_E_nt_pct"])**2 for r in a21_comp])))
+    f_nt_2d_pin_rmse = float(np.sqrt(np.mean([(r["model_2d_nusc8_f_nt_E_pinned_pct"] - r["A21_E_nt_pct"])**2 for r in a21_comp])))
+    f_gain_free_rmse = float(np.sqrt(np.mean([(r["model_th_f_nt_gain_net_pct"] - r["A21_f_nt_gain_derived_pct"])**2 for r in a21_comp])))
+    f_gain_pin_rmse = float(np.sqrt(np.mean([(r["model_th_f_nt_gain_pinned_pct"] - r["A21_f_nt_gain_derived_pct"])**2 for r in a21_comp])))
+    f_gain_pin_fit_rmse = float(np.sqrt(np.mean([(r["model_th_f_nt_gain_pinned_fit_pct"] - r["A21_f_nt_gain_derived_pct"])**2 for r in a21_comp])))
+    f_gain_dp_pin_rmse = float(np.sqrt(np.mean([(r["model_dp_f_nt_gain_pinned_pct"] - r["A21_f_nt_gain_derived_pct"])**2 for r in a21_comp])))
+    f_gain_dp_pin_fit_rmse = float(np.sqrt(np.mean([(r["model_dp_f_nt_gain_pinned_fit_pct"] - r["A21_f_nt_gain_derived_pct"])**2 for r in a21_comp])))
+    f_gain_2d_pin_rmse = float(np.sqrt(np.mean([(r["model_2d_nusc8_f_nt_gain_pinned_pct"] - r["A21_f_nt_gain_derived_pct"])**2 for r in a21_comp])))
 
     # 2b. Da+26 (2609.12215) time-varying guide-field hot-onset run
     # T_e0 = 0.03125, t = 0..17 tau_A, reconnection starts at t = 4.5.
@@ -297,10 +358,13 @@ def run_benchmarks() -> dict:
         Te = (2.0 / 3.0) * Wm
         tf = fp.threshold_fractions(td_hom["W"], td_hom["dW"], Fs, W_th_late_hom, mult=3.0)
         dd = fp.fit_dual_maxwellian_kappa(td_hom["W"], td_hom["dW"], Fs, E0=1.5 * 0.03125) if ts >= 9.5 else None
+        dp = fp.fit_dual_maxwellian_kappa_pinned(td_hom["W"], td_hom["dW"], Fs, T_M_pin=Te, E0=1.5 * 0.03125) if ts >= 9.5 else None
         rows_hom.append({
             "t": ts, "Bg_Bx": da_bg(ts), "Te": Te, "Te_over_Te0": Te / 0.03125,
             "f_n_gt3Wlate": tf["f_n_gt_cut"],
             "f_nt_E_A21_pct": 100.0 * dd["f_nt_E_A21"] if dd else 0.0,
+            "f_nt_E_pinned_pct": 100.0 * dp["f_nt_E_pinned"] if dp else 0.0,
+            "f_nt_gain_pinned_pct": 100.0 * dp["f_nt_gain_pinned"] if dp else 0.0,
         })
     da_runs["homogeneous_closed_box"] = {
         "snapshots": rows_hom, "energy_err": td_hom["energy_err"],
@@ -371,6 +435,8 @@ def run_benchmarks() -> dict:
                 "f_E_gt3Wlate": tf["f_E_gt_cut"],
                 "f_nt_E_A21_pct": 100.0 * dd["f_nt_E_A21"] if dd else 0.0,
                 "f_nt_E_pinned_pct": 100.0 * dp["f_nt_E_pinned"] if dp else 0.0,
+                "f_nt_gain_pinned_pct": 100.0 * dp["f_nt_gain_pinned"] if dp else 0.0,
+                "f_nt_gain_pinned_fit_pct": 100.0 * dp["f_nt_gain_pinned_fit"] if dp else 0.0,
                 "f_nt_E_over_T0_pct": 100.0 * dm["f_nt_E_over_Tinj"] if dm else 0.0,
                 "f_nt_E_Mtail_pct": 100.0 * dm["f_nt_E_Mtail"] if dm else 0.0,
                 "f_nt_gain_net_pct": 100.0 * dd["f_nt_gain_net_A21"] if dd else 0.0,
@@ -436,11 +502,19 @@ def run_benchmarks() -> dict:
             "delta_p_RMSE": d_p_rmse,
             "W_tot_th_RMSE": w_tot_th_rmse,
             "W_tot_dp_RMSE": w_tot_dp_rmse,
+            "W_tot_2d_nusc8_RMSE": w_tot_2d_rmse,
             "f_nt_E_th_RMSE_pp": f_nt_th_rmse,
             "f_nt_E_pin_RMSE_pp": f_nt_pin_rmse,
             "f_nt_E_exc_RMSE_pp": f_nt_exc_rmse,
             "f_nt_E_dp_RMSE_pp": f_nt_dp_rmse,
             "f_nt_E_dp_pin_RMSE_pp": f_nt_dp_pin_rmse,
+            "f_nt_E_2d_nusc8_pin_RMSE_pp": f_nt_2d_pin_rmse,
+            "f_nt_gain_free_RMSE_pp": f_gain_free_rmse,
+            "f_nt_gain_pin_RMSE_pp": f_gain_pin_rmse,
+            "f_nt_gain_pin_fit_RMSE_pp": f_gain_pin_fit_rmse,
+            "f_nt_gain_dp_pin_RMSE_pp": f_gain_dp_pin_rmse,
+            "f_nt_gain_dp_pin_fit_RMSE_pp": f_gain_dp_pin_fit_rmse,
+            "f_nt_gain_2d_nusc8_pin_RMSE_pp": f_gain_2d_pin_rmse,
         },
         "da2026_comparison": {
             "digitized_fig4": bm["da2026_fig4"],
@@ -481,11 +555,21 @@ def run_phase_maps() -> dict:
             grid_uncapped.append({
                 "beta_e": beta_e, "Bg_B0": bg, "Lambda": lam,
                 "W_tot": sol["W_tot"], "dW_tot": dW_tot,
+                "dW_Fermi": sol["P_fermi"],
+                "dW_over_Bx2_budget": dW_tot / 0.50,
+                "exceeds_firehose_cap": bool(sol["P_fermi"] > 0.25 * (1.0 + bg * bg)),
+                "exceeds_Bx2_budget": bool(dW_tot > 0.50),
                 "fermi_share_gain_pct": 100.0 * fermi_share,
                 "direct_share_gain_pct": 100.0 * dir_share,
                 "f_nt_E_A21_pct": 100.0 * dd["f_nt_E_A21"],
                 "f_nt_E_pinned_pct": 100.0 * dp["f_nt_E_pinned"],
+                "f_nt_n_pinned_pct": 100.0 * dp["f_nt_n_pinned"],
+                "f_nt_gain_pinned_pct": 100.0 * dp["f_nt_gain_pinned"],
+                "f_nt_gain_pinned_fit_pct": 100.0 * dp["f_nt_gain_pinned_fit"],
+                "f_nt_gain_H14_pinned_pct": 100.0 * dp["f_nt_gain_H14_pinned"],
+                "E_fit_over_W_pinned": dp["E_fit_over_W_tot"],
                 "f_nt_E_over_Tinj_pct": 100.0 * dm["f_nt_E_over_Tinj"],
+                "f_nt_gain_over_Tinj_pct": 100.0 * dm["f_nt_gain_over_Tinj"],
                 "f_nt_n_A21_pct": 100.0 * dd["f_nt_n_A21"],
                 "f_nt_gain_net_pct": 100.0 * dd["f_nt_gain_net_A21"],
                 "f_nt_gain_H14_pct": 100.0 * dd["f_nt_gain_H14_A21"],
@@ -517,8 +601,10 @@ def run_phase_maps() -> dict:
             })
 
     # Open-sheet steady-state with firehose/magnetic-energy cap:
-    # Lambda_eff = min(g(bg)/2.2, dW_cap / (W_inj + dW_cap)), dW_cap = 0.25 * (1 + bg^2)
+    # (a) Firehose cap: dW_cap = 0.25 * (1 + bg^2)
+    # (b) Pure reconnecting-field B_x^2 free-energy cap: dW_cap = 0.25 (independent of bg)
     grid_fh_steady = []
+    grid_bx_steady = []
     for beta_e in betas:
         Te0 = 0.5 * beta_e
         W0 = 1.5 * Te0
@@ -536,20 +622,127 @@ def run_phase_maps() -> dict:
             dd_s = fp.fit_dual_maxwellian_kappa(sol_s["W"], sol_s["dW"], sol_s["F"], E0=W0)
             dp_s = fp.fit_dual_maxwellian_kappa_pinned(sol_s["W"], sol_s["dW"], sol_s["F"], T_M_pin=Te0 + dT_dir, E0=W0)
             dm_s = fp.core_maxwellian_excess(sol_s["W"], sol_s["dW"], sol_s["F"], E0=W0, T_inj=Te0 + dT_dir)
+            dW_s = sol_s["W_tot"] - W0
             grid_fh_steady.append({
                 "beta_e": beta_e, "Bg_B0": bg, "Lambda_geo": lam_geo, "Lambda_cap": lam_cap,
                 "Lambda_eff": lam_eff, "p_eff": 1.0 + 1.0 / lam_eff,
                 "firehose_active": bool(lam_cap < lam_geo),
-                "W_tot": sol_s["W_tot"], "dW_over_W0": (sol_s["W_tot"] - W0) / W0,
+                "W_tot": sol_s["W_tot"], "dW_tot": dW_s, "dW_Fermi": sol_s["P_fermi"],
+                "dW_over_W0": dW_s / W0,
+                "dW_over_Bx2_budget": dW_s / 0.50,
+                "fermi_share_gain_pct": 100.0 * sol_s["P_fermi"] / max(dW_s, 1e-30),
+                "direct_share_gain_pct": 100.0 * sol_s["dW_dir"] / max(dW_s, 1e-30),
                 "f_nt_E_A21_pct": 100.0 * dd_s["f_nt_E_A21"],
                 "f_nt_E_pinned_pct": 100.0 * dp_s["f_nt_E_pinned"],
+                "f_nt_n_pinned_pct": 100.0 * dp_s["f_nt_n_pinned"],
+                "f_nt_gain_pinned_pct": 100.0 * dp_s["f_nt_gain_pinned"],
+                "f_nt_gain_pinned_fit_pct": 100.0 * dp_s["f_nt_gain_pinned_fit"],
+                "f_nt_gain_H14_pinned_pct": 100.0 * dp_s["f_nt_gain_H14_pinned"],
+                "E_fit_over_W_pinned": dp_s["E_fit_over_W_tot"],
+                "f_nt_gain_net_pct": 100.0 * dd_s["f_nt_gain_net_A21"],
+                "f_nt_gain_H14_pct": 100.0 * dd_s["f_nt_gain_H14_A21"],
                 "f_nt_E_over_Tinj_pct": 100.0 * dm_s["f_nt_E_over_Tinj"],
+                "f_nt_gain_over_Tinj_pct": 100.0 * dm_s["f_nt_gain_over_Tinj"],
                 "energy_err": sol_s["energy_err"],
             })
+
+            # Pure B_x^2 free-energy cap: dW_cap_Bx = 0.25 (half of B_x^2/(8 pi n) = 0.50, independent of bg)
+            lam_bx = min(lam_geo, 0.25 / (W_inj + 0.25))
+            if abs(lam_bx - lam_eff) < 1e-15:
+                grid_bx_steady.append({
+                    "beta_e": beta_e, "Bg_B0": bg, "Lambda_eff": lam_bx,
+                    "p_eff": 1.0 + 1.0 / lam_bx, "cap_active": bool(0.25 / (W_inj + 0.25) < lam_geo),
+                    "W_tot": sol_s["W_tot"], "dW_tot": dW_s,
+                    "f_nt_E_pinned_pct": 100.0 * dp_s["f_nt_E_pinned"],
+                    "f_nt_gain_pinned_pct": 100.0 * dp_s["f_nt_gain_pinned"],
+                    "f_nt_gain_pinned_fit_pct": 100.0 * dp_s["f_nt_gain_pinned_fit"],
+                    "f_nt_gain_net_pct": 100.0 * dd_s["f_nt_gain_net_A21"],
+                })
+            else:
+                sol_b = fp.solve_1d_steady(
+                    N_E=800, W_min=1e-5 * min(1.0, Te0 / 0.0625), W_max=max(400.0, 800.0 * Te0),
+                    T_e0=Te0, dT_dir=dT_dir, Lambda=lam_bx,
+                )
+                dd_b = fp.fit_dual_maxwellian_kappa(sol_b["W"], sol_b["dW"], sol_b["F"], E0=W0)
+                dp_b = fp.fit_dual_maxwellian_kappa_pinned(sol_b["W"], sol_b["dW"], sol_b["F"], T_M_pin=Te0 + dT_dir, E0=W0)
+                grid_bx_steady.append({
+                    "beta_e": beta_e, "Bg_B0": bg, "Lambda_eff": lam_bx,
+                    "p_eff": 1.0 + 1.0 / lam_bx, "cap_active": bool(0.25 / (W_inj + 0.25) < lam_geo),
+                    "W_tot": sol_b["W_tot"], "dW_tot": sol_b["W_tot"] - W0,
+                    "f_nt_E_pinned_pct": 100.0 * dp_b["f_nt_E_pinned"],
+                    "f_nt_gain_pinned_pct": 100.0 * dp_b["f_nt_gain_pinned"],
+                    "f_nt_gain_pinned_fit_pct": 100.0 * dp_b["f_nt_gain_pinned_fit"],
+                    "f_nt_gain_net_pct": 100.0 * dd_b["f_nt_gain_net_A21"],
+                })
 
     maps["beta_bg_uncapped"] = grid_uncapped
     maps["beta_bg_firehose"] = grid_firehose
     maps["beta_bg_firehose_steady"] = grid_fh_steady
+    maps["beta_bg_free_energy_cap_steady"] = grid_bx_steady
+    maps["beta_e_firehose_crit_by_bg"] = {
+        f"{bg:g}": fp.beta_e_firehose_crit(bg, tau_r_over_esc=2.2, dW_dir=0.05, c_fh=0.5)
+        for bg in bgs
+    }
+
+    # Direct bulk-heating closure sensitivity (exact continuum spectrum at bg=0, Lambda=1/2.2)
+    dwdir_sens = []
+    lam0_s = 1.0 / 2.2
+    for label, dW_fn in [
+        ("zero_dW_dir", lambda be: 0.0),
+        ("const_0.025", lambda be: 0.025),
+        ("const_0.050_baseline", lambda be: 0.050),
+        ("const_0.100", lambda be: 0.100),
+        ("sqrt_beta_Yin25_like", lambda be: 0.050 * np.sqrt(be / 0.125)),
+    ]:
+        rows_s = []
+        for be in [0.005, 0.05, 0.125, 0.30]:
+            Te0 = 0.5 * be
+            W0_s = 1.5 * Te0
+            dWd = float(dW_fn(be))
+            T_inj_s = Te0 + dWd / 1.5
+            W_s, _, dW_s = fp.build_log_grid(2000, 1e-4 * T_inj_s, 4e3 * T_inj_s)
+            F_ex_s = fp.exact_pure_fermi_F(W_s, T_inj_s, lam0_s)
+            dp_s2 = fp.fit_dual_maxwellian_kappa_pinned(W_s, dW_s, F_ex_s, T_M_pin=T_inj_s, E0=W0_s)
+            dd_s2 = fp.fit_dual_maxwellian_kappa(W_s, dW_s, F_ex_s, E0=W0_s)
+            rows_s.append({
+                "beta_e": be, "dW_dir": dWd,
+                "f_nt_E_pinned_pct": 100.0 * dp_s2["f_nt_E_pinned"],
+                "f_nt_gain_pinned_pct": 100.0 * dp_s2["f_nt_gain_pinned"],
+                "f_nt_gain_pinned_fit_pct": 100.0 * dp_s2["f_nt_gain_pinned_fit"],
+                "f_nt_gain_net_pct": 100.0 * dd_s2["f_nt_gain_net_A21"],
+            })
+        dwdir_sens.append({"closure": label, "points": rows_s})
+    maps["dW_dir_closure_sensitivity"] = dwdir_sens
+
+    # Merger-to-escape ratio (tau_r/tau_esc0) sensitivity of firehose threshold & capped high-beta_e collapse (bg=0)
+    taur_fh_sens = []
+    for tr_val in [1.8, 2.2, 3.0]:
+        be_crit_tr = fp.beta_e_firehose_crit(0.0, tau_r_over_esc=tr_val, dW_dir=0.05, c_fh=0.5)
+        pts_tr = []
+        for be in [0.005, 0.125, 0.20, 0.30, 0.50, 1.0, 3.0]:
+            Te0_t = 0.5 * be
+            W0_t = 1.5 * Te0_t
+            T_inj_t = Te0_t + 0.05 / 1.5
+            lam_g = 1.0 / tr_val
+            lam_c = 0.25 / (W0_t + 0.05 + 0.25)
+            lam_e = min(lam_g, lam_c)
+            s_t = fp.solve_1d_steady(
+                N_E=800, W_min=1e-5 * min(1.0, Te0_t / 0.0625), W_max=max(400.0, 800.0 * Te0_t),
+                T_e0=Te0_t, dT_dir=0.05 / 1.5, Lambda=lam_e,
+            )
+            dp_t = fp.fit_dual_maxwellian_kappa_pinned(s_t["W"], s_t["dW"], s_t["F"], T_M_pin=T_inj_t, E0=W0_t)
+            dd_t = fp.fit_dual_maxwellian_kappa(s_t["W"], s_t["dW"], s_t["F"], E0=W0_t)
+            pts_tr.append({
+                "beta_e": be, "firehose_active": bool(lam_c < lam_g),
+                "p_eff": 1.0 + 1.0 / lam_e, "dW_tot": s_t["W_tot"] - W0_t,
+                "f_nt_gain_pinned_pct": 100.0 * dp_t["f_nt_gain_pinned"],
+                "f_nt_gain_pinned_fit_pct": 100.0 * dp_t["f_nt_gain_pinned_fit"],
+                "f_nt_gain_net_pct": 100.0 * dd_t["f_nt_gain_net_A21"],
+                "f_nt_E_pinned_pct": 100.0 * dp_t["f_nt_E_pinned"],
+                "energy_err": s_t["energy_err"],
+            })
+        taur_fh_sens.append({"tau_r_over_tau_esc0": tr_val, "beta_e_crit_0": be_crit_tr, "points": pts_tr})
+    maps["taur_firehose_beta_sensitivity"] = taur_fh_sens
 
     # 3b. (Phi_par, Bg/B0) scan at beta_e = 0.02 and 0.125 (distinguishing entry potential drop vs distributed E_par)
     phi_scan = []
@@ -591,12 +784,16 @@ def run_phase_maps() -> dict:
             sol = fp.solve_1d_steady(N_E=1000 if ratio <= 1.3 else 800, W_min=1e-5, W_max=wmax_r, T_e0=0.0625,
                                      dT_dir=0.03333, Lambda=lam)
             dd = fp.fit_dual_maxwellian_kappa(sol["W"], sol["dW"], sol["F"], E0=0.09375)
+            dp = fp.fit_dual_maxwellian_kappa_pinned(sol["W"], sol["dW"], sol["F"], T_M_pin=0.0625 + 0.03333, E0=0.09375)
             dm = fp.core_maxwellian_excess(sol["W"], sol["dW"], sol["F"], E0=0.09375)
             taur_scan.append({
                 "tau_r_over_tau_esc": ratio, "Bg_B0": bg, "Lambda": lam,
                 "p_exact": 1.0 + 1.0 / lam,
                 "W_tot": sol["W_tot"],
                 "f_nt_E_A21_pct": 100.0 * dd["f_nt_E_A21"],
+                "f_nt_E_pinned_pct": 100.0 * dp["f_nt_E_pinned"],
+                "f_nt_gain_pinned_pct": 100.0 * dp["f_nt_gain_pinned"],
+                "f_nt_gain_pinned_fit_pct": 100.0 * dp["f_nt_gain_pinned_fit"],
                 "f_nt_E_Mtail_pct": 100.0 * dm["f_nt_E_Mtail"],
                 "f_nt_gain_net_pct": 100.0 * dd["f_nt_gain_net_A21"],
                 "top_bin_E_frac": sol["top_bin_energy_frac"],
@@ -610,11 +807,14 @@ def run_phase_maps() -> dict:
                                  dT_dir=0.03333, Lambda=fp.g_fermi(0.1) / 2.2,
                                  escape_mode=mode, E_esc_ref=eref)
         dd = fp.fit_dual_maxwellian_kappa(sol["W"], sol["dW"], sol["F"], E0=0.09375)
+        dp = fp.fit_dual_maxwellian_kappa_pinned(sol["W"], sol["dW"], sol["F"], T_M_pin=0.0625 + 0.03333, E0=0.09375)
         dm = fp.core_maxwellian_excess(sol["W"], sol["dW"], sol["F"], E0=0.09375)
         esc_comp.append({
             "escape_mode": mode, "E_esc_ref": eref, "W_tot": sol["W_tot"],
             "W_esc": sol["W_esc"], "energy_err": sol["energy_err"],
             "f_nt_E_A21_pct": 100.0 * dd["f_nt_E_A21"],
+            "f_nt_E_pinned_pct": 100.0 * dp["f_nt_E_pinned"],
+            "f_nt_gain_pinned_pct": 100.0 * dp["f_nt_gain_pinned"],
             "f_nt_E_Mtail_pct": 100.0 * dm["f_nt_E_Mtail"],
             "f_nt_gain_net_pct": 100.0 * dd["f_nt_gain_net_A21"],
         })
@@ -629,6 +829,7 @@ def run_phase_maps() -> dict:
             sol = fp.solve_1d_steady(N_E=800, W_min=1e-5, W_max=400.0, T_e0=0.0625,
                                      dT_dir=0.03333, Lambda=lam, nu_c=nuc, T_bg=0.0625 + 0.03333)
             dd = fp.fit_dual_maxwellian_kappa(sol["W"], sol["dW"], sol["F"], E0=0.09375)
+            dp = fp.fit_dual_maxwellian_kappa_pinned(sol["W"], sol["dW"], sol["F"], T_M_pin=0.0625 + 0.03333, E0=0.09375)
             dm = fp.core_maxwellian_excess(sol["W"], sol["dW"], sol["F"], E0=0.09375)
             dW_in = sol["dW_dir"] + sol["P_fermi"]
             nuc_source.append({
@@ -638,6 +839,8 @@ def run_phase_maps() -> dict:
                 "P_coll_to_bath": sol["P_coll_to_bath"],
                 "coll_reprocessed_frac_of_gain_pct": 100.0 * sol["P_coll_to_bath"] / max(dW_in, 1e-30),
                 "f_nt_E_A21_pct": 100.0 * dd["f_nt_E_A21"],
+                "f_nt_E_pinned_pct": 100.0 * dp["f_nt_E_pinned"],
+                "f_nt_gain_pinned_pct": 100.0 * dp["f_nt_gain_pinned"],
                 "f_nt_E_Mtail_pct": 100.0 * dm["f_nt_E_Mtail"],
                 "f_nt_gain_net_pct": 100.0 * dd["f_nt_gain_net_A21"],
                 "energy_err": sol["energy_err"],
@@ -665,8 +868,10 @@ def run_phase_maps() -> dict:
         Fs = td_prop["snapshots"][round(ts, 6)]
         Wm = float(np.sum(td_prop["W"] * Fs * td_prop["dW"]))
         dd = fp.fit_dual_maxwellian_kappa(td_prop["W"], td_prop["dW"], Fs, E0=W0)
+        dp = fp.fit_dual_maxwellian_kappa_pinned(td_prop["W"], td_prop["dW"], Fs, T_M_pin=T_inj_p, E0=W0)
         dm = fp.core_maxwellian_excess(td_prop["W"], td_prop["dW"], Fs, E0=W0, T_inj=T_inj_p)
         dW_to_bath = td_prop["W0"] - Wm
+        dE_nt_pin = dp["E_nt_pinned"] - dp["N_nt_pinned"] * W0
         prop_rows.append({
             "nu_c_t_prop": ts,
             "W_remaining": Wm,
@@ -675,7 +880,11 @@ def run_phase_maps() -> dict:
             "direct_heat_share_of_src_gain_pct": 100.0 * dW_dir_src / dW_src_gain,
             "E_nt_over_Tinj_frac_of_init_pct": 100.0 * dm["E_nt_over_Tinj"] / max(E_nt_0, 1e-30),
             "remaining_f_nt_E_over_Tinj_pct": 100.0 * dm["f_nt_E_over_Tinj"],
+            "remaining_f_nt_E_pinned_pct": 100.0 * dp["f_nt_E_pinned"],
+            "remaining_f_nt_gain_pinned_pct": 100.0 * dp["f_nt_gain_pinned"],
+            "remaining_tail_gain_pinned_of_src_gain_pct": 100.0 * dE_nt_pin / dW_src_gain,
             "remaining_f_nt_E_A21_pct": 100.0 * dd["f_nt_E_A21"],
+            "remaining_f_nt_gain_net_pct": 100.0 * dd["f_nt_gain_net_A21"],
             "remaining_f_nt_E_Mtail_pct": 100.0 * dm["f_nt_E_Mtail"],
         })
     maps["post_release_thermalization"] = {
@@ -683,6 +892,159 @@ def run_phase_maps() -> dict:
         "source_dW_dir": dW_dir_src, "energy_err": td_prop["energy_err"],
         "snapshots": prop_rows,
     }
+
+    # (iii) Multi-parameter post-release thermalization robustness (low beta_e=0.02 & moderate bg=0.50)
+    prop_multi = {}
+    for lbl, be_m, bg_m in [("beta0p02_bg0p10", 0.02, 0.10), ("beta0p125_bg0p50", 0.125, 0.50)]:
+        Te0_m = 0.5 * be_m
+        W0_m = 1.5 * Te0_m
+        T_inj_m = Te0_m + 0.03333
+        wmin_m = 1e-5 * min(1.0, Te0_m / 0.0625)
+        src_m = fp.solve_1d_steady(N_E=800, W_min=wmin_m, W_max=400.0, T_e0=Te0_m,
+                                   dT_dir=0.03333, Lambda=fp.g_fermi(bg_m) / 2.2)
+        t_m = [0.0, 2.0, 5.0, 10.0, 50.0]
+        td_m = fp.solve_1d_timedep(
+            N_E=800, W_min=wmin_m, W_max=400.0, T_e0=Te0_m, t_end=50.0, dt=0.05,
+            nu_c_func=lambda t: 1.0, T_bg_func=lambda t: T_inj_m,
+            closed_box=True, F_init=src_m["F"], save_times=t_m,
+        )
+        dW_src_m = td_m["W0"] - W0_m
+        rows_m = []
+        for ts in t_m:
+            Fs = td_m["snapshots"][round(ts, 6)]
+            Wm = float(np.sum(td_m["W"] * Fs * td_m["dW"]))
+            dd_m = fp.fit_dual_maxwellian_kappa(td_m["W"], td_m["dW"], Fs, E0=W0_m)
+            dp_m = fp.fit_dual_maxwellian_kappa_pinned(td_m["W"], td_m["dW"], Fs, T_M_pin=T_inj_m, E0=W0_m)
+            dW_bath = td_m["W0"] - Wm
+            dE_nt_pin = dp_m["E_nt_pinned"] - dp_m["N_nt_pinned"] * W0_m
+            rows_m.append({
+                "nu_c_t_prop": ts,
+                "coll_heat_share_of_src_gain_pct": 100.0 * dW_bath / dW_src_m,
+                "direct_heat_share_of_src_gain_pct": 100.0 * 0.05 / dW_src_m,
+                "remaining_tail_gain_pinned_of_src_gain_pct": 100.0 * dE_nt_pin / dW_src_m,
+                "remaining_f_nt_gain_net_pct": 100.0 * dd_m["f_nt_gain_net_A21"],
+                "remaining_f_nt_E_A21_pct": 100.0 * dd_m["f_nt_E_A21"],
+            })
+        prop_multi[lbl] = {
+            "beta_e": be_m, "Bg_B0": bg_m, "source_dW_gain": dW_src_m,
+            "energy_err": td_m["energy_err"], "snapshots": rows_m,
+        }
+    maps["post_release_thermalization_multi"] = prop_multi
+
+    # (iv) Strictly energy-conserving isolated self-thermalizing coronal trap (P_coll(T_bg*(t)) == 0)
+    td_iso = fp.solve_1d_self_thermalizing(
+        src_cl["W"], src_cl["edges"], src_cl["dW"], src_cl["F"],
+        t_end=100.0, dt=0.1, nu_c=1.0, save_times=t_snaps,
+    )
+    iso_rows = []
+    for ts in t_snaps:
+        tk = round(ts, 6)
+        Fs = td_iso["snapshots"][tk]
+        Wm = float(np.sum(td_iso["W"] * Fs * td_iso["dW"]))
+        dd_i = fp.fit_dual_maxwellian_kappa(td_iso["W"], td_iso["dW"], Fs, E0=W0)
+        dm_i = fp.core_maxwellian_excess(td_iso["W"], td_iso["dW"], Fs, E0=W0)
+        iso_rows.append({
+            "nu_c_t_prop": ts,
+            "W_mean": Wm,
+            "energy_err": abs(Wm - td_iso["W_target"]) / td_iso["W_target"],
+            "T_bg_star": td_iso["Tbg_star"][tk],
+            "T_M_free": dd_i["T_M"],
+            "f_nt_E_A21_pct": 100.0 * dd_i["f_nt_E_A21"],
+            "f_nt_gain_net_pct": 100.0 * dd_i["f_nt_gain_net_A21"],
+            "f_nt_E_Mtail_pct": 100.0 * dm_i["f_nt_E_Mtail"],
+            "f_nt_gain_Mtail_pct": 100.0 * dm_i["f_nt_gain_Mtail"],
+        })
+    maps["isolated_self_thermalization"] = {
+        "W_target": td_iso["W_target"], "T_eq": td_iso["T_eq"],
+        "max_energy_err": td_iso["max_energy_err"], "particle_err": td_iso["particle_err"],
+        "snapshots": iso_rows,
+    }
+
+    # (iv-b) Post-release propagation into ambient unheated coronal loop (T_bg = T_e0 < T_inj)
+    td_amb = fp.solve_1d_timedep(
+        N_E=800, W_min=1e-5, W_max=400.0, T_e0=Te0, t_end=100.0, dt=0.05,
+        nu_c_func=lambda t: 1.0, T_bg_func=lambda t: Te0,
+        closed_box=True, F_init=src_cl["F"], save_times=t_snaps,
+    )
+    amb_rows = []
+    for ts in t_snaps:
+        Fs = td_amb["snapshots"][round(ts, 6)]
+        Wm = float(np.sum(td_amb["W"] * Fs * td_amb["dW"]))
+        dd_a = fp.fit_dual_maxwellian_kappa(td_amb["W"], td_amb["dW"], Fs, E0=W0)
+        dW_bath_a = td_amb["W0"] - Wm
+        amb_rows.append({
+            "nu_c_t_prop": ts,
+            "W_remaining": Wm,
+            "coll_heat_share_of_src_gain_pct": 100.0 * dW_bath_a / dW_src_gain,
+            "T_M_free": dd_a["T_M"],
+            "remaining_f_nt_gain_net_pct": 100.0 * dd_a["f_nt_gain_net_A21"],
+            "remaining_f_nt_E_A21_pct": 100.0 * dd_a["f_nt_E_A21"],
+        })
+    maps["post_release_ambient_Te0"] = {
+        "T_bg": Te0, "source_dW_gain": dW_src_gain,
+        "energy_err": td_amb["energy_err"], "snapshots": amb_rows,
+    }
+
+    # (v) Physical CGS coronal flare dimensional mapping & relativistic tail share (W > 128 keV = 0.25 m_e c^2)
+    m_p_cgs = 1.67262192e-24
+    m_e_cgs = 9.10938370e-28
+    e_cgs = 4.8032047e-10
+    keV_erg = 1.60217663e-9
+    kB_keV_MK = 0.08617333
+    lnL = 20.0
+    coronal_rows = []
+    for lbl_c, B0, ne_c, T_MK in [
+        ("High-beta loop",     30.0, 1e10, 3.0),
+        ("Moderate flare",     50.0, 1e10, 2.0),
+        ("Typical impulsive", 100.0, 1e10, 2.0),
+        ("Strong active",     100.0,  3e9, 2.0),
+        ("Extreme B",         200.0,  3e9, 2.0),
+    ]:
+        CA0 = B0 / np.sqrt(4.0 * np.pi * ne_c * m_p_cgs)
+        E_A_keV = (m_p_cgs * CA0 * CA0) / keV_erg
+        Te0_keV = T_MK * kB_keV_MK
+        be_c = 2.0 * Te0_keV / E_A_keV
+        Tinj_keV = Te0_keV + 0.03333 * E_A_keV
+        v_th = np.sqrt(2.0 * Tinj_keV * keV_erg / m_e_cgs)
+        nu_c_phys = 4.0 * np.pi * ne_c * (e_cgs ** 4) * lnL / (m_e_cgs ** 2 * v_th ** 3)
+        tau_island = 5e7 / CA0  # 500 km plasmoid crossing L_island / C_A0
+        N_col_10 = ne_c * v_th * (10.0 / nu_c_phys)
+        Te0_d = 0.5 * be_c
+        s_c = fp.solve_1d_steady(
+            N_E=800, W_min=1e-5 * min(1.0, Te0_d / 0.0625), W_max=max(400.0, 800.0 * Te0_d),
+            T_e0=Te0_d, dT_dir=0.03333, Lambda=fp.g_fermi(0.10) / 2.2,
+        )
+        m_rel = s_c["W"] > (128.0 / E_A_keV)
+        frac_rel = float(np.sum(s_c["W"][m_rel] * s_c["F"][m_rel] * s_c["dW"][m_rel]) / s_c["W_tot"])
+        coronal_rows.append({
+            "regime": lbl_c, "B0_G": B0, "n_e_cm3": ne_c, "T_e0_MK": T_MK,
+            "C_A0_kms": CA0 / 1e5, "m_i_CA02_keV": E_A_keV, "beta_e": be_c,
+            "T_inj_keV": Tinj_keV, "nu_c_s_inv": nu_c_phys,
+            "tau_island_500km_s": tau_island, "nu_c_tau_island": nu_c_phys * tau_island,
+            "N_col_nuc_t10_cm2": N_col_10, "E_gt_128keV_pct": 100.0 * frac_rel,
+        })
+    maps["coronal_dimensional_mapping"] = coronal_rows
+
+    # (vi) Finite upper-energy cutoff W_cut sensitivity (Yin+26 L_0 limit, exact spectrum at bg=0.10, beta_e=0.125)
+    W_ex_c, _, dW_ex_c = fp.build_log_grid(2000, 1e-5, 400.0)
+    F_ex_c = fp.exact_pure_fermi_F(W_ex_c, T_inj_p, fp.g_fermi(0.10) / 2.2)
+    wcut_rows = []
+    for wcut in [1.0, 2.0, 5.0, 10.0, 25.0, 100.0, 400.0]:
+        mc = W_ex_c <= wcut
+        Wc, dWc, Fc = W_ex_c[mc], dW_ex_c[mc], F_ex_c[mc]
+        Fc = Fc / np.sum(Fc * dWc)
+        Wm_c = float(np.sum(Wc * Fc * dWc))
+        dp_c = fp.fit_dual_maxwellian_kappa_pinned(Wc, dWc, Fc, T_M_pin=T_inj_p, E0=W0)
+        dd_c = fp.fit_dual_maxwellian_kappa(Wc, dWc, Fc, E0=W0)
+        wcut_rows.append({
+            "W_cut": wcut, "W_cut_over_T_inj": wcut / T_inj_p,
+            "W_mean": Wm_c, "dW_tot": Wm_c - W0,
+            "f_nt_E_pinned_pct": 100.0 * dp_c["f_nt_E_pinned"],
+            "f_nt_gain_pinned_pct": 100.0 * dp_c["f_nt_gain_pinned"],
+            "f_nt_gain_pinned_fit_pct": 100.0 * dp_c["f_nt_gain_pinned_fit"],
+            "f_nt_gain_net_pct": 100.0 * dd_c["f_nt_gain_net_A21"],
+        })
+    maps["finite_Wcut_sensitivity"] = wcut_rows
 
     # 3e. 2D Pitch-Angle + Betatron + Parallel-loss sensitivity
     p2d_sens = []
@@ -699,7 +1061,7 @@ def run_phase_maps() -> dict:
                 "Tpar_over_Tperp": s2["Tpar_over_Tperp"],
                 "f_nt_E_A21_pct": 100.0 * dd["f_nt_E_A21"],
                 "f_nt_gain_net_pct": 100.0 * dd["f_nt_gain_net_A21"],
-                "particle_err": s2["particle_err"],
+                "particle_err": s2["particle_err"], "energy_err": s2["energy_err"],
             })
     # Also test parallel free-streaming escape in 2D
     for eref in [4.0, 1.0]:
@@ -714,9 +1076,78 @@ def run_phase_maps() -> dict:
             "Tpar_over_Tperp": s2["Tpar_over_Tperp"],
             "f_nt_E_A21_pct": 100.0 * dd["f_nt_E_A21"],
             "f_nt_gain_net_pct": 100.0 * dd["f_nt_gain_net_A21"],
-            "particle_err": s2["particle_err"],
+            "particle_err": s2["particle_err"], "energy_err": s2["energy_err"],
         })
     maps["sensitivity_2d"] = p2d_sens
+
+    # 3f. 2D guiding-center firehose parameter F_e = (2 W_par - W_perp)/(1 + bg^2) & gain-partition beta_e scan
+    fh_2d_scan = []
+    lam_2d_01 = fp.g_fermi(0.10) / 2.2
+    for nusc in [1.0, 2.0, 5.0, 8.0]:
+        for be in [0.005, 0.05, 0.125, 0.30, 1.0]:
+            Te0_2 = 0.5 * be
+            W0_2 = 1.5 * Te0_2
+            T_inj_2 = Te0_2 + 0.03333
+            s2 = fp.solve_2d_steady(
+                N_E=240, N_mu=32, W_min=1e-4 * min(1.0, Te0_2 / 0.0625), W_max=max(2000.0, 4000.0 * Te0_2),
+                T_e0=Te0_2, dT_dir=0.03333, Lambda=lam_2d_01, nu_sc=nusc,
+            )
+            dp2 = fp.fit_dual_maxwellian_kappa_pinned(s2["W"], s2["dW"], s2["F"], T_M_pin=T_inj_2, E0=W0_2)
+            F_fh = s2["Ppar_minus_Pperp_over_Bx2_4pi"] / (1.0 + 0.10**2)
+            fh_2d_scan.append({
+                "nu_sc": nusc, "beta_e": be, "Bg_B0": 0.10,
+                "W_tot": s2["W_tot"], "dW_tot": s2["W_tot"] - W0_2,
+                "Tpar_over_Tperp": s2["Tpar_over_Tperp"],
+                "F_firehose_e": F_fh,
+                "f_nt_E_pinned_pct": 100.0 * dp2["f_nt_E_pinned"],
+                "f_nt_gain_pinned_pct": 100.0 * dp2["f_nt_gain_pinned"],
+                "f_nt_gain_pinned_fit_pct": 100.0 * dp2["f_nt_gain_pinned_fit"],
+                "top_bin_E_frac": s2["top_bin_energy_frac"],
+                "particle_err": s2["particle_err"], "energy_err": s2["energy_err"],
+            })
+    maps["firehose_2d_beta_scan"] = fh_2d_scan
+
+    # 3g. Finite-duration open-sheet transient equilibration of <W>(t) and f_nt,gain^pin(t)
+    #     Starting from directly heated core F_M(T_inj) at t=0 (beta_e=0.125, dT_dir=0.03333)
+    trans_open = {}
+    T_e0_tr = 0.0625
+    W0_tr = 1.5 * T_e0_tr
+    dT_tr = 0.03333
+    T_inj_tr = T_e0_tr + dT_tr
+    W_inj_tr = 1.5 * T_inj_tr
+    W_tr, _, dW_tr = fp.build_log_grid(800, 1e-5, 400.0)
+    F0_tr = fp.maxwellian_F(W_tr, T_inj_tr)
+    F0_tr /= np.sum(F0_tr * dW_tr)
+    t_snaps_tr = [0.5, 1.0, 2.0, 4.0, 8.0, 16.0]
+    for bg_tr in [0.10, 0.50, 1.00]:
+        lam_tr = fp.g_fermi(bg_tr) / 2.2
+        W_ss_ex = W_inj_tr / (1.0 - lam_tr)
+        td_tr = fp.solve_1d_timedep(
+            N_E=800, W_min=1e-5, W_max=400.0, T_e0=T_e0_tr, t_end=16.0, dt=0.02,
+            Lambda_func=lambda t, l=lam_tr: l, dT_dir_func=lambda t: dT_tr,
+            tau_esc=1.0, closed_box=False, F_init=F0_tr, save_times=t_snaps_tr,
+        )
+        ss_tr = fp.solve_1d_steady(N_E=800, W_min=1e-5, W_max=400.0, T_e0=T_e0_tr, dT_dir=dT_tr, Lambda=lam_tr)
+        rows_tr = []
+        for ts in t_snaps_tr:
+            Fs = td_tr["snapshots"][round(ts, 6)]
+            Wm = float(np.sum(td_tr["W"] * Fs * td_tr["dW"]))
+            W_ana = W_ss_ex - (W_ss_ex - W_inj_tr) * np.exp(-(1.0 - lam_tr) * ts)
+            dp_t = fp.fit_dual_maxwellian_kappa_pinned(td_tr["W"], td_tr["dW"], Fs, T_M_pin=T_inj_tr, E0=W0_tr)
+            dd_t = fp.fit_dual_maxwellian_kappa(td_tr["W"], td_tr["dW"], Fs, E0=W0_tr)
+            rows_tr.append({
+                "t_over_tau_esc0": ts, "W_mean": Wm, "W_mean_analytic": W_ana,
+                "fermi_gain_frac_of_ss_pct": 100.0 * (Wm - W_inj_tr) / max(ss_tr["W_tot"] - W_inj_tr, 1e-30),
+                "f_nt_E_pinned_pct": 100.0 * dp_t["f_nt_E_pinned"],
+                "f_nt_gain_pinned_pct": 100.0 * dp_t["f_nt_gain_pinned"],
+                "f_nt_gain_pinned_fit_pct": 100.0 * dp_t["f_nt_gain_pinned_fit"],
+                "f_nt_gain_net_pct": 100.0 * dd_t["f_nt_gain_net_A21"],
+            })
+        trans_open[f"bg_{bg_tr:.2f}"] = {
+            "Bg_B0": bg_tr, "Lambda": lam_tr, "tau_eq_over_tau_esc0": 1.0 / (1.0 - lam_tr),
+            "W_ss_exact": W_ss_ex, "snapshots": rows_tr,
+        }
+    maps["transient_open_sheet"] = trans_open
     return maps
 
 
@@ -753,6 +1184,72 @@ def run_convergence() -> dict:
             "top_bin_E_frac": s["top_bin_energy_frac"], "energy_err": s["energy_err"],
         })
     conv["steady_1d_Wmax"] = wmax_rows
+
+    # 4a-bis. Convergence of headline firehose-capped gain partition (N_E = 400, 800, 1600)
+    pm_conv_rows = []
+    dT_dir_pm = 0.03333
+    for bg in [0.0, 1.5]:
+        for be in [0.005, 0.125, 0.30, 1.0, 3.0]:
+            Te0 = 0.5 * be
+            W0_p = 1.5 * Te0
+            T_inj_p = Te0 + dT_dir_pm
+            W_inj_p = W0_p + 1.5 * dT_dir_pm
+            dW_cap_p = 0.25 * (1.0 + bg * bg)
+            lam_eff_p = min(fp.g_fermi(bg) / 2.2, dW_cap_p / (W_inj_p + dW_cap_p))
+            for ne in [400, 800, 1600]:
+                sp = fp.solve_1d_steady(
+                    N_E=ne, W_min=1e-5 * min(1.0, Te0 / 0.0625), W_max=max(400.0, 800.0 * Te0),
+                    T_e0=Te0, dT_dir=dT_dir_pm, Lambda=lam_eff_p,
+                )
+                dpp = fp.fit_dual_maxwellian_kappa_pinned(sp["W"], sp["dW"], sp["F"], T_M_pin=T_inj_p, E0=W0_p)
+                ddp = fp.fit_dual_maxwellian_kappa(sp["W"], sp["dW"], sp["F"], E0=W0_p)
+                pm_conv_rows.append({
+                    "Bg_B0": bg, "beta_e": be, "N_E": ne,
+                    "dW_tot": sp["W_tot"] - W0_p,
+                    "f_nt_E_pinned_pct": 100.0 * dpp["f_nt_E_pinned"],
+                    "f_nt_gain_pinned_pct": 100.0 * dpp["f_nt_gain_pinned"],
+                    "f_nt_gain_pinned_fit_pct": 100.0 * dpp["f_nt_gain_pinned_fit"],
+                    "f_nt_gain_net_pct": 100.0 * ddp["f_nt_gain_net_A21"],
+                    "energy_err": sp["energy_err"],
+                })
+    conv["phase_map_gain_NE"] = pm_conv_rows
+
+    # 4a-ter. Exact continuum error separation: zero-flux BC offset vs 1st-order upwind error
+    err_sep_rows = []
+    for bg in [0.0, 1.5]:
+        for be in [0.005, 0.125, 0.30, 1.0, 3.0]:
+            Te0 = 0.5 * be
+            W0_p = 1.5 * Te0
+            T_inj_p = Te0 + dT_dir_pm
+            W_inj_p = W0_p + 1.5 * dT_dir_pm
+            dW_cap_p = 0.25 * (1.0 + bg * bg)
+            lam_eff_p = min(fp.g_fermi(bg) / 2.2, dW_cap_p / (W_inj_p + dW_cap_p))
+            wmin_p = 1e-5 * min(1.0, Te0 / 0.0625)
+            wmax_p = max(400.0, 800.0 * Te0)
+            s_zf = fp.solve_1d_steady(N_E=800, W_min=wmin_p, W_max=wmax_p, T_e0=Te0, dT_dir=dT_dir_pm, Lambda=lam_eff_p, inflow_bc=False)
+            s_in8 = fp.solve_1d_steady(N_E=800, W_min=wmin_p, W_max=wmax_p, T_e0=Te0, dT_dir=dT_dir_pm, Lambda=lam_eff_p, inflow_bc=True)
+            s_in16 = fp.solve_1d_steady(N_E=1600, W_min=wmin_p, W_max=wmax_p, T_e0=Te0, dT_dir=dT_dir_pm, Lambda=lam_eff_p, inflow_bc=True)
+            F_ex_p = fp.exact_pure_fermi_F(s_zf["W"], T_inj_p, lam_eff_p)
+            dp_zf = fp.fit_dual_maxwellian_kappa_pinned(s_zf["W"], s_zf["dW"], s_zf["F"], T_M_pin=T_inj_p, E0=W0_p)
+            dp_in8 = fp.fit_dual_maxwellian_kappa_pinned(s_in8["W"], s_in8["dW"], s_in8["F"], T_M_pin=T_inj_p, E0=W0_p)
+            dp_in16 = fp.fit_dual_maxwellian_kappa_pinned(s_in16["W"], s_in16["dW"], s_in16["F"], T_M_pin=T_inj_p, E0=W0_p)
+            dp_ex = fp.fit_dual_maxwellian_kappa_pinned(s_zf["W"], s_zf["dW"], F_ex_p, T_M_pin=T_inj_p, E0=W0_p)
+            g_zf = 100.0 * dp_zf["f_nt_gain_pinned"]
+            g_in8 = 100.0 * dp_in8["f_nt_gain_pinned"]
+            g_in16 = 100.0 * dp_in16["f_nt_gain_pinned"]
+            g_ex = 100.0 * dp_ex["f_nt_gain_pinned"]
+            err_sep_rows.append({
+                "Bg_B0": bg, "beta_e": be,
+                "zf800_gain_pct": g_zf, "inflow800_gain_pct": g_in8,
+                "inflow1600_gain_pct": g_in16, "exact_continuum_gain_pct": g_ex,
+                "exact_continuum_gain_fit_pct": 100.0 * dp_ex["f_nt_gain_pinned_fit"],
+                "exact_continuum_E_pct": 100.0 * dp_ex["f_nt_E_pinned"],
+                "BC_offset_pp": g_zf - g_in8,
+                "upwind_err_NE800_pp": g_in8 - g_ex,
+                "upwind_err_NE1600_pp": g_in16 - g_ex,
+                "inflow800_energy_err": s_in8["energy_err"],
+            })
+    conv["exact_continuum_error_separation"] = err_sep_rows
 
     # 4b. Hardest tail pure-Fermi (Bg=0.10, Lambda=0.4456, p=3.244, nu_c=0) vs exact analytical!
     lam_h = fp.g_fermi(0.10) / 2.2
@@ -816,7 +1313,9 @@ def run_convergence() -> dict:
             "N_E": ne, "N_mu": nmu, "W_tot": s2["W_tot"],
             "Tpar_over_Tperp": s2["Tpar_over_Tperp"], "p_num": p_f,
             "f_nt_E_A21_pct": 100.0 * dd["f_nt_E_A21"],
-            "particle_err": s2["particle_err"], "top_bin_E_frac": s2["top_bin_energy_frac"],
+            "f_nt_gain_net_pct": 100.0 * dd["f_nt_gain_net_A21"],
+            "particle_err": s2["particle_err"], "energy_err": s2["energy_err"],
+            "top_bin_E_frac": s2["top_bin_energy_frac"],
         })
     conv["steady_2d_grid"] = g2d_rows
 
@@ -829,9 +1328,81 @@ def run_convergence() -> dict:
             "W_max": wmax, "W_tot": s2["W_tot"],
             "Tpar_over_Tperp": s2["Tpar_over_Tperp"],
             "f_nt_E_A21_pct": 100.0 * dd["f_nt_E_A21"],
+            "f_nt_gain_net_pct": 100.0 * dd["f_nt_gain_net_A21"],
+            "energy_err": s2["energy_err"],
             "top_bin_E_frac": s2["top_bin_energy_frac"],
         })
     conv["steady_2d_Wmax"] = wmax2d_rows
+
+    # 4e. Post-release Coulomb thermalization convergence (dt, N_E, & 2nd-order Crank-Nicolson)
+    from scipy import sparse as _sp
+    from scipy.sparse.linalg import factorized as _factorized
+    Te0_p = 0.0625; W0_p = 1.5 * Te0_p; dT_p = 0.03333; Tinj_p = Te0_p + dT_p
+    lam_p = fp.g_fermi(0.10) / 2.2
+    src800_p = fp.solve_1d_steady(N_E=800, W_min=1e-5, W_max=400.0, T_e0=Te0_p, dT_dir=dT_p, Lambda=lam_p)
+    dW_src_p = src800_p["W_tot"] - W0_p
+    pr_conv_rows = []
+    for dt_p in [0.20, 0.05, 0.0125]:
+        td_p = fp.solve_1d_timedep(
+            N_E=800, W_min=1e-5, W_max=400.0, T_e0=Te0_p, t_end=50.0, dt=dt_p,
+            nu_c_func=lambda t: 1.0, T_bg_func=lambda t: Tinj_p,
+            closed_box=True, F_init=src800_p["F"], save_times=[10.0, 50.0],
+        )
+        row_p = {"scheme": "BE", "N_E": 800, "dt": dt_p, "energy_err": td_p["energy_err"]}
+        for ts in [10.0, 50.0]:
+            Fs = td_p["snapshots"][round(ts, 6)]
+            Wm = float(np.sum(td_p["W"] * Fs * td_p["dW"]))
+            dp = fp.fit_dual_maxwellian_kappa_pinned(td_p["W"], td_p["dW"], Fs, T_M_pin=Tinj_p, E0=W0_p)
+            dd = fp.fit_dual_maxwellian_kappa(td_p["W"], td_p["dW"], Fs, E0=W0_p)
+            tag = f"t{int(ts)}"
+            row_p[f"coll_{tag}_pct"] = 100.0 * (src800_p["W_tot"] - Wm) / dW_src_p
+            row_p[f"tail_{tag}_pct"] = 100.0 * (dp["E_nt_pinned"] - dp["N_nt_pinned"] * W0_p) / dW_src_p
+            row_p[f"freeG_{tag}_pct"] = 100.0 * dd["f_nt_gain_net_A21"]
+        pr_conv_rows.append(row_p)
+    # Independent 2nd-order Crank-Nicolson time stepping at N_E=800, dt=0.05
+    Wp, ep, dWp = src800_p["W"], src800_p["edges"], src800_p["dW"]
+    Mp, _, _ = fp._build_1d_flux_matrix(Wp, ep, dWp, 0.0, 0.0, 1.0, Tinj_p, np.full(800, 1e300))
+    Ip = _sp.eye(800, format="csc")
+    solve_cn = _factorized((Ip + 0.025 * Mp).tocsc())
+    R_cn = (Ip - 0.025 * Mp).tocsc()
+    F_cn = src800_p["F"].copy()
+    cn_sn = {}
+    for k_cn in range(1, 1001):
+        F_cn = solve_cn(R_cn @ F_cn)
+        tc = round(k_cn * 0.05, 6)
+        if tc in (10.0, 50.0):
+            cn_sn[tc] = F_cn.copy()
+    row_cn = {"scheme": "CN", "N_E": 800, "dt": 0.05, "energy_err": abs(float(np.sum(F_cn * dWp)) - 1.0)}
+    for ts in [10.0, 50.0]:
+        Fs = cn_sn[ts]
+        Wm = float(np.sum(Wp * Fs * dWp))
+        dp = fp.fit_dual_maxwellian_kappa_pinned(Wp, dWp, Fs, T_M_pin=Tinj_p, E0=W0_p)
+        dd = fp.fit_dual_maxwellian_kappa(Wp, dWp, Fs, E0=W0_p)
+        tag = f"t{int(ts)}"
+        row_cn[f"coll_{tag}_pct"] = 100.0 * (src800_p["W_tot"] - Wm) / dW_src_p
+        row_cn[f"tail_{tag}_pct"] = 100.0 * (dp["E_nt_pinned"] - dp["N_nt_pinned"] * W0_p) / dW_src_p
+        row_cn[f"freeG_{tag}_pct"] = 100.0 * dd["f_nt_gain_net_A21"]
+    pr_conv_rows.append(row_cn)
+    for ne_p in [400, 1600]:
+        src_n = fp.solve_1d_steady(N_E=ne_p, W_min=1e-5, W_max=400.0, T_e0=Te0_p, dT_dir=dT_p, Lambda=lam_p)
+        dW_n = src_n["W_tot"] - W0_p
+        td_n = fp.solve_1d_timedep(
+            N_E=ne_p, W_min=1e-5, W_max=400.0, T_e0=Te0_p, t_end=50.0, dt=0.05,
+            nu_c_func=lambda t: 1.0, T_bg_func=lambda t: Tinj_p,
+            closed_box=True, F_init=src_n["F"], save_times=[10.0, 50.0],
+        )
+        row_n = {"scheme": "BE", "N_E": ne_p, "dt": 0.05, "energy_err": td_n["energy_err"]}
+        for ts in [10.0, 50.0]:
+            Fs = td_n["snapshots"][round(ts, 6)]
+            Wm = float(np.sum(td_n["W"] * Fs * td_n["dW"]))
+            dp = fp.fit_dual_maxwellian_kappa_pinned(td_n["W"], td_n["dW"], Fs, T_M_pin=Tinj_p, E0=W0_p)
+            dd = fp.fit_dual_maxwellian_kappa(td_n["W"], td_n["dW"], Fs, E0=W0_p)
+            tag = f"t{int(ts)}"
+            row_n[f"coll_{tag}_pct"] = 100.0 * (src_n["W_tot"] - Wm) / dW_n
+            row_n[f"tail_{tag}_pct"] = 100.0 * (dp["E_nt_pinned"] - dp["N_nt_pinned"] * W0_p) / dW_n
+            row_n[f"freeG_{tag}_pct"] = 100.0 * dd["f_nt_gain_net_A21"]
+        pr_conv_rows.append(row_n)
+    conv["post_release_thermalization_conv"] = pr_conv_rows
 
     return conv
 
@@ -871,9 +1442,6 @@ def main():
     path = os.path.join(OUT_DIR, "results.json")
     with open(path, "w") as f:
         json.dump(out, f, indent=2)
-    # Also save digitized benchmarks for full reproducibility inside submission folder
-    with open(".tmp/PC-007892/benchmarks.json") as src, open(os.path.join(OUT_DIR, "digitized_benchmarks.json"), "w") as dst:
-        dst.write(src.read())
 
     print(f"Saved {path} ({os.path.getsize(path)/1024:.1f} KB) in {time.time()-t0:.1f}s total")
 
@@ -907,9 +1475,18 @@ def main():
             fnt_e = r.get("f_nt_E_over_T0_pct", 0.0)
             print(f"    t={r['t']:4.1f} bg={r['Bg_Bx']:.2f}: Te={r['Te']:.4f} ({r['Te_over_Te0']:.2f}x), fn>3W={fn3:.4f}, fnt_A21={r['f_nt_E_A21_pct']:5.1f}%, pin={fnt_p:5.1f}%, exc={fnt_e:5.1f}%")
 
+    print("\n--- FIREHOSE-CAPPED GAIN PARTITION (bg=0.0, 0.5, 1.5) ---")
+    for r in pm["beta_bg_firehose_steady"]:
+        if r["Bg_B0"] in (0.0, 0.5, 1.5):
+            tag = "CAP" if r["firehose_active"] else "geo"
+            print(f"  bg={r['Bg_B0']:3.1f} beta={r['beta_e']:5.3f} [{tag}]: dW={r['dW_tot']:.4f}, p={r['p_eff']:5.2f}, "
+                  f"pin_gain={r['f_nt_gain_pinned_pct']:5.1f}% (fit {r['f_nt_gain_pinned_fit_pct']:5.1f}%), "
+                  f"free_gain={r['f_nt_gain_net_pct']:5.1f}%, pin_E={r['f_nt_E_pinned_pct']:5.1f}%")
+
     print("\n--- POST-RELEASE THERMALIZATION (Bg=0.10 source) ---")
     for r in pm["post_release_thermalization"]["snapshots"]:
-        print(f"  nu_c*t={r['nu_c_t_prop']:5.1f}: coll_heat={r['coll_heat_share_of_src_gain_pct']:5.1f}%, direct_heat={r['direct_heat_share_of_src_gain_pct']:5.1f}%, exc_rem={r['remaining_f_nt_E_over_Tinj_pct']:5.1f}%, A21_fit={r['remaining_f_nt_E_A21_pct']:5.1f}%")
+        print(f"  nu_c*t={r['nu_c_t_prop']:5.1f}: coll_heat={r['coll_heat_share_of_src_gain_pct']:5.1f}%, direct_heat={r['direct_heat_share_of_src_gain_pct']:5.1f}%, "
+              f"tail_gain_of_src={r['remaining_tail_gain_pinned_of_src_gain_pct']:5.1f}%, exc_rem={r['remaining_f_nt_E_over_Tinj_pct']:5.1f}%, A21_fit={r['remaining_f_nt_E_A21_pct']:5.1f}%")
 
 
 if __name__ == "__main__":
