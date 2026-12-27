@@ -198,7 +198,7 @@
       "ratio_lin_over_bmw": -1.1936082370651608
     }
   ],
-  "model_description": "Fixed extensions of digitized diagonal data, BMW total TFF as connected proxy. Fit errors are conditional on diagonal weights and model.",
+  "model_description": "Fixed extensions of digitized diagonal data, BMW total TFF as connected proxy. The 1VMD err field gives the spread of 30 seeded parameter draws using the local fit covariance and diagonal weights. It excludes model uncertainty.",
   "datasets": {
     "BMW2025_a0.064_p0": {
       "1VMD": {

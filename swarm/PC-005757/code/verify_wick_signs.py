@@ -74,7 +74,7 @@ def test_exact_grassmann_signs():
     q_disc_l = sum(c_pi[f] * Q[f] for f in ("u", "d")) * (Q["u"] + Q["d"])
     q_disc_s = sum(c_pi[f] * Q[f] for f in ("u", "d")) * Q["s"]
     q_disc_c = sum(c_pi[f] * Q[f] for f in ("u", "d")) * Q["c"]
-    q_pdisc = sum(c_pi[f] for f in ("u", "d"))  # cancels in isoQCD!
+    q_pdisc = sum(c_pi[f] for f in ("u", "d"))  # cancels in isoQCD
     print(f"  Charge factors (P=tau3/sqrt(2)): Q_conn={q_conn:+.6f} (=sqrt(2)/6), "
           f"Q_disc(l)={q_disc_l:+.6f}, Q_disc(s)={q_disc_s:+.6f}, Q_disc(c)={q_disc_c:+.6f}, "
           f"Q_pdisc={q_pdisc:+.6f}")
@@ -417,12 +417,12 @@ def main():
     # For Hermitian Euclidean gamma matrices c2 == c1* here.
     print(f"  Single-config |c2 - c1*| = {abs(tr_mainz_c2 - np.conj(tr_mainz_c1)):.3e}, |c2 - c1| = {abs(tr_mainz_c2 - tr_mainz_c1):.3e}")
     # Trace identity: [Tr(G(x,z) gm G(z,y) gn G(y,x) g5)]^* = Tr(g5 G^dag(y,x) gn G^dag(z,y) gm G^dag(x,z))
-    # = Tr(g5 g5 G(x,y) g5 gn g5 G(y,z) g5 gm g5 G(z,x) g5) = (+1)(-1)(-1) Tr(G(x,y) gn G(y,z) gm G(z,x) g5) = +c2!!
+    # = Tr(g5 g5 G(x,y) g5 gn g5 G(y,z) g5 gm g5 G(z,x) g5) = (+1)(-1)(-1) Tr(G(x,y) gn G(y,z) gm G(z,x) g5) = +c2
     assert abs(tr_mainz_c2 - np.conj(tr_mainz_c1)) < 1e-11
     print("  Reversed orientations give c1 + c2 = 2 Re[c1].")
 
-    # Check V-disc reality: Tr[G(y,y) gn]^* = Tr[gn g5 G(y,y) g5] = -Tr[G(y,y) gn] (PURELY IMAGINARY!)
-    # and Tr[G(x,z) gm G(z,x) g5]^* = Tr[g5 g5 G(x,z) g5 gm g5 G(z,x) g5] = -Tr[G(x,z) gm G(z,x) g5] (PURELY IMAGINARY!)
+    # Check V-disc reality: Tr[G(y,y) gn]^* = Tr[gn g5 G(y,y) g5] = -Tr[G(y,y) gn] (purely imaginary)
+    # and Tr[G(x,z) gm G(z,x) g5]^* = Tr[g5 g5 G(x,z) g5 gm g5 G(z,x) g5] = -Tr[G(x,z) gm G(z,x) g5] (purely imaginary)
     tr_v = np.trace(site_slice(Gs["l"], y, y) @ gn)
     tr_vp = np.trace(site_slice(Gs["l"], x, z) @ gm @ site_slice(Gs["l"], z, x) @ g5c)
     print(f"  V-loop real part = {tr_v.real:.3e}, PV-loop real part = {tr_vp.real:.3e}")

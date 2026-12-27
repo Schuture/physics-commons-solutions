@@ -85,7 +85,7 @@ def compare_24id_24d():
 
 
 def weight_functions(Q1, Q2, tau, m_mu=M_MU, m_pi=M_PI0):
-    """Exact dimensionless HLbL pion-pole weight functions w_1, w_2
+    """Dimensionless HLbL pion-pole weight functions w_1, w_2
     (Jegerlehner & Nyffeler 2009; Nyffeler 2016 PRD 94, 053006; arXiv:2308.12458 App. A).
 
     Master formula:
@@ -112,7 +112,7 @@ def weight_functions(Q1, Q2, tau, m_mu=M_MU, m_pi=M_PI0):
     # Numerically stable (1 - R_mi) = -4 m^2 / (Q_i^2 (1 + R_mi))
     omR1 = -4.0 * m2 / (Q1s * (1.0 + Rm1))
     omR2 = -4.0 * m2 / (Q2s * (1.0 + Rm2))
-    # Also note (1 - R_mi) / m^2 = -4 / (Q_i^2 (1 + R_mi)) -> stable!
+    # Use the same rationalization for (1 - R_mi) / m^2.
     omR1_m2 = -4.0 / (Q1s * (1.0 + Rm1))
     omR2_m2 = -4.0 / (Q2s * (1.0 + Rm2))
 
@@ -292,14 +292,14 @@ def F_BMW2025_zexp(Q1s, Q2s):
 def load_mainz2019_interpolator(path):
     """Load ancillary TFF.dat from arXiv:1903.09471 (Q1s >= Q2s grid, step 0.025 -> 4.975)."""
     vals = {}
-    q1_set, q2_set = set(), set()
+    q1_set = set()
     with open(path) as f:
         for line in f:
             line = line.strip()
             if not line or line.startswith("#"):
                 continue
-            q1, q2, v, e = map(float, line.split())
-            q1_set.add(q1); q2_set.add(q2)
+            q1, q2, v, _ = map(float, line.split())
+            q1_set.add(q1)
             vals[(q1, q2)] = v
             vals[(q2, q1)] = v
     qs = np.array(sorted(q1_set))
@@ -328,7 +328,7 @@ def load_mainz2019_interpolator(path):
 # 2D extensions of double-virtual F_disc(-Q^2, -Q^2)
 # ----------------------------------------------------------------------
 def dvmd_2d(Q1s, Q2s, c1, M1, c2, M2):
-    """Sum of two factorized VMD terms (Mainz 2024 arXiv:2503.11428 ansatz!)."""
+    """Two factorized VMD terms, inspired by arXiv:2503.11428 Fig. 5."""
     m1s, m2s = M1 * M1, M2 * M2
     return c1 / ((1.0 + Q1s / m1s) * (1.0 + Q2s / m1s)) + c2 / ((1.0 + Q1s / m2s) * (1.0 + Q2s / m2s))
 
@@ -371,7 +371,7 @@ def omega_phi_massmix_2d(Q1s, Q2s, A, M_rho=0.77526, M_omega=0.78266, M_phi=1.01
     """Pure omega-phi mass-mixing shape (normalized by amplitude A at Q1=Q2=0):
       F_disc(-Q1^2,-Q2^2) = (1/2) [ G(Q1s,Q2s) + G(Q2s,Q1s) ]
       G(Q1s,Q2s) = A_norm / (M_rho^2 + Q1s) * 1/(M_omega^2 + Q2s) * [1/(M_omega^2+Q2s) - 1/(M_phi^2+Q2s)].
-    Notice this is NOT factorized in (Q1s, Q2s) — tests single-virtual vs double-virtual!
+    The two assignments of the vector mesons are averaged.
     """
     mr2, mw2, mp2 = M_rho ** 2, M_omega ** 2, M_phi ** 2
     norm0 = (1.0 / (mr2 * mw2)) * (1.0 / mw2 - 1.0 / mp2)
@@ -409,10 +409,10 @@ def main():
     F_m19, qmax_m19 = load_mainz2019_interpolator(os.path.join(data_dir, "mainz2019_TFF.dat"))
     a_m19 = integrate_hlbl(F_m19, nQ=96, ntau=48, Qmax=80.0)
     a_m19_cut = integrate_hlbl(lambda q1, q2: np.where((q1 <= qmax_m19) & (q2 <= qmax_m19), F_m19(q1, q2), 0.0), nQ=96, ntau=48, Qmax=80.0)
-    print(f"  Mainz 2019 TFF.dat (Q^2<={qmax_m19:.3f} + LMD+V tail): {a_m19:.3f} x 10^-11 (cut only: {a_m19_cut:.3f}; pub: 59.7 +/- 3.6)")
-    # Check JN09 VMD normalization (F_pi = 0.0920 GeV gives 57.0 vs 0.092277 giving 56.642)
-    a_vmd_jn = integrate_hlbl(lambda q1, q2: F_VMD(q1, q2, alpha=1.0 / (4.0 * np.pi**2 * 0.0920), MV=0.77), nQ=96, ntau=48, Qmax=80.0)
-    print(f"  VMD (F_pi=0.0920, MV=0.77, JN09 match): {a_vmd_jn:.3f} x 10^-11 (JN09 pub: 57.0)")
+    print(f"  Mainz 2019 TFF.dat (Q^2<={qmax_m19:.3f} + LMD+V tail): {a_m19:.3f} x 10^-11 (table alone: {a_m19_cut:.3f})")
+    # Vary F_pi in the normalization of the test VMD form factor.
+    a_vmd_092 = integrate_hlbl(lambda q1, q2: F_VMD(q1, q2, alpha=1.0 / (4.0 * np.pi**2 * 0.0920), MV=0.77), nQ=96, ntau=48, Qmax=80.0)
+    print(f"  VMD (F_pi=0.0920, MV=0.77): {a_vmd_092:.3f} x 10^-11")
 
     # Cross-check weight functions w_1, w_2 against Nyffeler 2016 (PRD 94, 053006; arXiv:1602.03398) Table 3 and Appendix A
     w1_mx, _ = weight_functions(np.array(0.177), np.array(0.145), np.array(-0.471))
@@ -453,7 +453,6 @@ def main():
     print(f"  Nyffeler16 Table 3 check: Max w1={float(w1_mx):.3f} (4.563), Min w1={float(w1_mn):.4f} (-0.0044), Max w2={float(w2_mx):.3f} (0.495)")
     print(f"  Nyffeler16 tau->+/-1 w2 limit ratios: +1 -> {float(r_p):.6f}, -1 -> {float(r_m):.6f} (expect 1.0)")
     print(f"  Nyffeler16 diag tau->-1 limit ratios: w1 -> {float(rd1):.6f}, w2 -> {float(rd2):.6f} (expect 1.0)")
-    print(f"  Benchmarks: VMD(MV=0.77) ~ 57.0 (JN09: 57.0), LMD+V ~ 62.9 (JN09: 62.9), BMW25 pub ~ 57.8(1.8)(0.9)")
 
     # Check sensitivity to Qmax at fixed nQ=96
     print("\n  UV cutoff convergence (nQ=96, ntau=48):")
@@ -469,7 +468,7 @@ def main():
     # ------------------------------------------------------------------
     print("\n=== 2. BILINEAR / GATEAUX DERIVATIVE CHECK ===")
     F_conn_ref = F_BMW2025_zexp
-    # Pure scaling check: F_disc = -0.015 * F_conn -> dA/deps|_{eps=0} = -0.030 * A[F_conn] EXACTLY!
+    # Pure scaling check: F_disc = -0.015 * F_conn -> dA/deps|_{eps=0} = -0.030 * A[F_conn].
     lin_exact = integrate_hlbl(F_conn_ref, lambda q1, q2: -0.015 * F_conn_ref(q1, q2), nQ=64, ntau=36, Qmax=50.0)
     a0 = integrate_hlbl(F_conn_ref, nQ=64, ntau=36, Qmax=50.0)
     quad_exact = integrate_hlbl(lambda q1, q2: -0.015 * F_conn_ref(q1, q2), nQ=64, ntau=36, Qmax=50.0)
@@ -560,9 +559,9 @@ def main():
     # Diagonal objective within 1 of its minimum. No confidence level implied.
     k_lo = kappas[chi2_k <= chi2_k.min() + 1.0][0]
     k_hi = kappas[chi2_k <= chi2_k.min() + 1.0][-1]
-    print(f"\n  Scale fit Lin24D(pt) = kappa * BMW25(a=0.064) on Q^2 in [0.15, 2.15] GeV^2 (21 pts):")
+    print("\n  Scale fit Lin24D(pt) = kappa * BMW25(a=0.064) on Q^2 in [0.15, 2.15] GeV^2 (21 pts):")
     print(f"    kappa = {k_best:+.3f} (+{k_hi-k_best:.3f}/-{k_best-k_lo:.3f}), chi^2/dof = {chi2_k.min():.2f}/20")
-    print(f"    (Interpolated band points are correlated. The objective is descriptive.)")
+    print("    (Interpolated band points are correlated. The objective is descriptive.)")
 
     # ------------------------------------------------------------------
     # 4. Fit 2D ansatze to BMW25, Mainz E250, and Lin25 24D and compute dA/deps|_0
@@ -575,14 +574,14 @@ def main():
         "kernel_tests": {"w1_max": float(w1_mx), "w1_min": float(w1_mn), "w2_max": float(w2_mx),
                          "w2_endpoint_ratios": [float(r_p), float(r_m)],
                          "diagonal_endpoint_ratios": [float(rd1), float(rd2)],
-                         "vmd_fpi_0.092": a_vmd_jn, "mainz_table_with_LMDV_tail": a_m19,
+                         "vmd_fpi_0.092": a_vmd_092, "mainz_table_with_LMDV_tail": a_m19,
                          "mainz_table_only": a_m19_cut},
         "proportional_example": {"D_over_C": -0.015, "A_C": a0, "A_D": quad_exact,
                                 "derivative": lin_exact, "finite_difference": a1-a0,
                                 "B_DC": dA_dv, "B_CD": dA_sv},
         "matched_table": matched_table,
         "model_description": "Fixed extensions of digitized diagonal data, BMW total TFF as connected proxy. "
-                             "Fit errors are conditional on diagonal weights and model.",
+                             "The 1VMD err field gives the spread of 30 seeded parameter draws using the local fit covariance and diagonal weights. It excludes model uncertainty.",
         "datasets": {}
     }
 
@@ -595,8 +594,8 @@ def main():
     # Helper: fit a dataset of (Q2, Fdisc, err) with 4 distinct 2D extensions:
     #   (i)   1-VMD factorized: c / (1+Q1^2/M^2)(1+Q2^2/M^2)
     #   (ii)  tripole-like factorized: c / ((1+Q1^2/M^2)(1+Q2^2/M^2))^{3/2}
-    #   (iii) omega-phi mass-mixing (non-factorized!)
-    #   (iv)  2-VMD (Mainz 2024 style) with M1=0.775 GeV, M2 free (when constrained by Q^2=0 point)
+    #   (iii) symmetrized omega-phi mass mixing
+    #   (iv)  2-VMD with M1=0.775 GeV and M2 fitted within [0.3,3] GeV
     def analyze_dataset(name, Q2_data, F_data, eF_data, F_conn_fn, F0_pt=None, eF0_pt=None):
         print(f"\n  --- {name} ---")
         if F0_pt is not None:
@@ -611,7 +610,8 @@ def main():
         p1, cov1 = curve_fit(vmd1_diag, q_fit, f_fit, p0=[f_fit[0], 0.65], sigma=ef_fit, absolute_sigma=True, bounds=([-0.05, 0.2], [0.05, 2.5]))
         chi1 = float(np.sum(((f_fit - vmd1_diag(q_fit, *p1)) / ef_fit) ** 2))
         dA1 = integrate_hlbl(F_conn_fn, lambda q1, q2: vmd1_2d(q1, q2, *p1), nQ=64, ntau=36, Qmax=50.0)
-        # Monte Carlo err from fit covariance
+        # Ancillary diagnostic only. Standard deviation across 30 seeded draws
+        # from the local fit covariance, evaluated on a reduced quadrature grid.
         rng = np.random.default_rng(42)
         p_s = rng.multivariate_normal(p1, cov1, size=30)
         dA1_s = [integrate_hlbl(F_conn_fn, lambda q1, q2, ps=ps: vmd1_2d(q1, q2, *ps), nQ=32, ntau=20, Qmax=25.0) for ps in p_s]
@@ -626,14 +626,14 @@ def main():
         print(f"    Tripole:   c={p2[0]:+.5f}, M={p2[1]:.3f} GeV, chi2/dof={chi2:.1f}/{len(q_fit)-2}, dA={dA2:+.3f} x10^-11")
         out["tripole"] = {"c": float(p2[0]), "M": float(p2[1]), "chi2": chi2, "dof": len(q_fit) - 2, "dA": dA2}
 
-        # (iii) Non-factorized omega-phi mass-mixing shape (1-param amplitude A!)
+        # (iii) Omega-phi mass-mixing shape with one free amplitude.
         p3, cov3 = curve_fit(omega_phi_massmix_diag, q_fit, f_fit, p0=[f_fit[0]], sigma=ef_fit, absolute_sigma=True)
         chi3 = float(np.sum(((f_fit - omega_phi_massmix_diag(q_fit, *p3)) / ef_fit) ** 2))
         dA3 = integrate_hlbl(F_conn_fn, lambda q1, q2: omega_phi_massmix_2d(q1, q2, *p3), nQ=64, ntau=36, Qmax=50.0)
         print(f"    om-phi MM: A={p3[0]:+.5f},              chi2/dof={chi3:.1f}/{len(q_fit)-1}, dA={dA3:+.3f} x10^-11")
         out["omega_phi_MM"] = {"A": float(p3[0]), "chi2": chi3, "dof": len(q_fit) - 1, "dA": dA3}
 
-        # (iv) 2-VMD (Mainz 2024 style: M1=0.775, M2 free, c1, c2 free — fixes sign flip at large Q^2 if present!)
+        # (iv) Two-VMD trial function with two signed amplitudes and one free mass.
         try:
             p4, cov4 = curve_fit(
                 lambda q, c1, c2, M2: dvmd_2d(q, q, c1, 0.775, c2, M2),
@@ -646,7 +646,7 @@ def main():
             print(f"    2-VMD:     c1={p4[0]:+.5f}, c2={p4[1]:+.5f}, M2={p4[2]:.3f}, chi2/dof={chi4:.1f}/{len(q_fit)-3}, dA={dA4:+.3f} x10^-11")
             out["2VMD"] = {"c1": float(p4[0]), "c2": float(p4[1]), "M2": float(p4[2]), "chi2": chi4, "dof": len(q_fit) - 3, "dA": dA4}
         except Exception as exc:
-            print(f"    2-VMD fit failed: {exc}")
+            raise RuntimeError(f"2-VMD fit failed for {name}") from exc
 
         results_json["datasets"][name] = out
         return out
@@ -672,7 +672,7 @@ def main():
     print("\n=== 5. PUBLISHED SHIFTS AND EXTRAPOLATION CHECKS ===")
     results_json["published_shift_comparison"] = input_comparison()
 
-    # Also refit BMW25 amu_disc vs a^2 (linear and quadratic/cut checks!)
+    # Refit the same BMW data, varying the degree and range of the a^2 fit.
     bmw_amu_rows = load_csv(os.path.join(data_dir, "bmw2025_amu_disc.csv"))
     a2_b = np.array([float(r["a2_fm2"]) for r in bmw_amu_rows])
     y_ab = np.array([float(r["amu_disc_1e11"]) for r in bmw_amu_rows])
@@ -713,7 +713,7 @@ def main():
     esl = 1.0 / np.sqrt(np.sum(x_m19 ** 2 / e_m19 ** 2))
     dm_phys = 0.4956 ** 2 - 0.1350 ** 2  # 0.2274 GeV^2
     print(f"\n  Mainz 2019 reproduction: linear-in-(mK^2-mpi^2) at phys pt ({dm_phys:.4f} GeV^2): "
-          f"{sl*dm_phys:+.3f}({esl*dm_phys:.3f}) x 10^-11 (pub: -1.0(0.3)_stat)")
+          f"{sl*dm_phys:+.3f}({esl*dm_phys:.3f}) x 10^-11 (published mass fit -1.0(3), assigned uncertainty 0.5)")
 
     results_json["mainz19_mass_fit_only"] = {
         "mK2_minus_mpi2_GeV2": dm_phys, "fit_value": float(sl*dm_phys),

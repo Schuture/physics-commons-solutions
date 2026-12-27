@@ -6,7 +6,9 @@
 * [Mainz 2019, Sec. IV.4.3](https://arxiv.org/html/1903.09471#S4.SS4.SSS3) gives **−1.0(5) × 10⁻¹¹** from a mass fit without a continuum extrapolation of the disconnected shift. It assigns 50% uncertainty. The illustrative mean −1.29(18) × 10⁻¹¹ mixes one continuum-extrapolated and one non-extrapolated input.
 * [Lin et al., Eqs. (S43)–(S44)](https://arxiv.org/html/2411.06349v2) find positive shifts at finite spacing, including +1.59(10) × 10⁻¹¹ on 64I.
 
-The [issue text](issue.md), [result](result.json) and [reply to the reviewers](RESPONSE.md) summarize the revision.
+Section 1 separates the physical-basis isospin check from ETMC’s twisted-mass implementation. Section 2 compares the two decay observables on 24ID and 24D. Section 5.2 gives the 135 MeV chiral comparison, including the assumptions behind the nominal 5.79σ tension.
+
+The [issue text](issue.md), [result](result.json) and [reply to the reviewers](RESPONSE.md) summarize the revision. The [report](report.md) maps the results to the numerical records and source papers.
 
 ## Reproduce from the supplied data
 

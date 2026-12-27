@@ -1,10 +1,10 @@
-# PC-005757 · The sign and magnitude of the disconnected neutral-pion-pole shift
+# PC-005757 · The sign and magnitude of the quark-disconnected neutral-pion-pole contribution to hadronic light-by-light scattering in lattice QCD
 
 **Partial result.** [BMW 2025, Appendix B.2](https://arxiv.org/html/2305.04570#A2.SS2) reports a negative linearized shift of **$-1.33(19)\times10^{-11}$** after extrapolation in $a^2$. This is the only continuum-extrapolated input for the disconnected shift used here. [Lin et al. 2025](https://arxiv.org/html/2411.06349v2#A1.SS6) find a positive shift on two finite-spacing ensembles. The checks below leave the origin of this difference and the physical continuum, infinite-volume answer open.
 
 ## Executive Summary
 
-In isospin-symmetric QCD let $C=F_{\rm conn}$ and $D=F_{\rm disc}$ be the two parts of the pion transition form factor (TFF). Choose the pion phase so that $C(0,0)>0$. Write the pole integral as $A[F]=B[F,F]$, with the first entry on the double-virtual vertex and the second on the single-virtual vertex. The requested observable is
+In isospin-symmetric QCD at physical isospin-averaged quark masses, let $C=F_{\rm conn}$ and $D=F_{\rm disc}$ be the two parts of the pion transition form factor (TFF). Choose the pion phase so that $C(0,0)>0$. Write the pion-pole contribution to the muon anomalous magnetic moment from hadronic light-by-light (HLbL) scattering as $A[F]=B[F,F]$, with the first entry on the double-virtual vertex and the second on the single-virtual vertex. The requested observable is
 
 $$
 \delta A=\left.\frac{d A[C+\varepsilon D]}{d\varepsilon}\right|_0
@@ -17,7 +17,7 @@ A positive $\delta A$ means constructive interference. It is important to specif
 2. **Two decay observables.** Christ et al. find an imaginary $\pi^0\to e^+e^-$ amplitude ratio of $-2.88(1.43)\%$ on 24ID. Lin et al. find $D(0,0)/C(0,0)=+1.45(25)\%$ on 24D. With diagonal errors the nominal separation is $2.99\sigma$, and the first ratio is just $2.02\sigma$ from zero. These different observables on similar ensembles motivate a matched check. They leave kinematic, pion-mass and lattice-spacing effects open.
 3. **Momentum dependence.** At $Q^2=1\ \mathrm{GeV}^2$, the digitized equal-virtuality bands give $Q^2D=-0.598(13)$ MeV for BMW and $+0.572(24)$ MeV for Lin's point sources. Matching the virtualities clarifies the sign difference. The magnitude of the integral also depends on the continuation away from this diagonal and on long-distance contributions (Sections 3–4).
 4. **Decay-amplitude tension.** At $m_\pi=135$ MeV, the total $C_7^{Wr}$ of Lin et al. 2025 predicts an isospin-symmetric correction of $+2.12(20)\%$ of the anomaly normalization, versus $+0.22(26)\%$ reconstructed from the 24D entries of [Lin et al. 2026, Table I](https://arxiv.org/html/2608.31024v1#S0.SS0.SSS0.Px3). The nominal $5.79\sigma$ tension uses the quoted errors and assumptions in Section 5.2. It does not settle the HLbL sign.
-5. **Evidence on the shift.** BMW's $-1.33(19)\times10^{-11}$ is the sole continuum-extrapolated input here. [Mainz 2019, Sec. IV.4.3](https://arxiv.org/html/1903.09471#S4.SS4.SSS3) gives $-1.0(5)\times10^{-11}$ from a mass fit without a continuum extrapolation of this contribution, assigning 50% uncertainty. The illustrative mean $-1.29(18)\times10^{-11}$ mixes these two inputs and has no separate continuum interpretation (Section 6.1). Lin's finite-spacing 64I result is $+1.59(10)\times10^{-11}$.
+5. **Evidence on the shift.** BMW's $-1.33(19)\times10^{-11}$ is the sole continuum-extrapolated input here. [Mainz 2019, Sec. IV.4.3](https://arxiv.org/html/1903.09471#S4.SS4.SSS3) gives $-1.0(5)\times10^{-11}$ from a mass fit without a continuum extrapolation of this contribution, assigning 50% uncertainty. The illustrative mean $-1.29(18)\times10^{-11}$ combines one continuum-extrapolated and one non-extrapolated input and has no separate continuum interpretation (Section 6.1). Lin's finite-spacing 64I result is $+1.59(10)\times10^{-11}$.
 
 ## 1. Wick contractions and the scope of the sign checks
 
@@ -62,19 +62,19 @@ The minus in $\mathcal C_{\rm disc}$ is a Wick sign. For instance, $\gamma_5$-He
 
 The resolvent follows by inserting $D_s-D_l=(m_s-m_l)I$ between inverses of $D_l$ and $D_s$. The two products coincide under this assumption. This checks the mass ordering and algebra underlying [Lin, Supplement A.6](https://arxiv.org/html/2411.06349v2#A1.SS6) and [BMW, Appendix B.1](https://arxiv.org/html/2305.04570#A2.SS1). The intermediate sum covers the **full** operator domain. For a control, restricting the sum to the time slice of $y$ inserts a projector between the propagators. This changes the toy vector trace by $2.40\times10^{-4}$ in absolute value. We draw no conclusion about either group's source support, action or estimator implementation.
 
-**Independent charged-operator check.** In the light sector write $Q=S+\tau^3/2$, extending $S$ by the heavy charges. For $T_+=|u\rangle\langle d|$, $T_-=T_+^\dagger$, replace the pair $(\tau^3/2,\tau^3)$ in the isovector current and pion by $(T_-,T_+)$ or $(T_+,T_-)$. Retain the common source factor $-1/\sqrt2$. The pair trace is one in all three cases. Only the mixed isoscalar–isovector terms survive in the neutral correlator, so include both positions for $S$.
+**Independent charged-operator check.** In the light sector write $Q=S+\tau^3/2$, extending $S$ by the heavy charges. For $T_+=|u\rangle\langle d|$, $T_-=T_+^\dagger$, replace the pair $(\tau^3/2,\tau^3)$ in the isovector current and pion by $(T_-,T_+)$ or $(T_+,T_-)$. Retain the common source factor $-1/\sqrt2$. The flavor traces satisfy $\mathrm{tr}_l[(\tau^3/2)\tau^3]=\mathrm{tr}_l[T_-T_+]=\mathrm{tr}_l[T_+T_-]=1$. With two isoscalars or two neutral isovectors the connected flavor trace contains an odd power of $\tau^3$ and vanishes. In the disconnected case the isolated isovector trace vanishes, as does the pion–isoscalar trace. The surviving mixed terms require both positions for $S$.
 
 The function `charged_correlator` builds $48\times48$ flavor, spin and color matrices including these off-diagonal vertices. It constructs propagator blocks for each site pair, contracts each permutation along its cycles and separates isolated loops by flavor. The neutral traces and their final coefficients are not inputs to that function. For three choices of sites and indices, two charge assignments and four components (connected, light, strange, charm), the largest relative difference from the neutral calculation is $3.1\times10^{-15}$. The [record](data/wick_checks.json) includes all 24 comparisons as real and imaginary parts. Giving both off-diagonal vertices the same charge yields zero in every component. This tests the specified physical-basis SU(2) identity. The previous rows based on reweighted neutral traces are withdrawn.
 
 ### 1.3 What can be compared across calculations
 
 * A consistent overall change of the pion phase, current phases or sign of the antisymmetric tensor multiplies the extracted $C,D$ by the same factor. It cancels in $D/C$ wherever $C\ne0$. In the real TFF convention a common sign reversal also cancels in the two products in $\delta A$. No comparison of momentum frames follows from this argument.
-* [ETMC, Secs. II.2–II.3](https://arxiv.org/html/2308.12458#S2.SS3) uses charged fields in a twisted-mass calculation. Section 1.2 does not implement ETMC's Eq. (20). Finite-spacing isospin breaking, charged-field phases, current renormalization and the heavy-current normalization in that analysis are outside our test. The plotted components in Section 3.2 are observations from the figure.
+* [ETMC, Secs. II.2–II.3](https://arxiv.org/html/2308.12458#S2.SS3) uses charged fields in a twisted-mass calculation. Section 1.2 does not implement ETMC's Eq. (20). Finite-spacing isospin breaking, charged-field phases, current renormalization and the heavy-current normalization in that analysis are outside our test. Section 3.2 reads the plotted components directly from their figure.
 * For the trace orderings relevant to [Su, Liu and Sun, Sec. III](https://arxiv.org/html/2607.27868v1#S3.SS3), distinguish two operations. Write $Y=G_l(y,x)$. With an ordinary adjoint, $\mathrm{tr}[\gamma_\nu Y\gamma_5G_l(x,y)]=\mathrm{tr}[\gamma_\nu YY^\dagger\gamma_5]$. Cyclically moving the last $\gamma_5$ around the trace and then through $\gamma_\nu$ gives a minus sign. Moving it through **$Y^\dagger$** instead has no such justification. On the example field, $\mathrm{tr}[\gamma_\nu Y\gamma_5Y^\dagger]$ divided by the preceding direct trace is about $1.638\,i$. For one connected orientation the analogous ratio is $1.229-2.131\,i$. The earlier test of anticommutation with a current did not test these latter orderings. The examples establish no sign cancellation between implementations and identify no error in the authors' calculations.
 
 ## 2. Which quantities have opposite signs?
 
-The comparison distinguishes published shifts in $a_\mu$ (units of $10^{-11}$), ratios of form factors, ratios of projected correlators and ratios of decay amplitudes. The sign of a central value in one column of evidence is not a separate determination of the integrated derivative.
+The comparison distinguishes published shifts in $a_\mu$ (units of $10^{-11}$), ratios of form factors, ratios of projected correlators and ratios of decay amplitudes. The pole shifts address the integral directly. The other quantities help compare the underlying signals.
 
 | Source | Quantity and treatment | Result or observation |
 |---|---|---|
@@ -88,7 +88,7 @@ The comparison distinguishes published shifts in $a_\mu$ (units of $10^{-11}$), 
 | [JLQCD 2012, Figs. 3–4](https://arxiv.org/html/1206.1375) | Normalized on-shell amplitude, same finite-size prescription | Central value decreases from $1.011(19)$ to $1.005(20)$, a statistically weak effect |
 | [Mainz 2016, Fig. 9](https://arxiv.org/html/1607.08174#S4.SS3.SSS4) | Two-flavor E5 time-dependent amplitude | The plotted disconnected component includes a factor $-100$ |
 
-The TFF sign on C24P29 is the **prior partial result** in the problem record. For example, the first ratio uses the hybrid-method columns $100(1.63/209.5)$. This is constructive interference in the squared TFF at that kinematic point. A full pole integral at physical masses requires other momenta and control of the lattice limits. BMW and Lin discuss light-minus-strange loops. The ETMC figure also displays a charm loop. The choice of sea quarks alone does not specify the current in the measured loop.
+The TFF sign on C24P29 is the **prior partial result** in the problem record. For example, the first ratio uses the hybrid-method columns $100(1.63/209.5)$. The two central values have the same sign at that kinematic point. A full pole integral at physical masses requires other momenta and control of the lattice limits. BMW and Lin discuss light-minus-strange loops. The ETMC figure also displays a charm loop. The choice of sea quarks alone does not specify the current in the measured loop.
 
 We take the Lin shifts as quoted. Their description of Fig. S7 pairs one connected and one disconnected form factor. This specifies a cross term. From the plot alone we have not verified the normalization of the two placements in the integrated result. Section 4.1 specifies which terms we include.
 
@@ -103,7 +103,7 @@ We take the Lin shifts as quoted. Their description of Fig. S7 pairs one connect
 | 24D $F(0,0)$, $SO(3)$ ($10^{-3}\,\mathrm{GeV}^{-1}$) | $+4.1(7)$ | $283.0(1.6)$ | $+1.45\pm0.25$ |
 | 24D $F(0,0)$, $SO(4)$ (same units) | $+4.1(7)$ | $284.6(1.7)$ | $+1.44\pm0.25$ |
 
-For each ratio $R=100d/c$, propagate the errors as $\sigma_R^2=10^4[(\sigma_d/c)^2+(d\,\sigma_c/c^2)^2]$. The $SO(3)$ ratio minus the imaginary-amplitude ratio is $4.326\pm1.447$ percentage points, giving $2.99$ in units of the quadrature error ($2.98$ for $SO(4)$). These diagnostics set both within-ratio and between-study covariances to zero. The two averages of the 24D TFF share data.
+For each ratio $R=100d/c$, propagate the errors as $\sigma_R^2=10^4[(\sigma_d/c)^2+(d\,\sigma_c/c^2)^2]$. The $SO(3)$ ratio minus the imaginary-amplitude ratio is $4.326\pm1.447$ percentage points, giving $2.99$ in units of the quadrature error ($2.98$ for $SO(4)$). These diagnostics set both within-ratio and between-study covariances to zero. The two 24D TFF averages share data. The ratios use the separate connected and disconnected columns before the listed mass and volume corrections.
 
 At leading electromagnetic order the on-shell two-photon cut relates the absorptive decay amplitude to $\pi^0\to\gamma\gamma$ in the physical limit, which motivates looking at the imaginary part. The lattice estimators involve different projections, and equality of their finite-lattice ratios has not been demonstrated here. The imaginary-amplitude ratio alone is $2.02$ nominal standard errors from zero. The separation is neither a significance for a common-observable discrepancy nor a way to exclude kinematic, mass, volume or lattice-spacing dependence.
 
@@ -113,7 +113,7 @@ The numerical inputs in this section are digitizations of vector graphics. The e
 
 ### 3.1 Equal photon virtualities
 
-The first three data columns are $Q^2D(-Q^2,-Q^2)$ in MeV, interpolated at the same $Q^2$ from [BMW Fig. 16](https://arxiv.org/html/2305.04570#A2.SS2) and [Lin Fig. S6](https://arxiv.org/html/2411.06349v2#A1.SS6). The last column uses [Mainz Fig. 4 and Eq. (8)](https://arxiv.org/html/2311.07330), inverse-variance averaging $100D/C$ within $0.12\ \mathrm{GeV}^2$ of the stated point. The ensembles, actions and methods still differ.
+The first three data columns are $Q^2D(-Q^2,-Q^2)$ in MeV, interpolated at the same $Q^2$ from [BMW Fig. 16](https://arxiv.org/html/2305.04570#A2.SS2) and [Lin Fig. S6](https://arxiv.org/html/2411.06349v2#A1.SS6). The last column uses [Mainz Fig. 4 and Eq. (8)](https://arxiv.org/html/2311.07330), inverse-variance averaging $100D/C$ within $0.12\ \mathrm{GeV}^2$ of the stated point. The ensembles, actions and methods still differ. At $2.50\ \mathrm{GeV}^2$ the BMW band extends beyond its plotted data points. The E250 column uses nearby samples only, with the highest at $1.45\ \mathrm{GeV}^2$.
 
 | $Q^2$ ($\mathrm{GeV}^2$) | BMW, finest | Lin 24D, point | Lin 24D, $U(1)$ | E250 ratio (%) |
 |---:|---:|---:|---:|---:|
@@ -172,9 +172,9 @@ The extra term matters when identifying a quoted shift as a derivative. For a ch
 | (96,48,80) | 56.64206 | 62.94193 | 58.28493 |
 | (128,64,120) | 56.64203 | 62.94279 | 58.28589 |
 
-These are full test integrals in units of $10^{-11}$. The VMD inputs are $M_V=0.77$ and $F_\pi=0.092277$ GeV. The last column uses the rounded coefficients in [BMW Appendix A](https://arxiv.org/html/2305.04570#A1). It gives a reference shape for the following exercises. The difference between the last row and the $(64,36,50)$ row is below $0.004$ for these three tests. This compares grids only. Model and lattice uncertainties are separate.
+These are full test integrals in units of $10^{-11}$. The VMD inputs are $M_V=0.77$ and $F_\pi=0.092277$ GeV. The last column uses the rounded coefficients for one analysis variation in [BMW Appendix A](https://arxiv.org/html/2305.04570#A1). This is a reference shape for the following exercises. The difference between the last row and the $(64,36,50)$ row is below $0.004$ for these three tests. This compares grids only. Model and lattice uncertainties are separate.
 
-**Check with distinct shapes.** For the $p=2$ free-intercept fit to BMW data in Section 4.3, the two placements are unequal. The grid and cutoff variation in [the numerical record](data/pheno_and_systematics.json) keeps each input function fixed.
+**Check with distinct shapes.** For the $p=2$ free-intercept fit to BMW data in Section 4.3, the two placements are unequal. The [grid and cutoff tests](data/pheno_and_systematics.json) keep both input functions fixed.
 
 | $(n_Q,n_\tau,Q_{\max}/\mathrm{GeV})$ | $B[D,C_*]$ | $B[C_*,D]$ | Sum ($10^{-11}$) |
 |---|---:|---:|---:|
@@ -219,7 +219,7 @@ At $p=2$, forcing the BMW intercept to have the magnitude of Lin's 64I $D(0,0)$ 
 | 64I disconnected | $1.565(50)$ | $-0.743(154)$ | $-0.711(212)$ | $0.854(218)$ |
 | 24D disconnected | $2.117(159)$ | $-0.746(405)$ | $-0.403(467)$ | $1.714(493)$ |
 
-Both intermediate windows have negative central sums. All three series now include the first positive-radius point at $0.222$ fm. The two short disconnected error bars there were missed by the previous extraction. The connected sum differs from the authors' $59.08(47)$ in Table S V. These approximate sums cannot distinguish a physical tail from correlated noise. We make no correction to the published numbers on this basis.
+Both disconnected series have negative central sums in the $1.8$–$3.0$ fm window. All three series now include the first positive-radius point at $0.222$ fm. The two short disconnected error bars there were missed by the previous extraction. The connected sum differs from the authors' $59.08(47)$ in Table S V. The approximate sums leave open how much of the tail is correlated noise. We make no correction to the published numbers on this basis.
 
 ### 4.4 Checking the extrapolations
 
@@ -254,7 +254,7 @@ $$
 =-2\delta\left(\frac{1}{Q^2+M_n^2}-\frac{1}{Q^2+M_s^2}\right).
 $$
 
-The sign is negative for $M_s>M_n$ and $\delta>0$. For illustration set $2\delta=M_\omega^2-M_\rho^2$, $M_n=M_\omega$, $M_s=M_\phi$ and $(M_\rho,M_\omega,M_\phi)=(0.77526,0.78266,1.01946)$ GeV. The on-shell model ratio is $-0.773\%$. The script averages the two assignments of $\rho$ and $\omega$ propagators times this factor on the isoscalar leg and uses a VMD reference for $C$. It gives $\delta A=-0.689\times10^{-11}$. Even a free normalization for this shape gives a poor description of the BMW diagonal sample ($\chi^2_{\rm diag}/\mathrm{dof}\simeq1672/44$). This is an illustration of model dependence. It carries no weight in Section 6.1.
+The sign is negative for $M_s>M_n$ and $\delta>0$. For illustration set $2\delta=M_\omega^2-M_\rho^2$, $M_n=M_\omega$, $M_s=M_\phi$ and $(M_\rho,M_\omega,M_\phi)=(0.77526,0.78266,1.01946)$ GeV. The on-shell model ratio is $-0.773\%$. The script averages the two assignments of $\rho$ and $\omega$ propagators times this factor on the isoscalar leg and uses a VMD reference for $C$. It gives $\delta A=-0.689\times10^{-11}$. Fitting just the normalization of this shape to the 45 BMW rest-frame points with $Q^2>0.05\ \mathrm{GeV}^2$ gives a poor description ($\chi^2_{\rm diag}/\mathrm{dof}\simeq1672/44$). This is an illustration of model dependence. It carries no weight in Section 6.1.
 
 ### 5.2 The $C_7^{Wr}$ comparison at 135 MeV
 
@@ -291,11 +291,11 @@ Using the unrounded error on the sum gives $z=5.846$ for the Lin total. Both pre
 
 ### 6.1 Which number is continuum-extrapolated?
 
-For the requested derivative the closest input here is **BMW 2025, $-1.33(19)\times10^{-11}$**. BMW explicitly linearizes its pole formula and extrapolates the disconnected shift in $a^2$. This is a published result. We have not added any allowance for the sign discrepancy to BMW’s quoted uncertainty.
+**BMW 2025 gives $-1.33(19)\times10^{-11}$**, the only continuum-extrapolated input here for the requested derivative. BMW linearizes its pole formula and extrapolates the disconnected shift in $a^2$. We quote its uncertainty unchanged, without an additional allowance for the sign discrepancy.
 
 Mainz 2019's $-1.0(5)\times10^{-11}$ is **non-extrapolated in lattice spacing for this term**. Mainz finds $-1.0(3)$ from the mass fit and assigns 50% uncertainty in view of the limited continuum information. Use $0.5$ as the assigned uncertainty, without adding another $0.3$ in quadrature. A continuum treatment elsewhere in the paper for the TFF or the full pole contribution does not change the status of this particular estimate. Moreover, Section IV.4.3 describes a difference between calculations with and without the disconnected contribution. At fixed shapes such a difference includes $A[D]$ as well as the interference (Section 4.1). We have not extracted a separate Mainz derivative.
 
-For transparency the original arithmetic, taking the two negative shifts as comparable and using independent weights $w_i=\sigma_i^{-2}$, gives
+Treating the two negative shifts as comparable and their errors as independent, take $w_i=\sigma_i^{-2}$ and express each $x_i$ in units of $10^{-11}$. The original inverse-variance calculation then gives
 
 $$
 \bar x=\frac{\sum w_ix_i}{\sum w_i}=-1.2884,\qquad
@@ -303,7 +303,7 @@ $$
 \sum w_i(x_i-\bar x)^2=0.381 .
 $$
 
-Thus $-1.29(18)\times10^{-11}$ ($\chi^2/\mathrm{dof}=0.38/1$) is only a **mixed average of one continuum-extrapolated and one non-extrapolated input**. The arithmetic assumes away the differences in treatment. It has no status as an improved continuum estimate.
+Thus $-1.29(18)\times10^{-11}$ ($\chi^2/\mathrm{dof}=0.38/1$) is only a **mixed average of one continuum-extrapolated and one non-extrapolated input**. Because the arithmetic ignores the different definitions and extrapolations, we do not use this number as a continuum estimate.
 
 [WP25, Sec. 6.3](https://arxiv.org/html/2505.21476v3) carries the disconnected term as an uncertainty. For scale, adding BMW's shift or Lin's positive 64I shift to the updated connected central value $59.4$ in the WP25 footnote gives $58.07$ or $60.99$, respectively, in units of $10^{-11}$. These are conditional central values. The underlying calculations can share inputs.
 

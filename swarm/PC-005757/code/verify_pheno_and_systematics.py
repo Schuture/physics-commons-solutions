@@ -109,19 +109,23 @@ def section2_lowQ2_and_bmw_check():
             popt, pcov = curve_fit(lambda q, c0, c1, M: cm_mm_2d(q, q, c0, c1, M, p_exp),
                                    qm, fm, p0=[-0.004, -0.005, 0.9], sigma=efm, absolute_sigma=True,
                                    bounds=([-0.02, -0.2, 0.3], [0.02, 0.05, 2.5]))
-            c0, c1, M = popt; ec0 = np.sqrt(pcov[0, 0]); dof = len(qm) - 3
+            c0, c1, M = popt
+            ec0 = np.sqrt(pcov[0, 0])
+            dof = len(qm) - 3
         else:
             popt, pcov = curve_fit(lambda q, c1, M: cm_mm_2d(q, q, c0_fix, c1, M, p_exp),
                                    qm, fm, p0=[-0.015, 0.8], sigma=efm, absolute_sigma=True,
                                    bounds=([-0.2, 0.3], [0.05, 2.5]))
-            c0, c1, M = c0_fix, popt[0], popt[1]; ec0 = 0.0; dof = len(qm) - 2
+            c0, c1, M = c0_fix, popt[0], popt[1]
+            ec0 = 0.0
+            dof = len(qm) - 2
         chi2 = float(np.sum(((fm - cm_mm_2d(qm, qm, c0, c1, M, p_exp)) / efm)**2))
         dA = h.integrate_hlbl(h.F_BMW2025_zexp, lambda q1, q2, a=c0, b=c1, m=M, pe=p_exp: cm_mm_2d(q1, q2, a, b, m, pe),
                               nQ=64, ntau=36, Qmax=50.0)
         print(f"  MZ23  {label:14s}: c0={c0*1e3:+.3f}({ec0*1e3:.3f})e-3, M={M:.3f}, chi2/dof={chi2:.1f}/{dof}, dA={dA:+.3f} x10^-11")
         out_mz[label] = {"c0": float(c0), "ec0": float(ec0), "c1": float(c1), "M": float(M), "chi2": chi2, "dof": dof, "dA": dA}
 
-    # Audit BMW25 p=2.0 with c0=-3.4e-3 vs free c0: Delta chi^2!
+    # Change in the diagonal objective at a fixed intercept.
     dchi2_bmw_c0 = out_bmw["p2_c0=-3.4e-3"]["chi2"] - out_bmw["p2_free"]["chi2"]
     print(f"  BMW25 Delta chi^2 (forcing c0 = -3.4e-3 GeV^-1 vs free -0.57e-3): {dchi2_bmw_c0:.2f} (diagonal objective only)")
     print(f"  BMW25 Delta chi^2 (forcing c0 = 0 vs free -0.57e-3): {out_bmw['p2_c0=0']['chi2'] - out_bmw['p2_free']['chi2']:.2f}")
@@ -215,7 +219,7 @@ def section3_lin_rslice_and_2608():
         e = np.array([x[2] for x in sub]) * scale
         assert len(r) == 19 and np.all(np.diff(r) > 0) and 0.22 < r[0] < 0.23
         dr = float(np.median(np.diff(r)))
-        # Riemann sum with uniform bin width dr (since plot shows discrete r-slices spaced by dr=0.208 fm!)
+        # Approximate uniform spacing by the median difference in sampled radii.
         m1 = r <= rcut
         m2 = (r > rcut) & (r <= 3.0)
         m3 = r > rcut
