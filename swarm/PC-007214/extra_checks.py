@@ -160,16 +160,20 @@ def main():
         print("3. BdG mode:", {k: round(v, 4) for k, v in rec.items()})
     out["bdg_unstable_modes"] = bdg_checks
 
-    # 4. Verify NH passive-loss gap+ U=0 vs U=pi exact g^(2)(0)_edge and doublon history + P(dy)
-    U_nh, xsn, ysn = build_U_sparse_2d(7, 45, alpha0=1.0 / 3.0, gamma_x=0.1, gamma_y=0.1, pbc_x=False, pbc_y=True, passive=True)
-    pr, _, _, _ = build_exact_band_edge_wavepacket(7, 45, ky0=0.0, sigma_y=1.5, y0=12.0, target_E=GAP_PLUS_E0)
+    # 4. Verify NH passive-loss gap+ U=0 vs U=pi exact g^(2)(0)_edge and doublon history + P(dy) on wide Lx=57, Ly=65
+    U_nh, xsn, ysn = build_U_sparse_2d(28, 65, alpha0=1.0 / 3.0, gamma_x=0.1, gamma_y=0.1, pbc_x=False, pbc_y=True, passive=True)
+    pr, _, _, _ = build_exact_band_edge_wavepacket(28, 65, ky0=0.0, sigma_y=1.5, y0=12.0, target_E=GAP_PLUS_E0)
     ph = project_even_sublattice(pr, xsn, ysn).ravel()
-    Psi0 = np.outer(ph, ph)
-    r0 = evolve_two_photon(Psi0, U_nh, len(xsn), 45, xsn, ysn, U_int=0.0, T=32, y0_init=12.0, store_final_g2=True)
-    rp = evolve_two_photon(Psi0, U_nh, len(xsn), 45, xsn, ysn, U_int=np.pi, T=32, y0_init=12.0, store_final_g2=True)
+    ivecs_nh = ("rank1", ph)
+    r0 = evolve_two_photon(None, U_nh, len(xsn), 65, xsn, ysn, U_int=0.0, T=32, y0_init=12.0, store_final_g2=True, init_vecs=ivecs_nh)
+    rp = evolve_two_photon(None, U_nh, len(xsn), 65, xsn, ysn, U_int=np.pi, T=32, y0_init=12.0, Psi_ref_hist=r0["snapshots"], store_final_g2=True, init_vecs=ivecs_nh)
     out["nh_wp_g2_check"] = {
+        "Lx": len(xsn),
+        "Ly": 65,
         "U0_g2_edge": r0["summary"]["g2_zero_edge_final"],
         "Upi_g2_edge": rp["summary"]["g2_zero_edge_final"],
+        "U0_P_edge1": r0["summary"]["P_edge1_final"],
+        "Upi_P_edge1": rp["summary"]["P_edge1_final"],
         "U0_P_doub": r0["summary"]["P_doub_bin_final"],
         "Upi_P_doub": rp["summary"]["P_doub_bin_final"],
         "U0_S2": r0["summary"]["S2_final"],
@@ -234,7 +238,7 @@ def main():
         axs[0, 1].loglog(ts[m], pe[m], label=lbl, color=col)
     axs[0, 1].set_xlabel("Step $t$ (log)")
     axs[0, 1].set_ylabel(r"$P_{\rm edge}(t)$ (log)")
-    axs[0, 1].set_title("(b) Infinite-bulk power-law decay (absorbing $|x|\\geq 50$)")
+    axs[0, 1].set_title("(b) Slow late-time edge decay (absorbing $|x|\\geq 50$)")
     axs[0, 1].legend(fontsize=8, ncol=2)
 
     gp_pts = [(r["phi0"], r["t90"]) for r in rf if r["phi0"] > 0.15 and r["t90"] is not None and r["phi0"] <= 1.5]
@@ -246,7 +250,7 @@ def main():
     axs[1, 0].loglog(xx, 12.33 / xx, "k:", alpha=0.5, label=r"$12.33/|\phi_0|$")
     axs[1, 0].set_xlabel(r"$|\phi_0|$ (rad)")
     axs[1, 0].set_ylabel(r"Escape step $t_{90}$")
-    axs[1, 0].set_title(r"(c) $t_{90} \propto 1/|\phi_0|$ scaling (ratio 1.44 vs $\delta E_+/\delta E_- = 1.37$)")
+    axs[1, 0].set_title(r"(c) $t_{90}$ vs $|\phi_0|$ (ratio 1.44 vs $\delta E_+/\delta E_- = 1.37$)")
     axs[1, 0].legend(fontsize=8)
 
     rat = mf_clean["hermitian_ratchet_T200"]
@@ -254,7 +258,7 @@ def main():
     axs[1, 1].axhline(0, color="k", lw=0.8)
     axs[1, 1].set_xlabel(r"Peak Kerr phase $\phi_0$ at $(0,0)$")
     axs[1, 1].set_ylabel(r"Directional contrast $(P_{+y}-P_{-y})/(P_{+y}+P_{-y})$")
-    axs[1, 1].set_title("(d) Hermitian Kerr ratchet from symmetric local input")
+    axs[1, 1].set_title("(d) Kerr-induced directional contrast from local input")
     fig.tight_layout()
     fig.savefig(HERE / "fig1_meanfield_kerr.png", dpi=150)
     plt.close(fig)
@@ -289,10 +293,11 @@ def main():
     fig.savefig(HERE / "fig2_bdg_and_collisions.png", dpi=150)
     plt.close(fig)
 
-    # Fig 3: Exact two-photon Hermitian (3.2M dim) & postselected lossy runs
+    # Fig 3: Exact two-photon Hermitian & postselected lossy runs
     fig, axs = plt.subplots(2, 2, figsize=(11, 8))
     rel_idx = tp_clean_npz["rel_idx"]
     m_rel = np.abs(rel_idx) <= 18
+    dim_m = tp_clean["clean_setup"]["dim_sym2"] / 1e6
     for lbl, ul, col in [
         (r"$U=0$", "U0", "k"),
         (r"$U=+\pi/4$", "Up4", "C0"),
@@ -302,7 +307,7 @@ def main():
         axs[0, 0].plot(rel_idx[m_rel], tp_clean_npz[f"clean_wp_{ul}_Prel"][m_rel], "o-", markersize=3, label=lbl, color=col)
     axs[0, 0].set_xlabel(r"Relative separation $\Delta y = y_1 - y_2$")
     axs[0, 0].set_ylabel(r"$P(\Delta y)$ at $T=32$")
-    axs[0, 0].set_title(r"(a) Two-photon separation ($3.2\times 10^6$-dim, gap+ $\sigma_y=1.5$)")
+    axs[0, 0].set_title(rf"(a) Two-photon separation (${dim_m:.1f}\times 10^6$-dim, gap+ $\sigma_y=1.5$)")
     axs[0, 0].legend(fontsize=8)
 
     ts2 = tp_clean_npz["clean_wp_ts"]
@@ -315,7 +320,9 @@ def main():
 
     # Panel (c): G^(2)(y1, y2) for U = pi vs U = 0
     g2_pi = tp_clean_npz["clean_wp_Upi_G2"]
-    im = axs[1, 0].imshow(g2_pi, origin="lower", extent=[-27, 27, -27, 27], cmap="magma")
+    ly_g2 = g2_pi.shape[0]
+    y_half = ly_g2 // 2
+    im = axs[1, 0].imshow(g2_pi, origin="lower", extent=[-y_half, ly_g2 - 1 - y_half, -y_half, ly_g2 - 1 - y_half], cmap="magma")
     axs[1, 0].set_xlim(-22, 16)
     axs[1, 0].set_ylim(-22, 16)
     axs[1, 0].set_xlabel(r"$y_2$")

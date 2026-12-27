@@ -1,16 +1,17 @@
-"""Clean reflection-free / wrap-free two-photon runs + exact bound-state spectrum (Stage 2D).
+"""Wide-lattice boundary-free two-photon runs + exact bound-state spectrum (Stage 2D).
 
-1. Fixes the y-wrap issue in velocity/std reporting by choosing y0=12 on Ly=61 (ys in [-30, 30],
-   so in T=40 steps at v=-0.667, pulse moves from +12 to -14.7, strictly inside [-30, 30]!),
-   and fixes x-boundary reflection by using Lx=27 (x in [-13, 13], M=2*27*61=3,294,
-   dim Sym^2 = 5,426,865 two-boson states!).
+1. Uses lattices wide enough in both x and y that negligible amplitude reaches the open x-boundary
+   or the y-displacement cut:
+   - Wavepacket runs (T=32): Lx=57 (x in [-28, 28]), Ly=65 (y in [-32, 32]),
+     M=7,410, dim(Sym^2)=27,457,755 (lossless pair norm S2 >= 0.99998, boundary_x_prob ~ 1e-7).
+   - Local-injection runs (T=26): Lx=57 (x in [-28, 28]), Ly=55 (y in [-27, 27]),
+     M=6,270, dim(Sym^2)=19,659,585 — strictly wider than the exact causal light cone |x|,|y| <= 26
+     (lossless pair norm S2 = 1.000000000000000, boundary_x_prob = 0 identically).
 2. Runs exact K_y-resolved two-photon bound-edge-pair spectrum (Stage 2D) using unitary pbc_x=True
-   (Lx=12, asymmetric=True, divisible by 3 -> exact unitarity to 1e-12!) AND cross-checks
-   Lippmann-Schwinger H_eff(E, K_y) v = -(1/2) cot(U/2) v against full Sym^2 ED!
-   Also computes exact bound-state dispersion E_pair(K_y; U) and group velocity v_pair(K_y; U)
-   for U = pi, pi/2, -pi/4, +pi/4!
-3. Verifies exact two-photon edge-survival / antibunching / bunching / S_2 ratio on the clean
-   reflection-free, wrap-free lattice, and saves final G^(2)(y1, y2) and P(dy) arrays.
+   (Lx=6, asymmetric=True, divisible by 3 -> exact unitarity to 1e-12) and cross-checks
+   Lippmann-Schwinger H_eff(E, K_y) v = -(1/2) cot(U/2) v against full Sym^2 ED.
+3. Computes explicit Lx convergence tables across Lx = 45, 57, 69 (at Ly = 65, plus Lx = 45, Ly = 55)
+   for Hermitian and passive-loss wavepackets, and Lx = 45, 53, 57 for passive-loss local injection.
 """
 
 from __future__ import annotations
@@ -331,31 +332,31 @@ def main():
     )[:10]
     print(f"  ED (Lx=6, Ly=13, Ky=0, U=pi) top DW0 doublons:", [(round(r['E'],4), round(r['doub_w'],3), round(r['dw0_doub_w'],3)) for r in out["ed_Lx6_Ly13_Ky0_Upi_edge_doublons"][:6]])
 
-    # === Part 3: Clean reflection-free, wrap-free 2-photon evolution (Lx=23, Ly=55, T=32, dim=3,201,690 -> M=2,530) ===
-    # Test size: Lx=23 (x in [-11, 11]), Ly=55 (ys in [-27, 27]), y0=12 -> at T=32 moves to 12 - 21.3 = -9.3 (NO wrap)
-    # Bulk wavefront from x=0 moves at v_x ~ 0.35 -> 32*0.35=11.2, barely touches ±11 at t=32
-    nx_h, ly, T = 11, 55, 32
+    # === Part 3a: Wide-lattice 2-photon wavepacket evolution (Lx=57, Ly=65, T=32, dim=27,457,755) ===
+    nx_h, ly, T = 28, 65, 32
     U_h, xs, ys = build_U_sparse_2d(nx_h, ly, alpha0=1.0 / 3.0, pbc_x=False, pbc_y=True)
     nx = len(xs)
     M = U_h.shape[0]
     dim2 = M * (M + 1) // 2
-    print(f"\n=== Clean 2-photon run: Lx={nx}, Ly={ly}, M={M}, dim(Sym^2)={dim2:,}, T={T} ===")
+    print(f"\n=== Clean 2-photon wavepacket run: Lx={nx}, Ly={ly}, M={M}, dim(Sym^2)={dim2:,}, T={T} ===", flush=True)
     out["clean_setup"] = {"Lx": nx, "Ly": ly, "M": M, "dim_sym2": dim2, "T": T}
 
     # (a) Pure gap+ edge wavepacket (sigma_y=1.5, y0=12)
     pr, _, _, _ = build_exact_band_edge_wavepacket(nx_h, ly, ky0=0.0, sigma_y=1.5, y0=12.0, target_E=GAP_PLUS_E0)
     phi0 = project_even_sublattice(pr, xs, ys).ravel()
-    Psi0_wp = np.outer(phi0, phi0)
+    ivecs_wp = ("rank1", phi0)
 
     clean_wp = []
-    ref_wp = evolve_two_photon(Psi0_wp, U_h, nx, ly, xs, ys, U_int=0.0, T=T, y0_init=12.0, record_every=1, store_final_g2=True)
+    ref_wp = evolve_two_photon(None, U_h, nx, ly, xs, ys, U_int=0.0, T=T, y0_init=12.0, record_every=1, store_final_g2=True, init_vecs=ivecs_wp)
     clean_wp.append(ref_wp["summary"])
+    s0 = ref_wp["summary"]
     print(
-        f"  clean gap+ s=1.5 U={0.0:+6.3f}: P_edge1={ref_wp['summary']['P_edge1_final']:.4f}, "
-        f"P_ee={ref_wp['summary']['P_ee_final']:.4f}, P_eb={ref_wp['summary']['P_eb_final']:.4f}, "
-        f"P_doub={ref_wp['summary']['P_doub_bin_final']:.4f}, v={ref_wp['summary']['v_mean']:+.4f}, "
-        f"std={ref_wp['summary']['y_std_final']:.3f}, <|dy|>={ref_wp['summary']['mean_abs_dy_final']:.3f}, "
-        f"g2(0)_e={ref_wp['summary']['g2_zero_edge_final']:.3f}"
+        f"  clean gap+ s=1.5 U={0.0:+6.3f}: S2={s0['S2_final']:.6f}, P_edge1={s0['P_edge1_final']:.4f}, "
+        f"P_ee={s0['P_ee_final']:.4f}, P_eb={s0['P_eb_final']:.4f}, P_bb={s0['P_bb_final']:.4f}, "
+        f"P_doub={s0['P_doub_bin_final']:.4f}, v={s0['v_mean']:+.4f}, "
+        f"std={s0['y_std_final']:.3f}, <|dy|>={s0['mean_abs_dy_final']:.3f}, "
+        f"g2(0)_e={s0['g2_zero_edge_final']:.3f}, bx={s0['boundary_x_prob_final']:.2e}",
+        flush=True,
     )
     store["clean_wp_ts"] = ref_wp["ts"]
     store["clean_wp_U0_Pedge1"] = ref_wp["hist"]["P_edge1"]
@@ -366,7 +367,11 @@ def main():
     store["rel_idx"] = ref_wp["rel_idx"]
 
     for Uv, ul in [(np.pi / 4, "Up4"), (np.pi / 2, "Up2"), (np.pi, "Upi"), (-np.pi / 4, "Um4"), (-np.pi / 2, "Um2")]:
-        r = evolve_two_photon(Psi0_wp, U_h, nx, ly, xs, ys, U_int=Uv, T=T, y0_init=12.0, Psi_ref_hist=ref_wp["snapshots"], record_every=1, store_final_g2=(ul in ("Upi", "Up4", "Um4")))
+        r = evolve_two_photon(
+            None, U_h, nx, ly, xs, ys, U_int=Uv, T=T, y0_init=12.0,
+            Psi_ref_hist=ref_wp["snapshots"], record_every=1,
+            store_final_g2=(ul in ("Upi", "Up4", "Um4")), init_vecs=ivecs_wp,
+        )
         s = r["summary"]
         clean_wp.append(s)
         store[f"clean_wp_{ul}_Pedge1"] = r["hist"]["P_edge1"]
@@ -376,83 +381,186 @@ def main():
             store[f"clean_wp_{ul}_G2"] = r["final_g2"].astype(np.float32)
             store[f"clean_wp_{ul}_Prel"] = r["final_P_rel"].astype(np.float32)
         print(
-            f"  clean gap+ s=1.5 U={Uv:+6.3f}: P_edge1={s['P_edge1_final']:.4f}, "
+            f"  clean gap+ s=1.5 U={Uv:+6.3f}: S2={s['S2_final']:.6f}, P_edge1={s['P_edge1_final']:.4f}, "
             f"P_ee={s['P_ee_final']:.4f}, P_eb={s['P_eb_final']:.4f}, P_bb={s['P_bb_final']:.4f}, "
             f"P_doub={s['P_doub_bin_final']:.4f}, v={s['v_mean']:+.4f} (v_d={s['v_doub_mean']:+.4f}), "
             f"std={s['y_std_final']:.3f}, <|dy|>={s['mean_abs_dy_final']:.3f}, "
-            f"g2(0)_e={s['g2_zero_edge_final']:.3f}, ov0={s['overlap_U0_final']:.4f}"
+            f"g2(0)_e={s['g2_zero_edge_final']:.3f}, ov0={s['overlap_U0_final']:.4f}, bx={s['boundary_x_prob_final']:.2e}",
+            flush=True,
         )
     out["clean_wp_s1d5"] = clean_wp
 
-    # (b) Local site (0, 0) (|0>+i|1>)/sqrt(2) on clean Lx=23, Ly=55, T=26 (strictly inside [-27, 27] AND [-11, 11])
-    ix0 = int(np.where(xs == 0)[0][0])
-    iy0 = int(np.where(ys == 0)[0][0])
-    phi_l = np.zeros((nx, ly, 2), dtype=np.complex128)
-    phi_l[ix0, iy0, 0] = 1.0 / np.sqrt(2.0)
-    phi_l[ix0, iy0, 1] = 1j / np.sqrt(2.0)
-    Psi0_l = np.outer(phi_l.ravel(), phi_l.ravel())
-
-    ref_l = evolve_two_photon(Psi0_l, U_h, nx, ly, xs, ys, U_int=0.0, T=26, y0_init=0.0, record_every=1, store_final_g2=True)
-    clean_loc = [ref_l["summary"]]
-    print(
-        f"\n  clean loc_00 U={0.0:+6.3f}: P_edge1={ref_l['summary']['P_edge1_final']:.4f}, "
-        f"P_ee={ref_l['summary']['P_ee_final']:.4f}, P_eb={ref_l['summary']['P_eb_final']:.4f}, "
-        f"P_bb={ref_l['summary']['P_bb_final']:.4f}, P_doub={ref_l['summary']['P_doub_bin_final']:.4f}, "
-        f"g2(0)_e={ref_l['summary']['g2_zero_edge_final']:.3f}"
-    )
-    for Uv in [np.pi / 4, np.pi / 2, np.pi]:
-        r = evolve_two_photon(Psi0_l, U_h, nx, ly, xs, ys, U_int=Uv, T=26, y0_init=0.0, Psi_ref_hist=ref_l["snapshots"], record_every=1, store_final_g2=(abs(Uv - np.pi) < 1e-6))
-        s = r["summary"]
-        clean_loc.append(s)
-        print(
-            f"  clean loc_00 U={Uv:+6.3f}: P_edge1={s['P_edge1_final']:.4f}, "
-            f"P_ee={s['P_ee_final']:.4f}, P_eb={s['P_eb_final']:.4f}, P_bb={s['P_bb_final']:.4f}, "
-            f"P_doub={s['P_doub_bin_final']:.4f}, P-={s['P_neg_final']:.3f}, P+={s['P_pos_final']:.3f}, "
-            f"g2(0)_e={s['g2_zero_edge_final']:.3f}, ov0={s['overlap_U0_final']:.4f}"
-        )
-    out["clean_loc00_T26"] = clean_loc
-
-    # (c) Non-Hermitian passive-loss loc_00 on clean Lx=23, Ly=55, T=26 (verify S2 and P_doub convergence)
-    U_nh, _, _ = build_U_sparse_2d(nx_h, ly, alpha0=1.0 / 3.0, gamma_x=0.1, gamma_y=0.1, pbc_x=False, pbc_y=True, passive=True)
-    ref_nl = evolve_two_photon(Psi0_l, U_nh, nx, ly, xs, ys, U_int=0.0, T=26, y0_init=0.0, record_every=1)
-    clean_nh_loc = [ref_nl["summary"]]
-    print(
-        f"\n  clean NH loc_00 U={0.0:+5.2f}: S2={ref_nl['summary']['S2_final']:.3e}, P_edge1={ref_nl['summary']['P_edge1_final']:.4f}, "
-        f"P-={ref_nl['summary']['P_neg_final']:.3f}, P+={ref_nl['summary']['P_pos_final']:.3f}, P_doub={ref_nl['summary']['P_doub_bin_final']:.4f}, v={ref_nl['summary']['v_mean']:+.4f}"
-    )
-    for Uv in [np.pi / 2, np.pi]:
-        r = evolve_two_photon(Psi0_l, U_nh, nx, ly, xs, ys, U_int=Uv, T=26, y0_init=0.0, Psi_ref_hist=ref_nl["snapshots"], record_every=1)
-        s = r["summary"]
-        clean_nh_loc.append(s)
-        print(
-            f"  clean NH loc_00 U={Uv:+5.2f}: S2={s['S2_final']:.3e} (ratio={s['S2_final']/ref_nl['summary']['S2_final']:.4f}), "
-            f"P_edge1={s['P_edge1_final']:.4f}, P-={s['P_neg_final']:.3f}, P+={s['P_pos_final']:.3f}, "
-            f"P_doub={s['P_doub_bin_final']:.4f}, v={s['v_mean']:+.4f}, ov0={s['overlap_U0_final']:.4f}"
-        )
-    out["clean_nh_loc00_T26"] = clean_nh_loc
-
-    # Also test a narrow high-overlap check: NH gap+ s=1.5 on clean Lx=23, Ly=55, T=32
-    ref_nw = evolve_two_photon(Psi0_wp, U_nh, nx, ly, xs, ys, U_int=0.0, T=32, y0_init=12.0, record_every=1)
+    # (d) Non-Hermitian passive-loss gap+ s=1.5 on Lx=57, Ly=65, T=32
+    U_nh_wp, _, _ = build_U_sparse_2d(nx_h, ly, alpha0=1.0 / 3.0, gamma_x=0.1, gamma_y=0.1, pbc_x=False, pbc_y=True, passive=True)
+    ref_nw = evolve_two_photon(None, U_nh_wp, nx, ly, xs, ys, U_int=0.0, T=T, y0_init=12.0, record_every=1, init_vecs=ivecs_wp)
     clean_nh_wp = [ref_nw["summary"]]
     print(
-        f"\n  clean NH gap+ U={0.0:+5.2f}: S2={ref_nw['summary']['S2_final']:.3e}, P_edge1={ref_nw['summary']['P_edge1_final']:.4f}, "
-        f"P_doub={ref_nw['summary']['P_doub_bin_final']:.4f}, v={ref_nw['summary']['v_mean']:+.4f}"
+        f"\n  clean NH gap+ U={0.0:+5.2f}: S2={ref_nw['summary']['S2_final']:.4e}, P_edge1={ref_nw['summary']['P_edge1_final']:.4f}, "
+        f"P_doub={ref_nw['summary']['P_doub_bin_final']:.5f}, v={ref_nw['summary']['v_mean']:+.4f}, bx={ref_nw['summary']['boundary_x_prob_final']:.2e}",
+        flush=True,
     )
     for Uv in [np.pi / 2, np.pi, -np.pi / 4]:
-        r = evolve_two_photon(Psi0_wp, U_nh, nx, ly, xs, ys, U_int=Uv, T=32, y0_init=12.0, Psi_ref_hist=ref_nw["snapshots"], record_every=1)
+        r = evolve_two_photon(
+            None, U_nh_wp, nx, ly, xs, ys, U_int=Uv, T=T, y0_init=12.0,
+            Psi_ref_hist=ref_nw["snapshots"], record_every=1, init_vecs=ivecs_wp,
+        )
         s = r["summary"]
         clean_nh_wp.append(s)
         print(
-            f"  clean NH gap+ U={Uv:+5.2f}: S2={s['S2_final']:.3e} (ratio={s['S2_final']/ref_nw['summary']['S2_final']:.4f}), "
-            f"P_edge1={s['P_edge1_final']:.4f}, P_doub={s['P_doub_bin_final']:.4f}, v={s['v_mean']:+.4f}, g2(0)_e={s['g2_zero_edge_final']:.3f}"
+            f"  clean NH gap+ U={Uv:+5.2f}: S2={s['S2_final']:.4e} (ratio={s['S2_final']/ref_nw['summary']['S2_final']:.4f}), "
+            f"P_edge1={s['P_edge1_final']:.4f}, P_doub={s['P_doub_bin_final']:.5f}, "
+            f"v={s['v_mean']:+.4f}, g2(0)_e={s['g2_zero_edge_final']:.5f}, bx={s['boundary_x_prob_final']:.2e}",
+            flush=True,
         )
     out["clean_nh_wp_T32"] = clean_nh_wp
+
+    # === Part 3b & 3c: Local site (0, 0) (|0>+i|1>)/sqrt(2), T=26 on Lx=57, Ly=55 (strictly inside causal light cone |x|,|y| <= 26) ===
+    nx_h_l, ly_l, T_l = 28, 55, 26
+    U_h_l, xs_l, ys_l = build_U_sparse_2d(nx_h_l, ly_l, alpha0=1.0 / 3.0, pbc_x=False, pbc_y=True)
+    nx_l = len(xs_l)
+    M_l = U_h_l.shape[0]
+    dim2_l = M_l * (M_l + 1) // 2
+    out["clean_loc_setup"] = {"Lx": nx_l, "Ly": ly_l, "M": M_l, "dim_sym2": dim2_l, "T": T_l}
+    print(f"\n=== Clean 2-photon local (0,0) run: Lx={nx_l}, Ly={ly_l}, M={M_l}, dim(Sym^2)={dim2_l:,}, T={T_l} ===", flush=True)
+
+    ix0 = int(np.where(xs_l == 0)[0][0])
+    iy0 = int(np.where(ys_l == 0)[0][0])
+    phi_l = np.zeros((nx_l, ly_l, 2), dtype=np.complex128)
+    phi_l[ix0, iy0, 0] = 1.0 / np.sqrt(2.0)
+    phi_l[ix0, iy0, 1] = 1j / np.sqrt(2.0)
+    ivecs_l = ("rank1", phi_l.ravel())
+
+    ref_l = evolve_two_photon(None, U_h_l, nx_l, ly_l, xs_l, ys_l, U_int=0.0, T=T_l, y0_init=0.0, record_every=1, store_final_g2=True, init_vecs=ivecs_l)
+    clean_loc = [ref_l["summary"]]
+    sl0 = ref_l["summary"]
+    print(
+        f"  clean loc_00 U={0.0:+6.3f}: S2={sl0['S2_final']:.6f}, P_edge1={sl0['P_edge1_final']:.4f}, "
+        f"P_ee={sl0['P_ee_final']:.4f}, P_eb={sl0['P_eb_final']:.4f}, "
+        f"P_bb={sl0['P_bb_final']:.4f}, P_doub={sl0['P_doub_bin_final']:.4f}, "
+        f"g2(0)_e={sl0['g2_zero_edge_final']:.3f}, bx={sl0['boundary_x_prob_final']:.2e}",
+        flush=True,
+    )
+    for Uv in [np.pi / 4, np.pi / 2, np.pi]:
+        r = evolve_two_photon(
+            None, U_h_l, nx_l, ly_l, xs_l, ys_l, U_int=Uv, T=T_l, y0_init=0.0,
+            Psi_ref_hist=ref_l["snapshots"], record_every=1,
+            store_final_g2=(abs(Uv - np.pi) < 1e-6), init_vecs=ivecs_l,
+        )
+        s = r["summary"]
+        clean_loc.append(s)
+        print(
+            f"  clean loc_00 U={Uv:+6.3f}: S2={s['S2_final']:.6f}, P_edge1={s['P_edge1_final']:.4f}, "
+            f"P_ee={s['P_ee_final']:.4f}, P_eb={s['P_eb_final']:.4f}, P_bb={s['P_bb_final']:.4f}, "
+            f"P_doub={s['P_doub_bin_final']:.4f}, P-={s['P_neg_final']:.3f}, P+={s['P_pos_final']:.3f}, "
+            f"g2(0)_e={s['g2_zero_edge_final']:.3f}, ov0={s['overlap_U0_final']:.4f}, bx={s['boundary_x_prob_final']:.2e}",
+            flush=True,
+        )
+    out["clean_loc00_T26"] = clean_loc
+
+    # Non-Hermitian passive-loss loc_00 on Lx=57, Ly=55, T=26
+    U_nh_l, _, _ = build_U_sparse_2d(nx_h_l, ly_l, alpha0=1.0 / 3.0, gamma_x=0.1, gamma_y=0.1, pbc_x=False, pbc_y=True, passive=True)
+    ref_nl = evolve_two_photon(None, U_nh_l, nx_l, ly_l, xs_l, ys_l, U_int=0.0, T=T_l, y0_init=0.0, record_every=1, init_vecs=ivecs_l)
+    clean_nh_loc = [ref_nl["summary"]]
+    print(
+        f"\n  clean NH loc_00 U={0.0:+5.2f}: S2={ref_nl['summary']['S2_final']:.4e}, P_edge1={ref_nl['summary']['P_edge1_final']:.4f}, "
+        f"P-={ref_nl['summary']['P_neg_final']:.4f}, P+={ref_nl['summary']['P_pos_final']:.4f}, "
+        f"P_doub={ref_nl['summary']['P_doub_bin_final']:.4f}, v={ref_nl['summary']['v_mean']:+.4f}, "
+        f"g2(0)_e={ref_nl['summary']['g2_zero_edge_final']:.3f}, bx={ref_nl['summary']['boundary_x_prob_final']:.2e}",
+        flush=True,
+    )
+    for Uv in [np.pi / 2, np.pi]:
+        r = evolve_two_photon(
+            None, U_nh_l, nx_l, ly_l, xs_l, ys_l, U_int=Uv, T=T_l, y0_init=0.0,
+            Psi_ref_hist=ref_nl["snapshots"], record_every=1, init_vecs=ivecs_l,
+        )
+        s = r["summary"]
+        clean_nh_loc.append(s)
+        print(
+            f"  clean NH loc_00 U={Uv:+5.2f}: S2={s['S2_final']:.4e} (ratio={s['S2_final']/ref_nl['summary']['S2_final']:.4f}, "
+            f"{ref_nl['summary']['S2_final']/s['S2_final']:.3f}x), "
+            f"P_edge1={s['P_edge1_final']:.4f}, P-={s['P_neg_final']:.4f}, P+={s['P_pos_final']:.4f}, "
+            f"P_doub={s['P_doub_bin_final']:.4f}, v={s['v_mean']:+.4f}, g2(0)_e={s['g2_zero_edge_final']:.3f}, "
+            f"ov0={s['overlap_U0_final']:.4f}, bx={s['boundary_x_prob_final']:.2e}",
+            flush=True,
+        )
+    out["clean_nh_loc00_T26"] = clean_nh_loc
+
+    # === Part 3e: Explicit Lx convergence check (wavepacket T=32 at Lx=45, 57, 69; NH local T=26 at Lx=45, 53, 57) ===
+    print("\n=== Explicit Lx convergence check (gap+ s=1.5 T=32, Herm & NH; and NH loc_00 T=26) ===", flush=True)
+    conv_wp = []
+    for nxh_c, ly_c in [(22, 55), (22, 65), (28, 65), (34, 65)]:
+        nx_c = 2 * nxh_c + 1
+        if nxh_c == 28 and ly_c == 65:
+            # Reuse already computed Lx=57, Ly=65 results
+            h0 = clean_wp[0]
+            hpi = [r for r in clean_wp if abs(r["U"] - np.pi) < 1e-6][0]
+            n0 = clean_nh_wp[0]
+            npi = [r for r in clean_nh_wp if abs(r["U"] - np.pi) < 1e-6][0]
+        else:
+            Uh_c, xsc, ysc = build_U_sparse_2d(nxh_c, ly_c, alpha0=1.0 / 3.0, pbc_x=False, pbc_y=True)
+            Unh_c, _, _ = build_U_sparse_2d(nxh_c, ly_c, alpha0=1.0 / 3.0, gamma_x=0.1, gamma_y=0.1, pbc_x=False, pbc_y=True, passive=True)
+            prc, _, _, _ = build_exact_band_edge_wavepacket(nxh_c, ly_c, ky0=0.0, sigma_y=1.5, y0=12.0, target_E=GAP_PLUS_E0)
+            phc = project_even_sublattice(prc, xsc, ysc).ravel()
+            ivc = ("rank1", phc)
+            h0 = evolve_two_photon(None, Uh_c, nx_c, ly_c, xsc, ysc, 0.0, T, y0_init=12.0, record_every=T, init_vecs=ivc)["summary"]
+            hpi = evolve_two_photon(None, Uh_c, nx_c, ly_c, xsc, ysc, np.pi, T, y0_init=12.0, record_every=T, init_vecs=ivc)["summary"]
+            n0 = evolve_two_photon(None, Unh_c, nx_c, ly_c, xsc, ysc, 0.0, T, y0_init=12.0, record_every=T, init_vecs=ivc)["summary"]
+            npi = evolve_two_photon(None, Unh_c, nx_c, ly_c, xsc, ysc, np.pi, T, y0_init=12.0, record_every=T, init_vecs=ivc)["summary"]
+        rec = {
+            "Lx": nx_c, "Ly": ly_c, "M": 2 * nx_c * ly_c,
+            "herm_U0_S2": h0["S2_final"], "herm_U0_P_edge1": h0["P_edge1_final"], "herm_U0_v": h0["v_mean"],
+            "herm_Upi_S2": hpi["S2_final"], "herm_Upi_P_edge1": hpi["P_edge1_final"],
+            "herm_Upi_P_ee": hpi["P_ee_final"], "herm_Upi_v": hpi["v_mean"],
+            "herm_Upi_g2e": hpi["g2_zero_edge_final"], "herm_Upi_bx": hpi["boundary_x_prob_final"],
+            "nh_U0_S2": n0["S2_final"], "nh_U0_P_edge1": n0["P_edge1_final"],
+            "nh_Upi_S2": npi["S2_final"], "nh_S2_ratio": npi["S2_final"] / n0["S2_final"],
+            "nh_Upi_P_edge1": npi["P_edge1_final"], "nh_Upi_P_doub": npi["P_doub_bin_final"],
+            "nh_Upi_v": npi["v_mean"], "nh_Upi_g2e": npi["g2_zero_edge_final"], "nh_Upi_bx": npi["boundary_x_prob_final"],
+        }
+        conv_wp.append(rec)
+        print(
+            f"  conv wp ({nx_c}x{ly_c}): Herm[S2={rec['herm_Upi_S2']:.6f}, P_e1={rec['herm_Upi_P_edge1']:.4f}, v={rec['herm_Upi_v']:+.4f}] | "
+            f"NH[ratio={rec['nh_S2_ratio']:.4f}, P_e1={rec['nh_Upi_P_edge1']:.4f}, P_d={rec['nh_Upi_P_doub']:.5f}, g2e={rec['nh_Upi_g2e']:.5f}]",
+            flush=True,
+        )
+    out["lx_convergence_wp_T32"] = conv_wp
+
+    conv_loc = []
+    for nxh_c in [22, 26, 28]:
+        nx_c = 2 * nxh_c + 1
+        if nxh_c == 28:
+            nl0 = clean_nh_loc[0]
+            nlpi = [r for r in clean_nh_loc if abs(r["U"] - np.pi) < 1e-6][0]
+        else:
+            Unh_c, xsc, ysc = build_U_sparse_2d(nxh_c, ly_l, alpha0=1.0 / 3.0, gamma_x=0.1, gamma_y=0.1, pbc_x=False, pbc_y=True, passive=True)
+            ix0c = int(np.where(xsc == 0)[0][0])
+            iy0c = int(np.where(ysc == 0)[0][0])
+            phc = np.zeros((nx_c, ly_l, 2), dtype=np.complex128)
+            phc[ix0c, iy0c, 0] = 1.0 / np.sqrt(2.0)
+            phc[ix0c, iy0c, 1] = 1j / np.sqrt(2.0)
+            ivc = ("rank1", phc.ravel())
+            nl0 = evolve_two_photon(None, Unh_c, nx_c, ly_l, xsc, ysc, 0.0, T_l, y0_init=0.0, record_every=T_l, init_vecs=ivc)["summary"]
+            nlpi = evolve_two_photon(None, Unh_c, nx_c, ly_l, xsc, ysc, np.pi, T_l, y0_init=0.0, record_every=T_l, init_vecs=ivc)["summary"]
+        rec = {
+            "Lx": nx_c, "Ly": ly_l,
+            "nh_U0_S2": nl0["S2_final"], "nh_U0_P_edge1": nl0["P_edge1_final"],
+            "nh_Upi_S2": nlpi["S2_final"], "nh_S2_ratio": nlpi["S2_final"] / nl0["S2_final"],
+            "nh_Upi_P_edge1": nlpi["P_edge1_final"], "nh_Upi_P_doub": nlpi["P_doub_bin_final"],
+            "nh_Upi_g2e": nlpi["g2_zero_edge_final"], "nh_Upi_bx": nlpi["boundary_x_prob_final"],
+        }
+        conv_loc.append(rec)
+        print(
+            f"  conv NH loc ({nx_c}x{ly_l}): S2(0)={rec['nh_U0_S2']:.4e}, S2(pi)={rec['nh_Upi_S2']:.4e}, "
+            f"ratio={rec['nh_S2_ratio']:.4f}, P_e1={rec['nh_Upi_P_edge1']:.4f}, bx={rec['nh_Upi_bx']:.2e}",
+            flush=True,
+        )
+    out["lx_convergence_nh_loc_T26"] = conv_loc
 
     out["elapsed_sec"] = round(time.time() - t0, 2)
     with open(DATA_DIR / "twophoton_clean_and_spectrum.json", "w") as f:
         json.dump(out, f, indent=2)
     np.savez_compressed(DATA_DIR / "twophoton_clean_data.npz", **store)
-    print(f"\nSaved twophoton_clean_and_spectrum.json and .npz in {out['elapsed_sec']:.2f}s")
+    print(f"\nSaved twophoton_clean_and_spectrum.json and .npz in {out['elapsed_sec']:.2f}s", flush=True)
 
 
 if __name__ == "__main__":

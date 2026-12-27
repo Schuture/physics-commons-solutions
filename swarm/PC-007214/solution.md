@@ -58,7 +58,7 @@ We also test the site-wise cross-Kerr variant $\exp[i g (|\psi_{x,y,0}|^2 + |\ps
 ### 2.1 Directionality, Edge Survival, and Escape Time
 
 1. **Pure `gap_plus` wavepacket in the Hermitian limit ($\gamma_x = \gamma_y = 0$):**
-   - **Directionality at moderate Kerr phase:** For $|\phi_0| \le 2$ at least 92% of the surviving edge light moves along $-y$; at $\phi_0 = +3$ the fraction is 68%. On the reflection-free lattice ($L_x = 201, L_y = 461, T = 250$, `clean_wide_mf.json`):
+   - **Directionality at moderate Kerr phase:** For $|\phi_0| \le 2$ at least 92% of the surviving edge light moves along $-y$; at $\phi_0 = +3$ the fraction is 68%. On the wide open-$x$ lattice ($L_x = 201, L_y = 461, T = 250$, `clean_wide_mf.json`, where open $x$-boundaries truncate rather than reflect outgoing bulk tails and probabilities are divided by the initial norm $1$; final norm $0.975$–$1.000$):
      | $\phi_0$ (rad) | $P_{\mathrm{edge}}(250)$ | $P_{\mathrm{fwd}}(-y)$ | $P_{\mathrm{bwd}}(+y)$ | $t_{90}$ | $|\phi_0|\,t_{90}$ | $t_{80}$ | $t_{50}$ | $C_{\mathrm{late,edge}}$ |
      |---:|---:|---:|---:|---:|---:|---:|---:|---:|
      | $-3.00$ | $0.1773$ | $0.1672$ | $0.0098$ | $6$ | $18.0$ | $9$ | $47$ | $+0.650$ |
@@ -101,7 +101,7 @@ We also test the site-wise cross-Kerr variant $\exp[i g (|\psi_{x,y,0}|^2 + |\ps
    - **Site-wise cross-Kerr (`1D`) agrees quantitatively:** At matched site-peak phase $\phi_{0,\mathrm{site}} = +0.5, +1.0, +1.5, +2.0$ ($T = 400, L_x = 41$), $P_{\mathrm{edge}} = 0.6895, 0.5064, 0.3660, 0.2926$ (`t80 = 22, 13, 11, 8`), closely matching bin-wise Kerr ($0.7121, 0.5642, 0.4000, 0.3411$; `t80 = 24, 14, 10, 8`).
 
 2. **Kerr-induced directional contrast from local $(0, 0)$ injection:**
-   On the reflection-free lattice ($L_x = 201, L_y = 461, T = 200$, norm $= 0.995$–$0.997$), the symmetric Lin–Yi–Xue initial state $(|0\rangle + i|1\rangle)/\sqrt{2}$ at $(0, 0)$ yields exact zero contrast at $\phi_0 = 0$ ($P_{+y} = P_{-y} = 0.3116$), but develops an directional edge contrast that is antisymmetric under $\phi_0 \to -\phi_0, y \to -y$ and changes sign with strength for $g \neq 0$:
+   On the wide open-$x$ lattice ($L_x = 201, L_y = 461, T = 200$, final norm $= 0.995$–$0.997$), the symmetric Lin–Yi–Xue initial state $(|0\rangle + i|1\rangle)/\sqrt{2}$ at $(0, 0)$ yields exact zero contrast at $\phi_0 = 0$ ($P_{+y} = P_{-y} = 0.3116$), but develops a directional edge contrast that is antisymmetric under $\phi_0 \to -\phi_0, y \to -y$ and changes sign with strength for $g \neq 0$:
    - $\phi_0 = +0.25, +0.50, +0.75, +1.00$: contrast $= +0.0359, +0.0614, +0.0685, +0.0526$ ($+y$ favored because $g > 0$ shifts `gap_plus` downward into the bulk edge at $\delta E_- = 0.480$ while shifting `gap_minus` away from its lower edge at $0.656$);
    - $\phi_0 = +1.50, +2.00$: contrast reverses to $-0.0758, -0.1031$ ($-y$ favored at stronger Kerr phase);
    - $\phi_0 < 0$: exact opposite sign to all 4 digits (e.g., $\phi_0 = -0.75 \to -0.0685$, $\phi_0 = -2.00 \to +0.1031$).
@@ -150,33 +150,45 @@ K_U = \exp\!\left(i \frac{U}{2} \sum_{x,y,s} \hat{n}_{x,y,s}(\hat{n}_{x,y,s} - 1
 $$
 Using the exact bosonic symmetric-matrix representation $|\Psi\rangle = \frac{1}{\sqrt{2}} \sum_{a,b} \Psi_{ab} a^\dagger b^\dagger |0\rangle$ ($\Psi^T = \Psi$, $M = 2 L_x L_y$), the linear step is $\Psi \mapsto U_{\mathrm{lin}} \Psi U_{\mathrm{lin}}^T$ and $K_U$ simply multiplies the diagonal entries $\Psi_{aa} \mapsto e^{iU}\Psi_{aa}$. Observables are exact: raw two-photon no-jump survival $S_2(t) = \|\Psi(t)\|_F^2$, conditional single-particle marginal $p_1(a) = \sum_b |\Psi_{ab}|^2 / S_2$, doublon fraction $P_{\mathrm{doub}} = \sum_a |\Psi_{aa}|^2 / S_2$, edge-edge/edge-bulk/bulk-bulk pair fractions ($P_{ee} + P_{eb} + P_{bb} = 1$), and normalized edge coincidence ratio $g^{(2)}(0)_{\mathrm{edge}} = \sum_y G^{(2)}_{\mathrm{edge}}(y, y) / \sum_y [p_{1,\mathrm{edge}}(y)]^2$ (identically $1.000$ for any uncorrelated two-boson product state at $U = 0$).
 
-**Exact verification:** Against an explicit orthonormal Fock-space `Sym^2` implementation ($M = 30$, $\dim = 465$, non-Hermitian $\gamma_x = 0.05, \gamma_y = 0.08$, $U = 1.37$, 8 steps): state error $= 5.41 \times 10^{-16}$, symmetry error $= 4.91 \times 10^{-18}$, norm error $= 0.0$, unitary conservation (10 steps, PBC) $= 1.14 \times 10^{-14}$. Production reflection-free, wrap-free runs reach $L_x = 23, L_y = 55$ ($M = 2,530$, **$\dim \mathrm{Sym}^2 = 3,201,715$**).
+**Exact verification and lattice sizing:** Against an explicit orthonormal Fock-space `Sym^2` implementation ($M = 30$, $\dim = 465$, non-Hermitian $\gamma_x = 0.05, \gamma_y = 0.08$, $U = 1.37$, 8 steps): state error $= 5.41 \times 10^{-16}$, symmetry error $= 4.91 \times 10^{-18}$, norm error $= 0.0$, unitary conservation (10 steps, PBC) $= 1.14 \times 10^{-14}$. Under OBC in $x$, the shift operator $S_x$ truncates (rather than reflects) any amplitude stepping past $|x| = (L_x - 1)/2$; on small lattices ($L_x = 19$–$23$) bulk-scattered waves reach that boundary, reducing the lossless pair norm $S_2$ below $1$ and biasing observables normalized by $S_2$. To prevent amplitude from reaching the open $x$-boundary or wrapping in $y$, we run all $T = 32$ wavepacket and head-on evolutions on $L_x = 57, L_y = 65$ ($M = 7,410$, $\dim \mathrm{Sym}^2 = 27,457,755$, outer-$x$ boundary probability $\le 4.5 \times 10^{-7}$, verified against $L_x = 45, 69$ and $L_y = 75$) and all $T = 26$ local-injection evolutions on $L_x = 57, L_y = 55$ ($M = 6,270$, $\dim \mathrm{Sym}^2 = 19,659,585$), which strictly contains the exact causal light cone $|x|, |y| \le 26$ (outer-$x$ boundary probability $= 0$ identically).
+
+![Exact two-photon separation, doublon survival, coincidences, and postselected antibunching](fig3_twophoton_results.png)
 
 ### 3.1 Hermitian Two-Photon Transport: `U ≠ 0` vs `U = 0` from Identical Initial States
 
-1. **Two identical photons in the same `gap_plus` chiral edge wavepacket ($\sigma_y = 1.5, y_0 = +12, L_x = 23, L_y = 55, T = 32$, $\dim = 3,201,715$):**
-   | $U$ | $P_{\mathrm{edge}}^{(1)}$ | $P_{ee}$ | $P_{eb}$ | $P_{bb}$ | $P_{\mathrm{doub}}$ | $\bar{v}_y$ | $\bar{v}_{\mathrm{doub}}$ | $\sigma_y$ | $\langle|\Delta y|\rangle$ | $g^{(2)}(0)_{\mathrm{edge}}$ | $|\langle\Psi_0|\Psi_U\rangle|$ |
-   |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-   | $0$ | $0.9767$ | $0.9539$ | $0.0456$ | $0.0005$ | $0.0565$ | $-0.5724$ | $-0.6138$ | $4.443$ | $4.365$ | $1.0000$ | $1.0000$ |
-   | $+\pi/4$ | $0.7981$ | $0.6705$ | $0.2552$ | $0.0743$ | $0.0123$ | $-0.4248$ | $-0.2182$ | $8.292$ | $5.874$ | $0.3738$ | $0.5569$ |
-   | $+\pi/2$ | $0.7714$ | $0.6470$ | $0.2489$ | $0.1041$ | $0.0146$ | $-0.3809$ | $-0.1447$ | $9.562$ | $6.182$ | $0.3953$ | $0.5440$ |
-   | $+\pi$ | $0.7657$ | $0.6446$ | $0.2424$ | $0.1131$ | $0.0139$ | $-0.3505$ | $-0.0018$ | $10.661$ | $6.442$ | $0.3587$ | $0.5452$ |
-   | $-\pi/4$ | $0.8240$ | $0.7123$ | $0.2233$ | $0.0644$ | $0.0457$ | $-0.4075$ | $-0.2566$ | $8.695$ | $5.565$ | $1.5505$ | $0.5365$ |
-   | $-\pi/2$ | $0.7879$ | $0.6599$ | $0.2561$ | $0.0840$ | $0.0255$ | $-0.3421$ | $+0.0024$ | $10.667$ | $6.161$ | $0.8117$ | $0.5556$ |
+For every lossless run below, we report the final two-photon pair norm $S_2(T) = \|\Psi(T)\|_F^2$ alongside the observables.
 
-   - **Bulk scattering and slowdown:** Repulsive/positive-phase interaction ($U = +\pi/4$ to $\pi$) scatters $18$–$21\%$ of single-photon weight and $30$–$31\%$ of two-photon edge-edge weight out of the edge ($P_{eb}$ grows $5.5\times$, $P_{bb}$ grows $226\times$ at $U = \pi$), slows the mean chiral velocity from $-0.572$ to $-0.351$ ($-39\%$), and more than doubles spatial dispersion ($\sigma_y: 4.44 \to 10.66$). The residual doublon fraction is nearly stationary ($\bar{v}_{\mathrm{doub}} = -0.002$ at $U = \pi$ and $+0.002$ at $U = -\pi/2$, vs $-0.614$ at $U = 0$).
-   - **Sign-asymmetric antibunching vs bunching:** For $U = +\pi/4, +\pi/2, +\pi$, the two photons are antibunched at $\Delta y = 0$ ($g^{(2)}(0)_{\mathrm{edge}} = 0.36$–$0.40$, $P_{\mathrm{doub}}$ suppressed $3.9$–$4.6\times$). By contrast, for $U = -\pi/4$, the photons **bunch** on the edge ($g^{(2)}(0)_{\mathrm{edge}} = 1.551$, $P_{\mathrm{doub}} = 0.0457$ — $4.1\times$ higher $g^{(2)}(0)_{\mathrm{edge}}$ than $+\pi/4$). For wider $\sigma_y = 3.0$ ($L_x = 19, L_y = 49, T = 32$), the same contrast sharpens further ($U = 0 \to P_{ee} = 0.980, g^{(2)}(0)_e = 1.000$; $U = \pi \to P_{ee} = 0.796, g^{(2)}(0)_e = 0.216, P_{\mathrm{doub}} = 0.0088$ vs $0.0622$; $U = -\pi/4 \to g^{(2)}(0)_e = 0.726, P_{\mathrm{doub}} = 0.0314$). Site-wise cross-polarization interaction (`cross_pol_vs_bin_wp_Upi`) agrees closely in edge survival ($0.790$ vs $0.787$) and gives even stronger antibunching ($g^{(2)}(0)_e = 0.207$ vs $0.358$).
+1. **Two identical photons in the same `gap_plus` chiral edge wavepacket ($\sigma_y = 1.5, y_0 = +12, L_x = 57, L_y = 65, T = 32$, $\dim = 27,457,755$, `twophoton_clean_and_spectrum.json`):**
+   | $U$ | $S_2(32)$ | $P_{\mathrm{edge}}^{(1)}$ | $P_{ee}$ | $P_{eb}$ | $P_{bb}$ | $P_{\mathrm{doub}}$ | $\bar{v}_y$ | $\bar{v}_{\mathrm{doub}}$ | $\sigma_y$ | $\langle|\Delta y|\rangle$ | $g^{(2)}(0)_{\mathrm{edge}}$ | $|\langle\Psi_0|\Psi_U\rangle|$ |
+   |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+   | $0$ | $0.99998$ | $0.9742$ | $0.9491$ | $0.0503$ | $0.0007$ | $0.0564$ | $-0.5726$ | $-0.6139$ | $4.409$ | $4.383$ | $1.0000$ | $1.0000$ |
+   | $+\pi/4$ | $0.99998$ | $0.7770$ | $0.6359$ | $0.2822$ | $0.0819$ | $0.0116$ | $-0.4143$ | $-0.2187$ | $8.432$ | $6.140$ | $0.3725$ | $0.5464$ |
+   | $+\pi/2$ | $0.99998$ | $0.7434$ | $0.6046$ | $0.2776$ | $0.1178$ | $0.0135$ | $-0.3666$ | $-0.1445$ | $9.705$ | $6.515$ | $0.3904$ | $0.5307$ |
+   | $+\pi$ | $0.99998$ | $0.7341$ | $0.6015$ | $0.2652$ | $0.1332$ | $0.0132$ | $-0.3346$ | $-0.0027$ | $10.774$ | $6.767$ | $0.3568$ | $0.5318$ |
+   | $-\pi/4$ | $0.99998$ | $0.8094$ | $0.6884$ | $0.2420$ | $0.0696$ | $0.0441$ | $-0.3997$ | $-0.2558$ | $8.843$ | $5.781$ | $1.5420$ | $0.5321$ |
+   | $-\pi/2$ | $0.99998$ | $0.7684$ | $0.6310$ | $0.2748$ | $0.0942$ | $0.0245$ | $-0.3330$ | $+0.0033$ | $10.741$ | $6.441$ | $0.8036$ | $0.5484$ |
 
-2. **Two photons injected at the same edge site $(0, 0)$ (Lin–Yi–Xue 2023 input, $L_x = 23, L_y = 55, T = 26$):**
-   - For $(|0\rangle + i|1\rangle)/\sqrt{2}$ (`clean_loc00_T26`): $P_{\mathrm{edge}}^{(1)}$ drops from $0.7480$ ($U = 0$) to $0.5753$ ($U = \pi$), $P_{bb}$ jumps $3.3\times$ ($0.0635 \to 0.2102$), overlap with $U = 0$ collapses to $0.1139$, and **in contrast to the pure `gap_plus` wavepacket**, local injection yields **edge bunching** ($g^{(2)}(0)_{\mathrm{edge}} = 1.509$–$1.597$ for $U = \pi/4, \pi/2, \pi$) and exact mirror symmetry $U \to -U, y \to -y$ (`twophoton_extras.json`: at $U = +\pi/4$, $P_{-y} = 0.3239, P_{+y} = 0.3310$; at $U = -\pi/4$, $P_{-y} = 0.3310, P_{+y} = 0.3239$).
-   - For pure $|0\rangle$ (`local_coin_compare_T26`, $L_x = 19, L_y = 49, T = 26$): $U = 0$ is strongly unidirectional ($P_{-y} = 0.7068, P_{+y} = 0.0350$, $20.2\times$ contrast, $g^{(2)}(0)_e = 1.000$), whereas $U = \pi$ nearly removes the directional bias ($P_{-y} = 0.2703, P_{+y} = 0.2420$, $1.12\times$ contrast) and produces strong edge bunching ($g^{(2)}(0)_e = 2.430$; reaching $3.059$ at $U = -\pi/4$).
+   - **Norm conservation and lattice convergence:** Across all six $U$ values at $(L_x, L_y) = (57, 65)$, the final pair norm is $S_2(32) = 0.999980$ (outer-$x$ boundary probability $4.4\times 10^{-7}$); the $2.0\times 10^{-5}$ deficit from $1$ is already present identically at $U = 0$ ($|S_2(U) - S_2(0)| < 10^{-8}$) from the broad-$k_y$ tail of the narrow $\sigma_y = 1.5$ packet and shrinks to $1.3\times 10^{-5}$ at $L_x = 69$. At $U = \pi$, the observables are converged across $(L_x, L_y) = (45, 55), (45, 65), (57, 65), (69, 65)$: $S_2 = 0.99993, 0.99993, 0.99998, 0.99999$, $P_{\mathrm{edge}}^{(1)} = 0.7341, 0.7341, 0.7341, 0.7342$, $P_{ee} = 0.6016, 0.6016, 0.6015, 0.6015$, and $\bar{v}_y = -0.3339, -0.3343, -0.3346, -0.3347$ (where the $-0.0004$ shift from $L_y = 55$ to $65$ removes a small $0.8\%$ leading-tail displacement wrap; $L_y = 65$ matches $L_y = 75$ to 5 significant digits).
+   - **Bulk scattering and slowdown:** Positive-phase interaction ($U = +\pi/4$ to $\pi$) scatters $20$–$24\%$ of single-photon weight and $31$–$35\%$ of two-photon edge-edge weight out of the edge ($P_{eb}$ grows $5.3\times$ and $P_{bb}$ grows $200\times$ at $U = \pi$), slows the mean chiral velocity from $-0.5726$ to $-0.3346$ ($-42\%$), and more than doubles spatial dispersion ($\sigma_y: 4.41 \to 10.77$). The residual doublon fraction is nearly stationary ($\bar{v}_{\mathrm{doub}} = -0.0027$ at $U = \pi$ and $+0.0033$ at $U = -\pi/2$, vs $-0.6139$ at $U = 0$).
+   - **Sign-asymmetric antibunching vs bunching:** For $U = +\pi/4, +\pi/2, +\pi$, the two photons are antibunched on the edge ($g^{(2)}(0)_{\mathrm{edge}} = 0.357$–$0.390$, $P_{\mathrm{doub}}$ suppressed $4.2$–$4.9\times$). By contrast, for $U = -\pi/4$, the photons **bunch** on the edge ($g^{(2)}(0)_{\mathrm{edge}} = 1.542$, $P_{\mathrm{doub}} = 0.0441$ — $4.1\times$ higher $g^{(2)}(0)_{\mathrm{edge}}$ than $+\pi/4$). For wider $\sigma_y = 3.0$ ($L_x = 57, L_y = 65, T = 32$, `twophoton_extras.json`, $S_2(32) = 1.000000$ for all $U$, outer-$x$ boundary probability $< 10^{-9}$), the same contrast sharpens further:
+     - $U = 0$: $S_2 = 1.000000$, $P_{\mathrm{edge}}^{(1)} = 0.9900$, $P_{ee} = 0.9802$, $\bar{v}_y = -0.6441$, $P_{\mathrm{doub}} = 0.0622$, $g^{(2)}(0)_e = 1.000$;
+     - $U = +\pi/4$: $S_2 = 1.000000$, $P_{\mathrm{edge}}^{(1)} = 0.8399$, $P_{ee} = 0.7419$, $\bar{v}_y = -0.4980$, $P_{\mathrm{doub}} = 0.0092$, $g^{(2)}(0)_e = 0.261$;
+     - $U = \pi$: $S_2 = 1.000000$, $P_{\mathrm{edge}}^{(1)} = 0.8331$, $P_{ee} = 0.7501$, $\bar{v}_y = -0.4621$, $P_{\mathrm{doub}} = 0.0094$, $g^{(2)}(0)_e = 0.217$;
+     - $U = -\pi/4$: $S_2 = 1.000000$, $P_{\mathrm{edge}}^{(1)} = 0.8700$, $P_{ee} = 0.7945$, $\bar{v}_y = -0.4906$, $P_{\mathrm{doub}} = 0.0299$, $g^{(2)}(0)_e = 0.722$.
+     Site-wise cross-polarization interaction (`cross_pol_vs_bin_wp_Upi`, $L_x = 57, L_y = 65, T = 32, U = \pi$, $S_2 = 0.99998$ for both) gives comparable edge survival ($P_{\mathrm{edge}}^{(1)} = 0.7516$ vs $0.7341$, $P_{ee} = 0.6136$ vs $0.6015$) and stronger antibunching ($g^{(2)}(0)_e = 0.203$ vs $0.357$).
 
-3. **Head-on two-photon collision $|1_+, 1_-\rangle$ ($\sigma_y = 2.0, L_x = 19, L_y = 49, T = 32$, no classical relative phase $\Delta$):**
-   - $U = 0$: $P_{\mathrm{edge}}^{(1)} = 0.9885$, $P_{ee} = 0.9771$, $P_{eb} = 0.0228$, $P_{bb} = 0.0001$.
-   - $U = \pi/4$: $P_{\mathrm{edge}}^{(1)} = 0.9536$, $P_{ee} = 0.9296$, $P_{bb} = 0.0223$, overlap $= 0.9601$.
-   - $U = \pm\pi/2$: $P_{\mathrm{edge}}^{(1)} = 0.8966$, $P_{ee} = 0.8531$, $P_{bb} = 0.0598$, overlap $= 0.8757$.
-   - $U = \pi$: $P_{\mathrm{edge}}^{(1)} = 0.7332$, $P_{ee} = 0.6392$, $P_{eb} = 0.1879$, $P_{bb} = 0.1729$, overlap $= 0.5837$.
-   Thus, a single head-on two-photon collision at $U = \pi$ scatters $26.7\%$ of single-photon edge probability ($36.1\%$ of pair-in-edge probability) into the bulk even without a fixed classical phase.
+2. **Two photons injected at the same edge site $(0, 0)$ (Lin–Yi–Xue 2023 input, $L_x = 57, L_y = 55, T = 26$, $\dim = 19,659,585$, exact causal light cone $|x|, |y| \le 26$):**
+   Every lossless run below has exact final pair norm $S_2(26) = 1.000000$ (to $10^{-14}$) and outer-$x$ boundary probability $= 0$.
+   - For $(|0\rangle + i|1\rangle)/\sqrt{2}$ (`clean_loc00_T26` and `local_coin_compare_T26`): $P_{\mathrm{edge}}^{(1)}$ drops from $0.7178$ ($U = 0$, $P_{ee} = 0.5152, P_{eb} = 0.4052, P_{bb} = 0.0797, P_{\mathrm{doub}} = 0.0240$) to $0.6503$ ($U = \pm\pi/4$), $0.6097$ ($U = \pi/2$), and $0.5468$ ($U = \pi$, $P_{ee} = 0.3302, P_{eb} = 0.4334, P_{bb} = 0.2365$, a $3.0\times$ jump in $P_{bb}$; $P_{\mathrm{doub}} = 0.0350$, overlap with $U = 0$ drops to $0.1274$). In contrast to the pure `gap_plus` wavepacket, local injection yields **edge bunching** ($g^{(2)}(0)_{\mathrm{edge}} = 1.597, 1.509, 1.562$ at $U = \pi/4, \pi/2, \pi$) and exact mirror symmetry $U \to -U, y \to -y$ (at $U = +\pi/4$, $P_{-y} = 0.3050, P_{+y} = 0.3125$; at $U = -\pi/4$, $P_{-y} = 0.3125, P_{+y} = 0.3050$).
+   - For pure $|0\rangle$ (`local_coin_compare_T26`, $S_2(26) = 1.000000$ for all $U$): $U = 0$ is strongly unidirectional ($P_{\mathrm{edge}}^{(1)} = 0.7178$, $P_{-y} = 0.6676, P_{+y} = 0.0330$, $20.3\times$ contrast, $g^{(2)}(0)_e = 1.000$), whereas $U = \pi$ drops $P_{\mathrm{edge}}^{(1)}$ to $0.5163$, nearly removes the directional bias ($P_{-y} = 0.2478, P_{+y} = 0.2194$, $1.13\times$ contrast), and produces strong edge bunching ($g^{(2)}(0)_e = 2.447$; reaching $3.062$ at $U = -\pi/4$ where $P_{\mathrm{edge}}^{(1)} = 0.6515$, and $1.761$ at $U = +\pi/4$ where $P_{\mathrm{edge}}^{(1)} = 0.5730$).
+
+3. **Head-on two-photon collision $|1_+, 1_-\rangle$ ($\sigma_y = 2.0, y_0 = \pm 8, L_x = 57, L_y = 65, T = 32$, no classical relative phase $\Delta$, `twophoton_extras.json`):**
+   Every run keeps final pair norm $S_2(32) = 0.999999$ (outer-$x$ boundary probability $2.0 \times 10^{-8}$):
+   - $U = 0$: $S_2 = 0.999999$, $P_{\mathrm{edge}}^{(1)} = 0.9881$, $P_{ee} = 0.9764$, $P_{eb} = 0.0235$, $P_{bb} = 0.0001$.
+   - $U = \pi/4$: $S_2 = 0.999999$, $P_{\mathrm{edge}}^{(1)} = 0.9480$, $P_{ee} = 0.9225$, $P_{eb} = 0.0511$, $P_{bb} = 0.0264$, overlap $= 0.9568$.
+   - $U = \pm\pi/2$: $S_2 = 0.999999$, $P_{\mathrm{edge}}^{(1)} = 0.8844$, $P_{ee} = 0.8381$, $P_{eb} = 0.0926$, $P_{bb} = 0.0693$, overlap $= 0.8685$.
+   - $U = \pi$: $S_2 = 0.999999$, $P_{\mathrm{edge}}^{(1)} = 0.6804$, $P_{ee} = 0.5853$, $P_{eb} = 0.1901$, $P_{bb} = 0.2246$, overlap $= 0.5591$.
+   Thus, a single head-on two-photon collision at $U = \pi$ lowers single-photon edge probability by $30.8$ percentage points relative to $U = 0$ (leaving $32.0\%$ in the bulk) and lowers pair-in-edge probability $P_{ee}$ by $39.1$ percentage points (leaving $41.5\%$ with at least one photon in the bulk), without any fixed classical phase.
 
 ### 3.2 Two-Photon Continuum at $K_y = 0$ (`α_0 = 1/3`)
 
@@ -193,22 +205,32 @@ Scanning the full two-photon continuum at $K_y = 0$ ($L_x = 13, L_y = 41$, `extr
 
 ### 3.3 Two-Photon Walk with Passive Loss (Postselected)
 
-With passive loop loss ($\gamma_x = \gamma_y = 0.1$, $M_j' = e^{-|\gamma_j|} M_j$), all conditional quantities below are postselected on both photons surviving, which has probability about $10^{-8}$ at $T = 32$. We track both raw two-photon no-jump survival probability $S_2(t, U)$ and postselected conditional observables (`twophoton_clean_and_spectrum.json`, $L_x = 23, L_y = 55$, $\dim = 3,201,715$):
+With passive loop loss ($\gamma_x = \gamma_y = 0.1$, $M_j' = e^{-|\gamma_j|} M_j$), all conditional quantities below are postselected on both photons surviving, which has probability about $10^{-8}$ at $T = 26$–$32$. Because $\gamma_x = +0.1$ amplifies bulk waves moving toward $-x$, lattices narrower than the bulk spread truncate that tail at $x = -(L_x-1)/2$, artificially lowering $S_2$ and inflating $P_{\mathrm{edge}}^{(1)}$. We therefore use $L_x = 57, L_y = 65$ for $T = 32$ wavepackets ($\dim = 27,457,755$) and $L_x = 57, L_y = 55$ for $T = 26$ local injection ($\dim = 19,659,585$, strictly containing $|x|, |y| \le 26$), and report explicit $L_x$ convergence (`twophoton_clean_and_spectrum.json`):
 
-1. **Pure `gap_plus` chiral edge wavepacket ($\sigma_y = 1.5, T = 32$):**
+1. **Pure `gap_plus` chiral edge wavepacket ($\sigma_y = 1.5, T = 32, L_x = 57, L_y = 65$):**
    | $U$ | Raw $S_2(32)$ | $S_2 / S_2(0)$ | Cond. $P_{\mathrm{edge}}^{(1)}$ | Cond. $P_{\mathrm{doub}}$ | Cond. $\bar{v}_y$ | Cond. $g^{(2)}(0)_{\mathrm{edge}}$ |
    |---:|---:|---:|---:|---:|---:|---:|
-   | $0$ | $1.9915 \times 10^{-8}$ | $1.0000$ | $0.9846$ | $0.06953$ | $-0.6310$ | $1.00000$ |
-   | $+\pi/2$ | $1.0767 \times 10^{-8}$ | $0.5407$ | $0.9712$ | $0.00055$ | $-0.6237$ | $0.00888$ |
-   | $+\pi$ | $1.0628 \times 10^{-8}$ | $0.5337$ | $0.9752$ | $0.00041$ | $-0.6249$ | $0.00462$ |
-   | $-\pi/4$ | $1.0888 \times 10^{-8}$ | $0.5467$ | $0.9727$ | $0.00408$ | $-0.6205$ | $0.07448$ |
+   | $0$ | $1.9932 \times 10^{-8}$ | $1.0000$ | $0.9839$ | $0.06947$ | $-0.6329$ | $1.00000$ |
+   | $+\pi/2$ | $1.1015 \times 10^{-8}$ | $0.5526$ | $0.9592$ | $0.00056$ | $-0.6214$ | $0.00879$ |
+   | $+\pi$ | $1.0855 \times 10^{-8}$ | $0.5446$ | $0.9626$ | $0.00061$ | $-0.6223$ | $0.00462$ |
+   | $-\pi/4$ | $1.1008 \times 10^{-8}$ | $0.5523$ | $0.9667$ | $0.00400$ | $-0.6207$ | $0.07383$ |
 
-   Because colliding pairs scatter into bulk states with strictly smaller gain ($\mathrm{Im}\,E_{\mathrm{bulk}} \le +0.0509 < +0.0668$ across the full BZ), loss filters out the scattered pairs in the postselected ensemble: the conditional edge fraction stays at $97.5\%$ and chiral speed at $99.0\%$ of the linear speed ($-0.6249$ vs $-0.6310$), while doublons are suppressed **$170\times$** and $g^{(2)}(0)_{\mathrm{edge}}$ drops **$216\times$** to **$0.00462$** at $U = \pi$ (and even turns the Hermitian-*bunched* $U = -\pi/4$ state into a $13.4\times$ antibunched state, $g^{(2)}(0)_{\mathrm{edge}} = 0.0745$). Across $L_x = 15, 19, 23$, $S_2/S_2(0)$ ($0.5293, 0.5311, 0.5337$), $P_{\mathrm{edge}}^{(1)}$ ($0.9805, 0.9783, 0.9752$), and $g^{(2)}(0)_{\mathrm{edge}}$ ($0.00447, 0.00461, 0.00462$) converge to 2–3 significant digits, while $P_{\mathrm{doub}}$ remains suppressed $170$–$224\times$ ($0.00031, 0.00036, 0.00041$).
+   Because colliding pairs scatter into bulk states with strictly smaller gain ($\mathrm{Im}\,E_{\mathrm{bulk}} \le +0.0509 < +0.0668$ across the full BZ), loss filters out most scattered pairs in the postselected ensemble: the conditional edge fraction stays at $96.3\%$ and chiral speed at $98.3\%$ of the linear speed ($-0.6223$ vs $-0.6329$), while doublons are suppressed **$114\times$** and $g^{(2)}(0)_{\mathrm{edge}}$ drops **$216\times$** to **$0.00462$** at $U = \pi$ (and turns the Hermitian-*bunched* $U = -\pi/4$ state into a $13.5\times$ antibunched state, $g^{(2)}(0)_{\mathrm{edge}} = 0.0738$).
 
-2. **Local site $(0, 0)$ injection (two-photon analogue of Lin–Yi–Xue Fig. 4f, $T = 26, L_x = 23, L_y = 55$):**
-   - $U = 0$: $S_2 = 3.9116 \times 10^{-8}$, $P_{\mathrm{edge}}^{(1)} = 0.8496$, $P_{-y} = 0.8374$, $P_{+y} = 0.0094$ ($89\times$ directional contrast), $P_{\mathrm{doub}} = 0.1243$, $\bar{v}_y = -0.5272$, $g^{(2)}(0)_e = 1.000$.
-   - $U = \pi/2$: $S_2 = 1.3529 \times 10^{-8}$ ($0.3459\times$), $P_{\mathrm{edge}}^{(1)} = 0.5505$, $P_{-y} = 0.5086$, $P_{+y} = 0.0264$ ($19.3\times$), $P_{\mathrm{doub}} = 0.0240$, $\bar{v}_y = -0.3482$, $g^{(2)}(0)_e = 1.226$.
-   - $U = \pi$: $S_2 = 9.7731 \times 10^{-9}$ (**$0.2499\times$, $4.0\times$ lower survival**), $P_{\mathrm{edge}}^{(1)} = 0.4541$, $P_{-y} = 0.4051$, $P_{+y} = 0.0304$ ($13.3\times$), $P_{\mathrm{doub}} = 0.0296$, $\bar{v}_y = -0.3008$, $g^{(2)}(0)_e = 1.177$.
+   **Width convergence ($U = \pi, T = 32$):** Across $L_x = 45, 57, 69$, where the open $x$-boundary lies outside the bulk spread (outer-$x$ probability $\le 4.8 \times 10^{-5}$), all observables converge to 3–4 significant digits:
+   | $(L_x, L_y)$ | $S_2(\pi)$ | $S_2(\pi)/S_2(0)$ | Cond. $P_{\mathrm{edge}}^{(1)}$ | Cond. $P_{\mathrm{doub}}$ | Cond. $\bar{v}_y$ | Cond. $g^{(2)}(0)_{\mathrm{edge}}$ | Outer-$x$ prob. |
+   |---:|---:|---:|---:|---:|---:|---:|---:|
+   | $(45, 55)$ | $1.0853 \times 10^{-8}$ | $0.5445$ | $0.9627$ | $0.000610$ | $-0.6199$ | $0.00462$ | $4.8 \times 10^{-5}$ |
+   | $(45, 65)$ | $1.0853 \times 10^{-8}$ | $0.5445$ | $0.9627$ | $0.000610$ | $-0.6224$ | $0.00462$ | $4.8 \times 10^{-5}$ |
+   | $(57, 65)$ | $1.0855 \times 10^{-8}$ | $0.5446$ | $0.9626$ | $0.000610$ | $-0.6223$ | $0.00462$ | $4.3 \times 10^{-7}$ |
+   | $(69, 65)$ | $1.0856 \times 10^{-8}$ | $0.5446$ | $0.9625$ | $0.000609$ | $-0.6223$ | $0.00463$ | $2.6 \times 10^{-7}$ |
+
+2. **Local site $(0, 0)$ injection (two-photon analogue of Lin–Yi–Xue Fig. 4f, $T = 26, L_x = 57, L_y = 55$, outer-$x$ boundary probability $= 0$):**
+   - $U = 0$: $S_2 = 4.4567 \times 10^{-8}$, $P_{\mathrm{edge}}^{(1)} = 0.7960$, $P_{-y} = 0.7845$, $P_{+y} = 0.0088$ ($89\times$ directional contrast), $P_{\mathrm{doub}} = 0.1093$, $\bar{v}_y = -0.5089$, $g^{(2)}(0)_e = 1.000$.
+   - $U = \pi/2$: $S_2 = 1.9119 \times 10^{-8}$ ($0.4290\times$, $2.33\times$ lower), $P_{\mathrm{edge}}^{(1)} = 0.4883$, $P_{-y} = 0.4563$, $P_{+y} = 0.0201$ ($22.7\times$), $P_{\mathrm{doub}} = 0.0179$, $\bar{v}_y = -0.3444$, $g^{(2)}(0)_e = 1.226$.
+   - $U = \pi$: $S_2 = 1.6150 \times 10^{-8}$ (**$0.3624\times$, $2.76\times$ lower survival**), $P_{\mathrm{edge}}^{(1)} = 0.3389$, $P_{-y} = 0.3054$, $P_{+y} = 0.0210$ ($14.6\times$), $P_{\mathrm{doub}} = 0.0293$, $\bar{v}_y = -0.2951$, $g^{(2)}(0)_e = 1.177$.
+
+   Across $L_x = 45, 53, 57$ ($L_y = 55$), $S_2(0) = 4.4567 \times 10^{-8}$, $S_2(\pi) = 1.6150 \times 10^{-8}$, $S_2(\pi)/S_2(0) = 0.3624$, and $P_{\mathrm{edge}}^{(1)} = 0.3389$ are converged to 5 significant digits (and identical to machine precision for $L_x \ge 53$, since $|x| \le 26$ is the exact causal light cone at $T = 26$). Because $\gamma_x = +0.1$ amplifies bulk-scattered photons toward $-x$ ($\langle x \rangle = -6.27$ at $U = \pi$), wide lattices are essential to retain the full bulk contribution to $S_2$ and $P_{\mathrm{edge}}^{(1)}$.
 
 ---
 

@@ -1,5 +1,10 @@
 """Stage 2: Exact two-photon interacting quantum walk in the 2D Lin-Yi-Xue (2023) lattice.
 
+Provides the shared exact two-photon propagator (`evolve_two_photon`), observable evaluator
+(`two_photon_observables`), Fock-basis cross-check (`verify_sym2_matrix_vs_fock`), and
+Lippmann-Schwinger / ED helpers imported by the wide-lattice production drivers
+`twophoton_clean_and_spectrum.py`, `run_headon_2ph.py`, and `extra_checks.py`.
+
 Uses the exact symmetric matrix representation Psi_{ab} = Psi_{ba} (a, b in 0..M-1,
 M = 2 * Lx * Ly) for two indistinguishable bosons:
     |Psi> = (1 / sqrt(2)) sum_{a,b} Psi_{ab} a^dag b^dag |0>
@@ -35,12 +40,110 @@ and selected correlation maps / time series to data/twophoton_data.npz.
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from pathlib import Path
 
 import numpy as np
 from scipy import sparse
+
+try:
+    from numba import njit, prange
+    _HAS_NUMBA = True
+except Exception:
+    _HAS_NUMBA = False
+
+_USE_NUMBA_PAR = _HAS_NUMBA and int(os.environ.get("NUMBA_NUM_THREADS", "1")) > 1
+
+if _HAS_NUMBA:
+    @njit(parallel=_USE_NUMBA_PAR, cache=False)
+    def _two_photon_step_numba(indptr, indices, data, Psi, tmp, out, eU, cross_pol):
+        M = len(indptr) - 1
+        if eU != 1.0 + 0j:
+            for i in prange(M):
+                Psi[i, i] *= eU
+            if cross_pol:
+                for k in prange(M // 2):
+                    i0 = 2 * k
+                    Psi[i0, i0 + 1] *= eU
+                    Psi[i0 + 1, i0] *= eU
+        for i in prange(M):
+            p0 = indptr[i]
+            p1 = indptr[i + 1]
+            for j in range(M):
+                s = 0j
+                for p in range(p0, p1):
+                    s += data[p] * Psi[indices[p], j]
+                tmp[i, j] = s
+        for i in prange(M):
+            for j in range(M):
+                p0 = indptr[j]
+                p1 = indptr[j + 1]
+                s = 0j
+                for p in range(p0, p1):
+                    s += tmp[i, indices[p]] * data[p]
+                out[i, j] = s
+
+    @njit(parallel=_USE_NUMBA_PAR, cache=False)
+    def _accumulate_obs_numba(Psi, nx, ly, edge_mask):
+        """Single-pass zero-allocation accumulation of exact two-photon observables."""
+        P_xx = np.zeros((nx, nx), dtype=np.float64)
+        p1_xy = np.zeros((nx, ly), dtype=np.float64)
+        G2_yy = np.zeros((ly, ly), dtype=np.float64)
+        G2_edge_yy = np.zeros((ly, ly), dtype=np.float64)
+        diag_xy = np.zeros((nx, ly), dtype=np.float64)
+        p_doub_site_arr = np.zeros(nx, dtype=np.float64)
+
+        # Accumulate per ix1 to stay race-free under prange
+        G2_yy_per_x = np.zeros((nx, ly, ly), dtype=np.float64)
+        G2_edge_per_x = np.zeros((nx, ly, ly), dtype=np.float64)
+
+        for ix1 in prange(nx):
+            e1 = edge_mask[ix1]
+            ds_local = 0.0
+            for iy1 in range(ly):
+                base1 = (ix1 * ly + iy1) * 2
+                # Bin-wise doublon at (ix1, iy1)
+                v00 = Psi[base1, base1]
+                v11 = Psi[base1 + 1, base1 + 1]
+                d00 = v00.real * v00.real + v00.imag * v00.imag
+                d11 = v11.real * v11.real + v11.imag * v11.imag
+                diag_xy[ix1, iy1] = d00 + d11
+                v01 = Psi[base1, base1 + 1]
+                v10 = Psi[base1 + 1, base1]
+                ds_local += d00 + d11 + (v01.real * v01.real + v01.imag * v01.imag) + (v10.real * v10.real + v10.imag * v10.imag)
+
+                s_xy = 0.0
+                for ix2 in range(nx):
+                    e12 = e1 and edge_mask[ix2]
+                    s_xx = 0.0
+                    for iy2 in range(ly):
+                        base2 = (ix2 * ly + iy2) * 2
+                        a00 = Psi[base1, base2]
+                        a01 = Psi[base1, base2 + 1]
+                        a10 = Psi[base1 + 1, base2]
+                        a11 = Psi[base1 + 1, base2 + 1]
+                        w = (
+                            a00.real * a00.real + a00.imag * a00.imag
+                            + a01.real * a01.real + a01.imag * a01.imag
+                            + a10.real * a10.real + a10.imag * a10.imag
+                            + a11.real * a11.real + a11.imag * a11.imag
+                        )
+                        s_xx += w
+                        G2_yy_per_x[ix1, iy1, iy2] += w
+                        if e12:
+                            G2_edge_per_x[ix1, iy1, iy2] += w
+                    P_xx[ix1, ix2] += s_xx
+                    s_xy += s_xx
+                p1_xy[ix1, iy1] = s_xy
+            p_doub_site_arr[ix1] = ds_local
+
+        for ix1 in range(nx):
+            G2_yy += G2_yy_per_x[ix1]
+            if edge_mask[ix1]:
+                G2_edge_yy += G2_edge_per_x[ix1]
+        return P_xx, p1_xy, G2_yy, G2_edge_yy, diag_xy, float(p_doub_site_arr.sum())
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -128,6 +231,30 @@ def verify_sym2_matrix_vs_fock() -> dict:
     }
 
 
+def _accumulate_obs_numpy(Psi: np.ndarray, nx: int, ly: int, edge_mask: np.ndarray):
+    """Low-memory chunked NumPy fallback matching _accumulate_obs_numba to machine precision."""
+    P_xx = np.zeros((nx, nx), dtype=np.float64)
+    p1_xy = np.zeros((nx, ly), dtype=np.float64)
+    G2_yy = np.zeros((ly, ly), dtype=np.float64)
+    G2_edge_yy = np.zeros((ly, ly), dtype=np.float64)
+    diag_xy = np.zeros((nx, ly), dtype=np.float64)
+    p_doub_site = 0.0
+    diag_vals = np.abs(np.diag(Psi)) ** 2
+    diag_xy = diag_vals.reshape(nx, ly, 2).sum(axis=2)
+    stride = 2 * ly
+    for ix1 in range(nx):
+        block = Psi[ix1 * stride : (ix1 + 1) * stride, :].reshape(ly, 2, nx, ly, 2)
+        w = (block.real * block.real + block.imag * block.imag).sum(axis=(1, 4))  # (ly, nx, ly)
+        P_xx[ix1, :] = w.sum(axis=(0, 2))
+        p1_xy[ix1, :] = w.sum(axis=(1, 2))
+        G2_yy += w.sum(axis=1)
+        if edge_mask[ix1]:
+            G2_edge_yy += w[:, edge_mask, :].sum(axis=1)
+        iy_idx = np.arange(ly)
+        p_doub_site += float(w[iy_idx, ix1, iy_idx].sum())
+    return P_xx, p1_xy, G2_yy, G2_edge_yy, diag_xy, p_doub_site
+
+
 def two_photon_observables(
     Psi: np.ndarray,
     nx: int,
@@ -139,34 +266,35 @@ def two_photon_observables(
     return_g2: bool = False,
 ) -> dict:
     """Compute exact two-photon observables from symmetric matrix Psi (M x M)."""
-    M = 2 * nx * ly
-    S2 = float(np.sum(np.abs(Psi) ** 2))
-    # Reshape |Psi|^2 to (nx, ly, 2, nx, ly, 2)
-    P2_full = np.abs(Psi.reshape(nx, ly, 2, nx, ly, 2)) ** 2
+    edge_mask = np.abs(xs) <= edge_w
+    if _HAS_NUMBA:
+        P_xx_raw, p1_xy_raw, G2_yy_raw, G2_edge_raw, diag_xy, p_doub_site_raw = _accumulate_obs_numba(
+            Psi, nx, ly, edge_mask
+        )
+    else:
+        P_xx_raw, p1_xy_raw, G2_yy_raw, G2_edge_raw, diag_xy, p_doub_site_raw = _accumulate_obs_numpy(
+            Psi, nx, ly, edge_mask
+        )
+
+    S2 = float(P_xx_raw.sum())
     norm_fac = max(S2, 1e-300)
 
-    # Doublon fraction (same bin x, y, s)
-    diag_vals = np.abs(np.diag(Psi)) ** 2
-    P_doub_bin = float(diag_vals.sum() / norm_fac)
-    # Site-wise doublon (same x, y, any s1, s2)
-    # Sum over s1, s2 along x1=x2, y1=y2
-    P_site_pair = P2_full.sum(axis=(2, 5))  # shape (nx, ly, nx, ly)
-    idx_xy = np.arange(nx * ly)
-    P_doub_site = float(P_site_pair.reshape(nx * ly, nx * ly)[idx_xy, idx_xy].sum() / norm_fac)
+    P_doub_bin = float(diag_xy.sum() / norm_fac)
+    P_doub_site = float(p_doub_site_raw / norm_fac)
 
     # Edge / bulk pair breakdown
-    edge_mask = np.abs(xs) <= edge_w
-    P_xx = P_site_pair.sum(axis=(1, 3)) / norm_fac  # (nx, nx)
+    P_xx = P_xx_raw / norm_fac
     P_ee = float(P_xx[np.ix_(edge_mask, edge_mask)].sum())
     P_bb = float(P_xx[np.ix_(~edge_mask, ~edge_mask)].sum())
     P_eb = float(1.0 - P_ee - P_bb)
 
     # Single-photon marginal (normalized to sum to 1 for conditional distribution)
-    p1_xy = P_site_pair.sum(axis=(2, 3)) / norm_fac  # exact (1/2) <n(x,y)> / S2
+    p1_xy = p1_xy_raw / norm_fac  # exact (1/2) <n(x,y)> / S2
     P_edge1 = float(p1_xy[edge_mask, :].sum())
     P_edge1_w1 = float(p1_xy[np.abs(xs) <= 1, :].sum())
     p1_y = p1_xy.sum(axis=0)
     p1_x = p1_xy.sum(axis=1)
+    boundary_x_prob = float(p1_x[0] + p1_x[-1])
 
     dy0 = (ys - y0_init + 0.5 * ly) % ly - 0.5 * ly
     y_cm = float(y0_init + np.sum(p1_y * dy0))
@@ -175,7 +303,6 @@ def two_photon_observables(
     P_pos = float(p1_xy[np.ix_(edge_mask, dy0 > 1.0)].sum())
 
     # Doublon center-of-mass and edge fraction
-    diag_xy = diag_vals.reshape(nx, ly, 2).sum(axis=2)  # (nx, ly)
     d_sum = float(diag_xy.sum())
     if d_sum > 1e-18:
         d_xy = diag_xy / d_sum
@@ -186,18 +313,18 @@ def two_photon_observables(
         y_doub = y_cm
 
     # G^(2)(y1, y2) and relative separation distribution P(dy)
-    G2_yy = P_site_pair.sum(axis=(0, 2)) / norm_fac  # (ly, ly), sums to 1
-    # Circular relative coordinate dy = (y1 - y2) mod ly in [-(ly//2), ly - ly//2)
+    G2_yy = G2_yy_raw / norm_fac  # (ly, ly), sums to 1
     rel_idx = np.arange(-(ly // 2), ly - (ly // 2))
     P_rel = np.zeros(ly, dtype=float)
+    y2s = np.arange(ly)
     for idy, r in enumerate(rel_idx):
-        y2s = np.arange(ly)
         y1s = (y2s + r) % ly
         P_rel[idy] = float(G2_yy[y1s, y2s].sum())
     mean_abs_dy = float(np.sum(P_rel * np.abs(rel_idx)))
     prob_dy0 = float(P_rel[ly // 2])
+
     # Edge-restricted g^(2)(0) = sum_{y} G2_edge(y,y) / sum_{y} p1_edge(y)^2
-    G2_edge_yy = P_site_pair[np.ix_(edge_mask, range(ly), edge_mask, range(ly))].sum(axis=(0, 2)) / norm_fac
+    G2_edge_yy = G2_edge_raw / norm_fac
     pe_norm = float(G2_edge_yy.sum())
     if pe_norm > 1e-12:
         G2_en = G2_edge_yy / pe_norm
@@ -211,7 +338,6 @@ def two_photon_observables(
     denom_all = float(np.sum(p1_y ** 2))
     g2_zero_y = float(np.trace(G2_yy) / denom_all) if denom_all > 1e-18 else 1.0
 
-    # Site-averaged normalized g^(2)(0) at peak marginal y
     res = {
         "S2": S2,
         "P_edge1": P_edge1,
@@ -232,6 +358,7 @@ def two_photon_observables(
         "g2_zero_y": g2_zero_y,
         "g2_zero_edge": g2_zero_edge,
         "x_cm": float(np.sum(p1_x * xs)),
+        "boundary_x_prob": boundary_x_prob,
     }
     if return_g2:
         res["G2_yy"] = G2_yy
@@ -242,8 +369,37 @@ def two_photon_observables(
     return res
 
 
+def _ref_overlap(ref_entry, Psi: np.ndarray, norm_Psi: float) -> float:
+    """Exact normalized overlap |<Psi_ref|Psi>| / (||Psi_ref|| ||Psi||) supporting compact rank-1/rank-2 refs."""
+    if norm_Psi <= 1e-300:
+        return 0.0
+    if isinstance(ref_entry, tuple):
+        kind = ref_entry[0]
+        if kind == "rank1":
+            phi = ref_entry[1]
+            n_ref = float(np.sum(np.abs(phi) ** 2))
+            if n_ref <= 1e-300:
+                return 0.0
+            inner = np.vdot(phi, Psi @ np.conj(phi))
+            return float(abs(inner) / (n_ref * norm_Psi))
+        if kind == "rank2":
+            p1, p2 = ref_entry[1], ref_entry[2]
+            n1 = float(np.sum(np.abs(p1) ** 2))
+            n2 = float(np.sum(np.abs(p2) ** 2))
+            c12 = np.vdot(p1, p2)
+            n_ref = float(np.sqrt(max(2.0 * n1 * n2 + 2.0 * (abs(c12) ** 2), 0.0)))
+            if n_ref <= 1e-300:
+                return 0.0
+            inner = np.vdot(p1, Psi @ np.conj(p2)) + np.vdot(p2, Psi @ np.conj(p1))
+            return float(abs(inner) / (n_ref * norm_Psi))
+    n_ref = float(np.linalg.norm(ref_entry))
+    if n_ref <= 1e-300:
+        return 0.0
+    return float(abs(np.vdot(ref_entry, Psi)) / (n_ref * norm_Psi))
+
+
 def evolve_two_photon(
-    Psi0: np.ndarray,
+    Psi0: np.ndarray | None,
     U_sp: sparse.csr_matrix,
     nx: int,
     ly: int,
@@ -253,16 +409,58 @@ def evolve_two_photon(
     T: int,
     y0_init: float = 0.0,
     cross_pol: bool = False,
-    Psi_ref_hist: list[np.ndarray] | None = None,
+    Psi_ref_hist: list | None = None,
     record_every: int = 1,
     store_final_g2: bool = False,
+    init_vecs: tuple | None = None,
 ) -> dict:
+    """Exact two-photon evolution Psi -> (U_1 x U_1) K_U Psi.
+
+    If init_vecs is provided as ('rank1', phi0) or ('rank2', phi1, phi2):
+      - For U_int == 0, evolves 1D single-particle state(s) exactly (O(M) per step) and returns
+        compact 1D reference snapshots (avoiding O(T * M^2) memory).
+      - For U_int != 0, constructs Psi0 directly from init_vecs if Psi0 is None.
+    """
     M = U_sp.shape[0]
-    Psi = Psi0.copy()
+    fast_free = (U_int == 0.0) and (init_vecs is not None)
+
+    if fast_free:
+        kind = init_vecs[0]
+        if kind == "rank1":
+            v1 = init_vecs[1].copy()
+            v2 = None
+            scale_r2 = 1.0
+        elif kind == "rank2":
+            v1 = init_vecs[1].copy()
+            v2 = init_vecs[2].copy()
+            n1 = float(np.sum(np.abs(v1) ** 2))
+            n2 = float(np.sum(np.abs(v2) ** 2))
+            c12 = np.vdot(v1, v2)
+            scale_r2 = 1.0 / np.sqrt(2.0 * n1 * n2 + 2.0 * (abs(c12) ** 2))
+        else:
+            raise ValueError(f"Unknown init_vecs kind: {kind}")
+        Psi = None
+        tmp = None
+        out_buf = None
+    else:
+        if Psi0 is None:
+            if init_vecs is None:
+                raise ValueError("Must supply Psi0 or init_vecs")
+            if init_vecs[0] == "rank1":
+                Psi = np.outer(init_vecs[1], init_vecs[1])
+            elif init_vecs[0] == "rank2":
+                Psi = np.outer(init_vecs[1], init_vecs[2]) + np.outer(init_vecs[2], init_vecs[1])
+                Psi /= np.linalg.norm(Psi)
+            else:
+                raise ValueError(f"Unknown init_vecs kind: {init_vecs[0]}")
+        else:
+            Psi = np.ascontiguousarray(Psi0.copy())
+        tmp = np.empty_like(Psi) if _HAS_NUMBA else None
+        out_buf = np.empty_like(Psi) if _HAS_NUMBA else None
+
     diag_idx = np.arange(M)
     eU = np.exp(1j * U_int)
     if cross_pol:
-        # indices for (x, y, 0) and (x, y, 1)
         i0 = np.arange(0, M, 2)
         i1 = i0 + 1
 
@@ -270,31 +468,53 @@ def evolve_two_photon(
     hist = {k: [] for k in [
         "S2", "P_edge1", "P_ee", "P_eb", "P_bb", "P_doub_bin", "P_doub_site",
         "P_neg", "P_pos", "y_cm", "y_std", "y_doub", "mean_abs_dy", "prob_dy0",
-        "g2_zero_y", "g2_zero_edge", "x_cm", "overlap_U0",
+        "g2_zero_y", "g2_zero_edge", "x_cm", "boundary_x_prob", "overlap_U0",
     ]}
-    snapshots = [] if Psi_ref_hist is None else None
+    snapshots = [] if (Psi_ref_hist is None and U_int == 0.0) else None
 
     for t in range(T + 1):
         if t % record_every == 0 or t == T:
-            obs = two_photon_observables(Psi, nx, ly, xs, ys, y0_init, return_g2=(store_final_g2 and t == T))
+            if fast_free:
+                if init_vecs[0] == "rank1":
+                    Psi_cur = np.outer(v1, v1)
+                else:
+                    Psi_cur = (np.outer(v1, v2) + np.outer(v2, v1)) * scale_r2
+            else:
+                Psi_cur = Psi
+            obs = two_photon_observables(Psi_cur, nx, ly, xs, ys, y0_init, return_g2=(store_final_g2 and t == T))
             ts.append(t)
             for k in hist:
                 if k != "overlap_U0":
                     hist[k].append(obs[k])
             if Psi_ref_hist is not None:
                 ref = Psi_ref_hist[len(ts) - 1]
-                ov = abs(np.vdot(ref, Psi)) / max(np.linalg.norm(ref) * np.linalg.norm(Psi), 1e-300)
+                ov = _ref_overlap(ref, Psi_cur, np.sqrt(max(obs["S2"], 0.0)))
                 hist["overlap_U0"].append(float(ov))
             else:
                 hist["overlap_U0"].append(1.0)
-                snapshots.append(Psi.copy())
+                if snapshots is not None:
+                    if fast_free:
+                        if init_vecs[0] == "rank1":
+                            snapshots.append(("rank1", v1.copy()))
+                        else:
+                            snapshots.append(("rank2", v1.copy(), v2.copy()))
+                    else:
+                        snapshots.append(Psi_cur.copy())
         if t < T:
-            if U_int != 0.0:
-                Psi[diag_idx, diag_idx] *= eU
-                if cross_pol:
-                    Psi[i0, i1] *= eU
-                    Psi[i1, i0] *= eU
-            Psi = (U_sp @ (U_sp @ Psi).T).T
+            if fast_free:
+                v1 = U_sp @ v1
+                if v2 is not None:
+                    v2 = U_sp @ v2
+            elif _HAS_NUMBA:
+                _two_photon_step_numba(U_sp.indptr, U_sp.indices, U_sp.data, Psi, tmp, out_buf, eU, cross_pol)
+                Psi, out_buf = out_buf, Psi
+            else:
+                if U_int != 0.0:
+                    Psi[diag_idx, diag_idx] *= eU
+                    if cross_pol:
+                        Psi[i0, i1] *= eU
+                        Psi[i1, i0] *= eU
+                Psi = (U_sp @ (U_sp @ Psi).T).T
 
     out = {
         "ts": np.array(ts),
@@ -328,6 +548,7 @@ def evolve_two_photon(
             "overlap_U0_final": float(hist["overlap_U0"][-1]),
             "overlap_U0_min": float(min(hist["overlap_U0"])),
             "x_cm_final": float(hist["x_cm"][-1]),
+            "boundary_x_prob_final": float(hist["boundary_x_prob"][-1]),
         },
         "snapshots": snapshots,
     }
