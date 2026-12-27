@@ -201,6 +201,34 @@ struct Model {
         }
     }
 
+    // Fast energy-only version (for MC volume moves)
+    inline double eval_pair_energy_only(int a, int b, double r2) const {
+        const PairParams& p = pp[a][b];
+        double inv_r2 = 1.0 / r2;
+        if (p.is_lj) {
+            double sr2 = p.sig2 * inv_r2;
+            double sr6 = sr2 * sr2 * sr2;
+            double sr12 = sr6 * sr6;
+            double bare_v = p.e4 * (sr12 - sr6);
+            if (p.is_c2) {
+                double x2 = r2 * p.inv_rc2;
+                return bare_v + p.e4 * (p.c0 + p.c2 * x2 + p.c4 * x2 * x2);
+            } else {
+                double r = std::sqrt(r2);
+                return bare_v - p.sf_v0 - p.sf_v1 * (r - p.rc);
+            }
+        } else {
+            double sr2 = p.sig2 * inv_r2;
+            double srn;
+            if (p.ipl_n == 6) srn = sr2 * sr2 * sr2;
+            else if (p.ipl_n == 12) { double s6 = sr2*sr2*sr2; srn = s6*s6; }
+            else if (p.ipl_n == 18) { double s6 = sr2*sr2*sr2; srn = s6*s6*s6; }
+            else srn = std::pow(sr2, 0.5 * p.ipl_n);
+            double x2 = r2 * p.inv_rc2;
+            return p.e4 * (srn + p.c0 + p.c2 * x2 + p.c4 * x2 * x2);
+        }
+    }
+
     // Fast force+energy-only version (skips v'' when compute_born == false)
     inline void eval_pair_fast(int a, int b, double r2, double& v, double& vp_over_r) const {
         const PairParams& p = pp[a][b];
@@ -261,7 +289,7 @@ struct Model {
 
 struct State {
     int N, NA, NB;
-    double L, invL, V, rho;
+    double L, invL, halfL, V, rho;
     std::vector<int> type;
     std::vector<double> mass, inv_mass, sqrt_mass;
     std::vector<double> x, y, z;
@@ -269,7 +297,7 @@ struct State {
     std::vector<double> fx, fy, fz;
 
     // Verlet neighbor list
-    double skin = 0.35;
+    double skin = 0.30;
     std::vector<double> x0, y0, z0;
     std::vector<int> nl_head, nl_list;
     bool nl_valid = false;
@@ -290,6 +318,7 @@ struct State {
         V = double(N) / rho;
         L = std::cbrt(V);
         invL = 1.0 / L;
+        halfL = 0.5 * L;
         type.assign(N, 0);
         for (int i = NA; i < N; ++i) type[i] = 1;
         std::shuffle(type.begin(), type.end(), rng);
@@ -381,8 +410,14 @@ struct State {
         return d - L * std::nearbyint(d * invL);
     }
 
-    bool need_rebuild() const {
-        if (!nl_valid || std::abs(nl_L - L) > 1e-12) return true;
+    // Fast branchless-friendly minimum image valid whenever |d| < 1.5*L (guaranteed between wrapped NL builds)
+    inline double min_img_fast(double d) const {
+        if (d > halfL) d -= L;
+        else if (d < -halfL) d += L;
+        return d;
+    }
+
+    double max_disp_from_nl() const {
         double maxd2 = 0.0;
         for (int i = 0; i < N; ++i) {
             double dx = min_img(x[i] - x0[i]);
@@ -391,26 +426,47 @@ struct State {
             double d2 = dx*dx + dy*dy + dz*dz;
             if (d2 > maxd2) maxd2 = d2;
         }
-        return maxd2 > 0.24 * skin * skin;
+        return std::sqrt(maxd2);
+    }
+
+    bool need_rebuild() const {
+        if (!nl_valid || std::abs(nl_L - L) > 1e-12) return true;
+        double maxd2 = 0.0;
+        for (int i = 0; i < N; ++i) {
+            double dx = x[i] - x0[i];
+            double dy = y[i] - y0[i];
+            double dz = z[i] - z0[i];
+            double d2 = dx*dx + dy*dy + dz*dz;
+            if (d2 > maxd2) maxd2 = d2;
+        }
+        return maxd2 > 0.23 * skin * skin;
     }
 
     void build_nl(const Model& m) {
+        wrap();
+        halfL = 0.5 * L;
         double rcut_nl = m.max_rc + skin;
-        double rcut_nl2 = rcut_nl * rcut_nl;
+        double rcut_nl2_pp[2][2];
+        for (int a = 0; a < 2; ++a)
+            for (int b = 0; b < 2; ++b) {
+                double r = m.pp[a][b].rc + skin;
+                rcut_nl2_pp[a][b] = r * r;
+            }
         nl_head.assign(N + 1, 0);
         nl_list.clear();
 
         int ncell = int(std::floor(L / rcut_nl));
         if (ncell < 3 || N <= 300) {
-            // Direct O(N^2) build (very fast for N <= 300)
+            // Direct O(N^2) build with per-pair-type cutoff
             for (int i = 0; i < N; ++i) {
                 nl_head[i] = int(nl_list.size());
                 double xi = x[i], yi = y[i], zi = z[i];
+                int ti = type[i];
                 for (int j = i + 1; j < N; ++j) {
-                    double dx = min_img(xi - x[j]);
-                    double dy = min_img(yi - y[j]);
-                    double dz = min_img(zi - z[j]);
-                    if (dx*dx + dy*dy + dz*dz < rcut_nl2) nl_list.push_back(j);
+                    double dx = min_img_fast(xi - x[j]);
+                    double dy = min_img_fast(yi - y[j]);
+                    double dz = min_img_fast(zi - z[j]);
+                    if (dx*dx + dy*dy + dz*dz < rcut_nl2_pp[ti][type[j]]) nl_list.push_back(j);
                 }
             }
             nl_head[N] = int(nl_list.size());
@@ -421,9 +477,9 @@ struct State {
             double inv_cl = double(ncell) / L;
             std::vector<int> cix(N), ciy(N), ciz(N);
             for (int i = 0; i < N; ++i) {
-                int ix = int(std::floor((x[i] - L * std::floor(x[i]/L)) * inv_cl)) % ncell;
-                int iy = int(std::floor((y[i] - L * std::floor(y[i]/L)) * inv_cl)) % ncell;
-                int iz = int(std::floor((z[i] - L * std::floor(z[i]/L)) * inv_cl)) % ncell;
+                int ix = int(std::floor(x[i] * inv_cl)) % ncell;
+                int iy = int(std::floor(y[i] * inv_cl)) % ncell;
+                int iz = int(std::floor(z[i] * inv_cl)) % ncell;
                 if (ix < 0) ix += ncell; if (iy < 0) iy += ncell; if (iz < 0) iz += ncell;
                 cix[i] = ix; ciy[i] = iy; ciz[i] = iz;
                 int c = (ix * ncell + iy) * ncell + iz;
@@ -433,6 +489,7 @@ struct State {
             for (int i = 0; i < N; ++i) {
                 nl_head[i] = int(nl_list.size());
                 double xi = x[i], yi = y[i], zi = z[i];
+                int ti = type[i];
                 int ix0 = cix[i], iy0 = ciy[i], iz0 = ciz[i];
                 for (int ox = -1; ox <= 1; ++ox) {
                     int ix = (ix0 + ox + ncell) % ncell;
@@ -443,10 +500,10 @@ struct State {
                             int c = (ix * ncell + iy) * ncell + iz;
                             for (int j = head[c]; j != -1; j = next[j]) {
                                 if (j <= i) continue;
-                                double dx = min_img(xi - x[j]);
-                                double dy = min_img(yi - y[j]);
-                                double dz = min_img(zi - z[j]);
-                                if (dx*dx + dy*dy + dz*dz < rcut_nl2) nl_list.push_back(j);
+                                double dx = min_img_fast(xi - x[j]);
+                                double dy = min_img_fast(yi - y[j]);
+                                double dz = min_img_fast(zi - z[j]);
+                                if (dx*dx + dy*dy + dz*dz < rcut_nl2_pp[ti][type[j]]) nl_list.push_back(j);
                             }
                         }
                     }
@@ -476,9 +533,9 @@ struct State {
             int start = nl_head[i], end = nl_head[i + 1];
             for (int idx = start; idx < end; ++idx) {
                 int j = nl_list[idx];
-                double dx = min_img(xi - x[j]);
-                double dy = min_img(yi - y[j]);
-                double dz = min_img(zi - z[j]);
+                double dx = min_img_fast(xi - x[j]);
+                double dy = min_img_fast(yi - y[j]);
+                double dz = min_img_fast(zi - z[j]);
                 double r2 = dx*dx + dy*dy + dz*dz;
                 int tj = type[j];
                 if (r2 < m.pp[ti][tj].rc2) {
@@ -497,10 +554,6 @@ struct State {
                     vxz += fmag * dx * dz;
                     vyz += fmag * dy * dz;
                     if (compute_born) {
-                        // Exact 5-channel isotropic Born modulus:
-                        // Note: for each pair, (v'' - v'/r)/r^2 = c_val,
-                        // r^2 v'' - r v' = c_val * r^4
-                        // r^2 v'' + 4 r v' = c_val * r^4 + 5 * r^2 * vpr
                         double r4 = r2 * r2;
                         double lagr_pair = c_val * r4;
                         double simp_pair = lagr_pair + 5.0 * r2 * vpr;
@@ -521,28 +574,55 @@ struct State {
         }
     }
 
-    // Fast energy-only calculation for MC volume moves (exact with direct rescale)
-    double compute_energy_only(const Model& m, double L_new) const {
+    // Fast energy-only calculation for MC volume moves (exact: uses NL when mathematically guaranteed safe)
+    double compute_energy_only(const Model& m, double L_new, bool force_exact = false) const {
         double scale = L_new / L;
+        double scale2 = scale * scale;
         double U_new = 0.0;
-        // If scale is close to 1 and max_rc/scale < max_rc + skin, we can use nl?
-        // To be 100% exact even on compression, use cell list or direct check!
+        if (!force_exact && nl_valid && std::abs(nl_L - L) < 1e-12) {
+            double maxd2 = 0.0;
+            for (int i = 0; i < N; ++i) {
+                double dx = x[i] - x0[i], dy = y[i] - y0[i], dz = z[i] - z0[i];
+                double d2 = dx*dx + dy*dy + dz*dz;
+                if (d2 > maxd2) maxd2 = d2;
+            }
+            double maxd = std::sqrt(maxd2);
+            double extra = (scale < 1.0) ? (m.max_rc * (1.0 / scale - 1.0)) : 0.0;
+            if (extra + 2.0 * maxd < skin - 1e-6) {
+                for (int i = 0; i < N; ++i) {
+                    double xi = x[i], yi = y[i], zi = z[i];
+                    int ti = type[i];
+                    int start = nl_head[i], end = nl_head[i + 1];
+                    for (int idx = start; idx < end; ++idx) {
+                        int j = nl_list[idx];
+                        double dx = min_img_fast(xi - x[j]);
+                        double dy = min_img_fast(yi - y[j]);
+                        double dz = min_img_fast(zi - z[j]);
+                        double r2_new = scale2 * (dx*dx + dy*dy + dz*dz);
+                        int tj = type[j];
+                        if (r2_new < m.pp[ti][tj].rc2) {
+                            U_new += m.eval_pair_energy_only(ti, tj, r2_new);
+                        }
+                    }
+                }
+                return U_new;
+            }
+        }
         double rcut_max = m.max_rc;
         int ncell = int(std::floor(L_new / rcut_max));
         if (ncell < 3 || N <= 300) {
+            double invLn = 1.0 / L_new;
             for (int i = 0; i < N; ++i) {
                 double xi = x[i] * scale, yi = y[i] * scale, zi = z[i] * scale;
                 int ti = type[i];
                 for (int j = i + 1; j < N; ++j) {
-                    double dx = xi - x[j] * scale; dx -= L_new * std::round(dx / L_new);
-                    double dy = yi - y[j] * scale; dy -= L_new * std::round(dy / L_new);
-                    double dz = zi - z[j] * scale; dz -= L_new * std::round(dz / L_new);
+                    double dx = xi - x[j] * scale; dx -= L_new * std::nearbyint(dx * invLn);
+                    double dy = yi - y[j] * scale; dy -= L_new * std::nearbyint(dy * invLn);
+                    double dz = zi - z[j] * scale; dz -= L_new * std::nearbyint(dz * invLn);
                     double r2 = dx*dx + dy*dy + dz*dz;
                     int tj = type[j];
                     if (r2 < m.pp[ti][tj].rc2) {
-                        double v, d1, d2;
-                        m.eval_pair(ti, tj, r2, v, d1, d2);
-                        U_new += v;
+                        U_new += m.eval_pair_energy_only(ti, tj, r2);
                     }
                 }
             }
@@ -552,11 +632,12 @@ struct State {
             std::vector<double> xn(N), yn(N), zn(N);
             std::vector<int> cix(N), ciy(N), ciz(N);
             double inv_cl = double(ncell) / L_new;
+            double invLn = 1.0 / L_new;
             for (int i = 0; i < N; ++i) {
                 xn[i] = x[i] * scale; yn[i] = y[i] * scale; zn[i] = z[i] * scale;
-                int ix = int(std::floor((xn[i] - L_new * std::floor(xn[i]/L_new)) * inv_cl)) % ncell;
-                int iy = int(std::floor((yn[i] - L_new * std::floor(yn[i]/L_new)) * inv_cl)) % ncell;
-                int iz = int(std::floor((zn[i] - L_new * std::floor(zn[i]/L_new)) * inv_cl)) % ncell;
+                int ix = int(std::floor((xn[i] - L_new * std::floor(xn[i]*invLn)) * inv_cl)) % ncell;
+                int iy = int(std::floor((yn[i] - L_new * std::floor(yn[i]*invLn)) * inv_cl)) % ncell;
+                int iz = int(std::floor((zn[i] - L_new * std::floor(zn[i]*invLn)) * inv_cl)) % ncell;
                 if (ix < 0) ix += ncell; if (iy < 0) iy += ncell; if (iz < 0) iz += ncell;
                 cix[i] = ix; ciy[i] = iy; ciz[i] = iz;
                 int c = (ix * ncell + iy) * ncell + iz;
@@ -575,15 +656,13 @@ struct State {
                             int c = (ix * ncell + iy) * ncell + iz;
                             for (int j = head[c]; j != -1; j = next[j]) {
                                 if (j <= i) continue;
-                                double dx = xi - xn[j]; dx -= L_new * std::round(dx / L_new);
-                                double dy = yi - yn[j]; dy -= L_new * std::round(dy / L_new);
-                                double dz = zi - zn[j]; dz -= L_new * std::round(dz / L_new);
+                                double dx = xi - xn[j]; dx -= L_new * std::nearbyint(dx * invLn);
+                                double dy = yi - yn[j]; dy -= L_new * std::nearbyint(dy * invLn);
+                                double dz = zi - zn[j]; dz -= L_new * std::nearbyint(dz * invLn);
                                 double r2 = dx*dx + dy*dy + dz*dz;
                                 int tj = type[j];
                                 if (r2 < m.pp[ti][tj].rc2) {
-                                    double v, d1, d2;
-                                    m.eval_pair(ti, tj, r2, v, d1, d2);
-                                    U_new += v;
+                                    U_new += m.eval_pair_energy_only(ti, tj, r2);
                                 }
                             }
                         }
@@ -728,7 +807,7 @@ struct State {
             for (int i = 0; i < N; ++i) {
                 x[i] *= scale; y[i] *= scale; z[i] *= scale;
             }
-            L = L_new; invL = 1.0 / L; V = V_new; rho = double(N) / V;
+            L = L_new; invL = 1.0 / L; halfL = 0.5 * L; V = V_new; rho = double(N) / V;
             nl_valid = false;
             compute_forces(m, false);
             return true;
@@ -736,15 +815,25 @@ struct State {
         return false;
     }
 
-    // FIRE 2.0 energy minimization (quench to inherent structure)
+    // Hybrid FIRE 2.0 + L-BFGS energy minimization (stays in steepest-descent basin via initial FIRE, then L-BFGS quadratic convergence)
     int fire_quench(const Model& m, double ftol = 1e-11, int max_steps = 15000, double dt0 = 0.005) {
         std::vector<double> qvx(N, 0.0), qvy(N, 0.0), qvz(N, 0.0);
         double dt = dt0, dt_max = 10.0 * dt0, dt_min = 0.02 * dt0;
         double alpha = 0.25, alpha0 = 0.25;
         int n_pos = 0;
         compute_forces(m, false);
-        int step = 0;
-        for (; step < max_steps; ++step) {
+        int evals = 0;
+
+        auto get_fmax = [&]() {
+            double fmax = 0.0;
+            for (int i = 0; i < N; ++i)
+                fmax = std::max(fmax, std::max(std::abs(fx[i]), std::max(std::abs(fy[i]), std::abs(fz[i]))));
+            return fmax;
+        };
+
+        // Phase 1: 120 steps of FIRE to drop cleanly into the local harmonic basin
+        int fire_warmup = std::min(120, max_steps);
+        for (int step = 0; step < fire_warmup; ++step) {
             double fmax = 0.0, f2 = 0.0, v2 = 0.0, P = 0.0;
             for (int i = 0; i < N; ++i) {
                 double fxi = fx[i], fyi = fy[i], fzi = fz[i];
@@ -753,13 +842,10 @@ struct State {
                 v2 += qvx[i]*qvx[i] + qvy[i]*qvy[i] + qvz[i]*qvz[i];
                 P += fxi*qvx[i] + fyi*qvy[i] + fzi*qvz[i];
             }
-            if (fmax < ftol) break;
+            if (fmax < ftol) { compute_forces(m, true); return evals; }
             if (P > 0.0) {
                 n_pos++;
-                if (n_pos > 5) {
-                    dt = std::min(dt * 1.1, dt_max);
-                    alpha *= 0.99;
-                }
+                if (n_pos > 5) { dt = std::min(dt * 1.1, dt_max); alpha *= 0.99; }
                 double ratio = (f2 > 1e-30) ? std::sqrt(v2 / f2) : 0.0;
                 for (int i = 0; i < N; ++i) {
                     qvx[i] = (1.0 - alpha) * qvx[i] + alpha * ratio * fx[i];
@@ -767,32 +853,187 @@ struct State {
                     qvz[i] = (1.0 - alpha) * qvz[i] + alpha * ratio * fz[i];
                 }
             } else {
-                n_pos = 0;
-                dt = std::max(dt * 0.5, dt_min);
-                alpha = alpha0;
+                n_pos = 0; dt = std::max(dt * 0.5, dt_min); alpha = alpha0;
                 std::fill(qvx.begin(), qvx.end(), 0.0);
                 std::fill(qvy.begin(), qvy.end(), 0.0);
                 std::fill(qvz.begin(), qvz.end(), 0.0);
             }
-            // Semi-implicit Euler step (unit mass for minimization)
             for (int i = 0; i < N; ++i) {
-                qvx[i] += dt * fx[i];
-                qvy[i] += dt * fy[i];
-                qvz[i] += dt * fz[i];
+                qvx[i] += dt * fx[i]; qvy[i] += dt * fy[i]; qvz[i] += dt * fz[i];
                 double disp2 = dt*dt*(qvx[i]*qvx[i] + qvy[i]*qvy[i] + qvz[i]*qvz[i]);
                 double max_disp = 0.05;
                 if (disp2 > max_disp * max_disp) {
                     double sc = max_disp / std::sqrt(disp2);
                     qvx[i] *= sc; qvy[i] *= sc; qvz[i] *= sc;
                 }
-                x[i] += dt * qvx[i];
-                y[i] += dt * qvy[i];
-                z[i] += dt * qvz[i];
+                x[i] += dt * qvx[i]; y[i] += dt * qvy[i]; z[i] += dt * qvz[i];
             }
             compute_forces(m, false);
+            evals++;
+        }
+
+        // Phase 2: L-BFGS (m=12) with capped displacement & monotonic backtracking
+        const int dim = 3 * N;
+        const int M_hist = 12;
+        std::vector<std::vector<double>> s_hist, y_hist;
+        std::vector<double> rho_hist;
+        std::vector<double> g(dim), g_prev(dim), p(dim), qvec(dim);
+        std::vector<double> x_save(N), y_save(N), z_save(N);
+
+        auto load_g = [&](std::vector<double>& gv) {
+            for (int i = 0; i < N; ++i) {
+                gv[3*i] = -fx[i]; gv[3*i+1] = -fy[i]; gv[3*i+2] = -fz[i];
+            }
+        };
+        load_g(g);
+        int max_lbfgs = std::min(1500, max_steps - evals);
+        int stalls = 0;
+        for (int iter = 0; iter < max_lbfgs; ++iter) {
+            if (get_fmax() < ftol) { compute_forces(m, true); return evals; }
+            qvec = g;
+            int k_cur = int(s_hist.size());
+            std::vector<double> a_coef(k_cur, 0.0);
+            for (int i = k_cur - 1; i >= 0; --i) {
+                double dot = 0.0;
+                for (int d = 0; d < dim; ++d) dot += s_hist[i][d] * qvec[d];
+                a_coef[i] = rho_hist[i] * dot;
+                for (int d = 0; d < dim; ++d) qvec[d] -= a_coef[i] * y_hist[i][d];
+            }
+            double H0 = 1.0;
+            if (k_cur > 0) {
+                double sy = 0.0, yy = 0.0;
+                for (int d = 0; d < dim; ++d) {
+                    sy += s_hist.back()[d] * y_hist.back()[d];
+                    yy += y_hist.back()[d] * y_hist.back()[d];
+                }
+                if (yy > 1e-30 && sy > 0.0) H0 = sy / yy;
+            } else {
+                double gnorm = 0.0;
+                for (int d = 0; d < dim; ++d) gnorm += g[d] * g[d];
+                H0 = 0.005 / std::max(1.0, std::sqrt(gnorm / double(N)));
+            }
+            for (int d = 0; d < dim; ++d) p[d] = H0 * qvec[d];
+            for (int i = 0; i < k_cur; ++i) {
+                double dot = 0.0;
+                for (int d = 0; d < dim; ++d) dot += y_hist[i][d] * p[d];
+                double beta = rho_hist[i] * dot;
+                double diff = a_coef[i] - beta;
+                for (int d = 0; d < dim; ++d) p[d] += s_hist[i][d] * diff;
+            }
+            double gp = 0.0;
+            for (int d = 0; d < dim; ++d) { p[d] = -p[d]; gp += g[d] * p[d]; }
+            if (gp >= 0.0) {
+                // Reset history if not a descent direction
+                s_hist.clear(); y_hist.clear(); rho_hist.clear();
+                double gnorm = 0.0;
+                for (int d = 0; d < dim; ++d) gnorm += g[d] * g[d];
+                double sc = 0.002 / std::max(1.0, std::sqrt(gnorm / double(N)));
+                gp = 0.0;
+                for (int d = 0; d < dim; ++d) { p[d] = -sc * g[d]; gp += g[d] * p[d]; }
+            }
+            // Cap max per-particle displacement to 0.03 to stay strictly in local basin
+            double max_p = 0.0;
+            for (int i = 0; i < N; ++i) {
+                double pm = std::sqrt(p[3*i]*p[3*i] + p[3*i+1]*p[3*i+1] + p[3*i+2]*p[3*i+2]);
+                if (pm > max_p) max_p = pm;
+            }
+            double step_alpha = (max_p > 0.03) ? (0.03 / max_p) : 1.0;
+
+            double U0 = U;
+            double fmax0 = get_fmax();
+            x_save = x; y_save = y; z_save = z;
+            bool accepted = false;
+            double u_tol = 1e-12 * (1.0 + std::abs(U0));
+            for (int ls = 0; ls < 10; ++ls) {
+                for (int i = 0; i < N; ++i) {
+                    x[i] = x_save[i] + step_alpha * p[3*i];
+                    y[i] = y_save[i] + step_alpha * p[3*i+1];
+                    z[i] = z_save[i] + step_alpha * p[3*i+2];
+                }
+                compute_forces(m, false);
+                evals++;
+                if (U <= U0 + 1e-4 * step_alpha * gp + u_tol && (U <= U0 + u_tol || get_fmax() < fmax0)) {
+                    accepted = true;
+                    break;
+                }
+                step_alpha *= 0.4;
+            }
+            if (!accepted) {
+                x = x_save; y = y_save; z = z_save;
+                compute_forces(m, false);
+                s_hist.clear(); y_hist.clear(); rho_hist.clear();
+                stalls++;
+                if (stalls >= 4) break;
+                continue;
+            }
+            stalls = 0;
+            g_prev = g;
+            load_g(g);
+            std::vector<double> sk(dim), yk(dim);
+            double sy = 0.0;
+            for (int d = 0; d < dim; ++d) {
+                sk[d] = step_alpha * p[d];
+                yk[d] = g[d] - g_prev[d];
+                sy += sk[d] * yk[d];
+            }
+            if (sy > 1e-24) {
+                if (int(s_hist.size()) >= M_hist) {
+                    s_hist.erase(s_hist.begin());
+                    y_hist.erase(y_hist.begin());
+                    rho_hist.erase(rho_hist.begin());
+                }
+                s_hist.push_back(std::move(sk));
+                y_hist.push_back(std::move(yk));
+                rho_hist.push_back(1.0 / sy);
+            }
+        }
+
+        // Phase 3: FIRE fallback if L-BFGS did not finish to ftol
+        if (get_fmax() >= ftol) {
+            std::fill(qvx.begin(), qvx.end(), 0.0);
+            std::fill(qvy.begin(), qvy.end(), 0.0);
+            std::fill(qvz.begin(), qvz.end(), 0.0);
+            dt = dt0; alpha = alpha0; n_pos = 0;
+            for (; evals < max_steps; ++evals) {
+                double fmax = 0.0, f2 = 0.0, v2 = 0.0, P = 0.0;
+                for (int i = 0; i < N; ++i) {
+                    double fxi = fx[i], fyi = fy[i], fzi = fz[i];
+                    fmax = std::max(fmax, std::max(std::abs(fxi), std::max(std::abs(fyi), std::abs(fzi))));
+                    f2 += fxi*fxi + fyi*fyi + fzi*fzi;
+                    v2 += qvx[i]*qvx[i] + qvy[i]*qvy[i] + qvz[i]*qvz[i];
+                    P += fxi*qvx[i] + fyi*qvy[i] + fzi*qvz[i];
+                }
+                if (fmax < ftol) break;
+                if (P > 0.0) {
+                    n_pos++;
+                    if (n_pos > 5) { dt = std::min(dt * 1.1, dt_max); alpha *= 0.99; }
+                    double ratio = (f2 > 1e-30) ? std::sqrt(v2 / f2) : 0.0;
+                    for (int i = 0; i < N; ++i) {
+                        qvx[i] = (1.0 - alpha) * qvx[i] + alpha * ratio * fx[i];
+                        qvy[i] = (1.0 - alpha) * qvy[i] + alpha * ratio * fy[i];
+                        qvz[i] = (1.0 - alpha) * qvz[i] + alpha * ratio * fz[i];
+                    }
+                } else {
+                    n_pos = 0; dt = std::max(dt * 0.5, dt_min); alpha = alpha0;
+                    std::fill(qvx.begin(), qvx.end(), 0.0);
+                    std::fill(qvy.begin(), qvy.end(), 0.0);
+                    std::fill(qvz.begin(), qvz.end(), 0.0);
+                }
+                for (int i = 0; i < N; ++i) {
+                    qvx[i] += dt * fx[i]; qvy[i] += dt * fy[i]; qvz[i] += dt * fz[i];
+                    double disp2 = dt*dt*(qvx[i]*qvx[i] + qvy[i]*qvy[i] + qvz[i]*qvz[i]);
+                    double max_disp = 0.05;
+                    if (disp2 > max_disp * max_disp) {
+                        double sc = max_disp / std::sqrt(disp2);
+                        qvx[i] *= sc; qvy[i] *= sc; qvz[i] *= sc;
+                    }
+                    x[i] += dt * qvx[i]; y[i] += dt * qvy[i]; z[i] += dt * qvz[i];
+                }
+                compute_forces(m, false);
+            }
         }
         compute_forces(m, true);
-        return step;
+        return evals;
     }
 };
 
@@ -1240,11 +1481,77 @@ BasinWarmResult measure_basin_anharmonic(const State& st_is, const Model& m, dou
     return out;
 }
 
+// Exact global Steinhardt bond-orientational order parameter Q6 (checks against crystallization)
+// For amorphous 3D glass formers Q6 ~ 0.03-0.08; for crystalline packings Q6 > 0.25.
+double compute_Q6(const State& st, const Model& m) {
+    // Use first-shell cutoff 1.40 * sigma_ab (scaled slightly by (rho/1.2)^(-1/3) for compressed/expanded states)
+    double rscale = std::cbrt(1.2 / std::max(0.3, st.rho));
+    if (m.type == M_WAHN) rscale = std::cbrt(0.75 / std::max(0.3, st.rho));
+    // Accumulate q_6m = sum_bonds Y_6m(theta, phi) for m = 0..6 (m<0 by symmetry |q_6,-m|^2 = |q_6m|^2)
+    double re[7] = {0}, im[7] = {0};
+    long long nbonds = 0;
+    for (int i = 0; i < st.N; ++i) {
+        int ti = st.type[i];
+        for (int j = i + 1; j < st.N; ++j) {
+            double dx = st.min_img(st.x[i] - st.x[j]);
+            double dy = st.min_img(st.y[i] - st.y[j]);
+            double dz = st.min_img(st.z[i] - st.z[j]);
+            double r2 = dx*dx + dy*dy + dz*dz;
+            double rnn = 1.40 * m.pp[ti][st.type[j]].sig * rscale;
+            if (r2 >= rnn * rnn || r2 < 1e-12) continue;
+            double r = std::sqrt(r2);
+            double x = dz / r; // cos(theta)
+            double x2 = x * x, x4 = x2 * x2, x6 = x4 * x2;
+            double s2 = std::max(0.0, 1.0 - x2);
+            double s = std::sqrt(s2);
+            double s3 = s2 * s, s4 = s2 * s2, s5 = s4 * s, s6 = s4 * s2;
+            double phi = std::atan2(dy, dx);
+            // Normalized spherical harmonics prefactors sqrt((2l+1)/(4pi) * (l-m)!/(l+m)!) * P_l^m(x)
+            // Note: because we normalize Q6 = sqrt(4pi/(2l+1) * sum |q_lm|^2), the common sqrt((2l+1)/(4pi)) cancels!
+            // So we use c_m = sqrt((6-m)! / (6+m)!) * P_6^m(x) (without Condon-Shortley sign since even l, and bond is symmetric +-r -> l=6 is even!).
+            double p[7];
+            p[0] = (231.0*x6 - 315.0*x4 + 105.0*x2 - 5.0) / 16.0;
+            p[1] = (21.0/8.0) * x * (33.0*x4 - 30.0*x2 + 5.0) * s;
+            p[2] = (105.0/8.0) * (33.0*x4 - 18.0*x2 + 1.0) * s2;
+            p[3] = (315.0/2.0) * x * (11.0*x2 - 3.0) * s3;
+            p[4] = (945.0/2.0) * (11.0*x2 - 1.0) * s4;
+            p[5] = 10395.0 * x * s5;
+            p[6] = 10395.0 * s6;
+            static const double norm_m[7] = {
+                1.0,
+                std::sqrt(1.0 / 42.0),
+                std::sqrt(1.0 / 1680.0),
+                std::sqrt(1.0 / 60480.0),
+                std::sqrt(1.0 / 1814400.0),
+                std::sqrt(1.0 / 39916800.0),
+                std::sqrt(1.0 / 479001600.0)
+            };
+            // Each undirected bond (i,j) contributes both +r and -r; since l=6 is even, Y_6m(-r)=Y_6m(+r)
+            re[0] += p[0];
+            for (int mm = 1; mm <= 6; ++mm) {
+                double amp = norm_m[mm] * p[mm];
+                re[mm] += amp * std::cos(mm * phi);
+                im[mm] += amp * std::sin(mm * phi);
+            }
+            nbonds++;
+        }
+    }
+    if (nbonds == 0) return 0.0;
+    double inv_nb = 1.0 / double(nbonds);
+    double sum2 = (re[0] * inv_nb) * (re[0] * inv_nb);
+    for (int mm = 1; mm <= 6; ++mm) {
+        double rr = re[mm] * inv_nb, ii = im[mm] * inv_nb;
+        sum2 += 2.0 * (rr * rr + ii * ii);
+    }
+    return std::sqrt(sum2);
+}
+
 // Measure stress ACF C_sigma(t) and self-intermediate scattering function F_s(q, t) in pure NVE
 struct DynResult {
     double G0_tot;       // C_sigma_tot(0) = rho*T + G_born_simple
     double G_born_eq;    // <G_born_simple>
     double tau_alpha;    // F_s(q, tau_alpha) = 1/e
+    double Fs_min;       // minimum F_s(q, t) reached during trajectory
     double G_pl;         // low-variance Wittmer-Xu-Baschnagel plateau modulus G_SF(t_pl)
     double G_pl_acf;     // direct stress ACF C_sigma(t_pl) at same t_pl (cross-check)
     double t_pl;         // extracted plateau window time
@@ -1257,7 +1564,7 @@ struct DynResult {
 
 DynResult measure_dynamics_nve(const State& st_eq, const Model& m, double T,
                                double dt, int n_steps, int sample_stride,
-                               std::mt19937_64& rng) {
+                               std::mt19937_64& rng, int tau_max_steps = 0) {
     State s = st_eq;
     // Brief NVT thermalization before releasing to NVE
     s.compute_forces(m, false);
@@ -1385,12 +1692,14 @@ DynResult measure_dynamics_nve(const State& st_eq, const Model& m, double T,
     }
     res.G0_tot = res.c_sig[0];
 
-    // Compute F_s(q, t) from pos snapshots
+    // Compute F_s(q, t) from pos snapshots (up to 0.85 * np to maximize accessible tau_alpha!)
     double q = m.q_peak;
     int np = int(pos_x.size());
     res.tau_alpha = -1.0;
+    res.Fs_min = 1.0;
     std::vector<double> fs_t, fs_val;
-    for (int dp = 1; dp < np / 2; ) {
+    int max_dp = std::max(2, int(0.85 * np));
+    for (int dp = 1; dp < max_dp; ) {
         double dt_lag = (pos_frame_idx[dp] - pos_frame_idx[0]) * sample_stride * dt;
         double acc = 0.0;
         int cnt = np - dp;
@@ -1410,7 +1719,8 @@ DynResult measure_dynamics_nve(const State& st_eq, const Model& m, double T,
         double fv = acc / norig;
         fs_t.push_back(dt_lag);
         fs_val.push_back(fv);
-        int next_dp = int(std::ceil(dp * 1.25));
+        if (fv < res.Fs_min) res.Fs_min = fv;
+        int next_dp = int(std::ceil(dp * 1.22));
         if (next_dp <= dp) next_dp = dp + 1;
         dp = next_dp;
     }
@@ -1425,6 +1735,48 @@ DynResult measure_dynamics_nve(const State& st_eq, const Model& m, double T,
     }
     if (res.tau_alpha < 0 && !fs_val.empty() && fs_val[0] < inv_e) {
         res.tau_alpha = fs_t[0];
+    }
+
+    // If tau_alpha not yet reached and tau_max_steps > n_steps, continue NVE solely to measure F_s(q, t) cleanly!
+    if (res.tau_alpha < 0 && tau_max_steps > n_steps && !pos_x.empty()) {
+        int n_orig = std::min(16, std::max(1, np / 10));
+        int ext_stride = 400;
+        double prev_t = fs_t.empty() ? 0.0 : fs_t.back();
+        double prev_f = fs_val.empty() ? 1.0 : fs_val.back();
+        int cur_step = n_steps;
+        while (cur_step < tau_max_steps) {
+            for (int k = 0; k < ext_stride; ++k) s.step_vv(m, dt);
+            cur_step += ext_stride;
+            for (int i = 0; i < s.N; ++i) {
+                ux[i] += s.min_img(s.x[i] - px[i]);
+                uy[i] += s.min_img(s.y[i] - py[i]);
+                uz[i] += s.min_img(s.z[i] - pz[i]);
+                px[i] = s.x[i]; py[i] = s.y[i]; pz[i] = s.z[i];
+            }
+            // Average F_s over early origins pos_x[0..n_orig-1]
+            double acc = 0.0, t_avg = 0.0;
+            for (int p0 = 0; p0 < n_orig; ++p0) {
+                double s_cos = 0.0;
+                for (int i = 0; i < s.N; ++i) {
+                    double dx = ux[i] - pos_x[p0][i];
+                    double dy = uy[i] - pos_y[p0][i];
+                    double dz = uz[i] - pos_z[p0][i];
+                    s_cos += (std::cos(q * dx) + std::cos(q * dy) + std::cos(q * dz)) / 3.0;
+                }
+                acc += s_cos / s.N;
+                t_avg += (cur_step - pos_frame_idx[p0] * sample_stride) * dt;
+            }
+            double fv = acc / n_orig;
+            double tv = t_avg / n_orig;
+            if (fv < res.Fs_min) res.Fs_min = fv;
+            if (prev_f >= inv_e && fv < inv_e && tv > prev_t) {
+                double w = (std::log(prev_f) - (-1.0)) / (std::log(prev_f) - std::log(std::max(1e-6, fv)));
+                res.tau_alpha = prev_t * std::pow(tv / prev_t, w);
+                break;
+            }
+            prev_t = tv;
+            prev_f = fv;
+        }
     }
 
     // Extract plateau modulus G_pl from the low-variance Wittmer-Xu-Baschnagel stress-fluctuation curve G_SF(dt)
@@ -1538,12 +1890,19 @@ void run_unit_tests() {
                   << " (rel_diff=" << std::abs(bw.G_fluct_T - hr.G_IS)/hr.G_IS << "), e_anh=" << bw.e_anh_T << "\n";
     }
 
-    // 4. Hybrid MD+MC NPT pressure check on KA_LJ at T=1.0, P=5.0
+    // 4. Hybrid MD+MC NPT pressure check + exact NL-vs-all-pairs compute_energy_only check
     {
         Model m; m.init("KA_LJ");
         State st; st.init_lattice(180, 1.06, m, rng);
         st.draw_velocities(1.0, rng);
         st.compute_forces(m, false);
+        double u_nl_c = st.compute_energy_only(m, st.L * 0.995, false);
+        double u_ex_c = st.compute_energy_only(m, st.L * 0.995, true);
+        double u_nl_e = st.compute_energy_only(m, st.L * 1.005, false);
+        double u_ex_e = st.compute_energy_only(m, st.L * 1.005, true);
+        std::cout << std::scientific << std::setprecision(2)
+                  << "NL energy_only exactness: comp_err=" << std::abs(u_nl_c - u_ex_c)
+                  << " exp_err=" << std::abs(u_nl_e - u_ex_e) << "\n";
         double P_target = 5.0;
         double sumP = 0.0, sumRho = 0.0;
         int nacc = 0, ntry = 0, nsamp = 0;
@@ -1663,9 +2022,12 @@ struct PTConfig {
     int n_quenches;       // number of independent snapshots to quench & diagonalize per T
     int n_basin_warm;     // number of quenched snapshots to warm for s_anh & G_fluct
     int nve_steps;        // NVE production steps for C_sigma(t) and F_s(q, t)
+    int tau_max_steps;    // optional NVE continuation limit to guarantee finite tau_alpha
     int nve_runs;         // independent NVE trajectories per T
-    double ftol;          // FIRE force tolerance
+    double ftol;          // FIRE/L-BFGS force tolerance
+    double T_win_max;     // replicas above T_win_max use lightweight TI-leg postprocessing (2 quenches, 1 short NVE)
     uint64_t seed;
+    std::string init_mode; // "hot" (high-T melt -> quench) or "anneal" (slow cool from T_max)
     std::string out_prefix;
 };
 
@@ -1674,14 +2036,34 @@ void run_pt(const PTConfig& cfg) {
     int M = int(cfg.Ts.size());
     std::vector<State> reps(M);
     std::vector<double> dlnV(M, 0.015);
+    double T_hot = std::max(4.0, 1.5 * cfg.Ts.back());
     for (int r = 0; r < M; ++r) {
         reps[r].init_lattice(cfg.N, cfg.rho_init, cfg.m, rng);
-        reps[r].draw_velocities(cfg.Ts[r], rng);
+        reps[r].draw_velocities(T_hot, rng);
         reps[r].compute_forces(cfg.m, false);
-        // Gentle overlap removal
+        // Gentle overlap removal + high-T melt
         for (int step = 0; step < 600; ++step) {
             reps[r].step_vv(cfg.m, 0.25 * cfg.dt);
-            reps[r].csvr_thermostat(cfg.Ts[r], 0.25 * cfg.dt, 5.0 * cfg.dt, rng);
+            reps[r].csvr_thermostat(T_hot, 0.25 * cfg.dt, 5.0 * cfg.dt, rng);
+        }
+        if (cfg.init_mode == "anneal") {
+            // Slow thermal ramp from T_hot down to Ts[r] (distinct initial condition from hot quench)
+            int n_ramp = 2500;
+            for (int step = 0; step < n_ramp; ++step) {
+                double frac = double(step + 1) / double(n_ramp);
+                double Tc = T_hot * std::pow(cfg.Ts[r] / T_hot, frac);
+                reps[r].step_vv(cfg.m, cfg.dt);
+                reps[r].csvr_thermostat(Tc, cfg.dt, 20.0 * cfg.dt, rng);
+                if (cfg.is_npt && (step + 1) % 25 == 0)
+                    reps[r].mc_volume_move(cfg.m, Tc, cfg.P_target, dlnV[r], rng);
+            }
+        } else {
+            // Hot-melt disordered start: melt at T_hot then instantaneously thermalize at Ts[r]
+            for (int step = 0; step < 800; ++step) {
+                reps[r].step_vv(cfg.m, cfg.dt);
+                reps[r].csvr_thermostat(T_hot, cfg.dt, 15.0 * cfg.dt, rng);
+            }
+            reps[r].draw_velocities(cfg.Ts[r], rng);
         }
     }
 
@@ -1754,10 +2136,11 @@ void run_pt(const PTConfig& cfg) {
     std::vector<std::vector<double>> blk_alpha_fluct(M, std::vector<double>(nblocks, 0.0));
     std::vector<std::vector<double>> blk_kappa_fluct(M, std::vector<double>(nblocks, 0.0));
 
-    // Store snapshots for quenching, Hessian, anharmonic warming, and NVE dynamics
-    int q_stride = std::max(1, total_prod_sw / cfg.n_quenches);
+    // Store snapshots for quenching, Hessian, anharmonic warming, and NVE dynamics (tracking block id)
+    int q_stride = std::max(1, total_prod_sw / std::max(1, cfg.n_quenches));
     int nve_stride = std::max(1, total_prod_sw / std::max(1, cfg.nve_runs));
     std::vector<std::vector<State>> q_snaps(M), nve_snaps(M);
+    std::vector<std::vector<int>> q_blks(M);
 
     for (int blk = 0; blk < nblocks; ++blk) {
         std::vector<double> sE(M, 0), sE2(M, 0), sV(M, 0), sV2(M, 0), sEV(M, 0), sH(M, 0), sH2(M, 0), sHV(M, 0);
@@ -1782,9 +2165,14 @@ void run_pt(const PTConfig& cfg) {
                 sP[r] += Pinst;
                 sGB[r] += reps[r].G_born_simple;
 
-                if ((sw + 1) % q_stride == 0 && int(q_snaps[r].size()) < cfg.n_quenches)
+                bool in_win = (cfg.Ts[r] <= cfg.T_win_max + 1e-9);
+                int q_cap = in_win ? cfg.n_quenches : std::min(cfg.n_quenches, 4);
+                int nve_cap = in_win ? cfg.nve_runs : std::min(cfg.nve_runs, 1);
+                if (q_cap > 0 && (sw + 1) % q_stride == 0 && int(q_snaps[r].size()) < q_cap) {
                     q_snaps[r].push_back(reps[r]);
-                if (cfg.nve_runs > 0 && (sw + 1) % nve_stride == 0 && int(nve_snaps[r].size()) < cfg.nve_runs)
+                    q_blks[r].push_back(blk);
+                }
+                if (nve_cap > 0 && (sw + 1) % nve_stride == 0 && int(nve_snaps[r].size()) < nve_cap)
                     nve_snaps[r].push_back(reps[r]);
             }
         }
@@ -1808,21 +2196,29 @@ void run_pt(const PTConfig& cfg) {
         }
     }
 
-    // Write summary CSV & spectral CSV
+    // Write summary CSV & spectral CSV (with full provenance header + equilibration/aging columns)
     std::ofstream ofs(cfg.out_prefix + "_summary.csv");
     std::ofstream sfs(cfg.out_prefix + "_spectra.csv");
     ofs << std::setprecision(9);
     sfs << std::setprecision(9);
+    double t_equil_lj = double(cfg.n_equil_sweeps) * double(cfg.steps_per_sweep) * cfg.dt;
+    double t_prod_lj = double(total_prod_sw) * double(cfg.steps_per_sweep) * cfg.dt;
     ofs << "# model=" << cfg.m.name << " N=" << cfg.N << " ensemble=" << (cfg.is_npt ? "NPT" : "NVT")
         << " P_target=" << cfg.P_target << " rho_init=" << cfg.rho_init
-        << " dt=" << cfg.dt << " n_quenches=" << cfg.n_quenches << "\n";
+        << " dt=" << cfg.dt << " n_equil=" << cfg.n_equil_sweeps << " n_prod=" << total_prod_sw
+        << " sps=" << cfg.steps_per_sweep << " n_quenches=" << cfg.n_quenches
+        << " nve_steps=" << cfg.nve_steps << " tau_max_steps=" << cfg.tau_max_steps
+        << " nve_runs=" << cfg.nve_runs << " ftol=" << cfg.ftol
+        << " seed=" << cfg.seed << " init_mode=" << cfg.init_mode
+        << " t_equil_lj=" << t_equil_lj << " t_prod_lj=" << t_prod_lj << "\n";
     ofs << "T,rho,rho_err,v,v_err,P,P_err,epot,epot_err,htot,htot_err,"
         << "c_fluct,c_fluct_err,alphaP,alphaP_err,kappaT,kappaT_err,"
         << "G_born_eq,G_born_eq_err,e_IS,e_IS_err,P_IS,P_IS_err,"
         << "G_born_IS,G_born_IS_err,G_born_lagr_IS,G_NA_IS,G_NA_IS_err,G_IS,G_IS_err,"
         << "mean_ln_w,mean_ln_w_err,s_harm,s_harm_err,s_id,"
         << "e_anh,e_anh_err,s_anh,s_anh_err,G_fluct,G_fluct_err,esc_frac,"
-        << "G_pl,G_pl_err,G_pl_acf,G_pl_acf_err,G0_tot,tau_alpha,nve_dE,G_NA_qlm,frac_qlm,n_neg_tot,swap_acc_up\n";
+        << "G_pl,G_pl_err,G_pl_acf,G_pl_acf_err,G0_tot,tau_alpha,nve_dE,G_NA_qlm,frac_qlm,n_neg_tot,swap_acc_up,"
+        << "Fs_min,Q6_IS,epot_h1,epot_h2,rho_h1,rho_h2,eIS_h1,eIS_h2,GIS_h1,GIS_h2,t_equil_lj,t_prod_lj\n";
 
     sfs << "T,bin_lo,bin_hi,G_NA_bin,cnt_bin,lnw_bin\n";
 
@@ -1832,6 +2228,22 @@ void run_pt(const PTConfig& cfg) {
         if (v.size() < 2) { se = 0; return; }
         double s2 = 0; for (double x : v) s2 += (x - mu) * (x - mu);
         se = std::sqrt(s2 / (v.size() * (v.size() - 1)));
+    };
+    auto block_aware_se = [&](const std::vector<double>& vals, const std::vector<int>& blks, double& mu, double& se) {
+        double se_iid = 0.0;
+        mean_se(vals, mu, se_iid);
+        std::vector<double> bsum(nblocks, 0.0);
+        std::vector<int> bcnt(nblocks, 0);
+        for (size_t i = 0; i < vals.size(); ++i) {
+            int b = blks[i];
+            if (b >= 0 && b < nblocks) { bsum[b] += vals[i]; bcnt[b]++; }
+        }
+        std::vector<double> bmeans;
+        for (int b = 0; b < nblocks; ++b)
+            if (bcnt[b] > 0) bmeans.push_back(bsum[b] / bcnt[b]);
+        double bmu = 0.0, se_blk = 0.0;
+        mean_se(bmeans, bmu, se_blk);
+        se = std::max(se_iid, se_blk);
     };
 
     for (int r = 0; r < M; ++r) {
@@ -1847,9 +2259,15 @@ void run_pt(const PTConfig& cfg) {
         mean_se(blk_alpha_fluct[r], al_m, al_e);
         mean_se(blk_kappa_fluct[r], ka_m, ka_e);
         mean_se(blk_GB[r], gbeq_m, gbeq_e);
+        double ep_h1 = 0, ep_h2 = 0, rho_h1 = 0, rho_h2 = 0;
+        for (int b = 0; b < nblocks / 2; ++b) { ep_h1 += blk_epot[r][b]; rho_h1 += blk_rho[r][b]; }
+        for (int b = nblocks / 2; b < nblocks; ++b) { ep_h2 += blk_epot[r][b]; rho_h2 += blk_rho[r][b]; }
+        ep_h1 /= (nblocks / 2); ep_h2 /= (nblocks - nblocks / 2);
+        rho_h1 /= (nblocks / 2); rho_h2 /= (nblocks - nblocks / 2);
 
         // Quench & Hessian analysis on stored snapshots
-        std::vector<double> veIS, vPIS, vGBIS, vGBL, vGNA, vGIS, vlnw, vsharm, vGNAqlm, vfqlm;
+        std::vector<double> veIS, vPIS, vGBIS, vGBL, vGNA, vGIS, vlnw, vsharm, vGNAqlm, vfqlm, vQ6;
+        std::vector<int> vblks;
         int nbins = int(OMEGA_EDGES.size()) - 1;
         std::vector<double> sum_bgna(nbins, 0), sum_bcnt(nbins, 0), sum_blnw(nbins, 0);
         int n_neg_tot = 0;
@@ -1872,6 +2290,8 @@ void run_pt(const PTConfig& cfg) {
             vsharm.push_back(compute_s_harm(sq, Tr, hr.mean_ln_omega));
             vGNAqlm.push_back(hr.G_NA_qlm);
             vfqlm.push_back(hr.frac_modes_qlm);
+            vQ6.push_back(compute_Q6(sq, cfg.m));
+            vblks.push_back(q_blks[r][qi]);
             for (int b = 0; b < nbins; ++b) {
                 sum_bgna[b] += hr.bin_gna[b];
                 sum_bcnt[b] += hr.bin_cnt[b];
@@ -1891,16 +2311,25 @@ void run_pt(const PTConfig& cfg) {
             sfs << Tr << "," << OMEGA_EDGES[b] << "," << OMEGA_EDGES[b + 1] << ","
                 << sum_bgna[b] / denom << "," << sum_bcnt[b] / denom << "," << sum_blnw[b] / denom << "\n";
         }
+        double eIS_h1 = 0, eIS_h2 = 0, GIS_h1 = 0, GIS_h2 = 0;
+        int c_h1 = 0, c_h2 = 0;
+        for (size_t i = 0; i < veIS.size(); ++i) {
+            if (vblks[i] < nblocks / 2) { eIS_h1 += veIS[i]; GIS_h1 += vGIS[i]; c_h1++; }
+            else { eIS_h2 += veIS[i]; GIS_h2 += vGIS[i]; c_h2++; }
+        }
+        if (c_h1 > 0) { eIS_h1 /= c_h1; GIS_h1 /= c_h1; }
+        if (c_h2 > 0) { eIS_h2 /= c_h2; GIS_h2 /= c_h2; }
 
         // NVE dynamics for G_pl(T) (both G_SF and direct C_sigma cross-check) and tau_alpha(T)
-        std::vector<double> vGpl, vGpl_acf, vG0, vtau;
+        std::vector<double> vGpl, vGpl_acf, vG0, vtau, vFsmin;
         double max_dE = 0.0;
         for (size_t ni = 0; ni < nve_snaps[r].size(); ++ni) {
             State sn = nve_snaps[r][ni];
-            DynResult dr = measure_dynamics_nve(sn, cfg.m, Tr, cfg.dt, cfg.nve_steps, 5, rng);
+            DynResult dr = measure_dynamics_nve(sn, cfg.m, Tr, cfg.dt, cfg.nve_steps, 5, rng, cfg.tau_max_steps);
             vGpl.push_back(dr.G_pl);
             vGpl_acf.push_back(dr.G_pl_acf);
             vG0.push_back(dr.G0_tot);
+            vFsmin.push_back(dr.Fs_min);
             if (dr.tau_alpha > 0) vtau.push_back(dr.tau_alpha);
             if (dr.dE_rel > max_dE) max_dE = dr.dE_rel;
         }
@@ -1908,14 +2337,15 @@ void run_pt(const PTConfig& cfg) {
         double eIS_m, eIS_e, PIS_m, PIS_e, GBIS_m, GBIS_e, GBL_m, GBL_e, GNA_m, GNA_e, GIS_m, GIS_e;
         double lnw_m, lnw_e, sh_m, sh_e, eanh_m, eanh_e, sanh_m, sanh_e, Gfl_m, Gfl_e, esc_m, esc_e;
         double Gpl_m, Gpl_e, Gpla_m, Gpla_e, G0_m, G0_e, tau_m, tau_e, gnaq_m, gnaq_e, fq_m, fq_e;
-        mean_se(veIS, eIS_m, eIS_e);
-        mean_se(vPIS, PIS_m, PIS_e);
-        mean_se(vGBIS, GBIS_m, GBIS_e);
-        mean_se(vGBL, GBL_m, GBL_e);
-        mean_se(vGNA, GNA_m, GNA_e);
-        mean_se(vGIS, GIS_m, GIS_e);
-        mean_se(vlnw, lnw_m, lnw_e);
-        mean_se(vsharm, sh_m, sh_e);
+        double fsmin_m, fsmin_e, q6_m, q6_e;
+        block_aware_se(veIS, vblks, eIS_m, eIS_e);
+        block_aware_se(vPIS, vblks, PIS_m, PIS_e);
+        block_aware_se(vGBIS, vblks, GBIS_m, GBIS_e);
+        block_aware_se(vGBL, vblks, GBL_m, GBL_e);
+        block_aware_se(vGNA, vblks, GNA_m, GNA_e);
+        block_aware_se(vGIS, vblks, GIS_m, GIS_e);
+        block_aware_se(vlnw, vblks, lnw_m, lnw_e);
+        block_aware_se(vsharm, vblks, sh_m, sh_e);
         mean_se(veanh, eanh_m, eanh_e);
         mean_se(vsanh, sanh_m, sanh_e);
         mean_se(vGfluct, Gfl_m, Gfl_e);
@@ -1926,6 +2356,8 @@ void run_pt(const PTConfig& cfg) {
         mean_se(vtau, tau_m, tau_e);
         mean_se(vGNAqlm, gnaq_m, gnaq_e);
         mean_se(vfqlm, fq_m, fq_e);
+        mean_se(vFsmin, fsmin_m, fsmin_e);
+        mean_se(vQ6, q6_m, q6_e);
 
         // Compute s_id at exact equilibrium mean rho_m
         State sdummy = reps[r];
@@ -1941,7 +2373,9 @@ void run_pt(const PTConfig& cfg) {
             << lnw_m << "," << lnw_e << "," << sh_m << "," << sh_e << "," << s_id << ","
             << eanh_m << "," << eanh_e << "," << sanh_m << "," << sanh_e << "," << Gfl_m << "," << Gfl_e << "," << esc_m << ","
             << Gpl_m << "," << Gpl_e << "," << Gpla_m << "," << Gpla_e << "," << G0_m << "," << tau_m << "," << max_dE << ","
-            << gnaq_m << "," << fq_m << "," << n_neg_tot << "," << sw_rate << "\n";
+            << gnaq_m << "," << fq_m << "," << n_neg_tot << "," << sw_rate << ","
+            << fsmin_m << "," << q6_m << "," << ep_h1 << "," << ep_h2 << "," << rho_h1 << "," << rho_h2 << ","
+            << eIS_h1 << "," << eIS_h2 << "," << GIS_h1 << "," << GIS_h2 << "," << t_equil_lj << "," << t_prod_lj << "\n";
         ofs.flush();
         sfs.flush();
     }
@@ -1959,10 +2393,10 @@ int main(int argc, char** argv) {
     }
 
     // Parse key=value arguments
-    std::string model_name = "KA_LJ", out_path = "out";
+    std::string model_name = "KA_LJ", out_path = "out", init_mode = "hot";
     int N = 256, n_pts = 20, n_equil = 4000, n_prod = 10000;
-    int steps_per_sweep = 100, n_quenches = 20, n_basin_warm = 6, nve_steps = 8000, nve_runs = 4;
-    double T_ref = 5.0, rho = 1.2, P_target = 0.0, dt = 0.004, rc_override = -1.0, ftol = 1e-11;
+    int steps_per_sweep = 100, n_quenches = 20, n_basin_warm = 6, nve_steps = 8000, tau_max_steps = 0, nve_runs = 4;
+    double T_ref = 5.0, rho = 1.2, P_target = 0.0, dt = 0.004, rc_override = -1.0, ftol = 1e-11, T_win_max = 1e9;
     uint64_t seed = 42;
     std::vector<double> Ts;
 
@@ -1973,6 +2407,7 @@ int main(int argc, char** argv) {
         std::string k = arg.substr(0, pos), v = arg.substr(pos + 1);
         if (k == "model") model_name = v;
         else if (k == "out") out_path = v;
+        else if (k == "init_mode") init_mode = v;
         else if (k == "N") N = std::stoi(v);
         else if (k == "n_pts") n_pts = std::stoi(v);
         else if (k == "n_equil") n_equil = std::stoi(v);
@@ -1981,8 +2416,10 @@ int main(int argc, char** argv) {
         else if (k == "n_quenches") n_quenches = std::stoi(v);
         else if (k == "n_warm") n_basin_warm = std::stoi(v);
         else if (k == "nve_steps") nve_steps = std::stoi(v);
+        else if (k == "tau_max_steps") tau_max_steps = std::stoi(v);
         else if (k == "nve_runs") nve_runs = std::stoi(v);
         else if (k == "T_ref") T_ref = std::stod(v);
+        else if (k == "T_win_max") T_win_max = std::stod(v);
         else if (k == "rho") rho = std::stod(v);
         else if (k == "P") P_target = std::stod(v);
         else if (k == "dt") dt = std::stod(v);
@@ -2017,9 +2454,12 @@ int main(int argc, char** argv) {
         cfg.n_quenches = n_quenches;
         cfg.n_basin_warm = n_basin_warm;
         cfg.nve_steps = nve_steps;
+        cfg.tau_max_steps = tau_max_steps;
         cfg.nve_runs = nve_runs;
         cfg.ftol = ftol;
+        cfg.T_win_max = T_win_max;
         cfg.seed = seed;
+        cfg.init_mode = init_mode;
         cfg.out_prefix = out_path;
         run_pt(cfg);
     } else {

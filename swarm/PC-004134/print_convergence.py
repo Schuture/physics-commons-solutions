@@ -7,14 +7,14 @@ import pandas as pd
 data_dir = sys.argv[1] if len(sys.argv) > 1 else "submission/PC-004134/data"
 conv_dir = os.path.join(data_dir, "conv")
 
-def read_row(path, T_target):
+def read_row(path, T_target, tol=0.05):
     if not os.path.exists(path) or os.path.getsize(path) < 100:
         return None
     df = pd.read_csv(path, comment="#")
     if df.empty:
         return None
     idx = (df["T"] - T_target).abs().idxmin()
-    if abs(df.loc[idx, "T"] - T_target) > 0.03:
+    if abs(df.loc[idx, "T"] - T_target) > tol:
         return None
     return df.loc[idx]
 

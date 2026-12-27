@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Fast end-to-end verification & reproduction script for PC-004134 (~90 s on 1 core).
+# Fast end-to-end verification & reproduction script for PC-004134 (~60 s on 1 core).
 # 1. Runs exact SymPy symbolic verification of Theorems 1, 2, and 3.
-# 2. Compiles glass_engine.cpp (-O3) and runs exact unit tests (NVE, finite-diff shear vs Hessian, NPT, IPL identity).
-# 3. Recomputes all thermodynamic integration, coupling ratios (R_ln, K_G for both s_c_harm and
-#    state-function-consistent s_c), 4-term elasticity decompositions, elasticity-definition sensitivity
-#    (G_IS vs G_SF vs G_pl_acf vs G_fluct), path-independence checks, Roskilde-isomorph gap tests,
-#    spectral audits, and convergence tables from submission/PC-004134/data/.
+# 2. Compiles glass_engine.cpp (-O3) and runs exact unit tests (NVE, finite-diff shear vs Hessian,
+#    NL energy_only exactness, NPT pressure, harmonic limit, IPL Born identity).
+# 3. Recomputes all thermodynamic integration, like-for-like NVT vs NPT chi-square tests,
+#    IPL12 P=42 vs P=84 scaling control, equilibration audits, 4-term elasticity decompositions,
+#    elasticity-definition sensitivity, path-independence checks, Theorem 2 gap tests,
+#    and spectral audits from data/ (merged from data/indep_runs/ via merge_runs.py) into master_results.json.
+# 4. Prints convergence tables (N=256..2000, dt, ftol, cutoff/smoothing) from data/conv/.
+# Full simulation provenance commands are in run_production.sh.
 set -euo pipefail
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1
 export PYTHONDONTWRITEBYTECODE=1
@@ -21,7 +24,7 @@ g++ -O3 -march=native -std=c++17 glass_engine.cpp -llapack -lblas -lm -o glass_e
 ./glass_engine_bin unit_test
 rm -f glass_engine_bin
 
-echo "=== [3/4] Master thermodynamic integration, coupling ratios, & theorem tests ==="
+echo "=== [3/4] Master thermodynamic integration, like-for-like tests, IPL12 control & equilibration audit ==="
 python3 analyze_all.py data master_results.json
 
 echo "=== [4/4] Convergence tables (N=256..2000, dt, ftol, cutoff/smoothing) ==="
