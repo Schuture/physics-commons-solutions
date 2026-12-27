@@ -1,14 +1,15 @@
 // PC-000546 Part II — Model A: Microscopic Two-Plate Rigid Asymmetric 3-Site Solvent + Electrolyte
 // Exact discrete-variational Newton-Raphson solver exploiting strict concavity of Omega_ex[phi].
 // Computes:
-//   (1) Grid & angular quadrature convergence table (Nz=100,200,400,800; Nu=16,32,64) checking Pi_thermo == Pi_mech (Irving-Kirkwood)
-//   (2) Charge-sign asymmetry & water-to-alcohol inversion for IDENTICAL plates at H > 2a (zero steric depletion, zero wall-potential overlap)
-//   (3) Salt concentration sweep & far-field decay-length comparison vs exact microscopic bulk dielectric poles
+//   (1) Grid & angular quadrature convergence table (Nz=100,200,400,600; Nu=16,32,64) checking Pi_thermo == Pi_mech (Irving-Kirkwood)
+//   (2) Separation scans H/a in [2.01,10] with neutral-plate control (sigma=0), Nz=400 & H_ref=20a,40a checks, pure-dipole control, and bulk dispersion poles
+//   (3) Charge-sign asymmetry, water-to-alcohol inversion, salt sweep, and far-field decay-length comparison at H > 2a
 //
 // Compile: g++ -O3 -std=c++17 model_a_microscopic.cpp -o model_a_microscopic
 // Run:     OMP_NUM_THREADS=1 ./model_a_microscopic
 
 #include <cmath>
+#include <complex>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -255,7 +256,8 @@ Result solve_model_a(const Params& p) {
     return {Om, Pi_ion + Pi_solv_id + Pi_bond, Pi_ion, Pi_solv_id, Pi_bond, phi[0], phi_mid, max_g, it, std::move(phi)};
 }
 
-int main() {
+int main(int argc, char** argv) {
+    std::string out_path = (argc > 1) ? std::string(argv[1]) : std::string("data/part2_model_a.json");
     // Primary water-like 3-site model: n_s = 20, q = -1.8, m = -0.5 -> charges (-1.8, +0.9, +0.9), theta = 49.6
     // Alcohol-like inverted 3-site model: q = +1.8, m = -0.5 -> charges (+1.8, -0.9, -0.9)
     Params base;
@@ -295,7 +297,174 @@ int main() {
     }
     js << "  ],\n";
 
-    // 2. CHARGE-SIGN ASYMMETRY & SOLVENT INVERSION SWEEP (Identical plates, H in [2.05, 6.5] > 2a!)
+    // Helper: find exact zero crossing H_zero_Pi in [2.005, 2.60] where Pi_mech crosses from <0 to >0 (-1 if Pi(2.005) >= 0)
+    auto find_H_zero_Pi = [&](Params p_in) -> double {
+        p_in.H = 2.005;
+        if (solve_model_a(p_in).Pi_mech >= 0.0) return -1.0;
+        double lo = 2.005, hi = 2.60;
+        p_in.H = hi;
+        if (solve_model_a(p_in).Pi_mech <= 0.0) return hi;
+        for (int bi = 0; bi < 20; ++bi) {
+            double mid = 0.5 * (lo + hi);
+            p_in.H = mid;
+            if (solve_model_a(p_in).Pi_mech < 0.0) lo = mid; else hi = mid;
+        }
+        return 0.5 * (lo + hi);
+    };
+
+    // 1B. SEPARATION SCAN & NEUTRAL-PLATE CONTROL (H in [2.01a, 10a], n_ion=0.05)
+    std::cout << "\n=== MODEL A SEPARATION SCAN & NEUTRAL-PLATE CONTROL (Nz=200, Nu=32, n_ion=0.05) ===\n";
+    js << "  \"separation_scan\": [\n";
+    std::vector<double> H_scan = {2.01, 2.03, 2.05, 2.06, 2.07, 2.08, 2.10, 2.15, 2.25, 2.50, 2.80, 3.00, 3.37, 4.00, 5.00, 7.00, 10.00};
+    struct ScanSpec { std::string name; double eps_w; double sigma; };
+    std::vector<ScanSpec> scan_specs = {
+        {"water_3site_pure",  0.0,  0.00},
+        {"water_3site_pure",  0.0, -0.68},
+        {"water_3site_pure",  0.0, +0.68},
+        {"water_3site_pure",  0.0, -0.60},
+        {"water_3site_pure",  0.0, +0.60},
+        {"water_3site_hbond", 2.0,  0.00},
+        {"water_3site_hbond", 2.0, -0.68},
+        {"water_3site_hbond", 2.0, +0.68}
+    };
+    for (size_t is = 0; is < scan_specs.size(); ++is) {
+        const auto& sp = scan_specs[is];
+        Params p = base; p.eps_w = sp.eps_w; p.sigma = sp.sigma;
+        p.H = 10.0; Result r10 = solve_model_a(p);
+        double h0 = find_H_zero_Pi(p);
+        std::cout << "  " << sp.name << " sigma=" << std::fixed << std::showpos << std::setprecision(2) << sp.sigma
+                  << " | H_zero_Pi=" << std::noshowpos << std::setprecision(4) << h0 << "a\n";
+        js << "    {\"case\": \"" << sp.name << "\", \"eps_w\": " << sp.eps_w << ", \"sigma\": " << sp.sigma
+           << ", \"H_zero_Pi\": " << h0 << ", \"Omega_10a\": " << r10.Omega_ex << ", \"points\": [\n";
+        for (size_t ih = 0; ih < H_scan.size(); ++ih) {
+            p.H = H_scan[ih]; Result r = solve_model_a(p);
+            double dOm = r.Omega_ex - r10.Omega_ex;
+            if (H_scan[ih] == 2.01 || H_scan[ih] == 2.05 || H_scan[ih] == 2.07 || H_scan[ih] == 2.25 || H_scan[ih] == 2.50 || H_scan[ih] == 3.37 || H_scan[ih] == 10.00) {
+                std::cout << "    H=" << std::fixed << std::setprecision(2) << std::setw(5) << H_scan[ih]
+                          << " | Pi=" << std::showpos << std::setprecision(6) << r.Pi_mech
+                          << " | dOm(10a)=" << dOm
+                          << " | [ion=" << std::setprecision(4) << r.Pi_ion
+                          << ", solv=" << (r.Pi_solv_id + r.Pi_solv_bond) << "]"
+                          << " | phi_w=" << r.phi_wall << " phi_m=" << r.phi_mid << std::noshowpos << "\n";
+            }
+            js << "      {\"H\": " << H_scan[ih] << ", \"Pi_mech\": " << r.Pi_mech
+               << ", \"dOm_vs_10a\": " << dOm << ", \"Pi_ion\": " << r.Pi_ion
+               << ", \"Pi_solv_id\": " << r.Pi_solv_id << ", \"Pi_solv_bond\": " << r.Pi_solv_bond
+               << ", \"phi_wall\": " << r.phi_wall << ", \"phi_mid\": " << r.phi_mid << "}"
+               << (ih + 1 < H_scan.size() ? ",\n" : "\n");
+        }
+        js << "    ]}" << (is + 1 < scan_specs.size() ? ",\n" : "\n");
+    }
+    js << "  ],\n";
+
+    // 1C. GRID & H_REF VERIFICATION AT H=2.05a (Nz=200 vs 400; H_ref=10a, 20a, 40a)
+    std::cout << "\n=== MODEL A VERIFICATION AT H=2.05a (Nz=200 vs 400; H_ref=10a, 20a, 40a) ===\n";
+    js << "  \"edge_verification\": [\n";
+    std::vector<double> ver_sigs = {0.0, -0.68, +0.68};
+    for (size_t iv = 0; iv < ver_sigs.size(); ++iv) {
+        double sig = ver_sigs[iv];
+        Params p2 = base; p2.sigma = sig; p2.Nz = 200;
+        p2.H = 2.05; Result r205_200 = solve_model_a(p2);
+        p2.H = 10.0; Result r10_200  = solve_model_a(p2);
+        double h0_200 = find_H_zero_Pi(p2);
+
+        Params p4 = base; p4.sigma = sig; p4.Nz = 400;
+        p4.H = 2.05; Result r205_400 = solve_model_a(p4);
+        p4.H = 10.0; Result r10_400  = solve_model_a(p4);
+        double h0_400 = find_H_zero_Pi(p4);
+
+        Params p20 = base; p20.sigma = sig; p20.Nz = 300; p20.H = 20.0; Result r20 = solve_model_a(p20);
+        Params p40 = base; p40.sigma = sig; p40.Nz = 400; p40.H = 40.0; Result r40 = solve_model_a(p40);
+
+        std::cout << "  sig=" << std::showpos << std::fixed << std::setprecision(2) << sig
+                  << " | Nz=200: Pi(2.05)=" << std::setprecision(6) << r205_200.Pi_mech
+                  << " dOm(10a)=" << (r205_200.Omega_ex - r10_200.Omega_ex) << " H0=" << std::noshowpos << std::setprecision(4) << h0_200
+                  << " | Nz=400: Pi(2.05)=" << std::showpos << std::setprecision(6) << r205_400.Pi_mech
+                  << " dOm(10a)=" << (r205_400.Omega_ex - r10_400.Omega_ex) << " H0=" << std::noshowpos << std::setprecision(4) << h0_400
+                  << " | dOm(20a)=" << std::showpos << (r205_200.Omega_ex - r20.Omega_ex)
+                  << " dOm(40a)=" << (r205_200.Omega_ex - r40.Omega_ex) << std::noshowpos << "\n";
+        js << "    {\"sigma\": " << sig
+           << ", \"Pi_2p05_Nz200\": " << r205_200.Pi_mech << ", \"dOm_10a_Nz200\": " << (r205_200.Omega_ex - r10_200.Omega_ex)
+           << ", \"H_zero_Nz200\": " << h0_200
+           << ", \"Pi_2p05_Nz400\": " << r205_400.Pi_mech << ", \"dOm_10a_Nz400\": " << (r205_400.Omega_ex - r10_400.Omega_ex)
+           << ", \"H_zero_Nz400\": " << h0_400
+           << ", \"dOm_20a\": " << (r205_200.Omega_ex - r20.Omega_ex) << ", \"Pi_20a\": " << r20.Pi_mech
+           << ", \"dOm_40a\": " << (r205_200.Omega_ex - r40.Omega_ex) << ", \"Pi_40a\": " << r40.Pi_mech << "}"
+           << (iv + 1 < ver_sigs.size() ? ",\n" : "\n");
+    }
+    js << "  ],\n";
+
+    // 1D. MULTIPOLE CONTROL (pure dipole Q=0 vs water_3site Q=-0.9 at identical p=-2.7, theta=49.6)
+    //     AND EXACT MICROSCOPIC BULK DISPERSION POLES k_* = k_r + i*kappa_* of k^2*eps_A(k) + 2*n_ion = 0
+    std::cout << "\n=== MODEL A MULTIPOLE CONTROL & EXACT MICROSCOPIC BULK POLES (n_s=20, eps_w=0, n_ion=0.05) ===\n";
+    js << "  \"multipole_control\": [\n";
+    struct MSpec { std::string name; double q; double m; double p_dip; double Q_quad; };
+    std::vector<MSpec> mspecs = {
+        {"water_3site_Q_nonzero", -1.8,  -0.5, -2.7, -0.9},
+        {"pure_dipole_Q_zero",    -1.35, -1.0, -2.7,  0.0}
+    };
+    bool first_mc = true;
+    for (const auto& ms : mspecs) {
+        for (double sig : {0.0, -0.68, +0.68}) {
+            Params p = base; p.q = ms.q; p.m = ms.m; p.eps_w = 0.0; p.sigma = sig;
+            p.H = 2.05; Result r205 = solve_model_a(p);
+            p.H = 10.0; Result r10  = solve_model_a(p);
+            std::cout << "  " << std::left << std::setw(22) << ms.name << std::right
+                      << " sig=" << std::fixed << std::showpos << std::setprecision(2) << sig
+                      << " | Pi(2.05)=" << std::setprecision(5) << r205.Pi_mech
+                      << " | dOm(2.05-10)=" << (r205.Omega_ex - r10.Omega_ex)
+                      << " | phi_w(10)=" << std::setprecision(4) << r10.phi_wall << std::noshowpos << "\n";
+            if (!first_mc) js << ",\n";
+            first_mc = false;
+            js << "    {\"case\": \"" << ms.name << "\", \"q\": " << ms.q << ", \"m\": " << ms.m
+               << ", \"dipole_p\": " << ms.p_dip << ", \"quadrupole_Q\": " << ms.Q_quad
+               << ", \"sigma\": " << sig << ", \"Pi_2p05\": " << r205.Pi_mech
+               << ", \"dOm_2p05_vs_10a\": " << (r205.Omega_ex - r10.Omega_ex)
+               << ", \"phi_wall_10a\": " << r10.phi_wall << ", \"phi_mid_2p05\": " << r205.phi_mid << "}";
+        }
+    }
+    js << "\n  ],\n";
+
+    auto find_bulk_pole = [&](std::complex<double> k0, double ni, double q_val, double m_val) {
+        double qs[3] = { q_val, -(1.0 + m_val) * q_val, m_val * q_val };
+        double ss[3] = { +1.0, 0.0, -1.0 };
+        auto F = [&](std::complex<double> k) {
+            std::complex<double> s(0.0, 0.0);
+            for (int j = 0; j < 3; ++j) for (int l = 0; l < 3; ++l) {
+                std::complex<double> x = k * (ss[j] - ss[l]);
+                std::complex<double> j0 = (std::abs(x) < 1e-10) ? std::complex<double>(1.0, 0.0) : (std::sin(x) / x);
+                s += (qs[j] * qs[l]) * j0;
+            }
+            return k * k + base.n_s * s + 2.0 * ni;
+        };
+        std::complex<double> k = k0;
+        for (int it = 0; it < 40; ++it) {
+            std::complex<double> fk = F(k);
+            if (std::abs(fk) < 1e-13) break;
+            std::complex<double> h(1e-7, 0.0);
+            std::complex<double> df = (F(k + h) - F(k - h)) / (2.0 * h);
+            k -= fk / df;
+        }
+        return k;
+    };
+    std::complex<double> k_deb_005 = find_bulk_pole({0.0, 0.045}, 0.05, base.q, base.m);
+    std::complex<double> k_osc_005 = find_bulk_pole({3.6, 1.72},  0.05, base.q, base.m);
+    std::complex<double> k_osc_050 = find_bulk_pole({3.6, 1.72},  0.50, base.q, base.m);
+    std::cout << "  Bulk poles (water_3site, n_ion=0.05): Debye k*=" << std::fixed << std::setprecision(5)
+              << k_deb_005.real() << "+" << k_deb_005.imag() << "i (1/kap=" << 1.0/k_deb_005.imag()
+              << "a); Osc k*=" << k_osc_005.real() << "+" << k_osc_005.imag()
+              << "i (1/kap=" << 1.0/k_osc_005.imag() << "a, half-period pi/kr=" << PI/k_osc_005.real() << "a)\n";
+    js << "  \"bulk_dispersion_poles\": {\n"
+       << "    \"n_ion_0p05_debye\": {\"kr\": " << k_deb_005.real() << ", \"kappa\": " << k_deb_005.imag()
+       << ", \"decay_len_a\": " << 1.0/k_deb_005.imag() << "},\n"
+       << "    \"n_ion_0p05_osc\": {\"kr\": " << k_osc_005.real() << ", \"kappa\": " << k_osc_005.imag()
+       << ", \"decay_len_a\": " << 1.0/k_osc_005.imag() << ", \"half_period_a\": " << PI/k_osc_005.real()
+       << ", \"period_a\": " << 2.0*PI/k_osc_005.real() << "},\n"
+       << "    \"n_ion_0p50_osc\": {\"kr\": " << k_osc_050.real() << ", \"kappa\": " << k_osc_050.imag()
+       << ", \"decay_len_a\": " << 1.0/k_osc_050.imag() << ", \"half_period_a\": " << PI/k_osc_050.real() << "}\n"
+       << "  },\n";
+
+    // 2. CHARGE-SIGN ASYMMETRY & SOLVENT INVERSION SWEEP (Identical plates, H in [2.05, 5.65] > 2a!)
     std::cout << "\n=== MODEL A CHARGE-SIGN ASYMMETRY & SOLVENT INVERSION (Nz=200, Nu=32, n_ion=0.05) ===\n";
     js << "  \"sigma_sweep\": [\n";
     struct CaseDef { std::string name; double q; double m; double eps_w; };
@@ -314,14 +483,17 @@ int main() {
             Params p = base; p.q = c.q; p.m = c.m; p.eps_w = c.eps_w; p.sigma = sig;
             p.H = 10.0; Result rinf = solve_model_a(p);
             double min_pi = 1e99, h_min_pi = 0.0, min_dOm = 1e99, h_min_Om = 0.0;
+            double dOm_at_2p05 = 0.0, dOm_at_h_min_pi = 0.0;
             Result r_best{};
             for (int k = 0; k <= 30; ++k) {
                 double H = 2.05 + k * 0.12;
                 p.H = H; Result r = solve_model_a(p);
-                if (r.Pi_mech < min_pi) { min_pi = r.Pi_mech; h_min_pi = H; r_best = r; }
                 double dOm = r.Omega_ex - rinf.Omega_ex;
+                if (k == 0) dOm_at_2p05 = dOm;
+                if (r.Pi_mech < min_pi) { min_pi = r.Pi_mech; h_min_pi = H; r_best = r; dOm_at_h_min_pi = dOm; }
                 if (dOm < min_dOm) { min_dOm = dOm; h_min_Om = H; }
             }
+            double h_zero_pi = find_H_zero_Pi(p);
             p.H = h_min_pi - dH; Result rm = solve_model_a(p);
             p.H = h_min_pi + dH; Result rp = solve_model_a(p);
             double pi_th = -(rp.Omega_ex - rm.Omega_ex) / (2.0 * dH);
@@ -330,8 +502,11 @@ int main() {
                 std::cout << "    sig=" << std::fixed << std::setprecision(2) << std::showpos << sig
                           << " | min(Pi)=" << std::scientific << std::setprecision(3) << min_pi
                           << " @H=" << std::noshowpos << std::fixed << std::setprecision(2) << h_min_pi
-                          << " | min(dOm)=" << std::scientific << std::showpos << std::setprecision(3) << min_dOm
-                          << " | [ion=" << std::setprecision(2) << r_best.Pi_ion
+                          << " | H0=" << std::setprecision(3) << h_zero_pi
+                          << " | dOm(2.05)=" << std::showpos << std::setprecision(3) << dOm_at_2p05
+                          << " | min(dOm)=" << std::scientific << std::setprecision(3) << min_dOm
+                          << " @H=" << std::noshowpos << std::fixed << std::setprecision(2) << h_min_Om
+                          << " | [ion=" << std::scientific << std::showpos << std::setprecision(2) << r_best.Pi_ion
                           << ", sid=" << r_best.Pi_solv_id << ", bnd=" << r_best.Pi_solv_bond << "]"
                           << " | err=" << std::noshowpos << std::setprecision(1) << rel << "\n";
             }
@@ -339,7 +514,9 @@ int main() {
             first_rec = false;
             js << "    {\"case\": \"" << c.name << "\", \"sigma\": " << sig
                << ", \"min_Pi\": " << min_pi << ", \"h_min_Pi\": " << h_min_pi
+               << ", \"H_zero_Pi\": " << h_zero_pi
                << ", \"Pi_thermo_check\": " << pi_th << ", \"rel_err\": " << rel
+               << ", \"dOm_at_2p05\": " << dOm_at_2p05 << ", \"dOm_at_h_min_Pi\": " << dOm_at_h_min_pi
                << ", \"min_dOm\": " << min_dOm << ", \"h_min_dOm\": " << h_min_Om
                << ", \"Pi_ion\": " << r_best.Pi_ion << ", \"Pi_solv_id\": " << r_best.Pi_solv_id
                << ", \"Pi_solv_bond\": " << r_best.Pi_solv_bond << "}";
@@ -347,15 +524,15 @@ int main() {
     }
     js << "\n  ],\n";
 
-    // 3. SALT CONCENTRATION DEPENDENCE & FAR-FIELD DECAY PROFILE (water_3site_pure, sigma=-0.75 vs +0.75)
-    std::cout << "\n=== MODEL A SALT CONCENTRATION SWEEP (water_3site_pure, sigma=-0.75 vs +0.75) ===\n";
+    // 3. SALT CONCENTRATION DEPENDENCE & FAR-FIELD DECAY PROFILE (water_3site_pure, sigma=0, -0.75, +0.75)
+    std::cout << "\n=== MODEL A SALT CONCENTRATION SWEEP (water_3site_pure, sigma=0, -0.75, +0.75) ===\n";
     js << "  \"salt_sweep\": [\n";
     std::vector<double> n_ions = {0.01, 0.05, 0.20, 0.50};
     bool first_s = true;
     for (double ni : n_ions) {
         double theta = 1.0 + (1.0 / 3.0) * base.n_s * std::pow((1.0 - base.m) * base.q, 2);
         double kap_D_inv = std::sqrt(theta / (2.0 * ni));
-        for (double sig : {-0.75, +0.75}) {
+        for (double sig : {0.0, -0.75, +0.75}) {
             Params p = base; p.sigma = sig; p.n_p0 = ni; p.n_m0 = ni;
             p.H = 2.05; Result r205 = solve_model_a(p);
             p.H = 2.50; Result r250 = solve_model_a(p);
@@ -363,10 +540,10 @@ int main() {
             p.H = 5.00; Result r500 = solve_model_a(p);
             p.H = 7.00; Result r700 = solve_model_a(p);
             // Intermediate-range (H=5->7, nonlinear GC regime when H < kappa_D^-1)
-            double kap_int_inv = (r500.Pi_mech > 0 && r700.Pi_mech > 0) ? (2.0 / std::log(r500.Pi_mech / r700.Pi_mech)) : -1.0;
+            double kap_int_inv = (sig != 0.0 && r500.Pi_mech > 0 && r700.Pi_mech > 0) ? (2.0 / std::log(r500.Pi_mech / r700.Pi_mech)) : -1.0;
             // True far-field decay length (H1 = 3.5*kD^-1 -> H2 = 5.0*kD^-1) for n_ion >= 0.20 where H_far <= 60a
             double kap_far_inv = -1.0, H_far1 = -1.0, H_far2 = -1.0;
-            if (ni >= 0.19) {
+            if (sig != 0.0 && ni >= 0.19) {
                 H_far1 = (ni > 0.3) ? 25.0 : 35.0;
                 H_far2 = (ni > 0.3) ? 35.0 : 45.0;
                 Params pf = p; pf.Nz = (ni > 0.3) ? 400 : 500;
@@ -395,9 +572,9 @@ int main() {
     }
     js << "\n  ]\n}\n";
 
-    std::ofstream out("submission/PC-000546/data/part2_model_a.json");
+    std::ofstream out(out_path);
     out << js.str();
     out.close();
-    std::cout << "\nSaved submission/PC-000546/data/part2_model_a.json successfully!\n";
+    std::cout << "\nSaved " << out_path << " successfully!\n";
     return 0;
 }

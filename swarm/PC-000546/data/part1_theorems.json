@@ -103,6 +103,116 @@
   ],
   "nl4_phase_sweep": [
     {
+      "solvent": "zero_pol_control",
+      "P": 0.0,
+      "S": -4.5,
+      "min_Pi": 0.009720373860469651,
+      "h_min_Pi": 4.5,
+      "min_dF": 0.0,
+      "h_min_dF": 4.5,
+      "attractive": false
+    },
+    {
+      "solvent": "zero_pol_control",
+      "P": 0.0,
+      "S": -3.5,
+      "min_Pi": 0.00895613435968643,
+      "h_min_Pi": 4.5,
+      "min_dF": 0.0,
+      "h_min_dF": 4.5,
+      "attractive": false
+    },
+    {
+      "solvent": "zero_pol_control",
+      "P": 0.0,
+      "S": -2.5,
+      "min_Pi": 0.0077425865218170315,
+      "h_min_Pi": 4.5,
+      "min_dF": 0.0,
+      "h_min_dF": 4.5,
+      "attractive": false
+    },
+    {
+      "solvent": "zero_pol_control",
+      "P": 0.0,
+      "S": -1.5,
+      "min_Pi": 0.0055659095031326145,
+      "h_min_Pi": 4.5,
+      "min_dF": 0.0,
+      "h_min_dF": 4.5,
+      "attractive": false
+    },
+    {
+      "solvent": "zero_pol_control",
+      "P": 0.0,
+      "S": -0.5,
+      "min_Pi": 0.0014536399211586373,
+      "h_min_Pi": 4.5,
+      "min_dF": 0.0,
+      "h_min_dF": 4.5,
+      "attractive": false
+    },
+    {
+      "solvent": "zero_pol_control",
+      "P": 0.0,
+      "S": 0.0,
+      "min_Pi": 0.0,
+      "h_min_Pi": 4.5,
+      "min_dF": 0.0,
+      "h_min_dF": 4.5,
+      "attractive": false
+    },
+    {
+      "solvent": "zero_pol_control",
+      "P": 0.0,
+      "S": 0.5,
+      "min_Pi": 0.0014536399211586373,
+      "h_min_Pi": 4.5,
+      "min_dF": 0.0,
+      "h_min_dF": 4.5,
+      "attractive": false
+    },
+    {
+      "solvent": "zero_pol_control",
+      "P": 0.0,
+      "S": 1.5,
+      "min_Pi": 0.0055659095031326145,
+      "h_min_Pi": 4.5,
+      "min_dF": 0.0,
+      "h_min_dF": 4.5,
+      "attractive": false
+    },
+    {
+      "solvent": "zero_pol_control",
+      "P": 0.0,
+      "S": 2.5,
+      "min_Pi": 0.0077425865218170315,
+      "h_min_Pi": 4.5,
+      "min_dF": 0.0,
+      "h_min_dF": 4.5,
+      "attractive": false
+    },
+    {
+      "solvent": "zero_pol_control",
+      "P": 0.0,
+      "S": 3.5,
+      "min_Pi": 0.00895613435968643,
+      "h_min_Pi": 4.5,
+      "min_dF": 0.0,
+      "h_min_dF": 4.5,
+      "attractive": false
+    },
+    {
+      "solvent": "zero_pol_control",
+      "P": 0.0,
+      "S": 4.5,
+      "min_Pi": 0.009720373860469651,
+      "h_min_Pi": 4.5,
+      "min_dF": 0.0,
+      "h_min_dF": 4.5,
+      "attractive": false
+    },
+    {
       "solvent": "water",
       "P": -2.5,
       "S": -4.5,
@@ -323,6 +433,26 @@
       "attractive": true
     }
   ],
+  "nl4_bulk_poles": [
+    {
+      "kr": 0.0,
+      "kappa": 1.2911472566553488,
+      "decay_len_kD": 0.7745049953406934,
+      "half_period_kD": null
+    },
+    {
+      "kr": 2.5567196293295615,
+      "kappa": 2.9922039776416933,
+      "decay_len_kD": 0.33420181494048756,
+      "half_period_kD": 1.2287591558928972
+    },
+    {
+      "kr": -2.5567196293295615,
+      "kappa": 2.9922039776416933,
+      "decay_len_kD": 0.33420181494048756,
+      "half_period_kD": 1.2287591558928972
+    }
+  ],
   "thm2_3d_conv": {
     "grid_rows": [
       {
@@ -463,6 +593,128 @@
         0.029045371160792414,
         0.7906396435809527,
         0.4395399259161359
+      ]
+    }
+  ],
+  "thm3_inhom_lam_scope": [
+    {
+      "case": "homog_bulk_lin",
+      "L_s": 0.0,
+      "nonlinear": false,
+      "h_grid": [
+        2.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        14.0
+      ],
+      "eff_decay_len_kD": [
+        0.9044499245569965,
+        1.0105043343847269,
+        1.02632487829226,
+        1.0286040759039001,
+        1.0289540844151739
+      ]
+    },
+    {
+      "case": "homog_bulk_nonlin",
+      "L_s": 0.0,
+      "nonlinear": true,
+      "h_grid": [
+        2.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        14.0
+      ],
+      "eff_decay_len_kD": [
+        0.97947392901198,
+        1.0227085954950241,
+        1.0282895490692416,
+        1.0289665558636838,
+        1.0301698960669505
+      ]
+    },
+    {
+      "case": "inhom_Ls1_lin",
+      "L_s": 1.0,
+      "nonlinear": false,
+      "h_grid": [
+        2.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        14.0
+      ],
+      "eff_decay_len_kD": [
+        2.400112029011076,
+        1.4740260925907591,
+        1.123922534738223,
+        1.0551517668947092,
+        1.0355638948772288
+      ]
+    },
+    {
+      "case": "inhom_Ls3_lin",
+      "L_s": 3.0,
+      "nonlinear": false,
+      "h_grid": [
+        2.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        14.0
+      ],
+      "eff_decay_len_kD": [
+        1.9598079840932556,
+        2.560815118386545,
+        2.979722942387407,
+        2.5236334476748588,
+        1.6943387916439925
+      ]
+    },
+    {
+      "case": "inhom_Ls8_lin",
+      "L_s": 8.0,
+      "nonlinear": false,
+      "h_grid": [
+        2.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        14.0
+      ],
+      "eff_decay_len_kD": [
+        1.8106283270902819,
+        2.301753746265167,
+        3.1075199444797956,
+        3.6575066791378252,
+        3.7600504469123295
+      ]
+    },
+    {
+      "case": "homog_surf_lin",
+      "L_s": 0.0,
+      "nonlinear": false,
+      "h_grid": [
+        2.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        14.0
+      ],
+      "eff_decay_len_kD": [
+        1.7341177877046456,
+        2.141135644101076,
+        2.79527631792559,
+        3.3018612456115766,
+        3.7784756337246685
       ]
     }
   ]

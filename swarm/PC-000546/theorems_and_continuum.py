@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
 PC-000546 Part I: Symbolic & Numerical Verification of Theorems 1, 2, 3
-and 4th-Order Oscillatory Nonlocal PB (Escape Route for Identical Plates).
+and 4th-Order Oscillatory Nonlocal PB (Continuum Escape Route for Identical Plates).
 
-Outputs structured summary JSON to submission/PC-000546/data/part1_theorems.json
+Outputs structured summary JSON to data/part1_theorems.json (or argv[1])
 and human-readable verification & convergence tables to stdout.
 """
 import json
 import os
+import sys
 import numpy as np
 import sympy as sp
 from scipy.integrate import solve_bvp
@@ -254,10 +255,10 @@ for N in [40, 60, 80, 120]:
 OUT["conv_1d"] = conv_1d
 
 print("\n=== 3B. 4TH-ORDER OSCILLATORY PHASE DIAGRAM (Identical Plates, lam1_sq=-0.38, lam2_4=0.04, N=80) ===")
-# Sweep S in [-5, +5] for P=-2.5 (water) and P=+2.5 (alcohol)
+# Sweep S in [-4.5, +4.5] for P=0.0 (control), P=-2.5 (water), and P=+2.5 (alcohol)
 hs_4 = np.linspace(4.5, 0.4, 42)
 nl4_sweep = []
-for P0, solv in [(-2.5, "water"), (+2.5, "alcohol")]:
+for P0, solv in [(0.0, "zero_pol_control"), (-2.5, "water"), (+2.5, "alcohol")]:
     for S in [-4.5, -3.5, -2.5, -1.5, -0.5, 0.0, +0.5, +1.5, +2.5, +3.5, +4.5]:
         Ts, Fs = [], []
         u_p = None
@@ -272,8 +273,17 @@ for P0, solv in [(-2.5, "water"), (+2.5, "alcohol")]:
                "min_dF": float(F_rel[imin]), "h_min_dF": float(hs_4[imin]), "attractive": bool(F_rel[imin] < -1e-6)}
         nl4_sweep.append(rec)
         if abs(S) in (0.0, 1.5, 2.5, 3.5, 4.5):
-            print(f"  {solv:7s} P={P0:+.1f} S={S:+.1f}: min(Pi)={rec['min_Pi']:+.4e} @h={rec['h_min_Pi']:.2f} | min(dF)={rec['min_dF']:+.4e} @h={rec['h_min_dF']:.2f} | {'ATTRACT' if rec['attractive'] else 'REPEL'}")
+            print(f"  {solv:16s} P={P0:+.1f} S={S:+.1f}: min(Pi)={rec['min_Pi']:+.4e} @h={rec['h_min_Pi']:.2f} | min(dF)={rec['min_dF']:+.4e} @h={rec['h_min_dF']:.2f} | {'ATTRACT' if rec['attractive'] else 'REPEL'}")
 OUT["nl4_phase_sweep"] = nl4_sweep
+
+# Exact bulk dispersion poles of NL4: (1/theta)*k^2 + (1-1/theta)*k^2/(1 + lam1_sq*k^2 + lam2_4*k^4) + 1 = 0
+_ys_nl4 = np.roots([0.04, -0.38 + 16.0*0.04, 16.0 + 16.0*(-0.38), 16.0])
+_ks_nl4 = sorted([np.sqrt(y) if np.sqrt(y).imag > 0 else -np.sqrt(y) for y in _ys_nl4], key=lambda z: z.imag)
+OUT["nl4_bulk_poles"] = [
+    {"kr": float(k.real), "kappa": float(k.imag), "decay_len_kD": float(1.0 / k.imag),
+     "half_period_kD": float(np.pi / abs(k.real)) if abs(k.real) > 1e-6 else None}
+    for k in _ks_nl4
+]
 
 # =============================================================================
 # 4. FULL 3D BISPHERICAL NONLINEAR VERIFICATION OF THEOREM 2 (Identical Spheres)
@@ -393,7 +403,57 @@ for S, P0, lbl in [(-2.0, -3.0, "water_anionic"), (+2.0, -3.0, "water_cationic")
     print(f"  3D Case {lbl:16s} (S={S:+.1f}, P={P0:+.1f}): F_th={Fth:+.5f}, F_Thm2={Ft:+.5f}, rel={abs(Fth-Ft)/Ft:.2e}")
 OUT["thm2_3d_cases"] = cases_3d
 
-os.makedirs("submission/PC-000546/data", exist_ok=True)
-with open("submission/PC-000546/data/part1_theorems.json", "w") as f:
+# =============================================================================
+# 5. THEOREM 3 SCOPE ILLUSTRATION: INHOMOGENEOUS SURFACE-ENHANCED lambda(z)
+# =============================================================================
+print("\n=== 5. THEOREM 3 SCOPE CHECK: Inhomogeneous lam(z) = 0.25 + 4.0*(e^{-z/Ls} + e^{-(h-z)/Ls}) (theta=16) ===")
+def solve_inhom_phi_m(h, S, P0, lam_bulk, lam_surf, L_s, theta=16.0, nonlinear=False, N=80):
+    xi, D, _ = cheb_diff(N)
+    z = 0.5 * h * (1.0 + xi); Dz = (2.0 / h) * D; D2 = Dz @ Dz
+    mu = theta / (theta - 1.0); n = N + 1
+    lam = np.full_like(z, lam_bulk) + (lam_surf * (np.exp(-z / L_s) + np.exp(-(h - z) / L_s)) if L_s > 0 else 0.0)
+    lam2 = lam**2; d_lam2 = Dz @ lam2
+    def sys_fn(u):
+        phi, P = u[:n], u[n:]
+        ion_rhs = np.sinh(np.clip(phi, -35, 35)) if nonlinear else phi
+        ion_jac = np.cosh(np.clip(phi, -35, 35)) if nonlinear else np.ones(n)
+        R1 = -(1.0/theta)*(D2@phi) + Dz@P + ion_rhs
+        R1[0] = (1.0/theta)*(Dz[0]@phi) - P[0] + S; R1[-1] = -(1.0/theta)*(Dz[-1]@phi) + P[-1] + S
+        R2 = mu*(lam2*(D2@P) + d_lam2*(Dz@P)) - mu*P - Dz@phi
+        R2[0] = P[0] + P0; R2[-1] = P[-1] - P0
+        J = np.zeros((2*n, 2*n))
+        J[:n,:n] = -(1.0/theta)*D2 + np.diag(ion_jac); J[:n,n:] = Dz
+        J[0,:]=0; J[0,:n]=(1.0/theta)*Dz[0]; J[0,n]=-1.0
+        J[n-1,:]=0; J[n-1,:n]=-(1.0/theta)*Dz[-1]; J[n-1,2*n-1]=1.0
+        J[n:,:n] = -Dz; J[n:,n:] = mu*(np.diag(lam2)@D2 + np.diag(d_lam2)@Dz) - mu*np.eye(n)
+        J[n,:]=0; J[n,n]=1.0; J[2*n-1,:]=0; J[2*n-1,2*n-1]=1.0
+        return np.concatenate([R1, R2]), J
+    u = np.zeros(2*n)
+    for _ in range(25 if nonlinear else 2):
+        R, J = sys_fn(u)
+        if np.max(np.abs(R)) < 1e-11: break
+        du = -solve(J, R)
+        u += du * min(1.0, 2.5 / max(1e-12, np.max(np.abs(du[:n]))))
+    return float(abs(u[N//2]))
+
+hs_inh = [2.0, 4.0, 6.0, 8.0, 10.0, 14.0]
+inhom_rows = []
+for name, lb, ls, Ls, nl in [
+    ("homog_bulk_lin",    0.25, 0.0, 0.0, False),
+    ("homog_bulk_nonlin", 0.25, 0.0, 0.0, True),
+    ("inhom_Ls1_lin",     0.25, 4.0, 1.0, False),
+    ("inhom_Ls3_lin",     0.25, 4.0, 3.0, False),
+    ("inhom_Ls8_lin",     0.25, 4.0, 8.0, False),
+    ("homog_surf_lin",    4.25, 0.0, 0.0, False),
+]:
+    pms = [solve_inhom_phi_m(h, -1.0, -2.0, lb, ls, Ls, nonlinear=nl, N=80) for h in hs_inh]
+    decs = [float(-0.5*(hs_inh[i+1]-hs_inh[i])/np.log(pms[i+1]/pms[i])) for i in range(len(hs_inh)-1)]
+    inhom_rows.append({"case": name, "L_s": Ls, "nonlinear": nl, "h_grid": hs_inh, "eff_decay_len_kD": decs})
+    print(f"  {name:18s}: " + "  ".join(f"{hs_inh[i]:.0f}->{hs_inh[i+1]:.0f}:{d:.3f}" for i, d in enumerate(decs)))
+OUT["thm3_inhom_lam_scope"] = inhom_rows
+
+out_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "part1_theorems.json")
+os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+with open(out_path, "w") as f:
     json.dump(OUT, f, indent=2)
-print("\nSaved submission/PC-000546/data/part1_theorems.json successfully!")
+print(f"\nSaved {out_path} successfully!")

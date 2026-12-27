@@ -1,8 +1,8 @@
-// PC-000546 Part III — Model B: Unified Nonlocal-MGRFT (Inhomogeneous Ion Correlations + Nonlocal Solvent Polarization)
+// PC-000546 Part III — Model B: Lorentzian Nonlocal-MGRFT (Inhomogeneous Ion Correlations + Imposed Interfacial Polarization)
 // Fast O(N) 2x2 block-tridiagonal Newton + Anderson-accelerated self-energy solver.
 // Exact 3-zone grid alignment, exact 2-step Toeplitz UV subtraction, exact discrete reflectionless DtN BCs.
 //
-// Outputs: submission/PC-000546/data/part3_model_b.json
+// Outputs: data/part3_model_b.json (or argv[1])
 // Compile: g++ -O3 -std=c++17 model_b_nonlocal_mgrft.cpp -o model_b_nonlocal_mgrft
 // Run:     OMP_NUM_THREADS=1 ./model_b_nonlocal_mgrft
 
@@ -473,7 +473,8 @@ double compute_P_MPa(const MGRFTParams& base, double h, double dh = 1e-3, double
     return -(rp.W_ex - rm.W_ex) / (2.0*dh) * KBT_NM3_TO_MPA;
 }
 
-int main() {
+int main(int argc, char** argv) {
+    std::string out_path = (argc > 1) ? std::string(argv[1]) : std::string("data/part3_model_b.json");
     MGRFTParams base;
     base.h = 1.0; base.sigma1 = base.sigma2 = -0.10 * C_M2_TO_E_NM2;
     base.sigp1 = base.sigp2 = 0.0;
@@ -501,24 +502,28 @@ int main() {
 
     // 1. CONVERGENCE TABLE (4 resolutions, with (240,48,64,16) beyond primary (120,24,40,10)!)
     // Uses thermodynamically single-phase hydrated radius a=0.25 nm, theta=2.0 (theta_spin=3.698)
-    std::cout << "\n=== CONVERGENCE TABLE (0.1 M, a=2.5 A, theta=2.0, lam=0.35 nm: Loc 2:1@3, NL-Water 2:1@2.5, NL-Water 1:1@2) ===\n";
+    // Includes NL-Zero (sigma^p = 0) control alongside Local 2:1, NL-Water 2:1, and NL-Water 1:1
+    std::cout << "\n=== CONVERGENCE TABLE (0.1 M, a=2.5 A, theta=2.0, lam=0.35 nm: Loc 2:1@3, NL-Zero 2:1@2.5, NL-Water 2:1@2.5, NL-Water 1:1@2) ===\n";
     js << "  \"convergence\": [\n";
     std::vector<std::array<int, 4>> res_list = {{60,12,24,6}, {120,24,40,10}, {160,32,48,12}, {240,48,64,16}};
     for (size_t ir = 0; ir < res_list.size(); ++ir) {
         auto [Nz, Ns, Nk, Nt] = res_list[ir];
         MGRFTParams p1 = base; p1.a_ion=0.25; p1.Nz=Nz; p1.Ns=Ns; p1.Nk=Nk; p1.Ntau=Nt; p1.lam1_sq=0.0;
         double e1=0, P_loc = compute_P_MPa(p1, 1.50, 1e-3, &e1); // h/2a = 3.0
-        MGRFTParams p2 = p1; p2.theta=2.0; p2.lam1_sq=0.35*0.35; p2.sigp1=p2.sigp2=-0.10;
-        double e2=0, P_nl21 = compute_P_MPa(p2, 1.25, 1e-3, &e2); // h/2a = 2.5 (strong attractive well)
+        MGRFTParams pz = p1; pz.theta=2.0; pz.lam1_sq=0.35*0.35; pz.sigp1=pz.sigp2=0.0;
+        double ez=0, P_nlz21 = compute_P_MPa(pz, 1.25, 1e-3, &ez); // h/2a = 2.5 (sigma^p=0 control)
+        MGRFTParams p2 = pz; p2.sigp1=p2.sigp2=-0.10;
+        double e2=0, P_nl21 = compute_P_MPa(p2, 1.25, 1e-3, &e2); // h/2a = 2.5 (imposed sigma^p=-0.10)
         MGRFTParams p3 = p2; p3.qp=1.0; p3.qm=1.0;
         double e3=0, P_nl11 = compute_P_MPa(p3, 1.00, 1e-3, &e3); // h/2a = 2.0 (repulsive 1:1)
         std::cout << "  (Nz=" << std::setw(3) << Nz << ",Ns=" << std::setw(2) << Ns << ",Nk=" << std::setw(2) << Nk << ",Nt=" << std::setw(2) << Nt
                   << ") | Loc2:1(3.0)=" << std::fixed << std::showpos << std::setprecision(6) << P_loc
-                  << " | NL2:1(2.5)=" << P_nl21 << " | NL1:1(2.0)=" << P_nl11
-                  << " | max_err=" << std::scientific << std::noshowpos << std::setprecision(1) << std::max({e1,e2,e3}) << "\n";
+                  << " | NLZero2:1(2.5)=" << P_nlz21 << " | NL2:1(2.5)=" << P_nl21 << " | NL1:1(2.0)=" << P_nl11
+                  << " | max_err=" << std::scientific << std::noshowpos << std::setprecision(1) << std::max({e1,ez,e2,e3}) << "\n";
         js << "    {\"Nz\": " << Nz << ", \"Ns\": " << Ns << ", \"Nk\": " << Nk << ", \"Ntau\": " << Nt
-           << ", \"P_loc_21_h3\": " << P_loc << ", \"P_nl_21_h2p5\": " << P_nl21 << ", \"P_nl_11_h2\": " << P_nl11
-           << ", \"max_err\": " << std::max({e1,e2,e3}) << "}" << (ir+1 < res_list.size() ? ",\n" : "\n");
+           << ", \"P_loc_21_h3\": " << P_loc << ", \"P_nl_zero_21_h2p5\": " << P_nlz21
+           << ", \"P_nl_21_h2p5\": " << P_nl21 << ", \"P_nl_11_h2\": " << P_nl11
+           << ", \"max_err\": " << std::max({e1,ez,e2,e3}) << "}" << (ir+1 < res_list.size() ? ",\n" : "\n");
     }
     js << "  ],\n";
 
@@ -549,8 +554,8 @@ int main() {
     run_bm("Fig3a_cb1.000_2:1",  -0.05, 2.0, 1.000, 0.15, {2.0, 3.0, 4.0, 6.0, 8.0});
     js << "\n  ],\n";
 
-    // 3. UNIFIED PHASE DIAGRAM: Strictly Single-Phase Regime (theta=2.0 < theta_spin=3.698 at hydrated a=2.5 A, lam=0.35 nm)
-    std::cout << "\n=== UNIFIED MODEL B PHASE DIAGRAM (a=2.5 A, theta=2.0 [eps_inf=39.25], lam=0.35 nm; strictly single-phase) ===\n";
+    // 3. MODEL B SINGLE-PHASE DIAGRAM: Strictly Single-Phase Regime (theta=2.0 < theta_spin=3.698 at hydrated a=2.5 A, lam=0.35 nm)
+    std::cout << "\n=== MODEL B SINGLE-PHASE DIAGRAM (a=2.5 A, theta=2.0 [eps_inf=39.25], lam=0.35 nm; strictly single-phase) ===\n";
     js << "  \"unified_phase\": [\n";
     bool first_u = true;
     auto sweep_u = [&](const std::string& label, double sig_Cm2, double sig_p, double qp, double qm, double cb, double lam, std::vector<double> hrs) {
@@ -583,25 +588,203 @@ int main() {
 
     std::vector<double> hrs_u = {2.0, 2.5, 3.0, 4.0, 6.0};
     // 3A. Multivalent threshold sweep across |sigma| in {0.02, 0.04, 0.06, 0.08, 0.10} C/m^2
+    // Includes sigma^p = 0 nonlocal controls (NL_Zero_2:1_anionic and NL_Zero_1:2_cationic)
     for (double s : {0.02, 0.04, 0.06, 0.08, 0.10}) {
         sweep_u("Local_2:1_anionic",    -s,  0.00, 2.0, 1.0, 0.1, 0.00, hrs_u);
+        sweep_u("NL_Zero_2:1_anionic",  -s,  0.00, 2.0, 1.0, 0.1, 0.35, hrs_u);
+        sweep_u("NL_Zero_1:2_cationic", +s,  0.00, 1.0, 2.0, 0.2, 0.35, hrs_u);
         sweep_u("NL_Water_2:1_anionic", -s, -0.10, 2.0, 1.0, 0.1, 0.35, hrs_u);
         sweep_u("NL_Water_1:2_cationic",+s, -0.10, 1.0, 2.0, 0.2, 0.35, hrs_u);
         sweep_u("NL_Alcoh_1:2_cationic",+s, +0.10, 1.0, 2.0, 0.2, 0.35, hrs_u);
         sweep_u("NL_Alcoh_2:1_anionic", -s, +0.10, 2.0, 1.0, 0.1, 0.35, hrs_u);
     }
-    // 3B. Monovalent 1:1 nonlocal-correlation asymmetry across |sigma| in {0.02, 0.05, 0.10} C/m^2
+    // 3B. Monovalent 1:1 nonlocal-correlation sweep across |sigma| in {0.02, 0.05, 0.10} C/m^2 (strictly repulsive; includes sigma^p = 0 controls)
     for (double s : {0.02, 0.05, 0.10}) {
         sweep_u("Local_1:1_anionic",    -s,  0.00, 1.0, 1.0, 0.1, 0.00, hrs_u);
+        sweep_u("NL_Zero_1:1_anionic",  -s,  0.00, 1.0, 1.0, 0.1, 0.35, hrs_u);
+        sweep_u("NL_Zero_1:1_cationic", +s,  0.00, 1.0, 1.0, 0.1, 0.35, hrs_u);
         sweep_u("NL_Water_1:1_anionic", -s, -0.10, 1.0, 1.0, 0.1, 0.35, hrs_u);
         sweep_u("NL_Water_1:1_cationic",+s, -0.10, 1.0, 1.0, 0.1, 0.35, hrs_u);
         sweep_u("NL_Alcoh_1:1_cationic",+s, +0.10, 1.0, 1.0, 0.1, 0.35, hrs_u);
         sweep_u("NL_Alcoh_1:1_anionic", -s, +0.10, 1.0, 1.0, 0.1, 0.35, hrs_u);
     }
-    // 3C. Reentrant salt concentration dependence in nonlocal water (sigma=-0.06 vs +0.06, 2:1 vs 1:2)
+    // 3C. Salt concentration dependence in nonlocal water (sigma=-0.06 vs +0.06, 2:1 vs 1:2, plus sigma^p = 0 control)
     for (double cb : {0.005, 0.05, 0.1, 0.5, 1.0}) {
+        sweep_u("NL_Zero_2:1_salt",   -0.06,  0.00, 2.0, 1.0, cb,       0.35, hrs_u);
         sweep_u("NL_Water_2:1_salt",  -0.06, -0.10, 2.0, 1.0, cb,       0.35, hrs_u);
         sweep_u("NL_Water_1:2_salt",  +0.06, -0.10, 1.0, 2.0, 2.0 * cb, 0.35, hrs_u);
+    }
+    js << "\n  ],\n";
+
+    // 3D. SENSITIVITY TO IMPOSED INTERFACIAL POLARIZATION sigma^p (|sigma|=0.10 C/m^2, 0.1 M div, a=2.5 A, theta=2.0, lam=0.35 nm)
+    std::cout << "\n=== MODEL B SENSITIVITY TO IMPOSED sigma^p (|sigma|=0.10 C/m^2, 2:1 anionic, 0.1 M) ===\n";
+    js << "  \"sigp_sensitivity\": [\n";
+    std::vector<double> sigps = {-0.20, -0.15, -0.10, -0.05, 0.00, +0.05, +0.10, +0.15, +0.20};
+    for (size_t ip = 0; ip < sigps.size(); ++ip) {
+        double sp = sigps[ip];
+        MGRFTParams p = base; p.theta = 2.0; p.a_ion = 0.25; p.qp = 2.0; p.qm = 1.0; p.c_salt_M = 0.1;
+        p.sigma1 = p.sigma2 = -0.10 * C_M2_TO_E_NM2; p.sigp1 = p.sigp2 = sp; p.lam1_sq = 0.35 * 0.35;
+        double minP = 1e99, h_min = 0.0, worst_e = 0.0;
+        std::vector<double> Ps;
+        for (double hr : hrs_u) {
+            double er = 0; double P = compute_P_MPa(p, hr * 2.0 * p.a_ion, 1e-3, &er);
+            Ps.push_back(P); worst_e = std::max(worst_e, er);
+            if (P < minP) { minP = P; h_min = hr; }
+        }
+        std::cout << "  sig_p=" << std::fixed << std::showpos << std::setprecision(2) << sp
+                  << " e/nm^2 | P_min=" << std::setprecision(4) << minP << " MPa @h/2a=" << std::noshowpos << std::setprecision(1) << h_min
+                  << " | err=" << std::scientific << std::setprecision(1) << worst_e << "\n";
+        js << "    {\"sig_p_e_nm2\": " << sp << ", \"P_min_MPa\": " << minP << ", \"h_min_over_2a\": " << h_min
+           << ", \"max_err\": " << worst_e << ", \"P_profile\": [";
+        for (size_t i = 0; i < Ps.size(); ++i) js << (i ? ", " : "") << Ps[i];
+        js << "]}" << (ip + 1 < sigps.size() ? ",\n" : "\n");
+    }
+    js << "  ],\n";
+
+    // 3E. NEUTRAL-PLATE INTERFACIAL POTENTIAL CALIBRATION FOR sigma^p (sigma=0, 1:1 0.1 M, a=2.5 A, theta=2.0, lam=0.35 nm)
+    std::cout << "\n=== NEUTRAL-PLATE POTENTIAL CALIBRATION FOR sigma^p (sigma=0, 1:1 0.1 M, h=4.0 nm isolated limit) ===\n";
+    js << "  \"neutral_plate_reference\": [\n";
+    double eps_s_ref = 1.0 / (4.0 * PI * base.l_B);
+    std::vector<double> ref_sps = {-0.10, -0.05, 0.00, +0.05, +0.10};
+    for (size_t ir = 0; ir < ref_sps.size(); ++ir) {
+        double sp = ref_sps[ir];
+        MGRFTParams p = base; p.h = 4.0; p.a_ion = 0.25; p.theta = 2.0; p.lam1_sq = 0.35 * 0.35;
+        p.qp = 1.0; p.qm = 1.0; p.c_salt_M = 0.1; p.sigma1 = p.sigma2 = 0.0; p.sigp1 = p.sigp2 = sp;
+        auto r = solve_mgrft(p);
+        double phi_saltfree = sp * 0.35 * std::sqrt(2.0) / eps_s_ref; // exact salt-free isolated neutral wall potential (kBT/e)
+        double phi_saltfree_theta15p7 = sp * 0.35 * std::sqrt(15.7) / eps_s_ref;
+        std::cout << "  sig_p=" << std::fixed << std::showpos << std::setprecision(2) << sp
+                  << " e/nm^2 | phi_w(0.1M)=" << std::setprecision(4) << r.phi_wall << " kBT/e (" << std::setprecision(2) << r.phi_wall * 25.69 << " mV)"
+                  << " | phi_w(salt-free,th=2)=" << std::setprecision(2) << phi_saltfree * 25.69 << " mV"
+                  << " | phi_w(salt-free,th=15.7)=" << phi_saltfree_theta15p7 * 25.69 << " mV" << std::noshowpos << "\n";
+        js << "    {\"sig_p_e_nm2\": " << sp << ", \"phi_wall_0p1M_kBT\": " << r.phi_wall
+           << ", \"phi_wall_0p1M_mV\": " << r.phi_wall * 25.69
+           << ", \"phi_wall_saltfree_theta2_mV\": " << phi_saltfree * 25.69
+           << ", \"phi_wall_saltfree_theta15p7_mV\": " << phi_saltfree_theta15p7 * 25.69 << "}"
+           << (ir + 1 < ref_sps.size() ? ",\n" : "\n");
+    }
+    js << "  ],\n";
+
+    // 3F. MECHANISM OF sigma^p SPLITTING: Mean-Field (use_corr=false) vs Full MGRFT (use_corr=true)
+    //     and comparison against equivalent free-charge shift d_sigma = +-0.10 e/nm^2 at sigma^p = 0
+    std::cout << "\n=== MODEL B MECHANISM OF sigma^p SPLITTING (|sigma|=0.10 C/m^2, 2:1 0.1 M, a=2.5 A, th=2, lam=0.35 nm) ===\n";
+    js << "  \"sigp_mechanism_decomposition\": {\n    \"mf_vs_mgrft\": [\n";
+    std::vector<double> mech_sps = {-0.10, 0.00, +0.10};
+    for (size_t im = 0; im < mech_sps.size(); ++im) {
+        double sp = mech_sps[im];
+        MGRFTParams p = base; p.theta = 2.0; p.a_ion = 0.25; p.lam1_sq = 0.35*0.35;
+        p.qp = 2.0; p.qm = 1.0; p.c_salt_M = 0.1; p.sigma1 = p.sigma2 = -0.10 * C_M2_TO_E_NM2; p.sigp1 = p.sigp2 = sp;
+        p.use_corr = false;
+        double P_mf_25 = compute_P_MPa(p, 2.5*2*p.a_ion, 1e-3);
+        double P_mf_30 = compute_P_MPa(p, 3.0*2*p.a_ion, 1e-3);
+        p.use_corr = true;
+        double P_mg_25 = compute_P_MPa(p, 2.5*2*p.a_ion, 1e-3);
+        double P_mg_30 = compute_P_MPa(p, 3.0*2*p.a_ion, 1e-3);
+        std::cout << "  sig_p=" << std::fixed << std::showpos << std::setprecision(2) << sp
+                  << " | h/2a=2.5: MF=" << std::setprecision(4) << P_mf_25 << ", MGRFT=" << P_mg_25
+                  << ", corr_diff=" << (P_mg_25 - P_mf_25)
+                  << " | h/2a=3.0: MF=" << P_mf_30 << ", MGRFT=" << P_mg_30
+                  << ", corr_diff=" << (P_mg_30 - P_mf_30) << std::noshowpos << "\n";
+        js << "      {\"sig_p_e_nm2\": " << sp
+           << ", \"P_mf_h2p5\": " << P_mf_25 << ", \"P_mgrft_h2p5\": " << P_mg_25 << ", \"P_corr_diff_h2p5\": " << (P_mg_25 - P_mf_25)
+           << ", \"P_mf_h3p0\": " << P_mf_30 << ", \"P_mgrft_h3p0\": " << P_mg_30 << ", \"P_corr_diff_h3p0\": " << (P_mg_30 - P_mf_30) << "}"
+           << (im + 1 < mech_sps.size() ? ",\n" : "\n");
+    }
+    js << "    ],\n    \"free_charge_shift_control\": [\n";
+    double sig0_e = -0.10 * C_M2_TO_E_NM2;
+    std::vector<double> dsigs = {-0.10, 0.00, +0.10};
+    for (size_t id = 0; id < dsigs.size(); ++id) {
+        MGRFTParams p = base; p.theta = 2.0; p.a_ion = 0.25; p.lam1_sq = 0.35*0.35; p.use_corr = true;
+        p.qp = 2.0; p.qm = 1.0; p.c_salt_M = 0.1; p.sigma1 = p.sigma2 = sig0_e + dsigs[id]; p.sigp1 = p.sigp2 = 0.0;
+        double minP = 1e99, h_min = 0.0;
+        for (double hr : hrs_u) { double P = compute_P_MPa(p, hr*2*p.a_ion, 1e-3); if (P < minP) { minP = P; h_min = hr; } }
+        std::cout << "  free-charge control (sig_p=0): d_sig=" << std::fixed << std::showpos << std::setprecision(2) << dsigs[id]
+                  << " e/nm^2 (sig=" << std::setprecision(4) << (sig0_e + dsigs[id])/C_M2_TO_E_NM2 << " C/m^2) | P_min="
+                  << minP << " MPa @h/2a=" << std::noshowpos << std::setprecision(1) << h_min << "\n";
+        js << "      {\"d_sigma_e_nm2\": " << dsigs[id] << ", \"sigma_Cm2\": " << (sig0_e + dsigs[id])/C_M2_TO_E_NM2
+           << ", \"P_min_MPa\": " << minP << ", \"h_min_over_2a\": " << h_min << "}"
+           << (id + 1 < dsigs.size() ? ",\n" : "\n");
+    }
+    js << "    ]\n  },\n";
+
+    // 3G. HIGH-THETA SINGLE-PHASE 1:1 MONOVALENT CHECK (a=2.5 A, lam=0.40 nm, theta_spin=14.888, c=0.1 M)
+    //     Verifies strict 1:1 repulsion all the way up to theta=14.0 (eps_inf=5.61, near water's eps_inf=5)
+    std::cout << "\n=== HIGH-THETA SINGLE-PHASE 1:1 CHECK (a=2.5 A, lam=0.40 nm, theta_spin=14.888, 0.1 M) ===\n";
+    js << "  \"high_theta_11_check\": [\n";
+    bool first_ht = true;
+    std::vector<double> hrs_11 = {1.5, 2.0, 2.5, 3.0, 4.0, 6.0};
+    for (double th : {2.0, 6.0, 10.0, 12.0, 14.0}) {
+        for (double sp : {-0.10, 0.00, +0.10}) {
+            MGRFTParams p = base; p.a_ion = 0.25; p.theta = th; p.lam1_sq = 0.40*0.40;
+            p.qp = 1.0; p.qm = 1.0; p.c_salt_M = 0.1; p.sigma1 = p.sigma2 = -0.10 * C_M2_TO_E_NM2; p.sigp1 = p.sigp2 = sp;
+            double minP = 1e99, h_min = 0.0, worst_e = 0.0, P_h2 = 0.0;
+            for (double hr : hrs_11) {
+                double er = 0; double P = compute_P_MPa(p, hr*2*p.a_ion, 1e-3, &er);
+                worst_e = std::max(worst_e, er);
+                if (std::abs(hr - 2.0) < 1e-6) P_h2 = P;
+                if (P < minP) { minP = P; h_min = hr; }
+            }
+            std::cout << "  1:1 th=" << std::fixed << std::setprecision(1) << std::setw(4) << th
+                      << " (eps_inf=" << std::setw(5) << 78.5/th << ") sig_p=" << std::showpos << std::setprecision(2) << sp
+                      << " | P(2.0)=" << std::setprecision(3) << P_h2 << " | P_min=" << std::setprecision(4) << minP
+                      << " @" << std::noshowpos << std::setprecision(1) << h_min << " | err=" << std::scientific << worst_e << "\n";
+            if (!first_ht) js << ",\n"; first_ht = false;
+            js << "    {\"theta\": " << th << ", \"eps_inf\": " << (78.5/th) << ", \"sig_p_e_nm2\": " << sp
+               << ", \"sigma_Cm2\": -0.10, \"P_h2_MPa\": " << P_h2 << ", \"P_min_MPa\": " << minP
+               << ", \"h_min_over_2a\": " << h_min << ", \"max_err\": " << worst_e << "}";
+        }
+    }
+    js << "\n  ],\n";
+
+    // 3H. HIGH-SALT RESOLUTION CHECK AT (240,48,64,16) FOR c_div = 0.5-1.0 M (|sigma|=0.06 C/m^2)
+    std::cout << "\n=== HIGH-SALT RESOLUTION CHECK AT (240,48,64,16) (|sigma|=0.06 C/m^2, c_div=0.5-1.0 M) ===\n";
+    js << "  \"high_salt_refinement\": [\n";
+    std::vector<std::tuple<std::string,double,double,double,double,double,double>> hs_cases = {
+        {"NL_Water_2:1_0.5M_h3", -0.06, -0.10, 2.0, 1.0, 0.5, 3.0},
+        {"NL_Zero_2:1_0.5M_h6",  -0.06,  0.00, 2.0, 1.0, 0.5, 6.0},
+        {"NL_Water_1:2_0.5M_h6", +0.06, -0.10, 1.0, 2.0, 1.0, 6.0},
+        {"NL_Zero_2:1_1.0M_h6",  -0.06,  0.00, 2.0, 1.0, 1.0, 6.0},
+        {"NL_Water_2:1_1.0M_h6", -0.06, -0.10, 2.0, 1.0, 1.0, 6.0},
+        {"NL_Water_1:2_1.0M_h6", +0.06, -0.10, 1.0, 2.0, 2.0, 6.0}
+    };
+    for (size_t ih = 0; ih < hs_cases.size(); ++ih) {
+        auto [lbl, sig, sp, qp, qm, cb, hr] = hs_cases[ih];
+        MGRFTParams p = base; p.a_ion = 0.25; p.theta = 2.0; p.lam1_sq = 0.35*0.35;
+        p.Nz = 240; p.Ns = 48; p.Nk = 64; p.Ntau = 16;
+        p.sigma1 = p.sigma2 = sig*C_M2_TO_E_NM2; p.sigp1 = p.sigp2 = sp; p.qp = qp; p.qm = qm; p.c_salt_M = cb;
+        double er = 0; double P = compute_P_MPa(p, hr*2*p.a_ion, 1e-3, &er);
+        std::cout << "  " << std::left << std::setw(22) << lbl << " | P(240)=" << std::showpos << std::fixed << std::setprecision(6) << P
+                  << " MPa | err=" << std::noshowpos << std::scientific << std::setprecision(1) << er << "\n";
+        js << "    {\"label\": \"" << lbl << "\", \"h_over_2a\": " << hr << ", \"P_MPa_240\": " << P << ", \"err\": " << er << "}"
+           << (ih + 1 < hs_cases.size() ? ",\n" : "\n");
+    }
+    js << "  ],\n";
+
+    // 3I. LAMBDA -> 0+ LOCAL-LIMIT CONTINUITY & STERN-LAYER PENETRATION (xi/a) CHECK
+    std::cout << "\n=== LAMBDA -> 0+ LOCAL-LIMIT & STERN-LAYER PENETRATION CHECK (|sigma|=0.10 C/m^2, 2:1 0.1 M, a=2.5 A, th=2.0) ===\n";
+    js << "  \"lambda_penetration_check\": [\n";
+    bool first_lp = true;
+    for (double lam_v : {0.05, 0.15, 0.25, 0.50}) {
+        double xi_over_a = (lam_v / std::sqrt(2.0)) / 0.25;
+        for (double sp : {-0.10, 0.00, +0.10}) {
+            MGRFTParams p = base; p.a_ion = 0.25; p.theta = 2.0; p.lam1_sq = lam_v * lam_v;
+            p.sigma1 = p.sigma2 = -0.10 * C_M2_TO_E_NM2; p.sigp1 = p.sigp2 = sp; p.qp = 2.0; p.qm = 1.0; p.c_salt_M = 0.1;
+            double P25 = 0.0, minP = 1e9, hmin = 0.0, worst_e = 0.0;
+            for (double hr : {2.0, 2.5, 3.0, 4.0, 6.0}) {
+                double er = 0.0; double P = compute_P_MPa(p, hr * 2.0 * p.a_ion, 1e-3, &er);
+                worst_e = std::max(worst_e, er);
+                if (std::abs(hr - 2.5) < 1e-9) P25 = P;
+                if (P < minP) { minP = P; hmin = hr; }
+            }
+            std::cout << "  lam=" << std::fixed << std::setprecision(2) << lam_v << " nm (xi/a=" << xi_over_a
+                      << ") sig_p=" << std::showpos << sp << " | P(2.5)=" << std::setprecision(4) << P25
+                      << " | P_min=" << minP << " @" << std::noshowpos << std::setprecision(1) << hmin
+                      << " | err=" << std::scientific << worst_e << "\n";
+            if (!first_lp) js << ",\n"; first_lp = false;
+            js << "    {\"lam_nm\": " << lam_v << ", \"xi_over_a\": " << xi_over_a << ", \"sig_p_e_nm2\": " << sp
+               << ", \"P_h2p5_MPa\": " << P25 << ", \"P_min_MPa\": " << minP
+               << ", \"h_min_over_2a\": " << hmin << ", \"max_err\": " << worst_e << "}";
+        }
     }
     js << "\n  ],\n";
 
@@ -667,9 +850,9 @@ int main() {
     }
     js << "  ]\n}\n";
 
-    std::ofstream out("submission/PC-000546/data/part3_model_b.json");
+    std::ofstream out(out_path);
     out << js.str();
     out.close();
-    std::cout << "\nSaved submission/PC-000546/data/part3_model_b.json successfully!\n";
+    std::cout << "\nSaved " << out_path << " successfully!\n";
     return 0;
 }
