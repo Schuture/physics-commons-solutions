@@ -388,6 +388,25 @@ def revirialize(
     return rr, rho, P / rho
 
 
+def mean_density_within_mass(
+    r_edges: np.ndarray,
+    M_edges: np.ndarray,
+    M_target: float,
+) -> float:
+    """
+    Mean density inside the sphere enclosing DM mass M_target, matching the
+    SphDSMC central-density estimator (n_inner * m_p) / (4/3 pi r(M_target)^3).
+    Uses exact shell-volume interpolation inside the shell containing M_target.
+    """
+    k = int(np.searchsorted(M_edges, M_target, side="right")) - 1
+    k = max(0, min(k, len(M_edges) - 2))
+    dM_k = M_edges[k + 1] - M_edges[k]
+    frac = (M_target - M_edges[k]) / dM_k if dM_k > 0.0 else 0.0
+    frac = max(0.0, min(1.0, float(frac)))
+    r3 = (r_edges[k] ** 3) + frac * ((r_edges[k + 1] ** 3) - (r_edges[k] ** 3))
+    return float(M_target / max((FOUR_PI / 3.0) * r3, 1e-300))
+
+
 def run_gtf(
     sigma_tilde: float,
     alpha: float = 0.5,
@@ -408,6 +427,7 @@ def run_gtf(
     tau_t0_norm: float | None = None,
     use_ball_origin: bool = True,
     rho_override: callable | None = None,
+    rho_mass_targets: dict[str, float] | None = None,
 ) -> dict:
     """
     Integrate the 1D GTF equations until central density rho_c >= target_rhoc
@@ -467,6 +487,14 @@ def run_gtf(
 
     snap_init = make_snap(0.0)
     snap_min_core = make_snap(0.0)
+
+    # Optional enclosed-mass mean-density tracking (matches SphDSMC innermost-n_inner mean)
+    rho_mass_targets = rho_mass_targets or {}
+    rho_mass_min = {k: mean_density_within_mass(r_edges, M_edges, M_tgt) for k, M_tgt in rho_mass_targets.items()}
+    t_mass_min = {k: 0.0 for k in rho_mass_targets}
+    rho_mass_prev = dict(rho_mass_min)
+    tn_mass_t0 = {k: {} for k in rho_mass_targets}
+    saved_rhoc_mass = {k: {} for k in rho_mass_targets}
 
     # History (subsampled)
     hist_t0 = [0.0]
@@ -562,6 +590,26 @@ def run_gtf(
             if thr not in saved_rhoc and rho0_prev < thr <= rho0_now and t_t0_now > t_min_core:
                 saved_rhoc[thr] = make_snap(t, {"target_rhoc": thr})
 
+        # Track enclosed-mass mean-density milestones and snapshots (if requested)
+        for mk, M_tgt in rho_mass_targets.items():
+            rm_now = mean_density_within_mass(r_edges, M_edges, M_tgt)
+            if rm_now < rho_mass_min[mk]:
+                rho_mass_min[mk] = rm_now
+                t_mass_min[mk] = t_t0_now
+            for n in n_targets:
+                thr = 10.0 ** n
+                if n not in tn_mass_t0[mk] and rho_mass_prev[mk] < thr <= rm_now and t_t0_now > t_mass_min[mk]:
+                    frac = (math.log10(thr) - math.log10(rho_mass_prev[mk])) / max(
+                        math.log10(rm_now) - math.log10(rho_mass_prev[mk]), 1e-30
+                    )
+                    tn_mass_t0[mk][n] = (t_prev + frac * dt) / t0
+            for thr in save_rhoc_targets:
+                if thr not in saved_rhoc_mass[mk] and rho_mass_prev[mk] < thr <= rm_now and t_t0_now > t_mass_min[mk]:
+                    saved_rhoc_mass[mk][thr] = make_snap(
+                        t, {"target_rhoc": thr, "rho_bar_M": rm_now, "M_core": M_tgt}
+                    )
+            rho_mass_prev[mk] = rm_now
+
         # Save tau snapshots
         tau_now = t_t0_now / tau_norm
         while next_tau_idx < len(save_tau_targets):
@@ -589,7 +637,10 @@ def run_gtf(
         if max_du > 0:
             dt = dt * min(1.5, max(0.5, 0.9 * eps_u / max_du))
 
-        if rho0_now >= target_rhoc:
+        mass_done = all(
+            (3 in tn_mass_t0[mk]) for mk in rho_mass_targets
+        ) if (rho_mass_targets and target_rhoc >= 1e3) else True
+        if rho0_now >= target_rhoc and t_t0_now > t_min_core and mass_done:
             reached_collapse = True
             break
         if t_t0_now >= max_t0:
@@ -614,11 +665,15 @@ def run_gtf(
         "rho0_min": rho_c_min,
         "t_max_core_t0": t_min_core,
         "tn_t0": tn_t0,
+        "rho_mass_min": rho_mass_min,
+        "t_mass_min_t0": t_mass_min,
+        "tn_mass_t0": tn_mass_t0,
         "max_abs_dE_E0": max_abs_dE,
         "snap_init": snap_init,
         "snap_min_core": snap_min_core,
         "snap_final": snap_final,
         "saved_rhoc": saved_rhoc,
+        "saved_rhoc_mass": saved_rhoc_mass,
         "saved_tau": saved_tau,
         "hist_t0": np.array(hist_t0),
         "hist_rho0": np.array(hist_rho0),

@@ -93,6 +93,7 @@ def sample_energy_truncated_nfw(
     rH: float = 0.1,
     taper_rt: float | None = None,
     taper_power: float = 5.0,
+    clean_pr_tab: bool = False,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, float]:
     """
     Build equilibrium particle realization via exact Eddington inversion:
@@ -174,9 +175,11 @@ def sample_energy_truncated_nfw(
 
         def eval_f_trunc(eps_arr):
             fq = np.exp(np.interp(np.log(np.maximum(eps_arr, Eps_nfw[0])), lEps, lf, left=-700.0, right=-700.0))
+            if clean_pr_tab:
+                return np.where((eps_arr > Eps_t) & (eps_arr <= Eps_nfw[-1]), np.maximum(fq - f_Et, 0.0), 0.0)
             return np.where(eps_arr > Eps_t, np.maximum(fq - f_Et, 0.0), 0.0)
 
-        q_v = np.linspace(0.0, 1.0, 160)
+        q_v = np.linspace(0.0, 1.0, 200 if clean_pr_tab else 160)
         qw = np.ones_like(q_v)
         qw[0] = 0.5
         qw[-1] = 0.5
@@ -191,13 +194,22 @@ def sample_energy_truncated_nfw(
             return float(FOUR_PI * ((2.0 * pr) ** 1.5) * np.dot(fm, (q_v * q_v) * qw))
 
         # Precompute smooth lookup table for rho(Psi_rel) for fast exact RK4
-        pr_max = float(Psi_nfw[0] - Eps_t) * 1.02
-        pr_tab = np.concatenate([[0.0], np.geomspace(1e-7, pr_max, 500)])
+        if clean_pr_tab:
+            pr_top = float(Eps_nfw[-1] - Eps_t)
+            d_from_top = np.geomspace(1e-5, pr_top, 600)
+            pr_tab = np.unique(np.concatenate([[0.0], np.geomspace(1e-7, pr_top * 0.9, 300), pr_top - d_from_top[::-1]]))
+            pr_tab = pr_tab[(pr_tab >= 0.0) & (pr_tab <= pr_top)]
+        else:
+            pr_top = float("inf")
+            pr_max = float(Psi_nfw[0] - Eps_t) * 1.02
+            pr_tab = np.concatenate([[0.0], np.geomspace(1e-7, pr_max, 500)])
         rho_tab = np.array([rho_of_psirel(v) for v in pr_tab])
 
-        def rho_fast(pr: float) -> float:
+        def rho_fast(pr: float, rv: float = 1.0) -> float:
             if pr <= 0.0:
                 return 0.0
+            if clean_pr_tab and pr > pr_top:
+                return 1.0 / (rv * (1.0 + rv) ** 2)
             return float(np.interp(pr, pr_tab, rho_tab))
 
         # Integrate outward in ln(r) with RK4
@@ -214,14 +226,14 @@ def sample_energy_truncated_nfw(
             r_i = r_out[i]
             M_dm_out[i] = M_cur
             pr_out[i] = max(pr_cur, 0.0)
-            rho_out[i] = rho_fast(pr_cur)
+            rho_out[i] = rho_fast(pr_cur, r_i)
             if i == len(r_out) - 1 or pr_cur <= 0.0:
                 break
             def rhs(u_val, M_v, pr_v):
                 rv = math.exp(u_val)
                 if pr_v <= 0.0:
                     return 0.0, 0.0
-                rh = rho_fast(pr_v)
+                rh = rho_fast(pr_v, rv)
                 Mb_v = Mb * (rv / (rv + rH)) ** 2 if Mb > 0.0 else 0.0
                 return FOUR_PI * (rv ** 3) * rh, -(M_v + Mb_v) / rv
             k1M, k1p = rhs(u_grid[i], M_cur, pr_cur)
@@ -279,10 +291,11 @@ def main():
     ap.add_argument("--Mb", type=float, default=0.0)
     ap.add_argument("--rH", type=float, default=0.1)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--clean-pr-tab", action="store_true", help="Cluster pr_tab near Psi(0) without >Psi(0) overshoot")
     args = ap.parse_args()
 
     r, vr, l, mp = sample_energy_truncated_nfw(
-        args.N, args.r_cut, seed=args.seed, Mb=args.Mb, rH=args.rH, taper_rt=args.taper_rt
+        args.N, args.r_cut, seed=args.seed, Mb=args.Mb, rH=args.rH, taper_rt=args.taper_rt, clean_pr_tab=args.clean_pr_tab
     )
     order = np.argsort(r)
     r, vr, l = r[order], vr[order], l[order]

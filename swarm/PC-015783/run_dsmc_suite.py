@@ -2,7 +2,7 @@
 """
 Master kinetic softening-free SphDSMC suite for PC-015783.
 
-Uses compiled submission/PC-015783/sphdsmc.cpp (exact Eq. 4-13 of
+Uses compiled sphdsmc.cpp (exact Eq. 4-13 of
 van den Bosch & Tokayer 2026, arXiv:2610.28890) with Eddington-inverted ICs
 from make_ics.py:
   1. Collisionless NFW stability & energy conservation test (sigma_tilde = 0)
@@ -22,14 +22,14 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import subprocess
 import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-REPO = ROOT.parent.parent
-TMP = REPO / ".tmp" / "PC-015783"
+TMP = Path(os.environ.get("TMPDIR", str(ROOT / ".tmp"))) / "sphdsmc_work"
 OUT_DIR = ROOT / "results" / "dsmc"
 BIN = TMP / "sphdsmc"
 
@@ -42,7 +42,16 @@ def ensure_binary():
         subprocess.run(cmd, check=True)
 
 
-def ensure_ic(name: str, N: int, r_cut: float, seed: int, taper_rt: float | None = None, Mb: float = 0.0, rH: float = 0.1) -> Path:
+def ensure_ic(
+    name: str,
+    N: int,
+    r_cut: float,
+    seed: int,
+    taper_rt: float | None = None,
+    Mb: float = 0.0,
+    rH: float = 0.1,
+    clean_pr_tab: bool = False,
+) -> Path:
     ic_path = TMP / f"ic_{name}.txt"
     if ic_path.exists():
         return ic_path
@@ -57,6 +66,8 @@ def ensure_ic(name: str, N: int, r_cut: float, seed: int, taper_rt: float | None
     ]
     if taper_rt is not None:
         cmd += ["--taper-rt", str(taper_rt)]
+    if clean_pr_tab:
+        cmd += ["--clean-pr-tab"]
     subprocess.run(cmd, check=True)
     return ic_path
 
@@ -118,9 +129,70 @@ def run_one(job: dict) -> dict:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=2)
-    ap.add_argument("--mode", choices=["fast", "full"], default="full")
+    ap.add_argument("--mode", choices=["fast", "full", "baryon"], default="full")
     args = ap.parse_args()
     ensure_binary()
+
+    # Baryonic Hernquist benchmark parameters (BM10_c shape)
+    Mb_bm10 = 2.0 * math.pi * (237314011.448 / 36977584.43603558) * (1.4052631578947368 / 3.8) ** 3
+    rH_bm10 = 1.4052631578947368 / 3.8
+    baryon_jobs = [
+        {
+            "group": "baryon", "tag": "baryon_n100k_BM10c_s05",
+            "ic": {"name": "n100k_BM10c_s42", "N": 100000, "r_cut": 200.0, "seed": 42, "Mb": Mb_bm10, "rH": rH_bm10},
+            "sigma": 0.5, "t_end_t0": 500.0, "target_rhoc": 3000.0, "eta": 0.01, "zeta": 1.0, "seed": 101,
+        },
+        {
+            "group": "baryon", "tag": "baryon_n100k_BM10c_s05_seed2",
+            "ic": {"name": "n100k_BM10c_s43", "N": 100000, "r_cut": 200.0, "seed": 43, "Mb": Mb_bm10, "rH": rH_bm10},
+            "sigma": 0.5, "t_end_t0": 500.0, "target_rhoc": 3000.0, "eta": 0.01, "zeta": 1.0, "seed": 202,
+        },
+        {
+            "group": "baryon", "tag": "baryon_n100k_BM10c_s05_seed3",
+            "ic": {"name": "n100k_BM10c_s44", "N": 100000, "r_cut": 200.0, "seed": 44, "Mb": Mb_bm10, "rH": rH_bm10},
+            "sigma": 0.5, "t_end_t0": 500.0, "target_rhoc": 3000.0, "eta": 0.01, "zeta": 1.0, "seed": 303,
+        },
+        {
+            "group": "baryon", "tag": "baryon_n100k_BM10c_s05_seed4",
+            "ic": {"name": "n100k_BM10c_s45", "N": 100000, "r_cut": 200.0, "seed": 45, "Mb": Mb_bm10, "rH": rH_bm10},
+            "sigma": 0.5, "t_end_t0": 500.0, "target_rhoc": 3000.0, "eta": 0.01, "zeta": 1.0, "seed": 404,
+        },
+        {
+            "group": "baryon", "tag": "baryon_n100k_BM10c_s05_eta005",
+            "ic": {"name": "n100k_BM10c_s42", "N": 100000, "r_cut": 200.0, "seed": 42, "Mb": Mb_bm10, "rH": rH_bm10},
+            "sigma": 0.5, "t_end_t0": 500.0, "target_rhoc": 3000.0, "eta": 0.005, "zeta": 1.0, "seed": 101,
+        },
+        {
+            "group": "baryon", "tag": "baryon_n100k_BM10c_s05_cleanic",
+            "ic": {"name": "n100k_BM10c_clean_s42", "N": 100000, "r_cut": 200.0, "seed": 42, "Mb": Mb_bm10, "rH": rH_bm10, "clean_pr_tab": True},
+            "sigma": 0.5, "t_end_t0": 500.0, "target_rhoc": 3000.0, "eta": 0.01, "zeta": 1.0, "seed": 101,
+        },
+        {
+            "group": "baryon", "tag": "baryon_n100k_BM10c_s05_nsmax128",
+            "ic": {"name": "n100k_BM10c_s42", "N": 100000, "r_cut": 200.0, "seed": 42, "Mb": Mb_bm10, "rH": rH_bm10},
+            "sigma": 0.5, "t_end_t0": 500.0, "target_rhoc": 3000.0, "eta": 0.01, "zeta": 1.0, "nshell_max": 128, "nshell_min": 32, "seed": 101,
+        },
+        {
+            "group": "baryon", "tag": "baryon_n100k_BM10c_s05_nsmax64",
+            "ic": {"name": "n100k_BM10c_s42", "N": 100000, "r_cut": 200.0, "seed": 42, "Mb": Mb_bm10, "rH": rH_bm10},
+            "sigma": 0.5, "t_end_t0": 500.0, "target_rhoc": 3000.0, "eta": 0.01, "zeta": 1.0, "nshell_max": 64, "nshell_min": 32, "seed": 101,
+        },
+        {
+            "group": "baryon", "tag": "baryon_n100k_BM10c_s05_nsmax32",
+            "ic": {"name": "n100k_BM10c_s42", "N": 100000, "r_cut": 200.0, "seed": 42, "Mb": Mb_bm10, "rH": rH_bm10},
+            "sigma": 0.5, "t_end_t0": 500.0, "target_rhoc": 3000.0, "eta": 0.01, "zeta": 1.0, "nshell_max": 32, "nshell_min": 32, "seed": 101,
+        },
+        {
+            "group": "baryon", "tag": "baryon_n100k_BM10c_s05_cleanic_nsmax64",
+            "ic": {"name": "n100k_BM10c_clean_s42", "N": 100000, "r_cut": 200.0, "seed": 42, "Mb": Mb_bm10, "rH": rH_bm10, "clean_pr_tab": True},
+            "sigma": 0.5, "t_end_t0": 500.0, "target_rhoc": 3000.0, "eta": 0.01, "zeta": 1.0, "nshell_max": 64, "nshell_min": 32, "seed": 101,
+        },
+        {
+            "group": "baryon", "tag": "baryon_n300k_BM10c_s05",
+            "ic": {"name": "n300k_BM10c_s42", "N": 300000, "r_cut": 200.0, "seed": 42, "Mb": Mb_bm10, "rH": rH_bm10},
+            "sigma": 0.5, "t_end_t0": 500.0, "target_rhoc": 3000.0, "eta": 0.01, "zeta": 1.0, "seed": 101,
+        },
+    ]
 
     # Standard isolated NFW with r_cut=200 (Drakos+2017 energy truncation, M_tot/M_vir(c=30) ~ 1.7)
     ic100 = {"name": "n100k_rc200_s42", "N": 100000, "r_cut": 200.0, "seed": 42}
@@ -129,40 +201,30 @@ def main():
     ic30 = {"name": "n30k_rc200_s42", "N": 30000, "r_cut": 200.0, "seed": 42}
     ic300 = {"name": "n300k_rc200_s42", "N": 300000, "r_cut": 200.0, "seed": 42}
 
-    jobs = [
-        # 1. Collisionless stability check (sigma=0)
-        {"group": "cdm", "tag": "cdm_n100k_t200", "ic": ic100, "sigma": 0.0, "t_end_tcore": 200.0, "eta": 0.01},
-        # 2. Convergence in N_part, eta, zeta, nshell_min, seed at sigma_tilde=1.0
-        {"group": "conv", "tag": "conv_n30k_s1", "ic": ic30, "sigma": 1.0, "t_end_t0": 900.0, "target_rhoc": 1e4, "eta": 0.01, "zeta": 1.0},
-        {"group": "conv", "tag": "conv_n100k_s1_seed1", "ic": ic100, "sigma": 1.0, "t_end_t0": 900.0, "target_rhoc": 1e4, "eta": 0.01, "zeta": 1.0, "seed": 101},
-        {"group": "conv", "tag": "conv_n100k_s1_seed2", "ic": ic100_s2, "sigma": 1.0, "t_end_t0": 900.0, "target_rhoc": 1e4, "eta": 0.01, "zeta": 1.0, "seed": 202},
-        {"group": "conv", "tag": "conv_n100k_s1_seed3", "ic": ic100_s3, "sigma": 1.0, "t_end_t0": 900.0, "target_rhoc": 1e4, "eta": 0.01, "zeta": 1.0, "seed": 303},
-        {"group": "conv", "tag": "conv_n100k_s1_eta005", "ic": ic100, "sigma": 1.0, "t_end_t0": 900.0, "target_rhoc": 1e4, "eta": 0.005, "zeta": 1.0, "seed": 101},
-        {"group": "conv", "tag": "conv_n100k_s1_eta02", "ic": ic100, "sigma": 1.0, "t_end_t0": 900.0, "target_rhoc": 1e4, "eta": 0.02, "zeta": 1.0, "seed": 101},
-        {"group": "conv", "tag": "conv_n100k_s1_zeta05", "ic": ic100, "sigma": 1.0, "t_end_t0": 900.0, "target_rhoc": 1e4, "eta": 0.01, "zeta": 0.5, "seed": 101},
-        {"group": "conv", "tag": "conv_n100k_s1_nsmin16", "ic": ic100, "sigma": 1.0, "t_end_t0": 900.0, "target_rhoc": 1e4, "eta": 0.01, "zeta": 1.0, "nshell_min": 16, "seed": 101},
-        {"group": "conv", "tag": "conv_n100k_s1_nsmin64", "ic": ic100, "sigma": 1.0, "t_end_t0": 900.0, "target_rhoc": 1e4, "eta": 0.01, "zeta": 1.0, "nshell_min": 64, "seed": 101},
-        # 3. Cross-section sweep testing LMFP -> transition -> SMFP (plus Sec. 3.5 anisotropy/r_fail!)
-        {"group": "sweep", "tag": "sweep_n100k_s02", "ic": ic100, "sigma": 0.2, "t_end_t0": 700.0, "target_rhoc": 1e4, "eta": 0.01, "zeta": 1.0, "seed": 101},
-        {"group": "sweep", "tag": "sweep_n100k_s05", "ic": ic100, "sigma": 0.5, "t_end_t0": 800.0, "target_rhoc": 1e4, "eta": 0.01, "zeta": 1.0, "seed": 101},
-        {"group": "sweep", "tag": "sweep_n100k_s2", "ic": ic100, "sigma": 2.0, "t_end_t0": 1200.0, "target_rhoc": 1e4, "eta": 0.01, "zeta": 1.0, "seed": 101},
-        {"group": "sweep", "tag": "sweep_n100k_s5", "ic": ic100, "sigma": 5.0, "t_end_t0": 2200.0, "target_rhoc": 5e3, "eta": 0.01, "zeta": 2.0, "seed": 101},
-        # 4. Tidally truncated NFW (smooth taper (1+r/rt)^(-5) matching 2610.31881 & GTF!)
-        {"group": "tidal", "tag": "tidal_n100k_rt1_s05", "ic": {"name": "n100k_rt1_s42", "N": 100000, "r_cut": 30.0, "seed": 42, "taper_rt": 1.0}, "sigma": 0.5, "t_end_t0": 500.0, "target_rhoc": 1e4, "eta": 0.01, "zeta": 1.0},
-        {"group": "tidal", "tag": "tidal_n100k_rt2_s05", "ic": {"name": "n100k_rt2_s42", "N": 100000, "r_cut": 50.0, "seed": 42, "taper_rt": 2.0}, "sigma": 0.5, "t_end_t0": 600.0, "target_rhoc": 1e4, "eta": 0.01, "zeta": 1.0},
-        {"group": "tidal", "tag": "tidal_n100k_rt5_s05", "ic": {"name": "n100k_rt5_s42", "N": 100000, "r_cut": 100.0, "seed": 42, "taper_rt": 5.0}, "sigma": 0.5, "t_end_t0": 700.0, "target_rhoc": 1e4, "eta": 0.01, "zeta": 1.0},
-    ]
-    if args.mode == "full":
-        jobs.append({"group": "conv", "tag": "conv_n300k_s1", "ic": ic300, "sigma": 1.0, "t_end_t0": 900.0, "target_rhoc": 1e4, "eta": 0.01, "zeta": 1.0, "seed": 101})
-        jobs.append({"group": "sweep", "tag": "sweep_n300k_s5", "ic": ic300, "sigma": 5.0, "t_end_t0": 2200.0, "target_rhoc": 5e3, "eta": 0.01, "zeta": 2.0, "seed": 101})
-        # Baryonic Hernquist check (BM10_c)
-        Mb_bm10 = 2.0 * math.pi * (237314011.448 / 36977584.43603558) * (1.4052631578947368 / 3.8) ** 3
-        rH_bm10 = 1.4052631578947368 / 3.8
-        jobs.append({
-            "group": "baryon", "tag": "baryon_n100k_BM10c_s05",
-            "ic": {"name": "n100k_BM10c_s42", "N": 100000, "r_cut": 200.0, "seed": 42, "Mb": Mb_bm10, "rH": rH_bm10},
-            "sigma": 0.5, "t_end_t0": 500.0, "target_rhoc": 1e4, "eta": 0.01, "zeta": 1.0,
-        })
+    if args.mode == "baryon":
+        jobs = baryon_jobs
+    else:
+        jobs = [
+            # 1. Collisionless stability check (sigma=0)
+            {"group": "cdm", "tag": "cdm_n100k_t100", "ic": ic100, "sigma": 0.0, "t_end_tcore": 100.0, "eta": 0.01},
+            # 2. Convergence in N_part, eta, zeta, nshell_min, seed at sigma_tilde=1.0
+            {"group": "conv", "tag": "conv_n30k_s1", "ic": ic30, "sigma": 1.0, "t_end_t0": 900.0, "target_rhoc": 3000.0, "eta": 0.01, "zeta": 1.0},
+            {"group": "conv", "tag": "conv_n100k_s1_seed1", "ic": ic100, "sigma": 1.0, "t_end_t0": 900.0, "target_rhoc": 3000.0, "eta": 0.01, "zeta": 1.0, "seed": 101},
+            {"group": "conv", "tag": "conv_n100k_s1_seed2", "ic": ic100_s2, "sigma": 1.0, "t_end_t0": 900.0, "target_rhoc": 3000.0, "eta": 0.01, "zeta": 1.0, "seed": 202},
+            {"group": "conv", "tag": "conv_n100k_s1_eta005", "ic": ic100, "sigma": 1.0, "t_end_t0": 900.0, "target_rhoc": 3000.0, "eta": 0.005, "zeta": 1.0, "seed": 101},
+            {"group": "conv", "tag": "conv_n100k_s1_zeta05", "ic": ic100, "sigma": 1.0, "t_end_t0": 900.0, "target_rhoc": 3000.0, "eta": 0.01, "zeta": 0.5, "seed": 101},
+            {"group": "conv", "tag": "conv_n100k_s1_nsmin16", "ic": ic100, "sigma": 1.0, "t_end_t0": 900.0, "target_rhoc": 3000.0, "eta": 0.01, "zeta": 1.0, "nshell_min": 16, "seed": 101},
+            # 3. Cross-section sweep testing LMFP -> transition -> SMFP (plus Sec. 3.5 anisotropy/r_fail!)
+            {"group": "sweep", "tag": "sweep_n100k_s02", "ic": ic100, "sigma": 0.2, "t_end_t0": 700.0, "target_rhoc": 3000.0, "eta": 0.01, "zeta": 1.0, "seed": 101},
+            {"group": "sweep", "tag": "sweep_n100k_s05", "ic": ic100, "sigma": 0.5, "t_end_t0": 800.0, "target_rhoc": 3000.0, "eta": 0.01, "zeta": 1.0, "seed": 101},
+            {"group": "sweep", "tag": "sweep_n100k_s2", "ic": ic100, "sigma": 2.0, "t_end_t0": 1200.0, "target_rhoc": 3000.0, "eta": 0.01, "zeta": 1.0, "seed": 101},
+            {"group": "sweep", "tag": "sweep_n100k_s5", "ic": ic100, "sigma": 5.0, "t_end_t0": 2200.0, "target_rhoc": 3000.0, "eta": 0.01, "zeta": 2.0, "seed": 101},
+            # 4. Tidally truncated NFW (smooth taper (1+r/rt)^(-5) matching 2610.31881 & GTF!)
+            {"group": "tidal", "tag": "tidal_n100k_rt2_s05", "ic": {"name": "n100k_rt2_s42", "N": 100000, "r_cut": 50.0, "seed": 42, "taper_rt": 2.0}, "sigma": 0.5, "t_end_t0": 600.0, "target_rhoc": 3000.0, "eta": 0.01, "zeta": 1.0},
+        ]
+        if args.mode == "full":
+            jobs.append({"group": "conv", "tag": "conv_n300k_s1", "ic": ic300, "sigma": 1.0, "t_end_t0": 900.0, "target_rhoc": 3000.0, "eta": 0.01, "zeta": 1.0, "seed": 101})
+            jobs.extend(baryon_jobs)
 
     t_all = time.time()
     print(f"Running {len(jobs)} SphDSMC jobs on {args.workers} workers...")

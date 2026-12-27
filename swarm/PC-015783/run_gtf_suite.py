@@ -12,7 +12,7 @@ Master 1D GTF suite for PC-015783:
      one step beyond the relied-upon setting (n_shells=600, r_min=2e-4, eps_u=2.5e-4)!
   4. Static Hernquist baryonic potential check comparing GTF+Hernquist against
      BaryonicPSIDM (2611.27249) BM10_c and BM11_c parameter regimes!
-  5. Saves compact JSON/NPZ outputs in submission/PC-015783/results/ for
+  5. Saves compact JSON/NPZ outputs in results/ for
      downstream lensing projection and audit.
 
 Max 2 worker processes when run in parallel, OMP_NUM_THREADS=1 inside each.
@@ -202,6 +202,7 @@ def main():
         ("BM11_c_s05", 2.0 * math.pi * (616590000.0 / 11700000.0) * (0.7 / 7.0) ** 3, 0.7 / 7.0, 0.5),
         ("BM10_c_s02", 2.0 * math.pi * (237314011.448 / 36977584.43603558) * (1.4052631578947368 / 3.8) ** 3, 1.4052631578947368 / 3.8, 0.2),
         ("BM11_c_s02", 2.0 * math.pi * (616590000.0 / 11700000.0) * (0.7 / 7.0) ** 3, 0.7 / 7.0, 0.2),
+        ("BM10_c_s02348_nfw", 2.0 * math.pi * (237314011.448 / 36977584.43603558) * (1.4052631578947368 / 3.8) ** 3, 1.4052631578947368 / 3.8, 8.0 / ((1.0 / (36977584.43603558 * 3.8)) * 4.78833e9)),
     ]
     for bname, Mb_v, rH_v, st in bary_cases:
         jobs.append({
@@ -219,7 +220,7 @@ def main():
             "target_rhoc": 1e5,
             "max_t0": 1500.0,
             "tau_t0_norm": 451.3517,
-            "save_tau_targets": [0.18, 0.5, 0.8, 1.0],
+            "save_tau_targets": [0.1073, 0.18, 0.5, 0.8, 1.0],
         })
 
     import argparse
