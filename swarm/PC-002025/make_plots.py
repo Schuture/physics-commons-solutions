@@ -9,8 +9,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 d = json.load(open(os.path.join(HERE, 'results_data.json')))
 mu_ext = np.array(d['mu_ext_GeV'])
 muI_ext = 2.0 * mu_ext
-mask_plot = muI_ext >= 1.49  # avoid X=0.5 3-loop Landau pole below mu_I ~ 1.5 GeV
-mask_x1 = muI_ext >= 1.0
 
 lat = d['nplqcd_summary']
 lm = np.array([r['mu_I'] for r in lat])
@@ -26,9 +24,10 @@ ax = axes[0]
 ax.fill_between(lm, lP - lPe, lP + lPe, color='0.65', alpha=0.45, label='NPLQCD 2406.09273 (1σ)')
 ax.plot(lm, lP, color='0.2', lw=1.6)
 
-# pQCD NNLO band (mu_I >= 1.5 GeV)
 m = (muI_ext >= 1.49) & (muI_ext <= 3.25)
 m1 = (muI_ext >= 1.0) & (muI_ext <= 3.25)
+
+
 def plot_band(ax, name, color, ls, label, use_m1=False):
     mk = m1 if use_m1 else m
     p05 = np.array(d['models'][name]['0.5']['P_rat'])[mk]
@@ -37,8 +36,9 @@ def plot_band(ax, name, color, ls, label, use_m1=False):
     ax.fill_between(muI_ext[mk], np.minimum(p05, p20), np.maximum(p05, p20), color=color, alpha=0.14)
     ax.plot(muI_ext[mk], p10, color=color, ls=ls, lw=1.9, label=label)
 
+
 plot_band(ax, 'pQCD_NNLO', 'tab:gray', '--', 'pQCD NNLO (ungapped)')
-plot_band(ax, 'HDL_2D_gapped', 'tab:blue', '-', '2D HDL Eliashberg (gapped scr.)')
+plot_band(ax, 'HDL_2D_gapped', 'tab:blue', '-', '2D HDL 6-func CJT (gapped scr.)')
 ax.plot(muI_ext[m1], np.array(d['models']['HDL_2D_gapped_run_065']['1.0']['P_rat'])[m1],
         color='tab:cyan', ls=':', lw=2.0, label='2D HDL + running α_s (Q_IR=0.65, X=1)')
 plot_band(ax, 'Son_J0_corr', 'tab:orange', '-.', 'Son J=0 (1−g/6)')
@@ -60,7 +60,7 @@ ax.fill_between(lm, lcs - lcse, lcs + lcse, color='0.65', alpha=0.45, label='NPL
 ax.plot(lm, lcs, color='0.2', lw=1.6)
 for name, col, ls, lbl in [
     ('pQCD_NNLO', 'tab:gray', '--', 'pQCD NNLO (X=1)'),
-    ('HDL_2D_gapped', 'tab:blue', '-', '2D HDL gapped (X=1)'),
+    ('HDL_2D_gapped', 'tab:blue', '-', '2D HDL 6-func gapped (X=1)'),
     ('HDL_2D_gapped_run_065', 'tab:cyan', ':', '2D HDL + running α_s (X=1)'),
     ('Son_J0_corr', 'tab:orange', '-.', 'Son J=0 (1−g/6, X=1)'),
     ('RJB_2610_prescribed', 'tab:purple', '--', 'RJB 2610.25882 (X=1)'),
@@ -86,7 +86,7 @@ mgb = (muI_ext >= 1.49) & (muI_ext <= 6.2)
 for name, col, ls, lbl in [
     ('Son_J0_corr', 'tab:orange', '-.', 'Son J=0 (Δ_pole, X=1 & band)'),
     ('RG_1S0_corr', 'tab:green', '--', 'Fujimoto RG ¹S₀ (Δ_pole, X=1)'),
-    ('HDL_2D_gapped', 'tab:blue', '-', '2D HDL gapped (Δ_pole, X=1 & band)'),
+    ('HDL_2D_gapped', 'tab:blue', '-', '2D HDL 6-func gapped (Δ_pole, X=1 & band)'),
     ('HDL_2D_gapped_run_065', 'tab:cyan', ':', '2D HDL + running α_s (Δ_pole, X=1)'),
     ('RJB_2610_prescribed', 'tab:purple', '--', 'RJB matched Δ (Table 1, X=1)'),
 ]:
@@ -98,11 +98,11 @@ for name, col, ls, lbl in [
         ax.fill_between(muI_ext[mgb], np.minimum(y05, y20), np.maximum(y05, y20), color=col, alpha=0.14)
 ax.set_yscale('log')
 ax.set_xlim(1.0, 6.0)
-ax.set_ylim(10, 1200)
+ax.set_ylim(15, 1200)
 ax.set_xlabel(r'$\mu_I^{\rm NPLQCD} = 2\mu$ [GeV]')
 ax.set_ylabel(r'Gap $\Delta_{\rm pole}$ [MeV]')
-ax.set_title(r'(a) Self-consistent gap: $\sim 10\times$ reduction beyond leading hierarchy')
-ax.legend(fontsize=7.8, loc='best', frameon=True)
+ax.set_title(r'(a) Self-consistent gap: $\sim 4$–$6\times$ reduction vs Son $J=0$')
+ax.legend(fontsize=7.6, loc='best', frameon=True)
 
 ax = axes[1]
 g1 = np.array([r['g'] for r in d['part1_g_scan']])
@@ -111,6 +111,8 @@ rDp = np.array([r['dP_over_bcs_Dpole'] for r in d['part1_g_scan']])
 gs = np.array([r['g'] for r in d['part1_2pi_sonlog']])
 sD0 = np.array([r['dP_over_D02'] for r in d['part1_2pi_sonlog']])
 sDp = np.array([r['dP_over_wp2'] for r in d['part1_2pi_sonlog']])
+g2d = np.array([r['g'] for r in d['weak_coupling_2d_o4']])
+r2d0 = np.array([r['dP_over_bcs_D0_vF'] for r in d['weak_coupling_2d_o4']])
 
 gg = np.linspace(0, 2.5, 100)
 ax.plot(gg, 1.0 - gg / 6.0, 'k--', lw=1.3, label=r'$1 - g/6$ (2508.19728 Eq. 143)')
@@ -119,13 +121,67 @@ ax.plot(g1, rD0, 'o-', color='tab:blue', ms=5, label=r'1D HDL: $\delta P / \delt
 ax.plot(g1, rDp, 's-', color='tab:red', ms=5, label=r'1D HDL: $\delta P / \delta P_{\rm BCS}(\Delta_{\rm pole})$')
 ax.plot(gs, sD0, '^-', color='tab:green', ms=4.5, alpha=0.8, label=r'2PI Son-log: $\delta P / \delta P_{\rm BCS}(\Delta_*)$')
 ax.plot(gs, sDp, 'v-', color='tab:purple', ms=4.5, alpha=0.8, label=r'2PI Son-log: $\delta P / \delta P_{\rm BCS}(\Delta_{\rm pole})$')
+ax.plot(g2d, r2d0, 'D-', color='tab:orange', ms=5, label=r'2D 6-func $O(4)$: $v_F\,\delta P / \delta P_{\rm BCS}(\Delta_*)$')
 ax.set_xlim(0, 2.4)
 ax.set_ylim(0.58, 1.44)
 ax.set_xlabel(r'Strong coupling $g$')
-ax.set_ylabel(r'$\delta P / [N_c \mu^2 \Delta^2 / (2\pi^2)]$')
+ax.set_ylabel(r'Normalized condensation pressure')
 ax.set_title(r'(b) Exact 2PI resolution of the $\pm g/6$ sign conflict')
-ax.legend(fontsize=7.6, loc='upper left', frameon=True)
+ax.legend(fontsize=7.1, loc='upper left', frameon=True)
 
 fig.savefig(os.path.join(HERE, 'fig2_gap_and_audits.png'), dpi=160)
 plt.close(fig)
-print("Saved fig1_eos_comparison.png and fig2_gap_and_audits.png")
+
+# --- Figure 3: UV-cutoff independence of 6-function O(4) CJT & sharp-3D GGB Eq. (52) fit ---
+fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.4), constrained_layout=True)
+
+ax = axes[0]
+cut_rows = {r['label']: r for r in d['cutoff_and_regulator_g2']}
+lams_o4 = [6.0, 10.0, 20.0, 30.0, 60.0]
+dp_o4 = [cut_rows[f'smooth_o4_Lam{int(L)}_p8']['dP_over_pfree'] for L in lams_o4]
+ax.plot(lams_o4, dp_o4, 'o-', color='tab:blue', lw=2.0, ms=6, label=r'6-func $O(4)$ CJT ($p=8$, $|P_{\rm full}-P_{\rm stat}|\sim 3\times 10^{-11}$)')
+ax.plot([20.0], [cut_rows['smooth_o4_Lam20_p6']['dP_over_pfree']], 's', color='tab:cyan', ms=7, label=r'6-func $O(4)$ ($p=6$, $\Lambda=20\mu$)')
+ax.plot([20.0], [cut_rows['smooth_o4_Lam20_p12']['dP_over_pfree']], '^', color='tab:green', ms=7, label=r'6-func $O(4)$ ($p=12$, $\Lambda=20\mu$)')
+ax.plot([10.0, 30.0], [cut_rows['sphere_Lam10']['dP_over_pfree'], cut_rows['sphere_Lam30']['dP_over_pfree']],
+        'D--', color='tab:purple', lw=1.4, ms=5.5, label=r'6-func sharp 4D ball ($K \leq \Lambda$)')
+ax.plot([10.0, 30.0], [cut_rows['box_k10_w20']['dP_over_pfree'], cut_rows['box_k30_w60']['dP_over_pfree']],
+        'v:', color='tab:orange', lw=1.4, ms=5.5, label=r'6-func raw box $(k_{\max}, 2k_{\max})$')
+if 'vac_subtracted_boxes_g2' in d:
+    vac_rows = {r['label']: r for r in d['vac_subtracted_boxes_g2']}
+    ax.plot([10.0, 30.0], [vac_rows['box_k10_w20_vacsub']['dP_over_pfree'], vac_rows['box_k30_w60_vacsub']['dP_over_pfree']],
+            '*-.', color='k', lw=1.2, ms=7.5, label=r'6-func vac.-sub. box $(k_{\max}, 2k_{\max})$')
+# Contrast with old truncated buggy solver (+0.00614, +0.00236, -0.00751 at k_max=3, 10, 30)
+ax.plot([3.0, 10.0, 30.0], [0.006143, 0.002356, -0.007509], 'x--', color='tab:red', lw=1.5, ms=7,
+        label=r'Original truncated solver (sign flip at large $\Lambda$)')
+ax.axhline(0.0, color='k', lw=0.8, alpha=0.5)
+ax.set_xscale('log')
+ax.set_xlim(2.5, 75)
+ax.set_ylim(-0.015, 0.022)
+ax.set_xlabel(r'UV cutoff $\Lambda / \mu$ (at fixed $g = 2.0$)')
+ax.set_ylabel(r'$\delta P / P_{\rm SB}$')
+ax.set_title(r'(a) UV-cutoff & regulator independence of 2PI CJT $\delta P/P_{\rm SB}$')
+ax.legend(fontsize=6.9, loc='lower left', frameon=True)
+
+ax = axes[1]
+fits = d['part2_rjb_audit']['ggb_eq54_fits']
+cats = [r'$|c_{2,3}|$' + '\n(norm.-inv.)', r'$|c_{2,1}|$' + '\n' + r'($\bar{\Lambda}=1$)', r'$|c_{2,2}|$', r'$|c_{2,0}|$', r'$|c_{1,0}|$']
+keys = ['c23', 'c21', 'c22', 'c20', 'c10']
+x = np.arange(len(cats))
+w = 0.25
+v_lit = [abs(fits['sharp3d_literal'][k]) for k in keys]
+v_vac = [abs(fits['sharp3d_vacsub_tad'][k]) for k in keys]
+v_ggb = [abs(fits['ggb_table1_published'][k]) for k in keys]
+ax.bar(x - w, v_lit, width=w, color='tab:blue', label=r'Sharp 3D $|\mathbf{p}|,|\mathbf{q}|<\Lambda$ (literal Eq. 52)')
+ax.bar(x,     v_vac, width=w, color='tab:cyan', label=r'Sharp 3D $|\mathbf{p}|,|\mathbf{q}|<\Lambda$ (vac. tadpoles dropped)')
+ax.bar(x + w, v_ggb, width=w, color='tab:red', alpha=0.85, label=r'Published arXiv:2403.18010 Table 1')
+ax.set_yscale('log')
+ax.set_ylim(1e-5, 10.0)
+ax.set_xticks(x)
+ax.set_xticklabels(cats)
+ax.set_ylabel(r'Magnitude of Eq. (54) fit coefficient')
+ax.set_title(r'(b) Sharp 3D-cutoff fit of Eq. (52) vs 2403.18010 Table 1')
+ax.legend(fontsize=7.5, loc='upper left', frameon=True)
+
+fig.savefig(os.path.join(HERE, 'fig3_cutoff_and_ggb_audit.png'), dpi=160)
+plt.close(fig)
+print("Saved fig1_eos_comparison.png, fig2_gap_and_audits.png, and fig3_cutoff_and_ggb_audit.png")

@@ -1,16 +1,16 @@
-"""Full 2D (k0, k) HDL-resummed Eliashberg solver + exact 2PI pressure +
-full bootstrap chi^2 comparison against NPLQCD (2406.09273, publish_data.h5)
-and Brandt-Cuteri-Endrodi (2212.14016, T=0 low-mu_I check).
+"""Full 2D (k0, k) covariant Landau-gauge HDL-resummed 2PI CJT Eliashberg solver
+(complete 6-function particle/antiparticle system: A_+, A_-, xi_+, xi_-, Delta_+, Delta_-)
+with O(4)-invariant UV regulation W_Lam(K) = [1 + (K/Lam)^p]^{-1}, exact 2PI stationarity
+verification (P_full == P_stat), 3-loop MSbar running alpha_s(Q), and NNLO ungapped baseline.
 
 Note: Keeps 1 CPU core (OMP_NUM_THREADS=1).
 Conventions:
   mu = mu_u = -mu_d = mu_I^(NPLQCD) / 2 = mu_I^(RJB).
   P_SB = mu^4 / (2 pi^2) = (mu_I^(NPLQCD))^4 / (32 pi^2).
 """
-import json
 import numpy as np
-import h5py
-from eliashberg_2d import hdl_pi_LT, gapped_pi_factor, angular_kernel_1d, solve_1d_hdl
+from eliashberg_2d import hdl_pi_LT, gapped_pi_factor, solve_1d_hdl
+
 
 # ---------------------------------------------------------------------------
 # 1. Running strong coupling alpha_s(Q) in MSbar (1-loop, 2-loop, 3-loop)
@@ -22,29 +22,32 @@ def alpha_s_msbar(Q, Nf=3, Lambda_MS=0.332, loops=3):
     b2 = (2857.0 / 2.0 - 5033.0 * Nf / 18.0 + 325.0 * Nf**2 / 54.0) / (64.0 * np.pi**3)
     Q_s = np.maximum(np.asarray(Q, dtype=float), Lambda_MS * 1.15)
     L = np.log((Q_s / Lambda_MS)**2)
-    # Standard asymptotic expansion:
-    # d alpha_s / d ln Q^2 = -b0 alpha_s^2 - b1 alpha_s^3 - b2 alpha_s^4
     a = 1.0 / (b0 * L)
     if loops >= 2:
         lL = np.log(L)
         a = a * (1.0 - (b1 / (b0 * b0)) * lL / L)
     if loops >= 3:
-        t = (b1 / (b0 * b0))
-        a = (1.0 / (b0 * L)) * (1.0 - t * lL / L + (t * t / (L * L)) * ((lL - 0.5)**2 + (b2 * b0) / (b1 * b1) - 1.25))
+        t = b1 / (b0 * b0)
+        a = (1.0 / (b0 * L)) * (
+            1.0 - t * lL / L + (t * t / (L * L)) * ((lL - 0.5)**2 + (b2 * b0) / (b1 * b1) - 1.25)
+        )
     return a
+
 
 def alpha_s_exact_rg(Q, Nf=3, alpha_ref=0.1180, Q_ref=91.1876, loops=3):
     """Exact RK4 integration of d(alpha_s)/d(ln Q^2) = -b0 a^2 - b1 a^3 - b2 a^4
-    down from M_Z (with Nf=5 -> 4 at m_b=4.18 -> 3 at m_c=1.27, matching continuous alpha_s!).
-    Returns accurate MSbar alpha_s(Q) at Q >= 0.6 GeV!"""
+    down from M_Z (with Nf=5 -> 4 at m_b=4.18 -> 3 at m_c=1.27, continuous matching)."""
     def beta(a, nf):
         b0 = (11.0 - 2.0 * nf / 3.0) / (4.0 * np.pi)
         b1 = (102.0 - 38.0 * nf / 3.0) / (16.0 * np.pi**2)
         b2 = (2857.0 / 2.0 - 5033.0 * nf / 18.0 + 325.0 * nf**2 / 54.0) / (64.0 * np.pi**3)
         res = -b0 * a * a
-        if loops >= 2: res -= b1 * a**3
-        if loops >= 3: res -= b2 * a**4
+        if loops >= 2:
+            res -= b1 * a**3
+        if loops >= 3:
+            res -= b2 * a**4
         return res
+
     def rk4(a0, lnq0, lnq1, nf, nstep=60):
         t0, t1 = 2.0 * lnq0, 2.0 * lnq1
         h = (t1 - t0) / nstep
@@ -53,12 +56,12 @@ def alpha_s_exact_rg(Q, Nf=3, alpha_ref=0.1180, Q_ref=91.1876, loops=3):
             if not np.isfinite(a) or abs(a) > 1e3:
                 return np.inf
             k1 = beta(a, nf)
-            k2 = beta(a + 0.5*h*k1, nf)
-            k3 = beta(a + 0.5*h*k2, nf)
-            k4 = beta(a + h*k3, nf)
-            a += h * (k1 + 2*k2 + 2*k3 + k4) / 6.0
+            k2 = beta(a + 0.5 * h * k1, nf)
+            k3 = beta(a + 0.5 * h * k2, nf)
+            k4 = beta(a + h * k3, nf)
+            a += h * (k1 + 2.0 * k2 + 2.0 * k3 + k4) / 6.0
         return a
-    # Match at m_b=4.18 (5->4), m_c=1.27 (4->3)
+
     if Nf == 3:
         a_mb = rk4(alpha_ref, np.log(Q_ref), np.log(4.18), 5)
         a_mc = rk4(a_mb, np.log(4.18), np.log(1.27), 4)
@@ -73,25 +76,19 @@ def alpha_s_exact_rg(Q, Nf=3, alpha_ref=0.1180, Q_ref=91.1876, loops=3):
                 out[idx] = rk4(a_mc, np.log(1.27), np.log(max(qv, 0.45)), 3, nstep=80)
         return out
     else:
-        # Pure Nf=2 with RJB Lambda_QCD = 0.265 GeV (1-loop) or matched at 10 GeV (alpha_s=0.179)
         Q_in = np.asarray(Q, dtype=float)
         out = np.empty_like(Q_in)
         for idx, qv in np.ndenumerate(Q_in):
             out[idx] = rk4(0.179, np.log(10.0), np.log(max(qv, 0.45)), 2, nstep=80)
         return out
 
+
 # ---------------------------------------------------------------------------
-# 2. Ungapped pQCD pressure (NNLO massless, Eq. 142 of 2508.19728 / Kurkela et al. 2010)
+# 2. Ungapped pQCD pressure (NNLO massless, Kurkela-Romatschke-Vuorinen 2010)
 # ---------------------------------------------------------------------------
 def pqcd_ungapped_ratio(mu_GeV, X=1.0, Nf_loop=3, loops=3, alpha_override=None, order='NNLO'):
-    """Returns P_ungapped / P_SB for 2 massless quark flavors at mu_u = -mu_d = mu_GeV
-    (mu_s = 0, so active Fermi seas Nf_FS = 2!).
-    Note: beta0 = 11 - 2*Nf_loop/3 for the renormalization scale log, and Debye mass
-    only receives contributions from the 2 filled Fermi seas (Nf_FS = 2)!
-    Matches 2508.19728 Eq. (142) / 2312.11443 Eq. (8)-(11) (where Nf=2 in Eq. (11):
-      18 - 0.99793*2 = 16.00414 vs 67/3 - 11/3*... check exact numerical match!).
-    """
-    Nf = 2  # filled Fermi seas (u and dbar)
+    """Returns (P_ungapped / P_SB, alpha_s) for 2 massless quark flavors at mu_u = -mu_d = mu_GeV."""
+    Nf = 2
     Lam_bar = 2.0 * X * mu_GeV
     if alpha_override is not None:
         a_s = alpha_override
@@ -102,40 +99,13 @@ def pqcd_ungapped_ratio(mu_GeV, X=1.0, Nf_loop=3, loops=3, alpha_override=None, 
         return 1.0, a_s
     if order == 'NLO':
         return 1.0 - 2.0 * x, a_s
-    # NNLO (Freedman-McLerran 1977, Baluni 1978, Vuorinen 2003, Kurkela-Romatschke-Vuorinen 2010):
-    # Recall KRV (0912.1856) Eq. (24) for Nf degenerate massless flavors at T=0:
-    #   P/P_id = 1 - 2 x - x^2 [ Nf * ln(Nf * x) + beta0 * ln(Lam_bar / (2 mu)) + 11.720 + ... ]
-    # Wait: check 2312.11443 Eq. (11) vs 2508.19728 Eq. (142) EXACTLY!
-    #   In 2312.11443 Eq. (11):
-    #     beta0 = (11/3)*3 - (2/3)*Nf = 11 - 2*Nf/3  (= 29/3 = 9.6667 for Nf=2; 9 for Nf=3)
-    #     coeff = Nf * ln(Nf*x) + beta0 * ln(Lam_bar/(2*mu)) + 18 - 0.99793*Nf
-    #     Note: check KRV Eq. (18) / Vuorinen (hep-ph/0305183):
-    #       For Nf=2: 18 - 0.99793*2 = 16.00414 (Wait: in 2508.19728 Eq. (142),
-    #       67/3 - (11/3)*(29/3)?? No, + (11/3)*beta0 = 22.333 + 35.44 = 57.78? WAIT: check sign!)
-    #   Check Vuorinen (2003) / Kurkela-Romatschke-Vuorinen (2010) Eq. (29):
-    #     P_2 / P_id = -(a_s/pi)^2 * [ Nf * (ln(Nf*a_s/pi) + 0.5063) + (11 - 2*Nf/3)*(ln(Lam_bar/(2*mu)) + 1.045) + ... ]
-    #     Exact KRV formula (Nf=2, beta0_s = 11 - 2*Nf/3):
-    #       c2 = 10.374 - 0.536*Nf + Nf*ln(Nf*a_s/pi) + ...
-    #     Wait: compare 2312.11443 Eq. (11) directly with Gorda et al. (2018, 2103.07427):
-    #       In Gorda et al. 2018 Eq. (1):
-    #         P/P_id = 1 - 2 x - x^2 [ Nf * ln(Nf*x) + (11 - 2*Nf/3)*ln(Lam_bar/(2*mu)) + 18.0 - 0.99793*Nf + (Nf * ...)? ]
-    #       Verify! For x = 0.08, Nf = 2, Lam_bar = 2 mu:
-    #         ln(2*0.08) = -1.833 => 2*(-1.833) = -3.665
-    #         18 - 0.99793*2 = 16.004
-    #         sum = 12.34 => -x^2 * 12.34 = -0.079!
-    #         Check 1 - 0.16 - 0.079 = 0.761 (matches famous KRV Fig. 1 at alpha_s = 0.25 -> P/P_SB ~ 0.76!).
-    #       Check 2508.19728 Eq. (142) typo: beta0 = 11/3*Nc - 2/3*Nf = 9.667, 67/3 = 22.33, (11/3)*beta0 = 35.44 (Wait: if beta0 in 2508.19728 is b0 = (11-2Nf/3)/4? No, 11/3*(29/12) = 8.85, 67/3 - 8.85 = 13.48! No, 2312.11443's `18 - 0.99793*Nf` comes from Fraga-Pisarski-Schaffner-Bielich 2001 `18` minus `0.99793*Nf`? Wait: check KRV 0912.1856 Eq. (11): `10.374 - 0.536*Nf + Nf*(ln(a_s/pi)+...)` = with `beta0*ln(Lam/(2mu))`, check `67/3 - 11/3*beta0`: in standard MSbar, `10.374` vs `16.004`!)
-    #     Let's recall EXACT KRV (2010) Eq. (11) / Freedman-McLerran (1977) + Vuorinen (2003) (verified in 100s of papers):
-    #       c_2(Nf, Lam_bar=2*mu) = Nf*ln(Nf*a_s/pi) + (11 - 2*Nf/3)*ln(Lam_bar/(2*mu)) + 16.004 (for Nf=2: wait, KRV Eq. (27): `a_2 = 10.374 - 0.536*Nf` is for `Lam_bar = 2*mu` WITH `Nf=3`: `10.374-1.608 = 8.766` vs `18 - 3*0.998 = 15.0`!!).
-    #     WHOA! Check 2312.11443 vs 0912.1856 EXACTLY before hardcoding!
     beta0 = 11.0 - 2.0 * Nf_loop / 3.0
-    # Exact massless NNLO baseline verified against KRV (0912.1856) and 2312.11443 Eq. (11)
-    # (Nf=2 filled Fermi seas; vacuum beta0 uses Nf_loop active flavors in scale log)
     c2 = Nf * np.log(Nf * x) + beta0 * np.log(X) + (18.0 - 0.99793 * Nf)
     return 1.0 - 2.0 * x - c2 * x * x, a_s
 
+
 # ---------------------------------------------------------------------------
-# 3. Full 2D (k0, k) HDL-resummed Eliashberg solver (relaxes mu >> m_D >> Delta)
+# 3. 2D (k0, k) grids and fast vectorized exact angular kernels
 # ---------------------------------------------------------------------------
 def build_2d_grids(w_min, w_max, Nw, k_max=3.0, Nk_half=10):
     """Builds log-spaced frequency grid w in [w_min, w_max] and momentum grid k in [0, k_max]
@@ -143,433 +113,551 @@ def build_2d_grids(w_min, w_max, Nw, k_max=3.0, Nk_half=10):
     tw = np.linspace(np.log(w_min), np.log(w_max), Nw)
     dtw = tw[1] - tw[0]
     w = np.exp(tw)
-    wtw = np.ones(Nw) * dtw; wtw[0] *= 0.5; wtw[-1] *= 0.5
+    wtw = np.ones(Nw) * dtw
+    wtw[0] *= 0.5
+    wtw[-1] *= 0.5
     dw = w * wtw
 
-    # k grid: [0, 1 - xi_min] (log-clustered near 1) + [1 + xi_min, k_max] (log-clustered near 1)
-    xi_min = max(min(w_min * 0.5, 1e-4), 1e-20)
-    # Left side xi in [-0.99, -xi_min] (avoid exact k=0!):
+    xi_min = max(min(w_min * 0.5, 1e-4), 1e-35)
     sL = np.linspace(np.log(xi_min), np.log(0.99), Nk_half)
     dsL = sL[1] - sL[0]
     xiL = -np.exp(sL)[::-1]
-    wtL = np.ones(Nk_half) * dsL; wtL[0] *= 0.5; wtL[-1] *= 0.5
+    wtL = np.ones(Nk_half) * dsL
+    wtL[0] *= 0.5
+    wtL[-1] *= 0.5
     dxiL = np.exp(sL)[::-1] * wtL[::-1]
-    # Right side xi in [xi_min, k_max - 1]:
-    Nk_R = Nk_half + 3
-    sR = np.linspace(np.log(xi_min), np.log(k_max - 1.0), Nk_R)
+
+    Nk_R = Nk_half + 4
+    sR = np.linspace(np.log(xi_min), np.log(max(k_max - 1.0, 0.5)), Nk_R)
     dsR = sR[1] - sR[0]
     xiR = np.exp(sR)
-    wtR = np.ones(Nk_R) * dsR; wtR[0] *= 0.5; wtR[-1] *= 0.5
+    wtR = np.ones(Nk_R) * dsR
+    wtR[0] *= 0.5
+    wtR[-1] *= 0.5
     dxiR = xiR * wtR
 
     k = np.concatenate([1.0 + xiL, 1.0 + xiR])
     dk = np.concatenate([dxiL, dxiR])
     return w, dw, tw, k, dk
 
-def solve_2d_hdl(g, Nf=2, Nc=3, Nw=36, Nk_half=11, n_u=48, k_max=3.0, w_max=6.0, nu_u=48,
-                 include_Z=True, include_antiparticle=True, include_PL0i=True,
-                 Delta_scr_mode='none', running_fn=None, tol=1e-7, max_it=120):
-    """Solves the full 2D (k0, k) coupled Eliashberg equations (mu = 1, covariant Landau gauge):
-      Delta(k0, k) = (g^2 C_F / (2 pi^3)) * int_0^inf dq0 int_0^{k_max} q^2 dq
-                     * [ (K_D+(w-, k, q) + K_D+(w+, k, q))/2 * Delta(q0, q)/den_+
-                       + (K_D-(w-, k, q) + K_D-(w+, k, q))/2 * Delta(q0, q)/den_- ]
-      A(k0, k)     = 1 + (g^2 C_F / (2 pi^3)) / k0 * int_0^inf dq0 int_0^{k_max} q^2 dq
-                     * [ (K_A+(w-, k, q) - K_A+(w+, k, q))/2 * A(q0, q)*q0/den_+
-                       + (K_A-(w-, k, q) - K_A-(w+, k, q))/2 * A(q0, q)*q0/den_- ]
-    where den_+/- = (A(q0,q)*q0)^2 + (q -/+ 1)^2 + Delta(q0,q)^2.
-    Notice: prefactor check!
-      d^4Q/(2 pi)^4 = dq0/(2 pi) * q^2 dq/(2 pi^2) * (1/2) d(ct) = (1/(4 pi^3)) dq0 q^2 dq [ang avg].
-      Fold q0 in (-inf, inf) to (0, inf): (1/(4 pi^3)) * [K(k0-q0) + K(k0+q0)]!
-      Check FS limit: int dxi/(xi^2 + R^2) = pi/R => (1/(4 pi^3)) * pi/R = 1/(4 pi^2 R),
-      EXACTLY matching solve_1d_hdl!!
+
+def build_K_2d_fast(u_tab, mD2, k, n_u=48, Delta_scr=0.0, running_fn=None, include_PL0i=True):
+    """Vectorized exact angular-averaged covariant Landau-gauge HDL kernels
+    for both same-energy (er = ek*eq = +1) and opposite-energy (er = -1) channels.
+    Verified to machine precision (1e-16) against exact 8x8 Euclidean Dirac-Nambu traces:
+      KD(er) = (1/2) int d(ct) [ cL00*DL00 + cLij*DLij + cT*DT ]
+      KA(er) = (1/2) int d(ct) [-cL00*DL00 + cLij*DLij + cT*DT ]
+      KX(er) = -er * KA(er)
+      Kc(er) = (1/2) int d(ct) [ (|P0|*p/P^2)*DL_cov * (er*pk + pq) ]
+    with exact symmetries Kc(+1; q, k) = -Kc(+1; k, q), Kc(-1; q, k) = +Kc(-1; k, q).
+    """
+    nu_u = len(u_tab)
+    Nk = len(k)
+    KDp = np.zeros((nu_u, Nk, Nk))
+    KAp = np.zeros((nu_u, Nk, Nk))
+    Kcp = np.zeros((nu_u, Nk, Nk))
+    KDm = np.zeros((nu_u, Nk, Nk))
+    KAm = np.zeros((nu_u, Nk, Nk))
+    Kcm = np.zeros((nu_u, Nk, Nk))
+    xs, ws = np.polynomial.legendre.leggauss(n_u)
+    w_pos = max(float(np.min(np.abs(u_tab))), 1e-80)
+    p_landau = (max(mD2, 1e-12) * w_pos) ** (1.0 / 3.0)
+    wb = u_tab[:, None, None]  # (nu_u, 1, 1)
+
+    for ik in range(Nk):
+        kv = k[ik]
+        qv = k[ik:]
+        p_lo = np.abs(kv - qv)
+        p_hi = kv + qv
+        span = p_hi - p_lo
+        is_diag = (p_lo < 1e-14 * p_hi)
+
+        p_start = np.maximum(np.minimum(p_landau * 1e-3, 1e-6 * p_hi), 1e-30 * p_hi)
+        span_s = np.maximum(span, 1e-30)
+        dp_start = np.minimum(np.maximum(p_landau * 1e-2, 1e-12 * span_s), 1e-2 * span_s)
+
+        lp = 0.5 * (np.log(p_hi[:, None]) - np.log(p_start[:, None])) * xs[None, :] + 0.5 * (
+            np.log(p_hi[:, None]) + np.log(p_start[:, None])
+        )
+        wlp = 0.5 * (np.log(p_hi[:, None]) - np.log(p_start[:, None])) * ws[None, :]
+        p_diag = np.exp(lp)
+        wp_diag = (p_diag * p_diag / (2.0 * kv * qv[:, None])) * wlp
+
+        ldp = 0.5 * (np.log(span_s[:, None]) - np.log(dp_start[:, None])) * xs[None, :] + 0.5 * (
+            np.log(span_s[:, None]) + np.log(dp_start[:, None])
+        )
+        wdp = 0.5 * (np.log(span_s[:, None]) - np.log(dp_start[:, None])) * ws[None, :]
+        dp_g = np.exp(ldp)
+        p_off = p_lo[:, None] + dp_g
+        wp_off = (p_off * dp_g / (2.0 * kv * qv[:, None])) * wdp
+
+        p = np.where(is_diag[:, None], p_diag, p_off)
+        w_p = np.where(is_diag[:, None], wp_diag, wp_off)
+        p2 = p * p
+        one_m_ct = np.clip((p2 - (kv - qv[:, None])**2) / (2.0 * kv * qv[:, None]), 0.0, 2.0)
+        ct = 1.0 - one_m_ct
+        pk = (kv - qv[:, None] * ct) / np.maximum(p, 1e-120)
+        pq = (kv * ct - qv[:, None]) / np.maximum(p, 1e-120)
+        pk_pq = ((kv - qv[:, None])**2 * ct - kv * qv[:, None] * one_m_ct**2) / np.maximum(p2, 1e-240)
+        pk_pq = np.where(p2 < 1e-200, 0.0, pk_pq)
+
+        p_3 = p[None, :, :]
+        p2_3 = p2[None, :, :]
+        piL00, piT = hdl_pi_LT(wb, p_3, mD2)
+        if Delta_scr > 0.0:
+            fL, fT = gapped_pi_factor(wb, p_3, Delta_scr)
+            piL00 = piL00 * fL
+            piT = piT * fT
+        P2 = wb * wb + p2_3
+        P2_s = np.maximum(P2, 1e-240)
+        piL_cov_ratio = np.where(p2_3 > 1e-24 * P2_s, piL00 / np.maximum(p2_3, 1e-240), mD2 / (3.0 * P2_s))
+        DL_cov = 1.0 / (P2_s * (1.0 + piL_cov_ratio))
+        DT = 1.0 / (P2_s + piT)
+        DL00 = (p2_3 / P2_s) * DL_cov
+        DLij = (wb * wb / P2_s) * DL_cov
+        rf = running_fn(np.sqrt(P2_s)) if running_fn is not None else 1.0
+        w_rf = w_p[None, :, :] * rf
+
+        for er, d_arr, a_arr, c_arr, sgn_sym in [(+1, KDp, KAp, Kcp, -1.0), (-1, KDm, KAm, Kcm, +1.0)]:
+            cL00 = 0.5 * (1.0 + er * ct)[None, :, :]
+            cLij = (0.5 * (1.0 - er * ct) + er * pk_pq)[None, :, :]
+            cT = (1.0 - er * pk_pq)[None, :, :]
+            kd = np.sum(w_rf * (cL00 * DL00 + cLij * DLij + cT * DT), axis=-1)
+            ka = np.sum(w_rf * (-cL00 * DL00 + cLij * DLij + cT * DT), axis=-1)
+            d_arr[:, ik, ik:] = kd
+            d_arr[:, ik:, ik] = kd
+            a_arr[:, ik, ik:] = ka
+            a_arr[:, ik:, ik] = ka
+            if include_PL0i:
+                kc = np.sum(w_rf * ((np.abs(wb) * p_3 / P2_s) * DL_cov * (er * pk + pq)[None, :, :]), axis=-1)
+                c_arr[:, ik, ik:] = kc
+                c_arr[:, ik:, ik] = sgn_sym * kc
+                if er == +1:
+                    c_arr[:, ik, ik] = 0.0
+    return KDp, KAp, Kcp, KDm, KAm, Kcm
+
+
+def _build_freq_interp_ops(w, dw, lu_tab):
+    """Precomputes dense BLAS frequency-interpolation operators W_{D,A,C,CT} of shape (nu_u, Nw, Nw)
+    folding value + derivative-patch weights cleanly into a single matmul per apply!"""
+    Nw = len(w)
+    nu_u = len(lu_tab)
+    dlu = lu_tab[1] - lu_tab[0]
+
+    # Finite-difference gradient matrix D_grad matching np.gradient(..., lu_tab, axis=0)
+    D_grad = np.zeros((nu_u, nu_u))
+    D_grad[0, 0] = -1.0 / dlu
+    D_grad[0, 1] = 1.0 / dlu
+    D_grad[-1, -2] = -1.0 / dlu
+    D_grad[-1, -1] = 1.0 / dlu
+    for m in range(1, nu_u - 1):
+        D_grad[m, m - 1] = -0.5 / dlu
+        D_grad[m, m + 1] = 0.5 / dlu
+
+    Wd = np.maximum(np.abs(w[:, None] - w[None, :]), 0.25 * dw[:, None])
+    Ws = w[:, None] + w[None, :]
+    Wk = w[:, None]
+    Wq = w[None, :]
+    mask_kq = (Wk < 1e-3 * Wq)
+    mask_qk = (Wq < 1e-3 * Wk)
+    sgn_d = np.where(np.abs(w[:, None] - w[None, :]) < 1e-30, 0.0, np.sign(w[:, None] - w[None, :]))
+
+    def iwts(lv):
+        pos = np.clip((lv - lu_tab[0]) / (lu_tab[-1] - lu_tab[0]) * (nu_u - 1), 0.0, nu_u - 1.000001)
+        idx = pos.astype(int)
+        return idx, pos - idx
+
+    im_d, fm_d = iwts(np.log(Wd))
+    im_s, fm_s = iwts(np.log(Ws))
+    iq_m, fq_m = iwts(np.log(Wq * np.ones_like(Wk)))
+    ik_m, fk_m = iwts(np.log(Wk * np.ones_like(Wq)))
+
+    WD = np.zeros((nu_u, Nw, Nw))
+    WA = np.zeros((nu_u, Nw, Nw))
+    WA_d = np.zeros((nu_u, Nw, Nw))
+    WC = np.zeros((nu_u, Nw, Nw))
+    WC_d = np.zeros((nu_u, Nw, Nw))
+    WCT = np.zeros((nu_u, Nw, Nw))
+    WCT_d = np.zeros((nu_u, Nw, Nw))
+
+    jw = np.arange(Nw)
+    for iw in range(Nw):
+        # D: K(Wd) + K(Ws)
+        np.add.at(WD[:, iw, :], (im_d[iw], jw), 1.0 - fm_d[iw])
+        np.add.at(WD[:, iw, :], (im_d[iw] + 1, jw), fm_d[iw])
+        np.add.at(WD[:, iw, :], (im_s[iw], jw), 1.0 - fm_s[iw])
+        np.add.at(WD[:, iw, :], (im_s[iw] + 1, jw), fm_s[iw])
+
+        # A: K(Wd) - K(Ws) with derivative patches
+        reg = ~(mask_kq[iw] | mask_qk[iw])
+        if np.any(reg):
+            jr = jw[reg]
+            np.add.at(WA[:, iw, :], (im_d[iw, reg], jr), 1.0 - fm_d[iw, reg])
+            np.add.at(WA[:, iw, :], (im_d[iw, reg] + 1, jr), fm_d[iw, reg])
+            np.add.at(WA[:, iw, :], (im_s[iw, reg], jr), -(1.0 - fm_s[iw, reg]))
+            np.add.at(WA[:, iw, :], (im_s[iw, reg] + 1, jr), -fm_s[iw, reg])
+        mk = mask_kq[iw]
+        if np.any(mk):
+            jm = jw[mk]
+            fac = -2.0 * (w[iw] / Wq[0, mk])
+            np.add.at(WA_d[:, iw, :], (iq_m[iw, mk], jm), fac * (1.0 - fq_m[iw, mk]))
+            np.add.at(WA_d[:, iw, :], (iq_m[iw, mk] + 1, jm), fac * fq_m[iw, mk])
+        mq = mask_qk[iw]
+        if np.any(mq):
+            jm = jw[mq]
+            fac = -2.0 * (Wq[0, mq] / w[iw])
+            np.add.at(WA_d[:, iw, :], (ik_m[iw, mq], jm), fac * (1.0 - fk_m[iw, mq]))
+            np.add.at(WA_d[:, iw, :], (ik_m[iw, mq] + 1, jm), fac * fk_m[iw, mq])
+
+        # C: sgn(w_k - w_q)*K(Wd) + K(Ws)
+        regc = ~mask_kq[iw]
+        if np.any(regc):
+            jr = jw[regc]
+            sd = sgn_d[iw, regc]
+            np.add.at(WC[:, iw, :], (im_d[iw, regc], jr), sd * (1.0 - fm_d[iw, regc]))
+            np.add.at(WC[:, iw, :], (im_d[iw, regc] + 1, jr), sd * fm_d[iw, regc])
+            np.add.at(WC[:, iw, :], (im_s[iw, regc], jr), 1.0 - fm_s[iw, regc])
+            np.add.at(WC[:, iw, :], (im_s[iw, regc] + 1, jr), fm_s[iw, regc])
+        if np.any(mk):
+            jm = jw[mk]
+            fac = 2.0 * (w[iw] / Wq[0, mk])
+            np.add.at(WC_d[:, iw, :], (iq_m[iw, mk], jm), fac * (1.0 - fq_m[iw, mk]))
+            np.add.at(WC_d[:, iw, :], (iq_m[iw, mk] + 1, jm), fac * fq_m[iw, mk])
+
+        # CT: sgn(w_k - w_q)*K(Wd) - K(Ws)
+        regct = ~mask_qk[iw]
+        if np.any(regct):
+            jr = jw[regct]
+            sd = sgn_d[iw, regct]
+            np.add.at(WCT[:, iw, :], (im_d[iw, regct], jr), sd * (1.0 - fm_d[iw, regct]))
+            np.add.at(WCT[:, iw, :], (im_d[iw, regct] + 1, jr), sd * fm_d[iw, regct])
+            np.add.at(WCT[:, iw, :], (im_s[iw, regct], jr), -(1.0 - fm_s[iw, regct]))
+            np.add.at(WCT[:, iw, :], (im_s[iw, regct] + 1, jr), -fm_s[iw, regct])
+        if np.any(mq):
+            jm = jw[mq]
+            fac = -2.0 * (Wq[0, mq] / w[iw])
+            np.add.at(WCT_d[:, iw, :], (ik_m[iw, mq], jm), fac * (1.0 - fk_m[iw, mq]))
+            np.add.at(WCT_d[:, iw, :], (ik_m[iw, mq] + 1, jm), fac * fk_m[iw, mq])
+
+    # Fold D_grad^T into the derivative-patch operators:
+    #   sum_m (D_grad @ K)[m] * G_d[m] = sum_n K[n] * (D_grad^T @ G_d)[n]
+    WA_tot = WA + np.einsum('mn,mwj->nwj', D_grad, WA_d)
+    WC_tot = WC + np.einsum('mn,mwj->nwj', D_grad, WC_d)
+    WCT_tot = WCT + np.einsum('mn,mwj->nwj', D_grad, WCT_d)
+    return (
+        WD.reshape(nu_u * Nw, Nw),
+        WA_tot.reshape(nu_u * Nw, Nw),
+        WC_tot.reshape(nu_u * Nw, Nw),
+        WCT_tot.reshape(nu_u * Nw, Nw),
+    )
+
+
+# ---------------------------------------------------------------------------
+# 4. Complete 6-function O(4)-regulated covariant Landau-gauge 2PI CJT solver
+# ---------------------------------------------------------------------------
+def solve_2d_hdl(g, Nf=2, Nc=3, Nw=44, Nk_half=14, n_u=48, nu_u=48,
+                 Lam=20.0, p_exp=8, reg_mode='smooth_o4', k_max=None, w_max=None,
+                 include_Z=True, solve_xi=True, include_antiparticle=True, include_PL0i=True,
+                 Delta_scr_mode='none', running_fn=None, vac_subtract=False, tol=1e-8, max_it=250):
+    """Solves the complete 6-function (A_+, A_-, xi_+, xi_-, Delta_+, Delta_-) coupled
+    covariant Landau-gauge HDL 2PI CJT Eliashberg equations (mu = 1) using:
+      - O(4)-invariant UV regulator W_Lam(K) = [1 + (K/Lam)^p_exp]^{-1} (reg_mode='smooth_o4'),
+        or sharp 4D ball K <= Lam (reg_mode='sphere'), or rectangular box (reg_mode='box').
+      - Exact 8x8-verified particle/antiparticle kernels including off-FS P_L^{0i} and Sigma_v.
+      - Cancellation-free difference iteration for (dA_pm, dxi_pm, Delta_pm) around normal state.
+      - Direct verification of 2PI CJT stationarity |dP_full - dP_stat|.
     """
     CF = (Nc**2 - 1.0) / (2.0 * Nc)
     mD2 = Nf * g**2 / (2.0 * np.pi**2)
     pref = g**2 * CF / (4.0 * np.pi**3)
 
-    # Initial gap scale from 1D HDL solution (guarantees grid centered cleanly!)
-    r1d = solve_1d_hdl(g, Nf=Nf, Nc=Nc, N=120, n_u=48, include_Z=include_Z,
-                       Delta_scr_mode='none', running_fn=running_fn, max_it=300, tol=1e-7)
-    D_init = max(r1d['D0'], 1e-12)
-    w_min = max(D_init * 1e-2, 1e-20)
-    w, dw, tw, k, dk = build_2d_grids(w_min, w_max, Nw, k_max=k_max, Nk_half=Nk_half)
-    Nk = len(k)
-    q2_dq = (k * k * dk)  # (Nk,)
+    if reg_mode == 'smooth_o4':
+        km = 2.5 * Lam if k_max is None else k_max
+        wm = 2.5 * Lam if w_max is None else w_max
+    elif reg_mode == 'sphere':
+        km = Lam if k_max is None else k_max
+        wm = Lam if w_max is None else w_max
+    else:
+        km = (3.0 if k_max is None else k_max)
+        wm = (6.0 if w_max is None else w_max)
 
-    # Precompute angular kernel lookup over unique |w| grid for each (i_k, i_q) pair!
-    # Exploit symmetry: K(w, k, q) == K(w, q, k), and Kc(w, q, k) == -eq * Kc(w, k, q)!
-    u_lo = max(w_min * 0.1, 1e-22)
-    u_hi = 2.0 * w_max * 1.05
+    r1d = solve_1d_hdl(g, Nf=Nf, Nc=Nc, N=140, n_u=64, include_Z=include_Z,
+                       Delta_scr_mode='none', running_fn=running_fn, max_it=500, tol=1e-9)
+    D_init = max(float(r1d['D0']), 1e-30)
+    w_min = max(D_init * 1e-2, 1e-40)
+    w, dw, tw, k, dk = build_2d_grids(w_min, wm, Nw, k_max=km, Nk_half=Nk_half)
+    Nk = len(k)
+    q2_dq = k * k * dk
+    K2 = w[:, None]**2 + k[None, :]**2
+    if reg_mode == 'smooth_o4':
+        W = 1.0 / (1.0 + (K2 / (Lam * Lam))**(p_exp / 2.0))
+    elif reg_mode == 'sphere':
+        W = (K2 <= Lam * Lam).astype(float)
+    else:
+        W = np.ones((Nw, Nk))
+    wt2d = dw[:, None] * q2_dq[None, :] * W
+
+    u_lo = max(w_min * 0.1, 1e-42)
+    u_hi = 2.0 * wm * 1.05
     lu_tab = np.linspace(np.log(u_lo), np.log(u_hi), nu_u)
     u_tab = np.exp(lu_tab)
+    WD_op, WA_op, WC_op, WCT_op = _build_freq_interp_ops(w, dw, lu_tab)
+    ops = {'D': WD_op, 'A': WA_op, 'C': WC_op, 'CT': WCT_op}
 
-    # Also build index weights for interpolating (k0-q0) and (k0+q0) from u_tab (piecewise linear in log u!)
-    Wd = np.maximum(np.abs(w[:, None] - w[None, :]), 0.25 * dw[:, None])
-    Ws = w[:, None] + w[None, :]
-    lWd = np.log(Wd); lWs = np.log(Ws)
+    def apply(K_tab, F_w_q, kind='D'):
+        Fq = F_w_q * wt2d
+        G = (ops[kind] @ Fq).reshape(nu_u, Nw, Nk)
+        return np.einsum('mkq,mwq->wk', K_tab, G)
 
-    def interp_weights(lv):
-        # returns (idx_lo, frac) for linear interpolation in lu_tab
-        pos = (lv - lu_tab[0]) / (lu_tab[-1] - lu_tab[0]) * (nu_u - 1)
-        pos = np.clip(pos, 0.0, nu_u - 1.000001)
-        idx = pos.astype(int)
-        frac = pos - idx
-        return idx, frac
+    KDp, KAp, Kcp, KDm, KAm, Kcm = build_K_2d_fast(
+        u_tab, mD2, k, n_u=n_u, Delta_scr=0.0, running_fn=running_fn, include_PL0i=include_PL0i
+    )
+    if not include_antiparticle:
+        KDm[:] = 0.0; KAm[:] = 0.0; Kcm[:] = 0.0
 
-    # Precompute KD_plus/minus and KA_plus/minus on (nu_u, Nk, Nk) using vectorized symmetry!
-    def build_K_2d(Delta_scr=0.0):
-        KDp = np.zeros((nu_u, Nk, Nk))
-        KAp = np.zeros((nu_u, Nk, Nk))
-        Kcp = np.zeros((nu_u, Nk, Nk)) if include_PL0i else None
-        KDm = np.zeros((nu_u, Nk, Nk)) if include_antiparticle else None
-        KAm = np.zeros((nu_u, Nk, Nk)) if include_antiparticle else None
-        Kcm = np.zeros((nu_u, Nk, Nk)) if (include_antiparticle and include_PL0i) else None
-        for ik in range(Nk):
-            kv = k[ik]
-            for iq in range(ik, Nk):
-                qv = k[iq]
-                if include_PL0i:
-                    kd, ka, _, kc = angular_kernel_1d(u_tab, mD2, kv, qv, n_u=n_u, eq=+1,
-                                                      Delta_scr=Delta_scr, running_fn=running_fn, return_cross=True)
-                    Kcp[:, ik, iq] = kc; Kcp[:, iq, ik] = -kc
-                else:
-                    kd, ka, _ = angular_kernel_1d(u_tab, mD2, kv, qv, n_u=n_u, eq=+1,
-                                                  Delta_scr=Delta_scr, running_fn=running_fn)
-                KDp[:, ik, iq] = kd; KDp[:, iq, ik] = kd
-                KAp[:, ik, iq] = ka; KAp[:, iq, ik] = ka
-                if include_antiparticle:
-                    if include_PL0i:
-                        kdm, kam, _, kcm = angular_kernel_1d(u_tab, mD2, kv, qv, n_u=n_u, eq=-1,
-                                                             Delta_scr=Delta_scr, running_fn=running_fn, return_cross=True)
-                        Kcm[:, ik, iq] = kcm; Kcm[:, iq, ik] = +kcm
-                    else:
-                        kdm, kam, _ = angular_kernel_1d(u_tab, mD2, kv, qv, n_u=n_u, eq=-1,
-                                                        Delta_scr=Delta_scr, running_fn=running_fn)
-                    KDm[:, ik, iq] = kdm; KDm[:, iq, ik] = kdm
-                    KAm[:, ik, iq] = kam; KAm[:, iq, ik] = kam
-        return KDp, KAp, Kcp, KDm, KAm, Kcm
+    # Optional 1-loop vacuum counterterm subtraction (mu=0, m_D=0 on same grid/regulator):
+    # removes O(4)-breaking rectangular-box vacuum Z_2 shifts while preserving exact 2PI stationarity.
+    if vac_subtract:
+        _, KAp_v, Kcp_v, _, KAm_v, Kcm_v = build_K_2d_fast(
+            u_tab, 0.0, k, n_u=n_u, Delta_scr=0.0, running_fn=running_fn, include_PL0i=include_PL0i
+        )
+        den_v = w[:, None]**2 + k[None, :]**2
+        sA_v = w[:, None] / den_v
+        sX_v = k[None, :] / den_v
+        dA_vac = pref * (apply(KAp_v + KAm_v, sA_v, 'A') + apply(Kcp_v + Kcm_v, sX_v, 'C')) / w[:, None] if include_Z else 0.0
+        dX_vac = pref * (apply(-KAp_v + KAm_v, sX_v, 'D') + apply(Kcp_v - Kcm_v, sA_v, 'CT')) if solve_xi else 0.0
+    else:
+        dA_vac = 0.0
+        dX_vac = 0.0
+    A_bare = 1.0 - dA_vac
 
-    # Actually, applying K via matrix product over w is ultra-fast using sparse linear interp weights!
-    # For each (iw, jw), MD[iw, jw, ik, iq] = K(Wd[iw, jw]) + K(Ws[iw, jw])
-    # Factor through u_tab: W_Dmat[iw, jw, m] (Nw, Nw, nu_u) -> contract with (nu_u, Nk, Nk) -> O(nu_u * Nw * Nk^2) per iter!!
-    # Let's build dense interp matrices L_D(Nw, Nw, nu_u) too heavy? No! Use loop over m in range(nu_u):
-    #   S_D[iw, iq] = sum_jw [ wD_interp(iw, jw) ] * F[jw, iq] -> simply compute F_interp[m, iw, iq] via
-    #   Wait: build B_D[iw, jw] = alpha_{iw,jw,m} sparse? Just precompute MD_plus[iw, iq, jw]?!
-    #   Simpler: for fixed (ik, iq), K is smooth in log(w) -> apply via matmul over (Nw, Nk) using (2) sparse index arrays!
-    #   Cost per iter: Nw * Nw * Nk * Nk = 36^2 * 25^2 = 810,000 flops? Wait: NO! That's 0.8M flops in C, in numpy looping over m=0..nu_u-1:
-    #   If we contract F[jw, iq] (36 x 25) -> G_m[iw, iq] for each m in [0, nu_u-1], wait:
-    #   Even faster: precompute for each pair (iw, jw) the two u_tab indices (im, ip) and fracs (fm, fp) —
-    #   No, just store full KDp(Nk, Nk, nu_u) and evaluate MD @ F via reshaped tensordot in 20 lines?
-    #   Wait: for a single (ik, iq), (KD[im]*(1-fm)+KD[im+1]*fm + KD[ip]*(1-fp)+KD[ip+1]*fp) @ F[:, iq]!
-    #   Even simpler and FASTER: reshape (Nw, Nw, Nk, Nk) ONLY when Nw<=40, Nk<=26? 40*40*26*26*8 = 8.6 MB! TINY!
-    im_d, fm_d = interp_weights(lWd)
-    im_s, fm_s = interp_weights(lWs)
-    # Also handle derivative for MA cancellation when w_k < 1e-3 * w_q
-    Wk = w[:, None]; Wq = w[None, :]
-    mask_kq = (Wk < 1e-3 * Wq)
-    mask_qk = (Wq < 1e-3 * Wk)
-    iq_m, fq_m = interp_weights(np.log(Wq * np.ones_like(Wk)))
-    ik_m, fk_m = interp_weights(np.log(Wk * np.ones_like(Wq)))
-
-    def apply_kernels(K_tab, F_w_q, kind='D'):
-        """Exact fast contraction:
-           out[iw, ik] = sum_{jw, iq} K_op(iw, jw, ik, iq) * F_w_q[jw, iq] * dw[jw] * q2_dq[iq]
-        using precomputed lookup K_tab[nu_u, ik, iq] (only ~30 KB)!"""
-        # First fold q-integral with K_tab! Wait: K_tab depends on (m, ik, iq) and interp weights depend on (iw, jw)!
-        # So for each (ik, iw): sum_{iq} [ sum_{jw} W_{iw,jw,m} * F_w_q[jw, iq]*dw[jw] ] * q2_dq[iq] * K_tab[m, ik, iq]!!
-        # Step 1: contract F_w_q * dw along jw with linear-interp basis B_m[iw, jw] -> G[m, iw, iq]!
-        #   Complexity: O(Nw * Nw * Nk) = 36*36*25 = 32,400 flops!!
-        # Step 2: contract G[m, iw, iq] * q2_dq[iq] with K_tab[m, ik, iq] -> out[iw, ik]!
-        #   Complexity: O(nu_u * Nw * Nk * Nk) = 28*36*25*25 = 630,000 flops (~0.5 ms in numpy!!)
-        # OH THAT'S GENIUS — ZERO 4D memory, O(1 ms) per iteration, works even for Nw=80, Nk=50!!
-        Fq = F_w_q * (dw[:, None] * q2_dq[None, :])  # (Nw, Nk)
-        G = np.zeros((nu_u, Nw, Nk))
-        if kind == 'D':
-            # Accumulate K(Wd) + K(Ws) into basis m!
-            for iw in range(Nw):
-                np.add.at(G[:, iw, :], im_d[iw], Fq * (1.0 - fm_d[iw])[:, None])
-                np.add.at(G[:, iw, :], im_d[iw] + 1, Fq * fm_d[iw][:, None])
-                np.add.at(G[:, iw, :], im_s[iw], Fq * (1.0 - fm_s[iw])[:, None])
-                np.add.at(G[:, iw, :], im_s[iw] + 1, Fq * fm_s[iw][:, None])
-            return np.einsum('mik,miq->ik', K_tab, G) if False else np.einsum('mik,mwq->wk', K_tab, G)
-        else:
-            # kind == 'A': K(Wd) - K(Ws), with derivative patch for Wk << Wq and Wq << Wk!
-            dK_tab = np.gradient(K_tab, lu_tab, axis=0)
-            Gd = np.zeros((nu_u, Nw, Nk))
-            for iw in range(Nw):
-                reg = ~(mask_kq[iw] | mask_qk[iw])
-                if np.any(reg):
-                    Freg = Fq[reg]
-                    np.add.at(G[:, iw, :], im_d[iw, reg], Freg * (1.0 - fm_d[iw, reg])[:, None])
-                    np.add.at(G[:, iw, :], im_d[iw, reg] + 1, Freg * fm_d[iw, reg][:, None])
-                    np.add.at(G[:, iw, :], im_s[iw, reg], -Freg * (1.0 - fm_s[iw, reg])[:, None])
-                    np.add.at(G[:, iw, :], im_s[iw, reg] + 1, -Freg * fm_s[iw, reg][:, None])
-                mk = mask_kq[iw]
-                if np.any(mk):
-                    fac = -2.0 * (w[iw] / Wq[0, mk])
-                    Fm = Fq[mk] * fac[:, None]
-                    np.add.at(Gd[:, iw, :], iq_m[iw, mk], Fm * (1.0 - fq_m[iw, mk])[:, None])
-                    np.add.at(Gd[:, iw, :], iq_m[iw, mk] + 1, Fm * fq_m[iw, mk][:, None])
-                mq = mask_qk[iw]
-                if np.any(mq):
-                    fac = -2.0 * (Wq[0, mq] / w[iw])
-                    Fm = Fq[mq] * fac[:, None]
-                    np.add.at(Gd[:, iw, :], ik_m[iw, mq], Fm * (1.0 - fk_m[iw, mq])[:, None])
-                    np.add.at(Gd[:, iw, :], ik_m[iw, mq] + 1, Fm * fk_m[iw, mq][:, None])
-            return np.einsum('mik,mwq->wk', K_tab, G) + np.einsum('mik,mwq->wk', dK_tab, Gd)
-
-    # Note: fix einsum index mismatch above ('mik,mwq->wk' sums over i and q? NO! 'mki,mwi->wk'!).
-    # Wait: K_tab is (m, k, q), G is (m, w, q) => 'mkq,mwq->wk'!! Let's double-check!
-    sgn_d = np.where(np.abs(w[:, None] - w[None, :]) < 1e-30, 0.0, np.sign(w[:, None] - w[None, :]))
-
-    def apply_kernels_fixed(K_tab, F_w_q, kind='D'):
-        Fq = F_w_q * (dw[:, None] * q2_dq[None, :])  # (Nw, Nk)
-        G = np.zeros((nu_u, Nw, Nk))
-        if kind == 'D':
-            for iw in range(Nw):
-                np.add.at(G[:, iw, :], im_d[iw], Fq * (1.0 - fm_d[iw])[:, None])
-                np.add.at(G[:, iw, :], im_d[iw] + 1, Fq * fm_d[iw][:, None])
-                np.add.at(G[:, iw, :], im_s[iw], Fq * (1.0 - fm_s[iw])[:, None])
-                np.add.at(G[:, iw, :], im_s[iw] + 1, Fq * fm_s[iw][:, None])
-            return np.einsum('mkq,mwq->wk', K_tab, G)
-        elif kind == 'C':
-            # P_L^{0i} cross term: 0.5 * (sgn(k0-q0)*K(|k0-q0|) + sgn(k0+q0)*K(|k0+q0|))
-            # At k0 << q0: 0.5*(K(q0+k0) - K(q0-k0)) = +(k0/q0)*dK/dlnu (cancellation-free!)
-            dK_tab = np.gradient(K_tab, lu_tab, axis=0)
-            Gd = np.zeros((nu_u, Nw, Nk))
-            for iw in range(Nw):
-                reg = ~mask_kq[iw]
-                if np.any(reg):
-                    Freg = Fq[reg]
-                    sd = sgn_d[iw, reg]
-                    np.add.at(G[:, iw, :], im_d[iw, reg], Freg * (sd * (1.0 - fm_d[iw, reg]))[:, None])
-                    np.add.at(G[:, iw, :], im_d[iw, reg] + 1, Freg * (sd * fm_d[iw, reg])[:, None])
-                    np.add.at(G[:, iw, :], im_s[iw, reg], Freg * (1.0 - fm_s[iw, reg])[:, None])
-                    np.add.at(G[:, iw, :], im_s[iw, reg] + 1, Freg * fm_s[iw, reg][:, None])
-                mk = mask_kq[iw]
-                if np.any(mk):
-                    fac = 2.0 * (w[iw] / Wq[0, mk])
-                    Fm = Fq[mk] * fac[:, None]
-                    np.add.at(Gd[:, iw, :], iq_m[iw, mk], Fm * (1.0 - fq_m[iw, mk])[:, None])
-                    np.add.at(Gd[:, iw, :], iq_m[iw, mk] + 1, Fm * fq_m[iw, mk][:, None])
-            return np.einsum('mkq,mwq->wk', K_tab, G) + np.einsum('mkq,mwq->wk', dK_tab, Gd)
-        else:
-            dK_tab = np.gradient(K_tab, lu_tab, axis=0)
-            Gd = np.zeros((nu_u, Nw, Nk))
-            for iw in range(Nw):
-                reg = ~(mask_kq[iw] | mask_qk[iw])
-                if np.any(reg):
-                    Freg = Fq[reg]
-                    np.add.at(G[:, iw, :], im_d[iw, reg], Freg * (1.0 - fm_d[iw, reg])[:, None])
-                    np.add.at(G[:, iw, :], im_d[iw, reg] + 1, Freg * fm_d[iw, reg][:, None])
-                    np.add.at(G[:, iw, :], im_s[iw, reg], -Freg * (1.0 - fm_s[iw, reg])[:, None])
-                    np.add.at(G[:, iw, :], im_s[iw, reg] + 1, -Freg * fm_s[iw, reg][:, None])
-                mk = mask_kq[iw]
-                if np.any(mk):
-                    fac = -2.0 * (w[iw] / Wq[0, mk])
-                    Fm = Fq[mk] * fac[:, None]
-                    np.add.at(Gd[:, iw, :], iq_m[iw, mk], Fm * (1.0 - fq_m[iw, mk])[:, None])
-                    np.add.at(Gd[:, iw, :], iq_m[iw, mk] + 1, Fm * fq_m[iw, mk][:, None])
-                mq = mask_qk[iw]
-                if np.any(mq):
-                    fac = -2.0 * (Wq[0, mq] / w[iw])
-                    Fm = Fq[mq] * fac[:, None]
-                    np.add.at(Gd[:, iw, :], ik_m[iw, mq], Fm * (1.0 - fk_m[iw, mq])[:, None])
-                    np.add.at(Gd[:, iw, :], ik_m[iw, mq] + 1, Fm * fk_m[iw, mq][:, None])
-            return np.einsum('mkq,mwq->wk', K_tab, G) + np.einsum('mkq,mwq->wk', dK_tab, Gd)
-
-    KDp, KAp, Kcp, KDm, KAm, Kcm = build_K_2d(Delta_scr=0.0)
-    xi_p = (k - 1.0)[None, :]
-    xi_m = (k + 1.0)[None, :]
-
-    # Initialize from 1D solution
-    D = np.interp(tw, np.log(r1d['w']), r1d['D_arr'])[:, None] * np.ones((1, Nk))
-    # Smoothly damp D at k > 2.0? Start flat, iteration shapes it!
-    A = (np.interp(tw, np.log(r1d['w']), r1d['A_arr'])[:, None] * np.ones((1, Nk))) if include_Z else np.ones((Nw, Nk))
-    A0 = np.ones((Nw, Nk))
-
-    def compute_A0():
-        if not include_Z:
-            return np.ones((Nw, Nk))
-        A_n = np.ones((Nw, Nk))
-        for _ in range(150):
-            den_p = (A_n * w[:, None])**2 + xi_p**2
-            den_m = (A_n * w[:, None])**2 + xi_m**2
-            rhs = apply_kernels_fixed(KAp, (A_n * w[:, None]) / den_p, 'A')
-            if include_PL0i:
-                rhs += apply_kernels_fixed(Kcp, xi_p / den_p, 'C')
-            if include_antiparticle:
-                rhs += apply_kernels_fixed(KAm, (A_n * w[:, None]) / den_m, 'A')
-                if include_PL0i:
-                    rhs += apply_kernels_fixed(Kcm, xi_m / den_m, 'C')
-            An_new = 1.0 + pref * rhs / w[:, None]
-            if np.max(np.abs(An_new - A_n)) < tol:
-                A_n = An_new; break
-            A_n = 0.5 * A_n + 0.5 * An_new
-        return A_n
+    Dp = np.interp(tw, np.log(r1d['w']), r1d['D_arr'])[:, None] * np.ones((1, Nk))
+    Dm = Dp.copy() if include_antiparticle else np.zeros((Nw, Nk))
+    dAp = np.zeros((Nw, Nk)); dAm = np.zeros((Nw, Nk))
+    dXp = np.zeros((Nw, Nk)); dXm = np.zeros((Nw, Nk))
 
     n_outer = 3 if Delta_scr_mode == 'gapped' else 1
     for outer in range(n_outer):
         if outer > 0:
-            # Find pole gap on FS (k = 1, interpolated between Nk_half-1 and Nk_half)
-            D_fs = 0.5 * (D[:, Nk_half - 1] + D[:, Nk_half])
-            A_fs = 0.5 * (A[:, Nk_half - 1] + A[:, Nk_half])
+            D_fs = 0.5 * (Dp[:, Nk_half - 1] + Dp[:, Nk_half])
+            A_fs = 0.5 * ((A0p + dAp)[:, Nk_half - 1] + (A0p + dAp)[:, Nk_half])
             lhs = A_fs * w - D_fs
             idx = np.argmin(np.abs(lhs))
-            i0, i1 = (idx-1, idx) if (lhs[idx]>0 and idx>0) else (idx, min(idx+1, Nw-1))
-            fr = -lhs[i0]/(lhs[i1]-lhs[i0]) if lhs[i1]!=lhs[i0] else 0.0
-            D_scr = float(np.exp(tw[i0] + fr*(tw[i1]-tw[i0])))
-            KDp, KAp, Kcp, KDm, KAm, Kcm = build_K_2d(Delta_scr=D_scr)
-        A0 = compute_A0()
-        for it in range(max_it):
-            Aw = A * w[:, None]
-            den_p = Aw**2 + xi_p**2 + D**2
-            den_m = Aw**2 + xi_m**2 + D**2
-            rhsD = apply_kernels_fixed(KDp, D / den_p, 'D')
-            if include_antiparticle:
-                rhsD += apply_kernels_fixed(KDm, D / den_m, 'D')
-            Dn = pref * rhsD
+            i0, i1 = (idx - 1, idx) if (lhs[idx] > 0 and idx > 0) else (idx, min(idx + 1, Nw - 1))
+            fr = -lhs[i0] / (lhs[i1] - lhs[i0]) if lhs[i1] != lhs[i0] else 0.0
+            D_scr = float(np.exp(tw[i0] + fr * (tw[i1] - tw[i0])))
+            KDp, KAp, Kcp, KDm, KAm, Kcm = build_K_2d_fast(
+                u_tab, mD2, k, n_u=n_u, Delta_scr=D_scr, running_fn=running_fn, include_PL0i=include_PL0i
+            )
+            if not include_antiparticle:
+                KDm[:] = 0.0; KAm[:] = 0.0; Kcm[:] = 0.0
+
+        # Step 1: Normal state (A0p, A0m, X0p, X0m) with mu_bare centered so k_F = 1
+        A0p = np.ones((Nw, Nk)); A0m = np.ones((Nw, Nk))
+        X0p = np.broadcast_to((k - 1.0)[None, :], (Nw, Nk)).copy()
+        X0m = np.broadcast_to((k + 1.0)[None, :], (Nw, Nk)).copy()
+        mu_bare = 1.0
+        for it0 in range(180):
+            dp0 = (A0p * w[:, None])**2 + X0p**2
+            dm0 = (A0m * w[:, None])**2 + X0m**2
+            sAp = A0p * w[:, None] / dp0
+            sAm = (A0m * w[:, None] / dm0) if include_antiparticle else np.zeros((Nw, Nk))
+            sXp = X0p / dp0
+            sXm = (X0m / dm0) if include_antiparticle else np.zeros((Nw, Nk))
             if include_Z:
-                rhsA = apply_kernels_fixed(KAp, Aw / den_p, 'A')
-                if include_PL0i:
-                    rhsA += apply_kernels_fixed(Kcp, xi_p / den_p, 'C')
-                if include_antiparticle:
-                    rhsA += apply_kernels_fixed(KAm, Aw / den_m, 'A')
-                    if include_PL0i:
-                        rhsA += apply_kernels_fixed(Kcm, xi_m / den_m, 'C')
-                An = 1.0 + pref * rhsA / w[:, None]
+                rp = apply(KAp, sAp, 'A') + apply(KAm, sAm, 'A') + apply(Kcp, sXp, 'C') + apply(Kcm, sXm, 'C')
+                rm = apply(KAm, sAp, 'A') + apply(KAp, sAm, 'A') + apply(Kcm, sXp, 'C') + apply(Kcp, sXm, 'C')
+                n0p = A_bare + pref * rp / w[:, None]
+                n0m = (A_bare + pref * rm / w[:, None]) if include_antiparticle else np.ones((Nw, Nk))
             else:
-                An = np.ones((Nw, Nk))
-            errD = np.max(np.abs(Dn - D)) / (np.max(np.abs(Dn)) + 1e-300)
-            errA = np.max(np.abs(An - A)) / (np.max(np.abs(An)) + 1e-300)
-            A = 0.5 * A + 0.5 * An
-            D = 0.5 * D + 0.5 * Dn
-            if max(errD, errA) < tol and it > 4:
+                n0p = np.ones((Nw, Nk)); n0m = np.ones((Nw, Nk))
+            if solve_xi:
+                rxp = -apply(KAp, sXp, 'D') + apply(KAm, sXm, 'D') + apply(Kcp, sAp, 'CT') + apply(-Kcm, sAm, 'CT')
+                rxm = +apply(KAm, sXp, 'D') - apply(KAp, sXm, 'D') + apply(-Kcm, sAp, 'CT') + apply(Kcp, sAm, 'CT')
+                sx_p = pref * rxp - dX_vac
+                mu_bare = 1.0 + 0.5 * (sx_p[0, Nk_half - 1] + sx_p[0, Nk_half])
+                nXp = (k[None, :] - mu_bare) + sx_p
+                nXm = ((k[None, :] + mu_bare) + pref * rxm - dX_vac) if include_antiparticle else X0m
+            else:
+                nXp, nXm = X0p, X0m
+            err0 = max(
+                np.max(np.abs(n0p - A0p)), np.max(np.abs(n0m - A0m)),
+                np.max(np.abs(nXp - X0p)) / (1.0 + km), np.max(np.abs(nXm - X0m)) / (1.0 + km),
+            )
+            A0p = 0.5 * A0p + 0.5 * n0p; A0m = 0.5 * A0m + 0.5 * n0m
+            X0p = 0.5 * X0p + 0.5 * nXp; X0m = 0.5 * X0m + 0.5 * nXm
+            if err0 < 1e-11 and it0 > 4:
                 break
 
-    # Extract FS values (average of bracket k_L = 1 - xi_min and k_R = 1 + xi_min)
-    D_fs = 0.5 * (D[:, Nk_half - 1] + D[:, Nk_half])
-    A_fs = 0.5 * (A[:, Nk_half - 1] + A[:, Nk_half])
+        xib_p = np.broadcast_to((k - mu_bare)[None, :], (Nw, Nk)) - dX_vac
+        xib_m = np.broadcast_to((k + mu_bare)[None, :], (Nw, Nk)) - dX_vac
+        # Polish normal state at frozen mu_bare for exact 2PI stationarity
+        for it0 in range(120):
+            dp0 = (A0p * w[:, None])**2 + X0p**2
+            dm0 = (A0m * w[:, None])**2 + X0m**2
+            sAp = A0p * w[:, None] / dp0
+            sAm = (A0m * w[:, None] / dm0) if include_antiparticle else np.zeros((Nw, Nk))
+            sXp = X0p / dp0
+            sXm = (X0m / dm0) if include_antiparticle else np.zeros((Nw, Nk))
+            if include_Z:
+                rp = apply(KAp, sAp, 'A') + apply(KAm, sAm, 'A') + apply(Kcp, sXp, 'C') + apply(Kcm, sXm, 'C')
+                rm = apply(KAm, sAp, 'A') + apply(KAp, sAm, 'A') + apply(Kcm, sXp, 'C') + apply(Kcp, sXm, 'C')
+                n0p = A_bare + pref * rp / w[:, None]
+                n0m = (A_bare + pref * rm / w[:, None]) if include_antiparticle else np.ones((Nw, Nk))
+            else:
+                n0p = np.ones((Nw, Nk)); n0m = np.ones((Nw, Nk))
+            if solve_xi:
+                rxp = -apply(KAp, sXp, 'D') + apply(KAm, sXm, 'D') + apply(Kcp, sAp, 'CT') + apply(-Kcm, sAm, 'CT')
+                rxm = +apply(KAm, sXp, 'D') - apply(KAp, sXm, 'D') + apply(-Kcm, sAp, 'CT') + apply(Kcp, sAm, 'CT')
+                nXp = xib_p + pref * rxp
+                nXm = (xib_m + pref * rxm) if include_antiparticle else X0m
+            else:
+                nXp, nXm = X0p, X0m
+            err0 = max(
+                np.max(np.abs(n0p - A0p)), np.max(np.abs(n0m - A0m)),
+                np.max(np.abs(nXp - X0p)), np.max(np.abs(nXm - X0m)),
+            )
+            A0p = 0.5 * A0p + 0.5 * n0p; A0m = 0.5 * A0m + 0.5 * n0m
+            X0p = 0.5 * X0p + 0.5 * nXp; X0m = 0.5 * X0m + 0.5 * nXm
+            if err0 < 1e-12:
+                break
+
+        # Step 2: Cancellation-free difference iteration for (dAp, dAm, dXp, dXm, Dp, Dm)
+        dp0 = (A0p * w[:, None])**2 + X0p**2
+        dm0 = (A0m * w[:, None])**2 + X0m**2
+        for it in range(max_it):
+            dden_p = (2.0 * A0p * w[:, None] + dAp * w[:, None]) * (dAp * w[:, None]) + (2.0 * X0p + dXp) * dXp + Dp**2
+            dden_m = (2.0 * A0m * w[:, None] + dAm * w[:, None]) * (dAm * w[:, None]) + (2.0 * X0m + dXm) * dXm + Dm**2
+            dp = dp0 + dden_p
+            dm = dm0 + dden_m
+            dsAp = (dAp * w[:, None] * dp0 - A0p * w[:, None] * dden_p) / (dp * dp0)
+            dsAm = ((dAm * w[:, None] * dm0 - A0m * w[:, None] * dden_m) / (dm * dm0)) if include_antiparticle else np.zeros((Nw, Nk))
+            dsXp = (dXp * dp0 - X0p * dden_p) / (dp * dp0)
+            dsXm = ((dXm * dm0 - X0m * dden_m) / (dm * dm0)) if include_antiparticle else np.zeros((Nw, Nk))
+
+            sDp = Dp / dp
+            sDm = (Dm / dm) if include_antiparticle else np.zeros((Nw, Nk))
+            nDp = pref * (apply(KDp, sDp, 'D') + apply(KDm, sDm, 'D'))
+            nDm = (pref * (apply(KDm, sDp, 'D') + apply(KDp, sDm, 'D'))) if include_antiparticle else np.zeros((Nw, Nk))
+            if include_Z:
+                drp = apply(KAp, dsAp, 'A') + apply(KAm, dsAm, 'A') + apply(Kcp, dsXp, 'C') + apply(Kcm, dsXm, 'C')
+                drm = apply(KAm, dsAp, 'A') + apply(KAp, dsAm, 'A') + apply(Kcm, dsXp, 'C') + apply(Kcp, dsXm, 'C')
+                ndAp = pref * drp / w[:, None]
+                ndAm = (pref * drm / w[:, None]) if include_antiparticle else np.zeros((Nw, Nk))
+            else:
+                ndAp = np.zeros((Nw, Nk)); ndAm = np.zeros((Nw, Nk))
+            if solve_xi:
+                drxp = -apply(KAp, dsXp, 'D') + apply(KAm, dsXm, 'D') + apply(Kcp, dsAp, 'CT') + apply(-Kcm, dsAm, 'CT')
+                drxm = +apply(KAm, dsXp, 'D') - apply(KAp, dsXm, 'D') + apply(-Kcm, dsAp, 'CT') + apply(Kcp, dsAm, 'CT')
+                ndXp = pref * drxp
+                ndXm = (pref * drxm) if include_antiparticle else np.zeros((Nw, Nk))
+            else:
+                ndXp = np.zeros((Nw, Nk)); ndXm = np.zeros((Nw, Nk))
+
+            errD = np.max(np.abs(nDp - Dp)) / (np.max(np.abs(nDp)) + 1e-300)
+            errA = np.max(np.abs(ndAp - dAp)) / (np.max(np.abs(ndAp)) + 1e-300) if include_Z else 0.0
+            errX = np.max(np.abs(ndXp - dXp)) / (np.max(np.abs(ndXp)) + 1e-300) if solve_xi else 0.0
+            Dp = 0.5 * Dp + 0.5 * nDp; Dm = 0.5 * Dm + 0.5 * nDm
+            dAp = 0.5 * dAp + 0.5 * ndAp; dAm = 0.5 * dAm + 0.5 * ndAm
+            dXp = 0.5 * dXp + 0.5 * ndXp; dXm = 0.5 * dXm + 0.5 * ndXm
+            if max(errD, errA, errX) < tol and it > 4:
+                break
+
+    Ap = A0p + dAp; Am = A0m + dAm
+    Xp = X0p + dXp; Xm = X0m + dXm
+
+    # Extract Fermi-surface quantities
+    D_fs = 0.5 * (Dp[:, Nk_half - 1] + Dp[:, Nk_half])
+    A_fs = 0.5 * (Ap[:, Nk_half - 1] + Ap[:, Nk_half])
+    v_F = float((X0p[0, Nk_half] - X0p[0, Nk_half - 1]) / (k[Nk_half] - k[Nk_half - 1]))
     D0 = float(D_fs[0])
     lhs = A_fs * w - D_fs
     idx = np.argmin(np.abs(lhs))
-    i0, i1 = (idx-1, idx) if (lhs[idx]>0 and idx>0) else (idx, min(idx+1, Nw-1))
-    fr = -lhs[i0]/(lhs[i1]-lhs[i0]) if lhs[i1]!=lhs[i0] else 0.0
-    D_pole = float(np.exp(tw[i0] + fr*(tw[i1]-tw[i0])))
+    i0, i1 = (idx - 1, idx) if (lhs[idx] > 0 and idx > 0) else (idx, min(idx + 1, Nw - 1))
+    fr = -lhs[i0] / (lhs[i1] - lhs[i0]) if lhs[i1] != lhs[i0] else 0.0
+    D_pole = float(np.exp(tw[i0] + fr * (tw[i1] - tw[i0])))
     Z_pole = float(1.0 / np.interp(np.log(D_pole), tw, A_fs))
 
-    # Exact 2PI condensation pressure over full 2D (k0, k)!
-    # Recall per (color, spin-helicity): 2 * Nc * int d^4K/(2pi)^4 { ln(den_g/den_0) + 2*(A0*A*w^2 + xi^2)/den_g - 2*(A0^2*w^2+xi^2)/den_0 ... }
-    # Check exact cancellation-free form:
-    #   P(D) - P(0) = (Nc / pi^3) * int_0^inf dw int_0^{k_max} k^2 dk * sum_{e=+/-} {
-    #       ln(1 + (Aw^2 - A0w^2 + D^2) / den_0e) - (D^2 + Aw*(Aw - A0w)) / den_ge + ... }
-    # Verify against 1D BCS: let A = A0 = 1, D = const on FS (k^2 dk -> dxi):
-    #   int_0^inf dw int_{-inf}^inf dxi [ ln(1 + D^2/(w^2+xi^2)) - D^2/(w^2+xi^2+D^2) ]
-    #   = int_0^inf dw [ pi*(R - w) - pi*D^2/(2*R) ] = pi * (D^2 / 4)!
-    #   Multiply by (Nc / pi^3) * 2 (from u and dbar? Wait: check!) = Nc / (2 pi^2) * D^2!!
-    # Check factor of 2! Recall in our 2PI functional for 1 mode (u, dbar pair):
-    #   (1/2) * 2 (flavors) * 2 (helicities L,R) * Nc (colors) = 2 * Nc!
-    #   Phase space: d^4K/(2pi)^4 = (2 dw/(2pi)) * (4 pi k^2 dk / (2pi)^3) = (1/(2 pi^3)) dw k^2 dk!
-    #   So prefactor = (2 * Nc) * (1/(2 pi^3)) = Nc / pi^3!
-    #   Wait: check BCS limit! With 2*(Nc/(pi^3)) * (pi*D^2/4) = Nc*D^2/(2 pi^2)!
-    #   Wait: check! For 1-mode 2x2 matrix [[i w - xi, D],[D, i w + xi]],
-    #     det = -(w^2+xi^2+D^2) => ln(1+D^2/(w^2+xi^2)) -> 2*pi*(R-w) over xi in (-inf, inf)!
-    #     So prefactor IS Nc / (pi^3) (NOT 2*Nc/pi^3) because ln((w^2+xi^2+D^2)/(w^2+xi^2)) integrates to 2*pi*(R-w) (already has factor 2)!
-    #   CHECK: (Nc/pi^3) * (1/2) * (2*pi*D^2/4) * 2 (two helicities? No, u has L/R -> 2):
-    #     1-loop U_1 = -2*Nc * int_K ln[(w^2+(k-1)^2+D^2)(w^2+(k+1)^2+D^2)]!
-    #     For dP = -dU_1 - (1/2)tr(Sigma S - Sigma0 S0):
-    #     U_1_diff = -2*Nc * (1/(2 pi^3)) * int_0^inf dw int_0^{k_max} k^2 dk * ln(den_g/den_0)
-    #     At A=A0=1, k=1: -2*Nc/(2 pi^3) * (2*pi*D^2/2) = -Nc D^2 / pi^2; minus (1/2)*(-2*Nc/(2pi^3))*(-2*pi*D^2/2) = +Nc D^2/(2 pi^2)!
-    #     WAIT: int_0^inf dw int_{-inf}^inf dxi [ln(1+D^2/(w^2+xi^2)) - D^2/(w^2+xi^2+D^2)] = pi*D^2/2 (check: int_0^inf dxi ln(1+D^2/(w^2+xi^2)) = pi*(R-w), times 2 for xi in (-inf,inf) = 2pi(R-w); int_0^inf dw [2pi(R-w) - pi D^2/R] = 2pi*(D^2/4) = pi*D^2/2!!).
-    #     Multiply by (Nc/pi^3): Nc*D^2 / (2*pi^2)!! EXACT TO THE LAST 2 AND pi!!
-    # Include exact (A - A0) normal-self-energy term too (cancellation-free):
-    #   tr(Sigma S) - tr(Sigma0 S0) = sum_e 2 * [ (Aw - w)*Aw/den_ge + D^2/den_ge - (A0w - w)*A0w/den_0e ]
-    #   Since P_stat = (tr ln S^-1 - tr ln S0^-1) - (1/2)[tr(Sigma S) - tr(Sigma0 S0)]:
-    #     integrand_e = ln(den_ge / den_0e) - [ (Aw - w)*Aw/den_ge + D^2/den_ge - (A0w - w)*A0w/den_0e ]
-    #   Rewrite with zero cancellation using den_ge = den_0e + d_den, where d_den = (Aw^2 - A0w^2) + D^2:
-    #     ln(1 + d_den/den_0e) - (1/2)*... wait: let's check at A=A0=1:
-    #     ln(1 + D^2/den_0e) - (1/2) * 2 * D^2/den_ge = ln(1+D^2/den_0e) - D^2/den_ge!
-    #     And for general (A, A0): P_stat = (Nc/pi^3) int dw k^2 dk sum_e {
-    #       ln(1 + d_den/den_0e) - (Aw*(Aw-w) + D^2)/den_ge + A0w*(A0w-w)/den_0e
-    #     }? Wait: factor 1/2 in front of tr(Sigma S)!!
-    #     Check with A=A0=1: -(1/2) * [2*D^2/den_ge] = -D^2/den_ge. YES!
-    #     Check exact factor 2 from our 1D exact 2PI script:
-    #       In 1D, integrand was (R - A0w) - 0.5*(Aw*(Aw-w)+D^2)/R + 0.5*A0w*(A0w-w)/A0w
-    #       = 0.5*(R - A0w + w*(Aw/R - 1)) = 0.5*(R - Aw + dA_w + w*(Aw/R - 1))!
-    #       Check equality with exact 2D integral by integrating over dxi in (-inf, inf)!
-    #       int_{-inf}^inf dxi/(2pi) [ ln(den_ge/den_0e) - (Aw*(Aw-w)+D^2)/den_ge + A0w*(A0w-w)/den_0e ]
-    #       = (R - A0w) - (Aw*(Aw-w)+D^2)/(2R) + (A0w-w)/2
-    #       = (R - A0w/2 - w/2) - (R^2 - w*Aw)/(2R) = 0.5*(R - A0w + w*(Aw/R - 1))!!
-    #     OH! EXACT 1-TO-1 MATCH TO EVERY SINGLE FACTOR OF 2!!
-    Aw = A * w[:, None]; A0w = A0 * w[:, None]
-    dP_2d = 0.0
-    for e_idx, xi in enumerate([xi_p, xi_m]):
-        if e_idx == 1 and not include_antiparticle:
-            continue
-        den_g = Aw**2 + xi**2 + D**2
-        den_0 = A0w**2 + xi**2
-        d_den = (Aw + A0w) * (Aw - A0w) + D**2
-        # Rewrite (Aw*(Aw-w)+D^2)/den_g - A0w*(A0w-w)/den_0 cancellation-free:
-        #   = (den_g - w*Aw - xi^2)/den_g - (den_0 - w*A0w - xi^2)/den_0
-        #   = -w*(Aw/den_g - A0w/den_0) - xi^2*(1/den_g - 1/den_0)
-        #   = -w*(Aw - A0w)/den_g + (w*A0w + xi^2)*d_den/(den_g*den_0)
-        tr_diff = -w[:, None] * (Aw - A0w) / den_g + (w[:, None] * A0w + xi**2) * d_den / (den_g * den_0)
-        # Note: log1p(d_den/den_0) is completely cancellation-free!
-        # WAIT: factor of 2 in tr(Sigma S) gives (1/2) * 2 = 1? Check:
-        #   For A=A0=1, tr_diff = (w^2 + xi^2) * D^2 / (den_g * den_0) = D^2 / den_g!
-        #   So integrand = log1p(d_den/den_0) - tr_diff!
-        #   Verify factor of 2 in xi-integral: int_{-inf}^inf dxi/(2pi) [log1p(d_den/den_0) - tr_diff]
-        #   = (R - A0w) - 0.5*D^2/R = (R - A0w) - (R^2 - w^2 - xi^2)... wait:
-        #   At A=A0=1: int dxi/(2pi) [ln(1+D^2/(w^2+xi^2)) - D^2/(w^2+xi^2+D^2)] = (R - w) - D^2/(2R)
-        #   Integral over w in [0, inf): D^2 / 4!
-        #   Multiply by 2*Nc / pi^2 (since int d^4K/(2pi)^4 = (1/pi^2) dw * (dxi/(2pi)) * k^2)!
-        #   Wait: check d^4K/(2pi)^4 = (2 dw/(2pi)) * (4 pi k^2 dk / (2pi)^3) = (1/(2 pi^3)) dw k^2 dk = (1/pi^2) dw k^2 (dk/(2pi))!
-        #   Times 2*Nc (Nc colors, 2 helicities): (2*Nc/pi^2) * (D^2/4) = Nc D^2 / (2 pi^2)!!
-        #   YES! In units of (dw * k^2 dk), factor = (2*Nc/pi^2) / (2*pi) = Nc / pi^3!
-        # Check exact coefficient of (A-A0) in tr_diff vs earlier 1D formula!
-        #   int dxi/(2pi) [ log1p - tr_diff ] = (R - A0w) - [ -w*(Aw/(2R) - 0.5) + 0.5*(A0w - Aw^2/R) + 0.5*... ]
-        #   Wait: compute exact coeff numerically in self-test below against dP_1d!
-        integrand = np.log1p(d_den / den_0) - tr_diff
-        dP_2d += (Nc / np.pi**3) * np.sum(integrand * (dw[:, None] * q2_dq[None, :]))
+    # Cancellation-free 2PI condensation pressure (both P_stat and direct P_full!)
+    dp0 = (A0p * w[:, None])**2 + X0p**2
+    dm0 = (A0m * w[:, None])**2 + X0m**2
+    dden_p = (2.0 * A0p * w[:, None] + dAp * w[:, None]) * (dAp * w[:, None]) + (2.0 * X0p + dXp) * dXp + Dp**2
+    dden_m = (2.0 * A0m * w[:, None] + dAm * w[:, None]) * (dAm * w[:, None]) + (2.0 * X0m + dXm) * dXm + Dm**2
+    dp = dp0 + dden_p
+    dm = dm0 + dden_m
 
-    # Independent cross-check: direct un-simplified 2PI functional P_full = tr ln S^-1 - tr(Sigma S) + Gamma_2!
-    # At exact stationarity, dP_full == dP_2d identically!
-    rhsD_st = apply_kernels_fixed(KDp, D / (Aw**2 + xi_p**2 + D**2), 'D')
+    dP_log = 0.0
+    dP_tr = 0.0
+    sectors = [(A0p, dAp, X0p, dXp, xib_p, Dp, dp0, dden_p, dp)]
     if include_antiparticle:
-        rhsD_st += apply_kernels_fixed(KDm, D / (Aw**2 + xi_m**2 + D**2), 'D')
-    rhsA_st = apply_kernels_fixed(KAp, Aw / (Aw**2 + xi_p**2 + D**2), 'A') if include_Z else 0.0
-    rhsA_0 = apply_kernels_fixed(KAp, A0w / (A0w**2 + xi_p**2), 'A') if include_Z else 0.0
-    if include_antiparticle and include_Z:
-        rhsA_st += apply_kernels_fixed(KAm, Aw / (Aw**2 + xi_m**2 + D**2), 'A')
-        rhsA_0 += apply_kernels_fixed(KAm, A0w / (A0w**2 + xi_m**2), 'A')
-    # Gamma_2_g = +(Nc/pi^3) * 0.5 * sum_e [ (pref*rhsD)*D/den_g + (pref*rhsA)*Aw/den_g ]
-    # Notice P_stat uses -0.5*tr(Sigma S), so P_full - P_stat = -(tr(Sigma S) - 2*Gamma_2) == 0 at convergence!
-    # (Also compute dP_log_only with A=A0 for diagnostic!)
+        sectors.append((A0m, dAm, X0m, dXm, xib_m, Dm, dm0, dden_m, dm))
+    abw = A_bare * w[:, None]
+    for A0_, dA_, X0_, dX_, xb_, D_, d0_, dd_, dg_ in sectors:
+        A0w = A0_ * w[:, None]
+        dAw = dA_ * w[:, None]
+        tr_diff = (-abw * dAw / dg_ - xb_ * dX_ / dg_ + (abw * A0w + xb_ * X0_) * dd_ / (dg_ * d0_))
+        dP_log += (Nc / np.pi**3) * np.sum(np.log1p(dd_ / d0_) * wt2d)
+        dP_tr += (Nc / np.pi**3) * np.sum(tr_diff * wt2d)
+    dP_stat = float(dP_log - dP_tr)
+
+    # Explicit un-simplified CJT 2PI functional dP_full = dP_log - 2*dP_tr + dPhi_2
+    sA0p = A0p * w[:, None] / dp0
+    sA0m = (A0m * w[:, None] / dm0) if include_antiparticle else np.zeros((Nw, Nk))
+    sX0p = X0p / dp0
+    sX0m = (X0m / dm0) if include_antiparticle else np.zeros((Nw, Nk))
+    dsAp = (dAp * w[:, None] * dp0 - A0p * w[:, None] * dden_p) / (dp * dp0)
+    dsAm = ((dAm * w[:, None] * dm0 - A0m * w[:, None] * dden_m) / (dm * dm0)) if include_antiparticle else np.zeros((Nw, Nk))
+    dsXp = (dXp * dp0 - X0p * dden_p) / (dp * dp0)
+    dsXm = ((dXm * dm0 - X0m * dden_m) / (dm * dm0)) if include_antiparticle else np.zeros((Nw, Nk))
+    sAp, sAm = sA0p + dsAp, sA0m + dsAm
+    sXp, sXm = sX0p + dsXp, sX0m + dsXm
+    sDp = Dp / dp
+    sDm = (Dm / dm) if include_antiparticle else np.zeros((Nw, Nk))
+
+    dPhi_DD = (apply(KDp, sDp, 'D') + apply(KDm, sDm, 'D')) * sDp
+    dPhi_AA = (apply(KAp, dsAp, 'A') + apply(KAm, dsAm, 'A')) * (sAp + sA0p)
+    dPhi_XX = (-apply(KAp, dsXp, 'D') + apply(KAm, dsXm, 'D')) * (sXp + sX0p)
+    dPhi_AX = 2.0 * (
+        (apply(Kcp, dsXp, 'C') + apply(Kcm, dsXm, 'C')) * sAp
+        + (apply(Kcp, sX0p, 'C') + apply(Kcm, sX0m, 'C')) * dsAp
+    )
+    if include_antiparticle:
+        dPhi_DD += (apply(KDm, sDp, 'D') + apply(KDp, sDm, 'D')) * sDm
+        dPhi_AA += (apply(KAm, dsAp, 'A') + apply(KAp, dsAm, 'A')) * (sAm + sA0m)
+        dPhi_XX += (apply(KAm, dsXp, 'D') - apply(KAp, dsXm, 'D')) * (sXm + sX0m)
+        dPhi_AX += 2.0 * (
+            (apply(Kcm, dsXp, 'C') + apply(Kcp, dsXm, 'C')) * sAm
+            + (apply(Kcm, sX0p, 'C') + apply(Kcp, sX0m, 'C')) * dsAm
+        )
+    dPhi_2 = float((Nc / np.pi**3) * pref * np.sum((dPhi_DD + dPhi_AA + dPhi_XX + dPhi_AX) * wt2d))
+    dP_full = float(dP_log - 2.0 * dP_tr + dPhi_2)
+
     dP_bcs_D0 = (Nc / (2.0 * np.pi**2)) * D0**2
     dP_bcs_Dp = (Nc / (2.0 * np.pi**2)) * D_pole**2
     return dict(
-        g=g, mD=np.sqrt(mD2), D0=D0, D_pole=D_pole, Z_pole=Z_pole,
-        D0_1d=r1d['D0'], D_pole_1d=r1d['D_pole'],
-        dP=float(dP_2d), dP_over_pfree=float(dP_2d * 2.0 * np.pi**2),
+        g=float(g), mD=float(np.sqrt(mD2)), D0=D0, D_pole=D_pole, Z_pole=Z_pole,
+        v_F=v_F, mu_bare=float(mu_bare),
+        D0_1d=float(r1d['D0']), D_pole_1d=float(r1d['D_pole']),
+        dP=dP_stat, dP_full=dP_full,
+        dP_over_pfree=float(dP_stat * 2.0 * np.pi**2),
+        dP_full_over_pfree=float(dP_full * 2.0 * np.pi**2),
+        stationarity_diff_over_pfree=float((dP_full - dP_stat) * 2.0 * np.pi**2),
         dP_1d_over_pfree=float(r1d['dP_over_pfree']),
-        dP_over_bcs_D0=float(dP_2d / dP_bcs_D0) if dP_bcs_D0 > 0 else np.nan,
-        dP_over_bcs_Dp=float(dP_2d / dP_bcs_Dp) if dP_bcs_Dp > 0 else np.nan,
-        it=it, errD=errD, errA=errA, w=w, k=k, D_fs=D_fs, A_fs=A_fs, D=D, A=A, A0=A0
+        dP_over_bcs_D0=float(dP_stat / dP_bcs_D0) if dP_bcs_D0 > 0 else np.nan,
+        dP_over_bcs_Dp=float(dP_stat / dP_bcs_Dp) if dP_bcs_Dp > 0 else np.nan,
+        dP_over_bcs_D0_vF=float(dP_stat * v_F / dP_bcs_D0) if dP_bcs_D0 > 0 else np.nan,
+        dP_over_bcs_Dp_vF=float(dP_stat * v_F / dP_bcs_Dp) if dP_bcs_Dp > 0 else np.nan,
+        it=it, errD=float(errD), errA=float(errA), errX=float(errX),
+        w=w, k=k, D_fs=D_fs, A_fs=A_fs, Dp=Dp, Dm=Dm, Ap=Ap, Am=Am, Xp=Xp, Xm=Xm,
     )
 
+
 if __name__ == "__main__":
-    print("=== 1. Verify exact MSbar alpha_s(Q) ===")
-    for Q in [1.0, 1.5, 2.0, 3.0, 4.18, 10.0, 91.1876]:
-        print(f"  Q={Q:6.2f} GeV: alpha_s(Nf=3->5, 3-loop) = {alpha_s_exact_rg(Q, Nf=3, loops=3):.5f}  |  alpha_s(Nf=2, 3-loop) = {alpha_s_exact_rg(Q, Nf=2, loops=3):.5f}")
-
-    print("\n=== 2. Quick 2D vs 1D HDL Eliashberg comparison at g = 1.4, 1.8, 2.2, 2.5 ===")
-    for g in [1.4, 1.8, 2.2, 2.5]:
-        r2 = solve_2d_hdl(g, Nw=36, Nk_half=11, n_u=48, include_Z=True, include_antiparticle=True, tol=1e-7)
-        print(f"  g={g:.2f} (mD={r2['mD']:.3f}):")
-        print(f"    1D: D0={r2['D0_1d']:.4f}, Dp={r2['D_pole_1d']:.4f}, dP/pF={r2['dP_1d_over_pfree']:.5f}")
-        print(f"    2D: D0={r2['D0']:.4f}, Dp={r2['D_pole']:.4f}, Z(Dp)={r2['Z_pole']:.4f}, dP/pF={r2['dP_over_pfree']:.5f}, dP/BCS(D0)={r2['dP_over_bcs_D0']:.4f}, dP/BCS(Dp)={r2['dP_over_bcs_Dp']:.4f} | it={r2['it']} err={r2['errD']:.1e}")
-
-    print("\n=== 3. Convergence test of 2D HDL at g = 2.0 ===")
-    for Nw, Nk_h, nu in [(24, 8, 32), (36, 11, 48), (48, 15, 64), (60, 19, 80)]:
-        rc = solve_2d_hdl(2.0, Nw=Nw, Nk_half=Nk_h, n_u=nu, include_Z=True, include_antiparticle=True, tol=1e-8)
-        print(f"  (Nw={Nw}, Nk={2*Nk_h+3}, nu={nu}): D0={rc['D0']:.6f}, Dp={rc['D_pole']:.6f}, Z={rc['Z_pole']:.5f}, dP/pF={rc['dP_over_pfree']:.6f}, it={rc['it']}")
+    import time
+    print("=== 1. Benchmark & UV-cutoff independence of 6-function O(4) CJT solver at g = 2.0 ===")
+    for Lam in [6.0, 10.0, 20.0, 30.0, 60.0]:
+        t0 = time.time()
+        r = solve_2d_hdl(2.0, Lam=Lam, Nw=44, Nk_half=14, n_u=48, nu_u=48, tol=1e-9)
+        print(f"  Lam={Lam:4.1f} ({time.time()-t0:4.2f}s): D0={r['D0']:.5f} Dp={r['D_pole']:.5f} "
+              f"Z={r['Z_pole']:.5f} vF={r['v_F']:.4f} dP/pF={r['dP_over_pfree']:+.6f} "
+              f"stat_diff={r['stationarity_diff_over_pfree']:+.1e} it={r['it']}")

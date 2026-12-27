@@ -149,10 +149,11 @@ def angular_kernel_1d(w, mD2, k=1.0, q=1.0, n_u=64, eq=+1, Delta_scr=0.0,
     KB = np.sum(w_ct * rf * (cBL - cT * DT), axis=-1)
     if return_cross:
         # Off-diagonal covariant Landau projector P_L^{0i} = -P_0 p_i / P^2 cross term in Sigma_A
-        # Exact coefficient (verified vs 4x4 Euclidean Dirac matrices to 1e-16):
-        #   +(|P_0| p / P^2) * D_L^cov * (phat.khat + eq * phat.qhat) * sgn(P_0) * (eq*q - mu) / (k0 * den)
-        # Note: vanishes on particle Fermi surface (eq=+1, q=mu) and identically in gap kernel K_D.
-        c_cross = (np.abs(wb) * p / P2_s) * DL_cov * (pk + eq * pq) if gauge != 'coulomb' else 0.0
+        # Exact coefficient (verified vs 8x8 Euclidean Dirac-Nambu matrices to 1e-16):
+        #   eq * (|P_0| p / P^2) * D_L^cov * (ek*phat.khat + eq*phat.qhat) = (|P_0| p / P^2) * D_L^cov * (er*phat.khat + phat.qhat)
+        # where er = ek * eq (here eq plays the role of er = ek*eq for ek=+1!).
+        # Note: vanishes on particle Fermi surface (er=+1, q=mu) and identically in gap kernel K_D.
+        c_cross = (np.abs(wb) * p / P2_s) * DL_cov * (eq * pk + pq) if gauge != 'coulomb' else 0.0
         Kc = np.sum(w_ct * rf * c_cross, axis=-1)
         return KD, KA, KB, Kc
     return KD, KA, KB
