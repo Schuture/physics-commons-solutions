@@ -70,6 +70,9 @@ def load_3d_runs():
             s["Q_gw_post_mean"] = s["Q_gw_late"]
             s["t_last_fsym"] = None
             s["vw_late_3d"] = None
+        # Early mean vw_eff over first 3 snapshots (pre-percolation)
+        early_w = [float(r["vw_eff"]) for r in ts[:3] if float(r["vw_eff"]) > 0]
+        s["vw_early_3d"] = float(np.mean(early_w)) if early_w else None
         runs[name] = s
     return runs
 
@@ -146,9 +149,17 @@ def main():
             k_rat = cur["K_max"] / base["K_max"]
             vp_rat = (cur["v_perp2_max"] / base["v_perp2_max"]) if base["v_perp2_max"] > 0 else float("nan")
             within_2x = (0.5 <= s_rat <= 2.0)
+            L_val = round(N * dx, 1)
+            # Exclude (vw=0.44, alpha=0.05) small-box L=96 pair from headline result:
+            # starts with 21% of box in bubbles (f_sym(0)=0.788) and early vw_eff=0.78/0.56 != 0.44
+            is_headline = not (vw == 0.44 and alpha == 0.05 and L_val <= 100.0)
             row = {
-                "vw": vw, "alpha": alpha, "da_over_a": da, "N": N, "dx": dx, "L": round(N * dx, 1),
+                "vw": vw, "alpha": alpha, "da_over_a": da, "N": N, "dx": dx, "L": L_val,
                 "R_star": round(base["R_star"], 2), "t_fin": tfin, "seed": seed, "tag_2603": t2603,
+                "gw_source": base.get("gw_source", "unknown"),
+                "headline": is_headline,
+                "f_sym_0_base": base.get("f_sym_0"), "f_sym_0_cur": cur.get("f_sym_0"),
+                "vw_early_base": base.get("vw_early_3d"), "vw_early_cur": cur.get("vw_early_3d"),
                 "eta_base": base["eta"], "eta_cur": cur["eta"],
                 "f_sym_end_base": base["t_last_fsym"], "f_sym_end_cur": cur["t_last_fsym"],
                 "Uf_base": base["U_f_max"], "Uf_cur": cur["U_f_max"], "Uf_ratio": u_rat,
@@ -162,10 +173,22 @@ def main():
                 "dE_max_base": base["dE_rel_max"], "dE_max_cur": cur["dE_rel_max"],
             }
             pair_rows.append(row)
-            print(f"vw={vw:.2f} a={alpha:.2f} da={da:.4f} N={N}(L={N*dx:.0f}) | "
+            tag = "HEADLINE" if is_headline else "EXCLUDED-DIAG"
+            print(f"[{tag:13s}] vw={vw:.2f} a={alpha:.2f} da={da:.4f} N={N}(L={L_val:.0f}) src={row['gw_source']} | "
                   f"Uf {u_rat:.3f}x K {k_rat:.3f}x vperp2 {vp_rat:.3f}x | "
                   f"S_late={s_rat:.3f}x S_last={sl_rat:.3f}x S_peak={sp_rat:.3f}x | "
                   f"within2x={within_2x} | dE={max(base['dE_rel_max'], cur['dE_rel_max']):.2e}")
+
+    print("\n=== COMPARISON WITH 1906.00480 TABLE 1 (BASELINE da/a=0.0059, FLUID-ONLY) ===")
+    for name, s in sorted(runs.items()):
+        if abs(s["da_over_a"] - 0.0059) > 1e-6:
+            continue
+        vw = s.get("vw_target")
+        alpha = round(s["alpha"], 2)
+        ref = REF_1906.get((vw, alpha))
+        if ref:
+            s_ours = s["Q_gw_late"] / ref["Q_exp"]
+            print(f"{name:30s} R*={s['R_star']:4.1f} Q_late={s['Q_gw_late']:.3e} (1906 Q_gw={ref['Q_gw']:.2e}, Q_exp={ref['Q_exp']:.2e}) | S_ours={s_ours:.4f} vs 1906 S={ref['S']:.4f}")
 
     # Save summary CSV & JSON
     if pair_rows:
@@ -265,28 +288,34 @@ def main():
     fig.savefig(os.path.join(FIG_DIR, "fig1_tier1_shock_and_1d.png"), dpi=160)
     plt.close(fig)
 
-    # --- Fig 2: Headline 3D S(da/a) / S(0.0059) vs factor-of-2 band! ---
+    # --- Fig 2: Headline 3D fluid-only S(da/a) / S(0.0059) vs factor-of-2 band! ---
     fig, axes = plt.subplots(1, 2, figsize=(11.8, 4.6))
     ax = axes[0]
     ax.axhspan(0.5, 2.0, color="#2ca02c", alpha=0.12, label="Factor-of-2 band $[0.5, 2.0]$")
     ax.axhline(1.0, color="k", lw=1.0, ls="--")
-    # Plot S_ratio_late for main da=0.059 (and da=0.10 if present)
-    std_pairs = [r for r in pair_rows if not r["tag_2603"]]
+    # Plot S_ratio_late for headline pairs (and show excluded small-box diag separately as grey 'x')
+    std_pairs = [r for r in pair_rows if not r["tag_2603"] and r["headline"]]
+    excl_pairs = [r for r in pair_rows if not r["tag_2603"] and not r["headline"]]
     for vw, col, mk in [(0.24, "#d62728", "s"), (0.44, "#1f77b4", "o"), (0.56, "#9467bd", "^")]:
         p059 = sorted([(r["alpha"], r["S_ratio_late"], r["N"]) for r in std_pairs if r["vw"] == vw and abs(r["da_over_a"] - 0.059) < 0.002])
         if p059:
             ax.plot([p[0] for p in p059], [p[1] for p in p059], f"-{mk}", color=col, lw=2.0, ms=8,
-                    label=rf"$v_w={vw:.2f}$, $\delta a/a=0.059$")
+                    label=rf"$v_w={vw:.2f}$, $\delta a/a=0.059$ (headline)")
         p100 = sorted([(r["alpha"], r["S_ratio_late"], r["N"]) for r in std_pairs if r["vw"] == vw and abs(r["da_over_a"] - 0.10) < 0.005])
         if p100:
             ax.plot([p[0] for p in p100], [p[1] for p in p100], f"--{mk}", color=col, mfc="none", lw=1.6, ms=9, mew=1.6,
-                    label=rf"$v_w={vw:.2f}$, $\delta a/a=0.100$")
+                    label=rf"$v_w={vw:.2f}$, $\delta a/a=0.100$ (headline)")
+    if excl_pairs:
+        ax.plot([r["alpha"] for r in excl_pairs], [r["S_ratio_late"] for r in excl_pairs],
+                "x", color="#7f7f7f", ms=8.5, mew=1.8, linestyle="none",
+                label=r"Excluded $L=96$ diag. ($\alpha=0.05$)")
     ax.set_xlabel(r"Transition strength $\alpha_N$")
     ax.set_ylabel(r"$S(\delta a/a)\ /\ S(0.0059)$")
-    ax.set_title(r"(a) 3D matched-pair GW suppression ratio (fixed $M^2, \ell_w$)")
+    ax.set_title(r"(a) 3D fluid-only GW suppression ratio (fixed $M^2, \ell_w$)")
     ax.set_yscale("log")
     ax.set_ylim(0.35, 3.0)
-    ax.legend(fontsize=8.5, loc="best")
+    ax.set_xlim(0.02, 0.54)
+    ax.legend(fontsize=8.2, loc="best")
 
     # (b) U_f,max / U_f,base and K_max / K_base
     ax = axes[1]
@@ -296,11 +325,19 @@ def main():
         if p059:
             ax.plot([p[0] for p in p059], [p[1] for p in p059], f"-{mk}", color=col, lw=1.9, ms=7.5, label=rf"$K_{{\max}}$ ratio ($v_w={vw:.2f}$)")
             ax.plot([p[0] for p in p059], [p[2] for p in p059], f":{mk}", color=col, mfc="none", lw=1.6, ms=7.5, label=rf"$U_{{f,\max}}$ ratio ($v_w={vw:.2f}$)")
+    if excl_pairs:
+        ax.plot([r["alpha"] for r in excl_pairs], [r["K_ratio"] for r in excl_pairs],
+                "x", color="#7f7f7f", ms=8.0, mew=1.8, linestyle="none",
+                label=r"Excluded $L=96$ diag. $K_{\max}$ ($\alpha=0.05$)")
+        ax.plot([r["alpha"] for r in excl_pairs], [r["Uf_ratio"] for r in excl_pairs],
+                "+", color="#7f7f7f", ms=8.5, mew=1.8, linestyle="none",
+                label=r"Excluded $L=96$ diag. $U_{f,\max}$ ($\alpha=0.05$)")
     ax.set_xlabel(r"Transition strength $\alpha_N$")
     ax.set_ylabel(r"Ratio $(\delta a/a = 0.059)\ /\ (0.0059)$")
     ax.set_title(r"(b) Kinetic fraction $K_{\max}$ & RMS fluid velocity $U_{f,\max}$ ratios")
     ax.set_ylim(0.65, 1.45)
-    ax.legend(fontsize=8.2, loc="best")
+    ax.set_xlim(0.02, 0.54)
+    ax.legend(fontsize=7.8, loc="best")
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig2_3d_matched_pairs.png"), dpi=160)
     plt.close(fig)
@@ -335,7 +372,7 @@ def main():
     axes[1].set_title("(b) Fluid kinetic evolution")
     axes[2].set_xlabel(r"$t / R_*$"); axes[2].set_ylabel(r"$Q_{\rm gw} = [\Omega_{\rm gw}/(H_n t)]/(H_n R_*)$")
     axes[2].set_yscale("log")
-    axes[2].set_title("(c) GW power evolution")
+    axes[2].set_title("(c) Fluid-only acoustic GW power")
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig3_3d_timeseries.png"), dpi=160)
     plt.close(fig)

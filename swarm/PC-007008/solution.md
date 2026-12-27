@@ -1,16 +1,16 @@
 # Acoustic Gravitational-Wave Suppression with a Large Change in Plasma Degrees of Freedom (`PC-007008`)
 
-**Recommended verdict:** `partial` (strictly scoped to simultaneous $N_b=8$ coupled scalar-fluid 3D matched pairs at $L=96\text{–}144\,T_c^{-1}$, $R_*=48\text{–}72\,T_c^{-1}$, $\Delta x\,T_c=1.0\text{–}1.5$, fixed $(M^2,\ell_w)$ bag potential, and $v_w\in\{0.24, 0.44\}$; full $L=960^3$ ($R_*=480$) scale separation, multi-seed variance, $v_w=0.56$, exponential nucleation, and 3D $\alpha=0.05, \delta a/a=0.10$ remain open).
+**Recommended verdict:** `partial` (strictly scoped to five headline simultaneous $N_b=8$ coupled scalar–fluid 3D matched pairs at strong subsonic deflagrations $\alpha_N \in \{0.16, 0.34, 0.50\}$, $v_w \in \{0.24, 0.44\}$, with fluid-only acoustic GW sourcing $w_f \gamma^2 v_i v_j$, $L=96\text{–}144\,T_c^{-1}$, $R_*=48\text{–}72\,T_c^{-1}$, $\Delta x\,T_c=1.0\text{–}1.5$, and fixed $(M^2,\ell_w)$ bag potential; weak transitions $\alpha_N=0.05$ in boxes large enough for walls to reach $v_w$ before colliding ($L \gtrsim 640\,T_c^{-1}$), full $L=960^3$ ($R_*=480$) scale separation, multi-seed variance, $v_w=0.56$, exponential nucleation, and a thinner-wall potential remain open).
 
 ---
 
 ## Executive Answer
 
-Holding $(M^2, \ell_w)$ fixed (Cutting et al. `2204.03396` App. B) and re-matching the wall friction $\eta$ so that $\alpha_N$ and the isolated expanding-bubble wall speed $v_w$ remain fixed, **raising $\delta a/a_0$ tenfold from $5.9\times 10^{-3}$ to $5.9\times 10^{-2}$ (SM-like)** — and even **17-fold to $0.100$** at the flagship $v_w=0.24, \alpha_N=0.34$ benchmark — **keeps the acoustic GW suppression ratio $S(\delta a/a_0)/S(0.0059)$ strictly inside the factor-of-two band $[0.5, 2.0]$ across every subsonic 3D matched pair simulated ($0.879\times\text{–}1.586\times$):**
+Holding $(M^2, \ell_w)$ fixed (Cutting et al. `2204.03396` App. B), re-matching the wall friction $\eta$ so that $\alpha_N$ and the isolated expanding-bubble wall speed $v_w$ remain fixed, and sourcing gravitational waves strictly from the fluid stress-energy tensor $T_{ij}^{\rm fluid} = w_f \gamma^2 v_i v_j$ (matching `1704.05871` and `1906.00480`), **raising $\delta a/a_0$ tenfold from $5.9\times 10^{-3}$ to $5.9\times 10^{-2}$ (SM-like)** — and even **17-fold to $0.100$** at the flagship $v_w=0.24, \alpha_N=0.34$ benchmark — **keeps the acoustic GW suppression ratio $S(\delta a/a_0)/S(0.0059)$ tightly invariant within $\pm 11\%$ ($0.893\times\text{–}1.034\times$, well inside the factor-of-two band $[0.5, 2.0]$) across all five headline strong subsonic 3D matched pairs ($\alpha_N \in \{0.16, 0.34, 0.50\}$):**
 
-- **Strong subsonic deflagrations ($\alpha_N \in \{0.16, 0.34, 0.50\}$):** $S$ is invariant to **within $\pm 12\%$** ($0.924\times\text{–}1.044\times$ at $\delta a/a_0=0.059$, and $0.879\times$ at $\delta a/a_0=0.100$ for $v_w=0.24,\alpha_N=0.34$), while $\overline{U}_{f,\max}$ shifts by $\le 2.8\%$, $K_{\max}$ by $\le 4.7\%$, and vorticity $\overline{v}_{\perp,\max}^2$ stays nearly unchanged ($1.028\times\text{–}1.142\times$, dominating $\overline{v}_{\perp}^2 > 3\,\overline{v}_{\parallel}^2$ at $v_w=0.24,\alpha_N=0.34$). Strong droplet suppression **persists** at SM-like $\delta a/a_0 \approx 0.06$.
-- **Weak subsonic deflagration ($v_w=0.44, \alpha_N=0.05$):** at $\delta a/a_0=0.059$ ($T_n/T_c = 0.792$), reheating slows percolation initially ($f_{\rm sym}(42)=0.1438$ vs $0.0671$), yet the re-matched friction drops nearly in half ($\eta = 0.6641 \to 0.3617$). The lower damping yields slightly *higher* late-time kinetic motion ($\overline{U}_{f,\max}: 1.100\times$, $K_{\max}: 1.210\times$, $Q_{\rm gw,late}: 1.639\times$, $S_{\rm late}/S_0 = 1.586\times$, $S_{\rm last}/S_0 = 1.176\times$) — still inside $[0.5, 2.0]$, moving *toward less* suppression rather than more.
-- **Physical mechanism resolving the "mixed evidence":** (1) **Exact Poisson–Boolean geometry** gives the fraction of 3D space hit by another bubble's shock prior to the first wall arrival as $f_{\rm sh} = 1 - (v_w/\xi_{\rm sh})^3$ (exact for both simultaneous and exponential nucleation, verified to $3\text{–}4$ digits against 3D MC), which is $0.928$ at $v_w=0.24$ and $0.560\text{–}0.630$ at $v_w=0.44$ — independent of $\delta a/a_0$. (2) For $\alpha_N \ge 0.16$, $T_n/T_c \le 0.59$ keeps the thermal pressure ratio $\chi = T_*^4/T_c^4 \le 0.12$ small, so both steady droplet speeds $\xi_d$ and reheating-slowed speeds $\tilde{\xi}_w$ shift by only $1\text{–}5\%$, and 1D spherical droplet $K_d/K_b$ shifts by only $0.84\times\text{–}0.94\times$. (3) Only at weak $\alpha_N=0.05, \delta a/a_0=0.10$ ($T_n/T_c=0.904$, $\chi \gtrsim 0.67$) does shock heating push $T_+ \to 0.95\text{–}1.00\,T_c$, driving $\tilde{\xi}_w \to 0$ in the reheating model and dropping 1D $K_d/K_b$ to **$0.478\times$** at $R_{d0}=1200$ ($0.510\times$ at $R_{d0}=600$, directly reproducing the prompt's "roughly halves it at $\alpha=0.05$" benchmark!).
+- **Strong subsonic deflagrations ($\alpha_N \in \{0.16, 0.34, 0.50\}$, 5 headline pairs):** At $\delta a/a_0=0.059$, $S_{\rm late}/S_0$ stays within **$\pm 8.1\%$** ($0.919\times\text{–}1.034\times$: $0.927\times$ at $(0.24, 0.34)$, $1.034\times$ at $(0.44, 0.16)$, $0.919\times$ at $(0.44, 0.34)$, and $1.017\times$ at $(0.44, 0.50)$), and at $\delta a/a_0=0.100$ for $(0.24, 0.34)$ it is **$0.893\times$**. Meanwhile $\overline{U}_{f,\max}$ shifts by $\le 2.8\%$, $K_{\max}$ by $\le 4.7\%$, and vorticity $\overline{v}_{\perp,\max}^2$ stays nearly unchanged ($1.028\times\text{–}1.142\times$, dominating $\overline{v}_{\perp}^2 > 3\,\overline{v}_{\parallel}^2$ at $v_w=0.24,\alpha_N=0.34$). Strong droplet suppression **persists** at SM-like $\delta a/a_0 \approx 0.06$.
+- **Weak subsonic deflagration ($v_w=0.44, \alpha_N=0.05$) removed from headline result:** In the $L=96$ ($N=64, R_*=48$) box, $21.2\%$ of the volume starts inside bubbles ($f_{\rm sym}(0)=0.7883$) and early Gaussian relaxation drives mismatched effective wall speeds ($v_{w,\rm eff} \approx 0.780$ at $\delta a/a_0=0.0059$ vs $0.560$ at $0.059$, instead of $0.44$). Isolated 1D bubble trajectories (`droplet_1d.c`) show that the enlarged critical radius $R_c^{\rm phys}=12.18\,T_c^{-1}$ at $\delta a/a_0=0.059$ (vs $7.69\,T_c^{-1}$ at $0.0059$) prevents bubbles from approaching $v_w \approx 0.41\text{–}0.43$ until $R \approx 160\text{–}415\,T_c^{-1}$, requiring $L \gtrsim 640\text{–}960\,T_c^{-1}$ for walls to reach $0.44$ before colliding. We therefore exclude $(0.44, 0.05)$ from the headline claim and move 3D $\alpha_N=0.05$ to open items; its fluid-only $L=96$ rerun is retained solely as a separate small-box diagnostic in Sec. 4.2 (confirming that removing $\partial_i\phi\,\partial_j\phi$ reduces $Q_{\rm gw}$ at $t=84\text{–}168$ to $25.7\%\text{–}41.4\%$ of the legacy fluid+scalar values, yields a clean acoustic plateau, and gives $S_{\rm late}/S_0 = 1.327\times$, $S_{\rm last}/S_0 = 0.988\times$).
+- **Physical mechanism resolving the "mixed evidence":** (1) **Exact Poisson–Boolean geometry** gives the fraction of 3D space hit by another bubble's shock prior to the first wall arrival as $f_{\rm sh} = 1 - (v_w/\xi_{\rm sh})^3$ (exact for both simultaneous and exponential nucleation, verified to $3\text{–}4$ digits against 3D MC), which is $0.928$ at $v_w=0.24$ and $0.560\text{–}0.630$ at $v_w=0.44$ — independent of $\delta a/a_0$. (2) For $\alpha_N \ge 0.16$, $T_n/T_c \le 0.59$ keeps the thermal pressure ratio $\chi = T_*^4/T_c^4 \le 0.12$ small, so both steady droplet speeds $\xi_d$ and reheating-slowed speeds $\tilde{\xi}_w$ shift by only $1\text{–}5\%$, and 1D spherical droplet $K_d/K_b$ shifts by only $0.84\times\text{–}0.94\times$. (3) Only at weak $\alpha_N=0.05, \delta a/a_0=0.10$ ($T_n/T_c=0.904$, $\chi \gtrsim 0.67$) does shock heating push $T_+ \to 0.95\text{–}1.00\,T_c$, driving $\tilde{\xi}_w \to 0$ in the reheating model and dropping 1D $K_d/K_b$ to **$0.478\times$** at $R_{d0}=1200$ ($0.510\times$ at $R_{d0}=600$, directly reproducing the prompt's "roughly halves it at $\alpha=0.05$" benchmark).
 
 ---
 
@@ -34,15 +34,15 @@ $$\phi_b = \sqrt{\frac{6\Delta V_0}{4/\ell_w^2 - M^2}}, \qquad \mu = \frac{3M^2 
 
 The transition strength satisfies $\alpha_N = \Delta V_0/(3 a_0 T_n^4) = (\delta a/a_0)/[3(T_n/T_c)^4]$, requiring $\delta a/a_0 < 3\alpha_N$ for $T_n < T_c$.
 
-### Exact Total-Energy-Conserving Coupled Scalar–Fluid + GW PDEs
+### Exact Total-Energy-Conserving Coupled Scalar–Fluid + Fluid-Only Acoustic GW PDEs
 With pure-radiation variables $p_f = a(\phi)T^4$, $w_f = 4p_f$, $E = (4\gamma^2-1)p_f$, $Z_i = 4\gamma^2 p_f v_i$ ($c_s^2 = 1/3$ everywhere):
 $$\ddot\phi - \nabla^2\phi + V_0'(\phi) - a'(\phi)T^4 = -\eta\gamma(\dot\phi + v^i\partial_i\phi),$$
 $$\partial_t E + \partial_i Z_i = -a'(\phi)T^4\dot\phi + \eta\gamma(\dot\phi + v^i\partial_i\phi)\dot\phi,$$
 $$\partial_t Z_i + \partial_j(Z_i v^j + p_f\delta_{ij}) = +a'(\phi)T^4\partial_i\phi - \eta\gamma(\dot\phi + v^j\partial_j\phi)\partial_i\phi,$$
-$$\ddot U_{ij} - \nabla^2 U_{ij} = w_f\gamma^2 v_i v_j + \partial_i\phi\,\partial_j\phi, \qquad \tilde{h}_{ij}^{TT}(\mathbf{k}) = 16\pi G\,\Lambda_{ij,lm}(\mathbf{k})\tilde U_{lm}(\mathbf{k}).$$
-The continuum total energy density $e_{\rm tot} = E + \tfrac{1}{2}\dot\phi^2 + \tfrac{1}{2}|\nabla\phi|^2 + V_0(\phi)$ is identically conserved; analytic primitive recovery $v = 3\beta_Z/(2+\sqrt{4-3\beta_Z^2})$, $p_f = (E - |Z|v)/3$ avoids Newton iteration, and Strang-split backward-Euler friction evaluated with $\dot\phi_{\rm mid} = \tfrac{1}{2}(\dot\phi_{\rm old}+\dot\phi_{\rm new})$ conserves $E + \tfrac{1}{2}\dot\phi^2$ to machine precision for arbitrary $\eta$.
+$$\ddot U_{ij} - \nabla^2 U_{ij} = w_f\gamma^2 v_i v_j, \qquad \tilde{h}_{ij}^{TT}(\mathbf{k}) = 16\pi G\,\Lambda_{ij,lm}(\mathbf{k})\tilde U_{lm}(\mathbf{k}).$$
+Sourcing $U_{ij}$ solely from the fluid shear stress $T_{ij}^{\rm fluid} = w_f \gamma^2 v_i v_j$ (excluding the scalar-field gradient term $\partial_i\phi\,\partial_j\phi$, which remains available via `--gw_scalar 1` for source-comparison diagnostics) isolates the acoustic gravitational-wave signal directly comparable to `1704.05871` and `1906.00480`. The continuum total energy density $e_{\rm tot} = E + \tfrac{1}{2}\dot\phi^2 + \tfrac{1}{2}|\nabla\phi|^2 + V_0(\phi)$ is identically conserved; analytic primitive recovery $v = 3\beta_Z/(2+\sqrt{4-3\beta_Z^2})$, $p_f = (E - |Z|v)/3$ avoids Newton iteration, and Strang-split backward-Euler friction evaluated with $\dot\phi_{\rm mid} = \tfrac{1}{2}(\dot\phi_{\rm old}+\dot\phi_{\rm new})$ conserves $E + \tfrac{1}{2}\dot\phi^2$ to machine precision for arbitrary $\eta$.
 
-Using the Friedmann equation $H_n^2 = (8\pi G/3)e_N$, the Hubble- and $G$-independent GW observable of `1704.05871` Eq. (34) and `1906.00480` Table 1 is:
+Using the Friedmann equation $H_n^2 = (8\pi G/3)e_N$, the Hubble- and $G$-independent acoustic GW observable of `1704.05871` Eq. (34) and `1906.00480` Table 1 is:
 $$Q_{\rm gw} \equiv \frac{\Omega_{\rm gw}}{H_n t}\frac{1}{H_n R_*} = \frac{3}{e_N^2\,t\,R_*}\,\bigl\langle|\Lambda(\dot U)|^2\bigr\rangle.$$
 For matched pairs at identical $(\alpha_N, v_w, N, \Delta x, N_b, \text{seed})$, the sound-shell constant $\tilde\Omega_{\rm gw}$ cancels identically:
 $$\frac{S(\delta a_2)}{S(\delta a_1)} = \frac{Q_{\rm gw}(\delta a_2)/Q_{\rm gw}(\delta a_1)}{[K_b(\delta a_2)/K_b(\delta a_1)]^2}.$$
@@ -51,7 +51,7 @@ $$\frac{S(\delta a_2)}{S(\delta a_1)} = \frac{Q_{\rm gw}(\delta a_2)/Q_{\rm gw}(
 
 ## 2. Tier 1: Exact Shock-Overlap Fraction, $\tilde\xi_w$, and Steady Droplet Speed $\xi_d$
 
-Script: [`tier1_hydro_and_mc.py`](file://tier1_hydro_and_mc.py) → [`tier1_hydro_mc.json`](file://tier1_hydro_mc.json), [`tier1_hydro_mc.csv`](file://tier1_hydro_mc.csv).
+Script: [`tier1_hydro_and_mc.py`](tier1_hydro_and_mc.py) → [`tier1_hydro_mc.json`](tier1_hydro_mc.json), [`tier1_hydro_mc.csv`](tier1_hydro_mc.csv).
 
 - **CSS validation vs `1906.00480` Table 1 ($v_w=0.44$):** $\overline{U}_{f,\rm exp} = 0.0619\,(0.061)$, $0.1636\,(0.16)$, $0.2922\,(0.30)$, $0.3876\,(0.39)$ across $\alpha_N = 0.05, 0.16, 0.34, 0.50$ (`0.6–2.6%`).
 - **Exact 3D Poisson–Boolean shock-overlap theorem:** In 3D, for both simultaneous nucleation ($p(t)=\delta(t)$) and exponential nucleation ($p(t)\propto e^{\beta t}$), the probability that another bubble's shock front hits a random point before the first wall arrives is identically
@@ -70,9 +70,9 @@ Script: [`tier1_hydro_and_mc.py`](file://tier1_hydro_and_mc.py) → [`tier1_hydr
 
 ## 3. 1D Spherical Coupled Scalar–Fluid Validation & Matched Pairs
 
-Code: [`droplet_1d.c`](file://droplet_1d.c) (exact well-balanced spherical FV with HLLE+minmod MUSCL, Strang semi-implicit friction, box sized so $R_{\max} \ge R_{d0}+0.65\,t_{\rm drop,\max}$ ensuring the outgoing sound wave never leaves the grid).
+Code: [`droplet_1d.c`](droplet_1d.c) (exact well-balanced spherical FV with HLLE+minmod MUSCL, Strang semi-implicit friction, box sized so $R_{\max} \ge R_{d0}+0.65\,t_{\rm drop,\max}$ ensuring the outgoing sound wave never leaves the grid).
 
-### 3.1 Validation vs `2204.03396` Tables 2 & 4 and `1906.00480` Table 1 ([`droplet_1d_validate.csv`](file://droplet_1d_validate.csv))
+### 3.1 Validation vs `2204.03396` Tables 2 & 4 and `1906.00480` Table 1 ([`droplet_1d_validate.csv`](droplet_1d_validate.csv))
 
 | $v_w$ | $\alpha_N$ | $\eta_{\rm shot}$ (ref) | $v_{w,\rm bub}$ | $|v_{w,\rm late}|$ (Table 4) | $K_d/K_b$ (Table 4) | $\overline{U}_{f,\rm exp}$ (1906 T1) | $|\Delta E/E_0|$ |
 |---:|---:|---:|---:|---:|---:|---:|---:|
@@ -84,7 +84,7 @@ Code: [`droplet_1d.c`](file://droplet_1d.c) (exact well-balanced spherical FV wi
 | `0.44` | `0.340` | `1.806` (`1.70`) | `0.438` | — | — | `0.3312` (`0.300`) | `9.02e-7` |
 | `0.44` | `0.500` | `4.375` (`3.50`) | `0.438` | — | — | `0.4403` (`0.390`) | `5.41e-7` |
 
-### 3.2 Matched-$\eta$ 1D Droplet Scan (`Rd0=600, dr=1.0, dt=0.25`; [`droplet_1d_pairs.csv`](file://droplet_1d_pairs.csv))
+### 3.2 Matched-$\eta$ 1D Droplet Scan (`Rd0=600, dr=1.0, dt=0.25`; [`droplet_1d_pairs.csv`](droplet_1d_pairs.csv))
 
 Selected key rows (`22` total in CSV, incl. $v_w=0.56$ expanding-bubble `eta` shoots; all $|\Delta E/E_0| \le 5.0\times 10^{-8}$):
 
@@ -109,9 +109,10 @@ Selected key rows (`22` total in CSV, incl. $v_w=0.56$ expanding-bubble `eta` sh
 | `0.44` | `0.50` | `0.0059` | `0.2504` | `4.2812` | `0.0757` | `10.32` | `0.167824` | `0.086838` | `0.517` | `1.00×` |
 | `0.44` | `0.50` | `0.0590` | `0.4453` | `3.8125` | `0.0748` | `10.56` | `0.168446` | `0.082011` | `0.487` | `0.94×` |
 
-**1D convergence ([`droplet_1d_conv.csv`](file://droplet_1d_conv.csv)):**
-- Doubling $R_{d0}: 600 \to 1200$ at $v_w=0.24,\alpha_N=0.05$: `Kd/Kb` converges $1.369 \to 1.312$ (Table 4: `1.30`) at $\delta a/a_0=0.0059$ and $0.698 \to 0.627$ at $\delta a/a_0=0.100$ (ratio **$0.6267/1.3120 = 0.478\times$**!).
+**1D convergence ([`droplet_1d_conv.csv`](droplet_1d_conv.csv)) & bubble acceleration scale:**
+- Doubling $R_{d0}: 600 \to 1200$ at $v_w=0.24,\alpha_N=0.05$: `Kd/Kb` converges $1.369 \to 1.312$ (Table 4: `1.30`) at $\delta a/a_0=0.0059$ and $0.698 \to 0.627$ at $\delta a/a_0=0.100$ (ratio **$0.6267/1.3120 = 0.478\times$**).
 - Halving spacing $\Delta r: 1.0\to 0.5, \Delta t: 0.25\to 0.125$ at $v_w=0.44,\alpha_N=0.16,\delta a/a_0=0.0059$: $\eta: 0.9734 \to 0.9453$ (`1906` Table 1: `0.94`), $K_b: 0.038068\to 0.038009$ (`0.15%`), $K_d/K_b: 0.7352\to 0.7403$ (`0.69%`), $|\Delta E/E_0|: 1.23\times 10^{-8}\to 2.25\times 10^{-9}$.
+- **Isolated-bubble acceleration at $(v_w=0.44, \alpha_N=0.05)$:** Because $T_n/T_c = 0.7919$ at $\delta a/a_0 = 0.059$ increases the physical critical radius $R_c^{\rm phys} = 2\sigma/\Delta V(T_n)$ from $7.69\,T_c^{-1}$ (at $0.0059$) to $12.18\,T_c^{-1}$, Laplace tension $2\sigma/R$ slows small bubbles markedly: at $t=80$ ($R=42.7$ vs $35.0$), average speeds are only $0.34$ vs $0.25$; at $t=400$ ($R=167.5$ vs $156.5$), instantaneous speeds reach $0.410$ vs $0.410$; and only by $t=1000$ ($R=422.9$ vs $413.5$) do they reach $0.433$ vs $0.436$. Consequently, in an $N_b=8$ periodic box where bubbles collide around $R \sim 0.5\,R_*$, reaching $v_w \approx 0.44$ prior to collision requires $R_* \gtrsim 320\text{–}480\,T_c^{-1}$ ($L \gtrsim 640\text{–}960\,T_c^{-1}$).
 
 ![Tier-1 shock overlap and 1D droplet scan](figures/fig1_tier1_shock_and_1d.png)
 
@@ -119,33 +120,52 @@ Selected key rows (`22` total in CSV, incl. $v_w=0.56$ expanding-bubble `eta` sh
 
 ## 4. 3D Coupled Scalar–Fluid Multi-Bubble Simulations (`scalar_fluid_3d.c`)
 
-Code: [`scalar_fluid_3d.c`](file://scalar_fluid_3d.c) (zero external FFTW dependencies; OpenMP 1-pass race-free HLLE+minmod MUSCL, Strang semi-implicit friction, 6-comp `U_ij` GW leapfrog, mixed-radix $\{2,3,5\}$ 3D FFT; shared cleanly with `PC-007009`).
+Code: [`scalar_fluid_3d.c`](scalar_fluid_3d.c) (zero external FFTW dependencies; OpenMP contiguous-loop SIMD HLLE+minmod MUSCL, Strang semi-implicit friction, 6-comp `U_ij` GW leapfrog sourced strictly by fluid stress $w_f \gamma^2 v_i v_j$ by default, mixed-radix $\{2,3,5\}$ 3D FFT).
 
 ### 4.1 3D Code Verification & Discretization Convergence
-- **1-pass vs 2-pass flux equivalence (`N=64, dt=0.20`):** bit-identical ($\overline{U}_{f,\max}=0.0616$, $K_{\max}=0.00490$, $Q_{\rm gw,late}=6.289\times 10^{-6}$, $|\Delta E/E_0|_{\max}=1.07\times 10^{-5}$), `939 ns/site-step` (1 core), `502–554 ns/site-step` (2 cores, $N=96^3$).
-- **Timestep check (`N=64, dx=1.0, dt: 0.20 -> 0.25`):** $\overline{U}_{f,\max}$ `-0.16%`, $K_{\max}$ `-0.41%`, $Q_{\rm gw,late}$ `+1.26%`, $|\Delta E/E_0|_{\max}=1.04\times 10^{-5}$.
+- **Source switch & bit-exact optimization check:** Running the revised contiguous-loop SIMD solver with `--gw_scalar 1` matches the original unoptimized fluid+scalar solver bit-for-bit (`diff` empty); switching to the default fluid-only source (`--gw_scalar 0`) leaves all hydrodynamic observables ($\overline{U}_{f,\max}, K_{\max}, f_{\rm sym}, \overline{v}_\perp^2, \Delta E_{\rm rel}$) unchanged to `0.0e+00` across all 13 production runs.
+- **Fluid-only timestep convergence (`N=64, dx=1.5, L=96, N_b=8, seed=42, v_w=0.44, \alpha_N=0.16, \delta a/a_0=0.0059, t_{\rm fin}=210`):**
+  - `dt=0.20`: $\overline{U}_{f,\max}=0.1293$, $K_{\max}=0.02179$, $Q_{\rm gw,late}=1.690\times 10^{-5}$, $|\Delta E/E_0|_{\max}=5.42\times 10^{-5}$.
+  - `dt=0.30`: $\overline{U}_{f,\max}=0.1284$ (`-0.70%`), $K_{\max}=0.02150$ (`-1.33%`), $Q_{\rm gw,late}=1.680\times 10^{-5}$ (`-0.59%`), $|\Delta E/E_0|_{\max}=5.73\times 10^{-5}$.
 - **Unwrapped 3D-vs-1D single bubble (`N=64, t=12`):** $\phi(0)=1.9707/1.9708$, $\text{rms}|\Delta v|=2.48\times 10^{-3}$, $\max|\Delta T/T|=3.04\times 10^{-3}$, $|\Delta E/E_0|_{\max}=7.88\times 10^{-6}$.
-- **Lattice-spacing convergence (`L=96, R_*=48, N_b=8, seed=42, v_w=0.44, \alpha_N=0.16, \delta a/a_0=0.0059`):**
-  - `N=64, dx=1.5, dt=0.30`: $\overline{U}_{f,\max}=0.1284$, $K_{\max}=0.02150$, $Q_{\rm gw}(168)=1.981\times 10^{-5}$, $|\Delta E/E_0|_{\max}=5.73\times 10^{-5}$.
-  - `N=96, dx=1.0, dt=0.25`: $\overline{U}_{f,\max}=0.1340$ (`+4.4%`), $K_{\max}=0.02337$ (`+8.7%`), $Q_{\rm gw}(168)=2.183\times 10^{-5}$ (`+10.2%`), $|\Delta E/E_0|_{\max}=2.70\times 10^{-5}$ (residual `2.54e-6` in acoustic phase, **`4.3×`** drop vs `1.10e-5`).
-- **Peak memory & scaling projection (double precision, `272 B/site` grid + `96 B/site` FFT peak w/ GW):** `N=128^3`: `0.72 GB`; `192^3`: `2.43 GB`; `256^3`: `5.75 GB`; `320^3`: `11.23 GB`; `384^3`: `19.41 GB` (all well under 57 GB).
+- **Fluid-only lattice-spacing convergence (`L=96, R_*=48, N_b=8, seed=42, v_w=0.44, \alpha_N=0.16, \delta a/a_0=0.0059`):**
+  - `N=64, dx=1.5, dt=0.30`: $\overline{U}_{f,\max}=0.1284$, $K_{\max}=0.02150$, $Q_{\rm gw}(168)=1.567\times 10^{-5}$, $Q_{\rm gw,late}=1.680\times 10^{-5}$, $|\Delta E/E_0|_{\max}=5.73\times 10^{-5}$.
+  - `N=96, dx=1.0, dt=0.25`: $\overline{U}_{f,\max}=0.1340$ (`+4.4%`), $K_{\max}=0.02337$ (`+8.7%`), $Q_{\rm gw}(168)=1.784\times 10^{-5}$ (`+13.8%`), $Q_{\rm gw,late}=1.792\times 10^{-5}$ (`+6.7%`), $|\Delta E/E_0|_{\max}=2.70\times 10^{-5}$ (residual `2.54e-6` in acoustic phase, **`4.3×`** drop vs `1.10e-5`).
+- **Second-seed realization spot-check (`N=64, dx=1.5, dt=0.30, t_fin=270, v_w=0.44, \alpha_N=0.50, seed=101`):** While absolute $Q_{\rm gw,late}$ shifts by $+26\%$ across realizations ($7.606\times 10^{-5}$ vs $6.021\times 10^{-5}$ at `seed=42`, $\delta a/a_0=0.0059$), the matched-pair suppression ratio stays tightly invariant: $Q_{\rm gw,late} = 7.606\times 10^{-5} \to 7.707\times 10^{-5}$, $\overline{U}_{f,\max}$ ratio `1.015×`, $K_{\max}$ ratio `1.027×`, **$S_{\rm late}/S_0 = 1.006\times$** ($S_{\rm last}/S_0 = 1.001\times$, within $1.1\%$ of `seed=42`'s $1.017\times$; $|\Delta E/E_0|_{\max}=1.87\times 10^{-4}$).
+- **Peak memory & scaling projection (double precision, `272 B/site` grid + `96 B/site` FFT peak w/ GW):** `N=128^3`: `0.72 GB`; `192^3`: `2.43 GB`; `256^3`: `5.75 GB`; `320^3`: `11.23 GB`; `384^3`: `19.41 GB`.
 
-### 4.2 3D Matched-Pair Results (`N_b=8`, byte-identical bubble centers & $R_c=13.075$; [`results_3d_pairs.csv`](file://results_3d_pairs.csv))
+### 4.2 3D Fluid-Only Matched-Pair Results (`N_b=8`, byte-identical bubble centers & $R_c=13.075$; [`results_3d_pairs.csv`](results_3d_pairs.csv))
 
-| $v_w$ | $\alpha_N$ | $\delta a/a_0$ | $N$ ($L, R_*$) | $t_{\rm fin}$ | $f_{\rm sym}(t_{\rm fin})$ (base/cur) | $\overline{U}_{f,\max}$ ratio | $K_{\max}$ ratio | $\overline{v}_{\perp,\max}^2$ ratio | $Q_{\rm gw,late}$ base $\to$ cur | **$S_{\rm late}/S_0$** | $S_{\rm last}/S_0$ | $S_{\rm peak}/S_0$ | Max $|\Delta E/E_0|$ |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **`0.24`** | **`0.34`** | **`0.059`** | `96` (`144, 72`) | `450` | `0.1243 / 0.1420` | **`0.995×`** | **`0.984×`** | `1.028×` | `1.406e-6 → 1.319e-6` | **`0.929×`** | `0.939×` | `0.939×` | `8.32e-5` |
-| **`0.24`** | **`0.34`** | **`0.100`** | `64` (`96, 48`) | `360` | `0.0000 / 0.0009` | **`0.988×`** | **`0.970×`** | `1.136×` | `4.166e-6 → 3.725e-6` | **`0.879×`** | `0.840×` | `0.842×` | `1.09e-4` |
-| `0.44` | `0.05` | `0.059` | `64` (`96, 48`) | `210` | `0.0000 / 0.0000` | `1.100×` | `1.210×` | `1.414×` | `6.645e-7 → 1.089e-6` | **`1.586×`** | `1.176×` | `1.648×` | `3.69e-5` |
-| `0.44` | `0.16` | `0.059` | `64` (`96, 48`) | `210` | `0.0000 / 0.0000` | `1.017×` | `1.034×` | `1.142×` | `2.052e-5 → 2.144e-5` | **`1.044×`** | `0.975×` | `1.070×` | `6.84e-5` |
-| `0.44` | `0.34` | `0.059` | `96` (`144, 72`) | `300` | `0.0000 / 0.0000` | `0.972×` | `0.953×` | `1.059×` | `3.178e-5 → 2.914e-5` | **`0.924×`** | `0.945×` | `0.945×` | `1.28e-4` |
-| `0.44` | `0.50` | `0.059` | `64` (`96, 48`) | `270` | `0.0000 / 0.0000` | `1.000×` | `0.998×` | `1.049×` | `6.140e-5 → 6.280e-5` | **`1.015×`** | `0.997×` | `1.028×` | `1.87e-4` |
+#### Headline matched pairs ($\alpha_N \in \{0.16, 0.34, 0.50\}$, fluid-only GW source)
 
-Baseline absolute suppression ratios $Q_{\rm gw,late}/Q_{\rm gw,exp}^{1906}$ align cleanly with `1906.00480` Table 1: `vw=0.44, a=0.16`: **`0.555`** (`0.615` at `dx=1.0`) vs `0.541`; `vw=0.44, a=0.34` ($R_*=72$): **`0.076`** vs `0.124`; `vw=0.44, a=0.50`: **`0.0512`** (`6.140e-5 / 1.2e-3`, using `1906.00480` Table 1's verbatim `Q_gw=5.8e-5, Q_exp=1.2e-3`) vs `0.048`; `vw=0.24, a=0.34`: **`0.0347` ($R_*=48$) $\to$ `0.0117` ($R_*=72$)** (approaching `1906.00480`'s `0.0019` at $R_*=480$).
+| $v_w$ | $\alpha_N$ | $\delta a/a_0$ | $N$ ($L, R_*$) | $f_{\rm sym}(0)$ | $t_{\rm fin}$ | $f_{\rm sym}(t_{\rm fin})$ (base/cur) | $\overline{U}_{f,\max}$ ratio | $K_{\max}$ ratio | $\overline{v}_{\perp,\max}^2$ ratio | $Q_{\rm gw,late}$ base $\to$ cur | **$S_{\rm late}/S_0$** | $S_{\rm last}/S_0$ | $S_{\rm peak}/S_0$ | Max $|\Delta E/E_0|$ |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`0.24`** | **`0.34`** | **`0.059`** | `96` (`144, 72`) | `0.9560` | `450` | `0.1243 / 0.1420` | **`0.995×`** | **`0.984×`** | `1.028×` | `1.117e-6 → 1.046e-6` | **`0.927×`** | `0.945×` | `0.945×` | `8.32e-5` |
+| **`0.24`** | **`0.34`** | **`0.100`** | `64` (`96, 48`) | `0.7883` | `360` | `0.0000 / 0.0009` | **`0.988×`** | **`0.970×`** | `1.136×` | `3.850e-6 → 3.499e-6` | **`0.893×`** | `0.833×` | `0.890×` | `1.09e-4` |
+| `0.44` | `0.16` | `0.059` | `64` (`96, 48`) | `0.7883` | `210` | `0.0000 / 0.0000` | `1.017×` | `1.034×` | `1.142×` | `1.680e-5 → 1.740e-5` | **`1.034×`** | `0.978×` | `1.075×` | `6.84e-5` |
+| `0.44` | `0.34` | `0.059` | `96` (`144, 72`) | `0.9560` | `300` | `0.0000 / 0.0000` | `0.972×` | `0.953×` | `1.059×` | `3.780e-5 → 3.447e-5` | **`0.919×`** | `0.963×` | `0.963×` | `1.28e-4` |
+| `0.44` | `0.50` | `0.059` | `64` (`96, 48`) | `0.7883` | `270` | `0.0000 / 0.0000` | `1.000×` | `0.998×` | `1.049×` | `6.021e-5 → 6.169e-5` | **`1.017×`** | `0.999×` | `1.022×` | `1.87e-4` |
 
-**Pair-specific caveats (noted from independent audit):**
-- **`r64_vw044_a005` (`S_late=1.586×` vs `S_last=1.176×`):** At $L=96, N_b=8, R_c=13.075$ (`f_sym(0)=0.7883`, $R_c=0.27 R_*$), transition completion occurs by $t=63$ with early Gaussian relaxation pushing `vw_eff=0.803` (`da0059`) vs `0.560` (`da059`, above `0.44`, and `T_max=1.094 > T_c` in `da059`). Moreover, `Q_gw_late` averages 3 decaying snapshots ($t=126,168,210$: `1.57e-6→1.14e-6→5.66e-7` vs `9.05e-7→6.23e-7→4.66e-7`), amplifying `S_late=1.586×` relative to `S_last=1.176×`.
-- **`r96_vw024_a034` (`S_late=0.929×` pre-completion):** At $t_{\rm fin}=450$ (`n_late=2`), `f_sym` is still `0.1243/0.1420`, `Q_gw` is still rising (`1.13e-6→1.68e-6` base, `1.05e-6→1.59e-6` cur), `v_perp2/v_par2 = 3.614` (vs `0.812` on completed `r64_vw024_a034`), and matched `vw_eff=0.093/0.089` sits below `0.24` due to finite $R_*=72$. Completed `r64_vw024_a034` (`f_sym=0.0000/0.0009` at `t=360`) gives `S_late=0.879×` (`S_last=0.840×`) even at $\delta a/a_0=0.100$.
+#### Comparison with `1906.00480` Table 1 (fluid-only baselines at $\delta a/a_0 = 0.0059$) & source-sensitivity check
+Fluid-only baseline absolute suppression ratios $Q_{\rm gw,late}/Q_{\rm gw,exp}^{1906}$ align cleanly with `1906.00480` Table 1:
+- `vw=0.44, a=0.16`: **`0.454`** (`dx=1.5`) / **`0.484`** (`dx=1.0`) vs Table 1's **`0.541`** (`2.0e-5 / 3.7e-5`).
+- `vw=0.44, a=0.34` ($R_*=72$): **`0.0900`** (`3.780e-5 / 4.2e-4`) vs Table 1's **`0.124`** (`5.2e-5 / 4.2e-4`).
+- `vw=0.44, a=0.50` ($R_*=48$): **`0.0502`** (`6.021e-5 / 1.2e-3`) vs Table 1's **`0.048`** (`5.8e-5 / 1.2e-3`).
+- `vw=0.24, a=0.34`: **`0.0321`** ($R_*=48$) $\to$ **`0.00931`** ($R_*=72$) vs Table 1's **`0.0019`** ($R_*=480$).
+
+Relative to the earlier fluid+scalar source ($w_f \gamma^2 v_i v_j + \partial_i\phi\,\partial_j\phi$), the fluid-only $Q_{\rm gw,late}$ is `79.4%/79.3%` (`r96_vw024_a034`), `92.4%/93.9%` (`r64_vw024_a034`), `81.9%/81.2%` (`pilot64_vw044_a016`), `118.9%/118.3%` (`r96_vw044_a034`, where removing the scalar term eliminated destructive scalar–fluid interference in the low-$k$ acoustic peak and brought $S$ closer to Table 1), and `98.1%/98.2%` (`r64_vw044_a050`) of the legacy values. Because the scalar contamination scales similarly across matched $\delta a/a_0$ pairs at strong $\alpha_N$, the headline $S_{\rm late}/S_0$ ratios change by $\le 0.015$. Across all 13 fluid-only `*_spec.csv` spectra, $99.4\%\text{–}100.0\%$ of GW power lies in the acoustic peak band $k R_* \le 20$ (peaking at $k R_* = 3.1\text{–}6.3$, unchanged when $\delta a/a_0$ increases from $0.0059$ to $0.059$).
+
+#### Excluded small-box diagnostic: `r64_vw044_a005` ($v_w=0.44, \alpha_N=0.05, \delta a/a_0=0.059$, `headline=False`)
+| $v_w$ | $\alpha_N$ | $\delta a/a_0$ | $N$ ($L, R_*$) | $f_{\rm sym}(0)$ | Early $v_{w,\rm eff}$ (base/cur) | $Q_{\rm gw,late}$ base $\to$ cur | $S_{\rm late}/S_0$ | $S_{\rm last}/S_0$ | $S_{\rm peak}/S_0$ | Baseline $Q_{\rm late}/Q_{\rm exp}^{1906}$ |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `0.44` | `0.05` | `0.059` | `64` (`96, 48`) | `0.7883` | `0.780 / 0.560` | `2.838e-7 → 3.892e-7` | `1.327×` | `0.988×` | `1.535×` | `0.394` (T1: `0.778`) |
+
+- **Why excluded from headline:** At $L=96, N_b=8, R_c=13.075$, $21.2\%$ of the box starts inside bubbles ($f_{\rm sym}(0)=0.7883$), and early Gaussian-tail relaxation pushes effective wall speeds to $v_{w,\rm eff} \approx 0.780$ (`0.803` at $t=42$) for $\delta a/a_0=0.0059$ vs $0.560$ for $\delta a/a_0=0.059$ (with $T_{\max}=1.094 > T_c$ in `da059`), so the pair does not compare the two $\delta a/a_0$ values at $v_w=0.44$. A direct 3D diagnostic at $N=96, L=144$ ($f_{\rm sym}(0)=0.9560$, only $4.4\%$ initial bubble volume) confirms that even there the larger $R_c^{\rm phys}=12.18\,T_c^{-1}$ keeps pre-collision wall speeds below target and mismatched ($v_{w,\rm eff}=0.35\text{–}0.38$ at $\delta a/a_0=0.0059$ vs $0.22\text{–}0.28$ at $0.059$ over $t=9\text{–}45$); as shown by the 1D bubble acceleration curve in Sec. 3.2, reaching $v_w \approx 0.44$ before collision at $\alpha_N=0.05$ requires $L \gtrsim 640\text{–}960\,T_c^{-1}$.
+- **Fluid-only vs legacy scalar contamination:** At $t = 84, 126, 168$, fluid-only $Q_{\rm gw}$ is **$30.2\%, 31.9\%, 41.4\%$** (`2.78e-7, 2.88e-7, 2.58e-7`) of the legacy fluid+scalar values at $\delta a/a_0=0.0059$, and **$25.7\%, 30.9\%, 32.8\%$** (`3.18e-7, 4.84e-7, 3.72e-7`) at $\delta a/a_0=0.059$. Removing the scalar-wall burst eliminates the artificial $1/t$ decay and yields an acoustic plateau ($2.78\text{–}3.05\times 10^{-7}$ vs $3.12\text{–}4.84\times 10^{-7}$), while lowering the baseline $Q_{\rm late}/Q_{\rm exp}^{1906}$ to `0.394` (reflecting the sub-asymptotic $\overline{U}_{f,\max}=0.045$ vs `1906.00480`'s `0.066` in this small box).
+
+**Headline pair caveats:**
+- **`r96_vw024_a034` (`S_late=0.927×`, pre-completion):** At $t_{\rm fin}=450$ (`n_late=2`), $f_{\rm sym}$ is still `0.1243/0.1420`, $Q_{\rm gw}$ is still rising (`9.75e-7 → 1.26e-6` base, `8.91e-7 → 1.20e-6` cur), $\overline{v}_\perp^2/\overline{v}_\parallel^2 = 3.614$ (vs `0.812` on completed `r64_vw024_a034`), and matched $v_{w,\rm eff}$ sits below `0.24` due to finite $R_*=72$. Completed `r64_vw024_a034` (`f_sym=0.0000/0.0009` at $t=360$) gives $S_{\rm late}/S_0 = 0.893\times$ ($S_{\rm last}/S_0 = 0.833\times$) even at $\delta a/a_0=0.100$.
+- **$L=96$ headline runs (`f_sym(0)=0.7883`):** At $L=96$, `r64_vw044_a050` peaks right near the target wall speed (early $v_{w,\rm eff}=0.404/0.404$, peak `0.436/0.435`) and `r64_vw024_a034` starts near `0.277/0.267`, whereas `pilot64_vw044_a016` exhibits early Gaussian-tail relaxation to `0.683/0.645` (closely matched between the two $\delta a/a_0$ values to $\sim 5\%$, unlike $\alpha_N=0.05$, but still above $0.44$); verifying $\alpha_N=0.16$ and $0.50$ at $L \ge 144$ remains desirable.
 
 ![3D matched-pair S ratio and kinetic/velocity ratios](figures/fig2_3d_matched_pairs.png)
 
@@ -153,12 +173,14 @@ Baseline absolute suppression ratios $Q_{\rm gw,late}/Q_{\rm gw,exp}^{1906}$ ali
 
 ---
 
-## 5. Weakest Step, Invalidated Diagnostic & Remaining Open Items
+## 5. Weakest Step, Excluded Diagnostics & Remaining Open Items
 
-1. **Invalidated small-box run excluded:** `vw=0.44, alpha=0.05, da/a=0.100` at $L=96, N_b=8$ ($R_*=48$) was discarded because $T_n/T_c=0.904$ expands the physical critical radius to **$R_c = 22.16$**, causing the 8 initial Gaussians to overlap and erase the false vacuum at $t=0$ ($f_{\rm sym}(54)=0, \overline{U}_f=0$). Testing $\alpha_N=0.05, \delta a/a_0=0.10$ in 3D requires $L \ge 192\text{–}256$ ($R_* \ge 96\text{–}128 \gg R_c$).
-2. **Weakest step / scale separation:** Our 3D runs reach $R_*=48\text{–}72$ (`1` seed, $N_b=8$ simultaneous bubbles, $\Delta x=1.5$ for most pairs; `r96_vw024_a034` is pre-completion at $f_{\rm sym}(450)=0.1243/0.1420$ with rising `Q_gw` and matched `vw_eff=0.093/0.089`, while `r64_vw044_a005` shows early $R_c=0.27 R_*$ Gaussian relaxation with `vw_eff=0.803/0.560` and `T_max=1.094` in `da059` plus 3 decaying `Q_gw_late` snapshots; completed `r64_vw024_a034` reached $f_{\rm sym}=0.0000/0.0009$ with $S_{\rm late}/S_0=0.879\times$, $S_{\rm last}=0.840\times$). Reaching `1906.00480`'s full $L=960^3$ ($R_*=480$) box, multi-seed variance, and full droplet evaporation at $R_* \ge 128$ could amplify small cumulative differences (especially at weak $\alpha_N=0.05$).
-3. **Open parameter directions:** `vw=0.56` in 3D, `2603.22397` Sec. 3.2's thinner-wall ($\ell_w=2.873$) parameterization in 3D, 3D $\alpha_N=0.05, \delta a/a_0=0.10$ in a large box ($L\ge 192$), exponential nucleation ensembles, and resolving the exact `eta` mismatch at $v_w=0.24,\alpha_N=0.34$ (`8.375` at $t_{\rm bub}=3500,\Delta x=1$ vs `1906.00480`'s `5.10`).
-4. **Related `settled` references from problem statement:** Note `arXiv:2611.17411`, `arXiv:2610.14806`, and `arXiv:2505.17824` were not re-opened directly in this session; only the directly opened papers listed below are cited for quantitative comparisons.
+1. **Excluded weak-transition small-box runs ($\alpha_N = 0.05$):**
+   - `r64_vw044_a005` ($\delta a/a_0=0.059$, $L=96, N_b=8$): removed from the headline result because $21.2\%$ initial bubble volume ($f_{\rm sym}(0)=0.7883$) and mismatched wall speeds ($0.780$ vs $0.560$ instead of $0.44$) prevent a controlled comparison at $v_w=0.44$; 1D bubble trajectories show $L \gtrsim 640\text{–}960\,T_c^{-1}$ is needed so bubbles accelerate to $v_w=0.44$ before colliding.
+   - `vw=0.44, alpha=0.05, da/a=0.100` at $L=96, N_b=8$ ($R_*=48$): discarded because $T_n/T_c=0.904$ expands $R_c^{\rm phys} = 22.16\,T_c^{-1}$, causing the 8 initial Gaussians to overlap and erase the false vacuum at $t=0$ ($f_{\rm sym}(54)=0, \overline{U}_f=0$).
+2. **Weakest step / scale separation:** Our five headline 3D runs reach $R_*=48\text{–}72\,T_c^{-1}$ (`1` seed, $N_b=8$ simultaneous bubbles, $\Delta x=1.5$ for production pairs; `r96_vw024_a034` ends pre-completion at $f_{\rm sym}(450)=0.1243/0.1420$ with rising $Q_{\rm gw}$, and the $L=96$ runs start at $f_{\rm sym}(0)=0.7883$, with `pilot64_vw044_a016` showing matched early $v_{w,\rm eff}=0.683/0.645$ above $0.44$). Reaching `1906.00480`'s full $L=960^3$ ($R_*=480$) box, multi-seed variance, larger-box checks for $\alpha_N=0.05$ and $0.16$, and full droplet evaporation at $R_* \ge 128$ could amplify cumulative differences.
+3. **Open parameter directions:** 3D weak transitions $\alpha_N=0.05$ at $\delta a/a_0=0.059$ and $0.100$ in $L \gtrsim 640\,T_c^{-1}$ boxes, $v_w=0.56$ in 3D, other $\alpha_N$ at $v_w=0.24$ in 3D, `2603.22397` Sec. 3.2's thinner-wall ($\ell_w=2.873$) parameterization in 3D, exponential nucleation ensembles, and resolving the exact $\eta$-matching offset at $v_w=0.24,\alpha_N=0.34$ (`8.375` at $t_{\rm bub}=3500,\Delta x=1$ vs `1906.00480`'s `5.10`).
+4. **Related `settled` references from problem statement:** Note `arXiv:2611.17411`, `arXiv:2610.14806`, and `arXiv:2505.17824` were not re-opened directly; only the directly opened papers listed below are cited for quantitative comparisons.
 
 ---
 
@@ -166,23 +188,24 @@ Baseline absolute suppression ratios $Q_{\rm gw,late}/Q_{\rm gw,exp}^{1906}$ ali
 
 ```bash
 # Tier-1 exact CSS + Poisson-Boolean MC (1 core, ~2 min)
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TMPDIR=$PWD/.tmp/PC-007008 \
-  python3 submission/PC-007008/tier1_hydro_and_mc.py
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 tier1_hydro_and_mc.py
 
-# Compile 1D & 3D codes (zero external FFTW deps)
-gcc -O3 -march=native -Wall -o .tmp/PC-007008/droplet_1d submission/PC-007008/droplet_1d.c -lm
-gcc -O3 -march=native -fopenmp -Wall -o .tmp/PC-007008/scalar_fluid_3d submission/PC-007008/scalar_fluid_3d.c -lm
+# Compile 1D & 3D codes (zero external FFTW deps; default --gw_scalar 0 = fluid-only GW source)
+gcc -O3 -march=native -Wall -o droplet_1d droplet_1d.c -lm
+gcc -O3 -march=native -fno-math-errno -fno-trapping-math -fno-signed-zeros -ffinite-math-only \
+    -fopenmp -Wall -o scalar_fluid_3d scalar_fluid_3d.c -lm
 
-# 1D validation + convergence spot-check (1 core)
-OMP_NUM_THREADS=1 .tmp/PC-007008/droplet_1d validate submission/PC-007008/droplet_1d_validate.csv
-OMP_NUM_THREADS=1 .tmp/PC-007008/droplet_1d shoot_pair 0.059 0.34 0.24 1.0 0.25 3500 600 1 26
+# 1D validation + convergence spot-check + isolated-bubble acceleration check (1 core)
+OMP_NUM_THREADS=1 ./droplet_1d validate droplet_1d_validate.csv
+OMP_NUM_THREADS=1 ./droplet_1d shoot_pair 0.059 0.34 0.24 1.0 0.25 3500 600 1 26
+OMP_NUM_THREADS=1 ./droplet_1d single bubble 0.059 0.05 0.3617 0.0 1.0 0.25 1000.0 1000
 
-# Flagship 3D matched pair (2 cores each, ~12 min)
-OMP_NUM_THREADS=2 .tmp/PC-007008/scalar_fluid_3d --N 96 --dx 1.5 --dt 0.30 --t_fin 450 --da 0.0059 --alpha 0.34 --eta 8.3750 --N_bub 8 --seed 42 --min_sep 0.35 --use_gw 1 --ts_every 60 --gw_every 250 --out submission/PC-007008/data/r96_vw024_a034_da0059
-OMP_NUM_THREADS=2 .tmp/PC-007008/scalar_fluid_3d --N 96 --dx 1.5 --dt 0.30 --t_fin 450 --da 0.059  --alpha 0.34 --eta 7.2500 --N_bub 8 --seed 42 --min_sep 0.35 --use_gw 1 --ts_every 60 --gw_every 250 --out submission/PC-007008/data/r96_vw024_a034_da059
+# Flagship 3D fluid-only matched pair (N=96, L=144, R*=72)
+OMP_NUM_THREADS=2 ./scalar_fluid_3d --N 96 --dx 1.5 --dt 0.30 --t_fin 450 --da 0.0059 --alpha 0.34 --eta 8.3750 --N_bub 8 --seed 42 --min_sep 0.35 --use_gw 1 --ts_every 60 --gw_every 250 --out data/r96_vw024_a034_da0059
+OMP_NUM_THREADS=2 ./scalar_fluid_3d --N 96 --dx 1.5 --dt 0.30 --t_fin 450 --da 0.059  --alpha 0.34 --eta 7.2500 --N_bub 8 --seed 42 --min_sep 0.35 --use_gw 1 --ts_every 60 --gw_every 250 --out data/r96_vw024_a034_da059
 
 # Aggregate CSV/JSONs & regenerate 3 figures (1 core, <2 s)
-OMP_NUM_THREADS=1 TMPDIR=$PWD/.tmp/PC-007008 python3 submission/PC-007008/analyze_and_plot.py
+OMP_NUM_THREADS=1 python3 analyze_and_plot.py
 ```
 
 **Directly opened references:**

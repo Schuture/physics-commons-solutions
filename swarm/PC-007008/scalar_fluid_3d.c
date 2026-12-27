@@ -10,7 +10,9 @@
  *   d_t pi  - lapl phi + V_0'(phi) - a'(phi)*T^4 = -eta*gamma*(pi + v.grad phi)
  *   d_t E   + div Z = -a'(phi)*T^4*pi + eta*gamma*(pi + v.grad phi)*pi
  *   d_t Z_i + d_j(Z_i*v_j + p_f*delta_ij) = +a'(phi)*T^4*d_i phi - eta*gamma*(pi + v.grad phi)*d_i phi
- *   d_t^2 U_ij - lapl U_ij = w_f*gamma^2*v_i*v_j + d_i phi * d_j phi   (where h^TT = 16*pi*G * Lambda(U))
+ *   d_t^2 U_ij - lapl U_ij = w_f*gamma^2*v_i*v_j   (fluid-only acoustic GW source, matching 1906.00480;
+ *                                                    optional + d_i phi * d_j phi via --gw_scalar 1)
+ *                                                   (where h^TT = 16*pi*G * Lambda(U))
  *
  * Spatial discretization: 3D FV with minmod MUSCL + relativistic HLLE fluxes (x,y,z) for (E,Z),
  *   2nd-order 7-pt Laplacian for phi and U_ij, periodic BCs everywhere.
@@ -90,15 +92,12 @@ static void init_params_explicit(Params *P, double M2, double mu, double lam, do
 }
 
 static inline double eval_a(const Params *P, double phi) {
-    double x = phi / P->phi_b;
-    if (x <= 0.0) return P->a0;
-    if (x >= 1.0) return P->ab;
+    double x = fmin(1.0, fmax(0.0, phi / P->phi_b));
     return P->a0 - P->dV0 * (3.0 * x * x - 2.0 * x * x * x);
 }
 
 static inline double eval_da_dphi(const Params *P, double phi) {
-    double x = phi / P->phi_b;
-    if (x <= 0.0 || x >= 1.0) return 0.0;
+    double x = fmin(1.0, fmax(0.0, phi / P->phi_b));
     return -(6.0 * P->dV0 / P->phi_b) * x * (1.0 - x);
 }
 
@@ -120,27 +119,23 @@ static double thin_wall_sigma(const Params *P) {
 
 /* ----------------- Relativistic EOS & HLLE ----------------- */
 static inline double minmod(double a, double b) {
-    if (a * b <= 0.0) return 0.0;
-    return (fabs(a) < fabs(b)) ? a : b;
+    double m = (fabs(a) < fabs(b)) ? a : b;
+    return (a * b > 0.0) ? m : 0.0;
 }
 
 static inline void recover_prim3(double E, double Zx, double Zy, double Zz,
                                  double *p_out, double *vx_out, double *vy_out, double *vz_out) {
-    if (E < 3.0 * P_FLOOR) E = 3.0 * P_FLOOR;
+    E = fmax(E, 3.0 * P_FLOOR);
     double Z2 = Zx * Zx + Zy * Zy + Zz * Zz;
     double Zmag = sqrt(Z2);
     double bz = Zmag / E;
     const double bz_max = 1.0 - 1e-11;
-    double scale = 1.0;
-    if (bz > bz_max) {
-        scale = bz_max / bz;
-        bz = bz_max;
-        Zmag = bz * E;
-    }
-    double vmag = 3.0 * bz / (2.0 + sqrt(4.0 - 3.0 * bz * bz));
-    double fac = (Zmag > 1e-30) ? (vmag * scale / Zmag) : 0.0;
-    double p = (E - Zmag * scale * vmag) / 3.0;
-    if (p < P_FLOOR) p = P_FLOOR;
+    double scale = bz_max / fmax(bz, bz_max);
+    double bz_c = fmin(bz, bz_max);
+    double Zmag_c = (bz > bz_max) ? (bz_c * E) : Zmag;
+    double vmag = 3.0 * bz_c / (2.0 + sqrt(4.0 - 3.0 * bz_c * bz_c));
+    double fac = (Zmag_c > 1e-30) ? (vmag * scale / fmax(Zmag_c, 1e-30)) : 0.0;
+    double p = fmax((E - Zmag_c * scale * vmag) / 3.0, P_FLOOR);
     *p_out = p;
     *vx_out = Zx * fac;
     *vy_out = Zy * fac;
@@ -153,8 +148,13 @@ static inline void hlle_flux_3d(double pL, double vnL, double vt1L, double vt2L,
                                 double *FE, double *Fn, double *Ft1, double *Ft2) {
     double v2L = vnL * vnL + vt1L * vt1L + vt2L * vt2L;
     double v2R = vnR * vnR + vt1R * vt1R + vt2R * vt2R;
-    if (v2L >= 1.0 - 1e-8) { double s = sqrt((1.0 - 1e-8) / v2L); vnL *= s; vt1L *= s; vt2L *= s; v2L = 1.0 - 1e-8; }
-    if (v2R >= 1.0 - 1e-8) { double s = sqrt((1.0 - 1e-8) / v2R); vnR *= s; vt1R *= s; vt2R *= s; v2R = 1.0 - 1e-8; }
+    const double v2max = 1.0 - 1e-8;
+    double sL_v = sqrt(v2max / fmax(v2L, v2max));
+    vnL *= sL_v; vt1L *= sL_v; vt2L *= sL_v;
+    v2L = fmin(v2L, v2max);
+    double sR_v = sqrt(v2max / fmax(v2R, v2max));
+    vnR *= sR_v; vt1R *= sR_v; vt2R *= sR_v;
+    v2R = fmin(v2R, v2max);
 
     double g2L = 1.0 / (1.0 - v2L);
     double g2R = 1.0 / (1.0 - v2R);
@@ -178,22 +178,17 @@ static inline void hlle_flux_3d(double pL, double vnL, double vt1L, double vt2L,
     double lmR = (vnR * (1.0 - CS * CS) - s_termR) / denR;
     double lpR = (vnR * (1.0 - CS * CS) + s_termR) / denR;
 
-    double sL = lmL < lmR ? lmL : lmR;
-    if (sL > 0.0) sL = 0.0;
-    double sR = lpL > lpR ? lpL : lpR;
-    if (sR < 0.0) sR = 0.0;
+    double sL = fmin(0.0, fmin(lmL, lmR));
+    double sR = fmax(0.0, fmax(lpL, lpR));
 
-    if (sL >= 0.0) {
-        *FE = fEL; *Fn = fnL; *Ft1 = ft1L; *Ft2 = ft2L;
-    } else if (sR <= 0.0) {
-        *FE = fER; *Fn = fnR; *Ft1 = ft1R; *Ft2 = ft2R;
-    } else {
-        double inv = 1.0 / (sR - sL);
-        *FE  = (sR * fEL  - sL * fER  + sL * sR * (ER   - EL))   * inv;
-        *Fn  = (sR * fnL  - sL * fnR  + sL * sR * (ZnR  - ZnL))  * inv;
-        *Ft1 = (sR * ft1L - sL * ft1R + sL * sR * (Zt1R - Zt1L)) * inv;
-        *Ft2 = (sR * ft2L - sL * ft2R + sL * sR * (Zt2R - Zt2L)) * inv;
-    }
+    /* Since sL <= 0 <= sR and sR - sL >= min(lpL-lmL, lpR-lmR) > 0 strictly,
+     * the unified HLLE formula reduces identically to fL (sL=0) and fR (sR=0)
+     * with no branch divergence (enabling full AVX2/SIMD vectorization). */
+    double inv = 1.0 / (sR - sL);
+    *FE  = (sR * fEL  - sL * fER  + sL * sR * (ER   - EL))   * inv;
+    *Fn  = (sR * fnL  - sL * fnR  + sL * sR * (ZnR  - ZnL))  * inv;
+    *Ft1 = (sR * ft1L - sL * ft1R + sL * sR * (Zt1R - Zt1L)) * inv;
+    *Ft2 = (sR * ft2L - sL * ft2R + sL * sR * (Zt2R - Zt2L)) * inv;
 }
 
 /* ----------------- Self-contained mixed-radix 1D FFT (factors 2, 3, 5) ----------------- */
@@ -378,6 +373,7 @@ typedef struct {
     size_t N3;
     double dx, L;
     int use_gw;
+    int gw_scalar; /* 0 = fluid-only acoustic source (default, 1906.00480); 1 = fluid + scalar gradient */
 
     double *phi, *pi, *E, *Zx, *Zy, *Zz;
     double *phi1, *pi1, *E1, *Zx1, *Zy1, *Zz1;
@@ -392,13 +388,14 @@ static inline size_t idx3(int N, int x, int y, int z) {
     return ((size_t)x * N + y) * N + z;
 }
 
-static size_t alloc_grid(Grid *G, int N, double dx, int use_gw) {
+static size_t alloc_grid(Grid *G, int N, double dx, int use_gw, int gw_scalar) {
     memset(G, 0, sizeof(*G));
     G->N = N;
     G->N3 = (size_t)N * N * N;
     G->dx = dx;
     G->L = N * dx;
     G->use_gw = use_gw;
+    G->gw_scalar = gw_scalar;
     size_t n = G->N3;
     G->phi = calloc(n, sizeof(double)); G->pi = calloc(n, sizeof(double));
     G->E = calloc(n, sizeof(double)); G->Zx = calloc(n, sizeof(double));
@@ -448,7 +445,7 @@ static void compute_rhs_3d(Grid *G, const Params *P,
     const double inv_dx2 = inv_dx * inv_dx;
 
     /* Pass 1: primitive recovery */
-    #pragma omp parallel for schedule(static)
+    #pragma omp parallel for simd schedule(static)
     for (size_t i = 0; i < G->N3; i++) {
         recover_prim3(E[i], Zx[i], Zy[i], Zz[i], &G->p[i], &G->vx[i], &G->vy[i], &G->vz[i]);
     }
@@ -461,158 +458,231 @@ static void compute_rhs_3d(Grid *G, const Params *P,
             int xp1 = (x == N - 1) ? 0 : x + 1;
             int ym1 = (y == 0) ? N - 1 : y - 1;
             int yp1 = (y == N - 1) ? 0 : y + 1;
+            size_t row   = ((size_t)x * N + y) * N;
+            const double *restrict ph_c  = phi + row;
+            const double *restrict ph_xm = phi + ((size_t)xm1 * N + y) * N;
+            const double *restrict ph_xp = phi + ((size_t)xp1 * N + y) * N;
+            const double *restrict ph_ym = phi + ((size_t)x * N + ym1) * N;
+            const double *restrict ph_yp = phi + ((size_t)x * N + yp1) * N;
+            const double *restrict pi_c  = pi + row;
+            const double *restrict p_c   = G->p + row;
+            double *restrict o_dphi = dphi + row;
+            double *restrict o_dpi  = dpi  + row;
+            double *restrict o_dE   = dE   + row;
+            double *restrict o_dZx  = dZx  + row;
+            double *restrict o_dZy  = dZy  + row;
+            double *restrict o_dZz  = dZz  + row;
+
             for (int z = 0; z < N; z++) {
                 int zm1 = (z == 0) ? N - 1 : z - 1;
                 int zp1 = (z == N - 1) ? 0 : z + 1;
-                size_t c   = idx3(N, x, y, z);
-                size_t ixm = idx3(N, xm1, y, z), ixp = idx3(N, xp1, y, z);
-                size_t iym = idx3(N, x, ym1, z), iyp = idx3(N, x, yp1, z);
-                size_t izm = idx3(N, x, y, zm1), izp = idx3(N, x, y, zp1);
-
-                double ph = phi[c];
-                double lapl = (phi[ixp] + phi[ixm] + phi[iyp] + phi[iym] + phi[izp] + phi[izm] - 6.0 * ph) * inv_dx2;
-                double dpx = (phi[ixp] - phi[ixm]) * inv_2dx;
-                double dpy = (phi[iyp] - phi[iym]) * inv_2dx;
-                double dpz = (phi[izp] - phi[izm]) * inv_2dx;
+                double ph = ph_c[z];
+                double lapl = (ph_xp[z] + ph_xm[z] + ph_yp[z] + ph_ym[z] + ph_c[zp1] + ph_c[zm1] - 6.0 * ph) * inv_dx2;
+                double dpx = (ph_xp[z] - ph_xm[z]) * inv_2dx;
+                double dpy = (ph_yp[z] - ph_ym[z]) * inv_2dx;
+                double dpz = (ph_c[zp1] - ph_c[zm1]) * inv_2dx;
 
                 double a = eval_a(P, ph);
                 double ap = eval_da_dphi(P, ph);
-                double T4 = G->p[c] / a;
+                double T4 = p_c[z] / a;
                 double dVdphi = eval_dV0(P, ph) - ap * T4;
 
-                dphi[c] = pi[c];
-                dpi[c]  = lapl - dVdphi;
-                dE[c]   = -ap * T4 * pi[c];
-                dZx[c]  =  ap * T4 * dpx;
-                dZy[c]  =  ap * T4 * dpy;
-                dZz[c]  =  ap * T4 * dpz;
+                o_dphi[z] = pi_c[z];
+                o_dpi[z]  = lapl - dVdphi;
+                o_dE[z]   = -ap * T4 * pi_c[z];
+                o_dZx[z]  =  ap * T4 * dpx;
+                o_dZy[z]  =  ap * T4 * dpy;
+                o_dZz[z]  =  ap * T4 * dpz;
             }
         }
     }
 
-    /* Pass 3a: X-face fluxes (each face computed ONCE, race-free over (y,z)) */
-    #pragma omp parallel for collapse(2) schedule(static)
+    /* Pass 3a: X-face fluxes (contiguous stride-1 inner z loop, race-free over y) */
+    #pragma omp parallel for schedule(static)
     for (int y = 0; y < N; y++) {
-        for (int z = 0; z < N; z++) {
-            size_t base = (size_t)y * N + z;
-            size_t stride = (size_t)N * N;
-            for (int x = 0; x < N; x++) {
-                int xm = (x == 0) ? N - 1 : x - 1;
-                int xp = (x == N - 1) ? 0 : x + 1;
-                int xp2 = (xp == N - 1) ? 0 : xp + 1;
-                size_t im = base + xm * stride;
-                size_t ic = base + x  * stride;
-                size_t ip = base + xp * stride;
-                size_t ip2 = base + xp2 * stride;
+        size_t stride_x = (size_t)N * N;
+        size_t y_off = (size_t)y * N;
+        for (int x = 0; x < N; x++) {
+            int xm  = (x == 0) ? N - 1 : x - 1;
+            int xp  = (x == N - 1) ? 0 : x + 1;
+            int xp2 = (xp == N - 1) ? 0 : xp + 1;
+            size_t om  = xm  * stride_x + y_off;
+            size_t oc  = x   * stride_x + y_off;
+            size_t op  = xp  * stride_x + y_off;
+            size_t op2 = xp2 * stride_x + y_off;
 
-                double pc = G->p[ic], pr = G->p[ip];
-                double vxc = G->vx[ic], vxr = G->vx[ip];
-                double vyc = G->vy[ic], vyr = G->vy[ip];
-                double vzc = G->vz[ic], vzr = G->vz[ip];
+            const double *restrict pm  = G->p  + om,  *restrict pc_a = G->p  + oc,  *restrict pr_a = G->p  + op,  *restrict pp2 = G->p  + op2;
+            const double *restrict vxm = G->vx + om,  *restrict vxc_a = G->vx + oc, *restrict vxr_a = G->vx + op, *restrict vxp2 = G->vx + op2;
+            const double *restrict vym = G->vy + om,  *restrict vyc_a = G->vy + oc, *restrict vyr_a = G->vy + op, *restrict vyp2 = G->vy + op2;
+            const double *restrict vzm = G->vz + om,  *restrict vzc_a = G->vz + oc, *restrict vzr_a = G->vz + op, *restrict vzp2 = G->vz + op2;
 
-                double pL = pc  + 0.5 * minmod(pc  - G->p[im],  pr  - pc);
-                double pR = pr  - 0.5 * minmod(pr  - pc,        G->p[ip2]  - pr);
-                double xL = vxc + 0.5 * minmod(vxc - G->vx[im], vxr - vxc);
-                double xR = vxr - 0.5 * minmod(vxr - vxc,       G->vx[ip2] - vxr);
-                double yL = vyc + 0.5 * minmod(vyc - G->vy[im], vyr - vyc);
-                double yR = vyr - 0.5 * minmod(vyr - vyc,       G->vy[ip2] - vyr);
-                double zL = vzc + 0.5 * minmod(vzc - G->vz[im], vzr - vzc);
-                double zR = vzr - 0.5 * minmod(vzr - vzc,       G->vz[ip2] - vzr);
-                if (pL < P_FLOOR) pL = P_FLOOR;
-                if (pR < P_FLOOR) pR = P_FLOOR;
+            double *restrict dEc  = dE  + oc, *restrict dEp  = dE  + op;
+            double *restrict dZxc = dZx + oc, *restrict dZxp = dZx + op;
+            double *restrict dZyc = dZy + oc, *restrict dZyp = dZy + op;
+            double *restrict dZzc = dZz + oc, *restrict dZzp = dZz + op;
+
+            #pragma omp simd
+            for (int z = 0; z < N; z++) {
+                double pc = pc_a[z], pr = pr_a[z];
+                double vxc = vxc_a[z], vxr = vxr_a[z];
+                double vyc = vyc_a[z], vyr = vyr_a[z];
+                double vzc = vzc_a[z], vzr = vzr_a[z];
+
+                double pL = fmax(pc  + 0.5 * minmod(pc  - pm[z],  pr  - pc), P_FLOOR);
+                double pR = fmax(pr  - 0.5 * minmod(pr  - pc,     pp2[z]  - pr), P_FLOOR);
+                double xL = vxc + 0.5 * minmod(vxc - vxm[z], vxr - vxc);
+                double xR = vxr - 0.5 * minmod(vxr - vxc,    vxp2[z] - vxr);
+                double yL = vyc + 0.5 * minmod(vyc - vym[z], vyr - vyc);
+                double yR = vyr - 0.5 * minmod(vyr - vyc,    vyp2[z] - vyr);
+                double zL = vzc + 0.5 * minmod(vzc - vzm[z], vzr - vzc);
+                double zR = vzr - 0.5 * minmod(vzr - vzc,    vzp2[z] - vzr);
 
                 double FE, Fn, Ft1, Ft2;
                 hlle_flux_3d(pL, xL, yL, zL, pR, xR, yR, zR, &FE, &Fn, &Ft1, &Ft2);
                 FE *= inv_dx; Fn *= inv_dx; Ft1 *= inv_dx; Ft2 *= inv_dx;
-                dE[ic]  -= FE;  dE[ip]  += FE;
-                dZx[ic] -= Fn;  dZx[ip] += Fn;
-                dZy[ic] -= Ft1; dZy[ip] += Ft1;
-                dZz[ic] -= Ft2; dZz[ip] += Ft2;
+                dEc[z]  -= FE;  dEp[z]  += FE;
+                dZxc[z] -= Fn;  dZxp[z] += Fn;
+                dZyc[z] -= Ft1; dZyp[z] += Ft1;
+                dZzc[z] -= Ft2; dZzp[z] += Ft2;
             }
         }
     }
 
-    /* Pass 3b: Y-face fluxes (race-free over (x,z)) */
-    #pragma omp parallel for collapse(2) schedule(static)
+    /* Pass 3b: Y-face fluxes (contiguous stride-1 inner z loop, race-free over x) */
+    #pragma omp parallel for schedule(static)
     for (int x = 0; x < N; x++) {
-        for (int z = 0; z < N; z++) {
-            size_t base = (size_t)x * N * N + z;
-            size_t stride = (size_t)N;
-            for (int y = 0; y < N; y++) {
-                int ym = (y == 0) ? N - 1 : y - 1;
-                int yp = (y == N - 1) ? 0 : y + 1;
-                int yp2 = (yp == N - 1) ? 0 : yp + 1;
-                size_t im = base + ym * stride;
-                size_t ic = base + y  * stride;
-                size_t ip = base + yp * stride;
-                size_t ip2 = base + yp2 * stride;
+        size_t x_off = (size_t)x * N * N;
+        for (int y = 0; y < N; y++) {
+            int ym  = (y == 0) ? N - 1 : y - 1;
+            int yp  = (y == N - 1) ? 0 : y + 1;
+            int yp2 = (yp == N - 1) ? 0 : yp + 1;
+            size_t om  = x_off + (size_t)ym  * N;
+            size_t oc  = x_off + (size_t)y   * N;
+            size_t op  = x_off + (size_t)yp  * N;
+            size_t op2 = x_off + (size_t)yp2 * N;
 
-                double pc = G->p[ic], pr = G->p[ip];
-                double vxc = G->vx[ic], vxr = G->vx[ip];
-                double vyc = G->vy[ic], vyr = G->vy[ip];
-                double vzc = G->vz[ic], vzr = G->vz[ip];
+            const double *restrict pm  = G->p  + om,  *restrict pc_a = G->p  + oc,  *restrict pr_a = G->p  + op,  *restrict pp2 = G->p  + op2;
+            const double *restrict vxm = G->vx + om,  *restrict vxc_a = G->vx + oc, *restrict vxr_a = G->vx + op, *restrict vxp2 = G->vx + op2;
+            const double *restrict vym = G->vy + om,  *restrict vyc_a = G->vy + oc, *restrict vyr_a = G->vy + op, *restrict vyp2 = G->vy + op2;
+            const double *restrict vzm = G->vz + om,  *restrict vzc_a = G->vz + oc, *restrict vzr_a = G->vz + op, *restrict vzp2 = G->vz + op2;
 
-                double pL = pc  + 0.5 * minmod(pc  - G->p[im],  pr  - pc);
-                double pR = pr  - 0.5 * minmod(pr  - pc,        G->p[ip2]  - pr);
-                double yL = vyc + 0.5 * minmod(vyc - G->vy[im], vyr - vyc);
-                double yR = vyr - 0.5 * minmod(vyr - vyc,       G->vy[ip2] - vyr);
-                double xL = vxc + 0.5 * minmod(vxc - G->vx[im], vxr - vxc);
-                double xR = vxr - 0.5 * minmod(vxr - vxc,       G->vx[ip2] - vxr);
-                double zL = vzc + 0.5 * minmod(vzc - G->vz[im], vzr - vzc);
-                double zR = vzr - 0.5 * minmod(vzr - vzc,       G->vz[ip2] - vzr);
-                if (pL < P_FLOOR) pL = P_FLOOR;
-                if (pR < P_FLOOR) pR = P_FLOOR;
+            double *restrict dEc  = dE  + oc, *restrict dEp  = dE  + op;
+            double *restrict dZxc = dZx + oc, *restrict dZxp = dZx + op;
+            double *restrict dZyc = dZy + oc, *restrict dZyp = dZy + op;
+            double *restrict dZzc = dZz + oc, *restrict dZzp = dZz + op;
+
+            #pragma omp simd
+            for (int z = 0; z < N; z++) {
+                double pc = pc_a[z], pr = pr_a[z];
+                double vxc = vxc_a[z], vxr = vxr_a[z];
+                double vyc = vyc_a[z], vyr = vyr_a[z];
+                double vzc = vzc_a[z], vzr = vzr_a[z];
+
+                double pL = fmax(pc  + 0.5 * minmod(pc  - pm[z],  pr  - pc), P_FLOOR);
+                double pR = fmax(pr  - 0.5 * minmod(pr  - pc,     pp2[z]  - pr), P_FLOOR);
+                double yL = vyc + 0.5 * minmod(vyc - vym[z], vyr - vyc);
+                double yR = vyr - 0.5 * minmod(vyr - vyc,    vyp2[z] - vyr);
+                double xL = vxc + 0.5 * minmod(vxc - vxm[z], vxr - vxc);
+                double xR = vxr - 0.5 * minmod(vxr - vxc,    vxp2[z] - vxr);
+                double zL = vzc + 0.5 * minmod(vzc - vzm[z], vzr - vzc);
+                double zR = vzr - 0.5 * minmod(vzr - vzc,    vzp2[z] - vzr);
 
                 double FE, Fn, Ft1, Ft2;
                 hlle_flux_3d(pL, yL, xL, zL, pR, yR, xR, zR, &FE, &Fn, &Ft1, &Ft2);
                 FE *= inv_dx; Fn *= inv_dx; Ft1 *= inv_dx; Ft2 *= inv_dx;
-                dE[ic]  -= FE;  dE[ip]  += FE;
-                dZy[ic] -= Fn;  dZy[ip] += Fn;
-                dZx[ic] -= Ft1; dZx[ip] += Ft1;
-                dZz[ic] -= Ft2; dZz[ip] += Ft2;
+                dEc[z]  -= FE;  dEp[z]  += FE;
+                dZyc[z] -= Fn;  dZyp[z] += Fn;
+                dZxc[z] -= Ft1; dZxp[z] += Ft1;
+                dZzc[z] -= Ft2; dZzp[z] += Ft2;
             }
         }
     }
 
-    /* Pass 3c: Z-face fluxes (contiguous stride-1, race-free over (x,y)) */
-    #pragma omp parallel for collapse(2) schedule(static)
-    for (int x = 0; x < N; x++) {
-        for (int y = 0; y < N; y++) {
-            size_t base = ((size_t)x * N + y) * N;
-            for (int z = 0; z < N; z++) {
-                int zm = (z == 0) ? N - 1 : z - 1;
-                int zp = (z == N - 1) ? 0 : z + 1;
-                int zp2 = (zp == N - 1) ? 0 : zp + 1;
-                size_t im = base + zm;
-                size_t ic = base + z;
-                size_t ip = base + zp;
-                size_t ip2 = base + zp2;
+    /* Pass 3c: Z-face fluxes (contiguous stride-1 with row buffers for SIMD, race-free over (x,y)) */
+    #pragma omp parallel
+    {
+        double *fE  = malloc((size_t)N * sizeof(double));
+        double *fN  = malloc((size_t)N * sizeof(double));
+        double *fT1 = malloc((size_t)N * sizeof(double));
+        double *fT2 = malloc((size_t)N * sizeof(double));
 
-                double pc = G->p[ic], pr = G->p[ip];
-                double vxc = G->vx[ic], vxr = G->vx[ip];
-                double vyc = G->vy[ic], vyr = G->vy[ip];
-                double vzc = G->vz[ic], vzr = G->vz[ip];
+        #pragma omp for collapse(2) schedule(static)
+        for (int x = 0; x < N; x++) {
+            for (int y = 0; y < N; y++) {
+                size_t base = ((size_t)x * N + y) * N;
+                const double *restrict pr_p  = G->p  + base;
+                const double *restrict pr_vx = G->vx + base;
+                const double *restrict pr_vy = G->vy + base;
+                const double *restrict pr_vz = G->vz + base;
+                double *restrict o_dE  = dE  + base;
+                double *restrict o_dZx = dZx + base;
+                double *restrict o_dZy = dZy + base;
+                double *restrict o_dZz = dZz + base;
 
-                double pL = pc  + 0.5 * minmod(pc  - G->p[im],  pr  - pc);
-                double pR = pr  - 0.5 * minmod(pr  - pc,        G->p[ip2]  - pr);
-                double zL = vzc + 0.5 * minmod(vzc - G->vz[im], vzr - vzc);
-                double zR = vzr - 0.5 * minmod(vzr - vzc,       G->vz[ip2] - vzr);
-                double xL = vxc + 0.5 * minmod(vxc - G->vx[im], vxr - vxc);
-                double xR = vxr - 0.5 * minmod(vxr - vxc,       G->vx[ip2] - vxr);
-                double yL = vyc + 0.5 * minmod(vyc - G->vy[im], vyr - vyc);
-                double yR = vyr - 0.5 * minmod(vyr - vyc,       G->vy[ip2] - vyr);
-                if (pL < P_FLOOR) pL = P_FLOOR;
-                if (pR < P_FLOOR) pR = P_FLOOR;
+                /* Interior z = 1..N-3 (no periodic wraparound -> full AVX2 SIMD) */
+                for (int z = 1; z < N - 2; z++) {
+                    double pc = pr_p[z],  pr = pr_p[z + 1];
+                    double vxc = pr_vx[z], vxr = pr_vx[z + 1];
+                    double vyc = pr_vy[z], vyr = pr_vy[z + 1];
+                    double vzc = pr_vz[z], vzr = pr_vz[z + 1];
 
-                double FE, Fn, Ft1, Ft2;
-                hlle_flux_3d(pL, zL, xL, yL, pR, zR, xR, yR, &FE, &Fn, &Ft1, &Ft2);
-                FE *= inv_dx; Fn *= inv_dx; Ft1 *= inv_dx; Ft2 *= inv_dx;
-                dE[ic]  -= FE;  dE[ip]  += FE;
-                dZz[ic] -= Fn;  dZz[ip] += Fn;
-                dZx[ic] -= Ft1; dZx[ip] += Ft1;
-                dZy[ic] -= Ft2; dZy[ip] += Ft2;
+                    double pL = fmax(pc  + 0.5 * minmod(pc  - pr_p[z - 1],  pr  - pc), P_FLOOR);
+                    double pR = fmax(pr  - 0.5 * minmod(pr  - pc,           pr_p[z + 2]  - pr), P_FLOOR);
+                    double zL = vzc + 0.5 * minmod(vzc - pr_vz[z - 1], vzr - vzc);
+                    double zR = vzr - 0.5 * minmod(vzr - vzc,          pr_vz[z + 2] - vzr);
+                    double xL = vxc + 0.5 * minmod(vxc - pr_vx[z - 1], vxr - vxc);
+                    double xR = vxr - 0.5 * minmod(vxr - vxc,          pr_vx[z + 2] - vxr);
+                    double yL = vyc + 0.5 * minmod(vyc - pr_vy[z - 1], vyr - vyc);
+                    double yR = vyr - 0.5 * minmod(vyr - vyc,          pr_vy[z + 2] - vyr);
+
+                    double FE, Fn, Ft1, Ft2;
+                    hlle_flux_3d(pL, zL, xL, yL, pR, zR, xR, yR, &FE, &Fn, &Ft1, &Ft2);
+                    fE[z]  = FE  * inv_dx;
+                    fN[z]  = Fn  * inv_dx;
+                    fT1[z] = Ft1 * inv_dx;
+                    fT2[z] = Ft2 * inv_dx;
+                }
+                /* Boundary z = 0, N-2, N-1 */
+                {
+                    int bzs[3] = { 0, N - 2, N - 1 };
+                    for (int bi = 0; bi < 3; bi++) {
+                        int z = bzs[bi];
+                        int zm  = (z == 0) ? N - 1 : z - 1;
+                        int zp  = (z == N - 1) ? 0 : z + 1;
+                        int zp2 = (zp == N - 1) ? 0 : zp + 1;
+                        double pc = pr_p[z],  pr = pr_p[zp];
+                        double vxc = pr_vx[z], vxr = pr_vx[zp];
+                        double vyc = pr_vy[z], vyr = pr_vy[zp];
+                        double vzc = pr_vz[z], vzr = pr_vz[zp];
+                        double pL = fmax(pc  + 0.5 * minmod(pc  - pr_p[zm],  pr  - pc), P_FLOOR);
+                        double pR = fmax(pr  - 0.5 * minmod(pr  - pc,        pr_p[zp2]  - pr), P_FLOOR);
+                        double zL = vzc + 0.5 * minmod(vzc - pr_vz[zm], vzr - vzc);
+                        double zR = vzr - 0.5 * minmod(vzr - vzc,       pr_vz[zp2] - vzr);
+                        double xL = vxc + 0.5 * minmod(vxc - pr_vx[zm], vxr - vxc);
+                        double xR = vxr - 0.5 * minmod(vxr - vxc,       pr_vx[zp2] - vxr);
+                        double yL = vyc + 0.5 * minmod(vyc - pr_vy[zm], vyr - vyc);
+                        double yR = vyr - 0.5 * minmod(vyr - vyc,       pr_vy[zp2] - vyr);
+                        double FE, Fn, Ft1, Ft2;
+                        hlle_flux_3d(pL, zL, xL, yL, pR, zR, xR, yR, &FE, &Fn, &Ft1, &Ft2);
+                        fE[z]  = FE  * inv_dx;
+                        fN[z]  = Fn  * inv_dx;
+                        fT1[z] = Ft1 * inv_dx;
+                        fT2[z] = Ft2 * inv_dx;
+                    }
+                }
+                o_dE[0]  += fE[N - 1]  - fE[0];
+                o_dZz[0] += fN[N - 1]  - fN[0];
+                o_dZx[0] += fT1[N - 1] - fT1[0];
+                o_dZy[0] += fT2[N - 1] - fT2[0];
+                for (int z = 1; z < N; z++) {
+                    o_dE[z]  += fE[z - 1]  - fE[z];
+                    o_dZz[z] += fN[z - 1]  - fN[z];
+                    o_dZx[z] += fT1[z - 1] - fT1[z];
+                    o_dZy[z] += fT2[z - 1] - fT2[z];
+                }
             }
         }
+        free(fE); free(fN); free(fT1); free(fT2);
     }
 }
 
@@ -663,54 +733,108 @@ static void step_gw_3d(Grid *G, double dt) {
     const double dt2 = dt * dt;
     const double inv_dx2 = 1.0 / (G->dx * G->dx);
     const double inv_2dx = 0.5 / G->dx;
+    const int inc_sc = G->gw_scalar;
 
     /* Refresh primitives at current state */
-    #pragma omp parallel for schedule(static)
+    #pragma omp parallel for simd schedule(static)
     for (size_t i = 0; i < G->N3; i++) {
         recover_prim3(G->E[i], G->Zx[i], G->Zy[i], G->Zz[i], &G->p[i], &G->vx[i], &G->vy[i], &G->vz[i]);
     }
 
-    #pragma omp parallel for collapse(2) schedule(static)
-    for (int x = 0; x < N; x++) {
-        for (int y = 0; y < N; y++) {
-            int xm1 = (x == 0) ? N - 1 : x - 1;
-            int xp1 = (x == N - 1) ? 0 : x + 1;
-            int ym1 = (y == 0) ? N - 1 : y - 1;
-            int yp1 = (y == N - 1) ? 0 : y + 1;
-            for (int z = 0; z < N; z++) {
-                int zm1 = (z == 0) ? N - 1 : z - 1;
-                int zp1 = (z == N - 1) ? 0 : z + 1;
-                size_t c   = idx3(N, x, y, z);
-                size_t ixm = idx3(N, xm1, y, z), ixp = idx3(N, xp1, y, z);
-                size_t iym = idx3(N, x, ym1, z), iyp = idx3(N, x, yp1, z);
-                size_t izm = idx3(N, x, y, zm1), izp = idx3(N, x, y, zp1);
+    #pragma omp parallel
+    {
+        double *Tbuf = malloc(6 * (size_t)N * sizeof(double));
+        double *T0 = Tbuf,           *T1 = Tbuf + N,     *T2 = Tbuf + 2 * N;
+        double *T3 = Tbuf + 3 * N,   *T4 = Tbuf + 4 * N, *T5 = Tbuf + 5 * N;
 
-                double dpx = (G->phi[ixp] - G->phi[ixm]) * inv_2dx;
-                double dpy = (G->phi[iyp] - G->phi[iym]) * inv_2dx;
-                double dpz = (G->phi[izp] - G->phi[izm]) * inv_2dx;
+        #pragma omp for collapse(2) schedule(static)
+        for (int x = 0; x < N; x++) {
+            for (int y = 0; y < N; y++) {
+                int xm1 = (x == 0) ? N - 1 : x - 1;
+                int xp1 = (x == N - 1) ? 0 : x + 1;
+                int ym1 = (y == 0) ? N - 1 : y - 1;
+                int yp1 = (y == N - 1) ? 0 : y + 1;
+                size_t row   = ((size_t)x * N + y) * N;
+                size_t rowxm = ((size_t)xm1 * N + y) * N;
+                size_t rowxp = ((size_t)xp1 * N + y) * N;
+                size_t rowym = ((size_t)x * N + ym1) * N;
+                size_t rowyp = ((size_t)x * N + yp1) * N;
 
-                double vx = G->vx[c], vy = G->vy[c], vz = G->vz[c];
-                double v2 = vx * vx + vy * vy + vz * vz;
-                if (v2 > 1.0 - 1e-8) v2 = 1.0 - 1e-8;
-                double wg2 = 4.0 * G->p[c] / (1.0 - v2);
+                const double *restrict pr_p  = G->p  + row;
+                const double *restrict pr_vx = G->vx + row;
+                const double *restrict pr_vy = G->vy + row;
+                const double *restrict pr_vz = G->vz + row;
 
-                double T[6];
-                T[0] = wg2 * vx * vx + dpx * dpx;
-                T[1] = wg2 * vy * vy + dpy * dpy;
-                T[2] = wg2 * vz * vz + dpz * dpz;
-                T[3] = wg2 * vx * vy + dpx * dpy;
-                T[4] = wg2 * vx * vz + dpx * dpz;
-                T[5] = wg2 * vy * vz + dpy * dpz;
+                if (!inc_sc) {
+                    /* Fluid-only acoustic stress T_ij = w_f * gamma^2 * v_i * v_j (1906.00480) */
+                    for (int z = 0; z < N; z++) {
+                        double vx = pr_vx[z], vy = pr_vy[z], vz = pr_vz[z];
+                        double v2 = fmin(vx * vx + vy * vy + vz * vz, 1.0 - 1e-8);
+                        double wg2 = 4.0 * pr_p[z] / (1.0 - v2);
+                        T0[z] = wg2 * vx * vx;
+                        T1[z] = wg2 * vy * vy;
+                        T2[z] = wg2 * vz * vz;
+                        T3[z] = wg2 * vx * vy;
+                        T4[z] = wg2 * vx * vz;
+                        T5[z] = wg2 * vy * vz;
+                    }
+                } else {
+                    const double *restrict ph_c  = G->phi + row;
+                    const double *restrict ph_xm = G->phi + rowxm;
+                    const double *restrict ph_xp = G->phi + rowxp;
+                    const double *restrict ph_ym = G->phi + rowym;
+                    const double *restrict ph_yp = G->phi + rowyp;
+                    for (int z = 0; z < N; z++) {
+                        int zm1 = (z == 0) ? N - 1 : z - 1;
+                        int zp1 = (z == N - 1) ? 0 : z + 1;
+                        double dpx = (ph_xp[z] - ph_xm[z]) * inv_2dx;
+                        double dpy = (ph_yp[z] - ph_ym[z]) * inv_2dx;
+                        double dpz = (ph_c[zp1] - ph_c[zm1]) * inv_2dx;
+                        double vx = pr_vx[z], vy = pr_vy[z], vz = pr_vz[z];
+                        double v2 = vx * vx + vy * vy + vz * vz;
+                        if (v2 > 1.0 - 1e-8) v2 = 1.0 - 1e-8;
+                        double wg2 = 4.0 * pr_p[z] / (1.0 - v2);
+                        T0[z] = wg2 * vx * vx + dpx * dpx;
+                        T1[z] = wg2 * vy * vy + dpy * dpy;
+                        T2[z] = wg2 * vz * vz + dpz * dpz;
+                        T3[z] = wg2 * vx * vy + dpx * dpy;
+                        T4[z] = wg2 * vx * vz + dpx * dpz;
+                        T5[z] = wg2 * vy * vz + dpy * dpz;
+                    }
+                }
 
                 for (int k = 0; k < 6; k++) {
-                    double u = G->U[k][c];
-                    double lapl = (G->U[k][ixp] + G->U[k][ixm] + G->U[k][iyp] + G->U[k][iym]
-                                 + G->U[k][izp] + G->U[k][izm] - 6.0 * u) * inv_dx2;
-                    /* Write U_new into Uprev (which becomes old U after pointer swap!) */
-                    G->Uprev[k][c] = 2.0 * u - G->Uprev[k][c] + dt2 * (lapl + T[k]);
+                    const double *restrict uc  = G->U[k] + row;
+                    const double *restrict uxm = G->U[k] + rowxm;
+                    const double *restrict uxp = G->U[k] + rowxp;
+                    const double *restrict uym = G->U[k] + rowym;
+                    const double *restrict uyp = G->U[k] + rowyp;
+                    double *restrict upc       = G->Uprev[k] + row;
+                    const double *restrict tk  = Tbuf + (size_t)k * N;
+
+                    /* z = 0 */
+                    {
+                        double u = uc[0];
+                        double lapl = (uxp[0] + uxm[0] + uyp[0] + uym[0] + uc[1] + uc[N - 1] - 6.0 * u) * inv_dx2;
+                        upc[0] = 2.0 * u - upc[0] + dt2 * (lapl + tk[0]);
+                    }
+                    /* Interior z = 1..N-2 (branchless, auto-vectorized!) */
+                    for (int z = 1; z < N - 1; z++) {
+                        double u = uc[z];
+                        double lapl = (uxp[z] + uxm[z] + uyp[z] + uym[z] + uc[z + 1] + uc[z - 1] - 6.0 * u) * inv_dx2;
+                        upc[z] = 2.0 * u - upc[z] + dt2 * (lapl + tk[z]);
+                    }
+                    /* z = N-1 */
+                    {
+                        int z = N - 1;
+                        double u = uc[z];
+                        double lapl = (uxp[z] + uxm[z] + uyp[z] + uym[z] + uc[0] + uc[z - 1] - 6.0 * u) * inv_dx2;
+                        upc[z] = 2.0 * u - upc[z] + dt2 * (lapl + tk[z]);
+                    }
                 }
             }
         }
+        free(Tbuf);
     }
     for (int k = 0; k < 6; k++) {
         double *tmp = G->U[k];
@@ -1102,6 +1226,7 @@ int main(int argc, char **argv) {
     double Rc_ov  = atof(get_arg(argc, argv, "--Rc", "0.0"));
     double minsep = atof(get_arg(argc, argv, "--min_sep", "0.30"));
     int use_gw    = atoi(get_arg(argc, argv, "--use_gw", "1"));
+    int gw_scalar = atoi(get_arg(argc, argv, "--gw_scalar", "0"));
     int ts_every  = atoi(get_arg(argc, argv, "--ts_every", "20"));
     int gw_every  = atoi(get_arg(argc, argv, "--gw_every", "100"));
     const char *prefix = get_arg(argc, argv, "--out", "run3d");
@@ -1117,7 +1242,7 @@ int main(int argc, char **argv) {
     else init_params_fixed(&P, da, M2, lw, alpha, eta);
 
     Grid G;
-    size_t bytes = alloc_grid(&G, N, dx, use_gw);
+    size_t bytes = alloc_grid(&G, N, dx, use_gw, gw_scalar);
     double R_star = G.L / pow((double)N_bub, 1.0 / 3.0);
     double eN = 3.0 * P.a0 * pow(P.Tn, 4) + P.dV0;
 
@@ -1130,8 +1255,9 @@ int main(int argc, char **argv) {
 
     init_bubbles(&G, &P, N_bub, seed, Rc_ov, minsep, pos_path);
 
-    printf("scalar_fluid_3d: N=%d (L=%.1f, R*=%.2f) dx=%.2f dt=%.3f t_fin=%.1f threads=%d mem=%.2f GB use_gw=%d\n",
-           N, G.L, R_star, dx, dt, t_fin, omp_get_max_threads(), bytes / (1024.0 * 1024.0 * 1024.0), use_gw);
+    printf("scalar_fluid_3d: N=%d (L=%.1f, R*=%.2f) dx=%.2f dt=%.3f t_fin=%.1f threads=%d mem=%.2f GB use_gw=%d gw_source=%s\n",
+           N, G.L, R_star, dx, dt, t_fin, omp_get_max_threads(), bytes / (1024.0 * 1024.0 * 1024.0), use_gw,
+           gw_scalar ? "fluid+scalar" : "fluid");
     printf("  da/a=%.5f alpha=%.4f Tn=%.4f phi_b=%.4f mu=%.5f lam=%.5f lw=%.3f eta=%.4f\n",
            P.da_over_a, P.alpha, P.Tn, P.phi_b, P.mu, P.lam, P.lw, P.eta);
 
@@ -1230,11 +1356,11 @@ int main(int argc, char **argv) {
     FILE *fs = fopen(sum_path, "w");
     fprintf(fs, "{\n"
                 "  \"N\": %d, \"dx\": %.4f, \"dt\": %.4f, \"L\": %.2f, \"R_star\": %.4f,\n"
-                "  \"t_fin\": %.2f, \"steps\": %d, \"threads\": %d, \"use_gw\": %d,\n"
+                "  \"t_fin\": %.2f, \"steps\": %d, \"threads\": %d, \"use_gw\": %d, \"gw_source\": \"%s\",\n"
                 "  \"mem_bytes\": %zu, \"mem_bytes_per_site\": %.2f,\n"
                 "  \"da_over_a\": %.6f, \"alpha\": %.5f, \"Tn\": %.5f, \"eta\": %.5f,\n"
                 "  \"phi_b\": %.5f, \"mu\": %.6f, \"lam\": %.6f, \"lw\": %.4f,\n"
-                "  \"N_bub\": %d, \"seed\": %llu, \"min_sep\": %.3f,\n"
+                "  \"N_bub\": %d, \"seed\": %llu, \"min_sep\": %.3f, \"f_sym_0\": %.6f,\n"
                 "  \"U_f_max\": %.6f, \"K_max\": %.6e, \"K_late\": %.6e,\n"
                 "  \"v2_max\": %.6e, \"v2_late\": %.6e, \"v_perp2_max\": %.6e, \"v_perp2_late\": %.6e,\n"
                 "  \"Q_gw_late\": %.6e, \"Q_gw_last\": %.6e, \"n_late_samples\": %d,\n"
@@ -1242,9 +1368,10 @@ int main(int argc, char **argv) {
                 "  \"dE_rel_max\": %.4e, \"wall_sec_total\": %.3f, \"step_sec\": %.3f, \"ns_per_site_step\": %.2f\n"
                 "}\n",
             N, dx, dt, G.L, R_star, t_fin, steps, omp_get_max_threads(), use_gw,
+            gw_scalar ? "fluid+scalar" : "fluid",
             bytes, (double)bytes / (double)G.N3,
             P.da_over_a, P.alpha, P.Tn, P.eta, P.phi_b, P.mu, P.lam, P.lw,
-            N_bub, (unsigned long long)seed, minsep,
+            N_bub, (unsigned long long)seed, minsep, D0.f_sym,
             U_f_max, K_max, K_late, v2_max, v2_late, vperp2_max, vp_late,
             Q_gw_late, Q_gw_last, n_late,
             t_perc_90, t_perc_50, t_perc_10, t_perc_02,
