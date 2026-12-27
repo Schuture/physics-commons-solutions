@@ -1,13 +1,13 @@
 # PC-005690 · Finite-temperature initial conditions in spherical mixed spin glasses
 
-**Partial result.** We obtain a necessary weak-side bound for $p=2$ and a conditional relation between the two exponents. The latter uses a one-step weak reference and hypotheses on the *full limiting response* below the transition. Establishing those hypotheses from the dynamics remains open.
+**Partial result.** We establish an obstruction to an exact one-step marginal response at a continuous onset and derive a conditional relation $\nu=s\eta$ between the overlap and energy exponents using a one-step weak reference and hypotheses on the *full limiting response* below the transition. We also note a weak-side lower bound $2\lambda\chi_W$ for $p=2$ in the formally continued equations (1)–(4); because weak-glass marginal stability gives $2\lambda\chi_W\le\sqrt{2\lambda}$ and the equilibrium paramagnet is unstable below $\sqrt{2\lambda}$, this bound gives no information about $T_{cu}$ for the Gibbs protocol in the problem. Establishing the dynamical response hypotheses and determining $T_{cu}$, $\eta$, and $\nu$ remain open.
 
 ## Summary
 
 1. The initial-overlap identity of Folena, Franz and Ricci-Tersenghi, our Eq. (5), separates the susceptibility term from the response to early times. We use it at finite time and take the long-time limit **before** varying the initial temperature.
-2. For $p=2$, positive non-increasing $C(t,0)$, nonnegative causal response and convergence of the total susceptibility to $\chi_W$ on the weak side imply $T_{cu}\ge 2\lambda\chi_W$ when the equations apply down to that boundary.
-3. Under the regularity and fixed-time assumptions of Section 2.3, a full marginal step of height $X_{\rm mg}$ with zero response between the initial and aging overlaps must also satisfy (8). As $q_0\downarrow0$ it gives $T\to 0$ for $p\ge3$ and $T\to 2\lambda\chi_W$ for $p=2$. This excludes such a step at a continuous onset above those limits.
-4. At a continuous onset with marginal radial reaction and unchanged short-time susceptibility, write $h=X_{\rm mg}-X_q$ for the deficit in the full response density, including early times. If $h$ is uniformly bounded on $[q_0,Kq_0]$ for fixed $K>1$ and $\int_{Kq_0}^1 c^{s-1}|h(c)|\,dc=o(q_0^s)$, then $E_W-E=O(q_0^s)$. If also $h\ge0$ on that interval and $\beta_{cu}>X_{\rm mg}$, the gap has a matching positive lower bound of order $q_0^s$. **If both power laws exist**, this gives $\nu=s\eta$. Section 2.4 treats signed deviations and the required memory. The response hypotheses remain unverified for the dynamics.
+2. For $p=2$, positive non-increasing $C(t,0)$, nonnegative causal response and convergence of the total susceptibility to $\chi_W$ on the weak side imply $T_{cu}^{\rm cont}\ge 2\lambda\chi_W$ for the **formally continued** equations (1)–(4). However, weak-glass marginal stability gives $\chi_W\le 1/\sqrt{2\lambda}$ and hence $2\lambda\chi_W\le\sqrt{2\lambda}$, whereas for $T<\sqrt{2\lambda}$ the equilibrium paramagnet is unstable and (1)–(4) no longer describe a Gibbs start. This bound therefore gives no information about $T_{cu}$ for the Gibbs protocol in the problem.
+3. Under the regularity and fixed-time assumptions of Section 2.3, a full marginal step of height $X_{\rm mg}$ with zero response between the initial and aging overlaps must also satisfy (8). As $q_0\downarrow0$ it gives $T\to 0$ for $p\ge3$ and $T\to 2\lambda\chi_W$ for $p=2$. This excludes such a step at a continuous onset above those limits—in particular, at any continuous onset in the paramagnetic Gibbs regime, where $T_{cu}>\sqrt{2\lambda}\ge 2\lambda\chi_W$ for $p=2$.
+4. At a continuous onset relative to a one-step weak reference, with marginal radial reaction and unchanged short-time susceptibility, write $h=X_{\rm mg}-X_q$ for the deficit in the full response density, including early times. If $h$ is uniformly bounded on $[q_0,Kq_0]$ for fixed $K>1$ and $\int_{Kq_0}^1 c^{s-1}|h(c)|\,dc=o(q_0^s)$, then $E_W-E=O(q_0^s)$. If also $h\ge0$ on that interval and $\beta_{cu}>X_{\rm mg}$, the gap has a matching positive lower bound of order $q_0^s$. **If both power laws exist**, this gives $\nu=s\eta$. Section 2.4 treats signed deviations and the required memory. The response hypotheses remain unverified for the dynamics.
 5. The finite-time calculations in Section 3 test the step and the energy threshold. They distinguish a high-temperature Gibbs start in $(2+3,1/2)$ from a formal continuation of the equations in $(2+5,1/2)$.
 
 ## 1. Model, scope and prior results
@@ -30,7 +30,7 @@ $$
 $$
 E(t)=-\int_0^t f'(C(t,u)) R(t,u)\,du-\beta f(Q(t)). \tag{4}
 $$
-Here $C$ is symmetric, $C(t,t)=1$, $R(v^+,v)=1$ and $R(t,v)=0$ for $t<v$. When equilibrium requires a symmetry-broken initial state, continuing (1)–(4) alone does not implement the Gibbs protocol in the question.
+Here $C$ is symmetric, $C(t,t)=1$, $R(v^+,v)=1$ and $R(t,v)=0$ for $t<v$. These equations describe a quench from the equilibrium Gibbs measure only in the paramagnetic phase above the static replica-symmetry-breaking transition $T_c$ ([Folena, Franz and Ricci-Tersenghi, Sec. IV](https://arxiv.org/pdf/1903.01421v3#page=4)); for $p=2$, the paramagnet is locally unstable below $\sqrt{2\lambda}$ ([Crisanti and Leuzzi, Eq. (21)](https://arxiv.org/pdf/cond-mat/0505748#page=4)), so $T_c\ge\sqrt{2\lambda}$. When equilibrium requires a symmetry-broken initial state, continuing (1)–(4) alone does not implement the Gibbs protocol in the question.
 
 We use the random-start results of [Lang, Citro, Leuzzi and Ricci-Tersenghi, arXiv:2608.20623, Eqs. (8)–(13)](https://arxiv.org/pdf/2608.20623#page=2) as weak-glass inputs. Transferring a weak-glass susceptibility or response profile to finite initial $T$ is an assumption. In the one-step (1-RSB) weak glass set
 $$
@@ -64,19 +64,48 @@ q=\beta\chi f'(q),\qquad T=\chi\,\frac{f'(q)}q. \tag{8}
 $$
 This argument needs control of response mass, beyond a pointwise limit alone.
 
-### 2.2 A necessary weak-side bound for $p=2$
+### 2.2 A weak-side bound for $p=2$ in the formally continued equations
 
-For each temperature on the weak side arbitrarily close to $T_{cu}$, assume (1)–(4) apply, $Q(t)>0$ is non-increasing to zero, $R(t,u)\ge0$ throughout the history, and $\chi_t\to\chi_W$. Then $f'(Q(u))\ge 2\lambda Q(u)\ge2\lambda Q(t)$ for $u\le t$. Dividing (5) by $Q(t)$ gives $1\ge 2\lambda\beta\chi_t$. Taking the two limits in order yields
-$$
-T_{cu}\ \ge\ T_{\rm lin}=2\lambda\chi_W. \tag{9}
-$$
-For a one-step weak glass this is $2\lambda\omega/f'(1)$. For a weak profile continuous down to zero overlap with $\chi_W=1/\sqrt{2\lambda}$ it becomes $\sqrt{2\lambda}$. The bound need not be the onset temperature.
+This subsection concerns only the **formally continued** integro-differential equations (1)–(4), with onset temperature denoted $T_{cu}^{\rm cont}$. As shown below, the resulting lower bound gives **no information about $T_{cu}$ for the equilibrium Gibbs protocol in the problem**.
 
-A weak-side power law in time would require additional scaling assumptions. If $Q(t)\sim A t^{-\alpha}$, $R(t,0)=o(Q(t))$, the nonlinear convolution with $Q(u)^{s-1}$ is $o(Q(t))$ and $R(t,u)\,du$ in $\theta=u/t$ has limiting measure $a\delta_1+\rho(\theta)d\theta$ with a uniformly negligible $\theta\downarrow0$ tail after weighting by $Q(u)/Q(t)$, (5) gives
+For $p=2$ ($f(c)=\lambda c^2+(1-\lambda)c^s$, $s\ge3$, $0<\lambda<1$), consider temperatures on the weak side of (1)–(4) arbitrarily close to $T_{cu}^{\rm cont}$. Assume $Q(t)>0$ is non-increasing to zero, $R(t,u)\ge0$ throughout the history, and $\chi_t\to\chi_W$. Since $f'(c)=2\lambda c+s(1-\lambda)c^{s-1}\ge2\lambda c$ for $c\ge0$, we have $f'(Q(u))\ge 2\lambda Q(u)\ge2\lambda Q(t)$ for $u\le t$. Dividing (5) by $Q(t)$ and dropping the nonnegative term $R(t,0)/Q(t)$ gives $1\ge 2\lambda\beta\chi_t$. Taking $t\to\infty$ first and then $T\downarrow T_{cu}^{\rm cont}$ yields
+$$
+T_{cu}^{\rm cont}\ \ge\ T_{\rm lin}=2\lambda\chi_W. \tag{9}
+$$
+This bound need not be the onset temperature of the continued equations.
+
+**Why (9) gives no bound for the Gibbs protocol.** Weak-glass marginal stability implies $\chi_W\le 1/\sqrt{2\lambda}$, and hence
+$$
+T_{\rm lin}=2\lambda\chi_W\le\sqrt{2\lambda},
+$$
+for every $(2+s)$ mixture ($s\ge3$, $0<\lambda<1$). In the random-start asymptotic theory of [Lang, Citro, Leuzzi and Ricci-Tersenghi, arXiv:2608.20623, Eqs. (8)–(12) and End Matter Eqs. (A.11), (A.15), (A.18), (A.22)](https://arxiv.org/pdf/2608.20623#page=7), the zero-overlap endpoint equation (A.11) for $\chi_W=a-F[0]$ and $\kappa_W=\omega+H[0]$ gives $\kappa_W\chi_W=1$, while nonnegativity of the zero-overlap stability (replicon) eigenvalue—whose vanishing is the instability/marginality condition (A.15) at $a_1^*=0$—requires $\kappa_W-f''(0)\chi_W\ge0$, i.e., $\chi_W^{-1}-2\lambda\chi_W\ge0$ and therefore $\chi_W\le 1/\sqrt{2\lambda}$. Explicitly across the three $p=2$ weak-glass phases:
+
+- In the one-step (1-RSB) weak glass, which holds for $0<\lambda\le\lambda_{\text{1-1F}}=s/[3(s-2)]$ (covering all $0<\lambda<1$ when $s=3$), $\chi_W=\omega/f'(1)$ satisfies the exact identity
+$$
+f'(1)^2-2\lambda f''(1)=[2\lambda+s(1-\lambda)]^2-2\lambda[2\lambda+s(s-1)(1-\lambda)]=s(1-\lambda)\big[s-3(s-2)\lambda\big]\ge0,
+$$
+so $\chi_W\le 1/\sqrt{2\lambda}$, strictly for $\lambda<\lambda_{\text{1-1F}}$ and with equality at the 1-RSB to 1-FRSB instability boundary $\lambda=\lambda_{\text{1-1F}}$.
+- In the 1-FRSB ($\lambda_{\text{1-1F}}<\lambda<\lambda_{\text{1F-F}}$) and FRSB ($\lambda\ge\lambda_{\text{1F-F}}$) phases (for $s\ge4$), the continuous branch down to zero overlap satisfies $F[0]=a-1/\sqrt{2\lambda}$, giving $\chi_W=1/\sqrt{2\lambda}$ and $2\lambda\chi_W=\sqrt{2\lambda}$ identically.
+
+Meanwhile, for the equilibrium Gibbs distribution at temperature $T$, the replica-symmetric paramagnetic saddle point ($q=0$) has stability eigenvalue $\Lambda_1=1-\beta^2 f''(0)=1-2\lambda/T^2$ ([Crisanti and Leuzzi, arXiv:cond-mat/0505748, Eq. (21)](https://arxiv.org/pdf/cond-mat/0505748#page=4)). For all $T<\sqrt{2\lambda}$ the paramagnet is locally unstable ($\Lambda_1<0$), equilibrium breaks replica symmetry (so the static transition $T_c$ and dynamical transition $T_d$ satisfy $T_d\ge T_c\ge\sqrt{2\lambda}$), and Eqs. (1)–(4) no longer describe a Gibbs start ([FFRT, Sec. IV](https://arxiv.org/pdf/1903.01421v3#page=4)). Because $2\lambda\chi_W\le\sqrt{2\lambda}\le T_c$, every temperature where (1)–(4) implement the Gibbs protocol already exceeds $2\lambda\chi_W$ automatically, while below $\sqrt{2\lambda}$ Eqs. (1)–(4) no longer represent the Gibbs protocol. Equation (9) therefore gives no information about $T_{cu}$ for the Gibbs protocol in the problem; it applies only as a statement about the formally continued equations (1)–(4).
+
+The table below illustrates $\chi_W\le 1/\sqrt{2\lambda}$ and $T_{\rm lin}\le\sqrt{2\lambda}\le T_c$ across the $p=2$ models in `data/theory_table.json` (with $T_c=T_K$ for discontinuous 1-RSB transitions and $T_c=\sqrt{2\lambda}$ for continuous transitions, cf. [Crisanti and Leuzzi, Sec. II](https://arxiv.org/pdf/cond-mat/0505748#page=5); verified in `verify_revision.py` alongside exact rational checks of the 1-RSB identity):
+
+| $(2+s,\lambda)$ | Weak phase | $\chi_W$ | $1/\sqrt{2\lambda}$ | $T_{\rm lin}=2\lambda\chi_W$ | $\sqrt{2\lambda}$ | $T_c$ |
+|---|---|---:|---:|---:|---:|---:|
+| $(2+3,0.30)$ | 1-RSB | 0.811441 | 1.290994 | 0.486864 | 0.774597 | 0.918006 |
+| $(2+3,0.50)$ | 1-RSB | 0.800000 | 1.000000 | 0.800000 | 1.000000 | 1.018497 |
+| $(2+3,0.70)$ | 1-RSB | 0.777763 | 0.845154 | 1.088868 | 1.183216 | 1.183216 |
+| $(2+5,0.20)$ | 1-RSB | 0.920384 | 1.581139 | 0.368154 | 0.632456 | 0.694364 |
+| $(2+5,0.50)$ | 1-RSB | 0.947607 | 1.000000 | 0.947607 | 1.000000 | 1.000000 |
+| $(2+5,0.70)$ | 1-FRSB | 0.845154 | 0.845154 | 1.183216 | 1.183216 | 1.183216 |
+| $(2+5,0.95)$ | FRSB | 0.725476 | 0.725476 | 1.378405 | 1.378405 | 1.378405 |
+
+A weak-side power law in time for (1)–(4) would require additional scaling assumptions. If $Q(t)\sim A t^{-\alpha}$, $R(t,0)=o(Q(t))$, the nonlinear convolution with $Q(u)^{s-1}$ is $o(Q(t))$ and $R(t,u)\,du$ in $\theta=u/t$ has limiting measure $a\delta_1+\rho(\theta)d\theta$ with a uniformly negligible $\theta\downarrow0$ tail after weighting by $Q(u)/Q(t)$, (5) gives
 $$
 1=2\lambda\beta\left[a+\int_0^1\theta^{-\alpha}\rho(\theta)\,d\theta\right]. \tag{10}
 $$
-This is a conditional statement about decay in time. It does not determine the strong-side temperature exponent $\eta$.
+This is a conditional statement about decay in time in the weak glass of (1)–(4) (and applies to the Gibbs protocol only for $T>T_c\ge\sqrt{2\lambda}$). It does not determine the strong-side temperature exponent $\eta$.
 
 ### 2.3 Fixed earlier times and a response gap
 
@@ -135,7 +164,7 @@ q^2=m\,\chi(C_1)\,C_1 f'(C_1),\qquad
 \chi(C_1)=a+m(1-C_1),\qquad
 T=\chi(C_1)\left[p\lambda q^{p-2}+s(1-\lambda)q^{s-2}\right].
 $$
-Since $\chi(C_1)\ge a>0$ and $c f'(c)$ increases strictly from zero, $q\downarrow0$ forces $C_1\to0$. Therefore $T\to0$ for $p\ge3$ and $T\to2\lambda\chi_W$ for $p=2$. The exact step is inconsistent with a continuous onset above those limits. Even at equality these necessary conditions do not establish a branch of solutions.
+Since $\chi(C_1)\ge a>0$ and $c f'(c)$ increases strictly from zero, $q\downarrow0$ forces $C_1\to0$. Therefore $T\to0$ for $p\ge3$ and $T\to2\lambda\chi_W$ for $p=2$. The exact step is inconsistent with a continuous onset above those limits—in particular, for $p=2$ Section 2.2 gives $2\lambda\chi_W\le\sqrt{2\lambda}$, so any continuous onset in the paramagnetic Gibbs regime ($T_{cu}>T_c\ge\sqrt{2\lambda}$) lies above $2\lambda\chi_W$ and excludes this step. Even at equality these necessary conditions do not establish a branch of solutions.
 
 **Allowing response at small overlap.** Retain the convergence assumptions on $M_t$, $C$ and $R$ of Section 2.3, and drop the step and the conditions on $C_1$. Suppose $q\downarrow0$ as $T\uparrow T_{cu}>0$, $\mu_\infty=2\omega$ and the full limiting response has the representation
 $$
@@ -190,7 +219,7 @@ $$
 1-2\lambda\chi_W/T_{cu},&p=2 .
 \end{cases} \tag{19}
 $$
-The right side is positive for an onset above the corresponding step limit. A bounded response density can have order-$q$ mass on an overlap interval of width $O(q)$, while its contribution weighted by $c^{s-1}$ is only $O(q^s)$. Condition (17) localizes the *change* of density. Response to early times may extend to larger overlaps.
+The right side is positive for an onset above the corresponding step limit (which for $p=2$ holds automatically at any onset in the paramagnetic Gibbs regime, since $T_{cu}>T_c\ge\sqrt{2\lambda}\ge2\lambda\chi_W$). A bounded response density can have order-$q$ mass on an overlap interval of width $O(q)$, while its contribution weighted by $c^{s-1}$ is only $O(q^s)$. Condition (17) localizes the *change* of density. Response to early times may extend to larger overlaps.
 
 In fact, for $p\ge3$ one cannot additionally confine all the fixed-time response to $c_\infty(u)\le K' q$ for a fixed $K'$ under the assumptions of (11)–(12). In that case $\int r_\infty\,du=O(q)$ by the measure bound $M([q,K'q])=O(q)$ from (17), applied first on compact time intervals. Also $\int f''\,dM=\omega+m f'(1)+o(1)$, so $\kappa\to\omega-m f'(1)=1/\chi_W>0$. Yet on this support $f''(c_\infty)=O(q^{p-2})$, making the right side of (12) $O(q^{p-1})$ while its left side is asymptotic to $q/\chi_W$. Thus interpreting (17) as a cutoff on early response would reintroduce an inconsistency. We have not shown that a solution of the full equations meets (17)–(18).
 
@@ -219,7 +248,7 @@ A signed deficit with values $(18-7q)/114$ on $[q,3q)$ and $(-10.8+8q)/114$ on $
 
 For the pure two-spin random start, write $H=-\sigma^\top J\sigma/2$ with GOE off-diagonal variance $2/N$. The normalized flow is proportional to $e^{tJ}\sigma(0)$. Averaging over the limiting semicircle of radius $2\sqrt2$ gives $Z(t)=I_1(2\sqrt2 t)/(\sqrt2 t)$, with $I_1$ a modified Bessel function. Thus $Q(t)=Z(t)/\sqrt{Z(2t)}$ and $E(t)=-Z'(2t)/(2Z(2t))$. At $t=10^4$ the analytic values are $0.0006887783$ and $-1.41417606$. The `bench_p2_inf` run gives $0.0006882777$ and $-1.41417106$. The energy differs by $5.00\times10^{-6}$ even though (5) reduces to $Q=R(t,0)$ and is satisfied to roundoff.
 
-`dmfe_uniform.cpp` uses a uniform implicit trapezoidal scheme throughout. For $(2+5,1/2)$ at $T=0.96$, $t=20$, the energies at steps $0.05$, $0.025$ and $0.0125$ are $-1.66937366$, $-1.67310640$ and $-1.67405800$. The ratio of successive differences is $3.923$. The second-order extrapolation $(4 E_{0.0125}-E_{0.025})/3=-1.67437520$ differs from the mapped result $-1.67440419$ ($n=128$, $d=0.04$) by $2.90\times10^{-5}$. These short-time checks in `data/short/` do not estimate the error at $10^4$ or later.
+`dmfe_uniform.cpp` uses a uniform implicit trapezoidal scheme throughout. For $(2+5,1/2)$ at $T=0.96$, $t=20$, the energies at steps $0.05$, $0.025$ and $0.0125$ are $-1.66955910$, $-1.67317325$ and $-1.67408584$ (difference ratio $3.960$), and the corresponding initial overlaps $Q(20)$ are $0.609677$, $0.608545$ and $0.608264$ (difference ratio $4.024$). The second-order extrapolations $(4 E_{0.0125}-E_{0.025})/3=-1.67439003$ and $(4 Q_{0.0125}-Q_{0.025})/3=0.608170$ differ from the mapped result $-1.67440955$ and $0.608165$ ($n=128$, $d=0.04$) by $1.95\times10^{-5}$ and $5.74\times10^{-6}$, respectively. These short-time checks in `data/short/` do not estimate the error at $10^4$ or later.
 
 ### 3.2 Resolution and the energy threshold
 
@@ -227,25 +256,25 @@ These are endpoint values at $t=10^4$ and $\lambda=1/2$. The gap column uses the
 
 | $p+s$ | $T$ | $n$ | $d$ | $Q(t)$ | $E(t)$ | $10^4(E_W-E(t))$ | $10^6D(t)$ |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 2+3 | 1.06 | 128 | 0.04 | 0.261041 | −1.55090431 | 9.0431 | 5.580 |
-| 2+3 | 1.06 | 160 | 0.04 | 0.261171 | −1.55091377 | 9.1377 | 1.377 |
-| 2+3 | 1.06 | 192 | 0.04 | 0.261151 | −1.55091837 | 9.1837 | −0.316 |
-| 2+3 | 1.06 | 256 | 0.04 | 0.261148 | −1.55092081 | 9.2081 | −1.320 |
-| 2+3 | 1.06 | 160 | 0.07 | 0.261205 | −1.55091486 | 9.1486 | −0.694 |
-| 2+3 | 1.06 | 160 | 0.035 | 0.261165 | −1.55091418 | 9.1418 | 1.521 |
-| 2+3 | 1.06 | 160 | 0.02 | 0.261140 | −1.55091377 | 9.1377 | 2.383 |
-| 2+5 | 0.96 | 128 | 0.08 | 0.389083 | −1.70167364 | 2.8820 | 5.171 |
-| 2+5 | 0.96 | 128 | 0.04 | 0.388977 | −1.70167137 | 2.8592 | 16.640 |
-| 2+5 | 0.96 | 128 | 0.02 | 0.388901 | −1.70166715 | 2.8170 | 22.120 |
-| 2+5 | 0.96 | 192 | 0.04 | 0.389194 | −1.70170996 | 3.2451 | −0.337 |
-| 2+5 | 0.96 | 256 | 0.04 | 0.389211 | −1.70171421 | 3.2877 | −2.497 |
+| 2+3 | 1.06 | 128 | 0.04 | 0.261044 | −1.55090432 | 9.0432 | 5.581 |
+| 2+3 | 1.06 | 160 | 0.04 | 0.261174 | −1.55091378 | 9.1378 | 1.379 |
+| 2+3 | 1.06 | 192 | 0.04 | 0.261154 | −1.55091839 | 9.1839 | −0.315 |
+| 2+3 | 1.06 | 256 | 0.04 | 0.261151 | −1.55092083 | 9.2083 | −1.319 |
+| 2+3 | 1.06 | 160 | 0.07 | 0.261207 | −1.55091488 | 9.1488 | −0.691 |
+| 2+3 | 1.06 | 160 | 0.035 | 0.261168 | −1.55091420 | 9.1420 | 1.522 |
+| 2+3 | 1.06 | 160 | 0.02 | 0.261143 | −1.55091378 | 9.1378 | 2.383 |
+| 2+5 | 0.96 | 128 | 0.08 | 0.389115 | −1.70167421 | 2.8877 | 5.203 |
+| 2+5 | 0.96 | 128 | 0.04 | 0.389008 | −1.70167194 | 2.8650 | 16.670 |
+| 2+5 | 0.96 | 128 | 0.02 | 0.388932 | −1.70166772 | 2.8228 | 22.140 |
+| 2+5 | 0.96 | 192 | 0.04 | 0.389225 | −1.70171053 | 3.2508 | −0.313 |
+| 2+5 | 0.96 | 256 | 0.04 | 0.389242 | −1.70171478 | 3.2934 | −2.481 |
 
 For $2+3$ and $2+5$ respectively, the $192\to256$ energy changes are $2.45\times10^{-6}$ and $4.25\times10^{-6}$. The step changes $0.035\to0.02$ at $n=160$ for $2+3$ and $0.04\to0.02$ at $n=128$ for $2+5$ shift $E$ by $4.18\times10^{-7}$ and $4.22\times10^{-6}$. The map itself matters. At $2+3$, $n=160$ and $d=0.07$, using the $10^6$ mapping for the run to $10^4$ (Section 3.3) shifts $E$ by $+2.58\times10^{-5}$. These shifts are smaller than the observed deficits. They do not bound all systematic error.
 
 For spherical gradient descent the energy derivative per spin is $-\|\nabla_{\rm sph}H\|^2/N\le0$. Thus an **exact** crossing below $E_W$ at finite time would exclude a weak-glass limit with energy $E_W$. This argument does not measure the limiting overlap.
 
 - **Gibbs example.** In $2+3$ at $\lambda=1/2$, the starting temperature $1.06$ is above $T_d=\sqrt{25/24}\simeq1.02062$. Here $T_d^2=\max_{0\le x\le1}(1-x)f'(x)/x$ from [FFRT, Appendix A, Eq. (A2)](https://arxiv.org/pdf/1903.01421v3#page=10), using the continuous extension at zero. The energy gives evidence of a departure from the weak glass in a regime where the paramagnetic initial term applies and the exact step is excluded by Section 2.5.
-- **Continued equations.** In $2+5$ at $\lambda=1/2$, the paramagnet has stability eigenvalue $1-\beta^2 f''(0)=1-1/T^2$ ([Crisanti and Leuzzi, Eq. (21)](https://arxiv.org/pdf/cond-mat/0505748#page=4)). It is unstable at $0.96$. For (1)–(4) continued literally, the observed deficit $3.29\times10^{-4}$ is in tension with the reported $0.9230\pm0.0002$ in [Lang, Sachdev and Diehl, Table I](https://arxiv.org/pdf/2504.06849v2#page=4). If the crossing survives discretization, energy is non-increasing and the limit is $E_W$ at and above the onset, it would place that onset above $0.96$ **for the continued equations**. This comparison gives no such bound for a symmetry-broken Gibbs start.
+- **Continued equations.** In $2+5$ at $\lambda=1/2$, the paramagnet has stability eigenvalue $1-\beta^2 f''(0)=1-1/T^2$ ([Crisanti and Leuzzi, Eq. (21)](https://arxiv.org/pdf/cond-mat/0505748#page=4)). Both the continued-equation bound $T_{\rm lin}=0.947607$ (Section 2.2) and the tested temperature $0.96$ lie below $\sqrt{2\lambda}=1$, where the paramagnet is unstable. For (1)–(4) continued literally, the observed deficit $3.29\times10^{-4}$ is in tension with the reported $0.9230\pm0.0002$ in [Lang, Sachdev and Diehl, Table I](https://arxiv.org/pdf/2504.06849v2#page=4). If the crossing survives discretization, energy is non-increasing and the limit is $E_W$ at and above the onset, it would place that onset above $0.96$ **for the continued equations**. Neither Eq. (9) nor this comparison gives a bound for a symmetry-broken Gibbs start.
 
 ### 3.3 Testing the response gap
 
@@ -254,27 +283,27 @@ $$
 S(t)=\int_0^{u_\times} R(t,u)\,du,\qquad
 M_{\rm rel}(t)=\frac{R(t,0)+\Delta_{\rm mem}(t)}{Q(t)}.
 $$
-$S$ tests response in the proposed empty interval. $M_{\rm rel}$ weights the history differently and includes the direct response. The numerical value used for (6) is $Q(t)-R(t,0)-\beta\chi_t f'(Q(t))-D(t)$, with $\chi_t=-F(t,0)$ from the spline quadrature in the trace. The profile's cumulative `F` column instead uses trapezoids. For $2+3$ at $10^6$ with $n=160$, these give $\chi_t=0.696419$ and $0.701288$, respectively.
+$S$ tests response in the proposed empty interval. $M_{\rm rel}$ weights the history differently and includes the direct response. The numerical value used for (6) is $Q(t)-R(t,0)-\beta\chi_t f'(Q(t))-D(t)$, with $\chi_t=-F(t,0)$ from the spline quadrature in the trace. The profile's cumulative `F` column instead uses trapezoids. For $2+3$ at $10^6$ with $n=160$, these give $\chi_t=0.696416$ and $0.701286$, respectively.
 
 | $p+s$ | $T$ | $t$ | $n$ | $Q(t)$ | $\widehat C_1$ | $S(t)$ | $\Delta_{\rm mem}(t)$ | $M_{\rm rel}$ | $\widehat G$ | $E_W-E(t)$ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 2+3 | 1.06 | $10^4$ | 160 | 0.261205 | 0.426705 | 0.006261 | 0.030220 | 0.11996 | 0.001624 | 0.000915 |
-| 2+3 | 1.06 | $10^5$ | 128 | 0.232512 | 0.381830 | 0.006188 | 0.028430 | 0.12605 | 0.001211 | 0.001077 |
-| 2+3 | 1.06 | $10^6$ | 160 | 0.216608 | 0.356833 | 0.006293 | 0.027290 | 0.12950 | 0.001011 | 0.001129 |
-| 2+5 | 0.96 | $10^4$ | 128 | 0.388977 | 0.471026 | 0.006683 | 0.085587 | 0.24295 | 0.004278 | 0.000286 |
-| 2+5 | 0.96 | $10^4$ | 192 | 0.389194 | 0.471264 | 0.006685 | 0.085668 | 0.24307 | 0.004287 | 0.000325 |
-| 2+5 | 0.96 | $10^4$ | 256 | 0.389211 | 0.471283 | 0.006686 | 0.085678 | 0.24309 | 0.004288 | 0.000329 |
-| 3+4 | 0.835521 | $10^4$ | 128 | 0.329419 | 0.422128 | 0.004891 | 0.151210 | 0.46133 | 0.000423 | −0.000412 |
+| 2+3 | 1.06 | $10^4$ | 160 | 0.261207 | 0.426709 | 0.006260 | 0.030221 | 0.11996 | 0.001624 | 0.000915 |
+| 2+3 | 1.06 | $10^5$ | 128 | 0.232514 | 0.381834 | 0.006187 | 0.028430 | 0.12605 | 0.001211 | 0.001077 |
+| 2+3 | 1.06 | $10^6$ | 160 | 0.216611 | 0.356838 | 0.006292 | 0.027291 | 0.12950 | 0.001011 | 0.001129 |
+| 2+5 | 0.96 | $10^4$ | 128 | 0.389008 | 0.471060 | 0.006658 | 0.085601 | 0.24296 | 0.004280 | 0.000286 |
+| 2+5 | 0.96 | $10^4$ | 192 | 0.389225 | 0.471299 | 0.006660 | 0.085682 | 0.24307 | 0.004289 | 0.000325 |
+| 2+5 | 0.96 | $10^4$ | 256 | 0.389242 | 0.471318 | 0.006661 | 0.085692 | 0.24310 | 0.004290 | 0.000329 |
+| 3+4 | 0.835521 | $10^4$ | 128 | 0.329425 | 0.422134 | 0.004888 | 0.151210 | 0.46132 | 0.000423 | −0.000412 |
 
-All rows have $\lambda=1/2$. The $2+3$ runs use $d=0.07$ at $n=160$ and $0.06$ at $n=128$. The others use $d=0.04$. For $2+5$, changing $n$ from 128 to 256 shifts $S$ by less than $3\times10^{-6}$. At 256 points, trapezoidal integration up to the crossing gives $0.006693$ compared with $0.006686$ using splines.
+All rows have $\lambda=1/2$. The $2+3$ runs use $d=0.07$ at $n=160$ and $0.06$ at $n=128$. The others use $d=0.04$. For $2+5$, changing $n$ from 128 to 256 shifts $S$ by less than $3\times10^{-6}$. At 256 points, trapezoidal integration up to the crossing gives $0.006668$ compared with $0.006661$ using splines.
 
 **A fixed interval and a common grid.** The integration window in $S$ moves with $t$. To separate this effect from changes in the grid, we repeated the $2+3$ comparison at $T=1.06$, $n=160$, $d=0.07$ with identical $\theta$ nodes. We held the product of target time and `scale` at $10^6$, changing the mapping of the shorter runs relative to the preceding table. Define $S_1(t)=\int_0^1 R(t,u)\,du$ on a fixed interval of earlier times.
 
 | $t$ | `scale` | $R(t,0)$ | $u_\times$ | $S(t)$ | $S_1(t)$ | $\Delta_{\rm mem}(t)$ |
 |---|---:|---:|---:|---:|---:|---:|
-| $10^4$ | 100 | 0.0011130 | 9.817 | 0.0062596 | 0.0008857 | 0.0302070 |
-| $10^5$ | 10 | 0.0008750 | 13.426 | 0.0061899 | 0.0006946 | 0.0284116 |
-| $10^6$ | 1 | 0.0007614 | 16.746 | 0.0062930 | 0.0006036 | 0.0272902 |
+| $10^4$ | 100 | 0.0011129 | 9.816 | 0.0062582 | 0.0008857 | 0.0302074 |
+| $10^5$ | 10 | 0.0008750 | 13.424 | 0.0061889 | 0.0006946 | 0.0284119 |
+| $10^6$ | 1 | 0.0007614 | 16.745 | 0.0062921 | 0.0006035 | 0.0272907 |
 
 Over two decades in $t$, $S$ changes little as $u_\times$ grows, while both $R(t,0)$ and $S_1(t)$ fall. The integral to a moving overlap cutoff cannot establish a nonzero limiting $r_\infty$.
 
@@ -282,13 +311,13 @@ The discrepancy between $\widehat G$ and the observed gap also involves the fini
 $$
 A_{k,t}=\beta Q(t)^k+k\int c^{k-1}\,dM_t(c)-ka-m.
 $$
-The finite-time counterpart of (16) is $p(E_W-E(t))=\mu(t)-2\omega-(s-p)(1-\lambda)A_{s,t}$. For $2+5$ at $n=256$, the two terms on the right, divided by $p$, are $-0.00182956$ and $+0.00215833$. Dropping the first term would substantially overestimate the gap. The code checks the identity on the raw profiles, then reconstructs the logged energies with the solver's clipping of arguments of $f'$ and $f''$ to $[-1,1]$. The direct effect on this endpoint energy is $2.47\times10^{-9}$. This does not estimate accumulated evolution error.
+The finite-time counterpart of (16) is $p(E_W-E(t))=\mu(t)-2\omega-(s-p)(1-\lambda)A_{s,t}$. For $2+5$ at $n=256$, the two terms on the right, divided by $p$, are $-0.00182947$ and $+0.00215881$. Dropping the first term would substantially overestimate the gap. The code checks the identity on the raw profiles, then reconstructs the logged energies with the solver's clipping of arguments of $f'$ and $f''$ to $[-1,1]$. The direct effect on this endpoint energy is $2.47\times10^{-9}$. This does not estimate accumulated evolution error.
 
-At $n=160$ in $2+3$ the last printed energy rises by $2.65\times10^{-6}$ between $8.64\times10^5$ and $10^6$, a numerical defect. The $n=128$ long $2+5$ sweeps also have endpoint artifacts, including $|D|\simeq2.03\times10^{-4}$ at $T=0.96$, $t=10^5$. We use the $10^4$ resolution study for the energy comparison. In $3+4$ at $T=0.835521$, $\lambda=1/2$, the `p34_8355_1e5` run still has $Q(10^5)=0.251875$ and $E(10^5)-E_W=9.42\times10^{-5}$. Positive finite-time overlap alone does not distinguish slow decay from a plateau.
+At $n=160$ in $2+3$ the last printed energy rises by $2.31\times10^{-6}$ between $8.62\times10^5$ and $10^6$, a numerical defect. The $n=128$ long $2+5$ sweeps also have endpoint artifacts, including $|D|\simeq2.03\times10^{-4}$ at $T=0.96$, $t=10^5$. We use the $10^4$ resolution study for the energy comparison. In $3+4$ at $T=0.835521$, $\lambda=1/2$, the `p34_8355_1e5` run still has $Q(10^5)=0.251881$ and $E(10^5)-E_W=9.42\times10^{-5}$. Positive finite-time overlap alone does not distinguish slow decay from a plateau.
 
 ## 4. What remains open
 
-The weak-side inequality is necessary under its assumptions. It gives no selection rule for $T_{cu}$. The moment argument concerns only one-step weak-glass references. It leaves the transient and the distribution of response over overlaps undetermined. The finite-time checks establish neither a nonzero limiting memory nor the weighted tail estimate (17). Non-monotone response profiles, as seen in [Lang, Sachdev and Diehl, Supplemental Fig. S2](https://arxiv.org/pdf/2504.06849v2#page=9), also motivate keeping track of possible sign cancellation. Ratios of fitted exponents cannot verify the hypotheses. The existence and form of the singularities, the individual values of $\eta$ and $\nu$, and their variation with $p,s$ and continuity in $\lambda$ at fixed $p,s$ remain unresolved here.
+The $p=2$ weak-side inequality (9) is a necessary condition only for the formally continued equations (1)–(4); because weak-glass marginal stability gives $\chi_W\le 1/\sqrt{2\lambda}$ and hence $2\lambda\chi_W\le\sqrt{2\lambda}$, below which the equilibrium paramagnet is unstable and (1)–(4) no longer describe a Gibbs start, it gives no information about $T_{cu}$ for the Gibbs protocol in the problem (and even for the continued equations, it gives no selection rule for $T_{cu}$). The moment argument concerns only one-step weak-glass references. It leaves the transient and the distribution of response over overlaps undetermined. The finite-time checks establish neither a nonzero limiting memory nor the weighted tail estimate (17). Non-monotone response profiles, as seen in [Lang, Sachdev and Diehl, Supplemental Fig. S2](https://arxiv.org/pdf/2504.06849v2#page=9), also motivate keeping track of possible sign cancellation. Ratios of fitted exponents cannot verify the hypotheses. The existence and form of the singularities, the individual values of $\eta$ and $\nu$, and their variation with $p,s$ and continuity in $\lambda$ at fixed $p,s$ remain unresolved here.
 
 ## 5. Reproduction
 
@@ -302,4 +331,4 @@ bash run_all.sh --case p25_096_N256_du04
 bash run_all.sh --full
 ```
 
-`--audit` recalculates the scalar checks and the diagnostics from archived data without integration and verifies every table row against `solution.md`. Use `python3 tables.py` to print the rows. `--smoke` compiles both integrators and runs short tests. `--short` adds uniform-grid refinement. `--case` regenerates a run specified in `cases.tsv`. `--full` runs the main tables and resolution study serially and can take much longer. The archived data, precision conventions and other modes are described in `data/README.md`.
+`--audit` recalculates the scalar checks and the diagnostics from archived data without integration and verifies every table row against `solution.md`. Use `python3 tables.py` to print the rows. `--smoke` compiles both integrators and runs short tests. `--short` adds uniform-grid refinement. `--case` regenerates a run specified in `cases.tsv`. `--full` runs the main tables and resolution study serially and can take much longer. The revised summary and limits are in `README.md`, and the archived data, precision conventions and other modes are described in `data/README.md`.

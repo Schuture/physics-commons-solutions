@@ -49,7 +49,7 @@ The same equation at the weak reference has $q=C_1=0$. Subtracting gives the FFR
 $$
 q^2=m\chi C_1 f'(C_1).
 $$
-At fixed mixture parameters $\chi\ge a>0$ and $x f'(x)$ is strictly increasing from zero for $0\le x\le1$. Consequently along any sequence of these steps with $q\downarrow0$ one has $C_1\to0$ and $\chi\to a+m=\chi_W$. Inserting $f'(q)/q=p\lambda q^{p-2}+s(1-\lambda)q^{s-2}$ gives the limits in Section 2.4. A continuous onset at $T_{cu}>0$ for $p\ge3$ or at $T_{cu}>2\lambda\chi_W$ for $p=2$ is incompatible with this step. This is a necessary-condition argument and makes no assertion of a solution at the limiting temperature.
+At fixed mixture parameters $\chi\ge a>0$ and $x f'(x)$ is strictly increasing from zero for $0\le x\le1$. Consequently along any sequence of these steps with $q\downarrow0$ one has $C_1\to0$ and $\chi\to a+m=\chi_W$. Inserting $f'(q)/q=p\lambda q^{p-2}+s(1-\lambda)q^{s-2}$ gives the limits in Section 2.4. A continuous onset at $T_{cu}>0$ for $p\ge3$ or at $T_{cu}>2\lambda\chi_W$ for $p=2$ is incompatible with this step. For $p=2$, weak-glass marginal stability implies $2\lambda\chi_W\le\sqrt{2\lambda}$ (Section 2.2), so any continuous onset in the paramagnetic Gibbs regime ($T_{cu}>T_c\ge\sqrt{2\lambda}$) lies strictly above $2\lambda\chi_W$ and excludes this step. This is a necessary-condition argument and makes no assertion of a solution at the limiting temperature.
 
 For the independent finite-$q$ bounds in Section 2.5, run `python3 step_certificate.py --fractions`. The proof of the interval bounds and the rational witnesses are in [the program](step_certificate.py).
 

@@ -11,6 +11,11 @@ import math
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+P2_STABILITY = [
+    (2, 3, 0.3), (2, 3, 0.5), (2, 3, 0.7),
+    (2, 5, 0.2), (2, 5, 0.5), (2, 5, 0.7), (2, 5, 0.95),
+]
+PHASE_LABELS = {"1RSB": "1-RSB", "1FRSB": "1-FRSB", "FRSB": "FRSB"}
 REFERENCE = [(2, 3, 0.5), (2, 5, 0.2), (2, 5, 0.5), (3, 4, 0.5)]
 GRID = [
     "p23_106_N128_du04", "p23_106_N160_du04", "p23_106_N192_du04",
@@ -33,12 +38,18 @@ def render(data):
         return {(r["p"], r["s"], float(r["lam"])): r for r in load(name)}
 
     def row(*cells):
-        return "| " + " | ".join(str(v).replace("-", "−") for v in cells) + " |"
+        return "| " + " | ".join(("−" + s[1:] if s.startswith("-") else s) for s in map(str, cells)) + " |"
 
     theory, bounds = index("theory_table.json"), index("step_bounds.json")
     summary = load("summary.json")
     with (ROOT/"cases.tsv").open(encoding="utf-8") as fh:
         cases = {r["tag"]: r for r in csv.DictReader(fh, delimiter="\t")}
+    for p, s, lam in P2_STABILITY:
+        ref = theory[p, s, lam]
+        t_pm = math.sqrt(2.0 * lam)
+        yield row(f"$({p}+{s},{lam:.2f})$", PHASE_LABELS[ref["phase_Tinf"]],
+                  f"{ref['chi_W']:.6f}", f"{1.0/t_pm:.6f}",
+                  f"{ref['T_lin']:.6f}", f"{t_pm:.6f}", f"{ref['T_K']:.6f}")
     for p, s, lam in REFERENCE:
         ref, bound = theory[p, s, lam], bounds[p, s, lam]
         limit = f"{2*lam*ref['chi_W']:.6f}" if p == 2 else "0"
@@ -88,7 +99,7 @@ def main():
         return
     md = (ROOT/"solution.md").read_text(encoding="utf-8")
     saved = [line for line in md.splitlines()
-             if line.startswith("| ") and not line.startswith(("| $p+s$", "| $(p+s,", "| $t$"))]
+             if line.startswith("| ") and not line.startswith(("| $p+s$", "| $(p+s,", "| $(2+s,", "| $t$"))]
     if saved != rows:
         for line in rows:
             if line not in saved:

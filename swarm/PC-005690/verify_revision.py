@@ -4,11 +4,13 @@
 The tolerances here are regression tests, not rigorous error budgets.
 """
 import argparse
+from fractions import Fraction as F
 import json
 import math
 from pathlib import Path
 
 import numpy as np
+from scipy.integrate import quad
 from scipy.special import ive
 
 DATA = Path(__file__).resolve().parent / "data"
@@ -74,12 +76,73 @@ def short_test(folder, extended=False):
         rough = endpoint("unif_dt05", 20)
         fine = endpoint("unif_dt0125", 20)
         ratio = (rough[4]-coarse[4])/(coarse[4]-fine[4])
+        q_ratio = (rough[1]-coarse[1])/(coarse[1]-fine[1])
         extrapolated = (4*fine[4]-coarse[4])/3
-        require(2.5 < ratio < 5.5 and abs(fine[4]-fast[4]) < abs(coarse[4]-fast[4]),
+        q_extrap = (4*fine[1]-coarse[1])/3
+        require(2.5 < ratio < 5.5 and 2.5 < q_ratio < 5.5
+                and abs(fine[4]-fast[4]) < abs(coarse[4]-fast[4])
+                and abs(fine[1]-fast[1]) < abs(coarse[1]-fast[1]),
                 "Uniform refinement check failed")
-        print(f"Uniform energy refinement ratio {ratio:.6f}, extrapolated E {extrapolated:.10f}, "
-              f"absolute difference from fast {abs(extrapolated-fast[4]):.4g}")
+        print(f"Uniform refinement ratios: E={ratio:.6f} (extrap {extrapolated:.10f}, |dE|={abs(extrapolated-fast[4]):.4g}), "
+              f"Q={q_ratio:.6f} (extrap {q_extrap:.10f}, |dQ|={abs(q_extrap-fast[1]):.4g})")
     print("SHORT_OK" if extended else "SMOKE_OK")
+
+
+def check_p2_stability(theory):
+    """Verify marginal stability chi_W <= 1/sqrt(2*lam) and 2*lam*chi_W <= sqrt(2*lam) for p=2."""
+    # Exact rational check of the 1-RSB algebraic identity across s and lambda:
+    # f'(1)^2 - 2*lam*f''(1) = s*(1 - lam)*(s - 3*(s - 2)*lam).
+    checked = 0
+    for s in (3, 4, 5, 6, 7, 9, 12):
+        lam_1_1F = F(s, 3 * (s - 2))
+        samples = [F(k, 24) for k in range(1, 24)]
+        if lam_1_1F < 1:
+            samples.append(lam_1_1F)
+        for lam in samples:
+            fp1 = 2 * lam + s * (1 - lam)
+            fpp1 = 2 * lam + s * (s - 1) * (1 - lam)
+            diff = fp1 * fp1 - 2 * lam * fpp1
+            expected = s * (1 - lam) * (s - 3 * (s - 2) * lam)
+            require(diff == expected, f"p=2 1-RSB identity failed at s={s}, lam={lam}")
+            if lam < lam_1_1F:
+                require(diff > 0, f"Expected strict chi_W < 1/sqrt(2*lam) at s={s}, lam={lam}")
+            elif lam == lam_1_1F:
+                require(diff == 0, f"Expected equality at 1-RSB boundary s={s}, lam={lam}")
+            else:
+                require(diff < 0, f"Expected 1-RSB instability above boundary s={s}, lam={lam}")
+            checked += 1
+    p2_rows = [r for r in theory if r["p"] == 2]
+    for r in p2_rows:
+        lam = r["lam"]
+        t_pm = math.sqrt(2.0 * lam)
+        chi_bound = 1.0 / t_pm
+        require(r["chi_W"] <= chi_bound + 1e-12, f"chi_W exceeds 1/sqrt(2*lam) for {r}")
+        require(r["T_lin"] <= t_pm + 1e-12, f"T_lin exceeds sqrt(2*lam) for {r}")
+        require(t_pm <= r["T_K"] + 1e-12 <= r["T_d"] + 2e-12, f"sqrt(2*lam) > T_K or T_d for {r}")
+        if r["phase_Tinf"] == "1RSB" and lam < r["lam_1_1F"] - 1e-12:
+            require(r["T_lin"] < t_pm - 1e-12, f"Expected strict T_lin < sqrt(2*lam) for {r}")
+        else:
+            require(abs(r["chi_W"] - chi_bound) < 1e-12 and abs(r["T_lin"] - t_pm) < 1e-12,
+                    f"Expected T_lin == sqrt(2*lam) in continuous weak phase for {r}")
+            # Independent quadrature check of F[0], H[0], Eqs. (A.11) and (A.15) (arXiv:2608.20623).
+            s = r["s"]
+            a1 = r["a1_star"]
+            fp = lambda c: 2.0 * lam * c + s * (1.0 - lam) * c ** (s - 1)
+            fpp = lambda c: 2.0 * lam + s * (s - 1) * (1.0 - lam) * c ** (s - 2)
+            fppp = lambda c: s * (s - 1) * (s - 2) * (1.0 - lam) * c ** (s - 3)
+            w = math.sqrt(fpp(1.0))
+            F_cont, _ = quad(lambda c: fppp(c) / (2.0 * fpp(c) ** 1.5), 0.0, a1, epsabs=1e-13, epsrel=1e-13)
+            H_cont, _ = quad(lambda c: fppp(c) / (2.0 * math.sqrt(fpp(c))), 0.0, a1, epsabs=1e-13, epsrel=1e-13)
+            X1 = r["X1"]
+            F0 = -(F_cont + X1 * (1.0 - a1))
+            H0 = -(H_cont + X1 * (fp(1.0) - fp(a1)))
+            chi_int = 1.0 / w - F0
+            res_A11 = -w * F0 + H0 / w - H0 * F0
+            res_A15 = -w + 2.0 * lam / w - H0 - 2.0 * lam * F0
+            require(abs(chi_int - chi_bound) < 1e-11 and abs(res_A11) < 1e-11 and abs(res_A15) < 1e-11,
+                    f"Continuous weak-phase quadrature check failed for {r}")
+    print(f"{len(p2_rows)} p=2 rows and {checked} exact rational cases satisfy chi_W <= 1/sqrt(2*lam) "
+          "and 2*lam*chi_W <= sqrt(2*lam) <= T_K <= T_d.")
 
 
 def verify(folder, mode):
@@ -87,6 +150,7 @@ def verify(folder, mode):
         for name in ["theory_table.json", "step_bounds.json", "moment_tests.json", "summary.json"]:
             compare(load(DATA/name), load(folder/name), name)
     theory = load(folder/"theory_table.json")
+    check_p2_stability(theory)
     brackets = load(folder/"step_bounds.json")
     table = {(r["p"], r["s"], r["lam"]): r for r in theory}
     for row in brackets:

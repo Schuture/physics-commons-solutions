@@ -4,7 +4,11 @@
 The legacy filename and JSON keys are retained. Maxima and transition
 temperatures from scans are numerical estimates. step_certificate.py
 independently encloses the supremum for the sharp-step constraints only.
-T_fol uses an empirical extra relation and is not the dynamical T_cu.
+T_lin = 2*lam*chi_W for p=2 is a weak-side bound only for the formally
+continued Eqs. (1)-(4); marginal stability gives chi_W <= 1/sqrt(2*lam)
+and hence T_lin <= sqrt(2*lam) <= T_K <= T_d, so T_lin gives no bound on
+T_cu for the equilibrium Gibbs protocol. T_fol uses an empirical extra
+relation and is not the dynamical T_cu.
 
 Conventions match arXiv:2504.06849v2 Eqs. (7)-(8), arXiv:2504.12367, and arXiv:2608.20623:
   f(q) = lam * q^p + (1 - lam) * q^s,  integers 1 < p < s,  0 < lam < 1,

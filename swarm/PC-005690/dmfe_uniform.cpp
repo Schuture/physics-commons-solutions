@@ -112,7 +112,7 @@ int main(int argc, char** argv) {
                     I3 += w * fppRC[k] * Rkj;
                 }
             }
-            double bc = (j == n) ? 1.0 : C[idx(j, 0)];
+            double bc = (j == n) ? cn[0] : C[idx(j, 0)];
             dC[j] = -mu_n * cn[j] + I1 + I2 + m.beta * fpC[0] * bc;
             dR[j] = -mu_n * rn[j] + I3;
         }
