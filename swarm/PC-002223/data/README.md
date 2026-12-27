@@ -12,7 +12,7 @@ The R prefixes here identify input settings. `production_4regimes` is the origin
 | `lattice_paths.npz` | Per-launch reference sums and the successful final excursions for the production runs |
 | `committor_*.csv` | One row per starting configuration. `a_tgt` is the restraint center. `c0,a0` are measured counts. The response is `toB / (toA + toB)`. `undec` counts unresolved shots |
 | `umbrella_windows.npz` | Sparse counts used by WHAM, one array per simulated setting |
-| `lattice_analysis.json` | Regressions, the R1 minus R0 contrast and shared coordinates, threshold comparisons and launch resampling under `cutoff_audit` |
+| `lattice_analysis.json` | Regressions (OLS, categorical-$c_0$, overlapping $a_0\le25$, binomial logit, within-window lag-1 residual autocorrelations), the R1 minus R0 contrasts and shared coordinates, threshold comparisons and launch resampling under `cutoff_audit` |
 
 In `lattice_paths.npz`, each setting has two arrays. Launch IDs start at zero.
 
@@ -29,6 +29,6 @@ The fields `eq_*` refer to the stopped-path reference. `rho_sol` averages the oc
 
 `master_eq_fields.npz` contains single-precision arrays `<setting>_F` and `<setting>_q` indexed by core then shell. They are for plotting. The solves use double precision. Free energies and chemical potentials in the chain are in thermal units.
 
-In `master_eq_results.json` the NaCl inputs retain physical units. The two `nacl_mapping` entries have a matched result, a `mobility_sensitivity` table at shell cutoff 80 and a `matched_cutoff_scan`. The field `class` records the historical algorithm. `R2_conditions_met` lists all active R2 tests even when `R3_test` takes priority. Check `legacy_basin_candidate.at_wall` for a counted endpoint. `has_amorphous_basin` requires a two-sided minimum after the peak and uses the same height and drop requirements. Both tests examine only the pure disordered slice.
+In `master_eq_results.json` the NaCl inputs retain physical units. The two `nacl_mapping` entries have a matched result, a `mobility_sensitivity` table at shell cutoff 80 ($A=\{(0,0)\}$), a `mobility_sensitivity_slice` boundary check ($A=\{c=0\}$) and a `matched_cutoff_scan`. The field `class` records the historical algorithm. `R2_conditions_met` lists all active R2 tests even when `R3_test` takes priority. Check `legacy_basin_candidate.at_wall` for a counted endpoint. `has_amorphous_basin` requires a two-sided minimum after the peak and uses the same height and drop requirements. Both tests examine only the pure disordered slice. `separable_boundary_check` compares whole-slice $A=\{c=0\}$ against singleton $A=\{(0,0)\}$ on `R0a_fake_2step_separable` ($B=\{c\ge52\}$) across four shell mobilities and on a matched-mobility barrierless separable chain (`matched_mobility_barrierless`).
 
 `urea_mapping` reports an ideal-solution calculation with illustrative wetting parameters. The historical key `polymorph_inversion` contains a separate model example. Its `unstable_interior` flag selects points with an unfavorable bulk amorphous term and interior core maxima.

@@ -1,9 +1,9 @@
 {
   "verdict": "partial",
-  "claim": "In a spherical core–shell model with Δμ_AS < 0 and r > 2ξ, spreading greater than ξ(|Δμ_AS|/v₀ + 2σ_AS/r)/(1 − 2ξ/r) makes adding a thin continuous shell favorable at fixed core size. For reversible product dynamics and boundaries defined by core size, the shell can be kinetically irrelevant even in an off-diagonal projection. In a finite reversible Markov chain the flux constrained to a core-only committor bounds the full reactive flux from above. These are model results. The proposed four-regime cutoffs fail the lattice test. At L=16 even the nominal R0 control exceeds both 0.5 cutoffs (shell excess 0.91, loop area 1.82), and nominal R1 gives 3.45 and 9.76 where near zero was expected. Their core-adjusted shell slopes, 0.00351 ± 0.00152 and 0.00421 ± 0.00069, do not resolve a difference. The original NaCl grid returns R2 for all three mobility settings at both 15 and 18 mol/kg, including the fast-shell case at 15. The positive bulk driving force at 18 places it outside the unstable-precursor question. Urea in water remains unclassified.",
+  "claim": "In a spherical core–shell model with Δμ_AS < 0 and r > 2ξ, spreading greater than ξ(|Δμ_AS|/v₀ + 2σ_AS/r)/(1 − 2ξ/r) makes adding a thin continuous shell favorable at fixed core size. For a finite, irreducible, reversible CTMC with separable free energy F₁(c) + F₂(a), single-coordinate moves whose rates depend only on the moving coordinate, and whole-slice boundary sets A = {c = 0} and B = {c >= c_B}, the forward committor depends only on c and the reactive flux, rate, and transition-path duration distribution are independent of F₂ and shell mobility, even if the (n_o, n) projection looks sequential; restricting the reactant to the singleton A = {(0, 0)} breaks committor invariance and can make q depend strongly on a even for separable F₁(c) + F₂(a) and the same product dynamics. In a finite reversible Markov chain the flux constrained to a core-only committor bounds the full reactive flux from above (J_2D / J_1D,eff <= 1). These are model results. The proposed four-regime cutoffs fail the 3D Potts lattice-gas test at L = 16: referring to R0–R3 strictly as input settings with undetermined bulk phase stability (bulk bistability and bulk-density claims are withdrawn), all four settings exceed both 0.5 cutoffs—input setting R0 gives shell excess 0.91 and loop area 1.82, and input setting R1 gives 3.45 and 9.76 where near zero was expected—and the core-adjusted shell slopes for input settings R1 (0.00421 ± 0.00069) and R0 (0.00351 ± 0.00152) are not resolved (difference 0.00070 ± 0.00167, or 0.42 standard errors under an independent-fit HC1 approximation). The original NaCl grid returns raw label R2 for all three mobility settings at both 15 and 18 mol/kg, including the fast-shell case at 15. The positive bulk driving force at 18 places it outside the unstable-precursor question. Urea in water remains unclassified.",
   "lattice_test": {
     "outcome": "failed",
-    "setting_ids": "R0–R3 denote the original input settings only. No physical class is assigned.",
+    "setting_ids": "R0–R3 denote the original input settings only. No physical class or bulk phase stability is assigned.",
     "table_cutoff_for_each_proxy": 0.5,
     "production_L": 16,
     "shell_excess_in_setting_order": [
@@ -20,15 +20,16 @@
     ],
     "slope_R1_minus_R0": 0.000701,
     "slope_difference_se_if_independent": 0.001673,
+    "slope_R1_minus_R0_z_if_independent": 0.42,
     "limitations": "The lattice reference uses stopped paths. The loop and shell estimates differ from the master-equation definitions. The slope comparison is descriptive. The HC1 errors omit serial correlation within the restrained shooting windows.",
-    "bulk_phase_status": "Undetermined for all lattice settings. The bulk claims and quoted bulk densities are withdrawn.",
+    "bulk_phase_status": "Undetermined for all lattice settings. All lattice bulk-bistability, coexistence, and bulk-density claims are withdrawn.",
     "data": [
       "data/lattice_results.json",
       "data/lattice_analysis.json",
       "data/lattice_paths.npz",
       "data/umbrella_windows.npz"
     ],
-    "control_bootstrap_percentile_95": {
+    "R0_bootstrap_percentile_95": {
       "shell_excess": [
         0.71,
         1.13
@@ -83,10 +84,11 @@
     "Urea in water, Salvalaglio et al., Table 1, Eq. 8 and Fig. 6 (PMC4291617)",
     "Platform references arXiv:1611.06456, arXiv:2111.08038, arXiv:2212.12486 and arXiv:2609.09518"
   ],
-  "verification": "The independent checks in verify_revision.py use saved paths, raw shooting counts, window histograms and a symmetric conductance solve. They reproduce all six original-grid NaCl labels and distinguish a reflecting wall from a two-sided minimum. The lattice cutoffs fail. Section 9 of solution.md gives reproduction commands.",
-  "weakest_step": "No atomistic urea shooting, reactive flux measurements or independent shell parameters were obtained. The kinetic calculations assume specified dynamics and boundaries. Lattice settings have no established bulk phase labels. A reflecting wall can change the historical NaCl class.",
+  "verification": "The independent checks in verify_revision.py use saved paths, raw shooting counts (OLS, categorical-c0, overlap a0 <= 25, binomial logit), window histograms, capillarity derivative checks, and a symmetric conductance solve. They reproduce all six original-grid NaCl labels under both A = {(0, 0)} and A = {c = 0}, distinguish a reflecting wall from a two-sided minimum, and verify the whole-slice versus singleton-reactant boundary checks on separable product chains. The lattice cutoffs fail. Section 9 of solution.md gives reproduction commands.",
+  "weakest_step": "No atomistic urea shooting, reactive flux measurements or independent shell parameters were obtained. The kinetic calculations assume specified dynamics and boundary sets (A = {c = 0}, B = {c >= c_B} for the separable null result). Lattice settings have no established bulk phase labels. A reflecting wall can change the historical NaCl class.",
   "model_checks": {
-    "fixed_free_energy": "At fixed ordering and direct mobilities (0.5, 0.2), with reactant c=0, increasing D_a from 0.2 to 60 gives a rate ratio of 2.1745. This is a controlled CTMC consequence only.",
+    "fixed_free_energy": "At fixed ordering and direct mobilities (0.5, 0.2), with reactant A = {c = 0}, increasing D_a from 0.2 to 60 gives a rate ratio of 2.1745. This is a controlled CTMC consequence only.",
+    "separable_boundary_check": "On R0a_fake_2step_separable (F = F1(c) + 0.10 a, D_dir = 1, D_ord = 0, B = {c >= 52}, c* = 28), whole-slice A = {c = 0} gives q(c,a) = q1(c), flux ratio J_2D/J_1D,eff = 1, eta_q = 0, G_q = 0, da_TPE = 0, L_dyn = 0, and invariant transition-path CV = 0.492 to < 1e-10 for D_a from 1 to 1e-4. Changing only A to the singleton {(0, 0)} gives da_TPE = 4.41 at D_a = 1 and, at D_a = 1e-4, flux ratio J_2D/J_1D,eff = 0.5936, eta_q = 0.9978, G_q = 0.4125, L_dyn = -4.124, CV = 1.650, q(0, 10) = 0.5297, and q(28, a) rising from 0.4410 at a = 0 to 0.9878 at a = 55 (while k_AB = 1/E_{(0,0)}[tau_B] = 1.32485e-6 remains invariant). At matched mobility D_a = D_dir = 1 on a barrierless separable chain (F1 = 0, F2 = 0.10 a, c_B = 20), singleton A = {(0, 0)} gives J_2D/J_1D,eff = 0.5657, eta_q = 0.3419, and q(0, 10) = 0.5474. Conversely, switching the six original-grid NaCl scenarios to A = {c = 0} leaves all active triggers and raw R2 labels unchanged (max |Delta A| <= 0.0004).",
     "loop_example": "For the six-state check in Section 3.4, the committor is core-only and the flux ratio equals one, but the loop statistic is 0.65."
   }
 }

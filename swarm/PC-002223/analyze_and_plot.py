@@ -15,7 +15,7 @@ import matplotlib
 matplotlib.use("Agg")
 from matplotlib import pyplot as plt, ticker
 from matplotlib.lines import Line2D
-from lattice_diagnostics import fit_hc1, cutoff_audit
+from lattice_diagnostics import fit_hc1, fit_binomial_logit_hc1, cutoff_audit
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
@@ -34,12 +34,28 @@ def shooting_fit(path):
         return np.array([float(r[key]) for r in rows])
 
     c0, a0 = column("c0"), column("a0")
-    total = column("toA") + column("toB")
+    a_tgt = column("a_tgt").astype(int)
+    to_b = column("toB")
+    total = column("toA") + to_b
     if np.any(total == 0):
         raise ValueError("configuration has no decided shots")
-    q = column("toB") / total
+    q = to_b / total
     np.testing.assert_allclose(column("q_hat"), q, atol=1e-6)
-    beta, se = fit_hc1(np.column_stack([np.ones_like(c0), c0, a0]), q)
+    X_lin = np.column_stack([np.ones_like(c0), c0, a0])
+    beta, se = fit_hc1(X_lin, q)
+    resid = q - X_lin @ beta
+    ac1 = {}
+    for tgt in np.unique(a_tgt):
+        rw = resid[a_tgt == tgt]
+        if len(rw) > 2 and np.std(rw[:-1]) > 0 and np.std(rw[1:]) > 0:
+            ac1[str(int(tgt))] = float(np.corrcoef(rw[:-1], rw[1:])[0, 1])
+    b_logit, se_logit, disp_logit = fit_binomial_logit_hc1(X_lin, to_b, total)
+    ov = a0 <= 25.0
+    if int(ov.sum()) > 5 and np.linalg.matrix_rank(X_lin[ov]) == 3:
+        b_ov, se_ov = fit_hc1(X_lin[ov], q[ov])
+        ov_da, ov_se = float(b_ov[2]), float(se_ov[2])
+    else:
+        ov_da, ov_se = float("nan"), float("nan")
     # Controls exactly for discrete core size, still imposes a common shell slope.
     design = np.column_stack([c0[:, None] == np.unique(c0), a0])
     b_cat, se_cat = fit_hc1(design, q)
@@ -49,7 +65,7 @@ def shooting_fit(path):
     med = np.median(a0[selected])
     lo, hi = selected & (a0 <= med), selected & (a0 > med)
     pairs = set(zip(c0.astype(int).tolist(), a0.astype(int).tolist()))
-    return {
+    out = {
         "n_cfg": len(rows), "n_shots": int(np.sum(total + column("undec"))),
         "undecided": int(np.sum(column("undec"))),
         "distinct_c0_a0_pairs": len(pairs),
@@ -61,6 +77,11 @@ def shooting_fit(path):
         "t_dq_da": float(beta[2] / se[2]),
         "categorical_c_dq_da": float(b_cat[-1]),
         "categorical_c_dq_da_se": float(se_cat[-1]),
+        "logit_dq_da": float(b_logit[2]),
+        "logit_dq_da_se": float(se_logit[2]),
+        "logit_pearson_dispersion": disp_logit,
+        "window_lag1_residual_autocorr": ac1,
+        "overlap_a_le_25_n": int(ov.sum()),
         "matched_c7_10": {
             "n_low": int(lo.sum()), "n_hi": int(hi.sum()),
             "c_low": float(c0[lo].mean()), "a_low": float(a0[lo].mean()),
@@ -68,7 +89,11 @@ def shooting_fit(path):
             "a_hi": float(a0[hi].mean()), "q_hi": float(q[hi].mean()),
             "delta_q": float(q[hi].mean() - q[lo].mean()),
         },
-    }, pairs
+    }
+    if not math.isnan(ov_da):
+        out["overlap_a_le_25_dq_da"] = ov_da
+        out["overlap_a_le_25_dq_da_se"] = ov_se
+    return out, pairs
 
 
 def log_rate_slope(rows):
@@ -146,8 +171,9 @@ def plot_fields(me):
             if col == 0:
                 ax.set_ylabel("Disordered count a")
             r = me["regimes"][key]
-            subtitle = (rf"$\mathcal{{A}}={r['adiabaticity_A']:.3f}$"
-                        + "     " + rf"$\eta_q={r['eta_q']:.3f}$")
+            a_lbl = r"$A=\{c=0\}$" if r["A_set"] == "slice" else r"$A=\{(0,0)\}$"
+            subtitle = (a_lbl + "    " + rf"$\mathcal{{A}}={r['adiabaticity_A']:.3f}$"
+                        + "    " + rf"$\eta_q={r['eta_q']:.3f}$")
             ax.set_title(title + "\n" + subtitle, loc="left", pad=9)
             curve = me["regime_curves"][key]
             cx = np.array(curve["c"])

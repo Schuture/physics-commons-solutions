@@ -22,6 +22,33 @@ def fit_hc1(X, y):
     return b, se
 
 
+def fit_binomial_logit_hc1(X, to_b, trials):
+    """Binomial logistic MLE via IRLS with configuration-level HC1 sandwich SE."""
+    n, k = X.shape
+    b = np.zeros(k, dtype=float)
+    for _ in range(50):
+        eta = np.clip(X @ b, -30.0, 30.0)
+        p = 1.0 / (1.0 + np.exp(-eta))
+        w = trials * p * (1.0 - p)
+        H = X.T @ (w[:, None] * X)
+        grad = X.T @ (to_b - trials * p)
+        step = np.linalg.solve(H, grad)
+        b = b + step
+        if float(np.max(np.abs(step))) < 1e-12:
+            break
+    else:
+        raise RuntimeError("binomial logistic IRLS did not converge")
+    eta = np.clip(X @ b, -30.0, 30.0)
+    p = 1.0 / (1.0 + np.exp(-eta))
+    w = trials * p * (1.0 - p)
+    H_inv = np.linalg.inv(X.T @ (w[:, None] * X))
+    score = (to_b - trials * p)[:, None] * X
+    V = (n / (n - k)) * (H_inv @ (score.T @ score) @ H_inv)
+    se = np.sqrt(np.diag(V))
+    dispersion = float(np.sum((to_b - trials * p) ** 2 / np.maximum(w, 1e-12)) / (n - k))
+    return b, se, dispersion
+
+
 def contrast(fits, coefficient):
     """Difference of fitted slopes, using the independent-fit approximation."""
     low = fits["R0_nonwetting"]
@@ -141,6 +168,8 @@ def cutoff_audit(lat, fits, archive):
         "description": "The original cutoffs fail to separate the intended settings.",
         "slope_contrast": contrast(fits, "ols_dq_da"),
         "slope_contrast_categorical_c": contrast(fits, "categorical_c_dq_da"),
+        "slope_contrast_logit": contrast(fits, "logit_dq_da"),
+        "slope_contrast_overlap_a_le_25": contrast(fits, "overlap_a_le_25_dq_da"),
         "production": results,
         "size": {name: sensitivity(rows) for name, rows in lat["finite_size_scaling"].items()},
         "neighbor_cutoffs": {

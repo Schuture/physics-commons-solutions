@@ -738,6 +738,87 @@ def run_all():
                   f"eta={row['eta_q']:.5f} da={row['da_TPE']:.5f} L={row['L_dyn']:.5f}")
     out["fixed_mobility_control"] = fixed
 
+    # Boundary-set check on the separable product model R0a (whole slice A={c=0}
+    # vs singleton A={(0,0)}, both with B={c>=52}). Shows why A={c=0} is required
+    # for a core-only committor even with separable F1(c)+F2(a) and product L.
+    base_sep = regimes_spec["R0a_fake_2step_separable"]
+    sep_bdry = {"params_base": base_sep, "c_B": 52}
+    for full_slice, A_name in ((True, "slice"), (False, "origin")):
+        rows = []
+        for da in (1.0, 0.02, 1e-3, 1e-4):
+            p = dict(base_sep, D_a=da)
+            L_b, F_b, pi_b, nc_b, na_b, et_b = build_generator(p, dc=1.0, orthogonal_only=True)
+            states = np.arange(nc_b * na_b)
+            A_b = (states < na_b) if full_slice else (states == 0)
+            B_b = states >= (52 * na_b)
+            rr = solve_tpt_masks(L_b, F_b, pi_b, nc_b, na_b, et_b, 1.0, A_b, B_b, compute_eigs=False)
+            rr.pop("curves")
+            I_idx = np.where(~(A_b | B_b))[0]
+            B_idx = np.where(B_b)[0]
+            qb = np.zeros(nc_b * na_b)
+            qb[B_b] = 1.0
+            qb[I_idx] = np.clip(
+                spla.spsolve(L_b[I_idx, :][:, I_idx].tocsc(), -np.asarray(L_b[I_idx, :][:, B_idx].sum(axis=1)).ravel()),
+                0.0, 1.0,
+            )
+            q2d = qb.reshape(nc_b, na_b)
+            cs = int(rr["c_star"])
+            sep_bdry["c_star"] = cs
+            rows.append({
+                **lab_row(rr, p),
+                "J_2D": rr["J_2D"], "J_1D_eff": rr["J_1D_eff"],
+                "G_q_eq": rr["G_q_eq"], "tpt_mean": rr["tpt_mean"],
+                "c_star": rr["c_star"],
+                "q_c0_a0": float(q2d[0, 0]),
+                "q_c0_a10": float(q2d[0, 10]),
+                "q_c0_amax": float(q2d[0, -1]),
+                "q_cstar_a0": float(q2d[cs, 0]),
+                "q_cstar_a10": float(q2d[cs, 10]),
+                "q_cstar_amax": float(q2d[cs, -1]),
+            })
+        sep_bdry[A_name] = rows
+        print(f"\n[Separable product model R0a, A={A_name}]")
+        for row in rows:
+            print(f"  D_a={row['D_a']:7g} A={row['A']:.6f} eta={row['eta_q']:.5f} "
+                  f"G_q={row['G_q_eq']:.5f} da={row['da_TPE']:.4f} L={row['L_dyn']:.4f} "
+                  f"q(0,10)={row['q_c0_a10']:.4f} q(c*,0)={row['q_cstar_a0']:.4f} q(c*,max)={row['q_cstar_amax']:.4f}")
+    # Matched-mobility (D_a = D_dir = 1) barrierless separable check: even without
+    # slow shell diffusion, singleton A={(0,0)} induces strong a-dependence when
+    # shell return time to a=0 is comparable to 1/k_AB.
+    p_flat = dict(c_max=24, a_max=55, mu_AS=0.0, mu_CA=0.0, sig_AS=0.0, sig_CA=0.0, sig_CS=0.0,
+                  xi=None, lam_a=0.10, D_a=1.0, D_ord=0.0, D_dir=1.0, cat_alpha=0.0)
+    flat_out = {"params": p_flat, "c_B": 20}
+    for full_slice, A_name in ((True, "slice"), (False, "origin")):
+        L_f, F_f, pi_f, nc_f, na_f, et_f = build_generator(p_flat, dc=1.0, orthogonal_only=True)
+        st_f = np.arange(nc_f * na_f)
+        A_f = (st_f < na_f) if full_slice else (st_f == 0)
+        B_f = st_f >= (20 * na_f)
+        rf = solve_tpt_masks(L_f, F_f, pi_f, nc_f, na_f, et_f, 1.0, A_f, B_f, compute_eigs=False)
+        rf.pop("curves")
+        I_idx = np.where(~(A_f | B_f))[0]
+        B_idx = np.where(B_f)[0]
+        qf = np.zeros(nc_f * na_f)
+        qf[B_f] = 1.0
+        qf[I_idx] = np.clip(
+            spla.spsolve(L_f[I_idx, :][:, I_idx].tocsc(), -np.asarray(L_f[I_idx, :][:, B_idx].sum(axis=1)).ravel()),
+            0.0, 1.0,
+        )
+        q2d_f = qf.reshape(nc_f, na_f)
+        cs_f = int(rf["c_star"])
+        flat_out[A_name] = {
+            **lab_row(rf, p_flat),
+            "J_2D": rf["J_2D"], "J_1D_eff": rf["J_1D_eff"],
+            "G_q_eq": rf["G_q_eq"], "c_star": rf["c_star"],
+            "q_c0_a0": float(q2d_f[0, 0]),
+            "q_c0_a10": float(q2d_f[0, 10]),
+            "q_c0_amax": float(q2d_f[0, -1]),
+            "q_cstar_a0": float(q2d_f[cs_f, 0]),
+            "q_cstar_a10": float(q2d_f[cs_f, 10]),
+            "q_cstar_amax": float(q2d_f[cs_f, -1]),
+        }
+    sep_bdry["matched_mobility_barrierless"] = flat_out
+    out["separable_boundary_check"] = sep_bdry
+
     # At the barrier of the marginal profile, a mean shell need not imply
     # a downhill change of the free energy at a=0 in a fixed-c slice.
     c_ref = reg_results["R1_thermo_adiabatic_2step"]["c_star"]
@@ -876,11 +957,14 @@ def run_all():
                       v0=1.0, D_a=1.0, D_ord=1.0, D_dir=0.2, size_scaled_D=True)
         rn, profile = solve_control(p_nacl, 48, full_slice=False, eigs=True)
         sens = {}
+        sens_slice = {}
         for tag, da, dd in [("fast_shell", 10.0, 0.2), ("matched", 1.0, 0.2),
                             ("slow_shell", 0.2, 0.05)]:
             ps = dict(p_nacl, D_a=da, D_dir=dd)
             rs = rn if tag == "matched" else solve_control(ps, 48, full_slice=False)[0]
             sens[tag] = lab_row(rs, ps)
+            rs_sl = solve_control(ps, 48, full_slice=True)[0]
+            sens_slice[tag] = lab_row(rs_sl, ps)
 
         # Hold all other parameters, masks and grid spacing fixed. Record
         # endpoints separately from interior extrema on the c=0 slice.
@@ -910,6 +994,7 @@ def run_all():
             "master_eq_matched": rn,
             **class_record(rn, mu_as),
             "mobility_sensitivity": sens,
+            "mobility_sensitivity_slice": sens_slice,
             "matched_cutoff_scan": cutoffs,
         }
         print(f"\n[NaCl {label}] spread={spread_mJ:.2f} S_crit={S_crit_mJ} mJ/m2, "
