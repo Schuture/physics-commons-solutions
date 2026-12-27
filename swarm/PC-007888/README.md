@@ -1,0 +1,7 @@
+# PC-7888: Shot-noise-corrected hard X-ray intermittency and burst waiting times in 54 impulsive solar flares
+
+In disk-integrated Fermi/GBM 27-102 keV light curves of 54 selected M/X flares (53 M, 1 X), using Poisson shot-noise-corrected structure functions and phase-randomized Gaussian+Poisson surrogates, 15/54 (27.8%) show excess intermittency at p≤0.01 (42.6% at p≤0.05), with median 1 s flatness 7.348 (surrogates 4.420) and median ζ(4)/ζ(2)=1.849; 12 flares co-observed by Solar Orbiter STIX give median light-curve correlation 0.989 and agree on the intermittency classification in 10/12. For 176 rescaled waiting times from 20 multi-burst flares, an exponential is rejected overall (KS p=4.6e-7) but not for the excess above cuts of 0.40-1.25 mean intervals (KS p=0.29-0.68).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7888
+
+Limits: Spatially integrated data with deadtime-affected peaks excluded, and reduced phenomenological models rather than MHD or kinetic simulations. The model discrimination is weak: the 3D SOC model's total χ² (63.10-86.88) is comparable to or lower than that of several plasmoid models, so its rejection rests on particular statistics such as the waiting-time distribution at L=40 (KS p=0.015). A non-rejecting KS test does not establish an exactly exponential tail, and the fraction of intermittent flares at p≤0.01 does not rise monotonically with signal-to-noise.
