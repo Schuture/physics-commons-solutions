@@ -36,11 +36,7 @@ def fig1_mismatch_hierarchy():
     fig, ax = plt.subplots(figsize=(12.5, 5.2))
     ax.semilogy(x, [r["M_raw"] for r in rows], "o-", label=r"Raw $\mathcal{M}_{\mathrm{raw}}$ (fixed params)", lw=1.4, ms=5)
     ax.semilogy(x, [r["M_tphi"] for r in rows], "s-", label=r"$(t,\phi)$-aligned $\mathcal{M}_{t,\phi}$", lw=1.4, ms=5)
-    ax.semilogy(x, [r["M_extM_lin"] for r in rows], "^-", label=r"Exact 8D ext+$M$ $\mathcal{M}_{\mathrm{ext},M}$ (CV)", lw=1.4, ms=5)
-    nl_x = [i for i, r in enumerate(rows) if r["M_extM_nl"] is not None]
-    nl_y = [r["M_extM_nl"] for r in rows if r["M_extM_nl"] is not None]
-    if nl_x:
-        ax.semilogy(nl_x, nl_y, "kx", ms=7, mew=1.5, label=r"Exact 8D ext+$M$ (nonlinear GN)")
+    ax.semilogy(x, [r["M_extM_nl"] for r in rows], "^-", label=r"Exact 8D ext+$M$ $\mathcal{M}_{\mathrm{ext,NL}}$ (GN)", lw=1.4, ms=5)
     ax.semilogy(x, [r["M_bf11_lin"] for r in rows], "D-", label=r"11D ext+$M$+int $\mathcal{M}_{\mathrm{bf},11}$ (PN-aug.)", lw=1.4, ms=4.5)
     # SNR thresholds: M_req = 1/(2 rho^2)
     for rho, ls, col in [(1e2, "--", "#2ca02c"), (1e3, "--", "#ff7f0e"), (1e4, "--", "#d62728")]:
@@ -59,13 +55,14 @@ def fig1_mismatch_hierarchy():
 def fig2_improvement_vs_mass():
     summary = json.loads((RES / "improvement_summary.json").read_text())
     rep = [
-        ("SXS:BBH:1154", "q=1 ns (41 orb)"),
+        ("SXS:BBH:1154", "q=1 ns (39 orb)"),
         ("SXS:BBH:1107", "q=10 ns"),
         ("SXS:BBH:0172", r"q=1 $\chi_{\mathrm{eff}}=+0.98$"),
-        ("SXS:BBH:1215", r"q=2 prec ($\chi_\perp=0.81$)"),
+        ("SXS:BBH:1205", r"q=1 prec ($\chi_\perp=0.84$)"),
         ("SXS:BBH:0165", r"q=6 prec ($\chi_\perp=0.90$)"),
         ("SXS:BBH:1360", "q=1 ecc (e=0.27)"),
-        ("SXS:BBH:1110", "q=7 ns (176 orb)"),
+        ("SXS:BBH:1415", "q=1.5 aligned (147 orb)"),
+        ("SXS:BBH:1110", "q=7 ns (174 orb)"),
     ]
     fig, axes = plt.subplots(1, 2, figsize=(12.0, 4.6), sharey=True)
     for ax, rho in zip(axes, (1000.0, 10000.0)):
@@ -143,20 +140,28 @@ def fig4_inclination_hm():
 
 def fig5_multilev_convergence():
     conv = json.loads((RES / "multires_convergence.json").read_text())
-    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.4))
+    fig, axes = plt.subplots(2, 2, figsize=(11.5, 7.2), sharex="col")
     grp_a = ["SXS:BBH:0304", "SXS:BBH:1107", "SXS:BBH:0172", "SXS:BBH:2128", "SXS:BBH:2160"]
-    grp_b = ["SXS:BBH:0165", "SXS:BBH:1357", "SXS:BBH:1360", "SXS:BBH:1110"]
-    for ax, grp, ttl in [(axes[0], grp_a, "Non-precessing (4–5 Levs)"), (axes[1], grp_b, "Precessing / Eccentric / 176-orb")]:
-        for c in conv:
-            if c["sxs_id"] not in grp:
-                continue
-            ys = c["consec_M_tphi_1e6"]
-            xs = np.arange(len(ys))
-            ax.semilogy(xs, ys, "o-", lw=1.5, ms=5.5, label=f"{c['sxs_id'].replace('SXS:BBH:','')} ({c['levs'][0]}..{c['levs'][-1]})")
-        ax.set_xlabel("Consecutive resolution pair index (low → high)")
-        ax.set_title(ttl)
-        ax.legend(fontsize=8, loc="best")
-    axes[0].set_ylabel(r"Consecutive $\mathcal{M}_{t,\phi}$ at $M=10^6\,M_\odot$")
+    grp_b = ["SXS:BBH:0165", "SXS:BBH:1357", "SXS:BBH:1360", "SXS:BBH:1415", "SXS:BBH:1110"]
+    for row_i, (key, ylab) in enumerate([
+        ("consec_M_tphi_1e6", r"Consecutive $\mathcal{M}_{t,\phi}$ ($10^6\,M_\odot$)"),
+        ("consec_M_bf11_1e6", r"Consecutive $\mathcal{M}_{\mathrm{bf,11}}$ ($10^6\,M_\odot$)"),
+    ]):
+        for col_i, (grp, ttl) in enumerate([(grp_a, "Non-precessing (4–5 Levs)"), (grp_b, "Precessing / Eccentric / Long")]):
+            ax = axes[row_i, col_i]
+            for c in conv:
+                if c["sxs_id"] not in grp:
+                    continue
+                ys = c[key]
+                xs = np.arange(len(ys))
+                ax.semilogy(xs, ys, "o-", lw=1.5, ms=5.5, label=f"{c['sxs_id'].replace('SXS:BBH:','')} ({c['levs'][0]}..{c['levs'][-1]})")
+            if row_i == 0:
+                ax.set_title(ttl)
+                ax.legend(fontsize=8, loc="best")
+            else:
+                ax.set_xlabel("Consecutive resolution pair index (low → high)")
+            if col_i == 0:
+                ax.set_ylabel(ylab)
     fig.suptitle("Empirical Multi-Resolution Convergence Across Real SXS Catalog v3 Simulations", y=1.01)
     fig.tight_layout()
     fig.savefig(FIG / "fig5_multilev_convergence.png", bbox_inches="tight")

@@ -60,7 +60,12 @@ def fetch_url(url: str, dest: Path, retries: int = 3) -> None:
             print(f"  retry {attempt+1} for {url}: {exc}", flush=True)
 
 
-def main(out_dir: str = ".tmp/PC-016208/sxs_data", manifest_path: str = "submission/PC-016208/sxs_manifest.json"):
+def main(out_dir: str | None = None, manifest_path: str | None = None):
+    import os
+    if out_dir is None:
+        out_dir = os.environ.get("SXS_DATA_DIR", ".tmp/PC-016208/sxs_data")
+    if manifest_path is None:
+        manifest_path = str(Path(__file__).resolve().parent / "sxs_manifest.json")
     root = Path(out_dir)
     root.mkdir(parents=True, exist_ok=True)
     manifest = {}

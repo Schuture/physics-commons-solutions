@@ -14,14 +14,16 @@ Stages:
 
 Run with:
   export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
-  python3 submission/PC-016208/run_experiments.py --stage all
+  python3 submission/run_experiments.py --stage all
 """
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor, as_completed
 import gc
 import json
 import math
+import os
 import sys
 import time
 from pathlib import Path
@@ -36,7 +38,7 @@ import lisa_tdi as lt
 import pn_derivatives as pdv
 import sxs_rpdmb as sr
 
-DATA_DIR = Path(".tmp/PC-016208/sxs_data")
+DATA_DIR = Path(os.environ.get("SXS_DATA_DIR", ".tmp/PC-016208/sxs_data"))
 OUT_DIR = HERE / "results"
 MANIFEST_PATH = HERE / "sxs_manifest.json"
 
@@ -423,6 +425,55 @@ def project_cutler_vallisneri(
     }
 
 
+def _wrap_pi(a: float) -> float:
+    return (a + math.pi) % (2.0 * math.pi) - math.pi
+
+
+def _wrap_pi_half(a: float) -> float:
+    return (a + 0.5 * math.pi) % math.pi - 0.5 * math.pi
+
+
+def eval_exact_8d_residual(
+    sim_lo: Dict,
+    h_hi_w: np.ndarray,
+    freqs: np.ndarray,
+    psd: Dict[str, np.ndarray],
+    mask: np.ndarray,
+    M_det: float,
+    dL: float,
+    dt_sec: float,
+    t0_grid_sec: float,
+    n_sig: int,
+    nfft: int,
+    t_start_M: float,
+    t_end_M: float,
+    xv: np.ndarray,
+    taper_left_M: float = 300.0,
+    taper_right_M: float = 30.0,
+    use_ell_max: int = 8,
+    generation: int = 2,
+    orbiting: bool = False,
+    channels: Tuple[str, ...] = ("A", "E", "T"),
+):
+    """Evaluate exact TDI-2.0 whitened residual ||h_hi - alpha * h_lo(xv)||^2 at 7D vector xv."""
+    df = freqs[1] - freqs[0]
+    f_stack = np.concatenate([freqs[mask] for _ in channels])
+    Mv = M_det * math.exp(float(np.clip(xv[0], -0.2, 0.2)))
+    _, tf = eval_tdi_fft(
+        sim_lo, Mv, dL, xv[3], xv[2], xv[5], xv[6], xv[4],
+        dt_sec, t0_grid_sec, n_sig, nfft, t_start_M, t_end_M,
+        taper_left_M=taper_left_M, taper_right_M=taper_right_M,
+        use_ell_max=use_ell_max, generation=generation, orbiting=orbiting,
+    )
+    hw = whiten_stack(tf, psd, mask, df, channels) * np.exp(-2j * math.pi * f_stack * xv[1])
+    hh = float(np.real(np.vdot(hw, hw)))
+    hd = float(np.real(np.vdot(hw, h_hi_w)))
+    alpha = hd / max(hh, 1e-300)
+    res = h_hi_w - alpha * hw
+    err2 = float(np.real(np.vdot(res, res)))
+    return err2, alpha, hw, res
+
+
 def optimize_exact_8d_nonlinear(
     sim_hi: Dict,
     sim_lo: Dict,
@@ -446,21 +497,28 @@ def optimize_exact_8d_nonlinear(
     generation: int = 2,
     orbiting: bool = False,
     channels: Tuple[str, ...] = ("A", "E", "T"),
-    max_iters: int = 8,
+    max_iters: int = 12,
     J8_hi: np.ndarray | None = None,
     best_dt_fft: float = 0.0,
     best_dphi_fft: float = 0.0,
+    extra_inits: List[np.ndarray] | None = None,
+    polish_iters: int | None = None,
 ) -> Dict:
-    """Exact damped Gauss-Newton minimization of ||h_hi - alpha * h_lo(theta_8)||^2 in TDI-2.0.
+    """Exact damped Gauss-Newton / Levenberg-Marquardt minimization of ||h_hi - alpha * h_lo(theta_8)||^2.
 
-    Starts from the best of (unshifted, FFT (dt, +-0.5*dphi) pre-aligned, CV step) to avoid
-    linear-CV phase-wrap breakdown. Uses chord Jacobian J8_hi for speed when available, then
-    polishes with a fresh forward-FD Jacobian at the candidate optimum.
+    Starts from a wide set of candidates covering both orbital-phase parities (phi0 and phi0 + pi,
+    needed whenever odd-m higher harmonics flip sign across half-orbit dephasing), unshifted,
+    FFT (dt, +-0.5*dphi + {0, pi}) alignments, CV step (+ {0, pi}), and rescaled neighboring-mass
+    solutions (extra_inits + {0, pi}). Scales tc step limits with M_det and uses adaptive LM damping
+    in both Phase 1 (chord J8_hi) and Phase 2 (fresh forward-FD Jacobian).
     """
     df = freqs[1] - freqs[0]
     norm_hi2 = float(np.real(np.vdot(h_hi_w, h_hi_w)))
     f_m = freqs[mask]
     f_stack = np.concatenate([f_m for _ in channels])
+    t_unit = lt.mass_time_sec(M_det)
+    if polish_iters is None:
+        polish_iters = 2 if nfft >= (1 << 20) else 4
 
     def eval_res(xv):
         Mv = M_det * math.exp(float(np.clip(xv[0], -0.2, 0.2)))
@@ -478,108 +536,192 @@ def optimize_exact_8d_nonlinear(
         err2 = float(np.real(np.vdot(res, res)))
         return err2, alpha, hw, res
 
-    # Test unshifted, FFT pre-aligned candidates (both signs of dt and dphi/2), and CV step
+    # Build wide starting set (including phi0 + pi parity partner and rescaled neighboring-mass solutions)
     base_x = np.array([0.0, 0.0, angles["phi0"], angles["iota"], angles["psi"], angles["lam"], angles["beta"]], dtype=np.float64)
-    cands = [base_x]
+    raw_cands: List[np.ndarray] = []
+    if extra_inits:
+        for ex in extra_inits:
+            ex_arr = np.asarray(ex, dtype=np.float64).copy()
+            ex_arr[3] = float(np.clip(ex_arr[3], 0.02, math.pi - 0.02))
+            ex_arr[6] = float(np.clip(ex_arr[6], -0.5 * math.pi + 0.02, 0.5 * math.pi - 0.02))
+            raw_cands.append(ex_arr)
+            ex_pi = ex_arr.copy()
+            ex_pi[2] += math.pi
+            raw_cands.append(ex_pi)
+    raw_cands.append(base_x)
+    raw_cands.append(base_x + np.array([0.0, 0.0, math.pi, 0.0, 0.0, 0.0, 0.0]))
     for sgn_t in (-1.0, 1.0):
         for sgn_p in (-0.5, 0.5):
-            cands.append(np.array([0.0, sgn_t * best_dt_fft, angles["phi0"] + sgn_p * best_dphi_fft,
-                                   angles["iota"], angles["psi"], angles["lam"], angles["beta"]], dtype=np.float64))
-    cands.append(np.array([
-        float(np.clip(dtheta_init.get("lnM", 0.0), -0.05, 0.05)),
-        float(np.clip(dtheta_init.get("tc", 0.0), -500.0, 500.0)),
-        float(angles["phi0"] + np.clip(dtheta_init.get("phi0", 0.0), -1.0, 1.0)),
-        float(np.clip(angles["iota"] + np.clip(dtheta_init.get("iota", 0.0), -0.5, 0.5), 0.02, math.pi - 0.02)),
-        float(angles["psi"] + np.clip(dtheta_init.get("psi", 0.0), -1.0, 1.0)),
-        float(angles["lam"] + np.clip(dtheta_init.get("lam", 0.0), -0.5, 0.5)),
-        float(np.clip(angles["beta"] + np.clip(dtheta_init.get("beta", 0.0), -0.5, 0.5), -0.5 * math.pi + 0.02, 0.5 * math.pi - 0.02)),
-    ], dtype=np.float64))
+            for pshift in (0.0, math.pi):
+                raw_cands.append(np.array([
+                    0.0, sgn_t * best_dt_fft, angles["phi0"] + sgn_p * best_dphi_fft + pshift,
+                    angles["iota"], angles["psi"], angles["lam"], angles["beta"],
+                ], dtype=np.float64))
+    if dtheta_init:
+        tc_clip_init = max(500.0, 200.0 * t_unit)
+        for pshift in (0.0, math.pi):
+            raw_cands.append(np.array([
+                float(np.clip(dtheta_init.get("lnM", 0.0), -0.05, 0.05)),
+                float(np.clip(dtheta_init.get("tc", 0.0), -tc_clip_init, tc_clip_init)),
+                float(angles["phi0"] + np.clip(dtheta_init.get("phi0", 0.0), -1.0, 1.0) + pshift),
+                float(np.clip(angles["iota"] + np.clip(dtheta_init.get("iota", 0.0), -0.5, 0.5), 0.02, math.pi - 0.02)),
+                float(angles["psi"] + np.clip(dtheta_init.get("psi", 0.0), -1.0, 1.0)),
+                float(angles["lam"] + np.clip(dtheta_init.get("lam", 0.0), -0.5, 0.5)),
+                float(np.clip(angles["beta"] + np.clip(dtheta_init.get("beta", 0.0), -0.5, 0.5), -0.5 * math.pi + 0.02, 0.5 * math.pi - 0.02)),
+            ], dtype=np.float64))
 
-    best_err2 = float("inf")
-    best_alpha, best_hw, best_res, best_x = 1.0, None, None, base_x
+    # Deduplicate near-identical candidates
+    cands: List[np.ndarray] = []
+    for cx in raw_cands:
+        is_dup = False
+        for prev in cands:
+            if (
+                abs(cx[0] - prev[0]) < 1e-5
+                and abs(cx[1] - prev[1]) < max(0.05, 0.05 * t_unit)
+                and abs(_wrap_pi(cx[2] - prev[2])) < 0.02
+                and abs(cx[3] - prev[3]) < 0.01
+                and abs(_wrap_pi_half(cx[4] - prev[4])) < 0.01
+                and abs(_wrap_pi(cx[5] - prev[5])) < 0.01
+                and abs(cx[6] - prev[6]) < 0.01
+            ):
+                is_dup = True
+                break
+        if not is_dup:
+            cands.append(cx)
+
+    evals = []
     for cx in cands:
         e_c, a_c, hw_c, r_c = eval_res(cx)
-        if e_c < best_err2:
-            best_err2, best_alpha, best_hw, best_res, best_x = e_c, a_c, hw_c, r_c, cx.copy()
+        evals.append((e_c, a_c, hw_c, r_c, cx.copy()))
+    evals.sort(key=lambda t: t[0])
 
-    # Phase 1: fast quasi-Newton using precomputed J8_hi (0 extra FD calls per iter!)
-    lam_lm = 1e-3
-    if J8_hi is not None:
-        nrms = np.linalg.norm(J8_hi, axis=0)
-        act = nrms > 1e-30
-        Jn = np.zeros_like(J8_hi); Jn[:, act] = J8_hi[:, act] / nrms[act]
-        G = np.real(Jn.conj().T @ Jn)
-        for _ in range(max_iters):
-            g = np.real(Jn.conj().T @ best_res)
-            G_lm = G + lam_lm * np.diag(np.maximum(np.diag(G), 1e-6))
-            step_n = np.linalg.pinv(G_lm, rcond=1e-10) @ g
-            step = np.where(act, step_n / np.maximum(nrms, 1e-30), 0.0)
-            dx7 = np.array([
-                np.clip(step[0], -0.05, 0.05),
-                np.clip(step[2], -1000.0, 1000.0),
-                np.clip(step[3], -0.8, 0.8),
-                np.clip(step[4], -0.3, 0.3),
-                np.clip(step[5], -0.5, 0.5),
-                np.clip(step[6], -0.3, 0.3),
-                np.clip(step[7], -0.3, 0.3),
-            ])
-            cand = best_x + dx7
-            cand[3] = float(np.clip(cand[3], 0.02, math.pi - 0.02))
-            cand[6] = float(np.clip(cand[6], -0.5 * math.pi + 0.02, 0.5 * math.pi - 0.02))
-            e_new, a_new, hw_new, r_new = eval_res(cand)
-            if e_new < best_err2:
-                rel_imp = (best_err2 - e_new) / max(best_err2, 1e-300)
-                best_err2, best_alpha, best_hw, best_res, best_x = e_new, a_new, hw_new, r_new, cand
-                lam_lm = max(lam_lm * 0.3, 1e-8)
-                if rel_imp < 1e-4:
-                    break
-            else:
-                lam_lm *= 5.0
-                if lam_lm > 1e3:
-                    break
-
-    # Phase 2: 1-2 fresh forward-FD Gauss-Newton polish iterations at best_x
-    eps = 1e-5
-    lam_lm = 1e-4
-    for _ in range(2):
-        cols = []
-        _, _, hwp, _ = eval_res(best_x + np.array([eps, 0, 0, 0, 0, 0, 0]))
-        cols.append(best_alpha * (hwp - best_hw) / eps)
-        cols.append(-best_alpha * best_hw)
-        cols.append(best_alpha * (-2j * math.pi * f_stack) * best_hw)
-        for j in (2, 3, 4, 5, 6):
-            dx = np.zeros(7); dx[j] = eps
-            _, _, hwp, _ = eval_res(best_x + dx)
-            cols.append(best_alpha * (hwp - best_hw) / eps)
-        J = np.column_stack(cols)
-        nrms = np.linalg.norm(J, axis=0)
-        act = nrms > 1e-30
-        Jn = np.zeros_like(J); Jn[:, act] = J[:, act] / nrms[act]
-        G = np.real(Jn.conj().T @ Jn)
-        g = np.real(Jn.conj().T @ best_res)
-        G_lm = G + lam_lm * np.diag(np.maximum(np.diag(G), 1e-6))
-        step_n = np.linalg.pinv(G_lm, rcond=1e-10) @ g
-        step = np.where(act, step_n / np.maximum(nrms, 1e-30), 0.0)
-        dx7 = np.array([
-            np.clip(step[0], -0.02, 0.02),
-            np.clip(step[2], -200.0, 200.0),
-            np.clip(step[3], -0.4, 0.4),
-            np.clip(step[4], -0.2, 0.2),
-            np.clip(step[5], -0.3, 0.3),
-            np.clip(step[6], -0.2, 0.2),
-            np.clip(step[7], -0.2, 0.2),
-        ])
-        cand = best_x + dx7
-        cand[3] = float(np.clip(cand[3], 0.02, math.pi - 0.02))
-        cand[6] = float(np.clip(cand[6], -0.5 * math.pi + 0.02, 0.5 * math.pi - 0.02))
-        e_new, a_new, hw_new, r_new = eval_res(cand)
-        if e_new < best_err2:
-            rel_imp = (best_err2 - e_new) / max(best_err2, 1e-300)
-            best_err2, best_alpha, best_hw, best_res, best_x = e_new, a_new, hw_new, r_new, cand
-            if rel_imp < 1e-3:
+    # Optimize from the best candidate, plus a 2nd distinct basin when genuinely different and competitive
+    # (skip identical-energy parity twins on equal-mass runs, and skip 2nd start on huge FFTs when already converged)
+    starts = [evals[0]]
+    e0 = evals[0][0]
+    mm0 = e0 / max(2.0 * norm_hi2, 1e-300)
+    if (nfft < (1 << 20) and mm0 > 5e-5) or mm0 > 1e-3:
+        for ev in evals[1:]:
+            dphi = abs(_wrap_pi(ev[4][2] - starts[0][4][2]))
+            dlnM = abs(ev[4][0] - starts[0][4][0])
+            not_exact_twin = abs(ev[0] - e0) > 1e-3 * max(e0, 1e-300)
+            if not_exact_twin and (dphi > 0.8 or dlnM > 2e-4) and (ev[0] < 5.0 * e0 or (mm0 > 1e-3 and nfft <= (1 << 19))):
+                starts.append(ev)
                 break
-        else:
-            break
+
+    tc_clip1 = max(1000.0, 500.0 * t_unit)
+    tc_clip2 = max(200.0, 200.0 * t_unit)
+
+    if J8_hi is not None:
+        nrms_hi = np.linalg.norm(J8_hi, axis=0)
+        act_hi = nrms_hi > 1e-30
+        Jn_hi = np.zeros_like(J8_hi)
+        Jn_hi[:, act_hi] = J8_hi[:, act_hi] / nrms_hi[act_hi]
+        G_hi = np.real(Jn_hi.conj().T @ Jn_hi)
+    else:
+        nrms_hi = act_hi = Jn_hi = G_hi = None
+
+    overall_best = None
+    for (best_err2, best_alpha, best_hw, best_res, best_x) in starts:
+        # Phase 1: fast quasi-Newton using precomputed J8_hi (0 extra FD calls per iter!)
+        if J8_hi is not None:
+            lam_lm = 1e-3
+            for _ in range(max_iters):
+                g = np.real(Jn_hi.conj().T @ best_res)
+                G_lm = G_hi + lam_lm * np.diag(np.maximum(np.diag(G_hi), 1e-6))
+                step_n = np.linalg.pinv(G_lm, rcond=1e-10) @ g
+                step = np.where(act_hi, step_n / np.maximum(nrms_hi, 1e-30), 0.0)
+                dx7 = np.array([
+                    np.clip(step[0], -0.05, 0.05),
+                    np.clip(step[2], -tc_clip1, tc_clip1),
+                    np.clip(step[3], -0.8, 0.8),
+                    np.clip(step[4], -0.3, 0.3),
+                    np.clip(step[5], -0.5, 0.5),
+                    np.clip(step[6], -0.3, 0.3),
+                    np.clip(step[7], -0.3, 0.3),
+                ])
+                cand = best_x + dx7
+                cand[3] = float(np.clip(cand[3], 0.02, math.pi - 0.02))
+                cand[6] = float(np.clip(cand[6], -0.5 * math.pi + 0.02, 0.5 * math.pi - 0.02))
+                e_new, a_new, hw_new, r_new = eval_res(cand)
+                if e_new < best_err2:
+                    rel_imp = (best_err2 - e_new) / max(best_err2, 1e-300)
+                    best_err2, best_alpha, best_hw, best_res, best_x = e_new, a_new, hw_new, r_new, cand
+                    lam_lm = max(lam_lm * 0.3, 1e-8)
+                    if rel_imp < 1e-5:
+                        break
+                else:
+                    lam_lm *= 5.0
+                    if lam_lm > 1e4:
+                        break
+
+        # Phase 2: fresh forward-FD Levenberg-Marquardt polish iterations at best_x
+        eps = 1e-5
+        lam_lm = 1e-4
+        for _ in range(polish_iters):
+            cols = []
+            _, _, hwp, _ = eval_res(best_x + np.array([eps, 0, 0, 0, 0, 0, 0]))
+            cols.append(best_alpha * (hwp - best_hw) / eps)
+            cols.append(-best_alpha * best_hw)
+            cols.append(best_alpha * (-2j * math.pi * f_stack) * best_hw)
+            for j in (2, 3, 4, 5, 6):
+                dx = np.zeros(7); dx[j] = eps
+                _, _, hwp, _ = eval_res(best_x + dx)
+                cols.append(best_alpha * (hwp - best_hw) / eps)
+            J = np.column_stack(cols)
+            nrms = np.linalg.norm(J, axis=0)
+            act = nrms > 1e-30
+            Jn = np.zeros_like(J); Jn[:, act] = J[:, act] / nrms[act]
+            G = np.real(Jn.conj().T @ Jn)
+            g = np.real(Jn.conj().T @ best_res)
+            accepted = False
+            rel_imp = 0.0
+            for _tr in range(5):
+                G_lm = G + lam_lm * np.diag(np.maximum(np.diag(G), 1e-6))
+                step_n = np.linalg.pinv(G_lm, rcond=1e-10) @ g
+                step = np.where(act, step_n / np.maximum(nrms, 1e-30), 0.0)
+                dx7 = np.array([
+                    np.clip(step[0], -0.05, 0.05),
+                    np.clip(step[2], -tc_clip2, tc_clip2),
+                    np.clip(step[3], -0.8, 0.8),
+                    np.clip(step[4], -0.3, 0.3),
+                    np.clip(step[5], -0.5, 0.5),
+                    np.clip(step[6], -0.3, 0.3),
+                    np.clip(step[7], -0.3, 0.3),
+                ])
+                cand = best_x + dx7
+                cand[3] = float(np.clip(cand[3], 0.02, math.pi - 0.02))
+                cand[6] = float(np.clip(cand[6], -0.5 * math.pi + 0.02, 0.5 * math.pi - 0.02))
+                e_new, a_new, hw_new, r_new = eval_res(cand)
+                if e_new < best_err2:
+                    rel_imp = (best_err2 - e_new) / max(best_err2, 1e-300)
+                    best_err2, best_alpha, best_hw, best_res, best_x = e_new, a_new, hw_new, r_new, cand
+                    lam_lm = max(lam_lm * 0.3, 1e-8)
+                    accepted = True
+                    break
+                else:
+                    lam_lm *= 5.0
+            if not accepted or rel_imp < 1e-4:
+                break
+
+        if overall_best is None or best_err2 < overall_best[0]:
+            overall_best = (best_err2, best_alpha, best_hw, best_res, best_x.copy())
+
+    best_err2, best_alpha, best_hw, best_res, best_x = overall_best
+    # Enforce physical alpha > 0 via exact polarization symmetry psi -> psi + pi/2 (flips sign of h_+, h_x)
+    if best_alpha < 0.0:
+        best_x = best_x.copy()
+        best_x[4] += 0.5 * math.pi
+        best_alpha = -best_alpha
+        best_hw = -best_hw
+
+    # For identical-component binaries (m1=m2 and s1=s2), phi0 -> phi0 + pi is an exact
+    # particle-exchange symmetry (odd-m modes vanish), so physical dphi0 has period pi.
+    identical_bin = (
+        abs(sim_hi["q"] - 1.0) < 1e-3
+        and math.sqrt(sum((a - b) ** 2 for a, b in zip(sim_hi["s1"], sim_hi["s2"]))) < 1e-2
+    )
+    dphi0_phys = _wrap_pi_half(best_x[2] - angles["phi0"]) if identical_bin else _wrap_pi(best_x[2] - angles["phi0"])
 
     mm_nl = best_err2 / max(2.0 * norm_hi2, 1e-300)
     return {
@@ -587,14 +729,15 @@ def optimize_exact_8d_nonlinear(
         "res_norm2_nl": float(best_err2),
         "res_w_nl": best_res,
         "alpha": float(best_alpha),
+        "best_x": best_x.copy(),
         "best_dtheta": {
             "lnM": float(best_x[0]),
             "lndL": float(-math.log(max(best_alpha, 1e-30))),
             "tc": float(best_x[1]),
-            "phi0": float(best_x[2] - angles["phi0"]),
+            "phi0": float(dphi0_phys),
             "iota": float(best_x[3] - angles["iota"]),
-            "psi": float(best_x[4] - angles["psi"]),
-            "lam": float(best_x[5] - angles["lam"]),
+            "psi": float(_wrap_pi_half(best_x[4] - angles["psi"])),
+            "lam": float(_wrap_pi(best_x[5] - angles["lam"])),
             "beta": float(best_x[6] - angles["beta"]),
         },
     }
@@ -706,247 +849,326 @@ def run_stage_a():
 # ---------------------------------------------------------------------------
 # Stage B: 18-sim multi-resolution survey across M_det = 1e5..1e7 Msun
 # ---------------------------------------------------------------------------
-def run_stage_b():
-    print("\n=== STAGE B: 18-sim Multi-Resolution SXS v3 Survey ===", flush=True)
-    man = json.loads(MANIFEST_PATH.read_text())
-    res_path = OUT_DIR / "multires_survey.json"
-    sum_path = OUT_DIR / "multires_convergence.json"
-    results = json.loads(res_path.read_text()) if res_path.exists() else []
-    sim_summaries = json.loads(sum_path.read_text()) if sum_path.exists() else []
-    done_sids = {c["sxs_id"] for c in sim_summaries}
+def _run_stage_b_sim(sid: str, info: Dict) -> Tuple[List[Dict], Dict]:
+    """Run full multi-resolution, multi-mass exact 8D NL + 11D projection survey for one SXS simulation."""
+    levs = sorted(info["levs"].keys(), key=lambda s: int(s.replace("Lev", "")))
+    t_wall0 = time.time()
+    loaded = {lev: load_sim_lev(sid, lev) for lev in levs}
+    l_max = levs[-1]
+    s_max = loaded[l_max]
+    t_start = max(loaded[lv]["t_rel"] for lv in levs)
+    t_end = min(loaded[lv]["t_end_rec"] for lv in levs)
+    dur_M = t_end - t_start
+    taper_L = min(300.0, 0.08 * dur_M)
+    taper_R = min(30.0, 0.02 * dur_M)
 
-    for sid, info in man.items():
-        if sid in done_sids:
-            print(f"[{sid}] already complete, resuming.", flush=True)
-            continue
-        levs = sorted(info["levs"].keys(), key=lambda s: int(s.replace("Lev", "")))
-        t_wall0 = time.time()
-        loaded = {lev: load_sim_lev(sid, lev) for lev in levs}
-        l_max = levs[-1]
-        s_max = loaded[l_max]
-        # Common post-relaxation window across ALL resolutions of this simulation
-        t_start = max(loaded[lv]["t_rel"] for lv in levs)
-        t_end = min(loaded[lv]["t_end_rec"] for lv in levs)
-        dur_M = t_end - t_start
-        taper_L = min(300.0, 0.08 * dur_M)
-        taper_R = min(30.0, 0.02 * dur_M)
+    pairs = []
+    for k in range(len(levs) - 1):
+        pairs.append((levs[k], l_max))
+    for k in range(len(levs) - 2):
+        p = (levs[k], levs[k + 1])
+        if p not in pairs:
+            pairs.append(p)
 
-        # Build list of unique resolution pairs: all (Lev_k, Lev_max) plus consecutive (Lev_k, Lev_{k+1})
-        pairs = []
-        for k in range(len(levs) - 1):
-            pairs.append((levs[k], l_max))
-        for k in range(len(levs) - 2):
-            p = (levs[k], levs[k + 1])
-            if p not in pairs:
-                pairs.append(p)
+    print(f"[{sid}] ({info['category']}) q={s_max['q']:.2f} chi_eff={s_max['chi_eff']:.2f} c1p={s_max['chi1p']:.2f} ecc={s_max['ecc']} orb={s_max['n_orbits']:.1f} dur={dur_M:.0f}M levs={levs}", flush=True)
 
-        print(f"[{sid}] ({info['category']}) q={s_max['q']:.2f} chi_eff={s_max['chi_eff']:.2f} c1p={s_max['chi1p']:.2f} ecc={s_max['ecc']} orb={s_max['n_orbits']:.1f} dur={dur_M:.0f}M levs={levs}", flush=True)
+    orb = False
+    chs = ("A", "E", "T")
+    mcache: Dict[float, Dict] = {}
+    for M in MASSES_DEFAULT:
+        dt_M_t = 0.5
+        if dur_M / dt_M_t > 120000:
+            dt_M_t = dur_M / 120000.0
+        dt_cap = 5.0 if M >= 1e6 else 2.5
+        dt_s, ts_s, n_sig, nfft = choose_grid_params(M, t_start, t_end, dt_M_target=dt_M_t, dt_cap_sec=dt_cap, pad_factor=2)
+        if nfft > (1 << 19):
+            dt_s, ts_s, n_sig, nfft = choose_grid_params(M, t_start, t_end, dt_M_target=dt_M_t, dt_cap_sec=dt_cap, pad_factor=1)
 
-        for M in MASSES_DEFAULT:
-            # Cap extreme-length dt slightly only if N_sig would exceed 120k to keep runtime lean
-            dt_M_t = 0.5
-            t_unit = lt.mass_time_sec(M)
-            if dur_M / dt_M_t > 120000:
-                dt_M_t = dur_M / 120000.0
-            dt_cap = 5.0 if M >= 1e6 else 2.5
-            dt_s, ts_s, n_sig, nfft = choose_grid_params(M, t_start, t_end, dt_M_target=dt_M_t, dt_cap_sec=dt_cap, pad_factor=2)
-            if nfft > (1 << 19):
-                dt_s, ts_s, n_sig, nfft = choose_grid_params(M, t_start, t_end, dt_M_target=dt_M_t, dt_cap_sec=dt_cap, pad_factor=1)
+        f, tf_max = eval_tdi_fft(
+            s_max, M, DL_REF, STD_ANGLES["iota"], STD_ANGLES["phi0"],
+            STD_ANGLES["lam"], STD_ANGLES["beta"], STD_ANGLES["psi"],
+            dt_s, ts_s, n_sig, nfft, t_start, t_end,
+            taper_left_M=taper_L, taper_right_M=taper_R,
+            use_ell_max=8, generation=2, orbiting=orb,
+        )
+        df = f[1] - f[0]
+        psd_fg = lt.lisa_tdi_psd(f, generation=2, include_foreground=True, T_obs_yr=4.0)
+        psd_no = lt.lisa_tdi_psd(f, generation=2, include_foreground=False)
+        mask = build_mask(f, f_min=5e-5, f_max=0.1, generation=2, null_guard=1e-2)
+        snr_no = lt.tdi_snr(f, tf_max, psd_no, f_min=5e-5, f_max=0.1, channels=chs, generation=2)
 
-            # Keep static LISA frame in Stage B for apples-to-apples sky geometry across M=1e5..1e7;
-            # orbiting vs static constellation is tested explicitly in Stage A!
-            orb = False
-            f, tf_max = eval_tdi_fft(
-                s_max, M, DL_REF, STD_ANGLES["iota"], STD_ANGLES["phi0"],
+        J8 = compute_exact_8d_jacobian(
+            s_max, tf_max, f, psd_fg, mask, M, DL_REF, STD_ANGLES,
+            dt_s, ts_s, n_sig, nfft, t_start, t_end,
+            taper_left_M=taper_L, taper_right_M=taper_R,
+            use_ell_max=8, generation=2, orbiting=orb, channels=chs,
+        )
+        J3 = compute_intrinsic_3d_jacobian(
+            s_max, f, psd_fg, mask, M, DL_REF, STD_ANGLES,
+            dt_s, ts_s, n_sig, nfft, t_start, t_end,
+            taper_left_M=taper_L, taper_right_M=taper_R,
+            use_ell_max=8, generation=2, orbiting=orb, channels=chs,
+        )
+        J11 = np.hstack([J8, J3])
+        tf_cache = {l_max: tf_max}
+        w_cache = {l_max: whiten_stack(tf_max, psd_fg, mask, df, chs)}
+        for lv in levs[:-1]:
+            _, tf_lv = eval_tdi_fft(
+                loaded[lv], M, DL_REF, STD_ANGLES["iota"], STD_ANGLES["phi0"],
                 STD_ANGLES["lam"], STD_ANGLES["beta"], STD_ANGLES["psi"],
                 dt_s, ts_s, n_sig, nfft, t_start, t_end,
                 taper_left_M=taper_L, taper_right_M=taper_R,
                 use_ell_max=8, generation=2, orbiting=orb,
             )
-            df = f[1] - f[0]
-            psd_fg = lt.lisa_tdi_psd(f, generation=2, include_foreground=True, T_obs_yr=4.0)
-            psd_no = lt.lisa_tdi_psd(f, generation=2, include_foreground=False)
-            mask = build_mask(f, f_min=5e-5, f_max=0.1, generation=2, null_guard=1e-2)
-            chs = ("A", "E", "T")
+            tf_cache[lv] = tf_lv
+            w_cache[lv] = whiten_stack(tf_lv, psd_fg, mask, df, chs)
+        mcache[M] = {
+            "dt_s": dt_s, "ts_s": ts_s, "n_sig": n_sig, "nfft": nfft,
+            "f": f, "df": df, "psd_fg": psd_fg, "psd_no": psd_no, "mask": mask,
+            "snr_no": snr_no, "J8": J8, "J11": J11, "tf_cache": tf_cache, "w_cache": w_cache,
+        }
 
-            h_max_w = whiten_stack(tf_max, psd_fg, mask, df, chs)
-            norm2_fg = float(np.real(np.vdot(h_max_w, h_max_w)))
-            snr_fg = math.sqrt(max(0.0, norm2_fg))
-            snr_no = lt.tdi_snr(f, tf_max, psd_no, f_min=5e-5, f_max=0.1, channels=chs, generation=2)
+    # Solve EVERY level pair across ALL 5 masses with exact 8D nonlinear optimization,
+    # sweeping outward from M=1e6 Msun and checking rescaled neighboring-mass warm starts in both directions.
+    sweep_order = [1.0e6, 3.0e5, 1.0e5, 3.0e6, 1.0e7]
+    pair_mass_records: Dict[Tuple[float, str, str], Dict] = {}
 
-            # Precompute Jacobians ONCE per (sim, M) using s_max
-            J8 = compute_exact_8d_jacobian(
-                s_max, tf_max, f, psd_fg, mask, M, DL_REF, STD_ANGLES,
-                dt_s, ts_s, n_sig, nfft, t_start, t_end,
+    def rescale_x(x_src: np.ndarray, M_src: float, M_dst: float) -> np.ndarray:
+        x_out = x_src.copy()
+        x_out[1] = x_src[1] * (M_dst / M_src)
+        return x_out
+
+    for (la, lb) in pairs:
+        nl_map: Dict[float, Dict] = {}
+        pre_map: Dict[float, Dict] = {}
+        for M in sweep_order:
+            mc = mcache[M]
+            f, psd_fg, psd_no, mask = mc["f"], mc["psd_fg"], mc["psd_no"], mc["mask"]
+            tf_a, tf_b = mc["tf_cache"][la], mc["tf_cache"][lb]
+            ha_w, hb_w = mc["w_cache"][la], mc["w_cache"][lb]
+            nb2 = float(np.real(np.vdot(hb_w, hb_w)))
+            mm_raw, delta_raw = lt.tdi_mismatch_raw(f, tf_b, tf_a, psd_fg, f_min=5e-5, f_max=0.1, channels=chs, generation=2)
+            mm_tp, best_dt, best_dphi = lt.tdi_mismatch_aligned_t_phi(f, tf_b, tf_a, psd_fg, f_min=5e-5, f_max=0.1, channels=chs, generation=2)
+            mm_raw_nofg, _ = lt.tdi_mismatch_raw(f, tf_b, tf_a, psd_no, f_min=5e-5, f_max=0.1, channels=chs, generation=2)
+            mm_tp_nofg, _, _ = lt.tdi_mismatch_aligned_t_phi(f, tf_b, tf_a, psd_no, f_min=5e-5, f_max=0.1, channels=chs, generation=2)
+            proj8_raw = project_cutler_vallisneri(mc["J8"], hb_w - ha_w, NAMES_8D)
+            mm_extM_rawcv = proj8_raw["res_norm2"] / max(2.0 * nb2, 1e-300)
+            pre_map[M] = {
+                "nb2": nb2, "mm_raw": mm_raw, "delta_raw": delta_raw,
+                "mm_tp": mm_tp, "best_dt": best_dt, "best_dphi": best_dphi,
+                "mm_raw_nofg": mm_raw_nofg, "mm_tp_nofg": mm_tp_nofg,
+                "proj8_raw": proj8_raw, "mm_extM_rawcv": mm_extM_rawcv,
+            }
+            extra_inits = [rescale_x(nl_map[m_prev]["best_x"], m_prev, M) for m_prev in nl_map]
+            nl_map[M] = optimize_exact_8d_nonlinear(
+                loaded[lb], loaded[la], hb_w, f, psd_fg, mask, M, DL_REF, STD_ANGLES,
+                mc["dt_s"], mc["ts_s"], mc["n_sig"], mc["nfft"], t_start, t_end, proj8_raw["dtheta"],
                 taper_left_M=taper_L, taper_right_M=taper_R,
-                use_ell_max=8, generation=2, orbiting=orb, channels=chs,
+                use_ell_max=8, generation=2, orbiting=orb, channels=chs, max_iters=12,
+                J8_hi=mc["J8"], best_dt_fft=best_dt, best_dphi_fft=best_dphi,
+                extra_inits=extra_inits,
             )
-            J3 = compute_intrinsic_3d_jacobian(
-                s_max, f, psd_fg, mask, M, DL_REF, STD_ANGLES,
-                dt_s, ts_s, n_sig, nfft, t_start, t_end,
-                taper_left_M=taper_L, taper_right_M=taper_R,
-                use_ell_max=8, generation=2, orbiting=orb, channels=chs,
-            )
-            J11 = np.hstack([J8, J3])
 
-            # Precompute FFTs of other Levs
-            tf_cache = {l_max: tf_max}
-            for lv in levs[:-1]:
-                _, tf_cache[lv] = eval_tdi_fft(
-                    loaded[lv], M, DL_REF, STD_ANGLES["iota"], STD_ANGLES["phi0"],
-                    STD_ANGLES["lam"], STD_ANGLES["beta"], STD_ANGLES["psi"],
-                    dt_s, ts_s, n_sig, nfft, t_start, t_end,
+        # Cheap reverse neighbor check: propagate any better basin discovered at a neighboring mass
+        for idx_m in [3, 2, 1, 0, 1, 2, 3, 4]:
+            M = MASSES_DEFAULT[idx_m]
+            mc = mcache[M]
+            hb_w = mc["w_cache"][lb]
+            cur_err2 = nl_map[M]["res_norm2_nl"]
+            cur_x = nl_map[M]["best_x"]
+            tu = lt.mass_time_sec(M)
+            trigger_inits: List[np.ndarray] = []
+            for nb_i in (idx_m - 1, idx_m + 1):
+                if 0 <= nb_i < len(MASSES_DEFAULT):
+                    M_nb = MASSES_DEFAULT[nb_i]
+                    x_nb = rescale_x(nl_map[M_nb]["best_x"], M_nb, M)
+                    # Only test if genuinely distinct from current solution
+                    if (
+                        abs(_wrap_pi(x_nb[2] - cur_x[2])) > 0.2
+                        or abs(x_nb[0] - cur_x[0]) > 2e-4
+                        or abs(x_nb[1] - cur_x[1]) > max(2.0, 1.0 * tu)
+                    ):
+                        e_nb, _, _, _ = eval_exact_8d_residual(
+                            loaded[la], hb_w, mc["f"], mc["psd_fg"], mc["mask"], M, DL_REF,
+                            mc["dt_s"], mc["ts_s"], mc["n_sig"], mc["nfft"], t_start, t_end, x_nb,
+                            taper_left_M=taper_L, taper_right_M=taper_R, use_ell_max=8, generation=2, orbiting=orb, channels=chs,
+                        )
+                        if e_nb < 0.98 * cur_err2:
+                            trigger_inits.append(x_nb)
+            if trigger_inits:
+                pr = pre_map[M]
+                cand_nl = optimize_exact_8d_nonlinear(
+                    loaded[lb], loaded[la], hb_w, mc["f"], mc["psd_fg"], mc["mask"], M, DL_REF, STD_ANGLES,
+                    mc["dt_s"], mc["ts_s"], mc["n_sig"], mc["nfft"], t_start, t_end, {},
                     taper_left_M=taper_L, taper_right_M=taper_R,
-                    use_ell_max=8, generation=2, orbiting=orb,
+                    use_ell_max=8, generation=2, orbiting=orb, channels=chs, max_iters=12,
+                    J8_hi=mc["J8"], best_dt_fft=pr["best_dt"], best_dphi_fft=pr["best_dphi"],
+                    extra_inits=trigger_inits,
                 )
+                if cand_nl["res_norm2_nl"] < cur_err2:
+                    nl_map[M] = cand_nl
 
-            for (la, lb) in pairs:
-                tf_a = tf_cache[la]
-                tf_b = tf_cache[lb]
-                ha_w = whiten_stack(tf_a, psd_fg, mask, df, chs)
-                hb_w = whiten_stack(tf_b, psd_fg, mask, df, chs)
-                nb2 = float(np.real(np.vdot(hb_w, hb_w)))
-                na2 = float(np.real(np.vdot(ha_w, ha_w)))
-                snr_b = math.sqrt(max(nb2, 1e-300))
+        for M in MASSES_DEFAULT:
+            mc = mcache[M]
+            pr = pre_map[M]
+            nl_res = nl_map[M]
+            nb2 = pr["nb2"]
+            snr_b = math.sqrt(max(nb2, 1e-300))
+            proj8 = project_cutler_vallisneri(mc["J8"], nl_res["res_w_nl"], NAMES_8D)
+            proj11 = project_cutler_vallisneri(mc["J11"], nl_res["res_w_nl"], NAMES_11D)
+            tot_bias_8 = {nm: abs(nl_res["best_dtheta"].get(nm, 0.0) + proj8["dtheta"][nm]) / max(proj8["sigma"][nm], 1e-300) for nm in NAMES_8D}
+            tot_bias_11 = {nm: abs(nl_res["best_dtheta"].get(nm, 0.0) + proj11["dtheta"][nm]) / max(proj11["sigma"][nm], 1e-300) for nm in NAMES_11D}
+            mm_extM_lin = nl_res["M_extM_nl"]
+            mm_bf11_lin = proj11["res_norm2"] / max(2.0 * nb2, 1e-300)
+            res_extM_norm2 = nl_res["res_norm2_nl"]
+            res_bf11_norm2 = proj11["res_norm2"]
+            max_b8 = max(tot_bias_8.values())
+            max_b11 = max(tot_bias_11.values())
 
-                mm_raw, delta_raw = lt.tdi_mismatch_raw(f, tf_b, tf_a, psd_fg, f_min=5e-5, f_max=0.1, channels=chs, generation=2)
-                mm_tp, best_dt, best_dphi = lt.tdi_mismatch_aligned_t_phi(f, tf_b, tf_a, psd_fg, f_min=5e-5, f_max=0.1, channels=chs, generation=2)
-                mm_raw_nofg, _ = lt.tdi_mismatch_raw(f, tf_b, tf_a, psd_no, f_min=5e-5, f_max=0.1, channels=chs, generation=2)
-                mm_tp_nofg, _, _ = lt.tdi_mismatch_aligned_t_phi(f, tf_b, tf_a, psd_no, f_min=5e-5, f_max=0.1, channels=chs, generation=2)
+            pair_mass_records[(M, la, lb)] = {
+                "sxs_id": sid,
+                "category": info["category"],
+                "lev_lo": la,
+                "lev_hi": lb,
+                "is_top_pair": (la == levs[-2] and lb == l_max),
+                "is_consec": (int(lb.replace("Lev", "")) - int(la.replace("Lev", "")) == 1),
+                "q": s_max["q"],
+                "eta": s_max["eta"],
+                "chi_eff": s_max["chi_eff"],
+                "chi1p": s_max["chi1p"],
+                "chi2p": s_max["chi2p"],
+                "ecc": s_max["ecc"],
+                "n_orbits": s_max["n_orbits"],
+                "dur_M": dur_M,
+                "M_det": M,
+                "dt_sec": mc["dt_s"],
+                "n_sig": mc["n_sig"],
+                "nfft": mc["nfft"],
+                "orbiting": orb,
+                "snr_z1_fg": snr_b,
+                "snr_z1_nofg": mc["snr_no"] if lb == l_max else None,
+                "M_raw": float(pr["mm_raw"]),
+                "delta_raw": float(pr["delta_raw"]),
+                "M_tphi": float(pr["mm_tp"]),
+                "M_raw_nofg": float(pr["mm_raw_nofg"]),
+                "M_tphi_nofg": float(pr["mm_tp_nofg"]),
+                "M_extM_rawcv": float(pr["mm_extM_rawcv"]),
+                "M_extM_lin": float(mm_extM_lin),
+                "M_extM_nl": float(nl_res["M_extM_nl"]),
+                "M_bf11_lin": float(mm_bf11_lin),
+                "rho_res_raw_z1": float(math.sqrt(max(0.0, 2.0 * nb2 * pr["mm_raw"]))),
+                "rho_res_tphi_z1": float(math.sqrt(max(0.0, 2.0 * nb2 * pr["mm_tp"]))),
+                "rho_res_extM_z1": float(math.sqrt(max(0.0, res_extM_norm2))),
+                "rho_res_extM_nl_z1": float(math.sqrt(max(0.0, nl_res["res_norm2_nl"]))),
+                "rho_res_bf11_z1": float(math.sqrt(max(0.0, res_bf11_norm2))),
+                "rank_8d": proj8["rank"],
+                "cond_8d": proj8["cond_norm"],
+                "rank_11d": proj11["rank"],
+                "cond_11d": proj11["cond_norm"],
+                "best_dtheta_8d": nl_res["best_dtheta"],
+                "biases_8d_z1": tot_bias_8,
+                "max_bias_8d_z1": float(max_b8),
+                "biases_11d_z1": tot_bias_11,
+                "max_bias_11d_z1": float(max_b11),
+                "max_bias_8d_per_snr": float(max_b8) / max(snr_b, 1e-30),
+                "max_bias_11d_per_snr": float(max_b11) / max(snr_b, 1e-30),
+            }
 
-                # Cutler-Vallisneri raw projection (kept for diagnostic comparison — breaks down when M_raw > ~1e-3!)
-                dh_w = hb_w - ha_w
-                proj8_raw = project_cutler_vallisneri(J8, dh_w, NAMES_8D)
-                mm_extM_rawcv = proj8_raw["res_norm2"] / max(2.0 * nb2, 1e-300)
+    sim_results = [pair_mass_records[(M, la, lb)] for M in MASSES_DEFAULT for (la, lb) in pairs]
 
-                # EXACT nonlinear 8D optimization on top pair at all 5 masses AND on consecutive pairs at M=1e6!
-                run_nl = ((la == levs[-2] and lb == l_max) or (M == 1.0e6 and (int(lb.replace("Lev", "")) - int(la.replace("Lev", "")) == 1))) and nfft <= (1 << 20)
-                if run_nl:
-                    nl_res = optimize_exact_8d_nonlinear(
-                        loaded[lb], loaded[la], hb_w, f, psd_fg, mask, M, DL_REF, STD_ANGLES,
-                        dt_s, ts_s, n_sig, nfft, t_start, t_end, proj8_raw["dtheta"],
-                        taper_left_M=taper_L, taper_right_M=taper_R,
-                        use_ell_max=8, generation=2, orbiting=orb, channels=chs, max_iters=6,
-                        J8_hi=J8, best_dt_fft=best_dt, best_dphi_fft=best_dphi,
-                    )
-                    # Now project the ALREADY-ALIGNED tiny nonlinear residual onto J11 (linear CV valid!)
-                    proj8 = project_cutler_vallisneri(J8, nl_res["res_w_nl"], NAMES_8D)
-                    proj11 = project_cutler_vallisneri(J11, nl_res["res_w_nl"], NAMES_11D)
-                    # Total bias = exact nonlinear 8D shift + linear CV update!
-                    tot_bias_8 = {nm: abs(nl_res["best_dtheta"].get(nm, 0.0) + proj8["dtheta"][nm]) / max(proj8["sigma"][nm], 1e-300) for nm in NAMES_8D}
-                    tot_bias_11 = {nm: abs(nl_res["best_dtheta"].get(nm, 0.0) + proj11["dtheta"][nm]) / max(proj11["sigma"][nm], 1e-300) for nm in NAMES_11D}
-                    mm_extM_lin = nl_res["M_extM_nl"]
-                    mm_bf11_lin = proj11["res_norm2"] / max(2.0 * nb2, 1e-300)
-                    res_extM_norm2 = nl_res["res_norm2_nl"]
-                    res_bf11_norm2 = proj11["res_norm2"]
-                    max_b8 = max(tot_bias_8.values())
-                    max_b11 = max(tot_bias_11.values())
-                else:
-                    # Fast pre-aligned residual via FFT (best_dt, best_dphi) before CV projection
-                    nl_res = None
-                    f_m = f[mask]; f_st = np.concatenate([f_m for _ in chs])
-                    ha_al = ha_w * np.exp(-2j * math.pi * f_st * best_dt - 1j * best_dphi)
-                    if np.linalg.norm(hb_w - ha_w * np.exp(2j * math.pi * f_st * best_dt - 1j * best_dphi)) < np.linalg.norm(hb_w - ha_al):
-                        ha_al = ha_w * np.exp(2j * math.pi * f_st * best_dt - 1j * best_dphi)
-                    alpha_al = float(np.real(np.vdot(ha_al, hb_w))) / max(float(np.real(np.vdot(ha_al, ha_al))), 1e-300)
-                    res_al = hb_w - alpha_al * ha_al
-                    proj8 = project_cutler_vallisneri(J8, res_al, NAMES_8D)
-                    proj11 = project_cutler_vallisneri(J11, res_al, NAMES_11D)
-                    tot_bias_8 = proj8["bias_sigma"]
-                    tot_bias_11 = proj11["bias_sigma"]
-                    mm_extM_lin = proj8["res_norm2"] / max(2.0 * nb2, 1e-300)
-                    mm_bf11_lin = proj11["res_norm2"] / max(2.0 * nb2, 1e-300)
-                    res_extM_norm2 = proj8["res_norm2"]
-                    res_bf11_norm2 = proj11["res_norm2"]
-                    max_b8 = proj8["max_bias_sigma"]
-                    max_b11 = proj11["max_bias_sigma"]
+    # Empirical multi-Lev convergence summary at M=1e6 Msun
+    consec_1e6 = [r for r in sim_results if r["M_det"] == 1e6 and r["is_consec"]]
+    consec_1e6.sort(key=lambda r: int(r["lev_lo"].replace("Lev", "")))
+    ratios_raw, ratios_tp, ratios_ext, ratios_bf = [], [], [], []
+    for i in range(len(consec_1e6) - 1):
+        a, b = consec_1e6[i], consec_1e6[i + 1]
+        if b["M_raw"] > 0:
+            ratios_raw.append(math.sqrt(a["M_raw"] / b["M_raw"]))
+        if b["M_tphi"] > 0:
+            ratios_tp.append(math.sqrt(a["M_tphi"] / b["M_tphi"]))
+        if b["M_extM_lin"] > 0:
+            ratios_ext.append(math.sqrt(a["M_extM_lin"] / b["M_extM_lin"]))
+        if b["M_bf11_lin"] > 0:
+            ratios_bf.append(math.sqrt(a["M_bf11_lin"] / b["M_bf11_lin"]))
+    mono_raw = all(consec_1e6[i]["M_raw"] >= consec_1e6[i + 1]["M_raw"] for i in range(len(consec_1e6) - 1)) if len(consec_1e6) >= 2 else None
+    mono_tp = all(consec_1e6[i]["M_tphi"] >= consec_1e6[i + 1]["M_tphi"] for i in range(len(consec_1e6) - 1)) if len(consec_1e6) >= 2 else None
+    mono_ext = all(consec_1e6[i]["M_extM_lin"] >= consec_1e6[i + 1]["M_extM_lin"] for i in range(len(consec_1e6) - 1)) if len(consec_1e6) >= 2 else None
+    mono_bf = all(consec_1e6[i]["M_bf11_lin"] >= consec_1e6[i + 1]["M_bf11_lin"] for i in range(len(consec_1e6) - 1)) if len(consec_1e6) >= 2 else None
+    sim_summary = {
+        "sxs_id": sid, "category": info["category"], "levs": levs,
+        "q": s_max["q"], "chi_eff": s_max["chi_eff"], "chi1p": s_max["chi1p"],
+        "ecc": s_max["ecc"], "n_orbits": s_max["n_orbits"], "dur_M": dur_M,
+        "consec_M_raw_1e6": [r["M_raw"] for r in consec_1e6],
+        "consec_M_tphi_1e6": [r["M_tphi"] for r in consec_1e6],
+        "consec_M_extM_1e6": [r["M_extM_lin"] for r in consec_1e6],
+        "consec_M_bf11_1e6": [r["M_bf11_lin"] for r in consec_1e6],
+        "conv_ratios_raw_amp": ratios_raw,
+        "conv_ratios_tphi_amp": ratios_tp,
+        "conv_ratios_extM_amp": ratios_ext,
+        "conv_ratios_bf11_amp": ratios_bf,
+        "monotonic_raw": mono_raw,
+        "monotonic_tphi": mono_tp,
+        "monotonic_extM": mono_ext,
+        "monotonic_bf11": mono_bf,
+    }
+    top1e6 = consec_1e6[-1] if consec_1e6 else {}
+    print(f"  [{sid}] done in {time.time()-t_wall0:.1f}s | M=1e6 top ({top1e6.get('lev_lo')},{top1e6.get('lev_hi')}): "
+          f"SNR={top1e6.get('snr_z1_fg',0):.0f} M_raw={top1e6.get('M_raw',0):.2e} M_tp={top1e6.get('M_tphi',0):.2e} "
+          f"M_ext_nl={top1e6.get('M_extM_nl',0):.2e} M_bf11={top1e6.get('M_bf11_lin',0):.2e} "
+          f"mono_tp={mono_tp} mono_ext={mono_ext} r_bf11={[round(x,2) for x in ratios_bf]}", flush=True)
+    del loaded, mcache; gc.collect()
+    return sim_results, sim_summary
 
-                rec = {
-                    "sxs_id": sid,
-                    "category": info["category"],
-                    "lev_lo": la,
-                    "lev_hi": lb,
-                    "is_top_pair": (la == levs[-2] and lb == l_max),
-                    "is_consec": (int(lb.replace("Lev", "")) - int(la.replace("Lev", "")) == 1),
-                    "q": s_max["q"],
-                    "eta": s_max["eta"],
-                    "chi_eff": s_max["chi_eff"],
-                    "chi1p": s_max["chi1p"],
-                    "chi2p": s_max["chi2p"],
-                    "ecc": s_max["ecc"],
-                    "n_orbits": s_max["n_orbits"],
-                    "dur_M": dur_M,
-                    "M_det": M,
-                    "dt_sec": dt_s,
-                    "n_sig": n_sig,
-                    "nfft": nfft,
-                    "orbiting": orb,
-                    "snr_z1_fg": snr_b,
-                    "snr_z1_nofg": snr_no if lb == l_max else None,
-                    "M_raw": float(mm_raw),
-                    "delta_raw": float(delta_raw),
-                    "M_tphi": float(mm_tp),
-                    "M_raw_nofg": float(mm_raw_nofg),
-                    "M_tphi_nofg": float(mm_tp_nofg),
-                    "M_extM_rawcv": float(mm_extM_rawcv),
-                    "M_extM_lin": float(mm_extM_lin),
-                    "M_extM_nl": nl_res["M_extM_nl"] if nl_res else None,
-                    "M_bf11_lin": float(mm_bf11_lin),
-                    "rho_res_raw_z1": float(math.sqrt(max(0.0, 2.0 * nb2 * mm_raw))),
-                    "rho_res_tphi_z1": float(math.sqrt(max(0.0, 2.0 * nb2 * mm_tp))),
-                    "rho_res_extM_z1": float(math.sqrt(max(0.0, res_extM_norm2))),
-                    "rho_res_extM_nl_z1": float(math.sqrt(max(0.0, nl_res["res_norm2_nl"]))) if nl_res else None,
-                    "rho_res_bf11_z1": float(math.sqrt(max(0.0, res_bf11_norm2))),
-                    "rank_8d": proj8["rank"],
-                    "cond_8d": proj8["cond_norm"],
-                    "rank_11d": proj11["rank"],
-                    "cond_11d": proj11["cond_norm"],
-                    "biases_8d_z1": tot_bias_8,
-                    "max_bias_8d_z1": float(max_b8),
-                    "biases_11d_z1": tot_bias_11,
-                    "max_bias_11d_z1": float(max_b11),
-                    "max_bias_8d_per_snr": float(max_b8) / max(snr_b, 1e-30),
-                    "max_bias_11d_per_snr": float(max_b11) / max(snr_b, 1e-30),
-                }
-                results.append(rec)
 
-        # Compute empirical multi-Lev convergence summary at M=1e6 Msun
-        consec_1e6 = [r for r in results if r["sxs_id"] == sid and r["M_det"] == 1e6 and r["is_consec"]]
-        consec_1e6.sort(key=lambda r: int(r["lev_lo"].replace("Lev", "")))
-        ratios_raw, ratios_tp, ratios_bf = [], [], []
-        for i in range(len(consec_1e6) - 1):
-            a, b = consec_1e6[i], consec_1e6[i + 1]
-            if b["M_raw"] > 0:
-                ratios_raw.append(math.sqrt(a["M_raw"] / b["M_raw"]))
-            if b["M_tphi"] > 0:
-                ratios_tp.append(math.sqrt(a["M_tphi"] / b["M_tphi"]))
-            if b["M_bf11_lin"] > 0:
-                ratios_bf.append(math.sqrt(a["M_bf11_lin"] / b["M_bf11_lin"]))
-        mono_raw = all(consec_1e6[i]["M_raw"] >= consec_1e6[i + 1]["M_raw"] for i in range(len(consec_1e6) - 1)) if len(consec_1e6) >= 2 else None
-        mono_tp = all(consec_1e6[i]["M_tphi"] >= consec_1e6[i + 1]["M_tphi"] for i in range(len(consec_1e6) - 1)) if len(consec_1e6) >= 2 else None
-        sim_summaries.append({
-            "sxs_id": sid, "category": info["category"], "levs": levs,
-            "q": s_max["q"], "chi_eff": s_max["chi_eff"], "chi1p": s_max["chi1p"],
-            "ecc": s_max["ecc"], "n_orbits": s_max["n_orbits"], "dur_M": dur_M,
-            "consec_M_raw_1e6": [r["M_raw"] for r in consec_1e6],
-            "consec_M_tphi_1e6": [r["M_tphi"] for r in consec_1e6],
-            "consec_M_extM_1e6": [r["M_extM_lin"] for r in consec_1e6],
-            "consec_M_bf11_1e6": [r["M_bf11_lin"] for r in consec_1e6],
-            "conv_ratios_raw_amp": ratios_raw,
-            "conv_ratios_tphi_amp": ratios_tp,
-            "conv_ratios_bf11_amp": ratios_bf,
-            "monotonic_raw": mono_raw,
-            "monotonic_tphi": mono_tp,
-        })
-        top1e6 = consec_1e6[-1] if consec_1e6 else {}
-        print(f"  done in {time.time()-t_wall0:.1f}s | M=1e6 top ({top1e6.get('lev_lo')},{top1e6.get('lev_hi')}): "
-              f"SNR={top1e6.get('snr_z1_fg',0):.0f} M_raw={top1e6.get('M_raw',0):.2e} M_tp={top1e6.get('M_tphi',0):.2e} "
-              f"M_ext={top1e6.get('M_extM_lin',0):.2e} M_ext_nl={top1e6.get('M_extM_nl')} M_bf11={top1e6.get('M_bf11_lin',0):.2e} "
-              f"mono={mono_tp} r_tp={[round(x,2) for x in ratios_tp]}", flush=True)
-        # Incremental save
-        (OUT_DIR / "multires_survey.json").write_text(json.dumps(results, indent=2))
-        (OUT_DIR / "multires_convergence.json").write_text(json.dumps(sim_summaries, indent=2))
-        del loaded, tf_cache; gc.collect()
+def run_stage_b(workers: int = 1, fresh: bool = False):
+    print(f"\n=== STAGE B: 18-sim Multi-Resolution SXS v3 Survey (workers={workers}, fresh={fresh}) ===", flush=True)
+    man = json.loads(MANIFEST_PATH.read_text())
+    res_path = OUT_DIR / "multires_survey.json"
+    sum_path = OUT_DIR / "multires_convergence.json"
+    if fresh:
+        by_sid_res: Dict[str, List[Dict]] = {}
+        by_sid_sum: Dict[str, Dict] = {}
+    else:
+        old_res = json.loads(res_path.read_text()) if res_path.exists() else []
+        old_sum = json.loads(sum_path.read_text()) if sum_path.exists() else []
+        by_sid_sum = {c["sxs_id"]: c for c in old_sum}
+        by_sid_res = {}
+        for r in old_res:
+            by_sid_res.setdefault(r["sxs_id"], []).append(r)
+
+    todo = [(sid, info) for sid, info in man.items() if sid not in by_sid_sum]
+    # Schedule longest simulations first when running in parallel so wall time is minimized
+    if workers > 1:
+        def _weight(item):
+            levs = item[1]["levs"]
+            return max(v.get("n_times", 0) for v in levs.values()) * len(levs)
+        todo.sort(key=_weight, reverse=True)
+
+    def _flush():
+        ordered_res = []
+        ordered_sum = []
+        for sid in man:
+            if sid in by_sid_sum:
+                ordered_res.extend(by_sid_res[sid])
+                ordered_sum.append(by_sid_sum[sid])
+        res_path.write_text(json.dumps(ordered_res, indent=2))
+        sum_path.write_text(json.dumps(ordered_sum, indent=2))
+
+    if workers <= 1:
+        for sid, info in todo:
+            s_res, s_sum = _run_stage_b_sim(sid, info)
+            by_sid_res[sid] = s_res
+            by_sid_sum[sid] = s_sum
+            _flush()
+    else:
+        with ProcessPoolExecutor(max_workers=workers) as ex:
+            fut_map = {ex.submit(_run_stage_b_sim, sid, info): sid for sid, info in todo}
+            for fut in as_completed(fut_map):
+                sid = fut_map[fut]
+                s_res, s_sum = fut.result()
+                by_sid_res[sid] = s_res
+                by_sid_sum[sid] = s_sum
+                _flush()
 
 
 # ---------------------------------------------------------------------------
@@ -1045,7 +1267,10 @@ def run_stage_d():
         orbs_rem = np.abs(ph[-1] - ph) / (4.0 * math.pi)
         max_orbs = float(orbs_rem[0])
 
-        for M in (3.0e5, 1.0e6):
+        prev_x_by_m: Dict[Tuple[float, int], np.ndarray] = {}
+        rows_sim: Dict[Tuple[float, int], Dict] = {}
+        for M in (1.0e6, 3.0e5):
+            prev_x_orb: np.ndarray | None = None
             for n_orb_req in orb_list:
                 if n_orb_req > max_orbs - 0.5:
                     continue
@@ -1076,13 +1301,11 @@ def run_stage_d():
                 mask = build_mask(f, f_min=5e-5, f_max=0.1, generation=2, null_guard=1e-2)
                 chs = ("A", "E", "T")
                 h_hi_w = whiten_stack(tf_hi, psd, mask, df, chs)
-                h_lo_w = whiten_stack(tf_lo, psd, mask, df, chs)
                 nh2 = float(np.real(np.vdot(h_hi_w, h_hi_w)))
                 mm_raw, delta = lt.tdi_mismatch_raw(f, tf_hi, tf_lo, psd, f_min=5e-5, f_max=0.1, channels=chs, generation=2)
                 mm_tp, bdt, bdp = lt.tdi_mismatch_aligned_t_phi(f, tf_hi, tf_lo, psd, f_min=5e-5, f_max=0.1, channels=chs, generation=2)
-                # Also flat-PSD time-domain mismatch Proxy (directly comparing Mitman et al. 2025!)
                 p_flat = {ch: np.ones_like(f) for ch in chs}
-                mm_flat_raw, _ = lt.tdi_mismatch_raw(f, tf_hi, tf_lo, p_flat, f_min=5e-5, f_max=0.1, channels=("A","E"), generation=2)
+                mm_flat_raw, _ = lt.tdi_mismatch_raw(f, tf_hi, tf_lo, p_flat, f_min=5e-5, f_max=0.1, channels=("A", "E"), generation=2)
                 J8 = compute_exact_8d_jacobian(
                     s_hi, tf_hi, f, psd, mask, M, DL_REF, STD_ANGLES,
                     dt_s, ts_s, n_sig, nfft, t_start, t_end,
@@ -1093,16 +1316,24 @@ def run_stage_d():
                     dt_s, ts_s, n_sig, nfft, t_start, t_end,
                     taper_left_M=taper_L, taper_right_M=30.0, use_ell_max=8, generation=2, orbiting=orb_flag, channels=chs,
                 )
-                # Exact nonlinear 8D optimization so Stage D length scaling measures TRUE best-fit residual!
+                ex_inits: List[np.ndarray] = []
+                if prev_x_orb is not None:
+                    ex_inits.append(prev_x_orb.copy())
+                if (1.0e6, n_orb_req) in prev_x_by_m and M != 1.0e6:
+                    x_nb = prev_x_by_m[(1.0e6, n_orb_req)].copy()
+                    x_nb[1] *= (M / 1.0e6)
+                    ex_inits.append(x_nb)
                 nl_d = optimize_exact_8d_nonlinear(
                     s_hi, s_lo, h_hi_w, f, psd, mask, M, DL_REF, STD_ANGLES,
                     dt_s, ts_s, n_sig, nfft, t_start, t_end, {},
                     taper_left_M=taper_L, taper_right_M=30.0, use_ell_max=8, generation=2, orbiting=orb_flag,
-                    channels=chs, max_iters=5, J8_hi=J8, best_dt_fft=bdt, best_dphi_fft=bdp,
+                    channels=chs, max_iters=12, J8_hi=J8, best_dt_fft=bdt, best_dphi_fft=bdp,
+                    extra_inits=ex_inits,
                 )
-                proj8 = project_cutler_vallisneri(J8, nl_d["res_w_nl"], NAMES_8D)
+                prev_x_orb = nl_d["best_x"].copy()
+                prev_x_by_m[(M, n_orb_req)] = nl_d["best_x"].copy()
                 proj11 = project_cutler_vallisneri(np.hstack([J8, J3]), nl_d["res_w_nl"], NAMES_11D)
-                rows.append({
+                rows_sim[(M, n_orb_req)] = {
                     "sxs_id": sid, "lev_lo": la, "lev_hi": lb, "M_det": M,
                     "n_orbits_trunc": float(orbs_rem[idx]), "dur_M": dur_M,
                     "orbiting": orb_flag, "snr_z1": math.sqrt(max(0.0, nh2)),
@@ -1110,8 +1341,10 @@ def run_stage_d():
                     "M_tphi": float(mm_tp),
                     "M_extM_lin": float(nl_d["M_extM_nl"]),
                     "M_bf11_lin": float(proj11["res_norm2"] / max(2.0 * nh2, 1e-300)),
-                })
-            sub = [r for r in rows if r["sxs_id"] == sid and r["M_det"] == M]
+                }
+        for M in (3.0e5, 1.0e6):
+            sub = [rows_sim[(M, n)] for n in orb_list if (M, n) in rows_sim]
+            rows.extend(sub)
             if len(sub) >= 3:
                 logN = np.log([r["n_orbits_trunc"] for r in sub])
                 fit_row = {"sxs_id": sid, "M_det": M, "n_pts": len(sub)}
@@ -1120,13 +1353,11 @@ def run_stage_d():
                     if np.all(vals > 0):
                         logM = np.log(vals)
                         slope, intercept = np.polyfit(logN, logM, 1)
-                        # Standard error of slope
                         resid = logM - (slope * logN + intercept)
                         sxx = float(np.sum((logN - logN.mean()) ** 2))
                         se = math.sqrt(float(np.sum(resid ** 2)) / max(len(sub) - 2, 1) / max(sxx, 1e-30))
                         fit_row[f"beta_{key}"] = float(slope)
                         fit_row[f"se_{key}"] = float(se)
-                        # Extrapolate amplitude error growth from N_max to 1e3, 1e4, 1e5 orbits
                         n0 = sub[-1]["n_orbits_trunc"]
                         fit_row[f"amp_factor_1e3_{key}"] = float((1e3 / n0) ** (0.5 * max(0.0, slope)))
                         fit_row[f"amp_factor_1e4_{key}"] = float((1e4 / n0) ** (0.5 * max(0.0, slope)))
@@ -1134,7 +1365,7 @@ def run_stage_d():
                 fits.append(fit_row)
                 print(f"  {sid} M={M:.0e}: beta_raw={fit_row.get('beta_M_raw',0):.2f}±{fit_row.get('se_M_raw',0):.2f}, "
                       f"beta_flat={fit_row.get('beta_M_flat_raw',0):.2f}, beta_tp={fit_row.get('beta_M_tphi',0):.2f}, "
-                      f"beta_bf11={fit_row.get('beta_M_bf11_lin',0):.2f}", flush=True)
+                      f"beta_ext={fit_row.get('beta_M_extM_lin',0):.2f}, beta_bf11={fit_row.get('beta_M_bf11_lin',0):.2f}", flush=True)
         del s_lo, s_hi; gc.collect()
     (OUT_DIR / "length_scaling.json").write_text(json.dumps({"rows": rows, "fits": fits}, indent=2))
 
@@ -1252,12 +1483,17 @@ def run_stage_f():
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--stage", default="all", help="Comma-separated stages from A,B,C,D,E,F or 'all'")
+    parser.add_argument("--workers", type=int, default=1, help="Parallel worker processes for Stage B (default 1)")
+    parser.add_argument("--fresh", action="store_true", help="Recompute Stage B from scratch instead of resuming")
     args = parser.parse_args()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     stages = ["A", "B", "C", "D", "E", "F"] if args.stage == "all" else [s.strip().upper() for s in args.stage.split(",")]
     t0 = time.time()
     for st in stages:
-        {"A": run_stage_a, "B": run_stage_b, "C": run_stage_c, "D": run_stage_d, "E": run_stage_e, "F": run_stage_f}[st]()
+        if st == "B":
+            run_stage_b(workers=args.workers, fresh=args.fresh)
+        else:
+            {"A": run_stage_a, "C": run_stage_c, "D": run_stage_d, "E": run_stage_e, "F": run_stage_f}[st]()
     print(f"\nALL REQUESTED STAGES ({','.join(stages)}) COMPLETE in {time.time()-t0:.1f}s.", flush=True)
 
 
