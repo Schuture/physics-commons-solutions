@@ -421,6 +421,13 @@ def get_xi_ion(name: str, M: np.ndarray, z: float, sigma_dex: float = 0.0) -> np
         b = float(np.interp(zc, tab[:, 0], tab[:, 2]))
         Mc = np.clip(M, -21.0, -16.5)
         log_xi = a * Mc + b
+    elif name == "Simmonds24b_z6.5_uncap":
+        # Simmonds+24b (2409.01286) App. D Table 4 z=6-7 SF fit (-0.03*M_UV + 24.88),
+        # matching the z~6.5 xi_ion(M_UV) (log xi ~ 25.4) adopted in Jecmen+26 (2601.19995 Sec. V.5)
+        log_xi = -0.03 * M + 24.88
+    elif name == "Simmonds24b_z6.5_cap":
+        Mc = np.clip(M, -21.0, -16.5)
+        log_xi = -0.03 * Mc + 24.88
     elif name == "Endsley23":
         # Muñoz+24 (2404.07250) Eq. (8): 25.5 - 0.03*(M_UV + 18)
         log_xi = 25.50 - 0.03 * (M + 18.0)
@@ -586,6 +593,20 @@ def get_fesc(
     raise ValueError(f"Unknown f_esc model: {name}")
 
 
+def sigma_xi_papovich25_tab3(M: np.ndarray, z: float) -> np.ndarray:
+    """
+    Measured (M_UV, z)-binned Gaussian scatter sigma(log10 xi_ion) [dex] from
+    Papovich+25 (arXiv:2505.08870) Table 3 (bins: [-22,-20], [-20,-19], [-19,-18], [-18,-16],
+    held at the faintest measured bin faintward of -16 and at 6.5<z<9.0 for z>=6.5).
+    """
+    M = np.asarray(M, dtype=float)
+    if z < 5.5:
+        return np.where(M < -20.0, 0.13, np.where(M < -18.0, 0.19, 0.25))
+    if z < 6.5:
+        return np.where(M < -20.0, 0.14, np.where(M < -19.0, 0.19, np.where(M < -18.0, 0.15, 0.19)))
+    return np.where(M < -20.0, 0.14, np.where(M < -19.0, 0.16, np.where(M < -18.0, 0.14, 0.31)))
+
+
 # ---------------------------------------------------------------------------
 # Compute ionizing emissivity n_dot_ion(z) [s^-1 cMpc^-3]
 # ---------------------------------------------------------------------------
@@ -598,6 +619,8 @@ def compute_ndot_ion(
     M_bright: float = -24.0,
     dM: float = 0.05,
     sigma_xi_dex: float = 0.0,
+    sigma_xi_fn: Optional[Callable[[np.ndarray, float], np.ndarray]] = None,
+    xi0_escape_corr: bool = False,
     sigma_beta: float = 0.34,
     n_gh: int = 41,
     dlog_phi: float = 0.0,
@@ -614,6 +637,8 @@ def compute_ndot_ion(
     Uses composite Simpson's rule (exact even grid).
     If direct_log_xifesc is provided, uses:
       log10<xi_ion * f_esc>(M, z) = direct_log_xifesc + eta_M*(M+17) + gamma_z*log10((1+z)/7).
+    If xi0_escape_corr is True, converts xi_ion,0 (f_esc=0) -> xi_ion = xi_ion,0 / (1 - f_esc)
+    (Simmonds+24b arXiv:2409.01286 Sec. 6.1).
     """
     n_pts = int(round((M_lim - M_bright) / dM))
     if n_pts % 2 == 1:
@@ -626,7 +651,12 @@ def compute_ndot_ion(
         xf = np.minimum(10.0**log_xf, 10.0**26.5)  # physical upper bound safety (f_esc<=1, extreme xi)
     else:
         xi = get_xi_ion(xi_model, M, z, sigma_dex=sigma_xi_dex)
+        if sigma_xi_fn is not None:
+            sig_arr = np.asarray(sigma_xi_fn(M, z), dtype=float)
+            xi = xi * np.exp(0.5 * (sig_arr * np.log(10.0)) ** 2)
         fe = get_fesc(fesc_model, M, z, sigma_beta=sigma_beta, n_gh=n_gh)
+        if xi0_escape_corr:
+            xi = xi / np.maximum(1.0 - fe, 1.0e-6)
         xf = xi * fe * eff_scale
     integrand = phi * Luv * xf
     return float(integrate.simpson(integrand, x=M))

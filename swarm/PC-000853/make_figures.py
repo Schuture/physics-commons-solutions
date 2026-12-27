@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Generate publication-quality diagnostic figures for PC-000853.
-Reads submission/PC-000853/results/summary.json and *.npz.
+Reads results/summary.json and *.npz.
 """
 
 from __future__ import annotations
@@ -347,6 +347,85 @@ def fig5_population_attribution(summary: dict) -> None:
     plt.close(fig)
 
 
+def fig6_pathA_jecmen26_sensitivity(summary: dict) -> None:
+    d = np.load(RES_DIR / "model_histories.npz")
+    bp = np.load(RES_DIR / "bayesian_posteriors.npz")
+    z = d["z"]
+    zb = bp["z"]
+    sw = summary["module3_matrix"]["pathA_sigma_xi_sweep"]
+    jrep = summary["module3_matrix"]["jecmen26_secV5_reproduction"]
+    j_t2e4 = next(r for r in jrep if r["label"] == "Jec26_V5_G26_T2e4_M12_P18")
+    h2_c12 = next(r for r in summary["module6_bayesian"]["Baseline_PR4_Cain25a"] if r["model"] == "H2_zevol_C12")
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.4, 4.4))
+
+    # Left panel: Path A chi^2 and z_end vs assumed sigma_xi at T=1e4 K, C=3
+    sigs = np.array([r["sigma_xi_dex"] for r in sw])
+    chis = np.array([r["chi2"]["Baseline_PR4_Cain25a"]["total"] for r in sw])
+    zends = np.array([r["z_end"] for r in sw])
+
+    ax1.plot(sigs, chis, "o-", color="#1f77b4", lw=2.0, ms=6.5, label=r"Path A ($C=3, 10^4$K, S24b Eq. 4): $\chi^2$")
+    ax1.axhline(j_t2e4["chi2"]["Baseline_PR4_Cain25a"]["total"], color="#2ca02c", ls="--", lw=1.4,
+                label=rf"Jecmen+26 Sec. V.5 ($\sigma_\xi=0, 2\times 10^4$K, $M_{{\rm lim}}=-12$): $\chi^2={j_t2e4['chi2']['Baseline_PR4_Cain25a']['total']:.1f}$")
+    ax1.axhline(h2_c12["chi2_min"], color="#9467bd", ls=":", lw=1.5,
+                label=rf"Path B H2_zevol_C12 (fitted): $\chi^2={h2_c12['chi2_min']:.1f}$")
+    ax1.axvspan(0.13, 0.31, color="#ff7f0e", alpha=0.14, label=r"Papovich+25 Table 3 $\sigma_\xi$ ($0.13$–$0.31$ dex)")
+    ax1.axvline(0.35, color="#d62728", ls="-.", lw=1.2, label=r"Assumed $\sigma_\xi=0.35$ dex (Model 22)")
+    ax1.set_yscale("log")
+    ax1.set_ylim(4.0, 700.0)
+    ax1.set_xlim(-0.02, 0.43)
+    ax1.set_xlabel(r"Assumed lognormal $\xi_{\rm ion}$ scatter $\sigma_\xi$ [dex]")
+    ax1.set_ylabel(r"Baseline $\chi^2_{\rm tot}$ ($n_{\rm data}=15$)", color="#1f77b4")
+    ax1.tick_params(axis="y", labelcolor="#1f77b4")
+    ax1.grid(alpha=0.25, which="both")
+
+    ax1r = ax1.twinx()
+    ax1r.plot(sigs, zends, "s--", color="#d62728", lw=1.6, ms=5.5, label=r"$z_{\rm end}$ ($Q_{\rm HII}=0.99$)")
+    ax1r.set_ylabel(r"End of reionization $z_{\rm end}$", color="#d62728")
+    ax1r.tick_params(axis="y", labelcolor="#d62728")
+    ax1r.set_ylim(5.05, 6.45)
+
+    ax1.set_title(r"Path A Sensitivity to Assumed $\sigma_\xi$ ($C=3, 10^4$K)")
+    h1, l1 = ax1.get_legend_handles_labels()
+    h2, l2 = ax1r.get_legend_handles_labels()
+    ax1.legend(h1 + h2, l1 + l2, loc="upper right", fontsize=6.5, framealpha=0.94)
+
+    # Right panel: x_HI(z) comparison of Model 09, Model 22, Jecmen+26 V.5 repro, C=12 breakdown, and Path B
+    if "09_S24b_Jecmen26_C3_xHI" in d:
+        ax2.plot(z, d["09_S24b_Jecmen26_C3_xHI"], color="#ff7f0e", ls="--", label=r"Model 09: S24b Eq. 4, $\sigma_\xi=0, C=3, 10^4$K ($\chi^2=153.6$)")
+    if "22_S24b_s035_Jec26_C3_xHI" in d:
+        ax2.plot(z, d["22_S24b_s035_Jec26_C3_xHI"], color="#1f77b4", ls="-", label=r"Model 22: + assumed $\sigma_\xi=0.35$ dex ($\chi^2=13.2$)")
+    if "Jec26_V5_G26_T2e4_M12_P18_xHI" in d:
+        ax2.plot(z, d["Jec26_V5_G26_T2e4_M12_P18_xHI"], color="#2ca02c", ls="-.", label=r"Jecmen+26 V.5 ($\sigma_\xi=0, 2\times 10^4$K, $z\sim 6.5\,\xi_{\rm ion}, M_{\rm lim}=-12$)")
+    if "Jec26_V5_G26_C12_T1e4_M12_xHI" in d:
+        ax2.plot(z, d["Jec26_V5_G26_C12_T1e4_M12_xHI"], color="#d62728", ls=":", lw=2.0, label=r"Jecmen+26 V.5 inputs at $C=12, 10^4$K ($\chi^2=1156$)")
+    if "H2_zevol_C12_xHI" in bp:
+        xq = np.quantile(bp["H2_zevol_C12_xHI"], [0.16, 0.50, 0.84], axis=0)
+        ax2.fill_between(zb, xq[0], xq[2], color="#9467bd", alpha=0.20, label=r"Path B H2_zevol_C12 (68% post., $\chi^2=6.1$)")
+        ax2.plot(zb, xq[1], color="#6a3d9a", lw=1.8)
+
+    for data, mk, col, lbl in [
+        (ol.XHI_UMEDA25, "o", "black", "Umeda+25"),
+        (ol.XHI_DUROVCIKOVA24, "s", "#2b5c8f", "Ďurovčíková+24"),
+        (ol.XHI_GAIKWAD23, "^", "#006600", "Gaikwad+23"),
+    ]:
+        ax2.errorbar([p.z for p in data], [p.val for p in data],
+                     yerr=[[p.err_lo for p in data], [p.err_hi for p in data]],
+                     fmt=mk, color=col, ms=4.8, capsize=2.8, ls="none", label=lbl, zorder=10)
+
+    ax2.set_xlim(4.8, 11.2)
+    ax2.set_ylim(-0.04, 1.06)
+    ax2.set_xlabel("Redshift $z$")
+    ax2.set_ylabel(r"Neutral hydrogen fraction $x_{\rm HI}(z)$")
+    ax2.set_title(r"Jecmen+26 Sec. V.5 Reproduction vs Path A ($\sigma_\xi$) & Path B")
+    ax2.grid(alpha=0.25)
+    ax2.legend(loc="lower right", fontsize=6.7, framealpha=0.92)
+
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig6_pathA_jecmen26_sensitivity.png")
+    plt.close(fig)
+
+
 def main():
     summary = json.loads((RES_DIR / "summary.json").read_text())
     fig1_reion_histories(summary)
@@ -354,7 +433,8 @@ def main():
     fig3_sinks_clumping(summary)
     fig4_bayesian_posteriors(summary)
     fig5_population_attribution(summary)
-    print(f"Saved 5 figures to {FIG_DIR}")
+    fig6_pathA_jecmen26_sensitivity(summary)
+    print(f"Saved 6 figures to {FIG_DIR}")
 
 
 if __name__ == "__main__":
