@@ -1,0 +1,7 @@
+# PC-6476: GD-1 heating in simulations: subhalos of 10^5–10^7 M_sun contribute little; one versus few massive encounters stays weakly constrained
+
+Within parametric 5–8 Gyr Milky Way host and stream models with Hernquist or truncated-NFW subhalos, subhalos with M ≤ 10^7 M_sun supply a median 3.3% (IQR 1.5–5.5%) of the excess radial-velocity variance in 39 hot, surviving simulated streams of the CDM-like compact-subhalo model (10^5–10^9 M_sun), and 0 of 284 surviving low-mass-only streams reach a maximum binned dispersion of 2.5 km/s. A joint 9D density, morphology and kinematics comparison with GD-1 data favours that full model over the physically scaled low-mass-only model (Gaussian ln B = +5.45 ± 0.56 with Nibauer et al. 2026 kinematics), but only modestly over a single massive perturber (ln B = +0.95 ± 0.80; +1.17 to +2.41 with DESI DR2 selections).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-6476
+
+Limits: The evidences depend on the chosen models, priors and data selection; the best full-model KDE fit rests on essentially one realization (ESS = 1.1), and no model fits the uncleaned DESI DR2 thin+spur kinematics well (minimum chi^2 ≥ 36.5 for 9 observables). The analytic argument that heating depends only logarithmically on subhalo compactness uses an impulse approximation on an idealized thin stream, and its low-mass heating fraction varies with the impact-parameter and binning treatment (below about 10% in the variants reported).
