@@ -162,6 +162,16 @@ def test_bjorken_conservation_and_limits(eos):
         prod = np.sqrt(taus[idx:] * ts) * wun[idx:].real
         rel_un = np.max(np.abs(prod - prod[0])) / abs(prod[0])
         assert rel_un < 1e-11, f"Q=0 unequal-time baryon conservation failed: {rel_un}"
+    # Coupled critical difference W_nn^crit = W_nn^full - W_nn^nc also obeys exact Q=0 unequal-time conservation:
+    res0_nc = hm.evolve_bjorken_mode(tr, 0.0, 0.0, tp, tau_end, n_steps=200,
+                                     tau_sources=[1.0, 0.5 * (1.0 + tau_end)], is_noncritical=True)
+    for ts in res0["W_nn_unequal"]:
+        idx = int(np.argmin(np.abs(taus - ts)))
+        wun_crit = (res0["W_nn_unequal"][ts][idx:] - res0_nc["W_nn_unequal"][ts][idx:]).real
+        ratio_crit = wun_crit / wun_crit[0]
+        exact_sqrt = np.sqrt(ts / taus[idx:])
+        rel_crit_un = np.max(np.abs(ratio_crit - exact_sqrt)) / np.max(exact_sqrt)
+        assert rel_crit_un < 1e-11, f"Q=0 coupled critical unequal-time conservation failed: {rel_crit_un}"
     # m-mode comoving conservation: C_mm = W_mm / tau == const (within trajectory interpolation error!)
     C_mm = res0["W_mm_hist"] / taus
     rel_m = np.max(np.abs(C_mm - C_mm[0])) / C_mm[0]
@@ -238,6 +248,145 @@ def test_radial_to_bjorken_limit(eos):
     print(f"[PASS] test_radial_to_bjorken_limit (T_err={rel_T:.2e}, W_nn_err={rel_W:.2e}, max_vr={np.max(np.abs(stream['vr'])):.2e}, NB_drift={hydro['N_B_rel_drift']:.2e})")
 
 
+def test_expm_coupled_unequal_time(lat_eos):
+    """Independent scipy.linalg.expm midpoint integrator cross-check of the coupled 4x4
+    unequal-time critical correlator W_nn^crit = W_nn^full - W_nn^nc at Q=0.25 fm^-1
+    across all three benchmark CEPs (CEP-A, CEP-B, CEP-C)."""
+    from scipy.linalg import expm
+    specs = [
+        ("CEP-A", "A_w5_r1", 110.0, 6.95, 620.0, 76.0),
+        ("CEP-B", "B_w5_r1", 120.0, 7.70, 675.0, 94.0),
+        ("CEP-C", "C_w5_r1", 160.0, 11.15, 660.0, 102.0),
+    ]
+    tp = hm.TransportParams(mode="H", D0_fm=0.5, xi0_fm=0.5)
+    Q = 0.25
+    n_steps = 400
+    summary = []
+    for name, ename, Ti, m_val, mg, Tmin in specs:
+        eos = qe.build_benchmark_eos(ename, f_xi=0.5, lat_eos=lat_eos)
+        tr = hm.build_bjorken_trajectory(eos, T_i=Ti, tau_i=1.0, m_target=m_val,
+                                         mu_guess_i=mg, tau_max=35.0, stop_at_T=Tmin)
+        diffs = np.array([T - eos.freezeout_T(float(mu), delta_Tf=6.0) for T, mu in zip(tr["T"], tr["mu"])])
+        i_c = int(np.where((diffs[:-1] >= 0.0) & (diffs[1:] <= 0.0))[0][0])
+        f_c = diffs[i_c] / (diffs[i_c] - diffs[i_c + 1])
+        tau_f = float(tr["tau"][i_c] + f_c * (tr["tau"][i_c + 1] - tr["tau"][i_c]))
+        tau_pk = round(float(tr["tau"][int(np.argmax([s["xi_fm"] for s in tr["states_MeV"]]))]), 3)
+        ke = Q * tau_f
+
+        rf = hm.evolve_bjorken_mode(tr, 0.0, ke, tp, tau_f, n_steps=n_steps, tau_sources=[tau_pk], is_noncritical=False)
+        rnc = hm.evolve_bjorken_mode(tr, 0.0, ke, tp, tau_f, n_steps=n_steps, tau_sources=[tau_pk], is_noncritical=True)
+        ts_c = next(iter(rf["W_nn_unequal"].keys()))
+        idx_c = int(np.argmin(np.abs(rf["taus"] - ts_c)))
+        rat_cay = float((rf["W_nn_unequal"][ts_c][-1] - rnc["W_nn_unequal"][ts_c][-1]).real /
+                        (rf["W_nn_unequal"][ts_c][idx_c] - rnc["W_nn_unequal"][ts_c][idx_c]).real)
+
+        def _expm_run(is_nc: bool):
+            taus = np.linspace(1.0, tau_f, n_steps + 1)
+            idx_s = int(np.argmin(np.abs(taus - tau_pk)))
+            ts = float(taus[idx_s])
+            st0 = hm._interp_state_fm(tr, 1.0)
+            _, _, W0, _ = hm.build_4x4_system(1.0, 0.0, ke, st0, tp, is_noncritical=is_nc)
+            C = W0 / 1.0
+            G = np.eye(4, dtype=np.complex128)
+            C_src = None
+            for k in range(n_steps):
+                dt = float(taus[k + 1] - taus[k])
+                tm = 0.5 * float(taus[k] + taus[k + 1])
+                Mm, Lm, _, _ = hm.build_4x4_system(tm, 0.0, ke / tm, hm._interp_state_fm(tr, tm), tp, is_noncritical=is_nc)
+                U = expm(-Mm * dt)
+                Uh = expm(-Mm * (0.5 * dt))
+                C = U @ C @ U.conj().T + dt * (Uh @ ((2.0 / tm) * Lm) @ Uh.conj().T)
+                C = 0.5 * (C + C.conj().T)
+                if k + 1 > idx_s:
+                    G = U @ G
+                if k + 1 == idx_s:
+                    C_src = C.copy()
+            return math.sqrt(tau_f * ts) * (G @ C_src)[1, 1].real, ts * C_src[1, 1].real
+
+        wf_tf, wf_ts = _expm_run(False)
+        wnc_tf, wnc_ts = _expm_run(True)
+        rat_exp = (wf_tf - wnc_tf) / (wf_ts - wnc_ts)
+        rel = abs(rat_cay - rat_exp) / abs(rat_exp)
+        assert rel < 1e-5, f"{name} Cayley vs expm unequal-time mismatch: {rat_cay} vs {rat_exp} (rel={rel})"
+        summary.append(f"{name}={rat_cay:.3f}(rel={rel:.1e})")
+    print(f"[PASS] test_expm_coupled_unequal_time (Q=0.25, n=400: {', '.join(summary)})")
+
+
+def test_radial_streamline_volume_conservation(eos):
+    """Verify Lagrangian baryon conservation V*n = const and Q=0 variance conservation
+    V*W_nn = const along central-to-corona 1+1D radial streamlines (CEP-C, Nr=200)."""
+    rh = hm.RadialHydro1p1D(eos, r_max=16.0, Nr=200)
+    hydro = rh.solve(tau_i=1.0, tau_f_max=16.0, T_center_i=160.0, m_target=11.15, mu_guess_i=510.0,
+                     R_WS=6.38, a_WS=0.535, T_bg=82.0, T_min=80.0, dtau=0.02, save_every=5)
+    assert hydro["floor_hits"] == 0, f"Floor hits: {hydro['floor_hits']}"
+    i12 = int(np.argmin(np.abs(hydro["tau"] - 12.0)))
+    nb_drift_12 = float((hydro["N_B"][i12] - hydro["N_B"][0]) / hydro["N_B"][0])
+    assert abs(nb_drift_12) < 1e-3, f"N_B drift at tau=12 fm too large: {nb_drift_12}"
+
+    tp = hm.TransportParams(mode="H", D0_fm=0.5, xi0_fm=0.5)
+    Qs_u = np.array([0.0, 0.25, 0.50, 1.00])
+    vrats = []
+    un_summary = []
+    for r_i in (0.0, 2.0, 4.0, 5.5):
+        st = hm.extract_radial_streamline(hydro, r_i=r_i, eos=eos, T_stop=85.0)
+        diffs = np.array([T - eos.freezeout_T(float(mu), delta_Tf=6.0) for T, mu in zip(st["T"], st["mu"])])
+        i_c = int(np.where((diffs[:-1] >= 0.0) & (diffs[1:] <= 0.0))[0][0])
+        f_c = diffs[i_c] / (diffs[i_c] - diffs[i_c + 1])
+        tf = float(st["tau"][i_c] + f_c * (st["tau"][i_c + 1] - st["tau"][i_c]))
+        tpk = float(st["tau"][int(np.argmax([s["xi_fm"] for s in st["states_MeV"]]))])
+        r0 = hm.evolve_streamline_mode(st, 0.0, 0.0, tp, tau_end=tf, n_steps=300, is_noncritical=False)
+        vw = r0["V_arr"] * r0["W_nn_hist"]
+        rel_vw = float(np.max(np.abs(vw - vw[0])) / vw[0])
+        vn_rat = float((r0["V_arr"][-1] * hm._interp_state_fm(st, tf)["n"]) / (r0["V_arr"][0] * st["states_fm"][0]["n"]))
+        assert rel_vw < 2e-4, f"r_i={r_i} V*W_nn conservation err: {rel_vw}"
+        assert abs(vn_rat - 1.0) < 2e-3, f"r_i={r_i} V*n conservation err: {vn_rat}"
+        vrats.append(f"r{r_i:.1f}:Vf/Vi={r0['V_arr'][-1]/r0['V_arr'][0]:.2f}")
+        # Also verify 1+1D radial-flow coupled unequal-time critical correlator & exact Q=0 sqrt(V_pk/V_f) conservation:
+        ru = hm.evolve_streamline_spectrum_fast(st, Qs_u, tp, tau_end=tf, n_steps=400, tau_src=tpk)
+        rel_q0 = abs(float(ru["mem_coupled_crit_W"][0]) - ru["sqrt_Vsrc_over_Vf"]) / ru["sqrt_Vsrc_over_Vf"]
+        assert rel_q0 < 1e-4, f"r_i={r_i} radial unequal-time Q=0 conservation err: {rel_q0}"
+        un_summary.append(f"r{r_i:.1f}:W(.25)={ru['mem_coupled_crit_W'][1]:.3f}/C(.25)={ru['mem_coupled_crit_C'][1]:.3f}/W(1)={ru['mem_coupled_crit_W'][3]:.3f}")
+    print(f"[PASS] test_radial_streamline_volume_conservation (NB_12={nb_drift_12:+.4%}, {', '.join(vrats)})")
+    print(f"[PASS] radial_coupled_unequal_time ({', '.join(un_summary)})")
+
+
+def test_rapidity_correlator_dip():
+    """Verify that the coupled Model H critical spectrum W_nn^crit(tau_f, Q) in results_pc008508.json
+    produces a positive short-range peak C_crit(0) > 0 and negative baryon-conservation dip
+    min C_crit(Delta y) < 0 after Cooper-Frye thermal smearing (2204.00639 Eqs. 57 & 60)."""
+    import json
+    rpath = os.path.join(_HERE, "results_pc008508.json")
+    if not os.path.exists(rpath):
+        print("[SKIP] test_rapidity_correlator_dip (results_pc008508.json not yet generated)")
+        return
+    res = json.load(open(rpath))
+    dys = np.linspace(0.0, 2.5, 51)
+    parts = []
+    for key, tag in [("CEP_A_90_600", "A"), ("CEP_B_107_635", "B"), ("CEP_C_116_500", "C")]:
+        c = res["canonical"][key]
+        sp = c["spectra"]
+        Q = np.array(sp["Q"])
+        Cy = hm.compute_2204_rapidity_correlator(Q, np.array(sp["W_nn_crit_H"]), np.array(sp["W_nn_eq_nc"]),
+                                                 c["tau_f"], c["T_f"], dys)
+        imin = int(np.argmin(Cy))
+        assert Cy[0] > 0.0, f"CEP-{tag} C_crit(0) not positive: {Cy[0]}"
+        assert Cy[imin] < 0.0, f"CEP-{tag} missing negative conservation dip: {Cy[imin]}"
+        parts.append(f"{tag}:C0={Cy[0]:+.4f}/min={Cy[imin]:+.4f}@dy={dys[imin]:.2f}")
+    # Also check y_max rapidity-acceptance scaling on CEP-B (narrowing y_max probes finite-Q peak):
+    cb = res["canonical"]["CEP_B_107_635"]
+    spb = cb["spectra"]
+    Qb = np.array(spb["Q"])
+    import run_pc008508 as rp
+    r_y025 = rp.proton_acceptance_integrals(Qb, np.array(spb["W_nn_full_H"]), np.array(spb["W_nn_nc_H"]),
+                                            np.array(spb["W_nn_eq_full"]), np.array(spb["W_nn_eq_nc"]),
+                                            cb["tau_f"], cb["T_f"], y_max=0.25)["R_crit_eq_crit"]
+    r_y200 = rp.proton_acceptance_integrals(Qb, np.array(spb["W_nn_full_H"]), np.array(spb["W_nn_nc_H"]),
+                                            np.array(spb["W_nn_eq_full"]), np.array(spb["W_nn_eq_nc"]),
+                                            cb["tau_f"], cb["T_f"], y_max=2.00)["R_crit_eq_crit"]
+    assert r_y025 > r_y200 > 0.0, f"Expected narrower y_max to probe higher finite-Q critical fraction: {r_y025} vs {r_y200}"
+    print(f"[PASS] test_rapidity_correlator_dip ({', '.join(parts)}; CEP-B crit/eq_crit y0.25={r_y025:.3f} > y2.0={r_y200:.3f})")
+
+
 def main():
     lat = qe.LatticeRegularEoS()
     eos = qe.build_benchmark_eos("C_w5_r1", f_xi=0.5, lat_eos=lat)
@@ -246,6 +395,9 @@ def main():
     test_static_fdt_and_kms(eos)
     test_bjorken_conservation_and_limits(eos)
     test_radial_to_bjorken_limit(eos)
+    test_expm_coupled_unequal_time(lat)
+    test_radial_streamline_volume_conservation(eos)
+    test_rapidity_correlator_dip()
     print("ALL BASIC TESTS PASSED!")
 
 

@@ -955,13 +955,20 @@ def evolve_streamline_spectrum_fast(
     tp: TransportParams,
     tau_end: Optional[float] = None,
     n_steps: int = 400,
+    tau_src: Optional[float] = None,
 ) -> Dict:
-    """Vectorized batched (nQ, 4, 4) radial-flow streamline propagator along (Q_perp=0, Q_eta=Q_f)."""
+    """Vectorized batched (nQ, 4, 4) radial-flow streamline propagator along (Q_perp=0, Q_eta=Q_f).
+
+    When tau_src is provided (tau_i <= tau_src <= tau_end), also computes the coupled unequal-time
+    correlator W_nn(tau_end, tau_src; Q) = sqrt(V_end * V_src) * [G^R(tau_end, tau_src) C(tau_src)]_nn
+    and its peak-to-freeze-out ratio for both full and coupled critical (full - nc) correlators.
+    """
     nQ = len(Qs_f)
     taus_s = stream["tau"]
     tau_i = float(taus_s[0])
     tau_f = float(taus_s[-1]) if tau_end is None else min(float(tau_end), float(taus_s[-1]))
     taus = np.linspace(tau_i, tau_f, n_steps + 1)
+    idx_s = int(np.argmin(np.abs(taus - tau_src))) if tau_src is not None else -1
     ut_arr = np.interp(taus, taus_s, stream["u_tau"])
     ur_arr = np.interp(taus, taus_s, stream["u_r"])
     th_arr = np.interp(taus, taus_s, stream["theta"])
@@ -978,6 +985,8 @@ def evolve_streamline_spectrum_fast(
         Qe0 = Qs_f * (tau_f / tau_i)
         _, _, W0 = _build_4x4_batch(tau_i, np.zeros(nQ), Qe0, st0, tp, is_noncritical=is_nc)
         C = W0 / V_arr[0]
+        G = I4.copy()
+        C_src = C.copy() if idx_s == 0 else None
         for k in range(n_steps):
             dt = float(taus[k + 1] - taus[k])
             tm = 0.5 * float(taus[k] + taus[k + 1])
@@ -1018,19 +1027,38 @@ def evolve_streamline_spectrum_fast(
             noise = np.swapaxes(np.linalg.solve(A_lhs.conj(), np.swapaxes(S_tmp, 1, 2)), 1, 2)
             C = U @ C @ np.swapaxes(U.conj(), 1, 2) + noise
             C = 0.5 * (C + np.swapaxes(C.conj(), 1, 2))
+            if idx_s >= 0:
+                if k + 1 > idx_s:
+                    G = U @ G
+                if k + 1 == idx_s:
+                    C_src = C.copy()
         stf = _interp_state_fm(stream, tau_f)
         _, _, Wf = _build_4x4_batch(tau_f, np.zeros(nQ), Qs_f, stf, tp, is_noncritical=is_nc)
-        return V_arr[-1] * C, Wf
+        if idx_s >= 0:
+            W_un = math.sqrt(V_arr[-1] * V_arr[idx_s]) * (G @ C_src)[:, 1, 1].real
+            W_src = V_arr[idx_s] * C_src[:, 1, 1].real
+        else:
+            W_un, W_src = None, None
+        return V_arr[-1] * C, Wf, W_un, W_src
 
-    Wf_full, Weq_full = _run(False)
-    Wf_nc, Weq_nc = _run(True)
-    return {
+    Wf_full, Weq_full, Wun_f, Wsrc_f = _run(False)
+    Wf_nc, Weq_nc, Wun_nc, Wsrc_nc = _run(True)
+    out = {
         "W_nn_full": Wf_full[:, 1, 1].real,
         "W_nn_nc": Wf_nc[:, 1, 1].real,
         "W_nn_crit": (Wf_full[:, 1, 1] - Wf_nc[:, 1, 1]).real,
         "W_nn_eq_crit": (Weq_full[:, 1, 1] - Weq_nc[:, 1, 1]).real,
         "W_nn_eq_nc": Weq_nc[:, 1, 1].real,
+        "V_f_over_V_i": float(V_arr[-1] / V_arr[0]),
     }
+    if idx_s >= 0:
+        out["tau_src_actual"] = float(taus[idx_s])
+        out["sqrt_Vsrc_over_Vf"] = float(math.sqrt(V_arr[idx_s] / V_arr[-1]))
+        out["W_un_nn_crit_tf_ts"] = Wun_f - Wun_nc
+        out["W_un_nn_crit_ts_ts"] = Wsrc_f - Wsrc_nc
+        out["mem_coupled_crit_W"] = (Wun_f - Wun_nc) / (Wsrc_f - Wsrc_nc)
+        out["mem_coupled_crit_C"] = out["mem_coupled_crit_W"] * out["sqrt_Vsrc_over_Vf"]
+    return out
 
 
 # ---------------------------------------------------------------------------
