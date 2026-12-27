@@ -4,22 +4,22 @@ Lightweight single-process HTTPS Zarr v2 reader for Pangeo CMIP6 data on GCS.
 Extracts:
   - Global area-weighted annual means of ts, tas, rsut, rlut, rsdt
   - Regridded 2.5x2.5 deg annual-mean ocean-masked ts (float32)
-Saves compact per-model .npz files under .tmp/pattern-eff/data/cmip6/.
+Saves compact per-model .npz files under --out-dir (default: raw_cache/cmip6/).
 """
+import argparse
 import os, sys, json, time, zlib
 import numpy as np
 import pandas as pd
 import requests
-import numcodecs
 
 # Reuse regridder helpers from extract_obs_gf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from extract_obs_gf import cell_area_frac, standardize_grid, conservative_regrid_2d
 
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TGT_LAT = np.linspace(-88.75, 88.75, 72)
 TGT_LON = np.linspace(1.25, 358.75, 144)
-OUT_DIR = ".tmp/pattern-eff/data/cmip6"
-os.makedirs(OUT_DIR, exist_ok=True)
+OUT_DIR = os.path.join(BASE_DIR, "raw_cache", "cmip6")
 
 SESSION = requests.Session()
 
@@ -53,8 +53,15 @@ def get_bytes(url, retries=3):
 def decode_chunk(raw, za):
     comp = za.get("compressor")
     if comp is not None:
-        codec = numcodecs.get_codec(comp)
-        buf = codec.decode(raw)
+        try:
+            import numcodecs
+            codec = numcodecs.get_codec(comp)
+            buf = codec.decode(raw)
+        except ImportError:
+            if comp.get("id") == "zlib":
+                buf = zlib.decompress(raw)
+            else:
+                raise ImportError("numcodecs is required to decode non-zlib Zarr chunks (pip install numcodecs)")
     else:
         buf = raw
     arr = np.frombuffer(buf, dtype=za["dtype"])
@@ -222,8 +229,14 @@ def get_zstore(df, model, exp, member, var):
 
 
 def main():
-    df = pd.read_csv(".tmp/pattern-eff/pangeo-cmip6.csv")
-    models = sys.argv[1:] if len(sys.argv) > 1 else [
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--catalog", default=os.path.join(BASE_DIR, "raw_cache", "pangeo-cmip6.csv"))
+    ap.add_argument("--out-dir", default=OUT_DIR)
+    ap.add_argument("models", nargs="*")
+    args = ap.parse_args()
+    os.makedirs(args.out_dir, exist_ok=True)
+    df = pd.read_csv(args.catalog)
+    models = args.models if args.models else [
         "CanESM5", "CNRM-CM6-1", "IPSL-CM6A-LR", "MIROC6", "MPI-ESM1-2-LR",
         "CESM2", "UKESM1-0-LL", "GISS-E2-1-G", "ACCESS-CM2", "GFDL-ESM4",
         "MRI-ESM2-0", "EC-Earth3", "INM-CM5-0", "CMCC-CM2-SR5",
@@ -231,7 +244,7 @@ def main():
     vars_need = ["ts", "tas", "rsut", "rlut", "rsdt"]
 
     for model in models:
-        out_path = os.path.join(OUT_DIR, f"{model}.npz")
+        out_path = os.path.join(args.out_dir, f"{model}.npz")
         if os.path.exists(out_path):
             print(f"[SKIP] {model} already exists")
             continue

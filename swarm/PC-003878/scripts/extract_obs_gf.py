@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Extract and verify all 8 Green's function matrices and 5 observed SST + HadCRUT5 datasets."""
+import argparse
 import os
 import h5py
 import numpy as np
 from datetime import datetime, timedelta
 from scipy.io import netcdf_file
 
-OUT_DIR = ".tmp/pattern-eff/data/processed"
-os.makedirs(OUT_DIR, exist_ok=True)
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT_DIR = os.path.join(BASE_DIR, "raw_cache", "processed")
 
 
 def sorted_cell_bounds(lat):
@@ -94,8 +95,8 @@ def conservative_regrid_2d(src_lat, src_lon, src, tgt_lat, tgt_lon, min_valid_fr
     return out[0] if orig_ndim == 2 else out
 
 
-def extract_gfs():
-    gf_dir = ".tmp/pattern-eff/data/gf"
+def extract_gfs(gf_dir, out_dir):
+    os.makedirs(out_dir, exist_ok=True)
     out = {}
     gfmip_models = ["cam4", "cam5", "canesm5", "echam6", "gfdlam4", "hadcm3"]
     print("=== Extracting GFMIP Green's functions ===")
@@ -148,8 +149,8 @@ def extract_gfs():
                 s_ts = float(np.nansum(out[f"{tag}_TS_G"] * w))
                 print(f"  zhou2017: sum((PL+LR+WV+CL)*w)={s_net:+.4f}, sum(TS*w)={s_ts:+.4f}, ratio={s_net/s_ts:+.4f}")
 
-    np.savez_compressed(os.path.join(OUT_DIR, "gf_native.npz"), **out)
-    print(f"Saved gf_native.npz ({os.path.getsize(os.path.join(OUT_DIR, 'gf_native.npz'))/1e6:.2f} MB)")
+    np.savez_compressed(os.path.join(out_dir, "gf_native.npz"), **out)
+    print(f"Saved gf_native.npz ({os.path.getsize(os.path.join(out_dir, 'gf_native.npz'))/1e6:.2f} MB)")
 
 
 def parse_time(vals, units_bytes):
@@ -179,8 +180,8 @@ def annual_mean_complete(data, yrs, mos, min_months=12):
     return np.array(keep_y, dtype=int), np.stack(arrs, axis=0)
 
 
-def extract_obs():
-    sst_dir = ".tmp/pattern-eff/data/sst"
+def extract_obs(sst_dir, out_dir):
+    os.makedirs(out_dir, exist_ok=True)
     # Common target 2.5 deg grid (72 x 144) AND also 5 deg grid for Kaplan/HadCRUT5
     tgt_lat_2p5 = np.linspace(-88.75, 88.75, 72)
     tgt_lon_2p5 = np.linspace(1.25, 358.75, 144)
@@ -242,11 +243,11 @@ def extract_obs():
             if name in ("cobe2", "hadisst"):
                 tl1 = np.linspace(-89.375, 89.375, 144)
                 tn1 = np.linspace(0.625, 359.375, 288)
-                # Store only 1871-2025 linear-trend slope maps? Even full annual 155x144x288 float32 = 25MB -> keep in .tmp
+                # Store 1.25 deg annual 1871-2025 arrays in out_dir for grid-convergence check
                 sel = (uy >= 1871) & (uy <= 2025)
                 reg1 = conservative_regrid_2d(lat, lon, ann[sel], tl1, tn1, min_valid_frac=0.5)
                 np.savez_compressed(
-                    os.path.join(OUT_DIR, f"{name}_1p25.npz"),
+                    os.path.join(out_dir, f"{name}_1p25.npz"),
                     lat=tl1, lon=tn1, years=uy[sel], ann=reg1.astype(np.float32),
                 )
             w = cell_area_frac(tgt_lat_2p5, tgt_lon_2p5)
@@ -261,10 +262,21 @@ def extract_obs():
         tr_d = np.polyfit(uy[s2], gm[s2], 1)[0] * 10
         print(f"  {name:10s}: {uy[0]}-{uy[-1]} (n={len(uy)}), 60S-60N valid_frac={np.sum(w*m60):.3f}, trend 1900-2020={tr_c:+.3f} K/cent, 1980-2020={tr_d:+.3f} K/dec")
 
-    np.savez_compressed(os.path.join(OUT_DIR, "obs_sst_annual.npz"), **out)
-    print(f"Saved obs_sst_annual.npz ({os.path.getsize(os.path.join(OUT_DIR, 'obs_sst_annual.npz'))/1e6:.2f} MB)")
+    np.savez_compressed(os.path.join(out_dir, "obs_sst_annual.npz"), **out)
+    print(f"Saved obs_sst_annual.npz ({os.path.getsize(os.path.join(out_dir, 'obs_sst_annual.npz'))/1e6:.2f} MB)")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--gf-dir", default=os.path.join(BASE_DIR, "raw_cache", "gf"))
+    ap.add_argument("--sst-dir", default=os.path.join(BASE_DIR, "raw_cache", "sst"))
+    ap.add_argument("--out-dir", default=OUT_DIR)
+    args = ap.parse_args()
+    if os.path.isdir(args.gf_dir):
+        extract_gfs(args.gf_dir, args.out_dir)
+    if os.path.isdir(args.sst_dir):
+        extract_obs(args.sst_dir, args.out_dir)
 
 
 if __name__ == "__main__":
-    extract_gfs()
-    extract_obs()
+    main()
