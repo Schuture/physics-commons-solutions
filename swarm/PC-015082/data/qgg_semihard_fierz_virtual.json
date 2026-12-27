@@ -57,6 +57,16 @@
         "Tr[VVpd]": "-N/((N - 1)**2*(N + 1)**2)"
       }
     },
+    "(3,3)_ca": {
+      "P1_1": {
+        "Tr[VVpd] Tr[VVzd] Tr[VdVz]": "N/((N - 1)**2*(N + 1)**2)",
+        "Tr[VVpd]": "-N/((N - 1)**2*(N + 1)**2)"
+      },
+      "P2_Phi": {
+        "Tr[VVzd] Tr[VpdVz]": "N**2/((N - 1)**2*(N + 1)**2)",
+        "Tr[VVpd]": "-N/((N - 1)**2*(N + 1)**2)"
+      }
+    },
     "(3,3)_cc": {
       "P1_1": {
         "Tr[VVpd]": "N/((N - 1)*(N + 1))"
@@ -118,6 +128,15 @@
         "Tr[ApVzVd] Tr[VVpd] Tr[VVzd]": "N/((N - 1)**2*(N + 1)**2)",
         "Tr[ApVVzdVVpdVzVd]": "N/((N - 1)**2*(N + 1)**2)",
         "Tr[ApVVzd] Tr[VVpd] Tr[VdVz]": "-N/((N - 1)**2*(N + 1)**2)"
+      },
+      "P2_Phi": {
+        "Tr[ApVzVpd] Tr[VVzd]": "N**2/((N - 1)**2*(N + 1)**2)",
+        "Tr[ApVVpd]": "-N/((N - 1)**2*(N + 1)**2)"
+      }
+    },
+    "V2_after": {
+      "P1_1": {
+        "Tr[ApVzVpdVVzd]": "N/((N - 1)**2*(N + 1)**2)"
       },
       "P2_Phi": {
         "Tr[ApVzVpd] Tr[VVzd]": "N**2/((N - 1)**2*(N + 1)**2)",

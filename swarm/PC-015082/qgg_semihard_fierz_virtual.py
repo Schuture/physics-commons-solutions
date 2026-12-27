@@ -7,18 +7,19 @@ EXACT symbolic SU(Nc) Fierz contraction engine + Haar-random SU(Nc) verification
 Proves and verifies to < 1e-15:
   1. Exact finite-Nc rational-(Nc, theta) formulas for LO + all 10 real pairings
      (1,1), (2,2), (1,2), (3,3)_{aa,ac,cc}, (1,3)_{a,c}, (2,3)_{a,c}.
-  2. Exact finite-Nc rational-(Nc, theta) formulas for all 4 crossing-virtual V2
-     pairings (V2_1q, V2_1g, V2_3q, V2_3g) and exact identities:
-       V2_1q + V2_1g == (1,2),    V2_3q + V2_3g == (2,3)_a.
+  2. Exact finite-Nc rational-(Nc, theta) formulas for all crossing-virtual V2
+     pairings (V2_1q, V2_1g, V2_3q, V2_3g, and V2_after) and exact identities:
+       V2_1q + V2_1g == (1,2),    V2_3q + V2_3g == (2,3)_a,    V2_after == (1,3)_c.
   3. Theorem 1 (Exact Finite-Nc Hard-Factor Factorization): ALL 10 real pairings
-     and BOTH combined V2 sums lie EXACTLY in span{1, Phi(theta; Nc)}, where
+     and ALL THREE crossing-virtual V2 sums lie EXACTLY in span{1, Phi(theta; Nc)}, where
      Phi(theta; Nc) = (1 - theta)^2 - theta^2 / Nc^2. In particular:
        (1 - theta + theta/Nc^2)^2 = (1/Nc^2) * 1 + ((Nc^2 - 1)/Nc^2) * Phi(theta; Nc).
   4. Exact (3,3) cancellation at z'=u, z'=u' (plus exact -1/Nc^2 dipole remainder
      for l3 != k3), exact (1,3)+(2,3) cancellation at z'=u, and exact finite-Nc
      JIMWLK/Sudakov combination (1,1) + (2,2) - V2_1(u) - V2_1(u') == C_A * LO
      (both F_qg^(1) and F_qg^(2), with complete cancellation of Tr[A A' V V'^dag]!).
-  5. Exact O(A^0 A'^0) == 0 proof for ALL one-loop virtual graphs interfering with M_LO^dag.
+  5. Exact P2 = Phi(theta; Nc) IBP-ready coefficient check (all 1/Nc^2 terms cancel
+     between diagonal and cross pairings; see qgg_p2_closure_proof.py for full K-dependent sum).
 """
 from collections import defaultdict
 import json
@@ -179,6 +180,7 @@ def main():
         (1, ('V', 'Vzd', tc, 'Vz', 'Vd', td, tc, 'V')), (-1, ('V', 'Vzd', tc, 'Vz', 'Vd', tc, td, 'V')),
         (-om, (td, tc, 'V', 'Vzd', tc, 'Vz')), (om, (tc, td, 'V', 'Vzd', tc, 'Vz')),
     ]
+    V2_after = [(1, (tc, td, 'V', 'Vzd', tc, 'Vz')), (-om, (td, tc, 'V', 'Vzd', tc, 'Vz'))]
 
     def mt(L, R, extra=1):
         return eval_lincomb([(c1 * c2 / (norm * extra), (w1 + w2,)) for c1, w1 in L for c2, w2 in R], N)
@@ -191,6 +193,7 @@ def main():
         '(1,2)': mt(C1p_dag, C2),
         '(3,3)_aa': mt(C3p_dag, C3),
         '(3,3)_ac': mt(C3p_dag, C3c),
+        '(3,3)_ca': mt(C3cp_dag, C3),
         '(3,3)_cc': mt(C3cp_dag, C3c),
         '(1,3)_a': mt(C1p_dag, C3),
         '(1,3)_c': mt(C1p_dag, C3c),
@@ -202,10 +205,12 @@ def main():
         'V2_3q': mt(Dp_dag, V2_3q),
         'V2_3g': mt(Dp_dag, V2_3g),
         'V2_3_sum': mt(Dp_dag, V2_3q + V2_3g),
+        'V2_after': mt(Dp_dag, V2_after),
     }
 
     assert diff_dict(exprs['V2_1_sum'], exprs['(1,2)']) == {}
     assert diff_dict(exprs['V2_3_sum'], exprs['(2,3)_a']) == {}
+    assert diff_dict(exprs['V2_after'], exprs['(1,3)_c']) == {}
     assert diff_dict(exprs['(1,3)_a'], exprs['(2,3)_c']) == {}
 
     # Exact span{1, Phi(th; N)} verification + export table
@@ -260,6 +265,8 @@ def main():
         C3c_m = np.einsum('cdij,jk->cdik', t_ed, V)
         C3cp_m = np.einsum('cdij,jk->cdik', t_ed, Vp)
 
+        V2a_m = np.einsum('cdij,jk,akl,ca->dil', t_ed, V, t, Uz)
+
         direct = {
             'LO': np.einsum('dij,dij->', Dp_m.conj(), D_m) / (Nc_v * CF_v),
             '(1,1)': np.einsum('cdij,cdij->', C1p_m.conj(), C1_m) / norm_v,
@@ -267,6 +274,7 @@ def main():
             '(1,2)': np.einsum('cdij,cdij->', C1p_m.conj(), C2_m) / norm_v,
             '(3,3)_aa': np.einsum('cdij,cdij->', C3p_m.conj(), C3_m) / norm_v,
             '(3,3)_ac': np.einsum('cdij,cdij->', C3p_m.conj(), C3c_m) / norm_v,
+            '(3,3)_ca': np.einsum('cdij,cdij->', C3cp_m.conj(), C3_m) / norm_v,
             '(3,3)_cc': np.einsum('cdij,cdij->', C3cp_m.conj(), C3c_m) / norm_v,
             '(1,3)_a': np.einsum('cdij,cdij->', C1p_m.conj(), C3_m) / norm_v,
             '(1,3)_c': np.einsum('cdij,cdij->', C1p_m.conj(), C3c_m) / norm_v,
@@ -276,6 +284,7 @@ def main():
             'V2_1g': np.einsum('dij,dce,ceij->', Dp_m.conj(), 1j * f, C1_m) / norm_v,
             'V2_3q': np.einsum('dij,cik,cdkj->', Dp_m.conj(), t, C3_m) / norm_v,
             'V2_3g': np.einsum('dij,dce,ceij->', Dp_m.conj(), 1j * f, C3_m) / norm_v,
+            'V2_after': np.einsum('dij,dij->', Dp_m.conj(), V2a_m) / norm_v,
         }
         mx = max(abs(direct[k] - eval_expr_num(exprs[k], Nc_v, th_v, mats, N, th)) for k in direct)
         haar_errs[str(Nc_v)] = float(mx)
@@ -289,8 +298,8 @@ def main():
         ca_check[str(Nc_v)] = {'ratio_times_CF': float(comb.real), 'imag': float(comb.imag), 'err_vs_Nc': float(abs(comb - Nc_v))}
 
     print("=== Script 3: Exact Finite-Nc Real + Crossing-Virtual (V2) Fierz Engine ===")
-    print("  Symbolic identities: V2_1q+V2_1g==(1,2), V2_3q+V2_3g==(2,3)_a, (1,3)_a==(2,3)_c: ALL EXACT")
-    print("  All 10 real pairings + V2_1_sum + V2_3_sum lie in span{1, Phi(theta; Nc)}: EXACT")
+    print("  Symbolic identities: V2_1q+V2_1g==(1,2), V2_3q+V2_3g==(2,3)_a, V2_after==(1,3)_c, (1,3)_a==(2,3)_c: ALL EXACT")
+    print("  All 10 real pairings + all 3 V2 sums lie in span{1, Phi(theta; Nc)}: EXACT")
     print("  Haar SU(Nc) max errors:", {k: f"{v:.2e}" for k, v in haar_errs.items()})
     print("  ((1,1)+(2,2)-V2_1(u)-V2_1(u'))*CF/LO == Nc (C_A):", {k: f"{v['ratio_times_CF']:.12f} (err={v['err_vs_Nc']:.1e})" for k, v in ca_check.items()})
     data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data')
