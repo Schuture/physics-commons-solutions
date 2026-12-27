@@ -1,0 +1,59 @@
+{
+  "problem": "PC-014081",
+  "title": "Annealed Rényi domain walls in Haar circuits: n = 3 is critical at the butterfly speed, n = 4 violates the conjecture above it",
+  "claim": "partial result",
+  "addresses": "Addresses the annealed half of the conjecture for n = 3 and n = 4. The quenched limit k -> 0 stays open for all n >= 3, as do exclusion of complex roots and a proof of positivity on all of 1 <= z < q for n = 3, a proof of (12)(34) binding and nonzero amplitude for all q at n = 4, and n >= 5 at small q.",
+  "result": "In the annealed Haar brickwork model, for every finite integer q >= 2 the n = 3 secular function vanishes at the butterfly speed v_B with strictly negative slope F_3'(1, q) < 0 and remains strictly negative F_3(1, z) < 0 for all real z > q, excluding real bound-state crossings at the continuum edge mu = 1 above v_B (proved symbolically via exact positive-coefficient polynomials for all q >= 3 and by exact rational and continuous interval-arithmetic bounds at q = 2). For n = 4 the conjectured equality with the n = 2 tension fails above v_B: converged numerics at q = 2 and 3 and a large-q analysis show that the pinned partition function becomes negative or changes sign and that its modulus grows faster than the free-wall value.",
+  "theorem1_n3_annealed": {
+    "criticality_at_vB_proved_for": "all integers q >= 2",
+    "negative_slope_and_no_real_bound_states_above_vB_proved_for": "all integers q >= 2",
+    "q_ge_3_method": "exact symbolic positive-coefficient bivariate/univariate polynomials in SymPy (zero floating point, zero grid sampling) on ray [28/25 q, oo), complex disk D(53/50 q, 6/25 q), and interval [q, 28/25 q], plus exact rational root isolation + 30-digit outward-rounded mpmath.iv global bounds for q = 3, 4, 5, 10",
+    "q_eq_2_method": "exact Fraction asymmetric Bellman certificates (408 ray + 409 disk checks) + 18-digit directed-rounding mpmath.iv continuous proof on [2.06, oo) and Cauchy derivative bound on [2, 2.06]",
+    "certified_per_q_bounds": {
+      "2": {
+        "max_rho_disk": 0.95232,
+        "sup_dF3_dz_near_critical": -0.0445856,
+        "sup_F3_over_z2_outer_ray": -0.00034599
+      },
+      "3": {
+        "max_rho_disk": 0.96385,
+        "sup_dF3_dz_near_critical": -0.00395,
+        "sup_F3_over_z2_outer_ray": -3.548e-05
+      },
+      "4": {
+        "max_rho_disk": 0.651298,
+        "sup_dF3_dz_near_critical": -0.018591,
+        "sup_F3_over_z2_outer_ray": -0.00045792
+      },
+      "5": {
+        "max_rho_disk": 0.538369,
+        "sup_dF3_dz_near_critical": -0.012596,
+        "sup_F3_over_z2_outer_ray": -0.00025282
+      },
+      "10": {
+        "max_rho_disk": 0.347736,
+        "sup_dF3_dz_near_critical": -0.001933,
+        "sup_F3_over_z2_outer_ray": -1.959e-05
+      }
+    },
+    "remaining_open_for_n3": [
+      "exclusion of roots inside |mu| < 1 with |lambda(mu, z)| >= lambda_cont(z) (complex roots, or any hypothetical even number of real roots in (0, 1) not crossing mu = 1)",
+      "proof of F_3(1, z) > 0 across all 1 <= z < q away from q^- (currently numerical at q = 2, 3, 4)"
+    ]
+  },
+  "n4_annealed": {
+    "status": "converged numerics at q = 2, 3 and large-q analysis; not proved for all q",
+    "summary": "Pinned Z_{4,1}(x_t; t) becomes negative or changes sign above v_B and |Z_{4,1}| grows faster than Z_2^3; commuting pair (12)(34) shows binding above v_B in 1/q expansion and W_B = 2 resolvent numerics."
+  },
+  "quenched_limit": "open for all n >= 3",
+  "reproduction": {
+    "scripts": [
+      "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 verify_pc014081.py",
+      "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 verify_pc014081_q2_ext.py"
+    ],
+    "data_files": [
+      "results_data.json",
+      "q2_full_proof_results.json"
+    ]
+  }
+}

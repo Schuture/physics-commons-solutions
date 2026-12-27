@@ -19,8 +19,75 @@ from fractions import Fraction
 
 import numpy as np
 import sympy as sp
+from mpmath import iv
 from scipy.sparse import csc_matrix, lil_matrix
 from scipy.sparse.linalg import eigs, spsolve
+
+iv.dps = 30
+
+
+def sym_rat_to_iv(r):
+    r = sp.Rational(r)
+    return iv.mpf(int(r.p)) / iv.mpf(int(r.q))
+
+
+def _poly_eval_iv(coeffs_desc, x_iv):
+    res = iv.mpf(0)
+    for c in coeffs_desc:
+        res = res * x_iv + sym_rat_to_iv(c)
+    return res
+
+
+def certified_max_rat_iv(rat_expr, var, lo_rat, hi_rat=None):
+    """Rigorous outward-rounded upper bound (mpmath.mpf) on
+    sup_{var in [lo_rat, hi_rat]} rat_expr(var) (or [lo_rat, oo) when hi_rat is None),
+    using exact rational root isolation of the derivative and 30-digit mpmath.iv."""
+    rat_expr = sp.together(rat_expr)
+    num, den = sp.fraction(rat_expr)
+    p_num = sp.Poly(sp.expand(num), var)
+    p_den = sp.Poly(sp.expand(den), var)
+    c_num = p_num.all_coeffs()
+    c_den = p_den.all_coeffs()
+    # Certify denominator has no real roots on [lo_rat, hi_rat]
+    if p_den.degree() >= 1:
+        assert len(p_den.intervals(inf=lo_rat, sup=hi_rat, sqf=False)) == 0, "Denominator vanishes on interval"
+
+    def eval_iv(x_iv):
+        d_iv = _poly_eval_iv(c_den, x_iv)
+        assert float(d_iv.a) > 0 or float(d_iv.b) < 0, f"Denominator interval straddles 0: {d_iv}"
+        return _poly_eval_iv(c_num, x_iv) / d_iv
+
+    cand_ivs = [sym_rat_to_iv(lo_rat)]
+    if hi_rat is not None:
+        cand_ivs.append(sym_rat_to_iv(hi_rat))
+
+    d_expr = sp.together(sp.diff(rat_expr, var))
+    dn, _ = sp.fraction(d_expr)
+    if dn != 0:
+        p_dn = sp.Poly(sp.expand(dn), var)
+        if p_dn.degree() >= 1:
+            iv_list = p_dn.intervals(inf=lo_rat, sup=hi_rat, eps=sp.Rational(1, 10 ** 12), sqf=False)
+            for (a_r, b_r), _mult in iv_list:
+                a_c = max(a_r, lo_rat)
+                b_c = min(b_r, hi_rat) if hi_rat is not None else b_r
+                if a_c <= b_c:
+                    xa = sym_rat_to_iv(a_c)
+                    xb = sym_rat_to_iv(b_c)
+                    cand_ivs.append(iv.mpf([xa.a, xb.b]))
+
+    vals = [eval_iv(x_iv) for x_iv in cand_ivs]
+    if hi_rat is None:
+        lim_v = sp.limit(rat_expr, var, sp.oo)
+        vals.append(sym_rat_to_iv(lim_v))
+
+    return max(v.b for v in vals)
+
+
+def round_up_decimal(mpf_val, ndigits):
+    """Outward-rounded (upward) decimal float with ndigits fractional places."""
+    f = math.nextafter(float(mpf_val), math.inf)
+    scale = 10 ** ndigits
+    return math.ceil(f * scale) / scale
 
 
 # ---------------------------------------------------------------------------
@@ -311,33 +378,45 @@ def section2_annealed_n3():
         "R1_tt": (w1 * z_sym ** 2 + w0 + (w0 + abs_w2) * a_z + w1 / z_sym ** 2 * 2 * b_z) / (sp.sqrt(a_z) * sl_z),
     }
     bivariate_checks = {}
+    z2_sym = sp.Symbol("z2", positive=True)
     for rname, rexpr in R_z_exprs.items():
         # Express 1 - (F_It * rexpr)^2 as a rational function of (q, z^2) then substitute q = 3 + t, z^2 = (3 + t)^2 + u!
         expr_sq = sp.simplify(1 - (F_It * rexpr) ** 2)
-        z2_sym = sp.Symbol("z2", positive=True)
         expr_z2 = expr_sq.subs(z_sym, sp.sqrt(z2_sym))
         expr_tu = expr_z2.subs({z2_sym: (3 + t) ** 2 + u_sym, q: 3 + t})
-        num_tu, _ = sp.fraction(sp.together(expr_tu))
+        num_tu, den_tu = sp.fraction(sp.together(expr_tu))
         poly_tu = sp.Poly(sp.expand(num_tu), t, u_sym)
+        poly_den = sp.Poly(sp.expand(den_tu), t, u_sym)
         c_all = poly_tu.coeffs()
-        assert all(c > 0 for c in c_all), f"Bivariate positivity failed for {rname}"
+        assert poly_tu.eval({t: 0, u_sym: 0}) > 0 and all(c > 0 for c in c_all), f"Bivariate positivity failed for {rname}"
+        assert poly_den.eval({t: 0, u_sym: 0}) > 0 and all(c > 0 for c in poly_den.coeffs()), f"Denominator positivity failed for {rname}"
         bivariate_checks[f"1 - (F_It*{rname}(z))^2"] = {
             "all_positive_in_t_and_u": True,
             "min_coeff": int(min(c_all)),
             "total_degree": int(poly_tu.total_degree()),
         }
 
+    # Certified global upper bounds on sup_{z in [q, oo)} rho(q, z) via exact root isolation + mpmath.iv
+    # (including R1_It(z) = 1, which gives F_It(q) < 1 on the real ray)
     rho_bounds_q = {}
+    R_z_all = dict(R_z_exprs)
+    R_z_all["R1_It"] = sp.Integer(1)
     for qv in (3, 4, 5, 10):
-        fi = float(F_It.subs(q, qv))
-        mx_r = max(float(rexpr.subs({q: qv, z_sym: zv})) for rexpr in R_z_exprs.values() for zv in (qv, 2 * qv, 10 * qv, 1000 * qv))
-        rho_bounds_q[str(qv)] = round(fi * mx_r, 6)
+        max_rho_sq_iv = iv.mpf(0)
+        for rexpr in R_z_all.values():
+            sq_z2 = sp.together(((F_It * rexpr) ** 2).subs(q, qv).subs(z_sym, sp.sqrt(z2_sym)))
+            ub_sq = certified_max_rat_iv(sq_z2, z2_sym, sp.Integer(qv ** 2), None)
+            if ub_sq > max_rho_sq_iv.b:
+                max_rho_sq_iv = iv.mpf(ub_sq)
+        ub_rho = iv.sqrt(max_rho_sq_iv).b
+        assert ub_rho < 1
+        rho_bounds_q[str(qv)] = round_up_decimal(ub_rho, 6)
     out["lyapunov_q_ge_3"] = {
         "polynomial_checks": poly_checks,
         "bivariate_all_q_ge_3_z_ge_q_checks": bivariate_checks,
         "rho_upper_bounds_all_z_ge_q": rho_bounds_q,
     }
-    print(f"  (2b) Full bivariate symbolic Lyapunov proof for ALL q >= 3 and ALL z >= q PASSED (10 univariate + 4 bivariate all-positive polynomials); rho(3) <= {rho_bounds_q['3']}.")
+    print(f"  (2b) Full bivariate symbolic Lyapunov proof for ALL q >= 3 and ALL z >= q PASSED (10 univariate + 4 bivariate all-positive polynomials; exact iv global max); rho(3) <= {rho_bounds_q['3']}.")
 
     # (2c) Exact Rational Bellman Certificate for q = 2 at z = q = 2
     perms3, idx3, dist3 = build_group_data(3)
@@ -478,7 +557,8 @@ def section2_annealed_n3():
     }
     print(f"  (2c) Exact rational Bellman certificate for q=2 PASSED ({n_checks} exact Fraction checks): rho_L = {rho_L_F} = {float(rho_L_F):.6f} < 1.")
 
-    # (2d) Rigorous 1-step subtracted Cauchy + telescoping proof of F_3'(1,q) < 0 & F_3(1,z) < 0 for ALL z > q (q >= 3)
+    # (2d) EXACT SYMBOLIC 1-step subtracted Cauchy + telescoping proof of F_3'(1,q) < 0 & F_3(1,z) < 0
+    #      for ALL real z > q and EVERY integer q >= 3 (zero grid sampling, zero floating-point proof steps).
     def canon3(s):
         i = 0
         while i < len(s) and s[i] == I_id:
@@ -508,84 +588,299 @@ def section2_annealed_n3():
             return s[:j], len(s) - j
         return s, 0
 
-    cauchy_data = {}
+    R_pos, R2_pos = sp.symbols("R_pos R2_pos", positive=True)
+    s_sym = sp.Symbol("s_sym", nonnegative=True)
+
+    def J3_sym(bi, ci, ai):
+        d = int(dist3[bi, ci])
+        if d == 0:
+            return sp.Integer(1) if ai == bi else sp.Integer(0)
+        if d == 1:
+            return K if (ai == bi or ai == ci) else sp.Integer(0)
+        if ai == bi or ai == ci:
+            return w0
+        if int(dist3[bi, ai]) == 2:
+            return w2
+        return w1
+
+    def absJ3_sym(bi, ci, ai):
+        v = J3_sym(bi, ci, ai)
+        return abs_w2 if v == w2 else v
+
+    # Note: for all q >= 3, K > 0, w0 > 0, w1 > 0, w2 < 0 so |J3_sym| == absJ3_sym identically.
+    assert all(c > 0 for c in sp.Poly(sp.expand((q ** 4 - 2 * q ** 2 - 2).subs(q, 3 + t)), t).all_coeffs())
+
+    b0_sym = sp.Integer(0)
+    tb_sym = sp.Integer(0)
+    w_s_sym = {I_id: sp.Integer(1), c0_id: R_pos ** 4 / q, c1_id: R_pos ** 4 / q}
+    for tr in transps:
+        w_s_sym[tr] = R_pos ** 2 / q
+    for a0 in range(6):
+        p0 = J3_sym(I_id, c1_id, a0) * R_pos ** int(dI3[I_id] + dI3[c1_id] - 2 * dI3[a0])
+        ap0 = absJ3_sym(I_id, c1_id, a0) * R_pos ** int(dI3[I_id] + dI3[c1_id] - 2 * dI3[a0])
+        for a1 in range(6):
+            p1 = J3_sym(c1_id, c0_id, a1) * R_pos ** int(dI3[c1_id] + dI3[c0_id] - 2 * dI3[a1])
+            ap1 = absJ3_sym(c1_id, c0_id, a1) * R_pos ** int(dI3[c1_id] + dI3[c0_id] - 2 * dI3[a1])
+            cs = canon3((a0, a1))
+            if not is_in_B3(cs):
+                b0_sym += p0 * p1
+            else:
+                uu, _ = core3(cs)
+                vc = sp.Integer(1)
+                for x_el in uu:
+                    vc *= w_s_sym[x_el]
+                tb_sym += ap0 * ap1 * vc
+
+    lc_R = K ** 2 * (R_pos + 1 / R_pos) ** 2
+    sl_R = K * (R_pos + 1 / R_pos)
+    F1_R = sp.together((w0 - K ** 2) * (R_pos ** 2 + 1 / R_pos ** 2) + (3 * w1 - 2 * K ** 2) + (w2 / R_pos ** 2) * (b0_sym / lc_R))
+    dF1_R = sp.together(sp.diff(F1_R, R_pos))
+    E1_pref_R = sp.together((abs_w2 / R_pos ** 2) * tb_sym / lc_R)
+
+    # Exact squared real-axis right-boundary factors in R2_pos = R^2 (ALL 5 cases, including R1_It = 1!)
+    F_It_sq = q * (q + 1) ** 2 / (q ** 2 + 1) ** 2
+    a_R2, b_R2 = R2_pos / q, R2_pos ** 2 / q
+    lc_R2 = K ** 2 * (R2_pos + 1) ** 2 / R2_pos
+    R_sq_exprs = {
+        "R0_Ic": ((w0 * R2_pos + 3 * w1 + w0 / R2_pos + abs_w2 / R2_pos * b_R2) / lc_R2) ** 2,
+        "R0_Cc": (abs_w2 * R2_pos ** 2 + 3 * w1 * R2_pos + w0 + w0 * b_R2) ** 2 / (b_R2 * lc_R2 ** 2),
+        "R1_ct": (K * R2_pos + K * b_R2) ** 2 / (b_R2 * K ** 2 * (R2_pos + 1) ** 2),
+        "R1_tt": (w1 * R2_pos ** 2 + w0 * R2_pos + (w0 + abs_w2) * a_R2 * R2_pos + 2 * w1 * b_R2) ** 2
+        / (a_R2 * R2_pos * K ** 2 * (R2_pos + 1) ** 2),
+        "R1_It": sp.Integer(1),
+    }
+    R_orig_check = {
+        "R0_Ic": (w0 * R_pos ** 2 + 3 * w1 + w0 / R_pos ** 2 + abs_w2 / R_pos ** 2 * (R_pos ** 4 / q)) / lc_R,
+        "R0_Cc": (abs_w2 * R_pos ** 4 + 3 * w1 * R_pos ** 2 + w0 + w0 * (R_pos ** 4 / q)) / (sp.sqrt(R_pos ** 4 / q) * lc_R),
+        "R1_ct": (K * R_pos + K / R_pos * (R_pos ** 4 / q)) / (sp.sqrt(R_pos ** 4 / q) * sl_R),
+        "R1_tt": (w1 * R_pos ** 2 + w0 + (w0 + abs_w2) * (R_pos ** 2 / q) + 2 * w1 / R_pos ** 2 * (R_pos ** 4 / q))
+        / (sp.sqrt(R_pos ** 2 / q) * sl_R),
+        "R1_It": sp.Integer(1),
+    }
+    for rname in R_sq_exprs:
+        assert sp.together(R_sq_exprs[rname].subs(R2_pos, R_pos ** 2) - R_orig_check[rname] ** 2) == 0
+
+    # Uniform exact rational disk & ray geometry for ALL q >= 3:
+    #   z_cross = (28/25) q, disk D_q = { |z - (53/50) q| <= (6/25) q }
+    #   R_min = (41/50) q, R_max = (13/10) q, clearance r_c = (9/50) q from [q, (28/25) q].
+    alpha_F = sp.Rational(28, 25)
+    mu0_F = sp.Rational(53, 50)
+    eta_F = sp.Rational(6, 25)
+    hw_F = (alpha_F - 1) / 2
+    r_c_F = eta_F - hw_F
+    assert mu0_F == (1 + alpha_F) / 2 and r_c_F == sp.Rational(9, 50)
+    R_min_sym = (mu0_F - eta_F) * q
+    R_max_sym = (mu0_F + eta_F) * q
+    r_c_sym = r_c_F * q
+    # Elementary domain assertions for all q >= 3: R_min > 1 (excludes 0, +/-i) and R_min^2/q > 1 (w_z >= 1)
+    assert R_min_sym.subs(q, 3) > 1 and (R_min_sym ** 2 / q).subs(q, 3) > 1
+    # Exact geometric lower bound kappa(z)^2 = |z+1/z|^2 / (|z|+1/|z|)^2 >= 1 - 4*(R_d/x_0)^2 / (R_min + 1/R_min)^2
+    kap2_min = sp.together(1 - 4 * (eta_F / mu0_F) ** 2 / (R_min_sym + 1 / R_min_sym) ** 2)
+
+    def _check_pos_rat_1d(rat_expr, q_shift=3):
+        num, den = sp.fraction(sp.together(rat_expr))
+        pn = sp.Poly(num.subs(q, q_shift + t), t)
+        pd = sp.Poly(den.subs(q, q_shift + t), t)
+        assert pn.eval(0) > 0 and pd.eval(0) > 0
+        assert all(c > 0 for c in pn.coeffs()) and all(c > 0 for c in pd.coeffs())
+        return int(pn.degree())
+
+    def _check_pos_rat_ray(rat_expr, var, lo_expr, q_shift=3):
+        num, den = sp.fraction(sp.together(rat_expr))
+        pn = sp.Poly(num.subs(var, lo_expr + u_sym).subs(q, q_shift + t), t, u_sym)
+        pd = sp.Poly(den.subs(var, lo_expr + u_sym).subs(q, q_shift + t), t, u_sym)
+        assert pn.eval({t: 0, u_sym: 0}) > 0 and pd.eval({t: 0, u_sym: 0}) > 0
+        assert all(c > 0 for c in pn.coeffs()) and all(c > 0 for c in pd.coeffs())
+        return int(pn.total_degree())
+
+    def _check_pos_rat_interval(rat_expr, var, lo_expr, hi_expr, q_shift=3):
+        """Prove rat_expr(q, var) > 0 for ALL q >= q_shift and ALL var in the closed interval [lo_expr, hi_expr]
+        by homogenizing var = (lo + s*hi)/(1+s) (s >= 0) plus direct right-endpoint check var = hi_expr."""
+        num, den = sp.fraction(sp.together(rat_expr))
+        p_n = sp.Poly(num, var)
+        p_d = sp.Poly(den, var)
+        d = max(p_n.degree(), p_d.degree())
+        lo_t = lo_expr.subs(q, q_shift + t)
+        hi_t = hi_expr.subs(q, q_shift + t)
+        num_s = sp.Integer(0)
+        for (k_deg,), ck in p_n.terms():
+            num_s += ck.subs(q, q_shift + t) * (lo_t + s_sym * hi_t) ** k_deg * (1 + s_sym) ** (d - k_deg)
+        den_s = sp.Integer(0)
+        for (k_deg,), ck in p_d.terms():
+            den_s += ck.subs(q, q_shift + t) * (lo_t + s_sym * hi_t) ** k_deg * (1 + s_sym) ** (d - k_deg)
+        pn_ts = sp.Poly(num_s, t, s_sym)
+        pd_ts = sp.Poly(den_s, t, s_sym)
+        assert pn_ts.eval({t: 0, s_sym: 0}) > 0 and pd_ts.eval({t: 0, s_sym: 0}) > 0
+        assert all(c > 0 for c in pn_ts.coeffs()) and all(c > 0 for c in pd_ts.coeffs())
+        assert pn_ts.degree(s_sym) == d and pd_ts.degree(s_sym) == d
+        # Direct right-endpoint check (s -> oo <=> var = hi_expr)
+        pn_hi = sp.Poly(num.subs(var, hi_expr).subs(q, q_shift + t), t)
+        pd_hi = sp.Poly(den.subs(var, hi_expr).subs(q, q_shift + t), t)
+        assert pn_hi.eval(0) > 0 and pd_hi.eval(0) > 0
+        assert all(c > 0 for c in pn_hi.coeffs()) and all(c > 0 for c in pd_hi.coeffs())
+        return int(pn_ts.total_degree()), int(d)
+
+    sym_checks_all_q = {}
+    # Check 0: kappa_min(q)^2 > 0 for all q >= 3
+    sym_checks_all_q["kap2_min_gt_0"] = {"all_positive_in_t": True, "degree": _check_pos_rat_1d(kap2_min)}
+
+    # Check 1: Outer ray F_3(1, z) <= F1(q, z) + E1_pref(q, z) < 0 for ALL q >= 3 and ALL z >= (28/25) q, plus z -> oo
+    ray_R2 = sp.together((-(F1_R + E1_pref_R)).subs(R_pos ** 2, R2_pos))
+    assert R_pos not in ray_R2.free_symbols
+    assert sp.together(ray_R2.subs(R2_pos, R_pos ** 2) + F1_R + E1_pref_R) == 0
+    deg_ray = _check_pos_rat_ray(ray_R2, R2_pos, (alpha_F * q) ** 2)
+    lim_inf_sym = sp.together(sp.limit((F1_R + E1_pref_R) / R_pos ** 2, R_pos, sp.oo))
+    deg_lim = _check_pos_rat_1d(-lim_inf_sym)
+    sym_checks_all_q["outer_ray_neg_all_q_ge_3"] = {
+        "domain": "all q >= 3, all real z >= (28/25)*q",
+        "bivariate_all_positive": True,
+        "total_degree": deg_ray,
+        "z_to_inf_limit_strictly_negative": True,
+        "limit_degree": deg_lim,
+    }
+
+    # Check 2: Complex disk contraction rho(q, z) <= F_It * R_j(q, |z|) / kap2_min < 1 for ALL 5 cases on D_q
+    disk_checks = {}
+    for rname, rsq in R_sq_exprs.items():
+        dt, ds = _check_pos_rat_interval(kap2_min ** 2 - F_It_sq * rsq, R2_pos, R_min_sym ** 2, R_max_sym ** 2)
+        disk_checks[rname] = {"all_positive_in_t_and_s": True, "total_degree": dt, "deg_s": ds}
+    sym_checks_all_q["disk_contraction_all_q_ge_3"] = disk_checks
+
+    # Check 3: Monotonicity d/d(R^2) E1_pref(q, R^2) > 0 on [R_min^2, R_max^2] => sup_{D_q} E1 <= E1_pref(q, R_max)/kap2_min
+    E1_R2 = sp.together(E1_pref_R.subs(R_pos ** 2, R2_pos))
+    assert R_pos not in E1_R2.free_symbols
+    assert sp.together(E1_R2.subs(R2_pos, R_pos ** 2) - E1_pref_R) == 0
+    dt_e1, ds_e1 = _check_pos_rat_interval(sp.diff(E1_R2, R2_pos), R2_pos, R_min_sym ** 2, R_max_sym ** 2)
+    sym_checks_all_q["E1_pref_increasing_on_disk_radii"] = {
+        "all_positive_in_t_and_s": True,
+        "total_degree": dt_e1,
+        "deg_s": ds_e1,
+    }
+
+    # Check 4: Cauchy derivative bound F_3'(1, x) <= F1'(q, x) + E1_pref(q, R_max)/(kap2_min * r_c) < 0 on [q, (28/25) q]
+    E_disk_over_rc = sp.together(E1_R2.subs(R2_pos, R_max_sym ** 2) / (kap2_min * r_c_sym))
+    dt_df, ds_df = _check_pos_rat_interval(-(dF1_R + E_disk_over_rc), R_pos, q, alpha_F * q)
+    sym_checks_all_q["near_critical_dF3_neg_all_q_ge_3"] = {
+        "domain": "all q >= 3, all x in [q, (28/25)*q]",
+        "all_positive_in_t_and_s": True,
+        "total_degree": dt_df,
+        "deg_s": ds_df,
+    }
+
+    # Certified global numerical upper bounds at q = 3, 4, 5, 10 via exact root isolation + 30-digit mpmath.iv
+    # (plus independent brute-force cross-check on all B-strings of length 1..4 on the complex disk D_q)
+    cauchy_per_q = {}
+    ray_over_R2 = sp.together(-ray_R2 / R2_pos)
     for qv in (3, 4, 5, 10):
-        J3 = build_J_float(3, qv, dist3)
-        Kv = qv / (qv ** 2 + 1.0)
-        w0v = (qv ** 4 - 2 * qv ** 2 - 2) / ((qv ** 2 + 1) * (qv ** 4 - 4))
-        w1v = qv ** 2 * (qv ** 2 - 1) / ((qv ** 2 + 1) * (qv ** 4 - 4))
-        w2v = -2 * (qv ** 2 - 1) / ((qv ** 2 + 1) * (qv ** 4 - 4))
-        F_It_v = math.sqrt(qv) * (qv + 1) / (qv ** 2 + 1)
+        r_lo_r = R_min_sym.subs(q, qv)
+        r_hi_r = R_max_sym.subs(q, qv)
+        k2m_r = kap2_min.subs(q, qv)
+        # Global max of rho(q, z) over D_q (all 5 right-boundary cases)
+        max_rho_sq_b = iv.mpf(0)
+        for rsq in R_sq_exprs.values():
+            sq_q = sp.together((F_It_sq * rsq / k2m_r ** 2).subs(q, qv))
+            ub_sq = certified_max_rat_iv(sq_q, R2_pos, r_lo_r ** 2, r_hi_r ** 2)
+            if ub_sq > max_rho_sq_b.b:
+                max_rho_sq_b = iv.mpf(ub_sq)
+        max_rho_b = iv.sqrt(max_rho_sq_b).b
+        assert max_rho_b < 1
 
-        def tail_bound(zv):
-            R = abs(zv)
-            lam_abs = Kv ** 2 * abs(zv + 1.0 / zv) ** 2
-            sl_abs = math.sqrt(lam_abs)
-            a_R, b_R = R ** 2 / qv, R ** 4 / qv
-            r0i = (w0v * R ** 2 + 3 * w1v + w0v / R ** 2 + abs(w2v) / R ** 2 * b_R) / lam_abs
-            r0c = (abs(w2v) * R ** 4 + 3 * w1v * R ** 2 + w0v + w0v * b_R) / (math.sqrt(b_R) * lam_abs)
-            r1c = (Kv * R + Kv / R * b_R) / (math.sqrt(b_R) * sl_abs)
-            r1t = (w1v * R ** 2 + w0v + (w0v + abs(w2v)) * a_R + w1v / R ** 2 * 2 * b_R) / (math.sqrt(a_R) * sl_abs)
-            tf = Kv * (R + 1.0 / R) / sl_abs
-            rho_z = F_It_v * max(r0i, r0c, tf * r1c, tf * r1t)
-            w_s = {I_id: 1.0, c0_id: b_R, c1_id: b_R}
+        # Global max of F1'(q, x) + E_disk_over_rc on [q, (28/25)*q]
+        dF_ub_b = certified_max_rat_iv((dF1_R + E_disk_over_rc).subs(q, qv), R_pos, sp.Integer(qv), alpha_F * qv)
+        assert dF_ub_b < 0
+
+        # Global max of (F1 + E1_pref)/z^2 on [(28/25)*q, oo) and exact z -> oo limit
+        ray_ub_b = certified_max_rat_iv(ray_over_R2.subs(q, qv), R2_pos, (alpha_F * qv) ** 2, None)
+        lim_b = sym_rat_to_iv(lim_inf_sym.subs(q, qv)).b
+        assert ray_ub_b < 0 and lim_b < 0
+
+        # Independent brute-force check on ALL B-strings of length 1..4 at boundary points of D_q
+        J3_f = build_J_float(3, qv, dist3)
+        Kv_f = qv / (qv ** 2 + 1.0)
+        x0_f, Rd_f = float(mu0_F) * qv, float(eta_F) * qv
+        bf_max = 0.0
+        for zv_c in (x0_f - Rd_f, x0_f + 1j * Rd_f, x0_f + Rd_f * np.exp(1j * 2.2), x0_f + Rd_f):
+            R_c = abs(zv_c)
+            lam_c_abs = Kv_f ** 2 * abs(zv_c + 1.0 / zv_c) ** 2
+            w_f = {I_id: 1.0, c0_id: R_c ** 4 / qv, c1_id: R_c ** 4 / qv}
             for tr in transps:
-                w_s[tr] = a_R
-            tb = 0.0
-            for a0 in range(6):
-                p0 = abs(J3[I_id, c1_id, a0]) * (R ** int(dI3[I_id] + dI3[c1_id] - 2 * dI3[a0]))
-                for a1 in range(6):
-                    p1 = abs(J3[c1_id, c0_id, a1]) * (R ** int(dI3[c1_id] + dI3[c0_id] - 2 * dI3[a1]))
-                    cs = canon3((a0, a1))
-                    if is_in_B3(cs):
-                        u, _ = core3(cs)
-                        vc = 1.0
-                        for x in u:
-                            vc *= w_s[x]
-                        tb += p0 * p1 * vc
-            return rho_z, (abs(w2v) / R ** 2) * (rho_z * tb / lam_abs)
+                w_f[tr] = R_c ** 2 / qv
+            for L_str in range(1, 5):
+                for s_tup in itertools.product(range(6), repeat=L_str):
+                    if s_tup[0] == I_id or s_tup[-1] == c0_id or not is_in_B3(s_tup):
+                        continue
+                    u_core, _ = core3(s_tup)
+                    Vs = 1.0
+                    for x_el in u_core:
+                        Vs *= w_f[x_el]
+                    ext = (I_id,) + s_tup + (c0_id,)
+                    opts = [
+                        [
+                            (ai, abs(J3_f[ext[kk], ext[kk + 1], ai]) * (R_c ** int(dI3[ext[kk]] + dI3[ext[kk + 1]] - 2 * dI3[ai])))
+                            for ai in range(6)
+                            if abs(J3_f[ext[kk], ext[kk + 1], ai]) > 1e-15
+                        ]
+                        for kk in range(len(ext) - 1)
+                    ]
+                    tot_col = 0.0
 
-        def F_1step(zv):
-            lc = (Kv * (zv + 1.0 / zv)) ** 2
-            b0 = 0.0
-            for a0 in range(6):
-                p0 = J3[I_id, c1_id, a0] * (zv ** int(dI3[I_id] + dI3[c1_id] - 2 * dI3[a0]))
-                for a1 in range(6):
-                    p1 = J3[c1_id, c0_id, a1] * (zv ** int(dI3[c1_id] + dI3[c0_id] - 2 * dI3[a1]))
-                    if not is_in_B3(canon3((a0, a1))):
-                        b0 += p0 * p1
-            return (w0v - Kv ** 2) * (zv ** 2 + zv ** (-2)) + (3 * w1v - 2 * Kv ** 2) + (w2v / zv ** 2) * (b0 / lc)
+                    def _dfs_bf(kk, cur, wt):
+                        nonlocal tot_col
+                        if kk == len(opts):
+                            cs = canon3(cur)
+                            if is_in_B3(cs):
+                                u2, _ = core3(cs)
+                                V2 = 1.0
+                                for x_el in u2:
+                                    V2 *= w_f[x_el]
+                                tot_col += wt * V2
+                            else:
+                                tot_col += wt
+                            return
+                        for ai, pw in opts[kk]:
+                            _dfs_bf(kk + 1, cur + (ai,), wt * pw)
 
-        z_cross = next(m * qv for m in np.linspace(1.01, 2.0, 200) if F_1step(m * qv) + tail_bound(m * qv)[1] < 0)
-        # Verify F_1step(z) + tail_bound(z) < 0 across FULL ray z in [z_cross, 1000*q] AND z -> infty limit!
-        z_sweep = list(np.linspace(z_cross, 5.0 * qv, 60)) + [10.0 * qv, 50.0 * qv, 200.0 * qv, 1000.0 * qv]
-        max_ray_over_z2 = max((F_1step(zv) + tail_bound(zv)[1]) / (zv ** 2) for zv in z_sweep)
-        assert max_ray_over_z2 < 0.0
-        # Asymptotic z -> infty check: (F_1step + E_1) / z^2 at z = 1e4 * qv
-        asymp_inf_coeff = (F_1step(1e4 * qv) + tail_bound(1e4 * qv)[1]) / ((1e4 * qv) ** 2)
-        assert asymp_inf_coeff < 0.0
-        x_mid = 0.5 * (qv + z_cross)
-        hw = 0.5 * (z_cross - qv)
-        r_c = 0.25 * qv - hw if qv == 3 else 0.35 * qv
-        R_d = r_c + hw
-        max_rho, max_err = 0.0, 0.0
-        for th in np.linspace(0, 2 * np.pi, 360, endpoint=False):
-            rz, ez = tail_bound(x_mid + R_d * np.exp(1j * th))
-            max_rho = max(max_rho, rz)
-            max_err = max(max_err, ez)
-        dz = 1e-6
-        max_dF1 = max((F_1step(x + dz) - F_1step(x - dz)) / (2 * dz) for x in np.linspace(qv, z_cross, 50))
-        dF_ub = max_dF1 + max_err / r_c
-        assert max_rho < 1.0 and dF_ub < 0.0
-        cauchy_data[str(qv)] = {
-            "z_cross_over_q": round(float(z_cross / qv), 4),
-            "max_rho_disk": round(float(max_rho), 5),
-            "dF3_dz_upper_bound_on_q_to_zcross": round(float(dF_ub), 6),
-            "max_F_upper_over_z2_on_zcross_to_1000q": round(float(max_ray_over_z2), 6),
-            "lim_z_inf_F_upper_over_z2": round(float(asymp_inf_coeff), 6),
+                    _dfs_bf(0, (), 1.0)
+                    bf_max = max(bf_max, tot_col / (lam_c_abs * Vs))
+        assert bf_max <= float(max_rho_b) + 1e-12
+
+        # Cross-check symbolic F1_R and tb_sym against direct matrix evaluation at z = (28/25)*q
+        zt = float(alpha_F * qv)
+        b0_num = sum(
+            J3_f[I_id, c1_id, a0] * (zt ** int(dI3[I_id] + dI3[c1_id] - 2 * dI3[a0]))
+            * J3_f[c1_id, c0_id, a1] * (zt ** int(dI3[c1_id] + dI3[c0_id] - 2 * dI3[a1]))
+            for a0 in range(6) for a1 in range(6) if not is_in_B3(canon3((a0, a1)))
+        )
+        assert abs(b0_num - float(b0_sym.subs({q: qv, R_pos: alpha_F * qv}).evalf())) < 1e-13
+
+        cauchy_per_q[str(qv)] = {
+            "z_cross_over_q": str(alpha_F),
+            "disk_center_over_q": str(mu0_F),
+            "disk_radius_over_q": str(eta_F),
+            "clearance_rc_over_q": str(r_c_F),
+            "certified_max_rho_disk": round_up_decimal(max_rho_b, 6),
+            "bruteforce_len_le_4_max_ratio_on_disk": round(bf_max, 6),
+            "certified_dF3_dz_upper_bound_on_q_to_zcross": round_up_decimal(dF_ub_b, 6),
+            "certified_max_F_upper_over_z2_on_zcross_to_inf": round_up_decimal(ray_ub_b, 8),
+            "certified_lim_z_inf_F_upper_over_z2": round_up_decimal(lim_b, 8),
         }
-    out["cauchy_proof_F3_negative_for_z_gt_q"] = cauchy_data
-    print("  (2d) Rigorous Cauchy + 1-step telescoping proof of F_3'(1,q)<0 and F_3(1,z)<0 for ALL z>q (certified at q=3,4,5,10 across [z_cross, 1000q] and z->oo) PASSED.")
+
+    out["cauchy_proof_F3_negative_for_z_gt_q"] = {
+        "uniform_parameters_all_q_ge_3": {
+            "z_cross_over_q": str(alpha_F),
+            "disk_center_over_q": str(mu0_F),
+            "disk_radius_over_q": str(eta_F),
+            "clearance_rc_over_q": str(r_c_F),
+            "R_min_over_q": str(mu0_F - eta_F),
+            "R_max_over_q": str(mu0_F + eta_F),
+        },
+        "symbolic_certificates_all_q_ge_3": sym_checks_all_q,
+        "certified_global_bounds_per_q": cauchy_per_q,
+    }
+    print(
+        "  (2d) EXACT symbolic Cauchy + 1-step telescoping proof of F_3'(1,q) < 0 and F_3(1,z) < 0 for ALL z > q "
+        "and EVERY integer q >= 3 PASSED (9 bivariate/univariate positive-coefficient polynomials + exact iv global extrema & len<=4 brute-force check for q=3,4,5,10)."
+    )
 
     # (2e) Exact Z_3-symmetrized S_3 B-sector resolvent at W_B = 4 (391 orbits) for q = 2, 3, 4
     c0p, c0inv = (1, 2, 0), (2, 0, 1)
