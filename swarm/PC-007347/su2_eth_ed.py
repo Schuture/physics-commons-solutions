@@ -9,16 +9,13 @@ in the SU(2)-symmetric extended Heisenberg chain (Patil & Rigol PRB 111, 205126,
 Note: H = 2 * H_Noh (Noh et al., APL Quantum 3, 026103 / arXiv:2507.07249, lambda_Noh = 0.25),
 so beta_PR = beta_Noh / 2 and Omega_PR = 2 * Omega_Noh.
 
-Uses exact (M=0, k != 0, pi, Z_2 = +/-1) block diagonalization in the antiunitary
-C = P K real-symmetric basis, with exact total-spin S resolution (max|S^2 - S(S+1)| < 1e-11).
+The M=0 positive momenta 0<k<pi and both spin-inversion blocks are
+diagonalized in the C=PK real basis. The archived analysis uses lambda=3.
 
-Reproduction:
-  # Full run (L=10..20, ~12 min on 2 CPU threads):
-  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 python3 su2_eth_ed.py --sizes 10 12 14 16 18 20 --ed-dir ./ed_cache
-  # Quick verification + L=10..18 (~25 s on 2 CPU threads):
-  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 python3 su2_eth_ed.py --sizes 10 12 14 16 18 --ed-dir ./ed_cache
-  # Re-analyze cached ED files:
-  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 python3 su2_eth_ed.py --analyze-only --ed-dir ./ed_cache
+Reproduction (see README.md for table verification):
+  export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1
+  python3 su2_eth_ed.py --sizes 10 12 14 16 18 20 --ed-dir ./ed_cache --out-json ./ed_rerun.json
+  python3 su2_eth_ed.py --analyze-only --ed-dir ./ed_cache --out-json ./ed_rerun.json
 """
 import argparse
 import glob
@@ -426,11 +423,11 @@ def resolve_spin_exact(evals, evecs, S2_sparse):
     return S_int, evecs, max_err
 
 
-def run_ed_for_L(L, lam=3.0, out_dir="./ed_cache"):
+def run_ed_for_L(L, lam=3.0, out_dir="./ed_cache", momentum=None, destination=None):
     os.makedirs(out_dir, exist_ok=True)
     t0 = time.time()
     reps, RTs, dZs = enumerate_M0_reps(L)
-    nk_list = list(range(1, L // 2))
+    nk_list = list(range(1, L // 2)) if momentum is None else [momentum]
     w_edges = np.linspace(-20.0, 20.0, 161)
     om_pos = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0], dtype=np.float64)
     om_grid = np.concatenate([-om_pos[::-1], om_pos])
@@ -441,7 +438,7 @@ def run_ed_for_L(L, lam=3.0, out_dir="./ed_cache"):
     diag_records = []
     offdiag_data = {}
     kms_raw = {}
-    print(f"\n[ED] L={L}, lambda={lam}, n_k=1..{L//2-1}", flush=True)
+    print(f"\n[ED] L={L}, lambda={lam}, n_k={nk_list}", flush=True)
     for n_k in nk_list:
         tk0 = time.time()
         sec = {}
@@ -564,7 +561,7 @@ def run_ed_for_L(L, lam=3.0, out_dir="./ed_cache"):
             pref = f"kms_b{bi}_{op}_S{sa}_d{ds_str}_k{nk}"
             save_dict[pref + "_C"] = C_arr.astype(np.float32)
             save_dict[pref + "_E"] = Ea.astype(np.float64)
-    out_path = os.path.join(out_dir, f"ed_L{L}.npz")
+    out_path = destination or os.path.join(out_dir, f"ed_L{L}.npz")
     np.savez_compressed(out_path, **save_dict)
     print(f"Saved {out_path} ({os.path.getsize(out_path)/1e6:.2f} MB) in {time.time()-t0:.1f}s.", flush=True)
 
@@ -591,6 +588,7 @@ def C_cg_prod(S, ds, k):
 
 
 def exact_DOS_log(E_all_S, E_query, sigma_E=None):
+    """Log of a Gaussian-smoothed multiplet DOS from the ED levels."""
     n = len(E_all_S)
     if n < 5 or E_query < np.min(E_all_S) - 0.5 or E_query > np.max(E_all_S) + 0.5:
         return np.nan
@@ -661,6 +659,17 @@ def fit_power_law(Ls_arr, vals, errs=None):
     return {"alpha": float(-slope), "alpha_se": float(se), "prefactor": float(np.exp(intercept)), "n_pts": n}
 
 
+def json_values(x):
+    """Encode unavailable diagnostics as null (including short runs with too few sizes)."""
+    if isinstance(x, dict):
+        return {key: json_values(v) for key, v in x.items()}
+    if isinstance(x, list):
+        return [json_values(v) for v in x]
+    if isinstance(x, (float, np.floating)) and np.isnan(x):
+        return None
+    return x
+
+
 def analyze_all(ed_dir, out_json=None):
     files = sorted(glob.glob(os.path.join(ed_dir, "ed_L*.npz")),
                    key=lambda p: int(os.path.basename(p).split("L")[1].split(".")[0]))
@@ -721,11 +730,11 @@ def analyze_all(ed_dir, out_json=None):
         fit_T2_rt = fit_power_law([r["L"] for r in r12], [r["T2_sqrtL"] for r in r12])
         fit_T2_s2 = fit_power_law([r["L"] for r in r12], [r["T2_S2"] for r in r12])
         if fit_dA:
-            print(f"  FSS (L>=12): |dA_Murthy| ~ L^(-{fit_dA['alpha']:.3f} +/- {fit_dA['alpha_se']:.3f}) [exact theory: 1.000]")
+            print(f"  FSS (L>=12): |dA_Murthy| ~ L^(-{fit_dA['alpha']:.3f} +/- {fit_dA['alpha_se']:.3f}) [leading-power benchmark: 1.000]")
         if fit_T2_rt:
-            print(f"               T2(S=rtL)   ~ L^(-{fit_T2_rt['alpha']:.3f} +/- {fit_T2_rt['alpha_se']:.3f}) [exact theory: 1.000]")
+            print(f"               T2(S=rtL)   ~ L^(-{fit_T2_rt['alpha']:.3f} +/- {fit_T2_rt['alpha_se']:.3f}) [leading-power benchmark: 1.000]")
         if fit_T2_s2:
-            print(f"               T2(S=2)     ~ L^(-{fit_T2_s2['alpha']:.3f} +/- {fit_T2_s2['alpha_se']:.3f}) [exact theory: 2.000]")
+            print(f"               T2(S=2)     ~ L^(-{fit_T2_s2['alpha']:.3f} +/- {fit_T2_s2['alpha_se']:.3f}) [leading-power benchmark: 2.000]")
         diag_out[f"beta={beta_PR}"] = {"rows": rows, "fit_dA": fit_dA, "fit_T2_sqrtL": fit_T2_rt, "fit_T2_S2": fit_T2_s2}
 
     # --- 1b. DIAGONAL FLUCTUATIONS & RMT VARIANCE RATIO sigma_diag^2 / sigma_off^2(w->0) ---
@@ -894,7 +903,7 @@ def analyze_all(ed_dir, out_json=None):
 
     # --- 3B. FINE-GRAINED KMS AT dS != 0: COMPLETE DECOMPOSITION & FSS FITS ---
     print("\n" + "=" * 90)
-    print("3B. FINE-GRAINED KMS AT dS != 0: EXACT GEOM-MEAN & NOH ET AL. DECOMPOSITION")
+    print("3B. FINE-GRAINED KMS AT dS != 0: ESTIMATED GEOMETRIC DOS, CG AND RESIDUAL")
     print("=" * 90)
     kms_ds = {}
     for bi, beta_PR in [(0, 0.0), (1, 0.1)]:
@@ -950,7 +959,7 @@ def analyze_all(ed_dir, out_json=None):
                                 if Cpm[ip] > 0 and Cmm[im] > 0 and Cmm[ip] > 0 and Cpm[im] > 0:
                                     bg = (np.log(Cmm[ip] / Cpm[im]) - np.log(Cpm[ip] / Cmm[im])) / (2.0 * ds)
                                     bv.append(bg); ev.append(ej); dv.append(bg - ej - cg_ex)
-                                # Also Noh et al.'s mean-of-log estimator across eigenstates alpha!
+                                # Alternative mean of per-eigenstate log combinations.
                                 ok_a = (Cp_arr[:, ip] > 0) & (Cm_arr[:, im] > 0) & (Cm_arr[:, ip] > 0) & (Cp_arr[:, im] > 0)
                                 if np.sum(ok_a) >= 3:
                                     bga = (np.log(Cm_arr[ok_a, ip] / Cp_arr[ok_a, im]) - np.log(Cp_arr[ok_a, ip] / Cm_arr[ok_a, im])) / (2.0 * ds)
@@ -1090,15 +1099,16 @@ def analyze_all(ed_dir, out_json=None):
         print("=" * 90)
         summary["narrow_bin_gauss_L18"] = run_narrow_gauss_L18(lam=3.0)
 
+    summary = json_values(summary)
     if out_json:
         with open(out_json, "w") as f:
-            json.dump(summary, f, indent=2)
+            json.dump(summary, f, indent=2, allow_nan=False)
         print(f"\nSaved summary JSON to {out_json} ({os.path.getsize(out_json)/1e3:.1f} KB).")
     return summary
 
 
 def run_narrow_gauss_L18(lam=3.0):
-    """Verify bin-width / energy-window independence of off-diagonal Gaussianity at L=18 (dw=0.1)."""
+    """Check off-diagonal statistics at L=18 with narrower bins and several energy cuts."""
     L = 18
     reps, RTs, dZs = enumerate_M0_reps(L)
     w_edges_fine = np.linspace(-10.0, 10.0, 201)
@@ -1162,18 +1172,50 @@ def run_narrow_gauss_L18(lam=3.0):
     return out
 
 
+def checkpointed_ed(L, lam, out_dir):
+    """Persist each momentum independently and combine only after all are ready."""
+    os.makedirs(out_dir, exist_ok=True)
+    partial = os.path.join(out_dir, f"blocks_L{L}_lam{lam}")
+    os.makedirs(partial, exist_ok=True)
+    paths = []
+    for nk in range(1, L // 2):
+        path = os.path.join(partial, f"block_{nk}.npz")
+        if not os.path.isfile(path):
+            run_ed_for_L(L, lam, out_dir, momentum=nk, destination=path + ".part.npz")
+            os.replace(path + ".part.npz", path)
+        else:
+            print(f"Reusing L={L}, n_k={nk}", flush=True)
+        paths.append(path)
+    merged = {}
+    for path in paths:
+        with np.load(path) as block:
+            for key in block.files:
+                if key in merged and not np.array_equal(merged[key], block[key]):
+                    raise ValueError(f"Inconsistent {key} in {path}")
+                merged[key] = block[key]
+    target = os.path.join(out_dir, f"ed_L{L}.npz")
+    tmp = os.path.join(partial, "merged.npz")
+    np.savez_compressed(tmp, **merged)
+    os.replace(tmp, target)
+    print(f"Combined {len(paths)} momentum blocks for L={L}", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description="SU(2) ETH Exact Diagonalization & FSS Suite (PC-007347)")
     parser.add_argument("--sizes", type=int, nargs="+", default=[10, 12, 14, 16, 18, 20])
     parser.add_argument("--lam", type=float, default=3.0)
     parser.add_argument("--ed-dir", type=str, default="./ed_cache")
     parser.add_argument("--analyze-only", action="store_true")
+    parser.add_argument("--checkpoint", action="store_true", help="Save and reuse each momentum block in --ed-dir")
     parser.add_argument("--out-json", type=str, default=None)
     args = parser.parse_args()
 
     if not args.analyze_only:
         for L in args.sizes:
-            run_ed_for_L(L, lam=args.lam, out_dir=args.ed_dir)
+            if args.checkpoint:
+                checkpointed_ed(L, args.lam, args.ed_dir)
+            else:
+                run_ed_for_L(L, lam=args.lam, out_dir=args.ed_dir)
     out_json = args.out_json or os.path.join(os.path.dirname(os.path.abspath(__file__)), "ed_fss_summary.json")
     analyze_all(args.ed_dir, out_json=out_json)
 

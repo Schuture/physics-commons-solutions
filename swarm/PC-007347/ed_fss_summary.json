@@ -160,8 +160,8 @@
         "sigma_diag": 0.018373729875674493,
         "sigma_diag_se": 0.0008304208436747202,
         "rescaled": 0.10056466420308595,
-        "rmt_ratio": NaN,
-        "rmt_ratio_se": NaN
+        "rmt_ratio": null,
+        "rmt_ratio_se": null
       },
       {
         "op": "A",

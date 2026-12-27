@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
 Exact SU(2) representation-theory, generalized Weyl tensor-character projection,
-high-temperature cumulant expansion, and 6j/9j recoupling sum-rule calculations
+high-temperature cumulant expansion, and 6j recoupling sum-rule calculations
 for PC-007347 (Nonadditive total-spin Casimir S^2 in SU(2) ETH).
 
 Reproduction:
-  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 python3 su2_eth_analytic.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 su2_eth_analytic.py
 """
 import json
 import os
@@ -18,21 +18,21 @@ from scipy.special import eval_hermitenorm
 
 
 def mult_exact(L, S):
-    """Exact SU(2) irrep multiplicity D_S(L) in (1/2)^{\otimes L}."""
-    if L < 0 or S < 0 or 2 * S > L or (L - int(2 * S)) % 2 != 0:
+    """Exact SU(2) irrep multiplicity for L spin-1/2 sites."""
+    S = sp.Rational(S)
+    if L < 0 or S < 0 or 2 * S > L or (L - 2*S) % 2 != 0:
         return sp.Integer(0)
-    return (2 * S + 1) * sp.binomial(L, (L - int(2 * S)) // 2) / (L // 2 + S + 1)
+    return (2 * S + 1) * sp.binomial(L, (L - int(2 * S)) // 2) / (sp.Rational(L,2) + S + 1)
 
 
 def log_D_float(L, S):
-    """High-precision log D_S(L) via lgamma for arbitrarily large L."""
+    """Floating log D_S(L) via lgamma for the numerical recoupling sum."""
     sf = float(S)
     return np.log(2.0 * sf + 1.0) + lgamma(L + 1) - lgamma(L / 2.0 - sf + 1.0) - lgamma(L / 2.0 + sf + 2.0)
 
 
 def verify_generalized_weyl_orthogonality():
     """Verify (1/pi) int_0^{2pi} dphi sin^2(phi/2) conj(chi^(k)_S1(phi)) chi^(k)_S2(phi) = delta_{S1,S2}."""
-    phi = sp.Symbol('phi', real=True)
     pts = np.linspace(0.0, 2.0 * np.pi, 128, endpoint=False)
     sin2 = np.sin(0.5 * pts) ** 2
     max_err = {}
@@ -276,12 +276,91 @@ def verify_exact_M1_formula():
             ]:
                 M = Up.T @ Op @ U
                 M0 = float(np.sum(M * M))
+                if name == "B_tot":
+                    ring_norm = M0
+                else:
+                    assert abs(ring_norm * 6.0 / M0 - 1.0) < 1e-11, (L_val, s)
                 M1 = float(np.sum(M * (Hsp @ M - M @ Hs)))
                 val = M1 / M0
                 err = abs(val - pred)
                 assert err < 1e-11, f"M1 mismatch: {val} vs {pred}"
                 out.append({"L": L_val, "S": s, "op": name, "exact": val, "formula": pred, "err": err})
     return out
+
+
+def verify_character_derivatives():
+    """Check Eq. (5) as a Laurent polynomial, and the differentiated ODE."""
+    t, z = sp.symbols('t z', positive=True)
+    checked = 0
+    for k in range(5):
+        for S in range((k+1)//2, 7):
+            n = 2*S
+            loc = sp.prod((n+1)**2 - j*j for j in range(1, k+1))
+            # (i sin(phi/2)) = (t-1/t)/2 for t=exp(i phi/2).
+            lhs = sum(clebsch_gordan(S, k, S, m, 0, m) * t**(2*m)
+                      for m in range(-S, S+1))
+            U = sp.chebyshevu(n, z)
+            derivative = sp.diff(U, z, k)
+            rhs = ((t-t**-1)/2)**k / sp.sqrt(loc) * derivative.subs(z, (t+t**-1)/2)
+            assert sp.expand(lhs - rhs) == 0, (k, S)
+            # Repeated weighted adjoints: -w^(-1) d/dz[(1-z^2) w ...].
+            expr = derivative
+            for j in range(k, 0, -1):
+                expr = sp.expand((2*j+1)*z*expr - (1-z*z)*sp.diff(expr, z))
+            assert sp.expand(expr - loc*U) == 0, (k, S)
+            checked += 1
+    return {"k_max": 4, "S_max": 6, "polynomial_and_ODE_cases": checked}
+
+
+def verify_integrated_weight(sum_rules):
+    """Check the single-bath-spin formula against (8) for unit Edmonds weight."""
+    exact_cases = 0
+    for k in (1, 2, 4):
+        j = sp.Rational(k, 2)
+        for L in range(6, 23, 2):
+            for S in range(L//2 - k + 1):
+                J = S + j
+                six_sq = wigner_6j(j, S+k, J, S, j, k)**2
+                assert (2*k + 1)*(2*S + k + 1)*six_sq == 1
+                lhs_sq = ((2*S+1)*(2*S+2*k+1)*six_sq**2 * mult_exact(L-k, J)**2
+                          / (mult_exact(L, S) * mult_exact(L, S+k)))
+                rhs_sq = sp.Rational(sp.prod((L//2+1)**2 - (S+r)**2 for r in range(1, k+1)),
+                                     (2*k+1)**2 * sp.prod((L-r)**2 for r in range(k)))
+                assert lhs_sq == rhs_sq, (L, k, S)
+                exact_cases += 1
+
+    def closed(L, S, k):
+        return (sqrt(np.prod([(L/2+1)**2 - (S+r)**2 for r in range(1, k+1)]))
+                / ((2*k+1) * np.prod([float(L-r) for r in range(k)])))
+
+    differences, logs = [], []
+    for k in (1, 2, 4):
+        for r in sum_rules[f"k={k},ds={k}"]:
+            L, S = r["L"], r["S"]
+            differences.append(abs(r["Gbar"]/closed(L, S, k) - 1.0))
+            centered = 0.5 * np.log(closed(L, S+1, k)/closed(L, S-1, k))
+            logs.append(abs(r["Gamma_S_int"] - centered))
+    assert max(differences + logs) < 1e-9
+    return {"exact_squared_weights": exact_cases, "numeric_cases": len(logs),
+            "max_rel_weight_error": float(max(differences)),
+            "max_abs_centered_log_slope_error": float(max(logs))}
+
+
+def verify_cg_product():
+    """Compare the common-u expression with the two CGs, including odd rank."""
+    checked = 0
+    for k, d in [(1,1), (2,2), (4,2), (4,4)]:
+        for S in range((k+d)//2, 11):
+            for a in (-d, d):
+                exact = clebsch_gordan(S+a, k, S, 0, 0, 0) * clebsch_gordan(S, k, S+a, 0, 0, 0)
+                u = S + sp.Rational(1+a, 2)
+                factor = sp.binomial(k-d, (k-d)//2) * sp.binomial(k+d, (k+d)//2)
+                num = sp.prod((u + sp.Rational(k-1, 2) - j)**2 for j in range(k))
+                den = sp.prod(2*u + j for j in range(-k, k+1))
+                formula = sp.sqrt(4*u*u - d*d) * factor * num / den
+                assert abs(exact) == formula, (k, d, S, a)
+                checked += 1
+    return {"S_max": 10, "exact_CG_products": checked}
 
 
 def main():
@@ -320,9 +399,15 @@ def main():
     max_m1_err = max(r["err"] for r in res["M1_first_moment_check"])
     print(f"6. Exact first frequency moment <Omega>_{'{S->S+2}'} verified for L=6,8,10: max_err={max_m1_err:.2e}")
 
+    res["additional_checks"] = {
+        "character": verify_character_derivatives(),
+        "integrated_weight": verify_integrated_weight(res["sum_rules_6j"]),
+        "cg": verify_cg_product(),
+    }
+    print("7. Character, integrated weight and CG checks:", res["additional_checks"])
     out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "analytic_results.json")
     with open(out_path, "w") as f:
-        json.dump(res, f, indent=2)
+        json.dump(res, f, indent=2, allow_nan=False)
     print(f"\nSaved {out_path} ({os.path.getsize(out_path)/1e3:.1f} KB).")
 
 

@@ -1363,5 +1363,22 @@
       "formula": -7.875,
       "err": 7.105427357601002e-15
     }
-  ]
+  ],
+  "additional_checks": {
+    "character": {
+      "k_max": 4,
+      "S_max": 6,
+      "polynomial_and_ODE_cases": 29
+    },
+    "integrated_weight": {
+      "exact_squared_weights": 153,
+      "numeric_cases": 45,
+      "max_rel_weight_error": 2.155475797849249e-11,
+      "max_abs_centered_log_slope_error": 8.65822971256965e-12
+    },
+    "cg": {
+      "S_max": 10,
+      "exact_CG_products": 68
+    }
+  }
 }

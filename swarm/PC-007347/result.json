@@ -1,0 +1,48 @@
+{
+  "problem_id": "PC-007347",
+  "claim": "partial result",
+  "status": "partial",
+  "title": "Scalar and quadrupole spin corrections in regular paramagnetic windows",
+  "result": "With a regular paramagnetic spin projection the smooth scalar and rank-2 sector means have no leading term linear in S/L for S up to order sqrt(L). With the diagonal ETH, energy matching and spin-weight conditions in Part I.1, both zero-mean-spin examples of Murthy et al. give at most O(1/L) time-average discrepancies. An O(L^(-1/2)) entropy term can remain at S of order sqrt(L). The data disfavour a leading L^(-1/2) dynamical KMS residual there but do not establish the proposed powers.",
+  "regimes": ["fixed allowed S", "S/sqrt(L) fixed and positive", "S/L fixed in (0,1/2)"],
+  "kms": {
+    "quantity": "R = -Gamma_S^KMS after geometric multiplet density and Clebsch-Gordan subtractions",
+    "conditional_exponents_in_regime_order": [2, 1.5, 1],
+    "assumption": "Regular spin and energy dependence including evenness of the frequency-symmetric log weight and control of the odd part as specified in Part I.3.",
+    "established_by_fits": false,
+    "nonzero_spin_change_rows": 115,
+    "fit_entries": 88,
+    "fixed_S_entries": 44,
+    "fixed_S_over_sqrt_L_entries": 36,
+    "fixed_S_over_L_entries": 8,
+    "distinct_fits": 61,
+    "sizes_per_fit": [3, 4],
+    "exponent_range_rounded": [-8.65, 5.68],
+    "formal_se_range_rounded": [0.30, 16.72],
+    "formal_se_median_rounded": 1.02,
+    "scaled_residual_B_beta0_window_1_3": {
+      "definition": "L^2 R/S",
+      "range_for_S_over_L_at_most_one_sixth": [27.95, 32.48],
+      "full_range": [27.95, 57.02],
+      "interpretation": "Rough grouping at small S/L only. The boundary describes this sample."
+    }
+  },
+  "sensitivity_checks": {
+    "source": "review_checks.json",
+    "matched_L_times_delta_A_at_L20_by_beta_0_and_0_1": [0.2987, 0.2774],
+    "common_frequency_center": 1,
+    "B_beta0_small_density_scaled_residual_range_at_common_center": [32.88, 43.86],
+    "B_beta0_1_refits_at_common_center": [
+      {"trajectory": "S=3", "alpha": 2.83, "formal_se": 0.56},
+      {"trajectory": "S/sqrt(L)=0.67", "alpha": 2.01, "formal_se": 0.58},
+      {"trajectory": "S/L=0.167", "alpha": 1.30, "formal_se": 0.53}
+    ]
+  },
+  "open": [
+    "Asymptotic frequency-resolved KMS residual exponents in the three regimes",
+    "Asymptotic off-diagonal Gaussianity and higher matrix-element correlations",
+    "Extensions beyond the stated regular bulk and ETH assumptions"
+  ],
+  "solution": "solution.md",
+  "reproducibility": "README.md"
+}
