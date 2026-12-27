@@ -1,0 +1,7 @@
+# PC-5782: Kerr pure-disk jet bounds compared with young-star, TDE, X-ray binary and AGN jet data
+
+Assuming stationary, axisymmetric ideal Kerr GRMHD, Keplerian disk launching at r ≥ r_ISCO and no electromagnetic torque across the inner edge, P_jet + L_disk ≤ Ṁ[1 − E_circ(r_in)]c², and cold disk winds need a lever arm λ ≥ [(1+σ∞)Γ∞ − W]/0.58765 (constant found numerically; W = 1/u^t at the footpoint, σ∞ = residual magnetization). In a Monte Carlo over 217 Fermi blazars, 94.4% exceed the pure-disk bound for electron-proton jets and 72.6% still do with pair loading limited to n_±/n_p ≤ 20; the estimate for M87* exceeds it with probability 0.701 (a* = 0.998) to 0.970 (a* = 0), while the 4U 1543−47 ejecta (Γ = 8, 90% interval 4.6-20.4) imply mass loading f_m ≤ 0.0184 (median bound), against a young-star median of 0.121.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-5782
+
+Limits: The bounds exclude non-stationary episodes and torques from inside the inner disk edge, so exceeding them does not by itself establish Blandford-Znajek spin extraction. Population fractions depend on the adopted spin, radiative-fraction and jet-power priors (blazar proton power is sensitive to the minimum electron Lorentz factor). Young-star mass-loss rates carry factor 3-10 individual uncertainties, and 8 of 79 young stars exceed the potential-normalized power limit for inner radii of 3-5 stellar radii, though none exceeds it using the stellar-surface potential.
