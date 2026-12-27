@@ -4,10 +4,8 @@ export OMP_NUM_THREADS=1
 export OPENBLAS_NUM_THREADS=1
 export MKL_NUM_THREADS=1
 export NUMBA_NUM_THREADS=1
-REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-export TMPDIR="$REPO_ROOT/.tmp/PC-006381"
-mkdir -p "$TMPDIR"
-cd "$REPO_ROOT/submission/PC-006381"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+cd "$SCRIPT_DIR"
 
 python3 nucleon_inputs.py
 python3 racah_2bc.py

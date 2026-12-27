@@ -5,7 +5,7 @@ moments (in both running nuclear magnetons mu_N(X_q, X_s) = e hbar / (2 M_N c)
 and fixed physical nuclear magnetons mu_N^0 = e hbar / (2 M_N^phys c)) and
 chiral EFT hadronic inputs for 87Rb and 133Cs nuclear g-factor calculations.
 
-Sources (all opened locally in .tmp/PC-006381/papers/):
+Sources:
   - FLTY 2004: Flambaum, Leinweber, Thomas, Young, PRD 69, 115006 (hep-ph/0402098)
   - LLT 1999:  Leinweber, Lu, Thomas, PRD 60, 034014 (hep-lat/9810005)
   - Geng 2008: Geng et al., PRL 101, 222002 (arXiv:0805.1419)

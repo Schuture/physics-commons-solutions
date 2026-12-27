@@ -16,10 +16,11 @@ Combines:
   (c) Exact Racah/Legendre closed-core exchange LO OPE two-body currents (intrinsic +
       Sachs) plus N3LO Delta-isobar 1pi-range central estimate (racah_2bc.py), benchmarked
       against Miyagi et al. 2024 [2311.14383] Table I.
-  (d) Correlated Monte Carlo uncertainty propagation (N_MC = 5000) with variance budget,
+  (d) Correlated Monte Carlo uncertainty propagation (N_MC = 50000) with variance budget,
       full nonlinear cross-check, regulator/model-space/pairing/2p-2h-tensor scans,
-      Euler scale-invariance verification, and direct audit vs Flambaum-Tedesco (2006)
-      [nucl-th/0601050], Dinh et al. (2009) [0903.2090], and Uzan (2025) [2410.07281].
+      decoupled BCS occupation-rearrangement diagnostic, full-envelope radius-prescription
+      uncertainty, Euler scale-invariance verification, and direct audit vs Flambaum-Tedesco
+      (2006) [nucl-th/0601050], Dinh et al. (2009) [0903.2090], and Uzan (2025) [2410.07281].
 """
 
 import json
@@ -69,7 +70,8 @@ def eval_2bc_for_target(Z, N, is_vp, vlab, r_g, dr, w_r,
                         R_reg=0.0, k_max=K_MAX, n_x=N_X,
                         r0_ws=1.27, a_ws=0.67,
                         include_delta_2bc=True, ker=None,
-                        use_bcs_occ=False, pair_scale=1.0):
+                        use_bcs_occ=False, pair_scale=1.0,
+                        fixed_v2_p=None, fixed_v2_n=None):
     """Evaluate LO OPE (intrinsic + Sachs) and N3LO Delta 2BC estimate for one nucleus."""
     if ker is None:
         ker = precompute_legendre_kernels(
@@ -87,8 +89,16 @@ def eval_2bc_for_target(Z, N, is_vp, vlab, r_g, dr, w_r,
         magic = {2, 8, 20, 28, 50, 82, 126}
         Dp = 0.0 if Z in magic else pair_scale * 12.0 / math.sqrt(A)
         Dn = 0.0 if N in magic else pair_scale * 12.0 / math.sqrt(A)
-        v2_p, _, _, _ = mr.solve_bcs(sp_p, Z, Dp, vlab if is_vp else None)
-        v2_n, _, _, _ = mr.solve_bcs(sp_n, N, Dn, vlab if not is_vp else None)
+        if fixed_v2_p is not None:
+            v2_p = np.array([fixed_v2_p[s["label"]] if isinstance(fixed_v2_p, dict) else fixed_v2_p[i]
+                             for i, s in enumerate(sp_p)])
+        else:
+            v2_p, _, _, _ = mr.solve_bcs(sp_p, Z, Dp, vlab if is_vp else None)
+        if fixed_v2_n is not None:
+            v2_n = np.array([fixed_v2_n[s["label"]] if isinstance(fixed_v2_n, dict) else fixed_v2_n[i]
+                             for i, s in enumerate(sp_n)])
+        else:
+            v2_n, _, _, _ = mr.solve_bcs(sp_n, N, Dn, vlab if not is_vp else None)
         p_core = [(s["n"], s["l"], s["j2"], s["u"]) for s, v in zip(sp_p, v2_p) if v > 1e-4]
         p_occ = [float(v) for v in v2_p if v > 1e-4]
         n_core = [(s["n"], s["l"], s["j2"], s["u"]) for s, v in zip(sp_n, v2_n) if v > 1e-4]
@@ -107,13 +117,14 @@ def eval_2bc_for_target(Z, N, is_vp, vlab, r_g, dr, w_r,
     res = compute_2bc_for_nucleus(v_tup, opp_core, r_g, w_r, ker, k_max,
                                   tau_val=tau_val, core_occs=opp_occ)
     if include_delta_2bc:
+        occ_sig = tuple(round(x, 8) for x in opp_occ + same_occ) if use_bcs_occ else ()
         dkey = (Z, N, is_vp, vlab, len(r_g), round(float(r_g[-1]), 6),
                 round(float(m_pi), 9), round(float(f_pi), 9), round(float(g_A), 9),
                 round(float(M_N), 9), round(float(M_Delta), 9),
                 round(float(R_scale), 9), round(float(Vso_scale), 9),
                 round(float(V0_scale), 9), round(float(r0_so_scale), 9),
                 round(float(R_reg), 9), round(float(r0_ws), 9), round(float(a_ws), 9),
-                use_bcs_occ, round(float(pair_scale), 6))
+                use_bcs_occ, round(float(pair_scale), 6), occ_sig)
         if dkey not in _D2BC_CACHE:
             _D2BC_CACHE[dkey] = compute_delta_2bc_approx(
                 v_tup, opp_core, same_core, r_g, w_r,
@@ -160,6 +171,7 @@ def eval_full_nucleus(cfg, r_g, dr, w_r, ker=None, include_2bc=True,
             include_delta_2bc=cfg["include_delta_2bc"], ker=ker,
             use_bcs_occ=cfg.get("use_bcs_occ_2bc", False),
             pair_scale=cfg["pair_scale"],
+            fixed_v2_p=fixed_v2_p, fixed_v2_n=fixed_v2_n,
         )
     else:
         r2 = {"mu_int": 0.0, "mu_sachs": 0.0, "mu_2b": 0.0, "mu_delta_2bc": 0.0}
@@ -232,34 +244,37 @@ def get_ker(r_g, w_r, m_pi, f_pi, g_A, M_N, R_reg, k_max=K_MAX, n_x=N_X):
     return _KER_CACHE[key]
 
 
-def compute_jacobian(cfg, r_g, dr, w_r, eps=1e-3, clean_radius=True,
+def compute_jacobian(cfg, r_g, dr, w_r, eps=1e-3, fix_v2=True,
                      radius_mode="homothetic_fixed_dEls"):
     """
     Compute exact dimensionless derivatives d ln mu_tot / d ln theta_i by central
     finite differences for ALL physical parameters entering 1B and 2B operators.
-    When clean_radius=True (default):
-      - BCS occupations v_k^2 (label-keyed dict) are held fixed during R_scale,
-        Vso_scale, and M_N derivatives (eliminating the spurious 1/Delta_p BCS
-        crossing pole across the ~86 keV 0g7/2-1d5/2 doublet in 133Cs on the
-        (80, 13.5) grid).
+
+    The BCS occupation freeze (fix_v2) and the nuclear-radius scaling prescription
+    (radius_mode) are strictly decoupled:
+      - When fix_v2=True (default): BCS occupations v_k^2 (label-keyed dict) are
+        held fixed during R_scale, Vso_scale, and M_N derivatives.
+      - When fix_v2=False: BCS occupations v_k^2 are recomputed self-consistently
+        at each perturbed spectrum while retaining the full radius_mode scaling.
       - r0_so_scale is kept at 1.0 so R_so = r0_so * A^{1/3} * R_scale scales
-        ONCE with R_scale (fixing an earlier double-scaling bug R_so ~ R^2).
-      - radius_mode controls (V0_scale, a_ws, Vso_scale) during R_scale variations:
+        ONCE with R_scale.
+      - radius_mode controls (V0_scale, a_ws, Vso_scale, c0_scale, rho0_scale)
+        during R_scale variations:
           * "homothetic_fixed_dEls" (primary): a_ws ~ R, V0 ~ R^-2, Vso ~ R^+4,
             C0 ~ R, rho0 ~ R^-3 -> keeps dln(dE_ls)/dlnR ~ 0 so K_so^q is not
             double-counted.
           * "fixed_aws_V0fix_Vso2": a_ws fixed, V0 fixed, Vso ~ R^+2, C0 ~ R,
-            rho0 ~ R^-3 (dln(dE_ls)/dlnR ~ -2.0 to -2.5).
+            rho0 ~ R^-3 (dln(dE_ls)/dlnR: Rb -0.13/-0.07, Cs -0.91/-0.36).
           * "homothetic_Vso2": a_ws ~ R, V0 ~ R^-2, Vso ~ R^+2, C0 ~ R,
             rho0 ~ R^-3 (dln(dE_ls)/dlnR ~ -2.0, fixed dE_ls/dE_maj).
           * "fixed_aws_V0fix_Vso4": a_ws fixed, V0 fixed, Vso ~ R^+4 (checks
-            pure a_ws/V0 sensitivity at near-constant dE_ls).
+            pure a_ws/V0 sensitivity).
     """
     ker0 = get_ker(r_g, w_r, cfg["m_pi"], cfg["f_pi"], cfg["g_A"], cfg["M_N"], cfg["R_reg"])
     base = eval_full_nucleus(cfg, r_g, dr, w_r, ker=ker0, return_decomp=True)
     mu0 = base["mu_tot"]
-    v2p0 = base["r1"]["v2_p"] if clean_radius else None
-    v2n0 = base["r1"]["v2_n"] if clean_radius else None
+    v2p0 = base["r1"]["v2_p"] if fix_v2 else None
+    v2n0 = base["r1"]["v2_n"] if fix_v2 else None
 
     def d_eval(cp, cm, kp=ker0, km=ker0, fv2p=v2p0, fv2n=v2n0):
         rp = eval_full_nucleus(cp, r_g, dr, w_r, ker=kp, fixed_v2_p=fv2p, fixed_v2_n=fv2n)
@@ -312,7 +327,7 @@ def compute_jacobian(cfg, r_g, dr, w_r, eps=1e-3, clean_radius=True,
         else:
             raise ValueError(f"Unknown radius_mode: {radius_mode}")
 
-    def d_radius_clean():
+    def d_radius():
         lam_p, lam_m = math.exp(eps), math.exp(-eps)
         cp = _radius_cfg(lam_p)
         cm = _radius_cfg(lam_m)
@@ -368,10 +383,10 @@ def compute_jacobian(cfg, r_g, dr, w_r, eps=1e-3, clean_radius=True,
         "f_pi": d_param_mult("f_pi", needs_ker=True),
         "g_A": d_param_mult("g_A", needs_ker=True),
         "m_rho": d_param_mult("m_rho", needs_ker=False),
-        "M_N": d_param_mult("M_N", needs_ker=True, use_fv2=clean_radius),
+        "M_N": d_param_mult("M_N", needs_ker=True, use_fv2=fix_v2),
         "M_Delta": d_param_mult("M_Delta", needs_ker=False),
-        "R_scale": d_radius_clean() if clean_radius else d_param_mult("R_scale", needs_ker=False),
-        "Vso_scale": d_param_mult("Vso_scale", needs_ker=False, use_fv2=clean_radius),
+        "R_scale": d_radius(),
+        "Vso_scale": d_param_mult("Vso_scale", needs_ker=False, use_fv2=fix_v2),
         "g_SR": d_additive("g_SR_shift", g_SR_ref),
         "gp_SR": d_additive("gp_SR_shift", gp_SR_ref),
         "delta_gl_IV": d_additive("delta_gl_IV", cfg["delta_gl_IV"]),
@@ -382,8 +397,9 @@ def compute_jacobian(cfg, r_g, dr, w_r, eps=1e-3, clean_radius=True,
         J["R_reg"] = {"tot": 0.0, "1b": 0.0, "2b_int": 0.0, "2b_S": 0.0, "2b_D": 0.0}
 
     meta_lm = {"g_SR_ref": g_SR_ref, "gp_SR_ref": gp_SR_ref,
+               "fix_v2": fix_v2,
                "radius_mode": radius_mode,
-               "dln_dEls_dlnR": measure_dln_dEls_dlnR() if clean_radius else None}
+               "dln_dEls_dlnR": measure_dln_dEls_dlnR()}
     return base, J, meta_lm
 
 
@@ -609,7 +625,9 @@ def main():
                 "J": J, "meta_lm": mlm, "cfg": {k: v for k, v in c.items()},
             }
         dkq = entry["87Rb"]["K_q"] - entry["133Cs"]["K_q"]
+        dkqs = entry["87Rb"]["K_q_plus_s"] - entry["133Cs"]["K_q_plus_s"]
         entry["dKq_Rb_minus_Cs"] = dkq
+        entry["dKqs_Rb_minus_Cs"] = dkqs
         models_out[mname] = entry
         rb, cs = entry["87Rb"], entry["133Cs"]
         print(f"  {mname:17s} | {rb['mu_tot']:+7.3f} {rb['gp_tot']:4.2f} {rb['K_q']:+7.4f} {rb['K_s']:+7.4f} | "
@@ -701,20 +719,335 @@ def main():
         print(f"  {sname:23s} | Rb: Kq={kq_rb:+.4f}, Ks={ks_rb:+.4f} | Cs: Kq={kq_cs:+.4f}, Ks={ks_cs:+.4f} | dKq={kq_rb-kq_cs:+.4f}")
 
     # =========================================================================
-    # 7. Correlated Monte Carlo Uncertainty Budget (N_MC = 5000)
+    # 7. Decoupled Free-v2 BCS Occupation-Rearrangement Diagnostic
+    #    Keeps the full radius_mode scaling (a_ws, V0, Vso, C0, rho0) and frees
+    #    ONLY the BCS occupations v_k^2 (fix_v2=False). Computed for the primary
+    #    calibrated model M1_cal_R0 (plus gap scan at 0.3*Delta_emp with and
+    #    without g' retuning), the alternative radius prescriptions, and M0.
+    # =========================================================================
+    print("\n=== [7] Decoupled Free-v2 BCS Rearrangement Diagnostic (retaining radius_mode scaling) ===")
+    bcs_diag = {"primary_M1_cal_R0": {}, "M0_untuned_R0": {}, "133Cs_gap_and_radius_scan": {}}
+    for name in ("87Rb", "133Cs"):
+        c_prim = dict(models_out[primary_key][name]["cfg"])
+        _, J_free, _ = compute_jacobian(c_prim, r_g, dr, w_r, eps=1e-3, fix_v2=False,
+                                        radius_mode="homothetic_fixed_dEls")
+        kq_free, _ = combine_K(J_free, K_q_central)
+        ks_free, _ = combine_K(J_free, K_s_central)
+        kq_fix = models_out[primary_key][name]["K_q"]
+        ks_fix = models_out[primary_key][name]["K_s"]
+        bcs_diag["primary_M1_cal_R0"][name] = {
+            "pair_scale": c_prim["pair_scale"],
+            "gp_tot": c_prim["gp_tot"],
+            "J_R_fix": models_out[primary_key][name]["J"]["R_scale"]["tot"],
+            "J_R_free": J_free["R_scale"]["tot"],
+            "J_Vso_fix": models_out[primary_key][name]["J"]["Vso_scale"]["tot"],
+            "J_Vso_free": J_free["Vso_scale"]["tot"],
+            "J_MN_fix": models_out[primary_key][name]["J"]["M_N"]["tot"],
+            "J_MN_free": J_free["M_N"]["tot"],
+            "K_q_fix_v2": kq_fix,
+            "K_q_free_v2": kq_free,
+            "delta_K_q": kq_free - kq_fix,
+            "K_s_fix_v2": ks_fix,
+            "K_s_free_v2": ks_free,
+            "delta_K_s": ks_free - ks_fix,
+        }
+        print(f"  M1_cal_R0 {name:5s} (ps={c_prim['pair_scale']:.1f}, gp={c_prim['gp_tot']:.3f}): "
+              f"K_q {kq_fix:+.4f} -> {kq_free:+.4f} [diff={kq_free-kq_fix:+.4f}, dKs={ks_free-ks_fix:+.4f}; "
+              f"J_R={J_free['R_scale']['tot']:+.3f}, J_Vso={J_free['Vso_scale']['tot']:+.3f}]")
+
+        c_m0 = dict(models_out["M0_untuned_R0"][name]["cfg"])
+        _, J_free_m0, _ = compute_jacobian(c_m0, r_g, dr, w_r, eps=1e-3, fix_v2=False,
+                                           radius_mode="homothetic_fixed_dEls")
+        kq_fm0, _ = combine_K(J_free_m0, K_q_central)
+        ks_fm0, _ = combine_K(J_free_m0, K_s_central)
+        kq_m0 = models_out["M0_untuned_R0"][name]["K_q"]
+        ks_m0 = models_out["M0_untuned_R0"][name]["K_s"]
+        bcs_diag["M0_untuned_R0"][name] = {
+            "pair_scale": c_m0["pair_scale"],
+            "gp_tot": c_m0["gp_tot"],
+            "J_R_free": J_free_m0["R_scale"]["tot"],
+            "J_Vso_free": J_free_m0["Vso_scale"]["tot"],
+            "K_q_fix_v2": kq_m0,
+            "K_q_free_v2": kq_fm0,
+            "delta_K_q": kq_fm0 - kq_m0,
+            "K_s_fix_v2": ks_m0,
+            "K_s_free_v2": ks_fm0,
+            "delta_K_s": ks_fm0 - ks_m0,
+        }
+        print(f"  M0_untuned {name:5s} (ps={c_m0['pair_scale']:.1f}, gp={c_m0['gp_tot']:.3f}): "
+              f"K_q {kq_m0:+.4f} -> {kq_fm0:+.4f} [diff={kq_fm0-kq_m0:+.4f}, dKs={ks_fm0-ks_m0:+.4f}]")
+
+    # Detailed 133Cs scan: radius_mode x (pair_scale=1.0, 0.3 without retuning, 0.3 with retuning)
+    c_cs_cal = dict(models_out[primary_key]["133Cs"]["cfg"])
+    c_cs_p03_nr = dict(c_cs_cal, pair_scale=0.3)
+    gp_cs_p03_rt, _ = calibrate_gp(c_cs_p03_nr, 2.582025, r_g, dr, w_r, ker_r0)
+    c_cs_p03_rt = dict(c_cs_p03_nr, gp_tot=gp_cs_p03_rt)
+    scan_cases = [
+        ("homothetic_fixed_dEls_ps1.0",  c_cs_cal,    "homothetic_fixed_dEls"),
+        ("homothetic_fixed_dEls_ps0.3_noretune", c_cs_p03_nr, "homothetic_fixed_dEls"),
+        ("homothetic_fixed_dEls_ps0.3_retuned",  c_cs_p03_rt, "homothetic_fixed_dEls"),
+        ("fixed_aws_V0fix_Vso2_ps1.0",   c_cs_cal,    "fixed_aws_V0fix_Vso2"),
+        ("fixed_aws_V0fix_Vso2_ps0.3_noretune",  c_cs_p03_nr, "fixed_aws_V0fix_Vso2"),
+        ("homothetic_Vso2_ps1.0",        c_cs_cal,    "homothetic_Vso2"),
+        ("homothetic_Vso2_ps0.3_noretune",       c_cs_p03_nr, "homothetic_Vso2"),
+    ]
+    J_cs_free_ps1 = {}
+    for tag, cfg_s, rmode in scan_cases:
+        _, Jf_s, _ = compute_jacobian(cfg_s, r_g, dr, w_r, eps=1e-3, fix_v2=True, radius_mode=rmode)
+        _, Ju_s, _ = compute_jacobian(cfg_s, r_g, dr, w_r, eps=1e-3, fix_v2=False, radius_mode=rmode)
+        if tag.endswith("_ps1.0"):
+            J_cs_free_ps1[rmode] = Ju_s
+        kqf_s, _ = combine_K(Jf_s, K_q_central)
+        kqu_s, _ = combine_K(Ju_s, K_q_central)
+        ksf_s, _ = combine_K(Jf_s, K_s_central)
+        ksu_s, _ = combine_K(Ju_s, K_s_central)
+        # Measure d(e(1d5/2) - e(0g7/2)) / d ln R for this radius_mode
+        eps_g = 1e-3
+        lam_p, lam_m = math.exp(eps_g), math.exp(-eps_g)
+        def _sp_gap(lam):
+            if rmode == "homothetic_fixed_dEls":
+                kw = dict(R_scale=lam, a_diff=cfg_s["a_ws"]*lam, V0_scale=lam**(-2), Vso_scale=lam**4)
+            elif rmode == "fixed_aws_V0fix_Vso2":
+                kw = dict(R_scale=lam, a_diff=cfg_s["a_ws"], V0_scale=1.0, Vso_scale=lam**2)
+            else:
+                kw = dict(R_scale=lam, a_diff=cfg_s["a_ws"]*lam, V0_scale=lam**(-2), Vso_scale=lam**2)
+            sp = build_ws_spectrum(55, 78, True, r_g, dr, l_max=6, n_per_ch=5,
+                                   r0_so=1.27, m_N=cfg_s["M_N"], r0=cfg_s["r0_ws"], **kw)
+            return next(s["e"] for s in sp if s["label"] == "1d5/2") - next(s["e"] for s in sp if s["label"] == "0g7/2")
+        dgap_dlnR = (_sp_gap(lam_p) - _sp_gap(lam_m)) / (2.0 * eps_g)
+        bcs_diag["133Cs_gap_and_radius_scan"][tag] = {
+            "radius_mode": rmode, "pair_scale": cfg_s["pair_scale"], "gp_tot": cfg_s["gp_tot"],
+            "d_gap_1d5_0g7_dlnR_MeV": dgap_dlnR,
+            "K_q_fix_v2": kqf_s, "K_q_free_v2": kqu_s, "delta_K_q": kqu_s - kqf_s,
+            "K_s_fix_v2": ksf_s, "K_s_free_v2": ksu_s, "delta_K_s": ksu_s - ksf_s,
+            "J_R_fix": Jf_s["R_scale"]["tot"], "J_R_free": Ju_s["R_scale"]["tot"],
+            "J_Vso_fix": Jf_s["Vso_scale"]["tot"], "J_Vso_free": Ju_s["Vso_scale"]["tot"],
+        }
+        print(f"  133Cs {tag:38s}: K_q {kqf_s:+.4f} -> {kqu_s:+.4f} [diff={kqu_s-kqf_s:+.4f}, dgap/dlnR={dgap_dlnR:+.2f} MeV]")
+
+    # Robustness checks on 133Cs BCS rearrangement:
+    # (a) Vary Vso_scale (0.90, 1.00, 1.05) -> doublet splitting +469 keV to -105 keV
+    # (b) Check regulated (M1_cal_R10) and VS-IMSRG-dressed (M2_imsrg_cal_R0) models
+    # (c) Direct pairing-gap derivative d ln mu / d ln Delta_pair
+    bcs_diag["133Cs_doublet_splitting_robustness"] = {}
+    for vs in (0.90, 1.00, 1.05):
+        sp_v = build_ws_spectrum(55, 78, True, r_g, dr, l_max=6, n_per_ch=5, Vso_scale=vs)
+        gap_keV = (next(s["e"] for s in sp_v if s["label"] == "1d5/2")
+                   - next(s["e"] for s in sp_v if s["label"] == "0g7/2")) * 1000.0
+        if vs == 1.00:
+            kqf_v = bcs_diag["primary_M1_cal_R0"]["133Cs"]["K_q_fix_v2"]
+            kqu_v = bcs_diag["primary_M1_cal_R0"]["133Cs"]["K_q_free_v2"]
+        else:
+            c_v = dict(c_cs_cal, Vso_scale=vs)
+            _, Jf_v, _ = compute_jacobian(c_v, r_g, dr, w_r, eps=1e-3, fix_v2=True, radius_mode="homothetic_fixed_dEls")
+            _, Ju_v, _ = compute_jacobian(c_v, r_g, dr, w_r, eps=1e-3, fix_v2=False, radius_mode="homothetic_fixed_dEls")
+            kqf_v, _ = combine_K(Jf_v, K_q_central)
+            kqu_v, _ = combine_K(Ju_v, K_q_central)
+        bcs_diag["133Cs_doublet_splitting_robustness"][f"Vso_{vs:.2f}"] = {
+            "gap_1d5_minus_0g7_keV": gap_keV,
+            "K_q_fix_v2": kqf_v, "K_q_free_v2": kqu_v, "delta_K_q": kqu_v - kqf_v,
+        }
+        print(f"  133Cs doublet check Vso={vs:.2f} (gap={gap_keV:+6.1f} keV): K_q {kqf_v:+.4f} -> {kqu_v:+.4f} [diff={kqu_v-kqf_v:+.4f}]")
+
+    bcs_diag["133Cs_model_robustness"] = {}
+    for m_chk in ("M1_cal_R10", "M2_imsrg_cal_R0"):
+        c_chk = dict(models_out[m_chk]["133Cs"]["cfg"])
+        _, Ju_chk, _ = compute_jacobian(c_chk, r_g, dr, w_r, eps=1e-3, fix_v2=False, radius_mode="homothetic_fixed_dEls")
+        kqf_chk = models_out[m_chk]["133Cs"]["K_q"]
+        kqu_chk, _ = combine_K(Ju_chk, K_q_central)
+        bcs_diag["133Cs_model_robustness"][m_chk] = {
+            "K_q_fix_v2": kqf_chk, "K_q_free_v2": kqu_chk, "delta_K_q": kqu_chk - kqf_chk,
+        }
+        print(f"  133Cs model check {m_chk:16s}: K_q {kqf_chk:+.4f} -> {kqu_chk:+.4f} [diff={kqu_chk-kqf_chk:+.4f}]")
+
+    eps_d = 1e-3
+    mu_dp_0 = models_out[primary_key]["133Cs"]["mu_tot"]
+    mu_dp_p = eval_full_nucleus(dict(c_cs_cal, pair_scale=math.exp(eps_d)), r_g, dr, w_r, ker=ker_r0)["mu_tot"]
+    mu_dp_m = eval_full_nucleus(dict(c_cs_cal, pair_scale=math.exp(-eps_d)), r_g, dr, w_r, ker=ker_r0)["mu_tot"]
+    J_Delta_pair_cs = (mu_dp_p - mu_dp_m) / (2.0 * eps_d * mu_dp_0)
+    bcs_diag["133Cs_dlnmu_dlnDelta_pair"] = J_Delta_pair_cs
+    print(f"  133Cs direct pairing-gap sensitivity d ln mu / d ln Delta_pair = {J_Delta_pair_cs:+.5f}")
+
+    # Self-consistent constant-G BCS check for 133Cs (e < 5.0 MeV active window matching solve_bcs):
+    # Quantifies additional gap-evolution shift on top of fixed-Delta free-v2 under G ~ R^0, R^-2, R^-3.
+    from scipy.optimize import brentq as _brentq
+    _orig_solve_bcs = mr.solve_bcs
+    def _eval_cs_scaled_D(p_fac, n_fac):
+        def _patched_bcs(spec, N_target, delta_target, block_label=None):
+            return _orig_solve_bcs(spec, N_target, delta_target * (p_fac if N_target == 55 else n_fac), block_label=block_label)
+        mr.solve_bcs = _patched_bcs
+        try:
+            return eval_full_nucleus(c_cs_cal, r_g, dr, w_r, ker=ker_r0)["mu_tot"]
+        finally:
+            mr.solve_bcs = _orig_solve_bcs
+    J_Dp_cs = (_eval_cs_scaled_D(math.exp(eps_d), 1.0) - _eval_cs_scaled_D(math.exp(-eps_d), 1.0)) / (2.0 * eps_d * mu_dp_0)
+    J_Dn_cs = (_eval_cs_scaled_D(1.0, math.exp(eps_d)) - _eval_cs_scaled_D(1.0, math.exp(-eps_d))) / (2.0 * eps_d * mu_dp_0)
+
+    def _cal_constG(spec, N_t, D0, blk_lbl):
+        _, _, lam0, blk = mr.solve_bcs(spec, N_t, D0, block_label=blk_lbl)
+        act_lbls = {st["label"] for st in spec if st["e"] < 5.0}
+        inv_G = 0.0
+        for i, st in enumerate(spec):
+            if st["label"] not in act_lbls:
+                continue
+            edeg = max(0.0, float(st["deg"]) - 2.0) if (blk is not None and i == blk) else float(st["deg"])
+            inv_G += (edeg / 4.0) / math.sqrt((st["e"] - lam0)**2 + D0**2)
+        return 1.0 / inv_G, act_lbls
+
+    def _solve_constG(spec, N_t, Gv, blk_lbl, act_lbls):
+        act = [i for i, st in enumerate(spec) if st["label"] in act_lbls]
+        blk = next((i for i, st in enumerate(spec) if st["label"] == blk_lbl), None) if blk_lbl else None
+        edegs = [max(0.0, float(spec[i]["deg"]) - 2.0) if (blk is not None and i == blk) else float(spec[i]["deg"]) for i in act]
+        n_pair = N_t - (1 if blk is not None else 0)
+        emin = min(spec[i]["e"] for i in act) - 10.0
+        emax = max(spec[i]["e"] for i in act) + 10.0
+        def _gap_res(D):
+            lam = _brentq(lambda l: sum(ed * 0.5 * (1.0 - (spec[i]["e"] - l) / math.sqrt((spec[i]["e"] - l)**2 + D**2))
+                                        for i, ed in zip(act, edegs) if ed > 0) - n_pair, emin, emax)
+            return sum((ed / 4.0) / math.sqrt((spec[i]["e"] - lam)**2 + D**2) for i, ed in zip(act, edegs) if ed > 0) - 1.0 / Gv
+        return 0.0 if _gap_res(1e-4) <= 0 else float(_brentq(_gap_res, 1e-4, 15.0))
+
+    D_emp_cs = 12.0 / math.sqrt(133.0)
+    sp_p0_cs = build_ws_spectrum(55, 78, True, r_g, dr, l_max=6, n_per_ch=5)
+    sp_n0_cs = build_ws_spectrum(55, 78, False, r_g, dr, l_max=6, n_per_ch=5)
+    Gp_cs, act_p_cs = _cal_constG(sp_p0_cs, 55, D_emp_cs, "0g7/2")
+    Gn_cs, act_n_cs = _cal_constG(sp_n0_cs, 78, D_emp_cs, None)
+    lam_p_d, lam_m_d = math.exp(eps_d), math.exp(-eps_d)
+    spp_Rp = build_ws_spectrum(55, 78, True, r_g, dr, l_max=6, n_per_ch=5, R_scale=lam_p_d, a_diff=0.67*lam_p_d, V0_scale=lam_p_d**(-2), Vso_scale=lam_p_d**4)
+    spp_Rm = build_ws_spectrum(55, 78, True, r_g, dr, l_max=6, n_per_ch=5, R_scale=lam_m_d, a_diff=0.67*lam_m_d, V0_scale=lam_m_d**(-2), Vso_scale=lam_m_d**4)
+    spn_Rp = build_ws_spectrum(55, 78, False, r_g, dr, l_max=6, n_per_ch=5, R_scale=lam_p_d, a_diff=0.67*lam_p_d, V0_scale=lam_p_d**(-2), Vso_scale=lam_p_d**4)
+    spn_Rm = build_ws_spectrum(55, 78, False, r_g, dr, l_max=6, n_per_ch=5, R_scale=lam_m_d, a_diff=0.67*lam_m_d, V0_scale=lam_m_d**(-2), Vso_scale=lam_m_d**4)
+    spp_Vp = build_ws_spectrum(55, 78, True, r_g, dr, l_max=6, n_per_ch=5, Vso_scale=lam_p_d)
+    spp_Vm = build_ws_spectrum(55, 78, True, r_g, dr, l_max=6, n_per_ch=5, Vso_scale=lam_m_d)
+    spn_Vp = build_ws_spectrum(55, 78, False, r_g, dr, l_max=6, n_per_ch=5, Vso_scale=lam_p_d)
+    spn_Vm = build_ws_spectrum(55, 78, False, r_g, dr, l_max=6, n_per_ch=5, Vso_scale=lam_m_d)
+    spp_Mp = build_ws_spectrum(55, 78, True, r_g, dr, l_max=6, n_per_ch=5, m_N=M_N_DEFAULT*lam_p_d)
+    spp_Mm = build_ws_spectrum(55, 78, True, r_g, dr, l_max=6, n_per_ch=5, m_N=M_N_DEFAULT*lam_m_d)
+    spn_Mp = build_ws_spectrum(55, 78, False, r_g, dr, l_max=6, n_per_ch=5, m_N=M_N_DEFAULT*lam_p_d)
+    spn_Mm = build_ws_spectrum(55, 78, False, r_g, dr, l_max=6, n_per_ch=5, m_N=M_N_DEFAULT*lam_m_d)
+    dlnDp_V = (math.log(_solve_constG(spp_Vp, 55, Gp_cs, "0g7/2", act_p_cs)) - math.log(_solve_constG(spp_Vm, 55, Gp_cs, "0g7/2", act_p_cs))) / (2.0 * eps_d)
+    dlnDn_V = (math.log(_solve_constG(spn_Vp, 78, Gn_cs, None, act_n_cs)) - math.log(_solve_constG(spn_Vm, 78, Gn_cs, None, act_n_cs))) / (2.0 * eps_d)
+    dlnDp_M = (math.log(_solve_constG(spp_Mp, 55, Gp_cs, "0g7/2", act_p_cs)) - math.log(_solve_constG(spp_Mm, 55, Gp_cs, "0g7/2", act_p_cs))) / (2.0 * eps_d)
+    dlnDn_M = (math.log(_solve_constG(spn_Mp, 78, Gn_cs, None, act_n_cs)) - math.log(_solve_constG(spn_Mm, 78, Gn_cs, None, act_n_cs))) / (2.0 * eps_d)
+    constG_out = {"Gp_A_MeV": Gp_cs * 133.0, "Gn_A_MeV": Gn_cs * 133.0,
+                  "J_Delta_p": J_Dp_cs, "J_Delta_n": J_Dn_cs,
+                  "dlnDp_dlnVso": dlnDp_V, "dlnDn_dlnVso": dlnDn_V,
+                  "dlnDp_dlnMN": dlnDp_M, "dlnDn_dlnMN": dlnDn_M, "scalings": {}}
+    kq_cs_free_base = bcs_diag["primary_M1_cal_R0"]["133Cs"]["K_q_free_v2"]
+    for g_exp in (0, -2, -3):
+        dlnDp_R = (math.log(_solve_constG(spp_Rp, 55, Gp_cs * (lam_p_d**g_exp), "0g7/2", act_p_cs))
+                   - math.log(_solve_constG(spp_Rm, 55, Gp_cs * (lam_m_d**g_exp), "0g7/2", act_p_cs))) / (2.0 * eps_d)
+        dlnDn_R = (math.log(_solve_constG(spn_Rp, 78, Gn_cs * (lam_p_d**g_exp), None, act_n_cs))
+                   - math.log(_solve_constG(spn_Rm, 78, Gn_cs * (lam_m_d**g_exp), None, act_n_cs))) / (2.0 * eps_d)
+        extra_kq = ((J_Dp_cs * dlnDp_R + J_Dn_cs * dlnDn_R) * K_R_q
+                    + (J_Dp_cs * dlnDp_V + J_Dn_cs * dlnDn_V) * K_Vso_q
+                    + (J_Dp_cs * dlnDp_M + J_Dn_cs * dlnDn_M) * K_N_q)
+        constG_out["scalings"][f"G_R{g_exp:+d}"] = {
+            "dlnDp_dlnR": dlnDp_R, "dlnDn_dlnR": dlnDn_R,
+            "extra_delta_K_q_on_free_v2": extra_kq,
+            "K_q_constG_total": kq_cs_free_base + extra_kq,
+        }
+    bcs_diag["133Cs_self_consistent_constG_bcs"] = constG_out
+    print(f"  133Cs const-G BCS (Gp*A={Gp_cs*133:.2f}, Gn*A={Gn_cs*133:.2f} MeV; J_Dp={J_Dp_cs:+.5f}, J_Dn={J_Dn_cs:+.5f}): "
+          + ", ".join(f"{k}: dKq={v['extra_delta_K_q_on_free_v2']:+.4f} (tot={v['K_q_constG_total']:+.4f})"
+                      for k, v in constG_out["scalings"].items()))
+
+    # =========================================================================
+    # 7b. Physical Radius-Scaling Diagnostics (Matter RMS Radius, Binding-Energy
+    #     Response K_B^q, and Dimensionful-vs-Dimensionless Residual Interaction)
+    # =========================================================================
+    print("\n=== [7b] Radius-Scaling Physics Diagnostics (dln R_mat / dln R, K_B^q, C0~1 check) ===")
+    radius_phys_diag = {}
+    for name, Z, N, is_vp, vlab, mu_exp, _, _ in TARGETS:
+        c_p = dict(models_out[primary_key][name]["cfg"])
+        b_p = eval_full_nucleus(c_p, r_g, dr, w_r, ker=ker_r0, return_decomp=True)
+        v2p_f, v2n_f = b_p["r1"]["v2_p"], b_p["r1"]["v2_n"]
+        mu0_p = b_p["mu_tot"]
+        KQ0_p = models_out[primary_key][name]["K_q"]
+        JR0_p = models_out[primary_key][name]["J"]["R_scale"]["tot"]
+        magic = {2, 8, 20, 28, 50, 82, 126}
+        has_pair_p = (Z not in magic) and (c_p["pair_scale"] > 1e-6)
+
+        def _rmat_and_eval(rmode, lam):
+            if rmode == "homothetic_fixed_dEls":
+                kw = dict(R_scale=lam, a_diff=c_p["a_ws"]*lam, V0_scale=lam**(-2), Vso_scale=lam**4)
+            elif rmode == "fixed_aws_V0fix_Vso2":
+                kw = dict(R_scale=lam, a_diff=c_p["a_ws"], V0_scale=1.0, Vso_scale=lam**2)
+            else:
+                kw = dict(R_scale=lam, a_diff=c_p["a_ws"]*lam, V0_scale=lam**(-2), Vso_scale=lam**2)
+            spp = build_ws_spectrum(Z, N, True, r_g, dr, l_max=6, n_per_ch=5, r0_so=1.27, m_N=c_p["M_N"], r0=c_p["r0_ws"], **kw)
+            spn = build_ws_spectrum(Z, N, False, r_g, dr, l_max=6, n_per_ch=5, r0_so=1.27, m_N=c_p["M_N"], r0=c_p["r0_ws"], **kw)
+            def _rms(sp, vd, is_p_sp):
+                r2s, ns = 0.0, 0.0
+                for s in sp:
+                    v = vd[s["label"]]
+                    occ = (1.0 + max(0.0, s["deg"] - 2.0) * v) if (is_p_sp and s["label"] == vlab and has_pair_p) else s["deg"] * v
+                    r2s += occ * float(np.sum(s["u"]**2 * r_g**2) * dr)
+                    ns += occ
+                return math.sqrt(r2s / ns), ns
+            Rp, Np = _rms(spp, v2p_f, True)
+            Rn, Nn = _rms(spn, v2n_f, False)
+            Rmat = math.sqrt((Np * Rp**2 + Nn * Rn**2) / (Np + Nn))
+            vs = next(s for s in spp if s["label"] == vlab)
+            rval = math.sqrt(float(np.sum(vs["u"]**2 * r_g**2) * dr))
+            return Rp, Rmat, vs["e"], rval
+
+        entry_rp = {}
+        for mkey, rmode in [("M1_cal_R0", "homothetic_fixed_dEls"),
+                            ("M_R_aws_V0fix2", "fixed_aws_V0fix_Vso2"),
+                            ("M_R_hom_Vso2", "homothetic_Vso2")]:
+            Rp_p, Rm_p, ev_p, rv_p = _rmat_and_eval(rmode, lam_p_d)
+            Rp_m, Rm_m, ev_m, rv_m = _rmat_and_eval(rmode, lam_m_d)
+            dlnRp = (math.log(Rp_p) - math.log(Rp_m)) / (2.0 * eps_d)
+            dlnRm = (math.log(Rm_p) - math.log(Rm_m)) / (2.0 * eps_d)
+            dlnrv = (math.log(rv_p) - math.log(rv_m)) / (2.0 * eps_d)
+            deval = (ev_p - ev_m) / (2.0 * eps_d)
+            ev0 = 0.5 * (ev_p + ev_m)
+            KB_q = -(deval / abs(ev0)) * K_R_q
+            JR_m = models_out[mkey][name]["J"]["R_scale"]["tot"]
+            Kq_m = models_out[mkey][name]["K_q"]
+            Kq_norm = Kq_m + JR_m * (1.0 / dlnRm - 1.0) * K_R_q
+            entry_rp[mkey] = {
+                "radius_mode": rmode,
+                "dlnR_p_dlnR": dlnRp, "dlnR_mat_dlnR": dlnRm, "dlnr_val_dlnR": dlnrv,
+                "de_val_dlnR_MeV": deval, "K_B_val_q": KB_q,
+                "K_q": Kq_m, "K_q_norm_Rmat": Kq_norm,
+            }
+            print(f"  {name:5s} {mkey:15s}: dlnRmat/dlnR={dlnRm:+.3f}, K_B^q={KB_q:+.2f}, K_q={Kq_m:+.4f}, K_q(norm Rmat)={Kq_norm:+.4f}")
+
+        # Fixed dimensionful residual interaction (C0~1, rho~R^-3) under homothetic_fixed_dEls & homothetic_Vso2
+        for tag_c0, vso_e in [("fixed_dimful_V_fixed_dEls", 4), ("fixed_dimful_V_Vso2", 2)]:
+            cp_c = dict(c_p, R_scale=lam_p_d, a_ws=c_p["a_ws"]*lam_p_d, V0_scale=lam_p_d**(-2),
+                        Vso_scale=c_p["Vso_scale"]*(lam_p_d**vso_e), c0_scale=1.0, rho0_scale=lam_p_d**(-3))
+            cm_c = dict(c_p, R_scale=lam_m_d, a_ws=c_p["a_ws"]*lam_m_d, V0_scale=lam_m_d**(-2),
+                        Vso_scale=c_p["Vso_scale"]*(lam_m_d**vso_e), c0_scale=1.0, rho0_scale=lam_m_d**(-3))
+            jr_c = (eval_full_nucleus(cp_c, r_g, dr, w_r, ker=ker_r0, fixed_v2_p=v2p_f, fixed_v2_n=v2n_f)["mu_tot"]
+                    - eval_full_nucleus(cm_c, r_g, dr, w_r, ker=ker_r0, fixed_v2_p=v2p_f, fixed_v2_n=v2n_f)["mu_tot"]) / (2.0 * eps_d * mu0_p)
+            kq_c = KQ0_p + (jr_c - JR0_p) * K_R_q
+            entry_rp[tag_c0] = {"J_R": jr_c, "K_q": kq_c}
+            print(f"  {name:5s} {tag_c0:26s}: J_R={jr_c:+.4f}, K_q={kq_c:+.4f}")
+        radius_phys_diag[name] = entry_rp
+
+    # =========================================================================
+    # 8. Correlated Monte Carlo Uncertainty Budget (N_MC = 50000)
     #    Propagates ALL hadronic + nucleon + nuclear-medium + 2BC/many-body
-    #    model uncertainties (including eta_MB, R_reg, pairing, delta_gl_IV,
-    #    N3LO 2BC truncation, and residual nuclear-structure spread!).
+    #    model uncertainties, including:
+    #      - Full-envelope radius-prescription systematic sys_R_prescr
+    #        (maximum full distance from primary M1_cal_R0 across alternative
+    #        prescriptions M_R_aws_V0fix2 and M_R_hom_Vso2, since M1_cal_R0 sits
+    #        at one end of the prescription family)
+    #      - BCS occupation-rearrangement systematic sys_bcs_rearr from the
+    #        decoupled primary diagnostic (0.0000 for 87Rb at ps=0, +0.0420 for
+    #        133Cs at ps=1.0).
     # =========================================================================
     rng = np.random.default_rng(20261225)
-    N_MC = 5000
+    N_MC = 50000
+    N_HALF = N_MC // 2
 
-    # Nuclear-model systematic shifts relative to M1_cal_R0, estimated from full model suite:
-    #   - 2BC many-body dressing (eta_S: 1.0 -> 1.58, eta_int: 1.0 -> 0.60, paired w/ delta_gl_IV = -0.09)
-    #   - Regulator R_reg: 0.0 -> 1.0 fm
-    #   - Pairing (87Rb pair_scale 0.0 -> 1.0; 133Cs 0.5 -> 1.5)
-    #   - N3LO 2BC truncation: +/- 20% of mu_2B^OPE (chiral EFT (m_pi/Lambda_b)^2 & missing contact/Delta-T 2BC)
-    #   - Unmodeled 2p-2h/deformed/open-shell nuclear structure (captured via spread across M0/M1/M2 + delta_2bc)
+    def _anti_std(n_half=N_HALF):
+        z = rng.normal(0.0, 1.0, size=n_half)
+        return np.concatenate([z, -z])
+
     J_rb = models_out[primary_key]["87Rb"]["J"]
     J_cs = models_out[primary_key]["133Cs"]["J"]
 
@@ -725,8 +1058,8 @@ def main():
         nuc_n, field = obs
         return models_out[m_a][nuc_n][field] - models_out[m_b][nuc_n][field]
 
-    # Measure systematic 1-sigma from M1_cal_R0 vs M2_imsrg_cal_R0 (half-difference if bracketed, or full RMS!)
-    # Use conservative full half-spread of (M0_untuned_R0, M1_cal_R0, M1_cal_R10, M2_imsrg_cal_R0)!
+    # One-sided model systematics use 1.0 * full shift relative to M1_cal_R0;
+    # two-sided bracketed parameters (g'_ND, 133Cs pair_scale) use 0.5 * span.
     sys_2p2h_rb_kq = model_diff("M2_imsrg_cal_R0", "M1_cal_R0", ("87Rb", "K_q"))
     sys_2p2h_cs_kq = model_diff("M2_imsrg_cal_R0", "M1_cal_R0", ("133Cs", "K_q"))
     sys_2p2h_rb_ks = model_diff("M2_imsrg_cal_R0", "M1_cal_R0", ("87Rb", "K_s"))
@@ -743,11 +1076,23 @@ def main():
     sys_gpND_cs_kq = 0.5 * model_diff("M_gpND065_R0", "M_gpND035_R0", ("133Cs", "K_q"))
     sys_gpND_rb_ks = 0.5 * model_diff("M_gpND065_R0", "M_gpND035_R0", ("87Rb", "K_s"))
     sys_gpND_cs_ks = 0.5 * model_diff("M_gpND065_R0", "M_gpND035_R0", ("133Cs", "K_s"))
-    # Radius-scaling prescription systematic (homothetic fixed-dE_ls vs fixed-a_ws V0-fixed Vso~R^2)
-    sys_Rpr_rb_kq = 0.5 * model_diff("M_R_aws_V0fix2", "M1_cal_R0", ("87Rb", "K_q"))
-    sys_Rpr_cs_kq = 0.5 * model_diff("M_R_aws_V0fix2", "M1_cal_R0", ("133Cs", "K_q"))
-    sys_Rpr_rb_ks = 0.5 * model_diff("M_R_aws_V0fix2", "M1_cal_R0", ("87Rb", "K_s"))
-    sys_Rpr_cs_ks = 0.5 * model_diff("M_R_aws_V0fix2", "M1_cal_R0", ("133Cs", "K_s"))
+
+    # Full-envelope radius-prescription systematic: full distance from M1_cal_R0 to the
+    # farthest alternative in {M_R_aws_V0fix2, M_R_hom_Vso2} for each nucleus.
+    r_alts = ("M_R_aws_V0fix2", "M_R_hom_Vso2")
+    sys_Rpr_rb_kq = max((model_diff(ma, "M1_cal_R0", ("87Rb", "K_q")) for ma in r_alts), key=abs)
+    sys_Rpr_cs_kq = max((model_diff(ma, "M1_cal_R0", ("133Cs", "K_q")) for ma in r_alts), key=abs)
+    sys_Rpr_rb_ks = max((model_diff(ma, "M1_cal_R0", ("87Rb", "K_s")) for ma in r_alts), key=abs)
+    sys_Rpr_cs_ks = max((model_diff(ma, "M1_cal_R0", ("133Cs", "K_s")) for ma in r_alts), key=abs)
+    # Also retain single-alternative distance to M_R_aws_V0fix2 for explicit sensitivity comparison:
+    sys_Rpr_aws_rb_kq = model_diff("M_R_aws_V0fix2", "M1_cal_R0", ("87Rb", "K_q"))
+    sys_Rpr_aws_cs_kq = model_diff("M_R_aws_V0fix2", "M1_cal_R0", ("133Cs", "K_q"))
+
+    # Decoupled BCS occupation-rearrangement systematic (full shift on primary M1_cal_R0):
+    sys_bcsr_rb_kq = bcs_diag["primary_M1_cal_R0"]["87Rb"]["delta_K_q"]
+    sys_bcsr_cs_kq = bcs_diag["primary_M1_cal_R0"]["133Cs"]["delta_K_q"]
+    sys_bcsr_rb_ks = bcs_diag["primary_M1_cal_R0"]["87Rb"]["delta_K_s"]
+    sys_bcsr_cs_ks = bcs_diag["primary_M1_cal_R0"]["133Cs"]["delta_K_s"]
 
     # N3LO 2BC truncation (25% of 2BC K_q/K_s derivative contribution!)
     def two_b_deriv_q(e):
@@ -759,7 +1104,7 @@ def main():
     n3lo_rb_ks = 0.25 * two_b_deriv_s(models_out[primary_key]["87Rb"])
     n3lo_cs_ks = 0.25 * two_b_deriv_s(models_out[primary_key]["133Cs"])
 
-    # Also compute pairing sensitivity for 133Cs directly (pair_scale 0.5 vs 1.5)
+    # Also compute pairing-gap magnitude sensitivity for 133Cs directly (pair_scale 0.5 vs 1.5)
     c_cs_p05 = base_cfg("133Cs", 55, 78, True, "0g7/2", pair_scale=0.5)
     c_cs_p15 = base_cfg("133Cs", 55, 78, True, "0g7/2", pair_scale=1.5)
     _, J_cs05, _ = compute_jacobian(c_cs_p05, r_g, dr, w_r)
@@ -788,25 +1133,25 @@ def main():
     rho_pn_q = -0.30  # shared isovector pion cloud in (g_p, g_n)
     cov_pn_q = np.array([[kp_q_err**2, rho_pn_q * kp_q_err * kn_q_err],
                          [rho_pn_q * kp_q_err * kn_q_err, kn_q_err**2]])
-    pn_draws_q = rng.multivariate_normal([kp_q_run, kn_q_run], cov_pn_q, size=N_MC)
+    L_pn = np.linalg.cholesky(cov_pn_q)
+    z_pn = np.vstack([_anti_std(), _anti_std()])  # (2, N_MC), exact zero mean
+    pn_dev = L_pn @ z_pn
 
-    draws_q = {k: rng.normal(K_q_central[k], sig_q[k], size=N_MC) for k in pkeys}
-    draws_q["g_p"] = pn_draws_q[:, 0]
-    draws_q["g_n"] = pn_draws_q[:, 1]
-    draws_s = {k: rng.normal(K_s_central[k], sig_s[k], size=N_MC) for k in pkeys}
+    draws_q = {k: K_q_central[k] + sig_q[k] * _anti_std() for k in pkeys}
+    draws_q["g_p"] = kp_q_run + pn_dev[0]
+    draws_q["g_n"] = kn_q_run + pn_dev[1]
+    draws_s = {k: K_s_central[k] + sig_s[k] * _anti_std() for k in pkeys}
 
-    # Correlated model-systematic draws (shared nuisance signs between 87Rb & 133Cs!)
-    z_2p2h = rng.normal(0.0, 1.0, size=N_MC)   # 0 -> M1_cal, +1 -> M2_imsrg_cal
-    z_reg = rng.normal(0.0, 1.0, size=N_MC)    # regulator 0 vs 1 fm
-    z_pair = rng.normal(0.0, 1.0, size=N_MC)   # BCS pairing / subshell
-    z_bcs2 = rng.normal(0.0, 1.0, size=N_MC)   # BCS core occ in 2BC
-    z_n3lo_rb = rng.normal(0.0, 1.0, size=N_MC)
-    z_n3lo_cs = rng.normal(0.0, 1.0, size=N_MC)
-    z_gpND = rng.normal(0.0, 1.0, size=N_MC)
-    z_Rpr = rng.normal(0.0, 1.0, size=N_MC)
-    # Use half-difference (symmetric centered around M1_cal, or full? Use 1.0*diff as conservative 1-sigma!)
-    # Specifically: z_2p2h ~ N(0, 1) * (0.7 * diff) spans [M1, M2] smoothly, wait - let's use exact 1.0*diff
-    # for 2p-2h (so M2 sits at 1.0 sigma, very honest!) and 1.0*diff for reg and pair!
+    # Correlated model-systematic draws (shared nuisance signs between 87Rb & 133Cs)
+    z_2p2h = _anti_std()    # 0 -> M1_cal, +1 -> M2_imsrg_cal
+    z_reg = _anti_std()     # regulator 0 vs 1 fm
+    z_pair = _anti_std()    # BCS pairing / subshell
+    z_bcs2 = _anti_std()    # BCS core occ in 2BC
+    z_n3lo_rb = _anti_std()
+    z_n3lo_cs = _anti_std()
+    z_gpND = _anti_std()
+    z_Rpr = _anti_std()
+    z_bcsr = _anti_std()    # BCS occupation rearrangement
 
     mc_rb_q = np.zeros(N_MC); mc_cs_q = np.zeros(N_MC)
     mc_rb_s = np.zeros(N_MC); mc_cs_s = np.zeros(N_MC)
@@ -816,28 +1161,67 @@ def main():
         mc_rb_s += J_rb[k]["tot"] * draws_s[k]
         mc_cs_s += J_cs[k]["tot"] * draws_s[k]
 
-    mc_rb_q_sys = (mc_rb_q + sys_2p2h_rb_kq * z_2p2h + sys_reg_rb_kq * z_reg
-                   + sys_pair_rb_kq * z_pair + sys_bcs2_rb_kq * z_bcs2
-                   + sys_gpND_rb_kq * z_gpND + sys_Rpr_rb_kq * z_Rpr + n3lo_rb_kq * z_n3lo_rb)
-    mc_cs_q_sys = (mc_cs_q + sys_2p2h_cs_kq * z_2p2h + sys_reg_cs_kq * z_reg
-                   + sys_pair_cs_kq * z_pair + sys_bcs2_cs_kq * z_bcs2
-                   + sys_gpND_cs_kq * z_gpND + sys_Rpr_cs_kq * z_Rpr + n3lo_cs_kq * z_n3lo_cs)
+    mc_rb_q_no_bcsr = (mc_rb_q + sys_2p2h_rb_kq * z_2p2h + sys_reg_rb_kq * z_reg
+                       + sys_pair_rb_kq * z_pair + sys_bcs2_rb_kq * z_bcs2
+                       + sys_gpND_rb_kq * z_gpND + sys_Rpr_rb_kq * z_Rpr + n3lo_rb_kq * z_n3lo_rb)
+    mc_cs_q_no_bcsr = (mc_cs_q + sys_2p2h_cs_kq * z_2p2h + sys_reg_cs_kq * z_reg
+                       + sys_pair_cs_kq * z_pair + sys_bcs2_cs_kq * z_bcs2
+                       + sys_gpND_cs_kq * z_gpND + sys_Rpr_cs_kq * z_Rpr + n3lo_cs_kq * z_n3lo_cs)
+
+    mc_rb_q_sys = mc_rb_q_no_bcsr + sys_bcsr_rb_kq * z_bcsr
+    mc_cs_q_sys = mc_cs_q_no_bcsr + sys_bcsr_cs_kq * z_bcsr
     mc_rb_s_sys = (mc_rb_s + sys_2p2h_rb_ks * z_2p2h + sys_reg_rb_ks * z_reg
                    + sys_pair_rb_ks * z_pair + sys_gpND_rb_ks * z_gpND
-                   + sys_Rpr_rb_ks * z_Rpr + n3lo_rb_ks * z_n3lo_rb)
+                   + sys_Rpr_rb_ks * z_Rpr + n3lo_rb_ks * z_n3lo_rb + sys_bcsr_rb_ks * z_bcsr)
     mc_cs_s_sys = (mc_cs_s + sys_2p2h_cs_ks * z_2p2h + sys_reg_cs_ks * z_reg
                    + sys_pair_cs_ks * z_pair + sys_gpND_cs_ks * z_gpND
-                   + sys_Rpr_cs_ks * z_Rpr + n3lo_cs_ks * z_n3lo_cs)
+                   + sys_Rpr_cs_ks * z_Rpr + n3lo_cs_ks * z_n3lo_cs + sys_bcsr_cs_ks * z_bcsr)
 
     mc_rb_qs = mc_rb_q_sys + mc_rb_s_sys
     mc_cs_qs = mc_cs_q_sys + mc_cs_s_sys
     mc_dkq = mc_rb_q_sys - mc_cs_q_sys
+    mc_dkqs = mc_rb_qs - mc_cs_qs
 
     # Also compute fixed-magneton K_q^fix = K_q^run - K_N^q (correlated with M_N draw!)
     mc_rb_q_fix = mc_rb_q_sys - draws_q["M_N"]
     mc_cs_q_fix = mc_cs_q_sys - draws_q["M_N"]
     mc_rb_s_fix = mc_rb_s_sys - draws_s["M_N"]
     mc_cs_s_fix = mc_cs_s_sys - draws_s["M_N"]
+    mc_rb_qs_fix = mc_rb_q_fix + mc_rb_s_fix
+    mc_cs_qs_fix = mc_cs_q_fix + mc_cs_s_fix
+
+    # Explicit sensitivity checks (aws-only full distance before/after bcs_rearr, and midpoint M1/aws):
+    mc_rb_q_aws_nobcsr = (mc_rb_q + sys_2p2h_rb_kq * z_2p2h + sys_reg_rb_kq * z_reg
+                          + sys_pair_rb_kq * z_pair + sys_bcs2_rb_kq * z_bcs2
+                          + sys_gpND_rb_kq * z_gpND + sys_Rpr_aws_rb_kq * z_Rpr + n3lo_rb_kq * z_n3lo_rb)
+    mc_cs_q_aws_nobcsr = (mc_cs_q + sys_2p2h_cs_kq * z_2p2h + sys_reg_cs_kq * z_reg
+                          + sys_pair_cs_kq * z_pair + sys_bcs2_cs_kq * z_bcs2
+                          + sys_gpND_cs_kq * z_gpND + sys_Rpr_aws_cs_kq * z_Rpr + n3lo_cs_kq * z_n3lo_cs)
+    J_rb_aws = models_out["M_R_aws_V0fix2"]["87Rb"]["J"]
+    J_cs_aws = models_out["M_R_aws_V0fix2"]["133Cs"]["J"]
+    mc_rb_q_mid_p = sum(0.5 * (J_rb[k]["tot"] + J_rb_aws[k]["tot"]) * draws_q[k] for k in pkeys)
+    mc_cs_q_mid_p = sum(0.5 * (J_cs[k]["tot"] + J_cs_aws[k]["tot"]) * draws_q[k] for k in pkeys)
+    mc_rb_s_mid_p = sum(0.5 * (J_rb[k]["tot"] + J_rb_aws[k]["tot"]) * draws_s[k] for k in pkeys)
+    mc_cs_s_mid_p = sum(0.5 * (J_cs[k]["tot"] + J_cs_aws[k]["tot"]) * draws_s[k] for k in pkeys)
+    # Include multiplicative cross-term 0.5*(J_R_aws - J_R_M1) * draws_q[R_scale] via z_Rpr!
+    dJR_rb_half = 0.5 * (J_rb_aws["R_scale"]["tot"] - J_rb["R_scale"]["tot"])
+    dJR_cs_half = 0.5 * (J_cs_aws["R_scale"]["tot"] - J_cs["R_scale"]["tot"])
+    mc_rb_q_mid = (mc_rb_q_mid_p + dJR_rb_half * draws_q["R_scale"] * z_Rpr
+                   + sys_2p2h_rb_kq * z_2p2h + sys_reg_rb_kq * z_reg
+                   + sys_pair_rb_kq * z_pair + sys_bcs2_rb_kq * z_bcs2
+                   + sys_gpND_rb_kq * z_gpND + n3lo_rb_kq * z_n3lo_rb + sys_bcsr_rb_kq * z_bcsr)
+    mc_cs_q_mid = (mc_cs_q_mid_p + dJR_cs_half * draws_q["R_scale"] * z_Rpr
+                   + sys_2p2h_cs_kq * z_2p2h + sys_reg_cs_kq * z_reg
+                   + sys_pair_cs_kq * z_pair + sys_bcs2_cs_kq * z_bcs2
+                   + sys_gpND_cs_kq * z_gpND + n3lo_cs_kq * z_n3lo_cs + sys_bcsr_cs_kq * z_bcsr)
+    mc_rb_s_mid = (mc_rb_s_mid_p + dJR_rb_half * draws_s["R_scale"] * z_Rpr
+                   + sys_2p2h_rb_ks * z_2p2h + sys_reg_rb_ks * z_reg
+                   + sys_pair_rb_ks * z_pair + sys_gpND_rb_ks * z_gpND
+                   + n3lo_rb_ks * z_n3lo_rb + sys_bcsr_rb_ks * z_bcsr)
+    mc_cs_s_mid = (mc_cs_s_mid_p + dJR_cs_half * draws_s["R_scale"] * z_Rpr
+                   + sys_2p2h_cs_ks * z_2p2h + sys_reg_cs_ks * z_reg
+                   + sys_pair_cs_ks * z_pair + sys_gpND_cs_ks * z_gpND
+                   + n3lo_cs_ks * z_n3lo_cs + sys_bcsr_cs_ks * z_bcsr)
 
     def stats(arr):
         q16, q50, q84 = np.percentile(arr, [15.865, 50.0, 84.135])
@@ -852,29 +1236,134 @@ def main():
         "133Cs_K_s_run": stats(mc_cs_s_sys),
         "133Cs_K_qs_run": stats(mc_cs_qs),
         "dKq_Rb_minus_Cs": stats(mc_dkq),
+        "dKqs_Rb_minus_Cs": stats(mc_dkqs),
         "87Rb_K_q_fix": stats(mc_rb_q_fix),
         "87Rb_K_s_fix": stats(mc_rb_s_fix),
+        "87Rb_K_qs_fix": stats(mc_rb_qs_fix),
         "133Cs_K_q_fix": stats(mc_cs_q_fix),
         "133Cs_K_s_fix": stats(mc_cs_s_fix),
+        "133Cs_K_qs_fix": stats(mc_cs_qs_fix),
         "87Rb_K_q_run_param_only": stats(mc_rb_q),
         "133Cs_K_q_run_param_only": stats(mc_cs_q),
     }
 
-    print("\n=== [7] FINAL RESULTS (Running mu_N, Primary: M1_cal_R0 + Full MC Error Budget, N=5000) ===")
+    mc_rb_s_nobcsr = mc_rb_s_sys - sys_bcsr_rb_ks * z_bcsr
+    mc_cs_s_nobcsr = mc_cs_s_sys - sys_bcsr_cs_ks * z_bcsr
+    mc_rb_q_aws_withbcsr = mc_rb_q_aws_nobcsr + sys_bcsr_rb_kq * z_bcsr
+    mc_cs_q_aws_withbcsr = mc_cs_q_aws_nobcsr + sys_bcsr_cs_kq * z_bcsr
+
+    # Equal-weight mixture distributions over (a) 3 radius prescriptions (fixed v2) and
+    # (b) all 6 (radius_mode x {fix_v2, free_v2}) models, drawing each model's own exact
+    # Jacobian jointly with K_R^q and all other parameters/systematics (independent RNG).
+    rng_mix = np.random.default_rng(20261226)
+    N_PER_MIX = 10000
+    rmode_for_m = {
+        "M1_cal_R0": "homothetic_fixed_dEls",
+        "M_R_aws_V0fix2": "fixed_aws_V0fix_Vso2",
+        "M_R_hom_Vso2": "homothetic_Vso2",
+    }
+
+    def _run_mixture(model_bcs_pairs):
+        rb_q_l, cs_q_l, rb_s_l, cs_s_l = [], [], [], []
+        for mn, bcs_m in model_bcs_pairs:
+            Jrb_m = models_out[mn]["87Rb"]["J"]
+            Jcs_m = models_out[mn]["133Cs"]["J"] if bcs_m == "fix" else J_cs_free_ps1[rmode_for_m[mn]]
+            dq_m = {k: rng_mix.normal(K_q_central[k], sig_q[k], N_PER_MIX) for k in pkeys}
+            pn_m = L_pn @ rng_mix.normal(0.0, 1.0, (2, N_PER_MIX))
+            dq_m["g_p"] = kp_q_run + pn_m[0]
+            dq_m["g_n"] = kn_q_run + pn_m[1]
+            ds_m = {k: rng_mix.normal(K_s_central[k], sig_s[k], N_PER_MIX) for k in pkeys}
+            z2, zr, zp, zb2, zg, zn1, zn2 = [rng_mix.normal(0.0, 1.0, N_PER_MIX) for _ in range(7)]
+            rbq_m = (sum(Jrb_m[k]["tot"] * dq_m[k] for k in pkeys)
+                     + sys_2p2h_rb_kq * z2 + sys_reg_rb_kq * zr + sys_pair_rb_kq * zp
+                     + sys_bcs2_rb_kq * zb2 + sys_gpND_rb_kq * zg + n3lo_rb_kq * zn1)
+            csq_m = (sum(Jcs_m[k]["tot"] * dq_m[k] for k in pkeys)
+                     + sys_2p2h_cs_kq * z2 + sys_reg_cs_kq * zr + sys_pair_cs_kq * zp
+                     + sys_bcs2_cs_kq * zb2 + sys_gpND_cs_kq * zg + n3lo_cs_kq * zn2)
+            rbs_m = (sum(Jrb_m[k]["tot"] * ds_m[k] for k in pkeys)
+                     + sys_2p2h_rb_ks * z2 + sys_reg_rb_ks * zr + sys_pair_rb_ks * zp
+                     + sys_gpND_rb_ks * zg + n3lo_rb_ks * zn1)
+            css_m = (sum(Jcs_m[k]["tot"] * ds_m[k] for k in pkeys)
+                     + sys_2p2h_cs_ks * z2 + sys_reg_cs_ks * zr + sys_pair_cs_ks * zp
+                     + sys_gpND_cs_ks * zg + n3lo_cs_ks * zn2)
+            rb_q_l.append(rbq_m); cs_q_l.append(csq_m)
+            rb_s_l.append(rbs_m); cs_s_l.append(css_m)
+        rbq_a = np.concatenate(rb_q_l); csq_a = np.concatenate(cs_q_l)
+        rbs_a = np.concatenate(rb_s_l); css_a = np.concatenate(cs_s_l)
+        return {
+            "87Rb_K_q_run": stats(rbq_a),
+            "87Rb_K_qs_run": stats(rbq_a + rbs_a),
+            "133Cs_K_q_run": stats(csq_a),
+            "133Cs_K_qs_run": stats(csq_a + css_a),
+            "dKq_Rb_minus_Cs": stats(rbq_a - csq_a),
+            "dKqs_Rb_minus_Cs": stats((rbq_a + rbs_a) - (csq_a + css_a)),
+        }
+
+    uncertainty_variants = {
+        "full_dist_aws_only_no_bcs_rearr": {
+            "87Rb_K_q_run": stats(mc_rb_q_aws_nobcsr),
+            "87Rb_K_qs_run": stats(mc_rb_q_aws_nobcsr + mc_rb_s_nobcsr),
+            "133Cs_K_q_run": stats(mc_cs_q_aws_nobcsr),
+            "133Cs_K_qs_run": stats(mc_cs_q_aws_nobcsr + mc_cs_s_nobcsr),
+            "dKq_Rb_minus_Cs": stats(mc_rb_q_aws_nobcsr - mc_cs_q_aws_nobcsr),
+            "dKqs_Rb_minus_Cs": stats((mc_rb_q_aws_nobcsr + mc_rb_s_nobcsr) - (mc_cs_q_aws_nobcsr + mc_cs_s_nobcsr)),
+        },
+        "full_dist_aws_only_with_bcs_rearr": {
+            "87Rb_K_q_run": stats(mc_rb_q_aws_withbcsr),
+            "87Rb_K_qs_run": stats(mc_rb_q_aws_withbcsr + mc_rb_s_sys),
+            "133Cs_K_q_run": stats(mc_cs_q_aws_withbcsr),
+            "133Cs_K_qs_run": stats(mc_cs_q_aws_withbcsr + mc_cs_s_sys),
+            "dKq_Rb_minus_Cs": stats(mc_rb_q_aws_withbcsr - mc_cs_q_aws_withbcsr),
+            "dKqs_Rb_minus_Cs": stats((mc_rb_q_aws_withbcsr + mc_rb_s_sys) - (mc_cs_q_aws_withbcsr + mc_cs_s_sys)),
+        },
+        "full_env_no_bcs_rearr": {
+            "87Rb_K_q_run": stats(mc_rb_q_no_bcsr),
+            "87Rb_K_qs_run": stats(mc_rb_q_no_bcsr + mc_rb_s_nobcsr),
+            "133Cs_K_q_run": stats(mc_cs_q_no_bcsr),
+            "133Cs_K_qs_run": stats(mc_cs_q_no_bcsr + mc_cs_s_nobcsr),
+            "dKq_Rb_minus_Cs": stats(mc_rb_q_no_bcsr - mc_cs_q_no_bcsr),
+            "dKqs_Rb_minus_Cs": stats((mc_rb_q_no_bcsr + mc_rb_s_nobcsr) - (mc_cs_q_no_bcsr + mc_cs_s_nobcsr)),
+        },
+        "midpoint_M1_aws_with_bcs_rearr": {
+            "87Rb_K_q_run": stats(mc_rb_q_mid),
+            "87Rb_K_qs_run": stats(mc_rb_q_mid + mc_rb_s_mid),
+            "133Cs_K_q_run": stats(mc_cs_q_mid),
+            "133Cs_K_qs_run": stats(mc_cs_q_mid + mc_cs_s_mid),
+            "dKq_Rb_minus_Cs": stats(mc_rb_q_mid - mc_cs_q_mid),
+            "dKqs_Rb_minus_Cs": stats((mc_rb_q_mid + mc_rb_s_mid) - (mc_cs_q_mid + mc_cs_s_mid)),
+        },
+        "equal_weight_3model_mixture_fix_v2": _run_mixture([
+            ("M1_cal_R0", "fix"), ("M_R_aws_V0fix2", "fix"), ("M_R_hom_Vso2", "fix"),
+        ]),
+        "equal_weight_6model_mixture": _run_mixture([
+            ("M1_cal_R0", "fix"), ("M_R_aws_V0fix2", "fix"), ("M_R_hom_Vso2", "fix"),
+            ("M1_cal_R0", "free"), ("M_R_aws_V0fix2", "free"), ("M_R_hom_Vso2", "free"),
+        ]),
+    }
+
+    print(f"\n=== [8] FINAL RESULTS (Running mu_N, Primary: M1_cal_R0 + Full MC Error Budget, N={N_MC}) ===")
     for k in ("87Rb_K_q_run", "87Rb_K_s_run", "87Rb_K_qs_run",
-              "133Cs_K_q_run", "133Cs_K_s_run", "133Cs_K_qs_run", "dKq_Rb_minus_Cs",
-              "87Rb_K_q_fix", "133Cs_K_q_fix", "87Rb_K_s_fix", "133Cs_K_s_fix"):
+              "133Cs_K_q_run", "133Cs_K_s_run", "133Cs_K_qs_run",
+              "dKq_Rb_minus_Cs", "dKqs_Rb_minus_Cs",
+              "87Rb_K_q_fix", "87Rb_K_s_fix", "87Rb_K_qs_fix",
+              "133Cs_K_q_fix", "133Cs_K_s_fix", "133Cs_K_qs_fix"):
         s = mc_summary[k]
         print(f"  {k:18s}: {s['mean']:+.4f} +/- {s['std']:.4f}  [68% CI: {s['p16']:+.4f}, {s['p84']:+.4f}]")
 
+    print("\n  Uncertainty-prescription cross-checks:")
+    for vtag, vdict in uncertainty_variants.items():
+        print(f"    [{vtag}]")
+        for kk, ss in vdict.items():
+            print(f"      {kk:18s}: {ss['mean']:+.4f} +/- {ss['std']:.4f}")
+
     # Variance budget breakdown (individual 1-sigma contributions)
-    print("\n=== [8] Variance Budget Breakdown (1-sigma contributions to K_q and K_s) ===")
+    print("\n=== [9] Variance Budget Breakdown (1-sigma contributions to K_q, K_s, and dK_q) ===")
     vbud = {}
-    for lbl, J, sys_2p2h_q, sys_reg_q, sys_pair_q, sys_bcs2_q, sys_gpND_q, sys_Rpr_q, sys_n3lo_q, sys_2p2h_s, sys_reg_s, sys_pair_s, sys_gpND_s, sys_Rpr_s, sys_n3lo_s in [
-        ("87Rb", J_rb, sys_2p2h_rb_kq, sys_reg_rb_kq, sys_pair_rb_kq, sys_bcs2_rb_kq, sys_gpND_rb_kq, sys_Rpr_rb_kq, n3lo_rb_kq,
-         sys_2p2h_rb_ks, sys_reg_rb_ks, sys_pair_rb_ks, sys_gpND_rb_ks, sys_Rpr_rb_ks, n3lo_rb_ks),
-        ("133Cs", J_cs, sys_2p2h_cs_kq, sys_reg_cs_kq, sys_pair_cs_kq, sys_bcs2_cs_kq, sys_gpND_cs_kq, sys_Rpr_cs_kq, n3lo_cs_kq,
-         sys_2p2h_cs_ks, sys_reg_cs_ks, sys_pair_cs_ks, sys_gpND_cs_ks, sys_Rpr_cs_ks, n3lo_cs_ks),
+    for lbl, J, sys_2p2h_q, sys_reg_q, sys_pair_q, sys_bcs2_q, sys_gpND_q, sys_Rpr_q, sys_bcsr_q, sys_n3lo_q, sys_2p2h_s, sys_reg_s, sys_pair_s, sys_gpND_s, sys_Rpr_s, sys_bcsr_s, sys_n3lo_s in [
+        ("87Rb", J_rb, sys_2p2h_rb_kq, sys_reg_rb_kq, sys_pair_rb_kq, sys_bcs2_rb_kq, sys_gpND_rb_kq, sys_Rpr_rb_kq, sys_bcsr_rb_kq, n3lo_rb_kq,
+         sys_2p2h_rb_ks, sys_reg_rb_ks, sys_pair_rb_ks, sys_gpND_rb_ks, sys_Rpr_rb_ks, sys_bcsr_rb_ks, n3lo_rb_ks),
+        ("133Cs", J_cs, sys_2p2h_cs_kq, sys_reg_cs_kq, sys_pair_cs_kq, sys_bcs2_cs_kq, sys_gpND_cs_kq, sys_Rpr_cs_kq, sys_bcsr_cs_kq, n3lo_cs_kq,
+         sys_2p2h_cs_ks, sys_reg_cs_ks, sys_pair_cs_ks, sys_gpND_cs_ks, sys_Rpr_cs_ks, sys_bcsr_cs_ks, n3lo_cs_ks),
     ]:
         items_q = {k: abs(J[k]["tot"] * sig_q[k]) for k in pkeys if sig_q[k] > 0}
         items_q.update({
@@ -884,6 +1373,7 @@ def main():
             "sys_bcs_2bc": abs(sys_bcs2_q),
             "sys_gpND": abs(sys_gpND_q),
             "sys_R_prescr": abs(sys_Rpr_q),
+            "sys_bcs_rearr": abs(sys_bcsr_q),
             "sys_N3LO_2bc": abs(sys_n3lo_q),
         })
         items_s = {k: abs(J[k]["tot"] * sig_s[k]) for k in pkeys if sig_s[k] > 0}
@@ -893,26 +1383,54 @@ def main():
             "sys_pairing": abs(sys_pair_s),
             "sys_gpND": abs(sys_gpND_s),
             "sys_R_prescr": abs(sys_Rpr_s),
+            "sys_bcs_rearr": abs(sys_bcsr_s),
             "sys_N3LO_2bc": abs(sys_n3lo_s),
         })
+        # Exact analytic standard deviation including rho(g_p, g_n) = -0.30:
+        cov_pn_term = 2.0 * rho_pn_q * J["g_p"]["tot"] * sig_q["g_p"] * J["g_n"]["tot"] * sig_q["g_n"]
         tot_q = math.sqrt(sum(v * v for v in items_q.values()))
+        tot_q_exact = math.sqrt(sum(v * v for v in items_q.values()) + cov_pn_term)
         tot_s = math.sqrt(sum(v * v for v in items_s.values()))
-        vbud[lbl] = {"K_q": items_q, "K_s": items_s, "quad_sum_q": tot_q, "quad_sum_s": tot_s}
-        top_q = sorted(items_q.items(), key=lambda x: -x[1])[:8]
+        vbud[lbl] = {"K_q": items_q, "K_s": items_s, "quad_sum_q": tot_q,
+                     "analytic_std_q": tot_q_exact, "quad_sum_s": tot_s}
+        top_q = sorted(items_q.items(), key=lambda x: -x[1])[:9]
         top_s = sorted(items_s.items(), key=lambda x: -x[1])[:6]
-        print(f"  {lbl:5s} K_q (quad={tot_q:.4f}): " + ", ".join(f"{k}={v:.4f}" for k, v in top_q))
+        print(f"  {lbl:5s} K_q (quad={tot_q:.4f}, exact={tot_q_exact:.4f}): " + ", ".join(f"{k}={v:.4f}" for k, v in top_q))
         print(f"  {lbl:5s} K_s (quad={tot_s:.4f}): " + ", ".join(f"{k}={v:.4f}" for k, v in top_s))
 
+    # Also build exact variance budget for dK_q = K_q(87Rb) - K_q(133Cs):
+    items_dkq = {k: abs((J_rb[k]["tot"] - J_cs[k]["tot"]) * sig_q[k]) for k in pkeys if sig_q[k] > 0}
+    items_dkq.update({
+        "sys_2p2h_IMSRG": abs(sys_2p2h_rb_kq - sys_2p2h_cs_kq),
+        "sys_R_reg": abs(sys_reg_rb_kq - sys_reg_cs_kq),
+        "sys_pairing": abs(sys_pair_rb_kq - sys_pair_cs_kq),
+        "sys_bcs_2bc": abs(sys_bcs2_rb_kq - sys_bcs2_cs_kq),
+        "sys_gpND": abs(sys_gpND_rb_kq - sys_gpND_cs_kq),
+        "sys_R_prescr": abs(sys_Rpr_rb_kq - sys_Rpr_cs_kq),
+        "sys_bcs_rearr": abs(sys_bcsr_rb_kq - sys_bcsr_cs_kq),
+        "sys_N3LO_2bc": math.hypot(n3lo_rb_kq, n3lo_cs_kq),
+    })
+    cov_pn_dkq = 2.0 * rho_pn_q * (J_rb["g_p"]["tot"] - J_cs["g_p"]["tot"]) * sig_q["g_p"] * (J_rb["g_n"]["tot"] - J_cs["g_n"]["tot"]) * sig_q["g_n"]
+    tot_dkq_exact = math.sqrt(sum(v * v for v in items_dkq.values()) + cov_pn_dkq)
+    vbud["dKq_Rb_minus_Cs"] = {"K_q": items_dkq, "quad_sum_q": math.sqrt(sum(v * v for v in items_dkq.values())), "analytic_std_q": tot_dkq_exact}
+    top_dkq = sorted(items_dkq.items(), key=lambda x: -x[1])[:8]
+    print(f"  Rb-Cs dKq (exact={tot_dkq_exact:.4f}): " + ", ".join(f"{k}={v:.4f}" for k, v in top_dkq))
+
     # =========================================================================
-    # 9. Linearization Cross-Check: 6 random FULL nonlinear parameter draws
+    # 10. Linearization Cross-Check: 6 random FULL nonlinear parameter draws
     # =========================================================================
-    print("\n=== [9] Linearization vs Full Nonlinear Evaluation Check (6 random draws) ===")
+    print("\n=== [10] Linearization vs Full Nonlinear Evaluation Check (6 random draws, 87Rb & 133Cs fix/free v2) ===")
     lin_max_err = 0.0
+    lin_max_err_cs = 0.0
+    lin_max_err_cs_free = 0.0
+    b0_rb = eval_full_nucleus(models_out[primary_key]["87Rb"]["cfg"], r_g, dr, w_r, ker=ker_r0, return_decomp=True)
+    b0_cs = eval_full_nucleus(models_out[primary_key]["133Cs"]["cfg"], r_g, dr, w_r, ker=ker_r0, return_decomp=True)
+    kq_cs_free_0 = bcs_diag["primary_M1_cal_R0"]["133Cs"]["K_q_free_v2"]
     for idx in range(6):
         c_rb = dict(models_out[primary_key]["87Rb"]["cfg"])
         c_cs = dict(models_out[primary_key]["133Cs"]["cfg"])
         # Perturb (g_p, g_n, m_pi, f_pi, g_A, M_N, Vso_scale, m_rho, M_Delta) simultaneously
-        # (Use clean_radius parameters with fixed_v2 to match primary Jacobian!)
+        # (Use homothetic_fixed_dEls with fixed_v2 and free_v2 to match primary Jacobians!)
         eps_s = rng.normal(0.0, 0.02)  # 2% step in X_q (large!)
         for k in ("g_p", "g_n", "m_pi", "f_pi", "g_A", "m_rho", "M_N", "M_Delta", "Vso_scale"):
             c_rb[k] *= math.exp(K_q_central[k] * eps_s)
@@ -920,35 +1438,29 @@ def main():
         lam_R = math.exp(K_q_central["R_scale"] * eps_s)
         c_rb.update(R_scale=lam_R, a_ws=c_rb["a_ws"]*lam_R, V0_scale=lam_R**(-2), r0_so_scale=1.0,
                     Vso_scale=c_rb["Vso_scale"]*(lam_R**4), c0_scale=lam_R, rho0_scale=lam_R**(-3))
-        b0_rb = eval_full_nucleus(models_out[primary_key]["87Rb"]["cfg"], r_g, dr, w_r, ker=ker_r0, return_decomp=True)
+        c_cs.update(R_scale=lam_R, a_ws=c_cs["a_ws"]*lam_R, V0_scale=lam_R**(-2), r0_so_scale=1.0,
+                    Vso_scale=c_cs["Vso_scale"]*(lam_R**4), c0_scale=lam_R, rho0_scale=lam_R**(-3))
         ker_d = get_ker(r_g, w_r, c_rb["m_pi"], c_rb["f_pi"], c_rb["g_A"], c_rb["M_N"], 0.0)
         mu_rb_nl = eval_full_nucleus(c_rb, r_g, dr, w_r, ker=ker_d,
                                      fixed_v2_p=b0_rb["r1"]["v2_p"], fixed_v2_n=b0_rb["r1"]["v2_n"])["mu_tot"]
+        mu_cs_nl = eval_full_nucleus(c_cs, r_g, dr, w_r, ker=ker_d,
+                                     fixed_v2_p=b0_cs["r1"]["v2_p"], fixed_v2_n=b0_cs["r1"]["v2_n"])["mu_tot"]
+        mu_cs_nl_free = eval_full_nucleus(c_cs, r_g, dr, w_r, ker=ker_d,
+                                          fixed_v2_p=None, fixed_v2_n=None)["mu_tot"]
         mu_rb_0 = models_out[primary_key]["87Rb"]["mu_tot"]
+        mu_cs_0 = models_out[primary_key]["133Cs"]["mu_tot"]
         mu_rb_lin = mu_rb_0 * math.exp(models_out[primary_key]["87Rb"]["K_q"] * eps_s)
+        mu_cs_lin = mu_cs_0 * math.exp(models_out[primary_key]["133Cs"]["K_q"] * eps_s)
+        mu_cs_lin_free = mu_cs_0 * math.exp(kq_cs_free_0 * eps_s)
         err = abs(mu_rb_nl - mu_rb_lin) / mu_rb_0
+        err_cs = abs(mu_cs_nl - mu_cs_lin) / mu_cs_0
+        err_cs_free = abs(mu_cs_nl_free - mu_cs_lin_free) / mu_cs_0
         lin_max_err = max(lin_max_err, err)
+        lin_max_err_cs = max(lin_max_err_cs, err_cs)
+        lin_max_err_cs_free = max(lin_max_err_cs_free, err_cs_free)
         if idx < 3:
-            print(f"  draw {idx} (eps={eps_s:+.4f}): NL={mu_rb_nl:.6f}, Lin={mu_rb_lin:.6f}, rel_diff={err:.2e}")
-    print(f"  Max relative linearization error across 6 draws: {lin_max_err:.2e}")
-
-    # =========================================================================
-    # 10. Free-v2 BCS Shell-Rearrangement Diagnostic & Atomic Bohr-Weisskopf
-    # =========================================================================
-    print("\n=== [10] Free-v2 BCS Rearrangement Diagnostic (unconstrained dv^2/dlnR, dv^2/dlnVso) ===")
-    bcs_diag = {}
-    for name, Z, N, is_vp, vlab, _, _, _ in TARGETS:
-        c0 = base_cfg(name, Z, N, is_vp, vlab, pair_scale=1.0)
-        _, J_free, _ = compute_jacobian(c0, r_g, dr, w_r, eps=1e-3, clean_radius=False)
-        kq_free, _ = combine_K(J_free, K_q_central)
-        kq_fix = models_out["M0_untuned_R0"][name]["K_q"]
-        bcs_diag[name] = {
-            "J_R_free": J_free["R_scale"]["tot"], "J_Vso_free": J_free["Vso_scale"]["tot"],
-            "K_q_free_v2": kq_free, "K_q_clean_v2": kq_fix,
-            "delta_BCS_rearr": kq_free - kq_fix,
-        }
-        print(f"  {name:5s}: K_q(clean fixed-v2)={kq_fix:+.4f}, K_q(free-v2)={kq_free:+.4f} "
-              f"[diff={kq_free-kq_fix:+.4f}; J_R_free={J_free['R_scale']['tot']:+.3f}, J_Vso_free={J_free['Vso_scale']['tot']:+.3f}]")
+            print(f"  draw {idx} (eps={eps_s:+.4f}): Rb={err:.2e}, Cs_fix={err_cs:.2e}, Cs_free={err_cs_free:.2e}")
+    print(f"  Max relative linearization error across 6 draws: 87Rb={lin_max_err:.2e}, 133Cs(fix)={lin_max_err_cs:.2e}, 133Cs(free)={lin_max_err_cs_free:.2e}")
 
     # k_hq = k_hr * K_R_q; Dinh 2009 used K_R_q = 0.30 -> -0.003 (87Rb), -0.007 (133Cs)
     bw_add = {
@@ -963,6 +1475,7 @@ def main():
     out = {
         "primary_model": primary_key,
         "bcs_rearrangement_diagnostic": bcs_diag,
+        "radius_physics_diagnostics": radius_phys_diag,
         "conventions": {
             "primary": "running nuclear magneton mu_N = e hbar / (2 M_N(X_q, X_s) c), g = mu / (I mu_N)",
             "fixed_relation": "K^{fix} = K^{run} - K_N",
@@ -973,12 +1486,15 @@ def main():
         "euler_check": {"87Rb": eu_rb, "133Cs": eu_cs},
         "fd_step_check": fd_checks,
         "linearization_max_rel_err": lin_max_err,
+        "linearization_max_rel_err_133Cs": lin_max_err_cs,
+        "linearization_max_rel_err_133Cs_free_v2": lin_max_err_cs_free,
         "miyagi_rms_vs_exp": {"M0_untuned": rms_m0, "M2_imsrg": rms_m2},
         "inputs_K_q": {k: [K_q_central[k], sig_q[k]] for k in pkeys},
         "inputs_K_s": {k: [K_s_central[k], sig_s[k]] for k in pkeys},
         "models": {
             m: {
                 "dKq_Rb_minus_Cs": v["dKq_Rb_minus_Cs"],
+                "dKqs_Rb_minus_Cs": v["dKqs_Rb_minus_Cs"],
                 "87Rb": {kk: vv for kk, vv in v["87Rb"].items() if kk != "cfg"},
                 "133Cs": {kk: vv for kk, vv in v["133Cs"].items() if kk != "cfg"},
             }
@@ -986,6 +1502,7 @@ def main():
         },
         "nucleon_schemes": scheme_out,
         "mc_summary": mc_summary,
+        "uncertainty_variants": uncertainty_variants,
         "variance_budget": vbud,
         "bohr_weisskopf_addendum": bw_add,
         "ft2006_comparison": {
