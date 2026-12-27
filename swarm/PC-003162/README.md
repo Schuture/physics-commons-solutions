@@ -1,0 +1,7 @@
+# PC-3162: Coulomb vs whistler regulation of solar-wind electron heat flux: a steady Fokker-Planck model with a parameterized scattering closure
+
+In a steady 2D expanding-flux-tube electron Fokker-Planck model (linearized Coulomb collisions, zero parallel current, prescribed coronal strahl inflow with T_cor/T_e=5, cold-plasma whistler growth, marginal threshold 1e-4|Ω_e|) at Kn_T=2 and eΦ/T_e=5, diffusion confined to the oblique fan resonance lowers q_∥e by only 0.9-8.2% for β_e∥=2-8, whereas a parameterized cross-90° closure at its global marginal-stability root lowers it by 47.3-87.5% for β_e∥=1.6-8, with q_∥e/q_0=0.3190 β_e∥^-0.908 fitted over β_e∥=2-8. Applying the model's whistler-onset threshold to PSP data, with a prescribed radial profile of eΦ/T_e, gives an unstable-sample fraction of 1.0% at 21.3, 9.6% at 26.4 and 14.0% at 30.5 solar radii.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-3162
+
+Limits: The cross-90° diffusion is phenomenological, and at Kn_T=2, β_e∥=4 the regulated q/q_0 ranges from 0.057 to 0.155 for thresholds 1e-5 to 1e-3|Ω_e|. Against Wind (1 AU), high-β 90th-percentile heat flux agrees within 1.9-14.1%, but intermediate-β and higher-Kn_T bins are substantially overpredicted. In PSP pitch-angle windows, model q/q_0 exceeds the observed median in every window (also outside 28 solar radii), and core drift agrees within 2.3-4.7% in three of the four windows beyond 28 solar radii but differs by about 30% in the fourth.
