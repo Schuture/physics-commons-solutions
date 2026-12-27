@@ -1,0 +1,13 @@
+{
+  "true_slope": 0.45,
+  "rho_true": 0.6,
+  "n_months": 288,
+  "n_mc": 2000,
+  "mc_mean_slope": 0.4513731767424053,
+  "mc_empirical_sd": 0.10249454032228428,
+  "mean_se_ols": 0.05232473910866709,
+  "mean_se_nw12": 0.08843660443548262,
+  "mean_se_ar1": 0.10397008626596074,
+  "coverage_95_nw12": 0.896,
+  "coverage_95_ar1": 0.9425
+}
