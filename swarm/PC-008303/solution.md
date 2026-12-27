@@ -136,6 +136,14 @@ $$
 
 For $\ell=d_f$ this recovers [Boettinger et al., Eq. [7], pp. 21–22](https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=853388#page=21) with $D_{\rm eff}=2\lambda D_{\rm gb}/g$. In [Sarobol et al., Eqs. (1.1)–(1.6), pp. 4–7](https://catalogimages.wiley.com/images/db/pdf/9780470907238.excerpt.pdf#page=4), the stepped-cone accumulation area $A_{\rm accum}=\pi a^2$ gives $v_{1.6}=\Omega J$. Their ratio at the **same net drive** is $2\ell/a$. The radius powers thus depend on the area through which a given flux is taken to enter. For fixed $\ell$, $v_{\rm wall}$ scales as $a^{-2}/\ln(b/a)$, while $v_{1.6}$ scales as $a^{-1}/\ln(b/a)$.
 
+In our sign convention, the positive part of their stress drop [Eq. (1.5)] for an intact stepped cone is
+$$
+ \Delta\sigma=\left[-\sigma_f-\sigma_{\rm fric}\frac{A_{\rm slide}}{A_{\rm accum}}-\frac{2\Gamma}{a}\right]_+,
+ \qquad \frac{A_{\rm slide}}{A_{\rm accum}}=\frac{1}{\tan\theta},
+ \qquad \Gamma=t_{\rm ox}\tau_{\rm ox}.
+$$
+Here $\theta$ is the cone angle, distinct from the polar coordinate in Section 2. Section 5 changes the sliding area to account for partial contact while retaining the full oxide term.
+
 For a separate sensitivity case we assign the wall an area equal to the stepped cone's **sliding** area $\pi a^2/\tan\theta$. This choice gives $\ell=a/(2\tan\theta)$ and $v_{\rm wall}/v_{1.6}=1/\tan\theta$ at equal drive. Equating a feeding area to a sliding area is an extra assumption. This factor describes the two choices of geometry.
 
 ### 3.2 Early narrowing and partial detachment in Sarobol et al.
@@ -154,7 +162,7 @@ $$
  \mathcal{R}=\frac{3a_0-a}{a}G(a/b,\phi).
 $$
 
-This compares a perimeter average in an annulus with a one-dimensional estimate in another geometry. It is neither a velocity ratio nor a measurement of the chapter's prediction error. We assign the blocked angles for this comparison. For illustration, the [gradient table](data/sarobol_eq17_error.csv) retains its original filename and now contains only narrowed, partially blocked examples. At $b/a_0=20$ the Laplace results include
+This compares a perimeter average in an annulus with a one-dimensional estimate in another geometry. The two models also use different feeding areas. The gradient ratio alone therefore gives no measure of velocity or prediction error. We assign the blocked angles for this comparison. For illustration, the [gradient table](data/sarobol_eq17_error.csv) retains its original filename and now contains only narrowed, partially blocked examples. At $b/a_0=20$ the Laplace results include
 
 | $a/a_0$ | $\phi/\pi$ | $(3a_0-a)/a_0$ | $(a/G_L)/a_0$ | $\mathcal R_L$ |
 |---:|---:|---:|---:|---:|
@@ -163,7 +171,7 @@ This compares a perimeter average in an annulus with a one-dimensional estimate 
 | 0.20 | 0.80 | 2.80 | 1.391 | 2.013 |
 | 0.20 | 0.95 | 2.80 | 1.939 | 1.444 |
 
-The ratios vary with both radius and conducting arc. They carry no assumption about which cycle marks a transition to partial detachment. Equation (1.7) is used only for this comparison.
+The ratios vary with both radius and conducting arc. Equation (1.7) enters only this comparison. We do not assign a transition cycle to the chapter’s model.
 
 ![Figure 2. Spectral and finite-element convergence, followed by ratios of annular mean to one-dimensional gradients in narrowed, partially blocked geometries.](figures/fig2_convergence_and_sarobol_error.png)
 
@@ -204,7 +212,7 @@ The factor 2 converts equal in-plane incompressible creep strains to out-of-plan
 
 ### 4.2 Rates, lengths and checks
 
-The table uses $G_L$ unless indicated. $B_O$ and $B_S$ refer to the two coefficients above. The [aging summary](data/rt_aging_summary.csv) gives the rest of the scenarios and beam deflections. Lengths are increments from $t_0$.
+The table uses $G_L$ unless indicated. $B_O$ and $B_S$ refer to the two coefficients above. The [aging summary](data/rt_aging_summary.csv) gives the rest of the scenarios and beam deflections. Lengths are increments from $t_0$. We integrate with Radau (relative tolerance $10^{-10}$, absolute tolerance $10^{-14}$ in SI units). Intermediate tabulated values use linear interpolation in time between 300 logarithmically spaced output times from $t_0$ to $3\times10^7$ s.
 
 | Case | $v(10^3\,\mathrm s)$ (nm/s) | $v(10^6\,\mathrm s)$ (nm/s) | $L(10^6\,\mathrm s)$ (µm) | $L(3\times10^7\,\mathrm s)$ (µm) |
 |---|---:|---:|---:|---:|
@@ -349,7 +357,7 @@ Figure 5 gives the joint endpoint grid. The orange outline marks the headline ca
 
 ### 5.4 Numerical checks for cycling
 
-- **Time steps.** The [refinement table](data/endpoint_refinement.csv) uses $r_f\in\{0.15,0.50\}$ crossed with $p_f\in\{0.50,0.98\}$ at both $b$ values. With 80 versus 320 substeps per ramp, the largest absolute relative differences across these eight runs were $7.07\times10^{-5}$ for the peak and $7.83\times10^{-5}$ for $L_{250}$, taking 320 as reference. Peak cycles and the presence and timing of arrest agreed across the three step sizes. At $b=100$ µm with the headline geometry, the peak and total were 220.079 nm and 34.3308 µm at 80, 220.091 nm and 34.3326 µm at 160, and 220.094 nm and 34.3330 µm at 320. These compare discretizations of the same model. Some final displayed digits can change upon refinement.
+- **Time steps.** The [refinement table](data/endpoint_refinement.csv) uses $r_f\in\{0.15,0.50\}$ crossed with $p_f\in\{0.50,0.98\}$ at both $b$ values. With 80 versus 320 substeps per ramp, the largest absolute relative differences across these eight runs were $7.07\times10^{-5}$ for the peak and $7.83\times10^{-5}$ for $L_{250}$, taking 320 as reference. Peak cycles and the presence and timing of arrest agreed across the three step sizes. At $b=100$ µm with the headline geometry, the peak and total were 220.079 nm and 34.3308 µm at 80, 220.091 nm and 34.3326 µm at 160, and 220.094 nm and 34.3330 µm at 320. These compare discretizations of the same model. For example, at $b=100$ µm and $(r_f,p_f)=(0.50,0.50)$ the total changes from 28.3846 to 28.3865 µm between 80 and 320 steps. Section 5.2 reports the 80-step values throughout.
 - **Continuous ramps.** [verify_results.py](verify_results.py) uses the same recorded $G_L$ but integrates the stress independently. It uses the Arrhenius integrating factor on each ramp, locates yield and the end of active cooling by scalar root finding, and sums the relaxed volume. Across the 48 linear histories the same peak cycles were obtained. The largest absolute difference in any increment was 0.01563 nm. The largest relative differences for peak and total were $8.25\times10^{-5}$ and $8.73\times10^{-5}$, respectively. This tests the time integration only.
 - **Fast transport.** At fixed $a_0$, $b=12$ µm, intact root, 100 times the nominal diffusivity, zero threshold and no yield cap, full relaxation of the first compressive swing gives $2b^2d_f\Delta\alpha\Delta T/a_0^2=374.4$ nm. The first increment agrees to within $10^{-9}$ nm. After cooling stores the elastic swing as tension, reheating only just returns to zero stress. The fifth increment is below $10^{-9}$ nm.
 - **Slow transport.** At fixed $a_0$, $b=100$ µm, intact root, $10^{-4}$ times nominal diffusivity, 12 MPa yield cap and 2 MPa threshold, a separate quadrature uses the cycle-2 elastic–plastic stress history with diffusional relaxation neglected. The [cycling checks](data/thermal_cycling_results.json) give 0.00966171 nm with 800 substeps per ramp and 0.00966174 nm by this limiting quadrature. The time step evaluates small exponential increments with `expm1` and a series for their time integral to avoid cancellation.
