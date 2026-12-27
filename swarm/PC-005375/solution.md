@@ -160,11 +160,11 @@ $$
 z_\eta=(-s\cosh\eta,\,s\sinh\eta,\,0,\,0),\qquad z_\eta^2=s^2,\qquad g(z_\eta)=f(s)\ne0.
 $$
 
-This is a boost orbit on an unbounded past hyperboloid. Its time coordinate tends to $-\infty$, contradicting $z^0\ge-\tau_0$ for any finite $\tau_0$. Even compact support in **proper time** $s$ leaves this orbit intact. If $f(0)\ne0$, Eq. (15) includes the entire past light cone, also unbounded. Equivalently, in the almost-everywhere convention the essential support is boost invariant because boosts preserve four-volume. A compact invariant support in the cone could contain only the origin, which gives zero ordinary smearing. Contact distributions at the origin are outside the function class.
+This is a boost orbit on an unbounded past hyperboloid. Its time coordinate tends to $-\infty$, contradicting $z^0\ge-\tau_0$ for any finite $\tau_0$. Even compact support in **proper time** $s$ leaves this orbit intact. If $f(0)\ne0$, Eq. (15) gives the same nonzero value along the past null ray $(-u,u,0,0)$ for every $u>0$. Equivalently, in the almost-everywhere convention the essential support is boost invariant because boosts preserve four-volume. A compact invariant support in the cone could contain only the origin, which gives zero ordinary smearing. Contact distributions at the origin are outside the function class.
 
 For a concrete check of [Eq. (98)](https://arxiv.org/pdf/2610.10980#page=16), take $r_C=s=1$ and $\eta=\log 4$. In the $(z^0,z^1)$ plane the two points $(-1,0)$ and $(-17/8,15/8)$ have $z^2=1$ and hence $g=73e^{-1/4}/(512\pi)\simeq0.035345116$ at both. A cutoff $z^0\ge-2$ keeps only the first. The function `check_profile_support` in `verify_flash_obstructions.py` evaluates this example using rational boost coordinates.
 
-Thus hypothesis 2 excludes **every nonzero invariant profile** of Eqs. (14)–(15), in particular [Eq. (98)](https://arxiv.org/pdf/2610.10980#page=16). A fixed compact cutoff of a nonzero profile sacrifices boost invariance in (i), even if the local evolution remains foliation independent. Theorem A therefore does **not** establish incompatibility of (i)–(iv) or settle the invariant model.
+Thus hypothesis 2 excludes **every nonzero Lorentz-invariant profile** of Eqs. (14)–(15), in particular [Eq. (98)](https://arxiv.org/pdf/2610.10980#page=16). Imposing a fixed compact cutoff on the nonzero interaction already sacrifices boost invariance in (i), even if the local evolution remains foliation independent. This concerns the interaction law before applying the zero-flash conclusion below. Theorem A therefore does **not** establish incompatibility of (i)–(iv) or settle the invariant model.
 
 Starting at $\Sigma_0$ truncates the past of a *given* CP. The isolation step needs a bound in the other direction. For a fixed interaction point $y$ after $\Sigma_0$, possible CP labels $x=y-z_\eta$ extend arbitrarily far into its future. For Eq. (98), $f(s)$ is nonzero on an interval $I$ about $r_C$. The allowed labels already have infinite four-volume there. In coordinates $x-y=(s\cosh\eta,s\sinh\eta\,\mathbf n)$ with $\mathbf n$ a unit spatial direction, the volume is
 
@@ -172,7 +172,7 @@ $$
 4\pi\int_I s^3\,ds\int_0^\infty\sinh^2\eta\,d\eta=\infty.
 $$
 
-Thus the finite isolation buffer in Step 2 cannot be inferred from the initial surface or from decay as $s\to\infty$. This identifies the limitation of the proof, without drawing a conclusion about the summed interaction in the invariant model.
+Thus the finite isolation buffer in Step 2 cannot be inferred from the initial surface or from decay as $s\to\infty$. Taking larger and larger coordinate cutoffs does not fix the gap in the argument. The proof below needs restricted positivity at each cutoff to which it is applied. Nonnegativity in the limit alone does not give this, since a negative history weight could approach zero from below. No conclusion about the summed interaction in the invariant model follows from the support calculation.
 
 **Conclusion.** Take the incomplete tensor product $\mathcal H_{\rm CP}^{\Omega}$ with the finite-excitation qubit configurations as an orthonormal basis. For **almost every** sprinkling, let $\tilde\sigma_{\Sigma_0}$ be **any** trace-class operator on $\mathcal H_S\otimes\mathcal H_{\rm CP}^{\Omega}$ of trace one. Positivity, Hermiticity and a product form are not assumed. For each finite CP set $S_N$ to the future of $\Sigma_0$, $\Pi_{\mathbf F_{S_N}}$ selects ones on the flashing subset $\mathbf F_{S_N}$ and zeros on the rest of $S_N$, acting as the identity elsewhere. Suppose for this sprinkling that [restricted positivity, Eq. (38)](https://arxiv.org/pdf/2610.10980#page=7) holds for all such histories and all $\Sigma\succeq\Sigma_0$ with $S_N\subset J^-(\Sigma)$,
 
@@ -187,7 +187,7 @@ $$
 p_{\mathrm{DVS}}(\mathbf F_{S_N}\mid\tilde\sigma_{\Sigma_0})=\delta_{\mathbf F_{S_N},\emptyset}
 $$
 
-for every finite $S_N$ and every $\mathbf F_{S_N}$. Normalization follows from trace preservation and the resolution of the identity. This is an exact constraint on probabilities at fixed CP parameters, independent of a perturbative expansion. Positivity only after averaging over sprinklings would be a weaker hypothesis.
+for every finite $S_N$ and every $\mathbf F_{S_N}$. Normalization follows from trace preservation and the resolution of the identity. This is an exact constraint on probabilities at fixed CP parameters, independent of a perturbative expansion. Positivity only after averaging over sprinklings would be a weaker hypothesis. Even if one relaxes boost invariance, the history requirement in (iii) under these hypotheses leaves no flashes to supply the nonzero rate required by (iv) on states with mass.
 
 ### Proof
 
@@ -241,7 +241,7 @@ $$
 \hat U_{\Sigma_0}^{\Sigma_k}=\hat U_{1,k}\hat U_2=\hat U_2\hat U_{1,k}.
 $$
 
-Here $\hat U_2$ is fixed, and $\hat U_{1,k}$ acts on local matter and just the one qubit at $x_{1,k}$. Because the graph covers its full interaction since $\Sigma_0$, $\langle1|\hat U_{1,k}|0\rangle=\hat K_1(x_{1,k})$.
+Here $\hat U_2$ is fixed, and $\hat U_{1,k}$ acts on local matter and just the one qubit at $x_{1,k}$. The graph covers its full interaction since $\Sigma_0$. The isolated flash effect on the ready input is therefore $\hat E_1(x_{1,k})$. In fact, extending the evolution beyond the CP's past leaves this effect unchanged since any further unitary commutes with its readout projector and cancels in the effect.
 
 **Step 3. Positivity and clustering.** Define $T=\tilde\sigma_{\Sigma_0}-\Omega$ with $\operatorname{Tr}T=0$, and let
 
@@ -342,7 +342,7 @@ $$
 g(z)=\Theta(-z^0)\Theta(z^2)\frac{u}{512\pi}(96-24u+u^2)e^{-u/4},\qquad u=z^2/r_C^2.
 $$
 
-Consider the formal full-past smearing $C_x=\int d^4y\,g(y-x):\!\varphi^2(y)\!:/2$ of the free massive scalar. This uses the late-time replacement in [Eq. (H5)](https://arxiv.org/pdf/2610.10980#page=40) with the entire past included, and the infinite-volume timelike spectral weight $\tilde G_T(s)=|\tilde g_T(s)|^2$. Replacing the box sums in [Eqs. (H8) and (H12)](https://arxiv.org/pdf/2610.10980#page=41) by integrals with that weight gives the following expression for the squared norm of the vacuum pair amplitude, without asserting convergence from finite initial time.
+Consider the formal full-past smearing $C_x=\int d^4y\,g(y-x):\!\varphi^2(y)\!:/2$ of the free massive scalar. This uses the late-time replacement in [Eq. (H5)](https://arxiv.org/pdf/2610.10980#page=40) with the entire past included, and the infinite-volume timelike spectral weight $\tilde G_T(s)=|\tilde g_T(s)|^2$. Replacing the box sums in [Eq. (H8)](https://arxiv.org/pdf/2610.10980#page=40) and [Eq. (H12)](https://arxiv.org/pdf/2610.10980#page=41) by integrals with that weight gives the following expression for the squared norm of the vacuum pair amplitude, without asserting convergence from finite initial time.
 
 $$
 I=\frac{1}{8(2\pi)^6}\int\frac{d^3\mathbf p\,d^3\mathbf k}{\omega_{\mathbf p}\omega_{\mathbf k}}\,
@@ -562,9 +562,10 @@ Since $A$ is nonzero on an open part of the square, $n_P>0$ for $P>0$. Thus $E_P
 
 At $P=8$, $E_8(0.0416)\simeq-0.009720379$ is a trial value. The minimum is only over the stated two-dimensional family. The last row changes the trial vector.
 
-Coupling $\hat Q_I=\hat T_{00}$ directly in CPQM+DVS gives a vacuum-subtracted expectation of the **square** of the smeared coupling at leading order, wherever the expansion exists. Even if the coupling reduces to a smeared mass operator, this prescription gives a second moment in place of the GPSL first moment. Separately, **only for a compactly supported causal smearing satisfying all hypotheses of Theorem A** does its exact zero-flash conclusion apply here. This application requires a well-defined local evolution and a nonzero isolated effect as in hypothesis 3. Neither the Gaussian example nor a Lorentz-invariant profile of Eqs. (14)–(15) has that compact support.
+Coupling $\hat Q_I=\hat T_{00}$ directly in CPQM+DVS gives a vacuum-subtracted expectation of the **square** of the smeared coupling at leading order, wherever the expansion exists. Even if the coupling reduces to a smeared mass operator, this prescription gives a second moment in place of the GPSL first moment. Separately, **only for a compactly supported causal smearing satisfying all hypotheses of Theorem A** does its exact zero-flash conclusion apply here. This application requires a well-defined local evolution and a nonzero isolated effect as in hypothesis 3. The spatial Gaussian in this example and every nonzero Lorentz-invariant profile of Eqs. (14)–(15) lie outside that support assumption.
 
 ### (b) Linear scalar coupling $\hat{Q}_I(x) = \hat{\varphi}(x)$ in CPQM+DVS
+
 For the real free scalar, the leading DVS rate for a Hermitian linear smearing $C_x=\int g(y-x)\hat\varphi_I(y)\,d^4y$ is proportional to $\langle:C_x^2:\rangle$ where defined, by the vacuum subtraction in [Eq. (100)](https://arxiv.org/pdf/2610.10980#page=16). The low-momentum field decomposition [Eq. (108)](https://arxiv.org/pdf/2610.10980#page=17) is
 
 $$
@@ -596,9 +597,10 @@ $$
 
 2. An **incoherent multi-qubit average** $\int w(x-y)\langle:\!\hat{\varphi}_\epsilon(y)^2\!:\rangle\,d^4y$ can give a mass-linear term at $O(\lambda)$ on $[\rho,\hat N]=0$ states. In the slow-field approximation the two number-changing terms have zero expectation, leaving the number density divided by $m$ when the field is smeared by a normalized spatial test at scale $1/m\ll\epsilon\ll r_C$, the wavepacket varies slowly over $\epsilon$, and time dependence over the averaging window is negligible. The spatial marginal of $w$ must reproduce the GPSL kernel, with species weights $\lambda_j\propto m_j^2$. This calculation does not ensure positivity. For example the single-mode normal-ordered square has $\langle\Psi_{0.1}|:\!\hat q^2\!:|\Psi_{0.1}\rangle=-0.120219$ for $|\Psi_\epsilon\rangle\propto |0\rangle-\epsilon|2\rangle$, and expectation $-0.316060$ in a $q$-squeezed vacuum with $r=0.5$. These examples test a mode before averaging. A general spacetime average may change its number-changing matrix elements.
 
-   Theorem A applies here **only to implementations with compactly supported causal smearing** and the other assumptions of that theorem. The full effective interaction at each CP must fit in $x_n+D_{\tau_0}$, including the support introduced by $w$ and by the individual smearings. For finitely many qubits per CP, take $|0\rangle$ to be the joint ready vector and replace the one-site flash projection by the complement of the joint no-flash projection. Step 1 then uses a nonzero local transition matrix element to one of the flashing outcomes. With the same continuity and isolation hypotheses, Steps 2–3 give zero flash probability for every unit-trace trace-class operator satisfying restricted positivity. For a local POVM formulation, Corollary A1 requires its own product and uniform vacuum-response assumptions. Neither argument locates the failure at a particular order in $\lambda$, and neither has been shown to apply to the noncompact invariant smearing in arXiv:2610.10980.
+   Theorem A applies here **only to implementations with compactly supported causal smearing** and the other assumptions of that theorem. The full effective interaction at each CP must fit in $x_n+D_{\tau_0}$, including the support introduced by $w$ and by the individual smearings. For instance, a compactly supported $w$ has a compact spatial marginal, so at fixed cutoff it cannot reproduce an exact Gaussian marginal on all of space. For finitely many qubits per CP, take $|0\rangle$ to be the joint ready vector and replace the one-site flash projection by the complement of the joint no-flash projection. Step 1 then uses a nonzero local transition matrix element to one of the flashing outcomes. With the same continuity and isolation hypotheses, Steps 2–3 give zero flash probability for every unit-trace trace-class operator satisfying restricted positivity. For a local POVM formulation, Corollary A1 requires its own product and uniform vacuum-response assumptions. Neither argument locates the failure at a particular order in $\lambda$, and neither has been shown to apply to the noncompact invariant smearing in arXiv:2610.10980.
 
 ### (c) Positive-frequency mass density $\hat{\rho}_+(x) = 2m^2 \hat{\varphi}_+^\dagger(x)\hat{\varphi}_+(x)$
+
 For the free massive real scalar field, $\hat\rho_+$ is a positive scalar density that annihilates the vacuum, understood as a quadratic form smeared with nonnegative tests. Equation (108) gives $m\hat\psi_I^\dagger\hat\psi_I$ at low momentum. Yet
 
 $$
@@ -632,7 +634,7 @@ The general existence or incompatibility question (i)–(iv) remains open in thi
 1. nonlinear probability laws outside the steering example of Proposition E,
 2. nonlocal, history-dependent effects whose response operator itself depends on sources spacelike to the flash region, outside the hypotheses of B2,
 3. nonstandard matter sectors or vacuum representations that do not meet the corresponding assumptions of B1, B2 or C, and preparations outside B1's fixed auxiliary state,
-4. **Lorentz-invariant DVS-CPQM with noncompact smearing**, including [Eqs. (14)–(15) and (98)](https://arxiv.org/pdf/2610.10980#page=4) of Piccione. Even for trace-class initial operators we have no all-orders exclusion there. Theorem A uses compact support to isolate distant CPs. A3 does not control the correlated tails or justify an all-orders inference. Even with a compact cutoff, A2 and A4 only test particular extensions beyond trace class.
+4. **Lorentz-invariant DVS-CPQM with noncompact smearing**, including [Eqs. (14)–(15)](https://arxiv.org/pdf/2610.10980#page=4) and [Eq. (98)](https://arxiv.org/pdf/2610.10980#page=16) of Piccione. Even for trace-class initial operators we have no all-orders exclusion there. Theorem A uses compact support to isolate distant CPs. A3 does not control the correlated tails or justify an all-orders inference. Even with a compact cutoff, A2 and A4 only test particular extensions beyond trace class.
 5. massless fields in Theorem A, whose proof uses the mass gap in Lemma 1.
 
 ---
