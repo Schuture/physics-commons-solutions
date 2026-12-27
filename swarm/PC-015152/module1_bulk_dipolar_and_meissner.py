@@ -346,7 +346,7 @@ def finite_body_meissner_table(lam_nm=154.8):
 
 
 def main():
-    os.makedirs("submission/PC-015152", exist_ok=True)
+    out_dir = os.path.dirname(os.path.abspath(__file__))
     print("=== 1. SymPy verification of exact London-screened dipole ===")
     sym_check = verify_london_dipole_sympy()
     print(sym_check)
@@ -686,9 +686,10 @@ def main():
         "laniga2_dipolar": lng_res,
         "stripe_domain_screening": stripe_rows,
     }
-    with open("submission/PC-015152/module1_results.json", "w") as f:
+    out_path = os.path.join(out_dir, "module1_results.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("\nSaved submission/PC-015152/module1_results.json")
+    print(f"\nSaved {out_path}")
 
 
 if __name__ == "__main__":

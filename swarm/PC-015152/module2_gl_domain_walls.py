@@ -465,6 +465,8 @@ def solve_domain_wall_1d(Q_cryst, alpha, beta, gamma, eta, n_hat, winding=+1,
                 val += Q_t[a][b][0, j] * D_f[:, b, j]
             J1_full += (psi_m_f[:, a].conj() * val).imag
     J1_max = float(np.max(np.abs(J1_full)))
+    phi12_out = np.unwrap(np.angle(psi[:, 1]) - np.angle(psi[:, 0]))
+    final_winding = "acw" if float(phi12_out[-1] - phi12_out[0]) > 0.0 else "cw"
     return {
         "success": bool(res.success),
         "nit": int(res.nit),
@@ -472,6 +474,7 @@ def solve_domain_wall_1d(Q_cryst, alpha, beta, gamma, eta, n_hat, winding=+1,
         "delta_R_deg": float(np.degrees(dR_opt)),
         "J1_max": J1_max,
         "energy": float(res.fun),
+        "final_winding": final_winding,
         "B_max_dim": B_max,
         "B_unscr_max_dim": B_unscr_max,
         "screening_ratio": float(B_max / B_unscr_max) if B_unscr_max > 1e-12 else 1.0,
@@ -484,7 +487,7 @@ def solve_domain_wall_1d(Q_cryst, alpha, beta, gamma, eta, n_hat, winding=+1,
         "B_rot": B_rot,
         "B_mag": B_mag,
         "rho": rho,
-        "phi12": np.unwrap(np.angle(psi[:, 1]) - np.angle(psi[:, 0])),
+        "phi12": phi12_out,
     }
 
 
@@ -537,7 +540,7 @@ def current_sheet_screening_vs_kappa(kappa_list):
 
 
 def main():
-    os.makedirs("submission/PC-015152", exist_ok=True)
+    out_dir = os.path.dirname(os.path.abspath(__file__))
     print("=== 1. Benchmark: Speight, Winyard & Babaev (arXiv:2106.00475) Appendix A ===")
     alpha = [-0.5, -0.5]
     beta = [4.0, 6.0]
@@ -642,9 +645,11 @@ def main():
 
     # Sweep Q^12 strength s12, sign_y (s+is-like vs s+id-like), eta, and orientation n_hat!
     lnc_dw_results = []
-    # 1. Orientation scan at s12=0.25, sign_y=-1 (strongest mixing)
+    # 1. Orientation scan at s12=0.25, sign_y=-1 (all three orthorhombic principal axes + off-axis directions)
     orient_cases = [
         ("[1,0,0]", [1., 0., 0.]),
+        ("[0,1,0]", [0., 1., 0.]),
+        ("[0,0,1]", [0., 0., 1.]),
         ("[1,1,0]", [1., 1., 0.]),
         ("[1,0,1]", [1., 0., 1.]),
         ("[0,1,1]", [0., 1., 1.]),
@@ -667,12 +672,13 @@ def main():
             "ok": sol["success"], "jac": sol["grad_inf"], "delta_R_deg": sol["delta_R_deg"], "J1_max": sol["J1_max"],
             "B_max_G": B_max_G, "B_unscr_max_G": B_unscr_G, "screening_ratio": sol["screening_ratio"],
             "lobe_fwhm_nm": lobe_nm, "ell_dom_nm": ell1_nm, "twist_deg": sol["twisting_max_deg"],
-            "flux_res_G": sol["flux_residual_max"] * B_scale_G, "min_winding": "cw" if sol is sol_cw else "acw",
-            "energy": sol["energy"],
+            "flux_res_G": sol["flux_residual_max"] * B_scale_G, "min_winding": sol["final_winding"],
+            "energy": sol["energy"], "energy_cw": sol_cw["energy"], "energy_acw": sol_acw["energy"],
         }
         lnc_dw_results.append(row)
-        print(f"    {oname:14s}: ok={sol['success']} B_max={B_max_G:6.2f} G, B_unscr={B_unscr_G:6.2f} G, scr={sol['screening_ratio']:.3f}, "
-              f"lobe={lobe_nm:5.1f} nm, ell1={ell1_nm:5.1f} nm, twist={sol['twisting_max_deg']:4.1f} deg, dR={sol['delta_R_deg']:+6.1f} deg")
+        print(f"    {oname:14s}: ok={sol['success']} E={sol['energy']:.6f} ({row['min_winding']}) B_max={B_max_G:6.2f} G, "
+              f"B_unscr={B_unscr_G:6.2f} G, scr={sol['screening_ratio']:.3f}, lobe={lobe_nm:5.1f} nm, "
+              f"ell1={ell1_nm:5.1f} nm, twist={sol['twisting_max_deg']:4.1f} deg, dR={sol['delta_R_deg']:+6.1f} deg")
         if oname == "[1,1,1]":
             saved_profile = {
                 "x_nm": (sol["x_m"] * ell_0_nm).tolist(),
@@ -681,7 +687,7 @@ def main():
                 "label": "LaNiC2_s12_0.25_signy_-1_111",
             }
 
-    # 2. Coupling strength s12 & sign_y sweep at n=[1,1,0] (and [1,1,1])
+    # 2. Coupling strength s12 & sign_y sweep at n=[1,1,1] (calibrated per s12 to H_c2||a=1530 G, lam_bc=154.8 nm)
     print("\n  Q^12 coupling sweep at n=[1,1,1] (calibrated per s12 to H_c2||a=1530 G, lam_bc=154.8 nm):")
     for s12 in [0.0, 0.05, 0.15, 0.25, 0.50]:
         for sy in ([+1.0] if s12 == 0.0 else [+1.0, -1.0]):
@@ -693,13 +699,16 @@ def main():
             sol = sol_cw if sol_cw["energy"] <= sol_acw["energy"] else sol_acw
             row = {
                 "group": "s12_sweep", "label": f"s12={s12:.2f},sy={sy:+.0f}", "s12": s12, "sign_y": sy, "eta": eta_lnc,
-                "ok": sol["success"], "jac": sol["grad_inf"],
+                "ok": sol["success"], "jac": sol["grad_inf"], "delta_R_deg": sol["delta_R_deg"], "J1_max": sol["J1_max"],
                 "B_max_G": sol["B_max_dim"] * Bs, "B_unscr_max_G": sol["B_unscr_max_dim"] * Bs,
                 "screening_ratio": sol["screening_ratio"], "lobe_fwhm_nm": sol["lobe_fwhm_dim"] * ell_0_nm,
                 "twist_deg": sol["twisting_max_deg"], "flux_res_G": sol["flux_residual_max"] * Bs,
+                "min_winding": sol["final_winding"],
+                "energy": sol["energy"], "energy_cw": sol_cw["energy"], "energy_acw": sol_acw["energy"],
             }
             lnc_dw_results.append(row)
-            print(f"    s12={s12:.2f}, sy={sy:+.0f}: ok={sol['success']} B_max={row['B_max_G']:6.2f} G, B_unscr={row['B_unscr_max_G']:6.2f} G, "
+            print(f"    s12={s12:.2f}, sy={sy:+.0f}: ok={sol['success']} E={sol['energy']:.6f} ({row['min_winding']}) "
+                  f"B_max={row['B_max_G']:6.2f} G, B_unscr={row['B_unscr_max_G']:6.2f} G, "
                   f"scr={row['screening_ratio']:.3f}, lobe={row['lobe_fwhm_nm']:5.1f} nm, twist={row['twist_deg']:4.1f} deg")
             if s12 == 0.05 and sy == -1.0:
                 saved_profile_weak = {
@@ -709,24 +718,67 @@ def main():
                     "label": "LaNiC2_s12_0.05_signy_-1_111",
                 }
 
-    # 3. Phase-locking eta sweep (s12=0.25, sy=-1, n=[1,1,1])
-    print("\n  Phase-locking eta sweep (s12=0.25, sy=-1, n=[1,1,1]):")
+    # Principal-axis wall energies for the weak-wall calibration (s12=0.05, sy=-1) used in Module 4
+    print("\n  Principal-axis wall energies for weak wall (s12=0.05, sy=-1, eta=1.0):")
+    Q_weak = make_lnc_Q(s12=0.05, sign_y=-1.0)
+    weak_axis_energies = []
+    for oname, nh in [("[1,0,0]", [1., 0., 0.]), ("[0,1,0]", [0., 1., 0.]), ("[0,0,1]", [0., 0., 1.])]:
+        s_cw = solve_domain_wall_1d(Q_weak, alpha_lnc, beta_lnc, gamma_lnc, eta_lnc, nh, winding=-1, N=401, L=30.0, gtol=1e-10, maxiter=5000)
+        s_acw = solve_domain_wall_1d(Q_weak, alpha_lnc, beta_lnc, gamma_lnc, eta_lnc, nh, winding=+1, N=401, L=30.0, gtol=1e-10, maxiter=5000)
+        sol = s_cw if s_cw["energy"] <= s_acw["energy"] else s_acw
+        weak_axis_energies.append({
+            "label": oname, "s12": 0.05, "sign_y": -1, "eta": eta_lnc,
+            "ok": sol["success"], "B_max_G": sol["B_max_dim"] * (1530.0 / compute_hc2(Q_weak, alpha_lnc, [1.0, 0.0, 0.0])),
+            "min_winding": sol["final_winding"],
+            "energy": sol["energy"], "energy_cw": s_cw["energy"], "energy_acw": s_acw["energy"],
+        })
+        print(f"    weak {oname:8s}: E={sol['energy']:.6f} (E_cw={s_cw['energy']:.6f}, E_acw={s_acw['energy']:.6f}), B_max={weak_axis_energies[-1]['B_max_G']:.3f} G")
+
+    # 3. Phase-locking eta sweep (s12=0.25, sy=-1, n=[1,1,1]), checking both windings and keeping lower energy
+    print("\n  Phase-locking eta sweep (s12=0.25, sy=-1, n=[1,1,1], both windings checked):")
     for et in [0.1, 0.3, 1.0, 2.5]:
         u_e, _ = ground_state(alpha_lnc, beta_lnc, gamma_lnc, et)
         R_e = u_e[0]**2 * Q_ref[0] + u_e[1]**2 * Q_ref[1]
         lam_e = (R_e[1, 1] * R_e[2, 2]) ** (-0.25)
         ell_e = 154.8 / lam_e
-        sol = solve_domain_wall_1d(Q_ref, alpha_lnc, beta_lnc, gamma_lnc, et, [1., 1., 1.], winding=-1, N=401, L=30.0, gtol=1e-10, maxiter=5000)
+        kap_e = float(lam_e * np.sqrt(hc2_a_dim))
+        sol_cw = solve_domain_wall_1d(Q_ref, alpha_lnc, beta_lnc, gamma_lnc, et, [1., 1., 1.], winding=-1, N=401, L=30.0, gtol=1e-10, maxiter=5000)
+        sol_acw = solve_domain_wall_1d(Q_ref, alpha_lnc, beta_lnc, gamma_lnc, et, [1., 1., 1.], winding=+1, N=401, L=30.0, gtol=1e-10, maxiter=5000)
+        sol = sol_cw if sol_cw["energy"] <= sol_acw["energy"] else sol_acw
         row = {
             "group": "eta_sweep", "label": f"eta={et:.1f}", "s12": 0.25, "sign_y": -1, "eta": et,
-            "ok": sol["success"], "jac": sol["grad_inf"],
+            "kappa_bc": kap_e, "ok": sol["success"], "jac": sol["grad_inf"],
+            "delta_R_deg": sol["delta_R_deg"], "J1_max": sol["J1_max"],
             "B_max_G": sol["B_max_dim"] * B_scale_G, "B_unscr_max_G": sol["B_unscr_max_dim"] * B_scale_G,
             "screening_ratio": sol["screening_ratio"], "lobe_fwhm_nm": sol["lobe_fwhm_dim"] * ell_e,
             "twist_deg": sol["twisting_max_deg"], "flux_res_G": sol["flux_residual_max"] * B_scale_G,
+            "min_winding": sol["final_winding"],
+            "energy": sol["energy"], "energy_cw": sol_cw["energy"], "energy_acw": sol_acw["energy"],
         }
         lnc_dw_results.append(row)
-        print(f"    eta={et:.1f}: ok={sol['success']} B_max={row['B_max_G']:6.2f} G, B_unscr={row['B_unscr_max_G']:6.2f} G, "
-              f"scr={row['screening_ratio']:.3f}, lobe={row['lobe_fwhm_nm']:5.1f} nm")
+        print(f"    eta={et:.1f}: ok={sol['success']} E={sol['energy']:.6f} ({row['min_winding']}; E_cw={sol_cw['energy']:.6f}, E_acw={sol_acw['energy']:.6f}) "
+              f"B_max={row['B_max_G']:6.2f} G, B_unscr={row['B_unscr_max_G']:6.2f} G, "
+              f"scr={row['screening_ratio']:.4f}, lobe={row['lobe_fwhm_nm']:5.1f} nm, twist={row['twist_deg']:4.1f} deg")
+
+    # Convergence check for widest eta=0.1 wall (lower-energy winding +1) beyond N=401, L=30
+    print("\n  Grid/domain convergence check for eta=0.1, winding=+1, n=[1,1,1]:")
+    u_01, _ = ground_state(alpha_lnc, beta_lnc, gamma_lnc, 0.1)
+    R_01 = u_01[0]**2 * Q_ref[0] + u_01[1]**2 * Q_ref[1]
+    ell_01 = 154.8 / ((R_01[1, 1] * R_01[2, 2]) ** (-0.25))
+    eta01_conv = []
+    for N_c, L_c in [(401, 30.0), (801, 30.0), (801, 60.0)]:
+        s_c = solve_domain_wall_1d(Q_ref, alpha_lnc, beta_lnc, gamma_lnc, 0.1, [1., 1., 1.], winding=+1, N=N_c, L=L_c, gtol=1e-10, maxiter=5000)
+        crow = {
+            "N": N_c, "L": L_c, "h": round(2 * L_c / (N_c - 1), 4), "ok": s_c["success"],
+            "energy": s_c["energy"], "B_max_G": s_c["B_max_dim"] * B_scale_G,
+            "B_unscr_max_G": s_c["B_unscr_max_dim"] * B_scale_G,
+            "screening_ratio": s_c["screening_ratio"],
+            "lobe_fwhm_nm": s_c["lobe_fwhm_dim"] * ell_01,
+            "twist_deg": s_c["twisting_max_deg"], "delta_R_deg": s_c["delta_R_deg"],
+        }
+        eta01_conv.append(crow)
+        print(f"    N={N_c:4d}, L={L_c:4.1f}: E={crow['energy']:.7f}, B_max={crow['B_max_G']:.4f} G, "
+              f"scr={crow['screening_ratio']:.5f}, lobe={crow['lobe_fwhm_nm']:.2f} nm, dR={crow['delta_R_deg']:+.2f} deg")
 
     # 4. Exact single-component current-sheet screening vs kappa (type-I Re vs LaNiC2 vs type-II Re powder)
     print("\n=== 4. Exact current-sheet screening factor B_scr(0) / B_unscr(0) vs kappa ===")
@@ -748,13 +800,17 @@ def main():
             "B_scale_G": B_scale_G, "ell_0_nm": ell_0_nm,
         },
         "lanic2_domain_walls": lnc_dw_results,
+        "weak_wall_principal_axes": weak_axis_energies,
+        "eta0p1_convergence_NL": eta01_conv,
         "current_sheet_screening_vs_kappa": cs_rows,
     }
-    with open("submission/PC-015152/module2_results.json", "w") as f:
+    m2_path = os.path.join(out_dir, "module2_results.json")
+    dw_path = os.path.join(out_dir, "dw_profiles.json")
+    with open(m2_path, "w") as f:
         json.dump(out, f, indent=2)
-    with open("submission/PC-015152/dw_profiles.json", "w") as f:
+    with open(dw_path, "w") as f:
         json.dump({"strong": saved_profile, "weak": saved_profile_weak}, f)
-    print("\nSaved submission/PC-015152/module2_results.json and dw_profiles.json")
+    print(f"\nSaved {m2_path} and {dw_path}")
 
 
 if __name__ == "__main__":

@@ -168,11 +168,11 @@ def make_periodic_dw_samples(dw_profile, D_nm):
 
 
 def main():
-    os.makedirs("submission/PC-015152", exist_ok=True)
-    m1 = json.load(open("submission/PC-015152/module1_results.json"))
-    m2 = json.load(open("submission/PC-015152/module2_results.json"))
-    m3 = json.load(open("submission/PC-015152/module3_results.json"))
-    dwp = json.load(open("submission/PC-015152/dw_profiles.json"))
+    out_dir = os.path.dirname(os.path.abspath(__file__))
+    m1 = json.load(open(os.path.join(out_dir, "module1_results.json")))
+    m2 = json.load(open(os.path.join(out_dir, "module2_results.json")))
+    m3 = json.load(open(os.path.join(out_dir, "module3_results.json")))
+    dwp = json.load(open(os.path.join(out_dir, "dw_profiles.json")))
 
     t_lnc = np.linspace(0.0, 12.0, 121)  # ISIS/TRIUMF window 0-12 us
     sigma_n_lnc_poly = 0.080             # Hillier 2009
@@ -307,9 +307,10 @@ def main():
         "re_table": re_table,
         "gz_quadrature_convergence": g_conv,
     }
-    with open("submission/PC-015152/module4_results.json", "w") as f:
+    out_path = os.path.join(out_dir, "module4_results.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("\nSaved submission/PC-015152/module4_results.json")
+    print(f"\nSaved {out_path}")
 
 
 if __name__ == "__main__":

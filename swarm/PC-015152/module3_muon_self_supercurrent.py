@@ -310,7 +310,7 @@ def B_sc_anisotropic_G(lam_diag_m, mu_hat, q_max_m, xi_diag_m=None, n_theta=24, 
 
 
 def main():
-    os.makedirs("submission/PC-015152", exist_ok=True)
+    out_dir = os.path.dirname(os.path.abspath(__file__))
     print("=== 1. SymPy verification of Pickett Eq. (11) correction & exact cavity BVP ===")
     sym = sympy_verify_cavity_and_pickett()
     print(json.dumps(sym, indent=2))
@@ -433,9 +433,10 @@ def main():
         "rc_scaling_LaNiC2": rc_scan,
         "pippard_extreme_1fm_LaNiC2_G": float(b_pippard_extreme),
     }
-    with open("submission/PC-015152/module3_results.json", "w") as f:
+    out_path = os.path.join(out_dir, "module3_results.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("\nSaved submission/PC-015152/module3_results.json")
+    print(f"\nSaved {out_path}")
 
 
 if __name__ == "__main__":
