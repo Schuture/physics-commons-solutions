@@ -1,0 +1,42 @@
+{
+  "design_D": {
+    "mesh_intervals": 1000,
+    "sampled_amplitude": 0.09949874360012984,
+    "line_amplitude_bound": 0.09954874360012984,
+    "finite_energy_bound": 0.009976854657574861
+  },
+  "late_return_if_tolerance_met": {
+    "Design_B_modgrow_3L": {
+      "multiplier": 0.0270312427,
+      "lower_by_cell_count": {
+        "512": 0.17554,
+        "2048": 0.1764,
+        "8192": 0.17662
+      }
+    },
+    "Design_C_fast_vac_s5": {
+      "multiplier": 0.1215728967,
+      "lower_by_cell_count": {
+        "512": 0.23132,
+        "2048": 0.23227,
+        "8192": 0.23251
+      }
+    },
+    "Design_D_fast_lossy_s5": {
+      "multiplier": 0.0992443408,
+      "lower_by_cell_count": {
+        "512": 0.20818,
+        "2048": 0.20909,
+        "8192": 0.20932
+      }
+    },
+    "Design_E_ultrafast_vac_s10": {
+      "multiplier": 0.245021703,
+      "lower_by_cell_count": {
+        "512": 0.23565,
+        "2048": 0.2366,
+        "8192": 0.23684
+      }
+    }
+  }
+}

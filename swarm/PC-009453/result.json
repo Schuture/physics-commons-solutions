@@ -1,0 +1,189 @@
+{
+  "problem": "PC-009453",
+  "claim": "partial result",
+  "title": "Moderate growth can require extra thickness, while fast growth permits thinning by delay",
+  "result": "For long complex growing pulses observed through shutoff, the relaxed lower bound exceeds d_Roz at moderate sampled rates. For [1,2] at 1% the largest sampled relaxed value is 2.37433 d_Roz at sigma=0.799 and the widest sampled physical bracket is 7.345% at sigma=0.753. Vacuum delay is optimal to leading order at fast growth. In the local scalar model its line thickness is minimal for epsilon=0.01 and sigma>=5*omega1. Exact finite-pulse optimality is left open.",
+  "conditions": {
+    "pulse": "truncated complex exponential with fixed positive growth rate and duration across the carrier band",
+    "window": "Tw=Tp",
+    "numerical_target": "long-pulse line condition |r(sigma+i*omega)|^2 <= epsilon for a single device over the whole band",
+    "units": "c=1, omega1=1, thickness divided by d_Roz for each band and energy tolerance",
+    "finite_duration": "amplitude error bounded by 1/sqrt(exp(2*sigma*Tp)-1)",
+    "physical_model": "PEC-backed, local scalar one-dimensional Maxwell layer with mu=1 and real causal polarization, s*chi symmetric positive-real. Passive electric sheets can be approximated by thin front layers.",
+    "line_vs_finite": "Sampled relaxed highs and intermediate widths refer to the line criterion. Finite examples keep the nominal 1% d_Roz for both bounds."
+  },
+  "sampled_relaxed_highs": [
+    {
+      "band": [
+        1,
+        2
+      ],
+      "epsilon": 0.01,
+      "sigma": 0.799,
+      "ratio": 2.37433
+    },
+    {
+      "band": [
+        1,
+        2
+      ],
+      "epsilon": 0.1,
+      "sigma": 0.685,
+      "ratio": 2.5555
+    },
+    {
+      "band": [
+        1,
+        5
+      ],
+      "epsilon": 0.01,
+      "sigma": 0.634,
+      "ratio": 1.60218
+    },
+    {
+      "band": [
+        1,
+        1.2
+      ],
+      "epsilon": 0.01,
+      "sigma": 0.909,
+      "ratio": 6.30147
+    }
+  ],
+  "rate_sampling": "Step 0.01 with local 0.001 refinement, plus crossing and fast-growth checks. No continuous maximum claimed.",
+  "intermediate_bracket": {
+    "band": [
+      1,
+      2
+    ],
+    "epsilon": 0.01,
+    "sigma_range": [
+      0.2,
+      3.0
+    ],
+    "gap_definition": "100*(U/L-1) with L the relaxed dual lower bound and U the vacuum-plus-sheet construction",
+    "widest_sample": {
+      "sigma": 0.753,
+      "L": 2.37095,
+      "U": 2.54509,
+      "gap_percent": 7.345,
+      "sheet_vs_relaxed_percent_enclosure": [
+        7.344988,
+        7.345005
+      ]
+    },
+    "comparison": [
+      {
+        "sigma": 0.8,
+        "L": 2.37433,
+        "U": 2.5427,
+        "gap_percent": 7.091
+      },
+      {
+        "sigma": 1,
+        "L": 2.30064,
+        "U": 2.397,
+        "gap_percent": 4.188
+      }
+    ],
+    "samples": 353
+  },
+  "fast_growth": {
+    "band": [
+      1,
+      2
+    ],
+    "epsilon": 0.01,
+    "theorem_3_rounded": [
+      {
+        "sigma": 5,
+        "poynting_lower": 0.59135,
+        "vacuum_upper": 0.62832,
+        "width_percent_of_vacuum": 5.88
+      },
+      {
+        "sigma": 10,
+        "poynting_lower": 0.3093,
+        "vacuum_upper": 0.31416,
+        "width_percent_of_vacuum": 1.55
+      }
+    ],
+    "asymptotic": "d_phys/d_vac tends to 1 as sigma/omega1 tends to infinity for fixed epsilon in the long-pulse problem",
+    "vacuum_at_threshold": {
+      "in_window": 0.01,
+      "stored_at_close": 0.99,
+      "reflected_later": 0.99,
+      "dissipated": 0,
+      "window": "Tw=Tp at the exact finite-pulse vacuum threshold for epsilon=0.01"
+    },
+    "line_comparison": "Proposition 3a, local scalar 1D Maxwell slabs with real causal passive polarization. At 1% and sigma>=5*omega1 the line infimum equals the bare vacuum delay thickness.",
+    "finite_pulse_brackets_rounded": [
+      {
+        "sigma": 5,
+        "sigma_Tp": 8,
+        "lower": 0.627405,
+        "vacuum_upper": 0.628317
+      },
+      {
+        "sigma": 10,
+        "sigma_Tp": 8,
+        "lower": 0.313702,
+        "vacuum_upper": 0.314159
+      }
+    ],
+    "lossy_example": {
+      "design": "D",
+      "sigma": 5,
+      "sigma_Tp": 8,
+      "d_over_d_Roz": 0.72,
+      "bandwise_finite_R_in_upper": 0.009977,
+      "simulated_single_carrier": {
+        "omega": 1.5,
+        "stored_at_shutoff": 0.987369,
+        "late_duration_approx": 6,
+        "reflected_in_late_interval": 0.929837,
+        "dissipated_in_late_interval": 0.048851,
+        "stored_at_simulation_end": 0.007693,
+        "post_balance_residual": 0.000987
+      }
+    }
+  },
+  "data": [
+    "table_growth_scan.csv",
+    "growth_witnesses.jsonl",
+    "table_review_baseline.csv",
+    "table_time_domain_energy.csv",
+    "table_fast_growth.csv",
+    "finite_witnesses.json",
+    "energy_checks.json",
+    "table_complex_freq_bounds.csv",
+    "results_pc009453.json"
+  ],
+  "open": "Exact physical slab infimum, including at intermediate growth, arbitrary finite pulse duration and observation windows extending beyond the pulse.",
+  "finite_intermediate": {
+    "band": [
+      1,
+      2
+    ],
+    "epsilon": 0.01,
+    "sigma_Tp": 8,
+    "window": "Tw=Tp",
+    "bounds_in_nominal_d_Roz": [
+      {
+        "sigma": 0.753,
+        "lower": 2.36818,
+        "upper": 2.54957
+      },
+      {
+        "sigma": 0.8,
+        "lower": 2.37156,
+        "upper": 2.54718
+      },
+      {
+        "sigma": 1,
+        "lower": 2.29764,
+        "upper": 2.40091
+      }
+    ]
+  }
+}

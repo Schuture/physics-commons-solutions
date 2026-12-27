@@ -2,21 +2,13 @@
 """
 PC-009453: Thickness-bandwidth limit for finite complex-frequency pulses on a passive absorber.
 
-Computes:
-1. Analytic lower bounds:
-   - Steady-state Rozanov bound d_Roz = (lambda2 - lambda1)*|ln(eps)|/(4*pi^2)
-   - Nevanlinna-Blaschke kernel bound d_NB(sigma; w^-2) and certified optimal-weight d_NB_opt(sigma)
-   - Closed-form relativistic Poynting-variational lower bound d_rel(sigma, w1, eps)
-   - Exact Faraday Herglotz-Cauer SOCP primal + strictly-positive continuous dual certificate d_inf_Far(sigma)
-   - Exact vacuum-spacer + passive-sheet infimum d_inf_VacSheet(sigma) and bare vacuum delay d_vac(sigma)
-2. Explicit realizable passive nonmagnetic (mu=1) multilayer Lorentz-Drude-Vacuum slabs on PEC.
-3. Independent time-domain 1D Maxwell-Lorentz FDTD (exact RK4 energy balance) + Bromwich-contour FFT
-   cross-checks, grid convergence, finite-duration Tp / window-overhang DeltaT / real-carrier-phase /
-   flat & decaying pulse / tapered-pulse sweeps, exact all-time multi-carrier water-filling floor
-   eps_all_min(d), and full 4-way energy partition (R_in, D_in, S_Tw, R_late, D_late).
+Original comparison grids and pulse simulations. For the revised bounds,
+run scan_growth.py and verify_growth.py. In this file the kernel search,
+conic primal and dual, spacer-plus-sheet search, and spectral quadrature
+are numerical estimates. The legacy key d_dual_cert refers to a finite
+grid sign check. FDTD late energies end at Tmax.
 
-Units: c = 1, Z0 = 1 (so lambda = 2*pi/omega).
-Run with: OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 NUMEXPR_NUM_THREADS=2 python3 solve_pc009453.py
+Units are c=1, Z0=1. See README.md for single-thread reproduction commands.
 """
 import csv
 import json
@@ -27,7 +19,8 @@ import numpy as np
 import cvxpy as cp
 from scipy.optimize import linprog, minimize, differential_evolution
 
-warnings.filterwarnings("ignore", category=UserWarning)
+warnings.filterwarnings("ignore", message="Unrecognized options detected.*threads")
+warnings.filterwarnings("ignore", message="Solution may be inaccurate.*", category=UserWarning)
 
 OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -94,12 +87,11 @@ def K_bin_int(a, b, x, y, sigma):
 
 def nevanlinna_blaschke_bounds(w1, w2, eps, sigma):
     """
-    Theorem 2: Compute certified Nevanlinna-Blaschke lower bounds for both:
+    Estimate the Theorem 2 expression for two weights:
       (a) explicit analytic weight w(omega) = omega^{-2} on [w1, w2]
       (b) LP-optimized piecewise-constant weight w_opt(omega) >= 0 on [w1, w2]
-    Certification: after finding w, we maximize Phi_Bl[w](x, y) over a dense 2D mesh AND
-    continuous local refinement around top candidates (plus exact x->0+ and |z|->inf limits),
-    guaranteeing a rigorous lower bound!
+    Compute the kernel on a mesh with local refinement around top candidates.
+    This search does not certify the supremum.
     """
     if sigma <= 0:
         dr = d_rozanov(w1, w2, eps)
@@ -131,10 +123,10 @@ def nevanlinna_blaschke_bounds(w1, w2, eps, sigma):
         M[-1, j] = 2.0 * sigma * dw[j]
 
     # LP for optimal nonnegative weight vector w_opt
-    res = linprog(-dw, A_ub=M, b_ub=np.ones(M.shape[0]), bounds=(0, None), method="highs")
+    res = linprog(-dw, A_ub=M, b_ub=np.ones(M.shape[0]), bounds=(0, None), method="highs", options={"threads": 1})
     w_opt = res.x if res.success else w_m2.copy()
 
-    # Rigorous certification of sup_{z in C_+} Phi_Bl[w](z) on a dense 2D mesh + continuous polish
+    # Estimate the kernel supremum on a dense mesh and refine local maxima
     xs_cert = np.unique(np.concatenate([
         [1e-6, 1e-4, 1e-3],
         np.geomspace(1e-3, max(0.05, 0.5 * sigma), 16),
@@ -154,13 +146,11 @@ def nevanlinna_blaschke_bounds(w1, w2, eps, sigma):
     def eval_Phi_scalar(x_val, y_val, w_vec):
         if x_val <= 1e-10:
             x_val = 1e-10
-        tot = 0.0
-        for j in range(Nw):
-            if w_vec[j] != 0.0:
-                tot += w_vec[j] * float(K_bin_int(w_edges[j], w_edges[j + 1], x_val, abs(y_val), sigma))
-        return tot
+        # Evaluate the same antiderivatives together, in the original bin order.
+        bins = K_bin_int(w_edges[:-1], w_edges[1:], x_val, abs(y_val), sigma)
+        return float(np.cumsum(w_vec * bins)[-1])
 
-    def certify_weight(w_vec):
+    def estimate_weight(w_vec):
         Phi_grid = np.zeros(len(xfc))
         for j in range(Nw):
             if w_vec[j] != 0.0:
@@ -194,24 +184,24 @@ def nevanlinna_blaschke_bounds(w1, w2, eps, sigma):
         d_lb = 0.5 * abs(np.log(eps)) * float(np.sum(w_vec * dw)) / best_phi
         return d_lb, best_xy
 
-    d_nb_m2, xy_m2 = certify_weight(w_m2)
-    d_nb_opt, _ = certify_weight(w_opt)
+    d_nb_m2, xy_m2 = estimate_weight(w_m2)
+    d_nb_opt, _ = estimate_weight(w_opt)
     return d_nb_m2, max(d_nb_m2, d_nb_opt), xy_m2
 
 
 # ---------------------------------------------------------------------------
-# 2. Exact Herglotz-Cauer SOCP Primal + Strictly Certified Dual (Theorem 4)
+# 2. Finite-grid Herglotz-Cauer SOCP primal and dual (Theorem 4)
 # ---------------------------------------------------------------------------
 
 def solve_herglotz_faraday_primal_dual(w1, w2, eps, sigma):
     """
-    Theorem 4: Solve the exact Faraday Herglotz-Cauer SOCP:
+    Discretize the Theorem 4 program:
       Y(s) = (1/d)/s + G0 + Cinf*s + int_0^inf s/(s^2 + Om^2) dmu(Om),   |Y(s) - c| <= R
     on s = sigma + i*w for w in [w1, w2].
     Returns:
-      d_primal (continuum-verified upper bound on d_inf_Far via cutting-plane SOCP),
-      d_dual_cert (strictly certified lower bound on d_inf_Far with verified Psi(Om) > 0 for all Om >= 0),
-      max_r2_primal, lossy_frac, dual_min_psi, primal_params.
+      d_primal (cutting-plane SOCP estimate),
+      d_dual_cert (dual candidate with Psi checked on a finite pole mesh),
+      max_r2_primal, lossy_frac, dual_min_psi, dual_c_G0, dual_c_Cinf.
     """
     center = (1.0 + eps) / (1.0 - eps)
     radius = 2.0 * np.sqrt(eps) / (1.0 - eps)
@@ -275,7 +265,7 @@ def solve_herglotz_faraday_primal_dual(w1, w2, eps, sigma):
             cols.append(s_vec / (s_vec**2 + Om**2))
         return np.column_stack(cols)
 
-    # Cutting-plane primal SOCP guaranteeing continuum feasibility on w_dense
+    # Primal exchange on a finite carrier mesh
     w_act = list(np.linspace(w1, w2, 51))
     s_dense = sigma + 1j * w_dense
     A_dense = build_primal_basis(s_dense)
@@ -316,7 +306,7 @@ def solve_herglotz_faraday_primal_dual(w1, w2, eps, sigma):
     lossless_w = float(xv[1] + np.sum(xv[2 + n_bins :]))
     lossy_frac = lossy_w / (lossy_w + lossless_w + 1e-15)
 
-    # Now solve EXPLICIT STRICTLY-CERTIFIED DUAL SOCP with cutting-plane refinement on Om in [0, inf)!
+    # Dual SOCP with refinement on the pole mesh
     w_dual = np.linspace(w1, w2, 65)
     s_d = sigma + 1j * w_dual
     Om_check = list(np.unique(np.concatenate([
@@ -351,7 +341,7 @@ def solve_herglotz_faraday_primal_dual(w1, w2, eps, sigma):
         prob_d.solve(solver=cp.CLARABEL)
 
         q_val = qr.value + 1j * qi.value
-        # Dense-grid check of Psi(Om) on 22,000 points!
+        # Check Psi on the finite Om_dense mesh.
         psi_all = np.empty(len(Om_dense))
         for st in range(0, len(Om_dense), 4000):
             chunk = Om_dense[st : st + 4000]
@@ -374,7 +364,7 @@ def solve_herglotz_faraday_primal_dual(w1, w2, eps, sigma):
         if added == 0:
             break
 
-    # Exact strictly-positive analytic shift using q_shift = 1 (since Re[s/(s^2+Om^2)] > 0 for all Om >= 0!)
+    # Choose a positive shift from the sampled values of Psi.
     if min_psi < 0.0:
         psi_shift = np.empty(len(Om_dense))
         for st in range(0, len(Om_dense), 4000):
@@ -409,8 +399,8 @@ def solve_herglotz_faraday_primal_dual(w1, w2, eps, sigma):
 
 def solve_vac_sheet_min_d(w1, w2, eps, sigma, d_far_lb):
     """
-    Find minimum thickness d for Y(s) = coth(d*s) + Y_el(s) (passive sheet on vacuum spacer of thickness d).
-    Uses a global scan on [d_far_lb, max(d_vac, 3*d_roz)] to avoid Fabry-Perot non-monotonicity!
+    Estimate the least grid-feasible d for Y(s) = coth(d*s) + Y_el(s) (passive sheet on vacuum spacer of thickness d).
+    A finite scan and bisection can miss disconnected feasible components.
     """
     if sigma <= 0:
         return d_rozanov(w1, w2, eps)
@@ -441,7 +431,7 @@ def solve_vac_sheet_min_d(w1, w2, eps, sigma, d_far_lb):
 
     d_vac = abs(np.log(eps)) / (4.0 * sigma)
     d_hi = min(d_vac, max(3.5 * d_rozanov(w1, w2, eps), 1.5 * d_far_lb))
-    # Scan upward from d_far_lb to d_hi to find the FIRST feasible thickness!
+    # Look for the first feasible sample from d_far_lb upward.
     scan = np.linspace(d_far_lb, max(d_hi, d_far_lb * 1.05), 35)
     first_feas = None
     last_infeas = d_far_lb
@@ -549,7 +539,7 @@ def optimize_multilayer_slab(w1, w2, eps, sigma, n_layers=3, seed=42):
 def optimize_lossy_fast_slab(w1, w2, eps, sigma, target_d, seed=7):
     """
     Construct a dissipative passive nonmagnetic 2-layer Lorentz-Drude slab at fixed d < d_Roz
-    that strictly satisfies |r(sigma+i*w)|^2 <= eps across [w1, w2] while MAXIMIZING in-band dissipation
+    with a grid penalty on |r(sigma+i*w)|^2 and an in-band dissipation objective
     (specifically maximizing 1 - mean |r(i*w)|^2 on [w1, w2], i.e., genuine absorption!)
     to contrast dissipative thinning vs lossless vacuum delay!
     """
@@ -590,27 +580,23 @@ def optimize_lossy_fast_slab(w1, w2, eps, sigma, target_d, seed=7):
 
 
 # ---------------------------------------------------------------------------
-# 4. Exact Energy-Conserving 1D Maxwell-Lorentz FDTD + Bromwich FFT Verification
+# 4. 1D Maxwell-Lorentz FDTD and Bromwich FFT comparison
 # ---------------------------------------------------------------------------
 
 def simulate_slab_fdtd(layers, d, x_func, Tp, Tw, Tmax, Nz=160, cfl=0.5):
     """
-    Exact semi-discrete 1D Maxwell-Lorentz-Drude FDTD solver with RK4 time integration.
-    Integrates E_inc, E_ref, E_diss with exact RK4 quadrature weights so discrete energy conservation
+    Semi-discrete 1D Maxwell-Lorentz-Drude solver with RK4 time integration.
+    Uses RK4 quadrature weights and checks the two energy balances
       E_inc = E_ref^[0,Tw] + E_diss^[0,Tw] + E_stored(Tw)
       E_stored(Tw) = E_ref^(Tw,Tmax] + E_diss^(Tw,Tmax] + E_stored(Tmax)
-    holds to O(dt^4) (~1e-8).
+    numerically. Time discretization can be significant near sharp edges.
     """
     dz = d / Nz
     dt_target = cfl * dz
-    # Choose dt so Tp, Tw, Tmax are exact integer multiples!
+    # Align the pulse end exactly, rounding Tw and Tmax to the nearest time step.
     step_p = max(1, int(round(Tp / dt_target)))
     dt = Tp / step_p
     step_w = int(round(Tw / dt))
-    # Ensure exact Tw alignment if Tw > Tp
-    if Tw > Tp and abs(step_w * dt - Tw) > 1e-9:
-        # refine dt to divide gcd or simply adjust step_p by 2 if needed
-        pass
     step_max = max(step_w + 1, int(round(Tmax / dt)))
 
     wE = np.full(Nz, dz)
@@ -757,7 +743,7 @@ def simulate_bromwich_fft(layers, d, x_func, Tp, Tw, Tmax, N_fft=32768, gamma_b=
     y_g = np.fft.ifft(r_vals * X_g)
     y = y_g * np.exp(gamma_b * t)
 
-    # Exact Parseval all-time reflected energy on s = 1e-8 + i*freqs (valid for all causal passive layers!)
+    # Discrete Parseval estimate for all-time return on s = 1e-8 + i*freqs
     X0 = np.fft.fft(x)
     r0 = multilayer_r(1e-8 + 1j * freqs, d, layers)
     E_inc_f = float(np.sum(np.abs(X0) ** 2) * dt / N_fft)
@@ -780,7 +766,7 @@ def simulate_bromwich_fft(layers, d, x_func, Tp, Tw, Tmax, N_fft=32768, gamma_b=
 
 
 # ---------------------------------------------------------------------------
-# 5. Exact All-Time Water-Filling & Theorem 5 Late-Reflection Lower Bound
+# 5. Discretized all-time water filling and late-return estimate
 # ---------------------------------------------------------------------------
 
 def pulse_spectrum_one_sided(u, w0, sigma, Tp, real_pulse=False, phi=0.0):
@@ -809,7 +795,7 @@ def pulse_spectrum_one_sided(u, w0, sigma, Tp, real_pulse=False, phi=0.0):
         return (np.abs(Xu_pos) ** 2 + np.abs(Xu_neg) ** 2) / (2.0 * np.pi * Einc)
     else:
         # Real pulse: cos(w0*t + phi) * exp(sigma*(t - Tp)) on [0, Tp] (if sigma>=0)
-        # Compute via exact quadrature on time grid
+        # Compute by trapezoidal quadrature on the time grid
         t = np.linspace(0.0, Tp, 2001)
         env = np.exp(sigma * (t - Tp)) if sigma >= 0 else np.exp(sigma * t)
         x = env * np.cos(w0 * t + phi)
@@ -821,7 +807,7 @@ def pulse_spectrum_one_sided(u, w0, sigma, Tp, real_pulse=False, phi=0.0):
 
 def all_time_water_filling_floor(d_budget, w1, w2, sigma, Tp, n_carriers=21):
     """
-    Theorem 5: Exact minimum achievable worst-case all-time reflected energy ratio eps_all_min(d)
+    Theorem 5: numerical approximation to the all-time floor eps_all_min(d)
     over all passive LTI absorbers of thickness d (Faraday Rozanov class) across w0 in [w1, w2]:
       min_{R(u) in (0, 1]} max_{w0 in [w1, w2]} int_0^inf R(u) W_tilde(u; w0) du
       s.t. (1/(2*pi)) int_0^inf (-ln R(u)) / u^2 du <= d.
@@ -839,9 +825,8 @@ def all_time_water_filling_floor(d_budget, w1, w2, sigma, Tp, n_carriers=21):
 
     w0s = np.linspace(w1, w2, n_carriers)
     Wmat = np.array([pulse_spectrum_one_sided(u_grid, w0, sigma, Tp) * du for w0 in w0s])
-    # Truncating to u <= 150 omits a small positive high-frequency tail (~2.1% at sigma=5,
-    # ~4.2% at sigma=10), making the resulting Theorem 5 lower bounds strictly valid and
-    # slightly conservative (by ~0.003-0.007) since R(u) > 0 everywhere on (150, inf).
+    # Truncating to u <= 150 omits a positive tail and also discretizes the cost,
+    # so its result is an estimate without a certified error direction.
     # Convex program: minimize t s.t. Wmat @ R <= t, (du/(2*pi*u^2)) @ (-log(R)) <= d_budget, 0 < R <= 1
     R = cp.Variable(len(u_grid))
     t_var = cp.Variable()
@@ -853,7 +838,7 @@ def all_time_water_filling_floor(d_budget, w1, w2, sigma, Tp, n_carriers=21):
     prob.solve(solver=cp.CLARABEL)
     eps_multi = float(t_var.value)
 
-    # Single-carrier Goel Thm 4.1 water-filling at w0 = w1 (exact closed-form bisection on lambda!)
+    # Single-carrier Goel Thm 4.1 water-filling at w0 = w1 (bisection on lambda using the same quadrature)
     W1 = pulse_spectrum_one_sided(u_grid, w1, sigma, Tp)
     u2W1 = (u_grid**2) * W1
     lam_hi = float(np.max(u2W1))
@@ -875,12 +860,14 @@ def all_time_water_filling_floor(d_budget, w1, w2, sigma, Tp, n_carriers=21):
 
 def main():
     t0 = time.time()
-    results = {"meta": {"units": "c=1, Z0=1", "description": "PC-009453 full analytic + numerical suite"}}
+    results = {"meta": {"units": "c=1, Z0=1", "description": "PC-009453 coarse comparison estimates and finite-time simulations",
+                        "line_results": "Use table_growth_scan.csv for the refined line bounds.",
+                        "time_results": "FDTD late energies stop at Tmax_actual. The fields ending in _lb approximate the spectral floor by finite quadrature."}}
 
     # -----------------------------------------------------------------------
     # PART 1: Complex-Frequency Thickness-Bandwidth Phase Diagram
     # -----------------------------------------------------------------------
-    print("=== PART 1: Exact Complex-Frequency Bounds & Certified Herglotz-Cauer Dual ===")
+    print("=== PART 1: Coarse complex-frequency comparisons and sampled dual ===")
     benchmarks = [
         ("octave_20dB", 1.0, 2.0, 0.01, [0.0, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0]),
         ("octave_10dB", 1.0, 2.0, 0.10, [0.0, 0.1, 0.5, 1.0, 2.0, 5.0, 10.0]),
@@ -939,7 +926,7 @@ def main():
         else:
             hi_b = mid_b
     results["corollary_2_1_beta_star"] = float(0.5 * (lo_b + hi_b))
-    print(f"\nCorollary 2.1 exact critical bandwidth ratio beta_* = {results['corollary_2_1_beta_star']:.6f}")
+    print(f"\nCorollary 2.1 grid estimate of critical bandwidth ratio beta_* = {results['corollary_2_1_beta_star']:.6f}")
 
     # -----------------------------------------------------------------------
     # PART 2: Explicit Physical Passive Nonmagnetic Multilayer Lorentz-Drude Slabs
@@ -1002,6 +989,7 @@ def main():
 
             rec = {
                 "design": dname, "sigma": sig, "d": d_val, "d_over_dRoz": d_val / dr, "Tp": Tp, "Tw": Tp, "w0": w0,
+                "Tmax_actual": float(fdtd["ts"][-1]),
                 "r_exact2": r_exact2, "R_in_fdtd": fdtd["R_in"], "R_in_fft": fft_c["R_in"],
                 "D_in": fdtd["D_in"], "S_Tw": fdtd["S_Tw"], "R_late_fdtd": fdtd["R_late"],
                 "R_late_parseval": fft_c["R_late_parseval"], "D_late": fdtd["D_late"], "S_end": fdtd["S_end"],
@@ -1017,7 +1005,7 @@ def main():
         max_bal = max(max(r["bal_in_err"], r["bal_post_err"]) for r in per_carrier)
         max_l2 = max(r["fdtd_fft_l2"] for r in per_carrier)
         print(f"  {dname:26s}: max R_in={max_Rin:.5f}, max D_in={max_D:.4f}, min S_Tw={min_S:.4f}, "
-              f"max R_late={max_Rlate:.4f} (Thm5 LB={R_late_thm5_lb:.4f}), bal_err={max_bal:.1e}, FDTD-FFT L2={max_l2:.2e}")
+              f"max R_late={max_Rlate:.4f} (Thm5 estimate={R_late_thm5_lb:.4f}), bal_err={max_bal:.1e}, FDTD-FFT L2={max_l2:.2e}")
         td_summary[dname] = per_carrier
     results["time_domain_designs"] = td_summary
 
@@ -1030,13 +1018,14 @@ def main():
         f_c = simulate_slab_fdtd(layers_D, d_D, x_fn_d, Tp=Tp_d, Tw=Tp_d, Tmax=Tp_d + 6.0, Nz=Nz, cfl=0.5)
         entry = {
             "Nz": Nz, "dz": d_D / Nz, "dt": f_c["dt"],
+            "Tmax_actual": float(f_c["ts"][-1]), "S_end": f_c["S_end"],
             "R_in": f_c["R_in"], "D_in": f_c["D_in"], "S_Tw": f_c["S_Tw"],
             "R_late": f_c["R_late"], "D_late": f_c["D_late"],
             "bal_in_err": f_c["bal_in_err"], "bal_post_err": f_c["bal_post_err"],
         }
         conv_list.append(entry)
         print(f"  Nz={Nz:3d}, dt={f_c['dt']:.5f}: R_in={f_c['R_in']:.6f}, D_in={f_c['D_in']:.6f}, "
-              f"S_Tw={f_c['S_Tw']:.6f}, R_late={f_c['R_late']:.6f}, bal_err={f_c['bal_in_err']:.2e}")
+              f"S_Tw={f_c['S_Tw']:.6f}, R_late={f_c['R_late']:.6f}, in-window balance error={f_c['bal_in_err']:.2e}")
     results["fdtd_convergence"] = conv_list
 
     # 3c. Finite pulse duration Tp sweep (verifying Theorem 1 error envelope eta = (exp(2*sig*Tp)-1)^-1/2)
@@ -1069,6 +1058,7 @@ def main():
             fc = simulate_slab_fdtd(layers, d_val, xf, Tp=Tp_cur, Tw=Tw_cur, Tmax=Tw_cur + 6.0, Nz=140, cfl=0.5)
             overhang_rows.append({
                 "design": label, "d": d_val, "DeltaT_over_2d": frac_2d, "DeltaT": dT,
+                "Tw_actual": fc["Tw_actual"], "Tmax_actual": float(fc["ts"][-1]), "S_end": fc["S_end"],
                 "R_in": fc["R_in"], "D_in": fc["D_in"], "S_Tw": fc["S_Tw"], "R_late": fc["R_late"],
             })
             print(f"  {label:18s} DeltaT/(2d)={frac_2d:4.2f}: R_in={fc['R_in']:.5f}, D_in={fc['D_in']:.4f}, S_Tw={fc['S_Tw']:.4f}, R_late={fc['R_late']:.4f}")
