@@ -1,0 +1,53 @@
+{
+  "LVK_GWTC3": {
+    "source": "Abbott et al. (2023, PRX 13, 011048); Chen, Landry, Read & Siegel (2024/2025, arXiv:2402.03696)",
+    "R_BNS_local_Gpc3_yr": [
+      10.0,
+      1700.0
+    ],
+    "R_BNS_MW_per_Myr_range": [
+      1.0,
+      170.0
+    ],
+    "R_BNS_MW_fiducial_per_Myr": 32.0,
+    "m_ej_R_MW_Msun_per_Myr": {
+      "median": 1.9,
+      "err_hi": 2.3,
+      "err_lo": 1.4
+    },
+    "eta_BNS_per_CCSN_LVK_range": [
+      0.0001,
+      0.017
+    ],
+    "eta_BNS_per_CCSN_fiducial": 0.002,
+    "y_Eu_GW170817_Msun_range": [
+      1e-05,
+      0.0001
+    ],
+    "y_Eu_GW170817_fiducial_Msun": 2.5e-05,
+    "note": "MW local galaxy density n_MW = 0.01 Mpc^-3; CCSN rate R_CC,MW ~ 1.6-2.0e4 Myr^-1; solar Eu/Fe mass ratio Z_Eu,sun/Z_Fe,sun = 3.7e-7 / 1.3e-3 = 2.85e-4 (Asplund+2009 / Lodders+2009)."
+  },
+  "sGRB_Zevin2022": {
+    "source": "Zevin et al. (2022, ApJ 940, L18), cited verbatim in Chen et al. (2024, arXiv:2402.03696)",
+    "alpha": -1.83,
+    "alpha_err_hi": 0.35,
+    "alpha_err_lo": 0.39,
+    "t_min_Myr": 184.0,
+    "t_min_err_hi": 67.0,
+    "t_min_err_lo": 79.0
+  },
+  "nuclear_yield_systematic_An2026": {
+    "source": "An, Kuske & Arcones (2026, arXiv:2610.23395)",
+    "GSF_rare_earth_factor": 2.0,
+    "GSF_sigma_dex": 0.3,
+    "NLD_max_factor_below_A130": 10.0,
+    "NLD_rare_earth_sigma_dex": 0.5,
+    "note": "Hauser-Feshbach GSF variations induce <2x (~0.3 dex) uncertainty in rare-earth/Eu abundances; NLD variations induce larger shifts (up to 10x below A~130 and significant variations around A~172-178)."
+  },
+  "solar_abundances": {
+    "source": "Asplund et al. (2009, ARA&A 47, 481) / Lodders et al. (2009)",
+    "Z_Fe_sun": 0.0013,
+    "Z_Eu_sun": 3.7e-07,
+    "Eu_Fe_mass_sun": 0.0002846
+  }
+}

@@ -1,0 +1,2451 @@
+{
+  "source": "Holmbeck et al. (2020), ApJS 249, 30 (arXiv:2007.00749, RPA DR4 datafile5.txt) + Brauer et al. (2021, arXiv:2010.15837, Table 1)",
+  "n_stars_dr4": 232,
+  "rpa_dr4_summaries": {
+    "FeH_lt_m2p5": {
+      "label": "[Fe/H] < -2.5 (RPA DR4)",
+      "n_all_in_cut": 60,
+      "mean_Fe_H": -2.773272727272727,
+      "km_r_pure_BaEu_le_m04": {
+        "n_total": 55,
+        "n_det": 41,
+        "n_ul": 14,
+        "q25": 0.05000000000000071,
+        "median": 0.3200000000000003,
+        "q75": 0.4900000000000002,
+        "IQR": 0.4399999999999995,
+        "f0_km": 0.0,
+        "f0_se": 0.0
+      },
+      "km_non_s_BaEu_lt_0": {
+        "n_total": 60,
+        "n_det": 46,
+        "n_ul": 14,
+        "q25": 0.05000000000000071,
+        "median": 0.3100000000000005,
+        "q75": 0.4900000000000002,
+        "IQR": 0.4399999999999995,
+        "f0_km": 0.0,
+        "f0_se": 0.0
+      },
+      "f_rI_0p3_0p7": 0.36666666666666664,
+      "f_rII_gt_0p7": 0.06666666666666667,
+      "f_rII_gt_1p0": 0.016666666666666666,
+      "f_EuFe_lt_0": 0.13333333333333333
+    },
+    "FeH_lt_m3p0": {
+      "label": "[Fe/H] < -3.0 (RPA DR4)",
+      "n_all_in_cut": 8,
+      "mean_Fe_H": -3.2737499999999997,
+      "km_r_pure_BaEu_le_m04": {
+        "n_total": 8,
+        "n_det": 1,
+        "n_ul": 7,
+        "q25": 0.4900000000000002,
+        "median": 0.4900000000000002,
+        "q75": 0.4900000000000002,
+        "IQR": 0.0,
+        "f0_km": 0.8,
+        "f0_se": 0.17888543819998318
+      },
+      "km_non_s_BaEu_lt_0": {
+        "n_total": 8,
+        "n_det": 1,
+        "n_ul": 7,
+        "q25": 0.4900000000000002,
+        "median": 0.4900000000000002,
+        "q75": 0.4900000000000002,
+        "IQR": 0.0,
+        "f0_km": 0.8,
+        "f0_se": 0.17888543819998318
+      },
+      "f_rI_0p3_0p7": 0.125,
+      "f_rII_gt_0p7": 0.0,
+      "f_rII_gt_1p0": 0.0,
+      "f_EuFe_lt_0": 0.125
+    },
+    "FeH_m2p5_to_m2p0": {
+      "label": "-2.5 <= [Fe/H] < -2.0 (RPA DR4)",
+      "n_all_in_cut": 91,
+      "mean_Fe_H": -2.273396226415094,
+      "km_r_pure_BaEu_le_m04": {
+        "n_total": 53,
+        "n_det": 48,
+        "n_ul": 5,
+        "q25": 0.27999999999999936,
+        "median": 0.5299999999999994,
+        "q75": 0.6500000000000004,
+        "IQR": 0.370000000000001,
+        "f0_km": 0.0,
+        "f0_se": 0.0
+      },
+      "km_non_s_BaEu_lt_0": {
+        "n_total": 85,
+        "n_det": 80,
+        "n_ul": 5,
+        "q25": 0.23000000000000043,
+        "median": 0.41000000000000014,
+        "q75": 0.5600000000000005,
+        "IQR": 0.33000000000000007,
+        "f0_km": 0.0,
+        "f0_se": 0.0
+      },
+      "f_rI_0p3_0p7": 0.5294117647058824,
+      "f_rII_gt_0p7": 0.08235294117647059,
+      "f_rII_gt_1p0": 0.011764705882352941,
+      "f_EuFe_lt_0": 0.08235294117647059
+    }
+  },
+  "brauer2021_table1_benchmarks": {
+    "RPA_full_FeH_lt_m2p5": {
+      "n_det": 83,
+      "n_ul": 11,
+      "IQR_Eu": 0.5,
+      "IQR_err_hi": 0.15,
+      "IQR_err_lo": 0.1,
+      "f0": 0.04,
+      "f0_err_hi": 0.1,
+      "f0_err_lo": 0.04,
+      "mean_EuFe": 0.3,
+      "mean_EuFe_err": 0.1,
+      "mean_FeH": -2.7,
+      "mean_FeH_err": 0.1
+    },
+    "R14_FeH_lt_m2p5": {
+      "n_det": 36,
+      "n_ul": 4,
+      "IQR_Eu": 0.38,
+      "IQR_err_hi": 0.51,
+      "IQR_err_lo": 0.14,
+      "f0": 0.04,
+      "f0_err_hi": 0.11,
+      "f0_err_lo": 0.04,
+      "mean_EuFe": 0.2,
+      "mean_EuFe_err": 0.2,
+      "mean_FeH": -2.9,
+      "mean_FeH_err": 0.1
+    }
+  },
+  "stars_dr4": [
+    {
+      "id": "J00002416-1107454",
+      "Fe_H": -2.4,
+      "Ba_Fe": -0.27,
+      "Ba_ul": false,
+      "Eu_Fe": 0.5,
+      "Eu_ul": false,
+      "Ba_Eu": -0.77,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J00023429-1924590",
+      "Fe_H": -2.22,
+      "Ba_Fe": -0.27,
+      "Ba_ul": false,
+      "Eu_Fe": 0.56,
+      "Eu_ul": false,
+      "Ba_Eu": -0.83,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J00041581-5815524",
+      "Fe_H": -2.32,
+      "Ba_Fe": 0.3,
+      "Ba_ul": false,
+      "Eu_Fe": 0.95,
+      "Eu_ul": false,
+      "Ba_Eu": -0.65,
+      "subclass": "r-II"
+    },
+    {
+      "id": "J00062986-5049319",
+      "Fe_H": -2.59,
+      "Ba_Fe": -0.7,
+      "Ba_ul": false,
+      "Eu_Fe": -0.15,
+      "Eu_ul": false,
+      "Ba_Eu": -0.55,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J00093394-1857008",
+      "Fe_H": -1.85,
+      "Ba_Fe": 0.23,
+      "Ba_ul": false,
+      "Eu_Fe": 0.46,
+      "Eu_ul": false,
+      "Ba_Eu": -0.23,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J00154806-6253207",
+      "Fe_H": -2.3,
+      "Ba_Fe": 0.08,
+      "Ba_ul": false,
+      "Eu_Fe": 0.4,
+      "Eu_ul": false,
+      "Ba_Eu": -0.32,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J00172430-3333151",
+      "Fe_H": -2.29,
+      "Ba_Fe": 0.05,
+      "Ba_ul": false,
+      "Eu_Fe": 0.59,
+      "Eu_ul": false,
+      "Ba_Eu": -0.54,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J00182832-3900338",
+      "Fe_H": -1.75,
+      "Ba_Fe": 0.07,
+      "Ba_ul": false,
+      "Eu_Fe": 0.57,
+      "Eu_ul": false,
+      "Ba_Eu": -0.5,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J00223225-4839449",
+      "Fe_H": -1.75,
+      "Ba_Fe": 0.1,
+      "Ba_ul": false,
+      "Eu_Fe": 0.65,
+      "Eu_ul": false,
+      "Ba_Eu": -0.55,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J00374325-1204391",
+      "Fe_H": -2.4,
+      "Ba_Fe": -0.27,
+      "Ba_ul": false,
+      "Eu_Fe": 0.28,
+      "Eu_ul": false,
+      "Ba_Eu": -0.55,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J00410929-0328595",
+      "Fe_H": -2.53,
+      "Ba_Fe": -0.49,
+      "Ba_ul": false,
+      "Eu_Fe": 0.12,
+      "Eu_ul": false,
+      "Ba_Eu": -0.61,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J00413026-4058547",
+      "Fe_H": -2.57,
+      "Ba_Fe": -0.27,
+      "Ba_ul": false,
+      "Eu_Fe": 0.38,
+      "Eu_ul": false,
+      "Ba_Eu": -0.65,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J00442897-1017497",
+      "Fe_H": -2.35,
+      "Ba_Fe": -0.07,
+      "Ba_ul": false,
+      "Eu_Fe": 0.47,
+      "Eu_ul": false,
+      "Ba_Eu": -0.54,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J00452879-5846450",
+      "Fe_H": -2.22,
+      "Ba_Fe": 0.12,
+      "Ba_ul": false,
+      "Eu_Fe": 0.57,
+      "Eu_ul": false,
+      "Ba_Eu": -0.45,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J00482431-1041309",
+      "Fe_H": -2.45,
+      "Ba_Fe": 0.09,
+      "Ba_ul": false,
+      "Eu_Fe": 0.45,
+      "Eu_ul": false,
+      "Ba_Eu": -0.36,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J00584386-3005576",
+      "Fe_H": -3.5,
+      "Ba_Fe": -0.15,
+      "Ba_ul": true,
+      "Eu_Fe": 0.3,
+      "Eu_ul": true,
+      "Ba_Eu": -0.45,
+      "subclass": "unknown"
+    },
+    {
+      "id": "J01083959-2857013",
+      "Fe_H": -2.84,
+      "Ba_Fe": -0.13,
+      "Ba_ul": false,
+      "Eu_Fe": 0.5,
+      "Eu_ul": true,
+      "Ba_Eu": -0.63,
+      "subclass": "unknown"
+    },
+    {
+      "id": "J01094330-5907230",
+      "Fe_H": -2.46,
+      "Ba_Fe": -0.49,
+      "Ba_ul": false,
+      "Eu_Fe": 0.01,
+      "Eu_ul": false,
+      "Ba_Eu": -0.5,
+      "subclass": "limited-r"
+    },
+    {
+      "id": "J01213447-2528002",
+      "Fe_H": -2.61,
+      "Ba_Fe": -0.3,
+      "Ba_ul": false,
+      "Eu_Fe": 0.3,
+      "Eu_ul": false,
+      "Ba_Eu": -0.6,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J01265856+0135153",
+      "Fe_H": -3.39,
+      "Ba_Fe": -0.93,
+      "Ba_ul": false,
+      "Eu_Fe": 0.0,
+      "Eu_ul": true,
+      "Ba_Eu": -0.93,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J01311599-4016510",
+      "Fe_H": -2.17,
+      "Ba_Fe": -0.12,
+      "Ba_ul": false,
+      "Eu_Fe": 0.53,
+      "Eu_ul": false,
+      "Ba_Eu": -0.65,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J01321981-3040512",
+      "Fe_H": -2.13,
+      "Ba_Fe": 0.03,
+      "Ba_ul": false,
+      "Eu_Fe": 0.42,
+      "Eu_ul": false,
+      "Ba_Eu": -0.39,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J01352315-0817533",
+      "Fe_H": -2.06,
+      "Ba_Fe": 1.02,
+      "Ba_ul": false,
+      "Eu_Fe": 0.43,
+      "Eu_ul": false,
+      "Ba_Eu": 0.59,
+      "subclass": "s"
+    },
+    {
+      "id": "J01371888-1729037",
+      "Fe_H": -2.55,
+      "Ba_Fe": -0.31,
+      "Ba_ul": false,
+      "Eu_Fe": 0.33,
+      "Eu_ul": false,
+      "Ba_Eu": -0.64,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J01373857-2618131",
+      "Fe_H": -2.8,
+      "Ba_Fe": 0.03,
+      "Ba_ul": false,
+      "Eu_Fe": 0.62,
+      "Eu_ul": false,
+      "Ba_Eu": -0.59,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J01425232-4657481",
+      "Fe_H": -2.04,
+      "Ba_Fe": -0.13,
+      "Ba_ul": false,
+      "Eu_Fe": 0.22,
+      "Eu_ul": false,
+      "Ba_Eu": -0.35,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J01425445-0904162",
+      "Fe_H": -1.73,
+      "Ba_Fe": 0.35,
+      "Ba_ul": false,
+      "Eu_Fe": 0.83,
+      "Eu_ul": false,
+      "Ba_Eu": -0.48,
+      "subclass": "r-II"
+    },
+    {
+      "id": "J01451383-4302313",
+      "Fe_H": -2.09,
+      "Ba_Fe": -0.15,
+      "Ba_ul": false,
+      "Eu_Fe": 0.13,
+      "Eu_ul": false,
+      "Ba_Eu": -0.28,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J01493760-4551222",
+      "Fe_H": -2.72,
+      "Ba_Fe": -0.05,
+      "Ba_ul": false,
+      "Eu_Fe": 0.3,
+      "Eu_ul": false,
+      "Ba_Eu": -0.35,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J02070641-5009166",
+      "Fe_H": -2.15,
+      "Ba_Fe": 0.2,
+      "Ba_ul": false,
+      "Eu_Fe": 0.65,
+      "Eu_ul": false,
+      "Ba_Eu": -0.45,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J02212400-4056480",
+      "Fe_H": -2.52,
+      "Ba_Fe": -0.18,
+      "Ba_ul": false,
+      "Eu_Fe": 0.46,
+      "Eu_ul": false,
+      "Ba_Eu": -0.64,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J02215117-5933316",
+      "Fe_H": -2.68,
+      "Ba_Fe": -0.18,
+      "Ba_ul": false,
+      "Eu_Fe": 0.5,
+      "Eu_ul": true,
+      "Ba_Eu": -0.68,
+      "subclass": "unknown"
+    },
+    {
+      "id": "J02215557-5410143",
+      "Fe_H": -2.09,
+      "Ba_Fe": 0.42,
+      "Ba_ul": false,
+      "Eu_Fe": 0.8,
+      "Eu_ul": true,
+      "Ba_Eu": -0.38,
+      "subclass": "unknown"
+    },
+    {
+      "id": "J02215793-2130429",
+      "Fe_H": -1.98,
+      "Ba_Fe": 0.14,
+      "Ba_ul": false,
+      "Eu_Fe": 0.18,
+      "Eu_ul": false,
+      "Ba_Eu": -0.04,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J02230804-3129531",
+      "Fe_H": -1.82,
+      "Ba_Fe": 0.1,
+      "Ba_ul": false,
+      "Eu_Fe": 0.45,
+      "Eu_ul": false,
+      "Ba_Eu": -0.35,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J02265832-0749596",
+      "Fe_H": -1.94,
+      "Ba_Fe": 0.08,
+      "Ba_ul": false,
+      "Eu_Fe": 0.56,
+      "Eu_ul": false,
+      "Ba_Eu": -0.48,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J02515281-3717316",
+      "Fe_H": -2.33,
+      "Ba_Fe": -0.22,
+      "Ba_ul": false,
+      "Eu_Fe": 0.33,
+      "Eu_ul": false,
+      "Ba_Eu": -0.55,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J02570028-3024374",
+      "Fe_H": -2.09,
+      "Ba_Fe": 0.03,
+      "Ba_ul": false,
+      "Eu_Fe": 0.55,
+      "Eu_ul": false,
+      "Ba_Eu": -0.52,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J03142084-1035112",
+      "Fe_H": -3.75,
+      "Ba_Fe": -0.35,
+      "Ba_ul": true,
+      "Eu_Fe": 0.55,
+      "Eu_ul": true,
+      "Ba_Eu": -0.9,
+      "subclass": "unknown"
+    },
+    {
+      "id": "J03190629-0819306",
+      "Fe_H": -2.24,
+      "Ba_Fe": -0.55,
+      "Ba_ul": false,
+      "Eu_Fe": -0.15,
+      "Eu_ul": false,
+      "Ba_Eu": -0.4,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J03210882-3944213",
+      "Fe_H": -1.91,
+      "Ba_Fe": 0.13,
+      "Ba_ul": false,
+      "Eu_Fe": 0.55,
+      "Eu_ul": false,
+      "Ba_Eu": -0.42,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J03422816-6500355",
+      "Fe_H": -2.16,
+      "Ba_Fe": 0.4,
+      "Ba_ul": false,
+      "Eu_Fe": 1.05,
+      "Eu_ul": false,
+      "Ba_Eu": -0.65,
+      "subclass": "r-II"
+    },
+    {
+      "id": "J03425812-3047217",
+      "Fe_H": -2.35,
+      "Ba_Fe": 0.55,
+      "Ba_ul": false,
+      "Eu_Fe": 0.67,
+      "Eu_ul": false,
+      "Ba_Eu": -0.12,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J04012191-2635058",
+      "Fe_H": -2.17,
+      "Ba_Fe": 0.15,
+      "Ba_ul": false,
+      "Eu_Fe": 0.38,
+      "Eu_ul": false,
+      "Ba_Eu": -0.23,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J04014897-3757533",
+      "Fe_H": -2.28,
+      "Ba_Fe": 0.17,
+      "Ba_ul": false,
+      "Eu_Fe": 0.18,
+      "Eu_ul": false,
+      "Ba_Eu": -0.01,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J04182158-2323391",
+      "Fe_H": -1.76,
+      "Ba_Fe": 0.13,
+      "Ba_ul": false,
+      "Eu_Fe": 0.48,
+      "Eu_ul": false,
+      "Ba_Eu": -0.35,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J04263084-4058516",
+      "Fe_H": -2.43,
+      "Ba_Fe": 0.07,
+      "Ba_ul": false,
+      "Eu_Fe": 0.4,
+      "Eu_ul": false,
+      "Ba_Eu": -0.33,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J04315411-0632100",
+      "Fe_H": -2.18,
+      "Ba_Fe": -0.1,
+      "Ba_ul": false,
+      "Eu_Fe": 0.3,
+      "Eu_ul": false,
+      "Ba_Eu": -0.4,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J04350131-0959363",
+      "Fe_H": -2.87,
+      "Ba_Fe": -0.75,
+      "Ba_ul": false,
+      "Eu_Fe": 0.2,
+      "Eu_ul": true,
+      "Ba_Eu": -0.95,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J04411241-6518438",
+      "Fe_H": -2.47,
+      "Ba_Fe": -0.21,
+      "Ba_ul": false,
+      "Eu_Fe": 0.29,
+      "Eu_ul": false,
+      "Ba_Eu": -0.5,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J04420818-3421138",
+      "Fe_H": -1.94,
+      "Ba_Fe": 1.38,
+      "Ba_ul": false,
+      "Eu_Fe": 0.6,
+      "Eu_ul": false,
+      "Ba_Eu": 0.78,
+      "subclass": "CEMP-s"
+    },
+    {
+      "id": "J04520910-6209121",
+      "Fe_H": -2.78,
+      "Ba_Fe": -0.14,
+      "Ba_ul": false,
+      "Eu_Fe": 0.46,
+      "Eu_ul": false,
+      "Ba_Eu": -0.6,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J05311779-5810048",
+      "Fe_H": -2.33,
+      "Ba_Fe": -0.11,
+      "Ba_ul": false,
+      "Eu_Fe": 0.65,
+      "Eu_ul": false,
+      "Ba_Eu": -0.76,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J05381700-7516207",
+      "Fe_H": -1.83,
+      "Ba_Fe": 0.23,
+      "Ba_ul": false,
+      "Eu_Fe": 0.53,
+      "Eu_ul": false,
+      "Ba_Eu": -0.3,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J05383296-5904280",
+      "Fe_H": -2.53,
+      "Ba_Fe": 0.76,
+      "Ba_ul": false,
+      "Eu_Fe": 1.28,
+      "Eu_ul": false,
+      "Ba_Eu": -0.52,
+      "subclass": "r-II"
+    },
+    {
+      "id": "J05514213-3327337",
+      "Fe_H": -2.42,
+      "Ba_Fe": -0.13,
+      "Ba_ul": false,
+      "Eu_Fe": 0.49,
+      "Eu_ul": false,
+      "Ba_Eu": -0.62,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J05521578-3953184",
+      "Fe_H": -2.34,
+      "Ba_Fe": -0.04,
+      "Ba_ul": false,
+      "Eu_Fe": 0.41,
+      "Eu_ul": false,
+      "Ba_Eu": -0.45,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J05564771-6639054",
+      "Fe_H": -2.01,
+      "Ba_Fe": 0.08,
+      "Ba_ul": false,
+      "Eu_Fe": 0.45,
+      "Eu_ul": false,
+      "Ba_Eu": -0.37,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J06014757-5951510",
+      "Fe_H": -2.08,
+      "Ba_Fe": -0.12,
+      "Ba_ul": false,
+      "Eu_Fe": 0.26,
+      "Eu_ul": false,
+      "Ba_Eu": -0.38,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J06055404-3306288",
+      "Fe_H": -1.93,
+      "Ba_Fe": 1.13,
+      "Ba_ul": false,
+      "Eu_Fe": 0.93,
+      "Eu_ul": false,
+      "Ba_Eu": 0.2,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J06090353-7122260",
+      "Fe_H": -2.73,
+      "Ba_Fe": -0.45,
+      "Ba_ul": false,
+      "Eu_Fe": 0.32,
+      "Eu_ul": false,
+      "Ba_Eu": -0.77,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J06195001-5312114",
+      "Fe_H": -2.06,
+      "Ba_Fe": -0.03,
+      "Ba_ul": false,
+      "Eu_Fe": 0.73,
+      "Eu_ul": false,
+      "Ba_Eu": -0.76,
+      "subclass": "r-II"
+    },
+    {
+      "id": "J06290787-6709523",
+      "Fe_H": -2.73,
+      "Ba_Fe": -0.17,
+      "Ba_ul": false,
+      "Eu_Fe": 0.46,
+      "Eu_ul": false,
+      "Ba_Eu": -0.63,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J06320130-2026538",
+      "Fe_H": -1.56,
+      "Ba_Fe": 0.15,
+      "Ba_ul": false,
+      "Eu_Fe": 0.7,
+      "Eu_ul": false,
+      "Ba_Eu": -0.55,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J06332771-3519240",
+      "Fe_H": -1.84,
+      "Ba_Fe": 0.02,
+      "Ba_ul": false,
+      "Eu_Fe": 0.45,
+      "Eu_ul": false,
+      "Ba_Eu": -0.43,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J06401317-3540444",
+      "Fe_H": -2.38,
+      "Ba_Fe": 0.05,
+      "Ba_ul": false,
+      "Eu_Fe": 0.38,
+      "Eu_ul": false,
+      "Ba_Eu": -0.33,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J06420823-5116448",
+      "Fe_H": -2.64,
+      "Ba_Fe": -0.43,
+      "Ba_ul": false,
+      "Eu_Fe": 0.05,
+      "Eu_ul": false,
+      "Ba_Eu": -0.48,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J06592949-5406125",
+      "Fe_H": -1.86,
+      "Ba_Fe": 0.8,
+      "Ba_ul": false,
+      "Eu_Fe": 0.43,
+      "Eu_ul": false,
+      "Ba_Eu": 0.37,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J07052028-3343242",
+      "Fe_H": -2.37,
+      "Ba_Fe": 0.28,
+      "Ba_ul": false,
+      "Eu_Fe": 0.57,
+      "Eu_ul": false,
+      "Ba_Eu": -0.29,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J07103110-7121522",
+      "Fe_H": -1.47,
+      "Ba_Fe": 0.33,
+      "Ba_ul": false,
+      "Eu_Fe": 1.05,
+      "Eu_ul": false,
+      "Ba_Eu": -0.72,
+      "subclass": "r-II"
+    },
+    {
+      "id": "J07123398-4814049",
+      "Fe_H": -3.08,
+      "Ba_Fe": -1.2,
+      "Ba_ul": false,
+      "Eu_Fe": -0.2,
+      "Eu_ul": true,
+      "Ba_Eu": -1.0,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J07161594-5135248",
+      "Fe_H": -1.86,
+      "Ba_Fe": 0.28,
+      "Ba_ul": false,
+      "Eu_Fe": 0.46,
+      "Eu_ul": false,
+      "Ba_Eu": -0.18,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J07202253-3358518",
+      "Fe_H": -1.6,
+      "Ba_Fe": 0.68,
+      "Ba_ul": false,
+      "Eu_Fe": 1.44,
+      "Eu_ul": false,
+      "Ba_Eu": -0.76,
+      "subclass": "r-II"
+    },
+    {
+      "id": "J07265723-5647500",
+      "Fe_H": -1.93,
+      "Ba_Fe": 0.1,
+      "Ba_ul": false,
+      "Eu_Fe": 0.65,
+      "Eu_ul": false,
+      "Ba_Eu": -0.55,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J07352232-4425010",
+      "Fe_H": -1.58,
+      "Ba_Fe": 0.39,
+      "Ba_ul": false,
+      "Eu_Fe": 0.79,
+      "Eu_ul": false,
+      "Ba_Eu": -0.4,
+      "subclass": "r-II"
+    },
+    {
+      "id": "J07393021-5548171",
+      "Fe_H": -1.74,
+      "Ba_Fe": 0.5,
+      "Ba_ul": false,
+      "Eu_Fe": 0.63,
+      "Eu_ul": false,
+      "Ba_Eu": -0.13,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J07411443-4339360",
+      "Fe_H": -1.87,
+      "Ba_Fe": 0.13,
+      "Ba_ul": false,
+      "Eu_Fe": 0.5,
+      "Eu_ul": false,
+      "Ba_Eu": -0.37,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J07482433-4831405",
+      "Fe_H": -2.1,
+      "Ba_Fe": 0.34,
+      "Ba_ul": false,
+      "Eu_Fe": 0.06,
+      "Eu_ul": false,
+      "Ba_Eu": 0.28,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J07501424-4123454",
+      "Fe_H": -1.87,
+      "Ba_Fe": 0.27,
+      "Ba_ul": false,
+      "Eu_Fe": 0.59,
+      "Eu_ul": false,
+      "Ba_Eu": -0.32,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J08015897-5752032",
+      "Fe_H": -1.72,
+      "Ba_Fe": 0.15,
+      "Ba_ul": false,
+      "Eu_Fe": 0.55,
+      "Eu_ul": false,
+      "Ba_Eu": -0.4,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J08032084-5856521",
+      "Fe_H": -1.73,
+      "Ba_Fe": 0.26,
+      "Ba_ul": false,
+      "Eu_Fe": 0.49,
+      "Eu_ul": false,
+      "Ba_Eu": -0.23,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J08134364-2332528",
+      "Fe_H": -1.72,
+      "Ba_Fe": 0.28,
+      "Ba_ul": false,
+      "Eu_Fe": 0.32,
+      "Eu_ul": false,
+      "Ba_Eu": -0.04,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J08155667-2204105",
+      "Fe_H": -1.82,
+      "Ba_Fe": 0.21,
+      "Ba_ul": false,
+      "Eu_Fe": 0.57,
+      "Eu_ul": false,
+      "Ba_Eu": -0.36,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J08311233-6013195",
+      "Fe_H": -1.47,
+      "Ba_Fe": -0.39,
+      "Ba_ul": false,
+      "Eu_Fe": 0.14,
+      "Eu_ul": false,
+      "Ba_Eu": -0.53,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J08393460-2122069",
+      "Fe_H": -1.94,
+      "Ba_Fe": 0.13,
+      "Ba_ul": false,
+      "Eu_Fe": 0.42,
+      "Eu_ul": false,
+      "Ba_Eu": -0.29,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J08594093-1415151",
+      "Fe_H": -1.46,
+      "Ba_Fe": 0.35,
+      "Ba_ul": false,
+      "Eu_Fe": 0.52,
+      "Eu_ul": false,
+      "Ba_Eu": -0.17,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J09214783-0214582",
+      "Fe_H": -1.99,
+      "Ba_Fe": 0.0,
+      "Ba_ul": false,
+      "Eu_Fe": 0.23,
+      "Eu_ul": false,
+      "Ba_Eu": -0.23,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J09255655-3450373",
+      "Fe_H": -1.8,
+      "Ba_Fe": 0.22,
+      "Ba_ul": false,
+      "Eu_Fe": 0.62,
+      "Eu_ul": false,
+      "Ba_Eu": -0.4,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J09261133-1526232",
+      "Fe_H": -1.69,
+      "Ba_Fe": 0.28,
+      "Ba_ul": false,
+      "Eu_Fe": 0.43,
+      "Eu_ul": false,
+      "Ba_Eu": -0.15,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J09284944-0738585",
+      "Fe_H": -1.23,
+      "Ba_Fe": 0.32,
+      "Ba_ul": false,
+      "Eu_Fe": 0.6,
+      "Eu_ul": false,
+      "Ba_Eu": -0.28,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J09310102-0304052",
+      "Fe_H": -1.7,
+      "Ba_Fe": 0.36,
+      "Ba_ul": false,
+      "Eu_Fe": 0.33,
+      "Eu_ul": false,
+      "Ba_Eu": 0.03,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J09364069-2038386",
+      "Fe_H": -1.78,
+      "Ba_Fe": 0.12,
+      "Ba_ul": false,
+      "Eu_Fe": 0.48,
+      "Eu_ul": false,
+      "Ba_Eu": -0.36,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J09471921-4127042",
+      "Fe_H": -2.67,
+      "Ba_Fe": -0.89,
+      "Ba_ul": false,
+      "Eu_Fe": -0.45,
+      "Eu_ul": false,
+      "Ba_Eu": -0.44,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J09574607-3923072",
+      "Fe_H": -1.69,
+      "Ba_Fe": 0.21,
+      "Ba_ul": false,
+      "Eu_Fe": 0.55,
+      "Eu_ul": false,
+      "Ba_Eu": -0.34,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J10025125-4331098",
+      "Fe_H": -2.87,
+      "Ba_Fe": -0.71,
+      "Ba_ul": false,
+      "Eu_Fe": 0.42,
+      "Eu_ul": false,
+      "Ba_Eu": -1.13,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J10080064-1008523",
+      "Fe_H": -1.91,
+      "Ba_Fe": 1.19,
+      "Ba_ul": false,
+      "Eu_Fe": 0.37,
+      "Eu_ul": false,
+      "Ba_Eu": 0.82,
+      "subclass": "s"
+    },
+    {
+      "id": "J10082492-2314124",
+      "Fe_H": -1.97,
+      "Ba_Fe": 0.23,
+      "Ba_ul": false,
+      "Eu_Fe": 0.4,
+      "Eu_ul": false,
+      "Ba_Eu": -0.17,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J10121964-3221347",
+      "Fe_H": -2.68,
+      "Ba_Fe": -0.07,
+      "Ba_ul": false,
+      "Eu_Fe": 0.55,
+      "Eu_ul": false,
+      "Ba_Eu": -0.62,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J10162157-2959521",
+      "Fe_H": -1.99,
+      "Ba_Fe": -0.06,
+      "Ba_ul": false,
+      "Eu_Fe": 0.22,
+      "Eu_ul": false,
+      "Ba_Eu": -0.28,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J10174884-4818125",
+      "Fe_H": -1.84,
+      "Ba_Fe": 0.06,
+      "Ba_ul": false,
+      "Eu_Fe": 0.28,
+      "Eu_ul": false,
+      "Ba_Eu": -0.22,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J10191573-1924464",
+      "Fe_H": -1.11,
+      "Ba_Fe": 0.73,
+      "Ba_ul": false,
+      "Eu_Fe": 0.75,
+      "Eu_ul": false,
+      "Ba_Eu": -0.02,
+      "subclass": "r-II"
+    },
+    {
+      "id": "J10194932-4900584",
+      "Fe_H": -1.5,
+      "Ba_Fe": 0.22,
+      "Ba_ul": false,
+      "Eu_Fe": 0.45,
+      "Eu_ul": false,
+      "Ba_Eu": -0.23,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J10251539-3554026",
+      "Fe_H": -1.52,
+      "Ba_Fe": 0.6,
+      "Ba_ul": false,
+      "Eu_Fe": 0.47,
+      "Eu_ul": false,
+      "Ba_Eu": 0.13,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J10302845-7543299",
+      "Fe_H": -2.18,
+      "Ba_Fe": 0.08,
+      "Ba_ul": false,
+      "Eu_Fe": 0.53,
+      "Eu_ul": false,
+      "Ba_Eu": -0.45,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J10344785-4823544",
+      "Fe_H": -2.08,
+      "Ba_Fe": -0.35,
+      "Ba_ul": false,
+      "Eu_Fe": -0.08,
+      "Eu_ul": false,
+      "Ba_Eu": -0.27,
+      "subclass": "limited-r"
+    },
+    {
+      "id": "J10345348-1117221",
+      "Fe_H": -1.77,
+      "Ba_Fe": -0.32,
+      "Ba_ul": false,
+      "Eu_Fe": 0.35,
+      "Eu_ul": false,
+      "Ba_Eu": -0.67,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J10362687-3746174",
+      "Fe_H": -1.73,
+      "Ba_Fe": 0.32,
+      "Ba_ul": false,
+      "Eu_Fe": 0.6,
+      "Eu_ul": false,
+      "Ba_Eu": -0.28,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J10401894-4106124",
+      "Fe_H": -1.55,
+      "Ba_Fe": 0.35,
+      "Ba_ul": false,
+      "Eu_Fe": 0.82,
+      "Eu_ul": false,
+      "Ba_Eu": -0.47,
+      "subclass": "r-II"
+    },
+    {
+      "id": "J10540994-1347522",
+      "Fe_H": -2.93,
+      "Ba_Fe": -1.27,
+      "Ba_ul": false,
+      "Eu_Fe": 0.3,
+      "Eu_ul": true,
+      "Ba_Eu": -1.57,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J10563033-3428423",
+      "Fe_H": -2.69,
+      "Ba_Fe": -1.28,
+      "Ba_ul": false,
+      "Eu_Fe": -0.63,
+      "Eu_ul": false,
+      "Ba_Eu": -0.65,
+      "subclass": "limited-r"
+    },
+    {
+      "id": "J10581140-2634179",
+      "Fe_H": -1.85,
+      "Ba_Fe": 0.15,
+      "Ba_ul": false,
+      "Eu_Fe": 0.2,
+      "Eu_ul": false,
+      "Ba_Eu": -0.05,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J11014865-3749526",
+      "Fe_H": -2.26,
+      "Ba_Fe": -0.12,
+      "Ba_ul": false,
+      "Eu_Fe": 0.5,
+      "Eu_ul": false,
+      "Ba_Eu": -0.62,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J11142319-3208509",
+      "Fe_H": -2.36,
+      "Ba_Fe": -0.35,
+      "Ba_ul": false,
+      "Eu_Fe": 0.23,
+      "Eu_ul": false,
+      "Ba_Eu": -0.58,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J11265122-1805295",
+      "Fe_H": -2.59,
+      "Ba_Fe": -0.28,
+      "Ba_ul": false,
+      "Eu_Fe": 0.04,
+      "Eu_ul": false,
+      "Ba_Eu": -0.32,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J11301705-1449325",
+      "Fe_H": -2.73,
+      "Ba_Fe": -0.1,
+      "Ba_ul": false,
+      "Eu_Fe": 0.55,
+      "Eu_ul": false,
+      "Ba_Eu": -0.65,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J11325299-2913137",
+      "Fe_H": -1.97,
+      "Ba_Fe": -0.02,
+      "Ba_ul": false,
+      "Eu_Fe": 0.15,
+      "Eu_ul": false,
+      "Ba_Eu": -0.17,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J11370170-5401298",
+      "Fe_H": -1.8,
+      "Ba_Fe": 0.1,
+      "Ba_ul": false,
+      "Eu_Fe": 0.63,
+      "Eu_ul": false,
+      "Ba_Eu": -0.53,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J11373800-5202251",
+      "Fe_H": -2.21,
+      "Ba_Fe": -0.49,
+      "Ba_ul": false,
+      "Eu_Fe": 0.09,
+      "Eu_ul": false,
+      "Ba_Eu": -0.58,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J11404726-0833030",
+      "Fe_H": -1.52,
+      "Ba_Fe": 0.36,
+      "Ba_ul": false,
+      "Eu_Fe": 0.55,
+      "Eu_ul": false,
+      "Ba_Eu": -0.19,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J11404944-1615396",
+      "Fe_H": -1.67,
+      "Ba_Fe": 0.27,
+      "Ba_ul": false,
+      "Eu_Fe": 0.88,
+      "Eu_ul": false,
+      "Ba_Eu": -0.61,
+      "subclass": "r-II"
+    },
+    {
+      "id": "J11444480-1128167",
+      "Fe_H": -2.24,
+      "Ba_Fe": -0.08,
+      "Ba_ul": false,
+      "Eu_Fe": 0.5,
+      "Eu_ul": true,
+      "Ba_Eu": -0.58,
+      "subclass": "unknown"
+    },
+    {
+      "id": "J11515010-0545441",
+      "Fe_H": -1.74,
+      "Ba_Fe": 0.62,
+      "Ba_ul": false,
+      "Eu_Fe": 0.23,
+      "Eu_ul": false,
+      "Ba_Eu": 0.39,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J12044314-2911051",
+      "Fe_H": -2.35,
+      "Ba_Fe": 0.33,
+      "Ba_ul": false,
+      "Eu_Fe": 0.71,
+      "Eu_ul": false,
+      "Ba_Eu": -0.38,
+      "subclass": "r-II"
+    },
+    {
+      "id": "J12050944-1204531",
+      "Fe_H": -1.8,
+      "Ba_Fe": 0.17,
+      "Ba_ul": false,
+      "Eu_Fe": 0.25,
+      "Eu_ul": false,
+      "Ba_Eu": -0.08,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J12062488-4741150",
+      "Fe_H": -2.35,
+      "Ba_Fe": -0.35,
+      "Ba_ul": false,
+      "Eu_Fe": -0.11,
+      "Eu_ul": false,
+      "Ba_Eu": -0.24,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J12070990-3653243",
+      "Fe_H": -1.64,
+      "Ba_Fe": -0.1,
+      "Ba_ul": false,
+      "Eu_Fe": 0.4,
+      "Eu_ul": false,
+      "Ba_Eu": -0.5,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J12100070-3130359",
+      "Fe_H": -2.57,
+      "Ba_Fe": -0.25,
+      "Ba_ul": false,
+      "Eu_Fe": 0.26,
+      "Eu_ul": false,
+      "Ba_Eu": -0.51,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J12102259-4902190",
+      "Fe_H": -1.74,
+      "Ba_Fe": 0.23,
+      "Ba_ul": false,
+      "Eu_Fe": 0.58,
+      "Eu_ul": false,
+      "Ba_Eu": -0.35,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J12170912-2721034",
+      "Fe_H": -2.82,
+      "Ba_Fe": -0.51,
+      "Ba_ul": false,
+      "Eu_Fe": 0.22,
+      "Eu_ul": false,
+      "Ba_Eu": -0.73,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J12192034-1721547",
+      "Fe_H": -2.74,
+      "Ba_Fe": -0.52,
+      "Ba_ul": false,
+      "Eu_Fe": 0.11,
+      "Eu_ul": false,
+      "Ba_Eu": -0.63,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J12232106-5305536",
+      "Fe_H": -2.12,
+      "Ba_Fe": -0.29,
+      "Ba_ul": false,
+      "Eu_Fe": -0.04,
+      "Eu_ul": false,
+      "Ba_Eu": -0.25,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J12341308-3149577",
+      "Fe_H": -1.34,
+      "Ba_Fe": 0.18,
+      "Ba_ul": false,
+      "Eu_Fe": 0.35,
+      "Eu_ul": false,
+      "Ba_Eu": -0.17,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J12405721-4051430",
+      "Fe_H": -1.48,
+      "Ba_Fe": 0.22,
+      "Ba_ul": false,
+      "Eu_Fe": 0.45,
+      "Eu_ul": false,
+      "Ba_Eu": -0.23,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J12424489-1315032",
+      "Fe_H": -1.91,
+      "Ba_Fe": 0.2,
+      "Ba_ul": false,
+      "Eu_Fe": 0.5,
+      "Eu_ul": true,
+      "Ba_Eu": -0.3,
+      "subclass": "unknown"
+    },
+    {
+      "id": "J12535742-3801355",
+      "Fe_H": -2.37,
+      "Ba_Fe": -0.14,
+      "Ba_ul": false,
+      "Eu_Fe": 0.53,
+      "Eu_ul": false,
+      "Ba_Eu": -0.67,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J12571667-4335318",
+      "Fe_H": -1.97,
+      "Ba_Fe": 0.15,
+      "Ba_ul": false,
+      "Eu_Fe": 0.3,
+      "Eu_ul": false,
+      "Ba_Eu": -0.15,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J12572833-5125217",
+      "Fe_H": -2.36,
+      "Ba_Fe": 0.0,
+      "Ba_ul": false,
+      "Eu_Fe": -0.13,
+      "Eu_ul": false,
+      "Ba_Eu": 0.13,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J13085850-2712188",
+      "Fe_H": -2.38,
+      "Ba_Fe": -0.3,
+      "Ba_ul": false,
+      "Eu_Fe": 0.2,
+      "Eu_ul": false,
+      "Ba_Eu": -0.5,
+      "subclass": "limited-r"
+    },
+    {
+      "id": "J13101305-3342369",
+      "Fe_H": -2.01,
+      "Ba_Fe": 0.08,
+      "Ba_ul": false,
+      "Eu_Fe": 0.53,
+      "Eu_ul": false,
+      "Ba_Eu": -0.45,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J13214178-4320055",
+      "Fe_H": -2.17,
+      "Ba_Fe": 0.15,
+      "Ba_ul": false,
+      "Eu_Fe": 0.58,
+      "Eu_ul": false,
+      "Ba_Eu": -0.43,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J13241428-1806211",
+      "Fe_H": -2.59,
+      "Ba_Fe": -0.51,
+      "Ba_ul": false,
+      "Eu_Fe": -0.01,
+      "Eu_ul": false,
+      "Ba_Eu": -0.5,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J13315746-1929446",
+      "Fe_H": -1.15,
+      "Ba_Fe": 0.44,
+      "Ba_ul": false,
+      "Eu_Fe": 0.51,
+      "Eu_ul": false,
+      "Ba_Eu": -0.07,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J13330890-4654079",
+      "Fe_H": -3.02,
+      "Ba_Fe": -0.17,
+      "Ba_ul": false,
+      "Eu_Fe": 0.49,
+      "Eu_ul": false,
+      "Ba_Eu": -0.66,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J13335283-2623539",
+      "Fe_H": -2.28,
+      "Ba_Fe": -0.38,
+      "Ba_ul": false,
+      "Eu_Fe": -0.04,
+      "Eu_ul": false,
+      "Ba_Eu": -0.34,
+      "subclass": "limited-r"
+    },
+    {
+      "id": "J13421261-1417354",
+      "Fe_H": -1.63,
+      "Ba_Fe": -0.24,
+      "Ba_ul": false,
+      "Eu_Fe": -0.16,
+      "Eu_ul": false,
+      "Ba_Eu": -0.08,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J13530579-4438041",
+      "Fe_H": -3.31,
+      "Ba_Fe": -1.07,
+      "Ba_ul": false,
+      "Eu_Fe": 0.6,
+      "Eu_ul": true,
+      "Ba_Eu": -1.67,
+      "subclass": "unknown"
+    },
+    {
+      "id": "J13573542-3032486",
+      "Fe_H": -2.12,
+      "Ba_Fe": -0.45,
+      "Ba_ul": false,
+      "Eu_Fe": 0.4,
+      "Eu_ul": true,
+      "Ba_Eu": -0.85,
+      "subclass": "unknown"
+    },
+    {
+      "id": "J14030859-3214014",
+      "Fe_H": -2.53,
+      "Ba_Fe": 0.11,
+      "Ba_ul": false,
+      "Eu_Fe": 0.56,
+      "Eu_ul": false,
+      "Ba_Eu": -0.45,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J14032900-5250429",
+      "Fe_H": -1.86,
+      "Ba_Fe": 0.1,
+      "Ba_ul": false,
+      "Eu_Fe": 0.38,
+      "Eu_ul": false,
+      "Ba_Eu": -0.28,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J14091000-3013572",
+      "Fe_H": -1.8,
+      "Ba_Fe": 0.3,
+      "Ba_ul": false,
+      "Eu_Fe": 0.24,
+      "Eu_ul": false,
+      "Ba_Eu": 0.06,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J14155955-3219255",
+      "Fe_H": -2.58,
+      "Ba_Fe": -0.26,
+      "Ba_ul": false,
+      "Eu_Fe": 0.47,
+      "Eu_ul": false,
+      "Ba_Eu": -0.73,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J14165685+1215598",
+      "Fe_H": -2.74,
+      "Ba_Fe": -1.04,
+      "Ba_ul": false,
+      "Eu_Fe": -0.01,
+      "Eu_ul": false,
+      "Ba_Eu": -1.03,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J14180866-2842077",
+      "Fe_H": -2.5,
+      "Ba_Fe": -0.13,
+      "Ba_ul": false,
+      "Eu_Fe": 0.55,
+      "Eu_ul": false,
+      "Ba_Eu": -0.68,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J14254628-1546301",
+      "Fe_H": -2.26,
+      "Ba_Fe": -0.28,
+      "Ba_ul": false,
+      "Eu_Fe": 0.25,
+      "Eu_ul": false,
+      "Ba_Eu": -0.53,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J14283907-2044594",
+      "Fe_H": -1.6,
+      "Ba_Fe": 0.27,
+      "Ba_ul": false,
+      "Eu_Fe": 0.29,
+      "Eu_ul": false,
+      "Ba_Eu": -0.02,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J14354680-1124122",
+      "Fe_H": -1.1,
+      "Ba_Fe": 0.42,
+      "Ba_ul": false,
+      "Eu_Fe": 0.72,
+      "Eu_ul": false,
+      "Ba_Eu": -0.3,
+      "subclass": "r-II"
+    },
+    {
+      "id": "J14392683-1949132",
+      "Fe_H": -2.27,
+      "Ba_Fe": 0.32,
+      "Ba_ul": false,
+      "Eu_Fe": 0.25,
+      "Eu_ul": false,
+      "Ba_Eu": 0.07,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J14435196-2106283",
+      "Fe_H": -1.93,
+      "Ba_Fe": -0.45,
+      "Ba_ul": false,
+      "Eu_Fe": -0.3,
+      "Eu_ul": false,
+      "Ba_Eu": -0.15,
+      "subclass": "limited-r"
+    },
+    {
+      "id": "J14533307-4428301",
+      "Fe_H": -2.56,
+      "Ba_Fe": -0.78,
+      "Ba_ul": false,
+      "Eu_Fe": -0.26,
+      "Eu_ul": false,
+      "Ba_Eu": -0.52,
+      "subclass": "limited-r"
+    },
+    {
+      "id": "J14560449-3950349",
+      "Fe_H": -1.74,
+      "Ba_Fe": -0.07,
+      "Ba_ul": false,
+      "Eu_Fe": 0.08,
+      "Eu_ul": false,
+      "Ba_Eu": -0.15,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J14592981-3852558",
+      "Fe_H": -2.4,
+      "Ba_Fe": 0.13,
+      "Ba_ul": false,
+      "Eu_Fe": 0.93,
+      "Eu_ul": false,
+      "Ba_Eu": -0.8,
+      "subclass": "r-II"
+    },
+    {
+      "id": "J15023852-4602066",
+      "Fe_H": -2.23,
+      "Ba_Fe": -0.61,
+      "Ba_ul": false,
+      "Eu_Fe": -0.16,
+      "Eu_ul": false,
+      "Ba_Eu": -0.45,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J15062866-1428038",
+      "Fe_H": -2.23,
+      "Ba_Fe": -0.01,
+      "Ba_ul": false,
+      "Eu_Fe": 0.65,
+      "Eu_ul": false,
+      "Ba_Eu": -0.66,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J15141994-4359554",
+      "Fe_H": -2.43,
+      "Ba_Fe": -0.32,
+      "Ba_ul": false,
+      "Eu_Fe": 0.02,
+      "Eu_ul": false,
+      "Ba_Eu": -0.34,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J15155734-1054220",
+      "Fe_H": -1.71,
+      "Ba_Fe": 0.52,
+      "Ba_ul": false,
+      "Eu_Fe": 0.66,
+      "Eu_ul": false,
+      "Ba_Eu": -0.14,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J15230675-7930072",
+      "Fe_H": -2.55,
+      "Ba_Fe": -0.43,
+      "Ba_ul": false,
+      "Eu_Fe": 0.36,
+      "Eu_ul": false,
+      "Ba_Eu": -0.79,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J15293404-3906241",
+      "Fe_H": -2.75,
+      "Ba_Fe": -0.16,
+      "Ba_ul": false,
+      "Eu_Fe": 0.34,
+      "Eu_ul": false,
+      "Ba_Eu": -0.5,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J15320193-2211091",
+      "Fe_H": -2.37,
+      "Ba_Fe": 0.03,
+      "Ba_ul": false,
+      "Eu_Fe": 0.15,
+      "Eu_ul": false,
+      "Ba_Eu": -0.12,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J15360493+0247300",
+      "Fe_H": -2.42,
+      "Ba_Fe": -0.86,
+      "Ba_ul": false,
+      "Eu_Fe": 0.22,
+      "Eu_ul": false,
+      "Ba_Eu": -1.08,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J15573010-2939228",
+      "Fe_H": -1.74,
+      "Ba_Fe": -0.05,
+      "Ba_ul": false,
+      "Eu_Fe": null,
+      "Eu_ul": false,
+      "Ba_Eu": null,
+      "subclass": "unknown"
+    },
+    {
+      "id": "J15582703-1136532",
+      "Fe_H": -1.61,
+      "Ba_Fe": 0.81,
+      "Ba_ul": false,
+      "Eu_Fe": 0.39,
+      "Eu_ul": false,
+      "Ba_Eu": 0.42,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J16064231-1632461",
+      "Fe_H": -2.17,
+      "Ba_Fe": -0.13,
+      "Ba_ul": false,
+      "Eu_Fe": -0.2,
+      "Eu_ul": false,
+      "Ba_Eu": 0.07,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J16285613-1014576",
+      "Fe_H": -1.93,
+      "Ba_Fe": 0.41,
+      "Ba_ul": false,
+      "Eu_Fe": 0.31,
+      "Eu_ul": false,
+      "Ba_Eu": 0.1,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J16524315-6719521",
+      "Fe_H": -2.58,
+      "Ba_Fe": -1.0,
+      "Ba_ul": true,
+      "Eu_Fe": 0.7,
+      "Eu_ul": true,
+      "Ba_Eu": -1.7,
+      "subclass": "unknown"
+    },
+    {
+      "id": "J17013206-5507454",
+      "Fe_H": -2.1,
+      "Ba_Fe": -0.1,
+      "Ba_ul": false,
+      "Eu_Fe": 0.3,
+      "Eu_ul": true,
+      "Ba_Eu": -0.4,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J17383643-5358288",
+      "Fe_H": -2.23,
+      "Ba_Fe": -0.01,
+      "Ba_ul": false,
+      "Eu_Fe": 0.55,
+      "Eu_ul": false,
+      "Ba_Eu": -0.56,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J17414840-5340354",
+      "Fe_H": -2.14,
+      "Ba_Fe": 0.0,
+      "Ba_ul": false,
+      "Eu_Fe": 0.63,
+      "Eu_ul": false,
+      "Ba_Eu": -0.63,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J18050641-4907579",
+      "Fe_H": -2.58,
+      "Ba_Fe": 0.15,
+      "Ba_ul": false,
+      "Eu_Fe": 0.73,
+      "Eu_ul": false,
+      "Ba_Eu": -0.58,
+      "subclass": "r-II"
+    },
+    {
+      "id": "J18272347-5133001",
+      "Fe_H": -1.85,
+      "Ba_Fe": 0.18,
+      "Ba_ul": false,
+      "Eu_Fe": 0.56,
+      "Eu_ul": false,
+      "Ba_Eu": -0.38,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J18301354-4555101",
+      "Fe_H": -2.98,
+      "Ba_Fe": 0.09,
+      "Ba_ul": false,
+      "Eu_Fe": 0.8,
+      "Eu_ul": true,
+      "Ba_Eu": -0.71,
+      "subclass": "CEMP"
+    },
+    {
+      "id": "J19050116-1949280",
+      "Fe_H": -1.82,
+      "Ba_Fe": 0.33,
+      "Ba_ul": false,
+      "Eu_Fe": 0.3,
+      "Eu_ul": false,
+      "Ba_Eu": 0.03,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J19175585-5440147",
+      "Fe_H": -2.75,
+      "Ba_Fe": -0.46,
+      "Ba_ul": false,
+      "Eu_Fe": -0.05,
+      "Eu_ul": false,
+      "Ba_Eu": -0.41,
+      "subclass": "CEMP-no"
+    },
+    {
+      "id": "J19232941-4425432",
+      "Fe_H": -2.07,
+      "Ba_Fe": 0.0,
+      "Ba_ul": false,
+      "Eu_Fe": 0.38,
+      "Eu_ul": false,
+      "Ba_Eu": -0.38,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J19345326-3236567",
+      "Fe_H": -2.17,
+      "Ba_Fe": 0.07,
+      "Ba_ul": false,
+      "Eu_Fe": 0.63,
+      "Eu_ul": false,
+      "Ba_Eu": -0.56,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J19441170-3526278",
+      "Fe_H": -2.13,
+      "Ba_Fe": 0.25,
+      "Ba_ul": false,
+      "Eu_Fe": 0.4,
+      "Eu_ul": false,
+      "Ba_Eu": -0.15,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J19445483-4039459",
+      "Fe_H": -1.92,
+      "Ba_Fe": 0.13,
+      "Ba_ul": false,
+      "Eu_Fe": 0.33,
+      "Eu_ul": false,
+      "Ba_Eu": -0.2,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J19451414-1729269",
+      "Fe_H": -2.63,
+      "Ba_Fe": -0.03,
+      "Ba_ul": false,
+      "Eu_Fe": 0.55,
+      "Eu_ul": false,
+      "Ba_Eu": -0.58,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J19510180-6331111",
+      "Fe_H": -2.09,
+      "Ba_Fe": 0.36,
+      "Ba_ul": false,
+      "Eu_Fe": 0.36,
+      "Eu_ul": false,
+      "Ba_Eu": 0.0,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J19584974-1812109",
+      "Fe_H": -2.99,
+      "Ba_Fe": -0.77,
+      "Ba_ul": false,
+      "Eu_Fe": 0.2,
+      "Eu_ul": true,
+      "Ba_Eu": -0.97,
+      "subclass": "unknown"
+    },
+    {
+      "id": "J20000364-3301351",
+      "Fe_H": -1.89,
+      "Ba_Fe": 0.02,
+      "Ba_ul": false,
+      "Eu_Fe": 0.9,
+      "Eu_ul": false,
+      "Ba_Eu": -0.88,
+      "subclass": "r-II"
+    },
+    {
+      "id": "J20005766-2541488",
+      "Fe_H": -2.01,
+      "Ba_Fe": 0.35,
+      "Ba_ul": false,
+      "Eu_Fe": 0.4,
+      "Eu_ul": false,
+      "Ba_Eu": -0.05,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J20080083-2759265",
+      "Fe_H": -2.16,
+      "Ba_Fe": 0.0,
+      "Ba_ul": false,
+      "Eu_Fe": 0.35,
+      "Eu_ul": false,
+      "Ba_Eu": -0.35,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J20100948-4408274",
+      "Fe_H": -2.78,
+      "Ba_Fe": -0.5,
+      "Ba_ul": false,
+      "Eu_Fe": 0.13,
+      "Eu_ul": false,
+      "Ba_Eu": -0.63,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J20103193-3558546",
+      "Fe_H": -2.56,
+      "Ba_Fe": -0.03,
+      "Ba_ul": false,
+      "Eu_Fe": 0.38,
+      "Eu_ul": false,
+      "Ba_Eu": -0.41,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J20152296-3740178",
+      "Fe_H": -2.73,
+      "Ba_Fe": -0.3,
+      "Ba_ul": false,
+      "Eu_Fe": 0.13,
+      "Eu_ul": false,
+      "Ba_Eu": -0.43,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J20194310-3158163",
+      "Fe_H": -2.16,
+      "Ba_Fe": 0.16,
+      "Ba_ul": false,
+      "Eu_Fe": 0.46,
+      "Eu_ul": false,
+      "Ba_Eu": -0.3,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J20233743-1659533",
+      "Fe_H": -2.57,
+      "Ba_Fe": -0.07,
+      "Ba_ul": false,
+      "Eu_Fe": 0.5,
+      "Eu_ul": false,
+      "Ba_Eu": -0.57,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J20305648-3446521",
+      "Fe_H": -2.47,
+      "Ba_Fe": -0.1,
+      "Ba_ul": false,
+      "Eu_Fe": 0.28,
+      "Eu_ul": false,
+      "Ba_Eu": -0.38,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J20411424-4654315",
+      "Fe_H": -2.3,
+      "Ba_Fe": -0.02,
+      "Ba_ul": false,
+      "Eu_Fe": 0.88,
+      "Eu_ul": false,
+      "Ba_Eu": -0.9,
+      "subclass": "r-II"
+    },
+    {
+      "id": "J20435776-4408037",
+      "Fe_H": -1.85,
+      "Ba_Fe": 0.15,
+      "Ba_ul": false,
+      "Eu_Fe": 0.78,
+      "Eu_ul": false,
+      "Ba_Eu": -0.63,
+      "subclass": "r-II"
+    },
+    {
+      "id": "J20453454-1431151",
+      "Fe_H": -2.81,
+      "Ba_Fe": -0.12,
+      "Ba_ul": false,
+      "Eu_Fe": 0.31,
+      "Eu_ul": false,
+      "Ba_Eu": -0.43,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J20504869-3355289",
+      "Fe_H": -2.63,
+      "Ba_Fe": -0.06,
+      "Ba_ul": false,
+      "Eu_Fe": 0.62,
+      "Eu_ul": false,
+      "Ba_Eu": -0.68,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J20554594-3155159",
+      "Fe_H": -2.67,
+      "Ba_Fe": -0.05,
+      "Ba_ul": false,
+      "Eu_Fe": 0.67,
+      "Eu_ul": false,
+      "Ba_Eu": -0.72,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J21003824-0539171",
+      "Fe_H": -2.27,
+      "Ba_Fe": -0.13,
+      "Ba_ul": false,
+      "Eu_Fe": 0.38,
+      "Eu_ul": false,
+      "Ba_Eu": -0.51,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J21055865-4919336",
+      "Fe_H": -2.27,
+      "Ba_Fe": 0.12,
+      "Ba_ul": false,
+      "Eu_Fe": 0.67,
+      "Eu_ul": false,
+      "Ba_Eu": -0.55,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J21080151-6555366",
+      "Fe_H": -2.4,
+      "Ba_Fe": -0.25,
+      "Ba_ul": false,
+      "Eu_Fe": 0.18,
+      "Eu_ul": false,
+      "Ba_Eu": -0.43,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J21103411-6331354",
+      "Fe_H": -2.07,
+      "Ba_Fe": -0.08,
+      "Ba_ul": false,
+      "Eu_Fe": 0.1,
+      "Eu_ul": false,
+      "Ba_Eu": -0.18,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J21314253-1459110",
+      "Fe_H": -1.97,
+      "Ba_Fe": -0.2,
+      "Ba_ul": false,
+      "Eu_Fe": -0.05,
+      "Eu_ul": false,
+      "Ba_Eu": -0.15,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J21402305-1227035",
+      "Fe_H": -3.09,
+      "Ba_Fe": -0.26,
+      "Ba_ul": false,
+      "Eu_Fe": 0.0,
+      "Eu_ul": true,
+      "Ba_Eu": -0.26,
+      "subclass": "limited-r"
+    },
+    {
+      "id": "J21462219-0512324",
+      "Fe_H": -1.69,
+      "Ba_Fe": 0.33,
+      "Ba_ul": false,
+      "Eu_Fe": 0.45,
+      "Eu_ul": false,
+      "Ba_Eu": -0.12,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J22115488-2847382",
+      "Fe_H": -2.62,
+      "Ba_Fe": 0.06,
+      "Ba_ul": false,
+      "Eu_Fe": 0.28,
+      "Eu_ul": false,
+      "Ba_Eu": -0.22,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J22125424-0235414",
+      "Fe_H": -2.09,
+      "Ba_Fe": 0.21,
+      "Ba_ul": false,
+      "Eu_Fe": 0.34,
+      "Eu_ul": false,
+      "Ba_Eu": -0.13,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J22161170-5319492",
+      "Fe_H": -2.51,
+      "Ba_Fe": 0.31,
+      "Ba_ul": false,
+      "Eu_Fe": 0.59,
+      "Eu_ul": false,
+      "Ba_Eu": -0.28,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J22190836-2333467",
+      "Fe_H": -2.54,
+      "Ba_Fe": 0.24,
+      "Ba_ul": false,
+      "Eu_Fe": 0.87,
+      "Eu_ul": false,
+      "Ba_Eu": -0.63,
+      "subclass": "r-II"
+    },
+    {
+      "id": "J22223324-1314488",
+      "Fe_H": -2.46,
+      "Ba_Fe": -0.47,
+      "Ba_ul": false,
+      "Eu_Fe": -0.04,
+      "Eu_ul": false,
+      "Ba_Eu": -0.43,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J22233596-5301145",
+      "Fe_H": -2.41,
+      "Ba_Fe": -0.28,
+      "Ba_ul": false,
+      "Eu_Fe": 0.23,
+      "Eu_ul": false,
+      "Ba_Eu": -0.51,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J22371623-1608005",
+      "Fe_H": -2.1,
+      "Ba_Fe": 0.15,
+      "Ba_ul": false,
+      "Eu_Fe": 1.0,
+      "Eu_ul": true,
+      "Ba_Eu": -0.85,
+      "subclass": "unknown"
+    },
+    {
+      "id": "J22372037-4741375",
+      "Fe_H": -2.97,
+      "Ba_Fe": 0.1,
+      "Ba_ul": false,
+      "Eu_Fe": 0.84,
+      "Eu_ul": false,
+      "Ba_Eu": -0.74,
+      "subclass": "r-II"
+    },
+    {
+      "id": "J22373316-4341181",
+      "Fe_H": -2.47,
+      "Ba_Fe": -0.06,
+      "Ba_ul": false,
+      "Eu_Fe": 0.4,
+      "Eu_ul": false,
+      "Ba_Eu": -0.46,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J22585069-3923437",
+      "Fe_H": -2.45,
+      "Ba_Fe": -0.18,
+      "Ba_ul": false,
+      "Eu_Fe": 0.02,
+      "Eu_ul": false,
+      "Ba_Eu": -0.2,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J23060975-6107368",
+      "Fe_H": -2.28,
+      "Ba_Fe": -0.14,
+      "Ba_ul": false,
+      "Eu_Fe": 0.31,
+      "Eu_ul": false,
+      "Ba_Eu": -0.45,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J23181358-6252270",
+      "Fe_H": -2.4,
+      "Ba_Fe": -0.04,
+      "Ba_ul": false,
+      "Eu_Fe": 0.16,
+      "Eu_ul": false,
+      "Ba_Eu": -0.2,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J23242766-2728055",
+      "Fe_H": -2.4,
+      "Ba_Fe": 0.32,
+      "Ba_ul": false,
+      "Eu_Fe": 0.55,
+      "Eu_ul": false,
+      "Ba_Eu": -0.23,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J23254164-2356206",
+      "Fe_H": -1.88,
+      "Ba_Fe": 0.19,
+      "Ba_ul": false,
+      "Eu_Fe": 0.42,
+      "Eu_ul": false,
+      "Ba_Eu": -0.23,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J23285061-0432368",
+      "Fe_H": -1.95,
+      "Ba_Fe": 0.0,
+      "Ba_ul": false,
+      "Eu_Fe": 0.53,
+      "Eu_ul": false,
+      "Ba_Eu": -0.53,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J23330336-4437127",
+      "Fe_H": -2.6,
+      "Ba_Fe": -0.26,
+      "Ba_ul": false,
+      "Eu_Fe": 0.16,
+      "Eu_ul": false,
+      "Ba_Eu": -0.42,
+      "subclass": "non-RPE"
+    },
+    {
+      "id": "J23342332-2748003",
+      "Fe_H": -2.35,
+      "Ba_Fe": -0.06,
+      "Ba_ul": false,
+      "Eu_Fe": 0.71,
+      "Eu_ul": false,
+      "Ba_Eu": -0.77,
+      "subclass": "r-II"
+    },
+    {
+      "id": "J23425814-4327352",
+      "Fe_H": -2.16,
+      "Ba_Fe": -0.01,
+      "Ba_ul": false,
+      "Eu_Fe": 0.36,
+      "Eu_ul": false,
+      "Ba_Eu": -0.37,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J23434113-6019223",
+      "Fe_H": -3.05,
+      "Ba_Fe": -1.34,
+      "Ba_ul": false,
+      "Eu_Fe": 0.5,
+      "Eu_ul": true,
+      "Ba_Eu": -1.84,
+      "subclass": "unknown"
+    },
+    {
+      "id": "J23475942-5701184",
+      "Fe_H": -2.33,
+      "Ba_Fe": -0.07,
+      "Ba_ul": false,
+      "Eu_Fe": 0.45,
+      "Eu_ul": false,
+      "Ba_Eu": -0.52,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J23490902-2447176",
+      "Fe_H": -2.18,
+      "Ba_Fe": -0.16,
+      "Ba_ul": false,
+      "Eu_Fe": 0.65,
+      "Eu_ul": false,
+      "Ba_Eu": -0.81,
+      "subclass": "r-I"
+    },
+    {
+      "id": "J23552837+0421179",
+      "Fe_H": -2.51,
+      "Ba_Fe": -0.33,
+      "Ba_ul": false,
+      "Eu_Fe": 0.06,
+      "Eu_ul": false,
+      "Ba_Eu": -0.39,
+      "subclass": "non-RPE"
+    }
+  ]
+}
