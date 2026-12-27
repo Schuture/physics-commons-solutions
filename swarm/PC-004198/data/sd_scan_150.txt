@@ -1,0 +1,146 @@
+=== MODEL-UNCERTAINTY SENSITIVITY SCAN (N_acc=150, sc_only=0) ===
+
+=== SCENARIO KLOE-LA (sqrt(s)=1.02 GeV, n_acc=150, n_try=313, Ns=12, Ntu=10, eps=1e-06) ===
+  LO: 2.56281 +/- 0.21218 nb (ISR=2.28295, FSR=0.25522, IFI=2.464e-02) | A_FB_LO=0.04685
+  channel     |   d_ev(tot) |      mc_err |     d_ev(s) |   d_ev(t+u) |   d_od(tot) |       dA_FB
+  pi0         |  +2.294e-05 |   2.101e-06 |  +1.169e-10 |  +2.294e-05 |  +4.853e-07 |  +4.021e-06
+  eta         |  +7.795e-06 |   1.048e-06 |  +3.505e-10 |  +7.795e-06 |  +6.242e-07 |  +5.496e-06
+  eta'        |  -1.546e-05 |   1.575e-06 |  +2.155e-09 |  -1.547e-05 |  +2.201e-07 |  +1.474e-06
+  f0(500)     |  -4.703e-04 |   4.437e-05 |  -1.840e-09 |  -4.703e-04 |  -1.782e-06 |  -1.396e-05
+  f0(980)     |  -1.915e-06 |   1.800e-07 |  -4.807e-10 |  -1.915e-06 |  -5.472e-08 |  -3.170e-07
+  f1(1285)    |  -1.541e-05 |   2.728e-06 |  -1.541e-05 |  +0.000e+00 |  -4.931e-06 |  -4.878e-06
+  f1'(1420)   |  -2.823e-06 |   3.240e-07 |  -2.823e-06 |  +0.000e+00 |  -4.969e-07 |  -6.257e-07
+  a1^0(1260)  |  -5.587e-05 |   5.167e-06 |  -5.587e-05 |  +0.000e+00 |  -1.063e-06 |  -6.600e-06
+  f2(1270)    |  +5.909e-05 |   5.696e-06 |  +5.909e-05 |  +0.000e+00 |  -4.448e-07 |  -1.794e-06
+  ChPT_pol    |  +1.533e-06 |   2.624e-07 |  -3.844e-11 |  +1.533e-06 |  -8.619e-09 |  -1.664e-06
+  pi_box_EH   |  +6.512e-04 |   6.318e-05 |  +6.512e-04 |  +0.000e+00 |  -5.201e-06 |  -1.950e-05
+  SUM P+S+A+T |  -4.719e-04 |           - |           - |           - |  -7.443e-06 |
+  --- Delta a_mu^{pipi} (10^-11, window [0.316, 0.922] GeV, a_mu_tot=4820.01) ---
+  Convention: d_ev = Delta(dsigma_th)/dsigma_LO; extracted spectrum shifts by 1/(1+d_ev)-1 ~ -d_ev.
+    channel     | d_amu_ext (1st ord) |   d_amu_th (theory)
+    pi0         |     -0.1655 x 10^-11 |     +0.1655 x 10^-11
+    eta         |     -0.1141 x 10^-11 |     +0.1141 x 10^-11
+    eta'        |     +0.0678 x 10^-11 |     -0.0678 x 10^-11
+    f0(500)     |     +2.5311 x 10^-11 |     -2.5311 x 10^-11
+    f0(980)     |     +0.0103 x 10^-11 |     -0.0103 x 10^-11
+    f1(1285)    |     +0.1637 x 10^-11 |     -0.1637 x 10^-11
+    f1'(1420)   |     +0.0233 x 10^-11 |     -0.0233 x 10^-11
+    a1^0(1260)  |     +0.3166 x 10^-11 |     -0.3166 x 10^-11
+    f2(1270)    |     -0.3758 x 10^-11 |     +0.3758 x 10^-11
+    ChPT_pol    |     +0.0082 x 10^-11 |     -0.0082 x 10^-11
+    pi_box_EH   |     -4.5704 x 10^-11 |     +4.5704 x 10^-11
+    SUM P+S+A+T |     +2.4575 x 10^-11 |     -2.4575 x 10^-11 (exact ext 1/(1+d)-1: +2.4588; excl. pi_box_EH=-4.5704 ext)
+
+=== KL SPECTRAL WEIGHTS (Nsp=12, Lam=2.0 GeV, G_reg=0.008, N_tu=10) ===
+  Z(KL_Sw 0.45/0.50)=0.67857 | Z(KL_Ad 0.45/0.50)=0.76256 | Z(0.40/0.50)=0.65605 | Z(0.55/0.50)=0.71301 | Z(0.40/0.40)=0.68617 | Z(0.55/0.70)=0.65802
+
+=== EXPANDED MODEL-UNCERTAINTY SCAN KLOE-LA (N_acc=150, Ns=12, Ntu=10, eps=1e-06) ===
+  (d_amu_ext = -sum w_b d_ev(b) is 1st-order shift in extracted a_mu^{pipi}; d_amu_th = -d_amu_ext)
+SCAN baseline           KLOE-LA | SUM_PSAT=-4.719e-04 | d_amu_ext=+2.4575 | d_amu_th=-2.4575 | f0(500)=-4.703e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN VMD_mass_x1.29     KLOE-LA | SUM_PSAT=-2.183e-04 | d_amu_ext=+1.0685 | d_amu_th=-1.0685 | f0(500)=-2.578e-04 f1=+4.425e-05 a10=-8.390e-05 f2=+1.094e-04 ChPT=+2.997e-06
+SCAN f0_980_G030        KLOE-LA | SUM_PSAT=-4.719e-04 | d_amu_ext=+2.4572 | d_amu_th=-2.4572 | f0(500)=-4.703e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f0_980_G070        KLOE-LA | SUM_PSAT=-4.720e-04 | d_amu_ext=+2.4578 | d_amu_th=-2.4578 | f0(500)=-4.703e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f0_500_Ggg1.3      KLOE-LA | SUM_PSAT=-3.613e-04 | d_amu_ext=+1.8620 | d_amu_th=-1.8620 | f0(500)=-3.596e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f0_500_Ggg1.37     KLOE-LA | SUM_PSAT=-3.806e-04 | d_amu_ext=+1.9662 | d_amu_th=-1.9662 | f0(500)=-3.790e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f0_500_Ggg2.1      KLOE-LA | SUM_PSAT=-5.826e-04 | d_amu_ext=+3.0531 | d_amu_th=-3.0531 | f0(500)=-5.809e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f0_500_M040        KLOE-LA | SUM_PSAT=-7.428e-04 | d_amu_ext=+3.9166 | d_amu_th=-3.9166 | f0(500)=-7.412e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f0_500_M050        KLOE-LA | SUM_PSAT=-3.107e-04 | d_amu_ext=+1.5897 | d_amu_th=-1.5897 | f0(500)=-3.091e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f0_500_M055        KLOE-LA | SUM_PSAT=-2.106e-04 | d_amu_ext=+1.0508 | d_amu_th=-1.0508 | f0(500)=-2.090e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f0_500_G040        KLOE-LA | SUM_PSAT=-5.116e-04 | d_amu_ext=+2.6501 | d_amu_th=-2.6501 | f0(500)=-5.100e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f0_500_G070        KLOE-LA | SUM_PSAT=-4.041e-04 | d_amu_ext=+2.1223 | d_amu_th=-2.1223 | f0(500)=-4.024e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f0_500_M040_G040   KLOE-LA | SUM_PSAT=-8.106e-04 | d_amu_ext=+4.2474 | d_amu_th=-4.2474 | f0(500)=-8.089e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f0_500_M055_G070   KLOE-LA | SUM_PSAT=-1.841e-04 | d_amu_ext=+0.9221 | d_amu_th=-0.9221 | f0(500)=-1.824e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f0_500_NWA         KLOE-LA | SUM_PSAT=-6.507e-04 | d_amu_ext=+3.2961 | d_amu_th=-3.2961 | f0(500)=-6.490e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f0_500_KL_Sw_norm  KLOE-LA | SUM_PSAT=-4.550e-04 | d_amu_ext=+2.2651 | d_amu_th=-2.2651 | f0(500)=-4.533e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f0_500_KL_Sw_unn   KLOE-LA | SUM_PSAT=-3.093e-04 | d_amu_ext=+1.5134 | d_amu_th=-1.5134 | f0(500)=-3.076e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f0_500_KL_Ad_unn   KLOE-LA | SUM_PSAT=-2.983e-04 | d_amu_ext=+1.4591 | d_amu_th=-1.4591 | f0(500)=-2.966e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f0_500_KL_M040     KLOE-LA | SUM_PSAT=-7.026e-04 | d_amu_ext=+3.5407 | d_amu_th=-3.5407 | f0(500)=-7.010e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f0_500_KL_M055     KLOE-LA | SUM_PSAT=-2.049e-04 | d_amu_ext=+0.9758 | d_amu_th=-0.9758 | f0(500)=-2.033e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f0_500_KL_M40G40   KLOE-LA | SUM_PSAT=-7.554e-04 | d_amu_ext=+3.8127 | d_amu_th=-3.8127 | f0(500)=-7.537e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f0_500_KL_M55G70   KLOE-LA | SUM_PSAT=-1.871e-04 | d_amu_ext=+0.8847 | d_amu_th=-0.8847 | f0(500)=-1.854e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f1_HKZ_phig        KLOE-LA | SUM_PSAT=-4.253e-04 | d_amu_ext=+2.1547 | d_amu_th=-2.1547 | f0(500)=-4.703e-04 f1=+1.678e-06 a10=-2.863e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f1_Cs_plus1sig     KLOE-LA | SUM_PSAT=-4.863e-04 | d_amu_ext=+2.5588 | d_amu_th=-2.5588 | f0(500)=-4.703e-04 f1=-1.562e-05 a10=-6.967e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f1_Ca2_plus1sig    KLOE-LA | SUM_PSAT=-4.928e-04 | d_amu_ext=+2.5755 | d_amu_th=-2.5755 | f0(500)=-4.703e-04 f1=-2.792e-05 a10=-6.287e-05 f2=+5.909e-05 ChPT=+1.533e-06
+SCAN f2_BR_plus1sig     KLOE-LA | SUM_PSAT=-4.619e-04 | d_amu_ext=+2.3940 | d_amu_th=-2.3940 | f0(500)=-4.703e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+6.908e-05 ChPT=+1.533e-06
+SCAN ChPT_Op4_5.29      KLOE-LA | SUM_PSAT=-4.719e-04 | d_amu_ext=+2.4575 | d_amu_th=-2.4575 | f0(500)=-4.703e-04 f1=-1.541e-05 a10=-5.587e-05 f2=+5.909e-05 ChPT=+2.028e-06
+
+=== f0(500) PROPAGATOR MODEL COMPARISON KLOE-LA (M=0.45, G=0.50, Ggg=1.7 keV) ===
+  propagator         |    d_ev(f0) |  ratio/base |    d_od(f0) |   dA_FB(f0) |  d_amu_ext
+  const-W BW         |  -4.703e-04 |       1.000 |  -1.782e-06 |  -1.396e-05 |    +2.5311
+  NWA (G->0+)        |  -6.490e-04 |       1.380 |  -5.559e-06 |  -2.952e-05 |    +3.3697
+  KL_Sw_norm         |  -4.533e-04 |       0.964 |  -4.894e-06 |  -2.428e-05 |    +2.3387
+  KL_Sw_unn          |  -3.076e-04 |       0.654 |  -3.321e-06 |  -1.648e-05 |    +1.5870
+  KL_Ad_unn          |  -2.966e-04 |       0.631 |  -3.241e-06 |  -1.679e-05 |    +1.5328
+=== MODEL-UNCERTAINTY SENSITIVITY SCAN (N_acc=150, sc_only=1) ===
+
+=== SCENARIO KLOE-SA (sqrt(s)=1.02 GeV, n_acc=150, n_try=290, Ns=12, Ntu=10, eps=1e-06) ===
+  LO: 18.42265 +/- 1.73913 nb (ISR=18.45583, FSR=0.01615, IFI=-4.933e-02) | A_FB_LO=-0.11044
+  channel     |   d_ev(tot) |      mc_err |     d_ev(s) |   d_ev(t+u) |   d_od(tot) |       dA_FB
+  pi0         |  +1.157e-07 |   3.156e-08 |  +1.421e-10 |  +1.156e-07 |  -2.332e-09 |  -2.137e-08
+  eta         |  +1.191e-07 |   5.752e-08 |  +4.259e-10 |  +1.187e-07 |  +3.149e-09 |  -5.171e-09
+  eta'        |  -1.383e-08 |   3.608e-08 |  +2.620e-09 |  -1.645e-08 |  +3.213e-09 |  +6.038e-09
+  f0(500)     |  -9.815e-07 |   8.993e-07 |  -2.847e-09 |  -9.787e-07 |  +5.039e-08 |  +2.687e-07
+  f0(980)     |  +7.696e-10 |   7.070e-09 |  -7.529e-10 |  +1.523e-09 |  +5.635e-10 |  +2.163e-09
+  f1(1285)    |  -1.405e-07 |   5.794e-08 |  -1.405e-07 |  +0.000e+00 |  -3.011e-08 |  -1.573e-08
+  f1'(1420)   |  -2.363e-08 |   8.511e-09 |  -2.363e-08 |  +0.000e+00 |  -3.094e-09 |  -1.664e-09
+  a1^0(1260)  |  -4.223e-07 |   1.410e-07 |  -4.223e-07 |  +0.000e+00 |  -8.932e-09 |  -6.637e-09
+  f2(1270)    |  +1.296e-07 |   1.007e-07 |  +1.296e-07 |  +0.000e+00 |  -6.773e-09 |  -3.332e-08
+  ChPT_pol    |  -1.308e-09 |   2.203e-08 |  -4.136e-11 |  -1.266e-09 |  -1.663e-09 |  +4.738e-09
+  pi_box_EH   |  +1.643e-06 |   1.016e-06 |  +1.643e-06 |  +0.000e+00 |  -6.243e-08 |  -3.027e-07
+  SUM P+S+A+T |  -1.217e-06 |           - |           - |           - |  +6.070e-09 |
+  --- Delta a_mu^{pipi} (10^-11, window [0.592, 0.975] GeV, a_mu_tot=3991.69) ---
+  Convention: d_ev = Delta(dsigma_th)/dsigma_LO; extracted spectrum shifts by 1/(1+d_ev)-1 ~ -d_ev.
+    channel     | d_amu_ext (1st ord) |   d_amu_th (theory)
+    pi0         |     -0.0006 x 10^-11 |     +0.0006 x 10^-11
+    eta         |     -0.0005 x 10^-11 |     +0.0005 x 10^-11
+    eta'        |     +0.0001 x 10^-11 |     -0.0001 x 10^-11
+    f0(500)     |     +0.0040 x 10^-11 |     -0.0040 x 10^-11
+    f0(980)     |     +0.0000 x 10^-11 |     -0.0000 x 10^-11
+    f1(1285)    |     +0.0006 x 10^-11 |     -0.0006 x 10^-11
+    f1'(1420)   |     +0.0001 x 10^-11 |     -0.0001 x 10^-11
+    a1^0(1260)  |     +0.0017 x 10^-11 |     -0.0017 x 10^-11
+    f2(1270)    |     -0.0006 x 10^-11 |     +0.0006 x 10^-11
+    ChPT_pol    |     -0.0001 x 10^-11 |     +0.0001 x 10^-11
+    pi_box_EH   |     -0.0081 x 10^-11 |     +0.0081 x 10^-11
+    SUM P+S+A+T |     +0.0048 x 10^-11 |     -0.0048 x 10^-11 (exact ext 1/(1+d)-1: +0.0048; excl. pi_box_EH=-0.0081 ext)
+
+=== KL SPECTRAL WEIGHTS (Nsp=12, Lam=2.0 GeV, G_reg=0.008, N_tu=10) ===
+  Z(KL_Sw 0.45/0.50)=0.67857 | Z(KL_Ad 0.45/0.50)=0.76256 | Z(0.40/0.50)=0.65605 | Z(0.55/0.50)=0.71301 | Z(0.40/0.40)=0.68617 | Z(0.55/0.70)=0.65802
+
+=== EXPANDED MODEL-UNCERTAINTY SCAN KLOE-SA (N_acc=150, Ns=12, Ntu=10, eps=1e-06) ===
+  (d_amu_ext = -sum w_b d_ev(b) is 1st-order shift in extracted a_mu^{pipi}; d_amu_th = -d_amu_ext)
+SCAN baseline           KLOE-SA | SUM_PSAT=-1.217e-06 | d_amu_ext=+0.0048 | d_amu_th=-0.0048 | f0(500)=-9.815e-07 f1=-1.405e-07 a10=-4.223e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN VMD_mass_x1.29     KLOE-SA | SUM_PSAT=+3.201e-07 | d_amu_ext=-0.0014 | d_amu_th=+0.0014 | f0(500)=+2.316e-07 f1=+2.828e-07 a10=-6.366e-07 f2=+2.420e-07 ChPT=-1.606e-07
+SCAN f0_980_G030        KLOE-SA | SUM_PSAT=-1.216e-06 | d_amu_ext=+0.0048 | d_amu_th=-0.0048 | f0(500)=-9.815e-07 f1=-1.405e-07 a10=-4.223e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f0_980_G070        KLOE-SA | SUM_PSAT=-1.217e-06 | d_amu_ext=+0.0048 | d_amu_th=-0.0048 | f0(500)=-9.815e-07 f1=-1.405e-07 a10=-4.223e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f0_500_Ggg1.3      KLOE-SA | SUM_PSAT=-9.856e-07 | d_amu_ext=+0.0038 | d_amu_th=-0.0038 | f0(500)=-7.506e-07 f1=-1.405e-07 a10=-4.223e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f0_500_Ggg1.37     KLOE-SA | SUM_PSAT=-1.026e-06 | d_amu_ext=+0.0040 | d_amu_th=-0.0040 | f0(500)=-7.910e-07 f1=-1.405e-07 a10=-4.223e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f0_500_Ggg2.1      KLOE-SA | SUM_PSAT=-1.448e-06 | d_amu_ext=+0.0057 | d_amu_th=-0.0057 | f0(500)=-1.212e-06 f1=-1.405e-07 a10=-4.223e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f0_500_M040        KLOE-SA | SUM_PSAT=-1.913e-06 | d_amu_ext=+0.0076 | d_amu_th=-0.0076 | f0(500)=-1.678e-06 f1=-1.405e-07 a10=-4.223e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f0_500_M050        KLOE-SA | SUM_PSAT=-8.178e-07 | d_amu_ext=+0.0032 | d_amu_th=-0.0032 | f0(500)=-5.827e-07 f1=-1.405e-07 a10=-4.223e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f0_500_M055        KLOE-SA | SUM_PSAT=-5.866e-07 | d_amu_ext=+0.0022 | d_amu_th=-0.0022 | f0(500)=-3.516e-07 f1=-1.405e-07 a10=-4.223e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f0_500_G040        KLOE-SA | SUM_PSAT=-1.311e-06 | d_amu_ext=+0.0051 | d_amu_th=-0.0051 | f0(500)=-1.076e-06 f1=-1.405e-07 a10=-4.223e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f0_500_G070        KLOE-SA | SUM_PSAT=-1.052e-06 | d_amu_ext=+0.0041 | d_amu_th=-0.0041 | f0(500)=-8.172e-07 f1=-1.405e-07 a10=-4.223e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f0_500_M040_G040   KLOE-SA | SUM_PSAT=-2.115e-06 | d_amu_ext=+0.0083 | d_amu_th=-0.0083 | f0(500)=-1.880e-06 f1=-1.405e-07 a10=-4.223e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f0_500_M055_G070   KLOE-SA | SUM_PSAT=-5.523e-07 | d_amu_ext=+0.0021 | d_amu_th=-0.0021 | f0(500)=-3.172e-07 f1=-1.405e-07 a10=-4.223e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f0_500_NWA         KLOE-SA | SUM_PSAT=-1.513e-06 | d_amu_ext=+0.0058 | d_amu_th=-0.0058 | f0(500)=-1.278e-06 f1=-1.405e-07 a10=-4.223e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f0_500_KL_Sw_norm  KLOE-SA | SUM_PSAT=-9.353e-07 | d_amu_ext=+0.0037 | d_amu_th=-0.0037 | f0(500)=-7.003e-07 f1=-1.405e-07 a10=-4.223e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f0_500_KL_Sw_unn   KLOE-SA | SUM_PSAT=-7.102e-07 | d_amu_ext=+0.0027 | d_amu_th=-0.0027 | f0(500)=-4.752e-07 f1=-1.405e-07 a10=-4.223e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f0_500_KL_Ad_unn   KLOE-SA | SUM_PSAT=-7.260e-07 | d_amu_ext=+0.0028 | d_amu_th=-0.0028 | f0(500)=-4.909e-07 f1=-1.405e-07 a10=-4.223e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f0_500_KL_M040     KLOE-SA | SUM_PSAT=-1.464e-06 | d_amu_ext=+0.0058 | d_amu_th=-0.0058 | f0(500)=-1.229e-06 f1=-1.405e-07 a10=-4.223e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f0_500_KL_M055     KLOE-SA | SUM_PSAT=-4.518e-07 | d_amu_ext=+0.0017 | d_amu_th=-0.0017 | f0(500)=-2.167e-07 f1=-1.405e-07 a10=-4.223e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f0_500_KL_M40G40   KLOE-SA | SUM_PSAT=-1.627e-06 | d_amu_ext=+0.0064 | d_amu_th=-0.0064 | f0(500)=-1.392e-06 f1=-1.405e-07 a10=-4.223e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f0_500_KL_M55G70   KLOE-SA | SUM_PSAT=-4.318e-07 | d_amu_ext=+0.0017 | d_amu_th=-0.0017 | f0(500)=-1.968e-07 f1=-1.405e-07 a10=-4.223e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f1_HKZ_phig        KLOE-SA | SUM_PSAT=-8.586e-07 | d_amu_ext=+0.0033 | d_amu_th=-0.0033 | f0(500)=-9.815e-07 f1=-3.241e-09 a10=-2.196e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f1_Cs_plus1sig     KLOE-SA | SUM_PSAT=-1.336e-06 | d_amu_ext=+0.0053 | d_amu_th=-0.0053 | f0(500)=-9.815e-07 f1=-1.504e-07 a10=-5.287e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f1_Ca2_plus1sig    KLOE-SA | SUM_PSAT=-1.380e-06 | d_amu_ext=+0.0054 | d_amu_th=-0.0054 | f0(500)=-9.815e-07 f1=-2.389e-07 a10=-4.767e-07 f2=+1.296e-07 ChPT=-1.308e-09
+SCAN f2_BR_plus1sig     KLOE-SA | SUM_PSAT=-1.195e-06 | d_amu_ext=+0.0047 | d_amu_th=-0.0047 | f0(500)=-9.815e-07 f1=-1.405e-07 a10=-4.223e-07 f2=+1.516e-07 ChPT=-1.308e-09
+SCAN ChPT_Op4_5.29      KLOE-SA | SUM_PSAT=-1.217e-06 | d_amu_ext=+0.0048 | d_amu_th=-0.0048 | f0(500)=-9.815e-07 f1=-1.405e-07 a10=-4.223e-07 f2=+1.296e-07 ChPT=-1.730e-09
+
+=== f0(500) PROPAGATOR MODEL COMPARISON KLOE-SA (M=0.45, G=0.50, Ggg=1.7 keV) ===
+  propagator         |    d_ev(f0) |  ratio/base |    d_od(f0) |   dA_FB(f0) |  d_amu_ext
+  const-W BW         |  -9.815e-07 |       1.000 |  +5.039e-08 |  +2.687e-07 |    +0.0040
+  NWA (G->0+)        |  -1.278e-06 |       1.302 |  +7.345e-08 |  +3.774e-07 |    +0.0051
+  KL_Sw_norm         |  -7.003e-07 |       0.713 |  +6.205e-08 |  +2.915e-07 |    +0.0030
+  KL_Sw_unn          |  -4.752e-07 |       0.484 |  +4.211e-08 |  +1.978e-07 |    +0.0020
+  KL_Ad_unn          |  -4.909e-07 |       0.500 |  +3.989e-08 |  +1.856e-07 |    +0.0021

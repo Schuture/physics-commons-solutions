@@ -1354,7 +1354,7 @@ static void run_kppr_check(void) {
 }
 
 static void run_mc_scenario(int sc, int N_acc, int N_s, int N_tu, double eps_cw,
-                            const char *csv_prefix, double out_ev[NCH], double out_ev_e[NCH],
+                            const char *csv_prefix, int quiet, double out_ev[NCH], double out_ev_e[NCH],
                             double out_od[NCH], double out_afb[NCH], double out_damu[NCH],
                             double *out_lo, double *out_lo_e, double *out_afb_lo, double *out_amu_tot) {
     const double sqs_arr[4]={1.02,1.02,4.0,10.0};
@@ -1404,12 +1404,14 @@ static void run_mc_scenario(int sc, int N_acc, int N_s, int N_tu, double eps_cw,
     double afb_lo = (sum_F - sum_B)/(sum_F + sum_B);
     *out_lo=sig_lo; *out_lo_e=err_lo; *out_afb_lo=afb_lo;
 
-    printf("\n=== SCENARIO %s (sqrt(s)=%.2f GeV, n_acc=%d, n_try=%d, Ns=%d, Ntu=%d, eps=%.0e) ===\n",
-           sc_name[sc], sqs, n_acc, n_try, N_s, N_tu, eps_cw);
-    printf("  LO: %.5f +/- %.5f nb (ISR=%.5f, FSR=%.5f, IFI=%.3e) | A_FB_LO=%.5f\n",
-           sig_lo, err_lo, sum_isr/n_try, sum_fsr/n_try, sum_ifi/n_try, afb_lo);
-    printf("  %-11s | %11s | %11s | %11s | %11s | %11s | %11s\n",
-           "channel", "d_ev(tot)", "mc_err", "d_ev(s)", "d_ev(t+u)", "d_od(tot)", "dA_FB");
+    if (!quiet) {
+        printf("\n=== SCENARIO %s (sqrt(s)=%.2f GeV, n_acc=%d, n_try=%d, Ns=%d, Ntu=%d, eps=%.0e) ===\n",
+               sc_name[sc], sqs, n_acc, n_try, N_s, N_tu, eps_cw);
+        printf("  LO: %.5f +/- %.5f nb (ISR=%.5f, FSR=%.5f, IFI=%.3e) | A_FB_LO=%.5f\n",
+               sig_lo, err_lo, sum_isr/n_try, sum_fsr/n_try, sum_ifi/n_try, afb_lo);
+        printf("  %-11s | %11s | %11s | %11s | %11s | %11s | %11s\n",
+               "channel", "d_ev(tot)", "mc_err", "d_ev(s)", "d_ev(t+u)", "d_od(tot)", "dA_FB");
+    }
     double sum_psat=0, sum_psat_od=0;
     for (int ch=0;ch<NCH;ch++) {
         double ev=(sum_ev_s[ch]+sum_ev_tu[ch])/n_try;
@@ -1418,10 +1420,12 @@ static void run_mc_scenario(int sc, int N_acc, int N_s, int N_tu, double eps_cw,
         double afb_n=((sum_F+sum_Fsd[ch])-(sum_B+sum_Bsd[ch]))/((sum_F+sum_Fsd[ch])+(sum_B+sum_Bsd[ch]));
         out_ev[ch]=ev/sig_lo; out_ev_e[ch]=eve/sig_lo; out_od[ch]=od/sig_lo; out_afb[ch]=afb_n-afb_lo;
         if (ch<=8) { sum_psat+=out_ev[ch]; sum_psat_od+=out_od[ch]; }
-        printf("  %-11s | %+11.3e | %11.3e | %+11.3e | %+11.3e | %+11.3e | %+11.3e\n",
-               CH_NAME[ch], out_ev[ch], out_ev_e[ch], (sum_ev_s[ch]/n_try)/sig_lo, (sum_ev_tu[ch]/n_try)/sig_lo, out_od[ch], out_afb[ch]);
+        if (!quiet)
+            printf("  %-11s | %+11.3e | %11.3e | %+11.3e | %+11.3e | %+11.3e | %+11.3e\n",
+                   CH_NAME[ch], out_ev[ch], out_ev_e[ch], (sum_ev_s[ch]/n_try)/sig_lo, (sum_ev_tu[ch]/n_try)/sig_lo, out_od[ch], out_afb[ch]);
     }
-    printf("  %-11s | %+11.3e | %11s | %11s | %11s | %+11.3e |\n", "SUM P+S+A+T", sum_psat, "-", "-", "-", sum_psat_od);
+    if (!quiet)
+        printf("  %-11s | %+11.3e | %11s | %11s | %11s | %+11.3e |\n", "SUM P+S+A+T", sum_psat, "-", "-", "-", sum_psat_od);
 
     double amu_tot = 0.0;
     for (int ch=0;ch<NCH;ch++) out_damu[ch]=0.0;
@@ -1437,6 +1441,7 @@ static void run_mc_scenario(int sc, int N_acc, int N_s, int N_tu, double eps_cw,
             }
         }
         double dm = (bhi - blo)/NB;
+        double damu_ext_exact_sum = 0.0;
         for (int ib=0;ib<NB;ib++) {
             double mc=blo+(ib+0.5)*dm, sc_m=mc*mc, ds_c=2*mc*dm;
             double bp=sqrt(fmax(0, 1-4*MPI_VAL*MPI_VAL/sc_m));
@@ -1445,20 +1450,419 @@ static void run_mc_scenario(int sc, int N_acc, int N_s, int N_tu, double eps_cw,
             double w_amu=(1.0/(4*pow(PI,3.0)))*hvp_K(sc_m)*(sig2pi_nb/GEV2_TO_NB)*ds_c*1e11;
             amu_tot += w_amu;
             if (fp) fprintf(fp, "%.4f,%.6e,%.6f", mc, (b_lo[ib]/n_try)/dm, (b_F[ib]+b_B[ib]>0)?(b_F[ib]-b_B[ib])/(b_F[ib]+b_B[ib]):0.0);
+            double dev_psat_bin = 0.0;
             for (int ch=0;ch<NCH;ch++) {
                 double dev = (b_lo[ib]>0) ? b_ev[ch][ib]/b_lo[ib] : 0.0;
                 double dod = (b_lo[ib]>0) ? b_od[ch][ib]/b_lo[ib] : 0.0;
                 out_damu[ch] += w_amu * dev;
+                if (ch<=8) dev_psat_bin += dev;
                 if (fp) fprintf(fp, ",%.6e,%.6e", dev, dod);
             }
+            damu_ext_exact_sum += w_amu * (1.0/(1.0 + dev_psat_bin) - 1.0);
             if (fp) fprintf(fp, "\n");
         }
         if (fp) fclose(fp);
         *out_amu_tot = amu_tot;
         double dsum = 0;
-        printf("  --- Delta a_mu^{pipi} (10^-11, window [%.3f, %.3f] GeV, a_mu_tot=%.2f) ---\n", blo, bhi, amu_tot);
-        for (int ch=0;ch<NCH;ch++) { printf("    %-11s: %+10.4f x 10^-11\n", CH_NAME[ch], out_damu[ch]); if (ch<=8) dsum+=out_damu[ch]; }
-        printf("    SUM P+S+A+T: %+10.4f x 10^-11 (excl. pi_box_EH=%.4f)\n", dsum, out_damu[10]);
+        for (int ch=0;ch<NCH;ch++) if (ch<=8) dsum+=out_damu[ch];
+        if (!quiet) {
+            printf("  --- Delta a_mu^{pipi} (10^-11, window [%.3f, %.3f] GeV, a_mu_tot=%.2f) ---\n", blo, bhi, amu_tot);
+            printf("  Convention: d_ev = Delta(dsigma_th)/dsigma_LO; extracted spectrum shifts by 1/(1+d_ev)-1 ~ -d_ev.\n");
+            printf("    %-11s | %19s | %19s\n", "channel", "d_amu_ext (1st ord)", "d_amu_th (theory)");
+            for (int ch=0;ch<NCH;ch++)
+                printf("    %-11s | %+11.4f x 10^-11 | %+11.4f x 10^-11\n", CH_NAME[ch], -out_damu[ch], out_damu[ch]);
+            printf("    SUM P+S+A+T | %+11.4f x 10^-11 | %+11.4f x 10^-11 (exact ext 1/(1+d)-1: %+.4f; excl. pi_box_EH=%+.4f ext)\n",
+                   -dsum, dsum, damu_ext_exact_sum, -out_damu[10]);
+        }
+    }
+}
+
+/* ============================================================================
+ * Strictly real-at-spacelike Kallen-Lehmann dispersive spectral density & helper
+ * for f0(500): D_KL(K^2) = int_{4 m_pi^2}^{Lam^2} ds' rho_sigma(s') / (K^2 - s' + i0+)
+ *   mode=0: S-wave pi-pi phase-space running-width BW (UV-normalizable, Z_inf ~ 0.703)
+ *   mode=1: chiral Adler-zero S-wave running-width BW (UV-convergent unnormalized)
+ * ============================================================================ */
+static double rho_sigma(double s_val, double M_s, double G_s, int mode) {
+    double sth = 4.0*MPI_VAL*MPI_VAL;
+    if (s_val <= sth) return 0.0;
+    double sig_s = sqrt(1.0 - sth/s_val);
+    double sig_m = sqrt(1.0 - sth/(M_s*M_s));
+    double mg = M_s * G_s * (sig_s / sig_m);
+    if (mode == 1) {
+        double sA = 0.5*MPI_VAL*MPI_VAL;
+        mg *= (s_val - sA) / (M_s*M_s - sA);
+    }
+    double d = s_val - M_s*M_s;
+    return (1.0/PI) * mg / (d*d + mg*mg);
+}
+
+static void eval_tu_f0_unit(const lin3_ctx *cti, const lin3_ctx *ctf,
+                            const lin3_ctx *cui, const lin3_ctx *cuf,
+                            double MX, double GX, vec4 km, vec4 kp, vec4 Q, vec4 q3,
+                            int N_tu, double eps_cw, cplx *mi_tu, cplx *mf_tu) {
+    double mr = M_RHO * M_V_SCALE;
+    cplx t00i = box_cw_gen(cb_lin3,cti,0,0,0,MX,GX,km,Q,q3,N_tu,N_tu+4,eps_cw);
+    cplx u00i = box_cw_gen(cb_lin3,cui,0,0,0,MX,GX,kp,Q,q3,N_tu,N_tu+4,eps_cw);
+    cplx t0ri = box_cw_gen(cb_lin3,cti,0,mr,G_RHO,MX,GX,km,Q,q3,N_tu,N_tu+4,eps_cw);
+    cplx u0ri = box_cw_gen(cb_lin3,cui,0,mr,G_RHO,MX,GX,kp,Q,q3,N_tu,N_tu+4,eps_cw);
+    cplx tr0i = box_cw_gen(cb_lin3,cti,1,mr,G_RHO,MX,GX,km,Q,q3,N_tu,N_tu+4,eps_cw);
+    cplx ur0i = box_cw_gen(cb_lin3,cui,1,mr,G_RHO,MX,GX,kp,Q,q3,N_tu,N_tu+4,eps_cw);
+    cplx trri = box_massive_gen(cb_lin3,cti,mr,G_RHO,mr,G_RHO,MX,GX,km,Q,q3,N_tu,N_tu);
+    cplx urri = box_massive_gen(cb_lin3,cui,mr,G_RHO,mr,G_RHO,MX,GX,kp,Q,q3,N_tu,N_tu);
+    *mi_tu = (t00i - t0ri - tr0i + trri) + (u00i - u0ri - ur0i + urri);
+
+    if (ctf && cuf && mf_tu) {
+        cplx t00f = box_cw_gen(cb_lin3,ctf,0,0,0,MX,GX,km,Q,q3,N_tu,N_tu+4,eps_cw);
+        cplx u00f = box_cw_gen(cb_lin3,cuf,0,0,0,MX,GX,kp,Q,q3,N_tu,N_tu+4,eps_cw);
+        cplx t0rf = box_cw_gen(cb_lin3,ctf,0,mr,G_RHO,MX,GX,km,Q,q3,N_tu,N_tu+4,eps_cw);
+        cplx u0rf = box_cw_gen(cb_lin3,cuf,0,mr,G_RHO,MX,GX,kp,Q,q3,N_tu,N_tu+4,eps_cw);
+        cplx tr0f = box_cw_gen(cb_lin3,ctf,1,mr,G_RHO,MX,GX,km,Q,q3,N_tu,N_tu+4,eps_cw);
+        cplx ur0f = box_cw_gen(cb_lin3,cuf,1,mr,G_RHO,MX,GX,kp,Q,q3,N_tu,N_tu+4,eps_cw);
+        cplx trrf = box_massive_gen(cb_lin3,ctf,mr,G_RHO,mr,G_RHO,MX,GX,km,Q,q3,N_tu,N_tu);
+        cplx urrf = box_massive_gen(cb_lin3,cuf,mr,G_RHO,mr,G_RHO,MX,GX,kp,Q,q3,N_tu,N_tu);
+        *mf_tu = (t00f - t0rf - tr0f + trrf) - (u00f - u0rf - ur0f + urrf);
+    }
+}
+
+static double compute_bin_damu_th(int sc, const double b_lo[16], const double b_ev[16]) {
+    const int NB = 16;
+    double blo = (sc==0) ? sqrt(0.10) : sqrt(0.35);
+    double bhi = (sc==0) ? sqrt(0.85) : sqrt(0.95);
+    double dm = (bhi - blo)/NB, damu = 0.0;
+    for (int ib=0; ib<NB; ib++) {
+        double mc = blo + (ib+0.5)*dm, sc_m = mc*mc, ds_c = 2*mc*dm;
+        double bp = sqrt(fmax(0, 1-4*MPI_VAL*MPI_VAL/sc_m));
+        cplx Fv = F_pi_V(sc_m);
+        double sig2pi = (PI*ALPHA*ALPHA*bp*bp*bp/(3*sc_m))*(creal(Fv)*creal(Fv)+cimag(Fv)*cimag(Fv));
+        double w_amu = (1.0/(4*pow(PI,3.0)))*hvp_K(sc_m)*sig2pi*ds_c*1e11;
+        double dev = (b_lo[ib]>0) ? b_ev[ib]/b_lo[ib] : 0.0;
+        damu += w_amu * dev;
+    }
+    return damu;
+}
+
+static void run_expanded_scan_scenario(int sc, int N_acc, const char *csv_prefix) {
+    const char *sc_name = (sc==0) ? "KLOE-LA" : "KLOE-SA";
+    const double sqs = 1.02;
+    const double cmax = (sc==0) ? cos(50*PI/180) : 1.0;
+    const double M2_min = (sc==0) ? 0.10 : 0.35;
+    const double M2_max = (sc==0) ? 0.85 : 0.95;
+    const int NB = 16;
+    const double blo = sqrt(M2_min), bhi = sqrt(M2_max);
+    const int N_s = 12, N_tu = 10;
+    const double eps_cw = 1e-6;
+    const double norm = 0.5 * pow(4.0*PI*ALPHA, 4.0) / (16.0*PI*PI);
+
+    /* Reset parameters to baseline */
+    M_V_SCALE=1.0; M_SIG=0.450; G_SIG=0.500; F1_SIG=0.3005;
+    G_F0=0.050; CS_F1=0.95; CA1_F1=-0.16; CA2_F1=0.47;
+    G_F2GG=0.2492; C_POL=0.022826;
+
+    /* Pass 1: Baseline (all 11 channels, exact headline seed 20261225ULL + sc*10007ULL) */
+    seed_rng(20261225ULL + sc*10007ULL);
+    double base_ev[NCH], base_eve[NCH], base_od[NCH], base_afb[NCH], base_damu[NCH];
+    double base_lo, base_loe, base_afbl, base_amut;
+    run_mc_scenario(sc, N_acc, N_s, N_tu, eps_cw, csv_prefix, 0,
+                    base_ev, base_eve, base_od, base_afb, base_damu,
+                    &base_lo, &base_loe, &base_afbl, &base_amut);
+
+    /* Pass 2: VMD_mass_x1.29 (all 11 channels, exact same RNG seed, quiet) */
+    M_V_SCALE = 1.29;
+    seed_rng(20261225ULL + sc*10007ULL);
+    double vmd_ev[NCH], vmd_eve[NCH], vmd_od[NCH], vmd_afb[NCH], vmd_damu[NCH];
+    double vmd_lo, vmd_loe, vmd_afbl, vmd_amut;
+    run_mc_scenario(sc, N_acc, N_s, N_tu, eps_cw, NULL, 1,
+                    vmd_ev, vmd_eve, vmd_od, vmd_afb, vmd_damu,
+                    &vmd_lo, &vmd_loe, &vmd_afbl, &vmd_amut);
+    M_V_SCALE = 1.0;
+
+    /* Pass 3: Correlated single-channel variations on the EXACT same event stream!
+     * f0(500) mass/width/NWA (8 direct points) + 12-node shared Kallen-Lehmann (7 KL variations)
+     * + f0(980) (2 points) + f1/f1'/a1^0 (3 points). */
+    const double f0_m[8] = {0.40, 0.50, 0.55, 0.45, 0.45, 0.40, 0.55, 0.45};
+    const double f0_g[8] = {0.50, 0.50, 0.50, 0.40, 0.70, 0.40, 0.70, 0.005}; /* [7] = NWA (G_reg=0.005, N_tu=14) */
+    double f0_coeff[8];
+    for (int i=0; i<8; i++) {
+        double f1 = 0.3005 * sqrt(0.450 / f0_m[i]); /* fixed Gamma_gg = 1.7 keV */
+        f0_coeff[i] = (f1 / f0_m[i]) * (f1 * G_RG / f0_m[i]) * S_SIGN_SWITCH;
+    }
+    const double base_f0_coeff = (0.3005 / 0.450) * (0.3005 * G_RG / 0.450) * S_SIGN_SWITCH;
+
+    /* 7 Kallen-Lehmann variations sharing 12 quadrature nodes m_k in [2 m_pi, 2.0 GeV], G_reg=0.008, N_tu=10:
+     *   0: KL_Sw_norm   (M=0.45, G=0.50, mode=0, normalized)
+     *   1: KL_Sw_unn    (M=0.45, G=0.50, mode=0, unnormalized)
+     *   2: KL_Ad_unn    (M=0.45, G=0.50, mode=1, unnormalized)
+     *   3: KL_M040      (M=0.40, G=0.50, mode=0, normalized)
+     *   4: KL_M055      (M=0.55, G=0.50, mode=0, normalized)
+     *   5: KL_M40G40    (M=0.40, G=0.40, mode=0, normalized)
+     *   6: KL_M55G70    (M=0.55, G=0.70, mode=0, normalized) */
+    const int Nsp = 12;
+    const double G_kl_reg = 0.008;
+    const int N_tu_kl = 10;
+    const double mmin = 2.0*MPI_VAL + 1e-4, Lam = 2.0;
+    double xs_sp[64], ws_sp[64]; get_gl(Nsp, xs_sp, ws_sp);
+    double m_nodes[16], dsp_nodes[16];
+    for (int k=0; k<Nsp; k++) {
+        double m = mmin + (Lam - mmin)*xs_sp[k]*xs_sp[k];
+        double wm = (Lam - mmin)*2.0*xs_sp[k]*ws_sp[k];
+        m_nodes[k] = m; dsp_nodes[k] = 2.0*m*wm;
+    }
+    const double kl_m[7] = {0.45, 0.45, 0.45, 0.40, 0.55, 0.40, 0.55};
+    const double kl_g[7] = {0.50, 0.50, 0.50, 0.50, 0.50, 0.40, 0.70};
+    const int kl_mode[7] = {0, 0, 1, 0, 0, 0, 0};
+    const int kl_norm[7] = {1, 0, 0, 1, 1, 1, 1};
+    double kl_w[7][16], kl_Z[7], kl_coeff[7];
+    for (int j=0; j<7; j++) {
+        double Z = 0.0;
+        for (int k=0; k<Nsp; k++) {
+            double r = rho_sigma(m_nodes[k]*m_nodes[k], kl_m[j], kl_g[j], kl_mode[j]) * dsp_nodes[k];
+            kl_w[j][k] = r; Z += r;
+        }
+        kl_Z[j] = Z;
+        if (kl_norm[j]) for (int k=0; k<Nsp; k++) kl_w[j][k] /= Z;
+        double f1 = 0.3005 * sqrt(0.450 / kl_m[j]);
+        kl_coeff[j] = (f1 / kl_m[j]) * (f1 * G_RG / kl_m[j]) * S_SIGN_SWITCH;
+    }
+    printf("\n=== KL SPECTRAL WEIGHTS (Nsp=%d, Lam=%.1f GeV, G_reg=%.3f, N_tu=%d) ===\n", Nsp, Lam, G_kl_reg, N_tu_kl);
+    printf("  Z(KL_Sw 0.45/0.50)=%.5f | Z(KL_Ad 0.45/0.50)=%.5f | Z(0.40/0.50)=%.5f | Z(0.55/0.50)=%.5f | Z(0.40/0.40)=%.5f | Z(0.55/0.70)=%.5f\n",
+           kl_Z[0], kl_Z[2], kl_Z[3], kl_Z[4], kl_Z[5], kl_Z[6]);
+
+    double sum_lo=0, sum_F=0, sum_B=0, b_lo[16]={0};
+    /* Accumulators */
+    double f0_sum_ev[8]={0}, f0_sum_od[8]={0}, f0_sum_F[8]={0}, f0_sum_B[8]={0}, f0_b_ev[8][16]={{0}}, f0_b_od[8][16]={{0}};
+    double kl_sum_ev[7]={0}, kl_sum_od[7]={0}, kl_sum_F[7]={0}, kl_sum_B[7]={0}, kl_b_ev[7][16]={{0}}, kl_b_od[7][16]={{0}};
+    double base_f0_b_ev[16]={0}, base_f0_b_od[16]={0};
+    double f980_sum_ev[2]={0}, f980_b_ev[2][16]={{0}};
+    double f1_sum_ev[3][3]={{0}}, f1_b_ev[3][3][16]={{{0}}}; /* [var][ch-5] */
+
+    seed_rng(20261225ULL + sc*10007ULL);
+    int n_try = 0, n_acc = 0;
+    while (n_acc < N_acc) {
+        vec4 km, kp, pp, pm, q3;
+        double wt = sample_ps3(sqs, M2_min, M2_max, cmax, sc==1, &km, &kp, &pp, &pm, &q3);
+        n_try++;
+        if (!pass_cuts(sc, pp, pm, q3)) continue;
+        n_acc++;
+
+        mat4 Wi[4], Wf[4], Wis[4], Wfs[4]; double m2i,m2f,m2if,d1,d2,d3;
+        build_born_W(km,kp,pp,pm,q3,Wi,Wf,&m2i,&m2f,&m2if);
+        build_born_W(kp,km,pp,pm,q3,Wis,Wfs,&d1,&d2,&d3);
+        double xlo = wt*(m2i+m2f+m2if);
+        sum_lo += xlo;
+        double cthp = vec3_cos(pp);
+        if (cthp>0) sum_F += xlo; else sum_B += xlo;
+        vec4 Q = add4(km, kp), P = sub4(Q, q3);
+        double Mpp = sqrt(dot4(P,P));
+        int ib = (int)((Mpp - blo)/(bhi - blo)*NB);
+        if (ib>=0 && ib<NB) b_lo[ib] += xlo;
+
+        /* Prebuild shared unit-coupling lin3_form for f0(500) */
+        cvec4 Jlo; { cvec4 jr=rho_current(pp,pm); for(int i=0;i<4;i++) Jlo.v[i]=GM[i]*jr.v[i]; }
+        cplx E1[4][4][4], E2[4][4];
+        build_E1_V1(1, neg4(q3), E1);
+        build_E2_V2(1, neg4(P), Jlo, E2);
+        lin3_form Fti, Ftf, Fui, Fuf;
+        build_lin3_form(-I, E1, E2, Wi,  &Fti);
+        build_lin3_form(-I, E1, E2, Wf,  &Ftf);
+        build_lin3_form(-I, E1, E2, Wis, &Fui);
+        build_lin3_form(-I, E1, E2, Wfs, &Fuf);
+        lin3_ctx cti={&Fti,km,Q}, ctf={&Ftf,km,Q}, cui={&Fui,kp,Q}, cuf={&Fuf,kp,Q};
+
+        /* Baseline f0(500) binned for CSV comparison */
+        {
+            cplx mi, mf;
+            eval_tu_f0_unit(&cti,&ctf,&cui,&cuf, 0.45, 0.50, km,kp,Q,q3, N_tu, eps_cw, &mi, &mf);
+            double xev = wt * (-norm * base_f0_coeff * cimag(mi));
+            double xod = wt * (-norm * base_f0_coeff * cimag(mf));
+            if (ib>=0 && ib<NB) { base_f0_b_ev[ib] += xev; base_f0_b_od[ib] += xod; }
+        }
+
+        /* 8 direct f0(500) variations (mass/width/corners + NWA) */
+        for (int i=0; i<8; i++) {
+            int nt = (i==7) ? 14 : N_tu;
+            int need_od = (i==7); /* compute d_od/dA_FB for NWA (and KL below) */
+            cplx mi=0, mf=0;
+            eval_tu_f0_unit(&cti, need_od?&ctf:NULL, &cui, need_od?&cuf:NULL,
+                            f0_m[i], f0_g[i], km,kp,Q,q3, nt, eps_cw, &mi, need_od?&mf:NULL);
+            double xev = wt * (-norm * f0_coeff[i] * cimag(mi));
+            double xod = need_od ? wt * (-norm * f0_coeff[i] * cimag(mf)) : 0.0;
+            f0_sum_ev[i] += xev; f0_sum_od[i] += xod;
+            if (cthp>0) f0_sum_F[i] += xev + xod; else f0_sum_B[i] += xev + xod;
+            if (ib>=0 && ib<NB) { f0_b_ev[i][ib] += xev; f0_b_od[i][ib] += xod; }
+        }
+
+        /* 12 shared Kallen-Lehmann spectral mass nodes -> all 7 KL variations at once! */
+        cplx mi_kl[7]={0}, mf_kl[7]={0};
+        for (int k=0; k<Nsp; k++) {
+            cplx mk_i=0, mk_f=0;
+            eval_tu_f0_unit(&cti,&ctf,&cui,&cuf, m_nodes[k], G_kl_reg, km,kp,Q,q3, N_tu_kl, eps_cw, &mk_i, &mk_f);
+            for (int j=0; j<7; j++) {
+                mi_kl[j] += kl_w[j][k] * mk_i;
+                if (j<=2) mf_kl[j] += kl_w[j][k] * mk_f;
+            }
+        }
+        for (int j=0; j<7; j++) {
+            double xev = wt * (-norm * kl_coeff[j] * cimag(mi_kl[j]));
+            double xod = (j<=2) ? wt * (-norm * kl_coeff[j] * cimag(mf_kl[j])) : 0.0;
+            kl_sum_ev[j] += xev; kl_sum_od[j] += xod;
+            if (cthp>0) kl_sum_F[j] += xev + xod; else kl_sum_B[j] += xev + xod;
+            if (ib>=0 && ib<NB) { kl_b_ev[j][ib] += xev; kl_b_od[j][ib] += xod; }
+        }
+
+        /* f0(980) width variations (G_F0 = 0.030, 0.070) */
+        const double g980[2] = {0.030, 0.070};
+        for (int i=0; i<2; i++) {
+            G_F0 = g980[i];
+            double es,os,etu,otu;
+            eval_channel_1loop(4,km,kp,pp,pm,q3,Wi,Wf,Wis,Wfs,N_s,N_tu,eps_cw,&es,&os,&etu,&otu);
+            double xev = wt*(es+etu);
+            f980_sum_ev[i] += xev;
+            if (ib>=0 && ib<NB) f980_b_ev[i][ib] += xev;
+        }
+        G_F0 = 0.050;
+
+        /* f1 / f1' / a1^0 coupling variations (s-channel only, very fast!) */
+        const double f1p[3][3] = {{0.76, -0.07, 0.09}, {1.08, -0.16, 0.47}, {0.95, -0.16, 0.72}};
+        for (int iv=0; iv<3; iv++) {
+            CS_F1=f1p[iv][0]; CA1_F1=f1p[iv][1]; CA2_F1=f1p[iv][2];
+            for (int ch=5; ch<=7; ch++) {
+                double es,os,etu,otu;
+                eval_channel_1loop(ch,km,kp,pp,pm,q3,Wi,Wf,Wis,Wfs,N_s,N_tu,eps_cw,&es,&os,&etu,&otu);
+                double xev = wt*(es+etu);
+                f1_sum_ev[iv][ch-5] += xev;
+                if (ib>=0 && ib<NB) f1_b_ev[iv][ch-5][ib] += xev;
+            }
+        }
+        CS_F1=0.95; CA1_F1=-0.16; CA2_F1=0.47;
+    }
+
+    double sig_lo = sum_lo / n_try;
+    double afb_lo = (sum_F - sum_B)/(sum_F + sum_B);
+    double base_sum_psat = 0, base_damu_psat = 0;
+    for (int ch=0; ch<=8; ch++) { base_sum_psat += base_ev[ch]; base_damu_psat += base_damu[ch]; }
+    double vmd_sum_psat = 0, vmd_damu_psat = 0;
+    for (int ch=0; ch<=8; ch++) { vmd_sum_psat += vmd_ev[ch]; vmd_damu_psat += vmd_damu[ch]; }
+
+    printf("\n=== EXPANDED MODEL-UNCERTAINTY SCAN %s (N_acc=%d, Ns=%d, Ntu=%d, eps=%.0e) ===\n",
+           sc_name, N_acc, N_s, N_tu, eps_cw);
+    printf("  (d_amu_ext = -sum w_b d_ev(b) is 1st-order shift in extracted a_mu^{pipi}; d_amu_th = -d_amu_ext)\n");
+
+    #define PRINT_SCAN_ROW(label, sum_psat, damu_th, v_f0, v_f1, v_a10, v_f2, v_chpt) \
+        printf("SCAN %-18s %s | SUM_PSAT=%+.3e | d_amu_ext=%+.4f | d_amu_th=%+.4f | f0(500)=%+.3e f1=%+.3e a10=%+.3e f2=%+.3e ChPT=%+.3e\n", \
+               label, sc_name, (sum_psat), -(damu_th), (damu_th), (v_f0), (v_f1), (v_a10), (v_f2), (v_chpt))
+
+    /* 1. Baseline & VMD */
+    PRINT_SCAN_ROW("baseline",       base_sum_psat, base_damu_psat, base_ev[3], base_ev[5], base_ev[7], base_ev[8], base_ev[9]);
+    PRINT_SCAN_ROW("VMD_mass_x1.29", vmd_sum_psat,  vmd_damu_psat,  vmd_ev[3],  vmd_ev[5],  vmd_ev[7],  vmd_ev[8],  vmd_ev[9]);
+
+    /* 2. f0(980) width */
+    const char *n980[2] = {"f0_980_G030", "f0_980_G070"};
+    for (int i=0; i<2; i++) {
+        double ev4 = (f980_sum_ev[i]/n_try)/sig_lo;
+        double d4 = compute_bin_damu_th(sc, b_lo, f980_b_ev[i]);
+        PRINT_SCAN_ROW(n980[i], base_sum_psat - base_ev[4] + ev4, base_damu_psat - base_damu[4] + d4,
+                       base_ev[3], base_ev[5], base_ev[7], base_ev[8], base_ev[9]);
+    }
+
+    /* 3. f0(500) Gamma_gg (exact algebraic rescaling) */
+    struct { const char *name; double ggg; } gggs[3] = {
+        {"f0_500_Ggg1.3", 1.3}, {"f0_500_Ggg1.37", 1.37}, {"f0_500_Ggg2.1", 2.1}
+    };
+    for (int i=0; i<3; i++) {
+        double r = gggs[i].ggg / 1.7;
+        PRINT_SCAN_ROW(gggs[i].name, base_sum_psat + (r-1.0)*base_ev[3], base_damu_psat + (r-1.0)*base_damu[3],
+                       r*base_ev[3], base_ev[5], base_ev[7], base_ev[8], base_ev[9]);
+    }
+
+    /* 4. f0(500) mass, width, PDG corners, and NWA (strictly real at spacelike K^2<0) */
+    const char *nf0[8] = {
+        "f0_500_M040", "f0_500_M050", "f0_500_M055",
+        "f0_500_G040", "f0_500_G070",
+        "f0_500_M040_G040", "f0_500_M055_G070",
+        "f0_500_NWA"
+    };
+    for (int i=0; i<8; i++) {
+        double ev3 = (f0_sum_ev[i]/n_try)/sig_lo;
+        double d3 = compute_bin_damu_th(sc, b_lo, f0_b_ev[i]);
+        PRINT_SCAN_ROW(nf0[i], base_sum_psat - base_ev[3] + ev3, base_damu_psat - base_damu[3] + d3,
+                       ev3, base_ev[5], base_ev[7], base_ev[8], base_ev[9]);
+    }
+
+    /* 5. f0(500) strictly real-at-spacelike Kallen-Lehmann dispersive spectral propagators */
+    const char *nkl[7] = {
+        "f0_500_KL_Sw_norm", "f0_500_KL_Sw_unn", "f0_500_KL_Ad_unn",
+        "f0_500_KL_M040", "f0_500_KL_M055", "f0_500_KL_M40G40", "f0_500_KL_M55G70"
+    };
+    for (int j=0; j<7; j++) {
+        double ev3 = (kl_sum_ev[j]/n_try)/sig_lo;
+        double d3 = compute_bin_damu_th(sc, b_lo, kl_b_ev[j]);
+        PRINT_SCAN_ROW(nkl[j], base_sum_psat - base_ev[3] + ev3, base_damu_psat - base_damu[3] + d3,
+                       ev3, base_ev[5], base_ev[7], base_ev[8], base_ev[9]);
+    }
+
+    /* 6. f1/a1, f2, ChPT */
+    const char *nf1[3] = {"f1_HKZ_phig", "f1_Cs_plus1sig", "f1_Ca2_plus1sig"};
+    for (int iv=0; iv<3; iv++) {
+        double e5=(f1_sum_ev[iv][0]/n_try)/sig_lo, e6=(f1_sum_ev[iv][1]/n_try)/sig_lo, e7=(f1_sum_ev[iv][2]/n_try)/sig_lo;
+        double d5=compute_bin_damu_th(sc,b_lo,f1_b_ev[iv][0]);
+        double d6=compute_bin_damu_th(sc,b_lo,f1_b_ev[iv][1]);
+        double d7=compute_bin_damu_th(sc,b_lo,f1_b_ev[iv][2]);
+        double dsum = base_sum_psat - (base_ev[5]+base_ev[6]+base_ev[7]) + (e5+e6+e7);
+        double ddamu = base_damu_psat - (base_damu[5]+base_damu[6]+base_damu[7]) + (d5+d6+d7);
+        PRINT_SCAN_ROW(nf1[iv], dsum, ddamu, base_ev[3], e5, e7, base_ev[8], base_ev[9]);
+    }
+    {
+        double r = 1.66 / 1.42;
+        PRINT_SCAN_ROW("f2_BR_plus1sig", base_sum_psat + (r-1.0)*base_ev[8], base_damu_psat + (r-1.0)*base_damu[8],
+                       base_ev[3], base_ev[5], base_ev[7], r*base_ev[8], base_ev[9]);
+    }
+    {
+        double r = 0.030204 / 0.022826;
+        PRINT_SCAN_ROW("ChPT_Op4_5.29", base_sum_psat, base_damu_psat,
+                       base_ev[3], base_ev[5], base_ev[7], base_ev[8], r*base_ev[9]);
+    }
+    #undef PRINT_SCAN_ROW
+
+    /* Dedicated f0(500) propagator comparison summary (incl. d_od & dA_FB) */
+    printf("\n=== f0(500) PROPAGATOR MODEL COMPARISON %s (M=0.45, G=0.50, Ggg=1.7 keV) ===\n", sc_name);
+    printf("  %-18s | %11s | %11s | %11s | %11s | %10s\n", "propagator", "d_ev(f0)", "ratio/base", "d_od(f0)", "dA_FB(f0)", "d_amu_ext");
+    printf("  %-18s | %+11.3e | %11.3f | %+11.3e | %+11.3e | %+10.4f\n",
+           "const-W BW", base_ev[3], 1.0, base_od[3], base_afb[3], -base_damu[3]);
+    {
+        double ev = (f0_sum_ev[7]/n_try)/sig_lo, od = (f0_sum_od[7]/n_try)/sig_lo;
+        double afb = ((sum_F+f0_sum_F[7])-(sum_B+f0_sum_B[7]))/((sum_F+f0_sum_F[7])+(sum_B+f0_sum_B[7])) - afb_lo;
+        double d_ext = -compute_bin_damu_th(sc, b_lo, f0_b_ev[7]);
+        printf("  %-18s | %+11.3e | %11.3f | %+11.3e | %+11.3e | %+10.4f\n",
+               "NWA (G->0+)", ev, ev/base_ev[3], od, afb, d_ext);
+    }
+    const char *pnm[3] = {"KL_Sw_norm", "KL_Sw_unn", "KL_Ad_unn"};
+    for (int j=0; j<3; j++) {
+        double ev = (kl_sum_ev[j]/n_try)/sig_lo, od = (kl_sum_od[j]/n_try)/sig_lo;
+        double afb = ((sum_F+kl_sum_F[j])-(sum_B+kl_sum_B[j]))/((sum_F+kl_sum_F[j])+(sum_B+kl_sum_B[j])) - afb_lo;
+        double d_ext = -compute_bin_damu_th(sc, b_lo, kl_b_ev[j]);
+        printf("  %-18s | %+11.3e | %11.3f | %+11.3e | %+11.3e | %+10.4f\n",
+               pnm[j], ev, ev/base_ev[3], od, afb, d_ext);
+    }
+
+    if (csv_prefix) {
+        char fn[256]; snprintf(fn, sizeof(fn), "%s_%s_f0prop_bins.csv", csv_prefix, (sc==0)?"kloe_la":"kloe_sa");
+        FILE *fp = fopen(fn, "w");
+        if (fp) {
+            fprintf(fp, "M_pipi_GeV,d_ev_constW,d_od_constW,d_ev_NWA,d_od_NWA,d_ev_KL_Sw_norm,d_od_KL_Sw_norm,d_ev_KL_Sw_unn,d_od_KL_Sw_unn,d_ev_KL_Ad_unn,d_od_KL_Ad_unn\n");
+            double dm = (bhi - blo)/NB;
+            for (int ib=0; ib<NB; ib++) {
+                double mc = blo + (ib+0.5)*dm, dl = (b_lo[ib]>0) ? b_lo[ib] : 1.0;
+                fprintf(fp, "%.4f,%.6e,%.6e,%.6e,%.6e,%.6e,%.6e,%.6e,%.6e,%.6e,%.6e\n",
+                        mc,
+                        base_f0_b_ev[ib]/dl, base_f0_b_od[ib]/dl,
+                        f0_b_ev[7][ib]/dl, f0_b_od[7][ib]/dl,
+                        kl_b_ev[0][ib]/dl, kl_b_od[0][ib]/dl,
+                        kl_b_ev[1][ib]/dl, kl_b_od[1][ib]/dl,
+                        kl_b_ev[2][ib]/dl, kl_b_od[2][ib]/dl);
+            }
+            fclose(fp);
+        }
     }
 }
 
@@ -1574,6 +1978,47 @@ int main(int argc, char **argv) {
             }
             printf("\n");
         }
+        /* Spacelike propagator & Kallen-Lehmann convergence check for f0(500) */
+        printf("\n=== FAST SELFTEST: f0(500) spacelike propagator & Kallen-Lehmann check ===\n");
+        {
+            double xs_s[64], ws_s[64]; get_gl(64, xs_s, ws_s);
+            double mmin = 2.0*MPI_VAL + 1e-6, Lam = 2.0;
+            double k2s[4] = {0.0, -0.10, -0.20, -0.40};
+            for (int i=0; i<4; i++) {
+                double k2 = k2s[i], Z=0, dkl=0;
+                for (int k=0; k<64; k++) {
+                    double m=mmin+(Lam-mmin)*xs_s[k]*xs_s[k], wm=(Lam-mmin)*2.0*xs_s[k]*ws_s[k];
+                    double w=rho_sigma(m*m, 0.45, 0.50, 0)*2.0*m*wm;
+                    Z += w; dkl += w/(k2 - m*m);
+                }
+                cplx dcw = 1.0/(k2 - 0.45*0.45 + I*0.45*0.50);
+                printf("  K^2=%+5.2f: D_constW=%+7.4f%+7.4fi | D_NWA=%+7.4f | D_KL0_norm=%+7.4f | D_KL0_unn=%+7.4f\n",
+                       k2, creal(dcw), cimag(dcw), 1.0/(k2-0.45*0.45), dkl/Z, dkl);
+            }
+            double norm = 0.5 * pow(4.0*PI*ALPHA, 4.0) / (16.0*PI*PI);
+            double cf = (0.3005/0.45)*(0.3005*G_RG/0.45);
+            cplx E1[4][4][4], E2[4][4]; build_E1_V1(1,neg4(q3),E1); build_E2_V2(1,neg4(P),Jlo,E2);
+            lin3_form Fti, Fui; build_lin3_form(-I*cf,E1,E2,Wi,&Fti); build_lin3_form(-I*cf,E1,E2,Wis,&Fui);
+            lin3_ctx cti={&Fti,km,Q}, cui={&Fui,kp,Q};
+            cplx mi_cw, mi_nwa;
+            eval_tu_f0_unit(&cti,NULL,&cui,NULL,0.45,0.50,km,kp,Q,q3,14,1e-6,&mi_cw,NULL);
+            eval_tu_f0_unit(&cti,NULL,&cui,NULL,0.45,0.005,km,kp,Q,q3,16,1e-6,&mi_nwa,NULL);
+            int nsps[3] = {10, 14, 20};
+            printf("  Pointwise d_ev (M_pipi=%.4f GeV): const-W=%+.4e | NWA(G_reg=0.005)=%+.4e",
+                   sqrt(dot4(P,P)), -norm*cimag(mi_cw)/m2i, -norm*cimag(mi_nwa)/m2i);
+            for (int in=0; in<3; in++) {
+                int Nsp = nsps[in]; double xk[64], wk[64]; get_gl(Nsp, xk, wk);
+                double Z=0; cplx t=0;
+                for (int k=0; k<Nsp; k++) {
+                    double m=mmin+(Lam-mmin)*xk[k]*xk[k], wm=(Lam-mmin)*2.0*xk[k]*wk[k];
+                    double w=rho_sigma(m*m,0.45,0.50,0)*2.0*m*wm; Z+=w;
+                    cplx mk; eval_tu_f0_unit(&cti,NULL,&cui,NULL,m,0.005,km,kp,Q,q3,14,1e-6,&mk,NULL);
+                    t += w*mk;
+                }
+                printf(" | KL0_norm(Nsp=%d)=%+.4e", Nsp, -norm*cimag(t/Z)/m2i);
+            }
+            printf("\n");
+        }
         return 0;
     }
 
@@ -1588,57 +2033,23 @@ int main(int argc, char **argv) {
             if (sc_only>=0 && sc!=sc_only) continue;
             seed_rng(20261225ULL + sc*10007ULL);
             double ev[NCH],eve[NCH],od[NCH],afb[NCH],damu[NCH],lo,loe,afbl,amut;
-            run_mc_scenario(sc,N_acc,N_s,N_tu,eps_cw,pfx,ev,eve,od,afb,damu,&lo,&loe,&afbl,&amut);
+            run_mc_scenario(sc,N_acc,N_s,N_tu,eps_cw,pfx,0,ev,eve,od,afb,damu,&lo,&loe,&afbl,&amut);
         }
         return 0;
     }
 
     if (argc > 1 && strcmp(argv[1], "--scan") == 0) {
         int N_acc=(argc>2)?atoi(argv[2]):1500;
-        printf("=== MODEL-UNCERTAINTY SENSITIVITY SCAN (N_acc=%d, KLOE-LA & KLOE-SA) ===\n", N_acc);
-        struct { const char *name; int mode; } vars[] = {
-            {"baseline",        0},
-            {"VMD_mass_x1.29",  1}, /* ~1.0 GeV transition mass */
-            {"f0_980_G030",     2},
-            {"f0_980_G070",     3},
-            {"f0_500_Ggg1.3",   4},
-            {"f0_500_Ggg2.1",   5},
-            {"f1_HKZ_phig",     6}, /* C_s=0.76, C_a1=-0.07, C_a2=0.09 */
-            {"f1_Cs_plus1sig",  7},
-            {"f1_Ca2_plus1sig", 8},
-            {"f2_BR_plus1sig",  9},
-            {"ChPT_Op4_5.29",  10}, /* alpha_pi-beta_pi = 5.29e-4 fm^3 */
-        };
-        int nv = (int)(sizeof(vars)/sizeof(vars[0]));
-        for (int iv=0;iv<nv;iv++) {
-            /* Reset to baseline */
-            M_V_SCALE=1.0; G_F0=0.050; F1_SIG=0.3005; CS_F1=0.95; CA1_F1=-0.16; CA2_F1=0.47;
-            G_F2GG=0.2492; C_POL=0.022826;
-            switch(vars[iv].mode) {
-                case 1: M_V_SCALE=1.29; break;
-                case 2: G_F0=0.030; break;
-                case 3: G_F0=0.070; break;
-                case 4: F1_SIG=0.3005*sqrt(1.3/1.7); break;
-                case 5: F1_SIG=0.3005*sqrt(2.1/1.7); break;
-                case 6: CS_F1=0.76; CA1_F1=-0.07; CA2_F1=0.09; break;
-                case 7: CS_F1=1.08; break;
-                case 8: CA2_F1=0.72; break;
-                case 9: G_F2GG=0.2492*sqrt(1.66/1.42); break;
-                case 10: C_POL=0.030204; break;
-            }
-            for (int sc=0;sc<2;sc++) {
-                seed_rng(20261225ULL + sc*997); /* common random numbers for exact correlated sensitivity! */
-                double ev[NCH],eve[NCH],od[NCH],afb[NCH],damu[NCH],lo,loe,afbl,amut;
-                run_mc_scenario(sc,N_acc,12,10,1e-6,NULL,ev,eve,od,afb,damu,&lo,&loe,&afbl,&amut);
-                double sum_r=0, dsum=0;
-                for (int ch=0;ch<=8;ch++) { sum_r+=ev[ch]; dsum+=damu[ch]; }
-                printf("SCAN %-16s %s | SUM_PSAT=%+.3e | d_amu_PSAT=%+.4f | f0(500)=%+.3e f1=%+.3e a10=%+.3e f2=%+.3e ChPT=%+.3e\n",
-                       vars[iv].name, (sc==0)?"KLOE-LA":"KLOE-SA", sum_r, dsum, ev[3], ev[5], ev[7], ev[8], ev[9]);
-            }
+        int sc_only=(argc>3)?atoi(argv[3]):-1;
+        const char *pfx=(argc>4)?argv[4]:NULL;
+        printf("=== MODEL-UNCERTAINTY SENSITIVITY SCAN (N_acc=%d, sc_only=%d) ===\n", N_acc, sc_only);
+        for (int sc=0; sc<2; sc++) {
+            if (sc_only>=0 && sc!=sc_only) continue;
+            run_expanded_scan_scenario(sc, N_acc, pfx);
         }
         return 0;
     }
 
-    printf("Usage: %s --selftest | --run N Ns Ntu eps [prefix] | --scan N\n", argv[0]);
+    printf("Usage: %s --selftest | --run N Ns Ntu eps [prefix] [sc] | --scan N [sc] [csv_prefix]\n", argv[0]);
     return 0;
 }

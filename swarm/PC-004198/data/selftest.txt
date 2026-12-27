@@ -27,3 +27,10 @@
   f0(500)   : 1e-04:-6.9056e-04 1e-05:-6.9095e-04 1e-06:-6.9098e-04 1e-07:-6.9099e-04
   f0(980)   : 1e-04:-2.8217e-06 1e-05:-2.8249e-06 1e-06:-2.8253e-06 1e-07:-2.8253e-06
   ChPT_pol  : 1e-04:+4.0087e-06 1e-05:+3.8658e-06 1e-06:+4.0615e-06 1e-07:+3.5168e-06
+
+=== FAST SELFTEST: f0(500) spacelike propagator & Kallen-Lehmann check ===
+  K^2=+0.00: D_constW=-2.2099-2.4555i | D_NWA=-4.9383 | D_KL0_norm=-3.7444 | D_KL0_unn=-2.5408
+  K^2=-0.10: D_constW=-2.1283-1.5830i | D_NWA=-3.3058 | D_KL0_norm=-2.4665 | D_KL0_unn=-1.6736
+  K^2=-0.20: D_constW=-1.8929-1.0582i | D_NWA=-2.4845 | D_KL0_norm=-1.8904 | D_KL0_unn=-1.2827
+  K^2=-0.40: D_constW=-1.4566-0.5440i | D_NWA=-1.6598 | D_KL0_norm=-1.3165 | D_KL0_unn=-0.8933
+  Pointwise d_ev (M_pipi=0.7914 GeV): const-W=-6.9098e-04 | NWA(G_reg=0.005)=-9.4512e-04 | KL0_norm(Nsp=10)=-6.6963e-04 | KL0_norm(Nsp=14)=-6.7176e-04 | KL0_norm(Nsp=20)=-6.7274e-04

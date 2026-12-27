@@ -16,8 +16,10 @@ Here we construct, verify, and execute in standalone C/Python generators:
 4. **LO normalization benchmark** (`lo_bench.c`): reproduces McMule `arXiv:2610.09680` Table 1 LO $e^+e^-\to\mu^+\mu^-\gamma$ cross sections to $<1\sigma$ (`KLOE-LA`: $0.87745(406)$ vs $0.87920$, `BESIII`: $0.26760(183)$ vs $0.26802$, `B`: $0.01727(29)$ vs $0.01750$), while documenting a **1000× unit typo** in Table 1 of `arXiv:2610.09680` (`\mu b` printed instead of `nb`).
 
 **Headline quantitative finding (controlled $\sqrt{s}=1.02\text{ GeV}$ regime, $N_{\text{acc}}=4000$, $N_s=12, N_{tu}=10, \epsilon_{\text{cw}}=10^{-6}$):**
-- **KLOE-I large-angle (`KLOE-LA`, $0.10\le M_{\pi\pi}^2\le 0.85\text{ GeV}^2$):** The combined 1-loop $(2\gamma^*,\text{FSR})$ resonance sum (`P+S+A+T`, excluding un-unitarized `pi_box_EH`) shifts the integrated cross section by **`-4.686e-4`** (`-0.0469%`, model envelope from parameter scan below) and shifts the HVP integral by **`Delta a_mu^{pipi} = -2.547 × 10^-11`** (out of $a_\mu^{\pi\pi}=4820.01\times 10^{-11}$ in this window). It is overwhelmingly dominated by the broad scalar $f_0(500)/\sigma$ $t+u$-channel (`-4.655(86)e-4`, `-2.623 × 10^-11`), **27.5× larger** than the total neutral pseudoscalar sum $\pi^0+\eta+\eta' = +1.693\times 10^{-5}$ (`+0.202 × 10^-11`), while the unsuppressed $s$-channel $a_1^0(1260)$ (`-5.592(103)e-5`) and $f_2(1270)$ (`+5.849(111)e-5`) cancel strongly. The shift is **41.8% (~42%) of** (same sign as) McMule's `FsQED` `beyond (q_e^4 q_\pi^4)` estimate `-1.122(3)e-3` (`arXiv:2609.00912` Table `tab:impactbeyond`). Across the 11-variation hadronic parameter scan (Sec. 6.4), the `KLOE-LA` envelope spans `SUM P+S+A+T in [-5.872e-4, -2.272e-4]` ($\Delta a_\mu^{\pi\pi}\in[-3.209, -1.192]\times 10^{-11}$).
-- **KLOE-II small-angle (`KLOE-SA`, $0.35\le M_{\pi\pi}^2\le 0.95\text{ GeV}^2$):** `SUM P+S+A+T` is **`-2.494e-6`** (`Delta a_mu^{pipi} = -0.0117 × 10^-11`), 10.7× smaller than McMule's `-2.66(1)e-5`.
+- **Sign convention (theory prediction vs. extracted $\pi^+\pi^-$ spectrum):** Throughout this work, $\delta_{\text{th}} \equiv \Delta\sigma_{\text{th}}/\sigma_{\text{LO}}$ (`d_ev`) denotes the relative shift of the **predicted** $e^+e^-\to\pi^+\pi^-\gamma$ cross section. In radiative-return analyses holding experimental data fixed, updating the theory radiator $H_{\text{th}} = H_0(1+\delta_{\text{th}})$ shifts the **extracted** $\pi^+\pi^-$ spectrum by $\delta_{\text{ext}} = 1/(1+\delta_{\text{th}}) - 1 = -\delta_{\text{th}} + \mathcal{O}(\delta_{\text{th}}^2)$ and shifts the **extracted** HVP integral by $\Delta a_\mu^{\pi\pi,\text{ext}} = -\sum_b w_b\,\delta_{\text{th}}(b) + \mathcal{O}(\delta_{\text{th}}^2) = -\Delta a_\mu^{\pi\pi,\text{th}} + \mathcal{O}(\delta_{\text{th}}^2)$ (Sec. 5.1).
+- **KLOE-I large-angle (`KLOE-LA`, $0.10\le M_{\pi\pi}^2\le 0.85\text{ GeV}^2$):** The baseline Breit–Wigner/VMD 1-loop $(2\gamma^*,\text{FSR})$ resonance sum (`P+S+A+T`, excluding un-unitarized `pi_box_EH`) shifts the predicted cross section by **`delta_th = -4.686e-4`** (`-0.0469%`; weighted theory-prediction HVP projection $\Delta a_\mu^{\pi\pi,\text{th}} = -2.5471\times 10^{-11}$), which shifts the **extracted** $\pi^+\pi^-$ spectrum upward and raises the **extracted** HVP integral by **`Delta a_mu^{pipi,ext} = +2.547 × 10^-11`** at first order (exact nonlinear $1/(1+\delta_{\text{th}})-1$: **`+2.5485 × 10^-11`**; out of $a_\mu^{\pi\pi}=4820.01\times 10^{-11}$ in this window). It is overwhelmingly dominated by the broad scalar $f_0(500)/\sigma$ $t+u$-channel ($\delta_{\text{th}} = -4.655(86)\times 10^{-4}$, $\Delta a_\mu^{\pi\pi,\text{ext}} = +2.623\times 10^{-11}$), **27.5× larger** than the total neutral pseudoscalar sum $\pi^0+\eta+\eta' = +1.693\times 10^{-5}$ ($\Delta a_\mu^{\pi\pi,\text{ext}} = -0.202\times 10^{-11}$), while the unsuppressed $s$-channel $a_1^0(1260)$ (`-5.592(103)e-5`) and $f_2(1270)$ (`+5.849(111)e-5`) cancel strongly. The baseline shift is **41.8% (~42%) of** (same sign as) McMule's `FsQED` `beyond (q_e^4 q_\pi^4)` estimate `-1.122(3)e-3` (`arXiv:2609.00912` Table `tab:impactbeyond`).
+- **Model uncertainty & $f_0(500)$ spacelike-propagator benchmark (Secs. 6.4–6.5):** Because the signal is dominated by $f_0(500)$—whose vertex prefactor scales as $(F_1^\sigma/M_\sigma)^2 \propto 1/M_\sigma^3$ at fixed $\Gamma_{\gamma\gamma}$—including the PDG $f_0(500)$ pole mass ($M_\sigma\in[0.40,0.55]\text{ GeV}$ at fixed $\Gamma_{\gamma\gamma}=1.7\text{ keV}$) and width ($\Gamma_\sigma\in[0.40,0.70]\text{ GeV}$) ranges substantially widens the `KLOE-LA` envelope: at headline $N_{\text{acc}}=4000$ (`data/sd_4k_f0_scan.txt`), single-parameter variations span **`delta_th in [-7.369e-4, -2.101e-4]`** (**`Delta a_mu^{pipi,ext} in [+1.093, +4.053] × 10^-11`**), and combined PDG $(M_\sigma,\Gamma_\sigma)$ corners span **`[-8.042e-4, -1.838e-4]`** (**`[+0.957, +4.399] × 10^-11`**). Furthermore, a constant width $+i M_\sigma\Gamma_\sigma$ at spacelike momentum transfer $K^2 = (\ell-q_3)^2 < 0$ is **not** justified by analyticity/unitarity (violating Schwarz reflection below $4m_\pi^2$). Benchmarking strictly real-at-spacelike analytic propagators directly inside the 1-loop box yields $\delta_{\text{th}} = -6.476\times 10^{-4}$ ($\Delta a_\mu^{\pi\pi,\text{ext}} = +3.447\times 10^{-11}$, ratio $1.38\times$) in the narrow-width limit ($\Gamma_\sigma\to 0^+$), and in the correlated 27-variation scan (`data/sd_scan_150.txt`) gives $0.964\times$ (`KL_Sw_norm`, unit-normalized $S$-wave threshold Källén–Lehmann spectral propagator) to $0.654\times$/$0.631\times$ (`KL_Sw_unn`/`KL_Ad_unn`, UV-convergent unnormalized $S$-wave / chiral Adler-zero spectral propagators), while increasing $|\Delta A_{\text{FB}}(f_0)|$ by $+74\%$ (`KL_Sw_norm`) to $+111\%$ (`NWA`).
+- **KLOE-II small-angle (`KLOE-SA`, $0.35\le M_{\pi\pi}^2\le 0.95\text{ GeV}^2$):** `SUM P+S+A+T` is **`delta_th = -2.494e-6`** ($\Delta a_\mu^{\pi\pi,\text{th}} = -0.0117\times 10^{-11}$, **extracted `Delta a_mu^{pipi,ext} = +0.0117 × 10^-11`**), 10.7× smaller than McMule's `-2.66(1)e-5`.
 - **High-energy breakdown (`BESIII` $\sqrt{s}=4\text{ GeV}$, `B` $\sqrt{s}=10\text{ GeV}$):** Naive fixed-pole VMD extrapolations of $t+u$-channel $P,S$ and the un-unitarized `pi_box_EH` contact operator grow sharply relative to Born $1/s$ (e.g. `pi_box_EH` reaches `+11.56%` at `BESIII` and `+95.5%` at `B`, and `f0(500)` `-1.14%` at `BESIII`), proving explicitly that asymptotic short-distance/pQCD damping is mandatory beyond $\sim 1\text{ GeV}$.
 - **Double-real $e^+e^-\to\pi^+\pi^-\gamma\gamma$ ($N_{\text{acc}}=40000$):** In `KLOE-LA-2g` ($\sigma_{\text{LO}}^{(2\gamma)}/\sigma_{\text{LO}}^{(1\gamma)} = 9.42\%$), $f_0(500)$ brem reaches `-2.106(24)e-3` of $\sigma_{\text{LO}}^{(2\gamma)}$ (`-1.984e-4` of $\sigma_{\text{LO}}^{(1\gamma)}$), and charged $a_1^\pm$ RChT reaches `+2.932(39)e-4` — **8.9× larger** than $\mathcal{O}(p^4)$ `ChPT_pol` (`+3.287(32)e-5`), highlighting $\mathcal{O}(p^6)$ resonance enhancement. In `BESIII-2g`, $f_2(1270)\to\rho\gamma$ reaches `+1.77(17)%` of $\sigma_{\text{LO}}^{(2\gamma)}$ (`+8.97e-4` of $\sigma_{\text{LO}}^{(1\gamma)}$).
 
@@ -113,8 +115,12 @@ Using the exact cuts of `arXiv:2609.00912` Eqs. (3.8), (3.11)–(3.13) / `arXiv:
 
 - **$s$-channel triangles (all 11 channels):** Exact 1D analytic integration in Feynman parameter $t\in[0,1]$ (with numerically stable Vieta roots and 16-pt GL fallback for $|r_i|>2$), exact quadratic pinch root $u_*$ with square-root desingularization $u=u_*\pm v^2$, 24-cell Wick-rotated spherical 5-design tensor reduction (degree $\le 4$ for $A$ with HKZ 3-multiplet partial-fractioned VMD; degree $\le 3$ otherwise), and exact 15-node 2D polynomial precomputation in $(u,v=(1-u)(1-t))$ independent of $(M_1,M_2)$ (363× speedup, identical to direct evaluation to all 4 printed digits).
 - **$t+u$-channel 4-point boxes ($P,S,\text{ChPT}_{\text{pol}}$):** Partial-fractioned into $(0,0)-(M_1,0)-(0,M_2)+(M_1,M_2)$. The fully massive $(M_1,M_2)$ box uses 2D analytic-in-$t$ integration; the three massless/semi-massless boxes use exact projective Cheng–Wu reduction (`mode=0`: $x_2$ linear; `mode=1`: $x_3$ linear, with exact analytic $I$-by-parts formulas and real breakpoints of $\mathrm{Re}\,A=0, \mathrm{Re}\,B=0$). Numerators are precomputed into the exact bilinear-linear tensor `C[a][b][c], D[a][c]`. Exact $C$-parity crossing $u=+t(k^-\leftrightarrow k^+, W_{\text{sw}})$ for ISR ($C$-even) and $u=-t(k^-\leftrightarrow k^+, W_{\text{sw}})$ for FSR ($C$-odd) is used (verified to $10^{-16}$).
-- **Wick normalization:** By the optical theorem, $2\,\mathrm{Im}\,\mathcal{M} = \tfrac{1}{2!}\int d\Phi_2\,[\mathcal{H}_s+\mathcal{H}_t+\mathcal{H}_u](\ell,Q-\ell)[\mathcal{M}_0(\ell)+\mathcal{M}_0(Q-\ell)] = \int d\Phi_2\,[\mathcal{H}_s+\mathcal{H}_t+\mathcal{H}_u](\ell,Q-\ell)\mathcal{M}_0(\ell)$: the two internal photon attachments on the distinguishable $e^-\to e^+$ line cancel the identical-photon factor $\tfrac{1}{2!}$ ($S_{\text{sym}}=1$, confirmed independently by plugging `sd_1loop_fast.c`'s `eval_num_s_pt` directly into $\pi^0\to e^+e^-$ to obtain $\mathcal{B}=6.3042\times 10^{-8}$ rather than $1.5761\times 10^{-8}$). Including the spin average $\tfrac{1}{4}$, interference factor $2\,\mathrm{Re}$, and loop measure $+i/(16\pi^2)$, the interference is $\overline{|\mathcal{M}|^2_{\text{int}}} = -\frac{e^8}{32\pi^2}\mathrm{Im}(B^*\mathcal{I})$ (`norm = 0.5 * pow(4.0*PI*ALPHA, 4.0) / (16.0*PI*PI)` in `sd_1loop_fast.c:1172`; an earlier pre-audit draft carried a spurious $S_{\text{sym}}=\tfrac{1}{2}$ factor of $0.25$, caught by `@pc006586` and fixed before regenerating all `data/sd_*.{txt,csv}` files, with `sd_scan_500.txt` rescaled by exact linearity `2.0x`).
-- **HVP shift:** $\Delta a_\mu^{\pi\pi} = \sum_{b} w_b\, \delta_{\text{ev}}(b)$ where $w_b = \frac{1}{4\pi^3} K(s_b)\sigma_0^{\pi\pi}(s_b)\Delta s_b$ with $K(s)=\int_0^1 dz\,\frac{z^2(1-z)}{z^2+(1-z)s/m_\mu^2}$. Check: on $[0.28,1.8]\text{ GeV}$ our 6-resonance BW VFF gives $a_\mu^{\pi\pi}=5120.27\times 10^{-11}$ (`512.0 × 10^-10`, peak $\sigma_0^{\pi\pi}=1337.5\text{ nb}$).
+- **Wick normalization:** By the optical theorem, $2\,\mathrm{Im}\,\mathcal{M} = \tfrac{1}{2!}\int d\Phi_2\,[\mathcal{H}_s+\mathcal{H}_t+\mathcal{H}_u](\ell,Q-\ell)[\mathcal{M}_0(\ell)+\mathcal{M}_0(Q-\ell)] = \int d\Phi_2\,[\mathcal{H}_s+\mathcal{H}_t+\mathcal{H}_u](\ell,Q-\ell)\mathcal{M}_0(\ell)$: the two internal photon attachments on the distinguishable $e^-\to e^+$ line cancel the identical-photon factor $\tfrac{1}{2!}$ ($S_{\text{sym}}=1$, confirmed independently by plugging `sd_1loop_fast.c`'s `eval_num_s_pt` directly into $\pi^0\to e^+e^-$ to obtain $\mathcal{B}=6.3042\times 10^{-8}$ rather than $1.5761\times 10^{-8}$). Including the spin average $\tfrac{1}{4}$, interference factor $2\,\mathrm{Re}$, and loop measure $+i/(16\pi^2)$, the interference is $\overline{|\mathcal{M}|^2_{\text{int}}} = -\frac{e^8}{32\pi^2}\mathrm{Im}(B^*\mathcal{I})$ (`norm = 0.5 * pow(4.0*PI*ALPHA, 4.0) / (16.0*PI*PI)` in `sd_1loop_fast.c`).
+- **HVP shift and sign convention (theory prediction vs. extracted $\pi^+\pi^-$ spectrum):** In radiative-return experiments, the hadronic cross section $\sigma_{\pi\pi}(M_{\pi\pi})$ is extracted from measured $d\sigma_{\text{exp}}/dM_{\pi\pi}$ by dividing by the theoretical radiator function $H_{\text{th}}(M_{\pi\pi}) = H_0(M_{\pi\pi})[1 + \delta_{\text{th}}(M_{\pi\pi})]$, where $\delta_{\text{th}}(M_{\pi\pi}) \equiv \Delta(d\sigma_{\text{th}}/dM_{\pi\pi})/(d\sigma_{\text{LO}}/dM_{\pi\pi})$ is the fractional shift of the **theoretical prediction** (printed as `d_ev` by `sd_1loop_fast.c`). Holding fixed experimental data, adding $\delta_{\text{th}}$ shifts the **extracted** $\pi^+\pi^-$ cross section by
+  $$\delta_{\text{ext}}(M_{\pi\pi}) \equiv \frac{\Delta\sigma_{\pi\pi}^{\text{ext}}(M_{\pi\pi})}{\sigma_{\pi\pi}^{\text{ext}}(M_{\pi\pi})} = \frac{1}{1 + \delta_{\text{th}}(M_{\pi\pi})} - 1 = -\delta_{\text{th}}(M_{\pi\pi}) + \mathcal{O}(\delta_{\text{th}}^2),$$
+  and shifts the **extracted** HVP contribution $a_\mu^{\pi\pi}$ by
+  $$\Delta a_\mu^{\pi\pi,\text{ext}} = \sum_{b} w_b \left(\frac{1}{1 + \delta_{\text{th}}(b)} - 1\right) = -\sum_{b} w_b\,\delta_{\text{th}}(b) + \mathcal{O}(\delta_{\text{th}}^2) = -\Delta a_\mu^{\pi\pi,\text{th}} + \mathcal{O}(\delta_{\text{th}}^2),$$
+  where $w_b = \frac{1}{4\pi^3} K(s_b)\sigma_0^{\pi\pi}(s_b)\Delta s_b$ with $K(s)=\int_0^1 dz\,\frac{z^2(1-z)}{z^2+(1-z)s/m_\mu^2}$, and $\Delta a_\mu^{\pi\pi,\text{th}} \equiv \sum_b w_b\,\delta_{\text{th}}(b)$ is the weighted HVP projection of the theory-prediction shift. Thus a negative shift in the predicted cross section ($\delta_{\text{th}} < 0$) corresponds to a **positive** shift in the extracted $\pi^+\pi^-$ spectrum and extracted $a_\mu^{\pi\pi}$ ($\Delta a_\mu^{\pi\pi,\text{ext}} > 0$). Check: on $[0.28,1.8]\text{ GeV}$ our 6-resonance BW VFF gives $a_\mu^{\pi\pi}=5120.27\times 10^{-11}$ (`512.0 × 10^-10`, peak $\sigma_0^{\pi\pi}=1337.5\text{ nb}$). For baseline `KLOE-LA` (`SUM P+S+A+T`), first-order $\Delta a_\mu^{\pi\pi,\text{ext}} = +2.5471\times 10^{-11}$ vs. exact nonlinear $+2.5485\times 10^{-11}$ (a $+0.056\%$ $\mathcal{O}(\delta_{\text{th}}^2)$ difference).
 
 ### 5.2 Validation and Grid/$\epsilon_{\text{cw}}$ Convergence (`data/selftest.txt`)
 
@@ -141,14 +147,15 @@ Residual $\epsilon_{\text{cw}}$ drift between $10^{-6}$ and $10^{-7}$ is `+0.42%
 
 - **Integrated `KLOE-LA` MC & grid convergence (`data/sd_500_sc0.txt`, `sd_500f_sc0.txt`, `sd_2k_sc0.txt`, `sd_4k_sc0.txt`):**
 
-| Run (`N_acc`, $N_s$, $N_{tu}$) | `pi0` | `f0(500)` | `a1^0` | `f2` | `SUM P+S+A+T` | $\Delta a_\mu^{\pi\pi}$ ($10^{-11}$) |
+| Run (`N_acc`, $N_s$, $N_{tu}$) | `pi0` | `f0(500)` | `a1^0` | `f2` | `SUM P+S+A+T` ($\delta_{\text{th}}$) | $\Delta a_\mu^{\pi\pi,\text{ext}}$ ($10^{-11}$) |
 |---|---|---|---|---|---|---|
-| `(500, 8, 8)` | `+2.349(122)e-5` | `-4.691(246)e-4` | `-5.653(296)e-5` | `+5.903(318)e-5` | `-4.726e-4` | `-2.5621` |
-| `(500, 16, 14)` (same RNG) | `+2.321(121)e-5` | `-4.746(249)e-4` | `-5.654(296)e-5` | `+5.902(318)e-5` | `-4.797e-4` | `-2.6010` |
-| `(2000, 12, 10)` | `+2.363(61)e-5` | `-4.668(122)e-4` | `-5.631(147)e-5` | `+5.887(158)e-5` | `-4.702e-4` | `-2.5384` |
-| `(4000, 12, 10)` | `+2.335(43)e-5` | `-4.655(86)e-4` | `-5.592(103)e-5` | `+5.849(111)e-5` | `-4.686e-4` | `-2.5471` |
+| `(500, 8, 8)` | `+2.349(122)e-5` | `-4.691(246)e-4` | `-5.653(296)e-5` | `+5.903(318)e-5` | `-4.726e-4` | `+2.5621` |
+| `(500, 16, 14)` (same RNG) | `+2.321(121)e-5` | `-4.746(249)e-4` | `-5.654(296)e-5` | `+5.902(318)e-5` | `-4.797e-4` | `+2.6010` |
+| `(2000, 12, 10)` | `+2.363(61)e-5` | `-4.668(122)e-4` | `-5.631(147)e-5` | `+5.887(158)e-5` | `-4.702e-4` | `+2.5384` |
+| `(4000, 12, 10)` | `+2.335(43)e-5` | `-4.655(86)e-4` | `-5.592(103)e-5` | `+5.849(111)e-5` | `-4.686e-4` | `+2.5471` |
 
-Loop-grid shift from $(8,8)\to(16,14)$ on the integrated `KLOE-LA` sum is $1.50\%$ (`-4.726e-4 → -4.797e-4`; $1.52\%$ on $\Delta a_\mu^{\pi\pi}$: `-2.5621 → -2.6010`); MC shift from $2000\to 4000$ is $0.34\%$.
+Loop-grid shift from $(8,8)\to(16,14)$ on the integrated `KLOE-LA` sum is $1.50\%$ (`-4.726e-4 → -4.797e-4`; $1.52\%$ on $\Delta a_\mu^{\pi\pi,\text{ext}}$: `+2.5621 → +2.6010`); MC shift from $2000\to 4000$ is $0.34\%$. (Theory-prediction HVP projections are $\Delta a_\mu^{\pi\pi,\text{th}} = -\Delta a_\mu^{\pi\pi,\text{ext}}$.)
+- **Spacelike $f_0(500)$ propagator & Källén–Lehmann convergence (`data/selftest.txt`):** At $M_{\pi\pi}=0.7914\text{ GeV}$ ($M_\sigma=0.45\text{ GeV}, \Gamma_\sigma=0.50\text{ GeV}, \Gamma_{\gamma\gamma}=1.7\text{ keV}$), the unit-normalized Källén–Lehmann $S$-wave spectral integral ($\Lambda=2.0\text{ GeV}$, $G_{\text{reg}}=0.005\text{ GeV}, N_{tu}=14$) converges rapidly with spectral quadrature order: `Nsp=10: -6.696e-4`, `Nsp=14: -6.718e-4`, `Nsp=20: -6.727e-4` (vs. `const-W: -6.910e-4` and `NWA: -9.451e-4`; varying $G_{\text{reg}}=0.005\to 0.002\text{ GeV}, N_{tu}=14\to 20, N_{\text{sp}}=14\to 32$ shifts `KL0_norm` by $0.57\%$).
 
 ---
 
@@ -156,23 +163,25 @@ Loop-grid shift from $(8,8)\to(16,14)$ on the integrated `KLOE-LA` sum is $1.50\
 
 ### 6.1 `KLOE-LA` (`n_acc=4000`, $\sigma_{\text{LO}}=2.5500\pm 0.0408\text{ nb}$, $A_{\text{FB,LO}}=-0.06777$) and `KLOE-SA` (`n_acc=4000`, $\sigma_{\text{LO}}=16.344\pm 0.313\text{ nb}$, $A_{\text{FB,LO}}=-0.02254$)
 
-| Channel | `KLOE-LA` $\delta_{\text{ev}}$ | `KLOE-LA` $\delta_{\text{ev}}(s)$ | `KLOE-LA` $\delta_{\text{ev}}(t+u)$ | `KLOE-LA` $\Delta A_{\text{FB}}$ | `KLOE-LA` $\Delta a_\mu$ ($10^{-11}$) | `KLOE-SA` $\delta_{\text{ev}}$ | `KLOE-SA` $\Delta a_\mu$ ($10^{-11}$) |
+*(Here $\delta_{\text{ev}} = \delta_{\text{th}} = \Delta\sigma_{\text{th}}/\sigma_{\text{LO}}$ is the shift in the theory cross-section prediction, while $\Delta a_\mu^{\text{ext}} = -\sum_b w_b\,\delta_{\text{ev}}(b)$ is the first-order shift in $a_\mu^{\pi\pi}$ extracted from fixed data; the theory-prediction HVP projection has the opposite sign, $\Delta a_\mu^{\text{th}} = -\Delta a_\mu^{\text{ext}}$.)*
+
+| Channel | `KLOE-LA` $\delta_{\text{th}}$ | `KLOE-LA` $\delta_{\text{th}}(s)$ | `KLOE-LA` $\delta_{\text{th}}(t+u)$ | `KLOE-LA` $\Delta A_{\text{FB}}$ | `KLOE-LA` $\Delta a_\mu^{\text{ext}}$ ($10^{-11}$) | `KLOE-SA` $\delta_{\text{th}}$ | `KLOE-SA` $\Delta a_\mu^{\text{ext}}$ ($10^{-11}$) |
 |---|---|---|---|---|---|---|---|
-| `pi0` | `+2.335(43)e-5` | `+1.18e-10` | `+2.335e-5` | `+3.74e-6` | `+0.1659` | `+2.021(141)e-7` | `+0.0013` |
-| `eta` | `+8.498(215)e-6` | `+3.52e-10` | `+8.498e-6` | `+4.90e-6` | `+0.1063` | `+1.217(182)e-7` | `+0.0009` |
-| `eta'` | `-1.492(30)e-5` | `+2.17e-9` | `-1.492e-5` | `+1.44e-6` | `-0.0702` | `-6.269(1037)e-8` | `-0.0002` |
-| `f0(500)` | `-4.655(86)e-4` | `-1.79e-9` | `-4.655e-4` | `-1.09e-5` | `-2.6231` | `-2.489(274)e-6` | `-0.0117` |
-| `f0(980)` | `-1.904(35)e-6` | `-4.72e-10` | `-1.904e-6` | `-2.45e-7` | `-0.0109` | `-9.267(1927)e-9` | `-0.0000` |
-| `f1(1285)` | `-1.771(58)e-5` | `-1.771e-5` | `0` (not incl.) | `+2.67e-6` | `-0.1616` | `-1.319(197)e-7` | `-0.0011` |
-| `f1'(1420)` | `-3.044(69)e-6` | `-3.044e-6` | `0` (not incl.) | `+1.82e-7` | `-0.0230` | `-2.331(248)e-8` | `-0.0002` |
-| `a1^0(1260)` | `-5.592(103)e-5` | `-5.592e-5` | `0` (not incl.) | `-3.02e-6` | `-0.3124` | `-4.430(432)e-7` | `-0.0025` |
-| `f2(1270)` | `+5.849(111)e-5` | `+5.849e-5` | `0` (not incl.) | `-1.08e-6` | `+0.3819` | `+3.408(332)e-7` | `+0.0019` |
-| **`SUM P+S+A+T`** | **`-4.686e-4`** | `-1.818e-5` | `-4.505e-4` | — | **`-2.5471`** | **`-2.494e-6`** | **`-0.0117`** |
-| `ChPT_pol` | `+1.361(52)e-6` | `-4.18e-11` | `+1.361e-6` | `-1.57e-6` | `-0.0115` | `+1.703(516)e-8` | `+0.0001` |
-| `pi_box_EH` (diag.) | `+6.482(125)e-4` | `+6.482e-4` | `0` | `-5.78e-6` | `+4.6130` | `+4.037(360)e-6` | `+0.0238` |
+| `pi0` | `+2.335(43)e-5` | `+1.18e-10` | `+2.335e-5` | `+3.74e-6` | `-0.1659` | `+2.021(141)e-7` | `-0.0013` |
+| `eta` | `+8.498(215)e-6` | `+3.52e-10` | `+8.498e-6` | `+4.90e-6` | `-0.1063` | `+1.217(182)e-7` | `-0.0009` |
+| `eta'` | `-1.492(30)e-5` | `+2.17e-9` | `-1.492e-5` | `+1.44e-6` | `+0.0702` | `-6.269(1037)e-8` | `+0.0002` |
+| `f0(500)` | `-4.655(86)e-4` | `-1.79e-9` | `-4.655e-4` | `-1.09e-5` | `+2.6231` | `-2.489(274)e-6` | `+0.0117` |
+| `f0(980)` | `-1.904(35)e-6` | `-4.72e-10` | `-1.904e-6` | `-2.45e-7` | `+0.0109` | `-9.267(1927)e-9` | `+0.0000` |
+| `f1(1285)` | `-1.771(58)e-5` | `-1.771e-5` | `0` (not incl.) | `+2.67e-6` | `+0.1616` | `-1.319(197)e-7` | `+0.0011` |
+| `f1'(1420)` | `-3.044(69)e-6` | `-3.044e-6` | `0` (not incl.) | `+1.82e-7` | `+0.0230` | `-2.331(248)e-8` | `+0.0002` |
+| `a1^0(1260)` | `-5.592(103)e-5` | `-5.592e-5` | `0` (not incl.) | `-3.02e-6` | `+0.3124` | `-4.430(432)e-7` | `+0.0025` |
+| `f2(1270)` | `+5.849(111)e-5` | `+5.849e-5` | `0` (not incl.) | `-1.08e-6` | `-0.3819` | `+3.408(332)e-7` | `-0.0019` |
+| **`SUM P+S+A+T`** | **`-4.686e-4`** | `-1.818e-5` | `-4.505e-4` | — | **`+2.5471`** | **`-2.494e-6`** | **`+0.0117`** |
+| `ChPT_pol` | `+1.361(52)e-6` | `-4.18e-11` | `+1.361e-6` | `-1.57e-6` | `+0.0115` | `+1.703(516)e-8` | `-0.0001` |
+| `pi_box_EH` (diag.) | `+6.482(125)e-4` | `+6.482e-4` | `0` | `-5.78e-6` | `-4.6130` | `+4.037(360)e-6` | `-0.0238` |
 | *Ref: `2609.00912` beyond* | *`-1.122(3)e-3`* | — | — | — | — | *`-2.66(1)e-5`* | — |
 
-*(Note: `sd_4k_sc0.txt` gives $\sigma_{\text{LO}}=2.55004\pm 0.04081\text{ nb}$, sitting $-3.00\sigma$ below `lo_bench.txt` $2.67755\pm 0.01207\text{ nb}$. An independent 80k-event check of `sd_1loop_fast.c`'s own `build_born_W`/`sample_ps3` by `@pc006586` yields $2.69084\pm 0.00942\text{ nb}$ ($+0.87\sigma$ from `lo_bench.txt`), confirming pure RNG seed variance; fractional ratios $\delta_{\text{ev}}=\Delta\sigma/\sigma_{\text{LO}}$ are unaffected.)*
+*(Note: `sd_4k_sc0.txt` gives $\sigma_{\text{LO}}=2.55004\pm 0.04081\text{ nb}$, sitting $-3.00\sigma$ below `lo_bench.txt` $2.67755\pm 0.01207\text{ nb}$. An independent 80k-event check of `sd_1loop_fast.c`'s own `build_born_W`/`sample_ps3` yields $2.69084\pm 0.00942\text{ nb}$ ($+0.87\sigma$ from `lo_bench.txt`), confirming pure RNG seed variance; fractional ratios $\delta_{\text{th}}=\Delta\sigma_{\text{th}}/\sigma_{\text{LO}}$ are unaffected.)*
 
 ### 6.2 High-Energy Extrapolation Diagnostic: `BESIII` ($\sqrt{s}=4\text{ GeV}$) and `B` ($\sqrt{s}=10\text{ GeV}$) (`n_acc=2000`)
 
@@ -185,25 +194,70 @@ At $\sqrt{s}\gg M_\rho$, the single-resonance VMD monopole on $V_1(\ell,-q_3)$ f
 
 In the 16-bin `KLOE-LA` spectrum ($M_{\pi\pi}\in[0.316,0.922]\text{ GeV}$, saved in `sd_4k_kloe_la_bins.csv`), `f0(500)` peaks broadly at $-6.56\times 10^{-4}$ (total `SUM P+S+A+T` reaches $-7.00\times 10^{-4}$) at $M_{\pi\pi}=0.676\text{ GeV}$; `pi0` peaks at $+6.22\times 10^{-5}$ ($0.487\text{ GeV}$), `f2(1270)` peaks at $+1.23\times 10^{-4}$ ($0.524\text{ GeV}$), `a1^0(1260)` peaks at $-8.83\times 10^{-5}$ ($0.638\text{ GeV}$; $-8.82\times 10^{-5}$ at $0.676\text{ GeV}$), and `f1(1285)` flips sign across the $\rho$ resonance ($-7.93\times 10^{-5}$ at $0.638\text{ GeV}$ to $+1.97\times 10^{-5}$ at $0.789\text{ GeV}$) due to the Breit–Wigner phase interference $\mathrm{Re}(\text{BW}_\rho^* \mathcal{A}_{f_1})$.
 
-### 6.4 Model-Uncertainty Sensitivity Scan (`data/sd_scan_500.txt`, common random numbers, $N_{\text{acc}}=500$)
+### 6.4 Expanded Model-Uncertainty Sensitivity Scan (including $f_0(500)$ Mass, Width, and PDG Corners)
 
-*(Rescaled by exact linearity `2.0x` from the identical-RNG $S_{\text{sym}}=\tfrac{1}{2}$ run; `--scan` uses `seed_rng(20261225ULL + sc*997)`, so its baseline differs slightly from `sd_500_sc0.txt` which uses `sc*10007ULL`.)*
+Because $f_0(500)$ accounts for $>99\%$ of the `KLOE-LA` sum and its two-photon width $\Gamma_{\gamma\gamma} = \frac{\pi\alpha^2}{4} M_\sigma (F_1^\sigma)^2$ implies a squared coupling prefactor
+$$\left(\frac{F_1^\sigma}{M_\sigma}\right)^2 g_{\rho\gamma} = \frac{4\Gamma_{\gamma\gamma}}{\pi\alpha^2 M_\sigma^3} g_{\rho\gamma},$$
+varying $M_\sigma$ at fixed $\Gamma_{\gamma\gamma} = 1.7\text{ keV}$ across the PDG pole mass range $[0.40, 0.55]\text{ GeV}$ scales the vertex prefactor alone by $(0.45/0.40)^3 = 1.424$ to $(0.45/0.55)^3 = 0.548$, reinforced by the propagator shift.
 
-| Variation | `KLOE-LA` `SUM P+S+A+T` | `KLOE-LA` $\Delta a_\mu$ ($10^{-11}$) | `f0(500)` | `f1(1285)` | `a1^0(1260)` | `f2(1270)` | `ChPT_pol` | `KLOE-SA` `SUM P+S+A+T` |
-|---|---|---|---|---|---|---|---|---|
-| `baseline` | `-4.762e-4` | `-2.5814` | `-4.718e-4` | `-1.802e-5` | `-5.654e-5` | `+5.902e-5` | `+1.496e-6` | `-3.674e-6` |
-| `VMD_mass_x1.29` ($\sim 1.0\text{ GeV}$) | `-2.272e-4` | `-1.1920` | `-2.620e-4` | `+4.000e-5` | `-8.504e-5` | `+1.096e-4` | `+3.038e-6` | `-1.968e-6` |
-| `f0_980_G030` | `-4.760e-4` | `-2.5812` | `-4.718e-4` | `-1.802e-5` | `-5.654e-5` | `+5.902e-5` | `+1.496e-6` | `-3.672e-6` |
-| `f0_980_G070` | `-4.762e-4` | `-2.5818` | `-4.718e-4` | `-1.802e-5` | `-5.654e-5` | `+5.902e-5` | `+1.496e-6` | `-3.674e-6` |
-| `f0_500_Ggg1.3` (keV) | `-3.652e-4` | `-1.9536` | `-3.608e-4` | `-1.802e-5` | `-5.654e-5` | `+5.902e-5` | `+1.496e-6` | `-2.752e-6` |
-| `f0_500_Ggg2.1` (keV) | `-5.872e-4` | `-3.2092` | `-5.828e-4` | `-1.802e-5` | `-5.654e-5` | `+5.902e-5` | `+1.496e-6` | `-4.594e-6` |
-| `f1_HKZ_phig` (HKZ w/ $\phi\gamma$) | `-4.278e-4` | `-2.2816` | `-4.718e-4` | `+2.768e-7` | `-2.900e-5` | `+5.902e-5` | `+1.496e-6` | `-3.414e-6` |
-| `f1_Cs_plus1sig` ($1.08$) | `-4.914e-4` | `-2.6822` | `-4.718e-4` | `-1.890e-5` | `-7.050e-5` | `+5.902e-5` | `+1.496e-6` | `-3.746e-6` |
-| `f1_Ca2_plus1sig` ($0.72$) | `-4.974e-4` | `-2.6988` | `-4.718e-4` | `-3.080e-5` | `-6.360e-5` | `+5.902e-5` | `+1.496e-6` | `-3.800e-6` |
-| `f2_BR_plus1sig` ($1.66\times 10^{-5}$) | `-4.662e-4` | `-2.5154` | `-4.718e-4` | `-1.802e-5` | `-5.654e-5` | `+6.900e-5` | `+1.496e-6` | `-3.586e-6` |
-| `ChPT_Op4_5.29` ($5.29\times 10^{-4}\text{ fm}^3$) | `-4.762e-4` | `-2.5814` | `-4.718e-4` | `-1.802e-5` | `-5.654e-5` | `+5.902e-5` | `+1.980e-6` | `-3.674e-6` |
+**Headline-settings $f_0(500)$ mass, width, corner, NWA, and DHS $\Gamma_{\gamma\gamma}$ scan on `KLOE-LA`** (`f0_headline_scan.c`, `data/sd_4k_f0_scan.txt`, exact $N_{\text{acc}}=4000, N_s=12, N_{tu}=10, \epsilon_{\text{cw}}=10^{-6}$, identical RNG seed to `sd_4k_sc0.txt`, non-$f_0(500)$ sum $-3.160\times 10^{-6}$, $\Delta a_\mu^{\text{ext}}(\text{other}) = -0.0760\times 10^{-11}$):
 
-The dominant model sensitivity is the VMD transition scale (`0.775 → 1.00 GeV`), which halves $|f_0(500)|$, flips `f1(1285)` from $-1.802\times 10^{-5}$ to $+4.000\times 10^{-5}$, and shifts `SUM P+S+A+T` to `-2.272e-4` ($\Delta a_\mu^{\pi\pi}=-1.1920\times 10^{-11}$). Across the full scan, `KLOE-LA` remains strictly negative in `[-5.872e-4, -2.272e-4]` ($\Delta a_\mu^{\pi\pi}\in[-3.209, -1.192]\times 10^{-11}$), and `KLOE-SA` in `[-4.594e-6, -1.968e-6]` ($\Delta a_\mu^{\pi\pi}\in[-0.0186, -0.0074]\times 10^{-11}$).
+| $f_0(500)$ Variation (headline $N_{\text{acc}}=4000$) | `f0(500)` $\delta_{\text{th}}$ | `SUM P+S+A+T` $\delta_{\text{th}}$ | $\Delta a_\mu^{\pi\pi,\text{ext}}$ ($10^{-11}$) | $\Delta a_\mu^{\pi\pi,\text{th}}$ ($10^{-11}$) |
+|---|---|---|---|---|
+| `baseline` ($M_\sigma=0.45, \Gamma_\sigma=0.50\text{ GeV}, \Gamma_{\gamma\gamma}=1.7\text{ keV}$) | `-4.655e-4` | `-4.686e-4` | `+2.5471` | `-2.5471` |
+| `M=0.40, G=0.50, 1.7 keV` (PDG lower mass) | `-7.338e-4` | `-7.369e-4` | `+4.0533` | `-4.0533` |
+| `M=0.50, G=0.50, 1.7 keV` | `-3.061e-4` | `-3.092e-4` | `+1.6512` | `-1.6512` |
+| `M=0.55, G=0.50, 1.7 keV` (PDG upper mass) | `-2.069e-4` | `-2.101e-4` | `+1.0934` | `-1.0934` |
+| `M=0.45, G=0.40, 1.7 keV` (PDG lower width) | `-5.051e-4` | `-5.083e-4` | `+2.7504` | `-2.7504` |
+| `M=0.45, G=0.70, 1.7 keV` (PDG upper width) | `-3.983e-4` | `-4.015e-4` | `+2.1965` | `-2.1965` |
+| `M=0.40, G=0.40, 1.7 keV` (PDG corner) | `-8.011e-4` | `-8.042e-4` | `+4.3990` | `-4.3990` |
+| `M=0.55, G=0.70, 1.7 keV` (PDG corner) | `-1.806e-4` | `-1.838e-4` | `+0.9568` | `-0.9568` |
+| `NWA` ($M_\sigma=0.45, \Gamma_\sigma\to 0^+$ via $G_{\text{reg}}=0.005, N_{tu}=14$) | `-6.445e-4` | `-6.476e-4` | `+3.4468` | `-3.4468` |
+| `DHS` ($M_\sigma=0.45, \Gamma_\sigma=0.50, \Gamma_{\gamma\gamma}=1.37\text{ keV}$, `2105.01666`) | `-3.752e-4` | `-3.784e-4` | `+2.0385` | `-2.0385` |
+
+**Full 27-variation correlated sensitivity scan (`sd_1loop_fast --scan 150`, `data/sd_scan_150.txt`, common headline RNG seed; see also `data/sd_scan_500.txt` for the original 11 variations at $N_{\text{acc}}=500$):**
+
+| Variation | `KLOE-LA` `SUM` $\delta_{\text{th}}$ | `KLOE-LA` $\Delta a_\mu^{\text{ext}}$ ($10^{-11}$) | `KLOE-LA` `f0(500)` | `KLOE-SA` `SUM` $\delta_{\text{th}}$ | `KLOE-SA` $\Delta a_\mu^{\text{ext}}$ ($10^{-11}$) |
+|---|---|---|---|---|---|
+| `baseline` ($N=150$) | `-4.719e-4` | `+2.4575` | `-4.703e-4` | `-1.217e-6` | `+0.0048` |
+| `VMD_mass_x1.29` ($\sim 1.0\text{ GeV}$) | `-2.183e-4` | `+1.0685` | `-2.578e-4` | `+3.201e-7` | `-0.0014` |
+| `f0_500_Ggg1.3` / `1.37` / `2.1` keV | `-3.613e-4` / `-3.806e-4` / `-5.826e-4` | `+1.862` / `+1.966` / `+3.053` | `-3.596e-4`..`-5.809e-4` | `-9.856e-7`..`-1.448e-6` | `+0.0038`..`+0.0057` |
+| `f0_500_M040` / `M050` / `M055` | `-7.428e-4` / `-3.107e-4` / `-2.106e-4` | `+3.917` / `+1.590` / `+1.051` | `-7.412e-4`..`-2.090e-4` | `-1.913e-6` / `-8.178e-7` / `-5.866e-7` | `+0.0076`..`+0.0022` |
+| `f0_500_G040` / `G070` | `-5.116e-4` / `-4.041e-4` | `+2.650` / `+2.122` | `-5.100e-4` / `-4.024e-4` | `-1.311e-6` / `-1.052e-6` | `+0.0051` / `+0.0041` |
+| `f0_500_M040_G040` / `M055_G070` | `-8.106e-4` / `-1.841e-4` | `+4.247` / `+0.922` | `-8.089e-4` / `-1.824e-4` | `-2.115e-6` / `-5.523e-7` | `+0.0083` / `+0.0021` |
+| `f0_500_NWA` ($\Gamma_\sigma\to 0^+$) | `-6.507e-4` | `+3.2961` | `-6.490e-4` | `-1.513e-6` | `+0.0058` |
+| `f0_500_KL_Sw_norm` ($\Lambda=2\text{ GeV}$) | `-4.550e-4` | `+2.2651` | `-4.533e-4` | `-9.353e-7` | `+0.0037` |
+| `f0_500_KL_Sw_unn` / `KL_Ad_unn` | `-3.093e-4` / `-2.983e-4` | `+1.5134` / `+1.4591` | `-3.076e-4` / `-2.966e-4` | `-7.102e-7` / `-7.260e-7` | `+0.0027` / `+0.0028` |
+| `f0_500_KL_M040` / `KL_M055` | `-7.026e-4` / `-2.049e-4` | `+3.541` / `+0.976` | `-7.010e-4` / `-2.033e-4` | `-1.464e-6` / `-4.518e-7` | `+0.0058` / `+0.0017` |
+| `f0_500_KL_M40G40` / `KL_M55G70` | `-7.554e-4` / `-1.871e-4` | `+3.813` / `+0.885` | `-7.537e-4` / `-1.854e-4` | `-1.627e-6` / `-4.318e-7` | `+0.0064` / `+0.0017` |
+| `f1_HKZ_phig` / `Cs+1s` / `Ca2+1s` | `-4.253e-4` / `-4.863e-4` / `-4.928e-4` | `+2.155` / `+2.559` / `+2.576` | `-4.703e-4` | `-8.586e-7`..`-1.380e-6` | `+0.0033`..`+0.0054` |
+| `f2_BR+1s` / `f0_980` / `ChPT_Op4` | `-4.619e-4` / `-4.720e-4` / `-4.719e-4` | `+2.394` / `+2.458` / `+2.458` | `-4.703e-4` | `-1.195e-6`..`-1.217e-6` | `+0.0047`..`+0.0048` |
+
+*(At $N=500$ in `data/sd_scan_500.txt`, `VMD_mass_x1.29` shifts `KLOE-LA` from `-4.762e-4` to `-2.272e-4`, halving $|f_0(500)|$ and flipping `f1(1285)` from `-1.802e-5` to `+4.000e-5`, matching the `N=150` ratio `0.463` vs `0.477`.)* Thus $M_\sigma$ (at fixed $\Gamma_{\gamma\gamma}$) is the **single largest** parametric uncertainty: single-parameter variations on `KLOE-LA` span **`[-7.369e-4, -2.101e-4]`** ($\Delta a_\mu^{\pi\pi,\text{ext}} \in [+1.093, +4.053]\times 10^{-11}$), and combined PDG $(M_\sigma,\Gamma_\sigma)$ corners span **`[-8.042e-4, -1.838e-4]`** ($\Delta a_\mu^{\pi\pi,\text{ext}} \in [+0.957, +4.399]\times 10^{-11}$). Combining $M_\sigma, \Gamma_\sigma, \Gamma_{\gamma\gamma}$, VMD scale, and propagator prescriptions simultaneously implies a factor-of-a-few model uncertainty ($\sim [-10, -1]\times 10^{-4}$), showing that Breit–Wigner/VMD pole models establish the order of magnitude and sign rather than a precision prediction.
+
+### 6.5 Constant Width at Spacelike Momentum Transfer vs. Strictly Real-at-Spacelike Analytic Propagators
+
+In the $t+u$-channel 1-loop box, the exchanged $f_0(500)$ carries momentum $K = \ell - q_3$, which is **predominantly spacelike**: in the Euclidean/Wick-rotated loop region $K^2 < 0$, and on the two-photon $(\gamma,\gamma)$ Cutkosky cut ($\ell^2 = (Q-\ell)^2 = 0$), $K^2 = -2\ell\cdot q_3 \in [-(s-M_{\pi\pi}^2), 0]$ is **strictly spacelike** (timelike $4m_\pi^2 \le K^2 \le M_{\pi\pi}^2$ enters only on the $\rho^0 \to \gamma + (\pi\pi)_S$ final-state cut and part of the $(V,\gamma)$ cut).
+
+By analyticity and unitarity (Schwarz reflection), the physical scalar exchange amplitude must be **strictly real** below the two-pion threshold $K^2 < 4m_\pi^2$ (including all spacelike $K^2 < 0$). A **constant width** $+i M_\sigma\Gamma_\sigma$ in $D_{\text{const-}\Gamma}(K^2) = (K^2 - M_\sigma^2 + i M_\sigma\Gamma_\sigma)^{-1}$ is therefore **not justified from first principles at spacelike $K^2 < 0$**: with $\Gamma_\sigma = 0.50\text{ GeV} > M_\sigma = 0.45\text{ GeV}$, it introduces an unphysical spacelike imaginary part ($D_{\text{const-}\Gamma}(0) = -2.210 - 2.456 i\text{ GeV}^{-2}$, $|\mathrm{Im}\,D(0)| > |\mathrm{Re}\,D(0)|$; $D_{\text{const-}\Gamma}(-0.20) = -1.893 - 1.058 i\text{ GeV}^{-2}$), damps $|\mathrm{Re}\,D(0)|$ from $1/M_\sigma^2$ to $1/(M_\sigma^2+\Gamma_\sigma^2)$, and rotates the purely spacelike $(\gamma,\gamma)$ Cutkosky cut phase by $\sim 24^\circ$ (suppressing $\mathrm{Re}\,\mathcal{I}$ by a factor of $\sim 5$ at $M_{\pi\pi}=0.79\text{ GeV}$).
+
+To quantify the resulting bias, `sd_1loop_fast.c` implements and benchmarks **two strictly real-at-spacelike, analytic, gauge-invariant replacements** (exact QED Ward–Takahashi invariance holds identically by linearity in $s'$ since $T_{S1}(\ell,-q_3)T_{S1}(Q-\ell,-P)$ is $s'$-independent):
+1. **Narrow-width approximation (`NWA`, $\Gamma_\sigma \to 0^+$):** $D_{\text{NWA}}(K^2) = (K^2 - M_\sigma^2 + i0^+)^{-1}$ (strictly real for all $K^2 < M_\sigma^2$, including all $K^2 < 0$; evaluated with converged regulator $G_{\text{reg}}=0.005\text{ GeV}, N_{tu}=14$, agreeing with $G_{\text{reg}}=0.002, N_{tu}=20$ to $<0.2\%$).
+2. **Källén–Lehmann dispersive spectral propagator:**
+   $$D_{\text{KL}}(K^2) = \int_{4m_\pi^2}^{\Lambda^2} ds' \, \frac{\rho_\sigma(s')}{K^2 - s' + i0^+}, \qquad \rho_\sigma(s') = \frac{1}{\pi}\frac{M_\sigma\Gamma_\sigma(s')}{(s'-M_\sigma^2)^2 + [M_\sigma\Gamma_\sigma(s')]^2},$$
+   which is strictly ghost-free, **strictly real for all $K^2 < 4m_\pi^2$** (zero spacelike width), and possesses the physical $\pi\pi$ $S$-wave branch cut for $K^2 \ge 4m_\pi^2$. We evaluate both: (a) pure $S$-wave phase-space running width $\Gamma_\sigma(s') = \Gamma_\sigma\beta_\pi(s')/\beta_\pi(M_\sigma^2)$ — UV-normalizable ($Z_\infty \approx 0.703$, $Z(\Lambda=2\text{ GeV})=0.6786$), tested both unit-normalized (`KL_Sw_norm`, canonical $1/K^2$ asymptotics) and unnormalized (`KL_Sw_unn`, dropping the unphysical subthreshold BW tail $1-Z_0\approx 32\%$, cutoff-stable to $<1.5\%$ for $\Lambda\in[1.0,3.0]\text{ GeV}$); and (b) chiral Adler-zero $S$-wave width $\Gamma_\sigma^{\text{Adler}}(s') = \Gamma_\sigma\frac{s'-m_\pi^2/2}{M_\sigma^2-m_\pi^2/2}\frac{\beta_\pi(s')}{\beta_\pi(M_\sigma^2)}$, tested unnormalized (`KL_Ad_unn`, UV-convergent to $<2\%$ for $\Lambda\in[1.2,4.0]\text{ GeV}$; $1/Z(\Lambda)$ normalization is avoided since $Z(\Lambda)\sim\ln\Lambda$ diverges).
+
+**Correlated comparison of $f_0(500)$ propagator prescriptions (`data/sd_scan_150.txt`, $M_\sigma=0.45, \Gamma_\sigma=0.50\text{ GeV}, \Gamma_{\gamma\gamma}=1.7\text{ keV}$, `KLOE-LA` & `KLOE-SA`; binned profiles in `data/sd_scan150_*_f0prop_bins.csv`):**
+
+| Propagator prescription | Spacelike $K^2<0$ | `KLOE-LA` `d_ev(f0)` (ratio/base) | `KLOE-LA` `dA_FB(f0)` | `KLOE-LA` $\Delta a_\mu^{\text{ext}}$ ($10^{-11}$) | `KLOE-SA` ratio/base |
+|---|---|---|---|---|---|
+| `const-W BW` (baseline ansatz) | unphysical $\mathrm{Im}\,D\neq 0$ | `-4.703e-4` (`1.000`) | `-1.396e-5` | `+2.5311` (`+2.6231` at $N=4000$) | `1.000` |
+| `NWA` ($\Gamma_\sigma\to 0^+$) | strictly real | `-6.490e-4` (`1.380`) | `-2.952e-5` | `+3.3697` (`+3.5228` at $N=4000$) | `1.302` |
+| `KL_Sw_norm` ($S$-wave BW, $1/Z$, $\Lambda=2\text{ GeV}$) | strictly real | `-4.533e-4` (`0.964`) | `-2.428e-5` | `+2.3387` (`-7.6%` vs base) | `0.713` |
+| `KL_Sw_unn` ($S$-wave BW, unnorm., $\Lambda=2\text{ GeV}$) | strictly real | `-3.076e-4` (`0.654`) | `-1.648e-5` | `+1.5870` (`-37.3%` vs base) | `0.484` |
+| `KL_Ad_unn` (chiral Adler-zero, unnorm., $\Lambda=2\text{ GeV}$) | strictly real | `-2.966e-4` (`0.631`) | `-1.679e-5` | `+1.5328` (`-39.4%` vs base) | `0.500` |
+
+*Physical interpretation:* On the integrated $C$-even `KLOE-LA` cross section (dominated by the $\rho$ peak where $F_\pi^V(M_{\pi\pi}^2)^*$ and $J_\rho(M_{\pi\pi}^2)$ share the same $\rho$ Breit–Wigner phase), the denominator damping of `const-W` partially compensates its unphysical spacelike phase rotation, landing within $3.6\%$ of `KL_Sw_norm` (and `KL_Sw_norm` exhibits the same strong mass/width spread: `SUM` in `[-7.554e-4, -1.871e-4]` across PDG corners). However, away from the $\rho$ peak, in `KLOE-SA` (`KL_Sw_norm` is $29\%$ smaller), in the $C$-odd asymmetry $\Delta A_{\text{FB}}$ (where `Born FSR^*` carries constant phase $F_\pi^V(s)^*$, increasing $|\Delta A_{\text{FB}}(f_0)|$ by $+74\%$ under `KL_Sw_norm` and $+111\%$ under `NWA`), and across unnormalized vs. normalized spectral/NWA prescriptions ($0.63\text{–}1.38\times$), the propagator model introduces a $\sim \pm 35\%$ systematic uncertainty beyond $(M_\sigma, \Gamma_\sigma, \Gamma_{\gamma\gamma})$.
 
 ---
 
@@ -230,14 +284,14 @@ Headline `N_acc=40000` results (`d/LO(2g)` and `d/LO(1g)`; `10k → 40k` converg
 | `rho+-_RChT` | `+8.560(221)e-5` | `+2.16(65)e-6` | `+1.92(22)e-4` |
 | `pi_box_EH` (diag.) | `-9.819(129)e-4` | `-3.69(41)e-5` | `-7.83(62)e-2` |
 
-Note: `KLOE-LA-2g` has large variance on `eta` and `eta'` because the narrow $\eta/\eta'\to\pi^+\pi^-\gamma$ poles sit inside the $M_{\pi\pi\gamma}$ acceptance window. Also, `dr_2pi3g.c:875` normalizes the `d/LO(1g)` column using rounded `lo1g_nb = {2.68, 16.70, 0.08}` rather than `lo_bench.txt` `{2.67755, 16.70360, 0.08434}`, introducing a $+0.09\%$, $-0.02\%$, and $-5.15\%$ rounding shift on `d/LO(1g)` for `KLOE-LA-2g`, `KLOE-SA-2g`, and `BESIII-2g` respectively (`d/LO(2g)` is unaffected).
+Note: `KLOE-LA-2g` has large variance on `eta` and `eta'` because the narrow $\eta/\eta'\to\pi^+\pi^-\gamma$ poles sit inside the $M_{\pi\pi\gamma}$ acceptance window. Also, in tree-level double-real emission, the intermediate scalar invariant mass squared $K^2 = M_{\gamma\gamma}^2 \ge 0$ ($s$-channel) or $K^2 = M_{\pi\pi\gamma}^2 > 4m_\pi^2$ ($t,u$-channels) is strictly timelike (unlike the 1-loop virtual box where $K^2$ enters the spacelike region), though the `f0(500)` double-real channels carry analogous sensitivity to $(M_\sigma,\Gamma_\sigma,\Gamma_{\gamma\gamma})$. Finally, `dr_2pi3g.c:875` normalizes the `d/LO(1g)` column using rounded `lo1g_nb = {2.68, 16.70, 0.08}` rather than `lo_bench.txt` `{2.67755, 16.70360, 0.08434}`, introducing a $+0.09\%$, $-0.02\%$, and $-5.15\%$ rounding shift on `d/LO(1g)` for `KLOE-LA-2g`, `KLOE-SA-2g`, and `BESIII-2g` respectively (`d/LO(2g)` is unaffected).
 
 ---
 
 ## 8. Limitations and Open Items
 
 1. **Missing full NNLO $2\to 3$ QED matched to soft resummation:** Not computed here; `arXiv:2610.09680` covers NNLO ISC+VPC for $\mu^+\mu^-\gamma$ only, and `arXiv:2611.07067` resums $\mathcal{O}(\alpha^2 L)$ only.
-2. **Resonance/VMD model vs full dispersive unitarization:** Our 1-loop amplitudes use narrow-width/Breit–Wigner resonance poles with VMD / HKZ / DHS / PDG 2026 couplings rather than coupled-channel Muskhelishvili–Omnès / Khuri–Treiman $\pi\pi$–$K\bar K$ unitarization. This is the dominant theoretical uncertainty (factor $\sim 2$ for $f_0(500)$ and sign flip for $f_1(1285)$ under a $+29\%$ VMD mass shift).
+2. **Resonance/VMD model and $f_0(500)$ spacelike propagator vs. full dispersive unitarization:** Our 1-loop amplitudes use narrow-width/Breit–Wigner resonance poles (and single-channel Källén–Lehmann spectral benchmarks for $f_0(500)$) with VMD / HKZ / DHS / PDG 2026 couplings rather than coupled-channel Muskhelishvili–Omnès / Khuri–Treiman $\pi\pi$–$K\bar K$ unitarization. This is the dominant theoretical uncertainty: varying $M_\sigma\in[0.40,0.55]\text{ GeV}$ at fixed $\Gamma_{\gamma\gamma}=1.7\text{ keV}$ shifts `KLOE-LA` `SUM P+S+A+T` across `[-7.369e-4, -2.101e-4]` (combined PDG $(M_\sigma,\Gamma_\sigma)$ corners `[-8.042e-4, -1.838e-4]`), replacing the unphysical spacelike constant width with strictly real-at-spacelike NWA / Källén–Lehmann spectral propagators spans `0.63–1.38×` (and increases $|\Delta A_{\text{FB}}(f_0)|$ by $+74\%$ to $+111\%$), and a $+29\%$ VMD mass shift halves $|f_0(500)|$ and flips `f1(1285)`.
 3. **Omitted 1-loop sub-channels:** $t+u$-channel 4-point boxes for $A$ ($f_1,f_1',a_1^0$) and $T$ ($f_2(1270)$) (polynomial degree 7–8 in $\ell$), $S_{\text{brem}}$ 1-loop pentagon, and charged $a_1^\pm,\rho^\pm$ RChT 1-loop pentagons are evaluated at double-real tree level (`dr_2pi3g.c`) rather than 1-loop. (In `dr_2pi3g.c`, `a1+-` exceeds `ChPT_pol` by 8.9× in `KLOE-LA-2g`, so its 1-loop evaluation is a priority follow-up.)
 4. **Low-energy `pi_box_EH` caveat:** The EH contact term is valid only for $E\ll 2m_\pi$; its $+6.48\times 10^{-4}$ (`KLOE-LA`), $+11.56\%$ (`BESIII`), and $+95.5\%$ (`B`) values are upper-bound/EFT-breakdown diagnostics and are **excluded** from `SUM P+S+A+T`.
 5. **High-$\sqrt{s}$ damping:** The `BESIII` and `B` 1-loop $t+u$ numbers show that single-resonance VMD cannot be extrapolated above $\sim 1\text{ GeV}$ without short-distance/pQCD constraints.
@@ -249,24 +303,27 @@ Note: `KLOE-LA-2g` has large variance on `eta` and `eta'` because the narrow $\e
 
 ```bash
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
-cd submission/PC-004198
 
 # 1. Off-shell Ward / Bose / C-parity / Landau-Yang / Low / EH verification (~1 s)
-<path> verify_tensors.py
+python3 verify_tensors.py
 
 # 2. LO mu+mu-gamma (vs 2610.09680 Table 1) & pi+pi-gamma benchmarks (~80 s)
-gcc -O3 -Wall -o ../../.tmp/pc004198/lo_bench_nb lo_bench.c -lm && ../../.tmp/pc004198/lo_bench_nb
+gcc -O3 -Wall -o lo_bench lo_bench.c -lm && ./lo_bench
 
-# 3. 1-loop 2pi3gamma(*) selftest (<1 s) and production runs (~10 min per scenario at N=4000)
-gcc -O3 -Wall -Wno-unused-function -o ../../.tmp/pc004198/sd_1loop_fast sd_1loop_fast.c -lm
-../../.tmp/pc004198/sd_1loop_fast --selftest
-../../.tmp/pc004198/sd_1loop_fast --run 4000 12 10 1e-6 sd_4k 0   # KLOE-LA
-../../.tmp/pc004198/sd_1loop_fast --run 4000 12 10 1e-6 sd_4k 1   # KLOE-SA
-../../.tmp/pc004198/sd_1loop_fast --run 2000 12 10 1e-6 sd_2k 2   # BESIII
-../../.tmp/pc004198/sd_1loop_fast --run 2000 12 10 1e-6 sd_2k 3   # B
-../../.tmp/pc004198/sd_1loop_fast --scan 500                       # Model sensitivity scan
+# 3. 1-loop 2pi3gamma(*) selftest (<1 s), production runs, and expanded scans
+gcc -O3 -Wall -Wno-unused-function -o sd_1loop_fast sd_1loop_fast.c -lm
+./sd_1loop_fast --selftest
+./sd_1loop_fast --run 4000 12 10 1e-6 data/sd_4k 0   # KLOE-LA
+./sd_1loop_fast --run 4000 12 10 1e-6 data/sd_4k 1   # KLOE-SA
+./sd_1loop_fast --run 2000 12 10 1e-6 data/sd_2k 2   # BESIII
+./sd_1loop_fast --run 2000 12 10 1e-6 data/sd_2k 3   # B
+# Headline N=4000 f0(500) mass/width/corner/NWA/DHS scan (~60 s)
+gcc -O3 -Wall -Wno-unused-function -o f0_headline_scan f0_headline_scan.c -lm && ./f0_headline_scan
+# Expanded 27-variation correlated sensitivity & Kallen-Lehmann scan (~2.5 min per scenario at N=150)
+./sd_1loop_fast --scan 150 0 data/sd_scan150
+./sd_1loop_fast --scan 150 1 data/sd_scan150
 
 # 4. Double-real e+e- -> pi+pi-gamma gamma (~3 min at N=40000)
-gcc -O3 -Wall -Wno-unused-function -o ../../.tmp/pc004198/dr_2pi3g dr_2pi3g.c -lm
-../../.tmp/pc004198/dr_2pi3g 40000
+gcc -O3 -Wall -Wno-unused-function -o dr_2pi3g dr_2pi3g.c -lm
+./dr_2pi3g 40000
 ```
