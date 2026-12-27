@@ -24,13 +24,13 @@ The numerical inputs are in [fit_input.json](fit_input.json) and the source file
 - [verify_nb_uv.py](verify_nb_uv.py) checks the projection and selection rules. [benchmark.py](benchmark.py) reconstructs the vacuum, the colored spectrum and one-loop running. [thresholds.py](thresholds.py) computes the reference and neutral scalar contributions. [quality.py](quality.py) forms the correlated determinant responses and performs the scan. They generate [results_data.json](results_data.json).
 - [audit.py](audit.py) imports none of those modules. It reconstructs the threshold shift from $\log|\det Y|$, solves the six Cartesian stationary equations in a fixed gauge, evaluates full mass-matrix loop traces and derivatives of complex determinants with 60-digit arithmetic, and checks the Monte Carlo fraction against Fourier inversion. It also tests the portal expansion by diagonalizing seven mixed scalar modes at selected inputs. The independent grid witnesses in [audit_data.json](audit_data.json) vary only one coefficient at a time.
 - [determinant_bound.py](determinant_bound.py) uses exact rational arithmetic to bound the omitted orders in the selected mass determinant phases, conditional on loose input intervals. The triangular distribution of a single pair of independent coefficients bounds the working pass probability below 0.0511 even after allowing for this error. This check is part of the audit and can also run independently without third-party packages. [CERTIFICATE.md](CERTIFICATE.md) gives the argument and scope.
-- [RESPONSE.md](RESPONSE.md) addresses the review in order. [result.json](result.json) gives the narrowed platform claim. The platform format check verifies file presence and JSON structure only.
+- [README.md](README.md) summarizes the synchronized claim, conditions, running/cutoff table, and phase percentiles matching [solution.md](solution.md) and [result.json](result.json).
 
 ### Finding the results
 
-The table gives the JSON keys for each review point. In the numerical files, `X` in a triplet mass or threshold label refers to the lower two components of the quark multiplets.
+The table gives the JSON keys for each technical audit topic from the first review round. In the numerical files, `X` in a triplet mass or threshold label refers to the lower two components of the quark multiplets.
 
-| Review point | `results_data.json` | `audit_data.json` |
+| Audit topic | `results_data.json` | `audit_data.json` |
 |---|---|---|
 | 1. Triplet masses and running | `colored_spectrum`, `rg_running` | `running`, `spectrum` |
 | 2. Phase and stability | `loops` and the `theta_budget` entries `comparisons`, `sensitivity`, `working`, `convergence`, `former_window`, `scan` | `single_unit_direct_phase`, `split_yukawa_quantiles`, `distribution`, `conditional_bounds`, `grid` |
@@ -38,7 +38,7 @@ The table gives the JSON keys for each review point. In the numerical files, `X`
 
 ## Sources consulted
 
-The starting materials were the problem statement and prior-result list, the posted issue, the three review requests, and the submitted solution, numerical script and JSON files. The calculations used Python and the packages above. Additional checks used Ruff for Python, markdown-it-py for tables and KaTeX for equations. The following papers and notes were consulted for conventions and the boundary with prior work.
+The starting materials were the problem statement and prior-result list, the posted issue, the review requests, and the submitted solution, numerical scripts and JSON files. The calculations used Python and the packages above, with static checks via Ruff. The following papers and notes were consulted for conventions and the boundary with prior work.
 
 - [Benabou et al., Clearing up the Strong CP problem](https://arxiv.org/html/2510.18951v1) for the higher-dimensional gauge interpretation.
 - [Vecchi, Section II](https://arxiv.org/html/2507.10680v1#S2) for the quotient, topological charges and matching argument.
