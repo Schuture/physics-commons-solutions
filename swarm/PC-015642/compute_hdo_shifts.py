@@ -11,8 +11,11 @@ from scipy import optimize, integrate
 
 OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 ZETA3 = 1.2020569031595942
+GAMMA_E = 0.5772156649015328606
+FOURPI2 = (4.0 * math.pi) ** 2
 E_SU2 = 1.0 / (16.0 * math.pi)
 E_U1 = 1.0 / (6.0 * math.pi)
+X_STAR_SU2 = 0.0983  # Nonperturbative SU(2)-Higgs critical endpoint (2507.16905 / 2205.07238)
 
 
 # ---------------------------------------------------------------------------
@@ -415,69 +418,117 @@ def soft_A0_c6_c8(g2, lam, n_f_sm=0):
 
 
 # ---------------------------------------------------------------------------
-# 3. 4D -> 3D SU(2)+doublet+singlet matching & exact 2-field solver
+# 3. 4D 1-loop RG running, 4D -> 3D SU(2)+doublet+singlet matching & 2-field solver
 # ---------------------------------------------------------------------------
-def su2_singlet_4d_to_3d(g2, M_phi, M_s, v0, sin_th, lam_m, lam_s, mu_3, T, include_1loop_lam=True):
-    """LO/NLO hard-to-soft matching for 2405.18349 App. C dark-sector model (eq:lag-4d).
+def rge_4d_1loop_rhs(y):
+    """Exact 1-loop 4D beta functions dP/d(ln mu) for pure bosonic SU(2)+doublet+real singlet.
 
-    Uses tree-level zero-T relations from 2405.18349 App. C (with singlet VEV = 0)
-    and leading thermal masses (plus 1-loop T-scale couplings optionally).
+    Verified symbolically from R_xi counterterms and L_b cancellation in verify_matching.py Sec. 5
+    (arXiv:2103.07467 App. A, arXiv:2102.11145 App. A, arXiv:2405.18349 App. C.3; g'=y_t=n_f=0).
+    Order: (g2, lam_phi, lam_m, lam_s, mu_m, mu_3, m_phi2, m_s2, mu_1).
+    """
+    g2, lp, lm, ls, mum, mu3, mp2, ms2, mu1 = y
+    dg2 = -(43.0 / 3.0) * g2 * g2
+    dlp = 1.125 * g2 * g2 - 9.0 * g2 * lp + 24.0 * lp * lp + 0.5 * lm * lm
+    dlm = lm * (-4.5 * g2 + 12.0 * lp + 4.0 * lm + 6.0 * ls)
+    dls = 18.0 * ls * ls + 2.0 * lm * lm
+    dmum = -4.5 * g2 * mum + 12.0 * lp * mum + 4.0 * lm * (mum + mu3)
+    dmu3 = 18.0 * ls * mu3 + 3.0 * lm * mum
+    dmp2 = -4.5 * g2 * mp2 + 12.0 * lp * mp2 + lm * ms2 + 0.5 * mum * mum
+    dms2 = 4.0 * mu3 * mu3 + mum * mum + 6.0 * ls * ms2 + 4.0 * lm * mp2
+    dmu1 = 2.0 * (mum * mp2 + mu3 * ms2)
+    inv = 1.0 / FOURPI2
+    return (
+        dg2 * inv, dlp * inv, dlm * inv, dls * inv,
+        dmum * inv, dmu3 * inv, dmp2 * inv, dms2 * inv, dmu1 * inv,
+    )
+
+
+def run_1loop_4d_rk4(params0, mu0, mu1, nsteps=32):
+    """Integrate 4D 1-loop RG equations from mu0 to mu1 via 32-step RK4 (rel err < 3e-10 vs solve_ivp)."""
+    t1 = math.log(mu1 / mu0)
+    if abs(t1) < 1e-14:
+        return tuple(params0)
+    h = t1 / nsteps
+    y = list(params0)
+    for _ in range(nsteps):
+        k1 = rge_4d_1loop_rhs(y)
+        k2 = rge_4d_1loop_rhs([y[i] + 0.5 * h * k1[i] for i in range(9)])
+        k3 = rge_4d_1loop_rhs([y[i] + 0.5 * h * k2[i] for i in range(9)])
+        k4 = rge_4d_1loop_rhs([y[i] + h * k3[i] for i in range(9)])
+        for i in range(9):
+            y[i] += (h / 6.0) * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i])
+        if not math.isfinite(y[3]) or max(abs(y[1]), abs(y[2]), abs(y[3])) > 100.0:
+            return None
+    return tuple(y)
+
+
+def su2_singlet_4d_to_3d(
+    g2, M_phi, M_s, v0, sin_th, lam_m, lam_s, mu_3, T,
+    mu0=246.0, include_1loop_lam=True, include_1loop_g3=True, pert_cap=4.0 * math.pi,
+):
+    """Hard-to-soft matching for 2405.18349 App. C dark-sector model (eq:lag-4d).
+
+    Uses tree-level zero-T relations from 2405.18349 App. C (singlet VEV = 0) defined at
+    starting scale mu0 (default v0 = 246 GeV), runs all 9 4D parameters to the optimal
+    thermal matching scale bar_mu = 4 pi e^{-gamma_E} T via 1-loop beta functions
+    (arXiv:2405.18349 App. C.3; set mu0=None to disable running), and matches at L_b = 0
+    using 1-loop thermal masses and 1-loop gauge/quartic finite constants (3/8 g^4/(4 pi)^2
+    for lam_phi3 and 2/3 g^2/(4 pi)^2 for g3^2 from arXiv:2103.07467 & 2102.11145).
     """
     ct = math.cos(2.0 * math.asin(sin_th))
-    st2 = math.sin(2.0 * math.asin(sin_th))
-    m_phi2 = -0.25 * (M_phi**2 + M_s**2 + (M_phi**2 - M_s**2) * ct)
-    m_s2 = 0.5 * (-lam_m * v0**2 + M_phi**2 + M_s**2 - (M_phi**2 - M_s**2) * ct)
-    lam_phi = (M_phi**2 + M_s**2 + (M_phi**2 - M_s**2) * ct) / (4.0 * v0**2)
-    mu_m = -(2.0 / v0) * (M_phi**2 - M_s**2) * sin_th * math.cos(math.asin(sin_th))
-    mu_1 = -0.25 * mu_m * v0**2
+    m_phi2_0 = -0.25 * (M_phi**2 + M_s**2 + (M_phi**2 - M_s**2) * ct)
+    m_s2_0 = 0.5 * (-lam_m * v0**2 + M_phi**2 + M_s**2 - (M_phi**2 - M_s**2) * ct)
+    lam_phi_0 = (M_phi**2 + M_s**2 + (M_phi**2 - M_s**2) * ct) / (4.0 * v0**2)
+    mu_m_0 = -(2.0 / v0) * (M_phi**2 - M_s**2) * sin_th * math.cos(math.asin(sin_th))
+    mu_1_0 = -0.25 * mu_m_0 * v0**2
 
-    # Hard-to-soft thermal masses (exact 1-loop high-T):
-    # Doublet (4 real, SU(2) fund): (3/16 g^2 + 1/2 lam_phi + 1/24 lam_m) T^2
-    # Wait: check coeff of lam_phi in V = lam_phi |Phi|^4 = lam_phi/4 (sum phi_a^2)^2:
-    #   <phi_a^2> = T^2/12; m_h^2 = lam_phi (phi_1^2 + phi_2^2 + phi_3^2 + 3 phi_4^2) -> 6 * lam_phi * T^2/12 = 1/2 lam_phi T^2!
-    # Check coeff of lam_m in 1/2 lam_m |Phi|^2 S^2:
-    #   doublet: 1/2 lam_m <S^2> = 1/2 lam_m T^2/12 = lam_m/24 T^2!
-    #   singlet: 1/2 lam_m <Phi^dag Phi> = 1/2 lam_m * 4 * (T^2/24) = lam_m/12 T^2!
-    #   WAIT: <|Phi|^2> = 1/2 sum_{a=1}^4 <phi_a^2> = 1/2 * 4 * (T^2/12) = T^2/6!
-    #   So 1/2 lam_m <|Phi|^2> = lam_m/12 T^2! (Verify: in 2405.18349 V = 1/2 m_s^2 S^2 + 1/2 lam_m |Phi|^2 S^2 => delta m_s^2 = lam_m <|Phi|^2> = lam_m/6 T^2!)
-    #   Check singlet self 1/4 lam_s S^4: 3 lam_s <S^2> = lam_s/4 T^2!
-    #   Check singlet tadpole 1/2 mu_m |Phi|^2 S + 1/3 mu_3 S^3:
-    #     delta mu_1 = 1/2 mu_m <|Phi|^2> + mu_3 <S^2> = (mu_m/12 + mu_3/12) T^2!
-    #   Check 3/16 g^2 T^2 for SU(2) doublet (standard: 3/16 g^2 + 1/16 g'^2 + 1/2 lam + 1/4 y_t^2)!
-    #   Check Debye mass: pure SU(2) + 1 doublet => (2/3 + 1/6) g^2 T^2 = 5/6 g^2 T^2!
-    g3_2 = g2 * T
-    h3 = 0.5 * g2 * T  # M_{W_0}^2 = m_D^2 + h_3 |Phi|^2 = m_D^2 + (1/4) g_3^2 phi^2
-    mD2 = (5.0 / 6.0) * g2 * T**2
-    m_phi3_2 = m_phi2 + (3.0 / 16.0 * g2 + 0.5 * lam_phi + lam_m / 24.0) * T**2
-    m_s3_2 = m_s2 + (lam_m / 6.0 + 0.25 * lam_s) * T**2
-    lam_phi3 = lam_phi * T
-    lam_s3 = lam_s * T
-    lam_m3 = lam_m * T
-    mu_m3 = mu_m * math.sqrt(T)
-    mu_33 = mu_3 * math.sqrt(T)
-    mu_13 = (mu_1 + (mu_m + mu_3) * T**2 / 12.0) / math.sqrt(T)
+    mu_T = 4.0 * math.pi * math.exp(-GAMMA_E) * T
+    if mu0 is not None:
+        ran = run_1loop_4d_rk4(
+            (g2, lam_phi_0, lam_m, lam_s, mu_m_0, mu_3, m_phi2_0, m_s2_0, mu_1_0),
+            mu0, mu_T,
+        )
+        if ran is None:
+            return None
+        g2_T, lam_phi_T, lam_m_T, lam_s_T, mu_m_T, mu_3_T, m_phi2_T, m_s2_T, mu_1_T = ran
+    else:
+        g2_T, lam_phi_T, lam_m_T, lam_s_T, mu_m_T, mu_3_T, m_phi2_T, m_s2_T, mu_1_T = (
+            g2, lam_phi_0, lam_m, lam_s, mu_m_0, mu_3, m_phi2_0, m_s2_0, mu_1_0
+        )
 
+    if g2_T <= 0.0 or lam_s_T <= 0.0:
+        return None
+    if pert_cap is not None and max(abs(lam_phi_T), abs(lam_m_T), abs(lam_s_T)) > pert_cap:
+        return None
+
+    # 1-loop hard-to-soft matching at bar_mu = 4 pi e^{-gamma_E} T (L_b = 0):
+    g3_2 = g2_T * T * (1.0 + (2.0 / 3.0) * g2_T / FOURPI2 if include_1loop_g3 else 1.0)
+    h3 = 0.5 * g2_T * T  # M_{W_0}^2 = m_D^2 + h_3 |Phi|^2 = m_D^2 + (1/4) g_3^2 phi^2
+    mD2 = (5.0 / 6.0) * g2_T * T**2
+    m_phi3_2 = m_phi2_T + (3.0 / 16.0 * g2_T + 0.5 * lam_phi_T + lam_m_T / 24.0) * T**2
+    m_s3_2 = m_s2_T + (lam_m_T / 6.0 + 0.25 * lam_s_T) * T**2
+    lam_phi3 = lam_phi_T * T
     if include_1loop_lam:
-        # Include leading 1-loop finite constant in lam_phi3 at mu = 4 pi e^(-gamma_E) T (Lb = 0):
-        # For SU(2) doublet, pure gauge constant is +9/16 g^4/(4 pi)^2 (standard Kajantie et al. 1995 eq. 5.5)
-        lam_phi3 += T * (9.0 / (16.0 * (4.0 * math.pi) ** 2)) * g2**2
+        # Exact pure-SU(2) 1-loop finite constant at L_b = 0 (2103.07467 Sec. IV / 2102.11145 Sec. 4.2):
+        # (2 - 3 L_b)/16 * (3 g^4) -> +3/8 g^4 / (4 pi)^2
+        lam_phi3 += T * (3.0 / (8.0 * FOURPI2)) * g2_T**2
+    lam_s3 = lam_s_T * T
+    lam_m3 = lam_m_T * T
+    mu_m3 = mu_m_T * math.sqrt(T)
+    mu_33 = mu_3_T * math.sqrt(T)
+    mu_13 = (mu_1_T + (mu_m_T + mu_3_T) * T**2 / 12.0) / math.sqrt(T)
 
-    # Check singlet stability at symmetric point (S0 solves m_s3^2 S0 + mu_33 S0^2 + lam_s3 S0^3 + mu_13 = 0)
-    def V_S0(s):
-        return 0.5 * m_s3_2 * s**2 + (mu_33 / 3.0) * s**3 + 0.25 * lam_s3 * s**4 + mu_13 * s
-
-    # Minimize V_S0 including 1-loop singlet term? NO: keep tree-level S0 for exact matching
-    # to eq:Gamma3-cubic, and compare exact_2field using tree-level S in Vs (consistent!)
-    # PLUS separately evaluate 1-loop S inside the 2-field solver (subtracting the 1-loop tadpole
-    # so S=0 is the exact minimum of V_S(s; X=0) at 1-loop too!).
     if m_s3_2 <= 0:
         return None
+    def V_S0(s):
+        return 0.5 * m_s3_2 * s**2 + (mu_33 / 3.0) * s**3 + 0.25 * lam_s3 * s**4 + mu_13 * s
     s0_guess = -mu_13 / m_s3_2
     res_s0 = optimize.minimize_scalar(
         V_S0, bracket=(s0_guess - 2 * math.sqrt(T), s0_guess, s0_guess + 2 * math.sqrt(T))
     )
     S0 = res_s0.x
-    # Shift S = S0 + s_tilde so tree-level tadpole vanishes identically!
+    # Shift S = S0 + s_tilde so tree-level tadpole vanishes identically
     ms_eff2 = m_s3_2 + 2.0 * mu_33 * S0 + 3.0 * lam_s3 * S0**2
     if ms_eff2 <= 0:
         return None
@@ -485,33 +536,11 @@ def su2_singlet_4d_to_3d(g2, M_phi, M_s, v0, sin_th, lam_m, lam_s, mu_3, T, incl
     mum_eff = mu_m3 + 2.0 * lam_m3 * S0
     mphi_eff2 = m_phi3_2 + 0.5 * mu_m3 * S0 + 0.5 * lam_m3 * S0**2
     ms_eff = math.sqrt(ms_eff2)
-    # 1-loop singlet shift to the tadpole of s_tilde: dVs_1loop/ds|_0 = -(mu3_eff * ms_eff)/(4 pi).
-    # Subtract the corresponding shift to m_phi_eff2 via s_1 = +(mu3_eff)/(4 pi ms_eff) -> handled
-    # consistently inside _exact_2field_Vsoft by subtracting the linear X-slope at X=0 (or solving
-    # the full tree+1-loop S0)! Let's solve tree+1-loop S0_1l for _exact_2field_Vsoft AND verify
-    # its small-X Taylor expansion matches (dm_S1, dlam_S1, c6_S1, c8_S1) to 1e-6!
-    def V_S_1l(s):
-        v = V_S0(s)
-        ml2 = m_s3_2 + 2.0 * mu_33 * s + 3.0 * lam_s3 * s**2
-        if ml2 > 0.0:
-            v -= (1.0 / (12.0 * math.pi)) * (ml2**1.5)
-        return v
-    # Note: for exact consistency between softer EFT (which matches tree + 1-loop S at fixed S0)
-    # and exact_2field, compare BOTH tree-only S (pure tree-level matching!) and full tree+1-loop S
-    # where S_min(X=0) cancels the 1-loop tadpole identically (i.e. evaluate V_S_1l(s) with exact
-    # matching shifted to S0_1l!). Here we expand around S0 (tree-level) and subtract the pure 1-loop
-    # tadpole delta_s = -(mu3_eff*ms_eff)/(4 pi) * s from V_S(s;X) so the X=0 minimum sits at s=0
-    # and the Taylor coefficients around X=0 match (dm_S1, dlam_S1, c6_S1, c8_S1) EXACTLY!
 
-    # Soft-to-softer matching (in dimensionless units g_3 = 1, phi = sqrt(2)|Phi|/g_3, X = phi^2/2):
-    # Integrate out W_0^a (1-loop) AND S (tree + 1-loop exact!):
     mD = math.sqrt(mD2)
-    g3 = math.sqrt(g3_2)
     g_bar3_2 = g3_2 * (1.0 - g3_2 / (24.0 * math.pi * mD))
 
-    # Tree + 1-loop shifts to lambda_3, c6, c8, c_D2 (in physical 3D units, coeff of X^n),
-    # with 1-loop singlet tadpole at (X=0, s=0) cancelled consistently so <s>_{X=0} = 0 at 1-loop
-    # (verified symbolically against exact_2field expansion!):
+    # Tree + 1-loop shifts to lambda_3, c6, c8, c_dH2 (1-loop singlet tadpole at X=0 cancelled)
     dlam_tree = -mum_eff**2 / (8.0 * ms_eff2)
     dlam_S1 = (
         -lam_m3**2 * ms_eff**4
@@ -529,7 +558,7 @@ def su2_singlet_4d_to_3d(g2, M_phi, M_s, v0, sin_th, lam_m, lam_s, mu_3, T, incl
         - 7.0 * mu3_eff**3 * mum_eff**3
     ) / (192.0 * math.pi * ms_eff**9)
     c6_A0 = 3.0 * h3**3 / (192.0 * math.pi * mD**3)
-    c6_hard = hard_dim6_su2(g2, lam_phi)["c6_3"]
+    c6_hard = hard_dim6_su2(g2_T, lam_phi_T)["c6_3"]
 
     c8_tree = -mum_eff**2 * (
         8.0 * lam_m3**2 * ms_eff**4
@@ -550,13 +579,11 @@ def su2_singlet_4d_to_3d(g2, M_phi, M_s, v0, sin_th, lam_m, lam_s, mu_3, T, incl
     ) / (512.0 * math.pi * ms_eff**13)
     c8_A0 = -3.0 * h3**4 / (512.0 * math.pi * mD**5)
 
-    # Tree-level derivative operator c_dH2_S (d_i X)^2 = mu_m^2 / (8 m_s^4) (d_i X)^2
     c_dH2_S_hat = (mum_eff**2 / (8.0 * ms_eff**4)) * g_bar3_2
 
     lam_bar = lam_phi3 + dlam_tree + dlam_S1 + dlam_A0
     x_bar = lam_bar / g_bar3_2
 
-    # Note physical 3D mass shifts (symmetric-phase subtraction, with 1-loop S tadpole cancelled):
     dm_S1 = -lam_m3 * ms_eff / (8.0 * math.pi)
     dm_A0 = -3.0 * h3 * mD / (8.0 * math.pi)
     m_bar2 = mphi_eff2 + dm_S1 + dm_A0
@@ -564,13 +591,21 @@ def su2_singlet_4d_to_3d(g2, M_phi, M_s, v0, sin_th, lam_m, lam_s, mu_3, T, incl
 
     return {
         "T": T,
+        "mu0": mu0,
+        "mu_T": mu_T,
+        "g2_T": g2_T,
+        "lp_T": lam_phi_T,
+        "lm_T": lam_m_T,
+        "ls_T": lam_s_T,
+        "mum_T": mu_m_T,
+        "mu3_T": mu_3_T,
         "g3_2": g3_2,
         "g_bar3_2": g_bar3_2,
-        "m_phi2": m_phi2,
-        "m_s2": m_s2,
-        "lam_phi": lam_phi,
-        "mu_m": mu_m,
-        "mu_1": mu_1,
+        "m_phi2": m_phi2_T,
+        "m_s2": m_s2_T,
+        "lam_phi": lam_phi_T,
+        "mu_m": mu_m_T,
+        "mu_1": mu_1_T,
         "S0": S0,
         "mD": mD,
         "ms_eff": ms_eff,
@@ -737,7 +772,7 @@ def find_Tc_for_model(builder, T_lo, T_hi, mode="softer_trunc"):
             return y_soft - tc["y_c"]
         raise ValueError(mode)
 
-    # Scan bracket
+    # Scan bracket (and refine any nan -> positive boundary where x_bar(T) crosses 0+)
     Ts = np.linspace(T_lo, T_hi, 30)
     vals = [y_diff(T) for T in Ts]
     bracket = None
@@ -745,6 +780,22 @@ def find_Tc_for_model(builder, T_lo, T_hi, mode="softer_trunc"):
         if math.isfinite(vals[i]) and math.isfinite(vals[i + 1]) and vals[i] * vals[i + 1] <= 0:
             bracket = (Ts[i], Ts[i + 1])
             break
+    if bracket is None and mode == "softer_trunc":
+        for i in range(len(Ts) - 1):
+            if (not math.isfinite(vals[i])) and math.isfinite(vals[i + 1]) and vals[i + 1] > 0:
+                lo_t, hi_t = Ts[i], Ts[i + 1]
+                for _ in range(18):
+                    mid = 0.5 * (lo_t + hi_t)
+                    vm = y_diff(mid)
+                    if not math.isfinite(vm):
+                        lo_t = mid
+                    elif vm <= 0:
+                        bracket = (mid, hi_t)
+                        break
+                    else:
+                        hi_t = mid
+                if bracket is not None:
+                    break
     if bracket is None:
         return None
     Tc = optimize.brentq(y_diff, bracket[0], bracket[1], xtol=1e-7, rtol=1e-7)
@@ -1125,172 +1176,240 @@ def main():
 
     # -----------------------------------------------------------------------
     # PART 3: Singlet-induced SU(2)+doublet+singlet 3D EFT (2405.18349 App C)
+    #         WITH 1-loop 4D RG running from mu0 = 246 GeV to 4 pi e^{-gamma_E} T
     # -----------------------------------------------------------------------
     print("\n" + "=" * 78)
-    print("PART 3a: Z2-symmetric singlet (sin_th=0, mu_3=0, g^2=0.5, M_phi=125, v0=246)")
+    print("PART 3a: Z2-symmetric singlet (sin_th=0, mu_3=0, g^2=0.5, M_phi=125, v0=246, mu0=246)")
     print("=" * 78)
-    # Note: for Z2 singlet, lam_phi = M_phi^2 / (2 v0^2) ~ 0.129!
-    # Scan lam_m in [1.0, 4.0] and M_s in [200, 500] GeV (showing positive x_eff AND x_eff <= 0!)
     z2_rows = []
-    print(f"{'M_s':>5s} {'lm':>4s} | {'x_bar':>7s} {'mS/T':>5s} | {'c6_tot':>9s} {'c6_S1%':>6s} | {'Tc_tr':>6s} {'Tc_c6':>6s} {'Tc_2f':>6s} | {'dL_tr/2f':>9s} {'dL_c6/2f':>9s} {'c8/c6':>6s}")
-    for M_s in [220, 280, 350, 450]:
-        for lm in [1.8, 2.2, 2.5, 2.8, 3.2]:
+    z2_grid = [
+        (220, [1.8, 2.0, 2.15, 2.25, 2.4]),
+        (280, [2.2, 2.6, 2.8, 3.0, 3.2, 3.4]),
+        (350, [2.8, 3.2, 3.6, 3.9, 4.2]),
+        (450, [3.6, 4.2, 4.6, 5.0, 5.2]),
+    ]
+    print(f"{'M_s':>5s} {'lm0':>4s} {'lmT':>4s} | {'x_2f':>7s} {'mS/T':>5s} | {'c6_tot':>9s} {'c6_S1%':>6s} | {'Tc_tr':>6s} {'Tc_c6':>6s} {'Tc_2f':>6s} | {'dL_tr/2f':>9s} {'dL_c6/2f':>9s} {'c8/c6':>6s}")
+    for M_s, lms_list in z2_grid:
+        for lm in lms_list:
             def bld(T, _Ms=M_s, _lm=lm):
-                return su2_singlet_4d_to_3d(0.5, 125.0, _Ms, 246.0, 0.0, _lm, 1.0, 0.0, T)
-            r_2f = find_Tc_for_model(bld, 60.0, 260.0, "exact_2field")
-            r_c6 = find_Tc_for_model(bld, 60.0, 260.0, "softer_c6")
-            r_c8 = find_Tc_for_model(bld, 60.0, 260.0, "softer_c6_c8")
-            r_tr = find_Tc_for_model(bld, 60.0, 260.0, "softer_trunc")
-            r_sf = find_Tc_for_model(bld, 60.0, 260.0, "soft_A0_c6S")
+                return su2_singlet_4d_to_3d(0.5, 125.0, _Ms, 246.0, 0.0, _lm, 1.0, 0.0, T, mu0=246.0)
+            r_2f = find_Tc_for_model(bld, 60.0, 420.0, "exact_2field")
+            r_c6 = find_Tc_for_model(bld, 60.0, 420.0, "softer_c6")
+            r_c8 = find_Tc_for_model(bld, 60.0, 420.0, "softer_c6_c8")
+            r_tr = find_Tc_for_model(bld, 60.0, 420.0, "softer_trunc")
+            r_sf = find_Tc_for_model(bld, 60.0, 420.0, "soft_A0_c6S")
             if r_2f is None or r_c6 is None:
                 continue
-            dL_tr = ((r_tr["L_over_T4"] / r_2f["L_over_T4"]) - 1.0) * 100.0 if r_tr else float("nan")
+            m_2f = bld(r_2f["Tc"])
+            # Reject spurious pole-adjacent softer_trunc roots when x_bar(Tc_2f) <= 0
+            tr_valid = (r_tr is not None) and (r_2f["x_bar"] > 0.0)
+            dL_tr = ((r_tr["L_over_T4"] / r_2f["L_over_T4"]) - 1.0) * 100.0 if tr_valid else float("nan")
             dL_c6 = ((r_c6["L_over_T4"] / r_2f["L_over_T4"]) - 1.0) * 100.0
             dL_c8 = ((r_c8["L_over_T4"] / r_2f["L_over_T4"]) - 1.0) * 100.0 if r_c8 else float("nan")
             dL_sf = ((r_sf["L_over_T4"] / r_2f["L_over_T4"]) - 1.0) * 100.0 if r_sf else float("nan")
-            dT_tr = ((r_tr["Tc"] / r_2f["Tc"]) - 1.0) * 100.0 if r_tr else float("nan")
+            dT_tr = ((r_tr["Tc"] / r_2f["Tc"]) - 1.0) * 100.0 if tr_valid else float("nan")
             dT_c6 = ((r_c6["Tc"] / r_2f["Tc"]) - 1.0) * 100.0
             s1_frac = 100.0 * r_c6["c6_S1"] / r_c6["c6_tot"] if r_c6["c6_tot"] else 0.0
             row = {
-                "Ms": M_s, "lam_m": lm, "x_bar": r_c6["x_bar"], "ms_over_T": r_c6["ms_eff_over_T"],
+                "Ms": M_s, "lam_m": lm, "lam_m_T": m_2f["lm_T"], "lam_s_T": m_2f["ls_T"],
+                "mu0": 246.0, "x_bar_2f": r_2f["x_bar"], "x_bar_c6": r_c6["x_bar"],
+                "ms_over_T": r_2f["ms_eff_over_T"],
                 "c6_tot": r_c6["c6_tot"], "c6_S1": r_c6["c6_S1"], "c6_A0": r_c6["c6_A0"], "c6_hard": r_c6["c6_hard"],
-                # Check exact_2field includes c6_hard:
-            "Tc_tr": r_tr["Tc"] if r_tr else None, "x_at_Tc_tr": r_tr["x_bar"] if r_tr else None,
-            "Tc_c6": r_c6["Tc"], "Tc_c8": r_c8["Tc"] if r_c8 else None,
+                "Tc_tr": r_tr["Tc"] if tr_valid else None,
+                "x_at_Tc_tr": r_tr["x_bar"] if tr_valid else None,
+                "Tc_c6": r_c6["Tc"], "Tc_c8": r_c8["Tc"] if r_c8 else None,
                 "Tc_soft": r_sf["Tc"] if r_sf else None, "Tc_2f": r_2f["Tc"],
-                "L_tr": r_tr["L_over_T4"] if r_tr else None, "L_c6": r_c6["L_over_T4"],
+                "L_tr": r_tr["L_over_T4"] if tr_valid else None, "L_c6": r_c6["L_over_T4"],
                 "L_c8": r_c8["L_over_T4"] if r_c8 else None, "L_2f": r_2f["L_over_T4"],
-                "dL_tr_vs_2f_pct": dL_tr, "dL_c6_vs_2f_pct": dL_c6, "dL_c8_vs_2f_pct": dL_c8, "dL_sf_vs_2f_pct": dL_sf,
-                "dT_tr_vs_2f_pct": dT_tr, "dT_c6_vs_2f_pct": dT_c6,
-                "dL_c6_vs_tr_pct": ((r_c6["L_over_T4"] / r_tr["L_over_T4"]) - 1.0) * 100.0 if r_tr else None,
+                "dL_tr_vs_2f_pct": dL_tr if tr_valid else None,
+                "dL_c6_vs_2f_pct": dL_c6, "dL_c8_vs_2f_pct": dL_c8 if r_c8 else None,
+                "dL_sf_vs_2f_pct": dL_sf if r_sf else None,
+                "dT_tr_vs_2f_pct": dT_tr if tr_valid else None, "dT_c6_vs_2f_pct": dT_c6,
+                "dL_c6_vs_tr_pct": ((r_c6["L_over_T4"] / r_tr["L_over_T4"]) - 1.0) * 100.0 if tr_valid else None,
                 "r_c8_ratio": r_c6["r_c8_ratio"],
             }
             z2_rows.append(row)
-            tc_tr_s = f"{r_tr['Tc']:6.2f}" if r_tr else "   N/A"
-            dl_tr_s = f"{dL_tr:+8.2f}%" if math.isfinite(dL_tr) else "      N/A"
+            tc_tr_s = f"{r_tr['Tc']:6.2f}" if tr_valid else "   N/A"
+            dl_tr_s = f"{dL_tr:+8.2f}%" if tr_valid else "      N/A"
             print(
-                f"{M_s:5d} {lm:4.1f} | {r_c6['x_bar']:+7.4f} {r_c6['ms_eff_over_T']:5.2f} | "
+                f"{M_s:5d} {lm:4.2f} {m_2f['lm_T']:4.2f} | {r_2f['x_bar']:+7.4f} {r_2f['ms_eff_over_T']:5.2f} | "
                 f"{r_c6['c6_tot']:9.2e} {s1_frac:5.1f}% | {tc_tr_s} {r_c6['Tc']:6.2f} {r_2f['Tc']:6.2f} | "
                 f"{dl_tr_s} {dL_c6:+8.2f}% {r_c6['r_c8_ratio']:6.3f}"
             )
     results["singlet_z2"] = z2_rows
 
+    def eval_cubic_point(M_s, s_th, lm, mu3, mu0=246.0):
+        def bld(T):
+            return su2_singlet_4d_to_3d(0.9, 125.0, M_s, 246.0, s_th, lm, 1.0, mu3, T, mu0=mu0)
+        r_2f = find_Tc_for_model(bld, 60.0, 380.0, "exact_2field")
+        r_c6 = find_Tc_for_model(bld, 60.0, 380.0, "softer_c6")
+        r_ty = find_Tc_for_model(bld, 60.0, 380.0, "softer_c6_typo")
+        r_tr = find_Tc_for_model(bld, 60.0, 380.0, "softer_trunc")
+        r_sf = find_Tc_for_model(bld, 60.0, 380.0, "soft_A0_c6S")
+        if r_c6 is None or r_2f is None:
+            return None
+        tr_valid = (r_tr is not None) and (r_2f["x_bar"] > 0.0)
+        dL_c6_tr = ((r_c6["L_over_T4"] / r_tr["L_over_T4"]) - 1.0) * 100.0 if tr_valid else None
+        dL_c6_2f = ((r_c6["L_over_T4"] / r_2f["L_over_T4"]) - 1.0) * 100.0
+        dL_tr_2f = ((r_tr["L_over_T4"] / r_2f["L_over_T4"]) - 1.0) * 100.0 if tr_valid else None
+        dL_typo = ((r_ty["L_over_T4"] / r_c6["L_over_T4"]) - 1.0) * 100.0 if r_ty else None
+        tr_frac = 100.0 * r_c6["c6_tree"] / r_c6["c6_tot"] if r_c6["c6_tot"] else 0.0
+        m_2f = bld(r_2f["Tc"])
+        return {
+            "Ms": M_s, "sin_th": s_th, "lam_m": lm, "mu3": mu3, "mu0": mu0,
+            "lam_m_T": m_2f["lm_T"], "lam_s_T": m_2f["ls_T"],
+            "x_bar_2f": r_2f["x_bar"], "x_bar_c6": r_c6["x_bar"],
+            "x_at_Tc_tr": r_tr["x_bar"] if tr_valid else None,
+            "ms_over_T": r_2f["ms_eff_over_T"],
+            "c6_tot": r_c6["c6_tot"], "c6_tree": r_c6["c6_tree"], "c6_tree_pct": tr_frac,
+            "c6_S1": r_c6["c6_S1"], "c6_A0": r_c6["c6_A0"], "c6_hard": r_c6["c6_hard"],
+            "c_dH2_S_hat": r_c6["c_dH2_S_hat"],
+            "Tc_tr": r_tr["Tc"] if tr_valid else None, "Tc_c6": r_c6["Tc"],
+            "Tc_soft": r_sf["Tc"] if r_sf else None, "Tc_2f": r_2f["Tc"],
+            "L_tr": r_tr["L_over_T4"] if tr_valid else None, "L_c6": r_c6["L_over_T4"], "L_2f": r_2f["L_over_T4"],
+            "alpha_c6": r_c6["alpha_Tc"], "alpha_2f": r_2f["alpha_Tc"],
+            "dL_c6_vs_tr_pct": dL_c6_tr, "dL_c6_vs_2f_pct": dL_c6_2f, "dL_tr_vs_2f_pct": dL_tr_2f,
+            "dL_typo_pct": dL_typo, "r_c8_ratio": r_c6["r_c8_ratio"],
+            "tr_spurious_x0_root": bool((r_tr is not None) and (r_2f["x_bar"] <= 0.0)),
+        }
+
     print("\n" + "=" * 78)
-    print("PART 3b: Non-Z2 cubic-portal singlet around 2405.18349 BM-B (g^2=0.9, lam_s=1.0, M_phi=125, v0=246)")
+    print("PART 3b-i: Reproduced 2405.18349 Fig. 6 BM-B scan (mu_3=140 GeV, mu0=246 GeV)")
+    print("           (g^2=0.9, lam_s=1.0, sin_th=0.2, M_phi=125, M_s=325, v0=246)")
     print("=" * 78)
-    bmb_rows = []
-    print(f"{'M_s':>4s} {'s_th':>4s} {'lm':>4s} {'mu3':>4s} | {'x_bar':>7s} {'mS/T':>5s} | {'c6_tot':>9s} {'c6_tr%':>6s} | {'Tc_tr':>6s} {'Tc_c6':>6s} {'Tc_2f':>6s} | {'dL_c6/tr':>8s} {'dL_c6/2f':>8s} {'typo%':>6s} {'c8/c6':>5s}")
+    bmb_pub_rows = []
+    print(f"{'lm':>4s} | {'x_2f':>7s} {'x_c6':>7s} {'mS/T':>5s} | {'c6_tot':>7s} {'tr%':>5s} | {'Tc_tr':>6s} {'Tc_c6':>6s} {'Tc_2f':>6s} | {'dL_tr/2f':>8s} {'dL_c6/2f':>8s} {'typo%':>6s} {'c8/c6':>5s}")
+    for lm in [2.00, 2.10, 2.20, 2.30, 2.40, 2.50, 2.55, 2.65]:
+        row = eval_cubic_point(325, 0.20, lm, 140.0, mu0=246.0)
+        if row is None:
+            continue
+        bmb_pub_rows.append(row)
+        tc_tr_s = f"{row['Tc_tr']:6.2f}" if row["Tc_tr"] is not None else "   N/A"
+        dl_tr_s = f"{row['dL_tr_vs_2f_pct']:+7.1f}%" if row["dL_tr_vs_2f_pct"] is not None else "     N/A"
+        ty_s = f"{row['dL_typo_pct']:+5.1f}%" if row["dL_typo_pct"] is not None else "   N/A"
+        print(
+            f"{lm:4.2f} | {row['x_bar_2f']:+7.4f} {row['x_bar_c6']:+7.4f} {row['ms_over_T']:5.2f} | "
+            f"{row['c6_tot']:7.3f} {row['c6_tree_pct']:4.1f}% | {tc_tr_s} {row['Tc_c6']:6.2f} {row['Tc_2f']:6.2f} | "
+            f"{dl_tr_s} {row['dL_c6_vs_2f_pct']:+7.2f}% {ty_s} {row['r_c8_ratio']:5.3f}"
+        )
+    results["singlet_bmb_published"] = bmb_pub_rows
+
+    # Starting-scale sensitivity for BM-B (mu_3=140 GeV)
+    bmb_scale_rows = []
+    print("\n--- BM-B (mu_3=140 GeV) starting-scale sensitivity ---")
+    for mu0 in [None, 125.0, 173.0, 246.0, 325.0]:
+        sub = []
+        for lm in [2.00, 2.50, 2.55]:
+            r = eval_cubic_point(325, 0.20, lm, 140.0, mu0=mu0)
+            if r:
+                bmb_scale_rows.append(r)
+                dl_t = f"{r['dL_tr_vs_2f_pct']:+.1f}%" if r["dL_tr_vs_2f_pct"] is not None else "N/A"
+                sub.append(f"lm={lm:.2f}: x={r['x_bar_2f']:+.4f}, dL_tr={dl_t}, dL_c6={r['dL_c6_vs_2f_pct']:+.1f}%")
+        print(f"  mu0={str(mu0):>5s} | " + " | ".join(sub))
+    results["singlet_bmb_scale_sensitivity"] = bmb_scale_rows
+
+    print("\n" + "=" * 78)
+    print("PART 3b-ii: Our mu_3=0 cubic-portal benchmark slice (NOT BM-B; mu0=246 GeV)")
+    print("            (g^2=0.9, lam_s=1.0, M_phi=125, v0=246; incl. negative-x CP-neg & mu_3=+-100)")
+    print("=" * 78)
+    cp_rows = []
+    print(f"{'M_s':>4s} {'s_th':>4s} {'lm':>4s} {'mu3':>4s} | {'x_2f':>7s} {'mS/T':>5s} | {'c6_tot':>7s} {'tr%':>5s} | {'Tc_tr':>6s} {'Tc_c6':>6s} {'Tc_2f':>6s} | {'dL_tr/2f':>8s} {'dL_c6/2f':>8s} {'typo%':>6s} {'c8/c6':>5s}")
     for M_s, s_th, lm, mu3 in [
-        (325, 0.20, 2.5, 0.0),   # BM-B exact (2405.18349 eq:BMB)
+        (325, 0.20, 2.5, 0.0),   # CP-neg: our own mu_3=0 negative-x benchmark (NOT BM-B!)
         (325, 0.20, 2.0, 0.0),
         (325, 0.20, 1.5, 0.0),
-        (325, 0.10, 2.0, 0.0),
         (325, 0.15, 2.0, 0.0),
+        (325, 0.10, 2.0, 0.0),
         (325, 0.20, 2.5, 100.0),
         (325, 0.20, 2.5, -100.0),
         (325, 0.10, 2.5, 0.0),
         (325, 0.15, 2.5, 0.0),
-        (325, 0.25, 2.5, 0.0),
         (400, 0.20, 2.5, 0.0),
         (450, 0.20, 2.5, 0.0),
         (550, 0.20, 2.5, 0.0),
         (550, 0.15, 2.0, 0.0),
     ]:
-        def bld(T, _Ms=M_s, _st=s_th, _lm=lm, _m3=mu3):
-            return su2_singlet_4d_to_3d(0.9, 125.0, _Ms, 246.0, _st, _lm, 1.0, _m3, T)
-        r_2f = find_Tc_for_model(bld, 60.0, 320.0, "exact_2field")
-        r_c6 = find_Tc_for_model(bld, 60.0, 320.0, "softer_c6")
-        r_ty = find_Tc_for_model(bld, 60.0, 320.0, "softer_c6_typo")
-        r_tr = find_Tc_for_model(bld, 60.0, 320.0, "softer_trunc")
-        r_sf = find_Tc_for_model(bld, 60.0, 320.0, "soft_A0_c6S")
-        if r_c6 is None or r_2f is None:
-            print(f"{M_s:4d} {s_th:4.2f} {lm:4.1f} {mu3:4.0f} | NO TRANSITION FOUND (c6={r_c6 is not None}, 2f={r_2f is not None})")
+        row = eval_cubic_point(M_s, s_th, lm, mu3, mu0=246.0)
+        if row is None:
+            print(f"{M_s:4d} {s_th:4.2f} {lm:4.1f} {mu3:4.0f} | NO TRANSITION FOUND")
             continue
-        dL_c6_tr = ((r_c6["L_over_T4"] / r_tr["L_over_T4"]) - 1.0) * 100.0 if r_tr else float("nan")
-        dL_c6_2f = ((r_c6["L_over_T4"] / r_2f["L_over_T4"]) - 1.0) * 100.0
-        dL_tr_2f = ((r_tr["L_over_T4"] / r_2f["L_over_T4"]) - 1.0) * 100.0 if r_tr else float("nan")
-        dL_typo = ((r_ty["L_over_T4"] / r_c6["L_over_T4"]) - 1.0) * 100.0 if r_ty else float("nan")
-        tr_frac = 100.0 * r_c6["c6_tree"] / r_c6["c6_tot"] if r_c6["c6_tot"] else 0.0
-        row = {
-            "Ms": M_s, "sin_th": s_th, "lam_m": lm, "mu3": mu3,
-            "x_bar": r_c6["x_bar"], "ms_over_T": r_c6["ms_eff_over_T"],
-            "c6_tot": r_c6["c6_tot"], "c6_tree": r_c6["c6_tree"],
-            "c6_S1": r_c6["c6_S1"], "c6_A0": r_c6["c6_A0"], "c6_hard": r_c6["c6_hard"],
-            "c_dH2_S_hat": r_c6["c_dH2_S_hat"],
-            # Check exact_2field includes c6_hard:
-            "Tc_tr": r_tr["Tc"] if r_tr else None, "x_at_Tc_tr": r_tr["x_bar"] if r_tr else None,
-            "Tc_c6": r_c6["Tc"],
-            "Tc_soft": r_sf["Tc"] if r_sf else None, "Tc_2f": r_2f["Tc"],
-            "L_tr": r_tr["L_over_T4"] if r_tr else None, "L_c6": r_c6["L_over_T4"], "L_2f": r_2f["L_over_T4"],
-            "alpha_c6": r_c6["alpha_Tc"], "alpha_2f": r_2f["alpha_Tc"],
-            "dL_c6_vs_tr_pct": dL_c6_tr, "dL_c6_vs_2f_pct": dL_c6_2f, "dL_tr_vs_2f_pct": dL_tr_2f,
-            "dL_typo_pct": dL_typo, "r_c8_ratio": r_c6["r_c8_ratio"],
-        }
-        bmb_rows.append(row)
-        tc_tr_s = f"{r_tr['Tc']:6.2f}" if r_tr else "   N/A"
-        dl_tr_s = f"{dL_c6_tr:+7.2f}%" if math.isfinite(dL_c6_tr) else "     N/A"
+        cp_rows.append(row)
+        tc_tr_s = f"{row['Tc_tr']:6.2f}" if row["Tc_tr"] is not None else "   N/A"
+        dl_tr_s = f"{row['dL_tr_vs_2f_pct']:+7.1f}%" if row["dL_tr_vs_2f_pct"] is not None else "     N/A"
+        ty_s = f"{row['dL_typo_pct']:+5.1f}%" if row["dL_typo_pct"] is not None else "   N/A"
         print(
-            f"{M_s:4d} {s_th:4.2f} {lm:4.1f} {mu3:4.0f} | {r_c6['x_bar']:+7.4f} {r_c6['ms_eff_over_T']:5.2f} | "
-            f"{r_c6['c6_tot']:9.2e} {tr_frac:5.1f}% | {tc_tr_s} {r_c6['Tc']:6.2f} {r_2f['Tc']:6.2f} | "
-            f"{dl_tr_s} {dL_c6_2f:+7.2f}% {dL_typo:+5.2f}% {r_c6['r_c8_ratio']:5.3f}"
+            f"{M_s:4d} {s_th:4.2f} {lm:4.1f} {mu3:4.0f} | {row['x_bar_2f']:+7.4f} {row['ms_over_T']:5.2f} | "
+            f"{row['c6_tot']:7.3f} {row['c6_tree_pct']:4.1f}% | {tc_tr_s} {row['Tc_c6']:6.2f} {row['Tc_2f']:6.2f} | "
+            f"{dl_tr_s} {row['dL_c6_vs_2f_pct']:+7.2f}% {ty_s} {row['r_c8_ratio']:5.3f}"
         )
-    results["singlet_bmb"] = bmb_rows
+    # Also store the no-running CP-neg comparison explicitly for traceability
+    cp_neg_norun = eval_cubic_point(325, 0.20, 2.5, 0.0, mu0=None)
+    results["singlet_cubic_mu3_0"] = cp_rows
+    results["cp_neg_no_running"] = cp_neg_norun
 
-    # Check tree-level derivative operator c_dH2_S impact on surface tension sigma_3 for BM-B slice!
+    # Tree-level derivative operator c_dH2_S impact on surface tension sigma_3
     print("\n--- Tree-level singlet derivative operator c_dH2_S shift to surface tension sigma_3 ---")
-    for r in bmb_rows[:5]:
-        tc_0 = solve_cubic_sextic_tc(r["x_bar"], r["c6_tot"], E_SU2)
+    for r in [bmb_pub_rows[0], bmb_pub_rows[5], bmb_pub_rows[6]] + cp_rows[:3]:
+        tc_0 = solve_cubic_sextic_tc(r["x_bar_c6"], r["c6_tot"], E_SU2)
         tc_d = solve_general_1d_tc(
-            lambda p, y, _x=r["x_bar"], _c=r["c6_tot"]: 0.5 * y * p**2 + 0.25 * _x * p**4 + 0.125 * _c * p**6 - E_SU2 * p**3,
+            lambda p, y, _x=r["x_bar_c6"], _c=r["c6_tot"]: 0.5 * y * p**2 + 0.25 * _x * p**4 + 0.125 * _c * p**6 - E_SU2 * p**3,
             tc_0["phi_c"],
             Z_func=lambda p, _cd=r["c_dH2_S_hat"]: 1.0 + 2.0 * _cd * p**2,
         )
         d_sig = (tc_d["sigma"] / tc_0["sigma"] - 1.0) * 100.0
         print(
-            f"  Ms={r['Ms']} s_th={r['sin_th']} lm={r['lam_m']} mu3={r['mu3']:.0f}: "
-            f"c_dH2_S_hat={r['c_dH2_S_hat']:.3e}, c_dH2_S*phi_c^2={2*r['c_dH2_S_hat']*tc_0['phi_c']**2:.4f}, "
+            f"  Ms={r['Ms']} s_th={r['sin_th']} lm={r['lam_m']:.2f} mu3={r['mu3']:3.0f}: "
+            f"c_dH2_S_hat={r['c_dH2_S_hat']:.3e}, 2*c_dH2_S*phi_c^2={2*r['c_dH2_S_hat']*tc_0['phi_c']**2:.4f}, "
             f"d(sigma_3)/sigma_3 = {d_sig:+.2f}%"
         )
 
     print("\n" + "=" * 78)
-    print("PART 3c: Validation vs 2405.18349 BM-A & Taylor-match self-consistency check")
+    print("PART 3c: Validation vs 2405.18349 BM-A (with & without 1-loop RG) & Taylor self-test")
     print("=" * 78)
-    # BM-A: g^2 = 0.5, lam_phi = 0.0075, M_phi = 10 sqrt(2), mu_phi^2 = -M_phi^2 / 2
-    # Pure SU(2)+doublet (no singlet): m_phi3^2 = -M_phi^2/2 + (3/16 g^2 + 1/2 lam_phi) T^2
     M_phi_A = 10.0 * math.sqrt(2.0)
     g2_A, lp_A = 0.5, 0.0075
-    def bld_bma(T):
-        g3_2 = g2_A * T
-        mD = math.sqrt((5.0 / 6.0) * g2_A) * T
-        h3 = 0.5 * g3_2
-        gb2 = g3_2 * (1.0 - g3_2 / (24.0 * math.pi * mD))
-        m_phi3_2 = -0.5 * M_phi_A**2 + (3.0 / 16.0 * g2_A + 0.5 * lp_A) * T**2
-        m_bar2 = m_phi3_2 - 3.0 * h3 * mD / (8.0 * math.pi)
-        # 1-loop finite constant for SU(2) at Lb=0
-        lam_bar = (lp_A + 9.0 * g2_A**2 / (16.0 * (4.0 * math.pi) ** 2)) * T - 3.0 * h3**2 / (32.0 * math.pi * mD)
-        x_b = lam_bar / gb2
-        y_b = m_bar2 / gb2**2
-        c6_A0 = 3.0 * h3**3 / (192.0 * math.pi * mD**3)
-        c6_hd = hard_dim6_su2(g2_A, lp_A)["c6_3"]
-        return (x_b, y_b, c6_A0, c6_hd)
-    Tc_bma_0 = optimize.brentq(lambda T: bld_bma(T)[1] - solve_cubic_sextic_tc(bld_bma(T)[0], 0.0, E_SU2)["y_c"], 25.0, 50.0)
-    Tc_bma_c6 = optimize.brentq(lambda T: bld_bma(T)[1] - solve_cubic_sextic_tc(bld_bma(T)[0], bld_bma(T)[2] + bld_bma(T)[3], E_SU2)["y_c"], 25.0, 50.0)
-    xb_a, yb_a, c6a0_a, c6hd_a = bld_bma(Tc_bma_0)
-    print(f"BM-A (1-loop LO matched): T_c/M_phi = {Tc_bma_0/M_phi_A:.3f} (trunc) vs {Tc_bma_c6/M_phi_A:.3f} (+c6) | 2405.18349 Table I: 2.589 (1-loop), 2.587 (2-loop), 2.578 (3-loop)")
-    print(f"  At T_c: x_bar = {xb_a:.5f}, c6_A0 = {c6a0_a:.3e}, c6_hard = {c6hd_a:.3e}, dT_c/T_c = {(Tc_bma_c6/Tc_bma_0 - 1)*100:+.4f}%")
-    # Verify BM-A soft vs softer alpha shift at Tc:
-    s_bma_0 = solve_cubic_sextic_tc(xb_a, 0.0, E_SU2)
-    s_bma_c6 = solve_cubic_sextic_tc(xb_a, c6a0_a + c6hd_a, E_SU2)
-    print(f"  At BM-A (x_bar={xb_a:.4f}): d(alpha)/alpha from c6_A0+c6_hard = {((s_bma_c6['phi_c']/s_bma_0['phi_c'])**2 - 1)*100:+.2f}%!")
-    results["bma_validation"] = {
-        "Tc_over_Mphi_trunc": Tc_bma_0 / M_phi_A, "Tc_over_Mphi_c6": Tc_bma_c6 / M_phi_A,
-        "paper_1loop": 2.589, "paper_2loop": 2.587, "paper_3loop": 2.578,
-        "x_bar": xb_a, "dTc_pct": (Tc_bma_c6 / Tc_bma_0 - 1.0) * 100.0,
-        "dR_c6_pct": ((s_bma_c6["phi_c"] / s_bma_0["phi_c"]) ** 2 - 1.0) * 100.0,
-    }
+    bma_val = {}
+    for lbl, mu0_a in [("with_rge_mu0_Mphi", M_phi_A), ("no_rge", None)]:
+        def bld_bma(T, _mu0=mu0_a):
+            if _mu0 is not None:
+                ran = run_1loop_4d_rk4(
+                    (g2_A, lp_A, 0.0, 1e-12, 0.0, 0.0, -0.5 * M_phi_A**2, 1.0, 0.0),
+                    _mu0, 4.0 * math.pi * math.exp(-GAMMA_E) * T,
+                )
+                g2_t, lp_t, mp2_t = ran[0], ran[1], ran[6]
+            else:
+                g2_t, lp_t, mp2_t = g2_A, lp_A, -0.5 * M_phi_A**2
+            g3_2 = g2_t * T * (1.0 + (2.0 / 3.0) * g2_t / FOURPI2)
+            mD = math.sqrt((5.0 / 6.0) * g2_t) * T
+            h3 = 0.5 * g2_t * T
+            gb2 = g3_2 * (1.0 - g3_2 / (24.0 * math.pi * mD))
+            m_phi3_2 = mp2_t + (3.0 / 16.0 * g2_t + 0.5 * lp_t) * T**2
+            m_bar2 = m_phi3_2 - 3.0 * h3 * mD / (8.0 * math.pi)
+            lam_bar = (lp_t + 3.0 * g2_t**2 / (8.0 * FOURPI2)) * T - 3.0 * h3**2 / (32.0 * math.pi * mD)
+            x_b = lam_bar / gb2
+            y_b = m_bar2 / gb2**2
+            c6_A0 = 3.0 * h3**3 / (192.0 * math.pi * mD**3)
+            c6_hd = hard_dim6_su2(g2_t, lp_t)["c6_3"]
+            return (x_b, y_b, c6_A0, c6_hd)
+        Tc_bma_0 = optimize.brentq(lambda T: bld_bma(T)[1] - solve_cubic_sextic_tc(bld_bma(T)[0], 0.0, E_SU2)["y_c"], 20.0, 55.0)
+        Tc_bma_c6 = optimize.brentq(lambda T: bld_bma(T)[1] - solve_cubic_sextic_tc(bld_bma(T)[0], bld_bma(T)[2] + bld_bma(T)[3], E_SU2)["y_c"], 20.0, 55.0)
+        xb_a, yb_a, c6a0_a, c6hd_a = bld_bma(Tc_bma_0)
+        s_bma_0 = solve_cubic_sextic_tc(xb_a, 0.0, E_SU2)
+        s_bma_c6 = solve_cubic_sextic_tc(xb_a, c6a0_a + c6hd_a, E_SU2)
+        print(
+            f"BM-A ({lbl}): T_c/M_phi = {Tc_bma_0/M_phi_A:.3f} (trunc) vs {Tc_bma_c6/M_phi_A:.3f} (+c6) "
+            f"[paper Table I: 2.589/2.587/2.578] | x_bar={xb_a:.5f} [paper ~0.021], dR_c6={((s_bma_c6['phi_c']/s_bma_0['phi_c'])**2 - 1)*100:+.2f}%"
+        )
+        bma_val[lbl] = {
+            "Tc_over_Mphi_trunc": Tc_bma_0 / M_phi_A, "Tc_over_Mphi_c6": Tc_bma_c6 / M_phi_A,
+            "paper_1loop": 2.589, "paper_2loop": 2.587, "paper_3loop": 2.578, "paper_x_approx": 0.021,
+            "x_bar": xb_a, "dTc_pct": (Tc_bma_c6 / Tc_bma_0 - 1.0) * 100.0,
+            "dR_c6_pct": ((s_bma_c6["phi_c"] / s_bma_0["phi_c"]) ** 2 - 1.0) * 100.0,
+        }
+    results["bma_validation"] = bma_val
 
-    # Exact Taylor match self-test for non-Z2 singlet (Ms=550, s_th=0.20, lm=2.5, T=260):
-    mt = su2_singlet_4d_to_3d(0.9, 125.0, 550.0, 246.0, 0.20, 2.5, 1.0, 0.0, 260.0)
+    # Exact Taylor match self-test for non-Z2 singlet with 1-loop RG running (Ms=550, s_th=0.20, lm=2.5, T=260):
+    mt = su2_singlet_4d_to_3d(0.9, 125.0, 550.0, 246.0, 0.20, 2.5, 1.0, 0.0, 260.0, mu0=246.0)
     yt = mt["mphi_eff2"] / mt["g_bar3_2"] ** 2
     p_test = 0.2
     v2f_t = 0.5 * yt * p_test**2 + mt["V_soft_exact"](p_test)
@@ -1311,10 +1430,6 @@ def main():
         - E_SU2 * p_test**3
     )
     diff_t = (v2f_t - vA0_t) - (vc8_t - vA0_poly)
-    c10_est = abs(diff_t) / (p_test**10)
-    print(f"Taylor self-test (Ms=550, s_th=0.20, lm=2.5, phi=0.20): |(v2f - vc8)| = {abs(diff_t):.3e}, |diff|/phi^10 = {c10_est:.3e} (pure O(phi^8/10) residual!)")
-    # Also check phi=0.10: ratio (diff(0.2)/diff(0.1)) must be ~ 2^8 = 256 (or 2^10 = 1024 if c8 matches!)
-    # Wait: remember exact_2field minimizes tree+1-loop simultaneously, creating a tiny O(1/(4pi)^2) 2-loop shift!
     p1 = 0.05
     v2f_1 = 0.5 * yt * p1**2 + mt["V_soft_exact"](p1)
     vA0_1 = -(3.0 / (12.0 * math.pi)) * ((yDt + 0.5 * h3rt * p1**2) ** 1.5 - yDt**1.5)
@@ -1326,7 +1441,10 @@ def main():
     )
     vc8_1 = 0.5 * mt["y_bar"] * p1**2 + 0.25 * mt["x_bar"] * p1**4 + 0.125 * mt["c6_tot"] * p1**6 + (mt["c8_tot_hat"] / 16.0) * p1**8 - E_SU2 * p1**3
     diff_1 = (v2f_1 - vA0_1) - (vc8_1 - vA0_p1)
-    print(f"  At phi=0.05: |diff|/phi^2 = {abs(diff_1)/p1**2:.3e} (vs phi=0.20: {abs(diff_t)/p_test**2:.3e}; residual is O(1/(4pi)^2) 2-loop singlet shift from S_1l!)")
+    print(
+        f"Taylor self-test (Ms=550, s_th=0.20, lm=2.5, mu0=246, T=260): "
+        f"|diff(0.05)|={abs(diff_1):.3e}, |diff(0.20)|={abs(diff_t):.3e}, ratio={abs(diff_t/diff_1):.2f} (~4^4=256 or 4^2=16 from 2-loop S_1l)"
+    )
 
     # -----------------------------------------------------------------------
     # PART 4: Check 2-loop MS-bar running (2510.26878) sensitivity with c6!

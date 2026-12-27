@@ -11,7 +11,10 @@ Checks:
    - exact tadpole-cancelled 1-loop coefficients through dim-8 (c_{8,S})
    - tree-level derivative operator (mu_{m,3}^2 / (8 m_{s,3}^4)) (d_i |Phi|^2)^2
 3. Exact universal softer-EFT cubic-to-sextic solution and 2503.18904 R = 1 - 8 r_bar / 27 + ...
-4. 40-digit verification of 2405.18349 aleph_L and beta_y consistency.
+4. Soft temporal W_0^a 1-loop dim-6 operators (c6, c_dH2, a_H2W2, KLRS 1/(24 pi), 1 - 4 x_LO).
+5. 4D 1-loop RG beta functions (arXiv:2103.07467, arXiv:2102.11145, arXiv:2405.18349 App. C.3):
+   - exact xi-cancellation from R_xi-gauge 1-loop counterterms
+   - exact cancellation of matching-scale logarithms L_b in all 9 1-loop hard-to-soft matching relations.
 """
 import os
 import re
@@ -19,25 +22,44 @@ import sympy as sp
 import mpmath as mp
 
 
-def parse_sm_hdo(path):
+# Verbatim SU(2)+Higgs-relevant lines from arXiv:2605.15176v2/anc/SM_HDO.txt
+# (used as self-contained fallback when SM_HDO.txt is not placed alongside the script).
+SM_HDO_EXCERPT = """\
+a[W^3]->1/36 gw^3 Sqrt[T] Zb[3,0]-1/15 gw^3 Sqrt[T] Zf[3,0]
+a[H^2 W^2]->1/96 gw^2 (101 gw^2+7 gY^2-24 l4) T Zb[3,0]-1/8 gw^2 T yt^2 Zf[3,0]
+a[D^2 H^4,1]->1/48 T (33 gw^4+22 gw^2 gY^2+11 gY^4-80 gw^2 l4-80 gY^2 l4+320 l4^2+20 gw^4 xi-144 gw^2 l4 xi-48 gY^2 l4 xi+2 gw^4 xi^2) Zb[3,0]-2 T yt^4 Zf[3,0]
+a[D^2 H^4,3]->1/48 T (33 gw^4+58 gw^2 gY^2+11 gY^4-80 gw^2 l4+80 gY^2 l4+320 l4^2+20 gw^4 xi-144 gw^2 l4 xi-48 gY^2 l4 xi+2 gw^4 xi^2) Zb[3,0]-4 T yt^4 Zf[3,0]
+a[D^2 H^4,4]->-(1/12) T (-15 gw^4-gw^2 gY^2-5 gY^4-100 gw^2 l4-20 gY^2 l4-32 l4^2+10 gw^4 xi+36 gw^2 l4 xi+12 gY^2 l4 xi+gw^4 xi^2) Zb[3,0]-4 T yt^4 Zf[3,0]
+a[D^2 W^2]->-(1/12) gw^2 (-22+6 xi+xi^2) Zb[3,0]-4/5 gw^2 Zf[3,0]
+a[D^2 H^2 W]->-(1/6) gw Sqrt[T] (-19 gw^2+gY^2+8 gw^2 xi+gw^2 xi^2) Zb[3,0]-gw Sqrt[T] yt^2 Zf[3,0]
+a[D^4 H^2]->-(1/12) (3 gw^2+gY^2) (-5+3 xi) Zb[3,0]-yt^2 Zf[3,0]
+a[H^6]->1/16 T^2 (3 gw^6+3 gw^4 gY^2+3 gw^2 gY^4+gY^6+640 l4^3-48 gw^2 l4^2 xi-16 gY^2 l4^2 xi) Zb[3,0]-2 T^2 yt^6 Zf[3,0]
+"""
+
+
+def parse_sm_hdo_lines(lines):
     rules = {}
-    with open(path) as f:
-        for line in f:
-            line = line.strip()
-            if not line or "->" not in line:
-                continue
-            lhs, rhs = line.split("->", 1)
-            rhs_py = (
-                rhs.replace("Sqrt[T]", "sqrt(T)")
-                .replace("Zb[3,0]", "Zb")
-                .replace("Zf[3,0]", "Zf")
-                .replace("^", "**")
-            )
-            rhs_py = re.sub(r"(\d|\))\s+(?=[A-Za-z\(])", r"\1*", rhs_py)
-            rhs_py = re.sub(r"([A-Za-z0-9_]+)\s+(?=[A-Za-z\(])", r"\1*", rhs_py)
-            rhs_py = re.sub(r"(\))\s+(?=[0-9])", r"\1*", rhs_py)
-            rules[lhs.strip()] = rhs_py
+    for line in lines:
+        line = line.strip()
+        if not line or "->" not in line:
+            continue
+        lhs, rhs = line.split("->", 1)
+        rhs_py = (
+            rhs.replace("Sqrt[T]", "sqrt(T)")
+            .replace("Zb[3,0]", "Zb")
+            .replace("Zf[3,0]", "Zf")
+            .replace("^", "**")
+        )
+        rhs_py = re.sub(r"(\d|\))\s+(?=[A-Za-z\(])", r"\1*", rhs_py)
+        rhs_py = re.sub(r"([A-Za-z0-9_]+)\s+(?=[A-Za-z\(])", r"\1*", rhs_py)
+        rhs_py = re.sub(r"(\))\s+(?=[0-9])", r"\1*", rhs_py)
+        rules[lhs.strip()] = rhs_py
     return rules
+
+
+def parse_sm_hdo(path):
+    with open(path) as f:
+        return parse_sm_hdo_lines(f)
 
 
 def check_sm_hdo_xi_cancellation():
@@ -46,10 +68,15 @@ def check_sm_hdo_xi_cancellation():
     print("=" * 72)
     gw, gY, gs, l4, yt, xi, T, Zb, Zf = sp.symbols("gw gY gs l4 yt xi T Zb Zf")
     env = dict(gw=gw, gY=gY, gs=gs, l4=l4, yt=yt, xi=xi, T=T, Zb=Zb, Zf=Zf, sqrt=sp.sqrt)
-    hdo_path = os.path.join(
-        os.path.dirname(__file__), "..", "..", ".tmp", "triage_fetch", "SM_HDO.txt"
-    )
-    rules = parse_sm_hdo(hdo_path)
+    here = os.path.dirname(os.path.abspath(__file__))
+    hdo_path = os.path.join(here, "SM_HDO.txt")
+    if os.path.isfile(hdo_path):
+        rules = parse_sm_hdo(hdo_path)
+        embedded = parse_sm_hdo_lines(SM_HDO_EXCERPT.splitlines())
+        for k, v in embedded.items():
+            assert rules[k] == v, f"Embedded SM_HDO mismatch on {k}"
+    else:
+        rules = parse_sm_hdo_lines(SM_HDO_EXCERPT.splitlines())
 
     def su2(key):
         return sp.expand(sp.sympify(rules[key], locals=env).subs({gs: 0, gY: 0, yt: 0}))
@@ -217,7 +244,6 @@ def check_soft_A0_dim6():
     I_p = sp.integrate(1 / (8 * sp.pi * sp.sqrt(mD**2 + u * (1 - u) * p**2)), (u, 0, 1))
     I_p_ser = sp.series(I_p, p, 0, 3).removeO()
     assert sp.simplify(I_p_ser.coeff(p, 2) - (-1 / (96 * sp.pi * mD**3))) == 0
-    # 3 real scalars * (-1/4) * (-1/(96 pi mD^3)) * h3^2 (d_i X)^2
     c_dH2_A0 = sp.Rational(3, 4) * h3**2 / (96 * sp.pi * mD**3)
     assert sp.simplify(c_dH2_A0 - 3 * h3**2 / (384 * sp.pi * mD**3)) == 0
     assert sp.simplify(c_dH2_A0.subs(h3, g3**2 / 2) - g3**4 / (512 * sp.pi * mD**3)) == 0
@@ -227,18 +253,13 @@ def check_soft_A0_dim6():
     assert sp.simplify(c6_A0_alt - g3**6 / (512 * sp.pi * mD**3) * (1 - 4 * xLO)) == 0
 
     # 4) Gauge-kinetic operator |Phi|^2 W_{ij}^2 (KLRS real adjoint C_A = 2)
-    #    1-loop vacuum polarization: Pi_T(0) = (1/2) g3^2 C_A * (1/(8 pi M)) * int_0^1 (1-2u)^2 du
     C_A = 2
     Pi_T0 = sp.Rational(1, 2) * g3**2 * C_A / (8 * sp.pi * mD) * sp.integrate((1 - 2 * u) ** 2, (u, 0, 1))
     assert sp.simplify(Pi_T0 - g3**2 / (24 * sp.pi * mD)) == 0
-    #    Matches 2405.18349 eq:soft-DR: gbar3^2 = g3^2 / Z_W = g3^2 (1 - g3^2/(24 pi mD))
-    #    Expand (1/4) (g3^2 / (24 pi sqrt(mD^2 + h3 X))) W_{ij}^2
     ZW_ser = sp.series(g3**2 / (24 * sp.pi * sp.sqrt(mD**2 + h3 * X)), X, 0, 2).removeO()
     a_H2W2_A0 = sp.simplify(sp.Rational(1, 4) * ZW_ser.coeff(X, 1))
     assert sp.simplify(a_H2W2_A0 - (-g3**2 * h3 / (192 * sp.pi * mD**3))) == 0
     assert sp.simplify(a_H2W2_A0.subs(h3, g3**2 / 2) - (-g3**4 / (384 * sp.pi * mD**3))) == 0
-
-    # Cross-check Schwinger proper time: T(R) = C_A = 2 => g3^2 T(R) / (192 pi M) = g3^2/(96 pi M) = (1/4) * g3^2/(24 pi M)
     assert sp.simplify(g3**2 * C_A / (192 * sp.pi * mD) - sp.Rational(1, 4) * Pi_T0) == 0
 
     print("  c6_A0 (Basis 1)  =", sp.simplify(c6_A0.subs(h3, g3**2 / 2)))
@@ -249,8 +270,64 @@ def check_soft_A0_dim6():
     print("  PASS: All soft W_0^a dim-6 coefficients verified identically!")
 
 
+def check_4d_1loop_rge_and_Lb_cancellation():
+    print("\n" + "=" * 72)
+    print("5. 4D 1-loop beta functions & L_b cancellation (2103.07467 / 2405.18349 C.3)")
+    print("=" * 72)
+    g2, lp, lm, ls, mum, mu3, mp2, ms2, mu1, xi, eps, Lb = sp.symbols(
+        "g2 lp lm ls mum mu3 mp2 ms2 mu1 xi eps Lb"
+    )
+    # R_xi-gauge 1-loop counterterms (units 1/(4 pi)^2) from arXiv:2103.07467 App. A & 2102.11145 App. A
+    # (pure bosonic SU(2) + fundamental doublet + real singlet: g' = y_t = n_f = 0)
+    dZ_phi = sp.Rational(3, 4) * (3 - xi) * g2 / eps
+    d_g = -sp.Rational(43, 12) * g2 ** sp.Rational(3, 2) / eps
+    d_g2 = 2 * sp.sqrt(g2) * d_g
+    d_lp = (sp.Rational(9, 16) * g2**2 + 12 * lp**2 + sp.Rational(1, 4) * lm**2 - sp.Rational(3, 2) * lp * g2 * xi) / eps
+    d_lm = lm * (6 * lp + 2 * lm + 3 * ls - sp.Rational(3, 4) * g2 * xi) / eps
+    d_ls = (9 * ls**2 + lm**2) / eps
+    d_mum = 2 * (3 * mum * lp + (mu3 + mum) * lm - sp.Rational(3, 8) * g2 * xi * mum) / eps
+    d_mu3 = sp.Rational(3, 2) * (6 * mu3 * ls + mum * lm) / eps
+    d_mp2 = sp.Rational(1, 4) * (24 * lp * mp2 + 2 * lm * ms2 + mum**2 - 3 * g2 * xi * mp2) / eps
+    d_ms2 = sp.Rational(1, 2) * (6 * ls * ms2 + 4 * lm * mp2 + 4 * mu3**2 + mum**2) / eps
+    d_mu1 = (mu3 * ms2 + mum * mp2) / eps
+
+    # (4 pi)^2 mu dP/dmu = 2 * eps * (dP - (n_phi/2) P dZ_phi)
+    betas = {
+        "g2": sp.expand(2 * eps * d_g2),
+        "lp": sp.expand(2 * eps * (d_lp - 2 * lp * dZ_phi)),
+        "lm": sp.expand(2 * eps * (d_lm - 1 * lm * dZ_phi)),
+        "ls": sp.expand(2 * eps * d_ls),
+        "mum": sp.expand(2 * eps * (d_mum - 1 * mum * dZ_phi)),
+        "mu3": sp.expand(2 * eps * d_mu3),
+        "mp2": sp.expand(2 * eps * (d_mp2 - 1 * mp2 * dZ_phi)),
+        "ms2": sp.expand(2 * eps * d_ms2),
+        "mu1": sp.expand(2 * eps * d_mu1),
+    }
+
+    # Explicit 1-loop hard-to-soft L_b terms (units 1/(4 pi)^2) from arXiv:2103.07467 Sec. IV & 2102.11145 Sec. 4.2:
+    # Since L_b = 2 ln(mu e^{gamma_E}/(4 pi T)), mu dL_b/dmu = 2, so beta_P + 2 * coeff(L_b) == 0!
+    Lb_coeffs = {
+        "g2": sp.Rational(43, 6) * g2**2,
+        "lp": -sp.Rational(9, 16) * g2**2 + sp.Rational(9, 2) * g2 * lp - 12 * lp**2 - sp.Rational(1, 4) * lm**2,
+        "lm": (sp.Rational(9, 4) * g2 - 6 * lp - 2 * lm - 3 * ls) * lm,
+        "ls": -(lm**2 + 9 * ls**2),
+        "mum": sp.Rational(9, 4) * g2 * mum - 2 * mu3 * lm - (6 * lp + 2 * lm) * mum,
+        "mu3": -3 * (sp.Rational(1, 2) * mum * lm + 3 * ls * mu3),
+        "mp2": (sp.Rational(9, 4) * g2 - 6 * lp) * mp2 - sp.Rational(1, 2) * (lm * ms2 + sp.Rational(1, 2) * mum**2),
+        "ms2": -(2 * mu3**2 + sp.Rational(1, 2) * mum**2 + 2 * lm * mp2 + 3 * ls * ms2),
+        "mu1": -(mum * mp2 + mu3 * ms2),
+    }
+
+    for k, b in betas.items():
+        assert sp.simplify(sp.diff(b, xi)) == 0, f"xi did not cancel in beta_{k}"
+        assert sp.simplify(b + 2 * Lb_coeffs[k]) == 0, f"L_b did not cancel for {k}"
+        print(f"  (4pi)^2 beta_{k:3s} = {b}")
+    print("  PASS: All 9 1-loop 4D beta functions are xi-free and cancel L_b identically!")
+
+
 if __name__ == "__main__":
     check_sm_hdo_xi_cancellation()
     check_singlet_matching()
     check_universal_sextic_and_aleph()
     check_soft_A0_dim6()
+    check_4d_1loop_rge_and_Lb_cancellation()
