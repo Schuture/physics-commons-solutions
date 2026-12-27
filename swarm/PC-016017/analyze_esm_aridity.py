@@ -10,6 +10,7 @@ import os
 import numpy as np
 from scipy import stats
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 EPS = 0.62198  # Rd / Rv
 LV = 2.501e6   # J kg-1 latent heat of vaporization
 GAMMA_CONST = 0.665e-3  # kPa K-1 Pa^-1 psychrometric constant factor (cp / (eps * Lv))
@@ -356,7 +357,7 @@ def summarize_pair(vals_sai, vals_ssp):
     }
 
 
-def analyze_model(model, cache_dir, members, y0=2050, y1=2069, baseline_y=(2020, 2034), save_maps=True):
+def analyze_model(model, cache_dir, members, y0=2050, y1=2069, baseline_y=(2020, 2034), save_maps=True, map_out_dir=None):
     print(f"\n================ Analyzing {model.upper()} ({len(members)} members, {y0}-{y1}) ================", flush=True)
     if model == "cesm2":
         z0 = np.load(os.path.join(cache_dir, f"cesm2_arise_{members[0]}.npz"), allow_pickle=True)
@@ -679,8 +680,9 @@ def analyze_model(model, cache_dir, members, y0=2050, y1=2069, baseline_y=(2020,
 
     # Note: convert maps to compact npz
     if save_maps:
-        os.makedirs("submission/PC-016017/data", exist_ok=True)
-        np.savez_compressed(f"submission/PC-016017/data/{model}_maps_{y0}_{y1}.npz", **maps)
+        mdir = map_out_dir or os.path.join(SCRIPT_DIR, "data")
+        os.makedirs(mdir, exist_ok=True)
+        np.savez_compressed(os.path.join(mdir, f"{model}_maps_{y0}_{y1}.npz"), **maps)
 
     return {
         "model": model,
@@ -696,7 +698,7 @@ def analyze_model(model, cache_dir, members, y0=2050, y1=2069, baseline_y=(2020,
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--cache-dir", default="./.tmp/amazon/cache")
-    p.add_argument("--out-json", default="submission/PC-016017/data/esm_aridity_summary.json")
+    p.add_argument("--out-json", default=os.path.join(SCRIPT_DIR, "data", "esm_aridity_summary.json"))
     p.add_argument("--models", nargs="*", default=["cesm2", "ukesm1"])
     p.add_argument("--window", nargs=2, type=int, default=[2050, 2069])
     args = p.parse_args()
@@ -707,7 +709,7 @@ def main():
             mems = [f"{i:03d}" for i in range(1, 11)]
         else:
             mems = ["r1i1p1f2", "r2i1p1f2", "r3i1p1f2", "r4i1p1f2", "r8i1p1f2"]
-        res["models"][mod] = analyze_model(mod, args.cache_dir, mems, args.window[0], args.window[1], save_maps=True)
+        res["models"][mod] = analyze_model(mod, args.cache_dir, mems, args.window[0], args.window[1], save_maps=True, map_out_dir=os.path.dirname(os.path.abspath(args.out_json)))
         # Window sensitivity (compact)
         ws = {}
         for w0, w1 in [(2035, 2049), (2045, 2069), (2055, 2069), (2060, 2069)]:

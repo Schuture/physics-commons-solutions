@@ -40,6 +40,7 @@ from scipy.interpolate import RegularGridInterpolator
 from scipy.integrate import quad
 from scipy.optimize import brentq
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 LAT_MIN, LAT_MAX = -15.0, 5.0
 LON_MIN, LON_MAX = -78.0, -48.0
 
@@ -63,9 +64,9 @@ DEFAULT_PARAMS = dict(
 )
 
 
-def build_grid(ddeg):
-    lat = np.arange(LAT_MIN + 0.5 * ddeg, LAT_MAX, ddeg)
-    lon = np.arange(LON_MIN + 0.5 * ddeg, LON_MAX, ddeg)
+def build_grid(ddeg, dlat_shift=0.0, dlon_shift=0.0):
+    lat = np.arange(LAT_MIN + 0.5 * ddeg + dlat_shift, LAT_MAX, ddeg)
+    lon = np.arange(LON_MIN + 0.5 * ddeg + dlon_shift, LON_MAX, ddeg)
     LON, LAT = np.meshgrid(lon, lat)
     return lat, lon, LAT, LON
 
@@ -84,11 +85,13 @@ def interp_to_grid(src_lat, src_lon, field2d, dst_LAT, dst_LON):
     return fn(np.stack([dst_LAT.ravel(), dst_LON.ravel()], axis=-1)).reshape(dst_LAT.shape)
 
 
-def build_recycling_matrix(LAT, LON, land_mask, L_km=600.0, u_angle_deg=195.0, aniso=2.5, ddeg=1.25):
+def build_recycling_matrix(LAT, LON, land_mask, L_km=600.0, u_angle_deg=195.0, aniso=2.5, ddeg=1.25, dlat=None, dlon=None):
     """Directed moisture-recycling kernel along trade winds + SALLJ deflection near Andes."""
     flat_lat, flat_lon = LAT.ravel(), LON.ravel()
-    dx_km = 111.32 * ddeg * np.cos(np.deg2rad(flat_lat))
-    dy_km = 110.57 * ddeg
+    dlat_eff = ddeg if dlat is None else dlat
+    dlon_eff = ddeg if dlon is None else dlon
+    dx_km = 111.32 * dlon_eff * np.cos(np.deg2rad(flat_lat))
+    dy_km = 110.57 * dlat_eff
     area = dx_km * dy_km
 
     mean_lat = 0.5 * (flat_lat[:, None] + flat_lat[None, :])
@@ -368,7 +371,39 @@ def find_critical_deforestation(P_base, ET_base, V_base, dP, dET, dV, land_mask,
     return out
 
 
-def run_model_suite(model_name, map_npz_path, ddeg=1.25, dt=0.05, t_end=250.0, gamma_v=0.85, do_checks=False):
+def switching_cell_stats(Ts, Ta, intact, area2d, LAT=None, LON=None, max_coords=10):
+    """Decompose intact-forest dT into switching (T>=0.45 crossing) vs non-switching cells."""
+    f_ssp = (Ts >= 0.45) & intact
+    f_sai = (Ta >= 0.45) & intact
+    lost = f_ssp & (~f_sai)
+    gained = (~f_ssp) & f_sai
+    sw = lost | gained
+    ns = intact & (~sw)
+    denom = float(np.sum(area2d[intact]))
+    dT_ns = float(np.sum((Ta[ns] - Ts[ns]) * area2d[ns]) / denom) if (denom > 0 and np.any(ns)) else 0.0
+    dT_sw = float(np.sum((Ta[sw] - Ts[sw]) * area2d[sw]) / denom) if (denom > 0 and np.any(sw)) else 0.0
+    res = {
+        "n_intact": int(np.sum(intact)),
+        "n_lost": int(np.sum(lost)),
+        "n_gained": int(np.sum(gained)),
+        "dT_nonswitch": dT_ns,
+        "dT_switch": dT_sw,
+    }
+    if LAT is not None and LON is not None and int(np.sum(sw)) <= max_coords:
+        coords = []
+        for iy, ix in np.argwhere(sw):
+            coords.append({
+                "lat": float(LAT[iy, ix]),
+                "lon": float(LON[iy, ix]),
+                "kind": "lost" if bool(lost[iy, ix]) else "gained",
+                "T_ssp": float(Ts[iy, ix]),
+                "T_sai": float(Ta[iy, ix]),
+            })
+        res["switching_cells"] = coords
+    return res
+
+
+def run_model_suite(model_name, map_npz_path, ddeg=1.25, dt=0.05, t_end=250.0, gamma_v=0.85, do_checks=True, summary_json_path=None):
     z = np.load(map_npz_path)
     slat, slon, slf = z["lat"], z["lon"], z["land_frac"]
     lat, lon, LAT, LON = build_grid(ddeg)
@@ -421,6 +456,7 @@ def run_model_suite(model_name, map_npz_path, ddeg=1.25, dt=0.05, t_end=250.0, g
                 "dT": region_mean(ra["T"] - rs["T"], area2d, intact, box, LAT, LON),
                 "dP_eff": region_mean(ra["P_final"] - rs["P_final"], area2d, intact, box, LAT, LON),
             } for rn, box in boxes.items()}
+            sw_stats = switching_cell_stats(rs["T"], ra["T"], intact, area2d, LAT=LAT, LON=LON)
             out["ablations"][tag][mode] = {
                 "ssp_T_intact": rs["mean_T_intact"], "sai_T_intact": ra["mean_T_intact"],
                 "dT_intact": ra["mean_T_intact"] - rs["mean_T_intact"],
@@ -430,6 +466,7 @@ def run_model_suite(model_name, map_npz_path, ddeg=1.25, dt=0.05, t_end=250.0, g
                 "ssp_T_wetcore": region_mean(rs["T"], area2d, intact & (P_ssp >= 1500.0), boxes["Basin"], LAT, LON),
                 "sai_T_wetcore": region_mean(ra["T"], area2d, intact & (P_ssp >= 1500.0), boxes["Basin"], LAT, LON),
                 "dT_wetcore": region_mean(ra["T"] - rs["T"], area2d, intact & (P_ssp >= 1500.0), boxes["Basin"], LAT, LON),
+                **sw_stats,
                 "regions": reg,
             }
 
@@ -472,16 +509,47 @@ def run_model_suite(model_name, map_npz_path, ddeg=1.25, dt=0.05, t_end=250.0, g
         pr = {**params, **p_ov}
         rs = simulate(P_ssp, ET_ssp, V_ssp, z0, z0, z0, land_mask, M_norm, area, mode="M4", ddeg=ddeg, dt=dt, t_end=t_end, deforest_mask=dm20, params=pr, **kw)
         ra = simulate(P_ssp, ET_ssp, V_ssp, dP, dET, dV, land_mask, M_norm, area, mode="M4", ddeg=ddeg, dt=dt, t_end=t_end, deforest_mask=dm20, params=pr, **kw)
+        sw_s = switching_cell_stats(rs["T"], ra["T"], intact20, area2d)
         sens[label] = {
             "ssp_T_intact": rs["mean_T_intact"], "sai_T_intact": ra["mean_T_intact"],
             "dT_intact": ra["mean_T_intact"] - rs["mean_T_intact"],
             "d_ff_intact": ra["forest_frac_intact"] - rs["forest_frac_intact"],
+            "n_intact": sw_s["n_intact"], "n_lost": sw_s["n_lost"], "n_gained": sw_s["n_gained"],
             "NW_dT": region_mean(ra["T"] - rs["T"], area2d, intact20, boxes["NW"], LAT, LON),
             "NE_dT": region_mean(ra["T"] - rs["T"], area2d, intact20, boxes["NE"], LAT, LON),
             "SW_dT": region_mean(ra["T"] - rs["T"], area2d, intact20, boxes["SW"], LAT, LON),
             "SE_dT": region_mean(ra["T"] - rs["T"], area2d, intact20, boxes["SE"], LAT, LON),
         }
     out["sensitivity_def20"] = sens
+
+    # Key sensitivity checks at def=0% (confirms sign sensitivity in CESM2 even without extra deforestation)
+    dm0 = build_arc_deforestation_mask(LAT, LON, land_mask, 0.0)
+    intact0 = land_mask & (~dm0)
+    sens0 = {}
+    for label, p_ov, kw in [
+        ("baseline_M4", {}, {}),
+        ("with_sai_dET_in_rec", {}, dict(allow_sai_et_shift=True)),
+        ("with_MCWD_pen_0.25", {}, dict(alpha_mcwd=0.25, dMCWD=dMCWD)),
+        ("gamma_v_0.0_noVPDfire", dict(gamma_v=0.0), {}),
+        ("gamma_v_1.5_hiVPDfire", dict(gamma_v=1.5), {}),
+        ("D_100_slow_front", dict(D_km2_yr=100.0), {}),
+        ("D_1500_fast_front", dict(D_km2_yr=1500.0), {}),
+        ("Pcrit_600_wetbias", dict(P_crit=600.0), {}),
+        ("Pcrit_820_drybias", dict(P_crit=820.0), {}),
+        ("forcing_x2", {}, dict(forcing_scale=2.0)),
+        ("forcing_x4", {}, dict(forcing_scale=4.0)),
+    ]:
+        pr = {**params, **p_ov}
+        rs = simulate(P_ssp, ET_ssp, V_ssp, z0, z0, z0, land_mask, M_norm, area, mode="M4", ddeg=ddeg, dt=dt, t_end=t_end, deforest_mask=dm0, params=pr, **kw)
+        ra = simulate(P_ssp, ET_ssp, V_ssp, dP, dET, dV, land_mask, M_norm, area, mode="M4", ddeg=ddeg, dt=dt, t_end=t_end, deforest_mask=dm0, params=pr, **kw)
+        sw_s = switching_cell_stats(rs["T"], ra["T"], intact0, area2d)
+        sens0[label] = {
+            "ssp_T_intact": rs["mean_T_intact"], "sai_T_intact": ra["mean_T_intact"],
+            "dT_intact": ra["mean_T_intact"] - rs["mean_T_intact"],
+            "d_ff_intact": ra["forest_frac_intact"] - rs["forest_frac_intact"],
+            "n_intact": sw_s["n_intact"], "n_lost": sw_s["n_lost"], "n_gained": sw_s["n_gained"],
+        }
+    out["sensitivity_def0"] = sens0
 
     # Stochastic interannual drought-shock ensemble (n=40, sigma=0.25)
     for label, def_f, sig in [("def0_sig025", 0.0, 0.25), ("def20_sig025", 0.20, 0.25), ("def20_sig035", 0.20, 0.35)]:
@@ -521,19 +589,36 @@ def run_model_suite(model_name, map_npz_path, ddeg=1.25, dt=0.05, t_end=250.0, g
             "uniform_1800_brentq": float(t_exact),
         }
 
-        grid_conv = []
-        for dd in [2.5, 1.25, 0.625]:
-            _, _, Lg, Og = build_grid(dd)
-            lmg = interp_to_grid(slat, slon, slf, Lg, Og) >= 0.5
-            gg = lambda k: interp_to_grid(slat, slon, z[k], Lg, Og)
-            Ps, Pa = np.maximum(50.0, gg("P_ANN_ssp") * 12.0), np.maximum(50.0, gg("P_ANN_sai") * 12.0)
-            Es, Ea = np.maximum(10.0, gg("ET_ANN_ssp") * 12.0), np.maximum(10.0, gg("ET_ANN_sai") * 12.0)
-            Vs, Va = np.maximum(0.05, gg("VPD_DRY3_ssp")), np.maximum(0.05, gg("VPD_DRY3_sai"))
-            Mg, ag = build_recycling_matrix(Lg, Og, lmg, ddeg=dd)
-            dm = build_arc_deforestation_mask(Lg, Og, lmg, 0.20)
-            rs = simulate(Ps, Es, Vs, np.zeros_like(Ps), np.zeros_like(Es), np.zeros_like(Vs), lmg, Mg, ag, mode="M4", ddeg=dd, dt=0.1, t_end=250.0, deforest_mask=dm, params=params)
-            ra = simulate(Ps, Es, Vs, Pa - Ps, Ea - Es, Va - Vs, lmg, Mg, ag, mode="M4", ddeg=dd, dt=0.1, t_end=250.0, deforest_mask=dm, params=params)
-            grid_conv.append({"ddeg": dd, "n_land": int(lmg.sum()), "ssp_T": rs["mean_T_intact"], "sai_T": ra["mean_T_intact"], "dT": ra["mean_T_intact"] - rs["mean_T_intact"]})
+        grid_conv_by_case = {}
+        for case_tag, def_f, D_val in [
+            ("D0_def0", 0.0, 0.0),
+            ("D0_def20", 0.20, 0.0),
+            ("D0_def35", 0.35, 0.0),
+            ("D1500_def20", 0.20, 1500.0),
+        ]:
+            rows = []
+            pr_g = {**params, "D_km2_yr": D_val}
+            for dd in [2.5, 1.25, 0.625]:
+                _, _, Lg, Og = build_grid(dd)
+                lmg = interp_to_grid(slat, slon, slf, Lg, Og) >= 0.5
+                gg = lambda k: interp_to_grid(slat, slon, z[k], Lg, Og)
+                Ps, Pa = np.maximum(50.0, gg("P_ANN_ssp") * 12.0), np.maximum(50.0, gg("P_ANN_sai") * 12.0)
+                Es, Ea = np.maximum(10.0, gg("ET_ANN_ssp") * 12.0), np.maximum(10.0, gg("ET_ANN_sai") * 12.0)
+                Vs, Va = np.maximum(0.05, gg("VPD_DRY3_ssp")), np.maximum(0.05, gg("VPD_DRY3_sai"))
+                Mg, ag = build_recycling_matrix(Lg, Og, lmg, ddeg=dd)
+                dm = build_arc_deforestation_mask(Lg, Og, lmg, def_f)
+                intact_g = lmg & (~dm)
+                rs = simulate(Ps, Es, Vs, np.zeros_like(Ps), np.zeros_like(Es), np.zeros_like(Vs), lmg, Mg, ag, mode="M4", ddeg=dd, dt=0.1, t_end=250.0, deforest_mask=dm, params=pr_g)
+                ra = simulate(Ps, Es, Vs, Pa - Ps, Ea - Es, Va - Vs, lmg, Mg, ag, mode="M4", ddeg=dd, dt=0.1, t_end=250.0, deforest_mask=dm, params=pr_g)
+                sw_g = switching_cell_stats(rs["T"], ra["T"], intact_g, ag.reshape(Lg.shape))
+                rows.append({
+                    "ddeg": dd, "n_land": int(lmg.sum()),
+                    "ssp_T": rs["mean_T_intact"], "sai_T": ra["mean_T_intact"],
+                    "dT": ra["mean_T_intact"] - rs["mean_T_intact"],
+                    "dFF": ra["forest_frac_intact"] - rs["forest_frac_intact"],
+                    **sw_g,
+                })
+            grid_conv_by_case[case_tag] = rows
 
         dt_conv = []
         for dti in [0.2, 0.1, 0.05, 0.025]:
@@ -541,27 +626,189 @@ def run_model_suite(model_name, map_npz_path, ddeg=1.25, dt=0.05, t_end=250.0, g
             ra = simulate(P_ssp, ET_ssp, V_ssp, dP, dET, dV, land_mask, M_norm, area, mode="M4", ddeg=ddeg, dt=dti, t_end=250.0, deforest_mask=dm20, params=params)
             dt_conv.append({"dt": dti, "ssp_T": rs["mean_T_intact"], "sai_T": ra["mean_T_intact"], "dT": ra["mean_T_intact"] - rs["mean_T_intact"]})
 
-        out["convergence"] = {"grid": grid_conv, "dt": dt_conv}
+        t_end_conv = {}
+        for tag_t, dm_t in [("def0", dm0), ("def20", dm20)]:
+            intact_t = land_mask & (~dm_t)
+            t_rows = []
+            for tend_i in [250.0, 500.0, 1000.0]:
+                rs = simulate(P_ssp, ET_ssp, V_ssp, z0, z0, z0, land_mask, M_norm, area, mode="M4", ddeg=ddeg, dt=0.1, t_end=tend_i, deforest_mask=dm_t, params=params)
+                ra = simulate(P_ssp, ET_ssp, V_ssp, dP, dET, dV, land_mask, M_norm, area, mode="M4", ddeg=ddeg, dt=0.1, t_end=tend_i, deforest_mask=dm_t, params=params)
+                sw_t = switching_cell_stats(rs["T"], ra["T"], intact_t, area2d)
+                t_rows.append({
+                    "t_end": tend_i, "ssp_T": rs["mean_T_intact"], "sai_T": ra["mean_T_intact"],
+                    "dT": ra["mean_T_intact"] - rs["mean_T_intact"],
+                    "dFF": ra["forest_frac_intact"] - rs["forest_frac_intact"],
+                    **sw_t,
+                })
+            t_end_conv[tag_t] = t_rows
+
+        # Fine-grid (0.625 deg) integration-horizon check (def0 & def20, t_end=250/500/1000)
+        t_end_0625 = {}
+        _, _, Lf, Of = build_grid(0.625)
+        lmf = interp_to_grid(slat, slon, slf, Lf, Of) >= 0.5
+        gf = lambda k: interp_to_grid(slat, slon, z[k], Lf, Of)
+        Psf, Paf = np.maximum(50.0, gf("P_ANN_ssp") * 12.0), np.maximum(50.0, gf("P_ANN_sai") * 12.0)
+        Esf, Eaf = np.maximum(10.0, gf("ET_ANN_ssp") * 12.0), np.maximum(10.0, gf("ET_ANN_sai") * 12.0)
+        Vsf, Vaf = np.maximum(0.05, gf("VPD_DRY3_ssp")), np.maximum(0.05, gf("VPD_DRY3_sai"))
+        Mf, af = build_recycling_matrix(Lf, Of, lmf, ddeg=0.625)
+        af2d = af.reshape(Lf.shape)
+        z0f = np.zeros_like(Psf)
+        for tag_t, df_t in [("def0", 0.0), ("def20", 0.20)]:
+            dmf = build_arc_deforestation_mask(Lf, Of, lmf, df_t)
+            intact_f = lmf & (~dmf)
+            tf_rows = []
+            for tend_i in [250.0, 500.0, 1000.0]:
+                rs = simulate(Psf, Esf, Vsf, z0f, z0f, z0f, lmf, Mf, af, mode="M4", ddeg=0.625, dt=0.1, t_end=tend_i, deforest_mask=dmf, params=params)
+                ra = simulate(Psf, Esf, Vsf, Paf - Psf, Eaf - Esf, Vaf - Vsf, lmf, Mf, af, mode="M4", ddeg=0.625, dt=0.1, t_end=tend_i, deforest_mask=dmf, params=params)
+                sw_f = switching_cell_stats(rs["T"], ra["T"], intact_f, af2d)
+                tf_rows.append({
+                    "t_end": tend_i, "ssp_T": rs["mean_T_intact"], "sai_T": ra["mean_T_intact"],
+                    "dT": ra["mean_T_intact"] - rs["mean_T_intact"],
+                    "dFF": ra["forest_frac_intact"] - rs["forest_frac_intact"],
+                    **sw_f,
+                })
+            t_end_0625[tag_t] = tf_rows
+
+        out["convergence"] = {
+            "grid": grid_conv_by_case["D0_def20"],
+            "grid_by_case": grid_conv_by_case,
+            "dt": dt_conv,
+            "t_end": t_end_conv,
+            "t_end_0625": t_end_0625,
+        }
+
+        # Additional discretization & forcing-uncertainty robustness audit (1.25 deg, M4, D=0)
+        # (a) 4 half-cell grid-phase shifts
+        phase_audit = {}
+        for tag_p, df_p in [("def0", 0.0), ("def20", 0.20)]:
+            prows = []
+            for p_lbl, sy, sx in [("(0,0)", 0.0, 0.0), ("(+d/2,0)", 0.5 * ddeg, 0.0),
+                                  ("(0,+d/2)", 0.0, 0.5 * ddeg), ("(+d/2,+d/2)", 0.5 * ddeg, 0.5 * ddeg)]:
+                _, _, Lp, Op = build_grid(ddeg, sy, sx)
+                lmp = interp_to_grid(slat, slon, slf, Lp, Op) >= 0.5
+                gp = lambda k: interp_to_grid(slat, slon, z[k], Lp, Op)
+                Psp, Pap = np.maximum(50.0, gp("P_ANN_ssp") * 12.0), np.maximum(50.0, gp("P_ANN_sai") * 12.0)
+                Esp, Eap = np.maximum(10.0, gp("ET_ANN_ssp") * 12.0), np.maximum(10.0, gp("ET_ANN_sai") * 12.0)
+                Vsp, Vap = np.maximum(0.05, gp("VPD_DRY3_ssp")), np.maximum(0.05, gp("VPD_DRY3_sai"))
+                Mp, ap = build_recycling_matrix(Lp, Op, lmp, ddeg=ddeg)
+                dmp = build_arc_deforestation_mask(Lp, Op, lmp, df_p)
+                intact_p = lmp & (~dmp)
+                rs = simulate(Psp, Esp, Vsp, np.zeros_like(Psp), np.zeros_like(Esp), np.zeros_like(Vsp), lmp, Mp, ap, mode="M4", ddeg=ddeg, dt=0.1, t_end=t_end, deforest_mask=dmp, params=params)
+                ra = simulate(Psp, Esp, Vsp, Pap - Psp, Eap - Esp, Vap - Vsp, lmp, Mp, ap, mode="M4", ddeg=ddeg, dt=0.1, t_end=t_end, deforest_mask=dmp, params=params)
+                sw_p = switching_cell_stats(rs["T"], ra["T"], intact_p, ap.reshape(Lp.shape))
+                prows.append({"shift": p_lbl, "dT": ra["mean_T_intact"] - rs["mean_T_intact"], "dFF": ra["forest_frac_intact"] - rs["forest_frac_intact"], **sw_p})
+            phase_audit[tag_p] = prows
+
+        # (b) Dense arc-of-deforestation sweep 0..35% in 5% steps
+        dense_def = []
+        for df_d in [0.0, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35]:
+            dmd = build_arc_deforestation_mask(LAT, LON, land_mask, df_d)
+            intact_d = land_mask & (~dmd)
+            rs = simulate(P_ssp, ET_ssp, V_ssp, z0, z0, z0, land_mask, M_norm, area, mode="M4", ddeg=ddeg, dt=0.1, t_end=t_end, deforest_mask=dmd, params=params)
+            ra = simulate(P_ssp, ET_ssp, V_ssp, dP, dET, dV, land_mask, M_norm, area, mode="M4", ddeg=ddeg, dt=0.1, t_end=t_end, deforest_mask=dmd, params=params)
+            sw_d = switching_cell_stats(rs["T"], ra["T"], intact_d, area2d)
+            dense_def.append({"deforest_frac": df_d, "dT": ra["mean_T_intact"] - rs["mean_T_intact"], "dFF": ra["forest_frac_intact"] - rs["forest_frac_intact"], **sw_d})
+
+        # (c) Quadrant-level ensemble-SE forcing-uncertainty Monte Carlo (n=40)
+        se_mc = {}
+        if summary_json_path and os.path.exists(summary_json_path):
+            s_esm = json.load(open(summary_json_path))
+            reg_s = s_esm["models"][model_name]["regional"]
+            qboxes = {k: boxes[k] for k in ["NW", "NE", "SW", "SE"]}
+            se_P = {rn: reg_s[rn]["vars"]["ANN"]["P"]["diff_se"] * 12.0 for rn in qboxes}
+            se_V = {rn: reg_s[rn]["vars"]["DRY3"]["VPD"]["diff_se"] for rn in qboxes}
+            for tag_m, dm_m in [("def0", dm0), ("def20", dm20)]:
+                rs = simulate(P_ssp, ET_ssp, V_ssp, z0, z0, z0, land_mask, M_norm, area, mode="M4", ddeg=ddeg, dt=0.1, t_end=t_end, deforest_mask=dm_m, params=params)
+                rng_mc = np.random.default_rng(777)
+                dTs_mc = []
+                for _ in range(40):
+                    dP_mc, dV_mc = dP.copy(), dV.copy()
+                    for rn, (lat0, lat1, lon0, lon1) in qboxes.items():
+                        bm = (LAT >= lat0) & (LAT <= lat1) & (LON >= lon0) & (LON <= lon1)
+                        dP_mc[bm] += rng_mc.normal(0.0, se_P[rn])
+                        dV_mc[bm] += rng_mc.normal(0.0, se_V[rn])
+                    ra = simulate(P_ssp, ET_ssp, V_ssp, dP_mc, dET, dV_mc, land_mask, M_norm, area, mode="M4", ddeg=ddeg, dt=0.1, t_end=t_end, deforest_mask=dm_m, params=params)
+                    dTs_mc.append(ra["mean_T_intact"] - rs["mean_T_intact"])
+                arr_mc = np.asarray(dTs_mc)
+                se_mc[tag_m] = {
+                    "n": 40,
+                    "dT_mean": float(arr_mc.mean()),
+                    "dT_sd": float(arr_mc.std(ddof=1)),
+                    "p05": float(np.percentile(arr_mc, 5)),
+                    "p95": float(np.percentile(arr_mc, 95)),
+                    "frac_pos": float(np.mean(arr_mc > 0)),
+                }
+
+        # (d) Native GCM grid (zero interpolation) check for def0, def20, def35
+        ilat_n = np.where((slat >= LAT_MIN) & (slat <= LAT_MAX))[0]
+        ilon_n = np.where((slon >= LON_MIN) & (slon <= LON_MAX))[0]
+        lat_n, lon_n = slat[ilat_n], slon[ilon_n]
+        dlat_n, dlon_n = float(np.median(np.diff(lat_n))), float(np.median(np.diff(lon_n)))
+        LON_n, LAT_n = np.meshgrid(lon_n, lat_n)
+        lm_n = slf[np.ix_(ilat_n, ilon_n)] >= 0.5
+        crop_n = lambda k: z[k][np.ix_(ilat_n, ilon_n)].astype(np.float64)
+        Ps_n, Pa_n = np.maximum(50.0, crop_n("P_ANN_ssp") * 12.0), np.maximum(50.0, crop_n("P_ANN_sai") * 12.0)
+        Es_n, Ea_n = np.maximum(10.0, crop_n("ET_ANN_ssp") * 12.0), np.maximum(10.0, crop_n("ET_ANN_sai") * 12.0)
+        Vs_n, Va_n = np.maximum(0.05, crop_n("VPD_DRY3_ssp")), np.maximum(0.05, crop_n("VPD_DRY3_sai"))
+        for arr_n in (Ps_n, Pa_n, Es_n, Ea_n, Vs_n, Va_n):
+            m_n = np.nanmean(arr_n[lm_n])
+            arr_n[~np.isfinite(arr_n)] = m_n
+        M_nat, area_n = build_recycling_matrix(LAT_n, LON_n, lm_n, dlat=dlat_n, dlon=dlon_n)
+        a2d_n = area_n.reshape(LAT_n.shape)
+        z0_n = np.zeros_like(Ps_n)
+        native_rows = []
+        for df_n in [0.0, 0.20, 0.35]:
+            dm_n = build_arc_deforestation_mask(LAT_n, LON_n, lm_n, df_n)
+            intact_n = lm_n & (~dm_n)
+            rs = simulate(Ps_n, Es_n, Vs_n, z0_n, z0_n, z0_n, lm_n, M_nat, area_n, mode="M4", ddeg=np.sqrt(dlat_n * dlon_n), dt=0.1, t_end=t_end, deforest_mask=dm_n, params=params)
+            ra = simulate(Ps_n, Es_n, Vs_n, Pa_n - Ps_n, Ea_n - Es_n, Va_n - Vs_n, lm_n, M_nat, area_n, mode="M4", ddeg=np.sqrt(dlat_n * dlon_n), dt=0.1, t_end=t_end, deforest_mask=dm_n, params=params)
+            sw_n = switching_cell_stats(rs["T"], ra["T"], intact_n, a2d_n)
+            native_rows.append({
+                "deforest_frac": df_n, "dlat": dlat_n, "dlon": dlon_n, "n_land": int(lm_n.sum()),
+                "dT": ra["mean_T_intact"] - rs["mean_T_intact"], "dFF": ra["forest_frac_intact"] - rs["forest_frac_intact"], **sw_n,
+            })
+
+        # (e) Recycling-kernel transport-length (L_km) and anisotropy sensitivity at 1.25 deg
+        kernel_rows = []
+        for L_k, an_k in [(400.0, 2.5), (600.0, 2.5), (900.0, 2.5), (600.0, 0.0), (600.0, 4.0)]:
+            Mk, ak = build_recycling_matrix(LAT, LON, land_mask, L_km=L_k, aniso=an_k, ddeg=ddeg)
+            ak2d = ak.reshape(LAT.shape)
+            for tag_k, dm_k in [("def0", dm0), ("def20", dm20)]:
+                intact_k = land_mask & (~dm_k)
+                rs = simulate(P_ssp, ET_ssp, V_ssp, z0, z0, z0, land_mask, Mk, ak, mode="M4", ddeg=ddeg, dt=0.1, t_end=t_end, deforest_mask=dm_k, params=params)
+                ra = simulate(P_ssp, ET_ssp, V_ssp, dP, dET, dV, land_mask, Mk, ak, mode="M4", ddeg=ddeg, dt=0.1, t_end=t_end, deforest_mask=dm_k, params=params)
+                sw_k = switching_cell_stats(rs["T"], ra["T"], intact_k, ak2d)
+                kernel_rows.append({
+                    "case": tag_k, "L_km": L_k, "aniso": an_k,
+                    "dT": ra["mean_T_intact"] - rs["mean_T_intact"], "dFF": ra["forest_frac_intact"] - rs["forest_frac_intact"], **sw_k,
+                })
+
+        out["robustness_audit"] = {
+            "grid_phase_shifts_125": phase_audit,
+            "dense_deforestation_125": dense_def,
+            "ensemble_se_mc_125": se_mc,
+            "native_grid_zero_interp": native_rows,
+            "kernel_structure_125": kernel_rows,
+        }
 
     return out
 
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--data-dir", default="submission/PC-016017/data")
-    p.add_argument("--out-json", default="submission/PC-016017/data/coupled_stability_results.json")
+    p.add_argument("--data-dir", default=os.path.join(SCRIPT_DIR, "data"))
+    p.add_argument("--out-json", default=os.path.join(SCRIPT_DIR, "data", "coupled_stability_results.json"))
     p.add_argument("--ddeg", type=float, default=1.25)
     p.add_argument("--dt", type=float, default=0.1)
     p.add_argument("--t-end", type=float, default=250.0)
     args = p.parse_args()
 
+    summary_path = os.path.join(args.data_dir, "esm_aridity_summary.json")
     results = {}
-    first = True
     for mod in ["cesm2", "ukesm1"]:
         mp = os.path.join(args.data_dir, f"{mod}_maps_2050_2069.npz")
         if os.path.exists(mp):
-            results[mod] = run_model_suite(mod, mp, ddeg=args.ddeg, dt=args.dt, t_end=args.t_end, do_checks=first)
-            first = False
+            results[mod] = run_model_suite(mod, mp, ddeg=args.ddeg, dt=args.dt, t_end=args.t_end, do_checks=True, summary_json_path=summary_path)
             print(f"\n=== {mod.upper()} COUPLED STABILITY (def20) ===")
             print("  Bifurcation (v=1.0):", results[mod]["bifurcation_v1"])
             for mode, d in results[mod]["ablations"]["def20"].items():
