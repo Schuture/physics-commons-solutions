@@ -23,7 +23,7 @@ Validates:
   2. Exact K_mean (R_box) invariance on MW_disk_s150_1e21g: K_mean = 5, 15, 30, 60!
   3. Recomputes EVERY (env, m) point across ALL 7 NS environments AND 2 CO WD models
      that had P_1 / t_box(K=30) > 0.35 (and nonzero M3 or M0 rate), saving results to
-     work/PC-001699/streaming_fix_results.json!
+     streaming_fix_results.json in this script's directory.
 """
 
 from __future__ import annotations
@@ -470,7 +470,8 @@ def kstar_streaming_mc(
 
 def main() -> None:
     t0 = time.time()
-    out_path = Path("work/PC-001699/streaming_fix_results.json")
+    here = Path(__file__).resolve().parent
+    out_path = here / "streaming_fix_results.json"
     models = make_star_models()
     ns = models["NS_uniform_HGS25"]
     wd10 = models["WD_CO_100"]
@@ -522,7 +523,7 @@ def main() -> None:
         ("GC_Ter5_np1e5_s15", 15e3, 15e3, 1e5 / PC ** 3, [3.16227766e22, 1e23], 20.0, 20000),
         ("GalCenter_np1e6_s150", 150e3, 150e3, 1e6 / PC ** 3, [3.16227766e22, 1e23], 15.0, 20000),
     ]
-    kstar = json.loads(Path("work/PC-001699/kstar_results.json").read_text())
+    kstar = json.loads((here / "kstar_results.json").read_text())
     ns_fix = {}
     for ename, sdm, sst, npm3, mlist, Km_e, nmc_e in ns_targets:
         rows = []

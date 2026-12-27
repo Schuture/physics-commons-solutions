@@ -274,7 +274,8 @@ def main() -> None:
     rho1 = GEV_CM3_TO_KG_M3
     t_age = 10.0 * GYR
 
-    prod = json.loads(Path("work/PC-001699/production_results.json").read_text())
+    here = Path(__file__).resolve().parent
+    prod = json.loads((here / "production_results.json").read_text())
     anchors = [
         ("Dwarf_np1", 3e-5 * C, 3e-5 * C, 1.0 / PC ** 3, 1e21),
         ("Dwarf_np1", 3e-5 * C, 3e-5 * C, 1.0 / PC ** 3, 3.16227766e21),
@@ -308,7 +309,7 @@ def main() -> None:
         out.append(rec)
         print(rec, flush=True)
 
-    with open(Path("work/PC-001699/direct_kstar_audit.json"), "w") as f:
+    with open(here / "direct_kstar_audit.json", "w") as f:
         json.dump(out, f, indent=2)
 
 

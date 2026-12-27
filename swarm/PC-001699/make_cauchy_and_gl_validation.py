@@ -1,6 +1,7 @@
-"""Verify the exact 2D isotropic Cauchy-Levy static tidal distribution theorem for
-a homogeneous 3D Poisson field of stars, AND validate GL16 moving-perturber integration
-against pure DOPRI5 3-body ODE across adiabatic, resonant, and impulsive regimes.
+"""Verify the mass-spectrum adaptation of the Ali-Haimoud, Kovetz & Kamionkowski (2017,
+arXiv:1709.06576, Eqs. 16-20 & Appendix) 2D isotropic Cauchy-Levy static tidal-torque
+distribution for a homogeneous 3D Poisson field of stars, AND validate GL16 moving-perturber
+integration against pure DOPRI5 3-body ODE across adiabatic, resonant, and impulsive regimes.
 """
 
 from __future__ import annotations
@@ -18,15 +19,18 @@ from threebody_validation import _kepler_propagate_from_state, _kepler_E_from_M,
 
 
 def verify_2d_cauchy_theorem() -> dict:
-    """Exact analytic theorem for e -> 1 static 3D Poisson field of stars:
+    """Mass-spectrum adaptation of Ali-Haimoud, Kovetz & Kamionkowski (2017, arXiv:1709.06576,
+    Eqs. 16-20 & Appendix) for an e -> 1 orbit in a static 3D Poisson field of stars:
       S = sum_j (M_j / R_j^3) * (-n_jx n_jz, n_jx n_jy)
     Characteristic function: Phi(k) = exp(-gamma_C * |k|)
       with gamma_C = (4 pi / 9) * n_p * <M_p>
-    Exact CDF: P(|S| < S_0) = 1 - 1 / sqrt(1 + (S_0 / gamma_C)^2)
+      (for equal masses, matches AKK17 Eq. 20 j_X = 0.5 X = (2 pi / 3) n x^3 after
+       dividing out their prefactor 1.5 x^3; extends linearly in M_p to a mass spectrum).
+    CDF: P(|S| < S_0) = 1 - 1 / sqrt(1 + (S_0 / gamma_C)^2)
     For m << m_pert: P(|dL| < L_1) ~ 0.5 * (L_1 / (Lambda_0 * gamma_C))^2 ~ m^7 / (n_p <M_p>)^2
-    (vs Holst+2025 1-star Eq. 30 scaling m^(7/2) / (n_p M_min)!).
+    (vs Holst+2025 1-star Eq. 30 scaling m^(7/2) / (n_p M_min)).
 
-    Verifies this exact CDF directly against K=200 Poisson field MC draws!
+    Verifies this mass-spectrum CDF directly against K=200 Poisson field MC draws.
     """
     rng = np.random.default_rng(20261225)
     n_p = 1.0  # pc^-3
@@ -79,7 +83,7 @@ def verify_2d_cauchy_theorem() -> dict:
             "P_1star_HGS25": p_1star,
             "ratio_K200_to_1star": p_mc / max(p_1star, 1e-12),
         })
-    print("=== Exact 2D Cauchy-Levy Static Tidal Field Check (K=200 vs Theorem) ===", flush=True)
+    print("=== AKK17 (2017) 2D Cauchy Static Tidal Field Adaptation Check (K=200 vs Analytic) ===", flush=True)
     for row in rows_out:
         print(f"  u={row['S0_over_gammaC']:4.2f} | exact={row['P_exact_Cauchy2D']:.5f} | K200={row['P_MC_K200']:.5f}±{row['MC_se']:.5f} (rel={row['rel_err']:+.3f}) | 1star={row['P_1star_HGS25']:.5f} | K200/1star={row['ratio_K200_to_1star']:.3f}", flush=True)
 
@@ -219,7 +223,8 @@ def main() -> None:
     t0 = time.time()
     c2d = verify_2d_cauchy_theorem()
     glv = verify_gl16_vs_dopri5()
-    with open(Path("work/PC-001699/cauchy_and_gl_validation.json"), "w") as f:
+    out_dir = Path(__file__).resolve().parent
+    with open(out_dir / "cauchy_and_gl_validation.json", "w") as f:
         json.dump({"cauchy_2d_theorem": c2d, "gl16_vs_dopri5": glv, "elapsed_s": time.time() - t0}, f, indent=2)
     print(f"Done in {time.time() - t0:.2f} s")
 

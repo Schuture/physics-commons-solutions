@@ -570,7 +570,7 @@ def f_pbh_95(gamma_mrg_at_rho1: float, rho_gev_cm3: float, n_stars: float = 1.0,
 
 
 def main() -> None:
-    out_dir = Path("work/PC-001699")
+    out_dir = Path(__file__).resolve().parent
     out_dir.mkdir(parents=True, exist_ok=True)
     t_start = time.time()
 

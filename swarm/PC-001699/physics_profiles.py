@@ -501,7 +501,7 @@ def t_consumption_wd_bondi_sec(star: StarModel, m_kg: float, lam: float = 0.5) -
 
 
 def main() -> None:
-    out_dir = Path("work/PC-001699")
+    out_dir = Path(__file__).resolve().parent
     out_dir.mkdir(parents=True, exist_ok=True)
     models = make_star_models()
     summary = {}

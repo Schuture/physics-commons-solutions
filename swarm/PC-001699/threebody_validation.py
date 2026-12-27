@@ -722,7 +722,7 @@ def run_validation_tests() -> dict:
     out["test4_rmatch_extreme_e"] = t4_rows
     print("Test 4 (r_match convergence at e=1-1e-11, GC Rp=0.046 pc):", t4_rows)
 
-    out_dir = Path("work/PC-001699")
+    out_dir = Path(__file__).resolve().parent
     out_dir.mkdir(parents=True, exist_ok=True)
     with open(out_dir / "validation_3body.json", "w") as f:
         json.dump(out, f, indent=2)

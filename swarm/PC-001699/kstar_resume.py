@@ -541,7 +541,7 @@ def save_ckpt(path: Path, data: dict) -> None:
 
 
 def main() -> None:
-    out_dir = Path("work/PC-001699")
+    out_dir = Path(__file__).resolve().parent
     res_path = out_dir / "kstar_results.json"
     t_start = time.time()
 

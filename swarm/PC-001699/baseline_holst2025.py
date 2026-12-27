@@ -241,7 +241,7 @@ def mc_hgs25_single_mass(m_kg: float, M_kg: float, R_m: float, rho_kgm3: float,
 
 
 def main() -> None:
-    out_dir = Path("work/PC-001699")
+    out_dir = Path(__file__).resolve().parent
     models = make_star_models()
     ns = models["NS_uniform_HGS25"]
     tab = interior_crossing_table(ns, n_rp=120)

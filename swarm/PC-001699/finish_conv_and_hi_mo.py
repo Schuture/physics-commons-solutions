@@ -24,7 +24,7 @@ from kstar_resume import kstar_mc_ex, save_ckpt
 
 def main() -> None:
     t0 = time.time()
-    res_path = Path("work/PC-001699/kstar_results.json")
+    res_path = Path(__file__).resolve().parent / "kstar_results.json"
     all_res = json.loads(res_path.read_text())
 
     ns = make_star_models()["NS_uniform_HGS25"]
