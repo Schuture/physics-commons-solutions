@@ -1,0 +1,21 @@
+Revised claim: Our 1/r^3 defect-bath monopole–EFG correlation predictions are unchanged, while the 95% upper bound on a concentration-independent monopole width from Table 1 of arXiv:2610.04205 (assuming a 1 kHz homogeneous width) depends on the width-addition rule, spanning 12.1–21.5 kHz under nominal errors and 16.0–24.0 kHz after Birge √(χ²/dof) dispersion rescaling across linear, Voigt, and quadrature forms (zero remains consistent in all forms).
+
+Thank you for both catches. We addressed each point as follows:
+
+1. **Addition-rule-dependent monopole-width bounds and dispersion rescaling** (`ISSUE.md`, `result.json`, `solution.md` Executive Summary item 4 and Section 5, `full_analysis.py`, `full_mc_and_fit.py`, `make_figures.py`, `fig2_table1_fits_and_g0.png`, `fig4_mc_and_budget.png`):
+   - We removed the invalid conversion of the linear-fit `g0` (`4.86 [0.0, 13.1] kHz`) and replaced it with exact `brentq` profile-likelihood bounds computed directly from each fit for linear Lorentzian (`α = 1`), exact Holtsmark (`α = 3/2`) convolution, Voigt (`α = 2`; Olivero–Longbothum verified against exact `scipy.special.wofz` Voigt FWHMs to `0.008 kHz`), linear-homogeneous plus quadrature, and pure quadrature models (all `dof = 7`, plus unconstrained linear/quadrature crossings at `dof = 6`).
+   - Because all joint Table 1 fits exhibit excess scatter (`χ²/dof = 2.30–2.68`, already present in the per-crystal Table B1 fits; dropping `C13` line `c` alone collapses `χ²/dof` to `1.56–1.57` and removes the quadrature preference to `Δχ² = -0.04`), we report both nominal (`Δχ² ≤ 3.84`) and Birge dispersion-rescaled (`Δχ² ≤ 3.84 × χ²_min/dof`, validated by parametric MC coverage, plus finite-dof F-test checks in `solution.md` Section 5) 95% confidence intervals:
+     - **Linear Lorentzian (`α = 1`)** (`χ² = 17.36/7 = 2.48`): crossing `g0 = 4.96 kHz` (`0–13.1 kHz` nominal; `0–17.0 kHz` rescaled); subtracting `1 kHz` linearly gives `Γ_u^ind = 3.96 kHz` (`0–12.1 kHz` nominal; `0–16.0 kHz` rescaled). Unconstrained linear crossing (`χ² = 16.06/6 = 2.68`): `g0 = 4.54 kHz` (`0–12.8` nominal; `0–17.1 kHz` rescaled).
+     - **Holtsmark (`α = 3/2`) and Voigt (`α = 2`) with Lorentzian `1 kHz`**: Holtsmark (`χ² = 16.68/7 = 2.38`) gives `Γ_u^H = 7.40 kHz` (`0–14.3` nominal; `0–17.4 kHz` rescaled); Voigt (`χ² = 16.31/7 = 2.33`) gives `Γ_u^G = 9.72 kHz` (`0–15.8` nominal; `0–18.4 kHz` rescaled).
+     - **Free quadrature**: with linear `1 kHz` homogeneous width (`χ² = 16.27/7 = 2.32`), `Γ_u^ind = 13.46 kHz` (`0–20.5 kHz` nominal; `0–23.1 kHz` rescaled); in pure quadrature (`χ² = 16.11/7 = 2.30`), `Γ_0 = 14.65 kHz` (`Γ_u^ind = 14.62 kHz`; `0–21.5 kHz` nominal; `0–24.1 kHz` rescaled for `Γ_0`, `0–24.0 kHz` for `Γ_u^ind`).
+   - Across all forms, `Γ_u^ind = 0` stays allowed at 95% confidence nominally (`Δχ² = 0.62–2.19`) and within `1σ` after Birge rescaling (`Δχ²_resc = 0.25–0.95`). Figures 2(b) and 4(b) display all profiled models with nominal and Birge-rescaled 95% intervals.
+
+2. **Missing `relax_*_N3.out` files, regeneration commands, and strict input checks** (`relax_Oh_N3.out`, `relax_F90_N3.out`, `relax_F90_sad_N3.out`, `relax_F180_N3.out`, `relax_vCa_N3.out`, `relax_D211_N3.out`, `full_analysis.py`, `solution.md` Section 7):
+   - All six converged Buckingham+Ewald relaxation outputs (`N = 3`, `a0 = 5.551928 A`, `fmax < 1e-7 eV/A`) have been generated from `buckingham.cpp` and included, with exact compile and run commands documented in `solution.md` Section 7.
+   - `full_analysis.py` now raises `FileNotFoundError` with regeneration instructions if any `relax_*_N3.out` file is missing instead of silently skipping them, and records the fixed `s = 1.00` fit (`χ² = 19.43/10`, `g0 = 8.60 kHz`, `n_host = 0.84 × 10^18 cm^-3`) directly in `results_pc002027.json`. Re-running `full_analysis.py` reproduces every defect-bath value (`Γ_u = 0.64–2.32 kHz/10^18 cm^-3`, `ρ(u, |v_z|) = +0.20 to +0.32`, `χ² = 18.91/9`, and all seven 300k MC checks) byte-for-byte, and direct `2C-SO-X2C` PySCF checks from the regenerated `Oh`/`F90`/`D211` files reproduce the saved `C4` and EFG checkpoints to `< 5 × 10^-13` and `< 2 × 10^-7`.
+
+The revised files replace the earlier versions in the same folder: .
+
+This revision was made with Gemini Neon (Google Antigravity), working from the review above.
+
+/recheck

@@ -12,11 +12,15 @@ full_analysis.py — Complete PC-002027 analysis pipeline:
   6. Profile-likelihood bounds on the monopole share of the ~5 kHz residual width
      (linear Lorentzian, quadrature, and Voigt Gaussian-monopole decompositions)
 
-Writes ./.tmp/PC-002027/results_pc002027.json.
+Writes results_pc002027.json in the script directory.
 """
 import os, sys, json, glob
 import numpy as np
-from scipy.optimize import minimize
+from scipy.optimize import minimize, brentq
+from scipy.integrate import quad
+from scipy.interpolate import CubicSpline
+from scipy.special import wofz
+from scipy.stats import chi2 as chi2_dist, f as f_dist
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from caf2_elastic import (
@@ -183,12 +187,24 @@ def fit_table1_with_zonoid(flat_samples, n_A3_unit=1e-6, label=""):
         return {"g0_kHz": float(best.x[0]), "n_host_1e18": float(best.x[1]),
                 "scale_s": float(best.x[2]), "chi2": float(best.fun), "dof": 9}
 
+    def fit_2p_fixed_s1(h4):
+        def c2(p):
+            g0, nh = p
+            pred = g0 + (N_ARR[:, None] + nh) * h4[None, :]
+            return float(np.sum(((pred - Y_EXP) / S_EXP) ** 2))
+        best = min([minimize(c2, [5.0, nh0], bounds=[(0, 40), (0, 10)])
+                    for nh0 in [0.3, 1.0, 2.0]], key=lambda r: r.fun)
+        return {"g0_kHz": float(best.x[0]), "n_host_1e18": float(best.x[1]),
+                "scale_s": 1.0, "chi2": float(best.fun), "dof": 10}
+
     f_3d = fit_3p(h_u5[:4])
+    f_3d_s1 = fit_2p_fixed_s1(h_u5[:4])
     f_2d = fit_3p(h_05[:4])
     f_3d["pred_e_over_b"] = float(h_u5[4] / max(h_u5[1], 1e-12))
     f_2d["pred_e_over_b"] = float(h_05[4] / max(h_05[1], 1e-12))
     f_3d["pred_slope_e_kHz_1e18"] = float(f_3d["scale_s"] * h_u5[4])
-    return {"exact_3D_1stable": f_3d, "exact_2D_1stable_no_u": f_2d,
+    return {"exact_3D_1stable": f_3d, "exact_3D_1stable_fixed_s1": f_3d_s1,
+            "exact_2D_1stable_no_u": f_2d,
             "dchi2_3d_minus_2d": float(f_3d["chi2"] - f_2d["chi2"])}
 
 
@@ -433,8 +449,107 @@ def direct_mc_verify(target_dft, source_info, x_tab, L_tab, C_voigt, eps_r=6.8,
     }
 
 
+def _build_holtsmark_lorentzian_fwhm():
+    """
+    Exact FWHM(fL, fH) for the convolution of a Lorentzian (FWHM fL) and a symmetric
+    Holtsmark (alpha = 3/2)-stable distribution (FWHM fH), via cosine transform + spline.
+    """
+    def pdf_hl(x, fL, fH, c_h):
+        val, _ = quad(lambda t: np.cos(x * t) * np.exp(-0.5 * fL * t - (c_h * fH * t) ** 1.5),
+                      0.0, np.inf, limit=200, epsabs=1e-12, epsrel=1e-10)
+        return val / np.pi
+    p0 = pdf_hl(0.0, 0.0, 1.0, 1.0)
+    xhm = brentq(lambda x: pdf_hl(x, 0.0, 1.0, 1.0) - 0.5 * p0, 0.1, 5.0, xtol=1e-10)
+    c_h = 1.0 / (2.0 * xhm)
+    u_grid = np.linspace(0.0, 1.0, 81)
+    r_vals = []
+    for u in u_grid:
+        if u == 0.0 or u == 1.0:
+            r_vals.append(1.0)
+        else:
+            p0u = pdf_hl(0.0, 1.0 - u, u, c_h)
+            xh = brentq(lambda x: pdf_hl(x, 1.0 - u, u, c_h) - 0.5 * p0u, 0.05, 1.5, xtol=1e-10)
+            r_vals.append(2.0 * xh)
+    cs = CubicSpline(u_grid, r_vals)
+    # Check off-knot spline accuracy at u = 0.37 (not a grid knot of 1/80)
+    u_chk = 0.37
+    p0m = pdf_hl(0.0, 1.0 - u_chk, u_chk, c_h)
+    ex_chk = 2.0 * brentq(lambda x: pdf_hl(x, 1.0 - u_chk, u_chk, c_h) - 0.5 * p0m, 0.05, 1.5, xtol=1e-10)
+    err_mid = abs(ex_chk - float(cs(u_chk)))
+    ex_eq = float(cs(0.5))
+
+    def fwhm_hl(fL, fH):
+        tot = fL + fH
+        u = np.where(tot > 0, fH / np.maximum(tot, 1e-30), 0.0)
+        return tot * cs(u)
+
+    return fwhm_hl, float(c_h), float(2.0 * ex_eq), float(err_mid)
+
+
+def _voigt_fwhm_exact(fL, fG):
+    """Exact Voigt FWHM (kHz) via the Faddeeva function wofz."""
+    fL = np.asarray(fL, dtype=float)
+    if fG < 1e-12:
+        return fL.copy()
+    sigma = fG / (2.0 * np.sqrt(2.0 * np.log(2.0)))
+    gamma = 0.5 * fL
+    inv_s2 = 1.0 / (sigma * np.sqrt(2.0))
+    out = np.empty_like(fL)
+    for idx in np.ndindex(fL.shape):
+        y = gamma[idx] * inv_s2
+        v0 = float(np.real(wofz(1j * y)))
+        hi = max(float(fL[idx]), float(fG)) * 2.0 + 1.0
+        out[idx] = 2.0 * brentq(
+            lambda x: float(np.real(wofz(x * inv_s2 + 1j * y))) - 0.5 * v0,
+            0.0, hi, xtol=1e-12
+        )
+    return out
+
+
+def _profile_1d_bounds(prof_fn, x_best, cmin, dof, x_grid, prof_vals):
+    """Exact profile-likelihood CIs (nominal, Birge dispersion-rescaled, and F-test)."""
+    dc = prof_vals - cmin
+    s2 = cmin / dof
+    d95_chi2 = float(chi2_dist.ppf(0.95, 1))
+    f95 = float(f_dist.ppf(0.95, 1, dof))
+
+    def interval(thresh):
+        if dc[0] <= thresh:
+            lo = float(x_grid[0])
+        else:
+            idx = np.where((x_grid <= x_best) & (dc > thresh))[0][-1]
+            lo = float(brentq(lambda x: prof_fn(x) - cmin - thresh,
+                              x_grid[idx], x_grid[idx + 1], xtol=1e-4))
+        r_idx = np.where((x_grid >= x_best) & (dc > thresh))[0]
+        if len(r_idx) == 0:
+            hi = float(x_grid[-1])
+        else:
+            j = r_idx[0]
+            hi = float(brentq(lambda x: prof_fn(x) - cmin - thresh,
+                              x_grid[j - 1], x_grid[j], xtol=1e-4))
+        return [lo, hi]
+
+    return {
+        "chi2_per_dof": float(s2),
+        "birge_scale": float(np.sqrt(s2)),
+        "chi2_at_0": float(prof_vals[0]),
+        "dchi2_at_0": float(prof_vals[0] - cmin),
+        "dchi2_at_0_rescaled": float((prof_vals[0] - cmin) / s2),
+        "ci_68_nominal": interval(1.0),
+        "ci_95_nominal": interval(d95_chi2),
+        "ci_68_birge_rescaled": interval(s2 * 1.0),
+        "ci_95_birge_rescaled": interval(s2 * d95_chi2),
+        "ci_95_ftest": interval(s2 * f95),
+    }
+
+
 def residual_width_full():
-    """Reproduce Table B1 + free/quadrature/Voigt monopole bounds on ~5 kHz crossing width."""
+    """
+    Reproduce Table B1 + profile-likelihood bounds across linear, Voigt (Gaussian u),
+    linear-hom+quadrature, and pure-quadrature models, with both nominal errors and
+    Birge dispersion-rescaled uncertainties (sqrt(chi2/dof)) and exact F-test checks.
+    """
+    g_hom = 1.0
     # Table B1 per-dataset fits
     b1 = {}
     for nm, d in [("X2", EXP_2610["X2"]), ("C13", EXP_2610["C13"]), ("C10", EXP_2610["C10"])]:
@@ -449,59 +564,188 @@ def residual_width_full():
         b1[nm] = {"Gz": float(r.x[0]), "Gy": float(r.x[1]), "R": float(r.x[1]/r.x[0]),
                   "rho": float(r.x[2]), "chi2_dof1": float(r.fun)}
 
-    # Common crossing: FWHM_i(n) = g0 + m_i*(n - n_c)
-    g0_scan = np.linspace(0.0, 20.0, 201)
+    # Profile scan grid covering 0..30 kHz (0.2 kHz spacing -> 151 pts)
+    g_scan = np.linspace(0.0, 30.0, 151)
+
+    # 0a. Unconstrained linear common crossing: FWHM_i(n) = g0 + m_i*(n - n_c), dof=6
     def chi2_cross(p):
-        g0, nc = p[0], p[1]; m = p[2:]
+        g0, nc = p[0], p[1]; m = np.asarray(p[2:])
         return float(np.sum(((g0 + m[None, :] * (N_ARR[:, None] - nc) - Y_EXP) / S_EXP) ** 2))
     rc = minimize(chi2_cross, [4.5, -1.0, 49., 18., 37., 31.], method="BFGS")
-    cp = []
-    for gf in g0_scan:
-        rr = minimize(lambda p: float(np.sum(((gf + p[1:][None, :] * (N_ARR[:, None] - p[0]) - Y_EXP) / S_EXP) ** 2)),
-                      [-1.0, 49., 18., 37., 31.], method="BFGS")
-        cp.append(float(rr.fun))
-    cp = np.array(cp)
-    c68 = g0_scan[cp - rc.fun <= 1.0]; c95 = g0_scan[cp - rc.fun <= 3.8415]
+    def prof_cross(gf):
+        return float(minimize(lambda p: chi2_cross([gf, *p]), rc.x[1:], method="BFGS").fun)
+    cp = np.array([prof_cross(gf) for gf in g_scan])
+    cc_bounds = _profile_1d_bounds(prof_cross, float(rc.x[0]), float(rc.fun), 6, g_scan, cp)
 
-    # Joint 2D Cauchy + linear g0 (convolution of independent Lorentzian g0 with 2D Cauchy!)
+    # 0b. Unconstrained quadrature common crossing: sqrt(G0^2 + m_i^2*(n - n_c)^2), dof=6
+    def chi2_cross_q(p):
+        G0, nc = p[0], p[1]; m = np.asarray(p[2:])
+        pred = np.sqrt(G0**2 + (m[None, :] * (N_ARR[:, None] - nc)) ** 2)
+        return float(np.sum(((pred - Y_EXP) / S_EXP) ** 2))
+    rcq = minimize(chi2_cross_q, [13.5, -1.0, 49., 18., 37., 31.], method="BFGS")
+    def prof_cross_q(gf):
+        return float(minimize(lambda p: chi2_cross_q([gf, *p]), rcq.x[1:], method="BFGS").fun)
+    cpq = np.array([prof_cross_q(gf) for gf in g_scan])
+    ccq_bounds = _profile_1d_bounds(prof_cross_q, float(rcq.x[0]), float(rcq.fun), 6, g_scan, cpq)
+
+    # Helper for 4-parameter nuisance optimization (n_host, Gz, Gy, rho)
+    def _opt_4p(loss_4p):
+        best = None
+        for r0 in [-0.8, -0.5, -0.2, 0.0]:
+            r = minimize(loss_4p, [1.0, 0.022, 0.043, r0],
+                         bounds=[(0.0, 10.0), (1e-4, 1.0), (1e-4, 1.0), (-0.999, 0.999)],
+                         method="L-BFGS-B", options={"ftol": 1e-14, "gtol": 1e-10})
+            if best is None or r.fun < best.fun:
+                best = r
+        return best
+
+    def _fit_and_profile_5p(chi2_5p, x0_init):
+        best = None
+        for r0 in [-0.8, -0.5, -0.2, 0.0]:
+            r = minimize(chi2_5p, [x0_init, 1.0, 0.022, 0.043, r0],
+                         bounds=[(0.0, 60.0), (0.0, 10.0), (1e-4, 1.0), (1e-4, 1.0), (-0.999, 0.999)],
+                         method="L-BFGS-B", options={"ftol": 1e-14, "gtol": 1e-10})
+            if best is None or r.fun < best.fun:
+                best = r
+        def pfn(xv):
+            return float(_opt_4p(lambda p: chi2_5p([xv, *p])).fun)
+        pvals = np.array([pfn(xv) for xv in g_scan])
+        bnds = _profile_1d_bounds(pfn, float(best.x[0]), float(best.fun), 7, g_scan, pvals)
+        return best, pvals, bnds, pfn
+
+    # 1. Joint 2D Cauchy + linear g0 (convolution of independent Lorentzian g0 with 2D Cauchy, dof=7)
     def chi2_j2d(p):
         g0, nh, Gz, Gy, rho = p
         v = (GZ4*Gz)**2 + (GY4*Gy)**2 + 2*rho*GZ4*GY4*Gz*Gy
         if np.any(v <= 0): return 1e12
         return float(np.sum(((g0 + (N_ARR[:, None] + nh) * np.sqrt(v)[None, :] - Y_EXP) / S_EXP) ** 2))
-    rj = min([minimize(chi2_j2d, [5.0, 1.0, 0.02, 0.04, r0],
-                       bounds=[(0, 40), (0, 10), (1e-4, 1), (1e-4, 1), (-0.999, 0.999)])
-              for r0 in [-0.9, -0.6, -0.3, 0.0, 0.3]], key=lambda z: z.fun)
-    jp = []
-    for gf in g0_scan:
-        rr = min([minimize(lambda p: chi2_j2d([gf, *p]), [1.0, 0.02, 0.04, r0],
-                           bounds=[(0, 10), (1e-4, 1), (1e-4, 1), (-0.999, 0.999)])
-                  for r0 in [-0.8, -0.4, 0.0]], key=lambda z: z.fun)
-        jp.append(float(rr.fun))
-    jp = np.array(jp)
-    j68 = g0_scan[jp - rj.fun <= 1.0]; j95 = g0_scan[jp - rj.fun <= 3.8415]
+    rj, jp, j_bnds, j_pfn = _fit_and_profile_5p(chi2_j2d, 5.0)
+    chi2_j2d_at_hom = j_pfn(g_hom)
 
-    # Also test:
-    # (a) Elliptical independent u in quadrature: sqrt(Gu_ind^2 + (n+nh)^2 * q_i^2)
+    # Standardized residuals for linear fit (diagnoses chi2/dof ~ 2.48)
+    q_j4 = np.sqrt((GZ4*rj.x[2])**2 + (GY4*rj.x[3])**2 + 2*rj.x[4]*GZ4*GY4*rj.x[2]*rj.x[3])
+    std_resid_lin = ((rj.x[0] + (N_ARR[:, None] + rj.x[1]) * q_j4[None, :] - Y_EXP) / S_EXP).tolist()
+
+    # 2A. Free pure-quadrature model: sqrt(G0^2 + ((n+nh)*q_i)^2), dof=7
     def chi2_qi(p):
-        Gu, nh, Gz, Gy, rho = p
-        v = Gu**2 + ((N_ARR[:, None] + nh)**2) * ((GZ4*Gz)**2 + (GY4*Gy)**2 + 2*rho*GZ4*GY4*Gz*Gy)[None, :]
+        G0, nh, Gz, Gy, rho = p
+        v = G0**2 + ((N_ARR[:, None] + nh)**2) * ((GZ4*Gz)**2 + (GY4*Gy)**2 + 2*rho*GZ4*GY4*Gz*Gy)[None, :]
         if np.any(v <= 0): return 1e12
         return float(np.sum(((np.sqrt(v) - Y_EXP) / S_EXP) ** 2))
-    rqi = min([minimize(chi2_qi, [12.0, 1.0, 0.02, 0.04, r0],
-                        bounds=[(0, 40), (0, 10), (1e-4, 1), (1e-4, 1), (-0.999, 0.999)])
-               for r0 in [-0.8, -0.5, 0.0]], key=lambda z: z.fun)
-    # (b) Olivero-Longbothum Voigt: f_L = g_hom + (n+nh)*q_i, f_G = Gu_gauss
+    rqi, qip, qi_bnds, qi_pfn = _fit_and_profile_5p(chi2_qi, 14.5)
+    chi2_qi_at_hom = qi_pfn(g_hom)
+    sub_q = lambda x: float(np.sqrt(max(0.0, x**2 - g_hom**2)))
+
+    # 2B. Linear Lorentzian g_hom=1 kHz + quadrature Gu_ind: 1.0 + sqrt(Gu_ind^2 + ((n+nh)*q_i)^2), dof=7
+    def chi2_qh1(p):
+        Gu, nh, Gz, Gy, rho = p
+        v = (GZ4*Gz)**2 + (GY4*Gy)**2 + 2*rho*GZ4*GY4*Gz*Gy
+        if np.any(v <= 0): return 1e12
+        pred = g_hom + np.sqrt(Gu**2 + ((N_ARR[:, None] + nh) * np.sqrt(v)[None, :]) ** 2)
+        return float(np.sum(((pred - Y_EXP) / S_EXP) ** 2))
+    rqh1, qh1p, qh1_bnds, _ = _fit_and_profile_5p(chi2_qh1, 13.5)
+
+    # 3a. Exact Holtsmark (alpha = 3/2)-stable monopole + Lorentzian fL = g_hom + (n+nh)*q_i, dof=7
+    fwhm_hl, c_holt, hl_eq11, hl_spline_err = _build_holtsmark_lorentzian_fwhm()
+    def chi2_holt(p):
+        Gh, nh, Gz, Gy, rho = p
+        v = (GZ4*Gz)**2 + (GY4*Gy)**2 + 2*rho*GZ4*GY4*Gz*Gy
+        if np.any(v <= 0): return 1e12
+        fL = g_hom + (N_ARR[:, None] + nh) * np.sqrt(v)[None, :]
+        pred = fwhm_hl(fL, Gh)
+        return float(np.sum(((pred - Y_EXP) / S_EXP) ** 2))
+    rhl, hlp, hl_bnds, _ = _fit_and_profile_5p(chi2_holt, 7.5)
+
+    # 3b. Olivero-Longbothum Voigt: f_L = g_hom + (n+nh)*q_i, f_G = Gu_gauss, dof=7
     def chi2_voigt(p):
         Gg, nh, Gz, Gy, rho = p
         v = (GZ4*Gz)**2 + (GY4*Gy)**2 + 2*rho*GZ4*GY4*Gz*Gy
         if np.any(v <= 0): return 1e12
-        fL = 1.0 + (N_ARR[:, None] + nh) * np.sqrt(v)[None, :]
+        fL = g_hom + (N_ARR[:, None] + nh) * np.sqrt(v)[None, :]
         fV = 0.5346 * fL + np.sqrt(0.2166 * fL**2 + Gg**2)
         return float(np.sum(((fV - Y_EXP) / S_EXP) ** 2))
-    rvg = min([minimize(chi2_voigt, [10.0, 1.0, 0.02, 0.04, r0],
-                        bounds=[(0, 40), (0, 10), (1e-4, 1), (1e-4, 1), (-0.999, 0.999)])
-               for r0 in [-0.8, -0.5, 0.0]], key=lambda z: z.fun)
+    rvg, vgp, vg_bnds, _ = _fit_and_profile_5p(chi2_voigt, 10.0)
+    # Verify Olivero-Longbothum against exact Faddeeva (wofz) Voigt FWHM at best fit
+    q_vg = np.sqrt((GZ4*rvg.x[2])**2 + (GY4*rvg.x[3])**2 + 2*rvg.x[4]*GZ4*GY4*rvg.x[2]*rvg.x[3])
+    fL_vg = g_hom + (N_ARR[:, None] + rvg.x[1]) * q_vg[None, :]
+    fV_ol_best = 0.5346 * fL_vg + np.sqrt(0.2166 * fL_vg**2 + rvg.x[0]**2)
+    fV_ex_best = _voigt_fwhm_exact(fL_vg, float(rvg.x[0]))
+    voigt_exact_check = {
+        "max_abs_fwhm_diff_kHz": float(np.max(np.abs(fV_ol_best - fV_ex_best))),
+        "chi2_exact_at_OL_best": float(np.sum(((fV_ex_best - Y_EXP) / S_EXP) ** 2)),
+    }
+
+    # 4. Leave-one-point-out jackknife on linear & pure-quadrature joint 2D Cauchy (11 pts, dof=6)
+    cryst_names = ["C10", "C13", "X2"]
+    line_names = ["a", "b", "c", "d"]
+    jackknife = {}
+    for ic in range(3):
+        for il in range(4):
+            mask = np.ones((3, 4), dtype=bool)
+            mask[ic, il] = False
+            def _fit_m(mode_m):
+                def _lm(p):
+                    g, nh, Gz, Gy, rho = p
+                    v = (GZ4*Gz)**2 + (GY4*Gy)**2 + 2*rho*GZ4*GY4*Gz*Gy
+                    if np.any(v <= 0): return 1e12
+                    q = np.sqrt(v)
+                    pred = (g + (N_ARR[:, None] + nh) * q[None, :]) if mode_m == "lin" else np.sqrt(g**2 + ((N_ARR[:, None] + nh) * q[None, :])**2)
+                    return float(np.sum((((pred - Y_EXP) / S_EXP) ** 2)[mask]))
+                return min([minimize(_lm, [8.0, 1.0, 0.022, 0.043, r0],
+                                     bounds=[(0, 60), (0, 10), (1e-4, 1), (1e-4, 1), (-0.999, 0.999)],
+                                     method="L-BFGS-B", options={"ftol": 1e-14, "gtol": 1e-10})
+                            for r0 in [-0.8, -0.5, -0.2, 0.0]], key=lambda z: z.fun)
+            rjl = _fit_m("lin")
+            rjq = _fit_m("quad")
+            jackknife[f"drop_{cryst_names[ic]}_{line_names[il]}"] = {
+                "linear_g0_kHz": float(rjl.x[0]), "linear_chi2_dof6": float(rjl.fun),
+                "quad_G0_kHz": float(rjq.x[0]), "quad_chi2_dof6": float(rjq.fun),
+                "dchi2_quad_minus_lin": float(rjq.fun - rjl.fun),
+            }
+
+    # 5. Parametric MC coverage check near boundary under nominal (1.00x) and overdispersed (1.55x) noise
+    rng_cov = np.random.default_rng(2026)
+    n_mc_cov = 200
+    d95_c = float(chi2_dist.ppf(0.95, 1))
+    f95_c = float(f_dist.ppf(0.95, 1, 7))
+    coverage_mc = {}
+    for mode_c, g_true in [("lin", 5.0), ("quad", 14.0)]:
+        q_base = q_j4 if mode_c == "lin" else np.sqrt(
+            (GZ4*rqi.x[2])**2 + (GY4*rqi.x[3])**2 + 2*rqi.x[4]*GZ4*GY4*rqi.x[2]*rqi.x[3]
+        )
+        nh_base = float(rj.x[1]) if mode_c == "lin" else float(rqi.x[1])
+        Y_true = (g_true + (N_ARR[:, None] + nh_base) * q_base[None, :]) if mode_c == "lin" else np.sqrt(
+            g_true**2 + ((N_ARR[:, None] + nh_base) * q_base[None, :]) ** 2
+        )
+        for nscale in [1.0, 1.55]:
+            c_nom = c_birge = c_ft = 0
+            for _ in range(n_mc_cov):
+                Ys = Y_true + rng_cov.normal(0.0, S_EXP * nscale)
+                def _loss_c(p, fg=None):
+                    g, nh, Gz, Gy, rho = (fg, *p) if fg is not None else p
+                    v = (GZ4*Gz)**2 + (GY4*Gy)**2 + 2*rho*GZ4*GY4*Gz*Gy
+                    if np.any(v <= 0): return 1e12
+                    q = np.sqrt(v)
+                    pred = (g + (N_ARR[:, None] + nh) * q[None, :]) if mode_c == "lin" else np.sqrt(g**2 + ((N_ARR[:, None] + nh) * q[None, :])**2)
+                    return float(np.sum(((pred - Ys) / S_EXP) ** 2))
+                rf = minimize(_loss_c, [g_true, nh_base, 0.022, 0.043, -0.47],
+                              bounds=[(0, 60), (0, 10), (1e-4, 1), (1e-4, 1), (-0.999, 0.999)],
+                              method="L-BFGS-B", options={"ftol": 1e-12})
+                rx = minimize(lambda p: _loss_c(p, g_true), [nh_base, 0.022, 0.043, -0.47],
+                              bounds=[(0, 10), (1e-4, 1), (1e-4, 1), (-0.999, 0.999)],
+                              method="L-BFGS-B", options={"ftol": 1e-12})
+                dc = max(0.0, float(rx.fun - rf.fun))
+                s2_c = max(float(rf.fun) / 7.0, 1e-12)
+                if dc <= d95_c: c_nom += 1
+                if dc <= d95_c * s2_c: c_birge += 1
+                if dc <= f95_c * s2_c: c_ft += 1
+            coverage_mc[f"{mode_c}_g{int(g_true)}_noise{nscale:.2f}x"] = {
+                "n_mc": n_mc_cov,
+                "cov_95_nominal": float(c_nom / n_mc_cov),
+                "cov_95_birge": float(c_birge / n_mc_cov),
+                "cov_95_ftest": float(c_ft / n_mc_cov),
+            }
+
     # (c) Naive Higgins isotropic u = +0.615 * v_z
     gze = GZ4 + 1000.0 * 0.615
     def chi2_hig(p):
@@ -512,7 +756,8 @@ def residual_width_full():
     rhig = min([minimize(chi2_hig, [5.0, 1.0, 0.02, 0.04, r0],
                          bounds=[(0, 60), (0, 10), (1e-4, 1), (1e-4, 1), (-0.999, 0.999)])
                 for r0 in [-0.9, -0.4, 0.0, 0.4, 0.9]], key=lambda z: z.fun)
-    # (d) Scan alpha_z = du/dv_z (with v_y = -1.641 v_z? No, free 2D (v_z, v_y) + fixed u = alpha_z * v_z!)
+
+    # (d) Scan alpha_z = du/dv_z (free 2D (v_z, v_y) + fixed u = alpha_z * v_z)
     az_grid = np.linspace(-0.5, 0.7, 25)
     az_chi2 = []
     for az in az_grid:
@@ -527,53 +772,151 @@ def residual_width_full():
                   for r0 in [-0.8, -0.3, 0.2, 0.7]], key=lambda z: z.fun)
         az_chi2.append(float(rr.fun))
 
-    # Extract monopole upper bounds assuming g_hom = 1.0 kHz!
-    g_hom = 1.0
     g0_med = float(rj.x[0])
-    # Free-2D blind prediction for transition e (1/2 -> 3/2)
     q5_j2d = np.sqrt((GZ5*rj.x[2])**2 + (GY5*rj.x[3])**2 + 2*rj.x[4]*GZ5*GY5*rj.x[2]*rj.x[3])
     e_over_b_j2d = float(q5_j2d[4] / q5_j2d[1])
+    sub_lin = lambda ci: [max(0.0, ci[0] - g_hom), max(0.0, ci[1] - g_hom)]
+
     return {
         "table_B1": b1,
         "common_crossing": {
             "g0_kHz": float(rc.x[0]), "n_c_1e18": float(rc.x[1]),
             "chi2": float(rc.fun), "dof": 6,
-            "g0_68_CI": [float(c68[0]), float(c68[-1])],
-            "g0_95_CI": [float(c95[0]), float(c95[-1])],
+            "g0_68_CI": cc_bounds["ci_68_nominal"],
+            "g0_95_CI": cc_bounds["ci_95_nominal"],
+            "g0_68_CI_birge": cc_bounds["ci_68_birge_rescaled"],
+            "g0_95_CI_birge": cc_bounds["ci_95_birge_rescaled"],
+            "g0_95_CI_ftest": cc_bounds["ci_95_ftest"],
+            "profile_stats": cc_bounds,
+        },
+        "common_crossing_quadrature": {
+            "G0_kHz": float(rcq.x[0]), "n_c_1e18": float(rcq.x[1]),
+            "chi2": float(rcq.fun), "dof": 6,
+            "G0_68_CI": ccq_bounds["ci_68_nominal"],
+            "G0_95_CI": ccq_bounds["ci_95_nominal"],
+            "G0_68_CI_birge": ccq_bounds["ci_68_birge_rescaled"],
+            "G0_95_CI_birge": ccq_bounds["ci_95_birge_rescaled"],
+            "G0_95_CI_ftest": ccq_bounds["ci_95_ftest"],
+            "profile_stats": ccq_bounds,
         },
         "joint_2d_cauchy_linear_g0": {
             "g0_kHz": g0_med, "n_host_1e18": float(rj.x[1]),
             "Gz_VA2_per_1e18": float(rj.x[2]), "Gy_VA2_per_1e18": float(rj.x[3]),
             "R_yz": float(rj.x[3] / rj.x[2]), "rho_zy": float(rj.x[4]),
             "chi2": float(rj.fun), "dof": 7,
+            "chi2_per_dof": j_bnds["chi2_per_dof"],
+            "birge_scale": j_bnds["birge_scale"],
+            "chi2_at_g0_1kHz": float(chi2_j2d_at_hom),
+            "dchi2_at_Gu_ind_0": float(chi2_j2d_at_hom - rj.fun),
+            "dchi2_at_Gu_ind_0_rescaled": float((chi2_j2d_at_hom - rj.fun) / j_bnds["chi2_per_dof"]),
             "pred_e_over_b": e_over_b_j2d,
-            "g0_68_CI": [float(j68[0]), float(j68[-1])],
-            "g0_95_CI": [float(j95[0]), float(j95[-1])],
+            "standardized_residuals_C10_C13_X2_x_abcd": std_resid_lin,
+            "g0_68_CI": j_bnds["ci_68_nominal"],
+            "g0_95_CI": j_bnds["ci_95_nominal"],
+            "g0_68_CI_birge": j_bnds["ci_68_birge_rescaled"],
+            "g0_95_CI_birge": j_bnds["ci_95_birge_rescaled"],
+            "g0_95_CI_ftest": j_bnds["ci_95_ftest"],
             "g_u_ind_linear_best_kHz": max(0.0, g0_med - g_hom),
-            "g_u_ind_linear_68_max_kHz": max(0.0, float(j68[-1]) - g_hom),
-            "g_u_ind_linear_95_max_kHz": max(0.0, float(j95[-1]) - g_hom),
-            "g_u_ind_quad_best_kHz": float(np.sqrt(max(0.0, g0_med**2 - g_hom**2))),
-            "g_u_ind_quad_95_max_kHz": float(np.sqrt(max(0.0, float(j95[-1])**2 - g_hom**2))),
+            "g_u_ind_linear_68_CI": sub_lin(j_bnds["ci_68_nominal"]),
+            "g_u_ind_linear_95_CI": sub_lin(j_bnds["ci_95_nominal"]),
+            "g_u_ind_linear_68_CI_birge": sub_lin(j_bnds["ci_68_birge_rescaled"]),
+            "g_u_ind_linear_95_CI_birge": sub_lin(j_bnds["ci_95_birge_rescaled"]),
+            "g_u_ind_linear_95_CI_ftest": sub_lin(j_bnds["ci_95_ftest"]),
+            "profile_stats": j_bnds,
         },
         "elliptical_indep_u_quadrature": {
-            "Gu_ind_kHz": float(rqi.x[0]), "n_host_1e18": float(rqi.x[1]),
+            "G0_quad_kHz": float(rqi.x[0]),
+            "Gu_ind_kHz": sub_q(float(rqi.x[0])),
+            "n_host_1e18": float(rqi.x[1]),
+            "Gz_VA2_per_1e18": float(rqi.x[2]), "Gy_VA2_per_1e18": float(rqi.x[3]),
             "R_yz": float(rqi.x[3] / rqi.x[2]), "rho_zy": float(rqi.x[4]),
             "chi2": float(rqi.fun), "dof": 7,
+            "chi2_per_dof": qi_bnds["chi2_per_dof"],
+            "birge_scale": qi_bnds["birge_scale"],
             "dchi2_vs_j2d": float(rqi.fun - rj.fun),
+            "chi2_at_G0_1kHz": float(chi2_qi_at_hom),
+            "dchi2_at_Gu_ind_0": float(chi2_qi_at_hom - rqi.fun),
+            "dchi2_at_Gu_ind_0_rescaled": float((chi2_qi_at_hom - rqi.fun) / qi_bnds["chi2_per_dof"]),
+            "G0_68_CI": qi_bnds["ci_68_nominal"],
+            "G0_95_CI": qi_bnds["ci_95_nominal"],
+            "G0_68_CI_birge": qi_bnds["ci_68_birge_rescaled"],
+            "G0_95_CI_birge": qi_bnds["ci_95_birge_rescaled"],
+            "G0_95_CI_ftest": qi_bnds["ci_95_ftest"],
+            "Gu_ind_68_CI": [sub_q(x) for x in qi_bnds["ci_68_nominal"]],
+            "Gu_ind_95_CI": [sub_q(x) for x in qi_bnds["ci_95_nominal"]],
+            "Gu_ind_68_CI_birge": [sub_q(x) for x in qi_bnds["ci_68_birge_rescaled"]],
+            "Gu_ind_95_CI_birge": [sub_q(x) for x in qi_bnds["ci_95_birge_rescaled"]],
+            "Gu_ind_95_CI_ftest": [sub_q(x) for x in qi_bnds["ci_95_ftest"]],
+            "profile_stats": qi_bnds,
+        },
+        "linear_hom1kHz_quadrature_u": {
+            "Gu_ind_kHz": float(rqh1.x[0]),
+            "n_host_1e18": float(rqh1.x[1]),
+            "Gz_VA2_per_1e18": float(rqh1.x[2]), "Gy_VA2_per_1e18": float(rqh1.x[3]),
+            "R_yz": float(rqh1.x[3] / rqh1.x[2]), "rho_zy": float(rqh1.x[4]),
+            "chi2": float(rqh1.fun), "dof": 7,
+            "chi2_per_dof": qh1_bnds["chi2_per_dof"],
+            "birge_scale": qh1_bnds["birge_scale"],
+            "dchi2_vs_j2d": float(rqh1.fun - rj.fun),
+            "Gu_ind_68_CI": qh1_bnds["ci_68_nominal"],
+            "Gu_ind_95_CI": qh1_bnds["ci_95_nominal"],
+            "Gu_ind_68_CI_birge": qh1_bnds["ci_68_birge_rescaled"],
+            "Gu_ind_95_CI_birge": qh1_bnds["ci_95_birge_rescaled"],
+            "Gu_ind_95_CI_ftest": qh1_bnds["ci_95_ftest"],
+            "profile_stats": qh1_bnds,
+        },
+        "holtsmark_alpha15_monopole_hom1kHz": {
+            "Gu_holtsmark_kHz": float(rhl.x[0]), "n_host_1e18": float(rhl.x[1]),
+            "Gz_VA2_per_1e18": float(rhl.x[2]), "Gy_VA2_per_1e18": float(rhl.x[3]),
+            "R_yz": float(rhl.x[3] / rhl.x[2]), "rho_zy": float(rhl.x[4]),
+            "chi2": float(rhl.fun), "dof": 7,
+            "chi2_per_dof": hl_bnds["chi2_per_dof"],
+            "birge_scale": hl_bnds["birge_scale"],
+            "dchi2_vs_j2d": float(rhl.fun - rj.fun),
+            "Gu_holtsmark_68_CI": hl_bnds["ci_68_nominal"],
+            "Gu_holtsmark_95_CI": hl_bnds["ci_95_nominal"],
+            "Gu_holtsmark_68_CI_birge": hl_bnds["ci_68_birge_rescaled"],
+            "Gu_holtsmark_95_CI_birge": hl_bnds["ci_95_birge_rescaled"],
+            "Gu_holtsmark_95_CI_ftest": hl_bnds["ci_95_ftest"],
+            "c_holtsmark": c_holt,
+            "fwhm_equal_widths_1_1": hl_eq11,
+            "spline_max_err_mid": hl_spline_err,
+            "profile_stats": hl_bnds,
         },
         "voigt_gauss_monopole_hom1kHz": {
             "Gu_gauss_kHz": float(rvg.x[0]), "n_host_1e18": float(rvg.x[1]),
+            "Gz_VA2_per_1e18": float(rvg.x[2]), "Gy_VA2_per_1e18": float(rvg.x[3]),
             "R_yz": float(rvg.x[3] / rvg.x[2]), "rho_zy": float(rvg.x[4]),
             "chi2": float(rvg.fun), "dof": 7,
+            "chi2_per_dof": vg_bnds["chi2_per_dof"],
+            "birge_scale": vg_bnds["birge_scale"],
             "dchi2_vs_j2d": float(rvg.fun - rj.fun),
+            "Gu_gauss_68_CI": vg_bnds["ci_68_nominal"],
+            "Gu_gauss_95_CI": vg_bnds["ci_95_nominal"],
+            "Gu_gauss_68_CI_birge": vg_bnds["ci_68_birge_rescaled"],
+            "Gu_gauss_95_CI_birge": vg_bnds["ci_95_birge_rescaled"],
+            "Gu_gauss_95_CI_ftest": vg_bnds["ci_95_ftest"],
+            "exact_voigt_wofz_check": voigt_exact_check,
+            "profile_stats": vg_bnds,
         },
+        "jackknife_leave_one_out": jackknife,
+        "parametric_coverage_mc": coverage_mc,
         "naive_higgins_alpha_z_0615": {
             "g0_kHz": float(rhig.x[0]), "n_host_1e18": float(rhig.x[1]),
             "rho_zy": float(rhig.x[4]), "chi2": float(rhig.fun), "dof": 7,
             "dchi2_vs_j2d": float(rhig.fun - rj.fun),
         },
         "alpha_z_scan": {"alpha_z_MHz_per_VA2": az_grid.tolist(), "chi2": az_chi2},
-        "g0_profile": {"g0_kHz": g0_scan.tolist(), "chi2_cross": cp.tolist(), "chi2_j2d": jp.tolist()},
+        "g0_profile": {
+            "g0_kHz": g_scan.tolist(),
+            "chi2_cross": cp.tolist(),
+            "chi2_cross_quad": cpq.tolist(),
+            "chi2_j2d": jp.tolist(),
+            "chi2_holtsmark": hlp.tolist(),
+            "chi2_quad_pure": qip.tolist(),
+            "chi2_quad_hom1": qh1p.tolist(),
+            "chi2_voigt": vgp.tolist(),
+        },
     }
 
 
@@ -592,12 +935,19 @@ def main():
     print(f"Loaded {len(dfts)} DFT JSONs: {list(dfts.keys())}")
     print(f"Loaded {len(systematics)} systematics JSONs: {list(systematics.keys())}")
 
-    # Load Buckingham source defects
-    sources = {}
-    for kind in ["Oh", "F90", "F90_sad", "F180", "vCa", "D211"]:
-        p = os.path.join(BASE, f"relax_{kind}_N3.out")
-        if os.path.exists(p):
-            sources[kind] = parse_relax_file(p)
+    # Load Buckingham source defects (fail explicitly if any are missing)
+    required_sources = ["Oh", "F90", "F90_sad", "F180", "vCa", "D211"]
+    missing = [k for k in required_sources if not os.path.exists(os.path.join(BASE, f"relax_{k}_N3.out"))]
+    if missing:
+        raise FileNotFoundError(
+            f"Missing Buckingham relaxation output(s) in {BASE}: "
+            f"{[f'relax_{k}_N3.out' for k in missing]}. "
+            f"Generate them with:\n"
+            f"  g++ -O3 -std=c++17 buckingham.cpp -o buckingham\n"
+            f"  for k in Oh F90 F90_sad F180 vCa D211; do ./buckingham relax $k 3 5.551928 > relax_${{k}}_N3.out; done"
+        )
+    sources = {kind: parse_relax_file(os.path.join(BASE, f"relax_{kind}_N3.out"))
+               for kind in required_sources}
     print(f"Loaded {len(sources)} Buckingham sources: {list(sources.keys())}")
 
     # 1. Higgins 2025 comparison
@@ -687,6 +1037,74 @@ def main():
                 dv_override=None, fit_t1=True
             )
 
+    # 5c. Mixed defect-bath & dielectric eps_r sensitivity on D211_K026
+    mixed_and_epsr = {"mixtures": {}, "eps_r_sensitivity": {}}
+    if "D211_K026" in primary_targets:
+        t_d = dfts["D211_K026"]
+        Cv300 = STIFFNESS_SETS["exp_300K"]
+        K300 = (Cv300[0] + 2.0 * Cv300[1]) / 3.0
+        du_d = np.array(t_d["du_deps_MHz"]); dV_d = np.array(t_d["dV_deps_VA2"])
+        du_E = np.array(t_d["du_dE_MHz_per_VA"]); dV_E = np.array(t_d["dV_dE_VA2_per_VA"])
+        Rp = np.array(t_d["R_principal"])
+        pref_u = (np.pi * 1e-6 / 3.0) * 1000.0 * 4.0 * np.pi
+        g_u5 = np.column_stack([np.ones(5), GZ5 / 1000.0, GY5 / 1000.0])
+        g_05 = np.column_stack([np.zeros(5), GZ5 / 1000.0, GY5 / 1000.0])
+
+        def _flat_src(sk, er=6.8):
+            uniq, _, dn = unique_oh_sources(sources[sk], K300)
+            samps = []
+            for Pr, dr in uniq:
+                eps = np.einsum("niljk,jk->nil", L_300, Pr)
+                du = np.einsum("ab,nab->n", du_d, eps)
+                dV = np.einsum("abcd,ncd->nab", dV_d, eps)
+                if dn > 1e-4:
+                    rd = xhats_300 @ dr
+                    Ev = (KE_VA / er) * (3.0 * rd[:, None] * xhats_300 - dr[None, :])
+                    du = du + Ev @ du_E
+                    dV = dV + np.einsum("abc,nc->nab", dV_E, Ev)
+                dVp = np.einsum("ai,nab,bj->nij", Rp, dV, Rp)
+                samps.append(np.column_stack([du, dVp[:, 2, 2], dVp[:, 1, 1]]))
+            return np.stack(samps, axis=0).reshape(-1, 3)
+
+        fl_map = {sk: _flat_src(sk, 6.8) for sk in ["F90", "D211", "vCa"]}
+        ks60, _ = fibonacci_sphere(60)
+        for mname, ws in [("50F90_50D211", {"F90": 0.5, "D211": 0.5}),
+                          ("50vCa_50F90", {"vCa": 0.5, "F90": 0.5}),
+                          ("equal_F90_D211_vCa", {"F90": 1/3, "D211": 1/3, "vCa": 1/3})]:
+            marg = sum(w * pref_u * np.mean(np.abs(fl_map[s]), axis=0) for s, w in ws.items())
+            hu = sum(w * pref_u * np.mean(np.abs(fl_map[s] @ g_u5.T), axis=0) for s, w in ws.items())
+            h0 = sum(w * pref_u * np.mean(np.abs(fl_map[s] @ g_05.T), axis=0) for s, w in ws.items())
+            hex60 = sum(w * pref_u * np.mean(np.abs(fl_map[s] @ ks60.T), axis=0) for s, w in ws.items())
+            sc = np.maximum(marg, 1e-12); kn = ks60 * sc[None, :]
+            def _lmix(p):
+                Lm = np.array([[np.exp(p[0]), 0, 0], [p[1], np.exp(p[2]), 0], [p[3], p[4], np.exp(p[5])]])
+                pr = np.sqrt(np.maximum(np.einsum("ni,ij,nj->n", kn, Lm @ Lm.T, kn), 1e-30))
+                return np.mean(((pr - hex60) / np.mean(hex60)) ** 2)
+            pm = minimize(_lmix, np.zeros(6), method="BFGS").x
+            Lm = np.array([[np.exp(pm[0]), 0, 0], [pm[1], np.exp(pm[2]), 0], [pm[3], pm[4], np.exp(pm[5])]])
+            Sm = (Lm @ Lm.T) * np.outer(sc, sc)
+            ge = np.sqrt(np.diag(Sm)); rm = Sm / np.outer(ge, ge)
+            rb = min([minimize(lambda q: float(np.sum(((q[0] + q[2]*(N_ARR[:, None]+q[1])*hu[None, :4] - Y_EXP)/S_EXP)**2)),
+                               [8.0, nh0, 1.0], bounds=[(0, 40), (0, 10), (1e-3, 100)]) for nh0 in [0.5, 1.0]], key=lambda z: z.fun)
+            mixed_and_epsr["mixtures"][mname] = {
+                "Gu_marg_kHz": float(marg[0]), "Gz_marg_VA2": float(marg[1] / 1000.0),
+                "Gy_marg_VA2": float(marg[2] / 1000.0), "R_yz": float(marg[2] / marg[1]),
+                "rho_uz": float(rm[0, 1]), "rho_uy": float(rm[0, 2]), "rho_zy": float(rm[1, 2]),
+                "delta_pct_from_u": (100.0 * (hu - h0) / h0).tolist(),
+                "pred_e_over_b": float(hu[4] / hu[1]),
+                "table1_chi2_dof9": float(rb.fun), "table1_scale_s": float(rb.x[2]),
+            }
+        for sk in ["vCa", "F90"]:
+            for er in [6.5, 6.8, 7.1]:
+                fl_e = _flat_src(sk, er)
+                ec_e = exact_1stable_fwhm_and_cauchy_fit(fl_e[None, :, :], n_cm3=1e18)
+                re = ec_e["rho_matrix"]
+                mixed_and_epsr["eps_r_sensitivity"][f"{sk}_epsr{er:.1f}"] = {
+                    "Gu_marg_kHz": float(ec_e["marg_fwhm_kHz"][0]),
+                    "R_yz": float(ec_e["marg_fwhm_kHz"][2] / ec_e["marg_fwhm_kHz"][1]),
+                    "rho_uz": float(re[0, 1]), "rho_zy": float(re[1, 2]),
+                }
+
     # 6. Collect convergence JSONs + static reference checks
     conv_summary = {}
     for tag, d in dfts.items():
@@ -726,6 +1144,7 @@ def main():
         "stiffness_sensitivity": stiffness_sens,
         "dr2_sensitivity": dr2_sens,
         "basis_u_sensitivity": basis_u_sens,
+        "mixed_bath_and_epsr_checks": mixed_and_epsr,
         "direct_mc_checks": mc_checks,
         "convergence_checks": conv_summary,
         "systematics_checks": systematics,

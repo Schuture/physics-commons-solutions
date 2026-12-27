@@ -13,7 +13,7 @@ stitches relaxed outer shells into an exact Evjen-neutralized cubic CaF2 Madelun
   - Convergence checks (basis v2z->v3z, Evjen H=3/4/5, XC PBE vs PBE0, strain amp 0.005 vs 0.0025,
     sf-X2C/NR vs 2C-SO-X2C, optional quantum Ca shell!)
 
-Saves incremental JSON checkpoints to ./.tmp/PC-002027/dft_results/<tag>.json.
+Saves incremental JSON checkpoints to dft_results/<tag>.json.
 """
 import os, sys, json, time, argparse
 import numpy as np

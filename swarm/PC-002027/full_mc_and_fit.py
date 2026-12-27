@@ -6,7 +6,7 @@ Cauchy fitting to Li et al. 2026 (2610.04205 Table 1) + Higgins et al. 2025
 """
 import os, json, glob
 import numpy as np
-from scipy.optimize import minimize
+from scipy.optimize import minimize, brentq
 from scipy.stats import chi2 as chi2_dist, cauchy
 
 import sys
@@ -36,11 +36,11 @@ def load_dft(tag):
 
 
 def exact_defect_dipole(info):
-    """Subtract pristine N=3 periodic cell dipole (+/- 3*a0*18 = +/-299.804112 e*A)."""
+    """Subtract pristine N x N x N periodic cell dipole (+/- 2*N^2*L; +/-299.804112 e*A at N=3)."""
     if info["kind"] in ("Oh", "D_bare"):
         return None
     L = info["N"] * info["a0"]
-    mod = L * 18.0
+    mod = L * 2.0 * (info["N"] ** 2)
     rd = info["raw_dipole_eA"]
     dp = rd - np.round(rd / mod) * mod
     # Also wrap mod L (fixes D01 single-Fi periodic wrap 33.312 = 2*L)
@@ -328,55 +328,63 @@ def residual_width_analysis():
     # 1. Exact unconstrained common crossing: FWHM_i(n) = g0 + m_i * (n - n_c)
     def chi2_cross(p):
         g0, nc = p[0], p[1]
-        m = p[2:]
+        m = np.asarray(p[2:])
         return float(np.sum(((g0 + m[None, :] * (n_arr[:, None] - nc) - Y) / S) ** 2))
     res_cross = minimize(chi2_cross, [4.5, -1.0, 49., 18., 37., 31.], method="BFGS")
-    # Profile likelihood 68% and 95% CI on g0!
-    g0_scan = np.linspace(0.0, 20.0, 81)
-    c2_prof = []
-    for g0_fix in g0_scan:
-        def c_fix(p):
-            nc = p[0]; m = p[1:]
-            return float(np.sum(((g0_fix + m[None, :] * (n_arr[:, None] - nc) - Y) / S) ** 2))
-        rr = minimize(c_fix, [-1.0, 49., 18., 37., 31.], method="BFGS")
-        c2_prof.append(rr.fun)
-    c2_prof = np.array(c2_prof)
-    c2_min = float(res_cross.fun)
-    ok68 = g0_scan[c2_prof - c2_min <= 1.0]
-    ok95 = g0_scan[c2_prof - c2_min <= 3.84]
+    def prof_cross(g0_fix):
+        return float(minimize(lambda p: chi2_cross([g0_fix, *p]), res_cross.x[1:], method="BFGS").fun)
+
+    def brentq_ci(pfn, xbest, cmin, thresh, xhi=30.0):
+        lo = 0.0 if pfn(0.0) - cmin <= thresh else float(brentq(lambda x: pfn(x) - cmin - thresh, 0.0, xbest, xtol=1e-4))
+        hi = float(brentq(lambda x: pfn(x) - cmin - thresh, xbest, xhi, xtol=1e-4))
+        return [lo, hi]
+
+    d95 = float(chi2_dist.ppf(0.95, 1))
+    s2_cross = float(res_cross.fun) / 6.0
+    ok68 = brentq_ci(prof_cross, float(res_cross.x[0]), float(res_cross.fun), 1.0)
+    ok95 = brentq_ci(prof_cross, float(res_cross.x[0]), float(res_cross.fun), d95)
+    ok95_birge = brentq_ci(prof_cross, float(res_cross.x[0]), float(res_cross.fun), d95 * s2_cross)
 
     # 2. Joint 2D Cauchy + common g0 + n_host: FWHM_i(n) = g0 + (n + n_host) * sqrt(g_i^T Sigma_2D g_i)
+    lbfgs_opt = {"ftol": 1e-14, "gtol": 1e-10}
     def chi2_j2d(p):
         g0, nh, Gz, Gy, rho = p
         v = (gz*Gz)**2 + (gy*Gy)**2 + 2*rho*gz*gy*Gz*Gy
         if np.any(v <= 0): return 1e12
         return float(np.sum(((g0 + (n_arr[:, None] + nh) * np.sqrt(v)[None, :] - Y) / S) ** 2))
-    best_j2d = min([minimize(chi2_j2d, [5.0, 1.0, 0.02, 0.04, r0],
-                             bounds=[(0, 40), (0, 10), (1e-4, 1), (1e-4, 1), (-0.999, 0.999)])
-                    for r0 in [-0.9, -0.6, -0.3, 0.0, 0.3]], key=lambda r: r.fun)
+    best_j2d = min([minimize(chi2_j2d, [5.0, 1.0, 0.022, 0.043, r0],
+                             bounds=[(0, 60), (0, 10), (1e-4, 1), (1e-4, 1), (-0.999, 0.999)],
+                             method="L-BFGS-B", options=lbfgs_opt)
+                    for r0 in [-0.8, -0.5, -0.2, 0.0]], key=lambda r: r.fun)
+    def prof_j2d(g0_fix):
+        return float(min([minimize(lambda p: chi2_j2d([g0_fix, *p]), [1.0, 0.022, 0.043, r0],
+                                   bounds=[(0, 10), (1e-4, 1), (1e-4, 1), (-0.999, 0.999)],
+                                   method="L-BFGS-B", options=lbfgs_opt)
+                          for r0 in [-0.8, -0.5, -0.2, 0.0]], key=lambda r: r.fun).fun)
+    s2_lin = float(best_j2d.fun) / 7.0
+    jok68 = brentq_ci(prof_j2d, float(best_j2d.x[0]), float(best_j2d.fun), 1.0)
+    jok95 = brentq_ci(prof_j2d, float(best_j2d.x[0]), float(best_j2d.fun), d95)
+    jok95_birge = brentq_ci(prof_j2d, float(best_j2d.x[0]), float(best_j2d.fun), d95 * s2_lin)
 
-    # Profile CI on g0 in joint 2D Cauchy model
-    c2_j2d_prof = []
-    for g0_fix in g0_scan:
-        def cf(p):
-            return chi2_j2d([g0_fix, *p])
-        rr = min([minimize(cf, [1.0, 0.02, 0.04, r0],
-                           bounds=[(0, 10), (1e-4, 1), (1e-4, 1), (-0.999, 0.999)])
-                  for r0 in [-0.8, -0.4, 0.0]], key=lambda r: r.fun)
-        c2_j2d_prof.append(rr.fun)
-    c2_j2d_prof = np.array(c2_j2d_prof)
-    jok68 = g0_scan[c2_j2d_prof - best_j2d.fun <= 1.0]
-    jok95 = g0_scan[c2_j2d_prof - best_j2d.fun <= 3.84]
-
-    # 3. Also test 3D Cauchy with independent Gu_ind added in quadrature vs linearly!
+    # 3. Free quadrature independent-u fit: sqrt(G0^2 + ((n+nh)*q_i)^2)
+    g_hom = 1.0
     def chi2_quad_ind(p):
-        Gu_i, nh, Gz, Gy, rho = p
-        v = Gu_i**2 + ((n_arr[:, None] + nh)**2) * ((gz*Gz)**2 + (gy*Gy)**2 + 2*rho*gz*gy*Gz*Gy)[None, :]
+        G0, nh, Gz, Gy, rho = p
+        v = G0**2 + ((n_arr[:, None] + nh)**2) * ((gz*Gz)**2 + (gy*Gy)**2 + 2*rho*gz*gy*Gz*Gy)[None, :]
         if np.any(v <= 0): return 1e12
         return float(np.sum(((np.sqrt(v) - Y) / S) ** 2))
-    best_qi = min([minimize(chi2_quad_ind, [5.0, 1.0, 0.02, 0.04, r0],
-                            bounds=[(0, 40), (0, 10), (1e-4, 1), (1e-4, 1), (-0.999, 0.999)])
-                   for r0 in [-0.8, -0.5, 0.0]], key=lambda r: r.fun)
+    best_qi = min([minimize(chi2_quad_ind, [14.5, 1.0, 0.022, 0.043, r0],
+                            bounds=[(0, 60), (0, 10), (1e-4, 1), (1e-4, 1), (-0.999, 0.999)],
+                            method="L-BFGS-B", options=lbfgs_opt)
+                   for r0 in [-0.8, -0.5, -0.2, 0.0]], key=lambda r: r.fun)
+    def prof_qi(g0_fix):
+        return float(min([minimize(lambda p: chi2_quad_ind([g0_fix, *p]), [1.0, 0.022, 0.043, r0],
+                                   bounds=[(0, 10), (1e-4, 1), (1e-4, 1), (-0.999, 0.999)],
+                                   method="L-BFGS-B", options=lbfgs_opt)
+                          for r0 in [-0.8, -0.5, -0.2, 0.0]], key=lambda r: r.fun).fun)
+    s2_qi = float(best_qi.fun) / 7.0
+    qok95 = brentq_ci(prof_qi, float(best_qi.x[0]), float(best_qi.fun), d95)
+    qok95_birge = brentq_ci(prof_qi, float(best_qi.x[0]), float(best_qi.fun), d95 * s2_qi)
 
     # 4. Also test exact Higgins 2025 isotropic-expansion ratio test:
     #    u = alpha_z * v_z (alpha_z = +0.615 MHz/(V/A^2)) -> ruled out at high significance!
@@ -395,8 +403,10 @@ def residual_width_analysis():
             "g0_kHz": float(res_cross.x[0]),
             "n_c_1e18": float(res_cross.x[1]),
             "chi2": float(res_cross.fun), "dof": 6,
-            "g0_68_CI": [float(ok68[0]), float(ok68[-1])],
-            "g0_95_CI": [float(ok95[0]), float(ok95[-1])],
+            "chi2_per_dof": s2_cross,
+            "g0_68_CI": ok68,
+            "g0_95_CI": ok95,
+            "g0_95_CI_birge": ok95_birge,
         },
         "joint_2d_cauchy": {
             "g0_kHz": float(best_j2d.x[0]),
@@ -406,15 +416,21 @@ def residual_width_analysis():
             "R_yz": float(best_j2d.x[3] / best_j2d.x[2]),
             "rho_zy": float(best_j2d.x[4]),
             "chi2": float(best_j2d.fun), "dof": 7,
-            "g0_68_CI": [float(jok68[0]), float(jok68[-1])],
-            "g0_95_CI": [float(jok95[0]), float(jok95[-1])],
+            "chi2_per_dof": s2_lin,
+            "g0_68_CI": jok68,
+            "g0_95_CI": jok95,
+            "g0_95_CI_birge": jok95_birge,
         },
         "elliptical_indep_u_quadrature": {
-            "Gu_ind_kHz": float(best_qi.x[0]),
+            "G0_quad_kHz": float(best_qi.x[0]),
+            "Gu_ind_kHz": float(np.sqrt(max(0.0, best_qi.x[0]**2 - g_hom**2))),
             "n_host_1e18": float(best_qi.x[1]),
             "R_yz": float(best_qi.x[3] / best_qi.x[2]),
             "rho_zy": float(best_qi.x[4]),
             "chi2": float(best_qi.fun), "dof": 7,
+            "chi2_per_dof": s2_qi,
+            "G0_95_CI": qok95,
+            "G0_95_CI_birge": qok95_birge,
         },
         "naive_higgins_alpha_z_0615": {
             "g0_kHz": float(best_hig.x[0]),

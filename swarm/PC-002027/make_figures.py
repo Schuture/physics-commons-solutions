@@ -119,23 +119,39 @@ def fig2_table1_fits_and_g0(res):
     ax.grid(alpha=0.3)
     ax.legend(loc="upper left", fontsize=7.5)
 
-    # Panel (b): Profile likelihood on crossing height g0
+    # Panel (b): Profile likelihood across addition rules (linear, Holtsmark, Voigt, quadrature) + dispersion rescaling
     ax = axes[1]
     gp = rw["g0_profile"]
-    g0 = np.array(gp["g0_kHz"])
-    dc_c = np.array(gp["chi2_cross"]) - rw["common_crossing"]["chi2"]
+    g_x = np.array(gp["g0_kHz"])
+    hl = rw["holtsmark_alpha15_monopole_hom1kHz"]
+    qi = rw["elliptical_indep_u_quadrature"]
+    qh1 = rw["linear_hom1kHz_quadrature_u"]
+    vg = rw["voigt_gauss_monopole_hom1kHz"]
     dc_j = np.array(gp["chi2_j2d"]) - j2["chi2"]
-    ax.plot(g0, dc_c, "-", color="#2C3E50", lw=1.8, label="Unconstrained slopes (dof=6)")
-    ax.plot(g0, dc_j, "--", color="#C44E52", lw=1.8, label="Joint 2D Cauchy (dof=7)")
-    ax.axhline(1.0, color="gray", ls=":", lw=1.1, label=r"$\Delta\chi^2 = 1.0$ (68% CI)")
-    ax.axhline(3.84, color="gray", ls="-.", lw=1.1, label=r"$\Delta\chi^2 = 3.84$ (95% CI)")
-    ax.axvline(1.0, color="#55A868", lw=1.6, alpha=0.8, label=r"$\Gamma_{\rm hom} \approx 1$ kHz")
-    ax.set_xlabel(r"Common-crossing residual FWHM $g_0$ (kHz)")
-    ax.set_ylabel(r"$\Delta\chi^2$")
-    ax.set_title(r"(b) Profile likelihood for residual width $g_0$")
-    ax.set_xlim(0, 18); ax.set_ylim(0, 9.5)
+    dc_hl = np.array(gp["chi2_holtsmark"]) - hl["chi2"]
+    dc_vg = np.array(gp["chi2_voigt"]) - vg["chi2"]
+    dc_qh1 = np.array(gp["chi2_quad_hom1"]) - qh1["chi2"]
+    dc_qi = np.array(gp["chi2_quad_pure"]) - qi["chi2"]
+    ax.plot(g_x, dc_j, "-", color="#C44E52", lw=1.8,
+            label=rf"Linear $g_0$ ($\chi^2={j2['chi2']:.1f}/7$)")
+    ax.plot(g_x, dc_hl, "-", color="#8172B3", lw=1.5, alpha=0.9,
+            label=rf"Holtsmark $\alpha=3/2$ ($\chi^2={hl['chi2']:.1f}/7$)")
+    ax.plot(g_x, dc_vg, "--", color="#55A868", lw=1.7,
+            label=rf"Voigt $\Gamma_u^{{\rm G}}$ ($\chi^2={vg['chi2']:.1f}/7$)")
+    ax.plot(g_x, dc_qh1, "-.", color="#DD8452", lw=1.6,
+            label=rf"Hom+quad $\Gamma_u^{{\rm ind}}$ ($\chi^2={qh1['chi2']:.1f}/7$)")
+    ax.plot(g_x, dc_qi, ":", color="#2C3E50", lw=2.0,
+            label=rf"Pure quad $\Gamma_0$ ($\chi^2={qi['chi2']:.1f}/7$)")
+    ax.axhline(1.0, color="gray", ls=":", lw=1.0, label=r"$\Delta\chi^2 = 1.0$ (nom. 68%)")
+    ax.axhline(3.8415, color="gray", ls="-.", lw=1.1, label=r"$\Delta\chi^2 = 3.84$ (nom. 95%)")
+    ax.axhspan(3.8415 * qi["chi2_per_dof"], 3.8415 * j2["chi2_per_dof"],
+               color="#8172B3", alpha=0.18, label=r"Birge-rescaled 95% ($\Delta\chi^2\!\approx\!8.8$–$9.5$)")
+    ax.set_xlabel(r"Independent crossing / monopole FWHM (kHz)")
+    ax.set_ylabel(r"$\Delta\chi^2 = \chi^2 - \chi^2_{\min}$")
+    ax.set_title(r"(b) Profile likelihood across addition rules")
+    ax.set_xlim(0, 26); ax.set_ylim(0, 11.8)
     ax.grid(alpha=0.3)
-    ax.legend(loc="upper left", fontsize=7.5)
+    ax.legend(loc="upper left", fontsize=6.2, framealpha=0.92)
 
     # Panel (c): alpha_z = du/dv_z scan ruling out naive Higgins +0.615 ratio!
     ax = axes[2]
@@ -249,28 +265,41 @@ def fig4_mc_and_budget(res):
                 bbox=dict(boxstyle="round", facecolor="white", alpha=0.9))
         ax.grid(axis="y", alpha=0.3); ax.legend(loc="upper left", fontsize=7.8)
 
-    # Panel (b): ~5 kHz residual crossing-width budget (95% CI bars)
+    # Panel (b): Independent monopole residual-width bounds across addition rules (nominal + Birge-rescaled 95% CI)
     ax = axes[1]
-    j2 = res["residual_width_analysis"]["joint_2d_cauchy_linear_g0"]
-    cc = res["residual_width_analysis"]["common_crossing"]
+    rw = res["residual_width_analysis"]
+    j2 = rw["joint_2d_cauchy_linear_g0"]
+    hl = rw["holtsmark_alpha15_monopole_hom1kHz"]
+    vg = rw["voigt_gauss_monopole_hom1kHz"]
+    qh1 = rw["linear_hom1kHz_quadrature_u"]
+    qi = rw["elliptical_indep_u_quadrature"]
     rows = [
-        ("Homogeneous\n(predicted)", 1.0, 0.0, 0.0, "#55A868"),
-        ("Total crossing $g_0$\n(unconstrained slopes)", cc["g0_kHz"], cc["g0_kHz"]-cc["g0_95_CI"][0], cc["g0_95_CI"][1]-cc["g0_kHz"], "#2C3E50"),
-        ("Total crossing $g_0$\n(joint 2D Cauchy)", j2["g0_kHz"], j2["g0_kHz"]-j2["g0_95_CI"][0], j2["g0_95_CI"][1]-j2["g0_kHz"], "#4C72B0"),
-        ("Indep. monopole\n(linear, $g_{\\rm hom}=1$)", j2["g_u_ind_linear_best_kHz"], j2["g_u_ind_linear_best_kHz"], j2["g_u_ind_linear_95_max_kHz"]-j2["g_u_ind_linear_best_kHz"], "#C44E52"),
-        ("Indep. monopole\n(quad., $g_{\\rm hom}=1$)", j2["g_u_ind_quad_best_kHz"], j2["g_u_ind_quad_best_kHz"], j2["g_u_ind_quad_95_max_kHz"]-j2["g_u_ind_quad_best_kHz"], "#DD8452"),
+        ("Homogeneous\n(assumed $\\Gamma_{\\rm hom}$)", 1.0, None, None, "#55A868"),
+        ("Linear total $g_0$\n($\\chi^2=17.4/7$)", j2["g0_kHz"], j2["g0_95_CI"], j2["g0_95_CI_birge"], "#4C72B0"),
+        ("Linear $\\Gamma_u^{\\rm ind}$ ($\\alpha=1$)\n($g_0 - \\Gamma_{\\rm hom}$)", j2["g_u_ind_linear_best_kHz"], j2["g_u_ind_linear_95_CI"], j2["g_u_ind_linear_95_CI_birge"], "#C44E52"),
+        ("Holtsmark $\\Gamma_u^{\\rm H}$ ($\\alpha=3/2$)\n($\\chi^2=16.7/7$)", hl["Gu_holtsmark_kHz"], hl["Gu_holtsmark_95_CI"], hl["Gu_holtsmark_95_CI_birge"], "#937860"),
+        ("Voigt $\\Gamma_u^{\\rm G}$ ($\\alpha=2$)\n($\\chi^2=16.3/7$)", vg["Gu_gauss_kHz"], vg["Gu_gauss_95_CI"], vg["Gu_gauss_95_CI_birge"], "#8172B3"),
+        ("Hom+quad $\\Gamma_u^{\\rm ind}$\n($\\chi^2=16.3/7$)", qh1["Gu_ind_kHz"], qh1["Gu_ind_95_CI"], qh1["Gu_ind_95_CI_birge"], "#DD8452"),
+        ("Pure quad $\\Gamma_u^{\\rm ind}$\n($\\chi^2=16.1/7$)", qi["Gu_ind_kHz"], qi["Gu_ind_95_CI"], qi["Gu_ind_95_CI_birge"], "#2C3E50"),
     ]
     yp = np.arange(len(rows))
-    for i, (lbl, val, elo, ehi, col) in enumerate(rows):
-        ax.barh(i, val, color=col, height=0.55, alpha=0.88)
-        if ehi > 0 or elo > 0:
-            ax.errorbar(val, i, xerr=[[elo], [ehi]], fmt="none", ecolor="k", capsize=4, lw=1.4)
-    ax.set_yticks(yp); ax.set_yticklabels([r[0] for r in rows], fontsize=8.3)
+    for i, (lbl, val, ci_nom, ci_birge, col) in enumerate(rows):
+        ax.barh(i, val, color=col, height=0.52, alpha=0.86)
+        if ci_birge is not None:
+            ax.plot([ci_birge[0], ci_birge[1]], [i, i], color="#666666", lw=2.2, alpha=0.65,
+                    solid_capstyle="butt", label="Birge-rescaled 95% CI" if i == 1 else None)
+            ax.plot([ci_birge[1], ci_birge[1]], [i - 0.16, i + 0.16], color="#666666", lw=1.6, alpha=0.8)
+        if ci_nom is not None:
+            ax.errorbar(val, i, xerr=[[val - ci_nom[0]], [ci_nom[1] - val]],
+                        fmt="none", ecolor="k", capsize=4, lw=1.5,
+                        label="Nominal 95% CI" if i == 1 else None)
+    ax.set_yticks(yp); ax.set_yticklabels([r[0] for r in rows], fontsize=7.6)
     ax.invert_yaxis()
-    ax.set_xlabel("FWHM (kHz) [error bars: 95% profile-likelihood CI]")
-    ax.set_title(r"(b) Residual ~5 kHz crossing-width budget")
-    ax.set_xlim(0, 15.0)
+    ax.set_xlabel("FWHM (kHz)")
+    ax.set_title(r"(b) Independent monopole width bounds ($\Gamma_{\rm hom}=1$ kHz)")
+    ax.set_xlim(0, 26.5)
     ax.grid(axis="x", alpha=0.3)
+    ax.legend(loc="upper right", fontsize=7.4, framealpha=0.92)
 
     fig.tight_layout()
     fig.savefig(os.path.join(OUT_DIR, "fig4_mc_and_budget.png"))
