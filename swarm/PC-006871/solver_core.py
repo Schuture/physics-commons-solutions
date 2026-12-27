@@ -1010,6 +1010,112 @@ class PolarGWModel:
         return lam
 
 
+def build_mats_weights_T0(w):
+    """High-order weights for (1/pi) int_0^inf f(w) dw of real-even O(1/w^2) f(w) at T=0."""
+    from scipy.interpolate import CubicSpline
+
+    Nw = len(w)
+    lw = np.log(w)
+    xg, wg = np.polynomial.legendre.leggauss(6)
+    u_pts_list, u_wts_list = [], []
+    for a, b in zip(lw[:-1], lw[1:]):
+        mid, hlf = 0.5 * (a + b), 0.5 * (b - a)
+        u_pts_list.append(mid + hlf * xg)
+        u_wts_list.append(hlf * wg)
+    u_pts = np.concatenate(u_pts_list)
+    u_wts = np.concatenate(u_wts_list) * (np.exp(u_pts) / np.pi)
+    cs = CubicSpline(lw, np.eye(Nw), axis=0, bc_type="not-a-knot")
+    W = u_wts @ cs(u_pts)
+    W[0] += w[0] / np.pi
+    W[-1] += w[-1] / np.pi
+    return W
+
+
+def make_smooth_w_grid(beta=None, n_ex=45, w_max=50000.0, n_t0=720):
+    """
+    Build a smoothly matched positive Matsubara frequency grid (continuous log-step
+    ratio across the exact-sum to continuum junction) and well-conditioned sum weights.
+    Supports exact T = 0 when beta is None.
+    """
+    if beta is None:
+        w = np.geomspace(1e-9, w_max, n_t0)
+        W = build_mats_weights_T0(w)
+        return w, W
+    w_ex = (2 * np.arange(n_ex) + 1) * np.pi / beta
+    r = w_ex[-1] / w_ex[-2]
+    n_hi = int(np.ceil(np.log(w_max / w_ex[-1]) / np.log(r)))
+    w_hi = w_ex[-1] * (r ** np.arange(1, n_hi + 1))
+    w = np.concatenate([w_ex, w_hi])
+    W = build_mats_sum_weights(w, beta)
+    return w, W
+
+
+def build_lorentz_K(w, beta=None, w_to=W_TO, w_lo=W_LO):
+    """
+    Build exact piecewise-linear analytic Lorentzian convolution matrices (Ke, Ko)
+    for the three-mode polar kernel delta_F3(nu) = -sum_j C_j w_LO_j^2 / (nu^2 + w_LO_j^2).
+    Resolves the narrow w_LO peak around w' = w at all w without sparse-IR tau transforms.
+    """
+    C = compute_partial_fractions(w_to, w_lo)
+    Nw = len(w)
+    inv2pi = 1.0 / (2.0 * np.pi)
+    Kp = np.zeros((Nw, Nw), dtype=np.float64)
+    Km = np.zeros((Nw, Nw), dtype=np.float64)
+    if beta is None:
+        idx_ex = 0
+        for cj, wL in zip(C, w_lo):
+            dap, dbp = -w, w[0] - w
+            I0p = wL * np.arctan2(wL * w[0], wL * wL + dap * dbp)
+            dam, dbm = w, w[0] + w
+            I0m = wL * np.arctan2(wL * w[0], wL * wL + dam * dbm)
+            Kp[:, 0] += -cj * inv2pi * I0p
+            Km[:, 0] += -cj * inv2pi * I0m
+    else:
+        m_idx = np.round((w * beta / np.pi - 1.0) / 2.0).astype(np.int64)
+        is_ex = np.abs(w - (2 * m_idx + 1) * np.pi / beta) < 1e-12 * np.maximum(w, 1e-15)
+        idx_ex = 0
+        while idx_ex + 1 < Nw and is_ex[idx_ex + 1] and m_idx[idx_ex + 1] == idx_ex + 1:
+            idx_ex += 1
+    for j in range(idx_ex, Nw - 1):
+        a, b = w[j], w[j + 1]
+        inv_h = 1.0 / (b - a)
+        for cj, wL in zip(C, w_lo):
+            dap, dbp = a - w, b - w
+            I0p = wL * np.arctan2(wL * (b - a), wL * wL + dap * dbp)
+            I1p = 0.5 * wL * wL * np.log((dbp * dbp + wL * wL) / (dap * dap + wL * wL)) - dap * I0p
+            dam, dbm = a + w, b + w
+            I0m = wL * np.arctan2(wL * (b - a), wL * wL + dam * dbm)
+            I1m = 0.5 * wL * wL * np.log((dbm * dbm + wL * wL) / (dam * dam + wL * wL)) - dam * I0m
+            Kp[:, j] += -cj * inv2pi * (I0p - I1p * inv_h)
+            Kp[:, j + 1] += -cj * inv2pi * (I1p * inv_h)
+            Km[:, j] += -cj * inv2pi * (I0m - I1m * inv_h)
+            Km[:, j + 1] += -cj * inv2pi * (I1m * inv_h)
+    Ke = Kp + Km
+    Ko = Kp - Km
+    if beta is not None:
+        w_lo_pts = w[:idx_ex + 1]
+        dFp = delta_f3_nu(w[:, None] - w_lo_pts[None, :], w_to, w_lo)
+        dFm = delta_f3_nu(w[:, None] + w_lo_pts[None, :], w_to, w_lo)
+        wts = np.full(idx_ex + 1, 1.0 / beta)
+        wts[-1] *= 0.5
+        Ke[:, :idx_ex + 1] += (dFp + dFm) * wts[None, :]
+        Ko[:, :idx_ex + 1] += (dFp - dFm) * wts[None, :]
+    return Ke, Ko
+
+
+def sig_dyn_pole_exact(w, xi, beta, w_to=W_TO, w_lo=W_LO):
+    """Exact analytic Matsubara convolution -(1/beta) sum_{m'} dF3(w - w_{m'}) / (iw_{m'} - xi)."""
+    C = compute_partial_fractions(w_to, w_lo)
+    f_xi = np.where(xi < 0, 1.0, 0.0) if beta is None else fermi_dist(xi, beta)
+    out = np.zeros((len(w), len(xi)), dtype=np.complex128)
+    for cj, wL in zip(C, w_lo):
+        nB = 0.0 if beta is None else (0.0 if beta * wL > 700 else 1.0 / np.expm1(beta * wL))
+        t1 = (1.0 + nB - f_xi)[None, :] / (1j * w[:, None] - (xi[None, :] + wL))
+        t2 = (nB + f_xi)[None, :] / (1j * w[:, None] - (xi[None, :] - wL))
+        out += 0.5 * cj * wL * (t1 + t2)
+    return out
+
+
 def test_against_ref():
     import time
     print(f"EPS_0 = {EPS_0:.2f}, C_POLE = {C_POLE}")

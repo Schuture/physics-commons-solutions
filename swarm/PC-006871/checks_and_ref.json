@@ -8,7 +8,7 @@
     "eps_0_over_eps_inf": 3722.88,
     "alpha_frohlich_modes": [0.0285, 1.1216, 1.8728],
     "alpha_frohlich_sum": 3.0229,
-    "omega_LO_eff_meV": 84.26,
+    "omega_LO_eff_meV": 84.16,
     "n_1e16_scales": {
       "n_a0_3": 1.48185e-9,
       "k_F_a0inv": 3.527e-3,

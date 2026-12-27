@@ -21,13 +21,21 @@ from scipy.linalg import solve as lsolve
 from scipy.sparse.linalg import LinearOperator, eigs
 from solver_core import (
     PolarGWModel,
+    compute_partial_fractions,
+    make_radial_grid,
+    build_coulomb_log_matrix,
+    make_smooth_w_grid,
+    build_lorentz_K,
     f3_nu,
     fermi_dist,
     fermi_tau_ref,
+    MSTAR,
     EPS_INF,
+    W_TO,
     W_LO,
     EH_K,
     EH_MEV,
+    A0_CM,
     A0_NM,
 )
 
@@ -575,3 +583,332 @@ def compute_normal_ward_check(model, ns):
         "FW_even": FW_even, "FW_odd": FW_odd, "VC0": VC0, "VC1": VC1,
     }
     return compute_phase_stiffness(model, sc_fake, tol=1e-9, max_iter=200, damping=0.5)
+
+
+def sig_dyn_bcs_ref_exact(w, xi_r, phi_r, beta, w_to=W_TO, w_lo=W_LO):
+    """Exact analytic -(1/beta) sum_{m'} dF3(w - w_{m'}) * G_ref(iw_{m'}) for BCS G_ref."""
+    C = compute_partial_fractions(w_to, w_lo)
+    E_r = np.sqrt(xi_r**2 + phi_r**2)
+    rx = np.where(E_r > 0, xi_r / E_r, 0.0)
+    u2 = 0.5 * (1.0 + rx)
+    v2 = 0.5 * (1.0 - rx)
+    fE = fermi_dist(E_r, beta)
+    out = np.zeros((len(w), len(xi_r)), dtype=np.complex128)
+    for cj, wL in zip(C, w_lo):
+        nB = 0.0 if beta * wL > 700 else 1.0 / np.expm1(beta * wL)
+        t1p = (1.0 + nB - fE)[None, :] / (1j * w[:, None] - (E_r[None, :] + wL))
+        t2p = (nB + fE)[None, :] / (1j * w[:, None] - (E_r[None, :] - wL))
+        t1m = (nB + fE)[None, :] / (1j * w[:, None] - (-E_r[None, :] + wL))
+        t2m = (1.0 + nB - fE)[None, :] / (1j * w[:, None] - (-E_r[None, :] - wL))
+        out += 0.5 * cj * wL * (u2[None, :] * (t1p + t2p) + v2[None, :] * (t1m + t2m))
+    return out
+
+
+def sig_dyn_G1ref_exact_03(w, xi_r, E_r, beta, w_to=W_TO, w_lo=W_LO):
+    """Exact analytic L[G1_0_unit_ref] (real-even) and L[G1_3_unit_ref].imag (odd)."""
+    C = compute_partial_fractions(w_to, w_lo)
+    fE = fermi_dist(E_r, beta)
+    xe = np.clip(0.5 * beta * E_r, 0.0, 350.0)
+    fpE = -0.25 * beta / (np.cosh(xe) ** 2)
+    rx = np.where(E_r > 0, xi_r / E_r, 0.0)
+    out0 = np.zeros((len(w), len(E_r)), dtype=np.complex128)
+    out3 = np.zeros((len(w), len(E_r)), dtype=np.complex128)
+    for cj, wL in zip(C, w_lo):
+        nB = 0.0 if beta * wL > 700 else 1.0 / np.expm1(beta * wL)
+        d1p = 1j * w[:, None] - (E_r[None, :] + wL)
+        d2p = 1j * w[:, None] - (E_r[None, :] - wL)
+        dhp = (-fpE[None, :] / d1p + (1.0 + nB - fE)[None, :] / (d1p * d1p)
+               + fpE[None, :] / d2p + (nB + fE)[None, :] / (d2p * d2p))
+        d1m = 1j * w[:, None] - (-E_r[None, :] + wL)
+        d2m = 1j * w[:, None] - (-E_r[None, :] - wL)
+        dhm = (-fpE[None, :] / d1m + (nB + fE)[None, :] / (d1m * d1m)
+               + fpE[None, :] / d2m + (1.0 + nB - fE)[None, :] / (d2m * d2m))
+        out0 += 0.25 * cj * wL * (dhp + dhm)
+        out3 += 0.25 * cj * wL * rx[None, :] * (dhp - dhm)
+    return out0.real, out3.imag
+
+
+def solve_nambu_stiffness_direct(
+    n_cm3,
+    T_K,
+    nk=240,
+    n_ex=75,
+    w_max=50000.0,
+    update_SigN=False,
+    phi_init=None,
+    w_prev=None,
+    k_prev=None,
+    tol=1e-7,
+):
+    """
+    Pole-subtracted direct-Lorentzian Nambu-Gor'kov and Ward-consistent phase-stiffness
+    solver. Extends cleanly to T = 0.15 K (both frozen-SigN and full self-consistent
+    Nambu-Gor'kov) without sparse-IR low-T tau ringing.
+    """
+    from scipy.sparse.linalg import gmres
+
+    n = float(n_cm3) * (A0_CM**3)
+    T = float(T_K) / EH_K
+    beta = 1.0 / T
+    kF = (3.0 * np.pi**2 * n) ** (1.0 / 3.0)
+    EF = kF**2 / (2.0 * MSTAR)
+    k_lo = np.sqrt(2.0 * MSTAR * W_LO)
+    k_to = np.sqrt(2.0 * MSTAR * W_TO)
+    k_T = np.sqrt(2.0 * MSTAR * T)
+    k_ref_max = max(kF, k_lo[-1], k_T, 0.05)
+    k_min = min(kF * 1e-2, k_T * 1e-2, 1e-4)
+    k_max = max(k_ref_max * 40.0, 20.0 * k_lo[-1], 6.0 * kF)
+    k_scales = [(sc, 3.0, 0.45) for sc in k_lo] + [
+        (k_to[0], 2.0, 0.5), (k_T, 2.0, 0.6), (kF, 5.0, 0.35), (2.0 * kF, 2.0, 0.4)
+    ]
+    k, wk = make_radial_grid(k_scales, k_min=k_min, k_max=k_max, n_pts=nk)
+    eps_k = k**2 / (2.0 * MSTAR)
+    M0 = build_coulomb_log_matrix(k, k, wk, ell=0)
+    M1 = build_coulomb_log_matrix(k, k, wk, ell=1)
+    VC0 = (4.0 * np.pi / EPS_INF) * M0
+    VC1 = (4.0 * np.pi / EPS_INF) * M1
+
+    w, W_mats = make_smooth_w_grid(beta, n_ex=n_ex, w_max=w_max)
+    Ke, Ko = build_lorentz_K(w, beta)
+    FW_even = 0.5 * (f3_nu(w[:, None] - w[None, :]) + f3_nu(w[:, None] + w[None, :])) * W_mats[None, :]
+    Nw, Nk = len(w), len(k)
+
+    def nambu_n(G_w, xi_ref, phi_ref):
+        E_ref = np.sqrt(xi_ref**2 + phi_ref**2)
+        G_ref = (-1j * w[:, None] - xi_ref[None, :]) / (w[:, None]**2 + E_ref[None, :]**2)
+        fE = fermi_dist(E_ref, beta)
+        rx = np.where(E_ref > 0, xi_ref / E_ref, 0.0)
+        n_ref = 0.5 * (1.0 - rx * (1.0 - 2.0 * fE))
+        n_k = n_ref + (W_mats @ (G_w.real - G_ref.real))
+        return float((1.0 / np.pi**2) * np.sum(k**2 * wk * n_k)), n_k
+
+    def fit_mu(SigR, Phi, me_g):
+        sig0 = SigR[0].real
+        phi0 = Phi[0]
+        def res(me):
+            xr = eps_k - me + sig0
+            Gw, _, _, _, _ = _nambu_G_from_sigma(w, eps_k, me, SigR, Phi)
+            return nambu_n(Gw, xr, phi0)[0] - n
+        step = max(abs(EF), T, float(np.max(np.abs(phi0))) * 0.5, 1e-6)
+        a, b = me_g - 2.0 * step, me_g + 2.0 * step
+        fa, fb = res(a), res(b)
+        for _ in range(60):
+            if fa <= 0.0 <= fb:
+                break
+            if fa > 0.0:
+                a -= step
+                fa = res(a)
+            if fb < 0.0:
+                b += step
+                fb = res(b)
+            step *= 1.6
+        me = float(brentq(res, a, b, xtol=1e-13, rtol=1e-12, maxiter=200))
+        xr = eps_k - me + sig0
+        Gw, Fw, _, _, _ = _nambu_G_from_sigma(w, eps_k, me, SigR, Phi)
+        nv, nk_ = nambu_n(Gw, xr, phi0)
+        return me, Gw, Fw, xr, phi0, nk_, nv
+
+    def sig_dyn_from_G(Gw, xr, p0k):
+        E_ref = np.sqrt(xr**2 + p0k**2)
+        G_ref = (-1j * w[:, None] - xr[None, :]) / (w[:, None]**2 + E_ref[None, :]**2)
+        dG = Gw - G_ref
+        S_ref = sig_dyn_bcs_ref_exact(w, xr, p0k, beta) @ VC0.T
+        S_d = -(Ke @ (dG.real @ VC0.T)) - 1j * (Ko @ (dG.imag @ VC0.T))
+        return S_ref + S_d
+
+    def converge_SigN(SigR_in, Phi_fix, me_in, in_tol=1e-9, max_in=45):
+        SR = SigR_in.copy()
+        me = me_in
+        hx, hf = [], []
+        rs = 1.0
+        s0 = 0.0
+        for it in range(1, max_in + 1):
+            me, Gw, Fw, xr, p0k, nk_, nv = fit_mu(SR, Phi_fix, me)
+            Sx = -(VC0 @ nk_)
+            Sn = Sx[None, :] + sig_dyn_from_G(Gw, xr, p0k)
+            s0 = float(Sn[0, 0].real)
+            Snr = Sn - s0
+            me_n, _, _, _, _, _, _ = fit_mu(Snr, Phi_fix, me)
+            xc = np.concatenate([(SR - me).real.ravel(), (SR - me).imag.ravel()])
+            gc = np.concatenate([(Snr - me_n).real.ravel(), (Snr - me_n).imag.ravel()])
+            fc = gc - xc
+            rs = float(np.max(np.abs(fc)))
+            if rs < in_tol and it >= 3:
+                me, Gw, Fw, xr, p0k, nk_, nv = fit_mu(Snr, Phi_fix, me_n)
+                return Snr, s0, me, Gw, Fw, nk_, rs, it
+            hx.append(xc)
+            hf.append(fc)
+            if len(hx) > 7:
+                hx.pop(0)
+                hf.pop(0)
+            if len(hx) >= 2:
+                dF = np.column_stack([hf[j + 1] - hf[j] for j in range(len(hf) - 1)])
+                dX = np.column_stack([hx[j + 1] - hx[j] for j in range(len(hx) - 1)])
+                gram = dF.T @ dF + 1e-14 * np.eye(dF.shape[1]) * max(np.sum(dF**2), 1e-30)
+                gamma = lsolve(gram, dF.T @ hf[-1], assume_a="pos")
+                xn = hx[-1] + 0.5 * hf[-1] - (dX + 0.5 * dF) @ gamma
+            else:
+                xn = xc + 0.5 * fc
+            sz = SR.size
+            Stmp = (xn[:sz] + 1j * xn[sz:]).reshape(SR.shape) + me_n
+            SR = Stmp - float(Stmp[0, 0].real)
+            me = me_n
+        me, Gw, Fw, xr, p0k, nk_, nv = fit_mu(SR, Phi_fix, me)
+        return SR, s0, me, Gw, Fw, nk_, rs, max_in
+
+    SigN_rel, s0_abs, mu_eff, G_w, F_w, n_k, res_ns, it_ns = converge_SigN(
+        np.zeros((Nw, Nk), dtype=np.complex128), np.zeros((Nw, Nk)), EF, in_tol=1e-9
+    )
+    Z_kF = float(1.0 - np.interp(kF, k, SigN_rel[0].imag) / w[0])
+
+    if isinstance(phi_init, str) and phi_init == "NORMAL":
+        Phi_w = np.zeros((Nw, Nk))
+        sc_conv = True
+    else:
+        if phi_init is None:
+            Phi_w = (2.0 / EH_K) * np.where(w < 0.5 * W_LO[0], 1.0, -15.0)[:, None] / (1.0 + (k / 0.05)[None, :]**2)
+        else:
+            Phi_tmp_w = np.empty((Nw, phi_init.shape[1]))
+            lwp, lwn = np.log(w_prev), np.log(w)
+            for j in range(phi_init.shape[1]):
+                Phi_tmp_w[:, j] = np.interp(lwn, lwp, phi_init[:, j])
+            if k_prev is not None and (len(k_prev) != Nk or np.max(np.abs(k_prev - k)) > 1e-12):
+                Phi_w = np.empty((Nw, Nk))
+                lkp, lkn = np.log(k_prev), np.log(k)
+                for i in range(Nw):
+                    Phi_w[i] = np.interp(lkn, lkp, Phi_tmp_w[i])
+            else:
+                Phi_w = Phi_tmp_w
+        hx, hf = [], []
+        sc_conv = False
+        for it in range(1, 150):
+            if update_SigN:
+                SigN_rel, s0_abs, mu_eff, G_w, F_w, n_k, res_sig, _ = converge_SigN(SigN_rel, Phi_w, mu_eff, in_tol=1e-8)
+            else:
+                mu_eff, G_w, F_w, _, _, n_k, _ = fit_mu(SigN_rel, Phi_w, mu_eff)
+                res_sig = 0.0
+            Phi_new = FW_even @ (F_w @ VC0.T)
+            res_phi = float(np.max(np.abs(Phi_new - Phi_w)))
+            pmax = max(float(np.max(np.abs(Phi_new))), 1e-12)
+            rel_phi = res_phi / pmax
+            if res_sig < 1e-7 and rel_phi < tol and it >= 3:
+                Phi_w = Phi_new
+                if update_SigN:
+                    SigN_rel, s0_abs, mu_eff, G_w, F_w, n_k, res_sig, _ = converge_SigN(SigN_rel, Phi_w, mu_eff, in_tol=1e-9)
+                else:
+                    mu_eff, G_w, F_w, _, _, n_k, _ = fit_mu(SigN_rel, Phi_w, mu_eff)
+                sc_conv = True
+                break
+            if rel_phi < 0.08 and pmax > 1e-10:
+                xc = Phi_w.ravel()
+                fc = (Phi_new - Phi_w).ravel()
+                hx.append(xc)
+                hf.append(fc)
+                if len(hx) > 7:
+                    hx.pop(0)
+                    hf.pop(0)
+                if len(hx) >= 2:
+                    dF = np.column_stack([hf[j + 1] - hf[j] for j in range(len(hf) - 1)])
+                    dX = np.column_stack([hx[j + 1] - hx[j] for j in range(len(hx) - 1)])
+                    try:
+                        gram = dF.T @ dF + 1e-14 * np.eye(dF.shape[1]) * max(np.sum(dF**2), 1e-30)
+                        gamma = lsolve(gram, dF.T @ hf[-1], assume_a="pos")
+                        Phi_tmp = (hx[-1] + 0.35 * hf[-1] - (dX + 0.35 * dF) @ gamma).reshape(Phi_w.shape)
+                        if 0.5 * pmax < np.max(np.abs(Phi_tmp)) < 2.0 * pmax:
+                            Phi_w = Phi_tmp
+                        else:
+                            raise ValueError()
+                    except Exception:
+                        Phi_w = 0.65 * Phi_w + 0.35 * Phi_new
+                        hx.clear()
+                        hf.clear()
+                else:
+                    Phi_w = 0.65 * Phi_w + 0.35 * Phi_new
+            else:
+                Phi_w = 0.65 * Phi_w + 0.35 * Phi_new
+                hx.clear()
+                hf.clear()
+
+    v_bare = k / MSTAR
+    V0_bare = np.broadcast_to(v_bare[None, :], G_w.shape)
+    zc = np.zeros_like(G_w)
+    xi_r = eps_k - mu_eff + SigN_rel[0].real
+    phi_r = Phi_w[0]
+    E_r = np.sqrt(xi_r**2 + phi_r**2)
+    G1_unit_ref = (E_r[None, :]**2 - w[:, None]**2) / ((w[:, None]**2 + E_r[None, :]**2)**2)
+    G1_3_unit_im_ref = (2.0 * xi_r[None, :] * w[:, None]) / ((w[:, None]**2 + E_r[None, :]**2)**2)
+    sum_unit_ref = -0.25 * beta / (np.cosh(np.clip(0.5 * beta * E_r, 0.0, 350.0))**2)
+    S0_unit_exact, S3_unit_exact = sig_dyn_G1ref_exact_03(w, xi_r, E_r, beta)
+
+    def rho_from_G1_0(G1_0, c_asymp):
+        s_g = c_asymp * sum_unit_ref + (W_mats @ (G1_0 - c_asymp[None, :] * G1_unit_ref))
+        para = float((1.0 / (3.0 * np.pi**2 * MSTAR)) * np.sum(k**3 * wk * s_g))
+        dia = n / MSTAR
+        return 0.25 * (dia + para), 0.25 * dia
+
+    G1_0_b, _, _ = _apply_nambu_vertex_prod(G_w, F_w, V0_bare, zc, zc)
+    rho_bub, rho_dia = rho_from_G1_0(G1_0_b, v_bare)
+
+    def apply_K(S0_in, S3_in, S1_in):
+        G1_0, G1_3, G1_1 = _apply_nambu_vertex_prod(G_w, F_w, S0_in, S3_in, S1_in)
+        c_hi = S0_in[-1, :]
+        dG1_0 = G1_0 - c_hi[None, :] * G1_unit_ref
+        dG1_3_im = G1_3.imag - c_hi[None, :] * G1_3_unit_im_ref
+        s0 = c_hi * sum_unit_ref + (W_mats @ dG1_0)
+        S0_out = -(s0 @ VC1.T)[None, :] + (S0_unit_exact * c_hi[None, :]) @ VC1.T - (Ke @ (dG1_0 @ VC1.T))
+        S3_out = (S3_unit_exact * c_hi[None, :]) @ VC1.T - (Ko @ (dG1_3_im @ VC1.T))
+        S1_out = +(Ko @ (G1_1.imag @ VC1.T))
+        return S0_out, S3_out, S1_out
+
+    b0, b3, b1 = apply_K(V0_bare, zc, zc)
+    sz = G_w.size
+    b_vec = np.concatenate([b0.ravel(), b3.ravel(), b1.ravel()])
+    b_norm = max(float(np.linalg.norm(b_vec)), 1e-30)
+
+    def mv(v):
+        S0_i = v[:sz].reshape(G_w.shape)
+        S3_i = 1j * v[sz:2 * sz].reshape(G_w.shape)
+        S1_i = 1j * v[2 * sz:].reshape(G_w.shape)
+        K0, K3, K1 = apply_K(S0_i, S3_i, S1_i)
+        return np.concatenate([(S0_i - K0).ravel(), (S3_i.imag - K3).ravel(), (S1_i.imag - K1).ravel()])
+
+    op = LinearOperator((3 * sz, 3 * sz), matvec=mv, dtype=np.float64)
+    sol, info = gmres(op, b_vec, rtol=1e-9, atol=0.0, restart=40, maxiter=40)
+    res_lad = float(np.linalg.norm(b_vec - op.matvec(sol)) / b_norm)
+    S1_0 = sol[:sz].reshape(G_w.shape)
+    S1_3 = 1j * sol[sz:2 * sz].reshape(G_w.shape)
+    S1_1 = 1j * sol[2 * sz:].reshape(G_w.shape)
+    G1_0_l, _, _ = _apply_nambu_vertex_prod(G_w, F_w, V0_bare + S1_0, S1_3, S1_1)
+    rho_lad, _ = rho_from_G1_0(G1_0_l, v_bare + S1_0[-1, :])
+
+    Z_0 = float(1.0 - SigN_rel[0, 0].imag / w[0])
+    Delta_0 = float(Phi_w[0, 0] / Z_0) * EH_K
+    psi_k = W_mats @ (-F_w)
+    dpsi_dk = np.gradient(psi_k, k, edge_order=2)
+    pnorm = float(np.sum(k**2 * wk * psi_k**2))
+    xi_nm = float(np.sqrt(np.sum(k**2 * wk * dpsi_dk**2) / pnorm) * A0_NM) if pnorm > 1e-30 else float("nan")
+    xi_b = eps_k - max(mu_eff, 0.0)
+    E0_k = np.sqrt(xi_r**2 + phi_r**2) / (1.0 - SigN_rel[0].imag / w[0])
+    gap_min = float(np.min(E0_k))
+    E_b = np.sqrt(xi_b**2 + gap_min**2)
+    xb = np.clip(0.5 * beta * E_b, 0.0, 350.0)
+    n_b = float((1.0 / np.pi**2) * np.sum(k**2 * wk * 0.5 * (1.0 - np.where(E_b > 0, xi_b / E_b, 0.0) * np.tanh(xb))))
+    Y_bcs = -(1.0 / (3.0 * np.pi**2 * MSTAR * max(n_b / MSTAR, 1e-30))) * np.sum(
+        k**3 * wk * (k / MSTAR) * (-0.25 * beta / (np.cosh(xb)**2))
+    )
+    dB_nm = ((0.5 * n_cm3) ** (-1.0 / 3.0)) * 1e7
+    rho_dia_Knm = 0.25 * (n / MSTAR) * EH_K / A0_NM
+    rho_lad_Knm = (rho_lad / rho_dia) * rho_dia_Knm
+    return {
+        "n_cm3": float(n_cm3), "T_K": float(T_K), "nk": int(nk), "n_ex": int(n_ex), "Nw": int(Nw),
+        "mode": "full_Nambu_GV" if update_SigN else "frozen_SigN",
+        "Z_kF": Z_kF, "mu_eff_K": float(mu_eff * EH_K), "Delta_0_K": float(Delta_0), "xi_pair_nm": xi_nm,
+        "rho_bcs_ratio": float(1.0 - Y_bcs), "rho_bub_ratio": float(rho_bub / rho_dia),
+        "rho_lad_ratio": float(rho_lad / rho_dia),
+        "inv_rho_lad_ratio": float(rho_dia / rho_lad) if rho_lad > 1e-12 else float("nan"),
+        "rho_lad_Knm": float(rho_lad_Knm),
+        "Txy_dB_K": float(2.2018 * rho_lad_Knm * dB_nm),
+        "Txy_xi_K": float(2.2018 * rho_lad_Knm * np.sqrt(np.pi) * xi_nm) if np.isfinite(xi_nm) else float("nan"),
+        "conv_ladder": bool(info == 0), "res_ladder": res_lad, "sc_conv": bool(sc_conv),
+        "_w": w, "_k": k, "_Phi": Phi_w,
+    }

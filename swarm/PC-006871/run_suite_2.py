@@ -34,14 +34,14 @@ from solver_core import (
 from nambu_stiffness import solve_linearized_gap_direct, solve_nambu_state, compute_phase_stiffness
 from bipolaron_pair import solve_vacuum_gap_and_mass, verify_mB_direct_2d
 
-OUT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "submission", "PC-006871"))
+OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 REF_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "ref"))
 os.makedirs(OUT_DIR, exist_ok=True)
 ZETA_32 = 2.612375348685488
 
 
-def build_polaron_tuned(T_K=0.25, mu_eff_K=-2.0, nk=240, lam=1e8, eps_ir=1e-12, tol=1e-7, max_iter=150, include_fock=True, m_and=10):
-    """Tuned vacuum polaron solver with larger Anderson history and tunable lam for T<=0.35 K."""
+def build_polaron_tuned(T_K=0.25, mu_eff_K=-2.0, nk=240, lam=1e8, eps_ir=1e-12, tol=1e-7, max_iter=150, include_fock=True, m_and=10, k_mu_ref_K=1.5):
+    """Tuned vacuum polaron solver with larger Anderson history and fixed radial momentum grid."""
     T = T_K / EH_K
     beta = 1.0 / T
     mu_eff = mu_eff_K / EH_K
@@ -49,7 +49,8 @@ def build_polaron_tuned(T_K=0.25, mu_eff_K=-2.0, nk=240, lam=1e8, eps_ir=1e-12, 
 
     k_lo = np.sqrt(2.0 * MSTAR * W_LO)
     k_to = np.sqrt(2.0 * MSTAR * W_TO)
-    k_mu = np.sqrt(2.0 * MSTAR * max(abs(mu_eff), T))
+    k_mu_energy = max(abs(mu_eff), T) if k_mu_ref_K is None else max(float(k_mu_ref_K) / EH_K, T)
+    k_mu = np.sqrt(2.0 * MSTAR * k_mu_energy)
     k_min = min(k_mu * 1e-2, 1e-4)
     k_max = max(25.0 * k_lo[-1], 4.0)
     scales = [(sc, 4.0, 0.45) for sc in k_lo] + [(k_to[0], 2.0, 0.5), (k_mu, 4.0, 0.45)]

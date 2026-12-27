@@ -29,7 +29,11 @@ from solver_core import (
     delta_f3_nu,
     delta_f3_tau,
     f3_nu,
+    fermi_dist,
     fermi_tau_ref,
+    make_smooth_w_grid,
+    build_lorentz_K,
+    sig_dyn_pole_exact,
     MSTAR,
     EPS_INF,
     W_TO,
@@ -43,10 +47,12 @@ from solver_core import (
 ZETA_32 = 2.612375348685488
 
 
-def build_vacuum_polaron(T_K=0.05, mu_eff_K=0.0, nk=260, lam=1e9, eps_ir=1e-12, tol=1e-8, max_iter=200, damping=0.5, include_fock=True):
+def build_vacuum_polaron(T_K=0.05, mu_eff_K=0.0, nk=260, lam=1e9, eps_ir=1e-12, tol=1e-8, max_iter=200, damping=0.5, include_fock=True, k_mu_ref_K=1.5):
     """
     Solve the exact n = 0 self-consistent Born (GV, Pi = 0, Sigma_x = 0) polaron
     Dyson equation at fixed mu_eff = mu - Re Sigma(0, 0) <= 0.
+    Uses a fixed reference scale k_mu_ref_K (when not None) so the radial momentum
+    grid does not shift when mu_eff varies during finite-difference derivatives.
     """
     T = T_K / EH_K
     beta = 1.0 / T
@@ -55,7 +61,8 @@ def build_vacuum_polaron(T_K=0.05, mu_eff_K=0.0, nk=260, lam=1e9, eps_ir=1e-12, 
 
     k_lo = np.sqrt(2.0 * MSTAR * W_LO)
     k_to = np.sqrt(2.0 * MSTAR * W_TO)
-    k_mu = np.sqrt(2.0 * MSTAR * max(abs(mu_eff), T))
+    k_mu_energy = max(abs(mu_eff), T) if k_mu_ref_K is None else max(float(k_mu_ref_K) / EH_K, T)
+    k_mu = np.sqrt(2.0 * MSTAR * k_mu_energy)
     k_min = min(k_mu * 1e-2, 1e-4)
     k_max = max(25.0 * k_lo[-1], 4.0)
     scales = [(sc, 4.0, 0.45) for sc in k_lo] + [(k_to[0], 2.0, 0.5), (k_mu, 4.0, 0.45)]
@@ -317,6 +324,190 @@ def verify_mB_direct_2d(pol, Q_val, n_theta=12, tol=1e-6):
     v0[0] = np.where(w < W_LO[-1], 1.0, -0.5)[:, None] / (1.0 + (k / 0.05)[None, :] ** 2)
     vals, _ = eigs(op, k=2, which="LR", v0=v0.ravel(), tol=tol, maxiter=300, ncv=25)
     return float(np.max(vals.real))
+
+
+def make_fixed_bipolaron_kgrid(nk=340, k_mu_ref_K=1.5):
+    """Build a mu_eff-independent radial momentum grid and Coulomb matrices for vacuum bipolaron runs."""
+    k_lo = np.sqrt(2.0 * MSTAR * W_LO)
+    k_to = np.sqrt(2.0 * MSTAR * W_TO)
+    k_mu_ref = np.sqrt(2.0 * MSTAR * (float(k_mu_ref_K) / EH_K))
+    k_min = min(k_mu_ref * 1e-2, 1e-4)
+    k_max = max(25.0 * k_lo[-1], 4.0)
+    scales = [(sc, 4.0, 0.45) for sc in k_lo] + [(k_to[0], 2.0, 0.5), (k_mu_ref, 4.0, 0.45)]
+    k, wk = make_radial_grid(scales, k_min=k_min, k_max=k_max, n_pts=nk)
+    M0 = build_coulomb_log_matrix(k, k, wk, ell=0)
+    M1 = build_coulomb_log_matrix(k, k, wk, ell=1)
+    return k, wk, M0, M1
+
+
+def build_vacuum_polaron_direct(
+    T_K,
+    mu_eff_K,
+    k,
+    wk,
+    M0,
+    M1,
+    w,
+    W_mats,
+    Ke,
+    Ko,
+    tol=1e-11,
+    max_iter=100,
+    include_fock=True,
+):
+    """
+    Solve the vacuum (n -> 0) polaron Dyson equation directly in Matsubara frequency
+    using exact analytic pole subtraction (G = G_ref + dG) and piecewise-analytic
+    Lorentzian panels (Ke, Ko). Free of low-T sparse-IR tau ringing and supports exact T = 0.
+    """
+    beta = None if T_K == 0.0 else (EH_K / T_K)
+    mu_eff = mu_eff_K / EH_K
+    eps_k = k**2 / (2.0 * MSTAR)
+    VC0 = (4.0 * np.pi / EPS_INF) * M0
+    VC1 = (4.0 * np.pi / EPS_INF) * M1
+    Nw, Nk = len(w), len(k)
+    Sig_rel = np.zeros((Nw, Nk), dtype=np.complex128)
+    E_pol = 0.0
+    hist_x, hist_f = [], []
+    conv = False
+    res = 1.0
+    n_val = 0.0
+    for it in range(1, max_iter + 1):
+        xi_ref = eps_k - mu_eff + Sig_rel[0].real
+        G_w = 1.0 / (1j * w[:, None] - (eps_k[None, :] - mu_eff + Sig_rel))
+        G_ref_w = 1.0 / (1j * w[:, None] - xi_ref[None, :])
+        dG = G_w - G_ref_w
+        if beta is None:
+            n_k = np.zeros(Nk)
+        else:
+            n_k = fermi_dist(xi_ref, beta) + (W_mats @ dG.real)
+        n_val = float((1.0 / np.pi**2) * np.sum(k**2 * wk * n_k))
+        Sig_x = -(VC0 @ n_k) if (include_fock and beta is not None) else np.zeros(Nk)
+        S_ref = sig_dyn_pole_exact(w, xi_ref, beta) @ VC0.T
+        Sig_dyn = S_ref - (Ke @ (dG.real @ VC0.T)) - 1j * (Ko @ (dG.imag @ VC0.T))
+        Sig_raw = Sig_x[None, :] + Sig_dyn
+        E_pol_new = float(Sig_raw[0, 0].real)
+        Sig_new = Sig_raw - E_pol_new
+        diff = Sig_new - Sig_rel
+        res = float(np.max(np.abs(diff)))
+        if res < tol and it >= 3:
+            Sig_rel = Sig_new
+            E_pol = E_pol_new
+            conv = True
+            break
+        xc = np.concatenate([Sig_rel.real.ravel(), Sig_rel.imag.ravel()])
+        fc = np.concatenate([diff.real.ravel(), diff.imag.ravel()])
+        hist_x.append(xc)
+        hist_f.append(fc)
+        if len(hist_x) > 8:
+            hist_x.pop(0)
+            hist_f.pop(0)
+        if len(hist_x) >= 2:
+            dF = np.column_stack([hist_f[j + 1] - hist_f[j] for j in range(len(hist_f) - 1)])
+            dX = np.column_stack([hist_x[j + 1] - hist_x[j] for j in range(len(hist_x) - 1)])
+            gram = dF.T @ dF + 1e-14 * np.eye(dF.shape[1]) * max(np.sum(dF**2), 1e-30)
+            gamma = lsolve(gram, dF.T @ hist_f[-1], assume_a="pos")
+            xn = hist_x[-1] + 0.5 * hist_f[-1] - (dX + 0.5 * dF) @ gamma
+        else:
+            xn = xc + 0.5 * fc
+        sz = Sig_rel.size
+        Sig_rel = (xn[:sz] + 1j * xn[sz:]).reshape(Sig_rel.shape)
+        E_pol = E_pol_new
+
+    G_w = 1.0 / (1j * w[:, None] - (eps_k[None, :] - mu_eff + Sig_rel))
+    Z_w_0 = float(1.0 - Sig_rel[0, 0].imag / w[0])
+    k_lo = np.sqrt(2.0 * MSTAR * W_LO)
+    m_fit = (k > 0) & (k < 0.25 * k_lo[0])
+    Z_k_0 = float(1.0 + np.polyfit(eps_k[m_fit], Sig_rel[0, m_fit].real, 2)[1])
+    FW_even = 0.5 * (f3_nu(w[:, None] - w[None, :]) + f3_nu(w[:, None] + w[None, :])) * W_mats[None, :]
+    FW_odd = 0.5 * (f3_nu(w[:, None] - w[None, :]) - f3_nu(w[:, None] + w[None, :])) * W_mats[None, :]
+
+    class _FreqAdapter:
+        pass
+
+    ir_d = _FreqAdapter()
+    ir_d.wF = w
+    ir_d.W_mats_F = W_mats
+    return {
+        "T_K": T_K, "mu_eff_K": mu_eff_K, "mu_eff": mu_eff,
+        "ir": ir_d, "k": k, "wk": wk, "eps_k": eps_k, "M0": M0, "M1": M1, "VC0": VC0, "VC1": VC1,
+        "FW_even": FW_even, "FW_odd": FW_odd,
+        "Sig_rel": Sig_rel, "G_w": G_w, "E_pol": E_pol, "mu_phys": mu_eff + E_pol, "n_val": n_val,
+        "Z_w_0": Z_w_0, "Z_k_0": Z_k_0, "mp_ratio": Z_w_0 / Z_k_0,
+        "converged": conv, "iters": it, "res": res,
+    }
+
+
+def run_bipolaron_direct_at_T(T_K, nk=340, n_ex=45, h_K=0.02, do_2d=True, Q_t=0.001, n_theta=12, include_fock=True, k_mu_ref_K=1.5):
+    """
+    Find the two-body bipolaron bound state (lam(Q=0) = 1) on a FIXED momentum grid
+    using the pole-subtracted direct-Lorentzian solver, and evaluate E_b, xi_pair,
+    and m_B (fixed-Sig_rel, full finite-difference, and optional direct 2D check).
+    """
+    beta = None if T_K == 0.0 else (EH_K / T_K)
+    k, wk, M0, M1 = make_fixed_bipolaron_kgrid(nk=nk, k_mu_ref_K=k_mu_ref_K)
+    w, W_mats = make_smooth_w_grid(beta=beta, n_ex=n_ex, w_max=50000.0)
+    Ke, Ko = build_lorentz_K(w, beta=beta)
+
+    if T_K > 0.0:
+        p0 = build_vacuum_polaron_direct(T_K, 0.0, k, wk, M0, M1, w, W_mats, Ke, Ko, include_fock=include_fock)
+        mu_phys_0 = p0["mu_phys"]
+    else:
+        me0_ref = -0.05
+        p0 = build_vacuum_polaron_direct(0.0, me0_ref, k, wk, M0, M1, w, W_mats, Ke, Ko, include_fock=False)
+        mu_phys_0 = p0["mu_phys"] - (me0_ref / EH_K) / p0["Z_w_0"]
+
+    def f_lam(me_K):
+        p = build_vacuum_polaron_direct(T_K, me_K, k, wk, M0, M1, w, W_mats, Ke, Ko, include_fock=include_fock)
+        return solve_vacuum_gap_and_mass(p, compute_mass=False)["lam"] - 1.0
+
+    me_star = float(brentq(f_lam, -3.5, -0.05, xtol=1e-5, maxiter=30))
+    ps = build_vacuum_polaron_direct(T_K, me_star, k, wk, M0, M1, w, W_mats, Ke, Ko, include_fock=include_fock)
+    rs = solve_vacuum_gap_and_mass(ps, compute_mass=True)
+
+    pp = build_vacuum_polaron_direct(T_K, me_star + h_K, k, wk, M0, M1, w, W_mats, Ke, Ko, include_fock=include_fock)
+    pm = build_vacuum_polaron_direct(T_K, me_star - h_K, k, wk, M0, M1, w, W_mats, Ke, Ko, include_fock=include_fock)
+    lp = solve_vacuum_gap_and_mass(pp, compute_mass=False)["lam"]
+    lm = solve_vacuum_gap_and_mass(pm, compute_mass=False)["lam"]
+    dme_dmup = (2.0 * h_K / EH_K) / (pp["mu_phys"] - pm["mu_phys"])
+    dlam_dmu_phys_fd = (lp - lm) / (pp["mu_phys"] - pm["mu_phys"])
+    mB_fd = dlam_dmu_phys_fd / (-4.0 * rs["dlam_Q2_tot"])
+    Eb_ex = 2.0 * (mu_phys_0 - ps["mu_phys"]) * EH_K
+    Eb_Zw = -2.0 * me_star / ps["Z_w_0"]
+    rec = {
+        "T_K": float(T_K), "nk": int(nk), "n_ex": int(n_ex), "Nw": int(len(w)), "h_K": float(h_K),
+        "include_fock": bool(include_fock), "conv": bool(ps["converged"]),
+        "n_at_0_cm3": float(p0["n_val"] / A0_CM**3), "n_at_star_cm3": float(ps["n_val"] / A0_CM**3),
+        "mu_eff_star_K": me_star, "Eb_exact_K": float(Eb_ex), "Eb_Zw_K": float(Eb_Zw),
+        "xi_pair_nm": float(rs["xi_pair_nm"]), "E_pol_meV": float(ps["E_pol"] * EH_MEV),
+        "Z_w": float(ps["Z_w_0"]), "Z_k": float(ps["Z_k_0"]), "mp_ratio": float(ps["mp_ratio"]),
+        "dme_dmuphys_fd": float(dme_dmup),
+        "dlam_Q2_dir": float(rs["dlam_Q2_dir"]), "dlam_Q2_ind": float(rs["dlam_Q2_ind"]),
+        "dlam_Q2_tot": float(rs["dlam_Q2_tot"]),
+        "mB_over_2mstar_Zw_pert": float(rs["mB_over_2mstar"]),
+        "mB_over_2mstar_fd_pert": float(mB_fd / (2.0 * MSTAR)),
+        "mB_over_2mp_Zw_pert": float(rs["mB_over_2mp"]),
+        "mB_over_2mp_fd_pert": float(mB_fd / (2.0 * MSTAR * ps["mp_ratio"])),
+        "TBEC_over_TF_Zw": float(0.218035 / rs["mB_over_2mstar"]),
+        "TBEC_over_TFstar_Zw": float(0.218035 * ps["Z_w_0"] / rs["mB_over_2mstar"]),
+        "TBEC_over_TF_fd": float(0.218035 / (mB_fd / (2.0 * MSTAR))),
+        "TBEC_over_TFstar_fd": float(0.218035 * ps["Z_w_0"] / (mB_fd / (2.0 * MSTAR))),
+        "Q_2d": float("nan"), "dlam_Q2_2d": float("nan"), "ratio_2d_pert": float("nan"),
+        "mB_over_2mstar_Zw_2d": float("nan"), "mB_over_2mstar_fd_2d": float("nan"),
+    }
+    if do_2d:
+        l0 = verify_mB_direct_2d(ps, 0.0, n_theta=n_theta, tol=1e-7)
+        lQ = verify_mB_direct_2d(ps, Q_t, n_theta=n_theta, tol=1e-7)
+        dlam_Q2_2d = (lQ - l0) / (Q_t**2)
+        mB_Zw_2d = (ps["Z_w_0"] * rs["dlam_dmu"]) / (-4.0 * dlam_Q2_2d)
+        mB_fd_2d = dlam_dmu_phys_fd / (-4.0 * dlam_Q2_2d)
+        rec.update({
+            "Q_2d": float(Q_t), "dlam_Q2_2d": float(dlam_Q2_2d),
+            "ratio_2d_pert": float(dlam_Q2_2d / rs["dlam_Q2_tot"]),
+            "mB_over_2mstar_Zw_2d": float(mB_Zw_2d / (2.0 * MSTAR)),
+            "mB_over_2mstar_fd_2d": float(mB_fd_2d / (2.0 * MSTAR)),
+        })
+    return rec, ps, rs
 
 
 if __name__ == "__main__":

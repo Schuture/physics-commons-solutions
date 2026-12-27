@@ -14,7 +14,7 @@ from run_suite_1 import find_T_pair_GV, interp_phi, run_n_T_point, static_bcs_ga
 from run_suite_2 import run_bipolaron_at_T
 from bipolaron_pair import solve_vacuum_gap_and_mass, verify_mB_direct_2d
 
-OUT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "submission", "PC-006871"))
+OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 REF_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "ref"))
 os.makedirs(OUT_DIR, exist_ok=True)
 ZETA_32 = 2.612375348685488

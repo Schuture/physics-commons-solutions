@@ -33,7 +33,7 @@ from nambu_stiffness import (
     compute_normal_ward_check,
 )
 
-OUT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "submission", "PC-006871"))
+OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(OUT_DIR, exist_ok=True)
 ZETA_32 = 2.612375348685488
 
