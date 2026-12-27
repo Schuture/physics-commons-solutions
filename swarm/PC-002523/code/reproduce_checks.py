@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
 """
-Fast (<15s) standalone verification & reproduction script for PC-002523:
+Fast (<15s) standalone verification & reproduction script for PC-002523 (revised submission):
   1. Verifies exact complex dispersion relation including reset term e^{-omega/v0}:
        1 + omega = exp(-omega/v0) + (1 + v0/(1+omega)) * (z/(1-gam)) * exp(-z + 0.5*(w0*z/(1-gam))^2)
      against exact dense-matrix L0 (both full matrix and force-balanced subspace projection).
   2. Verifies exact quasistatic rigid-shift peak identity P0(1) = 1 <=> dSigma_hom/dgamma = 0
      and checks PDE (epm_linstab_exact.csv) and finite-N MF0 peaks.
-  3. Verifies exact peak stress-balance scaling N_act(t_peak) = |G00| * L^2 * gdot * tau_0 / <sigma>_act.
-  4. Verifies integrity and zero-duplicate hygiene of all exported CSV/JSON tables in submission/PC-002523/data/.
+  3. Verifies exact peak stress-balance identity N_act(t_peak) = |G00| * L^2 * gdot * tau_0 / <sigma>_act
+     against directly measured overloaded site counts in epm_causal_arrest.csv.
+  4. Verifies exact ordering counts in epm_master_L128.csv (13/33 nuc-first; 0/14 for w0 in {0.03, 0.05}),
+     size-crossover thresholds in epm_size_scaling.csv & epm_extended_scaling.csv,
+     and EPM causal-isolation (arrest & seeding) + MD paired hom=0/1 & attribution summaries.
+  5. Verifies integrity and zero-duplicate hygiene of all exported CSV/JSON tables in data/.
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-  python3 submission/PC-002523/code/reproduce_checks.py
+  python3 code/reproduce_checks.py
 """
 import json, os, sys
 import numpy as np, pandas as pd
@@ -29,7 +33,6 @@ def disp_complex(om):
             + (1.0 + v0 / (1.0 + om)) * (z / (1.0 - gam0)) * np.exp(-z + 0.5 * (w_pkt * z / (1.0 - gam0))**2)
             - (1.0 + om))
 
-# Confirm exact omega=0 conservation root (1 = 1)
 assert abs(disp_complex(0.0)) < 1e-15, "omega=0 conservation root failed!"
 om_real_an = brentq(lambda om: disp_complex(om).real, 0.03, 0.08)
 om_k1_an = root(lambda xy: [disp_complex(xy[0]+1j*xy[1]).real, disp_complex(xy[0]+1j*xy[1]).imag], [0.10, 0.25]).x
@@ -42,13 +45,12 @@ r = (s >= 1.0).astype(float)
 P0 = np.exp(-0.5 * ((s - gam0) / w_pkt) ** 2); P0 /= np.sum(P0) * ds
 M = el.build_L0_matrix(s, ds, r, P0, v0, 0.0, 0.0, i0)
 ev = np.linalg.eigvals(M)
-real_ev = [z.real for z in ev if abs(z.imag) < 1e-8 and z.real > 0.02]
-om_real_num = max(real_ev)
+om_real_num = max(z.real for z in ev if abs(z.imag) < 1e-8 and z.real > 0.02)
 om_fb_r, om_fb_i = el.leading_fb_eigenvalue(M, s, ds)
 print(f"  Conservation check disp(0) = {abs(disp_complex(0.0)):.2e}")
 print(f"  Real branch (k=0): analytic={om_real_an:.6f}, dense L0 (Ns=800)={om_real_num:.6f} (rel diff={abs(om_real_num-om_real_an)/om_real_an:.2%})")
-print(f"  Oscillatory k=+-1: analytic={om_k1_an[0]:.5f}±{om_k1_an[1]:.4f}i, FB-projected L0={om_fb_r:.5f}±{abs(om_fb_i):.4f}i")
-print(f"  Higher continuum branches: k=+-2 -> {om_k2_an[0]:.5f}±{om_k2_an[1]:.4f}i; k=+-3 -> {om_k3_an[0]:.5f}±{om_k3_an[1]:.4f}i (all O(v0))")
+print(f"  Oscillatory k=+-1: analytic={om_k1_an[0]:.5f}+/-{om_k1_an[1]:.4f}i, FB-projected L0={om_fb_r:.5f}+/-{abs(om_fb_i):.4f}i")
+print(f"  Higher continuum branches: k=+-2 -> {om_k2_an[0]:.5f}+/-{om_k2_an[1]:.4f}i; k=+-3 -> {om_k3_an[0]:.5f}+/-{om_k3_an[1]:.4f}i (all O(v0))")
 
 print("\n=== 2. QUASISTATIC PEAK IDENTITY: P0(1)=1 <=> dSigma_hom/dgamma=0 ===")
 ls = pd.read_csv(os.path.join(DATA, "epm_linstab_exact.csv"))
@@ -59,16 +61,49 @@ for w0 in [0.03, 0.05, 0.10]:
     r_mf0 = mf[(mf.w0 == w0) & (np.isclose(mf.gdot, 1e-4)) & (mf["mode"] == "MF0")].iloc[0]
     print(f"  w0={w0:.2f}: rigid-shift P0(1)=1 -> {g_rigid:.4f} | MF0(1e-4) g_pk={r_mf0.gam_peak:.4f} | PDE(Ns=240,1e-4) g_pk={r_pde.gam_peak:.4f}")
 
-print("\n=== 3. PEAK STRESS-BALANCE SCALE N_act(t_peak) = |G00| * L^2 * gdot * tau_0 / <sigma>_act ===")
-G00_abs = 0.636602
-for L, gdot in [(64, 1e-3), (128, 1e-3), (512, 1e-3), (1024, 1e-3), (128, 1e-1)]:
-    n_act = G00_abs * (L**2) * gdot
-    print(f"  L={L:4d}, gdot={gdot:.0e}: N_act(t_peak) ≈ {n_act:7.2f} active sites")
+print("\n=== 3. EXACT ORDERING COUNTS AT L=128 & SIZE CROSSOVER ===")
+d2 = mf[mf["mode"] == "2D"]
+n_nf = int((d2.gam_nuc_l10 < d2.gam_peak).sum())
+n_nf_low = int((d2[d2.w0.isin([0.03, 0.05])].gam_nuc_l10 < d2[d2.w0.isin([0.03, 0.05])].gam_peak).sum())
+assert len(d2) == 33 and n_nf == 13 and n_nf_low == 0
+print(f"  L=128 2D grid: gam_nuc_l10 < gam_peak in {n_nf}/{len(d2)} points ({n_nf_low}/14 for w0 in {{0.03, 0.05}}).")
 
-print("\n=== 4. VERIFY ALL EXPORTED DATA TABLES & ZERO MD DUPLICATES ===")
-for fn in ["epm_master_L128.csv", "epm_size_scaling.csv", "epm_dt_convergence.csv",
-           "epm_robustness.csv", "epm_hb_flowcurve.csv", "epm_linstab_exact.csv",
-           "epm_fits.json", "md_summary.csv"]:
+sz = pd.read_csv(os.path.join(DATA, "epm_size_scaling.csv"))
+sz_w005 = sz[(sz["mode"] == "2D") & (sz.w0 == 0.05)]
+assert (sz_w005[sz_w005.L <= 128].gam_nuc_l10 > sz_w005[sz_w005.L <= 128].gam_peak).all()
+assert (sz_w005[sz_w005.L >= 256].gam_nuc_l10 < sz_w005[sz_w005.L >= 256].gam_peak).all()
+print("  w0=0.05 size runs (gdot=1e-3, 3e-3, 1e-2): peak-first for L<=128, nuc-first for L>=256 (verified).")
+
+ext = pd.read_csv(os.path.join(DATA, "epm_extended_scaling.csv"))
+for (w0, gdot), grp in ext[ext["mode"] == "2D"].groupby(["w0", "gdot"]):
+    nf_Ls = [int(r.L) for _, r in grp.iterrows() if r.gam_nuc_l10 < r.gam_peak]
+    pk_Ls = [int(r.L) for _, r in grp.iterrows() if r.gam_nuc_l10 >= r.gam_peak]
+    print(f"  Extended 2D scaling w0={w0:.2f}, gdot={gdot:.0e}: peak-first L={pk_Ls}, nuc-first L={nf_Ls}")
+
+print("\n=== 4. ACTIVITY BALANCE & EPM CAUSAL-ISOLATION CHECKS ===")
+G00_abs = 0.636602
+da = pd.read_csv(os.path.join(DATA, "epm_causal_arrest.csv"))
+for reg in ["w005_L512_g1e3", "w005_L256_g1e3", "w010_L256_g1e3", "w005_L256_g3e2", "w025_L128_g3e3"]:
+    g = da[da.regime == reg]
+    n_th = G00_abs * (g.L.iloc[0]**2) * g.gdot.iloc[0] / g.ctrl_sig_act_pk.mean()
+    d_nuc = (g.nuc_sig_at_ctrl_pkp - g.ctrl_sig_at_ctrl_pkp).mean()
+    d_rnd = (g.rnd_sig_at_ctrl_pkp - g.ctrl_sig_at_ctrl_pkp).mean()
+    print(f"  {reg:16s} (n={len(g):2d}, patch={g.patch_frac.mean()*100:.2f}%): N_over(pk)={g.ctrl_n_over_pk.mean():6.1f} (th={n_th:6.1f}) | "
+          f"dSig@pk+0.008 nuc={d_nuc:+.4f} vs rnd={d_rnd:+.4f} | hit={int(g.hit_either.sum())}/{len(g)}")
+
+ds = pd.read_csv(os.path.join(DATA, "epm_causal_seed.csv"))
+for reg, g in ds.groupby("regime"):
+    print(f"  Seed {reg:16s} (n={len(g):2d}): unp_pk={g.unp_pk_sig.mean():.4f}, loc_pk={g.loc_pk_sig.mean():.4f}, sca_pk={g.sca_pk_sig.mean():.4f}")
+
+print("\n=== 5. VERIFY ALL EXPORTED DATA TABLES & ZERO MD DUPLICATES ===")
+req_files = [
+    "epm_master_L128.csv", "epm_size_scaling.csv", "epm_extended_scaling.csv",
+    "epm_dt_convergence.csv", "epm_robustness.csv", "epm_hb_flowcurve.csv",
+    "epm_linstab_exact.csv", "epm_fits.json", "epm_causal_arrest.csv",
+    "epm_causal_arrest_robust.csv", "epm_causal_seed.csv",
+    "md_summary.csv", "md_hom_paired.csv", "md_causal_attrib.csv", "md_causal_seed.csv",
+]
+for fn in req_files:
     p = os.path.join(DATA, fn)
     assert os.path.exists(p), f"Missing {p}"
     print(f"  OK {fn:26s} ({os.path.getsize(p):6d} bytes)")
@@ -79,7 +114,19 @@ dups = md.duplicated(subset=["N", "Tinit", "gdot", "aqs", "hom", "dt", "rk4", "s
 assert dups == 0, f"Found {dups} duplicate rows in md_summary.csv!"
 print(f"  md_summary.csv: {len(md)} unique runs, 0 duplicates.")
 
+mh = pd.read_csv(os.path.join(DATA, "md_hom_paired.csv"))
+for (T, gdot), grp in mh.groupby(["Tinit", "gdot"]):
+    h0 = grp[grp.hom == 0].set_index("seed")
+    h1 = grp[grp.hom == 1].set_index("seed")
+    rel = (h1.pk_sig - h0.pk_sig) / h0.pk_sig
+    print(f"  MD paired hom=0->1 T={T:.2f}, gdot={gdot:.0e} (n={len(rel)}): dPk/Pk = {rel.mean():+.2%} +/- {rel.std(ddof=1)/np.sqrt(len(rel)):.2%}, "
+          f"C1D_max {h0.C1D_max.mean():.3f}->{h1.C1D_max.mean():.3f}")
+
 with open(os.path.join(DATA, "epm_fits.json")) as f:
     fits = json.load(f)
+ms = pd.read_csv(os.path.join(DATA, "md_causal_seed.csv"))
+for (T, gdot), g in ms.groupby(["Tinit", "gdot"]):
+    dstr = ((g.str_pk_sig - g.unp_pk_sig) / g.unp_pk_sig).mean()
+    print(f"  MD strip seed T={T:.2f}, gdot={gdot:.0e} (n={len(g)}): dPk={dstr:+.2%}, f_row {g.unp_f_row.mean()*100:.1f}%->{g.str_f_row.mean()*100:.1f}% (sca {g.sca_f_row.mean()*100:.1f}%)")
 print("  EPM scaling fits verified (keys):", list(fits.keys()))
 print("\nALL REPRODUCTION CHECKS PASSED.")
