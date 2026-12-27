@@ -442,10 +442,11 @@ def main():
         "busley2022_box_stein",
         "busley2022_box_dirichlet",
         "stein2019_harmonic",
+        "kerr_only_busley",
     ]:
         p = psets[key]
-        model = model_map[key]
-        max_im = stationary_growth(p, model)
+        model = "local" if p.mu_T == 0.0 else model_map[key]
+        max_im = stationary_growth(p, model_map[key])
         if max_im > 0.0:
             p1_curves[key] = {
                 "causal_stable": False,
@@ -476,8 +477,33 @@ def main():
             cv[region] = trials
         bulk, box = cv["bulk"]["24x24"], cv["box"]["24x24"]
         tails[key] = reference_tail(p, v_sub, V0_J, sigma_D, bulk, box)
-        v_th = p.l_th / p.tau_th if model == "yukawa2d" else (p.L0 / math.pi) / p.tau_th_dirichlet
-        wake = drag_force_protocol1(v_th, p, V0_J, sigma_D, model=model, k_min=p.k_min_box)
+        if p.mu_T > 0.0:
+            v_th = p.l_th / p.tau_th if model == "yukawa2d" else (p.L0 / math.pi) / p.tau_th_dirichlet
+            wake = drag_force_protocol1(v_th, p, V0_J, sigma_D, model=model, k_min=p.k_min_box)
+            wake_fid = ideal_drag_2d_gaussian(v_th, p, V0_J, sigma_D)
+            wake_ratio = checked_ratio(wake, wake_fid)
+        else:
+            v_th, wake, wake_fid, wake_ratio = None, None, None, None
+        low_box = matched_drag(float(vs_p1[0]), p, V0_J, sigma_D, model, k_min=p.k_min_box, order_k=24, order_theta=24)
+        extra_kerr = {}
+        if p.mu_T == 0.0:
+            box_sweep_fs = [
+                matched_drag(float(v), p, V0_J, sigma_D, model, k_min=p.k_min_box, order_k=16, order_theta=16)["F_N"]
+                for v in vs_p1
+            ]
+            v_pw_suff = math.sqrt(p.hbar_over_m * p.gamma_R / (2.0 * p.eta_KS))
+            denom_sharp = p.eta_KS * (p.Gamma_c * p.kappa - (1.0 + p.eta_KS**2) * p.gamma_R**2)
+            v_pw_sharp = (
+                math.sqrt(0.5 * p.hbar_over_m * p.Gamma_c * p.kappa * p.gamma_R / denom_sharp)
+                if denom_sharp > 0.0
+                else math.inf
+            )
+            extra_kerr = {
+                "all_sweep_box_positive": bool(min(box_sweep_fs) > 0.0),
+                "min_sweep_box_F_N": float(min(box_sweep_fs)),
+                "pointwise_positivity_v_sufficient_m_s": float(v_pw_suff),
+                "pointwise_positivity_v_sharp_m_s": float(v_pw_sharp),
+            }
         p1_curves[key] = {
             "causal_stable": True,
             "max_Im_stationary_grid_s_inv": max_im,
@@ -492,10 +518,14 @@ def main():
             "min_v_m_s": float(vs_p1[min_idx]),
             "max_F_over_ideal": ratios[max_idx],
             "max_v_m_s": float(vs_p1[max_idx]),
-            "v_th_m_s": float(v_th),
+            "all_sweep_bulk_positive": bool(min(fs) > 0.0),
+            **extra_kerr,
+            "at_low_speed_v_m_s": float(vs_p1[0]),
+            "at_low_speed_box": low_box,
+            "v_th_m_s": float(v_th) if v_th is not None else None,
             "wake_box_F_N": wake,
-            "wake_F_ideal_N": ideal_drag_2d_gaussian(v_th, p, V0_J, sigma_D),
-            "wake_box_F_over_ideal": checked_ratio(wake, ideal_drag_2d_gaussian(v_th, p, V0_J, sigma_D)),
+            "wake_F_ideal_N": wake_fid,
+            "wake_box_F_over_ideal": wake_ratio,
             "at_0p5_cs_v_m_s": float(v_sub),
             "at_0p5_cs_F_ideal_N": fid_sub,
             "at_0p5_cs_F_over_ideal_bulk": checked_ratio(bulk["F_N"], fid_sub),
@@ -505,6 +535,36 @@ def main():
             "at_0p5_cs_box": box,
         }
         print(f"Protocol I {key} at M=0.5, bulk {bulk}, box {box}", flush=True)
+
+    # Low-speed (v = 1e-5 m/s) drag sign across ALL stationary-stable parameter sets.
+    low_speed_all = {}
+    for key, p in psets.items():
+        base_model = model_map[key]
+        max_im = stationary_growth(p, base_model)
+        if max_im > 0.0:
+            low_speed_all[key] = {
+                "causal_stable": False,
+                "max_Im_stationary_grid_s_inv": max_im,
+                "has_thermo_optic": bool(p.mu_T > 0.0),
+            }
+            continue
+        k_model = "local" if p.mu_T == 0.0 else base_model
+        v_lo = 1e-5
+        fid_lo = ideal_drag_2d_gaussian(v_lo, p, V0_J, sigma_D)
+        db = matched_drag(v_lo, p, V0_J, sigma_D, k_model, k_min=0.0, order_k=24, order_theta=24)
+        dx = matched_drag(v_lo, p, V0_J, sigma_D, k_model, k_min=p.k_min_box, order_k=24, order_theta=24)
+        low_speed_all[key] = {
+            "causal_stable": True,
+            "has_thermo_optic": bool(p.mu_T > 0.0),
+            "model": k_model,
+            "v_m_s": v_lo,
+            "bulk_F_N": db["F_N"],
+            "bulk_F_over_ideal": checked_ratio(db["F_N"], fid_lo),
+            "box_F_N": dx["F_N"],
+            "box_F_over_ideal": checked_ratio(dx["F_N"], fid_lo),
+            "bulk_negative": bool(db["F_N"] < 0.0),
+            "box_negative": bool(dx["F_N"] < 0.0),
+        }
 
     # Ring convergence, including the narrow Klaers peak (no auxiliary broadening).
     pk = psets["klaers2010_upper"]
@@ -619,6 +679,7 @@ def main():
             "stein_peak": stein_peak_check(psets["stein2019_harmonic"]),
         },
         "protocol1_realistic": p1_curves,
+        "low_speed_sign_all_sets": low_speed_all,
         "protocol1_references": ref_curves,
         "protocol2_realistic": p2_results,
         "protocol2_lossless_ref": p2_ref,

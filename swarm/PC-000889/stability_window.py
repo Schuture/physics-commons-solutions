@@ -137,6 +137,14 @@ def certify(p):
         for (lo, hi), mult in P.intervals(inf=0, eps=sp.Rational("1e-16"), fast=True):
             if hi < umin or lo > umax:
                 continue
+            while lo < hi and 10**13 * (hi - lo) >= hi + lo:
+                mid = (lo + hi) / 2
+                if P.eval(mid) == 0:
+                    lo = hi = mid
+                elif P.eval(lo) * P.eval(mid) < 0:
+                    hi = mid
+                else:
+                    lo = mid
             assert umin < lo <= hi < umax
             candidates.append((lo, hi, kind))
     candidates.sort()
@@ -167,10 +175,17 @@ def certify(p):
             assert all(interval_positive(sp.Poly(z, u), lo, hi) for z in shifted.all_coeffs())
             event["role"] = "damped (positive shifted coefficients)"
         else:
-            # Test a fixed interior momentum throughout the bracket.
-            witness = (xl + xh) / 2
-            assert interval_positive(-H.eval(x, witness), lo, hi)
-            event["role"] = "growth (negative at midpoint in x)"
+            # Test a fixed momentum throughout the bracket (midpoint first for compatibility).
+            midpoint = (xl + xh) / 2
+            if interval_positive(-H.eval(x, midpoint), lo, hi):
+                event["role"] = "growth (negative at midpoint in x)"
+            else:
+                trials = [xl, sp.Rational(slices[i]["x_rational"]), sp.Rational(slices[i + 1]["x_rational"])]
+                witness = next((w for w in trials if xl <= w <= xh and interval_positive(-H.eval(x, w), lo, hi)), None)
+                if witness is None:
+                    raise ArithmeticError("Could not certify negative interior witness on growth bracket.")
+                event["role"] = "growth (negative at rational witness)"
+                event["x_witness_rational"] = str(witness)
         events.append(event)
     assert len(crossings) == 2
     assert slices[0]["status"] == slices[-1]["status"] == "damped"

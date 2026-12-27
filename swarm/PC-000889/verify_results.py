@@ -27,6 +27,7 @@ from spectrum_and_stability import HBAR, glass3d_tau_eff, make_parameter_sets, t
 
 HERE = Path(__file__).resolve().parent
 CASES = ("busley2022_box_stein", "busley2022_box_dirichlet", "stein2019_harmonic")
+DRAG_CASES = CASES + ("kerr_only_busley",)
 KLAERS = "klaers2010_upper"
 
 
@@ -186,10 +187,10 @@ def check_forcing(p, model):
         close(response, chi_nn(ks, w, p, model, n_max=101), rtol=1e-9)
 
 
-def small_speed_check(p, model):
+def small_speed_check(p, model, k_min=0.0):
     """Differentiate chi at omega=0, then use the analytic cos^2 angular integral.
 
-    Compare the integrated linear coefficient with the lowest bulk speed.
+    Compare the integrated linear coefficient with the lowest speed (bulk or box).
     This uses adaptive radial quadrature, independent of both angular schemes.
     """
     import math
@@ -198,7 +199,9 @@ def small_speed_check(p, model):
     if p.mu_R != 0 or p.b_R != 0 or p.D_M != 0:
         raise ValueError("Unexpected reservoir coupling for low-frequency check")
     sigma = 2.0e-6
-    if model == "yukawa2d":
+    if model == "local" or p.mu_T == 0:
+        modes = []
+    elif model == "yukawa2d":
         modes = [(1.0, 1 / p.tau_th)]
     elif model == "dirichlet3d":
         weights = [(j, 1.0 / (j**4 * (4 * p.q_long**2 - j**2) ** 2)) for j in range(1, 102, 2)]
@@ -215,8 +218,9 @@ def small_speed_check(p, model):
         num = k**3 * (p.eta_KS - 2 * p.mu_T * delay) + 2 * p.Gamma_eff * k / p.hbar_over_m
         return math.exp(-y * y) * num / (eps + 2 * (p.mu_K + p.mu_T * static)) ** 2
 
-    points = [sigma / t for t in (p.l_th, p.xi) if 0 < sigma / t < 6]
-    slope = quad(integrand, 0.0, 6.0, points=points, epsabs=1e-20, epsrel=1e-10, limit=200)[0]
+    y_lo = k_min * sigma
+    points = [sigma / t for t in (p.l_th, p.xi) if y_lo < sigma / t < 6]
+    slope = quad(integrand, y_lo, 6.0, points=points, epsabs=1e-24, epsrel=1e-10, limit=200)[0]
     return slope * p.hbar_over_m**2 / (2 * math.pi * sigma)
 
 
@@ -246,18 +250,30 @@ def check_drag(params):
             continue
         raise ValueError("Invalid denominator was accepted")
 
-    for name in CASES:
+    for name in DRAG_CASES:
         p = params[name]
         row = data["protocol1_realistic"][name]
         model = row["model"]
-        check_forcing(p, model)
+        check_forcing(p, "yukawa2d" if model == "local" else model)
         close(row["at_0p5_cs_v_m_s"], 0.5 * p.c_s)
         ideal = [ideal_drag_2d_gaussian(v, p, V0, sigma) for v in row["v_m_s"]]
         close(row["F_over_ideal"], np.array(row["F_N"]) / ideal)
         close(row["v_m_s"][0], 1.0e-5)
         slope = small_speed_check(p, model)
         close(slope, row["F_over_ideal"][0], rtol=1.0e-5)
-        print(f"{name}: integrated slow coefficient / ideal = {slope:.8g}")
+        slope_box = small_speed_check(p, model, k_min=p.k_min_box)
+        close(slope_box, row["at_low_speed_box"]["F_N"] / ideal[0], rtol=1.0e-5)
+        if name == "kerr_only_busley":
+            if slope <= 0 or slope_box <= 0 or not row["all_sweep_bulk_positive"] or not row["all_sweep_box_positive"]:
+                raise ValueError("Expected strictly positive drag for Kerr-only baseline")
+            v_pw = np.sqrt(p.hbar_over_m * p.gamma_R / (2.0 * p.eta_KS))
+            close(row["pointwise_positivity_v_sufficient_m_s"], v_pw)
+            ks_pw = np.geomspace(1.0, 6.0 / sigma, 128)
+            th_pw = np.linspace(0.0, 0.5 * np.pi - 1e-6, 65)
+            im_pw = chi_nn(ks_pw[:, None], ks_pw[:, None] * v_pw * np.cos(th_pw)[None, :], p, "local").imag
+            if np.max(im_pw) >= 0.0:
+                raise ValueError("Expected strictly negative Im(chi_nn) at Kerr pointwise threshold")
+        print(f"{name}: integrated slow coefficient / ideal = {slope:.8g} (box {slope_box:.8g})")
         close(row["F_over_g0_diss"], np.array(row["F_N"]) / row["F_g0_N"])
         if np.min(row["F_g0_N"]) <= 0:
             raise ValueError("Nonpositive sweep denominator")
@@ -283,6 +299,93 @@ def check_drag(params):
                 close(other[key], ref[key], rtol=1e-8)
             print(f"{name} {region}: F0 = {ref['F_g0_N']:.7g} N, F/F0 = {ratio:.8f}")
 
+    # Verify low-speed drag sign across all stationary-stable parameter sets.
+    low_all = data["low_speed_sign_all_sets"]
+    for key, rec in low_all.items():
+        if not rec["causal_stable"]:
+            continue
+        p = params[key]
+        s_bulk = small_speed_check(p, rec["model"], k_min=0.0)
+        s_box = small_speed_check(p, rec["model"], k_min=p.k_min_box)
+        close(s_bulk, rec["bulk_F_over_ideal"], rtol=1e-5)
+        close(s_box, rec["box_F_over_ideal"], rtol=1e-5)
+        if rec["has_thermo_optic"]:
+            if not (rec["bulk_negative"] and rec["box_negative"] and s_bulk < 0 and s_box < 0):
+                raise ValueError(f"Expected negative low-speed drag for thermo-optic set {key}")
+        else:
+            if rec["bulk_negative"] or rec["box_negative"] or s_bulk <= 0 or s_box <= 0:
+                raise ValueError(f"Expected positive low-speed drag for non-thermo-optic set {key}")
+    print("Low-speed sign check passed across all 7 stationary-stable sets (6 thermo-optic negative, Kerr-only positive).")
+
+
+def check_refined_sound_limits(params):
+    """Independently check refined continuous-band acoustic limits using real_generator."""
+    refined = read("phase_diagram_results.json")["refined_sound_limits"]
+    p0 = params[CASES[0]]
+    ks_band = np.geomspace(p0.k_min_box, 2.9e6, 257)
+    if refined["long_time_recovery_check"]["any_above_1p25"]:
+        raise ValueError("Unexpected long-time acoustic candidate")
+    env = refined["global_envelope_above_corner"]
+    if env["any_passing_exact_slope_and_shift"]:
+        raise ValueError("Unexpected stable acoustic candidate above exact corner")
+
+    def real_photonic_freq(k, p):
+        s = np.linalg.eigvals(real_generator(np.array([k]), p, "yukawa2d"))[0]
+        return float(np.max(np.abs(s.imag)))
+
+    def real_growth(k, p):
+        return float(np.linalg.eigvals(real_generator(np.array([k]), p, "yukawa2d")).real.max())
+
+    for tag, eta in (("rounded_eta", 2.55e-4), ("as_in_code", p0.eta_KS)):
+        rec = refined[tag]
+        close(rec["eta_KS"], eta)
+        # Verify exact quadratic-Hurwitz u->0 bound w_inf against real_generator at long times
+        w_inf = env[tag]["exact_u0_limit_w_inf"]
+        for tau_long in (1e-4, 1e2):
+            mu_crit = w_inf * p0.kappa**2 * tau_long
+            gn_crit = mu_crit / (p0.hbar_over_m * 1e12)
+            p_dn = replace(p0, n0_2d=100e12, g_tilde_override=gn_crit * (1 - 1e-5) * 1e-2, g_tilde_K=0.0, eta_KS=eta, tau_th=tau_long)
+            p_up = replace(p0, n0_2d=100e12, g_tilde_override=gn_crit * (1 + 1e-5) * 1e-2, g_tilde_K=0.0, eta_KS=eta, tau_th=tau_long)
+            if real_growth(p0.k_min_box, p_dn) >= 0.0 or real_growth(p0.k_min_box, p_up) <= 0.0:
+                raise ValueError(f"Failed u->0 Hurwitz bound verification for {tag} at tau={tau_long}")
+        if env[tag]["min_exact_slope_on_envelope"] <= 1.25 or env[tag]["any_passing_exact_slope_and_shift"]:
+            raise ValueError(f"Unexpected acoustic candidate above corner for {tag}")
+        # Verify [k, 1.03k] corner, exact derivative corner, 1.2e-3 checkpoint, and 2*pi/L band
+        fd = rec["fd1p03_corner"]
+        gn_fd, tau_fd = fd["min_g_tilde_n0_um_minus2"], fd["max_tau_th_s"]
+        close(tau_fd, rec["hurwitz_certified_corner_window_s"][0], rtol=1e-6)
+        close(rec["exact_dlnk_corner"]["max_tau_th_s"], rec["hurwitz_certified_exact_corner_window_s"][0], rtol=1e-6)
+        close(rec["resolved_band_2piL_fd1p03"]["max_tau_th_s"], rec["hurwitz_certified_2piL_window_s"][0], rtol=1e-6)
+        p_fd = replace(p0, n0_2d=100e12, g_tilde_override=gn_fd * 1e-2, g_tilde_K=0.0, eta_KS=eta, tau_th=tau_fd * (1 - 1e-6))
+        w1 = real_photonic_freq(p_fd.k_min_box, p_fd)
+        w2 = real_photonic_freq(p_fd.k_min_box * 1.03, p_fd)
+        close(np.log(w2 / w1) / np.log(1.03), 1.25, rtol=1e-7)
+        # Crossing at k_onset
+        r_cross = brentq(
+            lambda r: real_growth(fd["k_onset_m_inv"], replace(p_fd, tau_th=r * tau_fd)), 0.98, 1.02
+        )
+        close(r_cross, 1.0, rtol=1e-6)
+        # Check exact-derivative corner
+        ex = rec["exact_dlnk_corner"]
+        gn_ex, tau_ex = ex["min_g_tilde_n0_um_minus2"], ex["max_tau_th_s"]
+        p_ex = replace(p0, n0_2d=100e12, g_tilde_override=gn_ex * 1e-2, g_tilde_K=0.0, eta_KS=eta, tau_th=tau_ex * (1 - 1e-6))
+        h = 1e-4
+        sl_ex = np.log(real_photonic_freq(p_ex.k_min_box * (1 + h), p_ex) / real_photonic_freq(p_ex.k_min_box * (1 - h), p_ex)) / np.log((1 + h) / (1 - h))
+        close(sl_ex, 1.25, rtol=1e-7)
+        # Check gn = 1.2e-3 passes cleanly at 15 fs and crosses at certified onset
+        tau_1p2 = rec["hurwitz_certified_1p2e3_window_s"][0]
+        p_15 = replace(p0, n0_2d=100e12, g_tilde_override=1.2e-5, g_tilde_K=0.0, eta_KS=eta, tau_th=15e-15)
+        max_im_15 = np.linalg.eigvals(real_generator(ks_band, p_15, "yukawa2d")).real.max()
+        sl_15 = np.log(real_photonic_freq(p_15.k_min_box * 1.03, p_15) / real_photonic_freq(p_15.k_min_box, p_15)) / np.log(1.03)
+        if not (max_im_15 < 0 and sl_15 < 1.25):
+            raise ValueError(f"Expected gn=1.2e-3, tau=15 fs to pass for {tag}")
+        s_1p2 = next(s for s in rec["boundary_samples"] if s["g_tilde_n0_um_minus2"] == 0.0012)
+        close(s_1p2["tau_onset_s"], tau_1p2, rtol=1e-7)
+        print(
+            f"Refined sound limits ({tag}): fd1.03 corner ({gn_fd*1e3:.4f}e-3 um^-2, {tau_fd*1e15:.4f} fs), "
+            f"exact corner ({gn_ex*1e3:.4f}e-3 um^-2, {tau_ex*1e15:.4f} fs), gn=1.2e-3 onset {tau_1p2*1e15:.4f} fs"
+        )
+
 
 def check_sweeps(params):
     """Optional refinement of all bulk speeds plotted in Fig. 2(b).
@@ -294,7 +397,7 @@ def check_sweeps(params):
     data = read("drag_results.json")
     V0, sigma = data["obstacle"]["V0_J"], data["obstacle"]["sigma_D_m"]
     fields = (("F_N", "F_N"), ("F_g0_N", "F_g0_N"), ("F_over_g0", "F_over_g0_diss"))
-    for name in CASES:
+    for name in DRAG_CASES:
         record = data["protocol1_realistic"][name]
         changes = []
         speeds = record["v_m_s"]
@@ -432,13 +535,40 @@ def check_tables(solution, drag, window):
             matches(cell, sample["max_Im_s_inv"])
 
     spectra = read("spectrum_results.json")["parameter_sets"]
-    for (_, xi, speed, growth, freq), rec in zip(rows("4.1"), spectra.values(), strict=True):
+    for (_, xi, speed, growth, freq), rec in zip(rows("4.1", 0), spectra.values(), strict=True):
         matches(xi, rec["xi_um"])
         matches(speed, rec["c_s_m_s"])
         matches(growth, rec["finite_band"]["max_Im_s_inv"])
         matches(freq, rec["finite_band"]["max_Re_over_eps"])
 
-    comparisons = [(case, area) for case in CASES for area in ("bulk", "box")]
+    refined = read("phase_diagram_results.json")["refined_sound_limits"]
+    r_rnd, r_code = refined["rounded_eta"], refined["as_in_code"]
+    ref_rows = [
+        (r_rnd["fd1p03_corner"]["min_g_tilde_n0_um_minus2"], r_rnd["fd1p03_corner"]["min_mu_T_over_kappa"], r_rnd["fd1p03_corner"]["max_tau_th_s"], r_code["fd1p03_corner"]["max_tau_th_s"]),
+        (r_rnd["exact_dlnk_corner"]["min_g_tilde_n0_um_minus2"], r_rnd["exact_dlnk_corner"]["min_mu_T_over_kappa"], r_rnd["exact_dlnk_corner"]["max_tau_th_s"], r_code["exact_dlnk_corner"]["max_tau_th_s"]),
+        (0.0012, r_rnd["boundary_samples"][0]["mu_T_over_kappa"], r_rnd["boundary_samples"][0]["tau_onset_s"], r_code["boundary_samples"][0]["tau_onset_s"]),
+        (0.00147, r_rnd["boundary_samples"][1]["mu_T_over_kappa"], r_rnd["boundary_samples"][1]["tau_onset_s"], r_code["boundary_samples"][1]["tau_onset_s"]),
+        (0.002, r_rnd["boundary_samples"][2]["mu_T_over_kappa"], r_rnd["boundary_samples"][2]["tau_onset_s"], r_code["boundary_samples"][2]["tau_onset_s"]),
+        (r_rnd["resolved_band_2piL_fd1p03"]["min_g_tilde_n0_um_minus2"], r_rnd["resolved_band_2piL_fd1p03"]["min_g_tilde_n0_um_minus2"] / 0.0012 * r_rnd["boundary_samples"][0]["mu_T_over_kappa"], r_rnd["resolved_band_2piL_fd1p03"]["max_tau_th_s"], r_code["resolved_band_2piL_fd1p03"]["max_tau_th_s"]),
+    ]
+    for row, (gn_v, mk_v, t_r, t_c) in zip(rows("4.1", 1), ref_rows, strict=True):
+        matches(row[1], gn_v)
+        matches(row[2], mk_v)
+        matches(row[3], 1e15 * t_r)
+        matches(row[4], 1e15 * t_c)
+        # Also cross-check both printed slopes at k = pi/L via real_generator.
+        p0 = make_parameter_sets()[CASES[0]]
+        pt = replace(p0, n0_2d=100e12, g_tilde_override=gn_v * 1e-2, g_tilde_K=0.0, eta_KS=2.55e-4, tau_th=t_r * (1 - 1e-8))
+        h = 1e-4
+        ks_sl = np.array([pt.k_min_box, pt.k_min_box * 1.03, pt.k_min_box * (1 - h), pt.k_min_box * (1 + h)])
+        ws_sl = np.max(np.abs(np.linalg.eigvals(real_generator(ks_sl, pt, "yukawa2d")).imag), axis=1)
+        sl_fd = float(np.log(ws_sl[1] / ws_sl[0]) / np.log(1.03))
+        sl_ex = float(np.log(ws_sl[3] / ws_sl[2]) / np.log((1 + h) / (1 - h)))
+        c_fd, c_ex = [s.strip() for s in row[5].split("/")]
+        matches(c_fd, sl_fd)
+        matches(c_ex, sl_ex)
+
+    comparisons = [(case, area) for case in DRAG_CASES for area in ("bulk", "box")]
     for row, (name, area) in zip(rows("5.1"), comparisons, strict=True):
         trial = drag["protocol1_realistic"][name]
         if row[2] != area:
@@ -482,17 +612,18 @@ def check_publication():
         close(result["stationary_box_stability"][field], window[field])
     primary = drag["protocol1_realistic"]
     convergence = drag["convergence_0p5_cs"]
-    printed = []
-    for key in CASES:
+    refined = read("phase_diagram_results.json")["refined_sound_limits"]
+    printed_core = []
+    for key in DRAG_CASES:
         for area in ("bulk", "box"):
             full = primary[key]["at_0p5_cs_F_over_g0_" + area]
             close(ratios[key][area], round(full, 6))
-            printed.append(f"{full:.6f}")
+            printed_core.append(f"{full:.6f}")
     ring = convergence["klaers_ring"]["24x24"]["R_bs_rayleigh_ring"]
     close(
         result["static_flow_half_static_sound_speed"]["klaers2010_upper_R_bs_rayleigh_ring"], round(ring, 6)
     )
-    printed.append(f"{ring:.6f}")
+    printed_core.append(f"{ring:.6f}")
     for eta in ("rounded_eta", "as_in_code"):
         record = result["stationary_box_stability"][eta]
         edges = window[eta]["certificate"]["unstable_window_s"]
@@ -504,17 +635,59 @@ def check_publication():
         close(record["max_Im_omega_s_inv_at_0p5_1_2_10_us"], growth_values, 1e-5)
         if len(growth_values) != 4 or max(growth_values) >= 0:
             raise ValueError(f"Recheck the four long-time examples for {eta}")
-        printed.extend([f"{edges[0] * 1e15:.2f}", f"{edges[1] * 1e6:.4f}"])
-    printed.append(f"{window['adiabatic_bulk_eta0_D0_tau_s'] * 1e6:.3f}")
-    for name, text in [
-        ("summary", summary),
-        ("result.json claim", result["claim"]),
-        ("README", (HERE / "README.md").read_text()),
-        ("reply", (HERE / "RESPONSE.md").read_text()),
+        printed_core.extend([f"{edges[0] * 1e15:.2f}", f"{edges[1] * 1e6:.4f}"])
+        # Check refined_acoustic_diagnostic_limits block in result.json
+        r_res = result["refined_acoustic_diagnostic_limits"][eta]
+        r_src = refined[eta]
+        close(r_res["fd1p03_min_g_tilde_n0_um_minus2"], r_src["fd1p03_corner"]["min_g_tilde_n0_um_minus2"])
+        close(r_res["fd1p03_max_tau_th_s"], r_src["fd1p03_corner"]["max_tau_th_s"])
+        close(r_res["exact_dlnk_min_g_tilde_n0_um_minus2"], r_src["exact_dlnk_corner"]["min_g_tilde_n0_um_minus2"])
+        close(r_res["exact_dlnk_max_tau_th_s"], r_src["exact_dlnk_corner"]["max_tau_th_s"])
+        close(r_res["at_1p2e3_max_tau_th_s"], r_src["hurwitz_certified_1p2e3_window_s"][0])
+        close(r_res["at_1p47e3_max_tau_th_s"], edges[0])
+        close(
+            r_res["resolved_band_2piL_min_g_tilde_n0_um_minus2"],
+            r_src["resolved_band_2piL_fd1p03"]["min_g_tilde_n0_um_minus2"],
+        )
+        close(
+            r_res["resolved_band_2piL_max_tau_th_s"],
+            r_src["resolved_band_2piL_fd1p03"]["max_tau_th_s"],
+        )
+        printed_core.extend(
+            [
+                f"{r_src['fd1p03_corner']['min_g_tilde_n0_um_minus2'] * 1e3:.3f}",
+                f"{r_src['fd1p03_corner']['max_tau_th_s'] * 1e15:.2f}",
+                f"{r_src['exact_dlnk_corner']['min_g_tilde_n0_um_minus2'] * 1e3:.3f}",
+                f"{r_src['exact_dlnk_corner']['max_tau_th_s'] * 1e15:.2f}",
+                f"{r_src['hurwitz_certified_1p2e3_window_s'][0] * 1e15:.2f}",
+            ]
+        )
+    # Check low_speed_moving_defect_sign.kerr_only_busley fields in result.json
+    k_res = result["low_speed_moving_defect_sign"]["kerr_only_busley"]
+    k_src = drag["low_speed_sign_all_sets"]["kerr_only_busley"]
+    for field in ("bulk_F_N", "bulk_F_over_ideal", "box_F_N", "box_F_over_ideal"):
+        close(k_res[field], k_src[field])
+    printed_core.append(f"{primary['kerr_only_busley']['F_over_ideal'][0]:.2f}")
+    printed_with_adiabatic = printed_core + [f"{window['adiabatic_bulk_eta0_D0_tau_s'] * 1e6:.3f}"]
+
+    issue_text = (HERE / "ISSUE.md").read_text()
+    response_text = (HERE / "RESPONSE.md").read_text()
+    for name, text, req in [
+        ("summary", summary, printed_with_adiabatic),
+        ("result.json claim", result["claim"], printed_with_adiabatic),
+        ("README", (HERE / "README.md").read_text(), printed_with_adiabatic),
+        ("ISSUE", issue_text, printed_with_adiabatic),
+        ("reply", response_text, printed_core),
     ]:
-        missing = [value for value in printed if value not in text]
+        missing = [value for value in req if value not in text]
         if missing:
             raise ValueError(f"Missing or stale values in {name}: {missing}")
+    # Ensure outdated Round-0 drag ratios and necessity claims do not remain in ISSUE.md
+    for stale in ("1.000", "0.917", "needs g̃·n0", "τ_th ≲ 9.5 fs"):
+        if stale in issue_text:
+            raise ValueError(f"Stale string {stale!r} still present in ISSUE.md")
+    if len(response_text.split()) > 600:
+        raise ValueError(f"RESPONSE.md exceeds 600 words ({len(response_text.split())})")
 
     for radial, angular in [(4, 4), (8, 8), (16, 16), (24, 24), (32, 24), (24, 32)]:
         key = f"{radial}x{angular}"
@@ -534,13 +707,14 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--sweeps", action="store_true", help="also refine the three moving-defect speed sweeps"
+        "--sweeps", action="store_true", help="also refine the four moving-defect speed sweeps"
     )
     opts = parser.parse_args()
     parameters = make_parameter_sets()
     check_publication()
     check_spectra(parameters)
     check_window(parameters)
+    check_refined_sound_limits(parameters)
     check_drag(parameters)
     check_rings(parameters)
     if opts.sweeps:

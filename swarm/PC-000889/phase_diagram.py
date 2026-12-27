@@ -17,10 +17,11 @@ from __future__ import annotations
 
 import json
 import math
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import numpy as np
+from scipy.optimize import brentq
 import matplotlib
 
 matplotlib.use("Agg")
@@ -429,6 +430,386 @@ def compute_grid_thresholds(include_lower_edge=False):
     return thresholds
 
 
+def compute_refined_sound_limits():
+    """Refined continuous-band limits of the single-pole 80 um box acoustic diagnostic.
+
+    At fixed kappa, Gamma_c, gamma_R, D_th and eta_KS with zero Kerr coupling, the
+    linear spectrum and diagnostic depend on g_tilde_T and n0 only through g_tilde_T * n0.
+    The lowest passing coupling is controlled by the acoustic-slope criterion at k = pi/L;
+    the longest passing thermal time is the short-time dynamical instability onset
+    tau_onset(g_tilde_T * n0), which decreases monotonically with g_tilde_T * n0.
+    """
+    from stability_window import K_MAX, certify, largest_growth
+
+    base = make_parameter_sets()["busley2022_box_stein"]
+    ks_stab = np.geomspace(base.k_min_box, K_MAX, 129)
+
+    def local_slope(k: float, p: CavityParams, exact: bool = False) -> tuple[float, complex]:
+        w = photonic_eigenmode(k, p, model="yukawa2d")
+        if w is None or w.real <= 0:
+            raise ArithmeticError("Missing photonic mode")
+        if not exact:
+            wp = photonic_eigenmode(k * 1.03, p, model="yukawa2d")
+            sl = (math.log(wp.real) - math.log(w.real)) / math.log(1.03)
+        else:
+            h = 1e-4
+            wp = photonic_eigenmode(k * (1 + h), p, model="yukawa2d")
+            wm = photonic_eigenmode(k * (1 - h), p, model="yukawa2d")
+            sl = (math.log(wp.real) - math.log(wm.real)) / math.log((1 + h) / (1 - h))
+        return sl, w
+
+    def onset_time(p_base: CavityParams, gn_um2: float, ks: np.ndarray = ks_stab, tol: float = 0.0):
+        pt = replace(p_base, n0_2d=100e12, g_tilde_override=gn_um2 * 1e-2, g_tilde_K=0.0)
+        # Asymptotic onset is tau ~ eta_KS / mu_T; bracket tightly around it.
+        tau_est = max(pt.eta_KS / max(pt.mu_T, 1.0), 1e-18)
+        lo, hi = 0.5 * tau_est, 2.0 * tau_est
+        while largest_growth(pt, lo, ks, refine=False)[0] > tol and lo > 1e-24:
+            lo *= 0.25
+        while largest_growth(pt, hi, ks, refine=False)[0] <= tol and hi < 1e-9:
+            hi *= 4.0
+        tau = math.exp(
+            brentq(
+                lambda lt: largest_growth(pt, math.exp(lt), ks, refine=True)[0] - tol,
+                math.log(lo),
+                math.log(hi),
+                xtol=1e-11,
+            )
+        )
+        _, k_on = largest_growth(pt, tau, ks, refine=True)
+        return tau, k_on
+
+    def solve_corner(p_base: CavityParams, exact: bool = False, tol_mode: bool = False, mult_k: float = 1.0):
+        lo, hi = 0.9e-3 * mult_k**2, 1.6e-3 * mult_k**2
+        k_eval = mult_k * p_base.k_min_box
+        # Instantaneous limit (tau_th = 0 via g_tilde_K) seeds the fixed-point solve.
+        gn_inst = brentq(
+            lambda gn: local_slope(
+                k_eval,
+                replace(p_base, n0_2d=100e12, g_tilde_override=0.0, g_tilde_K=gn * 1e-2, tau_th=0.0),
+                exact=exact,
+            )[0]
+            - 1.25,
+            lo,
+            hi,
+            xtol=1e-13,
+        )
+        # Slope varies by ~1e-7 across tau in [0, tau_onset], so alternating
+        # tau_onset(gn) and slope(gn, tau_onset)=1.25 converges to <1e-13 in 3 steps.
+        gn_min = gn_inst
+        tau_max, k_on = 0.0, 0.0
+        for _ in range(3):
+            pt = replace(p_base, n0_2d=100e12, g_tilde_override=gn_min * 1e-2, g_tilde_K=0.0)
+            tol = 1e-6 * max(pt.kappa, pt.mu_T, pt.mu_K, 1.0) if tol_mode else 0.0
+            tau_max, k_on = onset_time(p_base, gn_min, tol=tol)
+            tau_eval = tau_max * (1.0 - 1e-8)
+            gn_min = brentq(
+                lambda gn: local_slope(
+                    k_eval,
+                    replace(p_base, n0_2d=100e12, g_tilde_override=gn * 1e-2, g_tilde_K=0.0, tau_th=tau_eval),
+                    exact=exact,
+                )[0]
+                - 1.25,
+                lo,
+                hi,
+                xtol=1e-13,
+            )
+        pt = replace(p_base, n0_2d=100e12, g_tilde_override=gn_min * 1e-2, g_tilde_K=0.0)
+        tol = 1e-6 * max(pt.kappa, pt.mu_T, pt.mu_K, 1.0) if tol_mode else 0.0
+        tau_max, k_on = onset_time(p_base, gn_min, tol=tol)
+        ps = replace(pt, tau_th=tau_max * (1.0 - 1e-8))
+        p0 = replace(ps, g_tilde_override=0.0, g_tilde_K=0.0, mu_R=0.0)
+        sl, w = local_slope(k_eval, ps, exact=exact)
+        w0 = photonic_eigenmode(k_eval, p0, model="yukawa2d")
+        eps = 0.5 * ps.hbar_over_m * k_eval**2
+        assert abs(sl - 1.25) < 1e-9
+        return {
+            "min_g_tilde_n0_um_minus2": float(gn_min),
+            "instantaneous_min_g_tilde_n0_um_minus2": float(gn_inst),
+            "min_mu_T_over_kappa": float(ps.mu_T / ps.kappa),
+            "max_tau_th_s": float(tau_max),
+            "min_omega_th_over_kappa": float(1.0 / (ps.kappa * tau_max)),
+            "k_onset_m_inv": float(k_on),
+            "slope_at_k_eval": float(sl),
+            "Q_at_k_eval": float(w.real / (2.0 * abs(w.imag))),
+            "Re_over_eps_at_k_eval": float(w.real / eps),
+            "rel_shift_vs_g0_at_k_eval": float(abs(w.real - w0.real) / max(w0.real, eps)),
+            "k_eval_times_xi": float(k_eval * ps.xi),
+        }
+
+    # Exact global stability-envelope check via the quadratic-in-m Hurwitz polynomial.
+    # Since H(x, u; m) = A(x, u) m^2 + B(x, u) m + C(x, u) with C > 0 and
+    # A(x, u) = 4 u^2 (x + eta r) [(1 + eta^2) eta (u + d x) - (1 - eta^2) x],
+    # A(x_max, u) < 0 for all tau_th > 0.00452 fs rules out re-entrant stability
+    # for arbitrarily large g_tilde_T * n0 -> inf and yields the unique exact
+    # upper bound m_max(u) = inf_{x in [x_lo, x_hi]} m_+(x, u).
+    xs_env = np.geomspace(
+        0.5 * base.hbar_over_m * base.k_min_box**2 / base.kappa,
+        0.5 * base.hbar_over_m * K_MAX**2 / base.kappa,
+        1025,
+    )
+    ks_env = np.geomspace(base.k_min_box, K_MAX, 65)
+    eps_env = 0.5 * base.hbar_over_m * ks_env**2
+    r_v = base.gamma_R / base.kappa
+    c_v = base.Gamma_c / base.kappa
+    d_v = 2.0 * base.D_th / base.hbar_over_m
+
+    def compute_global_envelope(eta_val: float, tau_start: float):
+        a_v = 1.0 + eta_val**2
+        xl, xh = float(xs_env[0]), float(xs_env[-1])
+        u_conc_xl = ((1.0 - eta_val**2) / (eta_val * a_v) - d_v) * xl
+        u_conc_xh = ((1.0 - eta_val**2) / (eta_val * a_v) - d_v) * xh
+        tau_conc_all_x = 1.0 / (base.kappa * u_conc_xl)
+        tau_conc_xmax = 1.0 / (base.kappa * u_conc_xh)
+
+        # Exact u -> 0 limit of w = m * u = mu_T / (kappa^2 * tau_th)
+        g0 = d_v * xs_env
+        a3_0 = a_v * (g0 + r_v) + 2.0 * eta_val * xs_env
+        a2_0 = a_v * r_v * g0 + 2.0 * eta_val * xs_env * (r_v + g0) + xs_env**2 + c_v
+        a1_0 = 2.0 * eta_val * xs_env * r_v * g0 + xs_env**2 * (r_v + g0) + c_v * g0
+        a0_0 = xs_env**2 * r_v * g0
+        A0 = 4.0 * (xs_env + eta_val * r_v) * (a_v * eta_val * g0 - (1.0 - eta_val**2) * xs_env)
+        B0 = (
+            a3_0 * (2.0 * eta_val * a1_0 + 2.0 * (xs_env + eta_val * r_v) * a2_0)
+            - 2.0 * a_v * a1_0 * (2.0 * (xs_env + eta_val * r_v))
+            - a3_0**2 * (2.0 * xs_env * r_v)
+        )
+        C0 = a3_0 * a2_0 * a1_0 - a_v * a1_0**2 - a3_0**2 * a0_0
+        assert np.all(A0 < 0.0) and np.all(C0 > 0.0)
+        w_inf_arr = 2.0 * C0 / (-B0 + np.sqrt(B0**2 - 4.0 * A0 * C0))
+        w_inf = float(np.min(w_inf_arr))
+
+        # Bare g=0 reference shift on the box band
+        p_g0 = replace(base, n0_2d=100e12, g_tilde_override=0.0, g_tilde_K=0.0, eta_KS=eta_val)
+        eigs_g0 = np.array([exact_modes_yukawa2d(float(k), p_g0) for k in ks_env])
+        g0_re_eps = float(np.max(eigs_g0.real / eps_env[:, None]))
+
+        env_taus = np.geomspace(tau_start, 1e6, 96)
+        env_max_re_over_eps = 0.0
+        env_long_time_re_over_eps = 0.0
+        min_sl_ex = math.inf
+        min_sl_fd = math.inf
+        env_any_pass = False
+        for tau in env_taus:
+            u_v = 1.0 / (base.kappa * float(tau))
+            g_v = u_v + d_v * xs_env
+            a3_v = a_v * (g_v + r_v) + 2.0 * eta_val * xs_env
+            a2_v = a_v * r_v * g_v + 2.0 * eta_val * xs_env * (r_v + g_v) + xs_env**2 + c_v
+            a1_v = 2.0 * eta_val * xs_env * r_v * g_v + xs_env**2 * (r_v + g_v) + c_v * g_v
+            a0_v = xs_env**2 * r_v * g_v
+            A_v = 4.0 * u_v**2 * (xs_env + eta_val * r_v) * (a_v * eta_val * g_v - (1.0 - eta_val**2) * xs_env)
+            B_v = (
+                a3_v * (2.0 * u_v * eta_val * a1_v + 2.0 * u_v * (xs_env + eta_val * r_v) * a2_v)
+                - 2.0 * a_v * a1_v * (2.0 * u_v * (xs_env + eta_val * r_v))
+                - a3_v**2 * (2.0 * u_v * xs_env * r_v)
+            )
+            C_v = a3_v * a2_v * a1_v - a_v * a1_v**2 - a3_v**2 * a0_v
+            mask = A_v < 0.0
+            assert np.any(mask) and np.all(C_v > 0.0)
+            m_pos = 2.0 * C_v[mask] / (-B_v[mask] + np.sqrt(B_v[mask] ** 2 - 4.0 * A_v[mask] * C_v[mask]))
+            m_crit = float(np.min(m_pos))
+            gn_edge = m_crit * base.kappa / (base.hbar_over_m * 1e12) * (1.0 - 1e-7)
+            pt = replace(
+                base,
+                n0_2d=100e12,
+                g_tilde_override=gn_edge * 1e-2,
+                g_tilde_K=0.0,
+                eta_KS=eta_val,
+                tau_th=float(tau),
+            )
+            eigs = np.array([exact_modes_yukawa2d(float(k), pt) for k in ks_env])
+            re_eps = float(np.max(eigs.real / eps_env[:, None]))
+            env_max_re_over_eps = max(env_max_re_over_eps, re_eps)
+            if tau >= 1e-13:
+                env_long_time_re_over_eps = max(env_long_time_re_over_eps, re_eps)
+            sl_ex, _ = local_slope(pt.k_min_box, pt, exact=True)
+            sl_fd, _ = local_slope(pt.k_min_box, pt, exact=False)
+            min_sl_ex = min(min_sl_ex, sl_ex)
+            min_sl_fd = min(min_sl_fd, sl_fd)
+            if re_eps > 1.25 and sl_ex < 1.25:
+                env_any_pass = True
+        return {
+            "tau_concave_xmax_s": float(tau_conc_xmax),
+            "tau_concave_all_x_s": float(tau_conc_all_x),
+            "exact_u0_limit_w_inf": w_inf,
+            "g0_max_Re_over_eps": g0_re_eps,
+            "tau_range_s": [float(tau_start), 1e6],
+            "min_exact_slope_on_envelope": float(min_sl_ex),
+            "min_fd1p03_slope_on_envelope": float(min_sl_fd),
+            "max_Re_over_eps_on_stability_edge": float(env_max_re_over_eps),
+            "max_Re_over_eps_tau_ge_0p1ps": float(env_long_time_re_over_eps),
+            "any_passing_exact_slope_and_shift": bool(env_any_pass),
+        }
+
+    env_rounded = compute_global_envelope(2.55e-4, 1.675e-14)
+    env_code = compute_global_envelope(base.eta_KS, 1.6725e-14)
+
+    # Small Kerr background (g_tilde_K = 1e-8) sensitivity at the [k, 1.03k] corner.
+    kerr_bg = {}
+    for n0_um2 in (10.0, 100.0, 1000.0):
+        pb_k = replace(base, n0_2d=n0_um2 * 1e12, g_tilde_K=1e-8, eta_KS=2.55e-4)
+        gn_T_min = brentq(
+            lambda gn: local_slope(
+                pb_k.k_min_box,
+                replace(pb_k, g_tilde_override=0.0, g_tilde_K=1e-8 + gn / n0_um2, tau_th=0.0),
+                exact=False,
+            )[0]
+            - 1.25,
+            0.9e-3,
+            1.5e-3,
+            xtol=1e-12,
+        )
+        pt_k = replace(pb_k, g_tilde_override=gn_T_min / n0_um2)
+        tau_est = pb_k.eta_KS / pt_k.mu_T
+        tau_k = math.exp(
+            brentq(
+                lambda lt: largest_growth(pt_k, math.exp(lt), ks_stab, refine=True)[0],
+                math.log(0.5 * tau_est),
+                math.log(2.0 * tau_est),
+                xtol=1e-11,
+            )
+        )
+        kerr_bg[f"n0_{int(n0_um2)}um2"] = {
+            "g_tilde_K_n0_um_minus2": 1e-8 * n0_um2,
+            "min_g_tilde_T_n0_um_minus2": float(gn_T_min),
+            "max_tau_th_s": float(tau_k),
+        }
+
+    result = {
+        "model": "yukawa2d, 80 um box, g_tilde_K = mu_R = b_R = D_M = 0, k in [pi/L, 2.9 um^-1]",
+        "kappa_s_inv": base.kappa,
+        "Gamma_c_s_inv": base.Gamma_c,
+        "gamma_R_s_inv": base.gamma_R,
+        "D_th_m2_s": base.D_th,
+        "hbar_over_m_m2_s": base.hbar_over_m,
+        "Gamma_eff_s_inv": base.Gamma_eff,
+        "k_band_m_inv": [base.k_min_box, K_MAX],
+        "tau_interval_s": [1e-15, 0.1],
+        "long_time_recovery_check": {
+            "tau_range_s": [1e-13, 1e6],
+            "g_tilde_n0_scope": "all positive couplings via exact quadratic-in-m Hurwitz bound",
+            "max_Re_over_eps_among_stable_samples": max(
+                env_rounded["max_Re_over_eps_tau_ge_0p1ps"], env_code["max_Re_over_eps_tau_ge_0p1ps"]
+            ),
+            "any_above_1p25": bool(
+                max(env_rounded["max_Re_over_eps_tau_ge_0p1ps"], env_code["max_Re_over_eps_tau_ge_0p1ps"]) > 1.25
+            ),
+        },
+        "global_envelope_above_corner": {
+            "method": "Exact quadratic-in-m Hurwitz root m_max(u) = inf_{x in [x_lo, x_hi]} m_+(x, u); A(x_max, u) < 0 rules out re-entrant stability for all g_tilde_T * n0 > 0 whenever tau_th > 0.00452 fs.",
+            "rounded_eta": env_rounded,
+            "as_in_code": env_code,
+            "any_passing_exact_slope_and_shift": bool(
+                env_rounded["any_passing_exact_slope_and_shift"] or env_code["any_passing_exact_slope_and_shift"]
+            ),
+        },
+        "kerr_background_1e8_sensitivity_rounded_eta": kerr_bg,
+    }
+
+    for tag, eta in (("rounded_eta", 2.55e-4), ("as_in_code", base.eta_KS)):
+        pb = replace(base, eta_KS=eta)
+        fd_corner = solve_corner(pb, exact=False, tol_mode=False)
+        fd_corner_tol = solve_corner(pb, exact=False, tol_mode=True)
+        exact_corner = solve_corner(pb, exact=True, tol_mode=False)
+        band_2x = solve_corner(pb, exact=False, tol_mode=False, mult_k=2.0)
+
+        # Hurwitz certification at both corners, g_tilde*n0 = 1.2e-3, and 2*pi/L band
+        p_corner_cert = replace(
+            pb, n0_2d=100e12, g_tilde_override=round(fd_corner["min_g_tilde_n0_um_minus2"], 9) * 1e-2, g_tilde_K=0.0
+        )
+        p_exact_cert = replace(
+            pb, n0_2d=100e12, g_tilde_override=round(exact_corner["min_g_tilde_n0_um_minus2"], 9) * 1e-2, g_tilde_K=0.0
+        )
+        p_1p2_cert = replace(pb, n0_2d=100e12, g_tilde_override=1.2e-5, g_tilde_K=0.0)
+        p_2pi_cert = replace(
+            pb, n0_2d=100e12, g_tilde_override=round(band_2x["min_g_tilde_n0_um_minus2"], 9) * 1e-2, g_tilde_K=0.0
+        )
+        cert_corner = certify(p_corner_cert)
+        cert_exact = certify(p_exact_cert)
+        cert_1p2 = certify(p_1p2_cert)
+        cert_2pi = certify(p_2pi_cert)
+
+        # Sampled boundary curve along tau_onset(g_tilde*n0)
+        samples = []
+        for gn in (1.20e-3, 1.47e-3, 2.00e-3, 5.00e-3, 1.00e-2, 1.00e-1, 1.00):
+            tau_on, k_on = onset_time(pb, gn)
+            ps = replace(pb, n0_2d=100e12, g_tilde_override=gn * 1e-2, g_tilde_K=0.0, tau_th=tau_on * (1.0 - 1e-8))
+            sl_fd, w = local_slope(ps.k_min_box, ps, exact=False)
+            sl_ex, _ = local_slope(ps.k_min_box, ps, exact=True)
+            samples.append(
+                {
+                    "g_tilde_n0_um_minus2": gn,
+                    "mu_T_over_kappa": float(ps.mu_T / ps.kappa),
+                    "tau_onset_s": float(tau_on),
+                    "omega_th_over_kappa_onset": float(1.0 / (ps.kappa * tau_on)),
+                    "k_onset_m_inv": float(k_on),
+                    "slope_fd1p03_at_kbox": float(sl_fd),
+                    "slope_exact_at_kbox": float(sl_ex),
+                    "Q_at_kbox": float(w.real / (2.0 * abs(w.imag))),
+                }
+            )
+
+        # Gamma_eff = 0.18 GHz sensitivity at the [k, 1.03k] corner
+        pb_lowG = replace(pb, Gamma_c=0.18e9 * pb.gamma_R / pb.kappa)
+        lowG_corner = solve_corner(pb_lowG, exact=False, tol_mode=False)
+
+        # UV cutoff independence at the corner (k_max = 1, 2.9, 10 um^-1)
+        uv_chk = {}
+        for k_hi in (1.0e6, 2.9e6, 1.0e7):
+            tau_u, k_u = onset_time(pb, fd_corner["min_g_tilde_n0_um_minus2"], ks=np.geomspace(pb.k_min_box, k_hi, 129))
+            uv_chk[f"kmax_{k_hi * 1e-6:.1f}um_inv"] = {"tau_onset_s": float(tau_u), "k_onset_m_inv": float(k_u)}
+
+        result[tag] = {
+            "eta_KS": eta,
+            "fd1p03_corner": fd_corner,
+            "fd1p03_corner_with_tol": {
+                "min_g_tilde_n0_um_minus2": fd_corner_tol["min_g_tilde_n0_um_minus2"],
+                "max_tau_th_s": fd_corner_tol["max_tau_th_s"],
+            },
+            "exact_dlnk_corner": exact_corner,
+            "resolved_band_2piL_fd1p03": {
+                "min_g_tilde_n0_um_minus2": band_2x["min_g_tilde_n0_um_minus2"],
+                "max_tau_th_s": band_2x["max_tau_th_s"],
+            },
+            "hurwitz_certified_corner_window_s": cert_corner["unstable_window_s"],
+            "hurwitz_certified_exact_corner_window_s": cert_exact["unstable_window_s"],
+            "hurwitz_certified_1p2e3_window_s": cert_1p2["unstable_window_s"],
+            "hurwitz_certified_2piL_window_s": cert_2pi["unstable_window_s"],
+            "hurwitz_certificates": {
+                "corner_fd1p03": {
+                    "g_tilde_T": p_corner_cert.g_tilde_T,
+                    "mu_T_s_inv": p_corner_cert.mu_T,
+                    "eta_KS": eta,
+                    "certificate": cert_corner,
+                },
+                "corner_exact": {
+                    "g_tilde_T": p_exact_cert.g_tilde_T,
+                    "mu_T_s_inv": p_exact_cert.mu_T,
+                    "eta_KS": eta,
+                    "certificate": cert_exact,
+                },
+                "gn_1p2e3": {
+                    "g_tilde_T": p_1p2_cert.g_tilde_T,
+                    "mu_T_s_inv": p_1p2_cert.mu_T,
+                    "eta_KS": eta,
+                    "certificate": cert_1p2,
+                },
+                "band_2piL": {
+                    "g_tilde_T": p_2pi_cert.g_tilde_T,
+                    "mu_T_s_inv": p_2pi_cert.mu_T,
+                    "eta_KS": eta,
+                    "certificate": cert_2pi,
+                },
+            },
+            "boundary_samples": samples,
+            "Gamma_eff_0p18GHz_fd1p03_corner": {
+                "min_g_tilde_n0_um_minus2": lowG_corner["min_g_tilde_n0_um_minus2"],
+                "max_tau_th_s": lowG_corner["max_tau_th_s"],
+            },
+            "uv_cutoff_check_at_corner": uv_chk,
+        }
+    return result
+
+
 def map_edges(centers):
     """Geometric boundaries for a logarithmic grid of parameter samples."""
     logs = np.log(centers)
@@ -436,7 +817,7 @@ def map_edges(centers):
     return np.exp(np.r_[logs - step / 2, logs[-1] + step / 2])
 
 
-def make_figures(out_dir: Path, grid1, grid2, grid3):
+def make_figures(out_dir: Path, grid1, grid2, grid3, refined_limits=None):
     from matplotlib.colors import LogNorm
     from matplotlib.lines import Line2D
 
@@ -482,15 +863,33 @@ def make_figures(out_dir: Path, grid1, grid2, grid3):
     g, w, sample, _ = grid1
     ax = axes[0]
     ax.pcolormesh(map_edges(g), map_edges(w), sample, cmap=cmap, vmin=-0.5, vmax=2.5)
+    y_edges = map_edges(w)
     ax.set(
         xscale="log",
         yscale="log",
+        ylim=(y_edges[0], y_edges[-1]),
         xlabel=r"Thermal coupling $\tilde g_T$",
         ylabel=r"Thermal rate $(\kappa\tau_{\rm th})^{-1}$",
     )
     ax.set_title("(a) Acoustic candidates in the box", loc="left", pad=8)
     ax.axvline(1e-6, color=dark, ls=":", lw=1.0)
     ax.text(1.18e-6, 0.04, "Box bound", fontsize=8.2, rotation=90, va="bottom")
+    if refined_limits is not None:
+        ref = refined_limits["as_in_code"]
+        gn_c = ref["fd1p03_corner"]["min_g_tilde_n0_um_minus2"]
+        w_c = ref["fd1p03_corner"]["min_omega_th_over_kappa"]
+        g_line = [gn_c * 1e-2] + [s["g_tilde_n0_um_minus2"] * 1e-2 for s in ref["boundary_samples"]]
+        w_line = [w_c] + [s["omega_th_over_kappa_onset"] for s in ref["boundary_samples"]]
+        # Vertical left edge from corner to top of axis, plus onset boundary curve to the right
+        ax.plot(
+            [gn_c * 1e-2, gn_c * 1e-2] + g_line[1:],
+            [y_edges[-1], w_c] + w_line[1:],
+            color=dark,
+            lw=1.35,
+            ls="--",
+            zorder=4,
+            label="Refined boundary",
+        )
     for key in [slow, mirrors, stein, klaers, cw]:
         p = psets[key]
         marker(ax, key, p.g_tilde_T, 1 / (p.tau_th * p.kappa))
@@ -640,6 +1039,16 @@ def make_figures(out_dir: Path, grid1, grid2, grid3):
             lw=1.55,
             label=label,
         )
+    if "kerr_only_busley" in moving:
+        row_k = moving["kerr_only_busley"]
+        ax.plot(
+            row_k["v_m_s"],
+            row_k["F_over_ideal"],
+            color="#804598",
+            ls=(0, (3, 1.2, 1, 1.2)),
+            lw=1.45,
+            label="Kerr only",
+        )
     ax.axhline(1.0, color=dark, ls=":", lw=1.05, label="Ideal gas")
     ax.axhline(0.0, color=dark, lw=0.6)
     ax.set_yscale("symlog", linthresh=1.0)
@@ -647,7 +1056,7 @@ def make_figures(out_dir: Path, grid1, grid2, grid3):
     ax.set_ylim(2.5 * np.min(ratios), 2.3 * np.max(ratios))
     ax.set(xscale="log", xlabel=r"Defect speed $v$ (m/s)", ylabel=r"Bulk drag $F/F_{\rm ideal}$")
     ax.set_title("(b) Moving defect, lossless reference", loc="left")
-    ax.legend(loc="lower right", frameon=False)
+    ax.legend(loc="lower right", frameon=False, ncol=2, columnspacing=0.9, handletextpad=0.45)
 
     ax = axes[1, 0]
     ax.axvline(1.0, color=dark, lw=1.0, ls=":")
@@ -788,16 +1197,22 @@ def main():
     print("Computing sampled acoustic thresholds...")
     thresholds = compute_grid_thresholds()
     print(json.dumps(thresholds, indent=2))
+    print("Computing refined continuous-band acoustic limits...")
+    refined_limits = compute_refined_sound_limits()
+    print(json.dumps(refined_limits, indent=2))
     print("Computing sensitivity checks...")
     sens = compute_sensitivity_checks()
 
     summary = {
         "grid_note": (
             "Counts describe sampled candidates. 'stable' means within the stated growth tolerance. "
-            "The thresholds key preserves the posted scan (64 k values, filtered). "
-            "The separate thresholds_with_lower_edge adds pi/L at n0=100 um^-2. "
-            "Figure 1 maps include pi/L. See stability_window.json for the continuous-band test."
+            "The thresholds key preserves the coarse posted scan (37x43 parameter grid, 64 k values, filtered). "
+            "The separate thresholds_with_lower_edge adds pi/L at n0=100 um^-2 on the same coarse parameter grid. "
+            "The refined_sound_limits key gives the refined continuous-band diagnostic boundary "
+            "(including k = pi/L, both [k, 1.03k] and exact local slopes, and Hurwitz checks). "
+            "Figure 1 maps include pi/L. See stability_window.json for the fixed-coupling continuous-band test."
         ),
+        "refined_sound_limits": refined_limits,
         "thresholds_with_lower_edge": compute_grid_thresholds(include_lower_edge=True),
         "thresholds": thresholds,
         "sensitivity_checks": sens,
@@ -839,7 +1254,7 @@ def main():
     summary["map_classes"] = {"0": "growth above tolerance", "1": "no candidate", "2": "sound candidate"}
     (out_dir / "phase_diagram_results.json").write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")
     print("Generating figures...")
-    make_figures(out_dir, grid1, grid2, grid3)
+    make_figures(out_dir, grid1, grid2, grid3, refined_limits=refined_limits)
     print("Done! Saved phase_diagram_results.json and fig1/fig2/fig3 PNGs.")
 
 

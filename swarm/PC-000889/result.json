@@ -1,9 +1,9 @@
 {
   "verdict": "partial result",
-  "claim": "Homogeneous mean-field calculation with retarded nonlocal thermo-optics, finite dye-reservoir exchange, loss and Kennard–Stepanov (KS) damping. The tested dye-cavity spectra have no sampled interaction-shifted mode passing the in-box acoustic test. At v = 0.5 c_s the moving-obstacle F/F_g0 ratios (bulk, box) are (0.995454, 0.999676) for Busley with 0.1 s heating, (0.991548, 0.978881) for Busley with Dirichlet mirrors and (0.999612, 0.999340) for Stein. All use identical radial limits and dissipative parameters within each pair. The largest reduction is about 2.11%, with no evidence here for a Landau cutoff. At much lower speeds these three examples show negative linear-response drag. In the separate static-flow calculation the Klaers backward-ring ratio is 1.002272, a formal value for a dynamically unstable flow. For the 80 um Yukawa box with g_tilde_T = 1.47e-5, n0 = 100 um^-2, g_tilde_K = 0 and k from pi/L to 2.9 um^-1, the full model gives growth between 13.03 fs and 0.4544 us for eta_KS = 2.55e-4 (13.01 fs to 0.4548 us for the unrounded model rate). Stability returns at longer times without implying sound. The 0.106 us crossing from mu_T = Gamma_eff sqrt(1 + Gamma_eff tau_th) is for the adiabatic, zero-KS, spatially local, zero-Kerr bulk limit only.",
+  "claim": "Homogeneous mean-field calculation with retarded nonlocal thermo-optics, finite dye-reservoir exchange, loss and Kennard\u2013Stepanov (KS) damping. The tested dye-cavity spectra have no sampled interaction-shifted mode passing the in-box acoustic test. At v = 0.5 c_s the moving-obstacle F/F_g0 ratios (bulk, box) for the three primary thermo-optic scenarios are (0.995454, 0.999676) for Busley with 0.1 s heating, (0.991548, 0.978881) for Busley with Dirichlet mirrors and (0.999612, 0.999340) for Stein (largest thermo-optic reduction about 2.11%, with no evidence here for a Landau cutoff); all use identical radial limits and dissipative parameters within each pair. At much lower speeds the dynamically stable thermo-optic sets show negative linear-response drag from the delayed thermal wake, whereas the dynamically stable Kerr-only baseline (g_tilde_T = 0, g_tilde_K = 1e-8, n0 = 100 um^-2) gives strictly positive drag across all speeds (F/F_ideal = +18.26 in bulk and F = +1.53e-30 N in the box at v = 1e-5 m/s; F/F_g0 = 0.916754 bulk and 0.997002 box at v = 0.5 c_s). In the separate static-flow calculation the Klaers backward-ring ratio is 1.002272, a formal value for a dynamically unstable flow. For the 80 um Yukawa box with g_tilde_T = 1.47e-5, n0 = 100 um^-2, g_tilde_K = 0 and k from pi/L to 2.9 um^-1, the full model gives growth between 13.03 fs and 0.4544 us for eta_KS = 2.55e-4 (13.01 fs to 0.4548 us for the unrounded model rate). Stability returns at longer times without implying sound. The 0.106 us crossing from mu_T = Gamma_eff sqrt(1 + Gamma_eff tau_th) is for the adiabatic, zero-KS, spatially local, zero-Kerr bulk limit only. Refining the continuous-band acoustic diagnostic on [pi/L, 2.9 um^-1] (zero Kerr coupling, fixed rates) replaces the coarse-grid scan values (1.4-1.6)e-3 um^-2 and 9.5 fs with marginal passage near k = pi/L for g_tilde_T*n0 > 1.179e-3 um^-2 and tau_th < 16.25 fs for eta_KS = 2.55e-4 (16.22 fs unrounded) using the [k, 1.03k] slope, or g_tilde_T*n0 > 1.144e-3 um^-2 and tau_th < 16.75 fs (16.72 fs unrounded) using the exact local slope (with g_tilde_T*n0 = 1.20e-3 um^-2 passing up to 15.96 fs / 15.94 fs and 1.47e-3 um^-2 up to 13.03 fs / 13.01 fs); these diagnostic-specific limits remain 8-13 orders of magnitude shorter than physical solvent thermal times.",
   "still_open": "The calculations do not settle superfluidity of an experimental thermalized photon condensate. They do not determine vortex or persistent-current lifetimes, exclude all signatures or parameter ranges, or treat fluctuations, trap inhomogeneity and the thermal cloud explicitly. The static-flow calculation presupposes a sustained flow.",
   "closest_prior_result": "The comparison in arXiv:2012.13463 concerns a coherently driven oil-filled cavity. This work concerns a thermalized dye reservoir. It uses the thermo-optic models of arXiv:1710.01706 and arXiv:1906.06214, box scales from arXiv:2112.12787 and reservoir rates informed by arXiv:2502.14986. The parameter combinations here are model scenarios.",
-  "verification": "See solution.md sections 3 to 5, drag_results.json (convergence_0p5_cs), stability_window.json and CERTIFICATE.md. Force ratios use the same speed and k nodes for both runs, with 0 or pi/L through 6/sigma_D. Split real-angle quadrature is checked by resolvent integration, separate radial and angular refinements and a larger cutoff. Static-flow integration resolves the true backward half-annulus. Finite-reservoir stability uses direct four-mode eigenvalues and independent quartic Hurwitz root isolation. The script verify_results.py recomputes the spectra in real density and phase variables, checks the projected drag by a second angular method, and tests the printed results against the data.",
+  "verification": "See solution.md sections 3 to 5, drag_results.json (convergence_0p5_cs, low_speed_sign_all_sets), stability_window.json, phase_diagram_results.json (refined_sound_limits, global_envelope_above_corner) and CERTIFICATE.md. Force ratios use the same speed and k nodes for both runs, with 0 or pi/L through 6/sigma_D. Split real-angle quadrature is checked by resolvent integration, separate radial and angular refinements and a larger cutoff. Static-flow integration resolves the true backward half-annulus. Finite-reservoir stability, the refined acoustic-diagnostic boundary points (10 rational Hurwitz stability-window certificates across both eta_KS values) and the exact concavity and u->0 asymptotic stability bounds are verified independently by verify_certificate.py using only the Python standard library. The script verify_results.py recomputes the spectra, refined sound limits and Kerr-only drag in real density and phase variables, checks the projected drag by a second angular method, and tests the printed results against the data.",
   "weakest_step": "Numerical acoustic criteria and a sharp momentum cutoff represent a finite trap only approximately. Transfer of reservoir rates from 570 nm to 583 nm and a single effective thermal kernel are model assumptions. Femtosecond points are hypothetical and lie far outside the physical heat-relaxation regime.",
   "moving_defect_half_static_sound_speed": {
     "reference": "Same speed, obstacle and damping. Zero mu_T, mu_K and mu_R, same k nodes in each pair.",
@@ -20,7 +20,22 @@
       "stein2019_harmonic": {
         "bulk": 0.999612,
         "box": 0.99934
+      },
+      "kerr_only_busley": {
+        "bulk": 0.916754,
+        "box": 0.997002
       }
+    }
+  },
+  "low_speed_moving_defect_sign": {
+    "v_m_s": 1e-05,
+    "thermo_optic_stationary_stable_sets": "negative in both bulk and box for all six stationary-stable thermo-optic sets",
+    "kerr_only_busley": {
+      "sign": "positive across all speeds in bulk and box",
+      "bulk_F_N": 6.077555921381798e-28,
+      "bulk_F_over_ideal": 18.259724274669278,
+      "box_F_N": 1.5311230195126336e-30,
+      "box_F_over_ideal": 0.046001854246276085
     }
   },
   "static_flow_half_static_sound_speed": {
@@ -66,6 +81,31 @@
         -532820.968906893,
         -114677.9835159187
       ]
+    }
+  },
+  "refined_acoustic_diagnostic_limits": {
+    "scope": "Diagnostic-specific limits for single-pole yukawa2d in 80 um box, g_tilde_K=mu_R=b_R=D_M=0, k in [pi/L, 2.9 um^-1], marginal passage near k = pi/L.",
+    "rounded_eta": {
+      "eta_KS": 0.000255,
+      "fd1p03_min_g_tilde_n0_um_minus2": 0.0011789148317103472,
+      "fd1p03_max_tau_th_s": 1.624760019523551e-14,
+      "exact_dlnk_min_g_tilde_n0_um_minus2": 0.001143759891215758,
+      "exact_dlnk_max_tau_th_s": 1.6746991249105727e-14,
+      "at_1p2e3_max_tau_th_s": 1.5962114023828172e-14,
+      "at_1p47e3_max_tau_th_s": 1.3030297040313811e-14,
+      "resolved_band_2piL_min_g_tilde_n0_um_minus2": 0.0047623955659413415,
+      "resolved_band_2piL_max_tau_th_s": 4.0220381057094925e-15
+    },
+    "as_in_code": {
+      "eta_KS": 0.00025460775258592154,
+      "fd1p03_min_g_tilde_n0_um_minus2": 0.0011789148327315028,
+      "fd1p03_max_tau_th_s": 1.6222480073682118e-14,
+      "exact_dlnk_min_g_tilde_n0_um_minus2": 0.0011437598923357162,
+      "exact_dlnk_max_tau_th_s": 1.672109902612478e-14,
+      "at_1p2e3_max_tau_th_s": 1.593743530116582e-14,
+      "at_1p47e3_max_tau_th_s": 1.3010151144641385e-14,
+      "resolved_band_2piL_min_g_tilde_n0_um_minus2": 0.004762395569314828,
+      "resolved_band_2piL_max_tau_th_s": 4.0158197059279425e-15
     }
   }
 }
