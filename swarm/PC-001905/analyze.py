@@ -110,14 +110,31 @@ def average_curves(paths):
 
 
 def summarize_probe(site_paths, seq_paths):
-    sites = np.vstack([load_sites(p)[1] for p in site_paths])
+    site_hdrs = []
+    site_arrs = []
+    for p in site_paths:
+        h, a = load_sites(p)
+        site_hdrs.append(h)
+        site_arrs.append(a)
+    sites = np.vstack(site_arrs)
     seqs = np.vstack([load_seq(p) for p in seq_paths if os.path.exists(p)])
-    h0, _ = load_sites(site_paths[0])
+    h0 = site_hdrs[0]
+    g0_vals = [float(h.get("G0", 0.0)) for h in site_hdrs]
+    k0_vals = [float(h.get("K0", 0.0)) for h in site_hdrs]
+    R_in = float(h0.get("R_in", 0.0))
+    R_buf = float(h0.get("R_buf", R_in))
     out = {
-        "G0": float(h0.get("G0", 0)),
-        "K0": float(h0.get("K0", 0)),
-        "w": float(h0.get("w", 0)),
-        "R_in": float(h0.get("R_in", 0)),
+        "G0": float(np.mean(g0_vals)),
+        "G0_std": float(np.std(g0_vals, ddof=1)) if len(g0_vals) > 1 else 0.0,
+        "G0_list": g0_vals,
+        "K0": float(np.mean(k0_vals)),
+        "K0_std": float(np.std(k0_vals, ddof=1)) if len(k0_vals) > 1 else 0.0,
+        "w": float(h0.get("w", 0.0)),
+        "R_in": R_in,
+        "R_buf": R_buf,
+        "mat": str(h0.get("mat", "fm")),
+        "k_soft": float(h0.get("k_soft", 0.0)),
+        "h_thaw": float(h0.get("h_thaw", 0.0)),
         "n_sites": int(len(sites)),
         "x_proj_mean": float(np.mean(sites[:, 6])),
         "x_proj_std": float(np.std(sites[:, 6])),
@@ -125,7 +142,7 @@ def summarize_probe(site_paths, seq_paths):
         "mu_loc_mean": float(np.mean(sites[:, 5])),
         "mu_loc_std": float(np.std(sites[:, 5])),
         "s2_0_std": float(np.std(sites[:, 3])),
-        "r_evt_frac_in": float(np.mean(sites[:, 11] <= float(h0.get("R_in", 5.0)))) if len(sites) else 0.0,
+        "r_evt_frac_in": float(np.mean(sites[:, 11] <= R_in)) if len(sites) else 0.0,
     }
     by_n = {}
     if len(seqs):
@@ -137,13 +154,24 @@ def summarize_probe(site_paths, seq_paths):
                 "tau_c_std": float(np.std(sub[:, 5])),
                 "dt_res_mean": float(np.mean(sub[:, 6])),
                 "drop_c_mean": float(np.mean(sub[:, 7])),
+                "drop_all_mean": float(np.mean(sub[:, 8])),
                 "m2_mean": float(np.mean(sub[:, 10])),
                 "mu_after_mean": float(np.mean(sub[:, 14])),
-                "r_evt_frac_in": float(np.mean(sub[:, 12] <= float(h0.get("R_in", 5.0)))),
+                "r_evt_frac_in": float(np.mean(sub[:, 12] <= R_in)),
             }
-        # Correlation between tau_c and drop_c (and m2)
+        # Correlation between tau_c and drop_c
         corr_td = float(np.corrcoef(seqs[:, 5], seqs[:, 7])[0, 1]) if len(seqs) > 2 else 0.0
         out["corr_tauc_drop"] = corr_td
+        # Memory correlation between consecutive thresholds tau_c^(n-1) and tau_c^(n) for n >= 2
+        sub_ge2 = seqs[seqs[:, 2].astype(int) >= 2]
+        if len(sub_ge2) > 2:
+            out["corr_tauc_mem"] = float(np.corrcoef(sub_ge2[:, 3], sub_ge2[:, 5])[0, 1])
+            out["mean_dtauc_per_ev"] = float(np.mean(sub_ge2[:, 5] - sub_ge2[:, 3]))
+        else:
+            out["corr_tauc_mem"] = 0.0
+            out["mean_dtauc_per_ev"] = 0.0
+        out["max_r_evt"] = float(np.max(seqs[:, 12]))
+        out["n_bad_rows"] = int(np.sum(~np.all(np.isfinite(seqs), axis=1)) + np.sum(seqs[:, 12] > R_buf + 5.0))
     out["by_n"] = by_n
     return out
 
