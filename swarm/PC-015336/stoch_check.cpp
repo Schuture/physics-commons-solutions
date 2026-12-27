@@ -1,9 +1,12 @@
 // Independent C++ 1+1D conserved stochastic diffusion cross-check for PC-015336.
-// Solves the conservative finite-volume Langevin PDE for a scalar density psi(tau, eta):
+// Solves the conservative finite-volume Langevin PDE for the freeze-out-normalized
+// conserved Bjorken density psi_tilde(tau, eta) = (tau / tau_f) * delta_psi(tau, eta):
 //   d_tau psi = - d_eta [ -D_eff(tau) d_eta ( dPhi/dpsi ) + sqrt(2 D_eff(tau) / (a * dtau)) * zeta ]
 // with exact periodic boundary conditions (sum_j psi_j = 0 identically to machine precision!)
-// and exact detailed-balance Metropolis/FDT noise in the quartic potential:
-//   Phi(psi) = (1/2) K2 psi^2 + (1/6) K3 psi^3 + (1/24) K4 psi^4.
+// and exact detailed-balance Metropolis/FDT noise in the Bjorken-rescaled quartic potential:
+//   Phi(psi) = (1/2) K2_tilde psi^2 + (1/6) K3_tilde psi^3 + (1/24) K4_tilde psi^4,
+// where K_k_tilde = (tau_f / tau)^{k-1} K_k corresponds to equilibrium cumulants
+// c_k_tilde^{eq}(tau) = (tau / tau_f) c_k^{eq}(T(tau), mu(tau)).
 // Uses explicit flux-conservative Euler-Maruyama with sub-stepping for CFL stability.
 // Compare <psi_w^2>, <psi_w^3>, <psi_w^4>_c in rapidity window deta against Model II Fourier ODEs!
 //

@@ -289,20 +289,66 @@ def build_trajectory(mu_f: float, Tf: float, mp: ie.MappingParams, fhrg: FastHRG
         s_arr = np.array([fhrg.s_val(T, m) for T, m in zip(Ts, mus)])
         taus = tau_i * (s_arr[0] / s_arr)
     elif traj_type == "full_isentrope":
-        ft_f = ie.full_thermo(mu_f, Tf, mp, fhrg.hrg, use_beta_c=False)
-        sn_f = ft_f["s"] / ft_f["n"]
+        # Fast exact 1st-derivative full (HRG + Ising) thermodynamics using cached FastHRG
+        ip = ie.DEFAULT_ISING
+        Tc, a1, dTp_dT_cp = ie.get_cp_geometry(mp)
+        a2 = math.radians(mp.alpha2_deg)
+        sin12 = math.sin(a1 - a2)
+        cos1, cos2 = math.cos(a1), math.cos(a2)
+        c0, c1, c2_g, c3_g = ip.g_coeffs
+        be, de, a_i, b_i, h0_i, M0_i = ip.beta, ip.delta, ip.a, ip.b, ip.h0, ip.M0
+        bd = be * de
+        b1d = be * (1.0 + de)
+
+        def _full_sn_s(mm: float, T: float) -> Tuple[float, float]:
+            hr = fhrg.cumulants(mm, T)
+            # Exact (r, h) and 1st derivatives in (beta, muhat) via rh_jets_in_beta_muhat
+            r_j, h_j, _ = ie.rh_jets_in_beta_muhat(mm, T, mp, linear_map_derivatives=True)
+            r0, h0v = r_j.c[0], h_j.c[0]
+            R0, th0 = ie.solve_R_theta(r0, h0v, ip)
+            om = 1.0 - th0 * th0
+            ht = th0 * (1.0 + a_i * th0 * th0 + b_i * th0 ** 4)
+            dht = 1.0 + 3.0 * a_i * th0 * th0 + 5.0 * b_i * th0 ** 4
+            g_v = c0 + c1 * om + c2_g * om * om + c3_g * om ** 3
+            dg_dth = -2.0 * th0 * (c1 + 2.0 * c2_g * om + 3.0 * c3_g * om * om)
+            R_b = R0 ** be
+            R_bd = R0 ** bd
+            R_b1d = R0 ** b1d
+            M_v = M0_i * R_b * th0
+            h_v = h0_i * R_bd * ht
+            G_v = h0_i * M0_i * R_b1d * g_v - M_v * h_v
+            # Exact partial derivatives dG/dr and dG/dh = -M_v
+            dG_dR = h0_i * M0_i * b1d * (R_b1d / R0) * g_v - (M0_i * be * (R_b / R0) * th0) * h_v - M_v * (h0_i * bd * (R_bd / R0) * ht)
+            dG_dth = h0_i * M0_i * R_b1d * dg_dth - (M0_i * R_b) * h_v - M_v * (h0_i * R_bd * dht)
+            dr_dR, dr_dth = om, -2.0 * R0 * th0
+            dh_dR, dh_dth = h0_i * bd * (R_bd / R0) * ht, h0_i * R_bd * dht
+            det = dr_dR * dh_dth - dr_dth * dh_dR
+            dG_dr = (dG_dR * dh_dth - dG_dth * dh_dR) / det
+            dG_dh = -M_v
+            # bP_sing = -(Tc^4 / T) * G_Ising(r, h)
+            b0 = 1.0 / T
+            Tc4 = Tc ** 4
+            dG_db = dG_dr * r_j.c[1] + dG_dh * h_j.c[1]
+            dG_dmh = dG_dr * r_j.c[2] + dG_dh * h_j.c[2]
+            P_sing = -Tc4 * G_v
+            eps_sing = Tc4 * (G_v + b0 * dG_db)
+            n_sing = -Tc4 * b0 * dG_dmh
+            P = hr["P"] + P_sing
+            eps = hr["eps"] + eps_sing
+            n = hr["n"] + n_sing
+            s = (eps + P - mm * n) / T
+            return s / n, s
+
+        sn_f, _ = _full_sn_s(mu_f, Tf)
         mus = np.empty_like(Ts)
         s_arr = np.empty_like(Ts)
         m_guess = mu_f
         for idx in range(len(Ts) - 1, -1, -1):
             T = Ts[idx]
             lo, hi = max(10.0, m_guess - 60.0), min(760.0, m_guess + 60.0)
-            m = brentq(
-                lambda mm: (lambda f_: f_["s"] / f_["n"] - sn_f)(ie.full_thermo(mm, T, mp, fhrg.hrg, use_beta_c=False)),
-                lo, hi, xtol=1e-6,
-            )
+            m = brentq(lambda mm: _full_sn_s(mm, T)[0] - sn_f, lo, hi, xtol=1e-6)
             mus[idx] = m
-            s_arr[idx] = ie.full_thermo(m, T, mp, fhrg.hrg, use_beta_c=False)["s"]
+            s_arr[idx] = _full_sn_s(m, T)[1]
             m_guess = m
         taus = tau_i * (s_arr[0] / s_arr)
     else:
@@ -905,25 +951,26 @@ def evolve_model_II_conserved(
     n_k: int = 13, k_max: float = 12.0, n_steps: int = 80,
     sing_mode: str = "cp_lin", oz_factor: bool = True,
     mode_type: str = "model_H", include_k_window_eq: bool = False,
+    bjorken_dilution: bool = True, custom_scalar_eq=None,
 ) -> Dict:
     """Evolve conserved-mode scalar critical cumulants C_2(k1), C_3(k1,k2), C_4(k1,k2,k3)
     in Bjorken rapidity wavenumber k_eta with Q(tau) = k_eta / tau.
 
-    Exact conservation: Gamma(k=0) = 0 at all times, so the global mode stays at its initial
-    (non-critical) value C_k(0) = 0 while finite-k modes evolve toward the LGW equilibrium!
+    Bjorken expansion dilution (`bjorken_dilution=True`, default):
+      In 1+1D Bjorken flow (dV = A_perp * tau * d_eta), the conserved charge per unit
+      rapidity is proportional to tau * delta_psi. Rescaling to the freeze-out-normalized
+      conserved field psi_tilde(tau, eta) = (tau / tau_f) * delta_psi(tau, eta) gives
+      exact local-equilibrium cumulants
+        c_k_tilde^{eq}(tau) = (tau / tau_f) * c_k^{eq}(T(tau), mu(tau))   (k = 2, 3, 4)
+      and rescaled LGW couplings K_k_tilde = (tau_f / tau)^{k-1} K_k, while keeping the
+      redshifted Kawasaki relaxation rate Gamma_H(Q) = (D_0 xi_0 / xi^3) K(Q xi) unchanged.
+      At freeze-out (tau = tau_f), psi_tilde coincides with delta_psi so C_k(tau_f) directly
+      yields per-volume freeze-out cumulants. An ideal Boltzmann gas on its own isentrope
+      (c_k^{eq} ~ 1/tau) therefore has c_k_tilde^{eq}(tau) = const and stays at R_{2,3,4} = 1.
 
-    Uses dimensionless normalized equilibrium couplings (h2_eq, h3_eq, h4_eq) mapped back to
-    the full (delta_eps, delta_n) tensors by projecting along the exact critical eigenvector
-    v_crit(tau_f) of Delta H_2^eq(tau_f) (and scaling each tensor order k by R_k = H_k^eff / H_k^eq)!
-    Wait — check exactness of the tensor ratio R_k:
-      Because the leading critical mode dominates all singular tensors as
-        Delta H_{a1..ak}^{crit} ~ h_{a1} ... h_{ak} * chi_k,
-      multiplying the k-th tensor by the conserved-mode survival ratio R_k = H_k^eff / H_k^eq
-      is exact for the slow critical mode (and recovers EXACT equilibrium when R_2=R_3=R_4=1)!
-      Even better: we also compute the exact non-Gaussian LGW combination:
-        H_k^eff = integral d^k k * W_k * C_k(tau_f)
-      so C_4^eff reflects BOTH the evolved C_4 AND the dynamically induced K_3^2 C_2 C_3 feedback
-      under exact momentum-dependent conservation Gamma_H(Q_i)!
+    Exact conservation: Gamma(k=0) = 0 at all times, so the global mode stays pinned at its
+    initial conserved-per-rapidity value C_k(0) = c_k_tilde^{eq}(tau_i) while finite-k modes
+    evolve toward the LGW equilibrium.
     """
     taus = traj["tau"]
     Ts = traj["T"]
@@ -960,28 +1007,33 @@ def evolve_model_II_conserved(
 
     # Scalar equilibrium moments along u_crit at each trajectory node
     # (in units of H2_s(tau_f) so h2_eq ~ O(1), well-conditioned!)
-    def scalar_eq(T: float, mu: float):
-        sg = cached_sg(mu, T, mp, sing_mode)
-        h2s = S @ sg["dH2"] @ S
-        h3s = np.einsum("ia,jb,kc,abc->ijk", S, S, S, sg["dH3"])
-        h4s = np.einsum("ia,jb,kc,ld,abcd->ijkl", S, S, S, S, sg["dH4"])
-        c2 = float(u_crit @ h2s @ u_crit)
-        c3 = float(np.einsum("abc,a,b,c->", h3s, u_crit, u_crit, u_crit))
-        c4 = float(np.einsum("abcd,a,b,c,d->", h4s, u_crit, u_crit, u_crit, u_crit))
-        xi_crit = xi_0 * math.sqrt(sg["xi_sq_norm"])
-        xi = math.sqrt(xi_crit * xi_crit + xi_0 * xi_0)
-        return c2, c3, c4, xi
+    if custom_scalar_eq is not None:
+        scalar_eq = custom_scalar_eq
+    else:
+        def scalar_eq(T: float, mu: float):
+            sg = cached_sg(mu, T, mp, sing_mode)
+            h2s = S @ sg["dH2"] @ S
+            h3s = np.einsum("ia,jb,kc,abc->ijk", S, S, S, sg["dH3"])
+            h4s = np.einsum("ia,jb,kc,ld,abcd->ijkl", S, S, S, S, sg["dH4"])
+            c2 = float(u_crit @ h2s @ u_crit)
+            c3 = float(np.einsum("abc,a,b,c->", h3s, u_crit, u_crit, u_crit))
+            c4 = float(np.einsum("abcd,a,b,c,d->", h4s, u_crit, u_crit, u_crit, u_crit))
+            xi_crit = xi_0 * math.sqrt(sg["xi_sq_norm"])
+            xi = math.sqrt(xi_crit * xi_crit + xi_0 * xi_0)
+            return c2, c3, c4, xi
 
     c2_eq_f, c3_eq_f, c4_eq_f, xi_f = scalar_eq(Tf, muf)
     # Scale field by sqrt(c2_eq_f) so c2_eq_f -> 1!
     sc = math.sqrt(c2_eq_f)
+    tau_f_val = float(taus[-1])
     def scalar_norm_eq(tau: float):
         T = float(np.interp(tau, taus, Ts))
         mu = float(np.interp(tau, taus, mus))
         c2, c3, c4, xi = scalar_eq(T, mu)
-        c2n = max(c2 / (sc ** 2), 1e-6)
-        c3n = c3 / (sc ** 3)
-        c4n = c4 / (sc ** 4)
+        dil = (tau / tau_f_val) if bjorken_dilution else 1.0
+        c2n = max(dil * c2 / (sc ** 2), 1e-6)
+        c3n = dil * c3 / (sc ** 3)
+        c4n = dil * c4 / (sc ** 4)
         # LGW vertices:
         K2 = 1.0 / c2n
         K3 = -c3n / (c2n ** 3)
@@ -1198,6 +1250,513 @@ def evolve_model_II_conserved(
         "H4_eff_norm": H4_eff_norm,
         "xi_f": xif,
     }
+
+
+def decomp_eq32c(dH2: np.ndarray, dH3: np.ndarray, dH4: np.ndarray, hr: Dict) -> Dict:
+    """Term-by-term decomposition of exact Eq. (32c) projected onto direct protons (Eq. 45)."""
+    H2_inv, Hb3, Hb4, P_p, n_p = hr["H2_inv"], hr["H3"], hr["H4"], hr["P_p"], hr["n_p"]
+    Hb_1_2 = np.einsum("de,ebc->dbc", H2_inv, Hb3)
+    Hb_1_3 = np.einsum("fe,ebcd->fbcd", H2_inv, Hb4)
+    Hhat2 = dH2.copy()
+    Hhat3 = sym3(dH3 - 3.0 * np.einsum("ad,dbc->abc", Hhat2, Hb_1_2))
+    t0 = dH4
+    t1 = -6.0 * np.einsum("abf,fcd->abcd", Hhat3, Hb_1_2)
+    t2 = -4.0 * np.einsum("af,fbcd->abcd", Hhat2, Hb_1_3)
+    t3 = -3.0 * np.einsum("ef,eab,fcd->abcd", Hhat2, Hb_1_2, Hb_1_2)
+
+    def proj(T):
+        return float(np.einsum("abcd,a,b,c,d->", sym4(T), P_p, P_p, P_p, P_p) / n_p)
+
+    p0, p1, p2, p3 = proj(t0), proj(t1), proj(t2), proj(t3)
+    return {
+        "w4p": p0 + p1 + p2 + p3,
+        "bare_dH4": p0,
+        "term_m6_Hhat3_Hb3": p1,
+        "term_m4_dH2_Hb4": p2,
+        "term_m3_dH2_Hb3sq": p3,
+    }
+
+
+def run_model_II_ideal_gas_checks(
+    fhrg: FastHRG, mp: ie.MappingParams, mu_f: float = 475.0, dTf: float = 4.0,
+    D0_fm: float = 1.0, deta: float = 1.0, n_k: int = 13, k_max: float = 12.0, n_steps: int = 45,
+) -> Dict:
+    """Verify Bjorken expansion dilution in Model II on ideal-gas baselines at mu_B = mu_f:
+      1. 433-species Boltzmann HRG baryon density n_B on its own isentrope (with critical xi(tau)
+         and constant xi=0.5 fm), comparing bjorken_dilution=False vs True.
+      2. Exact scale-invariant Bjorken ideal gas c_k(tau) = (tau_f/tau)*c_k(tau_f) (exact
+         single-species Boltzmann gas on its isentrope, where tau*n(tau)=const), giving R_{2,3,4}=1
+         to machine precision when bjorken_dilution=True.
+    """
+    Tf = ie.T_crossover(mu_f, mp) - dTf
+    traj = build_trajectory(mu_f, Tf, mp, fhrg, traj_type="hrg_isentrope", n_pts=60)
+    taus, Ts = traj["tau"], traj["T"]
+    tau_f = float(taus[-1])
+
+    def _hrg_nB_xi_crit(T: float, mu: float):
+        hr = fhrg.cumulants(mu, T)
+        sg = cached_sg(mu, T, mp, "cp_lin")
+        xi = math.sqrt(0.25 * sg["xi_sq_norm"] + 0.25)
+        return float(hr["H2"][1, 1]), float(hr["H3"][1, 1, 1]), float(hr["H4"][1, 1, 1, 1]), xi
+
+    def _hrg_nB_xi_const(T: float, mu: float):
+        hr = fhrg.cumulants(mu, T)
+        return float(hr["H2"][1, 1]), float(hr["H3"][1, 1, 1]), float(hr["H4"][1, 1, 1, 1]), 0.5
+
+    def _exact_inv_tau(T: float, mu: float):
+        tau = float(np.interp(T, Ts[::-1], taus[::-1]))
+        fac = tau_f / tau
+        return fac, fac, fac, 0.5
+
+    out = {"mu_f": mu_f, "tau_i": float(taus[0]), "tau_f": tau_f}
+    for key, fn, dil in [
+        ("hrg_nB_no_dilution", _hrg_nB_xi_crit, False),
+        ("hrg_nB_with_dilution", _hrg_nB_xi_crit, True),
+        ("hrg_nB_const_xi_no_dilution", _hrg_nB_xi_const, False),
+        ("hrg_nB_const_xi_with_dilution", _hrg_nB_xi_const, True),
+        ("exact_1_over_tau", _exact_inv_tau, True),
+        ("exact_1_over_tau_no_dilution", _exact_inv_tau, False),
+    ]:
+        r = evolve_model_II_conserved(
+            traj, mp, fhrg, D0_fm=D0_fm, deta=deta, n_k=n_k, k_max=k_max, n_steps=n_steps,
+            oz_factor=False, mode_type="model_H", bjorken_dilution=dil, custom_scalar_eq=fn,
+        )
+        out[key] = {"R234": [float(r["R2"]), float(r["R3"]), float(r["R4"])], "cons_err_k0": float(r["cons_err_k0"])}
+    return out
+
+
+def evolve_model_II_h_proj(
+    traj: Dict, mp: ie.MappingParams, fhrg: FastHRG,
+    D0_fm: float = 1.0, xi_0: float = 0.5, deta: float = 1.0,
+    n_k: int = 13, k_max: float = 12.0, n_steps: int = 60,
+    mode_type: str = "model_H", bjorken_dilution: bool = True,
+) -> Dict:
+    """Conserved 1+1D Bjorken Model H projected strictly along the pure Ising ordering-field
+    direction h_vec = (-h_beta, h_muhat) (evolving G_hh, G_hhh, G_hhhh and leaving only genuine
+    subleading r-derivatives in equilibrium, eliminating the crit^3*perp^1 leakage of v_dual).
+    """
+    Tc, a1, _ = ie.get_cp_geometry(mp)
+    a2 = math.radians(mp.alpha2_deg)
+    sin12 = math.sin(a1 - a2)
+    dh_dT = -math.cos(a1) / (Tc * mp.w * sin12)
+    dh_dmu = -math.sin(a1) / (Tc * mp.w * sin12)
+    h_vec = np.array([Tc * Tc * dh_dT + mp.mu_c * Tc * dh_dmu, Tc * dh_dmu], dtype=np.float64)
+
+    def _eq_h(T: float, mu: float):
+        sg = cached_sg(mu, T, mp, "cp_lin")
+        Gj, _, _ = ie.ising_G_jet_rh(sg["r"], sg["h"])
+        c2 = -(Tc ** 3) * Gj.deriv(0, 2)
+        c3 = -(Tc ** 3) * Gj.deriv(0, 3)
+        c4 = -(Tc ** 3) * Gj.deriv(0, 4)
+        xi_c = xi_0 * math.sqrt(sg["xi_sq_norm"])
+        xi = math.sqrt(xi_c * xi_c + xi_0 * xi_0)
+        return float(c2), float(c3), float(c4), float(xi)
+
+    r = evolve_model_II_conserved(
+        traj, mp, fhrg, D0_fm=D0_fm, xi_0=xi_0, deta=deta, n_k=n_k, k_max=k_max, n_steps=n_steps,
+        sing_mode="cp_lin", oz_factor=False, mode_type=mode_type,
+        bjorken_dilution=bjorken_dilution, custom_scalar_eq=_eq_h,
+    )
+    Tf, muf = float(traj["T"][-1]), float(traj["mu"][-1])
+    sg_f = cached_sg(muf, Tf, mp, "cp_lin")
+    c2f, _, _, _ = _eq_h(Tf, muf)
+    sc = math.sqrt(c2f)
+    H2_eff = sg_f["dH2"] + (r["R2"] - 1.0) * c2f * np.outer(h_vec, h_vec)
+    H3_eff = sg_f["dH3"] + (r["H3_eff_norm"] - r["c3f"]) * (sc ** 3) * np.einsum("a,b,c->abc", h_vec, h_vec, h_vec)
+    H4_eff = sg_f["dH4"] + (r["H4_eff_norm"] - r["c4f"]) * (sc ** 4) * np.einsum("a,b,c,d->abcd", h_vec, h_vec, h_vec, h_vec)
+    return {
+        "dH2": H2_eff, "dH3": H3_eff, "dH4": H4_eff,
+        "R2": r["R2"], "R3": r["R3"], "R4": r["R4"], "cons_err_k0": r["cons_err_k0"],
+    }
+
+
+def evolve_model_II_2d_exact(
+    traj: Dict, mp: ie.MappingParams, fhrg: FastHRG,
+    D0_fm: float = 1.0, xi_0: float = 0.5, deta: float = 1.0,
+    n_k: int = 13, k_max: float = 12.0, n_steps: int = 60,
+    sing_mode: str = "cp_lin", mode_type: str = "model_H",
+    bjorken_dilution: bool = True, variant: str = "sing", rescale_e: float = 1000.0,
+) -> Dict:
+    """Exact coordinate-invariant 2D coupled (delta_eps, delta_n) conserved 1+1D Bjorken
+    Model H Fourier hierarchy (zero scalar-projection approximation, invariant under rescale_e).
+
+    variant:
+      - 'sing': evolve singular cumulants (dH2, dH3, dH4) directly in 2D.
+      - 'tot_loc': evolve total (HRG(T,mu) + singular) cumulants in 2D and subtract local HRG
+                   at freeze-out (better-conditioned H2, cond ~ 60-85).
+    """
+    taus, Ts, mus = traj["tau"], traj["T"], traj["mu"]
+    tau_f = float(taus[-1])
+    S = np.diag([1.0 / rescale_e, 1.0])
+    Sinv = np.diag([rescale_e, 1.0])
+
+    k1d = np.linspace(-k_max, k_max, n_k)
+    dk = k1d[1] - k1d[0]
+    w1d = np.full(n_k, dk); w1d[0] *= 0.5; w1d[-1] *= 0.5
+    Wk = _sinc_window(k1d, deta)
+    k2_abs = np.linspace(0.0, 4.0 * k_max, 241)
+    K1_2, K2_2 = np.meshgrid(k1d, k1d, indexing="ij"); K3_2 = -(K1_2 + K2_2)
+    K1_3, K2_3, K3_3 = np.meshgrid(k1d, k1d, k1d, indexing="ij"); K4_3 = -(K1_3 + K2_3 + K3_3)
+
+    def _eq_2d(tau: float):
+        T = float(np.interp(tau, taus, Ts))
+        mu = float(np.interp(tau, taus, mus))
+        sg = cached_sg(mu, T, mp, sing_mode)
+        dil = (tau / tau_f) if bjorken_dilution else 1.0
+        if variant == "sing":
+            h2, h3, h4 = sg["dH2"], sg["dH3"], sg["dH4"]
+        elif variant == "tot_loc":
+            hr = fhrg.cumulants(mu, T)
+            h2, h3, h4 = hr["H2"] + sg["dH2"], hr["H3"] + sg["dH3"], hr["H4"] + sg["dH4"]
+        else:
+            raise ValueError(variant)
+        H2 = dil * (S @ h2 @ S)
+        H3 = dil * np.einsum("ia,jb,kc,abc->ijk", S, S, S, h3)
+        H4 = dil * np.einsum("ia,jb,kc,ld,abcd->ijkl", S, S, S, S, h4)
+        K2, K3, K4 = compute_K_eff_and_K(H2, H3, H4)
+        xi_c = xi_0 * math.sqrt(sg["xi_sq_norm"])
+        xi = math.sqrt(xi_c * xi_c + xi_0 * xi_0)
+        return H2, H3, H4, K2, K3, K4, xi
+
+    def _gamma(k_arr: np.ndarray, tau: float, xi: float) -> np.ndarray:
+        Q = np.abs(k_arr) / tau
+        if mode_type == "model_H":
+            return (D0_fm * xi_0 / (xi ** 3)) * kawasaki_K(Q * xi)
+        elif mode_type == "model_A":
+            return (D0_fm * xi_0 / (xi ** 3)) * (1.0 + (Q * xi) ** 2)
+        raise ValueError(mode_type)
+
+    def _ef(g: np.ndarray, dt: float) -> np.ndarray:
+        x = g * dt
+        out = np.empty_like(g)
+        sm = np.abs(x) < 1e-6
+        xs = x[sm]
+        out[sm] = dt * (1.0 - 0.5 * xs + xs * xs / 6.0)
+        out[~sm] = -np.expm1(-x[~sm]) / g[~sm]
+        return out
+
+    def _interp_C2(C2_arr: np.ndarray, k_q: np.ndarray) -> np.ndarray:
+        aq = np.abs(k_q)
+        out = np.empty(aq.shape + (2, 2), dtype=np.float64)
+        for a in (0, 1):
+            for b in (0, 1):
+                out[..., a, b] = np.interp(aq, k2_abs, C2_arr[:, a, b], left=C2_arr[0, a, b], right=C2_arr[-1, a, b])
+        return out
+
+    def _interp_C3(C3_arr: np.ndarray, ka: np.ndarray, kb: np.ndarray) -> np.ndarray:
+        kc = -(ka + kb)
+        ks = np.stack([ka, kb, kc], axis=0)
+        order = np.argsort(np.abs(ks), axis=0)
+        u = np.take_along_axis(ks, order[0:1], axis=0)[0]
+        v = np.take_along_axis(ks, order[1:2], axis=0)[0]
+        fa = np.clip((u + k_max) / dk, 0.0, n_k - 1.0 - 1e-12)
+        fb = np.clip((v + k_max) / dk, 0.0, n_k - 1.0 - 1e-12)
+        ia, ib = fa.astype(np.int32), fb.astype(np.int32)
+        ta = (fa - ia)[..., None, None, None]
+        tb = (fb - ib)[..., None, None, None]
+        raw = (
+            (1.0 - ta) * (1.0 - tb) * C3_arr[ia, ib]
+            + ta * (1.0 - tb) * C3_arr[ia + 1, ib]
+            + (1.0 - ta) * tb * C3_arr[ia, ib + 1]
+            + ta * tb * C3_arr[ia + 1, ib + 1]
+        )
+        out = np.empty_like(raw)
+        p0, p1, p2 = order[0], order[1], order[2]
+        for perm in ((0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0)):
+            mask = (p0 == perm[0]) & (p1 == perm[1]) & (p2 == perm[2])
+            if np.any(mask):
+                inv_p = [0, 0, 0]
+                for idx_s, val_s in enumerate(perm):
+                    inv_p[val_s] = idx_s
+                out[mask] = np.transpose(raw[mask], (0, 1 + inv_p[0], 1 + inv_p[1], 1 + inv_p[2]))
+        return out
+
+    H2_i, H3_i, H4_i, *_ = _eq_2d(float(taus[0]))
+    C2_1d = np.broadcast_to(H2_i, (len(k2_abs), 2, 2)).copy()
+    C3_2d = np.broadcast_to(H3_i, (n_k, n_k, 2, 2, 2)).copy()
+    C4_3d = np.broadcast_to(H4_i, (n_k, n_k, n_k, 2, 2, 2, 2)).copy()
+
+    tau_grid = np.linspace(float(taus[0]), tau_f, n_steps + 1)
+    for it in range(n_steps):
+        dt = float(tau_grid[it + 1] - tau_grid[it])
+        tm = 0.5 * float(tau_grid[it] + tau_grid[it + 1])
+        H2m, H3m, H4m, K2m, K3m, K4m, xim = _eq_2d(tm)
+        Lm = np.einsum("ab,bde->ade", H2m, K3m)
+        Qm = np.einsum("ab,bdef->adef", H2m, K4m)
+
+        g2 = 2.0 * _gamma(k2_abs, tm, xim)[:, None, None]
+        C2_mid = np.exp(-0.5 * g2 * dt) * C2_1d + _ef(g2, 0.5 * dt) * (g2 * H2m)
+        C2_new = np.exp(-g2 * dt) * C2_1d + _ef(g2, dt) * (g2 * H2m)
+
+        gm1_2, gm2_2, gm3_2 = [_gamma(K, tm, xim)[..., None, None, None] for K in (K1_2, K2_2, K3_2)]
+        gs_3 = gm1_2 + gm2_2 + gm3_2
+        v1_2, v2_2, v3_2 = [_interp_C2(C2_mid, K) for K in (K1_2, K2_2, K3_2)]
+        S3 = -(
+            gm1_2 * np.einsum("apq,...pb,...qc->...abc", Lm, v2_2, v3_2)
+            + gm2_2 * np.einsum("bpq,...pa,...qc->...abc", Lm, v1_2, v3_2)
+            + gm3_2 * np.einsum("cpq,...pa,...qb->...abc", Lm, v1_2, v2_2)
+        )
+        C3_mid = np.exp(-0.5 * gs_3 * dt) * C3_2d + _ef(gs_3, 0.5 * dt) * S3
+        C3_new = np.exp(-gs_3 * dt) * C3_2d + _ef(gs_3, dt) * S3
+
+        gm1, gm2, gm3, gm4 = [_gamma(K, tm, xim)[..., None, None, None, None] for K in (K1_3, K2_3, K3_3, K4_3)]
+        gs_4 = gm1 + gm2 + gm3 + gm4
+        v1, v2, v3, v4 = [_interp_C2(C2_mid, K) for K in (K1_3, K2_3, K3_3, K4_3)]
+        c3_23, c3_24, c3_34 = _interp_C3(C3_mid, K2_3, K3_3), _interp_C3(C3_mid, K2_3, K4_3), _interp_C3(C3_mid, K3_3, K4_3)
+        c3_13, c3_14, c3_12 = _interp_C3(C3_mid, K1_3, K3_3), _interp_C3(C3_mid, K1_3, K4_3), _interp_C3(C3_mid, K1_3, K2_3)
+        b1 = (
+            np.einsum("apq,...pb,...cdq->...abcd", Lm, v2, c3_34)
+            + np.einsum("apq,...pc,...bdq->...abcd", Lm, v3, c3_24)
+            + np.einsum("apq,...pd,...bcq->...abcd", Lm, v4, c3_23)
+            + np.einsum("apqr,...pb,...qc,...rd->...abcd", Qm, v2, v3, v4)
+        )
+        b2 = (
+            np.einsum("bpq,...pa,...cdq->...abcd", Lm, v1, c3_34)
+            + np.einsum("bpq,...pc,...adq->...abcd", Lm, v3, c3_14)
+            + np.einsum("bpq,...pd,...acq->...abcd", Lm, v4, c3_13)
+            + np.einsum("bpqr,...pa,...qc,...rd->...abcd", Qm, v1, v3, v4)
+        )
+        b3 = (
+            np.einsum("cpq,...pa,...bdq->...abcd", Lm, v1, c3_24)
+            + np.einsum("cpq,...pb,...adq->...abcd", Lm, v2, c3_14)
+            + np.einsum("cpq,...pd,...abq->...abcd", Lm, v4, c3_12)
+            + np.einsum("cpqr,...pa,...qb,...rd->...abcd", Qm, v1, v2, v4)
+        )
+        b4 = (
+            np.einsum("dpq,...pa,...bcq->...abcd", Lm, v1, c3_23)
+            + np.einsum("dpq,...pb,...acq->...abcd", Lm, v2, c3_13)
+            + np.einsum("dpq,...pc,...abq->...abcd", Lm, v3, c3_12)
+            + np.einsum("dpqr,...pa,...qb,...rc->...abcd", Qm, v1, v2, v3)
+        )
+        S4 = -(gm1 * b1 + gm2 * b2 + gm3 * b3 + gm4 * b4)
+        C4_new = np.exp(-gs_4 * dt) * C4_3d + _ef(gs_4, dt) * S4
+        C2_1d, C3_2d, C4_3d = C2_new, C3_new, C4_new
+
+    kf = np.arange(-200.0, 200.05, 0.05)
+    Wf = _sinc_window(kf, deta)
+    H2s_eff = np.einsum("k,kab->ab", (Wf ** 2) / np.sum(Wf ** 2), _interp_C2(C2_1d, kf))
+    W_3 = Wk[:, None] * Wk[None, :] * _sinc_window(K3_2, deta)
+    wt3 = (w1d[:, None] * w1d[None, :]) * W_3
+    H3s_eff = np.einsum("ij,ijabc->abc", wt3 / np.sum(wt3), C3_2d)
+    W_4 = Wk[:, None, None] * Wk[None, :, None] * Wk[None, None, :] * _sinc_window(K4_3, deta)
+    wt4 = (w1d[:, None, None] * w1d[None, :, None] * w1d[None, None, :]) * W_4
+    H4s_eff = np.einsum("ijk,ijkabcd->abcd", wt4 / np.sum(wt4), C4_3d)
+
+    H2_eff = Sinv @ H2s_eff @ Sinv
+    H3_eff = np.einsum("ia,jb,kc,abc->ijk", Sinv, Sinv, Sinv, H3s_eff)
+    H4_eff = np.einsum("ia,jb,kc,ld,abcd->ijkl", Sinv, Sinv, Sinv, Sinv, H4s_eff)
+    if variant == "tot_loc":
+        hrf = fhrg.cumulants(float(mus[-1]), float(Ts[-1]))
+        H2_eff = H2_eff - hrf["H2"]
+        H3_eff = H3_eff - hrf["H3"]
+        H4_eff = H4_eff - hrf["H4"]
+    mid = n_k // 2
+    cons_err = max(
+        float(np.max(np.abs(C2_1d[0] - H2_i))),
+        float(np.max(np.abs(C3_2d[mid, mid] - H3_i))),
+        float(np.max(np.abs(C4_3d[mid, mid, mid] - H4_i))),
+    )
+    return {"dH2": H2_eff, "dH3": H3_eff, "dH4": H4_eff, "cons_err_k0": cons_err}
+
+
+def evolve_model_II_2d_hydromp(
+    traj: Dict, mp: ie.MappingParams, fhrg: FastHRG,
+    D0_fm: float = 1.0, xi_0: float = 0.5, deta: float = 1.0, tau_p: float = 0.2,
+    n_k: int = 13, k_max: float = 12.0, n_steps: int = 60,
+    bjorken_dilution: bool = True, variant: str = "tot_loc", rescale_e: float = 1000.0,
+) -> Dict:
+    """Exact 2D coupled conserved 1+1D Bjorken Model H with physical hydro mode split:
+      - Slow conserved specific-entropy mode m = s/n relaxes at Kawasaki rate Gamma_H(k/tau) (Gamma_H(0)=0)
+      - Fast pressure mode p (H2-orthogonal to m) relaxes at 1/tau_p.
+    Uses the k-independent H2-whitened eigenbasis P = [c_m/sqrt(n_m), c_p/sqrt(n_p)] of M(k)=Gamma(k)K2.
+    """
+    taus, Ts, mus = traj["tau"], traj["T"], traj["mu"]
+    tau_f = float(taus[-1])
+    S = np.diag([1.0 / rescale_e, 1.0])
+    Sinv = np.diag([rescale_e, 1.0])
+    k1d = np.linspace(-k_max, k_max, n_k)
+    dk = k1d[1] - k1d[0]
+    w1d = np.full(n_k, dk); w1d[0] *= 0.5; w1d[-1] *= 0.5
+    Wk = _sinc_window(k1d, deta)
+    k2_abs = np.linspace(0.0, 4.0 * k_max, 241)
+    K1_2, K2_2 = np.meshgrid(k1d, k1d, indexing="ij"); K3_2 = -(K1_2 + K2_2)
+    K1_3, K2_3, K3_3 = np.meshgrid(k1d, k1d, k1d, indexing="ij"); K4_3 = -(K1_3 + K2_3 + K3_3)
+
+    def _eq(tau: float):
+        T = float(np.interp(tau, taus, Ts))
+        mu = float(np.interp(tau, taus, mus))
+        sg = cached_sg(mu, T, mp, "cp_lin")
+        hr = fhrg.cumulants(mu, T)
+        dil = (tau / tau_f) if bjorken_dilution else 1.0
+        if variant == "sing":
+            h2, h3, h4 = sg["dH2"], sg["dH3"], sg["dH4"]
+        elif variant == "tot_loc":
+            h2, h3, h4 = hr["H2"] + sg["dH2"], hr["H3"] + sg["dH3"], hr["H4"] + sg["dH4"]
+        else:
+            raise ValueError(variant)
+        H2 = dil * (S @ h2 @ S)
+        H3 = dil * np.einsum("ia,jb,kc,abc->ijk", S, S, S, h3)
+        H4 = dil * np.einsum("ia,jb,kc,ld,abcd->ijkl", S, S, S, S, h4)
+        K2, K3, K4 = compute_K_eff_and_K(H2, H3, H4)
+        xi_c = xi_0 * math.sqrt(sg["xi_sq_norm"])
+        xi = math.sqrt(xi_c * xi_c + xi_0 * xi_0)
+        w_n = (hr["eps"] + hr["P"]) / hr["n"]
+        vm = np.array([rescale_e, -w_n], dtype=np.float64)
+        cm = H2 @ vm; nm = float(vm @ cm)
+        vp = np.array([-cm[1], cm[0]], dtype=np.float64)
+        cp = H2 @ vp; np_ = float(vp @ cp)
+        P = np.column_stack([cm / math.sqrt(nm), cp / math.sqrt(np_)])
+        Pinv = np.linalg.inv(P)
+        return H2, H3, H4, K2, K3, K4, xi, P, Pinv
+
+    def _gh(k_arr: np.ndarray, tau: float, xi: float) -> np.ndarray:
+        return (D0_fm * xi_0 / (xi ** 3)) * kawasaki_K((np.abs(k_arr) / tau) * xi)
+
+    def _ef(g: np.ndarray, dt: float) -> np.ndarray:
+        x = g * dt
+        out = np.empty_like(g)
+        sm = np.abs(x) < 1e-6
+        xs = x[sm]
+        out[sm] = dt * (1.0 - 0.5 * xs + xs * xs / 6.0)
+        out[~sm] = -np.expm1(-x[~sm]) / g[~sm]
+        return out
+
+    def _interp_C2(C2_arr: np.ndarray, k_q: np.ndarray) -> np.ndarray:
+        aq = np.abs(k_q)
+        out = np.empty(aq.shape + (2, 2), dtype=np.float64)
+        for a in (0, 1):
+            for b in (0, 1):
+                out[..., a, b] = np.interp(aq, k2_abs, C2_arr[:, a, b], left=C2_arr[0, a, b], right=C2_arr[-1, a, b])
+        return out
+
+    def _interp_C3(C3_arr: np.ndarray, ka: np.ndarray, kb: np.ndarray) -> np.ndarray:
+        kc = -(ka + kb)
+        ks = np.stack([ka, kb, kc], axis=0)
+        order = np.argsort(np.abs(ks), axis=0)
+        u = np.take_along_axis(ks, order[0:1], axis=0)[0]
+        v = np.take_along_axis(ks, order[1:2], axis=0)[0]
+        fa = np.clip((u + k_max) / dk, 0.0, n_k - 1.0 - 1e-12)
+        fb = np.clip((v + k_max) / dk, 0.0, n_k - 1.0 - 1e-12)
+        ia, ib = fa.astype(np.int32), fb.astype(np.int32)
+        ta = (fa - ia)[..., None, None, None]
+        tb = (fb - ib)[..., None, None, None]
+        raw = (
+            (1.0 - ta) * (1.0 - tb) * C3_arr[ia, ib]
+            + ta * (1.0 - tb) * C3_arr[ia + 1, ib]
+            + (1.0 - ta) * tb * C3_arr[ia, ib + 1]
+            + ta * tb * C3_arr[ia + 1, ib + 1]
+        )
+        out = np.empty_like(raw)
+        p0, p1, p2 = order[0], order[1], order[2]
+        for perm in ((0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0)):
+            mask = (p0 == perm[0]) & (p1 == perm[1]) & (p2 == perm[2])
+            if np.any(mask):
+                inv_p = [0, 0, 0]
+                for idx_s, val_s in enumerate(perm):
+                    inv_p[val_s] = idx_s
+                out[mask] = np.transpose(raw[mask], (0, 1 + inv_p[0], 1 + inv_p[1], 1 + inv_p[2]))
+        return out
+
+    H2_i, H3_i, H4_i, *_ = _eq(float(taus[0]))
+    C2_1d = np.broadcast_to(H2_i, (len(k2_abs), 2, 2)).copy()
+    C3_2d = np.broadcast_to(H3_i, (n_k, n_k, 2, 2, 2)).copy()
+    C4_3d = np.broadcast_to(H4_i, (n_k, n_k, n_k, 2, 2, 2, 2)).copy()
+    gp = 1.0 / tau_p
+    I2 = np.eye(2)[None, :, :]
+
+    tau_grid = np.linspace(float(taus[0]), tau_f, n_steps + 1)
+    for it in range(n_steps):
+        dt = float(tau_grid[it + 1] - tau_grid[it])
+        tm = 0.5 * float(tau_grid[it] + tau_grid[it + 1])
+        H2m, H3m, H4m, K2m, K3m, K4m, xim, P, Pinv = _eq(tm)
+        K3h = np.einsum("ia,jb,kc,ijk->abc", P, P, P, K3m)
+        K4h = np.einsum("ia,jb,kc,ld,ijkl->abcd", P, P, P, P, K4m)
+
+        C2h = np.einsum("ai,bj,...ij->...ab", Pinv, Pinv, C2_1d)
+        gh_2 = _gh(k2_abs, tm, xim)
+        lam_2 = np.stack([gh_2, np.full_like(gh_2, gp)], axis=-1)
+        g2_sum = lam_2[:, :, None] + lam_2[:, None, :]
+        C2h_mid = np.exp(-0.5 * g2_sum * dt) * C2h + _ef(g2_sum, 0.5 * dt) * (g2_sum * I2)
+        C2h_new = np.exp(-g2_sum * dt) * C2h + _ef(g2_sum, dt) * (g2_sum * I2)
+        C2_1d = np.einsum("ia,jb,...ab->...ij", P, P, C2h_new)
+
+        C3h = np.einsum("ai,bj,ck,...ijk->...abc", Pinv, Pinv, Pinv, C3_2d)
+        lam1_2 = np.stack([_gh(K1_2, tm, xim), np.full_like(K1_2, gp)], axis=-1)
+        lam2_2 = np.stack([_gh(K2_2, tm, xim), np.full_like(K2_2, gp)], axis=-1)
+        lam3_2 = np.stack([_gh(K3_2, tm, xim), np.full_like(K3_2, gp)], axis=-1)
+        g3_sum = lam1_2[..., :, None, None] + lam2_2[..., None, :, None] + lam3_2[..., None, None, :]
+        v1_2, v2_2, v3_2 = [_interp_C2(C2h_mid, K) for K in (K1_2, K2_2, K3_2)]
+        S3h = -(
+            lam1_2[..., :, None, None] * np.einsum("apq,...pb,...qc->...abc", K3h, v2_2, v3_2)
+            + lam2_2[..., None, :, None] * np.einsum("bpq,...pa,...qc->...abc", K3h, v1_2, v3_2)
+            + lam3_2[..., None, None, :] * np.einsum("cpq,...pa,...qb->...abc", K3h, v1_2, v2_2)
+        )
+        C3h_mid = np.exp(-0.5 * g3_sum * dt) * C3h + _ef(g3_sum, 0.5 * dt) * S3h
+        C3h_new = np.exp(-g3_sum * dt) * C3h + _ef(g3_sum, dt) * S3h
+        C3_2d = np.einsum("ia,jb,kc,...abc->...ijk", P, P, P, C3h_new)
+
+        C4h = np.einsum("ai,bj,ck,dl,...ijkl->...abcd", Pinv, Pinv, Pinv, Pinv, C4_3d)
+        lam1 = np.stack([_gh(K1_3, tm, xim), np.full_like(K1_3, gp)], axis=-1)
+        lam2 = np.stack([_gh(K2_3, tm, xim), np.full_like(K2_3, gp)], axis=-1)
+        lam3 = np.stack([_gh(K3_3, tm, xim), np.full_like(K3_3, gp)], axis=-1)
+        lam4 = np.stack([_gh(K4_3, tm, xim), np.full_like(K4_3, gp)], axis=-1)
+        g4_sum = (
+            lam1[..., :, None, None, None] + lam2[..., None, :, None, None]
+            + lam3[..., None, None, :, None] + lam4[..., None, None, None, :]
+        )
+        v1, v2, v3, v4 = [_interp_C2(C2h_mid, K) for K in (K1_3, K2_3, K3_3, K4_3)]
+        c3_23, c3_24, c3_34 = _interp_C3(C3h_mid, K2_3, K3_3), _interp_C3(C3h_mid, K2_3, K4_3), _interp_C3(C3h_mid, K3_3, K4_3)
+        c3_13, c3_14, c3_12 = _interp_C3(C3h_mid, K1_3, K3_3), _interp_C3(C3h_mid, K1_3, K4_3), _interp_C3(C3h_mid, K1_3, K2_3)
+        b1 = (
+            np.einsum("apq,...pb,...cdq->...abcd", K3h, v2, c3_34)
+            + np.einsum("apq,...pc,...bdq->...abcd", K3h, v3, c3_24)
+            + np.einsum("apq,...pd,...bcq->...abcd", K3h, v4, c3_23)
+            + np.einsum("apqr,...pb,...qc,...rd->...abcd", K4h, v2, v3, v4)
+        )
+        b2 = (
+            np.einsum("bpq,...pa,...cdq->...abcd", K3h, v1, c3_34)
+            + np.einsum("bpq,...pc,...adq->...abcd", K3h, v3, c3_14)
+            + np.einsum("bpq,...pd,...acq->...abcd", K3h, v4, c3_13)
+            + np.einsum("bpqr,...pa,...qc,...rd->...abcd", K4h, v1, v3, v4)
+        )
+        b3 = (
+            np.einsum("cpq,...pa,...bdq->...abcd", K3h, v1, c3_24)
+            + np.einsum("cpq,...pb,...adq->...abcd", K3h, v2, c3_14)
+            + np.einsum("cpq,...pd,...abq->...abcd", K3h, v4, c3_12)
+            + np.einsum("cpqr,...pa,...qb,...rd->...abcd", K4h, v1, v2, v4)
+        )
+        b4 = (
+            np.einsum("dpq,...pa,...bcq->...abcd", K3h, v1, c3_23)
+            + np.einsum("dpq,...pb,...acq->...abcd", K3h, v2, c3_13)
+            + np.einsum("dpq,...pc,...abq->...abcd", K3h, v3, c3_12)
+            + np.einsum("dpqr,...pa,...qb,...rc->...abcd", K4h, v1, v2, v3)
+        )
+        S4h = -(
+            lam1[..., :, None, None, None] * b1 + lam2[..., None, :, None, None] * b2
+            + lam3[..., None, None, :, None] * b3 + lam4[..., None, None, None, :] * b4
+        )
+        C4h_new = np.exp(-g4_sum * dt) * C4h + _ef(g4_sum, dt) * S4h
+        C4_3d = np.einsum("ia,jb,kc,ld,...abcd->...ijkl", P, P, P, P, C4h_new)
+
+    kf = np.arange(-200.0, 200.05, 0.05)
+    Wf = _sinc_window(kf, deta)
+    H2s_eff = np.einsum("k,kab->ab", (Wf ** 2) / np.sum(Wf ** 2), _interp_C2(C2_1d, kf))
+    W_3 = Wk[:, None] * Wk[None, :] * _sinc_window(K3_2, deta)
+    wt3 = (w1d[:, None] * w1d[None, :]) * W_3
+    H3s_eff = np.einsum("ij,ijabc->abc", wt3 / np.sum(wt3), C3_2d)
+    W_4 = Wk[:, None, None] * Wk[None, :, None] * Wk[None, None, :] * _sinc_window(K4_3, deta)
+    wt4 = (w1d[:, None, None] * w1d[None, :, None] * w1d[None, None, :]) * W_4
+    H4s_eff = np.einsum("ijk,ijkabcd->abcd", wt4 / np.sum(wt4), C4_3d)
+
+    H2_eff = Sinv @ H2s_eff @ Sinv
+    H3_eff = np.einsum("ia,jb,kc,abc->ijk", Sinv, Sinv, Sinv, H3s_eff)
+    H4_eff = np.einsum("ia,jb,kc,ld,abcd->ijkl", Sinv, Sinv, Sinv, Sinv, H4s_eff)
+    if variant == "tot_loc":
+        hrf = fhrg.cumulants(float(mus[-1]), float(Ts[-1]))
+        H2_eff = H2_eff - hrf["H2"]
+        H3_eff = H3_eff - hrf["H3"]
+        H4_eff = H4_eff - hrf["H4"]
+    return {"dH2": H2_eff, "dH3": H3_eff, "dH4": H4_eff}
 
 
 def extract_features(mus: np.ndarray, w4: np.ndarray) -> Dict:
@@ -1480,10 +2039,12 @@ def main():
     rhs_g = rhs_2d_cumulants(_pack_sym(H2s * 0.7, np.zeros((2, 2, 2)), np.zeros((2, 2, 2, 2))), H2s / 0.5, K2, np.zeros((2, 2, 2)), np.zeros((2, 2, 2, 2)))
     print(f"[CHECK 0d] Gaussian limit max|dH3, dH4 rhs| = {np.max(np.abs(rhs_g[3:])):.2e}")
 
-    # 0e. Model II static-bath exact LGW fixed point & k=0 conservation!
+    # 0e. Model II static-volume fixed point & Bjorken ideal-gas dilution checks!
     traj_const = {"tau": np.array([1.0, 5.0]), "T": np.array([110.0, 110.0]), "mu": np.array([500.0, 500.0])}
-    m2_st = evolve_model_II_conserved(traj_const, mp_chk, fhrg, D0_fm=1.0, n_k=11, k_max=10.0, n_steps=40, oz_factor=False)
-    print(f"[CHECK 0e] Model II static FP (oz=False): R2={m2_st['R2']:.10f}, R3={m2_st['R3']:.10f}, R4={m2_st['R4']:.10f}, cons_err_k0={m2_st['cons_err_k0']:.2e}")
+    m2_st = evolve_model_II_conserved(traj_const, mp_chk, fhrg, D0_fm=1.0, n_k=11, k_max=10.0, n_steps=40, oz_factor=False, bjorken_dilution=False)
+    print(f"[CHECK 0e] Model II static-vol FP (oz=False): R2={m2_st['R2']:.10f}, R3={m2_st['R3']:.10f}, R4={m2_st['R4']:.10f}, cons_err_k0={m2_st['cons_err_k0']:.2e}")
+    ig_chk = run_model_II_ideal_gas_checks(fhrg, mp_chk, mu_f=475.0, dTf=4.0)
+    print(f"[CHECK 0f] Model II ideal-gas Bjorken check (mu=475): HRG n_B WITH dil={np.round(ig_chk['hrg_nB_with_dilution']['R234'], 5)}, NO dil={np.round(ig_chk['hrg_nB_no_dilution']['R234'], 3)}, exact 1/tau={ig_chk['exact_1_over_tau']['R234']}")
 
     # ------------------------------------------------------------------
     # 1. Main Benchmark Scan: (w=1, rho=1, dTf=4 MeV) + (w=1, rho=0.5),

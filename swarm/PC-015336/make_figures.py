@@ -146,4 +146,52 @@ ax.legend(fontsize=8)
 fig.tight_layout()
 fig.savefig(os.path.join(HERE, "fig4_w2p_w3p.png"))
 plt.close(fig)
-print("Saved fig1-fig4 PNGs.")
+
+# Figure 5: Projection & Exact 2D Coupled Conserved Model H Sensitivity Check (Sec. 5.4)
+if "extended_diagnostics" in res:
+    ext = res["extended_diagnostics"]
+    cmp_rows = ext["projection_2d_comparison_D1"]
+    mc = np.array([r["mu"] for r in cmp_rows])
+    fig, axes = plt.subplots(1, 2, figsize=(12.0, 4.4))
+
+    ax = axes[0]
+    ax.axhline(0, color="k", lw=0.8, ls=":")
+    ax.plot(mc, [r["eq"] for r in cmp_rows], "k-", lw=2.2, label="Eq (exact Eq. 32c)")
+    ax.plot(mc, [r["v_dual"] for r in cmp_rows], "#1f77b4", lw=1.9, marker="o", ms=3.5, label=r"Model II single-mode $u_{\rm crit}$ ($v_{\rm dual}$)")
+    ax.plot(mc, [r["h_proj"] for r in cmp_rows], "#2ca02c", lw=1.9, ls="--", marker="s", ms=3.5, label=r"Model II pure Ising $h$-mode ($h_{\rm proj}$)")
+    ax.plot(mc, [r["exact_2d_tot_loc"] for r in cmp_rows], "#d62728", lw=1.9, ls="-.", marker="^", ms=4.0, label=r"Exact 2D iso (HRG+sing)")
+    if "model_II_2d_hydromp" in ext:
+        m_mp = [r["mu"] for r in ext["model_II_2d_hydromp"]["scan"]]
+        w4_mp = [r["w4"] for r in ext["model_II_2d_hydromp"]["scan"]]
+        ax.plot(m_mp, w4_mp, "#ff7f0e", lw=1.9, ls="-", marker="v", ms=4.0, label=r"Exact 2D hydro $m/p$ ($\tau_p=0.2$)")
+    ax.plot(mc, [r["exact_2d_sing"] for r in cmp_rows], "#9467bd", lw=1.4, ls=":", marker="d", ms=3.2, label=r"Exact 2D iso (sing only)")
+    ax.set_xlabel(r"$\mu_B$ (MeV)")
+    ax.set_ylabel(r"$\widehat{\Delta}\omega_{4p}$")
+    ax.set_title(r"Projection & 2D Conserved Check ($D_0=1$ fm, $\Delta\eta=1$)")
+    ax.set_ylim(-5, 30)
+    ax.legend(fontsize=7.5, loc="upper left")
+
+    ax = axes[1]
+    ax.axhline(0, color="k", lw=0.8, ls=":")
+    hp = ext["h_proj_D0_scan"]
+    mh = np.array(hp["mu"])
+    eq_h = [next(r["eq"] for r in cmp_rows if r["mu"] == m) for m in mh]
+    ax.plot(mh, eq_h, "k-", lw=2.2, label="Eq (exact Eq. 32c)")
+    for dkey, lbl, col in [
+        ("D0_0.5", r"$h_{\rm proj}$, $D_0=0.5$ fm", "#2ca02c"),
+        ("D0_1.0", r"$h_{\rm proj}$, $D_0=1.0$ fm", "#1f77b4"),
+        ("D0_2.0", r"$h_{\rm proj}$, $D_0=2.0$ fm", "#d62728"),
+        ("D0_4.0", r"$h_{\rm proj}$, $D_0=4.0$ fm", "#9467bd"),
+    ]:
+        ax.plot(mh, hp["by_D0"][dkey], color=col, lw=1.8, marker="o", ms=3.5, label=lbl)
+    ax.set_xlabel(r"$\mu_B$ (MeV)")
+    ax.set_ylabel(r"$\widehat{\Delta}\omega_{4p}$")
+    ax.set_title(r"Pure Ising $h$-Mode Conserved Model H ($D_0$ scan)")
+    ax.legend(fontsize=8, loc="upper left")
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(HERE, "fig5_projection_2d_check.png"))
+    plt.close(fig)
+    print("Saved fig1-fig5 PNGs.")
+else:
+    print("Saved fig1-fig4 PNGs.")
