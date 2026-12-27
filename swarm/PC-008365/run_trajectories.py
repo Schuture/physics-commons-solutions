@@ -1,7 +1,7 @@
 """
 Quantitative pressure, strain, Ln-substitution, and hole-doping trajectories
-for Ruddlesden-Popper bilayer nickelates using the independently constrained
-Dynamic Schwinger Boson (DSB) + Bethe-Salpeter + BKT two-component theory,
+for Ruddlesden-Popper bilayer nickelates using published inputs and explicit
+scenarios in a dynamical Schwinger boson (DSB) + Bethe-Salpeter + BKT calculation,
 with Shapley parameter decomposition and head-to-head comparison against the
 competing one-orbital Hund t-J_perp SBMF model.
 
@@ -33,7 +33,8 @@ from hund_sbmf import solve_hund_sbmf  # noqa: E402
 
 
 # Shared discretization. The bulk peak comparison needs a tighter root
-# than the original film survey. Keep the latter fixed to isolate J(eps).
+# than the original surveys. Keep the film tolerance fixed to isolate J(eps).
+# The 15 auxiliary bulk sensitivities are outside the 24-curve ranking.
 NK_PROD = 24
 NFREQ_PROD = 512  # verified <0.01% vs 2048 at T=0.025; Omega_max = 12.9t at T=0.004
 M_WIN_PROD = 64
@@ -135,15 +136,15 @@ def _metrics_vs_exp(P_grid: np.ndarray, Tc_pred: np.ndarray, exp_arr: np.ndarray
     return {
         'T_0_K': float(np.interp(0.0, P_grid, Tc_pred)),
         'T_peak_K': pk,
-        'P_peak_GPa': float(P_grid[idx_pk]),
+        'P_peak_GPa': float(P_grid[idx_pk]) if pk > 0 else None,
         'T_80_K': t80,
-        'T80_over_Tpeak': float(t80 / pk) if pk > 0 else 0.0,
+        'T80_over_Tpeak': float(t80 / pk) if pk > 0 else None,
         'RMSE_Pge15_K': rmse,
     }
 
 
 def section_A_bulk_pressure(kg: dict, mu_q: float, *, core_only: bool = False) -> dict:
-    """Full ab-initio uncertainty ensemble along bulk La3Ni2O7 hydrostatic pressure."""
+    """Main and sensitivity input combinations for bulk La3Ni2O7 under pressure."""
     P_grid = np.array([0.0, 15.0, 18.0, 22.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0])
     tr = get_bulk_trajectory(P_grid)
     Zx_inv = np.interp(P_grid, [0.0, 14.1, 90.0], [1.65, 1.60, 1.29])  # [Zh26] Fig. 11
@@ -162,6 +163,7 @@ def section_A_bulk_pressure(kg: dict, mu_q: float, *, core_only: bool = False) -
             for dz_key in ['dz_ch', 'dz_dmft_static']:
                 configs.append((V_key, J_key, dz_key, 'U_zh', 1.0, False, f'{V_key}|{J_key}|{dz_key}|U_zh|bs1'))
 
+    core_keys = [c[6] for c in configs]
     # Additional sensitivity curves
     for dz_key in ['dz_yi', 'dz_dmft_dyn']:
         configs.append(('V_txz', 'J_zh8', dz_key, 'U_zh', 1.0, False, f'V_txz|J_zh8|{dz_key}|U_zh|bs1'))
@@ -182,7 +184,7 @@ def section_A_bulk_pressure(kg: dict, mu_q: float, *, core_only: bool = False) -
 
     curves = {}
     if core_only:
-        configs = configs[:24]
+        configs = configs[:len(core_keys)]
     for V_key, J_key, dz_key, U_key, bst, dilJ, label in configs:
         pts = []
         gap_rs = (4.3, 7.5, 8.0, 9.0) if label in (
@@ -235,7 +237,6 @@ def section_A_bulk_pressure(kg: dict, mu_q: float, *, core_only: bool = False) -
     print(f"  [A] t2-t3 check (V_txz, J_zh8, dz_ch): {[round(p['T_pair_K']) for p in t23_pts]}", flush=True)
 
     # Compute summary envelope across the core 24 ab-initio combinations (bs=1.0, U_zh)
-    core_keys = [c[6] for c in configs[:24]]
     Tp_mat = np.array([[p['T_pair_K'] for p in curves[k]['points']] for k in core_keys])
     Tbkt_mat = np.array([[p['T_BKT_K']['8.0'] for p in curves[k]['points']] for k in core_keys])
     T03_mat = np.array([[p['T_0p3_K'] for p in curves[k]['points']] for k in core_keys])
@@ -267,8 +268,8 @@ def section_A_bulk_pressure(kg: dict, mu_q: float, *, core_only: bool = False) -
 
 
 def _shapley_decomp(p_a: dict, p_b: dict, mu_q: float, kg: dict) -> dict:
-    """Exact 5-player Shapley decomposition of Delta T_pair between states p_a and p_b.
-    Players: ('dz', 'J', 't', 'V', 'U'). Guarantees exact sum == T(p_b) - T(p_a).
+    """Enumerate the five-input Shapley sum for the calculated Delta T_pair.
+    Players: ('dz', 'J', 't', 'V', 'U'). The sum identity holds up to roundoff.
     """
     players = ['dz', 'J', 't', 'V', 'U']
     n = len(players)
@@ -607,7 +608,7 @@ def main():
     print("\n--- Section A: Bulk La3Ni2O7 hydrostatic pressure ---", flush=True)
     secA = section_A_bulk_pressure(kg, mu_q)
 
-    print("\n--- Section B: Exact Shapley decomposition ---", flush=True)
+    print("\n--- Section B: Shapley decomposition ---", flush=True)
     secB = section_B_decomposition(kg, mu_q)
 
     print("\n--- Section C: Strained films (AP strain & Ln series) ---", flush=True)
@@ -632,6 +633,7 @@ def write_results(mu_q, secA, secB, secC, secD, secE, secF):
                  'M_sum': M_SUM_PROD, 'T_min': T_MIN_PROD, 'N_freq': NFREQ_PROD,
                  'n_T_scan': N_TSCAN, 'T_max': 0.18, 'solver_tol': 4e-6,
                  'bulk_bisection': BULK_BISECTION, 'film_bisection': FILM_BISECTION,
+                 'bulk_bisection_scope': 'all of sections A and B',
                  'T_units': 'K for outputs, hopping units for solver settings',
                  'zero_pair': 'No crossing detected in the scan',
                  'BKT_method_8': 'root = bracketed, low_T_estimate = pi*rho(0.1 Tp)/2, upper_cap = 0.995 Tp',

@@ -142,7 +142,7 @@ def bulk_figure(tr, peak):
     plt.close(fig)
 
 
-def film_figure(tr, sup):
+def film_figure(tr, sup, grid):
     fig, axes = plt.subplots(3, 2, figsize=(12.5, 13.5), layout='constrained')
     a, d, e, f = (tr[name] for name in
                   ['A_bulk_pressure', 'D_film_pressure', 'E_film_doping', 'F_hund_sbmf'])
@@ -175,7 +175,7 @@ def film_figure(tr, sup):
         ax.plot(c, [.3*r[name] for r in ln], ls, color=col, label=label)
     ax.plot(c, [r['Tc_exp_K'] for r in ln], 'o-', color=INK, lw=1.35, label='[Os26] onset')
     for r in ln:
-        delta = {'Nd': (-12, 4), 'Sm': (-4, 8), 'Eu': (10, -2), 'Dy': (10, 1)}.get(r['Ln'], (0, 7))
+        delta = {'Nd': (-12, 4), 'Sm': (-4, 8), 'Eu': (11, -4), 'Dy': (-10, 4)}.get(r['Ln'], (0, 7))
         ax.annotate(r['Ln'], (r['c_A'], r['Tc_exp_K']), textcoords='offset points',
                     xytext=delta, ha='center', fontsize=8, color=INK)
     ax.text(.03, .96, r'Model curves show $0.3T_{\rm pair}$', transform=ax.transAxes,
@@ -221,9 +221,13 @@ def film_figure(tr, sup):
     for tag, color, marker in [('yi', RED, 'o'), ('rixs', BLUE, 's')]:
         label = 'Yi' if tag == 'yi' else 'RIXS'
         ax.plot(eps, [r['Tp_J'+tag+'_K'] for r in strain], marker+'-', color=color, ms=5,
-                label='Hund, '+label)
+                label='Hund, '+label+' (64)')
         ax.plot(eps, [r.get('J_'+tag+'|V_txz', {}).get('Tp_K') for r in sup['strain_dz_tb']],
                 marker+'--', color=color, ms=5, mfc='white', label='DSB, '+label)
+    ax.plot(eps, [r['T_pair_K']['128'] or np.nan for r in grid['strain']],
+            'D:', color=PURPLE, ms=4.5, label='Hund, Yi (128)')
+    ax.text(.03, .40, 'No Hund bracket at 0% on the 128 grid',
+            transform=ax.transAxes, fontsize=8.5, color=PURPLE)
     ax.set_yscale('log')
     ax.set_ylim(.078, 245)
     ax.set_yticks([.1, 1, 10, 100], ['0.1', '1', '10', '100'])
@@ -233,15 +237,17 @@ def film_figure(tr, sup):
 
     ax = axes[2, 1]
     setup(ax, '(f)  Film doping in the Hund baseline', DOPING, r'$T_{\rm pair}$ (K, log scale)')
-    for label, tag, color, style in [('Yi', 'J_yi', RED, 'o-'), ('RIXS', 'J_rixs', BLUE, 's-'),
-                                      (r'$0.8t$', 'J_0p8t', TEAL, 'd--')]:
+    for label, tag, color, style in [('Yi (64)', 'J_yi', RED, 'o-'), ('RIXS (64)', 'J_rixs', BLUE, 's-'),
+                                      (r'$0.8t$ (64)', 'J_0p8t', TEAL, 'd--')]:
         ax.plot(dh, pair(f['doping'][u4 + tag]), style, color=color, label=label)
+    ax.plot(dh, [r['T_pair_K']['128'] or np.nan for r in grid['TB_no_gamma_U4']],
+            'D:', color=PURPLE, ms=4.5, label='Yi (128)')
     ax.set_xticks(dh)
     ax.set_yscale('log')
     ax.set_ylim(.14, 37)
     ax.set_yticks([.2, .5, 1, 2, 5, 10, 20])
     ax.yaxis.set_major_formatter(ScalarFormatter())
-    key(ax, 3)
+    key(ax, 2)
     fig.savefig(HERE / 'fig2_films_doping_and_hund.png', dpi=175)
     plt.close(fig)
 
@@ -254,7 +260,7 @@ def main():
                          'figure.constrained_layout.hspace': .08, 'figure.constrained_layout.wspace': .09})
     tr = read('trajectories_results.json')
     bulk_figure(tr, read('bulk_peak_checks.json'))
-    film_figure(tr, read('supplement_checks.json'))
+    film_figure(tr, read('supplement_checks.json'), read('hund_grid_check.json'))
     print("Saved fig1_bulk_pressure_and_shapley.png and fig2_films_doping_and_hund.png")
 
 

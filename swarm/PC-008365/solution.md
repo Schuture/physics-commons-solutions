@@ -1,8 +1,8 @@
 # Pressure and hole doping in bilayer nickelates (PC-008365)
 
-**Partial result.** With the inputs tested here, the minimal two-component model does not give a robust quantitative prediction of $T_c$ across the measured trajectories. Some parameter choices reach the experimental temperature scale. None of the 24 bulk calculations resolves a global maximum of either $T_{\rm pair}$ or $T_{\rm BKT}$ at the measured onset maximum near 18 GPa. This statement concerns a discrete pressure grid and a specified model for the stiffness.
+**Partial result.** With the inputs tested here, the minimal two-component model does not give a robust quantitative prediction of $T_c$ across the measured trajectories. Some parameter choices reach the experimental temperature scale. None of the 24 bulk calculations resolves a global maximum of either $T_{\rm pair}$ or $T_{\rm BKT}$ at the 18 GPa grid point nearest the measured onset maximum. This statement concerns a discrete pressure grid and a specified model for the stiffness.
 
-We use no fit to the experimental transition temperatures. Published calculations and magnetic measurements constrain the inputs to different degrees. In particular, we extrapolate an orbital occupation from a single pressure and test **assumed** pressure dependences in strained films. These tests cannot establish whether the theory would succeed given independently determined, sample-specific $J_\perp$ and $\delta_z$ along every path. The corrected one-orbital Hund comparison increases with compressive epitaxial strain on the original grid, although its pairing temperature at $-2\%$ is much smaller than the film onset.
+We use no fit to the experimental transition temperatures. Published calculations and magnetic measurements constrain the inputs to different degrees. In particular, we extrapolate an orbital occupation from a single pressure and test **assumed** pressure dependences in strained films. These tests cannot establish whether the theory would succeed given independently determined, sample-specific $J_\perp$ and $\delta_z$ along every path. The corrected one-orbital Hund comparison increases with compressive epitaxial strain on the original grid. The order of the small pairing temperatures is mesh sensitive. On both grids tested the $-2\%$ result is much smaller than the film onset, and the largest value occurs at $-4.1\%$.
 
 ## 1. Relation to the open question
 
@@ -34,7 +34,7 @@ The corresponding multipliers are $\lambda$ and $\mu'$. The itinerant dispersion
 3. $0.3T_{\rm pair}$ is the heuristic phase-fluctuation estimate of [WY26]. We compare it with the bulk resistive midpoint.
 4. $T_{\rm BKT}$ estimates phase coherence from the bilayer stiffness, $T=\pi\rho_s(T)/2$. We compare it separately with **midpoint** and **zero resistance**. A 2D stiffness jump need not coincide with either criterion in a crystal or an inhomogeneous film.
 
-For the last estimate we reuse the normal-state $\Sigma_c(i\omega_n)$ array from the lower pairing bracket, at fixed frequency **index**, in a Nambu current bubble. The code includes momentum derivatives of $\xi^2\Sigma_c$ and subtracts the normal-state response. It assumes
+For the stiffness estimate we reuse the normal-state $\Sigma_c(i\omega_n)$ array from the lower pairing bracket, at fixed frequency **index**, in a Nambu current bubble. The code includes momentum derivatives of $\xi^2\Sigma_c$ and subtracts the normal-state response. It assumes
 $$
 \Delta_{\bf k}(T)=\frac{r T_{\rm pair}}{2\,\max_{\rm window}\xi^2}
 \,\xi_{\bf k}^2\,\tanh\!\left(1.74\sqrt{T_{\rm pair}/T-1}\right).
@@ -63,6 +63,8 @@ Here $r=8$ by default, and the window uses $\lvert\epsilon_{\bf k}-\mu\rvert<0.1
 | Hund dimer limit, $n_x=0.9999$, $J=1$ | $T_{\rm pair}=0.18687$ | $3/16=0.1875$ |
 | Hund $2\Delta_{\rm MF}/T_{\rm pair}$, $J=0.60$, $n_x=0.60$ | $3.550$ | Weak-coupling BCS value $3.528$ |
 
+The multiplier search reuses evaluations within an iteration at fixed self-energy. It evaluates the real part of the fermion propagator as $x/(x^2+y^2)$ for $x=-E-\operatorname{Re}\Sigma$ and $y=\omega-\operatorname{Im}\Sigma$, with the same pole subtraction as the complex expression. [The verifier](verify_revision.py) compares the two occupation sums at five energies and three temperatures. The maximum absolute difference is below $10^{-12}$.
+
 ### 3.2 Grids, cutoffs and bisection
 
 The DSB grid uses $n_k=24$ points per direction in a quadrant, 512 positive Matsubara frequencies, BS window `M_win = 64` and internal sum `M_sum = 256`. The stiffness uses 256 frequencies. The Hund comparison uses $n_k=64$. The following refinements concern individual observables at specific inputs.
@@ -78,7 +80,7 @@ The DSB grid uses $n_k=24$ points per direction in a quadrant, 512 positive Mats
 
 **Temperature search.** The trajectory calculation scans 12 temperatures geometrically from $0.18t$ to $0.0035t$ and bisects the first detected crossing. A **zero** in a DSB pairing table means that the scan detected no crossing. The lower scan endpoint is about 16–24 K for the bulk hoppings and 19 K for the $-2\%$ film. A subthreshold onset or a narrow reentrant interval could go undetected. A positive stiffness estimate can lie below that scan endpoint because it uses the pairing state to extrapolate to lower temperature. The Hund calculation has a separate lower search limit of $10^{-5}t$.
 
-For the bulk curves and their Shapley calculations, the final pairing bracket $[L,H]$ satisfies $H-L\le10^{-4}L$, with the previous absolute floor removed. We use its midpoint for $T_{\rm pair}$ and the paired state at $L$ for the stiffness. The scalar stiffness root has absolute tolerance $10^{-6}T_{\rm pair}$. For the film survey we keep the original rule $H-L\le\max(2\times10^{-4}t,0.05 L)$ and stiffness tolerance $10^{-4}T_{\rm pair}$ to isolate the change of exchange. The self-consistency tolerance is $4\times10^{-6}$ in hopping units. [Bulk peak checks](bulk_peak_checks.json) separate these tolerances from momentum-grid effects (Section 5.1). A relative bracket width for $T_{\rm pair}$ is **not** an error bar on $T_{\rm BKT}$. Varying the pairing state changes the whole stiffness calculation.
+For the 24 main and 15 auxiliary bulk curves, the longer-range hopping check and the Shapley calculations, the final pairing bracket $[L,H]$ satisfies $H-L\le10^{-4}L$, with the previous absolute floor removed. We use its midpoint for $T_{\rm pair}$ and the paired state at $L$ for the stiffness. The scalar stiffness root has absolute tolerance $10^{-6}T_{\rm pair}$. For the film survey we keep the original rule $H-L\le\max(2\times10^{-4}t,0.05 L)$ and stiffness tolerance $10^{-4}T_{\rm pair}$ to isolate the change of film exchange. We avoid ranking near ties on those coarse curves. The new [supplement generator](run_supplement.py) makes the settings explicit. Regenerating it at the main film settings also changes some control values slightly. For example, the no-$\gamma$ RIXS pairing value at $\delta_O=-0.16$ now agrees with the main table at 129.3 K. Its exchange is unchanged. The self-consistency tolerance is $4\times10^{-6}$ in hopping units. [Bulk peak checks](bulk_peak_checks.json) separate these tolerances from momentum-grid effects (Section 5.1). A relative bracket width for $T_{\rm pair}$ is **not** an error bar on $T_{\rm BKT}$. Varying the pairing state changes the whole stiffness calculation.
 
 ### 3.3 Comparison with the published pairing calculations
 
@@ -130,15 +132,64 @@ The [trajectory data](trajectories_results.json) include all pressure points, th
 
 ### 5.1 Bulk $\mathrm{La_3Ni_2O_7}$ under hydrostatic pressure
 
-[Li et al., Fig. 4 and text](https://arxiv.org/pdf/2404.11369) report an onset maximum of 83 K near 18 GPa (18.2 GPa for run 2) and 38 K at 80.2 GPa. Their midpoint uses $R_{\rm mid}=(R_{\rm onset}+R_{\rm 2K})/2$. The digitized midpoint is highest near 22 GPa (64.7 K), whereas the zero-resistance points reach 12 K at 18 GPa and fall to 3.4 K at 50 GPa. The zero-resistance data in this comparison stop there. The quoted 83 K is **onset**, not the zero-resistance target for the stiffness calculation.
+[Li et al., Fig. 4 and text](https://arxiv.org/pdf/2404.11369) report an onset maximum of 83 K near 18 GPa (18.2 GPa for run 2) and 38 K at 80.2 GPa. Their midpoint uses $R_{\rm mid}=(R_{\rm onset}+R_{\rm 2K})/2$. The digitized midpoint is highest near 22 GPa (64.7 K), whereas the zero-resistance points reach 12 K at 18 GPa and fall to 3.4 K at 50 GPa. The zero-resistance data in this comparison stop there. We use the 83 K **onset** when assessing pairing and the separate zero-resistance data when assessing stiffness.
 
 **Bulk survey.** We use 24 combinations of three hybridizations, four exchanges and two fillings (`dz_ch` and `dz_dmft_static`) at `U_zh` and BS threshold 1. The grid is $P=(0,15,18,22,30,40,50,60,70,80)$ GPa. A peak here means the largest **sampled** value, including the ambient point. We cannot locate an extremum between pressure samples from this test. The [independent tabulation](revision_checks.json) compares every 18 GPa value with the largest value on its own curve.
 
+The 240 points span **0–379.3 K** for pairing and **0–169.2 K** for stiffness. Neither quantity peaks at 18 GPa on any of the 24 curves. The smallest difference between a curve's maximum and its 18 GPa value is 37.64 K for pairing and 0.65 K for stiffness. For stiffness the next smallest difference is 7.41 K. The counts below use the unrounded temperatures at $n_k=24$ and $r=8$.
+
+| Pressure of sampled maximum (GPa) | 0 | 15 | 18 | 22 | 30 | 40 | 50 | 60 | 70 | 80 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| $T_{\rm pair}$ curves | 0 | 0 | 0 | 0 | 0 | 1 | 4 | 5 | 3 | 11 |
+| $T_{\rm BKT}$ curves | 5 | 4 | 0 | 0 | 3 | 0 | 2 | 4 | 6 | 0 |
+
+The solver recorded no failed self-consistency steps in this grid. Of the 240 stiffness entries, 180 are bracketed roots and 58 have no detected pairing. Two use the upper cap, both at 0 GPa for $V_{\rm ren}$ with Yi exchange and a pairing scale of 16.32 K. Neither cap is a curve maximum. The counts summarize these specific runs. The individual peak pressures need not be robust to changing the grid.
+
 **Why the 18 GPa assignment changed.** For `V_2txz|J_zh8|dz_dmft_static|U_zh|bs1` the earlier 5% stopping rule gave $T_{\rm BKT}=114.72$ K at zero pressure and 117.03 K at 18 GPa. The apparent advantage of 2.31 K was small enough to require a tighter pairing calculation. Repeating the bisection with $H-L\le10^{-4}L$ and no absolute floor gives **114.50 K at 0 GPa and 113.85 K at 18 GPa** on the production grid. The value at 15 GPa is 112.90 K. The maximum shifts to 0 GPa. The ambient-pressure value is spurious as a description of the experiment.
 
-[Focused calculations](bulk_peak_checks.json) repeat the whole curve with $n_k=40$ at fixed production chemical potential. They also test the effect of recomputing $\mu$ at the finer grid's bare filling. Neither refinement resolves a maximum at 18 GPa. Mesh effects and uncertainty in the gap normalization are separate from the precision of a scalar root.
+[Focused calculations](bulk_peak_checks.json) separate three numerical effects. In the table, $a$ and $b$ specify the pairing rule $H-L\le\max(at,bL)$. The stiffness root tolerance is given as a fraction of $T_{\rm pair}$. The last column is $T_{\rm BKT}(18)-T_{\rm BKT}(0)$. The first eight rows hold $\mu/t=-1.230197$ fixed, so changing the mesh does not implicitly change that input.
 
-**Comparison with measured criteria.** The table uses the subset $P=(0,18,30,50,80)$ GPa for displaying temperatures. For the root-mean-square errors (RMSEs), we linearly interpolate the full theory grid to **each criterion's own** tabulated pressures at $P\ge15$ GPa. The onset datum at 80.2 GPa uses the 80 GPa theory endpoint. Each experimental point has equal weight within its criterion. The RMSEs are descriptive and do not weight the choice of inputs. Ch denotes the TB path, S the static-DMFT shift, and Ve the scaled exchange from [Ve26].
+| Search | $n_k$ | $a$ | $b$ | Stiffness tolerance | 0 GPa (K) | 18 GPa (K) | Difference (K) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Original | 24 | 2e−4 | 0.05 | 1e−4 | 114.722 | 117.028 | +2.306 |
+| Retain absolute floor | 24 | 2e−4 | 1e−4 | 1e−4 | 114.546 | 113.986 | −0.560 |
+| Retain absolute floor | 40 | 2e−4 | 1e−4 | 1e−4 | 112.818 | 109.270 | −3.548 |
+| Refine pairing alone | 24 | 0 | 1e−4 | 1e−4 | 114.499 | 113.851 | −0.648 |
+| Main | 24 | 0 | 1e−4 | 1e−6 | 114.496 | 113.851 | −0.645 |
+| Main | 40 | 0 | 1e−4 | 1e−6 | 112.635 | 109.139 | −3.496 |
+| Tighter | 24 | 0 | 1e−5 | 1e−7 | 114.494 | 113.847 | −0.648 |
+| Tighter | 40 | 0 | 1e−5 | 1e−7 | 112.635 | 109.134 | −3.500 |
+| Rematch bare filling | 40 | 0 | 1e−4 | 1e−6 | 111.395 | 103.393 | −8.002 |
+
+At $n_k=24$ the widths of the pairing brackets at 0 and 18 GPa fall from 3.72 and 9.26 K to 0.0073 and 0.0181 K, respectively. The refined $T_{\rm pair}$ values are 140.41 and 192.28 K. Tightening the pairing bracket alone reverses the **stiffness** ordering. At $n_k=24$ changing just the stiffness tolerance after this step moves either value by less than 0.003 K. Both main rows use **all ten pressures** and have their global sampled maximum at 0 GPa. The tighter runs also reduce the DSB convergence tolerance to $4\times10^{-7}$. They check the three leading candidates (0, 15 and 18 GPa) on each mesh. Each temperature changes by less than 0.01 K. All these focused stiffness values come from bracketed roots.
+
+The last row recomputes $\mu/t$ for bare $n_c=0.56$ on the 40 grid, giving $-1.207263$. It checks only 0, 15 and 18 GPa. Changing the mesh also changes the sampled $\max_{\rm window}\xi^2$ from 3.0614 to 3.0052 at fixed $\mu/t$. The mesh and filling prescription affect the absolute temperatures much more than further bisection. These tests support withdrawing the 18 GPa assignment. They do not establish a continuum peak position.
+
+**Why the count at 0 GPa is five.** A second close comparison changes when all 24 curves are refined. For `V_2txz|J_se_ve|dz_ch` at 0 and 70 GPa the earlier rule gives 114.72 and 116.50 K. The main rule at $n_k=24$ gives 114.50 and 114.23 K and the tighter rule gives 114.49 and 114.23 K. At $n_k=40$ these two points give 112.63 and 119.25 K, so their ranking is **mesh sensitive** (see `other_switch` in the focused checks). Its 18 GPa estimate on the main grid is 41.76 K. Hence the histogram changes at 70 as well as 18 GPa, and the extra count at 0 GPa is specific to the stated mesh.
+
+**Comparison with measured criteria.** At 18.2, 30, 50 and 80.2 GPa the observed onsets are 83.0, 68.0, 53.4 and 38.0 K. At 30 and 50 GPa the corresponding midpoints are 56.7 and 41.2 K and the zero-resistance values are 8.2 and 3.4 K. The table uses the subset $P=(0,18,30,50,80)$ GPa for displaying temperatures. For the root-mean-square errors (RMSEs), we linearly interpolate the full theory grid to **each criterion's own** tabulated pressures at $P\ge15$ GPa. The onset datum at 80.2 GPa uses the 80 GPa theory endpoint. Each experimental point has equal weight within its criterion (13 onset, 10 midpoint and 7 zero-resistance observations). The RMSEs are descriptive and do not weight the choice of inputs. Ch denotes the TB path, S the static-DMFT shift, Ve the scaled exchange from [Ve26] and $R=2\sqrt{Z_x}$. The last three columns are RMSEs in kelvin.
+
+| $V/t_{xz}$, $J$, $\delta_z$ | Pair (K) | BKT (K) | Pair peak K (GPa) | Pair vs onset | $0.3$ pair vs mid | BKT vs mid / zero |
+|---|---|---|---:|---:|---:|---:|
+| 1, Yi, Ch | 0, 0, 129, 157, 121 | 0, 0, 109, 125, 33 | 162.7 (60) | 79.6 | 30.2 | 60.3 / 86.4 |
+| 1, Yi, S | 0, 161, 182, 205, 128 | 0, 102, 133, 121, 24 | 208.7 (60) | 120.3 | 21.3 | 61.7 / 109.8 |
+| 1, Zh8, Ch | 0, 0, 0, 127, 156 | 0, 0, 0, 105, 62 | 159.4 (70) | 75.7 | 45.0 | 62.7 / 51.8 |
+| 1, Zh8, S | 0, 143, 168, 189, 171 | 0, 65, 67, 77, 43 | 191.7 (60) | 110.0 | 22.9 | 27.7 / 62.3 |
+| 1, Zh4, S | 0, 107, 127, 145, 116 | 0, 29, 31, 36, 20 | 145.0 (50) | 68.6 | 21.3 | 22.0 / 25.5 |
+| 1, Ve, S | 0, 119, 135, 149, 168 | 0, 38, 36, 38, 41 | 167.9 (80) | 81.0 | 22.8 | 20.7 / 31.7 |
+| R, Yi, S | 16, 227, 318, 332, 157 | 16, 133, 158, 124, 18 | 332.1 (50) | 226.1 | 44.1 | 74.9 / 128.9 |
+| R, Zh8, S | 0, 176, 232, 275, 234 | 0, 92, 70, 76, 36 | 278.3 (60) | 175.8 | 36.8 | 31.0 / 73.3 |
+| 2, Yi, S | 139, 221, 369, 376, 156 | 112, 155, 169, 128, 14 | 379.3 (40) | 261.9 | 53.7 | 82.7 / 139.4 |
+| 2, Zh8, S | 140, 192, 261, 307, 247 | 114, 114, 78, 79, 32 | 308.4 (60) | 201.2 | 42.5 | 34.9 / 82.7 |
+| 2, Zh4, Ch | 140, 52, 78, 114, 159 | 114, 51, 67, 88, 32 | 169.5 (70) | 57.0 | 33.7 | 36.0 / 58.1 |
+
+For example, with $V=t_{xz}$ and Zh8 the filling shift changes the pairing prediction at 30 GPa from no detected crossing to 168 K. The estimated stiffness temperature of 67 K is much nearer the measured midpoint there than the measured zero-resistance temperature. Over the comparison range the errors are 27.7 and 62.3 K, respectively. With $V=2t_{xz}$ all eight combinations already have pairing at ambient pressure (139–140 K). All six Ve pairing curves have their largest value at 80 GPa. These examples show the sensitivity to the chosen input path. They do not establish that a particular exchange shape is required for a downturn.
+
+**Checks on other modeling choices.** At 22, 30, 40, 60 and 80 GPa, replacing the nearest-neighbor dispersion and fixed $\mu/t$ by the [Ch26] hoppings $t,t_2,t_3$ and a bare filling matched to $n_x(P)$ changes the $V=t_{xz}$, Zh8, Ch pairing values from $(0,0,0,141,156)$ to $(79,101,124,149,154)$ K. This is a combined change of band and filling prescription. The auxiliary `dz_yi` sensitivities find no crossing at any sampled pressure from 15 GPa up for their three input choices. These checks limit what can be inferred about the cause of a missing crossing.
+
+Switching from `U_zh` to `U_ve` changes the pairing temperature by at most 0.93 K for $V=t_{xz}$, Zh8, Ch and 2.24 K for $V_{\rm ren}$, Zh8, S on this grid. The $U=\infty$ check of the former, which also drops the finite-$U$ occupation-difference constraint, has no detected crossing at any sampled pressure. We do not assign a peak to that all-zero sensitivity curve.
+
+The stiffness is also sensitive to its assumed gap and self-energy. With $V_{\rm ren}$, Zh8 and S at 30 GPa, $r=(4.3,7.5,8,9)$ gives $(25.8,63.5,70.2,83.7)$ K. Omitting the self-energy in the stiffness calculation gives 216.1 K at $r=8$. These model choices matter even when the pairing bracket is narrow.
 
 ### 5.2 Filling and exchange contributions to the bulk pressure change
 
@@ -149,6 +200,23 @@ $$
 \big[f(S\cup\{i\})-f(S)\big].
 $$
 The code evaluates all 32 subsets per interval. [Verification](verify_revision.py) independently averages the 120 permutations using the saved temperatures. The sum identity checks the arithmetic. It does not make the decomposition causal or remove the effect of undetected low-temperature crossings. In particular, the intervals are labeled by their endpoints because some calculations increase from 30 to 80 GPa.
+
+All contributions in the five rightmost columns are in kelvin. Figure 1d shows the same four input choices in table order, with TB denoting Ch and S the static shift. The maximum absolute difference between the sum of the permutation averages and the change of the unrounded endpoints is below $10^{-12}$ K. Entries below are rounded independently.
+
+| $V/t_{xz}$, $J$, $\delta_z$ | GPa | Pair endpoints (K) | Net (K) | $\delta_z$ | $J$ | $t$ | $V$ | $U$ |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| 1, Yi, Ch | 15→30 | 0.0 → 129.0 | +129.0 | +81.4 | +47.0 | +4.4 | -5.0 | +1.2 |
+| 1, Yi, Ch | 30→80 | 129.0 → 121.4 | -7.6 | +82.9 | -95.5 | +8.1 | -3.1 | 0.0 |
+| 1, Zh8, Ch | 15→30 | 0.0 → 0.0 | +0.0 | +20.5 | +2.7 | +4.1 | -27.4 | +0.1 |
+| 1, Zh8, Ch | 30→80 | 0.0 → 156.0 | +156.0 | +145.9 | -10.2 | +23.5 | -3.1 | 0.0 |
+| R, Zh8, S | 15→30 | 131.7 → 232.2 | +100.5 | +75.6 | +13.0 | +5.3 | +6.8 | -0.2 |
+| R, Zh8, S | 30→80 | 232.2 → 234.3 | +2.2 | +9.4 | -35.2 | -1.2 | +29.0 | +0.2 |
+| 2, Zh4, Ch | 15→30 | 26.1 → 77.6 | +51.5 | +46.8 | -21.6 | -20.1 | +52.0 | -5.6 |
+| 2, Zh4, Ch | 30→80 | 77.6 → 158.9 | +81.3 | +53.8 | -4.4 | -21.5 | +44.4 | +9.0 |
+
+**15 to 30 GPa.** The filling contribution is largest in two of the three rises (+81.4 K with Yi and +75.6 K with renormalized hybridization and Zh8). For doubled hybridization with Zh4, $V$ contributes +52.0 K compared with +46.8 K from filling. With $V=t_{xz}$, Zh8 and Ch, both endpoints have no detected crossing. Some intermediate combinations do pair, so opposing contributions can sum to zero. No single input dominates all four changes.
+
+**30 to 80 GPa.** The assigned filling contribution is positive in each case (+9.4 to +145.9 K), and the exchange contribution is negative (−95.5 to −4.4 K). The total decreases only in the first row pair. In the renormalized Zh8 case, a small net end-to-end increase coexists with a decrease after the 60 GPa maximum. The measured onset falls by about 30 K between 30 and 80.2 GPa. The decomposition therefore identifies competing effects within the selected model paths without explaining that decline quantitatively.
 
 ![Hydrostatic film pressure, rare-earth substitution, oxygen tuning and the one-orbital comparison](fig2_films_doping_and_hund.png)
 
@@ -171,7 +239,7 @@ The Yi DSB values rise from 0 to moderate compression and fall by $-4.1\%$. We d
 
 **Rare-earth substitution at ambient pressure (Fig. 2b).** For Pr, Nd, Sm, Dy, Eu, Y at similar in-plane lattice spacing, [Os26] gives decreasing $c$ (about 20.73 to 19.85 Å), with onsets 47, 42, 41, 20, 10 K and no observed transition for Y. This is a different path from changing the substrate. With the assumed law $J(c)=J_{\rm RIXS}(-2\%)(20.51\,{\rm \AA}/c)^7$, $V=t_{xz}$, and common bare $n_c=0.56$, the fixed $\delta_z=0.02,0.06$ cases have no detected pairing. At $\delta_z=0.14$, $T_{\rm pair}$ rises from 112 to 125 K. The exponent 14 check at 0.06 also gives no crossing.
 
-[The supplement](run_supplement.py) tests a negative fixed $\delta_z=-0.06$ and an illustrative linear shift $\delta_z=-0.06+0.08(20.73-c)/0.88$ with $c$ in Å and bare $n_x=0.5+\delta_z$. The latter moves toward the suppressed pairing region near half filling. This assumed shift is not a measured occupation trajectory. A separate positive-filling control uses the interpolated $J_{\rm Yi}(-2\%)$ as the anchor for the same seventh-power law.
+[The supplement](run_supplement.py) tests a negative fixed $\delta_z=-0.06$ and an illustrative linear shift $\delta_z=-0.06+0.08(20.73-c)/0.88$ with $c$ in Å and bare $n_x=0.5+\delta_z$. The RIXS-based $0.3T_{\rm pair}$ at fixed filling is $(37.4,37.4,37.4,38.8,38.8,38.8)$ K in the order above. With the shift it is $(37.4,37.4,37.4,0,0,0)$ K as $n_z$ moves toward one electron. The shift is hypothetical. It produces a sharper loss than the measured onset and relies on the scan threshold. For the separate $\delta_z=+0.06$ check anchored to the corrected $J_{\rm Yi}(-2\%)$, the same seventh-power law gives $T_{\rm pair}=(0,0,0,0,0,19.5)$ K. The last value is close to the lower scan limit.
 
 **Hydrostatic compression of strained films (Fig. 2a).** [Osada et al., Figs. 3–4](https://arxiv.org/pdf/2608.17745) resolve a high and, at elevated pressure, a low resistive transition. The higher feature reaches 67 K for Sm and 73 K for Nd at 16 GPa. In the distinct (La,Pr)/(La,Sr) bilayer heterostructure, [Q. Li et al., Fig. 4](https://arxiv.org/pdf/2507.10399) report onset near 35.5 K at ambient pressure, 61.5 K at 9 GPa and 55 K at 13 GPa.
 
@@ -186,6 +254,8 @@ At $\alpha=0.34$ and $V=t_{xz}$, setting $\delta_z=0.065s$ gives no crossing. Th
 | 12 | 65.9 / 31.5 | 69.6 / 50.0 | 120 / 61 | 153 / 111 |
 | 16 | 67.0 / 29.7 | 73.0 / 49.1 | 128 / 58 | 195 / 86 |
 | 20 | 65.0 / 28.1 | 68.9 / 49.1 | 133 / 56 | 216 / 61 |
+
+One can separate the two assumptions at fixed pressure. At 16 GPa with $V=t_{xz}$, holding $\delta_z=0.124$ and changing only the exchange slope $\alpha$ through $0.11,0.34,1.15$ gives $T_{\rm pair}=121.5,128.0,136.0$ K and $T_{\rm BKT}=48.1,57.6,81.2$ K. With $\delta_z=0.052$ at the same pressure there is no detected pairing for any of the three slopes. The difference between these two assumed fillings is larger than the variation of the pairing scale across the exchange choices. These film calculations hold the itinerant chemical potential at the bulk reference value.
 
 The stiffness estimates reach tens of kelvin, but the chosen path misses the ambient-pressure transition and its pairing scales generally exceed the higher feature. There is no assumed identification of the lower film feature with a BKT transition. Neither path isolates a film exchange contribution experimentally.
 
@@ -205,26 +275,29 @@ We use the $-2\%$ film exchange for every oxygen value. The next table uses $V=t
 | +0.21 | 0 / 0 | +0.029, 0.319 | 0 / 0 | 0 / 0 | 112 |
 
 - With the negative initial $\delta_z$, hole doping moves the $z$ orbital toward one electron. At either exchange the calculated onset is already lost on the sampled grid at $+0.16$ where the measured onset is still 33 K. The RIXS heuristic $0.3T_{\rm pair}$ gives 37.4 K at zero doping, close to the 39.2 K midpoint there, but the stiffness estimate increases to 82.6 K at $+0.04$ as the measured midpoint falls. A match at one point does not recover the curve.
-- Lowering the TB energy offset to 0.38 eV to bring the $\gamma$ pocket to $E_F$ gives $\delta_z=+0.072$ at zero doping and $+0.208$ at $+0.21$. Pairing then appears on adding holes in the RIXS case. This alternative changes the band structure as well as the initial occupation. The two results illustrate sensitivity to the hole partition.
+- Lowering the TB energy offset to 0.38 eV to bring the $\gamma$ pocket to $E_F$ gives $\delta_z=+0.072$ at zero doping and $+0.208$ at $+0.21$. Pairing then appears on adding holes in the RIXS case. At the corrected Yi exchange this alternative gives $T_{\rm pair}=(0,0,75.2,115.5,129.3,129.3)$ K in the same doping order. This alternative changes the band structure as well as the initial occupation. The two results illustrate sensitivity to the hole partition.
 - The linear check $\delta_z=\delta_O$ with $J=0.1t$ gives no crossing at $\delta_O=0$ but $T_{\rm pair}=52.5$ K at $+0.21$. Negative $\delta_O$ can introduce vacancy scattering and disrupt apical exchange paths. The clean calculations omit both effects.
 
-The data file also includes the $U=2$ eV TB occupation check, doubled hybridization, a shifted linear path and exchange dilution by $(1-\lvert\delta_z\rvert)^2$. In the TB checks the band table changes the occupations used as inputs, while the DSB energy scales remain those of the reference film. The supplemental and main film calculations now use the same scan, chemical potential prescription and bisection for the same TB point.
+The data file also includes the $U=2$ eV TB occupation check, doubled hybridization, a shifted linear path and exchange dilution by $(1-\lvert\delta_z\rvert)^2$. In the TB checks the band table changes the occupations used as inputs, while the DSB energy scales remain those of the reference film. The supplemental and main film calculations now use the same scan, chemical potential prescription and bisection for the same TB point. For the linear paths we use a fixed bare filling of 0.50 for the itinerant band.
 
 ### 5.5 One-orbital Hund comparison
 
-These are **pairing** temperatures in kelvin for the direct-exchange SBMF baseline, with $n_k=64$. They should be distinguished from the DSB stiffness temperatures and from a measured resistive transition.
+These are **pairing** temperatures in kelvin for the direct-exchange SBMF baseline, with $n_k=64$ unless specified. In Fig. 2e–f, numbers in parentheses indicate the Hund mesh size. They should be distinguished from the DSB stiffness temperatures and from a measured resistive transition.
 
 **Epitaxial strain.** At $0,-1.2,-2.0,-4.1\%$, respectively, the corrected Yi result is $0.124,0.663,1.329,40.977$ K (Section 5.3). It **increases with compression** on this grid even though $n_x$ decreases. The exchange simultaneously increases from 0.137 to 0.593 eV. The RIXS route gives $0.132,0.298,0.368$ K for the first three strains. At $-2\%$, neither baseline reaches the observed onset above 40 K. The calculated 41 K with Yi exchange is at $-4.1\%$.
+
+**Mesh check.** The [focused Hund calculation](hund_grid_check.json) changes only the SBMF mesh, keeping the TB occupations and interpolated exchanges fixed. At $n_k=128$ it gives $(0,0.752,0.394,40.088)$ K. Here zero means that the linearized kernel did not exceed one at the lower endpoint $10^{-5}t$ (about 0.046 K at 0% strain), so the solver did not bracket a transition. The sub-kelvin scales depend on the discrete sampling near the Fermi level. In particular, the $-1.2\%$ and $-2\%$ points exchange order. Thus the original conclusion of a reversed strain trend is withdrawn, and a strictly monotone physical trend is also unresolved. Both meshes give a large increase at the strongest modeled compression.
 
 **Hole doping.** The following runs all use the same `TB_no_gamma_U4` occupations. The corrected $-2\%$ exchange is 0.28406 eV ($0.607t$). The other two exchange choices are controls.
 
 | $\delta_O$ | −0.16 | −0.08 | 0 | +0.04 | +0.16 | +0.21 |
 |---|---:|---:|---:|---:|---:|---:|
-| Yi | 6.392 | 1.633 | 1.329 | 1.522 | 1.576 | 0.410 |
+| Yi, $n_k=64$ | 6.392 | 1.633 | 1.329 | 1.522 | 1.576 | 0.410 |
+| Yi, $n_k=128$ | 4.815 | 0.706 | 0.394 | 0.363 | 0.652 | 0.225 |
 | RIXS | 0.814 | 0.383 | 0.368 | 0.465 | 0.623 | 0.178 |
 | $0.8t$ | 27.452 | 12.787 | 6.325 | 5.942 | 3.248 | 0.889 |
 
-The corrected Yi series falls overall but has a small rise from 0 to $+0.16$. Only the $0.8t$ row falls at every step. The equality of the $-2\%$ strain and undoped film results at the same inputs is a cross-check. Small temperatures can be sensitive to the position of the Fermi level between momentum samples. We do not interpret the small reversals as resolved physical structure.
+Both corrected Yi series fall overall but have a small rise from $+0.04$ to $+0.16$. Only the $0.8t$ row falls at every step. The equality of the $-2\%$ strain and undoped film results at the same inputs is a cross-check. Small temperatures can be sensitive to the position of the Fermi level between momentum samples. We do not interpret the small reversals as resolved physical structure.
 
 **Other paths.** Pure SBMF in bulk gives a maximum of 529.6 K at 30 GPa with Yi exchange, versus 83 K onset near 18 GPa. The peak pairing scales are 14.3, 1.0 and 1.8 K for `J_zh8`, `J_zh4` and `J_se_ve`. The Gutzwiller check gives 1690 K for Yi and 157 K for `J_zh8`. In the separate AP lanthanide scenario, fixed $n_x=0.50$ and $J_{\rm RIXS}(c)\propto c^{-7}$ give 0.57 K for Pr and 1.46 K for Y. That change runs counter to the measured trend across the substituted films. It says nothing about the sign of the substrate-strain response.
 
@@ -238,7 +311,7 @@ The open question is whether one consistent set of independently constrained mat
 
 ## 7. Reproduction
 
-Use Python 3.10 or later with NumPy, SciPy and Matplotlib. Run `bash reproduce_all.sh` in this folder to regenerate the benchmarks, trajectories, supplement, focused bulk checks and figures in sequence on one CPU thread. Run `python3 verify_revision.py` for fast checks of the saved results. See [README.md](README.md) for the individual commands and interpretation of the data fields.
+Use Python 3.10 or later with NumPy, SciPy and Matplotlib. Run `bash reproduce_all.sh` in this folder to regenerate the benchmarks, trajectories, supplement, focused bulk and Hund grid checks, and figures in sequence on one CPU thread. Run `python3 verify_revision.py` for fast checks of the saved results. See [README.md](README.md) for the individual commands and interpretation of the data fields.
 
 ## 8. References
 

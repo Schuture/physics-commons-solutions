@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from datasets import YI25_JPERP_STRAIN, yi_strain_exchange
-from dsb_solver import _fermion_occupation
+from dsb_solver import _fermion_occupation, EV_TO_K
 
 HERE = Path(__file__).resolve().parent
 DISPUTED = "V_2txz|J_zh8|dz_dmft_static|U_zh|bs1"
@@ -97,6 +97,13 @@ def check_strain(tr, supplement):
         for v, z in product(('V_txz', 'V_2txz'), ('dz0', 'dz006', 'dz014')):
             r = c[i]['J_yi|' + v + '|' + z]
             require(0 <= r['TBKT_K'] <= r['Tp_K'], "Fixed-filling strain temperatures")
+        close(c[i]['dz_tb'], tb[i]['dz_tb'])
+        close(c[i]['nx_tb'], tb[i]['n_x_tb'])
+        for key in ('J_yi|V_txz', 'J_yi|V_2txz'):
+            point = tb[i][key]
+            require(point['ref_converged'], "Unconverged strain point")
+            close(0.3*point['Tp_K'], point['T03_K'])
+            require(0. <= point['TBKT_K'] <= point['Tp_K'], "TB strain stiffness")
     close(e['exchange_eV']['J_yi'], js[2], 1e-13)
     for row in supplement['Ln_dz_neg006']:
         close(row['J_yi_p7'], js[2]*(20.51/row['c_A'])**7, 1e-13)
@@ -124,6 +131,14 @@ def check_strain(tr, supplement):
                 close(r['n_x'], orbitals[i]['n_x'])
                 close(r['delta_z'], orbitals[i]['delta_z'])
                 close(0.3*r['T_pair_K'], r['T_0p3_K'])
+                require(r['ref_converged'] and not r['unconverged_steps'], "DSB doping convergence")
+                if r['T_pair_K']:
+                    require(r['bs_eig_lo'] >= 1. > r['bs_eig_hi'], "DSB doping BS bracket")
+                    require(r['BKT_method_8'] in ('root', 'low_T_estimate', 'upper_cap'),
+                            "Missing calculated stiffness")
+                else:
+                    require(r['BKT_method_8'] == 'no_pair' and r['bs_eig_Tmin'] < 1.,
+                            "No-pair diagnostic")
                 counts['DSB_points'] += 1
     require(counts == {'Hund_points': 18, 'DSB_points': 36}, "Yi doping coverage")
     for j, skey in [('J_yi', 'doping_tb_U4_Yi_BKT'), ('J_rixs', 'doping_tb_U4_BKT')]:
@@ -146,7 +161,27 @@ def check_strain(tr, supplement):
             'DSB_Yi_TB_BKT_K': [r['J_yi|V_txz']['TBKT_K'] for r in tb],
             'oxygen_axis': axis, 'Yi_doping_checked': dict(counts),
             'Hund_Yi_pair_U4_doping_K': [x['T_pair_K'] for x in f['doping']['TB_no_gamma_U4|J_yi']],
-            'DSB_Yi_pair_U4_doping_K': [x['Tp_K'] for x in supplement['doping_tb_U4_Yi_BKT']]}
+            'DSB_Yi_pair_U4_doping_K': [x['Tp_K'] for x in supplement['doping_tb_U4_Yi_BKT']],
+            'DSB_Yi_BKT_U4_doping_K': [x['TBKT_K'] for x in supplement['doping_tb_U4_Yi_BKT']],
+            'DSB_Yi_pair_gamma_doping_K': [x['T_pair_K'] for x in
+                                           e['dsb_curves']['TB_gamma_at_EF|J_yi|V_txz']]}
+
+
+def check_hund_grid(tr, grid):
+    require(grid['nk'] == [64, 128], "Hund mesh pair")
+    f = tr['F_hund_sbmf']
+    for pt, stored in zip(grid['strain'], f['strain'], strict=True):
+        close(pt['strain_pct'], stored['strain_pct'])
+        close(pt['n_x'], stored['n_x'])
+        close(pt['J_yi_eV'], stored['J_yi_eV'])
+        close(pt['T_pair_K']['64'], stored['Tp_Jyi_K'])
+    for pt, stored in zip(grid['TB_no_gamma_U4'], f['doping']['TB_no_gamma_U4|J_yi'], strict=True):
+        close(pt['strain_pct'], -2.)
+        close(pt['delta_O'], stored['delta_O'])
+        close(pt['n_x'], stored['n_x'])
+        close(pt['J_yi_eV'], stored['J_eV'])
+        close(pt['T_pair_K']['64'], stored['T_pair_K'])
+    return {k: [pt['T_pair_K']['128'] for pt in grid[k]] for k in ('strain', 'TB_no_gamma_U4')}
 
 
 def check_bracket(pt, settings):
@@ -204,6 +239,7 @@ def check_bulk(tr, peak):
         require(max(pair) > pair[i18] and max(bkt) > bkt[i18], "Check ranking at 18 GPa: "+k)
         table[k] = {'pair_argmax_GPa': p[ip], 'pair_max_K': pair[ip], 'pair_at_18_K': pair[i18],
                     'BKT_argmax_GPa': p[ib], 'BKT_max_K': bkt[ib], 'BKT_at_18_K': bkt[i18],
+                    'pair_max_minus_18_K': pair[ip] - pair[i18],
                     'BKT_max_minus_18_K': bkt[ib] - bkt[i18],
                     'BKT_max_method': pts[ib]['BKT_method_8']}
     for field, array in all_values.items():
@@ -211,8 +247,29 @@ def check_bulk(tr, peak):
             vector = a['core_24_envelope'][field+'_'+name+'_K']
             for i, column in enumerate(zip(*array)):
                 close(vector[i], fn(column))
-    require(peak['case'] == DISPUTED, "Focused curve")
+    require(peak['case'] == DISPUTED and peak['gap_ratio'] == 8., "Focused curve")
+    require(tr['meta']['bulk_bisection']['tol_abs'] == 0.
+            and tr['meta']['bulk_bisection']['tol_rel'] == 1e-4, "Bulk tolerance")
     require(peak['coarse_24']['T_BKT_18_minus_0_K'] > 0, "Coarse comparison")
+    focused = {}
+    for name in ('coarse_24', 'original_floor_24', 'original_floor_40', 'pair_only_24',
+                 'refined_24', 'refined_40', 'tighter_24', 'tighter_40', 'rematched_40'):
+        run = peak[name]
+        mu_grid = 40 if name == 'rematched_40' else 24
+        require(run['mu_grid'] == mu_grid and run['nk'] == int(name[-2:]), "Mesh convention")
+        if mu_grid == 24:
+            close(run['mu'], tr['meta']['mu_q_bulk'])
+        values = {pt['P']: pt['T_BKT_K'] for pt in run['points']}
+        for pt in run['points']:
+            require(pt['BKT_method_8'] == 'root', "Focused stiffness root")
+            require(pt['ref_error'] <= run['settings']['solver_tol'], "Inner convergence")
+            require(pt['bs_eig_lo'] >= 1 > pt['bs_eig_hi'], "Focused BS bracket")
+            if not run['settings']['tol_abs']:
+                check_bracket(pt, run['settings'])
+        diff = values[18.] - values[0.]
+        close(diff, run['T_BKT_18_minus_0_K'])
+        require((diff > 0) == (name == 'coarse_24'), "Stiffness ordering")
+        focused[name] = {'BKT_0_K': values[0.], 'BKT_18_K': values[18.], 'difference_K': diff}
     for suffix in ('24', '40'):
         run = peak['refined_'+suffix]
         require([pt['P'] for pt in run['points']] == p, "Incomplete focused grid")
@@ -224,17 +281,95 @@ def check_bulk(tr, peak):
         for pt in peak['tighter_'+suffix]['points']:
             check_bracket(pt, peak['tighter_'+suffix]['settings'])
             other = run['points'][p.index(pt['P'])]
-            close(pt['T_BKT_K'], other['T_BKT_K'], 0.05)
+            close(pt['T_BKT_K'], other['T_BKT_K'], 0.01)
     for pt, saved in zip(peak['refined_24']['points'], a['curves'][DISPUTED]['points'], strict=True):
         close(pt['T_pair_K'], saved['T_pair_K'])
         close(pt['T_BKT_K'], saved['T_BKT_K']['8.0'])
-    result = {'core_count': len(table), 'BKT_methods': dict(methods),
+    # The second close comparison explains the change in the 70 GPa count.
+    other = peak['other_switch']
+    name = 'V_2txz|J_se_ve|dz_ch|U_zh|bs1'
+    require(other['case'] == name, "Other switch")
+    margins = {}
+    for key in ('coarse_24', 'refined_24', 'tighter_24', 'refined_40'):
+        run = other[key]
+        pt0, pt70 = run['points']
+        require(pt0['P'] == 0. and pt70['P'] == 70., "Pressure comparison")
+        close(pt0['T_BKT_K'], peak[key]['points'][0]['T_BKT_K'])
+        margin = pt70['T_BKT_K'] - pt0['T_BKT_K']
+        close(margin, run['T_BKT_70_minus_0_K'])
+        require((margin > 0) == (key in ('coarse_24', 'refined_40')), "Mesh sensitivity")
+        if key == 'refined_24':
+            for pt in (pt0, pt70):
+                saved = a['curves'][name]['points'][p.index(pt['P'])]
+                close(pt['T_BKT_K'], saved['T_BKT_K']['8.0'])
+        margins[key] = margin
+    result = {'core_count': len(table), 'other_switch_BKT_70_minus_0_K': margins, 'BKT_methods': dict(methods), 'focused_comparison': focused,
               'flagged_steps_case_P_count_refOK': flags, 'by_curve': table}
     for kind in ('pair', 'BKT'):
         histogram = Counter(r[kind+'_argmax_GPa'] for r in table.values())
+        result[kind+'_minimum_max_minus_18_K'] = min(r[kind+'_max_minus_18_K'] for r in table.values())
         result[kind+'_argmax_counts_GPa'] = {str(int(k)): histogram[k] for k in p}
         result[kind+'_range_K'] = [fn(x for line in all_values['T_'+kind] for x in line) for fn in (min, max)]
     return result
+
+
+def check_other_sweeps(tr):
+    """Check bracket widths and temperature conventions outside the main grid."""
+    meta, a = tr['meta'], tr['A_bulk_pressure']
+    summary = {}
+    auxiliary = [key for key in a['curves'] if key not in a['core_keys']]
+    require(len(auxiliary) == 15, "Auxiliary bulk cases")
+
+    def inspect(rows, settings, expected):
+        methods, flags = Counter(), []
+        for key, index, pt in rows:
+            tp = pt['T_pair_K']
+            close(pt['T_0p3_K'], .3 * tp)
+            methods[pt['BKT_method_8']] += 1
+            threshold = 0.625 if 'bs0625' in key else 1.
+            if pt['unconverged_steps'] or not pt['ref_converged']:
+                flags.append([key, index])
+            if tp == 0:
+                require(pt['bs_eig_Tmin'] < threshold and pt['BKT_method_8'] == 'no_pair',
+                        "Undetected pairing diagnostic")
+                close(pt['T_BKT_K']['8.0'], 0.)
+                continue
+            lo, hi = pt['T_pair_bracket_K']
+            close(tp, (hi+lo)*.5)
+            require(pt['bs_eig_lo'] >= threshold > pt['bs_eig_hi'], "Bracket threshold")
+            require(pt['BKT_method_8'] in ('root', 'upper_cap', 'low_T_estimate'),
+                    "Missing stiffness diagnostic")
+            limit = settings['tol_rel']*lo
+            if settings['tol_abs']:
+                # All film hopping energies are at most 0.49842 eV. Recover
+                # the actual value from the film pressure table or use E's 0.468.
+                t = tr['D_film_pressure']['inputs']['t_P'][index] if 'P' in pt else .468
+                limit = max(settings['tol_rel']*lo, settings['tol_abs']*t*EV_TO_K)
+            require(0 <= hi-lo <= limit+1e-9, "Temperature width")
+        require(sum(methods.values()) == expected, "Missing trajectory points")
+        return {'points': expected, 'BKT_methods': dict(methods), 'flags_case_index': flags}
+
+    for key in auxiliary:
+        curve = a['curves'][key]
+        bkt = [pt['T_BKT_K']['8.0'] for pt in curve['points']]
+        peak = curve['metrics_TBKT_vs_mid']
+        close(max(bkt), peak['T_peak_K'])
+        if max(bkt) > 0:
+            close(a['P_grid'][bkt.index(max(bkt))], peak['P_peak_GPa'])
+        else:
+            require(peak['P_peak_GPa'] is None and peak['T80_over_Tpeak'] is None,
+                    "A flat zero trajectory has no assigned peak")
+    sensitivity = ((k, i, pt) for k in auxiliary
+                   for i, pt in enumerate(a['curves'][k]['points']))
+    hoppings = (('t2_t3', i, pt) for i, pt in enumerate(a['realistic_t2t3_check']))
+    summary['auxiliary_bulk'] = inspect(sensitivity, meta['bulk_bisection'], 150)
+    summary['longer_range_hopping'] = inspect(hoppings, meta['bulk_bisection'], 5)
+    for section, data_key, n in [('D_film_pressure', 'curves', 90),
+                                 ('E_film_doping', 'dsb_curves', 138)]:
+        rows = ((k, i, pt) for k, pts in tr[section][data_key].items()
+                for i, pt in enumerate(pts))
+        summary[section] = inspect(rows, meta['film_bisection'], n)
+    return summary
 
 
 def check_shapley(tr):
@@ -278,7 +413,9 @@ def main():
     cert = {
         'occupation_complex_vs_real_max_error': check_occupation_sum(),
         'film': check_strain(tr, read('supplement_checks.json')),
+        'Hund_nk128_pair_K': check_hund_grid(tr, read('hund_grid_check.json')),
         'bulk': check_bulk(tr, read('bulk_peak_checks.json')),
+        'other_sweeps': check_other_sweeps(tr),
         'shapley': check_shapley(tr),
     }
     if args.write:
