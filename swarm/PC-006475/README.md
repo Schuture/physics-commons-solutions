@@ -1,0 +1,7 @@
+# PC-6475: GD-1 refit with evolved CDM subhalos: binary-marginalized velocity dispersion shows no clear need for extra compactness
+
+In refits of GD-1's three-bin radial-velocity dispersion with tidally stripped CDM subhalos, growing Milky Way plus LMC potentials, evolving encounter rates and impulsive flybys, using cocoon-cleaned DESI DR2 data marginalized over binary scatter, the joint evolved-CDM cells give Bayes factors for compact (A_r ≤ 0.35) versus CDM (A_r = 1) of 0.53–0.72, with A_r = r_50/r_50,CDM < 0.93–1.11 (68%) and < 1.78–1.85 (95%). In the triaxial-halo cell, the 68% lower limits on equivalent-Hernquist c_-2 at M_200 = 10^5, 10^6, 10^7 solar masses are 65.7, 56.1, 47.9, compared with CDM reference values of 73.2, 62.5, 53.4.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-6475
+
+Limits: The static baseline already shows little preference for compactness (Bayes factor 1.05 on the published posteriors) and does not reproduce the published lower limits, so the difference from the original study cannot be attributed to evolved CDM alone; moving the progenitor raises that factor to 2.48. With zero binary scatter, a preference for compact subhalos remains (Bayes factor 1.44–4.16 in several evolved cells, 21.0 in the 3.5–8 Gyr cell, some with low effective sample size). The linearized perturbation method is biased at 10 Gyr and breaks down at 12 Gyr, and the static-test Bayes factor shifts from 1.49 to 1.96 when the encounter cylinder is widened.
