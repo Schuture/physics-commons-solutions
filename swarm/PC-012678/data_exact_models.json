@@ -166,8 +166,8 @@
       "phi_1overc": "(0.0 + 0.00974355597892823865j)",
       "a_E_dS_straight": "(9.43764934086661777e-6 + 201.7140497276916j)",
       "phi_dS_straight": "(0.0097147095203807849 + 0.0000288969094086015899j)",
-      "I_h_plus_ghy_plus_ct_Re": "23.685858334987807225",
-      "I_h_plus_ghy_plus_ct_Im": "0.049585105399192483645",
+      "I_reg_at_dS_Re": "23.685858334987807225",
+      "I_reg_at_dS_Im": "0.049585105399192483645",
       "Re_I_tot_dS_minus_exact_susy": "-0.0011922276266535",
       "S_susy_at_dS": "(15.15910880360467 + 0.1352743211448348j)",
       "S_susy_at_EAdS": "15.02503465320015"
@@ -182,7 +182,7 @@
       "invc_b": "27.296513491811757693",
       "invc_chi": "(0.071792325820295280342 - 0.0015779830854616677989j)"
     },
-    "c_to_1overc_note": "phi_B(c) == phi_B(1/c), I_reg(1/c) == -I_reg(c)"
+    "c_to_1overc_note": "For separately initialized solutions phi_B(c) = phi_B(1/c), I_reg(1/c) = -I_reg(c)."
   },
   "model2_ABJM_c_1": {
     "c": "1.0",
@@ -263,9 +263,9 @@
       "phi_1overc": "(0.0 + 0.0121431819738810077j)",
       "a_E_dS_straight": "(1.15351975269157854e-59 + 201.713157309358186j)",
       "phi_dS_straight": "(0.0121435301602200965 + 6.93403107891995852e-64j)",
-      "I_h_plus_ghy_plus_ct_Re": "9.6686859392284934076e-32",
-      "I_h_plus_ghy_plus_ct_Im": "0.097866152449315096333",
-      "Re_I_tot_dS_minus_exact_susy": "9.6686859392285e-32",
+      "I_reg_at_dS_Re": "6.8722901336215198256e-54",
+      "I_reg_at_dS_Im": "0.097866152449315096333",
+      "Re_I_tot_dS_minus_exact_susy": "6.8722901336215e-54",
       "S_susy_at_dS": "(0.0 + 0.0j)",
       "S_susy_at_EAdS": "0.0"
     },
@@ -279,7 +279,7 @@
       "invc_b": "27.28989259551680276",
       "invc_chi": "(0.089798256293990279912 + 5.1320474218430464887e-63j)"
     },
-    "c_to_1overc_note": "phi_B(c) == phi_B(1/c), I_reg(1/c) == -I_reg(c)"
+    "c_to_1overc_note": "For separately initialized solutions phi_B(c) = phi_B(1/c), I_reg(1/c) = -I_reg(c)."
   },
   "model2_ABJM_c_4": {
     "c": "4.0",
@@ -360,8 +360,8 @@
       "phi_1overc": "(0.0 + 0.00968576437587693052j)",
       "a_E_dS_straight": "(-9.43764934086661777e-6 + 201.7140497276916j)",
       "phi_dS_straight": "(0.0097147095203807849 - 0.0000288969094086015899j)",
-      "I_h_plus_ghy_plus_ct_Re": "-23.685858334987807225",
-      "I_h_plus_ghy_plus_ct_Im": "0.049585105399192483645",
+      "I_reg_at_dS_Re": "-23.685858334987807225",
+      "I_reg_at_dS_Im": "0.049585105399192483645",
       "Re_I_tot_dS_minus_exact_susy": "0.0011922276266535",
       "S_susy_at_dS": "(-15.15910880360467 + 0.1352743211448348j)",
       "S_susy_at_EAdS": "-15.29559725923995"
@@ -376,6 +376,6 @@
       "invc_b": "27.296513491811757693",
       "invc_chi": "(0.071792325820295280342 + 0.0015779830854616677989j)"
     },
-    "c_to_1overc_note": "phi_B(c) == phi_B(1/c), I_reg(1/c) == -I_reg(c)"
+    "c_to_1overc_note": "For separately initialized solutions phi_B(c) = phi_B(1/c), I_reg(1/c) = -I_reg(c)."
   }
 }

@@ -1,19 +1,13 @@
-"""Additional exact checks on the ABJM/cosh model (arXiv:2411.18396):
-  1) Exact finite-(b, chi) mapping (c, t) -> (b, chi) on the real-metric dS locus Re(a_E)=0:
-     verify c <-> 1/c symmetry is BROKEN at finite b, and check if (c,t) -> (b,chi) is injective or 2-to-1!
-  2) Complex-c branch (|c| = 1, |phi_B| > 2*sqrt(6)): check EAdS leg, singularities B,
-     and purely imaginary regularized action I_reg(c) = -4*pi^2*i*tan(arg(c)/2)!
-  3) Exact numerical verification of the O(e^{-3*rho}) term in proper-time a(w) and phi(w),
-     and the exact finite discrepancy Delta_I_susy(rho_h) ~ C_1 / b_h!
-  4) Exact verification of the shift identity rho -> rho + i*pi sending c -> 1/c and
-     crossing the pole B at rho = i * 2*atan(1/sqrt(c)).
+"""Numerical checks on the restricted ABJM family of arXiv:2411.18396.
+
+Continue the scalar on the same analytic square-root branch as exact_models.py.
+Compare the reciprocal solutions at real-metric cuts, and extract metric and
+scalar coefficients by Cauchy integrals. No global injectivity test is implied.
 """
 import json
-import os
-import sys
+from pathlib import Path
 import mpmath as mp
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from exact_models import abjm_fields
 
 mp.mp.dps = 50
@@ -28,6 +22,7 @@ def main():
     _, a1, p1, zz1 = abjm_fields(rho, c)
     _, a2, p2, zz2 = abjm_fields(rho + 1j * mp.pi, c)
     _, a_inv, p_inv, zz_inv = abjm_fields(rho, 1 / c)
+    assert max(abs(a2/a_inv + 1), abs(zz2 - zz_inv), abs(p2 + p_inv)) < mp.mpf("1e-40")
     shift_id = {
         "c": "0.25", "rho": "3.5",
         "a_rho_plus_ipi_over_a_1overc": mp.nstr(a2 / a_inv, 20),
@@ -36,16 +31,11 @@ def main():
         "phi_1overc": mp.nstr(p_inv, 20),
         "phi_diff_neg": mp.nstr(abs(p2 + p_inv), 10),
         "phi_diff_conj": mp.nstr(abs(p2 - mp.conj(p_inv)), 10),
-        "note": "Under rho -> rho + i*pi, u -> -u: a_E -> -a_E(1/c), zz -> zz(1/c), varphi -> +varphi(1/c) on the positive-sqrt branch.",
+        "note": "Under rho -> rho + i*pi, u -> -u: a_E -> -a_E(1/c), zz -> zz(1/c), varphi -> -varphi(1/c) on the analytic branch near u=0.",
     }
 
-    # 2. Exact c <-> 1/c finite-(b, chi) check!
-    # In the ABJM model, for real c > 0, find the curve where a_E(t + i*y) is purely imaginary:
-    # Re(a_E) = 0 gives y = pi/2 + delta_y(t, c).
-    # At finite t = 3.0 (b ~ 10), compare (b, Re(chi), Im(chi)) for c = 0.25 vs c = 4.0,
-    # AND compute the exact e^{-3rho} coeff c_3(c) in a_E(u) = (1/(2u))*(1 + a2 u^2 + a3 u^3 + ...)!
+    # Compare the order-three coefficient in the two radial coordinates.
     def get_a_coeffs(c_val):
-        # Use Cauchy integral on circle |u| = 0.05 in proper time OR direct exact formula!
         # Exact formula for u*a_E(u)*2:
         #   F(u) = sqrt(1+c)*(1-u)*(1+u)*sqrt((1+u)^4 + c*(1-u)^4) / ((1+u)^2 + c*(1-u)^2)
         # Note F(0) = 1. Compute F(u) derivative coefficients in u using high-prec Taylor via Cauchy!
@@ -77,9 +67,9 @@ def main():
         c3_w = coeffs_F[3] + coeffs_gr[3] / 3
         al_w = coeffs_G[1]  # bar_phi = al_w * w + be_w * w^2 + ...
         be_w = coeffs_G[2]
-        # Check exact Ward identity 9*c3_w + 2*alpha*beta = 0! (Here alpha = -i*al_w, beta = -i*be_w => alpha*beta = -al_w*be_w)
+        # With phi=i*bar_phi, 9*c3_w = 2*alpha_bar*beta_bar.
         ward_res = 9 * c3_w - 2 * al_w * be_w
-        # Note: F_3 itself (in coordinate rho, NOT proper time!) is NON-ZERO for c != 1!
+        assert abs(ward_res) < mp.mpf("1e-39")
         return {
             "c": mp.nstr(c_val, 10),
             "F_u2": mp.nstr(coeffs_F[2], 14),
@@ -94,11 +84,7 @@ def main():
 
     coeff_checks = [get_a_coeffs(mp.mpf(cv)) for cv in ['0.25', '0.5', '1.0', '2.0', '4.0']]
 
-    # 3. Scan finite (b, chi) for real c > 0 to see if (c, t) -> (b, Re(chi)) folds over!
-    # At fixed b = 10.0, evaluate phi_dS on the curve Re(a_E(t + i*y)) = 0 as c varies in (0.01, 100)!
-    # Notice: if phi_dS(c) at FIXED b = 10 has a maximum (like phi_B = 4*sqrt(6)*sqrt(c)/(1+c) has max at c=1!),
-    # then for finite (b, chi) near the max, THERE ARE TWO DISTINCT c values giving the SAME (b, chi)!
-    # Let's test b = 10.0 and b = 50.0!
+    # At fixed b solve a_E = i b and keep the full complex scalar.
     fixed_b_scan = []
     for b_target in [mp.mpf('10.0'), mp.mpf('50.0')]:
         pts = []
@@ -120,6 +106,7 @@ def main():
                 t_g -= (J11 * f0 - J01 * f1) / det
                 y_g -= (-J10 * f0 + J00 * f1) / det
             _, a, phi, _ = abjm_fields(t_g + 1j * y_g, cv)
+            assert abs(a - 1j*b_target) < mp.mpf("1e-20")
             pts.append({
                 "c": float(cv),
                 "t": mp.nstr(t_g, 12),
@@ -130,20 +117,17 @@ def main():
             })
         fixed_b_scan.append({"b_target": float(b_target), "points": pts})
 
-    # Find exact finite-b degenerate pair (c1 < 1, c2 > 1) with SAME b = 50.0 AND SAME Re(phi) = 0.08!
-    # Also note Im(phi) at that slice (is Im(phi) identical too? Wait: check if c1 != c2 have same Im(phi) or different!)
-    # Check c = 0.25 vs 4.0 and check c = 0.5 vs c ~ 2.0!
-
-    # 4. Complex-c branch: |c| = 1, c = exp(i*theta), theta = pi/3 (|phi_B|=4*sqrt(2)) and 2*pi/3 (|phi_B|=4*sqrt(6))
+    # Examples with complex c. These are evaluations of the closed
+    # formulas, with no assumption that the saddles contribute.
     complex_c = []
-    for label, theta in [("theta=pi/3 (KSW ok)", mp.pi / 3), ("theta=2*pi/3 (KSW violated)", 2 * mp.pi / 3)]:
+    for label, theta in [("theta=pi/3", mp.pi / 3), ("theta=2*pi/3", 2 * mp.pi / 3)]:
         cv = mp.exp(1j * theta)
         phi_B = 4 * mp.sqrt(6) * mp.sqrt(cv) / (1 + cv)
         I_susy = 4 * mp.pi**2 * (1 - cv) / (1 + cv)
         # Location of B: 1 + c*r^2 = 0 => r = i*exp(-i*theta/2) => rho = 2*atanh(i*exp(-i*theta/2))
         r_B = 1j * mp.exp(-1j * theta / 2)
         rho_B = 2 * mp.atanh(r_B)
-        # Check EAdS leg at rho = 6.0 (real rho!): a_E and varphi are BOTH complex!
+        # Evaluate the EAdS fields at real rho=6.
         g6, a6, p6, _ = abjm_fields(mp.mpf('6.0'), cv)
         complex_c.append({
             "label": label,
@@ -157,21 +141,14 @@ def main():
             "tilde_chi_h_at_rho6": mp.nstr(2 * a6 * p6, 16),
         })
 
-    # 5. Also compute exact asymptotic 1/b_h coeff of Delta_I_susy for c=0.25 and c=1.0!
-    # At c=1.0, I_exact = 0, and from data_exact_models.json rho_h=8 gives dI_susy = -0.013243511, b_h = 1490.479!
-    # Note: dI_susy * b_h = -19.7392 = -2*pi^2!! Wait: -4*pi^2 * (3/8) = -14.8044, plus scalar contribution!
-    # Check scalar contribution for c=1: phi_B = 2*sqrt(6) => alpha^2 = 24!
-    # Compare with pure dS: pure dS has +3*pi^2/(2*b_h) = +14.8044/b_h (opposite sign in I_reg convention).
-    # For c=1: -I_reg = -( -14.8044/b_h + scalar )! Check exact coeff!
     out = {
         "shift_identity_rho_to_rho_plus_ipi": shift_id,
         "proper_time_fg_and_ward_identity": coeff_checks,
         "fixed_b_scan_real_c": fixed_b_scan,
         "complex_c_branch": complex_c,
     }
-    path = "submission/PC-012678/data_abjm_extra.json"
-    with open(path, "w") as f:
-        json.dump(out, f, indent=2)
+    path = Path(__file__).resolve().with_name("data_abjm_extra.json")
+    path.write_text(json.dumps(out, indent=2, allow_nan=False)+"\n", encoding="utf-8")
     print(f"Wrote {path}")
     print("\n=== Shift identity ===")
     print(" ", shift_id["a_rho_plus_ipi_over_a_1overc"], "zz diff:", shift_id["zz_rho_plus_ipi_minus_zz_1overc"],

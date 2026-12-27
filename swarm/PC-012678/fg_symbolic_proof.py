@@ -24,9 +24,11 @@ def solve_fg_with_logs(label, m2_val, s, g3=0, g4=0):
     def mul_t(f_dict, g_dict):
         res = {}
         for i, fi in f_dict.items():
-            if fi == 0: continue
+            if fi == 0:
+                continue
             for j, gj in g_dict.items():
-                if gj == 0 or i + j > max_deg: continue
+                if gj == 0 or i + j > max_deg:
+                    continue
                 res[i + j] = res.get(i + j, 0) + fi * gj
         return {k: sp.expand(v) for k, v in res.items() if v != 0}
 
@@ -120,13 +122,100 @@ def solve_fg_with_logs(label, m2_val, s, g3=0, g4=0):
     print(f"  A_3 (u^3 non-log coeff)        = {A3s_val}")
     print(f"  Raychaudhuri residual at u^3   = {e3_check}")
     print(f"  [a*(a^2*V-3)]_{{u^0}}            = {u0_coeff}")
-    # Check exact relation between c_log and u0_coeff!
-    # Also compute exact Re(I_h)_finite = 4*pi^2 * int_{xa}^{xr} dx [a*(a^2*V-3)]_{u^0}
-    # Along C_h: L = ln(u) = -y_h + i*x, with x from x_r - pi/2 to x_r.
-    # If u0_coeff depends on L = -y_h + i*x, then I_h even gets a y_h-dependent log term!
+    assert e3_check == 0
+    if m2_val == sp.Rational(5, 4):
+        assert sp.simplify(u0_coeff - alpha**2*c/8) == 0
+        expected = {0: 3*c**3, s: -alpha**2*c**3/2,
+                    2*s: 3*c*(5*alpha**4*c**2-64)/256}
+        for j in range(3*s):
+            coeff = (c**3*sum(A3.get(k, 0)*V_d.get(j-k, 0) for k in range(j+1))
+                     - 3*c*A_sol.get(j-2*s, 0))
+            assert sp.simplify(coeff - expected.get(j, 0)) == 0
+        print("  All divergent integrand coefficients verified.")
+    else:
+        assert u0_coeff == 0
+    return b_log_val, c_log_val, u0_coeff
+
+
+
+def finite_cut_checks():
+    """Theorem 1. No ODE integration or generated data required."""
+    tau, b, A, Y, Z = sp.symbols("tau b A Y Z", real=True)
+    a = sp.sin(tau)
+    p = 2*A / (1 + sp.cos(tau))
+    assert sp.trigsimp(sp.diff(a, tau)**2 - 1 + a**2) == 0
+    assert sp.trigsimp(sp.diff(p, tau, 2) + 3*sp.cot(tau)*sp.diff(p, tau) - 2*p) == 0
+    I = 4*sp.pi**2*(sp.cos(tau)**3 - 1)
+    assert sp.trigsimp(sp.diff(I, tau) - 4*sp.pi**2*(3*a**3 - 3*a)) == 0
+    assert sp.simplify(a.subs(tau, sp.I*Y) - sp.I*sp.sinh(Y)) == 0
+    assert sp.simplify(a.subs(tau, sp.pi/2 + sp.I*Z) - sp.cosh(Z)) == 0
+    assert sp.simplify(I.subs(tau, sp.pi/2 + sp.I*Z)
+                       - 4*sp.pi**2*(-1 + sp.I*sp.sinh(Z)**3)) == 0
+    ratio = p.subs(tau, sp.I*Y) / p.subs(tau, sp.pi/2 + sp.I*Z)
+    assert sp.simplify(ratio - (1 - sp.I*sp.sinh(Z))/(1 + sp.cosh(Y))) == 0
+    delta = 4*sp.pi**2*((1+b**2)**sp.Rational(3, 2)-b**3-3*b/2)
+    expansion = sp.series(delta, b, sp.oo, 5).removeO()
+    assert sp.simplify(expansion - sp.pi**2*(3/(2*b)-1/(4*b**3))) == 0
+    print("Finite cuts: pure dS primitive, radius, scalar ODE, finite map and BK remainder verified.")
+
+
+def two_ray_checks():
+    """Theorem 2. Check the first nonconstant term of the regulated primitive."""
+    z, C, A, B = sp.symbols('z C A B', nonzero=True)
+    m2, lam = sp.Rational(20, 9), sp.Rational(4, 3)
+    # w=z^3, metric factor U=wa, D=w*d/dw. Missing scalar terms start
+    # at z^10, so affect the constraint and action numerator only at z^14.
+    U = C*(1 + z**6/(4*C**2) - A**2*z**8/8 - m2*A*B*z**9/9 - B**2*z**10/8)
+    P = A*z**4 + B*z**5
+    V = 3 + m2*P**2/2
+
+    def D(f):
+        return sp.expand(z*sp.diff(f, z)/3)
+
+    def upto(f, k):
+        poly = sp.Poly(f, z)
+        return [sp.factor(poly.nth(j)) for j in range(k+1)]
+
+    DU = D(U) - U
+    constraint = -DU**2 - z**6 + U**2*(D(P)**2/2 + V)/3
+    scalar = U*(D(D(P)) + m2*P) + 3*DU*D(P)
+    metric = -D(DU) + DU + U*(V - D(P)**2)/3
+    assert not any(upto(constraint, 11))
+    assert not any(upto(scalar, 9))
+    assert not any(upto(metric, 11))
+    F = upto(U**3*V - 3*U*z**6, 11)
+    G = upto(2*U**3 - 3*U*z**6 + lam*U**3*P**2/2, 11)
+    assert F[9] == 0
+    assert sp.simplify(-2*G[9] - 8*C**3*A*B/27) == 0
+    for j in range(12):
+        if j == 9:
+            continue
+        k = sp.Rational(j-9, 3)
+        # Divide the regulated coefficients by i*pi^2.
+        reg = sp.factor(-4*F[j]/k - 2*G[j])
+        assert sp.simplify(reg - (C**3*B**2/3 if j == 10 else 0)) == 0
+    assert sp.simplify(sp.expand_complex(sp.exp(sp.I*sp.pi/6) -
+                                          sp.exp(-sp.I*sp.pi/6)) - sp.I) == 0
+    print("Two rays, coefficients of (F,G) at powers k of w")
+    for j in (0, 6, 8, 9, 10):
+        print("  k =", sp.Rational(j-9,3), ":", F[j], G[j])
+    print("  [R]_(1/3) = i*pi^2*C^3*B^2/3, [R_plus-R_minus]_(exp(-y/3)) = -pi^2*C^3*B^2/3")
+
+    # Check the constraint-based cancellation used in two_leg_check.py.
+    p, v, s, r, ell = sp.symbols("p v s r ell")
+    h, msq = 1+s, ell*(3-ell)
+    eq = h**2 - 1 - (v**2 + msq*p**2)/6 + r
+    raw = 6 + msq*p**2 - 6*r - 6*h + 3*h*r - 3*ell*h*p**2/2 - ell*p*v
+    regular = -(v + ell*p)**2/2 + 3*s*(s+r-ell*p**2/2)
+    assert sp.expand(raw - regular + 3*eq) == 0
+    print("  Regular derivative identity verified.")
 
 
 def main():
+    finite_cut_checks()
+    two_ray_checks()
+    solve_fg_with_logs("m2=2 (even, quadratic)", sp.Integer(2), 1)
+    solve_fg_with_logs("m2=2 (even, g4=4/9)", sp.Integer(2), 1, g4=sp.Rational(4, 9))
     solve_fg_with_logs("m2=5/4 (lam_-=1/2, lam_+=5/2, pure quad)", sp.Rational(5, 4), 2)
     solve_fg_with_logs("m2=27/16 (lam_-=3/4, lam_+=9/4, pure quad)", sp.Rational(27, 16), 4)
     solve_fg_with_logs("m2=2 (lam_-=1, lam_+=2, cubic g3=1)", sp.Integer(2), 1, g3=1)
@@ -149,6 +238,10 @@ def main():
     a_bf = a_expr.subs(sol_bf)
     integrand_bf = sp.expand(c * a_bf * (c**2 * a_bf**2 * V_expr - 3 * t**4))
     u0_bf = sp.simplify(sp.Poly(integrand_bf, t).nth(6))
+    assert sp.simplify(u0_bf + alpha**2*c**3/4) == 0
+    assert sp.simplify(sp.Poly(E2.subs(sol_bf), t).nth(3)) == 0
+    E3 = -(D(Da_p)-Da_p) + a_expr*(V_expr-Dp**2)/3
+    assert all(sp.simplify(sp.Poly(E3.subs(sol_bf), t).nth(i)) == 0 for i in range(7))
     print("=== m2=9/4 (exact BF bound, lam=3/2) ===")
     print("  A_3(L) =", sp.simplify((a_bf - 1 - sp.Symbol('A2').subs(sol_bf)*t**4) / t**6))
     print("  E2 at t^3 (should be 0) =", sp.simplify(sp.Poly(E2.subs(sol_bf), t).nth(3)))

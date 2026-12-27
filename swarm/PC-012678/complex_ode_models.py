@@ -1,9 +1,7 @@
-"""High-precision arbitrary-precision (mpmath) complex ODE solver using adaptive
+"""Arbitrary-precision (mpmath) complex ODE solver using adaptive
 Taylor-series integration along piecewise-linear contours in the complex tau-plane.
-Supports:
-  1) Quadratic potential V(phi) = V0 + 0.5 * m2 * phi^2 (includes pure dS,
+Quadratic potential V(phi) = V0 + 0.5 * m2 * phi^2 (includes pure dS,
      2<m2<9/4, m2=2, resonant m2=5/4, BF bound m2=9/4, heavy m2=3, and Lambda=0).
-  2) Exponential ekpyrotic potential V(phi) = V0 * exp(-c_e * phi).
 Units: 8*pi*G = 1, ds^2 = dtau^2 + a(tau)^2 dOmega_3^2.
 Action: I_E = 4*pi^2 * int_C dtau a*(a^2*V(phi) - 3).
 """
@@ -41,31 +39,8 @@ def _taylor_sp_quad(phi0, V0, m2, order=40):
             s_a += a[j] * fk
         a[n + 1] = -s_a / (3 * n * (n + 1))
 
-        # Step B: find p[n+1] from coeff of tau^{n-1} in (a*phi'' + 3*a'*phi' - m2*a*phi = 0)
-        # Note leading terms (j=1 in a, j=0 in a'):
-        #   a[1]*n*(n+1)*p[n+1] + 3*a[1]*(n+1)*p[n+1] = (n+1)*(n+3)*p[n+1]
-        # Check n=1 (tau^0): 2*4*p[2] - m2*a[1]*p[0] = 0 => p[2] = m2*phi0/8. Exact!
-        s_p = mp.mpc(0)
-        # a[j]*phi''[n-j] for j >= 2 (up to n)
-        for j in range(2, n + 1):
-            k = n - j  # index of phi''
-            s_p += a[j] * (k + 1) * (k + 2) * p[k + 2]
-        # 3*a'[j]*phi'[n-1-j] for j >= 1 (a'[j] = (j+1)*a[j+1])
-        for j in range(1, n):
-            k = n - 1 - j
-            s_p += 3 * (j + 1) * a[j + 1] * dp[k]
-        # -m2 * a[j]*p[n-1-j] for j >= 1
-        for j in range(1, n + 1):
-            s_p -= m2 * a[j] * p[n - j]
-        # Wait: double check index alignment!
-        # Coeff of tau^{n} in (a*phi'' + 3*a'*phi' - m2*a*phi):
-        # a[j] has tau^j, phi''[n-j] = (n-j+1)(n-j+2)p[n-j+2] has tau^{n-j}. Product = tau^n.
-        # For j=1: (n)(n+1) p[n+1].
-        # a'[j] = (j+1)a[j+1] has tau^j, phi'[n-j] = dp[n-j] has tau^{n-j}. Product = tau^n.
-        # For j=0: 3*a[1]*dp[n] = 3*(n+1)*p[n+1].
-        # Wait: so loop for 3*a'*phi' should be k = n - j (for j=1..n-1)!
-        # Let's redo s_p cleanly right below to avoid any bug.
-        p[n + 1] = mp.mpc(0)  # placeholder, overwritten cleanly:
+        # Coefficient of tau^n in a*phi'' + 3*a'*phi' - m2*a*phi:
+        # the p[n+1] terms have total multiplier (n+1)*(n+3).
         rhs = mp.mpc(0)
         for j in range(2, n + 1):
             m = n - j
@@ -112,14 +87,15 @@ def _taylor_step_quad(a0, da0, p0, dp0, V0, m2, order=36):
     dp[0] = p[1]
     p2[0] = p[0] * p[0]
     dp2[0] = dp[0] * dp[0]
+    half_m2 = mp.mpf('0.5') * m2
+    F = [mp.mpc(0)] * order
     for n in range(0, order - 1):
         # Coeff of h^n in a'' is (n+1)(n+2) a[n+2]
         # F[k] = dp2[k] + (V0 if k==0 else 0) + 0.5*m2*p2[k]
+        F[n] = dp2[n] + half_m2 * p2[n] + (V0 if n == 0 else 0)
         s_a = mp.mpc(0)
         for j in range(n + 1):
-            k = n - j
-            fk = dp2[k] + mp.mpf('0.5') * m2 * p2[k] + (V0 if k == 0 else 0)
-            s_a += a[j] * fk
+            s_a += a[j] * F[n - j]
         a[n + 2] = -s_a / (3 * (n + 1) * (n + 2))
         da[n + 1] = (n + 2) * a[n + 2]
 
@@ -143,19 +119,12 @@ def _taylor_step_quad(a0, da0, p0, dp0, V0, m2, order=36):
         p2[m] = sp2
         dp2[m] = sdp2
     # On-shell action integrand: L = 4*pi^2 * a * (a^2*(V0 + 0.5*m2*p^2) - 3)
-    # Compute Taylor coefficients of L up to order (O(order^2) using precomputed a2, a3, p2_full!)
+    # Use p2 from the field recurrence.
     I_coeffs = [mp.mpc(0)] * (order + 1)
     a2 = [mp.mpc(0)] * order
     a3 = [mp.mpc(0)] * order
-    p2_full = [mp.mpc(0)] * order
     for k in range(order):
-        sk = mp.mpc(0)
-        sp2 = mp.mpc(0)
-        for i in range(k + 1):
-            sk += a[i] * a[k - i]
-            sp2 += p[i] * p[k - i]
-        a2[k] = sk
-        p2_full[k] = sp2
+        a2[k] = sum(a[i] * a[k - i] for i in range(k+1))
     for k in range(order):
         s3 = mp.mpc(0)
         for i in range(k + 1):
@@ -165,7 +134,7 @@ def _taylor_step_quad(a0, da0, p0, dp0, V0, m2, order=36):
         lk = -3 * a[k] + V0 * a3[k]
         half_m2 = mp.mpf('0.5') * m2
         for j in range(k + 1):
-            lk += half_m2 * a3[j] * p2_full[k - j]
+            lk += half_m2 * a3[j] * p2[k - j]
         I_coeffs[k + 1] = 4 * mp.pi**2 * lk / (k + 1)
     return a, p, I_coeffs
 
@@ -259,7 +228,7 @@ def integrate_quad_from_sp(phi0, V0, m2, waypoints, order=36, tol_exp=-42, max_s
             dI, _ = _eval_poly_and_deriv(I_c, h)
             I += dI
             t_cur += h
-            if h_mag >= rem_abs * mp.mpf('0.999999'):
+            if h_mag == rem_abs:
                 t_cur = target
                 break
         results.append((t_cur, a, da, p, dp, I))
@@ -300,7 +269,7 @@ def integrate_quad_segment(state, target, V0, m2, order=36, tol_exp=-42, max_ste
         dI, _ = _eval_poly_and_deriv(I_c, h)
         I += dI
         t_cur += h
-        if h_mag >= rem_abs * mp.mpf('0.999999'):
+        if h_mag == rem_abs:
             t_cur = target
             break
     return (t_cur, a, da, p, dp, I)
