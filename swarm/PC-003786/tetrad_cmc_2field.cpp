@@ -1253,9 +1253,12 @@ static bool solve_york_id(Params& P, State& s, double& L_out, double& psi_min, d
     } else if (P.ic_mode == "omega" || P.ic_mode == "ratio") {
         // Compute reference potential average over the cosine profile (psi ~ 1 approx for setting h0, L)
         double r_gp = P.r_gp, r_kp = P.r_kp, r_gc = P.r_gc, r_kc = P.r_kc;
-        double V0_ref, vp_tmp, vc_tmp, vpp_tmp, vcc_tmp;
-        eval_potential(P, P.phi0, P.chi0, V0_ref, vp_tmp, vc_tmp, vpp_tmp, vcc_tmp);
-        if (V0_ref <= 0.0) V0_ref = P.V0;
+        double V_here, V_ctrl, vp_tmp, vc_tmp, vpp_tmp, vcc_tmp;
+        eval_potential(P, P.phi0, P.chi0, V_here, vp_tmp, vc_tmp, vpp_tmp, vcc_tmp);
+        eval_potential(P, P.phi0, 0.0, V_ctrl, vp_tmp, vc_tmp, vpp_tmp, vcc_tmp);
+        if (V_here <= 0.0) V_here = P.V0;
+        if (V_ctrl <= 0.0) V_ctrl = P.V0;
+        double V_unit = V_here;
         if (P.ic_mode == "omega") {
             double om_tot = P.Om_gp + P.Om_kp + P.Om_gc + P.Om_kc;
             if (om_tot >= 1.0 - 1e-12) {
@@ -1267,8 +1270,13 @@ static bool solve_york_id(Params& P, State& s, double& L_out, double& psi_min, d
             r_kp = P.Om_kp / om_v;
             r_gc = P.Om_gc / om_v;
             r_kc = P.Om_kc / om_v;
+            V_unit = V_here;
+        } else {
+            // In "ratio" mode, scale all gradient and kinetic ratios against the common
+            // control energy unit V(phi0, 0), while keeping V(phi0, chi0) in rho_tot_est.
+            V_unit = V_ctrl;
         }
-        double rho_tot_est = V0_ref * (1.0 + r_gp + r_kp + r_gc + r_kc);
+        double rho_tot_est = V_here + V_unit * (r_gp + r_kp + r_gc + r_kc);
         h0 = std::sqrt(rho_tot_est / 3.0);
         // Set box size L so mode m_phi has physical wavenumber k = k_over_h0 * h0
         double k_phys = P.k_over_h0 * h0;
@@ -1276,13 +1284,13 @@ static bool solve_york_id(Params& P, State& s, double& L_out, double& psi_min, d
         // Gradient density of A cos(k x): <(1/2)(d_x phi)^2> = (1/4) k^2 A^2
         double kp = 2.0 * PI * P.m_phi / L_out;
         double kc = 2.0 * PI * P.m_chi / L_out;
-        double Ap = (r_gp > 0.0 && kp > 0.0) ? std::sqrt(4.0 * r_gp * V0_ref) / kp : 0.0;
-        double Ac = (r_gc > 0.0 && kc > 0.0) ? std::sqrt(4.0 * r_gc * V0_ref) / kc : 0.0;
+        double Ap = (r_gp > 0.0 && kp > 0.0) ? std::sqrt(4.0 * r_gp * V_unit) / kp : 0.0;
+        double Ac = (r_gc > 0.0 && kc > 0.0) ? std::sqrt(4.0 * r_gc * V_unit) / kc : 0.0;
         // Kinetic density of Q0 + Q1 cos(k0 x): <(1/2) Q^2> = (1/2) Q0^2 + (1/4) Q1^2
-        double Q0p = P.s_kin_phi * std::sqrt(2.0 * (1.0 - P.f_osc_phi) * r_kp * V0_ref);
-        double Q1p = std::sqrt(4.0 * P.f_osc_phi * r_kp * V0_ref);
-        double Q0c = P.s_kin_chi * std::sqrt(2.0 * (1.0 - P.f_osc_chi) * r_kc * V0_ref);
-        double Q1c = std::sqrt(4.0 * P.f_osc_chi * r_kc * V0_ref);
+        double Q0p = P.s_kin_phi * std::sqrt(2.0 * (1.0 - P.f_osc_phi) * r_kp * V_unit);
+        double Q1p = std::sqrt(4.0 * P.f_osc_phi * r_kp * V_unit);
+        double Q0c = P.s_kin_chi * std::sqrt(2.0 * (1.0 - P.f_osc_chi) * r_kc * V_unit);
+        double Q1c = std::sqrt(4.0 * P.f_osc_chi * r_kc * V_unit);
 
         for (int i = 0; i < N; ++i) {
             double x = L_out * i / N;

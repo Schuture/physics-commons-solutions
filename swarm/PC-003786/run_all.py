@@ -19,8 +19,8 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from scipy.integrate import solve_ivp
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-SUBDIR = os.path.join(ROOT, "submission", "PC-003786")
+SUBDIR = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(SUBDIR, ".."))
 DATADIR = os.path.join(SUBDIR, "data")
 TMPDIR = os.path.join(ROOT, ".tmp", "pc003786")
 os.makedirs(DATADIR, exist_ok=True)
@@ -29,7 +29,7 @@ os.makedirs(TMPDIR, exist_ok=True)
 BSSN_BIN = os.path.join(TMPDIR, "bssn1d_2field")
 TET_BIN = os.path.join(TMPDIR, "tetrad_cmc_2field")
 ENV = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
-MAX_WORKERS = 3
+MAX_WORKERS = 2
 
 
 def compile_binaries():
@@ -346,8 +346,10 @@ def run_regime_A():
                 rgc = 0.25 if is2f else 0.0
                 rkc = rkp if is2f else 0.0
                 return run_json(BSSN_BIN, base + ["--ic_mode", "ratio", "--r_gp", rgp, "--r_gc", rgc, "--r_kp", rkp, "--r_kc", rkc])
-            # For hybrid/coupled, rkp can be bigger than 10 -> bracket wide [1.0, 25.0]
-            br = bisect_threshold(ev, 1.0, 25.0, n_iter=10, hi_passes=False)
+            # For steep hybrid (M=0.5) start above low-r_kp Lichnerowicz fold; Starobinsky uses [1.0, 25.0]
+            lo_b = 2.8 if (is_hyb and is2f) else 1.0
+            hi_b = 9.5 if (is_hyb and is2f) else 25.0
+            br = bisect_threshold(ev, lo_b, hi_b, n_iter=10, hi_passes=False)
             dlo, dhi = br["d_lo"], br["d_hi"]
             row = {
                 "suite": suite, "label": label, "model": model, "conv": "b_fixed_inflaton_plus_chi",

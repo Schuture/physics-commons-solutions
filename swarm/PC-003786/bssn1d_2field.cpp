@@ -802,28 +802,37 @@ static bool solve_york_id(Params& P, std::vector<double>& u, double& L_out, doub
         }
     } else if (P.ic_mode == "omega" || P.ic_mode == "ratio") {
         double r_gp = P.r_gp, r_kp = P.r_kp, r_gc = P.r_gc, r_kc = P.r_kc;
-        double V0_ref, t1, t2, t3, t4;
-        eval_potential(P, P.phi0, P.chi0, V0_ref, t1, t2, t3, t4);
-        if (V0_ref <= 0.0) V0_ref = P.V0;
+        double V_here, V_ctrl, t1, t2, t3, t4;
+        eval_potential(P, P.phi0, P.chi0, V_here, t1, t2, t3, t4);
+        eval_potential(P, P.phi0, 0.0, V_ctrl, t1, t2, t3, t4);
+        if (V_here <= 0.0) V_here = P.V0;
+        if (V_ctrl <= 0.0) V_ctrl = P.V0;
+        double V_unit = V_here;
         if (P.ic_mode == "omega") {
             double om_tot = P.Om_gp + P.Om_kp + P.Om_gc + P.Om_kc;
             if (om_tot >= 1.0 - 1e-12) return false;
             double om_v = 1.0 - om_tot;
             r_gp = P.Om_gp / om_v; r_kp = P.Om_kp / om_v;
             r_gc = P.Om_gc / om_v; r_kc = P.Om_kc / om_v;
+            V_unit = V_here;
+        } else {
+            // In "ratio" mode, scale all gradient and kinetic ratios against the common
+            // control energy unit V(phi0, 0), while keeping V(phi0, chi0) in rho_est so
+            // k_phys = k_over_h0 * h0 tracks the true initial Hubble scale.
+            V_unit = V_ctrl;
         }
-        double rho_est = V0_ref * (1.0 + r_gp + r_kp + r_gc + r_kc);
+        double rho_est = V_here + V_unit * (r_gp + r_kp + r_gc + r_kc);
         h0 = std::sqrt(rho_est / 3.0);
         double k_phys = P.k_over_h0 * h0;
         L_out = (P.m_phi > 0 ? 2.0 * PI * P.m_phi / k_phys : 2.0 * PI / k_phys);
         double kp = 2.0 * PI * P.m_phi / L_out;
         double kc = 2.0 * PI * P.m_chi / L_out;
-        double Ap = (r_gp > 0.0 && kp > 0.0) ? std::sqrt(4.0 * r_gp * V0_ref) / kp : 0.0;
-        double Ac = (r_gc > 0.0 && kc > 0.0) ? std::sqrt(4.0 * r_gc * V0_ref) / kc : 0.0;
-        double Q0p = P.s_kin_phi * std::sqrt(2.0 * (1.0 - P.f_osc_phi) * r_kp * V0_ref);
-        double Q1p = std::sqrt(4.0 * P.f_osc_phi * r_kp * V0_ref);
-        double Q0c = P.s_kin_chi * std::sqrt(2.0 * (1.0 - P.f_osc_chi) * r_kc * V0_ref);
-        double Q1c = std::sqrt(4.0 * P.f_osc_chi * r_kc * V0_ref);
+        double Ap = (r_gp > 0.0 && kp > 0.0) ? std::sqrt(4.0 * r_gp * V_unit) / kp : 0.0;
+        double Ac = (r_gc > 0.0 && kc > 0.0) ? std::sqrt(4.0 * r_gc * V_unit) / kc : 0.0;
+        double Q0p = P.s_kin_phi * std::sqrt(2.0 * (1.0 - P.f_osc_phi) * r_kp * V_unit);
+        double Q1p = std::sqrt(4.0 * P.f_osc_phi * r_kp * V_unit);
+        double Q0c = P.s_kin_chi * std::sqrt(2.0 * (1.0 - P.f_osc_chi) * r_kc * V_unit);
+        double Q1c = std::sqrt(4.0 * P.f_osc_chi * r_kc * V_unit);
         for (int i = 0; i < N; ++i) {
             double x = L_out * i / N;
             phi[i] = P.phi0 + Ap * std::cos(kp * x + P.d_phi)

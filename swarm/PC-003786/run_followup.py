@@ -26,14 +26,14 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from scipy.integrate import solve_ivp
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-SUBDIR = os.path.join(ROOT, "submission", "PC-003786")
+SUBDIR = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(SUBDIR, ".."))
 DATADIR = os.path.join(SUBDIR, "data")
 TMPDIR = os.path.join(ROOT, ".tmp", "pc003786")
 BSSN_BIN = os.path.join(TMPDIR, "bssn1d_2field")
 TET_BIN = os.path.join(TMPDIR, "tetrad_cmc_2field")
 ENV = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
-MAX_WORKERS = 3
+MAX_WORKERS = 2
 
 
 def run_json(binary, args):
@@ -225,14 +225,15 @@ def main():
                 okp = 0.5 * ok_tot if is2f else ok_tot
                 okc = 0.5 * ok_tot if is2f else 0.0
                 return run_json(BSSN_BIN, base + ["--ic_mode", "omega", "--Om_gp", ogp, "--Om_gc", ogc, "--Om_kp", okp, "--Om_kc", okc])
-            br = bisect_thr(ev, 0.05, 0.96, n_iter=10, hi_passes=False)
+            lo_a = 0.50 if tag.startswith("hybM1") else 0.05
+            br = bisect_thr(ev, lo_a, 0.96, n_iter=10, hi_passes=False)
         else:
             def ev(rkp):
                 rgp = og
                 rgc = og if is2f else 0.0
                 rkc = rkp if is2f else 0.0
                 return run_json(BSSN_BIN, base + ["--ic_mode", "ratio", "--r_gp", rgp, "--r_gc", rgc, "--r_kp", rkp, "--r_kc", rkc])
-            br = bisect_thr(ev, 0.5, 12.0, n_iter=10, hi_passes=False)
+            br = bisect_thr(ev, 2.0, 4.5, n_iter=10, hi_passes=False)
         res = {"conv": conv, "tag": tag, "s_kin_chi": sc, "og_tgt": og, "status": br["status"], "x_pass": br["x_lo"], "x_fail": br["x_hi"]}
         res.update(id_diag(br["d_lo"]))
         res["Nval_max_fail"] = br["d_hi"].get("Nval_max", 0.0)

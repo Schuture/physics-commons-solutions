@@ -21,14 +21,14 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-SUBDIR = os.path.join(ROOT, "submission", "PC-003786")
+SUBDIR = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(SUBDIR, ".."))
 DATADIR = os.path.join(SUBDIR, "data")
 TMPDIR = os.path.join(ROOT, ".tmp", "pc003786")
 BSSN_BIN = os.path.join(TMPDIR, "bssn1d_2field")
 TET_BIN = os.path.join(TMPDIR, "tetrad_cmc_2field")
 ENV = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
-MAX_WORKERS = 3
+MAX_WORKERS = 2
 
 
 def run_json(binary, args):
@@ -147,7 +147,7 @@ def main():
         return res
 
     cp_items = [(0.05, 256, 2.0), (0.2, 256, 2.0), (0.5, 256, 2.0), (1.0, 256, 2.0),
-                (2.0, 256, 2.0), (5.0, 256, 3.0), (1.0, 512, 2.0)]
+                (2.0, 256, 1.0), (5.0, 256, 3.0), (1.0, 512, 2.0)]
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as ex:
         coup_rows = list(ex.map(do_cp, cp_items))
     for r in coup_rows:

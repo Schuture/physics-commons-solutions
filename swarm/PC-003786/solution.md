@@ -9,7 +9,7 @@
 We compare a matched single-field Starobinsky plateau control ($V_{\rm plat}(\phi) = V_0(1 - e^{-\gamma\phi})^2$, $\gamma = \sqrt{2/3}$, $\phi_0 = 6.0\,M_{\rm Pl}$, $N_{\rm hom} \approx 101.4$) against all three multifield extensions using **two independent 1+1D planar full-GR PDE codes** — a pole-free BSSNOK cosmological $1+\log$ solver ([bssn1d_2field.cpp](file://bssn1d_2field.cpp)) and an orthonormal-tetrad CMC solver ([tetrad_cmc_2field.cpp](file://tetrad_cmc_2field.cpp)) — across **both** matching conventions:
 
 - **Convention (a) [fixed total $\Omega$ budget]:** Fixed $\Omega_{\rm grad,tot}^{\rm tgt} = 0.05$ (split equally across $\phi,\chi$ for two-field runs), bisecting the nominal kinetic target $\Omega_{\rm kin,tot}^{\rm tgt}$ above which **no spatial region** completes $60$ accelerated e-folds. Because solving the momentum constraint diverts longitudinal shear $\Omega_\sigma^0$ from kinetic energy and because $\frac{1}{2}g^2\phi^2\chi^2$ alters initial $\rho_V$, we **always report three quantities separately**: nominal target $\Omega_{\rm kin,tot}^{\rm tgt}$, post-constraint $\Omega_{\rm kin,tot}^0$, and total kinetic+shear budget $\Omega_{\rm kin,tot}^0 + \Omega_\sigma^0$.
-- **Convention (b) [fixed inflaton fluctuation + added $\chi$]:** Fixed inflaton gradient-to-potential ratio $r_{g\phi} = 0.25$ (with $r_{g\chi} = r_{g\phi}$ and $r_{k\chi} = r_{k\phi}$ added for two-field runs), bisecting the inflaton kinetic threshold $r_{k\phi}^{\rm crit} \equiv \frac{1}{2}\dot\phi^2/V(\phi_0,0)$.
+- **Convention (b) [fixed inflaton fluctuation + added $\chi$]:** Fixed inflaton gradient-to-potential ratio $r_{g\phi} \equiv \langle \frac{1}{2}(\partial_x\phi)^2\rangle_{\rm nom}/V(\phi_0,0) = 0.25$ (with equal added $r_{g\chi} = r_{g\phi}$ and $r_{k\chi} = r_{k\phi}$ for two-field runs), bisecting the inflaton kinetic threshold $r_{k\phi}^{\rm crit} \equiv \frac{1}{2}\dot\phi_{\rm nom}^2/V(\phi_0,0)$ in the **common control energy unit** $V(\phi_0,0)$.
 
 **Headline Answer (Regime A, $k/H_0 = 1.0$, $\phi_0 = 6.0$ for (i)–(ii), $\phi_0 = 5.5$ for (iii)):**
 
@@ -18,12 +18,12 @@ We compare a matched single-field Starobinsky plateau control ($V_{\rm plat}(\ph
 | **Control (1-field)** | `0.7172` (**baseline**) | `0.7193` (`0.5088 + 0.2105`) | `3.285` | `0.586` |
 | **(i) Light uncoupled** ($m_\chi/H_{\rm inf}=0\text{--}0.3$) | **RAISES** (`0.7942–0.7974`) | **RAISES** (`0.7949–0.7978`; same-sign `0.7966`, opp-sign `0.7857`) | **LOWERS** (`2.980–3.051`, $-7\text{ to }-9\%$) | **Harder** (`0.840`, **raises** needed grad) |
 | **(ii) Potential-coupled** ($\lambda_g \equiv g^2/V_0 = 0.05\text{--}5.0$) | **RAISES** monotonically (`0.7963 → 0.8997`) | **Crossover:** RAISES at $\lambda_g \le 0.2$ (`0.780 → 0.769`), **LOWERS** at $\lambda_g \ge 1.0$ (`0.675 → 0.515`; same-sign $\lambda_g=0.5$: `0.697 < 0.719`) | **Crossover:** LOWERS at $\lambda_g = 0.05$ (`3.051`), **RAISES** for $\lambda_g \ge 0.2$ (`3.566 → 6.449`, $+96\%$) | **Easier** for $\lambda_g \ge 0.2$: drops monotonically `0.770 → 0.549 → 0.420 → 0.336 → 0.248 → 0.148` |
-| **(iii) Smooth hybrid waterfall** ($M=1.0, \phi_c=2.5, c_\phi=2.0$; ctrl `0.6646` / `2.718`) | **RAISES** nominal at $\chi_0=0.05,0.25$ (`0.7525` vs `0.6646`) | **RAISES** slightly at $\chi_0=0.05,0.25$ (`0.6956, 0.6940` vs `0.6667`) | **LOWERS** monotonically with $\chi_0$: `2.718 → 2.583 → 2.572 → 2.325 → 1.842` ($-32\%$ at $\chi_0=0.9$) | Model-dependent (`M=0.5`: `0.723` ctrl, `0.430` at $\chi_0=0.05$, `2.519` at $\chi_0=0.45$ — note high `max_M`/$\psi$ spike for $M=0.5$) |
+| **(iii) Smooth hybrid waterfall** ($M=1.0, \phi_c=2.5, c_\phi=2.0$; ctrl `0.6646` / `2.716` $= 8.03\,V_0$) | **Crossover:** RAISES at $\chi_0\le 0.50$ (`0.7525 → 0.7214`), **LOWERS** at $\chi_0=0.90$ (`0.6442` vs `0.6646`) | **Crossover:** RAISES slightly at $\chi_0=0.05,0.25$ (`0.6956, 0.6940`), **LOWERS** at $\chi_0=0.50,0.90$ (`0.6633 → 0.5899` vs `0.6667`) | **Crossover:** slight dip at $\chi_0=0.05$ (`2.590` / `7.66 V0`, $-4.6\%$), then **RAISES** monotonically at $\chi_0=0.25,0.50,0.90$: `2.795 → 3.042 → 3.365` (`8.26 → 8.99 → 9.95 V0`, $+24\%$; same-sign: `2.679 → 3.519`) | **Crossover (`hybM1`):** slightly harder at $\chi_0=0.05,0.25$ (`0.974, 0.839` vs `0.810` ctrl), **easier** at $\chi_0=0.50,0.90$ (`0.703 → 0.558`, $-31\%$) |
 
 **Key physical mechanisms:**
 1. **Why (i) raises total $\Omega_{\rm kin,tot}$ yet lowers $r_{k\phi}^{\rm crit}$:** In the exact homogeneous limit ($\phi_0 = 6.0$), splitting total kinetic energy equally between $\phi$ and a massless $\chi$ raises $\Omega_{\rm kin,tot}^{\rm crit}$ from `0.3787` ($r=0.610$) to `0.5904` ($r_{\rm tot}=1.442$) because $\dot\phi_0$ falls by $1/\sqrt{2}$, shortening the kination roll $\Delta\phi_{\rm kin}$. This survives full GR regardless of momentum cancellation: same-sign constructive shear (`s_kin_chi = -1, d_chi = 0`) yields $\Omega_{\rm kt}^0+\Omega_\sigma^0 = 0.7966$ vs. control `0.7188`, and opposite-sign exact zero-shear (`s_kin_chi = +1, d_chi = 0, \Omega_\sigma^0 = 0.0000`) yields `0.7857` vs. `0.7188`. Strong TT shear (`a1=0.6, a2=0.4`) likewise preserves the ordering (`0.8382` vs. `0.7462`). In Convention (b), adding $r_{k\chi} = r_{k\phi}$ doubles total kinetic energy and prolongs kination, lowering the critical inflaton kinetic ratio $r_{k\phi}^{\rm crit}$ by $7\text{--}9\%$.
 2. **Why (ii) flips sign with $\lambda_g = g^2/V_0$:** The coupling term $\frac{1}{2}g^2\phi^2\chi^2$ adds positive effective potential energy during kination, boosting Hubble friction ($H$) and damping $\dot\phi$ before $\chi$ settles to $0$. This sharply **raises** $r_{k\phi}^{\rm crit}$ (up to `6.449`, nearly $2\times$ control at $\lambda_g=5$) and monotonically **lowers** the gradient energy $r_{g\phi}^{\min}$ required to rescue a fast-rolling patch. Simultaneously, $\frac{1}{2}g^2\phi^2\chi^2$ inflates $\Omega_V^0$ (from `0.156` to `0.440`), squeezing the post-constraint kinetic+shear budget $\Omega_{\rm kt}^0+\Omega_\sigma^0$ below the single-field control for $\lambda_g \ge 1.0$ (and at $\lambda_g = 0.5$ with same-sign momentum, `0.6966 < 0.7188`).
-3. **Why (iii) lowers $r_{k\phi}^{\rm crit}$ (and can lower $\Omega_{\rm kt}^0+\Omega_\sigma^0$):** Displacing the waterfall trigger toward its instability threshold ($\chi_0/M_{\rm hyb} \to 0.9$) shifts the trajectory closer to early tachyonic termination, monotonically lowering $r_{k\phi}^{\rm crit}$ by up to $-32.2\%$ (at $M=1.0, \phi_c=2.5, \chi_0=0.90$, where even $\Omega_{\rm kt}^0+\Omega_\sigma^0 = 0.6434$ drops below control `0.6887`).
+3. **Why (iii) exhibits the same stabilizing-potential crossover as (ii) for $\phi_0 > \phi_{\rm crit}$:** Along any slice with $\phi > \phi_{\rm crit}$, $\partial_\chi V = \frac{4V_0\chi}{M_{\rm hyb}^2}(\phi^2/\phi_{\rm crit}^2 - 1 + \chi^2/M_{\rm hyb}^2) > 0$ for all $\chi > 0$, so $\chi = 0$ is the **unique stabilizing minimum** rather than a waterfall instability edge (the tachyonic instability only opens once $\phi < \phi_{\rm crit}$). Dynamical traces confirm that for all $\chi_0 \in [0.05, 0.90]$ at $\phi_0=5.5$, $\chi$ damps to $|\chi| < 10^{-3}$ within $t \approx 30$ ($\sim 2.5$ e-folds), long before $\phi$ approaches $\phi_{\rm crit}=2.5$. At tiny $\chi_0=0.05$, $V(\phi_0,\chi_0) = 1.0065\,V(\phi_0,0)$ adds negligible potential lift while the added $\chi$ kination slightly lowers $r_{k\phi}^{\rm crit}$ (`2.716 → 2.590`, $-4.6\%$) and raises $r_{g\phi}^{\min}$ (`0.810 → 0.974`), paralleling Class (i). For $\chi_0 = 0.25, 0.50, 0.90$, the stabilizing wall $\phi^2\chi^2/\nu^4$ lifts $V(\phi_0,\chi_0)$ to $1.16\times, 1.67\times, 3.33\times V(\phi_0,0)$ ($V(\phi_0,0)=2.9554\,V_0$), boosting Hubble friction $H$ during kination and monotonically **raising** $r_{k\phi}^{\rm crit}$ above the control (`2.795 → 3.042 → 3.365`, i.e., `8.26 → 8.99 → 9.95 V0` vs. `8.03 V0` control; same-sign momentum `2.679 → 3.519`), while monotonically lowering $r_{g\phi}^{\min}$ (`0.974 → 0.558`). Simultaneously, this potential lift inflates $\Omega_V^0$ (up to `0.367`) and squeezes the post-constraint kinetic+shear fraction $\Omega_{\rm kt}^0+\Omega_\sigma^0$ below the control (`0.689 → 0.585` in Conv (b), `0.667 → 0.590` in Conv (a)). Notably, in the low-kinetic homogeneous ODE limit ($r_{g\phi}=0$, $r_{k\phi}^{\rm crit}\approx 0.37$), the downward coupling force $\partial_\phi V \supset 2\phi\chi^2/\nu^4$ outweighs Hubble damping of the small $\dot\phi_0$ and lowers $r_{k\phi}^{\rm crit}$ (`0.373 → 0.263`), whereas in strongly kinetic-dominated inhomogeneous GR ($r_{k\phi}\sim 3$) enhanced Hubble friction on the large $\dot\phi_0$ dominates.
 4. **No finite pure-gradient failure up to York saturation at $\phi_0 = 6.0, k/H_0 = 1.0$:** At small kinetic energy ($r_{k\phi}=0.25$), **all** tested models (control, (i), (ii), (iii)) pass $60$ e-folds up to $r_{g\phi}=500$ ($\Omega_{\rm grad,tot}^0 = 0.723\text{--}0.906$), because the Hubble-scale gradient restoring force locks $\phi$ near the plateau (generalizing the restoring-force rescue of Corman & East [2212.04479]).
 5. **Exact classical scale invariance & quantum-runaway ($B_{\rm multi}$) boundary:** In dimensionless `omega`/`ratio` initial data, classical GR depends only on $\lambda_g \equiv g^2/V_0$ and dimensionless ratios, verified to 12 digits across $V_0/M_{\rm Pl}^4 \in \{10^{-2}, 10^{-4}, 10^{-6}\}$. Only the quantum-runaway diagnostic $B_{\rm multi} \equiv \frac{3}{2\pi^2} H^4/\dot\phi^2$ (Shterenberg et al. [2608.24997] Eq. (10)) breaks scale invariance ($B_{\rm multi} \propto V_0/M_{\rm Pl}^4$): slow-roll runaway ($B_{\rm multi} > 1$) begins at $\phi_{\rm sr} = 8.07\,M_{\rm Pl}$ for $V_0 = 10^{-4}\,M_{\rm Pl}^4$ and $\phi_{\rm sr} = 16.53\,M_{\rm Pl}$ for CMB-scale $V_0 = 10^{-10}\,M_{\rm Pl}^4$.
 
@@ -68,7 +68,7 @@ All production runs use $V_0 = 10^{-2}$ (rescaling freely by exact classical inv
   so the effective $\chi$ mass squared at $\chi=0$ vanishes exactly at $\phi = \phi_{\rm crit}$: $m_{\chi,\rm eff}^2(0) = \frac{4 V_0}{M_{\rm hyb}^2}(\phi^2/\phi_{\rm crit}^2 - 1)$. Primary smooth-$\psi$ model: `hybM1` ($M_{\rm hyb}=1.0, c_\phi=2.0, \phi_{\rm crit}=2.5, \phi_0=5.5$, $\chi_0 \in \{0.05, 0.25, 0.50, 0.90\}$). Secondary steep model from `thresholds_regimeA.csv`: $M_{\rm hyb}=0.5, c_\phi=2.0, \phi_{\rm crit}=2.0, \phi_0=5.5$ ($N_{\rm ctrl}=94.85, N_{\rm 2f}=99.09$, waterfall tail $4.24$ e-folds). Control sets $\chi \equiv 0$.
 - **EPR hybrid benchmark (`hybrid_epr`):** $V(\phi,\chi) = V_0[(1-\chi^2/M^2)^2 + \phi^2/\mu^2 + \phi^2\chi^2/\nu^4]$ with Table 1 ratios of [1406.2869]: $M=0.03, \mu=500, \nu=0.015$ ($\phi_{\rm crit}=0.0106066$), $V_0=10^{-8}$.
 
-In `omega` / `ratio` modes, field amplitudes and velocities are set from $V_{\rm ref} = V(\phi_0, \chi_0)$ by $A_I = \sqrt{4 r_{gI} V_{\rm ref}}/k_I$ and $Q_{0I} = s_{{\rm kin},I}\sqrt{2 r_{kI} V_{\rm ref}}$, with $h_0$ initialized from the slice-averaged $\langle\rho\rangle/3$ before solving the Lichnerowicz equation.
+In `omega` mode (Convention (a)), nominal target ratios $r_I = \Omega_I/(1-\Omega_{\rm tot})$ scale with the local background potential $V_{\rm here} = V(\phi_0, \chi_0)$. In `ratio` mode (Convention (b)), all gradient and kinetic ratios $(r_{gI}, r_{kI})$ scale against the **common control energy unit** $V_{\rm unit} = V(\phi_0, 0)$ (so $A_I = \sqrt{4 r_{gI} V(\phi_0, 0)}/k_I$ and $Q_{0I} = s_{{\rm kin},I}\sqrt{2 r_{kI} V(\phi_0, 0)}$, identical to $V(\phi_0, \chi_0)$ whenever $\chi_0 = 0$), while $\rho_{\rm est} = V(\phi_0, \chi_0) + V(\phi_0, 0)(r_{g\phi}+r_{k\phi}+r_{g\chi}+r_{k\chi})$ retains the true local potential energy to set $k_{\rm phys} = (k/H_0)h_0$ before recomputing $h_0$ from the slice-averaged $\langle\rho\rangle/3$ and solving the Lichnerowicz equation.
 
 ---
 
@@ -129,24 +129,32 @@ All rows in Tables 4.1–4.3 are bracketed at $N=256$, verified on the unique $\
 
 ### 4.2 Case (iii) Hybrid / Waterfall Model ($\phi_0 = 5.5, c_\phi = 2.0$, smooth-$\psi$ `hybM1`: $M=1.0, \phi_c=2.5$)
 
-| Model | Conv (a) $\Omega_{kt}^{\rm tgt}$ | $\Omega_{kt}^0$ | $\Omega_\sigma^0$ | $\Omega_{kt}^0+\Omega_\sigma^0$ | Conv (b) $r_{k\phi}^{\rm crit}$ | $\Omega_{kt}^0$ (b) | $\Omega_{kt}^0+\Omega_\sigma^0$ (b) | `psi` | `max_H` |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `hybM1_ctrl` | `[0.6641, 0.6650]` | `0.4710` | `0.1957` | `0.6667` | `[2.7124, 2.7236]` | `0.4542` | `0.6887` | `[1.02,1.05]` | `3.2e-7` |
-| `hybM1_c0.05` | `[0.7521, 0.7529]` | `0.6607` | `0.0348` | `0.6956` | `[2.5776, 2.5889]` | `0.6573` | `0.7088` | `[1.00,1.02]` | `1.2e-7` |
-| `hybM1_c0.25` | `[0.7521, 0.7529]` | `0.6592` | `0.0348` | `0.6940` | `[2.5664, 2.5776]` | `0.6547` | `0.7062` | `[0.99,1.03]` | `1.4e-7` |
-| `hybM1_c0.50` | *(ID jump at 0.05)* | — | — | — | `[2.3193, 2.3306]` | `0.6338` | `0.6875` | `[0.98,1.04]` | `2.0e-7` |
-| `hybM1_c0.90` | *(ID jump at 0.05)* | — | — | — | `[1.8364, 1.8477]` | `0.5850` | `0.6434` | `[0.98,1.05]` | `3.2e-7` |
+For `hybM1` at $\phi_0 = 5.5$, the common control energy unit is $V(\phi_0, 0) = 2.9554\,V_0$, while the stabilizing coupling lifts $V(\phi_0, \chi_0)/V(\phi_0, 0) = 1.0065, 1.1637, 1.6708, 3.3269$ at $\chi_0 = 0.05, 0.25, 0.50, 0.90$. All rows below are at $N=256$ on the unique York branch ($\psi \in [0.972, 1.061]$, `id_ham_res <= 6.7e-13`, `turnaround = 0`); source: [followup_part2.json](file://data/followup_part2.json) and [hybrid_revision.json](file://data/hybrid_revision.json).
 
-At smaller total gradient $\Omega_{gt}^{\rm tgt} = 0.008$ with same-sign velocity (`s_kin_chi = -1`), the steeper $M_{\rm hyb}=0.5, \phi_c=2.0$ model also converges smoothly (`max_H <= 1.2e-7`, `max_M <= 1.8e-5`): `ctrl` `0.5250` (`kt+sig=0.5247`), `chi0=0.05` `0.6912` (`0.6096`), `chi0=0.25` `0.6228` (`0.5595`, decreasing toward the waterfall edge). For completeness, `thresholds_regimeA.csv` also brackets `M=0.5` at $\Omega_{gt}=0.05$: Conv (b) `ctrl 2.934`, `chi0=0.25 3.238` (small shift), `chi0=0.45 2.418` ($-17.6\%$), though `max_M` rises to `9.2–13.8` there from the sharp $\phi^2\chi^2/\nu^4$ wall.
+| Model | Conv (a) $\Omega_{kt}^{\rm tgt}$ | $\Omega_{kt}^0+\Omega_\sigma^0$ (a) | Conv (b) $r_{k\phi}^{\rm crit}$ [$V(\phi_0,0)$] | Conv (b) $E_{k\phi,\rm nom}^{\rm crit}/V_0$ | $\Omega_{kt}^0$ (b) | $\Omega_{kt}^0+\Omega_\sigma^0$ (b) | $\Omega_V^0$ (b) | `psi` (b) | `max_H` (b) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `hybM1_ctrl` | `[0.6641, 0.6650]` | `0.6667` (`0.4710+0.1957`) | `[2.7148, 2.7178]` | `[8.023, 8.032]` | `0.4545` | **`0.6889`** | `0.2519` | `[1.02,1.05]` | `3.2e-7` |
+| `hybM1_c0.05` | `[0.7521, 0.7529]` | `0.6956` (`0.6607+0.0348`) | `[2.5889, 2.5918]` | `[7.651, 7.660]` | `0.6577` | **`0.7089`** | `0.2243` | `[1.00,1.02]` | `1.1e-7` |
+| `hybM1_c0.25` | `[0.7521, 0.7529]` | `0.6940` (`0.6592+0.0348`) | `[2.7939, 2.7969]` | `[8.257, 8.266]` | `0.6574` | **`0.7048`** | `0.2329` | `[0.99,1.03]` | `1.1e-7` |
+| `hybM1_c0.50` | `[0.7210, 0.7219]` | `0.6633` (`0.6300+0.0332`) | `[3.0398, 3.0438]` | `[8.984, 8.996]` | `0.6340` | **`0.6743`** | `0.2694` | `[0.98,1.04]` | `8.8e-8` |
+| `hybM1_c0.90` | `[0.6438, 0.6446]` | `0.5899` (`0.5604+0.0295`) | `[3.3633, 3.3672]` | `[9.940, 9.951]` | `0.5572` | **`0.5850`** | `0.3669` | `[0.97,1.06]` | `4.4e-8` |
+
+- **Shear-cancellation independence (`s_kin_chi = -1`, same-sign constructive shear, $N=256$; [hybrid_revision.json](file://data/hybrid_revision.json)):** `hybM1` Conv (b) preserves the exact same crossover and monotonic rise: `chi0=0.05 → [2.6738, 2.6836]` (`7.902–7.931 V0`, `kt+sig=0.7167`), `0.25 → [2.8691, 2.8789]` (`8.479–8.508 V0`, `0.7108`), `0.50 → [3.1328, 3.1426]` (`9.259–9.288 V0`, `0.6812`), `0.90 → [3.5137, 3.5234]` (`10.384–10.413 V0`, `0.5964`; all `max_H <= 8.2e-7`).
+- **Homogeneous `hybM1` ODE baseline ($r_{g\phi}=0$, common unit $V(\phi_0,0)$):** `ctrl: 0.3726` (`1.101 V0`), `chi0=0.05: 0.3750` (`1.108 V0`), `0.25: 0.3596` (`1.063 V0`), `0.50: 0.3278` (`0.969 V0`), `0.90: 0.2634` (`0.778 V0`). Unlike the kinetic-dominated inhomogeneous GR regime ($r_{k\phi}\sim 3$), at low homogeneous $r_{k\phi}\sim 0.37$ the downward coupling force $\partial_\phi V \supset 2\phi\chi^2/\nu^4$ outweighs Hubble damping of the small $\dot\phi_0$.
+- **Secondary steep model ($M_{\rm hyb}=0.5, \phi_c=2.0, \phi_0=5.5$):** At smaller total gradient $\Omega_{gt}^{\rm tgt} = 0.008$ with same-sign velocity (`s_kin_chi = -1`), Conv (a) converges smoothly (`max_H <= 1.2e-7`, `max_M <= 1.8e-5`): `ctrl` `0.5250` (`kt+sig=0.5247`), `chi0=0.05` `0.6912` (`0.6096`), `chi0=0.25` `0.6228` (`0.5595`). In Conv (b) under the common $V(\phi_0,0)$ unit (`thresholds_regimeA.csv`, starting above the low-$r_{k\phi}$ Lichnerowicz fold, $\psi \in [0.964, 1.132]$, `max_H <= 2.2e-6`), $r_{k\phi}^{\rm crit}$ rises monotonically above control (`ctrl 2.934` $= 8.67\,V_0$, `chi0=0.05: 3.971` $= 11.73\,V_0$, `chi0=0.25: 4.891` $= 14.45\,V_0$, `chi0=0.45: 5.652` $= 16.71\,V_0$, $+93\%$) while $\Omega_{kt}^0+\Omega_\sigma^0$ drops below control (`0.704 → 0.624 → 0.629 → 0.565`), confirming the exact same stabilizing-wall mechanism (with elevated `max_M = 0.78–7.7` from the steeper $\phi_0^2/\nu^4 = 60.5$ wall vs. `9.68` for `hybM1`).
 
 ### 4.3 Gradient Rescue ($r_{k\phi} = 5.0$, minimum $r_{g\phi}^{\min}$) & Upper-Limit Check
 
-At $r_{k\phi}=5.0$ (fast-roll failure at $r_{g\phi}=0$), bisecting $r_{g\phi}^{\min}$ strictly below the Lichnerowicz fold (`psi in [0.97, 1.08], max_H <= 8.8e-5`; `followup_part2.json` `[F4]` + `lg=2.0` clean run):
-- `ctrl_1f`: **`[0.576, 0.596]`** (`Om_gt=0.0785`, `Om_V=0.1513`)
-- `(i) light_m0.1`: **`[0.830, 0.849]`** (`Om_gt=0.1260`, `Om_V=0.0786`) — harder to rescue than control
-- `(ii) coupled`: **`lg=0.05: [0.766, 0.774]`** → **`0.20: [0.545, 0.553]`** → **`0.50: [0.416, 0.423]`** → **`1.00: [0.332, 0.339]`** (exact match at $N=512$!) → **`2.00: [0.246, 0.249]`** → **`5.00: [0.142, 0.154]`** (`Om_gt: 0.1138 → 0.0166`, `Om_V: 0.1040 → 0.4511`) — strictly monotonic reduction in required gradient rescue!
+At $r_{k\phi}=5.0$ in common $V(\phi_0,0)$ units (fast-roll failure at $r_{g\phi}=0$), bisecting $r_{g\phi}^{\min}$ strictly below the Lichnerowicz fold (`psi in [0.97, 1.08], max_H <= 8.8e-5`; [followup_part2.json](file://data/followup_part2.json) and [hybrid_revision.json](file://data/hybrid_revision.json)):
+- **Starobinsky ($\phi_0 = 6.0$):**
+  - `ctrl_1f`: **`[0.576, 0.596]`** (`Om_gt=0.0785`, `Om_V=0.1513`)
+  - `(i) light_m0.1`: **`[0.830, 0.849]`** (`Om_gt=0.1260`, `Om_V=0.0786`) — harder to rescue than control
+  - `(ii) coupled`: **`lg=0.05: [0.766, 0.774]`** → **`0.20: [0.545, 0.553]`** → **`0.50: [0.416, 0.423]`** → **`1.00: [0.332, 0.339]`** (exact match at $N=512$!) → **`2.00: [0.247, 0.249]`** → **`5.00: [0.142, 0.154]`** (`Om_gt: 0.1138 → 0.0166`, `Om_V: 0.1040 → 0.4511`) — strictly monotonic reduction in required gradient rescue!
+- **(iii) Smooth hybrid waterfall `hybM1` ($\phi_0 = 5.5$, $M=1.0, \phi_c=2.5$, `max_H <= 5.2e-6`):**
+  - `hybM1_ctrl`: **`[0.805, 0.814]`** (`Om_gt=0.1006`, `Om_V=0.1463`)
+  - `chi0=0.05`: **`[0.969, 0.979]`** (`0.1290`, `0.1645`) → `0.25`: **`[0.834, 0.843]`** (`0.1128`, `0.1770`) → `0.50`: **`[0.698, 0.708]`** (`0.0936`, `0.2107`) → `0.90`: **`[0.553, 0.563]`** (`0.0682`, `0.2994`) — matching crossover from slightly harder at $\chi_0=0.05$ to $31\%$ easier at $\chi_0=0.90$.
 
-**Upper-limit check (`A_grad_upper_check`, $r_{k\phi}=0.25, r_{g\phi}=500$):** All 9 tested models pass 60 e-folds up to York saturation (`Om_gt = 0.723–0.906`, `max_H <= 5.4e-4`, `turnaround=0`).
+**Upper-limit check (`A_grad_upper_check`, $r_{k\phi}=0.25, r_{g\phi}=500$):** All tested models (control, (i), (ii), steep $M=0.5$ hybrid, and all 5 `hybM1` cases with `Om_gt0 = 0.833–0.897`, `max_H <= 5.4e-4`, `turnaround=0`) pass 60 e-folds up to York saturation.
 
 ---
 
@@ -211,6 +219,9 @@ Because $\partial_x A_{11}^L = -(Q_\phi\partial_x\phi + Q_\chi\partial_x\chi)$, 
 
 *\*At $N=1024$ for `hybM1_c0.25`, verified directly via 2-point bracket confirmation: `0.75184 → pass (N_val >= 60, max_H=1.99e-10, max_M=8.16e-7)`, `0.75266 → fail (N_val=59.92)`. Zero shift across two resolutions beyond the relied-upon $N=256$ production grid.*
 
+**Three-resolution convergence of revised `hybM1` Convention (b) thresholds ($N = 128, 256, 512$; [hybrid_revision.json](file://data/hybrid_revision.json)):**
+Across all five cases (`ctrl, c0.05, c0.25, c0.50, c0.90`), $N=128$ and $N=256$ produce **identical brackets** to 4 decimal places (`[2.7148, 2.7178]`, `[2.5889, 2.5918]`, `[2.7939, 2.7969]`, `[3.0398, 3.0438]`, `[3.3633, 3.3672]`). At $N=512$, 2-point bracket confirmation matches all four brackets `ctrl, c0.05, c0.50, c0.90` with exact $16\times$ fourth-order `max_H` decay (`3.2e-7 → 2.0e-8`, `1.1e-7 → 7.2e-9`, `8.8e-8 → 5.5e-9`, `4.4e-8 → 2.7e-9`), while `c0.25` shifts by $<0.1\%$ to `[2.7910, 2.7939]` (`N_val = 60.048` at `2.7910` with `max_H = 7.0e-9`, vs. `59.9998` at `2.7939`).
+
 ### 7.3 CFL Halving & Exact Classical Scale Invariance
 
 - **CFL / `dt_frac_H` halving** (`ii_coup_lg0.5`, $\Omega_{kt}=0.80, N=256$; [convergence.json](file://data/convergence.json)):
@@ -224,27 +235,30 @@ Because $\partial_x A_{11}^L = -(Q_\phi\partial_x\phi + Q_\chi\partial_x\chi)$, 
 
 ## 8. Reproduction Commands & Artifacts
 
-All standalone code and data live in [submission/PC-003786/](file://):
+All standalone code and data live in this folder:
 
 ```bash
-# 1. Compile both solvers (0 warnings for bssn1d_2field; binaries stored in .tmp/pc003786/)
-mkdir -p .tmp/pc003786
-g++ -O3 -std=c++17 -o .tmp/pc003786/bssn1d_2field submission/PC-003786/bssn1d_2field.cpp -lm
-g++ -O3 -std=c++17 -o .tmp/pc003786/tetrad_cmc_2field submission/PC-003786/tetrad_cmc_2field.cpp -lm
+# 1. Compile both solvers (0 warnings for bssn1d_2field)
+mkdir -p ../.tmp/pc003786
+g++ -O3 -std=c++17 -o ../.tmp/pc003786/bssn1d_2field bssn1d_2field.cpp -lm
+g++ -O3 -std=c++17 -o ../.tmp/pc003786/tetrad_cmc_2field tetrad_cmc_2field.cpp -lm
 
-# 2. Benchmarks, Regime A thresholds, sensitivity, 4-res PDE + threshold conv, CFL halving (<=3 cores, ~76 min)
-OMP_NUM_THREADS=1 python3 -u submission/PC-003786/run_all.py > .tmp/pc003786/run_all.log 2>&1
+# 2. Benchmarks, Regime A thresholds, sensitivity, 4-res PDE + threshold conv, CFL halving (<=2 cores)
+OMP_NUM_THREADS=1 python3 -u run_all.py > ../.tmp/pc003786/run_all.log 2>&1
 
-# 3. Follow-ups [F1]-[F3] (homogeneous baseline, momentum-shear decomp, smooth hybM1; ~28 min)
-OMP_NUM_THREADS=1 python3 -u submission/PC-003786/run_followup.py > .tmp/pc003786/followup.log 2>&1
+# 3. Follow-ups [F1]-[F3] (homogeneous baseline, momentum-shear decomp, smooth hybM1)
+OMP_NUM_THREADS=1 python3 -u run_followup.py > ../.tmp/pc003786/followup.log 2>&1
 
-# 4. Follow-ups Part 2 (hybM1 N=1024 bracket, clean ii_lg0.5 same-sign, [F4]-[F10]; ~9 min)
-OMP_NUM_THREADS=1 python3 -u submission/PC-003786/run_followup_part2.py > .tmp/pc003786/followup_part2.log 2>&1
+# 4. Follow-ups Part 2 (hybM1 N=1024 bracket, clean ii_lg0.5 same-sign, [F4]-[F10])
+OMP_NUM_THREADS=1 python3 -u run_followup_part2.py > ../.tmp/pc003786/followup_part2.log 2>&1
 
-# 5. Quick single-run check for lg=2.00 clean rescue gradient (r_gp=0.2492 passes, 0.2463 fails, ~2 s)
-OMP_NUM_THREADS=1 .tmp/pc003786/bssn1d_2field --model starobinsky_coupled --lambda_g 2.0 --N 256 \
+# 5. Class (iii) common-unit V(phi0,0) hybrid-waterfall suite (N=128,256,512, s_kin_chi=-1, Conv a, rescue)
+OMP_NUM_THREADS=1 python3 -u run_hybrid_revision.py > ../.tmp/pc003786/hybrid_revision.log 2>&1
+
+# 6. Quick single-run check for lg=2.00 clean rescue gradient (r_gp=0.2485 passes, 0.2467 fails, ~2 s)
+OMP_NUM_THREADS=1 ../.tmp/pc003786/bssn1d_2field --model starobinsky_coupled --lambda_g 2.0 --N 256 \
   --phi0 6.0 --chi0 0.0 --V0 1e-2 --k_over_h0 1.0 --d_chi 0.7 --s_kin_phi -1 --s_kin_chi 1 \
-  --ic_mode ratio --r_gp 0.2492 --r_gc 0.2492 --r_kp 5.0 --r_kc 5.0 \
+  --ic_mode ratio --r_gp 0.2485 --r_gc 0.2485 --r_kp 5.0 --r_kc 5.0 \
   --t_max 4000 --target_Ne 60 --stop_on_60 1 --cfl 0.3 --dt_frac_H 0.015 --dt_pot_fac 0.12 --ko_sigma 0.05
 ```
 
@@ -254,6 +268,7 @@ OMP_NUM_THREADS=1 .tmp/pc003786/bssn1d_2field --model starobinsky_coupled --lamb
 - [sensitivity.csv](file://data/sensitivity.csv)
 - [convergence.json](file://data/convergence.json), [convergence_pde.csv](file://data/convergence_pde.csv), [convergence_thresholds.csv](file://data/convergence_thresholds.csv)
 - [followup_part2.json](file://data/followup_part2.json)
+- [hybrid_revision.json](file://data/hybrid_revision.json)
 - *(Legacy [thresholds_regimeB.csv](file://data/thresholds_regimeB.csv) contains unconverged `m_phi=8, mz=14` `raw`-mode rows and is explicitly excluded/superseded.)*
 
 ---
