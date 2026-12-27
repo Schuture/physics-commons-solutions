@@ -1,7 +1,7 @@
 // 2D Axisymmetric Spherical-Polar (r, theta) HLLC Finite-Volume Hydro Solver for PC-002282
 // Supports modes: sod (1D Cartesian), sedov (2D spherical), bondi (steady spherical gravity),
 //                 bubble (isotropic/collimated uniform cocoon), jet (flattened gravitating cooling nucleus).
-// Build: g++ -O3 -fopenmp -std=c++17 work/PC-002282/jet2d_hllc.cpp -o ./.tmp/jet2d_hllc -lm
+// Build: g++ -O3 -fopenmp -std=c++17 jet2d_hllc.cpp -o jet2d_hllc -lm
 // Run cap: OMP_NUM_THREADS=2
 
 #include <algorithm>
@@ -599,7 +599,10 @@ int main(int argc, char** argv) {
     // Output diagnostic CSV
     std::ofstream fcsv(cfg.out_csv);
     if (cfg.mode == "jet" || cfg.mode == "bubble") {
-        fcsv << "t,Mdot_in_r0,Mdot_in_3r0,r_head,theta_c_deg,theta_c_tr_deg,E_cocoon,broken_out\n";
+        fcsv << "t,Mdot_in_r0,Mdot_in_3r0,r_head,theta_c_deg,theta_c_tr_deg,E_cocoon,broken_out"
+             << ",Mdot_in_r0_gt_thj,Mdot_in_3r0_gt_thj"
+             << ",Mdot_in_r0_gt15,Mdot_in_r0_gt30,Mdot_in_r0_gt45"
+             << ",Mdot_in_3r0_gt15,Mdot_in_3r0_gt30,Mdot_in_3r0_gt45\n";
     } else if (cfg.mode == "sedov") {
         fcsv << "t,r_shock,E_tot\n";
     } else if (cfg.mode == "bondi") {
@@ -614,6 +617,10 @@ int main(int argc, char** argv) {
     auto write_diag = [&]() {
         if (cfg.mode == "jet" || cfg.mode == "bubble") {
             double Mdot_r0 = 0.0, Mdot_3r0 = 0.0;
+            double Mdot_r0_gt_thj = 0.0, Mdot_3r0_gt_thj = 0.0;
+            double Mdot_r0_gt15 = 0.0, Mdot_r0_gt30 = 0.0, Mdot_r0_gt45 = 0.0;
+            double Mdot_3r0_gt15 = 0.0, Mdot_3r0_gt30 = 0.0, Mdot_3r0_gt45 = 0.0;
+            double th15 = 15.0 * PI / 180.0, th30 = 30.0 * PI / 180.0, th45 = 45.0 * PI / 180.0;
             int i_3r = ng;
             while (i_3r < ng + nr - 1 && rc[i_3r] < 3.0 * cfg.r_in) ++i_3r;
             double r_head = cfg.r_in;
@@ -621,14 +628,23 @@ int main(int argc, char** argv) {
             double th_c_tr = 0.0;
             double E_coc = 0.0;
             for (int j = ng; j < ng + nt; ++j) {
-                if (cfg.L_j <= 0.0 || j > j_jet_max) {
-                    Prim w0 = cons_to_prim(U[idx(ng, j)], cfg.gam, cfg.rho_floor, cfg.p_floor);
-                    double A_c0 = Ar_face(ng, j) * (rc[ng] * rc[ng]) / (re[ng] * re[ng]);
-                    if (w0.vr < 0.0) Mdot_r0 += 2.0 * (-w0.rho * w0.vr) * A_c0;
-                }
+                Prim w0 = cons_to_prim(U[idx(ng, j)], cfg.gam, cfg.rho_floor, cfg.p_floor);
+                double A_c0 = Ar_face(ng, j) * (rc[ng] * rc[ng]) / (re[ng] * re[ng]);
+                double dM0 = (w0.vr < 0.0) ? (2.0 * (-w0.rho * w0.vr) * A_c0) : 0.0;
+                if (cfg.L_j <= 0.0 || j > j_jet_max) Mdot_r0 += dM0;
+                if (j > j_jet_max) Mdot_r0_gt_thj += dM0;
+                if (tc[j] > th15) Mdot_r0_gt15 += dM0;
+                if (tc[j] > th30) Mdot_r0_gt30 += dM0;
+                if (tc[j] > th45) Mdot_r0_gt45 += dM0;
+
                 Prim w3 = cons_to_prim(U[idx(i_3r, j)], cfg.gam, cfg.rho_floor, cfg.p_floor);
                 double A_c3 = Ar_face(i_3r, j) * (rc[i_3r] * rc[i_3r]) / (re[i_3r] * re[i_3r]);
-                if (w3.vr < 0.0) Mdot_3r0 += 2.0 * (-w3.rho * w3.vr) * A_c3;
+                double dM3 = (w3.vr < 0.0) ? (2.0 * (-w3.rho * w3.vr) * A_c3) : 0.0;
+                Mdot_3r0 += dM3;
+                if (j > j_jet_max) Mdot_3r0_gt_thj += dM3;
+                if (tc[j] > th15) Mdot_3r0_gt15 += dM3;
+                if (tc[j] > th30) Mdot_3r0_gt30 += dM3;
+                if (tc[j] > th45) Mdot_3r0_gt45 += dM3;
             }
             for (int i = ng; i < ng + nr; ++i) {
                 for (int j = ng; j < ng + nt; ++j) {
@@ -646,7 +662,10 @@ int main(int argc, char** argv) {
             }
             int brk = (r_head >= 0.85 * cfg.r_out) ? 1 : 0;
             fcsv << t << "," << Mdot_r0 << "," << Mdot_3r0 << "," << r_head << ","
-                 << th_c * 180.0 / PI << "," << th_c_tr * 180.0 / PI << "," << E_coc << "," << brk << "\n";
+                 << th_c * 180.0 / PI << "," << th_c_tr * 180.0 / PI << "," << E_coc << "," << brk
+                 << "," << Mdot_r0_gt_thj << "," << Mdot_3r0_gt_thj
+                 << "," << Mdot_r0_gt15 << "," << Mdot_r0_gt30 << "," << Mdot_r0_gt45
+                 << "," << Mdot_3r0_gt15 << "," << Mdot_3r0_gt30 << "," << Mdot_3r0_gt45 << "\n";
         } else if (cfg.mode == "sedov") {
             double r_sh = cfg.r_in, p_max = 0.0, E_tot = 0.0;
             for (int i = ng; i < ng + nr; ++i) {

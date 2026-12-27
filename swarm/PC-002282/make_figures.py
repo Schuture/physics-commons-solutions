@@ -1,4 +1,4 @@
-"""Generate 3 publication-quality figures for PC-002282:
+"""Generate 3 updated publication-quality figures for PC-002282 (revised):
   fig1_hydro_benchmarks_and_morphology.png
   fig2_phase_diagram_Pi_j.png
   fig3_duty_cycle_and_bh_growth.png
@@ -17,10 +17,10 @@ from matplotlib.colors import LogNorm
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 plt.rcParams.update({
-    "font.size": 9.5,
-    "axes.labelsize": 10,
-    "axes.titlesize": 10.5,
-    "legend.fontsize": 8.0,
+    "font.size": 9.3,
+    "axes.labelsize": 9.8,
+    "axes.titlesize": 10.2,
+    "legend.fontsize": 7.6,
     "figure.dpi": 180,
 })
 
@@ -36,16 +36,13 @@ def load_snap_grid(name: str):
     th = np.array([float(x["theta"]) for x in rows])
     rho = np.array([float(x["rho"]) for x in rows])
     tr = np.array([float(x["tr"]) for x in rows])
-    ur = np.unique(r)
-    ut = np.unique(th)
+    ur, ut = np.unique(r), np.unique(th)
     nr, nt = len(ur), len(ut)
     R = r.reshape(nr, nt)
     TH = th.reshape(nr, nt)
     RHO = rho.reshape(nr, nt)
     TR = tr.reshape(nr, nt)
-    X = R * np.sin(TH)
-    Z = R * np.cos(TH)
-    return X, Z, RHO, TR
+    return R * np.sin(TH), R * np.cos(TH), RHO, TR
 
 
 def make_fig1():
@@ -54,7 +51,7 @@ def make_fig1():
     bi = load_csv("bench_bubble_iso.csv")
     bj = load_csv("bench_bubble_jet.csv")
 
-    fig, axes = plt.subplots(2, 2, figsize=(11.2, 8.6), constrained_layout=True)
+    fig, axes = plt.subplots(2, 2, figsize=(11.4, 8.6), constrained_layout=True)
 
     # (a) 1D Sod shock tube
     ax = axes[0, 0]
@@ -70,7 +67,7 @@ def make_fig1():
     ax.legend(loc="upper right", frameon=True)
     ax.grid(alpha=0.25)
 
-    # (b) Uniform-ambient self-similar scaling (Weaver+1977 & Bromberg+2011)
+    # (b) Uniform-ambient self-similar scaling
     ax = axes[0, 1]
     ti = np.array([float(r["t"]) for r in bi])
     ri = np.array([float(r["r_head"]) for r in bi])
@@ -90,7 +87,7 @@ def make_fig1():
             f"$\\Delta E/E={bench['sedov_128x16']['E_drift']:.1e}$\n"
             f"Bondi 128×8 ($\\gamma=1.5$): $|\\Delta\\dot{{M}}|/\\dot{{M}}={100*bench['bondi_128x8_gam15']['Mdot_rel_err']:.2f}\\%$, "
             f"max $|\\Delta\\rho|/\\rho={100*bench['bondi_128x8_gam15']['max_rel_err_rho']:.2f}\\%$",
-            transform=ax.transAxes, fontsize=7.6,
+            transform=ax.transAxes, fontsize=7.5,
             bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="0.7", alpha=0.9))
     ax.set_xlabel("Time $t$ [$t_{\\rm ff}$]")
     ax.set_ylabel("Shock / jet-head radius [$r_0$]")
@@ -98,10 +95,14 @@ def make_fig1():
     ax.legend(loc="upper left", frameon=True)
     ax.grid(alpha=0.25, which="both")
 
-    # (c) 2D breakout morphology (L50_t15_hr25)
+    # (c) Heavy ballistic jet at v_j=25, Pi_j=69.7 (f_same=0.663) vs (d) Light choked cocoon at v_j=50, Pi_j=70.6 (f_same=0.350)
     for ax, fname, title in [
-        (axes[1, 0], "snap_breakout.csv", "(c) Polar breakout ($L_j=50,\\,15^\\circ,\\,H/R=0.25$)"),
-        (axes[1, 1], "snap_choked.csv",   "(d) Wide cocoon choking ($L_j=800,\\,45^\\circ,\\,H/R=0.25$)"),
+        (axes[1, 0], "snap_heavy_v25.csv",
+         "(c) Heavy ballistic breakout ($v_j=25, 30^\\circ, \\Pi_j=69.7$)\n"
+         "$\\rho_j/\\rho_p=1.30,\\; f_{\\rm same}(r_0)=0.663$"),
+        (axes[1, 1], "snap_choked_v50.csv",
+         "(d) Light cocoon choking ($v_j=50, 45^\\circ, \\Pi_j=70.6$)\n"
+         "$\\rho_j/\\rho_p=0.15,\\; f_{\\rm same}(r_0)=0.350$"),
     ]:
         X, Z, RHO, TR = load_snap_grid(fname)
         pcm = ax.pcolormesh(X, Z, np.clip(RHO, 1e-3, 3.0), norm=LogNorm(vmin=1e-3, vmax=3.0),
@@ -116,130 +117,104 @@ def make_fig1():
         ax.set_aspect("equal")
         ax.set_xlabel("Cylindrical radius $R$ [$r_0$]")
         ax.set_ylabel("Height $z$ [$r_0$]")
-        ax.set_title(title)
+        ax.set_title(title, fontsize=9.2)
         cb = fig.colorbar(pcm, ax=ax, shrink=0.88, pad=0.02)
         cb.set_label(r"Density $\rho / \rho_0$")
 
-    fig.suptitle("2D Axisymmetric Spherical-Polar HLLC Hydro Solver: Validation & Breakout/Choking Morphology", fontsize=11.5)
+    fig.suptitle("2D Axisymmetric HLLC Validation & Heavy-Jet Breakout vs Light-Jet Cocoon Choking", fontsize=11.3)
     fig.savefig(os.path.join(HERE, "fig1_hydro_benchmarks_and_morphology.png"))
     plt.close(fig)
 
 
 def make_fig2():
-    res = json.load(open(os.path.join(HERE, "ode_and_growth_results.json")))
     hyd = load_csv("hydro_grid_summary.csv")
-    ode = load_csv("ode_phase_grid.csv")
     conv = load_csv("hydro_convergence.csv")
+    fig, axes = plt.subplots(1, 3, figsize=(13.6, 4.5), constrained_layout=True)
 
-    fig, axes = plt.subplots(1, 3, figsize=(13.2, 4.4), constrained_layout=True)
-
-    # (a) f_in_supp vs Pi_j: HLLC log-odds fit curves vs 2D HLLC points
+    # (a) Same-solid-angle survival f_in(r0, theta > theta_j) vs Pi_j across v_j = 25, 50, 100 (H/R=0.25, adiabatic)
     ax = axes[0]
-    hfit = res.get("hydro_logistic_fit", {}).get("r0", {})
-    pi_grid = np.geomspace(0.25, 100.0, 200)
-    def fit_curve(th_deg, hr_val, chi_val):
-        cf = math.log10(1.0 + 1.0 / chi_val) if chi_val < 1e5 else 0.0
-        lo = (hfit["c0"] + hfit["a_Pi"] * np.log(pi_grid)
-              + hfit["b_sinth"] * math.log(math.sin(math.radians(th_deg)))
-              + hfit["c_hr"] * math.log(hr_val) + hfit["d_cool"] * cf)
-        return 1.0 / (1.0 + np.exp(lo))
-    if hfit:
-        ax.semilogx(pi_grid, fit_curve(15.0, 0.25, 1e9), "-", color="#1f77b4", lw=1.7, label=r"Fit ($15^\circ, H/R=0.25$)")
-        ax.semilogx(pi_grid, fit_curve(30.0, 0.25, 1e9), "--", color="#d62728", lw=1.7, label=r"Fit ($30^\circ, H/R=0.25$)")
-        ax.semilogx(pi_grid, fit_curve(45.0, 0.25, 1e9), "-.", color="#ff7f0e", lw=1.7, label=r"Fit ($45^\circ, H/R=0.25$)")
-        ax.semilogx(pi_grid, fit_curve(30.0, 0.25, 0.1), ":", color="#2ca02c", lw=1.8, label=r"Fit ($30^\circ, \chi_{\rm cool}=0.1$)")
-
-    for r in hyd:
-        if float(r["L_j"]) <= 0:
-            continue
-        pi = float(r["Pi_j"])
-        fr = float(r["f_in_supp_r0"])
-        f3 = float(r["f_in_supp_3r0"])
-        th = float(r["theta_j_deg"])
-        chi = r["chi_cool"]
-        hr = float(r["hr"])
-        if chi != "inf":
-            mk, c = "^", "#2ca02c"
-        elif abs(hr - 0.25) > 0.02:
-            mk, c = "D", "#9467bd"
-        elif th <= 16:
-            mk, c = "o", "#1f77b4"
-        elif th <= 32:
-            mk, c = "s", "#d62728"
-        else:
-            mk, c = "*", "#ff7f0e"
-        ax.semilogx(pi, fr, marker=mk, ms=8.5, color=c, mec="k", mew=0.6, zorder=5)
-        ax.semilogx([pi, pi], [fr, f3], color=c, alpha=0.45, lw=1.2)
-    ax.axhline(0.5, color="0.4", ls="--", lw=0.9)
-    for lab, mk, c in [("HLLC $15^\\circ$", "o", "#1f77b4"), ("HLLC $30^\\circ$", "s", "#d62728"),
-                       ("HLLC $45^\\circ$", "*", "#ff7f0e"), ("HLLC $H/R\\neq0.25$", "D", "#9467bd"),
-                       ("HLLC cooled", "^", "#2ca02c")]:
-        ax.plot([], [], marker=mk, ls="none", color=c, mec="k", ms=7, label=lab)
-    cal = res.get("hydro_calibration", {})
-    if hfit:
-        ax.text(0.03, 0.04,
-                f"Log-odds RMS($f_{{\\rm in}}$)={hfit['rms_f_in']:.3f}\n"
-                f"3-ODE: $t_{{\\rm brk}}$ err={100*cal.get('t_break_median_rel_err',0):.1f}%, $f_{{\\rm in}}\\approx 1.0$",
-                transform=ax.transAxes, fontsize=7.2,
-                bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="0.7", alpha=0.9))
-    ax.set_xlabel(r"Dimensionless jet thrust ratio $\Pi_j = F_1 / \dot{P}_{\rm eq,0}$")
-    ax.set_ylabel(r"Inflow survival fraction $\langle\dot{M}_{\rm in}\rangle / \dot{M}_{\rm jet\,off}$")
-    ax.set_title(r"(a) Equatorial inflow survival vs $\Pi_j$ (bars: $r_0 \to 3r_0$)")
-    ax.set_ylim(0.0, 1.08)
-    ax.set_xlim(0.25, 100.0)
-    ax.legend(loc="lower left", bbox_to_anchor=(0.0, 0.16), fontsize=6.6, ncol=2, frameon=True)
+    series = [
+        (25.0,  15.0, "o-",  "#1f77b4", r"$v_j=25, 15^\circ$ (no 50% cross)"),
+        (25.0,  30.0, "s-",  "#d62728", r"$v_j=25, 30^\circ$ (no 50% cross)"),
+        (25.0,  45.0, "^-",  "#ff7f0e", r"$v_j=25, 45^\circ$ (no 50% cross)"),
+        (50.0,  30.0, "s--", "#9467bd", r"$v_j=50, 30^\circ$ ($\Pi_{50}\approx 38$)"),
+        (50.0,  45.0, "^--", "#8c564b", r"$v_j=50, 45^\circ$ ($\Pi_{50}\approx 34$)"),
+        (100.0, 15.0, "o:",  "#17becf", r"$v_j=100, 15^\circ$ ($\Pi_{50}\approx 3.5$)"),
+        (100.0, 30.0, "s:",  "#2ca02c", r"$v_j=100, 30^\circ$ ($\Pi_{50}\approx 6.9$)"),
+    ]
+    for vj, th, fmt, col, lab in series:
+        pts = sorted(
+            [(float(r["Pi_j"]), float(r["f_in_same_r0"]))
+             for r in hyd if float(r["L_j"]) > 0 and abs(float(r["v_j"]) - vj) < 0.1
+             and abs(float(r["theta_j_deg"]) - th) < 0.1 and abs(float(r["hr"]) - 0.25) < 0.01
+             and r["chi_cool"] == "inf"],
+            key=lambda x: x[0],
+        )
+        ax.semilogx([p[0] for p in pts], [p[1] for p in pts], fmt, color=col, ms=6.2, lw=1.6, mec="k", mew=0.4, label=lab)
+    ax.axhline(0.5, color="k", ls="--", lw=1.0, alpha=0.7)
+    ax.set_xlabel(r"Jet-to-inflow thrust ratio $\Pi_j = F_1 / \dot{P}_{\rm eq,0}$")
+    ax.set_ylabel(r"Same-angle inflow survival $f_{\rm in}(r_0, \theta>\theta_j)$")
+    ax.set_title(r"(a) Direct 2D HLLC runs ($H/R=0.25$, adiabatic)")
+    ax.set_ylim(0.04, 1.04)
+    ax.set_xlim(0.3, 800.0)
+    ax.legend(loc="lower left", fontsize=6.4, frameon=True, ncol=2, columnspacing=0.8)
     ax.grid(alpha=0.25, which="both")
 
-    # (b) Time evolution of Mdot_in_3r0 / Mdot_off
+    # (b) Same-angle time evolution at r_0: fixed Pi_j ~ 70 comparing v_j=25 vs v_j=50 & cooling/geometry
     ax = axes[1]
     off = load_csv("ts_off_hr025.csv")
     t_off = np.array([float(r["t"]) for r in off])
-    m_off = np.array([float(r["Mdot_in_3r0"]) for r in off])
-    for fname, lab, col, ls in [
-        ("ts_L50_t15_hr25.csv",    "$L_j=50, 15^\\circ$ (breakout)", "#1f77b4", "-"),
-        ("ts_L300_t30_hr25.csv",   "$L_j=300, 30^\\circ$ (trans.)", "#d62728", "--"),
-        ("ts_L800_t45_hr25.csv",   "$L_j=800, 45^\\circ$ (choked)", "#ff7f0e", "-."),
-        ("ts_L300_t30_cool01.csv", "$L_j=300, 30^\\circ, \\chi=0.1$", "#2ca02c", ":"),
+    o_gt15 = np.array([float(r["Mdot_in_r0_gt15"]) for r in off])
+    o_gt30 = np.array([float(r["Mdot_in_r0_gt30"]) for r in off])
+    o_gt45 = np.array([float(r["Mdot_in_r0_gt45"]) for r in off])
+    for fname, obase, lab, col, ls in [
+        ("ts_L50_t15_hr25.csv",       o_gt15, r"$v_j=25, 15^\circ, \Pi_j=2.0$", "#1f77b4", "-"),
+        ("ts_L1715_t30_hr25.csv",     o_gt30, r"$v_j=25, 30^\circ, \Pi_j=69.7$ (heavy)", "#d62728", "-"),
+        ("ts_L800_t45_hr25.csv",      o_gt45, r"$v_j=25, 45^\circ, \Pi_j=32.5$", "#ff7f0e", "-."),
+        ("ts_v50_Pi69p7_t30_hr25.csv",o_gt30, r"$v_j=50, 30^\circ, \Pi_j=69.7$ (light)", "#9467bd", "--"),
+        ("ts_v50_Pi70p6_t45_hr25.csv",o_gt45, r"$v_j=50, 45^\circ, \Pi_j=70.6$ (choked)", "#8c564b", "--"),
     ]:
         rows = load_csv(fname)
         t = np.array([float(r["t"]) for r in rows])
-        m3 = np.array([float(r["Mdot_in_3r0"]) for r in rows])
-        mo = np.interp(t, t_off, m_off)
-        ax.plot(t, m3 / np.maximum(mo, 1e-6), color=col, ls=ls, lw=1.8, label=lab)
+        m0 = np.array([float(r["Mdot_in_r0_gt_thj"]) for r in rows])
+        mo = np.interp(t, t_off, obase)
+        ax.plot(t, m0 / np.maximum(mo, 1e-6), color=col, ls=ls, lw=1.8, label=lab)
     ax.axhline(1.0, color="0.5", lw=0.8, ls="--")
-    ax.axhline(0.5, color="0.5", lw=0.8, ls=":")
+    ax.axhline(0.5, color="k", lw=0.9, ls=":")
     ax.set_xlabel("Time $t$ [$t_{\\rm ff}(r_0)$]")
-    ax.set_ylabel(r"$\dot{M}_{\rm in}(3r_0) / \dot{M}_{\rm jet\,off}(3r_0)$")
-    ax.set_title("(b) Real-time inflow suppression & cooling rescue")
-    ax.set_ylim(0.0, 1.15)
+    ax.set_ylabel(r"$\dot{M}_{\rm in}(r_0, \theta>\theta_j) / \dot{M}_{\rm off}(r_0, \theta>\theta_j)$")
+    ax.set_title(r"(b) Same-angle inflow at fixed $\Pi_j \approx 70$: $v_j=25$ vs $50$")
+    ax.set_ylim(0.15, 1.12)
     ax.set_xlim(0.0, 6.0)
-    ax.legend(loc="lower right", frameon=True, fontsize=7.5)
+    ax.legend(loc="lower left", frameon=True, fontsize=7.0)
     ax.grid(alpha=0.25)
 
-    # (c) 3-level resolution convergence (96x48 -> 128x64 -> 256x128)
+    # (c) Convergence: 3-level L300_t30_hr25 + 2-level choked v50_Pi69p7_t30_hr25
     ax = axes[2]
-    grids = [r["grid"] for r in conv]
-    x = np.arange(len(grids))
-    md = [float(r["Mdot_r0_mean_1p5_3"]) for r in conv]
-    tb = [float(r["t_break"]) for r in conv]
-    ec = [float(r["E_coc_end"]) / 100.0 for r in conv]
-    w = 0.25
-    ax.bar(x - w, md, width=w, color="#1f77b4", label=r"$\langle\dot{M}_{\rm in}(r_0)\rangle_{1.5\text{–}3}$")
-    ax.bar(x, tb, width=w, color="#d62728", label=r"$t_{\rm break}$ [$t_{\rm ff}$]")
-    ax.bar(x + w, ec, width=w, color="#2ca02c", label=r"$E_{\rm coc}(t=3) / 100$")
-    for i, r in enumerate(conv):
-        ax.text(i - w, md[i] + 0.08, f"{md[i]:.2f}", ha="center", fontsize=7.2)
-        ax.text(i, tb[i] + 0.08, f"{tb[i]:.2f}", ha="center", fontsize=7.2)
-        ax.text(i + w, ec[i] + 0.08, f"{ec[i]:.1f}", ha="center", fontsize=7.2)
+    c1 = [r for r in conv if r["case"] == "L300_t30_hr25_v25"]
+    c2 = [r for r in conv if r["case"] == "v50_Pi69p7_t30_hr25"]
+    labels = [f"v25\n{r['grid']}" for r in c1] + [f"v50 choked\n{r['grid']}" for r in c2]
+    x = np.arange(len(labels))
+    md = [float(r["Mdot_r0_mean"]) for r in c1 + c2]
+    ec = [float(r["E_coc_end"]) / (100.0 if r["case"] == "L300_t30_hr25_v25" else 500.0) for r in c1 + c2]
+    w = 0.34
+    ax.bar(x - w / 2, md, width=w, color="#1f77b4", label=r"$\langle\dot{M}_{\rm in}(r_0)\rangle$")
+    ax.bar(x + w / 2, ec, width=w, color="#2ca02c", label=r"$E_{\rm coc}$ (/100 v25, /500 v50)")
+    for i in range(len(labels)):
+        ax.text(i - w / 2, md[i] + 0.12, f"{md[i]:.2f}", ha="center", fontsize=6.8)
+        ax.text(i + w / 2, ec[i] + 0.12, f"{ec[i]:.1f}", ha="center", fontsize=6.8)
+    ax.axvline(2.5, color="0.5", ls="--", lw=0.9)
+    ax.text(3.5, 9.6, r"$f_{\rm same}$: 0.484 vs 0.490" + "\n(1.3% diff)", ha="center", fontsize=7.2,
+            bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="0.7"))
     ax.set_xticks(x)
-    ax.set_xticklabels([f"{r['grid']}\n({float(r['cells_across_theta_j']):.0f} cells/$\\theta_j$)" for r in conv])
+    ax.set_xticklabels(labels, fontsize=7.6)
     ax.set_ylabel("Diagnostic value (code units)")
-    ax.set_title(r"(c) Convergence: $L_j=300, \theta_j=30^\circ, t\leq 3$")
-    ax.set_ylim(0, max(max(ec), max(md), max(tb)) * 1.40)
-    ax.legend(loc="upper right", fontsize=7.3, frameon=True)
+    ax.set_title("(c) Resolution convergence (v25 & choked v50)")
+    ax.set_ylim(0, 11.4)
+    ax.legend(loc="upper left", fontsize=7.0, frameon=True)
     ax.grid(alpha=0.25, axis="y")
 
-    fig.suptitle("Breakout-vs-Choking Transition: Semi-Analytic ODE vs 2D Axisymmetric HLLC Hydro", fontsize=11.5)
+    fig.suptitle("Same-Solid-Angle Inflow Survival, Velocity/Density-Contrast Dependence & Convergence", fontsize=11.3)
     fig.savefig(os.path.join(HERE, "fig2_phase_diagram_Pi_j.png"))
     plt.close(fig)
 
@@ -247,43 +222,35 @@ def make_fig2():
 def make_fig3():
     res = json.load(open(os.path.join(HERE, "ode_and_growth_results.json")))
     sp = res["special_growth_cases"]
-    # Exact cosmic redshift ticks
-    def t_to_z(t_myr):
-        H0_s = 67.4e5 / (1e6 * 3.08567758e18)
-        om, ol = 0.315, 0.685
-        x = 1.5 * H0_s * math.sqrt(ol) * t_myr * 1e6 * 365.25 * 86400.0
-        a = (math.sqrt(om / ol) * math.sinh(x)) ** (2.0 / 3.0)
-        return 1.0 / a - 1.0
 
-    fig, axes = plt.subplots(1, 2, figsize=(11.4, 4.7), constrained_layout=True)
+    fig, axes = plt.subplots(1, 2, figsize=(11.6, 4.8), constrained_layout=True)
 
     tracks = [
-        ("Edd_nojet_M1e4",      "Eddington (no jet, $f_{\\rm eff}=1.0$)", "0.35", ":", 1.8),
-        ("SE10_MAD_t15_hr25",   "MAD $15^\\circ$ ($f_{\\rm eff}=6.79$)", "#1f77b4", "-", 2.0),
-        ("SE10_MAD_t30_hr25",   "MAD $30^\\circ$ ($f_{\\rm eff}=2.71$)", "#d62728", "-", 2.2),
-        ("SE10_MAD_t45_hr25",   "MAD $45^\\circ$ ($f_{\\rm eff}=1.86$)", "#ff7f0e", "-", 1.8),
-        ("SE10_MAD_t30_cool01", "MAD $30^\\circ, \\chi=0.1$ ($f_{\\rm eff}=6.26$)", "#2ca02c", "--", 1.8),
-        ("SE10_SANE_k005_t30",  "Weak BZ $\\kappa=0.005$ ($f_{\\rm eff}=1.72$)", "#9467bd", "--", 1.6),
-        ("SE10_SANE_phi10_t30", "Low-flux SANE $\\phi=10$ ($f_{\\rm eff}=2.08$)", "#17becf", "-.", 1.7),
-        ("SE10_MAD_t30_M1e2",   "MAD $30^\\circ$ Pop-III ($M_0=10^2$)", "#8c564b", ":", 1.7),
+        ("Edd_nojet",                 r"Eddington no-jet ($f_{\rm eff}=1.00$)", "0.35", ":", 1.8),
+        ("v25_origVel_t30_r0",        r"$v_j=25$ hydro, $30^\circ$ ($f_{\rm eff}=6.61$)", "#1f77b4", "-", 2.0),
+        ("v25_origVel_t45_r0",        r"$v_j=25$ hydro, $45^\circ$ ($f_{\rm eff}=6.15$)", "#17becf", "--", 1.8),
+        ("v50_deep_t30_r0",           r"$v_j=50$ deep $(0.3, 0.003), 30^\circ$ ($5.30$)", "#2ca02c", "-", 1.9),
+        ("v50_lowvin_t30_r0_direct",  r"$v_j=50$ low-$v_{\rm in}$, direct $30^\circ$ ($4.41$)", "#ff7f0e", "-.", 1.9),
+        ("v50_lowvin_t30_r0_fb",      r"$v_j=50$ low-$v_{\rm in}$, fallback $30^\circ$ ($1.78$)", "#d62728", "-", 2.1),
+        ("v50_lowvin_t45_r0_fb",      r"$v_j=50$ low-$v_{\rm in}$, fallback $45^\circ$ ($1.52$)", "#8c564b", "--", 1.8),
+        ("v100_lowvin_t15_r0_fb",     r"$v_j=100$ low-$v_{\rm in}$, fallback $15^\circ$ ($1.30$)", "#9467bd", ":", 1.9),
     ]
     ax = axes[0]
     for key, lab, col, ls, lw in tracks:
         if key not in sp:
             continue
         d = sp[key]
-        t = np.array(d["t_hist_ds"])
-        M = np.array(d["M_hist_cap1e10_ds"])
-        ax.semilogy(t, M, color=col, ls=ls, lw=lw, label=lab)
+        ax.semilogy(d["t_hist_ds"], d["M_hist_cap1e10_ds"], color=col, ls=ls, lw=lw, label=lab)
     ax.axhline(1e9, color="k", ls="--", lw=0.9, alpha=0.7)
     ax.text(280, 1.35e9, "$10^9\\,M_\\odot$ quasar target", fontsize=8.0, color="k")
     ax.set_xlabel("Cosmic time $t$ [Myr] ($z=15 \\to 6$)")
     ax.set_ylabel(r"Black hole mass $M_{\rm BH}$ [$M_\odot$] (capped at $10^{10}$)")
-    ax.set_title("(a) Episodic jet-regulated BH growth ($f_{\\rm supply}=10$)")
-    ax.set_ylim(8e1, 2.2e10)
+    ax.set_title(r"(a) Illustrative direct-hydro ODE growth ($f_{\rm supply}=10$, $M_0=10^4$)")
+    ax.set_ylim(6e3, 2.2e10)
     ax.set_xlim(269, 930)
-    ax.legend(loc="lower right", fontsize=7.0, frameon=True)
+    ax.legend(loc="lower right", fontsize=6.8, frameon=True)
     ax.grid(alpha=0.25, which="both")
+
     ax2 = ax.twiny()
     zticks = [15, 12, 10, 8, 7, 6]
     def z_to_t(z):
@@ -296,30 +263,34 @@ def make_fig3():
     ax2.set_xticklabels([f"{z}" for z in zticks])
     ax2.set_xlabel("Redshift $z$")
 
+    # (b) Effective Eddington ratio f_eff across regimes & prescriptions (bar summary showing model sensitivity!)
     ax = axes[1]
-    for key, lab, col, ls, lw in [
-        ("SE10_MAD_t30_hr25",   "MAD $30^\\circ, a_0=0.9$ ($a_{\\rm eq}=0.18$)", "#d62728", "-", 2.2),
-        ("SE10_MAD_a01_t30",    "MAD $30^\\circ, a_0=0.1$ ($a_{\\rm eq}=0.18$)", "#1f77b4", "--", 1.8),
-        ("SE10_SANE_k005_t30",  "Weak BZ $\\kappa=0.005$ ($a_{\\rm end}=0.80$)", "#9467bd", "--", 1.8),
-        ("SE10_SANE_phi10_t30", "Low-flux SANE $\\phi=10$ ($a_{\\rm end}=0.92$)", "#17becf", "-.", 1.8),
-        ("SE30_MAD_t30_hr25",   f"MAD $f_{{\\rm sup}}=30$ ($a_{{\\rm eq}}={sp['SE30_MAD_t30_hr25']['a_end']:.2f}$)", "#2ca02c", ":", 1.8),
-        ("Edd_nojet_M1e4",      "Eddington no-jet (Thorne 0.998)", "0.35", ":", 1.6),
-    ]:
-        if key not in sp:
-            continue
-        d = sp[key]
-        ax.plot(d["t_hist_ds"], d["a_hist_ds"], color=col, ls=ls, lw=lw, label=lab)
-    ax.axhspan(0.12, 0.25, color="#d62728", alpha=0.07)
-    ax.text(650, 0.26, "MAD equilibrium\n$a_{\\rm eq}\\approx 0.12\\text{–}0.18$", fontsize=7.6, color="#a01818")
-    ax.set_xlabel("Cosmic time $t$ [Myr]")
-    ax.set_ylabel("Dimensionless BH spin $a$")
-    ax.set_title("(b) Huško+2025 spin evolution & self-regulated BZ power")
-    ax.set_xlim(269, 930)
-    ax.set_ylim(-0.02, 1.05)
-    ax.legend(loc="center right", fontsize=7.2, frameon=True)
-    ax.grid(alpha=0.25)
+    bar_specs = [
+        ("v25\n(0.1,0.003)\n30°",         "v25_origVel_t30_r0",        "#1f77b4"),
+        ("v25\n(0.1,0.003)\n45°",         "v25_origVel_t45_r0",        "#17becf"),
+        ("v50 deep\n(0.3,0.003)\n30°",    "v50_deep_t30_r0",           "#2ca02c"),
+        ("v50 low-v\ndirect\n30°",        "v50_lowvin_t30_r0_direct",  "#ff7f0e"),
+        ("v50 low-v\nfallback\n30°",      "v50_lowvin_t30_r0_fb",      "#d62728"),
+        ("v50 low-v\nfallback\n45°",      "v50_lowvin_t45_r0_fb",      "#8c564b"),
+        ("v50 low-v\nf_eff mode\n30°",    "v50_lowvin_t30_r0_feff_fb", "#e377c2"),
+        ("v100 low-v\nfallback\n15°",     "v100_lowvin_t15_r0_fb",     "#9467bd"),
+    ]
+    xs = np.arange(len(bar_specs))
+    vals = [sp[k]["f_eff_eq"] for _, k, _ in bar_specs]
+    cols = [c for _, _, c in bar_specs]
+    ax.bar(xs, vals, color=cols, edgecolor="k", lw=0.6)
+    for i, v in enumerate(vals):
+        ax.text(i, v + 0.15, f"{v:.2f}", ha="center", fontsize=7.6, fontweight="bold")
+    ax.axhline(1.0, color="0.4", ls=":", lw=1.0, label=r"Eddington ($f_{\rm eff}=1$)")
+    ax.set_xticks(xs)
+    ax.set_xticklabels([l for l, _, _ in bar_specs], fontsize=6.9)
+    ax.set_ylabel(r"Equilibrium effective accretion $f_{\rm eff,eq}$ [$\dot{M}_{\rm Edd}$]")
+    ax.set_title(r"(b) Sensitivity of $f_{\rm eff,eq}$ to $(v_j/c, v_{\rm in}/c)$ & fallback model")
+    ax.set_ylim(0, 8.0)
+    ax.legend(loc="upper right", fontsize=7.5, frameon=True)
+    ax.grid(alpha=0.25, axis="y")
 
-    fig.suptitle("Episodic Duty Cycle, Spin-Down Self-Regulation & $z=15\\to 6$ Quasar Seed Growth", fontsize=11.5)
+    fig.suptitle("Illustrative Direct-Hydro Spin-Regulated BH Growth: Strong Sensitivity to Velocity & Fallback Regime", fontsize=11.0)
     fig.savefig(os.path.join(HERE, "fig3_duty_cycle_and_bh_growth.png"))
     plt.close(fig)
 
@@ -328,7 +299,7 @@ def main():
     make_fig1()
     make_fig2()
     make_fig3()
-    print("Generated fig1..fig3 PNGs in", HERE)
+    print("Generated updated fig1..fig3 PNGs in", HERE)
 
 
 if __name__ == "__main__":
