@@ -21,9 +21,9 @@ import pandas as pd
 from scipy.ndimage import gaussian_filter, label, binary_dilation
 from scipy.spatial import cKDTree
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
-DATA_DIR = os.path.join(ROOT, "submission/PC-008978/data")
-FIG_DIR = os.path.join(ROOT, "submission/PC-008978/figures")
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+DATA_DIR = os.path.join(BASE_DIR, "data")
+FIG_DIR = os.path.join(BASE_DIR, "figures")
 
 # Physical constants: 1 arcsec at 1 AU = 725.27 km
 KM_PER_ARCSEC = 725.27
@@ -297,6 +297,7 @@ def compute_cycle_metrics(flux_min_list, flux_max_list, edges):
     anti = np.isfinite(rel_sm) & (rel_sm < -0.02)
     inph = np.isfinite(rel_sm) & (rel_sm > 0.02)
     anti_chg = float((np.sum(mean_max[anti]) - np.sum(mean_min[anti])) / max(np.sum(mean_min[anti]), 1e-30)) * 100.0 if np.any(anti) else 0.0
+    anti_r_jin = float((np.sum(mean_min[anti]) - np.sum(mean_max[anti])) / max(np.sum(mean_max[anti]), 1e-30)) * 100.0 if np.any(anti) else 0.0
     inph_chg = float((np.sum(mean_max[inph]) - np.sum(mean_min[inph])) / max(np.sum(mean_min[inph]), 1e-30)) * 100.0 if np.any(inph) else 0.0
     tot_min = float(np.sum(mean_min)) / BOX_FRAC / 1e23
     tot_max = float(np.sum(mean_max)) / BOX_FRAC / 1e23
@@ -305,8 +306,9 @@ def compute_cycle_metrics(flux_min_list, flux_max_list, edges):
     cnt_min = float(np.mean([len(f) for f in flux_min_list]))
     cnt_max = float(np.mean([len(f) for f in flux_max_list]))
     return {
-        "phi_c_Mx": phi_c, "anti_chg_pct": anti_chg, "inph_chg_pct": inph_chg,
-        "tot_min_1e23": tot_min, "tot_max_1e23": tot_max,
+        "phi_c_Mx": phi_c, "anti_chg_pct": anti_chg, "anti_r_jin_pct": anti_r_jin,
+        "inph_chg_pct": inph_chg, "tot_min_1e23": tot_min, "tot_max_1e23": tot_max,
+        "tot_ratio": tot_max / max(tot_min, 1e-30),
         "cnt_min": cnt_min, "cnt_max": cnt_max,
         "centers": centers, "mean_min": mean_min, "mean_max": mean_max,
         "rel": rel, "rel_se": rel_se, "rel_sm": rel_sm,
@@ -357,12 +359,14 @@ def main():
             m = mets[inst]
             summary_rows.append({
                 "q": qv, "inst": inst, "phi_c_Mx": m["phi_c_Mx"],
-                "anti_chg_pct": m["anti_chg_pct"], "inph_chg_pct": m["inph_chg_pct"],
+                "anti_chg_pct": m["anti_chg_pct"], "anti_r_jin_pct": m["anti_r_jin_pct"],
+                "inph_chg_pct": m["inph_chg_pct"],
                 "tot_min_1e23": m["tot_min_1e23"], "tot_max_1e23": m["tot_max_1e23"],
+                "tot_ratio": m["tot_ratio"],
                 "cnt_min": m["cnt_min"], "cnt_max": m["cnt_max"],
             })
-            print(f"  q={qv:.2f} {inst:4s}: Phi_c={m['phi_c_Mx']:.2e} Mx | anti={m['anti_chg_pct']:+6.1f}% | "
-                  f"inph={m['inph_chg_pct']:+6.1f}% | F=[{m['tot_min_1e23']:.2f},{m['tot_max_1e23']:.2f}]e23 | cnt=[{m['cnt_min']:.0f},{m['cnt_max']:.0f}]")
+            print(f"  q={qv:.2f} {inst:4s}: Phi_c={m['phi_c_Mx']:.2e} Mx | d_min={m['anti_chg_pct']:+6.1f}% r_Jin={m['anti_r_jin_pct']:5.1f}% | "
+                  f"inph={m['inph_chg_pct']:+6.1f}% | F=[{m['tot_min_1e23']:.2f},{m['tot_max_1e23']:.2f}]e23 ({m['tot_ratio']:.2f}x) | cnt=[{m['cnt_min']:.0f},{m['cnt_max']:.0f}]")
         saved_profiles[f"q{int(qv*100)}"] = mets
 
     # Save spectral profile CSV for plotting
@@ -402,8 +406,10 @@ def main():
             m = mets[inst]
             conv_rows.append({
                 "tag": tag, "inst": inst, "phi_c_Mx": m["phi_c_Mx"],
-                "anti_chg_pct": m["anti_chg_pct"], "inph_chg_pct": m["inph_chg_pct"],
+                "anti_chg_pct": m["anti_chg_pct"], "anti_r_jin_pct": m["anti_r_jin_pct"],
+                "inph_chg_pct": m["inph_chg_pct"],
                 "tot_min_1e23": m["tot_min_1e23"], "tot_max_1e23": m["tot_max_1e23"],
+                "tot_ratio": m["tot_ratio"],
             })
         print(f"  {tag:14s}: Phi_c true={mets['true']['phi_c_Mx']:.2e} HMI={mets['HMI']['phi_c_Mx']:.2e} MDI={mets['MDI']['phi_c_Mx']:.2e} | "
               f"anti HMI={mets['HMI']['anti_chg_pct']:+.1f}% MDI={mets['MDI']['anti_chg_pct']:+.1f}%")

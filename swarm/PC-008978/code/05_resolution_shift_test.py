@@ -16,9 +16,9 @@ import time
 import numpy as np
 import pandas as pd
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
-CODE_DIR = os.path.join(ROOT, "submission/PC-008978/code")
-DATA_DIR = os.path.join(ROOT, "submission/PC-008978/data")
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+CODE_DIR = os.path.join(BASE_DIR, "code")
+DATA_DIR = os.path.join(BASE_DIR, "data")
 
 spec2 = importlib.util.spec_from_file_location("sg02", os.path.join(CODE_DIR, "02_supergranule_2d_synth.py"))
 sg02 = importlib.util.module_from_spec(spec2)

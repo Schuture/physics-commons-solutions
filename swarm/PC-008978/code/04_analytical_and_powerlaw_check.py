@@ -13,9 +13,9 @@ import time
 import numpy as np
 import pandas as pd
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
-CODE_DIR = os.path.join(ROOT, "submission/PC-008978/code")
-DATA_DIR = os.path.join(ROOT, "submission/PC-008978/data")
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+CODE_DIR = os.path.join(BASE_DIR, "code")
+DATA_DIR = os.path.join(BASE_DIR, "data")
 
 # Import SmoluchowskiQS and fit_smooth_dpl from 01_smoluchowski_model.py
 spec = importlib.util.spec_from_file_location("smol01", os.path.join(CODE_DIR, "01_smoluchowski_model.py"))
@@ -141,6 +141,7 @@ def run_powerlaw_case(name, base_kw, F_ssd, ssd_cfg, F_ar, ar_cfg, phi_lo_fit=1e
     anti = (rel < 0) & (m.phi >= 1e17) & (m.phi <= 1e21)
     inph = (rel > 0) & (m.phi >= 1e17) & (m.phi <= 1e21)
     anti_chg = 100.0 * float((np.sum(f_max[anti]) - np.sum(f_min[anti])) / max(np.sum(f_min[anti]), 1e-30)) if np.any(anti) else 0.0
+    anti_r_jin = 100.0 * float((np.sum(f_min[anti]) - np.sum(f_max[anti])) / max(np.sum(f_max[anti]), 1e-30)) if np.any(anti) else 0.0
     inph_chg = 100.0 * float((np.sum(f_max[inph]) - np.sum(f_min[inph])) / max(np.sum(f_min[inph]), 1e-30)) if np.any(inph) else 0.0
 
     dpl_min = fit_smooth_dpl(m.phi, n_min, m.dlog, phi_lo=phi_lo_fit, phi_hi=phi_hi_fit)
@@ -156,7 +157,7 @@ def run_powerlaw_case(name, base_kw, F_ssd, ssd_cfg, F_ar, ar_cfg, phi_lo_fit=1e
     return {
         "case": name, "res_min": r0, "res_max": r1,
         "tot_min_1e23": tot_min, "tot_max_1e23": tot_max, "tot_ratio": tot_max / tot_min,
-        "phi_c_Mx": phi_c, "anti_chg_pct": anti_chg, "inph_chg_pct": inph_chg,
+        "phi_c_Mx": phi_c, "anti_chg_pct": anti_chg, "anti_r_jin_pct": anti_r_jin, "inph_chg_pct": inph_chg,
         "alpha_min": dpl_min["alpha"], "alpha_max": dpl_max["alpha"],
         "beta_min": dpl_min["beta"], "beta_max": dpl_max["beta"],
         "xc_min_Mx": dpl_min["xc_Mx"], "xc_max_Mx": dpl_max["xc_Mx"],
@@ -314,6 +315,44 @@ def main():
               f"loc3e20=[{res['loc_3e20_min']:.2f}->{res['loc_3e20_max']:.2f}]")
     pd.DataFrame(pl_rows).to_csv(os.path.join(DATA_DIR, "powerlaw_ar_test.csv"), index=False)
 
+    # 5b. Exact K0 * S scaling invariance verification (factor-of-3 sweep in steady state & linear response)
+    k0s_scaling = []
+    for tag, kfac, sfac in [("K0/3", 1.0/3.0, 1.0), ("base", 1.0, 1.0), ("3*K0", 3.0, 1.0),
+                            ("S/3", 1.0, 1.0/3.0), ("3*S", 1.0, 3.0), ("3*K0_and_S/3", 3.0, 1.0/3.0)]:
+        kw = dict(base_kw); kw["K0"] = base_kw["K0"] * kfac
+        ms = SmoluchowskiQS(**kw)
+        Ss = ms.make_source(F_ssd * sfac, 17.8, 0.35)
+        Sa = ms.make_source(F_ar * sfac, 20.1, 0.45)
+        ns0, _, _ = solve_steady_newton(ms, Ss)
+        ns1, _, _ = solve_steady_newton(ms, Ss + Sa, n_init=ns0)
+        rel_s = (ns1 - ns0) / np.maximum(ns0, 1e-30)
+        pc_s = np.nan
+        for k in range(len(idx) - 1):
+            j0, j1 = idx[k], idx[k + 1]
+            if rel_s[j0] < 0 and rel_s[j1] >= 0:
+                w = -rel_s[j0] / (rel_s[j1] - rel_s[j0])
+                pc_s = float(np.exp(np.log(ms.phi[j0]) * (1 - w) + np.log(ms.phi[j1]) * w))
+                break
+        Js = exact_jacobian(ms, ns0)
+        vs = np.linalg.solve(-Js, Sa)
+        rls = vs / np.maximum(ns0, 1e-30)
+        pc_l = np.nan
+        for k in range(len(idx) - 1):
+            j0, j1 = idx[k], idx[k + 1]
+            if rls[j0] < 0 and rls[j1] >= 0:
+                w = -rls[j0] / (rls[j1] - rls[j0])
+                pc_l = float(np.exp(np.log(ms.phi[j0]) * (1 - w) + np.log(ms.phi[j1]) * w))
+                break
+        k0s_scaling.append({
+            "tag": tag, "K0_fac": kfac, "S_fac": sfac,
+            "phi_c_steady_Mx": pc_s, "phi_c_lin_Mx": pc_l,
+            "F0_1e23": float(2.0 * np.sum(ns0 * ms.phi) / 1e23),
+            "F1_1e23": float(2.0 * np.sum(ns1 * ms.phi) / 1e23),
+        })
+    print("\n[EXACT K0*S SCALING CHECK (steady a=0->1 & linear)]:")
+    for r in k0s_scaling:
+        print(f"  {r['tag']:12s}: Phi_c_steady={r['phi_c_steady_Mx']:.3e} Phi_c_lin={r['phi_c_lin_Mx']:.3e} F=[{r['F0_1e23']:.3f},{r['F1_1e23']:.3f}]e23")
+
     # Save JSON summary of analytical diagnostics
     summary = {
         "newton_iter": it0, "newton_rel_res": res0,
@@ -334,6 +373,7 @@ def main():
         "at_1e18_merge_scav": float(merge_scav[i1]),
         "at_1e18_frag_feed": float(frag_feed[i1]),
         "at_1e18_res_feed": float(res_feed[i1]),
+        "k0s_scaling_check": k0s_scaling,
         "runtime_s": float(time.time() - t0),
     }
     with open(os.path.join(DATA_DIR, "analytical_summary.json"), "w") as f:

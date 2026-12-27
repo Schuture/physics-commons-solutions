@@ -1,0 +1,7 @@
+{
+  "K_diff_uniform_per_day": 1.783693808248123e-05,
+  "K_diff_lane_f018_per_day": 9.909410045822905e-05,
+  "K_bal_lane_f018_per_day": 0.00010010263680492472,
+  "calibrated_K0_per_day": 0.00012,
+  "runtime_s": 452.9999988079071
+}
