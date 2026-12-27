@@ -1,0 +1,203 @@
+{
+  "theorem1_noninteracting": {
+    "S_half_g2": {
+      "10G": {
+        "x": 0.016792845390645992,
+        "f_par_over_f0": 0.9997180533514438,
+        "f_perp_over_f0": 0.9999999999999358,
+        "max_integrated_suppression_pct": 0.028194664855618612,
+        "polarization": 0.016791267043139158
+      },
+      "20G": {
+        "x": 0.033585690781291984,
+        "f_par_over_f0": 0.9988728490867516,
+        "f_perp_over_f0": 0.9999999999999786,
+        "max_integrated_suppression_pct": 0.11271509132484425,
+        "polarization": 0.033573068272186646
+      },
+      "30G": {
+        "x": 0.05037853617193798,
+        "f_par_over_f0": 0.9974662912108556,
+        "f_perp_over_f0": 0.9999999999999627,
+        "max_integrated_suppression_pct": 0.25337087891443844,
+        "polarization": 0.050335959205838776
+      },
+      "50G": {
+        "x": 0.08396422695322997,
+        "f_par_over_f0": 0.9929830116220728,
+        "f_perp_over_f0": 1.0000000000000038,
+        "max_integrated_suppression_pct": 0.7016988377927191,
+        "polarization": 0.0837674661066572
+      },
+      "80G": {
+        "x": 0.13434276312516794,
+        "f_par_over_f0": 0.9821669748360833,
+        "f_perp_over_f0": 1.0000000000000082,
+        "max_integrated_suppression_pct": 1.7833025163916716,
+        "polarization": 0.13354035032121114
+      },
+      "100G": {
+        "x": 0.16792845390645994,
+        "f_par_over_f0": 0.9723218439080483,
+        "f_perp_over_f0": 0.9999999999999991,
+        "max_integrated_suppression_pct": 2.767815609195168,
+        "polarization": 0.16636753316661856
+      }
+    },
+    "S_one_O2_g2": {
+      "10G": {
+        "x": 0.016792845390645992,
+        "f_par_over_f0": 0.9994362303415301,
+        "f_perp_over_f0": 0.999906026615506,
+        "max_integrated_suppression_pct": 0.0563769658469937,
+        "polarization": 0.02238625214792833
+      },
+      "20G": {
+        "x": 0.033585690781291984,
+        "f_par_over_f0": 0.9977476732928068,
+        "f_perp_over_f0": 0.9996244241391653,
+        "max_integrated_suppression_pct": 0.22523267071932196,
+        "polarization": 0.044747278717560235
+      },
+      "30G": {
+        "x": 0.05037853617193798,
+        "f_par_over_f0": 0.9949425553526368,
+        "f_perp_over_f0": 0.9991561430994963,
+        "max_integrated_suppression_pct": 0.5057444647363241,
+        "polarization": 0.06705797714576178
+      },
+      "50G": {
+        "x": 0.08396422695322997,
+        "f_par_over_f0": 0.9860423352584355,
+        "f_perp_over_f0": 0.9976664620103438,
+        "max_integrated_suppression_pct": 1.3957664741564457,
+        "polarization": 0.11142932205626632
+      },
+      "80G": {
+        "x": 0.13434276312516794,
+        "f_par_over_f0": 0.9648240586495609,
+        "f_perp_over_f0": 0.9940907846739001,
+        "max_integrated_suppression_pct": 3.517594135043911,
+        "polarization": 0.17700164218191894
+      },
+      "100G": {
+        "x": 0.16792845390645994,
+        "f_par_over_f0": 0.9458183060902314,
+        "f_perp_over_f0": 0.990858289862727,
+        "max_integrated_suppression_pct": 5.418169390976857,
+        "polarization": 0.21979553253620843
+      }
+    },
+    "rower_exp_lowf_factor_0_to_80G": {
+      "at_0p1Hz": 18.850833937278722,
+      "at_1Hz": 55.68245613113328
+    }
+  },
+  "theorem2_pure_dipolar": {
+    "S6_triangular_lattice_sum": 6.37587659773191,
+    "S4_square_lattice_sum": 4.65891104340135,
+    "c6_bulk_inplane_anisotropy_max_diff": 4.440892098500626e-15,
+    "cases": {
+      "S_half_tri_sigma_5e17": {
+        "a_nm": 1.519671371303185,
+        "E_dip_mK": 0.17750181509184595,
+        "f_dip_MHz": 3.6985377147681127,
+        "E_rms_inplane_mK": 1.4173357768111021,
+        "f_rms_inplane_MHz": 29.532485751278546,
+        "D_dip_m2_s": 1.0713200775985025e-10
+      },
+      "S_one_tri_sigma_5e17": {
+        "a_nm": 1.519671371303185,
+        "E_dip_mK": 0.7100072603673838,
+        "f_dip_MHz": 14.79415085907245,
+        "E_rms_inplane_mK": 2.3144996315856146,
+        "f_rms_inplane_MHz": 48.22634728443144,
+        "D_dip_m2_s": 1.7494583608768068e-10
+      },
+      "S_half_sq_sigma_5e17": {
+        "a_nm": 1.4142135623730951,
+        "E_dip_mK": 0.22024540216521893,
+        "f_dip_MHz": 4.589169558580773,
+        "E_rms_inplane_mK": 1.503311777669401,
+        "f_rms_inplane_MHz": 31.32393493490981,
+        "D_dip_m2_s": 9.840704387303734e-11
+      },
+      "S_one_O2_ML_a_0p48nm": {
+        "a_nm": 0.48,
+        "E_dip_mK": 22.531397192735053,
+        "f_dip_MHz": 469.4781416214324,
+        "E_rms_inplane_mK": 73.4484186467483,
+        "f_rms_inplane_MHz": 1530.4167245530052,
+        "D_dip_m2_s": 5.53875372148225e-10
+      }
+    }
+  },
+  "theorem3_pure_diffusion": {
+    "a_tri_nm": 1.519671371303185,
+    "a_sq_nm": 1.4142135623730951,
+    "triangular": {
+      "W_1.0um": {
+        "max_decades_Gamma0_zero": 5.636500636031869,
+        "f_l_min_Hz_if_fu_1GHz": 2309.4010767585037,
+        "D_req_for_1GHz_m2_s": 1.4702103877914457e-09
+      },
+      "W_2.0um": {
+        "max_decades_Gamma0_zero": 6.238560627359831,
+        "f_l_min_Hz_if_fu_1GHz": 577.3502691896259,
+        "D_req_for_1GHz_m2_s": 1.4702103877914457e-09
+      },
+      "W_10.0um": {
+        "max_decades_Gamma0_zero": 7.636500636031869,
+        "f_l_min_Hz_if_fu_1GHz": 23.094010767585036,
+        "D_req_for_1GHz_m2_s": 1.4702103877914457e-09
+      }
+    },
+    "square": {
+      "W_1.0um": {
+        "max_decades_Gamma0_zero": 5.698970004336019,
+        "f_l_min_Hz_if_fu_1GHz": 2000.0000000000007,
+        "D_req_for_1GHz_m2_s": 1.2732395447351628e-09
+      },
+      "W_2.0um": {
+        "max_decades_Gamma0_zero": 6.301029995663981,
+        "f_l_min_Hz_if_fu_1GHz": 500.00000000000017,
+        "D_req_for_1GHz_m2_s": 1.2732395447351628e-09
+      },
+      "W_10.0um": {
+        "max_decades_Gamma0_zero": 7.698970004336019,
+        "f_l_min_Hz_if_fu_1GHz": 20.000000000000007,
+        "D_req_for_1GHz_m2_s": 1.2732395447351628e-09
+      }
+    }
+  },
+  "theorem4_cluster_amplification": {
+    "S_half": {
+      "single_spin_muB_over_kBT": 0.08396422695322997,
+      "N_c_FM_for_kBT": 11.909833941030902,
+      "N_c_SG_for_kBT": 141.84414450293167
+    },
+    "S_one_O2": {
+      "single_spin_muB_over_kBT": 0.16792845390645994,
+      "N_c_FM_for_kBT": 5.954916970515451,
+      "N_c_SG_for_kBT": 35.46103612573292
+    }
+  },
+  "theorem5_uncoupled_fm_nogo": {
+    "tau": 2.0549450549450547,
+    "exponent_2tau_minus_4": 0.1098901098901095,
+    "B_K_G": 334.9640795914941,
+    "h_validity_threshold": 0.023155181564951173,
+    "S_ratio_vs_0G_Nmax400": {
+      "0G": 1.0,
+      "20G": 0.24577045749162238,
+      "50G": 0.08771490723952101,
+      "80G": 0.05163402600437831,
+      "100G": 0.03948832971376952
+    },
+    "asymptotic_check_h06_over_h02_Nmax1e9": {
+      "numerical_2D_quad": 0.308163786986012,
+      "exact_analytic_formula": 0.3088862142698238,
+      "rel_err_pct": 0.2338813616268304
+    }
+  }
+}
