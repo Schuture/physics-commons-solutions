@@ -1,293 +1,344 @@
 #!/usr/bin/env python3
-"""Comprehensive analysis for PC-011568:
-Quantitative relation between QLVs and transverse Rayleigh sound attenuation in 2D glasses.
-All uncertainties computed by bootstrap resampling over INDEPENDENT configurations.
+"""PC-011568. Recompute the revised summary and every fit from individual rows.
+Use --posted-only to audit just the old aggregate regressions.
 """
-import glob, json, os, sys
+import argparse
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
-from scipy import stats
-from scipy.optimize import curve_fit
 
-rng = np.random.default_rng(20261225)
+from build_tables import ROOT, jobs, states
+from plane_wave import estimates
+from regression import evaluate
+from resampling import bootstrap
 
-STATES = [
-    ("IPL12", "T025", 0.25,  0.24, 0.44),
-    ("IPL12", "T020", 0.20,  0.24, 0.44),
-    ("IPL12", "T014", 0.14,  0.28, 0.52),
-    ("IPL12", "T101", 0.101, 0.30, 0.60),
-    ("IPL12", "T070", 0.07,  0.34, 0.72),
-    ("IPL12", "T050", 0.05,  0.38, 0.90),
-    ("IPL12", "T030", 0.03,  0.40, 1.20),
-    ("IPL8",  "T020", 0.20,  0.24, 0.44),
-    ("IPL8",  "T012", 0.12,  0.28, 0.56),
-    ("IPL8",  "T006", 0.06,  0.36, 0.80),
-    ("IPL6",  "T015", 0.15,  0.22, 0.40),
-    ("IPL6",  "T008", 0.08,  0.26, 0.52),
-    ("IPL6",  "T004", 0.04,  0.34, 0.76),
-    ("KALJ",  "T100", 1.00,  0.48, 0.96),
-    ("KALJ",  "T065", 0.65,  0.56, 1.20),
-    ("KALJ",  "T045", 0.45,  0.64, 1.40),
-]
 
-def boot_mean_se(x, nb=2000):
-    x = np.asarray(x, dtype=float)
-    x = x[np.isfinite(x)]
-    if len(x) == 0: return np.nan, np.nan
-    idx = rng.integers(0, len(x), size=(nb, len(x)))
-    bm = x[idx].mean(axis=1)
-    return float(x.mean()), float(bm.std(ddof=1))
+def read(path):
+    return pd.read_csv(path, sep="\t", float_precision="round_trip")
 
-def boot_gamma_G(G, N, nb=2000):
-    G = np.asarray(G, dtype=float)
-    G = G[np.isfinite(G)]
-    n = len(G)
-    if n < 5: return np.nan, np.nan
-    val = N * np.var(G, ddof=1) / (np.mean(G) ** 2)
-    idx = rng.integers(0, n, size=(nb, n))
-    Gs = G[idx]
-    bs = N * np.var(Gs, axis=1, ddof=1) / (np.mean(Gs, axis=1) ** 2)
-    return float(val), float(np.std(bs, ddof=1))
 
-def boot_Ag_mle(modes_df, cids, N_total_cfgs, N, wmin, wmax, beta_fixed=4.0, nb=1000):
-    """Unbinned density prefactor A_g for D_loc(w) = (1/N) dN/dw = A_g * w^beta_fixed on [wmin, wmax].
-    Uses exact integral identity: E[count in [wmin, wmax]] / N_cfg = N * A_g * (wmax^(b+1) - wmin^(b+1))/(b+1).
-    Zero bin-origin bias!
-    Also returns free-beta MLE exponent (when >= 15 modes) and bootstrap SE over independent configs.
+def save(data, path):
+    path.parent.mkdir(exist_ok=True, parents=True)
+    pd.DataFrame(data).to_csv(path, sep="\t", index=False, float_format="%.12g", na_rep="NA")
+
+
+def sem(x):
+    return np.std(x, ddof=1)/np.sqrt(len(x)) if len(x) > 1 else np.nan
+
+
+def exponent(w, lo, hi):
+    """Continuous truncated-power MLE, including exponents below -1.
+    Fit the sample mean of log(w/lo) to its expectation. No histogram.
     """
-    counts = np.zeros(N_total_cfgs)
-    sub = modes_df[(modes_df.omega >= wmin) & (modes_df.omega <= wmax)]
-    for c in sub.cid.values:
-        if 0 <= c < N_total_cfgs:
-            counts[int(c)] += 1
-    denom = N * (wmax**(beta_fixed + 1) - wmin**(beta_fixed + 1)) / (beta_fixed + 1)
-    Ag = counts.mean() / denom
-    idx = rng.integers(0, N_total_cfgs, size=(nb, N_total_cfgs))
-    bAg = counts[idx].mean(axis=1) / denom
-    # Free MLE exponent: beta_hat = -1 - n / sum(ln(w/wmax)) ... wait: for power-law density w^b on [wmin, wmax]
-    # maximize sum [ b ln(w_i) - ln((wmax^(b+1)-wmin^(b+1))/(b+1)) ]
-    ws = sub.omega.values
-    beta_mle, beta_se = np.nan, np.nan
-    if len(ws) >= 10:
-        from scipy.optimize import minimize_scalar
-        def nll(b):
-            if abs(b + 1.0) < 1e-6:
-                I = np.log(wmax / wmin)
-            else:
-                I = (wmax**(b + 1) - wmin**(b + 1)) / (b + 1)
-            return -(b * np.sum(np.log(ws)) - len(ws) * np.log(I))
-        r = minimize_scalar(nll, bounds=(-0.5, 9.0), method="bounded")
-        beta_mle = float(r.x)
-        # quick config bootstrap
-        by_cid = [sub[sub.cid == c].omega.values for c in range(N_total_cfgs)]
-        bs_b = []
-        for _ in range(200):
-            sel = rng.integers(0, N_total_cfgs, size=N_total_cfgs)
-            w_s = np.concatenate([by_cid[i] for i in sel])
-            if len(w_s) >= 8:
-                def nlls(b):
-                    I = np.log(wmax/wmin) if abs(b+1)<1e-6 else (wmax**(b+1)-wmin**(b+1))/(b+1)
-                    return -(b * np.sum(np.log(w_s)) - len(w_s) * np.log(I))
-                bs_b.append(minimize_scalar(nlls, bounds=(-0.5, 9.0), method="bounded").x)
-        beta_se = float(np.std(bs_b, ddof=1)) if len(bs_b) > 5 else np.nan
-    return float(Ag), float(bAg.std(ddof=1)), float(counts.mean()), float(len(ws)), beta_mle, beta_se
+    if len(w) == 0:
+        return np.nan
+    L = np.log(hi/lo)
+    target = np.log(w/lo).mean()/L
+    # log(w/lo)/L has density proportional to exp(t u), t=(beta+1)L.
+    def moment(t):
+        if t < 0:
+            return 1 - moment(-t)
+        if t < 1.e-4:
+            return .5 + t/12 - t**3/720
+        return -1/np.expm1(-t) - 1/t
+    if not 0 < target < 1:
+        return np.nan
+    a, b = -2/target, 2/(1-target)
+    for _ in range(65):
+        m = (a+b)/2
+        if moment(m) < target:
+            a = m
+        else:
+            b = m
+    return (a+b)/(2*L)-1
 
-rows = []
-for model, tag, Tp, wlo, whi in STATES:
-    p4 = f"work/data/b1_{model}_N4096_{tag}"
-    pf = f"work/data/b1_{model}_N1024_{tag}_fet"
-    pp = f"work/data/b1_{model}_N1024_{tag}_phm"
-    if not (os.path.exists(p4 + "_configs.tsv") and os.path.exists(pf + "_configs.tsv")):
-        continue
-    c4 = pd.read_csv(p4 + "_configs.tsv", sep="\t")
-    g4 = pd.read_csv(p4 + "_gamma.tsv", sep="\t")
-    d4 = pd.read_csv(p4 + "_dos.tsv", sep="\t") if os.path.exists(p4 + "_dos.tsv") else None
-    cf = pd.read_csv(pf + "_configs.tsv", sep="\t")
-    # Filter strictly converged & shear-stable
-    c4_ok = c4[(c4.min_ok == 1) & (c4.EH2_ok == 1)]
-    cf_ok = cf[(cf.min_ok == 1) & (cf.EH2_ok == 1)]
-    if len(c4_ok) < 2 or len(cf_ok) < 5:
-        continue
 
-    # Measure B3 = Gamma_T(w) / w^3 in Rayleigh window [wlo, whi] (averaged over configs!)
-    g_ok = g4[g4.cid.isin(c4_ok.cid)]
-    # Config-level B3 so bootstrap is strictly over independent configs!
-    b3_cfg_e04, b3_cfg_e02, b3_cfg_e06, b3_cfg_xy, b3_cfg_pu = [], [], [], [], []
-    for cid, grp in g_ok.groupby("cid"):
-        sub = grp[(grp.omega >= wlo) & (grp.omega <= whi)]
-        if len(sub) < 2: continue
-        w = sub.omega.values
-        b3_cfg_e04.append(np.mean(sub.eta04.values / w**3))
-        b3_cfg_e02.append(np.mean(sub.eta02.values / w**3))
-        b3_cfg_e06.append(np.mean(sub.eta06.values / w**3))
-        b3_cfg_xy.append(np.mean(sub.eta04_xy.values / w**3))
-        b3_cfg_pu.append(np.mean(sub.eta04_pu.values / w**3))
-    B3, B3_se = boot_mean_se(b3_cfg_e04)
-    B3_e02, _ = boot_mean_se(b3_cfg_e02)
-    B3_e06, _ = boot_mean_se(b3_cfg_e06)
-    B3_xy, B3_xy_se = boot_mean_se(b3_cfg_xy)
-    B3_pu, _ = boot_mean_se(b3_cfg_pu)
-    B3_pw, B3_pw_se = boot_mean_se(c4_ok.B3_pw_avg.values)
-    B3_pw_xy, _ = boot_mean_se(c4_ok.B3_pw_xy.values)
+def beta_and_se(w, seed, ids, lo, hi):
+    if len(w) < 10:
+        return np.nan, np.nan
+    # Jackknife whole configurations, including those with no modes.
+    jk = np.array([exponent(w[seed != s], lo, hi) for s in ids])
+    return exponent(w, lo, hi), np.sqrt(len(ids)-1)*np.std(jk)
 
-    G_xy = float(c4_ok.G_xy.mean())
-    G_pu = float(c4_ok.G_pure.mean())
-    G_rel = float(c4_ok.G_xy_rel.mean())
-    G_bh = float(c4_ok.G_bh.mean())
-    vT = float(c4_ok.vT.mean())
-    vL = float(c4_ok.vL.mean())
-    w0 = float(c4_ok.w0.mean())
-    AD = float(c4_ok.AD.mean())
-    rho = 1.2 if model == "KALJ" else 1.0
-    cos4_m = float(cf_ok.cos4.mean())
-    psi6_m = float(cf_ok.psi6.mean())
 
-    # FET gamma_G from large N=1024 ensemble (simple shear, pure shear, Born-Huang, G_rel)
-    gam_G_xy, gam_G_xy_se = boot_gamma_G(cf_ok.G_xy.values, 1024)
-    gam_G_pu, _ = boot_gamma_G(cf_ok.G_pure.values, 1024)
-    gam_G_bh, _ = boot_gamma_G(cf_ok.G_bh.values, 1024)
-    gam_G_rel, _ = boot_gamma_G(cf_ok.G_xy_rel.values / cf_ok.G_xy.mean(), 1024)
-    gam_G_rel = 1024 * np.var(cf_ok.G_xy_rel.values, ddof=1) / (cf_ok.G_xy.mean() ** 2)
-    gam_G_iso = 0.5 * (gam_G_xy + gam_G_pu)
-    # Robust IQR-based shear modulus fluctuation (isolates Gaussian core from heavy -7/2 QLM tail!)
-    iqr_xy = np.subtract(*np.percentile(cf_ok.G_xy.values, [75, 25])) / 1.3489795
-    iqr_pu = np.subtract(*np.percentile(cf_ok.G_pure.values, [75, 25])) / 1.3489795
-    gam_G_iqr = 0.5 * (1024 * (iqr_xy / np.median(cf_ok.G_xy.values))**2 + 1024 * (iqr_pu / np.median(cf_ok.G_pure.values))**2)
-    g_skew = float(stats.skew(cf_ok.G_xy.values))
+def audit_posted(out):
+    posted = read(ROOT / "audit" / "posted_summary.tsv")
+    fits, folds, preds, slopes = [], [], [], []
+    evaluate(posted, "posted", fits, folds, preds, slopes, controls=True)
+    for name, items in zip(("fits","folds","predictions","slopes"), (fits,folds,preds,slopes)):
+        save(items, out / "audit" / ("posted_" + name + ".tsv"))
+    return posted
 
-    # Also measure G_rel / G_xy ratio & excess DOS D_exc/w^2 in Rayleigh window
-    Dexc_w2 = np.nan
-    if d4 is not None:
-        d_ok = d4[d4.cid.isin(c4_ok.cid)]
-        ds = d_ok[(d_ok.omega >= wlo) & (d_ok.omega <= whi)].groupby("omega")["dos_eta04"].mean()
-        if len(ds) >= 2:
-            Dexc_w2 = float(np.mean((ds.values - AD * ds.index.values) / ds.index.values**2))
 
-    # PHM isolated QLV metrics from N=1024 PHM ensemble
-    Ag4, Ag4_se, n_win, n_modes, beta_mle, beta_se = np.nan, np.nan, np.nan, 0, np.nan, np.nan
-    Ag35, Ag35_se = np.nan, np.nan
-    n_qlm_all, g2_mean, g4_mean, gam_G_qlm, w_phm_med = np.nan, np.nan, np.nan, np.nan, np.nan
-    Ag4_nopair = np.nan
-    if os.path.exists(pp + "_configs.tsv") and os.path.exists(pp + "_modes.tsv"):
-        cp = pd.read_csv(pp + "_configs.tsv", sep="\t")
-        mp = pd.read_csv(pp + "_modes.tsv", sep="\t")
-        cp_ok = cp[(cp.min_ok == 1) & (cp.EH2_ok == 1)]
-        mp_ok = mp[(mp.method == "phm") & (mp.cid.isin(cp_ok.cid))]
-        # Filter out rare 1-2 particle grazing pair artifacts (N_eff < 3) for main QLM metric, also compute unfiltered
-        mp_clean = mp_ok[mp_ok.N_eff >= 3.0]
-        # Dimensionless window [0.15*w0, 0.50*w0] so interactions with different w0 are compared fairly!
-        w_a, w_b = 0.15 * w0, 0.50 * w0
-        Ag4, Ag4_se, n_win, n_modes, beta_mle, beta_se = boot_Ag_mle(mp_clean, cp_ok.cid.values, len(cp), 1024, w_a, w_b, 4.0)
-        Ag35, Ag35_se, _, _, _, _ = boot_Ag_mle(mp_clean, cp_ok.cid.values, len(cp), 1024, w_a, w_b, 3.5)
-        Ag4_nopair, _, _, _, _, _ = boot_Ag_mle(mp_ok, cp_ok.cid.values, len(cp), 1024, w_a, w_b, 4.0)
-        # QLM number density below 0.50 * w0
-        m_low = mp_clean[mp_clean.omega <= 0.50 * w0]
-        n_qlm_all = len(m_low) / (len(cp_ok) * 1024.0)
-        if len(m_low) > 0:
-            g2 = 0.5 * (m_low.gamma_xy.values**2 + m_low.gamma_pu.values**2)
-            g4 = 0.5 * (m_low.gamma_xy.values**4 + m_low.gamma_pu.values**4)
-            g2_mean = float(np.mean(g2))
-            g4_mean = float(np.mean(g4))
-            # Exact variance contribution: (N/V^2 / G^2) * E[ sum_a gamma_a^4 / omega_a^4 ]
-            V = 1024.0 / rho
-            s4_sum = np.sum(g4 / (m_low.omega.values**4)) / len(cp_ok)
-            gam_G_qlm = float(1024.0 / (V * V * G_xy * G_xy) * s4_sum)
-            w_phm_med = float(np.median(m_low.omega.values))
+def require(ok, msg):
+    if not ok:
+        raise ValueError(msg)
 
-    rows.append(dict(
-        model=model, tag=tag, Tp=Tp, rho=rho, n4=len(c4_ok), n1k=len(cf_ok),
-        eIS=float(c4_ok.eIS.mean()), P=float(c4_ok.P.mean()),
-        G_xy=G_xy, G_pu=G_pu, G_rel=G_rel, G_bh=G_bh, vT=vT, vL=vL, w0=w0, AD=AD,
-        cos4=cos4_m, psi6=psi6_m, wlo=wlo, whi=whi,
-        B3=B3, B3_se=B3_se, B3_e02=B3_e02, B3_e06=B3_e06, B3_xy=B3_xy, B3_xy_se=B3_xy_se, B3_pu=B3_pu,
-        B3_pw=B3_pw, B3_pw_se=B3_pw_se, B3_pw_xy=B3_pw_xy,
-        B3_dl=B3 * w0**2, B3_dl_se=B3_se * w0**2, B3_pw_dl=B3_pw * w0**2,
-        B3_exc_dl=(B3 - B3_pw) * w0**2,
-        gam_G_xy=gam_G_xy, gam_G_xy_se=gam_G_xy_se, gam_G_pu=gam_G_pu, gam_G_iso=gam_G_iso,
-        gam_G_iqr=gam_G_iqr, g_skew=g_skew,
-        gam_G_bh=gam_G_bh, gam_G_rel=gam_G_rel,
-        Dexc_w2=Dexc_w2,
-        Ag4=Ag4, Ag4_se=Ag4_se, Ag4_dl=Ag4 * w0**5, Ag4_dl_se=Ag4_se * w0**5,
-        Ag4_all_dl=Ag4_nopair * w0**5,
-        Ag35_dl=Ag35 * w0**4.5, Ag35_dl_se=Ag35_se * w0**4.5,
-        n_qlm=n_qlm_all, n_modes=n_modes, beta_mle=beta_mle, beta_se=beta_se,
-        g2_mean=g2_mean, g4_mean=g4_mean, gam_G_qlm=gam_G_qlm,
-        qlm_spm_dl=(Ag4 * w0**5) * (g2_mean / (G_xy**2)) if np.isfinite(g2_mean) and np.isfinite(Ag4) else np.nan,
-        qlm_fet_dl=gam_G_qlm,
-        w_phm_med=w_phm_med,
-    ))
 
-df = pd.DataFrame(rows)
-df.to_csv("work/data/summary_PC011568.tsv", sep="\t", index=False)
-print(f"Loaded {len(df)} valid (model, Tp) state points:")
-cols = ["model","Tp","n4","G_xy","vT","w0","B3","B3_se","B3_pw","B3_dl","B3_pw_dl","gam_G_iso","Ag4_dl","n_qlm","n_modes","beta_mle","qlm_fet_dl","cos4","psi6"]
-print(df[cols].to_string(index=False, float_format=lambda x: f"{x:.4g}"))
+def load(data):
+    cfg = read(data/"configs.tsv")
+    columns = {t: read(data/(t + ".tsv")) for t in ("modes","harm","pw","gamma")}
+    expected = {key: (s,n) for s,n,key in jobs()}
+    require(set(cfg.seed) == set(expected) and cfg.seed.is_unique, "missing/duplicate configuration")
+    require(cfg.min_ok.eq(1).all() and cfg.fmax.le(1e-10).all() and cfg.minpivot.gt(0).all(),
+            "uncertified minimum")
+    require(cfg.MC_err.lt(1e-8).all(), "MC energy disagreement")
+    require(((cfg.minEH2.gt(0) & cfg.K.gt(0) & cfg.solve_res.lt(1e-7)) == cfg.EH2_ok.eq(1)).all(),
+            "inconsistent stability flag")
+    require((cfg.nearly+cfg.nconv+cfg.nfail == cfg.grid**2*cfg.EH2_ok).all(), "missing initializers")
+    require((cfg["nunique"] >= cfg.n_phm).all(), "bad output count")
+    ok = cfg.query("min_ok == 1 and EH2_ok == 1").copy()
+    require(np.allclose(ok.G_xy, ok.G_bh-ok.G_rel, atol=1e-10, rtol=1e-12), "elastic identity")
+    require(np.allclose(ok.w0**2,ok.G_xy,rtol=1e-12), "wrong frequency scale")
+    for row in cfg.itertuples():
+        s, n = expected[row.seed]
+        require(row.N == n and row.model == s["model"] and row.Tp == float(s["Tp"])
+                and row.rho == float(s["rho"]) and row.omega_max == float(s["omega_max"]),
+                f"manifest mismatch at {row.seed}")
+        require((row.grid > 0) == (n == 1024), "wrong search size")
+    for key, t in columns.items():
+        if key == "modes":
+            require(set(t.seed).issubset(set(ok[ok.N == 1024].seed)), "bad mode id")
+        else:
+            require(set(t.seed) == set(ok.seed), "incomplete "+key)
+        require(not t.isna().any().any(), "NaN in "+key)
+    modes = columns["modes"]
+    require(modes.method.eq("phm").all(), "unrecognized mode")
+    require(modes.omega.gt(0).all() and modes.gn.le(1.e-5).all(), "mode residual")
+    require(not modes.duplicated(["seed","start"]).any(), "duplicate PHM seed")
+    counts = modes.groupby("seed").size().reindex(cfg.seed, fill_value=0)
+    require(np.array_equal(cfg.n_phm.to_numpy(), counts.to_numpy()), "missing mode rows")
+    require((modes.omega <= modes.seed.map(cfg.set_index("seed").omega_max)).all(), "beyond ceiling")
+    return cfg, ok, columns
 
-# Fit quantitative candidate relations in dimensionless units y = B3 * w0^2!
-def r2_log_and_lin(x, y, name):
-    m = np.isfinite(x) & np.isfinite(y) & (x > 0) & (y > 0)
-    if m.sum() < 3:
-        print(f"  {name}: insufficient points ({m.sum()})")
-        return None
-    lx, ly = np.log10(x[m]), np.log10(y[m])
-    sl, ic, r_log, p_log, se_sl = stats.linregress(lx, ly)
-    pred_log = 10**(ic + sl * lx)
-    rel_rms = np.sqrt(np.mean((np.log(y[m] / pred_log))**2))
-    # Also test exact linear proportionality y = c * x
-    c_opt = np.sum(x[m] * y[m]) / np.sum(x[m]**2)
-    ss_res_prop = np.sum((y[m] - c_opt * x[m])**2)
-    ss_tot = np.sum((y[m] - y[m].mean())**2)
-    r2_prop = 1.0 - ss_res_prop / ss_tot
-    r2_log = r_log**2
-    ratio_cv = np.std(y[m] / x[m]) / np.mean(y[m] / x[m])
-    print(f"  {name:34s} n={m.sum():2d} | log-log: slope={sl:.3f}±{se_sl:.3f} R2={r2_log:.4f} rms_dex={rel_rms/np.log(10):.3f} | prop y=cx: c={c_opt:.4g} R2={r2_prop:.4f} CV(y/x)={ratio_cv:.3f}")
-    return dict(n=int(m.sum()), slope=float(sl), slope_se=float(se_sl), intercept=float(ic), r2_log=float(r2_log), rms_log=float(rel_rms), c_prop=float(c_opt), r2_prop=float(r2_prop), cv_ratio=float(ratio_cv))
 
-print("\n=== CANDIDATE RELATIONS: ALL MODELS COMBINED (y = B3 * w0^2) ===")
-y = df.B3_dl.values
-res_all = {}
-res_all["Ag4_dl"] = r2_log_and_lin(df.Ag4_dl.values, y, "Ag4*w0^5 (pure QLV)")
-res_all["Ag35_dl"] = r2_log_and_lin(df.Ag35_dl.values, y, "Ag3.5*w0^4.5 (pure QLV b=3.5)")
-res_all["n_qlm"] = r2_log_and_lin(df.n_qlm.values, y, "n_QLM (w<=0.5 w0)")
-res_all["gam_G_iso"] = r2_log_and_lin(df.gam_G_iso.values, y, "gamma_G_iso (FET var)")
-res_all["gam_G_iqr"] = r2_log_and_lin(df.gam_G_iqr.values, y, "gamma_G_IQR (FET core)")
-res_all["gam_G_xy"] = r2_log_and_lin(df.gam_G_xy.values, y, "gamma_G_xy (FET simple)")
-res_all["gam_G_bh"] = r2_log_and_lin(df.gam_G_bh.values, y, "gamma_G_BH (affine FET)")
-res_all["gam_G_rel"] = r2_log_and_lin(df.gam_G_rel.values, y, "gamma_G_rel (nonaffine FET)")
-res_all["B3_pw_dl"] = r2_log_and_lin(df.B3_pw_dl.values, y, "B3_pw*w0^2 (plane-wave bg)")
-res_all["qlm_fet_dl"] = r2_log_and_lin(df.qlm_fet_dl.values, y, "gamma_G^QLM (sum g^4/w^4)")
-res_all["Ag4_all_dl"] = r2_log_and_lin(df.Ag4_all_dl.values, y, "Ag4*w0^5 (incl N_eff<3)")
-# Also test excess over plane-wave background: y_exc = (B3 - B3_pw) * w0^2!
-y_exc = (df.B3 - df.B3_pw).values * df.w0.values**2
-print("\n=== EXCESS OVER PLANE-WAVE BACKGROUND: y_exc = (B3 - B3_pw) * w0^2 ===")
-r2_log_and_lin(df.Ag4_dl.values, y_exc, "Ag4*w0^5 -> B3_exc*w0^2")
-r2_log_and_lin(df.n_qlm.values, y_exc, "n_QLM -> B3_exc*w0^2")
-r2_log_and_lin(df.gam_G_iso.values, y_exc, "gamma_G_iso -> B3_exc*w0^2")
-r2_log_and_lin(df.qlm_fet_dl.values, y_exc, "gamma_G^QLM -> B3_exc*w0^2")
+def by_configuration(ok, columns):
+    """Include also the N=1024 spectra for a separate size diagnostic."""
+    groups = {k: dict(tuple(t.groupby("seed"))) for k,t in columns.items() if k != "modes"}
+    masks = {(s["model"],float(s["Tp"])): (float(s["wlo"]),float(s["whi"])) for s in states()}
+    rows, waves, stable = [], [], []
+    for c in ok.itertuples():
+        tag = dict(model=c.model, Tp=c.Tp, N=c.N, seed=c.seed)
+        g, h, pw = (groups[k][c.seed] for k in ("gamma","harm","pw"))
+        require(len(h)==c.nharm and h.res.lt(1e-7).all() and np.array_equal(h["rank"],np.arange(1,1+c.nharm)) and np.all(np.diff(h.omega)>0), "bad spectrum")
+        nw, dw = (80,.04) if c.model=="KALJ" else (100,.02)
+        require(len(g)==nw and np.allclose(g.omega,dw*np.arange(1,nw+1), atol=1e-12), "bad gamma grid")
+        require(np.allclose(g.eta04,.5*(g.eta04_xy+g.eta04_pu),rtol=1e-12,atol=1e-15), "shear average")
+        lo, hi = masks[c.model,c.Tp]
+        w = g.omega.to_numpy()
+        def window(a,b):
+            return (w >= a-1e-10) & (w <= b+1e-10)
+        win = window(lo,hi)
+        sub = g.eta04.to_numpy()/w**3
+        low = win & (w <= .5*(lo+hi)+1e-10)
+        means = {k: np.mean(g[k].to_numpy()[win]/w[win]**3) for k in g.columns if k.startswith("eta")}
+        rates = dict(nw=int(win.sum()), B3=means.pop("eta04"), B3_lower=sub[low].mean(),
+                     B3_upper=sub[win & ~low].mean(),
+                     B3_common=sub[window(.12*c.w0,.20*c.w0)].mean(), **means)
+        allpw = estimates(c, pw, h)
+        if "guard" in allpw:
+            stable.append({**tag, **rates, **allpw})
+        waves.append({**tag, **{k:v for k,v in allpw.items() if not k.startswith(("main_","fine_","window_"))
+                                and k not in ("guard","modes_to_1p4")}})
+        rows.append({**tag, **rates, "w0":c.w0, "B3_pw":c.B3_pw_avg, "G_xy":c.G_xy,
+                     "G_pure":c.G_pure, "PW24":allpw["kept_24"], "full24":allpw["full_24"]})
+    return pd.DataFrame(rows), pd.DataFrame(waves), pd.DataFrame(stable)
 
-# Test IPL12 stability-only vs cross-interaction!
-print("\n=== IPL12 STABILITY-ONLY (y = B3 * w0^2) ===")
-di = df[df.model == "IPL12"]
-yi = di.B3_dl.values
-r2_log_and_lin(di.Ag4_dl.values, yi, "IPL12: Ag4*w0^5")
-r2_log_and_lin(di.n_qlm.values, yi, "IPL12: n_QLM")
-r2_log_and_lin(di.gam_G_iso.values, yi, "IPL12: gamma_G_iso")
-r2_log_and_lin(di.B3_pw_dl.values, yi, "IPL12: B3_pw*w0^2")
-r2_log_and_lin(di.qlm_fet_dl.values, yi, "IPL12: gamma_G^QLM")
 
-# Test two-component additive model: B3*w0^2 = c_pw * B3_pw*w0^2 + c_q * Ag4*w0^5
-print("\n=== TWO-COMPONENT ADDITIVE FIT: B3*w0^2 = B3_pw*w0^2 + c_q * X ===")
-for col, nm in [("Ag4_dl", "Ag4*w0^5"), ("n_qlm", "n_QLM"), ("gam_G_iso", "gamma_G_iso"), ("qlm_fet_dl", "gamma_G^QLM")]:
-    m = np.isfinite(df[col].values) & np.isfinite(y_exc) & (df[col].values > 0)
-    if m.sum() >= 3:
-        x = df[col].values[m]
-        c_q = np.sum(x * y_exc[m]) / np.sum(x**2)
-        pred = df.B3_pw_dl.values[m] + c_q * x
-        rms_log = np.sqrt(np.mean(np.log(y[m] / np.maximum(pred, 1e-12))**2))
-        r2_log = 1.0 - np.sum((np.log(y[m]) - np.log(np.maximum(pred, 1e-12)))**2) / np.sum((np.log(y[m]) - np.log(y[m]).mean())**2)
-        print(f"  B3_pw + c*{nm:12s}: c={c_q:.4g} | log-R2={r2_log:.4f} rms_dex={rms_log/np.log(10):.3f}")
+def mode_weight(ids, modes, w0, lo=.15, hi=.50, min_eff=3., max_eff=1024., cut=np.inf):
+    """One row per accepted seed, even when every count is zero."""
+    sub = modes[(modes.N_eff>=min_eff) & (modes.N_eff<=max_eff) & (modes.omega<=cut)]
+    a, b = lo*w0, hi*w0
+    selected = sub[sub.omega <= b]
+    band = selected[selected.omega >= a]
+    def totals(frame):
+        return frame.groupby("seed").size().reindex(ids,fill_value=0).to_numpy()
+    n, m = totals(selected), totals(band)
+    scale = 5./(hi**5-lo**5)
+    stats = dict(n_cum=int(n.sum()), n_modes=int(m.sum()), n_below=int((n-m).sum()),
+                 n_qlm=n.mean()/1024, n_qlm_se=sem(n)/1024, n_band=m.mean()/1024,
+                 Ag4_dl=m.mean()*scale/1024, Ag4_dl_se=sem(m)*scale/1024)
+    return stats, selected, band, n, m
 
-# Test B3*w0^2 = c0 * B3_pw*w0^2 + c1 * (Ag4*w0^5)^p (power-law additive!)
-print("\n=== RATIO TABLE: B3 / B3_pw, (B3*w0^2)/gamma_G, (B3*w0^2)/(Ag4*w0^5) ===")
-for _, r in df.iterrows():
-    print(f"  {r.model:5s} Tp={r.Tp:5.3f} | B3/B3pw={r.B3/r.B3_pw:6.2f} | B3dl/gamG={r.B3_dl/r.gam_G_iso:6.3f} | B3dl/Ag4dl={r.B3_dl/r.Ag4_dl if np.isfinite(r.Ag4_dl) and r.Ag4_dl>0 else np.nan:8.2f} | B3dl/nQLM={r.B3_dl/r.n_qlm if np.isfinite(r.n_qlm) and r.n_qlm>0 else np.nan:8.1f} | B3_e02/e04={r.B3_e02/r.B3:.3f} B3_e06/e04={r.B3_e06/r.B3:.3f}")
+
+def fluctuations(c):
+    def gamma(x):
+        return 1024*np.var(x,ddof=1)/np.mean(x)**2
+    def robust(x):
+        q = np.quantile(x,[.25,.50,.75])
+        return 1024*((q[2]-q[0])/(1.3489795*q[1]))**2
+    return dict(gam_G_iso=.5*(gamma(c.G_xy)+gamma(c.G_pure)), gam_G_bh=gamma(c.G_bh),
+                gam_G_iqr=.5*(robust(c.G_xy)+robust(c.G_pure)))
+
+
+def summarize(cfg, ok, raw, bycfg, waves):
+    rows, cutoff, tails, per_seed, sensitivity, diagnostics, boot = [], [], [], [], [], [], []
+    for s in states():
+        model, tp = s["model"], float(s["Tp"])
+        tag = dict(model=model, tag=s["tag"], Tp=tp)
+        a = ok[(ok.model==model)&(ok.Tp==tp)]
+        c, d = a[a.N==1024], a[a.N==4096]
+        require(len(c)>1 and len(d)>1, "need at least two accepted samples per size: "+str(tag))
+        ids = c.seed.to_numpy()
+        obs = bycfg[bycfg.seed.isin(d.seed)]
+        mini = bycfg[bycfg.seed.isin(ids)]
+        wp = waves[waves.seed.isin(d.seed)]
+        w0 = d.w0.mean()
+        require((c.omega_max>=.5*w0).all(), "incomplete PHM ceiling")
+        modes = raw["modes"][raw["modes"].seed.isin(ids)]
+        harmonic = raw["harm"][(raw["harm"].seed.isin(ids))&(raw["harm"]["rank"]<=24)]
+        q, sel, band, n, m = mode_weight(ids,modes,w0)
+        clip = 2. if model=="KALJ" else np.inf
+        old, _, sub, nc, mc = mode_weight(ids,modes,w0,cut=clip)
+        beta, se = beta_and_se(band.omega.to_numpy(),band.seed.to_numpy(),ids,.15*w0,.5*w0)
+        beta0, se0 = beta_and_se(sub.omega.to_numpy(),sub.seed.to_numpy(),ids,.15*w0,.5*w0)
+        beta_lo, _ = beta_and_se(sub.omega.to_numpy(),sub.seed.to_numpy(),ids,.15*w0,min(clip,.5*w0))
+        b3, pw = obs.B3.mean(), obs.B3_pw.mean()
+        # Historical fourth moment proxy. PHMs are not an orthonormal basis,
+        # so this is not an exact additive contribution to the variance.
+        g4 = .5*(sel.gamma_xy**4 + sel.gamma_pu**4)
+        vol = 1024./float(s["rho"])
+        g_qlm = 1024./(vol*d.G_xy.mean())**2 * (g4/sel.omega**4).sum()/len(ids)
+        base = dict(**tag, gam_G_qlm=g_qlm, rho=float(s["rho"]), n4=len(d), n1k=len(c), n4_attempt=int(s["n4"]),
+                    n1k_attempt=int(s["n1"]), eIS=d.eIS.mean(), P=d.P.mean(), G_xy=d.G_xy.mean(),
+                    G_pu=d.G_pure.mean(), vT=d.vT.mean(), vL=d.vL.mean(), w0=w0,
+                    wlo=float(s["wlo"]), whi=float(s["whi"]), omega_max=c.omega_max.min(),
+                    B3=b3, B3_se=sem(obs.B3), B3_e02=obs.eta02.mean(), B3_e06=obs.eta06.mean(),
+                    B3_xy=obs.eta04_xy.mean(), B3_pu=obs.eta04_pu.mean(),
+                    B3_pw=pw, B3_pw_se=sem(obs.B3_pw), B3_pw_xy=wp.PW_xy.mean(), ratio=b3/pw,
+                    B3_dl=b3*w0**2, B3_pw_dl=pw*w0**2, B3_exc_dl=(b3-pw)*w0**2,
+                    Ag4=q["Ag4_dl"]/w0**5, beta_mle=beta, beta_se=se, **q, **fluctuations(c))
+        rows.append(base)
+        allin = modes[(modes.omega>=.15*w0)&(modes.omega<=.50*w0)]
+        below2 = band[band.omega<=2.]
+        high = band[band.omega>2.]
+        cutoff.append({**tag,"search_max":c.omega_max.min(),"lo":.15*w0,"hi":.5*w0,
+                       "n_accepted":len(c),"band_clipped":old["n_modes"],"band":len(band),
+                       "new":len(band)-len(sub),"cum_clipped":old["n_cum"],"cum":len(sel),
+                       "beta_clipped":beta0,"se_clipped":se0,"beta_correct_support":beta_lo,
+                       "beta":beta, "se":se,"n_clipped":old["n_qlm"],"n":q["n_qlm"],
+                       "A4_clipped":old["Ag4_dl"],"A4":q["Ag4_dl"]})
+        if model=="KALJ":
+            require(len(high)==len(band)-len(below2) and len(below2)==len(sub), "tail accounting")
+            for r in high.itertuples():
+                tails.append(dict(**tag,seed=r.seed,start=r.start,omega=r.omega,w_over_w0=r.omega/w0,
+                                  upper=.5*w0,N_eff=r.N_eff,gn=r.gn))
+        for i,key in enumerate(ids):
+            per_seed.append(dict(**tag,seed=key,band=int(m[i]),cumulative=int(n[i]),
+                                 band_clipped=int(mc[i]),cumulative_clipped=int(nc[i])))
+        diagnostics.append(dict(**tag, w0=w0, eta02=obs.eta02.mean()/b3,
+            eta06=obs.eta06.mean()/b3, m_half=obs.eta04_half.mean()/b3,
+            m_quarter=obs.eta04_quarter.mean()/b3, eta02_half=obs.eta02_half.mean()/obs.eta02.mean(),
+            upper_lower=obs.B3_upper.mean()/obs.B3_lower.mean(), B3_small=mini.B3.mean(),
+            PW_small=mini.B3_pw.mean(), B3_common=obs.B3_common.mean(), full24=obs.full24.mean(),
+            PW24=obs.PW24.mean(), PWfirst=wp.PW_first.mean(), PWouter=wp.PW_outer.mean(),
+            B3_ratio=b3/pw, B3_xy_over_Dxy=obs.eta04_xy.mean()/wp.PW_xy.mean(),
+            median_phm_pr=np.median(band.N_eff)/1024 if len(band) else np.nan,
+            median_harm_pr=np.median(harmonic.N_eff)/1024,
+            median_bond_pr=np.median(band.e_bpr) if len(band) else np.nan,
+            small_artifacts=len(allin)-len(band), high_pr=int((band.N_eff>.2*1024).sum()),
+            n_starts=int((c.grid**2).sum()), n_fail=int(c.nfail.sum()),
+            n_zero=int((m==0).sum()), cos4=c.cos4.mean(), psi6=c.psi6.mean()))
+        require((c.omega_max>=.5*d.w0.max()).all(), "incomplete bootstrap ceiling")
+        boot.append((obs,ids,modes[modes.N_eff>=3],c[["G_xy","G_pure"]].to_numpy()))
+        # Every alternative uses the same configurations. Vary one setting at a time.
+        def add(name, stats=q, y=b3, p=pw, scale=w0):
+            sensitivity.append(dict(**tag, sample=name, B3_dl=y*scale**2, B3_pw_dl=p*scale**2,
+                                    n_qlm=stats["n_qlm"], Ag4_dl=stats["Ag4_dl"],
+                                    n_modes=stats["n_modes"]))
+        add("clip2",old)
+        for name, change in [("window35",{"hi":.35}),("window40",{"hi":.4}),("window45",{"lo":.20,"hi":.45}),
+                             ("include_pairs",{"min_eff":0.}),("PR20",{"max_eff":.20*1024}),
+                             ("PR10",{"max_eff":.10*1024})]:
+            add(name,mode_weight(ids,modes,w0,**change)[0])
+        add("PW24",p=obs.PW24.mean())
+        add("both24",p=obs.PW24.mean(),y=obs.full24.mean())
+        add("simple",p=wp.PW_xy.mean(),y=obs.eta04_xy.mean())
+        add("eta02",y=obs.eta02.mean())
+        add("eta06",y=obs.eta06.mean())
+        add("common",y=obs.B3_common.mean())
+        add("lower",y=obs.B3_lower.mean())
+        add("upper",y=obs.B3_upper.mean())
+        small0=mini.w0.mean()
+        require((c.omega_max>=.5*small0).all(), "small system ceiling")
+        add("N1024",mode_weight(ids,modes,small0)[0],y=mini.B3.mean(),p=mini.B3_pw.mean(),scale=small0)
+    return tuple(map(pd.DataFrame,(rows,cutoff,tails,per_seed,sensitivity,diagnostics))),boot
+
+
+
+def posted_ka_edges(ok, modes, posted, out):
+    """Use only the OLD upper and lower limits on the NEW frequencies.
+    This comparison holds the scale fixed. No historical observations enter
+    the revised fits, nor are low and high counts from different runs added.
+    """
+    rows, details = [], []
+    for ref in posted[posted.model=="KALJ"].itertuples():
+        a,b=.15*ref.w0,.5*ref.w0
+        ids=ok[(ok.model=="KALJ") & (ok.N==1024) & (ok.Tp==ref.Tp)].seed.to_numpy()
+        require(len(ids)>1, "empty KA comparison")
+        m=modes[modes.seed.isin(ids)]
+        q,_,band,_,_=mode_weight(ids,m,ref.w0)
+        clipped,_,low,_,_=mode_weight(ids,m,ref.w0,cut=2.)
+        tail=band[band.omega>2.]
+        def beta(frame):
+            return exponent(frame.omega.to_numpy(),a,b)
+        rows.append(dict(Tp=ref.Tp,lo=a,hi=b,posted_band=int(ref.n_modes),posted_beta=ref.beta_mle,
+                         new_accepted=len(ids),new_at_2=clipped["n_modes"],new_above_2=len(tail),
+                         new_full=q["n_modes"],new_cumulative=q["n_cum"],beta_at_2=beta(low),
+                         beta_full=beta(band),n_qlm=q["n_qlm"],Ag4_dl=q["Ag4_dl"]))
+        for r in tail.itertuples():
+            details.append(dict(Tp=ref.Tp,seed=r.seed,start=r.start,omega=r.omega,hi=b,N_eff=r.N_eff))
+    save(rows, out/"audit"/"posted_edges.tsv")
+    save(details, out/"audit"/"posted_edge_tail.tsv")
+
+
+def analyze(data, out, nb=2000):
+    t = out/"tables"
+    cfg, ok, raw = load(data)
+    posted_ka_edges(ok,raw["modes"],read(ROOT/"audit"/"posted_summary.tsv"),out)
+    bycfg, waves, stable = by_configuration(ok,raw)
+    save(bycfg,t/"damping.tsv")
+    save(waves,t/"plane_waves.tsv")
+    # Contrasts on identical glasses retain the covariance of the estimators.
+    stable["kept_minus_linear"] = stable.main_avg_kept - stable.main_avg_linear
+    stable["kept_minus_D"] = stable.main_avg_kept - stable.PW_D
+    stable["full_minus_kept"] = stable.main_avg_full - stable.main_avg_kept
+    stable["full_minus_broadened"] = stable.main_avg_full - stable.B3
+    save(stable,t/"stable.tsv")
+    save(stable.select_dtypes("number").drop(columns=["Tp","seed","N"]).agg(["mean","sem"]).T.reset_index()
+         .rename(columns={"index":"estimator"}), t/"stable_means.tsv")
+    (summary,cut,tail,counts,sensitivity,diag),boot = summarize(cfg,ok,raw,bycfg,waves)
+    save(summary,out/"summary_PC011568.tsv")
+    for name,frame in [("cutoff",cut),("KALJ_tail",tail),("counts",counts),("variants",sensitivity),
+                       ("diagnostics",diag)]:
+        save(frame,t/(name+".tsv"))
+    fits,folds,preds,slopes = [],[],[],[]
+    evaluate(summary,"full",fits,folds,preds,slopes,controls=True)
+    for name,sub in sensitivity.groupby("sample",sort=False):
+        evaluate(sub,name,fits,folds,preds,slopes)
+    evaluate(summary[summary.Tp!=.03],"omit_T030",fits,folds,preds,slopes)
+    for name,items in [("fits",fits),("folds",folds),("predictions",preds),("slopes",slopes)]:
+        save(items,t/(name+".tsv"))
+    save(bootstrap(boot,summary.model.to_numpy(),nb),t/"bootstrap.tsv")
+    print(summary[["model","Tp","n4","n1k","B3","B3_pw","n_modes","n_qlm","Ag4_dl","beta_mle"]]
+          .to_string(index=False))
+    print(pd.DataFrame(fits).query("sample == 'full'").to_string(index=False))
+    print("Stable proxy check")
+    print(stable[["seed","PW_D","main_avg_linear","main_avg_kept","main_avg_full"]].to_string(index=False))
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--out",type=Path,default=ROOT)
+    p.add_argument("--data",type=Path,default=ROOT/"data")
+    p.add_argument("--posted-only",action="store_true")
+    p.add_argument("--bootstrap",type=int,default=2000)
+    a=p.parse_args()
+    audit_posted(a.out)
+    if not a.posted_only:
+        analyze(a.data,a.out,a.bootstrap)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,50 @@
+{
+  "repository": "https://github.com/Schuture/physics-commons-solutions",
+  "commit": "2ad180c8cf2c82b308b895584631893c3e855594",
+  "directory": "swarm/PC-011568",
+  "tree": "89919277f7299d4eb970bc273cba39f52243aa8b",
+  "entries": [
+    {
+      "name": "README.md",
+      "mode": "100644",
+      "blob": "0a484e796331b65122ce71b42d82dbbcfe97f6de",
+      "size": 1450
+    },
+    {
+      "name": "analyze_11568.py",
+      "mode": "100644",
+      "blob": "c5f3ae1548373acd098070e64d0ad57f7ddb8ff1",
+      "size": 15841
+    },
+    {
+      "name": "result.json",
+      "mode": "100644",
+      "blob": "9656e52bc9d4115bc545e01eae7986aac22ba8b5",
+      "size": 4894
+    },
+    {
+      "name": "run_batch1.sh",
+      "mode": "100644",
+      "blob": "1d0aa595c4881e2067d0f0f43b20b341d9dc5b21",
+      "size": 8832
+    },
+    {
+      "name": "sim_glass2d.cpp",
+      "mode": "100644",
+      "blob": "051f5a78e2f386a47f9d1d675f6bba2e430c5652",
+      "size": 22916
+    },
+    {
+      "name": "solution.md",
+      "mode": "100644",
+      "blob": "a5390945a16738089960ca7c48052b48ec8b5f7d",
+      "size": 19795
+    },
+    {
+      "name": "summary_PC011568.tsv",
+      "mode": "100644",
+      "blob": "579bd73e063df786668024fec395ee1c7a316d5e",
+      "size": 15629
+    }
+  ]
+}
