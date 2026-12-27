@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""
+Post-processing and quantitative analysis script for PC-005904.
+Reads exp1_validation.json, exp2_acp2026_audit.csv, exp3a_bin_maps.csv, and exp3b_sdm1d_maps.csv,
+computes exact convergence metrics, ACP 2026 7-level audit tables, 2x2 factorial interaction
+decompositions, and regime-crossover curves eps_*(M_gccn, Na, LWP), and saves summary_metrics.json.
+"""
+
+import os
+import json
+import math
+import numpy as np
+import pandas as pd
+
+DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def interp_crossover_eps(df_sub, metric, target_val, decreasing=True):
+    """
+    Find dissipation rate eps_* (cm^2/s^3) where Y(eps, Mg=0) == target_val
+    using monotone log(1+eps) interpolation along the eps grid.
+    Returns (eps_star, status_str).
+    """
+    d0 = df_sub[df_sub["M_gccn"] == 0.0].sort_values("eps_cgs")
+    eps_arr = d0["eps_cgs"].to_numpy(dtype=np.float64)
+    y_arr = d0[metric].to_numpy(dtype=np.float64)
+    if math.isnan(target_val):
+        return float("nan"), "target_nan"
+    # Replace NaN onset times (never reached within 3600s) with sentinel 4000s for crossing check
+    y_eff = np.where(np.isnan(y_arr), 4000.0 if decreasing else 0.0, y_arr)
+
+    if decreasing:
+        if y_eff[0] <= target_val:
+            return 0.0, "below_min"
+        if np.min(y_eff) > target_val:
+            return float("nan"), ">400"
+        for i in range(len(eps_arr) - 1):
+            y0, y1 = y_eff[i], y_eff[i + 1]
+            if y0 >= target_val >= y1 and y0 > y1:
+                # If y0 is censored (>3600), interpolate only if both finite else report bracket
+                if math.isnan(y_arr[i]) and not math.isnan(y_arr[i + 1]):
+                    return float(eps_arr[i + 1]), f"bracket({eps_arr[i]:.0f}-{eps_arr[i+1]:.0f})"
+                frac = (y0 - target_val) / (y0 - y1)
+                # Interpolate in log(1 + eps) space for smooth positive spacing
+                le = math.log(1.0 + eps_arr[i]) + frac * (math.log(1.0 + eps_arr[i + 1]) - math.log(1.0 + eps_arr[i]))
+                return float(math.exp(le) - 1.0), "ok"
+    else:
+        if y_eff[0] >= target_val:
+            return 0.0, "below_min"
+        if np.max(y_eff) < target_val:
+            return float("nan"), ">400"
+        for i in range(len(eps_arr) - 1):
+            y0, y1 = y_eff[i], y_eff[i + 1]
+            if y0 <= target_val <= y1 and y1 > y0:
+                frac = (target_val - y0) / (y1 - y0)
+                le = math.log(1.0 + eps_arr[i]) + frac * (math.log(1.0 + eps_arr[i + 1]) - math.log(1.0 + eps_arr[i]))
+                return float(math.exp(le) - 1.0), "ok"
+    return float("nan"), "no_crossing"
+
+
+def factorial_decomp(y00, y10, y01, y11):
+    """Exact 2x2 factorial decomposition: (0,0)=ctrl, (1,0)=turb, (0,1)=gccn, (1,1)=both."""
+    if any(v is None or (isinstance(v, float) and math.isnan(v)) for v in (y00, y10, y01, y11)):
+        return {"y00": y00, "y10": y10, "y01": y01, "y11": y11,
+                "d_turb": None, "d_gccn": None, "d_both": None, "d_int": None, "I_ratio": None}
+    dt = y10 - y00
+    dg = y01 - y00
+    db = y11 - y00
+    di = db - dt - dg
+    denom = abs(dt) + abs(dg)
+    ir = di / denom if denom > 1e-15 else 0.0
+    return {
+        "y00": float(y00), "y10": float(y10), "y01": float(y01), "y11": float(y11),
+        "d_turb": float(dt), "d_gccn": float(dg), "d_both": float(db),
+        "d_int": float(di), "I_ratio": float(ir),
+    }
+
+
+def main():
+    summary = {}
+
+    # 1. Validation & Convergence Summary
+    with open(os.path.join(DIR, "exp1_validation.json")) as f:
+        exp1 = json.load(f)
+    summary["exp1_validation"] = exp1
+
+    print("=" * 80)
+    print("1. VALIDATION & CONVERGENCE SUMMARY")
+    print("=" * 80)
+    print("Golovin Bin-SCE:")
+    for r in exp1["golovin_bin"]:
+        print(f"  N={r['n_bins']:3d}: dM/M={r['mass_rel_err']:.2e}, dN/N={r['number_rel_err']:.4f}, L2={r['spectrum_L2_err']:.4f}")
+    print("Golovin SDM:")
+    for r in exp1["golovin_sdm"]:
+        print(f"  N_sd={r['N_sd']:5d}: dM/M={r['mass_rel_err_max']:.2e}, dN/N={r['number_rel_err_mean']:.4f}, L2={r['spectrum_L2_err_mean']:.4f}")
+    print("eps->0 limit:", exp1["eps_zero_limit"])
+
+    print("\nBin-SCE Convergence (Na=100, Mg=1, eps=50):")
+    for r in exp1["bin_convergence"]:
+        print(f"  {r['sweep']:6s} N={r['n_bins']:3d} dt={r['dt']:.2f}: t_q1={r['t_q1']} t_q40={r['t_q40']} t_Z={r['t_Zdrz']} N25(1200)={r['N25_at_1200s_L']:.2f}/L qf={r['q_frac_final']:.4f}")
+
+    print("\n1D-SDM Convergence (Na=50, Mg=3, eps=50):")
+    for r in exp1["sdm_convergence"]:
+        print(f"  {r['sweep']:5s}={str(r['param']):6s} (n={r['n_ens']}): t_q1={r['t_q1_mean']:.1f}+/-{r['t_q1_sem']:.1f}s | N25(1200)={r['N25_at_1200s_L_mean']:.1f}+/-{r['N25_at_1200s_L_sem']:.1f}/L | rain={r['rain_final_mm_mean']:.4f}+/-{r['rain_final_mm_sem']:.4f}mm")
+
+    print("\n0D Bin-SCE vs 0D SDM Cross-Solver Agreement:")
+    sdm_map = {r["case"]: r for r in exp1["cross_solver_sdm0d"]}
+    for rb in exp1["cross_solver_bin"]:
+        rs = sdm_map[rb["case"]]
+        tq1_b = f"{rb['t_q1']:.1f}" if rb["t_q1"] is not None else "None"
+        tq1_s = f"{rs['t_q1_mean']:.1f}+/-{rs['t_q1_sem']:.1f}" if not math.isnan(rs["t_q1_mean"]) else "None"
+        print(f"  {rb['case']:15s}: BIN t_q1={tq1_b:>7s} N25(1200)={rb['N25_at_1200s_L']:6.1f}/L qf={rb['q_frac_final']:.3f} | SDM t_q1={tq1_s:>12s} N25(1200)={rs['N25_at_1200s_L_mean']:6.1f}+/-{rs['N25_at_1200s_L_sem']:4.1f}/L qf={rs['q_frac_final_mean']:.3f}")
+
+    # 2. ACP 2026 Audit Summary
+    df2 = pd.read_csv(os.path.join(DIR, "exp2_acp2026_audit.csv"))
+    print("\n" + "=" * 80)
+    print("2. ACP 2026 (MIFSUD ET AL.) 7-LEVEL KERNEL AUDIT IN 1D COLUMN SDM")
+    print("=" * 80)
+    for (reg, Mg), grp in df2.groupby(["regime", "M_gccn"]):
+        print(f"\n  Regime={reg}, M_gccn={Mg} ug/m^3:")
+        for _, r in grp.sort_values("kernel").iterrows():
+            tq1 = f"{r['t_q1_mean']:.0f}+/-{r['t_q1_sem']:.0f}" if not math.isnan(r["t_q1_mean"]) else ">3600"
+            print(f"    {r['kernel']:22s} (eps={r['eps_cgs']:3.0f}): rain={r['rain_final_mm_mean']:.4f}+/-{r['rain_final_mm_sem']:.4f}mm | t_q1={tq1:>10s}s | N25(1200)={r['N25_at_1200s_L_mean']:6.1f}+/-{r['N25_at_1200s_L_sem']:4.1f}/L | qf={r['q_frac_final_mean']:.3f}")
+
+    # 3A. Bin-SCE Crossover Boundaries & Factorial Interactions
+    df3a = pd.read_csv(os.path.join(DIR, "exp3a_bin_maps.csv"))
+    core = df3a[df3a["study"] == "core_map"]
+    print("\n" + "=" * 80)
+    print("3A. BIN-SCE REGIME CROSSOVER BOUNDARIES eps_*(M_gccn) [cm^2/s^3]")
+    print("=" * 80)
+    crossovers = []
+    for reg in ["Clean_Thick_Sc", "Moderate_Thick_Sc", "Polluted_Thick_Sc", "Thin_LowLWP_Sc"]:
+        sub = core[core["regime"] == reg]
+        print(f"\n  Regime: {reg} (LWC_peak={sub['lwc_peak_gm3'].mean():.3f} g/m^3)")
+        for Mg in [0.1, 0.5, 1.0, 3.0, 10.0, 30.0]:
+            row_g = sub[(sub["eps_cgs"] == 0.0) & (sub["M_gccn"] == Mg)].iloc[0]
+            e_q1, s_q1 = interp_crossover_eps(sub, "t_q1", row_g["t_q1"], decreasing=True)
+            e_q40, s_q40 = interp_crossover_eps(sub, "t_q40", row_g["t_q40"], decreasing=True)
+            e_n25, s_n25 = interp_crossover_eps(sub, "N25_at_1200s_L", row_g["N25_at_1200s_L"], decreasing=False)
+            e_n25p, s_n25p = interp_crossover_eps(sub, "N25_peak_L", row_g["N25_peak_L"], decreasing=False)
+            e_qf, s_qf = interp_crossover_eps(sub, "q_frac_final", row_g["q_frac_final"], decreasing=False)
+            crossovers.append({
+                "regime": reg, "kernel": "Turb_Full_WG", "M_gccn": Mg,
+                "gccn_t_q1": None if math.isnan(row_g["t_q1"]) else float(row_g["t_q1"]),
+                "gccn_N25_1200": float(row_g["N25_at_1200s_L"]),
+                "gccn_qf": float(row_g["q_frac_final"]),
+                "eps_star_tq1": None if math.isnan(e_q1) else float(e_q1), "status_tq1": s_q1,
+                "eps_star_tq40": None if math.isnan(e_q40) else float(e_q40), "status_tq40": s_q40,
+                "eps_star_N25_1200": None if math.isnan(e_n25) else float(e_n25), "status_N25_1200": s_n25,
+                "eps_star_N25_peak": None if math.isnan(e_n25p) else float(e_n25p), "status_N25_peak": s_n25p,
+                "eps_star_qf": None if math.isnan(e_qf) else float(e_qf), "status_qf": s_qf,
+            })
+            fmt = lambda v, s: f"{v:6.1f}" if not math.isnan(v) else f"{s:>6s}"
+            print(f"    Mg={Mg:4.1f}: GCCN t_q1={str(round(row_g['t_q1'],1)) if not math.isnan(row_g['t_q1']) else '>3600':>6s}s, N25(1200)={row_g['N25_at_1200s_L']:5.1f}/L -> eps*(t_q1)={fmt(e_q1,s_q1)} | eps*(t_q40)={fmt(e_q40,s_q40)} | eps*(N25_1200)={fmt(e_n25,s_n25)} | eps*(qf)={fmt(e_qf,s_qf)}")
+
+    # Bracket crossovers for Turb_Geom_Only and Turb_Full_WG_Sqrt
+    print("\n  Collision-Efficiency Parameterization Bracket on eps_*(t_q1) & eps_*(N25_1200):")
+    br_df = df3a[df3a["study"] == "eff_bracket"]
+    for reg in ["Clean_Thick_Sc", "Moderate_Thick_Sc"]:
+        sub_core = core[core["regime"] == reg]
+        for kname in ["Turb_Geom_Only", "Turb_Full_WG_Sqrt"]:
+            sub_k = pd.concat([sub_core[sub_core["eps_cgs"] == 0.0], br_df[(br_df["regime"] == reg) & (br_df["kernel"] == kname)]], ignore_index=True)
+            for Mg in [0.5, 3.0, 10.0]:
+                row_g = sub_core[(sub_core["eps_cgs"] == 0.0) & (sub_core["M_gccn"] == Mg)].iloc[0]
+                e_q1, s_q1 = interp_crossover_eps(sub_k, "t_q1", row_g["t_q1"], decreasing=True)
+                e_n25, s_n25 = interp_crossover_eps(sub_k, "N25_at_1200s_L", row_g["N25_at_1200s_L"], decreasing=False)
+                crossovers.append({
+                    "regime": reg, "kernel": kname, "M_gccn": Mg,
+                    "eps_star_tq1": None if math.isnan(e_q1) else float(e_q1), "status_tq1": s_q1,
+                    "eps_star_N25_1200": None if math.isnan(e_n25) else float(e_n25), "status_N25_1200": s_n25,
+                })
+                fmt = lambda v, s: f"{v:6.1f}" if not math.isnan(v) else f"{s:>6s}"
+                print(f"    {reg:18s} {kname:18s} Mg={Mg:4.1f}: eps*(t_q1)={fmt(e_q1,s_q1)} | eps*(N25_1200)={fmt(e_n25,s_n25)}")
+    summary["crossovers"] = crossovers
+
+    # Factorial Decompositions in Bin-SCE & 1D-SDM
+    print("\n" + "=" * 80)
+    print("3B. EXACT 2x2 FACTORIAL INTERACTION DECOMPOSITIONS")
+    print("=" * 80)
+    fact_bin = []
+    for reg in ["Clean_Thick_Sc", "Moderate_Thick_Sc", "Polluted_Thick_Sc", "Thin_LowLWP_Sc"]:
+        sub = core[core["regime"] == reg]
+        for eps_cgs in [10.0, 50.0, 100.0, 400.0]:
+            for Mg in [0.5, 3.0, 10.0]:
+                r00 = sub[(sub["eps_cgs"] == 0.0) & (sub["M_gccn"] == 0.0)].iloc[0]
+                r10 = sub[(sub["eps_cgs"] == eps_cgs) & (sub["M_gccn"] == 0.0)].iloc[0]
+                r01 = sub[(sub["eps_cgs"] == 0.0) & (sub["M_gccn"] == Mg)].iloc[0]
+                r11 = sub[(sub["eps_cgs"] == eps_cgs) & (sub["M_gccn"] == Mg)].iloc[0]
+                f_tq1 = factorial_decomp(r00["t_q1"], r10["t_q1"], r01["t_q1"], r11["t_q1"])
+                f_n25 = factorial_decomp(r00["N25_at_1200s_L"], r10["N25_at_1200s_L"], r01["N25_at_1200s_L"], r11["N25_at_1200s_L"])
+                f_qf = factorial_decomp(r00["q_frac_final"], r10["q_frac_final"], r01["q_frac_final"], r11["q_frac_final"])
+                fact_bin.append({"regime": reg, "eps_cgs": eps_cgs, "M_gccn": Mg, "t_q1": f_tq1, "N25_1200": f_n25, "q_final": f_qf})
+                if (eps_cgs in (50.0, 400.0) and Mg in (0.5, 3.0, 10.0)):
+                    tstr = f"dt={f_tq1['d_turb']:+6.0f} dg={f_tq1['d_gccn']:+6.0f} dint={f_tq1['d_int']:+6.0f} (I={f_tq1['I_ratio']:+.2f})" if f_tq1["d_int"] is not None else "censored"
+                    print(f"  BIN {reg:17s} eps={eps_cgs:3.0f} Mg={Mg:4.1f} | t_q1: {tstr:40s} | N25: dt={f_n25['d_turb']:+6.1f} dg={f_n25['d_gccn']:+5.1f} dint={f_n25['d_int']:+6.1f} | qf: dint={f_qf['d_int']:+.3f}")
+    summary["factorial_bin"] = fact_bin
+
+    # 1D-SDM Interaction Maps & Rainfall Crossovers
+    df3b = pd.read_csv(os.path.join(DIR, "exp3b_sdm1d_maps.csv"))
+    print("\n--- 1D Column SDM (with Sedimentation) Factorial & Rain Crossovers ---")
+    fact_sdm = []
+    for reg in ["Clean_Thick_Sc", "Moderate_Thick_Sc", "Polluted_Thick_Sc", "Thin_LowLWP_Sc"]:
+        sub = df3b[df3b["regime"] == reg]
+        eps_avail = sorted(sub["eps_cgs"].unique())
+        mg_avail = sorted(sub["M_gccn"].unique())
+        for eps_cgs in [e for e in eps_avail if e > 0]:
+            for Mg in [m for m in mg_avail if m > 0]:
+                r00 = sub[(sub["eps_cgs"] == 0.0) & (sub["M_gccn"] == 0.0)].iloc[0]
+                r10 = sub[(sub["eps_cgs"] == eps_cgs) & (sub["M_gccn"] == 0.0)].iloc[0]
+                r01 = sub[(sub["eps_cgs"] == 0.0) & (sub["M_gccn"] == Mg)].iloc[0]
+                r11 = sub[(sub["eps_cgs"] == eps_cgs) & (sub["M_gccn"] == Mg)].iloc[0]
+                f_tq1 = factorial_decomp(r00["t_q1_mean"], r10["t_q1_mean"], r01["t_q1_mean"], r11["t_q1_mean"])
+                f_n25 = factorial_decomp(r00["N25_at_1200s_L_mean"], r10["N25_at_1200s_L_mean"], r01["N25_at_1200s_L_mean"], r11["N25_at_1200s_L_mean"])
+                f_rain = factorial_decomp(r00["rain_final_mm_mean"], r10["rain_final_mm_mean"], r01["rain_final_mm_mean"], r11["rain_final_mm_mean"])
+                fact_sdm.append({"regime": reg, "eps_cgs": eps_cgs, "M_gccn": Mg, "t_q1": f_tq1, "N25_1200": f_n25, "rain_mm": f_rain})
+                if eps_cgs in (50.0, 100.0, 400.0) and Mg in (0.5, 3.0, 10.0):
+                    tstr = f"dt={f_tq1['d_turb']:+6.0f} dg={f_tq1['d_gccn']:+6.0f} dint={f_tq1['d_int']:+6.0f}" if f_tq1["d_int"] is not None else "censored"
+                    print(f"  SDM {reg:17s} eps={eps_cgs:3.0f} Mg={Mg:4.1f} | t_q1: {tstr:28s} | rain(mm): y00={r00['rain_final_mm_mean']:.4f} y10={r10['rain_final_mm_mean']:.4f} y01={r01['rain_final_mm_mean']:.4f} y11={r11['rain_final_mm_mean']:.4f} dint={f_rain['d_int']:+.4f}")
+    summary["factorial_sdm1d"] = fact_sdm
+
+    # Pinsky, De_dry, and R_lambda summaries
+    print("\n" + "=" * 80)
+    print("3C. SENSITIVITY SUMMARIES (Pinsky Sc/Cb, De_dry, R_lambda)")
+    print("=" * 80)
+    print("Pinsky-Khain-Shapiro discrete regime bracket (Bin-SCE):")
+    for _, r in df3a[df3a["study"] == "pinsky_bracket"].iterrows():
+        tq1 = f"{r['t_q1']:.1f}" if not math.isnan(r["t_q1"]) else ">3600"
+        print(f"  {r['regime']:18s} {r['kernel']:17s} Mg={r['M_gccn']:4.1f}: t_q1={tq1:>6s}s N25(1200)={r['N25_at_1200s_L']:6.1f}/L qf={r['q_frac_final']:.3f}")
+
+    print("\nDe_dry sensitivity at fixed M_gccn (Moderate_Thick_Sc, Bin-SCE):")
+    for _, r in df3a[(df3a["study"] == "De_dry_sweep") & (df3a["eps_cgs"].isin([0.0, 50.0, 400.0]))].iterrows():
+        tq1 = f"{r['t_q1']:.1f}" if not math.isnan(r["t_q1"]) else ">3600"
+        print(f"  Mg={r['M_gccn']:3.1f} De={r['De_dry_um']:3.1f}um eps={r['eps_cgs']:3.0f}: t_q1={tq1:>6s}s N25(1200)={r['N25_at_1200s_L']:6.1f}/L qf={r['q_frac_final']:.3f}")
+
+    print("\nR_lambda sensitivity (Moderate_Thick_Sc, Bin-SCE):")
+    for _, r in df3a[df3a["study"] == "R_lambda_sweep"].iterrows():
+        tq1 = f"{r['t_q1']:.1f}" if not math.isnan(r["t_q1"]) else ">3600"
+        print(f"  R_l={r['R_l']:6.1f} eps={r['eps_cgs']:3.0f} Mg={r['M_gccn']:3.1f}: t_q1={tq1:>6s}s N25(1200)={r['N25_at_1200s_L']:6.1f}/L qf={r['q_frac_final']:.3f}")
+
+    with open(os.path.join(DIR, "summary_metrics.json"), "w") as f:
+        json.dump(summary, f, indent=2)
+    print("\nSaved summary_metrics.json cleanly.")
+
+
+if __name__ == "__main__":
+    main()

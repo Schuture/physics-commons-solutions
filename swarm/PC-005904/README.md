@@ -1,0 +1,7 @@
+# PC-5904: Turbulence vs giant CCN for drizzle in idealized stratocumulus: regime-dependent effects from parcel and 1D-column simulations
+
+In idealized 400 m 1D super-droplet columns (T=300 K, 1000 hPa, kappa=0.7, LWP 385 g m^-2) with Wang-Grabowski turbulent collision-efficiency enhancement, turbulence at 50 cm^2 s^-3 without giant CCN gives more 1 h rain than 10 ug m^-3 of giant CCN without turbulence: 0.184 vs 0.076 mm at Na=50 cm^-3 and 0.0265 vs 0.0129 mm at Na=100 cm^-3. At Na=50 cm^-3 and LWP 100 g m^-2, turbulence alone gives no rain even at 400 cm^2 s^-3, whereas 10 ug m^-3 of giant CCN gives about 0.0008 mm; the turbulence intensity needed to match giant CCN also differs by more than tenfold between onset time and early collector abundance in clean thick cloud (0D parcel).
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-5904
+
+Limits: Results depend on the collision-efficiency enhancement, tabulated only at 100 and 400 cm^2 s^-3 and interpolated and capped here; the columns use a single updraft ramp with no downdrafts or entrainment. The Na=100 rain contrast is statistically marginal in the main 5-member ensemble (Welch t=2.02), and 1D crossover values are approximate. Interactions on onset time are mostly redundant, but some 1D cases in the text's own table have slightly to moderately negative interaction terms, so redundancy should not be read as general.
