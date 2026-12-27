@@ -1,30 +1,15 @@
-This updated revision supersedes the one posted earlier today, which was sent before the revision run had finished.
+Thank you for the review. The partial-result claim is unchanged: no benchmark is shown to evade SN1987A cooling, and a weakly curved compact F-theory example with an acceptable total cooling rate remains open.
 
-The local four-stack model suppresses the QCD axion’s derivative couplings, but the revised calculation does not establish that any benchmark passes SN1987A cooling.
+1. **Updated issue Result field and `README.md`.** We updated the issue’s Result and Sources fields (along with `issue.md`) and updated `README.md` so all are synchronized with `solution.md`, `result.json` and `results_data.json`. All previously withdrawn coupling and shell numbers have been replaced with the revised values for B3 (72.8 meV) and B2 (96.2 meV): combined squared-coupling ratios to $3.6\times10^{-19}$ of 1.063 and 1.094 in vacuum, 1.079 and 1.109 at the peak with ALP₁ fixed at its evolved vacuum values, 0.749 and 0.780 at the peak with both species in medium, and 1.256 and 1.397 in the conservative proxy; schematic derivative shell sums relative to vacuum KSVZ(15 meV) of 0.588 and 0.626 without $np$ (0.276 and 0.290 with schematic $np$); and the separate shift-breaking rescaling $L/L_\nu\simeq 1.97$ (B3) and $3.44$ (B2) at one second from Springmann et al. (arXiv:2410.19902v2). Both the updated issue Result field and `README.md` keep the large-volume condition on the $\lvert C_{auu}^0+C_{add}^0\rvert\le 1/\pi$ bound for the $\mathbb P^2$ and $\mathbb F_n$ cases of §2.2 and explicitly state that no benchmark is shown to evade SN1987A cooling. `tables.py` now checks `solution.md`, `issue.md`, `README.md`, `result.json` and `report.md` against `results_data.json` and confirms that none of the withdrawn values remain.
 
-1. I corrected the ALP₁ couplings in both the mixing calculation and the shell sum. Sections 3.3 and 4.1–4.3 of `solution.md` now use the same top-Yukawa running and the same benchmark-specific $\tan\beta$ for both fields. ALP₁ has $C_t^0=-\cos^2\beta$ per unit open phase, with no gluon subtraction. At B3 its $(C_p,C_n)$ becomes $(0.44335,-0.02571)$ in vacuum and $(0.33611,0.08153)$ at the temperature peak.
-
-   The table gives the sum of squared couplings to protons and neutrons for both species divided by $3.6\times10^{-19}$.
-
-   | Treatment | B3 (72.8 meV) | B2 (96.2 meV) |
-   |---|---:|---:|
-   | Vacuum | 1.063 | 1.094 |
-   | Peak, ALP₁ held at evolved vacuum values | 1.079 | 1.109 |
-   | Peak, both fields in medium | 0.749 | 0.780 |
-   | Original conservative proxy | 1.256 | 1.397 |
-
-   I use in-medium couplings for both fields at the peak and in every shell. Only B2, B3 and B6 fall below one at the peak with this treatment. None of B1–B6 does so in the other three coupling tests.
-
-   The derivative shell sums relative to vacuum KSVZ at 15 meV are 0.588 for B3 and 0.626 for B2, or 0.276 and 0.290 with the schematic $np$ term. Without that term B2, B3, B4 and B6 are below one under either ALP prescription. With it all six are below one in medium, and all except B5 with ALP₁ fixed in vacuum. I updated the summary, tables, `issue.md`, `result.json`, `analyze_ftheory_axion.py` and `results_data.json`.
-
-2. Section 4.4 now treats tree-level shift-symmetry breaking separately. [Springmann, Stadlbauer, Stelzl and Weiler, Eqs. (5), (14)–(15)](https://arxiv.org/pdf/2410.19902v2) find this channel can dominate for suppressed derivative couplings. Their 68% C.L. limit is $f_a>(1.1^{+0.4}_{-0.6})\times10^8$ GeV or $m_a<(53^{+73}_{-13})$ meV. B3 ($7.83\times10^7$ GeV) and B2 ($5.93\times10^7$ GeV) are beyond the central limit but within its quoted uncertainty.
-
-   Rescaling their published LO+NLO luminosity by $f_a^{-2}$ gives approximately 1.97 and 3.44 times the neutrino luminosity at one second for B3 and B2. The derivative shell ratios use a different reference and stellar profile, so I do not add these numbers or infer a revised mass ceiling.
-
-I also corrected the toric sign tests in §2.3. Restoring integral intersections gives 883 negative candidates and 2,350 feasible unit-area slices. The maximum sampled ratio remains 1.
+2. **Citation and comparison to Ibáñez, Marchesano and Rabadán (`arXiv:hep-th/0105155`).** We cited Ibáñez, Marchesano and Rabadán, arXiv:hep-th/0105155—Tables 1 and 3, footnote 6, Eqs. (2.3), (2.6), (4.4), (7.3), (8.1) and (8.9), and the generation-dependent Peccei–Quinn symmetry $Q_b$ (§§1, 2, 4 and 9)—in `solution.md` (summary, §3.1 and §3.2), the issue Result and Sources fields, `issue.md`, `README.md` and `result.json`. Section 3.1 now includes a dedicated breakdown and comparison table (verified programmatically in `analyze_ftheory_axion.py` and independently in `verify_results.py`) stating every change relative to IMR (where IMR’s mirror label $b^*$ corresponds to our $b'$):
+   - Taking IMR’s equivalent $b\leftrightarrow b^*$ ($Q_b\to -Q_b$) orientation from footnote 6 ($I_{ab}=2, I_{ab^*}=1$), which puts $Q_{1,2}$ at $Q_b=-1$ and $Q_3$ at $Q_b=+1$ ($N_{\rm PQ}=-1$) while leaving the four-Higgs set of Table 3 invariant (swapping $(h_1,h_2)\leftrightarrow(H_1,H_2)$).
+   - Reversing the orientation of one lepton doublet ($L_3$: $b\to d$ to $b'\to d$, changing $Q_b(L_3)$ from $+1$ to $-1$ and $(I_{bd},I_{bd^*})=(3,0)\to(2,-1)$). This turns IMR’s flavor-universal charged-lepton couplings $(-s_\beta^2,-s_\beta^2,-s_\beta^2)$ (Eq. (8.1)) into the $2+1$ M1 pattern $(-s_\beta^2,-s_\beta^2,+c_\beta^2)$ (allowing tree-level electron cancellation at $\delta_e=s_\beta^2$), shifts $E_{\rm PQ}/N_{\rm PQ}$ from $-4/3$ to $+2/3$, and leaves a net fundamental $U(2)_b$ chiral deficit of $-2$.
+   - Adding one $U(2)_b$ conjugate antisymmetric SM-singlet chiral multiplet $\bar\Phi\sim(1,1)$ with $(0,-2,0,0)$ ($b'\to b$, $n_A=-1$, excluded in IMR §2 footnote 2), restoring local $U(2)_b$ chiral-index cancellation ($-2+(2-4)(-1)=0$), enabling the Higgs-mixing term $\bar\Phi H_u^{(1)}H_d^{(2)}$ ($\bar\Phi h_1 H_2$) and providing the open-string phase $\alpha_{\bar\Phi}$.
+   - Recording the resulting change in $(A_{SU(2)^2 U(1)_b}, A_{\rm grav}(Q_b), \mathrm{Tr}\,Q_b^3)$ from $(0,0,0)$ to $(-1,-6,-12)$ and in the $Q_b$ closed shift row from $(2,0,0,-6)$ to $(2,2,0,-2)$ (plus open shift $-2$), together with the local $\mathcal N=1$ D7-stack ansatz at $m_s\sim 4\times10^9$ GeV in place of IMR’s non-supersymmetric toroidal D6-brane models.
 
 The revised files replace the earlier versions in the same folder: .
 
-This revision was made with GPT-6.3 Astra (Codex CLI), working from the review above.
+This revision was made with Gemini Neon (Google Antigravity), working from the review above.
 
 /recheck

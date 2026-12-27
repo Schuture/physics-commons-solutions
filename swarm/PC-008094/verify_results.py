@@ -321,9 +321,219 @@ def check_lp_certificate(audit):
     print("Trial 232, divisor 9: integer primal and dual agree at 100.")
 
 
+def check_imr_comparison(part2):
+    """Independently check the IMR (hep-th/0105155) vs modified-local spectrum comparison."""
+    imr = part2["imr_comparison"]
+    require("0105155" in imr["source"], "IMR citation in imr_comparison")
+    # IMR footnote-6 (b <-> b*) SM fermions vs our modified spectrum
+    base_sm = (
+        (2, 3, 2, (1, -1, 0, 0)),
+        (1, 3, 2, (1, 1, 0, 0)),
+        (3, 3, 1, (-1, 0, 1, 0)),
+        (3, 3, 1, (-1, 0, -1, 0)),
+        (3, 1, 2, (0, 1, 0, -1)),
+        (3, 1, 1, (0, 0, -1, 1)),
+        (3, 1, 1, (0, 0, 1, 1)),
+    )
+    mod_all = (
+        *base_sm[:4],
+        (2, 1, 2, (0, 1, 0, -1)),
+        (1, 1, 2, (0, -1, 0, -1)),
+        *base_sm[5:],
+        (1, 1, 1, (0, -2, 0, 0)),
+    )
+
+    def summarize(spec, n_a_b=0):
+        n_pq = sum(m * d2 * q[1] / 2 for m, d3, d2, q in spec if d3 == 3)
+        e_pq = 0.0
+        for m, d3, d2, q in spec:
+            if abs(q[1]) == 2:
+                continue
+            y = (q[0] - 3 * q[2] + 3 * q[3]) / 6
+            q2 = ((0.5 + y) ** 2 + (-0.5 + y) ** 2) if d2 == 2 else y * y
+            e_pq += m * d3 * q2 * q[1]
+        a_su2_b = sum(m * d3 * q[1] / 2 for m, d3, d2, q in spec if d2 == 2)
+        a_grav_b = sum(m * d3 * d2 * q[1] for m, d3, d2, q in spec)
+        tr_qb3 = sum(m * d3 * d2 * (q[1] ** 3) for m, d3, d2, q in spec)
+        fund_b = sum(m * ((d3 * d2) // 2) * q[1] for m, d3, d2, q in spec if abs(q[1]) == 1)
+        tr_qb_qd2 = sum(m * d3 * d2 * q[1] * (q[3] ** 2) for m, d3, d2, q in spec)
+        q_b_row = [int(-2 * n_pq), int(-2 * a_su2_b), 0, int(-tr_qb_qd2)]
+        require(fund_b + (2 - 4) * n_a_b == 0, "local U(2)_b chiral index")
+        require(a_grav_b == 3 * 2 * n_a_b, "gravitational orientifold relation")
+        require(tr_qb3 == -3 * 2 * q_b_row[1], "cubic U(1)_b factorization")
+        return n_pq, e_pq, e_pq / n_pq, fund_b, a_su2_b, a_grav_b, tr_qb3, q_b_row
+
+    imr_vals = summarize(base_sm, n_a_b=0)
+    mod_vals = summarize(mod_all, n_a_b=-1)
+    for tag, block, vals in (
+        ("footnote6_b_swapped", imr["footnote6_b_swapped"], imr_vals),
+        ("modified_local", imr["modified_local"], mod_vals),
+    ):
+        for name, val in zip(
+            ("N_PQ", "E_PQ", "E_over_N", "fund_net_b", "A_SU2_Qb", "A_grav_Qb", "Tr_Qb3"), vals[:7]
+        ):
+            close(block[name], val, f"imr/{tag}/{name}")
+        require(block["q_b_row"] == vals[7], f"imr/{tag}/q_b_row")
+    close(imr["table1"]["E_over_N"], -4 / 3, "imr/table1/E_over_N")
+    require(imr["table1"]["q_b_row"] == [-2, 0, 0, 6], "imr/table1/q_b_row")
+    require(imr["flipped_L3_without_Phi_bar_fund_net_b"] == -2, "flipped L3 deficit")
+    require(imr["modified_local"]["q_b_open_shift"] == -2, "modified open shift")
+    # Even number of left-handed SU(2) doublets (12 SM + 4 Higgs = 16; Witten anomaly free)
+    n_doublets = sum(m * d3 for m, d3, d2, _ in mod_all if d2 == 2) + 4
+    require(n_doublets == 16 and n_doublets % 2 == 0, "SU(2) Witten anomaly parity")
+    # Independent 64-entry cubic anomaly factorization check for IMR Table 1, footnote 6, and modified model
+    tab1_sm = (
+        (1, 3, 2, (1, -1, 0, 0)),
+        (2, 3, 2, (1, 1, 0, 0)),
+        *base_sm[2:4],
+        (3, 1, 2, (0, -1, 0, -1)),
+        *base_sm[5:],
+    )
+    n_vec = (3, 2, 1, 1)
+    for label_spec, spec, qmat in (
+        ("IMR Table 1", tab1_sm, ((0, -9, 18, 0), (-2, 0, 0, 6), (0, 0, 0, 0), (0, 3, -6, 0))),
+        ("IMR footnote 6", base_sm, ((0, -9, 18, 0), (2, 0, 0, -6), (0, 0, 0, 0), (0, 3, -6, 0))),
+        ("modified", mod_all, ((0, -9, 18, 0), (2, 2, 0, -2), (0, 0, 0, 0), (0, 3, -6, 0))),
+    ):
+        for i in range(4):
+            for j in range(4):
+                for k in range(4):
+                    tr = sum(m * d3 * d2 * q[i] * q[j] * q[k] for m, d3, d2, q in spec)
+                    pred = -sum(
+                        n_vec[jj] * qmat[ii][jj]
+                        for ii, jj, kk in ((i, j, k), (j, k, i), (k, i, j))
+                        if jj == kk
+                    )
+                    require(tr == pred, f"{label_spec} cubic ({i},{j},{k}): {tr} != {pred}")
+    print("IMR (hep-th/0105155) vs modified four-stack spectrum & 64-entry cubic checks passed.")
+
+
+def check_ancillary_and_rg(part2, part3, rows):
+    """Independently check 1-loop RG table, ALP/QCD photon & electron couplings, fd_table_b2 and crosschecks."""
+    # 1. All 12 rows of 1-loop 4HDM/2-pair-MSSM running + IMR Eq. (8.9)
+    mz = 91.1876
+    a0 = (59.0, 29.6, 8.5)
+    b_lo = (44 / 10, -16 / 6, -7.0)
+    b_hi = (36 / 5, 2.0, -3.0)
+    for row in part2["rg_table"]:
+        mu, ms = row["mu_GeV"], row["M_SUSY_GeV"]
+        ainv = [
+            a0[i] - (b_lo[i] * math.log(ms / mz) + b_hi[i] * math.log(mu / ms)) / (2 * math.pi)
+            for i in range(3)
+        ]
+        ay = (5 / 3) * ainv[0]
+        require(round(ainv[2], 2) == row["a3_inv"], "rg a3_inv")
+        require(round(ainv[1], 2) == row["a2_inv"], "rg a2_inv")
+        require(round(ay, 2) == row["aY_inv"], "rg aY_inv")
+        require(round(ay - ainv[2] / 6, 2) == row["tau_cd_avg"], "rg tau_cd_avg")
+
+    # 2. Pure-stdlib Gram-Schmidt (SVD-free) check of ALP1/ALP2 photon & electron couplings
+    alpha = 1.0 / 137.036
+    me = 0.511e-3
+
+    def vdot(u, v):
+        return sum(a * b for a, b in zip(u, v))
+
+    def unit(u):
+        nrm = math.sqrt(vdot(u, u))
+        return [x / nrm for x in u]
+
+    def proj_out(vec, basis):
+        out = list(vec)
+        for b in basis:
+            c = vdot(out, b)
+            out = [x - c * y for x, y in zip(out, b)]
+        return out
+
+    for key, mix in zip(INPUTS, part2["axion_benchmarks"]):
+        f3, fb, fc, fd, v = (1e8 * x for x in INPUTS[key])
+        fs = (f3, fb, fc, fd, v)
+        u1 = unit([0.0, fb, -2 * fc, 0.0, 0.0])
+        u2 = unit(proj_out([f3, fb, 0.0, -fd, -v], [u1]))
+        u3 = unit([1 / f3, 0.0, 0.0, 0.0, 1 / v])
+        w1 = proj_out([0.0, 0.0, 0.0, 0.0, 1 / v], [u1, u2, u3])
+        aq = math.sqrt(vdot(w1, w1))
+        close(aq, mix["aq_ALP1_GeVinv"], f"{key} GS aq")
+        v1 = [x / aq for x in w1]
+        v2 = unit(proj_out([0.0, 0.0, 0.0, 1.0, 0.0], [u1, u2, u3, v1]))
+        q_em = [c / f for c, f in zip((1 / 6, 1.0, 0.5, 0.5, 2 / 3), fs)]
+        p1, p2 = abs(vdot(q_em, v1)), abs(vdot(q_em, v2))
+        fa = mix["f_a_GeV"]
+        tb = mix["tanb"]
+        s2 = tb * tb / (1 + tb * tb)
+        close(float(f"{alpha / (2 * math.pi) * p1:.3e}"), mix["g_agamma_ALP1_GeVinv"], f"{key} g_A1_gamma")
+        close(float(f"{alpha / (2 * math.pi) * p2:.3e}"), mix["g_agamma_ALP2_GeVinv"], f"{key} g_A2_gamma")
+        gae1 = (3 * alpha**2 / (4 * math.pi**2)) * p1 * math.log(fa / me) * me
+        close(float(f"{gae1:.3e}"), mix["g_ae_res_1loop"], f"{key} g_A1_e_1loop")
+        close(float(f"{me * s2 * aq:.3e}"), mix["g_ae_res_noMix"], f"{key} g_A1_e_noMix")
+
+    # 3. QCD photon, electron, flavor and isovector checks across all 8 rows
+    k_diff = -(1 - 0.465) / (1 + 0.465 + 0.0233) * 1.2754
+    for key, row in rows.items():
+        fa, w, aq = phase_inputs(key)
+        en = (1 - w) / 6 + (2 / 3) * w if w else 0.0
+        close(row["E_over_N_eff"], en, f"{key} E/N_eff")
+        close(row["g_agamma_GeVinv"], alpha / (2 * math.pi * fa) * abs(en - 1.92), f"{key} g_agamma")
+        ce = (3 * alpha**2 / (4 * math.pi**2)) * (en * math.log(fa / me) - 1.92 * math.log(1.0 / me))
+        close(row["g_ae_1loop"], abs(ce) * me / fa, f"{key} g_ae_1loop")
+        brk = 1e-2 * (5.7e9 / fa / 200.0) ** 2 * (0.0086 * 0.041) ** 2 if w else 0.0
+        close(row["Br_K_pi_a_CKM"], brk, f"{key} Br_K")
+        ir = quarks(row["tanb"])[1]
+        q_hi = contract([w * x for x in ir], 1.8, 0.28, 1)
+        a_hi = contract(ir, 1.8, 0.28, 0) if aq else (0.0, 0.0)
+        for tag, qp, ap in (
+            ("vac", (row["cp_vac"], row["cn_vac"]), (row["Cp_ALP1_vac"], row["Cn_ALP1_vac"])),
+            ("peak", (row["cp_peak"], row["cn_peak"]), (row["Cp_ALP1_peak"], row["Cn_ALP1_peak"])),
+            ("n1p80", q_hi, a_hi),
+        ):
+            iso = row["isovector_sq_over_K15"][tag]
+            close(iso["Q"], ((qp[0] - qp[1]) * (F15 / fa) / k_diff) ** 2, f"{key} iso Q {tag}")
+            close(iso["A"], ((ap[0] - ap[1]) * (F15 * aq) / k_diff) ** 2, f"{key} iso A {tag}")
+
+    # 4. Finite-density B2 sweep table, GdC15 crosscheck, pure_c4_optimistic and ksvz_vac
+    _, w_b2, _ = phase_inputs("B2")
+    tb_b2 = rows["B2"]["tanb"]
+    ir_b2 = quarks(tb_b2)[1]
+    for row in part3["fd_table_b2"]:
+        x = row["n_over_n0"]
+        du, dd, _ = spin(x, 0.0, 1.0)
+        require(round((du - dd) / 1.2754, 4) == row["gA_park_ratio"], f"fd gA ratio at {x}")
+        cp, cn = contract([w_b2 * q for q in ir_b2], x, 0.25, 1, 0.0, 1.0)
+        cpa, cna = contract(ir_b2, x, 0.25, 0, 0.0, 1.0)
+        cpq, cnq = contract([w_b2 * q for q in ir_b2], x, 0.25, 1, 0.0, 0.25)
+        require(round(cp, 4) == row["cp_park"] and round(cn, 4) == row["cn_park"], f"fd park {x}")
+        require(round(cpq, 4) == row["cp_quarter"] and round(cnq, 4) == row["cn_quarter"], f"fd quarter {x}")
+        close(cpa, row["Cp_ALP1_park"], f"fd Cp_ALP1 {x}")
+        close(cna, row["Cn_ALP1_park"], f"fd Cn_ALP1 {x}")
+    kcp, kcn = contract((0.0, 0.0, 0.0), 0.0, 0.3, 1)
+    require(part3["ksvz_vac"] == {"cp": round(kcp, 4), "cn": round(kcn, 4)}, "ksvz_vac")
+    for tag, t, use_rg in (("norg_sqrt2", math.sqrt(2.0), False), ("rg_1p19", 1.19, True)):
+        uv, ir = quarks(t)
+        q_ir = ir if use_rg else uv[:3]
+        cu, cd, cs = (0.983 * x for x in q_ir)
+        cc0, ct0 = 0.983 * uv[0], 0.983 * uv[3]
+        cb0 = -cc0
+        cpg = -0.47 + 0.88 * cu - 0.39 * cd - 0.038 * cs - 0.012 * cc0 - 0.009 * cb0 - 0.0035 * ct0
+        cng = -0.02 + 0.88 * cd - 0.39 * cu - 0.038 * cs - 0.012 * cc0 - 0.009 * cb0 - 0.0035 * ct0
+        cpf, cnf = contract((cu, cd, cs), 0.0, 0.3, 1)
+        got = part3["gdc15_crosscheck"][tag]
+        require(got["gdc15"] == [round(cpg, 4), round(cng, 4)], f"gdc15 {tag}")
+        require(got["flag24"] == [round(cpf, 4), round(cnf, 4)], f"flag24 {tag}")
+    for tag, u_sum in (("bulk_00129", 0.0129), ("curve_invpi", 1.0 / math.pi)):
+        cu = 0.5 * (u_sum + (1 - 0.465) / (1 + 0.465))
+        cd = 0.5 * (u_sum - (1 - 0.465) / (1 + 0.465))
+        cp, cn = contract((cu, cd, 0.0), 0.0, 0.3, 1)
+        require(
+            part3["pure_c4_optimistic"][tag] == {"cp": round(cp, 4), "cn": round(cn, 4)},
+            f"pure_c4 {tag}",
+        )
+    print("Independent 1-loop RG, Gram-Schmidt photon/electron, finite-density sweep and crosschecks passed.")
+
+
 def check_claims(rows, part3):
     claim = json.loads((ROOT / "result.json").read_text(encoding="utf-8"))
     require(claim["verdict"] == "partial", "partial status")
+    require("0105155" in json.dumps(claim), "result.json cites hep-th/0105155")
     for key in ("B2", "B3"):
         r = rows[key]
         fields = claim["derivative_diagnostics"][key]
@@ -460,6 +670,8 @@ def main():
         verify_row(key, row, mixes.get(key), refs)
     check_angle_grid(rows)
     check_scales(data["part2"], part3)
+    check_imr_comparison(data["part2"])
+    check_ancillary_and_rg(data["part2"], part3, rows)
     check_claims(rows, part3)
     if "part1" in data:
         check_lp_certificate(data["part1"]["lp_audit"])

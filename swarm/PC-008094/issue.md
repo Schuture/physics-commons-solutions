@@ -16,7 +16,7 @@ None.
 
 For a pure closed-string $C_4$ direction with the tree-level metric and no heavy-mode projection, the assumed leading curve metrics give $\lvert C_{auu}^0+C_{add}^0\rvert\leq 1/\pi$ in the large-volume limit for the $\mathbb P^2$ and $\mathbb F_n$ cases of §2.2. In 400 small toric examples ($h^{1,1}=5$–$28$) the largest sampled large-volume curve ratio on the selected negative divisors is 1. These checks leave general divisors and large $h^{1,1}$ open.
 
-A local $U(3)\times U(2)\times U(1)^2$ charge assignment yields the M1 pattern. With assumed diagonal kinetic terms, the direct sum is 0.95756 for B3 (72.8 meV) and 0.97568 for B2 (96.2 meV). The QCD axion’s vacuum $(c_p,c_n)$ is $(-0.02071,-0.01139)$ for B3. The residual ALP₁ shares the top-Yukawa running but has no gluon subtraction, giving $(0.44335,-0.02571)$ per unit open phase.
+Adapting the four-stack $U(3)\times U(2)\times U(1)^2$ charge assignment, four Higgs doublets and generation-dependent Peccei–Quinn symmetry of [Ibáñez, Marchesano and Rabadán](https://arxiv.org/abs/hep-th/0105155) (Tables 1 and 3 and footnote 6, in the equivalent $b\leftrightarrow b'$ orientation) in a local $\mathcal N=1$ D7-stack ansatz—by flipping one lepton doublet ($L_3$: $b\to d$ to $b'\to d$) and adding the $U(2)_b$ conjugate antisymmetric singlet $\bar\Phi$ ($b'\to b$)—yields the M1 pattern, shifting $E_{\rm PQ}/N_{\rm PQ}$ from $-4/3$ to $2/3$ and modifying the $U(1)_b$ anomalies and Green–Schwarz shifts (§3.1). With assumed diagonal kinetic terms, the direct sum is 0.95756 for B3 (72.8 meV) and 0.97568 for B2 (96.2 meV). The QCD axion’s vacuum $(c_p,c_n)$ is $(-0.02071,-0.01139)$ for B3. The residual ALP₁ shares the top-Yukawa running but has no gluon subtraction, giving $(0.44335,-0.02571)$ per unit open phase.
 
 | Derivative diagnostic | B3 (72.8 meV) | B2 (96.2 meV) |
 |---|---:|---:|
@@ -43,13 +43,14 @@ The format check does not assess the physics.
 
 ### Materials
 
-[Revised solution](solution.md) · [Analysis](analyze_ftheory_axion.py) · [Numerical results](results_data.json) · [Toric inputs](toric_paths.json) · [Verification](verify_results.py) · [Tables](tables.py) · [Claim](result.json)
+[README](README.md) · [Revised solution](solution.md) · [Analysis](analyze_ftheory_axion.py) · [Numerical results](results_data.json) · [Toric inputs](toric_paths.json) · [Verification](verify_results.py) · [Tables](tables.py) · [Claim](result.json)
 
 ### Sources used
 
 - [Fallon et al., A Supernova Constraint on F-theory](https://arxiv.org/abs/2606.14575)
 - [Chen, Lou and Wang, F-theory QCD axions](https://arxiv.org/abs/2605.03963v4)
 - [Benabou et al., axion–matter couplings](https://arxiv.org/abs/2609.20911v3)
+- [Ibáñez, Marchesano and Rabadán, Standard Model at intersecting branes](https://arxiv.org/abs/hep-th/0105155)
 - [Di Luzio et al., Astrophobic Axions](https://arxiv.org/abs/1712.04940)
 - [Di Luzio et al., finite-density effects](https://arxiv.org/abs/2410.04613v2)
 - [Springmann et al., shift-symmetry breaking](https://arxiv.org/abs/2410.19902v2)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the solution tables and check the solution, issue and review reply against results_data.json."""
+"""Render the solution tables and check the solution, issue, README, report and claim against results_data.json."""
 
 import argparse
 import json
@@ -93,6 +93,80 @@ def spectrum(part2):
     )
 
 
+def imr_table(part2):
+    """Render the IMR (hep-th/0105155) vs modified local spectrum comparison from results_data.json."""
+    comp = part2["imr_comparison"]
+    imr = comp["footnote6_b_swapped"]
+    mod = comp["modified_local"]
+
+    def frac_str(x, signed=False):
+        f = Fraction(x).limit_denominator(12)
+        s = f"{f.numerator}/{f.denominator}" if f.denominator != 1 else str(f.numerator)
+        if signed and f > 0:
+            s = "+" + s
+        return s
+
+    def triple(b):
+        return f"$({int(b['A_SU2_Qb'])},{b['A_grav_Qb']},{b['Tr_Qb3']})$"
+
+    def shift_row(b):
+        return "$(" + ",".join(map(str, b["q_b_row"])) + ")$"
+
+    rows = [
+        ("Quark doublets", "$Q_{1,2}$ ($Q_b=-1$), $Q_3$ ($Q_b=+1$)", "Unchanged"),
+        (
+            "Lepton doublets",
+            r"$3\,L$ at $b\to d$ ($Q_b=+1$)",
+            r"$L_{1,2}$ at $b\to d$ ($Q_b=+1$), $L_3$ at $b'\to d$ ($Q_b=-1$)",
+        ),
+        (
+            "$u^c,d^c,e^c,\\nu^c$ and 4 Higgses",
+            "Table 1 and Table 3 $(h_1,h_2,H_1,H_2)$",
+            "Unchanged: $(H_u^{(1)},H_d^{(1)},H_u^{(2)},H_d^{(2)})$",
+        ),
+        (
+            "Stack-$b$ antisymmetric singlet",
+            "Absent ($n_A=0$)",
+            rf"Added $\bar\Phi\sim(1,1)$ at $b'\to b$ ($Q_b={mod['q_b_open_shift']}$, $n_A={mod['n_A_b']}$)",
+        ),
+        (
+            "$U(2)_b$ local chiral index",
+            f"${imr['fund_net_b']}+(-2)(0)=0$",
+            f"${mod['fund_net_b']}+(-2)({mod['n_A_b']})={mod['total_chiral_index_b']}$",
+        ),
+        (
+            "Charged-lepton Yukawas and $C^0_{e,\\mu,\\tau}$",
+            "All $L e^c H_d^{(1)}$; $(-s_\\beta^2,-s_\\beta^2,-s_\\beta^2)$",
+            "$L_{1,2}e^c H_d^{(1)}$, $L_3 e^c H_d^{(2)}$; $(-s_\\beta^2,-s_\\beta^2,+c_\\beta^2)$",
+        ),
+        (
+            "Higgs-pair mixing term",
+            "None ($h_1 H_2$ has $Q_b=+2$)",
+            r"$\bar\Phi H_u^{(1)}H_d^{(2)}$ ($\bar\Phi h_1 H_2$)",
+        ),
+        (
+            r"SM anomaly ratio $E_{\rm PQ}/N_{\rm PQ}$",
+            rf"${frac_str(imr['E_over_N'])}$ ($E_{{\rm PQ}}={frac_str(imr['E_PQ'], signed=True)}$, $N_{{\rm PQ}}={frac_str(imr['N_PQ'])}$)",
+            rf"${frac_str(mod['E_over_N'], signed=True)}$ ($E_{{\rm PQ}}={frac_str(mod['E_PQ'])}$, $N_{{\rm PQ}}={frac_str(mod['N_PQ'])}$)",
+        ),
+        (
+            r"$U(1)_b$ anomalies $(A_{SU(2)^2}, A_{\rm grav}, \mathrm{Tr}\,Q_b^3)$",
+            triple(imr),
+            triple(mod),
+        ),
+        (
+            "$Q_b$ closed shift row $(q_{ba},q_{bb},q_{bc},q_{bd})$",
+            shift_row(imr),
+            rf"{shift_row(mod)} (plus open shift ${mod['q_b_open_shift']}$ on $\alpha_{{\bar\Phi}}$)",
+        ),
+    ]
+    return table(
+        r"Feature | IMR (`hep-th/0105155`, Tables 1 & 3, $b\leftrightarrow b^*$) | Modified local model (§3.1)",
+        rows,
+        rule="|---|---|---|",
+    )
+
+
 def science(x):
     mantissa, exponent = f"{x:.2e}".split("e")
     return rf"${mantissa}\times10^{{{int(exponent)}}}$"
@@ -150,6 +224,7 @@ def ancillary_tables(data):
         right=True,
     )
     out["spectrum"] = spectrum(a)
+    out["imr"] = imr_table(a)
     scales = {1e4: "$10^4$", 1e6: "$10^6$", 1e7: "$10^7$", 4e9: r"$4\times10^9$"}
     out["gauge"] = table(
         r"$M_{\rm SUSY}$ (GeV) | $\alpha_3^{-1}$ | $\alpha_2^{-1}$ | $\alpha_Y^{-1}$ | $(\tau_c+\tau_d)/2$",
@@ -321,18 +396,64 @@ def main():
         return
     solution = (root / "solution.md").read_text(encoding="utf-8")
     missing = [k for k, v in rendered.items() if solution.count(v) != 1]
-    issue = (root / "issue.md").read_text(encoding="utf-8")
-    if issue.count(rendered["summary"]) != 1:
-        missing.append("issue summary")
-    reply = (root / "RESPONSE.md").read_text(encoding="utf-8")
-    # The reply abbreviates the names, retaining the four coupling rows in order.
-    reference = [line.rsplit("|", 3)[1:3] for line in rendered["summary"].splitlines()[:6]]
-    reported = [line.rsplit("|", 3)[1:3] for line in reply.splitlines() if line.lstrip().startswith("|")]
-    if reference != reported:
-        missing.append("review reply")
+    checked_docs = ["solution.md", "issue.md", "README.md", "result.json", "report.md"]
+    summary_docs = ["issue.md", "README.md"]
+    if (root / "ISSUE.md").exists():
+        summary_docs.insert(0, "ISSUE.md")
+        checked_docs.append("ISSUE.md")
+    for doc_name in summary_docs:
+        doc = (root / doc_name).read_text(encoding="utf-8")
+        if doc.count(rendered["summary"]) != 1:
+            missing.append(f"{doc_name} summary")
+        if not any(r"1/\pi" in sent and "large-volume" in sent for sent in doc.split(". ")):
+            missing.append(f"{doc_name} large-volume 1/pi condition")
+        if "No benchmark is shown to evade SN1987A cooling" not in doc:
+            missing.append(f"{doc_name} no-evasion statement")
+        if "hep-th/0105155" not in doc:
+            missing.append(f"{doc_name} IMR citation")
+    if (root / "RESPONSE.md").exists():
+        checked_docs.append("RESPONSE.md")
+    lookup = {label(b): b for b in data["part3"]["m1_table"]}
+    b3, b2 = lookup["B3"], lookup["B2"]
+    for doc_name in (
+        "report.md",
+        "result.json",
+        *(["RESPONSE.md"] if (root / "RESPONSE.md").exists() else []),
+    ):
+        doc = (root / doc_name).read_text(encoding="utf-8")
+        if "hep-th/0105155" not in doc:
+            missing.append(f"{doc_name} IMR citation")
+        for name, row in (("B3", b3), ("B2", b2)):
+            for key in (
+                "g_tot_vac_sq_over_3p6em19",
+                "g_tot_peak_vac_alp_sq_over_3p6em19",
+                "g_tot_peak_sq_over_3p6em19",
+                "g_tot_worst_medvac_over_3p6em19",
+            ):
+                if f"{row[key]:.3f}" not in doc:
+                    missing.append(f"{doc_name} {name} {key}")
+            if doc_name in ("RESPONSE.md", "result.json"):
+                for key in ("L_tot_pns_nonp_over_KSVZ15", "L_tot_pns_np_over_KSVZ15"):
+                    if f"{row[key]:.3f}" not in doc:
+                        missing.append(f"{doc_name} {name} {key}")
+            if f"{row['SSSW']['L_over_Lnu']:.2f}" not in doc:
+                missing.append(f"{doc_name} {name} SSSW")
+    if "No benchmark is shown to evade SN1987A cooling" not in (root / "report.md").read_text(
+        encoding="utf-8"
+    ):
+        missing.append("report.md no-evasion statement")
+    withdrawn = ("0.595", "0.698", "0.875", "1.022")
+    for doc_name in checked_docs:
+        text = (root / doc_name).read_text(encoding="utf-8")
+        for stale in withdrawn:
+            if stale in text:
+                missing.append(f"withdrawn value {stale} in {doc_name}")
     if missing:
         raise SystemExit(f"Tables missing, duplicated or stale: {', '.join(missing)}")
-    print(f"{len(rendered)} solution tables, issue summary and reply table match results_data.json.")
+    print(
+        f"{len(rendered)} solution tables and {', '.join(checked_docs[1:])} "
+        "match results_data.json with no withdrawn values."
+    )
 
 
 if __name__ == "__main__":

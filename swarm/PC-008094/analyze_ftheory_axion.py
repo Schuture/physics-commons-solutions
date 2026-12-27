@@ -669,8 +669,11 @@ def run_part2():
     print("PART 2: 4-STACK U(3)_a x U(2)_b x U(1)_c x U(1)_d M1 GREEN-SCHWARZ MODEL")
     print("=" * 72)
 
-    # All LH Weyl chiral superfields: (name, mult, d3, d2, Qa, Qb, Qc, Qd)
-    # The local spectrum admits two-ended string charge assignments.
+    # All LH Weyl chiral superfields: (name, mult, d3, d2, Qa, Qb, Qc, Qd).
+    # Base 4-stack assignment and 4 Higgs doublets follow Ibanez, Marchesano &
+    # Rabadan, arXiv:hep-th/0105155 (Tables 1 & 3 and footnote 6, b <-> b*),
+    # modified by flipping one lepton doublet (L_3: b->d to b'->d) and adding
+    # the U(2)_b conjugate antisymmetric singlet Phi_bar (b'->b, n_A = -1).
     # The geometry and an independent mass for 3(B-L) are assumptions.
     # A Majorana mass would require an additional source of (0,0,-2,-2).
     fields = [
@@ -711,9 +714,11 @@ def run_part2():
         assert val == 0, f"Tadpole failed for {nm}: {val}"
     print("Local chiral-index checks:", tadpoles)
 
-    # 2b. Exact anomalies (SU(3)^3, SU(N_J)^2 U(1)_I, U(1)_I U(1)_J^2, U(1)_I U(1)_J U(1)_K, grav^2 U(1)_I)
+    # 2b. Exact anomalies (SU(3)^3, SU(2) Witten parity, SU(N_J)^2 U(1)_I, U(1)_I U(1)_J^2, U(1)_I U(1)_J U(1)_K, grav^2 U(1)_I)
     a333 = sum(f[1] * f[3] * (1 if f[4] > 0 else -1) for f in fields if f[2] == 3)
     assert a333 == 0
+    n_su2_doublets = sum(f[1] * f[2] for f in fields if f[3] == 2)
+    assert n_su2_doublets == 16 and n_su2_doublets % 2 == 0
     A_nonab = np.zeros((4, 2))
     A_ab2 = np.zeros((4, 4))
     A_grav = np.zeros(4)
@@ -831,6 +836,117 @@ def run_part2():
         assert abs(axial_before_mixing("L_12", "e_c", tanb) + from_fields[0]) < 1e-14
         assert abs(axial_before_mixing("L_3", "e_c", tanb) - from_fields[1]) < 1e-14
 
+    # 2c'. Quantitative comparison with Ibanez, Marchesano & Rabadan (IMR),
+    # arXiv:hep-th/0105155 (Table 1, footnote 6 b <-> b* orientation, Table 3).
+    imr_tab1 = [
+        ("Q_L", 1, 3, 2, 1, -1, 0, 0),
+        ("q_L", 2, 3, 2, 1, 1, 0, 0),
+        ("u_c", 3, 3, 1, -1, 0, 1, 0),
+        ("d_c", 3, 3, 1, -1, 0, -1, 0),
+        ("L", 3, 1, 2, 0, -1, 0, -1),
+        ("e_c", 3, 1, 1, 0, 0, -1, 1),
+        ("nu_c", 3, 1, 1, 0, 0, 1, 1),
+    ]
+    imr_alt = [
+        ("Q_12", 2, 3, 2, 1, -1, 0, 0),
+        ("Q_3", 1, 3, 2, 1, 1, 0, 0),
+        ("u_c", 3, 3, 1, -1, 0, 1, 0),
+        ("d_c", 3, 3, 1, -1, 0, -1, 0),
+        ("L_123", 3, 1, 2, 0, 1, 0, -1),
+        ("e_c", 3, 1, 1, 0, 0, -1, 1),
+        ("nu_c", 3, 1, 1, 0, 0, 1, 1),
+    ]
+    imr_table3_higgs = {
+        "Hu_1": ("h_1", 1, -1, 0.5),
+        "Hd_1": ("h_2", -1, 1, -0.5),
+        "Hu_2": ("H_1", -1, -1, 0.5),
+        "Hd_2": ("H_2", 1, 1, -0.5),
+    }
+    for name, (_, qb_h, qc_h, y_h) in imr_table3_higgs.items():
+        qvec = qd[name]
+        assert qvec.tolist() == [0, qb_h, qc_h, 0]
+        assert abs(float(c_Y @ qvec) - y_h) < 1e-12
+    assert np.array_equal(qd["Hu_1"] + qd["Hd_2"], np.array([0, 2, 0, 0]))
+
+    def imr_diagnostics(spec, shifts_4x4):
+        n_pq = sum(f[1] * f[3] * f[5] * 0.5 for f in spec if f[2] == 3)
+        e_pq = 0.0
+        for f in spec:
+            y_val = float(c_Y @ np.array(f[4:8]))
+            qb_val = f[5]
+            if f[3] == 2:
+                e_pq += f[1] * f[2] * ((0.5 + y_val) ** 2 + (-0.5 + y_val) ** 2) * qb_val
+            else:
+                e_pq += f[1] * f[2] * (y_val**2) * qb_val
+        a_su2_b = sum(f[1] * f[2] * f[5] * 0.5 for f in spec if f[3] == 2)
+        a_grav_b = sum(f[1] * f[2] * f[3] * f[5] for f in spec)
+        tr_qb3 = sum(f[1] * f[2] * f[3] * (f[5] ** 3) for f in spec)
+        fund_b = sum(f[1] * ((f[2] * f[3]) // 2) * f[5] for f in spec if abs(f[5]) == 1)
+        for ii in range(4):
+            for jj in range(4):
+                for kk in range(4):
+                    tr = sum(f[1] * f[2] * f[3] * f[4 + ii] * f[4 + jj] * f[4 + kk] for f in spec)
+                    pred = -sum(
+                        N_vec[j_] * shifts_4x4[i_, j_]
+                        for i_, j_, k_ in ((ii, jj, kk), (jj, kk, ii), (kk, ii, jj))
+                        if j_ == k_
+                    )
+                    assert tr == pred, f"IMR cubic mismatch at {(ii, jj, kk)}"
+        assert np.allclose(c_Y @ shifts_4x4, 0) and np.allclose(c_BL @ shifts_4x4, 0)
+        return {
+            "N_PQ": float(n_pq),
+            "E_PQ": float(e_pq),
+            "E_over_N": float(e_pq / n_pq),
+            "fund_net_b": int(fund_b),
+            "A_SU2_Qb": float(a_su2_b),
+            "A_grav_Qb": int(a_grav_b),
+            "Tr_Qb3": int(tr_qb3),
+            "q_b_row": shifts_4x4[1].tolist(),
+        }
+
+    q_imr_tab1 = np.array([[0, -9, 18, 0], [-2, 0, 0, 6], [0, 0, 0, 0], [0, 3, -6, 0]], dtype=int)
+    q_imr_alt = np.array([[0, -9, 18, 0], [2, 0, 0, -6], [0, 0, 0, 0], [0, 3, -6, 0]], dtype=int)
+    imr_tab1_diag = imr_diagnostics(imr_tab1, q_imr_tab1)
+    imr_alt_diag = imr_diagnostics(imr_alt, q_imr_alt)
+    assert abs(imr_tab1_diag["E_over_N"] + 4.0 / 3.0) < 1e-12
+    assert abs(imr_alt_diag["E_over_N"] + 4.0 / 3.0) < 1e-12
+    # Universal charged-lepton coupling in IMR (b <-> b*): all 3 L have (0,1,0,-1)
+    for tanb in (0.5, 1.0, 2.5):
+        s2 = tanb**2 / (1.0 + tanb**2)
+        d_beta = 1.0 - 2.0 * s2
+        eff = np.array([0.0, 1.0, 0.0, 0.0]) - 2 * d_beta * c_Y
+        c_lep_imr = float((np.array([0, 1, 0, -1]) + qd["e_c"]) @ eff / (2 * imr_alt_diag["N_PQ"]))
+        assert abs(c_lep_imr + s2) < 1e-14
+    # Intermediate check: flipping L_3 without adding Phi_bar leaves fund_net_b = -2
+    imr_flipped_only = [f for f in fields if f[0] not in {"Hu_1", "Hu_2", "Hd_1", "Hd_2", "Phi_bar"}]
+    fund_b_flipped_only = sum(f[1] * ((f[2] * f[3]) // 2) * f[5] for f in imr_flipped_only if abs(f[5]) == 1)
+    assert fund_b_flipped_only == -2
+    imr_comparison = {
+        "source": "Ibanez, Marchesano and Rabadan, arXiv:hep-th/0105155 (Tables 1 & 3, footnote 6)",
+        "table1": imr_tab1_diag,
+        "footnote6_b_swapped": imr_alt_diag,
+        "modified_local": {
+            "N_PQ": float(N_pq),
+            "E_PQ": float(E_pq),
+            "E_over_N": float(E_pq / N_pq),
+            "fund_net_b": int(tadpoles["b"]["fund_net"]),
+            "n_A_b": int(tadpoles["b"]["n_A"]),
+            "total_chiral_index_b": int(tadpoles["b"]["total"]),
+            "A_SU2_Qb": float(A_nonab[1, 1]),
+            "A_grav_Qb": int(A_grav[1]),
+            "Tr_Qb3": int(tensor[1, 1, 1]),
+            "q_b_row": SHIFTS[1, :4].tolist(),
+            "q_b_open_shift": int(SHIFTS[1, 4]),
+        },
+        "flipped_L3_without_Phi_bar_fund_net_b": int(fund_b_flipped_only),
+        "table3_higgs_map": {k: v[0] for k, v in imr_table3_higgs.items()},
+    }
+    print(
+        f"IMR (hep-th/0105155) comparison: E/N={imr_alt_diag['E_over_N']:.6f} -> {E_pq / N_pq:.6f}, "
+        f"q_b={imr_alt_diag['q_b_row']} -> {SHIFTS[1, :4].tolist()} (open {int(SHIFTS[1, 4])}), "
+        f"Tr(Qb^3)={imr_alt_diag['Tr_Qb3']} -> {int(tensor[1, 1, 1])}"
+    )
+
     # 2d. 1-loop gauge coupling running (incl. 4HDM: 2 pairs of (H_u, H_d) in MSSM or 4 doublets in SM)
     MZ = 91.1876
     ainv_MZ = np.array([59.0, 29.6, 8.5])  # GUT-norm (alpha_1 = 5/3 alpha_Y)
@@ -905,6 +1021,7 @@ def run_part2():
         "A_ab2": A_ab2.tolist(),
         "A_grav": A_grav.tolist(),
         "E_over_N": float(E_pq / N_pq),
+        "imr_comparison": imr_comparison,
         "rg_table": rg_table,
         "e3_table": e3_table,
         "tau_E3_equal_QCD": tau_equal,
