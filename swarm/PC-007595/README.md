@@ -1,0 +1,7 @@
+# PC-7595: Auger UHE photon limits against quasi-extremal dark-U(1) primordial black hole bursts as the source of KM3-230213A
+
+For 4D dark-U(1) quasi-extremal Reissner-Nordström PBHs emitting Standard Model Hawking radiation and tracing a Milky Way NFW halo, numerical evolution compared with Pierre Auger UHE photon limits gives 95% CL upper bounds on the expected number of KM3-230213A-like events from 0.145 to 1.18×10⁻⁴ (full energy range) over 15 scanned points with m_D = 10¹²–10¹⁶ GeV, including 2.11×10⁻⁴ and 3.27×10⁻⁴ at the two benchmark points of Baker et al. For minimal 4D Schwarzschild PBHs in the same halo, with local burst rate ≤181 pc⁻³ yr⁻¹ (LHAASO, 99% CL), the expected number in 335 days is at most 7.62×10⁻⁵ in KM3NeT's 90% CL energy range and 4.49×10⁻³ for 1 PeV–1 EeV.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-7595
+
+Limits: Auger's published limits assume an isotropic Γ = 2 photon flux and were not reweighted at event level, the scan covers discrete parameter points, and LHAASO effective areas are digitized from a published figure. The bounds assume bursts trace the halo profile, so they should not be read as covering arbitrary distance distributions. The source text's quoted 10⁵–10⁸ overestimate factor for Klipfel & Kaiser's event expectation does not match its own largest expected count (5.19×10⁻⁵, implying about 2×10⁴), so that factor is not used here.
