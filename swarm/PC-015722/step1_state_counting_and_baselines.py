@@ -431,7 +431,11 @@ def exact_spin_and_exchange_analysis():
         def parity_weight(jr):
             return 1.0 if jr == 0 else (2.0 * jr + 1.0) / 2.0
 
-        def sector_mult(J, nF_dict, jr_allowed_fn):
+        def parity_weight_exact_plus(jr):
+            # Exact asymmetric-top p=+1 count: J_r+1 for even J_r, J_r for odd J_r
+            return jr + 1 if jr % 2 == 0 else jr
+
+        def sector_mult(J, nF_dict, jr_allowed_fn, wfn=parity_weight):
             # Fixed (J, M_J = MF), parity +1, single exchange sector
             # Each (F, Jr) with |J-F| <= Jr <= J+F appears once in coupled |(Jr F) J M_J> basis
             tot = 0.0
@@ -442,7 +446,7 @@ def exact_spin_and_exchange_analysis():
                 jr_max = int(round(J + F))
                 for jr in range(jr_min, jr_max + 1):
                     if jr_allowed_fn(jr):
-                        tot += nf * parity_weight(jr)
+                        tot += nf * wfn(jr)
             return tot
 
         # Note: in Kendrick (2026) Table 2, rho_e = 58.3 K^-1, rho_o = 59.3 K^-1 (adiab); 70.5 / 71.4 (diab).
@@ -543,14 +547,42 @@ def exact_spin_and_exchange_analysis():
             for jstr, v in H3_by_J.items()
         )
 
-        # H4: Magnetic field mixes ALL J in [|MF|, 15/2] (note Zeeman couples J <-> J+-1 at fixed M_J,
-        # and can only reach J<=F_max from Jr=0 via spins unless Jr is also unconstrained, wait:
-        # Zeeman DOES NOT couple Jr directly, only F -> J changes by +-1 while Jr stays fixed!
-        # So H4_strict = sum_{J=|MF|}^{15/2} H3(J)! That's exact upper bound for B-field mixing with J_r <= J+F.)
+        # H4 (TRUNCATED scenario, NOT an upper limit):
+        # Magnetic field mixes J in [|MF|, 15/2] at fixed M_J = MF, parity +1.
+        # Note: J <= 15/2 is an exact kinematic ceiling ONLY when J_r = 0 (which gives H1b, NOT H4).
+        # Once J_r conservation is broken, Zeeman Delta_J = +-1 steps combined with J_r-changing
+        # internal couplings can in principle climb to J > 15/2 at conserved parity +1!
         H4_sym = sum(v["sym"] for v in H3_by_J.values())
         H4_anti = sum(v["antisym"] for v in H3_by_J.values())
         H4_weighted = w_sym * H4_sym + w_anti * H4_anti
         H4_Ptot = H4_sym + H4_anti
+
+        # Cross-check with exact integer p=+1 asymmetric-top parity weight g_+(Jr)
+        H3_exact_p_weighted = sum(
+            P_J_sym.get(str(F), 0) * sector_mult(F, n_F_sym, lambda jr: True, parity_weight_exact_plus) +
+            P_J_anti.get(str(F), 0) * sector_mult(F, n_F_anti, lambda jr: True, parity_weight_exact_plus)
+            for F in F_vals if str(F) in H3_by_J
+        )
+        H4_exact_p_sym = sum(sector_mult(F, n_F_sym, lambda jr: True, parity_weight_exact_plus) for F in F_vals if str(F) in H3_by_J)
+        H4_exact_p_anti = sum(sector_mult(F, n_F_anti, lambda jr: True, parity_weight_exact_plus) for F in F_vals if str(F) in H3_by_J)
+        H4_exact_p_weighted = w_sym * H4_exact_p_sym + w_anti * H4_exact_p_anti
+
+        # H4_ext: Parity-conserving B-field + J_r-breaking J-ladder up to J_max (fixed M_J, parity +1).
+        # Uses exact sector_mult(J, ..., all Jr) for every J from |MF| to J_max.
+        def H4_ext_mult(J_max):
+            n_steps = int(round(J_max - abs(MF))) + 1
+            s_sym, s_anti, s_tot = 0.0, 0.0, 0.0
+            for k in range(n_steps):
+                J = abs(MF) + k
+                s_sym += sector_mult(J, n_F_sym, lambda jr: True)
+                s_anti += sector_mult(J, n_F_anti, lambda jr: True)
+                s_tot += sector_mult(J, n_F, lambda jr: True)
+            return {
+                "sym": round(s_sym, 1),
+                "antisym": round(s_anti, 1),
+                "weighted": round(w_sym * s_sym + w_anti * s_anti, 1),
+                "P_tot_coupled": round(s_tot, 1),
+            }
 
         # Also check strict B-field + E-field (J <= J_max, fixed M_J, parity broken by E too -> factor 2 for parity!)
         def H5_mult(J_max, parity_broken=True):
@@ -612,6 +644,16 @@ def exact_spin_and_exchange_analysis():
                 "antisym": round(H4_anti, 2),
                 "weighted": round(H4_weighted, 2),
                 "P_tot_coupled": round(H4_Ptot, 2),
+                "exact_integer_p_plus_crosscheck": {
+                    "H3_weighted": round(H3_exact_p_weighted, 2),
+                    "H4_weighted": round(H4_exact_p_weighted, 2),
+                    "H4_sym": int(round(H4_exact_p_sym)),
+                    "H4_anti": int(round(H4_exact_p_anti)),
+                },
+                "note": "Truncated J in [|MF|, 15/2] scenario, NOT an upper bound once J_r is broken.",
+            },
+            "H4_ext_B_ladder_parity_conserved": {
+                str(jm): H4_ext_mult(jm) for jm in [7.5, 10.5, 15.5, 20.5, 25.5, 30.5, 35.5, 40.5, 45.5]
             },
             "H5_E_mixes_J_to_Jmax": {str(jm): H5_mult(jm, True) for jm in [10.5, 15.5, 20.5, 25.5, 30.5, 35.5, 40.5]},
         }
@@ -938,7 +980,7 @@ def external_field_thresholds(tau_ACF_ps=1.1):
         ("spin_free_11ns", 11e-9),
         ("spin_free_238ns_Mayle", 237.6e-9),
         ("H3_all_spin_Jr_3.0us", 3.0e-6),
-        ("H4_all_J_17us", 17e-6),
+        ("H4_trunc_Jle15_2_17us", 17e-6),
         ("experimental_390us", 390e-6),
     ]:
         rho0 = tau_s / (2.0 * math.pi * HBAR)
@@ -978,8 +1020,8 @@ def external_field_thresholds(tau_ACF_ps=1.1):
 
 def isotope_and_hyperfine_table(tau0_per_exch_ns=3.38):
     """
-    Compute exact spin multiplicities and upper-bound RRKM lifetimes (H1, H3, H4)
-    for isotopic substitution experiments of Rb+KRb and K+KRb.
+    Compute exact spin multiplicities and RRKM lifetimes (conserved-J H3 bound and
+    truncated J <= F_max H4 scenario) for isotopic substitution experiments of Rb+KRb and K+KRb.
     """
     systems = [
         ("87Rb + 40K87Rb (Nichols, |-4,1/2>)", "87Rb", "40K", "87Rb", True,  1, 1, -4.0, 0.5),
@@ -1075,7 +1117,7 @@ def main():
     print(f"  H1b (Jr=0 fixed M_F, F mix): {nic['H1b_Jr0_fixed_MF_F_mixed']}")
     print(f"  H2  (Jr<=2, J cons): weighted={nic['H2_Jr0_2']['weighted']} (P_tot={nic['H2_Jr0_2']['P_tot_coupled_weighted']})")
     print(f"  H3  (all Jr, J cons): weighted={nic['H3_all_Jr_J_conserved']['weighted']} (P_tot={nic['H3_all_Jr_J_conserved']['P_tot_coupled_weighted']}), max_sector={nic['H3_all_Jr_J_conserved']['max_single_sector']}")
-    print(f"  H4  (B mixes J<=15/2): {nic['H4_B_mixes_J_up_to_15_2']}")
+    print(f"  H4  (trunc. B mixes J<=15/2): {nic['H4_B_mixes_J_up_to_15_2']}")
 
     print("\n=== 3. Exact open channels & QDT transmission ===")
     open_data = open_channels_and_qdt((0.0, 30.0, 300.0, 542.0))
@@ -1099,6 +1141,16 @@ def main():
         ("Mayle2012_237.6ns", 237.6),
     ]:
         no30 = open_data["B_fields"]["30G"]["N_o_eff_total_QDT"]
+        # Exact J_max needed to reach 390 us:
+        # (a) Parity-conserved B-field + J_r-breaking ladder (H4_ext):
+        #     M(J_max) = (N_spin/2) * ((J_max+1)^2 - 6.25) + 0.5 * M_H1b
+        target_mult = 390e3 / tau0_ns
+        n_spin_w = 0.625 * 180.0 + 0.375 * 108.0  # 153.0
+        jmax_B_pcons = math.sqrt((target_mult - 0.5 * 14.75) / (0.5 * n_spin_w) + 6.25) - 1.0
+        jmax_B_pcons_Ptot = math.sqrt((target_mult - 0.5 * 28.0) / (0.5 * 288.0) + 6.25) - 1.0
+        # (b) Parity-broken DC E-field (H5): M(J_max) = N_spin * ((J_max+1)^2 - 6.25)
+        jmax_E_pbroken = math.sqrt(target_mult / n_spin_w + 6.25) - 1.0
+        jmax_E_pbroken_Ptot = math.sqrt(target_mult / 288.0 + 6.25) - 1.0
         summary_tau[label] = {
             "tau0_ns": tau0_ns,
             "H1a_Jr0_RbFC_FRbcons_us": round(tau0_ns * nic["H1a_Jr0_Rb_FC_FRb_conserved"]["weighted"] / 1e3, 4),
@@ -1116,17 +1168,43 @@ def main():
             "H4_Bmix_No1_us": round(tau0_ns * nic["H4_B_mixes_J_up_to_15_2"]["weighted"] / 1e3, 3),
             "H4_Bmix_Ptot_No1_us": round(tau0_ns * nic["H4_B_mixes_J_up_to_15_2"]["P_tot_coupled"] / 1e3, 3),
             "H4_Bmix_QDT_No_us": round(tau0_ns * nic["H4_B_mixes_J_up_to_15_2"]["weighted"] / no30 / 1e3, 3),
-            "Jmax_for_390us_No1": round(math.sqrt(390e3 / (tau0_ns * (0.625 * 180 + 0.375 * 108))) - 1.0, 1),
+            "Jmax_H4ext_B_parity_cons_for_390us_No1": round(jmax_B_pcons, 1),
+            "Jmax_H4ext_B_parity_cons_Ptot_for_390us_No1": round(jmax_B_pcons_Ptot, 1),
+            "Jmax_for_390us_No1": round(jmax_E_pbroken, 1),
+            "Jmax_H5_E_Ptot_for_390us_No1": round(jmax_E_pbroken_Ptot, 1),
         }
         print(f"  {label}: H1(F cons)={summary_tau[label]['H1_Jr0_FC_Fcons_us']} us, H1b(fixed M_F)={summary_tau[label]['H1b_Jr0_fixedMF_Fmix_us']} us, "
               f"H3={summary_tau[label]['H3_Jcons_No1_us']} us (P_tot={summary_tau[label]['H3_Jcons_Ptot_No1_us']} us), "
-              f"H4={summary_tau[label]['H4_Bmix_No1_us']} us (P_tot={summary_tau[label]['H4_Bmix_Ptot_No1_us']} us), "
-              f"Jmax_needed={summary_tau[label]['Jmax_for_390us_No1']}")
+              f"H4(trunc J<=15/2)={summary_tau[label]['H4_Bmix_No1_us']} us (P_tot={summary_tau[label]['H4_Bmix_Ptot_No1_us']} us), "
+              f"Jmax(B p-cons)={summary_tau[label]['Jmax_H4ext_B_parity_cons_for_390us_No1']} (Ptot {summary_tau[label]['Jmax_H4ext_B_parity_cons_Ptot_for_390us_No1']}), "
+              f"Jmax(E p-brkn)={summary_tau[label]['Jmax_for_390us_No1']}")
 
     print("\n=== 6. Isotope and hyperfine predictions ===")
     iso = isotope_and_hyperfine_table(3.38)
     for r in iso:
-        print(f"  {r['system']}: dim={r['spin_dim']}, H3_max={r['tau_H3_max_us']} us, H4={r['tau_H4_Bmix_us']} us")
+        print(f"  {r['system']}: dim={r['spin_dim']}, H3_max={r['tau_H3_max_us']} us, H4(trunc)={r['tau_H4_Bmix_us']} us")
+
+    # C2v global minimum rotational constants & energetic J ceiling (Kendrick et al. 2026 Table 1)
+    r_rb2_a0, r_krb_a0, De_cm = 10.43, 8.043, 1901.9
+    y_k_a0 = math.sqrt(r_krb_a0 ** 2 - (0.5 * r_rb2_a0) ** 2)
+    m_rb, m_k = MASS["87Rb"], MASS["40K"]
+    y_cm = (m_k / (2.0 * m_rb + m_k)) * y_k_a0
+    I_a = 2.0 * m_rb * (y_cm ** 2) + m_k * ((y_k_a0 - y_cm) ** 2)  # amu * a0^2 (about Rb-Rb axis)
+    I_b = 2.0 * m_rb * ((0.5 * r_rb2_a0) ** 2)                     # amu * a0^2 (about C2 axis)
+    I_c = I_a + I_b                                                 # perpendicular to molecular plane
+    rot_pref_cm = (HBAR ** 2 / (2.0 * AMU * (A0 ** 2))) / CM_TO_J
+    A_cm, B_cm, C_cm = rot_pref_cm / I_a, rot_pref_cm / I_b, rot_pref_cm / I_c
+    B_geom_cm = (A_cm * B_cm * C_cm) ** (1.0 / 3.0)
+    rot_ceiling = {
+        "geom_ref": "Kendrick et al. (2026) Table 1 C2v global min (r_Rb2=10.43 a0, r_KRb=8.043 a0, De=1901.9 cm^-1)",
+        "A_B_C_cm": [round(A_cm, 5), round(B_cm, 5), round(C_cm, 5)],
+        "B_geom_cm": round(B_geom_cm, 5),
+        "E_rot_J27p5_cm": round(B_geom_cm * 27.5 * 28.5, 2),
+        "E_rot_J38_cm": round(B_geom_cm * 38.0 * 39.0, 2),
+        "J_energetic_ceiling_approx": round(math.sqrt(De_cm / B_geom_cm), 0),
+    }
+    print(f"\n=== 7. C2v rotational energetic ceiling: A,B,C={rot_ceiling['A_B_C_cm']} cm^-1, "
+          f"B_geom={rot_ceiling['B_geom_cm']} cm^-1, E_rot(J=38)={rot_ceiling['E_rot_J38_cm']} cm^-1 << {De_cm} cm^-1 ===")
 
     out = {
         "mayle_reconciliation": mayle,
@@ -1135,6 +1213,7 @@ def main():
         "open_channels_qdt": open_data,
         "external_field_thresholds": ext,
         "tau_rrkm_summary": summary_tau,
+        "c2v_rotational_energetic_ceiling": rot_ceiling,
         "isotope_predictions": iso,
     }
     out_path = os.path.join(DATA_DIR, "step1_summary.json")

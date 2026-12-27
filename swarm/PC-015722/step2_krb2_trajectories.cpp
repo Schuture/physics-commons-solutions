@@ -19,15 +19,16 @@
 //
 // Compile: g++ -O3 -std=c++17 step2_krb2_trajectories.cpp -o step2_krb2_trajectories -lm
 
+#include <algorithm>
+#include <array>
 #include <cmath>
+#include <complex>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <random>
 #include <string>
 #include <vector>
-#include <algorithm>
-#include <complex>
 
 // Physical constants in atomic units (hbar = m_e = e = 4pi eps0 = 1)
 static constexpr double AMU_TO_ME = 1822.888486209;
@@ -485,18 +486,13 @@ int main(int argc, char **argv) {
     int n_esc_tot = 0;
     double sum_dwell_ns = 0.0;
 
-    // Save 30 trajectories of (t, p1, p2, p3, gap_cm, Rmax) for direct spin propagation check!
+    // Save 40 trajectories of (t, p1, p2, p3, gap_cm, Rmax) for direct spin propagation check!
     FILE *f_ts = std::fopen((out_prefix + "_samples.csv").c_str(), "w");
     std::fprintf(f_ts, "traj,t_ps,pRb1,pRb2,pK,r12,r13,r23,gap_cm,Rmax,ux,uy,uz\n");
 
     std::mt19937_64 rng(seed);
     double x[9], v[9];
     DIMResult res;
-    double x0_cm[3];
-
-    int n_therm_steps = (int)std::round(0.05e-9 / (dt_fs * 1e-15)); // 50 ps thermalization
-    double t_max_esc_ns = 3.0;
-    int max_esc_steps = (int)std::round(t_max_esc_ns * 1e-9 / (dt_fs * 1e-15));
 
     // Part A: Short-range ACF ensemble (record while R_max <= 22 a0)
     // Also record dividing-surface crossing times
@@ -648,8 +644,6 @@ int main(int argc, char **argv) {
     double m16 = mean_vec(esc16), m18 = mean_vec(esc18), m20 = mean_vec(esc20);
     double mean_pK = sum_pK / total_samples;
     double mean_pRb = sum_pRb / total_samples;
-    double mean_SR = 0.0;
-    if (cnt_lag[0] > 0) mean_SR = std::sqrt(C_SR[0] / cnt_lag[0]); // rough placeholder; exact mean computed via Python from raw CSV too
 
     printf("# Diagnostics: entered=%d/%d, total_samples=%ld, mean_dwell=%.3f ns\n",
            n_esc_tot, n_traj, total_samples, sum_dwell_ns / std::max(1, n_esc_tot));

@@ -315,7 +315,70 @@
           "sym": 5948.5,
           "antisym": 3569.5,
           "weighted": 5056.38,
-          "P_tot_coupled": 9518.0
+          "P_tot_coupled": 9518.0,
+          "exact_integer_p_plus_crosscheck": {
+            "H3_weighted": 584.03,
+            "H4_weighted": 5049.0,
+            "H4_sym": 5940,
+            "H4_anti": 3564
+          },
+          "note": "Truncated J in [|MF|, 15/2] scenario, NOT an upper bound once J_r is broken."
+        },
+        "H4_ext_B_ladder_parity_conserved": {
+          "7.5": {
+            "sym": 5948.5,
+            "antisym": 3569.5,
+            "weighted": 5056.4,
+            "P_tot_coupled": 9518.0
+          },
+          "10.5": {
+            "sym": 11348.5,
+            "antisym": 6809.5,
+            "weighted": 9646.4,
+            "P_tot_coupled": 18158.0
+          },
+          "15.5": {
+            "sym": 23948.5,
+            "antisym": 14369.5,
+            "weighted": 20356.4,
+            "P_tot_coupled": 38318.0
+          },
+          "20.5": {
+            "sym": 41048.5,
+            "antisym": 24629.5,
+            "weighted": 34891.4,
+            "P_tot_coupled": 65678.0
+          },
+          "25.5": {
+            "sym": 62648.5,
+            "antisym": 37589.5,
+            "weighted": 53251.4,
+            "P_tot_coupled": 100238.0
+          },
+          "30.5": {
+            "sym": 88748.5,
+            "antisym": 53249.5,
+            "weighted": 75436.4,
+            "P_tot_coupled": 141998.0
+          },
+          "35.5": {
+            "sym": 119348.5,
+            "antisym": 71609.5,
+            "weighted": 101446.4,
+            "P_tot_coupled": 190958.0
+          },
+          "40.5": {
+            "sym": 154448.5,
+            "antisym": 92669.5,
+            "weighted": 131281.4,
+            "P_tot_coupled": 247118.0
+          },
+          "45.5": {
+            "sym": 194048.5,
+            "antisym": 116429.5,
+            "weighted": 164941.4,
+            "P_tot_coupled": 310478.0
+          }
         },
         "H5_E_mixes_J_to_Jmax": {
           "10.5": {
@@ -516,7 +579,70 @@
           "sym": 6309.5,
           "antisym": 3786.0,
           "weighted": 5994.06,
-          "P_tot_coupled": 10095.5
+          "P_tot_coupled": 10095.5,
+          "exact_integer_p_plus_crosscheck": {
+            "H3_weighted": 487.23,
+            "H4_weighted": 5985.0,
+            "H4_sym": 6300,
+            "H4_anti": 3780
+          },
+          "note": "Truncated J in [|MF|, 15/2] scenario, NOT an upper bound once J_r is broken."
+        },
+        "H4_ext_B_ladder_parity_conserved": {
+          "7.5": {
+            "sym": 6309.5,
+            "antisym": 3786.0,
+            "weighted": 5994.1,
+            "P_tot_coupled": 10095.5
+          },
+          "10.5": {
+            "sym": 11709.5,
+            "antisym": 7026.0,
+            "weighted": 11124.1,
+            "P_tot_coupled": 18735.5
+          },
+          "15.5": {
+            "sym": 24309.5,
+            "antisym": 14586.0,
+            "weighted": 23094.1,
+            "P_tot_coupled": 38895.5
+          },
+          "20.5": {
+            "sym": 41409.5,
+            "antisym": 24846.0,
+            "weighted": 39339.1,
+            "P_tot_coupled": 66255.5
+          },
+          "25.5": {
+            "sym": 63009.5,
+            "antisym": 37806.0,
+            "weighted": 59859.1,
+            "P_tot_coupled": 100815.5
+          },
+          "30.5": {
+            "sym": 89109.5,
+            "antisym": 53466.0,
+            "weighted": 84654.1,
+            "P_tot_coupled": 142575.5
+          },
+          "35.5": {
+            "sym": 119709.5,
+            "antisym": 71826.0,
+            "weighted": 113724.1,
+            "P_tot_coupled": 191535.5
+          },
+          "40.5": {
+            "sym": 154809.5,
+            "antisym": 92886.0,
+            "weighted": 147069.1,
+            "P_tot_coupled": 247695.5
+          },
+          "45.5": {
+            "sym": 194409.5,
+            "antisym": 116646.0,
+            "weighted": 184689.1,
+            "P_tot_coupled": 311055.5
+          }
         },
         "H5_E_mixes_J_to_Jmax": {
           "10.5": {
@@ -692,7 +818,70 @@
           "sym": 4685.0,
           "antisym": 2811.0,
           "weighted": 3748.0,
-          "P_tot_coupled": 7496.0
+          "P_tot_coupled": 7496.0,
+          "exact_integer_p_plus_crosscheck": {
+            "H3_weighted": 745.78,
+            "H4_weighted": 3744.0,
+            "H4_sym": 4680,
+            "H4_anti": 2808
+          },
+          "note": "Truncated J in [|MF|, 15/2] scenario, NOT an upper bound once J_r is broken."
+        },
+        "H4_ext_B_ladder_parity_conserved": {
+          "7.5": {
+            "sym": 4685.0,
+            "antisym": 2811.0,
+            "weighted": 3748.0,
+            "P_tot_coupled": 7496.0
+          },
+          "10.5": {
+            "sym": 10085.0,
+            "antisym": 6051.0,
+            "weighted": 8068.0,
+            "P_tot_coupled": 16136.0
+          },
+          "15.5": {
+            "sym": 22685.0,
+            "antisym": 13611.0,
+            "weighted": 18148.0,
+            "P_tot_coupled": 36296.0
+          },
+          "20.5": {
+            "sym": 39785.0,
+            "antisym": 23871.0,
+            "weighted": 31828.0,
+            "P_tot_coupled": 63656.0
+          },
+          "25.5": {
+            "sym": 61385.0,
+            "antisym": 36831.0,
+            "weighted": 49108.0,
+            "P_tot_coupled": 98216.0
+          },
+          "30.5": {
+            "sym": 87485.0,
+            "antisym": 52491.0,
+            "weighted": 69988.0,
+            "P_tot_coupled": 139976.0
+          },
+          "35.5": {
+            "sym": 118085.0,
+            "antisym": 70851.0,
+            "weighted": 94468.0,
+            "P_tot_coupled": 188936.0
+          },
+          "40.5": {
+            "sym": 153185.0,
+            "antisym": 91911.0,
+            "weighted": 122548.0,
+            "P_tot_coupled": 245096.0
+          },
+          "45.5": {
+            "sym": 192785.0,
+            "antisym": 115671.0,
+            "weighted": 154228.0,
+            "P_tot_coupled": 308456.0
+          }
         },
         "H5_E_mixes_J_to_Jmax": {
           "10.5": {
@@ -903,7 +1092,70 @@
           "sym": 6309.5,
           "antisym": 3786.0,
           "weighted": 5047.75,
-          "P_tot_coupled": 10095.5
+          "P_tot_coupled": 10095.5,
+          "exact_integer_p_plus_crosscheck": {
+            "H3_weighted": 485.11,
+            "H4_weighted": 5040.0,
+            "H4_sym": 6300,
+            "H4_anti": 3780
+          },
+          "note": "Truncated J in [|MF|, 15/2] scenario, NOT an upper bound once J_r is broken."
+        },
+        "H4_ext_B_ladder_parity_conserved": {
+          "7.5": {
+            "sym": 6309.5,
+            "antisym": 3786.0,
+            "weighted": 5047.8,
+            "P_tot_coupled": 10095.5
+          },
+          "10.5": {
+            "sym": 11709.5,
+            "antisym": 7026.0,
+            "weighted": 9367.8,
+            "P_tot_coupled": 18735.5
+          },
+          "15.5": {
+            "sym": 24309.5,
+            "antisym": 14586.0,
+            "weighted": 19447.8,
+            "P_tot_coupled": 38895.5
+          },
+          "20.5": {
+            "sym": 41409.5,
+            "antisym": 24846.0,
+            "weighted": 33127.8,
+            "P_tot_coupled": 66255.5
+          },
+          "25.5": {
+            "sym": 63009.5,
+            "antisym": 37806.0,
+            "weighted": 50407.8,
+            "P_tot_coupled": 100815.5
+          },
+          "30.5": {
+            "sym": 89109.5,
+            "antisym": 53466.0,
+            "weighted": 71287.8,
+            "P_tot_coupled": 142575.5
+          },
+          "35.5": {
+            "sym": 119709.5,
+            "antisym": 71826.0,
+            "weighted": 95767.8,
+            "P_tot_coupled": 191535.5
+          },
+          "40.5": {
+            "sym": 154809.5,
+            "antisym": 92886.0,
+            "weighted": 123847.8,
+            "P_tot_coupled": 247695.5
+          },
+          "45.5": {
+            "sym": 194409.5,
+            "antisym": 116646.0,
+            "weighted": 155527.8,
+            "P_tot_coupled": 311055.5
+          }
         },
         "H5_E_mixes_J_to_Jmax": {
           "10.5": {
@@ -1390,7 +1642,7 @@
           }
         }
       },
-      "H4_all_J_17us": {
+      "H4_trunc_Jle15_2_17us": {
         "tau_s": 1.7e-05,
         "E_crit_Vcm_ManEq32": 497.0,
         "E_crit_Vcm_exact": 430.4,
@@ -1452,7 +1704,10 @@
       "H4_Bmix_No1_us": 14.158,
       "H4_Bmix_Ptot_No1_us": 26.65,
       "H4_Bmix_QDT_No_us": 14.158,
-      "Jmax_for_390us_No1": 29.2
+      "Jmax_H4ext_B_parity_cons_for_390us_No1": 41.7,
+      "Jmax_H4ext_B_parity_cons_Ptot_for_390us_No1": 30.2,
+      "Jmax_for_390us_No1": 29.3,
+      "Jmax_H5_E_Ptot_for_390us_No1": 21.1
     },
     "Kendrick2026_2x2diab_even_3.38ns": {
       "tau0_ns": 3.38,
@@ -1471,7 +1726,10 @@
       "H4_Bmix_No1_us": 17.091,
       "H4_Bmix_Ptot_No1_us": 32.171,
       "H4_Bmix_QDT_No_us": 17.091,
-      "Jmax_for_390us_No1": 26.5
+      "Jmax_H4ext_B_parity_cons_for_390us_No1": 37.9,
+      "Jmax_H4ext_B_parity_cons_Ptot_for_390us_No1": 27.4,
+      "Jmax_for_390us_No1": 26.6,
+      "Jmax_H5_E_Ptot_for_390us_No1": 19.2
     },
     "FryeHutson2021_3.62ns": {
       "tau0_ns": 3.62,
@@ -1490,7 +1748,10 @@
       "H4_Bmix_No1_us": 18.304,
       "H4_Bmix_Ptot_No1_us": 34.455,
       "H4_Bmix_QDT_No_us": 18.304,
-      "Jmax_for_390us_No1": 25.5
+      "Jmax_H4ext_B_parity_cons_for_390us_No1": 36.6,
+      "Jmax_H4ext_B_parity_cons_Ptot_for_390us_No1": 26.5,
+      "Jmax_for_390us_No1": 25.7,
+      "Jmax_H5_E_Ptot_for_390us_No1": 18.5
     },
     "Christianen_Karman_11ns": {
       "tau0_ns": 11.0,
@@ -1509,7 +1770,10 @@
       "H4_Bmix_No1_us": 55.62,
       "H4_Bmix_Ptot_No1_us": 104.698,
       "H4_Bmix_QDT_No_us": 55.62,
-      "Jmax_for_390us_No1": 14.2
+      "Jmax_H4ext_B_parity_cons_for_390us_No1": 20.7,
+      "Jmax_H4ext_B_parity_cons_Ptot_for_390us_No1": 14.9,
+      "Jmax_for_390us_No1": 14.4,
+      "Jmax_H5_E_Ptot_for_390us_No1": 10.4
     },
     "Mayle2012_237.6ns": {
       "tau0_ns": 237.6,
@@ -1528,8 +1792,23 @@
       "H4_Bmix_No1_us": 1201.396,
       "H4_Bmix_Ptot_No1_us": 2261.477,
       "H4_Bmix_QDT_No_us": 1201.396,
-      "Jmax_for_390us_No1": 2.3
+      "Jmax_H4ext_B_parity_cons_for_390us_No1": 4.3,
+      "Jmax_H4ext_B_parity_cons_Ptot_for_390us_No1": 3.2,
+      "Jmax_for_390us_No1": 3.1,
+      "Jmax_H5_E_Ptot_for_390us_No1": 2.5
     }
+  },
+  "c2v_rotational_energetic_ceiling": {
+    "geom_ref": "Kendrick et al. (2026) Table 1 C2v global min (r_Rb2=10.43 a0, r_KRb=8.043 a0, De=1901.9 cm^-1)",
+    "A_B_C_cm": [
+      0.04941,
+      0.01273,
+      0.01013
+    ],
+    "B_geom_cm": 0.01854,
+    "E_rot_J27p5_cm": 14.53,
+    "E_rot_J38_cm": 27.47,
+    "J_energetic_ceiling_approx": 320.0
   },
   "isotope_predictions": [
     {
