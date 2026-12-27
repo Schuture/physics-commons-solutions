@@ -15,7 +15,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from scipy import integrate, ndimage, optimize, special
+from scipy import integrate, ndimage, odr, optimize, special, stats
 
 import void_bias_theory as vbt
 
@@ -301,6 +301,22 @@ def test_convergence() -> dict:
     r_nw = vbt.predict_void_bias(lps_4k, 0.55, hod, -0.7, 24.7, "Tinker08", "SU", "sph_gauss", dL_fn, n_mass=600, n_dE=240)
     r_wg = vbt.predict_void_bias(lp_wig, 0.55, hod, -0.7, 24.7, "Tinker08", "SU", "sph_gauss", dL_fn, n_mass=600, n_dE=240)
 
+    # Posterior integration-domain convergence: [-0.96, 0.50] vs [-0.985, 1.50]
+    dE_ext = np.linspace(-0.985, 1.50, 600)
+    tc_ext = vbt.compute_tracer_curve(lps_4k, 0.55, hod, dE_ext, 24.7, "Tinker08", "SU", dL_fn, 600)
+    RL_ext = 24.7 * (1.0 + dE_ext) ** (1.0 / 3.0)
+    sigL_ext = np.sqrt(lps_4k.sigma2(RL_ext)) * float(tc_ext["Dz"])
+    nu_ext = tc_ext["dL_grid"] / sigL_ext
+    lp_ext = -0.5 * (nu_ext ** 2) + np.log(np.maximum(np.abs(np.gradient(nu_ext, dE_ext)), 1e-30)) - np.log(1.0 + dE_ext)
+    V_ext = (4.0 * math.pi / 3.0) * (24.7 ** 3)
+    Nobs_ext = 0.30 * float(tc_ext["n_bar"]) * V_ext
+    mu_ext = tc_ext["n_cond"] * V_ext
+    ll_ext = np.where(mu_ext > 1e-12, Nobs_ext * np.log(np.maximum(mu_ext, 1e-12)) - mu_ext - special.gammaln(Nobs_ext + 1.0), -1e12)
+    post_ext = np.exp(lp_ext + ll_ext - np.max(lp_ext + ll_ext))
+    post_ext /= np.trapezoid(post_ext, dE_ext)
+    b_ext = -0.7 / float(np.trapezoid(post_ext * dE_ext, dE_ext))
+    tail_prob = float(np.trapezoid(post_ext[(dE_ext < -0.96) | (dE_ext > 0.50)], dE_ext[(dE_ext < -0.96) | (dE_ext > 0.50)]))
+
     return {
         "n_mass": mass_conv,
         "n_dE": dE_conv,
@@ -309,6 +325,12 @@ def test_convergence() -> dict:
         "transfer_check": {
             "nowiggle": {"sig_24p7_z055": round(r_nw["sigma_m"], 6), "b1_E": round(r_nw["b1_E"], 6), "b_SU": round(r_nw["b_noiseless"], 6), "b_Edd": round(r_nw["b_bayes_mean"], 6)},
             "bao_wiggle": {"sig_24p7_z055": round(r_wg["sigma_m"], 6), "b1_E": round(r_wg["b1_E"], 6), "b_SU": round(r_wg["b_noiseless"], 6), "b_Edd": round(r_wg["b_bayes_mean"], 6)},
+        },
+        "posterior_bounds_check": {
+            "b_Edd_base": round(r_nw["b_bayes_mean"], 6),
+            "b_Edd_ext_m0985_p150": round(b_ext, 6),
+            "rel_diff_pct": round(100.0 * (b_ext - r_nw["b_bayes_mean"]) / r_nw["b_bayes_mean"], 5) + 0.0,
+            "excluded_tail_prob": float(f"{tail_prob:.3e}"),
         },
     }
 
@@ -627,7 +649,7 @@ def run_all_2lpt_benchmarks() -> dict:
     out["core_3seed"] = core
 
     # 2. Exact Markov-consistent Press-Schechter 3D 2LPT test (verifies conditional curve & Eddington to ~1%!)
-    def run_exact_ps_markov(L=500.0, N=96, z=0.55, Mmin=5.0e12, Rt=24.7, seed=777):
+    def run_exact_ps_markov(L=500.0, N=96, z=0.55, Mmin=5.0e12, Rt=24.7, seed=777, do_trough: bool = True):
         delta_L, psi1, psi2, S_cell, _ = _generate_2lpt(lps, L, N, z, seed=seed)
         rng_p = np.random.default_rng(seed + 1000)
         Dz, _ = vbt.growth_factor_and_rate(lps.cosmo, z)
@@ -669,8 +691,6 @@ def run_all_2lpt_benchmarks() -> dict:
         sel1 = np.abs(dtr_nl_s + 0.70) < 0.02
         sel2 = np.abs(dtr_s + 0.70) < 0.02
         dL_fn = vbt.make_delta_L_interpolator(lps.cosmo, z)
-        an_su = vbt.predict_void_bias(lps, z, vbt.HOD("cut", M_min=Mmin), -0.70, Rt, "PS", "SU", "sph_gauss", dL_fn, 500, 240)
-        an_sk = vbt.predict_void_bias(lps, z, vbt.HOD("cut", M_min=Mmin), -0.70, Rt, "PS", "ES_SK", "sph_gauss", dL_fn, 500, 240)
         bins = np.linspace(-0.96, 0.5, 160)
         hist, edges = np.histogram(dm_s.ravel(), bins=bins, density=True)
         bc = 0.5 * (edges[:-1] + edges[1:])
@@ -682,6 +702,20 @@ def run_all_2lpt_benchmarks() -> dict:
         ll = np.where(mu_bc > 1e-12, Nobs * np.log(np.maximum(mu_bc, 1e-12)) - mu_bc - special.gammaln(Nobs + 1.0), -1e12)
         wp = hist * np.exp(ll - ll.max())
         bp_Edd_sk_emp = -0.70 / float(np.sum(wp * bc) / np.sum(wp))
+        if not do_trough:
+            return {
+                "L": L, "N": N, "S_cell": round(S_cell, 4),
+                "n_ratio": round(float(nL_cell.mean() / n_uncond), 4),
+                "sigma_m_box": round(float(np.std(dm_s)), 4),
+                "b1_sim": round(float(np.cov(dm_s.ravel(), dtr_nl_s.ravel())[0, 1] / np.var(dm_s)), 4),
+                "bp_P1": round(float(dtr_nl_s[sel1].mean() / dm_s[sel1].mean()), 4),
+                "bp_P2": round(float(dtr_s[sel2].mean() / dm_s[sel2].mean()), 4),
+                "bp_ES_SK_Edd_emp": round(bp_Edd_sk_emp, 4),
+            }
+        an_su = vbt.predict_void_bias(lps, z, vbt.HOD("cut", M_min=Mmin), -0.70, Rt, "PS", "SU", "sph_gauss", dL_fn, 500, 240)
+        an_sk = vbt.predict_void_bias(lps, z, vbt.HOD("cut", M_min=Mmin), -0.70, Rt, "PS", "ES_SK", "sph_gauss", dL_fn, 500, 240)
+        an_thv = vbt.predict_void_bias(lps, z, vbt.HOD("cut", M_min=Mmin), -0.70, Rt, "PS", "ES_TH_volavg", "sph_gauss", dL_fn, 400, 160)
+        an_r0 = vbt.predict_void_bias(lps, z, vbt.HOD("cut", M_min=Mmin), -0.70, Rt, "PS", "ES_TH_r0", "sph_gauss", dL_fn, 500, 240)
         binned = []
         for d0 in [-0.6, -0.5, -0.4, -0.3, -0.2, 0.0, 0.2]:
             m = np.abs(dm_s - d0) < 0.015
@@ -690,20 +724,112 @@ def run_all_2lpt_benchmarks() -> dict:
             t_sk = float(vbt.compute_tracer_curve(lps, z, vbt.HOD("cut", M_min=Mmin), np.array([d0]), Rt, "PS", "ES_SK", dL_fn, 400)["delta_tr"][0])
             binned.append({"dm": d0, "n_cells": int(m.sum()), "dtr_sim": round(float(dtr_nl_s[m].mean()), 4),
                            "dtr_SU": round(t_su, 4), "dtr_ES_SK": round(t_sk, 4)})
-        return {
+        # Trough-centering decomposition in exact Markov 3D box:
+        # P1_min (noiseless local minima), P3_true_ctr (noisy counts at true noiseless minima), P3 (noisy local minima)
+        R_grid = np.arange(10.0, 52.0, 2.0)
+        dm_R = np.stack([_th_smooth(rho_m - 1.0, L, float(R)) for R in R_grid], axis=0)
+        dtr_nl_R = np.stack([_th_smooth(rho_tr_nl - 1.0, L, float(R)) for R in R_grid], axis=0)
+        dtr_R = np.stack([_th_smooth(rho_tr - 1.0, L, float(R)) for R in R_grid], axis=0)
+
+        def _grow_from_min(ctr_field_R, prof_field_R, return_ctrs: bool = False):
+            base = ctr_field_R[1]  # R = 12 Mpc/h
+            loc_min = (base == ndimage.minimum_filter(base, size=3, mode="wrap")) & (base < -0.70)
+            v_Re, v_dm, ctrs = [], [], []
+            for ix, iy, iz in np.argwhere(loc_min):
+                pt = prof_field_R[:, ix, iy, iz]
+                pm = dm_R[:, ix, iy, iz]
+                if pt[1] >= -0.70:
+                    continue
+                ab = np.where(pt > -0.70)[0]
+                if len(ab) == 0 or ab[0] == 0:
+                    continue
+                k = ab[0]
+                frac = (-0.70 - pt[k - 1]) / (pt[k] - pt[k - 1])
+                re_v = float(R_grid[k - 1] + frac * (R_grid[k] - R_grid[k - 1]))
+                v_Re.append(re_v)
+                v_dm.append(float(pm[k - 1] + frac * (pm[k] - pm[k - 1])))
+                if abs(re_v - Rt) < 4.0:
+                    ctrs.append((int(ix), int(iy), int(iz), re_v))
+            v_Re = np.array(v_Re)
+            v_dm = np.array(v_dm)
+            vs = np.abs(v_Re - Rt) < 4.0
+            val, cnt = round(float(-0.70 / v_dm[vs].mean()), 4), int(vs.sum())
+            return (val, cnt, ctrs) if return_ctrs else (val, cnt)
+
+        bp_P1_min, n_P1_min, ctrs_min = _grow_from_min(dtr_nl_R, dtr_nl_R, return_ctrs=True)
+        bp_P3_true_ctr, n_P3_true_ctr = _grow_from_min(dtr_nl_R, dtr_R)
+        bp_P3, n_P3 = _grow_from_min(dtr_R, dtr_R)
+        # Stacked radial bias profile b(r/Rv) inside the noiseless Markov voids (only for seed 777)
+        radial_3d = None
+        if seed == 777:
+            dm_3d = rho_m - 1.0
+            dtr_nl_3d = rho_tr_nl - 1.0
+            u_edges = np.linspace(0.0, 1.0, 11)
+            u_c = 0.5 * (u_edges[:-1] + u_edges[1:])
+            off = np.arange(-8, 9)
+            ox, oy, oz = np.meshgrid(off, off, off, indexing="ij")
+            r_off = np.sqrt(ox ** 2 + oy ** 2 + oz ** 2) * dx
+            sm = np.zeros(len(u_c)); snl = np.zeros(len(u_c)); cnt_u = np.zeros(len(u_c))
+            for ix, iy, iz, re_v in ctrs_min:
+                bi = np.digitize(r_off / re_v, u_edges) - 1
+                ixg = (ix + ox) % N; iyg = (iy + oy) % N; izg = (iz + oz) % N
+                dm_sub = dm_3d[ixg, iyg, izg]; nl_sub = dtr_nl_3d[ixg, iyg, izg]
+                for b in range(len(u_c)):
+                    mk = bi == b
+                    if np.any(mk):
+                        sm[b] += dm_sub[mk].sum(); snl[b] += nl_sub[mk].sum(); cnt_u[b] += mk.sum()
+            dm_p = sm / cnt_u; nl_p = snl / cnt_u
+            su_p = vbt.compute_tracer_curve(lps, z, vbt.HOD("cut", M_min=Mmin), dm_p, Rt, "PS", "SU", dL_fn, 400)["delta_tr"]
+            radial_3d = [
+                {"u": round(float(u), 2), "dm": round(float(m), 4), "b_sim": round(float(nl / m), 3), "b_SU": round(float(su / m), 3)}
+                for u, m, nl, su in zip(u_c, dm_p, nl_p, su_p)
+            ]
+        out_m = {
             "S_cell": round(S_cell, 4), "n_ratio": round(float(nL_cell.mean() / n_uncond), 4),
+            "sigma_m_box": round(float(np.std(dm_s)), 4),
             "b1_E_an": round(an_su["b1_E"], 4), "b1_sim": round(float(np.cov(dm_s.ravel(), dtr_nl_s.ravel())[0, 1] / np.var(dm_s)), 4),
             "bp_P1": round(float(dtr_nl_s[sel1].mean() / dm_s[sel1].mean()), 4),
+            "bp_P1_min": bp_P1_min, "n_P1_min": n_P1_min,
             "bp_SU_an": round(an_su["b_noiseless"], 4), "bp_ES_SK_an": round(an_sk["b_noiseless"], 4),
+            "bp_ES_THvol_an": round(an_thv["b_noiseless"], 4), "bp_ES_THr0_an": round(an_r0["b_noiseless"], 4),
             "bp_P2": round(float(dtr_s[sel2].mean() / dm_s[sel2].mean()), 4),
+            "bp_P3_true_ctr": bp_P3_true_ctr, "n_P3_true_ctr": n_P3_true_ctr,
+            "bp_P3": bp_P3, "n_P3": n_P3,
             "bp_ES_SK_Edd_an": round(an_sk["b_bayes_mean"], 4), "bp_ES_SK_Edd_emp": round(bp_Edd_sk_emp, 4),
+            "bp_ES_THvol_Edd_an": round(an_thv["b_bayes_mean"], 4), "bp_ES_THr0_Edd_an": round(an_r0["b_bayes_mean"], 4),
             "binned_curve": binned,
         }
+        if radial_3d is not None:
+            out_m["stacked_radial_profile"] = radial_3d
+        return out_m
 
-    out["ps_markov_check"] = run_exact_ps_markov()
-    pm = out["ps_markov_check"]
-    print(f"[2LPT PS Markov] b1={pm['b1_sim']:.3f} (an {pm['b1_E_an']:.3f}), P1={pm['bp_P1']:.3f} (ES_SK={pm['bp_ES_SK_an']:.3f}), "
-          f"P2={pm['bp_P2']:.3f} (emp={pm['bp_ES_SK_Edd_emp']:.3f})")
+    pm = run_exact_ps_markov(seed=777)
+    # 3-seed cosmic-variance uncertainty for the trough-centering decomposition
+    pm_seeds = [pm, run_exact_ps_markov(seed=778), run_exact_ps_markov(seed=779)]
+    trough_3seed = {}
+    for k in ("bp_P1", "bp_P1_min", "bp_P2", "bp_P3_true_ctr", "bp_P3"):
+        vals = np.array([r[k] for r in pm_seeds], dtype=float)
+        trough_3seed[k] = {"mean": round(float(vals.mean()), 4), "std": round(float(vals.std(ddof=1)), 4)}
+    pm["trough_3seed"] = trough_3seed
+    out["ps_markov_check"] = pm
+    print(f"[2LPT PS Markov] b1={pm['b1_sim']:.3f} (an {pm['b1_E_an']:.3f}), "
+          f"P1={trough_3seed['bp_P1']['mean']:.3f}+-{trough_3seed['bp_P1']['std']:.3f}, "
+          f"P1_min={trough_3seed['bp_P1_min']['mean']:.3f}+-{trough_3seed['bp_P1_min']['std']:.3f}, "
+          f"P2={trough_3seed['bp_P2']['mean']:.3f}+-{trough_3seed['bp_P2']['std']:.3f}, "
+          f"P3_true={trough_3seed['bp_P3_true_ctr']['mean']:.3f}+-{trough_3seed['bp_P3_true_ctr']['std']:.3f}, "
+          f"P3={trough_3seed['bp_P3']['mean']:.3f}+-{trough_3seed['bp_P3']['std']:.3f}")
+
+    # 2b. Exact Markov-consistent PS grid-resolution & box-size convergence (S_cell properly subtracted)
+    ps_conv = [
+        run_exact_ps_markov(L=500.0, N=64, seed=777, do_trough=False),
+        {k: pm[k] for k in ("S_cell", "n_ratio", "sigma_m_box", "b1_sim", "bp_P1", "bp_P2", "bp_ES_SK_Edd_emp")} | {"L": 500.0, "N": 96},
+        run_exact_ps_markov(L=500.0, N=128, seed=777, do_trough=False),
+        run_exact_ps_markov(L=750.0, N=128, seed=777, do_trough=False),
+    ]
+    out["ps_markov_conv"] = ps_conv
+    for rc in ps_conv:
+        print(f"[2LPT PS conv L={rc['L']:.0f} N={rc['N']}] S_cell={rc['S_cell']:.3f}, n_rat={rc['n_ratio']:.4f}, "
+              f"P1={rc['bp_P1']:.4f}, P2={rc['bp_P2']:.4f}, Edd_emp={rc['bp_ES_SK_Edd_emp']:.4f}")
 
     # 3. Box-resolution convergence N = 64, 96, 128 (+1 step beyond!)
     conv_N = []
@@ -789,10 +915,15 @@ def evaluate_published_datasets() -> dict:
             ("ST99", "ES_SK", "sph_gauss", "ST99_ES_SK"),
             ("ST99", "ES_TH_volavg", "sph_gauss", "ST99_ES_THvol"),
             ("ST99", "ES_TH_r0", "sph_gauss", "ST99_ES_THr0"),
+            ("ST99", "LGF", "sph_gauss", "ST99_LGF"),
             ("Tinker08", "SU", "sph_gauss", "T08_SU"),
             ("Tinker08", "SU", "lognormal", "T08_SU_LN"),
+            ("Tinker08", "ES_SK", "sph_gauss", "T08_ES_SK"),
+            ("Tinker08", "ES_TH_r0", "sph_gauss", "T08_ES_THr0"),
+            ("Tinker08", "LGF", "sph_gauss", "T08_LGF"),
             ("Watson13_FoF", "SU", "sph_gauss", "W13_SU"),
             ("PS", "SU", "sph_gauss", "PS_SU"),
+            ("PS", "ES_SK", "sph_gauss", "PS_ES_SK"),
         ]:
             b1 = bn = bm = bmed = bsnr = nb = 0.0
             nm_u, nd_u = (350, 120) if key == "ST99_ES_THvol" else (500, 200)
@@ -810,45 +941,296 @@ def evaluate_published_datasets() -> dict:
                 "b_noiseless": round(bn, 4), "b_edd_mean": round(bm, 4),
                 "b_edd_med": round(bmed, 4), "b_snr": round(bsnr, 4),
             }
-        # Also bias-matched Tinker08 (match M_min to measured b_eff_obs to isolate HMF b1_E offset!)
-        lm_m = optimize.brentq(
-            lambda lm: vbt.compute_tracer_curve(lps_w, z, vbt.HOD("m", M_min=10**lm), np.array([0.0]), 1e4, "Tinker08", "SU", dL_w[z], 400)["b1_E"] - be_obs,
-            11.5, 14.0, xtol=1e-3,
-        )
-        bm_t, bn_t, b1_t = 0.0, 0.0, 0.0
+        # Also bias-matched runs (match M_min to measured b_eff_obs to isolate HMF b1_E offset!)
+        for mod_m, md_m, key_m, lo_m, hi_m in [
+            ("Tinker08", "SU", "T08_bmatched", 11.5, 14.0),
+            ("Tinker08", "ES_SK", "T08_ES_SK_bmatched", 11.5, 14.0),
+            ("ST99", "SU", "ST99_SU_bmatched", 11.0, 14.2),
+            ("ST99", "ES_TH_r0", "ST99_THr0_bmatched", 11.0, 14.2),
+            ("PS", "SU", "PS_bmatched", 10.5, 14.0),
+            ("PS", "ES_SK", "PS_ES_SK_bmatched", 10.5, 14.0),
+        ]:
+            lm_m = optimize.brentq(
+                lambda lm: vbt.compute_tracer_curve(lps_w, z, vbt.HOD("m", M_min=10**lm), np.array([0.0]), 1e4, mod_m, "SU", dL_w[z], 400)["b1_E"] - be_obs,
+                lo_m, hi_m, xtol=1e-3,
+            )
+            bm_t, bn_t, b1_t = 0.0, 0.0, 0.0
+            for rb, wi in zip(R_bins, w):
+                if wi == 0: continue
+                r = vbt.predict_void_bias(lps_w, z, vbt.HOD("m", M_min=10**lm_m), -0.70, float(rb), mod_m, md_m, "sph_gauss", dL_w[z], 400, 200)
+                bm_t += wi * r["b_bayes_mean"]; bn_t += wi * r["b_noiseless"]; b1_t += wi * r["b1_E"]
+            row[key_m] = {"M_min_match": round(10**lm_m, 0), "b1_E": round(b1_t, 4), "b_noiseless": round(bn_t, 4), "b_edd_mean": round(bm_t, 4)}
+        # Diagnostic: match Tinker08's OWN internal PBS linear bias (instead of separate Tinker10 fit) to b_eff_obs
+        def _t08_pbs_diff(lm):
+            tc_p = vbt.compute_tracer_curve(lps_w, z, vbt.HOD("m", M_min=10**lm), np.array([-1e-3, 0.0, 1e-3]), 1e4, "Tinker08", "SU", dL_w[z], 400)
+            return float((tc_p["delta_tr"][2] - tc_p["delta_tr"][0]) / 2e-3) - be_obs
+        lm_pbs = optimize.brentq(_t08_pbs_diff, 11.5, 14.3, xtol=1e-3)
+        bm_p = bn_p = nb_p = 0.0
         for rb, wi in zip(R_bins, w):
             if wi == 0: continue
-            r = vbt.predict_void_bias(lps_w, z, vbt.HOD("m", M_min=10**lm_m), -0.70, float(rb), "Tinker08", "SU", "sph_gauss", dL_w[z], 400, 200)
-            bm_t += wi * r["b_bayes_mean"]; bn_t += wi * r["b_noiseless"]; b1_t += wi * r["b1_E"]
-        row["T08_bmatched"] = {"M_min_match": round(10**lm_m, 0), "b1_E": round(b1_t, 4), "b_noiseless": round(bn_t, 4), "b_edd_mean": round(bm_t, 4)}
+            r_p = vbt.predict_void_bias(lps_w, z, vbt.HOD("m", M_min=10**lm_pbs), -0.70, float(rb), "Tinker08", "SU", "sph_gauss", dL_w[z], 400, 200)
+            bm_p += wi * r_p["b_bayes_mean"]; bn_p += wi * r_p["b_noiseless"]; nb_p += wi * r_p["N_bar"]
+        row["T08_PBS_bmatched"] = {
+            "M_min_match": round(10**lm_pbs, 0), "N_bar_avg": round(nb_p, 2),
+            "b1_E_pbs": round(be_obs, 4), "b_noiseless": round(bn_p, 4), "b_edd_mean": round(bm_p, 4),
+        }
         c19_rows.append(row)
 
     # Summary linear fits & RMS errors vs b_punct(bc)
-    c19_summary = {}
+    # Primary slope/offset are fitted against the SAME x-axis as the measured relation (measured b_eff_obs);
+    # fits against each model's own b1_E, 1/sigma_y-weighted fits, ODR, linear scatter, and mass-cut strata are also stored.
+    x_obs = np.array([r["b_eff_obs"] for r in c19_rows])
+    x_obs_err = np.array([r["b_eff_err"] for r in c19_rows])
     yobs = np.array([r["b_punct_bc"] for r in c19_rows])
-    for key in ["ST99_SU", "ST99_ES_SK", "ST99_ES_THvol", "ST99_ES_THr0", "T08_SU", "T08_SU_LN", "W13_SU", "PS_SU"]:
+    yobs_err = np.array([r["b_punct_bc_err"] for r in c19_rows])
+    w_obs = 1.0 / yobs_err
+    s_obs_u, o_obs_u = np.polyfit(x_obs, yobs, 1)
+    s_obs_w, o_obs_w = np.polyfit(x_obs, yobs, 1, w=w_obs)
+    obs_lin_sc = float(100.0 * np.sqrt(np.mean(((s_obs_u * x_obs + o_obs_u - yobs) / yobs) ** 2)))
+    odr_fit = odr.ODR(odr.RealData(x_obs, yobs, sx=x_obs_err, sy=yobs_err),
+                      odr.Model(lambda B, x: B[0] * x + B[1]), beta0=[0.85, 0.42]).run()
+    c19_summary = {
+        "observed_9pt": {
+            "unweighted": {"slope": round(float(s_obs_u), 3), "offset": round(float(o_obs_u), 3),
+                           "lin_scatter_pct": round(obs_lin_sc, 2)},
+            "weighted": {"slope": round(float(s_obs_w), 3), "offset": round(float(o_obs_w), 3)},
+            "odr": {"slope": round(float(odr_fit.beta[0]), 4), "slope_err": round(float(odr_fit.sd_beta[0]), 4),
+                    "offset": round(float(odr_fit.beta[1]), 4), "offset_err": round(float(odr_fit.sd_beta[1]), 4)},
+            "published_c19": {"slope": 0.854, "slope_err": 0.007, "offset": 0.420, "offset_err": 0.010},
+        }
+    }
+    for key in [
+        "ST99_SU", "ST99_ES_SK", "ST99_ES_THvol", "ST99_ES_THr0", "ST99_LGF",
+        "T08_SU", "T08_SU_LN", "T08_ES_SK", "T08_ES_THr0", "T08_LGF",
+        "W13_SU", "PS_SU", "PS_ES_SK",
+    ]:
         xs = np.array([r[key]["b1_E"] for r in c19_rows])
         ynl = np.array([r[key]["b_noiseless"] for r in c19_rows])
         yed = np.array([r[key]["b_edd_mean"] for r in c19_rows])
-        s_nl, o_nl = np.polyfit(xs, ynl, 1)
-        s_ed, o_ed = np.polyfit(xs, yed, 1)
+        ymed = np.array([r[key]["b_edd_med"] for r in c19_rows])
+        s_nl, o_nl = np.polyfit(x_obs, ynl, 1)
+        s_ed, o_ed = np.polyfit(x_obs, yed, 1)
+        s_md, o_md = np.polyfit(x_obs, ymed, 1)
+        s_nl_w, o_nl_w = np.polyfit(x_obs, ynl, 1, w=w_obs)
+        s_ed_w, o_ed_w = np.polyfit(x_obs, yed, 1, w=w_obs)
+        s_nl_b1, o_nl_b1 = np.polyfit(xs, ynl, 1)
+        s_ed_b1, o_ed_b1 = np.polyfit(xs, yed, 1)
         rel_nl = (ynl - yobs) / yobs
         rel_ed = (yed - yobs) / yobs
+        rel_md = (ymed - yobs) / yobs
+        rel_b1 = (xs - x_obs) / x_obs
+        sc_nl = float(100.0 * np.sqrt(np.mean(((s_nl * x_obs + o_nl - ynl) / ynl) ** 2)))
+        sc_ed = float(100.0 * np.sqrt(np.mean(((s_ed * x_obs + o_ed - yed) / yed) ** 2)))
         c19_summary[key] = {
-            "noiseless": {"slope": round(float(s_nl), 3), "offset": round(float(o_nl), 3),
-                          "mean_pct": round(float(100 * rel_nl.mean()), 2), "rms_pct": round(float(100 * np.sqrt(np.mean(rel_nl**2))), 2)},
-            "edd_mean": {"slope": round(float(s_ed), 3), "offset": round(float(o_ed), 3),
-                         "mean_pct": round(float(100 * rel_ed.mean()), 2), "rms_pct": round(float(100 * np.sqrt(np.mean(rel_ed**2))), 2)},
+            "b1_E_vs_beff": {
+                "mean_pct": round(float(100 * rel_b1.mean()), 2) + 0.0,
+                "rms_pct": round(float(100 * np.sqrt(np.mean(rel_b1**2))), 2) + 0.0,
+                "min_pct": round(float(100 * rel_b1.min()), 2) + 0.0,
+                "max_pct": round(float(100 * rel_b1.max()), 2) + 0.0,
+            },
+            "noiseless": {
+                "slope": round(float(s_nl), 3) + 0.0, "offset": round(float(o_nl), 3) + 0.0,
+                "slope_w": round(float(s_nl_w), 3) + 0.0, "offset_w": round(float(o_nl_w), 3) + 0.0,
+                "slope_vs_b1E": round(float(s_nl_b1), 3) + 0.0, "offset_vs_b1E": round(float(o_nl_b1), 3) + 0.0,
+                "mean_pct": round(float(100 * rel_nl.mean()), 2) + 0.0, "rms_pct": round(float(100 * np.sqrt(np.mean(rel_nl**2))), 2) + 0.0,
+                "lin_scatter_pct": round(sc_nl, 2) + 0.0,
+            },
+            "edd_mean": {
+                "slope": round(float(s_ed), 3) + 0.0, "offset": round(float(o_ed), 3) + 0.0,
+                "slope_w": round(float(s_ed_w), 3) + 0.0, "offset_w": round(float(o_ed_w), 3) + 0.0,
+                "slope_vs_b1E": round(float(s_ed_b1), 3) + 0.0, "offset_vs_b1E": round(float(o_ed_b1), 3) + 0.0,
+                "mean_pct": round(float(100 * rel_ed.mean()), 2) + 0.0, "rms_pct": round(float(100 * np.sqrt(np.mean(rel_ed**2))), 2) + 0.0,
+                "lin_scatter_pct": round(sc_ed, 2) + 0.0,
+            },
+            "edd_med": {
+                "slope": round(float(s_md), 3) + 0.0, "offset": round(float(o_md), 3) + 0.0,
+                "mean_pct": round(float(100 * rel_md.mean()), 2) + 0.0, "rms_pct": round(float(100 * np.sqrt(np.mean(rel_md**2))), 2) + 0.0,
+            },
         }
-    # Add T08_bmatched summary
-    xs_m = np.array([r["b_eff_obs"] for r in c19_rows])
-    yed_m = np.array([r["T08_bmatched"]["b_edd_mean"] for r in c19_rows])
-    s_m, o_m = np.polyfit(xs_m, yed_m, 1)
-    rel_m = (yed_m - yobs) / yobs
-    c19_summary["T08_bmatched"] = {
-        "edd_mean": {"slope": round(float(s_m), 3), "offset": round(float(o_m), 3),
-                     "mean_pct": round(float(100 * rel_m.mean()), 2), "rms_pct": round(float(100 * np.sqrt(np.mean(rel_m**2))), 2)},
+    # Add b_eff-matched summaries (b1_E == b_eff_obs identically)
+    for key_m in ["T08_bmatched", "T08_PBS_bmatched", "T08_ES_SK_bmatched", "ST99_SU_bmatched", "ST99_THr0_bmatched", "PS_bmatched", "PS_ES_SK_bmatched"]:
+        ynl_m = np.array([r[key_m]["b_noiseless"] for r in c19_rows])
+        yed_m = np.array([r[key_m]["b_edd_mean"] for r in c19_rows])
+        sn_m, on_m = np.polyfit(x_obs, ynl_m, 1)
+        se_m, oe_m = np.polyfit(x_obs, yed_m, 1)
+        sn_mw, on_mw = np.polyfit(x_obs, ynl_m, 1, w=w_obs)
+        se_mw, oe_mw = np.polyfit(x_obs, yed_m, 1, w=w_obs)
+        rnl_m = (ynl_m - yobs) / yobs
+        red_m = (yed_m - yobs) / yobs
+        sc_em = float(100.0 * np.sqrt(np.mean(((se_m * x_obs + oe_m - yed_m) / yed_m) ** 2)))
+        c19_summary[key_m] = {
+            "noiseless": {
+                "slope": round(float(sn_m), 3) + 0.0, "offset": round(float(on_m), 3) + 0.0,
+                "slope_w": round(float(sn_mw), 3) + 0.0, "offset_w": round(float(on_mw), 3) + 0.0,
+                "mean_pct": round(float(100 * rnl_m.mean()), 2) + 0.0, "rms_pct": round(float(100 * np.sqrt(np.mean(rnl_m**2))), 2) + 0.0,
+            },
+            "edd_mean": {
+                "slope": round(float(se_m), 3) + 0.0, "offset": round(float(oe_m), 3) + 0.0,
+                "slope_w": round(float(se_mw), 3) + 0.0, "offset_w": round(float(oe_mw), 3) + 0.0,
+                "mean_pct": round(float(100 * red_m.mean()), 2) + 0.0, "rms_pct": round(float(100 * np.sqrt(np.mean(red_m**2))), 2) + 0.0,
+                "lin_scatter_pct": round(sc_em, 2) + 0.0,
+            },
+        }
+    # Mass-cut stratification diagnostic (M_min = 2e12, 5e12, 1e13 across z = 0, 0.55, 1.0)
+    mass_strata = {}
+    for Mmin in (2.0e12, 5.0e12, 1.0e13):
+        sub = [r for r in c19_rows if r["M_min"] == Mmin]
+        xs_s = np.array([r["b_eff_obs"] for r in sub])
+        yo_s = np.array([r["b_punct_bc"] for r in sub])
+        so_s, oo_s = np.polyfit(xs_s, yo_s, 1)
+        entry = {"obs_slope": round(float(so_s), 3), "obs_offset": round(float(oo_s), 3)}
+        for k, col, tag in [
+            ("T08_SU", "b_edd_mean", "T08_SU_edd"),
+            ("T08_bmatched", "b_edd_mean", "T08_bmatched_edd"),
+            ("ST99_SU", "b_edd_mean", "ST99_SU_edd"),
+            ("PS_SU", "b_noiseless", "PS_SU_nl"),
+            ("ST99_ES_THr0", "b_noiseless", "ST99_THr0_nl"),
+        ]:
+            ym_s = np.array([r[k][col] for r in sub])
+            sm_s, om_s = np.polyfit(xs_s, ym_s, 1)
+            rel_s = 100.0 * (ym_s - yo_s) / yo_s
+            entry[tag] = {"slope": round(float(sm_s), 3), "offset": round(float(om_s), 3),
+                          "mean_pct": round(float(rel_s.mean()), 2) + 0.0,
+                          "res_pct_by_z": [round(float(v), 2) for v in rel_s]}
+        mass_strata[f"{Mmin:.0e}"] = entry
+    c19_summary["mass_cut_stratification"] = mass_strata
+
+    # Robustness check A: Tinker et al. (2010, arXiv:1001.3162, Eq. 8 & Table 4) normalized HMF vs Tinker08 HMF
+    def _t10_fnu(nu, zv):
+        beta = 0.589 * (1.0 + zv) ** 0.20
+        phi = -0.729 * (1.0 + zv) ** (-0.08)
+        eta = -0.243 * (1.0 + zv) ** 0.27
+        gamma = 0.864 * (1.0 + zv) ** (-0.01)
+        return 0.368 * (1.0 + (beta * nu) ** (-2.0 * phi)) * (nu ** (2.0 * eta)) * np.exp(-0.5 * gamma * (nu ** 2))
+    t10_nl, t10_ed = [], []
+    for r in c19_rows:
+        zv, Mmin = r["z"], r["M_min"]
+        w = tab1[(Mmin, zv)] / tab1[(Mmin, zv)].sum()
+        Dz_v, _ = vbt.growth_factor_and_rate(vbt.WMAP7_CODECS, zv)
+        dc_v = vbt.WMAP7_CODECS.delta_sc_z(zv)
+        lnM_v = np.linspace(math.log(Mmin), math.log(1e16), 500)
+        M_v = np.exp(lnM_v)
+        sig0_v, dlnsig_v = lps_w.sigma_and_dlnsig_dlnM(M_v)
+        sig_v = sig0_v * Dz_v
+        nf_v, _ = integrate.quad(lambda nu: _t10_fnu(nu, zv), 0.0, 30.0)
+        fs_v = lambda nu_t: (nu_t * _t10_fnu(nu_t, zv)) / nf_v
+        nbar_v = float(np.trapezoid((vbt.WMAP7_CODECS.rho_m0 / M_v) * fs_v(dc_v / sig_v) * dlnsig_v, lnM_v))
+        dE_v = np.linspace(-0.96, 0.50, 200)
+        dL_v = dL_w[zv](dE_v)
+        nc_v = np.array([
+            float(np.trapezoid((1.0 + dE) * (vbt.WMAP7_CODECS.rho_m0 / M_v) * fs_v((dc_v - dL) / sig_v) * dlnsig_v, lnM_v))
+            if dc_v - dL > 0 else 0.0 for dE, dL in zip(dE_v, dL_v)
+        ])
+        bn_v = -0.70 / float(np.interp(-0.70, nc_v / nbar_v - 1.0, dE_v))
+        bm_v = 0.0
+        for rb, wi in zip(R_bins, w):
+            if wi == 0: continue
+            RL_v = rb * (1.0 + dE_v) ** (1.0 / 3.0)
+            sigL_v = np.sqrt(lps_w.sigma2(RL_v)) * Dz_v
+            nuL_v = dL_v / sigL_v
+            lp_v = -0.5 * (nuL_v ** 2) + np.log(np.maximum(np.abs(np.gradient(nuL_v, dE_v)), 1e-30)) - np.log(1.0 + dE_v)
+            V_v = (4.0 * math.pi / 3.0) * (rb ** 3)
+            Nobs_v = 0.30 * nbar_v * V_v; mu_v = nc_v * V_v
+            ll_v = np.where(mu_v > 1e-12, Nobs_v * np.log(np.maximum(mu_v, 1e-12)) - mu_v - special.gammaln(Nobs_v + 1.0), -1e12)
+            p_v = np.exp(lp_v + ll_v - np.max(lp_v + ll_v)); p_v /= np.trapezoid(p_v, dE_v)
+            bm_v += wi * (-0.70 / float(np.trapezoid(p_v * dE_v, dE_v)))
+        t10_nl.append(bn_v); t10_ed.append(bm_v)
+    t10_nl = np.array(t10_nl); t10_ed = np.array(t10_ed)
+    st10_n, ot10_n = np.polyfit(x_obs, t10_nl, 1)
+    st10_e, ot10_e = np.polyfit(x_obs, t10_ed, 1)
+    st10_ew, ot10_ew = np.polyfit(x_obs, t10_ed, 1, w=w_obs)
+    rt10_n = (t10_nl - yobs) / yobs; rt10_e = (t10_ed - yobs) / yobs
+    c19_summary["T10_HMF_SU_check"] = {
+        "noiseless": {"slope": round(float(st10_n), 3), "offset": round(float(ot10_n), 3),
+                      "mean_pct": round(float(100 * rt10_n.mean()), 2) + 0.0, "rms_pct": round(float(100 * np.sqrt(np.mean(rt10_n**2))), 2)},
+        "edd_mean": {"slope": round(float(st10_e), 3), "offset": round(float(ot10_e), 3),
+                     "slope_w": round(float(st10_ew), 3), "offset_w": round(float(ot10_ew), 3),
+                     "mean_pct": round(float(100 * rt10_e.mean()), 2) + 0.0, "rms_pct": round(float(100 * np.sqrt(np.mean(rt10_e**2))), 2)},
     }
+
+    # Robustness check B: 2-scale concentric-sphere upcrossing (N_in(0.6 R_E) <= 0.3 Nbar_in AND N_tot(R_E) == 0.3 Nbar_tot)
+    y_1s, y_2s = [], []
+    for r in c19_rows:
+        zv, Mmin, Re_m = r["z"], r["M_min"], r["R_mean"]
+        R_in = 0.60 * Re_m
+        Dz_v, _ = vbt.growth_factor_and_rate(vbt.WMAP7_CODECS, zv)
+        V_tot = (4.0 * math.pi / 3.0) * Re_m ** 3
+        V1 = (4.0 * math.pi / 3.0) * R_in ** 3
+        V2 = V_tot - V1
+        dE_tab = np.linspace(-0.98, 2.0, 220)
+        tc_u = vbt.compute_tracer_curve(lps_w, zv, vbt.HOD("c", M_min=Mmin), dE_tab, Re_m, "Tinker08", "SU", dL_w[zv], 350)
+        nbar_u = float(tc_u["n_bar"])
+        g_tot = np.linspace(-0.92, 0.35, 95); g_in = np.linspace(-0.95, 0.50, 95)
+        DT, DI = np.meshgrid(g_tot, g_in, indexing="ij")
+        DSH = (V_tot * DT - V1 * DI) / V2
+        valid = DSH > -0.98
+        DLT = dL_w[zv](DT); DLI = dL_w[zv](DI)
+        RL_t = Re_m * (1.0 + g_tot) ** (1.0 / 3.0); RL_i = R_in * (1.0 + g_in) ** (1.0 / 3.0)
+        S22 = lps_w.sigma2(RL_t) * (Dz_v ** 2); S11 = lps_w.sigma2(RL_i) * (Dz_v ** 2)
+        S12 = np.array([lps_w.S_cross_r0(RL_i, float(rt)) * (Dz_v ** 2) for rt in RL_t])
+        rho_c = np.clip(S12 / np.sqrt(S22[:, None] * S11[None, :]), -0.995, 0.995)
+        nu_t = DLT / np.sqrt(S22[:, None]); nu_i = DLI / np.sqrt(S11[None, :])
+        dnu_t = np.abs(np.gradient(dL_w[zv](g_tot) / np.sqrt(S22), g_tot))[:, None]
+        dnu_i = np.abs(np.gradient(dL_w[zv](g_in) / np.sqrt(S11), g_in))[None, :]
+        omr2 = 1.0 - rho_c ** 2
+        log_p2 = (
+            -0.5 * nu_t ** 2 + np.log(np.maximum(dnu_t, 1e-30)) - np.log(1.0 + DT)
+            - 0.5 * ((nu_i - rho_c * nu_t) ** 2) / omr2 - 0.5 * np.log(omr2) + np.log(np.maximum(dnu_i, 1e-30))
+        )
+        k_tot = max(1, int(round(0.30 * nbar_u * V_tot)))
+        k_in_max = min(k_tot, int(math.floor(0.30 * nbar_u * V1)))
+        mu1 = np.maximum(np.interp(DI, dE_tab, tc_u["n_cond"]) * V1, 1e-12)
+        mu2 = np.maximum(np.interp(np.clip(DSH, -0.98, 2.0), dE_tab, tc_u["n_cond"]) * V2, 1e-12)
+        mu_tot = mu1 + mu2
+        ll_tot = k_tot * np.log(mu_tot) - mu_tot - special.gammaln(k_tot + 1.0)
+        cdf_up = np.where(valid, stats.binom.cdf(k_in_max, k_tot, np.clip(mu1 / mu_tot, 1e-12, 1.0 - 1e-12)), 0.0)
+        lp1 = np.where(valid, log_p2 + ll_tot, -1e12)
+        w1 = np.exp(lp1 - np.max(lp1)); w2 = w1 * cdf_up
+        dtr_k = k_tot / (nbar_u * V_tot) - 1.0
+        y_1s.append(dtr_k / float(np.sum(w1 * DT) / np.sum(w1)))
+        y_2s.append(dtr_k / float(np.sum(w2 * DT) / np.sum(w2)))
+    y_1s = np.array(y_1s); y_2s = np.array(y_2s)
+    s1u, o1u = np.polyfit(x_obs, y_1s, 1); s2u, o2u = np.polyfit(x_obs, y_2s, 1)
+    sh_pct = 100.0 * (y_2s - y_1s) / y_1s
+    c19_summary["two_scale_upcrossing_check"] = {
+        "one_scale_Rmean": {"slope": round(float(s1u), 3), "offset": round(float(o1u), 3),
+                            "mean_pct": round(float(100 * ((y_1s - yobs) / yobs).mean()), 2) + 0.0,
+                            "rms_pct": round(float(100 * np.sqrt(np.mean(((y_1s - yobs) / yobs) ** 2))), 2)},
+        "two_scale_upcross": {"slope": round(float(s2u), 3), "offset": round(float(o2u), 3),
+                              "mean_pct": round(float(100 * ((y_2s - yobs) / yobs).mean()), 2) + 0.0,
+                              "rms_pct": round(float(100 * np.sqrt(np.mean(((y_2s - yobs) / yobs) ** 2))), 2)},
+        "shift_min_pct": round(float(sh_pct.min()), 2), "shift_max_pct": round(float(sh_pct.max()), 2),
+    }
+
+    # Robustness check C: Matter-prior PDF sensitivity at R_mean (sph_gauss vs lognormal vs symmetric Gaussian)
+    prior_sens = {}
+    for pname in ("sph_gauss", "lognormal", "gaussian"):
+        yp = []
+        for r in c19_rows:
+            zv, Mmin, Re_m = r["z"], r["M_min"], r["R_mean"]
+            if pname in ("sph_gauss", "lognormal"):
+                rp = vbt.predict_void_bias(lps_w, zv, vbt.HOD("cut", M_min=Mmin), -0.70, Re_m, "Tinker08", "SU", pname, dL_w[zv], 400, 200)
+                yp.append(rp["b_bayes_mean"])
+            else:
+                dEg = np.linspace(-0.96, 0.50, 200)
+                tcg = vbt.compute_tracer_curve(lps_w, zv, vbt.HOD("cut", M_min=Mmin), dEg, Re_m, "Tinker08", "SU", dL_w[zv], 400)
+                sig_m = math.sqrt(float(lps_w.sigma2(Re_m))) * float(tcg["Dz"])
+                lpg = -0.5 * (dEg / sig_m) ** 2
+                Vg = (4.0 * math.pi / 3.0) * Re_m ** 3
+                Nob = 0.30 * float(tcg["n_bar"]) * Vg
+                mug = tcg["n_cond"] * Vg
+                llg = np.where(mug > 1e-12, Nob * np.log(np.maximum(mug, 1e-12)) - mug - special.gammaln(Nob + 1.0), -1e12)
+                pg = np.exp(lpg + llg - np.max(lpg + llg)); pg /= np.trapezoid(pg, dEg)
+                yp.append(-0.70 / float(np.trapezoid(pg * dEg, dEg)))
+        yp = np.array(yp)
+        sp, op = np.polyfit(x_obs, yp, 1)
+        rel_p = (yp - yobs) / yobs
+        prior_sens[pname] = {
+            "slope": round(float(sp), 3), "offset": round(float(op), 3),
+            "mean_pct": round(float(100 * rel_p.mean()), 2) + 0.0,
+            "rms_pct": round(float(100 * np.sqrt(np.mean(rel_p ** 2))), 2),
+        }
+    c19_summary["prior_sensitivity_Rmean"] = prior_sens
     # Radius dependence b_punct(R_eff) at z=0, 0.55, 1.00 for M_min=5e12
     R_scan = np.linspace(15.0, 60.0, 19)
     r_curves = {}
@@ -867,9 +1249,10 @@ def evaluate_published_datasets() -> dict:
     lps_f = vbt.LinearPowerSpectrum(vbt.FLAGSHIP_EUCLID)
     flagship_bins = [(0.99, 10.28, 2.30), (1.08, 11.02, 2.24), (1.17, 11.74, 2.18),
                      (1.26, 12.63, 2.12), (1.39, 13.51, 2.06), (1.58, 14.45, 2.00)]
+    dlf_map = {z: vbt.make_delta_L_interpolator(vbt.FLAGSHIP_EUCLID, z) for z, _, _ in flagship_bins}
     fl_rows = []
     for z, mgs, fcut in flagship_bins:
-        dlf = vbt.make_delta_L_interpolator(vbt.FLAGSHIP_EUCLID, z)
+        dlf = dlf_map[z]
         Dz, fz = vbt.growth_factor_and_rate(vbt.FLAGSHIP_EUCLID, z)
         n_tgt = mgs ** (-3.0)
         lnM_s = np.linspace(math.log(1e11), math.log(1e14), 160)
@@ -909,6 +1292,41 @@ def evaluate_published_datasets() -> dict:
     s_fz, o_fz = np.polyfit([r["b1_E_cut"] for r in fl_rows], [r["b_zsp_cut"] for r in fl_rows], 1)
     s_hr, o_hr = np.polyfit([r["b1_E_hod"] for r in fl_rows], [r["b_real_hod"] for r in fl_rows], 1)
     s_hz, o_hz = np.polyfit([r["b1_E_hod"] for r in fl_rows], [r["b_zsp_hod"] for r in fl_rows], 1)
+    # Cross-model real-space check on Flagship (testing PS and ES_TH_r0 when F_real is evaluated at each model's own b1_E)
+    fl_cross = {}
+    lnM_fc = np.linspace(math.log(1e11), math.log(1e14), 160)
+    sig0_fc, dlnsig_fc = lps_f.sigma_and_dlnsig_dlnM(np.exp(lnM_fc))
+    for mod_f, md_f, lbl_f in [
+        ("Tinker08", "SU", "T08_SU"),
+        ("ST99", "SU", "ST99_SU"),
+        ("ST99", "ES_SK", "ST99_ES_SK"),
+        ("ST99", "ES_TH_r0", "ST99_ES_THr0"),
+        ("PS", "SU", "PS_SU"),
+        ("PS", "ES_SK", "PS_ES_SK"),
+    ]:
+        b1_c, nl_c, ed_c, fo_c = [], [], [], []
+        for z, mgs, fcut in flagship_bins:
+            Dz_f, _ = vbt.growth_factor_and_rate(vbt.FLAGSHIP_EUCLID, z)
+            dc_f = vbt.FLAGSHIP_EUCLID.delta_sc_z(z)
+            fs_fc, _, _ = vbt.hmf_fsigma_and_b1b2(sig0_fc * Dz_f, z, dc_f, mod_f)
+            dn_fc = (vbt.FLAGSHIP_EUCLID.rho_m0 / np.exp(lnM_fc)) * fs_fc * dlnsig_fc
+            nc_fc = 0.60 * np.array([np.trapezoid(dn_fc[i:], lnM_fc[i:]) for i in range(len(lnM_fc))])
+            Mm_f = float(np.exp(np.interp(mgs ** (-3.0), nc_fc[::-1], lnM_fc[::-1])))
+            rf = vbt.predict_void_bias(lps_f, z, vbt.HOD("f", M_min=Mm_f, f_ic=0.60), -0.70, 1.15 * fcut * mgs,
+                                       mod_f, md_f, "sph_gauss", dlf_map[z], 400, 180)
+            b1_c.append(rf["b1_E"]); nl_c.append(rf["b_noiseless"]); ed_c.append(rf["b_bayes_mean"])
+            fo_c.append(0.96 * rf["b1_E"] + 0.26)
+        b1_c = np.array(b1_c); nl_c = np.array(nl_c); ed_c = np.array(ed_c); fo_c = np.array(fo_c)
+        sn_f, on_f = np.polyfit(b1_c, nl_c, 1); se_f, oe_f = np.polyfit(b1_c, ed_c, 1)
+        rnl_f = (nl_c - fo_c) / fo_c; red_f = (ed_c - fo_c) / fo_c
+        fl_cross[lbl_f] = {
+            "noiseless": {"slope": round(float(sn_f), 3), "offset": round(float(on_f), 3),
+                          "mean_pct": round(float(100 * rnl_f.mean()), 2) + 0.0,
+                          "rms_pct": round(float(100 * np.sqrt(np.mean(rnl_f ** 2))), 2)},
+            "edd_mean": {"slope": round(float(se_f), 3), "offset": round(float(oe_f), 3),
+                         "mean_pct": round(float(100 * red_f.mean()), 2) + 0.0,
+                         "rms_pct": round(float(100 * np.sqrt(np.mean(red_f ** 2))), 2)},
+        }
     out["contarini2022_flagship"] = {
         "rows": fl_rows,
         "fits": {
@@ -919,6 +1337,7 @@ def evaluate_published_datasets() -> dict:
             "obs_real": {"slope": 0.96, "slope_err": 0.03, "offset": 0.26, "offset_err": 0.06},
             "obs_zsp": {"slope": 0.96, "slope_err": 0.04, "offset": 0.44, "offset_err": 0.07},
         },
+        "cross_model_real": fl_cross,
     }
 
     # === 3. Monllor-Berbegal et al. (2026, arXiv:2610.18348) DESI DR1 BGS & LRG ===
@@ -1018,50 +1437,54 @@ def make_figures(data: dict) -> None:
     c19 = data["published"]["contarini2019"]
     rows = c19["rows"]
 
-    # Fig 1: b_punct vs b_eff — Contarini 2019 vs zero-tuning theory decomposition
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.5), gridspec_kw={"width_ratios": [1.35, 1.0]})
+    # Fig 1: b_punct vs measured b_eff — Contarini 2019 vs zero-tuning theory (common b_eff x-axis)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.4, 4.6), gridspec_kw={"width_ratios": [1.3, 1.05]})
     be_obs = np.array([r["b_eff_obs"] for r in rows])
     bp_bc = np.array([r["b_punct_bc"] for r in rows])
     bp_err = np.array([r["b_punct_bc_err"] for r in rows])
+    idx_o = np.argsort(be_obs)
     b_line = np.linspace(1.0, 2.9, 100)
     ax1.plot(b_line, b_line, "k:", lw=1.0, label=r"$b_{\rm void} = b_{\rm eff}$")
     ax1.plot(b_line, 0.854 * b_line + 0.420, "k--", lw=1.3, label=r"Contarini+19 fit: $0.854\,b_{\rm eff}+0.420$")
-    ax1.errorbar(be_obs, bp_bc, yerr=bp_err, fmt="ko", ms=6, capsize=3, zorder=5, label=r"Contarini+19 $b_{\rm punct}$(bc)")
+    ax1.errorbar(be_obs, bp_bc, yerr=bp_err, fmt="ko", ms=6, capsize=3, zorder=6, label=r"Contarini+19 $b_{\rm punct}$(bc)")
     for key, lbl, col, mk, use_nl in [
         ("T08_SU", "T08 SU (noiseless)", "#d95f02", "s", True),
-        ("ST99_ES_SK", "ST99 ES sharp-$k$ (noiseless)", "#7570b3", "^", True),
-        ("T08_SU", "T08 SU + Poisson/Bayes", "#1b9e77", "o", False),
-        ("ST99_SU", "ST99 SU + Poisson/Bayes", "#386cb0", "D", False),
-        ("PS_SU", "PS SU + Poisson/Bayes", "#e7298a", "v", False),
+        ("T08_SU", "T08 SU + Bayes", "#1b9e77", "o", False),
+        ("T08_bmatched", r"T08 ($b_{\rm eff}$-matched) + Bayes", "#e6ab02", "*", False),
+        ("ST99_SU", "ST99 SU + Bayes", "#386cb0", "D", False),
+        ("PS_SU", "PS SU (noiseless)", "#e7298a", "v", True),
+        ("ST99_ES_THr0", r"ST99 ES$_{\rm TH}(r=0)$ (noiseless)", "#7570b3", "^", True),
     ]:
-        xs = np.array([r[key]["b1_E"] for r in rows])
         ys = np.array([r[key]["b_noiseless" if use_nl else "b_edd_mean"] for r in rows])
-        idx = np.argsort(xs)
-        ax1.plot(xs[idx], ys[idx], marker=mk, ms=4.5, lw=1.4, color=col, ls=":" if use_nl else "-", label=lbl)
-    ax1.set_xlabel(r"Large-scale Eulerian bias $b_{\rm eff}$ (or predicted $b_1^E$)")
+        msz = 6.5 if mk == "*" else 4.5
+        ax1.plot(be_obs[idx_o], ys[idx_o], marker=mk, ms=msz, lw=1.4, color=col,
+                 ls=":" if use_nl else "-", label=lbl)
+    ax1.set_xlabel(r"Measured large-scale Eulerian bias $b_{\rm eff}$")
     ax1.set_ylabel(r"Void tracer bias $b_{\rm punct} = \Delta_{\rm tr}/\Delta_m$ ($\Delta_{\rm tr}=-0.7$)")
-    ax1.set_title("Contarini+19 (CoDECS WMAP7): zero-tuning theory")
-    ax1.legend(loc="upper left", frameon=True, fontsize=7.6)
+    ax1.set_title(r"Contarini+19 (CoDECS WMAP7): common $b_{\rm eff}$ axis")
+    ax1.legend(loc="upper left", frameon=True, fontsize=7.4)
     ax1.grid(alpha=0.25)
 
     # Panel 2: Relative residuals vs b_punct(bc)
     for key, lbl, col, mk, use_nl in [
         ("T08_SU", "T08 SU (noiseless)", "#d95f02", "s", True),
         ("T08_SU", "T08 SU + Bayes", "#1b9e77", "o", False),
-        ("ST99_SU", "ST99 SU + Bayes", "#386cb0", "D", False),
+        ("T08_bmatched", r"T08 ($b_{\rm eff}$-matched) + Bayes", "#e6ab02", "*", False),
+        ("PS_SU", "PS SU (noiseless)", "#e7298a", "v", True),
+        ("ST99_ES_THr0", r"ST99 ES$_{\rm TH}(r=0)$ (noiseless)", "#7570b3", "^", True),
+        ("ST99_ES_THr0", r"ST99 ES$_{\rm TH}(r=0)$ + Bayes", "#7570b3", "^", False),
     ]:
         ys = np.array([r[key]["b_noiseless" if use_nl else "b_edd_mean"] for r in rows])
-        ax2.plot(be_obs, 100.0 * (ys - bp_bc) / bp_bc, marker=mk, ms=5, lw=1.4, color=col,
-                 ls=":" if use_nl else "-", label=lbl)
-    ym = np.array([r["T08_bmatched"]["b_edd_mean"] for r in rows])
-    ax2.plot(be_obs, 100.0 * (ym - bp_bc) / bp_bc, marker="*", ms=7, lw=1.4, color="#e6ab02", label=r"T08 ($b_1^E$-matched) + Bayes")
+        msz = 6.5 if mk == "*" else 4.5
+        ax2.plot(be_obs[idx_o], 100.0 * (ys[idx_o] - bp_bc[idx_o]) / bp_bc[idx_o],
+                 marker=mk, ms=msz, lw=1.4, color=col, ls=":" if use_nl else "-", label=lbl)
     ax2.axhspan(-5, 5, color="gray", alpha=0.12)
     ax2.axhline(0, color="k", lw=0.8)
     ax2.set_xlabel(r"Measured $b_{\rm eff}$")
     ax2.set_ylabel(r"Relative error vs $b_{\rm punct}$(bc) [%]")
-    ax2.set_title("Residuals (noiseless fails by $-15\%$; Bayes closes gap)")
-    ax2.set_ylim(-25, 12)
-    ax2.legend(loc="lower left", frameon=True, fontsize=7.8)
+    ax2.set_title(r"Relative residuals vs $b_{\rm punct}$(bc)")
+    ax2.set_ylim(-24, 32)
+    ax2.legend(loc="upper left", frameon=True, fontsize=7.2)
     ax2.grid(alpha=0.25)
     fig.tight_layout()
     fig.savefig(FIG_DIR / "fig1_contarini2019_decomposition.png")
@@ -1165,9 +1588,11 @@ def make_figures(data: dict) -> None:
     ax2.set_ylabel(r"Void halo bias profile $b(r)=\delta_h(r)/\delta_m(r)$")
     ax2_t.set_ylabel(r"Top-hat cross-correlation $S_\times(r)/S_v$", color="#386cb0")
     ax2.set_title(r"Radial bias profile ($z=0.49, M\geq10^{13}\,h^{-1}M_\odot$)")
+    ax2.set_ylim(1.08, 2.38)
+    ax2_t.set_ylim(0.75, 1.38)
     h1, l1 = ax2.get_legend_handles_labels()
     h2, l2 = ax2_t.get_legend_handles_labels()
-    ax2.legend(h1 + h2, l1 + l2, loc="lower left", fontsize=7.8)
+    ax2.legend(h1 + h2, l1 + l2, loc="upper left", frameon=True, fontsize=7.6)
     ax2.grid(alpha=0.25)
     fig.tight_layout()
     fig.savefig(FIG_DIR / "fig4_elucid_and_radial_profile.png")
@@ -1185,6 +1610,7 @@ def make_figures(data: dict) -> None:
     ax1.set_yticklabels([r["label"] for r in dr], fontsize=8)
     ax1.set_xlabel(r"Effective void tracer bias $b$")
     ax1.set_title("DESI DR1 BGS & LRG (mass-cut and Yuan+23 HOD)")
+    ax1.set_xlim(0.0, 2.48)
     ax1.legend(loc="lower right", fontsize=7.5)
     ax1.grid(axis="x", alpha=0.25)
 
@@ -1197,6 +1623,7 @@ def make_figures(data: dict) -> None:
     ax2.set_xlabel(r"Void tracer threshold $\Delta_{\rm v,tr}$")
     ax2.set_ylabel(r"$b_{\rm punct}(\Delta_{\rm v,tr})$ ($R_E=25\,h^{-1}$Mpc)")
     ax2.set_title(r"Threshold dependence (dotted: SU; solid: SU+Bayes)")
+    ax2.set_ylim(1.22, 2.88)
     ax2.legend(loc="upper left", fontsize=8)
     ax2.grid(alpha=0.25)
     fig.tight_layout()
