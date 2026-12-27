@@ -12,7 +12,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-# Curated 18-simulation, 65-dataset suite covering:
+# Curated 18-simulation, 66-dataset suite covering:
 #   - q=1 nonspinning baseline (5 Levs) & longer (3 Levs)
 #   - mass-ratio ladder q=1.5, 2, 3, 4, 7, 10 (nonspinning, 3-4 Levs)
 #   - aligned spin: high positive chi_eff=+0.98 (4 Levs), unequal-mass q=2,3 (4 Levs)

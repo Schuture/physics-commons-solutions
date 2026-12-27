@@ -2,7 +2,7 @@
 
 ## 1. Executive Summary & Core Quantitative Result
 
-Using **18 public, MD5-verified multi-resolution SXS Catalog v3 simulations** (**65 resolution files**, each simulation having **3 to 5 SpEC `Lev` resolutions**) retrieved from CaltechDATA ([Scheel et al. 2025, arXiv:2505.13378](https://arxiv.org/abs/2505.13378)) and projected through an exact **equal-armlength, 2nd-generation Time-Delay Interferometry (TDI-2.0) $A_2, E_2, T_2$ LISA response** with the **SciRDv1 + 4-year Galactic white-dwarf foreground PSD**, we quantify raw truncation mismatches, $(t,\phi)$-aligned mismatches, exact nonlinear 8D extrinsic+$M_{\rm det}$ best-fit residuals (computed on all **390/390** level-pair/mass combinations using multi-start optimization including $\phi_0+\pi$ parity partners and rescaled neighboring-mass warm starts), 11D PN-augmented Cutler-Vallisneri best-fit residuals and parameter biases, inclination/higher-harmonic dependence, waveform-length scaling, and required accuracy improvement factors over current SXS v3 (and Oct 2026 SpEC [Chaudhary et al. 2026, arXiv:2610.24283](https://arxiv.org/abs/2610.24283)) levels across $M_{\rm det} \in [10^5, 10^7]\,M_\odot$ and $\rho \in [10^2, 10^4]$.
+Using **18 public, MD5-verified multi-resolution SXS Catalog v3 simulations** (**66 resolution files**, each simulation having **3 to 5 SpEC `Lev` resolutions**) retrieved from CaltechDATA ([Scheel et al. 2025, arXiv:2505.13378](https://arxiv.org/abs/2505.13378)) and projected through an exact **equal-armlength, 2nd-generation Time-Delay Interferometry (TDI-2.0) $A_2, E_2, T_2$ LISA response** with the **SciRDv1 + 4-year Galactic white-dwarf foreground PSD**, we quantify raw truncation mismatches, $(t,\phi)$-aligned mismatches, exact nonlinear 8D extrinsic+$M_{\rm det}$ best-fit residuals (computed on all **390/390** level-pair/mass combinations using multi-start optimization including $\phi_0+\pi$ parity partners and rescaled neighboring-mass warm starts), 11D PN-augmented Cutler-Vallisneri best-fit residuals and parameter biases, inclination/higher-harmonic dependence, waveform-length scaling, and required accuracy improvement factors over current SXS v3 (and Oct 2026 SpEC [Chaudhary et al. 2026, arXiv:2610.24283](https://arxiv.org/abs/2610.24283)) levels across $M_{\rm det} \in [10^5, 10^7]\,M_\odot$ and $\rho \in [10^2, 10^4]$.
 
 > **Scope & Key Caveat:** Our numbers characterize **finite-resolution truncation differences** between the highest two publicly archived SXS v3 levels (`Lev_{max-1}` vs `Lev_{max}`) at the archived simulation lengths (**10.5–174.4 orbits** before merger; **0.0 post-relaxation for `SXS:BBH:0165`**, total segment $424M$), for a fixed reference viewing geometry matching [Marsat 2026 (arXiv:2612.13688)](https://arxiv.org/abs/2612.13688) ($\iota=\pi/3, \phi_0=0.7, \lambda_L=1.0, \beta_L=\pi/6, \psi_L=1.2$, supplemented by a 24-draw isotropic orientation Monte Carlo on 6 runs). They do **not** include finite-radius extrapolation vs CCE error, junk-radiation/BMS-frame residual error beyond `Strain_N2.h5`, PN-NR hybridization error, or full Bayesian posterior sampling; precessing intrinsic spin-direction parameters are **not** optimized in the 11D aligned-spin PN tangent space, so 11D residuals on precessing runs are upper bounds on post-optimization residuals (while 8D exact NR residuals have zero PN approximation).
 
@@ -54,7 +54,7 @@ All citations below were opened and read directly via `arxiv.org/html/`:
 
 ## 3. Data, Decoder, LISA TDI-2.0 Model & Validation
 
-### 3.1 Public SXS Catalog v3 Suite (18 Simulations, 65 Resolution Datasets)
+### 3.1 Public SXS Catalog v3 Suite (18 Simulations, 66 Resolution Datasets)
 All `Strain_N2.h5`, `Strain_N2.json`, and `metadata.json` files (total **282.2 MB**, CC-BY-4.0) were fetched directly from CaltechDATA (`https://data.caltech.edu/records/<id>/files/<Lev>:<file>`) via `download_sxs.py` and MD5-verified against `Strain_N2.json` (`sxs_manifest.json`). Note: `SXS:BBH:0304` (selected from v2 nonspinning query) carries antiparallel spins $\chi_{1z}=+0.50, \chi_{2z}=-0.50$ ($\chi_{\rm eff}=0$), while `SXS:BBH:1154` is pure $q=1$ nonspinning. `SXS:BBH:0165` has `reference_eccentricity: "simulation too short"` so its post-relaxation window is $424M$.
 
 ### 3.2 Pure-Python RPDMB Decoder & Exact Wigner $D$-Matrix Validation (`sxs_rpdmb.py`)
@@ -92,7 +92,7 @@ All 8/8 benchmarks agree to **0.9%–3.3%** (residual offset attributable to cos
 | `SXS:BBH:0165` (2 vs 3) | `2.0` / `1.0` / **`0.5`** / **`0.25`** | 573.2 / 573.0 / **572.9** / **572.9** | `3.43e-4` / `5.98e-5` / **`9.83e-6`** / **`9.77e-6`** | `9.78e-6` vs `9.83e-6` (0.5%) |
 | `SXS:BBH:1110` (2 vs 3) | `4.0` / `2.0` / **`1.0`** / **`0.5`** | 1227.7 / 1233.1 / **1233.2** / **1233.2** | `6.63e-2` / `6.77e-2` / **`6.79e-2`** / **`6.78e-2`** | `6.78e-2` vs `6.79e-2` (0.15%) |
 
-(Full sweeps across `pad_factor in {1,2,4}`, `taper_left_M in {150,300,600}`, `f_min in {2e-5,5e-5,1e-4,2e-4}`, `null_guard in {2e-2,1e-2,5e-3,1e-3}`, `AE` vs `AET`, and `static` vs `orbiting` are archived in `results/grid_convergence.json`; `pad_factor`, `taper_left_M`, and `f_min` vary results by $<0.1\%$, and `orbiting` leaves $\mathcal{M}_{t,\phi}$ essentially unchanged on `1154`/`1110` while changing SNR due to the $60^\circ$ ecliptic tilt of the LISA plane.)
+(Full sweeps across `pad_factor in {1,2,4}`, `taper_left_M in {150,300,600}`, `f_min in {2e-5,5e-5,1e-4,2e-4}`, `null_guard in {2e-2,1e-2,5e-3,1e-3}`, `AE` vs `AET`, and `static` vs `orbiting` are archived in `results/grid_convergence.json`; `pad_factor`, `taper_left_M`, and `f_min` vary results by $<0.3\%$ ($<0.06\%$ on `1154`/`1110` and $0.28\%$ on `0165` `pad_factor`), and `orbiting` leaves $\mathcal{M}_{t,\phi}$ essentially unchanged on `1154`/`1110` while changing SNR due to the $60^\circ$ ecliptic tilt of the LISA plane.)
 
 ### 3.5 Exact 8D Nonlinear Optimization & 3.5PN Intrinsic Derivative Basis (`run_experiments.py`, `pn_derivatives.py`)
 The 8 exact NR parameters (`lnM, lndL, tc, phi0, iota, psi, lam, beta`) require zero PN approximation and are optimized **nonlinearly** via damped Gauss-Newton / Levenberg-Marquardt on **all 390/390** level-pair/mass combinations (including `SXS:BBH:1415` at $M=10^7\,M_\odot$ with `nfft = 2^21`, removing the earlier `nfft <= 2^20` fallback). Starting candidates cover unshifted, all 8 FFT `(±dt, ±0.5*dphi + {0, pi})` combinations, raw-CV `+ {0, pi}`, and rescaled neighboring-mass solutions (`tc_new = tc_prev * M_new / M_prev`, plus `phi0 + pi`), sweeping outward from $10^6\,M_\odot$ with a reverse neighbor-propagation check. Time-shift step bounds scale with $G M_{\rm det}/c^3$, negative amplitude scale $\alpha<0$ is mapped to $\alpha>0$ via the exact polarization symmetry $\psi \to \psi + \pi/2$, and periodic angle offsets are wrapped into $(-\pi,\pi]$ for $\phi_0$ (or $(-\pi/2,\pi/2]$ for identical-component binaries `1154`, `0172`, `1357`, `1360` where $\phi_0 \to \phi_0+\pi$ is an exact particle-exchange symmetry) and $(-\pi/2,\pi/2]$ for $\psi$. To also estimate absorption into aligned intrinsic parameters $(\eta, \chi_s, \chi_a)$, we apply 3.5PN aligned-spin TaylorF2 phase derivatives (with 1.5/2.5/3.0/3.5PN spin-orbit and 2PN spin-spin terms, plus leading PN mode-amplitude derivatives $\partial_\eta \ln|h_{\ell m}|$) directly to the grouped NR harmonic modes passed through TDI-2.0. Checked against actual SXS v3 pair `SXS:BBH:1167` ($q=2, \chi=0$) $\to$ `SXS:BBH:2128` ($q=2, \chi_1=0.6, \chi_2=-0.6$) across $Mf \in [0.008, 0.025]$: relative phase error = **6.74%**.
@@ -121,7 +121,7 @@ The 8 exact NR parameters (`lnM, lndL, tc, phi0, iota, psi, lam, beta`) require 
 | `0165` | `q6_prec` | 2–3 | 6.0 | -0.11 | 0.90 | n/a | 0.0 | 684 | 2.72e-5 | 8.51e-6 | 4.45e-6 | 4.19e-6 | 3.7 / 2.8 |
 | `1357` | `q1_ecc_0.22` | 4–5 | 1.0 | 0.00 | 0.00 | 1.8e-1 | 10.5 | 2393 | 1.27e-3 | 1.59e-5 | 8.96e-6 | 3.30e-6 | 6.9 / 8.4 |
 | `1360` | `q1_ecc_0.36` | 4–5 | 1.0 | 0.00 | 0.00 | 2.7e-1 | 12.3 | 2400 | 7.55e-4 | 4.47e-5 | 4.13e-5 | 3.51e-5 | 5.9 / 7.0 |
-| `1415` | `q1.5_148orb` | 2–3 | 1.5 | 0.50 | 0.00 | 1.9e-5 | 147.3 | 2619 | 1.42e+0 | 2.25e-2 | 1.17e-4 | 8.65e-5 | 959.7 / 90.1 |
+| `1415` | `q1.5_aligned_148orb` | 2–3 | 1.5 | 0.50 | 0.00 | 1.9e-5 | 147.3 | 2619 | 1.42e+0 | 2.25e-2 | 1.17e-4 | 8.65e-5 | 959.7 / 90.1 |
 | `1110` | `q7_ns_176orb` | 2–3 | 7.0 | 0.00 | 0.00 | 3.0e-4 | 174.4 | 1233 | 1.72e+0 | 6.78e-2 | 1.58e-4 | 1.36e-4 | 566.1 / 331.1 |
 
 *(Note: on precessing `1205`, `1215`, `2075`, $\mathcal{M}_{\rm ext,NL} > \mathcal{M}_{t,\phi}$ because $\mathcal{M}_{t,\phi}$ optimizes an unphysical constant phase shift $\Delta\phi$ across all modes, whereas $\mathcal{M}_{\rm ext,NL}$ only permits physical azimuthal rotations $\phi_0$ shifting mode $m$ by $m\phi_0$. Complete $M_{\rm det} = 10^5, 3\times 10^5, 10^6, 3\times 10^6, 10^7\,M_\odot$ and all 390 exact nonlinear rows are in `results/multires_survey.json`.)*
@@ -147,7 +147,7 @@ The 8 exact NR parameters (`lnM, lndL, tc, phi0, iota, psi, lam, beta`) require 
 | `1357` | `1..5` | **No / No** | `[8.13, 1.71, 0.34]` | `3.6e-4, 5.4e-6, 1.8e-6, 1.6e-5` | `2.0e-4, 3.1e-6, 1.3e-6, 9.0e-6` | `6.8e-5, 1.4e-6, 7.9e-7, 3.3e-6` |
 | `1360` | `1..5` | **No / No** | `[2.56, 1.45, 0.95]` | `5.5e-4, 8.4e-5, 4.0e-5, 4.5e-5` | `3.9e-4, 7.5e-5, 3.9e-5, 4.1e-5` | `1.1e-4, 6.3e-5, 3.8e-5, 3.5e-5` |
 | `1415` | `1..3` | No / **Yes** | `[1.00]` | `2.2e-2, 2.2e-2` | `1.2e-3, 1.2e-4` | `1.1e-3, 8.7e-5` |
-| `1110` | `0..3` | No / **Yes** | `[0.98, 1.99]` | `2.6e-1, 2.7e-1, 6.8e-2` | `1.0e-3, 3.1e-4, 1.6e-4` | `7.8e-4, 2.7e-4, 1.4e-4` |
+| `1110` | `0..3` | No / **Yes** | `[0.98, 1.99]` | `2.6e-1, 2.7e-1, 6.8e-2` | `1.0e-3, 3.1e-4, 1.6e-4` | `7.9e-4, 2.7e-4, 1.4e-4` |
 
 *(With the wider $\phi_0+\pi$ and neighboring-mass starting points, `0304`, `1220`, `2160`, `1415`, and `1110` are all non-monotonic in $\mathcal{M}_{t,\phi}$ yet **strictly monotonic** in $\mathcal{M}_{\rm ext,NL}$ and $\mathcal{M}_{\rm bf,11}$ — 16/18 monotonic in $\mathcal{M}_{\rm ext,NL}$ and 17/18 in $\mathcal{M}_{\rm bf,11}$ — leaving only the eccentric `Lev4–5` pairs `1357`/`1360` genuinely stalled/regressing!)*
 
@@ -193,7 +193,8 @@ Mapping to [Ferguson et al. 2021](https://arxiv.org/abs/2006.04272)'s 4th-order 
 
 ## 7. Files & Exact Reproduction Command
 
-- `download_sxs.py` — downloads & MD5-verifies all 18 SXS v3 simulations (65 files, 282.2 MB) from CaltechDATA
+- `README.md` — concise summary of revised results, scope, and file index
+- `download_sxs.py` — downloads & MD5-verifies all 18 SXS v3 simulations (66 `Lev` datasets, 282.2 MB) from CaltechDATA
 - `sxs_manifest.json` — CaltechDATA record IDs, MD5 checksums, metadata
 - `sxs_rpdmb.py` — pure-Python RPDMB decoder + exact Wigner $D$-matrix rotation
 - `lisa_tdi.py` — TDI-1.5/2.0 $(A,E,T)$ response + SciRDv1 + 4 yr WD foreground PSD
