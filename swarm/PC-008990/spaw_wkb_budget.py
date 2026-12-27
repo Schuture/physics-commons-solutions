@@ -29,7 +29,9 @@ import pathlib
 import time
 
 import numpy as np
-from scipy.integrate import solve_ivp
+from scipy.integrate import quad, solve_ivp
+from scipy.optimize import brentq
+from scipy.stats import norm
 
 # SI constants
 R_SUN = 6.957e8
@@ -112,7 +114,39 @@ def verify_exact_wave_action_identities() -> dict:
         "sup_alf_MA100_a4": float(f_work_analytic(100.0, 4.0)),
         "sup_alf_MA100_a1000": float(f_work_analytic(100.0, 1000.0)),
     }
-    return {"wkb_accelerating_flux_tube_rel_err": wkb_res, "power_law_checks": checks, "asymptotics": asym}
+    # 4. Verify exact super-Alfvenic (M_A >> 1, u=const, A~r^2) Eulerian <-> EBM bridge:
+    #    f_work^Eul = 1/3 + (2/3) * f_work^EBM, because Eulerian F_w = 1.5*u*E_w includes the
+    #    macroscopic enthalpy flux u*p_w = 0.5*u*E_w absent in a spatially periodic expanding box.
+    from scipy.special import exp1 as _exp1
+    ebm_bridge = []
+    for L_d in (30.0, 60.0):
+        # Integrate r: 10 -> 25 R_sun (a: 1 -> 2.5) at M_A0 = 1e4, u = const
+        rb_eul = integrate_wave_action_stream(
+            r0_rs=10.0, r1_rs=25.0, u0_kms=500.0, u1_kms=500.0, M_A0=1.0e4,
+            E_w0=1.0, rho0=1.0, damping_mode="exp_Ld", damp_param=L_d, n_pts=2000,
+        )
+        # Matching damped-pump EBM parameter: u0 = 2*nu*tau_exp = r0 / L_d, a_end = 2.5
+        u0 = 10.0 / L_d
+        a_end = 2.5
+        dE_p = 1.0 - math.exp(-u0 * (a_end - 1.0)) / a_end
+        Q_p = u0 * math.exp(u0) * float(_exp1(u0) - _exp1(u0 * a_end))
+        fw_ebm_p = (dE_p - Q_p) / dE_p
+        fw_eul_map = (1.0 / 3.0) + (2.0 / 3.0) * fw_ebm_p
+        ebm_bridge.append({
+            "L_d_Rs": L_d,
+            "u0_r0_over_Ld": u0,
+            "f_work_ebm_pump": float(fw_ebm_p),
+            "f_work_eul_mapped": float(fw_eul_map),
+            "f_work_eul_ode_MA1e4": float(rb_eul["f_work"]),
+            "abs_diff": float(abs(rb_eul["f_work"] - fw_eul_map)),
+        })
+
+    return {
+        "wkb_accelerating_flux_tube_rel_err": wkb_res,
+        "power_law_checks": checks,
+        "asymptotics": asym,
+        "eulerian_ebm_super_alfvenic_bridge": ebm_bridge,
+    }
 
 
 def integrate_wave_action_stream(
@@ -259,13 +293,41 @@ def monte_carlo_observations(n_mc: int = 100000, seed: int = 2026) -> dict:
     w_th = rng.normal(1.76, 0.25, n_mc)
     dw_27 = rng.normal(3.9, 2.7, n_mc)
     dw_29 = rng.normal(3.9, 2.9, n_mc)
-    # Physical constraint: dW_wave >= w_wp (heating >= 0) AND dW_wave > 0
+    # Physical constraint: dW_wave >= w_wp (heating >= 0) AND w_wp > 0
     m_phys = (dw_27 >= w_wp) & (w_wp > 0.0)
+    m_pos = (dw_27 > 0.0) & (w_wp > 0.0)
     fw_raw = w_wp[dw_27 > 0.5] / dw_27[dw_27 > 0.5]
+    fw_pos = w_wp[m_pos] / dw_27[m_pos]
     fw_phys = w_wp[m_phys] / dw_27[m_phys]
     fh_phys = 1.0 - fw_phys
     m_phys29 = (dw_29 >= w_wp) & (w_wp > 0.0)
+    m_pos29 = (dw_29 > 0.0) & (w_wp > 0.0)
     fw_phys29 = w_wp[m_phys29] / dw_29[m_phys29]
+    fw_pos29 = w_wp[m_pos29] / dw_29[m_pos29]
+
+    def _exact_gaussian_ratio(mu_x: float, sx: float, mu_y: float, sy: float) -> dict:
+        """Exact quantiles of X/Y for independent Gaussians under positivity and Y>=X>0 cuts."""
+        den_phys, _ = quad(lambda x: norm.pdf(x, mu_x, sx) * norm.sf(x, mu_y, sy), 0.0, mu_x + 8.0 * sx)
+        den_pos = float(norm.sf(0.0, mu_x, sx) * norm.sf(0.0, mu_y, sy))
+
+        def _cdf_phys(t: float) -> float:
+            num, _ = quad(lambda x: norm.pdf(x, mu_x, sx) * norm.sf(x / t, mu_y, sy), 0.0, mu_x + 8.0 * sx)
+            return num / den_phys
+
+        def _cdf_pos(t: float) -> float:
+            num, _ = quad(lambda x: norm.pdf(x, mu_x, sx) * norm.sf(x / t, mu_y, sy), 0.0, mu_x + 8.0 * sx)
+            return num / den_pos
+
+        return {
+            "phys_accept_exact": float(den_phys),
+            "phys_median_exact": float(brentq(lambda t: _cdf_phys(t) - 0.5, 0.05, 0.999)),
+            "phys_p16_exact": float(brentq(lambda t: _cdf_phys(t) - 0.16, 0.05, 0.999)),
+            "phys_p84_exact": float(brentq(lambda t: _cdf_phys(t) - 0.84, 0.05, 0.999)),
+            "pos_accept_exact": float(den_pos),
+            "pos_median_exact": float(brentq(lambda t: _cdf_pos(t) - 0.5, 0.05, 10.0)),
+            "pos_p16_exact": float(brentq(lambda t: _cdf_pos(t) - 0.16, 0.05, 10.0)),
+            "pos_p84_exact": float(brentq(lambda t: _cdf_pos(t) - 0.84, 0.05, 10.0)),
+        }
 
     def _pcts(arr):
         return {
@@ -290,13 +352,55 @@ def monte_carlo_observations(n_mc: int = 100000, seed: int = 2026) -> dict:
             "f_lost": rr["f_energy_lost_frac"], "E_end_ratio": rr["E_w_end_over_start"],
         })
 
+    # Additional distributional sensitivity check for Rivera+2024 (showing median depends on prior/cut, not data)
+    # Use a fresh sub-seed so original RNG stream above is bit-for-bit untouched!
+    rng_s = np.random.default_rng(seed + 1001)
+    w_s = rng_s.normal(1.88, 0.31, n_mc)
+    s2_ln_mean = math.log(1.0 + (2.7 / 3.9) ** 2)
+    dw_ln_mean = rng_s.lognormal(math.log(3.9) - 0.5 * s2_ln_mean, math.sqrt(s2_ln_mean), n_mc)
+    x_med = 0.5 * (1.0 + math.sqrt(1.0 + 4.0 * (2.7 / 3.9) ** 2))
+    dw_ln_med = rng_s.lognormal(math.log(3.9), math.sqrt(math.log(x_med)), n_mc)
+    z1_c = rng_s.normal(0.0, 1.0, n_mc)
+    z2_c = rng_s.normal(0.0, 1.0, n_mc)
+    w_corr = 1.88 + 0.31 * z1_c
+    dw_corr = 3.9 + 2.7 * (0.5 * z1_c + math.sqrt(0.75) * z2_c)
+
+    def _dist_summary(w_arr, dw_arr):
+        mp = (dw_arr > 0.0) & (w_arr > 0.0)
+        mc_ = (dw_arr >= w_arr) & (w_arr > 0.0)
+        return {
+            "pos_accept": float(np.mean(mp)),
+            "pos": _pcts(w_arr[mp] / dw_arr[mp]),
+            "phys_accept": float(np.mean(mc_)),
+            "phys": _pcts(w_arr[mc_] / dw_arr[mc_]),
+        }
+
+    r_cent = 1.88 / 3.9
+    sig_lin = r_cent * math.hypot(0.31 / 1.88, 2.7 / 3.9)
+    dist_sens = {
+        "linear_error_prop": {"central": float(r_cent), "sigma_1": float(sig_lin)},
+        "lognormal_mean_matched": _dist_summary(w_s, dw_ln_mean),
+        "lognormal_median_matched": _dist_summary(w_s, dw_ln_med),
+        "gaussian_corr_0.5": _dist_summary(w_corr, dw_corr),
+    }
+
     out["rivera2024_fast_stream"] = {
         "n_mc": n_mc,
+        "f_work_central_ratio": float(1.88 / 3.9),
+        "f_heat_central_ratio": float(1.0 - 1.88 / 3.9),
         "physical_accept_frac_27": float(np.mean(m_phys)),
+        "positivity_accept_frac_27": float(np.mean(m_pos)),
+        "physical_accept_frac_29": float(np.mean(m_phys29)),
+        "positivity_accept_frac_29": float(np.mean(m_pos29)),
         "f_work_phys_constrained_27": _pcts(fw_phys),
         "f_heat_phys_constrained_27": _pcts(fh_phys),
+        "f_work_positivity_only_27": _pcts(fw_pos),
         "f_work_phys_constrained_29": _pcts(fw_phys29),
+        "f_work_positivity_only_29": _pcts(fw_pos29),
         "f_work_unconstrained_dw_gt_05": _pcts(fw_raw),
+        "exact_gaussian_ratio_27": _exact_gaussian_ratio(1.88, 0.31, 3.9, 2.7),
+        "exact_gaussian_ratio_29": _exact_gaussian_ratio(1.88, 0.31, 3.9, 2.9),
+        "distributional_sensitivity_27": dist_sens,
         "wp_over_wp_plus_wth": _pcts(w_wp / (w_wp + w_th)),
         "ode_power_Ld_family": ode_riv,
     }
@@ -401,7 +505,7 @@ def monte_carlo_observations(n_mc: int = 100000, seed: int = 2026) -> dict:
 
 def main():
     t0 = time.time()
-    out_dir = pathlib.Path("submission/PC-008990/data")
+    out_dir = pathlib.Path(__file__).resolve().parent / "data"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     print("[spaw] Verifying exact analytical wave-action identities & asymptotics...")
@@ -423,6 +527,8 @@ def main():
     # Compare damping laws across Badman+2026 / Rivera+2024
     print("[spaw] Running Monte Carlo observational envelopes...")
     mc = monte_carlo_observations(n_mc=100000, seed=2026)
+    print("  Rivera+2024 central ratio (1.88/3.9):", round(mc["rivera2024_fast_stream"]["f_work_central_ratio"], 6))
+    print("  Rivera+2024 positivity-only f_work (2.7):", mc["rivera2024_fast_stream"]["f_work_positivity_only_27"])
     print("  Rivera+2024 phys-constrained f_work (2.7):", mc["rivera2024_fast_stream"]["f_work_phys_constrained_27"])
     print("  Rivera+2024 phys-constrained f_heat (2.7):", mc["rivera2024_fast_stream"]["f_heat_phys_constrained_27"])
     print("  Badman+2026 power_Ld [0.5,2.5] f_work:", mc["badman2026_pch_stream"]["mc_power_Ld_0.5_2.5_f_work"])
@@ -464,16 +570,42 @@ def main():
         )
         conv.append({"n_pts": np_, "f_work": rc["f_work"], "f_heat": rc["f_heat"], "budget_rel_err": rc["budget_rel_err"]})
 
-    # Notice: check Gosling boost shift magnitude on Badman pow15 (physical E_w0 = 0.20 * rho0 * u0^2)
-    E_w_phys = 0.20 * (468e3) ** 2
-    rg1 = integrate_wave_action_stream(
-        r0_rs=9.86, r1_rs=215.0, u0_kms=468.0, u1_kms=763.0, M_A0=0.60, E_w0=E_w_phys, rho0=1.0,
-        damping_mode="power_Ld", damp_param=1.5, include_gosling_shift=1.0,
-    )
-    rg0_e = integrate_wave_action_stream(
-        r0_rs=9.86, r1_rs=215.0, u0_kms=468.0, u1_kms=763.0, M_A0=0.60, E_w0=E_w_phys, rho0=1.0,
-        damping_mode="power_Ld", damp_param=1.5, include_gosling_shift=0.0,
-    )
+    # Check Badman+2026 E_w0 normalization sensitivity for Kolmogorov C=0.5 and Gosling boost
+    ew_norms = {
+        "Ew0_0.20": 0.20,
+        "Ew0_0.1421_badman_printed_UW_UKp_0.45": 0.45 / (1.5 + 1.0 / 0.60),
+        "Ew0_0.07105_exact_Fw_UKp_0.45": 0.45 / (2.0 * (1.5 + 1.0 / 0.60)),
+    }
+    kolm_sens = {}
+    gosling_sens_by_ew0 = {}
+    for lbl, ew_frac in ew_norms.items():
+        ew0_val = ew_frac * (468e3) ** 2
+        rk = integrate_wave_action_stream(
+            r0_rs=9.86, r1_rs=215.0, u0_kms=468.0, u1_kms=763.0, M_A0=0.60, E_w0=ew0_val, rho0=1.0,
+            damping_mode="kolmogorov", damp_param=0.5,
+        )
+        rg0 = integrate_wave_action_stream(
+            r0_rs=9.86, r1_rs=215.0, u0_kms=468.0, u1_kms=763.0, M_A0=0.60, E_w0=ew0_val, rho0=1.0,
+            damping_mode="power_Ld", damp_param=1.5, include_gosling_shift=0.0,
+        )
+        rg1 = integrate_wave_action_stream(
+            r0_rs=9.86, r1_rs=215.0, u0_kms=468.0, u1_kms=763.0, M_A0=0.60, E_w0=ew0_val, rho0=1.0,
+            damping_mode="power_Ld", damp_param=1.5, include_gosling_shift=1.0,
+        )
+        kolm_sens[lbl] = {
+            "E_w0_over_rho0_u0_sq": float(ew_frac),
+            "f_work": rk["f_work"],
+            "f_heat": rk["f_heat"],
+            "budget_rel_err": rk["budget_rel_err"],
+        }
+        gosling_sens_by_ew0[lbl] = {
+            "E_w0_over_rho0_u0_sq": float(ew_frac),
+            "f_work_no_shift": rg0["f_work"],
+            "f_work_with_shift": rg1["f_work"],
+            "delta_pp": float(100.0 * (rg1["f_work"] - rg0["f_work"])),
+        }
+
+    rg0_e = gosling_sens_by_ew0["Ew0_0.20"]
 
     payload = {
         "elapsed_s": time.time() - t0,
@@ -485,14 +617,15 @@ def main():
         },
         "monte_carlo": mc,
         "profiles": profiles,
+        "kolm05_Ew0_sensitivity": kolm_sens,
         "gosling_shift_sensitivity": {
-            "f_work_no_shift": rg0_e["f_work"],
-            "f_work_with_shift": rg1["f_work"],
+            "f_work_no_shift": rg0_e["f_work_no_shift"],
+            "f_work_with_shift": rg0_e["f_work_with_shift"],
+            "by_Ew0_normalization": gosling_sens_by_ew0,
             "note": (
                 "Baseline diagnostic uses E_w0/(rho0*u0^2)=0.20 (dv/u0=0.447; gives 0.633 under "
                 "Badman+2026 printed (3/2+1/M_A)*dv^2/u^2 and 1.267 under exact F_w/(0.5*rho*u^3)). "
-                "Exact 0.45 sensitivity: 0.1421 (printed formula) gives +0.28 pp (kolm05 f_work=0.4370); "
-                "0.07105 (exact F_w/U_Kp) gives +0.14 pp (kolm05 f_work=0.4982)."
+                "Exact 0.45 sensitivity computed above for 0.1421 (printed formula) and 0.07105 (exact F_w/U_Kp)."
             ),
         },
         "convergence": conv,

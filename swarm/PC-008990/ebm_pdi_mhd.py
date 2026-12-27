@@ -23,12 +23,71 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import pathlib
 import time
+from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
+from scipy.special import exp1
 
 GAMMA = 5.0 / 3.0
+
+
+def damped_pump_baseline(
+    nu: float,
+    tau_exp: float | None,
+    t_end: float = 120.0,
+    k: float = 1.0,
+) -> dict:
+    """Exact analytical no-PDI damped-pump partition for an equipartitioned k-mode
+    Alfvén wave in the 1D expanding box with comoving diffusivity mu_v = eta_res = nu.
+
+    Under WKB equipartition (E_kperp = E_Bperp = 0.5 * E_w), comoving wave energy
+    evolves as E(t) = V(t)*E_w(t) = E(0) * exp(-2 * nu * k^2 * t) / a(t), where
+    a(t) = 1 + t / tau_exp (or a = 1 if tau_exp is None). Letting u0 = 2*nu*k^2*tau_exp
+    and u1 = u0 * a(t_end):
+      dE / E0 = 1 - exp(-2*nu*k^2*t_end) / a(t_end)
+      Q_pump / E0 = u0 * exp(u0) * [E1(u0) - E1(u1)]
+      W_pump / E0 = dE / E0 - Q_pump / E0
+    """
+    if tau_exp is None:
+        dE = 1.0 - math.exp(-2.0 * nu * k * k * t_end)
+        return {
+            "nu": float(nu),
+            "tau_exp": None,
+            "t_end": float(t_end),
+            "k": float(k),
+            "u0": float("inf"),
+            "a_end": 1.0,
+            "dEw_frac_pump": float(dE),
+            "W_pump_over_E0": 0.0,
+            "Q_pump_over_E0": float(dE),
+            "f_work_pump": 0.0,
+            "f_heat_pump": 1.0,
+        }
+    a_end = 1.0 + t_end / tau_exp
+    u0 = 2.0 * nu * k * k * tau_exp
+    u1 = u0 * a_end
+    dE = 1.0 - math.exp(-(u1 - u0)) / a_end
+    if nu <= 0.0:
+        Q = 0.0
+    else:
+        Q = u0 * math.exp(u0) * float(exp1(u0) - exp1(u1))
+    W = dE - Q
+    return {
+        "nu": float(nu),
+        "tau_exp": float(tau_exp),
+        "t_end": float(t_end),
+        "k": float(k),
+        "u0": float(u0),
+        "a_end": float(a_end),
+        "dEw_frac_pump": float(dE),
+        "W_pump_over_E0": float(W),
+        "Q_pump_over_E0": float(Q),
+        "f_work_pump": float(W / dE) if dE > 1e-30 else float("nan"),
+        "f_heat_pump": float(Q / dE) if dE > 1e-30 else float("nan"),
+    }
 
 
 def exact_pdi_growth_rate(K: float, eta: float, beta_p: float, gamma: float = GAMMA) -> float:
@@ -407,6 +466,9 @@ def run_ebm_simulation(
     pk_VEkx = float(np.max(hist["VE_kx"]))
     pk_rrms = float(np.max(hist["rho_rms"]))
     pk_dbm = float(np.max(hist["dBmag_rms"]))
+    fw_val = W_exp_p / max(dEw_f, 1e-30)
+    fh_val = Q_tot / max(dEw_f, 1e-30)
+    dp = damped_pump_baseline(0.5 * (mu_v + eta_res), tau_exp, t_end=t_end, k=1.0)
 
     return {
         "params": {
@@ -426,11 +488,17 @@ def run_ebm_simulation(
         "Q_heat_perp": Q_perp,
         "Q_heat_par": Q_par,
         "Q_heat_total": Q_tot,
-        "f_work_of_dEw": W_exp_p / max(dEw_f, 1e-30),
-        "f_heat_of_dEw": Q_tot / max(dEw_f, 1e-30),
+        "f_work_of_dEw": fw_val,
+        "f_heat_of_dEw": fh_val,
         "f_heat_perp_of_dEw": Q_perp / max(dEw_f, 1e-30),
         "f_heat_par_of_dEw": Q_par / max(dEw_f, 1e-30),
         "f_comp_path_of_dEw": W_wp_x / max(dEw_f, 1e-30),
+        "f_work_pump": dp["f_work_pump"],
+        "f_heat_pump": dp["f_heat_pump"],
+        "dEw_frac_pump": dp["dEw_frac_pump"],
+        "u0_pump": dp["u0"],
+        "delta_f_work_vs_pump": fw_val - dp["f_work_pump"],
+        "delta_f_heat_vs_pump": fh_val - dp["f_heat_pump"],
         "f_heat_par_of_int": Q_par / max(dEw_int, 1e-30),
         "f_heat_tot_of_int": Q_tot / max(dEw_int, 1e-30),
         "f_comp_path_of_int": W_wp_x / max(dEw_int, 1e-30),
@@ -491,12 +559,42 @@ def benchmark_derby1978() -> dict:
     return {"cases": out}
 
 
+def _run_job(item: tuple[str, dict]) -> tuple[str, dict]:
+    name, kw = item
+    return name, run_ebm_simulation(**kw)
+
+
+def _conv_row_from_run(label: str, rc: dict) -> dict:
+    p = rc["params"]
+    return {
+        "label": label,
+        "N": p["N"],
+        "dt": p["dt"],
+        "mu_v": p["mu_v"],
+        "M_box": p["n_wave_periods_box"],
+        "dEw_frac_lost": rc["dEw_frac_lost"],
+        "f_work": rc["f_work_of_dEw"],
+        "f_heat": rc["f_heat_of_dEw"],
+        "f_heat_perp": rc["f_heat_perp_of_dEw"],
+        "f_heat_par": rc["f_heat_par_of_dEw"],
+        "f_comp_path": rc["f_comp_path_of_dEw"],
+        "f_work_pump": rc["f_work_pump"],
+        "f_heat_pump": rc["f_heat_pump"],
+        "dEw_frac_pump": rc["dEw_frac_pump"],
+        "delta_f_work_vs_pump": rc["delta_f_work_vs_pump"],
+        "delta_f_heat_vs_pump": rc["delta_f_heat_vs_pump"],
+        "peak_rho_rms": rc["peak_rho_rms"],
+        "max_E_tot_err_rel": rc["max_E_tot_err_rel"],
+        "max_Ew_bud_err_rel": rc["max_Ew_bud_err_rel"],
+        "max_comp_bud_err_rel": rc["max_comp_bud_err_rel"],
+    }
+
+
 def main():
     t0 = time.time()
-    out_dir = pathlib.Path("submission/PC-008990/data")
+    out_dir = pathlib.Path(__file__).resolve().parent / "data"
     out_dir.mkdir(parents=True, exist_ok=True)
-    ckpt_dir = pathlib.Path(".tmp/PC-008990/ebm_ckpts_v2")
-    ckpt_dir.mkdir(parents=True, exist_ok=True)
+    n_workers = max(1, min(2, int(os.environ.get("EBM_WORKERS", "2"))))
 
     print("[ebm] Running Derby (1978) linear PDI benchmark...")
     bench = benchmark_derby1978()
@@ -505,131 +603,129 @@ def main():
               f"exact={c['gamma_exact_ideal']:.4f}, mhd={c['gamma_mhd_measured']:.4f} "
               f"(rel_err={c['rel_err']:.3%}), E_err={c['max_E_tot_err_rel']:.2e}")
 
-    # Headline resolution: N = 512, M = 4, mu_v = eta_res = 4e-3 (6e-3/8e-3 for stiff low-beta/high-eta/linear/CH runs)
-    # Verify exact numerical stability + convergence up to N = 1024, dt/2, and mu_v=eta_res=2e-3 / 8e-3!
-    print("\n[ebm] Running expanding-box parameter sweeps (beta, eta0, tau_exp, polarization, cross_helicity)...")
-    runs = {}
+    # Exact no-PDI damped-pump analytical baseline + zero-noise MHD verification
+    print("\n[ebm] Computing no-PDI damped-pump baseline & zero-noise MHD verification...")
+    dp_key_specs = [
+        (8e-3, 80.0), (6e-3, 80.0), (4e-3, 80.0), (2e-3, 80.0), (1e-3, 80.0),
+        (4e-3, 200.0), (4e-3, 30.0), (4e-3, None),
+    ]
+    dp_key_points = [damped_pump_baseline(nu, tx, t_end=120.0, k=1.0) for nu, tx in dp_key_specs]
+    nu_curve = np.geomspace(5e-4, 1.5e-2, 60)
+    dp_curve = [damped_pump_baseline(float(nu), 80.0, t_end=120.0, k=1.0) for nu in nu_curve]
 
-    # 1. Beta sweep at fixed eta0=0.6, tau_exp=80 (moderate inner-heliosphere expansion, a: 1 -> 2.5)
+    # Unique simulation jobs (deduplicated across sweeps/convergence for speed & exact consistency)
+    base_kw = dict(
+        N=512, n_wave_periods_box=4, eta0=0.60, beta_p=0.20, tau_exp=80.0,
+        t_end=120.0, dt=0.015, mu_v=4e-3, eta_res=4e-3, polarization="circular",
+        noise_amp=5e-3, cross_helicity_in=0.0, seed=42,
+    )
+    jobs: list[tuple[str, dict]] = []
+
+    # Zero-noise MHD verification of no-PDI damped pump at nu = 8e-3, 4e-3, 2e-3
+    for nu_z in (8e-3, 4e-3, 2e-3):
+        jobs.append((
+            f"_znoise_{nu_z:.0e}",
+            dict(base_kw, N=256, mu_v=nu_z, eta_res=nu_z, noise_amp=0.0),
+        ))
+
+    # 1. Beta sweep at fixed eta0=0.6, tau_exp=80
     for bp in (0.05, 0.15, 0.30, 0.60, 1.00):
-        name = f"beta_{bp:.2f}_eta0.6_tau80"
-        ck = ckpt_dir / f"{name}.json"
-        if ck.exists():
-            runs[name] = json.loads(ck.read_text())
-            continue
         mv = 6e-3 if bp <= 0.16 else 4e-3
-        runs[name] = run_ebm_simulation(
-            N=512, n_wave_periods_box=4, eta0=0.60, beta_p=bp, tau_exp=80.0,
-            t_end=120.0, dt=0.015, mu_v=mv, eta_res=mv, polarization="circular", noise_amp=5e-3, seed=42,
-        )
-        ck.write_text(json.dumps(runs[name]))
-        r = runs[name]
-        print(f"  {name:28s}: mv={mv:.0e} a={r['a_final']:.2f}, f_work={r['f_work_of_dEw']:.3f}, f_heat={r['f_heat_of_dEw']:.3f} "
-              f"(p/par={r['f_heat_perp_of_dEw']:.3f}/{r['f_heat_par_of_dEw']:.3f}), f_comp={r['f_comp_path_of_dEw']:.3f}, "
-              f"pk_rho={r['peak_rho_rms']:.3f}, sig_c={r['sigma_c_final']:.2f}, Eerr={r['max_E_tot_err_rel']:.1e}")
+        jobs.append((f"beta_{bp:.2f}_eta0.6_tau80", dict(base_kw, beta_p=bp, mu_v=mv, eta_res=mv)))
 
     # 2. Amplitude sweep eta0 in {0.3, 0.6, 1.0, 1.4} at beta_p=0.20, tau_exp=80
     for et in (0.30, 0.60, 1.00, 1.40):
-        name = f"eta_{et:.2f}_beta0.2_tau80"
-        ck = ckpt_dir / f"{name}.json"
-        if ck.exists():
-            runs[name] = json.loads(ck.read_text())
-            continue
         mv = 4e-3 if et <= 0.65 else 6e-3
-        runs[name] = run_ebm_simulation(
-            N=512, n_wave_periods_box=4, eta0=et, beta_p=0.20, tau_exp=80.0,
-            t_end=120.0, dt=0.015, mu_v=mv, eta_res=mv, polarization="circular", noise_amp=5e-3, seed=42,
-        )
-        ck.write_text(json.dumps(runs[name]))
-        r = runs[name]
-        print(f"  {name:28s}: mv={mv:.0e} a={r['a_final']:.2f}, f_work={r['f_work_of_dEw']:.3f}, f_heat={r['f_heat_of_dEw']:.3f} "
-              f"(p/par={r['f_heat_perp_of_dEw']:.3f}/{r['f_heat_par_of_dEw']:.3f}), f_comp={r['f_comp_path_of_dEw']:.3f}, "
-              f"pk_rho={r['peak_rho_rms']:.3f}, Eerr={r['max_E_tot_err_rel']:.1e}")
+        jobs.append((f"eta_{et:.2f}_beta0.2_tau80", dict(base_kw, eta0=et, mu_v=mv, eta_res=mv)))
 
-    # 3. Expansion-rate sweep: non-expanding (None), slow (200), mod (80), fast (30) at eta0=0.6, beta_p=0.20
-    for tx in (None, 200.0, 80.0, 30.0):
+    # 3. Expansion-rate sweep (tau_exp=80 reuses eta_0.60_beta0.2_tau80)
+    for tx in (None, 200.0, 30.0):
         lbl = "noexp" if tx is None else f"tau{int(tx)}"
-        name = f"exp_{lbl}_eta0.6_beta0.2"
-        ck = ckpt_dir / f"{name}.json"
-        if ck.exists():
-            runs[name] = json.loads(ck.read_text())
-            continue
-        runs[name] = run_ebm_simulation(
-            N=512, n_wave_periods_box=4, eta0=0.60, beta_p=0.20, tau_exp=tx,
-            t_end=120.0, dt=0.015, mu_v=4e-3, eta_res=4e-3, polarization="circular", noise_amp=5e-3, seed=42,
-        )
-        ck.write_text(json.dumps(runs[name]))
-        r = runs[name]
-        print(f"  {name:28s}: a={r['a_final']:.2f}, f_work={r['f_work_of_dEw']:.3f}, f_heat={r['f_heat_of_dEw']:.3f}, "
-              f"f_comp={r['f_comp_path_of_dEw']:.3f}, pk_dBm={r['peak_dBmag_rms']:.3f}, Eerr={r['max_E_tot_err_rel']:.1e}")
+        jobs.append((f"exp_{lbl}_eta0.6_beta0.2", dict(base_kw, tau_exp=tx)))
 
-    # 4. Polarization & cross-helicity ablations (constant initial wave energy eta0=0.60!)
-    for pol, ch, name in [
-        ("circular", 0.0, "pol_circular_pure_out"),
-        ("linear", 0.0, "pol_linear_pure_out"),
-        ("arc_sb", 0.0, "pol_arc_sb_pure_out"),
-        ("circular", 0.5, "ch_partial_in0.5"),
-        ("circular", 1.0, "ch_balanced_in1.0"),
-    ]:
-        ck = ckpt_dir / f"{name}.json"
-        if ck.exists():
-            runs[name] = json.loads(ck.read_text())
-            continue
-        mv = 8e-3 if pol in ("linear", "arc_sb") or ch > 0.0 else 4e-3
-        runs[name] = run_ebm_simulation(
-            N=512, n_wave_periods_box=4, eta0=0.60, beta_p=0.20, tau_exp=80.0,
-            t_end=120.0, dt=0.015, mu_v=mv, eta_res=mv, polarization=pol,
-            noise_amp=5e-3, cross_helicity_in=ch, seed=42,
-        )
-        ck.write_text(json.dumps(runs[name]))
-        r = runs[name]
-        print(f"  {name:28s}: mv={mv:.0e} f_work={r['f_work_of_dEw']:.3f}, f_heat={r['f_heat_of_dEw']:.3f} "
-              f"(p/par={r['f_heat_perp_of_dEw']:.3f}/{r['f_heat_par_of_dEw']:.3f}), f_comp={r['f_comp_path_of_dEw']:.3f}, "
-              f"pk_rho={r['peak_rho_rms']:.3f}, pk_dBm={r['peak_dBmag_rms']:.3f}, Eerr={r['max_E_tot_err_rel']:.1e}")
+    # 4. Polarization & cross-helicity ablations (circular 4e-3 reuses eta_0.60; circular 8e-3 also serves diss_8e-3)
+    jobs.append(("pol_circular_mv8e-3", dict(base_kw, mu_v=8e-3, eta_res=8e-3)))
+    jobs.append(("pol_linear_pure_out", dict(base_kw, mu_v=8e-3, eta_res=8e-3, polarization="linear")))
+    jobs.append(("pol_arc_sb_pure_out", dict(base_kw, mu_v=8e-3, eta_res=8e-3, polarization="arc_sb")))
+    jobs.append(("ch_partial_in0.5", dict(base_kw, mu_v=8e-3, eta_res=8e-3, cross_helicity_in=0.5)))
+    jobs.append(("ch_balanced_in1.0", dict(base_kw, mu_v=8e-3, eta_res=8e-3, cross_helicity_in=1.0)))
 
-    # 5. Also add ONE lower-dissipation beta=0.05/0.20 sensitivity run? Included in convergence diss_2e-3!
-    # 6. Convergence suite (+1 refinement beyond headline N=512, dt=0.015, mu=eta=4e-3, M=4!)
-    print("\n[ebm] Running convergence suite (+1 refinement beyond headline)...")
-    conv = []
-    conv_specs = [
-        ("N_256", dict(N=256, dt=0.015, mu_v=4e-3, eta_res=4e-3, n_wave_periods_box=4)),
-        ("N_512_base", dict(N=512, dt=0.015, mu_v=4e-3, eta_res=4e-3, n_wave_periods_box=4)),
-        ("N_1024_fine", dict(N=1024, dt=0.008, mu_v=4e-3, eta_res=4e-3, n_wave_periods_box=4)),
-        ("dt_0.008", dict(N=512, dt=0.008, mu_v=4e-3, eta_res=4e-3, n_wave_periods_box=4)),
-        ("diss_8e-3", dict(N=512, dt=0.015, mu_v=8e-3, eta_res=8e-3, n_wave_periods_box=4)),
-        ("diss_2e-3", dict(N=1024, dt=0.010, mu_v=2e-3, eta_res=2e-3, n_wave_periods_box=4)),
-        ("box_M8", dict(N=1024, dt=0.015, mu_v=4e-3, eta_res=4e-3, n_wave_periods_box=8)),
+    # 5. Convergence suite unique jobs (N_512_base reuses eta_0.60; diss_8e-3 reuses pol_circular_mv8e-3)
+    jobs.append(("_conv_N_256", dict(base_kw, N=256)))
+    jobs.append(("_conv_N_1024_fine", dict(base_kw, N=1024, dt=0.008)))
+    jobs.append(("_conv_dt_0.008", dict(base_kw, dt=0.008)))
+    jobs.append(("_conv_diss_2e-3", dict(base_kw, N=1024, dt=0.010, mu_v=2e-3, eta_res=2e-3)))
+    jobs.append(("_conv_box_M8", dict(base_kw, N=1024, n_wave_periods_box=8)))
+
+    print(f"\n[ebm] Running {len(jobs)} unique EBM simulations using {n_workers} worker(s)...")
+    raw_results: dict[str, dict] = {}
+    if n_workers > 1:
+        with ProcessPoolExecutor(max_workers=n_workers) as pool:
+            for name, res in pool.map(_run_job, jobs):
+                raw_results[name] = res
+                print(f"  done {name:28s}: fw={res['f_work_of_dEw']:.4f} (pump={res['f_work_pump']:.4f}, "
+                      f"diff={res['delta_f_work_vs_pump']:+.4f}), fh={res['f_heat_of_dEw']:.4f}, "
+                      f"fc={res['f_comp_path_of_dEw']:.4f}, Eerr={res['max_E_tot_err_rel']:.1e}")
+    else:
+        for item in jobs:
+            name, res = _run_job(item)
+            raw_results[name] = res
+            print(f"  done {name:28s}: fw={res['f_work_of_dEw']:.4f} (pump={res['f_work_pump']:.4f}, "
+                  f"diff={res['delta_f_work_vs_pump']:+.4f}), fh={res['f_heat_of_dEw']:.4f}, "
+                  f"fc={res['f_comp_path_of_dEw']:.4f}, Eerr={res['max_E_tot_err_rel']:.1e}")
+
+    zero_noise_checks = []
+    for nu_z in (8e-3, 4e-3, 2e-3):
+        rz = raw_results[f"_znoise_{nu_z:.0e}"]
+        zero_noise_checks.append({
+            "nu": float(nu_z),
+            "tau_exp": 80.0,
+            "t_end": 120.0,
+            "N": 256,
+            "mhd_f_work": rz["f_work_of_dEw"],
+            "mhd_f_heat": rz["f_heat_of_dEw"],
+            "mhd_f_comp_path": rz["f_comp_path_of_dEw"],
+            "mhd_dEw_frac_lost": rz["dEw_frac_lost"],
+            "analytic_f_work_pump": rz["f_work_pump"],
+            "analytic_f_heat_pump": rz["f_heat_pump"],
+            "analytic_dEw_frac_pump": rz["dEw_frac_pump"],
+            "abs_diff_f_work": abs(rz["f_work_of_dEw"] - rz["f_work_pump"]),
+            "max_E_tot_err_rel": rz["max_E_tot_err_rel"],
+        })
+
+    runs_order = [
+        "beta_0.05_eta0.6_tau80", "beta_0.15_eta0.6_tau80", "beta_0.30_eta0.6_tau80",
+        "beta_0.60_eta0.6_tau80", "beta_1.00_eta0.6_tau80",
+        "eta_0.30_beta0.2_tau80", "eta_0.60_beta0.2_tau80", "eta_1.00_beta0.2_tau80", "eta_1.40_beta0.2_tau80",
+        "exp_noexp_eta0.6_beta0.2", "exp_tau200_eta0.6_beta0.2", "exp_tau80_eta0.6_beta0.2", "exp_tau30_eta0.6_beta0.2",
+        "pol_circular_pure_out", "pol_circular_mv8e-3", "pol_linear_pure_out", "pol_arc_sb_pure_out",
+        "ch_partial_in0.5", "ch_balanced_in1.0",
     ]
-    for label, kw in conv_specs:
-        ck = ckpt_dir / f"conv_{label}.json"
-        if ck.exists():
-            row = json.loads(ck.read_text())
-            conv.append(row)
-            continue
-        rc = run_ebm_simulation(
-            eta0=0.60, beta_p=0.20, tau_exp=80.0, t_end=120.0,
-            polarization="circular", noise_amp=5e-3, seed=42, **kw,
-        )
-        row = {
-            "label": label,
-            "N": kw["N"], "dt": kw["dt"], "mu_v": kw["mu_v"], "M_box": kw["n_wave_periods_box"],
-            "f_work": rc["f_work_of_dEw"],
-            "f_heat": rc["f_heat_of_dEw"],
-            "f_heat_par": rc["f_heat_par_of_dEw"],
-            "f_comp_path": rc["f_comp_path_of_dEw"],
-            "peak_rho_rms": rc["peak_rho_rms"],
-            "max_E_tot_err_rel": rc["max_E_tot_err_rel"],
-            "max_Ew_bud_err_rel": rc["max_Ew_bud_err_rel"],
-            "max_comp_bud_err_rel": rc["max_comp_bud_err_rel"],
-        }
-        ck.write_text(json.dumps(row))
-        conv.append(row)
-        print(f"  {label:12s}: f_work={row['f_work']:.4f}, f_heat={row['f_heat']:.4f}, "
-              f"f_comp={row['f_comp_path']:.4f}, pk_rho={row['peak_rho_rms']:.4f}, Eerr={row['max_E_tot_err_rel']:.1e}")
+    aliases = {
+        "exp_tau80_eta0.6_beta0.2": "eta_0.60_beta0.2_tau80",
+        "pol_circular_pure_out": "eta_0.60_beta0.2_tau80",
+    }
+    runs = {k: raw_results[aliases.get(k, k)] for k in runs_order}
+
+    conv = [
+        _conv_row_from_run("N_256", raw_results["_conv_N_256"]),
+        _conv_row_from_run("N_512_base", raw_results["eta_0.60_beta0.2_tau80"]),
+        _conv_row_from_run("N_1024_fine", raw_results["_conv_N_1024_fine"]),
+        _conv_row_from_run("dt_0.008", raw_results["_conv_dt_0.008"]),
+        _conv_row_from_run("diss_8e-3", raw_results["pol_circular_mv8e-3"]),
+        _conv_row_from_run("diss_2e-3", raw_results["_conv_diss_2e-3"]),
+        _conv_row_from_run("box_M8", raw_results["_conv_box_M8"]),
+    ]
 
     payload = {
         "elapsed_s": time.time() - t0,
         "derby1978_benchmark": bench,
+        "damped_pump_baseline": {
+            "formula": "V(t)*E_w(t) = E(0)*exp(-2*nu*k^2*t)/a(t), a(t)=1+t/tau_exp, u0=2*nu*k^2*tau_exp",
+            "key_points": dp_key_points,
+            "analytic_curve_tau80": dp_curve,
+            "zero_noise_mhd_checks": zero_noise_checks,
+        },
         "runs": runs,
         "convergence": conv,
     }
