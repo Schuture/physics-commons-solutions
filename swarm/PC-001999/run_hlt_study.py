@@ -1,7 +1,7 @@
 """Experiment Suite B: High-precision HLT / Backus-Gilbert & Eigenspace spectral reconstruction
 with realistic correlated lattice-QCD noise for Bulava-Hansen pi-pi scattering.
 
-Produces submission/PC-001999/data/hlt_study_results.json containing:
+Produces data/hlt_study_results.json containing:
   B1. Noiseless HLT convergence (Cauchy Re, Cauchy Im, Gaussian):
         - vs N in {8, 12, 16, 24, 32, 40} (N=40 beyond N=32) at tau0 = 0.13, 0.26, 0.50 / m_pi
         - vs alpha in {0.0, -0.5, -1.0, -2.0}

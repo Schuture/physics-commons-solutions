@@ -2,7 +2,7 @@
 
 Usage (1 CPU core):
   export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1
-  python3 submission/PC-001999/run_all.py
+  python3 run_all.py
 """
 
 from __future__ import annotations
@@ -30,6 +30,8 @@ def main() -> None:
     run_step("run_hlt_study.py")
     run_step("run_pade_extension.py")
     run_step("run_wide_eps_pade.py")
+    run_step("run_comparison_and_separation.py")
+    run_step("run_robustness_checks.py")
     print("\nAll PC-001999 computations and self-tests completed cleanly.")
 
 

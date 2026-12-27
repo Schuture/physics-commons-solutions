@@ -9,11 +9,14 @@ We study two elastic two-pion channels calibrated to published QCD inputs (units
 2. **Non-resonant repulsive $I=2$ $S$-wave $\pi\pi$ ($J^P = 0^+$, cubic irrep $A_{1g}^+$)** via an exact relativistic rank-1 separable Hamiltonian calibrated to $m_\pi a_0^{I=2} = -0.0444$.
 
 **Main quantitative findings (verdict: `partial`):**
-1. **Validation of the exact finite-volume model.** Continuum amplitudes satisfy elastic unitarity (optical theorem) to $\le 2.6\times 10^{-16}$ and Watson's theorem $\sin(\delta_1 - \arg F_\pi) = 0$ to machine precision. Finite-volume rest-frame levels converge exponentially to Lüscher's quantization condition (`rel_diff`: $1.00\times 10^{-2}$ at $m_\pi L = 4.1515$ down to $8.26\times 10^{-8}$ at $m_\pi L = 14$). Exact discrete spectral sums satisfy the Cauchy residue identity against closed-form $f_L(E_{\rm cm}+i\epsilon)^{-1}$ to $\le 9.6\times 10^{-12}$ ($\mathcal{M}_1$) and $\le 6.1\times 10^{-10}$ ($F_\pi$) at $m_\pi L = 12$, $k_{\rm cut} = 54 m_\pi$ (`C1_cauchy_clean`).
-2. **Universal finite-volume envelope in exclusive channels.** At fixed $\epsilon$, finite-volume errors decay exponentially as $L^{-1} e^{-m_{\rm env} L}$ with the BBH universal rate $m_{\rm env} = \tfrac{1}{2}\mathrm{Im}\sqrt{(E_{\rm cm}+i\epsilon)^2 - 4m_\pi^2}$ (`2606.14349v2` Eq. 64): at $E_{\rm cm}=3.877$, $\epsilon=0.5$ ($m_{\rm env}=0.2907$), fitted slopes are $0.2894$ ($\mathcal{M}_1$, $0.4\%$) and $0.2896$ ($F_\pi$ at $k_{\rm cut}=66$, $0.4\%$). Reversing the limit order ($\epsilon\to 0$ at fixed $L$) drives total peak error back to $86\%$–$99\%$ at $\epsilon=0.005$ across $m_\pi L \in \{4.1515, 8, 16\}$.
+1. **Validation of the exact finite-volume model.** Continuum amplitudes satisfy elastic unitarity (optical theorem) to $\le 2.6\times 10^{-16}$ and Watson's theorem $\sin(\delta_1 - \arg F_\pi) = 0$ to machine precision. Finite-volume rest-frame levels converge exponentially to Lüscher's quantization condition (`rel_diff`: $1.00\times 10^{-2}$ at $m_\pi L = 4.1515$ down to $8.26\times 10^{-8}$ at $m_\pi L = 14$). Exact discrete spectral sums satisfy the Cauchy residue identity against closed-form $f_L(E_{\rm cm}+i\epsilon)^{-1}$ to $\le 9.6\times 10^{-12}$ ($\mathcal{M}_1$) and $\le 6.1\times 10^{-10}$ ($F_\pi$) at $m_\pi L = 12$, $k_{\rm cut} = 54 m_\pi$ (`A1.cauchy_check` and `C1_cauchy_clean`).
+2. **Universal finite-volume envelope in exclusive channels.** At fixed $\epsilon$, finite-volume errors decay exponentially as $L^{-1} e^{-m_{\rm env} L}$ with the BBH universal rate $m_{\rm env} = \tfrac{1}{2}\mathrm{Im}\sqrt{(E_{\rm cm}+i\epsilon)^2 - 4m_\pi^2}$ (`2606.14349v2` Eq. 64): at $E_{\rm cm}=3.877$, $\epsilon=0.5$ ($m_{\rm env}=0.2907$), fitted slopes are $0.2894$ ($\mathcal{M}_1$, $-0.4\%$) and $0.2896$ ($F_\pi$ at $k_{\rm cut}=66$, $-0.4\%$). Reversing the limit order ($\epsilon\to 0$ at fixed $L$) drives total peak error back to $86\%$–$99\%$ at $\epsilon=0.005$ across $m_\pi L \in \{4.1515, 8, 16\}$.
 3. **Resonance-pole failure of polynomial $\epsilon\to 0$ extrapolation (`1903.11735` Eq. 89) and Padé remedy (noiseless).** On the $\rho(770)$ peak, the smearing bias scales as $\epsilon/(\epsilon + \Gamma_\rho/2)$ (measured: $0.142, 0.249, 0.500, 0.625, 0.769$ vs analytic $0.140, 0.246, 0.494, 0.620, 0.765$ for $\epsilon = 0.05, 0.1, 0.3, 0.5, 1.0$). Because the second-sheet $\rho$ pole sits at $\epsilon = -\Gamma_\rho/2$ ($-0.307 m_\pi$ for CLS D200, $-0.533 m_\pi$ for physical $\rho$), polynomial Taylor expansion over $[4/L, 1.0]$ fails even at $m_\pi L = 48$: residual peak errors are $21.9\%$ ($\mathcal{M}_1$, $F_\pi: 22.6\%$) for CLS D200 and $11.9\%$ ($12.5\%$) for physical $\rho$, with the lin–quad spread ($7.6\%$ / $5.7\%$) underestimating the true error by $2$–$5\times$. By contrast, complex inverse-amplitude Padé `[0/1]` ($\mathcal{M}_1^{-1}$ linear in $\epsilon$) and `[1/1]` (for $F_\pi$) remove the pole: in noiseless tests, CLS D200 error falls to $1.3\%$–$5.4\%$ ($L\ge 8$, `[0/1]`) and $0.5\%$–$0.9\%$ ($L\ge 16$, `[0/2]`); physical $\rho$ falls to $0.15\%$–$4.4\%$ (`[0/1]`/`[0/2]`). Even on the wide window $\epsilon\in[1.0, 2.5]$, noiseless CLS D200 `[0/1]`/`[0/2]` gives $13.7\%$/$3.6\%$ vs linear $69.9\%$.
 4. **Slow $1/E$ tail of $K_{\rm Im}$ and improvement from $\alpha < 0$.** For the Bulava–Hansen Cauchy kernel $i/(E_{\rm cm}-E+i\epsilon) = K_{\rm Re} + i K_{\rm Im}$, $K_{\rm Im}(E)\sim -1/E$ converges far more slowly in HLT ($N=32, \tau_0=0.13, \alpha=0$: $\sqrt{A/A_0}=8.15\%$ vs $1.97\%$ for $K_{\rm Re}$ and $0.081\%$ for a Gaussian kernel of the same width). Changing the HLT norm weight from $\alpha=0$ to $\alpha=-0.5$ at $E_0=2m_\pi$ ($N=24, \tau_0=0.26$) reduces $\sqrt{A/A_0}$ for $K_{\rm Im}$ by $5.1\times$ ($0.119 \to 0.0234$) while slightly lowering $\|\bm{g}\|_2$ ($5.99\times 10^{19} \to 4.95\times 10^{19}$).
-5. **Precision–resolution barrier under realistic Parisi–Lepage noise.** With correlated noise $\sigma_C(\tau_k) = \eta_0 |C(\tau_1)| e^{-m_\pi(\tau_k-\tau_1)}$ and $\mathrm{Corr}_{ij} = 0.85^{|i-j|}$ ($N=24, \tau_0=0.26, L=16, \alpha=-0.5$), even the *oracle-optimal* HLT Backus–Gilbert error on the CLS D200 $\rho$ peak requires $\epsilon/E_{\rm cm} \ge 0.39$ ($\eta_0=10^{-3}$), $0.26$ ($\eta_0=10^{-5}$), and $0.19$–$0.26$ ($\eta_0=10^{-7}$) for $\le 20\%$ total error on $F_\pi$ and $\mathcal{M}_1$ — consistent with Hashimoto's empirical inclusive estimate $\epsilon\gtrsim (0.2$–$0.4)E$ (arXiv:2609.02239v1). At $\epsilon \approx \Gamma_\rho/2 = 0.30 m_\pi$, even $\eta_0 = 10^{-7}$ leaves $46\%$ ($F_\pi$) and $69\%$ ($\mathcal{M}_1$) oracle error. Because extrapolating `[0/1]` Padé from $[\epsilon_1, \epsilon_2]$ to $\epsilon=0$ amplifies relative endpoint errors by $\kappa_{\rm rms} = 4.9$–$9.4$ (CLS D200, $[0.5, 1.5]$–$[1.0, 2.5]$), **present-generation lattice-QCD correlator precision ($\eta_0\sim 10^{-3}$) and even HVP-class precision ($\eta_0\sim 10^{-5}$) cannot extract the $\rho(770)$ peak amplitude with controlled $\le 10\%$ total error via linear HLT/EA alone** (blinded L=16/24 closure tests give $53\%$–$122\%$ errors; and in 400-draw MC validation at $\epsilon=0.5, \eta_0=10^{-5}$, predicted $\sigma_{\rm stat}$ matches empirical std within $4\%$, yet non-oracle Stability Analysis $1\sigma$ coverage collapses to $1.8\%$ Re / $0.0\%$ Im due to residual systematic bias). By contrast, in the **smooth non-resonant $I=2$ $S$-wave channel**, $\epsilon=1.0 m_\pi$ already carries only $1.3\%$ finite-$\epsilon$ bias and achieves **$4.7\%$ total blinded error** at $m_\pi L=16, \eta_0=10^{-5}$ ($26\%$–$38\%$ at $\eta_0=10^{-3}$).
+5. **Precision–resolution barrier, error separation, and matched $\rho$ vs $I=2$ comparison under correlated Parisi–Lepage noise.** With $\sigma_C(\tau_k) = \eta_0 |C(\tau_1)| e^{-m_\pi(\tau_k-\tau_1)}$ and $\mathrm{Corr}_{ij} = 0.85^{|i-j|}$ ($N=24, \tau_0=0.26, m_\pi L=16, \alpha=-0.5$; confirmed at $m_\pi L=24$, 400 correlated MC draws + deterministic oracle):
+   - **Matched fixed-$\epsilon$ comparison (relative to smeared $X^{L,\epsilon}$):** Both channels exhibit comparable HLT reconstruction errors once $\epsilon/E_{\rm cm}$ is large enough. For $\le 20\%$ oracle error relative to $X^{L,\epsilon}$, $\rho$ requires $\epsilon/E_{\rm cm} \ge 0.39$ ($\eta_0=10^{-3}$), $0.26$ ($\eta_0=10^{-5}$), $0.19$ ($\eta_0=10^{-7}$), while $I=2$ requires $0.33$, $0.25$, $0.17$ — consistent with Hashimoto's inclusive estimate $\epsilon\gtrsim (0.2$–$0.4)E$ (arXiv:2609.02239v1). At fixed $\epsilon=1.0 m_\pi$, oracle RMS / 400-draw blinded SA median errors relative to $X^{L,\epsilon}$ are: at $\eta_0=10^{-5}$, $12.1\%$/$16.0\%$ ($F_\pi$), $19.2\%$/$23.3\%$ ($\mathcal{M}_1$), and $3.8\%$/$5.7\%$ ($I=2$ $\mathcal{M}_0$); at $\eta_0=10^{-7}$, $4.7\%$/$6.6\%$ ($F_\pi$), $7.1\%$/$14.6\%$ ($\mathcal{M}_1$), and $1.5\%$/$1.9\%$ ($I=2$); at matched $\epsilon/E_{\rm cm}\approx 0.25$ ($\rho$ at $\epsilon=1.0$ vs $I=2$ at $\epsilon=0.75$) and $\eta_0=10^{-5}$, oracle errors are within $1.6$–$2.6\times$ ($12.1\%$/$19.2\%$ vs $7.4\%$).
+   - **Matched linear $\epsilon\to 0$ extrapolation on $\epsilon\in\{0.5, 0.75, 1.0\}$ (relative to unsmeared $X^{\infty,0}$):** Extrapolating linearly over this window fails in **both** channels, for distinct quantified reasons. On the $\rho$ peak, a noiseless linear fit to exact smeared values *already* errs by $50.4\%$ ($F_\pi$) and $48.7\%$ ($\mathcal{M}_1$), so total errors ($73.4\%$/$83.4\%$ oracle median and $78.1\%$/$88.2\%$ SA-WLS median at $\eta_0=10^{-5}$) combine that $\sim 49\%$–$50\%$ extrapolation bias with a $23.4\%$/$34.9\%$ oracle HLT-induced median shift ($28.6\%$/$39.7\%$ SA-WLS median). In $I=2$ $S$-wave, noiseless linear bias is only $0.25\%$, yet the same linear fit still errs by $43.4\%$ oracle / $45.7\%$ SA-WLS median at $\eta_0=10^{-5}$ ($55.9\%$/$77.3\%$ at $10^{-3}$; $21.1\%$/$26.7\%$ at $10^{-7}$) because the poorly resolved $\epsilon=0.5 m_\pi$ endpoint injects large HLT regularization bias ($23.2\%$ oracle at $10^{-5}$) that linear extrapolation amplifies.
+   - **Separated noise-induced barrier on $\rho$ vs resolved-window extraction in $I=2$ (relative to unsmeared $X^{\infty,0}$):** The sharp channel difference arises because at well-resolved widths $\epsilon=1.0$–$1.5 m_\pi$, the finite-$\epsilon$ smearing bias is only $1.3\%$–$1.7\%$ in $I=2$ versus $76.9\%$–$86.1\%$ on the $\rho$ peak. Consequently, $I=2$ achieves controlled unsmeared extraction directly at fixed $\epsilon=1.0 m_\pi$ ($2.7\%$ oracle RMS / $4.7\%$ SA median at $\eta_0=10^{-5}$; $1.8\%$/$1.6\%$ at $10^{-7}$) or fixed $\epsilon=1.5 m_\pi$ ($6.3\%$/$7.2\%$ at $10^{-3}$; $1.4\%$/$3.4\%$ at $10^{-5}$), and via linear $\epsilon\to 0$ extrapolation on the resolved window $\{1.0, 1.5, 2.0\}$ ($5.6\%$ oracle median / $8.8\%$ SA-WLS median at $\eta_0=10^{-5}$; $4.2\%$/$4.8\%$ at $10^{-7}$). On the $\rho$ peak, even when linear-extrapolation bias is removed via Padé `[1/1]` ($F_\pi$, noiseless bias $2.1\%$) and `[0/1]` ($\mathcal{M}_1$, noiseless bias $5.4\%$) on $\{0.5, 0.75, 1.0, 1.5\}$, finite-$N=24$ zero-noise basis error ($30.3\%$/$41.1\%$, dropping to $9.9\%$/$32.5\%$ at $N=32$) plus noise-forced HLT regularization bias drive oracle HLT-only median errors to $86.6\%$/$89.4\%$ ($\eta_0=10^{-3}$), $75.8\%$/$80.0\%$ ($10^{-5}$), and $67.6\%$/$69.3\%$ ($10^{-7}$). Even in an idealized **zero-bias** test perturbing exact smeared $\rho$ values only with zero-mean noise matching the fixed-$\epsilon$ oracle HLT RMSE, Padé intercept leverage ($\kappa_{\rm rms} = 4.9$–$9.4$) yields $63\%$–$146\%$ median error across $\eta_0=10^{-3}$–$10^{-5}$ ($41\%$–$83\%$ at $10^{-7}$), establishing that within this linear HLT/EA setup, $\eta_0=10^{-3}$–$10^{-5}$ cannot extract the CLS D200 $\rho$ peak to $\le 10\%$ total error.
 
 **Honest scope.** These results are derived from an exact relativistic elastic two-pion Hamiltonian EFT calibrated to published CLS/PDG parameters with synthetic Parisi–Lepage correlated noise, **not** from raw 4D lattice-QCD Monte Carlo gauge configurations. Omitted effects include $4\pi$ inelastic thresholds, $t/u$-channel left-hand cuts, coupled channels ($K\bar{K}$), moving-frame irreps, lattice-spacing discretization artifacts beyond discrete time sampling, finite-$T$ thermal/open-boundary effects, and the disconnected-subtraction variance penalty in real 4-point functions (where `C22_raw/C22_conn ~ 1.5e4` already at $m_\pi L = 24$).
 
@@ -48,7 +51,7 @@ reproducing the exact continuum self-energy imaginary part $-\mathrm{Im}\,\Sigma
 
 The continuum $P$-wave amplitude is $\mathcal{M}_1(z) = \tfrac{-(4/3)g_{\rm bare}^2 p^2 u(p)^2 / E}{z - M_0 - \Sigma_\infty(z)}$, and the timelike pion form factor (with bare current coupling $F_0$ plus direct $\pi\pi$ current) is $F_\pi(z) = 1 + \tfrac{g_{\rm bare} u(p)}{\sqrt{E}} \tfrac{F_0 + G_\infty(z)}{z - M_0 - \Sigma_\infty(z)}$, where $\rho_G(E') = \tfrac{g_{\rm bare} p^3 u(p)}{12\pi^2 E'^{3/2}}$. Choosing $F_0 + \mathrm{Re}\,G_\infty(m_\rho) < 0$ matches $|F_\pi(m_\rho)| = |F_\pi^{\rm GS}(m_\rho)|$ and enforces exact Watson's theorem $\arg F_\pi(E+i0^+) = \delta_1(E)$ (modulo $\pi$ above the form-factor zero between $E = 5.5$ and $6.0$).
 
-From the exact finite-volume Yang–Feldman equation for the pion field $\langle\bm{p}_2|\hat\varphi(-\bm{p}_1,0)|n\rangle_L \propto \left(\tfrac{1}{E_n^L - E_{\rm cm}} - \tfrac{1}{E_n^L}\right) \langle\bm{p}_2,-\bm{p}_2|H_{\rm int}|n\rangle_L$ at on-shell shell energy $E_{\rm cm} = E_{s_0}$, the discrete Bulava–Hansen spectral sums (pole-only baseline, full Yang–Feldman tested in §3.4) are:
+From the exact finite-volume Yang–Feldman equation for the pion field $\langle\bm{p}_2|\hat\varphi(-\bm{p}_1,0)|n\rangle_L \propto \left(\tfrac{1}{E_n^L - E_{\rm cm}} - \tfrac{1}{E_n^L}\right) \langle\bm{p}_2,-\bm{p}_2|H_{\rm int}|n\rangle_L$ at on-shell shell energy $E_{\rm cm} = E_{s_0}$, the discrete Bulava–Hansen spectral sums (pole-only baseline, full Yang–Feldman tested in §3.5) are:
 $$\mathcal{M}_1^{L,\epsilon}(E_{\rm cm}) = i\epsilon^2 \left[\sum_n \frac{i\,w_{22,n}}{E_{\rm cm} - E_n^L + i\epsilon} - \frac{d_0}{\epsilon}\right] = \frac{\mathrm{pref}}{f_L(E_{\rm cm}+i\epsilon)}, \qquad F_\pi^{L,\epsilon}(E_{\rm cm}) = \epsilon\sum_n \frac{i\,w_{02,n}}{E_{\rm cm} - E_n^L + i\epsilon} = 1 + A_0 \frac{F_0 + G_L(E_{\rm cm}+i\epsilon)}{f_L(E_{\rm cm}+i\epsilon)},$$
 where $w_{22,n} = \mathrm{pref}\,c_{n,\rho}^2 \phi_n^2$, $d_0 = \mathrm{pref}/v_{s_0}^2$, and $w_{02,n} = A_0 c_{n,\rho}^2 (F_0 + G_L(E_n^L)) \phi_n$ (sign-changing!), and the last equalities follow exactly from Cauchy's residue theorem (verified to $10^{-10}$–$10^{-13}$ below, enabling exact evaluations up to $m_\pi L = 64$).
 
@@ -81,7 +84,7 @@ We model repulsive $I=2$ $S$-wave scattering via a rank-1 separable Hamiltonian 
 
 Exact per-observable shifts from $\Lambda = 12 \to 20$: $\mathrm{Re}\,\mathcal{M}_1(3.0)$ shifts $-0.47\%$, $\mathrm{Im}\,\mathcal{M}_1(3.0)$ shifts $-0.97\%$, $\mathrm{Re}\,\mathcal{M}_1(4.3)$ shifts $+0.036\%$, $\mathrm{Im}\,\mathcal{M}_1(4.3)$ shifts $+0.35\%$; at fixed $\Lambda=12$, raising $k_{\rm cut}$ from $4.5\Lambda$ to $5.5\Lambda$ shifts $\mathcal{M}_1$ by $9.56\times 10^{-9}$.
 
-**Table 3 — Lüscher $T_{1u}^+$ quantization condition (§A1) and clean Cauchy residue check (`C1_cauchy_clean`, $k_{\rm cut}=54$):**
+**Table 3 — Lüscher $T_{1u}^+$ quantization condition (§A1) and Cauchy residue check (`A1.cauchy_check` & `C1_cauchy_clean`, $k_{\rm cut}=54$):**
 
 | $m_\pi L$ | $E_0^L$ | $q^2$ | $|\cot\delta_1^{\rm model} - \cot\delta_1^{\rm Lüscher}|/|\cot\delta_1|$ | $N_{\rm shells}$ ($k_{\rm cut}=54$) | $\sum_n c_{n,\rho}^2$ | $|\mathcal{M}_1^{\rm sum} - \mathcal{M}_1^{\rm cf}|$ | $|F_\pi^{\rm sum} - F_\pi^{\rm cf}|$ |
 |---:|---:|---:|---:|---:|---:|---:|---:|
@@ -92,11 +95,11 @@ Exact per-observable shifts from $\Lambda = 12 \to 20$: $\mathrm{Re}\,\mathcal{M
 | 12.0 | — | — | — | 8866 | 1.000000000006 | $9.57\times 10^{-12}$ | $6.11\times 10^{-10}$ |
 | 14.0 | 2.191589 | 0.99675 | $8.256\times 10^{-8}$ | — | — | — | — |
 
-*(Note: `A1.cauchy_check` in `double_limit_results.json` predated the decoupled-shell `En == E_s[j]` guard in `pipi_fv_model.py` and had `|dF|=nan` at $L=12$; `C1_cauchy_clean` in `pade_extension_results.json` supersedes it with the fixed code. Re-running `run_double_limit.py` via `run_all.py` reproduces clean values in both.)* For `I2-Swave`, $|\mathcal{M}_0^{\rm sum} - \mathcal{M}_0^{\rm cf}| = 9.95\times 10^{-14}$ ($L=6$) and $2.98\times 10^{-13}$ ($L=10$), with Lüscher relative diff $8.09\times 10^{-5}$ ($L=6$) and $7.71\times 10^{-7}$ ($L=10$).
+For `I2-Swave`, $|\mathcal{M}_0^{\rm sum} - \mathcal{M}_0^{\rm cf}| = 9.95\times 10^{-14}$ ($L=6$), $2.98\times 10^{-13}$ ($L=10$), and $2.50\times 10^{-11}$ ($L=24$), with Lüscher relative diff $8.09\times 10^{-5}$ ($L=6$) and $7.71\times 10^{-7}$ ($L=10$).
 
 ---
 
-## 3. Ordered Double Limit: $L\to\infty$ Then $\epsilon\to 0^+$ (Suites A & C & D)
+## 3. Ordered Double Limit: $L\to\infty$ Then $\epsilon\to 0^+$ (Suites A, C, D)
 
 ### 3.1 Resonant $I=1$ $P$-wave vs Non-Resonant $I=2$ $S$-wave
 
@@ -115,8 +118,8 @@ Exact per-observable shifts from $\Lambda = 12 \to 20$: $\mathrm{Re}\,\mathcal{M
 *(For $F_\pi$ at $L\ge 32, k_{\rm cut}=48$, the $\sim 1.9\times 10^{-4}$ plateau is the UV cutoff difference from $u(48)=3.35\times 10^{-4}$ in the single-regulated loop $G_L$; raising $k_{\rm cut}$ to $66$ removes it — see Table 5.)*
 
 By contrast, in **non-resonant $I=2$ $S$-wave** ($E_{\rm tgt}=3.0$, $m_\pi a_0^{I=2}=-0.0444$):
-- At $\epsilon = 0.5$: $\delta_{\rm FV} = 6.90\times 10^{-3}$ ($L=4.15$), $1.25\times 10^{-3}$ ($L=8$), $6.11\times 10^{-5}$ ($L=16$), $1.42\times 10^{-7}$ ($L=32$), $2.72\times 10^{-9}$ ($L=64$), with asymptotic finite-$\epsilon$ bias only **$0.73\%$**.
-- At $\epsilon = 1.0$ ($0.33 E_{\rm cm}$): $\delta_{\rm FV} = 1.25\times 10^{-4}$ already at $L=8$, and finite-$\epsilon$ bias is only **$1.29\%$**.
+- At $\epsilon = 0.5$: $\delta_{\rm FV} = 6.90\times 10^{-3}$ ($L=4.15$), $1.25\times 10^{-3}$ ($L=8$), $6.11\times 10^{-5}$ ($L=16$), $1.42\times 10^{-7}$ ($L=32$), $2.72\times 10^{-9}$ ($L=64$), with asymptotic finite-$\epsilon$ bias only **$0.74\%$**.
+- At $\epsilon = 1.0$ ($0.335 E_{\rm cm}$): $\delta_{\rm FV} = 1.25\times 10^{-4}$ already at $L=8$, and finite-$\epsilon$ bias is only **$1.29\%$** ($1.71\%$ at $\epsilon=1.5$, $2.04\%$ at $\epsilon=2.0$).
 
 ### 3.2 Wrong Limit Order ($\epsilon\to 0^+$ at Fixed $L$)
 
@@ -158,7 +161,7 @@ The inclusive vector-vector spectral density (`A2.vv_bbh_check`, $E=3.0, \epsilo
 | `CLS-D200` above (4.600) | 16 | 0.169 | — | 0.0102 | 0.0162 | 0.0020 | 0.239 | 0.0247 | 0.0079 |
 | `I2-Swave` (3.000) | 16 | 0.0021 | 0.0007 | — | — | — | — | — | — |
 
-On even wider HLT-accessible windows (`D1`, CLS D200 peak, $L=16$): `[1.0, 2.5]` yields `M_lin = 69.9%` vs `[0/1]` Padé **$13.7\%$** ($+12.3+115.0i$ vs exact $-3.5+117.1i$), `[0/2]` Padé **$3.55\%$**, and `[1/1]` $F_\pi$ Padé **$14.8\%$**; `[1.5, 3.0]` yields `M_lin = 76.4%` vs `[0/1]` **$20.4\%$** and `[0/2]` **$6.56\%$**.
+On even wider HLT-accessible windows (`D1`, CLS D200 peak, $L=16$): `[1.0, 2.5]` yields `M_lin = 69.9%` vs `[0/1]` Padé **$13.7\%$** ($+12.3+115.0i$ vs exact $-3.5+117.1i$), `[0/2]` Padé **$3.55\%$**, and `[1/1]` $F_\pi$ Padé **$14.7\%$**; `[1.5, 3.0]` yields `M_lin = 76.4%` vs `[0/1]` **$20.4\%$** and `[0/2]` **$6.56\%$**.
 
 *Caveat:* Padé `[0/1]`/`[1/1]` is **not** model-independent for arbitrary multi-channel amplitudes with overlapping poles or nearby branch cuts; it exploits isolated second-sheet pole meromorphicity (elastic $\rho$ resonance).
 
@@ -170,7 +173,7 @@ Comparing pole-only $\phi_n = (E_n^L - E_{\rm cm})^{-1}$ against (i) the full Ya
 
 ---
 
-## 4. HLT / Backus–Gilbert and Eigenspace Spectral Reconstruction (Suites B, C3, D2)
+## 4. HLT / Backus–Gilbert and Eigenspace Spectral Reconstruction (Suites B, C3, D2, E, F)
 
 ### 4.1 High-Precision Noiseless Convergence (`B1`, $L=12, E_{\rm cm}=3.86862, \epsilon=0.5$)
 
@@ -191,74 +194,167 @@ Moments $f_n = \int_{E_0}^\infty dE\, e^{-(n-\alpha)\tau_0 E} K(E)$ use the exac
 | 0.50 | 24 | 12.0 | $9.30\times 10^{-3}$ | $1.69\times 10^{-1}$ | $2.62\times 10^{-4}$ | (0.008, 0.024) | (0.004, 0.086) |
 | 0.50 | 32 | 16.0 | $3.29\times 10^{-3}$ | $1.62\times 10^{-1}$ | $9.60\times 10^{-6}$ | float64 overflow$^*$ | float64 overflow$^*$ |
 
-$^*$When $\|\bm{g}\|_2 \gtrsim 10^{16}$ (unregulated $\lambda=0$ at $N\ge 32$, and also `I=2` at $N\ge 24$), evaluating $\bm{g}^T\bm{C}$ with a `float64` correlator amplifies $10^{-16}$ rounding into $O(1$–$10^{10})$ errors; regulated noisy runs ($\lambda > 0$) keep $\|\bm{g}\|_2 \lesssim 10^6$ and are unaffected.
+$^*$When $\|\bm{g}\|_2 \gtrsim 10^{16}$ (unregulated $\lambda=0$ at $N\ge 32$, and also `I=2` at $N\ge 24$), evaluating $\bm{g}^T\bm{C}$ with a `float64` correlator amplifies $10^{-16}$ rounding into $O(1$–$10^{10})$ errors; regulated noisy runs ($\lambda > 0$) keep $\|\bm{g}\|_2 \lesssim 10^6$ and are unaffected, and arbitrary-precision `mpmath` correlator evaluation (`E3`) evaluates $\lambda=0$ cleanly at $N=24$ and $N=32$.
 
 **Effect of $\alpha < 0$ and low-lying state subtraction (`B1`, $N=24, \tau_0=0.26$):**
 - $E_0=0.0, \alpha=0.0 \to -0.5 \to -1.0 \to -2.0$: $\sqrt{A/A_0}$ for $K_{\rm Im}$ drops $0.150 \to 0.0976 \to 0.0919 \to 0.0741$ ($\|\bm{g}\|=1.2\times 10^{15}\to 2.7\times 10^{16}$).
-- $E_0=2.0, \alpha=0.0 \to -0.5 \to -1.0 \to -2.0$: $\sqrt{A/A_0}$ for $K_{\rm Im}$ drops **$0.119 \to 0.0234$ ($5.1\times$!) $\to 0.0201 \to 0.0168$**, with $\|\bm{g}\|_2 = 5.99\times 10^{19} \to 4.95\times 10^{19} \to 6.88\times 10^{19} \to 1.30\times 10^{20}$! Thus $\alpha = -0.5$ is a strictly superior baseline for the $1/E$ tail of $K_{\rm Im}$.
+- $E_0=2.0, \alpha=0.0 \to -0.5 \to -1.0 \to -2.0$: $\sqrt{A/A_0}$ for $K_{\rm Im}$ drops **$0.119 \to 0.0234$ ($5.1\times$!) $\to 0.0201 \to 0.0168$**, with $\|\bm{g}\|_2 = 5.99\times 10^{19} \to 4.95\times 10^{19} \to 6.88\times 10^{19} \to 1.30\times 10^{20}$. Thus $\alpha = -0.5$ is a strictly superior baseline for the $1/E$ tail of $K_{\rm Im}$.
 - Subtracting the lowest $K_{\rm sub}=0, 1, 2, 4$ finite-volume states (cf. `2611.41322v1`) cuts $\sqrt{A/A_0}$ for $K_{\rm Re}$ from $1.70\times 10^{-2} \to 8.87\times 10^{-3} \to 5.29\times 10^{-3} \to 2.01\times 10^{-3}$ (and drops `dF` to $2.43\times 10^{-3}$ at $K_{\rm sub}=1$), while leaving $\alpha=0$ $K_{\rm Im}$ stuck at $0.119$–$0.128$ (and raising $\|\bm{g}\|_2$ to $8.6\times 10^{21}$).
 
-### 4.2 Correlated Noise Phase Diagram: Oracle Lower Bound vs Non-Oracle SA (`B2`)
+### 4.2 Correlated Noise Phase Diagram: Matched $\rho$ Peak vs $I=2$ $S$-Wave (`B2`, `E2`, `E3`)
 
-Parameters: `CLS-D200`, $m_\pi L=16$, $N=24$, $\tau_0=0.26$ ($t_{\max}=6.24/m_\pi \approx 6.15$ fm), $\alpha=-0.5$, $E_0=2.0$, Parisi–Lepage noise $\sigma_C(\tau_k)=\eta_0|C(\tau_1)|e^{-m_\pi(\tau_k-\tau_1)}$, $\mathrm{Corr}_{ij}=0.85^{|i-j|}$, 16-point $\log_{10}(\lambda/\lambda_{\rm ref})\in[0, -30]$ scan.
+Parameters: $m_\pi L=16$ (with volume check at $m_\pi L=24$), $N=24$, $\tau_0=0.26$ ($t_{\max}=6.24/m_\pi \approx 6.15$ fm), $\alpha=-0.5$, $E_0=2.0$, Parisi–Lepage noise $\sigma_C(\tau_k)=\eta_0|C(\tau_1)|e^{-m_\pi(\tau_k-\tau_1)}$, $\mathrm{Corr}_{ij}=0.85^{|i-j|}$, 16-point $\log_{10}(\lambda/\lambda_{\rm ref})\in[0, -30]$ scan. To compare the resonant $\rho$ peak ($E_{\rm cm}=3.8863 m_\pi$ at $L=16$) and non-resonant $I=2$ $S$-wave ($E_{\rm cm}=2.9891 m_\pi$) on an identical footing, Table 8 reports the deterministic oracle-optimal HLT RMSE $\min_\lambda \sqrt{\mathrm{bias}^2+\sigma_{\rm stat}^2}$ **relative to the smeared finite-volume value $X^{L,\epsilon}$** for all three observables, alongside the finite-$\epsilon$ smearing bias $\delta_{\rm smear} = |X^{L,\epsilon}-X^{\infty,0}|/|X^{\infty,0}|$ that separates $X^{L,\epsilon}$ from the unsmeared infinite-volume amplitude $X^{\infty,0}$.
 
-**Table 8 — Oracle-optimal total relative error $\min_\lambda \sqrt{\mathrm{bias}^2+\sigma_{\rm stat}^2}/|X^{L,\epsilon}|$ (lower bound for this HLT ridge) and non-oracle SA relative error ($F_\pi$ / $\mathcal{M}_1$):**
+**Table 8 — Matched fixed-$\epsilon$ oracle HLT error relative to smeared $X^{L,\epsilon}$ (`B2`, `E2`, $m_\pi L=16$, $N=24, \tau_0=0.26, \alpha=-0.5$) and smearing bias $\delta_{\rm smear}$ relative to $X^{\infty,0}$:**
 
-| $\epsilon/m_\pi$ | $\epsilon/E_{\rm cm}$ | $\eta_0=10^{-3}$ (`F_ora`/`F_sa`, `M_ora`) | $\eta_0=10^{-5}$ (`F_ora`/`F_sa`, `M_ora`) | $\eta_0=10^{-7}$ (`F_ora`/`F_sa`, `M_ora`) |
-|---:|---:|---|---|---|
-| 0.20 | 0.051 | 0.82 / $>10^7$, 0.93 | 0.70 / $>10^5$, 0.88 | 0.60 / $>10^3$, 0.83 |
-| 0.30 | 0.077 | 0.73 / 533, 0.87 | 0.57 / 5.35, 0.77 | 0.46 / 0.46, 0.69 |
-| 0.50 | 0.129 | 0.56 / 1.28, 0.74 | 0.37 / 0.44, 0.55 | 0.25 / 0.29, 0.42 |
-| 0.75 | 0.193 | 0.40 / 0.49, 0.56 | 0.21 / 0.26, 0.34 | 0.11 / 0.13, 0.19 |
-| 1.00 | 0.257 | 0.28 / 0.36, 0.39 | 0.12 / 0.16, 0.19 | 0.05 / 0.06, 0.07 |
-| 1.50 | 0.386 | 0.19 / 0.21, 0.16 | 0.06 / 0.06, 0.06 | 0.01 / 0.02, 0.03 |
-| 2.00 | 0.515 | 0.09 / 0.13, 0.07 | 0.03 / 0.03, 0.06 | 0.01 / 0.01, 0.06 |
+| $\epsilon/m_\pi$ | $\epsilon/E_{\rm cm}$ ($\rho$ / $I=2$) | $\delta_{\rm smear}$ ($F_\pi$ / $\mathcal{M}_1$ / $I=2$) | $\eta_0=10^{-3}$ ora vs $X^{L,\epsilon}$ ($F_\pi$ / $\mathcal{M}_1$ / $I=2$) | $\eta_0=10^{-5}$ ora vs $X^{L,\epsilon}$ ($F_\pi$ / $\mathcal{M}_1$ / $I=2$) | $\eta_0=10^{-7}$ ora vs $X^{L,\epsilon}$ ($F_\pi$ / $\mathcal{M}_1$ / $I=2$) |
+|---:|---|---:|---:|---:|---:|
+| 0.20 | 0.051 / 0.067 | 0.426 / 0.413 / 0.0038 | 0.821 / 0.934 / 0.771 | 0.698 / 0.879 / 0.657 | 0.605 / 0.829 / 0.553 |
+| 0.30 | 0.077 / 0.100 | 0.519 / 0.502 / 0.0047 | 0.731 / 0.872 / 0.624 | 0.570 / 0.771 / 0.466 | 0.457 / 0.688 / 0.342 |
+| 0.50 | 0.129 / 0.167 | 0.646 / 0.625 / 0.0074 | 0.563 / 0.735 / 0.415 | 0.366 / 0.553 / 0.233 | 0.247 / 0.421 / 0.120 |
+| 0.75 | 0.193 / 0.251 | 0.738 / 0.714 / 0.0104 | 0.399 / 0.561 / 0.227 | 0.207 / 0.339 / 0.074 | 0.110 / 0.192 / 0.029 |
+| 1.00 | 0.257 / 0.335 | 0.795 / 0.769 / 0.0129 | 0.284 / 0.386 / 0.111 | 0.120 / 0.190 / 0.037 | 0.047 / 0.073 / 0.015 |
+| 1.50 | 0.386 / 0.502 | 0.861 / 0.833 / 0.0171 | 0.185 / 0.160 / 0.069 | 0.056 / 0.060 / 0.007 | 0.013 / 0.030 / 0.001 |
+| 2.00 | 0.515 / 0.669 | 0.898 / 0.869 / 0.0204 | 0.090 / 0.074 / 0.079 | 0.026 / 0.059 / 0.023 | 0.013 / 0.059 / 0.022 |
 
-Minimum $\epsilon/E_{\rm cm}$ for $\le 20\%$ / $\le 10\%$ oracle error (from `B2.phase_diagram`):
-- $\eta_0=10^{-2}$: $0.51$ / unreachable ($\le 0.51$) for both $F_\pi$ and $\mathcal{M}_1$;
-- $\eta_0=10^{-3}$: $0.39$ / $0.51$ for both $F_\pi$ and $\mathcal{M}_1$;
-- $\eta_0=10^{-4}$: $0.26$ / $0.39$ ($F_\pi$), $0.39$ / $0.39$ ($\mathcal{M}_1$);
-- $\eta_0=10^{-5}$: $0.26$ / $0.39$ ($F_\pi$), $0.26$ / $0.39$ ($\mathcal{M}_1$);
-- $\eta_0=10^{-6}$: $0.19$ / $0.26$ ($F_\pi$), $0.26$ / $0.39$ ($\mathcal{M}_1$);
-- $\eta_0=10^{-7}$: $0.19$ / $0.26$ ($F_\pi$), $0.19$ / $0.26$ ($\mathcal{M}_1$);
-- $\eta_0=10^{-8}$: $0.13$ / $0.19$ ($F_\pi$), $0.19$ / $0.26$ ($\mathcal{M}_1$).
+Minimum $\epsilon/E_{\rm cm}$ for $\le 20\%$ / $\le 10\%$ oracle error relative to $X^{L,\epsilon}$ (`B2`, `E2`):
+- $\eta_0=10^{-2}$: $0.51$/none ($F_\pi$, $\mathcal{M}_1$), $0.50$/none ($I=2$);
+- $\eta_0=10^{-3}$: $0.39$/$0.51$ ($F_\pi$, $\mathcal{M}_1$), $0.33$/$0.50$ ($I=2$);
+- $\eta_0=10^{-4}$: $0.26$/$0.39$ ($F_\pi$), $0.39$/$0.39$ ($\mathcal{M}_1$), $0.25$/$0.33$ ($I=2$);
+- $\eta_0=10^{-5}$: $0.26$/$0.39$ ($F_\pi$, $\mathcal{M}_1$), $0.25$/$0.25$ ($I=2$);
+- $\eta_0=10^{-6}$: $0.19$/$0.26$ ($F_\pi$), $0.26$/$0.39$ ($\mathcal{M}_1$), $0.17$/$0.25$ ($I=2$);
+- $\eta_0=10^{-7}$: $0.19$/$0.26$ ($F_\pi$, $\mathcal{M}_1$), $0.17$/$0.25$ ($I=2$);
+- $\eta_0=10^{-8}$: $0.13$/$0.19$ ($F_\pi$), $0.19$/$0.26$ ($\mathcal{M}_1$), $0.17$/$0.25$ ($I=2$).
+
+Two immediate conclusions follow from Table 8:
+1. **Measured relative to the smeared value $X^{L,\epsilon}$, both channels have similar HLT resolution limits** ($\epsilon/E_{\rm cm}\gtrsim 0.25$–$0.39$ at $\eta_0=10^{-3}$–$10^{-5}$ for $\le 20\%$ error, consistent with Hashimoto's inclusive rule $\epsilon\gtrsim (0.2$–$0.4)E$). At matched dimensionless width $\epsilon/E_{\rm cm}\approx 0.25$ ($\rho$ at $\epsilon=1.0$ vs $I=2$ at $\epsilon=0.75$), oracle errors at $\eta_0=10^{-5}$ are $12.0\%$ ($F_\pi$) and $19.0\%$ ($\mathcal{M}_1$) vs $7.4\%$ ($I=2$).
+2. **Measured relative to the unsmeared amplitude $X^{\infty,0}$ at fixed $\epsilon$, the channels diverge sharply solely because of $\delta_{\rm smear}$**: at $\epsilon=1.0 m_\pi$, $\delta_{\rm smear}$ is only $1.29\%$ in $I=2$ versus $79.5\%$ ($F_\pi$) and $76.9\%$ ($\mathcal{M}_1$) on the $\rho$ peak. Table 9 confirms this across 400 correlated Monte Carlo draws (identical shared-correlator ensemble at $L=16$; $L=24$ matches within $\le 1$ percentage point).
+
+**Table 9 — Matched 400-draw MC fixed-$\epsilon$ comparison ($m_\pi L=16$, `E3`): oracle RMS and blinded SA median [IQR], measured identically relative to smeared $X^{L,\epsilon}$ AND relative to unsmeared $X^{\infty,0}$:**
+
+| Observable & $\epsilon$ | $\eta_0$ | $\lambda=0$ ($N=24$) vs $X^{L,\epsilon}$ | Oracle RMS vs $X^{L,\epsilon}$ | Blinded SA med [IQR] vs $X^{L,\epsilon}$ | Oracle RMS vs $X^{\infty,0}$ | Blinded SA med [IQR] vs $X^{\infty,0}$ |
+|---|---:|---:|---:|---:|---:|---:|
+| $\rho$ $F_\pi$, $\epsilon=1.0$ ($\epsilon/E=0.257$) | $10^{-3}$ | 0.0045 | 0.282 | 0.379 [0.332, 0.452] | 0.848 | 0.881 [0.833, 0.893] |
+| $\rho$ $\mathcal{M}_1$, $\epsilon=1.0$ ($\epsilon/E=0.257$) | $10^{-3}$ | 0.0061 | 0.387 | 0.421 [0.364, 0.526] | 0.858 | 0.860 [0.843, 0.877] |
+| $I=2$ $\mathcal{M}_0$, $\epsilon=0.75$ ($\epsilon/E=0.251$) | $10^{-3}$ | 0.0080 | 0.227 | 0.282 [0.253, 0.357] | 0.221 | 0.277 [0.246, 0.356] |
+| $I=2$ $\mathcal{M}_0$, $\epsilon=1.0$ ($\epsilon/E=0.335$) | $10^{-3}$ | 0.0140 | 0.110 | 0.206 [0.176, 0.445] | 0.100 | 0.197 [0.165, 0.455] |
+| $I=2$ $\mathcal{M}_0$, $\epsilon=1.5$ ($\epsilon/E=0.502$) | $10^{-3}$ | 0.0320 | 0.069 | 0.078 [0.063, 0.103] | 0.063 | 0.072 [0.058, 0.102] |
+| $\rho$ $F_\pi$, $\epsilon=1.0$ ($\epsilon/E=0.257$) | $10^{-5}$ | 0.0045 | 0.121 | 0.160 [0.105, 0.172] | 0.815 | 0.832 [0.803, 0.835] |
+| $\rho$ $\mathcal{M}_1$, $\epsilon=1.0$ ($\epsilon/E=0.257$) | $10^{-5}$ | 0.0061 | 0.192 | 0.233 [0.207, 2.019] | 0.813 | 0.817 [0.811, 0.915] |
+| $I=2$ $\mathcal{M}_0$, $\epsilon=0.75$ ($\epsilon/E=0.251$) | $10^{-5}$ | 0.0080 | 0.074 | 0.164 [0.158, 0.179] | 0.066 | 0.156 [0.149, 0.179] |
+| $I=2$ $\mathcal{M}_0$, $\epsilon=1.0$ ($\epsilon/E=0.335$) | $10^{-5}$ | 0.0140 | 0.038 | 0.057 [0.048, 0.177] | 0.027 | 0.047 [0.038, 0.175] |
+| $I=2$ $\mathcal{M}_0$, $\epsilon=1.5$ ($\epsilon/E=0.502$) | $10^{-5}$ | 0.0320 | 0.007 | 0.040 [0.020, 0.086] | 0.014 | 0.034 [0.014, 0.087] |
+| $\rho$ $F_\pi$, $\epsilon=1.0$ ($\epsilon/E=0.257$) | $10^{-7}$ | 0.0045 | 0.047 | 0.066 [0.061, 0.305] | 0.805 | 0.809 [0.803, 0.810] |
+| $\rho$ $\mathcal{M}_1$, $\epsilon=1.0$ ($\epsilon/E=0.257$) | $10^{-7}$ | 0.0061 | 0.071 | 0.146 [0.113, 0.153] | 0.783 | 0.794 [0.777, 0.796] |
+| $I=2$ $\mathcal{M}_0$, $\epsilon=1.0$ ($\epsilon/E=0.335$) | $10^{-7}$ | 0.0140 | 0.015 | 0.019 [0.017, 0.024] | 0.018 | 0.016 [0.009, 0.021] |
+| $\rho$ $F_\pi$, $\epsilon=1.5$ ($\epsilon/E=0.386$) | $10^{-5}$ | 0.0092 | 0.056 | 0.064 [0.059, 0.152] | 0.867 | 0.870 [0.853, 0.871] |
+| $\rho$ $\mathcal{M}_1$, $\epsilon=1.5$ ($\epsilon/E=0.386$) | $10^{-5}$ | 0.0371 | 0.057 | 0.067 [0.040, 0.391] | 0.838 | 0.838 [0.836, 0.842] |
+
+*(Empirical 400-draw MC oracle RMS values in Table 9 match the analytic oracle values in Table 8 within $\le 0.002$. In the stored single-draw B3 dataset audited in `E1`, the $I=2$ point at $\epsilon=1.0, \eta_0=10^{-5}$ gave $4.7\%$ vs smeared / $3.9\%$ vs unsmeared — right at the lower quartile of the 400-draw SA distribution above — while several stored $\rho$ single-draw points at $\epsilon=1.0$ measured the same fixed-$\epsilon$ way vs smeared gave $5.7\%$ [$F_\pi$, $L=24$, $\eta_0=10^{-3}$], $6.3\%$–$6.5\%$ [$F_\pi$, $L=16, 24$, $\eta_0=10^{-7}$], and $4.9\%$ [$\mathcal{M}_1$, $L=24$, $\eta_0=10^{-7}$].)*
 
 **Comparison with EA (`2605.14652v2`), MC validation, noise & stride sensitivity (`B2`, $\epsilon=0.5, \eta_0=10^{-5}, F_\pi^{\rm exact,L}=0.7181+2.5002i$):**
-- **Eigenspace Analysis (EA) oracle:** $\mathrm{Re}\,F_\pi$ ($K_{\rm Re}$): $k=5$, $\mathrm{bias}=+0.0048$, $\sigma_{\rm stat}=0.00047$ ($0.7\%$ total error!). $\mathrm{Im}\,F_\pi$ ($K_{\rm Im}$): $k=11$, $\mathrm{bias}=-0.850$, $\sigma_{\rm stat}=0.443$ ($38\%$ total error — dominated by the $1/E$ tail!).
+- **Eigenspace Analysis (EA) oracle:** $\mathrm{Re}\,F_\pi$ ($K_{\rm Re}$): $k=5$, $\mathrm{bias}=+0.0048$, $\sigma_{\rm stat}=0.00047$ ($0.7\%$ total error). $\mathrm{Im}\,F_\pi$ ($K_{\rm Im}$): $k=11$, $\mathrm{bias}=-0.850$, $\sigma_{\rm stat}=0.443$ ($38\%$ total error — dominated by the $1/E$ tail).
 - **400-draw correlated MC validation at HLT SA ($\alpha=-0.5$):** $\mathrm{Re}\,F_\pi$: $\sigma_{\rm emp}=0.0048$ vs $\sigma_{\rm pred}=0.0050$, mean $0.7512$ (true $0.7181$), total SA err $0.0234$, **$1\sigma$ coverage $0.0175$**. $\mathrm{Im}\,F_\pi$: $\sigma_{\rm emp}=0.0314$ vs $\sigma_{\rm pred}=0.0309$, mean $1.3608$ (true $2.5002$), total SA err $0.2354$, **$1\sigma$ coverage $0.000$**. Exact covariance propagation is verified to $1.4\%$–$4.4\%$, while non-oracle SA severely underestimates the systematic bias under a false plateau.
 - **Temporal correlation & noise model sensitivity:** `parisi_lepage` $\rho_{\rm corr}=0.00 / 0.70 / 0.85 / 0.95$ gives `F_ora = 0.3809 / 0.3779 / 0.3655 / 0.3466`; switching to `const_rel` ($\rho_{\rm corr}=0.85$) drops `F_ora` to **`0.1944`** (nearly $2\times$ better), quantifying the Parisi–Lepage exponential S/N penalty.
 - **Lattice-spacing stride invariance (fixed noise floor anchored at $\tau=0.26$):** $(\tau_0, N, t_{\max}) = (0.13, 32, 4.16) \to 0.3968$; $(0.26, 16, 4.16) \to 0.3948$; $(0.26, 24, 6.24) \to 0.3655$; $(0.50, 12, 6.00) \to 0.3976$.
 
-### 4.3 Blinded End-to-End Closure Tests and Padé Error Leverage (`B3`, `C3`, `D2`)
+### 4.3 Error Separation in $\epsilon\to 0^+$ Closure Tests: Extrapolation Bias vs Finite-Basis & Noise-Driven HLT Errors (`E1`, `E3`, `E4`, `B3`, `C3`, `D2`)
 
-- **Linear WLS $\epsilon\to 0$ over $[0.5, 0.75, 1.0]$ (`B3`, CLS D200 peak, $N=24, \tau_0=0.26, \alpha=-0.5$):**
-  - $\eta_0=10^{-3}$: $F_\pi$ rel. err $0.529$ ($L=16$), $1.220$ ($L=24$); $\mathcal{M}_1$ rel. err $0.863$ ($L=16$), $0.926$ ($L=24$).
-  - $\eta_0=10^{-5}$: $F_\pi$ rel. err $0.790$ ($L=16$), $0.793$ ($L=24$); $\mathcal{M}_1$ rel. err $0.888$ ($L=16$), $0.894$ ($L=24$).
-  - $\eta_0=10^{-7}$: $F_\pi$ rel. err $0.673$ ($L=16$), $0.701$ ($L=24$); $\mathcal{M}_1$ rel. err $0.857$ ($L=16$), $0.827$ ($L=24$).
-- **Noisy Padé `[0/1]` on $[0.5, 1.5]$ (`C3`) and $[1.0, 2.5]$ / $[1.5, 3.0]$ (`D2`):** Even though Padé `[0/1]` eliminates the noiseless pole bias (Table 6), feeding noisy HLT reconstructions still gives $0.65$–$1.19$ relative error on $\mathcal{M}_1$ (`C3`) and $0.56$–$0.96$ (`D2`; at $\eta_0=10^{-7}$ on `[1.0, 2.5]`, `M_p01 = +23.0 + 57.1i` vs exact $-3.5+117.1i$, $56.0\%$ error; note the single draw at $\epsilon=1.5, \eta_0=10^{-7}$ also suffered an SA instability jump to $-56.4i \pm 79.4i$). The analytic reason is exact **intercept leverage**: for a Breit–Wigner inverse $1/\mathcal{M}_1(\epsilon) = (\epsilon + g)/(iA)$ ($g=\Gamma_\rho/2$) fitted at two endpoints $[\epsilon_1, \epsilon_2]$, relative endpoint errors multiply the extrapolated $\epsilon=0$ amplitude error by
-  $$\kappa_1 = \frac{\epsilon_2(\epsilon_1 + g)}{g(\epsilon_2 - \epsilon_1)}, \qquad \kappa_{\rm rms} = \frac{\sqrt{\epsilon_2^2(\epsilon_1+g)^2 + \epsilon_1^2(\epsilon_2+g)^2}}{g(\epsilon_2-\epsilon_1)}.$$
-  For CLS D200 ($g=0.307$): $[0.5, 1.5] \Rightarrow (\kappa_1, \kappa_{\rm rms}) = (3.95, 4.92)$; $[1.0, 2.5] \Rightarrow (7.10, 9.36)$; $[1.5, 3.0] \Rightarrow (11.78, 15.97)$. For physical $\rho$ ($g=0.533$): $[0.5, 1.5] \Rightarrow (2.91, 3.48)$; $[1.0, 2.5] \Rightarrow (4.80, 6.12)$. Reaching $10\%$ total error on $\mathcal{M}_1(m_\rho)$ via `[0/1]` Padé over $[1.0, 2.5]$ therefore requires $\delta_{\rm HLT} \lesssim 1.1\%$ (CLS D200) or $1.6\%$ (physical $\rho$), pushing correlator precision to $\eta_0 \lesssim 10^{-8}$ — far tighter than the $\sim 10\%$ fixed-$\epsilon$ inclusive target.
-- **Non-resonant $I=2$ $S$-wave contrast (`B3`, $m_\pi L=16, E_{\rm cm}\approx 3.0$):** At $\epsilon = 1.0$, blinded HLT SA achieves **$4.7\%$** total error at $\eta_0=10^{-5}$ (and $26.4\%$ at $\epsilon=0.75, \eta_0=10^{-3}$; $37.5\%$ at $\epsilon=1.0, \eta_0=10^{-3}$).
+An end-to-end $\epsilon\to 0^+$ closure test combines four distinct error sources:
+1. **Extrapolation model bias ($\Delta_{\rm extrap}$):** $|\mathcal{E}(X_{\rm exact}^{L,\cdot}) - X^{\infty,0}|/|X^{\infty,0}|$, evaluated on exact noiseless smeared finite-volume inputs ($\eta_0=0, N=\infty$; finite-$L$ error is $<0.1\%$ at $L\ge 16, \epsilon\ge 0.5$).
+2. **Zero-noise finite-$N$ HLT basis truncation ($\Delta_{\rm basis}$):** $|\mathcal{E}(X_{\lambda=0, N=24}) - \mathcal{E}(X_{\rm exact}^{L,\cdot})|/|X^{\infty,0}|$, computed in exact 120-digit `mpmath` arithmetic at $\lambda=0$ (and checked at $N=32$, `dps=140/180`).
+3. **Noise-forced HLT regularization bias + statistical scatter ($\Delta_{\rm HLT\text{-}only}$):** $|\mathcal{E}(X_{\rm HLT,noisy}(\eta_0)) - \mathcal{E}(X_{\rm exact}^{L,\cdot})|/|X^{\infty,0}|$, cleanly isolated from $\Delta_{\rm extrap}$ and further split into deterministic regularization bias on the mean correlator ($\Delta_{\rm reg} = |\mathcal{E}(X_{\rm HLT,mean}(\eta_0)) - \mathcal{E}(X_{\rm exact}^{L,\cdot})|/|X^{\infty,0}|$) and 400-draw statistical scatter ($\sigma_{\rm stat}$).
+4. **Pure statistical noise without HLT bias:** perturbing exact smeared values $X_{\rm exact}^{L,\epsilon}$ solely with zero-mean noise (`pure_stat_only` using $\delta X_{\rm stat}$, and `E4` using isotropic zero-mean noise at the oracle fixed-$\epsilon$ RMSE budget or uniform $\sigma_{\rm rel}$).
+
+**Audit of the original single-draw `B3` linear closure test (`E1`, $\epsilon\in\{0.5, 0.75, 1.0\}$):**
+A linear fit to the exact noiseless smeared $\rho$-peak values on $\epsilon\in\{0.5, 0.75, 1.0\}$ **already errs by $50.3\%$ ($F_\pi$) and $48.5\%$–$49.0\%$ ($\mathcal{M}_1$)** under OLS ($45.3\%$–$56.7\%$ under the stored B3 WLS weights). Consequently, the original single-draw linear WLS total errors of $52.9\%$–$122.0\%$ (`B3`, $\eta_0=10^{-3}$–$10^{-7}$, $L=16, 24$) were heavily contaminated by linear-extrapolation model bias (roughly half to three-quarters of the total) and must **not** be read as a pure noise limit. On the same stored B3 data, extrapolating $I=2$ $S$-wave linearly over $\epsilon\in\{0.5, 0.75, 1.0\}$ gives $56.2\%$ (WLS) / $44.6\%$ (OLS) at $\eta_0=10^{-5}$ ($181.6\%$ WLS / $365.8\%$ OLS at $\eta_0=10^{-3}$) despite only $0.26\%$ noiseless linear bias.
+
+Table 10 replaces those single-draw numbers with the full 400-draw correlated Monte Carlo and deterministic oracle decomposition across all three channels and extrapolation windows (`E3`, $m_\pi L = 16$; $m_\pi L = 24$ agrees within $\le 2$ percentage points across every row, and an independent-per-$\epsilon$ noise cross-check at $\eta_0=10^{-5}$ yields the same conclusions).
+
+**Table 10 — Four-layer error separation for $\epsilon\to 0^+$ extrapolations ($m_\pi L = 16$, $N=24, \tau_0=0.26, \alpha=-0.5$, 400 correlated MC draws, `E3`):**
+
+| Channel & extrapolator / window | $\eta_0$ | $\Delta_{\rm extrap}$ (noiseless) | $\Delta_{\rm basis}$ ($\lambda=0, N=24$) | Oracle $\Delta_{\rm reg}$ | Oracle $\sigma_{\rm stat}$ (med) | Oracle $\Delta_{\rm HLT\text{-}only}$ (med) | Oracle $\Delta_{\rm tot}$ (med) | Pure-stat only (med) | Blinded SA-WLS $\Delta_{\rm HLT\text{-}only}$ (med) | Blinded SA-WLS $\Delta_{\rm tot}$ med [IQR] |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| $\rho$ $F_\pi$, linear $\{0.5, 0.75, 1.0\}$ | $10^{-3}$ | **0.504** | 0.034 | 0.348 | 0.063 | 0.345 | 0.841 | 0.063 | 0.390 | 0.878 [0.850, 0.908] |
+| $\rho$ $F_\pi$, linear $\{0.5, 0.75, 1.0\}$ | $10^{-5}$ | **0.504** | 0.034 | 0.238 | 0.041 | 0.234 | 0.734 | 0.041 | 0.286 | 0.781 [0.697, 0.792] |
+| $\rho$ $F_\pi$, linear $\{0.5, 0.75, 1.0\}$ | $10^{-7}$ | **0.504** | 0.034 | 0.168 | 0.022 | 0.169 | 0.671 | 0.022 | 0.195 | 0.694 [0.662, 0.704] |
+| $\rho$ $\mathcal{M}_1$, linear $\{0.5, 0.75, 1.0\}$ | $10^{-3}$ | **0.487** | 0.113 | 0.420 | 0.141 | 0.414 | 0.899 | 0.141 | 0.479 | 0.961 [0.938, 1.003] |
+| $\rho$ $\mathcal{M}_1$, linear $\{0.5, 0.75, 1.0\}$ | $10^{-5}$ | **0.487** | 0.113 | 0.334 | 0.104 | 0.349 | 0.834 | 0.104 | 0.397 | 0.882 [0.867, 0.934] |
+| $\rho$ $\mathcal{M}_1$, linear $\{0.5, 0.75, 1.0\}$ | $10^{-7}$ | **0.487** | 0.113 | 0.284 | 0.049 | 0.283 | 0.768 | 0.049 | 0.314 | 0.798 [0.719, 0.826] |
+| $I=2$ $\mathcal{M}_0$, linear $\{0.5, 0.75, 1.0\}$ | $10^{-3}$ | **0.0025** | 0.035 | 0.557 | 0.331 | 0.559 | 0.559 | 0.331 | 0.774 | 0.773 [0.675, 0.884] |
+| $I=2$ $\mathcal{M}_0$, linear $\{0.5, 0.75, 1.0\}$ | $10^{-5}$ | **0.0025** | 0.035 | 0.434 | 0.026 | 0.434 | 0.434 | 0.026 | 0.458 | 0.457 [0.379, 0.567] |
+| $I=2$ $\mathcal{M}_0$, linear $\{0.5, 0.75, 1.0\}$ | $10^{-7}$ | **0.0025** | 0.035 | 0.210 | 0.069 | 0.211 | 0.211 | 0.069 | 0.269 | 0.267 [0.206, 0.311] |
+| $I=2$ $\mathcal{M}_0$, linear $\{1.0, 1.5, 2.0\}$ | $10^{-3}$ | **0.0062** | 0.031 | 0.170 | 0.076 | 0.179 | 0.175 | 0.076 | 0.391 | 0.385 [0.308, 0.525] |
+| $I=2$ $\mathcal{M}_0$, linear $\{1.0, 1.5, 2.0\}$ | $10^{-5}$ | **0.0062** | 0.031 | 0.060 | 0.011 | 0.061 | **0.056** | 0.011 | 0.092 | **0.088** [0.053, 0.165] |
+| $I=2$ $\mathcal{M}_0$, linear $\{1.0, 1.5, 2.0\}$ | $10^{-7}$ | **0.0062** | 0.031 | 0.038 | 0.014 | 0.040 | **0.042** | 0.014 | 0.048 | **0.048** [0.035, 0.075] |
+| $\rho$ $F_\pi$, Padé `[1/1]` $\{0.5, 0.75, 1.0, 1.5\}$ | $10^{-3}$ | **0.021** | 0.303$^\dagger$ | 0.861 | 0.043 | **0.866** | 0.855 | 0.402 | 0.916 | 0.907 [0.867, 0.923] |
+| $\rho$ $F_\pi$, Padé `[1/1]` $\{0.5, 0.75, 1.0, 1.5\}$ | $10^{-5}$ | **0.021** | 0.303$^\dagger$ | 0.764 | 0.041 | **0.758** | 0.749 | 0.217 | 0.815 | 0.805 [0.753, 0.819] |
+| $\rho$ $F_\pi$, Padé `[1/1]` $\{0.5, 0.75, 1.0, 1.5\}$ | $10^{-7}$ | **0.021** | 0.303$^\dagger$ | 0.676 | 0.031 | **0.676** | 0.667 | 0.073 | 0.723 | 0.714 [0.685, 0.760] |
+| $\rho$ $\mathcal{M}_1$, Padé `[0/1]` $\{0.5, 0.75, 1.0, 1.5\}$ | $10^{-3}$ | **0.054** | 0.411$^\dagger$ | 0.894 | 0.070 | **0.894** | 0.894 | 0.500 | 0.907 | 0.908 [0.883, 0.953] |
+| $\rho$ $\mathcal{M}_1$, Padé `[0/1]` $\{0.5, 0.75, 1.0, 1.5\}$ | $10^{-5}$ | **0.054** | 0.411$^\dagger$ | 0.786 | 0.094 | **0.800** | 0.800 | 0.529 | 0.848 | 0.851 [0.824, 0.914] |
+| $\rho$ $\mathcal{M}_1$, Padé `[0/1]` $\{0.5, 0.75, 1.0, 1.5\}$ | $10^{-7}$ | **0.054** | 0.411$^\dagger$ | 0.698 | 0.065 | **0.693** | 0.693 | 0.299 | 0.726 | 0.733 [0.674, 0.798] |
+| $\rho$ $F_\pi$, Padé `[1/1]` $\{1.0, 1.5, 2.0, 2.5\}$ | $10^{-3}$ | **0.147** | 0.059 | 0.943 | 0.096 | **0.971** | 0.913 | 0.896 | 0.938 | 0.879 [0.863, 0.910] |
+| $\rho$ $F_\pi$, Padé `[1/1]` $\{1.0, 1.5, 2.0, 2.5\}$ | $10^{-5}$ | **0.147** | 0.059 | 0.747 | 0.094 | **0.809** | 0.760 | 0.782 | 0.785 | 0.735 [0.715, 0.835] |
+| $\rho$ $F_\pi$, Padé `[1/1]` $\{1.0, 1.5, 2.0, 2.5\}$ | $10^{-7}$ | **0.147** | 0.059 | 0.621 | 0.061 | **0.625** | 0.561 | 0.368 | 0.624 | 0.598 [0.540, 0.793] |
+| $\rho$ $\mathcal{M}_1$, Padé `[0/1]` $\{1.0, 1.5, 2.0, 2.5\}$ | $10^{-3}$ | **0.137** | 0.728$^*$ | 0.793 | 0.028 | **0.794** | 0.813 | 0.301 | 0.875 | 0.903 [0.834, 0.966] |
+| $\rho$ $\mathcal{M}_1$, Padé `[0/1]` $\{1.0, 1.5, 2.0, 2.5\}$ | $10^{-5}$ | **0.137** | 0.728$^*$ | 0.585 | 0.043 | **0.592** | 0.634 | 0.200 | 0.820 | 0.864 [0.807, 1.071] |
+| $\rho$ $\mathcal{M}_1$, Padé `[0/1]` $\{1.0, 1.5, 2.0, 2.5\}$ | $10^{-7}$ | **0.137** | 0.728$^*$ | 0.377 | 0.098 | **0.387** | 0.493 | 0.155 | 0.556 | 0.600 [0.424, 0.812] |
+
+$^\dagger$Raising $N=24\to 32$ at $\lambda=0$ (`dps=140/180`) reduces $\Delta_{\rm basis}$ on $\{0.5, 0.75, 1.0, 1.5\}$ from $30.3\%\to 9.9\%$ ($F_\pi$) and $41.1\%\to 32.5\%$ ($\mathcal{M}_1$). $^*$For $\mathcal{M}_1$ on $\{1.0, 1.5, 2.0, 2.5\}$, $\mathrm{Re}\,\mathcal{M}_1$ uses $K_{\rm Im}$ scaled by $\epsilon^2$, where the $e^{-0.5\tau_0 E}$-weighted $\alpha=-0.5$ norm leaves a $3.7\%$–$16.1\%$ UV-tail error at $\epsilon=1.5$–$2.5$ even at $\lambda=0$.
+
+**What Table 10 and the pure-noise leverage test (`E4`) establish cleanly:**
+1. **Why linear extrapolation on $\{0.5, 0.75, 1.0\}$ fails in BOTH channels:** On the $\rho$ peak, $48.7\%$–$50.4\%$ is pure linear-extrapolation bias, while HLT adds $16.9\%$–$41.4\%$ oracle ($19.5\%$–$47.9\%$ SA-WLS) driven mainly by noise-forced regularization bias. In $I=2$, noiseless linear bias is negligible ($0.25\%$), yet the unresolved $\epsilon=0.5 m_\pi$ point carries $12.0\%$–$40.1\%$ oracle HLT regularization bias, which linear extrapolation amplifies to $21.1\%$–$55.9\%$ oracle ($26.7\%$–$77.3\%$ SA-WLS median; $45.7\%$ at $\eta_0=10^{-5}$).
+2. **Resolved-window contrast between $I=2$ and $\rho$:** Moving $I=2$ to the HLT-resolved window $\{1.0, 1.5, 2.0\}$ eliminates the $\epsilon=0.5$ bias and yields **$5.6\%$ oracle ($8.8\%$ SA-WLS median)** at $\eta_0=10^{-5}$ and **$4.2\%$ ($4.8\%$)** at $\eta_0=10^{-7}$ (consistent with fixed $\epsilon=1.0$–$1.5 m_\pi$ in Table 9). On the $\rho$ peak, removing extrapolation bias via Padé `[1/1]`/`[0/1]` on $\{0.5, 0.75, 1.0, 1.5\}$ ($\Delta_{\rm extrap}=2.1\%$/$5.4\%$) still leaves $67.6\%$–$89.4\%$ oracle HLT-only error across $\eta_0=10^{-7}$–$10^{-3}$ (and even on $\{1.0, 1.5, 2.0, 2.5\}$, where $\Delta_{\rm basis}=5.9\%$ for $F_\pi$, oracle HLT-only error is $62.5\%$–$97.1\%$ across $\eta_0=10^{-7}$–$10^{-3}$ and $42.7\%$ at $\eta_0=10^{-8}$). Single-draw `C3`/`D2` noisy Padé runs ($65\%$–$119\%$ / $56\%$–$96\%$) sit inside these 400-draw distributions.
+3. **Analytic and unbiased pure-noise leverage bound (`E4`):** For a Breit–Wigner inverse $1/\mathcal{M}_1(\epsilon) = (\epsilon + g)/(iA)$ ($g=\Gamma_\rho/2$) fitted at two endpoints $[\epsilon_1, \epsilon_2]$, relative endpoint errors multiply the extrapolated $\epsilon=0$ error by
+   $$\kappa_1 = \frac{\epsilon_2(\epsilon_1 + g)}{g(\epsilon_2 - \epsilon_1)}, \qquad \kappa_{\rm rms} = \frac{\sqrt{\epsilon_2^2(\epsilon_1+g)^2 + \epsilon_1^2(\epsilon_2+g)^2}}{g(\epsilon_2-\epsilon_1)},$$
+   giving $(\kappa_1, \kappa_{\rm rms}) = (3.95, 4.92)$ on $[0.5, 1.5]$, $(7.10, 9.36)$ on $[1.0, 2.5]$, and $(11.78, 15.97)$ on $[1.5, 3.0]$ for CLS D200 ($g=0.307$; for physical $\rho$, $g=0.533$: $(2.91, 3.48)$ and $(4.80, 6.12)$). Direct 2000-draw Monte Carlo perturbations of exact smeared $\rho$ values with **zero HLT bias** (`E4`) verify effective leverage $\approx 4.5$ (`[0.5, 1.5]`) and $\approx 8.0$ (`[1.0, 2.5]`) for $\mathcal{M}_1$ `[0/1]` (and $\approx 12.6$ / $\approx 37.6$ for 3-parameter $F_\pi$ `[1/1]`): reaching $\le 10\%$ total error on $\mathcal{M}_1(m_\rho)$ requires $\lesssim 1$–$2\%$ endpoint error on `[0.5, 1.5]` and $\lesssim 1\%$ on `[1.0, 2.5]`. Even when exact smeared $\rho$ values are perturbed **solely** with zero-mean unbiased noise matching the fixed-$\epsilon$ oracle HLT RMSE budget (removing all HLT regularization and finite-$N$ basis bias), weighted Padé yields median total errors of **$140.9\%$ ($\eta_0=10^{-3}$), $146.3\%$ ($10^{-5}$), $67.2\%$ ($10^{-7}$)** for $\mathcal{M}_1$ (`[0.5, 1.5]`; $112.1\%, 63.4\%, 40.8\%$ on `[1.0, 2.5]`) and **$84.1\%, 86.2\%, 83.0\%$** for $F_\pi$ (`[0.5, 1.5]`; $90.0\%, 87.9\%, 71.1\%$ on `[1.0, 2.5]`). Likewise, the `Pure-stat only` column of Table 10 (adding only the zero-mean oracle statistical fluctuations $\delta X_{\rm stat}$ to exact smeared values) already reaches $21.7\%$–$40.2\%$ ($F_\pi$) and $50.0\%$–$52.9\%$ ($\mathcal{M}_1$) on `[0.5, 1.5]` (and $78.2\%$–$89.6\%$ for $F_\pi$, $20.0\%$–$30.1\%$ for $\mathcal{M}_1$ on `[1.0, 2.5]`) at $\eta_0=10^{-5}$–$10^{-3}$. Thus the noise-isolated tests independently support the conclusion that linear HLT/EA alone at $\eta_0=10^{-3}$–$10^{-5}$ cannot extract the CLS D200 $\rho(770)$ peak amplitude to $\le 10\%$ total error.
+
+### 4.4 Robustness Checks: Eigenspace Analysis, Basis/Grid/Weight Sensitivity, and Physical $\rho(770)$ (`F1`, `F2`, `F3`)
+
+To verify that the noise-isolated precision barrier and matched $\rho$ vs $I=2$ conclusions are not artifacts of Backus–Gilbert ridge regularization, the 16-point $\lambda$ grid, the $N=24$ basis, $\alpha=-0.5$, or the heavier-than-physical CLS D200 pion mass, Suite F (`run_robustness_checks.py` $\to$ `data/robustness_checks_results.json`, $m_\pi L=16$, 400 correlated MC draws) tests all three axes directly:
+
+**Table 11 — Robustness of noise-isolated HLT/EA extraction (`F1`, `F2`, `F3`, $m_\pi L=16$, $\tau_0=0.26$, 400 MC draws):**
+
+| Check / variant | $\eta_0$ | Fixed $\epsilon=1.0$ vs $X^{L,\epsilon}$ ($F_\pi$ / $\mathcal{M}_1$ / $I=2$) | Extrap. noiseless bias | Noise-isolated HLT/EA-only med ($F_\pi$ / $\mathcal{M}_1$ / $I=2$) |
+|---|---:|---|---|---|
+| `F1` Oracle EA (`2605.14652`, $N=24, \alpha=-0.5$) | $10^{-3}$ | 0.285 / 0.349 / 0.174 | Padé 0.021/0.054; $I=2$ lin `{0.5..1.0}` 0.0025, `{1.0..2.0}` 0.0062 | Padé 0.871 / 0.892; $I=2$ `{0.5..1.0}` 0.532, `{1.0..2.0}` 0.281 |
+| `F1` Oracle EA (`2605.14652`, $N=24, \alpha=-0.5$) | $10^{-5}$ | 0.149 / 0.189 / 0.063 | same | Padé 0.782 / 0.838; $I=2$ `{0.5..1.0}` 0.335, `{1.0..2.0}` 0.112 |
+| `F1` Oracle EA (`2605.14652`, $N=24, \alpha=-0.5$) | $10^{-7}$ | 0.055 / 0.105 / 0.020 | same | Padé 0.671 / 0.739; $I=2$ `{0.5..1.0}` 0.289, `{1.0..2.0}` 0.056 |
+| `F2` Baseline HLT ($N=24, \alpha=-0.5$, 16-pt $\lambda$) | $10^{-5}$ / $10^{-7}$ | 0.121/0.189 ($10^{-5}$); 0.046/0.071 ($10^{-7}$) | Padé `[0.5,1.5]` 0.021 / 0.054 | 0.765 / 0.780 ($10^{-5}$); 0.677 / 0.695 ($10^{-7}$) |
+| `F2` Fine $\lambda$ grid (61-pt, 0.5-decade spacing) | $10^{-5}$ / $10^{-7}$ | 0.113/0.167 ($10^{-5}$); 0.044/0.071 ($10^{-7}$) | same | 0.760 / 0.783 ($10^{-5}$); 0.666 / 0.695 ($10^{-7}$) |
+| `F2` Larger basis $N=32$ ($t_{\max}=8.32$, `dps=110`) | $10^{-5}$ / $10^{-7}$ | 0.121/0.181 ($10^{-5}$); 0.048/0.072 ($10^{-7}$) | same | 0.761 / 0.781 ($10^{-5}$); 0.660 / 0.689 ($10^{-7}$) |
+| `F2` Unweighted $\alpha=0.0$ ($N=24$, 16-pt $\lambda$) | $10^{-5}$ / $10^{-7}$ | 0.152/0.192 ($10^{-5}$); 0.060/0.080 ($10^{-7}$) | same | 0.772 / 0.787 ($10^{-5}$); 0.684 / 0.710 ($10^{-7}$) |
+| `F2` Constant-relative noise (`const_rel`, $N=24$) | $10^{-5}$ / $10^{-7}$ | 0.043/0.070 ($10^{-5}$); 0.016/0.031 ($10^{-7}$) | same | 0.639 / 0.683 ($10^{-5}$); 0.547 / 0.582 ($10^{-7}$) |
+| `F2` Finer stride ($\tau_0=0.13, N=32, t_{\max}=4.16$) | $10^{-5}$ / $10^{-7}$ | 0.127/0.183 ($10^{-5}$); 0.059/0.103 ($10^{-7}$) | same | 0.790 / 0.820 ($10^{-5}$); 0.711 / 0.747 ($10^{-7}$) |
+| `F3` Physical $\rho(770)$ ($E_0=5.525, \Gamma/2=0.533$) | $10^{-3}$ | 0.481 / 0.675 ($\epsilon=1.5$: 0.310 / 0.442) | `[0.5,1.5]` 0.011/0.020; `[1.0,2.5]` 0.036/0.051 | `[0.5,1.5]` 0.937/0.963; `[1.0,2.5]` 0.878/0.918 |
+| `F3` Physical $\rho(770)$ ($E_0=5.525, \Gamma/2=0.533$) | $10^{-5}$ | 0.280 / 0.491 ($\epsilon=1.5$: 0.121 / 0.245) | same | `[0.5,1.5]` 0.797/0.894; `[1.0,2.5]` 0.775/0.822 |
+| `F3` Physical $\rho(770)$ ($E_0=5.525, \Gamma/2=0.533$) | $10^{-7}$ | 0.175 / 0.311 ($\epsilon=1.5$: 0.070 / 0.130) | same | `[0.5,1.5]` 0.742/0.837; `[1.0,2.5]` 0.664/0.666 |
+
+Key takeaways from Suite F:
+1. **Eigenspace Analysis (`F1`):** Oracle truncated-eigenspace reconstruction (`2605.14652`) reproduces the Backus–Gilbert HLT results closely across all three channels, both at fixed $\epsilon$ and after extrapolation ($78.2\%$/$83.8\%$ Padé error on $\rho$ at $\eta_0=10^{-5}$, and $33.5\%$ on $I=2$ `{0.5, 0.75, 1.0}` vs $10.7\%$ total / $5.2\%$ fixed-$\epsilon=1.0$ vs $X^{\infty,0}$).
+2. **Noise-limited vs basis-, grid-, stride-, or noise-model-limited (`F2`):** Refining the $\lambda$ scan from 16 to 61 points changes oracle Padé errors by $\le 1.1$ percentage points. Crucially, although raising $N=24\to 32$ reduces the zero-noise $\lambda=0$ basis error on $F_\pi$ Padé `[1/1]` by $3.1\times$ ($30.3\%\to 9.9\%$), at finite Parisi–Lepage noise ($\eta_0=10^{-5}$ and $10^{-7}$) it changes the oracle Padé error by $< 2$ percentage points ($76.5\%\to 76.1\%$ and $67.7\%\to 66.0\%$), directly confirming that the barrier at $\eta_0=10^{-5}$–$10^{-7}$ is dominated by correlator noise rather than finite-$N=24$ truncation. Switching $\alpha=-0.5\to 0.0$ or halving the stride to $\tau_0=0.13, N=32$ slightly worsens errors; even removing the Parisi–Lepage exponential S/N decay entirely (`const_rel`) still leaves $63.9\%$/$68.3\%$ ($\eta_0=10^{-5}$) and $54.7\%$/$58.2\%$ ($10^{-7}$) oracle Padé error.
+3. **Physical $\rho(770)$ calibration (`F3`):** At the physical pion mass ($m_\rho/m_\pi = 5.540$, $\Gamma_\rho/2 = 0.533\,m_\pi$), noiseless Padé bias falls to $1.1\%$ ($F_\pi$) and $2.0\%$ ($\mathcal{M}_1$) on `[0.5, 1.5]` ($3.6\%$ and $5.1\%$ on `[1.0, 2.5]`), yet the higher $E_{\rm cm}$ reduces $\epsilon/E_{\rm cm}$ at fixed $\epsilon$ and makes the noise-isolated barrier slightly tighter than on CLS D200: oracle HLT-only Padé medians remain $77.5\%$–$96.3\%$ at $\eta_0=10^{-5}$–$10^{-3}$ ($66.4\%$–$83.7\%$ at $10^{-7}$), and 2000-draw zero-bias endpoint noise matching the physical-$\rho$ fixed-$\epsilon$ oracle RMSE still yields $72.4\%$–$146.3\%$ median error at $\eta_0=10^{-3}$–$10^{-5}$ ($76.3\%$–$149.9\%$ on `[0.5, 1.5]`, $80.5\%$–$81.3\%$ on `[1.0, 2.5]` at $10^{-7}$).
 
 ---
 
 ## 5. Reproduction Command
 
-All scripts run sequentially on **1 CPU core** (`~16 min` total, `< 0.5 GB RAM`) and regenerate all four JSON datasets in `submission/PC-001999/data/`:
+All scripts run sequentially on **1 CPU core** (`~30 min` total, `< 0.5 GB RAM`) and regenerate all six JSON datasets in `data/`:
 
 ```bash
-export TMPDIR=$PWD/.tmp/PC-001999
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1
-python3 submission/PC-001999/run_all.py
+python3 run_all.py
 ```
 
 ### File Inventory
 - `pipi_fv_model.py`: Exact relativistic finite-volume $I=1$ $P$-wave and $I=2$ $S$-wave HEFT models + built-in unitarity/Watson/Lüscher/Cauchy self-tests.
 - `hlt_solver.py`: Arbitrary-precision `mpmath` HLT Backus–Gilbert and Lupo–Tantalo EA solver for $K_{\rm Re}, K_{\rm Im}, K_{\rm Gauss}$ + quadrature self-test.
-- `run_double_limit.py` $\to$ `data/double_limit_results.json` (321 KB, 184.6 s): Suite A.
-- `run_hlt_study.py` $\to$ `data/hlt_study_results.json` (172 KB, 490.6 s): Suite B.
-- `run_pade_extension.py` $\to$ `data/pade_extension_results.json` (39 KB, 190.6 s): Suite C.
-- `run_wide_eps_pade.py` $\to$ `data/wide_eps_pade_results.json` (18 KB, 112.0 s): Suite D.
+- `run_double_limit.py` $\to$ `data/double_limit_results.json` (321 KB, ~187 s): Suite A.
+- `run_hlt_study.py` $\to$ `data/hlt_study_results.json` (172 KB, ~491 s): Suite B.
+- `run_pade_extension.py` $\to$ `data/pade_extension_results.json` (39 KB, ~191 s): Suite C.
+- `run_wide_eps_pade.py` $\to$ `data/wide_eps_pade_results.json` (18 KB, ~112 s): Suite D.
+- `run_comparison_and_separation.py` $\to$ `data/comparison_and_separation_results.json` (390 KB, ~450 s): Suite E (matched $\rho$ vs $I=2$ phase diagram, 400-draw MC comparisons, 4-layer bias/noise separation, and unbiased Padé leverage MC).
+- `run_robustness_checks.py` $\to$ `data/robustness_checks_results.json` (98 KB, ~447 s): Suite F (full oracle EA across $\rho$ and $I=2$, 61-point $\lambda$-grid / $N=32$ / $\alpha=0.0$ / `const_rel` / fine-stride $\tau_0=0.13$ sensitivity, and physical-mass $\rho(770)$ noise-isolated Padé test).
 - `run_all.py`: Master reproduction driver.
 
 ## 6. What Remains Open

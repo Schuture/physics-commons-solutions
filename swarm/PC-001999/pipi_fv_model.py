@@ -752,19 +752,8 @@ class PipiI2SWaveModel:
         return {"E_cm": E0, "s0": int(s_vals[j0]), "M0": -self.g2 * (u0 ** 2) / f_L, "n_shells": len(E_s)}
 
     def fv_spectrum(self, L: float, k_cut: float | None = None):
-        shells = self.fv_shells(L, k_cut)
-        s_vals, E_s, k_s, r3_nz, v_s, u_s, omega_s = shells
-        v2 = v_s ** 2
-
-        def f_eval(E: float) -> float:
-            return 1.0 - self.g2 * float(np.sum(v2 / (E - E_s)))
-
-        eigs = _solve_interlaced_roots(E_s, self.g2 * v2, f_eval, has_pole_sign=-1)
-        # Note f'(E) = +g2 * sum v2 / (E - E_s)^2 > 0!
-        # Wait: f(el+) = -inf! Because -g2*v2/(el+ - el) = -inf!
-        # GOOD CATCH! Check sign in _solve_interlaced_roots:
-        # 1 - g2 * sum v2/(E - E_s): for E = el+, -g2 v2 / (E - el) -> -inf! For E = er-, -> +inf!
-        # So it has pole sign +1 (strictly increasing!), NOT -1! Only no root below E_s[0] since f(E<E_s[0]) > 1!
+        """Alias returning (eigs, shells) from fv_spectrum_exact."""
+        eigs, _res, shells = self.fv_spectrum_exact(L, k_cut)
         return eigs, shells
 
     def fv_spectrum_exact(self, L: float, k_cut: float | None = None):
@@ -811,7 +800,13 @@ class PipiI2SWaveModel:
         eigs = np.array(eigs, dtype=np.float64)
         # Residue of -1/f(z) at z=E_n is -1/f'(E_n), where f'(E) = +sum v2/(E-E_s)^2 > 0.
         # Note: sum_n 1/f'(E_n) = sum_s v2[s] = g2 * sum v_s^2 (exact sum rule!).
-        res = np.array([1.0 / float(np.sum(v2 / ((E - E_s) ** 2))) for E in eigs], dtype=np.float64)
+        res = np.zeros_like(eigs)
+        for i, E in enumerate(eigs):
+            diff = E - E_s
+            if np.any(diff == 0.0):
+                res[i] = 0.0
+            else:
+                res[i] = 1.0 / float(np.sum(v2 / (diff ** 2)))
         return eigs, res, shells
 
     def fv_spectral_weights(self, L: float, E_cm_target: float, k_cut: float | None = None):

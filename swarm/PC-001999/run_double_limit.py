@@ -1,6 +1,6 @@
 """Experiment Suite A: Ordered double limit (L -> inf, then eps -> 0+) for Bulava-Hansen pi-pi scattering.
 
-Produces submission/PC-001999/data/double_limit_results.json containing:
+Produces data/double_limit_results.json containing:
   A1. Model calibrations, UV cutoff convergence (Lambda = 8, 12, 16, 20), Luscher check,
       and Cauchy residue theorem verification (including one size beyond relied on).
   A2. Full 2D grid (m_pi L in {4.1515, 6, 8, 12, 16, 24, 32, 48, 64} x eps/m_pi in
