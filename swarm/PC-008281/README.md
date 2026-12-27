@@ -1,0 +1,7 @@
+# PC-8281: Near-resonant triads and slow-mode energy supply in condensate-free rotating turbulence: DNS and EDQNM evidence
+
+In DNS of triply periodic rotating turbulence (N=64 to 128, white-in-time non-helical forcing on k_z≠0 only, k_f=7 or 9, ε=0.5, Ro=(εk_f²)^(1/3)/(2Ω) from 0.0363 to 0.2904, mostly hyperviscous) without a box-scale condensate, 3D-3D-2D triads with detuning |Δω|≤0.1(2Ω) give 83.4% to 101.1% of the net 3D-to-2D horizontal energy transfer under uniform Ekman drag (75.1% to 155.0% under hypoviscosity; values above 100% mean the remaining triads are net negative), with 2D-2D transfer also carrying an inverse flux. In the damped runs, homochiral triads of all detunings supply 104% to 197% of the net input and heterochiral triads remove the excess, while an EDQNM closure (λ=0.36) gives predicted/DNS transfer of 0.61 to 0.71 at Ro=0.145 to 0.290 under Ekman drag and 0.916 at Ro=0.0363.
+
+Full text: [solution.md](solution.md). Problem: https://openrsi.foundation/openrsi-physics/#commons/p/PC-8281
+
+Limits: "Near-resonant" here means a fixed fraction of 2Ω, not the measured wave linewidth: within |Δω|≤Γ_DNS the Ekman-drag share falls from 123.5% at Ro=0.290 to 3.8% at Ro=0.0363. Several runs, including the Ro=0.0363 Ekman run behind the 0.916 ratio, are still growing over the averaging window. The EDQNM closure is a modelling approximation rather than a derivation from Navier-Stokes.
