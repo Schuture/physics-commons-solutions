@@ -15,8 +15,8 @@ from scipy.interpolate import CubicSpline
 from scipy.linalg import eigh_tridiagonal
 import mpmath as mp
 
-ROOT = ""
-DATA = os.path.join(ROOT, "submission/PC-015737/data")
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(HERE, "data")
 
 # ---- CODATA 2022 & CODATA 2018 constants ----
 Rinf_c_22 = 3.2898419602500e12      # kHz
@@ -511,4 +511,4 @@ out = {
 }
 with open(f"{DATA}/bo_and_weights.json", "w") as f:
     json.dump(out, f, indent=2)
-print("\nSaved submission/PC-015737/data/bo_and_weights.json")
+print("\nSaved data/bo_and_weights.json")

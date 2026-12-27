@@ -8,8 +8,8 @@
 //   <phi'|f|phi> = 2 * int_0^inf du dv dw r1*r2*r12 * f * exp(-Au - Bv - Cw)
 //   <phi'|pi delta(r1)|phi> = 1 / A^3,  <phi'|pi delta(r2)|phi> = 1 / B^3
 //
-// Compile: g++ -O3 -std=c++17 -fext-numeric-literals submission/PC-015737/verify_3body_contact.cpp -lquadmath -o submission/PC-015737/verify_3body_contact
-// Run (1 thread): ./submission/PC-015737/verify_3body_contact
+// Compile: g++ -O3 -std=c++17 -fext-numeric-literals verify_3body_contact.cpp -lquadmath -o verify_3body_contact
+// Run (1 thread): ./verify_3body_contact
 
 #include <quadmath.h>
 #include <cstdio>

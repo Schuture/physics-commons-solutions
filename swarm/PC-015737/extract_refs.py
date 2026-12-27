@@ -2,8 +2,9 @@
 """Extract reference tables from downloaded arXiv LaTeX sources into JSON."""
 import json, re, os
 
+HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = ""
-OUT = os.path.join(ROOT, "submission/PC-015737/data")
+OUT = os.path.join(HERE, "data")
 os.makedirs(OUT, exist_ok=True)
 
 def parse_num(s):

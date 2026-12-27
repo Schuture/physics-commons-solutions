@@ -16,8 +16,8 @@ import json, os
 import mpmath as mp
 
 mp.mp.dps = 50
-ROOT = ""
-DATA = os.path.join(ROOT, "submission/PC-015737/data")
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(HERE, "data")
 
 # ---- CODATA 2022 constants (allascii.txt & arXiv:2409.03787) ----
 Rinf_c_22 = mp.mpf("3.2898419602500e12")   # kHz (3.289 841 960 2500(36)e15 Hz)
@@ -814,6 +814,88 @@ h2p_scheme2 = {
     "ur_mpme_12_at_1ppt_rigid_harmonic_approx": u_1ppt_h12_app / abs(S_p_h12_app),
 }
 
+# ---- Term-by-term audit of arXiv:2107.14497 theory errors (0.019, 0.49, 3.2 kHz) ----
+# Directly checks Eqs. (12) and (15) of Korobov & Karr (2021) (arXiv:2107.14497):
+#   - Eq. (12): 1-loop remainder uncertainty = |(G_SE(1S)-A_60) - alpha*A_71(1S)*L0| * alpha^5 * Eh * |Delta<delta_1+delta_2>|
+#   - Eq. (15): 2-loop remainder uncertainty = |G^2loop(1S) - alpha*B_72*L0^2| * (alpha^6/pi) * Eh * |Delta<delta_1+delta_2>|
+# Compare against the ACTUAL 1S contact uncertainties that cancel in the weighted difference!
+print("\n=== TERM-BY-TERM AUDIT OF arXiv:2107.14497 THEORY ERRORS vs CANCELLED 1S CONTACT ERRORS ===")
+A71_1S = mp.pi * (mp.mpf(139)/64 - mp.log(2))
+B72_1S = (-mp.mpf(427)/144 + mp.mpf(4)/3 * mp.log(2)) * mp.pi
+c_1l_nonlog = (G_SE[1][0] - A60_1S) / alpha_22 - A71_1S * L0
+c_2l_rem    = abs(mp.mpf("-94.5") - alpha_22 * B72_1S * L0**2)
+print(f"  1-loop nonlog coeff = {float(c_1l_nonlog):.4f} (alpha^6 Eh <delta>, {float(c_1l_nonlog*alpha_22**6*Eh_kHz):.3f} kHz/unit <delta>)")
+print(f"  2-loop rem coeff    = {float(c_2l_rem):.4f} ((alpha^6/pi) Eh <delta>, {float(c_2l_rem*(alpha_22**6/mp.pi)*Eh_kHz):.3f} kHz/unit <delta>)")
+audit_2107 = {}
+for label, vi, vf, f_exp, u_exp, u_th_21 in hdp_transitions:
+    if u_th_21 is None:
+        continue
+    dr_p = rho_ep[vf] - rho_ep[vi]
+    dr_d = rho_ed[vf] - rho_ed[vi]
+    dr_tot = dr_p + dr_d
+    ddel_tot = dr_tot / mp.pi
+    u_1l_eq12 = abs(c_1l_nonlog * alpha_22**6 * Eh_kHz * ddel_tot)
+    u_2l_eq15 = abs(c_2l_rem * (alpha_22**6 / mp.pi) * Eh_kHz * ddel_tot)
+    u_rec_a6  = abs(Eh_kHz * alpha_22**4 * (mp.pi / 16) * (dr_p / (mp.pi * mp_me_22) + dr_d / (mp.pi * md_me_22)))
+    rss_1l_2l = mp.sqrt(u_1l_eq12**2 + u_2l_eq15**2)
+    rss_lcao_rec = mp.sqrt(u_1l_eq12**2 + u_2l_eq15**2 + u_rec_a6**2)
+    # Actual 1S contact uncertainties that CANCEL in WD (using 2107.14497 inputs):
+    c_GSE_1S   = abs((alpha_22**5 / mp.pi) * Eh_kHz * dr_tot * G_SE[1][1])
+    c_G2l_2107 = abs((alpha_22**6 / mp.pi**2) * Eh_kHz * dr_tot * mp.mpf("6.6"))
+    c_Epol5_21 = abs(mp.mpf("0.08") * dr_d)
+    c_Efns5_21 = abs(mp.mpf("0.03") * dr_d)
+    c_hadVP    = abs((alpha_22 / mp.pi) * alpha_22**4 * mc2_kHz * (mp.mpf(4)/15) * (1 / mmu_me_22)**2 * dr_tot * mp.mpf("0.015"))
+    rss_canc_2107 = mp.sqrt(c_GSE_1S**2 + c_G2l_2107**2 + c_Epol5_21**2 + c_Efns5_21**2 + c_hadVP**2)
+    # Actual 1S contact uncertainties using CODATA 2022 full 1S u_0 budget:
+    c_B60_22   = abs((alpha_22 / mp.pi)**2 * alpha_22**6 * mc2_kHz * dr_tot * mp.mpf("9.3"))
+    c_B71_22   = abs((alpha_22 / mp.pi)**2 * alpha_22**7 * mc2_kHz * L0 * dr_tot * mp.mpf("12"))
+    c_C50_22   = abs((alpha_22 / mp.pi)**3 * alpha_22**5 * mc2_kHz * dr_tot * mp.mpf("10.5"))
+    c_Epol5_22 = abs(dr_d * (1 + 1 / md_me_22)**3 * mp.mpf("0.22"))
+    c_Epol6_H  = abs(dr_p * (1 + 1 / mp_me_22)**3 * mp.mpf("0.393"))
+    c_Epol6_D  = abs(dr_d * (1 + 1 / md_me_22)**3 * mp.mpf("0.406"))
+    c_rpF      = abs(mp.mpf(1)/3 * mc2_kHz * alpha_22**5 * dr_tot * 3 * rpF**2 * mp.mpf("0.075") / lbar_C_fm**3)
+    c_rnF      = abs(mp.mpf(1)/3 * mc2_kHz * alpha_22**5 * dr_d * 3 * rnF**2 * mp.mpf("0.16") / lbar_C_fm**3)
+    c_ERR_u0   = abs((dr_p / mp_me_22 + dr_d / md_me_22) * (alpha_22 * alpha_22**5 / mp.pi**2) * mc2_kHz * alpha_22 * L0 * mp.mpf("10"))
+    c_ESEN_u0  = abs((4 * alpha_22 * alpha_22**4 / (3 * mp.pi)) * (dr_p / mp_me_22**2 + dr_d / md_me_22**2) * mc2_kHz * mp.mpf("0.5"))
+    rss_canc_cod22 = mp.sqrt(c_GSE_1S**2 + c_B60_22**2 + c_B71_22**2 + c_C50_22**2 + c_Epol5_22**2 +
+                             c_Epol6_H**2 + c_Epol6_D**2 + c_rpF**2 + c_rnF**2 + c_hadVP**2 + c_ERR_u0**2 + c_ESEN_u0**2)
+    # Upper bound from scaling full CODATA 2022 B1(1.6 kHz), B17(1.5 kHz), r=0.97 by (|dr_p|, |dr_d|):
+    u_B1_s, u_B17_s = abs(dr_p) * mp.mpf("1.6"), abs(dr_d) * mp.mpf("1.5")
+    rss_canc_B1B17 = mp.sqrt(u_B1_s**2 + u_B17_s**2 + 2 * mp.mpf("0.97") * u_B1_s * u_B17_s)
+    # Residual u_th after subtracting cancelled contact variance in quadrature:
+    u_th_after_2107  = mp.sqrt(max(mp.mpf(0), u_th_21**2 - rss_canc_2107**2))
+    u_th_after_B1B17 = mp.sqrt(max(mp.mpf(0), u_th_21**2 - rss_canc_B1B17**2))
+    print(f"  {label:22s}: pub={float(u_th_21):.3f} kHz | 1l(Eq.12)={float(u_1l_eq12):.4f}, 2l(Eq.15)={float(u_2l_eq15):.4f} (RSS={float(rss_1l_2l):.4f})")
+    print(f"    Cancelled 1S (2107): G_SE={float(c_GSE_1S)*1e3:.3f} Hz, G_2l(6.6)={float(c_G2l_2107):.4f} kHz, RSS={float(rss_canc_2107):.4f} kHz ({float(rss_canc_2107**2/u_th_21**2)*100:.2f}% var) -> rem={float(u_th_after_2107):.4f} kHz")
+    print(f"    Cancelled 1S (COD22): explicit={float(rss_canc_cod22):.4f} kHz, B1/B17 bound={float(rss_canc_B1B17):.4f} kHz ({float(rss_canc_B1B17**2/u_th_21**2)*100:.2f}% var) -> rem={float(u_th_after_B1B17):.4f} kHz")
+    audit_2107[label] = {
+        "u_th_2107_pub_kHz": float(u_th_21),
+        "u_1loop_Eq12_kHz": float(u_1l_eq12),
+        "u_2loop_Eq15_kHz": float(u_2l_eq15),
+        "u_recoil_a6_kHz": float(u_rec_a6),
+        "rss_1loop_2loop_kHz": float(rss_1l_2l),
+        "rss_lcao_plus_recoil_kHz": float(rss_lcao_rec),
+        "cancelled_G_SE_1S_Hz": float(c_GSE_1S * 1000),
+        "cancelled_G_2loop_2107_kHz": float(c_G2l_2107),
+        "cancelled_Epol5_2107_kHz": float(c_Epol5_21),
+        "cancelled_Efns5_2107_kHz": float(c_Efns5_21),
+        "cancelled_hadVP_kHz": float(c_hadVP),
+        "cancelled_1S_2107_rss_kHz": float(rss_canc_2107),
+        "cancelled_1S_2107_var_frac": float((rss_canc_2107 / u_th_21)**2),
+        "cancelled_B60_COD22_kHz": float(c_B60_22),
+        "cancelled_B71_COD22_kHz": float(c_B71_22),
+        "cancelled_C50_COD22_kHz": float(c_C50_22),
+        "cancelled_Epol5_COD22_kHz": float(c_Epol5_22),
+        "cancelled_Epol6_H_COD22_kHz": float(c_Epol6_H),
+        "cancelled_Epol6_D_COD22_kHz": float(c_Epol6_D),
+        "cancelled_ERR_u0_COD22_kHz": float(c_ERR_u0),
+        "cancelled_1S_COD22_explicit_rss_kHz": float(rss_canc_cod22),
+        "cancelled_1S_COD22_B1B17_bound_kHz": float(rss_canc_B1B17),
+        "cancelled_1S_COD22_B1B17_var_frac": float((rss_canc_B1B17 / u_th_21)**2),
+        "u_th_residual_after_2107_cancel_kHz": float(u_th_after_2107),
+        "u_th_residual_after_B1B17_cancel_kHz": float(u_th_after_B1B17),
+    }
+
 out = {
     "constants_codata2022": {
         "Rinf_c_kHz": str(Rinf_c_22), "u_Rinf_c_kHz": str(u_Rinf_c_22),
@@ -836,6 +918,7 @@ out = {
     "H_1S2S_decomp": h_decomp,
     "D_1S2S_decomp": d_decomp,
     "invariance_tests_HDp_03_93": invariance_tests,
+    "audit_2107_error_budget": audit_2107,
     "HDplus_key": results_hdp,
     "HDplus_all_40_states": all_hdp_states,
     "H2plus_key": results_h2p,
@@ -845,4 +928,4 @@ out = {
 }
 with open(f"{DATA}/cancellation_audit.json", "w") as f:
     json.dump(out, f, indent=2)
-print("\nSaved submission/PC-015737/data/cancellation_audit.json")
+print("\nSaved data/cancellation_audit.json")

@@ -11,22 +11,27 @@ Steps:
      when full covariance is retained (vs loss of precision when cross-
      correlations between molecular and atomic u_0 terms are omitted).
   3. CODATA 2022-scale adjustments comparing:
-       - Penning-only (CODATA 2022 A_r(e), D15-D17 + C-12/Si-28)
+       - Penning-only (CODATA 2022 A_r(e), D15-D18)
        - Standard HD+ + Penning + (R_inf, r_p, r_d) [with & without muonic H/D]
        - Weighted-difference HD+ + H/D 1S-2S (no r_p, r_d, no muonic H/D)
-         across 4 non-contact m alpha^7/m alpha^8 error scenarios
+         vs matched standard controls (use_wd=False) at identical theory errors:
+         current 2107.14497 u_th (A/B0) and hypothetical reduced-theory-error
+         inputs (A1/B1, A2/B2, A3/B3, with and without muonic H/D)
        - Impact of Zhong et al. 2026 (arXiv:2603.07858) -1.36 kHz m alpha^6 shift
          on (0,0)->(1,1)
-       - Future 1 ppt / 0.1 ppt projections (+ H2+ transitions) and R_inf-free
-         two-transition combinations!
+       - Future 1 ppt / 0.1 ppt projections (+ H2+ transitions) with matched Std
+         controls and R_inf-free combinations
+  4. Quantitative comparison with arXiv:2505.05615-style joint MHI + H/D 1S-2S LSA
+     (no CODATA priors, no Penning traps): omitting vs retaining shared MHI-atomic
+     1S contact u_0 cross-covariance (equivalently WD + H/D 1S-2S).
 
 Single-threaded CPU only (OMP_NUM_THREADS=1).
 """
 import json, math, os
 import numpy as np
 
-ROOT = ""
-DATA = os.path.join(ROOT, "submission/PC-015737/data")
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(HERE, "data")
 
 # Load precomputed weights and H2+ BO betas
 ca = json.load(open(f"{DATA}/cancellation_audit.json"))
@@ -359,7 +364,9 @@ def run_scenario(name, use_wd=False, u_th_mol=None, f_mol_shift=None,
     if use_penning:
         Jp = np.zeros((5, 6)); Jp[:, :3] = J_pen
         ys.append(np.zeros(5) if synthetic_zero else y_pen); Js.append(Jp); Cs.append(C_pen)
-    # 2. Molecular HD+ block (3 obs): either raw nu_mol OR weighted difference nu_wd!
+    # 2 & 3. Molecular HD+ block (3 obs) + optional H2+ block (n_h obs)
+    # Build combined molecular block so shared H 1S-2S experimental covariance
+    # between HD+ and H2+ is propagated exactly when use_wd=True!
     C_em = np.outer(u_exp_mol, u_exp_mol) * R_exp
     C_tm = np.outer(u_th_mol, u_th_mol) * R_th
     y_mol = np.zeros(3) if synthetic_zero else (f_exp_22 - (f_th_22 + f_mol_shift))
@@ -370,62 +377,66 @@ def run_scenario(name, use_wd=False, u_th_mol=None, f_mol_shift=None,
     J_mol[:, 3] = b_inf_18
     J_mol[:, 4] = b_rp_18
     J_mol[:, 5] = b_rd_18
-    if use_wd:
-        # Subtract wp * nu_H + wd * nu_D!
-        # Atomic residuals: d(nu_H) = -dnu_H_th_minus_exp, d(nu_D) = -dnu_D_th_minus_exp
-        # Note: in wd, contact u_0 terms in H/D cancel identically, so atomic error is exp + tiny u_n (~0.9 Hz max)!
-        y_H_res = 0.0 if synthetic_zero else -dnu_H_th_minus_exp
-        y_D_res = 0.0 if synthetic_zero else -dnu_D_th_minus_exp
-        y_m_wd = y_mol - wp_vec * y_H_res - wd_vec * y_D_res
-        J_m_wd = J_mol.copy()
-        J_m_wd[:, 0] -= wp_vec * b_Ae_H + wd_vec * b_Ae_D
-        J_m_wd[:, 1] -= wp_vec * b_Ap_H
-        J_m_wd[:, 2] -= wd_vec * b_Ad_D
-        J_m_wd[:, 3] -= wp_vec * b_inf_H + wd_vec * b_inf_D
-        J_m_wd[:, 4] -= wp_vec * b_rp2_H
-        J_m_wd[:, 5] -= wd_vec * b_rd2_D
-        # Atomic exp covariance propagated to wd:
-        W = np.column_stack([wp_vec, wd_vec])
-        C_HD_exp = np.array([[u_nu_H_exp**2, cov_HD_exp], [cov_HD_exp, u_nu_D_exp**2]])
-        # Plus tiny residual atomic u_n error (~0.9 Hz on (0,3)->(9,3))
-        u_un_res = np.array([float(ca["HDplus_key"][k]["u_B60_un_wd_kHz"]) for k in hdp_keys])
-        C_m_wd = C_em + C_tm + W @ C_HD_exp @ W.T + np.diag(u_un_res**2)
-        ys.append(y_m_wd); Js.append(J_m_wd); Cs.append(C_m_wd)
-    else:
-        ys.append(y_mol); Js.append(J_mol); Cs.append(C_em + C_tm)
 
-    # 3. Optional H2+ transitions (synthetic centered at 0 residual for projection!)
-    if extra_h2p is not None:
-        n_h = len(extra_h2p)
+    n_h = len(extra_h2p) if extra_h2p is not None else 0
+    if n_h > 0:
         y_h = np.zeros(n_h)
         J_h = np.zeros((n_h, 6))
-        u_h = np.zeros(n_h)
+        u_h_mol = np.zeros(n_h)
+        wh_list = np.zeros(n_h)
         for idx, item in enumerate(extra_h2p):
             hk = item["key"]
             hb = bw["betas_H2plus_BO"][hk]
-            # find matching ca["H2plus_key"]
             w_h = None
             for ck, cv in ca["H2plus_key"].items():
                 if ck.endswith(hk):
                     w_h = float(cv["w_H2plus"])
                     break
+            wh_list[idx] = w_h
             b_mup = hb["b_mup_kHz"]
             b_inf = hb["b_inf"]
             b_rp  = hb["b_rp_kHz_fm2"]
-            # d(mu_p)/dAe = -mpme0/Ae0, d(mu_p)/dAp = 1/Ae0
             J_h[idx, 0] = b_mup * (-mpme0 / Ae0)
             J_h[idx, 1] = b_mup * (1.0 / Ae0)
             J_h[idx, 3] = b_inf
             J_h[idx, 4] = b_rp
-            if use_wd:
-                J_h[idx, 0] -= w_h * b_Ae_H
-                J_h[idx, 1] -= w_h * b_Ap_H
-                J_h[idx, 3] -= w_h * b_inf_H
-                J_h[idx, 4] -= w_h * b_rp2_H
-                u_h[idx] = math.sqrt(item["u_exp"]**2 + item["u_th"]**2 + (w_h * u_nu_H_exp)**2)
-            else:
-                u_h[idx] = math.sqrt(item["u_exp"]**2 + item["u_th"]**2)
-        ys.append(y_h); Js.append(J_h); Cs.append(np.diag(u_h**2))
+            u_h_mol[idx] = math.sqrt(item["u_exp"]**2 + item["u_th"]**2)
+        y_m_all = np.concatenate([y_mol, y_h])
+        J_m_all = np.vstack([J_mol, J_h])
+        C_m_all = np.zeros((3 + n_h, 3 + n_h))
+        C_m_all[:3, :3] = C_em + C_tm
+        C_m_all[3:, 3:] = np.diag(u_h_mol**2)
+        W_all = np.vstack([np.column_stack([wp_vec, wd_vec]),
+                           np.column_stack([wh_list, np.zeros(n_h)])])
+    else:
+        y_m_all = y_mol
+        J_m_all = J_mol
+        C_m_all = C_em + C_tm
+        W_all = np.column_stack([wp_vec, wd_vec])
+
+    if use_wd:
+        y_H_res = 0.0 if synthetic_zero else -dnu_H_th_minus_exp
+        y_D_res = 0.0 if synthetic_zero else -dnu_D_th_minus_exp
+        y_m_wd = y_m_all - W_all[:, 0] * y_H_res - W_all[:, 1] * y_D_res
+        J_m_wd = J_m_all.copy()
+        J_m_wd[:, 0] -= W_all[:, 0] * b_Ae_H + W_all[:, 1] * b_Ae_D
+        J_m_wd[:, 1] -= W_all[:, 0] * b_Ap_H
+        J_m_wd[:, 2] -= W_all[:, 1] * b_Ad_D
+        J_m_wd[:, 3] -= W_all[:, 0] * b_inf_H + W_all[:, 1] * b_inf_D
+        J_m_wd[:, 4] -= W_all[:, 0] * b_rp2_H
+        J_m_wd[:, 5] -= W_all[:, 1] * b_rd2_D
+        C_HD_exp = np.array([[u_nu_H_exp**2, cov_HD_exp], [cov_HD_exp, u_nu_D_exp**2]])
+        u_un_hdp = np.array([float(ca["HDplus_key"][k]["u_B60_un_wd_kHz"]) for k in hdp_keys])
+        if n_h > 0:
+            # Scale atomic B60 u_n (~0.00378 kHz per unit |w_p + w_d|) for H2+ too
+            u_un_per_w = u_un_hdp[2] / abs(wp_vec[2] + wd_vec[2])
+            u_un_all = np.concatenate([u_un_hdp, np.abs(wh_list) * u_un_per_w])
+        else:
+            u_un_all = u_un_hdp
+        C_m_wd = C_m_all + W_all @ C_HD_exp @ W_all.T + np.diag(u_un_all**2)
+        ys.append(y_m_wd); Js.append(J_m_wd); Cs.append(C_m_wd)
+    else:
+        ys.append(y_m_all); Js.append(J_m_all); Cs.append(C_m_all)
 
     # 4. H/D 1S-2S + R_inf + r_p + r_d priors
     if Rinf_free:
@@ -448,7 +459,7 @@ def run_scenario(name, use_wd=False, u_th_mol=None, f_mol_shift=None,
         u_Rc_nomu = 44e-6 * c_SI / 1000.0
         rp_nomu, u_rp_nomu = 0.8529, 0.0043
         rd_nomu, u_rd_nomu = 2.1326, 0.0017
-        y_rr = np.array([Rc_nomu - Rc0, rp_nomu**2 - rp0**2, rd_nomu**2 - rd0**2])
+        y_rr = np.zeros(3) if synthetic_zero else np.array([Rc_nomu - Rc0, rp_nomu**2 - rp0**2, rd_nomu**2 - rd0**2])
         u_rr = np.array([u_Rc_nomu, 2*rp_nomu*u_rp_nomu, 2*rd_nomu*u_rd_nomu])
         R_rr = np.array([[1.0, 0.95, 0.95], [0.95, 1.0, 0.99], [0.95, 0.99, 1.0]])
         J_rr = np.zeros((3, 6)); J_rr[:, 3:] = np.eye(3)
@@ -465,40 +476,29 @@ def run_scenario(name, use_wd=False, u_th_mol=None, f_mol_shift=None,
         C_all[pos:pos+m, pos:pos+m] = Cb
         pos += m
 
-    # If use_wd and no r_p/r_d remain active (or Rinf_free), restrict columns appropriately so J is full rank!
+    # Restrict columns to identifiable parameters so J is strictly full rank!
+    # When use_penning=False, pure spectroscopy depends only on mass ratios (mp/me, md/me),
+    # not on the absolute mass scale A_r(e) in u, so we gauge-fix dAe = 0 (drop col 0).
     if Rinf_free:
-        # Check if r_p, r_d are eliminated (col 4,5 ~ 0 in wd)
-        active = [0, 1, 2, 3]
-        J_sub = J_all[:, active]
-        th_s, cov_s, chi2, pulls = gls_solve(y_all, J_sub, C_all)
-        th = np.zeros(6); cov = np.zeros((6, 6))
-        th[active] = th_s; cov[np.ix_(active, active)] = cov_s
-    elif use_wd and not use_muonic:
-        # Test exact independence from r_p, r_d: drop drp2, drd2 priors? Wait: keep Rc_nomu prior only, fix drp2=drd2=0 (since cancelled to 1e-4)!
-        # Actually drop the r_p, r_d rows when verifying complete r_p, r_d independence!
-        active = [0, 1, 2, 3]
-        # Replace last 3 rows with ONLY the R_inf row
+        active = [0, 1, 2, 3] if use_penning else [1, 2, 3]
+        keep_rows = list(range(n_tot))
+    elif use_wd:
+        active = [0, 1, 2, 3] if use_penning else [1, 2, 3]
         keep_rows = list(range(n_tot - 3)) + [n_tot - 3]
-        th_s, cov_s, chi2, pulls = gls_solve(y_all[keep_rows], J_all[np.ix_(keep_rows, active)], C_all[np.ix_(keep_rows, keep_rows)])
-        th = np.zeros(6); cov = np.zeros((6, 6))
-        th[active] = th_s; cov[np.ix_(active, active)] = cov_s
-    elif use_wd and use_muonic:
-        # In pure wd with R_inf only (no r_p, r_d needed!), verify same result as keeping r_p, r_d!
-        active = [0, 1, 2, 3]
-        keep_rows = list(range(n_tot - 3)) + [n_tot - 3]
-        th_s, cov_s, chi2, pulls = gls_solve(y_all[keep_rows], J_all[np.ix_(keep_rows, active)], C_all[np.ix_(keep_rows, keep_rows)])
-        th = np.zeros(6); cov = np.zeros((6, 6))
-        th[active] = th_s; cov[np.ix_(active, active)] = cov_s
     else:
-        th, cov, chi2, pulls = gls_solve(y_all, J_all, C_all)
+        active = [0, 1, 2, 3, 4, 5] if use_penning else [1, 2, 3, 4, 5]
+        keep_rows = list(range(n_tot))
+    th_s, cov_s, chi2, pulls = gls_solve(y_all[keep_rows], J_all[np.ix_(keep_rows, active)], C_all[np.ix_(keep_rows, keep_rows)])
+    th = np.zeros(6); cov = np.zeros((6, 6))
+    th[active] = th_s; cov[np.ix_(active, active)] = cov_s
 
     mp_v, smp_v, ur_mp = ratio_stats(Ap0, Ae0, np.array([0,1,0,0,0,0]), np.array([1,0,0,0,0,0]), th, cov)
     md_v, smd_v, ur_md = ratio_stats(Ad0, Ae0, np.array([0,0,1,0,0,0]), np.array([1,0,0,0,0,0]), th, cov)
     dp_v, sdp_v, ur_dp = ratio_stats(Ad0, Ap0, np.array([0,0,1,0,0,0]), np.array([0,1,0,0,0,0]), th, cov)
     g_lpd = np.array([dlpd_dAe, dlpd_dAp, dlpd_dAd, 0, 0, 0])
-    lpd_v = lpd0 + float(g_lpd @ th); slpd_v = math.sqrt(float(g_lpd @ cov @ g_lpd))
-    Ae_v, sAe_v = Ae0 + th[0], math.sqrt(cov[0, 0])
-    dof = len(y_all) - 6 if not (Rinf_free or use_wd) else (len(y_all) - 4 if Rinf_free else (len(y_all) - 2) - 4)
+    lpd_v = lpd0 + float(g_lpd @ th); slpd_v = math.sqrt(max(0.0, float(g_lpd @ cov @ g_lpd)))
+    Ae_v, sAe_v = Ae0 + th[0], math.sqrt(max(0.0, float(cov[0, 0])))
+    dof = len(keep_rows) - len(active)
     print(f"  [{name:28s}] mp/me={mp_v:.9f}({smp_v*1e9:4.1f}) [{ur_mp:.2e}] | md/me={md_v:.9f}({smd_v*1e9:4.1f}) [{ur_md:.2e}] | md/mp={dp_v:.10f}({sdp_v*1e10:4.1f}) [{ur_dp:.2e}] | chi2={chi2:5.2f}/{dof}")
     return {
         "name": name, "mp_me": mp_v, "u_mp_me": smp_v, "ur_mp_me": ur_mp,
@@ -510,45 +510,82 @@ def run_scenario(name, use_wd=False, u_th_mol=None, f_mol_shift=None,
     }
 
 scenarios = []
-# A: Standard CODATA 2022 treatment (muonic H/D + 2107 u_th)
+# A / B0: Current 2107.14497 theory uncertainty (100% u_th) -- Std vs WD (with & without muonic H/D)
 scenarios.append(run_scenario("A: Std CODATA22 + muonic", use_wd=False, use_muonic=True))
-# A_nomu: Standard without muonic H/D (shows 2.8 sigma shift!)
 scenarios.append(run_scenario("A_nomu: Std H/D (no muonic)", use_wd=False, use_muonic=False))
-# B0: Weighted diff with 100% of 2107 u_th (pure elimination of r_p, r_d!)
 scenarios.append(run_scenario("B0: WD 100% u_th (no rp,rd)", use_wd=True, u_th_mol=u_th_21, use_muonic=True))
-# B0_nomu: Weighted diff WITHOUT muonic H/D (completely bypasses proton radius puzzle!)
 scenarios.append(run_scenario("B0_nomu: WD 100% (no muonic)", use_wd=True, u_th_mol=u_th_21, use_muonic=False))
-# B1: Moderate 25% non-contact (anchored to B_61 nc/c ~ 22%)
+
+# Hypothetical reduced-theory-error inputs (NOT derived from contact cancellation!)
+# WITH matched standard controls (A1, A2, A3 and nomu controls) using the IDENTICAL u_th_mol!
 u_th_B1 = np.array([0.005, 0.123, 0.80])
-scenarios.append(run_scenario("B1: WD 25% nc (B61-scaled)", use_wd=True, u_th_mol=u_th_B1, use_muonic=True))
-# B2: Optimistic 5% non-contact (anchored to A61/A60 nc/c ~ 2-4%) + 35 Hz floor from 2603.07858
 u_th_B2 = np.sqrt((0.05 * u_th_21)**2 + np.array([0.035, 0.035, 0.05])**2)
-scenarios.append(run_scenario("B2: WD 5% nc + 35Hz ma6", use_wd=True, u_th_mol=u_th_B2, use_muonic=True))
-scenarios.append(run_scenario("B2_nomu: WD 5% (no muonic)", use_wd=True, u_th_mol=u_th_B2, use_muonic=False))
-# B3: Idealized non-contact calculated (35 Hz ma6 floor + 0.1 kHz on 0,3->9,3)
 u_th_B3 = np.array([0.035, 0.035, 0.10])
-scenarios.append(run_scenario("B3: WD 35Hz ma6 floor", use_wd=True, u_th_mol=u_th_B3, use_muonic=True))
-# C: Zhong et al. 2026 (2603.07858) -1.36 kHz m alpha^6 shift on (0,0)->(1,1) (also -1.32 kHz on (0,0)->(1,0), not in D27-D29!)
+
+scenarios.append(run_scenario("A1: Std 25% hyp u_th (ctrl)", use_wd=False, u_th_mol=u_th_B1, use_muonic=True))
+scenarios.append(run_scenario("B1: WD 25% hyp u_th", use_wd=True, u_th_mol=u_th_B1, use_muonic=True))
+scenarios.append(run_scenario("A1_nomu: Std 25% (no mu)", use_wd=False, u_th_mol=u_th_B1, use_muonic=False))
+scenarios.append(run_scenario("B1_nomu: WD 25% (no mu)", use_wd=True, u_th_mol=u_th_B1, use_muonic=False))
+
+scenarios.append(run_scenario("A2: Std 5%+35Hz hyp (ctrl)", use_wd=False, u_th_mol=u_th_B2, use_muonic=True))
+scenarios.append(run_scenario("B2: WD 5%+35Hz hyp", use_wd=True, u_th_mol=u_th_B2, use_muonic=True))
+scenarios.append(run_scenario("A2_nomu: Std 5%+35Hz (nomu)", use_wd=False, u_th_mol=u_th_B2, use_muonic=False))
+scenarios.append(run_scenario("B2_nomu: WD 5%+35Hz (nomu)", use_wd=True, u_th_mol=u_th_B2, use_muonic=False))
+
+scenarios.append(run_scenario("A3: Std 35Hz floor (ctrl)", use_wd=False, u_th_mol=u_th_B3, use_muonic=True))
+scenarios.append(run_scenario("B3: WD 35Hz floor", use_wd=True, u_th_mol=u_th_B3, use_muonic=True))
+scenarios.append(run_scenario("A3_nomu: Std 35Hz (no mu)", use_wd=False, u_th_mol=u_th_B3, use_muonic=False))
+scenarios.append(run_scenario("B3_nomu: WD 35Hz (no mu)", use_wd=True, u_th_mol=u_th_B3, use_muonic=False))
+
+# C: Zhong et al. 2026 (2603.07858) -1.36 kHz m alpha^6 shift on (0,0)->(1,1)
 shift_2603 = np.array([0.0, -1.36, 0.0])
-scenarios.append(run_scenario("C1: Std + 2603 -1.36kHz", use_wd=False, f_mol_shift=shift_2603, use_muonic=True))
+scenarios.append(run_scenario("C1: Std 100% + 2603 -1.36kHz", use_wd=False, f_mol_shift=shift_2603, use_muonic=True))
+scenarios.append(run_scenario("C1_B2: Std B2 + 2603 (ctrl)", use_wd=False, u_th_mol=u_th_B2, f_mol_shift=shift_2603, use_muonic=True))
 scenarios.append(run_scenario("C2: WD B2 + 2603 -1.36kHz", use_wd=True, u_th_mol=u_th_B2, f_mol_shift=shift_2603, use_muonic=True))
 # Check sensitivity to printed -1.2580e8 vs true -1.1951e8 in Scenario A!
 b_lpd_22 = b_lpd_printed.copy()
 scenarios.append(run_scenario("A_chk: printed -1.2580e8", use_wd=False, use_muonic=True))
 b_lpd_22 = b_lpd_true.copy()
 
-# ---- D: Future projections (current vs 1 ppt vs 0.1 ppt, HD+ only vs HD+ + H2+, and R_inf-free!) ----
-print("\n=== 4. FUTURE PROJECTIONS (WD + 2603.07858 / future theory, HD+ and H2+) ===")
+# Direct matched-control WD/Std summary (proves gains in B1-B3 come from smaller u_th, NOT from WD!)
+scen_by_prefix = {s["name"].split(":")[0]: s for s in scenarios}
+print("\n=== Matched-Control Check (WD vs Std at IDENTICAL u_th_mol) ===")
+matched_controls = []
+for std_k, wd_k, desc in [
+    ("A",       "B0",      "100% 2107 u_th (muonic)"),
+    ("A_nomu",  "B0_nomu", "100% 2107 u_th (no muonic)"),
+    ("A1",      "B1",      "25% hyp u_th (muonic)"),
+    ("A1_nomu", "B1_nomu", "25% hyp u_th (no muonic)"),
+    ("A2",      "B2",      "5%+35Hz hyp u_th (muonic)"),
+    ("A2_nomu", "B2_nomu", "5%+35Hz hyp u_th (no muonic)"),
+    ("A3",      "B3",      "35Hz floor hyp u_th (muonic)"),
+    ("A3_nomu", "B3_nomu", "35Hz floor hyp u_th (no muonic)"),
+]:
+    ss, sw = scen_by_prefix[std_k], scen_by_prefix[wd_k]
+    A_ref = scen_by_prefix["A"]
+    row = {
+        "desc": desc, "std_key": std_k, "wd_key": wd_k,
+        "std_ur_mp": ss["ur_mp_me"], "wd_ur_mp": sw["ur_mp_me"],
+        "std_gain_vs_A_mp": A_ref["ur_mp_me"] / ss["ur_mp_me"],
+        "wd_gain_vs_A_mp":  A_ref["ur_mp_me"] / sw["ur_mp_me"],
+        "direct_wd_over_std_mp": ss["ur_mp_me"] / sw["ur_mp_me"],
+        "direct_wd_over_std_md": ss["ur_md_me"] / sw["ur_md_me"],
+    }
+    matched_controls.append(row)
+    print(f"  {desc:32s}: Std gain vs A = {row['std_gain_vs_A_mp']:.3f}x | WD gain vs A = {row['wd_gain_vs_A_mp']:.3f}x | Direct WD/Std = {row['direct_wd_over_std_mp']:.4f}x (mp/me), {row['direct_wd_over_std_md']:.4f}x (md/me)")
+
+# ---- D: Future projections (with matched Std controls!) ----
+print("\n=== 4. FUTURE PROJECTIONS (WD vs matched Std, HD+ and H2+) ===")
 f_hdp = f_exp_22
 u_1ppt_hdp = 1e-12 * f_hdp
 u_01ppt_hdp = 1e-13 * f_hdp
 proj = []
-# HD+ only, NO Penning? Test HD+ WD R_inf-free (only HD+ D27-D29 + H/D 1S-2S)!
 proj.append(run_scenario("D1: HD+ WD 1ppt + 35Hz", use_wd=True, u_exp_mol=u_1ppt_hdp, u_th_mol=np.array([0.035,0.035,0.10]), synthetic_zero=True))
+proj.append(run_scenario("D1_std: HD+ Std 1ppt+35Hz", use_wd=False, u_exp_mol=u_1ppt_hdp, u_th_mol=np.array([0.035,0.035,0.10]), synthetic_zero=True))
 proj.append(run_scenario("D2: HD+ WD 1ppt + 10Hz", use_wd=True, u_exp_mol=u_1ppt_hdp, u_th_mol=np.array([0.010,0.010,0.030]), synthetic_zero=True))
 proj.append(run_scenario("D3: HD+ WD 0.1ppt + 1Hz", use_wd=True, u_exp_mol=u_01ppt_hdp, u_th_mol=np.array([0.001,0.001,0.005]), synthetic_zero=True))
+proj.append(run_scenario("D3_std: HD+ Std 0.1ppt+1Hz", use_wd=False, u_exp_mol=u_01ppt_hdp, u_th_mol=np.array([0.001,0.001,0.005]), synthetic_zero=True))
 proj.append(run_scenario("D4: HD+ WD 1ppt Rinf-FREE", use_wd=True, u_exp_mol=u_1ppt_hdp, u_th_mol=np.array([0.035,0.035,0.10]), Rinf_free=True, synthetic_zero=True))
-# Add H2+ (0,0)->(0,2), (0,0)->(1,0), (0,0)->(5,0) at 1 ppt exp + 10 Hz / 35 Hz theory!
 h2p_1ppt = [
     {"key": "(0,0)->(0,2)", "u_exp": 1e-12 * 5.226e9,   "u_th": 0.035},
     {"key": "(0,0)->(1,0)", "u_exp": 1e-12 * 6.572e10,  "u_th": 0.035},
@@ -564,10 +601,132 @@ proj.append(run_scenario("D6: HD+H2+ WD 1ppt RinfFREE", use_wd=True, u_exp_mol=u
 proj.append(run_scenario("D7: HD+H2+ WD 0.1ppt+1Hz", use_wd=True, u_exp_mol=u_01ppt_hdp, u_th_mol=np.array([0.001,0.001,0.005]), extra_h2p=h2p_01ppt, synthetic_zero=True))
 proj.append(run_scenario("D8: HD+H2+ Std 1ppt+35Hz", use_wd=False, u_exp_mol=u_1ppt_hdp, u_th_mol=np.array([0.035,0.035,0.10]), extra_h2p=h2p_1ppt, synthetic_zero=True))
 proj.append(run_scenario("D9: HD+H2+ Std 0.1ppt+1Hz", use_wd=False, u_exp_mol=u_01ppt_hdp, u_th_mol=np.array([0.001,0.001,0.005]), extra_h2p=h2p_01ppt, synthetic_zero=True))
-# NO Penning trap at all! Pure spectroscopy (HD+ + H2+ + H/D 1S-2S) determining BOTH mp/me and md/me!
+proj.append(run_scenario("D7_nomu: WD 0.1ppt (no mu)", use_wd=True, use_muonic=False, u_exp_mol=u_01ppt_hdp, u_th_mol=np.array([0.001,0.001,0.005]), extra_h2p=h2p_01ppt, synthetic_zero=True))
+proj.append(run_scenario("D9_nomu: Std 0.1ppt (no mu)", use_wd=False, use_muonic=False, u_exp_mol=u_01ppt_hdp, u_th_mol=np.array([0.001,0.001,0.005]), extra_h2p=h2p_01ppt, synthetic_zero=True))
 proj.append(run_scenario("D10: Spec-only 1ppt RinfFREE", use_wd=True, use_penning=False, u_exp_mol=u_1ppt_hdp, u_th_mol=np.array([0.035,0.035,0.10]), extra_h2p=h2p_1ppt, Rinf_free=True, synthetic_zero=True))
 
-# Print comparison improvement factors vs CODATA 2022 (u_r(mp/me)=1.7e-11, u_r(md/me)=1.7e-11, u_r(md/mp)=4.2e-12)
+# ==============================================================================
+# 5. COMPARISON WITH arXiv:2505.05615-STYLE JOINT MHI + H/D 1S-2S LSA
+# ==============================================================================
+print("\n=== 5. COMPARISON WITH arXiv:2505.05615-STYLE JOINT MHI + H/D 1S-2S LSA (NO PRIORS, NO PENNING) ===")
+# 5 FCs: [d(mp/me), d(md/me), d(c*R_inf), d(rp^2), d(rd^2)] from 3 HD+ + 3 H2+ + H 1S-2S + D 1S-2S
+dlpd_dmp = (mdme0 / (mpme0 + mdme0))**2
+dlpd_dmd = (mpme0 / (mpme0 + mdme0))**2
+drp_hdp = np.array([float(ca["HDplus_key"][k]["drho_ep"]) for k in hdp_keys])
+drd_hdp = np.array([float(ca["HDplus_key"][k]["drho_ed"]) for k in hdp_keys])
+h2_keys_2505 = ["(0,0)->(0,2)", "(0,0)->(1,0)", "(0,0)->(5,0)"]
+wh_2505 = np.zeros(3); drp_h2_2505 = np.zeros(3); f_h2_2505 = np.zeros(3)
+b_mup_h2_2505 = np.zeros(3); b_inf_h2_2505 = np.zeros(3); b_rp_h2_2505 = np.zeros(3)
+for i, hk in enumerate(h2_keys_2505):
+    hb = bw["betas_H2plus_BO"][hk]
+    cv = [v for k, v in ca["H2plus_key"].items() if k.endswith(hk)][0]
+    wh_2505[i] = float(cv["w_H2plus"])
+    drp_h2_2505[i] = float(cv["drho_ep"])
+    f_h2_2505[i] = hb["f_nr_kHz"]
+    b_mup_h2_2505[i] = hb["b_mup_kHz"]
+    b_inf_h2_2505[i] = hb["b_inf"]
+    b_rp_h2_2505[i] = hb["b_rp_kHz_fm2"]
+
+def run_2505_joint_case(label, u_exp_hdp, u_exp_h2p, u_nc_hdp, u_nc_h2p, r_nc,
+                        u_1S_H=1.6, u_1S_D=1.5, r_1S=0.97, add_Rinf_prior=False):
+    n_mol = 6
+    n_tot = 8 + (1 if add_Rinf_prior else 0)
+    J = np.zeros((n_tot, 5))
+    J[0:3, 0] = b_lpd_22 * dlpd_dmp
+    J[0:3, 1] = b_lpd_22 * dlpd_dmd + b_ld_18
+    J[0:3, 2] = b_inf_18
+    J[0:3, 3] = b_rp_18
+    J[0:3, 4] = b_rd_18
+    J[3:6, 0] = b_mup_h2_2505
+    J[3:6, 2] = b_inf_h2_2505
+    J[3:6, 3] = b_rp_h2_2505
+    J[6, 0] = nu_H_exp / (mpme0 * (mpme0 + 1.0))
+    J[6, 2] = b_inf_H
+    J[6, 3] = b_rp2_H
+    J[7, 1] = nu_D_exp / (mdme0 * (mdme0 + 1.0))
+    J[7, 2] = b_inf_D
+    J[7, 4] = b_rd2_D
+    if add_Rinf_prior:
+        J[8, 2] = 1.0
+
+    # Shared 1S contact u_0 covariance across MHI and H/D 1S-2S
+    C_c1S = np.array([[u_1S_H**2, r_1S*u_1S_H*u_1S_D], [r_1S*u_1S_H*u_1S_D, u_1S_D**2]])
+    L_1S = np.zeros((n_tot, 2))
+    L_1S[0:3, 0] = drp_hdp; L_1S[0:3, 1] = drd_hdp
+    L_1S[3:6, 0] = 2.0 * drp_h2_2505
+    L_1S[6, 0] = drho_H; L_1S[7, 1] = drho_D
+    C_1S = L_1S @ C_c1S @ L_1S.T
+
+    C_base = np.zeros((n_tot, n_tot))
+    C_base[0:3, 0:3] += np.diag(u_exp_hdp**2)
+    C_base[3:6, 3:6] += np.diag(u_exp_h2p**2)
+    C_base[6:8, 6:8] += np.array([[u_nu_H_exp**2, cov_HD_exp], [cov_HD_exp, u_nu_D_exp**2]])
+    C_base[6, 6] += 0.004**2; C_base[7, 7] += 0.004**2  # atomic 2S-1S u_n
+    if add_Rinf_prior:
+        C_base[8, 8] = u_Rc_22**2
+    u_nc = np.concatenate([u_nc_hdp, u_nc_h2p])
+    R_nc = np.full((n_mol, n_mol), r_nc); np.fill_diagonal(R_nc, 1.0)
+    C_base[0:6, 0:6] += np.outer(u_nc, u_nc) * R_nc
+
+    # (a) 2505-style: zero MHI-atomic cross-covariance
+    C_2505 = C_base + C_1S.copy()
+    C_2505[0:6, 6:8] = 0.0; C_2505[6:8, 0:6] = 0.0
+    # (b) Exact MHI-atomic 1S contact cross-covariance
+    C_exact = C_base + C_1S
+    # (c) Invertible WD transform T applied to (b): verify exact equivalence
+    T = np.eye(n_tot)
+    T[0:3, 6] = -wp_vec; T[0:3, 7] = -wd_vec
+    T[3:6, 6] = -wh_2505
+
+    y0 = np.zeros(n_tot)
+    _, cov_a, _, _ = gls_solve(y0, J, C_2505)
+    _, cov_b, _, _ = gls_solve(y0, J, C_exact)
+    _, cov_c, _, _ = gls_solve(y0, T @ J, T @ C_exact @ T.T)
+    # (d) WD-only (first 6 rows + optional Rinf prior, 3 FCs [mp/me, md/me, Rc], rp/rd eliminated)
+    rows_d = list(range(6)) + ([8] if add_Rinf_prior else [])
+    _, cov_d, _, _ = gls_solve(np.zeros(len(rows_d)), (T @ J)[np.ix_(rows_d, [0,1,2])], (T @ C_exact @ T.T)[np.ix_(rows_d, rows_d)])
+
+    def unpack(c, has_r=True):
+        d = {"ur_mp_me": math.sqrt(c[0,0])/mpme0, "ur_md_me": math.sqrt(c[1,1])/mdme0, "ur_Rinf": math.sqrt(c[2,2])/Rc0}
+        if has_r:
+            d["u_rp_am"] = math.sqrt(c[3,3])/(2*rp0)*1e3
+            d["u_rd_am"] = math.sqrt(c[4,4])/(2*rd0)*1e3
+        return d
+    sa, sb, sd = unpack(cov_a), unpack(cov_b), unpack(cov_d, has_r=False)
+    equiv_err = float(np.max(np.abs(cov_b - cov_c)))
+    print(f"  [{label}] (WD-equiv max|dCov|={equiv_err:.2e})")
+    print(f"    2505-style (no MHI-at cov): mp={sa['ur_mp_me']:.2e}, md={sa['ur_md_me']:.2e}, Rc={sa['ur_Rinf']:.2e}, rp={sa['u_rp_am']:.2f}am, rd={sa['u_rd_am']:.2f}am")
+    print(f"    Exact corr (=WD+H/D 1S2S) : mp={sb['ur_mp_me']:.2e}, md={sb['ur_md_me']:.2e}, Rc={sb['ur_Rinf']:.2e}, rp={sb['u_rp_am']:.2f}am, rd={sb['u_rd_am']:.2f}am | gain mp={sa['ur_mp_me']/sb['ur_mp_me']:.2f}x, md={sa['ur_md_me']/sb['ur_md_me']:.2f}x")
+    return {
+        "label": label, "wd_equiv_max_cov_diff": equiv_err,
+        "lsa_2505_style": sa, "lsa_exact_1S_corr": sb, "wd_only_3fc": sd,
+        "gain_exact_over_2505": {
+            "mp_me": sa["ur_mp_me"]/sb["ur_mp_me"],
+            "md_me": sa["ur_md_me"]/sb["ur_md_me"],
+            "Rinf":  sa["ur_Rinf"]/sb["ur_Rinf"],
+            "rp":    sa["u_rp_am"]/sb["u_rp_am"],
+            "rd":    sa["u_rd_am"]/sb["u_rd_am"],
+        },
+    }
+
+c_2107 = 49.84 / math.pi  # kHz per unit |drho_ep + drho_ed| (matching 2107.14497 Eqs. 12+15)
+u_21_hdp_prop = c_2107 * np.abs(drp_hdp + drd_hdp)
+u_21_h2_prop  = c_2107 * np.abs(2.0 * drp_h2_2505)
+u_1S_hdp_b = np.sqrt((drp_hdp*1.6)**2 + (drd_hdp*1.5)**2 + 2*0.97*drp_hdp*drd_hdp*1.6*1.5)
+u_1S_h2_b  = np.abs(2.0 * drp_h2_2505) * 1.6
+u_nc_hdp_21 = np.sqrt(u_21_hdp_prop**2 - u_1S_hdp_b**2)
+u_nc_h2_21  = np.sqrt(u_21_h2_prop**2 - u_1S_h2_b**2)
+
+comp_2505 = [
+    run_2505_joint_case("2107-prop 1Hz exp, r_nc=1.00 (low-v 3+3)", np.full(3,0.001), np.full(3,0.001), u_nc_hdp_21, u_nc_h2_21, 1.00),
+    run_2505_joint_case("2107-prop 1Hz exp, r_nc=0.99 (low-v 3+3)", np.full(3,0.001), np.full(3,0.001), u_nc_hdp_21, u_nc_h2_21, 0.99),
+    run_2505_joint_case("2107-prop 1Hz exp, r_nc=0.95 (low-v 3+3)", np.full(3,0.001), np.full(3,0.001), u_nc_hdp_21, u_nc_h2_21, 0.95),
+    run_2505_joint_case("Future 0.1ppt + 1Hz nc, r_nc=0 (no priors)", 1e-13*f_hdp, 1e-13*f_h2_2505, np.array([0.001,0.001,0.005]), np.array([0.001,0.001,0.005]), 0.0),
+    run_2505_joint_case("Future 0.1ppt + 1Hz nc, r_nc=0 (+Rinf prior)", 1e-13*f_hdp, 1e-13*f_h2_2505, np.array([0.001,0.001,0.005]), np.array([0.001,0.001,0.005]), 0.0, add_Rinf_prior=True),
+    run_2505_joint_case("Future 1Hz exp + 1Hz nc, r_nc=0 (no priors)", np.full(3,0.001), np.full(3,0.001), np.full(3,0.001), np.full(3,0.001), 0.0),
+]
+
+# Print comparison improvement factors vs Scenario A (Std CODATA 2022 + muonic)
 print("\n=== Improvement Factors vs Scenario A (Std CODATA 2022 + muonic) ===")
 A = scenarios[0]
 for s in scenarios[1:] + proj:
@@ -584,7 +743,9 @@ out = {
         "u_lam_pd_uncorr": float(math.sqrt(cov_unc[1, 1])),
     },
     "scenarios": scenarios,
+    "matched_controls": matched_controls,
     "projections": proj,
+    "comparison_2505_05615": comp_2505,
     "beta_lpd_0393_typo_check": {
         "printed_2212_codata22": -1.2580e8,
         "inferred_from_beta_Ae": float(2.6664e14 / dlpd_dAe),
@@ -595,4 +756,4 @@ out = {
 }
 with open(f"{DATA}/gls_mass_ratios.json", "w") as f:
     json.dump(out, f, indent=2)
-print("\nSaved submission/PC-015737/data/gls_mass_ratios.json")
+print("\nSaved data/gls_mass_ratios.json")
