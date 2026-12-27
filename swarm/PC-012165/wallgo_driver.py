@@ -44,7 +44,10 @@ def setup_wallgo_manager(
     tmin_hydro: float = 0.01,
     conserve_em: bool = True,
     press_rel_tol: float = 0.05,
+    err_tol: float = 1e-3,
     max_iter: int = 20,
+    force_improve: bool = False,
+    truncation_option: str = "AUTO",
     verbosity: int = logging.WARNING,
 ) -> Tuple[WallGo.WallGoManager, WallGo.WallSolver]:
     manager = WallGo.WallGoManager()
@@ -56,15 +59,13 @@ def setup_wallgo_manager(
     cfg.configGrid.ratioPointsWall = 0.5
     cfg.configGrid.smoothing = 0.1
 
-    cfg.configEOM.errTol = 1e-3
+    cfg.configEOM.errTol = err_tol
     cfg.configEOM.pressRelErrTol = press_rel_tol
     cfg.configEOM.maxIterations = max_iter
     cfg.configEOM.conserveEnergyMomentum = conserve_em
-    cfg.configEOM.forceImproveConvergence = False
-    cfg.configEOM.wallThicknessLowerBound = 0.1
-    cfg.configEOM.wallThicknessUpperBound = 100.0
-    cfg.configEOM.wallOffsetLowerBound = -10.0
-    cfg.configEOM.wallOffsetUpperBound = 10.0
+    cfg.configEOM.forceImproveConvergence = force_improve
+    cfg.configEOM.wallThicknessBounds = [0.1, 100.0]
+    cfg.configEOM.wallOffsetBounds = [-10.0, 10.0]
     cfg.configEOM.vwMaxDeton = vw_max_deton
     cfg.configEOM.nbrPointsMinDeton = 5
     cfg.configEOM.nbrPointsMaxDeton = 20
@@ -84,7 +85,7 @@ def setup_wallgo_manager(
     cfg.configBoltzmannSolver.collisionMultiplier = collision_multiplier
     cfg.configBoltzmannSolver.basisM = "Cardinal"
     cfg.configBoltzmannSolver.basisN = "Chebyshev"
-    cfg.configBoltzmannSolver.truncationOption = "AUTO"
+    cfg.configBoltzmannSolver.truncationOption = truncation_option
 
     manager.registerModel(model)
     phase_info = WallGo.PhaseInfo(

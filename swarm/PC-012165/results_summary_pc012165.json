@@ -990,7 +990,8 @@
       "widths_Tn": [
         2.265,
         1.676
-      ]
+      ],
+      "revision_note": "WITHDRAWN: N=7 M=30 AUTO RUNAWAY was an artifact of WallGo freezing Grid3Scales to initial wallThicknessGuess=2.72 and toggling AUTO tail truncation on 6 p_z modes. See bm4_revision_audit for converged N=9 and N=11 guess-independent steady hybrid."
     },
     "BM5_xSM_100_0.88": {
       "v_J": 0.7933,
@@ -1040,5 +1041,379 @@
     "ew_asym_N5",
     "ew_debye_N5",
     "ew_irsoft_N5"
-  ]
+  ],
+  "wallgo_main_roots_N11_revised": {
+    "BM1_WallGo_Tn100": {
+      "v_J": 0.6442,
+      "deflag_vw_AUTO": 0.39958,
+      "type": "DEFLAGRATION"
+    },
+    "BM3_xSM_100_0.85": {
+      "v_J": 0.7076,
+      "deflag_vw_NONE": 0.5941,
+      "err_NONE": 0.0151,
+      "deflag_vw_AUTO": 0.5883,
+      "err_AUTO": 0.0215,
+      "widths_Tn_NONE": [
+        2.942,
+        2.1
+      ],
+      "type": "DEFLAGRATION"
+    },
+    "BM4_xSM_100_0.87": {
+      "v_J": 0.7517,
+      "deflag_vw_NONE": 0.70971,
+      "err_NONE": 0.01247,
+      "guess_range_NONE_2_to_5": [
+        0.70966,
+        0.70975
+      ],
+      "guess_range_AUTO_2_to_5": [
+        0.70945,
+        0.71332
+      ],
+      "widths_Tn_NONE": [
+        2.163,
+        1.596
+      ],
+      "type": "DEFLAGRATION",
+      "detonation_branch_P_v078_to_099": [
+        -11260000.0,
+        -14390000.0,
+        -15860000.0,
+        -16090000.0,
+        -16180000.0
+      ],
+      "gamma_eq_51_19_conditional_on_detonation_runaway": true
+    },
+    "BM5_xSM_100_0.88": {
+      "v_J": 0.79328,
+      "deflag_vw": null,
+      "type": "RUNAWAY",
+      "P_vJ_N11_AUTO_range": [
+        -1638000.0,
+        -1563000.0
+      ],
+      "P_vJ_N11_NONE_range": [
+        -815100.0,
+        -662700.0
+      ],
+      "widths_Tn_NONE": [
+        1.742,
+        1.312
+      ],
+      "P_vJ_Debye_N21_M18_AUTO": -1572000.0,
+      "P_vJ_Debye_N21_M18_NONE": -1551000.0
+    }
+  },
+  "bm4_revision_audit": {
+    "v_J": 0.751699,
+    "Delta_V_eff": 24116301.46,
+    "root_cause": "WallGo 1.1.2 EOM.wallPressure() calls _updateGrid() once from wallThicknessGuess. At N=7 (6 p_z modes), the p_z Chebyshev tail is unconverged ([0.873,1.0,0.686,0.599,0.555,0.562] at guess=2.72 vs [0.877,1.0,0.679,0.596,0.548,0.528] at guess=3.50), so AUTO (fitting last 2 modes) discontinuously zeroes modes 4-5 for guess<=2.72, dropping P_out from 1.15e7 to 9.10e6 GeV^4.",
+    "asymptotic_M30_rtol1e-3": {
+      "N5_AUTO": {
+        "P_074_range": [
+          -3769000.0,
+          -3534000.0
+        ],
+        "P_vJ_range": [
+          -2813000.0,
+          -2604000.0
+        ],
+        "type": "RUNAWAY"
+      },
+      "N5_NONE": {
+        "P_074_range": [
+          -2813000.0,
+          -2558000.0
+        ],
+        "P_vJ_range": [
+          -1840000.0,
+          -1619000.0
+        ],
+        "type": "RUNAWAY"
+      },
+      "N7_AUTO_g2_272": {
+        "P_074": [
+          -1953000.0,
+          -1788000.0
+        ],
+        "P_vJ": [
+          -954600.0,
+          -731500.0
+        ],
+        "type": "RUNAWAY"
+      },
+      "N7_AUTO_g35_5": {
+        "P_074": [
+          475200.0,
+          433200.0
+        ],
+        "P_vJ": [
+          1425000.0,
+          1385000.0
+        ],
+        "vw_spurious": [
+          0.75105,
+          0.75108
+        ]
+      },
+      "N7_NONE": {
+        "P_074_range": [
+          242700.0,
+          475200.0
+        ],
+        "P_vJ_range": [
+          1228000.0,
+          1425000.0
+        ],
+        "vw_range": [
+          0.7354,
+          0.73571
+        ],
+        "err": 0.0193
+      },
+      "N9_AUTO": {
+        "P_074_range": [
+          853900.0,
+          963900.0
+        ],
+        "P_vJ_range": [
+          1792000.0,
+          2598000.0
+        ],
+        "vw_range": [
+          0.7293,
+          0.72937
+        ],
+        "err": 0.015
+      },
+      "N9_AUTO_tight_errTol2e-4": {
+        "vw_guesses_2_272_35_5": [
+          0.72946,
+          0.72942,
+          0.72943,
+          0.72947
+        ]
+      },
+      "N9_NONE_tight_errTol2e-4": {
+        "vw_guesses_2_272_35_5": [
+          0.71747,
+          0.71752,
+          0.71753,
+          0.71754
+        ]
+      },
+      "N9_NONE": {
+        "P_074_range": [
+          1680000.0,
+          1816000.0
+        ],
+        "P_vJ_range": [
+          2598000.0,
+          2807000.0
+        ],
+        "vw_range": [
+          0.71747,
+          0.71776
+        ],
+        "err": 0.0155
+      },
+      "N9_THIRD": {
+        "P_074_range": [
+          421700.0,
+          612100.0
+        ],
+        "P_vJ_range": [
+          1340000.0,
+          1546000.0
+        ]
+      },
+      "N11_AUTO": {
+        "P_074_range": [
+          1928000.0,
+          2397000.0
+        ],
+        "P_vJ_range": [
+          2845000.0,
+          3345000.0
+        ],
+        "vw_guesses_2_272_35_5": [
+          0.70945,
+          0.70967,
+          0.71332,
+          0.71304
+        ]
+      },
+      "N11_NONE": {
+        "P_074_range": [
+          2230000.0,
+          2432000.0
+        ],
+        "P_vJ_range": [
+          3147000.0,
+          3375000.0
+        ],
+        "vw_guesses_2_272_35_5": [
+          0.70966,
+          0.70971,
+          0.70973,
+          0.70975
+        ],
+        "err": 0.01247
+      },
+      "N11_THIRD": {
+        "P_074_range": [
+          1509000.0,
+          1662000.0
+        ],
+        "P_vJ_range": [
+          2429000.0,
+          2645000.0
+        ]
+      }
+    },
+    "asymptotic_M40_N11": {
+      "AUTO_P_074": [
+        2085000.0,
+        2061000.0
+      ],
+      "AUTO_P_vJ": [
+        3059000.0,
+        3015000.0
+      ],
+      "NONE_P_074": [
+        2345000.0,
+        2330000.0
+      ],
+      "NONE_P_vJ": [
+        3317000.0,
+        3287000.0
+      ]
+    },
+    "asymptotic_Lon_M30": {
+      "N9_AUTO": [
+        0.74432,
+        0.74432
+      ],
+      "N9_NONE": [
+        0.73342,
+        0.73347
+      ],
+      "N11_AUTO": [
+        0.72997,
+        0.73015
+      ]
+    },
+    "shipped_Debye": {
+      "N11_M30_vw_range": [
+        0.7357,
+        0.73578
+      ],
+      "N11_M30_err": 0.0114,
+      "N11_M18_P_vJ_AUTO_NONE": [
+        911000.0,
+        1285000.0
+      ],
+      "N21_M18_P_vJ_AUTO_NONE": [
+        2441000.0,
+        2020000.0
+      ],
+      "N21_M18_trE_AUTO_NONE": [
+        0.0221,
+        0.0428
+      ]
+    }
+  },
+  "bm5_N_convergence_audit": {
+    "v_J": 0.793283,
+    "Delta_V_eff": 26630109.92,
+    "asymptotic_M30_P_vJ": {
+      "N5_AUTO": [
+        -6805000.0,
+        -6645000.0
+      ],
+      "N5_NONE": [
+        -5987000.0,
+        -5866000.0
+      ],
+      "N7_AUTO_g2_to_35": [
+        -5970000.0,
+        -5893000.0
+      ],
+      "N7_AUTO_g5": -3744000.0,
+      "N7_NONE": [
+        -3744000.0,
+        -3532000.0
+      ],
+      "N9_AUTO": [
+        -3170000.0,
+        -3073000.0
+      ],
+      "N9_NONE": [
+        -1675000.0,
+        -1594000.0
+      ],
+      "N11_AUTO": [
+        -1638000.0,
+        -1563000.0
+      ],
+      "N11_NONE": [
+        -815100.0,
+        -662700.0
+      ]
+    },
+    "shipped_Debye_M18_P_vJ": {
+      "N11_AUTO": -3421000.0,
+      "N11_NONE": -2654000.0,
+      "N21_AUTO": -1572000.0,
+      "N21_NONE": -1551000.0,
+      "N21_trE": [
+        0.0302,
+        0.0593
+      ]
+    }
+  },
+  "bm3_N_convergence_audit": {
+    "N5": {
+      "AUTO": [
+        0.66754,
+        0.66794
+      ],
+      "NONE": [
+        0.65388,
+        0.65383
+      ]
+    },
+    "N7": {
+      "AUTO": [
+        0.63189,
+        0.63199
+      ],
+      "NONE": [
+        0.61472,
+        0.61484
+      ]
+    },
+    "N9": {
+      "AUTO": [
+        0.60067,
+        0.60081
+      ],
+      "NONE": [
+        0.60162,
+        0.60175
+      ]
+    },
+    "N11": {
+      "AUTO": [
+        0.58846,
+        0.58813
+      ],
+      "NONE": [
+        0.59406,
+        0.59418
+      ]
+    }
+  }
 }
