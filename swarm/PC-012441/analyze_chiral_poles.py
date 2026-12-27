@@ -107,6 +107,22 @@ def stationary_singlet():
     return angle_parameters(t)
 
 
+def sheet_v_global_extrema(rep):
+    """Unique global maxima of Re(E/F0) and |E|/F0 on Sheet V over all real LECs."""
+    c = CHIRAL_COEFFS[rep]
+    b = c["bR"] + c["bL"]
+    assert b / (math.pi * c["bR"]) < 1.0
+    t_re = optimize.brentq(lambda t: 1/math.tan(t) - b/(math.pi*c["bR"] + b*t) - math.tan(t/2),
+                           1e-8, math.pi - 1e-8, xtol=1e-14)
+    t_abs = optimize.brentq(lambda t: 1/math.tan(t) - b/(math.pi*c["bR"] + b*t),
+                            1e-8, math.pi - 1e-8, xtol=1e-14)
+    A_re, ef_re = angle_parameters(t_re, rep)
+    A_abs, ef_abs = angle_parameters(t_abs, rep)
+    return dict(max_Re_E_over_F0=ef_re.real, minus_Im_at_max_Re=-ef_re.imag, A_at_max_Re=A_re,
+                max_abs_E_over_F0=abs(ef_abs), Re_at_max_abs=ef_abs.real,
+                minus_Im_at_max_abs=-ef_abs.imag, A_at_max_abs=A_abs)
+
+
 def chiral_t2_t4_irrep(s, F0, L, mu, rep, include_lhc=True):
     """Exact closed-form (t2, t4^I) for SU(3) irrep R in the exact chiral limit M0=0."""
     c = CHIRAL_COEFFS[rep]

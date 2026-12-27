@@ -107,6 +107,34 @@ def mpmath_verify_chiral_poles():
         assert max(abs(f(root)),mu_err)<mp.mpf("1e-45")
         res[rep] = (str(mp.nstr(root.real * 1000, 15)), str(mp.nstr(-root.imag * 1000, 15)), float(mu_err))
         print(f"  mpmath 50-digit {rep:3s}: {mp.nstr(root.real*1000, 12)} - {mp.nstr(-root.imag*1000, 12)}i MeV  (|f_mu2|={float(mu_err):.2e})")
+
+    # Also evaluate the coupled label II (100) pole to 50 digits and verify mu-independence.
+    scalar_rats = [
+        (mp.mpf(3)/2, mp.mpf(9)/4, mp.mpf(7)/8, mp.mpf(104)/3, mp.mpf(16), mp.mpf(124)/9, mp.mpf(51)/16),
+        (mp.mpf(3)/4, mp.mpf(9)/16, mp.mpf(1)/16, mp.mpf(8)/3, mp.mpf(16)/3, mp.mpf(32)/9, mp.mpf(17)/32),
+        (mp.mpf(-1)/2, mp.mpf(1)/4, mp.mpf(3)/8, mp.mpf(8)/3, mp.mpf(16)/3, mp.mpf(4)/3, mp.mpf(119)/144),
+    ]
+    w_pi = (mp.mpf(3)/8, mp.mpf(3)/5, mp.mpf(1)/40)
+    mu2 = mp.mpf("1.500")
+    fac = mp.log(mu2 / mu) / (16 * pi**2)
+    def det_II(E, scale, l1, l2, l3):
+        s = E**2
+        z = s / (16 * pi**2 * F0**2)
+        LR, LL = mp.log(-s / scale**2), mp.log(s / scale**2)
+        f_vals, q_vals = [], []
+        for al, bR, bL, c1, c2, c3, d in scalar_rats:
+            A = d + 16 * pi**2 * (c1 * l1 + c2 * l2 + c3 * l3)
+            f_vals.append(1 - (z / al) * (A - bR * LR - bL * LL))
+            q_vals.append(-2j * pi * al * z)
+        det = f_vals[0] * f_vals[1] * f_vals[2]
+        for j in range(3):
+            det += w_pi[j] * q_vals[j] * f_vals[(j+1)%3] * f_vals[(j+2)%3]
+        return det
+    rt_II = mp.findroot(lambda E: det_II(E, mu, L1, L2, L3), mp.mpc("0.415", "-0.218"))
+    mu_err_II = abs(det_II(rt_II, mu2, L1 - mp.mpf(3)/32*fac, L2 - mp.mpf(3)/16*fac, L3))
+    assert max(abs(det_II(rt_II, mu, L1, L2, L3)), mu_err_II) < mp.mpf("1e-45")
+    res["II_light"] = (str(mp.nstr(rt_II.real * 1000, 15)), str(mp.nstr(-rt_II.imag * 1000, 15)), float(mu_err_II))
+    print(f"  mpmath 50-digit II : {mp.nstr(rt_II.real*1000, 12)} - {mp.nstr(-rt_II.imag*1000, 12)}i MeV  (|f_mu2|={float(mu_err_II):.2e})")
     return res
 
 
@@ -171,7 +199,8 @@ def calculate():
                   winding_all_8_sheets=counts,near_origin_V=near,mpmath_50digit=mproots,
                   conv_gl=gl,conv_m0=masses,conv_mc=mc,conv_su2=su2_conv,
                   lec_A1_4pi80=A_values,singlet_maximum=dict(A1_4piF0=A,
-                  Re_E_over_F0=ef.real,minus_Im_E_over_F0=-ef.imag))
+                  Re_E_over_F0=ef.real,minus_Im_E_over_F0=-ef.imag),
+                  sheet_V_global_maxima={rep:acp.sheet_v_global_extrema(rep) for rep in ("1","8_s")})
     print("Singlet stationary point",result["singlet_maximum"])
     write("rigor_summary.json",result)
     write("su3f_pure_singlet.json",masses)

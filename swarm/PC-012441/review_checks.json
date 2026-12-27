@@ -33,6 +33,192 @@
       ]
     }
   },
+  "massless_rim_adjacency": [
+    {
+      "E_MeV": 300,
+      "offset_GeV2": 1e-10,
+      "sheets": {
+        "I": {
+          "eps": "000",
+          "matrix_rel_diff": 1.2563058199689399,
+          "pipi_rel_diff": 1.0716001397606851
+        },
+        "II": {
+          "eps": "100",
+          "matrix_rel_diff": 1.1073327580027235,
+          "pipi_rel_diff": 0.34027599243208984
+        },
+        "III": {
+          "eps": "110",
+          "matrix_rel_diff": 0.3674965500916968,
+          "pipi_rel_diff": 0.03925169899138015
+        },
+        "IV": {
+          "eps": "010",
+          "matrix_rel_diff": 0.9218720495642608,
+          "pipi_rel_diff": 0.9218720495642608
+        },
+        "V": {
+          "eps": "111",
+          "matrix_rel_diff": 2.7276648457722257e-09,
+          "pipi_rel_diff": 2.5208574064188135e-09
+        },
+        "VI": {
+          "eps": "011",
+          "matrix_rel_diff": 0.8815169060262041,
+          "pipi_rel_diff": 0.8815169060262044
+        },
+        "VII": {
+          "eps": "001",
+          "matrix_rel_diff": 1.107083673809323,
+          "pipi_rel_diff": 1.107083673809323
+        },
+        "VIII": {
+          "eps": "101",
+          "matrix_rel_diff": 0.9112602489294085,
+          "pipi_rel_diff": 0.3564391873037103
+        }
+      }
+    },
+    {
+      "E_MeV": 400,
+      "offset_GeV2": 1e-10,
+      "sheets": {
+        "I": {
+          "eps": "000",
+          "matrix_rel_diff": 1.7748926183286151,
+          "pipi_rel_diff": 1.6129781040560482
+        },
+        "II": {
+          "eps": "100",
+          "matrix_rel_diff": 1.9438884994103511,
+          "pipi_rel_diff": 0.7175935032434079
+        },
+        "III": {
+          "eps": "110",
+          "matrix_rel_diff": 0.5830866247781595,
+          "pipi_rel_diff": 0.1441498261193972
+        },
+        "IV": {
+          "eps": "010",
+          "matrix_rel_diff": 2.2304875535468627,
+          "pipi_rel_diff": 1.9647483257899954
+        },
+        "V": {
+          "eps": "111",
+          "matrix_rel_diff": 9.700485093293376e-10,
+          "pipi_rel_diff": 8.540666515264439e-10
+        },
+        "VI": {
+          "eps": "011",
+          "matrix_rel_diff": 1.67649185031072,
+          "pipi_rel_diff": 1.67649185031072
+        },
+        "VII": {
+          "eps": "001",
+          "matrix_rel_diff": 1.9473384613103697,
+          "pipi_rel_diff": 1.6779462953986526
+        },
+        "VIII": {
+          "eps": "101",
+          "matrix_rel_diff": 2.859958661741687,
+          "pipi_rel_diff": 1.1094612291920662
+        }
+      }
+    },
+    {
+      "E_MeV": 500,
+      "offset_GeV2": 1e-10,
+      "sheets": {
+        "I": {
+          "eps": "000",
+          "matrix_rel_diff": 1.7985681754982745,
+          "pipi_rel_diff": 1.7985681754982745
+        },
+        "II": {
+          "eps": "100",
+          "matrix_rel_diff": 2.0838544711772893,
+          "pipi_rel_diff": 0.7420861297403847
+        },
+        "III": {
+          "eps": "110",
+          "matrix_rel_diff": 0.7014439559756374,
+          "pipi_rel_diff": 0.2358671915774345
+        },
+        "IV": {
+          "eps": "010",
+          "matrix_rel_diff": 3.6092352913398416,
+          "pipi_rel_diff": 2.257357468063949
+        },
+        "V": {
+          "eps": "111",
+          "matrix_rel_diff": 3.7786021448368343e-10,
+          "pipi_rel_diff": 3.778602144836834e-10
+        },
+        "VI": {
+          "eps": "011",
+          "matrix_rel_diff": 2.1593829431215537,
+          "pipi_rel_diff": 2.1593829431215537
+        },
+        "VII": {
+          "eps": "001",
+          "matrix_rel_diff": 2.2183399150442735,
+          "pipi_rel_diff": 1.6429056628537932
+        },
+        "VIII": {
+          "eps": "101",
+          "matrix_rel_diff": 5.199761721373886,
+          "pipi_rel_diff": 1.6575553544370174
+        }
+      }
+    },
+    {
+      "E_MeV": 400,
+      "offset_GeV2": 1e-12,
+      "sheets": {
+        "I": {
+          "eps": "000",
+          "matrix_rel_diff": 1.774892618440581,
+          "pipi_rel_diff": 1.6129781037390631
+        },
+        "II": {
+          "eps": "100",
+          "matrix_rel_diff": 1.9438884993311185,
+          "pipi_rel_diff": 0.7175935017532883
+        },
+        "III": {
+          "eps": "110",
+          "matrix_rel_diff": 0.5830866233764378,
+          "pipi_rel_diff": 0.1441498264712518
+        },
+        "IV": {
+          "eps": "010",
+          "matrix_rel_diff": 2.2304875497253156,
+          "pipi_rel_diff": 1.964748324246386
+        },
+        "V": {
+          "eps": "111",
+          "matrix_rel_diff": 9.70143932777805e-12,
+          "pipi_rel_diff": 8.541693565431648e-12
+        },
+        "VI": {
+          "eps": "011",
+          "matrix_rel_diff": 1.6764918496112333,
+          "pipi_rel_diff": 1.6764918496112335
+        },
+        "VII": {
+          "eps": "001",
+          "matrix_rel_diff": 1.9473384612234148,
+          "pipi_rel_diff": 1.6779462953438025
+        },
+        "VIII": {
+          "eps": "101",
+          "matrix_rel_diff": 2.8599586611707233,
+          "pipi_rel_diff": 1.1094612276273224
+        }
+      }
+    }
+  ],
   "x_variable": "s/M0^2",
   "x2": 0.2222222222222222,
   "x_bracket": [
@@ -316,6 +502,8 @@
         "E_A_NLO_MeV": 9.12979589305382,
         "t4_at_x2": 2.5811617368125444e-05,
         "A_at_plain_spurious_pole": 1.2865575079426111e-05,
+        "reduced_denom_H_at_x2": 1.5084844502126447,
+        "min_reduced_denom_H_subthreshold": 1.4697678641496086,
         "broad_V_m_hG_MeV": [
           311.9739803107336,
           143.20664296365982
@@ -641,6 +829,8 @@
         "E_A_NLO_MeV": 2.350975825274565,
         "t4_at_x2": 1.3273999965880931e-07,
         "A_at_plain_spurious_pole": 6.635324716312546e-08,
+        "reduced_denom_H_at_x2": 1.5007522814920706,
+        "min_reduced_denom_H_subthreshold": 1.4975209874331874,
         "broad_V_m_hG_MeV": [
           311.98406959986534,
           144.60349688721254

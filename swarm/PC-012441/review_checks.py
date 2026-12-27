@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recompute the two review comparisons. Run with python3 review_checks.py.
+"""Recompute the review comparisons and M0=0 rim adjacency. Run with python3 review_checks.py.
 
 Internal masses are in GeV. The independent variable for the near-Adler
 search is x=s/M^2. Energies in the JSON are in MeV. Pairs [m, hG]
@@ -56,6 +56,44 @@ def prior_comparison():
         print(f"{rep:3s}  IAM V {got:.6f},  Oller-Oset approx. {quoted},  "
               f"difference {diff:.0f} MeV")
     return out
+
+
+def massless_rim_adjacency():
+    """Verify at M0=0 that sheet V (111) is the unique label among I-VIII matching upper-I."""
+    def eval_massless(s, eps):
+        waves = [acp.chiral_t2_t4_irrep(s, F, L, MU, rep) for rep in ("1", "8_s", "27")]
+        T2, T4 = [iam.O_SU3 @ np.diag(vals) @ iam.O_SU3.T for vals in zip(*waves)]
+        return iam.iam_matrix_sheet(T2, T4, s, [(0.0, 0.0)] * 3, eps)
+
+    checks = []
+    for E_MeV, offset in ((300, 1e-10), (400, 1e-10), (500, 1e-10), (400, 1e-12)):
+        E = E_MeV / 1000.0
+        s_up = E**2 + 1j * offset
+        s_dn = E**2 - 1j * offset
+        T_up = eval_massless(s_up, (0, 0, 0))
+        entry = dict(E_MeV=E_MeV, offset_GeV2=offset, sheets={})
+        for label, bits in SHEETS.items():
+            eps = tuple(map(int, bits))
+            T_dn = eval_massless(s_dn, eps)
+            mat_rel = float(np.max(abs(T_up - T_dn)) / np.max(abs(T_up)))
+            pipi_rel = float(abs(T_up[0, 0] - T_dn[0, 0]) / abs(T_up[0, 0]))
+            entry["sheets"][label] = dict(eps=bits,
+                                          matrix_rel_diff=mat_rel,
+                                          pipi_rel_diff=pipi_rel)
+        assert entry["sheets"]["V"]["matrix_rel_diff"] < 1e-8
+        assert entry["sheets"]["V"]["pipi_rel_diff"] < 1e-8
+        min_other = min(v["matrix_rel_diff"] for k, v in entry["sheets"].items() if k != "V")
+        assert min_other > 0.35
+        assert entry["sheets"]["II"]["matrix_rel_diff"] > 1.0
+        assert entry["sheets"]["II"]["pipi_rel_diff"] > 0.3
+        checks.append(entry)
+        print(f"M0=0 rim E={E_MeV} MeV (delta={offset:.0e}): "
+              f"V mat={entry['sheets']['V']['matrix_rel_diff']:.3e}, "
+              f"II mat={entry['sheets']['II']['matrix_rel_diff']:.3f} "
+              f"(pipi={entry['sheets']['II']['pipi_rel_diff']:.3f}), "
+              f"min other mat={min_other:.3f}")
+    assert checks[3]["sheets"]["V"]["matrix_rel_diff"] < 0.02 * checks[1]["sheets"]["V"]["matrix_rel_diff"]
+    return checks
 
 
 def check_mass_limit(m, n):
@@ -166,10 +204,26 @@ def one_mass(m, n, diagnostic=False, step=1e-4):
         assert 0 < xa < X2 < xp
         # At the plain-IAM pole the mIAM denominator equals shift(xp).
         assert abs(shift(xp)) > 0.1*abs(b2)
+        # Reduced mIAM denominator H_V(x) = (x - xa) D_mIAM(x) / [u (x - X2)^2]
+        # removes the cancelled double zero at X2 and verifies pole absence on [0.01, 3.99].
+        d2b = (-b(X2-2*dx) + 16*b(X2-dx) - 30*b2 + 16*b(X2+dx) - b(X2+2*dx))/(12*dx*dx)
+        H_x2 = (da - db - 0.5*(X2 - xa)*d2b)/unit - 4.5*unit*(X2 - xa)*math.sqrt(17.0)
+        xs_sub = np.concatenate([np.linspace(0.01, X2 - 1e-3, 30), np.linspace(X2 + 1e-3, 3.99, 60)])
+        h_vals = [H_x2]
+        for x0 in xs_sub:
+            a0, b0 = waves(float(x0))
+            a0, b0 = a0[0].real, b0[0].real
+            sig = -2.0 * math.sqrt(4.0/x0 - 1.0)
+            g = ((x0 - xa)*(a0 - b0 + b2 + sig*a0*a0) - (X2 - xa)*(x0 - X2)*(da - db))/unit
+            h_vals.append(g / (x0 - X2)**2)
+        min_H_sub = float(min(h_vals))
+        assert min_H_sub > 1.4 and H_x2 > 1.4
         modified = solve_checked(lambda E: denom(E)+shift((E/M)**2), broad)
         row["singlet_mIAM_check"] = dict(
             derivative_step_x=dx, E_A_NLO_MeV=math.sqrt(xa)*m, t4_at_x2=b2,
             A_at_plain_spurious_pole=shift(xp),
+            reduced_denom_H_at_x2=H_x2,
+            min_reduced_denom_H_subthreshold=min_H_sub,
             broad_V_m_hG_MeV=coordinates(modified),
             abs_change_broad_MeV=abs(modified-broad)*1000)
         row["equal_mass_cross_check"] = check_mass_limit(m, n)
@@ -178,6 +232,7 @@ def one_mass(m, n, diagnostic=False, step=1e-4):
 
 def main():
     prior = prior_comparison()
+    rim = massless_rim_adjacency()
     rows = []
     conv = {}
     for mass in (50, 20, 10, 5, 2, 1):
@@ -208,7 +263,8 @@ def main():
             print("  quadrature changes vs 48", summary)
     data = dict(LECs="GNP02_fit", mu_MeV=1000*MU, F0_MeV=1000*F,
                 convention="Energy pairs [m, hG] mean m - i hG. Differences use [Re, Im].",
-                Oller_Oset=prior, x_variable="s/M0^2", x2=X2,
+                Oller_Oset=prior, massless_rim_adjacency=rim,
+                x_variable="s/M0^2", x2=X2,
                 x_bracket=BRACKET, equal_mass=rows,
                 quadrature_changes_from_n48=conv)
     (HERE / "review_checks.json").write_text(json.dumps(data, indent=2, allow_nan=False)+"\n")
