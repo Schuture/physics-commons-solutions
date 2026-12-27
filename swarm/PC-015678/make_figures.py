@@ -70,7 +70,7 @@ def main():
         "V_R": (-20, 7), "V_0.28": (-36, 3), "H_0.35": (-26, 7),
         "VVH_STM": (6, 4), "HVV_0.28": (8, -15),
         "Eg_0.45": (-38, 4),
-        "DIFF V_R": (6, 2), "DIFF V": (6, -2), "DIFF H": (6, 2),
+        "DIFF V_R": (6, 2), "DIFF V": (6, -2), "DIFF H": (-36, 4),
     }
     arrow_keys = {"HVV_0.28"}
     for key, lbl, mk in pts_plot:
@@ -90,7 +90,7 @@ def main():
         ("VHH_3Dbest", "VHH*", "p", (7, -10), False),
         ("VVX_B1g_070", "B1g VVX*", "h", (-74, 56), True),
         ("H_eq_030", "H*_0.30", "s", (6, -3), False),
-        ("XXX_B1g_3Dbest", "All-sheet B1g×H*", "X", (-62, -18), True),
+        ("XXX_B1g_3Dbest", "All-sheet B1g×H*", "X", (-58, -22), True),
         ("DIFF_VVH_0228", "DIFF VVH", "*", (-16, -13), False),
         ("DIFF_HVH_2D", "DIFF HVH", "*", (16, -10), True),
         ("DIFF_VHH_2D", "DIFF VHH", "*", (12, 7), True),
@@ -102,13 +102,13 @@ def main():
                    c="#00897b" if sh_ok else "#d32f2f", edgecolor="k", lw=0.8, zorder=6)
         ap = dict(arrowstyle="-", color="#555555", lw=0.6, shrinkA=1, shrinkB=4) if use_arr else None
         ax.annotate(lbl, (r["R_010_040"], r["chi2_05"]), textcoords="offset points", xytext=off, fontsize=6.2, arrowprops=ap)
-    ax.axhline(1.5, color="#555555", ls="--", lw=1.0, label=r"$\chi^2_\nu = 1.5$")
+    ax.axhline(1.5, color="#555555", ls="--", lw=1.0, label=r"$\chi^2/N = 1.5$ (joint-fit cut)")
     ax.axvspan(1.168 - 0.436, 1.168 + 0.436, color="#1f77b4", alpha=0.08, label=r"Exp. $R_{0.1/0.4}\pm 1\sigma$")
     ax.set_yscale("log")
     ax.set_xlim(0.55, 2.2)
     ax.set_ylim(0.35, 25)
     ax.set_xlabel(r"Shape ratio $R_{0.1/0.4} = [\Delta\lambda/T^2]_{0.10} / [\Delta\lambda/T^2]_{0.40}$")
-    ax.set_ylabel(r"Reduced $\chi^2_\nu$ ($T/T_c \leq 0.50$, baseline error)")
+    ax.set_ylabel(r"$\chi^2/N$ ($T/T_c \leq 0.50$, baseline indep. error)")
     ax.set_title("(b) Joint fit & SH status (green: $D_{\\rm SH}\\in[0.174,0.234]$ meV)")
     ax.legend(fontsize=7.2, loc="upper left")
     ax.grid(alpha=0.25, which="both")
@@ -134,7 +134,7 @@ def main():
         Z_hvv_s[i, j] = r["D_SH"]
     X, Y = np.meshgrid(d_vals, d_vals)
     cf = ax.contourf(X, Y, np.log10(np.maximum(Z_c, 0.3)), levels=np.linspace(-0.3, 1.8, 15), cmap="viridis_r")
-    fig.colorbar(cf, ax=ax, label=r"$\log_{10}\chi^2_\nu$ (VVH)")
+    fig.colorbar(cf, ax=ax, label=r"$\log_{10}(\chi^2/N)$ (VVH)")
     ax.contour(X, Y, Z_c, levels=[1.5], colors=["white"], linewidths=2.0)
     ax.contour(X, Y, Z_s, levels=[0.174, 0.234], colors=["#00e676"], linewidths=1.8, linestyles=["--", "--"])
     ax.contour(X, Y, Z_hvv_c, levels=[1.5], colors=["#ff8a65"], linewidths=1.5, linestyles=[":"])
@@ -143,7 +143,7 @@ def main():
     ax.set_ylim(0.15, 0.55)
     ax.set_xlabel(r"$\Delta_V$ [meV]")
     ax.set_ylabel(r"$\Delta_H$ [meV]")
-    ax.set_title(r"(c) VVH map (white: $\chi^2_\nu$=1.5; green: SH band)")
+    ax.set_title(r"(c) VVH map (white: $\chi^2/N$=1.5; green: SH band)")
     ax.text(0.30, 0.46, "HVV: orange dots ($\\chi^2$=1.5),\nred dash-dot ($D_{SH}$=0.234: disjoint)",
             fontsize=6.3, color="white", bbox=dict(facecolor="black", alpha=0.50, pad=2))
 

@@ -10,6 +10,7 @@
   8. Exact p-value / chi2_05 check for full 3-band d_a, d_b, d_g with strict 15% and relaxed 30% SH windows.
 """
 import json
+import math
 import os
 import time
 import numpy as np
@@ -18,7 +19,8 @@ from nonlocal_sro import (
     eval_K0_exact, eval_K_matsubara, delta_lambda_exact_diff,
     penetration_depth_from_K, gap_temp_factor, _composite_gl, tb_ham, A_LAT, C_LAT, TB_PARAMS, RENORM_Z,
 )
-from scipy.optimize import brentq
+from scipy import stats
+from scipy.optimize import brentq, minimize
 from run_mixed_nodes import (
     TC, LAM0_EXP, DELTA_SH_EXP, load_landaeta, compute_dos_slope, eval_model_full, compute_stats
 )
@@ -242,32 +244,178 @@ def main():
         ("DIFF_H_026", {"kind": "horiz_sinkz2", "gaps_meV": [0.26, 0.26, 0.26]}, "diffuse"),
     ]
     hl_out = {}
+    m5 = t_exp <= 0.505
+    te5, ye5 = t_exp[m5], y_exp[m5]
+    n5 = len(te5)
+    s1_5 = np.sqrt(0.005 ** 2 + (0.05 * ye5) ** 2)
+    idx_5 = np.arange(n5)
+    inv_corr5 = np.linalg.inv((0.005 ** 2) * np.eye(n5) + np.outer(0.05 * ye5, 0.05 * ye5))
+    inv_corr_ar03 = np.linalg.inv(
+        (0.005 ** 2) * (0.3 ** np.abs(idx_5[:, None] - idx_5[None, :])) + np.outer(0.05 * ye5, 0.05 * ye5)
+    )
+    inv_ar03 = np.linalg.inv(np.outer(s1_5, s1_5) * (0.3 ** np.abs(idx_5[:, None] - idx_5[None, :])))
+    inv_ar05 = np.linalg.inv(np.outer(s1_5, s1_5) * (0.5 ** np.abs(idx_5[:, None] - idx_5[None, :])))
     for label, spec, bc in headline:
         dl, lamL, lrat, dsh, _ = eval_model_full(fs8, qs8, ws8, spec, t_scan, bc=bc, n_mats_factor=12.0)
         st = compute_stats(t_scan, dl, t_exp, y_exp)
-        # Offset check on T/Tc <= 0.50
-        m5 = t_exp <= 0.505
-        te, ye = t_exp[m5], y_exp[m5]
-        ym = np.interp(te, t_scan, dl)
-        s1 = np.sqrt(0.005 ** 2 + (0.05 * ye) ** 2)
-        w = 1.0 / (s1 ** 2)
-        d0_opt = float(np.clip(np.sum(w * (ye - ym)) / np.sum(w), -0.004, 0.004))
-        chi2_off = float(np.sum(((ym + d0_opt - ye) / s1) ** 2) / len(te))
+        # Offset check, correlated-error checks, and residual diagnostics on T/Tc <= 0.50
+        ym = np.interp(te5, t_scan, dl)
+        res = ym - ye5
+        w = 1.0 / (s1_5 ** 2)
+        d0_opt = float(np.clip(np.sum(w * (ye5 - ym)) / np.sum(w), -0.004, 0.004))
+        chi2_off = float(np.sum(((ym + d0_opt - ye5) / s1_5) ** 2) / n5)
+        chi2_dof3 = float(np.sum((res / s1_5) ** 2) / (n5 - 3))
+        chi2_corr = float(res @ inv_corr5 @ res / n5)
+        chi2_corr_ar03 = float(res @ inv_corr_ar03 @ res / n5)
+        chi2_ar03 = float(res @ inv_ar03 @ res / n5)
+        chi2_ar05 = float(res @ inv_ar05 @ res / n5)
+        a_p = float(np.sum((ym / 0.005) ** 2) + 1.0 / (0.05 ** 2))
+        b_p = float(np.sum(ym * (ye5 - ym) / (0.005 ** 2)))
+        dlam_opt = float(b_p / a_p)
+        chi2_prof = float((np.sum(((1.0 + dlam_opt) * ym - ye5) ** 2 / (0.005 ** 2)) + (dlam_opt / 0.05) ** 2) / n5)
+        z = res / s1_5
+        dw = float(np.sum(np.diff(z) ** 2) / np.sum(z ** 2))
+        lag1 = float(np.corrcoef(z[:-1], z[1:])[0, 1])
+        signs = np.sign(z)
+        n_runs = int(1 + np.sum(signs[1:] != signs[:-1]))
+        # Exact chi^2 p-values (N=20 and N-3=17) and exact Wald-Wolfowitz one-sided runs p-value
+        p_ind_20 = float(stats.chi2.sf(st["le050"]["chi2_base"] * n5, n5))
+        p_ind_17 = float(stats.chi2.sf(st["le050"]["chi2_base"] * n5, n5 - 3))
+        p_corr_20 = float(stats.chi2.sf(chi2_corr * n5, n5))
+        p_corr_17 = float(stats.chi2.sf(chi2_corr * n5, n5 - 3))
+        n_pos = int(np.sum(z > 0))
+        n_neg = int(np.sum(z <= 0))
+        tot_w = math.comb(n_pos + n_neg, n_pos)
+        p_runs = 0.0
+        for rr in range(2, n_runs + 1):
+            if rr % 2 == 0:
+                kk = rr // 2
+                ways = 2 * math.comb(n_pos - 1, kk - 1) * math.comb(n_neg - 1, kk - 1) if kk <= min(n_pos, n_neg) else 0
+            else:
+                kk = (rr - 1) // 2
+                w1 = math.comb(n_pos - 1, kk) * math.comb(n_neg - 1, kk - 1) if (kk + 1 <= n_pos and kk <= n_neg) else 0
+                w2 = math.comb(n_pos - 1, kk - 1) * math.comb(n_neg - 1, kk) if (kk <= n_pos and kk + 1 <= n_neg) else 0
+                ways = w1 + w2
+            p_runs += ways / tot_w
+        # Joint profiling over common 5% scale AND bounded zero-T offset |d0| <= 0.004 (against sigma_stat=0.005)
+        opt_po = minimize(
+            lambda x: (np.sum(((1.0 + x[0]) * ym + x[1] - ye5) ** 2 / (0.005 ** 2)) + (x[0] / 0.05) ** 2) / n5,
+            [0.0, 0.0], bounds=[(-0.5, 0.5), (-0.004, 0.004)], method="L-BFGS-B",
+        )
+        chi2_prof_off = float(opt_po.fun)
         # Bonalde check on T/Tc in [0.20, 0.50]
         mb = (t_bon >= 0.20) & (t_bon <= 0.50)
         yb_m = np.interp(t_bon[mb], t_scan, dl)
         bon_rms = float(np.sqrt(np.mean((yb_m - y_bon[mb]) ** 2)))
         hl_out[label] = {
             "bc": bc, "lamL_nm": lamL, "lrat": lrat, "D_SH": dsh,
-            "chi2_05": st["le050"]["chi2_base"], "chi2_05_off": chi2_off, "d0_opt": d0_opt,
+            "chi2_05": st["le050"]["chi2_base"], "chi2_05_dof3": chi2_dof3,
+            "p_ind_20": p_ind_20, "p_ind_17": p_ind_17,
+            "chi2_05_off": chi2_off, "d0_opt": d0_opt,
+            "chi2_05_corr": chi2_corr, "p_corr_20": p_corr_20, "p_corr_17": p_corr_17,
+            "chi2_05_prof": chi2_prof, "dlam_opt": dlam_opt,
+            "chi2_05_prof_off": chi2_prof_off, "prof_off_dlam": float(opt_po.x[0]), "prof_off_d0": float(opt_po.x[1]),
+            "chi2_05_corr_ar03": chi2_corr_ar03, "chi2_05_ar03": chi2_ar03, "chi2_05_ar05": chi2_ar05,
+            "resid_dw": dw, "resid_lag1": lag1, "resid_runs": n_runs, "p_runs_le": float(p_runs),
             "chi2_03": st["le030"]["chi2_base"], "tight05": st["le050"]["chi2_tight"],
             "R_010_040": st["R_010_040"], "p_004_030": st["p_004_030"], "bonalde_rms_02_05": bon_rms,
             "dl_scan": dl.tolist(),
         }
-        print(f"  {label:14s}: lamL={lamL:6.2f} chi2_05={st['le050']['chi2_base']:5.2f} (off={chi2_off:5.2f}, d0={d0_opt:+.4f}) "
-              f"chi2_03={st['le030']['chi2_base']:5.2f} tight={st['le050']['chi2_tight']:5.2f} "
-              f"R14={st['R_010_040']:.3f} p={st['p_004_030']:.2f} D_SH={dsh:.3f} BonRMS={bon_rms:.4f}")
+        print(f"  {label:14s}: lamL={lamL:6.2f} chi2_05={st['le050']['chi2_base']:5.2f} (dof17={chi2_dof3:5.2f}, p17={p_ind_17:.3f}, corr={chi2_corr:5.2f}, prof+off={chi2_prof_off:5.2f}) "
+              f"DW={dw:4.2f} r1={lag1:+.2f} runs={n_runs:2d}(p={p_runs:.4f}) D_SH={dsh:.3f}")
     out["headline_gl8x8"] = hl_out
+
+    # Empirical residual whiteness check of digitized Landaeta data around smooth polynomials in (T/Tc)^2
+    emp_white = {}
+    t2_5 = te5 ** 2
+    for deg, lbl in [(1, "linear_in_T2"), (2, "quadratic_in_T2")]:
+        ym_p = np.polyval(np.polyfit(t2_5, ye5, deg), t2_5)
+        rp = ym_p - ye5
+        zp = rp / s1_5
+        emp_white[lbl] = {
+            "chi2_05": float(np.sum(zp ** 2) / n5),
+            "chi2_05_corr": float(rp @ inv_corr5 @ rp / n5),
+            "resid_dw": float(np.sum(np.diff(zp) ** 2) / np.sum(zp ** 2)),
+            "resid_lag1": float(np.corrcoef(zp[:-1], zp[1:])[0, 1]),
+            "resid_runs": int(1 + np.sum(np.sign(zp)[1:] != np.sign(zp)[:-1])),
+        }
+    out["empirical_data_whiteness"] = emp_white
+    print(f"  Empirical quad-in-T2 residuals: chi2/N={emp_white['quadratic_in_T2']['chi2_05']:.3f}, "
+          f"corr/N={emp_white['quadratic_in_T2']['chi2_05_corr']:.3f}, DW={emp_white['quadratic_in_T2']['resid_dw']:.2f}, "
+          f"lag1={emp_white['quadratic_in_T2']['resid_lag1']:+.2f}, runs={emp_white['quadratic_in_T2']['resid_runs']}/20")
+
+    # Direct evaluation at exact experimental temperatures (no t_scan interpolation) for key specular models
+    print("\n=== 6b. Direct evaluation at exact t_exp vs 15-pt grid (GL_8x8, specular) ===")
+    dir_check = {}
+    for label, spec in [
+        ("VVH_3Dbest10", {"kind": "band_selective", "types": ["V", "V", "H_sin2"], "gaps_meV": [0.30, 0.26, 0.24]}),
+        ("HVH_3Dbest", {"kind": "band_selective", "types": ["H_sin2", "V", "H_sin2"], "gaps_meV": [0.40, 0.26, 0.22]}),
+        ("VHH_3Dbest", {"kind": "band_selective", "types": ["V", "H_sin2", "H_sin2"], "gaps_meV": [0.26, 0.40, 0.20]}),
+        ("VVX_B1g_070", {"kind": "band_selective", "types": ["V", "V", "VxH_cos"], "gaps_meV": [0.28, 0.24, 0.70]}),
+    ]:
+        dl_dir, _, _, _, _ = eval_model_full(fs8, qs8, ws8, spec, te5, bc="specular", n_mats_factor=12.0)
+        res_d = dl_dir - ye5
+        c_ind_d = float(np.sum((res_d / s1_5) ** 2) / n5)
+        c_corr_d = float(res_d @ inv_corr5 @ res_d / n5)
+        dir_check[label] = {
+            "chi2_05_direct": c_ind_d,
+            "chi2_05_grid": hl_out[label]["chi2_05"],
+            "diff_ind": c_ind_d - hl_out[label]["chi2_05"],
+            "chi2_05_corr_direct": c_corr_d,
+            "chi2_05_corr_grid": hl_out[label]["chi2_05_corr"],
+            "diff_corr": c_corr_d - hl_out[label]["chi2_05_corr"],
+        }
+        print(f"  {label:14s}: ind direct={c_ind_d:.4f} vs grid={hl_out[label]['chi2_05']:.4f} (diff={c_ind_d - hl_out[label]['chi2_05']:+.4f}) | "
+              f"corr direct={c_corr_d:.4f} vs grid={hl_out[label]['chi2_05_corr']:.4f}")
+    out["direct_vs_grid_gl8x8"] = dir_check
+
+    # Continuous upper-SH-boundary check for specular VHH (solving Delta_gamma continuously for D_SH = 0.234 meV,
+    # including extending Delta_beta up to 0.85 meV to confirm the floor is not a grid or box-edge artifact)
+    print("\n=== 6c. Specular VHH continuous upper-SH boundary check (D_SH = 0.234 meV, db up to 0.85 meV) ===")
+    g_a_vhh = np.abs(np.cos(2.0 * fs6["theta"][fs6["band_id"] == 0]))
+    g_b_vhh = np.abs(np.sin(0.5 * fs6["kz"][fs6["band_id"] == 1]))
+    g_g_vhh = np.abs(np.sin(0.5 * fs6["kz"][fs6["band_id"] == 2]))
+    def _dsh_vhh(da, db, dg):
+        d0 = np.empty(len(fs6["theta"]))
+        d0[fs6["band_id"] == 0] = da * g_a_vhh
+        d0[fs6["band_id"] == 1] = db * g_b_vhh
+        d0[fs6["band_id"] == 2] = dg * g_g_vhh
+        return compute_dos_slope(fs6, d0)[0]
+    vhh_cont_rows = []
+    for da in [0.18, 0.22, 0.24, 0.26, 0.30]:
+        for db in [0.35, 0.40, 0.50, 0.65, 0.85]:
+            if _dsh_vhh(da, db, 0.05) > 0.234 or _dsh_vhh(da, db, 0.40) < 0.234:
+                continue
+            dg = float(brentq(lambda x: _dsh_vhh(da, db, x) - 0.234, 0.05, 0.40, xtol=1e-5))
+            spec_v = {"kind": "band_selective", "types": ["V", "H_sin2", "H_sin2"], "gaps_meV": [da, db, dg]}
+            dl_v, lamL_v, _, dsh_v, _ = eval_model_full(fs6, qs, ws, spec_v, t_scan, bc="specular")
+            rv = np.interp(te5, t_scan, dl_v) - ye5
+            ci = float(np.sum((rv / s1_5) ** 2) / n5)
+            cc = float(rv @ inv_corr5 @ rv / n5)
+            vhh_cont_rows.append({
+                "gaps": [da, db, dg], "lamL_nm": lamL_v, "D_SH": dsh_v,
+                "chi2_05": ci, "chi2_05_dof3": ci * n5 / (n5 - 3), "chi2_05_corr": cc,
+            })
+    best_vhh_cont = min(vhh_cont_rows, key=lambda r: r["chi2_05"])
+    best_vhh_cont_corr = min(vhh_cont_rows, key=lambda r: r["chi2_05_corr"])
+    # Verify continuous best point at GL_8x8
+    spec_vc = {"kind": "band_selective", "types": ["V", "H_sin2", "H_sin2"], "gaps_meV": best_vhh_cont["gaps"]}
+    dl_vc8, lamL_vc8, _, dsh_vc8, _ = eval_model_full(fs8, qs8, ws8, spec_vc, t_scan, bc="specular", n_mats_factor=12.0)
+    rvc8 = np.interp(te5, t_scan, dl_vc8) - ye5
+    ci8 = float(np.sum((rvc8 / s1_5) ** 2) / n5)
+    cc8 = float(rvc8 @ inv_corr5 @ rvc8 / n5)
+    print(f"  Continuous VHH best ind  (GL_6x6): gaps={best_vhh_cont['gaps']}, chi2/N={best_vhh_cont['chi2_05']:.4f}, dof17={best_vhh_cont['chi2_05_dof3']:.4f}, corr/N={best_vhh_cont['chi2_05_corr']:.4f}")
+    print(f"  Continuous VHH best ind  (GL_8x8): gaps={best_vhh_cont['gaps']}, chi2/N={ci8:.4f}, dof17={ci8*n5/(n5-3):.4f}, corr/N={cc8:.4f}, D_SH={dsh_vc8:.4f}")
+    print(f"  Continuous VHH best corr (GL_6x6): gaps={best_vhh_cont_corr['gaps']}, corr/N={best_vhh_cont_corr['chi2_05_corr']:.4f}, chi2/N={best_vhh_cont_corr['chi2_05']:.4f}")
+    out["vhh_continuous_sh_boundary"] = {
+        "rows": vhh_cont_rows,
+        "best_ind_gl6x6": best_vhh_cont,
+        "best_corr_gl6x6": best_vhh_cont_corr,
+        "best_ind_gl8x8": {
+            "gaps": best_vhh_cont["gaps"], "lamL_nm": lamL_vc8, "D_SH": dsh_vc8,
+            "chi2_05": ci8, "chi2_05_dof3": ci8 * n5 / (n5 - 3), "chi2_05_corr": cc8,
+        },
+    }
 
     # 7. Ultra-fine crossing-node double-log asymptotic test (T/Tc = 0.005..0.10)
     print("\n=== 7. Ultra-fine asymptotic check vs exact analytical prefactors (circular cylinder) ===")

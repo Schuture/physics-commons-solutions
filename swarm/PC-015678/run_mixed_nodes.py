@@ -27,6 +27,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TC = 1.5
 LAM0_EXP = 134.0
 DELTA_SH_EXP = 0.5 * 3.16 * KB_MEV_PER_K * TC  # 0.2042 meV (NishiZaki 2000)
+# Joint-fit rule: baseline point-by-point independent chi^2/N <= 1.5 (N=20, T/Tc <= 0.50)
+# together with specific-heat gap window Delta_eff^SH in [0.174, 0.234] meV (+/-0.030 meV around 0.204 meV).
+JOINT_CHI2_CUT = 1.5
+SH_WINDOW_MEV = (0.174, 0.234)
 
 # Production numerical parameters (validated in run_convergence.py: GL_6x6 is <=2.4e-5 vs GL_12x12,
 # q4000_n140 is <=4.4e-8 specular / <=4.5e-5 diffuse vs q40000_n320, nmf=8 is <=1.81e-5 vs nmf=32)
@@ -393,23 +397,57 @@ def main():
         dsh = (27.0 * 1.2020569031595942 / np.pi ** 2) * kBT_sh / max(cscn, 1e-12)
         return dl, float(dsh)
 
-    # Fast chi2_05 helper for large 3D scans (full compute_stats called for winning points)
+    # Fast chi2_05 helper and correlated-error covariance models for 3D sensitivity scans
     m5_exp = t_exp <= 0.505
     te5_exp, ye5_exp = t_exp[m5_exp], y_exp[m5_exp]
+    n5_exp = len(te5_exp)
     s1_exp = np.sqrt(0.005 ** 2 + (0.05 * ye5_exp) ** 2)
-    def fast_chi2_05(dl):
+    idx_5 = np.arange(n5_exp)
+    # Correlated 5% lambda_0 scale covariance: Sigma_ij = 0.005^2 delta_ij + (0.05 y_i)(0.05 y_j)
+    inv_corr_norm = np.linalg.inv((0.005 ** 2) * np.eye(n5_exp) + np.outer(0.05 * ye5_exp, 0.05 * ye5_exp))
+    # Combined AR(1) (rho=0.3) on 0.005 scatter + correlated 5% lambda_0 scale
+    inv_corr_ar03 = np.linalg.inv(
+        (0.005 ** 2) * (0.3 ** np.abs(idx_5[:, None] - idx_5[None, :])) + np.outer(0.05 * ye5_exp, 0.05 * ye5_exp)
+    )
+    # AR(1) correlation on the diagonal baseline sigma_i (rho = 0.3 and 0.5)
+    inv_ar03 = np.linalg.inv(np.outer(s1_exp, s1_exp) * (0.3 ** np.abs(idx_5[:, None] - idx_5[None, :])))
+    inv_ar05 = np.linalg.inv(np.outer(s1_exp, s1_exp) * (0.5 ** np.abs(idx_5[:, None] - idx_5[None, :])))
+
+    def eval_chi2_suite(dl):
         ym = np.interp(te5_exp, t_scan, dl)
-        return float(np.sum(((ym - ye5_exp) / s1_exp) ** 2) / len(te5_exp))
+        res = ym - ye5_exp
+        c_ind = float(np.sum((res / s1_exp) ** 2) / n5_exp)
+        c_dof3 = float(np.sum((res / s1_exp) ** 2) / (n5_exp - 3))
+        c_corr = float(res @ inv_corr_norm @ res / n5_exp)
+        c_corr_ar03 = float(res @ inv_corr_ar03 @ res / n5_exp)
+        c_ar03 = float(res @ inv_ar03 @ res / n5_exp)
+        c_ar05 = float(res @ inv_ar05 @ res / n5_exp)
+        # Exact multiplicative scale-profiled chi^2/N (Gaussian prior delta_lam ~ N(0, 0.05^2))
+        a_p = float(np.sum((ym / 0.005) ** 2) + 1.0 / (0.05 ** 2))
+        b_p = float(np.sum(ym * (ye5_exp - ym) / (0.005 ** 2)))
+        d_opt = b_p / a_p
+        c_prof = float((np.sum(((1.0 + d_opt) * ym - ye5_exp) ** 2 / (0.005 ** 2)) + (d_opt / 0.05) ** 2) / n5_exp)
+        return {
+            "ind": c_ind, "dof3": c_dof3, "corr": c_corr, "prof": c_prof,
+            "corr_ar03": c_corr_ar03, "ar03": c_ar03, "ar05": c_ar05, "dlam_opt": float(d_opt),
+        }
 
     type_to_spec = {"V": "V", "H": "H_sin2", "X": "VxH_cos"}
     def verify_exact_3d(types_3, gaps_list, bc="specular"):
         spec = {"kind": "band_selective", "types": [type_to_spec[tp] for tp in types_3], "gaps_meV": list(gaps_list)}
         dl_ex, lamL_ex, lrat_ex, dsh_ex, _ = eval_model_full(fs3d, qs, ws, spec, t_scan, bc=bc)
         st_ex = compute_stats(t_scan, dl_ex, t_exp, y_exp)
+        cs_ex = eval_chi2_suite(dl_ex)
         return {
             "gaps": list(gaps_list),
             "lamL_nm": lamL_ex,
             "chi2_05": st_ex["le050"]["chi2_base"],
+            "chi2_05_dof3": cs_ex["dof3"],
+            "chi2_05_corr": cs_ex["corr"],
+            "chi2_05_prof": cs_ex["prof"],
+            "chi2_05_corr_ar03": cs_ex["corr_ar03"],
+            "chi2_05_ar03": cs_ex["ar03"],
+            "chi2_05_ar05": cs_ex["ar05"],
             "chi2_03": st_ex["le030"]["chi2_base"],
             "chi2_tight05": st_ex["le050"]["chi2_tight"],
             "R_010_040": st_ex["R_010_040"],
@@ -538,8 +576,13 @@ def main():
 
     # ---- Full 3D (d_alpha, d_beta, d_gamma) independent per-sheet scans for ALL 6 mixed partitions ----
     def run_3d_grid_scan(types_3, grids_3, bc="specular", exact_narrow_thresh=15):
-        best_any, best_sh = None, None
+        best_any, best_sh, best_sh_corr = None, None, None
         n_ok, n_ok_sh = 0, 0
+        sens_counts = {
+            "sh_ind_le10": 0, "sh_ind_le12": 0, "sh_ind_le15": 0, "sh_ind_le20": 0,
+            "sh_dof3_le15": 0, "sh_corr_le15": 0, "sh_prof_le15": 0,
+            "sh_corr_ar03_le15": 0, "sh_ar03_le15": 0, "sh_ar05_le15": 0,
+        }
         sh_candidates = []
         n_tot = len(grids_3[0]) * len(grids_3[1]) * len(grids_3[2])
         for da in grids_3[0]:
@@ -550,35 +593,70 @@ def main():
                             + dos_sheet[2] * dsh_cache[(2, types_3[2], dg)])
                     dsh = (27.0 * 1.2020569031595942 / np.pi ** 2) * kBT_sh / max(cscn, 1e-12)
                     dl, _ = eval_cached_partition(types_3, (da, db, dg), bc=bc)
-                    c5 = fast_chi2_05(dl)
-                    sh_ok = 0.174 <= dsh <= 0.234
-                    if c5 <= 1.5:
+                    cs = eval_chi2_suite(dl)
+                    c5 = cs["ind"]
+                    sh_ok = SH_WINDOW_MEV[0] <= dsh <= SH_WINDOW_MEV[1]
+                    if c5 <= JOINT_CHI2_CUT:
                         n_ok += 1
                         if sh_ok:
                             n_ok_sh += 1
+                    if sh_ok:
+                        if c5 <= 1.0:
+                            sens_counts["sh_ind_le10"] += 1
+                        if c5 <= 1.2:
+                            sens_counts["sh_ind_le12"] += 1
+                        if c5 <= JOINT_CHI2_CUT:
+                            sens_counts["sh_ind_le15"] += 1
+                        if c5 <= 2.0:
+                            sens_counts["sh_ind_le20"] += 1
+                        if cs["dof3"] <= JOINT_CHI2_CUT:
+                            sens_counts["sh_dof3_le15"] += 1
+                        if cs["corr"] <= JOINT_CHI2_CUT:
+                            sens_counts["sh_corr_le15"] += 1
+                        if cs["prof"] <= JOINT_CHI2_CUT:
+                            sens_counts["sh_prof_le15"] += 1
+                        if cs["corr_ar03"] <= JOINT_CHI2_CUT:
+                            sens_counts["sh_corr_ar03_le15"] += 1
+                        if cs["ar03"] <= JOINT_CHI2_CUT:
+                            sens_counts["sh_ar03_le15"] += 1
+                        if cs["ar05"] <= JOINT_CHI2_CUT:
+                            sens_counts["sh_ar05_le15"] += 1
                     if sh_ok and c5 <= 1.75:
                         sh_candidates.append((c5, [da, db, dg], float(dsh)))
-                    rec = {"gaps": [da, db, dg], "chi2_05": c5, "D_SH": float(dsh)}
+                    rec = {"gaps": [da, db, dg], "chi2_05": c5, "chi2_05_corr": cs["corr"],
+                           "chi2_05_prof": cs["prof"], "D_SH": float(dsh)}
                     if best_any is None or c5 < best_any["chi2_05"]:
                         best_any = rec
                     if sh_ok and (best_sh is None or c5 < best_sh["chi2_05"]):
                         best_sh = rec
-        # Re-verify best_sh with exact self-consistent lambda_L; for narrow pockets also verify all candidates <= 1.75
+                    if sh_ok and (best_sh_corr is None or cs["corr"] < best_sh_corr["chi2_05_corr"]):
+                        best_sh_corr = rec
+        # Re-verify best_sh and best_sh_corr with exact self-consistent lambda_L;
+        # for narrow pockets also verify all candidates <= 1.75
         best_sh_exact = verify_exact_3d(types_3, best_sh["gaps"], bc=bc) if best_sh else None
+        best_sh_corr_exact = None
+        if best_sh_corr:
+            if best_sh and best_sh_corr["gaps"] == best_sh["gaps"]:
+                best_sh_corr_exact = best_sh_exact
+            else:
+                best_sh_corr_exact = verify_exact_3d(types_3, best_sh_corr["gaps"], bc=bc)
         exact_sh_list = None
         if 0 < len(sh_candidates) <= exact_narrow_thresh:
             sh_candidates.sort(key=lambda x: x[0])
             exact_sh_list = []
             for _, gpts, _ in sh_candidates:
                 vx = verify_exact_3d(types_3, gpts, bc=bc)
-                if vx["chi2_05"] <= 1.5 and 0.174 <= vx["D_SH"] <= 0.234:
+                if vx["chi2_05"] <= JOINT_CHI2_CUT and SH_WINDOW_MEV[0] <= vx["D_SH"] <= SH_WINDOW_MEV[1]:
                     exact_sh_list.append(vx)
             if exact_sh_list:
                 best_sh_exact = min(exact_sh_list, key=lambda r: r["chi2_05"])
         return {
             "n_ok": n_ok, "n_ok_sh": n_ok_sh, "n_tot": n_tot,
             "n_ok_sh_exact": len(exact_sh_list) if exact_sh_list is not None else None,
+            "exact_sh_points": exact_sh_list,
+            "sensitivity": sens_counts,
             "best_any": best_any, "best_sh_cached": best_sh, "best_sh": best_sh_exact,
+            "best_sh_corr": best_sh_corr_exact,
         }
 
     all_6_parts = [
@@ -605,10 +683,13 @@ def main():
         res = run_3d_grid_scan(types_VH, (d3_fine, d3_fine, d3_fine), bc="specular")
         best_3d[pname] = res
         bs = res["best_sh"]
+        bsc = res["best_sh_corr"]
+        sn = res["sensitivity"]
         ex_str = f" (exact {res['n_ok_sh_exact']})" if res["n_ok_sh_exact"] is not None else ""
-        print(f"  {pname}: {res['n_ok']:3d}/1000 ok, {res['n_ok_sh']:3d}{ex_str} +SH | "
-              f"best_sh(exact)={bs['gaps']} chi2_05={bs['chi2_05']:.3f} chi2_03={bs['chi2_03']:.3f} "
-              f"R1/4={bs['R_010_040']:.3f} p={bs['p_004_030']:.2f} D_SH={bs['D_SH']:.3f}")
+        print(f"  {pname}: {res['n_ok']:3d}/1000 ok, {res['n_ok_sh']:3d}{ex_str} +SH "
+              f"[<=1.2:{sn['sh_ind_le12']:3d}, dof17:{sn['sh_dof3_le15']:3d}, corr:{sn['sh_corr_le15']:3d}, prof:{sn['sh_prof_le15']:3d}] | "
+              f"best_sh={bs['gaps']} chi2={bs['chi2_05']:.3f} dof17={bs['chi2_05_dof3']:.3f} "
+              f"corr={bs['chi2_05_corr']:.3f} (min_corr={bsc['chi2_05_corr']:.3f}@{bsc['gaps']}) D_SH={bs['D_SH']:.3f}")
 
     print("\n=== Full 3D DIFFUSE scan: Refined 10-pt grid [0.15..0.40]^3 (1000 pts, all 6 partitions) ===")
     best_3d_diffuse = {}
@@ -616,9 +697,11 @@ def main():
         res = run_3d_grid_scan(types_VH, (d3_fine, d3_fine, d3_fine), bc="diffuse")
         best_3d_diffuse[pname] = res
         bs = res["best_sh"]
+        sn = res["sensitivity"]
         ex_str = f" (exact {res['n_ok_sh_exact']})" if res["n_ok_sh_exact"] is not None else ""
-        print(f"  DIFF {pname}: {res['n_ok']:3d}/1000 ok, {res['n_ok_sh']:3d}{ex_str} +SH | "
-              f"best_sh(exact)={bs['gaps']} chi2_05={bs['chi2_05']:.3f} D_SH={bs['D_SH']:.3f}")
+        print(f"  DIFF {pname}: {res['n_ok']:3d}/1000 ok, {res['n_ok_sh']:3d}{ex_str} +SH "
+              f"[<=1.2:{sn['sh_ind_le12']:3d}, dof17:{sn['sh_dof3_le15']:3d}, corr:{sn['sh_corr_le15']:3d}] | "
+              f"best_sh={bs['gaps']} chi2={bs['chi2_05']:.3f} corr={bs['chi2_05_corr']:.3f} D_SH={bs['D_SH']:.3f}")
 
     # ---- Single-irrep even-parity B1g crossing-node 3D scans (V = cos 2th, X = cos 2th cos kz) ----
     print("\n=== Single-B1g crossing-node 3D scans (specular & diffuse, V<=0.40 meV, X<=1.20 meV) ===")
@@ -669,6 +752,7 @@ def main():
 
     payload = {
         "params": {"Tc": TC, "lam0_exp_nm": LAM0_EXP, "delta_SH_exp_meV": DELTA_SH_EXP,
+                   "joint_chi2_cut": JOINT_CHI2_CUT, "sh_window_meV": list(SH_WINDOW_MEV),
                    "GL_TH": GL_TH, "GL_KZ": GL_KZ, "Q_MAX": Q_MAX, "N_Q": N_Q, "N_MATS_FACTOR": N_MATS_FACTOR},
         "exp_data": {"t": t_exp.tolist(), "y": y_exp.tolist(),
                      "p_eff_005_030": float(p_exp), "R_010_040": float(R_exp), "sig_R_010_040": float(sig_R_exp)},
