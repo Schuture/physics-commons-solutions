@@ -1,426 +1,426 @@
-# Exponential Mixing of Planar Billiard Flows with Corners, Cusps, or Focusing Arcs (PC-011433)
-
-**Verdict:** `partial`
-
-We determine the mixing behavior across the main classes of finite-horizon planar billiard flows $\Phi_t$ with corners, cusps, or circular focusing arcs, with rigorous proofs where settled and an explicit accounting of every step that remains open:
-
-| Table class | Continuous-time mixing status | Source / Result here |
-|---|---|---|
-| **Drive-belt stadia** ($0<r<R$, larger arc half-angle $\phi \in (\pi/2,\pi)$), **straight stadia**, and any table with a circle-type MUPO $(s,j)$ ($2\phi > 2\pi(1-1/s)$) | **NO** exponential mixing, **NO** stretched-exponential mixing, and **NO** rapid mixing (in the sense of BM 2008 Thm. 2.1); optimal decay cannot beat $t^{-1}$ (up to norm loss $t^{2\eta}$) | **Theorem 1** (complete, zero gaps); matches BM 2008 $O(1/t)$ upper bound for straight stadia |
-| **Finite-horizon dispersing tables with simple positive-angle corners** (De Simoi–Tóth (A0)–(A2), no cusps) | **Quasi-compactness of $\mathcal{R}(z)$** (isolated finite-multiplicity Pollicott–Ruelle resonances in $\Re(z) > \ln\tilde\lambda$, no eigenvalues on $i\mathbb{R}\setminus\{0\}$) **reduced via targeted corner adaptations of BDL Secs. 2–5**; corner discarding/mollification/gap-interpolation exponents **determined**; **full unconditional exponential mixing still OPEN** | **Theorem 2** (targeted adaptation of BDL 2018 Secs. 2–5 + Feb 2020 erratum, in $\varphi$-graph metric) & **Proposition 3** (corner-adapted Secs. 6–8 exponents); remaining gaps itemized in Sec. 6 |
-| **Zero-angle dispersing cusps** ($y=\pm x^b$, $b\ge 2$) and **exponential cusps** ($y=\pm e^{-1/x}$) | **Rapid mixing** (superpolynomial) and ASIP known for $b=2$ (BM 2008 Thm. 3.2); **Theorem 1 obstruction does NOT apply** (excursion time stays $O(1)$ while bounce count diverges as $x_{\min}^{-(b-1)}$); **exponential/stretched-exponential mixing OPEN** | Sec. 6 (exact excursion-time check) + BM 2008 |
-| **Bunimovich flowers** (focusing circular arcs with central angle $2\phi < \pi$) | **Rapid mixing** known (BM 2008 Thm. 3.1); **Theorem 1 obstruction does NOT apply** ($2\phi < \pi$ forbids all circle-type MUPOs); **exponential mixing OPEN** | Sec. 2.4 + BM 2008 |
-
----
-
-## 1. Literature Context (Opened Sources Only)
-
-Every theorem cited below was verified directly from the downloaded paper source:
-
-- **Baladi, Demers & Liverani (2018)**, *Exponential Decay of Correlations for Finite Horizon Sinai Billiard Flows*, *Invent. Math.* **211**, 39–177 (`arXiv:1506.02836`), together with the **February 2020 erratum** (`erratumBDL.tex`): proves exponential decay of correlations for finite-horizon Sinai billiard flows **without corners**. The erratum corrects (i) Lemma 3.2 (replacing curvature $\kappa < \kappa_0$ invariance by $F_1 = B_\xi/B^3 < C_1$, implying $\kappa^2 < 1/4 + F_1^2$), (ii) Lemma 4.6 (neutral norm estimate using $|W'| \le C\sqrt{t}$ for $t < \tau_{\min}$), and (iii) Lemma 7.5 / Theorem 1.2 (replacing $C^1(\Omega_0)\subset \mathcal{B}$ by $C^1(\Omega_0)\cap C^0(\Omega)\subset\mathcal{B}$, and requiring $f\in C^2(\Omega_0)\cap C^0(\Omega)$ with $(\nabla f)\cdot\hat\eta \in C^0(\Omega)$ and $\psi\in C^1(\Omega_0)$).
-- **Demers & Liverani (2026)**, *Recent Progress in the Application of Transfer Operators to Dispersing Billiards* (`arXiv:2606.10155`), Sec. 5 (`sec:flow`) and Sec. 6.7 (`sec:flow quest`): explicitly lists exponential mixing for dispersing billiard flows with corner points, cusps, or focusing arcs as **open**.
-- **De Simoi & Tóth (2014)**, *An expansion estimate for dispersing planar billiards with corner points*, *Ann. Henri Poincaré* **15**, 1223–1243 (`arXiv:1212.6897`): proves the $N$-step expansion estimate for the collision map under hypotheses (A0) simple corners (at most two smooth wall segments meet at any point), (A1) positive internal angles (no cusps), and (A2) bounded horizon. Also supplies `l_transversality` (uniform transversality of stable/unstable cones with $\mathcal{S}_{\pm 1}^{\mathbb{H}}$) and `l_bounded1step` (uniform bound on 1-step singularity components).
-- **Bálint & Melbourne (2008)**, *Decay of correlations and invariance principles for dispersing billiards with cusps, and related planar billiard flows*, *J. Stat. Phys.* **133**, 435–447 (`arXiv:0805.3048`): defines the space $C^{m,\eta}(M^h)$ with $\|v\|_{m,\eta} = \sum_{j=0}^m \|\partial_t^j v\|_\eta$, $\|v\|_\eta = |v|_\infty + \sup_{x\neq y, u\in[0,\max\{h(x),h(y)\}]} |v(x,u)-v(y,u)|/d(x,y)^\eta$, defines *rapid mixing* (Theorem 2.1: there exists $\eta\in(0,1)$ such that for all $n\ge 1$ there exist $m\ge 0, C\ge 1$ with $|\rho_{v,w}(t)| \le C\|v\|_{m,\eta}\|w\|_{m,\eta} t^{-n}$), and proves rapid mixing for Bunimovich flowers (Thm. 3.1) and dispersing cusps (Thm. 3.2), and $O(1/t)$ decay for Bunimovich straight stadia (Thm. 3.3).
-- **Chernov & Zhang (2005)**, *Billiards with polynomial mixing rates*, *Nonlinearity* **18**, 1527–1553 (`arXiv:math-ph/0409022`): proves $O((\ln n)^2/n)$ for drive-belt/stadium maps (and cites Chernov–Zhang 2008, *Commun. Math. Phys.* **277**, 305–321 for $O(1/n)$, also cited in Dettmann & Georgiou 2011).
-- **Dettmann & Georgiou (2011)**, *Quantifying intermittency in the open drivebelt billiard* (`arXiv:1111.7124`): documents drive-belt geometry and circle-type MUPOs $(s,j)$ for $(2,1)$ and all $3 \le s < \pi/(\pi-\phi)$, $1 \le j \le \lfloor(s-1)/2\rfloor$, $\gcd(s,j)=1$.
-- **Bálint, Butterley & Melbourne (2019)**, *Polynomial decay of correlations for flows, including Lorentz gas examples*, *Commun. Math. Phys.* **368**, 55–111 (`arXiv:1710.02671`): $1/t$ polynomial decay for infinite-horizon Sinai billiard flows.
-- **Bruin, Melbourne & Terhesiu (2021)**, *Sharp polynomial bounds on decay of correlations for multidimensional nonuniformly hyperbolic systems and billiards*, *Ann. Henri Lebesgue* **4**, 407–451 (`arXiv:1811.07775`): sharp $\sim c n^{-1}\int v\int w$ asymptotics for dispersing cusp maps and stadium maps.
-
-*(For background only, abstracts/search listings — not opened PDFs — were also checked for Demers–Zhang 2014 Nonlinearity 27:379–433, `arXiv:1605.07714` on flat-point cusps, `arXiv:2204.04684`, and `arXiv:2612.37343`; no internal statements from those papers are used in any proof below.)*
-
----
-
-## 2. Theorem 1: No Exponential, Stretched-Exponential, or Rapid Mixing for Drive-Belt Stadia, Straight Stadia, and Circle-MUPO Tables
-
-### 2.1. Geometry and coordinates
-A **drive-belt stadium** $Q \subset \mathbb{R}^2$ consists of a larger circular arc $\Gamma_R$ of radius $R$ centered at $(0,0)$ covering polar angles $[\pi-\phi, \pi+\phi]$ with $\phi \in (\pi/2, \pi)$ (so $\alpha := \phi - \pi/2 \in (0, \pi/2)$), a smaller circular arc $\Gamma_r$ of radius $0 < r < R$ centered at $(d, 0)$, and their two common outer tangent segments of length $L_{\tan}$. By right-triangle geometry,
-$$d = \frac{R-r}{\cos(\pi-\phi)}, \qquad L_{\tan} = (R-r)\tan(\pi-\phi), \qquad |Q| = R^2\phi + r^2(\pi-\phi) + (R+r)L_{\tan}.$$
-Note that $\Gamma_R$ strictly contains the diameter points $(0, \pm R)$ with angular margin $\alpha > 0$ on each side.
-
-Let $\Omega = Q \times \mathbb{S}^1$ with unit-speed billiard flow $\Phi_t$ and normalized Liouville measure $d\mu = (2\pi|Q|)^{-1}\,dq\,d\theta$, where $p = (\cos\theta, \sin\theta)$. Let $K \subset \Omega$ be the closed set of phase points whose trajectory stays on $\Gamma_R$ (never touching $\Gamma_r$ or the tangent segments). On $\Omega$ introduce the exact coordinates $(q_\parallel, L, \theta)$ via
-$$q = q_\parallel (\cos\theta, \sin\theta) + L (\sin\theta, -\cos\theta), \qquad p = (\cos\theta, \sin\theta).$$
-Then $q_\parallel = q\cdot p$, $L = q\times p = q_1 p_2 - q_2 p_1$, and
-$$\left|\det \frac{\partial(q_1, q_2, \theta)}{\partial(q_\parallel, L, \theta)}\right| = \left|\det \begin{pmatrix} \cos\theta & \sin\theta \\ \sin\theta & -\cos\theta \end{pmatrix}\right| = 1.$$
-Define the folded direction deviation $\beta(\theta) := (\theta - \pi/2) \bmod \pi \in (-\pi/2, \pi/2]$ (deviation from vertical $\pm \pi/2$).
-
-For any reflection off the circle $\partial B(0,R)$ at $|L| < R$:
-1. Angular momentum $L = q \times p$ is **exactly conserved**.
-2. The chord length is $D(L) = 2\sqrt{R^2 - L^2}$, with reflection angle $\varphi(L) = \arcsin(L/R)$.
-3. Between bounces, $q_\parallel(s)$ advances at unit speed on $[-D(L)/2, D(L)/2]$: $(q_\parallel + D(L)/2)(s) = (q_\parallel(0) + D(L)/2 + s) \bmod D(L)$.
-4. At each bounce, $\theta$ jumps by $\Delta\theta = \pi - 2\varphi(L)$, so $\beta$ jumps by $\Delta\beta = -2\varphi(L) \pmod{\pi}$, and the entry/exit polar angle of bounce $k$ is $\theta_{k-1} - \varphi(L) \equiv \pm\pi/2 + \beta_{k-1} - \varphi(L) \pmod{2\pi}$.
-
-Hence a trajectory starting in $B(0,R)$ with $k$ bounces in $[0, t]$ stays strictly inside $\operatorname{int}\Gamma_R$ for all $s \in [0, t]$ whenever
-$$\max(|\beta_0|, |\beta_0 - 2k\varphi(L)|) + |\varphi(L)| < \alpha.$$
-
-### 2.2. Construction of the observable family $f_m$
-Fix $\chi_1, \chi_2, \chi_3 \in C_c^\infty(\mathbb{R})$ with $0 \le \chi_i \le 1$, $\chi_1 = \chi_2 = 1$ on $[-1/2, 1/2]$ and $\operatorname{supp}(\chi_1), \operatorname{supp}(\chi_2) \subset [-3/4, 3/4]$, and $\chi_3 = 1$ on $[-1/2, 1/2]$ and $\operatorname{supp}(\chi_3) \subset [-1, 1]$. For integers $m \ge 1$, set
-$$t_m := 2mR, \qquad c_1 := \frac{\alpha R}{16},$$
-and define
-$$f_m(q, p) := \chi_1\!\left(\frac{q_\parallel}{R}\right) \chi_2\!\left(\frac{\beta}{\alpha}\right) \chi_3\!\left(\frac{t_m L}{c_1 R}\right).$$
-
-**Claim (a) — Smoothness and localization in $\operatorname{int} Q$.** Every $(q, p) \in \operatorname{supp}(f_m)$ satisfies $|q_\parallel| \le 3R/4$, $|\beta| \le 3\alpha/4$, and $|L| \le c_1 R / t_m = \alpha R/(32m)$. Thus $|q|^2 = q_\parallel^2 + L^2 \le (9/16 + (\alpha/32)^2)R^2 < (0.8 R)^2$, so $\operatorname{supp}(f_m)$ is uniformly bounded away from $\partial Q$ and from the Poincaré section/roof boundary $\{0, h(x)\}$ in suspension coordinates $M^h$. In particular, $f_m \in C_c^\infty(\operatorname{int}\Omega)$ (with zero boundary singularities even near the $C^1$ tangent joins). Moreover, since $\alpha < \pi/2$, $|L|/R \le \alpha/(32m) < 1/2$, so $|\varphi(L)| = |\arcsin(L/R)| \le 2|L|/R \le \alpha/(16m)$ for all $m \ge 1$. For $k \le m$ bounces, $|2k\varphi| \le \alpha/8$, giving
-$$\max(|\beta_0|, |\beta_0 - 2k\varphi|) + |\varphi| \le \frac{3\alpha}{4} + \frac{\alpha}{8} + \frac{\alpha}{16} = \frac{15\alpha}{16} < \alpha.$$
-Thus **every** trajectory starting in $\operatorname{supp}(f_m)$ stays strictly in $\operatorname{int}\Gamma_R$ for all $s \in [0, t_m]$.
-
-**Claim (b) — Exact recurrence on the core set $K_m$.** Define
-$$K_m := \left\{ |q_\parallel| \le \frac{R}{3},\; |\beta| \le \frac{\alpha}{4},\; |L| \le \frac{c_1 R}{2 t_m} \right\}.$$
-For every $(q, p) \in K_m$ and every $m \ge 1$:
-- $|L|/R \le \alpha/(64m)$, so $|\varphi(L)| \le \alpha/(32m)$ and $|2m\varphi(L)| \le \alpha/16$.
-- $t_m - m D(L) = 2m(R - \sqrt{R^2 - L^2}) = \frac{2mL^2}{R+\sqrt{R^2-L^2}} \in \left[0, \frac{t_m L^2}{R^2}\right] \subset \left[0, \frac{c_1^2}{4t_m}\right] = \left[0, \frac{\alpha^2 R}{2048 m}\right] \subset \left[0, \frac{R}{6}\right)$.
-- Since $D(L)/2 = \sqrt{R^2 - L^2} > R/2$, we have $-D(L)/2 < -R/3 \le q_\parallel(0) + (t_m - mD(L)) < R/3 + R/6 = R/2 < D(L)/2$. Thus the trajectory makes **exactly $m$ bounces** during $[0, t_m]$ and satisfies
-$$q_\parallel(t_m) \in \left[-\frac{R}{3}, \frac{R}{2}\right] \subset \left[-\frac{R}{2}, \frac{R}{2}\right], \qquad |\beta(t_m)| \le \frac{\alpha}{4} + \frac{\alpha}{16} = \frac{5\alpha}{16} < \frac{\alpha}{2}, \qquad |L(t_m)| = |L(0)| \le \frac{c_1 R}{2t_m}.$$
-Consequently, **$f_m(\Phi_{t_m}(q, p)) \equiv 1$ and $f_m(q, p) \equiv 1$ on $K_m$** for every $m \ge 1$.
-
-**Claim (c) — Exact correlation lower bound.** Accounting for both vertical orientations ($\theta \approx +\pi/2$ and $\theta \approx -\pi/2$, factor $2$):
-$$\mu(K_m) = \frac{1}{2\pi|Q|} \cdot \frac{2R}{3} \cdot 2\left(\frac{\alpha}{2}\right) \cdot \frac{c_1 R}{t_m} = \frac{c_2}{t_m}, \qquad c_2 := \frac{\alpha c_1 R^2}{3\pi|Q|} = \frac{\alpha^2 R^3}{48\pi|Q|},$$
-$$\int_\Omega f_m\,d\mu \le \mu(\operatorname{supp} f_m) \le \frac{1}{2\pi|Q|} \cdot \frac{3R}{2} \cdot 2\left(\frac{3\alpha}{2}\right) \cdot \frac{2c_1 R}{t_m} = \frac{C_1}{t_m}, \qquad C_1 := \frac{9\alpha c_1 R^2}{2\pi|Q|} = \frac{9\alpha^2 R^3}{32\pi|Q|}.$$
-Since $f_m \ge 0$, for all $t_m \ge 2C_1^2/c_2$,
-$$C_{f_m, f_m}(t_m) = \int_\Omega f_m (f_m\circ\Phi_{t_m})\,d\mu - \left(\int_\Omega f_m\,d\mu\right)^2 \ge \mu(K_m) - \mu(\operatorname{supp} f_m)^2 \ge \frac{c_2}{t_m} - \frac{C_1^2}{t_m^2} \ge \frac{c_2}{2 t_m}.$$
-
-**Claim (d) — Sharp norm scaling.** Since the coordinate map $(q, p) \mapsto (q_\parallel, L, \theta)$ is $C^\infty$ and independent of $m$, while the only $m$-dependent factor is $\chi_3(t_m L/(c_1 R))$:
-- $\|f_m\|_{C^k(\Omega)} \le A_k t_m^k$ for every $k \ge 0$, and $\|f_m\|_{C^\eta(\Omega)} \le A_\eta t_m^\eta$ for every $\eta \in (0,1)$.
-- In the suspension coordinates $(x, u) \in M^h$ of Bálint–Melbourne (2008), on $\operatorname{supp}(f_m)$ we have $q_\parallel(x, u) = -D(L(x))/2 + u$, $L(x) = R\sin\varphi(x)$, and $\beta(x) = (\theta_{\mathrm{normal}}(r) + \varphi - \pi/2) \bmod \pi$ (all independent of $u$). Moreover $u$ stays at distance $\ge R/8$ from both $0$ and $h(x) = D(L(x))$ (since $D(L)/2 > 0.999 R > 3R/4$). Therefore every flow derivative satisfies
-$$|\partial_t^j f_m|_\infty = R^{-j} \|\chi_1^{(j)}\|_\infty \le A'_j \qquad (\text{independent of } m!),$$
-and $|\partial_t^j f_m(x,u) - \partial_t^j f_m(y,u)| \le A''_j \min\{1, (t_m/c_1)d(x,y)\} \le A''_j (t_m/c_1)^\eta d(x,y)^\eta$ for every $j \ge 0$ and $\eta \in (0,1)$. *(With respect to BM 2008's literal range $u \in [0, \max\{h(x), h(y)\}]$ in `arXiv:0805.3048` Sec. 2: every $x \in \operatorname{supp}(f_m)$ lies at distance at least $\delta_0 := \alpha R/8 > 0$ from the tangent joins and has $u \in [R/8, h(x) - R/8]$; extending $f_m(x, u) = 0$ for $u \ge h(x)$ — matching the flow-periodicity convention since $f_m(Tx, u-h(x)) = 0$ near $u - h(x) = 0$ — ensures that whenever $d(x,y)$ is small enough that $|h(x)-h(y)| < R/8$, both $f_m(x,u)$ and $f_m(y,u)$ vanish identically on $[\min\{h(x),h(y)\}, \max\{h(x),h(y)\}]$; and for larger $d(x,y) \ge c$, the difference is bounded by $2|\partial_t^j f_m|_\infty c^{-\eta} d(x,y)^\eta$.)* Hence
-$$\|f_m\|_{m_0, \eta} \le C(m_0, \eta) t_m^\eta \qquad \forall m_0 \ge 0,\; \forall \eta \in (0,1),$$
-with **exponent $\eta$ completely independent of $m_0$**.
-
-### 2.3. Ruling out exponential, stretched-exponential, and rapid mixing
-**Theorem 1.** Let $Q$ be any drive-belt stadium ($0 < r < R$, $\phi \in (\pi/2, \pi)$).
-1. For any fixed $\gamma > 0$ and $c > 0$, there is **no** constant $C$ such that $|C_{f,g}(t)| \le C \|f\|_{C^k}\|g\|_{C^k} e^{-ct^\gamma}$ for all $f,g \in C_c^\infty(\operatorname{int}\Omega)$ (or for all $f,g \in C^k(\Omega)$, $C^\eta(\Omega)$, or any Banach space into which $C_c^\infty(\operatorname{int}\Omega)$ embeds with $\|f_m\|_{\mathcal{B}} \le A t_m^p$ for some $p < \infty$, including the BDL space where $\|f_m\|_{\mathcal{B}} \le C\|f_m\|_{C^1} \le C' t_m$). Indeed, $t_m^{2p} e^{-ct_m^\gamma} = o(t_m^{-1})$, contradicting $C_{f_m,f_m}(t_m) \ge c_2/(2t_m)$ as $m \to \infty$.
-2. For any fixed $m_0 \ge 0$, $\eta \in (0, 1)$, and $\gamma > 1 + 2\eta$, there is **no** constant $C$ such that $|C_{f,g}(t)| \le C \|f\|_{m_0,\eta}\|g\|_{m_0,\eta} t^{-\gamma}$ for all $f,g \in C^{m_0,\eta}(M^h)$. In particular, **no drive-belt stadium flow is rapid mixing** in the exact sense of Bálint–Melbourne (2008) Theorem 2.1 (take $n = 3 > 1 + 2\eta$ for any $\eta \in (0,1)$: $t_m^{2\eta - 3} = o(t_m^{-1})$).
-3. By the Banach–Steinhaus (bilinear uniform boundedness) theorem on the Fréchet space $C_c^\infty(\operatorname{int} U)$ (for any fixed compact $U$ containing $\bigcup_m \operatorname{supp}(f_m)$ in its interior) and on each Banach space above, **there exist pairs $(f, g) \in C_c^\infty(\operatorname{int}\Omega)^2$ (indeed a residual $G_\delta$ set)** violating every bound $|C_{f,g}(t)| \le C(f,g) e^{-ct^\gamma}$ simultaneously for all $c > 0$ and rational $\gamma > 0$ (and likewise violating $|C_{f,g}(t)| \le C(f,g) t^{-3}$ in $C^{m_0,\eta}(M^h)$).
-
-*(Proof of (3): For fixed $c > 0, \gamma > 0$, define the continuous bilinear forms $B_t(f,g) := e^{ct^\gamma} C_{f,g}(t)$. If $\sup_{t>0} |B_t(f,g)| < \infty$ for every $(f,g)$, then by separate boundedness + uniform boundedness on a Fréchet space there exist $C, k$ such that $|B_t(f,g)| \le C \|f\|_{C^k}\|g\|_{C^k}$ for all $t>0$, contradicting (1). Taking the countable intersection of the resulting open dense sets over $(c, \gamma) \in \mathbb{Q}_{>0}^2$ yields a residual $G_\delta$ set. Identically for $B_t(f,g) = t^3 C_{f,g}(t)$ on $C^{m_0,\eta}(M^h)$.)*
-
-### 2.4. Extension to straight stadia and general circle-type MUPOs
-- **Straight stadia** (two semicircles of radius $R$ joined by horizontal segments of length $L_{\mathrm{flat}} > 0$, walls at $y = \pm R$, $x \in [0, L_{\mathrm{flat}}]$): horizontal momentum $p_x = \cos\theta$ is **exactly conserved** at every bounce off the flat walls. Set $t_m = 4mR$, $c_1 = L_{\mathrm{flat}}/12$, and $f_m(q,p) = \chi_1\big(\frac{q_x - L_{\mathrm{flat}}/2}{L_{\mathrm{flat}}/2}\big)\chi_2\big(\frac{q_y}{R}\big)\chi_3\big(\frac{t_m p_x}{c_1}\big) \in C_c^\infty(\operatorname{int}\Omega)$. Unfolding $y \in [-R,R]$ to $\tilde y \in \mathbb{R}/4R\mathbb{Z}$ (where the projection $\tilde y \mapsto y$ is $1$-Lipschitz), after $t_m = 4mR$ we have $|\tilde y(t_m) - \tilde y(0) \bmod 4R| = \frac{4mRp_x^2}{1+\sqrt{1-p_x^2}} \le t_m p_x^2 \le \frac{c_1^2}{4t_m} \to 0$ and $|q_x(s) - q_x(0)| \le |p_x| t_m \le c_1/2 = L_{\mathrm{flat}}/24$ on $K_m = \{|q_x - L_{\mathrm{flat}}/2| \le L_{\mathrm{flat}}/6,\; |q_y| \le R/3,\; |p_x| \le c_1/(2t_m)\}$. *(Note that $f_m$ vanishes near the endpoints of the flat segments and stays at distance $\ge R/8$ from $\{0, h(x)\}$ on $M^h$ — and hence also vanishes on the exceptional bouncing-ball set $E$ removed in BM 2008's reduced return space $M^0$ and stays $\ge R/8$ from $\{0, \hat h'(x)\}$ on $\widehat{M}'^{\hat h'}$, where $\hat h'(x) \ge 2R$ on the flat walls — so $\|f_m\|_{m_0,\eta} \le C(m_0,\eta) t_m^\eta$ holds on both $M^h$ and $\widehat{M}'^{\hat h'}$.)* All conclusions (1)–(3) hold identically for all sufficiently large $m$, showing BM 2008's $O(1/t)$ upper bound is sharp up to the $t^{2\eta}$ norm factor.
-- **General circle-type MUPO $(s, j)$** ($s \ge 3$, $1 \le j \le \lfloor(s-1)/2\rfloor$, $\gcd(s,j)=1$): suppose a planar billiard table $Q$ contains a circular focusing arc $\Gamma_R$ of radius $R$ and central angle $2\phi > 2\pi(1 - 1/s)$ whose closed disk lies in $Q$ with interior in $\operatorname{int} Q$. Set $\alpha_s := \phi - \pi(1-1/s) > 0$, $\theta_{s,j} := \frac{\pi}{2} - \frac{j\pi}{s} \in (0,\pi/2)$, $L_{s,j} := R\sin\theta_{s,j}$, $D_{s,j} := 2R\cos\theta_{s,j}$, and $t_m := ms D_{s,j}$. The $s$ vertices of the inscribed star $s$-gon span arc length $2\pi(1-1/s)$ and fit inside $\operatorname{int}\Gamma_R$ with margin $\alpha_s$ on each side (for $L = L_{s,j} + \delta L$ with $|\delta L| \le c_1 / t_m$, chord-length drift is $t_m - msD(L) = \frac{t_m \tan\theta_{s,j}}{R\cos\theta_{s,j}}\delta L + O(t_m^{-1})$ and total angular drift is $-2ms(\varphi(L)-\theta_{s,j}) = -\frac{t_m}{R^2\cos^2\theta_{s,j}}\delta L + O(t_m^{-1})$). Choosing
-$$c_1 := \min\!\left\{\frac{\alpha_s R^2 \cos^2\theta_{s,j}}{8},\; \frac{R^2 \cos^2\theta_{s,j}}{6\tan\theta_{s,j}}\right\},$$
-and taking $\chi_1$ equal to $1$ on $[-D_{s,j}/4, D_{s,j}/4]$ and supported in $[-3D_{s,j}/8, 3D_{s,j}/8]$ with core $|q_\parallel| \le D_{s,j}/6$, for **all sufficiently large $m$** (so that $|L_{s,j} + c_1/t_m| < R$ and the $O(t_m^{-1})$ remainders are absorbed, giving $|q_\parallel(t_m)| \le D_{s,j}/6 + D_{s,j}/12 + O(t_m^{-1}) \le D_{s,j}/4$), all $ms$ bounces remain strictly in $\operatorname{int}\Gamma_R$ and $f_m(\Phi_{t_m})\equiv 1$ on $K_m^{(s,j)}$, yielding $C_{f_m,f_m}(t_m) \ge c_2^{(s,j)}/(2t_m)$ and identical conclusions (1)–(3).
-- **Bunimovich flowers (consistency check):** A focusing circular arc strictly smaller than a semicircle has $2\phi < \pi \le 2\pi(1 - 1/s)$ for every $s \ge 2$, so **no** circle-type MUPO fits inside $\Gamma_R$; Theorem 1 does not obstruct BM 2008 Theorem 3.1 (rapid mixing for Bunimovich flowers).
-
-*(Remark on the periodic $(2,1)$ case: $2\phi > \pi$ is precisely the condition for the drive-belt diameter orbit $(s,j)=(2,1)$.)*
-
----
-
-## 3. Theorem 2: Adapting BDL 2018 Sections 2–5 to Finite-Horizon Dispersing Billiards with Simple Positive-Angle Corners
-
-### 3.1. Hypotheses and sign conventions
-Assume $Q \subset \mathbb{R}^2$ (or $\mathbb{T}^2$) is a finite-horizon dispersing planar billiard satisfying De Simoi–Tóth (2014) hypotheses:
-- **(A0) Simple corners:** $\partial Q = \bigcup_{\ell=1}^K \Gamma_\ell$ is a finite union of compact $C^3$ strictly dispersing arcs ($\mathcal{K}_{\min} \le \mathcal{K}_\ell \le \mathcal{K}_{\max}$, $|\mathcal{K}'_\ell| \le \mathcal{K}'_{\max}$), and at most two arcs meet at any corner point $p_j \in \mathcal{C}_0$.
-- **(A1) No cusps:** At every corner $p_j$, the internal angle $\alpha_j$ of $Q$ satisfies $0 < \alpha_j < 2\pi$ (and $\alpha_j \neq \pi$ for genuine corners).
-- **(A2) Bounded horizon:** There exists $\tau_{\max} < \infty$ such that every free flight satisfies $\tau(q, p) \le \tau_{\max}$.
-
-We use BDL's contact/wavefront coordinates $(d\xi, d\omega)$ on $\Omega_0 = \Omega \setminus \partial\Omega$, where $d\omega$ is the angular variation of velocity $p$ and $d\xi$ is the signed variation perpendicular to $p$ ($d\xi = \cos\varphi\,dr$ with our orientation below). Checking explicitly on a dispersing circle (outward normal pointing away from obstacle center, table on left of positively oriented boundary tangent, so $\theta_n'(r) = -\mathcal{K} dr$):
-$$d\xi^+ = -\cos\varphi\,dr, \quad d\xi^- = \cos\varphi\,dr, \quad d\omega^+ = -\mathcal{K}\,dr - d\varphi, \quad d\omega^- = -\mathcal{K}\,dr + d\varphi.$$
-With $B = d\omega / d\xi$, this gives $B^+ - B^- = 2\mathcal{K}/\cos\varphi$. For **stable** wavefronts (converging forward, diverging backward), $B^- < B^+ < 0$; define the positive wavefront radius $\rho := -1/B > 0$. Then:
-- **Free flight backward** of length $\tau$: $\rho(\Phi_{-\tau} Z) = \rho(Z) + \tau$, $d\omega$ is constant, $d\xi = -\rho\,d\omega$.
-- **Backward reflection** at curvature $\mathcal{K}$ and angle $\varphi \in (-\pi/2, \pi/2)$: setting $x := \mathcal{K}\rho^+/\cos\varphi \ge 0$ and $\chi := 1 + 2x = \rho^+/\rho^- \ge 1$,
-$$\rho^- = \frac{\rho^+}{\chi}, \qquad \frac{d\omega^+}{d\omega^-} = -\frac{1}{\chi}, \qquad \frac{dr}{d\omega^-} = -\frac{\rho^-}{\cos\varphi}, \qquad \frac{d\varphi}{d\omega^-} = \frac{1+x}{1+2x} \in \left(\tfrac{1}{2}, 1\right].$$
-In particular, since $\rho^- = \rho^+/(1 + 2\mathcal{K}\rho^+/\cos\varphi) \le \cos\varphi / (2\mathcal{K}_{\min})$, we have $\rho^-/\cos\varphi \le (2\mathcal{K}_{\min})^{-1}$ and $|dr/d\omega^-| \le (2\mathcal{K}_{\min})^{-1}$ **uniformly up to grazing** ($\cos\varphi \to 0$).
-Note also $d\varphi/dr = -\mathcal{K} - \cos\varphi/\rho^+ \le -\mathcal{K} < 0$ on stable curves in collision coordinates $(r, \varphi)$.
-
-*(The corner singularity set in $\mathcal{M}$ is $\mathcal{C}_0 := \{(r,\varphi) : r \text{ is a corner endpoint}\}$, and $\mathcal{S}_1^{\mathbb{H}} = \mathcal{S}_1 \cup \mathbb{S} \cup \mathcal{C}_0$.)*
-
-### 3.2. Lemma 2.1 (Corner geometry, grazing exclusion, $\rho_{\min}$, transversality, hyperbolicity)
-Fix $r_0 > 0$ small enough that the closed balls $\overline{B(p_j, r_0)}$ are pairwise disjoint, each intersects only the two walls $\Gamma_{j,1}, \Gamma_{j,2}$ meeting at $p_j$, $2 M_c r_0 < \tau_{\max}$ (so every corner sequence has total duration $< 2 M_c r_0 < \tau_{\max}$), and $4 M_c \mathcal{K}_{\max} r_0$ is smaller than the angular margin below (where $M_c$ is defined immediately below).
-
-**(a) Exact corner-sequence angle identity & uniform bounce bound.** Suppose a trajectory undergoes consecutive reflections $k = 1, \dots, m$ alternating between the two walls meeting at an acute corner $p_j$ ($\alpha_j \in (0, \pi)$) inside $B(p_j, r_0)$. Let $s_k > 0$ be arclength from $p_j$ along the wall hit at bounce $k$, and let $\tilde\sigma_k \in (0, \pi)$ be the angle from the wall tangent pointing *toward* $p_j$ to the outgoing ray $p_k^+$. By the sum of interior angles in the curvilinear triangle bounded by the two wall arcs of lengths $s_k, s_{k+1}$ and the chord from bounce $k$ to $k+1$ (noting each wall turns inward relative to the chord from $p_j$ by $\int_0^s \mathcal{K}$), we obtain the **exact identity**:
-$$\tilde\sigma_{k+1} - \tilde\sigma_k = \alpha_j + \int_0^{s_k} \mathcal{K}_{i_k}(u)\,du + \int_0^{s_{k+1}} \mathcal{K}_{i_{k+1}}(u)\,du > \alpha_j.$$
-Since $0 < \tilde\sigma_1 < \dots < \tilde\sigma_m < \pi$, necessarily $(m-1)\alpha_j < \pi$, hence
-$$m \le M_c := \max\!\left(\{1\} \cup \left\{\lceil \pi/\alpha_j \rceil : \alpha_j < \pi\right\}\right).$$
-(At a reflex corner $\alpha_j \in (\pi, 2\pi)$, the two walls cannot see each other inside $B(p_j, r_0)$, so $m = 1$.) By compactness of $\partial Q$, choose $\tau_0 > 0$ sufficiently small relative to $r_0$ (specifically, $(M_c + 1)\tau_0 < r_0/2$ and smaller than the separation between non-adjacent walls outside $\bigcup_j B(p_j, r_0/2)$) so that every free flight of length $< \tau_0$ connects two adjacent walls inside a single ball $B(p_j, r_0/2)$, and no chain of $\le M_c$ consecutive flights of length $< \tau_0$ can leave $B(p_j, r_0)$. Then every trajectory of duration $t$ makes $n(Z, t)$ collisions satisfying
-$$\lfloor t/\tau_{\max} \rfloor - 1 \le n(Z, t) \le M_c (\lfloor t/\tau_0 \rfloor + 1).$$
-
-**(b) Grazing exclusion.** Note $\cos\varphi_k = \sin\tilde\sigma_k$. Set
-$$\delta_{\mathrm{ang}} := \min_{j : \alpha_j < \pi} \min\!\left\{\alpha_j,\; \pi - \lfloor \pi/\alpha_j \rfloor \alpha_j \text{ (if } \alpha_j \notin \pi/\mathbb{N}\text{)}\right\} > 0.$$
-Choose $r_0$ small enough that $4 M_c \mathcal{K}_{\max} r_0 < \frac{1}{4}\delta_{\mathrm{ang}}$ (so that since arclength inside $B(p_j, r_0)$ satisfies $s_k \le 2r_0$, we have $\sum_{k=1}^{m-1} \int_0^{s_k}\mathcal{K} + \int_0^{s_{k+1}}\mathcal{K} \le 4 M_c \mathcal{K}_{\max} r_0 < \frac{1}{4}\delta_{\mathrm{ang}}$) and put $c_0 := \sin(\frac{1}{4}\delta_{\mathrm{ang}}) > 0$. Then in any corner sequence of length $m \ge 2$:
-- If $\tilde\sigma_1 < \frac{1}{4}\delta_{\mathrm{ang}}$, then for all $2 \le k \le m$, $\tilde\sigma_k \ge \alpha_j > \frac{1}{4}\delta_{\mathrm{ang}}$, and $\tilde\sigma_k \le \frac{1}{4}\delta_{\mathrm{ang}} + (k-1)\alpha_j + 4(k-1)\mathcal{K}_{\max} r_0 < \pi - \frac{1}{4}\delta_{\mathrm{ang}}$ (when $(k-1)\alpha_j < \pi$, the gap to $\pi$ is at least $\delta_{\mathrm{ang}}$; and when $\alpha_j = \pi/q$, $k \le q$ since $\tilde\sigma_1 > 0$, so $(k-1)\alpha_j \le \pi - \alpha_j$ leaves gap $\ge \alpha_j \ge \delta_{\mathrm{ang}}$). Thus $\cos\varphi_k \ge c_0$ for all $k \ge 2$.
-- If $\tilde\sigma_1 \ge \frac{1}{4}\delta_{\mathrm{ang}}$ and some $k \in \{2,\dots,m\}$ has $\cos\varphi_k < c_0$, then since $\tilde\sigma_k \ge \tilde\sigma_1 + \alpha_j > \frac{1}{4}\delta_{\mathrm{ang}}$, we must have $\tilde\sigma_k > \pi - \frac{1}{4}\delta_{\mathrm{ang}}$, forcing $k = m$ (otherwise $\tilde\sigma_{m} > \pi$, impossible).
-
-Hence **at most one collision in any corner sequence has $\cos\varphi_k < c_0$, and if so it is either $k=1$ (entering) or $k=m$ (exiting)**.
-
-**(c) Uniform lower bound on $\rho^+$ at grazing collisions.** Consider any collision $k$ with $\cos\varphi_k < c_0$ along a backward-evolved stable curve. Looking **forward** in time from $k$, the flight leaving $k$ either has length $\ge \tau_0$ (in which case $\rho_k^+ \ge \tau_0$), or enters a corner sequence in which all subsequent $j \le M_c - 1$ collisions before a flight of length $\ge \tau_0$ satisfy $\cos\varphi \ge c_0$ (by part (b)!). At the exit collision $k + j$ (where the forward flight has length $\ge \tau_0$), $\rho_{k+j}^+ \ge \tau_0$. Pulling $\rho$ backward across each non-grazing reflection obeys
-$$\frac{1}{\rho_{i}^-} = \frac{1}{\rho_{i}^+} + \frac{2\mathcal{K}_i}{\cos\varphi_i} \le \frac{1}{\rho_{i}^+} + \frac{2\mathcal{K}_{\max}}{c_0},$$
-and across free flights $1/\rho$ decreases. After at most $M_c - 1$ such steps,
-$$\frac{1}{\rho_k^+} \le \frac{1}{\tau_0} + \frac{2(M_c - 1)\mathcal{K}_{\max}}{c_0} \implies \rho_k^+ \ge \rho_{\min} := \frac{\tau_0}{1 + 2(M_c - 1)\mathcal{K}_{\max}\tau_0/c_0} > 0.$$
-Shrinking $c_0 \le \min\{c_0, \frac{1}{2}\mathcal{K}_{\min}\rho_{\min}\}$ guarantees $\chi_k = 1 + 2\mathcal{K}_k\rho_k^+/\cos\varphi_k \ge 5$ at every nearly grazing collision. (By time reversal, unstable curves satisfy $\sigma_k^- \ge \rho_{\min}$ at every collision with $\cos\varphi_k < c_0$.)
-
-**(d) Exact dynamical cone, uniform transversality, and hyperbolicity.** On $\Omega_0$, define the exact forward-invariant minimal wavefront radius via the positive continued fraction along the forward collision sequence $(\tau_k, \varphi_k, \mathcal{K}_k)_{k\ge 1}$ (starting at $P^+(Z)$ with flight time $\tau^+(Z)$ from $Z$ to $P^+(Z)$):
-$$\rho_{\min}^{\mathrm{dyn}}(Z) := \tau^+(Z) + \cfrac{1}{\frac{2\mathcal{K}_1}{\cos\varphi_1} + \cfrac{1}{\tau_1 + \cfrac{1}{\frac{2\mathcal{K}_2}{\cos\varphi_2} + \cdots}}}, \qquad B_{\max}(Z) := \frac{1}{\rho_{\min}^{\mathrm{dyn}}(Z)},$$
-and $B_{\min} := (\tau_{\max} + (2\mathcal{K}_{\min})^{-1})^{-1}$. *(This continued fraction converges uniformly since $\tau_k \ge \tau_0$ at least once every $M_c$ steps, and represents the exact backward-evolved image of $\{\rho \ge 0\}$, i.e. $\rho(Z) \ge \rho_{\min}^{\mathrm{dyn}}(Z)$ iff $\rho(\Phi_t Z) \ge 0$ for all $t \ge 0$; note in particular $\rho_{\min}^{\mathrm{dyn}}(Z) \le \tau^+(Z) + (2\mathcal{K}_{\min})^{-1} \le B_{\min}^{-1}$ always.)* Thus the stable cone $C^s(Z) = \{(d\xi, d\omega) : B = d\omega/d\xi \in [-B_{\max}(Z), -B_{\min}]\}$ is strictly $\Phi_{-t}$-invariant, and symmetrically $C^u(Z) = \{(d\xi, d\omega) : B \in [B_{\min}, B_{\max}^u(Z)]\}$ (using backward collisions) is strictly $\Phi_t$-invariant. $C^s(Z)$ and $C^u(Z)$ are uniformly transverse everywhere on $\Omega_0$ with angle bounded below by $2\arctan(B_{\min}) > 0$. Moreover, along any backward-evolved stable curve, every completed free flight of length $\ge \tau_0$ yields $\rho^+ \ge \tau_0$ and hence $\chi \ge \chi_0 := 1 + 2\mathcal{K}_{\min}\tau_0 > 1$. Since at least one flight of length $\ge \tau_0$ occurs within every $M_c$ consecutive collisions (duration $\le M_c\tau_{\max}$),
-$$|d\omega(\Phi_{-t} Z)| \le C_0 \Lambda^{-t} |d\omega(Z)|, \qquad \Lambda := \chi_0^{1/(M_c \tau_{\max})} > 1,$$
-and symmetrically for unstable curves going forward. $\square$
-
-### 3.3. Lemma 2.2 ($F_1$ invariance and the corner-adapted curve family $\mathcal{W}^s_{\mathrm{corner}}$)
-Differentiating $\rho^- = \rho^+/(1 + 2\mathcal{K}\rho^+/\cos\varphi)$ with respect to $\omega^-$ along a stable curve, using $\frac{d\rho^+}{d\omega^-} = \frac{d\rho^+}{d\omega^+}\frac{d\omega^+}{d\omega^-} = -\chi^{-1} F_1^+$ (where $F_1 := B_\xi / B^3 = d\rho/d\omega$), $\frac{dr}{d\omega^-} = -\rho^-/\cos\varphi$, and $\frac{d\varphi}{d\omega^-} = \frac{1+x}{1+2x}$ ($x = \mathcal{K}\rho^+/\cos\varphi$), yields the exact reflection law:
-$$F_1^- = -\chi^{-3} F_1^+ + 2\mathcal{K}'\!\left(\frac{\rho^-}{\cos\varphi}\right)^3 \cos\varphi - 2\mathcal{K}\sin\varphi\!\left(\frac{\rho^-}{\cos\varphi}\right)^2 \frac{1+x}{1+2x}.$$
-Since $\rho^-/\cos\varphi \le (2\mathcal{K}_{\min})^{-1}$ and $\frac{1+x}{1+2x} \in (1/2, 1]$, we obtain the uniform inequality
-$$|F_1^-| \le \chi^{-3} |F_1^+| + C_{\mathrm{geom}}, \qquad C_{\mathrm{geom}} := \frac{\mathcal{K}'_{\max}}{4\mathcal{K}_{\min}^3} + \frac{\mathcal{K}_{\max}}{2\mathcal{K}_{\min}^2}.$$
-During free flight backward, $\rho(\Phi_{-t} Z) = \rho(Z) + t$ and $\omega(\Phi_{-t} Z) = \omega(Z)$, so $F_1$ is **identically constant**.
-
-To obtain strict $\Phi_{-t}$-invariance for **all** $t \ge 0$ without needing $M_c$-homogeneity, let $k_b(Z, \rho) \in \{1, \dots, M_c + 1\}$ denote the number of collisions along the backward orbit from $Z$ up to and including the first collision where $\rho^+ \ge \tau_0$. (This is well-defined and $\le M_c + 1$, because any backward orbit traverses a full flight of length $\ge \tau_0$ within at most $1$ partial flight + $M_c - 1$ short flights + $1$ full long flight $= M_c + 1$ collisions.) Set
-$$C_1^{(0)} := \frac{(M_c + 1) C_{\mathrm{geom}}}{1 - \chi_0^{-3}}, \qquad C_*(Z, \rho) := C_1^{(0)} + (M_c + 1 - k_b(Z, \rho)) C_{\mathrm{geom}}, \qquad C_1 := C_1^{(0)} + M_c C_{\mathrm{geom}}.$$
-Check all three transitions going backward:
-1. *Free flight:* $\rho^+ = \rho + \tau^-$ is invariant, so $k_b(Z, \rho)$ and $F_1$ are both constant; $|F_1| \le C_*$ persists.
-2. *Collision with $k_b \ge 2$:* $k_b^- = k_b^+ - 1$, so $C_*^- = C_*^+ + C_{\mathrm{geom}}$, and $|F_1^-| \le |F_1^+| + C_{\mathrm{geom}} \le C_*^-$.
-3. *Collision with $k_b = 1$:* by definition $\rho^+ \ge \tau_0$, so $\chi \ge \chi_0$, and since $k_b^+ = 1$ gives $C_*^+ = C_1^{(0)} + M_c C_{\mathrm{geom}}$,
-$$|F_1^-| \le \chi_0^{-3}\big(C_1^{(0)} + M_c C_{\mathrm{geom}}\big) + C_{\mathrm{geom}} \le \chi_0^{-3} C_1^{(0)} + (M_c + 1) C_{\mathrm{geom}} = C_1^{(0)} \le C_*^-.$$
-Since $\frac{d\xi}{d\omega} = -\rho$, the curvature of $W$ in $(\xi,\omega)$ coordinates satisfies $\kappa = \frac{|\rho'|}{(1+\rho^2)^{3/2}} = \frac{|F_1|}{(1+\rho^2)^{3/2}} \le |F_1| \le C_1$ uniformly.
-
-Define $\mathcal{W}^s_{\mathrm{corner}}$ as the set of $C^2$ curves $W \subset \Omega_0$ satisfying:
-- **(W1)** Tangent vectors lie in $C^s(Z)$ and in $\ker \mathbf{a}$ ($\mathbf{a}$ is the contact form, so $W$ is a local wavefront).
-- **(W2')** $|F_1(Z)| \le C_*(Z, \rho(Z))$ (hence $|F_1| \le C_1$ and $\kappa \le C_1$ everywhere) and $|W| \le L_0$ (with $L_0 \le \tau_0/4$ chosen small enough in Lemma 2.4).
-- **(W3)** $P^+(W)$ is a single smooth homogeneous curve contained in one component of $\mathbb{H}_k$ ($k \ge k_0$ or $k = 0$) and contains no corner point in its interior.
-
-By the three cases above (and cutting along $\mathcal{S}_1^{\mathbb{H}} = \mathcal{S}_1 \cup \mathbb{S} \cup \mathcal{C}_0$ under backward flow), $\mathcal{W}^s_{\mathrm{corner}}$ is strictly preserved (upon partitioning into connected homogeneous components $\mathcal{G}_t(W)$) by $\Phi_{-t}$ for all $t \ge 0$. Furthermore, every straight segment in collision coordinates with $F_1 \equiv 0$ satisfies $0 \le C_1^{(0)} \le C_*(Z, \rho)$ automatically. $\square$
-
-### 3.4. Lemma 2.3 (Smoothness in $\varphi$-graph, flow–map comparability, Lipschitzness of $\tau$, $C^{1/3}$ bounded distortion)
-**(a) Flow–map Jacobian comparability (uniform as $\tau \to 0$ and $\cos\varphi \to 0$).** Along $W \in \mathcal{W}^s_{\mathrm{corner}}$ with $P^+(W)$ parameterized by $(r, \varphi)$, put $u := (\mathcal{K} - d\varphi/dr)^{-1}$. Since $d\varphi/dr = -\mathcal{K} - \cos\varphi/\rho^+$, we have
-$$u = \frac{\rho^+}{\cos\varphi + 2\mathcal{K}\rho^+} \in \left[0, \frac{1}{2\mathcal{K}_{\min}}\right].$$
-Since $d\xi^+ = -\cos\varphi\,dr$, $d\omega^+ = -(\mathcal{K} + d\varphi/dr)\,dr = u^{-1}(1 - 2u\mathcal{K})\,dr$, $d\omega(Z) = d\omega^+$, and going backward by $\tau(Z)$ gives $d\xi(Z) = d\xi^+ - \tau(Z)\,d\omega^+ = -u^{-1}(u\cos\varphi + \tau(Z)(1 - 2u\mathcal{K}))\,dr$, while $\|dz\|^2 = dr^2 + d\varphi^2 = u^{-2}(u^2 + (1 - u\mathcal{K})^2)\,dr^2$, we obtain:
-$$\frac{\|dZ\|^2}{\|dz\|^2} = \frac{(u\cos\varphi + \tau(Z)(1 - 2u\mathcal{K}))^2 + (1 - 2u\mathcal{K})^2}{u^2 + (1 - u\mathcal{K})^2}.$$
-(Check: $d\varphi = -(u^{-1}-\mathcal{K})\,dr$, so $\|dz\|^2 = dr^2 + d\varphi^2 = \frac{u^2 + (1-u\mathcal{K})^2}{u^2} dr^2$!)
-Since $u \in [0, (2\mathcal{K}_{\min})^{-1}]$ and $\tau(Z) \in [0, \tau_{\max}]$:
-- *Upper bound:* $u^2 + (1-u\mathcal{K})^2 \ge \frac{1}{1+\mathcal{K}_{\max}^2}$ (quadratic minimum in $u$!), while the numerator is bounded by $(1/(2\mathcal{K}_{\min}) + \tau_{\max})^2 + 1$.
-- *Consequence:* The inverse projection $S_W = (P^+|_W)^{-1} : P^+(W) \to W$ is **uniformly Lipschitz**, with $\|dS_W\| = \|dZ\|/\|dz\| \le C_S$ depending only on $\mathcal{K}_{\min}, \mathcal{K}_{\max}, \tau_{\max}$ (and NOT on $\tau_{\min}$). When $\cos\varphi \ge c_0$ and $1 - 2u\mathcal{K}$ is small (i.e., $\rho^+$ large), $\|dZ\|/\|dz\|$ is also uniformly bounded below by a positive constant depending on $c_0$; near grazing ($\cos\varphi \to 0$), Lemma 2.1(c) gives $\rho^+ \ge \rho_{\min} > 0$, so $1 - 2u\mathcal{K} = u\cos\varphi/\rho^+ \asymp \cos\varphi$ and $\|dZ\|/\|dz\| \asymp \cos\varphi \asymp k^{-2}$, exactly matching BDL's `lem:smooth`:
-$$\sup_{z \in P^+(W)} \|dS_W(z)\| \le C_S,$$
-where $C_S$ depends only on $\mathcal{K}_{\min}, \mathcal{K}_{\max}, \tau_{\max}$ (and NOT on $\tau_{\min}$!).
-
-**(b) Uniform $C^2$ smoothness in $\varphi$-graph coordinates.** Parameterizing $P^+(W)$ as a graph $G_W(\varphi) = (r_W(\varphi), \varphi)$ (valid because $d\varphi/dr \le -\mathcal{K}_{\min} < 0$), we compute
-$$r'_W(\varphi) = \frac{dr}{d\varphi} = -\frac{\rho^+}{\cos\varphi + \mathcal{K}\rho^+} \in \left[-\frac{1}{\mathcal{K}_{\min}}, 0\right].$$
-Differentiating with respect to $\varphi$ using $\frac{d\omega^-}{d\varphi} = \frac{1+2x}{1+x} \in [1, 2)$, $\frac{dr}{d\varphi} = r'_W$, and $\frac{d\rho^+}{d\varphi} = \frac{d\rho^+}{d\omega^+}\frac{d\omega^+}{d\omega^-}\frac{d\omega^-}{d\varphi} = -\frac{F_1^+}{1+x}$ gives:
-$$r''_W(\varphi) = \frac{\cos\varphi \cdot \frac{F_1^+}{1+x} - \rho^+(\sin\varphi - \mathcal{K}' r'_W \rho^+)}{(\cos\varphi + \mathcal{K}\rho^+)^2}.$$
-Check the denominator $\cos\varphi + \mathcal{K}\rho^+$:
-- When $\cos\varphi \ge c_0$: $\cos\varphi + \mathcal{K}\rho^+ \ge c_0 > 0$.
-- When $\cos\varphi < c_0$: by Lemma 2.1(c), $\rho^+ \ge \rho_{\min} > 0$, so $\cos\varphi + \mathcal{K}\rho^+ \ge \mathcal{K}_{\min}\rho_{\min} > 0$!
-And in the numerator, if $\rho^+ > 1$, divide numerator and denominator by $(\rho^+)^2$ (since $\frac{1}{\rho^+} \le 1$, $|F_1^+| \le C_1$, $|r'_W| \le \mathcal{K}_{\min}^{-1}$, $|\mathcal{K}'| \le \mathcal{K}'_{\max}$, and $\frac{\cos\varphi}{\rho^+} + \mathcal{K} \ge \mathcal{K}_{\min}$!). Therefore **$|r''_W(\varphi)| \le C_2$ uniformly everywhere on $\Omega_0$, independently of $\tau_{\min}$ and $\cos\varphi$**.
-
-*(Remark: when $\cos\varphi \ge c_0$ and $\rho^+ \to 0$, $r'_W(\varphi) \to 0$ and $d\varphi/dr \to -\infty$, so the $\varphi$-graph parameterization is strictly superior to the $r$-graph near $\tau \to 0$; meanwhile near grazing $\cos\varphi \to 0$, $\rho^+ \ge \rho_{\min}$ ensures $r'_W(\varphi)$ stays uniformly bounded away from $0$ and $-\infty$.)*
-
-**(c) Uniform Lipschitzness of free-flight time $\tau$.** For any two consecutive collisions $j, j+1$ along $W_i \in \mathcal{G}_t(W)$, the exact differential of the free-flight length $\tau_j = \|q_{j+1} - q_j\|$ is
-$$d\tau_j = -\sin\varphi_{j+1}\,dr_{j+1} - \sin\varphi_j\,dr_j.$$
-Since $|dr_j / d\omega_j^-| = \rho_j^-/\cos\varphi_j \le (2\mathcal{K}_{\min})^{-1}$ and $\|dZ_j^-\| \ge |d\omega_j^-|$, we have
-$$|d\tau_j| \le \frac{1}{2\mathcal{K}_{\min}}(|d\omega_{j+1}^-| + |d\omega_j^-|) \le \frac{1}{\mathcal{K}_{\min}}\|dZ_j^-\|,$$
-and similarly $|d\tau_{\mathrm{end}}| \le (2\mathcal{K}_{\min})^{-1}\|dZ_n^-\|$ (since the free end lies on a curve with $|d\xi| = \rho\,|d\omega|$ and $d\tau_{\mathrm{end}} = -\sin\varphi_n\,dr_n$).
-
-**(d) Exact flow-wavefront Jacobian and $C^{1/3}$ bounded distortion.** Along any smooth component $W_i \in \mathcal{G}_t(W)$ making $n$ collisions in $[0, t]$ at times $t_1 < \dots < t_n$, since $dm_W = \sqrt{1+\rho^2}\,|d\omega|$ and $|d\omega|$ contracts by $\chi_j^{-1}$ at each backward collision (here $\Phi_t : W_i \to W$ goes **forward** in time, expanding $|d\omega|$ by $\chi_j$ at each collision!), we obtain the exact formula:
-$$J_{W_i}\Phi_t(Z) = \frac{\sqrt{1+\rho(\Phi_t Z)^2}}{\sqrt{1+\rho(Z)^2}} \prod_{j=1}^n \chi_j(Z), \qquad \chi_j(Z) := 1 + \frac{2\mathcal{K}_j(Z)\rho_j^+(Z)}{\cos\varphi_j(Z)}.$$
-*(Check: in our numerical test in Sec. 8, $W_i$ was tested forward along an unstable wavefront $\sigma = 1/B > 0$ where $\sigma$ contracts by $\chi_j^{-1}$ and $|d\omega|$ expands by $\chi_j$, giving the exact same algebraic formula with $\sigma_j^-$ in place of $\rho_j^+$!)*
-
-For two points $Z_1, Z_2 \in W_i$ and each collision $j \in \{1,\dots,n\}$, note that $Z_1$ and $Z_2$ collide at slightly different times ($|dt_j| = |\sin\varphi_j|\,|dr_j| \le (2\mathcal{K}_{\min})^{-1}|d\omega_j^-|$). Since $d\omega$ is strictly constant along free flights and contracts by $\chi_j^{-1}$ at each backward collision, the angular separation $|\Delta\omega_j^-|$ on the $j$-th collision curve satisfies $|\Delta\omega_j^-| \le C_0 \Lambda^{-(t - \bar t_j)} |\Delta\omega(\Phi_t Z_1, \Phi_t Z_2)| \le C'_0 \Lambda^{-(t - \bar t_j)} d_W(\Phi_t Z_1, \Phi_t Z_2)$ (where $\bar t_j := \max\{t_j(Z_1), t_j(Z_2)\}$, absorbing $|t_j(Z_1) - t_j(Z_2)| \le C$ into $C'_0$), and on the collision curve itself $|d\varphi_j/d\omega_j^-| \le 1$, $|dr_j/d\omega_j^-| \le (2\mathcal{K}_{\min})^{-1}$, and $|d\tau_j/d\omega_j^-| \le \mathcal{K}_{\min}^{-1}$. Using $|\ln(1+2x_1) - \ln(1+2x_2)| \le \frac{2|x_1 - x_2|}{1 + 2\min x}$:
-- *$\mathcal{K}_j$ and $\rho_j^+$ terms:* writing $d_j := |\Delta\omega_j^-|$, we have $|\Delta\rho_j^+| \le C_1|\Delta\omega_j^+| + |\Delta\tau_j| \le (C_1 + \mathcal{K}_{\min}^{-1})d_j$; for $\cos\varphi_j \ge c_0$ we get $2|\Delta x_j| \le C c_0^{-1} d_j$ directly, while for $\cos\varphi_j < c_0$ Lemma 2.1(c) gives $\rho_j^+ \ge \rho_{\min} > 0$, so $\frac{2|\Delta x_j|}{1+2\min x_j} \le C\left(\frac{|\Delta\mathcal{K}_j|}{\mathcal{K}_{\min}} + \frac{|\Delta\rho_j^+|}{\rho_{\min}}\right) \le C' d_j$. Both regimes are uniformly **Lipschitz**: $\le C' d_j$.
-- *$\cos\varphi_j$ term:* since $\frac{|\Delta\cos\varphi_j|}{\min\cos\varphi_j} \le \frac{|\Delta\varphi_j|}{\min\cos\varphi_j}$ and $W_i$ is homogeneous at collision $j$ (inside some $\mathbb{H}_{k_j}$), we have $\min\cos\varphi_j \asymp k_j^{-2}$ and $|\Delta\varphi_j| \le C k_j^{-3}$. Thus
-$$\frac{|\Delta\varphi_j|}{\min\cos\varphi_j} \le C |\Delta\varphi_j|^{1/3} \left(\frac{|\Delta\varphi_j|^{2/3}}{\min\cos\varphi_j}\right) \le C' |\Delta\varphi_j|^{1/3} \le C'' d_j^{1/3}$$
-(since $|d\varphi_j / d\omega_j^-| = \frac{1+x}{1+2x} \le 1$, so $|\Delta\varphi_j| \le |\Delta\omega_j^-| \le d_j$!).
-- *Boundary factor $\sqrt{1+\rho^2}$:* $|\ln\sqrt{1+\rho_1^2} - \ln\sqrt{1+\rho_2^2}| \le |\Delta\rho| \le C_1 |\Delta\omega| \le C_1 d$.
-
-Summing the geometrically decaying series $\sum_{j=1}^n d_j^{1/3} \le C_0^{1/3} d_W(\Phi_t Z_1, \Phi_t Z_2)^{1/3} \sum_{j=1}^n \Lambda^{-(t-t_j)/3}$ (noting at most $M_c$ collisions occur per interval of length $\tau_0$, so the sum converges uniformly in $t$ and $n$!) gives **uniform $C^{1/3}$ bounded distortion**:
-$$\left|\ln\frac{J_{W_i}\Phi_t(Z_1)}{J_{W_i}\Phi_t(Z_2)}\right| \le C_d\, d_W(\Phi_t Z_1, \Phi_t Z_2)^{1/3} \le C'_d\, d_{W_i}(Z_1, Z_2)^{1/3},$$
-and Hölder pullback contraction $|\psi\circ\Phi_t|_{C^\alpha(W_i)} \le C_1 |\psi|_{C^\alpha(W)}$ for $0 < \alpha \le 1/3$ (with exponent $C_1 \Lambda^{-\alpha t}$ on the seminorm!). $\square$
-
-### 3.5. Lemma 2.4 (Corner-adapted modified growth lemma, replacing BDL Lemma 3.4)
-**(a) Exponentially decaying small-piece sum.** By time reversal, De Simoi–Tóth (2014) (`arXiv:1212.6897`, Theorem 1 / main expansion estimate) applies to **stable** curves under $T^{-1}$: there exist $N \in \mathbb{N}$, $\delta_N > 0$, and $\theta_N \in (0, 1)$ such that for every homogeneous stable curve $V$ with $|V| \le \delta_N$,
-$$\sum_{V_i \in \widetilde{\mathcal{G}}_N(V)} |J_{V_i} T^N|_{C^0} \le \theta_N < 1.$$
-(Here $\widetilde{\mathcal{G}}_n(V)$ denotes the maximal smooth homogeneous components of $T^{-n}(V)$, cutting at $\mathcal{S}_1^{\mathbb{H}} = \mathcal{S}_1 \cup \mathbb{S} \cup \mathcal{C}_0$ and subdividing pieces longer than $\delta_N$ into lengths in $[\delta_N/2, \delta_N]$.) For $0 \le r < N$, the 1-step expansion bound of De Simoi–Tóth (2014) (summing the countable homogeneity-strip cuts via $\sum_{k\ge k_0} C k^{-2} < \infty$) gives $\sum_{V_i\in\widetilde{\mathcal{G}}_r(V)} |J_{V_i} T^r|_{C^0} \le C_N$; iterating in blocks of $N$ yields
-$$\sum_{V_i \in \widetilde{\mathcal{I}}_n(V)} |J_{V_i} T^n|_{C^0} \le C_1 \lambda_1^n, \qquad \lambda_1 := \theta_N^{1/N} < 1,$$
-where $\widetilde{\mathcal{I}}_n(V)$ denotes pieces that have remained shorter than $\delta_N/3$ for all steps $0 \le j \le n$. Lifting to continuous time $t$ via Lemma 2.1(a) ($n(Z,t) \ge \lfloor t/\tau_{\max}\rfloor - 1$), Lemma 2.3(a,d) (uniform flow–map comparability on $\mathcal{G}_t$ and $C^{1/3}$ bounded distortion), and Hölder's inequality (setting $\mathcal{I}_t(W) \subset \mathcal{G}_t(W)$ to be the pieces whose ancestors never achieved length $\ge L_0/3$ with $L_0 \le \min\{\tau_0/4, c\delta_N\}$), we obtain for every $q_0 \in [1, \infty]$:
-$$\sum_{W_i \in \mathcal{I}_t(W)} \left(\frac{|W_i|}{|W|}\right)^{1/q_0} |J_{W_i}\Phi_t|_{C^0} \le C_2 \lambda^{t(1 - 1/q_0)}$$
-for a uniform $\lambda < 1$ (matching BDL Lemma 3.4(a), where macro `\oldbetazero` denotes $1/q_0$).
-*(Check $q_0 = \infty$: gives $\sum |J_{W_i}\Phi_t|_{C^0} \le C_2 \lambda^t$. Check $q_0 = 1$: gives $\sum \frac{|W_i|}{|W|}|J_{W_i}\Phi_t|_{C^0} \le C_2$.)*
-
-**(b) $\tilde\delta$-free discrete-time $M_c$-multiplicity grouping.** Slice $[0, t]$ at $t_m := t - m\tau_0/2$ ($m = 0, \dots, \lfloor 2t/\tau_0\rfloor$). For any smooth homogeneous piece $U_W \subset \Phi_{-s}(W)$ formed immediately after a collision at backward time $s(Z) = t_{\mathrm{coll}}(Z, n)$, Lemma 2.3(c) gives uniform Lipschitzness of free-flight times along flow-stable curves ($|d\tau_j| \le \mathcal{K}_{\min}^{-1}\|dZ_j^-\|$); together with geometric backward contraction, there is a uniform constant $C_L$ such that $\sup_{Z_1,Z_2 \in U_W} |t_{\mathrm{coll}}(Z_1, n) - t_{\mathrm{coll}}(Z_2, n)| \le C_L |U_W|$. Fix $\tilde L_0 := \min\{L_0, \tau_0/(8 C_L)\}$. Let $L_m(W, t)$ denote the collection of pieces $U_W$ (formed at a collision with length in $[\tilde L_0/3, \tilde L_0]$) containing some point with $t_{\mathrm{coll}} \in (t_{m+1}, t_m]$. Then every point on $\Phi_s(U_W) \subset W$ hits its $n$-th backward collision in $(t_{m+1} - \tau_0/8, t_m + \tau_0/8]$, an interval of length $3\tau_0/4 < \tau_0$. By Lemma 2.1(a), no trajectory makes more than $M_c$ collisions in a time interval of length $< \tau_0$, so each $Z \in W$ belongs to $\Phi_s(U_W)$ for at most $M_c$ elements $U_W \in L_m(W, t)$, yielding
-$$\sum_{U_W \in L_m(W, t)} |\Phi_s(U_W)| \le M_c |W|.$$
-For $q_0 = 1$, bounded distortion and change of variables immediately give $\sum_{W_i \in \mathcal{G}_t(W)} \frac{|W_i|}{|W|} |J_{W_i}\Phi_t|_{C^0} \le \frac{C_d}{|W|} \sum_{W_i} \int_{W_i} J_{W_i}\Phi_t\,dm = C_d$. For $q_0 \in (1, \infty]$, grouping each $W_i \in \mathcal{G}_t(W)$ by its most recent ancestor $U_W \in \bigcup_m L_m(W, t)$ (plus the un-grouped term $\mathcal{I}_t(W)$ bounded by part (a)) and applying part (a) on the remaining time $t - s \ge t - t_m$ gives:
-$$\sum_{U_W \in L_m(W, t)} \sum_{W_i \prec U_W} \left(\frac{|W_i|}{|W|}\right)^{1/q_0} |J_{W_i}\Phi_t|_{C^0} \le C_2 C_d \lambda^{(t-t_m)(1-1/q_0)} \sum_{U_W \in L_m(W, t)} \frac{|\Phi_s(U_W)|}{|W|} \left(\frac{|W|}{|U_W|}\right)^{1-1/q_0}$$
-$$\le C_2 C_d M_c \left(\frac{3 L_0}{\tilde L_0}\right)^{1-1/q_0} \lambda^{(m\tau_0/2)(1-1/q_0)}.$$
-Summing over $m \ge 0$ converges uniformly in $t$ and $|W| \le L_0$, giving for all $1 \le q_0 \le \infty$ and all $t \ge 0$:
-$$\sum_{W_i \in \mathcal{G}_t(W)} \left(\frac{|W_i|}{|W|}\right)^{1/q_0} |J_{W_i}\Phi_t|_{C^0} \le C_3.$$
-$\square$
-
-### 3.6. Lemma 2.5 (Banach spaces, embeddings, compactness, Lasota–Yorke, strong continuity, quasi-compactness of $\mathcal{R}(z)$)
-Adopt BDL's Banach norms $\|\cdot\|_s$, $\|\cdot\|_u$, $\|\cdot\|_0$, weak norm $|\cdot|_w$, and strong norm $\|\cdot\|_{\mathcal{B}} = \|\cdot\|_s + c_u\|\cdot\|_u + \|\cdot\|_0$, defined using $\mathcal{W}^s_{\mathrm{corner}}$ in place of $\mathcal{W}^s$ and redefining `def:dist` (BDL `3056737.tex` L1172) in **$\varphi$-graph coordinates** $G_W(\varphi) = (r_W(\varphi), \varphi)$, $S_W(\varphi) = \Phi_{-t(\varphi)} \circ G_W(\varphi)$ (matching curves over common $\varphi$-intervals via horizontal segments $\varphi = \mathrm{const}$ rather than vertical segments $r = \mathrm{const}$). Fix BDL exponents satisfying $0 < \beta < \min\{\alpha, 1/q\}$, $\beta \le 1 - 1/q$, $\alpha \le 1/3$, and $0 < \gamma \le \min\{1/q, \alpha - \beta\}$ with $\gamma < 1/4$ (from `lem:moll` in Prop. 3(a)) and $1/q - \gamma > 8/25$ (from item (3) below) — for instance,
-$$\alpha = \frac{1}{3}, \qquad \beta = \frac{1}{4}, \qquad q = 2 \;\left(\tfrac{1}{q} = \tfrac{1}{2}\right), \qquad \gamma = \frac{1}{16}.$$
-*(We explicitly check compatibility of the $\varphi$-graph metric with each step below; note that this section provides targeted adaptations of BDL Secs. 4–5 rather than a line-by-line rewrite of every sentence.)*
-
-1. **Embeddings (`lem:relating`, `lem:embedding`):** Because $\mathcal{W}^s_{\mathrm{corner}}$ imposes **no** $M_c$-homogeneity requirement, to foliate each strip $\mathbb{H}_k$ ($k > k_0$) and box $B_i \subset \mathbb{H}_{k_0}$ in `lem:relating`, define the smooth map-stable foliation $\{V_\xi\}$ by setting the **outgoing** wavefront radius $\rho^+(z) \equiv B_{\min}^{-1} := \tau_{\max} + (2\mathcal{K}_{\min})^{-1}$ (constant, $\ge \rho_{\min}^{\mathrm{dyn}}(z^+)$ unconditionally for all $\mathcal{K}_{\min} > 0$, and $> \tau_0$). Then $\rho^-(z) = \frac{B_{\min}^{-1}}{1 + 2\mathcal{K}(r)B_{\min}^{-1}/\cos\varphi}$ lies in $[\rho_{\min}^{\mathrm{dyn}}(P^+Z), (2\mathcal{K}_{\min})^{-1}]$, so its flow lift $W_\xi^s$ satisfies $\rho(Z) = \rho^-(z) + \tau^+(Z) \in [B_{\max}(Z)^{-1}, B_{\min}^{-1}]$ (strictly inside the exact dynamical cone!) and $|F_1(Z)| = |F_1^-(z)| \le C_{\mathrm{geom}} < C_1^{(0)} \le C_*(Z, \rho)$ everywhere, while $d\varphi/dr = -\mathcal{K}(r) - B_{\min}\cos\varphi \in [-\mathcal{K}_{\max}-B_{\min}, -\mathcal{K}_{\min}]$ is uniformly $C^2$ and transverse to $\mathcal{S}_1, \mathbb{S}, \mathcal{C}_0$. Each $H_k^{0-}$ ($k > k_0$) carries the density factor $\cos\varphi(P^+ Z) \asymp k^{-2}$, giving $\sum_{k>k_0} k^{-2} < \infty$ and hence $|h|_{(C^\alpha(\Omega_0))^*} \le C|h|_w$ and $|h|_{(C^\beta(\Omega_0))^*} \le C\|h\|_s$. In `lem:embedding`, switching to $\varphi$-graphs improves the Jacobian comparison $|1 - J\Theta| \le C\varepsilon$ and $d(Z, \Theta(Z)) \le C\varepsilon$ because $|r'_W(\varphi)| \le \mathcal{K}_{\min}^{-1}$ and $|r''_W(\varphi)| \le C_2$ uniformly (Lemma 2.3(b)); thus $C^1(\Omega_0) \cap \mathcal{C}^0_\sim \hookrightarrow \mathcal{B}^0_\sim \hookrightarrow \mathcal{B}_w$ (where $\mathcal{C}^0_\sim$ is defined in item (4)).
-2. **Compact embedding $\mathcal{B} \hookrightarrow \mathcal{B}_w$ (`lem:compact`):** Define $A(\ell, \varepsilon)$ as in BDL, adding $d(P^+(Z), \mathcal{C}_0) > \varepsilon$ to the excision of $\mathcal{S}_1$ and $\partial\Omega_0$. On each remaining component of $\mathbb{H}_k$ ($k \le k_\varepsilon$), Lemma 2.3(b) gives uniform $C^2$ bounds $|r'_V(\varphi)| \le \mathcal{K}_{\min}^{-1}$ and $|r''_V(\varphi)| \le C_2$ for the $\varphi$-graph $r_V(\varphi)$, so Arzelà–Ascoli produces a finite $\varepsilon$-net $\{V_i\}_{i=1}^{I_\varepsilon}$ in $C^1$. The time function $\tau_-$ on each smooth piece of $V_i \subset P^+(A(\ell,\varepsilon))$ is uniformly $\frac{1}{2}$-Hölder in $|dz|$ (exactly as in BDL `3056737.tex` L2215; note Lemma 2.3(c) gives Lipschitzness only in $\|dZ^-\|$ at the backward hit, not in $|dz|$ on $V_i$), so slicing the range of $\tau_-$ into $M_\varepsilon = [\varepsilon^{-1}]$ intervals $\tau_{i,m}$ yields a finite $\sqrt{\varepsilon}$-covering of $\mathcal{W}^s_{\mathrm{corner}}|_{A(\ell,\varepsilon)}$ in the $\varphi$-graph distance $d_{\mathcal{W}^s}$. Any curve piece excised in $\partial_{C\sqrt{\varepsilon}}\Omega_0$ has length $\le C\varepsilon^{1/6}$ (by Proposition 3(a) for arbitrary $W \in \mathcal{W}^s_{\mathrm{corner}}$, applied at scale $C\sqrt{\varepsilon}$!) and any piece excised near $\mathcal{C}_0$ has length $\le C\varepsilon$ (by uniform transversality of $P^+(W)$ with vertical $\mathcal{C}_0$), contributing at most $C\varepsilon^{1/(6q)} \|h\|_s \to 0$ as $\varepsilon \to 0$. Thus the unit ball of $\mathcal{B}$ is relatively compact in $\mathcal{B}_w$.
-3. **Lasota–Yorke inequality for $\mathcal{L}_t$ (`prop:L_t`):** Matching nearby curves $\widetilde W^1, \widetilde W^2$ over common $\varphi$-intervals via short unstable curves (which satisfy $d\varphi/dr \ge \mathcal{K}_{\min} > 0$, hence are uniformly transverse to horizontal lines $\varphi = \mathrm{const}$) works identically to BDL's $r$-graph matching. For the unmatched-piece sum $A^\ell(i)$ (replacing BDL `3056737.tex` L2841–2847, where a fixed $\tau_0/2$ grid fails because corner-sequence flights $\ll \tau_0/4$ can skip every grid point): take $k \in A^\ell(i)$, where $\gamma_z^{n-i-1}$ hits $S \in \mathcal{S}_1^{\mathbb{H}} \setminus \mathcal{S}_0^{\mathbb{H}}$ (including $\mathcal{C}_0$), so $|T^{n-i}\widetilde V^\ell_k| \le C\varepsilon \Lambda_0^{-i}$ by De Simoi–Tóth (2014) `l_transversality`. By Lemma 2.3(a) ($\|dS_W\| \le C_S$ uniformly), the lift $\widetilde W_k$ at collision $n-i$ satisfies $|\widetilde W_k| \le C_S C \varepsilon \Lambda_0^{-i}$. Push $\widetilde W_k$ **forward** across $r_k \in \{0, \dots, M_c - 1\}$ short corner collisions to the **first free flight of length $\ge \tau_0$** (by Lemma 2.1(a), such a flight occurs within $M_c - 1$ steps; if time $t$ is reached first, set $j_k = 0$ and evaluate directly on $V^\ell_k \subset \mathcal{G}_t(W^\ell)$). Since forward flow along any stable curve satisfies $J_W\Phi_s \le \sqrt{1+\rho_{\max}^2} =: C_0$ (as $|d\omega^+/d\omega^-| = \chi^{-1} \le 1$ and $\rho \le \rho_{\max} := \tau_{\max} + (2\mathcal{K}_{\min})^{-1}$ everywhere on $\Omega_0$) and creates no new cuts inside $[0, t]$, the pushed curve $W_k := \Phi_{s'_k}(V^\ell_k)$ at a grid time $s'_k = j_k\tau_0/4$ lying strictly inside that long flight (using subdivision $t_j = t - j\tau_0/4$, assuming $\varepsilon$ small enough that collision-time spread is $< \tau_0/8$ by Lemma 2.3(c)) satisfies $|W_k| \le C_0 C_S C\varepsilon \Lambda_0^{-i}$ and lies in some $U \in \mathcal{G}_{t_{j_k}}(W^\ell)$.
-   - *Summing over grazing-strip multiplicities inside $U$:* for fixed $(i, j, U, r_k)$, at most $O(1)$ pieces $V^\ell_k$ arise unless there is a homogeneity-strip cut at collision $n-i-1 \in \mathbb{H}_{k''}$ ($k'' > k_0$) and/or at the **unique** grazing collision $n - i + m' \in \mathbb{H}_{k'}$ ($0 \le m' \le r_k$, $k' > k_0$, unique by Lemma 2.1(b)). At any grazing collision in $\mathbb{H}_{k_*}$, $|d\omega^-| \le 2|d\varphi| \le C k_*^{-3}$ and $\chi^{-1} \le C k_*^{-2}$ give $|d\omega^+| \le C k_*^{-5}$, preserved forward so $|W_k| \le C k_*^{-5}$. If both $k''$ and $k'$ occur, the curve entering step $n-i+m'$ has $\varphi$-length $\le L := C(k'')^{-5}$, so it intersects at most $2$ strips with $k' \le c_2 (k'')^{5/3}$ (each having $|W_k| \le C(k'')^{-5}$) and strips with $k' > c_2 (k'')^{5/3}$ (each having $|W_k| \le C(k')^{-5}$). Using $\min\{A, B\}^{1/q} \le A^\gamma B^{s_1}$ with $s_1 := 1/q - \gamma$ (for our choice $q=2, \gamma=1/16$, $s_1 = 7/16$, $5s_1 = 35/16 > 1$, and $\frac{5}{3}(5s_1 - 1) = 95/48 > 1$),
-   $$\sum_{k \in A^\ell(i)\cap K(j)} |W_k|^{1/q} |J_{W_k}\Phi_{t_j}|_{L^\infty} \le C \varepsilon^\gamma \Lambda_0^{-i\gamma} \sum_{U \in \mathcal{G}_{t_j}(W^\ell)} |J_U\Phi_{t_j}|_{L^\infty} \le C' \varepsilon^\gamma \Lambda_0^{-i\gamma}$$
-   by Lemma 2.4(b) with $q_0 = \infty$. Finally, by Lemma 2.1(a), the $i$-th backward collision time satisfies $(i/M_c - 1)\tau_0 \le t_{\mathrm{coll}}(i) \le i\tau_{\max}$, giving $\#J(i) \le C i$ (and $\Lambda^{-t_{\mathrm{coll}}(i)} \le C_0 (\Lambda^{\tau_0/M_c})^{-i}$), so $\sum_i i \Lambda_0^{-i\gamma} < \infty$, and dividing by $\varepsilon^\gamma$ bounds the unmatched term by $C\|h\|_s$. Together with Lemma 2.3(d) and Lemma 2.4(a,b), BDL Proposition 4.1 (`prop:L_t`) yields constants $C, \tilde\lambda < 1$ such that for all $t \ge 0$ and $h \in \mathcal{B}$,
-$$|\mathcal{L}_t h|_w \le C |h|_w, \qquad \|\mathcal{L}_t h\|_{\mathcal{B}} \le C \tilde\lambda^t \|h\|_{\mathcal{B}} + C |h|_w.$$
-4. **Strong continuity (`lem:strong c`, incorporating the Feb 2020 erratum):** Let $\mathcal{C}^0_\sim$ denote continuous functions on $\Omega$ satisfying the billiard reflection identification on $\partial\Omega \setminus \mathcal{C}_0$ and vanishing in a neighborhood of the finite corner set $\mathcal{C}_0$ (and $\mathcal{C}^2_{\mathrm{reg}}$ those $f \in C^2(\Omega_0)\cap\mathcal{C}^0_\sim$ with $(\nabla f)\cdot\hat\eta \in \mathcal{C}^0_\sim$). For $0 < t < \tau_0$, any $W \in \mathcal{W}^s_{\mathrm{corner}}$ experiences at most $M_c$ collisions; on the colliding piece $W' = \bigcup_{a=1}^{M_c} W'_a$, each $W'_a$ satisfies $|W'_a| \le C\sqrt{t}$ by strict convexity $\mathcal{K}_{\min} > 0$ of each smooth wall and opposing convexity of $W$, so $|W'| \le C M_c \sqrt{t}$, giving $C t^{1/(2q)}|\nabla f\cdot\hat\eta|_{C^0}$ verbatim as in the Feb 2020 erratum. Hence $\|\mathcal{L}_t f - f\|_{\mathcal{B}} \le C t^{1/(2q)} |\nabla f\cdot\hat\eta|_{C^1(\Omega_0)}$ for all $f \in \mathcal{C}^2_{\mathrm{reg}}$, extending by density to strong continuity of $\mathcal{L}_t$ on $\mathcal{B}$ (defined as the closure of $\{\mathcal{L}_t f : t \ge 0, f \in \mathcal{C}^2_{\mathrm{reg}}\}$ in $\|\cdot\|_{\mathcal{B}}$).
-   *(Remark on non-vanishing corner observables: If exponential decay $|\mathcal{P}_t h|_w \le C e^{-\upsilon_1 t} \|X h\|_{\mathcal{B}}$ is proved as in BDL `eq:estimate` (L6792) and `erratumBDL.tex` Sec. 3, then for any $f \in C^2(\Omega_0)\cap C^0(\Omega_{\mathrm{reg}})$ with $(\nabla f)\cdot\hat\eta \in C^0(\Omega_{\mathrm{reg}})$ and $g \in C^1(\Omega_0)$, multiplying $f$ by a smooth spatial cutoff $\chi_\delta(q)$ vanishing on $B(\mathcal{C}_0, \delta)$ gives $\|f - f\chi_\delta\|_{L^1} = O(\delta^2)$ and $\|X(f\chi_\delta)\|_{\mathcal{B}} \le C\|f\chi_\delta\|_{C^2} = O(\delta^{-2})$. Balancing $\delta^2 = \delta^{-2} e^{-\upsilon_1 t}$ picks $\delta = e^{-\upsilon_1 t/4}$ and yields $|C_{f,g}(t)| \le C' e^{-\upsilon_1 t/2}$.)*
-5. **Resolvent quasi-compactness & peripheral spectrum (`prop:LY R`):** By standard semigroup theory (Hennion's theorem / Nussbaum's formula, exactly as in BDL Sec. 5), items (2)–(4) imply that the generator $X$ of $\mathcal{L}_t$ has closed densely defined domain containing $\mathcal{C}^2_{\mathrm{reg}}$, and its resolvent $\mathcal{R}(z) = (z\,\mathrm{Id} - X)^{-1}$ is bounded for $\Re(z) > 0$, meromorphic on $\Re(z) > \ln\tilde\lambda$ with only finite-multiplicity poles (Pollicott–Ruelle resonances), and satisfies the spectral Lasota–Yorke bound $\|\mathcal{R}(a+ib)^m h\|_{\mathcal{B}} \le C (a - \ln\tilde\lambda)^{-m} \|h\|_{\mathcal{B}} + C a^{-m} |h|_w$. Finally, finite-horizon dispersing billiard flows with positive-angle corners are mixing (in fact Bernoulli, Ornstein–Weiss 1998 / Chernov–Haskell 1996, cited in BM 2008), which rules out non-constant eigenfunctions on $i\mathbb{R}$ and yields a simple resonance at $z = 0$ corresponding to the normalized Liouville measure $\mu$. $\square$
-
----
-
-## 4. Proposition 3: Corner-Adapted Discarding, Mollification, and Gap-Interpolation Exponents (BDL Secs. 6–8)
-
-We isolate and prove the exact quantitative exponent changes when BDL's Sections 6–8 (Dolgopyat cancellation estimate) are evaluated on finite-horizon dispersing tables with simple positive-angle corners.
-
-### 4.1. Part (a) — Corner singularity discarding & sharp boundary bounds ($\epsilon_r^{1/3}$ on $\mathcal{W}^s_{\mathrm{corner}}$, $\epsilon_r^{3/8}$ on $\mathcal{G}_{\ell\mathfrak{u}}(W_0)$)
-Define the corner singularity surfaces $S^{c-} := \{Z \in \Omega_0 : P^+(Z) \in \mathcal{C}_0\}$ and $S^{c+} := \{Z \in \Omega_0 : P^-(Z) \in \mathcal{C}_0\}$, and their $\epsilon_r$-neighborhoods $S^{c\pm}_{\epsilon_r}$.
-
-- **Corner neighborhoods:** For any $W \in \mathcal{W}^s_{\mathrm{corner}}$ in $\mathcal{G}_{\ell\mathfrak{u}}(W_0)$ ($\ell\mathfrak{u} > 2\tau_{\max}$), $P^+(W)$ is uniformly transverse to the vertical curve $\mathcal{C}_0$, and by De Simoi–Tóth (2014) `l_bounded1step` the preimage $P^+(W) \cap T(\mathcal{C}_0)$ has at most $2(\tau_{\max}/\tau_* + 1)$ components (and $W \cap S^{c+}_{\epsilon_r}$ consists of boundedly many intervals of length $O(\epsilon_r)$, or after pulling back along the flow growth lemma at most $C_s \epsilon_r^{3/5}$ using the same growth-lemma splitting as BDL's `lem:discard`).
-- **Basic angular-width lemma for a curve passing within $\epsilon_r$ of a scatterer $\Gamma_a$:** Let $s_a(\omega)$ be the signed distance from $W(\omega)$ to $\Gamma_a$, and let $\psi(\omega)$ be the angle between the **ray direction** $p(\omega)$ and the **arc normal** $n_a$ (equivalently, between the tangent to $W$ and the arc tangent $t_a$, since $W \in \ker\mathbf{a}$). Then
-$$s_a'(\omega) = \rho(\omega)\sin\psi(\omega), \qquad \psi'(\omega) = 1 \pm \frac{\mathcal{K}_a \rho(\omega)\cos\psi(\omega)}{1 + \mathcal{K}_a s_a(\omega)},$$
-with `$+$` when $p$ points toward $\Gamma_a$ (near $P^+(W)$, so $\psi'(\omega) \ge 1 \ge \frac{1}{3}$) and `$-$` when $p$ points away from $\Gamma_a$ (near $P^-(W)$, where $\rho \le \rho^-(\Gamma_a) \le (2\mathcal{K}_a)^{-1}$ on the **same** scatterer $\Gamma_a$, so $\frac{\mathcal{K}_a\rho\cos\psi}{1+\mathcal{K}_a s_a} \le \frac{2}{3}$ for small $\epsilon_r$, hence $\psi'(\omega) \ge \frac{1}{3}$). *(When $|\psi| \ge \pi/3$, $|s_a'| \ge \frac{\sqrt{3}}{2}\rho$ gives $\Delta\omega \le \frac{2\epsilon_r}{\sqrt{3}\rho}$, which is strictly smaller than $C(\epsilon_r/\rho)^{1/2}$ whenever $\rho \ge \epsilon_r$; when $\rho < \epsilon_r$, the shell length bound below already dominates.)* Restricting to any subcurve on which $\rho$ varies by at most $\frac{1}{2}\rho$ (achieved by subdividing each dyadic shell $\rho \in [2^{-n}, 2^{-n+1}]$ into pieces of length $\le \frac{1}{2C_1} 2^{-n}$, so $|F_1|\Delta\omega \le \frac{1}{2}\rho$), $s_a(\omega) \le \epsilon_r$ forces $\psi$ to lie within $O((\epsilon_r/\rho)^{1/2})$ of $0$, i.e., $\Delta\omega \le C \sqrt{\epsilon_r/\rho}$.
-- **Boundary neighborhood for $M_c$-homogeneous $W \in \mathcal{G}_{\ell\mathfrak{u}}(W_0)$ ($\ell\mathfrak{u} > 2\tau_{\max}$, `lem:discarded`): $\epsilon_r^{3/8}$.** Because $2 M_c r_0 < \tau_{\max}$ (Lemma 2.1), we have $\ell\mathfrak{u} > 2\tau_{\max} > 2 M_c r_0$, so the forward orbit of $W$ through any initial corner sequence was already swept during $[-\ell\mathfrak{u}, 0]$ and cut at every $\mathcal{S}_1^{\mathbb{H}} \cup \mathcal{C}_0$; thus $W$ is $M_c$-homogeneous.
-  * If $W$ hits $\Gamma_a$ in $\mathbb{H}_k$ ($k > k_0$), then $|W| \le C_{\mathrm{len}} k^{-3}$ and $\rho \ge c_R k^{-2}$ (since $\rho^+ \ge \rho_{\min}$ by Lemma 2.1(c)). For $k \le k_1$ bounded, subdivide into $O(1)$ subcurves so $|F_1|\Delta\omega \le \frac{1}{2}\rho$; for large $k \le \epsilon_r^{-1/8}$, $|F_1|\Delta\omega \le C_1 C_{\mathrm{len}} k^{-3} \ll c_R k^{-2} \le \rho$ automatically! Balancing $k^{-3} = k \epsilon_r^{1/2}$ ($k = \epsilon_r^{-1/8}$) yields $|W \cap \partial_{\epsilon_r}\Omega_0| \le C_s \epsilon_r^{3/8}$.
-  * If $W$ hits a non-grazing wall $\Gamma_1 \in \mathbb{H}_0$ first and then a grazing wall $\Gamma_m \in \mathbb{H}_k$ ($2 \le m \le M_c$, $\cos\varphi_m \asymp k^{-2}$), then $|d\omega_m^-| \le C k^{-3}$ gives $|W| \le C k^{-5}$ and $\rho \ge c k^{-2}$; balancing $k^{-5} = k \epsilon_r^{1/2}$ gives $k = \epsilon_r^{-1/12}$ and $|W \cap \partial_{\epsilon_r}\Omega_0| \le C k^{-5} = C \epsilon_r^{5/12} \ll \epsilon_r^{3/8}$. (And if there is no grazing bounce in the corner sequence, $\rho \ge c_1 > 0$ gives $O(\epsilon_r^{1/2})$.)
-- **Boundary neighborhood for *arbitrary* $W \in \mathcal{W}^s_{\mathrm{corner}}$ (0-step homogeneous, `lem:moll` and `lem:compact`): sharp bound $\epsilon_r^{1/3}$!** Without $M_c$-homogeneity, $\epsilon_r^{3/8}$ is **false**! *(Exact counterexample: at an orthogonal corner $\alpha = \pi/2$ with two unit circles centered $(0,-1)$ and $(-1,0)$, set $\delta = \epsilon_r^{1/3}$, $s_2 = 2\delta$ on $\Gamma_0$ exiting at $\cos\varphi_2 = \delta$ ($\rho_2^+ = 1, \rho_2^- \approx \delta/2$), trace back $\tau_1 \approx 2\delta$ to $\Gamma_1$ ($\cos\varphi_1 \approx 1 \in \mathbb{H}_0$, $\rho_1^+ \approx 2.5\delta$), and place a circular wavefront $W$ ($F_1 \equiv 0$, $\rho_0 \approx 2.5\delta \ge \rho_{\min}^{\mathrm{dyn}}(Z)$) at distance $0.5\epsilon_r$ before $\Gamma_1$: on $|\omega - \omega_0| \le 0.02\delta$, $W$ stays inside $\partial_{\epsilon_r}\Omega_0$ and hits $\Gamma_2$ at $\cos\varphi_2 \approx \delta$, giving $|W \cap \partial_{\epsilon_r}\Omega_0| \ge 0.04\epsilon_r^{1/3} \gg \epsilon_r^{3/8}$.)*
-  Conversely, $\epsilon_r^{1/3}$ is **sharp** for all $W \in \mathcal{W}^s_{\mathrm{corner}}$ in the exact dynamical cone $B_{\max}(Z)$: any point $Z \in W \cap \partial_{\epsilon_r}\Omega_0$ near $\Gamma_a$ either (i) hits $\Gamma_a$ in $\mathbb{H}_k$ or has $\tau^+(Z) \ge r_0/2$ (giving $\eps_r^{3/8}$ or $\eps_r^{1/2}$ as above), (ii) enters a corner sequence with no grazing bounce ($\rho \ge c_1 > 0$, giving $\eps_r^{1/2}$), or (iii) enters a corner sequence whose unique grazing bounce (Lemma 2.1(b)) is at collision $m \ge 2$ with $\cos\varphi_m = \theta_m < c_0$. In case (iii), all intermediate bounces $1,\dots,m-1$ are non-grazing with $\rho_j^+ \le M_c\tau_0 + (2\mathcal{K}_{\min})^{-1}$, so $\chi_j \in [1, C]$, giving both $\rho(Z) \ge \rho_{\min}^{\mathrm{dyn}}(Z) \ge c'' \theta_m$ and $|d(\cos\varphi_m)/d\omega| = |\sin\varphi_m|\frac{1+x_m}{1+2x_m}\prod_{j=1}^{m-1}\chi_j^{-1} \ge c'/4 > 0$. On each dyadic shell $\cos\varphi_m \in [2^{-n}, 2^{-n+1}]$, the $\omega$-length is therefore at most $\frac{4}{c'} 2^{-n}$ (subdividing into $O(C_1/c'')$ uniform subcurves so $|F_1|\Delta\omega \le \frac{1}{2}\rho$), while $s_a \le \epsilon_r$ restricts each subcurve to length $\le C \epsilon_r^{1/2} 2^{n/2}$ (for $c'' 2^{-n} \ge \epsilon_r$; otherwise $\frac{4}{c'}2^{-n} \le C\epsilon_r$). Summing over $n \ge 0$ (over at most $2$ walls in $B(p_j, r_0)$ and at most $(2(\tau_{\max}/\tau_* + 1))^{M_c}$ distinct corner-sequence regimes crossed by $W$, by `l_bounded1step` of De Simoi–Tóth 2014) yields
-$$|W \cap \partial_{\epsilon_r}\Omega_0| \le \sum_{n=0}^\infty \min\!\left\{\frac{4}{c'} 2^{-n},\; C \epsilon_r^{1/2} 2^{n/2}\right\} \le C_s \epsilon_r^{1/3}.$$
-- **Consequence for mollification (`lem:moll`) and compactness (`lem:compact`):** Substituting $\epsilon^{1/3}$ in place of $\epsilon^{1/2}$ in BDL's mollification estimate (`3056737.tex`, Sec. 7, L5755) gives $\|f - \mathbf{M}_\epsilon^\sim f\|_s \le C \epsilon^{\frac{1}{3}(1 - 1/q)} |f|_{C^1}$ and changes the unstable-norm exponent condition $(\frac{1}{2}-s)(\frac{1}{\gamma}-1)-1 > 0$ to
-$$\left(\frac{1}{3} - s\right)\left(\frac{1}{\gamma} - 1\right) - 1 > 0,$$
-requiring $\frac{1}{\gamma} - 1 > 3$, i.e., **tightening BDL's $\gamma < 1/3$ to $\gamma < 1/4$** (satisfied by our choice $\gamma = 1/16$ in Lemma 2.5, with $\alpha = 1/3$ unaffected!). *(If one instead restricted $\mathcal{W}^s_{\mathrm{corner}}$ to $M_c$-homogeneous curves, `lem:moll` would tighten only to $\gamma < 3/11$, at the cost of re-proving `lem:relating`.)*
-
-### 4.2. Part (b) — Corner-gap interpolation and Dolgopyat parameter balance
-In BDL Secs. 6.3–8, the fake stable/unstable foliation is interpolated across gaps created by singularities $\mathcal{S}_{-j}^{\mathbb{H}}$. With corners, additional non-grazing corner gaps are created by $\mathcal{C}_{-j} = T^j(\mathcal{C}_0)$ ($j \ge 1$):
-
-1. **Second-derivative loss $\rho^{-4/5} \to \rho^{-1}$.** A non-grazing corner gap created by $\mathcal{C}_{-j-1} = T^{j+1}(\mathcal{C}_0)$ ($k_{j+1} = O(1)$) falls into **Case 2** of BDL's `Sublemma sub:gap` (`3056737.tex` L7445), which gives the exact lower bound
-$$|a - b| \ge \frac{C^{\pm 1} \rho k_W^2}{J^u_{T^{-j-1}\bar\gamma} T^{j+1}(x_{j+1})\, J^s_{V_1} T^{-j-1}(x_a)} \ge \frac{C^{\pm 1} \rho k_W^4}{(J^u_{T^{-j}\bar\gamma} T^j(x_j))^2}$$
-(strictly stronger than Case 1's $\rho^{26/9} k_W^{70/9} (J^u T^j)^{-35/9}$). Across the gap, the stable-direction slope/angle jump $\Delta\varphi$ satisfies $|\Delta\varphi| \le C / (J^u_{T^{-j-1}\bar\gamma} T^{j+1}(x_{j+1})\, J^s_{V_1} T^{-j-1}(x_a))$ (assuming the wavefront-radius analogue of the `lem:interpolate` slope estimate; see Sec. 6), so dividing by $|a-b|$ cancels the Jacobian product and gives $|\partial_{\bar x^u}\partial_{\bar x^s}\bar\sigma| \le C |\Delta\varphi| / |a-b| \le C k_W^{-2} \rho^{-1}$ and lifted bound
-$$|\partial_{x^u}\partial_{x^s} G_{i,j,\mathfrak{u}}|_\infty \le C \rho^{-1}$$
-(replacing BDL's $C\rho^{-4/5}$).
-
-2. **Four-point interpolation across a corner gap.** Interpolating the corner-gap bound $X = C k_W^{-2}\rho^{-1}|\bar x^u - \bar y^u|$ with the stable Hölder bound $Y = C \rho^{-31/105}|\bar y^s - \bar x^s|^{1/7}$ gives
-$$X^{1-7\varpi} Y^{7\varpi} \le C k_W^{-2+14\varpi} \rho^{-1 + \frac{74}{15}\varpi} |\bar y^u - \bar x^u|^{1-7\varpi} |\bar y^s - \bar x^s|^\varpi.$$
-Lifting by $k_W^2$ and using $k_W \le \rho^{-1/5}$ (so $k_W^{14\varpi} \le \rho^{-14\varpi/5}$) yields
-$$|\partial_{x^s} G(x^u, x^s) - \partial_{x^s} G(x^u, y^s) - \partial_{x^s} G(y^u, x^s) + \partial_{x^s} G(y^u, y^s)| \le C \rho^{-1 + \frac{32}{15}\varpi} |x^u - y^u|^{1-7\varpi} |x^s - y^s|^\varpi,$$
-since $\frac{74}{15} - \frac{14}{5} = +\frac{32}{15} > 0$. For $0 < \varpi \le \frac{1}{20}$, the exponent $1 - \frac{32}{15}\varpi$ strictly dominates all three exponents in BDL's `lem:gap holder` eq. `\eqref{largest}` ($\frac{2}{5} + \frac{36\varpi}{5}$, $\frac{4}{5} + \frac{11\varpi}{15}$, $\frac{18}{25} + \frac{103\varpi}{45}$), since $1 - \frac{32}{15}\varpi > \frac{4}{5} + \frac{11}{15}\varpi \iff \varpi < \frac{3}{43} \approx 0.0698$.
-
-3. **Checking BDL's Appendix B (`lem:hpr`, `lem:cancel`) and `eq:shortcutG` / `condF_A` / `eq:done`:**
-   - *`eq:shortcutG` (small box):* Replacing $\rho^{-4/5}$ by $\rho^{-1}$ at box scale $\rho = c\epsilon_r^\theta$ replaces $(1 + C\epsilon_r^{\theta/5})\epsilon_r$ by $C'\epsilon_r$ (directly from property (v), $C_{\mathrm{low}}^{-1} \le \partial_{x^u} G \le C_{\mathrm{up}}$), so $W_B^0$ still lies in $\mathcal{B}_{C''\epsilon_r, i, j}$ for a fixed uniform $C''$.
-   - *`condF_A` ($|M'_A|$):* $|M'_A(x^s)| \le \int_0^{|x_A^u|} C\epsilon_r^{-\theta}\,du \le C \epsilon_r^{1-\theta}$ (degrading BDL's $C\epsilon_r^{1-4\theta/5}$, still $\to 0$ for $\theta < 1$).
-   - *`lem:hpr` (`eq:h-a`, `eq:deriv-done`):* $\partial_{x^s} G(M_A, \mathbf{h}_A^s) = 1 + O(\epsilon_r^{1-\varsigma})$ (since $|M_A| \le C\epsilon_r$ and $|\partial_{x^u}\partial_{x^s} G| \le C\epsilon_r^{-\varsigma}$), giving $|1 - (\mathbf{h}_A^s)'| \le C \epsilon_r^{1-\varsigma}$ (since $\theta < \varsigma < 1$).
-   - *`eq:o-ab`, `eq:onceclosealways`, `eq:h-ab` (`eq:below-o`):*
-     * `eq:o-ab` gives $\partial_{x^s}(\boldsymbol{\omega}_B - \boldsymbol{\omega}_A) = [M_B(\boldsymbol{\beta}_B) - M_A(\boldsymbol{\beta}_A)](1 + O(\epsilon_r^{1-\varsigma}))$.
-     * `eq:h-ab` does **not** need BDL's expansion around $s=0$ (which gave $\epsilon_r^{\theta - 4\varsigma/5}$ and would blow up when $\theta < \varsigma$): from $G(M_A(\boldsymbol{\beta}_A), \boldsymbol{\beta}_A) = x^s = G(M_B(\boldsymbol{\beta}_B), \boldsymbol{\beta}_B)$, subtracting gives $|\int_{\boldsymbol{\beta}_A}^{\boldsymbol{\beta}_B} \partial_{x^s} G(M_B\circ\boldsymbol{\beta}_B, s)\,ds| = |\int_{M_A\circ\boldsymbol{\beta}_A}^{M_B\circ\boldsymbol{\beta}_B} \partial_{x^u} G(u, \boldsymbol{\beta}_A)\,du|$; using $\partial_{x^s} G(M_B\circ\boldsymbol{\beta}_B, s) = 1 + O(\epsilon_r^{1-\varsigma}) \ge C_{\mathrm{low}}^{-1}$ (from (ii) and $|\partial_{x^u}\partial_{x^s} G|\le C\epsilon_r^{-\varsigma}$) and $|\partial_{x^u} G|_\infty \le C_{\mathrm{up}}$ gives $|\boldsymbol{\beta}_B(x^s) - \boldsymbol{\beta}_A(x^s)| \le C_{\mathrm{low}} C_{\mathrm{up}} |M_B(\boldsymbol{\beta}_B(x^s)) - M_A(\boldsymbol{\beta}_A(x^s))|$ (with $C_{\mathrm{low}} \le 2$ for small $\epsilon_r$).
-     * Similarly `eq:onceclosealways` is replaced directly by property (v) applied to the stable fake foliation: $C_{\mathrm{low}}^{-1} d(W_A, W_B) \le |M_B(x^s) - M_A(x^s)| \le C_{\mathrm{up}} d(W_A, W_B)$.
-     * Together with $|M'_A| \le C\epsilon_r^{1-\theta}$, these yield $\inf_{x^s} |\partial_{x^s}(\boldsymbol{\omega}_B - \boldsymbol{\omega}_A)| \ge c\, d(W_A, W_B)$ for all sufficiently small $\epsilon_r$.
-   - *`eq:four-point-at-work` and the subtle $\epsilon_r^{-\theta\varpi}$ loss in `eq:amazing`:*
-     * Setting $\rho = \epsilon_r^\varsigma$ and $|u| \le C\epsilon_r$ in the lifted four-point bound yields
-       $$|\partial_{x^s} G(u, x^s) - \partial_{x^s} G(u, y^s)| \le C \epsilon_r^{(1-\varsigma) + \varpi(\frac{32}{15}\varsigma - 7)} |x^s - y^s|^\varpi.$$
-       The exponent is strictly positive whenever $0 < \varpi < \frac{1-\varsigma}{7 - 32\varsigma/15}$ (in particular for $0 < \varpi \le (1-\varsigma)/7$). Multiplying by $|M_B - M_A| \le C\epsilon_r$ still gives $\le C\epsilon_r |x^s - y^s|^\varpi$.
-     * However, for the endpoint term $|M_B(\boldsymbol{\beta}_B(x^s)) - M_B(\boldsymbol{\beta}_B(y^s))| \le C\epsilon_r^{1-\theta} |x^s - y^s|$ (BDL line 7617), inserting $|x^s - y^s|^{1-\varpi} \le (2c\epsilon_r^\theta)^{1-\varpi}$ yields $C\epsilon_r^{1-\theta\varpi} |x^s - y^s|^\varpi$ (losing $\epsilon_r^{-\theta\varpi}$ relative to BDL's $C\epsilon_r$).
-     * Propagating both $|\boldsymbol{\omega}_A - \boldsymbol{\omega}_B|_{C^{1+\varpi}} \le C\epsilon_r^{1-\theta\varpi}$ and $\epsilon_r^{1-4\varsigma/5} \to \epsilon_r^{1-\varsigma}$ into BDL's `eq:done` (line 6676) shifts only the first term to $\epsilon_r^{-\frac{(1+\varpi)\vartheta + (2+\varpi)\theta}{2}} b^{-\varpi/2}$ and $\epsilon_r^{1-4\varsigma/5}$ to $\epsilon_r^{1-\varsigma}$.
-   - **Nonempty explicit parameter window:** Taking $\alpha = \frac{1}{3}$ (compatible with `lem:moll`'s tightened $\gamma < \frac{1}{4}$ via $\beta = \frac{1}{4}, q = 2, \gamma = \frac{1}{16}$ in Lemma 2.5!), $\theta = \frac{1}{1+2\alpha} = \frac{3}{5}$, $\varsigma = \frac{1+\alpha}{1+2\alpha} = \frac{4}{5}$, $\varpi = \frac{1}{40}$, $\vartheta = 2 + 4\theta = \frac{22}{5}$:
-     * $1 - \varsigma = \varsigma - \theta = \alpha\theta = \frac{1}{5}$;
-     * $\varpi = \frac{1}{40} \le \min\{\frac{\theta}{5} = \frac{3}{25},\; \frac{1-\varsigma}{7} = \frac{1}{35},\; \frac{1}{20}\}$;
-     * `lem:gap holder` dominant exponent: $1 - \frac{32\varpi}{15} = \frac{71}{75} \approx 0.9467 > \max\{\frac{29}{50} = 0.5800,\; \frac{491}{600} \approx 0.8183,\; \frac{1399}{1800} \approx 0.7772\}$;
-     * `eq:four-point-at-work` exponent: $(1-\varsigma) + \varpi(\frac{32}{15}\varsigma - 7) = \frac{203}{3000} \approx 0.0677 > 0$;
-     * Setting $b = \epsilon_r^{-\frac{(1+\varpi)\vartheta + (2+\varpi+2\alpha)\theta}{\varpi}} = \epsilon_r^{-245}$ satisfies the second term bound ($245 \ge \frac{38}{5}$) and yields the Dolgopyat exponent $\gamma_{\mathrm{Do}} = \frac{\alpha\theta}{\text{exp}(b)} = \frac{1/5}{245} = \frac{1}{1225}$ (compared to BDL's $\frac{1}{1222}$). $\square$
-
-*(Remark: Proposition 3(b) is conditional on rewriting BDL's holonomy/interpolation lemmas in wavefront radii $(\rho_j, \sigma_j)$ as listed explicitly in Sec. 6 below; it proves that the corner-gap $\rho^{-1}$ loss and the $\epsilon_r^{-\theta\varpi}$ endpoint loss do **not** close the Dolgopyat parameter window.)*
-
----
-
-## 5. Zero-Angle Cusps and Flat-Point Cusps
-
-For a dispersing cusp $y = \pm x^b$ ($b \ge 2$) or exponential cusp $y = \pm e^{-1/x}$ with mouth at $x = x_{\mathrm{enter}}$, a nearly vertical ray turning around at $x_{\min} \ll x_{\mathrm{enter}}$ undergoes $n \sim x_{\min}^{-(b-1)} \to \infty$ bounces (matching the known polynomial map decay $\sim c n^{-1}$ for $b=2$ in Bruin–Melbourne–Terhesiu 2021). However, in **continuous time**, once the ray deflects toward the mouth ($\alpha \to \pi/2$), it exits at horizontal speed $\approx 1$, so the **total physical excursion time** approaches $2(x_{\mathrm{enter}} - x_{\min}) \to 2 x_{\mathrm{enter}} = O(1)$ (numerically verified in Sec. 7.3 below, even for $b=2,3,4$ and $y = \pm e^{-1/x}$!). Thus there is no long-time trapping analog of the drive-belt MUPOs in Theorem 1. Whether zero-angle dispersing cusp flows actually mix exponentially (or stretched-exponentially), rather than merely rapidly as proved in Bálint–Melbourne (2008) Theorem 3.2, remains **open**.
-
----
-
-## 6. Precise Accounting of What Remains Open
-
-For full honesty, the following steps are **not** proved here and remain open:
-
-1. **Unconditional exponential mixing for finite-horizon dispersing flows with simple positive-angle corners:** First, Theorem 2 gives targeted corner adaptations of BDL Secs. 2–5 in the redefined $\varphi$-graph metric rather than a line-by-line rewrite of every sentence of BDL Secs. 4–5 (in particular, full verification of the $\varphi$-graph metric replacement across all constants of `lem:compact`, `lem:embedding`, and `prop:L_t`). Second, completing the BDL 2018 Dolgopyat argument requires rewriting and checking line by line in flow wavefront radii $(\rho_j, \sigma_j)$ (avoiding map-slope blowup $\mathcal{V}_j \to \infty$ near immediate grazing collisions at corners):
-   - BDL Sec. 6.2–6.4: `lem:jac holonomy`, `lem:holder jac`, `lem:interpolate` (including mixed corner-gap + grazing-gap cases and verifying the exact corner-gap slope jump $|\Delta\varphi| \le C/(J^u T^{j+1} J^s T^{-j-1})$ used in Prop. 3(b)), and lifting the map foliation to a flow foliation (Sec. 6.5, checking properties (i)–(viii));
-   - BDL Appendix B: `lem:disco` (shifting the time window in `Remark rem:atleastL03` by $2M_c r_0$ to accommodate corner sequences) and verifying that the non-grazing corner gap analogue of `eq:shortcutG` preserves bounded overlap of the covering $\{\mathcal{B}_{C''\epsilon_r, i, j}\}$ and the exact inequality chain `lem:dolgolemma` $\to$ `prop:dolgo` $\to$ Butterley (2016) (BDL Sec. 9).
-2. **Non-simple corners / multiple corners / tangential corner sequences:** Relaxing (A0) or allowing $\alpha_j = 0$ (cusps).
-3. **Exponential or stretched-exponential mixing for zero-angle dispersing cusps and Bunimovich flowers:** Both are known to be rapid mixing (BM 2008), and Theorem 1 does not obstruct them; proving or disproving exponential decay requires new techniques.
-4. **Sharp lower bound on $C_{f,g}(t)$ for a *fixed* smooth pair $(f,g)$ in drive-belt stadia:** Theorem 1 rules out uniform exponential/stretched-exponential/rapid-mixing bounds and gives a residual $G_\delta$ set of counterexamples in $C_c^\infty(\operatorname{int}\Omega)^2$, but does not evaluate the exact asymptotic of $C_{f,g}(t)$ for an arbitrary fixed $(f,g)$ with nonzero projection onto the MUPO family.
-
----
-
-## 7. Numerical Verification & Convergence Tables
-
-Reproduced on 1 CPU core (`OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1`, ~12 s runtime) by:
-```bash
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-011433/verify_billiards.py
-```
-Full structured output is saved in [verification_data.json](file://verification_data.json).
-
-### 7.1. Theorem 1 — Drive-belt stadium ($R=1.0, r=0.3, \phi=2.5$)
-Parameters: $\alpha = 0.9292036732$, $d = 0.8737509560$, $L_{\tan} = 0.5229156081$, $|Q| = 3.2375336293$, $c_1 = \alpha R/16 = 0.0580752296$, $c_2 = 0.0017685463$, $c_2/2 = 0.0008842732$.
-- $C^1$ tangent-join error: `2.22e-16`.
-- Cross-check of fast circle propagator vs. full 4-wall simulator ($m=40, t_m=80.0$, 200 trajectories): `any_hit_non_R = False`, `max_pos_err = 8.31e-14`, `max_vel_err = 5.57e-14`, `max_L_err = 1.30e-15`.
-- Period-3 equilateral-triangle MUPO ($s=3, j=1, \alpha_3 = 0.4056049, c_1^{(3)} = 0.0190127, m=50, t_m = 259.8076$, 500 trajectories in full 4-wall simulator): `all_500_ok = True`, `max_L_err = 4.80e-14`, `max_qpar_shift = 0.006337` (vs. half-chord `0.866025`).
-
-**Correlation scaling vs. horizon $m$** (every sample stayed in $\operatorname{int}\Gamma_R$, `min_f1_on_Km = 1.000` for all $m$):
-
-| $m$ | $t_m = 2mR$ | $N$ | $\mathbb{E}[f_m]$ | $t_m C_{f_m,f_m}(t_m) \pm \mathrm{SE}$ | Lower bound $c_2/2$ |
+# PC-011433 · A physical-time obstruction to exponential mixing in drive-belt stadia and related circular-arc billiards
+
+**Partial result.** For the flow in a drive-belt stadium, some fixed smooth pairs have correlations that fail every exponential and stretched-exponential bound. Section 2 gives a direct proof for drive-belts and related tables with a circular focusing arc longer than a semicircle and its disk inside the table. This answers the question negatively for these focusing examples in [Demers and Liverani, §8.7, Problem 8.11](https://arxiv.org/pdf/2606.10155#page=41). The straight-stadium obstruction is known. Section 3 gives an alternative elementary proof. We leave exponential mixing for dispersing corners, cusps and Bunimovich flowers open.
+
+Let $Q$ be a bounded planar table including its boundary. Write $\Omega^\circ=\operatorname{int}Q\times S^1$, $p=(\cos\theta,\sin\theta)$ and $\Phi^t$ for the unit-speed specular flow. We assume the flow is defined almost everywhere and preserves normalized Liouville measure. The correlation at physical time $t$ is computed using
+
+$$
+ d\mu=\frac{dq\,d\theta}{2\pi |Q|},\qquad
+ C_{f,g}(t)=\int f\,(g\circ\Phi^t)\,d\mu-\int f\,d\mu\int g\,d\mu .
+$$
+
+The negative result already holds for real $f,g\in C_c^\infty(\Omega^\circ)$. Such functions vanish near collisions and satisfy the reflection identification. Subtracting means leaves correlations unchanged.
+
+## 1. What was known
+
+### 1.1. Straight Bunimovich stadia — a fixed-observable result
+
+[Bálint, Butterley and Melbourne (BBM), arXiv:1710.02671, §§9.3–9.4](https://arxiv.org/pdf/1710.02671#page=51) treat straight stadia as well as Lorentz flows. Their stadium has two equal semicircles joined by parallel segments. There are two separate conclusions.
+
+* [Theorem 9.13](https://arxiv.org/pdf/1710.02671#page=55) gives $C_{v,w}(t)=O(1/t)$. In their notation, for $0<\eta\le1$ some $m\ge1$ suffices for $v\in C^\eta\cap C^{0,\eta}$ and $w\in C^{\eta,m}$. This asks for Hölder regularity of $v$ also along the flow and of the flow derivatives of $w$ through order $m$. See also [Bálint and Melbourne (BM), §3.3, Theorem 3.4](https://arxiv.org/pdf/0805.3048#page=11).
+* [Proposition 9.14 and its application in §9.4](https://arxiv.org/pdf/1710.02671#page=56) exclude $C_{v,v}(t)=o(1/t)$ for **typical fixed Hölder observables**. This is an autocorrelation statement. It gives neither a positive lower bound at every large time nor an asymptotic for every pair.
+
+The input to the fixed-observable obstruction is the flow limit theorem of [Bálint and Gouëzel (BG), arXiv:math/0502453, Corollary 1.4(1)](https://arxiv.org/pdf/math/0502453#page=5). Let $v$ be centered. In the rectangle $[0,\ell]\times[-R,R]$ between the semicircles, average $v$ along vertical trajectories traveling in both directions. With the normalization in the arXiv version, rescaled from $R=1$, this average is
+
+$$
+ J_v=\frac{1}{4R\ell}\int_0^\ell\int_{-R}^R
+ \big[v((x,y),(0,1))+v((x,y),(0,-1))\big]\,dy\,dx .
+$$
+
+BBM cite [Corollary 1.6(1) in the later text](https://math.bme.hu/~pet/pub/stadium11.pdf#page=5), where the integral is scaled by an extra factor of two for $R=1$. Only its nonvanishing matters here. For $J_v\ne0$, BG give convergence in distribution of
+$V_T/\sqrt{T\log T}$, where $V_T=\int_0^T v\circ\Phi^u\,du$, to a nondegenerate normal law. Here “typical” means $J_v\ne0$. Since $J$ is continuous in the sup norm and nontrivial, its kernel is a proper closed hyperplane among centered Hölder observables. For example, center a nonnegative, nonzero smooth interior bump supported away from vertical velocities. Its average on the bouncing-ball family becomes the negative of its original space mean.
+
+By invariance and Fubini,
+
+$$
+ \|V_T\|_2^2=2\int_0^T(T-u)\,C_{v,v}(u)\,du .
+$$
+
+If $C_{v,v}(u)=o(1/u)$, split at a fixed $U$ beyond which $|C_{v,v}(u)|\le\varepsilon/u$. The two parts are bounded in absolute value by $O_U(T)$ and $2\varepsilon T\log(T/U)$. Thus $\|V_T\|_2^2=o(T\log T)$, forcing the normalized integral to converge to zero in probability, contrary to BG. In particular, the known obstruction already applies to fixed smooth examples. The elementary comparison in §3 only recovers the obstruction to fast mixing.
+
+### 1.2. Drive-belt collision maps and the elapsed-time question
+
+[Mohr and Zhang, arXiv:1709.00528, §6.2.2, Theorem 21, equation (85)](https://arxiv.org/pdf/1709.00528#page=30) already give a nonstandard central limit theorem for the skewed (drive-belt) **collision map** $T$. For a centered map observable $f$ satisfying their regularity assumptions, including Hölder continuity near the two-periodic diameter family, the sums $\sum_{k=0}^{n-1} f\circ T^k$ have a nondegenerate Gaussian limit after scaling by $\sqrt{n\log n}$ when $I_f\ne0$. In [their unit-radius coordinates](https://arxiv.org/pdf/1709.00528#page=29), $\theta_0$ is the major arc angle, $r'$ measures arclength from its endpoint, and this condition reads
+
+$$
+ A=[0,\theta_0-\pi]\cup[\pi,\theta_0],\qquad
+ I_f=\frac{1}{2(\theta_0-\pi)}\int_A f(r',0)\,dr'\ne0 .
+$$
+
+Here zero denotes normal incidence. For earlier correlation bounds for the maps of both types of stadia see [Chernov and Zhang, Theorem 3](https://arxiv.org/pdf/math-ph/0409022#page=6). See also [Bruin, Melbourne and Terhesiu, Example 8.1 and Proposition 8.2](https://arxiv.org/pdf/1811.07775#page=37) for the straight-stadium map.
+
+[Mohr and Zhang's §6.2.2](https://arxiv.org/pdf/1709.00528#page=28) uses the name “drivebelt”, specifies $\theta_0\in(\pi,3\pi/2)$ and prints unit radii for both arcs. For the outer-tangent geometry of §2.1, projecting the center separation $d$ onto the common normal gives $d\cos(\pi-\phi)=R-r$. Equal radii and distinct centers would thus force $\phi=\pi/2$. We cite the map theorem under its own hypotheses. The proof below works directly for unequal radii over the full range $\pi<2\phi<2\pi$.
+
+A map sum stops at a prescribed number of collisions. To use it for the flow one would need a suspension argument. For a flight time $h(x)$ the observable associated to a complete flight is $\int_0^{h(x)} v(\Phi^u x)\,du$. By time $t$ the number of such terms depends on the initial point, and the first or last flight may be partial. Section 2 follows a set of positive volume up to a prescribed time, including the displacement along the final chord. The periodic families themselves are familiar from [Dettmann and Georgiou, §II](https://arxiv.org/pdf/1111.7124#page=3). The question here concerns centered correlations in the closed table.
+
+## 2. The flow in drive-belt stadia and related circular-arc tables
+
+**Theorem 1.** Take a drive-belt stadium with $0<r<R$, common outer tangents and major-arc half-angle $\pi/2<\phi<\pi$. More generally suppose a regular circular focusing boundary arc of radius $R$ and angle $2\phi>\pi$ is part of $\partial Q$, with its closed disk contained in $Q$ and the open disk in $\operatorname{int}Q$. For a full circle one can choose a proper subarc. This includes the condition $2\phi>2\pi(1-1/s)$ for some integer $s\ge2$, since $s=2$ already suffices.
+
+There are smooth $0\le f_m\le1$ supported in one compact subset of $\Omega^\circ$ such that, writing $\alpha=\phi-\pi/2$ and $t_m=2mR$,
+
+$$
+ C_{f_m,f_m}(t_m)\ \ge\ \frac{c_2}{2t_m},\qquad
+ c_2=\frac{\alpha^2 R^3}{48\pi |Q|},\qquad
+ \|f_m\|_{C^k}\le A_k t_m^k\quad(k=0,1,\ldots).
+$$
+
+The drive-belt estimate holds for every integer $m\ge1$. In the stated extension we only need the estimate for sufficiently large $m$. It precludes a uniform estimate in any fixed $C^k$ norm with rate $e^{-ct^\gamma}$, $c,\gamma>0$. There are also **fixed smooth pairs** violating all such rates, including the pair-dependent version in the problem. On the ordinary collision suspension the rapid-mixing estimate of BM Theorem 2.1 fails. These conclusions concern the indicated classes of observables. The lower bound above uses $f_m$ varying with $m$.
+
+### 2.1. Geometry and free flight
+
+Put the center at the origin and orient the arc $\Gamma_R$ to cover polar angles $[\pi-\phi,\pi+\phi]$. The endpoints of the vertical diameter have angular clearance at least $\alpha$ from the ends of $\Gamma_R$. The drive-belt is the convex hull of two disks, so the disk condition holds. With the small center at $(d,0)$, a common outer normal makes angle $\pi-\phi$ with the horizontal. Projection onto this normal and its tangent gives
+
+$$
+ d=\frac{R-r}{\cos(\pi-\phi)},\qquad
+ L_{\rm tan}=(R-r)\tan(\pi-\phi).
+$$
+
+The two sectors and two trapezoids have total area
+$|Q|=R^2\phi+r^2(\pi-\phi)+(R+r)L_{\rm tan}$.
+
+Use coordinates $a=q\cdot p$, $L=q_1p_2-q_2p_1$, and $\theta$. Then
+
+$$
+ q=a p+L(\sin\theta,-\cos\theta),\qquad dq\,d\theta=da\,dL\,d\theta
+$$
+
+in absolute Jacobian. Write $\beta$ for the representative of $\theta-\pi/2$ modulo $\pi$ in $[-\pi/2,\pi/2)$. This folds the two near-vertical orientations together.
+
+First evolve in the **full disk**. Free flight preserves $L$, and reflection adds a radial impulse, preserving $L$ again. Set
+
+$$
+ h_L=\sqrt{R^2-L^2},\qquad D(L)=2h_L,\qquad \psi(L)=\arcsin(L/R).
+$$
+
+The coordinate $a$ travels at unit speed from $-h_L$ to $h_L$ and jumps back to $-h_L$ at reflection. Thus, starting at $a_0$ and away from a terminal collision,
+
+$$
+ k(t)=\left\lfloor\frac{a_0+h_L+t}{D(L)}\right\rfloor,\qquad
+ a(t)=a_0+t-k(t)D(L).
+$$
+
+At the forward impact $q=h_Lp+L(\sin\theta,-\cos\theta)$ has polar angle $\theta-\psi$. Reflection changes $\theta$ by $\pi-2\psi$ modulo $2\pi$. Consequently the $k$th impact has polar angle
+
+$$
+ \theta_0+(k-1)(\pi-2\psi)-\psi,\qquad k=1,2,\ldots .
+$$
+
+Whenever all these impacts are in the relative interior of $\Gamma_R$, all intervening open chords lie in $\operatorname{int}Q$ by the disk condition. Induction at the impacts then identifies the disk trajectory with the actual trajectory up to the prescribed time.
+
+### 2.2. A returning set and its centered correlation
+
+Take smooth cutoffs $0\le\chi_i\le1$, equal to one on $[-1/2,1/2]$, with $\chi_1,\chi_2$ supported in $[-3/4,3/4]$ and $\chi_3$ supported in $[-1,1]$. One explicit choice used in the code, for outer radius $b$, is the ratio
+$E(1-z)/(E(z)+E(1-z))$, where $z=(|x|-1/2)/(b-1/2)$ and $E(z)=e^{-1/z}$ for $z>0$, zero otherwise. Define
+
+$$
+ c_1=\frac{\alpha R}{16},\qquad
+ f_m(q,p)=\chi_1(a/R)\,\chi_2(\beta/\alpha)\,
+              \chi_3\left(\frac{t_m L}{c_1R}\right).
+$$
+
+The angular cutoff vanishes near the cut of $\beta$. On the support,
+
+$$
+ |a|\le 3R/4,\qquad |\beta|\le3\alpha/4,\qquad
+ |L|\le c_1R/t_m=\alpha R/(32m).
+$$
+
+Thus $|q|^2=a^2+L^2<(4R/5)^2$. This gives a common compact interior support and smoothness across the angular cut.
+
+**Count the reflections.** On the entire support $h_L>7R/8$ and
+
+$$
+ 0\le\delta_m:=t_m-mD(L)=\frac{2mL^2}{R+h_L}
+ \le\frac{t_m L^2}{R^2}\le\frac{\alpha^2 R}{512m}<\frac R8 .
+$$
+
+Hence $-h_L<a_0+\delta_m<h_L$, so the disk count is exactly $m$. Since $|\psi|\le 2|L|/R\le\alpha/(16m)$, the $k$th impact for $1\le k\le m$ deviates from one of the vertical endpoints by at most
+
+$$
+ |\beta_0|+(2k-1)|\psi|\ \le\ 3\alpha/4+\alpha/8<\alpha.
+$$
+
+The disk calculation therefore applies throughout the support in the given table.
+
+**Return of the core.** Define
+
+$$
+ K_m=\left\{|a|\le R/3,\quad |\beta|\le\alpha/4,\quad
+                    |L|\le c_1 R/(2t_m)\right\}.
+$$
+
+On this set $f_m=1$, and at $t_m$ we have $|a(t_m)|\le R/3+R/8<R/2$, $|\beta(t_m)|\le\alpha/4+2m|\psi|<\alpha/2$, and unchanged $L$. Thus $f_m\circ\Phi^{t_m}=1$ on $K_m$.
+
+**Subtract the means.** The two orientations give total angular width $\alpha$ on $K_m$ and $3\alpha$ on the support box. Hence
+
+$$
+ \mu(K_m)=\frac{(2R/3)\,\alpha\,(c_1R/t_m)}{2\pi|Q|}
+           =\frac{c_2}{t_m},\qquad
+ \int f_m\,d\mu\le
+ \frac{(3R/2)(3\alpha)(2c_1R/t_m)}{2\pi|Q|}
+           =\frac{C_1}{t_m},
+ \quad C_1=\frac{9\alpha^2R^3}{32\pi|Q|}.
+$$
+
+Nonnegativity bounds the product integral below by $\mu(K_m)$. The mean correction is small even at $m=1$, since $|Q|\ge\pi R^2$ gives
+
+$$
+ \frac{2C_1^2}{c_2}=\frac{243\,\alpha^2 R^3}{32\pi |Q|}
+ \ \le\ \frac{243}{128}R<2R\le t_m .
+$$
+
+Consequently
+
+$$
+ C_{f_m,f_m}(t_m)\ge \frac{c_2}{t_m}-\frac{C_1^2}{t_m^2}
+                      \ge\frac{c_2}{2t_m}.
+$$
+
+### 2.3. Norms and the meaning of rapid mixing
+
+For each fixed $k$ the chain rule gives $\|f_m\|_{C^k}\le A_k t_m^k$. Only the factor involving $L$ is rescaled with $m$. Interpolating the bounded sup norm with the Lipschitz bound gives $\|f_m\|_{C^\eta}\le A_\eta t_m^\eta$ for $0<\eta<1$. Constants throughout may depend on the fixed table and the cutoffs. A uniform correlation estimate with factor $\|f\|_{C^k}\|g\|_{C^k}e^{-ct^\gamma}$ would give $O(t_m^{2k}e^{-ct_m^\gamma})=o(1/t_m)$, a contradiction. The same argument works for Hölder norms.
+
+For rapid mixing one must control **all fixed orders of differentiation in time with the same power of $t_m$**. Use the suspension $M^h$ over successive collisions, with $x$ a regular outgoing collision, $h(x)$ the free-flight length, and $u$ time since the collision. The base distance $d$ is from the usual arclength and angle coordinates on smooth boundary pieces. With $X$ the flow derivative, write $v_j(x,u)=(X^jf)(\Phi^u x)$. The norm in [BM §2, Theorem 2.1](https://arxiv.org/pdf/0805.3048#page=5) is
+
+$$
+ \|f\|_{m_0,\eta}=\sum_{j=0}^{m_0}\left(
+ \|v_j\|_\infty+
+ \sup_{\substack{x\ne y\\0\le u\le\max\{h(x),h(y)\}}}
+ \frac{|v_j(x,u)-v_j(y,u)|}{d(x,y)^\eta}\right).
+$$
+
+We test the estimate itself, without assuming a particular tower construction.
+
+In free flight $Xa=1$, $X\theta=XL=0$, so
+
+$$
+ X^j f_m=R^{-j}\chi_1^{(j)}(a/R)\chi_2(\beta/\alpha)
+                       \chi_3(t_m L/(c_1R)).
+$$
+
+These formulas extend through collisions by zero near the boundary. Each derivative is uniformly bounded and has spatial and angular Lipschitz constant $O_j(t_m)$. At a common height within both flights the position and direction are $(q(x)+up(x),p(x))$. Whenever one evaluation is nonzero its preceding and following collision points are strictly inside the chosen arc, with uniform clearance from the joins and from grazing. Indeed, the adjacent endpoint angles are $\theta-\psi$ and $\theta+\pi+\psi$, and $h_L-|a|>R/8$. On this compact regular part of the base both the flight parametrization at bounded height and $h=2h_L$ are uniformly Lipschitz. For $f=f_m$ and nearby bases this gives
+
+$$
+ |v_j(x,u)-v_j(y,u)|
+ \le B_j\min\{1,t_m d(x,y)\}\le B_j t_m^\eta d(x,y)^\eta .
+$$
+
+For bases separated by a fixed distance the sup bound suffices.
+
+For clarity, BM print the height range up to $\max(h(x),h(y))$. The same estimate holds there for all sufficiently large $m$, even using suspension continuation on the shorter flight. To see this, take $H$ bounding all single flights (the diameter of $Q$ suffices). From any point in the support, the preceding $\lceil H/R\rceil+2$ disk impacts stay on the arc for large $m$. This follows from the same angular calculation backwards, since the initial margin is at least $\alpha/4$ and each angular correction is $O(1/m)$ over this fixed number of impacts. Their full chords have length $>R$. Thus any base point leading to a nonzero evaluation within time $H$ is in a compact region of regular arc collisions with a smooth next flight. If the bases are close enough, their heights differ by less than $R/8$. Between their roofs both evaluations then vanish by the distance to collisions. This argument also permits zero extension at the shorter roof.
+
+It follows for each $m_0$ and $0<\eta<1$ that
+
+$$
+ \|f_m\|_{m_0,\eta}\le B(m_0,\eta)t_m^\eta .
+$$
+
+A bound $C\|f\|_{m_0,\eta}\|g\|_{m_0,\eta} t^{-b}$ with $b>1+2\eta$ would contradict §2.2. BM rapid mixing requires some $\eta\in(0,1)$ for which **every** integer power is available by taking a sufficiently high finite $m_0$. Already $b=3$ is impossible for each such $\eta$.
+
+### 2.4. From the family to fixed smooth pairs
+
+Fix a compact $K\subset\Omega^\circ$ containing all the supports, for instance $\{|q|\le4R/5\}\times S^1$. Use the Fréchet space
+
+$$
+ E_K=\{f\in C^\infty(\Omega^\circ):\operatorname{supp}f\subset K\},
+ \qquad p_k(f)=\|f\|_{C^k}.
+$$
+
+It is a closed subspace of $C^\infty(\Omega^\circ)$ in the topology of smooth convergence on compact sets, with the indicated increasing seminorms. The fixed support matters for the Baire argument.
+
+For fixed $c,\gamma>0$ put $B_m(f,g)=e^{ct_m^\gamma}C_{f,g}(t_m)$. These are continuous bilinear forms, since $|C_{f,g}(t_m)|\le 2p_0(f)p_0(g)$. For any positive integer $N$ the set
+
+$$
+ F_N=\{(f,g)\in E_K^2:\ |B_m(f,g)|\le N\ \text{for all }m\}
+$$
+
+is closed. If it contained a nonempty open set, then for some $(f_0,g_0)$, $k$ and $\epsilon>0$, all four pairs $(f_0\pm u,g_0\pm v)$ would be in $F_N$ whenever $p_k(u),p_k(v)<\epsilon$. Alternating the four evaluations gives $4B_m(u,v)$, so $|B_m(u,v)|\le N$ there. Scaling both arguments would give $|B_m(f,g)|\le 4N\epsilon^{-2}p_k(f)p_k(g)$ uniformly in $m$, contradicting §2.3. Thus each $F_N$ has empty interior.
+
+Take the intersection of the open dense complements over $N$ and all positive rational $c,\gamma$. By Baire it is dense in $E_K^2$ and in particular nonempty. A bound for any positive real $c,\gamma$ implies one for smaller positive rationals at $t\ge1$, with a change of constant for any omitted initial times. Thus **the same fixed pair** can violate all exponential and stretched-exponential estimates, even allowing $C,c,\gamma$ to depend on that pair. The residual-set statement is in $E_K^2$ only. This argument gives no $1/t$ lower bound for a fixed drive-belt pair.
+
+### 2.5. Other circular periodic families
+
+The diameter already suffices for Theorem 1. For comparison with the period-three numerical check, here are the details for the other circular families in [Dettmann and Georgiou, §II](https://arxiv.org/pdf/1111.7124#page=3). Let $s\ge3$, $1\le j<s/2$, $\gcd(s,j)=1$, and $\alpha_s=\phi-\pi(1-1/s)>0$. Put
+
+$$
+ \psi_*=\pi/2-j\pi/s,\quad L_*=R\sin\psi_*,\quad
+ D_*=2R\cos\psi_*,\quad N=ms,\quad T_m=ND_* .
+$$
+
+For $\theta_*=\pi/s+\psi_*$ the first ideal impact angle is $\pi/s$. Successive angles increase by $2\pi j/s$, visiting the $s$ vertices at angles $(2i+1)\pi/s$ in some order. Each has clearance at least $\alpha_s$. Use the signed angular difference $\zeta=\theta-\theta_*$ modulo $2\pi$ near zero, with just one directional window. Set
+
+$$
+ c_*=\min\left\{\frac{\alpha_s R^2\cos^2\psi_*}{16},
+                   \frac{R^2\cos^2\psi_*}{12\tan\psi_*}\right\},\qquad
+ f_m^{(s,j)}=\chi_1(2a/D_*)\chi_2(\zeta/\alpha_s)
+                    \chi_3\big(T_m(L-L_*)/c_*\big).
+$$
+
+The support stays in a compact interior set for large $m$, since $|a|\le3D_*/8<D_*/2$ and $L\to L_*$ uniformly there. Taylor's formula at $L_*$, with $D'(L_*)=-2\tan\psi_*$ and $\psi'(L_*)=1/(R\cos\psi_*)$, gives on the support
+
+$$
+ \begin{aligned}
+ |T_m-ND(L)|&\le\frac{\tan\psi_*}{R\cos\psi_*}\,c_*+O(T_m^{-1})
+                \le D_*/24+O(T_m^{-1}),\\
+ 2N|\psi(L)-\psi_*|&\le\frac{c_*}{R^2\cos^2\psi_*}+O(T_m^{-1})
+                \le\alpha_s/16+O(T_m^{-1}).
+ \end{aligned}
+$$
+
+For large $m$ these are less than $D_*/12$ and $\alpha_s/8$, respectively. Since $3D_*/8+D_*/12=11D_*/24<D(L)/2$ eventually, there are exactly $N$ disk impacts. Their displacement in angle from the ideal vertices is at most $3\alpha_s/4+\alpha_s/8<\alpha_s$. After $N$ impacts the ideal direction has returned modulo $2\pi$.
+
+On $|a|\le D_*/6$, $|\zeta|\le\alpha_s/4$, $|L-L_*|\le c_*/(2T_m)$, the cutoff equals one initially and at $T_m$. This core has measure $\alpha_sD_*c_*/(12\pi|Q|T_m)$, and the support has measure $O(T_m^{-1})$. The same mean subtraction thus gives at least half the core measure for large $m$. The arguments of §§2.3–2.4 apply since $L$ is conserved, the flight lengths tend to $D_*>0$ and a fixed number of preceding impacts also stays uniformly inside the arc. In this variant one uses more than $2H/D_*+1$ preceding impacts in the height comparison.
+
+## 3. Straight stadium — known result, alternative elementary proof
+
+This comparison recovers the obstruction to exponential, stretched-exponential and rapid mixing. The stronger **fixed-observable** conclusion $C_{v,v}(t)\ne o(1/t)$ for typical $v$ is the prior result in §1.1.
+
+Use the straight stadium of §1.1 with $\ell>0$. Between the horizontal walls, reflections conserve the horizontal velocity $v=p_x$. Take $T_m=4mR$, $d_*=\ell/12$ and
+
+$$
+ F_m(q,p)=\chi_1\!\left(\frac{x-\ell/2}{\ell/2}\right)
+           \chi_2(y/R)\,\chi_3(T_m v/d_*).
+$$
+
+The support is a fixed positive distance from the boundary. It starts with $|x-\ell/2|\le3\ell/8$, and the horizontal travel through time $T_m$ is at most $d_*<\ell/8$. Thus no semicircle intervenes. Unfold the vertical motion into translation at speed $\sqrt{1-v^2}$ on a circle of length $4R$. The folding map to $[-R,R]$ is 1-Lipschitz. On the core
+
+$$
+ |x-\ell/2|\le\ell/6,\qquad |y|\le R/3,\qquad |v|\le d_*/(2T_m)
+$$
+
+the horizontal shift is at most $\ell/24$. The vertical displacement after refolding is bounded by
+
+$$
+ T_m(1-\sqrt{1-v^2})=\frac{T_m v^2}{1+\sqrt{1-v^2}}
+                   \le\frac{d_*^2}{4T_m}<R/6
+$$
+
+for large $m$. Hence $F_m=F_m\circ\Phi^{T_m}=1$ there. In the two angular windows the combined density in $v$ is $2/\sqrt{1-v^2}$. The core measure is at least $2\ell R d_* /(9\pi|Q|T_m)$ and the support measure is $O(1/T_m)$. Nonnegativity and mean subtraction again give a positive constant times $1/T_m$.
+
+The chain rule gives $\|F_m\|_{C^k}=O(T_m^k)$. In free flight $X=v\partial_x+p_y\partial_y$ does not differentiate the velocity cutoff. All $X^jF_m$ vanish in a collar of the boundary and have sup norm $O_j(1)$ and Lipschitz constant $O_j(T_m)$. The preceding and following flat hits stay away from the joins for large $m$ because the horizontal velocity is $O(1/T_m)$, even for any fixed number of preceding hits. Each full flight between the flats lasts at least $2R$. The equal-height argument of §2.3 and the fixed-support argument of §2.4 now apply. This construction uses the bouncing-ball family, including $p_x=0$.
+
+## 4. Limits of the result
+
+### 4.1. Dispersing corners
+
+For the finite-horizon Sinai flow on the flat two-torus with disjoint $C^3$ scatterers of strictly positive curvature, [Baladi, Demers and Liverani, Corollary 1.3 and erratum](https://arxiv.org/pdf/1506.02836#page=5) give exponential mixing for Hölder observables. In the dispersing setting with simple positive-angle corners, [De Simoi and Tóth, assumptions (A0)–(A2), Corollary 2.14](https://arxiv.org/pdf/1212.6897#page=8) give exponential correlation decay for the **collision map** under bounded horizon. The flow question with corners is left open.
+
+A local geometric check helps explain the difference. For consecutive alternating hits near a simple corner of angle $0<\lambda<\pi$, let $\sigma_i$ be the outgoing angle from the wall tangent towards the corner, measured into the table. Let $s_i$ be the arclength from the corner and $\kappa_i$ the positive dispersing curvature of that wall. The two tangents directed away from the vertex open out from their initial angle $\lambda$ by the integrals of the curvatures. Measuring the chord against these tangents and applying reflection at its second end gives
+
+$$
+ \sigma_{i+1}-\sigma_i=\lambda+\int_0^{s_i}\kappa_i(r)\,dr
+                                  +\int_0^{s_{i+1}}\kappa_{i+1}(r)\,dr .
+$$
+
+Here the neighborhood is small enough for the angles to stay on the same branch. Since $0<\sigma_i<\pi$, a sequence has at most $\lceil\pi/\lambda\rceil$ hits. There can also be at most one nearly grazing hit in a sufficiently small neighborhood. Indeed, $\sigma_{i+j}-\sigma_i$ differs from $j\lambda$ by an amount tending uniformly to zero with the neighborhood size. The finitely many possibilities $1\le j<\pi/\lambda$ have $j\lambda$ separated from both $0$ and $\pi$. If two angles were both arbitrarily close to $\{0,\pi\}$, their difference would approach one of those endpoints. Neither constraint gives a positive lower bound on the individual flight lengths, which may shrink to zero at the corner.
+
+**Why no spectral conclusion is drawn.** For wavefronts let $d\xi$ be displacement along the velocity rotated by $\pi/2$, $d\omega$ the angular variation and $B=d\omega/d\xi$. Use arclength $r$ increasing with the table on the left. The tangent angle satisfies $d\theta_{\rm tan}=-\kappa\,dr$ on a dispersing wall. At a reflection with angle $\varphi$ to the normal, projection of the impact displacement onto the two transverse directions gives $d\xi^-=\cos\varphi\,dr$ and $d\xi^+=-\cos\varphi\,dr$. Differentiating the reflection rule gives $d\omega^+=-2\kappa\,dr-d\omega^-$. Hence $B^+-B^-=2\kappa/\cos\varphi$. For a converging wavefront with $\rho^\pm=-1/B^\pm>0$ this implies
+
+$$
+ \frac{|d\omega^+|}{|d\omega^-|}
+ =\frac{\rho^-}{\rho^+}
+ =\left(1+\frac{2\kappa\rho^+}{\cos\varphi}\right)^{-1}.
+$$
+
+The factor larger than one in the forward numerical test applies to a diverging wavefront with $B^->0$. Using the expanding factor in a forward stable Jacobian reverses the estimate. Local reflection identities or a parameter choice for an interpolation inequality do not establish uniform distortion and growth bounds for all cut curves. The necessary transfer-operator estimates and cancellation across mixed corner and grazing singularities are not supplied. No quasi-compactness, resonance or exponential-decay claim for corner flows is retained.
+
+### 4.2. Cusps and short focusing arcs
+
+BM prove rapid mixing for the [Bunimovich flowers in Theorem 3.1](https://arxiv.org/pdf/0805.3048#page=8) and [dispersing cusps in Theorem 3.2](https://arxiv.org/pdf/0805.3048#page=9). They use adapted cross-sections and require sufficiently smooth observables for the rapid-mixing estimate. In the cusp example an excursion can have many hits in bounded elapsed time. The number of hits alone cannot supply the long time interval used in §2. The flat-point and exponential profiles in the numerical checks are examples for ray tracing only. We make no extension of BM's hypotheses based on those runs.
+
+In BM's flower geometry the focusing arcs have angle less than $\pi$, so the required pair of opposite impacts cannot fit on a single such arc. These observations give no decision on exponential or stretched-exponential decay for either class. Theorem 1 also leaves the sharp decay for fixed smooth drive-belt pairs undetermined.
+
+## 5. Numerical checks
+
+The analytic argument uses no fitted rate. The script [verify_billiards.py](verify_billiards.py) writes [verification_data.json](verification_data.json). Run the one-thread command in [README.md](README.md) from this folder. The checks below concern finite trajectories and the explicitly varying observables. The separate [geometry tests](test_geometry.py) include support-box vertices near both angle limits, almost equal radii and launches aimed at each wall piece.
+
+### 5.1. Drive-belt correlation at prescribed times
+
+Take $R=1$, $r=0.3$ and $\phi=2.5$ radians. Here $|Q|=3.2375336293$, $c_1=0.0580752296$ and the analytic lower bound on $t_m C_{f_m,f_m}(t_m)$ is $c_2/2=0.0008842732$.
+
+**Centering and sampling.** For the specified smooth bump the two sides of each transition add to one under reversal of its parameter. Thus $\int\chi_1=\int\chi_2=5/4$ and $\int\chi_3=3/2$. With $A=\alpha c_1R^2/(\pi|Q|)$, write
+
+$$
+ M=t_m\int f_m\,d\mu=A(5/4)^2(3/2).
+$$
+
+Sample uniformly in the support box of §2.2, choosing either orientation with probability $1/2$. For $P=f_m(f_m\circ\Phi^{t_m})$ the estimate of the scaled correlation is $C_1\overline P-M^2/t_m$. Its reported standard error (SE) is $C_1$ times the sample standard deviation of $P$ divided by $\sqrt{N}$. Using the exact mean avoids having to estimate the covariance of two sample averages. The code also records the sampled mean as a check.
+
+**Deterministic check.** With $\chi=\chi_1=\chi_2$, put $J(v)=\int_{\mathbb R}\chi(x)\chi(x+v)\,dx$. Set $z=t_m L/(c_1R)$ and $\lambda_z=c_1z/t_m=L/R$. Integrating in $a/R$ and $\beta/\alpha$ using the two displacements from §2.2 gives
+
+$$
+ t_m C_{f_m,f_m}(t_m)
+ = A\int_{-1}^{1}\chi_3(z)^2
+      J\!\left(\frac{2m\lambda_z^2}{1+\sqrt{1-\lambda_z^2}}\right)
+      J\!\left(-\frac{2m}{\alpha}\arcsin\lambda_z\right)\,dz
+      -\frac{M^2}{t_m}.
+$$
+
+The quadrature splits at the cutoff transitions, including their translates in $J$, and uses Gauss–Legendre orders 16, 32 and 64 per interval. The integrand in $z$ is even. The last column is the order-64 value. The largest change from order 32 to 64 is below $3.1\times10^{-14}$ on these rows. The difference between quadrature orders is only a convergence diagnostic.
+
+As a separate check, `test_direct_integral` in `test_geometry.py` integrates over $(a,\beta,L)$ using order 16 on each initial cutoff interval. It computes each impact point and specular reflection in Cartesian coordinates, then evaluates both the product and the mean numerically. At $m=1,3$ the resulting scaled correlations differ from the last column by less than $3\times10^{-9}$.
+
+| $m$ | $t_m$ | $N$ | Monte Carlo $t_m C$ | SE | Quadrature $t_m C$ |
 |---:|---:|---:|---:|---:|---:|
-| 10 | 20.0 | 200,000 | $6.238\times 10^{-4}$ | $0.010785 \pm 0.000024$ | 0.000884 |
-| 20 | 40.0 | 200,000 | $3.107\times 10^{-4}$ | $0.010740 \pm 0.000024$ | 0.000884 |
-| 40 | 80.0 | 200,000 | $1.555\times 10^{-4}$ | $0.010756 \pm 0.000024$ | 0.000884 |
-| 80 | 160.0 | 200,000 | $7.794\times 10^{-5}$ | $0.010792 \pm 0.000024$ | 0.000884 |
-| 160 | 320.0 | 200,000 | $3.882\times 10^{-5}$ | $0.010740 \pm 0.000024$ | 0.000884 |
-| 320 | 640.0 | 400,000 | $1.941\times 10^{-5}$ | $0.010744 \pm 0.000017$ | 0.000884 |
-| 640 | 1280.0 | 200,000 | $9.711\times 10^{-6}$ | $0.010746 \pm 0.000024$ | 0.000884 |
+| 1 | 2 | 200,000 | 0.01069124 | 0.00002364 | 0.0106757361 |
+| 3 | 6 | 200,000 | 0.01072024 | 0.00002365 | 0.0107272848 |
+| 10 | 20 | 200,000 | 0.01078543 | 0.00002366 | 0.0107453257 |
+| 20 | 40 | 200,000 | 0.01073993 | 0.00002364 | 0.0107491915 |
+| 40 | 80 | 200,000 | 0.01075584 | 0.00002365 | 0.0107511244 |
+| 80 | 160 | 200,000 | 0.01079206 | 0.00002367 | 0.0107520908 |
+| 160 | 320 | 200,000 | 0.01073971 | 0.00002363 | 0.0107525741 |
+| 320 | 640 | 400,000 | 0.01074381 | 0.00001673 | 0.0107528157 |
+| 640 | 1280 | 200,000 | 0.01074557 | 0.00002363 | 0.0107529365 |
 
-**Monte Carlo convergence in $N$ at $m=80$ ($t_m = 160.0$):**
+All sampled starting points passed the angular test and every sampled core point had both cutoff values equal to one. The maximum absolute deviation from quadrature was $1.70$ SE after rounding. For $m=80$, fresh samples at four sizes give the following check on statistical precision.
 
-| $N$ | $t_m C_{f_m,f_m}(t_m) \pm \mathrm{SE}$ |
-|---:|---:|
-| 10,000 | $0.010817 \pm 0.000106$ |
-| 40,000 | $0.010794 \pm 0.000053$ |
-| 160,000 | $0.010740 \pm 0.000026$ |
-| 640,000 | $0.010749 \pm 0.000013$ |
+| $N$ | Monte Carlo $t_m C$ | SE |
+|---:|---:|---:|
+| 10,000 | 0.01081738 | 0.00010568 |
+| 40,000 | 0.01079421 | 0.00005286 |
+| 160,000 | 0.01073969 | 0.00002644 |
+| 640,000 | 0.01074850 | 0.00001322 |
 
-**Norm scaling (flow derivatives $O(1)$, $L$-derivative $O(t_m)$):**
+### 5.2. Trajectories and derivatives
 
-| $m$ | $t_m$ | $\sup|\partial_t f_m|$ | $\sup|\partial_t^2 f_m|$ | $\sup|\partial_L f_m|$ | $\sup|\partial_L f_m|/t_m$ |
-|---:|---:|---:|---:|---:|---:|
-| 20 | 40.0 | 7.994934 | 157.401667 | 2,754.98 | 68.8745 |
-| 80 | 160.0 | 7.994934 | 157.401667 | 11,019.97 | 68.8748 |
-| 320 | 640.0 | 7.994934 | 157.401667 | 44,080.33 | 68.8755 |
+* The four-piece simulator traced 200 initial states from the support box at $m=40$. All made 40 hits on the large arc. The maximum position and velocity discrepancies from disk propagation were $8.31\times10^{-14}$ and $5.57\times10^{-14}$. A horizontal launch from the center, outside the support, hit the smaller cap as a control.
+* In the $(s,j)=(3,1)$ test of §2.5, $c_*=0.01901273$ and $m=50$. All 500 trajectories made 150 large-arc hits and ended in the unit plateau. The largest angular-momentum error was $4.80\times10^{-14}$ and the largest shift in $a$ was $0.006337$.
+* At $m=20,80,320$ the finite differences on the $200\times200$ grid at $\beta=0$ gave maxima of approximately $7.995$ and $157.402$ for the first two flow derivatives in absolute value. For $|\partial_L f_m|/t_m$ the respective grid maxima were $68.8745$, $68.8748$ and $68.8755$. These are sampled values. The estimates for every derivative order come from §2.3.
 
-### 7.2. Theorem 2 — 3-arc dispersing triangle with simple acute corners ($R_d = 2.0$, 5,000 corner launches per angle)
-*(Note: `C1_theory_bound` in the table is the slightly tighter $M_c$ expression from the script; the fully invariant bound $C_1$ in Lemma 2.2 uses $M_c+1$ and is slightly larger, while observed $\max|F_1| < 0.5$ over 5,000 bounces in every case.)*
+### 5.3. Local checks for the unresolved cases
 
-| Corner angle $\alpha$ | $M_c$ bound | Corner seqs | Max seq. len | Max angle id. err | Max near-grazing / seq | $\max|F_1|$ (5,000 hits) | Script $C_1$ | Jacobian hits | Exact vs. FD rel. err |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| $\pi/6$ | 6 | 4,006 | 6 | `8.88e-16` | 1 | 0.4839 | 87.31 | 5 | `5.82e-08` |
-| $\pi/5$ | 5 | 3,761 | 5 | `8.88e-16` | 1 | 0.4821 | 88.52 | 4 | `1.07e-08` |
-| $\pi/4$ | 4 | 3,555 | 4 | `8.88e-16` | 1 | 0.4731 | 108.83 | 3 | `9.97e-09` |
-| $0.27\pi$ | 4 | 3,429 | 4 | `8.88e-16` | 1 | 0.4925 | 140.92 | 3 | `1.77e-08` |
+**Corners.** In the dispersing triangle formed between three disks of radius 2, the script makes 5,000 launches per angle. The maximum observed lengths of alternating corner sequences for $\pi/6,\pi/5,\pi/4,0.27\pi$ were $6,5,4,4$, respectively. The angular identity in §4.1 had maximum residual below $10^{-14}$.
 
-### 7.3. Section 5 — Zero-angle & flat-point cusp excursion times ($x_{\mathrm{enter}} = 0.25$ for $y=\pm x^b$; $x_{\mathrm{enter}} = 0.60$ for $y=\pm e^{-1/x}$)
+A separate centered finite difference with angular step $10^{-7}$ tests one regular itinerary per angle in both time directions. For the forward diverging wavefront the radius $\sigma=1/B$ increases by the flight time, then divides by $\chi=1+2\kappa\sigma^-/\cos\varphi$ at each hit. The angular expansion is $\chi$, so the length ratio in position and angle is
 
-| Cusp | $x_{\min}$ | $T_{\mathrm{exc}}$ | $n_{\mathrm{bounces}}$ | $n_{\mathrm{bounces}} x_{\min}^{b-1}$ |
+$$
+ J=\frac{\sqrt{1+\sigma_{\rm end}^2}}{\sqrt{1+\sigma_{\rm start}^2}}
+       \prod_{\text{hits}}\chi .
+$$
+
+Reversing the final velocity gives a converging wavefront with length ratio $1/J$. For instance at $\pi/6$ the finite differences gave $6.922458$ and $0.144457$. The maximum relative error against the two formulas across the four itineraries was below $7\times10^{-8}$. These finite tests do not address uniform estimates across singularities.
+
+**Cusps.** For walls $y=\pm F(x)$ the script starts at $(x_{\min},0)$ pointing vertically up. By time reversal and reflection in $y=0$, doubling the time from this **midpoint** to the mouth counts the central vertical chord exactly once. Intersections are bracketed before bisection, checking for an interior maximum of the signed wall gap to avoid skipping a crossing. A few values from the full data are shown here.
+
+| $F(x)$ | Mouth $x$ | $x_{\min}$ | Hits | Elapsed time |
 |---|---:|---:|---:|---:|
-| $y=\pm x^2$ | 0.08 | 0.4197 | 8 | 0.6400 |
-| $y=\pm x^2$ | 0.04 | 0.4652 | 14 | 0.5600 |
-| $y=\pm x^2$ | 0.02 | 0.4770 | 30 | 0.6000 |
-| $y=\pm x^2$ | 0.01 | 0.4883 | 60 | 0.6000 |
-| $y=\pm x^3$ | 0.08 | 0.3817 | 58 | 0.3712 |
-| $y=\pm x^3$ | 0.04 | 0.4406 | 234 | 0.3744 |
-| $y=\pm x^3$ | 0.02 | 0.4702 | 934 | 0.3736 |
-| $y=\pm x^3$ | 0.01 | 0.4851 | 3,734 | 0.3734 |
-| $y=\pm x^4$ | 0.08 | 0.3697 | 530 | 0.2714 |
-| $y=\pm x^4$ | 0.04 | 0.4348 | 4,244 | 0.2716 |
-| $y=\pm x^4$ | 0.02 | 0.4674 | 33,948 | 0.2716 |
-| $y=\pm e^{-1/x}$ | 0.35 | 0.8802 | 2 | — |
-| $y=\pm e^{-1/x}$ | 0.25 | 0.8566 | 4 | — |
-| $y=\pm e^{-1/x}$ | 0.18 | 0.8983 | 10 | — |
+| $x^2$ | 0.25 | 0.08 | 8 | 0.406883 |
+| $x^2$ | 0.25 | 0.01 | 60 | 0.488065 |
+| $x^3$ | 0.25 | 0.01 | 3,734 | 0.485068 |
+| $x^4$ | 0.25 | 0.02 | 33,948 | 0.467411 |
+| $e^{-1/x}$ | 0.60 | 0.35 | 2 | 0.765308 |
+| $e^{-1/x}$ | 0.60 | 0.18 | 10 | 0.890563 |
 
-As $x_{\min} \to 0$, $T_{\mathrm{exc}} \to 2 x_{\mathrm{enter}} = 0.50$ for all polynomial cusps (and stays $O(1)$ for the exponential cusp), while $n_{\mathrm{bounces}} \asymp x_{\min}^{-(b-1)}$ diverges cleanly.
+## 6. References
 
----
-
-## 8. References (Opened Papers)
-
-1. V. Baladi, M. F. Demers, and C. Liverani, *Exponential decay of correlations for finite horizon Sinai billiard flows*, *Invent. Math.* **211** (2018), 39–177 (`arXiv:1506.02836`), and Erratum (February 2020, `erratumBDL.tex`).
-2. P. Bálint, O. Butterley, and I. Melbourne, *Polynomial decay of correlations for flows, including Lorentz gas examples*, *Commun. Math. Phys.* **368** (2019), 55–111 (`arXiv:1710.02671`).
-3. P. Bálint and I. Melbourne, *Decay of correlations and invariance principles for dispersing billiards with cusps, and related planar billiard flows*, *J. Stat. Phys.* **133** (2008), 435–447 (`arXiv:0805.3048`).
-4. H. Bruin, I. Melbourne, and D. Terhesiu, *Sharp polynomial bounds on decay of correlations for multidimensional nonuniformly hyperbolic systems and billiards*, *Ann. Henri Lebesgue* **4** (2021), 407–451 (`arXiv:1811.07775`).
-5. N. Chernov and H.-K. Zhang, *Billiards with polynomial mixing rates*, *Nonlinearity* **18** (2005), 1527–1553 (`arXiv:math-ph/0409022`).
-6. M. F. Demers and C. Liverani, *Recent progress in the application of transfer operators to dispersing billiards*, preprint (2026), `arXiv:2606.10155`.
-7. J. De Simoi and I. P. Tóth, *An expansion estimate for dispersing planar billiards with corner points*, *Ann. Henri Poincaré* **15** (2014), 1223–1243 (`arXiv:1212.6897`).
-8. C. P. Dettmann and O. Georgiou, *Quantifying intermittency in the open drivebelt billiard*, preprint (2011), `arXiv:1111.7124` (citing N. I. Chernov and H.-K. Zhang, *Commun. Math. Phys.* **277** (2008), 305–321).
+* P. Bálint, O. Butterley and I. Melbourne, [*Polynomial decay of correlations for flows, including Lorentz gas examples*](https://arxiv.org/abs/1710.02671), Comm. Math. Phys. **368** (2019), 55–111, §§9.3–9.4.
+* P. Bálint and S. Gouëzel, [*Limit theorems in the stadium billiard*](https://arxiv.org/abs/math/0502453), Comm. Math. Phys. **263** (2006), 461–512. See the flow statement on p. 5 of the preprint.
+* L. Mohr and H.-K. Zhang, [*Supperdiffusions for certain nonuniformly hyperbolic systems*](https://arxiv.org/abs/1709.00528), arXiv:1709.00528 (2017), §6.2.2, Theorem 21. The title follows the arXiv record.
+* P. Bálint and I. Melbourne, [*Decay of correlations and invariance principles for dispersing billiards with cusps, and related planar billiard flows*](https://arxiv.org/abs/0805.3048), J. Stat. Phys. **133** (2008), 435–447, §§2–3.
+* C. P. Dettmann and O. Georgiou, [*Quantifying intermittency in the open drivebelt billiard*](https://arxiv.org/abs/1111.7124), Chaos **22** (2012), 026113, §II.
+* N. Chernov and H.-K. Zhang, [*Billiards with polynomial mixing rates*](https://arxiv.org/abs/math-ph/0409022), Nonlinearity **18** (2005), 1527–1553, Theorem 3 on stadium maps.
+* H. Bruin, I. Melbourne and D. Terhesiu, [*Sharp polynomial bounds on decay of correlations for multidimensional nonuniformly hyperbolic systems and billiards*](https://arxiv.org/abs/1811.07775), Ann. Henri Lebesgue **4** (2021), 407–451, §8 on map examples.
+* V. Baladi, M. F. Demers and C. Liverani, [*Exponential decay of correlations for finite horizon Sinai billiard flows*](https://arxiv.org/abs/1506.02836), Invent. Math. **211** (2018), 39–177, with the correction in arXiv v3 (2020).
+* J. De Simoi and I. P. Tóth, [*An expansion estimate for dispersing planar billiards with corner points*](https://arxiv.org/abs/1212.6897), Ann. Henri Poincaré **15** (2014), 1223–1243.
+* M. F. Demers and C. Liverani, [*Recent progress in the application of transfer operators to dispersing billiards*](https://arxiv.org/abs/2606.10155), arXiv:2606.10155 (2026), §8.7, Problem 8.11.
