@@ -1,0 +1,5 @@
+Cleared powers 13 3
+Inverse concavity certified
+Monomials 522
+Minimum coefficient 16
+Sum of coefficients 1428295680

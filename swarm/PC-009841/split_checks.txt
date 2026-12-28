@@ -1,0 +1,5 @@
+Exact split tests passed
+Unprojected pair norms 60
+Weighted determinant polynomials 180
+Polynomial evaluations 1080
+Split spin distributions 74

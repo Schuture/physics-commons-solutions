@@ -1,0 +1,5 @@
+Exact block comparisons 438
+Swapped adjoint cases 85
+Harmonic pairs 3466
+Matching labels 914
+Mismatched labels with zero transform 2552

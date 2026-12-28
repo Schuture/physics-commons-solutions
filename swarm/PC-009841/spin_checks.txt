@@ -1,0 +1,6 @@
+Exact sector tests passed
+Input spin distributions 24
+Mask spin distributions 18
+Flat spin distributions 20
+One-click normalized second moments 80
+Additional closed input weight checks 80

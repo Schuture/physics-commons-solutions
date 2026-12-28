@@ -1,0 +1,7 @@
+Derivative identities OK
+Strict rate inequality OK
+Monomials 637
+Total degree 47
+Smallest nonzero coefficient 4
+Value at (1,1) 2265159627984863232
+Cubic term at zero verified

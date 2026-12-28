@@ -1,0 +1,6 @@
+Positive integer terms 95
+Degrees (a, b, x) (3, 3, 6)
+Constant coefficient 2
+Coefficient sum 12420
+Value at (2,3,5) 95026500
+Central identities 2
