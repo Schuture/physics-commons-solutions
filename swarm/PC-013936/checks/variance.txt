@@ -1,0 +1,25 @@
+left and right d/c [0.33333333333333 +/- 3.34e-15] 1.0000000000000 cut [0.20827866417300 +/- 1e-19] L 185 order 31
+strip boxes 15
+strip boxes 34
+nodes per half 4712
+discrete defects [7.9496060062052e-14 +/- 2.22e-28] [8.7756705192252e-14 +/- 4.99e-28]
+reference error at cut [1.6824367945095e-7 +/- 4.01e-21] splice displacement bound [2.5236570163012e-7 +/- 2.95e-21]
+kappa/c [0.20827866417300 +/- 2.53e-7]
+scalar errors Gauss, endpoint, tails [2.6019634711116e-11 +/- 2.31e-25] [2.8659801311668e-13 +/- 4.31e-27] [1.3309853070709e-8 +/- 3.59e-22]
+VARIANCE BFT/c^2 [0.54710615333170 +/- 5.21e-7]
+VARIANCE paired/c^2 [0.54711133286240 +/- 5.21e-7]
+VARIANCE fixed/c^2 [0.54710111947589 +/- 5.21e-7]
+GAP paired-BFT/c^2 [5.1795307030034e-6 +/- 1.30e-11]
+GAP BFT-fixed/c^2 [5.0338558033047e-6 +/- 1.29e-11]
+left and right d/c 0 1.0000000000000 cut [0.26221622712100 +/- 3e-19] L 185 order 31
+strip boxes 34
+nodes per half 4712
+discrete defects [8.8407603214956e-14 +/- 4.91e-29] [7.0784221099873e-14 +/- 3.16e-28]
+reference error at cut [1.5982782531037e-7 +/- 1.63e-21] splice displacement bound [2.3974190262245e-7 +/- 2.86e-21]
+kappa/c [0.26221622712100 +/- 2.40e-7]
+scalar errors Gauss, endpoint, tails [2.6019634711116e-11 +/- 2.31e-25] [2.5864280942865e-13 +/- 1.50e-27] [1.2411823486955e-8 +/- 3.96e-23]
+VARIANCE BFT/c^2 [0.40419081039727 +/- 3.86e-7]
+VARIANCE paired/c^2 [0.40420081603760 +/- 3.86e-7]
+VARIANCE fixed/c^2 [0.40418140402019 +/- 3.86e-7]
+GAP paired-BFT/c^2 [1.0005640334043e-5 +/- 1.78e-11]
+GAP BFT-fixed/c^2 [9.4063770745834e-6 +/- 1.74e-11]

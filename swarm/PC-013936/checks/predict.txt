@@ -1,0 +1,55 @@
+c/d 3.0 lambda 1.0986122886681098 all slopes divided by d^2
+numerical estimates; differences between meshes are diagnostics only
+cut order iteration_error_estimate
+32 8 3.245e-15
+32 13 3.245e-15
+64 13 3.378e-15
+96 15 3.312e-15
+quantity      last_mesh       quadrature_change    first_cut_change    final_change
+g               -2.581352424                 0       -1.4563e-06       -7.7619e-08
+gap6           -0.2223549004       -3.3307e-16       -1.8092e-07       -9.6553e-09
+g1                         0                 0                 0                 0
+g2              -1.762523664       -6.6613e-16       -3.4701e-07       -1.8481e-08
+g3              -3.966793495        4.4409e-15       -1.6195e-06       -8.6138e-08
+g4              -7.042249453       -3.1086e-13       -5.9032e-06       -3.1359e-07
+g5              -11.59682205       -3.6806e-12       -1.9702e-05       -1.0453e-06
+g6              -18.46269065        3.0553e-11        -6.306e-05       -3.3402e-06
+g7              -28.78760928        1.3497e-09       -0.00019732       -1.0431e-05
+g8              -44.27636099        2.0477e-08       -0.00060947       -3.2134e-05
+g = paired slope at the field; gap6 = (g-f_dyn)^(6)(0); gj = g^(j)(0)
+c/d 1.0 lambda -1.0986122886681098 all slopes divided by d^2
+numerical estimates; differences between meshes are diagnostics only
+cut order iteration_error_estimate
+32 8 3.605e-16
+32 13 3.605e-16
+64 13 3.753e-16
+96 15 3.68e-16
+quantity      last_mesh       quadrature_change    first_cut_change    final_change
+g               -0.286816936                 0       -1.6181e-07       -8.6243e-09
+gap6          -0.06700679181       -1.6653e-16       -2.0689e-07       -1.0985e-08
+g1                         0                 0                 0                 0
+g2              -1.013814286       -4.4409e-16       -1.1219e-06       -5.9474e-08
+g3              -2.274043612       -2.6645e-15       -5.1291e-06       -2.7114e-07
+g4               -4.05178967       -1.7764e-14       -1.8458e-05       -9.7306e-07
+g5              -6.680608485        8.4288e-13       -6.1176e-05       -3.2148e-06
+g6              -10.62544891        7.3772e-12       -0.00019526       -1.0221e-05
+g = paired slope at the field; gap6 = (g-f_dyn)^(6)(0); gj = g^(j)(0)
+c/d 3.0 lambda 1.0986122886681098 all slopes divided by d^2
+numerical estimates; differences between meshes are diagnostics only
+cut order iteration_error_estimate
+64 8 3.245e-15
+64 13 3.378e-15
+128 13 3.312e-15
+192 15 3.312e-15
+quantity      last_mesh       quadrature_change    first_cut_change    final_change
+g               -2.581352442       -4.4409e-16       -9.0666e-08       -4.8434e-09
+gap6           -0.2223549027       -6.1062e-16       -1.1279e-08       -6.0273e-10
+g1                         0                 0                 0                 0
+g2              -1.762523668        4.4409e-16       -2.1586e-08       -1.1524e-09
+g3              -3.966793515        7.9936e-15        -1.006e-07       -5.3676e-09
+g4              -7.042249525        -3.002e-13       -3.6624e-07       -1.9531e-08
+g5              -11.59682229       -3.7055e-12       -1.2207e-06       -6.5065e-08
+g6              -18.46269142        3.0237e-11       -3.9006e-06       -2.0779e-07
+g7              -28.78761167        1.3494e-09        -1.218e-05       -6.4836e-07
+g8              -44.27636837        2.0485e-08       -3.7519e-05       -1.9954e-06
+g = paired slope at the field; gap6 = (g-f_dyn)^(6)(0); gj = g^(j)(0)

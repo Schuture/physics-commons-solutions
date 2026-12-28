@@ -1,0 +1,5 @@
+{
+  "verdict": "proved",
+  "statement": "Under the paired quench-action ballistic fluctuation principle, a scalar half-line integral equation gives the all-order initial slope of the one-time interval atom count after a condensate quench to any finite repulsive Lieb–Liniger coupling. The slope is analytic and strictly smaller than the stationary BFT prediction for every nonzero real field. The first change is a negative sixth-cumulant correction of −300 times the positive dressing functional in (24). The stationary prescription also has a nonanalytic seventh-order term. A single moving cutoff resolves the finite-interval problem and controls the ordered limits for each cumulant.",
+  "weakest_step": "This theorem compares ballistic predictions. Applying it to the microscopic ordered limits requires the local paired large-deviation principle and deterministic transport of these fluctuations on the boundary time scale. A static periodic-cell calculation checks the initial law, but a uniform quantum error bound for the unmeasured gas is open."
+}

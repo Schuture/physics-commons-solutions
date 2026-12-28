@@ -1,0 +1,32 @@
+c/d 3 exp(lambda) 2 L 170 order 31
+near boxes 15
+nodes 5332
+discrete defects [3.5829563243640e-17 +/- 2.20e-31] [1.3585201242354e-13 +/- 4.26e-28]
+xi [0.10700000000000 +/- 3e-19] W_sp(xi) [-0.00434 +/- 2.06e-6]
+nodal B error [9.5306965975726e-10 +/- 9.59e-25] tail integral error [9.9417467631822e-10 +/- 4.40e-24]
+RESULT g/d^2 [-0.7301234 +/- 3.21e-8]
+LOWER BOUND on (f_dyn-g)/d^2 [2.6684308119647e-5 +/- 1.24e-19]
+c/d 3 exp(lambda) 3 L 170 order 31
+near boxes 64
+nodes 5332
+discrete defects [1.3330248272076e-16 +/- 4.65e-30] [1.4843118435916e-13 +/- 3.42e-27]
+xi [0.20700000000000 +/- 3e-19] W_sp(xi) [-0.00308 +/- 6.18e-6]
+nodal B error [3.1241141670381e-9 +/- 5.35e-24] tail integral error [3.2079125927804e-9 +/- 4.54e-23]
+RESULT g/d^2 [-2.5813524 +/- 8.29e-8]
+LOWER BOUND on (f_dyn-g)/d^2 [0.00062850613603510 +/- 3.07e-18]
+c/d 4 exp(lambda) 3 L 170 order 31
+near boxes 16
+nodes 5332
+discrete defects [1.1623763511758e-16 +/- 3.85e-30] [1.3156383081973e-13 +/- 5.04e-28]
+xi [0.15700000000000 +/- 3e-19] W_sp(xi) [-0.00442 +/- 5.95e-6]
+nodal B error [1.3413357154160e-9 +/- 2.86e-24] tail integral error [1.2213780711982e-9 +/- 1.64e-23]
+RESULT g/d^2 [-2.9834245 +/- 5.78e-8]
+LOWER BOUND on (f_dyn-g)/d^2 [0.00080024898004709 +/- 1.56e-18]
+c/d 6 exp(lambda) 3 L 170 order 31
+near boxes 14
+nodes 5332
+discrete defects [7.3275384718891e-17 +/- 3.41e-31] [1.4113756874226e-13 +/- 3.89e-27]
+xi [0.10300000000000 +/- 3e-19] W_sp(xi) [-0.003813 +/- 3.25e-7]
+nodal B error [4.1960482864506e-10 +/- 5.35e-25] tail integral error [3.2590970630690e-10 +/- 3.57e-25]
+RESULT g/d^2 [-3.6542208 +/- 1.76e-8]
+LOWER BOUND on (f_dyn-g)/d^2 [0.00091922221410426 +/- 1.97e-19]
