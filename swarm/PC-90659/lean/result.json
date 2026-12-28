@@ -1,0 +1,5 @@
+{
+  "verdict": "partial",
+  "statement": "physical_jellium_gmb_rate : Jellium.GMBRate, with gamma = 1/650 (milestone 1, L2).",
+  "weakest_step": "The sharp physical comparison remains open. In particular I have not established the typical nonlinear determinant estimates and soft-field remainder at the required pressure price, or the matching finite Slater trial estimate. Neither L3 nor L4 follows from the rate alone."
+}
