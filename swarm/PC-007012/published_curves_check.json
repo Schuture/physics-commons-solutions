@@ -1,0 +1,473 @@
+{
+  "abel_verification": {
+    "uniform_sphere_abs_err": 2.7753643449396348e-08,
+    "cuspy_x2_abs_err": 1.8329956941176562e-08,
+    "mc_400k_sym_at_0p1172": 0.04809,
+    "abel_sym_at_0p1172": 0.04771,
+    "mc_400k_gal_at_0p1172": 0.0649,
+    "abel_gal_at_0p1172": 0.0645
+  },
+  "pdf_reextraction_check": {
+    "nadler23_fig19_max_abs_diff": 4.996508595200844e-07,
+    "nadler23_fig10_5suite_max_abs_diff": 0.0004803578881603654,
+    "gannon25_fig1_max_rel_diff": 4.337246575702614e-06,
+    "gannon25_fig5_max_abs_diff": 0.000454891830831361
+  },
+  "nadler2023_five_suites_fig10_z0_yang20": [
+    {
+      "suite": "LMC",
+      "vir_sym_over_gal_2p7e4": 0.874,
+      "vir_gal_over_sym_2p7e4": 1.14,
+      "norm_3d_0p20": 0.566,
+      "norm_3d_0p30": 0.704,
+      "unnorm_3d_0p20_sym_over_gal": 0.495,
+      "unnorm_3d_0p20_gal_over_sym": 2.02,
+      "abel_2d_norm_0p1172": 0.744,
+      "abel_2d_norm_gal_over_sym": 1.34,
+      "abel_2d_total_sym_over_gal": 0.65,
+      "abel_2d_total_gal_over_sym": 1.54
+    },
+    {
+      "suite": "Milky Way",
+      "vir_sym_over_gal_2p7e4": 0.789,
+      "vir_gal_over_sym_2p7e4": 1.27,
+      "norm_3d_0p20": 0.585,
+      "norm_3d_0p30": 0.719,
+      "unnorm_3d_0p20_sym_over_gal": 0.462,
+      "unnorm_3d_0p20_gal_over_sym": 2.17,
+      "abel_2d_norm_0p1172": 0.714,
+      "abel_2d_norm_gal_over_sym": 1.4,
+      "abel_2d_total_sym_over_gal": 0.564,
+      "abel_2d_total_gal_over_sym": 1.77
+    },
+    {
+      "suite": "Group",
+      "vir_sym_over_gal_2p7e4": 0.803,
+      "vir_gal_over_sym_2p7e4": 1.25,
+      "norm_3d_0p20": 0.59,
+      "norm_3d_0p30": 0.598,
+      "unnorm_3d_0p20_sym_over_gal": 0.474,
+      "unnorm_3d_0p20_gal_over_sym": 2.11,
+      "abel_2d_norm_0p1172": 0.74,
+      "abel_2d_norm_gal_over_sym": 1.35,
+      "abel_2d_total_sym_over_gal": 0.594,
+      "abel_2d_total_gal_over_sym": 1.68
+    },
+    {
+      "suite": "L-Cluster",
+      "vir_sym_over_gal_2p7e4": 0.879,
+      "vir_gal_over_sym_2p7e4": 1.14,
+      "norm_3d_0p20": 0.749,
+      "norm_3d_0p30": 0.805,
+      "unnorm_3d_0p20_sym_over_gal": 0.658,
+      "unnorm_3d_0p20_gal_over_sym": 1.52,
+      "abel_2d_norm_0p1172": 0.806,
+      "abel_2d_norm_gal_over_sym": 1.24,
+      "abel_2d_total_sym_over_gal": 0.709,
+      "abel_2d_total_gal_over_sym": 1.41
+    },
+    {
+      "suite": "Cluster",
+      "vir_sym_over_gal_2p7e4": 0.813,
+      "vir_gal_over_sym_2p7e4": 1.23,
+      "norm_3d_0p20": 0.53,
+      "norm_3d_0p30": 0.664,
+      "unnorm_3d_0p20_sym_over_gal": 0.431,
+      "unnorm_3d_0p20_gal_over_sym": 2.32,
+      "abel_2d_norm_0p1172": 0.723,
+      "abel_2d_norm_gal_over_sym": 1.38,
+      "abel_2d_total_sym_over_gal": 0.588,
+      "abel_2d_total_gal_over_sym": 1.7
+    }
+  ],
+  "nadler2023_group_z0_yang20": {
+    "source": "Nadler et al. (2023, arXiv:2209.02675) Fig. 10, Fig. 18, Fig. 19 (Group, z=0, matched hosts, Yang+2020)",
+    "virial_sym_over_gal_at_2p7e4": 0.8026,
+    "virial_gal_over_sym_at_2p7e4": 1.246,
+    "radial_3d_cumulative": [
+      {
+        "r_over_Rvir": 0.1,
+        "F_sym": 0.0106,
+        "F_gal": 0.0116,
+        "norm_3d_sym_over_gal": 0.914,
+        "unnorm_3d_sym_over_gal": 0.734,
+        "unnorm_3d_gal_over_sym": 1.36
+      },
+      {
+        "r_over_Rvir": 0.15,
+        "F_sym": 0.0213,
+        "F_gal": 0.0323,
+        "norm_3d_sym_over_gal": 0.657,
+        "unnorm_3d_sym_over_gal": 0.527,
+        "unnorm_3d_gal_over_sym": 1.9
+      },
+      {
+        "r_over_Rvir": 0.2,
+        "F_sym": 0.0375,
+        "F_gal": 0.0635,
+        "norm_3d_sym_over_gal": 0.59,
+        "unnorm_3d_sym_over_gal": 0.474,
+        "unnorm_3d_gal_over_sym": 2.11
+      },
+      {
+        "r_over_Rvir": 0.25,
+        "F_sym": 0.0628,
+        "F_gal": 0.1063,
+        "norm_3d_sym_over_gal": 0.59,
+        "unnorm_3d_sym_over_gal": 0.474,
+        "unnorm_3d_gal_over_sym": 2.11
+      },
+      {
+        "r_over_Rvir": 0.3,
+        "F_sym": 0.0931,
+        "F_gal": 0.1556,
+        "norm_3d_sym_over_gal": 0.598,
+        "unnorm_3d_sym_over_gal": 0.48,
+        "unnorm_3d_gal_over_sym": 2.08
+      },
+      {
+        "r_over_Rvir": 0.5,
+        "F_sym": 0.3005,
+        "F_gal": 0.4011,
+        "norm_3d_sym_over_gal": 0.749,
+        "unnorm_3d_sym_over_gal": 0.601,
+        "unnorm_3d_gal_over_sym": 1.66
+      },
+      {
+        "r_over_Rvir": 1.0,
+        "F_sym": 1.0,
+        "F_gal": 1.0,
+        "norm_3d_sym_over_gal": 1.0,
+        "unnorm_3d_sym_over_gal": 0.803,
+        "unnorm_3d_gal_over_sym": 1.25
+      }
+    ],
+    "abel_2d_projected": [
+      {
+        "Rproj_over_Rvir": 0.1,
+        "F2D_sym": 0.0366,
+        "F2D_gal": 0.0482,
+        "norm_2d_sym_over_gal": 0.759,
+        "norm_2d_gal_over_sym": 1.32,
+        "total_2d_sym_over_gal": 0.609,
+        "total_2d_gal_over_sym": 1.64
+      },
+      {
+        "Rproj_over_Rvir": 0.1172,
+        "F2D_sym": 0.0477,
+        "F2D_gal": 0.0645,
+        "norm_2d_sym_over_gal": 0.74,
+        "norm_2d_gal_over_sym": 1.35,
+        "total_2d_sym_over_gal": 0.594,
+        "total_2d_gal_over_sym": 1.68
+      },
+      {
+        "Rproj_over_Rvir": 0.125,
+        "F2D_sym": 0.0529,
+        "F2D_gal": 0.0726,
+        "norm_2d_sym_over_gal": 0.729,
+        "norm_2d_gal_over_sym": 1.37,
+        "total_2d_sym_over_gal": 0.585,
+        "total_2d_gal_over_sym": 1.71
+      },
+      {
+        "Rproj_over_Rvir": 0.15,
+        "F2D_sym": 0.0724,
+        "F2D_gal": 0.1003,
+        "norm_2d_sym_over_gal": 0.722,
+        "norm_2d_gal_over_sym": 1.39,
+        "total_2d_sym_over_gal": 0.579,
+        "total_2d_gal_over_sym": 1.73
+      },
+      {
+        "Rproj_over_Rvir": 0.2,
+        "F2D_sym": 0.1192,
+        "F2D_gal": 0.1638,
+        "norm_2d_sym_over_gal": 0.728,
+        "norm_2d_gal_over_sym": 1.37,
+        "total_2d_sym_over_gal": 0.584,
+        "total_2d_gal_over_sym": 1.71
+      },
+      {
+        "Rproj_over_Rvir": 0.25,
+        "F2D_sym": 0.1745,
+        "F2D_gal": 0.2348,
+        "norm_2d_sym_over_gal": 0.743,
+        "norm_2d_gal_over_sym": 1.35,
+        "total_2d_sym_over_gal": 0.597,
+        "total_2d_gal_over_sym": 1.68
+      }
+    ],
+    "abel_2d_49host_se_bound": {
+      "Rproj_over_Rvir": 0.1172,
+      "sym_F2D_mean": 0.0477,
+      "sym_F2D_95pct_envelope_ub": [
+        0.0242,
+        0.0712
+      ],
+      "sym_sigma_host_ub": 0.012,
+      "gal_F2D_mean": 0.0645,
+      "gal_F2D_95pct_envelope_ub": [
+        0.034,
+        0.0939
+      ],
+      "gal_sigma_host_ub": 0.0153,
+      "norm_2d_ratio": 0.74,
+      "norm_2d_49host_se_ub": 0.037,
+      "norm_2d_gal_over_sym": 1.35,
+      "norm_2d_gal_over_sym_se_ub": 0.07,
+      "z_below_unity_ub": 7.1,
+      "note": "Conservative upper bound on 49-host SE: evaluates positive linear Abel functional on Fig. 19's 2.5th-97.5th percentile envelopes (zeroing y=1e-2 axis clips), assumes 100% radial correlation across radii, and neglects host-matching covariance."
+    }
+  },
+  "gannon2025_group_z0p5_du24": {
+    "source": "Gannon et al. (2025, arXiv:2501.17362) Fig. 1 & Fig. 5 (z=0.5, unmatched hosts, Du+2024)",
+    "fig5_aperture_decomposition": [
+      {
+        "m_over_Mh": 0.000184,
+        "vir_sym_over_gal": 0.599,
+        "p50_sym_over_gal": 0.444,
+        "p50_over_vir_ratio": 0.741,
+        "vir_shift_vs_nadler_z0": 1.34
+      },
+      {
+        "m_over_Mh": 0.000512,
+        "vir_sym_over_gal": 0.606,
+        "p50_sym_over_gal": 0.481,
+        "p50_over_vir_ratio": 0.794,
+        "vir_shift_vs_nadler_z0": 1.324
+      },
+      {
+        "m_over_Mh": 0.00142,
+        "vir_sym_over_gal": 0.621,
+        "p50_sym_over_gal": 0.518,
+        "p50_over_vir_ratio": 0.834,
+        "vir_shift_vs_nadler_z0": 1.292
+      },
+      {
+        "m_over_Mh": 0.00396,
+        "vir_sym_over_gal": 0.628,
+        "p50_sym_over_gal": 0.334,
+        "p50_over_vir_ratio": 0.532,
+        "vir_shift_vs_nadler_z0": 1.278
+      }
+    ],
+    "fig1_3d_radial_density_ratios": [
+      {
+        "r_over_rv": 0.106,
+        "n_gal_kpc3": 4.98896e-06,
+        "n_sym_kpc3": 2.11349e-06,
+        "sym_over_gal": 0.424,
+        "gal_over_sym": 2.36
+      },
+      {
+        "r_over_rv": 0.12,
+        "n_gal_kpc3": 4.45921e-06,
+        "n_sym_kpc3": 2.47308e-06,
+        "sym_over_gal": 0.555,
+        "gal_over_sym": 1.8
+      },
+      {
+        "r_over_rv": 0.136,
+        "n_gal_kpc3": 4.04348e-06,
+        "n_sym_kpc3": 1.5733e-06,
+        "sym_over_gal": 0.389,
+        "gal_over_sym": 2.57
+      },
+      {
+        "r_over_rv": 0.153,
+        "n_gal_kpc3": 3.76882e-06,
+        "n_sym_kpc3": 1.65992e-06,
+        "sym_over_gal": 0.44,
+        "gal_over_sym": 2.27
+      },
+      {
+        "r_over_rv": 0.173,
+        "n_gal_kpc3": 3.40897e-06,
+        "n_sym_kpc3": 1.43844e-06,
+        "sym_over_gal": 0.422,
+        "gal_over_sym": 2.37
+      },
+      {
+        "r_over_rv": 0.195,
+        "n_gal_kpc3": 3.38123e-06,
+        "n_sym_kpc3": 1.43886e-06,
+        "sym_over_gal": 0.426,
+        "gal_over_sym": 2.35
+      },
+      {
+        "r_over_rv": 0.22,
+        "n_gal_kpc3": 2.88225e-06,
+        "n_sym_kpc3": 1.32242e-06,
+        "sym_over_gal": 0.459,
+        "gal_over_sym": 2.18
+      },
+      {
+        "r_over_rv": 0.249,
+        "n_gal_kpc3": 2.68946e-06,
+        "n_sym_kpc3": 1.03329e-06,
+        "sym_over_gal": 0.384,
+        "gal_over_sym": 2.6
+      },
+      {
+        "r_over_rv": 0.281,
+        "n_gal_kpc3": 2.26864e-06,
+        "n_sym_kpc3": 1.09089e-06,
+        "sym_over_gal": 0.481,
+        "gal_over_sym": 2.08
+      },
+      {
+        "r_over_rv": 0.317,
+        "n_gal_kpc3": 1.86154e-06,
+        "n_sym_kpc3": 9.81572e-07,
+        "sym_over_gal": 0.527,
+        "gal_over_sym": 1.9
+      },
+      {
+        "r_over_rv": 0.358,
+        "n_gal_kpc3": 1.61847e-06,
+        "n_sym_kpc3": 8.04706e-07,
+        "sym_over_gal": 0.497,
+        "gal_over_sym": 2.01
+      },
+      {
+        "r_over_rv": 0.404,
+        "n_gal_kpc3": 1.33756e-06,
+        "n_sym_kpc3": 7.12335e-07,
+        "sym_over_gal": 0.533,
+        "gal_over_sym": 1.88
+      },
+      {
+        "r_over_rv": 0.456,
+        "n_gal_kpc3": 1.09529e-06,
+        "n_sym_kpc3": 5.82187e-07,
+        "sym_over_gal": 0.532,
+        "gal_over_sym": 1.88
+      },
+      {
+        "r_over_rv": 0.514,
+        "n_gal_kpc3": 8.5531e-07,
+        "n_sym_kpc3": 4.84682e-07,
+        "sym_over_gal": 0.567,
+        "gal_over_sym": 1.76
+      },
+      {
+        "r_over_rv": 0.581,
+        "n_gal_kpc3": 6.778e-07,
+        "n_sym_kpc3": 3.82801e-07,
+        "sym_over_gal": 0.565,
+        "gal_over_sym": 1.77
+      },
+      {
+        "r_over_rv": 0.656,
+        "n_gal_kpc3": 5.22402e-07,
+        "n_sym_kpc3": 3.04449e-07,
+        "sym_over_gal": 0.583,
+        "gal_over_sym": 1.72
+      },
+      {
+        "r_over_rv": 0.74,
+        "n_gal_kpc3": 3.94982e-07,
+        "n_sym_kpc3": 2.52032e-07,
+        "sym_over_gal": 0.638,
+        "gal_over_sym": 1.57
+      },
+      {
+        "r_over_rv": 0.835,
+        "n_gal_kpc3": 2.7247e-07,
+        "n_sym_kpc3": 2.00023e-07,
+        "sym_over_gal": 0.734,
+        "gal_over_sym": 1.36
+      },
+      {
+        "r_over_rv": 0.943,
+        "n_gal_kpc3": 1.92448e-07,
+        "n_sym_kpc3": 1.66656e-07,
+        "sym_over_gal": 0.866,
+        "gal_over_sym": 1.15
+      }
+    ],
+    "fig1_inner_0p11_to_0p28_sym_over_gal_range": [
+      0.384,
+      0.555
+    ],
+    "fig1_outer_0p943_sym_over_gal": 0.866,
+    "fig1_3d_to_2d_abel_consistency": {
+      "Rvir_P18_13p0_kpc": 426.68,
+      "Rvir_Chin_12p86_kpc": 382.13,
+      "note": "Integrating Gannon+2025 Fig. 1 3D n_sub(r/r_v) at matched R_vir=426.7 kpc reproduces Fig. 5 (<R_vir Sym/Gal=0.600-0.602; <50 kpc=0.481-0.498) and Tables 2-3 (10.0-13.0 vs 4.9-6.5 x10^-3 kpc^-2); integrating Symphony over its actual smaller z=0.5 virial radius (R_vir=382.1 kpc at 10^12.86 Msun) lowers fixed-mass <R_vir Sym/Gal to 0.431-0.433 (~40% / 2.3x), quantitatively explaining the Sec. IV A text vs Fig. 5 ratio-panel contrast.",
+      "core_models": [
+        {
+          "inner_core_lt0p106rv": "zero",
+          "gal_Rv426p7": {
+            "N_vir": 165.1,
+            "N_50": 8.47,
+            "fs_Sigma_50_e3": 9.97
+          },
+          "sym_matched_Rv426p7": {
+            "N_vir": 99.4,
+            "N_50": 4.19,
+            "fs_Sigma_50_e3": 4.93,
+            "sym_over_gal_vir": 0.602,
+            "sym_over_gal_50kpc": 0.495,
+            "p50_over_vir_ratio": 0.822
+          },
+          "sym_actual_z0p5_Rv382p1": {
+            "N_vir": 71.4,
+            "N_50": 3.83,
+            "fs_Sigma_50_e3": 4.51,
+            "sym_over_gal_vir": 0.432,
+            "sym_over_gal_50kpc": 0.452
+          }
+        },
+        {
+          "inner_core_lt0p106rv": "flat",
+          "gal_Rv426p7": {
+            "N_vir": 167.1,
+            "N_50": 10.43,
+            "fs_Sigma_50_e3": 12.28
+          },
+          "sym_matched_Rv426p7": {
+            "N_vir": 100.3,
+            "N_50": 5.02,
+            "fs_Sigma_50_e3": 5.91,
+            "sym_over_gal_vir": 0.6,
+            "sym_over_gal_50kpc": 0.481,
+            "p50_over_vir_ratio": 0.802
+          },
+          "sym_actual_z0p5_Rv382p1": {
+            "N_vir": 72.0,
+            "N_50": 4.43,
+            "fs_Sigma_50_e3": 5.21,
+            "sym_over_gal_vir": 0.431,
+            "sym_over_gal_50kpc": 0.425
+          }
+        },
+        {
+          "inner_core_lt0p106rv": "powerlaw",
+          "gal_Rv426p7": {
+            "N_vir": 167.7,
+            "N_50": 11.07,
+            "fs_Sigma_50_e3": 13.04
+          },
+          "sym_matched_Rv426p7": {
+            "N_vir": 100.7,
+            "N_50": 5.52,
+            "fs_Sigma_50_e3": 6.5,
+            "sym_over_gal_vir": 0.6,
+            "sym_over_gal_50kpc": 0.499,
+            "p50_over_vir_ratio": 0.83
+          },
+          "sym_actual_z0p5_Rv382p1": {
+            "N_vir": 72.4,
+            "N_50": 4.78,
+            "fs_Sigma_50_e3": 5.63,
+            "sym_over_gal_vir": 0.432,
+            "sym_over_gal_50kpc": 0.432
+          }
+        }
+      ]
+    }
+  },
+  "summary": "Exact zero-extrapolation 2D Abel projection of Nadler et al. (2023) Fig. 19 (Group, z=0, host-matched, Yang+2020 calibration) shows that inner-halo radial depletion ALREADY reduces Symphony/Galacticus by a factor 0.740 (1.35x) inside R_proj < 0.1172 R_vir (matching 50 kpc/R_vir at 10^13 Msun, z=0.5), giving total 2D Sym/Gal = 0.594 (1.68x; 1.64-1.73x across 0.10-0.25 R_vir) before any switch to Du et al. (2024). This matches Gannon et al. (2025) Fig. 5's <50 kpc / <R_vir depletion ratio (0.444/0.599 = 0.741 at m/M_h=1.84e-4). Only the residual ~1.34x virial-volume shift (0.803 at z=0 -> 0.599-0.628 at z=0.5) remains confounded across the untested Yang+2020->Du+2024 switch, redshift evolution, host matching/cosmology, and higher-order substructure updates."
+}

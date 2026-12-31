@@ -1173,12 +1173,29 @@ def main():
             "ratio_2pct_rv": 2.80,
         },
         {
-            "factor": "Calibration switch (Caterpillar/Yang20 vs idealized/Du24; DASH vs HBT+)",
-            "source": "Nadler+2023 (2209.02675 Sec V.3) + He+2025 Eq.4 (exp=0.65)",
-            "ratio_vir_cat_over_sym": 1.25,
+            "factor": "Nadler+2023 Galacticus (Yang+2020/Caterpillar) vs Symphony at z=0 (<R_vir)",
+            "source": "Nadler+2023 (2209.02675 Sec 5.3 & App E); Du+2024 (2403.09597)",
+            "ratio_vir_cat_over_sym_z0": 1.25,
+            "caveat": (
+                "Attributing the rise from ~25% (Nadler+2023, z=0, matched hosts, <R_vir) to "
+                "~1.67-2x (Gannon+2025, z=0.5, unmatched hosts, <R_vir & <50 kpc) to the "
+                "Yang+2020 -> Du+2024 calibration switch is an untested hypothesis: no Galacticus "
+                "run isolates it and the comparisons also differ in redshift, host matching, "
+                "higher-order substructure treatment, and aperture."
+            ),
+        },
+        {
+            "factor": "SatGen-only sensitivity to He+2025 Eq. 4 (DASH/BO18 vs HBT+ unbinding offset)",
+            "source": "SatGen (measured here) using He, Han & Li (2025, 2408.04470, Sec 4.1 Eq 4)",
             "ratio_vir_he25_vs_dash": round(s_he25_1e8["N_vir_mean"] / max(s_base_1e8["N_vir_mean"], 1e-6), 3),
             "ratio_50kpc_he25_vs_dash": round(s_he25_1e8["fs_Sigma_sub_50_e3"] / max(s_base_1e8["fs_Sigma_sub_50_e3"], 1e-6), 3),
             "ratio_50kpc_weak_alpha065": round(s_weak_1e8["fs_Sigma_sub_50_e3"] / max(s_base_1e8["fs_Sigma_sub_50_e3"], 1e-6), 3),
+            "applies_to_galacticus_calibration": False,
+            "caveat": (
+                "Varies only SatGen (DASH-calibrated with BO18 unbinding, rescaled to HBT+ in "
+                "Aquarius — an offset He+2025 attribute probably to the unbinding algorithm); "
+                "does NOT measure the calibration uncertainty of Galacticus."
+            ),
         },
         {
             "factor": "Pre-infall Mechanism A: Parent-halo stripping of indirect infallers (ALREADY in full Galacticus)",
@@ -1206,7 +1223,7 @@ def main():
         },
         {
             "factor": "Central massive elliptical galaxy (10-20 kpc vs Rvir)",
-            "source": "Gannon+2025 arXiv:2501.17362 Sec III.3 (not simulated here)",
+            "source": "Gannon+2025 arXiv:2501.17362 Sec III C (cross-checked separately in run_extensions.py)",
             "ratio_vir_gal_over_dmo": 0.95,
             "ratio_1020_gal_over_dmo": 0.85,
         },
@@ -1299,10 +1316,12 @@ def main():
             "meets_0p1dex_goal": False,
             "note": (
                 "No reconciled band, midpoint, or derived Sigma_sub is claimed. Individual effects "
-                "(Symfind/Rockstar, artificial disruption, tidal-stripping calibration including "
-                "He+2025's 1.58-1.83x upward shift, host mass/cosmology, and outside-R_vir pre-infall "
-                "stripping) are non-orthogonal and pull in competing directions, while raw "
-                "SymphonyGroup Rockstar/Symfind catalogs remain password-gated."
+                "(Symfind/Rockstar, artificial disruption, unquantified Galacticus calibration "
+                "differences between Yang+2020 and Du+2024, SatGen's sensitivity to the He+2025 "
+                "DASH/BO18-vs-HBT+ unbinding offset [1.58-1.83x in SatGen only], host "
+                "mass/cosmology, and outside-R_vir pre-infall stripping) are non-orthogonal and "
+                "pull in competing directions, while raw SymphonyGroup Rockstar/Symfind catalogs "
+                "remain password-gated."
             ),
         },
     }

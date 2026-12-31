@@ -1,0 +1,143 @@
+{
+  "meta": {
+    "runtime_s": 519.3,
+    "truncations": {
+      "paired32": 0,
+      "chin64": 0
+    }
+  },
+  "rows": [
+    {
+      "mechanism": "Gannon+25 Fig. 1 (Symphony/Galacticus, 9<lg m<10)",
+      "paired": false,
+      "ratio_inner_0p1_0p3": 0.442,
+      "ratio_inner_se": null,
+      "ratio_mid_0p3_0p7": 0.543,
+      "ratio_outer_0p7_1p0": 0.746,
+      "ratio_outer_se": null,
+      "inner_over_outer_tilt": 0.593,
+      "tilt_ge1e9": 0.593
+    },
+    {
+      "mechanism": "Mech B: outside-R_vir track (f_pre=0.77)",
+      "paired": true,
+      "ratio_inner_0p1_0p3": 0.853,
+      "ratio_inner_se": 0.0065,
+      "ratio_mid_0p3_0p7": 0.843,
+      "ratio_outer_0p7_1p0": 0.83,
+      "ratio_outer_se": 0.0038,
+      "inner_over_outer_tilt": 1.027,
+      "tilt_ge1e9": 1.021
+    },
+    {
+      "mechanism": "Mech B: outside-R_vir shutoff (f_pre=0.77)",
+      "paired": true,
+      "ratio_inner_0p1_0p3": 0.801,
+      "ratio_inner_se": 0.0059,
+      "ratio_mid_0p3_0p7": 0.803,
+      "ratio_outer_0p7_1p0": 0.799,
+      "ratio_outer_se": 0.0039,
+      "inner_over_outer_tilt": 1.003,
+      "tilt_ge1e9": 1.014
+    },
+    {
+      "mechanism": "Disruption cut: r_min < 0.05 r_v",
+      "paired": true,
+      "ratio_inner_0p1_0p3": 0.967,
+      "ratio_inner_se": 0.0034,
+      "ratio_mid_0p3_0p7": 0.988,
+      "ratio_outer_0p7_1p0": 0.993,
+      "ratio_outer_se": 0.0008,
+      "inner_over_outer_tilt": 0.974,
+      "tilt_ge1e9": 0.978
+    },
+    {
+      "mechanism": "Disruption cut: r_min < 0.10 r_v",
+      "paired": true,
+      "ratio_inner_0p1_0p3": 0.804,
+      "ratio_inner_se": 0.0118,
+      "ratio_mid_0p3_0p7": 0.928,
+      "ratio_outer_0p7_1p0": 0.954,
+      "ratio_outer_se": 0.0032,
+      "inner_over_outer_tilt": 0.844,
+      "tilt_ge1e9": 0.853
+    },
+    {
+      "mechanism": "Finder/strip cut: m_b/m_in < 0.05",
+      "paired": true,
+      "ratio_inner_0p1_0p3": 0.899,
+      "ratio_inner_se": 0.0081,
+      "ratio_mid_0p3_0p7": 0.969,
+      "ratio_outer_0p7_1p0": 0.981,
+      "ratio_outer_se": 0.0014,
+      "inner_over_outer_tilt": 0.916,
+      "tilt_ge1e9": 0.928
+    },
+    {
+      "mechanism": "Finder/strip cut: m_b/m_in < 0.10",
+      "paired": true,
+      "ratio_inner_0p1_0p3": 0.804,
+      "ratio_inner_se": 0.0132,
+      "ratio_mid_0p3_0p7": 0.924,
+      "ratio_outer_0p7_1p0": 0.957,
+      "ratio_outer_se": 0.0026,
+      "inner_over_outer_tilt": 0.84,
+      "tilt_ge1e9": 0.834
+    },
+    {
+      "mechanism": "Combined cut: r_min<0.05 & m_b/m_in<0.05",
+      "paired": true,
+      "ratio_inner_0p1_0p3": 0.877,
+      "ratio_inner_se": 0.0074,
+      "ratio_mid_0p3_0p7": 0.959,
+      "ratio_outer_0p7_1p0": 0.974,
+      "ratio_outer_se": 0.0017,
+      "inner_over_outer_tilt": 0.9,
+      "tilt_ge1e9": 0.914
+    },
+    {
+      "mechanism": "SatGen stronger stripping (alpha x 1.20)",
+      "paired": true,
+      "ratio_inner_0p1_0p3": 0.793,
+      "ratio_inner_se": 0.0075,
+      "ratio_mid_0p3_0p7": 0.86,
+      "ratio_outer_0p7_1p0": 0.894,
+      "ratio_outer_se": 0.0032,
+      "inner_over_outer_tilt": 0.887,
+      "tilt_ge1e9": 0.892
+    },
+    {
+      "mechanism": "SatGen stronger stripping (alpha x 1.50)",
+      "paired": true,
+      "ratio_inner_0p1_0p3": 0.595,
+      "ratio_inner_se": 0.0102,
+      "ratio_mid_0p3_0p7": 0.713,
+      "ratio_outer_0p7_1p0": 0.781,
+      "ratio_outer_se": 0.0052,
+      "inner_over_outer_tilt": 0.762,
+      "tilt_ge1e9": 0.732
+    },
+    {
+      "mechanism": "Central Hernquist elliptical (2e11 Msun)",
+      "paired": true,
+      "ratio_inner_0p1_0p3": 0.897,
+      "ratio_inner_se": 0.0086,
+      "ratio_mid_0p3_0p7": 0.959,
+      "ratio_outer_0p7_1p0": 0.976,
+      "ratio_outer_se": 0.0033,
+      "inner_over_outer_tilt": 0.92,
+      "tilt_ge1e9": 0.883
+    },
+    {
+      "mechanism": "Host mass + cosmo (Chin/10^12.86 vs P18/10^13.0 in kpc^-3)",
+      "paired": false,
+      "ratio_inner_0p1_0p3": 1.039,
+      "ratio_inner_se": 0.0882,
+      "ratio_mid_0p3_0p7": 1.01,
+      "ratio_outer_0p7_1p0": 1.08,
+      "ratio_outer_se": 0.0526,
+      "inner_over_outer_tilt": 0.961,
+      "tilt_ge1e9": 0.963
+    }
+  ]
+}

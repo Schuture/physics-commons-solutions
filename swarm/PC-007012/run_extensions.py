@@ -9,9 +9,9 @@ Executes three independent robustness and physics checks beyond run_satgen_budge
   3. Paired 32-tree physics toggles on baseline P18 10^13.0 z=0.5 trees:
      - Mechanism B applied to direct infallers only vs all infallers,
      - Stochastic per-subhalo outside-R_vir pre-stripping (median f_pre=0.77, scatter 0.15),
-     - Dynamical friction sensitivity: Du+2025 fixed ln(Lambda)=4.0 and DF off (Gannon+2025 Sec. IV.1),
+     - Dynamical friction sensitivity: Du+2025 fixed ln(Lambda)=4.0 and DF off (Gannon+2025 Sec. IV A),
      - Central massive elliptical Hernquist potential (M_* ~ 2e11 Msun, a_H ~ 5.3 kpc at z=0.5;
-       cross-checking Gannon+2025 Sec. III.3).
+       cross-checking Gannon+2025 Sec. III C).
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 -u run_extensions.py

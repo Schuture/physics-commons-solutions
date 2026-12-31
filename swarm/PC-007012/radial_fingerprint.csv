@@ -1,0 +1,13 @@
+mechanism,paired,ratio_inner_0p1_0p3,ratio_inner_se,ratio_mid_0p3_0p7,ratio_outer_0p7_1p0,ratio_outer_se,inner_over_outer_tilt,tilt_ge1e9
+"Gannon+25 Fig. 1 (Symphony/Galacticus, 9<lg m<10)",False,0.442,,0.543,0.746,,0.593,0.593
+Mech B: outside-R_vir track (f_pre=0.77),True,0.853,0.0065,0.843,0.83,0.0038,1.027,1.021
+Mech B: outside-R_vir shutoff (f_pre=0.77),True,0.801,0.0059,0.803,0.799,0.0039,1.003,1.014
+Disruption cut: r_min < 0.05 r_v,True,0.967,0.0034,0.988,0.993,0.0008,0.974,0.978
+Disruption cut: r_min < 0.10 r_v,True,0.804,0.0118,0.928,0.954,0.0032,0.844,0.853
+Finder/strip cut: m_b/m_in < 0.05,True,0.899,0.0081,0.969,0.981,0.0014,0.916,0.928
+Finder/strip cut: m_b/m_in < 0.10,True,0.804,0.0132,0.924,0.957,0.0026,0.84,0.834
+Combined cut: r_min<0.05 & m_b/m_in<0.05,True,0.877,0.0074,0.959,0.974,0.0017,0.9,0.914
+SatGen stronger stripping (alpha x 1.20),True,0.793,0.0075,0.86,0.894,0.0032,0.887,0.892
+SatGen stronger stripping (alpha x 1.50),True,0.595,0.0102,0.713,0.781,0.0052,0.762,0.732
+Central Hernquist elliptical (2e11 Msun),True,0.897,0.0086,0.959,0.976,0.0033,0.92,0.883
+Host mass + cosmo (Chin/10^12.86 vs P18/10^13.0 in kpc^-3),False,1.039,0.0882,1.01,1.08,0.0526,0.961,0.963
