@@ -4,7 +4,7 @@ Forcing thresholds, collapse floor, transient path dependence, and lag separatio
 of the Antarctic Bottom Water (AABW) abyssal overturning cell in the UKESM1.2
 TerraFIRMA overshoot ensemble (+ SOFIA EC-Earth3 and CanESM5-1 context).
 
-Reproduce (1 core, offline, ~20 s):
+Reproduce (1 core, offline, ~27 s):
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
     python3 analyze_aabw.py
 """
@@ -371,6 +371,18 @@ def main():
             if exp != "esm-piControl" and np.isfinite(pic_eul_ann_min):
                 wrec["eul_ann_min_pct_vs_pic"] = float(100.0 * (wrec["ann_min_eul"] / pic_eul_ann_min - 1.0))
             rec[wname] = wrec
+        if exp in ("esm-up2p0-gwl2p0", "esm-up2p0-gwl3p0", "esm-up2p0-gwl4p0", "esm-up2p0-gwl5p0", "esm-up2p0-gwl6p0") and len(yy) >= 200:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", RuntimeWarning)
+                a_t2 = np.nanmin(tot[-200:, mz2], axis=1)
+                a_b2 = np.nanmin(bol[-200:, mz2], axis=1)
+                a_e2 = np.nanmin(eul[-200:, mz2], axis=1)
+            y2 = yy[-200:].astype(np.float64)
+            rec["last200_trend_per_cen"] = {
+                "tot_Sv_per_cen": float(np.polyfit(y2, a_t2, 1)[0] * 100.0),
+                "eul_Sv_per_cen": float(np.polyfit(y2, a_e2, 1)[0] * 100.0),
+                "bol_Sv_per_cen": float(np.polyfit(y2, a_b2, 1)[0] * 100.0),
+            }
         eulerian_bolus_30S[exp] = rec
 
     # 2. Branch summary table (all 13 non-control runs)
@@ -991,7 +1003,7 @@ def main():
     crossings = {}
     for exp in ["esm-up2p0", "esm-up2p0-gwl2p0", "esm-up2p0-gwl2p0-50y-dn2p0",
                 "esm-up2p0-gwl3p0", "esm-up2p0-gwl4p0", "esm-up2p0-gwl4p0-50y-dn1p0",
-                "esm-up2p0-gwl4p0-50y-dn2p0", "esm-up2p0-gwl6p0"]:
+                "esm-up2p0-gwl4p0-50y-dn2p0", "esm-up2p0-gwl5p0", "esm-up2p0-gwl6p0"]:
         d = get_joined(exp)
         rec = {}
         for thr in [-2.0, -2.5, -3.0]:
@@ -1017,6 +1029,121 @@ def main():
             idx = int(np.searchsorted(d["y"], fc_tip[0]))
             rec["fris_cav_m1p9"] = {"yr": fc_tip[0], "dT": float(d["dT"][idx]), "S_fc": float(d["S_fris_cavity"][idx])}
         crossings[exp] = rec
+
+    # 6b. Run-by-run cavity tipping vs overturning weakening ordering (Review Round 2 Point 2)
+    cavity_ordering = {}
+    for exp in ["esm-up2p0", "esm-up2p0-gwl2p0", "esm-up2p0-gwl3p0",
+                "esm-up2p0-gwl4p0", "esm-up2p0-gwl5p0", "esm-up2p0-gwl6p0"]:
+        d = get_joined(exp)
+        y = d["y"]
+        a30 = d["a30"]
+        a30_5 = rolling_mean(a30, 5)
+        a30_10 = rolling_mean(a30, 10)
+        a30_20 = rolling_mean(a30, 20)
+        yy_eb = np.intersect1d(s1[exp]["msftyz_years"], s2[exp]["bolus_years"])
+        i1_eb = np.searchsorted(s1[exp]["msftyz_years"], yy_eb)
+        i2_eb = np.searchsorted(s2[exp]["bolus_years"], yy_eb)
+        tot_p = s1[exp]["msftyz_prof_30S"][i1_eb].astype(np.float64)
+        bol_p = s2[exp]["bolus_prof_30S"][i2_eb].astype(np.float64)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            eul30 = np.nanmin((tot_p - bol_p)[:, mz2], axis=1)
+            bol30 = np.nanmin(bol_p[:, mz2], axis=1)
+        eul30_5 = rolling_mean(eul30, 5)
+        eul30_20 = rolling_mean(eul30, 20)
+        trc5 = rolling_mean(d["T_ross_cavity"], 5)
+        tfc5 = rolling_mean(d["T_fris_cavity"], 5)
+        frc5 = rolling_mean(s2[exp]["tob_ross_cav_frac_gt_m1p9"], 5)
+        rc_start = float(np.nanmean(d["T_ross_cavity"][:5]))
+        fc_start = float(np.nanmean(d["T_fris_cavity"][:5]))
+        rec_o = {
+            "yr_start": int(y[0]), "yr_end": int(y[-1]),
+            "T_rc_start5_C": rc_start, "T_fc_start5_C": fc_start,
+            "T_rc_max5_C": float(np.nanmax(trc5)), "T_fc_max5_C": float(np.nanmax(tfc5)),
+            "ross_already_tipped_at_branch": bool(rc_start > -1.9),
+            "fris_already_tipped_at_branch": bool(fc_start > -1.9),
+            "ross_first_gt_m1p5_yr": int(y[np.where(trc5 > -1.5)[0][0]]) if np.any(trc5 > -1.5) else None,
+            "ross_first_frac_gt_0p75_yr": int(y[np.where(frc5 > 0.75)[0][0]]) if np.any(frc5 > 0.75) else None,
+            "fris_first_gt_m1p5_yr": int(y[np.where(tfc5 > -1.5)[0][0]]) if np.any(tfc5 > -1.5) else None,
+        }
+        rc_first = first_crossing(y, d["T_ross_cavity"], -1.9, "up", smooth=5)
+        if rc_first:
+            i = int(np.searchsorted(y, rc_first[0]))
+            ie = int(np.searchsorted(yy_eb, rc_first[0]))
+            rec_o["ross_first_m1p9"] = {
+                "yr": rc_first[0], "dT_C": float(d["dT"][i]),
+                "a30_Sv": float(a30[i]), "a30_5yr_Sv": float(a30_5[i]),
+                "a30_10yr_Sv": float(a30_10[i]), "a30_20yr_Sv": float(a30_20[i]),
+                "eul30_Sv": float(eul30[ie]), "eul30_5yr_Sv": float(eul30_5[ie]),
+                "eul30_20yr_Sv": float(eul30_20[ie]),
+            }
+        if not rec_o["ross_already_tipped_at_branch"]:
+            sust_idx = [i for i in range(len(y)) if np.all(trc5[i:] > -1.9)]
+            if sust_idx:
+                i = sust_idx[0]
+                ie_s = int(np.searchsorted(yy_eb, y[i]))
+                rec_o["ross_sustained_m1p9"] = {
+                    "yr": int(y[i]), "dT_C": float(d["dT"][i]),
+                    "a30_Sv": float(a30[i]), "a30_5yr_Sv": float(a30_5[i]), "a30_10yr_Sv": float(a30_10[i]),
+                    "eul30_Sv": float(eul30[ie_s]), "eul30_5yr_Sv": float(eul30_5[ie_s]),
+                    "eul30_20yr_Sv": float(eul30_20[ie_s]),
+                }
+        fc_first = first_crossing(y, d["T_fris_cavity"], -1.9, "up", smooth=5)
+        if fc_first:
+            i = int(np.searchsorted(y, fc_first[0]))
+            rec_o["fris_first_m1p9"] = {
+                "yr": fc_first[0], "dT_C": float(d["dT"][i]),
+                "a30_Sv": float(a30[i]), "a30_5yr_Sv": float(a30_5[i]), "a30_10yr_Sv": float(a30_10[i]),
+            }
+        floor_yr = {}
+        for thr, lbl_t in [(-3.5, "m3p5"), (-3.2, "m3p2"), (-3.0, "m3p0")]:
+            i10 = np.where(a30_10 >= thr)[0]
+            i20 = np.where(a30_20 >= thr)[0]
+            floor_yr[f"{lbl_t}_10yr"] = int(y[i10[0]]) if len(i10) else None
+            floor_yr[f"{lbl_t}_20yr"] = int(y[i20[0]]) if len(i20) else None
+        for thr, lbl_t in [(-3.0, "eul_m3p0"), (-2.5, "eul_m2p5")]:
+            ie20 = np.where(eul30_20 >= thr)[0]
+            floor_yr[f"{lbl_t}_20yr"] = int(yy_eb[ie20[0]]) if len(ie20) else None
+        fit_e = stab_fits["a30"].get(exp)
+        if fit_e and "A_inf" in fit_e and exp != "esm-up2p0-gwl5p0":
+            tau_e, dA_e = fit_e["tau_yr"], abs(fit_e["dA"])
+            floor_yr["exp_3tau_yr"] = float(y[0] + 3.0 * tau_e)
+            floor_yr["exp_within_0p25Sv_yr"] = float(y[0] + (tau_e * np.log(dA_e / 0.25) if dA_e > 0.25 else 0.0))
+        rec_o["a30_floor_yr"] = floor_yr
+        if exp == "esm-up2p0" and "a80_5_-2.5" in crossings[exp]:
+            y80 = crossings[exp]["a80_5_-2.5"]["yr"]
+            rec_o["a80_m2p5_lead_yr"] = {
+                "before_ross_first_m1p9": int(rec_o["ross_first_m1p9"]["yr"] - y80),
+                "before_ross_sustained_m1p9": int(rec_o["ross_sustained_m1p9"]["yr"] - y80),
+                "before_fris_first_m1p9": int(rec_o["fris_first_m1p9"]["yr"] - y80),
+            }
+        if exp == "esm-up2p0-gwl2p0" and "ross_first_m1p9" in rec_o:
+            yrc = rec_o["ross_first_m1p9"]["yr"]
+            m_plat = (y >= 2150) & (y <= 2285)
+            rec_o["pre_ross_2150_2285_a30_mean_Sv"] = float(np.mean(a30[m_plat]))
+            rec_o["pre_ross_2150_2285_a30_sd_Sv"] = float(np.std(a30[m_plat]))
+            m_pre = (y >= 2192) & (y < 2292)
+            m_post = (y >= 2300) & (y < 2400)
+            me_pre = (yy_eb >= 2192) & (yy_eb < 2292)
+            me_post = (yy_eb >= 2300) & (yy_eb < 2400)
+            rec_o["post_vs_pre_ross_tipping"] = {
+                "pre_yrs": "2192-2291", "post_yrs": "2300-2399",
+                "a30_pre_Sv": float(np.mean(a30[m_pre])), "a30_post_Sv": float(np.mean(a30[m_post])),
+                "a30_diff_post_minus_pre": list(block_bootstrap_diff_ci(a30[m_post], a30[m_pre], L=20, B=4000, seed=5201)),
+                "a80_pre_Sv": float(np.mean(d["a80"][m_pre])), "a80_post_Sv": float(np.mean(d["a80"][m_post])),
+                "a80_diff_post_minus_pre": list(block_bootstrap_diff_ci(d["a80"][m_post], d["a80"][m_pre], L=20, B=4000, seed=5202)),
+                "eul30_pre_Sv": float(np.mean(eul30[me_pre])), "eul30_post_Sv": float(np.mean(eul30[me_post])),
+                "eul30_diff_post_minus_pre": list(block_bootstrap_diff_ci(eul30[me_post], eul30[me_pre], L=20, B=4000, seed=5203)),
+                "bol30_pre_Sv": float(np.mean(bol30[me_pre])), "bol30_post_Sv": float(np.mean(bol30[me_post])),
+                "bol30_diff_post_minus_pre": list(block_bootstrap_diff_ci(bol30[me_post], bol30[me_pre], L=20, B=4000, seed=5204)),
+            }
+            rec_o["a30_floor_lead_before_ross_yr"] = {
+                "vs_20yr_m3p0": int(yrc - floor_yr["m3p0_20yr"]),
+                "vs_20yr_m3p2": int(yrc - floor_yr["m3p2_20yr"]),
+                "vs_exp_3tau": float(yrc - floor_yr["exp_3tau_yr"]),
+                "vs_exp_within_0p25Sv": float(yrc - floor_yr["exp_within_0p25Sv_yr"]),
+            }
+        cavity_ordering[exp] = rec_o
 
     # 7. Universal density-coordinate collapse test across ALL 12 CO2-only overshoot branches
     #    (esm-hist with realistic ozone+aerosols is evaluated separately out-of-sample!)
@@ -1167,7 +1294,7 @@ def main():
     eos_decomp["coeffs"] = {"alpha_rs": float(alpha_rs), "beta_rs": float(beta_rs),
                             "beta_over_alpha_rs": float(beta_rs / alpha_rs),
                             "alpha_ab": float(alpha_ab), "beta_ab": float(beta_ab)}
-    for exp in ["esm-up2p0", "esm-up2p0-gwl2p0", "esm-up2p0-gwl2p0-50y-dn2p0", "esm-up2p0-gwl4p0", "esm-up2p0-gwl4p0-50y-dn2p0", "esm-up2p0-gwl6p0"]:
+    for exp in ["esm-up2p0", "esm-up2p0-gwl2p0", "esm-up2p0-gwl2p0-50y-dn2p0", "esm-up2p0-gwl3p0", "esm-up2p0-gwl4p0", "esm-up2p0-gwl4p0-50y-dn2p0", "esm-up2p0-gwl5p0", "esm-up2p0-gwl6p0"]:
         d = get_joined(exp)
         dTrs = float(np.nanmean(d["T_ross_shelf"][-10:]) - T_rs0)
         dSrs = float(np.nanmean(d["S_ross_shelf"][-10:]) - S_rs0)
@@ -1234,6 +1361,7 @@ def main():
         "kostov2026_abyss_comparison": kostov_abyss,
         "lag_separation": lag_separation,
         "crossings": crossings,
+        "cavity_vs_overturning_ordering": cavity_ordering,
         "density_collapse": collapse_metrics,
         "circularity_and_bin_sensitivity": circ_bin,
         "hist_oos_validation": hist_oos,
@@ -1364,6 +1492,27 @@ def main():
                 v = rec[ck]
                 lines.append(f"  {e:28s} {ck:14s}: yr={v['yr']} dT={v['dT']:+.2f} C" + (f" ds0_rs={v['ds0_rs']:+.3f} ds2_rs={v['ds2_rs']:+.3f} S_rs={v['S_rs']:.3f} friv={v['friv']:.1f}" if "ds0_rs" in v else f" S_cav={v.get('S_rc', v.get('S_fc', np.nan)):.3f}"))
 
+    lines.append("\nCAVITY TIPPING VS 30S FLOOR ORDERING (run-by-run):")
+    for e, r in cavity_ordering.items():
+        rc_s = "already tipped" if r["ross_already_tipped_at_branch"] else (
+            f"yr {r['ross_first_m1p9']['yr']} (30S={r['ross_first_m1p9']['a30_Sv']:.2f}, 5yr={r['ross_first_m1p9']['a30_5yr_Sv']:.2f}, 20yr={r['ross_first_m1p9']['a30_20yr_Sv']:.2f} Sv)" if "ross_first_m1p9" in r else "never")
+        if "pre_ross_2150_2285_a30_mean_Sv" in r:
+            rc_s += f" [2150-2285 mean={r['pre_ross_2150_2285_a30_mean_Sv']:.2f} Sv]"
+        if "ross_sustained_m1p9" in r and "ross_first_m1p9" in r and r["ross_sustained_m1p9"]["yr"] != r["ross_first_m1p9"]["yr"]:
+            rs = r["ross_sustained_m1p9"]
+            rc_s += f" [sust yr {rs['yr']}, 30S={rs['a30_Sv']:.2f} Sv]"
+        fc_s = "already tipped" if r["fris_already_tipped_at_branch"] else (
+            f"yr {r['fris_first_m1p9']['yr']} (30S={r['fris_first_m1p9']['a30_Sv']:.2f}, 5yr={r['fris_first_m1p9']['a30_5yr_Sv']:.2f} Sv)" if "fris_first_m1p9" in r else "never")
+        fl = r["a30_floor_yr"]
+        fl_s = f"20yr(-3.2/-3.0)={fl['m3p2_20yr']}/{fl['m3p0_20yr']}"
+        if "exp_within_0p25Sv_yr" in fl:
+            fl_s += f", exp(A_inf-0.25)={fl['exp_within_0p25Sv_yr']:.0f}"
+        if "exp_3tau_yr" in fl and abs(stab_fits["a30"][e]["dA"]) > 2.0:
+            fl_s += f", 3tau={fl['exp_3tau_yr']:.0f}"
+        lines.append(f"  {e:18s} ({r['yr_start']}-{r['yr_end']}): Ross={rc_s} | FRIS={fc_s} | 30S_floor: {fl_s}")
+    g2p = cavity_ordering["esm-up2p0-gwl2p0"]["post_vs_pre_ross_tipping"]
+    lines.append(f"  gwl2p0 pre(2192-2291) vs post-Ross-tipping(2300-2399): 30S {g2p['a30_pre_Sv']:.2f}->{g2p['a30_post_Sv']:.2f} (diff {g2p['a30_diff_post_minus_pre'][0]:+.2f} [{g2p['a30_diff_post_minus_pre'][1]:+.2f},{g2p['a30_diff_post_minus_pre'][2]:+.2f}] Sv); Eul {g2p['eul30_pre_Sv']:.2f}->{g2p['eul30_post_Sv']:.2f} (diff {g2p['eul30_diff_post_minus_pre'][0]:+.2f} [{g2p['eul30_diff_post_minus_pre'][1]:+.2f},{g2p['eul30_diff_post_minus_pre'][2]:+.2f}] Sv); 80S {g2p['a80_pre_Sv']:.2f}->{g2p['a80_post_Sv']:.2f} (diff {g2p['a80_diff_post_minus_pre'][0]:+.2f} [{g2p['a80_diff_post_minus_pre'][1]:+.2f},{g2p['a80_diff_post_minus_pre'][2]:+.2f}] Sv)")
+
     lines.append("\nSOFIA MULTI-MODEL PRESCRIBED-MELTWATER CONTEXT (no direct comparison with UKESM1.2 friver):")
     er = sofia_summary["EC-Earth3_antwater_r2"]
     lines.append(f"  EC-Earth3 antwater r2 (0.10 Sv pure surface, 100 yr): 30S {er['glo_30S_start10']:.2f} -> {er['glo_30S_end10']:.2f} Sv ({er['pct_change_30S']:+.1f}%), 50-30S {er['glo_50_30_start10']:.2f} -> {er['glo_50_30_end10']:.2f} Sv, AMOC {er['amoc_start10']:.2f} -> {er['amoc_end10']:.2f} Sv")
@@ -1462,7 +1611,7 @@ def main():
     prof_cfg = [
         ("esm-piControl", "piControl (800 yr)", "#111111", "-", None),
         ("esm-up2p0-gwl2p0", "ZE-2 end (+2.0 °C)", "#1f77b4", "-", -20),
-        ("esm-up2p0-gwl2p0-50y-dn2p0", "ZE-2 → −8 GtC/yr end (−0.8 °C)", "#2ca02c", "--", -20),
+        ("esm-up2p0-gwl2p0-50y-dn2p0", "ZE-2 → −8 GtC/yr end (−0.7 °C)", "#2ca02c", "--", -20),
         ("esm-up2p0-gwl4p0", "ZE-4 end (+5.0 °C)", "#ff7f0e", "-", -20),
         ("esm-up2p0-gwl4p0-50y-dn2p0", "ZE-4 → −8 GtC/yr end (−0.7 °C)", "#d62728", "--", -20),
         ("esm-up2p0-gwl6p0", "ZE-6 end (+7.0 °C)", "#9467bd", ":", -20),

@@ -12,6 +12,7 @@ import re
 import ssl
 import time
 import urllib.request
+import warnings
 import numpy as np
 import h5py
 
@@ -189,7 +190,8 @@ def extract_msftyz_file(path):
             arr[np.abs(arr) > 1e18] = np.nan
             arr /= RHO0_SV  # Sv
             # Require at least 12 months for full annual mean (still average what's there, flag count)
-            with np.errstate(all="ignore"):
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", RuntimeWarning)
                 ann = np.nanmean(arr, axis=0)
             glo = ann[i_glo]
             atl = ann[i_atl]
@@ -240,7 +242,8 @@ def extract_msftyz_file(path):
             out["amoc_0_60N_z500"][idx_y] = safe_max(atl[np.ix_(m_z500, m_0_60N)])
 
             if len(sel) == 12:
-                with np.errstate(all="ignore"):
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore", RuntimeWarning)
                     jja = np.nanmean(arr[5:8, i_glo], axis=0)
                 out["glo_aabw_80_60_z1500_jja"][idx_y] = safe_min(jja[np.ix_(m_z1500, m_80_60)])
                 out["glo_aabw_30S_z2000_jja"][idx_y] = safe_min(jja[m_z2000, il_30S])
