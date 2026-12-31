@@ -2,15 +2,15 @@
   "provenance": "Extracted directly from MATLAB vector EPS sources inside arXiv TeX e-prints (arXiv:2601.12528 / PRF 11, L092601 (2026); arXiv:2307.04846 / PRL 131, 204001 (2023); arXiv:2202.09682 / PRL 128, 234502 (2022); arXiv:2210.15877 / PRF 8, L032601 (2023)), cross-checked against printed PDF figures/tables and arXiv:2002.11900 (PRF 5, 054605 (2020)). Legend-symbol artifacts removed. NO acceleration or Lagrangian data are used in any model fit or Afriat LP bound.",
   "eulerian_calibration": {
     "zeta_long": {
-      "source": "arXiv:2601.12528 Fig. 2 (from Iyer et al. 2020 & Buaria & Sreenivasan 2023); p=3 exact 4/5 law; p=2 combines Iyer 2020 (0.720+-0.004) and Buaria 2026 Fig. 2 (0.730+-0.004).",
+      "source": "Unmodified published arXiv:2601.12528 Fig. 2 (zeta_xi_both.eps; identical to arXiv:2307.04846 Fig. 1 eul_exp.eps); p=3 is the exact 4/5 law (1.000), assigned explicit +-0.005 finite-R_lambda/signed-vs-absolute slack in the primary calibration (also audited with exact +-0.000 and dropped).",
       "points_p_val_err": [
-        [2, 0.724, 0.010],
+        [2, 0.730, 0.004],
         [3, 1.000, 0.005],
-        [4, 1.320, 0.015],
-        [5, 1.550, 0.015],
-        [6, 1.800, 0.015],
-        [7, 1.990, 0.015],
-        [8, 2.180, 0.015],
+        [4, 1.330, 0.006],
+        [5, 1.550, 0.010],
+        [6, 1.800, 0.010],
+        [7, 1.990, 0.010],
+        [8, 2.180, 0.010],
         [9, 2.340, 0.030],
         [10, 2.480, 0.040],
         [11, 2.610, 0.060],
@@ -32,10 +32,10 @@
       }
     },
     "zeta_tran": {
-      "source": "arXiv:2601.12528 Fig. 2 (zeta_{0,p}); p=2 satisfies exact isotropic incompressibility zeta_{0,2}=zeta_{2,0}.",
+      "source": "Unmodified published arXiv:2601.12528 Fig. 2 (zeta_xi_both.eps; identical to arXiv:2307.04846 Fig. 1 eul_exp.eps).",
       "points_p_val_err": [
-        [2, 0.724, 0.010],
-        [4, 1.310, 0.015],
+        [2, 0.724, 0.006],
+        [4, 1.310, 0.010],
         [6, 1.760, 0.050],
         [8, 2.020, 0.060],
         [10, 2.120, 0.080],
@@ -43,18 +43,35 @@
       ]
     },
     "zeta_mixed": {
-      "source": "arXiv:2601.12528 Fig. 3 (zeta_{p1, p2}); (1,2) exact 4/3 law.",
+      "source": "Unmodified published arXiv:2601.12528 Fig. 3 (zeta_xi_both_tran.eps); (1,2) is the exact 4/3 law (1.000), assigned explicit +-0.005 slack (also audited with exact +-0.000 and dropped).",
       "points_p1_p2_val_err": [
         [1, 2, 1.000, 0.005],
-        [2, 4, 1.790, 0.015],
-        [4, 4, 2.158, 0.015],
+        [2, 4, 1.790, 0.010],
+        [4, 4, 2.158, 0.010],
         [6, 4, 2.455, 0.040],
         [8, 4, 2.660, 0.080],
-        [2, 6, 2.100, 0.015],
+        [2, 6, 2.100, 0.010],
         [4, 6, 2.370, 0.040],
         [6, 6, 2.580, 0.080],
         [2, 8, 2.300, 0.040],
         [4, 8, 2.480, 0.080]
+      ]
+    },
+    "adjusted_widened_sensitivity": {
+      "note": "Earlier sensitivity input set (retained solely to show how the err_mult=2.0 BS23 Lagrangian exclusions depended on these adjustments): shifted (2,0) 0.730+-0.004 -> 0.724+-0.010 (bridging Iyer 2020 0.720 and Buaria 2026 0.730), (4,0) 1.330+-0.006 -> 1.320+-0.015, and widened +-0.006/+-0.010 bars at (0,2),(0,4),(5..8,0),(2,4),(4,4),(2,6) to +-0.010/+-0.015.",
+      "zeta_long": [
+        [2, 0.724, 0.010], [3, 1.000, 0.005], [4, 1.320, 0.015], [5, 1.550, 0.015],
+        [6, 1.800, 0.015], [7, 1.990, 0.015], [8, 2.180, 0.015], [9, 2.340, 0.030],
+        [10, 2.480, 0.040], [11, 2.610, 0.060], [12, 2.700, 0.080]
+      ],
+      "zeta_tran": [
+        [2, 0.724, 0.010], [4, 1.310, 0.015], [6, 1.760, 0.050],
+        [8, 2.020, 0.060], [10, 2.120, 0.080], [12, 2.120, 0.120]
+      ],
+      "zeta_mixed": [
+        [1, 2, 1.000, 0.005], [2, 4, 1.790, 0.015], [4, 4, 2.158, 0.015],
+        [6, 4, 2.455, 0.040], [8, 4, 2.660, 0.080], [2, 6, 2.100, 0.015],
+        [4, 6, 2.370, 0.040], [6, 6, 2.580, 0.080], [2, 8, 2.300, 0.040], [4, 8, 2.480, 0.080]
       ]
     },
     "grad_moments_raw": {
@@ -74,19 +91,26 @@
   },
   "out_of_sample_benchmarks": {
     "lagrangian_2307": {
-      "source": "arXiv:2307.04846 Fig. 5 (lag_exp_all.eps), ratios zeta_p^L / zeta_2^L.",
+      "source": "arXiv:2307.04846 Fig. 5 (lag_exp_all.eps), ratios zeta_p^L / zeta_2^L. All four benchmark series verified directly against vector EPS coordinates and Fig. 5 legend: red circles = current DNS (BS23), magenta triangles = Sawford et al. (2015), cyan squares = Xu et al. (2006), blue asterisks = Mordant et al. (2004).",
       "current_dns": {
-        "1": [0.558, 0.005], "2": [1.000, 0.005], "3": [1.320, 0.005], "4": [1.530, 0.010],
+        "1": [0.558, 0.001], "2": [1.000, 0.000], "3": [1.320, 0.001], "4": [1.530, 0.002],
         "5": [1.660, 0.010], "6": [1.740, 0.020], "7": [1.780, 0.020], "8": [1.830, 0.030],
         "9": [1.830, 0.060], "10": [1.830, 0.100]
       },
       "sawford_2015": {
+        "1": [0.555, 0.002], "2": [1.000, 0.000], "3": [1.340, 0.004],
         "4": [1.60, 0.02], "5": [1.80, 0.03], "6": [1.88, 0.05], "7": [1.95, 0.06],
         "8": [2.00, 0.08], "9": [2.00, 0.12], "10": [2.00, 0.16]
       },
-      "xu_2006": {
+      "mordant_2004": {
+        "1": [0.560, 0.005], "2": [1.000, 0.000], "3": [1.330, 0.010],
         "4": [1.56, 0.03], "5": [1.71, 0.06], "6": [1.82, 0.08], "7": [1.88, 0.10],
         "8": [1.92, 0.14], "9": [1.92, 0.20], "10": [1.93, 0.30]
+      },
+      "xu_2006": {
+        "1": [0.583, 0.075], "2": [1.000, 0.000], "3": [1.27, 0.19],
+        "4": [1.43, 0.15], "5": [1.53, 0.29], "6": [1.60, 0.34], "7": [1.63, 0.39],
+        "8": [1.66, 0.43], "9": [1.67, 0.47], "10": [1.67, 0.52]
       },
       "buaria23_green_tmf_curve": {
         "1": 0.592, "2": 1.033, "3": 1.417, "4": 1.694, "5": 1.915,

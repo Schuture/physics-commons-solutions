@@ -33,6 +33,14 @@ EUL_GT = [tuple(x) for x in DATA['eulerian_calibration']['xi_tran_fit']]
 # Out-of-sample benchmarks (ONLY for scoring / comparison!)
 LAG_BS23 = {int(k): v for k, v in DATA['out_of_sample_benchmarks']['lagrangian_2307']['current_dns'].items()}
 LAG_SAW15 = {int(k): v for k, v in DATA['out_of_sample_benchmarks']['lagrangian_2307']['sawford_2015'].items()}
+LAG_MOR04 = {int(k): v for k, v in DATA['out_of_sample_benchmarks']['lagrangian_2307']['mordant_2004'].items()}
+LAG_XU06 = {int(k): v for k, v in DATA['out_of_sample_benchmarks']['lagrangian_2307']['xu_2006'].items()}
+ADJ_BLK = DATA['eulerian_calibration']['adjusted_widened_sensitivity']
+EUL_ADJ_SF = (
+    [(p, 0.0, z, e) for p, z, e in ADJ_BLK['zeta_long']]
+    + [(0.0, p, z, e) for p, z, e in ADJ_BLK['zeta_tran']]
+    + [tuple(x) for x in ADJ_BLK['zeta_mixed']]
+)
 ACC_TAB1 = DATA['out_of_sample_benchmarks']['acceleration_2202']['table1_dns']
 DIFF_EPS_DNS = {int(k): v for k, v in DATA['out_of_sample_benchmarks']['acceleration_2202']['fig3b_diff_eps_ge240'].items()}
 DIFF_OMG_DNS = {int(k): v for k, v in DATA['out_of_sample_benchmarks']['acceleration_2202']['fig3b_diff_omg_ge240'].items()}
@@ -109,9 +117,11 @@ def eval_from_zeta(zfn, sf_data=EUL_ALL_SF, gl_data=EUL_GL, gt_data=EUL_GT):
     out['grad_rms'] = float(np.sqrt(np.mean(
         [(xi(n, 0) - x)**2 for n, x, _ in gl_data] + [(xi(0, n) - x)**2 for n, x, _ in gt_data]
     )))
-    # Out-of-sample errors vs DNS benchmarks
+    # Out-of-sample errors vs DNS / experimental benchmarks
     out['lag_vv_rms_bs23'] = float(np.sqrt(np.mean([(out['lag_vv_norm'][str(p)] - LAG_BS23[p][0])**2 for p in range(1, 11)])))
     out['lag_vv_rms_saw15'] = float(np.sqrt(np.mean([(out['lag_vv_norm'][str(p)] - LAG_SAW15[p][0])**2 for p in range(4, 11)])))
+    out['lag_vv_rms_mor04'] = float(np.sqrt(np.mean([(out['lag_vv_norm'][str(p)] - LAG_MOR04[p][0])**2 for p in range(4, 11)])))
+    out['lag_vv_rms_xu06'] = float(np.sqrt(np.mean([(out['lag_vv_norm'][str(p)] - LAG_XU06[p][0])**2 for p in range(4, 11)])))
     out['lag_vu_rms_saw15'] = float(np.sqrt(np.mean([(out['lag_vu_norm'][str(p)] - LAG_SAW15[p][0])**2 for p in range(4, 11)])))
     out['acc_err_A_p46'] = float(np.sqrt(0.5*((out['acc_A']['4']-1.60)**2 + (out['acc_A']['6']-3.95)**2)))
     out['acc_err_B_p46'] = float(np.sqrt(0.5*((out['acc_B']['4']-1.60)**2 + (out['acc_B']['6']-3.95)**2)))
@@ -306,6 +316,7 @@ def main():
             round(ev['lag_vv_norm']['8'], 4), round(ev['lag_vv_norm']['10'], 4),
             round(ev['lag_vu_norm']['10'], 4), round(ev['xi_L']['3'], 4),
             round(ev['lag_vv_rms_bs23'], 4), round(ev['lag_vv_rms_saw15'], 4),
+            round(ev['lag_vv_rms_mor04'], 4), round(ev['lag_vv_rms_xu06'], 4),
         ])
 
     # --- 1b. Exact M0 bulk-vs-filament crossover p_c for Candidate A ---
@@ -411,10 +422,12 @@ def main():
               f"a8={summary['a8']['mean']:.3f}[{summary['a8']['p025']:.3f},{summary['a8']['p975']:.3f}] "
               f"L10={summary['L10']['mean']:.3f}[{summary['L10']['p025']:.3f},{summary['L10']['p975']:.3f}]")
 
-    # --- 4. Ablations: SF-only (no grad), drop p=3 signed kink, xi_{0,8}=2.80 & 2.85 ---
+    # --- 4. Ablations: SF-only, drop p=3 signed kink, xi_{0,8}=2.80 & 2.85, Fig. 1 legend, adjusted/widened ---
     print("\n=== 4. Input Ablation / Sensitivity Checks (M1_BLN_5p & M4_BSY_Fil_5p) ===")
     sf_nop3 = [x for x in EUL_ALL_SF if not (x[0] == 3.0 and x[1] == 0.0)]
+    gl_fig1 = [(3, 0.140, 0.015), (4, 0.390, 0.015), (6, 1.190, 0.035), (8, 2.460, 0.080)]
     gt_280 = [(4, 0.420, 0.015), (6, 1.316, 0.030), (8, 2.800, 0.080)]
+    gt_fig1 = [(4, 0.420, 0.015), (6, 1.320, 0.030), (8, 2.800, 0.080)]
     gt_285 = [(4, 0.420, 0.015), (6, 1.316, 0.030), (8, 2.850, 0.100)]
     for mname, make_z, x0, bnd in [
         ('M1_BLN_5p', make_M1_bln, fitted_params['M1_BLN_5p'], ([0.30,0.30,0.05,0.05,-0.95], [0.50,0.50,0.35,0.35,0.97])),
@@ -425,12 +438,15 @@ def main():
             ('SF_only', EUL_ALL_SF, EUL_GL, EUL_GT, False),
             ('drop_p3_signed', sf_nop3, EUL_GL, EUL_GT, True),
             ('xi08_2.80_legend', EUL_ALL_SF, EUL_GL, gt_280, True),
+            ('fig1_legend_grad', EUL_ALL_SF, gl_fig1, gt_fig1, True),
             ('xi08_2.85_fig3ast', EUL_ALL_SF, EUL_GL, gt_285, True),
+            ('adjusted_widened', EUL_ADJ_SF, EUL_GL, EUL_GT, True),
         ]:
             pa, eva, _, _ = fit_model(make_z, x0, bnd, sf_, gl_, gt_, use_grad=ug_)
             abls[aname] = {'params': pa, 'a2': eva['acc_A']['2'], 'a4': eva['acc_A']['4'],
                            'a6': eva['acc_A']['6'], 'a8': eva['acc_A']['8'],
-                           'L10_vv': eva['lag_vv_norm']['10']}
+                           'L4_vv': eva['lag_vv_norm']['4'], 'L6_vv': eva['lag_vv_norm']['6'],
+                           'L8_vv': eva['lag_vv_norm']['8'], 'L10_vv': eva['lag_vv_norm']['10']}
             print(f"  {mname} [{aname:17s}]: a2={eva['acc_A']['2']:.3f} a4={eva['acc_A']['4']:.3f} "
                   f"a6={eva['acc_A']['6']:.3f} a8={eva['acc_A']['8']:.3f} L10={eva['lag_vv_norm']['10']:.3f}")
         results['ablations'][mname] = abls
@@ -612,7 +628,7 @@ def main():
                     'a4_B', 'a6_B', 'a4_omg', 'a6_omg', 'a4_eps', 'a6_eps',
                     'aC2', 'aC4', 'aC6', 'aC8',
                     'lag_z2_raw', 'L4_vv', 'L6_vv', 'L8_vv', 'L10_vv', 'L10_vu',
-                    'xi_3_0', 'lag_vv_rms_bs23', 'lag_vv_rms_saw15'])
+                    'xi_3_0', 'lag_vv_rms_bs23', 'lag_vv_rms_saw15', 'lag_vv_rms_mor04', 'lag_vv_rms_xu06'])
         w.writerows(csv_rows)
     with (out_dir / 'bootstrap_summary.csv').open('w', newline='') as f:
         w = csv.writer(f)

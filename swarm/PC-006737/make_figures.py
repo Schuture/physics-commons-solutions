@@ -21,14 +21,14 @@ fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.6))
 # Panel (a): Acceleration moment exponents zeta_p^a vs p
 ax = axes[0]
 ps_lp = [1, 2, 3, 4, 5, 6, 8]
-ivA = LP['intervals']['em2.0_SF+grad_Dge0_h1']['A']
+ivA = LP['intervals']['pub_em3.05_SF+grad_Dge0_h1']['A']
 loA = [ivA[str(p)][0] for p in ps_lp]
 hiA = [ivA[str(p)][1] for p in ps_lp]
-ax.fill_between(ps_lp, loA, hiA, color='tab:blue', alpha=0.18, label='Afriat LP [min,max] (A, 2x err)')
+ax.fill_between(ps_lp, loA, hiA, color='tab:blue', alpha=0.18, label='Afriat LP [min,max] (A, 3.05x err)')
 
-ivO = LP['intervals']['em2.0_SF+grad_Dge0_h1']['omg']
+ivO = LP['intervals']['pub_em3.05_SF+grad_Dge0_h1']['omg']
 ax.fill_between([2,4,6,8], [ivO[str(p)][0] for p in [2,4,6,8]], [ivO[str(p)][1] for p in [2,4,6,8]],
-                color='tab:gray', alpha=0.22, label=r'Afriat LP ($\Omega^{3p/4}\nu^{p/2}$)')
+                color='tab:gray', alpha=0.22, label=r'Afriat LP ($\Omega^{3p/4}\nu^{p/2}$, 3.05x)')
 
 for mname, lbl, col, ls, mk in [
     ('M1_BLN_5p',       'M1: BLN (5p, L-cut)',        'tab:blue',   '-',  'o'),
@@ -78,30 +78,36 @@ ax = axes[2]
 ps_l = list(range(1, 11))
 lag_bs = DATA['out_of_sample_benchmarks']['lagrangian_2307']['current_dns']
 lag_sw = DATA['out_of_sample_benchmarks']['lagrangian_2307']['sawford_2015']
+lag_mo = DATA['out_of_sample_benchmarks']['lagrangian_2307']['mordant_2004']
+lag_xu = DATA['out_of_sample_benchmarks']['lagrangian_2307']['xu_2006']
 ax.errorbar(ps_l, [lag_bs[str(p)][0] for p in ps_l], yerr=[lag_bs[str(p)][1] for p in ps_l],
-            fmt='ro', ms=5, capsize=2.5, label=r'DNS (BS23, $R_\lambda=1300$)')
-ps_sw = sorted(int(k) for k in lag_sw)
-ax.errorbar(ps_sw, [lag_sw[str(p)][0] for p in ps_sw], yerr=[lag_sw[str(p)][1] for p in ps_sw],
-            fmt='m^', ms=4.8, capsize=2.5, fillstyle='none', label='Sawford+ (2015)')
+            fmt='ro', ms=4.8, capsize=2.5, zorder=6, label=r'DNS (BS23, $R_\lambda=1300$)')
+ps_410 = list(range(4, 11))
+ax.errorbar(ps_410, [lag_sw[str(p)][0] for p in ps_410], yerr=[lag_sw[str(p)][1] for p in ps_410],
+            fmt='m^', ms=4.5, capsize=2.2, fillstyle='none', zorder=5, label='Sawford+ (2015)')
+ax.errorbar([p - 0.12 for p in ps_410], [lag_mo[str(p)][0] for p in ps_410], yerr=[lag_mo[str(p)][1] for p in ps_410],
+            fmt='b*', ms=5.0, capsize=2.0, alpha=0.75, zorder=4, label='Mordant+ (2004)')
+ax.errorbar([p + 0.12 for p in ps_410], [lag_xu[str(p)][0] for p in ps_410], yerr=[lag_xu[str(p)][1] for p in ps_410],
+            fmt='cs', ms=3.8, capsize=2.0, fillstyle='none', alpha=0.75, zorder=3, label='Xu+ (2006)')
 
-# Afriat LP band for Lag_vv joint ratio zeta_p^L / zeta_2^L (like-for-like vs DNS ESS ratios!)
+# Afriat LP band for Lag_vv joint ratio zeta_p^L / zeta_2^L on unmodified published inputs (3.05x err)
 ps_lpl = list(range(1, 11))
-ivL = LP['intervals']['em2.0_SF+grad_Dge0_h1']['lag_vv_ratio']
+ivL = LP['intervals']['pub_em3.05_SF+grad_Dge0_h1']['lag_vv_ratio']
 ax.fill_between(ps_lpl, [ivL[str(p)][0] for p in ps_lpl], [ivL[str(p)][1] for p in ps_lpl],
-                color='tab:green', alpha=0.16, label='Afriat LP ratio ($vv$, 2x err)')
+                color='tab:green', alpha=0.16, label='Afriat LP ratio ($vv$, 3.05x err)')
 
-ax.plot(ps_l, [ev1['lag_vv_norm'][str(p)] for p in ps_l], 'tab:blue', ls='-', lw=1.6, label='M1: BLN ($vv$)')
-ax.plot(ps_l, [ev4['lag_vv_norm'][str(p)] for p in ps_l], 'tab:orange', ls='--', lw=1.7, label='M4: BSY+Fil ($vv$)')
-ax.plot(ps_l, [ev4['lag_vu_norm'][str(p)] for p in ps_l], 'tab:red', ls=':', lw=1.7, label='M4: BSY+Fil ($vu$)')
+ax.plot(ps_l, [ev1['lag_vv_norm'][str(p)] for p in ps_l], 'tab:blue', ls='-', lw=1.5, label='M1: BLN ($vv$)')
+ax.plot(ps_l, [ev4['lag_vv_norm'][str(p)] for p in ps_l], 'tab:orange', ls='--', lw=1.6, label='M4: BSY+Fil ($vv$)')
+ax.plot(ps_l, [ev4['lag_vu_norm'][str(p)] for p in ps_l], 'tab:red', ls=':', lw=1.6, label='M4: BSY+Fil ($vu$)')
 ax.plot(ps_l, [MODS['models']['M0_SL94_1DFil_0p']['eval']['lag_vv_norm'][str(p)] for p in ps_l],
-        'tab:green', ls='-.', lw=1.5, label='M0: SL94+1D-Fil (0p)')
+        'tab:green', ls='-.', lw=1.4, label='M0: SL94+1D-Fil (0p)')
 # K41 reference
 ax.plot([0, 6], [0, 3], 'k:', lw=0.9, label='K41 ($p/2$)')
 ax.set_xlabel('Moment order $p$')
 ax.set_ylabel(r'$\zeta_p^L / \zeta_2^L$')
 ax.set_title(r'(c) Lagrangian ratios (BS23 Eq. 4 vs $vu$)')
-ax.set_xlim(0.5, 10.5); ax.set_ylim(0.3, 2.75)
-ax.legend(fontsize=7.3, loc='lower right')
+ax.set_xlim(0.5, 10.6); ax.set_ylim(0.3, 2.75)
+ax.legend(fontsize=6.5, ncol=2, loc='lower right')
 
 fig.tight_layout()
 fig.savefig(OUT / 'fig1_oos_predictions.png', bbox_inches='tight')

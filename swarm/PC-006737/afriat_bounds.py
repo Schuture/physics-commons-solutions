@@ -33,12 +33,19 @@ EUL_SF = (
     + [(0.0, p, z, e) for p, z, e in DATA['eulerian_calibration']['zeta_tran']['points_p_val_err']]
     + [(p1, p2, z, e) for p1, p2, z, e in DATA['eulerian_calibration']['zeta_mixed']['points_p1_p2_val_err']]
 )
+ADJ_BLK = DATA['eulerian_calibration']['adjusted_widened_sensitivity']
+ADJ_SF = (
+    [(p, 0.0, z, e) for p, z, e in ADJ_BLK['zeta_long']]
+    + [(0.0, p, z, e) for p, z, e in ADJ_BLK['zeta_tran']]
+    + [(p1, p2, z, e) for p1, p2, z, e in ADJ_BLK['zeta_mixed']]
+)
 EUL_GL = [(n, x, e) for n, x, e in DATA['eulerian_calibration']['xi_long_fit']]
 EUL_GT = [(n, x, e) for n, x, e in DATA['eulerian_calibration']['xi_tran_fit']]
 
 
 def build_and_solve_afriat(extra, sf_data=EUL_SF, gl=EUL_GL, gt=EUL_GT,
-                           err_mult=2.0, D_nonneg=True, h_max=1.0, return_witness=False):
+                           err_mult=2.0, D_nonneg=True, h_max=1.0, return_witness=False,
+                           enforce_iso2=False):
     nodes = [(0.0, 0.0)]
     bnd = [(0.0, 0.0)]
     for p1, p2, z, e in sf_data:
@@ -107,7 +114,13 @@ def build_and_solve_afriat(extra, sf_data=EUL_SF, gl=EUL_GL, gt=EUL_GT,
         n_rows += M
 
     A_ub = coo_matrix((data_i, (rows_i, cols_i)), shape=(n_rows, 3*M)).tocsc()
-    res = linprog(np.zeros(3*M), A_ub=A_ub, b_ub=rhs, bounds=vb, method='highs')
+    A_eq = b_eq = None
+    if enforce_iso2 and (2.0, 0.0) in merged and (0.0, 2.0) in merged:
+        i20 = pts.index((2.0, 0.0))
+        i02 = pts.index((0.0, 2.0))
+        A_eq = coo_matrix(([1.0, -1.0], ([0, 0], [i20, i02])), shape=(1, 3*M)).tocsc()
+        b_eq = np.array([0.0])
+    res = linprog(np.zeros(3*M), A_ub=A_ub, b_ub=rhs, A_eq=A_eq, b_eq=b_eq, bounds=vb, method='highs')
     if not return_witness:
         return bool(res.success)
     if not res.success:
@@ -172,9 +185,9 @@ def verify_witness_extension(wit, sf_data=EUL_SF, gl=EUL_GL, gt=EUL_GT, err_mult
     }
 
 
-def min_feasible_err_mult(sf_data=EUL_SF, gl=EUL_GL, gt=EUL_GT, D_nonneg=True, h_max=1.0):
-    lo, hi = 0.0, 5.0
-    for _ in range(26):
+def min_feasible_err_mult(sf_data=EUL_SF, gl=EUL_GL, gt=EUL_GT, D_nonneg=True, h_max=1.0, hi_init=10.0):
+    lo, hi = 0.0, float(hi_init)
+    for _ in range(28):
         mid = 0.5*(lo + hi)
         if build_and_solve_afriat([], sf_data, gl, gt, mid, D_nonneg, h_max):
             hi = mid
@@ -213,9 +226,9 @@ def extra_for(p, kind, zc, side):
     raise ValueError(kind)
 
 
-def compute_interval_raw(p, kind, err_mult=2.0, use_grad=True, D_nonneg=True, h_max=1.0,
-                         sf_data=EUL_SF, gt_override=None, n_bisect=24):
-    gl = EUL_GL if use_grad else []
+def compute_interval_raw(p, kind, err_mult=3.05, use_grad=True, D_nonneg=True, h_max=1.0,
+                         sf_data=EUL_SF, gl_override=None, gt_override=None, n_bisect=24):
+    gl = (EUL_GL if gl_override is None else gl_override) if use_grad else []
     gt = (EUL_GT if gt_override is None else gt_override) if use_grad else []
     if not build_and_solve_afriat([], sf_data, gl, gt, err_mult, D_nonneg, h_max):
         return None
@@ -240,17 +253,17 @@ def compute_interval_raw(p, kind, err_mult=2.0, use_grad=True, D_nonneg=True, h_
     return (zmin_infeas, zmin_feas, zmax_feas, zmax_infeas)
 
 
-def compute_interval(p, kind, err_mult=2.0, use_grad=True, D_nonneg=True, h_max=1.0,
-                     sf_data=EUL_SF, gt_override=None, n_bisect=24):
-    raw = compute_interval_raw(p, kind, err_mult, use_grad, D_nonneg, h_max, sf_data, gt_override, n_bisect)
+def compute_interval(p, kind, err_mult=3.05, use_grad=True, D_nonneg=True, h_max=1.0,
+                     sf_data=EUL_SF, gl_override=None, gt_override=None, n_bisect=24):
+    raw = compute_interval_raw(p, kind, err_mult, use_grad, D_nonneg, h_max, sf_data, gl_override, gt_override, n_bisect)
     if raw is None:
         return (None, None)
     return (round(float(raw[1]), 4), round(float(raw[2]), 4))
 
 
-def compute_joint_lag_ratio_interval(p, base_kind='lag_vv', err_mult=2.0, use_grad=True,
+def compute_joint_lag_ratio_interval(p, base_kind='lag_vv', err_mult=3.05, use_grad=True,
                                      D_nonneg=True, h_max=1.0, sf_data=EUL_SF,
-                                     gt_override=None, tol=1e-5, n_bisect=24, t2_raw=None):
+                                     gl_override=None, gt_override=None, tol=1e-5, n_bisect=24, t2_raw=None):
     """
     Provably globally optimal joint Afriat LP bounds on R_p = zeta_p^L / zeta_2^L
     over all feasible concave spectra zeta (same spectrum realizing both zeta_2^L and zeta_p^L).
@@ -258,10 +271,10 @@ def compute_joint_lag_ratio_interval(p, base_kind='lag_vv', err_mult=2.0, use_gr
     """
     if p == 2:
         return (1.0, 1.0), {'min_cert': (1.0, 1.0), 'max_cert': (1.0, 1.0)}
-    gl = EUL_GL if use_grad else []
+    gl = (EUL_GL if gl_override is None else gl_override) if use_grad else []
     gt = (EUL_GT if gt_override is None else gt_override) if use_grad else []
     if t2_raw is None:
-        t2_raw = compute_interval_raw(2, base_kind, err_mult, use_grad, D_nonneg, h_max, sf_data, gt_override, n_bisect=n_bisect)
+        t2_raw = compute_interval_raw(2, base_kind, err_mult, use_grad, D_nonneg, h_max, sf_data, gl_override, gt_override, n_bisect=n_bisect)
     if t2_raw is None:
         return (None, None), None
     t_inf, t_min, t_max, t_sup = t2_raw
@@ -387,12 +400,12 @@ def compute_joint_lag_ratio_interval(p, base_kind='lag_vv', err_mult=2.0, use_gr
     return (round(min_cert[0], 4), round(max_cert[1], 4)), {'min_cert': min_cert, 'max_cert': max_cert}
 
 
-def min_err_mult_for_lag_ratio_target(p, target_ratio, base_kind='lag_vv', tol=1e-4):
-    """Find smallest err_mult >= 1.62 where joint lower bound of ell_p/ell_2 <= target_ratio."""
-    lo, hi = 1.62, 5.0
+def min_err_mult_for_lag_ratio_target(p, target_ratio, base_kind='lag_vv', sf_data=EUL_SF, lo_init=3.0, hi_init=6.0, tol=1e-4):
+    """Find smallest err_mult >= lo_init where joint lower bound of ell_p/ell_2 <= target_ratio."""
+    lo, hi = float(lo_init), float(hi_init)
     for _ in range(16):
         mid = 0.5*(lo + hi)
-        iv, cert = compute_joint_lag_ratio_interval(p, base_kind=base_kind, err_mult=mid, tol=1e-4, n_bisect=20)
+        iv, cert = compute_joint_lag_ratio_interval(p, base_kind=base_kind, err_mult=mid, sf_data=sf_data, tol=1e-4, n_bisect=20)
         if iv[0] is not None and cert['min_cert'][0] <= target_ratio:
             hi = mid
         else:
@@ -402,49 +415,67 @@ def min_err_mult_for_lag_ratio_target(p, target_ratio, base_kind='lag_vv', tol=1
 
 def main():
     out = {}
-    # 1. Exact feasibility / concavity audit
+    # 1. Exact feasibility / concavity audit on UNMODIFIED PUBLISHED arXiv:2601.12528 inputs
     sf_nop3 = [x for x in EUL_SF if not (x[0] == 3.0 and x[1] == 0.0)]
     sf_nop3_12 = [x for x in sf_nop3 if not (x[0] == 1.0 and x[1] == 2.0)]
     sf_nop3_40 = [x for x in sf_nop3 if not (x[0] == 4.0 and x[1] == 0.0)]
     sf_exact_45_43 = [(p1, p2, z, 0.0 if (p1, p2) in [(3.0, 0.0), (1.0, 2.0)] else e) for p1, p2, z, e in EUL_SF]
     sf_1d_tran = [x for x in EUL_SF if x[0] == 0.0]
     sf_1d_tran_z03 = sf_1d_tran + [(0.0, 3.0, 1.0, 0.0)]
+    gl_fig1 = [(3, 0.140, 0.015), (4, 0.390, 0.015), (6, 1.190, 0.035), (8, 2.460, 0.080)]
+    gt_fig1 = [(4, 0.420, 0.015), (6, 1.320, 0.030), (8, 2.800, 0.080)]
+    gt_285 = [(4, 0.420, 0.015), (6, 1.316, 0.030), (8, 2.850, 0.100)]
+
     feas = {
-        'full_SF_and_grad_Dge0': round(min_feasible_err_mult(D_nonneg=True), 4),
-        'full_SF_and_grad_Dfree': round(min_feasible_err_mult(D_nonneg=False), 4),
-        'full_SF_and_grad_exact45_43': round(min_feasible_err_mult(sf_data=sf_exact_45_43, D_nonneg=True), 4),
-        'SF_and_grad_drop_3_0': round(min_feasible_err_mult(sf_data=sf_nop3), 4),
-        'SF_only_all': round(min_feasible_err_mult(gl=[], gt=[]), 4),
-        'SF_only_drop_3_0': round(min_feasible_err_mult(sf_data=sf_nop3, gl=[], gt=[]), 4),
-        'SF_only_drop_3_0_and_1_2': round(min_feasible_err_mult(sf_data=sf_nop3_12, gl=[], gt=[]), 4),
-        'SF_only_drop_3_0_and_4_0': round(min_feasible_err_mult(sf_data=sf_nop3_40, gl=[], gt=[]), 4),
+        'pub_full_SF_and_grad_Dge0': round(min_feasible_err_mult(D_nonneg=True), 4),
+        'pub_full_SF_and_grad_Dfree': round(min_feasible_err_mult(D_nonneg=False), 4),
+        'pub_full_SF_and_grad_fig1_legend': round(min_feasible_err_mult(gl=gl_fig1, gt=gt_fig1, D_nonneg=True), 4),
+        'pub_full_SF_and_grad_exact45_43': round(min_feasible_err_mult(sf_data=sf_exact_45_43, D_nonneg=True), 4),
+        'pub_SF_and_grad_drop_3_0': round(min_feasible_err_mult(sf_data=sf_nop3), 4),
+        'pub_SF_only_all': round(min_feasible_err_mult(gl=[], gt=[]), 4),
+        'pub_SF_only_drop_3_0': round(min_feasible_err_mult(sf_data=sf_nop3, gl=[], gt=[]), 4),
+        'pub_SF_only_drop_3_0_and_1_2': round(min_feasible_err_mult(sf_data=sf_nop3_12, gl=[], gt=[]), 4),
+        'pub_SF_only_drop_3_0_and_4_0': round(min_feasible_err_mult(sf_data=sf_nop3_40, gl=[], gt=[]), 4),
+        'pub_em2.0_feasible': bool(build_and_solve_afriat([], EUL_SF, EUL_GL, EUL_GT, 2.0, True, 1.0)),
+        'adj_full_SF_and_grad_Dge0': round(min_feasible_err_mult(sf_data=ADJ_SF, D_nonneg=True), 4),
+        'adj_SF_only_all': round(min_feasible_err_mult(sf_data=ADJ_SF, gl=[], gt=[]), 4),
     }
-    base_m = feas['full_SF_and_grad_Dge0']
+    base_m = feas['pub_full_SF_and_grad_Dge0']
     loo = []
     for idx, pt in enumerate(EUL_SF):
         m = min_feasible_err_mult(sf_data=EUL_SF[:idx]+EUL_SF[idx+1:])
         if m < base_m - 0.02:
             loo.append({'dropped': f'SF({int(pt[0])},{int(pt[1])})={pt[2]}+-{pt[3]}', 'min_err_mult': round(m, 4)})
+    feas['pub_leave_one_out_sensitive'] = loo
+    base_no30 = feas['pub_SF_and_grad_drop_3_0']
+    loo_no30 = []
+    for idx, pt in enumerate(sf_nop3):
+        m = min_feasible_err_mult(sf_data=sf_nop3[:idx]+sf_nop3[idx+1:])
+        if m < base_no30 - 0.02:
+            loo_no30.append({'dropped': f'SF({int(pt[0])},{int(pt[1])})={pt[2]}+-{pt[3]}', 'min_err_mult': round(m, 4)})
     for idx, pt in enumerate(EUL_GT):
-        m = min_feasible_err_mult(gt=EUL_GT[:idx]+EUL_GT[idx+1:])
-        if m < base_m - 0.02:
-            loo.append({'dropped': f'GradT({int(pt[0])})={pt[1]}+-{pt[2]}', 'min_err_mult': round(m, 4)})
-    feas['leave_one_out_sensitive'] = loo
+        m = min_feasible_err_mult(sf_data=sf_nop3, gt=EUL_GT[:idx]+EUL_GT[idx+1:])
+        if m < base_no30 - 0.02:
+            loo_no30.append({'dropped': f'GradT({int(pt[0])})={pt[1]}+-{pt[2]}', 'min_err_mult': round(m, 4)})
+    feas['pub_drop30_leave_one_out_sensitive'] = loo_no30
     out['feasibility_audit'] = feas
-    print("=== Afriat LP Feasibility Audit ===")
+    print("=== Afriat LP Feasibility Audit (Published arXiv:2601.12528 vs Adjusted Sensitivity) ===")
     print(json.dumps(feas, indent=2))
 
-    # 2. Primary intervals across err_mult = 2.0 (main), 2.5, 3.0, SF-only, D free, h_max=2, and xi_{0,8}=2.85!
-    gt_285 = [(4, 0.420, 0.015), (6, 1.316, 0.030), (8, 2.850, 0.100)]
+    # 2. Primary intervals on UNMODIFIED PUBLISHED inputs (min_err_mult=3.0 -> primary em=3.05, plus 3.50, 4.00,
+    #    SF-only, Dfree/h2, xi_{0,8}=2.85, Fig.1 legend grads, drop (3,0) at em=2.5, exact 4/5&4/3 at em=6.05),
+    #    plus explicit adjusted/widened sensitivity scenario at em=2.0!
     scenarios = [
-        ('em2.0_SF+grad_Dge0_h1',   dict(err_mult=2.0, use_grad=True,  D_nonneg=True,  h_max=1.0)),
-        ('em2.5_SF+grad_Dge0_h1',   dict(err_mult=2.5, use_grad=True,  D_nonneg=True,  h_max=1.0)),
-        ('em3.0_SF+grad_Dge0_h1',   dict(err_mult=3.0, use_grad=True,  D_nonneg=True,  h_max=1.0)),
-        ('em2.0_SFonly_Dge0_h1',    dict(err_mult=2.0, use_grad=False, D_nonneg=True,  h_max=1.0)),
-        ('em2.0_SF+grad_Dfree_h2',  dict(err_mult=2.0, use_grad=True,  D_nonneg=False, h_max=2.0)),
-        ('em2.0_xi08_2.85_Dge0_h1', dict(err_mult=2.0, use_grad=True,  D_nonneg=True,  h_max=1.0, gt_override=gt_285)),
-        ('em2.0_exact45_43_Dge0_h1', dict(err_mult=2.0, use_grad=True, D_nonneg=True,  h_max=1.0, sf_data=sf_exact_45_43)),
-        ('em3.0_exact45_43_Dge0_h1', dict(err_mult=3.0, use_grad=True, D_nonneg=True,  h_max=1.0, sf_data=sf_exact_45_43)),
+        ('pub_em3.05_SF+grad_Dge0_h1',   dict(err_mult=3.05, use_grad=True,  D_nonneg=True,  h_max=1.0, sf_data=EUL_SF)),
+        ('pub_em3.50_SF+grad_Dge0_h1',   dict(err_mult=3.50, use_grad=True,  D_nonneg=True,  h_max=1.0, sf_data=EUL_SF)),
+        ('pub_em4.00_SF+grad_Dge0_h1',   dict(err_mult=4.00, use_grad=True,  D_nonneg=True,  h_max=1.0, sf_data=EUL_SF)),
+        ('pub_em3.05_SFonly_Dge0_h1',    dict(err_mult=3.05, use_grad=False, D_nonneg=True,  h_max=1.0, sf_data=EUL_SF)),
+        ('pub_em3.05_SF+grad_Dfree_h2',  dict(err_mult=3.05, use_grad=True,  D_nonneg=False, h_max=2.0, sf_data=EUL_SF)),
+        ('pub_em3.05_xi08_2.85_Dge0_h1', dict(err_mult=3.05, use_grad=True,  D_nonneg=True,  h_max=1.0, sf_data=EUL_SF, gt_override=gt_285)),
+        ('pub_em3.05_fig1grad_Dge0_h1',  dict(err_mult=3.05, use_grad=True,  D_nonneg=True,  h_max=1.0, sf_data=EUL_SF, gl_override=gl_fig1, gt_override=gt_fig1)),
+        ('pub_em2.50_no30_SF+grad',      dict(err_mult=2.50, use_grad=True,  D_nonneg=True,  h_max=1.0, sf_data=sf_nop3)),
+        ('pub_em6.05_exact45_43_Dge0_h1', dict(err_mult=6.05, use_grad=True, D_nonneg=True,  h_max=1.0, sf_data=sf_exact_45_43)),
+        ('adj_em2.0_SF+grad_Dge0_h1',    dict(err_mult=2.00, use_grad=True,  D_nonneg=True,  h_max=1.0, sf_data=ADJ_SF)),
     ]
     out['intervals'] = {}
     out['joint_ratio_certs'] = {}
@@ -462,7 +493,7 @@ def main():
             ('acc_C', [2, 4, 6, 8]),
             ('lag_vv', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
             ('lag_vu', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
-        ] if sname == 'em2.0_SF+grad_Dge0_h1' else [
+        ] if sname == 'pub_em3.05_SF+grad_Dge0_h1' else [
             ('A', [2, 4, 6, 8]),
             ('B', [2, 4, 6, 8]),
             ('omg', [4, 6]),
@@ -480,7 +511,7 @@ def main():
             print(f"  {kind:12s}: {d}")
 
         # Exact joint ratio bounds zeta_p^L / zeta_2^L (like-for-like vs DNS ESS ratios!)
-        ratio_ps = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] if sname == 'em2.0_SF+grad_Dge0_h1' else [4, 6, 8, 10]
+        ratio_ps = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] if sname == 'pub_em3.05_SF+grad_Dge0_h1' else [4, 6, 8, 10]
         for base_kind in ['lag_vv', 'lag_vu']:
             rname = f'{base_kind}_ratio'
             t2_raw = compute_interval_raw(2, base_kind, **kw)
@@ -495,53 +526,53 @@ def main():
             out['joint_ratio_certs'][sname][rname] = certs
             print(f"  {rname:12s}: {d}")
 
-    # 2b. 1D transverse-only diagnostic (with and without zeta_{0,3}=1) for comparison with 2D bivariate concavity
+    # 2b. 1D transverse-only diagnostic on unmodified published transverse data at em=3.05
     out['tran_1d_diagnostic'] = {}
-    for dname, sfd in [('1D_tran_only_em2.0', sf_1d_tran), ('1D_tran_z03eq1_em2.0', sf_1d_tran_z03)]:
-        t2_raw = compute_interval_raw(2, 'lag_vv', err_mult=2.0, use_grad=False, sf_data=sfd)
-        ratios_1d = {str(p): list(compute_joint_lag_ratio_interval(p, 'lag_vv', err_mult=2.0, use_grad=False, sf_data=sfd, t2_raw=t2_raw)[0]) for p in [4, 6, 8, 10]}
+    for dname, sfd in [('1D_tran_only_pub_em3.05', sf_1d_tran), ('1D_tran_z03eq1_pub_em3.05', sf_1d_tran_z03)]:
+        t2_raw = compute_interval_raw(2, 'lag_vv', err_mult=3.05, use_grad=False, sf_data=sfd)
+        ratios_1d = {str(p): list(compute_joint_lag_ratio_interval(p, 'lag_vv', err_mult=3.05, use_grad=False, sf_data=sfd, t2_raw=t2_raw)[0]) for p in [4, 6, 8, 10]}
         out['tran_1d_diagnostic'][dname] = {
             'ell_2_abs': [round(float(t2_raw[1]), 4), round(float(t2_raw[2]), 4)],
             'lag_vv_ratio': ratios_1d,
         }
-        print(f"  1D diagnostic {dname:20s}: ell_2={out['tran_1d_diagnostic'][dname]['ell_2_abs']} | ratios={ratios_1d}")
+        print(f"  1D diagnostic {dname:26s}: ell_2={out['tran_1d_diagnostic'][dname]['ell_2_abs']} | ratios={ratios_1d}")
 
-    # 3. Export explicit witness certificate for the extreme upper bound of Acc_A(p=2) at em=2.0
-    z2_hi = out['intervals']['em2.0_SF+grad_Dge0_h1']['A']['2'][1]
+    # 3. Export explicit witness certificate for the extreme upper bound of Acc_A(p=2) on published inputs at em=3.05
+    z2_hi = out['intervals']['pub_em3.05_SF+grad_Dge0_h1']['A']['2'][1]
     z2_wit = round(z2_hi - 1e-4, 4)
-    ok, wit = build_and_solve_afriat(extra_for(2, 'A', z2_wit, 'ge'), err_mult=2.0, D_nonneg=True, h_max=1.0, return_witness=True)
+    ok, wit = build_and_solve_afriat(extra_for(2, 'A', z2_wit, 'ge'), sf_data=EUL_SF, err_mult=3.05, D_nonneg=True, h_max=1.0, return_witness=True)
     assert ok and wit['max_ineq_violation'] < 1e-9, f"Witness check failed: ok={ok}"
-    out['witness_accA_p2_upper_em2'] = {'z2_A_upper': z2_hi, 'z2_A_witness': z2_wit, 'witness': wit}
-    print(f"\nWitness for Acc_A(p=2) >= {z2_wit} (upper bound {z2_hi}, em=2.0): feasible={ok}, max_ineq_viol={wit['max_ineq_violation']:.2e}, min_D={min(wit['D']):.4f}")
+    out['witness_accA_p2_upper_pub_em305'] = {'z2_A_upper': z2_hi, 'z2_A_witness': z2_wit, 'witness': wit}
+    print(f"\nWitness for Acc_A(p=2) >= {z2_wit} (upper bound {z2_hi}, pub em=3.05): feasible={ok}, max_ineq_viol={wit['max_ineq_violation']:.2e}, min_D={min(wit['D']):.4f}")
 
-    # 4. Export explicit witness certificate for simultaneous lower bounds of Lag_vv ratio (p=4,6,8,10) at em=2.0
-    t2_raw_em2 = compute_interval_raw(2, 'lag_vv', err_mult=2.0)
-    p4_raw_em2 = compute_interval_raw(4, 'lag_vv', err_mult=2.0)
-    p6_raw_em2 = compute_interval_raw(6, 'lag_vv', err_mult=2.0)
-    p8_raw_em2 = compute_interval_raw(8, 'lag_vv', err_mult=2.0)
-    p10_raw_em2 = compute_interval_raw(10, 'lag_vv', err_mult=2.0)
+    # 4. Export explicit witness certificate for simultaneous lower bounds of Lag_vv ratio (p=4,6,8,10) at pub em=3.05
+    t2_raw_305 = compute_interval_raw(2, 'lag_vv', err_mult=3.05, sf_data=EUL_SF)
+    p4_raw_305 = compute_interval_raw(4, 'lag_vv', err_mult=3.05, sf_data=EUL_SF)
+    p6_raw_305 = compute_interval_raw(6, 'lag_vv', err_mult=3.05, sf_data=EUL_SF)
+    p8_raw_305 = compute_interval_raw(8, 'lag_vv', err_mult=3.05, sf_data=EUL_SF)
+    p10_raw_305 = compute_interval_raw(10, 'lag_vv', err_mult=3.05, sf_data=EUL_SF)
     ex_lag_wit = (
-        extra_for(2, 'lag_vv', t2_raw_em2[2] - 1e-6, 'ge')
-        + extra_for(4, 'lag_vv', p4_raw_em2[1] + 1e-6, 'le')
-        + extra_for(6, 'lag_vv', p6_raw_em2[1] + 1e-6, 'le')
-        + extra_for(8, 'lag_vv', p8_raw_em2[1] + 1e-6, 'le')
-        + extra_for(10, 'lag_vv', p10_raw_em2[1] + 1e-6, 'le')
+        extra_for(2, 'lag_vv', t2_raw_305[2] - 1e-6, 'ge')
+        + extra_for(4, 'lag_vv', p4_raw_305[1] + 1e-6, 'le')
+        + extra_for(6, 'lag_vv', p6_raw_305[1] + 1e-6, 'le')
+        + extra_for(8, 'lag_vv', p8_raw_305[1] + 1e-6, 'le')
+        + extra_for(10, 'lag_vv', p10_raw_305[1] + 1e-6, 'le')
     )
-    ok_lw, lwit = build_and_solve_afriat(ex_lag_wit, err_mult=2.0, D_nonneg=True, h_max=1.0, return_witness=True)
+    ok_lw, lwit = build_and_solve_afriat(ex_lag_wit, sf_data=EUL_SF, err_mult=3.05, D_nonneg=True, h_max=1.0, return_witness=True)
     assert ok_lw, "Lagrangian ratio lower-bound witness failed!"
-    lver = verify_witness_extension(lwit, err_mult=2.0)
+    lver = verify_witness_extension(lwit, sf_data=EUL_SF, err_mult=3.05)
     assert max(lver['max_sf_viol'], lver['max_gl_viol'], lver['max_gt_viol']) < 1e-9
-    out['witness_lag_vv_ratio_lower_em2'] = {
+    out['witness_lag_vv_ratio_lower_pub_em305'] = {
         'verified_extension': lver,
         'witness': lwit,
     }
-    print(f"Witness for simultaneous Lag_vv ratio lower bounds (em=2.0): feasible={ok_lw}, "
+    print(f"Witness for simultaneous Lag_vv ratio lower bounds (pub em=3.05): feasible={ok_lw}, "
           f"ell_2={lver['ell_2_vv']:.5f}, ratios(4,6,8,10)=({lver['ratios_vv']['4']:.4f}, "
           f"{lver['ratios_vv']['6']:.4f}, {lver['ratios_vv']['8']:.4f}, {lver['ratios_vv']['10']:.4f}), "
           f"max_viol=({lver['max_sf_viol']:.1e}, {lver['max_gl_viol']:.1e}, {lver['max_gt_viol']:.1e})")
 
-    # 4b. Joint single-spectrum witness simultaneously hitting DNS Acc_A(4)=1.60, Acc_A(6)=3.95, and Sawford (2015) exact ratios!
-    t_joint = 1.0038
+    # 4b. Joint single-spectrum witness simultaneously hitting DNS Acc_A(4)=1.60, Acc_A(6)=3.95, and Sawford (2015) exact ratios at pub em=3.05!
+    t_joint = 1.005
     ex_joint = [
         (0.5*(1.60 + 2.0), 8.0, 'eq', 4.0 - 0.5*(1.60 + 2.0)),
         (0.5*(3.95 + 3.0), 12.0, 'eq', 6.0 - 0.5*(3.95 + 3.0)),
@@ -551,9 +582,9 @@ def main():
         (0.0, 8.0 + 2.00*t_joint, 'eq', 2.00*t_joint),
         (0.0, 10.0 + 2.00*t_joint, 'eq', 2.00*t_joint),
     ]
-    ok_jw, jwit = build_and_solve_afriat(ex_joint, err_mult=2.0, D_nonneg=True, h_max=1.0, return_witness=True)
-    assert ok_jw, "Joint Acc_A(4,6) + Sawford witness failed!"
-    jver = verify_witness_extension(jwit, err_mult=2.0)
+    ok_jw, jwit = build_and_solve_afriat(ex_joint, sf_data=EUL_SF, err_mult=3.05, D_nonneg=True, h_max=1.0, return_witness=True)
+    assert ok_jw, "Joint Acc_A(4,6) + Sawford witness (pub em=3.05) failed!"
+    jver = verify_witness_extension(jwit, sf_data=EUL_SF, err_mult=3.05)
     assert max(jver['max_sf_viol'], jver['max_gl_viol'], jver['max_gt_viol'], jver['max_primal_dual_diff']) < 1e-9
     jnodes = np.array(jwit['nodes'], dtype=float); jz = np.array(jwit['z'], dtype=float)
     jh1 = np.array(jwit['h1'], dtype=float); jh2 = np.array(jwit['h2'], dtype=float)
@@ -561,41 +592,154 @@ def main():
     j_accA = {str(p): float(2.0*brentq(lambda x: jz_ext(x, 2.0*p) + x - p, 0.0, p + 6.0, xtol=1e-12) - 0.5*p) for p in [2, 4, 6, 8]}
     j_accC = {str(p): float(2.0*brentq(lambda x: jz_ext(x, float(p)) + x - float(p), 0.0, 2.0*p + 6.0, xtol=1e-12) - 0.5*p) for p in [2, 4, 6, 8]}
     j_dC = {k: float(j_accA[k] - j_accC[k]) for k in ['2', '4', '6', '8']}
-    out['witness_joint_acc46_sawford_em2'] = {
+    out['witness_joint_acc46_sawford_pub_em305'] = {
         'verified_extension': jver,
         'acc_A': j_accA,
         'acc_C': j_accC,
         'cancel_deficit': j_dC,
         'witness': jwit,
     }
-    print(f"Joint single-spectrum witness (em=2.0): Acc_A(4,6,8)=({j_accA['4']:.4f},{j_accA['6']:.4f},{j_accA['8']:.4f}), "
+    print(f"Joint single-spectrum witness (pub em=3.05, Sawford): Acc_A(4,6,8)=({j_accA['4']:.4f},{j_accA['6']:.4f},{j_accA['8']:.4f}), "
           f"Delta_C(4,6,8)=({j_dC['4']:.3f},{j_dC['6']:.3f},{j_dC['8']:.3f}), "
           f"Lag_vv_ratio(4,6,8,10)=({jver['ratios_vv']['4']:.4f},{jver['ratios_vv']['6']:.4f},{jver['ratios_vv']['8']:.4f},{jver['ratios_vv']['10']:.4f})")
 
-    # 5. Direct feasibility tests for DNS benchmarks (Acc p=2=0.25 and BS23 Lagrangian ratios)
-    ok_25_em2 = build_and_solve_afriat(extra_for(2, 'A', 0.25, 'ge'), err_mult=2.0, D_nonneg=True, h_max=1.0)
-    ok_25_em3 = build_and_solve_afriat(extra_for(2, 'A', 0.25, 'ge'), err_mult=3.0, D_nonneg=True, h_max=1.0)
-    ok_25_em3_B = build_and_solve_afriat(extra_for(2, 'B', 0.25, 'ge'), err_mult=3.0, D_nonneg=True, h_max=1.0)
-    out['p2_025_feasibility_test'] = {
-        'Acc_A_ge_0.25_em2.0': ok_25_em2,
-        'Acc_A_ge_0.25_em3.0': ok_25_em3,
-        'Acc_B_ge_0.25_em3.0': ok_25_em3_B,
-    }
-    print("Direct LP test zeta_2^a >= 0.25:", out['p2_025_feasibility_test'])
+    # 4c. Joint single-spectrum witness simultaneously hitting DNS Acc_A(4)=1.60, Acc_A(6)=3.95, and BS23 exact central ratios at pub em=3.50!
+    t_bs = 1.02849
+    ex_bs = [
+        (0.5*(1.60 + 2.0), 8.0, 'eq', 4.0 - 0.5*(1.60 + 2.0)),
+        (0.5*(3.95 + 3.0), 12.0, 'eq', 6.0 - 0.5*(3.95 + 3.0)),
+        (0.0, 2.0 + t_bs, 'eq', t_bs),
+        (0.0, 4.0 + 1.53*t_bs, 'eq', 1.53*t_bs),
+        (0.0, 6.0 + 1.74*t_bs, 'eq', 1.74*t_bs),
+        (0.0, 8.0 + 1.83*t_bs, 'eq', 1.83*t_bs),
+        (0.0, 10.0 + 1.83*t_bs, 'eq', 1.83*t_bs),
+    ]
+    ok_bw, bwit = build_and_solve_afriat(ex_bs, sf_data=EUL_SF, err_mult=3.50, D_nonneg=True, h_max=1.0, return_witness=True)
+    if ok_bw:
+        bver = verify_witness_extension(bwit, sf_data=EUL_SF, err_mult=3.50)
+        assert max(bver['max_sf_viol'], bver['max_gl_viol'], bver['max_gt_viol'], bver['max_primal_dual_diff']) < 1e-9
+        bnodes = np.array(bwit['nodes'], dtype=float); bz = np.array(bwit['z'], dtype=float)
+        bh1 = np.array(bwit['h1'], dtype=float); bh2 = np.array(bwit['h2'], dtype=float)
+        def bz_ext(p1_v, p2_v): return float(np.min(bz + bh1*(p1_v - bnodes[:, 0]) + bh2*(p2_v - bnodes[:, 1])))
+        b_accA = {str(p): float(2.0*brentq(lambda x: bz_ext(x, 2.0*p) + x - p, 0.0, p + 6.0, xtol=1e-12) - 0.5*p) for p in [2, 4, 6, 8]}
+        out['witness_joint_acc46_bs23_pub_em350'] = {'verified_extension': bver, 'acc_A': b_accA, 'witness': bwit}
+        print(f"Joint single-spectrum witness (pub em=3.50, BS23): Acc_A(4,6,8)=({b_accA['4']:.4f},{b_accA['6']:.4f},{b_accA['8']:.4f}), "
+              f"Lag_vv_ratio(4,6,8,10)=({bver['ratios_vv']['4']:.4f},{bver['ratios_vv']['6']:.4f},{bver['ratios_vv']['8']:.4f},{bver['ratios_vv']['10']:.4f})")
+    else:
+        print("Note: Joint Acc_A(4,6) + BS23 witness at pub em=3.50 not feasible with t_bs=1.028.")
 
-    # Minimum error multiplier required to match BS23 DNS ratios (central and +1 sigma upper edge)
+    # 5. Direct feasibility tests for DNS benchmarks on UNMODIFIED PUBLISHED inputs
+    lo_a2, hi_a2 = 3.0, 12.0
+    for _ in range(20):
+        mid = 0.5*(lo_a2 + hi_a2)
+        if build_and_solve_afriat(extra_for(2, 'A', 0.25, 'ge'), sf_data=EUL_SF, err_mult=mid, D_nonneg=True, h_max=1.0):
+            hi_a2 = mid
+        else:
+            lo_a2 = mid
+    out['p2_025_feasibility_test'] = {
+        'pub_em2.0_feasible': feas['pub_em2.0_feasible'],
+        'pub_Acc_A_ge_0.25_em3.05': build_and_solve_afriat(extra_for(2, 'A', 0.25, 'ge'), sf_data=EUL_SF, err_mult=3.05, D_nonneg=True, h_max=1.0),
+        'pub_Acc_A_ge_0.25_em3.50': build_and_solve_afriat(extra_for(2, 'A', 0.25, 'ge'), sf_data=EUL_SF, err_mult=3.50, D_nonneg=True, h_max=1.0),
+        'pub_Acc_A_ge_0.25_em4.00': build_and_solve_afriat(extra_for(2, 'A', 0.25, 'ge'), sf_data=EUL_SF, err_mult=4.00, D_nonneg=True, h_max=1.0),
+        'pub_Acc_A_ge_0.25_em8.00': build_and_solve_afriat(extra_for(2, 'A', 0.25, 'ge'), sf_data=EUL_SF, err_mult=8.00, D_nonneg=True, h_max=1.0),
+        'pub_Acc_A_ge_0.25_min_err_mult': round(float(hi_a2), 3),
+        'pub_Acc_B_ge_0.25_em3.05': build_and_solve_afriat(extra_for(2, 'B', 0.25, 'ge'), sf_data=EUL_SF, err_mult=3.05, D_nonneg=True, h_max=1.0),
+        'pub_Acc_B_ge_0.25_em3.50': build_and_solve_afriat(extra_for(2, 'B', 0.25, 'ge'), sf_data=EUL_SF, err_mult=3.50, D_nonneg=True, h_max=1.0),
+    }
+    print("Direct LP test zeta_2^a >= 0.25 (published inputs):", out['p2_025_feasibility_test'])
+
+    # Minimum error multiplier required on UNMODIFIED PUBLISHED inputs to match BS23 DNS ratios
     bs23_targets = {
         'p4_central_1.53': (4, 1.53),
-        'p4_upper1sig_1.54': (4, 1.54),
-        'p6_central_1.74': (6, 1.74),
         'p6_upper1sig_1.76': (6, 1.76),
-        'p8_central_1.83': (8, 1.83),
+        'p6_central_1.74': (6, 1.74),
         'p8_upper1sig_1.86': (8, 1.86),
+        'p8_central_1.83': (8, 1.83),
         'p10_central_1.83': (10, 1.83),
     }
-    bs23_min_em = {k: min_err_mult_for_lag_ratio_target(p, val) for k, (p, val) in bs23_targets.items()}
-    out['bs23_lag_ratio_min_err_mult'] = bs23_min_em
-    print("Min err_mult for Lag_vv ratio to reach BS23 DNS:", bs23_min_em)
+    bs23_min_em = {k: min_err_mult_for_lag_ratio_target(p, val, sf_data=EUL_SF, lo_init=3.0, hi_init=6.0) for k, (p, val) in bs23_targets.items()}
+    out['bs23_lag_ratio_min_err_mult_pub'] = bs23_min_em
+    print("Min err_mult for Lag_vv ratio to reach BS23 DNS (published inputs):", bs23_min_em)
+
+    # Also record adjusted-sensitivity min err_mult for transparent comparison
+    bs23_adj_targets = {
+        'p4_upper1sig_1.54': (4, 1.54), 'p4_central_1.53': (4, 1.53),
+        'p6_upper1sig_1.76': (6, 1.76), 'p6_central_1.74': (6, 1.74),
+        'p8_upper1sig_1.86': (8, 1.86), 'p8_central_1.83': (8, 1.83),
+        'p10_central_1.83': (10, 1.83),
+    }
+    out['bs23_lag_ratio_min_err_mult_adj'] = {k: min_err_mult_for_lag_ratio_target(p, val, sf_data=ADJ_SF, lo_init=1.62, hi_init=5.0) for k, (p, val) in bs23_adj_targets.items()}
+    print("Min err_mult for Lag_vv ratio to reach BS23 DNS (adjusted sensitivity):", out['bs23_lag_ratio_min_err_mult_adj'])
+
+    # 6. Exact 3D isotropic incompressibility z(0,2)==z(2,0) & single-spectrum joint flatness / cancellation checks (pub em=3.05)
+    lo_i2, hi_i2 = 0.0, 5.0
+    for _ in range(26):
+        mid = 0.5*(lo_i2 + hi_i2)
+        if build_and_solve_afriat([], EUL_SF, EUL_GL, EUL_GT, mid, True, 1.0, enforce_iso2=True):
+            hi_i2 = mid
+        else:
+            lo_i2 = mid
+    def iv_iso2(p, kind, em=3.05):
+        lo_c = 0.0 if kind.startswith('lag') else -0.3
+        hi_c = 4.0 if kind.startswith('lag') else 12.0
+        lo, hi = lo_c, hi_c
+        for _ in range(24):
+            mid = 0.5*(lo + hi)
+            if build_and_solve_afriat(extra_for(p, kind, mid, 'le'), EUL_SF, EUL_GL, EUL_GT, em, True, 1.0, enforce_iso2=True):
+                hi = mid
+            else:
+                lo = mid
+        zmin = hi
+        lo, hi = zmin, hi_c
+        for _ in range(24):
+            mid = 0.5*(lo + hi)
+            if build_and_solve_afriat(extra_for(p, kind, mid, 'ge'), EUL_SF, EUL_GL, EUL_GT, em, True, 1.0, enforce_iso2=True):
+                lo = mid
+            else:
+                hi = mid
+        return (float(zmin), float(lo))
+    iso2_a = {str(p): [round(v, 4) for v in iv_iso2(p, 'A')] for p in [2, 4, 6, 8]}
+    iso2_l2 = iv_iso2(2, 'lag_vv')
+    iso2_lvv = {str(p): iv_iso2(p, 'lag_vv') for p in [4, 6, 8, 10]}
+    iso2_rat = {}
+    for p_s, (plo, phi) in iso2_lvv.items():
+        p = int(p_s)
+        ok_lo = build_and_solve_afriat(extra_for(2, 'lag_vv', iso2_l2[1] - 1e-5, 'ge') + extra_for(p, 'lag_vv', plo + 1e-5, 'le'),
+                                       EUL_SF, EUL_GL, EUL_GT, 3.05, True, 1.0, enforce_iso2=True)
+        ok_hi = build_and_solve_afriat(extra_for(2, 'lag_vv', iso2_l2[0] + 1e-5, 'le') + extra_for(p, 'lag_vv', phi - 1e-5, 'ge'),
+                                       EUL_SF, EUL_GL, EUL_GT, 3.05, True, 1.0, enforce_iso2=True)
+        assert ok_lo and ok_hi, f"iso2 ratio endpoint check failed at p={p}"
+        iso2_rat[p_s] = [round(plo / iso2_l2[1], 4), round(phi / iso2_l2[0], 4)]
+    p305_iv = out['intervals']['pub_em3.05_SF+grad_Dge0_h1']
+    a2_lo, a2_hi = p305_iv['A']['2']
+    a4_lo, a4_hi = p305_iv['A']['4']
+    a6_lo, a6_hi = p305_iv['A']['6']
+    c2_lo, c2_hi = p305_iv['acc_C']['2']
+    c4_lo, c4_hi = p305_iv['acc_C']['4']
+    assert build_and_solve_afriat(extra_for(4, 'A', a4_lo + 1e-4, 'le') + extra_for(2, 'A', a2_hi - 1e-4, 'ge'), err_mult=3.05)
+    assert build_and_solve_afriat(extra_for(4, 'A', a4_hi - 1e-4, 'ge') + extra_for(2, 'A', a2_lo + 1e-4, 'le'), err_mult=3.05)
+    assert build_and_solve_afriat(extra_for(6, 'A', a6_lo + 1e-4, 'le') + extra_for(2, 'A', a2_hi - 1e-4, 'ge'), err_mult=3.05)
+    assert build_and_solve_afriat(extra_for(6, 'A', a6_hi - 1e-4, 'ge') + extra_for(2, 'A', a2_lo + 1e-4, 'le'), err_mult=3.05)
+    assert build_and_solve_afriat(extra_for(2, 'A', a2_hi - 1e-4, 'ge') + extra_for(2, 'acc_C', c2_lo + 1e-4, 'le'), err_mult=3.05)
+    assert build_and_solve_afriat(extra_for(4, 'A', a4_hi - 1e-4, 'ge') + extra_for(4, 'acc_C', c4_lo + 1e-4, 'le'), err_mult=3.05)
+    assert build_and_solve_afriat(extra_for(6, 'A', 4.25, 'ge') + extra_for(6, 'acc_C', 4.25, 'le'), err_mult=3.05)
+    assert build_and_solve_afriat(extra_for(8, 'A', 6.80, 'ge') + extra_for(8, 'acc_C', 6.80, 'le'), err_mult=3.05)
+    out['iso2_and_joint_checks_pub_em305'] = {
+        'iso2_min_err_mult': round(float(hi_i2), 4),
+        'iso2_A': iso2_a,
+        'iso2_lag_vv_p2': [round(iso2_l2[0], 4), round(iso2_l2[1], 4)],
+        'iso2_lag_vv_ratio': iso2_rat,
+        'joint_F4_acc_A': [round(a4_lo - 2.0*a2_hi, 4), round(a4_hi - 2.0*a2_lo, 4)],
+        'joint_F6_acc_A': [round(a6_lo - 3.0*a2_hi, 4), round(a6_hi - 3.0*a2_lo, 4)],
+        'joint_cancel_Delta_upper': {
+            '2': round(a2_hi - c2_lo, 4),
+            '4': round(a4_hi - c4_lo, 4),
+            '6': 0.0,
+            '8': 0.0,
+        },
+    }
+    print("Exact iso2 & single-spectrum joint flatness/cancellation checks (pub em=3.05):",
+          json.dumps(out['iso2_and_joint_checks_pub_em305']))
 
     out_dir = HERE / 'outputs'
     out_dir.mkdir(parents=True, exist_ok=True)

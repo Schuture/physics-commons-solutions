@@ -151,7 +151,19 @@ def main():
     z03_upper_exact = sp.Rational(3, 2)*1 - sp.Rational(1, 2)*1
     checks['exact_45_43_implies_zeta03_le_1'] = bool(z03_upper_exact == 1)
 
-    # 10b2. Exact 4-node Farkas concavity certificate for lag_vv p=2 upper bound (em=2.0):
+    # 10b2. Exact Farkas concavity certificates on UNMODIFIED PUBLISHED arXiv:2601.12528 inputs:
+    # (i) Exact minimum feasibility threshold from (2,0)=0.730+-0.004, (3,0)=1.000+-0.005 (or 0), (4,0)=1.330+-0.006:
+    # Concavity requires 2*z(3,0) - z(2,0) - z(4,0) >= 0; central deficit is 2 - 0.730 - 1.330 = -0.060.
+    deficit_234 = sp.Rational(730, 1000) + sp.Rational(1330, 1000) - 2
+    denom_234_slack = sp.Rational(4, 1000) + 2*sp.Rational(5, 1000) + sp.Rational(6, 1000)
+    denom_234_exact = sp.Rational(4, 1000) + sp.Rational(6, 1000)
+    checks['farkas_pub_min_err_mult_3_and_6_cert'] = bool(
+        deficit_234 == sp.Rational(3, 50)
+        and deficit_234 / denom_234_slack == 3
+        and deficit_234 / denom_234_exact == 6
+    )
+
+    # (ii) Exact 4-node Farkas concavity certificate for lag_vv p=2 upper bound at em=3.05 (61/20) on published inputs:
     # w1*(2,0) + w2*(4,0) + w3*(0, 2+ell) = (1, 2), w1+w2+w3 = 1
     z12_s, z20_s, z40_s = sp.symbols('z12_s z20_s z40_s', real=True)
     w3_l2 = 2 / (2 + ell)
@@ -162,84 +174,117 @@ def main():
         and sp.simplify(2*w1_l2 + 4*w2_l2 - 1) == 0
         and sp.simplify(w3_l2*(2 + ell) - 2) == 0
     )
-    # Concavity: z12 >= w1*z20 + w2*z40 + w3*ell => solve for upper bound on ell
     ell_ub_expr = sp.solve(sp.Eq(z12_s, w1_l2*z20_s + w2_l2*z40_s + w3_l2*ell), ell)[0]
-    ell_ub_em2 = sp.simplify(ell_ub_expr.subs({z12_s: sp.Rational(1010,1000), z20_s: sp.Rational(704,1000), z40_s: sp.Rational(1290,1000)}))
-    checks['farkas_lag_vv_p2_upper_cert'] = bool(conv_ok and ell_ub_em2 == sp.Rational(478, 467))
-    # Exact 1D concavity lower bounds on ell_4, ell_6, ell_8, ell_10 at em=2.0 and their ratios against 478/467:
-    ell4_lb = sp.Rational(1280, 1000) / (1 - (sp.Rational(1660, 1000) - sp.Rational(1280, 1000))/2)
-    ell6_lb = sp.Rational(1660, 1000) / (1 - (sp.Rational(1900, 1000) - sp.Rational(1660, 1000))/2)
-    ell8_lb = sp.Rational(1900, 1000) / (1 - (sp.Rational(1960, 1000) - sp.Rational(1900, 1000))/2)
-    ell10_lb = sp.Rational(1960, 1000)
-    checks['farkas_lag_vv_ratio_lower_certs'] = bool(
-        ell4_lb / ell_ub_em2 > sp.Rational(154, 100)
-        and ell6_lb / ell_ub_em2 > sp.Rational(176, 100)
-        and ell8_lb / ell_ub_em2 > sp.Rational(186, 100)
-        and ell10_lb / ell_ub_em2 > sp.Rational(183, 100)
+    m305 = sp.Rational(61, 20)
+    z12_hi_305 = 1 + m305*sp.Rational(5, 1000)
+    z20_lo_305 = sp.Rational(730, 1000) - m305*sp.Rational(4, 1000)
+    z40_lo_305 = sp.Rational(1330, 1000) - m305*sp.Rational(6, 1000)
+    ell_ub_pub305 = sp.simplify(ell_ub_expr.subs({z12_s: z12_hi_305, z20_s: z20_lo_305, z40_s: z40_lo_305}))
+    z04_lo_305 = sp.Rational(1310, 1000) - m305*sp.Rational(10, 1000)
+    z06_lo_305 = sp.Rational(1760, 1000) - m305*sp.Rational(50, 1000)
+    z08_lo_305 = sp.Rational(2020, 1000) - m305*sp.Rational(60, 1000)
+    z010_lo_305 = sp.Rational(2120, 1000) - m305*sp.Rational(80, 1000)
+    ell4_lb_305 = z04_lo_305 / (1 - (z06_lo_305 - z04_lo_305)/2)
+    ell6_lb_305 = z06_lo_305 / (1 - (z08_lo_305 - z06_lo_305)/2)
+    ell8_lb_305 = z08_lo_305 / (1 - (z010_lo_305 - z08_lo_305)/2)
+    ell10_lb_305 = z010_lo_305
+    checks['farkas_pub_lag_vv_p2_upper_cert'] = bool(conv_ok and ell_ub_pub305 == sp.Rational(7183, 7028))
+    checks['farkas_pub_lag_vv_ratio_lower_certs'] = bool(
+        ell4_lb_305 / ell_ub_pub305 < sp.Rational(153, 100)       # p=4 contains BS23 1.53!
+        and ell6_lb_305 / ell_ub_pub305 > sp.Rational(176, 100)   # p=6 marginally above BS23 1.74+0.02
+        and ell8_lb_305 / ell_ub_pub305 < sp.Rational(186, 100)   # p=8 overlaps BS23 1.83+0.03!
+        and ell10_lb_305 / ell_ub_pub305 < sp.Rational(193, 100)  # p=10 overlaps BS23 1.83+0.10!
     )
-    checks['farkas_lag_vv_exact_rational_ratios_em2'] = {
-        'ell2_ub': str(ell_ub_em2),
-        'r4_lb': float(ell4_lb / ell_ub_em2),
-        'r6_lb': float(ell6_lb / ell_ub_em2),
-        'r8_lb': float(ell8_lb / ell_ub_em2),
-        'r10_lb': float(ell10_lb / ell_ub_em2),
+    checks['farkas_pub_lag_vv_exact_rational_ratios_em305'] = {
+        'ell2_ub': str(ell_ub_pub305),
+        'r4_lb': float(ell4_lb_305 / ell_ub_pub305),
+        'r6_lb': float(ell6_lb_305 / ell_ub_pub305),
+        'r8_lb': float(ell8_lb_305 / ell_ub_pub305),
+        'r10_lb': float(ell10_lb_305 / ell_ub_pub305),
     }
-    # Exact Farkas certificate for Acc_A(p=2) < 0.25 at em=2.0 and em=3.0:
-    # (5/8, 4) = (11/16)*(0, 4) + (5/16)*(2, 4)
-    w04_a2, w24_a2 = sp.Rational(11, 16), sp.Rational(5, 16)
-    z0625_lb_em2 = w04_a2*sp.Rational(1280, 1000) + w24_a2*sp.Rational(1760, 1000)
-    z0625_lb_em3 = w04_a2*sp.Rational(1265, 1000) + w24_a2*sp.Rational(1745, 1000)
-    checks['farkas_accA_p2_infeasible_025_cert'] = bool(
-        w04_a2 + w24_a2 == 1 and w04_a2*0 + w24_a2*2 == sp.Rational(5, 8)
-        and z0625_lb_em2 == sp.Rational(1430, 1000) and z0625_lb_em2 > sp.Rational(1375, 1000)
-        and z0625_lb_em3 == sp.Rational(1415, 1000) and z0625_lb_em3 > sp.Rational(1375, 1000)
+
+    # Also retain adjusted-sensitivity em=2.0 exact rational certificate for transparent comparison:
+    ell_ub_adj2 = sp.simplify(ell_ub_expr.subs({z12_s: sp.Rational(1010,1000), z20_s: sp.Rational(704,1000), z40_s: sp.Rational(1290,1000)}))
+    ell4_lb_adj2 = sp.Rational(1280, 1000) / (1 - (sp.Rational(1660, 1000) - sp.Rational(1280, 1000))/2)
+    ell6_lb_adj2 = sp.Rational(1660, 1000) / (1 - (sp.Rational(1900, 1000) - sp.Rational(1660, 1000))/2)
+    ell8_lb_adj2 = sp.Rational(1900, 1000) / (1 - (sp.Rational(1960, 1000) - sp.Rational(1900, 1000))/2)
+    ell10_lb_adj2 = sp.Rational(1960, 1000)
+    checks['farkas_adj_em2_lag_vv_ratio_lower_certs'] = bool(
+        ell_ub_adj2 == sp.Rational(478, 467)
+        and ell4_lb_adj2 / ell_ub_adj2 > sp.Rational(154, 100)
+        and ell6_lb_adj2 / ell_ub_adj2 > sp.Rational(176, 100)
+        and ell8_lb_adj2 / ell_ub_adj2 > sp.Rational(186, 100)
+        and ell10_lb_adj2 / ell_ub_adj2 > sp.Rational(183, 100)
     )
 
-    # 10b3. Exact Farkas / monotonicity certificates for proxy exclusions (em=2.0, SF+grad) and Lag_vu sweeping exclusion:
-    # Enstrophy p=4: zeta_4^Omega = xi_{0,6} <= 1.316 + 2*0.030 = 1.376 < 1.60
-    checks['farkas_omg_p4_below_160_cert'] = bool(
-        sp.Rational(1316, 1000) + 2*sp.Rational(30, 1000) == sp.Rational(1376, 1000)
-        and sp.Rational(1376, 1000) < sp.Rational(160, 100)
+    # (iii) Exact Farkas certificate for Acc_A(p=2) < 0.25 on UNMODIFIED PUBLISHED inputs for all err_mult < 8.5:
+    # (5/8, 4) = (11/16)*(0, 4) + (5/16)*(2, 4)
+    w04_a2, w24_a2 = sp.Rational(11, 16), sp.Rational(5, 16)
+    m_sym = sp.symbols('m_sym', real=True, positive=True)
+    z0625_lb_pub_m = sp.simplify(
+        w04_a2*(sp.Rational(1310, 1000) - m_sym*sp.Rational(10, 1000))
+        + w24_a2*(sp.Rational(1790, 1000) - m_sym*sp.Rational(10, 1000))
     )
-    # Enstrophy p=6: omg(6) >= 3.95 requires z(6.475, 9) <= 2.525, but GT(8)_hi is at (5.409, 8) <= (6.475, 9)
-    # with z(5.409, 8) >= 8 - 5.409 = 2.591 > 2.525 (monotonicity alone!)
-    rhi_gt8 = (sp.Rational(2658, 1000) + 2*sp.Rational(80, 1000) + 8) / 2
-    checks['farkas_omg_p6_below_395_cert'] = bool(
-        rhi_gt8 < sp.Rational(6475, 1000) and 8 < 9 and (8 - rhi_gt8) > sp.Rational(2525, 1000)
+    m_crit_p2 = sp.solve(sp.Eq(z0625_lb_pub_m, sp.Rational(1375, 1000)), m_sym)[0]
+    checks['farkas_pub_accA_p2_infeasible_025_cert'] = bool(
+        w04_a2 + w24_a2 == 1 and w04_a2*0 + w24_a2*2 == sp.Rational(5, 8)
+        and sp.simplify(z0625_lb_pub_m - (sp.Rational(146, 100) - m_sym/100)) == 0
+        and m_crit_p2 == sp.Rational(17, 2)  # exact threshold err_mult = 8.5!
+        and z0625_lb_pub_m.subs(m_sym, m305) > sp.Rational(1375, 1000)
+        and z0625_lb_pub_m.subs(m_sym, 4) > sp.Rational(1375, 1000)
     )
-    # Dissipation p=4: eps(4) >= 1.60 requires z(9.8, 0) <= 2.20, but 0.2*SF(9,0)_lo + 0.8*SF(10,0)_lo = 2.376 > 2.20
-    z98_lb = sp.Rational(1, 5)*sp.Rational(2280, 1000) + sp.Rational(4, 5)*sp.Rational(2400, 1000)
-    checks['farkas_eps_p4_below_160_cert'] = bool(
+
+    # 10b3. Exact Farkas / monotonicity certificates on UNMODIFIED PUBLISHED inputs at em=3.05 (SF+grad):
+    # Enstrophy p=4: zeta_4^Omega = xi_{0,6} <= 1.316 + 3.05*0.030 = 1.4075 < 1.60
+    checks['farkas_pub_omg_p4_below_160_cert'] = bool(
+        sp.Rational(1316, 1000) + m305*sp.Rational(30, 1000) == sp.Rational(563, 400)
+        and sp.Rational(563, 400) < sp.Rational(160, 100)
+    )
+    # Enstrophy p=6: omg(6) >= 3.95 requires z(6.475, 9) <= 2.525, but GT(8)_hi is at (5.451, 8) <= (6.475, 9)
+    # with z(5.451, 8) >= 8 - 5.451 = 2.549 > 2.525 (monotonicity alone!)
+    rhi_gt8_305 = (sp.Rational(2658, 1000) + m305*sp.Rational(80, 1000) + 8) / 2
+    checks['farkas_pub_omg_p6_below_395_cert'] = bool(
+        rhi_gt8_305 < sp.Rational(6475, 1000) and 8 < 9 and (8 - rhi_gt8_305) > sp.Rational(2525, 1000)
+    )
+    # Dissipation p=4: eps(4) >= 1.60 requires z(9.8, 0) <= 2.20, but 0.2*SF(9,0)_lo + 0.8*SF(10,0)_lo = 2.3361 > 2.20
+    z98_lb_305 = (
+        sp.Rational(1, 5)*(sp.Rational(2340, 1000) - m305*sp.Rational(30, 1000))
+        + sp.Rational(4, 5)*(sp.Rational(2480, 1000) - m305*sp.Rational(40, 1000))
+    )
+    checks['farkas_pub_eps_p4_below_160_cert'] = bool(
         sp.Rational(1, 5)*9 + sp.Rational(4, 5)*10 == sp.Rational(98, 10)
-        and z98_lb == sp.Rational(2376, 1000) and z98_lb > sp.Rational(220, 100)
+        and z98_lb_305 > sp.Rational(220, 100)
     )
-    # Dissipation p=6: eps(6) >= 3.95 requires z(15.475, 0) <= 2.525, but GL(8)_hi is at (13.303, 0) < (15.475, 0)
-    # with z(13.303, 0) >= 8 - 5.303 = 2.697 > 2.525 (monotonicity alone!)
-    rhi_gl8 = (sp.Rational(2446, 1000) + 2*sp.Rational(80, 1000) + 8) / 2
-    checks['farkas_eps_p6_below_395_cert'] = bool(
-        (8 + rhi_gl8) < sp.Rational(15475, 1000) and (8 - rhi_gl8) > sp.Rational(2525, 1000)
+    # Dissipation p=6: eps(6) >= 3.95 requires z(15.475, 0) <= 2.525, but GL(8)_hi is at (13.345, 0) < (15.475, 0)
+    # with z(13.345, 0) >= 8 - 5.345 = 2.655 > 2.525 (monotonicity alone!)
+    rhi_gl8_305 = (sp.Rational(2446, 1000) + m305*sp.Rational(80, 1000) + 8) / 2
+    checks['farkas_pub_eps_p6_below_395_cert'] = bool(
+        (8 + rhi_gl8_305) < sp.Rational(15475, 1000) and (8 - rhi_gl8_305) > sp.Rational(2525, 1000)
     )
-    # Longitudinal sweeping Lag_vu ratio lower bounds at em=2.0 (excluding Sawford & Yeung 2015 at p=4, 6, 8):
-    # ell_2^{vu} <= 0.704 / (1 - (1.010 - 0.704)) = 352/347 via concavity on (0,2), (1,2), (ell_2, 2)
-    ell2_vu_ub = sp.Rational(704, 1000) / (1 - (sp.Rational(1010, 1000) - sp.Rational(704, 1000)))
-    ell4_vu_lb = sp.Rational(1280, 1000) / (1 - (sp.Rational(1760, 1000) - sp.Rational(1280, 1000))/2)
-    rhi_gt6 = (sp.Rational(1316, 1000) + 2*sp.Rational(30, 1000) + 6) / 2
-    # Concavity on p2=6 between (2,6) >= 2.070 and (rhi_gt6, 6) >= 6 - rhi_gt6
-    sl_vu6 = ((6 - rhi_gt6) - sp.Rational(2070, 1000)) / (rhi_gt6 - 2)
-    ell6_vu_lb = sp.solve(sp.Eq(ell, sp.Rational(2070, 1000) + sl_vu6*(ell - 2)), ell)[0]
-    sl_vu8 = ((8 - rhi_gt8) - sp.Rational(2220, 1000)) / (rhi_gt8 - 2)
-    ell8_vu_lb = sp.solve(sp.Eq(ell, sp.Rational(2220, 1000) + sl_vu8*(ell - 2)), ell)[0]
-    checks['farkas_lag_vu_ratio_excludes_sawford_cert'] = bool(
-        ell2_vu_ub == sp.Rational(352, 347)
-        and ell4_vu_lb / ell2_vu_ub > sp.Rational(162, 100)
-        and ell6_vu_lb / ell2_vu_ub > sp.Rational(193, 100)
-        and ell8_vu_lb / ell2_vu_ub > sp.Rational(208, 100)
+    # Longitudinal sweeping Lag_vu ratio lower bounds at em=3.05 on published inputs:
+    # Strictly exclude ALL FOUR benchmarks (BS23, Sawford 2015, Mordant 2004, Xu 2006) at p=4 (>1.62), p=6 (>1.94), p=8 (>2.09)!
+    z02_lo_305 = sp.Rational(724, 1000) - m305*sp.Rational(6, 1000)
+    z24_lo_305 = sp.Rational(1790, 1000) - m305*sp.Rational(10, 1000)
+    z26_lo_305 = sp.Rational(2100, 1000) - m305*sp.Rational(10, 1000)
+    z28_lo_305 = sp.Rational(2300, 1000) - m305*sp.Rational(40, 1000)
+    ell2_vu_ub_305 = z02_lo_305 / (1 - (z12_hi_305 - z02_lo_305))
+    ell4_vu_lb_305 = z04_lo_305 / (1 - (z24_lo_305 - z04_lo_305)/2)
+    rhi_gt6_305 = (sp.Rational(1316, 1000) + m305*sp.Rational(30, 1000) + 6) / 2
+    sl_vu6_305 = ((6 - rhi_gt6_305) - z26_lo_305) / (rhi_gt6_305 - 2)
+    ell6_vu_lb_305 = sp.solve(sp.Eq(ell, z26_lo_305 + sl_vu6_305*(ell - 2)), ell)[0]
+    sl_vu8_305 = ((8 - rhi_gt8_305) - z28_lo_305) / (rhi_gt8_305 - 2)
+    ell8_vu_lb_305 = sp.solve(sp.Eq(ell, z28_lo_305 + sl_vu8_305*(ell - 2)), ell)[0]
+    checks['farkas_pub_lag_vu_ratio_excludes_all4_p468_cert'] = bool(
+        ell2_vu_ub_305 == sp.Rational(14114, 13809)
+        and ell4_vu_lb_305 / ell2_vu_ub_305 > sp.Rational(162, 100)  # max upper 1-sigma among 4 benchmarks is Sawford 1.62
+        and ell6_vu_lb_305 / ell2_vu_ub_305 > sp.Rational(194, 100)  # max upper 1-sigma among 4 benchmarks is Xu 1.94
+        and ell8_vu_lb_305 / ell2_vu_ub_305 > sp.Rational(209, 100)  # max upper 1-sigma among 4 benchmarks is Xu 2.09
     )
-    checks['farkas_lag_vu_exact_rational_ratios_em2'] = {
-        'ell2_ub': str(ell2_vu_ub),
-        'r4_lb': float(ell4_vu_lb / ell2_vu_ub),
-        'r6_lb': float(ell6_vu_lb / ell2_vu_ub),
-        'r8_lb': float(ell8_vu_lb / ell2_vu_ub),
+    checks['farkas_pub_lag_vu_exact_rational_ratios_em305'] = {
+        'ell2_ub': str(ell2_vu_ub_305),
+        'r4_lb': float(ell4_vu_lb_305 / ell2_vu_ub_305),
+        'r6_lb': float(ell6_vu_lb_305 / ell2_vu_ub_305),
+        'r8_lb': float(ell8_vu_lb_305 / ell2_vu_ub_305),
     }
 
     # 10c. Exact Hill-Wilczak (1995) / Batchelor (1951) factor-of-4 verification for isotropic Gaussian field:
