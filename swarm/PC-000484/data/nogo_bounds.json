@@ -1,5 +1,6 @@
 {
   "theorem1_noninteracting": {
+    "bound_scope": "Integrated longitudinal noise power int_0^inf S_{Phi,par}(f,B) df for arbitrary Gamma(B); pointwise S_{Phi,par}(f,B) at fixed frequency ONLY if Gamma(B) = Gamma(0) is field-independent.",
     "S_half_g2": {
       "10G": {
         "x": 0.016792845390645992,
@@ -86,6 +87,48 @@
         "f_perp_over_f0": 0.990858289862727,
         "max_integrated_suppression_pct": 5.418169390976857,
         "polarization": 0.21979553253620843
+      }
+    },
+    "rate_redistribution_counterexample_80G": {
+      "fc_0G_Hz": 100.0,
+      "fc_80G_Hz": 0.6505,
+      "integrated_power_ratio_exact": 0.9821669748360833,
+      "integrated_power_ratio_num": 0.9821666410793344,
+      "integrated_ratio_rel_err": 3.3981670882437434e-07,
+      "S_0p1Hz_boost_factor": 147.50083972720535,
+      "S_1Hz_boost_factor": 44.89782488479943
+    },
+    "rate_redistribution_counterexample_30G_MHz": {
+      "fc_0G_MHz": 3.0,
+      "fc_30G_MHz": 0.5,
+      "integrated_power_ratio_exact": 0.9974662912108556,
+      "S_3MHz_ratio": 0.32350258093325046,
+      "S_3MHz_suppression_pct": 67.64974190667495
+    },
+    "broadband_1overf_phonon_floor_80G": {
+      "band_Hz": [
+        1e-08,
+        100000000.0
+      ],
+      "f_phonon_floor_80G_Hz": 0.6505,
+      "S_0p1Hz_boost_factor": 1.6930881968464204,
+      "S_1Hz_boost_factor": 5.753118474769155,
+      "integrated_power_ratio_exact": 0.9821669748360833,
+      "integrated_power_ratio_num": 0.9821840214270133,
+      "integrated_ratio_rel_err": 1.735610274708395e-05
+    },
+    "fixed_barrier_arrhenius_S_half_pointwise_bounds": {
+      "30G": {
+        "min_drop_pct_high_f": 0.12676578728272325,
+        "max_drop_pct_low_f": 0.37981547861053455
+      },
+      "80G": {
+        "min_drop_pct_high_f": 0.895662313091028,
+        "max_drop_pct_low_f": 2.6629924609144484
+      },
+      "100G": {
+        "min_drop_pct_high_f": 1.3936186695782893,
+        "max_drop_pct_low_f": 4.122861483703655
       }
     },
     "rower_exp_lowf_factor_0_to_80G": {

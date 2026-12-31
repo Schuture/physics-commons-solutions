@@ -5,7 +5,7 @@ Microscopic Origin of 1/f Magnetic Flux Noise in Superconducting Circuits.
 
 Exact command to reproduce all results, convergence tables, and limiting checks:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-      python3 submission/PC-000484/reproduce_all.py
+      python3 reproduce_all.py
 """
 import os, sys, time
 os.environ["OMP_NUM_THREADS"] = "1"
@@ -18,6 +18,7 @@ sys.path.insert(0, HERE)
 
 from nogo_bounds import run_nogo_bounds
 from dft_o2_lattice import run_dft_lattice_and_diffusion
+from verify_st_L48 import run_st_L48_check
 from unified_multidecade import run_unified_multidecade
 
 def main():
@@ -30,6 +31,7 @@ def main():
     print("=========================================================================")
     run_nogo_bounds(out_dir)
     d2 = run_dft_lattice_and_diffusion(out_dir)
+    run_st_L48_check(out_dir)
     run_unified_multidecade(out_dir, dft_diffusion_json=d2)
     print(f"\nALL PC-000484 MODULES VERIFIED & COMPLETED IN {time.time() - t0:.1f} s.")
 
