@@ -31,6 +31,12 @@ typedef struct {
     int nc;
     double cell_l;
     int *head, *next;
+    /* Exact Lees-Edwards Verlet pair list */
+    int vl_n, vl_cap;
+    int *vl_i, *vl_j;
+    double *vl_sij;
+    double *xr, *yr, *zr;
+    double vl_L, vl_gamma, vl_skin;
     /* Observables */
     double U, P, sigma_xz, G_A, fmax;
     int n_contacts;
@@ -75,15 +81,141 @@ static void build_cells(SS *s) {
     }
 }
 
+static void build_verlet(SS *s, double skin) {
+    int N = s->N;
+    double L = s->L, hL = 0.5 * L, gam = s->gamma, gamL = gam * L;
+    s->vl_skin = skin;
+    s->vl_L = L;
+    s->vl_gamma = gam;
+    for (int i = 0; i < N; i++) {
+        s->xr[i] = s->x[i]; s->yr[i] = s->y[i]; s->zr[i] = s->z[i];
+    }
+    int cnt = 0;
+    double rmax = s->dmax + skin;
+    int nc_vl = (int)floor(L / (rmax * 1.001));
+    if (N <= 1200 || nc_vl <= 3) {
+        for (int i = 0; i < N; i++) {
+            double xi = s->x[i], yi = s->y[i], zi = s->z[i], di = s->d[i];
+            for (int j = i + 1; j < N; j++) {
+                double dz = zi - s->z[j];
+                double dx = xi - s->x[j];
+                if (dz > hL) { dz -= L; dx -= gamL; }
+                else if (dz < -hL) { dz += L; dx += gamL; }
+                while (dx > hL) dx -= L;
+                while (dx < -hL) dx += L;
+                double dy = yi - s->y[j];
+                if (dy > hL) dy -= L; else if (dy < -hL) dy += L;
+                double sij = 0.5 * (di + s->d[j]);
+                double rc = sij + skin;
+                if (dx*dx + dy*dy + dz*dz < rc * rc) {
+                    if (cnt >= s->vl_cap) {
+                        s->vl_cap = s->vl_cap ? s->vl_cap * 2 : N * 16;
+                        s->vl_i = (int *)realloc(s->vl_i, (size_t)s->vl_cap * sizeof(int));
+                        s->vl_j = (int *)realloc(s->vl_j, (size_t)s->vl_cap * sizeof(int));
+                        s->vl_sij = (double *)realloc(s->vl_sij, (size_t)s->vl_cap * sizeof(double));
+                    }
+                    s->vl_i[cnt] = i; s->vl_j[cnt] = j; s->vl_sij[cnt] = sij;
+                    cnt++;
+                }
+            }
+        }
+    } else {
+        if (nc_vl > 48) nc_vl = 48;
+        if (s->head == NULL || nc_vl != s->nc) {
+            free(s->head);
+            s->nc = nc_vl;
+            s->head = (int *)malloc((size_t)nc_vl * nc_vl * nc_vl * sizeof(int));
+        }
+        s->cell_l = L / nc_vl;
+        int ntot = nc_vl * nc_vl * nc_vl;
+        for (int c = 0; c < ntot; c++) s->head[c] = -1;
+        double inv_cl = 1.0 / s->cell_l;
+        for (int i = 0; i < N; i++) {
+            int ix = (int)(s->x[i] * inv_cl); if (ix >= nc_vl) ix = nc_vl - 1; if (ix < 0) ix = 0;
+            int iy = (int)(s->y[i] * inv_cl); if (iy >= nc_vl) iy = nc_vl - 1; if (iy < 0) iy = 0;
+            int iz = (int)(s->z[i] * inv_cl); if (iz >= nc_vl) iz = nc_vl - 1; if (iz < 0) iz = 0;
+            int c = (ix * nc_vl + iy) * nc_vl + iz;
+            s->next[i] = s->head[c]; s->head[c] = i;
+        }
+        for (int ix = 0; ix < nc_vl; ix++) {
+            for (int iy = 0; iy < nc_vl; iy++) {
+                for (int iz = 0; iz < nc_vl; iz++) {
+                    int c = (ix * nc_vl + iy) * nc_vl + iz;
+                    for (int i = s->head[c]; i != -1; i = s->next[i]) {
+                        double xi = s->x[i], yi = s->y[i], zi = s->z[i], di = s->d[i];
+                        for (int dzc = -1; dzc <= 1; dzc++) {
+                            int nz = iz + dzc, wz = 0;
+                            if (nz < 0) { nz += nc_vl; wz = 1; }
+                            else if (nz >= nc_vl) { nz -= nc_vl; wz = 1; }
+                            int xlo = (wz && gam != 0.0) ? 0 : ix - 1;
+                            int xhi = (wz && gam != 0.0) ? nc_vl - 1 : ix + 1;
+                            for (int dxc = xlo; dxc <= xhi; dxc++) {
+                                int nx = (dxc + nc_vl) % nc_vl;
+                                for (int dyc = -1; dyc <= 1; dyc++) {
+                                    int ny = iy + dyc;
+                                    if (ny < 0) ny += nc_vl; else if (ny >= nc_vl) ny -= nc_vl;
+                                    int c2 = (nx * nc_vl + ny) * nc_vl + nz;
+                                    for (int j = s->head[c2]; j != -1; j = s->next[j]) {
+                                        if (j <= i) continue;
+                                        double dz = zi - s->z[j];
+                                        double dx = xi - s->x[j];
+                                        if (dz > hL) { dz -= L; dx -= gamL; }
+                                        else if (dz < -hL) { dz += L; dx += gamL; }
+                                        while (dx > hL) dx -= L;
+                                        while (dx < -hL) dx += L;
+                                        double dy = yi - s->y[j];
+                                        if (dy > hL) dy -= L; else if (dy < -hL) dy += L;
+                                        double sij = 0.5 * (di + s->d[j]);
+                                        double rc = sij + skin;
+                                        if (dx*dx + dy*dy + dz*dz < rc * rc) {
+                                            if (cnt >= s->vl_cap) {
+                                                s->vl_cap = s->vl_cap ? s->vl_cap * 2 : N * 16;
+                                                s->vl_i = (int *)realloc(s->vl_i, (size_t)s->vl_cap * sizeof(int));
+                                                s->vl_j = (int *)realloc(s->vl_j, (size_t)s->vl_cap * sizeof(int));
+                                                s->vl_sij = (double *)realloc(s->vl_sij, (size_t)s->vl_cap * sizeof(double));
+                                            }
+                                            s->vl_i[cnt] = i; s->vl_j[cnt] = j; s->vl_sij[cnt] = sij;
+                                            cnt++;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    s->vl_n = cnt;
+}
+
+static inline int vl_needs_rebuild(const SS *s) {
+    if (s->vl_skin <= 0.0 || s->L != s->vl_L || s->gamma != s->vl_gamma) return 1;
+    double L = s->L, hL = 0.5 * L, gamL = s->gamma * L;
+    double lim2 = 0.20 * s->vl_skin * s->vl_skin; /* (0.447 * skin)^2 */
+    for (int i = 0; i < s->N; i++) {
+        double dz = s->z[i] - s->zr[i];
+        double dx = s->x[i] - s->xr[i];
+        if (dz > hL) { dz -= L; dx -= gamL; }
+        else if (dz < -hL) { dz += L; dx += gamL; }
+        while (dx > hL) dx -= L;
+        while (dx < -hL) dx += L;
+        double dy = s->y[i] - s->yr[i];
+        if (dy > hL) dy -= L; else if (dy < -hL) dy += L;
+        if (dx*dx + dy*dy + dz*dz > lim2) return 1;
+    }
+    return 0;
+}
+
 static void forces(SS *s, int use_n2) {
     int N = s->N;
-    double L = s->L, gam = s->gamma;
+    double L = s->L, hL = 0.5 * L, gam = s->gamma, gamL = gam * L;
     double inv_V = 1.0 / (L * L * L);
     for (int i = 0; i < N; i++) s->fx[i] = s->fy[i] = s->fz[i] = 0.0;
     double U = 0.0, Psum = 0.0, sxz = 0.0, ga = 0.0;
     int nc_cnt = 0;
 
-    if (use_n2 || s->nc <= 3 || L < 3.5 * s->dmax) {
+    if (use_n2) {
         for (int i = 0; i < N; i++) {
             double xi = s->x[i], yi = s->y[i], zi = s->z[i], di = s->d[i];
             for (int j = i + 1; j < N; j++) {
@@ -118,63 +250,42 @@ static void forces(SS *s, int use_n2) {
             }
         }
     } else {
-        int nc = s->nc;
-        build_cells(s);
-        for (int ix = 0; ix < nc; ix++) {
-            for (int iy = 0; iy < nc; iy++) {
-                for (int iz = 0; iz < nc; iz++) {
-                    int c = (ix * nc + iy) * nc + iz;
-                    for (int i = s->head[c]; i != -1; i = s->next[i]) {
-                        double xi = s->x[i], yi = s->y[i], zi = s->z[i], di = s->d[i];
-                        for (int dzc = -1; dzc <= 1; dzc++) {
-                            int nz = iz + dzc;
-                            int wz = 0;
-                            if (nz < 0) { nz += nc; wz = 1; }
-                            else if (nz >= nc) { nz -= nc; wz = 1; }
-                            int xlo = (wz && gam != 0.0) ? 0 : ix - 1;
-                            int xhi = (wz && gam != 0.0) ? nc - 1 : ix + 1;
-                            for (int dxc = xlo; dxc <= xhi; dxc++) {
-                                int nx = (dxc + nc) % nc;
-                                for (int dyc = -1; dyc <= 1; dyc++) {
-                                    int ny = iy + dyc;
-                                    if (ny < 0) ny += nc; else if (ny >= nc) ny -= nc;
-                                    int c2 = (nx * nc + ny) * nc + nz;
-                                    for (int j = s->head[c2]; j != -1; j = s->next[j]) {
-                                        if (j <= i) continue;
-                                        double dz = zi - s->z[j];
-                                        double cz = round(dz / L);
-                                        dz -= cz * L;
-                                        double dx = xi - s->x[j] - cz * gam * L;
-                                        dx -= round(dx / L) * L;
-                                        double dy = yi - s->y[j];
-                                        dy -= round(dy / L) * L;
-                                        double sij = 0.5 * (di + s->d[j]);
-                                        double r2 = dx * dx + dy * dy + dz * dz;
-                                        if (r2 < sij * sij) {
-                                            double r = sqrt(r2);
-                                            double inv_s = 1.0 / sij;
-                                            double olap = 1.0 - r * inv_s;
-                                            U += 0.5 * olap * olap;
-                                            double fmag = olap * inv_s;
-                                            double inv_r = r > 1e-30 ? 1.0 / r : 0.0;
-                                            double f_r = fmag * inv_r;
-                                            double fx = f_r * dx, fy = f_r * dy, fz = f_r * dz;
-                                            s->fx[i] += fx; s->fy[i] += fy; s->fz[i] += fz;
-                                            s->fx[j] -= fx; s->fy[j] -= fy; s->fz[j] -= fz;
-                                            Psum += fmag * r;
-                                            sxz += f_r * dx * dz;
-                                            double nxx = dx * inv_r, nzz = dz * inv_r;
-                                            double Up = -fmag;
-                                            double Upp = inv_s * inv_s;
-                                            ga += Upp * r2 * nxx * nxx * nzz * nzz + Up * r * nzz * nzz * (1.0 - nxx * nxx);
-                                            nc_cnt++;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+        if (vl_needs_rebuild(s)) build_verlet(s, 0.25);
+        int np = s->vl_n;
+        const int *vi = s->vl_i, *vj = s->vl_j;
+        const double *vsij = s->vl_sij;
+        const double *x = s->x, *y = s->y, *z = s->z;
+        double *fxa = s->fx, *fya = s->fy, *fza = s->fz;
+        for (int k = 0; k < np; k++) {
+            int i = vi[k], j = vj[k];
+            double dz = z[i] - z[j];
+            double dx = x[i] - x[j];
+            if (dz > hL) { dz -= L; dx -= gamL; }
+            else if (dz < -hL) { dz += L; dx += gamL; }
+            while (dx > hL) dx -= L;
+            while (dx < -hL) dx += L;
+            double dy = y[i] - y[j];
+            if (dy > hL) dy -= L; else if (dy < -hL) dy += L;
+            double sij = vsij[k];
+            double r2 = dx * dx + dy * dy + dz * dz;
+            if (r2 < sij * sij) {
+                double r = sqrt(r2);
+                double inv_s = 1.0 / sij;
+                double olap = 1.0 - r * inv_s;
+                U += 0.5 * olap * olap;
+                double fmag = olap * inv_s;
+                double inv_r = r > 1e-30 ? 1.0 / r : 0.0;
+                double f_r = fmag * inv_r;
+                double fx = f_r * dx, fy = f_r * dy, fz = f_r * dz;
+                fxa[i] += fx; fya[i] += fy; fza[i] += fz;
+                fxa[j] -= fx; fya[j] -= fy; fza[j] -= fz;
+                Psum += fmag * r;
+                sxz += f_r * dx * dz;
+                double nxx = dx * inv_r, nzz = dz * inv_r;
+                double Up = -fmag;
+                double Upp = inv_s * inv_s;
+                ga += Upp * r2 * nxx * nxx * nzz * nzz + Up * r * nzz * nzz * (1.0 - nxx * nxx);
+                nc_cnt++;
             }
         }
     }
@@ -277,6 +388,9 @@ static SS load_ss(const char *path) {
     s.vx = (double *)malloc(N * sizeof(double));
     s.vy = (double *)malloc(N * sizeof(double));
     s.vz = (double *)malloc(N * sizeof(double));
+    s.xr = (double *)calloc(N, sizeof(double));
+    s.yr = (double *)calloc(N, sizeof(double));
+    s.zr = (double *)calloc(N, sizeof(double));
     s.next = (int *)malloc(N * sizeof(int));
     s.sum_d3 = 0.0; s.dmax = 0.0;
     for (int i = 0; i < N; i++) {
@@ -307,6 +421,8 @@ static void free_ss(SS *s) {
     free(s->x); free(s->y); free(s->z); free(s->d);
     free(s->fx); free(s->fy); free(s->fz);
     free(s->vx); free(s->vy); free(s->vz);
+    free(s->xr); free(s->yr); free(s->zr);
+    free(s->vl_i); free(s->vl_j); free(s->vl_sij);
     free(s->head); free(s->next);
 }
 
@@ -334,6 +450,7 @@ static void restore_pos(SS *s, const double *bx, const double *by, const double 
     memcpy(s->y, by, s->N * sizeof(double));
     memcpy(s->z, bz, s->N * sizeof(double));
     s->L = bL; s->gamma = bg;
+    s->vl_skin = 0.0; /* force Verlet rebuild */
     build_cells(s);
 }
 

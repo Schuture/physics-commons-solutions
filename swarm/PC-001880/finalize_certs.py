@@ -35,7 +35,7 @@ def audit_certificate(src, dst, out_json, dphis=(1e-5, 1e-4, 1e-3), skip_vor=Fal
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
     data = json.load(open(out_json))
     mod_table = {}
-    tmp_m = ".tmp_mod_audit.cfg"
+    tmp_m = f".tmp_mod_audit_{os.getpid()}.cfg"
     for dp in dphis:
         subprocess.run(["./aqs_jam", "eval_moduli", dst, str(dp), tmp_m, "1e-13", "60000"],
                        check=True, stdout=subprocess.DEVNULL)
