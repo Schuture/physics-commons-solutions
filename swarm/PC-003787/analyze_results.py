@@ -231,22 +231,34 @@ def main():
                   f"R3={fval(r,'init_R3_Echi_max',-1):.2f}->{fval(r,'b_pk_R3_max')} "
                   f"Hn={fval(r,'max_H_adm_norm',-1):.2e} H0n={fval(r,'max_H0_norm',-1):.2e} stop={r['stop_reason']}")
 
-        print("\n=== PROBE F: F2 MATCHED k/H0 EKPX VS XUE (f1=0.03) ===")
+        print("\n=== PROBE F: F2 MATCHED k/H0 EKPX VS XUE (f1=0.03, own suppression & direct xue/ekpx pk ratio) ===")
         f2_out = []
         for kr in sorted(set(float(x["k_over_H0"]) for x in frows if x["suite"] == "F2_ekpx_vs_xue")):
             re = [x for x in frows if x["suite"] == "F2_ekpx_vs_xue" and x["series"] == "ekpx" and float(x["k_over_H0"]) == kr][0]
             rx = [x for x in frows if x["suite"] == "F2_ekpx_vs_xue" and x["series"] == "xue" and float(x["k_over_H0"]) == kr][0]
-            gp_sup_e = (fval(re, "init_gphi_Echi_max") / fval(re, "b_pk_gphi_max")) if fval(re, "b_pk_gphi_max", 0) else None
-            R3_sup_e = (fval(re, "init_R3_Echi_max") / fval(re, "b_pk_R3_max")) if fval(re, "b_pk_R3_max", 0) else None
-            gp_sup_x = (fval(rx, "init_gphi_Echi_max") / fval(rx, "b_pk_gphi_max")) if fval(rx, "b_pk_gphi_max", 0) else None
-            R3_sup_x = (fval(rx, "init_R3_Echi_max") / fval(rx, "b_pk_R3_max")) if fval(rx, "b_pk_R3_max", 0) else None
+            pk_gp_e, pk_gp_x = fval(re, "b_pk_gphi_max", 0.0), fval(rx, "b_pk_gphi_max", 0.0)
+            pk_R3_e, pk_R3_x = fval(re, "b_pk_R3_max", 0.0), fval(rx, "b_pk_R3_max", 0.0)
+            gp_sup_e = (fval(re, "init_gphi_Echi_max") / pk_gp_e) if pk_gp_e else None
+            R3_sup_e = (fval(re, "init_R3_Echi_max") / pk_R3_e) if pk_R3_e else None
+            gp_sup_x = (fval(rx, "init_gphi_Echi_max") / pk_gp_x) if pk_gp_x else None
+            R3_sup_x = (fval(rx, "init_R3_Echi_max") / pk_R3_x) if pk_R3_x else None
+            gp_xu_over_ek = (pk_gp_x / pk_gp_e) if (pk_gp_e and pk_gp_x) else None
+            R3_xu_over_ek = (pk_R3_x / pk_R3_e) if (pk_R3_e and pk_R3_x) else None
             print(f"  k/H0={kr:4.1f} | ekpx: {re['outcome']:15s} Nekp={fval(re,'N_ekp_glob'):.2f} "
-                  f"gp={fval(re,'init_gphi_Echi_max'):.2f}->{fval(re,'b_pk_gphi_max')} ({f'{gp_sup_e:.1f}x' if gp_sup_e else '-'}) "
-                  f"R3={fval(re,'init_R3_Echi_max'):.2f}->{fval(re,'b_pk_R3_max')} ({f'{R3_sup_e:.1f}x' if R3_sup_e else '-'}) Hn={fval(re,'max_H_adm_norm'):.1e} "
-                  f"| xue: {rx['outcome']:15s} gp_s={f'{gp_sup_x:.1f}x' if gp_sup_x else '-'} R3_s={f'{R3_sup_x:.1f}x' if R3_sup_x else '-'} Hn={fval(rx,'max_H_adm_norm'):.1e}")
-            f2_out.append({"k_over_H0": kr, "ekpx_outcome": re["outcome"], "ekpx_gp_sup": gp_sup_e,
-                           "ekpx_R3_sup": R3_sup_e, "ekpx_Hn": fval(re, "max_H_adm_norm"),
-                           "xue_outcome": rx["outcome"], "xue_gp_sup": gp_sup_x, "xue_R3_sup": R3_sup_x})
+                  f"gp={fval(re,'init_gphi_Echi_max'):.2f}->{pk_gp_e:.3e} ({f'{gp_sup_e:.1f}x' if gp_sup_e else '-'}) "
+                  f"R3={fval(re,'init_R3_Echi_max'):.2f}->{pk_R3_e:.3e} ({f'{R3_sup_e:.1f}x' if R3_sup_e else '-'}) Hn={fval(re,'max_H_adm_norm'):.1e} "
+                  f"| xue: {rx['outcome']:15s} gp_pk={pk_gp_x:.3e} ({f'{gp_sup_x:.1f}x' if gp_sup_x else '-'}) "
+                  f"R3_s={f'{R3_sup_x:.1f}x' if R3_sup_x else '-'} | xu/ek_gp={f'{gp_xu_over_ek:.3f}x' if gp_xu_over_ek else '-'} "
+                  f"xu/ek_R3={f'{R3_xu_over_ek:.3f}x' if R3_xu_over_ek else '-'}")
+            f2_out.append({
+                "k_over_H0": kr,
+                "ekpx_outcome": re["outcome"], "ekpx_pk_gp": pk_gp_e, "ekpx_gp_sup": gp_sup_e,
+                "ekpx_pk_R3": pk_R3_e, "ekpx_R3_sup": R3_sup_e, "ekpx_Hn": fval(re, "max_H_adm_norm"),
+                "xue_outcome": rx["outcome"], "xue_pk_gp": pk_gp_x, "xue_gp_sup": gp_sup_x,
+                "xue_pk_R3": pk_R3_x, "xue_R3_sup": R3_sup_x, "xue_Hn": fval(rx, "max_H_adm_norm"),
+                "xue_over_ekpx_pk_gp": gp_xu_over_ek, "ekpx_over_xue_pk_gp": (1.0 / gp_xu_over_ek) if gp_xu_over_ek else None,
+                "xue_over_ekpx_pk_R3": R3_xu_over_ek,
+            })
         summary["F2_table"] = f2_out
 
         print("\n=== PROBE F: F3 GHOST GRADIENT f3 (k1=0.0316) ===")
@@ -407,6 +419,140 @@ def main():
                 print(f"    {r['tag']:28s} {r['outcome']:15s} ne={r['n_ever_bounced']:>3s}/{r['N']:>3s} "
                       f"nt={r['n_ever_turnaround']:>3s} tau={fval(r,'tau_end',-1):6.3f} Hn={fval(r,'max_H_adm_norm',-1):.2e}")
         summary["sync_crosscheck"] = sync_out
+
+    # 8. F2 matched convergence & standing-wave phase audit (f2_smoothing_audit.csv)
+    if (ROOT / "f2_smoothing_audit.csv").exists():
+        arows = read_csv("f2_smoothing_audit.csv")
+        a1 = [r for r in arows if r["suite"] == "A1_F2_matched_conv"]
+        f2_audit_out = {"N512_matched": [], "conv3": [], "phase_scan": []}
+        print("\n=== F2 MATCHED CONVERGENCE & PHASE AUDIT (f2_smoothing_audit.csv) ===")
+        for kr in sorted(set(float(r["k_over_H0"]) for r in a1)):
+            re = [r for r in a1 if r["series"] == "ekpx" and float(r["k_over_H0"]) == kr and int(r["N_res"]) == 512][0]
+            rx = [r for r in a1 if r["series"] == "xue" and float(r["k_over_H0"]) == kr and int(r["N_res"]) == 512][0]
+            ig_e, pk_e = fval(re, "init_gphi_Echi_max"), fval(re, "b_pk_gphi_max")
+            ig_x, pk_x = fval(rx, "init_gphi_Echi_max"), fval(rx, "b_pk_gphi_max")
+            r3_e, r3_x = fval(re, "b_pk_R3_max"), fval(rx, "b_pk_R3_max")
+            row_d = {
+                "k_over_H0": kr, "N": 512,
+                "ekpx_outcome": re["outcome"], "xue_outcome": rx["outcome"],
+                "ekpx_pk_gp": pk_e, "xue_pk_gp": pk_x,
+                "ekpx_gp_sup": ig_e / pk_e if pk_e else None,
+                "xue_gp_sup": ig_x / pk_x if pk_x else None,
+                "xue_over_ekpx_pk_gp": pk_x / pk_e if (pk_e and pk_x) else None,
+                "ekpx_over_xue_pk_gp": pk_e / pk_x if (pk_e and pk_x) else None,
+                "xue_over_ekpx_pk_R3": r3_x / r3_e if (r3_e and r3_x) else None,
+                "ekpx_Hn": fval(re, "max_H_adm_norm"), "xue_Hn": fval(rx, "max_H_adm_norm"),
+            }
+            f2_audit_out["N512_matched"].append(row_d)
+            print(f"  N=512 k/H0={kr:4.1f}: ek={pk_e:.3e} ({ig_e/pk_e:.1f}x) vs xu={pk_x:.3e} ({ig_x/pk_x:.1f}x) "
+                  f"| xu/ek={pk_x/pk_e:.3f}x (ek/xu={pk_e/pk_x:.3f}x) R3_xu/ek={r3_x/r3_e:.3f}x")
+        for kr in [1.0, 3.2, 6.3, 11.1, 15.8, 44.0, 50.6]:
+            for N in [256, 512, 1024]:
+                re = [r for r in a1 if r["series"] == "ekpx" and float(r["k_over_H0"]) == kr and int(r["N_res"]) == N]
+                rx = [r for r in a1 if r["series"] == "xue" and float(r["k_over_H0"]) == kr and int(r["N_res"]) == N]
+                if not re or not rx:
+                    continue
+                re, rx = re[0], rx[0]
+                ig_e, pk_e = fval(re, "init_gphi_Echi_max"), fval(re, "b_pk_gphi_max")
+                ig_x, pk_x = fval(rx, "init_gphi_Echi_max"), fval(rx, "b_pk_gphi_max")
+                r3_e, r3_x = fval(re, "b_pk_R3_max"), fval(rx, "b_pk_R3_max")
+                f2_audit_out["conv3"].append({
+                    "k_over_H0": kr, "N": N,
+                    "ekpx_pk_gp": pk_e, "xue_pk_gp": pk_x,
+                    "ekpx_gp_sup": ig_e / pk_e, "xue_gp_sup": ig_x / pk_x,
+                    "xue_over_ekpx_pk_gp": pk_x / pk_e, "ekpx_over_xue_pk_gp": pk_e / pk_x,
+                    "xue_over_ekpx_pk_R3": r3_x / r3_e,
+                    "ekpx_Hn": fval(re, "max_H_adm_norm"), "xue_Hn": fval(rx, "max_H_adm_norm"),
+                })
+        all256 = [r for r in arows if r["suite"] in ("A1_F2_matched_conv", "A2_F2_phase_scan") and int(r["N_res"]) == 256]
+        for kr in sorted(set(float(r["k_over_H0"]) for r in all256)):
+            re = [r for r in all256 if r["series"] == "ekpx" and float(r["k_over_H0"]) == kr][0]
+            rx = [r for r in all256 if r["series"] == "xue" and float(r["k_over_H0"]) == kr][0]
+            pk_e, pk_x = fval(re, "b_pk_gphi_max", 0.0), fval(rx, "b_pk_gphi_max", 0.0)
+            f2_audit_out["phase_scan"].append({
+                "k_over_H0": kr,
+                "ekpx_outcome": re["outcome"], "xue_outcome": rx["outcome"],
+                "ekpx_pk_gp": pk_e, "xue_pk_gp": pk_x,
+                "xue_over_ekpx_pk_gp": (pk_x / pk_e) if (pk_e and pk_x) else None,
+                "ekpx_over_xue_pk_gp": (pk_e / pk_x) if (pk_e and pk_x) else None,
+                "ekpx_gp_tb": fval(re, "gp_at_first_tb"), "xue_gp_tb": fval(rx, "gp_at_first_tb"),
+            })
+        a3 = [r for r in arows if r["suite"] == "A3_sync_xue_cutoff"]
+        if a3:
+            f2_audit_out["sync_xue_cutoff"] = [
+                {
+                    "tag": r["tag"], "k_over_H0": float(r["k_over_H0"]), "N": int(r["N_res"]),
+                    "outcome": r["outcome"], "stop_reason": r["stop_reason"],
+                    "n_ever_bounced": int(r["n_ever_bounced"]),
+                    "N_min_glob": fval(r, "N_min_glob"), "H_min_glob": fval(r, "H_min_glob"),
+                    "max_H_adm_norm": fval(r, "max_H_adm_norm"),
+                }
+                for r in a3
+            ]
+            print("\n  -- A3_sync_xue_cutoff --")
+            for r in a3:
+                print(f"    {r['tag']:26s} {r['outcome']:15s} ne={r['n_ever_bounced']:>3s}/{r['N']:>3s} "
+                      f"Nmin={fval(r,'N_min_glob',0):.4f} Hmin={fval(r,'H_min_glob',0):10.2f} Hn={fval(r,'max_H_adm_norm',-1):.2e}")
+        a4 = [r for r in arows if r["suite"] == "A4_F2_quadrature_ko"]
+        if a4:
+            ko_sens = []
+            print("\n  -- A4_F2_quadrature_ko: eps_ko & c_dyn sensitivity (N=512) --")
+            for kr in [6.3, 50.6]:
+                for lbl, ek_tag, xu_tag in [
+                    ("ko0.025_cd0.02", f"A1_ekpx_kH{kr:04.1f}_N512", f"A1_xue_kH{kr:04.1f}_N512"),
+                    ("ko0.050_cd0.02", f"A4_ekpx_kH{kr:04.1f}_N512_ko0.05", f"A4_xue_kH{kr:04.1f}_N512_ko0.05"),
+                    ("ko0.100_cd0.02", f"A4_ekpx_kH{kr:04.1f}_N512_ko0.10", f"A4_xue_kH{kr:04.1f}_N512_ko0.10"),
+                    ("ko0.025_cd0.01", f"A4_ekpx_kH{kr:04.1f}_N512_cd0.01", f"A4_xue_kH{kr:04.1f}_N512_cd0.01"),
+                ]:
+                    re = [r for r in arows if r["tag"] == ek_tag]
+                    rx = [r for r in arows if r["tag"] == xu_tag]
+                    if re and rx:
+                        pe, px = fval(re[0], "b_pk_gphi_max"), fval(rx[0], "b_pk_gphi_max")
+                        ko_sens.append({"k_over_H0": kr, "cfg": lbl, "ekpx_pk_gp": pe, "xue_pk_gp": px,
+                                        "ekpx_over_xue_pk_gp": pe / px})
+                        print(f"    k/H0={kr:4.1f} {lbl}: ek={pe:.4e} xu={px:.4e} ek/xu={pe/px:.3f}x")
+            f2_audit_out["ko_cd_sensitivity"] = ko_sens
+            quad_avg = []
+            print("\n  -- A4_F2_quadrature_ko: 6-quadrature phase-averaged pk ratios (N=256) --")
+            for kr in [1.0, 3.2, 6.3, 11.1, 15.8, 44.0, 50.6]:
+                ek_gp, xu_gp, ek_r3, xu_r3, rats, ek_out, xu_out = [], [], [], [], [], [], []
+                for th in [0, 30, 60, 90, 120, 150]:
+                    et = f"A1_ekpx_kH{kr:04.1f}_N256" if th == 0 else f"A4_ekpx_kH{kr:04.1f}_N256_th{th:03d}"
+                    xt = f"A1_xue_kH{kr:04.1f}_N256" if th == 0 else f"A4_xue_kH{kr:04.1f}_N256_th{th:03d}"
+                    re = [r for r in arows if r["tag"] == et]
+                    rx = [r for r in arows if r["tag"] == xt]
+                    if re and rx:
+                        pe, px = fval(re[0], "b_pk_gphi_max"), fval(rx[0], "b_pk_gphi_max")
+                        r3e, r3x = fval(re[0], "b_pk_R3_max"), fval(rx[0], "b_pk_R3_max")
+                        ek_gp.append(pe); xu_gp.append(px)
+                        ek_r3.append(r3e); xu_r3.append(r3x)
+                        rats.append(px / pe)
+                        ek_out.append(re[0]["outcome"]); xu_out.append(rx[0]["outcome"])
+                if len(ek_gp) == 6:
+                    me, mx = sum(ek_gp) / 6.0, sum(xu_gp) / 6.0
+                    mre, mrx = sum(ek_r3) / 6.0, sum(xu_r3) / 6.0
+                    quad_avg.append({
+                        "k_over_H0": kr, "ekpx_mean_pk_gp": me, "xue_mean_pk_gp": mx,
+                        "mean_xue_over_ekpx_pk_gp": mx / me, "mean_ekpx_over_xue_pk_gp": me / mx,
+                        "min_xue_over_ekpx_pk_gp": min(rats), "max_xue_over_ekpx_pk_gp": max(rats),
+                        "mean_xue_over_ekpx_pk_R3": mrx / mre,
+                        "ekpx_global_bounce_count": sum(1 for o in ek_out if o == "global_bounce"),
+                        "xue_global_bounce_count": sum(1 for o in xu_out if o == "global_bounce"),
+                    })
+                    print(f"    k/H0={kr:4.1f}: avg ek={me:.3e} xu={mx:.3e} | avg xu/ek={mx/me:5.2f}x "
+                          f"(range {min(rats):.2f}..{max(rats):.1f}x) | avg R3 xu/ek={mrx/mre:5.2f}x "
+                          f"| glob ek={sum(1 for o in ek_out if o=='global_bounce')}/6 xu={sum(1 for o in xu_out if o=='global_bounce')}/6")
+            f2_audit_out["phase_averaged_6quad"] = quad_avg
+        if (ROOT / "probe_H_post_fix.csv").exists():
+            hrows = read_csv("probe_H_post_fix.csv")
+            ek160 = [r for r in hrows if r["tag"] == "k1_1.60_N512"][0]
+            xu506 = [r for r in hrows if r["tag"] == "xue_50.6_N512"][0]
+            f2_audit_out["probe_H_N512_50p6"] = {
+                "ekpx_tag": ek160["tag"], "ekpx_pk_gp": fval(ek160, "b_pk_gphi_max"),
+                "xue_tag": xu506["tag"], "xue_pk_gp": fval(xu506, "b_pk_gphi_max"),
+                "ekpx_over_xue_pk_gp": fval(ek160, "b_pk_gphi_max") / fval(xu506, "b_pk_gphi_max"),
+            }
+        summary["f2_smoothing_audit"] = f2_audit_out
 
     out_path = ROOT / "analysis_summary.json"
     with open(out_path, "w") as f:

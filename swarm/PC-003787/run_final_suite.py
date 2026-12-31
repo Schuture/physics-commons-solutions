@@ -149,7 +149,7 @@ def main():
         jobs_F.append((f"F3_k03_f3_{f3:.2f}",
                        base + ["--k1", 0.0316, "--f3", f3],
                        {"suite": "F3_ghost_grad_k03", "f3_val": f3}))
-    # Also ghost-velocity mixed phoenix flagship (small CSV in submission/PC-003787)
+    # Also ghost-velocity mixed phoenix flagship (small worldline CSV)
     s025 = math.sqrt(2.0 * 0.25 * bg["Echi0_abs"] / LAM_FAC)
     jobs_F.append(("F3_flagship_phoenix",
                    base + ["--k1", 0.0316, "--s_shear", f"{s025:.14g}", "--f2", 0.008,

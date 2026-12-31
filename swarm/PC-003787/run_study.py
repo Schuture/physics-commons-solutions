@@ -5,7 +5,7 @@ Runs benchmarks (FLRW ODE, Bianchi-I analytical shear bound, Xue et al. 2013
 arXiv:1308.3044 Eqs. 67-69), systematic inhomogeneous ekpyrotic-to-bounce scans
 (Probes A-E), flagship worldline snapshots, and 4-resolution convergence tables.
 
-Uses at most 3 parallel subprocesses (within swarm CPU budget).
+Uses at most 2 parallel subprocesses (MAX_WORKERS = 2).
 Usage: python3 run_study.py [--compile] [--stage all|bench|probes|conv]
 """
 import argparse
