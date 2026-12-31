@@ -36,10 +36,17 @@ run conv_s1_l4_box52          s1      1.0 52 44  8 0.5      0.6 90 0.0  6.0 0.2 
 run conv_s1_l4_a033           s1      1.0 54 48 12 0.333333 0.6 90 0.0  6.0 0.2 180 "$OUT/slice_conv_a033.dat"
 run conv_s1_l4_a025           s1      1.0 64 56 16 0.25     0.6 90 0.0  6.0 0.2 240 "$OUT/slice_conv_a025.dat"
 
-# C. Borderline b5 & orbifold spacing checks at a=0.333
-run conv_s1_l6_b025_a033      s1      1.0 48 44 18 0.333333 0.6 90 0.25  6.0 0.2 180 "$OUT/slice_conv_l6_b025_a033.dat"
-run conv_s1_l6_b0167_a033     s1      1.0 48 44 18 0.333333 0.6 90 0.167 6.0 0.2 180 "$OUT/slice_conv_l6_b0167_a033.dat"
-run conv_orb_same_l4_a033     orb_same 1.0 48 44 12 0.333333 0.6 90 0.0 6.0 0.2 180 "$OUT/slice_conv_orb_same_a033.dat"
-run conv_orb_opp_l4_a033      orb_opp  1.0 48 44 12 0.333333 0.6 90 0.0 6.0 0.2 180 "$OUT/slice_conv_orb_opp_a033.dat"
+# C. Borderline b5 & orbifold spacing checks at a=0.333 (shrunken box 16x16x14.67 vs matched box 20x20x18)
+run conv_s1_l6_b025_a033             s1      1.0 48 44 18 0.333333 0.6 90 0.25  6.0 0.2 180 "$OUT/slice_conv_l6_b025_a033.dat"
+run conv_s1_l6_b0167_a033            s1      1.0 48 44 18 0.333333 0.6 90 0.167 6.0 0.2 180 "$OUT/slice_conv_l6_b0167_a033.dat"
+run conv_s1_l6_b0167_a033_t22        s1      1.0 48 44 18 0.333333 0.6 90 0.167 6.0 0.2 330 "$OUT/slice_conv_l6_b0167_a033_t22.dat"
+run conv_s1_l6_b025_a033_t22         s1      1.0 48 44 18 0.333333 0.6 90 0.25  6.0 0.2 330 "$OUT/slice_conv_l6_b025_a033_t22.dat"
+run conv_s1_l6_b0167_box16_a05_t20   s1      1.0 32 30 12 0.5      0.6 90 0.167 6.0 0.2 200 "$OUT/slice_conv_l6_b0167_box16_a05_t20.dat"
+run conv_s1_l6_b025_box16_a05_t20    s1      1.0 32 30 12 0.5      0.6 90 0.25  6.0 0.2 200 "$OUT/slice_conv_l6_b025_box16_a05_t20.dat"
+run conv_s1_l6_b0167_box20_a033_t18  s1      1.0 60 54 18 0.333333 0.6 90 0.167 6.0 0.2 270 "$OUT/slice_conv_l6_b0167_box20_a033_t18.dat"
+run conv_s1_l6_b025_box20_a033_t20   s1      1.0 60 54 18 0.333333 0.6 90 0.25  6.0 0.2 300 "$OUT/slice_conv_l6_b025_box20_a033_t20.dat"
+run conv_s1_l4_b0375_box20_a033_t14  s1      1.0 60 54 12 0.333333 0.6 90 0.375 6.0 0.2 210 "$OUT/slice_conv_l4_b0375_box20_a033_t14.dat"
+run conv_orb_same_l4_a033            orb_same 1.0 48 44 12 0.333333 0.6 90 0.0  6.0 0.2 180 "$OUT/slice_conv_orb_same_a033.dat"
+run conv_orb_opp_l4_a033             orb_opp  1.0 48 44 12 0.333333 0.6 90 0.0  6.0 0.2 180 "$OUT/slice_conv_orb_opp_a033.dat"
 
 echo "TIER2 PART2 COMPLETE"

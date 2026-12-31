@@ -209,11 +209,14 @@ def main():
         abs(r["B_rho_wmid"] - r["B_axion"]) / r["B_axion"]
         for r in cross if r["rho"] >= 30.0
     ]
+    bf_path = os.path.join(DATA, "barrier_finite_ell.json")
+    bf_data = json.load(open(bf_path)) if os.path.exists(bf_path) else None
     summary["tier1_static"] = {
         "c_match_dirac": sd["c_match_dirac"],
         "c_fp_dirac_f_orb_units": sd["c_fp_dirac_f_orb_units"],
         "b1_beta1": next(r["B1"] for r in bc["b1"] if r["beta"] == 1.0),
         "b2_summary": bc.get("b2", []),
+        "orbifold_w2_barrier_finite_ell": bf_data,
         "crossover_L20_b1_midplane_med_rel_err_rho_ge_6": float(np.median(cross_large_err)) if cross_large_err else None,
         "crossover_L20_b1_midplane_max_rel_err_rho_ge_6": float(np.max(cross_large_err)) if cross_large_err else None,
         "crossover_L20_b1_axion_tail_rel_err_rho_ge_30": float(np.max(cross_ax_err)) if cross_ax_err else None,
@@ -246,6 +249,38 @@ def main():
         })
     summary["fission3d"] = fiss
 
+    # 2b. Tier 1b relaxed-midpoint fission3d_rel
+    fiss_rel = []
+    for p in sorted(glob.glob(os.path.join(DATA, "fiss_rel_*.csv"))):
+        meta, rows = load_csv(p)
+        ell = float(meta["ell"])
+        t98 = ell * math.sqrt(ell)
+        t25 = [r["t"] for r in rows if r["fp0_sep"] >= 2.5]
+        t50 = [r["t"] for r in rows if r["fp0_sep"] >= 5.0]
+        fiss_rel.append({
+            "name": os.path.basename(p).replace(".csv", ""),
+            "beta": float(meta["beta"]),
+            "ell": ell,
+            "v_kick": float(meta["v_kick"]),
+            "a": float(meta["a"]),
+            "dt": float(meta["dt"]),
+            "E_mid": float(meta["E_mid"]),
+            "E0": rows[0]["E_tot"],
+            "K0": float(meta["K0"]),
+            "dE_rel_max": max(abs(r["dE_rel"]) for r in rows),
+            "gauss_max": max(r["gauss_max"] for r in rows),
+            "fp0_min": min(r["fp0_min"] for r in rows),
+            "fpL_min": min(r["fpL_min"] for r in rows),
+            "sep_max": max(r["fp0_sep"] for r in rows),
+            "sepL_max": max(r["fpL_sep"] for r in rows),
+            "split": len(t25) > 0,
+            "t_25": t25[0] if t25 else None,
+            "t_50": t50[0] if t50 else None,
+            "t_eq98": t98,
+            "t_ratio": (t25[0] / t98) if t25 else None,
+        })
+    summary["fission3d_rel"] = fiss_rel
+
     # 3. Tier 2 reconnect4d — classified strictly from each run's own CSV & slice file
     slice_map = {
         "conv_s1_l4_dt01": "slice_conv_dt01.dat",
@@ -254,6 +289,13 @@ def main():
         "conv_s1_l4_a025": "slice_conv_a025.dat",
         "conv_s1_l6_b025_a033": "slice_conv_l6_b025_a033.dat",
         "conv_s1_l6_b0167_a033": "slice_conv_l6_b0167_a033.dat",
+        "conv_s1_l6_b0167_a033_t22": "slice_conv_l6_b0167_a033_t22.dat",
+        "conv_s1_l6_b025_a033_t22": "slice_conv_l6_b025_a033_t22.dat",
+        "conv_s1_l6_b0167_box16_a05_t20": "slice_conv_l6_b0167_box16_a05_t20.dat",
+        "conv_s1_l6_b025_box16_a05_t20": "slice_conv_l6_b025_box16_a05_t20.dat",
+        "conv_s1_l6_b0167_box20_a033_t18": "slice_conv_l6_b0167_box20_a033_t18.dat",
+        "conv_s1_l6_b025_box20_a033_t20": "slice_conv_l6_b025_box20_a033_t20.dat",
+        "conv_s1_l4_b0375_box20_a033_t14": "slice_conv_l4_b0375_box20_a033_t14.dat",
         "conv_orb_same_l4_a033": "slice_conv_orb_same_a033.dat",
         "conv_orb_opp_l4_a033": "slice_conv_orb_opp_a033.dat",
     }

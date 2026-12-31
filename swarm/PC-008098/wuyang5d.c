@@ -1278,6 +1278,88 @@ int main(int argc, char **argv) {
         free_lat3d(g);
         return 0;
     }
+    if (strcmp(argv[1], "fission3d_rel") == 0) {
+        double beta=atof(argv[2]); int Nxy=atoi(argv[3]), Nh=atoi(argv[4]);
+        double a=atof(argv[5]), vk=atof(argv[6]), dtf=atof(argv[7]);
+        int nsteps=atoi(argv[8]), damp_init=(argc>9)?atoi(argv[9]):250;
+        double dt=dtf*a, ell=Nh*a;
+        Lat3D *g=alloc_lat3d(Nxy, Nxy, 2*Nh, a, beta);
+        init_orb_w2_wuyang_3d(g, 0.5, 0.0);
+        compute_forces3d(g);
+        for (int it=0; it<damp_init; it++) step_leapfrog3d(g, 0.25*a, 0.4);
+        for (size_t s=0; s<g->Ntot; s++) {
+            g->Pi[s]=(Vec3){0,0,0};
+            for (int d=0; d<3; d++) g->E[d][s]=(Vec3){0,0,0};
+        }
+        enforce_orb_parity3d(g);
+        compute_forces3d(g);
+        Diag3D dmid=diag3d(g,1);
+        if (fabs(vk) > 1e-12) {
+            double pf = 2.0 / (a * a), inv2a = 0.5 / a;
+            int Nw = g->Nw;
+            #pragma omp parallel for collapse(2)
+            for (int x=1; x<Nxy-1; x++) for (int y=1; y<Nxy-1; y++) {
+                for (int w=0; w<Nh; w++) {
+                    double rw = (w + 0.5) * a;
+                    double vw = vk * sin(M_PI * rw / ell);
+                    size_t s = idx3(g, x, y, w);
+                    size_t swp = idx3(g, x, y, (w + 1) % Nw);
+                    size_t swm = idx3(g, x, y, (w + Nw - 1) % Nw);
+                    Vec3 tp = q_rot(g->U[2][s], g->Phi[swp]);
+                    Vec3 tm = q_rot_dag(g->U[2][swm], g->Phi[swm]);
+                    g->Pi[s] = (Vec3){vw * inv2a * (tp.x - tm.x),
+                                      vw * inv2a * (tp.y - tm.y),
+                                      vw * inv2a * (tp.z - tm.z)};
+                    for (int d=0; d<2; d++) {
+                        int xi = x + (d==0 ? 1 : 0), yi = y + (d==1 ? 1 : 0);
+                        size_t si = idx3(g, xi, yi, w);
+                        size_t sim = idx3(g, xi, yi, (w + Nw - 1) % Nw);
+                        Quat pp = q_mul_conj(q_mul(g->U[2][s], g->U[d][swp]),
+                                             q_mul(g->U[d][s], g->U[2][si]));
+                        Quat pm = q_mul_conj(q_mul(q_conj(g->U[2][swm]), g->U[d][swm]),
+                                             q_mul(g->U[d][s], q_conj(g->U[2][sim])));
+                        /* Note pm has reversed w-step, so +F_wi = +0.5*(pp - pm) */
+                        double fx = 0.5 * pf * (pp.x - pm.x);
+                        double fy = 0.5 * pf * (pp.y - pm.y);
+                        double fz = 0.5 * pf * (pp.z - pm.z);
+                        g->E[d][s] = (Vec3){vw * fx, vw * fy, vw * fz};
+                    }
+                    g->E[2][s] = (Vec3){0, 0, 0};
+                }
+            }
+            enforce_orb_parity3d(g);
+            project_gauss3d(g, 600);
+            project_gauss3d(g, 600);
+            for (int x=0; x<Nxy; x++) for (int y=0; y<Nxy; y++)
+                if (x==0||x==Nxy-1||y==0||y==Nxy-1)
+                    for (int w=0; w<Nw; w++) {
+                        size_t s=idx3(g,x,y,w); g->Pi[s]=(Vec3){0,0,0};
+                        for (int d=0; d<3; d++) g->E[d][s]=(Vec3){0,0,0};
+                    }
+            compute_forces3d(g);
+        }
+        Diag3D d0=diag3d(g,1);
+        double wm,rm,mp,fp0m,fp0s,fpLm,fpLs; find_cores_orb3d(g,&wm,&rm,&mp,&fp0m,&fp0s,&fpLm,&fpLs);
+        printf("# fission3d_rel beta=%.2f ell=%.2f v_kick=%.3f Nxy=%d Nh=%d a=%.3f dt=%.4f E_mid=%.6f E0=%.6f K0=%.6f gauss=%.2e\n",
+               beta, ell, vk, Nxy, Nh, a, dt, dmid.E_tot, d0.E_tot, d0.E_kin, d0.gauss_max);
+        printf("step,t,E_tot,dE_rel,E_kin,E_a0,E_kk_ax,E_kk_gam,gauss_max,w_min,rho_min,min_phi,fp0_min,fp0_sep,fpL_min,fpL_sep\n");
+        printf("0,0.0000,%.6f,0.000e+00,%.6f,%.6f,%.6f,%.6f,%.2e,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f\n",
+               d0.E_tot, d0.E_kin, d0.E_a0, d0.E_kk_ax, d0.E_kk_gam, d0.gauss_max, wm, rm, mp, fp0m, fp0s, fpLm, fpLs);
+        int oe = nsteps/30; if (oe<1) oe=1;
+        for (int it=1; it<=nsteps; it++) {
+            step_leapfrog3d(g, dt, 0.0);
+            if (it%oe==0 || it==nsteps) {
+                Diag3D d=diag3d(g,1);
+                find_cores_orb3d(g,&wm,&rm,&mp,&fp0m,&fp0s,&fpLm,&fpLs);
+                printf("%d,%.4f,%.6f,%.3e,%.6f,%.6f,%.6f,%.6f,%.2e,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f\n",
+                       it, it*dt, d.E_tot, (d.E_tot-d0.E_tot)/d0.E_tot, d.E_kin, d.E_a0, d.E_kk_ax, d.E_kk_gam,
+                       d.gauss_max, wm, rm, mp, fp0m, fp0s, fpLm, fpLs);
+                fflush(stdout);
+            }
+        }
+        free_lat3d(g);
+        return 0;
+    }
     if (strcmp(argv[1], "reconnect4d") == 0) {
         const char *geom=argv[2];
         int is_orb=(strncmp(geom,"orb",3)==0);
