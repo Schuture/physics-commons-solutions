@@ -19,6 +19,7 @@ Produces:
   - fig1_cmip6_baseline.png
   - fig2_sofia_validation.png
   - fig3_delta_toe_and_lens.png
+  - fig5_so40_trend_sign_meltwater.png
 """
 import argparse
 import glob
@@ -603,6 +604,16 @@ def main():
                         toes.append(persistent_toe(years_full[: last + 1], anom, k * get_sa(m, box), 2015, int(years_full[last])))
                     s_res["so_pos_anom"][f"{box}_{bname}_k{k}"] = censored_stats(toes, 2100)
 
+        # Single-model 31-yr smoothed SO40 L=20 k=0 diagnostic (separates internal variability from forced trend sign)
+        toes_sm31_k0 = []
+        for m in models_s:
+            vals = cmip_data[s]["so_40"][m]
+            last = int(np.where(np.isfinite(vals))[0][-1])
+            v_sm = savgol_filter(np.nan_to_num(vals[: last + 1], nan=0.0), 31, 3)
+            ey_sm, sl_sm = rolling_ols_trend(years_full[: last + 1], v_sm, 20)
+            toes_sm31_k0.append(persistent_toe(ey_sm, sl_sm, 0.0, 2015, int(years_full[last])))
+        s_res["so_pos_trend"]["so_40_smooth31_L20_k0"] = censored_stats(toes_sm31_k0, 2100)
+
         for box in ["so_40", "so_45", "so_50", "so_40_70", "so_60"]:
             s_res["so_catchup"][box] = {}
             for L in [15, 20, 30, 40]:
@@ -713,6 +724,10 @@ def main():
             mmm_fam = np.nanmean(np.vstack([np.nanmean(np.vstack(lst), axis=0) for lst in fams.values()]), axis=0)
             mmm_clean = np.nanmean(np.vstack([cmip_data[s][v][m] - np.nanmean(cmip_data[s][v][m][bm]) for m in clean_ms]), axis=0)
             ey20, sl20 = rolling_ols_trend(years_full, mmm, 20)
+            _, sl20_fam = rolling_ols_trend(years_full, mmm_fam, 20)
+            _, sl20_cln = rolling_ols_trend(years_full, mmm_clean, 20)
+            m15_20 = ey20 >= 2015
+            min_sl20_idx = int(np.argmin(sl20[m15_20]))
             m81 = (years_full >= 2081) & (years_full <= 2100)
             m70 = (years_full >= 2070) & (years_full <= 2100)
             s_res["mmm_summary"][v] = {
@@ -725,6 +740,11 @@ def main():
                 "toe_anom_k1": persistent_toe(years_full, mmm, pic_sig_ann_med[v], 2015, 2100),
                 "toe_anom_k2": persistent_toe(years_full, mmm, 2.0 * pic_sig_ann_med[v], 2015, 2100),
                 "toe_trend20_k0": persistent_toe(ey20, sl20, 0.0, 2015, 2100),
+                "toe_trend20_k0_from1870": persistent_toe(ey20, sl20, 0.0, 1870, 2100),
+                "toe_trend20_k0_fam": persistent_toe(ey20, sl20_fam, 0.0, 2015, 2100),
+                "toe_trend20_k0_clean": persistent_toe(ey20, sl20_cln, 0.0, 2015, 2100),
+                "min_trend20_2015_2100_K_per_dec": round(float(sl20[m15_20][min_sl20_idx]) * 10.0, 4),
+                "min_trend20_2015_2100_yr": int(ey20[m15_20][min_sl20_idx]),
                 "toe_trend20_k1": persistent_toe(ey20, sl20, pic_sig_b_med[v][20], 2015, 2100),
                 "toe_trend20_k1_from1980": persistent_toe(ey20, sl20, pic_sig_b_med[v][20], 1980, 2100),
                 "toe_trend20_k2": persistent_toe(ey20, sl20, 2.0 * pic_sig_b_med[v][20], 2015, 2100),
@@ -835,6 +855,17 @@ def main():
                 "pred_anom_2081_2100_K": round(float(p_anom[y >= 2081].mean()), 4) if p_anom is not None else None,
                 "ratio_obs_over_pred_raw_2081_2100": round(float(obs[y >= 2081].mean() / p_raw[y >= 2081].mean()), 3) if (p_raw is not None and abs(p_raw[y >= 2081].mean()) > 0.05) else None,
             }
+        # Direct coupled single-realization 20-yr SO40 trend-sign check (2034-2100)
+        ey_c, sl_ct = rolling_ols_trend(y, extract_var_from_dict(dct, "so_40"), 20)
+        _, sl_mw = rolling_ols_trend(y, extract_var_from_dict(dmw, "so_40"), 20)
+        sc_out["so40_trend20_k0_2034_2100"] = {
+            "ctrl_toe_k0": persistent_toe(ey_c, sl_ct, 0.0, int(ey_c[0]), 2100),
+            "ctrl_n_yrs_le_0": int(np.sum(sl_ct <= 0.0)),
+            "ctrl_min_K_per_dec": round(float(np.min(sl_ct)) * 10.0, 4),
+            "mw_toe_k0": persistent_toe(ey_c, sl_mw, 0.0, int(ey_c[0]), 2100),
+            "mw_n_yrs_le_0": int(np.sum(sl_mw <= 0.0)),
+            "mw_min_K_per_dec": round(float(np.min(sl_mw)) * 10.0, 4),
+        }
         summary["canesm51_direct"][sc] = sc_out
 
     # 20-yr block internal variability from CanESM5-1 piControl (sqrt(2)*SD for two-realization difference)
@@ -910,6 +941,7 @@ def main():
                 "anom_k1": persistent_toe(yy, anom_f, sig_hist, 2015, 2100),
                 "anom_k2": persistent_toe(yy, anom_f, 2.0 * sig_hist, 2015, 2100),
                 "trend20_k0": persistent_toe(ey20, sl20_f, 0.0, 2015, 2100),
+                "trend20_k0_from1969": persistent_toe(ey20, sl20_f, 0.0, int(ey20[0]), 2100),
                 "trend20_k1": persistent_toe(ey20, sl20_f, sig20, 2015, 2100),
                 "trend20_k2": persistent_toe(ey20, sl20_f, 2.0 * sig20, 2015, 2100),
                 "dT_2081_2100_vs_base_K": round(float(anom_f[yy >= 2081].mean()), 4),
@@ -1050,17 +1082,26 @@ def main():
             t0_ew_t20 = persistent_toe(ey20, sl_ew0, sig_b20["eq_ew"], 2015, 2100)
             t0_n34_t20 = persistent_toe(ey20, sl_n34_0, sig_b20["n3_m_n4"], 2015, 2100)
 
-            # Use 3 TRUE-SST kernels for SO40! Track persistent AND surge-reversal dip years (2015-2100)!
-            d_so_k1, d_so_k2, d_so_k0, dt_so_sst, dt_so_tas, dip_yrs_k1 = [], [], [], [], [], []
-            c_so_k1 = c_so_k2 = 0
+            # Use 3 TRUE-SST kernels for SO40! Track persistent (including censored counts for k=0/1/2),
+            # per-kernel ToE dates, and surge-reversal dip years (2015-2100)!
+            d_so_k1, d_so_k2, d_so_k0, dt_so_sst, dt_so_tas, dip_yrs_k0, dip_yrs_k1 = [], [], [], [], [], [], []
+            c_so_k0 = c_so_k1 = c_so_k2 = 0
+            per_k_so_k0_toe, per_k_so_k0_dtoe, per_k_so_k0_exp_toe = {}, {}, {}
+            per_k_so_k1_toe, per_k_so_k2_toe, min_sl_k0 = {}, {}, {}
             for km in sorted(sst_k):
                 lh_f = (lh_r.get("so_40") or 1.10) if lh_on else 1.0
                 dso = eta_bg * lh_f * convolve_step_response(years_full, F, np.array(sst_k[km]["so_40"]["kernel_emp"]))
+                dso_exp = eta_bg * lh_f * convolve_step_response(years_full, F, np.array(sst_k[km]["so_40"]["kernel_exp"]))
                 dt_so_sst.append(float(dso[years_full == 2100][0]))
                 _, sl1 = rolling_ols_trend(years_full, mmm["so_40"] + dso, 20)
+                _, sl1_exp = rolling_ols_trend(years_full, mmm["so_40"] + dso_exp, 20)
                 t1 = persistent_toe(ey20, sl1, sig_b20["so_40"], 1980, 2100)
                 t1_2 = persistent_toe(ey20, sl1, 2.0 * sig_b20["so_40"], 1980, 2100)
+                dip_yrs_k0.append(int(np.sum((ey20 >= 2015) & (sl1 <= 0.0))))
                 dip_yrs_k1.append(int(np.sum((ey20 >= 2015) & (sl1 <= sig_b20["so_40"]))))
+                min_sl_k0[km] = round(float(np.min(sl1[ey20 >= 2015])) * 10.0, 4)
+                per_k_so_k1_toe[km] = t1
+                per_k_so_k2_toe[km] = t1_2
                 if t0_so_k1 is not None:
                     if t1 is None: c_so_k1 += 1
                     else: d_so_k1.append(t1 - t0_so_k1)
@@ -1068,17 +1109,28 @@ def main():
                     if t1_2 is None: c_so_k2 += 1
                     else: d_so_k2.append(t1_2 - t0_so_k2)
                 t1_0 = persistent_toe(ey20, sl1, 0.0, 2015, 2100)
-                if t0_so_k0 is not None and t1_0 is not None:
-                    d_so_k0.append(t1_0 - t0_so_k0)
+                per_k_so_k0_toe[km] = t1_0
+                per_k_so_k0_exp_toe[km] = persistent_toe(ey20, sl1_exp, 0.0, 2015, 2100)
+                if t0_so_k0 is not None:
+                    if t1_0 is None:
+                        c_so_k0 += 1
+                        per_k_so_k0_dtoe[km] = None
+                    else:
+                        d_so_k0.append(t1_0 - t0_so_k0)
+                        per_k_so_k0_dtoe[km] = float(t1_0 - t0_so_k0)
 
-            # Also track 8-model unscaled tas upper bound for SO40
-            d_so_tas_k1 = []
-            c_so_tas_k1 = 0
+            # Also track 8-model unscaled tas upper bound for SO40 (k=0 and k=1, with censoring)
+            d_so_tas_k0, d_so_tas_k1 = [], []
+            c_so_tas_k0 = c_so_tas_k1 = 0
             for km in sorted(tas_k):
                 lh_f = (lh_r.get("so_40") or 1.10) if lh_on else 1.0
                 dso = eta_bg * lh_f * convolve_step_response(years_full, F, np.array(tas_k[km]["so_40"]["kernel_emp"]))
                 dt_so_tas.append(float(dso[years_full == 2100][0]))
                 _, sl1 = rolling_ols_trend(years_full, mmm["so_40"] + dso, 20)
+                t1_0t = persistent_toe(ey20, sl1, 0.0, 2015, 2100)
+                if t0_so_k0 is not None:
+                    if t1_0t is None: c_so_tas_k0 += 1
+                    else: d_so_tas_k0.append(t1_0t - t0_so_k0)
                 t1 = persistent_toe(ey20, sl1, sig_b20["so_40"], 1980, 2100)
                 if t0_so_k1 is not None:
                     if t1 is None: c_so_tas_k1 += 1
@@ -1086,7 +1138,7 @@ def main():
 
             # Use 8-model ocean-masked tas for ICE-FREE tropical Pacific (piControl σ primary!)
             d_ew1, d_ew1_lens, d_ew05, d_n34_1, d_n34_05, d_e150_1, d_se1, d_ew_t20, d_n34_t20 = [], [], [], [], [], [], [], [], []
-            c_ew1 = c_ew1_lens = c_n34_1 = c_e150_1 = c_se1 = c_ew_t20 = c_n34_t20 = 0
+            c_ew1 = c_ew1_lens = c_ew05 = c_n34_1 = c_n34_05 = c_e150_1 = c_se1 = c_ew_t20 = c_n34_t20 = 0
             dt_ew, dt_n34, dt_se = [], [], []
             for km in sorted(tas_k):
                 def _app(var_k, base_arr, thr, t0, lst, c_ref):
@@ -1100,9 +1152,9 @@ def main():
 
                 cc = [c_ew1]; dt_ew.append(_app("eq_ew", mmm["eq_ew"], sig_ann["eq_ew"], t0_ew_a1, d_ew1, cc)); c_ew1 = cc[0]
                 cc = [c_ew1_lens]; _app("eq_ew", mmm["eq_ew"], sig_ann_lens["eq_ew"], t0_ew_a1_lens, d_ew1_lens, cc); c_ew1_lens = cc[0]
-                _app("eq_ew", mmm["eq_ew"], 0.5 * sig_ann["eq_ew"], t0_ew_a05, d_ew05, [0])
+                cc = [c_ew05]; _app("eq_ew", mmm["eq_ew"], 0.5 * sig_ann["eq_ew"], t0_ew_a05, d_ew05, cc); c_ew05 = cc[0]
                 cc = [c_n34_1]; dt_n34.append(_app("n3_m_n4", mmm["n3_m_n4"], sig_ann["n3_m_n4"], t0_n34_a1, d_n34_1, cc)); c_n34_1 = cc[0]
-                _app("n3_m_n4", mmm["n3_m_n4"], 0.5 * sig_ann["n3_m_n4"], t0_n34_a05, d_n34_05, [0])
+                cc = [c_n34_05]; _app("n3_m_n4", mmm["n3_m_n4"], 0.5 * sig_ann["n3_m_n4"], t0_n34_a05, d_n34_05, cc); c_n34_05 = cc[0]
                 cc = [c_e150_1]; _app("e150_w120", mmm["e150_w120"], sig_ann["e150_w120"], t0_e150_a1, d_e150_1, cc); c_e150_1 = cc[0]
                 cc = [c_se1]; dt_se.append(_app("sepac_kang", mmm["sepac_kang"], sig_ann["sepac_kang"], t0_se_a1, d_se1, cc)); c_se1 = cc[0]
                 # Trend-20 versions
@@ -1194,20 +1246,30 @@ def main():
                     "e150_w120_anom_k1_pic": t0_e150_a1, "sepac_anom_k1_pic": t0_se_a1,
                     "eq_ew_smooth_rate_2070_2100_K_per_dec": round(eq_rate_late * 10.0, 4),
                 },
+                "so40_dip_yrs_le_0_2015_2100": dip_yrs_k0,
                 "so40_dip_yrs_below_1sig_2015_2100": dip_yrs_k1,
+                "so40_min_trend20_2015_2100_K_per_dec": min_sl_k0,
+                "so40_sst3_per_kernel_toe": {
+                    "trend20_k0": per_k_so_k0_toe,
+                    "trend20_k0_dToE": per_k_so_k0_dtoe,
+                    "trend20_k0_exp": per_k_so_k0_exp_toe,
+                    "trend20_k1_from1980": per_k_so_k1_toe,
+                    "trend20_k2_from1980": per_k_so_k2_toe,
+                },
                 "mmm_dToE_yr": {
-                    "so40_sst3_trend20_k0": _summ(d_so_k0),
+                    "so40_sst3_trend20_k0": _summ(d_so_k0, c_so_k0),
                     "so40_sst3_trend20_k1": _summ(d_so_k1, c_so_k1),
                     "so40_sst3_trend20_k2": _summ(d_so_k2, c_so_k2),
+                    "so40_tas8_trend20_k0": _summ(d_so_tas_k0, c_so_tas_k0),
                     "so40_tas8_trend20_k1": _summ(d_so_tas_k1, c_so_tas_k1),
                     "eq_ew_tas8_anom_k1": _summ(d_ew1, c_ew1),
                     "eq_ew_tas8_smooth_k1": _summ(d_ew_sm1, c_ew_sm1),
                     "eq_ew_tas8_anom_k1_lens": _summ(d_ew1_lens, c_ew1_lens),
-                    "eq_ew_tas8_anom_k0p5": _summ(d_ew05),
+                    "eq_ew_tas8_anom_k0p5": _summ(d_ew05, c_ew05),
                     "eq_ew_tas8_trend20_k1": _summ(d_ew_t20, c_ew_t20),
                     "n3_m_n4_tas8_anom_k1": _summ(d_n34_1, c_n34_1),
                     "n3_m_n4_tas8_smooth_k1": _summ(d_n34_sm1, c_n34_sm1),
-                    "n3_m_n4_tas8_anom_k0p5": _summ(d_n34_05),
+                    "n3_m_n4_tas8_anom_k0p5": _summ(d_n34_05, c_n34_05),
                     "n3_m_n4_tas8_trend20_k1": _summ(d_n34_t20, c_n34_t20),
                     "e150_w120_tas8_anom_k1": _summ(d_e150_1, c_e150_1),
                     "sepac_tas8_anom_k1": _summ(d_se1, c_se1),
@@ -1660,8 +1722,14 @@ def make_figures(years_full, cmip_data, sofia, lens_data, summary, outdir):
         ax.plot(t, 0.1 * np.array(sofia["tas_8"][m]["so_40"]["kernel_emp"]), color="tab:blue", alpha=0.25, lw=1)
     ax.plot(t, np.mean([0.1 * np.array(sofia["tas_8"][m]["so_40"]["kernel_emp"]) for m in sofia["tas_8"]], axis=0),
             color="tab:blue", lw=2.3, label="8-model tas mean")
+    sst3_styles = {
+        "ACCESS-CM2_3m": ("#d62728", "--", 1.8),
+        "CanESM5-1_1m": ("#ff7f0e", "-.", 1.8),
+        "CanESM5_3m": ("#2ca02c", "--", 1.8),
+    }
     for m in sorted(sofia["sst_3"]):
-        ax.plot(t, 0.1 * np.array(sofia["sst_3"][m]["so_40"]["kernel_emp"]), color="tab:red", lw=1.5, ls="--", label=f"SST: {m}")
+        c_s, ls_s, lw_s = sst3_styles.get(m, ("tab:red", "--", 1.5))
+        ax.plot(t, 0.1 * np.array(sofia["sst_3"][m]["so_40"]["kernel_emp"]), color=c_s, lw=lw_s, ls=ls_s, label=f"SST: {m}")
     if "ACCESS-CM2_LH_3m" in sofia["sst_lh"]:
         ax.plot(t, 0.1 * np.array(sofia["sst_lh"]["ACCESS-CM2_LH_3m"]["so_40"]["kernel_emp"]), color="k", lw=1.8, ls=":", label="SST+LH: ACCESS-CM2")
     ax.axhline(0, color="k", lw=0.6); ax.set_xlabel("Years after 0.1 Sv step"); ax.set_ylabel("ΔT SO≤40°S (K / 0.1 Sv)")
@@ -1818,6 +1886,58 @@ def make_figures(years_full, cmip_data, sofia, lens_data, summary, outdir):
     ax.set_title("(d) Why W=21/31 yr jump: 2087–2093 plateau just above 1σ")
     ax.legend(fontsize=7.2, frameon=False, loc="upper left")
     fig.savefig(os.path.join(outdir, "fig3_delta_toe_and_lens.png"), dpi=150)
+    plt.close(fig)
+
+    # Figure 5: Forced CMIP6 MMM SO<=40S 20-yr SST trend sign (k=0) without vs with meltwater (3 true-SST kernels)
+    trajs_fig = build_meltwater_trajectories(years_full)
+    sst_k_fig = sofia["sst_3"]
+    lh_so40 = sofia["access_lh_over_fw"].get("so_40") or 1.106
+    fig, axes = plt.subplots(2, 2, figsize=(11.4, 8.0), constrained_layout=True)
+    k_styles = {
+        "ACCESS-CM2_3m": ("#d62728", "-"),
+        "CanESM5-1_1m": ("#1f77b4", "--"),
+        "CanESM5_3m": ("#2ca02c", "-."),
+    }
+    panel_cfg = [
+        (axes[0, 0], "ssp126", "(a) SSP1-2.6: no-MW (≤2015) vs F1 step & F1b ramp (0.015 Sv)",
+         [("F1_sofia_ssp126_0p015", 1.0, 1.0, "F1 step", 0.55, 1.3),
+          ("F1b_ramp_0p015", 1.0, 1.0, "F1b ramp", 0.95, 2.0)], (-0.04, 0.16)),
+        (axes[0, 1], "ssp245", "(b) SSP2-4.5: no-MW (≤2015) vs F2b moderate ramp (0.05 Sv)",
+         [("F2b_mod_ramp_0p05", 1.0, 1.0, "F2b", 0.95, 2.0)], (-0.04, 0.25)),
+        (axes[1, 0], "ssp370", "(c) SSP3-7.0: no-MW (≤2015) vs F3a surge (0.166 Sv) & +LH",
+         [("F3a_sofia_ssp585_anom", 1.0, 1.0, "F3a", 0.95, 2.0),
+          ("F3a_sofia_ssp585_anom", lh_so40, 1.0, "F3a+LH", 0.45, 1.2)], (-0.18, 0.36)),
+        (axes[1, 1], "ssp585", "(d) SSP5-8.5: no-MW (≤2015) vs F3a surge (0.166 Sv) & η_bg=0.64",
+         [("F3a_sofia_ssp585_anom", 1.0, 1.0, "F3a", 0.95, 2.0),
+          ("F3a_sofia_ssp585_anom", 1.0, 0.64, "F3a η=0.64", 0.45, 1.2)], (-0.10, 0.50)),
+    ]
+    for ax, sc, title, runs_p, ylim in panel_cfg:
+        ms = sorted(m for m in cmip_data[sc]["so_40"]
+                    if np.isfinite(cmip_data[sc]["so_40"][m][years_full == 2100][0])
+                    and np.isfinite(cmip_data[sc]["eq_ew"][m][years_full == 2100][0]))
+        mmm_so = np.mean(np.vstack([cmip_data[sc]["so_40"][m] - np.mean(cmip_data[sc]["so_40"][m][bm]) for m in ms]), axis=0)
+        ey20, sl0 = rolling_ols_trend(years_full, mmm_so, 20)
+        m_p = ey20 >= 2015
+        ax.plot(ey20[m_p], sl0[m_p] * 10.0, color="k", lw=2.4, label=f"No-MW CMIP6 MMM (n={len(ms)}, ≤2015)")
+        for idx_r, (tn, lhf, bgf, rlbl, alp, lw) in enumerate(runs_p):
+            F = trajs_fig[tn]
+            for km in sorted(sst_k_fig):
+                dso = bgf * lhf * convolve_step_response(years_full, F, np.array(sst_k_fig[km]["so_40"]["kernel_emp"]))
+                _, sl1 = rolling_ols_trend(years_full, mmm_so + dso, 20)
+                t_k0 = persistent_toe(ey20, sl1, 0.0, 2015, 2100)
+                t_str = ">2100" if t_k0 is None else ("≤2015" if t_k0 <= 2015 else f"{int(t_k0)}")
+                col, ls = k_styles[km]
+                short_km = km.replace("_3m", "").replace("_1m", "")
+                lbl = f"{rlbl} {short_km} ({t_str})"
+                ax.plot(ey20[m_p], sl1[m_p] * 10.0, color=col, ls=ls, lw=lw, alpha=alp, label=lbl)
+        ax.axhline(0.0, color="k", ls=":", lw=1.2)
+        ax.fill_between(ey20[m_p], ylim[0], 0.0, color="0.90", alpha=0.55)
+        ax.set_xlim(2015, 2100); ax.set_ylim(*ylim)
+        ax.set_xlabel("20-yr trend window end year")
+        ax.set_ylabel("SO≤40°S 20-yr SST trend (K/decade)")
+        ax.set_title(title, fontsize=9.8)
+        ax.legend(fontsize=6.8, frameon=False, loc="upper left" if sc in ("ssp370", "ssp585") else "upper right")
+    fig.savefig(os.path.join(outdir, "fig5_so40_trend_sign_meltwater.png"), dpi=150)
     plt.close(fig)
 
 

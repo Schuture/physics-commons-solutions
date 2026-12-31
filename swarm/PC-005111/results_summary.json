@@ -1698,6 +1698,18 @@
               "censor_year": 2100
             }
           }
+        },
+        "so_40_smooth31_L20_k0": {
+          "n": 35,
+          "n_emerged": 20,
+          "frac_emerged": 0.5714,
+          "median": 2099.0,
+          "q25": 2086.0,
+          "q75": null,
+          "q05": 2015.0,
+          "q95": null,
+          "emerged_mean": 2069.0,
+          "censor_year": 2100
         }
       },
       "so_pos_anom": {
@@ -4300,6 +4312,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2015.0,
           "toe_trend20_k0": 2015.0,
+          "toe_trend20_k0_from1870": 1977.0,
+          "toe_trend20_k0_fam": 2096.0,
+          "toe_trend20_k0_clean": 2015.0,
+          "min_trend20_2015_2100_K_per_dec": 0.0035,
+          "min_trend20_2015_2100_yr": 2098,
           "toe_trend20_k1": null,
           "toe_trend20_k1_from1980": null,
           "toe_trend20_k2": null,
@@ -4317,6 +4334,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2015.0,
           "toe_trend20_k0": 2015.0,
+          "toe_trend20_k0_from1870": 1977.0,
+          "toe_trend20_k0_fam": 2096.0,
+          "toe_trend20_k0_clean": 2015.0,
+          "min_trend20_2015_2100_K_per_dec": 0.0004,
+          "min_trend20_2015_2100_yr": 2097,
           "toe_trend20_k1": null,
           "toe_trend20_k1_from1980": null,
           "toe_trend20_k2": null,
@@ -4334,6 +4356,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2015.0,
           "toe_trend20_k0": 2099.0,
+          "toe_trend20_k0_from1870": 2099.0,
+          "toe_trend20_k0_fam": 2099.0,
+          "toe_trend20_k0_clean": 2099.0,
+          "min_trend20_2015_2100_K_per_dec": -0.0053,
+          "min_trend20_2015_2100_yr": 2097,
           "toe_trend20_k1": null,
           "toe_trend20_k1_from1980": null,
           "toe_trend20_k2": null,
@@ -4351,6 +4378,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2015.0,
           "toe_trend20_k0": 2015.0,
+          "toe_trend20_k0_from1870": 1977.0,
+          "toe_trend20_k0_fam": 2096.0,
+          "toe_trend20_k0_clean": 2015.0,
+          "min_trend20_2015_2100_K_per_dec": 0.0037,
+          "min_trend20_2015_2100_yr": 2098,
           "toe_trend20_k1": null,
           "toe_trend20_k1_from1980": null,
           "toe_trend20_k2": null,
@@ -4368,6 +4400,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2015.0,
           "toe_trend20_k0": null,
+          "toe_trend20_k0_from1870": null,
+          "toe_trend20_k0_fam": null,
+          "toe_trend20_k0_clean": null,
+          "min_trend20_2015_2100_K_per_dec": -0.0134,
+          "min_trend20_2015_2100_yr": 2096,
           "toe_trend20_k1": null,
           "toe_trend20_k1_from1980": null,
           "toe_trend20_k2": null,
@@ -4385,6 +4422,11 @@
           "toe_anom_k1": null,
           "toe_anom_k2": null,
           "toe_trend20_k0": 2092.0,
+          "toe_trend20_k0_from1870": 2092.0,
+          "toe_trend20_k0_fam": 2097.0,
+          "toe_trend20_k0_clean": 2092.0,
+          "min_trend20_2015_2100_K_per_dec": -0.0554,
+          "min_trend20_2015_2100_yr": 2078,
           "toe_trend20_k1": null,
           "toe_trend20_k1_from1980": null,
           "toe_trend20_k2": null,
@@ -4402,6 +4444,11 @@
           "toe_anom_k1": null,
           "toe_anom_k2": null,
           "toe_trend20_k0": 2098.0,
+          "toe_trend20_k0_from1870": 2098.0,
+          "toe_trend20_k0_fam": 2099.0,
+          "toe_trend20_k0_clean": 2098.0,
+          "min_trend20_2015_2100_K_per_dec": -0.0646,
+          "min_trend20_2015_2100_yr": 2095,
           "toe_trend20_k1": null,
           "toe_trend20_k1_from1980": null,
           "toe_trend20_k2": null,
@@ -4419,6 +4466,11 @@
           "toe_anom_k1": null,
           "toe_anom_k2": null,
           "toe_trend20_k0": 2098.0,
+          "toe_trend20_k0_from1870": 2098.0,
+          "toe_trend20_k0_fam": 2099.0,
+          "toe_trend20_k0_clean": 2098.0,
+          "min_trend20_2015_2100_K_per_dec": -0.0641,
+          "min_trend20_2015_2100_yr": 2095,
           "toe_trend20_k1": null,
           "toe_trend20_k1_from1980": null,
           "toe_trend20_k2": null,
@@ -4436,6 +4488,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2015.0,
           "toe_trend20_k0": null,
+          "toe_trend20_k0_from1870": null,
+          "toe_trend20_k0_fam": null,
+          "toe_trend20_k0_clean": null,
+          "min_trend20_2015_2100_K_per_dec": -0.0529,
+          "min_trend20_2015_2100_yr": 2096,
           "toe_trend20_k1": null,
           "toe_trend20_k1_from1980": null,
           "toe_trend20_k2": null,
@@ -5648,6 +5705,18 @@
               "censor_year": 2100
             }
           }
+        },
+        "so_40_smooth31_L20_k0": {
+          "n": 35,
+          "n_emerged": 34,
+          "frac_emerged": 0.9714,
+          "median": 2015.0,
+          "q25": 2015.0,
+          "q75": 2015.0,
+          "q05": 2015.0,
+          "q95": 2098.6,
+          "emerged_mean": 2029.21,
+          "censor_year": 2100
         }
       },
       "so_pos_anom": {
@@ -8250,6 +8319,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2015.0,
           "toe_trend20_k0": 2015.0,
+          "toe_trend20_k0_from1870": 1977.0,
+          "toe_trend20_k0_fam": 2015.0,
+          "toe_trend20_k0_clean": 2015.0,
+          "min_trend20_2015_2100_K_per_dec": 0.0967,
+          "min_trend20_2015_2100_yr": 2099,
           "toe_trend20_k1": 2015.0,
           "toe_trend20_k1_from1980": 2001.0,
           "toe_trend20_k2": null,
@@ -8267,6 +8341,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2015.0,
           "toe_trend20_k0": 2015.0,
+          "toe_trend20_k0_from1870": 1977.0,
+          "toe_trend20_k0_fam": 2015.0,
+          "toe_trend20_k0_clean": 2015.0,
+          "min_trend20_2015_2100_K_per_dec": 0.0914,
+          "min_trend20_2015_2100_yr": 2099,
           "toe_trend20_k1": 2015.0,
           "toe_trend20_k1_from1980": 2008.0,
           "toe_trend20_k2": null,
@@ -8284,6 +8363,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2015.0,
           "toe_trend20_k0": 2015.0,
+          "toe_trend20_k0_from1870": 1978.0,
+          "toe_trend20_k0_fam": 2015.0,
+          "toe_trend20_k0_clean": 2015.0,
+          "min_trend20_2015_2100_K_per_dec": 0.0708,
+          "min_trend20_2015_2100_yr": 2078,
           "toe_trend20_k1": 2081.0,
           "toe_trend20_k1_from1980": 2081.0,
           "toe_trend20_k2": null,
@@ -8301,6 +8385,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2015.0,
           "toe_trend20_k0": 2015.0,
+          "toe_trend20_k0_from1870": 1977.0,
+          "toe_trend20_k0_fam": 2015.0,
+          "toe_trend20_k0_clean": 2015.0,
+          "min_trend20_2015_2100_K_per_dec": 0.0993,
+          "min_trend20_2015_2100_yr": 2099,
           "toe_trend20_k1": 2015.0,
           "toe_trend20_k1_from1980": 2001.0,
           "toe_trend20_k2": null,
@@ -8318,6 +8407,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2015.0,
           "toe_trend20_k0": 2015.0,
+          "toe_trend20_k0_from1870": 1977.0,
+          "toe_trend20_k0_fam": 2015.0,
+          "toe_trend20_k0_clean": 2015.0,
+          "min_trend20_2015_2100_K_per_dec": 0.109,
+          "min_trend20_2015_2100_yr": 2100,
           "toe_trend20_k1": 2015.0,
           "toe_trend20_k1_from1980": 1980.0,
           "toe_trend20_k2": 2015.0,
@@ -8335,6 +8429,11 @@
           "toe_anom_k1": null,
           "toe_anom_k2": null,
           "toe_trend20_k0": 2093.0,
+          "toe_trend20_k0_from1870": 2093.0,
+          "toe_trend20_k0_fam": 2093.0,
+          "toe_trend20_k0_clean": 2093.0,
+          "min_trend20_2015_2100_K_per_dec": -0.0242,
+          "min_trend20_2015_2100_yr": 2090,
           "toe_trend20_k1": null,
           "toe_trend20_k1_from1980": null,
           "toe_trend20_k2": null,
@@ -8352,6 +8451,11 @@
           "toe_anom_k1": null,
           "toe_anom_k2": null,
           "toe_trend20_k0": 2048.0,
+          "toe_trend20_k0_from1870": 2048.0,
+          "toe_trend20_k0_fam": 2057.0,
+          "toe_trend20_k0_clean": 2048.0,
+          "min_trend20_2015_2100_K_per_dec": -0.0057,
+          "min_trend20_2015_2100_yr": 2047,
           "toe_trend20_k1": null,
           "toe_trend20_k1_from1980": null,
           "toe_trend20_k2": null,
@@ -8369,6 +8473,11 @@
           "toe_anom_k1": null,
           "toe_anom_k2": null,
           "toe_trend20_k0": 2048.0,
+          "toe_trend20_k0_from1870": 2048.0,
+          "toe_trend20_k0_fam": 2057.0,
+          "toe_trend20_k0_clean": 2048.0,
+          "min_trend20_2015_2100_K_per_dec": -0.0054,
+          "min_trend20_2015_2100_yr": 2047,
           "toe_trend20_k1": null,
           "toe_trend20_k1_from1980": null,
           "toe_trend20_k2": null,
@@ -8386,6 +8495,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2016.0,
           "toe_trend20_k0": 2015.0,
+          "toe_trend20_k0_from1870": 2001.0,
+          "toe_trend20_k0_fam": 2015.0,
+          "toe_trend20_k0_clean": 2015.0,
+          "min_trend20_2015_2100_K_per_dec": 0.0816,
+          "min_trend20_2015_2100_yr": 2099,
           "toe_trend20_k1": null,
           "toe_trend20_k1_from1980": null,
           "toe_trend20_k2": null,
@@ -9598,6 +9712,18 @@
               "censor_year": 2100
             }
           }
+        },
+        "so_40_smooth31_L20_k0": {
+          "n": 34,
+          "n_emerged": 34,
+          "frac_emerged": 1.0,
+          "median": 2015.0,
+          "q25": 2015.0,
+          "q75": 2015.0,
+          "q05": 2015.0,
+          "q95": 2017.1,
+          "emerged_mean": 2016.06,
+          "censor_year": 2100
         }
       },
       "so_pos_anom": {
@@ -12200,6 +12326,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2015.0,
           "toe_trend20_k0": 2015.0,
+          "toe_trend20_k0_from1870": 1977.0,
+          "toe_trend20_k0_fam": 2015.0,
+          "toe_trend20_k0_clean": 2015.0,
+          "min_trend20_2015_2100_K_per_dec": 0.1114,
+          "min_trend20_2015_2100_yr": 2015,
           "toe_trend20_k1": 2015.0,
           "toe_trend20_k1_from1980": 2001.0,
           "toe_trend20_k2": 2018.0,
@@ -12217,6 +12348,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2015.0,
           "toe_trend20_k0": 2015.0,
+          "toe_trend20_k0_from1870": 1977.0,
+          "toe_trend20_k0_fam": 2015.0,
+          "toe_trend20_k0_clean": 2015.0,
+          "min_trend20_2015_2100_K_per_dec": 0.0997,
+          "min_trend20_2015_2100_yr": 2015,
           "toe_trend20_k1": 2015.0,
           "toe_trend20_k1_from1980": 2009.0,
           "toe_trend20_k2": 2042.0,
@@ -12234,6 +12370,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2015.0,
           "toe_trend20_k0": 2015.0,
+          "toe_trend20_k0_from1870": 1978.0,
+          "toe_trend20_k0_fam": 2015.0,
+          "toe_trend20_k0_clean": 2015.0,
+          "min_trend20_2015_2100_K_per_dec": 0.0849,
+          "min_trend20_2015_2100_yr": 2015,
           "toe_trend20_k1": 2015.0,
           "toe_trend20_k1_from1980": 2010.0,
           "toe_trend20_k2": 2065.0,
@@ -12251,6 +12392,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2015.0,
           "toe_trend20_k0": 2015.0,
+          "toe_trend20_k0_from1870": 1977.0,
+          "toe_trend20_k0_fam": 2015.0,
+          "toe_trend20_k0_clean": 2015.0,
+          "min_trend20_2015_2100_K_per_dec": 0.1149,
+          "min_trend20_2015_2100_yr": 2015,
           "toe_trend20_k1": 2015.0,
           "toe_trend20_k1_from1980": 2001.0,
           "toe_trend20_k2": 2018.0,
@@ -12268,6 +12414,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2015.0,
           "toe_trend20_k0": 2015.0,
+          "toe_trend20_k0_from1870": 1977.0,
+          "toe_trend20_k0_fam": 2015.0,
+          "toe_trend20_k0_clean": 2015.0,
+          "min_trend20_2015_2100_K_per_dec": 0.1607,
+          "min_trend20_2015_2100_yr": 2020,
           "toe_trend20_k1": 2015.0,
           "toe_trend20_k1_from1980": 1980.0,
           "toe_trend20_k2": 2015.0,
@@ -12285,6 +12436,11 @@
           "toe_anom_k1": 2100.0,
           "toe_anom_k2": null,
           "toe_trend20_k0": 2088.0,
+          "toe_trend20_k0_from1870": 2088.0,
+          "toe_trend20_k0_fam": 2095.0,
+          "toe_trend20_k0_clean": 2088.0,
+          "min_trend20_2015_2100_K_per_dec": -0.0666,
+          "min_trend20_2015_2100_yr": 2040,
           "toe_trend20_k1": null,
           "toe_trend20_k1_from1980": null,
           "toe_trend20_k2": null,
@@ -12302,6 +12458,11 @@
           "toe_anom_k1": 2096.0,
           "toe_anom_k2": null,
           "toe_trend20_k0": 2098.0,
+          "toe_trend20_k0_from1870": 2098.0,
+          "toe_trend20_k0_fam": 2098.0,
+          "toe_trend20_k0_clean": 2098.0,
+          "min_trend20_2015_2100_K_per_dec": -0.0451,
+          "min_trend20_2015_2100_yr": 2040,
           "toe_trend20_k1": null,
           "toe_trend20_k1_from1980": null,
           "toe_trend20_k2": null,
@@ -12319,6 +12480,11 @@
           "toe_anom_k1": 2096.0,
           "toe_anom_k2": null,
           "toe_trend20_k0": 2046.0,
+          "toe_trend20_k0_from1870": 2046.0,
+          "toe_trend20_k0_fam": 2098.0,
+          "toe_trend20_k0_clean": 2046.0,
+          "min_trend20_2015_2100_K_per_dec": -0.0504,
+          "min_trend20_2015_2100_yr": 2040,
           "toe_trend20_k1": null,
           "toe_trend20_k1_from1980": null,
           "toe_trend20_k2": null,
@@ -12336,6 +12502,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2016.0,
           "toe_trend20_k0": 2015.0,
+          "toe_trend20_k0_from1870": 2002.0,
+          "toe_trend20_k0_fam": 2015.0,
+          "toe_trend20_k0_clean": 2015.0,
+          "min_trend20_2015_2100_K_per_dec": 0.1103,
+          "min_trend20_2015_2100_yr": 2036,
           "toe_trend20_k1": 2038.0,
           "toe_trend20_k1_from1980": 2038.0,
           "toe_trend20_k2": null,
@@ -13548,6 +13719,18 @@
               "censor_year": 2100
             }
           }
+        },
+        "so_40_smooth31_L20_k0": {
+          "n": 36,
+          "n_emerged": 36,
+          "frac_emerged": 1.0,
+          "median": 2015.0,
+          "q25": 2015.0,
+          "q75": 2015.0,
+          "q05": 2015.0,
+          "q95": 2015.0,
+          "emerged_mean": 2015.64,
+          "censor_year": 2100
         }
       },
       "so_pos_anom": {
@@ -16150,6 +16333,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2015.0,
           "toe_trend20_k0": 2015.0,
+          "toe_trend20_k0_from1870": 1977.0,
+          "toe_trend20_k0_fam": 2015.0,
+          "toe_trend20_k0_clean": 2015.0,
+          "min_trend20_2015_2100_K_per_dec": 0.1168,
+          "min_trend20_2015_2100_yr": 2015,
           "toe_trend20_k1": 2015.0,
           "toe_trend20_k1_from1980": 2001.0,
           "toe_trend20_k2": 2017.0,
@@ -16167,6 +16355,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2015.0,
           "toe_trend20_k0": 2015.0,
+          "toe_trend20_k0_from1870": 1977.0,
+          "toe_trend20_k0_fam": 2015.0,
+          "toe_trend20_k0_clean": 2015.0,
+          "min_trend20_2015_2100_K_per_dec": 0.105,
+          "min_trend20_2015_2100_yr": 2015,
           "toe_trend20_k1": 2015.0,
           "toe_trend20_k1_from1980": 2008.0,
           "toe_trend20_k2": 2037.0,
@@ -16184,6 +16377,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2015.0,
           "toe_trend20_k0": 2015.0,
+          "toe_trend20_k0_from1870": 1978.0,
+          "toe_trend20_k0_fam": 2015.0,
+          "toe_trend20_k0_clean": 2015.0,
+          "min_trend20_2015_2100_K_per_dec": 0.0907,
+          "min_trend20_2015_2100_yr": 2015,
           "toe_trend20_k1": 2015.0,
           "toe_trend20_k1_from1980": 2010.0,
           "toe_trend20_k2": 2050.0,
@@ -16201,6 +16399,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2015.0,
           "toe_trend20_k0": 2015.0,
+          "toe_trend20_k0_from1870": 1977.0,
+          "toe_trend20_k0_fam": 2015.0,
+          "toe_trend20_k0_clean": 2015.0,
+          "min_trend20_2015_2100_K_per_dec": 0.1203,
+          "min_trend20_2015_2100_yr": 2015,
           "toe_trend20_k1": 2015.0,
           "toe_trend20_k1_from1980": 2001.0,
           "toe_trend20_k2": 2017.0,
@@ -16218,6 +16421,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2015.0,
           "toe_trend20_k0": 2015.0,
+          "toe_trend20_k0_from1870": 1977.0,
+          "toe_trend20_k0_fam": 2015.0,
+          "toe_trend20_k0_clean": 2015.0,
+          "min_trend20_2015_2100_K_per_dec": 0.1745,
+          "min_trend20_2015_2100_yr": 2019,
           "toe_trend20_k1": 2015.0,
           "toe_trend20_k1_from1980": 1980.0,
           "toe_trend20_k2": 2015.0,
@@ -16235,6 +16443,11 @@
           "toe_anom_k1": 2099.0,
           "toe_anom_k2": null,
           "toe_trend20_k0": 2030.0,
+          "toe_trend20_k0_from1870": 2030.0,
+          "toe_trend20_k0_fam": 2088.0,
+          "toe_trend20_k0_clean": 2030.0,
+          "min_trend20_2015_2100_K_per_dec": -0.0551,
+          "min_trend20_2015_2100_yr": 2023,
           "toe_trend20_k1": null,
           "toe_trend20_k1_from1980": null,
           "toe_trend20_k2": null,
@@ -16252,6 +16465,11 @@
           "toe_anom_k1": 2093.0,
           "toe_anom_k2": null,
           "toe_trend20_k0": 2028.0,
+          "toe_trend20_k0_from1870": 2028.0,
+          "toe_trend20_k0_fam": 2029.0,
+          "toe_trend20_k0_clean": 2028.0,
+          "min_trend20_2015_2100_K_per_dec": -0.0278,
+          "min_trend20_2015_2100_yr": 2026,
           "toe_trend20_k1": null,
           "toe_trend20_k1_from1980": null,
           "toe_trend20_k2": null,
@@ -16269,6 +16487,11 @@
           "toe_anom_k1": 2083.0,
           "toe_anom_k2": null,
           "toe_trend20_k0": 2028.0,
+          "toe_trend20_k0_from1870": 2028.0,
+          "toe_trend20_k0_fam": 2029.0,
+          "toe_trend20_k0_clean": 2028.0,
+          "min_trend20_2015_2100_K_per_dec": -0.028,
+          "min_trend20_2015_2100_yr": 2026,
           "toe_trend20_k1": null,
           "toe_trend20_k1_from1980": null,
           "toe_trend20_k2": null,
@@ -16286,6 +16509,11 @@
           "toe_anom_k1": 2015.0,
           "toe_anom_k2": 2015.0,
           "toe_trend20_k0": 2015.0,
+          "toe_trend20_k0_from1870": 2001.0,
+          "toe_trend20_k0_fam": 2015.0,
+          "toe_trend20_k0_clean": 2015.0,
+          "min_trend20_2015_2100_K_per_dec": 0.1295,
+          "min_trend20_2015_2100_yr": 2020,
           "toe_trend20_k1": 2028.0,
           "toe_trend20_k1_from1980": 2028.0,
           "toe_trend20_k2": 2058.0,
@@ -17897,6 +18125,14 @@
         "pred_raw_2081_2100_K": -0.0567,
         "pred_anom_2081_2100_K": -0.0567,
         "ratio_obs_over_pred_raw_2081_2100": -0.507
+      },
+      "so40_trend20_k0_2034_2100": {
+        "ctrl_toe_k0": null,
+        "ctrl_n_yrs_le_0": 16,
+        "ctrl_min_K_per_dec": -0.0789,
+        "mw_toe_k0": 2100.0,
+        "mw_n_yrs_le_0": 29,
+        "mw_min_K_per_dec": -0.0667
       }
     },
     "ssp585": {
@@ -17971,6 +18207,14 @@
         "pred_raw_2081_2100_K": -0.4507,
         "pred_anom_2081_2100_K": -0.3377,
         "ratio_obs_over_pred_raw_2081_2100": 0.306
+      },
+      "so40_trend20_k0_2034_2100": {
+        "ctrl_toe_k0": 2034.0,
+        "ctrl_n_yrs_le_0": 0,
+        "ctrl_min_K_per_dec": 0.1934,
+        "mw_toe_k0": 2034.0,
+        "mw_n_yrs_le_0": 0,
+        "mw_min_K_per_dec": 0.1834
       }
     },
     "picontrol_20yr_noise_test": {
@@ -18105,6 +18349,7 @@
         "anom_k1": 2015.0,
         "anom_k2": 2015.0,
         "trend20_k0": 2015.0,
+        "trend20_k0_from1969": 1972.0,
         "trend20_k1": 2015.0,
         "trend20_k2": 2018.0,
         "dT_2081_2100_vs_base_K": 3.2547
@@ -18113,6 +18358,7 @@
         "anom_k1": 2015.0,
         "anom_k2": 2015.0,
         "trend20_k0": 2015.0,
+        "trend20_k0_from1969": 1974.0,
         "trend20_k1": 2015.0,
         "trend20_k2": 2017.0,
         "dT_2081_2100_vs_base_K": 2.6468
@@ -18121,6 +18367,7 @@
         "anom_k1": 2015.0,
         "anom_k2": 2015.0,
         "trend20_k0": 2015.0,
+        "trend20_k0_from1969": 1972.0,
         "trend20_k1": 2015.0,
         "trend20_k2": 2020.0,
         "dT_2081_2100_vs_base_K": 3.3558
@@ -18129,6 +18376,7 @@
         "anom_k1": 2015.0,
         "anom_k2": 2015.0,
         "trend20_k0": 2015.0,
+        "trend20_k0_from1969": 1971.0,
         "trend20_k1": 2015.0,
         "trend20_k2": 2023.0,
         "dT_2081_2100_vs_base_K": 3.5583
@@ -18137,6 +18385,7 @@
         "anom_k1": 2015.0,
         "anom_k2": 2015.0,
         "trend20_k0": 2015.0,
+        "trend20_k0_from1969": 1975.0,
         "trend20_k1": 2015.0,
         "trend20_k2": 2015.0,
         "dT_2081_2100_vs_base_K": 3.2908
@@ -18145,6 +18394,7 @@
         "anom_k1": 2064.0,
         "anom_k2": 2100.0,
         "trend20_k0": 2015.0,
+        "trend20_k0_from1969": 2001.0,
         "trend20_k1": null,
         "trend20_k2": null,
         "dT_2081_2100_vs_base_K": 0.757
@@ -18153,6 +18403,7 @@
         "anom_k1": 2065.0,
         "anom_k2": null,
         "trend20_k0": 2015.0,
+        "trend20_k0_from1969": 2005.0,
         "trend20_k1": null,
         "trend20_k2": null,
         "dT_2081_2100_vs_base_K": 1.2099
@@ -18161,6 +18412,7 @@
         "anom_k1": 2065.0,
         "anom_k2": null,
         "trend20_k0": 2015.0,
+        "trend20_k0_from1969": 2004.0,
         "trend20_k1": null,
         "trend20_k2": null,
         "dT_2081_2100_vs_base_K": 1.3878
@@ -18169,6 +18421,7 @@
         "anom_k1": 2016.0,
         "anom_k2": 2039.0,
         "trend20_k0": 2015.0,
+        "trend20_k0_from1969": 2001.0,
         "trend20_k1": 2036.0,
         "trend20_k2": null,
         "dT_2081_2100_vs_base_K": 3.1723
@@ -18967,11 +19220,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0093
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        0,
+        0,
+        0
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         45,
         45,
         45
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": 0.0035,
+        "CanESM5-1_1m": 0.0035,
+        "CanESM5_3m": 0.0035
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": 0.0,
+          "CanESM5-1_1m": 0.0,
+          "CanESM5_3m": 0.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 0.0,
@@ -18996,6 +19286,15 @@
           "min": null,
           "max": null,
           "n_uncens": 0,
+          "n_cens_gt2100": 0
+        },
+        "so40_tas8_trend20_k0": {
+          "median": 0.0,
+          "median_all_censored": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "n_uncens": 8,
           "n_cens_gt2100": 0
         },
         "so40_tas8_trend20_k1": {
@@ -19198,11 +19497,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0093
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        0,
+        5,
+        0
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         50,
         51,
         50
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": 0.0006,
+        "CanESM5-1_1m": -0.0037,
+        "CanESM5_3m": 0.0046
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": 0.0,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": 0.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 0.0,
@@ -19211,7 +19547,7 @@
           "max": 0.0,
           "mean": 0.0,
           "n_uncens": 2,
-          "n_cens_gt2100": 0
+          "n_cens_gt2100": 1
         },
         "so40_sst3_trend20_k1": {
           "median": null,
@@ -19228,6 +19564,15 @@
           "max": null,
           "n_uncens": 0,
           "n_cens_gt2100": 0
+        },
+        "so40_tas8_trend20_k0": {
+          "median": 76.0,
+          "median_all_censored": 84.5,
+          "min": 0.0,
+          "max": 85.0,
+          "mean": 49.0,
+          "n_uncens": 5,
+          "n_cens_gt2100": 3
         },
         "so40_tas8_trend20_k1": {
           "median": null,
@@ -19429,11 +19774,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0093
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        9,
+        7,
+        7
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         50,
         49,
         49
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": -0.0098,
+        "CanESM5-1_1m": -0.0061,
+        "CanESM5_3m": -0.0079
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": null,
@@ -19441,7 +19823,7 @@
           "min": null,
           "max": null,
           "n_uncens": 0,
-          "n_cens_gt2100": 0
+          "n_cens_gt2100": 3
         },
         "so40_sst3_trend20_k1": {
           "median": null,
@@ -19458,6 +19840,14 @@
           "max": null,
           "n_uncens": 0,
           "n_cens_gt2100": 0
+        },
+        "so40_tas8_trend20_k0": {
+          "median": null,
+          "median_all_censored": null,
+          "min": null,
+          "max": null,
+          "n_uncens": 0,
+          "n_cens_gt2100": 8
         },
         "so40_tas8_trend20_k1": {
           "median": null,
@@ -19659,11 +20049,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0475
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        0,
+        0,
+        0
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         0,
         0,
         0
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": 0.0967,
+        "CanESM5-1_1m": 0.0967,
+        "CanESM5_3m": 0.0967
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": 0.0,
+          "CanESM5-1_1m": 0.0,
+          "CanESM5_3m": 0.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": 2001.0,
+          "CanESM5-1_1m": 2001.0,
+          "CanESM5_3m": 2001.0
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 0.0,
@@ -19689,6 +20116,15 @@
           "min": null,
           "max": null,
           "n_uncens": 0,
+          "n_cens_gt2100": 0
+        },
+        "so40_tas8_trend20_k0": {
+          "median": 0.0,
+          "median_all_censored": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "n_uncens": 8,
           "n_cens_gt2100": 0
         },
         "so40_tas8_trend20_k1": {
@@ -19893,11 +20329,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0475
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        0,
+        0,
+        0
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         3,
         0,
         0
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": 0.0565,
+        "CanESM5-1_1m": 0.0705,
+        "CanESM5_3m": 0.0651
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": 0.0,
+          "CanESM5-1_1m": 0.0,
+          "CanESM5_3m": 0.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": 2001.0,
+          "CanESM5_3m": 2001.0
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 0.0,
@@ -19923,6 +20396,15 @@
           "min": null,
           "max": null,
           "n_uncens": 0,
+          "n_cens_gt2100": 0
+        },
+        "so40_tas8_trend20_k0": {
+          "median": 0.0,
+          "median_all_censored": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "n_uncens": 8,
           "n_cens_gt2100": 0
         },
         "so40_tas8_trend20_k1": {
@@ -20126,11 +20608,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0475
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        0,
+        0,
+        0
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         7,
         3,
         5
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": 0.0348,
+        "CanESM5-1_1m": 0.0563,
+        "CanESM5_3m": 0.048
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": 0.0,
+          "CanESM5-1_1m": 0.0,
+          "CanESM5_3m": 0.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 0.0,
@@ -20156,6 +20675,15 @@
           "max": null,
           "n_uncens": 0,
           "n_cens_gt2100": 0
+        },
+        "so40_tas8_trend20_k0": {
+          "median": 0.0,
+          "median_all_censored": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "n_uncens": 5,
+          "n_cens_gt2100": 3
         },
         "so40_tas8_trend20_k1": {
           "median": null,
@@ -20358,11 +20886,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0475
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        0,
+        0,
+        0
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         14,
         4,
         6
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": 0.0282,
+        "CanESM5-1_1m": 0.052,
+        "CanESM5_3m": 0.0429
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": 0.0,
+          "CanESM5-1_1m": 0.0,
+          "CanESM5_3m": 0.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 0.0,
@@ -20388,6 +20953,15 @@
           "max": null,
           "n_uncens": 0,
           "n_cens_gt2100": 0
+        },
+        "so40_tas8_trend20_k0": {
+          "median": 0.0,
+          "median_all_censored": null,
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "n_uncens": 4,
+          "n_cens_gt2100": 4
         },
         "so40_tas8_trend20_k1": {
           "median": null,
@@ -20590,11 +21164,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0475
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        0,
+        0,
+        0
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         7,
         3,
         5
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": 0.0348,
+        "CanESM5-1_1m": 0.0563,
+        "CanESM5_3m": 0.048
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": 0.0,
+          "CanESM5-1_1m": 0.0,
+          "CanESM5_3m": 0.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 0.0,
@@ -20620,6 +21231,15 @@
           "max": null,
           "n_uncens": 0,
           "n_cens_gt2100": 0
+        },
+        "so40_tas8_trend20_k0": {
+          "median": 0.0,
+          "median_all_censored": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "n_uncens": 5,
+          "n_cens_gt2100": 3
         },
         "so40_tas8_trend20_k1": {
           "median": null,
@@ -20822,11 +21442,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0739
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        0,
+        0,
+        0
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         0,
         0,
         0
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": 0.1114,
+        "CanESM5-1_1m": 0.1114,
+        "CanESM5_3m": 0.1114
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": 0.0,
+          "CanESM5-1_1m": 0.0,
+          "CanESM5_3m": 0.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": 2001.0,
+          "CanESM5-1_1m": 2001.0,
+          "CanESM5_3m": 2001.0
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": 2018.0,
+          "CanESM5-1_1m": 2018.0,
+          "CanESM5_3m": 2018.0
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 0.0,
@@ -20853,6 +21510,15 @@
           "max": 0.0,
           "mean": 0.0,
           "n_uncens": 3,
+          "n_cens_gt2100": 0
+        },
+        "so40_tas8_trend20_k0": {
+          "median": 0.0,
+          "median_all_censored": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "n_uncens": 8,
           "n_cens_gt2100": 0
         },
         "so40_tas8_trend20_k1": {
@@ -21063,11 +21729,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0739
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        0,
+        0,
+        0
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         0,
         0,
         0
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": 0.1114,
+        "CanESM5-1_1m": 0.1114,
+        "CanESM5_3m": 0.1114
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": 0.0,
+          "CanESM5-1_1m": 0.0,
+          "CanESM5_3m": 0.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": 2001.0,
+          "CanESM5-1_1m": 2001.0,
+          "CanESM5_3m": 2001.0
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": 2018.0,
+          "CanESM5-1_1m": 2018.0,
+          "CanESM5_3m": 2018.0
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 0.0,
@@ -21094,6 +21797,15 @@
           "max": 0.0,
           "mean": 0.0,
           "n_uncens": 3,
+          "n_cens_gt2100": 0
+        },
+        "so40_tas8_trend20_k0": {
+          "median": 0.0,
+          "median_all_censored": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "n_uncens": 8,
           "n_cens_gt2100": 0
         },
         "so40_tas8_trend20_k1": {
@@ -21304,11 +22016,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0739
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        0,
+        0,
+        0
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         0,
         0,
         0
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": 0.1114,
+        "CanESM5-1_1m": 0.1114,
+        "CanESM5_3m": 0.1114
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": 0.0,
+          "CanESM5-1_1m": 0.0,
+          "CanESM5_3m": 0.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": 2001.0,
+          "CanESM5-1_1m": 2001.0,
+          "CanESM5_3m": 2001.0
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": 2018.0,
+          "CanESM5-1_1m": 2018.0,
+          "CanESM5_3m": 2018.0
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 0.0,
@@ -21335,6 +22084,15 @@
           "max": 0.0,
           "mean": 0.0,
           "n_uncens": 3,
+          "n_cens_gt2100": 0
+        },
+        "so40_tas8_trend20_k0": {
+          "median": 0.0,
+          "median_all_censored": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "n_uncens": 8,
           "n_cens_gt2100": 0
         },
         "so40_tas8_trend20_k1": {
@@ -21545,11 +22303,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0739
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        17,
+        0,
+        3
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         20,
         8,
         17
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": -0.1093,
+        "CanESM5-1_1m": 0.0021,
+        "CanESM5_3m": -0.0054
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": 2100.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2094.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": 85.0,
+          "CanESM5-1_1m": 0.0,
+          "CanESM5_3m": 79.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2097.0
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 79.0,
@@ -21575,6 +22370,14 @@
           "max": null,
           "n_uncens": 0,
           "n_cens_gt2100": 3
+        },
+        "so40_tas8_trend20_k0": {
+          "median": null,
+          "median_all_censored": null,
+          "min": null,
+          "max": null,
+          "n_uncens": 0,
+          "n_cens_gt2100": 8
         },
         "so40_tas8_trend20_k1": {
           "median": null,
@@ -21647,12 +22450,12 @@
         },
         "n3_m_n4_tas8_anom_k0p5": {
           "median": -8.0,
-          "median_all_censored": -8.0,
+          "median_all_censored": -1.5,
           "min": -17.0,
           "max": 9.0,
           "mean": -5.29,
           "n_uncens": 7,
-          "n_cens_gt2100": 0
+          "n_cens_gt2100": 1
         },
         "n3_m_n4_tas8_trend20_k1": {
           "median": null,
@@ -21783,20 +22586,57 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0739
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        19,
+        5,
+        13
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         21,
         9,
         18
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": -0.1482,
+        "CanESM5-1_1m": -0.0274,
+        "CanESM5_3m": -0.0339
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": 2100.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": 85.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": null
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 85.0,
-          "median_all_censored": 85.0,
+          "median_all_censored": null,
           "min": 85.0,
           "max": 85.0,
           "mean": 85.0,
           "n_uncens": 1,
-          "n_cens_gt2100": 0
+          "n_cens_gt2100": 2
         },
         "so40_sst3_trend20_k1": {
           "median": null,
@@ -21813,6 +22653,14 @@
           "max": null,
           "n_uncens": 0,
           "n_cens_gt2100": 3
+        },
+        "so40_tas8_trend20_k0": {
+          "median": null,
+          "median_all_censored": null,
+          "min": null,
+          "max": null,
+          "n_uncens": 0,
+          "n_cens_gt2100": 8
         },
         "so40_tas8_trend20_k1": {
           "median": null,
@@ -21885,12 +22733,12 @@
         },
         "n3_m_n4_tas8_anom_k0p5": {
           "median": -7.0,
-          "median_all_censored": -7.0,
+          "median_all_censored": -1.0,
           "min": -17.0,
           "max": 9.0,
           "mean": -5.0,
           "n_uncens": 7,
-          "n_cens_gt2100": 0
+          "n_cens_gt2100": 1
         },
         "n3_m_n4_tas8_trend20_k1": {
           "median": null,
@@ -22021,11 +22869,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0861
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        0,
+        0,
+        0
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         0,
         0,
         0
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": 0.1168,
+        "CanESM5-1_1m": 0.1168,
+        "CanESM5_3m": 0.1168
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": 0.0,
+          "CanESM5-1_1m": 0.0,
+          "CanESM5_3m": 0.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": 2001.0,
+          "CanESM5-1_1m": 2001.0,
+          "CanESM5_3m": 2001.0
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": 2017.0,
+          "CanESM5-1_1m": 2017.0,
+          "CanESM5_3m": 2017.0
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 0.0,
@@ -22052,6 +22937,15 @@
           "max": 0.0,
           "mean": 0.0,
           "n_uncens": 3,
+          "n_cens_gt2100": 0
+        },
+        "so40_tas8_trend20_k0": {
+          "median": 0.0,
+          "median_all_censored": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "n_uncens": 8,
           "n_cens_gt2100": 0
         },
         "so40_tas8_trend20_k1": {
@@ -22262,11 +23156,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0861
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        0,
+        0,
+        0
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         0,
         0,
         0
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": 0.1168,
+        "CanESM5-1_1m": 0.1168,
+        "CanESM5_3m": 0.1168
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": 0.0,
+          "CanESM5-1_1m": 0.0,
+          "CanESM5_3m": 0.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": 2001.0,
+          "CanESM5-1_1m": 2001.0,
+          "CanESM5_3m": 2001.0
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": 2017.0,
+          "CanESM5-1_1m": 2017.0,
+          "CanESM5_3m": 2017.0
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 0.0,
@@ -22293,6 +23224,15 @@
           "max": 0.0,
           "mean": 0.0,
           "n_uncens": 3,
+          "n_cens_gt2100": 0
+        },
+        "so40_tas8_trend20_k0": {
+          "median": 0.0,
+          "median_all_censored": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "n_uncens": 8,
           "n_cens_gt2100": 0
         },
         "so40_tas8_trend20_k1": {
@@ -22503,11 +23443,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0861
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        4,
+        0,
+        0
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         12,
         0,
         0
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": -0.0097,
+        "CanESM5-1_1m": 0.1079,
+        "CanESM5_3m": 0.0957
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": 2093.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": 78.0,
+          "CanESM5-1_1m": 0.0,
+          "CanESM5_3m": 0.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": 2098.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": 2098.0,
+          "CanESM5-1_1m": 2001.0,
+          "CanESM5_3m": 2001.0
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": 2099.0
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 0.0,
@@ -22535,6 +23512,15 @@
           "mean": 82.0,
           "n_uncens": 1,
           "n_cens_gt2100": 2
+        },
+        "so40_tas8_trend20_k0": {
+          "median": 82.5,
+          "median_all_censored": null,
+          "min": 0.0,
+          "max": 85.0,
+          "mean": 62.5,
+          "n_uncens": 4,
+          "n_cens_gt2100": 4
         },
         "so40_tas8_trend20_k1": {
           "median": null,
@@ -22743,11 +23729,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0861
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        0,
+        0,
+        0
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         0,
         0,
         0
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": 0.1168,
+        "CanESM5-1_1m": 0.1168,
+        "CanESM5_3m": 0.1168
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": 0.0,
+          "CanESM5-1_1m": 0.0,
+          "CanESM5_3m": 0.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": 2001.0,
+          "CanESM5-1_1m": 2001.0,
+          "CanESM5_3m": 2001.0
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": 2091.0,
+          "CanESM5-1_1m": 2017.0,
+          "CanESM5_3m": 2017.0
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 0.0,
@@ -22775,6 +23798,15 @@
           "mean": 24.67,
           "n_uncens": 3,
           "n_cens_gt2100": 0
+        },
+        "so40_tas8_trend20_k0": {
+          "median": 0.0,
+          "median_all_censored": 0.0,
+          "min": 0.0,
+          "max": 82.0,
+          "mean": 23.43,
+          "n_uncens": 7,
+          "n_cens_gt2100": 1
         },
         "so40_tas8_trend20_k1": {
           "median": 0.0,
@@ -22984,11 +24016,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0861
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        9,
+        0,
+        0
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         14,
         0,
         0
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": -0.0486,
+        "CanESM5-1_1m": 0.0784,
+        "CanESM5_3m": 0.0669
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": 2096.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": 81.0,
+          "CanESM5-1_1m": 0.0,
+          "CanESM5_3m": 0.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": 2099.0,
+          "CanESM5-1_1m": 2001.0,
+          "CanESM5_3m": 2001.0
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 0.0,
@@ -23015,6 +24084,15 @@
           "max": null,
           "n_uncens": 0,
           "n_cens_gt2100": 3
+        },
+        "so40_tas8_trend20_k0": {
+          "median": 85.0,
+          "median_all_censored": null,
+          "min": 85.0,
+          "max": 85.0,
+          "mean": 85.0,
+          "n_uncens": 1,
+          "n_cens_gt2100": 7
         },
         "so40_tas8_trend20_k1": {
           "median": null,
@@ -23057,7 +24135,7 @@
           "max": 28.0,
           "mean": 4.0,
           "n_uncens": 7,
-          "n_cens_gt2100": 0
+          "n_cens_gt2100": 1
         },
         "eq_ew_tas8_trend20_k1": {
           "median": null,
@@ -23092,7 +24170,7 @@
           "max": 20.0,
           "mean": 2.14,
           "n_uncens": 7,
-          "n_cens_gt2100": 0
+          "n_cens_gt2100": 1
         },
         "n3_m_n4_tas8_trend20_k1": {
           "median": null,
@@ -23223,11 +24301,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0861
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        5,
+        0,
+        0
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         12,
         0,
         0
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": -0.0187,
+        "CanESM5-1_1m": 0.0943,
+        "CanESM5_3m": 0.0895
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": 2094.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": 79.0,
+          "CanESM5-1_1m": 0.0,
+          "CanESM5_3m": 0.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": 2098.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": 2098.0,
+          "CanESM5-1_1m": 2001.0,
+          "CanESM5_3m": 2001.0
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": 2099.0
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 0.0,
@@ -23255,6 +24370,15 @@
           "mean": 82.0,
           "n_uncens": 1,
           "n_cens_gt2100": 2
+        },
+        "so40_tas8_trend20_k0": {
+          "median": 81.5,
+          "median_all_censored": null,
+          "min": 81.0,
+          "max": 82.0,
+          "mean": 81.5,
+          "n_uncens": 2,
+          "n_cens_gt2100": 6
         },
         "so40_tas8_trend20_k1": {
           "median": 99.0,
@@ -23464,11 +24588,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0861
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        0,
+        0,
+        0
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         4,
         0,
         0
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": 0.0419,
+        "CanESM5-1_1m": 0.1168,
+        "CanESM5_3m": 0.1168
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": 0.0,
+          "CanESM5-1_1m": 0.0,
+          "CanESM5_3m": 0.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": 2001.0,
+          "CanESM5_3m": 2001.0
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": 2017.0,
+          "CanESM5_3m": null
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 0.0,
@@ -23496,6 +24657,15 @@
           "mean": 0.0,
           "n_uncens": 1,
           "n_cens_gt2100": 2
+        },
+        "so40_tas8_trend20_k0": {
+          "median": 0.0,
+          "median_all_censored": null,
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "n_uncens": 1,
+          "n_cens_gt2100": 7
         },
         "so40_tas8_trend20_k1": {
           "median": null,
@@ -23538,7 +24708,7 @@
           "max": 0.0,
           "mean": 0.0,
           "n_uncens": 7,
-          "n_cens_gt2100": 0
+          "n_cens_gt2100": 1
         },
         "eq_ew_tas8_trend20_k1": {
           "median": null,
@@ -23568,12 +24738,12 @@
         },
         "n3_m_n4_tas8_anom_k0p5": {
           "median": -4.0,
-          "median_all_censored": -4.0,
+          "median_all_censored": -2.0,
           "min": -4.0,
           "max": 20.0,
           "mean": 3.14,
           "n_uncens": 7,
-          "n_cens_gt2100": 0
+          "n_cens_gt2100": 1
         },
         "n3_m_n4_tas8_trend20_k1": {
           "median": null,
@@ -23704,11 +24874,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0861
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        0,
+        0,
+        0
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         11,
         0,
         0
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": 0.0054,
+        "CanESM5-1_1m": 0.1168,
+        "CanESM5_3m": 0.0933
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": 0.0,
+          "CanESM5-1_1m": 0.0,
+          "CanESM5_3m": 0.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": 2001.0,
+          "CanESM5_3m": 2001.0
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": 2017.0,
+          "CanESM5_3m": null
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 0.0,
@@ -23736,6 +24943,14 @@
           "mean": 0.0,
           "n_uncens": 1,
           "n_cens_gt2100": 2
+        },
+        "so40_tas8_trend20_k0": {
+          "median": null,
+          "median_all_censored": null,
+          "min": null,
+          "max": null,
+          "n_uncens": 0,
+          "n_cens_gt2100": 8
         },
         "so40_tas8_trend20_k1": {
           "median": null,
@@ -23778,7 +24993,7 @@
           "max": 0.0,
           "mean": -0.43,
           "n_uncens": 7,
-          "n_cens_gt2100": 0
+          "n_cens_gt2100": 1
         },
         "eq_ew_tas8_trend20_k1": {
           "median": null,
@@ -23808,12 +25023,12 @@
         },
         "n3_m_n4_tas8_anom_k0p5": {
           "median": -4.0,
-          "median_all_censored": -4.0,
+          "median_all_censored": -2.0,
           "min": -17.0,
           "max": 20.0,
           "mean": -2.14,
           "n_uncens": 7,
-          "n_cens_gt2100": 0
+          "n_cens_gt2100": 1
         },
         "n3_m_n4_tas8_trend20_k1": {
           "median": null,
@@ -23944,11 +25159,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0861
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        4,
+        0,
+        0
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         12,
         0,
         0
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": -0.0097,
+        "CanESM5-1_1m": 0.1079,
+        "CanESM5_3m": 0.0957
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": 2093.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": 78.0,
+          "CanESM5-1_1m": 0.0,
+          "CanESM5_3m": 0.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": 2098.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": 2098.0,
+          "CanESM5-1_1m": 2001.0,
+          "CanESM5_3m": 2001.0
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": 2099.0
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 0.0,
@@ -23976,6 +25228,15 @@
           "mean": 82.0,
           "n_uncens": 1,
           "n_cens_gt2100": 2
+        },
+        "so40_tas8_trend20_k0": {
+          "median": 82.5,
+          "median_all_censored": null,
+          "min": 0.0,
+          "max": 85.0,
+          "mean": 62.5,
+          "n_uncens": 4,
+          "n_cens_gt2100": 4
         },
         "so40_tas8_trend20_k1": {
           "median": null,
@@ -24018,7 +25279,7 @@
           "max": 28.0,
           "mean": 4.0,
           "n_uncens": 7,
-          "n_cens_gt2100": 0
+          "n_cens_gt2100": 1
         },
         "eq_ew_tas8_trend20_k1": {
           "median": null,
@@ -24053,7 +25314,7 @@
           "max": 20.0,
           "mean": 2.14,
           "n_uncens": 7,
-          "n_cens_gt2100": 0
+          "n_cens_gt2100": 1
         },
         "n3_m_n4_tas8_trend20_k1": {
           "median": null,
@@ -24184,11 +25445,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0861
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        4,
+        0,
+        0
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         12,
         0,
         0
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": -0.0097,
+        "CanESM5-1_1m": 0.1079,
+        "CanESM5_3m": 0.0957
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": 2093.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": 78.0,
+          "CanESM5-1_1m": 0.0,
+          "CanESM5_3m": 0.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": 2098.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": 2098.0,
+          "CanESM5-1_1m": 2001.0,
+          "CanESM5_3m": 2001.0
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": 2099.0
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 0.0,
@@ -24216,6 +25514,15 @@
           "mean": 82.0,
           "n_uncens": 1,
           "n_cens_gt2100": 2
+        },
+        "so40_tas8_trend20_k0": {
+          "median": 82.5,
+          "median_all_censored": null,
+          "min": 0.0,
+          "max": 85.0,
+          "mean": 62.5,
+          "n_uncens": 4,
+          "n_cens_gt2100": 4
         },
         "so40_tas8_trend20_k1": {
           "median": null,
@@ -24258,7 +25565,7 @@
           "max": 28.0,
           "mean": 8.0,
           "n_uncens": 7,
-          "n_cens_gt2100": 0
+          "n_cens_gt2100": 1
         },
         "eq_ew_tas8_trend20_k1": {
           "median": null,
@@ -24288,12 +25595,12 @@
         },
         "n3_m_n4_tas8_anom_k0p5": {
           "median": 0.0,
-          "median_all_censored": 0.0,
+          "median_all_censored": 4.5,
           "min": -15.0,
           "max": 20.0,
           "mean": 2.14,
           "n_uncens": 7,
-          "n_cens_gt2100": 0
+          "n_cens_gt2100": 1
         },
         "n3_m_n4_tas8_trend20_k1": {
           "median": null,
@@ -24424,11 +25731,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0861
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        0,
+        0,
+        0
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         4,
         0,
         0
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": 0.0419,
+        "CanESM5-1_1m": 0.1168,
+        "CanESM5_3m": 0.1168
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": 0.0,
+          "CanESM5-1_1m": 0.0,
+          "CanESM5_3m": 0.0
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": 2001.0,
+          "CanESM5_3m": 2001.0
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": 2017.0,
+          "CanESM5_3m": null
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": 0.0,
@@ -24456,6 +25800,15 @@
           "mean": 0.0,
           "n_uncens": 1,
           "n_cens_gt2100": 2
+        },
+        "so40_tas8_trend20_k0": {
+          "median": 0.0,
+          "median_all_censored": null,
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "n_uncens": 1,
+          "n_cens_gt2100": 7
         },
         "so40_tas8_trend20_k1": {
           "median": null,
@@ -24498,7 +25851,7 @@
           "max": 0.0,
           "mean": -0.43,
           "n_uncens": 7,
-          "n_cens_gt2100": 0
+          "n_cens_gt2100": 1
         },
         "eq_ew_tas8_trend20_k1": {
           "median": null,
@@ -24528,12 +25881,12 @@
         },
         "n3_m_n4_tas8_anom_k0p5": {
           "median": -4.0,
-          "median_all_censored": -4.0,
+          "median_all_censored": -2.0,
           "min": -17.0,
           "max": 20.0,
           "mean": -2.14,
           "n_uncens": 7,
-          "n_cens_gt2100": 0
+          "n_cens_gt2100": 1
         },
         "n3_m_n4_tas8_trend20_k1": {
           "median": null,
@@ -24664,11 +26017,48 @@
         "sepac_anom_k1_pic": 2015.0,
         "eq_ew_smooth_rate_2070_2100_K_per_dec": 0.0861
       },
+      "so40_dip_yrs_le_0_2015_2100": [
+        36,
+        6,
+        16
+      ],
       "so40_dip_yrs_below_1sig_2015_2100": [
         47,
         25,
         36
       ],
+      "so40_min_trend20_2015_2100_K_per_dec": {
+        "ACCESS-CM2_3m": -0.2435,
+        "CanESM5-1_1m": -0.0257,
+        "CanESM5_3m": -0.1099
+      },
+      "so40_sst3_per_kernel_toe": {
+        "trend20_k0": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        },
+        "trend20_k0_dToE": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        },
+        "trend20_k0_exp": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        },
+        "trend20_k1_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        },
+        "trend20_k2_from1980": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        }
+      },
       "mmm_dToE_yr": {
         "so40_sst3_trend20_k0": {
           "median": null,
@@ -24676,7 +26066,7 @@
           "min": null,
           "max": null,
           "n_uncens": 0,
-          "n_cens_gt2100": 0
+          "n_cens_gt2100": 3
         },
         "so40_sst3_trend20_k1": {
           "median": null,
@@ -24693,6 +26083,14 @@
           "max": null,
           "n_uncens": 0,
           "n_cens_gt2100": 3
+        },
+        "so40_tas8_trend20_k0": {
+          "median": null,
+          "median_all_censored": null,
+          "min": null,
+          "max": null,
+          "n_uncens": 0,
+          "n_cens_gt2100": 8
         },
         "so40_tas8_trend20_k1": {
           "median": null,
@@ -24735,7 +26133,7 @@
           "max": 28.0,
           "mean": 6.86,
           "n_uncens": 7,
-          "n_cens_gt2100": 0
+          "n_cens_gt2100": 1
         },
         "eq_ew_tas8_trend20_k1": {
           "median": null,
@@ -24765,12 +26163,12 @@
         },
         "n3_m_n4_tas8_anom_k0p5": {
           "median": -13.0,
-          "median_all_censored": -13.0,
+          "median_all_censored": 2.5,
           "min": -22.0,
           "max": 20.0,
           "mean": -6.83,
           "n_uncens": 6,
-          "n_cens_gt2100": 0
+          "n_cens_gt2100": 2
         },
         "n3_m_n4_tas8_trend20_k1": {
           "median": null,

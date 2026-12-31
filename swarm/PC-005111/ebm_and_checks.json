@@ -8,6 +8,9 @@
       "dT_glob_2100_nomw_K": 1.617,
       "dT_glob_2100_mw_diff_K": -0.015,
       "dT_so_2100_mw_diff_K": -0.101,
+      "so_trend20_k0_nomw_2100_yr": 2015.0,
+      "so_trend20_k0_mw_2100_yr": 2015.0,
+      "so_trend20_k0_mw_2300_yr": 2258.0,
       "so_glob_ratio_2100_nomw": null,
       "so_glob_ratio_2150_nomw": null,
       "so_glob_ratio_2200_nomw": null,
@@ -21,6 +24,9 @@
       "dT_glob_2100_nomw_K": 2.61,
       "dT_glob_2100_mw_diff_K": -0.088,
       "dT_so_2100_mw_diff_K": -0.241,
+      "so_trend20_k0_nomw_2100_yr": 2015.0,
+      "so_trend20_k0_mw_2100_yr": 2015.0,
+      "so_trend20_k0_mw_2300_yr": 2015.0,
       "so_glob_ratio_2100_nomw": 0.975,
       "so_glob_ratio_2150_nomw": 1.678,
       "so_glob_ratio_2200_nomw": 1.678,
@@ -34,6 +40,9 @@
       "dT_glob_2100_nomw_K": 3.801,
       "dT_glob_2100_mw_diff_K": -0.137,
       "dT_so_2100_mw_diff_K": -0.26,
+      "so_trend20_k0_nomw_2100_yr": 2015.0,
+      "so_trend20_k0_mw_2100_yr": 2015.0,
+      "so_trend20_k0_mw_2300_yr": 2015.0,
       "so_glob_ratio_2100_nomw": 0.677,
       "so_glob_ratio_2150_nomw": 1.196,
       "so_glob_ratio_2200_nomw": 1.385,
@@ -47,6 +56,9 @@
       "dT_glob_2100_nomw_K": 4.545,
       "dT_glob_2100_mw_diff_K": -0.524,
       "dT_so_2100_mw_diff_K": -0.884,
+      "so_trend20_k0_nomw_2100_yr": 2015.0,
+      "so_trend20_k0_mw_2100_yr": null,
+      "so_trend20_k0_mw_2300_yr": 2101.0,
       "so_glob_ratio_2100_nomw": 0.655,
       "so_glob_ratio_2150_nomw": 0.904,
       "so_glob_ratio_2200_nomw": 1.199,
@@ -171,6 +183,2170 @@
         "W31": 8.0,
         "W41": 2.0,
         "HS_quad": 1.0
+      }
+    },
+    "so40_trend20_k0_lofo": {
+      "ssp126": {
+        "n_models": 33,
+        "n_families": 19,
+        "F0_zero": {
+          "n_emerged": 19,
+          "n_cens": 0,
+          "range": [
+            2015.0,
+            2015.0
+          ]
+        },
+        "F1_sofia_ssp126_0p015": {
+          "ACCESS-CM2_3m": {
+            "n_emerged": 19,
+            "n_cens": 0,
+            "range": [
+              2015.0,
+              2100.0
+            ]
+          },
+          "CanESM5-1_1m": {
+            "n_emerged": 5,
+            "n_cens": 14,
+            "range": [
+              2015.0,
+              2100.0
+            ]
+          },
+          "CanESM5_3m": {
+            "n_emerged": 19,
+            "n_cens": 0,
+            "range": [
+              2015.0,
+              2015.0
+            ]
+          }
+        },
+        "F1b_ramp_0p015": {
+          "ACCESS-CM2_3m": {
+            "n_emerged": 0,
+            "n_cens": 19,
+            "range": null
+          },
+          "CanESM5-1_1m": {
+            "n_emerged": 1,
+            "n_cens": 18,
+            "range": [
+              2100.0,
+              2100.0
+            ]
+          },
+          "CanESM5_3m": {
+            "n_emerged": 0,
+            "n_cens": 19,
+            "range": null
+          }
+        }
+      },
+      "ssp245": {
+        "n_models": 33,
+        "n_families": 19,
+        "F0_zero": {
+          "n_emerged": 19,
+          "n_cens": 0,
+          "range": [
+            2015.0,
+            2015.0
+          ]
+        },
+        "F2b_mod_ramp_0p05": {
+          "ACCESS-CM2_3m": {
+            "n_emerged": 19,
+            "n_cens": 0,
+            "range": [
+              2015.0,
+              2015.0
+            ]
+          },
+          "CanESM5-1_1m": {
+            "n_emerged": 19,
+            "n_cens": 0,
+            "range": [
+              2015.0,
+              2015.0
+            ]
+          },
+          "CanESM5_3m": {
+            "n_emerged": 19,
+            "n_cens": 0,
+            "range": [
+              2015.0,
+              2015.0
+            ]
+          }
+        }
+      },
+      "ssp370": {
+        "n_models": 31,
+        "n_families": 19,
+        "F0_zero": {
+          "n_emerged": 19,
+          "n_cens": 0,
+          "range": [
+            2015.0,
+            2015.0
+          ]
+        },
+        "F3a_sofia_ssp585_anom": {
+          "ACCESS-CM2_3m": {
+            "n_emerged": 17,
+            "n_cens": 2,
+            "range": [
+              2099.0,
+              2100.0
+            ]
+          },
+          "CanESM5-1_1m": {
+            "n_emerged": 13,
+            "n_cens": 6,
+            "range": [
+              2015.0,
+              2015.0
+            ]
+          },
+          "CanESM5_3m": {
+            "n_emerged": 19,
+            "n_cens": 0,
+            "range": [
+              2015.0,
+              2098.0
+            ]
+          }
+        }
+      },
+      "ssp585": {
+        "n_models": 34,
+        "n_families": 20,
+        "F0_zero": {
+          "n_emerged": 20,
+          "n_cens": 0,
+          "range": [
+            2015.0,
+            2015.0
+          ]
+        },
+        "F3a_sofia_ssp585_anom": {
+          "ACCESS-CM2_3m": {
+            "n_emerged": 20,
+            "n_cens": 0,
+            "range": [
+              2015.0,
+              2094.0
+            ]
+          },
+          "CanESM5-1_1m": {
+            "n_emerged": 20,
+            "n_cens": 0,
+            "range": [
+              2015.0,
+              2015.0
+            ]
+          },
+          "CanESM5_3m": {
+            "n_emerged": 20,
+            "n_cens": 0,
+            "range": [
+              2015.0,
+              2015.0
+            ]
+          }
+        }
+      }
+    }
+  },
+  "so40_k0_sensitivity": {
+    "ssp126": {
+      "F0_zero": {
+        "L30_per_kernel": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "L30_n_cens": 0,
+        "L20_fam_mmm_per_kernel": {
+          "ACCESS-CM2_3m": 2096.0,
+          "CanESM5-1_1m": 2096.0,
+          "CanESM5_3m": 2096.0
+        },
+        "L20_fam_mmm_n_cens": 0,
+        "L20_S_sst3_mean": 2015.0
+      },
+      "F1_sofia_ssp126_0p015": {
+        "L30_per_kernel": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "L30_n_cens": 0,
+        "L20_fam_mmm_per_kernel": {
+          "ACCESS-CM2_3m": 2096.0,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": 2096.0
+        },
+        "L20_fam_mmm_n_cens": 1,
+        "L20_S_sst3_mean": 2015.0
+      },
+      "F1b_ramp_0p015": {
+        "L30_per_kernel": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "L30_n_cens": 0,
+        "L20_fam_mmm_per_kernel": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        },
+        "L20_fam_mmm_n_cens": 3,
+        "L20_S_sst3_mean": null
+      }
+    },
+    "ssp245": {
+      "F0_zero": {
+        "L30_per_kernel": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "L30_n_cens": 0,
+        "L20_fam_mmm_per_kernel": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "L20_fam_mmm_n_cens": 0,
+        "L20_S_sst3_mean": 2015.0
+      },
+      "F2b_mod_ramp_0p05": {
+        "L30_per_kernel": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "L30_n_cens": 0,
+        "L20_fam_mmm_per_kernel": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "L20_fam_mmm_n_cens": 0,
+        "L20_S_sst3_mean": 2015.0
+      }
+    },
+    "ssp370": {
+      "F0_zero": {
+        "L30_per_kernel": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "L30_n_cens": 0,
+        "L20_fam_mmm_per_kernel": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "L20_fam_mmm_n_cens": 0,
+        "L20_S_sst3_mean": 2015.0
+      },
+      "F3a_sofia_ssp585_anom": {
+        "L30_per_kernel": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "L30_n_cens": 1,
+        "L20_fam_mmm_per_kernel": {
+          "ACCESS-CM2_3m": 2100.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2095.0
+        },
+        "L20_fam_mmm_n_cens": 0,
+        "L20_S_sst3_mean": 2098.0
+      }
+    },
+    "ssp585": {
+      "F0_zero": {
+        "L30_per_kernel": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "L30_n_cens": 0,
+        "L20_fam_mmm_per_kernel": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "L20_fam_mmm_n_cens": 0,
+        "L20_S_sst3_mean": 2015.0
+      },
+      "F3a_sofia_ssp585_anom": {
+        "L30_per_kernel": {
+          "ACCESS-CM2_3m": 2015.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "L30_n_cens": 0,
+        "L20_fam_mmm_per_kernel": {
+          "ACCESS-CM2_3m": 2094.0,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "L20_fam_mmm_n_cens": 0,
+        "L20_S_sst3_mean": 2015.0
+      }
+    }
+  },
+  "so40_k0_deep_checks": {
+    "mmm_residual_noise_and_pic_injection": {
+      "n_pic_chunks": 66,
+      "n_pic_models": 34,
+      "ssp126": {
+        "n_mmm": 33,
+        "sig_b20_MMM_K_per_dec": 0.0131,
+        "min_sl_2015_2100_K_per_dec": 0.0035,
+        "min_sl_over_sig_MMM": 0.27,
+        "pure_pic_noise_on_mmm_k0": {
+          "n": 66,
+          "n_emerged": 34,
+          "frac_emerged": 0.5152,
+          "median": 2100.0,
+          "q25": 2091.0,
+          "q75": null,
+          "q05": 2076.25,
+          "q95": null,
+          "emerged_mean": 2086.71,
+          "censor_year": 2100
+        }
+      },
+      "ssp245": {
+        "n_mmm": 33,
+        "sig_b20_MMM_K_per_dec": 0.0131,
+        "min_sl_2015_2100_K_per_dec": 0.0967,
+        "min_sl_over_sig_MMM": 7.36,
+        "pure_pic_noise_on_mmm_k0": {
+          "n": 66,
+          "n_emerged": 57,
+          "frac_emerged": 0.8636,
+          "median": 2022.0,
+          "q25": 2015.0,
+          "q75": 2087.75,
+          "q05": 2015.0,
+          "q95": null,
+          "emerged_mean": 2039.4,
+          "censor_year": 2100
+        }
+      },
+      "ssp370": {
+        "n_mmm": 31,
+        "sig_b20_MMM_K_per_dec": 0.0138,
+        "min_sl_2015_2100_K_per_dec": 0.1114,
+        "min_sl_over_sig_MMM": 8.07,
+        "pure_pic_noise_on_mmm_k0": {
+          "n": 66,
+          "n_emerged": 65,
+          "frac_emerged": 0.9848,
+          "median": 2015.0,
+          "q25": 2015.0,
+          "q75": 2015.0,
+          "q05": 2015.0,
+          "q95": 2040.5,
+          "emerged_mean": 2018.14,
+          "censor_year": 2100
+        }
+      },
+      "ssp585": {
+        "n_mmm": 34,
+        "sig_b20_MMM_K_per_dec": 0.0129,
+        "min_sl_2015_2100_K_per_dec": 0.1168,
+        "min_sl_over_sig_MMM": 9.06,
+        "pure_pic_noise_on_mmm_k0": {
+          "n": 66,
+          "n_emerged": 66,
+          "frac_emerged": 1.0,
+          "median": 2015.0,
+          "q25": 2015.0,
+          "q75": 2015.0,
+          "q05": 2015.0,
+          "q95": 2038.5,
+          "emerged_mean": 2018.23,
+          "censor_year": 2100
+        }
+      }
+    },
+    "ssp126_smooth_forced_k0": {
+      "raw_MMM": {
+        "no_mw_k0": 2015.0,
+        "no_mw_min_K_per_dec": 0.0035,
+        "F1b_per_kernel": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": null,
+          "CanESM5_3m": null
+        },
+        "F1b_n_cens": 3
+      },
+      "SavGol_31": {
+        "no_mw_k0": 2015.0,
+        "no_mw_min_K_per_dec": 0.0099,
+        "F1b_per_kernel": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2100.0
+        },
+        "F1b_n_cens": 1
+      },
+      "SavGol_41": {
+        "no_mw_k0": 2015.0,
+        "no_mw_min_K_per_dec": 0.0115,
+        "F1b_per_kernel": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "F1b_n_cens": 1
+      },
+      "LOESS_31": {
+        "no_mw_k0": 2015.0,
+        "no_mw_min_K_per_dec": 0.0105,
+        "F1b_per_kernel": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": null
+        },
+        "F1b_n_cens": 2
+      },
+      "LOESS_41": {
+        "no_mw_k0": 2015.0,
+        "no_mw_min_K_per_dec": 0.0126,
+        "F1b_per_kernel": {
+          "ACCESS-CM2_3m": null,
+          "CanESM5-1_1m": 2015.0,
+          "CanESM5_3m": 2015.0
+        },
+        "F1b_n_cens": 1
+      }
+    },
+    "family_bootstrap_500": {
+      "ssp126": {
+        "F0_zero": {
+          "frac_le_2015": 0.506,
+          "frac_emerged": 0.802,
+          "median": 2015.0,
+          "iqr": [
+            2015.0,
+            2100.0
+          ]
+        },
+        "F1_sofia_ssp126_0p015": {
+          "ACCESS-CM2_3m": {
+            "frac_le_2015": 0.364,
+            "frac_cens_gt2100": 0.308,
+            "median": 2098.0,
+            "iqr": [
+              2015.0,
+              null
+            ]
+          },
+          "CanESM5-1_1m": {
+            "frac_le_2015": 0.226,
+            "frac_cens_gt2100": 0.524,
+            "median": null,
+            "iqr": [
+              2095.75,
+              null
+            ]
+          },
+          "CanESM5_3m": {
+            "frac_le_2015": 0.446,
+            "frac_cens_gt2100": 0.15,
+            "median": 2091.5,
+            "iqr": [
+              2015.0,
+              2099.0
+            ]
+          }
+        },
+        "F1b_ramp_0p015": {
+          "ACCESS-CM2_3m": {
+            "frac_le_2015": 0.064,
+            "frac_cens_gt2100": 0.824,
+            "median": null,
+            "iqr": [
+              null,
+              null
+            ]
+          },
+          "CanESM5-1_1m": {
+            "frac_le_2015": 0.13,
+            "frac_cens_gt2100": 0.694,
+            "median": null,
+            "iqr": [
+              2100.0,
+              null
+            ]
+          },
+          "CanESM5_3m": {
+            "frac_le_2015": 0.102,
+            "frac_cens_gt2100": 0.772,
+            "median": null,
+            "iqr": [
+              null,
+              null
+            ]
+          }
+        }
+      },
+      "ssp245": {
+        "F0_zero": {
+          "frac_le_2015": 1.0,
+          "frac_emerged": 1.0,
+          "median": 2015.0,
+          "iqr": [
+            2015.0,
+            2015.0
+          ]
+        },
+        "F2b_mod_ramp_0p05": {
+          "ACCESS-CM2_3m": {
+            "frac_le_2015": 0.976,
+            "frac_cens_gt2100": 0.022,
+            "median": 2015.0,
+            "iqr": [
+              2015.0,
+              2015.0
+            ]
+          },
+          "CanESM5-1_1m": {
+            "frac_le_2015": 0.998,
+            "frac_cens_gt2100": 0.002,
+            "median": 2015.0,
+            "iqr": [
+              2015.0,
+              2015.0
+            ]
+          },
+          "CanESM5_3m": {
+            "frac_le_2015": 0.996,
+            "frac_cens_gt2100": 0.004,
+            "median": 2015.0,
+            "iqr": [
+              2015.0,
+              2015.0
+            ]
+          }
+        }
+      },
+      "ssp370": {
+        "F0_zero": {
+          "frac_le_2015": 1.0,
+          "frac_emerged": 1.0,
+          "median": 2015.0,
+          "iqr": [
+            2015.0,
+            2015.0
+          ]
+        },
+        "F3a_sofia_ssp585_anom": {
+          "ACCESS-CM2_3m": {
+            "frac_le_2015": 0.0,
+            "frac_cens_gt2100": 0.376,
+            "median": 2100.0,
+            "iqr": [
+              2099.0,
+              null
+            ]
+          },
+          "CanESM5-1_1m": {
+            "frac_le_2015": 0.552,
+            "frac_cens_gt2100": 0.446,
+            "median": 2015.0,
+            "iqr": [
+              2015.0,
+              null
+            ]
+          },
+          "CanESM5_3m": {
+            "frac_le_2015": 0.366,
+            "frac_cens_gt2100": 0.13,
+            "median": 2094.0,
+            "iqr": [
+              2015.0,
+              2099.0
+            ]
+          }
+        }
+      },
+      "ssp585": {
+        "F0_zero": {
+          "frac_le_2015": 1.0,
+          "frac_emerged": 1.0,
+          "median": 2015.0,
+          "iqr": [
+            2015.0,
+            2015.0
+          ]
+        },
+        "F3a_sofia_ssp585_anom": {
+          "ACCESS-CM2_3m": {
+            "frac_le_2015": 0.394,
+            "frac_cens_gt2100": 0.002,
+            "median": 2093.0,
+            "iqr": [
+              2015.0,
+              2095.0
+            ]
+          },
+          "CanESM5-1_1m": {
+            "frac_le_2015": 0.998,
+            "frac_cens_gt2100": 0.002,
+            "median": 2015.0,
+            "iqr": [
+              2015.0,
+              2015.0
+            ]
+          },
+          "CanESM5_3m": {
+            "frac_le_2015": 0.996,
+            "frac_cens_gt2100": 0.0,
+            "median": 2015.0,
+            "iqr": [
+              2015.0,
+              2015.0
+            ]
+          }
+        }
+      }
+    },
+    "individual_sofia_members_7": {
+      "ssp126__F1_sofia_ssp126_0p015": {
+        "per_member": {
+          "ACCESS-CM2_e1": 2099.0,
+          "ACCESS-CM2_e2": null,
+          "ACCESS-CM2_e3": 2015.0,
+          "CanESM5_r1": 2096.0,
+          "CanESM5_r2": 2015.0,
+          "CanESM5_r3": 2015.0,
+          "CanESM5-1_r1": null
+        },
+        "n_le_2015": 3,
+        "n_cens_gt2100": 2
+      },
+      "ssp126__F1b_ramp_0p015": {
+        "per_member": {
+          "ACCESS-CM2_e1": null,
+          "ACCESS-CM2_e2": null,
+          "ACCESS-CM2_e3": null,
+          "CanESM5_r1": null,
+          "CanESM5_r2": null,
+          "CanESM5_r3": null,
+          "CanESM5-1_r1": null
+        },
+        "n_le_2015": 0,
+        "n_cens_gt2100": 7
+      },
+      "ssp245__F2b_mod_ramp_0p05": {
+        "per_member": {
+          "ACCESS-CM2_e1": 2015.0,
+          "ACCESS-CM2_e2": 2015.0,
+          "ACCESS-CM2_e3": 2015.0,
+          "CanESM5_r1": 2015.0,
+          "CanESM5_r2": 2015.0,
+          "CanESM5_r3": 2015.0,
+          "CanESM5-1_r1": 2015.0
+        },
+        "n_le_2015": 7,
+        "n_cens_gt2100": 0
+      },
+      "ssp370__F3a_sofia_ssp585_anom": {
+        "per_member": {
+          "ACCESS-CM2_e1": 2099.0,
+          "ACCESS-CM2_e2": null,
+          "ACCESS-CM2_e3": 2099.0,
+          "CanESM5_r1": 2015.0,
+          "CanESM5_r2": 2099.0,
+          "CanESM5_r3": 2097.0,
+          "CanESM5-1_r1": 2015.0
+        },
+        "n_le_2015": 2,
+        "n_cens_gt2100": 1
+      },
+      "ssp585__F3a_sofia_ssp585_anom": {
+        "per_member": {
+          "ACCESS-CM2_e1": 2015.0,
+          "ACCESS-CM2_e2": 2096.0,
+          "ACCESS-CM2_e3": 2015.0,
+          "CanESM5_r1": 2015.0,
+          "CanESM5_r2": 2015.0,
+          "CanESM5_r3": 2015.0,
+          "CanESM5-1_r1": 2015.0
+        },
+        "n_le_2015": 6,
+        "n_cens_gt2100": 0
+      }
+    },
+    "critical_damping_eta_bg_star": {
+      "ssp126__F1b_ramp_0p015": {
+        "ACCESS-CM2_3m": {
+          "eta_bg_star": 0.265,
+          "binding_yr": 2098,
+          "k0_at_eta_0p64": null
+        },
+        "CanESM5-1_1m": {
+          "eta_bg_star": 0.367,
+          "binding_yr": 2098,
+          "k0_at_eta_0p64": null
+        },
+        "CanESM5_3m": {
+          "eta_bg_star": 0.307,
+          "binding_yr": 2098,
+          "k0_at_eta_0p64": null
+        }
+      },
+      "ssp126__F1_sofia_ssp126_0p015": {
+        "ACCESS-CM2_3m": {
+          "eta_bg_star": 1.212,
+          "binding_yr": 2098,
+          "k0_at_eta_0p64": 2015.0
+        },
+        "CanESM5-1_1m": {
+          "eta_bg_star": 0.489,
+          "binding_yr": 2098,
+          "k0_at_eta_0p64": 2099.0
+        },
+        "CanESM5_3m": {
+          "eta_bg_star": 2.39,
+          "binding_yr": 2090,
+          "k0_at_eta_0p64": 2015.0
+        }
+      },
+      "ssp370__F3a_sofia_ssp585_anom": {
+        "ACCESS-CM2_3m": {
+          "eta_bg_star": 0.702,
+          "binding_yr": 2090,
+          "k0_at_eta_0p64": 2015.0
+        },
+        "CanESM5-1_1m": {
+          "eta_bg_star": 1.008,
+          "binding_yr": 2100,
+          "k0_at_eta_0p64": 2015.0
+        },
+        "CanESM5_3m": {
+          "eta_bg_star": 0.98,
+          "binding_yr": 2092,
+          "k0_at_eta_0p64": 2015.0
+        }
+      },
+      "ssp585__F3a_sofia_ssp585_anom": {
+        "ACCESS-CM2_3m": {
+          "eta_bg_star": 0.974,
+          "binding_yr": 2090,
+          "k0_at_eta_0p64": 2015.0
+        },
+        "CanESM5-1_1m": {
+          "eta_bg_star": 1.388,
+          "binding_yr": 2100,
+          "k0_at_eta_0p64": 2015.0
+        },
+        "CanESM5_3m": {
+          "eta_bg_star": 1.353,
+          "binding_yr": 2093,
+          "k0_at_eta_0p64": 2015.0
+        }
+      }
+    },
+    "poleward_latitude_k0": {
+      "so_45": {
+        "ssp126__F0_zero": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens_gt2100": 0
+        },
+        "ssp126__F1_sofia_ssp126_0p015": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2099.0,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": 2098.0
+          },
+          "n_cens_gt2100": 1
+        },
+        "ssp126__F1b_ramp_0p015": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
+          "n_cens_gt2100": 3
+        },
+        "ssp245__F2b_mod_ramp_0p05": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens_gt2100": 0
+        },
+        "ssp370__F3a_sofia_ssp585_anom": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
+          "n_cens_gt2100": 3
+        },
+        "ssp585__F3a_sofia_ssp585_anom": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2096.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens_gt2100": 0
+        }
+      },
+      "so_50": {
+        "ssp126__F0_zero": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2099.0,
+            "CanESM5-1_1m": 2099.0,
+            "CanESM5_3m": 2099.0
+          },
+          "n_cens_gt2100": 0
+        },
+        "ssp126__F1_sofia_ssp126_0p015": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2099.0,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": 2099.0
+          },
+          "n_cens_gt2100": 1
+        },
+        "ssp126__F1b_ramp_0p015": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
+          "n_cens_gt2100": 3
+        },
+        "ssp245__F2b_mod_ramp_0p05": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens_gt2100": 0
+        },
+        "ssp370__F3a_sofia_ssp585_anom": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
+          "n_cens_gt2100": 3
+        },
+        "ssp585__F3a_sofia_ssp585_anom": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2097.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2091.0
+          },
+          "n_cens_gt2100": 0
+        }
+      },
+      "so_40_70": {
+        "ssp126__F0_zero": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens_gt2100": 0
+        },
+        "ssp126__F1_sofia_ssp126_0p015": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens_gt2100": 1
+        },
+        "ssp126__F1b_ramp_0p015": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
+          "n_cens_gt2100": 3
+        },
+        "ssp245__F2b_mod_ramp_0p05": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens_gt2100": 0
+        },
+        "ssp370__F3a_sofia_ssp585_anom": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2100.0,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": 2095.0
+          },
+          "n_cens_gt2100": 1
+        },
+        "ssp585__F3a_sofia_ssp585_anom": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2093.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens_gt2100": 0
+        }
+      },
+      "so_45_65": {
+        "ssp126__F0_zero": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens_gt2100": 0
+        },
+        "ssp126__F1_sofia_ssp126_0p015": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens_gt2100": 1
+        },
+        "ssp126__F1b_ramp_0p015": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
+          "n_cens_gt2100": 3
+        },
+        "ssp245__F2b_mod_ramp_0p05": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens_gt2100": 0
+        },
+        "ssp370__F3a_sofia_ssp585_anom": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
+          "n_cens_gt2100": 3
+        },
+        "ssp585__F3a_sofia_ssp585_anom": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2097.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens_gt2100": 0
+        }
+      }
+    },
+    "canesm51_coupled_trend20_validation": {
+      "surge_2080_2100_mean_trend20_obs_K_per_dec": -0.0376,
+      "surge_2080_2100_mean_trend20_pred_raw_K_per_dec": -0.1654,
+      "surge_2080_2100_ratio_obs_over_pred": 0.228,
+      "surge_2080_2100_diff_21yr_avg_sigma_K_per_dec": 0.0421,
+      "surge_2080_2100_zscore_obs_minus_pred": 3.04,
+      "surge_min_trend20_obs_K_per_dec": -0.0751,
+      "surge_min_trend20_pred_raw_K_per_dec": -0.2917
+    },
+    "access_lh_member_test": {
+      "so_40": {
+        "ens_ratio": 1.106,
+        "per_member_ratios": [
+          1.112,
+          1.123,
+          1.083
+        ],
+        "paired_t_pval": 0.0157
+      },
+      "so_60": {
+        "ens_ratio": 1.223,
+        "per_member_ratios": [
+          1.166,
+          1.232,
+          1.269
+        ],
+        "paired_t_pval": 0.0191
+      },
+      "glob": {
+        "ens_ratio": 1.119,
+        "per_member_ratios": [
+          1.164,
+          1.15,
+          1.043
+        ],
+        "paired_t_pval": 0.0898
+      },
+      "sepac_kang": {
+        "ens_ratio": 1.165,
+        "per_member_ratios": [
+          1.168,
+          1.171,
+          1.156
+        ],
+        "paired_t_pval": 0.0057
+      },
+      "epac_eq": {
+        "ens_ratio": 1.144,
+        "per_member_ratios": [
+          1.241,
+          1.046,
+          1.175
+        ],
+        "paired_t_pval": 0.0943
+      },
+      "wpac_eq": {
+        "ens_ratio": 0.995,
+        "per_member_ratios": [
+          0.9,
+          1.108,
+          0.95
+        ],
+        "paired_t_pval": 0.945
+      },
+      "eq_ew": {
+        "ens_ratio": 1.479,
+        "per_member_ratios": [
+          2.671,
+          0.909,
+          1.483
+        ],
+        "paired_t_pval": 0.2621
+      },
+      "e150_w120": {
+        "ens_ratio": 1.529,
+        "per_member_ratios": [
+          3.75,
+          0.867,
+          1.43
+        ],
+        "paired_t_pval": 0.2987
+      }
+    },
+    "same_model_matched_so40_k0": {
+      "ACCESS-CM2": {
+        "ssp126": {
+          "F0_zero": {
+            "raw_k0": null,
+            "smooth31_k0": null
+          },
+          "F1_sofia_ssp126_0p015": {
+            "raw_k0": null,
+            "smooth31_k0": null
+          },
+          "F1b_ramp_0p015": {
+            "raw_k0": null,
+            "smooth31_k0": null
+          }
+        },
+        "ssp245": {
+          "F0_zero": {
+            "raw_k0": 2015.0,
+            "smooth31_k0": 2015.0
+          },
+          "F2b_mod_ramp_0p05": {
+            "raw_k0": 2015.0,
+            "smooth31_k0": 2015.0
+          }
+        },
+        "ssp370": {
+          "F0_zero": {
+            "raw_k0": 2015.0,
+            "smooth31_k0": 2015.0
+          },
+          "F3a_sofia_ssp585_anom": {
+            "raw_k0": 2097.0,
+            "smooth31_k0": 2096.0
+          }
+        },
+        "ssp585": {
+          "F0_zero": {
+            "raw_k0": 2015.0,
+            "smooth31_k0": 2015.0
+          },
+          "F3a_sofia_ssp585_anom": {
+            "raw_k0": 2015.0,
+            "smooth31_k0": 2015.0
+          }
+        }
+      },
+      "CanESM5": {
+        "ssp126": {
+          "F0_zero": {
+            "raw_k0": null,
+            "smooth31_k0": null
+          },
+          "F1_sofia_ssp126_0p015": {
+            "raw_k0": null,
+            "smooth31_k0": null
+          },
+          "F1b_ramp_0p015": {
+            "raw_k0": null,
+            "smooth31_k0": null
+          }
+        },
+        "ssp245": {
+          "F0_zero": {
+            "raw_k0": 2015.0,
+            "smooth31_k0": 2015.0
+          },
+          "F2b_mod_ramp_0p05": {
+            "raw_k0": 2015.0,
+            "smooth31_k0": 2015.0
+          }
+        },
+        "ssp370": {
+          "F0_zero": {
+            "raw_k0": 2015.0,
+            "smooth31_k0": 2015.0
+          },
+          "F3a_sofia_ssp585_anom": {
+            "raw_k0": 2015.0,
+            "smooth31_k0": 2015.0
+          }
+        },
+        "ssp585": {
+          "F0_zero": {
+            "raw_k0": 2015.0,
+            "smooth31_k0": 2015.0
+          },
+          "F3a_sofia_ssp585_anom": {
+            "raw_k0": 2015.0,
+            "smooth31_k0": 2015.0
+          }
+        }
+      }
+    },
+    "same_model_matched_eq_ew_F3a": {
+      "ssp370": {
+        "CanESM5": {
+          "W31": {
+            "base": 2085.0,
+            "mw": 2089.0,
+            "dToE": 4.0
+          },
+          "W41": {
+            "base": 2086.0,
+            "mw": 2090.0,
+            "dToE": 4.0
+          }
+        },
+        "CESM2": {
+          "W31": {
+            "base": 2045.0,
+            "mw": 2045.0,
+            "dToE": 0.0
+          },
+          "W41": {
+            "base": 2044.0,
+            "mw": 2044.0,
+            "dToE": 0.0
+          }
+        },
+        "GFDL-ESM4": {
+          "W31": {
+            "base": 2063.0,
+            "mw": 2063.0,
+            "dToE": 0.0
+          },
+          "W41": {
+            "base": 2064.0,
+            "mw": 2064.0,
+            "dToE": 0.0
+          }
+        },
+        "GISS-E2-1-G": {
+          "W31": {
+            "base": 2080.0,
+            "mw": 2080.0,
+            "dToE": 0.0
+          },
+          "W41": {
+            "base": null,
+            "mw": null,
+            "dToE": null
+          }
+        }
+      },
+      "ssp585": {
+        "ACCESS-ESM1-5": {
+          "W31": {
+            "base": 2087.0,
+            "mw": null,
+            "dToE": null
+          },
+          "W41": {
+            "base": 2096.0,
+            "mw": 2092.0,
+            "dToE": -4.0
+          }
+        },
+        "CanESM5": {
+          "W31": {
+            "base": null,
+            "mw": 2071.0,
+            "dToE": null
+          },
+          "W41": {
+            "base": 2069.0,
+            "mw": 2072.0,
+            "dToE": 3.0
+          }
+        },
+        "CESM2": {
+          "W31": {
+            "base": 2049.0,
+            "mw": 2049.0,
+            "dToE": 0.0
+          },
+          "W41": {
+            "base": 2049.0,
+            "mw": 2049.0,
+            "dToE": 0.0
+          }
+        },
+        "GFDL-ESM4": {
+          "W31": {
+            "base": 2067.0,
+            "mw": 2067.0,
+            "dToE": 0.0
+          },
+          "W41": {
+            "base": 2052.0,
+            "mw": 2052.0,
+            "dToE": 0.0
+          }
+        },
+        "GISS-E2-1-G": {
+          "W31": {
+            "base": 2080.0,
+            "mw": 2080.0,
+            "dToE": 0.0
+          },
+          "W41": {
+            "base": 2081.0,
+            "mw": 2082.0,
+            "dToE": 1.0
+          }
+        },
+        "HadGEM3-GC31-LL": {
+          "W31": {
+            "base": 2071.0,
+            "mw": 2071.0,
+            "dToE": 0.0
+          },
+          "W41": {
+            "base": 2046.0,
+            "mw": 2046.0,
+            "dToE": 0.0
+          }
+        }
+      }
+    },
+    "extended_2300_eq_ew_F3a": {
+      "n_models": 4,
+      "raw": {
+        "base_toe": 2116.0,
+        "median_dToE": 6.0,
+        "range": [
+          0.0,
+          69.0
+        ],
+        "n_cens_gt2300": 0,
+        "cesm2_dToE": 69.0,
+        "per_kernel": {
+          "access-esm1-5": 6.0,
+          "canesm5": 6.0,
+          "cesm2": 69.0,
+          "foci": 0.0,
+          "gfdl-cm4": 6.0,
+          "gfdl-esm4": 37.0,
+          "giss-e2-1-g": 0.0,
+          "hadgem3-gc31-ll": 34.0
+        }
+      },
+      "W31": {
+        "base_toe": 2080.0,
+        "median_dToE": 3.0,
+        "range": [
+          -7.0,
+          71.0
+        ],
+        "n_cens_gt2300": 0,
+        "cesm2_dToE": 71.0,
+        "per_kernel": {
+          "access-esm1-5": 0.0,
+          "canesm5": 9.0,
+          "cesm2": 71.0,
+          "foci": 3.0,
+          "gfdl-cm4": -7.0,
+          "gfdl-esm4": -3.0,
+          "giss-e2-1-g": 3.0,
+          "hadgem3-gc31-ll": 10.0
+        }
+      },
+      "W41": {
+        "base_toe": 2084.0,
+        "median_dToE": 2.0,
+        "range": [
+          -11.0,
+          67.0
+        ],
+        "n_cens_gt2300": 0,
+        "cesm2_dToE": 67.0,
+        "per_kernel": {
+          "access-esm1-5": -7.0,
+          "canesm5": 4.0,
+          "cesm2": 67.0,
+          "foci": 2.0,
+          "gfdl-cm4": -11.0,
+          "gfdl-esm4": -10.0,
+          "giss-e2-1-g": 2.0,
+          "hadgem3-gc31-ll": 5.0
+        }
+      }
+    },
+    "extended_2300_so40_k0": {
+      "n_models": 4,
+      "no_mw_k0_2015_2300": 2015.0,
+      "F3a_const_0p166": {
+        "ACCESS-CM2_3m": 2015.0,
+        "CanESM5-1_1m": 2015.0,
+        "CanESM5_3m": 2015.0
+      },
+      "F5_const_0p50": {
+        "ACCESS-CM2_3m": 2114.0,
+        "CanESM5-1_1m": 2113.0,
+        "CanESM5_3m": 2112.0
+      }
+    },
+    "so40_k0_window_convergence_L10_40": {
+      "ssp126__F0_zero": {
+        "L10": 2093.0,
+        "L15": 2095.0,
+        "L20": 2015.0,
+        "L30": 2015.0,
+        "L40": 2015.0
+      },
+      "ssp126__F1_sofia_ssp126_0p015": {
+        "L10": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2093.0,
+            "CanESM5-1_1m": 2093.0,
+            "CanESM5_3m": 2093.0
+          },
+          "n_cens": 0
+        },
+        "L15": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2096.0,
+            "CanESM5-1_1m": 2097.0,
+            "CanESM5_3m": 2095.0
+          },
+          "n_cens": 0
+        },
+        "L20": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 1
+        },
+        "L30": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "L40": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        }
+      },
+      "ssp126__F1b_ramp_0p015": {
+        "L10": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
+          "n_cens": 3
+        },
+        "L15": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2098.0,
+            "CanESM5-1_1m": 2097.0,
+            "CanESM5_3m": 2097.0
+          },
+          "n_cens": 0
+        },
+        "L20": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
+          "n_cens": 3
+        },
+        "L30": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "L40": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        }
+      },
+      "ssp245__F0_zero": {
+        "L10": 2015.0,
+        "L15": 2015.0,
+        "L20": 2015.0,
+        "L30": 2015.0,
+        "L40": 2015.0
+      },
+      "ssp245__F2b_mod_ramp_0p05": {
+        "L10": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "L15": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "L20": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "L30": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "L40": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        }
+      },
+      "ssp370__F0_zero": {
+        "L10": 2015.0,
+        "L15": 2015.0,
+        "L20": 2015.0,
+        "L30": 2015.0,
+        "L40": 2015.0
+      },
+      "ssp370__F3a_sofia_ssp585_anom": {
+        "L10": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2095.0,
+            "CanESM5-1_1m": 2098.0,
+            "CanESM5_3m": 2094.0
+          },
+          "n_cens": 0
+        },
+        "L15": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2098.0,
+            "CanESM5-1_1m": 2100.0,
+            "CanESM5_3m": 2094.0
+          },
+          "n_cens": 0
+        },
+        "L20": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2100.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2094.0
+          },
+          "n_cens": 0
+        },
+        "L30": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 1
+        },
+        "L40": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 1
+        }
+      },
+      "ssp585__F0_zero": {
+        "L10": 2015.0,
+        "L15": 2015.0,
+        "L20": 2015.0,
+        "L30": 2015.0,
+        "L40": 2015.0
+      },
+      "ssp585__F3a_sofia_ssp585_anom": {
+        "L10": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2092.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "L15": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2092.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "L20": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2093.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "L30": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "L40": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        }
+      }
+    },
+    "sadai_2025_benchmark": {
+      "F2b_mod_ramp_0p05": {
+        "cum_GMSLR_m": 0.126,
+        "sadai_ref_GMSLR_m": 0.13,
+        "sadai_ref_GMST_K": -0.29,
+        "duhamel_dT_glob_tas8_med_K": -0.14,
+        "duhamel_dT_glob_tas8_range_K": [
+          -0.205,
+          -0.076
+        ],
+        "duhamel_dT_glob_cesm2_K": -0.16,
+        "duhamel_dT_glob_sst3_med_K": -0.105
+      },
+      "F3a_sofia_ssp585_anom": {
+        "cum_GMSLR_m": 0.313,
+        "sadai_ref_GMSLR_m": 0.34,
+        "sadai_ref_GMST_K": -0.33,
+        "duhamel_dT_glob_tas8_med_K": -0.388,
+        "duhamel_dT_glob_tas8_range_K": [
+          -0.652,
+          -0.247
+        ],
+        "duhamel_dT_glob_cesm2_K": -0.545,
+        "duhamel_dT_glob_sst3_med_K": -0.375
+      }
+    },
+    "so40_k0_kernel_window_convergence": {
+      "ssp126__F1_sofia_ssp126_0p015": {
+        "W1": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2098.0,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 1
+        },
+        "W7": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 1
+        },
+        "W11": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 1
+        },
+        "W15": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 1
+        },
+        "W21": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2100.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "W31": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2099.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        }
+      },
+      "ssp126__F1b_ramp_0p015": {
+        "W1": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
+          "n_cens": 3
+        },
+        "W7": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
+          "n_cens": 3
+        },
+        "W11": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
+          "n_cens": 3
+        },
+        "W15": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
+          "n_cens": 3
+        },
+        "W21": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
+          "n_cens": 3
+        },
+        "W31": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
+          "n_cens": 3
+        }
+      },
+      "ssp245__F2b_mod_ramp_0p05": {
+        "W1": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "W7": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "W11": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "W15": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "W21": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "W31": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        }
+      },
+      "ssp370__F3a_sofia_ssp585_anom": {
+        "W1": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": 2100.0
+          },
+          "n_cens": 2
+        },
+        "W7": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": 2099.0
+          },
+          "n_cens": 2
+        },
+        "W11": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": 2098.0
+          },
+          "n_cens": 2
+        },
+        "W15": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2100.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2094.0
+          },
+          "n_cens": 0
+        },
+        "W21": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2098.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "W31": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2096.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2092.0
+          },
+          "n_cens": 0
+        }
+      },
+      "ssp585__F3a_sofia_ssp585_anom": {
+        "W1": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2096.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "W7": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2096.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "W11": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2095.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "W15": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2093.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "W21": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2091.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "W31": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2091.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        }
+      }
+    },
+    "so40_k0_theilsen_check": {
+      "no_mw": {
+        "ssp126": {
+          "k0": 2015.0,
+          "min_K_per_dec": 0.0036
+        },
+        "ssp245": {
+          "k0": 2015.0,
+          "min_K_per_dec": 0.0963
+        },
+        "ssp370": {
+          "k0": 2015.0,
+          "min_K_per_dec": 0.1122
+        },
+        "ssp585": {
+          "k0": 2015.0,
+          "min_K_per_dec": 0.1177
+        }
+      },
+      "with_mw": {
+        "ssp126__F1_sofia_ssp126_0p015": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 1
+        },
+        "ssp126__F1b_ramp_0p015": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
+          "n_cens": 3
+        },
+        "ssp245__F2b_mod_ramp_0p05": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "ssp370__F3a_sofia_ssp585_anom": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2100.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2094.0
+          },
+          "n_cens": 0
+        },
+        "ssp585__F3a_sofia_ssp585_anom": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2095.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        }
+      }
+    },
+    "so40_final_trend_variance_decomp": {
+      "ssp126": {
+        "n_models": 35,
+        "mean_K_per_dec": 0.0081,
+        "sd_total_K_per_dec": 0.0529,
+        "sigma_internal_K_per_dec": 0.0618,
+        "sd_structural_K_per_dec": 0.0,
+        "frac_internal_var": 1.0,
+        "corr_bSO_bGlob": 0.446
+      },
+      "ssp245": {
+        "n_models": 35,
+        "mean_K_per_dec": 0.0948,
+        "sd_total_K_per_dec": 0.0747,
+        "sigma_internal_K_per_dec": 0.0618,
+        "sd_structural_K_per_dec": 0.0419,
+        "frac_internal_var": 0.685,
+        "corr_bSO_bGlob": 0.6
+      },
+      "ssp370": {
+        "n_models": 34,
+        "mean_K_per_dec": 0.2693,
+        "sd_total_K_per_dec": 0.1038,
+        "sigma_internal_K_per_dec": 0.0618,
+        "sd_structural_K_per_dec": 0.0834,
+        "frac_internal_var": 0.355,
+        "corr_bSO_bGlob": 0.795
+      },
+      "ssp585": {
+        "n_models": 36,
+        "mean_K_per_dec": 0.3738,
+        "sd_total_K_per_dec": 0.1505,
+        "sigma_internal_K_per_dec": 0.0618,
+        "sd_structural_K_per_dec": 0.1372,
+        "frac_internal_var": 0.169,
+        "corr_bSO_bGlob": 0.858
+      }
+    },
+    "sofia_picontrol_drift_k0": {
+      "picontrol_drift_K_per_century": {
+        "ACCESS-CM2_3m": 0.093,
+        "CanESM5_3m": 0.0184,
+        "CanESM5-1_1m": -0.2256
+      },
+      "linear_detrend_piC_k0": {
+        "ssp126__F1_sofia_ssp126_0p015": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2099.0,
+            "CanESM5-1_1m": 2099.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "ssp126__F1b_ramp_0p015": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
+          "n_cens": 3
+        },
+        "ssp245__F2b_mod_ramp_0p05": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "ssp370__F3a_sofia_ssp585_anom": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2100.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "ssp585__F3a_sofia_ssp585_anom": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        }
+      }
+    },
+    "sublinear_flux_scaling_k0": {
+      "ssp126__F1b_ramp_0p015": {
+        "p_0.75": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
+          "n_cens": 3
+        },
+        "p_0.80": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
+          "n_cens": 3
+        },
+        "p_0.85": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
+          "n_cens": 3
+        },
+        "p_1.00": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
+          "n_cens": 3
+        }
+      },
+      "ssp245__F2b_mod_ramp_0p05": {
+        "p_0.75": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "p_0.80": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "p_0.85": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "p_1.00": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        }
+      },
+      "ssp370__F3a_sofia_ssp585_anom": {
+        "p_0.75": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2096.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "p_0.80": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2097.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "p_0.85": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2098.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "p_1.00": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2100.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2094.0
+          },
+          "n_cens": 0
+        }
+      },
+      "ssp585__F3a_sofia_ssp585_anom": {
+        "p_0.75": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "p_0.80": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "p_0.85": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        },
+        "p_1.00": {
+          "per_kernel": {
+            "ACCESS-CM2_3m": 2093.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
+          "n_cens": 0
+        }
       }
     }
   },
@@ -463,6 +2639,7 @@
   "phase_boundary_F2100": {
     "ssp126": {
       "n_models_complete2100": 33,
+      "base_so40_k0": 2015.0,
       "base_so40_k2": null,
       "base_eq_ew_raw_k1": null,
       "base_eq_ew_smooth31_k1": null,
@@ -470,6 +2647,13 @@
       "curve": [
         {
           "F_2100_Sv": 0.0,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": null,
@@ -481,6 +2665,13 @@
         },
         {
           "F_2100_Sv": 0.015,
+          "dToE_so40_k0_sst3_med": null,
+          "dToE_so40_k0_cens": 3,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": null,
@@ -492,6 +2683,13 @@
         },
         {
           "F_2100_Sv": 0.03,
+          "dToE_so40_k0_sst3_med": null,
+          "dToE_so40_k0_cens": 3,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": null,
@@ -503,6 +2701,13 @@
         },
         {
           "F_2100_Sv": 0.05,
+          "dToE_so40_k0_sst3_med": null,
+          "dToE_so40_k0_cens": 3,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": null,
@@ -514,6 +2719,13 @@
         },
         {
           "F_2100_Sv": 0.075,
+          "dToE_so40_k0_sst3_med": null,
+          "dToE_so40_k0_cens": 3,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": null,
@@ -525,6 +2737,13 @@
         },
         {
           "F_2100_Sv": 0.1,
+          "dToE_so40_k0_sst3_med": null,
+          "dToE_so40_k0_cens": 3,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": null,
@@ -536,6 +2755,13 @@
         },
         {
           "F_2100_Sv": 0.15,
+          "dToE_so40_k0_sst3_med": null,
+          "dToE_so40_k0_cens": 3,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": null,
@@ -547,6 +2773,13 @@
         },
         {
           "F_2100_Sv": 0.2,
+          "dToE_so40_k0_sst3_med": null,
+          "dToE_so40_k0_cens": 3,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": null,
@@ -558,6 +2791,13 @@
         },
         {
           "F_2100_Sv": 0.25,
+          "dToE_so40_k0_sst3_med": null,
+          "dToE_so40_k0_cens": 3,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": null,
@@ -569,6 +2809,13 @@
         },
         {
           "F_2100_Sv": 0.35,
+          "dToE_so40_k0_sst3_med": null,
+          "dToE_so40_k0_cens": 3,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": null,
@@ -580,6 +2827,13 @@
         },
         {
           "F_2100_Sv": 0.5,
+          "dToE_so40_k0_sst3_med": null,
+          "dToE_so40_k0_cens": 3,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": null,
@@ -593,6 +2847,7 @@
     },
     "ssp245": {
       "n_models_complete2100": 33,
+      "base_so40_k0": 2015.0,
       "base_so40_k2": null,
       "base_eq_ew_raw_k1": null,
       "base_eq_ew_smooth31_k1": null,
@@ -600,6 +2855,13 @@
       "curve": [
         {
           "F_2100_Sv": 0.0,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": null,
@@ -611,6 +2873,13 @@
         },
         {
           "F_2100_Sv": 0.015,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": null,
@@ -622,6 +2891,13 @@
         },
         {
           "F_2100_Sv": 0.03,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": null,
@@ -633,6 +2909,13 @@
         },
         {
           "F_2100_Sv": 0.05,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": null,
@@ -644,6 +2927,13 @@
         },
         {
           "F_2100_Sv": 0.075,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": null,
@@ -655,6 +2945,13 @@
         },
         {
           "F_2100_Sv": 0.1,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 2,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": null
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": null,
@@ -666,6 +2963,13 @@
         },
         {
           "F_2100_Sv": 0.15,
+          "dToE_so40_k0_sst3_med": null,
+          "dToE_so40_k0_cens": 3,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": null,
@@ -677,6 +2981,13 @@
         },
         {
           "F_2100_Sv": 0.2,
+          "dToE_so40_k0_sst3_med": null,
+          "dToE_so40_k0_cens": 3,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": null,
@@ -688,6 +2999,13 @@
         },
         {
           "F_2100_Sv": 0.25,
+          "dToE_so40_k0_sst3_med": null,
+          "dToE_so40_k0_cens": 3,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": null,
@@ -699,6 +3017,13 @@
         },
         {
           "F_2100_Sv": 0.35,
+          "dToE_so40_k0_sst3_med": null,
+          "dToE_so40_k0_cens": 3,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": null,
@@ -710,6 +3035,13 @@
         },
         {
           "F_2100_Sv": 0.5,
+          "dToE_so40_k0_sst3_med": null,
+          "dToE_so40_k0_cens": 3,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": null,
@@ -723,6 +3055,7 @@
     },
     "ssp370": {
       "n_models_complete2100": 31,
+      "base_so40_k0": 2015.0,
       "base_so40_k2": 2018.0,
       "base_eq_ew_raw_k1": 2096.0,
       "base_eq_ew_smooth31_k1": 2082.0,
@@ -730,6 +3063,13 @@
       "curve": [
         {
           "F_2100_Sv": 0.0,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": 0.0,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": 0.0,
@@ -741,6 +3081,13 @@
         },
         {
           "F_2100_Sv": 0.015,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": 0.0,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": 0.0,
@@ -752,6 +3099,13 @@
         },
         {
           "F_2100_Sv": 0.03,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": 0.0,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": 0.0,
@@ -763,6 +3117,13 @@
         },
         {
           "F_2100_Sv": 0.05,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": 0.0,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": 0.0,
@@ -774,6 +3135,13 @@
         },
         {
           "F_2100_Sv": 0.075,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": 0.0,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": 0.0,
@@ -785,6 +3153,13 @@
         },
         {
           "F_2100_Sv": 0.1,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": 0.0,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": 0.0,
@@ -796,6 +3171,13 @@
         },
         {
           "F_2100_Sv": 0.15,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": 33.5,
           "dToE_so40_cens": 1,
           "dToE_eq_ew_tas8_raw_med": 0.0,
@@ -807,6 +3189,13 @@
         },
         {
           "F_2100_Sv": 0.2,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 3,
           "dToE_eq_ew_tas8_raw_med": 0.0,
@@ -818,6 +3207,13 @@
         },
         {
           "F_2100_Sv": 0.25,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 1,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 3,
           "dToE_eq_ew_tas8_raw_med": 0.0,
@@ -829,6 +3225,13 @@
         },
         {
           "F_2100_Sv": 0.35,
+          "dToE_so40_k0_sst3_med": null,
+          "dToE_so40_k0_cens": 3,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 3,
           "dToE_eq_ew_tas8_raw_med": 0.0,
@@ -840,6 +3243,13 @@
         },
         {
           "F_2100_Sv": 0.5,
+          "dToE_so40_k0_sst3_med": null,
+          "dToE_so40_k0_cens": 3,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 3,
           "dToE_eq_ew_tas8_raw_med": 0.0,
@@ -853,6 +3263,7 @@
     },
     "ssp585": {
       "n_models_complete2100": 34,
+      "base_so40_k0": 2015.0,
       "base_so40_k2": 2017.0,
       "base_eq_ew_raw_k1": 2093.0,
       "base_eq_ew_smooth31_k1": 2067.0,
@@ -860,6 +3271,13 @@
       "curve": [
         {
           "F_2100_Sv": 0.0,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": 0.0,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": 0.0,
@@ -871,6 +3289,13 @@
         },
         {
           "F_2100_Sv": 0.015,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": 0.0,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": 0.0,
@@ -882,6 +3307,13 @@
         },
         {
           "F_2100_Sv": 0.03,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": 0.0,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": 0.0,
@@ -893,6 +3325,13 @@
         },
         {
           "F_2100_Sv": 0.05,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": 0.0,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": 0.0,
@@ -904,6 +3343,13 @@
         },
         {
           "F_2100_Sv": 0.075,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": 0.0,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": 0.0,
@@ -915,6 +3361,13 @@
         },
         {
           "F_2100_Sv": 0.1,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": 0.0,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": 0.0,
@@ -926,6 +3379,13 @@
         },
         {
           "F_2100_Sv": 0.15,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": 0.0,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": 0.0,
@@ -937,6 +3397,13 @@
         },
         {
           "F_2100_Sv": 0.2,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": 0.0,
           "dToE_so40_cens": 0,
           "dToE_eq_ew_tas8_raw_med": 0.0,
@@ -948,6 +3415,13 @@
         },
         {
           "F_2100_Sv": 0.25,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 0,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": 2015.0,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": 0.0,
           "dToE_so40_cens": 1,
           "dToE_eq_ew_tas8_raw_med": 4.0,
@@ -959,6 +3433,13 @@
         },
         {
           "F_2100_Sv": 0.35,
+          "dToE_so40_k0_sst3_med": 0.0,
+          "dToE_so40_k0_cens": 1,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": 2015.0,
+            "CanESM5_3m": 2015.0
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 3,
           "dToE_eq_ew_tas8_raw_med": 4.0,
@@ -970,6 +3451,13 @@
         },
         {
           "F_2100_Sv": 0.5,
+          "dToE_so40_k0_sst3_med": null,
+          "dToE_so40_k0_cens": 3,
+          "so40_k0_per_kernel": {
+            "ACCESS-CM2_3m": null,
+            "CanESM5-1_1m": null,
+            "CanESM5_3m": null
+          },
           "dToE_so40_sst3_med": null,
           "dToE_so40_cens": 3,
           "dToE_eq_ew_tas8_raw_med": 2.0,
