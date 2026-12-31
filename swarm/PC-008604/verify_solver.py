@@ -13,7 +13,7 @@ Checks:
      adiabatic cooling, CR escape mode (advective, Bohm, Kolmogorov), and
      rigidity-scaled heavy nuclei (He, N, Fe) survival check.
 
-Writes compact JSON/CSV summaries to submission/PC-008604/verify_*.
+Writes compact JSON/CSV summaries to verify_* in this directory.
 """
 
 import json
@@ -160,8 +160,6 @@ def benchmark_am3(df):
         m = res["metrics"]
         fn = name.replace(" ", "_")
         ref_dir = os.path.join(HERE, "data", "am3_ref")
-        if not os.path.exists(ref_dir):
-            ref_dir = os.path.join(ROOT, ".tmp/pc008604/xrod")
         ph = pd.read_csv(os.path.join(ref_dir, f"{fn}_photons.csv"))
         nu = pd.read_csv(os.path.join(ref_dir, f"{fn}_neutrinos.csv"))
         E = ph["Energy"].values
@@ -357,8 +355,6 @@ def convergence_tests(df):
 
 def main():
     csv_path = os.path.join(HERE, "data", "model_parameters.csv")
-    if not os.path.exists(csv_path):
-        csv_path = os.path.join(ROOT, ".tmp/xrod_model_parameters.csv")
     df = pd.read_csv(csv_path)
     print("1. Microphysics & cooling-break analytic checks...")
     micro = check_microphysics()

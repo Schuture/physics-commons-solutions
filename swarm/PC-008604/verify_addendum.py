@@ -276,8 +276,8 @@ def run_psyn_refit_audit(states_full):
          - baseline gamma_p_max vs raised gamma_p_max=(7.5,6.0,4.5)e9 reproducing anchor TeV
       2. Quiescent 3C 279 (FSRQ_Q_3C279) converged like-for-like comparison:
          - A_hybrid_pgBH at f_had=0.193 (grid), f_had=0.213 (rTeV<=10 boundary), f_had=1.00 (excluded)
-         - B_proton_synch at fixed alpha_e=2.75 (opt-fit & gmean_ox-fit, showing no overlap between rX>=1/3 & rTeV<=10)
-         - B_proton_synch at refitted alpha_e=1.50 & 1.80 (converged two-sided SED-allowed at B=60,80,100 G)
+         - B_proton_synch at fixed alpha_e=2.75 (B=30-120 G opt-fit & B=60-100 G gmean_ox-fit, showing no overlap between rX>=1/3 & rTeV<=10)
+         - B_proton_synch at refitted alpha_e=1.50 (converged two-sided SED-allowed at B=60,80,100 G)
     """
     rows = []
 
@@ -356,12 +356,13 @@ def run_psyn_refit_audit(states_full):
             r = rms.solve_fixed_FGeV(sv_fast, b_3c, F_tgt_3c, lp, b_3c.L_e, fr, Le_floor_frac=1e-4, solver_final=sv_fin)
         add_row("FSRQ_Q_3C279", vtag, "A_hybrid_pgBH", r, am_3c, b_3c)
 
-    for B_p in [60.0, 80.0, 100.0]:
+    for B_p in [30.0, 50.0, 60.0, 80.0, 92.0, 100.0, 120.0]:
         gp_p = st_3c["gpmax_psyn"] * math.sqrt(st_3c["B_psyn"] / B_p)
-        for vtag, ae_v, gem_m, tmode in [
-            ("psyn_fixed_ae2.75_opt", 2.75, 1.0, "opt"),
-            ("psyn_refit_ae1.50_gm", 1.50, 2.0, "gmean_ox"),
-        ]:
+        variants = [("psyn_fixed_ae2.75_opt", 2.75, 1.0, "opt")]
+        if B_p in (60.0, 80.0, 100.0):
+            variants.append(("psyn_fixed_ae2.75_gm", 2.75, 1.0, "gmean_ox"))
+            variants.append(("psyn_refit_ae1.50_gm", 1.50, 2.0, "gmean_ox"))
+        for vtag, ae_v, gem_m, tmode in variants:
             r = rms.fit_proton_synch_point(
                 sv_fast, sv_fin, b_3c, B_p, gp_p, am_3c, F_tgt_3c,
                 alpha_e_override=ae_v, gemax_mult=gem_m, target_mode=tmode,
@@ -378,6 +379,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only-mu", action="store_true", help="only regenerate verify_muon_cooling.csv")
     ap.add_argument("--only-refit", action="store_true", help="only regenerate verify_psyn_refit.csv")
+    ap.add_argument("--only-blr-highiter", action="store_true", help="only regenerate verify_blr_profile_sensitivity.csv and verify_r1_highiter.csv")
     args = ap.parse_args()
     df_cat = pd.read_csv(os.path.join(HERE, "data", "model_parameters.csv"))
     states_list = rms.build_states(df_cat)
@@ -387,6 +389,10 @@ def main():
         run_psyn_refit_audit(states_full)
         return
     df_sw = pd.read_csv(os.path.join(HERE, "sweep_results.csv"))
+    if args.only_blr_highiter:
+        run_blr_profile_sensitivity(states_map)
+        run_r1_highiter_audit(df_cat, df_sw, states_map)
+        return
     run_muon_cooling_audit(df_sw, states_map)
     if args.only_mu:
         return

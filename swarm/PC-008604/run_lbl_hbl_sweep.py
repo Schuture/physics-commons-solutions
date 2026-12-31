@@ -63,8 +63,6 @@ def main():
     args = ap.parse_args()
 
     csv_path = os.path.join(HERE, "data", "model_parameters.csv")
-    if not os.path.exists(csv_path):
-        csv_path = os.path.join(ROOT, ".tmp/xrod_model_parameters.csv")
     df = pd.read_csv(csv_path)
     all_states = rms.build_states(df)[3:]  # LBL_Q, LBL_F, HBL_Q, HBL_F
     cfg_fast = ls.SolverConfig(n_dec_e=12, n_dec_p=12, n_dec_ph=12, max_iter=25, tol=5e-4, damping=0.55)

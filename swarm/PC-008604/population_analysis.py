@@ -17,10 +17,10 @@ Tests consistency against opened published constraints:
   - Rodrigues+ (2026, arXiv:2508.18345): PKS 0605-08 comparison
 
 Outputs:
-  submission/PC-008604/pop_catalog_audit.json
-  submission/PC-008604/pop_scenarios.csv
-  submission/PC-008604/pop_bounds_per_class.csv
-  submission/PC-008604/pop_overlap_comparison.csv
+  pop_catalog_audit.json
+  pop_scenarios.csv
+  pop_bounds_per_class.csv
+  pop_overlap_comparison.csv
 """
 
 import json
@@ -152,8 +152,6 @@ def interp_curve(df_sw, state_id, regime, f_target):
 
 def main():
     csv_path = os.path.join(HERE, "data", "model_parameters.csv")
-    if not os.path.exists(csv_path):
-        csv_path = os.path.join(ROOT, ".tmp/xrod_model_parameters.csv")
     df_cat = pd.read_csv(csv_path)
     df_sw = pd.read_csv(os.path.join(HERE, "sweep_results.csv"))
     with open(os.path.join(HERE, "sweep_summary.json")) as f:
@@ -375,6 +373,7 @@ def main():
                     "r_nu_at_f1": sc["r_nu"], "r_cr_at_f1": sc["r_cr"],
                     "pct_IC_pop_at_f1": pct_pop,
                     "f_had_max_ACT_5pct": 1.0 if pct_pop <= 5.0 else 5.0 / pct_pop,
+                    "f_had_max_2LAC_17pct": 1.0 if pct_pop <= 17.0 else 17.0 / pct_pop,
                     "f_had_max_2LAC_27pct": 1.0 if pct_pop <= 27.0 else 27.0 / pct_pop,
                     "f_had_max_2LAC_50pct": 1.0 if pct_pop <= 50.0 else 50.0 / pct_pop,
                     "censored_2LAC_50pct": False,
@@ -391,7 +390,7 @@ def main():
                 def fmax(lim):
                     ok = fg[pcts <= lim]
                     return float(ok.max()) if len(ok) else 0.0
-                f5, f27, f50 = fmax(5.0), fmax(27.0), fmax(50.0)
+                f5, f17, f27, f50 = fmax(5.0), fmax(17.0), fmax(27.0), fmax(50.0)
                 cens50 = bool(pcts[-1] <= 50.0 and f_cap < 0.99)
                 sc27 = interp_curve(df_sw, sid, reg, f27)
                 sc5 = interp_curve(df_sw, sid, reg, f5)
@@ -403,6 +402,7 @@ def main():
                     "r_nu_at_f1": sc1["r_nu"], "r_cr_at_f1": sc1["r_cr"],
                     "pct_IC_pop_at_f1": float(pcts[-1]),
                     "f_had_max_ACT_5pct": f5,
+                    "f_had_max_2LAC_17pct": f17,
                     "f_had_max_2LAC_27pct": f27,
                     "f_had_max_2LAC_50pct": f50,
                     "censored_2LAC_50pct": cens50,

@@ -12,9 +12,9 @@ Answers the open question of PC-008604 directly:
   and direct checks of the exact analytic calorimetric bounds.
 
 Outputs:
-  submission/PC-008604/sweep_results.csv
-  submission/PC-008604/sweep_summary.json
-  submission/PC-008604/sweep_representative_seds.npz
+  sweep_results.csv
+  sweep_summary.json
+  sweep_representative_seds.npz
 """
 
 import json
@@ -393,8 +393,6 @@ def main():
         return
 
     csv_path = os.path.join(HERE, "data", "model_parameters.csv")
-    if not os.path.exists(csv_path):
-        csv_path = os.path.join(ROOT, ".tmp/xrod_model_parameters.csv")
     df = pd.read_csv(csv_path)
     states = build_states(df)
     if args.patch_3c279:

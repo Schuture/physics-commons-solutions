@@ -1,6 +1,6 @@
 # Data Sources and Provenance (`PC-008604`)
 
-All files in `submission/PC-008604/data/` were fetched directly from public, non-gated HTTPS endpoints (no CAPTCHAs or anti-bot bypasses; no `zenodo.org` access).
+All files in `data/` were fetched directly from public, non-gated HTTPS endpoints (no CAPTCHAs or anti-bot bypasses; no `zenodo.org` access).
 
 | Local File | Source URL | SHA-256 | Citation / Notes |
 |---|---|---|---|
