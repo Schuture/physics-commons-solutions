@@ -197,6 +197,7 @@ def fig3_classes_and_global(dd, outdir):
         ("on_ridge_comp", "On-ridge (+comp)"),
         ("near_ridge_thermal", "Near-ridge (thermal)"),
         ("young_ocean_lt20Myr", "Young ocean (<20 Myr)"),
+        ("old_ocean_weak_fast", "Old ocean (weak/fast)"),
         ("old_ocean_gt50Myr_fast", "Old ocean (>50 Myr, fast)"),
         ("old_ocean_gt50Myr_slow", "Old ocean (>50 Myr, slow)"),
         ("old_ocean_comp50", "Old ocean (50% comp)"),
@@ -227,23 +228,25 @@ def fig3_classes_and_global(dd, outdir):
     ax.axvline(45, color="k", ls="--", lw=1.0)
     ax.set_yticks(ys); ax.set_yticklabels([o[1] for o in order], fontsize=8)
     ax.invert_yaxis()
-    ax.set_xlabel(r"Predicted decay time $\tau$ (Myr)")
-    ax.set_title(r"(a) Swell-class $\tau$ across SSC mappings")
+    ax.set_xlabel(r"Predicted steady-state $\tau$ (Myr)")
+    ax.set_title(r"(a) Steady-state class $\tau$ (consistent $t_{\mathrm{age}}=\infty$)")
     ax.set_xlim(0, 310); ax.grid(axis="x", alpha=0.25); ax.legend(loc="upper right", fontsize=6.8)
 
-    # (b) Benchmark swells comparing mult_Bi vs div_tau against literature constraints
+    # (b) Paired steady-state vs finite-age benchmark swells (mult_Bi vs div_tau)
     ax = axes[1]
     br_mb = syn["benchmark_swells_by_mapping_myr"]["mult_Bi"]
     br_dt = syn["benchmark_swells_by_mapping_myr"]["div_tau"]
     blist = [
-        ("Iceland_thermal", "Iceland (th.)", 45.0, 12.0),
-        ("Iceland_th_plus_comp", "Iceland (+comp)", 45.0, 12.0),
-        ("Hawaii_steady_thermal", "Hawaii (steady th.)", 43.0, 8.0),
-        ("Hawaii_steady_comp25", "Hawaii (+25% comp)", 43.0, 8.0),
-        ("Hawaii_grow2p5x_70Myr", "Hawaii (2-3x growth)", 43.0, 8.0),
-        ("Hawaii_lowEta_SSC", "Hawaii (low-eta SSC)", 23.5, 2.0),
-        ("Louisville_weak", "Louisville (weak)", np.nan, np.nan),
-        ("CapeVerde_slow_old", "Cape Verde (slow old)", np.nan, np.nan),
+        ("Iceland_th_plus_comp_steady", "Iceland (+comp, steady)", 45.0, 12.0),
+        ("Iceland_th_plus_comp_t60",    "Iceland (+comp, 60 Myr)", 45.0, 12.0),
+        ("Hawaii_steady_thermal",       "Hawaii (steady th.)", 43.0, 8.0),
+        ("Hawaii_const_t70_thermal",    "Hawaii (const, 70 Myr)", 43.0, 8.0),
+        ("Hawaii_grow2p5x_70Myr",       "Hawaii (2-3x, 70 Myr)", 43.0, 8.0),
+        ("Hawaii_lowEta_SSC_steady",    "Hawaii (low-eta, steady)", 23.5, 2.0),
+        ("Louisville_weak_steady",      "Louisville (steady)", np.nan, np.nan),
+        ("Louisville_weak_t75",         "Louisville (75 Myr)", np.nan, np.nan),
+        ("CapeVerde_slow_old_steady",   "Cape Verde (steady)", np.nan, np.nan),
+        ("CapeVerde_slow_old_t50",      "Cape Verde (50 Myr)", np.nan, np.nan),
     ]
     yb = np.arange(len(blist))
     for i, (k, _, obs, oerr) in enumerate(blist):
@@ -281,11 +284,16 @@ def fig3_classes_and_global(dd, outdir):
     u_line = np.logspace(0.3, 2.2, 50)
     ax.loglog(u_line, 2500.0 / u_line, "k:", lw=1.1, label=r"$\propto U^{-1}$ ($L_{\mathrm{eff}}=2500$ km)")
     ax.axhline(45.0, color="gray", ls="--", lw=0.9)
+    annot_offsets = {
+        "Hawaii": (4, 2), "Iceland": (4, 2), "Cape Verde": (4, -6),
+        "Louisville": (4, -2), "Reunion": (4, 2), "Afar": (-22, 4),
+    }
     for r in cat:
-        if r["name"] in ("Hawaii", "Iceland", "Cape Verde", "Louisville", "Easter", "Reunion", "Afar"):
+        if r["name"] in annot_offsets:
+            q20 = fl(r["QB_hoggard2020_mgs"]); qka = fl(r["QB_ka2014_geom_mgs"])
             u = fl(r["U_impl_hs3_mmyr"]); tk = fl(r["tau_vs_ka_geom_myr"])
-            if np.isfinite(u) and np.isfinite(tk) and tk > 0:
-                ax.annotate(r["name"], (u, tk), fontsize=6.5, xytext=(3, 2), textcoords="offset points")
+            if np.isfinite(q20) and q20 > 0.1 and np.isfinite(qka) and qka > 0.05 and np.isfinite(u) and np.isfinite(tk) and tk > 0:
+                ax.annotate(r["name"], (u, tk), fontsize=6.5, xytext=annot_offsets[r["name"]], textcoords="offset points")
     ax.set_xlabel(r"Implied HS3 plate speed $U$ (mm yr$^{-1}$)")
     ax.set_ylabel(r"$45\,(Q_{B,\mathrm{H20}}/Q_{B,\mathrm{KA,geom}})$ (Myr)")
     ax.set_title(rf"(c) Catalog test (slope={ort['loglog_slope_U_ocean']:.2f}, $\rho={ort['spearman_rho_ocean']:.2f}$)", fontsize=9.5)
@@ -324,11 +332,15 @@ def fig4_convergence_and_bias(dd, outdir):
     ax.set_title("(b) 3D lubrication convergence")
     ax.grid(alpha=0.25); ax.legend(fontsize=7.5)
 
-    # (c) Growing-flux calibration bias
+    # (c) Growing-flux and finite-age bias
     ax = axes[1, 0]
-    tau_true = np.linspace(15, 120, 100)
-    for mult, lbl, col in [(1.0, "Steady flux (1x)", "k"), (2.0, "2x / 70 Myr", "#1f4e79"),
-                           (3.0, "3x / 70 Myr", "#d95f02"), (0.5, "Waning 0.5x / 70 Myr", "#2e8b57")]:
+    tau_true = np.linspace(15, 160, 120)
+    ax.plot(tau_true, tau_true * (1.0 - np.exp(-50.0 / tau_true)), lw=1.6, ls="--", color="#525252",
+            label="Const. flux ($t_{\\mathrm{age}}=50$ Myr)")
+    for mult, lbl, col in [(1.0, "Const. flux ($t_{\\mathrm{age}}=70$ Myr)", "k"),
+                           (2.0, "2x / 70 Myr", "#1f4e79"),
+                           (3.0, "3x / 70 Myr", "#d95f02"),
+                           (0.5, "Waning 0.5x / 70 Myr", "#2e8b57")]:
         gam = np.log(mult) / 70.0
         lam = gam + 1.0 / tau_true
         tau_app = (1.0 - np.exp(-lam * 70.0)) / lam
@@ -336,8 +348,8 @@ def fig4_convergence_and_bias(dd, outdir):
     ax.axhline(43, color="red", ls=":", lw=1.0, label="Hawaii 43 Myr")
     ax.set_xlabel(r"True steady-state $\tau_{\mathrm{true}}$ (Myr)")
     ax.set_ylabel(r"Apparent $\tau_{\mathrm{app}} = (\rho_a-\rho_i)V/Q_B(t_0)$ (Myr)")
-    ax.set_title("(c) Transient flux bias ($t_{\\mathrm{age}}=70$ Myr)")
-    ax.grid(alpha=0.25); ax.legend(fontsize=7.5)
+    ax.set_title("(c) Finite-age & transient-flux bias")
+    ax.grid(alpha=0.25); ax.legend(fontsize=7.2)
 
     # (d) Direct test of SSC mappings vs 2D Stokes (Bi_bg = 0 and basal-BC runs)
     ax = axes[1, 1]
@@ -373,6 +385,156 @@ def fig4_convergence_and_bias(dd, outdir):
     plt.close(fig)
 
 
+def fig5_age_and_flux_audit(dd, outdir):
+    syn = json.load(open(os.path.join(dd, "synthesis_summary.json")))
+    fig, axes = plt.subplots(2, 2, figsize=(12.4, 9.2))
+
+    # (a) 1D MC uniform plume-age dependence across representative classes (mult_Bi solid, div_tau dashed)
+    ax = axes[0, 0]
+    age_keys = ["30", "50", "70", "100", "150", "steady"]
+    x_pos = np.arange(len(age_keys))
+    age_mb = syn["class_predictions_by_age_and_mapping_myr"]["mult_Bi"]
+    age_dt = syn["class_predictions_by_age_and_mapping_myr"]["div_tau"]
+    cls_plot = [
+        ("on_ridge_thermal", "On-ridge (thermal)", "#2e8b57"),
+        ("old_ocean_weak_fast", "Old ocean (weak/fast)", "#7570b3"),
+        ("old_ocean_gt50Myr_fast", "Old ocean (>50, fast)", "#1f4e79"),
+        ("old_ocean_gt50Myr_slow", "Old ocean (>50, slow)", "#d95f02"),
+        ("cont_mobile_magmatic", "Cont. mobile", "#e6ab02"),
+        ("cont_craton_amagmatic", "Craton / amagmatic", "#b2182b"),
+    ]
+    for k, lbl, col in cls_plot:
+        y_mb = [age_mb[a][k]["p50"] for a in age_keys]
+        y_dt = [age_dt[a][k]["p50"] for a in age_keys]
+        ax.plot(x_pos, y_mb, "o-", color=col, lw=1.8, ms=4.5, label=lbl)
+        ax.plot(x_pos, y_dt, "d--", color=col, lw=1.2, ms=3.8, alpha=0.75)
+    ax.axhspan(35, 55, color="gray", alpha=0.14)
+    ax.axhline(45.0, color="k", ls=":", lw=1.1, label="Hoggard 45 Myr")
+    ax.set_xticks(x_pos)
+    ax.set_xticklabels(["30", "50", "70", "100", "150", r"$\infty$ (steady)"])
+    ax.set_xlabel(r"Uniform plume age $t_{\mathrm{age}}$ (Myr, const. flux)")
+    ax.set_ylabel(r"Class median $\tau$ (Myr) [solid: mult_Bi, dashed: div_tau]")
+    ax.set_title("(a) 1D MC age dependence & 50 Myr verdict inversion")
+    ax.set_ylim(0, 225); ax.grid(alpha=0.25); ax.legend(fontsize=7.2, loc="upper left")
+
+    # (b) Direct 3D lubrication & 2D Stokes Robin-sponge finite-age evolution curves
+    ax = axes[0, 1]
+    lub_age = syn.get("lubrication3d_age_curves", [])
+    spg_age = syn.get("stokes2d_sponge_age_curves", [])
+    t_pts_3d = [30, 50, 70, 100, 120, 150, 200]
+    pick_3d = [
+        ("young_ocean_3d", "3D young ocean", "#2e8b57"),
+        ("louisville_3d_3e19", "3D Louisville (weak)", "#7570b3"),
+        ("hawaii_3d_SSC_3e19", "3D Hawaii (3e19)", "#1f4e79"),
+        ("iceland_3d_dT120_3e19", "3D Iceland (ridge)", "#17becf"),
+        ("capeverde_3d_3e19", "3D Cape Verde", "#d95f02"),
+        ("craton_220km_3d", "3D Craton (220 km)", "#b2182b"),
+    ]
+    for nm, lbl, col in pick_3d:
+        r_mb = [r for r in lub_age if r["name"] == nm and r["ssc_mode"] == "mult_Bi"]
+        r_dt = [r for r in lub_age if r["name"] == nm and r["ssc_mode"] == "div_tau"]
+        if r_mb:
+            ts, ys = [], []
+            for t in t_pts_3d:
+                v = fl(r_mb[0].get(f"tau_t{t}", ""))
+                if np.isfinite(v):
+                    ts.append(t); ys.append(v)
+            ax.plot(ts, ys, "o-", color=col, lw=1.7, ms=4.0, label=lbl)
+        if r_dt:
+            ts, ys = [], []
+            for t in t_pts_3d:
+                v = fl(r_dt[0].get(f"tau_t{t}", ""))
+                if np.isfinite(v):
+                    ts.append(t); ys.append(v)
+            ax.plot(ts, ys, "--", color=col, lw=1.1, alpha=0.7)
+    # Overlay 2D Stokes open-asthenosphere Robin-sponge (Bi=2) conductive & vigorous SSC
+    for nm, lbl, mk, col in [
+        ("Spg_Bi2_1e21", r"2D Stokes $Bi=2$ cond. ($\tau_{\mathrm{ab}}$)", "s:", "#404040"),
+        ("Spg_Bi2_3e18", r"2D Stokes $Bi=2$ $3\times 10^{18}$ ($\tau_{\mathrm{tot}}$)", "^:", "#000000"),
+    ]:
+        rr = [r for r in spg_age if r["name"] == nm]
+        if rr:
+            pref = "tau_ab_t" if "1e21" in nm else "tau_tot_t"
+            ts, ys = [], []
+            for t in (30, 50, 70, 100, 150):
+                v = fl(rr[0].get(f"{pref}{t}", ""))
+                if np.isfinite(v):
+                    ts.append(t); ys.append(v)
+            ax.plot(ts, ys, mk, color=col, lw=1.5, ms=4.8, label=lbl)
+    ax.axhspan(35, 55, color="gray", alpha=0.14)
+    ax.axhline(45.0, color="k", ls=":", lw=1.0)
+    ax.set_xlabel(r"Simulation duration / plume age $t_{\mathrm{age}}$ (Myr, const. flux)")
+    ax.set_ylabel(r"Direct PDE $\tau(t_{\mathrm{age}})$ (Myr)")
+    ax.set_title("(b) Direct 3D lubrication & 2D Stokes finite-age curves")
+    ax.set_xlim(22, 208); ax.set_ylim(15, 118); ax.grid(alpha=0.25); ax.legend(fontsize=6.8, loc="upper left", ncol=1)
+
+    # (c) Per-swell flux comparison vs independent & cross-sectional estimates
+    ax = axes[1, 0]
+    indep = syn["per_swell_independent_comparison"]
+    y_idx = np.arange(len(indep))
+    for i, r in enumerate(indep):
+        ax.plot([r["QB_steady_min_5map"], r["QB_steady_max_5map"]], [i - 0.18, i - 0.18],
+                color="#1f4e79", lw=4.0, solid_capstyle="round", label="Model steady (5 maps)" if i == 0 else "")
+        ax.plot(0.5 * (r["QB_steady_min_5map"] + r["QB_steady_max_5map"]), i - 0.18, "o",
+                color="#1f4e79", ms=3.8, zorder=5)
+        ax.plot([r["QB_t70_mult_Bi"], r["QB_t70_div_tau"]], [i + 0.18, i + 0.18],
+                color="#2e8b57", lw=2.8, solid_capstyle="round", label=r"Model $t_{\mathrm{age}}=70$ Myr" if i == 0 else "")
+        ax.plot(0.5 * (r["QB_t70_mult_Bi"] + r["QB_t70_div_tau"]), i + 0.18, "d",
+                color="#2e8b57", ms=3.5, zorder=5)
+        ax.plot(r["QB_H20_mgs"], i, "*", color="#525252", ms=6.5, zorder=5,
+                label="Hoggard 2020 (45 Myr)" if i == 0 else "")
+        is_ind = r["ref_type"].startswith("independent")
+        col_ref = "#d73027" if is_ind else "#e6ab02"
+        mk_ref = "o" if is_ind else "s"
+        if r["QB_ref_hi_mgs"] > r["QB_ref_lo_mgs"]:
+            ax.plot([r["QB_ref_lo_mgs"], r["QB_ref_hi_mgs"]], [i, i], color=col_ref, lw=2.2, zorder=4)
+        ax.plot(0.5 * (r["QB_ref_lo_mgs"] + r["QB_ref_hi_mgs"]), i, mk_ref, color=col_ref, ms=4.5, zorder=6,
+                label=("Indep. num./VSR/seis." if (is_ind and i == 0) else ("Sleep90 / KA14 geom" if (not is_ind and i == 4) else "")))
+    ax.set_xscale("log")
+    ax.set_yticks(y_idx); ax.set_yticklabels([r["name"] for r in indep], fontsize=8)
+    ax.invert_yaxis()
+    bvs = syn.get("per_swell_bias_vs_plate_speed", {})
+    sub_ttl = rf" (deficit vs $U$: $\rho={bvs.get('spearman_U_vs_ratio_multBi', -0.58):.2f}, p={bvs.get('p_all_multBi', 0.037):.3f}$)"
+    ax.set_xlabel(r"Buoyancy flux $Q_B$ (Mg s$^{-1}$)")
+    ax.set_title("(c) Per-swell fluxes vs references" + sub_ttl, fontsize=9.8)
+    ax.set_xlim(0.07, 25.0); ax.grid(True, which="both", alpha=0.22); ax.legend(fontsize=6.8, loc="lower right", framealpha=0.92)
+
+    # (d) Diagnostic 43-swell total sensitivity (why global-flux reduction is withdrawn)
+    ax = axes[1, 1]
+    diag = syn["global_flux_diagnostic_scenarios"]
+    pick = [
+        ("steady_no_ssc", "Steady (no_ssc)"),
+        ("steady_mult_Bi", "Steady (mult_Bi)"),
+        ("steady_div_tau", "Steady (div_tau)"),
+        ("t_age_150Myr_mult_Bi", r"$t_{\mathrm{age}}=150$ Myr (mult_Bi)"),
+        ("t_age_100Myr_mult_Bi", r"$t_{\mathrm{age}}=100$ Myr (mult_Bi)"),
+        ("t_age_70Myr_mult_Bi", r"$t_{\mathrm{age}}=70$ Myr (mult_Bi)"),
+        ("t_age_70Myr_div_tau", r"$t_{\mathrm{age}}=70$ Myr (div_tau)"),
+        ("t_age_50Myr_mult_Bi", r"$t_{\mathrm{age}}=50$ Myr (mult_Bi)"),
+        ("t_age_50Myr_div_tau", r"$t_{\mathrm{age}}=50$ Myr (div_tau)"),
+        ("steady_lowEta_2to6e18_div_tau", r"Steady, low $\eta_a$ (div_tau)"),
+        ("steady_fvis_0p60_mult_Bi", r"Steady, $f_{\mathrm{vis}}=0.60$ (mult_Bi)"),
+        ("steady_fvis_0p60_div_tau", r"Steady, $f_{\mathrm{vis}}=0.60$ (div_tau)"),
+    ]
+    d_idx = {d["scenario"]: d for d in diag}
+    yd = np.arange(len(pick))
+    for i, (sk, lbl) in enumerate(pick):
+        d = d_idx[sk]
+        col = "#1f4e79" if sk.startswith("steady_") and "lowEta" not in sk and "fvis" not in sk else ("#2e8b57" if "t_age" in sk else "#d95f02")
+        ax.plot([d["mag_QB_p16"], d["mag_QB_p84"]], [i, i], color=col, lw=3.2)
+        ax.plot(d["mag_QB_p50"], i, "o", color="white", mec=col, mew=1.5, ms=5.0, zorder=5)
+    ax.axvline(46.18, color="#d73027", ls="--", lw=1.4, label="Hoggard 2020 (46.18 Mg/s)")
+    ax.set_yticks(yd); ax.set_yticklabels([p[1] for p in pick], fontsize=7.8)
+    ax.invert_yaxis()
+    ax.set_xlabel(r"43-swell magmatic sum $Q_B$ (Mg s$^{-1}$)")
+    ax.set_title("(d) Diagnostic global-sum sensitivity (withdrawn)")
+    ax.set_xlim(15, 70); ax.grid(axis="x", alpha=0.25); ax.legend(fontsize=7.5, loc="upper right", framealpha=0.92)
+
+    plt.tight_layout()
+    plt.savefig(os.path.join(outdir, "fig5_age_and_flux_audit.png"))
+    plt.close(fig)
+
+
 def main():
     ap = argparse.ArgumentParser()
     base = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -384,7 +546,8 @@ def main():
     fig2_3d_and_analytical(args.datadir, args.outdir)
     fig3_classes_and_global(args.datadir, args.outdir)
     fig4_convergence_and_bias(args.datadir, args.outdir)
-    print("Generated 4 figures in", args.outdir)
+    fig5_age_and_flux_audit(args.datadir, args.outdir)
+    print("Generated 5 figures in", args.outdir)
 
 
 if __name__ == "__main__":

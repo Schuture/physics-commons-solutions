@@ -35,8 +35,9 @@ import os
 import numpy as np
 from scipy.optimize import minimize
 from scipy.stats import spearmanr
+from scipy.interpolate import RegularGridInterpolator
 
-from analytical_theory import tau_full_robin, q_top_fraction, MYR, KAPPA
+from analytical_theory import tau_full_robin, q_top_fraction, exact_robin_tau_finite, MYR, KAPPA
 
 YR = 365.25 * 86400.0
 RHO_A = 3200.0
@@ -375,6 +376,17 @@ def summarize(arr):
             "p_gt_45": round(float(np.mean(arr > 45.0)), 3)}
 
 
+def classify_45_verdict(s):
+    if s["p16"] <= 45.0 <= s["p84"]:
+        return "holds", "holds"
+    elif s["p2p5"] <= 45.0 <= s["p97p5"]:
+        return "marginal", "marginal"
+    elif s["p97p5"] < 45.0:
+        return "fails", "fails_low"
+    else:
+        return "fails", "fails_high"
+
+
 def get_priors_from_fit(ssc_fit):
     a_st = ssc_fit.get("a_fit_p13", 1.2898)
     c_lo = round(min(0.22, 0.6 * a_st), 2)
@@ -385,47 +397,85 @@ def get_priors_from_fit(ssc_fit):
     return c_lo, c_hi, rac_lo, rac_hi
 
 
-def run_benchmark_and_class_mc(ssc_fit, n_mc=20000, seed=42, ssc_mapping="mult_Bi"):
+SWELL_CLASSES = {
+    "on_ridge_thermal":       dict(hL=(5, 30),    d=(60, 115), log_eta=(19.0, 19.8), dT=(120, 200), Bi=(1.0, 5.0), fc=(0.0, 0.0),  tauC=(80, 180)),
+    "on_ridge_comp":          dict(hL=(5, 30),    d=(55, 110), log_eta=(19.0, 19.8), dT=(120, 200), Bi=(1.0, 5.0), fc=(0.20, 0.45), tauC=(80, 180)),
+    "near_ridge_thermal":     dict(hL=(18, 55),   d=(50, 95),  log_eta=(19.0, 19.9), dT=(120, 190), Bi=(1.0, 5.0), fc=(0.0, 0.0),  tauC=(80, 160)),
+    "young_ocean_lt20Myr":    dict(hL=(25, 55),   d=(50, 95),  log_eta=(19.0, 19.9), dT=(120, 190), Bi=(1.0, 5.0), fc=(0.0, 0.20), tauC=(80, 160)),
+    "old_ocean_gt50Myr_fast": dict(hL=(85, 115),  d=(45, 80),  log_eta=(19.0, 20.0), dT=(120, 190), Bi=(1.0, 5.0), fc=(0.0, 0.25), tauC=(70, 140)),
+    "old_ocean_gt50Myr_slow": dict(hL=(90, 120),  d=(65, 105), log_eta=(19.0, 20.0), dT=(120, 190), Bi=(1.0, 5.0), fc=(0.0, 0.25), tauC=(100, 200)),
+    "old_ocean_thermal_only": dict(hL=(85, 115),  d=(45, 80),  log_eta=(19.0, 20.0), dT=(120, 190), Bi=(1.0, 5.0), fc=(0.0, 0.0),  tauC=(80, 160)),
+    "old_ocean_comp50":       dict(hL=(85, 115),  d=(45, 80),  log_eta=(19.0, 20.0), dT=(120, 190), Bi=(1.0, 5.0), fc=(0.45, 0.55), tauC=(100, 200)),
+    "old_ocean_comp_pure":    dict(hL=(85, 115),  d=(45, 80),  log_eta=(19.0, 20.0), dT=(120, 190), Bi=(1.0, 5.0), fc=(0.90, 1.00), tauC=(100, 200)),
+    "cont_mobile_magmatic":   dict(hL=(80, 140),  d=(55, 95),  log_eta=(19.0, 20.0), dT=(120, 190), Bi=(1.0, 5.0), fc=(0.0, 0.20), tauC=(120, 250)),
+    "cont_craton_amagmatic":  dict(hL=(140, 230), d=(55, 95),  log_eta=(19.0, 20.0), dT=(100, 180), Bi=(1.0, 5.0), fc=(0.0, 0.0),  tauC=(150, 300)),
+    # Weak/fast old-oceanic (Louisville-like) class treated with the EXACT SAME age assumption as all other classes!
+    "old_ocean_weak_fast":    dict(hL=(80, 105),  d=(35, 55),  log_eta=(19.0, 20.0), dT=(110, 170), Bi=(1.0, 5.0), fc=(0.0, 0.15), tauC=(70, 130)),
+}
+
+
+def run_benchmark_and_class_mc(ssc_fit, n_mc=20000, seed=42, ssc_mapping="mult_Bi",
+                               age_grid=(30.0, 50.0, 70.0, 100.0, 150.0)):
+    """Run MC for all 12 swell classes under consistent quasi-steady state (t_age=None)
+    AND across uniform constant-flux finite plume ages (using common random numbers),
+    plus paired steady-state and finite-age benchmark swells."""
     rng = np.random.default_rng(seed)
     c_lo, c_hi, rac_lo, rac_hi = get_priors_from_fit(ssc_fit)
-    classes = {
-        "on_ridge_thermal":       dict(hL=(5, 30),    d=(60, 115), log_eta=(19.0, 19.8), dT=(120, 200), Bi=(1.0, 5.0), fc=(0.0, 0.0),  tauC=(80, 180)),
-        "on_ridge_comp":          dict(hL=(5, 30),    d=(55, 110), log_eta=(19.0, 19.8), dT=(120, 200), Bi=(1.0, 5.0), fc=(0.20, 0.45), tauC=(80, 180)),
-        "near_ridge_thermal":     dict(hL=(18, 55),   d=(50, 95),  log_eta=(19.0, 19.9), dT=(120, 190), Bi=(1.0, 5.0), fc=(0.0, 0.0),  tauC=(80, 160)),
-        "young_ocean_lt20Myr":    dict(hL=(25, 55),   d=(50, 95),  log_eta=(19.0, 19.9), dT=(120, 190), Bi=(1.0, 5.0), fc=(0.0, 0.20), tauC=(80, 160)),
-        "old_ocean_gt50Myr_fast": dict(hL=(85, 115),  d=(45, 80),  log_eta=(19.0, 20.0), dT=(120, 190), Bi=(1.0, 5.0), fc=(0.0, 0.25), tauC=(70, 140)),
-        "old_ocean_gt50Myr_slow": dict(hL=(90, 120),  d=(65, 105), log_eta=(19.0, 20.0), dT=(120, 190), Bi=(1.0, 5.0), fc=(0.0, 0.25), tauC=(100, 200)),
-        "old_ocean_thermal_only": dict(hL=(85, 115),  d=(45, 80),  log_eta=(19.0, 20.0), dT=(120, 190), Bi=(1.0, 5.0), fc=(0.0, 0.0),  tauC=(80, 160)),
-        "old_ocean_comp50":       dict(hL=(85, 115),  d=(45, 80),  log_eta=(19.0, 20.0), dT=(120, 190), Bi=(1.0, 5.0), fc=(0.45, 0.55), tauC=(100, 200)),
-        "old_ocean_comp_pure":    dict(hL=(85, 115),  d=(45, 80),  log_eta=(19.0, 20.0), dT=(120, 190), Bi=(1.0, 5.0), fc=(0.90, 1.00), tauC=(100, 200)),
-        "cont_mobile_magmatic":   dict(hL=(80, 140),  d=(55, 95),  log_eta=(19.0, 20.0), dT=(120, 190), Bi=(1.0, 5.0), fc=(0.0, 0.20), tauC=(120, 250)),
-        "cont_craton_amagmatic":  dict(hL=(140, 230), d=(55, 95),  log_eta=(19.0, 20.0), dT=(100, 180), Bi=(1.0, 5.0), fc=(0.0, 0.0),  tauC=(150, 300)),
-    }
     class_res = {}
-    for k, p in classes.items():
-        tau, _, ftop, nu = mc_sample_tau(
-            n_mc, rng, p["hL"][0], p["hL"][1], p["d"][0], p["d"][1],
-            p["log_eta"][0], p["log_eta"][1], p["dT"][0], p["dT"][1],
-            p["Bi"][0], p["Bi"][1], p["fc"][0], p["fc"][1], p["tauC"][0], p["tauC"][1],
-            c_ssc_lo=c_lo, c_ssc_hi=c_hi, Ra_c_lo=rac_lo, Ra_c_hi=rac_hi,
-            ssc_mapping=ssc_mapping
-        )
-        s = summarize(tau)
-        s["f_top_p50"] = round(float(np.median(ftop)), 3)
-        s["E_ssc_p50"] = round(float(np.median(nu)), 2)
-        s["holds_45"] = "holds" if (s["p16"] <= 45.0 <= s["p84"]) else ("marginal" if (s["p2p5"] <= 45.0 <= s["p97p5"]) else "fails")
-        class_res[k] = s
+    age_res = {str(int(ta)): {} for ta in age_grid}
+    age_res["steady"] = {}
 
+    for k, p in SWELL_CLASSES.items():
+        # Draw base parameters once per class so steady-state and finite-age entries share exact draws
+        hL = rng.uniform(p["hL"][0], p["hL"][1], n_mc)
+        d = rng.uniform(p["d"][0], p["d"][1], n_mc)
+        eta_a = 10.0**rng.uniform(p["log_eta"][0], p["log_eta"][1], n_mc)
+        dT = rng.uniform(p["dT"][0], p["dT"][1], n_mc)
+        Bi_bg = 10.0**rng.uniform(np.log10(p["Bi"][0]), np.log10(p["Bi"][1]), n_mc)
+        fc = rng.uniform(p["fc"][0], p["fc"][1], n_mc)
+        tau_C = rng.uniform(p["tauC"][0], p["tauC"][1], n_mc)
+        c_ssc = rng.uniform(c_lo, c_hi, n_mc)
+        Ra_c = rng.uniform(rac_lo, rac_hi, n_mc)
+        _ = rng.uniform(0.0, 0.0, n_mc)  # keep exact RNG cadence of mc_sample_tau
+
+        Ra_d = rayleigh_ambient(d * 1e3, dT, eta_a)
+        E_ssc = np.ones(n_mc) if ssc_mapping == "no_ssc" else (1.0 + c_ssc * np.maximum(Ra_d / Ra_c - 1.0, 0.0)**(1.0 / 3.0))
+        tau_T, ftop, _ = apply_ssc_mapping(hL * 1e3, d * 1e3, Bi_bg, E_ssc, mapping=ssc_mapping)
+
+        tau_steady = (1.0 - fc) * tau_T + fc * tau_C
+        s = summarize(tau_steady)
+        s["f_top_p50"] = round(float(np.median(ftop)), 3)
+        s["E_ssc_p50"] = round(float(np.median(E_ssc)), 2)
+        s["holds_45"], s["verdict_dir"] = classify_45_verdict(s)
+        class_res[k] = s
+        age_res["steady"][k] = s
+
+        for ta in age_grid:
+            tau_T_app = tau_T * (1.0 - np.exp(-ta / tau_T))
+            tau_C_eff = np.minimum(tau_C, ta)
+            tau_fin = (1.0 - fc) * tau_T_app + fc * tau_C_eff
+            sf = summarize(tau_fin)
+            sf["holds_45"], sf["verdict_dir"] = classify_45_verdict(sf)
+            age_res[str(int(ta))][k] = sf
+
+    # Paired steady-state and finite-age benchmark swells (plume age treated explicitly and transparently)
     benchmarks = {
-        "Iceland_thermal": dict(hL=(5, 25), d=(70, 125), log_eta=(18.8, 19.6), dT=(80, 160), Bi=(1.0, 5.0), fc=(0.0, 0.0), tauC=(80, 150), t_age=60.0),
-        "Iceland_th_plus_comp": dict(hL=(5, 25), d=(70, 125), log_eta=(18.8, 19.6), dT=(80, 160), Bi=(1.0, 5.0), fc=(0.15, 0.35), tauC=(80, 150), t_age=60.0),
-        "Hawaii_steady_thermal": dict(hL=(85, 110), d=(50, 78), log_eta=(19.0, 19.8), dT=(130, 190), Bi=(1.0, 5.0), fc=(0.0, 0.0), tauC=(80, 140), t_age=None),
-        "Hawaii_steady_comp25": dict(hL=(85, 110), d=(50, 78), log_eta=(19.0, 19.8), dT=(130, 190), Bi=(1.0, 5.0), fc=(0.20, 0.30), tauC=(80, 140), t_age=None),
-        "Hawaii_grow2p5x_70Myr": dict(hL=(85, 110), d=(50, 78), log_eta=(19.0, 19.8), dT=(130, 190), Bi=(1.0, 5.0), fc=(0.0, 0.25), tauC=(80, 140),
-                                      t_age=70.0, gam=(np.log(2.0)/70.0, np.log(3.0)/70.0)),
-        "Hawaii_lowEta_SSC": dict(hL=(85, 105), d=(45, 65), log_eta=(18.3, 18.8), dT=(150, 220), Bi=(2.0, 8.0), fc=(0.0, 0.0), tauC=(80, 140), t_age=None),
-        "Louisville_weak": dict(hL=(80, 105), d=(35, 55), log_eta=(19.0, 20.0), dT=(110, 170), Bi=(1.0, 5.0), fc=(0.0, 0.15), tauC=(70, 130), t_age=75.0),
-        "CapeVerde_slow_old": dict(hL=(95, 125), d=(65, 100), log_eta=(19.0, 20.0), dT=(130, 190), Bi=(1.0, 5.0), fc=(0.0, 0.20), tauC=(100, 200), t_age=None),
+        "Iceland_thermal_steady":       dict(hL=(5, 25),   d=(70, 125), log_eta=(18.8, 19.6), dT=(80, 160),  Bi=(1.0, 5.0), fc=(0.0, 0.0),   tauC=(80, 150),  t_age=None),
+        "Iceland_thermal_t60":          dict(hL=(5, 25),   d=(70, 125), log_eta=(18.8, 19.6), dT=(80, 160),  Bi=(1.0, 5.0), fc=(0.0, 0.0),   tauC=(80, 150),  t_age=60.0),
+        "Iceland_th_plus_comp_steady":  dict(hL=(5, 25),   d=(70, 125), log_eta=(18.8, 19.6), dT=(80, 160),  Bi=(1.0, 5.0), fc=(0.15, 0.35), tauC=(80, 150),  t_age=None),
+        "Iceland_th_plus_comp_t60":     dict(hL=(5, 25),   d=(70, 125), log_eta=(18.8, 19.6), dT=(80, 160),  Bi=(1.0, 5.0), fc=(0.15, 0.35), tauC=(80, 150),  t_age=60.0),
+        "Hawaii_steady_thermal":        dict(hL=(85, 110), d=(50, 78),  log_eta=(19.0, 19.8), dT=(130, 190), Bi=(1.0, 5.0), fc=(0.0, 0.0),   tauC=(80, 140),  t_age=None),
+        "Hawaii_steady_comp25":         dict(hL=(85, 110), d=(50, 78),  log_eta=(19.0, 19.8), dT=(130, 190), Bi=(1.0, 5.0), fc=(0.20, 0.30), tauC=(80, 140),  t_age=None),
+        "Hawaii_const_t70_thermal":     dict(hL=(85, 110), d=(50, 78),  log_eta=(19.0, 19.8), dT=(130, 190), Bi=(1.0, 5.0), fc=(0.0, 0.0),   tauC=(80, 140),  t_age=70.0),
+        "Hawaii_const_t70_comp":        dict(hL=(85, 110), d=(50, 78),  log_eta=(19.0, 19.8), dT=(130, 190), Bi=(1.0, 5.0), fc=(0.0, 0.25),  tauC=(80, 140),  t_age=70.0),
+        "Hawaii_const_t85_thermal":     dict(hL=(85, 110), d=(50, 78),  log_eta=(19.0, 19.8), dT=(130, 190), Bi=(1.0, 5.0), fc=(0.0, 0.0),   tauC=(80, 140),  t_age=85.0),
+        "Hawaii_grow2p5x_70Myr":        dict(hL=(85, 110), d=(50, 78),  log_eta=(19.0, 19.8), dT=(130, 190), Bi=(1.0, 5.0), fc=(0.0, 0.25),  tauC=(80, 140),  t_age=70.0, gam=(np.log(2.0)/70.0, np.log(3.0)/70.0)),
+        "Hawaii_lowEta_SSC_steady":     dict(hL=(85, 105), d=(45, 65),  log_eta=(18.3, 18.8), dT=(150, 220), Bi=(2.0, 8.0), fc=(0.0, 0.0),   tauC=(80, 140),  t_age=None),
+        "Hawaii_lowEta_SSC_t70":        dict(hL=(85, 105), d=(45, 65),  log_eta=(18.3, 18.8), dT=(150, 220), Bi=(2.0, 8.0), fc=(0.0, 0.0),   tauC=(80, 140),  t_age=70.0),
+        "Louisville_weak_steady":       dict(hL=(80, 105), d=(35, 55),  log_eta=(19.0, 20.0), dT=(110, 170), Bi=(1.0, 5.0), fc=(0.0, 0.15),  tauC=(70, 130),  t_age=None),
+        "Louisville_weak_t75":          dict(hL=(80, 105), d=(35, 55),  log_eta=(19.0, 20.0), dT=(110, 170), Bi=(1.0, 5.0), fc=(0.0, 0.15),  tauC=(70, 130),  t_age=75.0),
+        "CapeVerde_slow_old_steady":    dict(hL=(95, 125), d=(65, 100), log_eta=(19.0, 20.0), dT=(130, 190), Bi=(1.0, 5.0), fc=(0.0, 0.20),  tauC=(100, 200), t_age=None),
+        "CapeVerde_slow_old_t50":       dict(hL=(95, 125), d=(65, 100), log_eta=(19.0, 20.0), dT=(130, 190), Bi=(1.0, 5.0), fc=(0.0, 0.20),  tauC=(100, 200), t_age=50.0),
     }
     bench_res = {}
     for k, p in benchmarks.items():
@@ -438,11 +488,71 @@ def run_benchmark_and_class_mc(ssc_fit, n_mc=20000, seed=42, ssc_mapping="mult_B
             t_age=p["t_age"], gamma_lo=g0, gamma_hi=g1, ssc_mapping=ssc_mapping
         )
         s = summarize(tau)
+        s["t_age_myr"] = p["t_age"]
         s["f_top_p50"] = round(float(np.median(ftop)), 3)
         s["E_ssc_p50"] = round(float(np.median(nu)), 2)
+        s["holds_45"], s["verdict_dir"] = classify_45_verdict(s)
         bench_res[k] = s
 
-    return class_res, bench_res
+    return class_res, bench_res, age_res
+
+
+def run_exact_robin_pde_age_check(ssc_fit, n_mc=20000, seed=42):
+    """Cross-check single-exponential finite-age MC against exact Crank-Nicolson 1D Robin PDE
+    integration across representative swell classes at t_age = 50, 70, 100 Myr."""
+    x_grid = np.array([0.0, 0.2, 0.5, 1.0, 1.5, 2.0, 2.5, 3.5, 4.5])
+    bi_grid = np.array([0.5, 1.0, 2.0, 3.5, 5.0, 8.0, 15.0, 30.0])
+    u_grid = np.array([0.0, 0.1, 0.2, 0.35, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 5.0])
+    R_tab = np.zeros((len(x_grid), len(bi_grid), len(u_grid)))
+    for ix, x in enumerate(x_grid):
+        for ib, bi in enumerate(bi_grid):
+            d_km = 50.0
+            hL_km = d_km * x
+            t_inf = tau_full_robin(hL_km * 1e3, d_km * 1e3, bi)
+            ts = [max(u * t_inf, 1e-4) for u in u_grid[1:]]
+            ex = exact_robin_tau_finite(hL_km, d_km, bi, ts, nz=120, dt_myr=max(0.02, t_inf / 500.0))
+            for iu, ta in enumerate(ts, start=1):
+                R_tab[ix, ib, iu] = min(ex[ta] / t_inf, 1.0)
+    interp = RegularGridInterpolator((x_grid, bi_grid, u_grid), R_tab, bounds_error=False, fill_value=None)
+    c_lo, c_hi, rac_lo, rac_hi = get_priors_from_fit(ssc_fit)
+    check_classes = ("on_ridge_thermal", "old_ocean_weak_fast", "old_ocean_gt50Myr_fast",
+                     "old_ocean_gt50Myr_slow", "cont_mobile_magmatic", "cont_craton_amagmatic")
+    out = {}
+    for m in ("no_ssc", "mult_Bi"):
+        out[m] = {}
+        for k in check_classes:
+            p = SWELL_CLASSES[k]
+            rng = np.random.default_rng(seed)
+            hL = rng.uniform(p["hL"][0], p["hL"][1], n_mc)
+            d = rng.uniform(p["d"][0], p["d"][1], n_mc)
+            eta_a = 10.0**rng.uniform(p["log_eta"][0], p["log_eta"][1], n_mc)
+            dT = rng.uniform(p["dT"][0], p["dT"][1], n_mc)
+            Bi_bg = 10.0**rng.uniform(np.log10(p["Bi"][0]), np.log10(p["Bi"][1]), n_mc)
+            fc = rng.uniform(p["fc"][0], p["fc"][1], n_mc)
+            tau_C = rng.uniform(p["tauC"][0], p["tauC"][1], n_mc)
+            c_ssc = rng.uniform(c_lo, c_hi, n_mc)
+            Ra_c = rng.uniform(rac_lo, rac_hi, n_mc)
+            Ra_d = rayleigh_ambient(d * 1e3, dT, eta_a)
+            E_ssc = np.ones(n_mc) if m == "no_ssc" else (1.0 + c_ssc * np.maximum(Ra_d / Ra_c - 1.0, 0.0)**(1.0 / 3.0))
+            tau_T, _, Bi_eff = apply_ssc_mapping(hL * 1e3, d * 1e3, Bi_bg, E_ssc, mapping=m)
+            x_arr = np.clip(hL / d, x_grid[0], x_grid[-1])
+            bi_arr = np.clip(Bi_eff, bi_grid[0], bi_grid[-1])
+            out[m][k] = {}
+            for ta in (50.0, 70.0, 100.0):
+                u_arr = np.clip(ta / tau_T, u_grid[0], u_grid[-1])
+                tau_T_pde = tau_T * interp(np.column_stack([x_arr, bi_arr, u_arr]))
+                tau_T_exp = tau_T * (1.0 - np.exp(-ta / tau_T))
+                tau_C_eff = np.minimum(tau_C, ta)
+                spde = summarize((1.0 - fc) * tau_T_pde + fc * tau_C_eff)
+                sexp = summarize((1.0 - fc) * tau_T_exp + fc * tau_C_eff)
+                _, vd_pde = classify_45_verdict(spde)
+                _, vd_exp = classify_45_verdict(sexp)
+                out[m][k][str(int(ta))] = {
+                    "exp_p50": sexp["p50"], "exp_verdict": vd_exp,
+                    "pde_p50": spde["p50"], "pde_p16": spde["p16"], "pde_p84": spde["p84"],
+                    "pde_verdict": vd_pde,
+                }
+    return out
 
 
 def run_bi_ablation(ssc_fit):
@@ -469,8 +579,12 @@ def run_bi_ablation(ssc_fit):
 
 
 def evaluate_global_catalog(cat_rows, ssc_fit, n_mc=20000, seed=123, ssc_mapping="mult_Bi",
-                            c_ssc_override=None, Bi_bg_override=None, fc_zero=False):
-    """Apply predictive tau(hL, d, eta_a, ...) across all 53 Hoggard (2020) swells."""
+                            c_ssc_override=None, Bi_bg_override=None, fc_zero=False,
+                            t_age_override=None, log_eta_override=None, f_vis_override=1.0):
+    """Apply predictive tau(hL, d, eta_a, ...) across all 53 Hoggard (2020) swells.
+    NOTE: Diagnostic sensitivity tool only; steady-state baseline severely underpredicts
+    independent fluxes at Hawaii (0.88-1.18 vs 2.9-5.6 Mg/s) and other fast oceanic swells,
+    so a revised global flux total is NOT claimed."""
     rng = np.random.default_rng(seed)
     c_lo, c_hi, rac_lo, rac_hi = get_priors_from_fit(ssc_fit)
     class_d = {
@@ -491,6 +605,7 @@ def evaluate_global_catalog(cat_rows, ssc_fit, n_mc=20000, seed=123, ssc_mapping
     else:
         c_ssc_g = rng.uniform(c_lo, c_hi, n_mc)
     Ra_c_g = rng.uniform(rac_lo, rac_hi, n_mc)
+    eta_lo, eta_hi = (19.0, 20.0) if log_eta_override is None else log_eta_override
     sum_mag = np.zeros(n_mc)
     sum_ama = np.zeros(n_mc)
 
@@ -512,7 +627,7 @@ def evaluate_global_catalog(cat_rows, ssc_fit, n_mc=20000, seed=123, ssc_mapping
 
         hL = rng.uniform(hL_lo, hL_hi, n_mc)
         d = rng.uniform(d_lo_s, d_hi_s, n_mc)
-        eta_a = 10.0**rng.uniform(19.0, 20.0, n_mc)
+        eta_a = 10.0**rng.uniform(eta_lo, eta_hi, n_mc)
         dT = rng.uniform(120.0, 190.0, n_mc) if not is_ama else rng.uniform(100.0, 175.0, n_mc)
         fc = rng.uniform(0.0, fc_hi, n_mc)
         tau_C = rng.uniform(90.0, 180.0, n_mc)
@@ -521,7 +636,13 @@ def evaluate_global_catalog(cat_rows, ssc_fit, n_mc=20000, seed=123, ssc_mapping
         Ra_d = rayleigh_ambient(d * 1e3, dT, eta_a)
         E_ssc = 1.0 + c_ssc_g * np.maximum(Ra_d / Ra_c_g - 1.0, 0.0)**(1.0 / 3.0)
         tau_T, _, _ = apply_ssc_mapping(hL * 1e3, d * 1e3, Bi_bg_g, E_ssc, mapping=ssc_mapping)
-        tau = (1.0 - fc) * tau_T + fc * tau_C
+        if t_age_override is not None:
+            tau_T_app = tau_T * (1.0 - np.exp(-float(t_age_override) / tau_T))
+            tau_C_eff = np.minimum(tau_C, float(t_age_override))
+        else:
+            tau_T_app = tau_T
+            tau_C_eff = tau_C
+        tau = float(f_vis_override) * ((1.0 - fc) * tau_T_app + fc * tau_C_eff)
 
         qb_rev = qb_h20 * (45.0 / tau)
         if is_ama:
@@ -551,18 +672,29 @@ def evaluate_global_catalog(cat_rows, ssc_fit, n_mc=20000, seed=123, ssc_mapping
             obs_pairs.append((r["name"], r["swell_class"], u, tka, int(r["is_continental"]), ffloat(r["hL_est_km"])))
     us = np.array([x[2] for x in obs_pairs])
     tkas = np.array([x[3] for x in obs_pairs])
-    sl, _ = np.polyfit(np.log10(us), np.log10(tkas), 1)
-    rho_sp, p_sp = spearmanr(us, tkas)
-
-    om = np.array([x[4] == 0 and x[0] != "Easter" for x in obs_pairs])
-    sl_oc, _ = np.polyfit(np.log10(us[om]), np.log10(tkas[om]), 1)
-    rho_oc, p_oc = spearmanr(us[om], tkas[om])
+    if len(obs_pairs) >= 2:
+        sl, _ = np.polyfit(np.log10(us), np.log10(tkas), 1)
+        rho_sp, p_sp = spearmanr(us, tkas)
+        om = np.array([x[4] == 0 and x[0] != "Easter" for x in obs_pairs])
+        if np.sum(om) >= 2:
+            sl_oc, _ = np.polyfit(np.log10(us[om]), np.log10(tkas[om]), 1)
+            rho_oc, p_oc = spearmanr(us[om], tkas[om])
+        else:
+            sl_oc = rho_oc = p_oc = np.nan
+        med_fast = float(np.median(tkas[us >= 40])) if np.any(us >= 40) else np.nan
+        med_slow = float(np.median(tkas[us < 20])) if np.any(us < 20) else np.nan
+    else:
+        om = np.zeros(len(obs_pairs), dtype=bool)
+        sl = rho_sp = p_sp = sl_oc = rho_oc = p_oc = med_fast = med_slow = np.nan
 
     sm = np.percentile(sum_mag, [2.5, 16, 50, 84, 97.5])
     sa = np.percentile(sum_ama, [2.5, 16, 50, 84, 97.5])
     st_tot = np.percentile(sum_mag + sum_ama, [2.5, 16, 50, 84, 97.5])
     return per_swell, {
         "ssc_mapping": ssc_mapping,
+        "t_age_myr": t_age_override,
+        "log_eta_range": list(log_eta_override) if log_eta_override is not None else [19.0, 20.0],
+        "f_vis": float(f_vis_override),
         "n_swells_active": len(per_swell),
         "H20_mag_QB_mgs": round(tot_mag_h20, 2),
         "H20_mag_QH_TW": round(tot_mag_h20 * QB_MGS_TO_TW, 2),
@@ -574,15 +706,247 @@ def evaluate_global_catalog(cat_rows, ssc_fit, n_mc=20000, seed=123, ssc_mapping
         "rev_5ama_QB_mgs": {"p50": round(float(sa[2]), 2), "p16": round(float(sa[1]), 2), "p84": round(float(sa[3]), 2)},
         "rev_53_QB_mgs": {"p50": round(float(st_tot[2]), 2), "p16": round(float(st_tot[1]), 2), "p84": round(float(st_tot[3]), 2)},
         "obs_ratio_test": {
-            "n_all": len(obs_pairs), "loglog_slope_U_all": round(float(sl), 3),
-            "spearman_rho_all": round(float(rho_sp), 3), "spearman_p_all": float(f"{p_sp:.2e}"),
-            "n_ocean_noEaster": int(np.sum(om)), "loglog_slope_U_ocean": round(float(sl_oc), 3),
-            "spearman_rho_ocean": round(float(rho_oc), 3), "spearman_p_ocean": float(f"{p_oc:.2e}"),
-            "median_tau_KA_fast_gt40": round(float(np.median(tkas[us >= 40])), 1),
-            "median_tau_KA_slow_lt20": round(float(np.median(tkas[us < 20])), 1),
+            "n_all": len(obs_pairs), "loglog_slope_U_all": round(float(sl), 3) if np.isfinite(sl) else None,
+            "spearman_rho_all": round(float(rho_sp), 3) if np.isfinite(rho_sp) else None,
+            "spearman_p_all": float(f"{p_sp:.2e}") if np.isfinite(p_sp) else None,
+            "n_ocean_noEaster": int(np.sum(om)),
+            "loglog_slope_U_ocean": round(float(sl_oc), 3) if np.isfinite(sl_oc) else None,
+            "spearman_rho_ocean": round(float(rho_oc), 3) if np.isfinite(rho_oc) else None,
+            "spearman_p_ocean": float(f"{p_oc:.2e}") if np.isfinite(p_oc) else None,
+            "median_tau_KA_fast_gt40": round(float(med_fast), 1) if np.isfinite(med_fast) else None,
+            "median_tau_KA_slow_lt20": round(float(med_slow), 1) if np.isfinite(med_slow) else None,
         },
         "mc_check": {"n_mc": n_mc},
     }
+
+
+# Published independent (non-volumetric numerical, VSR, seismic/GPS) and cross-sectional swell-flux benchmarks
+INDEPENDENT_FLUX_CONSTRAINTS = [
+    ("Hawaii",      2.9,  5.6,  "Ribe & Christensen 1999 (2.9 [2.2-3.5], 3D num.); Ballmer et al. 2011 (~4.0, 3D SSC); Ma et al. 2026 (>4.2, 5.1-5.6, 3D comp.)", "independent_model"),
+    ("Iceland",     3.5,  4.5,  "Hoggard et al. 2020 VSR geometry / Poore et al. 2009 (4.0 +/- 0.5)", "independent_vsr"),
+    ("Galapagos",   2.0,  2.0,  "Ito, Lin & Gable 1997 (~2.0, 3D variable-visc. plume-ridge)", "independent_model"),
+    ("Yellowstone", 0.25, 0.25, "Smith et al. 2009 (0.25, seismic/GPS/geodynamic)", "independent_seismic"),
+    ("Cape Verde",  1.05, 1.60, "King & Adam 2014 geom (1.05); Sleep 1990 (1.6)", "swell_cross_section"),
+    ("Azores",      0.85, 1.10, "King & Adam 2014 geom (0.85); Sleep 1990 (1.1)", "swell_cross_section"),
+    ("Louisville",  0.60, 0.90, "King & Adam 2014 (0.60-0.63); Sleep 1990 (0.9)", "swell_cross_section"),
+    ("Reunion",     1.90, 1.90, "Sleep 1990 (1.9); KA2014 geom (0.06)", "swell_cross_section"),
+    ("Samoa",       1.60, 2.56, "Sleep 1990 (1.6); King & Adam 2014 geom (2.56, vol 1.20)", "swell_cross_section"),
+    ("Tahiti",      1.79, 3.30, "King & Adam 2014 (1.79-1.86); Sleep 1990 (3.3)", "swell_cross_section"),
+    ("Afar",        1.11, 2.14, "King & Adam 2014 (1.11-2.14); Sleep 1990 (1.2)", "swell_cross_section"),
+    ("Bermuda",     0.66, 1.10, "King & Adam 2014 geom (0.66); Sleep 1990 (1.1)", "swell_cross_section"),
+    ("Canary",      0.57, 1.00, "King & Adam 2014 geom (0.57); Sleep 1990 (1.0)", "swell_cross_section"),
+]
+
+
+def build_per_swell_independent_comparison(cat_rows, per_swell_by_map, ps_t70_mb, ps_t70_dt, ps_t50_mb, ps_t50_dt):
+    cat_idx = {r["name"]: r for r in cat_rows}
+    m_idx = {m: {r["name"]: r for r in rows} for m, rows in per_swell_by_map.items()}
+    i70_mb = {r["name"]: r for r in ps_t70_mb}
+    i70_dt = {r["name"]: r for r in ps_t70_dt}
+    i50_mb = {r["name"]: r for r in ps_t50_mb}
+    i50_dt = {r["name"]: r for r in ps_t50_dt}
+    out = []
+    for name, ref_lo, ref_hi, ref_src, ref_type in INDEPENDENT_FLUX_CONSTRAINTS:
+        rc = cat_idx[name]
+        qb_h20 = ffloat(rc["QB_hoggard2020_mgs"])
+        vals_5m = [m_idx[m][name]["QB_rev_p50"] for m in ("mult_Bi", "div_tau", "parallel_top", "add_Bi", "no_ssc")]
+        taus_5m = [m_idx[m][name]["tau_p50"] for m in ("mult_Bi", "div_tau", "parallel_top", "add_Bi", "no_ssc")]
+        tau_obs_lo = round(45.0 * qb_h20 / ref_hi, 1)
+        tau_obs_hi = round(45.0 * qb_h20 / ref_lo, 1)
+        out.append({
+            "name": name,
+            "swell_class": rc["swell_class"],
+            "QB_H20_mgs": qb_h20,
+            "QB_sleep1990_mgs": rc["QB_sleep1990_mgs"],
+            "QB_ka_geom_mgs": rc["QB_ka2014_geom_mgs"],
+            "QB_ka_vol_mgs": rc["QB_ka2014_mfil_vol_mgs"],
+            "QB_ref_lo_mgs": ref_lo,
+            "QB_ref_hi_mgs": ref_hi,
+            "ref_type": ref_type,
+            "ref_source": ref_src,
+            "tau_obs_implied_lo_myr": tau_obs_lo,
+            "tau_obs_implied_hi_myr": tau_obs_hi,
+            "QB_steady_min_5map": min(vals_5m),
+            "QB_steady_max_5map": max(vals_5m),
+            "QB_steady_mult_Bi": m_idx["mult_Bi"][name]["QB_rev_p50"],
+            "QB_steady_div_tau": m_idx["div_tau"][name]["QB_rev_p50"],
+            "QB_steady_parallel_top": m_idx["parallel_top"][name]["QB_rev_p50"],
+            "QB_steady_add_Bi": m_idx["add_Bi"][name]["QB_rev_p50"],
+            "QB_steady_no_ssc": m_idx["no_ssc"][name]["QB_rev_p50"],
+            "tau_steady_min_5map": min(taus_5m),
+            "tau_steady_max_5map": max(taus_5m),
+            "QB_t70_mult_Bi": i70_mb[name]["QB_rev_p50"],
+            "QB_t70_div_tau": i70_dt[name]["QB_rev_p50"],
+            "QB_t50_mult_Bi": i50_mb[name]["QB_rev_p50"],
+            "QB_t50_div_tau": i50_dt[name]["QB_rev_p50"],
+        })
+    return out
+
+
+def compute_bias_and_hawaii_feasibility(cat_rows, per_swell_indep, ssc_fit, n_mc=20000):
+    """Quantify (1) correlation between steady-state flux deficit QB_model/QB_ref and plate speed U,
+    (2) diagnostic swell-by-swell geological track/volcanic-age test on the 13 hotspots, and
+    (3) mechanism feasibility matrix for Hawaii vs Ribe & Christensen (1999) and Ma et al. (2026)."""
+    cat_idx = {r["name"]: r for r in cat_rows}
+    us, rmb, rdt, oc = [], [], [], []
+    for r in per_swell_indep:
+        nm = r["name"]
+        us.append(ffloat(cat_idx[nm]["U_impl_hs3_mmyr"]))
+        ref_mid = np.sqrt(r["QB_ref_lo_mgs"] * r["QB_ref_hi_mgs"])
+        rmb.append(r["QB_steady_mult_Bi"] / ref_mid)
+        rdt.append(r["QB_steady_div_tau"] / ref_mid)
+        oc.append(r["swell_class"] not in ("cont_mag", "cont_rift_mag"))
+    us, rmb, rdt, oc = np.array(us), np.array(rmb), np.array(rdt), np.array(oc)
+    s_all_mb = spearmanr(us, rmb); s_all_dt = spearmanr(us, rdt)
+    s_oc_mb = spearmanr(us[oc], rmb[oc]); s_oc_dt = spearmanr(us[oc], rdt[oc])
+    bias_vs_speed = {
+        "n_all": int(len(us)),
+        "spearman_U_vs_ratio_multBi": round(float(s_all_mb.statistic), 3),
+        "p_all_multBi": round(float(s_all_mb.pvalue), 4),
+        "spearman_U_vs_ratio_divtau": round(float(s_all_dt.statistic), 3),
+        "p_all_divtau": round(float(s_all_dt.pvalue), 4),
+        "n_ocean": int(np.sum(oc)),
+        "spearman_ocean_multBi": round(float(s_oc_mb.statistic), 3),
+        "p_ocean_multBi": round(float(s_oc_mb.pvalue), 4),
+        "spearman_ocean_divtau": round(float(s_oc_dt.statistic), 3),
+        "p_ocean_divtau": round(float(s_oc_dt.pvalue), 4),
+        "fast_ocean_U_ge40_median_ratio_multBi": round(float(np.median(rmb[oc & (us >= 40)])), 2),
+        "fast_ocean_U_ge40_median_ratio_divtau": round(float(np.median(rdt[oc & (us >= 40)])), 2),
+        "slow_ridge_ocean_U_lt40_median_ratio_multBi": round(float(np.median(rmb[oc & (us < 40)])), 2),
+        "slow_ridge_ocean_U_lt40_median_ratio_divtau": round(float(np.median(rdt[oc & (us < 40)])), 2),
+    }
+
+    # Geological volcanic/track-age diagnostic on the 13 benchmark hotspots
+    geo_ages = [
+        ("Hawaii", 81.0, "Meiji seamount / HEST ~81 Ma"),
+        ("Iceland", 60.0, "North Atlantic LIP ~60 Ma"),
+        ("Galapagos", 90.0, "Caribbean LIP / Galapagos ~90 Ma"),
+        ("Yellowstone", 17.0, "Columbia River / Steens ~17 Ma"),
+        ("Cape Verde", 25.0, "Oldest Cape Verde volcanism ~25 Ma"),
+        ("Azores", 20.0, "Azores plateau ~20 Ma"),
+        ("Louisville", 77.0, "Osbourn / Louisville trail ~77 Ma"),
+        ("Reunion", 66.0, "Deccan Traps ~66 Ma"),
+        ("Samoa", 25.0, "Samoan chain ~25 Ma"),
+        ("Tahiti", 10.0, "Society chain ~5-10 Ma"),
+        ("Afar", 35.0, "Ethiopian flood basalts ~30-45 Ma"),
+        ("Bermuda", 40.0, "Bermuda rise uplift/volc ~35-45 Ma"),
+        ("Canary", 65.0, "Canary province ~60-70 Ma"),
+    ]
+    c_lo, c_hi, rac_lo, rac_hi = get_priors_from_fit(ssc_fit)
+    geo_diag = []
+    for nm, tage, src in geo_ages:
+        rc = [cat_idx[nm]]
+        ps_mb, _ = evaluate_global_catalog(rc, ssc_fit, n_mc=n_mc, seed=123, ssc_mapping="mult_Bi", t_age_override=tage)
+        ps_dt, _ = evaluate_global_catalog(rc, ssc_fit, n_mc=n_mc, seed=123, ssc_mapping="div_tau", t_age_override=tage)
+        ir = [x for x in per_swell_indep if x["name"] == nm][0]
+        geo_diag.append({
+            "name": nm, "t_geo_myr": tage, "age_source": src,
+            "QB_ref_lo": ir["QB_ref_lo_mgs"], "QB_ref_hi": ir["QB_ref_hi_mgs"],
+            "QB_steady_mult_Bi": ir["QB_steady_mult_Bi"], "QB_steady_div_tau": ir["QB_steady_div_tau"],
+            "QB_geo_mult_Bi": ps_mb[0]["QB_rev_p50"], "QB_geo_div_tau": ps_dt[0]["QB_rev_p50"],
+            "tau_geo_mult_Bi": ps_mb[0]["tau_p50"], "tau_geo_div_tau": ps_dt[0]["tau_p50"],
+        })
+
+    # Hawaii mechanism feasibility matrix (constant hL=85-110, d=50-78, dT=130-190 across all rows)
+    haw_cases = [
+        ("baseline_steady",            dict(log_eta=(19.0,19.8), Bi=(1.0,5.0), t_age=None, gam=(0,0), f_vis=1.0)),
+        ("const_flux_t81",             dict(log_eta=(19.0,19.8), Bi=(1.0,5.0), t_age=81.0, gam=(0,0), f_vis=1.0)),
+        ("const_flux_t70",             dict(log_eta=(19.0,19.8), Bi=(1.0,5.0), t_age=70.0, gam=(0,0), f_vis=1.0)),
+        ("grow_2to3x_t70",             dict(log_eta=(19.0,19.8), Bi=(1.0,5.0), t_age=70.0, gam=(np.log(2)/70, np.log(3)/70), f_vis=1.0)),
+        ("lowEta_SSC_steady",          dict(log_eta=(18.3,18.8), Bi=(2.0,8.0), t_age=None, gam=(0,0), f_vis=1.0)),
+        ("lowEta_SSC_t70",             dict(log_eta=(18.3,18.8), Bi=(2.0,8.0), t_age=70.0, gam=(0,0), f_vis=1.0)),
+        ("fvis_0p60_steady",           dict(log_eta=(19.0,19.8), Bi=(1.0,5.0), t_age=None, gam=(0,0), f_vis=0.60)),
+        ("const_t70_and_fvis_0p60",    dict(log_eta=(19.0,19.8), Bi=(1.0,5.0), t_age=70.0, gam=(0,0), f_vis=0.60)),
+        ("lowEta_and_fvis_0p60_steady",dict(log_eta=(18.3,18.8), Bi=(2.0,8.0), t_age=None, gam=(0,0), f_vis=0.60)),
+        ("lowEta_t70_and_fvis_0p60",   dict(log_eta=(18.3,18.8), Bi=(2.0,8.0), t_age=70.0, gam=(0,0), f_vis=0.60)),
+    ]
+    haw_matrix = []
+    for lbl, kw in haw_cases:
+        entry = {"case": lbl}
+        for m in ("mult_Bi", "div_tau"):
+            rng = np.random.default_rng(42)
+            tau, _, _, _ = mc_sample_tau(
+                n_mc, rng, 85, 110, 50, 78, kw["log_eta"][0], kw["log_eta"][1], 130, 190,
+                kw["Bi"][0], kw["Bi"][1], 0.0, 0.0, 80, 140,
+                c_ssc_lo=c_lo, c_ssc_hi=c_hi, Ra_c_lo=rac_lo, Ra_c_hi=rac_hi,
+                t_age=kw["t_age"], gamma_lo=kw["gam"][0], gamma_hi=kw["gam"][1], ssc_mapping=m
+            )
+            tau = kw["f_vis"] * tau
+            qb = 2.78 * (45.0 / tau)
+            t16, t50, t84 = np.percentile(tau, [16, 50, 84])
+            q16, q50, q84 = np.percentile(qb, [16, 50, 84])
+            entry[m] = {
+                "tau_p50": round(float(t50), 1), "tau_p16": round(float(t16), 1), "tau_p84": round(float(t84), 1),
+                "QB_p50": round(float(q50), 2), "QB_p16": round(float(q16), 2), "QB_p84": round(float(q84), 2),
+                "P_in_RC99_2p2_3p5": round(float(np.mean((qb >= 2.2) & (qb <= 3.5))), 2),
+                "P_ge_Ma26_4p2": round(float(np.mean(qb >= 4.2)), 2),
+            }
+        haw_matrix.append(entry)
+    return bias_vs_speed, geo_diag, haw_matrix
+
+
+def compute_age_window_disjointness_45myr(ssc_fit, n_mc=20000):
+    """For every class and SSC mapping, scan uniform constant-flux plume age t_age in [20, 300] U {inf} Myr
+    to find exact 68% CI ('holds') and 95% CI ('acceptable') windows for tau = 45 Myr, and test whether
+    any single uniform age admits all classes simultaneously (specifically on_ridge_thermal vs cont_craton_amagmatic)."""
+    c_lo, c_hi, rac_lo, rac_hi = get_priors_from_fit(ssc_fit)
+    t_grid = np.concatenate([np.arange(20.0, 120.0, 0.5), np.arange(120.0, 305.0, 5.0), [1e9]])
+    mappings = ("mult_Bi", "div_tau", "parallel_top", "add_Bi", "no_ssc")
+
+    def _tau_T(hL, d, Bi, E, m):
+        if m == "mult_Bi": return tau_full_robin(hL, d, Bi * E)
+        if m == "div_tau": return tau_full_robin(hL, d, Bi) / E
+        if m == "parallel_top":
+            tR = tau_full_robin(hL, d, Bi)
+            tN = tau_full_robin(hL, d, np.zeros_like(Bi))
+            return 1.0 / (1.0 / tR + (E - 1.0) / tN)
+        if m == "add_Bi": return tau_full_robin(hL, d, Bi + (E - 1.0))
+        return tau_full_robin(hL, d, Bi)
+
+    out = {}
+    for m in mappings:
+        rng = np.random.default_rng(2025)
+        cls_win = {}
+        sets95 = {}
+        for k, p in SWELL_CLASSES.items():
+            hL = rng.uniform(p["hL"][0], p["hL"][1], n_mc) * 1e3
+            d = rng.uniform(p["d"][0], p["d"][1], n_mc) * 1e3
+            eta = 10.0**rng.uniform(p["log_eta"][0], p["log_eta"][1], n_mc)
+            dT = rng.uniform(p["dT"][0], p["dT"][1], n_mc)
+            Bi = np.exp(rng.uniform(np.log(p["Bi"][0]), np.log(p["Bi"][1]), n_mc))
+            fc = rng.uniform(p["fc"][0], p["fc"][1], n_mc)
+            tauC = rng.uniform(p["tauC"][0], p["tauC"][1], n_mc)
+            c_ssc = rng.uniform(c_lo, c_hi, n_mc)
+            Ra_c = rng.uniform(rac_lo, rac_hi, n_mc)
+            Ra = RHO_A * G * ALPHA * dT * d**3 / (KAPPA * eta)
+            E = 1.0 + c_ssc * np.maximum(Ra / Ra_c - 1.0, 0.0)**(1.0 / 3.0)
+            tau_T = _tau_T(hL, d, Bi, E, m)
+            in68, in95 = [], []
+            for ta in t_grid:
+                tau_fin = ((1.0 - fc) * tau_T + fc * tauC) if ta > 1e8 else (
+                    (1.0 - fc) * (tau_T * (1.0 - np.exp(-ta / tau_T))) + fc * np.minimum(tauC, ta)
+                )
+                p2p5, p16, p84, p97p5 = np.percentile(tau_fin, [2.5, 16, 84, 97.5])
+                if p16 <= 45.0 <= p84: in68.append(float(ta))
+                if p2p5 <= 45.0 <= p97p5: in95.append(float(ta))
+            sets95[k] = set(in95)
+            cls_win[k] = {
+                "ci68_lo_myr": round(in68[0], 1) if in68 else None,
+                "ci68_hi_myr": None if (not in68 or in68[-1] > 1e8) else round(in68[-1], 1),
+                "ci95_lo_myr": round(in95[0], 1) if in95 else None,
+                "ci95_hi_myr": None if (not in95 or in95[-1] > 1e8) else round(in95[-1], 1),
+            }
+        r_lo = cls_win["on_ridge_thermal"]["ci95_lo_myr"]
+        c_hi_w = cls_win["cont_craton_amagmatic"]["ci95_hi_myr"]
+        overlap_rc = len(sets95["on_ridge_thermal"] & sets95["cont_craton_amagmatic"])
+        out[m] = {
+            "on_ridge_thermal_95_start_myr": r_lo,
+            "craton_95_end_myr": c_hi_w,
+            "disjoint_gap_myr": round(r_lo - c_hi_w, 1),
+            "ridge_craton_95_overlap_pts": overlap_rc,
+            "classes": cls_win,
+        }
+    return out
 
 
 def main():
@@ -606,21 +970,93 @@ def main():
     val_3d_div = validate_against_3d(lub_div_rows, ssc_fit, default_mapping="div_tau") if lub_div_rows else None
     bi_ablation = run_bi_ablation(ssc_fit)
 
-    # Run FULL class, benchmark, and 53-swell global MC across ALL FIVE SSC mappings (all with Ra_d(eta_a)!)
+    # Run FULL class (12 consistent classes + age sweep), paired benchmarks, and diagnostic catalog across ALL 5 mappings
     mappings = ["mult_Bi", "div_tau", "parallel_top", "add_Bi", "no_ssc"]
     class_by_map = {}
+    age_by_map = {}
     bench_by_map = {}
     global_by_map = {}
     per_swell_by_map = {}
     for m in mappings:
-        cr, br = run_benchmark_and_class_mc(ssc_fit, n_mc=20000, seed=42, ssc_mapping=m)
+        cr, br, ar = run_benchmark_and_class_mc(ssc_fit, n_mc=20000, seed=42, ssc_mapping=m)
         ps, gr = evaluate_global_catalog(cat_rows, ssc_fit, n_mc=20000, seed=123, ssc_mapping=m)
         class_by_map[m] = cr
+        age_by_map[m] = ar
         bench_by_map[m] = br
         global_by_map[m] = gr
         per_swell_by_map[m] = ps
 
-    # Sensitivity checks (c_ssc, Bi_bg, fc=0) for both mult_Bi and div_tau
+    # Diagnostic global-sum sensitivity across plume age, low viscosity, and swell-volume visibility
+    # (Demonstrates why a revised global flux total is NOT supported and is withdrawn!)
+    ps_t70_mb, g_t70_mb = evaluate_global_catalog(cat_rows, ssc_fit, n_mc=20000, seed=123, ssc_mapping="mult_Bi", t_age_override=70.0)
+    ps_t70_dt, g_t70_dt = evaluate_global_catalog(cat_rows, ssc_fit, n_mc=20000, seed=123, ssc_mapping="div_tau", t_age_override=70.0)
+    ps_t50_mb, g_t50_mb = evaluate_global_catalog(cat_rows, ssc_fit, n_mc=20000, seed=123, ssc_mapping="mult_Bi", t_age_override=50.0)
+    ps_t50_dt, g_t50_dt = evaluate_global_catalog(cat_rows, ssc_fit, n_mc=20000, seed=123, ssc_mapping="div_tau", t_age_override=50.0)
+    ps_t100_mb, g_t100_mb = evaluate_global_catalog(cat_rows, ssc_fit, n_mc=20000, seed=123, ssc_mapping="mult_Bi", t_age_override=100.0)
+    ps_t100_dt, g_t100_dt = evaluate_global_catalog(cat_rows, ssc_fit, n_mc=20000, seed=123, ssc_mapping="div_tau", t_age_override=100.0)
+    ps_t150_mb, g_t150_mb = evaluate_global_catalog(cat_rows, ssc_fit, n_mc=20000, seed=123, ssc_mapping="mult_Bi", t_age_override=150.0)
+    ps_t150_dt, g_t150_dt = evaluate_global_catalog(cat_rows, ssc_fit, n_mc=20000, seed=123, ssc_mapping="div_tau", t_age_override=150.0)
+    ps_loeta_mb, g_loeta_mb = evaluate_global_catalog(cat_rows, ssc_fit, n_mc=20000, seed=123, ssc_mapping="mult_Bi", log_eta_override=(18.3, 18.8))
+    ps_loeta_dt, g_loeta_dt = evaluate_global_catalog(cat_rows, ssc_fit, n_mc=20000, seed=123, ssc_mapping="div_tau", log_eta_override=(18.3, 18.8))
+    ps_fvis_mb, g_fvis_mb = evaluate_global_catalog(cat_rows, ssc_fit, n_mc=20000, seed=123, ssc_mapping="mult_Bi", f_vis_override=0.60)
+    ps_fvis_dt, g_fvis_dt = evaluate_global_catalog(cat_rows, ssc_fit, n_mc=20000, seed=123, ssc_mapping="div_tau", f_vis_override=0.60)
+    ps_comb_dt, g_comb_dt = evaluate_global_catalog(cat_rows, ssc_fit, n_mc=20000, seed=123, ssc_mapping="div_tau", t_age_override=70.0, f_vis_override=0.60)
+
+    def _pack_diag(label, ps, gr):
+        idx = {r["name"]: r for r in ps}
+        return {
+            "scenario": label,
+            "mag_QB_p50": gr["rev_mag_QB_mgs"]["p50"],
+            "mag_QB_p16": gr["rev_mag_QB_mgs"]["p16"],
+            "mag_QB_p84": gr["rev_mag_QB_mgs"]["p84"],
+            "ama5_QB_p50": gr["rev_5ama_QB_mgs"]["p50"],
+            "ama5_QB_p16": gr["rev_5ama_QB_mgs"]["p16"],
+            "ama5_QB_p84": gr["rev_5ama_QB_mgs"]["p84"],
+            "Hawaii_QB_p50": idx["Hawaii"]["QB_rev_p50"],
+            "Hawaii_QB_p16": idx["Hawaii"]["QB_rev_p16"],
+            "Hawaii_QB_p84": idx["Hawaii"]["QB_rev_p84"],
+            "Iceland_QB_p50": idx["Iceland"]["QB_rev_p50"],
+            "Iceland_QB_p16": idx["Iceland"]["QB_rev_p16"],
+            "Iceland_QB_p84": idx["Iceland"]["QB_rev_p84"],
+        }
+
+    global_diag_scenarios = [
+        _pack_diag("steady_mult_Bi", per_swell_by_map["mult_Bi"], global_by_map["mult_Bi"]),
+        _pack_diag("steady_div_tau", per_swell_by_map["div_tau"], global_by_map["div_tau"]),
+        _pack_diag("steady_parallel_top", per_swell_by_map["parallel_top"], global_by_map["parallel_top"]),
+        _pack_diag("steady_add_Bi", per_swell_by_map["add_Bi"], global_by_map["add_Bi"]),
+        _pack_diag("steady_no_ssc", per_swell_by_map["no_ssc"], global_by_map["no_ssc"]),
+        _pack_diag("t_age_150Myr_mult_Bi", ps_t150_mb, g_t150_mb),
+        _pack_diag("t_age_150Myr_div_tau", ps_t150_dt, g_t150_dt),
+        _pack_diag("t_age_100Myr_mult_Bi", ps_t100_mb, g_t100_mb),
+        _pack_diag("t_age_100Myr_div_tau", ps_t100_dt, g_t100_dt),
+        _pack_diag("t_age_70Myr_mult_Bi", ps_t70_mb, g_t70_mb),
+        _pack_diag("t_age_70Myr_div_tau", ps_t70_dt, g_t70_dt),
+        _pack_diag("t_age_50Myr_mult_Bi", ps_t50_mb, g_t50_mb),
+        _pack_diag("t_age_50Myr_div_tau", ps_t50_dt, g_t50_dt),
+        _pack_diag("steady_lowEta_2to6e18_mult_Bi", ps_loeta_mb, g_loeta_mb),
+        _pack_diag("steady_lowEta_2to6e18_div_tau", ps_loeta_dt, g_loeta_dt),
+        _pack_diag("steady_fvis_0p60_mult_Bi", ps_fvis_mb, g_fvis_mb),
+        _pack_diag("steady_fvis_0p60_div_tau", ps_fvis_dt, g_fvis_dt),
+        _pack_diag("t70_and_fvis_0p60_div_tau", ps_comb_dt, g_comb_dt),
+    ]
+
+    per_swell_indep = build_per_swell_independent_comparison(
+        cat_rows, per_swell_by_map, ps_t70_mb, ps_t70_dt, ps_t50_mb, ps_t50_dt
+    )
+    pde_age_check = run_exact_robin_pde_age_check(ssc_fit, n_mc=20000, seed=42)
+    age_disjoint = compute_age_window_disjointness_45myr(ssc_fit, n_mc=20000)
+    bias_vs_speed, geo_diag, haw_matrix = compute_bias_and_hawaii_feasibility(
+        cat_rows, per_swell_indep, ssc_fit, n_mc=20000
+    )
+    lub_age_path = os.path.join(dd, "lubrication3d_age_curves.csv")
+    lub_age_rows = load_csv(lub_age_path) if os.path.exists(lub_age_path) else []
+    spg_path = os.path.join(dd, "stokes_patch2d_sponge_test.csv")
+    spg_rows = load_csv(spg_path) if os.path.exists(spg_path) else []
+    r2p5_path = os.path.join(dd, "stokes_2p5d_richter.csv")
+    r2p5_rows = load_csv(r2p5_path) if os.path.exists(r2p5_path) else []
+
+    # Sensitivity checks (c_ssc, Bi_bg, fc=0) for both mult_Bi and div_tau (diagnostic steady baseline)
     flux_sensitivity = {}
     for m in ("mult_Bi", "div_tau"):
         _, g_c022 = evaluate_global_catalog(cat_rows, ssc_fit, n_mc=20000, seed=123, ssc_mapping=m, c_ssc_override=0.22)
@@ -649,9 +1085,15 @@ def main():
                 "rev_5ama_p50": g["rev_5ama_QB_mgs"]["p50"],
             }
 
-    # Combine mult_Bi and div_tau per-swell columns cleanly in swells_revised.csv
+    # Combine all 5 steady mappings + t_age=70 Myr columns cleanly in swells_revised.csv
     combined_swells = []
-    for r_mb, r_dt in zip(per_swell_by_map["mult_Bi"], per_swell_by_map["div_tau"]):
+    for idx_i, r_mb in enumerate(per_swell_by_map["mult_Bi"]):
+        r_dt = per_swell_by_map["div_tau"][idx_i]
+        r_pt = per_swell_by_map["parallel_top"][idx_i]
+        r_ab = per_swell_by_map["add_Bi"][idx_i]
+        r_ns = per_swell_by_map["no_ssc"][idx_i]
+        r_70mb = ps_t70_mb[idx_i]
+        r_70dt = ps_t70_dt[idx_i]
         row = dict(r_mb)
         row["tau_divtau_p50"] = r_dt["tau_p50"]
         row["tau_divtau_p16"] = r_dt["tau_p16"]
@@ -659,6 +1101,14 @@ def main():
         row["QB_divtau_p50"] = r_dt["QB_rev_p50"]
         row["QB_divtau_p16"] = r_dt["QB_rev_p16"]
         row["QB_divtau_p84"] = r_dt["QB_rev_p84"]
+        row["tau_partop_p50"] = r_pt["tau_p50"]
+        row["QB_partop_p50"] = r_pt["QB_rev_p50"]
+        row["tau_addBi_p50"] = r_ab["tau_p50"]
+        row["QB_addBi_p50"] = r_ab["QB_rev_p50"]
+        row["tau_nossc_p50"] = r_ns["tau_p50"]
+        row["QB_nossc_p50"] = r_ns["QB_rev_p50"]
+        row["QB_t70_multBi_p50"] = r_70mb["QB_rev_p50"]
+        row["QB_t70_divtau_p50"] = r_70dt["QB_rev_p50"]
         combined_swells.append(row)
 
     summary = {
@@ -667,8 +1117,19 @@ def main():
         "validation_vs_lubrication3d": val_3d,
         "validation_vs_lubrication3d_divtau": val_3d_div,
         "class_predictions_by_mapping_myr": class_by_map,
+        "class_predictions_by_age_and_mapping_myr": age_by_map,
+        "exact_robin_pde_age_check_myr": pde_age_check,
+        "age_window_disjointness_45myr": age_disjoint,
+        "lubrication3d_age_curves": lub_age_rows,
+        "stokes2d_sponge_age_curves": spg_rows,
+        "stokes_2p5d_richter": r2p5_rows,
         "benchmark_swells_by_mapping_myr": bench_by_map,
-        "global_53_swells_by_mapping": global_by_map,
+        "per_swell_independent_comparison": per_swell_indep,
+        "per_swell_bias_vs_plate_speed": bias_vs_speed,
+        "geological_age_diagnostic_13_hotspots": geo_diag,
+        "hawaii_mechanism_feasibility_matrix": haw_matrix,
+        "global_flux_diagnostic_scenarios": global_diag_scenarios,
+        "global_53_swells_by_mapping_diagnostic": global_by_map,
         # Top-level convenience mirrors (mult_Bi with consistent Ra_d(eta_a))
         "class_predictions_myr": class_by_map["mult_Bi"],
         "benchmark_swells_myr": bench_by_map["mult_Bi"],
@@ -682,6 +1143,9 @@ def main():
     with open(os.path.join(dd, "swells_revised.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(combined_swells[0].keys()))
         w.writeheader(); w.writerows(combined_swells)
+    with open(os.path.join(dd, "per_swell_independent_comparison.csv"), "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(per_swell_indep[0].keys()))
+        w.writeheader(); w.writerows(per_swell_indep)
 
     print("=== SSC LAW FROM 2D STOKES (ambient viscosity eta_a) ===")
     print(f"  tau_cond_ref={ssc_fit['tau_cond_ref_myr']:.1f} Myr, Ra_c={ssc_fit['Ra_c_fit']}, "
@@ -692,7 +1156,7 @@ def main():
     print(f"  mult_Bi: MAPE(d_obs)={val_3d['mape_dobs']:.3f}, bias={val_3d['bias_dobs']:+.3f}, MAPE(d_pred)={val_3d['mape_dpred']:.3f}")
     if val_3d_div:
         print(f"  div_tau: MAPE(d_obs)={val_3d_div['mape_dobs']:.3f}, bias={val_3d_div['bias_dobs']:+.3f}, MAPE(d_pred)={val_3d_div['mape_dpred']:.3f}")
-    print("\n=== CLASS PREDICTIONS ACROSS ALL 5 SSC MAPPINGS (consistent Ra_d(eta_a)) ===")
+    print("\n=== STEADY-STATE CLASS PREDICTIONS (12 CONSISTENT CLASSES, t_age = inf) ===")
     header = f"  {'Class':<24s} | " + " | ".join(f"{m:>19s}" for m in mappings)
     print(header)
     for k in class_by_map["mult_Bi"]:
@@ -701,12 +1165,15 @@ def main():
             v = class_by_map[m][k]
             cols.append(f"{v['p50']:5.1f}[{v['p16']:3.0f},{v['p84']:3.0f}] {v['holds_45'][0].upper()}")
         print(f"  {k:<24s} | " + " | ".join(f"{c:>19s}" for c in cols))
-    print("\n=== GLOBAL FLUXES ACROSS ALL 5 MAPPINGS (vs Hoggard 46.18 mag / 6.16 ama) ===")
-    for m in mappings:
-        g = global_by_map[m]
-        rm, ra, rt = g["rev_mag_QB_mgs"], g["rev_5ama_QB_mgs"], g["rev_53_QB_mgs"]
-        print(f"  {m:<8s}: mag={rm['p50']:5.2f} [{rm['p16']:5.2f}, {rm['p84']:5.2f}] Mg/s ({g['rev_mag_QH_TW']['p50']:.2f} TW) | "
-              f"5ama={ra['p50']:4.2f} [{ra['p16']:4.2f}, {ra['p84']:4.2f}] | all48={rt['p50']:5.2f} [{rt['p16']:5.2f}, {rt['p84']:5.2f}]")
+    print("\n=== AGE DEPENDENCE (mult_Bi / div_tau medians & directional verdicts) ===")
+    for k in class_by_map["mult_Bi"]:
+        c_mb = [f"{age_by_map['mult_Bi'][a][k]['p50']:5.1f}({age_by_map['mult_Bi'][a][k]['verdict_dir'][:2]})" for a in ("50", "70", "100", "150", "steady")]
+        c_dt = [f"{age_by_map['div_tau'][a][k]['p50']:5.1f}({age_by_map['div_tau'][a][k]['verdict_dir'][:2]})" for a in ("50", "70", "100", "150", "steady")]
+        print(f"  {k:<22s} | mB: {' '.join(c_mb)} | dT: {' '.join(c_dt)}")
+    print("\n=== DIAGNOSTIC GLOBAL-SUM SENSITIVITY (NOT CLAIMED AS REVISED GLOBAL FLUX) ===")
+    for d in global_diag_scenarios:
+        print(f"  {d['scenario']:<30s}: mag={d['mag_QB_p50']:5.2f}[{d['mag_QB_p16']:5.2f},{d['mag_QB_p84']:5.2f}] | "
+              f"5ama={d['ama5_QB_p50']:4.2f} | Haw={d['Hawaii_QB_p50']:4.2f} | Ice={d['Iceland_QB_p50']:4.2f}")
 
 
 if __name__ == "__main__":

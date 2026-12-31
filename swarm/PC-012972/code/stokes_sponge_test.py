@@ -179,10 +179,29 @@ def run_case(cfg):
           f"ttot={tau_tot_int/MYR:5.1f}(ext={te_tot:5.1f},tail={tt_tot:5.1f}) "
           f"tab={tau_ab_int/MYR:5.1f}(ext={te_ab:5.1f}) ls/lb={ls:+.2f}/{lb:+.2f} "
           f"wp/wr={h[-1,4]:.2f}/{h[-1,5]:.2f} cons={h[-1,6]:.1e} ({time.time()-t_wall:.0f}s)", flush=True)
-    return dict(name=name, Bi_sponge=Bi_sponge, eta_a=eta_a, Ra_d=Ra_d, f_end=f_arr[-1], f_ab_end=fab_arr[-1],
-                bpos_end=h[-1,3], tau_tot_int=tau_tot_int/MYR, tau_tot_ext=te_tot, tau_tot_tail=tt_tot,
-                tau_ab_int=tau_ab_int/MYR, tau_ab_ext=te_ab, loss_surf_B0=ls, loss_spg_B0=lb,
-                wp=h[-1,4], wr=h[-1,5], cons=h[-1,6])
+    # Direct finite-age integrals int_0^{t_age} f(s) ds at t_age = 30, 50, 70, 100, 150 Myr
+    t_full = np.concatenate([[0.0], t_arr])
+    f_full = np.concatenate([[1.0], f_arr])
+    fab_full = np.concatenate([[1.0], fab_arr])
+    age_cols = {}
+    for ta in (30, 50, 70, 100, 150):
+        if t_full[-1] >= ta - 0.5:
+            m = t_full <= ta + 1e-6
+            ts = np.append(t_full[m], ta) if t_full[m][-1] < ta - 1e-6 else t_full[m]
+            fs = np.append(f_full[m], float(np.interp(ta, t_full, f_full))) if t_full[m][-1] < ta - 1e-6 else f_full[m]
+            fabs = np.append(fab_full[m], float(np.interp(ta, t_full, fab_full))) if t_full[m][-1] < ta - 1e-6 else fab_full[m]
+            _trapz = getattr(np, "trapezoid", getattr(np, "trapz", None))
+            age_cols[f"tau_tot_t{ta}"] = round(float(_trapz(fs, ts)), 2)
+            age_cols[f"tau_ab_t{ta}"] = round(float(_trapz(fabs, ts)), 2)
+        else:
+            age_cols[f"tau_tot_t{ta}"] = ""
+            age_cols[f"tau_ab_t{ta}"] = ""
+    out = dict(name=name, Bi_sponge=Bi_sponge, eta_a=eta_a, Ra_d=Ra_d, f_end=f_arr[-1], f_ab_end=fab_arr[-1],
+               bpos_end=h[-1,3], tau_tot_int=tau_tot_int/MYR, tau_tot_ext=te_tot, tau_tot_tail=tt_tot,
+               tau_ab_int=tau_ab_int/MYR, tau_ab_ext=te_ab, loss_surf_B0=ls, loss_spg_B0=lb,
+               wp=h[-1,4], wr=h[-1,5], cons=h[-1,6])
+    out.update(age_cols)
+    return out
 
 
 if __name__ == "__main__":

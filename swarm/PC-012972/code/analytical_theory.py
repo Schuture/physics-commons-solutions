@@ -9,6 +9,7 @@ import numpy as np
 import sympy as sp
 from scipy.special import erf
 from scipy.integrate import quad
+from scipy.linalg import solve_banded
 
 MYR = 1e6 * 365.25 * 86400.0
 KAPPA = 1e-6  # m^2/s
@@ -172,6 +173,41 @@ def f_dirichlet_series(t_s, hL_m, d_m, kappa=KAPPA, n_terms=400):
     return float(np.sum(cn * In * np.exp(-kn**2 * kappa * t_s)) / d_m)
 
 
+def exact_robin_tau_finite(hL_km, d_km, Bi, t_ages_myr, kappa=KAPPA, nz=200, dt_myr=0.05):
+    """Exact 1D conductive-Robin finite-age integral int_0^{t_age} f_Robin(s) ds
+    via Crank-Nicolson finite-volume integration, used to check the single-exponential
+    approximation tau_inf * (1 - exp(-t_age / tau_inf))."""
+    H = (hL_km + d_km) * 1e3
+    hL = hL_km * 1e3
+    d = d_km * 1e3
+    dz = H / nz
+    zc = (np.arange(nz) + 0.5) * dz
+    th = np.where(zc >= hL, 1.0, 0.0)
+    B0 = float(np.sum(th) * dz)
+    dt = dt_myr * MYR
+    r = kappa * dt / (dz**2)
+    alpha_bot = (1.0 - 0.5 * Bi * dz / d) / (1.0 + 0.5 * Bi * dz / d)
+    main = np.full(nz, -2.0)
+    main[0] = -3.0
+    main[-1] = -2.0 + alpha_bot
+    ab = np.zeros((3, nz))
+    ab[0, 1:] = -0.5 * r
+    ab[1, :] = 1.0 - 0.5 * r * main
+    ab[2, :-1] = -0.5 * r
+    t_max = max(t_ages_myr)
+    nsteps = int(round(t_max / dt_myr))
+    fs = np.zeros(nsteps + 1)
+    fs[0] = 1.0
+    for n in range(1, nsteps + 1):
+        rhs = th + 0.5 * r * (main * th)
+        rhs[:-1] += 0.5 * r * th[1:]
+        rhs[1:] += 0.5 * r * th[:-1]
+        th = solve_banded((1, 1), ab, rhs)
+        fs[n] = float(np.sum(th) * dz) / B0
+    _trapz = getattr(np, "trapezoid", getattr(np, "trapz", None))
+    return {ta: float(_trapz(fs[:int(round(ta / dt_myr)) + 1], dx=dt_myr)) for ta in t_ages_myr}
+
+
 def demo_numbers():
     print("\n=== QUANTITATIVE REFERENCE VALUES (kappa = 1e-6 m^2/s) ===")
     print("Pure Dirichlet plate model [0, zm] (Hoggard eq. 6 comparison):")
@@ -225,6 +261,25 @@ def demo_numbers():
         t2_70 = tau_true / (1.0 + g2 * tau_true) * (1.0 - np.exp(-(g2 + 1.0 / tau_true) * 70.0))
         t3_70 = tau_true / (1.0 + g3 * tau_true) * (1.0 - np.exp(-(g3 + 1.0 / tau_true) * 70.0))
         print(f"  tau_true={tau_true:2d} Myr -> exp(2x/70Myr): {t2_inf:5.1f} (inf) / {t2_70:5.1f} (70M); exp(3x/70Myr): {t3_inf:5.1f} (inf) / {t3_70:5.1f} (70M)")
+
+    print("\nExact 1D Robin PDE finite-age integral vs single-exponential approximation:")
+    for lbl, hL_km, d_km, Bi in [
+        ("On-ridge (15,85,Bi=2)",  15, 85, 2.0),
+        ("Old ocean (95,60,Bi=1)", 95, 60, 1.0),
+        ("Old ocean (95,60,Bi=2)", 95, 60, 2.0),
+        ("Old ocean (95,60,Bi=5)", 95, 60, 5.0),
+        ("Weak old (90,45,Bi=2)",  90, 45, 2.0),
+        ("Craton (180,70,Bi=2)",  180, 70, 2.0),
+        ("Craton (180,70,Bi=5)",  180, 70, 5.0),
+    ]:
+        t_inf = tau_full_robin(hL_km * 1e3, d_km * 1e3, Bi)
+        ex = exact_robin_tau_finite(hL_km, d_km, Bi, [50, 70, 100, 150])
+        parts = []
+        for ta in [50, 70, 100, 150]:
+            t_exp = t_inf * (1.0 - np.exp(-ta / t_inf))
+            pct = 100.0 * (t_exp - ex[ta]) / ex[ta]
+            parts.append(f"t={ta}:ex={ex[ta]:.1f}/exp={t_exp:.1f}({pct:+.1f}%)")
+        print(f"  {lbl:<24s} (inf={t_inf:5.1f}): " + " | ".join(parts))
 
 
 if __name__ == "__main__":

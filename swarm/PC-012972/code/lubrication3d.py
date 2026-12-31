@@ -81,7 +81,8 @@ def huppert_1982_prefactor():
         sol = solve_ivp(rhs, (s0, 1.0 - 1e-4), [u0, fl0], method="Radau", rtol=1e-9, atol=1e-11)
         eta = 1.0 - sol.t
         F = sol.y[0]**(1.0 / 3.0)
-        I = -np.trapezoid(eta * F, eta)
+        _trapz = getattr(np, "trapezoid", getattr(np, "trapz", None))
+        I = -_trapz(eta * F, eta)
         # Note the ODE is dimensionless with flux(0)=Q=1/(2 pi), wait: check normalization!
         # At eta -> 0, total volume flux = 2 pi * lim_{eta->0} (-eta F^3 F') = 2 pi * flux(1).
         # Rescaling F -> c F, eta -> c^(-3/2) eta? Wait: scale (eta F^3 F')' = -1/2 eta^2 F' is invariant under
@@ -581,6 +582,7 @@ def get_3d_long_suite(ssc_mode="mult_Bi"):
         dict(name="hawaii_3d_SSC_3e19",   mode="intraplate", Lx_km=7500, Ly_km=2200, nx=72, ny=22, nz=20, eta_a=3e19, U_cmyr=8.6, age_myr=85, QB_mgs=3.0, dT_p=160, ssc_on=True,  t_end_myr=120, dt_max_myr=0.6, xp_km=1200, **kw),
         dict(name="hawaii_3d_SSC_1e19",   mode="intraplate", Lx_km=7500, Ly_km=2200, nx=72, ny=22, nz=20, eta_a=1e19, U_cmyr=8.6, age_myr=85, QB_mgs=4.0, dT_p=160, ssc_on=True,  t_end_myr=110, dt_max_myr=0.6, xp_km=1200, **kw),
         dict(name="hawaii_3d_fc25",       mode="intraplate", Lx_km=7500, Ly_km=2200, nx=72, ny=22, nz=20, eta_a=3e19, U_cmyr=8.6, age_myr=85, QB_mgs=3.0, dT_p=160, fc=0.25, ssc_on=True, t_end_myr=120, dt_max_myr=0.6, xp_km=1200, **kw),
+        dict(name="hawaii_3d_const_t70",  mode="intraplate", Lx_km=7500, Ly_km=2200, nx=72, ny=22, nz=20, eta_a=3e19, U_cmyr=8.6, age_myr=85, QB_mgs=3.0, dT_p=160, ssc_on=True, growth_mode="const", t_end_myr=70, dt_max_myr=0.6, xp_km=1200, **kw),
         dict(name="hawaii_3d_grow2p5x",   mode="intraplate", Lx_km=7500, Ly_km=2200, nx=72, ny=22, nz=20, eta_a=3e19, U_cmyr=8.6, age_myr=85, QB_mgs=3.0, dT_p=160, ssc_on=True, growth_mode="grow_2p5x", t_end_myr=70, dt_max_myr=0.6, xp_km=1200, **kw),
         dict(name="iceland_3d_dT120_3e19", mode="ridge",     Lx_km=6400, Ly_km=3000, nx=72, ny=24, nz=20, eta_a=3e19, U_cmyr=0.825, xr_km=3200, xp_km=3200, QB_mgs=4.0, dT_p=120, ssc_on=True, t_end_myr=130, dt_max_myr=0.6, **kw),
         dict(name="louisville_3d_3e19",   mode="intraplate", Lx_km=7500, Ly_km=2000, nx=72, ny=20, nz=20, eta_a=3e19, U_cmyr=7.0, age_myr=75, QB_mgs=0.8, dT_p=140, ssc_on=True, t_end_myr=120, dt_max_myr=0.6, xp_km=1200, **kw),
@@ -606,6 +608,28 @@ def get_3d_conv_suite(ssc_mode="mult_Bi"):
     ]
 
 
+def get_3d_age_curve_suite():
+    """8 representative 3D swell cases run to 120-200 Myr under both mult_Bi and div_tau
+    to extract direct 3D finite-age evolution curves tau_3d(t_age)."""
+    kw = dict(Bi_bg=1.5, Ra_c=1688.1, c_ssc=1.2898)
+    base = [
+        dict(name="iceland_3d_dT120_3e19", mode="ridge",      Lx_km=6400, Ly_km=3000, nx=72, ny=24, nz=20, eta_a=3e19, U_cmyr=0.825, xr_km=3200, xp_km=3200, QB_mgs=4.0, dT_p=120, ssc_on=True, t_end_myr=150, dt_max_myr=0.6, **kw),
+        dict(name="young_ocean_3d",        mode="intraplate", Lx_km=7500, Ly_km=2200, nx=72, ny=22, nz=20, eta_a=3e19, U_cmyr=7.5,  age_myr=10,  QB_mgs=2.0, dT_p=150, ssc_on=True, t_end_myr=150, dt_max_myr=0.6, xp_km=1200, **kw),
+        dict(name="louisville_3d_3e19",    mode="intraplate", Lx_km=7500, Ly_km=2000, nx=72, ny=20, nz=20, eta_a=3e19, U_cmyr=7.0,  age_myr=75,  QB_mgs=0.8, dT_p=140, ssc_on=True, t_end_myr=150, dt_max_myr=0.6, xp_km=1200, **kw),
+        dict(name="hawaii_3d_SSC_3e19",    mode="intraplate", Lx_km=7500, Ly_km=2200, nx=72, ny=22, nz=20, eta_a=3e19, U_cmyr=8.6,  age_myr=85,  QB_mgs=3.0, dT_p=160, ssc_on=True, t_end_myr=150, dt_max_myr=0.6, xp_km=1200, **kw),
+        dict(name="hawaii_3d_SSC_1e19",    mode="intraplate", Lx_km=7500, Ly_km=2200, nx=72, ny=22, nz=20, eta_a=1e19, U_cmyr=8.6,  age_myr=85,  QB_mgs=4.0, dT_p=160, ssc_on=True, t_end_myr=120, dt_max_myr=0.6, xp_km=1200, **kw),
+        dict(name="capeverde_3d_3e19",     mode="intraplate", Lx_km=5500, Ly_km=2200, nx=72, ny=22, nz=20, eta_a=3e19, U_cmyr=1.5,  age_myr=125, QB_mgs=2.0, dT_p=160, ssc_on=True, t_end_myr=200, dt_max_myr=0.6, xp_km=1800, **kw),
+        dict(name="cont_150km_3d",         mode="intraplate", Lx_km=5500, Ly_km=2200, nx=72, ny=22, nz=20, eta_a=3e19, U_cmyr=2.0,  cont_hL_km=150, rho_i=0.0, QB_mgs=1.5, dT_p=160, ssc_on=True, t_end_myr=200, dt_max_myr=0.6, xp_km=1500, **kw),
+        dict(name="craton_220km_3d",       mode="intraplate", Lx_km=5500, Ly_km=2200, nx=72, ny=22, nz=20, eta_a=3e19, U_cmyr=2.0,  cont_hL_km=220, rho_i=0.0, QB_mgs=1.5, dT_p=160, ssc_on=True, t_end_myr=200, dt_max_myr=0.6, xp_km=1500, **kw),
+    ]
+    out = []
+    for mode in ("mult_Bi", "div_tau"):
+        for c in base:
+            cc = dict(c); cc["ssc_mode"] = mode
+            out.append(cc)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     default_out = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data"))
@@ -614,6 +638,7 @@ def main():
     ap.add_argument("--long", action="store_true")
     ap.add_argument("--long-div", action="store_true")
     ap.add_argument("--conv", action="store_true")
+    ap.add_argument("--age-curves", action="store_true")
     ap.add_argument("--outdir", default=default_out)
     args = ap.parse_args()
     if args.benchmark:
@@ -640,6 +665,22 @@ def main():
         os.makedirs(args.outdir, exist_ok=True)
         rows = [run_lubrication_case(c, verbose=True)[0] for c in get_3d_conv_suite("mult_Bi")]
         with open(os.path.join(args.outdir, "lubrication3d_conv.csv"), "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+            w.writeheader(); w.writerows(rows)
+    if args.age_curves:
+        os.makedirs(args.outdir, exist_ok=True)
+        rows = []
+        for c in get_3d_age_curve_suite():
+            out, hist = run_lubrication_case(c, verbose=True)
+            ts = np.array([h[0] for h in hist])
+            taus = np.array([h[1] for h in hist])
+            row = {"name": c["name"], "ssc_mode": c["ssc_mode"], "t_end_myr": c["t_end_myr"],
+                   "f_exit": round(out["f_exit"], 4), "d_eff_end_km": round(out["d_eff_km"], 1),
+                   "tau_end": round(out["tau_3d"], 2)}
+            for ta in (30, 50, 70, 75, 100, 120, 150, 200):
+                row[f"tau_t{ta}"] = round(float(np.interp(ta, ts, taus)), 2) if ts[-1] >= ta - 0.5 else ""
+            rows.append(row)
+        with open(os.path.join(args.outdir, "lubrication3d_age_curves.csv"), "w", newline="") as f:
             w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
             w.writeheader(); w.writerows(rows)
 
