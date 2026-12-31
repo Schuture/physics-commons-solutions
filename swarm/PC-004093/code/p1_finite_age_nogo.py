@@ -38,6 +38,8 @@ import sympy as sp
 import mpmath as mp
 from scipy.integrate import solve_ivp, quad
 from scipy.optimize import brentq
+import scipy.sparse as sparse
+from scipy.special import gammaln
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "..", "data")
 OUT_DIR = os.path.join(os.path.dirname(__file__), "..", "results")
@@ -187,6 +189,29 @@ def symbolic_proof_checks():
     assert sp.simplify(Ek1k2k3 - eta**3 * Xsym * (Xsym - 1) * (Xsym - 2)) == 0
     assert sp.simplify(Ek1k2 - eta**2 * Xsym * (Xsym - 1)) == 0
 
+    # 1e-bis. Exact finite-pool multivariate hypergeometric 3-split check:
+    # For N cells, clone size X, and 3 disjoint subsamples of fixed size ns = eta*N drawn
+    # without replacement, E[k1*k2*k3 | X] = (ns^3 / (N*(N-1)*(N-2))) * X*(X-1)*(X-2)
+    # = eta^3 * X^(3) / ((1 - 1/N)*(1 - 2/N)), differing from multinomial by <= 1.2e-10 at N >= 2.5e10.
+    for N_h, ns_h, X_h in [(20, 4, 5), (25, 5, 7), (30, 6, 3)]:
+        tot_h = math.comb(N_h, ns_h) * math.comb(N_h - ns_h, ns_h) * math.comb(N_h - 2 * ns_h, ns_h)
+        e3_h = 0.0
+        e2_h = 0.0
+        for k1 in range(min(X_h, ns_h) + 1):
+            for k2 in range(min(X_h - k1, ns_h) + 1):
+                for k3 in range(min(X_h - k1 - k2, ns_h) + 1):
+                    w_h = (
+                        math.comb(X_h, k1) * math.comb(N_h - X_h, ns_h - k1)
+                        * math.comb(X_h - k1, k2) * math.comb(N_h - ns_h - (X_h - k1), ns_h - k2)
+                        * math.comb(X_h - k1 - k2, k3) * math.comb(N_h - 2 * ns_h - (X_h - k1 - k2), ns_h - k3)
+                    )
+                    pr = w_h / tot_h
+                    e3_h += k1 * k2 * k3 * pr
+                    e2_h += k1 * k2 * pr
+        ex3_h = (ns_h**3 / (N_h * (N_h - 1) * (N_h - 2))) * X_h * (X_h - 1) * (X_h - 2)
+        ex2_h = (ns_h**2 / (N_h * (N_h - 1))) * X_h * (X_h - 1)
+        assert abs(e3_h - ex3_h) < 1e-13 and abs(e2_h - ex2_h) < 1e-13
+
     # 1f. Campbell's theorem for repeated Poisson immigration of a single clonotype:
     # If clonotype sigma receives K ~ Poisson(m_arr) independent introduction events each
     # with PGF F_q(z) = F_gen(z)^q, total count Y_sigma has PGF G_sig(z) = exp(m_arr*(F_q(z) - 1)).
@@ -243,6 +268,7 @@ def symbolic_proof_checks():
         "subsampling_nb_invariance_verified": True,
         "steady_state_limits_PMC8891377_eLife49900_verified": True,
         "multinomial_3split_moments_verified": True,
+        "multivariate_hypergeometric_3split_verified": True,
         "campbell_repeated_immigration_verified": True,
         "repeated_immigration_counterexample_Pc_seq": int(pc_seq_counter),
         "repeated_immigration_counterexample_Pc_lineage": int(pc_lin_counter),
@@ -372,44 +398,41 @@ def verify_master_equation_and_mpmath():
 
 def analyze_pmc8891377_relaxation():
     """
-    Step 3: Exact relaxation time T_eq = 1 / (R * (mu_star - 1)) of Dessalles et al.
+    Step 3: Exact relaxation time T_eq = 1 / (mu_phys - r_max_phys) of Dessalles et al.
     (2022, PMC8891377) Eq. 14 steady-state heterogeneous BDI model, and exact comparison
-    of steady-state (T -> oo) vs finite-age (T = 35 yr) sampled fractions f_k^s.
+    of steady-state (T -> oo) vs finite-age (T = 35 yr and T = 80 yr) sampled cell
+    fractions f_k^s (Eq. 19) across:
+      - All four representative best-fit curves in PMC8891377 Fig. 9 (caption: eta=1e-4,
+        lambda=1e-3, alpha_bar=2e-5/6e-5/1e-4/1.4e-4 with w=0.09/0.30/0.53/0.76);
+      - Full-width w=1 benchmark at lambda/alpha_bar=10 (motivated by Figs. 6D-F & 7B,
+        distinct from Fig. 9's w~0.53), plus Fig. 4B (L=8, w=1) and Fig. 4C (L=80);
+      - Exact finite-alpha Negative Binomial check (Eq. 11/19 without alpha/r -> 0),
+        quadrature convergence (n_quad=200, 400, 800), 50-digit mpmath verification,
+        and Fig. 8B-C sampling-fraction (eta=1e-5, 1e-6) sensitivity.
     """
-    # In PMC8891377 Eq. 14 (nondimensionalized by max proliferation R, uniform box
-    # pi_r(r|w) on [1/2 - w/2, 1/2 + w/2], so r_max = (1+w)/2; note they write R as
-    # upper scale so r in [1/2-w/2, 1/2+w/2], max r is r_max = (1+w)/2):
-    # Wait: verify PMC8891377 Eq. 14 carefully!
-    # Eq. 6: lambda/alpha_bar = int pi_r(r) / (mu* - r) dr
-    # With pi_r(r|w) = 1/w on [1/2 - w/2, 1/2 + w/2]:
-    # lambda/alpha_bar = (1/w) * ln((mu* - 1/2 + w/2) / (mu* - 1/2 - w/2))
-    # Solve for mu* - r_max where r_max = (1+w)/2:
-    # (mu* - r_max + w) / (mu* - r_max) = exp(w * lambda / alpha_bar)
-    # => mu* - r_max = w / (exp(w * lambda / alpha_bar) - 1)
-    # In physical units, the maximum proliferation rate is R_phys = r_max_phys < mu_phys.
-    # For Westera 2015 young naive CD4: mu_phys = 0.146 yr^-1 (aged 0.256 yr^-1; upper range 0.3 yr^-1).
-    # Since mu_star = r_max + w / (exp(w*L) - 1) and physical R_scale = mu_phys / mu_star:
-    # Physical gap Delta_phys = mu_phys - r_max_phys = mu_phys * (mu_star - r_max) / mu_star!
-    # Therefore T_eq = 1 / Delta_phys!
+    # In PMC8891377 Eq. 6 & Eq. 14 (uniform box pi_r(r|w) = 1/w on [1/2 - w/2, 1/2 + w/2],
+    # r_max = (1 + w)/2):
+    #   lambda / alpha_bar = (1/w) * ln((mu* - r_max + w) / (mu* - r_max))
+    # => mu* - r_max = w / (exp(w * lambda / alpha_bar) - 1).
+    # Mapping dimensionless mu* to physical death rate mu_phys:
+    #   Delta_phys = mu_phys - r_max_phys = mu_phys * (mu* - r_max) / mu*
+    #   T_eq = 1 / Delta_phys = mu* / (mu_phys * (mu* - r_max)).
     mp.mp.dps = 60
     rows = []
-    for mu_phys in [0.15, 0.30]:
-        for w in [0.2, 0.5, 0.9, 1.0]:
-            for ratio_L in [2.0, 5.0, 8.0, 10.0, 20.0, 80.0]:
-                # PMC8891377 Fig 4 uses lambda/alpha_bar = 8 and 80; Fig 9 uses lambda ~ 1e-3, alpha_bar ~ 1e-4 => L = 10
+    for mu_phys in [0.15, 0.20, 0.30]:
+        for w in [0.09, 0.2, 0.30, 0.53, 0.76, 1.0]:
+            for ratio_L in [2.0, 5.0, 1000.0 / 140.0, 8.0, 10.0, 1000.0 / 60.0, 20.0, 50.0, 80.0]:
                 r_max = mp.mpf("0.5") * (1 + mp.mpf(w))
                 gap_dimless = mp.mpf(w) / (mp.exp(mp.mpf(w) * mp.mpf(ratio_L)) - 1)
                 mu_star = r_max + gap_dimless
                 delta_phys = mp.mpf(mu_phys) * gap_dimless / mu_star
                 t_eq_yr = 1 / delta_phys
-                # Steady-state mean size of top clone r = r_max: 1/(1 - r_max/mu_star) = mu_star / gap_dimless
                 n_scale_ss = mu_star / gap_dimless
-                # Finite-age max mean size at T=35 yr for r <= r_max < mu_phys: <= 1 + mu_phys * 35
                 n_scale_35 = 1 + mp.mpf(mu_phys) * 35
                 rows.append({
                     "mu_phys_yr": mu_phys,
                     "w": w,
-                    "lambda_over_alpha": ratio_L,
+                    "lambda_over_alpha": float(ratio_L),
                     "dimless_gap": float(gap_dimless),
                     "T_eq_years": float(t_eq_yr),
                     "log10_T_eq_years": float(mp.log10(t_eq_yr)),
@@ -417,57 +440,516 @@ def analyze_pmc8891377_relaxation():
                     "finite_age_35yr_max_scale": float(n_scale_35),
                 })
 
-    # Compute exact steady-state vs finite-age (T=35 yr) sampled f_k^s (Eq. 19 of PMC8891377)
-    # for L = 10, w = 1, eta = 1e-4, mu_phys = 0.2 yr^-1, alpha_bar/r << 1 limit:
-    # In alpha -> 0 limit: c_k^s(r, T) / Q ~ (alpha/r) * (rho_s(r, T)^k / k)
-    # f_k^s = k * E_r[c_k^s] / sum_{j>=1} j * E_r[c_j^s]
-    def compute_fk_s(L, w, eta, mu_phys, T_yr=None, n_quad=400):
-        # Gauss-Legendre quadrature on r in [0.5-w/2, 0.5+w/2]
-        r_min, r_max = 0.5 - 0.5 * w, 0.5 + 0.5 * w
-        gap = w / (math.exp(w * L) - 1.0)
-        mu_star = r_max + gap
-        R_scale = mu_phys / mu_star  # physical units of dimensionless time
-        xs, ws = np.polynomial.legendre.leggauss(n_quad)
-        # Use log-spaced transform near r_max for high accuracy when gap is tiny!
-        # u = log((mu_star - r) / gap) in [0, log((gap + w)/gap)]
-        u_max = math.log((gap + w) / gap)
-        us = 0.5 * u_max * (xs + 1.0)
-        dus = 0.5 * u_max * ws
-        # mu_star - r = gap * exp(u), dr = -gap * exp(u) du
-        diffs = gap * np.exp(us)
-        rs = mu_star - diffs
-        weights = (diffs / w) * dus  # integrates to 1
+    def compute_fk_s(L, w, eta, mu_phys, T_yr=None, n_quad=400, max_k=10):
+        """Cancellation-free quadrature for PMC8891377 Eq. 19 (alpha/r << 1 limit).
+        Uses split log-spaced u-quadrature (split at u_trans = ln(eta/gap)) for steady
+        state (T_yr=None) and direct r-quadrature for finite T_yr (smooth integrand in r),
+        achieving <1e-12 accuracy even at gap ~ 1e-35."""
+        mp.mp.dps = 60
+        w_m = mp.mpf(w)
+        L_m = mp.mpf(L)
+        r_min_m = mp.mpf("0.5") * (1 - w_m)
+        r_max_m = mp.mpf("0.5") * (1 + w_m)
+        gap_m = w_m / (mp.exp(w_m * L_m) - 1)
+        mu_star_m = r_max_m + gap_m
+        R_scale = float(mp.mpf(mu_phys) / mu_star_m)
+        gap = float(gap_m)
+        mu_star = float(mu_star_m)
+        r_min = float(r_min_m)
+        r_max = float(r_max_m)
+        ks = np.arange(1, max_k + 1)
 
         if T_yr is None:
-            # Steady state T -> oo: rho = r / mu_star
-            rhos = rs / mu_star
+            # Steady state: split u = ln((mu* - r)/gap) in [0, u_max] at transition u_trans = ln(eta/gap)
+            u_max = float(mp.log((gap_m + w_m) / gap_m))
+            u_trans = float(mp.log(mp.mpf(eta) / gap_m))
+            intervals = [(0.0, u_max)]
+            if 0.0 < u_trans < u_max:
+                intervals = [(0.0, u_trans), (u_trans, u_max)]
+            xs, ws = np.polynomial.legendre.leggauss(n_quad)
+            num = np.zeros(max_k)
+            denom = 0.0
+            for a_u, b_u in intervals:
+                us = 0.5 * (b_u - a_u) * xs + 0.5 * (b_u + a_u)
+                dus = 0.5 * (b_u - a_u) * ws
+                diffs = gap * np.exp(us)
+                rs = r_min + (gap + w) * (-np.expm1(us - u_max))
+                weights = (diffs / w) * dus
+                one_m_rho = diffs / mu_star
+                rhos = rs / mu_star
+                denom_s = one_m_rho + eta * rhos
+                rho_s = eta * rhos / denom_s
+                rho_s_over_r = (eta / mu_star) / denom_s
+                for idx, k in enumerate(ks):
+                    num[idx] += np.sum(weights * rho_s_over_r * (rho_s ** (k - 1)))
+                denom += np.sum(weights * (eta / diffs))
+            return (num / denom).tolist()
         else:
-            # Finite time T_yr: physical (mu - r) * T = R_scale * diffs * T_yr
+            # Finite age T_yr: integrand is smooth in r across [r_min, r_max]
+            xs, ws = np.polynomial.legendre.leggauss(n_quad)
+            rs = 0.5 * (r_max - r_min) * xs + 0.5 * (r_max + r_min)
+            weights = 0.5 * ws  # dr / w
+            diffs = (r_max - rs) + gap
             x_t = R_scale * diffs * T_yr
-            # Safe calculation of (1 - exp(-x_t))
-            ex = np.exp(-np.minimum(x_t, 700.0))
-            rhos = rs * (1.0 - ex) / (mu_star - rs * ex)
+            one_m_ex = -np.expm1(-np.minimum(x_t, 700.0))
+            denom_rho = diffs + rs * one_m_ex
+            rho_over_r = one_m_ex / denom_rho
+            one_m_rho = diffs / denom_rho
+            rhos = rs * rho_over_r
+            denom_s = one_m_rho + eta * rhos
+            rho_s = eta * rhos / denom_s
+            rho_s_over_r = eta * rho_over_r / denom_s
+            num = np.array([np.sum(weights * rho_s_over_r * (rho_s ** (k - 1))) for k in ks])
+            denom = np.sum(weights * eta * rho_over_r / one_m_rho)
+            return (num / denom).tolist()
 
-        rho_s = eta * rhos / (1.0 - (1.0 - eta) * rhos)
-        # In alpha -> 0 limit, k * c_k^s(r) proportional to (1/r) * rho_s^k
-        # Wait: exact mean cell count in sample is proportional to sum_{k>=1} k * (alpha/r) * rho_s^k / k
-        # = (alpha/r) * rho_s / (1 - rho_s) = alpha * eta * rho / (r * (1 - rho))!
-        # Note: for T -> oo, rho/(r*(1-rho)) = 1/(mu_star - r), matching Eq. 6!
-        # For finite T, rho/(r*(1-rho)) = (1 - exp(-x_t))/(mu_star - r) = exact mean cells at time T!
-        ks = np.arange(1, 11)
-        num = np.array([np.sum(weights * (rho_s**k) / rs) for k in ks])
-        denom = np.sum(weights * (rho_s / (1.0 - rho_s)) / rs)
+    def compute_fk_s_exact_alpha(L, w, alpha_bar, eta, mu_phys, T_yr=None, n_quad=400, max_k=6):
+        """Exact finite-alpha Negative Binomial Eq. 11/19 (no alpha/r -> 0 approximation)."""
+        mp.mp.dps = 60
+        w_m = mp.mpf(w)
+        L_m = mp.mpf(L)
+        r_min = 0.5 * (1.0 - w)
+        r_max = 0.5 * (1.0 + w)
+        gap_m = w_m / (mp.exp(w_m * L_m) - 1)
+        mu_star_m = mp.mpf(r_max) + gap_m
+        gap = float(gap_m)
+        mu_star = float(mu_star_m)
+        R_scale = float(mp.mpf(mu_phys) / mu_star_m)
+        ks = np.arange(1, max_k + 1)
+
+        xs, ws = np.polynomial.legendre.leggauss(n_quad)
+        if T_yr is None:
+            u_max = float(mp.log((gap_m + w_m) / gap_m))
+            us = 0.5 * u_max * (xs + 1.0)
+            dus = 0.5 * u_max * ws
+            diffs = gap * np.exp(us)
+            rs = r_min + (gap + w) * (-np.expm1(us - u_max))
+            weights = (diffs / w) * dus
+            rhos = rs / mu_star
+            one_m_rho = diffs / mu_star
+        else:
+            rs = 0.5 * (r_max - r_min) * xs + 0.5 * (r_max + r_min)
+            weights = 0.5 * ws
+            diffs = (r_max - rs) + gap
+            x_t = R_scale * diffs * T_yr
+            one_m_ex = -np.expm1(-np.minimum(x_t, 700.0))
+            denom_rho = diffs + rs * one_m_ex
+            rhos = rs * one_m_ex / denom_rho
+            one_m_rho = diffs / denom_rho
+
+        denom_s = one_m_rho + eta * rhos
+        rho_s = eta * rhos / denom_s
+        one_m_rho_s = one_m_rho / denom_s
+        a = alpha_bar / np.maximum(rs, 1e-300)
+        num = np.zeros(max_k)
+        for idx, k in enumerate(ks):
+            log_pk = (
+                gammaln(a + k) - gammaln(a) - gammaln(k + 1)
+                + a * np.log(one_m_rho_s) + k * np.log(rho_s)
+            )
+            num[idx] = np.sum(weights * k * np.exp(log_pk))
+        denom = np.sum(weights * a * rho_s / one_m_rho_s)
         return (num / denom).tolist()
 
-    fk_comp = {
-        "params": {"L": 10.0, "w": 1.0, "eta": 1e-4, "mu_phys": 0.2},
-        "steady_state_n200": compute_fk_s(10.0, 1.0, 1e-4, 0.2, T_yr=None, n_quad=200),
-        "steady_state_n400": compute_fk_s(10.0, 1.0, 1e-4, 0.2, T_yr=None, n_quad=400),
-        "steady_state_n800": compute_fk_s(10.0, 1.0, 1e-4, 0.2, T_yr=None, n_quad=800),
-        "finite_age_35yr_n400": compute_fk_s(10.0, 1.0, 1e-4, 0.2, T_yr=35.0, n_quad=400),
-        "finite_age_80yr_n400": compute_fk_s(10.0, 1.0, 1e-4, 0.2, T_yr=80.0, n_quad=400),
+    def mpmath_verify_ss(L, w, eta, max_k=5):
+        """50-digit mpmath ground-truth check of steady-state f_k^s."""
+        mp.mp.dps = 50
+        w_m, L_m, eta_m = mp.mpf(w), mp.mpf(L), mp.mpf(eta)
+        r_max_m = mp.mpf("0.5") * (1 + w_m)
+        gap_m = w_m / (mp.exp(w_m * L_m) - 1)
+        mu_star_m = r_max_m + gap_m
+        u_max_m = mp.log((gap_m + w_m) / gap_m)
+        denom_exact = eta_m * L_m
+        out = []
+        for k in range(1, max_k + 1):
+            def integrand(u):
+                diffs = gap_m * mp.exp(u)
+                r = mp.mpf("0.5") * (1 - w_m) + (gap_m + w_m) * (1 - mp.exp(u - u_max_m))
+                rho = r / mu_star_m
+                one_m_rho = diffs / mu_star_m
+                denom_s = one_m_rho + eta_m * rho
+                rho_s = eta_m * rho / denom_s
+                rho_s_over_r = (eta_m / mu_star_m) / denom_s
+                return (diffs / w_m) * rho_s_over_r * (rho_s ** (k - 1))
+            out.append(float(mp.quad(integrand, [0, u_max_m]) / denom_exact))
+        return out
+
+    # All four PMC8891377 Fig. 9 best-fit dashed curves (lambda=1e-3, eta=1e-4)
+    # plus clearly labeled full-width w=1 benchmark and Fig. 4B/4C reference curves.
+    curve_specs = [
+        ("fig9_red_a2e-5_w0.09", "PMC8891377 Fig. 9 red (literal caption, alpha_bar=2e-5)", 50.0, 0.09, 2e-5),
+        ("fig9_green_a6e-5_w0.30", "PMC8891377 Fig. 9 green (literal caption, alpha_bar=6e-5)", 1000.0 / 60.0, 0.30, 6e-5),
+        ("fig9_blue_a1e-4_w0.53", "PMC8891377 Fig. 9 blue (literal caption, alpha_bar=1e-4)", 10.0, 0.53, 1e-4),
+        ("fig9_black_a1.4e-4_w0.76", "PMC8891377 Fig. 9 black (literal caption, alpha_bar=1.4e-4)", 1000.0 / 140.0, 0.76, 1.4e-4),
+        ("benchmark_full_width_L10_w1", "PMC8891377 Figs. 6D/7B full-width H-min (w=1, L=10; distinct from Fig. 9 caption)", 10.0, 1.0, 1e-4),
+        ("fig7C_w0.53_L18.5", "PMC8891377 Fig. 7C H-min at w=0.53 (L=18.5, matching Fig. 9 plotted curve)", 18.5, 0.53, 1e-4),
+        ("fig4B_L8_w1", "PMC8891377 Fig. 4B (full width, L=8, w=1)", 8.0, 1.0, 1e-3),
+        ("fig4C_L80_w0.2", "PMC8891377 Fig. 4C (L=80, w=0.2)", 80.0, 0.2, 1e-4),
+        ("fig4C_L80_w1", "PMC8891377 Fig. 4C (L=80, w=1)", 80.0, 1.0, 1e-4),
+    ]
+
+    eta_fig9 = 1e-4
+    curve_results = {}
+    for key, label, L_val, w_val, a_val in curve_specs:
+        mp.mp.dps = 60
+        r_max_m = mp.mpf("0.5") * (1 + mp.mpf(w_val))
+        gap_m = mp.mpf(w_val) / (mp.exp(mp.mpf(w_val) * mp.mpf(L_val)) - 1)
+        mu_star_m = r_max_m + gap_m
+        ss_n200 = compute_fk_s(L_val, w_val, eta_fig9, 0.20, T_yr=None, n_quad=200)
+        ss_n400 = compute_fk_s(L_val, w_val, eta_fig9, 0.20, T_yr=None, n_quad=400)
+        ss_n800 = compute_fk_s(L_val, w_val, eta_fig9, 0.20, T_yr=None, n_quad=800)
+        ss_arr = np.array(ss_n800)
+
+        entry = {
+            "label": label,
+            "L": L_val,
+            "w": w_val,
+            "alpha_bar": a_val,
+            "eta": eta_fig9,
+            "w_times_L": w_val * L_val,
+            "dimless_gap": float(gap_m),
+            "mu_star": float(mu_star_m),
+            "steady_state_top_clone_scale": float(mu_star_m / gap_m),
+            "steady_state_n200": ss_n200,
+            "steady_state_n400": ss_n400,
+            "steady_state_n800": ss_n800,
+            "quad_rel_diff_400_vs_800_k1_5": float(np.max(np.abs(np.array(ss_n400[:5]) - ss_arr[:5]) / ss_arr[:5])),
+            "by_mu_phys": {},
+        }
+        # Exact finite-alpha NB verification (for curves where w < 1 or L <= 10)
+        if L_val <= 50.0:
+            ss_ex = np.array(compute_fk_s_exact_alpha(L_val, w_val, a_val, eta_fig9, 0.20, T_yr=None, n_quad=400))
+            t35_ex = np.array(compute_fk_s_exact_alpha(L_val, w_val, a_val, eta_fig9, 0.20, T_yr=35.0, n_quad=400))
+            t35_sm = np.array(compute_fk_s(L_val, w_val, eta_fig9, 0.20, T_yr=35.0, n_quad=400))[:6]
+            entry["exact_alpha_nb_max_rel_diff_ss_k1_5"] = float(np.max(np.abs(ss_ex[:5] - ss_arr[:5]) / ss_ex[:5]))
+            entry["exact_alpha_nb_max_rel_diff_35yr_k1_5"] = float(np.max(np.abs(t35_ex[:5] - t35_sm[:5]) / t35_ex[:5]))
+
+        for mu_p in [0.15, 0.20]:
+            teq = float(mu_star_m / (mp.mpf(mu_p) * gap_m))
+            f35 = np.array(compute_fk_s(L_val, w_val, eta_fig9, mu_p, T_yr=35.0, n_quad=800))
+            f80 = np.array(compute_fk_s(L_val, w_val, eta_fig9, mu_p, T_yr=80.0, n_quad=800))
+            entry["by_mu_phys"][f"{mu_p:.2f}"] = {
+                "T_eq_years": teq,
+                "finite_age_35yr_max_scale": 1.0 + mu_p * 35.0,
+                "finite_age_35yr_n800": f35.tolist(),
+                "finite_age_80yr_n800": f80.tolist(),
+                "collapse_35yr_k1_5": (ss_arr[:5] / f35[:5]).tolist(),
+                "collapse_80yr_k1_5": (ss_arr[:5] / f80[:5]).tolist(),
+            }
+        curve_results[key] = entry
+
+    # 50-digit mpmath verification on representative curves (including extreme gap=1.8e-35)
+    mpmath_checks = {}
+    for key in ["fig9_blue_a1e-4_w0.53", "benchmark_full_width_L10_w1", "fig4C_L80_w1"]:
+        c = curve_results[key]
+        mp_ss = np.array(mpmath_verify_ss(c["L"], c["w"], eta_fig9, max_k=5))
+        q_ss = np.array(c["steady_state_n800"][:5])
+        max_rel = float(np.max(np.abs(q_ss - mp_ss) / mp_ss))
+        assert max_rel < 1e-11, f"mpmath mismatch on {key}: {max_rel}"
+        mpmath_checks[key] = {"mpmath_ss_k1_5": mp_ss.tolist(), "max_rel_err": max_rel}
+
+    # Exact OLGA-heterogeneous alpha_j check (PMC8891377 Eq. 16-18, N* = 1e9) for Fig. 9 blue:
+    # Confirms that averaging over OLGA beta immigration heterogeneity pi_alpha(alpha | alpha_bar)
+    # agrees with uniform alpha = alpha_bar to <5e-4 and leaves collapse factors unchanged.
+    olga_bins = np.load(os.path.join(DATA_DIR, "olga_pgen_bins.npz"))
+    b_w = olga_bins["beta_weights"]
+    b_mask = b_w > 0
+    b_pc = (10.0 ** olga_bins["beta_centers"][b_mask]) / float(olga_bins["beta_p_prod"][0])
+    b_lam = 1e9 * b_pc
+    b_seen = -np.expm1(-np.minimum(b_lam, 700.0))
+    b_seq_dens = (b_w[b_mask] / b_pc) * b_seen
+    b_seq_prob = b_seq_dens / np.sum(b_seq_dens)
+    b_j_eff = b_lam / np.maximum(b_seen, 1e-300)
+    b_mean_j = float(np.sum(b_seq_prob * b_j_eff))
+    b_alpha_bins = 1e-4 * (b_j_eff / b_mean_j)
+
+    def compute_fk_eq18_olga(L_v, w_v, a_vals, a_probs, eta_v, mu_p, T_yr=None, n_quad=300, max_k=5):
+        r_min_v, r_max_v = 0.5 * (1.0 - w_v), 0.5 * (1.0 + w_v)
+        gap_v = w_v / (math.exp(w_v * L_v) - 1.0)
+        mu_s_v = r_max_v + gap_v
+        R_sc = mu_p / mu_s_v
+        xs_v, ws_v = np.polynomial.legendre.leggauss(n_quad)
+        if T_yr is None:
+            u_m = math.log((gap_v + w_v) / gap_v)
+            us_v = 0.5 * u_m * (xs_v + 1.0)
+            diffs_v = gap_v * np.exp(us_v)
+            rs_v = r_min_v + (gap_v + w_v) * (-np.expm1(us_v - u_m))
+            w_r = (diffs_v / w_v) * (0.5 * u_m * ws_v)
+            rhos_v = rs_v / mu_s_v
+            one_m_rho_v = diffs_v / mu_s_v
+        else:
+            rs_v = 0.5 * (r_max_v - r_min_v) * xs_v + 0.5 * (r_max_v + r_min_v)
+            w_r = 0.5 * ws_v
+            diffs_v = (r_max_v - rs_v) + gap_v
+            one_m_ex = -np.expm1(-np.minimum(R_sc * diffs_v * T_yr, 700.0))
+            den_r = diffs_v + rs_v * one_m_ex
+            rhos_v = rs_v * one_m_ex / den_r
+            one_m_rho_v = diffs_v / den_r
+        den_s = one_m_rho_v + eta_v * rhos_v
+        rho_s_v = eta_v * rhos_v / den_s
+        one_m_rs_v = one_m_rho_v / den_s
+        A = a_vals[:, None] / rs_v[None, :]
+        W = a_probs[:, None] * w_r[None, :]
+        denom_v = np.sum(W * A * (rho_s_v / one_m_rs_v)[None, :])
+        num_v = np.zeros(max_k)
+        l1m = np.log(one_m_rs_v)[None, :]
+        lrs = np.log(rho_s_v)[None, :]
+        for idx, kv in enumerate(range(1, max_k + 1)):
+            num_v[idx] = np.sum(W * kv * np.exp(gammaln(A + kv) - gammaln(A) - gammaln(kv + 1) + A * l1m + kv * lrs))
+        return num_v / denom_v
+
+    olga_ss = compute_fk_eq18_olga(10.0, 0.53, b_alpha_bins, b_seq_prob, eta_fig9, 0.20, None)
+    olga_35 = compute_fk_eq18_olga(10.0, 0.53, b_alpha_bins, b_seq_prob, eta_fig9, 0.20, 35.0)
+    unif_ss = np.array(curve_results["fig9_blue_a1e-4_w0.53"]["steady_state_n800"][:5])
+    unif_35 = np.array(curve_results["fig9_blue_a1e-4_w0.53"]["by_mu_phys"]["0.20"]["finite_age_35yr_n800"][:5])
+    olga_eq18_check = {
+        "L": 10.0,
+        "w": 0.53,
+        "alpha_bar": 1e-4,
+        "eta": eta_fig9,
+        "mu_phys": 0.20,
+        "olga_ss_k1_5": olga_ss.tolist(),
+        "olga_35yr_k1_5": olga_35.tolist(),
+        "olga_collapse_35yr_k1_5": (olga_ss / olga_35).tolist(),
+        "max_rel_diff_vs_small_alpha_ss": float(np.max(np.abs(olga_ss - unif_ss) / unif_ss)),
+        "max_rel_diff_vs_small_alpha_35yr": float(np.max(np.abs(olga_35 - unif_35) / unif_35)),
     }
-    return {"relaxation_table": rows, "fk_comparison": fk_comp}
+
+    # Sampling-fraction sensitivity (Fig. 8A-C: eta = 1e-4, 1e-5, 1e-6) holding L=10:
+    # Find w that reproduces Fig. 9 blue's steady-state f_2^s = 5.170e-3 at smaller eta.
+    f2_target = curve_results["fig9_blue_a1e-4_w0.53"]["steady_state_n800"][1]
+    eta_sensitivity = []
+    for eta_val in [1e-4, 1e-5, 1e-6]:
+        f2_at_w1 = compute_fk_s(10.0, 1.0, eta_val, 0.20, T_yr=None, n_quad=400)[1]
+        if f2_at_w1 >= f2_target:
+            w_req = float(brentq(lambda ww: compute_fk_s(10.0, ww, eta_val, 0.20, T_yr=None, n_quad=400)[1] - f2_target, 0.05, 1.0))
+            mp.mp.dps = 60
+            r_max_m = mp.mpf("0.5") * (1 + mp.mpf(w_req))
+            gap_m = mp.mpf(w_req) / (mp.exp(mp.mpf(w_req) * 10) - 1)
+            mu_star_m = r_max_m + gap_m
+            ss_v = np.array(compute_fk_s(10.0, w_req, eta_val, 0.20, T_yr=None, n_quad=600))
+            f35_02 = np.array(compute_fk_s(10.0, w_req, eta_val, 0.20, T_yr=35.0, n_quad=600))
+            eta_sensitivity.append({
+                "eta": eta_val,
+                "L": 10.0,
+                "matching_w": w_req,
+                "T_eq_mu015_yr": float(mu_star_m / (mp.mpf("0.15") * gap_m)),
+                "T_eq_mu020_yr": float(mu_star_m / (mp.mpf("0.20") * gap_m)),
+                "collapse_35yr_mu020_k2_3_5": [float(ss_v[1] / f35_02[1]), float(ss_v[2] / f35_02[2]), float(ss_v[4] / f35_02[4])],
+            })
+        else:
+            # At eta=1e-6, even w=1 at L=10 falls short; solve for minimal L at w=1!
+            L_req = float(brentq(lambda LL: compute_fk_s(LL, 1.0, eta_val, 0.20, T_yr=None, n_quad=400)[1] - f2_target, 10.0, 20.0))
+            mp.mp.dps = 60
+            gap_m = mp.mpf(1) / (mp.exp(mp.mpf(L_req)) - 1)
+            mu_star_m = mp.mpf(1) + gap_m
+            ss_v = np.array(compute_fk_s(L_req, 1.0, eta_val, 0.20, T_yr=None, n_quad=600))
+            f35_02 = np.array(compute_fk_s(L_req, 1.0, eta_val, 0.20, T_yr=35.0, n_quad=600))
+            eta_sensitivity.append({
+                "eta": eta_val,
+                "L": 10.0,
+                "matching_w": None,
+                "note": f"w=1 at L=10 yields f2_s={f2_at_w1:.3e} < {f2_target:.3e}; requires L={L_req:.2f} at w=1",
+                "required_L_at_w1": L_req,
+                "T_eq_mu015_yr_at_req_L": float(mu_star_m / (mp.mpf("0.15") * gap_m)),
+                "T_eq_mu020_yr_at_req_L": float(mu_star_m / (mp.mpf("0.20") * gap_m)),
+                "collapse_35yr_mu020_k2_3_5": [float(ss_v[1] / f35_02[1]), float(ss_v[2] / f35_02[2]), float(ss_v[4] / f35_02[4])],
+            })
+
+    # Full nonlinear dynamically-regulated mu(N(t)) transient check (PMC8891377 Eq. 2 + exact
+    # time-inhomogeneous Kendall PGF): tests whether allowing mu(N(t)) to drop transiently below
+    # r_max (either strictly constant N(t)=N* from singletons or starting from empty neonatal pool
+    # N(0)=0 with mu(N)=mu* (N/N*)^gamma, gamma=1,2) rescues Fig. 9 at T = 35 yr.
+    def solve_nonlinear_regulated(L_s, w_s, mode, eta_v=1e-4, mu_p=0.20, T_yr=35.0, n_r=120, n_t=600):
+        r_min_v, r_max_v = 0.5 * (1.0 - w_s), 0.5 * (1.0 + w_s)
+        gap_v = w_s / (math.exp(w_s * L_s) - 1.0)
+        mu_s_v = r_max_v + gap_v
+        R_sc = mu_p / mu_s_v
+        tau_end = R_sc * T_yr
+        xs_r, ws_r = np.polynomial.legendre.leggauss(n_r)
+        rs_v = 0.5 * (r_max_v - r_min_v) * xs_r + 0.5 * (r_max_v + r_min_v)
+        wr_v = 0.5 * ws_r
+        ss_ref = np.array(compute_fk_s(L_s, w_s, eta_v, mu_p, T_yr=None, n_quad=600, max_k=5))
+        if mode == "const_N_from_singletons":
+            mu_fn = lambda tau, y: (1.0 + np.sum(wr_v * rs_v * y)) / np.sum(wr_v * y)
+            y0 = np.full(n_r, L_s)
+        elif mode == "linear_mu_from_empty":
+            mu_fn = lambda tau, y: mu_s_v * (np.sum(wr_v * y) / L_s)
+            y0 = np.zeros(n_r)
+        elif mode == "quad_mu_from_empty":
+            mu_fn = lambda tau, y: mu_s_v * ((np.sum(wr_v * y) / L_s) ** 2)
+            y0 = np.zeros(n_r)
+        sol = solve_ivp(lambda tau, y: 1.0 + (rs_v - mu_fn(tau, y)) * y, (0.0, tau_end), y0, method="Radau", rtol=1e-10, atol=1e-12, dense_output=True)
+        ts = np.linspace(0.0, tau_end, n_t + 1)
+        dt = tau_end / n_t
+        mus = np.array([mu_fn(t, sol.sol(t)) for t in ts])
+        M_rem = np.zeros(n_t + 1)
+        M_rem[:-1] = np.cumsum((0.5 * (mus[:-1] + mus[1:]) * dt)[::-1])[::-1]
+        Lam = M_rem[None, :] - rs_v[:, None] * (tau_end - ts)[None, :]
+        s_mat = np.exp(-Lam)
+        J_mat = np.zeros_like(s_mat)
+        J_mat[:, :-1] = rs_v[:, None] * np.cumsum((0.5 * (s_mat[:, :-1] + s_mat[:, 1:]) * dt)[:, ::-1], axis=1)[:, ::-1]
+        p_mat = (eta_v * J_mat) / (1.0 + eta_v * J_mat)
+        coeff_mat = (eta_v * s_mat) / ((1.0 + eta_v * J_mat) ** 2)
+        w_t = np.full(n_t + 1, dt)
+        w_t[0] *= 0.5
+        w_t[-1] *= 0.5
+        if mode == "const_N_from_singletons":
+            w_t[0] += L_s
+        num = np.array([float(np.sum(wr_v * np.sum((kv * coeff_mat * (p_mat ** (kv - 1))) * w_t[None, :], axis=1))) for kv in range(1, 6)])
+        den = float(np.sum(wr_v * np.sum((eta_v * s_mat) * w_t[None, :], axis=1)))
+        fk = num / den
+        return {
+            "mode": mode,
+            "L_end_over_Lstar": float(np.sum(wr_v * sol.sol(tau_end)) / L_s),
+            "mu_min": float(np.min(mus)),
+            "mu_end": float(mus[-1]),
+            "mu_star": mu_s_v,
+            "r_max": r_max_v,
+            "max_supercritical_growth_factor": float(np.max(s_mat)),
+            "max_J": float(np.max(J_mat)),
+            "fk_35yr_k1_5": fk.tolist(),
+            "collapse_35yr_k1_5": (ss_ref / fk).tolist(),
+        }
+
+    nonlinear_regulated_checks = {}
+    for c_key, L_c, w_c in [
+        ("fig9_red_L50_w0.09", 50.0, 0.09),
+        ("fig9_green_L16.67_w0.30", 1000.0 / 60.0, 0.30),
+        ("fig9_blue_L10_w0.53", 10.0, 0.53),
+        ("fig9_black_L7.14_w0.76", 1000.0 / 140.0, 0.76),
+        ("fig6D_7B_L10_w1.0", 10.0, 1.0),
+    ]:
+        nonlinear_regulated_checks[c_key] = {}
+        for mu_p in [0.15, 0.20]:
+            nonlinear_regulated_checks[c_key][f"mu_{mu_p:.2f}"] = [
+                solve_nonlinear_regulated(L_c, w_c, m_name, eta_v=eta_fig9, mu_p=mu_p)
+                for m_name in ["const_N_from_singletons", "linear_mu_from_empty", "quad_mu_from_empty"]
+            ]
+    nonlinear_grid_conv = [
+        {
+            "n_r": nr_v,
+            "n_t": nt_v,
+            "quad_mu_from_empty_col_k2_3_5": [
+                solve_nonlinear_regulated(10.0, 0.53, "quad_mu_from_empty", n_r=nr_v, n_t=nt_v)["collapse_35yr_k1_5"][i]
+                for i in (1, 2, 4)
+            ],
+        }
+        for nr_v, nt_v in [(60, 300), (120, 600), (240, 1200)]
+    ]
+
+    # Independent direct Eq. 7 master-equation ODE cross-check of the nonlinear dynamically-regulated
+    # mu(N(t)) transient (PMC8891377 Eq. 7 + binomial subsampling Eq. 10) on Fig. 9 blue (L=10, w=0.53).
+    def verify_nonlinear_eq7_master_eq(L_s=10.0, w_s=0.53, eta_v=1e-4, mu_p=0.20, T_yr=35.0, n_r=24, K_max=650):
+        r_min_v, r_max_v = 0.5 * (1.0 - w_s), 0.5 * (1.0 + w_s)
+        gap_v = w_s / (math.exp(w_s * L_s) - 1.0)
+        mu_s_v = r_max_v + gap_v
+        tau_end = (mu_p / mu_s_v) * T_yr
+        xs_r, ws_r = np.polynomial.legendre.leggauss(n_r)
+        rs_v = 0.5 * (r_max_v - r_min_v) * xs_r + 0.5 * (r_max_v + r_min_v)
+        wr_v = 0.5 * ws_r
+        ns = np.arange(1, K_max + 1, dtype=float)
+        B = np.zeros((5, K_max))
+        for kv in range(1, 6):
+            mask = ns >= kv
+            nv = ns[mask]
+            B[kv - 1, mask] = kv * np.exp(
+                gammaln(nv + 1.0) - gammaln(kv + 1.0) - gammaln(nv - kv + 1.0)
+                + kv * math.log(eta_v) + (nv - kv) * math.log1p(-eta_v)
+            )
+        checks = {}
+        for mode in ["const_N_from_singletons", "quad_mu_from_empty"]:
+            if mode == "const_N_from_singletons":
+                mu_fn = lambda tau, y: (1.0 + np.sum(wr_v * rs_v * y)) / np.sum(wr_v * y)
+                y0 = np.full(n_r, L_s)
+            else:
+                mu_fn = lambda tau, y: mu_s_v * ((np.sum(wr_v * y) / L_s) ** 2)
+                y0 = np.zeros(n_r)
+            sol_N = solve_ivp(lambda tau, y: 1.0 + (rs_v - mu_fn(tau, y)) * y, (0.0, tau_end), y0, method="Radau", rtol=1e-11, atol=1e-13, dense_output=True)
+            fk_kendall = np.array(solve_nonlinear_regulated(L_s, w_s, mode, eta_v=eta_v, mu_p=mu_p, T_yr=T_yr, n_r=n_r, n_t=2400)["fk_35yr_k1_5"])
+            num_me = np.zeros(5)
+            den_me = 0.0
+            for i_r, r_val in enumerate(rs_v):
+                c0 = np.zeros(K_max)
+                if mode == "const_N_from_singletons":
+                    c0[0] = L_s
+                def rhs(tau, c, rv=r_val):
+                    mu_t = mu_fn(tau, sol_N.sol(tau))
+                    dc = -(rv + mu_t) * ns * c
+                    dc[0] += 1.0
+                    dc[1:] += rv * ns[:-1] * c[:-1]
+                    dc[:-1] += mu_t * ns[1:] * c[1:]
+                    return dc
+                def jac(tau, c, rv=r_val):
+                    mu_t = mu_fn(tau, sol_N.sol(tau))
+                    return sparse.diags([rv * ns[:-1], -(rv + mu_t) * ns, mu_t * ns[1:]], offsets=[-1, 0, 1], format="csc")
+                sol_c = solve_ivp(rhs, (0.0, tau_end), c0, method="BDF", jac=jac, rtol=1e-9, atol=1e-13)
+                c_end = sol_c.y[:, -1]
+                num_me += wr_v[i_r] * (B @ c_end)
+                den_me += wr_v[i_r] * eta_v * float(np.sum(ns * c_end))
+            fk_me = num_me / den_me
+            rel_err = np.abs(fk_me - fk_kendall) / fk_kendall
+            max_rel = float(np.max(rel_err))
+            assert max_rel < 1e-4, f"Nonlinear Eq. 7 master-eq mismatch on {mode}: {max_rel}"
+            checks[mode] = {
+                "n_r": n_r,
+                "K_max": K_max,
+                "fk_kendall_k1_5": fk_kendall.tolist(),
+                "fk_master_eq7_k1_5": fk_me.tolist(),
+                "rel_err_k1_5": rel_err.tolist(),
+                "max_rel_err_k1_5": max_rel,
+            }
+        return checks
+
+    nonlinear_eq7_crosscheck = verify_nonlinear_eq7_master_eq()
+
+    # Universal distribution-free finite-age ceiling on PMC8891377 Eq. 19 f_k^s(T) in the
+    # small-alpha (single-lineage) regime across ARBITRARY subcritical pi_r(r) on [0, mu]
+    # and arbitrary lambda/alpha_bar > 0: since h_k(x) = (1-x)*x^(k-1) is strictly increasing
+    # on (0, (k-1)/k] and rho_s(r, T) <= rho_s_max = eta*M/(1+eta*M) < 1/2 for all k >= 2,
+    # f_k^s(T) <= (1 - rho_s_max) * rho_s_max^(k-1), attained sharply as pi_r -> delta(r - mu).
+    x_s = sp.symbols("x_s", positive=True)
+    k_s = sp.symbols("k_s", integer=True, positive=True)
+    dh_dx = sp.factor(sp.diff((1 - x_s) * (x_s ** (k_s - 1)), x_s))
+    for kv in (2, 3, 4, 5):
+        assert sp.simplify(dh_dx.subs({k_s: kv, x_s: sp.Rational(1, 4)})) > 0
+    universal_pi_r_ceilings = {}
+    for mu_p in [0.15, 0.20]:
+        for T_v in [35.0, 80.0]:
+            M_v = mu_p * T_v
+            rho_s_max = (eta_fig9 * M_v) / (1.0 + eta_fig9 * M_v)
+            ceil_k = [(1.0 - rho_s_max) * (rho_s_max ** (kk - 1)) for kk in range(1, 6)]
+            # Verify against all computed curves at this (mu_p, T_v)
+            t_key = "finite_age_35yr_n800" if T_v == 35.0 else "finite_age_80yr_n800"
+            for c_val in curve_results.values():
+                fk_c = c_val["by_mu_phys"][f"{mu_p:.2f}"][t_key]
+                for idx in range(1, 5):
+                    assert fk_c[idx] <= ceil_k[idx] * (1.0 + 1e-12)
+            universal_pi_r_ceilings[f"mu_{mu_p:.2f}_T_{int(T_v)}yr"] = {
+                "eta": eta_fig9,
+                "M_T": M_v,
+                "rho_s_max": rho_s_max,
+                "fk_upper_bound_k1_5": ceil_k,
+            }
+
+    # Keep top-level fk_comparison pointed to the true Fig. 9 blue curve (L=10, w=0.53)
+    # and include full_width_w1 alongside for complete backward transparency.
+    fk_comp = {
+        "fig9_blue_L10_w0.53": curve_results["fig9_blue_a1e-4_w0.53"],
+        "benchmark_full_width_L10_w1": curve_results["benchmark_full_width_L10_w1"],
+    }
+    return {
+        "relaxation_table": rows,
+        "fig9_and_benchmarks": curve_results,
+        "universal_arbitrary_pi_r_ceilings": universal_pi_r_ceilings,
+        "mpmath_verification": mpmath_checks,
+        "olga_heterogeneous_alpha_eq18_check": olga_eq18_check,
+        "nonlinear_regulated_mu_Nt_checks": nonlinear_regulated_checks,
+        "nonlinear_regulated_grid_convergence": nonlinear_grid_conv,
+        "nonlinear_eq7_master_eq_crosscheck": nonlinear_eq7_crosscheck,
+        "eta_sensitivity_fig8": eta_sensitivity,
+        "fk_comparison": fk_comp,
+    }
 
 
 def loophole_closure_bounds(exp1, exp2, supp1):
@@ -761,14 +1243,22 @@ def main():
         print(f"    q={row['q']} K_max={row['K_max']:3d} rtol={row['rtol']:.0e}: Linf={row['Linf_err']:.2e}, m3_rel_err={row['m3_rel_err']:.2e}, bound_holds={row['bound_holds']}")
 
     pmc_res = analyze_pmc8891377_relaxation()
-    print("[3] PMC8891377 relaxation times (mu_phys=0.15/yr, w=1.0):")
-    for row in pmc_res["relaxation_table"]:
-        if row["mu_phys_yr"] == 0.15 and row["w"] == 1.0:
-            print(f"    L={row['lambda_over_alpha']:4.1f}: log10(T_eq/yr)={row['log10_T_eq_years']:.2f}, T_eq={row['T_eq_years']:.2e} yr")
-    print("    f_k^s (k=1..5) steady state vs 35yr:")
-    print("      SS (n=400):", [f"{x:.3e}" for x in pmc_res["fk_comparison"]["steady_state_n400"][:5]])
-    print("      SS (n=800):", [f"{x:.3e}" for x in pmc_res["fk_comparison"]["steady_state_n800"][:5]])
-    print("      35yr      :", [f"{x:.3e}" for x in pmc_res["fk_comparison"]["finite_age_35yr_n400"][:5]])
+    print("[3] PMC8891377 Fig. 9 best-fit curves & full-width/Fig. 4 benchmarks (eta=1e-4):")
+    for key, c in pmc_res["fig9_and_benchmarks"].items():
+        m15 = c["by_mu_phys"]["0.15"]
+        m20 = c["by_mu_phys"]["0.20"]
+        col20 = m20["collapse_35yr_k1_5"]
+        col15 = m15["collapse_35yr_k1_5"]
+        print(
+            f"    {key:28s}: L={c['L']:5.2f} w={c['w']:4.2f} | "
+            f"T_eq(0.15/0.20)={m15['T_eq_years']:.2e}/{m20['T_eq_years']:.2e} yr | "
+            f"col35(mu=0.20) k=2,3,5: {col20[1]:.2f}x, {col20[2]:.2e}x, {col20[4]:.2e}x | "
+            f"col35(mu=0.15) k=2,3,5: {col15[1]:.2f}x, {col15[2]:.2e}x, {col15[4]:.2e}x"
+        )
+    print("    50-digit mpmath max rel errors:", {k: f"{v['max_rel_err']:.2e}" for k, v in pmc_res["mpmath_verification"].items()})
+    print("    Fig. 8 eta sensitivity (L=10 matching Fig. 9 blue f2^s):")
+    for e in pmc_res["eta_sensitivity_fig8"]:
+        print("     ", e)
 
     loop_res = loophole_closure_bounds(exp1, exp2, supp1)
     print("[4] Finite-age No-Go shortfalls vs eLife.49900 Exp. 2:")
