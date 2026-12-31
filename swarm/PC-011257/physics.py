@@ -124,7 +124,7 @@ def cooled_electron_steady_state_ratio(gmin, gmax, alpha, gcool):
     This preserves total lepton number N_tot exactly and smoothly interpolates slow
     (gcool >> gmax -> 1) and fast (gcool << gmin -> tail) cooling. Note: this is a
     single-age pulse proxy, NOT the exact exponential-escape steady-state continuity
-    solution; exact steady state gives higher residual energy (median f_ss/f_pulse ~ 1.66x),
+    solution; exact steady state gives higher residual energy (median f_ss/f_pulse ~ 1.67x),
     making this approximation conservative for the lower bound xi_min.
     """
     # Use vectorized Gauss-Legendre in log(g0)
@@ -136,24 +136,78 @@ def cooled_electron_steady_state_ratio(gmin, gmax, alpha, gcool):
     return float(np.sum(wt * g_f) / np.sum(wt * g0))
 
 
-_LAG_TAU, _LAG_WTS = np.polynomial.laguerre.laggauss(32)
-_GL_G_U, _GL_G_W = np.polynomial.legendre.leggauss(48)
+def exact_ss_electron_distribution(g_edges, gdot_edges, gmin, gmax, alpha, t_esc):
+    """Exact finite-volume steady-state continuity solver for continuous power-law
+    injection Q(g) ~ g^-alpha on [gmin, gmax] with arbitrary radiative cooling rate
+    R(g) = -dg/dt >= 0 (`gdot_edges`) and exponential escape rate 1/t_esc:
+      -d(R(g) n(g))/dg + n(g)/t_esc = Q(g),  normalized to int Q dg * t_esc = 1.
 
+    Uses exact exponential integration across each bin [g_k, g_{k+1}] stepping
+    downward from gmax to g_edges[0]. Eliminates the small-tau fast-cooling
+    blindspot of Gauss-Laguerre quadrature and conserves total lepton number
+    (sum(P_bin) + P_cold == 1) to machine precision across slow and ultra-fast
+    cooling regimes (verified to <1.1e-3 on both <g> and <g^2> up to gmax/gc=5e4).
 
-def cooled_electron_exact_ss_ratio(gmin, gmax, alpha, gcool):
-    """Exact exponential-escape steady-state cooling ratio <g_ss>/<g_inj> for continuous
-    power-law injection Q(g0) ~ g0^-alpha on [gmin, gmax] with Thomson cooling dg/dt = -g^2/(gcool*t_esc)
-    and escape rate 1/t_esc. Since particle ages inside the blob follow p(tau) = exp(-tau) on [0, inf)
-    with tau = t/t_esc and g(g0, tau) = max(1, g0 / (1 + tau*g0/gcool)), exact Gauss-Laguerre
-    integration over tau gives the steady-state average energy with exact number conservation.
+    Returns: (g_mid, P_bin, P_cold)
+      g_mid  : geometric bin centers sqrt(g_k * g_{k+1})
+      P_bin  : steady-state lepton fraction in each bin
+      P_cold : cold pileup fraction flowing below g_edges[0]
     """
-    lg = 0.5 * (math.log(gmax) - math.log(gmin)) * _GL_G_U + 0.5 * (math.log(gmax) + math.log(gmin))
-    g0 = np.exp(lg)
-    wt_g = 0.5 * (math.log(gmax) - math.log(gmin)) * _GL_G_W * (g0 ** (1.0 - alpha))
-    g_f = np.maximum(1.0, g0[:, None] / (1.0 + _LAG_TAU[None, :] * (g0[:, None] / gcool)))
-    g_mean_tau = (wt_g @ g_f) / np.sum(wt_g)
-    g_mean_ss = float(_LAG_WTS @ g_mean_tau)
-    g_mean_inj = float((wt_g @ g0) / np.sum(wt_g))
+    g_e = np.asarray(g_edges, dtype=np.float64)
+    r_e = np.asarray(gdot_edges, dtype=np.float64)
+    M = len(g_e) - 1
+    I0_tot = _pl_int(gmin, gmax, alpha)
+    q = np.zeros(M, dtype=np.float64)
+    for k in range(M):
+        a = max(float(g_e[k]), gmin)
+        b = min(float(g_e[k + 1]), gmax)
+        if b > a:
+            q[k] = _pl_int(a, b, alpha) / I0_tot
+
+    dtau = np.zeros(M, dtype=np.float64)
+    for k in range(M):
+        r0 = max(float(r_e[k]), 0.0)
+        r1 = max(float(r_e[k + 1]), 0.0)
+        if r0 <= 0.0 or r1 <= 0.0:
+            # Compton-recoil heating barrier (R <= 0): electrons pile up above barrier
+            dtau[k] = 1.0e30
+        else:
+            dln = math.log(float(g_e[k + 1]) / float(g_e[k]))
+            dtau[k] = 0.5 * (float(g_e[k]) / (r0 * t_esc) + float(g_e[k + 1]) / (r1 * t_esc)) * dln
+
+    F = np.zeros(M + 1, dtype=np.float64)
+    for k in range(M - 1, -1, -1):
+        dt = float(dtau[k])
+        if dt > 700.0:
+            e_dt = 0.0
+            phi1 = 1.0 / dt if dt < 1.0e20 else 0.0
+        elif dt < 1.0e-6:
+            e_dt = math.exp(-dt)
+            phi1 = 1.0 - 0.5 * dt + dt * dt / 6.0
+        else:
+            e_dt = math.exp(-dt)
+            phi1 = (1.0 - e_dt) / dt
+        F[k] = F[k + 1] * e_dt + q[k] * phi1
+
+    P_bin = q + F[1:] - F[:-1]
+    P_cold = float(F[0])
+    g_mid = np.sqrt(g_e[:-1] * g_e[1:])
+    return g_mid, P_bin, P_cold
+
+
+def cooled_electron_exact_ss_ratio(gmin, gmax, alpha, gcool, g_floor=1.001):
+    """Exact exponential-escape steady-state cooling ratio <g_ss>/<g_inj> for continuous
+    power-law injection Q(g0) ~ g0^-alpha on [gmin, gmax] with Thomson cooling
+    dg/dt = -(g^2 - 1)/(gcool*t_esc) and escape rate 1/t_esc, solved via the exact
+    finite-volume continuity integrator (no fast-cooling Gauss-Laguerre blindspot).
+    """
+    g_lo = np.geomspace(g_floor, gmin, 60, endpoint=False) if gmin > g_floor * 1.01 else np.array([])
+    g_hi = np.geomspace(gmin, gmax, 160)
+    g_edges = np.concatenate([g_lo, g_hi]) if len(g_lo) else g_hi
+    gdot = (g_edges * g_edges - 1.0) / gcool
+    g_mid, P_bin, P_cold = exact_ss_electron_distribution(g_edges, gdot, gmin, gmax, alpha, 1.0)
+    g_mean_ss = float(np.sum(P_bin * g_mid) + P_cold * g_floor)
+    g_mean_inj, _ = single_pl_moments(gmin, gmax, alpha)
     return g_mean_ss / g_mean_inj
 
 
@@ -391,6 +445,64 @@ def comoving_kn_rates_single_gamma(
     return SIGMA_T * fz_sum, SIGMA_T * C_LIGHT * de_sum
 
 
+def comoving_kn_rates_batch(
+    gamma_arr,
+    Gamma_bulk,
+    eps0_eV,
+    U_ext_lab,
+    mu_lab,
+    w_mu,
+    n_mue=16,
+    n_phi=16,
+    thomson_only=False,
+):
+    """Vectorized exact comoving (F'_z [dyn], dE'/dt' [erg/s]) over an array of
+    electron Lorentz factors `gamma_arr`. Mathematically identical to calling
+    `comoving_kn_rates_single_gamma` for each element (agrees to ~6e-16).
+    """
+    g_arr = np.asarray(gamma_arr, dtype=np.float64)
+    beta_b = math.sqrt(1.0 - 1.0 / (Gamma_bulk * Gamma_bulk))
+    eps0_dim = eps0_eV / M_E_C2_EV
+
+    dop = 1.0 - beta_b * mu_lab
+    eps_p = Gamma_bulk * eps0_dim * dop
+    mu_p = (mu_lab - beta_b) / dop
+    sin_p = np.sqrt(np.maximum(0.0, 1.0 - mu_p * mu_p))
+    u_p = (Gamma_bulk * Gamma_bulk) * (dop * dop) * U_ext_lab * w_mu
+
+    mue, w_mue_raw = np.polynomial.legendre.leggauss(n_mue)
+    w_mue = 0.5 * w_mue_raw
+    sin_e = np.sqrt(np.maximum(0.0, 1.0 - mue * mue))
+    phi = (np.arange(n_phi) + 0.5) * (math.pi / n_phi)
+    c_phi = np.cos(phi)
+
+    cpsi = mu_p[:, None, None] * mue[None, :, None] + sin_p[:, None, None] * sin_e[None, :, None] * c_phi[None, None, :]
+    perp_z = mu_p[:, None, None] - cpsi * mue[None, :, None]
+    w_ang = (u_p[:, None, None] * w_mue[None, :, None]) / n_phi
+
+    fz_out = np.empty_like(g_arr)
+    de_out = np.empty_like(g_arr)
+    for k, gv in enumerate(g_arr):
+        gamma_e = float(gv)
+        beta_e = 0.0 if gamma_e <= 1.0 else math.sqrt(1.0 - 1.0 / (gamma_e * gamma_e))
+        flux = 1.0 - beta_e * cpsi
+        x = gamma_e * eps_p[:, None, None] * flux
+        if thomson_only:
+            f_rec = 0.0
+            f_mom = 1.0
+        else:
+            f_tot, r0, r1, f_rec = kn_kernels_fast(x)
+            f_mom = f_tot - r1
+        cm = cpsi - beta_e
+        g2 = gamma_e * gamma_e
+        dp_z_norm = f_mom * perp_z + g2 * mue[None, :, None] * (f_mom * cm + f_rec * beta_e * flux)
+        de_loss_norm = -g2 * (f_rec * flux + f_mom * beta_e * cm)
+        fw = w_ang * flux
+        fz_out[k] = SIGMA_T * float(np.sum(fw * dp_z_norm))
+        de_out[k] = SIGMA_T * C_LIGHT * float(np.sum(fw * de_loss_norm))
+    return fz_out, de_out
+
+
 def comoving_kn_rates_distribution(
     g_grid,
     pdf_norm,
@@ -477,7 +589,8 @@ def cp_xi_over_Z_min_legg_westfold(B_G, delta, nu_obs_Hz, Pi_l, Pi_c_max, cot_th
     Wait: 3.5^2 = 12.25 => 1e15 / (2.799e6 * 12.25) = 2.916e7 * nu15 / delta.
     Here we deliberately set pref = 2.0e7 to match Liodakis Eq. (1)'s prefactor at
     Gamma=1, cot(theta'_B)=1, isolating the pure Gamma^3 vs delta^1 scaling difference
-    (using 2.916e7 would raise xi/Z_min by sqrt(2.916/2.0) = 1.207x).
+    (using 2.916e7 in the denominator would lower xi/Z_min by sqrt(2.916/2.0) = 1.207x,
+    i.e., multiply by 0.828).
     """
     nu15 = nu_obs_Hz / 1.0e15
     rhs = (B_G * delta) / (2.0e7 * nu15)
@@ -581,7 +694,7 @@ def run_unit_tests():
     print(f"[Test C3] GT10 Eq.(3) no-jac / exact = {rat_nojac:.5f} (-> 2/3); t_dec/t_cool_ex={t_dec_ex/t_cool_ex:.4f} (-> 3), t_cool_GT10/t_cool_ex={t_cool_gt10/t_cool_ex:.4f} (-> 3/2), t_dec/t_cool_GT10={t_dec_ex/t_cool_gt10:.4f} (-> 2 = 3 * 2/3)")
     assert err_jac < 1e-12 and abs(rat_nojac - 2.0 / 3.0) < 0.01
 
-    # Test D: Extreme KN cooling (Gamma->1, g=1e6, eps0=10.2 eV => 4*g*eps0/me = 79.8)
+    # Test D: Extreme KN cooling (Gamma->1, g=1e7, eps0=10.2 eV => 4*g*eps0/me = 798.4)
     g_kn = 1.0e7
     eps_kn = 10.2
     e0 = eps_kn / M_E_C2_EV
@@ -691,6 +804,41 @@ def run_unit_tests():
     )
     print(f"[Test K] Exact Syn+SSC+EC-IR similarity refit (Case C, 1+z={lam_k:.1f}): max_rel_err={err_k:.2e}")
     assert err_k < 1e-13
+
+    # Test L: Exact finite-volume steady-state continuity solver vs analytic Green's function + batch KN agreement
+    mu_l, wt_l, ur_l = blr_angle_distribution(32, r_ratio=1.05, theta_blr_deg=90.0)
+    g_bt = np.geomspace(1.001, 1.0e5, 8)
+    fz_b_arr, de_b_arr = comoving_kn_rates_batch(g_bt, 15.0, 10.2, 0.0265 * ur_l, mu_l, wt_l, 16, 16)
+    fz_s_arr = np.array([comoving_kn_rates_single_gamma(float(gv), 15.0, 10.2, 0.0265 * ur_l, mu_l, wt_l, 16, 16)[0] for gv in g_bt])
+    de_s_arr = np.array([comoving_kn_rates_single_gamma(float(gv), 15.0, 10.2, 0.0265 * ur_l, mu_l, wt_l, 16, 16)[1] for gv in g_bt])
+    err_batch = max(
+        float(np.max(np.abs(fz_b_arr - fz_s_arr) / np.abs(fz_s_arr))),
+        float(np.max(np.abs(de_b_arr - de_s_arr) / np.abs(de_s_arr))),
+    )
+    gmin_l, gmax_l, alpha_l, gfl_l = 50.0, 5000.0, 2.3, 1.001
+    g_edges_l = np.concatenate([np.geomspace(gfl_l, gmin_l, 40, endpoint=False), np.geomspace(gmin_l, gmax_l, 80)])
+    I0_l = _pl_int(gmin_l, gmax_l, alpha_l)
+    max_err_gm, max_err_g2, max_err_num = 0.0, 0.0, 0.0
+    for gc_l in (1000.0, 10.0, 1.0, 0.1):
+        g_mid_l, P_bin_l, P_cold_l = exact_ss_electron_distribution(g_edges_l, (g_edges_l**2) / gc_l, gmin_l, gmax_l, alpha_l, 1.0)
+        max_err_num = max(max_err_num, abs(float(np.sum(P_bin_l)) + P_cold_l - 1.0))
+        gm_fv = float(np.sum(P_bin_l * g_mid_l) + P_cold_l * gfl_l)
+        g2_fv = float(np.sum(P_bin_l * g_mid_l**2) + P_cold_l * gfl_l**2)
+        def _n_ex(g):
+            lo = max(g, gmin_l)
+            if lo >= gmax_l:
+                return 0.0
+            v, _ = integrate.quad(lambda g0: (g0 ** (-alpha_l) / I0_l) * math.exp(-gc_l * (1.0 / g - 1.0 / g0)), lo, gmax_l, epsrel=1e-10)
+            return (gc_l / (g * g)) * v
+        gm_ex_p, _ = integrate.quad(lambda g: g * _n_ex(g), gfl_l, gmax_l, points=[gmin_l], epsrel=1e-8)
+        g2_ex_p, _ = integrate.quad(lambda g: g * g * _n_ex(g), gfl_l, gmax_l, points=[gmin_l], epsrel=1e-8)
+        pc_ex, _ = integrate.quad(lambda g0: (g0 ** (-alpha_l) / I0_l) * math.exp(-gc_l * (1.0 / gfl_l - 1.0 / g0)), gmin_l, gmax_l, epsrel=1e-10)
+        gm_ex = gm_ex_p + pc_ex * gfl_l
+        g2_ex = g2_ex_p + pc_ex * gfl_l**2
+        max_err_gm = max(max_err_gm, abs(gm_fv - gm_ex) / gm_ex)
+        max_err_g2 = max(max_err_g2, abs(g2_fv - g2_ex) / g2_ex)
+    print(f"[Test L] Exact FV steady-state continuity (gmax/gc up to 5e4): num_err={max_err_num:.2e}, max_rel_err(<g>)={max_err_gm:.2e}, max_rel_err(<g^2>)={max_err_g2:.2e}; batch_KN err={err_batch:.2e}")
+    assert err_batch < 1e-13 and max_err_num < 1e-14 and max_err_gm < 1.5e-3 and max_err_g2 < 1.5e-3
 
     print("ALL UNIT TESTS PASSED.")
 

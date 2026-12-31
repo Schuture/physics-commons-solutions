@@ -3,7 +3,7 @@
 Two-sided per-source and population bounds on the comoving lepton-to-ion ratio
 xi = (n'_{e-} + n'_{e+}) / n'_i in gamma-ray-bright blazar jets.
 
-Runs on 1 CPU core in ~115 seconds. Produces compact CSV/JSON outputs and figures.
+Runs on 1 CPU core in ~250 seconds. Produces compact CSV/JSON outputs and figures.
 """
 import csv
 import json
@@ -824,8 +824,10 @@ def part4_rodrigues2024_analysis():
     fz_he12, _ = ph.comoving_kn_rates_distribution(gg_t, pp_t, 15.0, 40.8, 0.5 * 0.0265 * u_12, m_12, w_12, 16, 16)
     print(f"  [R2] He II Ly-alpha (40.8 eV, 0.05 L_d) at r=1.2, G=15: |fz_HeII|/|fz_H| = {abs(fz_he12)/abs(fz_h12):.3f} ({abs(fz_he12)/(abs(fz_h12)+abs(fz_he12)):.3f} of total BLR drag)")
 
-    # Exact full-KN Compton-rocket upper bound for FSRQs/NLS1 (H Ly-alpha + He II Ly-alpha + IR torus)
-    # Note: uses t_dyn_blob = Gamma * R_blob / c (BH-frame blob crossing time; sensitivity also computed for t_dyn_diss = R_diss/(beta*c))
+    # Exact full-KN cooled steady-state Compton-rocket upper bound for FSRQs (H+He II BLR + IR torus)
+    # Rodrigues et al. (2024) AM^3 fits are cooled steady states; therefore ALL primary Compton-rocket
+    # ceilings use the exact finite-volume KN-cooled steady-state electron distribution (physics.exact_ss_electron_distribution),
+    # evaluated for BOTH dynamical-time choices: t_dyn_blob = Gamma * R_blob / c and t_dyn_diss = R_diss / (beta * c).
     # Relativistic proton power (Lp_p_inj) from the lepto-hadronic fits is included in MAD & Eddington budgets
     # at BOTH best-fit (Lp_p_inj_best) and 1-sigma minimum (Lp_p_inj_min), with Lp_p=0 kept as a leptonic baseline.
     tdyn_ratios = []
@@ -838,6 +840,7 @@ def part4_rodrigues2024_analysis():
     lnu3_over_lgam = []
     fss_over_fpulse = []
     mad14_exact_ss_inf = {"best_all": 0, "best_fsrq": 0, "best_bllac": 0, "min_all": 0, "min_fsrq": 0, "min_bllac": 0}
+    knss_pe_audit = {"mad14_best_bnd": 0, "mad14_best_inf": 0, "mad14_min_bnd": 0, "mad14_min_inf": 0, "edd_best_inf": 0, "edd_min_inf": 0}
     bol_audit = {
         k: {"mad14_best_bnd": 0, "mad14_best_inf": 0, "mad14_min_bnd": 0, "mad14_min_inf": 0,
             "edd_best_bnd": 0, "edd_best_inf": 0, "edd_min_bnd": 0, "edd_min_inf": 0}
@@ -845,13 +848,24 @@ def part4_rodrigues2024_analysis():
     }
     fsrq_tr_0_min = {}
     fsrq_tr_0_best = {}
-    tau_gl_cr, w_gl_cr = np.polynomial.laguerre.laggauss(16)
+    tau_gl16, w_gl16 = np.polynomial.laguerre.laggauss(16)
     c_th_cool = (4.0 / 3.0) * ph.SIGMA_T * ph.C_LIGHT / ph.M_E_C2_ERG
     kn_ss_gm_ratios = []
     kn_ss_fz_ratios = []
-    kn_ss_xi_blob = []
-    kn_ss_xi_diss = []
-    kn_ss_feas = {"blob_best": 0, "blob_min": 0, "diss_best": 0, "diss_min": 0, "diss_prel_best": 0, "diss_prel_min": 0}
+    fv_econs_errs = []
+    uncooled_lrad_over_linj = []
+    cooled_lrad_over_linj = []
+    cooled_q_cd = []
+    llat_over_lec_bol = []
+    gl16_xi_blob = []
+    gl16_xi_diss = []
+    gl16_feas = {"blob_best": 0, "blob_min": 0, "diss_best": 0, "diss_min": 0}
+    ssc_feas = {"blob_best": 0, "blob_min": 0, "diss_best": 0, "diss_min": 0}
+    gt09_feas = {"blob_best": 0, "blob_min": 0, "diss_best": 0, "diss_min": 0, "xi_blob_fin": [], "xi_diss_fin": []}
+    uncooled_feas = {"blob_best": 0, "blob_min": 0, "blob_mag_best": 0, "blob_mag_min": 0,
+                     "blob_prel_best": 0, "blob_prel_min": 0, "blob_mp_best": 0, "blob_mp_min": 0,
+                     "diss_best": 0, "diss_min": 0, "xi_blob_fin": [], "xi_diss_fin": []}
+    pks2325_audit = {}
     max_xi_diff_best = 0.0
     max_xi_diff_min = 0.0
     n_viol_had_best = 0
@@ -1052,9 +1066,12 @@ def part4_rodrigues2024_analysis():
         xi_tav_e1 = ph.tavecchio2025_xi_over_A_max(g_mean, delta_nth=1.0, eps_e=1.0, Gamma_u=2.0)
         xi_tav_e01_hyb = ph.tavecchio2025_xi_over_A_max(g_mean, delta_nth=0.1, eps_e=0.1, Gamma_u=2.0)
 
-        # Exact full-KN Compton-rocket upper bound for FSRQs/NLS1 (H+He II BLR + IR torus)
+        # Exact full-KN COOLED STEADY-STATE Compton-rocket upper bound for FSRQs (H+He II BLR + IR torus)
+        # Evaluated for BOTH dynamical-time choices: t_dyn_blob = Gamma * R_blob / c and t_dyn_diss = R_diss / (beta * c).
         t_dyn_blob = G * t_esc
         t_dyn_diss = (Rdiss / (beta * ph.C_LIGHT)) if Rdiss > 0 else t_dyn_blob
+        g_mean_ss_kn = math.nan
+        fz_ss_over_inj = math.nan
         xi_cr_blr_90_H = math.inf
         xi_cr_blr_90 = math.inf
         xi_cr_blr_90_mag = math.inf
@@ -1066,135 +1083,280 @@ def part4_rodrigues2024_analysis():
         xi_cr_blr_30_prel_best = math.inf
         xi_cr_blr_30_prel_min = math.inf
         xi_cr_blr_90_diss = math.inf
+        xi_cr_blr_90_diss_mag = math.inf
         xi_cr_blr_90_diss_prel_best = math.inf
         xi_cr_blr_90_diss_prel_min = math.inf
+        xi_cr_blr_90_diss_mag_prel_best = math.inf
+        xi_cr_blr_90_diss_mag_prel_min = math.inf
+        xi_cr_blr_30_diss = math.inf
+        xi_cr_blr_30_diss_prel_best = math.inf
+        xi_cr_blr_30_diss_prel_min = math.inf
         xi_cr_ir = math.inf
+        xi_cr_blr_90_uncooled = math.inf
+        xi_cr_blr_90_diss_uncooled = math.inf
         if is_fsrq and Rblr > 0 and Rdiss > 0:
             rr = Rdiss / Rblr
             if cls == "FSRQ":
                 r_blr_ratios.append(rr)
                 tdyn_ratios.append(t_dyn_diss / t_dyn_blob)
-            gg, pp = make_log_grid_pdf_pl(gmin, gmax, ae, n_g=24)
+            gg, pp = make_log_grid_pdf_pl(gmin, gmax, ae, n_g=32)
             # Exact log-d^2 substitution reaches <1e-6 near-shell accuracy with n_mu=32!
             m90, w90, u90 = ph.blr_angle_distribution(32, r_ratio=rr, theta_blr_deg=90.0)
-            # Evaluate single-gamma rates on gg (+ 10 low-gamma points down to 1.001) to reuse them
-            # both for exact injected CR90 (bit-for-bit identical) and self-consistent KN-cooled steady-state CR90!
+            m30, w30, u30 = ph.blr_angle_distribution(32, r_ratio=rr, theta_blr_deg=30.0)
+            g_floor = 1.001
             if gmin > 1.02:
-                g_low = np.geomspace(1.001, gmin, 10, endpoint=False)
+                g_low = np.geomspace(g_floor, gmin, 16, endpoint=False)
                 g_tab = np.concatenate([g_low, gg])
                 idx0 = len(g_low)
             else:
                 g_tab = gg
                 idx0 = 0
-            fz_H_arr = np.empty(len(g_tab))
-            fz_He_arr = np.empty(len(g_tab))
-            fz_ir_arr = np.empty(len(g_tab))
-            gdot_kn_arr = np.empty(len(g_tab))
-            for ig, gv in enumerate(g_tab):
-                gv_f = float(gv)
-                fh, dh = ph.comoving_kn_rates_single_gamma(gv_f, G, 10.2, U_blr_0 * u90, m90, w90, 12, 12, thomson_only=False)
-                fhe, dhe = ph.comoving_kn_rates_single_gamma(gv_f, G, 40.8, 0.5 * U_blr_0 * u90, m90, w90, 12, 12, thomson_only=False)
-                fir, dir_ = ph.comoving_kn_rates_single_gamma(gv_f, G, 0.3, U_torus, mu_iso, w_iso, 12, 12, thomson_only=False)
-                fz_H_arr[ig] = fh
-                fz_He_arr[ig] = fhe
-                fz_ir_arr[ig] = fir
-                gdot_kn_arr[ig] = c_th_cool * Up_B * (gv_f * gv_f - 1.0) + (dh + dhe + dir_) / ph.M_E_C2_ERG
 
-            fz90_H = float(np.sum(pp * fz_H_arr[idx0:]))
-            fz90_He = float(np.sum(pp * fz_He_arr[idx0:]))
-            fz_ir = float(np.sum(pp * fz_ir_arr[idx0:]))
-            fz90 = fz90_H + fz90_He
+            # Vectorized exact KN rates (agrees with single-gamma to ~5e-16, 6x faster)
+            fz_H_arr, d_H_arr = ph.comoving_kn_rates_batch(g_tab, G, 10.2, U_blr_0 * u90, m90, w90, 16, 16, thomson_only=False)
+            fz_He_arr, d_He_arr = ph.comoving_kn_rates_batch(g_tab, G, 40.8, 0.5 * U_blr_0 * u90, m90, w90, 16, 16, thomson_only=False)
+            fz_ir_arr, d_ir_arr = ph.comoving_kn_rates_batch(g_tab, G, 0.3, U_torus, mu_iso, w_iso, 16, 16, thomson_only=False)
+            fz30_H_arr, d30_H_arr = ph.comoving_kn_rates_batch(g_tab, G, 10.2, U_blr_0 * u30, m30, w30, 16, 16, thomson_only=False)
+            fz30_He_arr, d30_He_arr = ph.comoving_kn_rates_batch(g_tab, G, 40.8, 0.5 * U_blr_0 * u30, m30, w30, 16, 16, thomson_only=False)
 
-            m30, w30, u30 = ph.blr_angle_distribution(32, r_ratio=rr, theta_blr_deg=30.0)
-            fz30_H, _ = ph.comoving_kn_rates_distribution(gg, pp, G, 10.2, U_blr_0 * u30, m30, w30, 12, 12, thomson_only=False)
-            fz30_He, _ = ph.comoving_kn_rates_distribution(gg, pp, G, 40.8, 0.5 * U_blr_0 * u30, m30, w30, 12, 12, thomson_only=False)
-            fz30 = fz30_H + fz30_He
+            g2_tab = g_tab * g_tab
+            g2m1_tab = np.maximum(g2_tab - 1.0, 1e-12)
+            gdot_syn = c_th_cool * Up_B * (g2_tab - 1.0)
+            gdot_90 = gdot_syn + (d_H_arr + d_He_arr + d_ir_arr) / ph.M_E_C2_ERG
+            gdot_90_H = gdot_syn + (d_H_arr + d_ir_arr) / ph.M_E_C2_ERG
+            gdot_30 = gdot_syn + (d30_H_arr + d30_He_arr + d_ir_arr) / ph.M_E_C2_ERG
 
-            # Self-consistent KN-cooled steady-state CR90 sensitivity (FSRQs)
-            if cls == "FSRQ":
-                fz_tot_tab = fz_H_arr + fz_He_arr + fz_ir_arr
-                inv_r_cool = g_tab / np.maximum(gdot_kn_arr * t_esc, 1e-99)
-                dln_tab = np.diff(np.log(g_tab))
-                tau_from_top = np.zeros_like(g_tab)
-                tau_from_top[:-1] = np.cumsum((0.5 * (inv_r_cool[:-1] + inv_r_cool[1:]) * dln_tab)[::-1])[::-1]
-                tau_mat = tau_from_top[idx0:, None] + tau_gl_cr[None, :]
-                ln_g_tab = np.log(g_tab)
-                ln_g_mat = np.interp(tau_mat, tau_from_top[::-1], ln_g_tab[::-1], right=ln_g_tab[0])
-                g_mat = np.exp(ln_g_mat)
-                # Sign-safe interpolation via fz(g)/g^2 (nearly constant in Thomson, smooth across 0)
-                fz_over_g2 = fz_tot_tab / (g_tab * g_tab)
-                fz_mat = np.interp(ln_g_mat, ln_g_tab, fz_over_g2) * (g_mat * g_mat)
-                fz_ss_kn = float(np.sum(pp[:, None] * w_gl_cr[None, :] * fz_mat))
-                gm_ss_kn = float(np.sum(pp[:, None] * w_gl_cr[None, :] * g_mat))
-                xi_ss_blob = ph.cr_xi_over_A_max(fz_ss_kn, gm_ss_kn, G, t_dyn_blob, delta_frac=0.5)
-                xi_ss_diss = ph.cr_xi_over_A_max(fz_ss_kn, gm_ss_kn, G, t_dyn_diss, delta_frac=0.5)
-                inv_ne_tmp = 1.0 / max(np_e, 1e-30)
-                xi_ss_diss_pb = ph.cr_xi_over_A_max(fz_ss_kn, gm_ss_kn, G, t_dyn_diss, delta_frac=0.5, u_p_rel_over_n_e=Up_p_rel_best * inv_ne_tmp)
-                xi_ss_diss_pm = ph.cr_xi_over_A_max(fz_ss_kn, gm_ss_kn, G, t_dyn_diss, delta_frac=0.5, u_p_rel_over_n_e=Up_p_rel_min * inv_ne_tmp)
-                kn_ss_gm_ratios.append(gm_ss_kn / g_mean)
-                if abs(fz90 + fz_ir) > 0:
-                    kn_ss_fz_ratios.append(abs(fz_ss_kn) / abs(fz90 + fz_ir))
-                if math.isfinite(xi_ss_blob):
-                    kn_ss_xi_blob.append(xi_ss_blob)
-                if math.isfinite(xi_ss_diss):
-                    kn_ss_xi_diss.append(xi_ss_diss)
-                if is_feasible_window(xi_mad14_best, xi_ss_blob): kn_ss_feas["blob_best"] += 1
-                if is_feasible_window(xi_mad14_min, xi_ss_blob): kn_ss_feas["blob_min"] += 1
-                if is_feasible_window(xi_mad14_best, xi_ss_diss): kn_ss_feas["diss_best"] += 1
-                if is_feasible_window(xi_mad14_min, xi_ss_diss): kn_ss_feas["diss_min"] += 1
-                if is_feasible_window(xi_mad14_best, xi_ss_diss_pb): kn_ss_feas["diss_prel_best"] += 1
-                if is_feasible_window(xi_mad14_min, xi_ss_diss_pm): kn_ss_feas["diss_prel_min"] += 1
+            fz90_tot_tab = fz_H_arr + fz_He_arr + fz_ir_arr
+            fz90_H_tot_tab = fz_H_arr + fz_ir_arr
+            fz30_tot_tab = fz30_H_arr + fz30_He_arr + fz_ir_arr
+
+            # Exact finite-volume steady-state continuity grid (60 low + 120 high bins)
+            if gmin > 1.02:
+                g_edges = np.concatenate([np.geomspace(g_floor, gmin, 60, endpoint=False), np.geomspace(gmin, gmax, 120)])
+            else:
+                g_edges = np.geomspace(gmin, gmax, 120)
+            ln_g_tab = np.log(g_tab)
+            ln_g_edges = np.log(g_edges)
+            g2m1_edges = g_edges * g_edges - 1.0
+
+            def _fv_avg(gdot_tab, fz_tab):
+                gd_e = np.interp(ln_g_edges, ln_g_tab, gdot_tab / g2m1_tab) * g2m1_edges
+                g_mid, P_bin, P_cold = ph.exact_ss_electron_distribution(g_edges, gd_e, gmin, gmax, ae, t_esc)
+                fz_mid = np.interp(np.log(g_mid), ln_g_tab, fz_tab / g2_tab) * (g_mid * g_mid)
+                fz_avg = float(np.sum(P_bin * fz_mid) + P_cold * fz_tab[0])
+                gm_avg = float(np.sum(P_bin * g_mid) + P_cold * g_floor)
+                return fz_avg, gm_avg, g_mid, P_bin, P_cold, gd_e
+
+            fz90_ss, gm90_ss, g_mid_90, P_bin_90, P_cold_90, gd_e_90 = _fv_avg(gdot_90, fz90_tot_tab)
+            fz90_H_ss, gm90_H_ss, _, _, _, _ = _fv_avg(gdot_90_H, fz90_H_tot_tab)
+            fz30_ss, gm30_ss, _, _, _, _ = _fv_avg(gdot_30, fz30_tot_tab)
+            fz_ir_mid = np.interp(np.log(g_mid_90), ln_g_tab, fz_ir_arr / g2_tab) * (g_mid_90 * g_mid_90)
+            fz_ir_ss = float(np.sum(P_bin_90 * fz_ir_mid) + P_cold_90 * fz_ir_arr[0])
+
+            g_mean_ss_kn = gm90_ss
+            fz90_inj = float(np.sum(pp * fz90_tot_tab[idx0:]))
+            if abs(fz90_inj) > 0.0:
+                fz_ss_over_inj = abs(fz90_ss) / abs(fz90_inj)
 
             inv_ne = 1.0 / max(np_e, 1e-30)
-            xi_cr_blr_90_H = ph.cr_xi_over_A_max(fz90_H + fz_ir, g_mean, G, t_dyn_blob, delta_frac=0.5)
-            xi_cr_blr_90 = ph.cr_xi_over_A_max(fz90 + fz_ir, g_mean, G, t_dyn_blob, delta_frac=0.5)
+            # PRIMARY: Cooled steady-state CR ceilings under t_dyn_blob = Gamma * R_blob / c
+            xi_cr_blr_90_H = ph.cr_xi_over_A_max(fz90_H_ss, gm90_H_ss, G, t_dyn_blob, delta_frac=0.5)
+            xi_cr_blr_90 = ph.cr_xi_over_A_max(fz90_ss, gm90_ss, G, t_dyn_blob, delta_frac=0.5)
             xi_cr_blr_90_mag = ph.cr_xi_over_A_max(
-                fz90 + fz_ir, g_mean, G, t_dyn_blob, delta_frac=0.5,
+                fz90_ss, gm90_ss, G, t_dyn_blob, delta_frac=0.5,
                 u_B_over_n_e=Up_B * inv_ne, kappa_B=5.0 / 3.0,
             )
             xi_cr_blr_90_prel_best = ph.cr_xi_over_A_max(
-                fz90 + fz_ir, g_mean, G, t_dyn_blob, delta_frac=0.5,
+                fz90_ss, gm90_ss, G, t_dyn_blob, delta_frac=0.5,
                 u_p_rel_over_n_e=Up_p_rel_best * inv_ne,
             )
             xi_cr_blr_90_prel_min = ph.cr_xi_over_A_max(
-                fz90 + fz_ir, g_mean, G, t_dyn_blob, delta_frac=0.5,
+                fz90_ss, gm90_ss, G, t_dyn_blob, delta_frac=0.5,
                 u_p_rel_over_n_e=Up_p_rel_min * inv_ne,
             )
             xi_cr_blr_90_mag_prel_best = ph.cr_xi_over_A_max(
-                fz90 + fz_ir, g_mean, G, t_dyn_blob, delta_frac=0.5,
+                fz90_ss, gm90_ss, G, t_dyn_blob, delta_frac=0.5,
                 u_B_over_n_e=Up_B * inv_ne, kappa_B=5.0 / 3.0,
                 u_p_rel_over_n_e=Up_p_rel_best * inv_ne,
             )
             xi_cr_blr_90_mag_prel_min = ph.cr_xi_over_A_max(
-                fz90 + fz_ir, g_mean, G, t_dyn_blob, delta_frac=0.5,
+                fz90_ss, gm90_ss, G, t_dyn_blob, delta_frac=0.5,
                 u_B_over_n_e=Up_B * inv_ne, kappa_B=5.0 / 3.0,
                 u_p_rel_over_n_e=Up_p_rel_min * inv_ne,
             )
-            xi_cr_blr_30 = ph.cr_xi_over_A_max(fz30 + fz_ir, g_mean, G, t_dyn_blob, delta_frac=0.5)
+            xi_cr_blr_30 = ph.cr_xi_over_A_max(fz30_ss, gm30_ss, G, t_dyn_blob, delta_frac=0.5)
             xi_cr_blr_30_prel_best = ph.cr_xi_over_A_max(
-                fz30 + fz_ir, g_mean, G, t_dyn_blob, delta_frac=0.5,
+                fz30_ss, gm30_ss, G, t_dyn_blob, delta_frac=0.5,
                 u_p_rel_over_n_e=Up_p_rel_best * inv_ne,
             )
             xi_cr_blr_30_prel_min = ph.cr_xi_over_A_max(
-                fz30 + fz_ir, g_mean, G, t_dyn_blob, delta_frac=0.5,
+                fz30_ss, gm30_ss, G, t_dyn_blob, delta_frac=0.5,
                 u_p_rel_over_n_e=Up_p_rel_min * inv_ne,
             )
-            xi_cr_blr_90_diss = ph.cr_xi_over_A_max(fz90 + fz_ir, g_mean, G, t_dyn_diss, delta_frac=0.5)
+            # PRIMARY: Cooled steady-state CR ceilings under t_dyn_diss = R_diss / (beta * c)
+            xi_cr_blr_90_diss = ph.cr_xi_over_A_max(fz90_ss, gm90_ss, G, t_dyn_diss, delta_frac=0.5)
+            xi_cr_blr_90_diss_mag = ph.cr_xi_over_A_max(
+                fz90_ss, gm90_ss, G, t_dyn_diss, delta_frac=0.5,
+                u_B_over_n_e=Up_B * inv_ne, kappa_B=5.0 / 3.0,
+            )
             xi_cr_blr_90_diss_prel_best = ph.cr_xi_over_A_max(
-                fz90 + fz_ir, g_mean, G, t_dyn_diss, delta_frac=0.5,
+                fz90_ss, gm90_ss, G, t_dyn_diss, delta_frac=0.5,
                 u_p_rel_over_n_e=Up_p_rel_best * inv_ne,
             )
             xi_cr_blr_90_diss_prel_min = ph.cr_xi_over_A_max(
-                fz90 + fz_ir, g_mean, G, t_dyn_diss, delta_frac=0.5,
+                fz90_ss, gm90_ss, G, t_dyn_diss, delta_frac=0.5,
                 u_p_rel_over_n_e=Up_p_rel_min * inv_ne,
             )
-            xi_cr_ir = ph.cr_xi_over_A_max(fz_ir, g_mean, G, t_dyn_blob, delta_frac=0.5)
+            xi_cr_blr_90_diss_mag_prel_best = ph.cr_xi_over_A_max(
+                fz90_ss, gm90_ss, G, t_dyn_diss, delta_frac=0.5,
+                u_B_over_n_e=Up_B * inv_ne, kappa_B=5.0 / 3.0,
+                u_p_rel_over_n_e=Up_p_rel_best * inv_ne,
+            )
+            xi_cr_blr_90_diss_mag_prel_min = ph.cr_xi_over_A_max(
+                fz90_ss, gm90_ss, G, t_dyn_diss, delta_frac=0.5,
+                u_B_over_n_e=Up_B * inv_ne, kappa_B=5.0 / 3.0,
+                u_p_rel_over_n_e=Up_p_rel_min * inv_ne,
+            )
+            xi_cr_blr_30_diss = ph.cr_xi_over_A_max(fz30_ss, gm30_ss, G, t_dyn_diss, delta_frac=0.5)
+            xi_cr_blr_30_diss_prel_best = ph.cr_xi_over_A_max(
+                fz30_ss, gm30_ss, G, t_dyn_diss, delta_frac=0.5,
+                u_p_rel_over_n_e=Up_p_rel_best * inv_ne,
+            )
+            xi_cr_blr_30_diss_prel_min = ph.cr_xi_over_A_max(
+                fz30_ss, gm30_ss, G, t_dyn_diss, delta_frac=0.5,
+                u_p_rel_over_n_e=Up_p_rel_min * inv_ne,
+            )
+            xi_cr_ir = ph.cr_xi_over_A_max(fz_ir_ss, gm90_ss, G, t_dyn_blob, delta_frac=0.5)
+
+            # Diagnostic comparisons (NOT used for primary ceilings):
+            # (a) Uncooled injected spectrum (overstates drag, non-conservative for upper bound)
+            xi_cr_blr_90_uncooled = ph.cr_xi_over_A_max(fz90_inj, g_mean, G, t_dyn_blob, delta_frac=0.5)
+            xi_cr_blr_90_diss_uncooled = ph.cr_xi_over_A_max(fz90_inj, g_mean, G, t_dyn_diss, delta_frac=0.5)
+            if cls == "FSRQ":
+                kn_ss_gm_ratios.append(gm90_ss / g_mean)
+                if math.isfinite(fz_ss_over_inj):
+                    kn_ss_fz_ratios.append(fz_ss_over_inj)
+                # Exact discrete FV energy conservation (<g>_ss + t_esc * <R_KN>_ss == <g>_inj) & radiative budget audit
+                gdot_ec_tab = (d_H_arr + d_He_arr + d_ir_arr) / ph.M_E_C2_ERG
+                ln_gm90 = np.log(g_mid_90)
+                g2m1_m90 = g_mid_90 * g_mid_90 - 1.0
+                gd_tot_m90 = np.interp(ln_gm90, ln_g_tab, gdot_90 / g2m1_tab) * g2m1_m90
+                gd_syn_m90 = np.interp(ln_gm90, ln_g_tab, gdot_syn / g2m1_tab) * g2m1_m90
+                gd_ec_m90 = np.interp(ln_gm90, ln_g_tab, gdot_ec_tab / g2m1_tab) * g2m1_m90
+                rad_ss_g = t_esc * float(np.sum(P_bin_90 * gd_tot_m90))
+                fv_econs_errs.append(abs((gm90_ss + rad_ss_g) - g_mean) / g_mean)
+                uncooled_lrad_over_linj.append(t_esc * float(np.sum(pp * gdot_90[idx0:])) / g_mean)
+                cooled_lrad_over_linj.append(rad_ss_g / g_mean)
+                l_ec_p = Lp_e * (t_esc * float(np.sum(P_bin_90 * gd_ec_m90)) / g_mean)
+                l_syn_p = Lp_e * (t_esc * float(np.sum(P_bin_90 * gd_syn_m90)) / g_mean)
+                cooled_q_cd.append(l_ec_p / max(l_syn_p, 1e-30))
+                llat_over_lec_bol.append(L_gam_iso / max((G ** 4) * l_ec_p, 1e-30))
+                # Self-consistent KN-cooled steady-state Pe_knss check on MAD14 & Eddington counts
+                Pe_knss = Pe_inj * (gm90_ss / g_mean)
+                _, st_m_kb = solve_xi_min_power(Pp0, PB_k53, Pe_knss + Pr_lat_2s + Pp_rel_best, Pcap_mad14)
+                _, st_m_km = solve_xi_min_power(Pp0, PB_k53, Pe_knss + Pr_lat_2s + Pp_rel_min, Pcap_mad14)
+                _, st_e_kb = solve_xi_min_power(Pp0, PB_k53, Pe_knss + Pr_lat_2s + Pp_rel_best, Pcap_edd)
+                _, st_e_km = solve_xi_min_power(Pp0, PB_k53, Pe_knss + Pr_lat_2s + Pp_rel_min, Pcap_edd)
+                if st_m_kb == "bound": knss_pe_audit["mad14_best_bnd"] += 1
+                if st_m_kb == "infeasible": knss_pe_audit["mad14_best_inf"] += 1
+                if st_m_km == "bound": knss_pe_audit["mad14_min_bnd"] += 1
+                if st_m_km == "infeasible": knss_pe_audit["mad14_min_inf"] += 1
+                if st_e_kb == "infeasible": knss_pe_audit["edd_best_inf"] += 1
+                if st_e_km == "infeasible": knss_pe_audit["edd_min_inf"] += 1
+
+                # (b) Uncooled injected counts for audit traceability
+                if math.isfinite(xi_cr_blr_90_uncooled): uncooled_feas["xi_blob_fin"].append(xi_cr_blr_90_uncooled)
+                if math.isfinite(xi_cr_blr_90_diss_uncooled): uncooled_feas["xi_diss_fin"].append(xi_cr_blr_90_diss_uncooled)
+                if is_feasible_window(xi_mad14_best, xi_cr_blr_90_uncooled): uncooled_feas["blob_best"] += 1
+                if is_feasible_window(xi_mad14_min, xi_cr_blr_90_uncooled): uncooled_feas["blob_min"] += 1
+                if is_feasible_window(xi_mad14_best, xi_cr_blr_90_diss_uncooled): uncooled_feas["diss_best"] += 1
+                if is_feasible_window(xi_mad14_min, xi_cr_blr_90_diss_uncooled): uncooled_feas["diss_min"] += 1
+                xi_u_mag = ph.cr_xi_over_A_max(fz90_inj, g_mean, G, t_dyn_blob, delta_frac=0.5, u_B_over_n_e=Up_B * inv_ne, kappa_B=5.0 / 3.0)
+                xi_u_pb = ph.cr_xi_over_A_max(fz90_inj, g_mean, G, t_dyn_blob, delta_frac=0.5, u_p_rel_over_n_e=Up_p_rel_best * inv_ne)
+                xi_u_pm = ph.cr_xi_over_A_max(fz90_inj, g_mean, G, t_dyn_blob, delta_frac=0.5, u_p_rel_over_n_e=Up_p_rel_min * inv_ne)
+                xi_u_mpb = ph.cr_xi_over_A_max(fz90_inj, g_mean, G, t_dyn_blob, delta_frac=0.5, u_B_over_n_e=Up_B * inv_ne, kappa_B=5.0 / 3.0, u_p_rel_over_n_e=Up_p_rel_best * inv_ne)
+                xi_u_mpm = ph.cr_xi_over_A_max(fz90_inj, g_mean, G, t_dyn_blob, delta_frac=0.5, u_B_over_n_e=Up_B * inv_ne, kappa_B=5.0 / 3.0, u_p_rel_over_n_e=Up_p_rel_min * inv_ne)
+                if is_feasible_window(xi_mad14_best, xi_u_mag): uncooled_feas["blob_mag_best"] += 1
+                if is_feasible_window(xi_mad14_min, xi_u_mag): uncooled_feas["blob_mag_min"] += 1
+                if is_feasible_window(xi_mad14_best, xi_u_pb): uncooled_feas["blob_prel_best"] += 1
+                if is_feasible_window(xi_mad14_min, xi_u_pm): uncooled_feas["blob_prel_min"] += 1
+                if is_feasible_window(xi_mad14_best, xi_u_mpb): uncooled_feas["blob_mp_best"] += 1
+                if is_feasible_window(xi_mad14_min, xi_u_mpm): uncooled_feas["blob_mp_min"] += 1
+
+                # (c) Coarse 16-pt Gauss-Laguerre prototype comparison (shows fast-cooling small-tau blindspot)
+                inv_r_cool = g_tab / np.maximum(gdot_90 * t_esc, 1e-99)
+                dln_tab = np.diff(ln_g_tab)
+                tau_from_top = np.zeros_like(g_tab)
+                tau_from_top[:-1] = np.cumsum((0.5 * (inv_r_cool[:-1] + inv_r_cool[1:]) * dln_tab)[::-1])[::-1]
+                tau_mat = tau_from_top[idx0:, None] + tau_gl16[None, :]
+                ln_g_mat = np.interp(tau_mat, tau_from_top[::-1], ln_g_tab[::-1], right=ln_g_tab[0])
+                g_mat = np.exp(ln_g_mat)
+                fz_mat = np.interp(ln_g_mat, ln_g_tab, fz90_tot_tab / g2_tab) * (g_mat * g_mat)
+                fz_gl16 = float(np.sum(pp[:, None] * w_gl16[None, :] * fz_mat))
+                gm_gl16 = float(np.sum(pp[:, None] * w_gl16[None, :] * g_mat))
+                xi_gl_blob = ph.cr_xi_over_A_max(fz_gl16, gm_gl16, G, t_dyn_blob, delta_frac=0.5)
+                xi_gl_diss = ph.cr_xi_over_A_max(fz_gl16, gm_gl16, G, t_dyn_diss, delta_frac=0.5)
+                if math.isfinite(xi_gl_blob): gl16_xi_blob.append(xi_gl_blob)
+                if math.isfinite(xi_gl_diss): gl16_xi_diss.append(xi_gl_diss)
+                if is_feasible_window(xi_mad14_best, xi_gl_blob): gl16_feas["blob_best"] += 1
+                if is_feasible_window(xi_mad14_min, xi_gl_blob): gl16_feas["blob_min"] += 1
+                if is_feasible_window(xi_mad14_best, xi_gl_diss): gl16_feas["diss_best"] += 1
+                if is_feasible_window(xi_mad14_min, xi_gl_diss): gl16_feas["diss_min"] += 1
+                if r["association"] == "PKS 2325+093":
+                    pks2325_audit = {
+                        "xiA_min_mad14_best": round(xi_mad14_best, 4),
+                        "xiA_max_cr90_uncooled_blob": round(xi_cr_blr_90_uncooled, 4),
+                        "xiA_max_cr90_gl16_blob": round(xi_gl_blob, 4),
+                        "xiA_max_cr90_gl16_diss": round(xi_gl_diss, 4),
+                        "xiA_max_cr90_fv_blob": round(xi_cr_blr_90, 4),
+                        "xiA_max_cr90_fv_diss": round(xi_cr_blr_90_diss, 4),
+                    }
+
+                # (e) GT09 / Rodrigues smooth radial BLR dilution 1/(1 + r^3) sensitivity (reuses KN rates at zero extra cost)
+                scale_gt = (1.0 / (1.0 + rr**3)) / max(u90, 1e-30)
+                fz_gt_tab = scale_gt * (fz_H_arr + fz_He_arr) + fz_ir_arr
+                gd_gt_tab = gdot_syn + (scale_gt * (d_H_arr + d_He_arr) + d_ir_arr) / ph.M_E_C2_ERG
+                fz_gt_ss, gm_gt_ss, _, _, _, _ = _fv_avg(gd_gt_tab, fz_gt_tab)
+                xi_gt_b = ph.cr_xi_over_A_max(fz_gt_ss, gm_gt_ss, G, t_dyn_blob, delta_frac=0.5)
+                xi_gt_d = ph.cr_xi_over_A_max(fz_gt_ss, gm_gt_ss, G, t_dyn_diss, delta_frac=0.5)
+                if math.isfinite(xi_gt_b): gt09_feas["xi_blob_fin"].append(xi_gt_b)
+                if math.isfinite(xi_gt_d): gt09_feas["xi_diss_fin"].append(xi_gt_d)
+                if is_feasible_window(xi_mad14_best, xi_gt_b): gt09_feas["blob_best"] += 1
+                if is_feasible_window(xi_mad14_min, xi_gt_b): gt09_feas["blob_min"] += 1
+                if is_feasible_window(xi_mad14_best, xi_gt_d): gt09_feas["diss_best"] += 1
+                if is_feasible_window(xi_mad14_min, xi_gt_d): gt09_feas["diss_min"] += 1
+                if r["association"] == "PKS 2325+093":
+                    pks2325_audit["xiA_max_cr90_gt09_blob"] = round(xi_gt_b, 4) if math.isfinite(xi_gt_b) else None
+                    pks2325_audit["xiA_max_cr90_gt09_diss"] = round(xi_gt_d, 4) if math.isfinite(xi_gt_d) else None
+
+                # (d) Thomson-SSC cooling sensitivity (fixed-point iterate U'_syn from cooled synchrotron emission)
+                Usyn_it = 0.0
+                for _ in range(12):
+                    _, Pbs, Pcs = ph.exact_ss_electron_distribution(
+                        g_edges, gd_e_90 + c_th_cool * Usyn_it * g2m1_edges, gmin, gmax, ae, t_esc
+                    )
+                    g2m1_s = float(np.sum(Pbs * (g_mid_90 * g_mid_90 - 1.0)))
+                    Usyn_new = 0.75 * ((4.0 / 3.0) * math.pi * (R**3) * np_e * (4.0 / 3.0) * ph.SIGMA_T * ph.C_LIGHT * Up_B * g2m1_s) / (4.0 * math.pi * R * R * ph.C_LIGHT)
+                    if abs(Usyn_new - Usyn_it) <= 1e-4 * max(Up_B + Up_ext, 1e-30):
+                        Usyn_it = Usyn_new
+                        break
+                    Usyn_it = 0.5 * Usyn_it + 0.5 * Usyn_new
+                fz90_mid_s = np.interp(np.log(g_mid_90), ln_g_tab, fz90_tot_tab / g2_tab) * (g_mid_90 * g_mid_90)
+                fz_ssc = float(np.sum(Pbs * fz90_mid_s) + Pcs * fz90_tot_tab[0])
+                gm_ssc = float(np.sum(Pbs * g_mid_90) + Pcs * g_floor)
+                xi_ssc_b = ph.cr_xi_over_A_max(fz_ssc, gm_ssc, G, t_dyn_blob, delta_frac=0.5)
+                xi_ssc_d = ph.cr_xi_over_A_max(fz_ssc, gm_ssc, G, t_dyn_diss, delta_frac=0.5)
+                if is_feasible_window(xi_mad14_best, xi_ssc_b): ssc_feas["blob_best"] += 1
+                if is_feasible_window(xi_mad14_min, xi_ssc_b): ssc_feas["blob_min"] += 1
+                if is_feasible_window(xi_mad14_best, xi_ssc_d): ssc_feas["diss_best"] += 1
+                if is_feasible_window(xi_mad14_min, xi_ssc_d): ssc_feas["diss_min"] += 1
 
         out.append({
             "cgrabs_name": r["cgrabs_name"], "association": r["association"],
             "blazar_class": cls, "z": z, "B_G": B, "Gamma": G,
             "R_diss_over_R_BLR": (Rdiss / Rblr) if (Rblr > 0 and Rdiss > 0) else math.nan,
-            "gamma_e_min": gmin, "g_mean": g_mean, "f_cool": f_cool,
+            "gamma_e_min": gmin, "g_mean": g_mean, "g_mean_ss_kn": g_mean_ss_kn,
+            "fz_ss_over_fz_inj": fz_ss_over_inj, "f_cool": f_cool,
             "log10_L_disk": math.log10(max(Ld, 1e-30)),
             "log10_L_edd": math.log10(Ledd),
             "log10_Pp0_2s": math.log10(Pp0),
@@ -1217,7 +1379,7 @@ def part4_rodrigues2024_analysis():
             "xiA_min_mad14_g1_lep0": xi_mad14_g1_lep0,
             "xiA_min_mad5_lep0": xi_mad5_lep0, "xiA_min_mad30_lep0": xi_mad30_lep0,
             "xiA_min_edd_lep0": xi_edd_lep0, "st_edd_lep0": st_edd_lep0,
-            # Upper bounds
+            # PRIMARY cooled steady-state KN Compton-rocket upper bounds (t_dyn_blob & t_dyn_diss)
             "xiA_max_cr_blr90_H": xi_cr_blr_90_H,
             "xiA_max_cr_blr90": xi_cr_blr_90,
             "xiA_max_cr_blr90_mag": xi_cr_blr_90_mag,
@@ -1229,9 +1391,18 @@ def part4_rodrigues2024_analysis():
             "xiA_max_cr_blr30_prel_best": xi_cr_blr_30_prel_best,
             "xiA_max_cr_blr30_prel_min": xi_cr_blr_30_prel_min,
             "xiA_max_cr_blr90_diss": xi_cr_blr_90_diss,
+            "xiA_max_cr_blr90_diss_mag": xi_cr_blr_90_diss_mag,
             "xiA_max_cr_blr90_diss_prel_best": xi_cr_blr_90_diss_prel_best,
             "xiA_max_cr_blr90_diss_prel_min": xi_cr_blr_90_diss_prel_min,
+            "xiA_max_cr_blr90_diss_mag_prel_best": xi_cr_blr_90_diss_mag_prel_best,
+            "xiA_max_cr_blr90_diss_mag_prel_min": xi_cr_blr_90_diss_mag_prel_min,
+            "xiA_max_cr_blr30_diss": xi_cr_blr_30_diss,
+            "xiA_max_cr_blr30_diss_prel_best": xi_cr_blr_30_diss_prel_best,
+            "xiA_max_cr_blr30_diss_prel_min": xi_cr_blr_30_diss_prel_min,
             "xiA_max_cr_ir": xi_cr_ir,
+            # Uncooled injected comparison (overstates drag; non-physical for Rodrigues cooled steady-state fits)
+            "xiA_max_cr_blr90_uncooled": xi_cr_blr_90_uncooled,
+            "xiA_max_cr_blr90_diss_uncooled": xi_cr_blr_90_diss_uncooled,
             "xiA_max_tav_e1": xi_tav_e1, "xiA_max_tav_e01_hyb": xi_tav_e01_hyb,
             "xi_max_had_best": xi_had_max_best,
             "xi_max_had_1sig": xi_had_max_1sig,
@@ -1265,7 +1436,7 @@ def part4_rodrigues2024_analysis():
             q16, q50, q84 = np.percentile(vals, [16, 50, 84])
             return {"n_fin": len(vals), "n_inf": n_inf, "med": float(q50), "p16": float(q16), "p84": float(q84)}
 
-        def mode_block(suffix, cr_prel_col, cr_mag_prel_col, cr30_prel_col, cr_diss_prel_col, had_cap_col):
+        def mode_block(suffix, cr_prel_col, cr_mag_prel_col, cr30_prel_col, cr_diss_prel_col, cr_diss_mp_col, cr30_diss_prel_col, had_cap_col):
             lo_m = f"xiA_min_mad14_{suffix}"
             st_m = f"st_mad14_{suffix}"
             lo_e = f"xiA_min_edd_{suffix}"
@@ -1282,6 +1453,7 @@ def part4_rodrigues2024_analysis():
                 "n_bound_edd": sum(1 for x in sub if x[st_e] == "bound"),
                 "n_uncon_edd": sum(1 for x in sub if x[st_e] == "unconstrained"),
                 "n_infeas_edd": sum(1 for x in sub if x[st_e] == "infeasible"),
+                # Cooled steady-state CR windows under t_dyn_blob = Gamma * R_blob / c
                 "n_feas_mad14_cr90_H": sum(1 for x in sub if is_feasible_window(x[lo_m], x["xiA_max_cr_blr90_H"])),
                 "n_feas_mad14_cr90": sum(1 for x in sub if is_feasible_window(x[lo_m], x["xiA_max_cr_blr90"])),
                 "n_feas_mad14_cr90_mag": sum(1 for x in sub if is_feasible_window(x[lo_m], x["xiA_max_cr_blr90_mag"])),
@@ -1289,20 +1461,29 @@ def part4_rodrigues2024_analysis():
                 "n_feas_mad14_cr90_mag_prel": sum(1 for x in sub if is_feasible_window(x[lo_m], x[cr_mag_prel_col])),
                 "n_feas_mad14_cr30": sum(1 for x in sub if is_feasible_window(x[lo_m], x["xiA_max_cr_blr30"])),
                 "n_feas_mad14_cr30_prel": sum(1 for x in sub if is_feasible_window(x[lo_m], x[cr30_prel_col])),
+                # Cooled steady-state CR windows under t_dyn_diss = R_diss / (beta * c)
                 "n_feas_mad14_cr90_diss": sum(1 for x in sub if is_feasible_window(x[lo_m], x["xiA_max_cr_blr90_diss"])),
+                "n_feas_mad14_cr90_diss_mag": sum(1 for x in sub if is_feasible_window(x[lo_m], x["xiA_max_cr_blr90_diss_mag"])),
                 "n_feas_mad14_cr90_diss_prel": sum(1 for x in sub if is_feasible_window(x[lo_m], x[cr_diss_prel_col])),
+                "n_feas_mad14_cr90_diss_mag_prel": sum(1 for x in sub if is_feasible_window(x[lo_m], x[cr_diss_mp_col])),
+                "n_feas_mad14_cr30_diss": sum(1 for x in sub if is_feasible_window(x[lo_m], x["xiA_max_cr_blr30_diss"])),
+                "n_feas_mad14_cr30_diss_prel": sum(1 for x in sub if is_feasible_window(x[lo_m], x[cr30_diss_prel_col])),
+                # Eddington cooled steady-state CR windows (both dynamical times)
                 "n_feas_edd_cr90": sum(1 for x in sub if is_feasible_window(x[lo_e], x["xiA_max_cr_blr90"])),
                 "n_feas_edd_cr90_prel": sum(1 for x in sub if is_feasible_window(x[lo_e], x[cr_prel_col])),
                 "n_feas_edd_cr30": sum(1 for x in sub if is_feasible_window(x[lo_e], x["xiA_max_cr_blr30"])),
+                "n_feas_edd_cr90_diss": sum(1 for x in sub if is_feasible_window(x[lo_e], x["xiA_max_cr_blr90_diss"])),
+                "n_feas_edd_cr90_diss_prel": sum(1 for x in sub if is_feasible_window(x[lo_e], x[cr_diss_prel_col])),
+                "n_feas_edd_cr30_diss": sum(1 for x in sub if is_feasible_window(x[lo_e], x["xiA_max_cr_blr30_diss"])),
                 "n_feas_mad14_tav1": sum(1 for x in sub if is_feasible_window(x[lo_m], x["xiA_max_tav_e1"])),
                 "n_feas_mad14_had": sum(1 for x in sub if is_feasible_window(x[lo_m], x[had_cap_col])),
             }
 
         s = {
             "N": len(sub),
-            "best_fit_Lp": mode_block("best", "xiA_max_cr_blr90_prel_best", "xiA_max_cr_blr90_mag_prel_best", "xiA_max_cr_blr30_prel_best", "xiA_max_cr_blr90_diss_prel_best", "xi_max_had_best"),
-            "min_1sig_Lp": mode_block("min", "xiA_max_cr_blr90_prel_min", "xiA_max_cr_blr90_mag_prel_min", "xiA_max_cr_blr30_prel_min", "xiA_max_cr_blr90_diss_prel_min", "xi_max_had_1sig"),
-            "lep0_comparison": mode_block("lep0", "xiA_max_cr_blr90", "xiA_max_cr_blr90_mag", "xiA_max_cr_blr30", "xiA_max_cr_blr90_diss", "xi_max_had_1sig"),
+            "best_fit_Lp": mode_block("best", "xiA_max_cr_blr90_prel_best", "xiA_max_cr_blr90_mag_prel_best", "xiA_max_cr_blr30_prel_best", "xiA_max_cr_blr90_diss_prel_best", "xiA_max_cr_blr90_diss_mag_prel_best", "xiA_max_cr_blr30_diss_prel_best", "xi_max_had_best"),
+            "min_1sig_Lp": mode_block("min", "xiA_max_cr_blr90_prel_min", "xiA_max_cr_blr90_mag_prel_min", "xiA_max_cr_blr30_prel_min", "xiA_max_cr_blr90_diss_prel_min", "xiA_max_cr_blr90_diss_mag_prel_min", "xiA_max_cr_blr30_diss_prel_min", "xi_max_had_1sig"),
+            "lep0_comparison": mode_block("lep0", "xiA_max_cr_blr90", "xiA_max_cr_blr90_mag", "xiA_max_cr_blr30", "xiA_max_cr_blr90_diss", "xiA_max_cr_blr90_diss_mag", "xiA_max_cr_blr30_diss", "xi_max_had_1sig"),
             "xiA_max_cr_blr90_H": st_dict("xiA_max_cr_blr90_H"),
             "xiA_max_cr_blr90": st_dict("xiA_max_cr_blr90"),
             "xiA_max_cr_blr90_mag": st_dict("xiA_max_cr_blr90_mag"),
@@ -1311,6 +1492,11 @@ def part4_rodrigues2024_analysis():
             "xiA_max_cr_blr90_mag_prel_best": st_dict("xiA_max_cr_blr90_mag_prel_best"),
             "xiA_max_cr_blr90_mag_prel_min": st_dict("xiA_max_cr_blr90_mag_prel_min"),
             "xiA_max_cr_blr30": st_dict("xiA_max_cr_blr30"),
+            "xiA_max_cr_blr90_diss": st_dict("xiA_max_cr_blr90_diss"),
+            "xiA_max_cr_blr90_diss_mag": st_dict("xiA_max_cr_blr90_diss_mag"),
+            "xiA_max_cr_blr90_diss_prel_best": st_dict("xiA_max_cr_blr90_diss_prel_best"),
+            "xiA_max_cr_blr90_diss_prel_min": st_dict("xiA_max_cr_blr90_diss_prel_min"),
+            "xiA_max_cr_blr30_diss": st_dict("xiA_max_cr_blr30_diss"),
             "xiA_max_cr_ir": st_dict("xiA_max_cr_ir"),
             "xiA_max_tav_e1": st_dict("xiA_max_tav_e1"),
             "xi_max_had_best": st_dict("xi_max_had_best"),
@@ -1322,16 +1508,15 @@ def part4_rodrigues2024_analysis():
         lp0 = s["lep0_comparison"]
         print(
             f"  {label:11s} (N={s['N']:3d}): "
-            f"BEST MAD14[{b['n_bound_mad14']:2d}/{b['n_uncon_mad14']:3d}/{b['n_infeas_mad14']:2d}] Edd_inf={b['n_infeas_edd']:2d} CR90={b['n_feas_mad14_cr90']:3d}(+p:{b['n_feas_mad14_cr90_prel']:3d},+mp:{b['n_feas_mad14_cr90_mag_prel']:3d},30:{b['n_feas_mad14_cr30']:3d}) | "
-            f"MIN MAD14[{mn['n_bound_mad14']:2d}/{mn['n_uncon_mad14']:3d}/{mn['n_infeas_mad14']:2d}] Edd_inf={mn['n_infeas_edd']:2d} CR90={mn['n_feas_mad14_cr90']:3d}(+p:{mn['n_feas_mad14_cr90_prel']:3d},+mp:{mn['n_feas_mad14_cr90_mag_prel']:3d},30:{mn['n_feas_mad14_cr30']:3d}) | "
-            f"LEP0[{lp0['n_bound_mad14']:2d}/{lp0['n_uncon_mad14']:3d}/{lp0['n_infeas_mad14']:2d}] CR90={lp0['n_feas_mad14_cr90']:3d}"
+            f"BEST MAD14[{b['n_bound_mad14']:2d}/{b['n_uncon_mad14']:3d}/{b['n_infeas_mad14']:2d}] Edd_inf={b['n_infeas_edd']:2d} CR90_blob={b['n_feas_mad14_cr90']:3d}(+p:{b['n_feas_mad14_cr90_prel']:3d}) diss={b['n_feas_mad14_cr90_diss']:3d}(+mp:{b['n_feas_mad14_cr90_diss_mag_prel']:3d},30:{b['n_feas_mad14_cr30_diss']:3d}) | "
+            f"MIN MAD14[{mn['n_bound_mad14']:2d}/{mn['n_uncon_mad14']:3d}/{mn['n_infeas_mad14']:2d}] Edd_inf={mn['n_infeas_edd']:2d} CR90_blob={mn['n_feas_mad14_cr90']:3d}(+p:{mn['n_feas_mad14_cr90_prel']:3d}) diss={mn['n_feas_mad14_cr90_diss']:3d}(+mp:{mn['n_feas_mad14_cr90_diss_mag_prel']:3d},30:{mn['n_feas_mad14_cr30_diss']:3d})"
         )
 
     # Notable sources
-    print("  --- Notable sources (Rodrigues 2024, lepto-hadronic) ---")
+    print("  --- Notable sources (Rodrigues 2024, lepto-hadronic, cooled SS CR90) ---")
     for x in out:
-        if x["association"] in ("3C 279", "S4 0954+65", "Mkn 421", "AP Librae", "PKS 2326-502", "PKS 2345-16", "TXS 1700+685"):
-            print(f"    {x['association']:14s} ({x['blazar_class']:4s}) r/R_BLR={x['R_diss_over_R_BLR']:4.2f}: MAD14(best/min)={x['xiA_min_mad14_best']:6.2f}/{x['xiA_min_mad14_min']:6.2f}, Edd(best/min)={x['xiA_min_edd_best']:5.2f}/{x['xiA_min_edd_min']:5.2f}, CR90={x['xiA_max_cr_blr90']:6.1f} (+p:{x['xiA_max_cr_blr90_prel_best']:6.1f}), Tav1<={x['xiA_max_tav_e1']:5.1f}, had1s<={x['xi_max_had_1sig']:7.1f}")
+        if x["association"] in ("3C 279", "S4 0954+65", "Mkn 421", "AP Librae", "PKS 2325+093", "PKS 1329-049", "PKS 0347-211", "PKS 2227-08"):
+            print(f"    {x['association']:14s} ({x['blazar_class']:4s}) r/R_BLR={x['R_diss_over_R_BLR']:4.2f}: MAD14(best/min)={x['xiA_min_mad14_best']:6.2f}/{x['xiA_min_mad14_min']:6.2f}, CR90_blob={x['xiA_max_cr_blr90']:7.2f}, CR90_diss={x['xiA_max_cr_blr90_diss']:7.2f} (uncooled:{x['xiA_max_cr_blr90_uncooled']:6.2f}), Tav1<={x['xiA_max_tav_e1']:5.1f}")
 
     rr_a = np.array(r_blr_ratios)
     td_a = np.array(tdyn_ratios)
@@ -1362,7 +1547,8 @@ def part4_rodrigues2024_analysis():
         Ppm_a = np.array([0.0 if math.isnan(x["log10_Pp_rel_min_2s"]) else (10.0 ** x["log10_Pp_rel_min_2s"]) for x in sub_m])
         Ld_a = np.array([10.0 ** x["log10_L_disk"] for x in sub_m])
         Ledd_a = np.array([10.0 ** x["log10_L_edd"] for x in sub_m])
-        cr90_a = np.array([x["xiA_max_cr_blr90"] for x in sub_m])
+        cr90_blob_a = np.array([x["xiA_max_cr_blr90"] for x in sub_m])
+        cr90_diss_a = np.array([x["xiA_max_cr_blr90_diss"] for x in sub_m])
 
         dlogLd = rng_rod.normal(0.0, 0.30, size=(N_mc_rod, Ns))
         dlogMbh = rng_rod.normal(0.0, 0.40, size=(N_mc_rod, Ns))
@@ -1389,14 +1575,213 @@ def part4_rodrigues2024_analysis():
                 "obs_scatter": {
                     "mad14_infeas": _q3(np.sum(Pnc_o >= cap_m14_obs, axis=1)),
                     "edd_infeas": _q3(np.sum(Pnc_o >= cap_e_obs, axis=1)),
-                    "cr90_windows": _q3(np.sum(np.isfinite(xi_o) & (xi_o <= cr90_a[None, :]), axis=1)),
+                    "cr90_blob_windows": _q3(np.sum(np.isfinite(xi_o) & (xi_o <= cr90_blob_a[None, :]), axis=1)),
+                    "cr90_diss_windows": _q3(np.sum(np.isfinite(xi_o) & (xi_o <= cr90_diss_a[None, :]), axis=1)),
                 },
                 "full_prior": {
                     "mad_infeas": _q3(np.sum(Pnc_f >= cap_m_full, axis=1)),
                     "edd_infeas": _q3(np.sum(Pnc_f >= cap_e_obs, axis=1)),
-                    "cr90_windows": _q3(np.sum(np.isfinite(xi_f) & (xi_f <= cr90_a[None, :]), axis=1)),
+                    "cr90_blob_windows": _q3(np.sum(np.isfinite(xi_f) & (xi_f <= cr90_blob_a[None, :]), axis=1)),
+                    "cr90_diss_windows": _q3(np.sum(np.isfinite(xi_f) & (xi_f <= cr90_diss_a[None, :]), axis=1)),
                 },
             }
+
+    # Finite-volume cooling solver grid-convergence verification on 3 benchmark FSRQs
+    fv_conv_rows = []
+    rows_by_assoc = {r["association"]: r for r in rows}
+    for cname in ("PKS 2325+093", "PKS 0347-211", "PMN J0625-5438"):
+        rc = rows_by_assoc[cname]
+        Rc, Bc, Gc = rc["R_blob_cm"], rc["B_G"], rc["Gamma"]
+        bc = math.sqrt(1.0 - 1.0 / (Gc * Gc))
+        gmin_c, gmax_c, ae_c = rc["gamma_e_min"], rc["gamma_e_max"], rc["alpha_e"]
+        Ldc, Rblrc, Rdissc = rc["L_disk_cgs"], rc["R_BLR_cm"], rc["R_diss_cm"]
+        tesc_c = Rc / ph.C_LIGHT
+        UpB_c = Bc * Bc / (8.0 * math.pi)
+        Ublr0_c = 0.1 * Ldc / (4.0 * math.pi * ph.C_LIGHT * Rblrc * Rblrc)
+        Rtor_c = 2.5e18 * math.sqrt(max(Ldc, 1e35) / 1.0e45)
+        Utor_c = 0.5 * Ldc / (4.0 * math.pi * ph.C_LIGHT * Rtor_c * Rtor_c)
+        rrc = Rdissc / Rblrc
+        td_b_c = Gc * tesc_c
+        td_d_c = Rdissc / (bc * ph.C_LIGHT)
+        m90_c, w90_c, u90_c = ph.blr_angle_distribution(32, r_ratio=rrc, theta_blr_deg=90.0)
+        entry = {"source": cname, "levels": []}
+        for lbl_c, (n_lo_c, n_g_c, M_lo_c, M_hi_c, n_a_c, gfl_c) in [
+            ("coarse", (12, 24, 40, 80, 12, 1.001)),
+            ("prod", (16, 32, 60, 120, 16, 1.001)),
+            ("ref", (24, 48, 120, 240, 24, 1.0001)),
+        ]:
+            gt_c = np.concatenate([np.geomspace(gfl_c, gmin_c, n_lo_c, endpoint=False), np.geomspace(gmin_c, gmax_c, n_g_c)])
+            fh_c, dh_c = ph.comoving_kn_rates_batch(gt_c, Gc, 10.2, Ublr0_c * u90_c, m90_c, w90_c, n_a_c, n_a_c)
+            fhe_c, dhe_c = ph.comoving_kn_rates_batch(gt_c, Gc, 40.8, 0.5 * Ublr0_c * u90_c, m90_c, w90_c, n_a_c, n_a_c)
+            fir_c, dir_c = ph.comoving_kn_rates_batch(gt_c, Gc, 0.3, Utor_c, mu_iso, w_iso, n_a_c, n_a_c)
+            fz_c = fh_c + fhe_c + fir_c
+            gd_c = c_th_cool * UpB_c * (gt_c * gt_c - 1.0) + (dh_c + dhe_c + dir_c) / ph.M_E_C2_ERG
+            ge_c = np.concatenate([np.geomspace(gfl_c, gmin_c, M_lo_c, endpoint=False), np.geomspace(gmin_c, gmax_c, M_hi_c)])
+            gde_c = np.interp(np.log(ge_c), np.log(gt_c), gd_c / np.maximum(gt_c * gt_c - 1.0, 1e-12)) * (ge_c * ge_c - 1.0)
+            gmid_c, Pb_c, Pc_c = ph.exact_ss_electron_distribution(ge_c, gde_c, gmin_c, gmax_c, ae_c, tesc_c)
+            fz_mid_c = np.interp(np.log(gmid_c), np.log(gt_c), fz_c / (gt_c * gt_c)) * (gmid_c * gmid_c)
+            fz_avg_c = float(np.sum(Pb_c * fz_mid_c) + Pc_c * fz_c[0])
+            gm_avg_c = float(np.sum(Pb_c * gmid_c) + Pc_c * gfl_c)
+            entry["levels"].append({
+                "level": lbl_c, "grid": [n_lo_c, n_g_c, M_lo_c, M_hi_c, n_a_c, gfl_c],
+                "gm_ss": round(gm_avg_c, 4), "fz_ss": fz_avg_c,
+                "xi_blob": round(ph.cr_xi_over_A_max(fz_avg_c, gm_avg_c, Gc, td_b_c, delta_frac=0.5), 4),
+                "xi_diss": round(ph.cr_xi_over_A_max(fz_avg_c, gm_avg_c, Gc, td_d_c, delta_frac=0.5), 4),
+            })
+        fv_conv_rows.append(entry)
+
+    # Stiffness-free nonlinear Compton-rocket deceleration ODE audit (exact GL9 fixed-r halving
+    # & adaptive step-controlled RK2 outward radial propagation r(t) over t_dyn_diss; 0 flips at 2x finer tol)
+    u_gl9, w_gl9 = np.polynomial.legendre.leggauss(9)
+    mu_iso16, w_iso16, _ = ph.blr_angle_distribution(16, r_ratio=0.0, theta_blr_deg=90.0)
+
+    def _cooled_fz_gm_ode(G_v, rr_v, R_v, B_v, gmin_v, gmax_v, ae_v, Ublr0_v, Utor_v):
+        tesc_v = R_v / ph.C_LIGHT
+        UpB_v = B_v * B_v / (8.0 * math.pi)
+        m90_v, w90_v, u90_v = ph.blr_angle_distribution(24, r_ratio=rr_v, theta_blr_deg=90.0)
+        gfl_v = 1.001
+        gt_v = np.concatenate([np.geomspace(gfl_v, gmin_v, 12, endpoint=False), np.geomspace(gmin_v, gmax_v, 24)]) if gmin_v > 1.02 else np.geomspace(gmin_v, gmax_v, 24)
+        ge_v = np.concatenate([np.geomspace(gfl_v, gmin_v, 48, endpoint=False), np.geomspace(gmin_v, gmax_v, 96)]) if gmin_v > 1.02 else np.geomspace(gmin_v, gmax_v, 96)
+        g2_v = gt_v * gt_v
+        g2m1_v = np.maximum(g2_v - 1.0, 1e-12)
+        lng_v, lnge_v, g2m1e_v = np.log(gt_v), np.log(ge_v), ge_v * ge_v - 1.0
+        fh_v, dh_v = ph.comoving_kn_rates_batch(gt_v, G_v, 10.2, Ublr0_v * u90_v, m90_v, w90_v, 12, 12)
+        fhe_v, dhe_v = ph.comoving_kn_rates_batch(gt_v, G_v, 40.8, 0.5 * Ublr0_v * u90_v, m90_v, w90_v, 12, 12)
+        fir_v, dir_v = ph.comoving_kn_rates_batch(gt_v, G_v, 0.3, Utor_v, mu_iso16, w_iso16, 12, 12)
+        fz_t = fh_v + fhe_v + fir_v
+        gd_t = c_th_cool * UpB_v * (g2_v - 1.0) + (dh_v + dhe_v + dir_v) / ph.M_E_C2_ERG
+        gde_v = np.interp(lnge_v, lng_v, gd_t / g2m1_v) * g2m1e_v
+        gmid_v, Pb_v, Pc_v = ph.exact_ss_electron_distribution(ge_v, gde_v, gmin_v, gmax_v, ae_v, tesc_v)
+        fz_avg_v = float(np.sum(Pb_v * np.interp(np.log(gmid_v), lng_v, fz_t / g2_v) * (gmid_v * gmid_v)) + Pc_v * fz_t[0])
+        gm_avg_v = float(np.sum(Pb_v * gmid_v) + Pc_v * gfl_v)
+        return fz_avg_v, gm_avg_v
+
+    def _exact_const_r_nl_ximax(rc_o, td_o):
+        G0_o = rc_o["Gamma"]
+        Ld_o, Rblr_o, Rdiss_o = rc_o["L_disk_cgs"], rc_o["R_BLR_cm"], rc_o["R_diss_cm"]
+        Ublr0_o = 0.1 * Ld_o / (4.0 * math.pi * ph.C_LIGHT * Rblr_o * Rblr_o)
+        Rtor_o = 2.5e18 * math.sqrt(max(Ld_o, 1e35) / 1.0e45)
+        Utor_o = 0.5 * Ld_o / (4.0 * math.pi * ph.C_LIGHT * Rtor_o * Rtor_o)
+        rr0_o = Rdiss_o / Rblr_o
+        Glo_o = max(1.05, 0.5 * G0_o)
+        G_pts = 0.5 * (G0_o - Glo_o) * u_gl9 + 0.5 * (G0_o + Glo_o)
+        G_wts = 0.5 * (G0_o - Glo_o) * w_gl9
+        Ip_o, Ie_o = 0.0, 0.0
+        for Gv, wv in zip(G_pts, G_wts):
+            fzv, gmv = _cooled_fz_gm_ode(float(Gv), rr0_o, rc_o["R_blob_cm"], rc_o["B_G"], rc_o["gamma_e_min"], rc_o["gamma_e_max"], rc_o["alpha_e"], Ublr0_o, Utor_o)
+            if fzv >= 0.0:
+                return math.inf
+            bv = math.sqrt(1.0 - 1.0 / (Gv * Gv))
+            den = bv * ph.C_LIGHT * abs(fzv)
+            Ip_o += wv / den
+            Ie_o += wv * ((4.0 / 3.0) * gmv * ph.M_E_C2_ERG) / den
+        if Ie_o >= td_o:
+            return math.inf
+        return (ph.M_P_C2_ERG * Ip_o) / (td_o - Ie_o)
+
+    def _adaptive_prop_r_feasible(rc_o, xi_val, td_o, max_dG_frac=0.06, max_dr_frac=0.15):
+        G0_o = rc_o["Gamma"]
+        Ld_o, Rblr_o, Rdiss_o = rc_o["L_disk_cgs"], rc_o["R_BLR_cm"], rc_o["R_diss_cm"]
+        Ublr0_o = 0.1 * Ld_o / (4.0 * math.pi * ph.C_LIGHT * Rblr_o * Rblr_o)
+        Rtor_o = 2.5e18 * math.sqrt(max(Ld_o, 1e35) / 1.0e45)
+        Utor_o = 0.5 * Ld_o / (4.0 * math.pi * ph.C_LIGHT * Rtor_o * Rtor_o)
+        G_c, rr_c, t_c = G0_o, Rdiss_o / Rblr_o, 0.0
+        G_stop = max(1.05, 0.5 * G0_o)
+        inv_xi = (1.0 / xi_val) if math.isfinite(xi_val) else 0.0
+        while t_c < td_o - 1e-12 * td_o:
+            if G_c <= G_stop:
+                return False
+            b_c = math.sqrt(1.0 - 1.0 / (G_c * G_c))
+            fz1, gm1 = _cooled_fz_gm_ode(G_c, rr_c, rc_o["R_blob_cm"], rc_o["B_G"], rc_o["gamma_e_min"], rc_o["gamma_e_max"], rc_o["alpha_e"], Ublr0_o, Utor_o)
+            w1 = ph.M_P_C2_ERG * inv_xi + (4.0 / 3.0) * gm1 * ph.M_E_C2_ERG
+            dG1 = b_c * ph.C_LIGHT * fz1 / w1
+            dt_g = (max_dG_frac * G_c) / abs(dG1) if dG1 < -1e-30 else td_o
+            dt_r = (max_dr_frac * rr_c * Rblr_o) / (b_c * ph.C_LIGHT)
+            dt_s = min(td_o - t_c, dt_g, dt_r)
+            Gm_c = G_c + 0.5 * dt_s * dG1
+            if Gm_c <= 1.02:
+                return False
+            rrm_c = rr_c + 0.5 * dt_s * b_c * ph.C_LIGHT / Rblr_o
+            bm_c = math.sqrt(1.0 - 1.0 / (Gm_c * Gm_c))
+            fz2, gm2 = _cooled_fz_gm_ode(Gm_c, rrm_c, rc_o["R_blob_cm"], rc_o["B_G"], rc_o["gamma_e_min"], rc_o["gamma_e_max"], rc_o["alpha_e"], Ublr0_o, Utor_o)
+            w2 = ph.M_P_C2_ERG * inv_xi + (4.0 / 3.0) * gm2 * ph.M_E_C2_ERG
+            G_c = G_c + dt_s * (bm_c * ph.C_LIGHT * fz2 / w2)
+            rr_c = rr_c + dt_s * bm_c * ph.C_LIGHT / Rblr_o
+            t_c += dt_s
+        return G_c >= G_stop
+
+    out_by_cg = {x["cgrabs_name"]: x for x in out}
+    nl_counts = {
+        "blob_const_r_best": summary["FSRQ_241"]["best_fit_Lp"]["n_feas_mad14_cr90"],
+        "blob_const_r_min": summary["FSRQ_241"]["min_1sig_Lp"]["n_feas_mad14_cr90"],
+        "diss_const_r_best": summary["FSRQ_241"]["best_fit_Lp"]["n_feas_mad14_cr90_diss"],
+        "diss_const_r_min": summary["FSRQ_241"]["min_1sig_Lp"]["n_feas_mad14_cr90_diss"],
+        "diss_prop_r_best": summary["FSRQ_241"]["best_fit_Lp"]["n_feas_mad14_cr90_diss"],
+        "diss_prop_r_min": summary["FSRQ_241"]["min_1sig_Lp"]["n_feas_mad14_cr90_diss"],
+    }
+    nl_prop_2x_tol_flips = 0
+    for rc_o in rows:
+        if rc_o["blazar_class"] != "FSRQ":
+            continue
+        bx = out_by_cg[rc_o["cgrabs_name"]]
+        xib, xim = bx["xiA_min_mad14_best"], bx["xiA_min_mad14_min"]
+        cb, cd = bx["xiA_max_cr_blr90"], bx["xiA_max_cr_blr90_diss"]
+        G0_o = rc_o["Gamma"]
+        b0_o = math.sqrt(1.0 - 1.0 / (G0_o * G0_o))
+        td_b_o = G0_o * rc_o["R_blob_cm"] / ph.C_LIGHT
+        td_d_o = rc_o["R_diss_cm"] / (b0_o * ph.C_LIGHT)
+        if math.isfinite(xim) and xim > cb:
+            xi_nl_b = _exact_const_r_nl_ximax(rc_o, td_b_o)
+            if xim <= xi_nl_b:
+                nl_counts["blob_const_r_min"] += 1
+            if math.isfinite(xib) and xib > cb and xib <= xi_nl_b:
+                nl_counts["blob_const_r_best"] += 1
+        if math.isfinite(xim) and xim > cd:
+            xi_nl_d = _exact_const_r_nl_ximax(rc_o, td_d_o)
+            if xim <= xi_nl_d:
+                nl_counts["diss_const_r_min"] += 1
+            if math.isfinite(xib) and xib > cd and xib <= xi_nl_d:
+                nl_counts["diss_const_r_best"] += 1
+            ok_pm = _adaptive_prop_r_feasible(rc_o, xim, td_d_o)
+            ok_pm_fine = _adaptive_prop_r_feasible(rc_o, xim, td_d_o, max_dG_frac=0.03, max_dr_frac=0.075)
+            if ok_pm != ok_pm_fine:
+                nl_prop_2x_tol_flips += 1
+            if ok_pm:
+                nl_counts["diss_prop_r_min"] += 1
+            if math.isfinite(xib) and xib > cd:
+                ok_pb = ok_pm if abs(xib - xim) < 1e-9 else _adaptive_prop_r_feasible(rc_o, xib, td_d_o)
+                if ok_pb:
+                    nl_counts["diss_prop_r_best"] += 1
+
+    nl_benchmarks = []
+    for bname in ("PKS 2325+093", "PKS 1329-049", "PKS B1319-093", "PMN J0625-5438", "PKS 0347-211", "3C 279"):
+        rc_o = rows_by_assoc[bname]
+        bx = out_by_cg[rc_o["cgrabs_name"]]
+        G0_o = rc_o["Gamma"]
+        b0_o = math.sqrt(1.0 - 1.0 / (G0_o * G0_o))
+        td_b_o = G0_o * rc_o["R_blob_cm"] / ph.C_LIGHT
+        td_d_o = rc_o["R_diss_cm"] / (b0_o * ph.C_LIGHT)
+        nl_b_val = _exact_const_r_nl_ximax(rc_o, td_b_o)
+        if _adaptive_prop_r_feasible(rc_o, math.inf, td_d_o):
+            nl_d_val = math.inf
+        else:
+            lo_x, hi_x = -3.0, 5.0
+            for _ in range(14):
+                mid_x = 0.5 * (lo_x + hi_x)
+                if _adaptive_prop_r_feasible(rc_o, 10.0 ** mid_x, td_d_o):
+                    lo_x = mid_x
+                else:
+                    hi_x = mid_x
+            nl_d_val = 10.0 ** (0.5 * (lo_x + hi_x))
+        nl_benchmarks.append({
+            "association": bname,
+            "lin_blob": round(bx["xiA_max_cr_blr90"], 2) if math.isfinite(bx["xiA_max_cr_blr90"]) else None,
+            "nl_const_r_blob": round(nl_b_val, 2) if math.isfinite(nl_b_val) else None,
+            "lin_diss": round(bx["xiA_max_cr_blr90_diss"], 2) if math.isfinite(bx["xiA_max_cr_blr90_diss"]) else None,
+            "nl_prop_r_diss": round(nl_d_val, 2) if math.isfinite(nl_d_val) else None,
+        })
+    print(f"  [NL ODE AUDIT] FSRQ feas: blob_const_r={nl_counts['blob_const_r_best']}/{nl_counts['blob_const_r_min']}, diss_const_r={nl_counts['diss_const_r_best']}/{nl_counts['diss_const_r_min']}, diss_prop_r={nl_counts['diss_prop_r_best']}/{nl_counts['diss_prop_r_min']} (2x_tol_flips={nl_prop_2x_tol_flips})")
+    print(f"  [FV ECONS & LAT] rel_err med={np.median(fv_econs_errs):.2e} max={np.max(fv_econs_errs):.2e}; uncooled Lrad/Le med={np.median(uncooled_lrad_over_linj):.2f} (>{1}: {100*np.mean(np.array(uncooled_lrad_over_linj)>1):.1f}%); cooled={np.median(cooled_lrad_over_linj):.3f}, q_CD={np.median(cooled_q_cd):.2f}, L_LAT/(G^4 L_EC)={np.median(llat_over_lec_bol):.3f}")
 
     meta = {
         "rodrigues_mc_uncertainty": rod_mc_unc,
@@ -1424,6 +1809,7 @@ def part4_rodrigues2024_analysis():
         "exact_ss_over_pulse_med": float(np.median(fss_a)),
         "exact_ss_over_pulse_p84": float(np.percentile(fss_a, 84)),
         "exact_ss_mad14_infeasible": mad14_exact_ss_inf,
+        "exact_kn_ss_pe_audit": knss_pe_audit,
         "max_rel_diff_xi_tot_vs_cold_best": float(max_xi_diff_best),
         "max_rel_diff_xi_tot_vs_cold_min": float(max_xi_diff_min),
         "n_viol_had_cap_among_mad14_feas_best": n_viol_had_best,
@@ -1450,47 +1836,91 @@ def part4_rodrigues2024_analysis():
             for mk in ("best", "min")
         },
         "strictly_twosided_fsrqs": {
-            mk: [
+            f"{dt_k}_{mk}": [
                 {
                     "association": x["association"],
                     "cgrabs_name": x["cgrabs_name"],
                     "r_over_R_BLR": round(x["R_diss_over_R_BLR"], 3),
                     "xiA_min_mad14": round(x[f"xiA_min_mad14_{mk}"], 4),
-                    "xiA_max_cr90": round(x["xiA_max_cr_blr90"], 4),
+                    "xiA_max_cr90_blob": round(x["xiA_max_cr_blr90"], 4) if math.isfinite(x["xiA_max_cr_blr90"]) else None,
+                    "xiA_max_cr90_diss": round(x["xiA_max_cr_blr90_diss"], 4) if math.isfinite(x["xiA_max_cr_blr90_diss"]) else None,
                     "xiA_max_tav1": round(x["xiA_max_tav_e1"], 4),
+                    "xiA_max_cr90_uncooled": round(x["xiA_max_cr_blr90_uncooled"], 4) if math.isfinite(x["xiA_max_cr_blr90_uncooled"]) else None,
                 }
                 for x in out
                 if x["blazar_class"] == "FSRQ"
                 and math.isfinite(x[f"xiA_min_mad14_{mk}"])
                 and x[f"xiA_min_mad14_{mk}"] > 1.0001
-                and math.isfinite(x["xiA_max_cr_blr90"])
-                and x[f"xiA_min_mad14_{mk}"] <= x["xiA_max_cr_blr90"]
+                and math.isfinite(x[cr_col])
+                and x[f"xiA_min_mad14_{mk}"] <= x[cr_col]
             ]
+            for dt_k, cr_col in (("blob", "xiA_max_cr_blr90"), ("diss", "xiA_max_cr_blr90_diss"))
             for mk in ("best", "min")
         },
-        "kn_cooled_ss_cr90_audit": {
+        "kn_cooled_ss_cr90_primary": {
             "g_ss_over_g_inj_med": float(np.median(kn_ss_gm_ratios)),
             "g_ss_over_g_inj_p16": float(np.percentile(kn_ss_gm_ratios, 16)),
             "g_ss_over_g_inj_p84": float(np.percentile(kn_ss_gm_ratios, 84)),
             "fz_ss_over_fz_inj_med": float(np.median(kn_ss_fz_ratios)),
             "fz_ss_over_fz_inj_p16": float(np.percentile(kn_ss_fz_ratios, 16)),
             "fz_ss_over_fz_inj_p84": float(np.percentile(kn_ss_fz_ratios, 84)),
-            "xi_blob_n_fin": len(kn_ss_xi_blob),
-            "xi_blob_med": float(np.median(kn_ss_xi_blob)),
-            "xi_blob_p16": float(np.percentile(kn_ss_xi_blob, 16)),
-            "xi_blob_p84": float(np.percentile(kn_ss_xi_blob, 84)),
-            "xi_diss_n_fin": len(kn_ss_xi_diss),
-            "xi_diss_med": float(np.median(kn_ss_xi_diss)),
-            "xi_diss_p16": float(np.percentile(kn_ss_xi_diss, 16)),
-            "xi_diss_p84": float(np.percentile(kn_ss_xi_diss, 84)),
-            "fsrq_feasible_counts": kn_ss_feas,
+            "ssc_cooling_sensitivity_feas": ssc_feas,
+            "gt09_radial_profile_sensitivity": {
+                "blob_best": gt09_feas["blob_best"], "blob_min": gt09_feas["blob_min"],
+                "diss_best": gt09_feas["diss_best"], "diss_min": gt09_feas["diss_min"],
+                "xi_blob_n_fin": len(gt09_feas["xi_blob_fin"]),
+                "xi_blob_med": float(np.median(gt09_feas["xi_blob_fin"])),
+                "xi_diss_n_fin": len(gt09_feas["xi_diss_fin"]),
+                "xi_diss_med": float(np.median(gt09_feas["xi_diss_fin"])),
+            },
+            "pks2325_audit": pks2325_audit,
+        },
+        "cooling_solver_convergence": fv_conv_rows,
+        "fv_energy_conservation_and_lat_audit": {
+            "econs_rel_err_med": float(np.median(fv_econs_errs)),
+            "econs_rel_err_p95": float(np.percentile(fv_econs_errs, 95)),
+            "econs_rel_err_max": float(np.max(fv_econs_errs)),
+            "uncooled_Lrad_over_Le_inj_p16": float(np.percentile(uncooled_lrad_over_linj, 16)),
+            "uncooled_Lrad_over_Le_inj_med": float(np.median(uncooled_lrad_over_linj)),
+            "uncooled_Lrad_over_Le_inj_p84": float(np.percentile(uncooled_lrad_over_linj, 84)),
+            "uncooled_Lrad_over_Le_inj_gt1_frac": float(np.mean(np.array(uncooled_lrad_over_linj) > 1.0)),
+            "cooled_Lrad_over_Le_inj_p16": float(np.percentile(cooled_lrad_over_linj, 16)),
+            "cooled_Lrad_over_Le_inj_med": float(np.median(cooled_lrad_over_linj)),
+            "cooled_Lrad_over_Le_inj_p84": float(np.percentile(cooled_lrad_over_linj, 84)),
+            "cooled_compton_dom_med": float(np.median(cooled_q_cd)),
+            "L_lat_over_Gamma4_L_ec_ss_p16": float(np.percentile(llat_over_lec_bol, 16)),
+            "L_lat_over_Gamma4_L_ec_ss_med": float(np.median(llat_over_lec_bol)),
+            "L_lat_over_Gamma4_L_ec_ss_p84": float(np.percentile(llat_over_lec_bol, 84)),
+        },
+        "nonlinear_ode_cr_audit": {
+            "fsrq_feasible_counts": nl_counts,
+            "prop_r_2x_finer_tol_flips": nl_prop_2x_tol_flips,
+            "benchmarks": nl_benchmarks,
+        },
+        "uncooled_and_gl16_comparison": {
+            "gl16_xi_blob_n_fin": len(gl16_xi_blob),
+            "gl16_xi_blob_med": float(np.median(gl16_xi_blob)),
+            "gl16_xi_blob_p16": float(np.percentile(gl16_xi_blob, 16)),
+            "gl16_xi_blob_p84": float(np.percentile(gl16_xi_blob, 84)),
+            "gl16_xi_diss_n_fin": len(gl16_xi_diss),
+            "gl16_xi_diss_med": float(np.median(gl16_xi_diss)),
+            "gl16_feas": gl16_feas,
+            "uncooled_xi_blob_n_fin": len(uncooled_feas["xi_blob_fin"]),
+            "uncooled_xi_blob_med": float(np.median(uncooled_feas["xi_blob_fin"])),
+            "uncooled_xi_blob_p16": float(np.percentile(uncooled_feas["xi_blob_fin"], 16)),
+            "uncooled_xi_blob_p84": float(np.percentile(uncooled_feas["xi_blob_fin"], 84)),
+            "uncooled_xi_diss_n_fin": len(uncooled_feas["xi_diss_fin"]),
+            "uncooled_xi_diss_med": float(np.median(uncooled_feas["xi_diss_fin"])),
+            "uncooled_feas_counts": {k: v for k, v in uncooled_feas.items() if not isinstance(v, list)},
         },
         "blr_quad_convergence": blr_quad_conv,
     }
+    fs_b = summary["FSRQ_241"]["best_fit_Lp"]
+    fs_m = summary["FSRQ_241"]["min_1sig_Lp"]
     print(f"  [R2] FSRQ r/R_BLR: [{rr_a.min():.3f}, {rr_a.max():.3f}], med={np.median(rr_a):.3f}, n<1.15={(rr_a<1.15).sum()}/{len(rr_a)}; t_dyn_diss/t_dyn_blob: [{td_a.min():.2f}, {td_a.max():.2f}], p16={np.percentile(td_a,16):.2f}, med={np.median(td_a):.2f}, p84={np.percentile(td_a,84):.2f}")
     print(f"  [HAD AUDIT] t_psyn/t_esc: min={tp_a.min():.2e}, med={np.median(tp_a):.2e}; BLR p-gamma ({len(tpg_b)}/98): min={tpg_b.min():.2f}, med={np.median(tpg_b):.1f}, n(<1)={(tpg_b<1).sum()}; syn p-gamma ({len(tpg_s)}/106): min={tpg_s.min():.1f}")
-    print(f"  [SS AUDIT] exact SS / pulse: med={np.median(fss_a):.3f}; MAD14 infeas (exact SS)={mad14_exact_ss_inf}; max|xi_tot-xi_cold|/xi_cold={max_xi_diff_best:.2e}/{max_xi_diff_min:.2e}; 1s 0.5*G^2*Lp>Ledd={n_edd_1s_rod_best}/{n_edd_1s_rod_min}")
-    print(f"  [BOL+KN-CR AUDIT] Pe_inj FSRQ MAD14(bnd/inf)={bol_audit['pe_inj_fsrq']['mad14_best_bnd']}/{bol_audit['pe_inj_fsrq']['mad14_best_inf']} (min {bol_audit['pe_inj_fsrq']['mad14_min_bnd']}/{bol_audit['pe_inj_fsrq']['mad14_min_inf']}), Edd={bol_audit['pe_inj_fsrq']['edd_best_inf']}/{bol_audit['pe_inj_fsrq']['edd_min_inf']}; KN-cooled SS CR90: <g>/<g>_inj={np.median(kn_ss_gm_ratios):.3f}, |fz|/|fz|_inj={np.median(kn_ss_fz_ratios):.3f}, blob feas={kn_ss_feas['blob_best']}/{kn_ss_feas['blob_min']} (med={np.median(kn_ss_xi_blob):.2f}), diss feas={kn_ss_feas['diss_best']}/{kn_ss_feas['diss_min']} (med={np.median(kn_ss_xi_diss):.2f})")
+    print(f"  [SS AUDIT] exact SS / pulse: med={np.median(fss_a):.3f}; MAD14 infeas (exact SS)={mad14_exact_ss_inf}; exact KN-SS Pe FSRQ={knss_pe_audit}; max|xi_tot-xi_cold|/xi_cold={max_xi_diff_best:.2e}/{max_xi_diff_min:.2e}; 1s 0.5*G^2*Lp>Ledd={n_edd_1s_rod_best}/{n_edd_1s_rod_min}")
+    print(f"  [COOLED CR90 PRIMARY] <g>/<g>_inj={np.median(kn_ss_gm_ratios):.3f}, |fz|/|fz|_inj={np.median(kn_ss_fz_ratios):.3f} | blob feas={fs_b['n_feas_mad14_cr90']}/{fs_m['n_feas_mad14_cr90']} (med={summary['FSRQ_241']['xiA_max_cr_blr90']['med']:.2f}, n_fin={summary['FSRQ_241']['xiA_max_cr_blr90']['n_fin']}) | diss feas={fs_b['n_feas_mad14_cr90_diss']}/{fs_m['n_feas_mad14_cr90_diss']} (med={summary['FSRQ_241']['xiA_max_cr_blr90_diss']['med']:.2f}, n_fin={summary['FSRQ_241']['xiA_max_cr_blr90_diss']['n_fin']}) | SSC={ssc_feas} | GL16={gl16_feas} | PKS2325={pks2325_audit}")
     summary["_meta"] = meta
     with open(os.path.join(OUT_DIR, "rodrigues2024_summary.json"), "w") as f:
         json.dump(summary, f, indent=2)
@@ -1779,30 +2209,54 @@ def make_figures(abl_rows, gm_rows, kang_src, mc_env_caseA, mc_env_caseB, rod_ou
              bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="0.8", alpha=0.9))
     ax1.legend(fontsize=7.6, loc="upper left")
 
-    fsrq_lep = [r for r in rod_out if r["blazar_class"] == "FSRQ" and not math.isfinite(r["xi_max_had_best"]) and math.isfinite(r["xiA_min_mad14_best"]) and math.isfinite(r["xiA_max_cr_blr90"])]
-    fsrq_had = [r for r in rod_out if r["blazar_class"] == "FSRQ" and math.isfinite(r["xi_max_had_best"]) and math.isfinite(r["xiA_min_mad14_best"]) and math.isfinite(r["xiA_max_cr_blr90"])]
-    ax2.scatter([r["xiA_min_mad14_best"] for r in fsrq_lep], [r["xiA_max_cr_blr90"] for r in fsrq_lep],
-                s=18, alpha=0.65, c="C0", label=r"FSRQ ($L'_{p,\rm best}=0$, matter CR90)")
-    ax2.scatter([r["xiA_min_mad14_best"] for r in fsrq_had], [r["xiA_max_cr_blr90"] for r in fsrq_had],
-                s=26, alpha=0.85, c="C3", marker="s", label=r"FSRQ ($L'_{p,\rm best}>0$, matter CR90)")
-    lim = [0.005, 1e4]
+    # Right panel of Fig 3: Cooled steady-state KN CR90 windows showing BOTH dynamical-time choices!
+    fsrq_blob = [r for r in rod_out if r["blazar_class"] == "FSRQ" and math.isfinite(r["xiA_min_mad14_best"]) and math.isfinite(r["xiA_max_cr_blr90"])]
+    fsrq_diss = [r for r in rod_out if r["blazar_class"] == "FSRQ" and math.isfinite(r["xiA_min_mad14_best"]) and math.isfinite(r["xiA_max_cr_blr90_diss"])]
+    # Vertical connectors for pair-requiring (xi_min > 1) sources finite in both dynamical times
+    for r in fsrq_blob:
+        if r["xiA_min_mad14_best"] > 1.0001 and math.isfinite(r["xiA_max_cr_blr90_diss"]):
+            ax2.plot([r["xiA_min_mad14_best"], r["xiA_min_mad14_best"]],
+                     [r["xiA_max_cr_blr90"], r["xiA_max_cr_blr90_diss"]],
+                     color="0.55", lw=0.9, alpha=0.65, zorder=2)
+    ax2.scatter([r["xiA_min_mad14_best"] for r in fsrq_blob], [r["xiA_max_cr_blr90"] for r in fsrq_blob],
+                s=22, alpha=0.72, c="C0", marker="o", zorder=4,
+                label=r"Cooled SS CR90 ($t_{\rm dyn,blob}=\Gamma R'_b/c$)")
+    ax2.scatter([r["xiA_min_mad14_best"] for r in fsrq_diss], [r["xiA_max_cr_blr90_diss"] for r in fsrq_diss],
+                s=20, alpha=0.68, c="C1", marker="v", zorder=3,
+                label=r"Cooled SS CR90 ($t_{\rm dyn,diss}=R_{\rm diss}/\beta c$)")
+    # Highlight PKS 2325+093 explicitly (blob & diss)
+    p2325 = [r for r in rod_out if r["association"] == "PKS 2325+093"]
+    if p2325:
+        r0 = p2325[0]
+        ax2.scatter([r0["xiA_min_mad14_best"]], [r0["xiA_max_cr_blr90"]], s=55, facecolor="none", edgecolor="crimson", lw=1.4, zorder=6)
+        ax2.annotate(
+            f"PKS 2325+093\n[{r0['xiA_min_mad14_best']:.2f}, {r0['xiA_max_cr_blr90']:.0f}] (blob)\n[{r0['xiA_min_mad14_best']:.2f}, {r0['xiA_max_cr_blr90_diss']:.0f}] (diss)",
+            xy=(r0["xiA_min_mad14_best"], r0["xiA_max_cr_blr90"]),
+            xytext=(11.5, 195.0), fontsize=6.9, color="crimson",
+            arrowprops=dict(arrowstyle="->", color="crimson", lw=0.9),
+            bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="crimson", alpha=0.92),
+        )
+    lim = [4e-4, 1e4]
     ax2.plot(lim, lim, "k--", lw=1.2, label=r"Feasibility edge ($\xi_{\min}=\xi_{\max}$)")
-    ax2.fill_between(lim, [0.005, 0.005], lim, color="crimson", alpha=0.07, label="Infeasible inside BLR")
+    ax2.fill_between(lim, [4e-4, 4e-4], lim, color="crimson", alpha=0.07, label="Infeasible (drag exceeds inertia)")
     ax2.set_xscale("log"); ax2.set_yscale("log")
-    ax2.set_xlim(0.7, 2e3); ax2.set_ylim(0.01, 2e4)
+    ax2.set_xlim(0.7, 2e3); ax2.set_ylim(4e-4, 2e4)
     ax2.set_xlabel(r"Lower bound $(\xi/A)_{\min}^{\rm MAD14}$ (with $L'_{p,\rm best}$)")
-    ax2.set_ylabel(r"Upper bound $(\xi/A)_{\max}^{\rm CR90}$ (H+He$\,$II KN)")
+    ax2.set_ylabel(r"Cooled SS upper bound $(\xi/A)_{\max}^{\rm CR90}$ (H+He$\,$II KN)")
     fsrq_b = rod_sum["FSRQ_241"]["best_fit_Lp"]
     fsrq_m = rod_sum["FSRQ_241"]["min_1sig_Lp"]
-    ax2.set_title(r"FSRQ Two-Sided Window (Lepto-Hadronic MAD14 vs KN CR90)")
+    ax2.set_title(r"FSRQ Cooled Steady-State Windows (Both $t_{\rm dyn}$ Choices)")
     ax2.text(
-        10.0, 0.018,
-        f"Feasible FSRQs (out of 241):\n"
-        f"Best $L'_p$: {fsrq_b['n_feas_mad14_cr90']} (matter) / {fsrq_b['n_feas_mad14_cr90_prel']} (+$U'_{{p,\\rm rel}}$)\n"
-        f"$1\\sigma$ min $L'_p$: {fsrq_m['n_feas_mad14_cr90']} (matter) / {fsrq_m['n_feas_mad14_cr90_prel']} (+$U'_{{p,\\rm rel}}$)",
-        fontsize=7.5, bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="0.75", alpha=0.95),
+        6.5, 6.5e-4,
+        f"Cooled SS feasible FSRQs (best / $1\\sigma$ min, of 241;\n"
+        f"170 / 207 MAD14-feasible):\n"
+        f"$t_{{\\rm dyn,blob}}$: {fsrq_b['n_feas_mad14_cr90']} / {fsrq_m['n_feas_mad14_cr90']} (matter), "
+        f"{fsrq_b['n_feas_mad14_cr90_prel']} / {fsrq_m['n_feas_mad14_cr90_prel']} (+$U'_{{p,\\rm rel}}$ or +mag)\n"
+        f"$t_{{\\rm dyn,diss}}$: {fsrq_b['n_feas_mad14_cr90_diss']} / {fsrq_m['n_feas_mad14_cr90_diss']} (matter), "
+        f"{fsrq_b['n_feas_mad14_cr90_diss_mag_prel']} / {fsrq_m['n_feas_mad14_cr90_diss_mag_prel']} (+mag+$U'_{{p,\\rm rel}}$)",
+        fontsize=6.9, bbox=dict(boxstyle="round,pad=0.28", fc="white", ec="0.75", alpha=0.95),
     )
-    ax2.legend(fontsize=7.5, loc="upper right")
+    ax2.legend(fontsize=7.2, loc="upper right", framealpha=0.95)
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig3_rodrigues2024_windows.png"))
     plt.close(fig)
