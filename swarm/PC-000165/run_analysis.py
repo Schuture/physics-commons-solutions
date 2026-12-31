@@ -204,7 +204,7 @@ def identify_triplet_poles(audit, basis):
                 best = po
         return best
 
-    p66 = pick_nearest(sh_66, 6580.0, max_dM=250.0)
+    p66 = pick_nearest(sh_66, 6580.0, max_dM=190.0)
     m66_excl = p66["mass_MeV"] if p66 is not None else None
 
     # Primary X(6900) and shadow pole (strictly distinct from X(6600)!)
@@ -230,9 +230,24 @@ def identify_triplet_poles(audit, basis):
         p69_alt = None
 
     p71 = pick_nearest(sh_71, 7190.0, max_dM=150.0)
-    p71_sh = pick_nearest(sh_71_shad, p71["mass_MeV"] if p71 else 7190.0, max_dM=150.0)
-    if p71_sh is None and basis == "3ch_psi3770":
-        p71_sh = pick_nearest("+--", p71["mass_MeV"] if p71 else 7190.0, max_dM=150.0)
+    p71_target = p71["mass_MeV"] if p71 else 7190.0
+    p71_sh = pick_nearest(sh_71_shad, p71_target, max_dM=80.0)
+    if p71_sh is None and basis == "2ch":
+        p71_sh = pick_nearest("+-", p71_target, max_dM=80.0)
+    elif p71_sh is None and basis == "3ch_psi3770":
+        p71_sh = pick_nearest("+--", p71_target, max_dM=80.0)
+    elif p71_sh is None and basis == "4ch":
+        cands_4 = [
+            po for po in (
+                pick_nearest("+---", p71_target, max_dM=80.0),
+                pick_nearest("-+--", p71_target, max_dM=80.0),
+            )
+            if po is not None
+        ]
+        if cands_4 and p71 is not None:
+            p71_sh = min(cands_4, key=lambda po: abs(po["sqrt_s_GeV"] - p71["sqrt_s_GeV"]))
+        elif cands_4:
+            p71_sh = cands_4[0]
 
     # Check near-threshold X(6200) pole: physical bound state on (++...) OR virtual/resonance on (-+...)
     sh_phys = "+" * len(sh_66)
@@ -597,6 +612,7 @@ def make_figures(ds, fitted, audits, triplets, boot_results, boot_raw, out_fig_d
         ("2ch\nH2+lin", "2ch_H2_lin"),
         ("2ch\nH3", "2ch_H3_nocontact"),
         ("3ch(3770)\nH0c", "3ch_psi3770_H0_const"),
+        ("3ch(3770)\nH1+K", "3ch_psi3770_H1_contact"),
         ("3ch(3770)\nH2+K", "3ch_psi3770_H2_contact"),
         ("3ch(3770)\nH3", "3ch_psi3770_H3_nocontact"),
         ("3ch($\\chi_{c2}$)\nH0c", "3ch_chic2_H0_const"),
@@ -614,7 +630,7 @@ def make_figures(ds, fitted, audits, triplets, boot_results, boot_raw, out_fig_d
     ax1.plot(x, devs, "o-", color="#7f7f7f", lw=1.4, ms=4.5, label="Deviance $D$")
     ax1.plot(x, aics, "s-", color="#1f77b4", lw=1.8, ms=5.5, label="AIC ($D + 2k$)")
     ax1.plot(x, bics, "^--", color="#d62728", lw=1.8, ms=5.5, label="BIC ($D + k\\ln 169$)")
-    for sep in (3.5, 6.5, 10.5):
+    for sep in (3.5, 7.5, 11.5):
         ax1.axvline(sep, color="0.80", lw=0.9, ls=":")
     ax1.set_xticks(x)
     ax1.set_xticklabels([lbl for lbl, _ in comp_models], fontsize=7.4, rotation=32, ha="right")
@@ -638,7 +654,7 @@ def make_figures(ds, fitted, audits, triplets, boot_results, boot_raw, out_fig_d
     ax2.set_ylim(0, 650)
     ax2.set_xlabel(r"$m_{J/\psi J/\psi}$ [GeV]")
     ax2.set_ylabel("Candidates / 25 MeV")
-    ax2.set_title(r"Threshold Region: $X(6200)$ vs. CMS Feed-Down Degeneracy")
+    ax2.set_title(r"Threshold Region (2-ch): $X(6200)$ vs. CMS Feed-Down")
     ax2.legend(loc="upper left", fontsize=8.1)
     ax2.grid(True, alpha=0.2)
 
@@ -721,11 +737,12 @@ def make_figures(ds, fitted, audits, triplets, boot_results, boot_raw, out_fig_d
 
     ax.axhline(0.0, color="k", lw=0.8)
     ax.set_xlim(6050, 7320)
-    ax.set_ylim(-410, 88)
+    ax.set_ylim(-440, 88)
     ax.set_xlabel(r"$\mathrm{Re}\sqrt{s_p} = M_p$ [MeV]")
     ax.set_ylabel(r"$\mathrm{Im}\sqrt{s_p} = -\Gamma_p/2$ [MeV]")
     ax.set_title("Unitary S-Matrix Poles (H3 Primary/Shadow & 4-ch H0_const) vs. CMS BW")
-    ax.legend(loc="lower right", ncol=2, fontsize=7.6, framealpha=0.94)
+    leg = ax.legend(loc="lower right", ncol=2, fontsize=7.5, framealpha=0.96)
+    leg.set_zorder(20)
     ax.grid(True, alpha=0.2)
     fig.tight_layout()
     for ext in ("pdf", "png"):
@@ -887,8 +904,8 @@ def main():
     print(f"\n=== Step 2A: 2-ch {{J/psi J/psi, J/psi psi(2S)}} Ladders (CM, {nR} restarts) ===")
     run_and_store("2ch_H0_const",     ModelSpec("2ch", 0,  0, 0), nR, 1001, audit_poles=True)
     run_and_store("2ch_H0_lin",       ModelSpec("2ch", 0,  1, 1), nR, 1002, warm_from=["2ch_H0_const"], audit_poles=True)
-    run_and_store("2ch_H1_nocontact", ModelSpec("2ch", 1, -1, 0), nR, 1003, audit_poles=False)
-    run_and_store("2ch_H2_nocontact", ModelSpec("2ch", 2, -1, 0), nR, 1004, warm_from=["2ch_H1_nocontact"], audit_poles=False)
+    run_and_store("2ch_H1_nocontact", ModelSpec("2ch", 1, -1, 0), nR, 1003, audit_poles=True)
+    run_and_store("2ch_H2_nocontact", ModelSpec("2ch", 2, -1, 0), nR, 1004, warm_from=["2ch_H1_nocontact"], audit_poles=True)
     run_and_store("2ch_H3_nocontact", ModelSpec("2ch", 3, -1, 0), nR, 1005, warm_from=["2ch_H2_nocontact"], audit_poles=True)
     run_and_store("2ch_H3_contact",   ModelSpec("2ch", 3,  0, 0), nR, 1006, warm_from=["2ch_H3_nocontact"], audit_poles=True)
     run_and_store("2ch_H4_nocontact", ModelSpec("2ch", 4, -1, 0), nR, 1007, warm_from=["2ch_H3_nocontact"], audit_poles=True)
@@ -1143,6 +1160,119 @@ def main():
             }
         models_json[k] = entry
 
+    # Programmatic cross-model range audit (X(7100) across bare-pole models, Z_tilde in constant-contact fits, no-feeddown pole inventory)
+    def summarize_x7100(mkeys):
+        present, missing = [], []
+        for mk in mkeys:
+            e = models_json[mk]
+            po = e.get("triplet_summary", {}).get("X7100")
+            if po is None:
+                missing.append({"model": mk, "D": e["metrics"]["total_deviance"], "BIC": e["metrics"]["BIC"], "D_70_74": e["metrics"]["dev_70_74_tot"]})
+            else:
+                present.append({
+                    "model": mk,
+                    "sheet": po["sheet"],
+                    "mass_MeV": po["mass_MeV"],
+                    "width_MeV": po["width_MeV"],
+                    "Z_tilde": po["Z_tilde"],
+                    "D": e["metrics"]["total_deviance"],
+                    "BIC": e["metrics"]["BIC"],
+                    "D_70_74": e["metrics"]["dev_70_74_tot"],
+                })
+        out = {"n_total": len(mkeys), "n_present": len(present), "missing": missing, "models": present}
+        if present:
+            out["mass_range_MeV"] = [min(x["mass_MeV"] for x in present), max(x["mass_MeV"] for x in present)]
+            out["width_range_MeV"] = [min(x["width_MeV"] for x in present), max(x["width_MeV"] for x in present)]
+            out["Z_tilde_range"] = [min(x["Z_tilde"] for x in present), max(x["Z_tilde"] for x in present)]
+            out["D_70_74_range"] = [min(x["D_70_74"] for x in present), max(x["D_70_74"] for x in present)]
+        return out
+
+    def summarize_z_contact(mkeys):
+        res_z = {}
+        for pk in ("X6600", "X6900", "X7100"):
+            entries = []
+            for mk in mkeys:
+                po = models_json[mk].get("triplet_summary", {}).get(pk)
+                if po is not None:
+                    entries.append({
+                        "model": mk,
+                        "sheet": po["sheet"],
+                        "mass_MeV": po["mass_MeV"],
+                        "width_MeV": po["width_MeV"],
+                        "Z_tilde": po["Z_tilde"],
+                    })
+            entries.sort(key=lambda x: x["Z_tilde"])
+            res_z[pk] = {
+                "n_present": len(entries),
+                "Z_tilde_range": [entries[0]["Z_tilde"], entries[-1]["Z_tilde"]] if entries else None,
+                "models": entries,
+            }
+        return res_z
+
+    h3_cm_keys = ["2ch_H3_nocontact", "3ch_psi3770_H3_nocontact", "3ch_chic2_H3_nocontact", "4ch_H3_nocontact"]
+    h3_all_keys = h3_cm_keys + ["2ch_irho_H3_nocontact", "3ch_psi3770_irho_H3_nocontact"]
+    c12_all_keys = [
+        k for k, v in models_json.items()
+        if v["bkg_mode"] == "nominal" and v["smear"] and v["loop_type"] == "CM"
+        and v["n_poles"] in (1, 2) and v["k_order"] >= 0
+    ]
+    c12_good_keys = [k for k in c12_all_keys if models_json[k]["metrics"]["dev_70_74_tot"] <= 24.0]
+    bp34_nom_cm = [
+        k for k, v in models_json.items()
+        if v["bkg_mode"] == "nominal" and v["smear"] and v["loop_type"] == "CM"
+        and v["n_poles"] in (3, 4)
+    ]
+    bp_all_nom = [
+        k for k, v in models_json.items()
+        if v["bkg_mode"] == "nominal" and v["smear"] and v["n_poles"] >= 1
+    ]
+    cc_all_keys = [k for k, v in models_json.items() if v["k_order"] == 0]
+    cc_34_keys = [k for k in cc_all_keys if not k.startswith("2ch")]
+    cc_2ch_keys = [k for k in cc_all_keys if k.startswith("2ch")]
+
+    nofd_inventory = {}
+    for mk in ("2ch_nofd_H3", "2ch_nofd_H4", "3ch_psi3770_nofd_H3", "3ch_psi3770_nofd_H4"):
+        e = models_json[mk]
+        sa = e["smatrix_audit"]
+        subth_all_sheets = []
+        for sh, plist in sa["poles_by_sheet"].items():
+            for po in plist:
+                if po["mass_MeV"] < 6250.0:
+                    subth_all_sheets.append({"sheet": sh, "mass_MeV": po["mass_MeV"], "width_MeV": po["width_MeV"], "Z_tilde": po["Z_tilde"]})
+        nofd_inventory[mk] = {
+            "D": e["metrics"]["total_deviance"],
+            "AIC": e["metrics"]["AIC"],
+            "BIC": e["metrics"]["BIC"],
+            "bare_masses_GeV": e["bare_masses_GeV"],
+            "ere_jj": sa["ere_jj"],
+            "triplet_poles": {
+                pk: (
+                    {"sheet": po["sheet"], "mass_MeV": po["mass_MeV"], "width_MeV": po["width_MeV"], "Z_tilde": po["Z_tilde"]}
+                    if po is not None else None
+                )
+                for pk, po in e["triplet_summary"].items()
+                if pk in ("X6200", "X6600", "X6900", "X7100")
+            },
+            "all_subthreshold_poles_below_6250MeV": subth_all_sheets,
+        }
+
+    pole_range_audit = {
+        "X7100_by_model_class": {
+            "H3_nocontact_CM": summarize_x7100(h3_cm_keys),
+            "H3_nocontact_CM_and_irho": summarize_x7100(h3_all_keys),
+            "1_2_pole_contact_all": summarize_x7100(c12_all_keys),
+            "1_2_pole_contact_D7074_le_24": summarize_x7100(c12_good_keys),
+            "3_4_pole_nominal_CM": summarize_x7100(bp34_nom_cm),
+            "all_nominal_smeared_bare_pole": summarize_x7100(bp_all_nom),
+        },
+        "constant_contact_Z_tilde": {
+            "all_bases": summarize_z_contact(cc_all_keys),
+            "3ch_and_4ch": summarize_z_contact(cc_34_keys),
+            "2ch_only": summarize_z_contact(cc_2ch_keys),
+        },
+        "no_feeddown_pole_comparison": nofd_inventory,
+    }
+
     # Generate publication figures
     fig_dir = os.path.join(SCRIPT_DIR, "figures")
     make_figures(ds, fitted, audits, triplets, boot_results, boot_raw, fig_dir)
@@ -1165,6 +1295,7 @@ def main():
         "float_bkg_params": float_bkg_params,
         "regge_and_width_tests": regge_summary,
         "bootstrap": boot_results,
+        "pole_range_audit": pole_range_audit,
     }
 
     out_json = os.path.join(SCRIPT_DIR, "results_summary.json")

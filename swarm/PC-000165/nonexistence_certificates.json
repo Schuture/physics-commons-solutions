@@ -1,0 +1,96 @@
+{
+  "unitary_kmatrix_self_tests": "PASSED",
+  "adjoint_gradient_audit": {
+    "n_specs_tested": 21,
+    "worst_val_diff": 8.913e-11,
+    "worst_grad_rel_err": 2.184e-06,
+    "passed": true
+  },
+  "topological_nonexistence_certificates": {
+    "4ch_H0_const": {
+      "deviance": 170.8912,
+      "sheets": {
+        "---+": {
+          "winding_[7.00,7.45]x[-0.50,-0.001]": 0.0,
+          "winding_[6.95,7.50]x[-0.80,-0.0005]": 0.0
+        },
+        "----": {
+          "winding_[7.00,7.45]x[-0.50,-0.001]": 0.0,
+          "winding_[6.95,7.50]x[-0.80,-0.0005]": -0.0
+        }
+      }
+    },
+    "3ch_chic2_H0_const": {
+      "deviance": 220.5145,
+      "sheet_---_winding_[7.00,7.45]x[-0.50,-0.001]": 0.0
+    },
+    "2ch_H0_const": {
+      "deviance": 432.7062,
+      "sheet_-+_winding_[5.95,7.50]x[-0.55,-0.001]": 0.0,
+      "sheet_--_winding_[5.95,7.50]x[-0.55,-0.001]": -0.0
+    },
+    "2ch_H1_nocontact": {
+      "deviance": 344.3173,
+      "sheet_--_winding_[7.00,7.45]x[-0.50,-0.001]": 0.0
+    },
+    "2ch_H2_nocontact": {
+      "deviance": 216.8437,
+      "sheet_--_winding_[7.00,7.45]x[-0.50,-0.001]": 0.0
+    },
+    "2ch_H1_contact": {
+      "deviance": 225.4331,
+      "sheet_--_winding_[7.00,7.45]x[-0.50,-0.001]": 0.0
+    },
+    "3ch_psi3770_H0_const": {
+      "deviance": 229.328,
+      "sheet_--+_winding_[6.70,7.00]x[-0.50,-0.001]": -0.0,
+      "sheet_---_winding_[6.70,7.45]x[-0.50,-0.001]": -0.0
+    },
+    "3ch_psi3770_H1_contact": {
+      "deviance": 167.8135,
+      "sheet_--+_winding_[6.70,7.00]x[-0.50,-0.001]": 0.0,
+      "sheet_---_winding_[6.70,7.00]x[-0.50,-0.001]": -0.0,
+      "sheet_---_winding_[7.00,7.45]x[-0.50,-0.001]": 1.0
+    },
+    "2ch_nofd_H3": {
+      "deviance": 194.2279,
+      "sheet_-+_winding_[6.30,6.75]x[-0.55,-0.001]": -0.0
+    },
+    "3ch_psi3770_nofd_H3": {
+      "deviance": 179.2406,
+      "sheet_-++_winding_[6.30,6.75]x[-0.55,-0.001]": -0.0
+    },
+    "3ch_psi3770_nofd_H4": {
+      "deviance": 149.3154,
+      "bare_masses_GeV": [
+        6.8466,
+        6.698,
+        7.1986,
+        6.204
+      ],
+      "sheet_+++_real_zeros_[4.5,6.194]_MeV": [],
+      "sheet_+++_winding_[5.50,6.25]x[-0.50,-0.001]": -0.0,
+      "sheet_+++_winding_[5.50,6.25]x[0.001,0.50]": -0.0,
+      "sheet_-++_real_zeros_[4.5,6.194]_MeV": [
+        5918.78
+      ],
+      "sheet_-++_winding_[5.95,6.25]x[-0.50,-0.001]": -0.0,
+      "sheet_-++_deep_subthreshold_poles_below_5950MeV": [
+        {
+          "mass_MeV": 5686.57,
+          "width_MeV": 876.94,
+          "Z_tilde": 0.5059
+        },
+        {
+          "mass_MeV": 5918.78,
+          "width_MeV": -0.0,
+          "Z_tilde": 0.4753
+        }
+      ],
+      "sheet_++-_real_zeros_[4.5,6.194]_MeV": [
+        6067.13
+      ]
+    }
+  },
+  "elapsed_s": 287.3
+}

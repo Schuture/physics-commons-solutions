@@ -3,7 +3,7 @@
     "problem_id": "PC-000165",
     "dataset": "CMS Run 2+3 315 fb^-1 J/psi J/psi + J/psi psi(2S) (arXiv:2602.02252)",
     "quantum_numbers": "J^PC = 2^{++} (^5S_2, L=0) per CMS Nature 2025 (arXiv:2506.07944)",
-    "total_runtime_s": 2295.8,
+    "total_runtime_s": 2138.8,
     "n_boot_primary": 250,
     "n_restarts_primary": 60
   },
@@ -598,7 +598,166 @@
         0.0476,
         0.3
       ],
-      "ln_r21": -3.5
+      "ln_r21": -3.5,
+      "smatrix_audit": {
+        "unitarity_err": 4.167e-15,
+        "phys_sheet_winding_UHP": 0.0,
+        "bound_states_GeV": [],
+        "bound_states_non_ghost": true,
+        "ere_jj": {
+          "a0_fm": -0.0275,
+          "r0_fm": -1.307,
+          "X_bar_A": 0.1021
+        },
+        "ere_jp": {
+          "a0_re_fm": -0.0001,
+          "a0_im_fm": -0.015,
+          "r0_re_fm": -15.2776,
+          "r0_im_fm": -1.3678,
+          "X_bar_A": 0.0221
+        },
+        "poles_by_sheet": {
+          "-+": [
+            {
+              "sheet": "-+",
+              "mass_MeV": 6780.61,
+              "width_MeV": 196.16,
+              "re_sqrt_s_GeV": 6.780614,
+              "im_sqrt_s_GeV": -0.098078,
+              "abs_g_GeV": [
+                1.8245,
+                0.5916
+              ],
+              "phase_g_deg": [
+                -1.62,
+                -1.62
+              ],
+              "rank1_err": 8.971e-19,
+              "X_re": [
+                -0.0488,
+                0.011
+              ],
+              "X_im": [
+                0.0743,
+                -0.0156
+              ],
+              "Z_re": 1.0379,
+              "Z_im": -0.0587,
+              "X_tilde": [
+                0.0775,
+                0.0167
+              ],
+              "Z_tilde": 0.9059,
+              "sum_rule_err": 6.525e-11
+            }
+          ],
+          "--": [
+            {
+              "sheet": "--",
+              "mass_MeV": 6773.76,
+              "width_MeV": 207.94,
+              "re_sqrt_s_GeV": 6.773762,
+              "im_sqrt_s_GeV": -0.103969,
+              "abs_g_GeV": [
+                1.8544,
+                0.6013
+              ],
+              "phase_g_deg": [
+                -2.53,
+                -2.53
+              ],
+              "rank1_err": 2.827e-17,
+              "X_re": [
+                -0.0488,
+                -0.0209
+              ],
+              "X_im": [
+                0.0788,
+                0.016
+              ],
+              "Z_re": 1.0697,
+              "Z_im": -0.0948,
+              "X_tilde": [
+                0.0777,
+                0.0221
+              ],
+              "Z_tilde": 0.9002,
+              "sum_rule_err": 6.421e-11
+            }
+          ]
+        }
+      },
+      "triplet_summary": {
+        "X6200": null,
+        "X6600": null,
+        "X6900": {
+          "sheet": "--",
+          "mass_MeV": 6773.76,
+          "width_MeV": 207.94,
+          "re_sqrt_s_GeV": 6.773762,
+          "im_sqrt_s_GeV": -0.103969,
+          "abs_g_GeV": [
+            1.8544,
+            0.6013
+          ],
+          "phase_g_deg": [
+            -2.53,
+            -2.53
+          ],
+          "rank1_err": 2.827e-17,
+          "X_re": [
+            -0.0488,
+            -0.0209
+          ],
+          "X_im": [
+            0.0788,
+            0.016
+          ],
+          "Z_re": 1.0697,
+          "Z_im": -0.0948,
+          "X_tilde": [
+            0.0777,
+            0.0221
+          ],
+          "Z_tilde": 0.9002,
+          "sum_rule_err": 6.421e-11
+        },
+        "X6900_shadow": {
+          "sheet": "-+",
+          "mass_MeV": 6780.61,
+          "width_MeV": 196.16,
+          "re_sqrt_s_GeV": 6.780614,
+          "im_sqrt_s_GeV": -0.098078,
+          "abs_g_GeV": [
+            1.8245,
+            0.5916
+          ],
+          "phase_g_deg": [
+            -1.62,
+            -1.62
+          ],
+          "rank1_err": 8.971e-19,
+          "X_re": [
+            -0.0488,
+            0.011
+          ],
+          "X_im": [
+            0.0743,
+            -0.0156
+          ],
+          "Z_re": 1.0379,
+          "Z_im": -0.0587,
+          "X_tilde": [
+            0.0775,
+            0.0167
+          ],
+          "Z_tilde": 0.9059,
+          "sum_rule_err": 6.525e-11
+        },
+        "X6900_sheet_allminus": null,
+        "X7100": null,
+        "X7100_shadow": null
+      }
     },
     "2ch_H2_nocontact": {
       "basis": "2ch",
@@ -646,7 +805,232 @@
         -0.1894,
         0.3
       ],
-      "ln_r21": -0.8979
+      "ln_r21": -0.8979,
+      "smatrix_audit": {
+        "unitarity_err": 4.38e-15,
+        "phys_sheet_winding_UHP": -0.0,
+        "bound_states_GeV": [],
+        "bound_states_non_ghost": true,
+        "ere_jj": {
+          "a0_fm": -0.0969,
+          "r0_fm": -0.43,
+          "X_bar_A": 0.3182
+        },
+        "ere_jp": {
+          "a0_re_fm": -0.0683,
+          "a0_im_fm": -0.0109,
+          "r0_re_fm": -3.2171,
+          "r0_im_fm": 2.9422,
+          "X_bar_A": 0.0887
+        },
+        "poles_by_sheet": {
+          "+-": [
+            {
+              "sheet": "+-",
+              "mass_MeV": 6192.05,
+              "width_MeV": 0.0,
+              "re_sqrt_s_GeV": 6.19205,
+              "im_sqrt_s_GeV": -0.0,
+              "abs_g_GeV": [
+                1.3222,
+                1.296
+              ],
+              "phase_g_deg": [
+                0.0,
+                0.0
+              ],
+              "rank1_err": 1.547e-18,
+              "X_re": [
+                0.9303,
+                -0.0878
+              ],
+              "X_im": [
+                0.0,
+                0.0
+              ],
+              "Z_re": 0.1575,
+              "Z_im": 0.0,
+              "X_tilde": [
+                0.7913,
+                0.0747
+              ],
+              "Z_tilde": 0.134,
+              "sum_rule_err": 2.576e-08
+            },
+            {
+              "sheet": "+-",
+              "mass_MeV": 7008.44,
+              "width_MeV": 136.24,
+              "re_sqrt_s_GeV": 7.008436,
+              "im_sqrt_s_GeV": -0.06812,
+              "abs_g_GeV": [
+                1.792,
+                3.1674
+              ],
+              "phase_g_deg": [
+                4.33,
+                -2.8
+              ],
+              "rank1_err": 1.327e-16,
+              "X_re": [
+                -0.0257,
+                -0.1558
+              ],
+              "X_im": [
+                -0.0598,
+                0.3787
+              ],
+              "Z_re": 1.1815,
+              "Z_im": -0.3189,
+              "X_tilde": [
+                0.0383,
+                0.2411
+              ],
+              "Z_tilde": 0.7205,
+              "sum_rule_err": 1.446e-10
+            }
+          ],
+          "-+": [
+            {
+              "sheet": "-+",
+              "mass_MeV": 6647.91,
+              "width_MeV": 430.1,
+              "re_sqrt_s_GeV": 6.647906,
+              "im_sqrt_s_GeV": -0.215051,
+              "abs_g_GeV": [
+                3.1097,
+                2.2115
+              ],
+              "phase_g_deg": [
+                3.36,
+                14.87
+              ],
+              "rank1_err": 5.557e-17,
+              "X_re": [
+                -0.2366,
+                0.1465
+              ],
+              "X_im": [
+                0.1974,
+                -0.0159
+              ],
+              "Z_re": 1.0901,
+              "Z_im": -0.1815,
+              "X_tilde": [
+                0.1974,
+                0.0944
+              ],
+              "Z_tilde": 0.7081,
+              "sum_rule_err": 6.729e-11
+            }
+          ],
+          "--": [
+            {
+              "sheet": "--",
+              "mass_MeV": 6878.3,
+              "width_MeV": 164.99,
+              "re_sqrt_s_GeV": 6.878302,
+              "im_sqrt_s_GeV": -0.082494,
+              "abs_g_GeV": [
+                1.1235,
+                1.8394
+              ],
+              "phase_g_deg": [
+                86.61,
+                140.47
+              ],
+              "rank1_err": 1.004e-16,
+              "X_re": [
+                0.0153,
+                0.1414
+              ],
+              "X_im": [
+                -0.0262,
+                0.1442
+              ],
+              "Z_re": 0.8433,
+              "Z_im": -0.118,
+              "X_tilde": [
+                0.028,
+                0.1863
+              ],
+              "Z_tilde": 0.7857,
+              "sum_rule_err": 6.078e-11
+            }
+          ]
+        }
+      },
+      "triplet_summary": {
+        "X6200": null,
+        "X6600": {
+          "sheet": "-+",
+          "mass_MeV": 6647.91,
+          "width_MeV": 430.1,
+          "re_sqrt_s_GeV": 6.647906,
+          "im_sqrt_s_GeV": -0.215051,
+          "abs_g_GeV": [
+            3.1097,
+            2.2115
+          ],
+          "phase_g_deg": [
+            3.36,
+            14.87
+          ],
+          "rank1_err": 5.557e-17,
+          "X_re": [
+            -0.2366,
+            0.1465
+          ],
+          "X_im": [
+            0.1974,
+            -0.0159
+          ],
+          "Z_re": 1.0901,
+          "Z_im": -0.1815,
+          "X_tilde": [
+            0.1974,
+            0.0944
+          ],
+          "Z_tilde": 0.7081,
+          "sum_rule_err": 6.729e-11
+        },
+        "X6900": {
+          "sheet": "--",
+          "mass_MeV": 6878.3,
+          "width_MeV": 164.99,
+          "re_sqrt_s_GeV": 6.878302,
+          "im_sqrt_s_GeV": -0.082494,
+          "abs_g_GeV": [
+            1.1235,
+            1.8394
+          ],
+          "phase_g_deg": [
+            86.61,
+            140.47
+          ],
+          "rank1_err": 1.004e-16,
+          "X_re": [
+            0.0153,
+            0.1414
+          ],
+          "X_im": [
+            -0.0262,
+            0.1442
+          ],
+          "Z_re": 0.8433,
+          "Z_im": -0.118,
+          "X_tilde": [
+            0.028,
+            0.1863
+          ],
+          "Z_tilde": 0.7857,
+          "sum_rule_err": 6.078e-11
+        },
+        "X6900_shadow": null,
+        "X6900_sheet_allminus": null,
+        "X7100": null,
+        "X7100_shadow": null
+      }
     },
     "2ch_H3_nocontact": {
       "basis": "2ch",
@@ -1576,7 +1960,38 @@
           "Z_tilde": 0.9546,
           "sum_rule_err": 1.089e-11
         },
-        "X7100_shadow": null
+        "X7100_shadow": {
+          "sheet": "+-",
+          "mass_MeV": 7207.67,
+          "width_MeV": 63.64,
+          "re_sqrt_s_GeV": 7.207673,
+          "im_sqrt_s_GeV": -0.031822,
+          "abs_g_GeV": [
+            0.1563,
+            1.3463
+          ],
+          "phase_g_deg": [
+            -81.55,
+            -173.49
+          ],
+          "rank1_err": 4.24e-17,
+          "X_re": [
+            0.0002,
+            -0.0331
+          ],
+          "X_im": [
+            0.0004,
+            0.0387
+          ],
+          "Z_re": 1.033,
+          "Z_im": -0.0391,
+          "X_tilde": [
+            0.0004,
+            0.047
+          ],
+          "Z_tilde": 0.9526,
+          "sum_rule_err": 6.597e-12
+        }
       }
     },
     "2ch_H4_nocontact": {
@@ -1978,7 +2393,38 @@
           "Z_tilde": 0.9397,
           "sum_rule_err": 8.768e-12
         },
-        "X7100_shadow": null
+        "X7100_shadow": {
+          "sheet": "+-",
+          "mass_MeV": 7208.56,
+          "width_MeV": 77.85,
+          "re_sqrt_s_GeV": 7.208556,
+          "im_sqrt_s_GeV": -0.038927,
+          "abs_g_GeV": [
+            0.2063,
+            1.5761
+          ],
+          "phase_g_deg": [
+            10.09,
+            -115.3
+          ],
+          "rank1_err": 2.551e-17,
+          "X_re": [
+            -0.0002,
+            -0.0267
+          ],
+          "X_im": [
+            -0.0007,
+            -0.0646
+          ],
+          "Z_re": 1.027,
+          "Z_im": 0.0654,
+          "X_tilde": [
+            0.0007,
+            0.0636
+          ],
+          "Z_tilde": 0.9357,
+          "sum_rule_err": 2.624e-11
+        }
       }
     },
     "2ch_H1_contact": {
@@ -18756,46 +19202,46 @@
           "sum_rule_err": 4.718e-11
         },
         "X7100_shadow": {
-          "sheet": "---+",
-          "mass_MeV": 7065.45,
-          "width_MeV": 26.4,
-          "re_sqrt_s_GeV": 7.065449,
-          "im_sqrt_s_GeV": -0.013201,
+          "sheet": "-+--",
+          "mass_MeV": 7192.37,
+          "width_MeV": 58.15,
+          "re_sqrt_s_GeV": 7.192375,
+          "im_sqrt_s_GeV": -0.029076,
           "abs_g_GeV": [
-            0.6158,
-            0.0907,
-            0.3895,
-            1.3415
+            0.3741,
+            0.2224,
+            0.6202,
+            1.4391
           ],
           "phase_g_deg": [
-            42.91,
-            -152.83,
-            -46.95,
-            173.87
+            76.16,
+            -18.21,
+            124.55,
+            -25.32
           ],
-          "rank1_err": 5.705e-17,
+          "rank1_err": 1.595e-16,
           "X_re": [
-            -0.0064,
-            -0.0003,
-            0.0027,
-            0.0996
+            0.0005,
+            -0.0012,
+            0.025,
+            0.0712
           ],
           "X_im": [
-            -0.0041,
-            0.0001,
-            0.0148,
-            -0.0331
+            -0.0025,
+            -0.0007,
+            0.0002,
+            0.1378
           ],
-          "Z_re": 0.9043,
-          "Z_im": 0.0223,
+          "Z_re": 0.9045,
+          "Z_im": -0.1349,
           "X_tilde": [
-            0.0073,
-            0.0003,
-            0.0145,
-            0.1017
+            0.0023,
+            0.0013,
+            0.0227,
+            0.1412
           ],
-          "Z_tilde": 0.8762,
-          "sum_rule_err": 3.343e-11
+          "Z_tilde": 0.8325,
+          "sum_rule_err": 5.755e-11
         }
       }
     },
@@ -19864,7 +20310,48 @@
           "Z_tilde": 0.8825,
           "sum_rule_err": 4.729e-11
         },
-        "X7100_shadow": null
+        "X7100_shadow": {
+          "sheet": "+---",
+          "mass_MeV": 7195.71,
+          "width_MeV": 34.84,
+          "re_sqrt_s_GeV": 7.195709,
+          "im_sqrt_s_GeV": -0.017422,
+          "abs_g_GeV": [
+            0.0138,
+            0.0565,
+            0.5813,
+            1.246
+          ],
+          "phase_g_deg": [
+            -89.8,
+            -103.8,
+            1.13,
+            -5.36
+          ],
+          "rank1_err": 5.988e-17,
+          "X_re": [
+            0.0,
+            -0.0,
+            -0.0072,
+            -0.0142
+          ],
+          "X_im": [
+            0.0,
+            -0.0001,
+            0.0204,
+            0.1146
+          ],
+          "Z_re": 1.0214,
+          "Z_im": -0.1349,
+          "X_tilde": [
+            0.0,
+            0.0001,
+            0.0185,
+            0.0989
+          ],
+          "Z_tilde": 0.8825,
+          "sum_rule_err": 4.526e-11
+        }
       }
     },
     "2ch_irho_H3_nocontact": {
@@ -21239,38 +21726,7 @@
           "Z_tilde": 0.3426,
           "sum_rule_err": 1.112e-09
         },
-        "X6600": {
-          "sheet": "-+",
-          "mass_MeV": 6813.51,
-          "width_MeV": 17.49,
-          "re_sqrt_s_GeV": 6.813505,
-          "im_sqrt_s_GeV": -0.008746,
-          "abs_g_GeV": [
-            1.0884,
-            2.1097
-          ],
-          "phase_g_deg": [
-            -64.01,
-            33.94
-          ],
-          "rank1_err": 7.226e-17,
-          "X_re": [
-            0.0295,
-            0.4541
-          ],
-          "X_im": [
-            -0.0033,
-            -0.1738
-          ],
-          "Z_re": 0.5164,
-          "Z_im": 0.1771,
-          "X_tilde": [
-            0.0279,
-            0.4579
-          ],
-          "Z_tilde": 0.5141,
-          "sum_rule_err": 1.884e-10
-        },
+        "X6600": null,
         "X6900": {
           "sheet": "--",
           "mass_MeV": 6861.16,
@@ -21303,7 +21759,38 @@
           "Z_tilde": 0.8065,
           "sum_rule_err": 6.99e-11
         },
-        "X6900_shadow": null,
+        "X6900_shadow": {
+          "sheet": "-+",
+          "mass_MeV": 6813.51,
+          "width_MeV": 17.49,
+          "re_sqrt_s_GeV": 6.813505,
+          "im_sqrt_s_GeV": -0.008746,
+          "abs_g_GeV": [
+            1.0884,
+            2.1097
+          ],
+          "phase_g_deg": [
+            -64.01,
+            33.94
+          ],
+          "rank1_err": 7.226e-17,
+          "X_re": [
+            0.0295,
+            0.4541
+          ],
+          "X_im": [
+            -0.0033,
+            -0.1738
+          ],
+          "Z_re": 0.5164,
+          "Z_im": 0.1771,
+          "X_tilde": [
+            0.0279,
+            0.4579
+          ],
+          "Z_tilde": 0.5141,
+          "sum_rule_err": 1.884e-10
+        },
         "X6900_sheet_allminus": null,
         "X7100": {
           "sheet": "--",
@@ -26520,7 +27007,7 @@
     "2ch_H3_nocontact": {
       "n_boot": 250,
       "n_triplet_tracked": 250,
-      "elapsed_s": 155.9,
+      "elapsed_s": 145.1,
       "deviance_dist": {
         "n": 250,
         "median": 150.353,
@@ -27144,7 +27631,7 @@
     "3ch_psi3770_H3_nocontact": {
       "n_boot": 250,
       "n_triplet_tracked": 250,
-      "elapsed_s": 426.2,
+      "elapsed_s": 395.2,
       "deviance_dist": {
         "n": 250,
         "median": 148.534,
@@ -27888,7 +28375,7 @@
     "3ch_chic2_H3_nocontact": {
       "n_boot": 250,
       "n_triplet_tracked": 250,
-      "elapsed_s": 451.9,
+      "elapsed_s": 416.4,
       "deviance_dist": {
         "n": 250,
         "median": 150.149,
@@ -28632,7 +29119,7 @@
     "2ch_nofd_H4": {
       "n_boot": 200,
       "n_triplet_tracked": 200,
-      "elapsed_s": 314.5,
+      "elapsed_s": 288.6,
       "deviance_dist": {
         "n": 200,
         "median": 152.408,
@@ -29342,6 +29829,1588 @@
             0.464
           ]
         }
+      }
+    }
+  },
+  "pole_range_audit": {
+    "X7100_by_model_class": {
+      "H3_nocontact_CM": {
+        "n_total": 4,
+        "n_present": 4,
+        "missing": [],
+        "models": [
+          {
+            "model": "2ch_H3_nocontact",
+            "sheet": "--",
+            "mass_MeV": 7180.1,
+            "width_MeV": 63.5,
+            "Z_tilde": 0.9812,
+            "D": 158.1488,
+            "BIC": 255.6168,
+            "D_70_74": 23.6117
+          },
+          {
+            "model": "3ch_psi3770_H3_nocontact",
+            "sheet": "---",
+            "mass_MeV": 7191.78,
+            "width_MeV": 44.13,
+            "Z_tilde": 0.9694,
+            "D": 149.3205,
+            "BIC": 267.3082,
+            "D_70_74": 19.7418
+          },
+          {
+            "model": "3ch_chic2_H3_nocontact",
+            "sheet": "---",
+            "mass_MeV": 7197.51,
+            "width_MeV": 41.66,
+            "Z_tilde": 0.9032,
+            "D": 145.6562,
+            "BIC": 263.6438,
+            "D_70_74": 18.1728
+          },
+          {
+            "model": "4ch_H3_nocontact",
+            "sheet": "----",
+            "mass_MeV": 7195.72,
+            "width_MeV": 34.83,
+            "Z_tilde": 0.8825,
+            "D": 143.586,
+            "BIC": 282.0933,
+            "D_70_74": 14.4216
+          }
+        ],
+        "mass_range_MeV": [
+          7180.1,
+          7197.51
+        ],
+        "width_range_MeV": [
+          34.83,
+          63.5
+        ],
+        "Z_tilde_range": [
+          0.8825,
+          0.9812
+        ],
+        "D_70_74_range": [
+          14.4216,
+          23.6117
+        ]
+      },
+      "H3_nocontact_CM_and_irho": {
+        "n_total": 6,
+        "n_present": 6,
+        "missing": [],
+        "models": [
+          {
+            "model": "2ch_H3_nocontact",
+            "sheet": "--",
+            "mass_MeV": 7180.1,
+            "width_MeV": 63.5,
+            "Z_tilde": 0.9812,
+            "D": 158.1488,
+            "BIC": 255.6168,
+            "D_70_74": 23.6117
+          },
+          {
+            "model": "3ch_psi3770_H3_nocontact",
+            "sheet": "---",
+            "mass_MeV": 7191.78,
+            "width_MeV": 44.13,
+            "Z_tilde": 0.9694,
+            "D": 149.3205,
+            "BIC": 267.3082,
+            "D_70_74": 19.7418
+          },
+          {
+            "model": "3ch_chic2_H3_nocontact",
+            "sheet": "---",
+            "mass_MeV": 7197.51,
+            "width_MeV": 41.66,
+            "Z_tilde": 0.9032,
+            "D": 145.6562,
+            "BIC": 263.6438,
+            "D_70_74": 18.1728
+          },
+          {
+            "model": "4ch_H3_nocontact",
+            "sheet": "----",
+            "mass_MeV": 7195.72,
+            "width_MeV": 34.83,
+            "Z_tilde": 0.8825,
+            "D": 143.586,
+            "BIC": 282.0933,
+            "D_70_74": 14.4216
+          },
+          {
+            "model": "2ch_irho_H3_nocontact",
+            "sheet": "--",
+            "mass_MeV": 7179.98,
+            "width_MeV": 65.16,
+            "Z_tilde": 0.9847,
+            "D": 158.4422,
+            "BIC": 255.9103,
+            "D_70_74": 23.7048
+          },
+          {
+            "model": "3ch_psi3770_irho_H3_nocontact",
+            "sheet": "---",
+            "mass_MeV": 7190.23,
+            "width_MeV": 42.15,
+            "Z_tilde": 0.976,
+            "D": 149.5451,
+            "BIC": 267.5328,
+            "D_70_74": 21.0283
+          }
+        ],
+        "mass_range_MeV": [
+          7179.98,
+          7197.51
+        ],
+        "width_range_MeV": [
+          34.83,
+          65.16
+        ],
+        "Z_tilde_range": [
+          0.8825,
+          0.9847
+        ],
+        "D_70_74_range": [
+          14.4216,
+          23.7048
+        ]
+      },
+      "1_2_pole_contact_all": {
+        "n_total": 9,
+        "n_present": 8,
+        "missing": [
+          {
+            "model": "2ch_H1_contact",
+            "D": 225.4331,
+            "BIC": 297.2516,
+            "D_70_74": 82.4916
+          }
+        ],
+        "models": [
+          {
+            "model": "2ch_H2_contact",
+            "sheet": "--",
+            "mass_MeV": 7186.98,
+            "width_MeV": 65.11,
+            "Z_tilde": 0.9764,
+            "D": 158.5423,
+            "BIC": 250.8804,
+            "D_70_74": 20.1922
+          },
+          {
+            "model": "2ch_H2_lin",
+            "sheet": "--",
+            "mass_MeV": 7194.32,
+            "width_MeV": 31.13,
+            "Z_tilde": 0.9871,
+            "D": 145.8725,
+            "BIC": 263.8601,
+            "D_70_74": 19.2512
+          },
+          {
+            "model": "3ch_psi3770_H1_contact",
+            "sheet": "---",
+            "mass_MeV": 7103.39,
+            "width_MeV": 89.27,
+            "Z_tilde": 0.9364,
+            "D": 167.8135,
+            "BIC": 265.2816,
+            "D_70_74": 33.4704
+          },
+          {
+            "model": "3ch_psi3770_H2_contact",
+            "sheet": "---",
+            "mass_MeV": 7211.82,
+            "width_MeV": 27.07,
+            "Z_tilde": 0.9823,
+            "D": 147.0385,
+            "BIC": 270.1561,
+            "D_70_74": 15.9357
+          },
+          {
+            "model": "3ch_chic2_H1_contact",
+            "sheet": "---",
+            "mass_MeV": 7189.91,
+            "width_MeV": 43.17,
+            "Z_tilde": 0.8945,
+            "D": 157.5209,
+            "BIC": 254.989,
+            "D_70_74": 21.6477
+          },
+          {
+            "model": "3ch_chic2_H2_contact",
+            "sheet": "---",
+            "mass_MeV": 7196.16,
+            "width_MeV": 38.61,
+            "Z_tilde": 0.9127,
+            "D": 145.3873,
+            "BIC": 268.5049,
+            "D_70_74": 17.6792
+          },
+          {
+            "model": "4ch_H1_contact",
+            "sheet": "----",
+            "mass_MeV": 7203.93,
+            "width_MeV": 27.79,
+            "Z_tilde": 0.9531,
+            "D": 149.4761,
+            "BIC": 277.7236,
+            "D_70_74": 16.4934
+          },
+          {
+            "model": "4ch_H2_contact",
+            "sheet": "----",
+            "mass_MeV": 7192.53,
+            "width_MeV": 54.16,
+            "Z_tilde": 0.8482,
+            "D": 140.8207,
+            "BIC": 299.8475,
+            "D_70_74": 10.0586
+          }
+        ],
+        "mass_range_MeV": [
+          7103.39,
+          7211.82
+        ],
+        "width_range_MeV": [
+          27.07,
+          89.27
+        ],
+        "Z_tilde_range": [
+          0.8482,
+          0.9871
+        ],
+        "D_70_74_range": [
+          10.0586,
+          33.4704
+        ]
+      },
+      "1_2_pole_contact_D7074_le_24": {
+        "n_total": 7,
+        "n_present": 7,
+        "missing": [],
+        "models": [
+          {
+            "model": "2ch_H2_contact",
+            "sheet": "--",
+            "mass_MeV": 7186.98,
+            "width_MeV": 65.11,
+            "Z_tilde": 0.9764,
+            "D": 158.5423,
+            "BIC": 250.8804,
+            "D_70_74": 20.1922
+          },
+          {
+            "model": "2ch_H2_lin",
+            "sheet": "--",
+            "mass_MeV": 7194.32,
+            "width_MeV": 31.13,
+            "Z_tilde": 0.9871,
+            "D": 145.8725,
+            "BIC": 263.8601,
+            "D_70_74": 19.2512
+          },
+          {
+            "model": "3ch_psi3770_H2_contact",
+            "sheet": "---",
+            "mass_MeV": 7211.82,
+            "width_MeV": 27.07,
+            "Z_tilde": 0.9823,
+            "D": 147.0385,
+            "BIC": 270.1561,
+            "D_70_74": 15.9357
+          },
+          {
+            "model": "3ch_chic2_H1_contact",
+            "sheet": "---",
+            "mass_MeV": 7189.91,
+            "width_MeV": 43.17,
+            "Z_tilde": 0.8945,
+            "D": 157.5209,
+            "BIC": 254.989,
+            "D_70_74": 21.6477
+          },
+          {
+            "model": "3ch_chic2_H2_contact",
+            "sheet": "---",
+            "mass_MeV": 7196.16,
+            "width_MeV": 38.61,
+            "Z_tilde": 0.9127,
+            "D": 145.3873,
+            "BIC": 268.5049,
+            "D_70_74": 17.6792
+          },
+          {
+            "model": "4ch_H1_contact",
+            "sheet": "----",
+            "mass_MeV": 7203.93,
+            "width_MeV": 27.79,
+            "Z_tilde": 0.9531,
+            "D": 149.4761,
+            "BIC": 277.7236,
+            "D_70_74": 16.4934
+          },
+          {
+            "model": "4ch_H2_contact",
+            "sheet": "----",
+            "mass_MeV": 7192.53,
+            "width_MeV": 54.16,
+            "Z_tilde": 0.8482,
+            "D": 140.8207,
+            "BIC": 299.8475,
+            "D_70_74": 10.0586
+          }
+        ],
+        "mass_range_MeV": [
+          7186.98,
+          7211.82
+        ],
+        "width_range_MeV": [
+          27.07,
+          65.11
+        ],
+        "Z_tilde_range": [
+          0.8482,
+          0.9871
+        ],
+        "D_70_74_range": [
+          10.0586,
+          21.6477
+        ]
+      },
+      "3_4_pole_nominal_CM": {
+        "n_total": 11,
+        "n_present": 11,
+        "missing": [],
+        "models": [
+          {
+            "model": "2ch_H3_nocontact",
+            "sheet": "--",
+            "mass_MeV": 7180.1,
+            "width_MeV": 63.5,
+            "Z_tilde": 0.9812,
+            "D": 158.1488,
+            "BIC": 255.6168,
+            "D_70_74": 23.6117
+          },
+          {
+            "model": "2ch_H3_contact",
+            "sheet": "--",
+            "mass_MeV": 7206.58,
+            "width_MeV": 66.33,
+            "Z_tilde": 0.9546,
+            "D": 146.7552,
+            "BIC": 259.613,
+            "D_70_74": 19.9828
+          },
+          {
+            "model": "2ch_H4_nocontact",
+            "sheet": "--",
+            "mass_MeV": 7206.54,
+            "width_MeV": 82.54,
+            "Z_tilde": 0.9397,
+            "D": 146.9484,
+            "BIC": 264.9361,
+            "D_70_74": 19.9806
+          },
+          {
+            "model": "3ch_psi3770_H3_nocontact",
+            "sheet": "---",
+            "mass_MeV": 7191.78,
+            "width_MeV": 44.13,
+            "Z_tilde": 0.9694,
+            "D": 149.3205,
+            "BIC": 267.3082,
+            "D_70_74": 19.7418
+          },
+          {
+            "model": "3ch_psi3770_H3_contact",
+            "sheet": "---",
+            "mass_MeV": 7205.94,
+            "width_MeV": 30.28,
+            "Z_tilde": 0.9787,
+            "D": 140.3415,
+            "BIC": 289.1086,
+            "D_70_74": 16.3567
+          },
+          {
+            "model": "3ch_psi3770_H4_nocontact",
+            "sheet": "---",
+            "mass_MeV": 7194.4,
+            "width_MeV": 42.82,
+            "Z_tilde": 0.9675,
+            "D": 139.7272,
+            "BIC": 283.3643,
+            "D_70_74": 18.9956
+          },
+          {
+            "model": "3ch_psi3770_H4_contact",
+            "sheet": "---",
+            "mass_MeV": 7204.89,
+            "width_MeV": 54.19,
+            "Z_tilde": 0.9621,
+            "D": 135.1951,
+            "BIC": 309.6117,
+            "D_70_74": 18.0139
+          },
+          {
+            "model": "3ch_chic2_H3_nocontact",
+            "sheet": "---",
+            "mass_MeV": 7197.51,
+            "width_MeV": 41.66,
+            "Z_tilde": 0.9032,
+            "D": 145.6562,
+            "BIC": 263.6438,
+            "D_70_74": 18.1728
+          },
+          {
+            "model": "3ch_chic2_H3_contact",
+            "sheet": "---",
+            "mass_MeV": 7188.53,
+            "width_MeV": 29.99,
+            "Z_tilde": 0.9339,
+            "D": 141.3256,
+            "BIC": 290.0927,
+            "D_70_74": 12.7871
+          },
+          {
+            "model": "3ch_chic2_H4_nocontact",
+            "sheet": "---",
+            "mass_MeV": 7197.29,
+            "width_MeV": 44.12,
+            "Z_tilde": 0.8983,
+            "D": 142.5412,
+            "BIC": 286.1784,
+            "D_70_74": 17.8817
+          },
+          {
+            "model": "4ch_H3_nocontact",
+            "sheet": "----",
+            "mass_MeV": 7195.72,
+            "width_MeV": 34.83,
+            "Z_tilde": 0.8825,
+            "D": 143.586,
+            "BIC": 282.0933,
+            "D_70_74": 14.4216
+          }
+        ],
+        "mass_range_MeV": [
+          7180.1,
+          7206.58
+        ],
+        "width_range_MeV": [
+          29.99,
+          82.54
+        ],
+        "Z_tilde_range": [
+          0.8825,
+          0.9812
+        ],
+        "D_70_74_range": [
+          12.7871,
+          23.6117
+        ]
+      },
+      "all_nominal_smeared_bare_pole": {
+        "n_total": 24,
+        "n_present": 21,
+        "missing": [
+          {
+            "model": "2ch_H1_nocontact",
+            "D": 344.3173,
+            "BIC": 400.7462,
+            "D_70_74": 100.7798
+          },
+          {
+            "model": "2ch_H2_nocontact",
+            "D": 216.8437,
+            "BIC": 293.7922,
+            "D_70_74": 76.2321
+          },
+          {
+            "model": "2ch_H1_contact",
+            "D": 225.4331,
+            "BIC": 297.2516,
+            "D_70_74": 82.4916
+          }
+        ],
+        "models": [
+          {
+            "model": "2ch_H3_nocontact",
+            "sheet": "--",
+            "mass_MeV": 7180.1,
+            "width_MeV": 63.5,
+            "Z_tilde": 0.9812,
+            "D": 158.1488,
+            "BIC": 255.6168,
+            "D_70_74": 23.6117
+          },
+          {
+            "model": "2ch_H3_contact",
+            "sheet": "--",
+            "mass_MeV": 7206.58,
+            "width_MeV": 66.33,
+            "Z_tilde": 0.9546,
+            "D": 146.7552,
+            "BIC": 259.613,
+            "D_70_74": 19.9828
+          },
+          {
+            "model": "2ch_H4_nocontact",
+            "sheet": "--",
+            "mass_MeV": 7206.54,
+            "width_MeV": 82.54,
+            "Z_tilde": 0.9397,
+            "D": 146.9484,
+            "BIC": 264.9361,
+            "D_70_74": 19.9806
+          },
+          {
+            "model": "2ch_H2_contact",
+            "sheet": "--",
+            "mass_MeV": 7186.98,
+            "width_MeV": 65.11,
+            "Z_tilde": 0.9764,
+            "D": 158.5423,
+            "BIC": 250.8804,
+            "D_70_74": 20.1922
+          },
+          {
+            "model": "2ch_H2_lin",
+            "sheet": "--",
+            "mass_MeV": 7194.32,
+            "width_MeV": 31.13,
+            "Z_tilde": 0.9871,
+            "D": 145.8725,
+            "BIC": 263.8601,
+            "D_70_74": 19.2512
+          },
+          {
+            "model": "3ch_psi3770_H1_contact",
+            "sheet": "---",
+            "mass_MeV": 7103.39,
+            "width_MeV": 89.27,
+            "Z_tilde": 0.9364,
+            "D": 167.8135,
+            "BIC": 265.2816,
+            "D_70_74": 33.4704
+          },
+          {
+            "model": "3ch_psi3770_H2_contact",
+            "sheet": "---",
+            "mass_MeV": 7211.82,
+            "width_MeV": 27.07,
+            "Z_tilde": 0.9823,
+            "D": 147.0385,
+            "BIC": 270.1561,
+            "D_70_74": 15.9357
+          },
+          {
+            "model": "3ch_psi3770_H3_nocontact",
+            "sheet": "---",
+            "mass_MeV": 7191.78,
+            "width_MeV": 44.13,
+            "Z_tilde": 0.9694,
+            "D": 149.3205,
+            "BIC": 267.3082,
+            "D_70_74": 19.7418
+          },
+          {
+            "model": "3ch_psi3770_H3_contact",
+            "sheet": "---",
+            "mass_MeV": 7205.94,
+            "width_MeV": 30.28,
+            "Z_tilde": 0.9787,
+            "D": 140.3415,
+            "BIC": 289.1086,
+            "D_70_74": 16.3567
+          },
+          {
+            "model": "3ch_psi3770_H4_nocontact",
+            "sheet": "---",
+            "mass_MeV": 7194.4,
+            "width_MeV": 42.82,
+            "Z_tilde": 0.9675,
+            "D": 139.7272,
+            "BIC": 283.3643,
+            "D_70_74": 18.9956
+          },
+          {
+            "model": "3ch_psi3770_H4_contact",
+            "sheet": "---",
+            "mass_MeV": 7204.89,
+            "width_MeV": 54.19,
+            "Z_tilde": 0.9621,
+            "D": 135.1951,
+            "BIC": 309.6117,
+            "D_70_74": 18.0139
+          },
+          {
+            "model": "3ch_chic2_H1_contact",
+            "sheet": "---",
+            "mass_MeV": 7189.91,
+            "width_MeV": 43.17,
+            "Z_tilde": 0.8945,
+            "D": 157.5209,
+            "BIC": 254.989,
+            "D_70_74": 21.6477
+          },
+          {
+            "model": "3ch_chic2_H2_contact",
+            "sheet": "---",
+            "mass_MeV": 7196.16,
+            "width_MeV": 38.61,
+            "Z_tilde": 0.9127,
+            "D": 145.3873,
+            "BIC": 268.5049,
+            "D_70_74": 17.6792
+          },
+          {
+            "model": "3ch_chic2_H3_nocontact",
+            "sheet": "---",
+            "mass_MeV": 7197.51,
+            "width_MeV": 41.66,
+            "Z_tilde": 0.9032,
+            "D": 145.6562,
+            "BIC": 263.6438,
+            "D_70_74": 18.1728
+          },
+          {
+            "model": "3ch_chic2_H3_contact",
+            "sheet": "---",
+            "mass_MeV": 7188.53,
+            "width_MeV": 29.99,
+            "Z_tilde": 0.9339,
+            "D": 141.3256,
+            "BIC": 290.0927,
+            "D_70_74": 12.7871
+          },
+          {
+            "model": "3ch_chic2_H4_nocontact",
+            "sheet": "---",
+            "mass_MeV": 7197.29,
+            "width_MeV": 44.12,
+            "Z_tilde": 0.8983,
+            "D": 142.5412,
+            "BIC": 286.1784,
+            "D_70_74": 17.8817
+          },
+          {
+            "model": "4ch_H1_contact",
+            "sheet": "----",
+            "mass_MeV": 7203.93,
+            "width_MeV": 27.79,
+            "Z_tilde": 0.9531,
+            "D": 149.4761,
+            "BIC": 277.7236,
+            "D_70_74": 16.4934
+          },
+          {
+            "model": "4ch_H2_contact",
+            "sheet": "----",
+            "mass_MeV": 7192.53,
+            "width_MeV": 54.16,
+            "Z_tilde": 0.8482,
+            "D": 140.8207,
+            "BIC": 299.8475,
+            "D_70_74": 10.0586
+          },
+          {
+            "model": "4ch_H3_nocontact",
+            "sheet": "----",
+            "mass_MeV": 7195.72,
+            "width_MeV": 34.83,
+            "Z_tilde": 0.8825,
+            "D": 143.586,
+            "BIC": 282.0933,
+            "D_70_74": 14.4216
+          },
+          {
+            "model": "2ch_irho_H3_nocontact",
+            "sheet": "--",
+            "mass_MeV": 7179.98,
+            "width_MeV": 65.16,
+            "Z_tilde": 0.9847,
+            "D": 158.4422,
+            "BIC": 255.9103,
+            "D_70_74": 23.7048
+          },
+          {
+            "model": "3ch_psi3770_irho_H3_nocontact",
+            "sheet": "---",
+            "mass_MeV": 7190.23,
+            "width_MeV": 42.15,
+            "Z_tilde": 0.976,
+            "D": 149.5451,
+            "BIC": 267.5328,
+            "D_70_74": 21.0283
+          }
+        ],
+        "mass_range_MeV": [
+          7103.39,
+          7211.82
+        ],
+        "width_range_MeV": [
+          27.07,
+          89.27
+        ],
+        "Z_tilde_range": [
+          0.8482,
+          0.9871
+        ],
+        "D_70_74_range": [
+          10.0586,
+          33.4704
+        ]
+      }
+    },
+    "constant_contact_Z_tilde": {
+      "all_bases": {
+        "X6600": {
+          "n_present": 15,
+          "Z_tilde_range": [
+            0.0,
+            0.7547
+          ],
+          "models": [
+            {
+              "model": "3ch_psi3770_H0_const",
+              "sheet": "-++",
+              "mass_MeV": 6697.17,
+              "width_MeV": 405.79,
+              "Z_tilde": 0.0
+            },
+            {
+              "model": "3ch_chic2_H0_const",
+              "sheet": "-++",
+              "mass_MeV": 6513.43,
+              "width_MeV": 437.56,
+              "Z_tilde": 0.0
+            },
+            {
+              "model": "4ch_H0_const",
+              "sheet": "-+++",
+              "mass_MeV": 6498.34,
+              "width_MeV": 601.53,
+              "Z_tilde": 0.0
+            },
+            {
+              "model": "3ch_psi3770_H1_contact",
+              "sheet": "-++",
+              "mass_MeV": 6596.83,
+              "width_MeV": 530.95,
+              "Z_tilde": 0.0288
+            },
+            {
+              "model": "3ch_psi3770_H2_contact",
+              "sheet": "-++",
+              "mass_MeV": 6562.14,
+              "width_MeV": 473.46,
+              "Z_tilde": 0.0331
+            },
+            {
+              "model": "4ch_H1_contact",
+              "sheet": "-+++",
+              "mass_MeV": 6504.33,
+              "width_MeV": 630.38,
+              "Z_tilde": 0.0374
+            },
+            {
+              "model": "3ch_chic2_H1_contact",
+              "sheet": "-++",
+              "mass_MeV": 6525.25,
+              "width_MeV": 528.87,
+              "Z_tilde": 0.0451
+            },
+            {
+              "model": "4ch_H2_contact",
+              "sheet": "-+++",
+              "mass_MeV": 6545.76,
+              "width_MeV": 620.07,
+              "Z_tilde": 0.0743
+            },
+            {
+              "model": "3ch_psi3770_H3_contact",
+              "sheet": "-++",
+              "mass_MeV": 6595.06,
+              "width_MeV": 431.53,
+              "Z_tilde": 0.1974
+            },
+            {
+              "model": "2ch_H2_contact",
+              "sheet": "-+",
+              "mass_MeV": 6536.43,
+              "width_MeV": 495.45,
+              "Z_tilde": 0.2313
+            },
+            {
+              "model": "2ch_H1_contact",
+              "sheet": "-+",
+              "mass_MeV": 6636.99,
+              "width_MeV": 317.2,
+              "Z_tilde": 0.5476
+            },
+            {
+              "model": "3ch_psi3770_H4_contact",
+              "sheet": "-++",
+              "mass_MeV": 6471.59,
+              "width_MeV": 3.86,
+              "Z_tilde": 0.6329
+            },
+            {
+              "model": "3ch_chic2_H3_contact",
+              "sheet": "-++",
+              "mass_MeV": 6655.71,
+              "width_MeV": 499.28,
+              "Z_tilde": 0.6611
+            },
+            {
+              "model": "2ch_H3_contact",
+              "sheet": "-+",
+              "mass_MeV": 6583.78,
+              "width_MeV": 466.58,
+              "Z_tilde": 0.664
+            },
+            {
+              "model": "3ch_chic2_H2_contact",
+              "sheet": "-++",
+              "mass_MeV": 6636.16,
+              "width_MeV": 487.75,
+              "Z_tilde": 0.7547
+            }
+          ]
+        },
+        "X6900": {
+          "n_present": 13,
+          "Z_tilde_range": [
+            0.0,
+            0.8698
+          ],
+          "models": [
+            {
+              "model": "3ch_chic2_H0_const",
+              "sheet": "--+",
+              "mass_MeV": 6870.11,
+              "width_MeV": 149.72,
+              "Z_tilde": 0.0
+            },
+            {
+              "model": "4ch_H0_const",
+              "sheet": "--++",
+              "mass_MeV": 6864.46,
+              "width_MeV": 277.67,
+              "Z_tilde": 0.0
+            },
+            {
+              "model": "4ch_H1_contact",
+              "sheet": "--++",
+              "mass_MeV": 6865.7,
+              "width_MeV": 240.98,
+              "Z_tilde": 0.0546
+            },
+            {
+              "model": "3ch_chic2_H2_contact",
+              "sheet": "--+",
+              "mass_MeV": 6806.24,
+              "width_MeV": 126.16,
+              "Z_tilde": 0.1303
+            },
+            {
+              "model": "3ch_psi3770_H3_contact",
+              "sheet": "--+",
+              "mass_MeV": 6727.02,
+              "width_MeV": 156.81,
+              "Z_tilde": 0.1739
+            },
+            {
+              "model": "3ch_chic2_H1_contact",
+              "sheet": "--+",
+              "mass_MeV": 6872.61,
+              "width_MeV": 223.35,
+              "Z_tilde": 0.1845
+            },
+            {
+              "model": "3ch_psi3770_H2_contact",
+              "sheet": "--+",
+              "mass_MeV": 6779.47,
+              "width_MeV": 148.55,
+              "Z_tilde": 0.1861
+            },
+            {
+              "model": "3ch_chic2_H3_contact",
+              "sheet": "--+",
+              "mass_MeV": 6806.15,
+              "width_MeV": 101.98,
+              "Z_tilde": 0.2022
+            },
+            {
+              "model": "4ch_H2_contact",
+              "sheet": "--++",
+              "mass_MeV": 6871.53,
+              "width_MeV": 217.23,
+              "Z_tilde": 0.2689
+            },
+            {
+              "model": "3ch_psi3770_H4_contact",
+              "sheet": "--+",
+              "mass_MeV": 6829.63,
+              "width_MeV": 220.44,
+              "Z_tilde": 0.4316
+            },
+            {
+              "model": "2ch_H3_contact",
+              "sheet": "--",
+              "mass_MeV": 6793.92,
+              "width_MeV": 116.94,
+              "Z_tilde": 0.6136
+            },
+            {
+              "model": "2ch_H1_contact",
+              "sheet": "--",
+              "mass_MeV": 6861.49,
+              "width_MeV": 166.15,
+              "Z_tilde": 0.7812
+            },
+            {
+              "model": "2ch_H2_contact",
+              "sheet": "--",
+              "mass_MeV": 6868.08,
+              "width_MeV": 178.67,
+              "Z_tilde": 0.8698
+            }
+          ]
+        },
+        "X7100": {
+          "n_present": 11,
+          "Z_tilde_range": [
+            0.8482,
+            0.9823
+          ],
+          "models": [
+            {
+              "model": "4ch_H2_contact",
+              "sheet": "----",
+              "mass_MeV": 7192.53,
+              "width_MeV": 54.16,
+              "Z_tilde": 0.8482
+            },
+            {
+              "model": "3ch_chic2_H1_contact",
+              "sheet": "---",
+              "mass_MeV": 7189.91,
+              "width_MeV": 43.17,
+              "Z_tilde": 0.8945
+            },
+            {
+              "model": "3ch_chic2_H2_contact",
+              "sheet": "---",
+              "mass_MeV": 7196.16,
+              "width_MeV": 38.61,
+              "Z_tilde": 0.9127
+            },
+            {
+              "model": "3ch_chic2_H3_contact",
+              "sheet": "---",
+              "mass_MeV": 7188.53,
+              "width_MeV": 29.99,
+              "Z_tilde": 0.9339
+            },
+            {
+              "model": "3ch_psi3770_H1_contact",
+              "sheet": "---",
+              "mass_MeV": 7103.39,
+              "width_MeV": 89.27,
+              "Z_tilde": 0.9364
+            },
+            {
+              "model": "4ch_H1_contact",
+              "sheet": "----",
+              "mass_MeV": 7203.93,
+              "width_MeV": 27.79,
+              "Z_tilde": 0.9531
+            },
+            {
+              "model": "2ch_H3_contact",
+              "sheet": "--",
+              "mass_MeV": 7206.58,
+              "width_MeV": 66.33,
+              "Z_tilde": 0.9546
+            },
+            {
+              "model": "3ch_psi3770_H4_contact",
+              "sheet": "---",
+              "mass_MeV": 7204.89,
+              "width_MeV": 54.19,
+              "Z_tilde": 0.9621
+            },
+            {
+              "model": "2ch_H2_contact",
+              "sheet": "--",
+              "mass_MeV": 7186.98,
+              "width_MeV": 65.11,
+              "Z_tilde": 0.9764
+            },
+            {
+              "model": "3ch_psi3770_H3_contact",
+              "sheet": "---",
+              "mass_MeV": 7205.94,
+              "width_MeV": 30.28,
+              "Z_tilde": 0.9787
+            },
+            {
+              "model": "3ch_psi3770_H2_contact",
+              "sheet": "---",
+              "mass_MeV": 7211.82,
+              "width_MeV": 27.07,
+              "Z_tilde": 0.9823
+            }
+          ]
+        }
+      },
+      "3ch_and_4ch": {
+        "X6600": {
+          "n_present": 12,
+          "Z_tilde_range": [
+            0.0,
+            0.7547
+          ],
+          "models": [
+            {
+              "model": "3ch_psi3770_H0_const",
+              "sheet": "-++",
+              "mass_MeV": 6697.17,
+              "width_MeV": 405.79,
+              "Z_tilde": 0.0
+            },
+            {
+              "model": "3ch_chic2_H0_const",
+              "sheet": "-++",
+              "mass_MeV": 6513.43,
+              "width_MeV": 437.56,
+              "Z_tilde": 0.0
+            },
+            {
+              "model": "4ch_H0_const",
+              "sheet": "-+++",
+              "mass_MeV": 6498.34,
+              "width_MeV": 601.53,
+              "Z_tilde": 0.0
+            },
+            {
+              "model": "3ch_psi3770_H1_contact",
+              "sheet": "-++",
+              "mass_MeV": 6596.83,
+              "width_MeV": 530.95,
+              "Z_tilde": 0.0288
+            },
+            {
+              "model": "3ch_psi3770_H2_contact",
+              "sheet": "-++",
+              "mass_MeV": 6562.14,
+              "width_MeV": 473.46,
+              "Z_tilde": 0.0331
+            },
+            {
+              "model": "4ch_H1_contact",
+              "sheet": "-+++",
+              "mass_MeV": 6504.33,
+              "width_MeV": 630.38,
+              "Z_tilde": 0.0374
+            },
+            {
+              "model": "3ch_chic2_H1_contact",
+              "sheet": "-++",
+              "mass_MeV": 6525.25,
+              "width_MeV": 528.87,
+              "Z_tilde": 0.0451
+            },
+            {
+              "model": "4ch_H2_contact",
+              "sheet": "-+++",
+              "mass_MeV": 6545.76,
+              "width_MeV": 620.07,
+              "Z_tilde": 0.0743
+            },
+            {
+              "model": "3ch_psi3770_H3_contact",
+              "sheet": "-++",
+              "mass_MeV": 6595.06,
+              "width_MeV": 431.53,
+              "Z_tilde": 0.1974
+            },
+            {
+              "model": "3ch_psi3770_H4_contact",
+              "sheet": "-++",
+              "mass_MeV": 6471.59,
+              "width_MeV": 3.86,
+              "Z_tilde": 0.6329
+            },
+            {
+              "model": "3ch_chic2_H3_contact",
+              "sheet": "-++",
+              "mass_MeV": 6655.71,
+              "width_MeV": 499.28,
+              "Z_tilde": 0.6611
+            },
+            {
+              "model": "3ch_chic2_H2_contact",
+              "sheet": "-++",
+              "mass_MeV": 6636.16,
+              "width_MeV": 487.75,
+              "Z_tilde": 0.7547
+            }
+          ]
+        },
+        "X6900": {
+          "n_present": 10,
+          "Z_tilde_range": [
+            0.0,
+            0.4316
+          ],
+          "models": [
+            {
+              "model": "3ch_chic2_H0_const",
+              "sheet": "--+",
+              "mass_MeV": 6870.11,
+              "width_MeV": 149.72,
+              "Z_tilde": 0.0
+            },
+            {
+              "model": "4ch_H0_const",
+              "sheet": "--++",
+              "mass_MeV": 6864.46,
+              "width_MeV": 277.67,
+              "Z_tilde": 0.0
+            },
+            {
+              "model": "4ch_H1_contact",
+              "sheet": "--++",
+              "mass_MeV": 6865.7,
+              "width_MeV": 240.98,
+              "Z_tilde": 0.0546
+            },
+            {
+              "model": "3ch_chic2_H2_contact",
+              "sheet": "--+",
+              "mass_MeV": 6806.24,
+              "width_MeV": 126.16,
+              "Z_tilde": 0.1303
+            },
+            {
+              "model": "3ch_psi3770_H3_contact",
+              "sheet": "--+",
+              "mass_MeV": 6727.02,
+              "width_MeV": 156.81,
+              "Z_tilde": 0.1739
+            },
+            {
+              "model": "3ch_chic2_H1_contact",
+              "sheet": "--+",
+              "mass_MeV": 6872.61,
+              "width_MeV": 223.35,
+              "Z_tilde": 0.1845
+            },
+            {
+              "model": "3ch_psi3770_H2_contact",
+              "sheet": "--+",
+              "mass_MeV": 6779.47,
+              "width_MeV": 148.55,
+              "Z_tilde": 0.1861
+            },
+            {
+              "model": "3ch_chic2_H3_contact",
+              "sheet": "--+",
+              "mass_MeV": 6806.15,
+              "width_MeV": 101.98,
+              "Z_tilde": 0.2022
+            },
+            {
+              "model": "4ch_H2_contact",
+              "sheet": "--++",
+              "mass_MeV": 6871.53,
+              "width_MeV": 217.23,
+              "Z_tilde": 0.2689
+            },
+            {
+              "model": "3ch_psi3770_H4_contact",
+              "sheet": "--+",
+              "mass_MeV": 6829.63,
+              "width_MeV": 220.44,
+              "Z_tilde": 0.4316
+            }
+          ]
+        },
+        "X7100": {
+          "n_present": 9,
+          "Z_tilde_range": [
+            0.8482,
+            0.9823
+          ],
+          "models": [
+            {
+              "model": "4ch_H2_contact",
+              "sheet": "----",
+              "mass_MeV": 7192.53,
+              "width_MeV": 54.16,
+              "Z_tilde": 0.8482
+            },
+            {
+              "model": "3ch_chic2_H1_contact",
+              "sheet": "---",
+              "mass_MeV": 7189.91,
+              "width_MeV": 43.17,
+              "Z_tilde": 0.8945
+            },
+            {
+              "model": "3ch_chic2_H2_contact",
+              "sheet": "---",
+              "mass_MeV": 7196.16,
+              "width_MeV": 38.61,
+              "Z_tilde": 0.9127
+            },
+            {
+              "model": "3ch_chic2_H3_contact",
+              "sheet": "---",
+              "mass_MeV": 7188.53,
+              "width_MeV": 29.99,
+              "Z_tilde": 0.9339
+            },
+            {
+              "model": "3ch_psi3770_H1_contact",
+              "sheet": "---",
+              "mass_MeV": 7103.39,
+              "width_MeV": 89.27,
+              "Z_tilde": 0.9364
+            },
+            {
+              "model": "4ch_H1_contact",
+              "sheet": "----",
+              "mass_MeV": 7203.93,
+              "width_MeV": 27.79,
+              "Z_tilde": 0.9531
+            },
+            {
+              "model": "3ch_psi3770_H4_contact",
+              "sheet": "---",
+              "mass_MeV": 7204.89,
+              "width_MeV": 54.19,
+              "Z_tilde": 0.9621
+            },
+            {
+              "model": "3ch_psi3770_H3_contact",
+              "sheet": "---",
+              "mass_MeV": 7205.94,
+              "width_MeV": 30.28,
+              "Z_tilde": 0.9787
+            },
+            {
+              "model": "3ch_psi3770_H2_contact",
+              "sheet": "---",
+              "mass_MeV": 7211.82,
+              "width_MeV": 27.07,
+              "Z_tilde": 0.9823
+            }
+          ]
+        }
+      },
+      "2ch_only": {
+        "X6600": {
+          "n_present": 3,
+          "Z_tilde_range": [
+            0.2313,
+            0.664
+          ],
+          "models": [
+            {
+              "model": "2ch_H2_contact",
+              "sheet": "-+",
+              "mass_MeV": 6536.43,
+              "width_MeV": 495.45,
+              "Z_tilde": 0.2313
+            },
+            {
+              "model": "2ch_H1_contact",
+              "sheet": "-+",
+              "mass_MeV": 6636.99,
+              "width_MeV": 317.2,
+              "Z_tilde": 0.5476
+            },
+            {
+              "model": "2ch_H3_contact",
+              "sheet": "-+",
+              "mass_MeV": 6583.78,
+              "width_MeV": 466.58,
+              "Z_tilde": 0.664
+            }
+          ]
+        },
+        "X6900": {
+          "n_present": 3,
+          "Z_tilde_range": [
+            0.6136,
+            0.8698
+          ],
+          "models": [
+            {
+              "model": "2ch_H3_contact",
+              "sheet": "--",
+              "mass_MeV": 6793.92,
+              "width_MeV": 116.94,
+              "Z_tilde": 0.6136
+            },
+            {
+              "model": "2ch_H1_contact",
+              "sheet": "--",
+              "mass_MeV": 6861.49,
+              "width_MeV": 166.15,
+              "Z_tilde": 0.7812
+            },
+            {
+              "model": "2ch_H2_contact",
+              "sheet": "--",
+              "mass_MeV": 6868.08,
+              "width_MeV": 178.67,
+              "Z_tilde": 0.8698
+            }
+          ]
+        },
+        "X7100": {
+          "n_present": 2,
+          "Z_tilde_range": [
+            0.9546,
+            0.9764
+          ],
+          "models": [
+            {
+              "model": "2ch_H3_contact",
+              "sheet": "--",
+              "mass_MeV": 7206.58,
+              "width_MeV": 66.33,
+              "Z_tilde": 0.9546
+            },
+            {
+              "model": "2ch_H2_contact",
+              "sheet": "--",
+              "mass_MeV": 7186.98,
+              "width_MeV": 65.11,
+              "Z_tilde": 0.9764
+            }
+          ]
+        }
+      }
+    },
+    "no_feeddown_pole_comparison": {
+      "2ch_nofd_H3": {
+        "D": 194.2279,
+        "AIC": 232.2279,
+        "BIC": 291.6959,
+        "bare_masses_GeV": [
+          6.09,
+          6.8733,
+          7.2097
+        ],
+        "ere_jj": {
+          "a0_fm": -0.3321,
+          "r0_fm": -0.1607,
+          "X_bar_A": 0.7129
+        },
+        "triplet_poles": {
+          "X6200": {
+            "sheet": "-+",
+            "mass_MeV": 5950.04,
+            "width_MeV": 0.0,
+            "Z_tilde": 0.3426
+          },
+          "X6600": null,
+          "X6900": {
+            "sheet": "--",
+            "mass_MeV": 6861.16,
+            "width_MeV": 209.64,
+            "Z_tilde": 0.8065
+          },
+          "X7100": {
+            "sheet": "--",
+            "mass_MeV": 7174.88,
+            "width_MeV": 63.25,
+            "Z_tilde": 0.9785
+          }
+        },
+        "all_subthreshold_poles_below_6250MeV": [
+          {
+            "sheet": "-+",
+            "mass_MeV": 5950.04,
+            "width_MeV": 0.0,
+            "Z_tilde": 0.3426
+          }
+        ]
+      },
+      "2ch_nofd_H4": {
+        "D": 153.5132,
+        "AIC": 199.5132,
+        "BIC": 271.5009,
+        "bare_masses_GeV": [
+          5.9,
+          6.8622,
+          7.1927,
+          6.0468
+        ],
+        "ere_jj": {
+          "a0_fm": -0.026,
+          "r0_fm": -28.2997,
+          "X_bar_A": 0.0214
+        },
+        "triplet_poles": {
+          "X6200": {
+            "sheet": "++",
+            "mass_MeV": 6072.26,
+            "width_MeV": -0.0,
+            "Z_tilde": 0.9281
+          },
+          "X6600": {
+            "sheet": "-+",
+            "mass_MeV": 6568.53,
+            "width_MeV": 394.34,
+            "Z_tilde": 0.4636
+          },
+          "X6900": {
+            "sheet": "--",
+            "mass_MeV": 6866.59,
+            "width_MeV": 154.89,
+            "Z_tilde": 0.8796
+          },
+          "X7100": {
+            "sheet": "--",
+            "mass_MeV": 7184.89,
+            "width_MeV": 40.65,
+            "Z_tilde": 0.9876
+          }
+        },
+        "all_subthreshold_poles_below_6250MeV": [
+          {
+            "sheet": "++",
+            "mass_MeV": 6072.26,
+            "width_MeV": -0.0,
+            "Z_tilde": 0.9281
+          },
+          {
+            "sheet": "+-",
+            "mass_MeV": 6076.62,
+            "width_MeV": -0.0,
+            "Z_tilde": 0.8975
+          },
+          {
+            "sheet": "-+",
+            "mass_MeV": 5952.88,
+            "width_MeV": 0.0,
+            "Z_tilde": 0.733
+          },
+          {
+            "sheet": "--",
+            "mass_MeV": 5993.97,
+            "width_MeV": -0.0,
+            "Z_tilde": 0.8609
+          }
+        ]
+      },
+      "3ch_psi3770_nofd_H3": {
+        "D": 179.2406,
+        "AIC": 225.2406,
+        "BIC": 297.2283,
+        "bare_masses_GeV": [
+          6.8399,
+          5.9105,
+          7.1958
+        ],
+        "ere_jj": {
+          "a0_fm": -0.6748,
+          "r0_fm": -0.2658,
+          "X_bar_A": 0.7479
+        },
+        "triplet_poles": {
+          "X6200": {
+            "sheet": "-++",
+            "mass_MeV": 6142.84,
+            "width_MeV": 0.0,
+            "Z_tilde": 0.3053
+          },
+          "X6600": null,
+          "X6900": {
+            "sheet": "--+",
+            "mass_MeV": 6773.43,
+            "width_MeV": 142.32,
+            "Z_tilde": 0.5627
+          },
+          "X7100": {
+            "sheet": "---",
+            "mass_MeV": 7183.73,
+            "width_MeV": 54.53,
+            "Z_tilde": 0.9639
+          }
+        },
+        "all_subthreshold_poles_below_6250MeV": [
+          {
+            "sheet": "-++",
+            "mass_MeV": 6142.84,
+            "width_MeV": 0.0,
+            "Z_tilde": 0.3053
+          },
+          {
+            "sheet": "--+",
+            "mass_MeV": 6143.12,
+            "width_MeV": -0.0,
+            "Z_tilde": 0.3045
+          }
+        ]
+      },
+      "3ch_psi3770_nofd_H4": {
+        "D": 149.3154,
+        "AIC": 205.3154,
+        "BIC": 292.9526,
+        "bare_masses_GeV": [
+          6.8466,
+          6.698,
+          7.1986,
+          6.204
+        ],
+        "ere_jj": {
+          "a0_fm": -0.4988,
+          "r0_fm": -0.3168,
+          "X_bar_A": 0.6637
+        },
+        "triplet_poles": {
+          "X6200": null,
+          "X6600": {
+            "sheet": "-++",
+            "mass_MeV": 6537.73,
+            "width_MeV": 293.28,
+            "Z_tilde": 0.5122
+          },
+          "X6900": {
+            "sheet": "--+",
+            "mass_MeV": 6775.51,
+            "width_MeV": 148.41,
+            "Z_tilde": 0.4879
+          },
+          "X7100": {
+            "sheet": "---",
+            "mass_MeV": 7189.62,
+            "width_MeV": 55.84,
+            "Z_tilde": 0.9623
+          }
+        },
+        "all_subthreshold_poles_below_6250MeV": [
+          {
+            "sheet": "++-",
+            "mass_MeV": 6067.13,
+            "width_MeV": -0.0,
+            "Z_tilde": 0.7483
+          }
+        ]
       }
     }
   }
