@@ -1,7 +1,18 @@
-"""Stage 4: Rigorous quantitative comparison of bare Delta E, harmonic TST Delta F_harm(T; t0),
-and anharmonic finite-T free-energy barriers Delta F_anh(T; t0) against measured E_a(T; t0)
-at the SAME prefactor t0 (macroscopic literature t0_lit, median single-barrier clock t0_ref=1/nu_ref,
-and internal N=500 reheating t0_reh), plus exact t0-invariant residuals and full uncertainty budget.
+"""Stage 4: Quantitative comparison of bare Delta E, harmonic TST Delta F_harm(T; t0),
+and anharmonic finite-T free-energy barriers Delta F_anh(T; t0) against independently
+measured relaxation-based activation-energy changes Delta E_a(T; t0) restricted to
+T >= 0.40 (where relaxation times are actually measured or TTS-extrapolated in
+Ciamarra et al. 2024 / Ji et al. 2025; T=0.35 and 0.30 have no measured tau and are
+reported strictly as untested low-T spectrum predictions).
+
+Evaluates both prefactor regimes explicitly:
+  - Regime A (M = 1, direct single-excitation rate 1/tau = Gamma_g exp(-E0/T) with no
+    T-independent multiplicity factor), evaluated at matched t0_lit and equivalently at
+    matched t0_ref = 1/nu_ref (identical t0-invariant residuals and RMSE).
+  - Regime B (T-independent multiplicity factor M = (nu_ref * t0_lit)^-1 ~ 3.0e3, i.e.
+    ln M = 8.01, relating 1/tau = M * Gamma_g exp(-E0/T), so only the (T, dE)-variation
+    of vibrational entropy and anharmonicity enters the shift).
+  - A completely t0-free test via Delta Y(T) = [T ln(tau(T) Gamma_g(T))]_{0.50}^T = -(T-0.50) ln M.
 
 Produces analysis_N500_clean.json and master_metrics_N500.json in data/.
 """
@@ -18,20 +29,47 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 _DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(_DIR, "data")
 
-# Published N=2000 bare excitation-spectrum shift = activation-energy change at t0_lit
-# (Ji, Pica Ciamarra & Wyart, PNAS 122, e2416800122, 2025, Fig. 1c,d; ref T=0.50).
-LIT_T_LIST = [0.60, 0.54, 0.50, 0.45, 0.40, 0.35, 0.30]
-LIT_DEA_T0LIT = {0.60: -1.6, 0.54: -0.7, 0.50: 0.0, 0.45: 1.1, 0.40: 2.1, 0.35: 3.6, 0.30: 4.9}
-LOG_T0_LIT = -7.58  # t0_lit = 2.7e-5 * tau_on with tau_on = tau_alpha(0.70) ~ 18.9
+# Independently measured relaxation-based Delta E_a^lit(T) = E_a(T) - E_a(0.50)
+# digitized from vector PDF arXiv:2405.00788 Fig. 1(d) (FF1_new.pdf) and verified to <=0.001
+# against arXiv:2302.05150 Fig. 2(b) (Fig_Prediction_one_max.pdf) and arXiv:2603.05209 Fig. 2.
+# Relaxation-based values exist ONLY for T >= 0.40 (direct MD down to T=0.45; TTS at T=0.43, 0.40).
+# T=0.35 and T=0.30 are NOT in Fig. 1(d) and have no measured relaxation time (out of reach).
+LIT_T_SUPER = [0.60, 0.54, 0.50, 0.45, 0.40]          # Primary supercooled range T in [0.40, 0.60]
+LIT_T_PANEL_D = [0.70, 0.60, 0.54, 0.50, 0.45, 0.40]  # All 6 overlapping points of Fig. 1(d)
+LIT_DEA_PANEL_D = {
+    0.70: -2.243,  # direct tau(T); 2302 Fig. 2b: -2.243 ± 0.371
+    0.60: -1.689,  # direct tau(T); 2302 Fig. 2b: -1.688 ± 0.318
+    0.54: -0.846,  # direct tau(T)
+    0.50:  0.000,  # reference T_ref = 0.50
+    0.45: +0.935,  # direct tau(T); 2302 Fig. 2b: +0.936 ± 0.239
+    0.40: +2.121,  # TTS tau(T);    2302 Fig. 2b: +2.122 ± 0.212
+}
+LIT_DEA_PANEL_D_ERR = {0.70: 0.371, 0.60: 0.318, 0.50: 0.265, 0.45: 0.239, 0.40: 0.212}
+
+# Cross-check: Delta E_a computed directly from arXiv:2302.05150 Fig. 2(a) tau(T)/tau_on
+# with the caption prefactor t0/tau_on = 2.7e-5 (ln t0_lit = -7.58 for tau_on = 18.9):
+LIT_DEA_TAU_PANEL_A = {0.70: -2.044, 0.60: -1.589, 0.50: 0.000, 0.45: +0.884, 0.40: +2.020}
+
+# Bare T=0 ASEER excitation-spectrum shift E_g(T) - E_g(0.50) from arXiv:2405.00788 Fig. 1(c,d)
+# (N=2000). Used ONLY as a bare-to-bare finite-size benchmark, NEVER as measured E_a(T)!
+LIT_DEG_ASEER_BARE = {
+    0.70: -2.137, 0.60: -1.533, 0.54: -0.603, 0.50: 0.000,
+    0.45: +1.240, 0.40: +2.287, 0.35: +3.661, 0.30: +4.858,
+}
+
+LOG_T0_LIT = -7.58         # t0_lit = 2.7e-5 * tau_on with tau_on = tau_alpha(0.70) ~ 18.9 (arXiv:2302.05150)
+LOG_T0_LIT_REVIEW = -6.57  # t0 ~ 2.4e-3 * t_vib / ln(t0/tau_on) ~ -9.51 matching Fig. 1(d) & arXiv:2603.05209
 
 
-def fit_reheating(reheat_path, t_min_prime=None, t_max_prime=None, use_half=False, T_ref=0.50):
+def fit_reheating(reheat_path, t_min_par=None, t_min_prime=None, t_max_prime=None, use_half=False, T_ref=0.50):
     """Fit tau(T_par -> T') = t_0 * exp(E_a(T_par) / T') both with free t_0(T) and shared global t_0,
     including full joint-fit covariance SEs for E_a(T) - E_a(T_ref) and KWW beta_reh diagnostics."""
     with open(reheat_path) as f:
         rows = json.load(f)
     key = "tau_half_Qavg" if use_half else "tau_1e_Qavg"
     valid = [r for r in rows if np.isfinite(r[key]) and r[key] > 0]
+    if t_min_par is not None:
+        valid = [r for r in valid if r["T_par"] >= t_min_par - 1e-9]
     if t_min_prime is not None:
         valid = [r for r in valid if r["T_prime"] >= t_min_prime - 1e-9]
     if t_max_prime is not None:
@@ -99,6 +137,8 @@ def fit_reheating(reheat_path, t_min_prime=None, t_max_prime=None, use_half=Fals
     # KWW compressed/stretched exponent diagnostic on Q_avg(t) for melting-front detection
     kww_diag = []
     for r in rows:
+        if t_min_par is not None and r["T_par"] < t_min_par - 1e-9:
+            continue
         t = np.array(r["times"])
         Q = np.array(r["Q_avg"])
         m = t >= 2.0
@@ -300,12 +340,17 @@ def fit_eq_md_tts(md_dict):
     return out
 
 
-def analyze_anharmonic_clean(anh_path, recs_by_T, cfg_counts):
-    """Analyze native-T anharmonic cv=0 runs, properly selecting the primary production parameters
-    (r_cage=0.80, R_active=4.5 on T=0.50 s0 e=17) and reporting full estimator + bootstrap spread.
+def analyze_anharmonic_clean(anh_path, recs_by_T, cfg_counts, extra_anh_paths=()):
+    """Analyze native-T anharmonic cv=0 runs, preserving primary production parameters
+    (r_cage=0.80, R_active=4.5 on T=0.50 s0 e=17) and optionally merging T=0.45 check data.
+    Reports full estimator + bootstrap spread for every available T vs T=0.50.
     Retains raw kBC values solely as a 1D TST breakdown diagnostic (no recrossing-corrected shift)."""
     with open(anh_path) as f:
         anh = json.load(f)
+    for ep in extra_anh_paths:
+        if ep and os.path.exists(ep):
+            with open(ep) as f:
+                anh.extend(json.load(f))
     native = {}
     for r in anh:
         if r["cv_mode"] == 0 and abs(r["T_meas"] - r["T_par"]) < 1e-4 and r["r_cage"] > 0:
@@ -316,8 +361,9 @@ def analyze_anharmonic_clean(anh_path, recs_by_T, cfg_counts):
             if k not in native:
                 native[k] = r
 
+    avail_Ts = sorted(set(k[2] for k in native.keys()), reverse=True)
     stats = {}
-    for T in (0.60, 0.50, 0.40, 0.30):
+    for T in avail_Ts:
         tk = f"{T:.2f}"
         sub = sorted([v for k, v in native.items() if k[2] == T], key=lambda x: x["dE_f"])
         ov_ok = [r for r in sub if r["ov_min"] >= 0.12]
@@ -347,80 +393,173 @@ def analyze_anharmonic_clean(anh_path, recs_by_T, cfg_counts):
             "kBC_vals": kbc,
         }
 
-    # Bootstrap CIs and barrier-window sensitivity for T=0.30 minus T=0.50
-    v30 = np.array([v["delta_F_anh"] for k, v in native.items() if k[2] == 0.30 and v["ov_min"] >= 0.12])
+    # Bootstrap CIs and estimator sensitivity for every T != 0.50 vs T=0.50
     v50 = np.array([v["delta_F_anh"] for k, v in native.items() if k[2] == 0.50 and v["ov_min"] >= 0.12])
     v50_all = np.array([v["delta_F_anh"] for k, v in native.items() if k[2] == 0.50])
-    v30_t35 = v30[np.abs(v30) < 3.5]
+    v50_t45 = v50[np.abs(v50) < 4.5]
     v50_t35 = v50[np.abs(v50) < 3.5]
 
-    rng = np.random.default_rng(12345)
+    es50 = np.sort([r["dE_f"] for r in recs_by_T[0.50]])
+    elo50, ehi50 = float(es50[int(round(4 * cfg_counts[0.50])) - 1]), float(es50[int(round(22 * cfg_counts[0.50])) - 1])
+    w50 = np.array([v["delta_F_anh"] for k, v in native.items() if k[2] == 0.50 and v["ov_min"] >= 0.12 and elo50 <= v["dE_f"] <= ehi50])
+
+    est_by_T = {}
     B = 20000
-    b_mean = np.mean(rng.choice(v30, (B, len(v30)), replace=True), axis=1) - np.mean(rng.choice(v50, (B, len(v50)), replace=True), axis=1)
-    b_med = np.median(rng.choice(v30, (B, len(v30)), replace=True), axis=1) - np.median(rng.choice(v50, (B, len(v50)), replace=True), axis=1)
-    b_med10 = np.median(rng.choice(v30, (B, len(v30)), replace=True), axis=1) - np.median(rng.choice(v50_all, (B, len(v50_all)), replace=True), axis=1)
+    for T in avail_Ts:
+        if abs(T - 0.50) < 1e-6:
+            continue
+        tk = f"{T:.2f}"
+        vT = np.array([v["delta_F_anh"] for k, v in native.items() if k[2] == T and v["ov_min"] >= 0.12])
+        vT_all = np.array([v["delta_F_anh"] for k, v in native.items() if k[2] == T])
+        vT_t45 = vT[np.abs(vT) < 4.5]
+        vT_t35 = vT[np.abs(vT) < 3.5]
 
-    # Energy-window restriction matching F in [4, 22]
-    win_vals = {}
-    for T in (0.50, 0.30):
-        es = np.sort([r["dE_f"] for r in recs_by_T[T]])
-        nc = cfg_counts[T]
-        elo, ehi = float(es[int(round(4 * nc)) - 1]), float(es[int(round(22 * nc)) - 1])
-        sub_w = [v["delta_F_anh"] for k, v in native.items() if k[2] == T and v["ov_min"] >= 0.12 and elo <= v["dE_f"] <= ehi]
-        win_vals[T] = (elo, ehi, np.array(sub_w))
+        rng = np.random.default_rng(12345 + int(round(T * 100)))
+        b_t45 = np.mean(rng.choice(vT_t45, (B, len(vT_t45)), replace=True), axis=1) - np.mean(rng.choice(v50_t45, (B, len(v50_t45)), replace=True), axis=1)
+        b_ov = np.mean(rng.choice(vT, (B, len(vT)), replace=True), axis=1) - np.mean(rng.choice(v50, (B, len(v50)), replace=True), axis=1)
+        b_med = np.median(rng.choice(vT, (B, len(vT)), replace=True), axis=1) - np.median(rng.choice(v50, (B, len(v50)), replace=True), axis=1)
+        b_med10 = np.median(rng.choice(vT, (B, len(vT)), replace=True), axis=1) - np.median(rng.choice(v50_all, (B, len(v50_all)), replace=True), axis=1)
 
-    est = {
-        "mean_ov012_n9_9": {
-            "diff": float(np.mean(v30) - np.mean(v50)),
-            "se": float(np.hypot(np.std(v30, ddof=1) / np.sqrt(len(v30)), np.std(v50, ddof=1) / np.sqrt(len(v50)))),
-            "boot_ci68": [float(x) for x in np.percentile(b_mean, [16, 84])],
-            "boot_ci90": [float(x) for x in np.percentile(b_mean, [5, 95])],
-        },
-        "median_ov012_n9_9": {
-            "diff": float(np.median(v30) - np.median(v50)),
-            "boot_se": float(np.std(b_med, ddof=1)),
-            "boot_ci68": [float(x) for x in np.percentile(b_med, [16, 84])],
-            "boot_ci90": [float(x) for x in np.percentile(b_med, [5, 95])],
-        },
-        "mean_incl_ov0119_n9_10": {
-            "diff": float(np.mean(v30) - np.mean(v50_all)),
-            "se": float(np.hypot(np.std(v30, ddof=1) / np.sqrt(len(v30)), np.std(v50_all, ddof=1) / np.sqrt(len(v50_all)))),
-        },
-        "median_incl_ov0119_n9_10": {
-            "diff": float(np.median(v30) - np.median(v50_all)),
-            "boot_se": float(np.std(b_med10, ddof=1)),
-            "boot_ci68": [float(x) for x in np.percentile(b_med10, [16, 84])],
-        },
-        "trim35_mean_n9_8": {
-            "diff": float(np.mean(v30_t35) - np.mean(v50_t35)),
-            "se": float(np.hypot(np.std(v30_t35, ddof=1) / np.sqrt(len(v30_t35)), np.std(v50_t35, ddof=1) / np.sqrt(len(v50_t35)))),
-        },
-        "trim35_median_n9_8": {
-            "diff": float(np.median(v30_t35) - np.median(v50_t35)),
-        },
-        "F4_22_energy_window": {
-            "T050_range": [win_vals[0.50][0], win_vals[0.50][1]],
-            "T030_range": [win_vals[0.30][0], win_vals[0.30][1]],
-            "n_030": int(len(win_vals[0.30][2])),
-            "n_050": int(len(win_vals[0.50][2])),
-            "mean_diff": float(np.mean(win_vals[0.30][2]) - np.mean(win_vals[0.50][2])),
-            "se": float(np.hypot(np.std(win_vals[0.30][2], ddof=1) / np.sqrt(len(win_vals[0.30][2])),
-                                 np.std(win_vals[0.50][2], ddof=1) / np.sqrt(len(win_vals[0.50][2])))),
-            "median_diff": float(np.median(win_vals[0.30][2]) - np.median(win_vals[0.50][2])),
-        },
-    }
-    return stats, est
+        esT = np.sort([r["dE_f"] for r in recs_by_T[T]])
+        eloT, ehiT = float(esT[int(round(4 * cfg_counts[T])) - 1]), float(esT[int(round(22 * cfg_counts[T])) - 1])
+        wT = np.array([v["delta_F_anh"] for k, v in native.items() if k[2] == T and v["ov_min"] >= 0.12 and abs(v["delta_F_anh"]) < 4.5 and eloT <= v["dE_f"] <= ehiT])
+
+        est_by_T[tk] = {
+            "primary_trim45_mean": {
+                "n_T": int(len(vT_t45)), "n_050": int(len(v50_t45)),
+                "diff": float(np.mean(vT_t45) - np.mean(v50_t45)),
+                "se": float(np.hypot(np.std(vT_t45, ddof=1) / np.sqrt(len(vT_t45)), np.std(v50_t45, ddof=1) / np.sqrt(len(v50_t45)))),
+                "boot_ci68": [float(x) for x in np.percentile(b_t45, [16, 84])],
+                "boot_ci90": [float(x) for x in np.percentile(b_t45, [5, 95])],
+            },
+            "untrimmed_ov012_mean": {
+                "n_T": int(len(vT)), "n_050": int(len(v50)),
+                "diff": float(np.mean(vT) - np.mean(v50)),
+                "se": float(np.hypot(np.std(vT, ddof=1) / np.sqrt(len(vT)), np.std(v50, ddof=1) / np.sqrt(len(v50)))),
+                "boot_ci68": [float(x) for x in np.percentile(b_ov, [16, 84])],
+            },
+            "primary_ov012_median": {
+                "n_T": int(len(vT)), "n_050": int(len(v50)),
+                "diff": float(np.median(vT) - np.median(v50)),
+                "boot_se": float(np.std(b_med, ddof=1)),
+                "boot_ci68": [float(x) for x in np.percentile(b_med, [16, 84])],
+                "boot_ci90": [float(x) for x in np.percentile(b_med, [5, 95])],
+            },
+            "trim45_median": {
+                "n_T": int(len(vT_t45)), "n_050": int(len(v50_t45)),
+                "diff": float(np.median(vT_t45) - np.median(v50_t45)),
+            },
+            "incl_ov0119_at_050_trim45_mean": {
+                "n_T": int(len(vT_t45)), "n_050": int(len(v50_all)),
+                "diff": float(np.mean(vT_t45) - np.mean(v50_all)),
+                "se": float(np.hypot(np.std(vT_t45, ddof=1) / np.sqrt(len(vT_t45)), np.std(v50_all, ddof=1) / np.sqrt(len(v50_all)))),
+            },
+            "incl_ov0119_at_050_median": {
+                "n_T": int(len(vT)), "n_050": int(len(v50_all)),
+                "diff": float(np.median(vT) - np.median(v50_all)),
+                "boot_se": float(np.std(b_med10, ddof=1)),
+                "boot_ci68": [float(x) for x in np.percentile(b_med10, [16, 84])],
+            },
+            "trim35_mean": {
+                "n_T": int(len(vT_t35)), "n_050": int(len(v50_t35)),
+                "diff": float(np.mean(vT_t35) - np.mean(v50_t35)),
+                "se": float(np.hypot(np.std(vT_t35, ddof=1) / np.sqrt(len(vT_t35)), np.std(v50_t35, ddof=1) / np.sqrt(len(v50_t35)))),
+            },
+            "trim35_median": {
+                "n_T": int(len(vT_t35)), "n_050": int(len(v50_t35)),
+                "diff": float(np.median(vT_t35) - np.median(v50_t35)),
+            },
+            "F4_22_energy_window": {
+                "T_range": [eloT, ehiT], "T050_range": [elo50, ehi50],
+                "n_T": int(len(wT)), "n_050": int(len(w50)),
+                "mean_diff": float(np.mean(wT) - np.mean(w50)) if (len(wT) >= 2 and len(w50) >= 2) else float("nan"),
+                "se": float(np.hypot(np.std(wT, ddof=1) / np.sqrt(len(wT)), np.std(w50, ddof=1) / np.sqrt(len(w50)))) if (len(wT) >= 2 and len(w50) >= 2) else float("nan"),
+                "median_diff": float(np.median(wT) - np.median(w50)) if (len(wT) >= 1 and len(w50) >= 1) else float("nan"),
+            },
+        }
+    return stats, est_by_T
 
 
-def _rmse_slope(pred_dict, tgt_dict, T_list=LIT_T_LIST, T_ref=0.50):
+def _rmse_slope(pred_dict, tgt_dict, T_list, T_ref=0.50):
     p = np.array([pred_dict[f"{t:.2f}"] for t in T_list])
     y = np.array([tgt_dict[f"{t:.2f}"] for t in T_list])
     diff = p - y
-    m6 = np.array([abs(t - T_ref) > 1e-6 for t in T_list])
+    m_nr = np.array([abs(t - T_ref) > 1e-6 for t in T_list])
     return {
-        "rmse_n7": float(np.sqrt(np.mean(diff ** 2))),
-        "rmse_n6": float(np.sqrt(np.mean(diff[m6] ** 2))),
+        "n_all": int(len(T_list)),
+        "n_nonref": int(np.sum(m_nr)),
+        "rmse_all": float(np.sqrt(np.mean(diff ** 2))),
+        "rmse_nonref": float(np.sqrt(np.mean(diff[m_nr] ** 2))),
         "slope": float(np.dot(p, y) / max(1e-12, np.dot(y, y))),
+    }
+
+
+def _paired_diff_se_all_T(recs_in, T_targets, F_lo=4.0, F_hi=22.0, n_boot=1000):
+    """Paired seed-bootstrap SE for harm(t0_ref) - bare (intrinsic Delta S_vib variation)
+    and harm(t0_lit) - bare (M=1 total harmonic shift relative to bare), canceling bare seed noise."""
+    bT = {}
+    for r in recs_in:
+        bT.setdefault(round(r["T"], 2), []).append(r)
+    if 0.50 not in bT:
+        return {}
+    lr = float(np.median([r["log_nu_eff"] for r in bT[0.50]]))
+    fg = np.linspace(F_lo, F_hi, 37)
+    s50 = sorted(set(r["seed"] for r in bT[0.50]))
+    d50 = {sd: [r for r in bT[0.50] if r["seed"] == sd] for sd in s50}
+    out = {"log_nu_ref_050": lr, "by_T": {}}
+    for T in T_targets:
+        if T not in bT or abs(T - 0.50) < 1e-6:
+            continue
+        sT = sorted(set(r["seed"] for r in bT[T]))
+        dT = {sd: [r for r in bT[T] if r["seed"] == sd] for sd in sT}
+
+        def _ev(r50, n50, rT, nT):
+            def _sh(fn):
+                v50 = np.sort([fn(r) for r in r50])
+                vT = np.sort([fn(r) for r in rT])
+                m50 = np.array([v50[min(len(v50) - 1, max(0, int(round(fc * n50)) - 1))] for fc in fg])
+                mT = np.array([vT[min(len(vT) - 1, max(0, int(round(fc * nT)) - 1))] for fc in fg])
+                return float(np.mean(mT - m50))
+            b = _sh(lambda r: r["dE_f"])
+            hr = _sh(lambda r: r["dE_f"] - r["T"] * (r["log_nu_eff"] - lr))
+            hl = _sh(lambda r: r["dE_f"] - r["T"] * (r["log_nu_eff"] + LOG_T0_LIT))
+            return hr - b, hl - b
+
+        pt = _ev(bT[0.50], len(s50), bT[T], len(sT))
+        rng_p = np.random.default_rng(2026 + int(round(T * 100)))
+        bs = np.array([_ev([r for x in p50 for r in d50[x]], len(p50),
+                           [r for x in pT for r in dT[x]], len(pT))
+                       for p50, pT in ((rng_p.choice(s50, len(s50), replace=True),
+                                        rng_p.choice(sT, len(sT), replace=True)) for _ in range(n_boot))])
+        se = np.std(bs, axis=0, ddof=1)
+        out["by_T"][f"{T:.2f}"] = {
+            "harm_ref_minus_bare": float(pt[0]),
+            "harm_ref_minus_bare_se": float(se[0]),
+            "harm_lit_minus_bare": float(pt[1]),
+            "harm_lit_minus_bare_se": float(se[1]),
+        }
+    return out
+
+
+def _fit_delta_Y(dY_dict, T_list, lnM_fixed, T_ref=0.50):
+    """Fit the t0-free diagnostic Delta Y(T) = [T ln(tau(T) Gamma_g(T))]_{T_ref}^T = -(T - T_ref) ln M."""
+    x = np.array([t - T_ref for t in T_list])
+    y = np.array([dY_dict[f"{t:.2f}"] for t in T_list])
+    m_nr = np.abs(x) > 1e-6
+    slope = float(np.dot(x, y) / max(1e-12, np.dot(x, x)))
+    resid = y - slope * x
+    dof = max(1, int(np.sum(m_nr)) - 1)
+    se_slope = float(np.sqrt(np.sum(resid ** 2) / dof / max(1e-12, np.dot(x, x))))
+    return {
+        "T_list": list(T_list),
+        "lnM_eff": float(-slope),
+        "lnM_eff_se": se_slope,
+        "M_eff": float(np.exp(-slope)),
+        "rms_free_M": float(np.sqrt(np.mean(resid ** 2))),
+        "rms_M1": float(np.sqrt(np.mean(y ** 2))),
+        "rms_M1_nonref": float(np.sqrt(np.mean(y[m_nr] ** 2))),
+        "rms_M_fixed": float(np.sqrt(np.mean((y + lnM_fixed * x) ** 2))),
+        "rms_M_fixed_nonref": float(np.sqrt(np.mean((y[m_nr] + lnM_fixed * x[m_nr]) ** 2))),
     }
 
 
@@ -443,13 +582,30 @@ def main():
     if not os.path.exists(exc_path):
         exc_path = os.path.join(DATA_DIR, f"excitations_N{args.N}.json")
     anh_path = args.anh_file or os.path.join(DATA_DIR, f"anh_N{args.N}_cv0_clean.json")
+    anh_t45_path = os.path.join(DATA_DIR, f"anh_N{args.N}_T045.json")
 
     reh = None
+    reh_ge040 = None
+    reh_ge045 = None
     log_t0_rh = None
     if os.path.exists(reh_path):
         reh = fit_reheating(reh_path, T_ref=args.T_ref)
+        reh_ge040 = fit_reheating(reh_path, t_min_par=0.40, T_ref=args.T_ref)
+        reh_ge045 = fit_reheating(reh_path, t_min_par=0.45, T_ref=args.T_ref)
         reh_half = fit_reheating(reh_path, use_half=True, T_ref=args.T_ref)
         out["reheat"] = reh
+        out["reheat_T_ge_040"] = {
+            "shared_log_t0": reh_ge040["shared_log_t0"],
+            "shared_log_t0_se": reh_ge040["shared_log_t0_se"],
+            "dEa_vs_ref": reh_ge040["dEa_vs_ref"],
+            "dEa_vs_ref_se": reh_ge040["dEa_vs_ref_se"],
+        }
+        out["reheat_T_ge_045"] = {
+            "shared_log_t0": reh_ge045["shared_log_t0"],
+            "shared_log_t0_se": reh_ge045["shared_log_t0_se"],
+            "dEa_vs_ref": reh_ge045["dEa_vs_ref"],
+            "dEa_vs_ref_se": reh_ge045["dEa_vs_ref_se"],
+        }
         out["reheat_half"] = {
             "shared_log_t0": reh_half["shared_log_t0"],
             "shared_E_a": reh_half["shared_E_a"],
@@ -494,6 +650,7 @@ def main():
     log_nu_loc_ref = float(np.median([r["log_nu_loc"] for r in recs_by_T[T_ref_use] if np.isfinite(r["log_nu_loc"])]))
     if log_t0_rh is None:
         log_t0_rh = -log_nu_ref
+    lnM_lit = float(-(LOG_T0_LIT + log_nu_ref))
 
     for r in recs:
         r["dF_harm_t0"] = r["dE_f"] - r["T"] * (r["log_nu_eff"] + log_t0_rh)
@@ -546,17 +703,20 @@ def main():
     hloc_al_sh, hloc_al_se = unnorm_shift_and_se(recs_by_T, cfg_counts, lambda r: (r["dE_f"] - r["T"] * (r["log_nu_loc"] - log_nu_loc_ref)) if np.isfinite(r["log_nu_loc"]) else np.nan, T_ref_use)
     hloc_lit_sh, hloc_lit_se = unnorm_shift_and_se(recs_by_T, cfg_counts, lambda r: (r["dE_f"] - r["T"] * (r["log_nu_loc"] + LOG_T0_LIT)) if np.isfinite(r["log_nu_loc"]) else np.nan, T_ref_use)
 
-    # Literature activation-energy change converted to each common prefactor t0:
-    # E_a(T; t0_new) - E_a(T_ref; t0_new) = [E_a(T; t0_lit) - E_a(T_ref; t0_lit)] + (T - T_ref)*(log_t0_lit - log_t0_new)
-    lit_t0lit = {f"{t:.2f}": float(LIT_DEA_T0LIT[t]) for t in LIT_T_LIST}
-    lit_t0ref = {f"{t:.2f}": float(LIT_DEA_T0LIT[t] + (t - T_ref_use) * (LOG_T0_LIT + log_nu_ref)) for t in LIT_T_LIST}
-    lit_t0rh = {f"{t:.2f}": float(LIT_DEA_T0LIT[t] + (t - T_ref_use) * (LOG_T0_LIT - log_t0_rh)) for t in LIT_T_LIST}
-    diff_harm_minus_lit = {f"{t:.2f}": float(hlit_sh[f"{t:.2f}"] - lit_t0lit[f"{t:.2f}"]) for t in LIT_T_LIST}
+    # Independently measured Delta E_a^lit from Fig. 1(d) (T >= 0.40 ONLY), converted to each common t0
+    lit_t0lit = {f"{t:.2f}": float(LIT_DEA_PANEL_D[t]) for t in LIT_T_PANEL_D}
+    lit_t0ref = {f"{t:.2f}": float(LIT_DEA_PANEL_D[t] + (t - T_ref_use) * (LOG_T0_LIT + log_nu_ref)) for t in LIT_T_PANEL_D}
+    lit_t0rh = {f"{t:.2f}": float(LIT_DEA_PANEL_D[t] + (t - T_ref_use) * (LOG_T0_LIT - log_t0_rh)) for t in LIT_T_PANEL_D}
+    lit_bare_aseer = {f"{t:.2f}": float(LIT_DEG_ASEER_BARE[t]) for t in sorted(LIT_DEG_ASEER_BARE.keys(), reverse=True)}
 
-    # Anharmonic stats & same-t0 combinations
-    dF_anh_stats, anh_est = ({}, {})
+    diff_M1_harm_minus_lit = {f"{t:.2f}": float(hlit_sh[f"{t:.2f}"] - lit_t0lit[f"{t:.2f}"]) for t in LIT_T_PANEL_D}
+    diff_Mabs_harm_minus_lit = {f"{t:.2f}": float(hal_sh[f"{t:.2f}"] - lit_t0lit[f"{t:.2f}"]) for t in LIT_T_PANEL_D}
+
+    # Anharmonic stats & combinations (both M=1 and M-absorbed)
+    dF_anh_stats, anh_est_by_T = ({}, {})
     if os.path.exists(anh_path):
-        dF_anh_stats, anh_est = analyze_anharmonic_clean(anh_path, recs_by_T, cfg_counts)
+        extras = [anh_t45_path] if os.path.exists(anh_t45_path) else []
+        dF_anh_stats, anh_est_by_T = analyze_anharmonic_clean(anh_path, recs_by_T, cfg_counts, extra_anh_paths=extras)
 
     anh_t0lit_mean, anh_t0lit_med = {}, {}
     anh_t0ref_mean, anh_t0ref_med = {}, {}
@@ -578,79 +738,93 @@ def main():
             anh_t0rh_med[tk] = float(hrh_sh[tk] + dmed)
             anh_tot_se[tk] = float(np.hypot(hlit_se[tk], se_d)) if tk != "0.50" else 0.0
 
-    # Exact 3-term decomposition of the T=0.50 -> 0.30 harmonic shortfall (strictly t0-invariant)
-    # Plus paired seed-bootstrap SE for harm(t0_ref)-bare and harm(t0_lit)-bare (cancels bare seed noise!)
-    def _paired_diff_se(recs_in, F_lo=4.0, F_hi=22.0, n_boot=1000):
-        bT = {}
-        for r in recs_in:
-            t_r = round(r["T"], 2)
-            if t_r in (0.50, 0.30):
-                bT.setdefault(t_r, []).append(r)
-        if 0.50 not in bT or 0.30 not in bT:
-            return {}
-        lr = float(np.median([r["log_nu_eff"] for r in bT[0.50]]))
-        fg = np.linspace(F_lo, F_hi, 37)
-        s50 = sorted(set(r["seed"] for r in bT[0.50]))
-        s30 = sorted(set(r["seed"] for r in bT[0.30]))
-        d50 = {sd: [r for r in bT[0.50] if r["seed"] == sd] for sd in s50}
-        d30 = {sd: [r for r in bT[0.30] if r["seed"] == sd] for sd in s30}
+    # Paired seed-bootstrap SEs for harm - bare across ALL temperatures (N=500) and pooled N=1000
+    paired_n500 = _paired_diff_se_all_T(recs, [0.70, 0.60, 0.54, 0.45, 0.40, 0.35, 0.30], 4.0, 22.0)
+    pooled_n1000_recs = []
+    for fname in ("excitations_N1000.json", "excitations_N1000_t050_t030.json", "excitations_N1000_t040.json", "excitations_N1000_t050_t040_s45.json"):
+        p_1k = os.path.join(DATA_DIR, fname)
+        if os.path.exists(p_1k):
+            pooled_n1000_recs.extend(json.load(open(p_1k))["records"])
+    paired_n1000 = _paired_diff_se_all_T(pooled_n1000_recs, [0.40, 0.30], 2.0, 12.0) if pooled_n1000_recs else {}
 
-        def _ev(r50, n50, r30, n30):
-            def _sh(fn):
-                v50 = np.sort([fn(r) for r in r50])
-                v30 = np.sort([fn(r) for r in r30])
-                m50 = np.array([v50[min(len(v50) - 1, max(0, int(round(fc * n50)) - 1))] for fc in fg])
-                m30 = np.array([v30[min(len(v30) - 1, max(0, int(round(fc * n30)) - 1))] for fc in fg])
-                return float(np.mean(m30 - m50))
-            b = _sh(lambda r: r["dE_f"])
-            hr = _sh(lambda r: r["dE_f"] - r["T"] * (r["log_nu_eff"] - lr))
-            hl = _sh(lambda r: r["dE_f"] - r["T"] * (r["log_nu_eff"] + LOG_T0_LIT))
-            return hr - b, hl - b
+    # Pooled N=1000 per-T summary stats
+    n1k_per_T = {}
+    if pooled_n1000_recs:
+        by1k = {}
+        for r in pooled_n1000_recs:
+            by1k.setdefault(round(r["T"], 2), []).append(r)
+        for T in sorted(by1k.keys(), reverse=True):
+            sub = by1k[T]
+            vf = np.array([r["log_nu_eff"] for r in sub])
+            vl = np.array([r["log_nu_loc"] for r in sub if np.isfinite(r["log_nu_loc"])])
+            dE = np.array([r["dE_f"] for r in sub])
+            db = [r["db_err"] for r in sub if np.isfinite(r["db_err"])]
+            n1k_per_T[f"{T:.2f}"] = {
+                "n": int(len(sub)), "n_seeds": int(len(set(r["seed"] for r in sub))),
+                "dE_med": float(np.median(dE)),
+                "log_nu_mean": float(np.mean(vf)), "log_nu_se": float(np.std(vf, ddof=1) / np.sqrt(len(vf))),
+                "log_nu_med": float(np.median(vf)),
+                "log_nu_loc_mean": float(np.mean(vl)), "log_nu_loc_se": float(np.std(vl, ddof=1) / np.sqrt(len(vl))),
+                "db_err_max": float(max(db)) if db else float("nan"),
+            }
 
-        pt = _ev(bT[0.50], len(s50), bT[0.30], len(s30))
-        rng_p = np.random.default_rng(2026)
-        bs = np.array([_ev([r for x in p50 for r in d50[x]], len(p50),
-                           [r for x in p30 for r in d30[x]], len(p30))
-                       for p50, p30 in ((rng_p.choice(s50, len(s50), replace=True),
-                                         rng_p.choice(s30, len(s30), replace=True)) for _ in range(n_boot))])
-        se = np.std(bs, axis=0, ddof=1)
+    # Exact 3-term decompositions at T=0.40 and T=0.45 (strictly t0-invariant under M=1)
+    def _decomp_at(T_val):
+        tk = f"{T_val:.2f}"
+        pb = paired_n500["by_T"][tk]
         return {
-            "log_nu_ref_050": lr,
-            "harm_ref_minus_bare": float(pt[0]), "harm_ref_minus_bare_se": float(se[0]),
-            "harm_lit_minus_bare": float(pt[1]), "harm_lit_minus_bare_se": float(se[1]),
+            "T": T_val,
+            "lit_dEa_panel_d": lit_t0lit[tk],
+            "total_M1_harm_minus_lit": float(hlit_sh[tk] - lit_t0lit[tk]),
+            "prefactor_gap_term": float((T_val - T_ref_use) * lnM_lit),
+            "prefactor_gap_kB": lnM_lit,
+            "intrinsic_dSvib_variation": float(hal_sh[tk] - bare_sh[tk]),
+            "intrinsic_dSvib_paired_se": pb["harm_ref_minus_bare_se"],
+            "N500_bare_minus_lit_dEa": float(bare_sh[tk] - lit_t0lit[tk]),
+            "N500_bare_se": bare_se[tk],
+            "M_absorbed_harm_minus_lit": float(hal_sh[tk] - lit_t0lit[tk]),
         }
 
-    paired_n500 = _paired_diff_se(recs, 4.0, 22.0)
-    paired_n1000 = {}
-    n1k_p1 = os.path.join(DATA_DIR, "excitations_N1000.json")
-    n1k_p2 = os.path.join(DATA_DIR, "excitations_N1000_t050_t030.json")
-    if os.path.exists(n1k_p1) and os.path.exists(n1k_p2):
-        paired_n1000 = _paired_diff_se(json.load(open(n1k_p1))["records"] + json.load(open(n1k_p2))["records"], 2.0, 12.0)
+    decomp_040 = _decomp_at(0.40)
+    decomp_045 = _decomp_at(0.45)
 
-    decomp = {
-        "total_harm_minus_lit": float(hlit_sh["0.30"] - lit_t0lit["0.30"]),
-        "N500_vs_N2000_bare": float(bare_sh["0.30"] - lit_t0lit["0.30"]),
-        "intrinsic_dSvib_variation": float(hal_sh["0.30"] - bare_sh["0.30"]),
-        "prefactor_entropy_gap": float((0.30 - 0.50) * (-LOG_T0_LIT - log_nu_ref)),
-        "prefactor_gap_kB": float(-(LOG_T0_LIT + log_nu_ref)),
-        "paired_N500": paired_n500,
-        "paired_N1000_pooled": paired_n1000,
+    # t0-free diagnostic Delta Y(T) = Delta E_a^lit(T; t0) - Delta E_g^FT(T; t0) = -(T - 0.50) ln M
+    dY_harm = {f"{t:.2f}": float(lit_t0lit[f"{t:.2f}"] - hlit_sh[f"{t:.2f}"]) for t in LIT_T_PANEL_D}
+    anh_Ts_ge040 = sorted([float(k) for k in anh_t0lit_mean.keys() if float(k) >= 0.40 - 1e-6], reverse=True)
+    dY_anh_mean = {f"{t:.2f}": float(lit_t0lit[f"{t:.2f}"] - anh_t0lit_mean[f"{t:.2f}"]) for t in anh_Ts_ge040}
+    dY_anh_med = {f"{t:.2f}": float(lit_t0lit[f"{t:.2f}"] - anh_t0lit_med[f"{t:.2f}"]) for t in anh_Ts_ge040}
+    t0_free_Y = {
+        "lnM_from_nu_ref_t0_lit": lnM_lit,
+        "M_from_nu_ref_t0_lit": float(np.exp(lnM_lit)),
+        "dY_harm": dY_harm,
+        "dY_anh_mean": dY_anh_mean,
+        "dY_anh_med": dY_anh_med,
+        "harm_fit_040_060": _fit_delta_Y(dY_harm, LIT_T_SUPER, lnM_lit, T_ref_use),
+        "harm_fit_040_070": _fit_delta_Y(dY_harm, LIT_T_PANEL_D, lnM_lit, T_ref_use),
+        "anh_mean_fit_ge040": _fit_delta_Y(dY_anh_mean, anh_Ts_ge040, lnM_lit, T_ref_use) if len(anh_Ts_ge040) >= 3 else {},
+        "anh_med_fit_ge040": _fit_delta_Y(dY_anh_med, anh_Ts_ge040, lnM_lit, T_ref_use) if len(anh_Ts_ge040) >= 3 else {},
     }
 
-    # Sensitivity to published t0_lit = (2.7 ± 1.3)e-5 * tau_on (tau_on in [18.9, 19.8])
-    t0_sens = {}
-    for lbl, val in [
-        ("nominal_tau18.9", 2.7e-5 * 18.9),
-        ("nominal_tau19.8", 2.7e-5 * 19.8),
-        ("low_1.4e-5_tau18.9", 1.4e-5 * 18.9),
-        ("high_4.0e-5_tau19.8", 4.0e-5 * 19.8),
+    # Sensitivity to published t0 conventions on T=0.40 and T=0.45
+    t0_conv = {}
+    for lbl, lt0, dEa40, dEa45 in [
+        ("panel_d_with_t0_2.7e-5_tau18.9", LOG_T0_LIT, LIT_DEA_PANEL_D[0.40], LIT_DEA_PANEL_D[0.45]),
+        ("panel_a_tau_with_t0_2.7e-5_tau18.9", LOG_T0_LIT, LIT_DEA_TAU_PANEL_A[0.40], LIT_DEA_TAU_PANEL_A[0.45]),
+        ("panel_d_with_2603_review_t0", LOG_T0_LIT_REVIEW, LIT_DEA_PANEL_D[0.40], LIT_DEA_PANEL_D[0.45]),
+        ("low_1.4e-5_tau18.9", float(np.log(1.4e-5 * 18.9)), LIT_DEA_PANEL_D[0.40], LIT_DEA_PANEL_D[0.45]),
+        ("high_4.0e-5_tau19.8", float(np.log(4.0e-5 * 19.8)), LIT_DEA_PANEL_D[0.40], LIT_DEA_PANEL_D[0.45]),
     ]:
-        lt0 = float(np.log(val))
-        h30 = float(hal_sh["0.30"] + 0.20 * (lt0 + log_nu_ref))
-        lit30_ref = float(4.9 - 0.20 * (lt0 + log_nu_ref))
-        t0_sens[lbl] = {"log_t0": lt0, "harm_030_at_t0": h30, "diff_vs_4.9": float(h30 - 4.9), "lit_030_at_t0ref": lit30_ref}
+        h40 = float(hal_sh["0.40"] + 0.10 * (lt0 + log_nu_ref))
+        h45 = float(hal_sh["0.45"] + 0.05 * (lt0 + log_nu_ref))
+        dm40 = anh_t0lit_mean["0.40"] - hlit_sh["0.40"] if "0.40" in anh_t0lit_mean else float("nan")
+        t0_conv[lbl] = {
+            "log_t0": lt0, "lnM_gap": float(-(lt0 + log_nu_ref)),
+            "harm_040": h40, "dEa_040": dEa40, "diff_harm_040": float(h40 - dEa40),
+            "anh_mean_040": float(h40 + dm40), "diff_anh_040": float(h40 + dm40 - dEa40),
+            "harm_045": h45, "dEa_045": dEa45, "diff_harm_045": float(h45 - dEa45),
+        }
 
-    # Meyer-Neldel 2D OLS across clean, all N=500, and N=1000
+    # Meyer-Neldel 2D OLS across N=500 and N=1000
     ols_dict = {
         "N500_clean_full": ols_2d(recs, "log_nu_eff"),
         "N500_clean_loc": ols_2d(recs, "log_nu_loc"),
@@ -660,11 +834,9 @@ def main():
         all_recs = json.load(open(all_n500_path))["records"]
         ols_dict["N500_all_full"] = ols_2d(all_recs, "log_nu_eff")
         ols_dict["N500_all_loc"] = ols_2d(all_recs, "log_nu_loc")
-    n1k_path = os.path.join(DATA_DIR, "excitations_N1000.json")
-    if os.path.exists(n1k_path):
-        recs1k = json.load(open(n1k_path))["records"]
-        ols_dict["N1000_full"] = ols_2d(recs1k, "log_nu_eff")
-        ols_dict["N1000_loc"] = ols_2d(recs1k, "log_nu_loc")
+    if pooled_n1000_recs:
+        ols_dict["N1000_pooled_full"] = ols_2d(pooled_n1000_recs, "log_nu_eff")
+        ols_dict["N1000_pooled_loc"] = ols_2d(pooled_n1000_recs, "log_nu_loc")
 
     # Equilibrium MD TTS t0-invariant check (T = 0.70, 0.60, 0.54, 0.50)
     eq_inv = {}
@@ -683,17 +855,23 @@ def main():
                     "T_ln_tau_minus_dEg_harm_t0_1": float(tlt - ht1_sh[tk]),
                     "dEa_eq_t0lit": dEa_lit,
                     "dEg_harm_t0lit": float(hlit_sh[tk]),
-                    "diff_harm_minus_eq": float(hlit_sh[tk] - dEa_lit),
+                    "dEg_harm_t0ref": float(hal_sh[tk]),
+                    "diff_M1_harm_minus_eq": float(hlit_sh[tk] - dEa_lit),
+                    "diff_Mabs_harm_minus_eq": float(hal_sh[tk] - dEa_lit),
                 }
 
-    # Window & global power-law robustness
+    # Window & global power-law robustness (reported at T=0.40, T=0.45, and T=0.30 spectrum)
     win_rob = {}
     for lo, hi in ((2.0, 12.0), (4.0, 22.0), (8.0, 30.0)):
         key = f"F_{int(lo)}_{int(hi)}"
         b_w, _ = unnorm_shift_and_se(recs_by_T, cfg_counts, lambda r: r["dE_f"], T_ref_use, lo, hi, n_boot=50)
         hr_w, _ = unnorm_shift_and_se(recs_by_T, cfg_counts, lambda r: r["dE_f"] - r["T"] * (r["log_nu_eff"] - log_nu_ref), T_ref_use, lo, hi, n_boot=50)
         hl_w, _ = unnorm_shift_and_se(recs_by_T, cfg_counts, lambda r: r["dE_f"] - r["T"] * (r["log_nu_eff"] + LOG_T0_LIT), T_ref_use, lo, hi, n_boot=50)
-        win_rob[key] = {"bare_030": b_w["0.30"], "harm_t0ref_030": hr_w["0.30"], "harm_t0lit_030": hl_w["0.30"]}
+        win_rob[key] = {
+            "bare_040": b_w["0.40"], "harm_t0ref_040": hr_w["0.40"], "harm_t0lit_040": hl_w["0.40"],
+            "bare_045": b_w["0.45"], "harm_t0ref_045": hr_w["0.45"], "harm_t0lit_045": hl_w["0.45"],
+            "bare_030": b_w["0.30"], "harm_t0ref_030": hr_w["0.30"], "harm_t0lit_030": hl_w["0.30"],
+        }
     pl_rob = {
         "bare": global_power_law_fit(recs_by_T, cfg_counts, lambda r: r["dE_f"], T_ref_use),
         "harm_t0ref": global_power_law_fit(recs_by_T, cfg_counts, lambda r: r["dE_f"] - r["T"] * (r["log_nu_eff"] - log_nu_ref), T_ref_use),
@@ -704,6 +882,37 @@ def main():
     dEa_reh = reh["dEa_vs_ref"] if reh else {}
     dEa_reh_se = reh["dEa_vs_ref_se"] if reh else {}
 
+    # Bare-spectrum finite-size benchmark (bare N=500 vs ASEER N=2000 bare E_g ONLY)
+    bare_bench = {
+        "note": "Bare T=0 excitation-spectrum shift benchmark (N=500 vs Ji et al. 2025 N=2000 ASEER bare E_g from Fig. 1c,d). Not an activation-energy test at T<0.40.",
+        "lit_bare_aseer": lit_bare_aseer,
+        "metrics_040_060": _rmse_slope(bare_sh, lit_bare_aseer, LIT_T_SUPER, T_ref_use),
+        "metrics_030_060": _rmse_slope(bare_sh, lit_bare_aseer, [0.60, 0.54, 0.50, 0.45, 0.40, 0.35, 0.30], T_ref_use),
+        "offset_030": float(bare_sh["0.30"] - lit_bare_aseer["0.30"]),
+    }
+
+    # Low-T untested predictions (T=0.35, 0.30: no measured Delta E_a exists in literature)
+    low_T_pred = {
+        "note": "No independently measured relaxation-based Delta E_a exists at T=0.35 or 0.30 in arXiv:2302.05150 or arXiv:2405.00788 (relaxation times there are out of reach and were estimated from bare E_g). Values below are finite-T spectrum predictions only.",
+        "0.35": {
+            "bare": bare_sh["0.35"], "bare_se": bare_se["0.35"],
+            "harm_M1_t0lit": hlit_sh["0.35"], "harm_Mabs_t0ref": hal_sh["0.35"], "harm_se": hlit_se["0.35"],
+            "intrinsic_harm_minus_bare": paired_n500["by_T"]["0.35"]["harm_ref_minus_bare"],
+            "intrinsic_harm_minus_bare_se": paired_n500["by_T"]["0.35"]["harm_ref_minus_bare_se"],
+        },
+        "0.30": {
+            "bare": bare_sh["0.30"], "bare_se": bare_se["0.30"],
+            "harm_M1_t0lit": hlit_sh["0.30"], "harm_Mabs_t0ref": hal_sh["0.30"], "harm_se": hlit_se["0.30"],
+            "anh_M1_t0lit_mean": anh_t0lit_mean.get("0.30", float("nan")),
+            "anh_M1_t0lit_med": anh_t0lit_med.get("0.30", float("nan")),
+            "anh_Mabs_t0ref_mean": anh_t0ref_mean.get("0.30", float("nan")),
+            "anh_Mabs_t0ref_med": anh_t0ref_med.get("0.30", float("nan")),
+            "anh_tot_se": anh_tot_se.get("0.30", float("nan")),
+            "intrinsic_harm_minus_bare": paired_n500["by_T"]["0.30"]["harm_ref_minus_bare"],
+            "intrinsic_harm_minus_bare_se": paired_n500["by_T"]["0.30"]["harm_ref_minus_bare_se"],
+        },
+    }
+
     master = {
         "T_ref": T_ref_use,
         "log_nu_ref": log_nu_ref,
@@ -711,6 +920,7 @@ def main():
         "t0_ref": float(np.exp(-log_nu_ref)),
         "log_t0_rh": log_t0_rh,
         "log_t0_lit": LOG_T0_LIT,
+        "lnM_nu_ref_t0_lit": lnM_lit,
         "bare_shifts": bare_sh,
         "bare_se": bare_se,
         "harm_al_shifts": hal_sh,
@@ -726,74 +936,124 @@ def main():
         "harm_loc_t0lit_se": hloc_lit_se,
         "dEa_reh_N500": dEa_reh,
         "dEa_reh_N500_se": dEa_reh_se,
-        "same_t0_comparison": {
-            "at_t0_lit": {
-                "log_t0": LOG_T0_LIT,
+        "comparison_T_ge_040": {
+            "source": "Relaxation-based Delta E_a(T) digitized from vector PDF arXiv:2405.00788 Fig. 1(d) (verified <=0.001 vs arXiv:2302.05150 Fig. 2b). Restricted strictly to T >= 0.40.",
+            "lit_Ea_panel_d": lit_t0lit,
+            "lit_Ea_panel_d_err_2302": {f"{k:.2f}": v for k, v in LIT_DEA_PANEL_D_ERR.items()},
+            "bare_vs_lit_040_060": _rmse_slope(bare_sh, lit_t0lit, LIT_T_SUPER, T_ref_use),
+            "bare_vs_lit_040_070": _rmse_slope(bare_sh, lit_t0lit, LIT_T_PANEL_D, T_ref_use),
+            "regime_A_M1_same_t0": {
+                "description": "Direct single-excitation rate 1/tau = Gamma_g exp(-E0/T) (M = 1, no T-independent multiplicity factor). Residuals and RMSE are identical at any common t0.",
+                "at_t0_lit": {
+                    "log_t0": LOG_T0_LIT,
+                    "lit_Ea_shifts": lit_t0lit,
+                    "harm_shifts": {f"{t:.2f}": hlit_sh[f"{t:.2f}"] for t in LIT_T_PANEL_D},
+                    "harm_se": {f"{t:.2f}": hlit_se[f"{t:.2f}"] for t in LIT_T_PANEL_D},
+                    "anh_mean_shifts": {f"{t:.2f}": anh_t0lit_mean[f"{t:.2f}"] for t in anh_Ts_ge040},
+                    "anh_med_shifts": {f"{t:.2f}": anh_t0lit_med[f"{t:.2f}"] for t in anh_Ts_ge040},
+                    "anh_tot_se": {f"{t:.2f}": anh_tot_se[f"{t:.2f}"] for t in anh_Ts_ge040},
+                    "harm_vs_lit_040_060": _rmse_slope(hlit_sh, lit_t0lit, LIT_T_SUPER, T_ref_use),
+                    "harm_vs_lit_040_070": _rmse_slope(hlit_sh, lit_t0lit, LIT_T_PANEL_D, T_ref_use),
+                },
+                "at_t0_ref": {
+                    "log_t0": float(-log_nu_ref),
+                    "t0": float(np.exp(-log_nu_ref)),
+                    "lit_Ea_converted": lit_t0ref,
+                    "harm_shifts": {f"{t:.2f}": hal_sh[f"{t:.2f}"] for t in LIT_T_PANEL_D},
+                    "harm_se": {f"{t:.2f}": hal_se[f"{t:.2f}"] for t in LIT_T_PANEL_D},
+                    "anh_mean_shifts": {f"{t:.2f}": anh_t0ref_mean[f"{t:.2f}"] for t in anh_Ts_ge040},
+                    "anh_med_shifts": {f"{t:.2f}": anh_t0ref_med[f"{t:.2f}"] for t in anh_Ts_ge040},
+                    "anh_tot_se": {f"{t:.2f}": anh_tot_se[f"{t:.2f}"] for t in anh_Ts_ge040},
+                    "harm_vs_lit_040_060": _rmse_slope(hal_sh, lit_t0ref, LIT_T_SUPER, T_ref_use),
+                    "harm_vs_lit_040_070": _rmse_slope(hal_sh, lit_t0ref, LIT_T_PANEL_D, T_ref_use),
+                },
+                "t0_invariant_diff_harm_minus_lit": diff_M1_harm_minus_lit,
+                "t0_invariant_diff_anh_mean_minus_lit": {f"{t:.2f}": float(anh_t0lit_mean[f"{t:.2f}"] - lit_t0lit[f"{t:.2f}"]) for t in anh_Ts_ge040},
+                "t0_invariant_diff_anh_med_minus_lit": {f"{t:.2f}": float(anh_t0lit_med[f"{t:.2f}"] - lit_t0lit[f"{t:.2f}"]) for t in anh_Ts_ge040},
+            },
+            "regime_B_M_absorbed": {
+                "description": "T-independent multiplicity factor M = (nu_ref * t0_lit)^-1 ~ 3.0e3 (ln M = 8.01) relating 1/tau = M * Gamma_g exp(-E0/T), so only (T, dE)-variation of vibrational entropy and anharmonicity enters.",
+                "lnM": lnM_lit,
+                "M": float(np.exp(lnM_lit)),
                 "lit_Ea_shifts": lit_t0lit,
-                "harm_shifts": hlit_sh,
-                "harm_se": hlit_se,
-                "anh_mean_shifts": anh_t0lit_mean,
-                "anh_med_shifts": anh_t0lit_med,
-                "anh_tot_se": anh_tot_se,
-                "bare_vs_lit_metrics": _rmse_slope(bare_sh, lit_t0lit),
-                "harm_vs_lit_metrics": _rmse_slope(hlit_sh, lit_t0lit),
+                "harm_shifts": {f"{t:.2f}": hal_sh[f"{t:.2f}"] for t in LIT_T_PANEL_D},
+                "harm_se": {f"{t:.2f}": hal_se[f"{t:.2f}"] for t in LIT_T_PANEL_D},
+                "anh_mean_shifts": {f"{t:.2f}": anh_t0ref_mean[f"{t:.2f}"] for t in anh_Ts_ge040},
+                "anh_med_shifts": {f"{t:.2f}": anh_t0ref_med[f"{t:.2f}"] for t in anh_Ts_ge040},
+                "anh_tot_se": {f"{t:.2f}": anh_tot_se[f"{t:.2f}"] for t in anh_Ts_ge040},
+                "diff_harm_minus_lit": diff_Mabs_harm_minus_lit,
+                "diff_anh_mean_minus_lit": {f"{t:.2f}": float(anh_t0ref_mean[f"{t:.2f}"] - lit_t0lit[f"{t:.2f}"]) for t in anh_Ts_ge040},
+                "diff_anh_med_minus_lit": {f"{t:.2f}": float(anh_t0ref_med[f"{t:.2f}"] - lit_t0lit[f"{t:.2f}"]) for t in anh_Ts_ge040},
+                "harm_vs_lit_040_060": _rmse_slope(hal_sh, lit_t0lit, LIT_T_SUPER, T_ref_use),
+                "harm_vs_lit_040_070": _rmse_slope(hal_sh, lit_t0lit, LIT_T_PANEL_D, T_ref_use),
             },
-            "at_t0_ref": {
-                "log_t0": float(-log_nu_ref),
-                "t0": float(np.exp(-log_nu_ref)),
-                "lit_Ea_converted": lit_t0ref,
-                "harm_shifts": hal_sh,
-                "harm_se": hal_se,
-                "anh_mean_shifts": anh_t0ref_mean,
-                "anh_med_shifts": anh_t0ref_med,
-                "anh_tot_se": anh_tot_se,
-                "harm_vs_lit_metrics": _rmse_slope(hal_sh, lit_t0ref),
-            },
-            "at_t0_rh": {
+            "t0_free_Y_diagnostic": t0_free_Y,
+            "decomposition_040_050": decomp_040,
+            "decomposition_045_050": decomp_045,
+            "at_t0_rh_internal_N500": {
                 "log_t0": log_t0_rh,
                 "dEa_reh": dEa_reh,
                 "dEa_reh_se": dEa_reh_se,
-                "lit_Ea_converted": lit_t0rh,
+                "dEa_reh_T_ge_040_fit": reh_ge040["dEa_vs_ref"] if reh_ge040 else {},
+                "dEa_reh_T_ge_045_fit": reh_ge045["dEa_vs_ref"] if reh_ge045 else {},
+                "lit_Ea_converted_ge040": lit_t0rh,
                 "harm_shifts": hrh_sh,
                 "harm_se": hrh_se,
                 "anh_mean_shifts": anh_t0rh_mean,
                 "anh_med_shifts": anh_t0rh_med,
                 "anh_tot_se": anh_tot_se,
-                "harm_vs_reh_metrics": _rmse_slope(hrh_sh, dEa_reh) if dEa_reh else {},
-                "harm_vs_lit_metrics": _rmse_slope(hrh_sh, lit_t0rh),
+                "harm_vs_reh_040_060": _rmse_slope(hrh_sh, dEa_reh, LIT_T_SUPER, T_ref_use) if dEa_reh else {},
                 "reheat_kww_diag": reh["kww_diag"] if reh else [],
             },
-            "t0_invariant_diff_harm_minus_lit": diff_harm_minus_lit,
         },
-        "shortfall_decomposition_030_050": decomp,
-        "t0_lit_sensitivity": t0_sens,
+        "bare_benchmark_vs_ASEER_N2000": bare_bench,
+        "low_T_predictions_no_measured_Ea": low_T_pred,
+        "paired_harm_minus_bare_N500": paired_n500,
+        "paired_harm_minus_bare_N1000_pooled": paired_n1000,
+        "N1000_pooled_per_T": n1k_per_T,
+        "t0_convention_check": t0_conv,
         "dF_anh_stats": dF_anh_stats,
-        "anharmonic_estimators_030_050": anh_est,
+        "anharmonic_estimators_by_T": anh_est_by_T,
         "ols_meyer_neldel": ols_dict,
         "eq_md_tts_invariance": eq_inv,
         "window_robustness": win_rob,
         "power_law_robustness": pl_rob,
     }
 
-    # Print same-t0 verification summary
-    print("\n=== SAME-t0 COMPARISON (ref T=0.50, unnormalized F_T in [4,22]) ===")
-    print(f"{'T':>5} | {'bare':>11} | {'lit(t0_lit)':>11} {'harm(t0_lit)':>12} | {'lit(t0_ref)':>11} {'harm(t0_ref)':>12} | {'harm-lit':>8} | {'reh(t0_rh)':>10} {'harm(t0_rh)':>11}")
+    # Print clear T >= 0.40 conditional summary
+    print("\n=== T >= 0.40 COMPARISON AGAINST MEASURED Delta E_a^lit (Fig. 1d, ref T=0.50) ===")
+    print(f"{'T':>5} | {'dEa_lit':>7} | {'bare':>11} | {'M=1 h(lit)':>11} {'diff':>6} | {'M-abs h':>11} {'diff':>6} | {'M=1 anh_m':>11} {'med':>6} | {'M-abs anh_m':>11}")
     for T in sorted(Ts, reverse=True):
         tk = f"{T:.2f}"
-        l_lit = lit_t0lit.get(tk, float("nan"))
-        l_ref = lit_t0ref.get(tk, float("nan"))
-        df_hl = diff_harm_minus_lit.get(tk, float("nan"))
-        rh_v = dEa_reh.get(tk, float("nan"))
-        print(f"{T:5.2f} | {bare_sh[tk]:+5.2f}±{bare_se[tk]:.2f} | {l_lit:+11.2f} {hlit_sh[tk]:+6.2f}±{hlit_se[tk]:.2f} | "
-              f"{l_ref:+11.2f} {hal_sh[tk]:+6.2f}±{hal_se[tk]:.2f} | {df_hl:+8.2f} | {rh_v:+10.2f} {hrh_sh[tk]:+5.2f}±{hrh_se[tk]:.2f}")
-    print(f"\nShortfall decomposition (0.30 vs 0.50, t0-invariant): total={decomp['total_harm_minus_lit']:+.3f} "
-          f"= bare_N500_vs_N2000({decomp['N500_vs_N2000_bare']:+.3f}) + intrinsic_dSvib({decomp['intrinsic_dSvib_variation']:+.3f}) "
-          f"+ prefactor_gap({decomp['prefactor_entropy_gap']:+.3f})")
-    if anh_t0lit_mean:
-        print(f"Anharmonic TST at T=0.30 (vs T=0.50):")
-        print(f"  @ t0_lit: mean={anh_t0lit_mean['0.30']:+.2f}±{anh_tot_se['0.30']:.2f}, med={anh_t0lit_med['0.30']:+.2f} (vs lit +4.90)")
-        print(f"  @ t0_ref: mean={anh_t0ref_mean['0.30']:+.2f}±{anh_tot_se['0.30']:.2f}, med={anh_t0ref_med['0.30']:+.2f} (vs lit {lit_t0ref['0.30']:+.2f})")
-        print(f"  @ t0_rh : mean={anh_t0rh_mean['0.30']:+.2f}±{anh_tot_se['0.30']:.2f}, med={anh_t0rh_med['0.30']:+.2f} (vs melting-front reh {dEa_reh.get('0.30', float('nan')):+.2f})")
+        dEa = LIT_DEA_PANEL_D.get(T, float("nan"))
+        d1 = diff_M1_harm_minus_lit.get(tk, float("nan"))
+        d2 = diff_Mabs_harm_minus_lit.get(tk, float("nan"))
+        am1 = anh_t0lit_mean.get(tk, float("nan"))
+        amd1 = anh_t0lit_med.get(tk, float("nan"))
+        ase = anh_tot_se.get(tk, float("nan"))
+        am2 = anh_t0ref_mean.get(tk, float("nan"))
+        tag_t = "" if T >= 0.40 else " [no meas Ea]"
+        print(f"{T:5.2f} | {dEa:+7.3f} | {bare_sh[tk]:+5.2f}±{bare_se[tk]:.2f} | {hlit_sh[tk]:+5.2f}±{hlit_se[tk]:.2f} {d1:+6.2f} | "
+              f"{hal_sh[tk]:+5.2f}±{hal_se[tk]:.2f} {d2:+6.2f} | {am1:+5.2f}±{ase:.2f} {amd1:+6.2f} | {am2:+5.2f}±{ase:.2f}{tag_t}")
+
+    c = master["comparison_T_ge_040"]
+    mA5 = c["regime_A_M1_same_t0"]["at_t0_lit"]["harm_vs_lit_040_060"]
+    mB5 = c["regime_B_M_absorbed"]["harm_vs_lit_040_060"]
+    mA6 = c["regime_A_M1_same_t0"]["at_t0_lit"]["harm_vs_lit_040_070"]
+    mB6 = c["regime_B_M_absorbed"]["harm_vs_lit_040_070"]
+    print(f"\nHarmonic metrics on T in [0.40, 0.60] (n=5 / 4 non-ref):")
+    print(f"  Regime A (M=1, t0_lit): RMSE={mA5['rmse_all']:.3f} / {mA5['rmse_nonref']:.3f}, slope={mA5['slope']:.3f} (at t0_ref: slope={c['regime_A_M1_same_t0']['at_t0_ref']['harm_vs_lit_040_060']['slope']:.3f})")
+    print(f"  Regime B (M-absorbed) : RMSE={mB5['rmse_all']:.3f} / {mB5['rmse_nonref']:.3f}, slope={mB5['slope']:.3f}")
+    print(f"  Bare vs dEa_lit       : RMSE={c['bare_vs_lit_040_060']['rmse_all']:.3f} / {c['bare_vs_lit_040_060']['rmse_nonref']:.3f}, slope={c['bare_vs_lit_040_060']['slope']:.3f}")
+    print(f"Harmonic metrics on T in [0.40, 0.70] (n=6 / 5 non-ref):")
+    print(f"  Regime A (M=1, t0_lit): RMSE={mA6['rmse_all']:.3f} / {mA6['rmse_nonref']:.3f}, slope={mA6['slope']:.3f}")
+    print(f"  Regime B (M-absorbed) : RMSE={mB6['rmse_all']:.3f} / {mB6['rmse_nonref']:.3f}, slope={mB6['slope']:.3f}")
+    fy = t0_free_Y["harm_fit_040_060"]
+    print(f"t0-free Delta Y(T) fit [0.40, 0.60]: ln M_eff = {fy['lnM_eff']:+.2f} ± {fy['lnM_eff_se']:.2f} "
+          f"(RMS free={fy['rms_free_M']:.3f}, fixed lnM=8.01={fy['rms_M_fixed']:.3f}, M=1={fy['rms_M1']:.3f})")
+    print(f"T=0.40 decomposition (M=1): {decomp_040['total_M1_harm_minus_lit']:+.3f} = prefactor({decomp_040['prefactor_gap_term']:+.3f}) "
+          f"+ intrinsic_dSvib({decomp_040['intrinsic_dSvib_variation']:+.3f}±{decomp_040['intrinsic_dSvib_paired_se']:.3f}) "
+          f"+ bare_vs_lit({decomp_040['N500_bare_minus_lit_dEa']:+.3f})")
 
     out_path = os.path.join(DATA_DIR, args.out)
     with open(out_path, "w") as f:

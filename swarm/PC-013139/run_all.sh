@@ -50,14 +50,21 @@ python3 "${DIR}/stage2_aseer_hessian.py" --N 1000 \
   --max_pairs 65 --max_exc 60 --save_full_n 8 --workers "${WORKERS}" --out_suffix N1000
 python3 "${DIR}/n1000_check.py" --seeds 2,3 --temps 0.50,0.30 --workers "${WORKERS}" \
   --out excitations_N1000_t050_t030.json
+python3 "${DIR}/n1000_check.py" --seeds 2,3 --temps 0.40 --eq_temps 0.60,0.50,0.45,0.40 --workers "${WORKERS}" \
+  --out excitations_N1000_t040.json
+python3 "${DIR}/n1000_check.py" --seeds 4,5 --temps 0.50,0.40 --eq_temps 0.60,0.50,0.45,0.40 --workers "${WORKERS}" \
+  --out excitations_N1000_t050_t040_s45.json
 
 # 5. Stage 3 & Stage 4: Anharmonic US+WHAM + direct MD validation + analysis + figures
 python3 "${DIR}/make_stage3_jobs.py" --suite prod_N500 --out_json "${TMP_DIR}/prod_N500_jobs.json"
 python3 "${DIR}/stage3_anharmonic.py" --jobs_json "${TMP_DIR}/prod_N500_jobs.json" --out anh_N500_prod.json --workers "${WORKERS}"
 python3 "${DIR}/stage3_anharmonic.py" --jobs_json "${TMP_DIR}/stage3_cv0_clean.json" --out anh_N500_cv0_clean.json --workers "${WORKERS}"
+python3 "${DIR}/t045_anh_check.py" --seeds 0,1,2,3 --n_pick 10 --r_cage 0.72 --workers "${WORKERS}" \
+  --out anh_N500_T045.json
 python3 "${DIR}/direct_rate_check.py" --tag N500_T0.50_s0 --exc_idx 17 \
   --temps 0.35,0.45,0.50,0.60 --n_traj 250 --out direct_rate_e17.json
 python3 "${DIR}/bc_diagnostic.py" --n_traj 150 --workers "${WORKERS}" --out bc_diagnostic_N500.json
+python3 "${DIR}/t040_bc_diagnostic.py" --n_traj 150 --workers "${WORKERS}" --out bc_diagnostic_T040_N500.json
 python3 "${DIR}/stage4_analyze.py" --N 500 --exc_file "${DIR}/data/excitations_N500_clean.json" \
   --out analysis_N500_clean.json --master_out master_metrics_N500.json
 python3 "${DIR}/make_figures.py"

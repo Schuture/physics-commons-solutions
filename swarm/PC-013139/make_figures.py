@@ -20,7 +20,6 @@ def make_all():
         "figure.dpi": 150, "savefig.bbox": "tight",
     })
 
-    # Ensure master_metrics_N500.json exists (or load it directly)
     mm_path = os.path.join(DATA_DIR, "master_metrics_N500.json")
     if not os.path.exists(mm_path):
         sys.path.insert(0, _DIR)
@@ -37,12 +36,15 @@ def make_all():
     for r in recs5:
         by_T5.setdefault(r["T"], []).append(r)
     Ts = sorted(by_T5.keys())
-    T_ref = 0.50
     log_nu_ref = mm["log_nu_ref"]
     log_t0_lit = mm["log_t0_lit"]
+    lnM_lit = mm["lnM_nu_ref_t0_lit"]
 
-    anh_path = os.path.join(DATA_DIR, "anh_N500_cv0_clean.json")
-    anh = json.load(open(anh_path)) if os.path.exists(anh_path) else []
+    anh = []
+    for fname in ("anh_N500_cv0_clean.json", "anh_N500_T045.json"):
+        p = os.path.join(DATA_DIR, fname)
+        if os.path.exists(p):
+            anh.extend(json.load(open(p)))
 
     # --- Figure 1: Unnormalized cumulative spectrum F_T(x) & collapse (bare vs harmonic) ---
     fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.0))
@@ -57,7 +59,6 @@ def make_all():
         fb = (np.arange(1, len(eb) + 1)) / cfg5[T]
         axes[0].plot(eb, fb, color=col, lw=1.6, label=f"T={T:.2f}")
         axes[1].plot(eb - sh_bare[T], fb, color=col, lw=1.5, alpha=0.85)
-        # Note: Delta F_harm(T; t0) - Delta E_g^harm(T; t0) is identical for any fixed t0 up to a global constant
         fh = np.sort([r["dE_f"] - r["T"] * (r["log_nu_eff"] - log_nu_ref) for r in by_T5[T]])
         fhc = (np.arange(1, len(fh) + 1)) / cfg5[T]
         axes[2].plot(fh - sh_hal[T], fhc, color=col, lw=1.5, alpha=0.85)
@@ -112,12 +113,13 @@ def make_all():
         loc_m.append(np.mean(vl)); loc_se.append(np.std(vl, ddof=1) / np.sqrt(len(vl)))
     axes[1].errorbar(Ts, full_m, yerr=full_se, fmt="o-", color="navy", lw=2, label=r"Full-box $\ln \nu_{\rm eff}$ ($N=500$)")
     axes[1].errorbar(Ts, loc_m, yerr=loc_se, fmt="s--", color="darkorange", lw=2, label=r"Local shell ($R=3.5$) $\ln \nu_{\rm loc}$")
-    n1k_path = os.path.join(DATA_DIR, "excitations_N1000.json")
-    n1k_ext_path = os.path.join(DATA_DIR, "excitations_N1000_t050_t030.json")
-    if os.path.exists(n1k_path):
-        d1k_recs = list(json.load(open(n1k_path))["records"])
-        if os.path.exists(n1k_ext_path):
-            d1k_recs.extend(json.load(open(n1k_ext_path))["records"])
+
+    d1k_recs = []
+    for fname in ("excitations_N1000.json", "excitations_N1000_t050_t030.json", "excitations_N1000_t040.json", "excitations_N1000_t050_t040_s45.json"):
+        p = os.path.join(DATA_DIR, fname)
+        if os.path.exists(p):
+            d1k_recs.extend(json.load(open(p))["records"])
+    if d1k_recs:
         by1k = {}
         for r in d1k_recs:
             by1k.setdefault(round(r["T"], 2), []).append(r)
@@ -125,7 +127,7 @@ def make_all():
         fm1 = [np.mean([r["log_nu_eff"] for r in by1k[t]]) for t in T1k]
         fs1 = [np.std([r["log_nu_eff"] for r in by1k[t]], ddof=1) / np.sqrt(len(by1k[t])) for t in T1k]
         lm1 = [np.mean([r["log_nu_loc"] for r in by1k[t] if np.isfinite(r["log_nu_loc"])]) for t in T1k]
-        axes[1].errorbar(T1k, fm1, yerr=fs1, fmt="^", color="teal", ms=7, label=r"Full-box ($N=1000$, $n=190$)")
+        axes[1].errorbar(T1k, fm1, yerr=fs1, fmt="^", color="teal", ms=7, label=rf"Full-box ($N=1000$, $n={len(d1k_recs)}$)")
         axes[1].plot(T1k, lm1, "v", color="brown", ms=6, label=r"Local shell ($N=1000$)")
     axes[1].axhline(0, color="gray", lw=0.8, ls=":")
     axes[1].set_xlabel(r"Parent temperature $T$")
@@ -195,83 +197,127 @@ def make_all():
     fig.savefig(os.path.join(FIG_DIR, "fig3_anharmonic_validation.png"))
     plt.close(fig)
 
-    # --- Figure 4: Same-t0 master comparison across all three prefactors ---
-    st0 = mm["same_t0_comparison"]
-    fig, axes = plt.subplots(1, 3, figsize=(14.6, 4.4), sharey=False, gridspec_kw={"wspace": 0.25})
-    lit_T = sorted(float(k) for k in st0["at_t0_lit"]["lit_Ea_shifts"].keys())
-    anh_T = sorted(float(k) for k in st0["at_t0_lit"]["anh_mean_shifts"].keys())
+    # --- Figure 4: T >= 0.40 conditional comparison under both prefactor regimes + t0-free test ---
+    cmp = mm["comparison_T_ge_040"]
+    regA = cmp["regime_A_M1_same_t0"]["at_t0_lit"]
+    regB = cmp["regime_B_M_absorbed"]
+    rh = cmp["at_t0_rh_internal_N500"]
+    y_diag = cmp["t0_free_Y_diagnostic"]
 
-    # Panel (a): Matched macroscopic prefactor t0 = t0_lit (ln t0_lit = -7.58)
-    ax = axes[0]
-    y_bare = [mm["bare_shifts"][f"{t:.2f}"] for t in Ts]
-    e_bare = [mm["bare_se"][f"{t:.2f}"] for t in Ts]
-    y_hlit = [st0["at_t0_lit"]["harm_shifts"][f"{t:.2f}"] for t in Ts]
-    e_hlit = [st0["at_t0_lit"]["harm_se"][f"{t:.2f}"] for t in Ts]
-    # Shaded sensitivity band for t0_lit = (2.7 ± 1.3)e-5 * tau_on
-    lt0_lo = np.log(1.4e-5 * 18.9)
-    lt0_hi = np.log(4.0e-5 * 19.8)
-    y_lo = [y_hlit[i] - (Ts[i] - 0.50) * (lt0_lo - log_t0_lit) for i in range(len(Ts))]
-    y_hi = [y_hlit[i] - (Ts[i] - 0.50) * (lt0_hi - log_t0_lit) for i in range(len(Ts))]
-    ax.fill_between(Ts, np.minimum(y_lo, y_hi), np.maximum(y_lo, y_hi), color="teal", alpha=0.14, label=r"$t_0^{\rm lit}$ uncertainty")
-    ax.plot(lit_T, [st0["at_t0_lit"]["lit_Ea_shifts"][f"{t:.2f}"] for t in lit_T], "k*", ms=9, zorder=5,
-            label=r"Ji et al. $\Delta E_a^{\rm lit}(t_0^{\rm lit})$ ($N=2000$)")
-    ax.errorbar(Ts, y_bare, yerr=e_bare, fmt="o:", color="navy", lw=1.4, ms=4.5, alpha=0.75,
-                label=r"Bare $\Delta E_g^{\rm bare}$ ($N=500, T=0$)")
-    ax.errorbar(Ts, y_hlit, yerr=e_hlit, fmt="s-", color="teal", lw=2.0, ms=5.5,
-                label=r"Harmonic TST ($t_0^{\rm lit}$)")
-    ax.errorbar(anh_T, [st0["at_t0_lit"]["anh_mean_shifts"][f"{t:.2f}"] for t in anh_T],
-                yerr=[st0["at_t0_lit"]["anh_tot_se"][f"{t:.2f}"] for t in anh_T],
-                fmt="D-", color="purple", lw=2.0, ms=5.5, label=r"Anharmonic TST mean ($t_0^{\rm lit}$)")
-    ax.plot(anh_T, [st0["at_t0_lit"]["anh_med_shifts"][f"{t:.2f}"] for t in anh_T],
-            "^--", color="magenta", lw=1.2, ms=5.5, mfc="none", label=r"Anharmonic TST median ($t_0^{\rm lit}$)")
-    ax.annotate("", xy=(0.283, 2.61), xytext=(0.283, 4.90), arrowprops=dict(arrowstyle="<->", color="crimson", lw=1.4))
-    ax.text(0.275, 3.75, r"$-2.29$", color="crimson", fontsize=8.5, fontweight="bold", va="center", ha="right")
+    fig, axes = plt.subplots(2, 2, figsize=(12.6, 8.6), gridspec_kw={"wspace": 0.24, "hspace": 0.30})
+    lit_T = sorted(float(k) for k in cmp["lit_Ea_panel_d"].keys())
+    lit_T_direct = [t for t in lit_T if t >= 0.44]
+    lit_T_tts = [t for t in lit_T if t < 0.44]
+    Ts_ge = [t for t in Ts if t >= 0.40 - 1e-6]
+    Ts_lt = [t for t in Ts if t <= 0.40 + 1e-6]
+    anh_T_all = sorted(float(k) for k in mm["dF_anh_stats"].keys())
+    anh_T_ge = [t for t in anh_T_all if t >= 0.40 - 1e-6]
+    anh_T_lt = [t for t in anh_T_all if t <= 0.40 + 1e-6]
+
+    # Helper to compute full anharmonic arrays across all anh_T_all
+    m50 = mm["dF_anh_stats"]["0.50"]["trim45_mean"]
+    se50 = mm["dF_anh_stats"]["0.50"]["trim45_se"]
+    med50 = mm["dF_anh_stats"]["0.50"]["median"]
+    anh_lit_m = {t: mm["harm_t0lit_shifts"][f"{t:.2f}"] + (mm["dF_anh_stats"][f"{t:.2f}"]["trim45_mean"] - m50) for t in anh_T_all}
+    anh_lit_md = {t: mm["harm_t0lit_shifts"][f"{t:.2f}"] + (mm["dF_anh_stats"][f"{t:.2f}"]["median"] - med50) for t in anh_T_all}
+    anh_ref_m = {t: mm["harm_al_shifts"][f"{t:.2f}"] + (mm["dF_anh_stats"][f"{t:.2f}"]["trim45_mean"] - m50) for t in anh_T_all}
+    anh_ref_md = {t: mm["harm_al_shifts"][f"{t:.2f}"] + (mm["dF_anh_stats"][f"{t:.2f}"]["median"] - med50) for t in anh_T_all}
+    anh_se = {t: (0.0 if abs(t - 0.50) < 1e-6 else float(np.hypot(mm["harm_t0lit_se"][f"{t:.2f}"], np.hypot(mm["dF_anh_stats"][f"{t:.2f}"]["trim45_se"], se50)))) for t in anh_T_all}
+
+    # Panel (a): Regime A (M = 1, matched t0 = t0_lit)
+    ax = axes[0, 0]
+    ax.axvspan(0.27, 0.385, color="lightgray", alpha=0.35, label=r"No measured $\Delta E_a$ ($T<0.40$)")
+    ax.plot(lit_T_direct, [cmp["lit_Ea_panel_d"][f"{t:.2f}"] for t in lit_T_direct], "k*", ms=9.5, zorder=6,
+            label=r"Ji et al. Fig. 1d $\Delta E_a^{\rm lit}$ (direct)")
+    ax.plot(lit_T_tts, [cmp["lit_Ea_panel_d"][f"{t:.2f}"] for t in lit_T_tts], "k*", ms=9.5, mfc="white", mew=1.3, zorder=6,
+            label=r"Ji et al. Fig. 1d $\Delta E_a^{\rm lit}$ (TTS, $T=0.40$)")
+    ax.errorbar(Ts_ge, [mm["bare_shifts"][f"{t:.2f}"] for t in Ts_ge], yerr=[mm["bare_se"][f"{t:.2f}"] for t in Ts_ge],
+                fmt="o:", color="navy", lw=1.3, ms=4.2, alpha=0.7, label=r"Bare $\Delta E_g^{\rm bare}$ ($N=500$)")
+    ax.plot(Ts_lt, [mm["bare_shifts"][f"{t:.2f}"] for t in Ts_lt], "o:", color="navy", lw=1.1, ms=4.0, alpha=0.45, mfc="white")
+    ax.errorbar(Ts_ge, [mm["harm_t0lit_shifts"][f"{t:.2f}"] for t in Ts_ge], yerr=[mm["harm_t0lit_se"][f"{t:.2f}"] for t in Ts_ge],
+                fmt="s-", color="teal", lw=2.0, ms=5.5, label=r"Harmonic TST ($M=1$, $t_0^{\rm lit}$)")
+    ax.errorbar(Ts_lt, [mm["harm_t0lit_shifts"][f"{t:.2f}"] for t in Ts_lt], yerr=[mm["harm_t0lit_se"][f"{t:.2f}"] for t in Ts_lt],
+                fmt="s--", color="teal", lw=1.3, ms=5.0, mfc="white", alpha=0.65)
+    ax.errorbar(anh_T_ge, [anh_lit_m[t] for t in anh_T_ge], yerr=[anh_se[t] for t in anh_T_ge],
+                fmt="D-", color="purple", lw=2.0, ms=5.5, label=r"Anharmonic TST mean ($M=1$)")
+    ax.errorbar(anh_T_lt, [anh_lit_m[t] for t in anh_T_lt], yerr=[anh_se[t] for t in anh_T_lt],
+                fmt="D--", color="purple", lw=1.3, ms=5.0, mfc="white", alpha=0.65)
+    ax.plot(anh_T_ge, [anh_lit_md[t] for t in anh_T_ge], "^:", color="magenta", lw=1.1, ms=5.2, mfc="none", label=r"Anharmonic TST median ($M=1$)")
     ax.axhline(0, color="gray", ls=":", lw=0.8)
     ax.set_xlabel(r"Temperature $T$")
     ax.set_ylabel(r"Barrier shift relative to $T_{\rm ref}=0.50$")
-    ax.set_title(r"(a) Matched $t_0 = t_0^{\rm lit}$ ($\ln t_0 = -7.58$)")
-    ax.set_xlim(0.215, 0.725); ax.set_ylim(-4.2, 6.2); ax.grid(alpha=0.25); ax.legend(frameon=False, fontsize=7.2, loc="upper right")
+    ax.set_title(r"(a) Regime A: $M=1$ (matched $t_0=t_0^{\rm lit}$, $\ln t_0=-7.58$)")
+    ax.set_xlim(0.27, 0.725); ax.set_ylim(-4.2, 5.2); ax.grid(alpha=0.25); ax.legend(frameon=False, fontsize=7.1, loc="upper right")
 
-    # Panel (b): Matched single-barrier clock t0 = 1/nu_ref = 1/0.653 (ln t0 = +0.426)
-    ax = axes[1]
-    y_href = [st0["at_t0_ref"]["harm_shifts"][f"{t:.2f}"] for t in Ts]
-    e_href = [st0["at_t0_ref"]["harm_se"][f"{t:.2f}"] for t in Ts]
-    ax.plot(lit_T, [st0["at_t0_ref"]["lit_Ea_converted"][f"{t:.2f}"] for t in lit_T], "k*", ms=9, zorder=5,
-            label=r"Ji et al. $\Delta E_a^{\rm lit} \to t_0=1/0.653$")
-    ax.errorbar(Ts, y_href, yerr=e_href, fmt="s-", color="teal", lw=2.0, ms=5.5,
-                label=r"Harmonic TST ($t_0=1/0.653$)")
-    ax.errorbar(anh_T, [st0["at_t0_ref"]["anh_mean_shifts"][f"{t:.2f}"] for t in anh_T],
-                yerr=[st0["at_t0_ref"]["anh_tot_se"][f"{t:.2f}"] for t in anh_T],
-                fmt="D-", color="purple", lw=2.0, ms=5.5, label=r"Anharmonic TST mean ($t_0=1/0.653$)")
-    ax.plot(anh_T, [st0["at_t0_ref"]["anh_med_shifts"][f"{t:.2f}"] for t in anh_T],
-            "^--", color="magenta", lw=1.2, ms=5.5, mfc="none", label=r"Anharmonic TST median ($t_0=1/0.653$)")
-    ax.annotate("", xy=(0.283, 4.21), xytext=(0.283, 6.50), arrowprops=dict(arrowstyle="<->", color="crimson", lw=1.4))
-    ax.text(0.275, 5.35, r"$-2.29$" + "\n(same)", color="crimson", fontsize=8.0, fontweight="bold", va="center", ha="right")
+    # Panel (b): Regime B (T-independent M = (nu_ref * t0_lit)^-1 absorbed)
+    ax = axes[0, 1]
+    ax.axvspan(0.27, 0.385, color="lightgray", alpha=0.35, label=r"No measured $\Delta E_a$ ($T<0.40$)")
+    ax.plot(lit_T_direct, [cmp["lit_Ea_panel_d"][f"{t:.2f}"] for t in lit_T_direct], "k*", ms=9.5, zorder=6,
+            label=r"Ji et al. Fig. 1d $\Delta E_a^{\rm lit}$ (direct)")
+    ax.plot(lit_T_tts, [cmp["lit_Ea_panel_d"][f"{t:.2f}"] for t in lit_T_tts], "k*", ms=9.5, mfc="white", mew=1.3, zorder=6,
+            label=r"Ji et al. Fig. 1d $\Delta E_a^{\rm lit}$ (TTS, $T=0.40$)")
+    ax.errorbar(Ts_ge, [mm["bare_shifts"][f"{t:.2f}"] for t in Ts_ge], yerr=[mm["bare_se"][f"{t:.2f}"] for t in Ts_ge],
+                fmt="o:", color="navy", lw=1.3, ms=4.2, alpha=0.7, label=r"Bare $\Delta E_g^{\rm bare}$ ($N=500$)")
+    ax.plot(Ts_lt, [mm["bare_shifts"][f"{t:.2f}"] for t in Ts_lt], "o:", color="navy", lw=1.1, ms=4.0, alpha=0.45, mfc="white")
+    ax.errorbar(Ts_ge, [mm["harm_al_shifts"][f"{t:.2f}"] for t in Ts_ge], yerr=[mm["harm_al_se"][f"{t:.2f}"] for t in Ts_ge],
+                fmt="s-", color="teal", lw=2.0, ms=5.5, label=r"Harmonic TST ($M$-absorbed)")
+    ax.errorbar(Ts_lt, [mm["harm_al_shifts"][f"{t:.2f}"] for t in Ts_lt], yerr=[mm["harm_al_se"][f"{t:.2f}"] for t in Ts_lt],
+                fmt="s--", color="teal", lw=1.3, ms=5.0, mfc="white", alpha=0.65)
+    ax.errorbar(anh_T_ge, [anh_ref_m[t] for t in anh_T_ge], yerr=[anh_se[t] for t in anh_T_ge],
+                fmt="D-", color="purple", lw=2.0, ms=5.5, label=r"Anharmonic TST mean ($M$-absorbed)")
+    ax.errorbar(anh_T_lt, [anh_ref_m[t] for t in anh_T_lt], yerr=[anh_se[t] for t in anh_T_lt],
+                fmt="D--", color="purple", lw=1.3, ms=5.0, mfc="white", alpha=0.65)
+    ax.plot(anh_T_ge, [anh_ref_md[t] for t in anh_T_ge], "^:", color="magenta", lw=1.1, ms=5.2, mfc="none", label=r"Anharmonic TST median ($M$-absorbed)")
     ax.axhline(0, color="gray", ls=":", lw=0.8)
     ax.set_xlabel(r"Temperature $T$")
-    ax.set_title(r"(b) Matched $t_0 = 1/0.653$ ($\ln t_0 = +0.43$)")
-    ax.set_xlim(0.20, 0.725); ax.set_ylim(-4.2, 7.4); ax.grid(alpha=0.25); ax.legend(frameon=False, fontsize=7.2, loc="upper right")
+    ax.set_ylabel(r"Barrier shift relative to $T_{\rm ref}=0.50$")
+    ax.set_title(r"(b) Regime B: $T$-independent $M=(\nu_{\rm ref} t_0^{\rm lit})^{-1}$ ($\ln M=8.01$)")
+    ax.set_xlim(0.27, 0.725); ax.set_ylim(-4.2, 6.2); ax.grid(alpha=0.25); ax.legend(frameon=False, fontsize=7.1, loc="upper right")
 
-    # Panel (c): Internal N=500 matched t0 = t0_reh (with explicit melting-front shading)
-    ax = axes[2]
-    rh_T = sorted(float(k) for k in st0["at_t0_rh"]["dEa_reh"].keys())
-    y_hrh = [st0["at_t0_rh"]["harm_shifts"][f"{t:.2f}"] for t in Ts]
-    e_hrh = [st0["at_t0_rh"]["harm_se"][f"{t:.2f}"] for t in Ts]
-    ax.axvspan(0.28, 0.42, color="salmon", alpha=0.16, label=r"Melting fronts ($\beta_{\rm reh}=1.6\text{–}2.8$)")
-    ax.plot(lit_T, [st0["at_t0_rh"]["lit_Ea_converted"][f"{t:.2f}"] for t in lit_T], "k*", ms=8, alpha=0.65,
-            label=r"Ji et al. $\Delta E_a^{\rm lit} \to t_0^{\rm reh}$")
-    ax.errorbar(rh_T, [st0["at_t0_rh"]["dEa_reh"][f"{t:.2f}"] for t in rh_T],
-                yerr=[st0["at_t0_rh"]["dEa_reh_se"][f"{t:.2f}"] for t in rh_T],
-                fmt="X", color="crimson", ms=7.5, zorder=5, label=r"Reheating $\Delta E_a^{\rm reh}$ ($N=500$)")
-    ax.errorbar(Ts, y_hrh, yerr=e_hrh, fmt="^-", color="darkorange", lw=2.0, ms=5.5,
-                label=r"Harmonic TST ($t_0^{\rm reh}$)")
-    ax.errorbar(anh_T, [st0["at_t0_rh"]["anh_mean_shifts"][f"{t:.2f}"] for t in anh_T],
-                yerr=[st0["at_t0_rh"]["anh_tot_se"][f"{t:.2f}"] for t in anh_T],
-                fmt="D-", color="purple", lw=2.0, ms=5.5, label=r"Anharmonic TST mean ($t_0^{\rm reh}$)")
+    # Panel (c): Strictly t0-free diagnostic Delta Y(T) = [T ln(tau * Gamma_g)]_{0.50}^T = -(T-0.50) ln M
+    ax = axes[1, 0]
+    xg = np.linspace(-0.115, 0.215, 100)
+    ax.axhline(0.0, color="k", ls="--", lw=1.2, label=r"$M=1$ ($\ln M=0$)")
+    ax.plot(xg, -lnM_lit * xg, "-.", color="darkorange", lw=1.6, label=rf"Constant $M=(\nu_{{\rm ref}} t_0^{{\rm lit}})^{{-1}}$ ($\ln M={lnM_lit:.2f}$)")
+    fy = y_diag["harm_fit_040_060"]
+    xg_s = np.linspace(-0.115, 0.115, 50)
+    ax.plot(xg_s, -fy["lnM_eff"] * xg_s, ":", color="teal", lw=1.6,
+            label=rf"Harm. fit $[0.40,0.60]$: $\ln M_{{\rm eff}}={fy['lnM_eff']:.2f}\pm{fy['lnM_eff_se']:.2f}$")
+    T_s = [0.40, 0.45, 0.50, 0.54, 0.60]
+    ax.errorbar([t - 0.50 for t in T_s], [y_diag["dY_harm"][f"{t:.2f}"] for t in T_s],
+                yerr=[mm["harm_t0lit_se"][f"{t:.2f}"] for t in T_s],
+                fmt="s", color="teal", ms=6.0, lw=1.6, zorder=5, label=r"Harmonic $\Delta Y(T)$ ($T\in[0.40,0.60]$)")
+    ax.errorbar([0.70 - 0.50], [y_diag["dY_harm"]["0.70"]], yerr=[mm["harm_t0lit_se"]["0.70"]],
+                fmt="s", color="teal", mfc="white", ms=6.0, alpha=0.65, label=r"Harmonic $\Delta Y(0.70)$ ($T_{\rm on}$)")
+    ax.errorbar([t - 0.50 for t in anh_T_ge], [y_diag["dY_anh_mean"][f"{t:.2f}"] for t in anh_T_ge],
+                yerr=[anh_se[t] for t in anh_T_ge],
+                fmt="D", color="purple", ms=5.8, lw=1.6, zorder=6, label=r"Anharmonic mean $\Delta Y(T)$")
+    ax.plot([t - 0.50 for t in anh_T_ge], [y_diag["dY_anh_med"][f"{t:.2f}"] for t in anh_T_ge],
+            "^", color="magenta", ms=5.5, mfc="none", zorder=6, label=r"Anharmonic median $\Delta Y(T)$")
+    ax.axvline(0.0, color="gray", ls=":", lw=0.8)
+    ax.set_xlabel(r"$T - T_{\rm ref}$ ($T_{\rm ref} = 0.50$, $T \geq 0.40$ only)")
+    ax.set_ylabel(r"$\Delta Y(T) = \Delta E_a^{\rm lit}(T;t_0) - \Delta E_g^{\rm FT}(T;t_0)$")
+    ax.set_title(r"(c) $t_0$-free test: $\Delta Y(T) = -(T-0.50)\ln M$")
+    ax.set_xlim(-0.125, 0.225); ax.set_ylim(-2.0, 2.25); ax.grid(alpha=0.25); ax.legend(frameon=False, fontsize=7.0, loc="upper right")
+
+    # Panel (d): Internal N=500 reheating at matched t0 = t0_reh (explicit melting-front shading)
+    ax = axes[1, 1]
+    rh_T = sorted(float(k) for k in rh["dEa_reh"].keys())
+    ax.axvspan(0.27, 0.42, color="salmon", alpha=0.18, label=r"Melting fronts ($\beta_{\rm reh}=1.6\text{–}2.8$)")
+    ax.plot(lit_T_direct, [rh["lit_Ea_converted_ge040"][f"{t:.2f}"] for t in lit_T_direct], "k*", ms=8.5, alpha=0.7,
+            label=r"Ji et al. Fig. 1d $\to t_0^{\rm reh}$ ($T\geq 0.40$)")
+    ax.plot(lit_T_tts, [rh["lit_Ea_converted_ge040"][f"{t:.2f}"] for t in lit_T_tts], "k*", ms=8.5, mfc="white", alpha=0.8)
+    ax.errorbar(rh_T, [rh["dEa_reh"][f"{t:.2f}"] for t in rh_T], yerr=[rh["dEa_reh_se"][f"{t:.2f}"] for t in rh_T],
+                fmt="X", color="crimson", ms=7.2, zorder=5, label=r"Reheating $\Delta E_a^{\rm reh}$ ($N=500$)")
+    ax.errorbar(Ts, [rh["harm_shifts"][f"{t:.2f}"] for t in Ts], yerr=[rh["harm_se"][f"{t:.2f}"] for t in Ts],
+                fmt="^-", color="darkorange", lw=1.9, ms=5.2, label=r"Harmonic TST ($t_0^{\rm reh}$)")
+    ax.errorbar(anh_T_all, [rh["anh_mean_shifts"][f"{t:.2f}"] for t in anh_T_all], yerr=[anh_se[t] for t in anh_T_all],
+                fmt="D-", color="purple", lw=1.8, ms=5.0, label=r"Anharmonic TST mean ($t_0^{\rm reh}$)")
     ax.axhline(0, color="gray", ls=":", lw=0.8)
     ax.set_xlabel(r"Temperature $T$")
-    ax.set_title(r"(c) Internal $N=500$, $t_0 = t_0^{\rm reh}$ (front-affected)")
-    ax.set_xlim(0.28, 0.72); ax.set_ylim(-4.2, 6.2); ax.grid(alpha=0.25); ax.legend(frameon=False, fontsize=7.0, loc="upper right")
+    ax.set_ylabel(r"Barrier shift relative to $T_{\rm ref}=0.50$")
+    ax.set_title(r"(d) Internal $N=500$ reheating ($t_0=t_0^{\rm reh}$, front-affected)")
+    ax.set_xlim(0.27, 0.725); ax.set_ylim(-3.4, 5.2); ax.grid(alpha=0.25); ax.legend(frameon=False, fontsize=7.1, loc="upper right")
 
     fig.savefig(os.path.join(FIG_DIR, "fig4_master_comparison.png"))
     plt.close(fig)
