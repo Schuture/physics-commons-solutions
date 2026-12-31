@@ -216,6 +216,7 @@ if __name__ == "__main__":
     os.makedirs(out_dir, exist_ok=True)
     reg2_amps, reg3_amps = _load_sc_regime_amps(out_dir)
     results = {"checks": {}, "convergence": [], "models_comparison": {}, "fflo_scan": [], "gamma_T_sensitivity": [],
+               "modelB_Q1peaked_pairing_dominated_kappa": {},
                "regime_amps_used": {"RegimeII_h0.36": list(reg2_amps), "RegimeIII_h0.36": list(reg3_amps)}}
     GAM = 0.05
     TEMP = 0.02
@@ -300,6 +301,32 @@ if __name__ == "__main__":
             m_rows.append(row)
             print(f"    {label:52s}: d_par={row['d_par_pct']:+6.2f}%, d_perp={row['d_perp_pct']:+6.2f}%, kap_||/kap_perp={row['ratio']:.4f}")
         results["models_comparison"][mname] = {"baseline": k0_d, "rows": m_rows}
+
+    # ===== THERMAL CONDUCTIVITY OF EXACT NONLINEAR Q1-PEAKED PAIRING-DOMINATED MODEL B STATE =====
+    mB_pd_amps = (0.35410, 0.06093, +0.15130, +0.17586)
+    s2_path = os.path.join(out_dir, "script2_results.json")
+    if os.path.isfile(s2_path):
+        d2 = json.load(open(s2_path))
+        for row_b in d2.get("modelB_Q1peaked_pairing_dominated_NL", {}).get("rows", []):
+            if abs(row_b["h"] - 0.30) < 1e-6:
+                mB_pd_amps = (float(row_b["Delta_d"]), float(row_b["M_sdw_rms"]), float(row_b["D_im_dz_rms"]), float(row_b["D_re_dd_rms"]))
+    Dd_b, M_b, Im_b, Re_b = mB_pd_amps
+    k0_bd, k0_bdb, _ = compute_kappa_exact(1, 0, 360, 180, MODELS["ModelB_hotspot"], Delta0=Dd_b, h=0.30, Gamma=GAM, T=TEMP)
+    kd_b, kdb_b, _ = compute_kappa_exact(9, 4, 40, 180, MODELS["ModelB_hotspot"], Delta0=Dd_b, h=0.30,
+                                         M_sdw_rms=M_b, D_im_dz_rms=Im_b, D_re_dd_rms=Re_b, Gamma=GAM, T=TEMP)
+    k0_b41 = results["models_comparison"]["ModelB_hotspot"]["baseline"]
+    kd_b41, kdb_b41, _ = compute_kappa_exact(9, 4, 40, 180, MODELS["ModelB_hotspot"], Delta0=0.40, h=0.25,
+                                             M_sdw_rms=M_b, D_im_dz_rms=Im_b, D_re_dd_rms=Re_b, Gamma=GAM, T=TEMP)
+    results["modelB_Q1peaked_pairing_dominated_kappa"] = {
+        "amps_h0.30": {"Delta_d": Dd_b, "M": M_b, "D_im": Im_b, "D_re": Re_b},
+        "at_h0.30_SC_Dd": {"baseline": k0_bd, "kap_par": kd_b, "kap_perp": kdb_b,
+                           "d_par_pct": 100*(kd_b/k0_bd - 1), "d_perp_pct": 100*(kdb_b/k0_bdb - 1), "ratio": kd_b/kdb_b},
+        "at_Table41_baseline": {"baseline": k0_b41, "kap_par": kd_b41, "kap_perp": kdb_b41,
+                                "d_par_pct": 100*(kd_b41/k0_b41 - 1), "d_perp_pct": 100*(kdb_b41/k0_b41 - 1), "ratio": kd_b41/kdb_b41},
+    }
+    print(f"\n=== MODEL B Q1-PEAKED PAIRING-DOMINATED NL STATE (h=0.30, |Dt|/M=3.81) THERMAL CONDUCTIVITY ===")
+    print(f"  at h=0.30 (Dd={Dd_b:.4f}): d_par={100*(kd_b/k0_bd-1):+.2f}%, d_perp={100*(kdb_b/k0_bdb-1):+.2f}%, ratio={kd_b/kdb_b:.4f}")
+    print(f"  at Table 4.1 baseline:     d_par={100*(kd_b41/k0_b41-1):+.2f}%, d_perp={100*(kdb_b41/k0_b41-1):+.2f}%, ratio={kd_b41/kdb_b41:.4f}")
 
     # ===== GAMMA & T SENSITIVITY (Revised All-q-Stable Regime III) =====
     print(f"\n=== GAMMA & T SENSITIVITY (Model A & Model C, Revised Regime III: {reg3_amps}) ===")

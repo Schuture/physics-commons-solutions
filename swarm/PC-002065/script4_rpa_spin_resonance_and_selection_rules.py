@@ -12,7 +12,10 @@ Script 4 for PC-002065 (CeCoIn5 Q-phase):
        (requiring Vt(Q1)/Vt(0) > 3.23 to avoid q=0 condensation).
      - Full 5-regime field evolution (Heisenberg SDW, Strong-Ising SDW, Partial-Ising SDW,
        All-q-Stable Coop Partial-Ising SDW + Weak PDW at Vt=0.95, and Counterfactual Primary PDW
-       at Vt=4.505) all calibrated to exact w0(0)=0.28!
+       at Vt=4.505) at w0(0)=0.28, PLUS an explicit softening-field audit (showing Regimes 3 & 4
+       soften near h=0.155 ~ 0.50 h_c2^u, so only the low-h intensity ratio is matched for h<=0.09)
+       and an h_Q-calibrated Model B diagnostic (h_Q=0.255 = 0.818 h_c2^u) testing the trade-off
+       between lower-branch softening and upper-branch continuum broadening.
 2. Exact numerical verification of Theorem 4 (S_Q = T_{pi/Q1} e^{i pi N / 2} M_dbar Polarization Selection Rule)
    for the Nov 2026 central spin resonance mode (Tam et al., arXiv:2611.30395):
      - Verified on EVEN supercell L=8 (exact S_Q to ~1e-17) and ODD supercell L=9 (q=4/9, umklapp ~1e-10)
@@ -28,10 +31,11 @@ os.environ["NUMEXPR_NUM_THREADS"] = "1"
 
 import json, time, sys
 import numpy as np
+from scipy.optimize import brentq
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from script1_susceptibility_and_nogo import fast_static_blockA, MODELS, Q1
-from script2_selfconsistent_phase_diagram import eps_grid, calibrate_Vd, audit_uniform_pwave_4x4, find_Tc_p
+from script2_selfconsistent_phase_diagram import eps_grid, calibrate_Vd, solve_uniform_gap, audit_uniform_pwave_4x4, find_Tc_p
 
 sx = np.array([[0, 1], [1, 0]], dtype=complex)
 sy = np.array([[0, -1j], [1j, 0]], dtype=complex)
@@ -265,6 +269,7 @@ if __name__ == "__main__":
     results = {
         "q0_stability_audit": {}, "rpa_convergence": [], "ising_sweep": [],
         "ising_sweep_Q1_peaked_ref": [], "rpa_regimes": {},
+        "rpa_softening_audit": {}, "rpa_hQ_calibrated_diagnostic": {},
         "selection_rule_L8": {}, "selection_rule_L9": {}, "qphase_central_rpa": {},
     }
 
@@ -456,6 +461,195 @@ if __name__ == "__main__":
             r_str = f"{rat:.2f}" if rat is not None else "inf"
             print(f"    h={h:.2f}: chi_zz=[{s_zz}] (I-/I+={r_str}) | chi_dbar=[{s_db}]")
         results["rpa_regimes"][rname] = {"Jz": float(Jz), "Jd": float(Jd), "Jdb": float(Jdb), "Vt": float(Vt), "rows": r_rows}
+
+    # ===== PART 1D: Softening-Field Audit of w0=0.28 Benchmark & h_Q=0.255 (0.818 h_c2^u) Calibration Diagnostic =====
+    print("\n=== PART 1D: Softening-Field Audit (w0=0.28 Benchmark) & h_Q=0.255 (0.818 h_c2^u) Diagnostic ===")
+    def _dOm_B_T01(hv):
+        D_v, dOm_v = solve_uniform_gap(eps_B, eta_B, Vd_B, hv, 0.01, 0.35)
+        return dOm_v if D_v > 1e-6 else +1e-3
+    hc2_B_T01 = float(brentq(_dOm_B_T01, 0.30, 0.33, xtol=1e-6))
+    h_4T = float((4.0 / 12.0) * hc2_B_T01)
+
+    def _find_h_soft(Jz_v, Vt_v, Nk_s=192):
+        V3 = np.diag([Jz_v, Vt_v, Vt_v])
+        def det_fn(hv):
+            c_st, _, _ = fast_static_blockA(Nk_s, MODELS["ModelB_hotspot"], 0.40, hv, 0.01, Q1)
+            return float(np.real(np.linalg.det(np.eye(3) - c_st @ V3)))
+        return float(brentq(det_fn, 0.05, 0.30, xtol=1e-5))
+
+    h_soft_r3_192 = _find_h_soft(Jz_28, 0.0, 192)
+    h_soft_r3_256 = _find_h_soft(Jz_28, 0.0, 256)
+    h_soft_r4_192 = _find_h_soft(Jz_coop_safe, Vt_safe, 192)
+    h_soft_r4_256 = _find_h_soft(Jz_coop_safe, Vt_safe, 256)
+
+    # Evaluate old w0=0.28 benchmark at h = h_4T (~4 T = hc2/3)
+    cw_4T_old = compute_chi7_omega_fast(192, MODELS["ModelB_hotspot"], 0.40, h_4T, 0.01, Q1, omegas_scan, eta=0.008)
+    V_r3 = np.diag([Jz_28, 0.985*Jz_28, 0.80*Jz_28, 0.0, 0.0, 0.0, 0.0])
+    V_r4 = np.diag([Jz_coop_safe, 0.985*Jz_coop_safe, 0.80*Jz_coop_safe, Vt_safe, Vt_safe, Vt_safe, Vt_safe])
+    im_r3_4T = np.array([np.linalg.solve(I7 - cw_4T_old[i] @ V_r3, cw_4T_old[i])[0, 0].imag for i in range(len(omegas_scan))])
+    im_r4_4T = np.array([np.linalg.solve(I7 - cw_4T_old[i] @ V_r4, cw_4T_old[i])[0, 0].imag for i in range(len(omegas_scan))])
+    p_r3_4T = extract_peaks(omegas_scan, im_r3_4T, thresh=2.0)
+    p_r4_4T = extract_peaks(omegas_scan, im_r4_4T, thresh=2.0)
+    results["rpa_softening_audit"] = {
+        "hc2_u_T0.01": hc2_B_T01, "h_4T_equiv": h_4T,
+        "Regime3_h_soft_Nk192": h_soft_r3_192, "Regime3_h_soft_Nk256": h_soft_r3_256,
+        "Regime3_h_soft_over_hc2": h_soft_r3_192 / hc2_B_T01,
+        "Regime3_w_minus_at_4T": p_r3_4T[0]["w"], "Regime3_w_minus_over_w0_at_4T": p_r3_4T[0]["w"] / 0.27984,
+        "Regime4_h_soft_Nk192": h_soft_r4_192, "Regime4_h_soft_Nk256": h_soft_r4_256,
+        "Regime4_h_soft_over_hc2": h_soft_r4_192 / hc2_B_T01,
+        "Regime4_w_minus_at_4T": p_r4_4T[0]["w"], "Regime4_w_minus_over_w0_at_4T": p_r4_4T[0]["w"] / 0.27984,
+    }
+    print(f"  Model B (T=0.01) h_c2^u = {hc2_B_T01:.5f}; h_4T = hc2/3 = {h_4T:.5f}")
+    print(f"  w0=0.28 benchmark softening: Regime 3 h_soft={h_soft_r3_192:.5f} ({h_soft_r3_192/hc2_B_T01:.3f} hc2, Nk256={h_soft_r3_256:.5f}), "
+          f"w-(4T)={p_r3_4T[0]['w']:.4f} ({p_r3_4T[0]['w']/0.27984:.3f} w0)")
+    print(f"  w0=0.28 benchmark softening: Regime 4 h_soft={h_soft_r4_192:.5f} ({h_soft_r4_192/hc2_B_T01:.3f} hc2, Nk256={h_soft_r4_256:.5f}), "
+          f"w-(4T)={p_r4_4T[0]['w']:.4f} ({p_r4_4T[0]['w']/0.27984:.3f} w0)")
+
+    # Calibrate to exact static softening at h_Q = 0.255 = 0.818 h_c2^u (matching H_Q = 9.8 T / 12 T = 0.817)
+    hQ_cal = 0.255
+    c_Q192, _, _ = fast_static_blockA(192, MODELS["ModelB_hotspot"], 0.40, hQ_cal, 0.01, Q1)
+    c_NM_B31, _, _ = fast_static_blockA(192, MODELS["ModelB_hotspot"], 0.0, hc2_B_T01, 0.01, Q1)
+    J_NM_B31 = float(1.0 / c_NM_B31[0, 0].real)
+    Jz_hQ_pure = float(1.0 / c_Q192[0, 0].real)
+    v_sp_Q = c_Q192[0, 1:]
+    M_pp_Q = np.eye(2) / Vt_safe - c_Q192[1:, 1:]
+    Jz_hQ_coop = float(1.0 / (c_Q192[0, 0] + v_sp_Q @ np.linalg.solve(M_pp_Q, v_sp_Q.conj())).real)
+    assert Jz_hQ_pure < J_NM_B31 and Jz_hQ_coop < J_NM_B31
+
+    om_wide = np.linspace(0.005, 0.90, 448)
+    h_wide = [0.0, 0.052, h_4T, 0.156, 0.208, 0.245]
+    cw_wide = {hv: compute_chi7_omega_fast(192, MODELS["ModelB_hotspot"], 0.40, hv, 0.01, Q1, om_wide, eta=0.008) for hv in h_wide}
+
+    def _branch_metrics(omegas, spec, lo, hi):
+        mask = (omegas >= lo) & (omegas <= hi)
+        idxs = np.where(mask)[0]
+        bi = idxs[np.argmax(spec[idxs])]
+        wp, hp = float(omegas[bi]), float(spec[bi])
+        l, r = bi, bi
+        while l > idxs[0] and spec[l] > 0.5 * hp:
+            l -= 1
+        while r < idxs[-1] and spec[r] > 0.5 * hp:
+            r += 1
+        fwhm = float(omegas[r] - omegas[l])
+        w_fix = float(np.trapezoid(spec[np.abs(omegas - wp) <= 0.03], omegas[np.abs(omegas - wp) <= 0.03]))
+        hw = min(0.10, max(0.03, 1.5 * fwhm))
+        w_ad = float(np.trapezoid(spec[np.abs(omegas - wp) <= hw], omegas[np.abs(omegas - wp) <= hw]))
+        return {"w": wp, "height": hp, "fwhm": fwhm, "wt_pm0.03": w_fix, "wt_adapt": w_ad}
+
+    diag_hQ = {
+        "h_Q_target": hQ_cal, "h_Q_over_hc2": hQ_cal / hc2_B_T01,
+        "J_NM_Q1_hc2": J_NM_B31, "Jz_pure": Jz_hQ_pure, "Jz_coop_Vt0.95": Jz_hQ_coop,
+        "h_soft_check_pure_Nk256": _find_h_soft(Jz_hQ_pure, 0.0, 256),
+        "h_soft_check_coop_Nk256": _find_h_soft(Jz_hQ_coop, Vt_safe, 256),
+        "sweep_4T": [], "field_evolution_Jd0.960": {},
+    }
+    print(f"  h_Q={hQ_cal:.3f} ({hQ_cal/hc2_B_T01:.3f} hc2) calibration: Jz_pure={Jz_hQ_pure:.5f}, Jz_coop={Jz_hQ_coop:.5f} (< J_NM={J_NM_B31:.4f})")
+
+    # Anisotropy sweep at h = h_4T (4 T) comparing Vt=0 and Vt=0.95
+    w0_map = {}
+    for tag, Jz_v, Vt_v in [("Pure_Vt0", Jz_hQ_pure, 0.0), ("Coop_Vt0.95", Jz_hQ_coop, Vt_safe)]:
+        V0 = np.diag([Jz_v, Jz_v, 0.80*Jz_v, Vt_v, Vt_v, Vt_v, Vt_v])
+        im0 = np.array([np.linalg.solve(I7 - cw_wide[0.0][i] @ V0, cw_wide[0.0][i])[0, 0].imag for i in range(len(om_wide))])
+        b0 = _branch_metrics(om_wide, im0, 0.01, 0.55)
+        w0_map[tag] = b0["w"]
+        for frac in [1.00, 0.985, 0.97, 0.96, 0.95, 0.93]:
+            Vm = np.diag([Jz_v, frac*Jz_v, 0.80*Jz_v, Vt_v, Vt_v, Vt_v, Vt_v])
+            im4 = np.array([np.linalg.solve(I7 - cw_wide[h_4T][i] @ Vm, cw_wide[h_4T][i])[0, 0].imag for i in range(len(om_wide))])
+            bm = _branch_metrics(om_wide, im4, 0.005, b0["w"])
+            bp = _branch_metrics(om_wide, im4, b0["w"], om_wide[-1])
+            row_4T = {
+                "regime": tag, "Vt": Vt_v, "Jz": Jz_v, "Jd_over_Jz": frac, "w0": b0["w"],
+                "lower": bm, "upper": bp,
+                "w_minus_over_w0": bm["w"] / b0["w"], "w_plus_over_w0": bp["w"] / b0["w"],
+                "ratio_pm0.03": bm["wt_pm0.03"] / bp["wt_pm0.03"],
+                "ratio_adapt": bm["wt_adapt"] / bp["wt_adapt"],
+                "ratio_height": bm["height"] / bp["height"],
+            }
+            diag_hQ["sweep_4T"].append(row_4T)
+            print(f"    4T {tag:11s} Jd/Jz={frac:.3f}: w-={bm['w']:.4f} ({bm['w']/b0['w']:.3f} w0), "
+                  f"w+={bp['w']:.4f} (fwhm={bp['fwhm']:.3f}), I-/I+(pm0.03)={row_4T['ratio_pm0.03']:.2f}, (adapt)={row_4T['ratio_adapt']:.2f}")
+
+    # Field evolution at Jd/Jz = 0.960 for Pure vs Coop
+    for tag, Jz_v, Vt_v in [("Pure_Vt0", Jz_hQ_pure, 0.0), ("Coop_Vt0.95", Jz_hQ_coop, Vt_safe)]:
+        Vm = np.diag([Jz_v, 0.960*Jz_v, 0.80*Jz_v, Vt_v, Vt_v, Vt_v, Vt_v])
+        w0_v = w0_map[tag]
+        ev_rows = []
+        for hv in h_wide:
+            cw = cw_wide[hv]
+            im_zz = np.array([np.linalg.solve(I7 - cw[i] @ Vm, cw[i])[0, 0].imag for i in range(len(om_wide))])
+            im_db = np.array([np.linalg.solve(I7 - cw[i] @ Vm, cw[i])[2, 2].imag for i in range(len(om_wide))])
+            p_db = extract_peaks(om_wide, im_db, thresh=2.0)
+            if hv == 0.0:
+                b0 = _branch_metrics(om_wide, im_zz, 0.01, 0.55)
+                ev_rows.append({"h": hv, "h_over_hc2": 0.0, "w0": b0, "n_dbar_peaks": len(p_db)})
+            else:
+                bm = _branch_metrics(om_wide, im_zz, 0.005, w0_v)
+                bp = _branch_metrics(om_wide, im_zz, w0_v, om_wide[-1])
+                ev_rows.append({
+                    "h": hv, "h_over_hc2": hv / hc2_B_T01, "lower": bm, "upper": bp,
+                    "w_minus_over_w0": bm["w"] / w0_v, "w_plus_over_w0": bp["w"] / w0_v,
+                    "ratio_pm0.03": bm["wt_pm0.03"] / bp["wt_pm0.03"],
+                    "ratio_adapt": bm["wt_adapt"] / bp["wt_adapt"],
+                    "n_dbar_peaks": len(p_db),
+                })
+        diag_hQ["field_evolution_Jd0.960"][tag] = ev_rows
+
+    # Also test the Q1-peaked pairing-dominated Model B point (Vt(Q1) = Vt_NM(Q1, h=0.40), Jz calibrated to h_Q=0.255)
+    c_NM40_B, _, _ = fast_static_blockA(192, MODELS["ModelB_hotspot"], 0.0, 0.40, 0.01, Q1)
+    Vt_pd_Q1 = float(1.0 / np.linalg.eigvalsh(c_NM40_B[1:, 1:])[-1])
+    M_pp_pd = np.eye(2) / Vt_pd_Q1 - c_Q192[1:, 1:]
+    Jz_pd_Q1 = float(1.0 / (c_Q192[0, 0] + v_sp_Q @ np.linalg.solve(M_pp_pd, v_sp_Q.conj())).real)
+    V0_pd = np.diag([Jz_pd_Q1, Jz_pd_Q1, 0.80*Jz_pd_Q1, Vt_pd_Q1, Vt_pd_Q1, Vt_pd_Q1, Vt_pd_Q1])
+    im0_pd = np.array([np.linalg.solve(I7 - cw_wide[0.0][i] @ V0_pd, cw_wide[0.0][i])[0, 0].imag for i in range(len(om_wide))])
+    b0_pd = _branch_metrics(om_wide, im0_pd, 0.01, 0.55)
+    pd_4T_rows = []
+    for frac in [1.00, 0.96, 0.80, 0.50]:
+        Vm_pd = np.diag([Jz_pd_Q1, frac*Jz_pd_Q1, 0.80*Jz_pd_Q1, Vt_pd_Q1, Vt_pd_Q1, Vt_pd_Q1, Vt_pd_Q1])
+        im4_pd = np.array([np.linalg.solve(I7 - cw_wide[h_4T][i] @ Vm_pd, cw_wide[h_4T][i])[0, 0].imag for i in range(len(om_wide))])
+        bm_pd = _branch_metrics(om_wide, im4_pd, 0.005, b0_pd["w"])
+        bp_pd = _branch_metrics(om_wide, im4_pd, 0.52, om_wide[-1])
+        pd_4T_rows.append({
+            "Jd_over_Jz": frac, "lower": bm_pd, "upper": bp_pd,
+            "w_minus_over_w0": bm_pd["w"] / b0_pd["w"], "w_plus_over_w0": bp_pd["w"] / b0_pd["w"],
+            "ratio_pm0.03": bm_pd["wt_pm0.03"] / bp_pd["wt_pm0.03"],
+            "ratio_adapt": bm_pd["wt_adapt"] / bp_pd["wt_adapt"],
+        })
+    wt0_pure = diag_hQ["field_evolution_Jd0.960"]["Pure_Vt0"][0]["w0"]["wt_pm0.03"]
+    diag_hQ["Q1_peaked_pairing_dominated_hQ0.255"] = {
+        "Vt_NM_Q1_h40": Vt_pd_Q1, "Jz": Jz_pd_Q1, "w0": b0_pd,
+        "weight_suppression_vs_pureSDW": wt0_pure / b0_pd["wt_pm0.03"],
+        "sweep_4T": pd_4T_rows,
+    }
+    print(f"  Q1-peaked pairing-dominated (Vt={Vt_pd_Q1:.4f}, Jz={Jz_pd_Q1:.4f}, h_Q=0.255): "
+          f"w0={b0_pd['w']:.4f} (wt={b0_pd['wt_pm0.03']:.3f}, {wt0_pure/b0_pd['wt_pm0.03']:.2f}x weaker than pure SDW); "
+          f"at 4T Jd/Jz=0.50: w-={pd_4T_rows[-1]['lower']['w']:.4f} ({pd_4T_rows[-1]['w_minus_over_w0']:.3f} w0), "
+          f"w+={pd_4T_rows[-1]['upper']['w']:.4f} (fwhm={pd_4T_rows[-1]['upper']['fwhm']:.3f}), I-/I+={pd_4T_rows[-1]['ratio_pm0.03']:.2f} (ad:{pd_4T_rows[-1]['ratio_adapt']:.2f})")
+
+    # Quantitative orbital-suppression / omega_edge/(2*h_Q) crossover diagnostic (h_Q = 0.190 -> h_c2^eff/h_c2^u = 0.75)
+    hQ_orb = 0.190
+    h4T_orb = (4.0 / 9.8) * hQ_orb
+    c_Qorb = fast_static_blockA(192, MODELS["ModelB_hotspot"], 0.40, hQ_orb, 0.01, Q1)[0]
+    Jz_orb = float(1.0 / c_Qorb[0, 0].real)
+    V0_orb = np.diag([Jz_orb, Jz_orb, 0.80*Jz_orb, 0.0, 0.0, 0.0, 0.0])
+    im0_orb = np.array([np.linalg.solve(I7 - cw_wide[0.0][i] @ V0_orb, cw_wide[0.0][i])[0, 0].imag for i in range(len(om_wide))])
+    b0_orb = _branch_metrics(om_wide, im0_orb, 0.01, 0.55)
+    cw4_orb = compute_chi7_omega_fast(192, MODELS["ModelB_hotspot"], 0.40, h4T_orb, 0.01, Q1, om_wide, eta=0.008)
+    Vm_orb = np.diag([Jz_orb, 0.975*Jz_orb, 0.80*Jz_orb, 0.0, 0.0, 0.0, 0.0])
+    im4_orb = np.array([np.linalg.solve(I7 - cw4_orb[i] @ Vm_orb, cw4_orb[i])[0, 0].imag for i in range(len(om_wide))])
+    bm_orb = _branch_metrics(om_wide, im4_orb, 0.005, b0_orb["w"])
+    bp_orb = _branch_metrics(om_wide, im4_orb, b0_orb["w"], om_wide[-1])
+    diag_hQ["orbital_reduced_crossover_hQ0.190"] = {
+        "h_Q": hQ_orb, "hc2_eff_over_hc2_Pauli": hQ_orb / (0.8176 * hc2_B_T01),
+        "two_hQ_over_wedge": 2.0 * hQ_orb / 0.557, "Jz": Jz_orb, "Jd_over_Jz": 0.975,
+        "w0": b0_orb, "h_4T": h4T_orb, "lower": bm_orb, "upper": bp_orb,
+        "w_minus_over_w0": bm_orb["w"] / b0_orb["w"],
+        "ratio_pm0.03": bm_orb["wt_pm0.03"] / bp_orb["wt_pm0.03"],
+        "ratio_adapt": bm_orb["wt_adapt"] / bp_orb["wt_adapt"],
+    }
+    print(f"  Orbital-reduced crossover h_Q=0.190 (2*h_Q/w_edge=0.68, Jz={Jz_orb:.4f}, Jd/Jz=0.975): "
+          f"w0={b0_orb['w']:.4f}, 4T w-={bm_orb['w']:.4f} ({bm_orb['w']/b0_orb['w']:.3f} w0), "
+          f"w+={bp_orb['w']:.4f} (fwhm={bp_orb['fwhm']:.3f}), I-/I+={bm_orb['wt_pm0.03']/bp_orb['wt_pm0.03']:.2f} (ad:{bm_orb['wt_adapt']/bp_orb['wt_adapt']:.2f})")
+    results["rpa_hQ_calibrated_diagnostic"] = diag_hQ
 
     # ===== PART 2: Exact Theorem 4 Selection Rule Verification (L=8 even + L=9 odd, WITH SOC!) =====
     print("\n=== PART 2A: Theorem 4 Verification WITH STRONG SOC (lam_soc=0.20) on L=8 (even, exact S_Q) ===")

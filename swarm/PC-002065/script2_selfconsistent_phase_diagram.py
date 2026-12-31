@@ -18,7 +18,9 @@ Exact self-consistent (h, T) phase diagram & nonlinear multi-channel Q-phase vs 
      normal-state threshold Vt_NM^allq = Vt_NM(q=0, h=0.40, T=0.015) = 0.9796:
        - Regime I:   Pure SDW-driven (Vt = 0 -> induced F_t != 0, Delta_t == 0)
        - Regime II:  Moderate all-q-stable cooperative (Vt = 0.50 * Vt_NM^allq = 0.4898)
-       - Regime III: Maximal all-q-stable cooperative (Vt = 0.90 * Vt_NM^allq = 0.8817)
+       - Regime III: Representative high-Vt all-q-stable cooperative (Vt = 0.90 * Vt_NM^allq = 0.8817)
+       - Plus a near-cap audit at Vt = 0.95, 0.99, 0.999 * Vt_NM^allq confirming that nonlinear
+         |Delta^t|/M rises to ~0.308 at 0.999 of the stability cap (so 0.262 is NOT an upper bound).
      Includes explicit global normal-state stability audits at BOTH Q1 (1D M-scan + large-seed
      3-channel root) AND q=0 (4x4 uniform p-wave unitary + chiral free-energy minimization and
      competition against d-wave at h=0 and h > h_c2^u, also auditing the superseded Vt=1.57,
@@ -365,7 +367,7 @@ if __name__ == "__main__":
     t_start = time.time()
     out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
     os.makedirs(out_dir, exist_ok=True)
-    results = {"uniform_and_fflo": {}, "nonlinear_LO_FFLO": {}, "qphase_selfconsistent": {}, "qphase_convergence": [], "checks": {}}
+    results = {"uniform_and_fflo": {}, "nonlinear_LO_FFLO": {}, "qphase_selfconsistent": {}, "qphase_near_cap_audit": {}, "modelB_Q1peaked_pairing_dominated_NL": {}, "qphase_convergence": [], "checks": {}}
 
     # ===== CHECK 0: Exact solver & Hessian consistency checks =====
     print("=== CHECK 0: Exact supercell solver & Hessian consistency checks ===")
@@ -689,6 +691,94 @@ if __name__ == "__main__":
             print(f"    h={h:.2f}: D_d={sol['Delta_d']:.5f}, M={sol['M_sdw_rms']:.5f}, Im={sol['D_im_dz_rms']:+.5f}, Re={sol['D_re_dd_rms']:+.5f} | "
                   f"F_t={F_t_tot:.5f}, |Dt/M|={ratio_DM:.3f}, |Re/Im|={ratio_ReIm:.3f}, dOm={dOm:+.5f}, err={sol['err']:.1e}, NM_hi_dOm={dOm_nm_hi:+.4f}")
         results["qphase_selfconsistent"][rname] = {"J": float(J_val), "Vt": float(Vt_val), "rows": r_rows}
+
+    # ===== PART 3B: Near-Cap Nonlinear Audit (Vt = 0.95, 0.99, 0.999 * Vt_NM^allq) =====
+    # Verifies explicitly that Regime III (0.90 * Vt_NM^allq, |Delta^t|/M = 0.245-0.262) is NOT an
+    # upper bound: approaching the all-q stability cap (0.999 * Vt_NM^allq) raises nonlinear |Delta^t|/M
+    # to 0.300 (h=0.36) and 0.308 (h=0.39), consistent with the linearized Table 2.1 ceiling (0.317 at h=0.35).
+    print("\n=== PART 3B: NEAR-CAP NONLINEAR AUDIT (Vt = 0.95, 0.99, 0.999 * Vt_NM^allq, Model A, L=9) ===")
+    near_cap_rows = []
+    for frac in [0.95, 0.99, 0.999]:
+        Vt_nc = frac * Vt_NM_allq_A
+        J_nc = J_for_onset(Vt_nc)
+        au_nc0 = audit_uniform_pwave_4x4(MODELS["ModelA_nodal"], Vd_A, Vt_nc, 0.0, 0.015, Nk=192)
+        au_nc40 = audit_uniform_pwave_4x4(MODELS["ModelA_nodal"], Vd_A, Vt_nc, 0.40, 0.015, Nk=192)
+        tcp_nc = find_Tc_p(MODELS["ModelA_nodal"], Vt_nc, 0.40)
+        assert not au_nc0["pwave_condenses_NM"] and not au_nc40["pwave_condenses_NM"]
+        sol_nm40_nc = sv_nm40.solve(Vd=0.0, Jz=J_nc, Vt=Vt_nc, T=0.015, init=(0.0, 0.85, -0.15, 0.15))
+        dOm_nm40_nc = float(sol_nm40_nc["Omega"] - om_nm40_zero)
+        assert sol_nm40_nc["M_sdw_rms"] < 1e-6 or dOm_nm40_nc > 0.0
+        h_entries = {}
+        for hv in [0.32, 0.36, 0.39]:
+            sv = solvers_h[hv]
+            s_nc = sv.solve(Vd=Vd_A, Jz=J_nc, Vt=Vt_nc, T=0.015, init=(0.37, 0.16, -0.04, 0.035))
+            Dt_nc = float(np.hypot(s_nc["D_im_dz_rms"], s_nc["D_re_dd_rms"]))
+            r_nc = float(Dt_nc / s_nc["M_sdw_rms"]) if s_nc["M_sdw_rms"] > 1e-4 else 0.0
+            h_entries[f"h{hv:.2f}"] = {**s_nc, "D_t_tot": Dt_nc, "ratio_Dt_over_M": r_nc}
+        near_cap_rows.append({
+            "frac_of_cap": frac, "Vt": float(Vt_nc), "J": float(J_nc),
+            "Tc_p_h40": float(tcp_nc), "NM_hi_dOm_h40": dOm_nm40_nc,
+            "q0_stable_h40": bool(not au_nc40["pwave_condenses_NM"]),
+            "solutions": h_entries,
+        })
+        print(f"  frac={frac:.3f} (Vt={Vt_nc:.5f}, J={J_nc:.5f}, Tc_p={tcp_nc:.5f}<0.015, NM_hi_dOm={dOm_nm40_nc:+.4f}): "
+              f"h=0.32 |Dt|/M={h_entries['h0.32']['ratio_Dt_over_M']:.4f}, "
+              f"h=0.36 |Dt|/M={h_entries['h0.36']['ratio_Dt_over_M']:.4f}, "
+              f"h=0.39 |Dt|/M={h_entries['h0.39']['ratio_Dt_over_M']:.4f}")
+    # Also verify exact L=25 (q=11/25=0.4400) at 0.999*cap (h=0.39) and a higher-onset h_Q=0.36 calibration at 0.999*cap
+    Vt_999 = 0.999 * Vt_NM_allq_A
+    J_32_999 = J_for_onset(Vt_999)
+    sv25_nc = QPhaseSupercellSolver(L=25, p_num=11, Nk_par=4, Nk_perp=48, model=MODELS["ModelA_nodal"], h=0.39)
+    s25_nc = sv25_nc.solve(Vd=Vd_A, Jz=J_32_999, Vt=Vt_999, T=0.015, init=(0.36, 0.20, -0.045, 0.040))
+    Dt25_nc = float(np.hypot(s25_nc["D_im_dz_rms"], s25_nc["D_re_dd_rms"]))
+    r25_nc = float(Dt25_nc / s25_nc["M_sdw_rms"])
+    D_A36, _ = solve_uniform_gap(eps_A, eta_A, Vd_A, 0.36, 0.015, 0.38)
+    c_A36, _, _ = fast_static_blockA(512, MODELS["ModelA_nodal"], D_A36, 0.36, 0.015, Q_49)
+    v_sp36 = c_A36[0, 1:]; M_pp36 = np.eye(2)/Vt_999 - c_A36[1:, 1:]
+    J_36_999 = float(1.0 / (c_A36[0, 0] + v_sp36 @ np.linalg.solve(M_pp36, v_sp36.conj())).real)
+    hQ36_sols = {}
+    for hv_36, seed_36 in [(0.38, (0.37, 0.08, -0.02, 0.02)), (0.39, (0.36, 0.14, -0.035, 0.030))]:
+        s_36 = solvers_h[hv_36].solve(Vd=Vd_A, Jz=J_36_999, Vt=Vt_999, T=0.015, init=seed_36)
+        Dt_36 = float(np.hypot(s_36["D_im_dz_rms"], s_36["D_re_dd_rms"]))
+        hQ36_sols[f"h{hv_36:.2f}"] = {**s_36, "D_t_tot": Dt_36, "ratio_Dt_over_M": float(Dt_36 / s_36["M_sdw_rms"])}
+    print(f"  L=25 (q=0.4400) 0.999*cap h=0.39: M={s25_nc['M_sdw_rms']:.5f}, |Dt|/M={r25_nc:.4f} (err={s25_nc['err']:.1e})")
+    print(f"  Higher-onset h_Q=0.36 (J={J_36_999:.5f}) 0.999*cap: h=0.38 |Dt|/M={hQ36_sols['h0.38']['ratio_Dt_over_M']:.4f}, h=0.39 |Dt|/M={hQ36_sols['h0.39']['ratio_Dt_over_M']:.4f}")
+    results["qphase_near_cap_audit"] = {
+        "hQ0.32_L9_scan": near_cap_rows,
+        "hQ0.32_L25_0.999cap_h0.39": {**s25_nc, "D_t_tot": Dt25_nc, "ratio_Dt_over_M": r25_nc},
+        "hQ0.36_L9_0.999cap": {"J": J_36_999, "Vt": float(Vt_999), "solutions": hQ36_sols},
+    }
+
+    # ===== PART 3C: Nonlinear Verification of Q1-Peaked Pairing-Dominated Model B Onset (L=9, T=0.015) =====
+    print("\n=== PART 3C: NONLINEAR VERIFICATION OF Q1-PEAKED PAIRING-DOMINATED MODEL B (L=9, T=0.015) ===")
+    cnm40_B49, _, _ = fast_static_blockA(512, MODELS["ModelB_hotspot"], 0.0, 0.40, 0.015, Q_49)
+    Vt_cap40_B49 = float(1.0 / np.linalg.eigvalsh(cnm40_B49[1:, 1:])[-1])
+    Vt_B_pd = 0.99 * Vt_cap40_B49
+    D_B25, _ = solve_uniform_gap(eps_B, eta_B, Vd_B, 0.25, 0.015, 0.38)
+    c_B25_49, _, _ = fast_static_blockA(512, MODELS["ModelB_hotspot"], D_B25, 0.25, 0.015, Q_49)
+    v_spB = c_B25_49[0, 1:]; M_ppB = np.eye(2)/Vt_B_pd - c_B25_49[1:, 1:]
+    J_B_pd = float(1.0 / (c_B25_49[0, 0] + v_spB @ np.linalg.solve(M_ppB, v_spB.conj())).real)
+    svB_nm40 = QPhaseSupercellSolver(L=9, p_num=4, Nk_par=8, Nk_perp=36, model=MODELS["ModelB_hotspot"], h=0.40)
+    _, om_B40_0 = svB_nm40.eval_obs_and_omega(np.zeros(4), np.zeros(4), 0.015)
+    s_B40_nm = svB_nm40.solve(Vd=0.0, Jz=J_B_pd, Vt=Vt_B_pd, T=0.015, init=(0.0, 0.15, +0.35, +0.35))
+    dOm_B40_nm = float(s_B40_nm["Omega"] - om_B40_0)
+    assert s_B40_nm["M_sdw_rms"] < 1e-6 or dOm_B40_nm > 0.0
+    mB_rows = []
+    for hv_B in [0.26, 0.28, 0.30, 0.31]:
+        svB = QPhaseSupercellSolver(L=9, p_num=4, Nk_par=8, Nk_perp=36, model=MODELS["ModelB_hotspot"], h=hv_B)
+        s_uB = svB.solve(Vd=Vd_B, Jz=0.0, Vt=0.0, T=0.015, init=(0.37, 0.0, 0.0, 0.0))
+        s_qB = svB.solve(Vd=Vd_B, Jz=J_B_pd, Vt=Vt_B_pd, T=0.015, init=(0.37, 0.04, +0.12, +0.12))
+        Dt_B = float(np.hypot(s_qB["D_im_dz_rms"], s_qB["D_re_dd_rms"]))
+        rat_B = float(Dt_B / s_qB["M_sdw_rms"]) if s_qB["M_sdw_rms"] > 1e-5 else 0.0
+        row_B = {"h": hv_B, **s_qB, "D_t_tot": Dt_B, "ratio_Dt_over_M": rat_B, "dOm_vs_uniform": float(s_qB["Omega"] - s_uB["Omega"])}
+        mB_rows.append(row_B)
+        print(f"  Model B Q1-peaked NL h={hv_B:.2f}: Dd={s_qB['Delta_d']:.5f}, M={s_qB['M_sdw_rms']:.5f}, Im={s_qB['D_im_dz_rms']:+.5f}, Re={s_qB['D_re_dd_rms']:+.5f} | |Dt|/M={rat_B:.3f}, dOm_vs_u={row_B['dOm_vs_uniform']:+.3e}, err={s_qB['err']:.1e}")
+    results["modelB_Q1peaked_pairing_dominated_NL"] = {
+        "Vt_NM_Q49_h40": Vt_cap40_B49, "Vt_Q1_used": Vt_B_pd, "J_onset_h0.25": J_B_pd,
+        "NM_h0.40_stable": bool(s_B40_nm["M_sdw_rms"] < 1e-6 or dOm_B40_nm > 0.0),
+        "NM_h0.40_M": float(s_B40_nm["M_sdw_rms"]), "NM_h0.40_dOm": dOm_B40_nm,
+        "rows": mB_rows,
+    }
 
     # ===== PART 4: Q-Phase Supercell Convergence (Revised Regime III, h=0.36, T=0.015, L=9 up to 16x72 + exact L=25 q=11/25) =====
     print("\n=== PART 4: Q-PHASE SUPERCELL CONVERGENCE (Revised All-q-Stable Regime III, h=0.36, T=0.015) ===")

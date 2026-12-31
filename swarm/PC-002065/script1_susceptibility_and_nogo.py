@@ -18,7 +18,9 @@ Script 1 for PC-002065 (CeCoIn5 Q-phase):
        - Primary all-momentum normal-state stability bounds (Vt <= Vt_NM(0) for static
          q-independent Vt, as required for any translationally invariant V(k-k') projected
          onto f_-(p)) alongside Q1-only ceiling bounds (Vt(Q1) <= Vt_NM(Q1), reachable only
-         for a Q1-peaked kernel with Vt(Q1)/Vt(0) > R_preempt).
+         for a Q1-peaked kernel with Vt(Q1)/Vt(0) > R_preempt), explicit Q1-peaked small-J
+         pairing-dominated onset audit (keeping the normal state at Q1 stable up to h=0.40),
+         and Model A high-field all-q linearized ceilings up to h_c2^u = 0.3972.
   5. Wavevector q-scans along [110] (Models A, B, C), full 2D BZ global-maximum audit of
      lam_PP^NM(q), and field evolution of peak wavevectors Q*_SDW(h) vs q*_FFLO(h).
   6. T -> 0 scaling in Model A at Nk = 1024 and T-scaling of R_preempt(T) across Models A, B, C.
@@ -32,6 +34,7 @@ os.environ["NUMEXPR_NUM_THREADS"] = "1"
 import json, time
 import numpy as np
 from scipy.special import ellipk
+from scipy.optimize import brentq
 
 sx = np.array([[0, 1], [1, 0]], dtype=complex)
 sy = np.array([[0, -1j], [1j, 0]], dtype=complex)
@@ -241,7 +244,9 @@ if __name__ == "__main__":
             "pauli_exact": chi_pauli_exact, "pauli_num": float(chi_pauli_num[0,0].real), "pauli_rel_err": pauli_rel,
             "h0_chi_S_Redd": float(abs(chi_h0[0,2])), "h0_chi_Imdz_Redd": float(abs(chi_h0[1,2])),
         },
-        "convergence": {}, "convergence_q0": {}, "sc_vs_nm": {}, "q_scans": {},
+        "convergence": {}, "convergence_q0": {}, "sc_vs_nm": {},
+        "Q1_peaked_h40_coupled_onset": {}, "ModelA_highfield_allq_ceilings": [],
+        "q_scans": {},
         "bz_max_lam_PP_NM": {}, "T_preempt_ratio": {}, "peak_q_vs_h": {}, "T_scaling_ModelA": [],
     }
 
@@ -319,6 +324,93 @@ if __name__ == "__main__":
                   f"lamPP_Q1(SC/NM)={lam_pp_sc:.4f}/{lam_pp_nm:.4f} | R_pre={R_preempt_NM:.3f} | "
                   f"ALL-q(Vt0={Vt_NM_q0:.3f}): Jmin={J_min_allq:.3f}, w={w_pdw_allq:.3f}, |Dt/M|={r0_str} | "
                   f"Q1-only(VtQ1={Vt_NM_Q1:.3f}): Jmin={J_min_Q1:.3f}, w={w_pdw_Q1:.3f}, |Dt/M|={rQ_str}")
+
+    # ===== 4B. Q1-Peaked Small-Nonzero-J Pairing-Dominated Onset (NM at Q1 stable up to h=0.40) =====
+    # Demonstrates explicitly that Theorem 2(b) excludes ONLY pure J=0 triplet condensation for a
+    # Q1-peaked kernel: once small nonzero J is allowed, Model B supports a pairing-dominated onset
+    # (w_PDW = 0.820..0.946 at fixed Delta0=0.40; 0.843..0.976 at self-consistent Delta_d(h)).
+    def _solve_uniform_Dd(model_d, h_val, T_val=0.015, Nk_g=256):
+        ks_g = np.linspace(-np.pi, np.pi, Nk_g, endpoint=False)
+        kx_g, ky_g = np.meshgrid(ks_g, ks_g, indexing='ij')
+        s_g, tp_g, tpp_g, mu_g = model_d["sign_t"], model_d["tp"], model_d["tpp"], model_d["mu"]
+        eps_g = s_g*2.0*(np.cos(kx_g)+np.cos(ky_g)) - 4.0*tp_g*np.cos(kx_g)*np.cos(ky_g) - 2.0*tpp_g*(np.cos(2*kx_g)+np.cos(2*ky_g)) - mu_g
+        eta_g = np.cos(kx_g) - np.cos(ky_g)
+        E0 = np.sqrt(eps_g*eps_g + (0.40*eta_g)**2)
+        f0 = 1.0 / (np.exp(np.clip(E0 / 0.005, -500, 500)) + 1.0)
+        Vd_m = 1.0 / float(0.5 * np.mean((eta_g*eta_g / E0) * (1.0 - 2.0*f0)))
+        D = 0.38
+        for _ in range(400):
+            E = np.sqrt(eps_g*eps_g + (D*eta_g)**2)
+            Es = np.where(E < 1e-14, 1e-14, E)
+            f1 = 1.0 / (np.exp(np.clip((E - h_val)/T_val, -500, 500)) + 1.0)
+            f2 = 1.0 / (np.exp(np.clip((E + h_val)/T_val, -500, 500)) + 1.0)
+            D_new = D * (0.5 * Vd_m * float(np.mean((eta_g*eta_g / Es) * (1.0 - f1 - f2))))
+            if abs(D_new - D) < 1e-12:
+                D = D_new
+                break
+            D = 0.7 * D_new + 0.3 * D
+        return float(D)
+
+    print("\n=== 4B: Q1-PEAKED COUPLED ONSET WITH SMALL NONZERO J (NM AT Q1 STABLE UP TO h=0.40, Nk=512, T=0.015) ===")
+    for mname in ["ModelA_nodal", "ModelB_hotspot", "ModelC_curved"]:
+        cnm40, _, _ = fast_static_blockA(512, MODELS[mname], 0.0, 0.40, 0.015, Q1)
+        lam_nm40 = float(np.linalg.eigvalsh(cnm40[1:, 1:])[-1])
+        Vt_cap40 = 1.0 / lam_nm40
+        J_nm40 = 1.0 / float(cnm40[0, 0].real)
+        rows_fix = []
+        rows_sc = []
+        print(f"  [{mname}] Vt_NM(Q1, h=0.40)={Vt_cap40:.5f}, J_NM(Q1, h=0.40)={J_nm40:.5f}")
+        for hv in [0.25, 0.28, 0.30, 0.3116, 0.35]:
+            csc, _, _ = fast_static_blockA(512, MODELS[mname], 0.40, hv, 0.015, Q1)
+            Jmin, w_pdw, rDM = _coupled_bounds_at_Vt(csc, Vt_cap40)
+            Jpure = 1.0 / float(csc[0, 0].real)
+            rows_fix.append({"h": hv, "Delta_d": 0.40, "J_pure": Jpure, "J_min": Jmin, "w_pdw": w_pdw, "ratio_D_over_M": rDM})
+            print(f"    fixed D0=0.40 h={hv:.4f}: J_min={Jmin:.4f} (J_pure={Jpure:.4f}), w_PDW={w_pdw:.4f}, |Dt/M|={rDM:.4f}")
+        if mname == "ModelB_hotspot":
+            for hv in [0.25, 0.28, 0.30, 0.3116]:
+                Dd_h = _solve_uniform_Dd(MODELS[mname], hv, 0.015)
+                csc_s, _, _ = fast_static_blockA(512, MODELS[mname], Dd_h, hv, 0.015, Q1)
+                Jmin_s, w_pdw_s, rDM_s = _coupled_bounds_at_Vt(csc_s, Vt_cap40)
+                rows_sc.append({"h": hv, "Delta_d": Dd_h, "J_min": Jmin_s, "w_pdw": w_pdw_s, "ratio_D_over_M": rDM_s})
+                print(f"    SC Dd={Dd_h:.4f} h={hv:.4f}: J_min={Jmin_s:.4f}, w_PDW={w_pdw_s:.4f}, |Dt/M|={rDM_s:.4f}")
+        results["Q1_peaked_h40_coupled_onset"][mname] = {
+            "lam_PP_NM_Q1_h40": lam_nm40, "Vt_NM_Q1_h40": Vt_cap40, "J_NM_Q1_h40": J_nm40,
+            "fixed_Delta0": rows_fix, "selfconsistent_Dd": rows_sc,
+        }
+
+    # Temperature sensitivity of Model B Q1-peaked pairing-dominated window (T = 0.020 -> 0.005)
+    t_pd_rows = []
+    for T_pd in [0.020, 0.015, 0.010, 0.005]:
+        cnm40_T = fast_static_blockA(512, MODELS["ModelB_hotspot"], 0.0, 0.40, T_pd, Q1)[0]
+        Vt_cap_T = float(1.0 / np.linalg.eigvalsh(cnm40_T[1:, 1:])[-1])
+        c0_T = fast_static_blockA(512, MODELS["ModelB_hotspot"], 0.0, 0.25, T_pd, (0.0, 0.0))[0]
+        cQ_T = fast_static_blockA(512, MODELS["ModelB_hotspot"], 0.0, 0.25, T_pd, Q1)[0]
+        R_pre_T = float(np.linalg.eigvalsh(c0_T[1:, 1:])[-1] / np.linalg.eigvalsh(cQ_T[1:, 1:])[-1])
+        J25, w25, _ = _coupled_bounds_at_Vt(fast_static_blockA(512, MODELS["ModelB_hotspot"], 0.40, 0.25, T_pd, Q1)[0], Vt_cap_T)
+        J31, w31, _ = _coupled_bounds_at_Vt(fast_static_blockA(512, MODELS["ModelB_hotspot"], 0.40, 0.3116, T_pd, Q1)[0], Vt_cap_T)
+        t_pd_rows.append({"T": T_pd, "R_preempt_h0.25": R_pre_T, "Vt_NM_Q1_h40": Vt_cap_T,
+                          "h0.25_Jmin": J25, "h0.25_w_pdw": w25, "h0.3116_Jmin": J31, "h0.3116_w_pdw": w31})
+    results["Q1_peaked_h40_coupled_onset"]["ModelB_T_sensitivity"] = t_pd_rows
+    print("  [ModelB T-sensitivity of Q1-peaked window]: " + ", ".join(
+        [f"T={r['T']:.3f}: w={r['h0.25_w_pdw']:.3f}-{r['h0.3116_w_pdw']:.3f} (R_pre={r['R_preempt_h0.25']:.2f})" for r in t_pd_rows]))
+
+    # ===== 4C. Model A High-Field All-q Linearized Ceilings up to h_c2^u = 0.3972 =====
+    print("\n=== 4C: MODEL A HIGH-FIELD ALL-q LINEARIZED CEILINGS UP TO h_c2^u = 0.3972 (Nk=512, T=0.015) ===")
+    for hv in [0.32, 0.35, 0.39, 0.3972]:
+        Dd_h = _solve_uniform_Dd(MODELS["ModelA_nodal"], min(hv, 0.3970), 0.015)
+        csc_f, _, _ = fast_static_blockA(512, MODELS["ModelA_nodal"], 0.40, hv, 0.015, Q1)
+        csc_s, _, _ = fast_static_blockA(512, MODELS["ModelA_nodal"], Dd_h, hv, 0.015, Q1)
+        c0_h, _, _ = fast_static_blockA(512, MODELS["ModelA_nodal"], 0.0, hv, 0.015, (0.0, 0.0))
+        Vt0_h = 1.0 / float(np.linalg.eigvalsh(c0_h[1:, 1:])[-1])
+        Jf, wf, rf = _coupled_bounds_at_Vt(csc_f, Vt0_h)
+        Js, ws, rs = _coupled_bounds_at_Vt(csc_s, Vt0_h)
+        row_hf = {
+            "h": hv, "Vt_NM_allq_h": Vt0_h, "Delta_d_SC": Dd_h,
+            "fixed_D0": {"J_min": Jf, "w_pdw_max": wf, "ratio_D_over_M_max": rf},
+            "SC_Dd":    {"J_min": Js, "w_pdw_max": ws, "ratio_D_over_M_max": rs},
+        }
+        results["ModelA_highfield_allq_ceilings"].append(row_hf)
+        print(f"  h={hv:.4f} (Vt0={Vt0_h:.5f}): D0=0.40 -> w={wf:.4f}, |Dt/M|={rf:.4f} | SC Dd={Dd_h:.4f} -> w={ws:.4f}, |Dt/M|={rs:.4f}")
 
     # ===== 5. Wavevector q-scans along [110] (Models A, B, C; Nk=512, T=0.015) + 2D BZ global max =====
     print("\n=== WAVEVECTOR q-SCANS ALONG [110] (Nk=512, h=0.25, T=0.015) ===")
