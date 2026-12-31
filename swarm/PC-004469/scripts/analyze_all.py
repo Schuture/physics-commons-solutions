@@ -20,7 +20,7 @@ os.makedirs(PLOTS, exist_ok=True)
 
 def load_set(prefix):
     res = {}
-    for suf in ["summary", "Sk", "radial", "vanhove", "IS", "ISmask_scan", "elsub_Sk", "gcc", "coact"]:
+    for suf in ["summary", "Sk", "radial", "vanhove", "IS", "ISmask_scan", "elsub_Sk", "gcc", "coact", "sitecorr", "site_Sk"]:
         fn = f"{DATA}/{prefix}_{suf}.csv"
         if os.path.exists(fn):
             res[suf] = pd.read_csv(fn)
@@ -111,6 +111,8 @@ def main():
     for N in sorted(fss.keys()):
         df = fss[N]["summary"]; dis = fss[N]["IS"]; sk = fss[N]["Sk"]
         esk = fss[N].get("elsub_Sk")
+        ssk = fss[N].get("site_Sk")
+        scorr = fss[N].get("sitecorr")
         r0_c = row_at(df, 0.0001, mask_id=0)
         r1_c = row_at(df, 0.0001, mask_id=1)
         r3_c = row_at(df, 0.0001, mask_id=3)
@@ -126,6 +128,15 @@ def main():
         sk_c = sk[np.isclose(sk["T"], 0.0001) & np.isclose(sk["tw"], tw_c)].sort_values("k").iloc[0]
         sk_h = sk[np.isclose(sk["T"], 0.03) & np.isclose(sk["tw"], tw_h)].sort_values("k").iloc[0]
         esk_c = esk[np.isclose(esk["T"], 0.0001)].sort_values("k").iloc[0] if esk is not None and len(esk) else None
+        ssk_c = ssk[np.isclose(ssk["T"], 0.0001)].sort_values("k").iloc[0] if ssk is not None and len(ssk) else None
+        c_lg_rho, c_lg_se, c_lg_pairs = np.nan, np.nan, 0.0
+        if scorr is not None and len(scorr):
+            scl = scorr[np.isclose(scorr["T"], 0.0001) & (scorr["R_mid"] > 4.0)]
+            if len(scl) and scl["site_pairs"].sum() > 0:
+                w = scl["site_pairs"].values
+                c_lg_pairs = float(w.sum())
+                c_lg_rho = float(np.sum(scl["C_site_rho"].values * w) / w.sum())
+                c_lg_se = float(np.sqrt(np.sum((scl["C_site_rho_se"].values * w) ** 2)) / w.sum())
 
         # Excess ratios relative to high-T simple-glass harmonic acoustic-phonon baseline (T=0.03)
         R_el = is_c["elsub_chi_qT"] / r0_h["chi_qT_tot"]
@@ -197,6 +208,23 @@ def main():
             "clus_P_mean": float(is_c["clus_P_mean"]), "clus_P_max": float(is_c["clus_P_max"]),
             "clus_Rg_mean": float(is_c["clus_Rg_mean"]),
             "Fano_in": float(is_c["Fano_in"]), "Fano_tot": float(is_c["Fano_tot"]),
+            "Fano_in_se": float(is_c["Fano_in_se"]) if "Fano_in_se" in is_c else np.nan,
+            "Fano_tot_se": float(is_c["Fano_tot_se"]) if "Fano_tot_se" in is_c else np.nan,
+            "sym_nsites": float(is_c["sym_nsites"]) if "sym_nsites" in is_c else np.nan,
+            "sym_M_mean": float(is_c["sym_M_mean"]) if "sym_M_mean" in is_c else np.nan,
+            "chi_site_th": float(is_c["chi_site_th"]) if "chi_site_th" in is_c else np.nan,
+            "chi_site_th_se": float(is_c["chi_site_th_se"]) if "chi_site_th_se" in is_c else np.nan,
+            "chi_site_w": float(is_c["chi_site_w"]) if "chi_site_w" in is_c else np.nan,
+            "chi_site_w_se": float(is_c["chi_site_w_se"]) if "chi_site_w_se" in is_c else np.nan,
+            "dchi_site_short": float(is_c["dchi_site_short"]) if "dchi_site_short" in is_c else np.nan,
+            "dchi_site_short_se": float(is_c["dchi_site_short_se"]) if "dchi_site_short_se" in is_c else np.nan,
+            "dchi_site_long": float(is_c["dchi_site_long"]) if "dchi_site_long" in is_c else np.nan,
+            "dchi_site_long_se": float(is_c["dchi_site_long_se"]) if "dchi_site_long_se" in is_c else np.nan,
+            "fnl_M_rms": float(is_c["fnl_M_rms"]) if "fnl_M_rms" in is_c else np.nan,
+            "fnl_far_rms": float(is_c["fnl_far_rms"]) if "fnl_far_rms" in is_c else np.nan,
+            "S_site_kmin": float(ssk_c["S_site"]) if ssk_c is not None else np.nan,
+            "S_site_kmin_se": float(ssk_c["S_site_se"]) if ssk_c is not None else np.nan,
+            "C_site_rho_long": c_lg_rho, "C_site_rho_long_se": c_lg_se, "C_site_long_pairs": c_lg_pairs,
         }
         fss_rows.append(rec)
 
@@ -227,6 +255,11 @@ def main():
         b_cd0, se_cd0, _, _      = weighted_powerlaw(Ns, fss_df["chi_d_m0"], fss_df["chi_d_m0_se"])
         b_Sk,  se_Sk,  _, c2_Sk  = weighted_powerlaw(Ns, fss_df["R_Sk_el"], fss_df["R_Sk_el_se"])
         b_1m3, se_1m3, _, _      = weighted_powerlaw(Ns, fss_df["chi_qT_T1e3_m3"], fss_df["chi_qT_T1e3_m3_se"])
+        b_fin, se_fin, _, c2_fin = weighted_powerlaw(Ns, fss_df["Fano_in"], fss_df["Fano_in_se"])
+        b_cs,  se_cs,  _, c2_cs  = weighted_powerlaw(Ns, fss_df["chi_site_th"], fss_df["chi_site_th_se"])
+        b_csw, se_csw, _, c2_csw = weighted_powerlaw(Ns, fss_df["chi_site_w"], fss_df["chi_site_w_se"])
+        b_ssk, se_ssk, _, c2_ssk = weighted_powerlaw(Ns, fss_df["S_site_kmin"], fss_df["S_site_kmin_se"])
+        b_scc, se_scc, _, c2_scc = weighted_powerlaw(Ns, fss_df["Scc_kmin"], fss_df["Scc_kmin_se"])
         pm = fss_df["frac_same_IS"].values > 0
         rho_act_est = float(np.sum(-np.log(fss_df["frac_same_IS"].values[pm]) * Ns[pm]) / np.sum(Ns[pm] ** 2)) if pm.any() else np.nan
 
@@ -243,6 +276,11 @@ def main():
             "chi_d_m0_vs_N_exponent": b_cd0, "chi_d_m0_vs_N_se": se_cd0, "chi_d_m0_95ub": b_cd0 + 1.96 * se_cd0,
             "R_Sk_el_vs_N_exponent": b_Sk, "R_Sk_el_vs_N_se": se_Sk, "R_Sk_el_95ub": b_Sk + 1.96 * se_Sk, "R_Sk_el_chi2dof": c2_Sk,
             "chi_qT_T1e3_m3_vs_N_exponent": b_1m3, "chi_qT_T1e3_m3_vs_N_se": se_1m3,
+            "Fano_in_vs_N_exponent": b_fin, "Fano_in_vs_N_se": se_fin, "Fano_in_95ub": b_fin + 1.96 * se_fin, "Fano_in_chi2dof": c2_fin,
+            "chi_site_th_vs_N_exponent": b_cs, "chi_site_th_vs_N_se": se_cs, "chi_site_th_95ub": b_cs + 1.96 * se_cs, "chi_site_th_chi2dof": c2_cs,
+            "chi_site_w_vs_N_exponent": b_csw, "chi_site_w_vs_N_se": se_csw, "chi_site_w_95ub": b_csw + 1.96 * se_csw, "chi_site_w_chi2dof": c2_csw,
+            "S_site_kmin_vs_N_exponent": b_ssk, "S_site_kmin_vs_N_se": se_ssk, "S_site_kmin_95ub": b_ssk + 1.96 * se_ssk, "S_site_kmin_chi2dof": c2_ssk,
+            "Scc_kmin_vs_N_exponent": b_scc, "Scc_kmin_vs_N_se": se_scc, "Scc_kmin_95ub": b_scc + 1.96 * se_scc, "Scc_kmin_chi2dof": c2_scc,
             "poisson_rho_act_per_particle": rho_act_est,
         }
         print(f"\n  Matched-Protocol FSS Fits (N={summary_out['matched_fss_fits']['sizes']}):")
@@ -251,6 +289,10 @@ def main():
         print(f"    R_elsub(P<=25) = chi_el(P<=25)/chi_harm : ~ N^({b_Rel:+.4f} ± {se_Rel:.4f}), 95% UB={b_Rel+1.96*se_Rel:+.4f}, chi2/dof={c2_Rel:.2f}")
         print(f"    R_vib   = chi_vib(1e-4)/chi_harm(0.03)  : ~ N^({b_Rv:+.4f} ± {se_Rv:.4f}), 95% UB={b_Rv+1.96*se_Rv:+.4f}, chi2/dof={c2_Rv:.2f}")
         print(f"    R_Sk_el = Sk_elsub(kmin)/Sk_harm(kmin)  : ~ N^({b_Sk:+.4f} ± {se_Sk:.4f}), 95% UB={b_Sk+1.96*se_Sk:+.4f}")
+        print(f"    chi_site_th (localized-cluster overlap) : ~ N^({b_cs:+.4f} ± {se_cs:.4f}), 95% UB={b_cs+1.96*se_cs:+.4f}, chi2/dof={c2_cs:.2f}")
+        print(f"    chi_site_w  (disp-weighted site overlap): ~ N^({b_csw:+.4f} ± {se_csw:.4f}), 95% UB={b_csw+1.96*se_csw:+.4f}, chi2/dof={c2_csw:.2f}")
+        print(f"    Fano_in     (within-parent cluster var) : ~ N^({b_fin:+.4f} ± {se_fin:.4f}), 95% UB={b_fin+1.96*se_fin:+.4f}, chi2/dof={c2_fin:.2f}")
+        print(f"    S_site(kmin) (cluster-flip S(k_min))    : ~ N^({b_ssk:+.4f} ± {se_ssk:.4f}), 95% UB={b_ssk+1.96*se_ssk:+.4f}, chi2/dof={c2_ssk:.2f}")
         print(f"    chi_qT(T=1e-3, r=2.5, 60-75% kept)      : ~ N^({b_1m3:+.4f} ± {se_1m3:.4f})")
 
     # -------------------------------------------------------------------------
@@ -472,8 +514,8 @@ def main():
         ax.axhline(1.0, color="gray", ls="--", lw=1.2)
         ax.plot(Ns, (Ns / Ns[0]) ** 0.67, "r:", lw=1.7, label="3D critical scaling ref. $\\propto N^{2/3}$")
         ax.set_xscale("log"); ax.set_ylim(0.4, 3.6)
-        ax.set_xlabel("System size $N$"); ax.set_ylabel("Excess ratio over $T=0.03$ harmonic floor")
-        ax.set_title("(b) Excess collective ratio: flat across all $N$")
+        ax.set_xlabel("System size $N$"); ax.set_ylabel("Ratio over $T=0.03$ harmonic floor")
+        ax.set_title("(b) Matrix elastic-sub & intra-basin ratios (harmonic floor)")
         ax.legend(fontsize=7.0, loc="upper left")
 
         ax = axes[2]
@@ -593,10 +635,10 @@ def main():
         ax.axhline(25.0, color="gray", ls=":", lw=1.0, label="Tighter cutoff $P_{\\max}=25$")
         ax.set_xscale("log"); ax.set_yscale("log")
         ax.set_xlabel("System size $N$"); ax.set_ylabel("Participation ratio / Cluster count")
-        ax.set_title("(a) $P_{AB}\\propto N$ from $\\langle M_{\\rm loc}\\rangle\\propto N$; clusters stay $O(4)$")
+        ax.set_title("(a) $P_{AB}\\propto N$ from $\\langle M_{\\rm loc}\\rangle\\propto N$; clusters stay $O(2)$")
         ax.legend(fontsize=6.8, loc="upper left")
 
-        # Panel (b): Cluster-centroid spatial pair correlation g_cc(r) & S_cc(k)
+        # Panel (b): Cluster-centroid spatial pair correlation g_cc(r)
         ax = axes[1]
         colors = {500: "C0", 1000: "C1", 2000: "C2", 4000: "C3", 8000: "C4"}
         for N in sorted(fss.keys()):
@@ -604,36 +646,108 @@ def main():
             g = fss[N]["gcc"]
             g = g[g["gcc_den"] >= 1.0]
             if len(g) == 0: continue
-            fano_val = fss_df.loc[fss_df["N"] == N, "Fano_in"].iloc[0]
-            ax.plot(g["r_mid"], g["gcc"], "o-", color=colors[N], ms=4.5, lw=1.5, label=f"IPL12 $N={N}$ ($F_{{\\rm in}}={fano_val:.2f}$)")
+            rowN = fss_df.loc[fss_df["N"] == N].iloc[0]
+            fano_val = rowN["Fano_in"]; fano_se = rowN["Fano_in_se"]
+            lbl = f"IPL12 $N={N}$ ($F_{{\\rm in}}={fano_val:.2f}\\pm{fano_se:.2f}$)" if np.isfinite(fano_se) else f"IPL12 $N={N}$ ($F_{{\\rm in}}={fano_val:.2f}$)"
+            ax.plot(g["r_mid"], g["gcc"], "o-", color=colors[N], ms=4.5, lw=1.5, label=lbl)
         ax.axhline(1.0, color="black", ls="--", lw=1.4, label="Uncorrelated Poisson ($g_{\\rm cc}=1$)")
         ax.axvline(1.6, color="gray", ls=":", lw=1.2, label="Link cutoff $r_{\\rm link}=1.6\\sigma$")
         ax.set_ylim(0.0, 2.2); ax.set_xlim(0.0, 9.5)
         ax.set_xlabel("Cluster-centroid separation $r/\\sigma$"); ax.set_ylabel("Cluster pair correlation $g_{\\rm cc}(r)$")
-        ax.set_title("(b) Localized cluster centroids are spatially uncorrelated")
-        ax.legend(fontsize=7.3, loc="lower right")
+        ax.set_title("(b) Localized cluster centroids show no long-range clustering")
+        ax.legend(fontsize=7.0, loc="lower right")
 
-        # Panel (c): Cluster S_cc(k) and within-parent co-activation rho^2(R)
+        # Panel (c): Clone-symmetric, zero-bias pair co-activation C_site(R)
         ax = axes[2]
+        plotted_sym = False
         for N in sorted(fss.keys()):
-            if N < 1000 or "coact" not in fss[N] or len(fss[N]["coact"]) == 0: continue
-            co = fss[N]["coact"]
-            co = co[co["coact_pairs"] >= 3]
-            if len(co) == 0: continue
-            ax.plot(co["R_mid"], co["coact_rho2"], "s-", color=colors[N], ms=5, lw=1.5, label=f"$N={N}$ $\\langle\\rho^2(R)\\rangle$")
-            ax.plot(co["R_mid"], co["coact_rho"], "o--", color=colors[N], ms=4, alpha=0.6, label=f"$N={N}$ $\\langle\\rho(R)\\rangle$")
-        ax.axhline(0.20, color="black", ls="--", lw=1.4, label="Independent-TLS null $\\mathbb{E}[\\rho^2]=0.20$")
-        ax.axhline(0.15, color="gray", ls=":", lw=1.2, label="Clone-0 conditioned null $\\mathbb{E}[\\rho]\\approx +0.15$")
-        ax.set_ylim(-0.05, 0.85); ax.set_xlim(1.8, 8.2)
-        ax.set_xlabel("Defect-site separation $R/\\sigma$ (within same parent)")
-        ax.set_ylabel("Co-activation correlation $\\rho(R),\\ \\rho^2(R)$")
-        ax.set_title("(c) Co-activation: short-range ($R\\lesssim 3.5\\sigma$), flat beyond")
-        ax.legend(fontsize=6.5, loc="upper right", ncol=2)
+            if N < 1000 or "sitecorr" not in fss[N] or len(fss[N]["sitecorr"]) == 0: continue
+            sc = fss[N]["sitecorr"]
+            sc = sc[sc["site_pairs"] >= 5]
+            if len(sc) == 0: continue
+            plotted_sym = True
+            ax.errorbar(sc["R_mid"], sc["C_site_rho"], yerr=sc["C_site_rho_se"], fmt="o-", color=colors[N],
+                        ms=5, lw=1.5, capsize=2.5, label=f"IPL12 $N={N}$")
+        if plotted_sym:
+            ax.axhline(0.0, color="black", ls="--", lw=1.4, label="Exact independent-TLS null ($C_{\\rm site}=0$)")
+            ax.axvline(4.0, color="gray", ls=":", lw=1.2, label="Short/long split $R_0=4\\sigma$")
+            ax.set_ylim(-0.20, 0.70); ax.set_xlim(1.8, 9.8)
+            ax.set_xlabel("Defect-site separation $R/\\sigma$ (clone-symmetric)")
+            ax.set_ylabel("Pair co-activation correlation $C_{\\rm site}(R)$")
+            ax.set_title("(c) Clone-symmetric $C_{\\rm site}(R)$: short-range only ($R\\lesssim 3.5\\sigma$)")
+            ax.legend(fontsize=7.2, loc="upper right")
         fig.tight_layout()
         fig.savefig(f"{PLOTS}/fig5_cluster_correlations.png", dpi=180)
         plt.close(fig)
 
-    print(f"Saved 5 figures to {PLOTS}/")
+    # --- Figure 6: Localized-Cluster Overlap Susceptibility, S_site(k), and Synthetic Benchmark ---
+    bench_path = f"{DATA}/cluster_correlation_benchmark.json"
+    bench = json.load(open(bench_path)) if os.path.exists(bench_path) else None
+    if len(fss_df) >= 3 and fss_df["chi_site_th"].notna().all():
+        fig, axes = plt.subplots(1, 3, figsize=(16.2, 4.7))
+        Ns = fss_df["N"].values
+        fit = summary_out["matched_fss_fits"]
+        colors = {500: "C0", 1000: "C1", 2000: "C2", 4000: "C3", 8000: "C4"}
+
+        # Panel (a): FSS of chi_site_th, chi_site_w, dchi_site_long, Fano_in
+        ax = axes[0]
+        ax.errorbar(Ns, fss_df["chi_site_th"], yerr=fss_df["chi_site_th_se"], fmt="o-", color="black", lw=2.0, ms=6, capsize=3,
+                    label=f"$\\chi_{{\\rm site}}^{{\\rm th}}$ (slope {fit['chi_site_th_vs_N_exponent']:+.3f}±{fit['chi_site_th_vs_N_se']:.3f})")
+        ax.errorbar(Ns, fss_df["chi_site_w"], yerr=fss_df["chi_site_w_se"], fmt="s--", color="C0", lw=1.6, ms=5.5, capsize=3,
+                    label=f"$\\chi_{{\\rm site}}^{{(w)}}$ (slope {fit['chi_site_w_vs_N_exponent']:+.3f}±{fit['chi_site_w_vs_N_se']:.3f})")
+        ax.errorbar(Ns, fss_df["Fano_in"], yerr=fss_df["Fano_in_se"], fmt="D:", color="C2", lw=1.6, ms=5, capsize=3,
+                    label=f"$F_{{\\rm in}}$ (slope {fit['Fano_in_vs_N_exponent']:+.3f}±{fit['Fano_in_vs_N_se']:.3f})")
+        ax.errorbar(Ns, 1.0 + fss_df["dchi_site_long"], yerr=fss_df["dchi_site_long_se"], fmt="^-", color="C1", lw=1.5, ms=5.5, capsize=3,
+                    label="$1 + \\Delta\\chi_{\\rm site}^{\\rm long}(R>4\\sigma)$")
+        ax.axhline(1.0, color="gray", ls="--", lw=1.2, label="Exact independent-TLS null ($\\chi_{\\rm site}=1$)")
+        ax.plot(Ns, 1.0 * (Ns / Ns[0]) ** 0.67, "r:", lw=1.6, label="3D critical ref. $\\propto N^{2/3}$")
+        ax.set_xscale("log"); ax.set_ylim(0.3, 4.5)
+        ax.set_xlabel("System size $N$"); ax.set_ylabel("Cluster-flip susceptibility / Fano factor")
+        ax.set_title("(a) Localized-cluster flip correlations stay flat across $N$")
+        ax.legend(fontsize=6.7, loc="upper left")
+
+        # Panel (b): Cluster-flip overlap structure factor S_site(k)
+        ax = axes[1]
+        for N in sorted(fss.keys()):
+            if "site_Sk" not in fss[N]: continue
+            ss = fss[N]["site_Sk"]
+            ss = ss[np.isclose(ss["T"], 0.0001) & (ss["k"] <= 4.0)].sort_values("k")
+            ax.errorbar(ss["k"], ss["S_site"], yerr=ss["S_site_se"], fmt="o-", color=colors[N], ms=4, capsize=2, label=f"$N={N}$")
+        ax.axhline(1.0, color="black", ls="--", lw=1.4, label="Exact independent-TLS null ($S_{\\rm site}=1$)")
+        ax.set_ylim(0.4, 2.2)
+        ax.set_xlabel("Wavevector $k\\sigma$"); ax.set_ylabel("Cluster-flip structure factor $S_{\\rm site}(k)$")
+        ax.set_title("(b) $S_{\\rm site}(k)$ shows no $k\\to 0$ collective divergence")
+        ax.legend(fontsize=7.3, loc="upper right")
+
+        # Panel (c): Synthetic force-balanced correlated vs independent localized-defect benchmark
+        ax = axes[2]
+        if bench and "synthetic_cluster_benchmark" in bench:
+            syn = bench["synthetic_cluster_benchmark"]
+            regs = ["independent_D1", "domains_D2", "coherent_ferro_D4", "coherent_spinglass_D4"]
+            rlbls = ["Indep.\n($D=1$)", "Paired\n($D=2$)", "Coherent\nferro ($D=4$)", "Spin-glass\nfrust. ($D=4$)"]
+            xs = np.arange(len(regs))
+            w = 0.25
+            v_el = [syn[r]["chi_elsub_tot"] for r in regs]
+            v_cs = [syn[r]["chi_site_th"] for r in regs]
+            v_fn = [syn[r]["Fano_in"] for r in regs]
+            b1 = ax.bar(xs - w, v_el, width=w, color="gray", alpha=0.85, label="$\\chi_{q_T}^{\\rm el-sub}$ (blind)")
+            b2 = ax.bar(xs,     v_cs, width=w, color="C0",   alpha=0.92, label="$\\chi_{\\rm site}^{\\rm th}$ (responsive)")
+            b3 = ax.bar(xs + w, v_fn, width=w, color="C2",   alpha=0.92, label="$F_{\\rm in}$ (responsive)")
+            for bars in (b1, b2, b3):
+                for bar in bars:
+                    h = bar.get_height()
+                    ax.text(bar.get_x() + bar.get_width() / 2.0, h + 0.10, f"{h:.2f}", ha="center", va="bottom", fontsize=6.5)
+            ax.axhline(1.0, color="black", ls="--", lw=1.0)
+            ax.set_xticks(xs); ax.set_xticklabels(rlbls, fontsize=8)
+            ax.set_ylabel("Susceptibility / Fano factor")
+            ax.set_ylim(0, 7.3)
+            ax.set_title("(c) Force-balanced $K=4$ defect benchmark ($N=1000$)")
+            ax.legend(fontsize=7.3, loc="upper left")
+        fig.tight_layout()
+        fig.savefig(f"{PLOTS}/fig6_cluster_overlap_and_benchmark.png", dpi=180)
+        plt.close(fig)
+
+    print(f"Saved figures to {PLOTS}/")
 
 
 if __name__ == "__main__":

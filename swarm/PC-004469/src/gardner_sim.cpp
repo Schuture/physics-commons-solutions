@@ -814,6 +814,16 @@ struct ISAgg {
     double coact_rho_sum[NCOACT] = {}, coact_rho2_sum[NCOACT] = {}, coact_abs_sum[NCOACT] = {}, coact_cnt[NCOACT] = {};
     double coact_nsites = 0.0;
 
+    // Clone-symmetric localized-cluster-site overlap susceptibility & spatial correlations (P_clus <= 40, r_merge = 2.0)
+    double sym_nsites = 0.0;
+    double sym_M_mean = 0.0, sym_M_var = 0.0, sym_V_diag = 0.0;
+    double sym_W_var = 0.0, sym_VW_diag = 0.0;
+    double sym_C_short = 0.0, sym_C_long = 0.0;
+    double sym_bin_cov[NCOACT] = {}, sym_bin_den[NCOACT] = {}, sym_bin_rho[NCOACT] = {}, sym_bin_cnt[NCOACT] = {};
+    std::vector<double> sym_Sk_num;
+    // Linearized midpoint-Hessian force residual |H_bar * dr_IS|_rms on matrix M and at r > 3 sigma from cores
+    double fnl_M_sum = 0.0, fnl_far_sum = 0.0, fnl_cnt = 0.0;
+
     // IS-mask (d_cut, r_excl) sensitivity grid (answers Point 2)
     double scan_qT[NSCAN_D][NSCAN_R] = {}, scan_qT2[NSCAN_D][NSCAN_R] = {};
     double scan_qiT[NSCAN_D][NSCAN_R] = {}, scan_qiT2[NSCAN_D][NSCAN_R] = {};
@@ -1765,6 +1775,13 @@ void run_production(const SimParams &P,
                 std::vector<ParentSite> parent_sites;
                 std::vector<std::vector<double>> d2_c0(P.Nc, std::vector<double>(P.N, 0.0));
 
+                // Clone-symmetric localized cluster instances across ALL Nc*(Nc-1)/2 pairs (P_clus <= 40)
+                struct SymClusInst { std::vector<int> members; double cx, cy, cz, sum_d2; };
+                std::vector<SymClusInst> all_sym_clus;
+                std::vector<std::vector<double>> all_pair_d2;
+                all_pair_d2.reserve((P.Nc * (P.Nc - 1)) / 2);
+                isa.sym_Sk_num.assign(nK, 0.0);
+
                 std::vector<double> drx_is(P.N), dry_is(P.N), drz_is(P.N);
                 std::vector<double> drx_th(P.N), dry_th(P.N), drz_th(P.N);
                 std::vector<double> d2_is(P.N), d2_th(P.N), qT_th(P.N);
@@ -1936,11 +1953,13 @@ void run_production(const SimParams &P,
                                 if (cl.P_clus <= P_max_arr[ei]) {
                                     for (int p : cl.members) loc_idx[ei].push_back(p);
                                     if (ei == 0) { mloc_prim++; prim_clus_ids.push_back(ci); }
+                                    if (ei == 2) { all_sym_clus.push_back({cl.members, cl.cx, cl.cy, cl.cz, cl.sum_d2}); }
                                 } else {
                                     isa.clus_Mext_sum[ei] += 1.0;
                                 }
                             }
                         }
+                        all_pair_d2.push_back(d2_is);
                         isa.clus_Mloc_sum += double(mloc_prim);
                         isa.clus_Mloc2_sum += double(mloc_prim * mloc_prim);
                         for (int ei = 0; ei < ISAgg::NELSUB; ++ei) {
@@ -2074,6 +2093,25 @@ void run_production(const SimParams &P,
                                     isa.elsub_R2_cnt[ei] += 1.0;
                                     if (ei == 0) isa.elsub_R2_vals.push_back(r2val);
                                 }
+                                if (ei == 2) {
+                                    // Linearized midpoint-Hessian force residual |H_bar * dr_IS|_rms on matrix M and r > 3 sigma from cores
+                                    std::vector<double> fxr(P.N, 0.0), fyr(P.N, 0.0), fzr(P.N, 0.0);
+                                    add_hess_matvec(hess_IS[a], 0.5, drx_is.data(), dry_is.data(), drz_is.data(), fxr.data(), fyr.data(), fzr.data());
+                                    add_hess_matvec(hess_IS[b], 0.5, drx_is.data(), dry_is.data(), drz_is.data(), fxr.data(), fyr.data(), fzr.data());
+                                    double fm2 = 0.0;
+                                    for (int i = 0; i < P.N; ++i)
+                                        if (!cmask[i]) fm2 += fxr[i]*fxr[i] + fyr[i]*fyr[i] + fzr[i]*fzr[i];
+                                    std::vector<uint8_t> near3;
+                                    if (!is_cores.empty()) dilate_mask_cells(parent, is_cores, 3.0, near3);
+                                    else near3.assign(P.N, 0);
+                                    double ff2 = 0.0; int nfar = 0;
+                                    for (int i = 0; i < P.N; ++i) {
+                                        if (!near3[i]) { ff2 += fxr[i]*fxr[i] + fyr[i]*fyr[i] + fzr[i]*fzr[i]; nfar++; }
+                                    }
+                                    isa.fnl_M_sum += std::sqrt(fm2 / n_mat);
+                                    if (nfar >= 10) isa.fnl_far_sum += std::sqrt(ff2 / nfar);
+                                    isa.fnl_cnt += 1.0;
+                                }
                             }
 
                             // Subtract COM of remaining displacement over all N (already COM-zero since dr_th and uel are COM-zero)
@@ -2136,6 +2174,169 @@ void run_production(const SimParams &P,
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+
+                // Clone-symmetric localized-cluster-site overlap susceptibility, C_site(R), and S_site(k)
+                // Permutation-invariant across all Nc clones; exact independent-TLS null: chi_site = 1, C_site(R) = 0, S_site(k) = 1
+                {
+                    int nC = (int)all_sym_clus.size();
+                    if (nC > 0) {
+                        std::vector<int> uf(nC);
+                        std::iota(uf.begin(), uf.end(), 0);
+                        auto uf_find = [&](int x) {
+                            while (uf[x] != x) { uf[x] = uf[uf[x]]; x = uf[x]; }
+                            return x;
+                        };
+                        auto uf_union = [&](int x, int y) {
+                            int rx = uf_find(x), ry = uf_find(y);
+                            if (rx != ry) uf[rx] = ry;
+                        };
+                        // Map particle -> first cluster containing it for O(N) shared-particle unions
+                        std::vector<int> part_owner(P.N, -1);
+                        for (int i = 0; i < nC; ++i) {
+                            for (int p : all_sym_clus[i].members) {
+                                if (part_owner[p] < 0) part_owner[p] = i;
+                                else uf_union(part_owner[p], i);
+                            }
+                        }
+                        for (int i = 0; i < nC; ++i) {
+                            for (int j = i + 1; j < nC; ++j) {
+                                if (uf_find(i) == uf_find(j)) continue;
+                                double dx = min_img(all_sym_clus[i].cx - all_sym_clus[j].cx, parent.L, parent.invL);
+                                double dy = min_img(all_sym_clus[i].cy - all_sym_clus[j].cy, parent.L, parent.invL);
+                                double dz = min_img(all_sym_clus[i].cz - all_sym_clus[j].cz, parent.L, parent.invL);
+                                if (dx*dx + dy*dy + dz*dz < 2.0 * 2.0) uf_union(i, j);
+                            }
+                        }
+                        std::vector<int> root_to_id(nC, -1);
+                        std::vector<std::vector<int>> grp;
+                        for (int i = 0; i < nC; ++i) {
+                            int r = uf_find(i);
+                            if (root_to_id[r] < 0) { root_to_id[r] = (int)grp.size(); grp.emplace_back(); }
+                            grp[root_to_id[r]].push_back(i);
+                        }
+                        int nSym = (int)grp.size();
+                        isa.sym_nsites = double(nSym);
+                        struct SymSite { double x, y, z; std::vector<int> members; };
+                        std::vector<SymSite> sym_sites(nSym);
+                        std::vector<uint8_t> seen_p(P.N, 0);
+                        for (int g = 0; g < nSym; ++g) {
+                            const auto &ids = grp[g];
+                            const auto &c0 = all_sym_clus[ids[0]];
+                            double ws = 0.0, sx_c = 0.0, sy_c = 0.0, sz_c = 0.0;
+                            for (int cid : ids) {
+                                const auto &ci = all_sym_clus[cid];
+                                double dx = min_img(ci.cx - c0.cx, parent.L, parent.invL);
+                                double dy = min_img(ci.cy - c0.cy, parent.L, parent.invL);
+                                double dz = min_img(ci.cz - c0.cz, parent.L, parent.invL);
+                                ws += ci.sum_d2;
+                                sx_c += ci.sum_d2 * dx; sy_c += ci.sum_d2 * dy; sz_c += ci.sum_d2 * dz;
+                                for (int p : ci.members) {
+                                    if (!seen_p[p]) { seen_p[p] = 1; sym_sites[g].members.push_back(p); }
+                                }
+                            }
+                            for (int p : sym_sites[g].members) seen_p[p] = 0;
+                            sym_sites[g].x = wrap_pos(c0.cx + sx_c / std::max(ws, 1e-30), parent.L, parent.invL);
+                            sym_sites[g].y = wrap_pos(c0.cy + sy_c / std::max(ws, 1e-30), parent.L, parent.invL);
+                            sym_sites[g].z = wrap_pos(c0.cz + sz_c / std::max(ws, 1e-30), parent.L, parent.invL);
+                        }
+
+                        int nP_tot = (int)all_pair_d2.size();
+                        std::vector<std::vector<double>> tau(nSym, std::vector<double>(nP_tot, 0.0));
+                        std::vector<double> w_site(nSym, 0.0), m_tau(nSym, 0.0), v_tau(nSym, 0.0);
+                        std::vector<double> M_p(nP_tot, 0.0), W_p(nP_tot, 0.0);
+                        for (int k = 0; k < nSym; ++k) {
+                            double wsum = 0.0; int wcnt = 0;
+                            for (int p = 0; p < nP_tot; ++p) {
+                                double md2 = 0.0, sd2 = 0.0;
+                                for (int pid : sym_sites[k].members) {
+                                    double v = all_pair_d2[p][pid];
+                                    if (v > md2) md2 = v;
+                                    sd2 += v;
+                                }
+                                if (md2 > 0.05 * 0.05) {
+                                    tau[k][p] = 1.0; wsum += sd2; wcnt++;
+                                }
+                            }
+                            w_site[k] = (wcnt > 0) ? (wsum / wcnt) : 0.0;
+                            double sm = 0.0;
+                            for (int p = 0; p < nP_tot; ++p) {
+                                sm += tau[k][p];
+                                M_p[p] += tau[k][p];
+                                W_p[p] += w_site[k] * tau[k][p];
+                            }
+                            m_tau[k] = sm / nP_tot;
+                            double sv = 0.0;
+                            for (int p = 0; p < nP_tot; ++p) { double d = tau[k][p] - m_tau[k]; sv += d * d; }
+                            v_tau[k] = sv / nP_tot;
+                            isa.sym_V_diag += v_tau[k];
+                            isa.sym_VW_diag += w_site[k] * w_site[k] * v_tau[k];
+                        }
+                        double mM = 0.0, mW = 0.0;
+                        for (int p = 0; p < nP_tot; ++p) { mM += M_p[p]; mW += W_p[p]; }
+                        mM /= nP_tot; mW /= nP_tot;
+                        double vM = 0.0, vW = 0.0;
+                        for (int p = 0; p < nP_tot; ++p) {
+                            double dM = M_p[p] - mM, dW = W_p[p] - mW;
+                            vM += dM * dM; vW += dW * dW;
+                        }
+                        isa.sym_M_mean = mM;
+                        isa.sym_M_var = vM / nP_tot;
+                        isa.sym_W_var = vW / nP_tot;
+
+                        for (int k = 0; k < nSym; ++k) {
+                            for (int l = k + 1; l < nSym; ++l) {
+                                double cov = 0.0;
+                                for (int p = 0; p < nP_tot; ++p)
+                                    cov += (tau[k][p] - m_tau[k]) * (tau[l][p] - m_tau[l]);
+                                cov /= nP_tot;
+                                double dx = min_img(sym_sites[k].x - sym_sites[l].x, parent.L, parent.invL);
+                                double dy = min_img(sym_sites[k].y - sym_sites[l].y, parent.L, parent.invL);
+                                double dz = min_img(sym_sites[k].z - sym_sites[l].z, parent.L, parent.invL);
+                                double R = std::sqrt(dx*dx + dy*dy + dz*dz);
+                                if (R <= 4.0) isa.sym_C_short += 2.0 * cov;
+                                else isa.sym_C_long += 2.0 * cov;
+                                int rb = int(R / 1.0);
+                                if (rb >= 0 && rb < ISAgg::NCOACT && (rb + 1) * 1.0 <= 0.5 * parent.L + 0.5) {
+                                    isa.sym_bin_cov[rb] += 2.0 * cov;
+                                    double vv = v_tau[k] * v_tau[l];
+                                    if (vv > 1e-24) {
+                                        double svv = std::sqrt(vv);
+                                        isa.sym_bin_den[rb] += 2.0 * svv;
+                                        isa.sym_bin_rho[rb] += cov / svv;
+                                        isa.sym_bin_cnt[rb] += 1.0;
+                                    }
+                                }
+                            }
+                        }
+
+                        // Cluster-flip overlap structure factor numerator S_site_num(k)
+                        double k1 = 2.0 * PI * parent.invL;
+                        for (int ks = 0; ks < nK; ++ks) {
+                            const auto &sh = kshells[ks];
+                            int nv = (int)sh.nx.size();
+                            double acc = 0.0;
+                            for (int iv = 0; iv < nv; ++iv) {
+                                double kx = k1 * sh.nx[iv], ky = k1 * sh.ny[iv], kz = k1 * sh.nz[iv];
+                                std::vector<double> ck(nSym), sk_v(nSym);
+                                for (int k = 0; k < nSym; ++k) {
+                                    double ph = kx * sym_sites[k].x + ky * sym_sites[k].y + kz * sym_sites[k].z;
+                                    ck[k] = std::cos(ph); sk_v[k] = std::sin(ph);
+                                }
+                                double p_acc = 0.0;
+                                for (int p = 0; p < nP_tot; ++p) {
+                                    double re = 0.0, im = 0.0;
+                                    for (int k = 0; k < nSym; ++k) {
+                                        double dt = tau[k][p] - m_tau[k];
+                                        re += dt * ck[k]; im += dt * sk_v[k];
+                                    }
+                                    p_acc += re * re + im * im;
+                                }
+                                acc += p_acc / nP_tot;
+                            }
+                            isa.sym_Sk_num[ks] = acc / nv;
                         }
                     }
                 }
@@ -2423,7 +2624,11 @@ void run_production(const SimParams &P,
             << "elsub_raw_dIS,elsub_res_dIS,elsub_R2_mean,elsub_R2_med,"
             << "elsub_P15_chi_qT,elsub_P15_chi_qT_se,elsub_P40_chi_qT,elsub_P40_chi_qT_se,"
             << "Mloc_mean,Mext_P25_mean,fext_clus_P25,fext_clus_P15,fext_clus_P40,"
-            << "clus_sz_mean,clus_sz_max,clus_P_mean,clus_P_max,clus_Rg_mean,Fano_in,Fano_tot\n";
+            << "clus_sz_mean,clus_sz_max,clus_P_mean,clus_P_max,clus_Rg_mean,Fano_in,Fano_tot,"
+            << "Fano_in_se,Fano_tot_se,sym_nsites,sym_M_mean,"
+            << "chi_site_th,chi_site_th_se,chi_site_w,chi_site_w_se,"
+            << "dchi_site_short,dchi_site_short_se,dchi_site_long,dchi_site_long_se,"
+            << "fnl_M_rms,fnl_far_rms\n";
 
         std::ofstream fscan(out_prefix + "_ISmask_scan.csv");
         fscan << "model,N,Tg,T,d_cut,r_excl,chi_qT,chi_qT_se,Nkept,valid_pair_frac,mean_dIS_kept,mean_nCore\n";
@@ -2436,6 +2641,12 @@ void run_production(const SimParams &P,
 
         std::ofstream fco(out_prefix + "_coact.csv");
         fco << "model,N,L,Tg,T,R_mid,coact_rho,coact_rho2,coact_abs,coact_pairs,null_rho2,mean_nsites\n";
+
+        std::ofstream fsc(out_prefix + "_sitecorr.csv");
+        fsc << "model,N,L,Tg,T,R_mid,C_site_rho,C_site_rho_se,C_site_wrho,C_site_wrho_se,dchi_bin,dchi_bin_se,site_pairs,mean_nsites\n";
+
+        std::ofstream fssk(out_prefix + "_site_Sk.csv");
+        fssk << "model,N,L,Tg,T,k,S_site,S_site_se\n";
 
         const double d_scan[ISAgg::NSCAN_D] = {0.01, 0.02, 0.03, 0.05, 0.10};
         const double r_scan[ISAgg::NSCAN_R] = {0.0, 1.5, 2.5, 3.5};
@@ -2580,8 +2791,57 @@ void run_production(const SimParams &P,
             auto [eq2, eq2_se] = elsub_chi(2, 0, 0);
 
             double vdAB = 0.0;
-            for (int k = 0; k < P.Ns; ++k) vdAB += ivec[k].vib_dAB;
-            vdAB /= P.Ns;
+            double sym_ns_m = 0.0, sym_Mm = 0.0, fnl_M_s = 0.0, fnl_far_s = 0.0, fnl_c = 0.0;
+            for (int k = 0; k < P.Ns; ++k) {
+                vdAB += ivec[k].vib_dAB;
+                sym_ns_m += ivec[k].sym_nsites;
+                sym_Mm += ivec[k].sym_M_mean;
+                fnl_M_s += ivec[k].fnl_M_sum;
+                fnl_far_s += ivec[k].fnl_far_sum;
+                fnl_c += ivec[k].fnl_cnt;
+            }
+            vdAB /= P.Ns; sym_ns_m /= P.Ns; sym_Mm /= P.Ns;
+            double fnl_M_m = (fnl_c > 0.0) ? (fnl_M_s / fnl_c) : 0.0;
+            double fnl_far_m = (fnl_c > 0.0) ? (fnl_far_s / fnl_c) : 0.0;
+
+            auto [fin_v, fin_se] = jackknife(P.Ns, [&](int omit) {
+                double m = 0.0, vi = 0.0; int cnt = 0;
+                for (int k = 0; k < P.Ns; ++k) if (k != omit) {
+                    m += ivec[k].clus_Mloc_sum;
+                    vi += std::max(0.0, ivec[k].clus_Mloc2_sum - ivec[k].clus_Mloc_sum * ivec[k].clus_Mloc_sum);
+                    cnt++;
+                }
+                return (cnt > 0 && m > 1e-12) ? (vi / m) : 0.0;
+            });
+            auto [ftot_v, ftot_se] = jackknife(P.Ns, [&](int omit) {
+                double m = 0.0, m2 = 0.0; int cnt = 0;
+                for (int k = 0; k < P.Ns; ++k) if (k != omit) {
+                    m += ivec[k].clus_Mloc_sum; m2 += ivec[k].clus_Mloc2_sum; cnt++;
+                }
+                if (cnt == 0 || m <= 1e-12) return 0.0;
+                m /= cnt; m2 /= cnt;
+                return std::max(0.0, m2 - m * m) / m;
+            });
+            auto [cs_v, cs_se] = jackknife(P.Ns, [&](int omit) {
+                double num = 0.0, den = 0.0;
+                for (int k = 0; k < P.Ns; ++k) if (k != omit) { num += ivec[k].sym_M_var; den += ivec[k].sym_V_diag; }
+                return (den > 1e-12) ? (num / den) : 0.0;
+            });
+            auto [csw_v, csw_se] = jackknife(P.Ns, [&](int omit) {
+                double num = 0.0, den = 0.0;
+                for (int k = 0; k < P.Ns; ++k) if (k != omit) { num += ivec[k].sym_W_var; den += ivec[k].sym_VW_diag; }
+                return (den > 1e-24) ? (num / den) : 0.0;
+            });
+            auto [dcsh_v, dcsh_se] = jackknife(P.Ns, [&](int omit) {
+                double num = 0.0, den = 0.0;
+                for (int k = 0; k < P.Ns; ++k) if (k != omit) { num += ivec[k].sym_C_short; den += ivec[k].sym_V_diag; }
+                return (den > 1e-12) ? (num / den) : 0.0;
+            });
+            auto [dclg_v, dclg_se] = jackknife(P.Ns, [&](int omit) {
+                double num = 0.0, den = 0.0;
+                for (int k = 0; k < P.Ns; ++k) if (k != omit) { num += ivec[k].sym_C_long; den += ivec[k].sym_V_diag; }
+                return (den > 1e-12) ? (num / den) : 0.0;
+            });
 
             fis << mstr << "," << P.N << "," << P.Tg << "," << T_list[ti] << ","
                 << std::scientific << std::setprecision(6) << dIS << ","
@@ -2601,7 +2861,11 @@ void run_production(const SimParams &P,
                 << mloc_m << "," << mext_p25 << "," << fext_c[0] << "," << fext_c[1] << "," << fext_c[2] << ","
                 << (c_cnt > 0 ? csz_s / c_cnt : 0.0) << "," << csz_max << ","
                 << (c_cnt > 0 ? cP_s / c_cnt : 0.0) << "," << cP_max << ","
-                << (c_cnt > 0 ? cRg_s / c_cnt : 0.0) << "," << fano_in << "," << fano_tot << "\n";
+                << (c_cnt > 0 ? cRg_s / c_cnt : 0.0) << "," << fano_in << "," << fano_tot << ","
+                << fin_se << "," << ftot_se << "," << sym_ns_m << "," << sym_Mm << ","
+                << cs_v << "," << cs_se << "," << csw_v << "," << csw_se << ","
+                << dcsh_v << "," << dcsh_se << "," << dclg_v << "," << dclg_se << ","
+                << std::scientific << std::setprecision(5) << fnl_M_m << "," << fnl_far_m << "\n";
 
             // Write ISmask scan CSV only at temperatures where IS analysis actually ran
             bool ran_here = (ivec[0].total_pairs > 0);
@@ -2687,9 +2951,51 @@ void run_production(const SimParams &P,
                         << std::setprecision(1) << cnt << "," << std::setprecision(5) << null_r2 << ","
                         << std::setprecision(2) << mean_ns << "\n";
                 }
+
+                // Write clone-symmetric, zero-bias pair co-activation C_site(R)
+                for (int rb = 0; rb < ISAgg::NCOACT; ++rb) {
+                    double tot_cnt = 0.0;
+                    for (int k = 0; k < P.Ns; ++k) tot_cnt += ivec[k].sym_bin_cnt[rb];
+                    if (tot_cnt <= 0.0) continue;
+                    auto [rh_v, rh_se] = jackknife(P.Ns, [&](int omit) {
+                        double s = 0.0, c = 0.0;
+                        for (int k = 0; k < P.Ns; ++k) if (k != omit) { s += ivec[k].sym_bin_rho[rb]; c += ivec[k].sym_bin_cnt[rb]; }
+                        return (c > 0.0) ? (s / c) : 0.0;
+                    });
+                    auto [wr_v, wr_se] = jackknife(P.Ns, [&](int omit) {
+                        double num = 0.0, den = 0.0;
+                        for (int k = 0; k < P.Ns; ++k) if (k != omit) { num += ivec[k].sym_bin_cov[rb]; den += ivec[k].sym_bin_den[rb]; }
+                        return (den > 1e-18) ? (num / den) : 0.0;
+                    });
+                    auto [db_v, db_se] = jackknife(P.Ns, [&](int omit) {
+                        double num = 0.0, den = 0.0;
+                        for (int k = 0; k < P.Ns; ++k) if (k != omit) { num += ivec[k].sym_bin_cov[rb]; den += ivec[k].sym_V_diag; }
+                        return (den > 1e-12) ? (num / den) : 0.0;
+                    });
+                    fsc << mstr << "," << P.N << "," << std::setprecision(6) << tmp_cfg.L << ","
+                        << P.Tg << "," << T_list[ti] << "," << std::fixed << std::setprecision(2)
+                        << (rb + 0.5) * 1.0 << "," << std::setprecision(5)
+                        << rh_v << "," << rh_se << "," << wr_v << "," << wr_se << ","
+                        << db_v << "," << db_se << "," << std::setprecision(1) << tot_cnt << ","
+                        << std::setprecision(2) << sym_ns_m << "\n";
+                }
+
+                // Write cluster-flip overlap structure factor S_site(k)
+                for (int ks = 0; ks < nK; ++ks) {
+                    auto [ss_v, ss_se] = jackknife(P.Ns, [&](int omit) {
+                        double num = 0.0, den = 0.0;
+                        for (int k = 0; k < P.Ns; ++k) if (k != omit && !ivec[k].sym_Sk_num.empty()) {
+                            num += ivec[k].sym_Sk_num[ks]; den += ivec[k].sym_V_diag;
+                        }
+                        return (den > 1e-12) ? (num / den) : 0.0;
+                    });
+                    fssk << mstr << "," << P.N << "," << std::setprecision(6) << tmp_cfg.L << ","
+                         << P.Tg << "," << T_list[ti] << "," << std::fixed << std::setprecision(5)
+                         << kshells[ks].k_val << "," << ss_v << "," << ss_se << "\n";
+                }
             }
         }
-        fis.close(); fscan.close(); fesk.close(); fgcc.close(); fco.close();
+        fis.close(); fscan.close(); fesk.close(); fgcc.close(); fco.close(); fsc.close(); fssk.close();
     }
 
     double elapsed = omp_get_wtime() - t_start;

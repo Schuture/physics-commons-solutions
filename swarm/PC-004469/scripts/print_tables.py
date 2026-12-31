@@ -37,15 +37,18 @@ for r in ma.get("matched_fss_table", []):
           f"{fmt_pm(r['R_elsub_P40'], r['R_elsub_P40_se'], 3)} | {fmt_pm(r['R_vib'], r['R_vib_se'], 3)} | "
           f"{r['Sk_elsub_kmin']:.2f} / {r['Sq_kmin_T003']:.2f} |")
 
-print("\n## 3. CLUSTER STATISTICS & SPATIAL CORRELATIONS (Review Point 3)")
-print("| N | PAB_diff | <M_loc> | rho_clus (x10^-3) | f_ext(P>25 / >40) | <s_a> (max) | <P(C_a)> (max) | <Rg> | Fano_in | Fano_tot | g_cc(r>=2) | S_cc(kmin) |")
+print("\n## 3. CLUSTER STATISTICS & CLONE-SYMMETRIC CLUSTER-FLIP CORRELATIONS (Review Round 2 Point 1)")
+print("| N | PAB_diff | <M_loc> | <K_site> | Fano_in | Fano_tot | chi_site_th | chi_site_w | dchi(R<=4) | dchi(R>4) | C_site(R>4) | S_site(kmin) | S_cc(kmin) | fnl_far |")
 cc_all = ma.get("cluster_correlations", {})
 for r in ma.get("matched_fss_table", []):
     cc = cc_all.get(str(r["N"]), {})
-    print(f"| {r['N']} | {r['PAB_diff']:.2f} | {r['Mloc_mean']:.2f} | {1e3*r['rho_clus']:.3f} | "
-          f"{r['fext_clus_P25']:.3f} / {r['fext_clus_P40']:.3f} | {r['clus_sz_mean']:.1f} ({r['clus_sz_max']:.0f}) | "
-          f"{r['clus_P_mean']:.2f} ({r['clus_P_max']:.1f}) | {r['clus_Rg_mean']:.2f} | {r['Fano_in']:.3f} | {r['Fano_tot']:.3f} | "
-          f"{cc.get('gcc_r_ge_2_mean', np.nan):.3f} | {cc.get('Scc_kmin', np.nan):.3f} ± {cc.get('Scc_kmin_se', np.nan):.3f} |")
+    print(f"| {r['N']} | {r['PAB_diff']:.2f} | {r['Mloc_mean']:.2f} | {r.get('sym_nsites', np.nan):.2f} | "
+          f"{fmt_pm(r['Fano_in'], r.get('Fano_in_se', np.nan), 3)} | {fmt_pm(r['Fano_tot'], r.get('Fano_tot_se', np.nan), 3)} | "
+          f"{fmt_pm(r.get('chi_site_th'), r.get('chi_site_th_se'), 3)} | {fmt_pm(r.get('chi_site_w'), r.get('chi_site_w_se'), 3)} | "
+          f"{fmt_pm(r.get('dchi_site_short'), r.get('dchi_site_short_se'), 3)} | {fmt_pm(r.get('dchi_site_long'), r.get('dchi_site_long_se'), 3)} | "
+          f"{fmt_pm(r.get('C_site_rho_long'), r.get('C_site_rho_long_se'), 3)} | "
+          f"{fmt_pm(r.get('S_site_kmin'), r.get('S_site_kmin_se'), 3)} | "
+          f"{fmt_pm(cc.get('Scc_kmin'), cc.get('Scc_kmin_se'), 3)} | {r.get('fnl_far_rms', np.nan):.2e} |")
 
 print("\n## 4. MATCHED-PROTOCOL WCA phi=0.85 POSITIVE CONTROL (tw=300)")
 for N_str, w in sorted(ma.get("wca_matched_control", {}).items(), key=lambda kv: int(kv[0])):

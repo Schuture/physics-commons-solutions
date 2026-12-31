@@ -1,0 +1,76 @@
+{
+  "hessian_spectrum": {
+    "IPL12": {
+      "lambda_min_mean": 0.4094639923272384,
+      "lambda_min_min": 0.3238976839566529,
+      "omega_min_mean": 0.6378974792806043,
+      "P_lowest_mean": 19.20428954827229,
+      "n_loc_in_lowest20_mean": 1.75,
+      "res_IS_proj_lowest20_mean": 0.43646902210052096
+    },
+    "WCA085": {
+      "lambda_min_mean": -5.048170093108391e-10,
+      "lambda_min_min": -2.019268034180485e-09,
+      "omega_min_mean": 0.0,
+      "P_lowest_mean": 28.26138182233481,
+      "n_loc_in_lowest20_mean": 11.5,
+      "res_IS_proj_lowest20_mean": null
+    }
+  },
+  "site_sensitivity": [
+    {
+      "d_core": 0.03,
+      "r_merge": 1.6,
+      "mean_nsites": 3.5,
+      "chi_site_th": 2.1385767790262173,
+      "chi_site_w": 1.0637584584575603,
+      "chi_site_cont": 1.0322396126636482,
+      "dchi_site_long": 0.7265917602996256
+    },
+    {
+      "d_core": 0.03,
+      "r_merge": 2.0,
+      "mean_nsites": 3.25,
+      "chi_site_th": 1.677685950413223,
+      "chi_site_w": 1.0631659909500875,
+      "chi_site_cont": 1.0321667966403307,
+      "dchi_site_long": 0.3884297520661157
+    },
+    {
+      "d_core": 0.03,
+      "r_merge": 2.5,
+      "mean_nsites": 3.0,
+      "chi_site_th": 1.7053571428571423,
+      "chi_site_w": 1.0629363939200656,
+      "chi_site_cont": 1.0316174352247922,
+      "dchi_site_long": 0.3660714285714285
+    },
+    {
+      "d_core": 0.05,
+      "r_merge": 1.6,
+      "mean_nsites": 3.0,
+      "chi_site_th": 2.023076923076923,
+      "chi_site_w": 1.171345896905394,
+      "chi_site_cont": 1.0318156832175955,
+      "dchi_site_long": 0.5923076923076925
+    },
+    {
+      "d_core": 0.05,
+      "r_merge": 2.0,
+      "mean_nsites": 3.0,
+      "chi_site_th": 2.023076923076923,
+      "chi_site_w": 1.171345896905394,
+      "chi_site_cont": 1.0318156832175955,
+      "dchi_site_long": 0.5923076923076925
+    },
+    {
+      "d_core": 0.05,
+      "r_merge": 2.5,
+      "mean_nsites": 2.5,
+      "chi_site_th": 1.292682926829268,
+      "chi_site_w": 1.0809862092989702,
+      "chi_site_cont": 1.031007569428341,
+      "dchi_site_long": 0.07804878048780489
+    }
+  ]
+}

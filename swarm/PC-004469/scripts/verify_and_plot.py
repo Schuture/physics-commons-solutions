@@ -153,6 +153,7 @@ def verify_raw_bin(bin_path, kappa=3.5, large_only=True, d_core=0.05, P_max=25.0
     pair_vib_dAB, pair_vib_qT, pair_vib_var = [], [], []
     pair_elsub_dAB, pair_elsub_qT, pair_elsub_var, pair_elsub_Nk = [], [], [], []
     pair_r2, n_loc_clus, n_ext_clus, max_P_clus = [], 0, 0, 0.0
+    all_sym_clus, all_pair_d2, fnl_far_list = [], [], []
 
     for a in range(Nc):
         for b in range(a + 1, Nc):
@@ -188,6 +189,7 @@ def verify_raw_bin(bin_path, kappa=3.5, large_only=True, d_core=0.05, P_max=25.0
                 pair_vib_var.append(q_vib[active].var())
 
                 # Localized-cluster linear-elastic subtraction (exact 1-hop bond shell)
+                all_pair_d2.append(d2_is)
                 is_cores = np.where(d2_is > d_core ** 2)[0]
                 clus = find_clusters(ref, L, is_cores, 1.6)
                 loc_idx = []
@@ -195,10 +197,25 @@ def verify_raw_bin(bin_path, kappa=3.5, large_only=True, d_core=0.05, P_max=25.0
                     c2 = d2_is[cl]
                     pcl = float((c2.sum() ** 2) / max(np.sum(c2 ** 2), 1e-30))
                     max_P_clus = max(max_P_clus, pcl)
+                    if pcl <= 40.0:
+                        im = cl[int(np.argmax(c2))]
+                        diff_c = ref[cl] - ref[im]; diff_c -= L * np.round(diff_c / L)
+                        cent = (ref[im] + ((c2 / max(c2.sum(), 1e-30))[:, None] * diff_c).sum(axis=0)) % L
+                        all_sym_clus.append((set(cl), cent, float(c2.sum())))
                     if pcl <= P_max:
                         loc_idx.extend(cl); n_loc_clus += 1
                     else:
                         n_ext_clus += 1
+                if s2 / N >= 1e-8:
+                    f_mid = 0.5 * (hess_matvec(dr_is, N, *hess_is[a]) + hess_matvec(dr_is, N, *hess_is[b]))
+                    if len(is_cores) > 0:
+                        diff_f = ref[:, None, :] - ref[is_cores][None, :, :]
+                        diff_f -= L * np.round(diff_f / L)
+                        far_m = np.min(np.sum(diff_f ** 2, axis=2), axis=1) > 3.0 ** 2
+                    else:
+                        far_m = np.ones(N, dtype=bool)
+                    if far_m.sum() >= 10:
+                        fnl_far_list.append(float(np.sqrt(np.mean(np.sum(f_mid[far_m] ** 2, axis=1)))))
                 seed = np.zeros(N, dtype=bool); seed[loc_idx] = True
                 cmask = seed.copy()
                 for ii, jj, *_ in (hess_is[a], hess_is[b]):
@@ -248,7 +265,54 @@ def verify_raw_bin(bin_path, kappa=3.5, large_only=True, d_core=0.05, P_max=25.0
             "elsub_R2_med": float(np.median(pair_r2)) if pair_r2 else None,
             "elsub_R2_mean": float(np.mean(pair_r2)) if pair_r2 else None,
             "n_loc_clus": n_loc_clus, "n_ext_clus": n_ext_clus, "max_P_clus": max_P_clus,
+            "fnl_far_rms": float(np.mean(fnl_far_list)) if fnl_far_list else None,
         })
+        # Clone-symmetric localized-cluster-site overlap susceptibility (P_clus <= 40, r_merge = 2.0)
+        if all_sym_clus:
+            nC = len(all_sym_clus); uf = list(range(nC))
+            def _fd(x):
+                while uf[x] != x: uf[x] = uf[uf[x]]; x = uf[x]
+                return x
+            for i in range(nC):
+                for j in range(i + 1, nC):
+                    d = all_sym_clus[i][1] - all_sym_clus[j][1]; d -= L * np.round(d / L)
+                    if (all_sym_clus[i][0] & all_sym_clus[j][0]) or np.dot(d, d) < 4.0:
+                        ri, rj = _fd(i), _fd(j)
+                        if ri != rj: uf[ri] = rj
+            gr = {}
+            for i in range(nC): gr.setdefault(_fd(i), []).append(all_sym_clus[i])
+            sites = []
+            for g in gr.values():
+                mem = sorted(set().union(*(c[0] for c in g)))
+                c0 = g[0][1]; ws = np.array([c[2] for c in g])
+                diffs = np.array([c[1] - c0 for c in g]); diffs -= L * np.round(diffs / L)
+                cent = (c0 + (ws[:, None] * diffs).sum(axis=0) / max(ws.sum(), 1e-30)) % L
+                sites.append((mem, cent))
+            nS = len(sites); nP = len(all_pair_d2)
+            tau = np.zeros((nS, nP)); w_s = np.zeros(nS)
+            for idx, (mem, _) in enumerate(sites):
+                wv = []
+                for p, d2 in enumerate(all_pair_d2):
+                    if np.max(d2[mem]) > d_core ** 2:
+                        tau[idx, p] = 1.0; wv.append(float(np.sum(d2[mem])))
+                w_s[idx] = float(np.mean(wv)) if wv else 0.0
+            dtau = tau - tau.mean(axis=1, keepdims=True)
+            cov = (dtau @ dtau.T) / nP; vs = np.diag(cov)
+            Mp = tau.sum(axis=0); Wp = (w_s[:, None] * tau).sum(axis=0)
+            c_sh, c_lg = 0.0, 0.0
+            for i in range(nS):
+                for j in range(i + 1, nS):
+                    d = sites[i][1] - sites[j][1]; d -= L * np.round(d / L)
+                    if math.sqrt(float(np.dot(d, d))) <= 4.0: c_sh += 2.0 * cov[i, j]
+                    else: c_lg += 2.0 * cov[i, j]
+            vd = max(float(vs.sum()), 1e-18)
+            out.update({
+                "sym_nsites": nS, "sym_M_mean": float(Mp.mean()),
+                "chi_site_th_sample": float(Mp.var() / vd),
+                "chi_site_w_sample": float(Wp.var() / max(float(np.sum((w_s ** 2) * vs)), 1e-24)),
+                "dchi_site_short_sample": float(c_sh / vd),
+                "dchi_site_long_sample": float(c_lg / vd),
+            })
     return out
 
 
