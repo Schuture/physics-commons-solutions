@@ -441,10 +441,10 @@ def solve_2d_hdl(g, Nf=2, Nc=3, Nw=44, Nk_half=14, n_u=48, nu_u=48,
         if outer > 0:
             D_fs = 0.5 * (Dp[:, Nk_half - 1] + Dp[:, Nk_half])
             A_fs = 0.5 * ((A0p + dAp)[:, Nk_half - 1] + (A0p + dAp)[:, Nk_half])
-            lhs = A_fs * w - D_fs
-            idx = np.argmin(np.abs(lhs))
-            i0, i1 = (idx - 1, idx) if (lhs[idx] > 0 and idx > 0) else (idx, min(idx + 1, Nw - 1))
-            fr = -lhs[i0] / (lhs[i1] - lhs[i0]) if lhs[i1] != lhs[i0] else 0.0
+            diff_log = np.log(np.maximum(A_fs * w, 1e-300)) - np.log(np.maximum(D_fs, 1e-300))
+            idx = np.argmin(np.abs(diff_log))
+            i0, i1 = (idx - 1, idx) if (diff_log[idx] > 0 and idx > 0) else (idx, min(idx + 1, Nw - 1))
+            fr = -diff_log[i0] / (diff_log[i1] - diff_log[i0]) if diff_log[i1] != diff_log[i0] else 0.0
             D_scr = float(np.exp(tw[i0] + fr * (tw[i1] - tw[i0])))
             KDp, KAp, Kcp, KDm, KAm, Kcm = build_K_2d_fast(
                 u_tab, mD2, k, n_u=n_u, Delta_scr=D_scr, running_fn=running_fn, include_PL0i=include_PL0i
@@ -566,15 +566,15 @@ def solve_2d_hdl(g, Nf=2, Nc=3, Nw=44, Nk_half=14, n_u=48, nu_u=48,
     Ap = A0p + dAp; Am = A0m + dAm
     Xp = X0p + dXp; Xm = X0m + dXm
 
-    # Extract Fermi-surface quantities
+    # Extract Fermi-surface quantities (using log-log interpolation for pole gap A_fs*w = D_fs)
     D_fs = 0.5 * (Dp[:, Nk_half - 1] + Dp[:, Nk_half])
     A_fs = 0.5 * (Ap[:, Nk_half - 1] + Ap[:, Nk_half])
     v_F = float((X0p[0, Nk_half] - X0p[0, Nk_half - 1]) / (k[Nk_half] - k[Nk_half - 1]))
     D0 = float(D_fs[0])
-    lhs = A_fs * w - D_fs
-    idx = np.argmin(np.abs(lhs))
-    i0, i1 = (idx - 1, idx) if (lhs[idx] > 0 and idx > 0) else (idx, min(idx + 1, Nw - 1))
-    fr = -lhs[i0] / (lhs[i1] - lhs[i0]) if lhs[i1] != lhs[i0] else 0.0
+    diff_log = np.log(np.maximum(A_fs * w, 1e-300)) - np.log(np.maximum(D_fs, 1e-300))
+    idx = np.argmin(np.abs(diff_log))
+    i0, i1 = (idx - 1, idx) if (diff_log[idx] > 0 and idx > 0) else (idx, min(idx + 1, Nw - 1))
+    fr = -diff_log[i0] / (diff_log[i1] - diff_log[i0]) if diff_log[i1] != diff_log[i0] else 0.0
     D_pole = float(np.exp(tw[i0] + fr * (tw[i1] - tw[i0])))
     Z_pole = float(1.0 / np.interp(np.log(D_pole), tw, A_fs))
 
@@ -652,9 +652,215 @@ def solve_2d_hdl(g, Nf=2, Nc=3, Nw=44, Nk_half=14, n_u=48, nu_u=48,
     )
 
 
+def verify_8x8_cjt_kernels(n_samples=3):
+    """Exact 8x8 Euclidean Dirac-Nambu matrix verification of the 6-function
+    (A_+, A_-, xi_+, xi_-, Delta_+, Delta_-) covariant Landau-gauge 2PI CJT
+    two-loop functional Phi_2[S] and all six coupled Dyson self-energy projections.
+    Returns max absolute deviations across n_samples generic (K, Q) kinematics.
+    """
+    I2 = np.eye(2, dtype=complex)
+    Z2 = np.zeros((2, 2), dtype=complex)
+    s1 = np.array([[0, 1], [1, 0]], dtype=complex)
+    s2 = np.array([[0, -1j], [1j, 0]], dtype=complex)
+    s3 = np.array([[1, 0], [0, -1]], dtype=complex)
+    g0 = np.block([[Z2, I2], [I2, Z2]])
+    g1 = np.block([[Z2, -1j * s1], [1j * s1, Z2]])
+    g2 = np.block([[Z2, -1j * s2], [1j * s2, Z2]])
+    g3 = np.block([[Z2, -1j * s3], [1j * s3, Z2]])
+    gam = [g0, g1, g2, g3]
+    g5 = g0 @ g1 @ g2 @ g3
+    I4 = np.eye(4, dtype=complex)
+    Z4 = np.zeros((4, 4), dtype=complex)
+    V_mat = [np.block([[1j * g, Z4], [Z4, 1j * g]]) for g in gam]
+
+    def proj_L(e, khat):
+        ks = khat[0] * g1 + khat[1] * g2 + khat[2] * g3
+        return 0.5 * (I4 - 1j * e * (g0 @ ks))
+
+    def ng_prop(k0, khat, Ap, Am, Xp, Xm, Dp, Dm):
+        Lp = proj_L(+1, khat)
+        Lm = proj_L(-1, khat)
+        S11_inv = g0 @ ((1j * Ap * k0 - Xp) * Lp + (1j * Am * k0 + Xm) * Lm)
+        S22_inv = g0 @ ((1j * Am * k0 - Xm) * Lp + (1j * Ap * k0 + Xp) * Lm)
+        S12_inv = Dp * (g5 @ Lm) + Dm * (g5 @ Lp)
+        S21_inv = -Dp * (g5 @ Lp) - Dm * (g5 @ Lm)
+        Sinv = np.block([[S11_inv, S12_inv], [S21_inv, S22_inv]])
+        return Sinv, np.linalg.inv(Sinv)
+
+    rng = np.random.default_rng(202508)
+    max_phi_err = 0.0
+    max_dyson_err = 0.0
+    max_det_rel_err = 0.0
+    for _ in range(n_samples):
+        k0 = float(rng.uniform(0.3, 1.4))
+        q0 = float(rng.uniform(-1.2, 1.2))
+        kvec = rng.uniform(-1.0, 1.0, size=3)
+        qvec = rng.uniform(-1.0, 1.0, size=3)
+        khat = kvec / np.linalg.norm(kvec)
+        qhat = qvec / np.linalg.norm(qvec)
+        Ap, Am, Xp, Xm, Dp, Dm = [float(x) for x in rng.uniform(0.15, 1.8, size=6)]
+        Aqp, Aqm, Xqp, Xqm, Dqp, Dqm = [float(x) for x in rng.uniform(0.15, 1.8, size=6)]
+        Xp -= 0.7; Xqp -= 0.7
+
+        Sinv_K, S_K = ng_prop(k0, khat, Ap, Am, Xp, Xm, Dp, Dm)
+        _, S_Q = ng_prop(q0, qhat, Aqp, Aqm, Xqp, Xqm, Dqp, Dqm)
+        det_exact = ((Ap * k0)**2 + Xp**2 + Dp**2)**2 * ((Am * k0)**2 + Xm**2 + Dm**2)**2
+        max_det_rel_err = max(max_det_rel_err, abs(np.linalg.det(Sinv_K).real / det_exact - 1.0))
+
+        P0 = k0 - q0
+        pvec = kvec - qvec
+        p2 = float(np.dot(pvec, pvec))
+        p = np.sqrt(p2)
+        phat = pvec / p
+        P2 = P0**2 + p2
+        DL_cov = float(rng.uniform(0.3, 1.5))
+        DT = float(rng.uniform(0.3, 1.5))
+        Dmat = np.zeros((4, 4))
+        Dmat[0, 0] = (p2 / P2) * DL_cov
+        for i in range(3):
+            Dmat[0, i + 1] = Dmat[i + 1, 0] = -(P0 * pvec[i] / P2) * DL_cov
+            for j in range(3):
+                Dmat[i + 1, j + 1] = (
+                    (P0**2 / P2) * phat[i] * phat[j] * DL_cov
+                    + ((1.0 if i == j else 0.0) - phat[i] * phat[j]) * DT
+                )
+
+        tr8 = 0.0j
+        Sigma8 = np.zeros((8, 8), dtype=complex)
+        for m in range(4):
+            for n in range(4):
+                dmn = Dmat[m, n]
+                tr8 += dmn * np.trace(V_mat[m] @ S_K @ V_mat[n] @ S_Q)
+                Sigma8 -= dmn * (V_mat[m] @ S_Q @ V_mat[n])
+
+        ct = float(np.dot(khat, qhat))
+        pk = float(np.dot(phat, khat))
+        pq = float(np.dot(phat, qhat))
+        DL00 = (p2 / P2) * DL_cov
+        DLij = (P0**2 / P2) * DL_cov
+
+        def sv(w_, A_, X_, D_):
+            den = (A_ * w_)**2 + X_**2 + D_**2
+            return A_ * w_ / den, X_ / den, D_ / den
+
+        sAk = {+1: sv(k0, Ap, Xp, Dp)[0], -1: sv(k0, Am, Xm, Dm)[0]}
+        sXk = {+1: sv(k0, Ap, Xp, Dp)[1], -1: sv(k0, Am, Xm, Dm)[1]}
+        sDk = {+1: sv(k0, Ap, Xp, Dp)[2], -1: sv(k0, Am, Xm, Dm)[2]}
+        sAq = {+1: sv(q0, Aqp, Xqp, Dqp)[0], -1: sv(q0, Aqm, Xqm, Dqm)[0]}
+        sXq = {+1: sv(q0, Aqp, Xqp, Dqp)[1], -1: sv(q0, Aqm, Xqm, Dqm)[1]}
+        sDq = {+1: sv(q0, Aqp, Xqp, Dqp)[2], -1: sv(q0, Aqm, Xqm, Dqm)[2]}
+
+        phi_an = 0.0
+        for ek in (+1, -1):
+            for eq in (+1, -1):
+                er = ek * eq
+                cL00 = 0.5 * (1.0 + er * ct)
+                cLij = 0.5 * (1.0 - er * ct) + er * pk * pq
+                cT = 1.0 - er * pk * pq
+                kD = cL00 * DL00 + cLij * DLij + cT * DT
+                kA = -cL00 * DL00 + cLij * DLij + cT * DT
+                kC = (P0 * p / P2) * DL_cov * (er * pk + pq)
+                phi_an += (
+                    kD * sDk[ek] * sDq[eq]
+                    + kA * sAk[ek] * sAq[eq]
+                    - er * kA * sXk[ek] * sXq[eq]
+                    + kC * sAk[ek] * sXq[eq]
+                    + er * kC * sXk[ek] * sAq[eq]
+                )
+        max_phi_err = max(max_phi_err, abs((-0.25 * tr8) - phi_an))
+
+        Lp = proj_L(+1, khat)
+        Lm = proj_L(-1, khat)
+        S11_s = Sigma8[:4, :4]
+        S12_s = Sigma8[:4, 4:]
+        projs = {
+            +1: (
+                (0.5 * np.trace(Lp @ g0 @ S11_s)).imag,
+                -(0.5 * np.trace(Lp @ g0 @ S11_s)).real,
+                (0.5 * np.trace(Lm @ g5 @ S12_s)).real,
+            ),
+            -1: (
+                (0.5 * np.trace(Lm @ g0 @ S11_s)).imag,
+                +(0.5 * np.trace(Lm @ g0 @ S11_s)).real,
+                (0.5 * np.trace(Lp @ g5 @ S12_s)).real,
+            ),
+        }
+        for ek in (+1, -1):
+            rhs_A = rhs_X = rhs_D = 0.0
+            for eq in (+1, -1):
+                er = ek * eq
+                cL00 = 0.5 * (1.0 + er * ct)
+                cLij = 0.5 * (1.0 - er * ct) + er * pk * pq
+                cT = 1.0 - er * pk * pq
+                kD = cL00 * DL00 + cLij * DLij + cT * DT
+                kA = -cL00 * DL00 + cLij * DLij + cT * DT
+                kC = (P0 * p / P2) * DL_cov * (er * pk + pq)
+                rhs_D += kD * sDq[eq]
+                rhs_A += kA * sAq[eq] + kC * sXq[eq]
+                rhs_X += -er * kA * sXq[eq] + er * kC * sAq[eq]
+            pA, pX, pD = projs[ek]
+            max_dyson_err = max(max_dyson_err, abs(pA - rhs_A), abs(pX - rhs_X), abs(pD - rhs_D))
+
+    return dict(
+        n_samples=int(n_samples),
+        max_phi2_err=float(max_phi_err),
+        max_dyson_6func_err=float(max_dyson_err),
+        max_det_rel_err=float(max_det_rel_err),
+    )
+
+
+def verify_vacuum_z2(g=2.0, Nc=3):
+    """Checks 1-loop covariant Landau-gauge vacuum wavefunction renormalization
+    Z_2(mu=0, m_D=0) = 1 across the O(4)-invariant regulator W_Lam(K) = [1+(K/Lam)^8]^{-1}
+    (on both production and refined grids) vs O(4)-breaking rectangular boxes."""
+    CF = (Nc**2 - 1.0) / (2.0 * Nc)
+    pref = g**2 * CF / (4.0 * np.pi**3)
+    rows = []
+    configs = [
+        ('smooth_o4_Lam20_prod', dict(reg_mode='smooth_o4', Lam=20.0, p_exp=8, km=50.0, wm=50.0, Nw=44, Nk_half=14, n_u=48, nu_u=48)),
+        ('smooth_o4_Lam20_fine', dict(reg_mode='smooth_o4', Lam=20.0, p_exp=8, km=50.0, wm=50.0, Nw=68, Nk_half=22, n_u=64, nu_u=64)),
+        ('box_k10_w20',          dict(reg_mode='box',       Lam=20.0, p_exp=8, km=10.0, wm=20.0, Nw=44, Nk_half=14, n_u=48, nu_u=48)),
+        ('box_k20_w10',          dict(reg_mode='box',       Lam=20.0, p_exp=8, km=20.0, wm=10.0, Nw=44, Nk_half=14, n_u=48, nu_u=48)),
+    ]
+    for label, c in configs:
+        w, dw, tw, k, dk = build_2d_grids(1e-3, c['wm'], c['Nw'], k_max=c['km'], Nk_half=c['Nk_half'])
+        q2_dq = k * k * dk
+        K2 = w[:, None]**2 + k[None, :]**2
+        W = 1.0 / (1.0 + (K2 / (c['Lam']**2))**(c['p_exp'] / 2.0)) if c['reg_mode'] == 'smooth_o4' else np.ones_like(K2)
+        wt2d = dw[:, None] * q2_dq[None, :] * W
+        lu = np.linspace(np.log(1e-4), np.log(2.0 * c['wm'] * 1.05), c['nu_u'])
+        WD, WA, WC, WCT = _build_freq_interp_ops(w, dw, lu)
+        ops = {'D': WD, 'A': WA, 'C': WC, 'CT': WCT}
+        def ap(K, F, kind):
+            G = (ops[kind] @ (F * wt2d)).reshape(len(lu), len(w), len(k))
+            return np.einsum('mkq,mwq->wk', K, G)
+        _, KAp, Kcp, _, KAm, Kcm = build_K_2d_fast(np.exp(lu), 0.0, k, n_u=c['n_u'], include_PL0i=True)
+        den = w[:, None]**2 + k[None, :]**2
+        sA = w[:, None] / den
+        sX = k[None, :] / den
+        A_vac = 1.0 + pref * (ap(KAp + KAm, sA, 'A') + ap(Kcp + Kcm, sX, 'C')) / w[:, None]
+        X_vac = k[None, :] + pref * (ap(-KAp + KAm, sX, 'D') + ap(Kcp - Kcm, sA, 'CT'))
+        B_vac = X_vac / k[None, :]
+        iw = int(np.argmin(np.abs(w - 0.07)))
+        ik = int(np.argmin(np.abs(k - 1.0)))
+        rows.append(dict(
+            label=label, w=float(w[iw]), k=float(k[ik]),
+            A_vac=float(A_vac[iw, ik]), B_vac=float(B_vac[iw, ik]),
+            Z2_vac=float(1.0 / A_vac[iw, ik]),
+        ))
+    return rows
+
+
 if __name__ == "__main__":
     import time
-    print("=== 1. Benchmark & UV-cutoff independence of 6-function O(4) CJT solver at g = 2.0 ===")
+    print("=== 0. Exact 8x8 Euclidean Dirac-Nambu verification of 6-function CJT kernels ===")
+    chk8 = verify_8x8_cjt_kernels()
+    print(f"  max_phi2_err={chk8['max_phi2_err']:.2e}, max_dyson_6func_err={chk8['max_dyson_6func_err']:.2e}, "
+          f"max_det_rel_err={chk8['max_det_rel_err']:.2e}")
+    print("\n=== 0b. Vacuum Landau-gauge Z_2 (mu=0, m_D=0) across O(4) vs rectangular box ===")
+    for row in verify_vacuum_z2():
+        print(f"  {row['label']:22s}: A_vac={row['A_vac']:.5f}, B_vac={row['B_vac']:.5f}, Z2_vac={row['Z2_vac']:.5f}")
+    print("\n=== 1. Benchmark & UV-cutoff independence of 6-function O(4) CJT solver at g = 2.0 ===")
     for Lam in [6.0, 10.0, 20.0, 30.0, 60.0]:
         t0 = time.time()
         r = solve_2d_hdl(2.0, Lam=Lam, Nw=44, Nk_half=14, n_u=48, nu_u=48, tol=1e-9)

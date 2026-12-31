@@ -1,19 +1,24 @@
 """Master production script for PC-002025 (revised):
-1. Audits Fujimoto (2312.11443 vs 2508.19728) +/- g/6 sign conflict via exact 2PI.
+1. Evaluates the exact 2PI CJT O(g) condensation-pressure prefactor (Delta_* vs Delta_pole)
+   in both the pure Son-log model and 1D exact-HDL Eliashberg.
 2. Audits RJB (2610.25882 Eqs. 14, 40-42) and GGB (2403.18010 Eqs. 52-54, Table 1)
-   using BOTH the exact sharp three-momentum cutoff |p|,|q| < Lam (12-parameter fit
-   including c_{2,3}) and MS-bar inner loop, plus unexpanded O(|Delta|^4) remainders.
-3. Solves the complete 6-function (A+-, xi+-, Delta+-) covariant Landau-gauge HDL 2PI CJT
-   Eliashberg equations with O(4)-invariant UV regulator W_Lam(K) = [1 + (K/Lam)^p]^{-1}
-   over NPLQCD mu_I in [1.0, 3.14] GeV (and up to 20 GeV) for X in [0.5, 1.0, 2.0].
+   via explicit 24x24 / 48x48 color-flavor-Dirac-Nambu traces, sharp three-momentum
+   cutoff |p|,|q| < Lam (12-parameter fit including c_{2,3}), MS-bar inner loop,
+   unexpanded O(|Delta|^4) remainders, direct 3D quadrature, and covariant gauge xi check.
+3. Verifies 8x8 Dirac-Nambu traces for the complete 6-function (A+-, xi+-, Delta+-)
+   covariant Landau-gauge HDL 2PI CJT Eliashberg equations with O(4)-invariant UV regulator
+   W_Lam(K) = [1 + (K/Lam)^p]^{-1} and solves over NPLQCD mu_I in [1.0, 3.14] GeV
+   (and up to 20 GeV) for X in [0.5, 1.0, 2.0].
 4. Performs full 2000-bootstrap diagonal & SVD-correlated chi^2 comparison against NPLQCD
-   publish_data.h5 (including cutoff-independence check of the 2.8 GeV RMS pull!).
+   publish_data.h5 (including cutoff-independence check of the 2.8 GeV RMS pull and
+   CubicSpline vs np.gradient check on c_s^2).
 5. Runs 4-grid convergence, UV-cutoff/regulator independence (Lam = 6..60 mu, p = 6,8,12,
-   sharp 4D ball, box), and weak-coupling 6-function validation tables.
+   sharp 4D ball, box, vac-subtracted boxes), and weak-coupling 6-function validation tables.
 6. Outputs results_data.json.
 """
 import json, os, sys, time
 import numpy as np
+from scipy.interpolate import CubicSpline
 from scipy.stats import chi2 as chi2_dist
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -28,13 +33,13 @@ t0 = time.time()
 out = {}
 
 # ===========================================================================
-# PART 1: Sign audit of +/- g/6 in 2312.11443 vs 2508.19728 (exact 2PI)
+# PART 1: Exact 2PI O(g) pressure prefactor (Delta_* vs Delta_pole)
 # ===========================================================================
-print("=== PART 1: Exact 2PI +/- g/6 sign audit ===")
+print("=== PART 1: Exact 2PI O(g) pressure prefactor (Delta_* vs Delta_pole) ===")
 part1 = []
-for g in [0.15, 0.20, 0.30, 0.40, 0.60, 0.80, 1.20, 1.80, 2.20]:
-    r = e2.solve_1d_hdl(g, N=260, n_u=128, include_Z=True, delta_uv=1.0, max_it=4000, tol=1e-11)
-    r0 = e2.solve_1d_hdl(g, N=260, n_u=128, include_Z=False, delta_uv=1.0, max_it=4000, tol=1e-11)
+for g in [0.08, 0.10, 0.15, 0.20, 0.30, 0.40, 0.60, 0.80, 1.20, 1.80, 2.20]:
+    r = e2.solve_1d_hdl(g, N=300, n_u=128, include_Z=True, delta_uv=1.0, max_it=4000, tol=1e-11)
+    r0 = e2.solve_1d_hdl(g, N=300, n_u=128, include_Z=False, delta_uv=1.0, max_it=4000, tol=1e-11)
     b0_0 = float(np.log(r0['D0'] / (512.0 * np.pi**4 * g**(-5) * np.exp(-3.0 * np.pi**2 / (2.0 * g)))))
     b0_1 = float(np.log(r['D0'] / (512.0 * np.pi**4 * g**(-5) * np.exp(-3.0 * np.pi**2 / (2.0 * g)))))
     row = dict(
@@ -62,40 +67,55 @@ def solve_2pi_sonlog(gbar, N=400):
     wt = np.ones(N) * dt; wt[0] *= 0.5; wt[-1] *= 0.5
     dw = w * wt
     W1, W2 = np.meshgrid(w, w, indexing='ij')
-    eps_d = np.abs(W1 - W2)
-    lm = np.where(eps_d > 0, np.log(np.where(eps_d > 0, eps_d, 1.0)), np.log(dw * 0.5) - 1.0)
-    lp = np.log(W1 + W2)
-    Km = gbar**2 * (lp - lm)
-    Kp = gbar**2 * (2.0 * np.log(M) - lp - lm)
+    wlo = np.minimum(W1, W2)
+    whi = np.maximum(W1, W2)
+    r = wlo / whi
+    # Underflow-free Km = gbar^2 * ln((1+r)/(1-r)) and Kp = gbar^2 * ln(M^2/|w1^2-w2^2|)
+    Km_off = gbar**2 * np.where(r < 1e-4, 2.0 * r * (1.0 + r * r / 3.0 + r**4 / 5.0),
+                                np.log1p(r) - np.log1p(-np.minimum(r, 1.0 - 1e-16)))
+    Km = np.where(W1 != W2, Km_off, gbar**2 * (np.log(4.0 / wt[:, None]) + 1.0))
+    Kp_off = gbar**2 * (2.0 * np.log(M) - 2.0 * np.log(whi) - np.log1p(-np.minimum(r * r, 1.0 - 1e-16)))
+    Kp = np.where(W1 != W2, Kp_off, gbar**2 * (2.0 * np.log(M) - np.log(2.0 * W1) - (np.log(0.5 * dw[:, None]) - 1.0)))
     A0 = w + Km @ dw
-    A = A0.copy()
+    dA = np.zeros(N)
     D = np.full(N, D_est)
-    for it in range(2500):
+    for it in range(3000):
+        A = A0 + dA
         R = np.sqrt(A**2 + D**2)
-        An = w + Km @ ((A / R) * dw)
-        Dn = Kp @ ((D / R) * dw)
-        err = max(np.max(np.abs(An - A) / (R + 1e-300)), np.max(np.abs(Dn - D) / (abs(Dn[0]) + 1e-300)))
-        A = 0.5 * A + 0.5 * An
-        D = 0.5 * D + 0.5 * Dn
+        dsA = -D**2 / (R * (R + A))
+        ndA = Km @ (dsA * dw)
+        nD = Kp @ ((D / R) * dw)
+        err = max(np.max(np.abs(nD - D) / (abs(nD[0]) + 1e-300)),
+                  np.max(np.abs(ndA - dA) / (np.max(np.abs(ndA)) + 1e-300)))
+        dA = 0.5 * dA + 0.5 * ndA
+        D = 0.5 * D + 0.5 * nD
         if err < 1e-12:
             break
+    A = A0 + dA
     R = np.sqrt(A**2 + D**2)
     d_ar = -D**2 / (R * (R + A))
     dA = Km @ (d_ar * dw)
     dR_A = D**2 / (R + A)
     dP = 0.5 * np.sum((dR_A + dA + w * d_ar) * dw)
+    dP_full = (np.sum(d_ar * A0 * dw)
+               + 0.5 * np.sum(d_ar * (Km @ (d_ar * dw)) * dw)
+               + 0.5 * np.sum((D / R) * (Kp @ ((D / R) * dw)) * dw))
     dP_no_dA = 0.5 * np.sum((dR_A + w * d_ar) * dw)
     dP_dA = 0.5 * np.sum(dA * dw)
     D0 = D[0]
-    idx = np.argmin(np.abs(A - D))
-    i0, i1 = (idx - 1, idx) if (A[idx] > D[idx] and idx > 0) else (idx, min(idx + 1, N - 1))
-    fr = -(A[i0] - D[i0]) / ((A[i1] - D[i1]) - (A[i0] - D[i0])) if A[i1] - D[i1] != A[i0] - D[i0] else 0.0
-    wp = np.exp(t[i0] + fr * (t[i1] - t[i0]))
-    ZD0 = float(np.interp(D0, w, w / A0))
+    diff_log = np.log(A) - np.log(D)
+    idx = np.argmin(np.abs(diff_log))
+    i0, i1 = (idx - 1, idx) if (diff_log[idx] > 0 and idx > 0) else (idx, min(idx + 1, N - 1))
+    fr = -diff_log[i0] / (diff_log[i1] - diff_log[i0]) if diff_log[i1] != diff_log[i0] else 0.0
+    twp = t[i0] + fr * (t[i1] - t[i0])
+    wp = np.exp(twp)
+    ZD0 = float(np.interp(np.log(D0), t, w / A0))
+    Zwp = float(np.interp(twp, t, w / A))
     g = gbar * 3.0 * np.sqrt(2.0) * np.pi
     return dict(
         g=float(g), gbar=float(gbar), D0_over_M=float(D0 / M), wp_over_M=float(wp / M),
-        Z_D0=ZD0, dP_over_D02=float(dP / (D0**2 / 4)), dP_over_wp2=float(dP / (wp**2 / 4)),
+        Z_D0=ZD0, Z_wp=Zwp, dP_over_D02=float(dP / (D0**2 / 4)), dP_over_wp2=float(dP / (wp**2 / 4)),
+        dP_full_rel_diff=float((dP_full - dP) / dP),
         dP_fixedA_over_D02=float(dP_no_dA / (D0**2 / 4)), dP_backreact_over_D02=float(dP_dA / (D0**2 / 4)),
         slope_D0_over_g6=float((dP / (D0**2 / 4) - 1.0) / (g / 6.0)),
         slope_wp_over_g6=float((dP / (wp**2 / 4) - 1.0) / (g / 6.0)),
@@ -104,7 +124,7 @@ def solve_2pi_sonlog(gbar, N=400):
     )
 
 
-out['part1_2pi_sonlog'] = [solve_2pi_sonlog(gb, N=400) for gb in [0.03, 0.04, 0.06, 0.08, 0.12, 0.16, 0.20]]
+out['part1_2pi_sonlog'] = [solve_2pi_sonlog(gb, N=450) for gb in [0.015, 0.02, 0.03, 0.04, 0.06, 0.08, 0.12, 0.16, 0.20]]
 
 # ===========================================================================
 # PART 2: Sharp 3D-cutoff & MSbar audit of GGB (2403.18010) / RJB (2610.25882)
@@ -193,7 +213,7 @@ def alpha_s_fast(Q):
 
 
 models = {}
-for mname in ['pQCD_NNLO', 'Son_J0_corr', 'Son_J0_plus_g6', 'RG_1S0_corr',
+for mname in ['pQCD_NNLO', 'Son_J0_Dstar', 'Son_J0_Dpole', 'RG_1S0_Dstar', 'RG_1S0_Dpole',
               'RJB_2610_prescribed', 'RJB_2610_c21_audit',
               'HDL_1D', 'HDL_2D', 'HDL_2D_gapped', 'HDL_2D_gapped_run_065', 'HDL_2D_gapped_run_055']:
     models[mname] = {
@@ -250,12 +270,15 @@ for X in [0.5, 1.0, 2.0]:
         models['pQCD_NNLO'][sX]['g'].append(float(g))
         models['pQCD_NNLO'][sX]['stat_diff'].append(0.0)
 
+        # Weak-coupling J=0 gap formula (O(g^0) in ln(Delta/mu)):
+        #   - Son_J0_Dpole: treated as Delta_pole with (1 + g/6) [2312.11443 Eq. (92), 2406.09273 Eq. (9), 2508.19728 Eq. (143)]
+        #   - Son_J0_Dstar: treated as unrenormalized Delta_* with exact 2PI factor (1 - g/6)
         D_s = son_gap_j0(mv, a_s, Nf=2)
-        dP_sc = 3.0 * (D_s / mv)**2 * (1.0 - g / 6.0)
+        dP_sd = 3.0 * (D_s / mv)**2 * (1.0 - g / 6.0)
         dP_sp = 3.0 * (D_s / mv)**2 * (1.0 + g / 6.0)
         for key, dp_, dpole_, z_ in [
-            ('Son_J0_corr', dP_sc, D_s / (1.0 + g / 6.0), 1.0 / (1.0 + g / 6.0)),
-            ('Son_J0_plus_g6', dP_sp, D_s, 1.0),
+            ('Son_J0_Dstar', dP_sd, D_s / (1.0 + g / 6.0), 1.0 / (1.0 + g / 6.0)),
+            ('Son_J0_Dpole', dP_sp, D_s, 1.0),
         ]:
             models[key][sX]['P_rat'].append(float(P_nnlo + dp_))
             models[key][sX]['dP_rat'].append(float(dp_))
@@ -266,16 +289,25 @@ for X in [0.5, 1.0, 2.0]:
             models[key][sX]['g'].append(float(g))
             models[key][sX]['stat_diff'].append(0.0)
 
+        # Fujimoto RG ^1S_0 gap (2508.19728: b_{-1} = -sqrt(3/2)*pi^2 => -b_{-1}/(9 pi^2) = 1/(3 sqrt(6))):
+        #   - RG_1S0_Dpole: treated as Delta_pole with (1 + g/(3 sqrt(6))) [2508.19728 Eq. (143)]
+        #   - RG_1S0_Dstar: treated as unrenormalized Delta_* with exact 2PI factor (1 - g/(3 sqrt(6)))
         D_rg = fujimoto_rg_1s0(mv, a_s)
-        dP_rg = 3.0 * (D_rg / mv)**2 * (1.0 - g / 6.0)
-        models['RG_1S0_corr'][sX]['P_rat'].append(float(P_nnlo + dP_rg))
-        models['RG_1S0_corr'][sX]['dP_rat'].append(float(dP_rg))
-        models['RG_1S0_corr'][sX]['D_pole_GeV'].append(float(D_rg / (1.0 + g / 6.0)))
-        models['RG_1S0_corr'][sX]['D0_GeV'].append(float(D_rg))
-        models['RG_1S0_corr'][sX]['Z_pole'].append(float(1.0 / (1.0 + g / 6.0)))
-        models['RG_1S0_corr'][sX]['v_F'].append(1.0)
-        models['RG_1S0_corr'][sX]['g'].append(float(g))
-        models['RG_1S0_corr'][sX]['stat_diff'].append(0.0)
+        c_1s0 = 1.0 / (3.0 * np.sqrt(6.0))
+        dP_rg_dstar = 3.0 * (D_rg / mv)**2 * (1.0 - c_1s0 * g)
+        dP_rg_dpole = 3.0 * (D_rg / mv)**2 * (1.0 + c_1s0 * g)
+        for key, dp_, dpole_, z_ in [
+            ('RG_1S0_Dstar', dP_rg_dstar, D_rg / (1.0 + c_1s0 * g), 1.0 / (1.0 + c_1s0 * g)),
+            ('RG_1S0_Dpole', dP_rg_dpole, D_rg, 1.0),
+        ]:
+            models[key][sX]['P_rat'].append(float(P_nnlo + dp_))
+            models[key][sX]['dP_rat'].append(float(dp_))
+            models[key][sX]['D_pole_GeV'].append(float(dpole_))
+            models[key][sX]['D0_GeV'].append(float(D_rg))
+            models[key][sX]['Z_pole'].append(float(z_))
+            models[key][sX]['v_F'].append(1.0)
+            models[key][sX]['g'].append(float(g))
+            models[key][sX]['stat_diff'].append(0.0)
 
         r1 = e2.solve_1d_hdl(g, N=180, n_u=64, include_Z=True, max_it=800, tol=1e-9)
         dP_1d = float(r1['dP_over_pfree'])
@@ -353,7 +385,7 @@ print("\n=== PART 4: Bootstrap chi^2 & mu_{I,min} vs NPLQCD publish_data.h5 ==="
 mu_I_lat = data_lat['mu_I']
 mu_cuts = [1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 2.6, 2.8, 3.0]
 chi2_table = {}
-for mname in ['pQCD_NNLO', 'Son_J0_corr', 'Son_J0_plus_g6', 'RG_1S0_corr',
+for mname in ['pQCD_NNLO', 'Son_J0_Dstar', 'Son_J0_Dpole', 'RG_1S0_Dstar', 'RG_1S0_Dpole',
               'RJB_2610_prescribed', 'RJB_2610_c21_audit',
               'HDL_1D', 'HDL_2D', 'HDL_2D_gapped', 'HDL_2D_gapped_run_065', 'HDL_2D_gapped_run_055']:
     Pr_c = np.interp(0.5 * mu_I_lat, mu_ext, models[mname]['1.0']['P_rat'])
@@ -515,13 +547,29 @@ for label, kw in [
           f"vF={rv['v_F']:.4f}, dP/pF={rv['dP_over_pfree']:+.6f}, diff={rv['stationarity_diff_over_pfree']:+.1e}")
 out['vac_subtracted_boxes_g2'] = vacsub_2d
 
-# Independent direct real-axis 3D quadrature & general covariant gauge xi c_{2,3} checks
-chk_dir = rjb.verify_direct_real_axis_3d()
+# Explicit 24x24 & 48x48 color-flavor-Dirac-Nambu trace check, 8x8 CJT kernel check,
+# vacuum Z_2 check, direct real-axis 3D quadrature, FS residues, general covariant gauge xi c_{2,3},
+# and CubicSpline c_s^2 check
+out['rjb_24x24_traces'] = rjb_exact_2loop.verify_24x24_traces()
+out['cjt_8x8_kernels'] = f2.verify_8x8_cjt_kernels()
+out['vacuum_z2_check'] = f2.verify_vacuum_z2()
+chk_dir = rjb_exact_2loop.verify_direct_real_axis_3d()
 out['rjb_direct_3d_check'] = dict(
-    P0=chk_dir['P0'], p=chk_dir['p'], Lam=chk_dir['Lam'],
+    P0=chk_dir['P0'], p=chk_dir['p'], Lam=chk_dir['Lam'], D=chk_dir['D'],
     rel_err_B0=chk_dir['rel_err_B0'], rel_err_I0=chk_dir['rel_err_I0'],
+    rel_err_F_literal=chk_dir['rel_err_F_literal'],
 )
-out['rjb_gauge_invariance_c23'] = rjb.verify_gauge_invariance_c23()
+out['rjb_fs_residues'] = rjb_exact_2loop.verify_fs_residues()
+out['rjb_gauge_invariance_c23'] = rjb_exact_2loop.verify_gauge_invariance_c23()
+
+u_ext = np.log(mu_ext)
+f_ext = 4.0 * u_ext + np.log(np.array(models['HDL_2D_gapped']['1.0']['P_rat']))
+spl_cs = CubicSpline(u_ext, f_ext)
+fp_spl, fpp_spl = spl_cs(u_ext, 1), spl_cs(u_ext, 2)
+cs2_spl = fp_spl / (fpp_spl + fp_spl * (fp_spl - 1.0))
+cs2_grad = np.array(models['HDL_2D_gapped']['1.0']['cs2'])
+m_lat_range = (2.0 * mu_ext >= 1.49) & (2.0 * mu_ext <= 3.15)
+out['cs2_spline_max_diff'] = float(np.max(np.abs(cs2_spl[m_lat_range] - cs2_grad[m_lat_range])))
 
 # Pure Nf=2 3-loop MSbar coupling-scheme sensitivity at mu_I = 2.0, 3.0 GeV (X=1)
 nf2_sens = []

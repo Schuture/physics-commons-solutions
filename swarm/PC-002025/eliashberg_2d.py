@@ -302,17 +302,17 @@ def solve_1d_hdl(g, Nf=2, Nc=3, N=180, n_u=64, include_Z=True,
         if D[0] < 1e-200:
             break
 
-    # Compute pole gap: w_pole satisfies A(w_pole)*w_pole = D(w_pole)
+    # Compute pole gap: w_pole satisfies A(w_pole)*w_pole = D(w_pole) using log-log interpolation
     D0 = D[0]
     A_at_0 = A[0]
-    lhs = A * w - D
-    idx = np.argmin(np.abs(lhs))
-    if lhs[idx] > 0 and idx > 0:
+    diff_log = np.log(np.maximum(A * w, 1e-300)) - np.log(np.maximum(D, 1e-300))
+    idx = np.argmin(np.abs(diff_log))
+    if diff_log[idx] > 0 and idx > 0:
         i0, i1 = idx - 1, idx
     else:
         i0, i1 = idx, min(idx + 1, N - 1)
-    denom = lhs[i1] - lhs[i0]
-    frac = -lhs[i0] / denom if abs(denom) > 0 else 0.0
+    denom = diff_log[i1] - diff_log[i0]
+    frac = -diff_log[i0] / denom if abs(denom) > 0 else 0.0
     w_pole = np.exp(t[i0] + frac * (t[i1] - t[i0]))
     D_at_pole = np.interp(np.log(w_pole), t, D)
     Z_at_pole = 1.0 / np.interp(np.log(w_pole), t, A)

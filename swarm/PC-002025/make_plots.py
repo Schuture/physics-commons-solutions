@@ -41,9 +41,9 @@ plot_band(ax, 'pQCD_NNLO', 'tab:gray', '--', 'pQCD NNLO (ungapped)')
 plot_band(ax, 'HDL_2D_gapped', 'tab:blue', '-', '2D HDL 6-func CJT (gapped scr.)')
 ax.plot(muI_ext[m1], np.array(d['models']['HDL_2D_gapped_run_065']['1.0']['P_rat'])[m1],
         color='tab:cyan', ls=':', lw=2.0, label='2D HDL + running α_s (Q_IR=0.65, X=1)')
-plot_band(ax, 'Son_J0_corr', 'tab:orange', '-.', 'Son J=0 (1−g/6)')
-ax.plot(muI_ext[m1], np.array(d['models']['Son_J0_plus_g6']['1.0']['P_rat'])[m1],
-        color='tab:red', ls=':', lw=1.6, label='Son J=0 (1+g/6, X=1)')
+plot_band(ax, 'Son_J0_Dstar', 'tab:orange', '-.', r'Son $J=0$ ($1-g/6$, $\Delta_*$ form)')
+ax.plot(muI_ext[m1], np.array(d['models']['Son_J0_Dpole']['1.0']['P_rat'])[m1],
+        color='tab:red', ls=':', lw=1.6, label=r'Son $J=0$ ($1+g/6$, Eq. 92 / Eq. 143, $X=1$)')
 ax.plot(muI_ext[m1], np.array(d['models']['RJB_2610_prescribed']['1.0']['P_rat'])[m1],
         color='tab:purple', ls='--', lw=1.5, label='RJB 2610.25882 (prescribed Δ, X=1)')
 
@@ -62,7 +62,8 @@ for name, col, ls, lbl in [
     ('pQCD_NNLO', 'tab:gray', '--', 'pQCD NNLO (X=1)'),
     ('HDL_2D_gapped', 'tab:blue', '-', '2D HDL 6-func gapped (X=1)'),
     ('HDL_2D_gapped_run_065', 'tab:cyan', ':', '2D HDL + running α_s (X=1)'),
-    ('Son_J0_corr', 'tab:orange', '-.', 'Son J=0 (1−g/6, X=1)'),
+    ('Son_J0_Dpole', 'tab:red', ':', r'Son $J=0$ ($1+g/6$, Eq. 92, $X=1$)'),
+    ('Son_J0_Dstar', 'tab:orange', '-.', r'Son $J=0$ ($1-g/6$, $\Delta_*$ form, $X=1$)'),
     ('RJB_2610_prescribed', 'tab:purple', '--', 'RJB 2610.25882 (X=1)'),
 ]:
     ax.plot(muI_ext[m1], np.array(d['models'][name]['1.0']['cs2'])[m1], color=col, ls=ls, lw=1.9, label=lbl)
@@ -72,27 +73,27 @@ ax.set_ylim(0.22, 0.56)
 ax.set_xlabel(r'$\mu_I^{\rm NPLQCD} = 2\mu$ [GeV]')
 ax.set_ylabel(r'$c_s^2$')
 ax.set_title('(b) Speed of sound squared ($X = 1$)')
-ax.legend(fontsize=8.0, loc='upper right', frameon=True)
+ax.legend(fontsize=7.8, loc='upper right', frameon=True)
 
 fig.savefig(os.path.join(HERE, 'fig1_eos_comparison.png'), dpi=160)
 plt.close(fig)
 
-# --- Figure 2: (a) Gap vs mu_I, (b) Exact 2PI +/- g/6 sign audit ---
+# --- Figure 2: (a) Gap vs mu_I, (b) Exact 2PI O(g) pressure prefactor (Delta_* vs Delta_pole) ---
 fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.5), constrained_layout=True)
 
 ax = axes[0]
 mg = (muI_ext >= 1.0) & (muI_ext <= 6.2)
 mgb = (muI_ext >= 1.49) & (muI_ext <= 6.2)
 for name, col, ls, lbl in [
-    ('Son_J0_corr', 'tab:orange', '-.', 'Son J=0 (Δ_pole, X=1 & band)'),
-    ('RG_1S0_corr', 'tab:green', '--', 'Fujimoto RG ¹S₀ (Δ_pole, X=1)'),
+    ('Son_J0_Dpole', 'tab:orange', '-.', 'Son J=0 (Eq. 76, X=1 & band)'),
+    ('RG_1S0_Dpole', 'tab:green', '--', 'Fujimoto RG ¹S₀ (2508.19728, X=1)'),
     ('HDL_2D_gapped', 'tab:blue', '-', '2D HDL 6-func gapped (Δ_pole, X=1 & band)'),
     ('HDL_2D_gapped_run_065', 'tab:cyan', ':', '2D HDL + running α_s (Δ_pole, X=1)'),
     ('RJB_2610_prescribed', 'tab:purple', '--', 'RJB matched Δ (Table 1, X=1)'),
 ]:
     y10 = np.array(d['models'][name]['1.0']['D_pole_GeV']) * 1e3
     ax.plot(muI_ext[mg], y10[mg], color=col, ls=ls, lw=1.9, label=lbl)
-    if name in ('Son_J0_corr', 'HDL_2D_gapped'):
+    if name in ('Son_J0_Dpole', 'HDL_2D_gapped'):
         y05 = np.array(d['models'][name]['0.5']['D_pole_GeV'])[mgb] * 1e3
         y20 = np.array(d['models'][name]['2.0']['D_pole_GeV'])[mgb] * 1e3
         ax.fill_between(muI_ext[mgb], np.minimum(y05, y20), np.maximum(y05, y20), color=col, alpha=0.14)
@@ -115,8 +116,8 @@ g2d = np.array([r['g'] for r in d['weak_coupling_2d_o4']])
 r2d0 = np.array([r['dP_over_bcs_D0_vF'] for r in d['weak_coupling_2d_o4']])
 
 gg = np.linspace(0, 2.5, 100)
-ax.plot(gg, 1.0 - gg / 6.0, 'k--', lw=1.3, label=r'$1 - g/6$ (2508.19728 Eq. 143)')
-ax.plot(gg, 1.0 + gg / 6.0, 'k:', lw=1.3, label=r'$1 + g/6$ (2312.11443 Eq. 92)')
+ax.plot(gg, 1.0 - gg / 6.0, 'k--', lw=1.3, label=r'$1 - g/6$ (exact 2PI in terms of $\Delta_*$)')
+ax.plot(gg, 1.0 + gg / 6.0, 'k:', lw=1.3, label=r'$1 + g/6$ (exact 2PI in terms of $\Delta_{\rm pole}$; 2312/2508)')
 ax.plot(g1, rD0, 'o-', color='tab:blue', ms=5, label=r'1D HDL: $\delta P / \delta P_{\rm BCS}(\Delta_*)$')
 ax.plot(g1, rDp, 's-', color='tab:red', ms=5, label=r'1D HDL: $\delta P / \delta P_{\rm BCS}(\Delta_{\rm pole})$')
 ax.plot(gs, sD0, '^-', color='tab:green', ms=4.5, alpha=0.8, label=r'2PI Son-log: $\delta P / \delta P_{\rm BCS}(\Delta_*)$')
@@ -126,8 +127,8 @@ ax.set_xlim(0, 2.4)
 ax.set_ylim(0.58, 1.44)
 ax.set_xlabel(r'Strong coupling $g$')
 ax.set_ylabel(r'Normalized condensation pressure')
-ax.set_title(r'(b) Exact 2PI resolution of the $\pm g/6$ sign conflict')
-ax.legend(fontsize=7.1, loc='upper left', frameon=True)
+ax.set_title(r'(b) Exact 2PI $\mathcal{O}(g)$ prefactor: $\Delta_*$ vs $\Delta_{\rm pole}$')
+ax.legend(fontsize=6.9, loc='upper left', frameon=True)
 
 fig.savefig(os.path.join(HERE, 'fig2_gap_and_audits.png'), dpi=160)
 plt.close(fig)
