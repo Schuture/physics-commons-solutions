@@ -23,16 +23,23 @@ Key results verified symbolically (SymPy, exact zero residuals) and numerically:
      with u'(rho) = C*exp(-4*b0*rho)/(rho*K(rho)), and the Ostwald integrand is
        K*psi_V' - zeta*psi_V = C_V * exp(-4*b0*rho) > 0 pointwise everywhere.
      Therefore sigma_V > 0 and sigma_L > 0 strictly for ALL b0 in the DD limit.
-  3. Exact finite-tau 3D 1-body multiple-scale O(grad^4) theory: finite-tau
-     nematic/advective terms break rho*J = -grad(P_eff) and genuinely flip
-     sigma_V < 0 with sigma_cw > 0. At moderate/shallow quench (T=2.0, b0=6.0
-     and T=3.0, b0=10.0), interfaces are strictly monotonic (w(rho) > 0 everywhere,
-     no clamping of w), rho_eff(x) >= rho_V > 0 everywhere (no negative rho_eff),
-     and small-gradient validity ratios (sigma_s/xi, l_p/xi, max|delta rho_eff|/s_w)
-     are simultaneously < 1 (0.23, 0.35, 0.151 at T=3.0, b0=10.0).
-  4. Independent real-space 3D spherical bubble verification (J_r = 0 for R=100,
-     200, 400 and planar R=inf, residual < 1e-10) confirms R*delta_out(R) ->
-     -2*sigma_V / (mu0'(rho_L) * Delta_rho) with positive delta_out(R) when sigma_V < 0.
+  3. Exact finite-tau 3D 1-body multiple-scale (MS) O(grad^4) theory: finite-tau
+     nematic/advective terms break rho*J = -grad(P_eff) and produce a qualitative
+     sigma_V < 0, sigma_cw > 0 region with strictly monotonic profiles (w > 0, no
+     clamping). At deep quench (T=0.5), every negative-sigma_V point (b0 >= 2.5)
+     has min rho_eff <= -17.5 < 0, so the gradient theory does not support the
+     clamped T=0.5 particle model. At shallower quenches (T=2.0, 3.0), MS O(grad^4)
+     agrees quantitatively with the full nonlocal Fokker-Planck equation near Tc
+     (T=4.3) and at b0=0, but breaks down quantitatively at the finite b0 needed
+     to flip sigma_V < 0 (see full_nonlocal_fp_3d.py, which establishes the
+     unclamped sigma_V < 0, sigma_cw > 0 window without gradient truncation, e.g.
+     T=3.0, b0=5.0 and T=2.0, b0=2.75-3.0, and shows that the MS examples
+     T=3.0, b0=10.0 and T=2.0, b0=6.0 actually have sigma_cw < 0 in full FP).
+  4. Direct real-space 3D spherical bubble J_r = 0 solutions (R=100, 200, 400 and
+     planar R=inf, residual < 1e-9) use the SAME truncated MS O(grad^4)
+     coefficients and therefore cross-check the w(rho) BVP/adjoint solver against
+     real-space PDE integration of the truncated model; they do NOT test the
+     gradient truncation itself.
 """
 import json
 import os
@@ -437,8 +444,8 @@ def main():
     ms_scans = {}
     configs = [
         ("T0.5", 0.5, [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0], 0.4, 4.5),
-        ("T2.0", 2.0, [0.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0], 0.7, 2.8),
-        ("T3.0", 3.0, [0.0, 2.0, 4.0, 6.0, 8.0, 9.0, 10.0], 0.9, 2.4),
+        ("T2.0", 2.0, [0.0, 2.0, 2.5, 2.75, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0], 0.7, 2.8),
+        ("T3.0", 3.0, [0.0, 2.0, 4.0, 4.5, 5.0, 5.5, 6.0, 8.0, 9.0, 10.0], 0.9, 2.4),
     ]
     for label, Tval, bvals, rmin, rmax in configs:
         rows = []

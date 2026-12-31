@@ -1435,8 +1435,8 @@
   "dd_scan_ok_count": 9,
   "ms_scans_ok_counts": {
     "T0.5": 8,
-    "T2.0": 8,
-    "T3.0": 7
+    "T2.0": 10,
+    "T3.0": 10
   },
   "spherical_Jr0_cases": 4
 }
