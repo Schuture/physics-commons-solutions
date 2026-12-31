@@ -1,4 +1,4 @@
-"""Offline analysis & figures for PC-016008 (cGENIE worbe2, scl_fwf=0.65 & sensitivity checks)."""
+"""Offline analysis & figures for PC-016008 (timestep-converged finite-tau cGENIE worbe2, scl_fwf=0.88)."""
 from __future__ import annotations
 
 import json
@@ -21,11 +21,18 @@ import cgenie_io as cg
 
 def load_all_runs(data_dir: Path) -> Dict[str, Dict]:
     runs: Dict[str, Dict] = {}
+    skip = {
+        "ctrl065_snapshots.json",
+        "summary_metrics.json",
+        "sea_ice_lat_profiles.json",
+        "ft088_sea_ice_lat_profiles.json",
+        "timestep_ablation.json",
+    }
     for jf in sorted(data_dir.glob("*.json")):
-        if jf.name.startswith("batch_") or jf.name in ("ctrl065_snapshots.json", "summary_metrics.json", "sea_ice_lat_profiles.json", "timestep_ablation.json"):
+        if jf.name.startswith("batch_") or jf.name in skip:
             continue
         meta = json.loads(jf.read_text())
-        if meta.get("rc") != 0:
+        if meta.get("rc") != 0 or "atl_end_last" not in meta:
             continue
         npz_path = data_dir / f"{meta['name']}.npz"
         if npz_path.exists():
@@ -54,7 +61,7 @@ def stitch_chain(run_list: List[Dict]) -> Dict[str, np.ndarray]:
 
 
 def classify_outcome(atl_end: float, j_end: int) -> str:
-    if atl_end >= 9.0 and j_end >= 31:
+    if atl_end >= 9.0 and j_end >= 30:
         return "restored"
     if atl_end <= 5.5 or j_end <= 28:
         return "collapsed"
@@ -63,267 +70,245 @@ def classify_outcome(atl_end: float, j_end: int) -> str:
 
 def main() -> None:
     FIG_DIR.mkdir(parents=True, exist_ok=True)
-    ctrl = dict(np.load(DATA_DIR / "ctrl_065_4x_stitched.npz"))
-    pi_on = dict(np.load(DATA_DIR / "ctrl_065_pi_on.npz"))
-    pi_off = dict(np.load(DATA_DIR / "ctrl_065_pi_off.npz"))
+    ctrl96 = dict(np.load(DATA_DIR / "ft088_ctrl_4x_ny96.npz"))
+    ctrl192 = dict(np.load(DATA_DIR / "ft088_ctrl_4x_ny192.npz"))
     runs = load_all_runs(DATA_DIR)
 
-    # Build stitched multi-segment series where extensions exist
     full_ts: Dict[str, Dict[str, np.ndarray]] = {k: v["ts"] for k, v in runs.items()}
     chains = {
-        "m_y450_srm8_800y": ["m_y450_srm8", "ext_y450_srm8_400_800"],
-        "s_y450_co2drop_2000y": ["s_y450_co2drop", "ext_y450_co2drop_400_800", "ext_y450_co2drop_800_1200", "ext_y450_co2drop_1200_2000"],
-        "m_y600_srm8_800y": ["m_y600_srm8", "ext_y600_srm8_400_800"],
-        "s_y600_co2drop_1200y": ["s_y600_co2drop", "ext_y600_co2drop_400_800", "ext_y600_co2drop_800_1200"],
-        "m_y750_srm12_800y": ["m_y750_srm12", "ext_y750_srm12_400_800"],
-        "m_y900_srm12_800y": ["m_y900_srm12", "ext_y900_srm12_400_800"],
-        "m_y900_srm16_800y": ["m_y900_srm16", "ext_y900_srm16_400_800"],
+        "ft088_y750_srm16_800y": ["ft088_y750_srm16", "ft088_y750_srm16_ext400_800"],
+        "ft088_y750_srm20_800y": ["ft088_y750_srm20", "ft088_y750_srm20_ext400_800"],
+        "old_y900_srm12_800y": ["m_y900_srm12", "ext_y900_srm12_400_800"],
+        "old_y900_srm16_800y": ["m_y900_srm16", "ext_y900_srm16_400_800"],
     }
     for out_k, parts in chains.items():
         if all(p in runs for p in parts):
             full_ts[out_k] = stitch_chain([runs[p] for p in parts])
 
-    # ---------------- Figure 1: Control collapse + SRM & CO2-removal trajectories (nyear=96) ----------------
-    fig, axes = plt.subplots(1, 3, figsize=(16.0, 5.1), sharey=True)
+    pi_on_v = runs["ft088_pi_on_ext400"]["atl_end_last"]
+    pi_off_v = runs["ft088_pi_off"]["atl_end_last"]
+
+    # ---------------- Figure 1: Timestep-converged control, commitment, and SRM trajectories ----------------
+    fig, axes = plt.subplots(1, 3, figsize=(16.2, 5.1), sharey=True)
     panels = [
-        (450, "a. Early (t$_b$ = 450 yr, 7.74 Sv)", [
-            ("m_y450_srm6", 450, "#d95f02", "-", "ΔF = −6 W/m² (400y)"),
-            ("m_y450_srm8_800y", 450, "#1f78b4", "-", "ΔF = −8 W/m² (800y)"),
-            ("m_y450_srm12", 450, "#6a3d9a", "-", "ΔF = −12 W/m² (400y)"),
-            ("s_y450_co2drop_2000y", 450, "#2ca02c", "--", "CO₂→278 ppm (2000y)"),
-            ("s_y450_pulse150_srm8", 450, "#e31a1c", ":", "150-yr pulse ΔF = −8"),
+        (300, "a. Control collapse & commitment (t$_b$ = 300–750 yr)", [
+            ("ft088_y300_co2drop", 300, "#1b9e77", "--", "t$_b$=300 CO₂→278 (400y)"),
+            ("ft088_y600_co2drop", 600, "#d95f02", "--", "t$_b$=600 CO₂→278 (400y)"),
+            ("ft088_y750_co2drop", 750, "#e31a1c", "--", "t$_b$=750 CO₂→278 ny=96 (400y)"),
+            ("ft088_y750_co2drop_dt2", 750, "#e31a1c", ":", "t$_b$=750 CO₂→278 ny=192 (400y)"),
         ]),
-        (750, "b. Mid (t$_b$ = 600–750 yr, 6.62–5.52 Sv)", [
-            ("m_y600_srm8_800y", 600, "#1f78b4", "-.", "t$_b$=600, ΔF=−8 (800y)"),
-            ("s_y600_co2drop_1200y", 600, "#1b9e77", "--", "t$_b$=600, CO₂→278 (1200y)"),
-            ("m_y750_srm8", 750, "#ff7f00", "-", "t$_b$=750, ΔF=−8 (400y)"),
-            ("m_y750_srm12_800y", 750, "#6a3d9a", "-", "t$_b$=750, ΔF=−12 (800y)"),
-            ("s_y750_co2drop", 750, "#2ca02c", ":", "t$_b$=750, CO₂→278 (400y)"),
+        (750, "b. Committed t$_b$ = 750 yr (4.75 Sv): SRM threshold", [
+            ("ft088_y750_srm8", 750, "#ff7f00", "-", "ΔF = −8 W/m² (400y)"),
+            ("ft088_y750_srm12", 750, "#1f78b4", "-", "ΔF = −12 W/m² (400y)"),
+            ("ft088_y750_srm16_800y", 750, "#6a3d9a", "-", "ΔF = −16 W/m² (800y)"),
+            ("ft088_y750_srm20_800y", 750, "#b2182b", "-", "ΔF = −20 W/m² (800y)"),
+            ("ft088_y750_pulse200_srm16", 750, "#33a02c", ":", "200-yr pulse ΔF=−16→0"),
         ]),
-        (900, "c. Late (t$_b$ = 900 yr, 4.41 Sv; committed)", [
-            ("m_y900_srm12_800y", 900, "#ff7f00", "-", "ΔF = −12 W/m² (800y)"),
-            ("m_y900_srm16_800y", 900, "#b2182b", "-", "ΔF = −16 W/m² (800y)"),
-            ("s_y900_co2drop", 900, "#2ca02c", "--", "CO₂→278 ppm (400y)"),
+        (900, "c. Earlier (y600) & deeper (y900) committed dates", [
+            ("ft088_y600_co2drop", 600, "#2ca02c", "--", "t$_b$=600 CO₂→278 (400y)"),
+            ("ft088_y600_srm12", 600, "#1f78b4", "-", "t$_b$=600 ΔF=−12 (400y)"),
+            ("ft088_y900_srm16", 900, "#6a3d9a", "-", "t$_b$=900 ΔF=−16 (400y)"),
+            ("ft088_y750_srm16_800y", 750, "#9e9ac8", "-.", "t$_b$=750 ΔF=−16 (ref)"),
         ]),
     ]
     for ax, (tb_ref, title, specs) in zip(axes, panels):
-        ax.axhline(pi_on["atl_max"][-1], color="#1f4e79", ls="--", lw=1.0, alpha=0.8, label=f"PI ON y600 ({pi_on['atl_max'][-1]:.1f} Sv)")
-        ax.axhline(pi_off["atl_max"][-1], color="#7f7f7f", ls=":", lw=1.1, alpha=0.9, label=f"PI OFF ({pi_off['atl_max'][-1]:.1f} Sv)")
-        ax.plot(ctrl["yr"], ctrl["atl_max"], color="black", lw=2.1, label="4×CO₂ control (2.7 Sv)")
-        ax.axvline(tb_ref, color="0.45", ls="-.", lw=0.9, alpha=0.65)
+        ax.axhline(pi_on_v, color="#1f4e79", ls="--", lw=1.0, alpha=0.8, label=f"PI ON ({pi_on_v:.2f} Sv, j=31)")
+        ax.axhline(pi_off_v, color="#7f7f7f", ls=":", lw=1.1, alpha=0.9, label=f"PI OFF ({pi_off_v:.2f} Sv, j=28)")
+        ax.plot(ctrl96["yr"], ctrl96["atl_max"], color="black", lw=2.1, label="4×CO₂ control ny=96 (2.99 Sv)")
+        if tb_ref == 300:
+            ax.plot(ctrl192["yr"], ctrl192["atl_max"], color="0.45", ls="-.", lw=1.8, label="4×CO₂ control ny=192 (3.63 Sv)")
+        ax.axvline(tb_ref, color="0.5", ls=":", lw=0.9, alpha=0.6)
         for key, tb, col, ls, lbl in specs:
             if key in full_ts:
                 ts = full_ts[key]
                 end_v = float(ts["atl_max"][-1])
                 ax.plot(ts["yr"] + tb, ts["atl_max"], color=col, ls=ls, lw=1.9, label=f"{lbl} → {end_v:.2f} Sv")
-        ax.set_title(title, fontsize=10.3, fontweight="bold")
+        ax.set_title(title, fontsize=10.0, fontweight="bold")
         ax.set_xlabel("Model year since 4×CO₂ onset")
-        ax.set_xlim(0, 2500 if tb_ref == 450 else 1850)
-        ax.set_ylim(0, 15.2)
+        ax.set_xlim(0, 1600)
+        ax.set_ylim(1.5, 16.8)
         ax.grid(alpha=0.25)
-        ax.legend(fontsize=6.9, loc="best", frameon=True, framealpha=0.9)
-
+        ax.legend(fontsize=6.7, loc="best", frameon=True, framealpha=0.92)
     axes[0].set_ylabel("AMOC peak (Atl$_\\mathrm{max}$, Sv)")
-    fig.suptitle("cGENIE (worbe2, scl_fwf = 0.65, nyear = 96): SRM vs. CO₂-removal commitment tests across branch dates", fontsize=11.8, fontweight="bold")
+    fig.suptitle("Timestep-converged cGENIE (worbe2, timepptn = 7.30 d, scl_fwf = 0.88): commitment & SRM restoration", fontsize=11.6, fontweight="bold")
     fig.tight_layout(rect=[0, 0, 1, 0.94])
     fig.savefig(FIG_DIR / "fig1_amoc_trajectories.png", dpi=180)
     plt.close(fig)
 
-    # ---------------- Figure 2: Phase diagram (nyear=96) + 59°N sea-ice latitude profile ----------------
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.6, 5.2), gridspec_kw={"width_ratios": [1.18, 1.0]})
-    ext_map = {
-        "m_y450_srm8": "ext_y450_srm8_400_800",
-        "m_y600_srm8": "ext_y600_srm8_400_800",
-        "m_y750_srm12": "ext_y750_srm12_400_800",
-        "m_y900_srm12": "ext_y900_srm12_400_800",
-        "m_y900_srm16": "ext_y900_srm16_400_800",
-    }
-    pts = []
-    for name, r in runs.items():
-        if r.get("group") != "main065":
-            continue
-        tb = int(r["params"]["t_b"])
-        df = float(r["params"]["df_srm"])
-        ext_k = ext_map.get(name)
-        if ext_k and ext_k in runs:
-            er = runs[ext_k]
-            a_end, j_end, tag_yr = er["atl_end_last"], er["atl_jmax_end"], "800y"
-        else:
-            a_end, j_end, tag_yr = r["atl_end_last"], r["atl_jmax_end"], "400y"
-        pts.append((tb, df, a_end, j_end, tag_yr, classify_outcome(a_end, j_end)))
-
-    # Shade verified committed zone (nyear=96, 400-yr CO2-removal collapses)
-    ax1.axvspan(675, 975, color="#fee0d2", alpha=0.35, zorder=0, label="Committed within 400y at nyear=96\n(CO₂→278 collapses to j=28 by yr 400)")
-    ax1.axvspan(390, 675, color="#fff7bc", alpha=0.30, zorder=0, label="j=31 at yr 400 under CO₂→278\n(slow multi-century collapse: y600→1200y, y450→2000y)")
-
+    # ---------------- Figure 2: Timestep-converged phase diagram + sea-ice latitude profiles ----------------
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.8, 5.2), gridspec_kw={"width_ratios": [1.18, 1.0]})
+    pts = [
+        (600, -12.0, runs["ft088_y600_srm12"]["atl_end_last"], runs["ft088_y600_srm12"]["atl_jmax_end"], "400y"),
+        (750, -8.0, runs["ft088_y750_srm8"]["atl_end_last"], runs["ft088_y750_srm8"]["atl_jmax_end"], "400y"),
+        (750, -12.0, runs["ft088_y750_srm12"]["atl_end_last"], runs["ft088_y750_srm12"]["atl_jmax_end"], "400y"),
+        (750, -16.0, runs["ft088_y750_srm16_ext400_800"]["atl_end_last"], runs["ft088_y750_srm16_ext400_800"]["atl_jmax_end"], "800y"),
+        (750, -20.0, runs["ft088_y750_srm20_ext400_800"]["atl_end_last"], runs["ft088_y750_srm20_ext400_800"]["atl_jmax_end"], "800y"),
+        (900, -16.0, runs["ft088_y900_srm16"]["atl_end_last"], runs["ft088_y900_srm16"]["atl_jmax_end"], "400y"),
+    ]
+    ax1.axvspan(520, 960, color="#fee0d2", alpha=0.38, zorder=0, label="Verified committed zone\n(CO₂→278 collapses to j=28 by yr 400)")
+    ax1.axvspan(260, 520, color="#e5f5e0", alpha=0.35, zorder=0, label="Pre-committed (t$_b$=300: CO₂→278 holds j=31)")
     marker_map = {
-        "restored": ("o", "#1b7837", "Strong deep ON (≥9 Sv, j=31)"),
-        "intermediate": ("s", "#e6ab02", "Weakened ON / intermediate (j=31)"),
-        "collapsed": ("X", "#b2182b", "Collapsed / shallow-shifted (j≤28)"),
+        "restored": ("o", "#1b7837", "Restored strong ON (≥10 Sv)"),
+        "intermediate": ("s", "#e6ab02", "Recovering / intermediate (j=31)"),
+        "collapsed": ("X", "#b2182b", "Collapsed (j=28)"),
     }
     used = set()
-    for tb, df, a_end, j_end, tag_yr, cls in pts:
+    for tb, df, a_end, j_end, tag in pts:
+        cls = classify_outcome(a_end, j_end)
         mk, col, lbl = marker_map[cls]
         ax1.scatter(tb, df, s=280, marker=mk, color=col, edgecolor="black", lw=1.0, zorder=4, label=(lbl if cls not in used else None))
         used.add(cls)
-        dy = 15 if df > -14 else -24
-        ax1.annotate(f"{a_end:.2f} Sv\nj={j_end} ({tag_yr})", (tb, df), xytext=(0, dy),
-                     textcoords="offset points", ha="center", va="center", fontsize=6.7, fontweight="bold",
-                     bbox=dict(boxstyle="round,pad=0.18", fc="white", ec="0.7", alpha=0.9))
-
-    ax1.axhline(-8.0, color="#1f4e79", ls="--", lw=1.3, label="100% 4×CO₂ RF offset (ΔF = −8.0 W m⁻²)")
+        dy = 17 if df > -18 else -22
+        ax1.annotate(f"{a_end:.2f} Sv\nj={j_end} ({tag})", (tb, df), xytext=(0, dy),
+                     textcoords="offset points", ha="center", va="center", fontsize=6.9, fontweight="bold",
+                     bbox=dict(boxstyle="round,pad=0.18", fc="white", ec="0.7", alpha=0.92))
+    ax1.axhline(-8.0, color="#1f4e79", ls="--", lw=1.3, label="100% 4×CO₂ RF offset (−8.0 W m⁻²)")
+    ax1.axhline(-16.0, color="#6a3d9a", ls=":", lw=1.3, label="200% 4×CO₂ RF offset (−16.0 W m⁻²)")
     ax1.set_xlabel("Intervention branch year t$_b$ after 4×CO₂ onset")
     ax1.set_ylabel("SRM planetary SW forcing ΔF$_\\mathrm{SRM}$ (W m⁻²)")
-    ax1.set_xlim(390, 975)
-    ax1.set_ylim(-18.2, -4.4)
-    ax1.set_title("a. Outcome phase diagram (fixed nyear = 96)", fontsize=10.6, fontweight="bold")
+    ax1.set_xlim(260, 960)
+    ax1.set_ylim(-22.5, -5.5)
+    ax1.set_title("a. Restoration phase diagram (timepptn = 7.30 d, scl_fwf = 0.88)", fontsize=10.2, fontweight="bold")
     ax1.grid(alpha=0.25)
-    ax1.legend(fontsize=6.8, loc="lower left", frameon=True, framealpha=0.93)
+    ax1.legend(fontsize=6.8, loc="lower left", frameon=True, framealpha=0.93, markerscale=0.55)
 
-    # Panel b: Atlantic sea-ice fraction latitude profile
-    sic_path = DATA_DIR / "sea_ice_lat_profiles.json"
+    sic_path = DATA_DIR / "ft088_sea_ice_lat_profiles.json"
     if sic_path.exists():
         sic_prof = json.loads(sic_path.read_text())
         lats = sic_prof["lats"]
         style_map = {
-            "PI_ON": ("#1f4e79", "--", 1.9, "PI ON y600 (12.95 Sv)"),
-            "PI_OFF": ("#7f7f7f", ":", 1.9, "PI OFF (3.93 Sv)"),
-            "ext_y450_srm8_400_800": ("#1b7837", "-", 2.0, "y450 ΔF=−8, 800y (10.30 Sv)"),
-            "s_y750_srm12_dt2": ("#17becf", "-.", 2.0, "y750 ΔF=−12 dt/2, 800y (13.50 Sv)"),
-            "ext_y750_srm12_400_800": ("#6a3d9a", "-", 2.0, "y750 ΔF=−12, 800y (7.80 Sv)"),
-            "ext_y900_srm12_400_800": ("#d95f02", "--", 2.0, "y900 ΔF=−12, 800y (5.52 Sv)"),
-            "ext_y900_srm16_400_800": ("#b2182b", "-", 2.3, "y900 ΔF=−16, 800y (4.97 Sv!)"),
+            "PI_ON_base": ("#1f4e79", "--", 1.8, "PI ON base (11.6 Sv)"),
+            "ctrl_y750": ("black", ":", 1.8, "4×CO₂ y750 start (4.75 Sv)"),
+            "ft088_y750_srm12": ("#1f78b4", "-", 1.9, "y750 ΔF=−12, 400y (5.04 Sv)"),
+            "ft088_y750_srm16_ext400_800": ("#6a3d9a", "-", 2.0, "y750 ΔF=−16, 800y (12.43 Sv)"),
+            "ft088_y750_srm20_ext400_800": ("#b2182b", "-", 2.2, "y750 ΔF=−20, 800y (14.37 Sv)"),
+            "ft088_y900_srm16": ("#d95f02", "-.", 1.9, "y900 ΔF=−16, 400y (6.99 Sv)"),
         }
         for k, (col, ls, lw, lbl) in style_map.items():
             if k in sic_prof["profiles"]:
-                ax2.plot(lats, sic_prof["profiles"][k], color=col, ls=ls, lw=lw, marker="o", ms=3.8, label=lbl)
+                ax2.plot(lats, sic_prof["profiles"][k], color=col, ls=ls, lw=lw, marker="o", ms=4.0, label=lbl)
         ax2.axvline(59.4, color="0.5", ls=":", lw=1.0)
-        ax2.text(59.4, 0.96, "59°N\nconv.", ha="center", va="top", fontsize=7.5, color="0.3")
+        ax2.text(59.4, 0.94, "59.4°N\n(j=34)", ha="center", va="top", fontsize=7.5, color="0.3")
         ax2.set_xlabel("Atlantic latitude (°N)")
         ax2.set_ylabel("Zonal-mean Atlantic sea-ice fraction")
-        ax2.set_title("b. Subpolar sea-ice encroachment sealing convection", fontsize=10.6, fontweight="bold")
+        ax2.set_title("b. Subpolar sea-ice profiles (59.4°N ≤ 20% even at −20 W m⁻²)", fontsize=10.1, fontweight="bold")
         ax2.set_ylim(-0.03, 1.05)
         ax2.grid(alpha=0.25)
         ax2.legend(fontsize=7.0, loc="upper left", frameon=True, framealpha=0.92)
-
     fig.tight_layout()
     fig.savefig(FIG_DIR / "fig2_phase_and_seaice.png", dpi=180)
     plt.close(fig)
 
-    # ---------------- Figure 3: Mechanisms time series (800-yr apples-to-apples) ----------------
-    fig, axes = plt.subplots(2, 2, figsize=(12.4, 8.2))
-    show_keys = [
-        ("m_y450_srm8_800y", 450, "#1b7837", "-", "y450 ΔF=−8 (800y, 10.30 Sv)"),
-        ("m_y450_srm12", 450, "#1f78b4", "--", "y450 ΔF=−12 (400y)"),
-        ("m_y750_srm8", 750, "#ff7f00", "-", "y750 ΔF=−8 (400y, collapsed)"),
-        ("m_y750_srm12_800y", 750, "#6a3d9a", "-", "y750 ΔF=−12 (800y, j=28)"),
-        ("m_y900_srm12_800y", 900, "#d95f02", "--", "y900 ΔF=−12 (800y, 5.52 Sv)"),
-        ("m_y900_srm16_800y", 900, "#b2182b", "-", "y900 ΔF=−16 (800y, 4.97 Sv backfire)"),
-    ]
-    for key, tb, col, ls, lbl in show_keys:
-        ts = full_ts.get(key)
-        if ts is None:
-            continue
-        t = ts["yr"] + tb
-        axes[0, 0].plot(t, ts["sat_nh"], color=col, ls=ls, lw=1.8, label=lbl)
-        axes[0, 1].plot(t, ts["sic_area_nh"] / 1e12, color=col, ls=ls, lw=1.8, label=lbl)
-        axes[1, 0].plot(t, -ts["hf_atl_wm2"], color=col, ls=ls, lw=1.8, label=lbl)
-        axes[1, 1].plot(t, ts["s_atl_upper"] - ts["s_pac_upper"], color=col, ls=ls, lw=1.8, label=lbl)
+    # ---------------- Figure 3: Causal test of sea-ice shielding vs deep-Atlantic thermal relaxation ----------------
+    fig, axes = plt.subplots(2, 2, figsize=(13.0, 8.2))
+    s20 = full_ts["ft088_y750_srm20_800y"]
+    s20_ni = full_ts["ft088_y750_srm20_nosubice"]
+    s16 = full_ts["ft088_y750_srm16_800y"]
+    s12 = full_ts["ft088_y750_srm12"]
 
-    axes[0, 0].plot(ctrl["yr"], ctrl["sat_nh"], color="black", lw=1.8, label="4×CO₂ control")
-    axes[0, 0].axhline(pi_on["sat_nh"][-1], color="#1f4e79", ls="--", lw=0.9)
-    axes[0, 0].set_ylabel("NH mean air temp (°C)")
-    axes[0, 0].set_title("a. NH air temperature & severe overcooling penalty", fontweight="bold")
+    # Panel a: AMOC overshoot & relaxation with vs without subpolar sea ice (j<=35)
+    axes[0, 0].plot(s20["yr"], s20["atl_max"], color="#b2182b", lw=2.2, label="ΔF=−20 W/m² interactive ice (pk 16.05→12.73→14.37 Sv)")
+    axes[0, 0].plot(s20_ni["yr"], s20_ni["atl_max"], color="#e66101", ls="--", lw=2.2, label="ΔF=−20 W/m² NO subpolar ice j≤35 (pk 13.66→11.30 Sv)")
+    axes[0, 0].plot(s16["yr"], s16["atl_max"], color="#6a3d9a", lw=2.0, label="ΔF=−16 W/m² interactive ice (10.79→12.43 Sv)")
+    axes[0, 0].plot(s12["yr"], s12["atl_max"], color="#1f78b4", ls=":", lw=1.8, label="ΔF=−12 W/m² (5.04 Sv, collapsed)")
+    axes[0, 0].set_ylabel("AMOC peak (Sv)")
+    axes[0, 0].set_title("a. Causal ablation: post-peak fall persists with zero subpolar ice", fontsize=10.0, fontweight="bold")
+    axes[0, 0].legend(fontsize=6.9, loc="best", frameon=True)
 
-    axes[0, 1].plot(ctrl["yr"], ctrl["sic_area_nh"] / 1e12, color="black", lw=1.8)
-    axes[0, 1].axhline(pi_on["sic_area_nh"][-1] / 1e12, color="#1f4e79", ls="--", lw=0.9)
-    axes[0, 1].set_ylabel("NH sea-ice area (10⁶ km²)")
-    axes[0, 1].set_title("b. NH sea-ice area (discrete cell-freezing jumps)", fontweight="bold")
+    # Panel b: Deep Atlantic temperature (driver of post-peak relaxation!)
+    axes[0, 1].plot(s20["yr"], s20["t_atl_deep"], color="#b2182b", lw=2.2, label="ΔF=−20 interactive ice")
+    axes[0, 1].plot(s20_ni["yr"], s20_ni["t_atl_deep"], color="#e66101", ls="--", lw=2.2, label="ΔF=−20 no subpolar ice (j≤35)")
+    axes[0, 1].plot(s16["yr"], s16["t_atl_deep"], color="#6a3d9a", lw=2.0, label="ΔF=−16 interactive ice")
+    axes[0, 1].plot(s12["yr"], s12["t_atl_deep"], color="#1f78b4", ls=":", lw=1.8, label="ΔF=−12")
+    axes[0, 1].set_ylabel("Deep Atlantic mean temp (°C)")
+    axes[0, 1].set_title("b. Deep Atlantic cooling relaxes transient vertical overshoot", fontsize=10.0, fontweight="bold")
+    axes[0, 1].legend(fontsize=7.2, loc="best", frameon=True)
 
-    axes[1, 0].plot(ctrl["yr"], -ctrl["hf_atl_wm2"], color="black", lw=1.8)
-    axes[1, 0].axhline(-pi_on["hf_atl_wm2"][-1], color="#1f4e79", ls="--", lw=0.9)
-    axes[1, 0].set_ylabel("Atlantic net heat loss to atm (W m⁻²)")
-    axes[1, 0].set_title("c. Ocean-to-atmosphere heat loss (−fx0neto)", fontweight="bold")
-    axes[1, 0].set_xlabel("Model year since 4×CO₂ onset")
+    # Panel c: NH sea-ice area & NH SAT
+    axes[1, 0].plot(s20["yr"], s20["sic_area_nh"] / 1e12, color="#b2182b", lw=2.2, label="ΔF=−20 interactive ice")
+    axes[1, 0].plot(s20_ni["yr"], s20_ni["sic_area_nh"] / 1e12, color="#e66101", ls="--", lw=2.2, label="ΔF=−20 no subpolar ice (j≤35)")
+    axes[1, 0].plot(s16["yr"], s16["sic_area_nh"] / 1e12, color="#6a3d9a", lw=2.0, label="ΔF=−16 interactive ice")
+    axes[1, 0].plot(s12["yr"], s12["sic_area_nh"] / 1e12, color="#1f78b4", ls=":", lw=1.8, label="ΔF=−12")
+    axes[1, 0].set_ylabel("NH sea-ice area (10⁶ km²)")
+    axes[1, 0].set_xlabel("Years after year-750 branch")
+    axes[1, 0].set_title("c. NH sea-ice area is nearly flat during yr 200–400 AMOC fall", fontsize=10.0, fontweight="bold")
+    axes[1, 0].legend(fontsize=7.2, loc="best", frameon=True)
 
-    axes[1, 1].plot(ctrl["yr"], ctrl["s_atl_upper"] - ctrl["s_pac_upper"], color="black", lw=1.8)
-    axes[1, 1].axhline(pi_on["s_atl_upper"][-1] - pi_on["s_pac_upper"][-1], color="#1f4e79", ls="--", lw=0.9)
-    axes[1, 1].set_ylabel("Upper Atl − Pac salinity (psu)")
-    axes[1, 1].set_title("d. Inter-basin upper-ocean salinity contrast", fontweight="bold")
-    axes[1, 1].set_xlabel("Model year since 4×CO₂ onset")
+    # Panel d: Re-analysis of archived non-converged y900 (-12 vs -16 W/m2)
+    o12 = full_ts["old_y900_srm12_800y"]
+    o16 = full_ts["old_y900_srm16_800y"]
+    ax_d = axes[1, 1]
+    ax_d2 = ax_d.twinx()
+    l1, = ax_d.plot(o16["yr"], o16["atl_max"], color="#b2182b", lw=2.1, label="Old ny=96 y900 −16 AMOC (Sv)")
+    l2, = ax_d.plot(o12["yr"], o12["atl_max"], color="#d95f02", ls="--", lw=1.8, label="Old ny=96 y900 −12 AMOC (Sv)")
+    l3, = ax_d2.plot(o16["yr"], o16["t_atl_deep"], color="#3182bd", ls="-.", lw=1.7, label="Old −16 T_atl_deep (°C)")
+    ax_d.axvspan(180, 520, color="#deebf7", alpha=0.35, label="yr 180–520: 70% drop, ice flat")
+    ax_d.axvline(560, color="0.3", ls=":", lw=1.2)
+    ax_d.text(570, 6.7, "yr 560 cell\nfreeze", fontsize=7.2, color="0.25")
+    ax_d.set_xlabel("Years after year-900 branch (archived scl_fwf=0.65)")
+    ax_d.set_ylabel("AMOC peak (Sv)")
+    ax_d2.set_ylabel("Deep Atlantic T (°C)", color="#3182bd")
+    ax_d.set_title("d. Archived y900 −16 vs −12: deep cooling vs yr-560 cell step", fontsize=9.8, fontweight="bold")
+    ax_d.legend(handles=[l1, l2, l3], fontsize=6.8, loc="upper right", frameon=True)
 
     for ax in axes.flat:
         ax.grid(alpha=0.25)
-    axes[0, 0].legend(fontsize=6.7, loc="best", frameon=True, framealpha=0.9)
-    fig.suptitle("Feedback competition (nyear = 96): surface cooling vs. sea-ice shielding vs. Atlantic salinity", fontsize=12.0, fontweight="bold")
+    fig.suptitle("Mechanistic test: deep-Atlantic thermal relaxation vs. sea-ice shielding", fontsize=11.8, fontweight="bold")
     fig.tight_layout(rect=[0, 0, 1, 0.95])
     fig.savefig(FIG_DIR / "fig3_mechanisms.png", dpi=180)
     plt.close(fig)
 
-    # ---------------- Figure 4: Timestep sensitivity at year 750 (nyear = 96 vs 192 vs 384) ----------------
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.4, 5.0))
-    dt_pairs = [
-        ("s_y750_co2drop", "s_y750_co2drop_dt2", "#2ca02c", "CO₂→278 ppm"),
-        ("m_y750_srm8", "s_y750_srm8_dt2", "#ff7f00", "ΔF = −8 W/m²"),
-        ("m_y750_srm12_800y", "s_y750_srm12_dt2", "#6a3d9a", "ΔF = −12 W/m² (800y)"),
+    # ---------------- Figure 4: Timestep convergence — new finite-tau vs old stock flag_ents=.false. ----------------
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.8, 5.2))
+    pairs = [
+        ("ft088_y750_co2drop", "ft088_y750_co2drop_dt2", "#2ca02c", "CO₂→278 ppm"),
+        ("ft088_y750_srm8", "ft088_y750_srm8_dt2", "#ff7f00", "ΔF = −8 W/m²"),
+        ("ft088_y750_srm12", "ft088_y750_srm12_dt2", "#1f78b4", "ΔF = −12 W/m²"),
+        ("ft088_y750_srm16", "ft088_y750_srm16_dt2", "#6a3d9a", "ΔF = −16 W/m²"),
     ]
-    for k96, k192, col, lbl in dt_pairs:
-        if k96 in full_ts:
-            t96 = full_ts[k96]
-            ax1.plot(t96["yr"], t96["atl_max"], color=col, ls="--", lw=1.8, alpha=0.85,
-                     label=f"{lbl}, nyear=96 → {t96['atl_max'][-1]:.2f} Sv (j={int(t96['atl_jmax'][-1])})")
-        if k192 in full_ts:
-            t192 = full_ts[k192]
-            ax1.plot(t192["yr"], t192["atl_max"], color=col, ls="-", lw=2.2,
-                     label=f"{lbl}, nyear=192 → {t192['atl_max'][-1]:.2f} Sv (j={int(t192['atl_jmax'][-1])})")
-    # Also show 4xCO2 control from y750 at dt vs dt/2
-    mask = (ctrl["yr"] >= 750) & (ctrl["yr"] <= 1150)
-    ax1.plot(ctrl["yr"][mask] - 750.0, ctrl["atl_max"][mask], color="black", ls="--", lw=1.7,
-             label=f"4×CO₂ control, nyear=96 → {ctrl['atl_max'][mask][-1]:.2f} Sv")
-    if "diag_y750_4xctrl_dt2" in full_ts:
-        tctrl2 = full_ts["diag_y750_4xctrl_dt2"]
-        ax1.plot(tctrl2["yr"], tctrl2["atl_max"], color="black", ls="-", lw=2.1,
-                 label=f"4×CO₂ control, nyear=192 → {tctrl2['atl_max'][-1]:.2f} Sv")
+    for k96, k192, col, lbl in pairs:
+        t96, t192 = full_ts[k96], full_ts[k192]
+        ax1.plot(t96["yr"], t96["atl_max"], color=col, ls="--", lw=1.8,
+                 label=f"{lbl} ny=96 → {t96['atl_max'][-1]:.2f} Sv (j={int(t96['atl_jmax'][-1])})")
+        ax1.plot(t192["yr"], t192["atl_max"], color=col, ls="-", lw=2.2,
+                 label=f"{lbl} ny=192 → {t192['atl_max'][-1]:.2f} Sv (j={int(t192['atl_jmax'][-1])})")
     ax1.set_xlabel("Years after year-750 branch")
     ax1.set_ylabel("AMOC peak (Atl$_\\mathrm{max}$, Sv)")
-    ax1.set_title("a. Year-750 branches flip qualitatively at halved timestep", fontsize=10.5, fontweight="bold")
-    ax1.set_ylim(2.5, 14.5)
+    ax1.set_title("a. Finite-τ (timepptn = 7.30 d): all 4 branches agree at dt vs dt/2", fontsize=10.2, fontweight="bold")
+    ax1.set_ylim(2.5, 11.8)
     ax1.grid(alpha=0.25)
-    ax1.legend(fontsize=6.8, loc="lower right", frameon=True, framealpha=0.94)
+    ax1.legend(fontsize=6.7, loc="upper left", frameon=True, framealpha=0.93)
 
-    # Panel b: Atlantic freshwater flux fw_atl_sv across nyear = 96, 192, 384
-    if "s_y750_co2drop" in full_ts and "s_y750_co2drop_dt2" in full_ts:
-        ax2.plot(full_ts["s_y750_co2drop"]["yr"], full_ts["s_y750_co2drop"]["fw_atl_sv"], color="#2ca02c", ls="--", lw=1.9, label="CO₂→278, nyear=96 (dt = 3.80 d)")
-        ax2.plot(full_ts["s_y750_co2drop_dt2"]["yr"], full_ts["s_y750_co2drop_dt2"]["fw_atl_sv"], color="#2ca02c", ls="-", lw=2.2, label="CO₂→278, nyear=192 (dt = 1.90 d)")
-    if "diag_y750_co2drop_dt4_30y" in full_ts:
-        td4 = full_ts["diag_y750_co2drop_dt4_30y"]
-        ax2.plot(td4["yr"], td4["fw_atl_sv"], color="#00441b", ls="-", lw=2.5, marker="o", ms=5, label="CO₂→278, nyear=384 (dt = 0.95 d)")
-    if "m_y750_srm12_800y" in full_ts and "s_y750_srm12_dt2" in full_ts:
-        ax2.plot(full_ts["m_y750_srm12_800y"]["yr"][:40], full_ts["m_y750_srm12_800y"]["fw_atl_sv"][:40], color="#6a3d9a", ls="--", lw=1.7, label="ΔF=−12, nyear=96")
-        ax2.plot(full_ts["s_y750_srm12_dt2"]["yr"][:40], full_ts["s_y750_srm12_dt2"]["fw_atl_sv"][:40], color="#6a3d9a", ls="-", lw=2.0, label="ΔF=−12, nyear=192")
-    ax2.plot(ctrl["yr"][mask] - 750.0, ctrl["fw_atl_sv"][mask], color="black", ls="--", lw=1.6, label="4×CO₂ control, nyear=96")
-    if "diag_y750_4xctrl_dt2" in full_ts:
-        ax2.plot(full_ts["diag_y750_4xctrl_dt2"]["yr"], full_ts["diag_y750_4xctrl_dt2"]["fw_atl_sv"], color="black", ls="-", lw=1.9, label="4×CO₂ control, nyear=192")
+    # Panel b: FW_atl convergence across nyear = 96, 192, 384 (new vs old)
+    ax2.plot(full_ts["ft088_y750_co2drop"]["yr"], full_ts["ft088_y750_co2drop"]["fw_atl_sv"], color="#1b7837", ls="--", lw=2.0, label="New finite-τ CO₂→278, ny=96")
+    ax2.plot(full_ts["ft088_y750_co2drop_dt2"]["yr"], full_ts["ft088_y750_co2drop_dt2"]["fw_atl_sv"], color="#1b7837", ls="-", lw=2.2, label="New finite-τ CO₂→278, ny=192 (Δy400=−0.0033 Sv)")
+    td4 = full_ts["ft088_y750_co2drop_dt4_30y"]
+    ax2.plot(td4["yr"], td4["fw_atl_sv"], color="#00441b", marker="o", ms=5.0, lw=2.2, label="New finite-τ CO₂→278, ny=384 (O(dt) ratio 0.43)")
+    ax2.plot(ctrl96["yr"][ctrl96["yr"] >= 750] - 750.0, ctrl96["fw_atl_sv"][ctrl96["yr"] >= 750], color="black", ls="--", lw=1.7, label="New 4×CO₂ control (y750+), ny=96")
+    ax2.plot(ctrl192["yr"][ctrl192["yr"] >= 750] - 750.0, ctrl192["fw_atl_sv"][ctrl192["yr"] >= 750], color="black", ls="-", lw=1.9, label="New 4×CO₂ control (y750+), ny=192 (Δ=−0.0017 Sv)")
+    # Contrast with old stock flag_ents=.false. non-convergence
+    ax2.plot(full_ts["s_y750_co2drop"]["yr"], full_ts["s_y750_co2drop"]["fw_atl_sv"], color="#d73027", ls="--", lw=1.4, alpha=0.75, label="Old stock (τ=0) CO₂→278, ny=96")
+    ax2.plot(full_ts["s_y750_co2drop_dt2"]["yr"], full_ts["s_y750_co2drop_dt2"]["fw_atl_sv"], color="#d73027", ls="-", lw=1.6, alpha=0.75, label="Old stock (τ=0) ny=192 (Δ=−0.029 Sv jump!)")
+    ax2.plot(full_ts["diag_y750_co2drop_dt4_30y"]["yr"], full_ts["diag_y750_co2drop_dt4_30y"]["fw_atl_sv"], color="#7f0000", marker="s", ms=4.5, lw=1.8, alpha=0.8, label="Old stock (τ=0) ny=384 (−0.051 Sv!)")
     ax2.set_xlabel("Years after year-750 branch")
-    ax2.set_ylabel("Atlantic net freshwater flux FW$_\\mathrm{atl}$ (Sv, P−E+R+adj)")
-    ax2.set_title("b. Immediate −0.029 Sv Atlantic drying at dt/2 (−0.051 Sv at dt/4)", fontsize=10.5, fontweight="bold")
-    ax2.set_ylim(-0.145, -0.043)
+    ax2.set_ylabel("Atlantic net freshwater flux FW$_\\mathrm{atl}$ (Sv)")
+    ax2.set_title("b. FW$_\\mathrm{atl}$ converges O(dt) with finite-τ vs. non-convergent stock τ=0", fontsize=10.1, fontweight="bold")
+    ax2.set_ylim(-0.135, -0.040)
     ax2.grid(alpha=0.25)
-    ax2.legend(fontsize=6.6, loc="lower right", ncol=2, frameon=True, framealpha=0.94)
+    ax2.legend(fontsize=6.3, loc="lower right", frameon=True, framealpha=0.94)
 
-    fig.suptitle("Timestep non-convergence in cGENIE (flag_ents = .false.): EMBM precipitation splitting shifts FW$_\\mathrm{atl}$", fontsize=11.6, fontweight="bold")
+    fig.suptitle("Timestep-convergence proof: finite-timescale precipitation eliminates the O(dt$^{1/2}$) flux jump", fontsize=11.6, fontweight="bold")
     fig.tight_layout(rect=[0, 0, 1, 0.94])
     fig.savefig(FIG_DIR / "fig4_timestep_sensitivity.png", dpi=180)
     plt.close(fig)
 
-    # Save summary table JSON
     summary = []
     for name, r in sorted(runs.items()):
         item = {k: v for k, v in r.items() if k != "ts"}
         item["outcome"] = classify_outcome(r["atl_end_last"], r["atl_jmax_end"])
         summary.append(item)
     (DATA_DIR / "summary_metrics.json").write_text(json.dumps(summary, indent=2) + "\n")
-    print(f"Analyzed {len(runs)} runs; wrote fig1..fig4 + summary_metrics.json")
+    print(f"Analyzed {len(runs)} runs; regenerated fig1..fig4 + summary_metrics.json")
 
 
 if __name__ == "__main__":

@@ -230,6 +230,9 @@ def setup_branch_run(
     nyears_hosing: int = 0,
     use_forc: bool = True,
     delf2x: Optional[float] = None,
+    timepptn: Optional[float] = None,
+    opt_freeze: Optional[bool] = None,
+    exe_path: Optional[Path] = None,
 ) -> Path:
     """Create an isolated cGENIE branch run directory sharing genie.exe and pointing to restart_dir."""
     if run_dir.exists():
@@ -252,7 +255,7 @@ def setup_branch_run(
         shutil.copy2(restart_dir / comp / restart_tag, d / restart_tag)
 
     # Symlink genie.exe and short input dirs (avoids Fortran character-length truncation!)
-    os.symlink(CGENIE_EXE, run_dir / "genie.exe")
+    os.symlink(exe_path.resolve() if exe_path is not None else CGENIE_EXE, run_dir / "genie.exe")
     os.symlink(GOLD_INPUT, run_dir / "inp_gold")
     os.symlink(EMBM_INPUT, run_dir / "inp_embm")
     os.symlink(SIC_INPUT, run_dir / "inp_sic")
@@ -326,6 +329,10 @@ def setup_branch_run(
         embm = set_namelist_val(embm, k, v)
     if delf2x is not None:
         embm = set_namelist_val(embm, "delf2x", f"{delf2x:.6f}")
+    if timepptn is not None:
+        embm = set_namelist_val(embm, "timepptn", f"{timepptn:.6f}")
+    if opt_freeze is not None:
+        embm = set_namelist_val(embm, "opt_freeze", ".true." if opt_freeze else ".false.")
     if scl_fwf is not None:
         embm = set_namelist_val(embm, "scl_fwf", f"{scl_fwf:.6f}")
     if extra1_override is not None:

@@ -1,0 +1,66 @@
+diff --git a/genie-embm/src/fortran/embm.F b/genie-embm/src/fortran/embm.F
+index 3c69536..c1f0326 100644
+--- a/genie-embm/src/fortran/embm.F
++++ b/genie-embm/src/fortran/embm.F
+@@ -224,8 +224,9 @@ c     has been made
+                q_pa(i,j) = min(tq(2,i,j),
+      &              tq(2,i,j)-deltq)
+             else
++               deltq = lambdapptn*(tq(2,i,j)-(rmax*qsat))
+                q_pa(i,j) = min(tq(2,i,j),
+-     &              rmax*qsat)
++     &              tq(2,i,j)-deltq)
+             endif
+             rq_pa(i,j) = q_pa(i,j)/qsat
+          enddo
+diff --git a/genie-embm/src/fortran/initialise_embm.F b/genie-embm/src/fortran/initialise_embm.F
+index afea4d8..2d3d3fe 100644
+--- a/genie-embm/src/fortran/initialise_embm.F
++++ b/genie-embm/src/fortran/initialise_embm.F
+@@ -2365,7 +2365,11 @@ c precipitation timescale and land radiation
+ 
+ cmsw Define lambda i.e. atm timestep/pptn timescale converted to secs
+       if (debug_init) print*,'timepptn=',timepptn
+-      lambdapptn = min(1.,gn_daysperyear/(real(nyear)*timepptn))
++      if (timepptn.le.0.0) then
++         lambdapptn = 1.0
++      else
++         lambdapptn = min(1.,gn_daysperyear/(real(nyear)*timepptn))
++      endif
+       if (debug_init) print*,'lambdapptn=',lambdapptn
+ cmsw typical land depth scale 
+       hld = 1.
+@@ -2394,8 +2398,9 @@ c     has been made
+                q_pa(i,j) = min(qstar_atm(i,j),
+      &              real(qstar_atm(i,j)-deltq))
+             else
++               deltq = lambdapptn*(qstar_atm(i,j)-(rmax*qsat))
+                q_pa(i,j) = min(qstar_atm(i,j),
+-     &              real(rmax*qsat))
++     &              real(qstar_atm(i,j)-deltq))
+             endif
+             rq_pa(i,j) = q_pa(i,j)/qsat
+          enddo
+diff --git a/genie-embm/src/fortran/surflux.F b/genie-embm/src/fortran/surflux.F
+index 65e1568..2a3778c 100644
+--- a/genie-embm/src/fortran/surflux.F
++++ b/genie-embm/src/fortran/surflux.F
+@@ -720,7 +720,8 @@ c SG > replace ashum(i,j)_rmax*qsata(i,j) with deltq
+                pptn(i,j) = max(0.0,deltq
+      1              *rhoao*hatmbl(2)*rdtsurfdim)
+             else
+-               pptn(i,j) = max(0.0,(ashum(i,j) - rmax*qsata(i,j))
++               deltq = lambdapptn*(ashum(i,j)-(rmax*qsata(i,j)))
++               pptn(i,j) = max(0.0,deltq
+      1              *rhoao*hatmbl(2)*rdtdim)
+             endif
+ 
+@@ -738,7 +739,7 @@ c
+      &              real(ashum(i,j)-deltq))
+             else
+                ashum(i,j) = min(ashum(i,j),
+-     &              real(rmax*qsata(i,j)))
++     &              real(ashum(i,j)-deltq))
+             endif
+             tq1(2,i,j) = ashum(i,j)
+             tq(2,i,j) = tq1(2,i,j)

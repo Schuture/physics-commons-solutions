@@ -1,0 +1,53 @@
+diff --git a/genie-embm/src/fortran/surflux.F b/genie-embm/src/fortran/surflux.F
+index 65e1568..b74fd80 100644
+--- a/genie-embm/src/fortran/surflux.F
++++ b/genie-embm/src/fortran/surflux.F
+@@ -720,7 +720,8 @@ c SG > replace ashum(i,j)_rmax*qsata(i,j) with deltq
+                pptn(i,j) = max(0.0,deltq
+      1              *rhoao*hatmbl(2)*rdtsurfdim)
+             else
+-               pptn(i,j) = max(0.0,(ashum(i,j) - rmax*qsata(i,j))
++               deltq = lambdapptn*(ashum(i,j)-(rmax*qsata(i,j)))
++               pptn(i,j) = max(0.0,deltq
+      1              *rhoao*hatmbl(2)*rdtdim)
+             endif
+ 
+@@ -738,7 +739,7 @@ c
+      &              real(ashum(i,j)-deltq))
+             else
+                ashum(i,j) = min(ashum(i,j),
+-     &              real(rmax*qsata(i,j)))
++     &              real(ashum(i,j)-deltq))
+             endif
+             tq1(2,i,j) = ashum(i,j)
+             tq(2,i,j) = tq1(2,i,j)
+@@ -1112,9 +1113,13 @@ c SG <
+ c net heat flux into ocean from atmosphere and sea ice
+ c including possible ice growth over open ocean
+ 
+-               fx0neto(i,j) = sica(i,j)*qbsic(i,j)
+-     1              + (1-sica(i,j))*max(qb(i,j)
+-     2              ,fx0o(i,j))
++               if (j.le.35) then
++                  fx0neto(i,j) = fx0o(i,j)
++               else
++                  fx0neto(i,j) = sica(i,j)*qbsic(i,j)
++     1                 + (1-sica(i,j))*max(qb(i,j)
++     2                 ,fx0o(i,j))
++               endif
+ 
+ c AY (10/12/03) : set up fluxes -> ocean
+ 
+@@ -1130,7 +1135,11 @@ c AY (10/12/03) : set up fluxes -> ocean
+                endif
+                fxlwo(i,j)  = - real((1-sica(i,j))*fxlw(i,j))
+ 
+-               dho = max(0.0,rrholf*(qb(i,j) - fx0o(i,j)))
++               if (j.le.35) then
++                  dho = 0.0
++               else
++                  dho = max(0.0,rrholf*(qb(i,j) - fx0o(i,j)))
++               endif
+ 
+                dthsic(i,j) = real(sica(i,j)*dhsic 
+      1                     + (1-sica(i,j))*dho)

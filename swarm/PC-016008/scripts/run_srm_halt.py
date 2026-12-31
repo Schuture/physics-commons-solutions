@@ -101,6 +101,9 @@ def _run_one(job: Dict[str, Any]) -> Dict[str, Any]:
         nyears_hosing=int(job.get("nyears_hosing", 0)),
         use_forc=bool(job.get("use_forc", True)),
         delf2x=job.get("delf2x"),
+        timepptn=job.get("timepptn"),
+        opt_freeze=job.get("opt_freeze"),
+        exe_path=Path(job["exe_path"]) if job.get("exe_path") else None,
     )
     rc, elapsed = cg.run_cgenie(run_dir, timeout_s=int(job.get("timeout_s", 1800)))
     ts = cg.parse_timeseries(run_dir)
