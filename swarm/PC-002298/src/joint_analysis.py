@@ -102,8 +102,8 @@ class CoupledPULXSolver:
     """Precomputed high-accuracy physical tables + coupled feasibility analyzer."""
 
     def __init__(self, M_ns=M_NS_FID, R_ns=R_NS_FID, alpha=0.1, eps_w=0.5,
-                 n_z_col=200, n_x_col=32, mc_photons=250000, rel_landau=False,
-                 col_specs=None, reuse_disk_from=None, reuse_mc_from=None):
+                 n_z_col=200, n_x_col=32, mc_photons=1000000, mc_min_neff=1000,
+                 rel_landau=False, col_specs=None, reuse_disk_from=None, reuse_mc_from=None):
         self.M_ns = M_ns
         self.R_ns = R_ns
         self.Rg = G * M_ns / C**2
@@ -116,6 +116,7 @@ class CoupledPULXSolver:
         self.n_z_col = n_z_col
         self.n_x_col = n_x_col
         self.mc_photons = mc_photons
+        self.mc_min_neff = mc_min_neff
         self.rel_landau = rel_landau
 
         # 1. Magnetized Rosseland opacity table
@@ -151,8 +152,16 @@ class CoupledPULXSolver:
             self.max_a_by_H_fan = reuse_mc_from.max_a_by_H_fan
             self.max_a_by_H_all = reuse_mc_from.max_a_by_H_all
             self.min_H_for_a = reuse_mc_from.min_H_for_a
+            self.mc_min_escape_frac = reuse_mc_from.mc_min_escape_frac
+            self.a_sampled_max_all = reuse_mc_from.a_sampled_max_all
+            self.a_sampled_max_fan = reuse_mc_from.a_sampled_max_fan
             self._ltau_g = reuse_mc_from._ltau_g
             self._la_g = reuse_mc_from._la_g
+            self._valid_all_la = reuse_mc_from._valid_all_la
+            self._valid_all_pf_max = reuse_mc_from._valid_all_pf_max
+            self._valid_all_pf_p95 = reuse_mc_from._valid_all_pf_p95
+            self._valid_fan_la = reuse_mc_from._valid_fan_la
+            self._valid_fan_pf_max = reuse_mc_from._valid_fan_pf_max
         else:
             self._build_funnel_pareto()
 
@@ -305,16 +314,32 @@ class CoupledPULXSolver:
         )
         return 10.0 ** val
 
+    @staticmethod
+    def _weighted_percentile(vals, weights, q):
+        idx = np.argsort(vals)
+        v = vals[idx]
+        w = weights[idx]
+        cw = np.cumsum(w)
+        if len(cw) == 0 or cw[-1] <= 0.0:
+            return float("nan")
+        cw = cw / cw[-1]
+        return float(np.interp(q / 100.0, cw, v))
+
     def _build_funnel_pareto(self):
-        """Compute exact 3D MC Pareto upper envelopes PF_max(a_beam; tau_lt_H) across BOTH
-        cylindrical and conical funnels (tan_theta_f in {0.0, 0.25}), BOTH fan-beam and
+        """Compute converged 3D MC Pareto upper envelopes PF_max(a_beam; tau_lt_H) across BOTH
+        cylindrical and conical funnels (tan_theta_f in {0.0, 0.20, 0.25}), BOTH fan-beam and
         pencil-beam (n=2, 4), and outflow velocity v_w in {0.0, 0.15c}, across light-travel-time
-        ratios tau_lt_H = H_f / (c * P_spin) in {0.0, 0.1, 0.3, 1.0, 3.0} in a single multi-tau pass."""
+        ratios tau_lt_H = H_f / (c * P_spin) in {0.0, 0.1, 0.3, 1.0, 3.0} with full photon
+        conservation (max_scat=100000, escape_frac=1.0).
+
+        Unsampled high-a bins (no cell with N_eff >= mc_min_neff) are stored as NaN and treated
+        as UNCONSTRAINED in pf_upper_bound (never set to zero). Population 95th percentiles are
+        weighted by exact cell solid angle dOmega/(2*pi)."""
         import time as _t
         t0 = _t.time()
         H_vals = [0.0, 1.0, 2.5, 5.0, 10.0, 20.0, 40.0, 80.0]
         tau_vals = [0.0, 0.1, 0.3, 1.0, 3.0]
-        a_grid = np.array([1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 7.0, 10.0, 15.0, 20.0, 30.0, 50.0, 80.0])
+        a_grid = np.array([1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 7.0, 10.0, 12.0, 15.0, 20.0, 30.0, 50.0, 80.0])
 
         self.mc_a_grid = a_grid
         self.mc_tau_grid = np.array(tau_vals)
@@ -323,10 +348,11 @@ class CoupledPULXSolver:
         max_a_by_H_fan = {h: 0.0 for h in H_vals}
         max_a_by_H_all = {h: 0.0 for h in H_vals}
 
-        pf_fan_max = np.zeros((len(tau_vals), len(a_grid)))
-        pf_fan_p95 = np.zeros((len(tau_vals), len(a_grid)))
-        pf_all_max = np.zeros((len(tau_vals), len(a_grid)))
-        pf_all_p95 = np.zeros((len(tau_vals), len(a_grid)))
+        # Initialize to NaN so unsampled bins are NEVER falsely set to 0.0!
+        pf_fan_max = np.full((len(tau_vals), len(a_grid)), np.nan)
+        pf_fan_p95 = np.full((len(tau_vals), len(a_grid)), np.nan)
+        pf_all_max = np.full((len(tau_vals), len(a_grid)), np.nan)
+        pf_all_p95 = np.full((len(tau_vals), len(a_grid)), np.nan)
         min_H_for_a = np.full(len(a_grid), 80.0)
 
         orientations = [(0.0, 30.0), (0.0, 60.0), (0.0, 85.0), (20.0, 60.0), (40.0, 75.0)]
@@ -340,8 +366,11 @@ class CoupledPULXSolver:
 
         fan_a_by_tau = [[] for _ in tau_vals]
         fan_pf_by_tau = [[] for _ in tau_vals]
+        fan_w_by_tau = [[] for _ in tau_vals]
         all_a_by_tau = [[] for _ in tau_vals]
         all_pf_by_tau = [[] for _ in tau_vals]
+        all_w_by_tau = [[] for _ in tau_vals]
+        min_esc = 1.0
 
         seed = 5000
         for H_val in H_vals:
@@ -352,19 +381,24 @@ class CoupledPULXSolver:
                         H_val, tau_vals, tan_theta_f=tth, v_wind_c=vw,
                         xi_spin_deg=xi_d, alpha_mag_deg=al_d,
                         beam_type=btype, beam_n=bn, r_s_over_r_em=ugr,
-                        n_photons=self.mc_photons, n_phase_bins=24, seed=seed
+                        n_photons=self.mc_photons, n_phase_bins=24, seed=seed,
+                        max_scat=100000
                     )
+                    min_esc = min(min_esc, res_list[0]["escape_frac"])
                     for itau, res in enumerate(res_list):
                         a_f = res["a_beam"].ravel()
                         pf_f = res["PF_smooth"].ravel()
-                        cnt_f = res["n_raw"].ravel()
-                        good = cnt_f >= 600
+                        neff_f = res["n_eff"].ravel()
+                        dom_f = res["cell_domega"].ravel()
+                        good = neff_f >= self.mc_min_neff
                         if not np.any(good):
                             continue
                         a_g = a_f[good]
                         pf_g = pf_f[good]
+                        w_g = dom_f[good]
                         all_a_by_tau[itau].append(a_g)
                         all_pf_by_tau[itau].append(pf_g)
+                        all_w_by_tau[itau].append(w_g)
                         if itau == 0:
                             max_a_by_H_all[H_val] = max(max_a_by_H_all[H_val], float(np.max(a_g)))
                             for ia, ath in enumerate(a_grid):
@@ -373,24 +407,26 @@ class CoupledPULXSolver:
                         if btype == "fan":
                             fan_a_by_tau[itau].append(a_g)
                             fan_pf_by_tau[itau].append(pf_g)
+                            fan_w_by_tau[itau].append(w_g)
                             if itau == 0:
                                 max_a_by_H_fan[H_val] = max(max_a_by_H_fan[H_val], float(np.max(a_g)))
 
         for itau in range(len(tau_vals)):
             fa = np.concatenate(fan_a_by_tau[itau])
             fpf = np.concatenate(fan_pf_by_tau[itau])
+            fw = np.concatenate(fan_w_by_tau[itau])
             aa = np.concatenate(all_a_by_tau[itau])
             apf = np.concatenate(all_pf_by_tau[itau])
+            aw = np.concatenate(all_w_by_tau[itau])
             for ia, ath in enumerate(a_grid):
                 mf = fa >= 0.90 * ath
                 if np.any(mf):
                     pf_fan_max[itau, ia] = float(np.max(fpf[mf]))
-                    pf_fan_p95[itau, ia] = float(np.percentile(fpf[mf], 95))
+                    pf_fan_p95[itau, ia] = self._weighted_percentile(fpf[mf], fw[mf], 95.0)
                 ma = aa >= 0.90 * ath
                 if np.any(ma):
                     pf_all_max[itau, ia] = float(np.max(apf[ma]))
-                    pf_all_p95[itau, ia] = float(np.percentile(apf[ma], 95))
-        print(f"      3D MC Pareto (single-pass multi-tau, 200 cfgs x {self.mc_photons} ph) done in {_t.time()-t0:.1f}s", flush=True)
+                    pf_all_p95[itau, ia] = self._weighted_percentile(apf[ma], aw[ma], 95.0)
 
         self.pf_fan_max = pf_fan_max.astype(np.float64)
         self.pf_fan_p95 = pf_fan_p95.astype(np.float64)
@@ -399,30 +435,59 @@ class CoupledPULXSolver:
         self.max_a_by_H_fan = max_a_by_H_fan
         self.max_a_by_H_all = max_a_by_H_all
         self.min_H_for_a = min_H_for_a
+        self.mc_min_escape_frac = float(min_esc)
+
         self._ltau_g = np.log10(np.maximum(self.mc_tau_grid, 1e-3)).astype(np.float64)
         self._la_g = np.log10(a_grid).astype(np.float64)
 
+        valid_all = np.all(np.isfinite(self.pf_all_max), axis=0)
+        valid_fan = np.all(np.isfinite(self.pf_fan_max), axis=0)
+        self._valid_all_la = np.log10(a_grid[valid_all]).astype(np.float64)
+        self._valid_all_pf_max = np.ascontiguousarray(self.pf_all_max[:, valid_all], dtype=np.float64)
+        self._valid_all_pf_p95 = np.ascontiguousarray(self.pf_all_p95[:, valid_all], dtype=np.float64)
+        self._valid_fan_la = np.log10(a_grid[valid_fan]).astype(np.float64)
+        self._valid_fan_pf_max = np.ascontiguousarray(self.pf_fan_max[:, valid_fan], dtype=np.float64)
+        self.a_sampled_max_all = float(a_grid[valid_all][-1]) if np.any(valid_all) else 1.0
+        self.a_sampled_max_fan = float(a_grid[valid_fan][-1]) if np.any(valid_fan) else 1.0
+        print(
+            f"      3D MC Pareto (200 cfgs x {self.mc_photons} ph, N_eff>={self.mc_min_neff}, "
+            f"min_esc={min_esc:.5f}, sampled a<={self.a_sampled_max_all:g} all / <={self.a_sampled_max_fan:g} fan) "
+            f"done in {_t.time()-t0:.1f}s",
+            flush=True
+        )
+
     def pf_upper_bound(self, a_beam, tau_lt_H, mode="all_strict"):
-        """Fast Numba bilinear lookup of PF upper bound for beaming a_beam and tau_lt_H."""
+        """Fast Numba bilinear lookup of PF upper bound for beaming a_beam and tau_lt_H.
+        Any a_beam above the largest sampled grid bin in H/R <= 80 is treated as UNCONSTRAINED
+        (returns 1.0), never interpolated toward zero."""
         lt = math.log10(max(tau_lt_H, 1e-3))
-        la = math.log10(max(a_beam, 1.0))
         if mode == "fan_strict":
-            val = _interp2d_fast(lt, la, self._ltau_g, self._la_g, self.pf_fan_max)
+            if a_beam > self.a_sampled_max_fan:
+                return 1.0
+            la = math.log10(max(a_beam, 1.0))
+            val = _interp2d_fast(lt, la, self._ltau_g, self._valid_fan_la, self._valid_fan_pf_max)
         elif mode == "all_p95":
-            val = _interp2d_fast(lt, la, self._ltau_g, self._la_g, self.pf_all_p95)
+            if a_beam > self.a_sampled_max_all:
+                return 1.0
+            la = math.log10(max(a_beam, 1.0))
+            val = _interp2d_fast(lt, la, self._ltau_g, self._valid_all_la, self._valid_all_pf_p95)
         else:
-            val = _interp2d_fast(lt, la, self._ltau_g, self._la_g, self.pf_all_max)
+            if a_beam > self.a_sampled_max_all:
+                return 1.0
+            la = math.log10(max(a_beam, 1.0))
+            val = _interp2d_fast(lt, la, self._ltau_g, self._valid_all_la, self._valid_all_pf_max)
         return min(max(val, 0.0), 1.0)
 
     def max_a_for_funnel_depth(self, H_f_over_RM, mode="all_strict"):
-        """Maximum beaming amplification achievable for a funnel of aspect ratio H_f / R_M."""
+        """Maximum beaming amplification achievable for a funnel of aspect ratio H_f / R_M.
+        Funnel depths beyond the simulated grid (H_f/R_M > 80) are treated as unconstrained (inf)."""
         d = self.max_a_by_H_fan if mode == "fan_strict" else self.max_a_by_H_all
         hs = np.array(sorted(d.keys()))
         av = np.array([d[h] for h in hs])
         if H_f_over_RM <= hs[0]:
             return float(av[0])
-        if H_f_over_RM >= hs[-1]:
-            return float(av[-1])
+        if H_f_over_RM > hs[-1]:
+            return float("inf")
         return float(np.interp(H_f_over_RM, hs, av))
 
     def analyze_source(self, src, wind_mode="chashkina", col_key="fid_f1_z02_l3",
@@ -627,9 +692,16 @@ class CoupledPULXSolver:
         def_full = float(np.nanmin(dip_deficit[m_pre_full])) if np.any(m_pre_full) else float("nan")
 
         # Also compute maximum torque-allowed beaming a_max_torque (independent of MC!)
+        # and distinguish the sampled H/R <= 80 PF ceiling from the unconstrained-depth PF ceiling
         m_c12 = m_C1 & m_C2 & m_C4 & m_orb
         a_max_torque = float(np.max(a_grid[np.where(m_c12)[1]])) if np.any(m_c12) else float("nan")
         a_max_pf = float(np.max(a_grid[np.where(m_pre_pf)[1]])) if np.any(m_pre_pf) else float("nan")
+        a_samp_cap = self.a_sampled_max_fan if pf_mode == "fan_strict" else self.a_sampled_max_all
+        m_pre_pf_sampled = m_pre_pf & (a_grid[None, :] <= a_samp_cap)
+        a_max_pf_sampled_H80 = (
+            float(np.max(a_grid[np.where(m_pre_pf_sampled)[1]])) if np.any(m_pre_pf_sampled) else float("nan")
+        )
+        pf_unconstrained_high_a = bool(np.any(m_pre_pf & (a_grid[None, :] > a_samp_cap)))
 
         # Check pure-dipole NO-beaming (a <= 2.0) feasibility too!
         m_dip_nobeam = m_dip_pf & (a_grid[None, :] <= 2.0)
@@ -644,6 +716,9 @@ class CoupledPULXSolver:
             },
             "a_max_torque_only": a_max_torque,
             "a_max_with_PF": a_max_pf,
+            "a_max_with_PF_sampled_H80": a_max_pf_sampled_H80,
+            "pf_unconstrained_above_sampled": pf_unconstrained_high_a,
+            "a_sampled_ceiling": a_samp_cap,
             "pure_dipole_deficit_pf_only": def_pf,
             "pure_dipole_deficit_full": def_full,
             "pure_dipole_no_beam_feasible": bool(np.any(m_dip_nobeam)),

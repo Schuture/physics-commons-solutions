@@ -1,7 +1,7 @@
 {
   "metadata": {
     "description": "Verified observational catalog of 7 confirmed pulsating ultraluminous X-ray sources (PULXs), including 6 extragalactic systems and the Galactic ULXP Swift J0243.6+6124 (empirical CRSF ground-truth validation anchor).",
-    "notes": "Every numerical value is directly verified from opened primary arXiv papers stored in ./.tmp/PC-002298/papers/. For Swift J0243.6+6124, B_surf_CRSF is HELD OUT from the inference inputs and used strictly as a blind validation benchmark. For M82 X-2, orbital decay Pdot_orb is treated as an optional secondary constraint (evaluated both with and without)."
+    "notes": "Every numerical value is directly verified from published primary arXiv papers. For Swift J0243.6+6124, B_surf_CRSF is HELD OUT from the inference inputs and used strictly as a blind validation benchmark. For M82 X-2, orbital decay Pdot_orb is treated as an optional secondary constraint (evaluated both with and without)."
   },
   "sources": [
     {
@@ -29,7 +29,7 @@
       "Pdot_orb_over_Porb_yr": null,
       "B_surf_crsf_G": null,
       "references": [
-        "Israel et al. 2017a (Science 355, 817)",
+        "Israel et al. 2017a (Science 355, 817; arXiv:1609.07375)",
         "Fuerst et al. 2023 (A&A; arXiv:2302.03425, Table 1 & Sec 4-5)",
         "Erkut et al. 2020 (ApJ 899, 97; arXiv:2007.08102, Table 1)",
         "King, Lasota & Middleton 2023 (NewAR 96, 101672; arXiv:2302.10605, Table 2)"

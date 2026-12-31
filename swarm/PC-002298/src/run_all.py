@@ -1,15 +1,15 @@
 """Master reproducible analysis runner for PC-002298.
 
-Usage:
+Usage (from inside the submission folder):
     OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 NUMBA_NUM_THREADS=2 \
-        PYTHONPATH=submission/PC-002298 python3 -m src.run_all
+        python3 -m src.run_all
 
 Generates:
-    submission/PC-002298/results/verification_benchmarks.json
-    submission/PC-002298/results/convergence_tables.json
-    submission/PC-002298/results/pulx_bounds.json
-    submission/PC-002298/results/fig1_funnel_pareto.png
-    submission/PC-002298/results/fig2_flagship_feasibility.png
+    results/verification_benchmarks.json
+    results/convergence_tables.json
+    results/pulx_bounds.json
+    results/fig1_funnel_pareto.png
+    results/fig2_flagship_feasibility.png
 """
 import json
 import math
@@ -20,13 +20,13 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from .constants import G, C, M_SUN, M_NS_FID, R_NS_FID, E_CYC_12_KEV, KAPPA_T
+from .constants import G, C, M_SUN, M_NS_FID, R_NS_FID, E_CYC_12_KEV, KAPPA_T, mdot_edd_chashkina
 from .disk_magnetosphere import solve_chashkina_disk, propeller_spindown_B_estimates
 from .multipole_column import (
     compute_rosseland_opacities, MagnetizedOpacityTable,
     compute_max_column_luminosity, multipole_B_vec, multipole_psi
 )
-from .funnel_mc import run_funnel_mc_single
+from .funnel_mc import run_funnel_mc_single, run_funnel_mc_multi_tau
 from .joint_analysis import CoupledPULXSolver
 
 
@@ -228,8 +228,197 @@ def run_verification_and_convergence():
     conv["funnel_mc_H2"] = mc_conv_mod
     conv["funnel_mc_H10"] = mc_conv_deep
 
+    # High-H/R Pareto-edge convergence (N_gamma = 6e4 -> 2.5e5 -> 1e6 -> 2e6/4e6) + max_scat=300 vs 100000 check
+    high_h_conv = []
+    tau_chk = [0.0, 0.1, 0.3, 1.0, 3.0]
+    for label, H_c, tth_c, vw_c, xi_c, al_c, bt_c, bn_c, ugr_c, nlist in [
+        ("H40_pen2_cyl_20_60",  40.0, 0.00, 0.00, 20.0, 60.0, "pencil", 2.0, 0.00, [60000, 250000, 1000000, 4000000]),
+        ("H80_pen2_cyl_20_60",  80.0, 0.00, 0.00, 20.0, 60.0, "pencil", 2.0, 0.00, [60000, 250000, 1000000, 2000000]),
+        ("H80_pen2_cone_40_75", 80.0, 0.20, 0.15, 40.0, 75.0, "pencil", 2.0, 0.00, [60000, 250000, 1000000, 4000000]),
+        ("H80_fan_cone_20_60",  80.0, 0.25, 0.15, 20.0, 60.0, "fan",    2.0, 0.25, [60000, 250000, 1000000, 4000000]),
+    ]:
+        rows = []
+        for nph in nlist:
+            rl = run_funnel_mc_multi_tau(
+                H_c, tau_chk, tan_theta_f=tth_c, v_wind_c=vw_c,
+                xi_spin_deg=xi_c, alpha_mag_deg=al_c,
+                beam_type=bt_c, beam_n=bn_c, r_s_over_r_em=ugr_c,
+                n_photons=nph, n_phase_bins=24, seed=5164, max_scat=100000
+            )
+            a_f = rl[0]["a_beam"].ravel()
+            neff_f = rl[0]["n_eff"].ravel()
+            pf0_f = rl[0]["PF_smooth"].ravel()
+            pf3_f = rl[4]["PF_smooth"].ravel()
+            m = neff_f >= 1000
+            if np.any(m):
+                ma = float(np.max(a_f[m]))
+                mt = m & (a_f >= 0.85 * ma)
+                rows.append({
+                    "N_gamma": nph, "escape_frac": rl[0]["escape_frac"],
+                    "max_a_neff1000": ma,
+                    "max_PF_tau0_top": float(np.max(pf0_f[mt])),
+                    "max_PF_tau3_top": float(np.max(pf3_f[mt])),
+                })
+            else:
+                rows.append({
+                    "N_gamma": nph, "escape_frac": rl[0]["escape_frac"],
+                    "max_a_neff1000": None, "max_PF_tau0_top": None, "max_PF_tau3_top": None,
+                })
+        high_h_conv.append({"config": label, "rows": rows})
+    conv["funnel_mc_high_H_convergence"] = high_h_conv
+
+    # Diagnostic check: seed 5164 at H/R=40 with max_scat=300 (truncation bug) vs max_scat=100000 (exact escape)
+    scat_diag = []
+    for msc in (300, 100000):
+        rl = run_funnel_mc_multi_tau(
+            40.0, tau_chk, tan_theta_f=0.0, v_wind_c=0.0,
+            xi_spin_deg=20.0, alpha_mag_deg=60.0,
+            beam_type="pencil", beam_n=2.0, r_s_over_r_em=0.0,
+            n_photons=1500000, n_phase_bins=24, seed=5164, max_scat=msc
+        )
+        a_f = rl[0]["a_beam"].ravel()
+        nr_f = rl[0]["n_raw"].ravel()
+        m600 = nr_f >= 600
+        ma = float(np.max(a_f[m600])) if np.any(m600) else None
+        mt = m600 & (a_f >= 0.85 * ma) if ma is not None else np.zeros_like(m600)
+        scat_diag.append({
+            "max_scat": msc,
+            "escape_frac": rl[0]["escape_frac"],
+            "max_a_nr600": ma,
+            "max_PF_tau0_top": float(np.max(rl[0]["PF_smooth"].ravel()[mt])) if np.any(mt) else None,
+            "max_PF_tau3_top": float(np.max(rl[4]["PF_smooth"].ravel()[mt])) if np.any(mt) else None,
+        })
+    bench["funnel_mc_max_scat_diagnostic"] = scat_diag
+
+    ext = run_extended_diagnostics(op_tab_fid=op_tab)
+    bench.update(ext)
+
     print(f"    Verification & convergence finished in {time.time() - t0:.1f} s.")
     return bench, conv
+
+
+def run_extended_diagnostics(op_tab_fid=None):
+    """Run three reproducible extended verification checks:
+      1. Exact continuous (alpha, i) open-beam (H_f=0) beaming bounds subject to PF >= PF_min
+         for pencil n=2, pencil n=4, and GR fan n=2 (u_GR=0.25).
+      2. Narrow-cone high-H/R MC probe (tan_theta_f=0.05, H/R=160, N=4e6, 100% escape) directly
+         sampling a > 15 with both N_eff-debiased PF and split-half cross-power PF.
+      3. Direct un-interpolated Chashkina 5-ODE + 2D column BVP spot-checks at revised optimal points.
+    """
+    ext = {}
+
+    # 1. Exact continuous (alpha, i) open-beam (H_f = 0) bounds
+    phis = np.linspace(0.0, 2.0 * math.pi, 128, endpoint=False)
+    als = np.radians(np.linspace(1.0, 89.0, 89))
+    incs = np.radians(np.linspace(0.5, 89.5, 90))
+    mu_q = np.linspace(-0.9999, 0.9999, 4000)
+    open_bounds = {}
+    for name, btype, bn, ugr in [
+        ("pencil_n2", "pencil", 2.0, 0.0),
+        ("pencil_n4", "pencil", 4.0, 0.0),
+        ("fan_n2_GR025", "fan", 2.0, 0.25),
+    ]:
+        if btype == "pencil":
+            norm = bn + 1.0
+            intens = lambda c_inf, _n=norm, _bn=bn: _n * (np.abs(c_inf) ** _bn)
+        else:
+            def _one_pole(c_inf, _u=ugr, _bn=bn):
+                c_em = 1.0 - (1.0 - c_inf) * (1.0 - _u)
+                valid = (c_em >= -1.0) & (c_em <= 1.0)
+                s2 = np.where(valid, np.maximum(0.0, 1.0 - c_em * c_em), 0.0)
+                return s2 ** (0.5 * _bn)
+            avg_v = float(np.mean(_one_pole(mu_q) + _one_pole(-mu_q)))
+            intens = lambda c_inf, _op=_one_pole, _av=avg_v: (_op(c_inf) + _op(-c_inf)) / _av
+
+        best_any = 0.0
+        best_pf = {pth: {"a_max": 0.0, "alpha_deg": 0.0, "i_deg": 0.0, "PF": 0.0} for pth in (0.15, 0.18, 0.25, 0.50)}
+        for al in als:
+            ca, sa = math.cos(al), math.sin(al)
+            c_dot = np.cos(incs)[:, None] * ca + np.sin(incs)[:, None] * sa * np.cos(phis)[None, :]
+            F = intens(c_dot)
+            f_ave = np.mean(F, axis=1)
+            f_max, f_min = np.max(F, axis=1), np.min(F, axis=1)
+            pf = np.where(f_max + f_min > 0, (f_max - f_min) / (f_max + f_min), 0.0)
+            best_any = max(best_any, float(np.max(f_ave)))
+            for pth in best_pf:
+                m = pf >= pth
+                if np.any(m):
+                    j = int(np.argmax(np.where(m, f_ave, -1.0)))
+                    if f_ave[j] > best_pf[pth]["a_max"]:
+                        best_pf[pth] = {
+                            "a_max": float(f_ave[j]),
+                            "alpha_deg": float(math.degrees(al)),
+                            "i_deg": float(math.degrees(incs[j])),
+                            "PF": float(pf[j]),
+                        }
+        open_bounds[name] = {"a_max_any_PF": best_any, "by_PF_min": {f"{k:.2f}": v for k, v in best_pf.items()}}
+    ext["open_beam_analytic_bounds"] = open_bounds
+
+    # 2. Narrow-cone high-H/R MC probe directly sampling a > 15 (N=4e6, 100% escape)
+    narrow_probe = []
+    for label, H_c, tth_c, vw_c, bt_c, bn_c, ugr_c, xi_c, al_c in [
+        ("pen2_cone005_H160_40_75", 160.0, 0.05, 0.15, "pencil", 2.0, 0.00, 40.0, 75.0),
+        ("fan_cone005_H160_20_60",  160.0, 0.05, 0.15, "fan",    2.0, 0.25, 20.0, 60.0),
+    ]:
+        rl = run_funnel_mc_multi_tau(
+            H_c, [0.0, 0.3, 3.0], tan_theta_f=tth_c, v_wind_c=vw_c,
+            xi_spin_deg=xi_c, alpha_mag_deg=al_c,
+            beam_type=bt_c, beam_n=bn_c, r_s_over_r_em=ugr_c,
+            n_photons=4000000, n_phase_bins=24, seed=7200, max_scat=100000
+        )
+        a_f = rl[0]["a_beam"].ravel()
+        ne_f = rl[0]["n_eff"].ravel()
+        p0_f = rl[0]["PF_smooth"].ravel()
+        x0_f = rl[0]["PF_cross"].ravel()
+        p3_f = rl[2]["PF_smooth"].ravel()
+        x3_f = rl[2]["PF_cross"].ravel()
+        m_hi = (ne_f >= 2000) & (a_f >= 15.0)
+        idx_best = int(np.argmax(np.where(m_hi, p0_f, -1.0))) if np.any(m_hi) else None
+        narrow_probe.append({
+            "config": label, "N_gamma": 4000000, "escape_frac": rl[0]["escape_frac"],
+            "max_a_neff2000": float(np.max(a_f[ne_f >= 2000])) if np.any(ne_f >= 2000) else None,
+            "best_cell_a_ge_15_neff2000": None if idx_best is None else {
+                "a_beam": float(a_f[idx_best]), "n_eff": float(ne_f[idx_best]),
+                "PF_tau0": float(p0_f[idx_best]), "PF_cross_tau0": float(x0_f[idx_best]),
+                "PF_tau3": float(p3_f[idx_best]), "PF_cross_tau3": float(x3_f[idx_best]),
+            }
+        })
+    ext["extended_narrow_cone_probe"] = narrow_probe
+
+    # 3. Direct un-interpolated Chashkina 5-ODE + 2D column BVP spot-checks at revised optimal points
+    if op_tab_fid is None:
+        op_tab_fid = MagnetizedOpacityTable(n_B=55, n_T=75, n_quad_E=96, n_quad_mu=32, rel_landau=False)
+    op_tab_rel = MagnetizedOpacityTable(n_B=55, n_T=75, n_quad_E=96, n_quad_mu=32, rel_landau=True)
+    with open(DATA_PATH) as f:
+        cat = {s["id"]: s for s in json.load(f)["sources"]}
+    spot_checks = []
+    for sid, sc, mode, Bdip, ab, Mns, Rns, opt, fx, zeta, lm in [
+        ("NGC5907_ULX1", "fiducial_strict", "FULL",    3.067e13,  2.783, 1.4 * M_SUN, 1.0e6, op_tab_fid, 1.0, 0.2, 3),
+        ("NGC5907_ULX1", "rel_landau_BQ",   "FULL",    3.067e13,  2.783, 1.4 * M_SUN, 1.0e6, op_tab_rel, 1.0, 0.2, 3),
+        ("NGC5907_ULX1", "thin_wall_z01",   "FULL",    3.067e13,  2.783, 1.4 * M_SUN, 1.0e6, op_tab_fid, 1.0, 0.1, 3),
+        ("NGC5907_ULX1", "massive_2Msun",   "PF_ONLY", 2.47e13,  11.23,  2.0 * M_SUN, 1.2e6, op_tab_fid, 1.0, 0.2, 3),
+        ("NGC7793_P13",  "fiducial_strict", "FULL",    9.08e12,   2.783, 1.4 * M_SUN, 1.0e6, op_tab_fid, 1.0, 0.2, 3),
+        ("NGC7793_P13",  "fiducial_fan",    "PF_ONLY", 9.08e12,   2.66,  1.4 * M_SUN, 1.0e6, op_tab_fid, 1.0, 0.2, 3),
+        ("Swift_J0243",  "fiducial_strict", "FULL",    5.91e12,   1.10,  1.4 * M_SUN, 1.0e6, op_tab_fid, 1.0, 0.2, 3),
+    ]:
+        src = cat[sid]
+        L_int_cons = src["L_iso_on_range_erg_s"][0] / ab
+        Mdot_in = (src["L_iso_on_erg_s"] / ab) * Rns / (G * Mns)
+        mu30 = 0.5 * Bdip * (Rns ** 3) / 1.0e30
+        md_ch = Mdot_in / mdot_edd_chashkina(Mns)
+        dres = solve_chashkina_disk(mu30, md_ch, src["P_s"], M_ns=Mns, n_r_out=128, rtol=1e-7, atol=1e-9)
+        col = compute_max_column_luminosity(
+            Bdip, 0.0, dres["R_in_cm"], opt, l_mult=lm, zeta=zeta, f_X=fx,
+            M_ns=Mns, R_ns=Rns, n_z=200, n_x=32
+        )
+        spot_checks.append({
+            "source_id": sid, "scenario": sc, "mode": mode,
+            "B_dip_G": Bdip, "a_beam": ab, "R_M_direct_cm": dres["R_in_cm"],
+            "L_int_cons_erg_s": L_int_cons, "L_col_direct_erg_s": col["L_max"],
+            "direct_pure_dipole_deficit": L_int_cons / col["L_max"],
+        })
+    ext["direct_bvp_spot_checks"] = spot_checks
+    return ext
 
 
 def run_full_pulx_study():
@@ -242,7 +431,7 @@ def run_full_pulx_study():
     print("[4/4] Building CoupledPULXSolver (Chashkina table + Column tables + 3D MC Pareto)...")
     solver_fid = CoupledPULXSolver(
         M_ns=M_NS_FID, R_ns=R_NS_FID, alpha=0.1, eps_w=0.5,
-        n_z_col=100, n_x_col=16, mc_photons=60000, rel_landau=False
+        n_z_col=100, n_x_col=16, mc_photons=1000000, mc_min_neff=1000, rel_landau=False
     )
     print(f"    CoupledPULXSolver built in {time.time() - t0:.1f} s (disk grid conv={solver_fid.disk_conv_frac:.1%}).")
 
@@ -250,13 +439,13 @@ def run_full_pulx_study():
     # (reusing exact MC Pareto & disk table where physically identical!)
     solver_rel = CoupledPULXSolver(
         M_ns=M_NS_FID, R_ns=R_NS_FID, alpha=0.1, eps_w=0.5,
-        n_z_col=100, n_x_col=16, mc_photons=60000, rel_landau=True,
+        n_z_col=100, n_x_col=16, mc_photons=1000000, mc_min_neff=1000, rel_landau=True,
         col_specs=[("fid_f1_z02_l3", (1.0, 0.2, 3))],
         reuse_disk_from=solver_fid, reuse_mc_from=solver_fid
     )
     solver_2msun = CoupledPULXSolver(
         M_ns=2.0 * M_SUN, R_ns=1.2e6, alpha=0.1, eps_w=0.5,
-        n_z_col=100, n_x_col=16, mc_photons=60000, rel_landau=False,
+        n_z_col=100, n_x_col=16, mc_photons=1000000, mc_min_neff=1000, rel_landau=False,
         col_specs=[("fid_f1_z02_l3", (1.0, 0.2, 3))],
         reuse_disk_from=None, reuse_mc_from=solver_fid
     )
@@ -281,7 +470,13 @@ def run_full_pulx_study():
         "pareto_frontier": {
             "a_grid": solver_fid.mc_a_grid.tolist(),
             "tau_grid": solver_fid.mc_tau_grid.tolist(),
+            "mc_photons_per_cfg": solver_fid.mc_photons,
+            "mc_min_neff": solver_fid.mc_min_neff,
+            "mc_min_escape_frac": solver_fid.mc_min_escape_frac,
+            "a_sampled_max_all": solver_fid.a_sampled_max_all,
+            "a_sampled_max_fan": solver_fid.a_sampled_max_fan,
             "PF_fan_max": solver_fid.pf_fan_max.tolist(),
+            "PF_fan_p95": solver_fid.pf_fan_p95.tolist(),
             "PF_all_max": solver_fid.pf_all_max.tolist(),
             "PF_all_p95": solver_fid.pf_all_p95.tolist(),
             "max_a_by_H_fan": solver_fid.max_a_by_H_fan,
@@ -321,35 +516,45 @@ def _make_figures(solver, fid_grids, fan_grids, sources):
     os.makedirs(OUT_DIR, exist_ok=True)
 
     # Figure 1: 3D MC Funnel Pareto Frontier (PF_max vs a_beam across tau_lt = H_f / (c P_spin))
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.6))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.7))
     a_g = solver.mc_a_grid
     colors = ["#1b9e77", "#d95f02", "#7570b3", "#e7298a", "#66a61e"]
     for idx, (tau, col) in enumerate(zip(solver.mc_tau_grid, colors)):
-        ax1.plot(a_g, solver.pf_all_max[idx] * 100, "-o", color=col, ms=4, label=rf"All beams max ($\tau_{{\rm lt}}={tau:g}$)")
+        m_all = np.isfinite(solver.pf_all_max[idx])
+        ax1.plot(a_g[m_all], solver.pf_all_max[idx, m_all] * 100, "-o", color=col, ms=4, label=rf"All beams max ($\tau_{{\rm lt}}={tau:g}$)")
         if idx in (0, 2, 4):
-            ax1.plot(a_g, solver.pf_fan_max[idx] * 100, "--", color=col, alpha=0.85, label=rf"Fan beam max ($\tau_{{\rm lt}}={tau:g}$)")
+            m_fan = np.isfinite(solver.pf_fan_max[idx])
+            ax1.plot(a_g[m_fan], solver.pf_fan_max[idx, m_fan] * 100, "--", color=col, alpha=0.85, label=rf"Fan beam max ($\tau_{{\rm lt}}={tau:g}$)")
+    # Shade unsampled high-a region (unconstrained by H/R <= 80 funnel family)
+    ax1.axvspan(solver.a_sampled_max_all, 80.0, color="#eeeeee", alpha=0.85, zorder=0)
+    ax1.axvline(solver.a_sampled_max_all, color="#555555", ls="-.", lw=1.1)
+    ax1.text(
+        solver.a_sampled_max_all * 1.08, 42.0,
+        f"Unsampled in $H_f/R_M \\leq 80$\n($a > {solver.a_sampled_max_all:g}$, unconstrained)",
+        fontsize=8.0, color="#444444", va="center"
+    )
     ax1.axhline(20, color="gray", ls=":", lw=1)
-    ax1.text(30, 21.5, "NGC 5907 / P13 (~20%)", fontsize=8, color="gray")
+    ax1.text(16.5, 21.8, "NGC 5907 / P13 (~20%)", fontsize=7.8, color="#555555")
     ax1.axhline(60, color="gray", ls=":", lw=1)
-    ax1.text(30, 61.5, "NGC 300 ULX1 (~60%)", fontsize=8, color="gray")
+    ax1.text(4.2, 61.8, "NGC 300 ULX1 (~60%)", fontsize=7.8, color="#555555")
     ax1.set_xscale("log")
     ax1.set_xlim(1, 80)
-    ax1.set_ylim(0, 100)
+    ax1.set_ylim(0, 102)
     ax1.set_xlabel(r"Geometric Beaming Amplification $a_{\rm beam} = L_{\rm iso}/L_{\rm int} = 1/b$")
     ax1.set_ylabel("Maximum Pulsed Fraction PF (%)")
-    ax1.set_title("3D MC Wind-Funnel Pareto Frontier")
-    ax1.legend(fontsize=7.2, loc="upper right", ncol=1)
+    ax1.set_title(r"3D MC Wind-Funnel Pareto Frontier ($N_\gamma=10^6$, $N_{\rm eff}\geq 10^3$)")
+    ax1.legend(fontsize=7.0, loc="upper right", ncol=1, framealpha=0.9)
     ax1.grid(True, which="both", alpha=0.25)
 
     hs = sorted(solver.max_a_by_H_all.keys())
-    ax2.plot(hs, [solver.max_a_by_H_all[h] for h in hs], "-o", color="#1f77b4", label="All beams (cyl + conical)")
+    ax2.plot(hs, [solver.max_a_by_H_all[h] for h in hs], "-o", color="#1f77b4", label="All beams (cyl + conical, 100% esc.)")
     ax2.plot(hs, [solver.max_a_by_H_fan[h] for h in hs], "--s", color="#d62728", label="Fan beam (n=2, GR, $v_w=0.15c$)")
     ax2.set_xscale("symlog", linthresh=1.0)
     ax2.set_yscale("log")
     ax2.set_xlabel(r"Funnel Aspect Ratio $H_f / R_M$")
     ax2.set_ylabel(r"Maximum Amplification $a_{\rm max}$")
     ax2.set_title("Self-Consistent Funnel Depth vs. Max Beaming")
-    ax2.legend(fontsize=8.5)
+    ax2.legend(fontsize=8.3, loc="upper left")
     ax2.grid(True, which="both", alpha=0.25)
     plt.tight_layout()
     plt.savefig(os.path.join(OUT_DIR, "fig1_funnel_pareto.png"), dpi=160)
@@ -370,9 +575,20 @@ def _make_figures(solver, fid_grids, fan_grids, sources):
         if np.any(g["m_dip_full"]):
             ax.contourf(B_g, a_g, g["m_dip_full"].T.astype(float), levels=[0.5, 1.5], colors="none", hatches=["///"], alpha=0)
             ax.contour(B_g, a_g, g["m_dip_full"].T.astype(float), levels=[0.5], colors="red", linewidths=2.0)
-        # Overlay individual constraint boundaries: C2 (torque), C3_pf (MC PF bound), C1 (corotation)
+        # Overlay individual constraint boundaries: C1 (corotation), C3_pf (sampled MC PF bound)
         ax.contour(B_g, a_g, g["m_C1"].T.astype(float), levels=[0.5], colors="black", linestyles="--", linewidths=1.2)
-        ax.contour(B_g, a_g, g["m_C3_pf"].T.astype(float), levels=[0.5], colors="orange", linestyles=":", linewidths=1.8)
+        if np.any(g["m_C3_pf"]) and not np.all(g["m_C3_pf"]):
+            ax.contour(B_g, a_g, g["m_C3_pf"].T.astype(float), levels=[0.5], colors="orange", linestyles=":", linewidths=1.8)
+        ax.axhline(solver.a_sampled_max_all, color="#666666", ls="-.", lw=0.9, alpha=0.75)
+        ax.axhspan(solver.a_sampled_max_all, 80.0, color="#eeeeee", alpha=0.45, zorder=0)
+        if sid == "NGC5907_ULX1":
+            ax.plot([], [], "k--", lw=1.2, label=r"Corotation ($R_M = R_{\rm co}$)")
+            ax.plot([], [], color="orange", ls=":", lw=1.8, label=r"Sampled MC PF boundary ($H_f/R_M\leq 80$)")
+            ax.plot([], [], color="#666666", ls="-.", lw=0.9, label=rf"Unsampled MC region ($a > {solver.a_sampled_max_all:g}$)")
+            ax.legend(fontsize=7.3, loc="upper left", framealpha=0.9)
+        elif sid == "M82_X2":
+            ax.plot([], [], "r-", lw=2.0, label="Pure-dipole feasible (FULL)")
+            ax.legend(fontsize=7.5, loc="upper left", framealpha=0.9)
         ax.set_xscale("log")
         ax.set_yscale("log")
         ax.set_xlim(1e11, 3e14)
