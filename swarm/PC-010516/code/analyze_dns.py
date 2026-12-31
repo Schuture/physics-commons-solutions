@@ -256,6 +256,11 @@ def main():
             g_hor = float(gh["g"].mean())
             g_ver = float(gv["g"].mean())
             g_all = float(sub["g"].mean())
+            gh_exp = float((gh["counts"] / gh["g"]).sum())
+            gv_exp = float((gv["counts"] / gv["g"]).sum())
+            g_hor_vw = float(gh["counts"].sum()) / gh_exp if gh_exp > 0 else float("nan")
+            g_ver_vw = float(gv["counts"].sum()) / gv_exp if gv_exp > 0 else float("nan")
+            ratio_vw = g_ver_vw / g_hor_vw if g_hor_vw > 0 else float("nan")
             g_hor1, g_hor2 = float(gh["g_half1"].mean()), float(gh["g_half2"].mean())
             g_ver1, g_ver2 = float(gv["g_half1"].mean()), float(gv["g_half2"].mean())
             cnt_h = float(gh["counts"].sum()); cnt_v = float(gv["counts"].sum())
@@ -275,6 +280,7 @@ def main():
                 "dt": float(meta.get("dt", 0)), "T_pwarm": float(meta.get("T_pwarm", 0)), "T_prod": float(meta.get("T_prod", 0)),
                 "vg_dt_eta": float(meta.get("vg_dt_eta", 0)), "ell_g_Lz": float(meta.get("ell_g_Lz", 0)),
                 "band": label, "g_hor": g_hor, "g_ver": g_ver, "g_all": g_all, "ratio_v_over_h": ratio,
+                "ratio_vol_weighted": ratio_vw,
                 "ratio_h1": r1, "ratio_h2": r2, "se_half": se_half, "se_boot": se_boot,
                 "cnt_h": cnt_h, "cnt_v": cnt_v, "alpha_fit": alpha_fit,
                 "C2_over_C0": c2, "C2_se_half": abs(c2_h1 - c2_h2) / 2.0,
@@ -386,6 +392,87 @@ def main():
             sub = [x for x in wrel_rows if x["St"] == St]
             vals = ", ".join([f"R={x['R_lambda']}:{x['C2_over_C0_r0']:+.4f}({x['C2_over_C0_r125']:+.4f})" for x in sub])
             print(f"  St={St:g} [r=0.25(1.25)eta]: {vals}")
+    # Quantitative comparison: setup-control shifts vs. measured Re_lambda ~ 34 -> 49 shift & gap to IBC16 R_lambda = 90
+    if len(rdf_df) and "ibc2016_fig25_table" in ibc_comp:
+        r13 = rdf_df[rdf_df["band"] == "1.0-3.0eta"].set_index("file")
+        r25 = rdf_df[rdf_df["band"] == "2.0-5.0eta"].set_index("file")
+        if all(k in r13.index for k in [
+            "rdf_Re34_N64_az1_Fr005.csv", "rdf_Re34_N64_az1_Fr005_noslant.csv",
+            "rdf_Re34_N64_az2_Fr005.csv", "rdf_Re50_N96_az1_Fr005.csv"
+        ]):
+            az1 = r13.loc["rdf_Re34_N64_az1_Fr005.csv"]
+            nsl = r13.loc["rdf_Re34_N64_az1_Fr005_noslant.csv"]
+            az2 = r13.loc["rdf_Re34_N64_az2_Fr005.csv"]
+            r50 = r13.loc["rdf_Re50_N96_az1_Fr005.csv"]
+            ibc90 = [x for x in ibc_comp["ibc2016_fig25_table"] if x["St"] == 1.0 and x["R_lambda"] == 90][0]
+            r50_ser = re50_stationarity.get("ratio_mean", float("nan"))
+            az1_25 = r25.loc["rdf_Re34_N64_az1_Fr005.csv"]
+            nsl_25 = r25.loc["rdf_Re34_N64_az1_Fr005_noslant.csv"]
+            r50_25 = r25.loc["rdf_Re50_N96_az1_Fr005.csv"]
+            ibc_comp["dns_setup_vs_Re_comparison"] = {
+                "band_1_3eta": {
+                    "slant_off_minus_az1_d_ratio": float(nsl["ratio_v_over_h"] - az1["ratio_v_over_h"]),
+                    "slant_off_minus_az1_rel_ratio": float(nsl["ratio_v_over_h"] / az1["ratio_v_over_h"] - 1.0),
+                    "slant_off_minus_az1_d_ratio_vw": float(nsl["ratio_vol_weighted"] - az1["ratio_vol_weighted"]),
+                    "slant_off_minus_az1_rel_ratio_vw": float(nsl["ratio_vol_weighted"] / az1["ratio_vol_weighted"] - 1.0),
+                    "slant_off_minus_az1_d_C2": float(nsl["C2_over_C0"] - az1["C2_over_C0"]),
+                    "slant_off_minus_az1_rel_C2": float(nsl["C2_over_C0"] / az1["C2_over_C0"] - 1.0),
+                    "az2_minus_az1_d_ratio": float(az2["ratio_v_over_h"] - az1["ratio_v_over_h"]),
+                    "az2_minus_az1_rel_ratio": float(az2["ratio_v_over_h"] / az1["ratio_v_over_h"] - 1.0),
+                    "az2_minus_az1_d_ratio_vw": float(az2["ratio_vol_weighted"] - az1["ratio_vol_weighted"]),
+                    "az2_minus_az1_d_C2": float(az2["C2_over_C0"] - az1["C2_over_C0"]),
+                    "az2_minus_az1_rel_C2": float(az2["C2_over_C0"] / az1["C2_over_C0"] - 1.0),
+                    "Re50_minus_az1_d_ratio": float(r50["ratio_v_over_h"] - az1["ratio_v_over_h"]),
+                    "Re50_minus_az1_rel_ratio": float(r50["ratio_v_over_h"] / az1["ratio_v_over_h"] - 1.0),
+                    "Re50_minus_az1_d_ratio_vw": float(r50["ratio_vol_weighted"] - az1["ratio_vol_weighted"]),
+                    "Re50_minus_az1_rel_ratio_vw": float(r50["ratio_vol_weighted"] / az1["ratio_vol_weighted"] - 1.0),
+                    "Re50_series_minus_az1_d_ratio": float(r50_ser - az1["ratio_v_over_h"]),
+                    "Re50_series_minus_az1_rel_ratio": float(r50_ser / az1["ratio_v_over_h"] - 1.0),
+                    "Re50_minus_az1_d_C2": float(r50["C2_over_C0"] - az1["C2_over_C0"]),
+                    "Re50_minus_az1_rel_C2": float(r50["C2_over_C0"] / az1["C2_over_C0"] - 1.0),
+                    "Re50_minus_az2_d_ratio": float(r50["ratio_v_over_h"] - az2["ratio_v_over_h"]),
+                    "Re50_minus_az2_d_ratio_vw": float(r50["ratio_vol_weighted"] - az2["ratio_vol_weighted"]),
+                    "Re50_minus_az2_d_C2": float(r50["C2_over_C0"] - az2["C2_over_C0"]),
+                    "IBC90_minus_Re50_d_C2": float(ibc90["C2_over_C0_1_3eta"] - r50["C2_over_C0"]),
+                    "IBC90_minus_noslant_d_C2": float(ibc90["C2_over_C0_1_3eta"] - nsl["C2_over_C0"]),
+                },
+                "band_2_5eta": {
+                    "slant_off_minus_az1_d_ratio": float(nsl_25["ratio_v_over_h"] - az1_25["ratio_v_over_h"]),
+                    "slant_off_minus_az1_d_C2": float(nsl_25["C2_over_C0"] - az1_25["C2_over_C0"]),
+                    "Re50_minus_az1_d_ratio": float(r50_25["ratio_v_over_h"] - az1_25["ratio_v_over_h"]),
+                    "Re50_minus_az1_d_C2": float(r50_25["C2_over_C0"] - az1_25["C2_over_C0"]),
+                },
+            }
+            if all(k in r13.index for k in ["rdf_Re53_N96_az1_Fr005.csv", "rdf_Re53_N96_az1_Fr005_noslant.csv"]):
+                r53 = r13.loc["rdf_Re53_N96_az1_Fr005.csv"]
+                r53_ns = r13.loc["rdf_Re53_N96_az1_Fr005_noslant.csv"]
+                ibc_comp["dns_setup_vs_Re_comparison"]["band_1_3eta"].update({
+                    "Re53_slant_ratio": float(r53["ratio_v_over_h"]),
+                    "Re53_slant_ratio_vw": float(r53["ratio_vol_weighted"]),
+                    "Re53_slant_C2": float(r53["C2_over_C0"]),
+                    "Re53_noslant_ratio": float(r53_ns["ratio_v_over_h"]),
+                    "Re53_noslant_ratio_vw": float(r53_ns["ratio_vol_weighted"]),
+                    "Re53_noslant_C2": float(r53_ns["C2_over_C0"]),
+                    "Re53_slant_off_minus_on_d_ratio": float(r53_ns["ratio_v_over_h"] - r53["ratio_v_over_h"]),
+                    "Re53_slant_off_minus_on_rel_ratio": float(r53_ns["ratio_v_over_h"] / r53["ratio_v_over_h"] - 1.0),
+                    "Re53_slant_off_minus_on_d_ratio_vw": float(r53_ns["ratio_vol_weighted"] - r53["ratio_vol_weighted"]),
+                    "Re53_slant_off_minus_on_d_C2": float(r53_ns["C2_over_C0"] - r53["C2_over_C0"]),
+                    "Re53_slant_off_minus_on_rel_C2": float(r53_ns["C2_over_C0"] / r53["C2_over_C0"] - 1.0),
+                    "noslant_Re53_minus_Re35_d_ratio": float(r53_ns["ratio_v_over_h"] - nsl["ratio_v_over_h"]),
+                    "noslant_Re53_minus_Re35_d_C2": float(r53_ns["C2_over_C0"] - nsl["C2_over_C0"]),
+                    "slant_Re53_minus_Re35_d_ratio": float(r53["ratio_v_over_h"] - az1["ratio_v_over_h"]),
+                    "slant_Re53_minus_Re35_d_C2": float(r53["C2_over_C0"] - az1["C2_over_C0"]),
+                })
+            c13 = ibc_comp["dns_setup_vs_Re_comparison"]["band_1_3eta"]
+            print("\n=== Setup-control vs. Re_lambda shift (1-3eta, St=1, Fr=0.05) ===")
+            print(f"  Slant off (Re=35.3): d(g_v/g_h)={c13['slant_off_minus_az1_d_ratio']:+.4f} ({c13['slant_off_minus_az1_rel_ratio']*100:+.1f}%), d(C2/C0)={c13['slant_off_minus_az1_d_C2']:+.4f} ({c13['slant_off_minus_az1_rel_C2']*100:+.1f}%)")
+            print(f"  Box az=2  (Re=33.8): d(g_v/g_h)={c13['az2_minus_az1_d_ratio']:+.4f} ({c13['az2_minus_az1_rel_ratio']*100:+.1f}%), d(C2/C0)={c13['az2_minus_az1_d_C2']:+.4f} ({c13['az2_minus_az1_rel_C2']*100:+.1f}%)")
+            print(f"  Re 35->49 (az=1):    d(g_v/g_h)={c13['Re50_minus_az1_d_ratio']:+.4f} (vw:{c13['Re50_minus_az1_d_ratio_vw']:+.4f}), d(C2/C0)={c13['Re50_minus_az1_d_C2']:+.4f} ({c13['Re50_minus_az1_rel_C2']*100:+.1f}%)")
+            print(f"  Re 34(az2)->49:      d(g_v/g_h)={c13['Re50_minus_az2_d_ratio']:+.4f}, d(C2/C0)={c13['Re50_minus_az2_d_C2']:+.4f}; IBC90 - Re50 d(C2/C0)={c13['IBC90_minus_Re50_d_C2']:+.4f}")
+            if "Re53_slant_off_minus_on_d_C2" in c13:
+                print(f"  Paired Re=53.3 slant off-on: d(g_v/g_h)={c13['Re53_slant_off_minus_on_d_ratio']:+.4f} ({c13['Re53_slant_off_minus_on_rel_ratio']*100:+.1f}%), d(C2/C0)={c13['Re53_slant_off_minus_on_d_C2']:+.4f} ({c13['Re53_slant_off_minus_on_rel_C2']*100:+.1f}%)")
+                print(f"  Trend Re 35->53: slanted d(C2/C0)={c13['slant_Re53_minus_Re35_d_C2']:+.4f} vs unslanted d(C2/C0)={c13['noslant_Re53_minus_Re35_d_C2']:+.4f} (SIGN REVERSAL!)")
+
     with open(DATA_DIR / "ibc2016_comparison.json", "w") as f:
         json.dump(ibc_comp, f, indent=2)
 
@@ -496,7 +583,7 @@ def main():
     th = json.load(open(DATA_DIR / "theory_results.json"))
     fig, axs = plt.subplots(3, 2, figsize=(11.8, 12.6))
 
-    # Panel (a): Eulerian L_c^{Eul}/eta — finite-R flows vs K41-completed large-R upper bound
+    # Panel (a): Eulerian L_c^{Eul}/eta — finite-R flows vs pure-K41 (C_K=1.58) large-R estimate & IR sensitivity
     ax = axs[0, 0]
     pope = pd.DataFrame(th["pope_Lc_Eul"])
     b20 = pd.DataFrame(th["buaria2020_spectra"])
@@ -505,14 +592,16 @@ def main():
     ax.errorbar(df["Re_lambda"], df["Lc_real_eta"], yerr=df["Lc_real_eta_se"], fmt="s", color="#17becf", ms=4.8, mfc="none", capsize=3, label="This HIT DNS (real-space)")
     ax.plot(b20["R_lambda"], b20["Lc_raw"], "v:", color="#ff7f0e", ms=5.8, label=r"B&S20 raw box ($+0.074$)")
     ax.plot(b20["R_lambda"], b20["Lc_fL_158"], "D-", color="#2ca02c", ms=5.0, lw=1.2, label=r"B&S20 + finite-$R_\lambda$ $f_L$ ($+0.079$)")
-    ax.plot(b20["R_lambda"], b20["Lc_K41_158"], "^-", color="#d62728", ms=6.5, lw=1.5, label=r"B&S20 K41-completed large-$R_\lambda$ bound ($-0.001$)")
+    ax.fill_between(b20["R_lambda"], b20["Lc_K41_150"], b20["Lc_MF_036"], color="#d62728", alpha=0.14,
+                    label=r"B&S20 IR sens. ($C_K\in[1.5,1.7]$, $\mu_E=0.036$: to $16.24$)")
+    ax.plot(b20["R_lambda"], b20["Lc_K41_158"], "^-", color="#d62728", ms=6.5, lw=1.5, label=r"B&S20 pure-K41 ($C_K=1.58$) est. ($-0.001$)")
     R_ref = np.geomspace(70, 1e4, 100)
     ax.plot(R_ref, 15.0 * (R_ref / 70.0)**0.10, "r-.", lw=1.2, alpha=0.85, label=r"Unbounded FLL22 ansatz $15(R_\lambda/70)^{0.1}$")
     ax.axhline(20.0, color="gray", ls=":", lw=1.0)
     ax.text(8500, 18.7, r"$g\tau^2/\eta = 20$ ($Fr=0.05, St=1$)", fontsize=7.4, color="gray", ha="right", va="top")
     ax.set_xscale("log"); ax.set_xlabel(r"$Re_\lambda$"); ax.set_ylabel(r"$L_c^{\mathrm{Eul}} / \eta = 10 c_0$")
-    ax.set_title(r"(a) Eulerian $L_c^{\mathrm{Eul}}/\eta$: finite-$R_\lambda$ rise vs. K41 ceiling")
-    ax.set_ylim(4, 28); ax.grid(True, which="both", alpha=0.25); ax.legend(fontsize=6.7, loc="upper left")
+    ax.set_title(r"(a) Eulerian $L_c^{\mathrm{Eul}}/\eta$: finite-$R_\lambda$ rise vs. pure-K41 estimate")
+    ax.set_ylim(4, 30.5); ax.grid(True, which="both", alpha=0.25); ax.legend(fontsize=6.3, loc="upper left")
 
     # Panel (b): Linearized droplet-flow ratio L_c^{drop,int} / g*tau^2 vs Fr (St = 1)
     ax = axs[0, 1]
@@ -576,6 +665,8 @@ def main():
         "rdf_Re34_N64_az1_Fr005_noslant.csv": ("v--", "#d62728", r"$Re_\lambda=35$, no slant"),
         "rdf_Re34_N64_az1_Fr0033.csv":        ("x:",  "#ff7f0e", r"$Re_\lambda=33, Fr=0.033$"),
         "rdf_Re50_N96_az1_Fr005.csv":         ("P-",  "#111111", r"$Re_\lambda=49, N=96, Fr=0.05$"),
+        "rdf_Re53_N96_az1_Fr005.csv":         ("*-",  "#8c564b", r"$Re_\lambda=53, N=96$ (seed 104)"),
+        "rdf_Re53_N96_az1_Fr005_noslant.csv": ("v:",  "#e377c2", r"$Re_\lambda=53$, no slant"),
     }
     for rf in rdf_files:
         bn = os.path.basename(rf)
@@ -604,17 +695,24 @@ def main():
         ax.plot(sub1["R_lambda"], sub1["C4_over_C0_1_3eta"], "o--", color="#1f77b4", mfc="none", ms=5.0, lw=1.1,
                 label=r"IBC16 $St=1$ ($\mathcal{C}_4^0/\mathcal{C}_0^0$)")
     r_plot = rdf_df[(rdf_df["band"] == "1.0-3.0eta") & (rdf_df["file"].isin([
-        "rdf_Re34_N64_az1_Fr005.csv", "rdf_Re34_N64_az2_Fr005.csv", "rdf_Re50_N96_az1_Fr005.csv"
+        "rdf_Re34_N64_az1_Fr005.csv", "rdf_Re34_N64_az2_Fr005.csv",
+        "rdf_Re50_N96_az1_Fr005.csv", "rdf_Re53_N96_az1_Fr005.csv"
     ]))].sort_values("Re_lambda")
     ax.errorbar(r_plot["Re_lambda"], r_plot["C2_over_C0"], yerr=r_plot["C2_se_half"], fmt="P", color="#003366",
-                ms=7.0, capsize=3, zorder=5, label=r"This DNS $St=1$ ($\mathcal{C}_2^0/\mathcal{C}_0^0$)")
+                ms=7.0, capsize=3, zorder=5, label=r"This DNS $St=1$ slanted ($\mathcal{C}_2^0/\mathcal{C}_0^0$)")
     ax.errorbar(r_plot["Re_lambda"], r_plot["C4_over_C0"], yerr=r_plot["C4_se_half"], fmt="P", color="#003366",
-                mfc="none", ms=6.5, capsize=3, zorder=5, label=r"This DNS $St=1$ ($\mathcal{C}_4^0/\mathcal{C}_0^0$)")
+                mfc="none", ms=6.5, capsize=3, zorder=5, label=r"This DNS $St=1$ slanted ($\mathcal{C}_4^0/\mathcal{C}_0^0$)")
+    r_ns = rdf_df[(rdf_df["band"] == "1.0-3.0eta") & (rdf_df["file"].isin([
+        "rdf_Re34_N64_az1_Fr005_noslant.csv", "rdf_Re53_N96_az1_Fr005_noslant.csv"
+    ]))].sort_values("Re_lambda")
+    if len(r_ns):
+        ax.errorbar(r_ns["Re_lambda"], r_ns["C2_over_C0"], yerr=r_ns["C2_se_half"], fmt="v", color="#d62728",
+                    mfc="none", ms=7.2, capsize=3, zorder=6, label=r"This DNS no-slant ctrl ($\mathcal{C}_2^0/\mathcal{C}_0^0$)")
     ax.axhline(0.0, color="k", ls=":", lw=1.0)
-    ax.set_xscale("log"); ax.set_xlim(25, 500); ax.set_ylim(-0.01, 0.345)
+    ax.set_xscale("log"); ax.set_xlim(25, 500); ax.set_ylim(-0.01, 0.365)
     ax.set_xlabel(r"$Re_\lambda$"); ax.set_ylabel(r"$\mathcal{C}_{2\ell}^0 / \mathcal{C}_0^0$ ($1 \leq r/\eta \leq 3$)")
-    ax.set_title(r"(f) Clustering anisotropy vs. $Re_\lambda$ ($Fr\approx 0.05$): this DNS & IBC16")
-    ax.grid(True, which="both", alpha=0.25); ax.legend(fontsize=6.3, loc="upper center", ncol=2, framealpha=0.92)
+    ax.set_title(r"(f) Clustering anisotropy vs. $Re_\lambda$ ($Fr\approx 0.05$): separate setups")
+    ax.grid(True, which="both", alpha=0.25); ax.legend(fontsize=6.1, loc="upper center", ncol=2, framealpha=0.92)
 
     plt.tight_layout()
     plt.savefig(FIG_DIR / "pc010516_summary.png", dpi=160)

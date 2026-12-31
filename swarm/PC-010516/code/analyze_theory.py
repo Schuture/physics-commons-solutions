@@ -6,7 +6,8 @@ using:
   2. Uniform O(1) bounds and Frisch-Vergassola multifractal scaling for L_c^{Eul}/eta.
   3. Direct evaluation on Buaria & Sreenivasan (2020, arXiv:2004.06274) DNS spectra (R_lambda = 140..1300)
      comparing finite-R_lambda flows (raw box, Pope f_L IR completion, and Pope 2000 model) against
-     K41-completed large-R_lambda upper bounds, plus NDR stretched-exponential tail sensitivity.
+     pure-K41 (C_K = 1.58) large-R_lambda estimates and IR-completion sensitivity (C_K in [1.50, 1.70],
+     tilted low-k slope mu_E = 0.036, exact k -> 0 check), plus NDR stretched-exponential tail sensitivity.
   4. Exact closed-form evaluation of the linearized droplet-flow velocity-gradient correlation
      C_drop(r_perp; ell_g) and C_drop(z; ell_g) from Eq. (real) of arXiv:2205.06972:
      - Asymptotic Fr -> 0 (eta << ell_g << L_int) scaling L_c^{drop,int}/eta -> C_int * (ell_g/eta)^(2/3),
@@ -281,7 +282,7 @@ for R, kmin_clean in buaria_specs:
     i2_fL = i2_obs + float(np.trapezoid(ke_ir**(1/3) * 1.58 * fL_ir, ke_ir))
     Lc_fL = (5 * math.pi / 8) * i1_fL / i2_fL
 
-    # K41-completed large-R_lambda upper bound / estimate (C_K = 1.58, 1.50, 1.70 extended to k -> 0)
+    # Pure-K41 large-R_lambda estimates (C_K = 1.58, plus sensitivity C_K = 1.50, 1.70 on [1e-6, ke[0]])
     i1_k41 = i1_obs + float(np.trapezoid(ke_ir**(-2/3) * 1.58, ke_ir))
     i2_k41 = i2_obs + float(np.trapezoid(ke_ir**(1/3) * 1.58, ke_ir))
     Lc_k41 = (5 * math.pi / 8) * i1_k41 / i2_k41
@@ -293,6 +294,18 @@ for R, kmin_clean in buaria_specs:
     i1_mf = i1_obs + float(np.trapezoid(ke_ir**(-2/3) * yc_a * (ke_ir / 0.025)**(-0.036), ke_ir))
     i2_mf = i2_obs + float(np.trapezoid(ke_ir**(1/3) * yc_a * (ke_ir / 0.025)**(-0.036), ke_ir))
     Lc_mf = (5 * math.pi / 8) * i1_mf / i2_mf
+
+    # Analytical k -> 0 IR-continuation check (removing the k_ir*eta = 1e-6 lower integration floor)
+    k0 = float(ke[0])
+    Lc_k150_k0 = (5 * math.pi / 8) * (i1_obs + 1.50 * 3.0 * k0**(1.0/3.0)) / (i2_obs + 1.50 * 0.75 * k0**(4.0/3.0))
+    Lc_k158_k0 = (5 * math.pi / 8) * (i1_obs + 1.58 * 3.0 * k0**(1.0/3.0)) / (i2_obs + 1.58 * 0.75 * k0**(4.0/3.0))
+    Lc_k170_k0 = (5 * math.pi / 8) * (i1_obs + 1.70 * 3.0 * k0**(1.0/3.0)) / (i2_obs + 1.70 * 0.75 * k0**(4.0/3.0))
+    _mu_ir = 0.036
+    Lc_mf_k0 = (5 * math.pi / 8) * (
+        i1_obs + yc_a * (0.025**_mu_ir) * k0**(1.0/3.0 - _mu_ir) / (1.0/3.0 - _mu_ir)
+    ) / (
+        i2_obs + yc_a * (0.025**_mu_ir) * k0**(4.0/3.0 - _mu_ir) / (4.0/3.0 - _mu_ir)
+    )
 
     # Matched high-k windows
     mh = (ke >= 0.015) & (ke <= 2.89)
@@ -309,6 +322,8 @@ for R, kmin_clean in buaria_specs:
         "diss_obs": d_obs, "Lc_raw": Lc_raw, "Lc_fL_158": Lc_fL,
         "Lc_K41_158": Lc_k41, "Lc_K41_150": Lc_k150, "Lc_K41_170": Lc_k170,
         "Lc_MF_036": Lc_mf, "Lc_015_289": Lc_hi, "Lc_100_289": Lc_d,
+        "Lc_K41_150_exact_k0": Lc_k150_k0, "Lc_K41_158_exact_k0": Lc_k158_k0,
+        "Lc_K41_170_exact_k0": Lc_k170_k0, "Lc_MF_036_exact_k0": Lc_mf_k0,
         "diss_frac_gt1": diss_gt1, "I1_frac_gt1": i1_gt1,
         "IR_deficit_obs": Lc_k41 - Lc_raw, "IR_deficit_K41_pred": deficit_pred,
     })
@@ -346,6 +361,19 @@ buaria_fits["raw_vs_kmin_cbrt"] = {
 print(f"  IR deficit fit Lc_raw = {_a_r:.3f} + ({_b_r:.2f})*R^(-1/2) [max_resid={buaria_fits['raw_vs_R_inv_sqrt']['max_abs_resid']:.3f}]")
 print(f"  IR deficit fit Lc_raw = {_a_k:.3f} + ({_b_k:.2f})*keta_min^(1/3) [K41 pred={buaria_fits['raw_vs_kmin_cbrt']['K41_coeff_pred']:.2f}, max_resid={buaria_fits['raw_vs_kmin_cbrt']['max_abs_resid']:.3f}]")
 OUT["buaria2020_fits"] = buaria_fits
+
+# Corresponding St = 1 Froude-number thresholds Fr_max = eta / max(L_c^{Eul}) across R_lambda = 140..1300
+fr_thresh = {}
+for key in ["Lc_K41_150", "Lc_K41_158", "Lc_K41_170", "Lc_MF_036",
+            "Lc_K41_150_exact_k0", "Lc_K41_158_exact_k0", "Lc_K41_170_exact_k0", "Lc_MF_036_exact_k0"]:
+    vals = [r[key] for r in buaria_rows]
+    vmax = max(vals)
+    fr_thresh[key] = {"min_Lc": float(min(vals)), "max_Lc": float(vmax), "Fr_threshold_St1": float(1.0 / vmax)}
+OUT["buaria2020_Fr_thresholds"] = fr_thresh
+print("  B&S20 Eulerian Fr thresholds (St=1, 1/max Lc): "
+      f"K41(1.58)={fr_thresh['Lc_K41_158']['Fr_threshold_St1']:.4f} (k->0: {fr_thresh['Lc_K41_158_exact_k0']['Fr_threshold_St1']:.4f}), "
+      f"K41(1.70)={fr_thresh['Lc_K41_170']['Fr_threshold_St1']:.4f}, "
+      f"MF(0.036)={fr_thresh['Lc_MF_036']['Fr_threshold_St1']:.4f} (k->0: {fr_thresh['Lc_MF_036_exact_k0']['Fr_threshold_St1']:.4f})")
 
 print("\n=== Buaria & Sreenivasan (2020) NDR tail sensitivity (K41-completed R1300) ===")
 d13 = np.loadtxt(DATA_DIR / "buaria2020_R1300.csv", delimiter=",", skiprows=1)
@@ -718,6 +746,41 @@ OUT["drop_intermittency_tilt_muE"] = {
 print(f"\n=== Intermittency-tilt check (mu_E={mu_E}): exp=2/3+mu_E={alpha_t:.4f} < 1, K_ang={K_ang_muE:.4f} ===")
 print(f"  Pure tilted K41 ratios [1e2..1e6]: {[round(r['ratio_to_theory'], 4) for r in tilt_ratios]}")
 print(f"  Pope 10^4 tilted (mu_E=0.036): at Fr=0.05 Lc_d/ell_g={Lc_p10_mu20/20.0:.4f}, Fr*={cross_p10_mu['Fr_star_St1']:.4f}")
+
+# Cloud-Re_lambda = 10^4 hybrid check: B&S20 R_lambda = 1300 bottleneck/dissipation spectrum + finite-R_lambda=10^4 Pope f_L IR
+print("\n=== Cloud-Re_lambda = 10^4 hybrid (B&S20 R=1300 + finite-Re=10^4 Pope f_L IR) ===")
+ke13_h = d13[m13, 0]; yc13_h = d13[m13, 1]; Es13_h = d13[m13, 2]
+ke13_h, idx13_h = np.unique(ke13_h, return_index=True)
+yc13_h = yc13_h[idx13_h]; Es13_h = Es13_h[idx13_h]
+ke_ir_10k = np.geomspace(1e-8, ke13_h[0], 4000)
+fL_10k_h = ((ke_ir_10k / xL_10k) / np.sqrt((ke_ir_10k / xL_10k)**2 + 6.78))**(5.0 / 3.0 + 2.0)
+yc_a13 = float(np.median(yc13_h[(ke13_h >= 0.018) & (ke13_h <= 0.035)]))
+hybrid_10k = []
+for lbl, E_ir_h in [
+    ("K41_CK150", 1.50 * ke_ir_10k**(-5.0 / 3.0) * fL_10k_h),
+    ("K41_CK158", 1.58 * ke_ir_10k**(-5.0 / 3.0) * fL_10k_h),
+    ("K41_CK170", 1.70 * ke_ir_10k**(-5.0 / 3.0) * fL_10k_h),
+    ("MF_muE036", yc_a13 * (ke_ir_10k / 0.025)**(-0.036) * ke_ir_10k**(-5.0 / 3.0) * fL_10k_h),
+]:
+    kx_h = np.concatenate([ke_ir_10k[:-1], ke13_h])
+    Ex_h = np.concatenate([E_ir_h[:-1], Es13_h])
+    i1_h = float(np.trapezoid(kx_h * Ex_h, kx_h))
+    i2_h = float(np.trapezoid(kx_h**2 * Ex_h, kx_h))
+    lc_eul_h = (5.0 * math.pi / 8.0) * i1_h / i2_h
+    Ex_hn = Ex_h / (2.0 * i2_h)
+    ld20_h, lz20_h, _, _, _ = exact_drop_integrals(kx_h, Ex_hn, 20.0, n_u=64)
+    cr_h = find_drop_crossover(kx_h, Ex_hn, n_u=64)
+    hybrid_10k.append({
+        "ir_model": lbl,
+        "Lc_Eul_eta": lc_eul_h,
+        "Fr_Eul_threshold_St1": 1.0 / lc_eul_h,
+        "Lc_drop_int_Fr005_over_ell_g": ld20_h / 20.0,
+        "aspect_Fr005": lz20_h / ld20_h,
+        "Fr_drop_crossover_St1": cr_h["Fr_star_St1"],
+        "ell_g_drop_crossover_eta": cr_h["ell_g_star_eta"],
+    })
+    print(f"  Hybrid {lbl:10s}: Lc_Eul={lc_eul_h:.3f} (Fr_max={1/lc_eul_h:.4f}), Fr=0.05 Lc_drop/ell_g={ld20_h/20:.4f}, Fr*={cr_h['Fr_star_St1']:.4f}")
+OUT["buaria_R1300_fL_10k_hybrid"] = hybrid_10k
 
 with open(DATA_DIR / "theory_results.json", "w") as f:
     json.dump(OUT, f, indent=2)

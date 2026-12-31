@@ -404,5 +404,54 @@
       "C2_over_C0_1_3eta": -0.09121000000000001,
       "C2_over_C0_r10": -0.0696829363044587
     }
-  ]
+  ],
+  "dns_setup_vs_Re_comparison": {
+    "band_1_3eta": {
+      "slant_off_minus_az1_d_ratio": 0.12441414998824873,
+      "slant_off_minus_az1_rel_ratio": 0.0902095720629632,
+      "slant_off_minus_az1_d_ratio_vw": 0.10717532525525097,
+      "slant_off_minus_az1_rel_ratio_vw": 0.07734581248163752,
+      "slant_off_minus_az1_d_C2": 0.03487512650491337,
+      "slant_off_minus_az1_rel_C2": 0.27496492042765364,
+      "az2_minus_az1_d_ratio": 0.05760804311398027,
+      "az2_minus_az1_rel_ratio": 0.04177014364674547,
+      "az2_minus_az1_d_ratio_vw": 0.038967253087570874,
+      "az2_minus_az1_d_C2": 0.014945903372772018,
+      "az2_minus_az1_rel_C2": 0.11783754048991568,
+      "Re50_minus_az1_d_ratio": 0.08880898201528176,
+      "Re50_minus_az1_rel_ratio": 0.06439315997177708,
+      "Re50_minus_az1_d_ratio_vw": 0.04711149755925148,
+      "Re50_minus_az1_rel_ratio_vw": 0.03399921621202129,
+      "Re50_series_minus_az1_d_ratio": 0.05360747230943641,
+      "Re50_series_minus_az1_rel_ratio": 0.038869430341067934,
+      "Re50_minus_az1_d_C2": 0.023716629376186377,
+      "Re50_minus_az1_rel_C2": 0.18698831410164196,
+      "Re50_minus_az2_d_ratio": 0.03120093890130149,
+      "Re50_minus_az2_d_ratio_vw": 0.008144244471680606,
+      "Re50_minus_az2_d_C2": 0.008770726003414359,
+      "IBC90_minus_Re50_d_C2": 0.016687549474003,
+      "IBC90_minus_noslant_d_C2": 0.005529052345276009,
+      "Re53_slant_ratio": 1.5054690673116866,
+      "Re53_slant_ratio_vw": 1.4711427915714343,
+      "Re53_slant_C2": 0.16165714961693745,
+      "Re53_noslant_ratio": 1.4188763901364418,
+      "Re53_noslant_ratio_vw": 1.4133924961759379,
+      "Re53_noslant_C2": 0.13834636780491325,
+      "Re53_slant_off_minus_on_d_ratio": -0.08659267717524477,
+      "Re53_slant_off_minus_on_rel_ratio": -0.05751873555919229,
+      "Re53_slant_off_minus_on_d_ratio_vw": -0.057750295395496476,
+      "Re53_slant_off_minus_on_d_C2": -0.0233107818120242,
+      "Re53_slant_off_minus_on_rel_C2": -0.14419889171163414,
+      "noslant_Re53_minus_Re35_d_ratio": -0.08470570337571348,
+      "noslant_Re53_minus_Re35_d_C2": -0.023363579849810773,
+      "slant_Re53_minus_Re35_d_ratio": 0.12630112378778002,
+      "slant_Re53_minus_Re35_d_C2": 0.034822328467126795
+    },
+    "band_2_5eta": {
+      "slant_off_minus_az1_d_ratio": 0.08279738265436865,
+      "slant_off_minus_az1_d_C2": 0.02552635509148829,
+      "Re50_minus_az1_d_ratio": 0.028657360882459848,
+      "Re50_minus_az1_d_C2": 0.0075266185558118814
+    }
+  }
 }
