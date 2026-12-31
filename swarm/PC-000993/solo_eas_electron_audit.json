@@ -1,0 +1,1563 @@
+{
+  "ensemble_summary": {
+    "n_with_live_eas": 10,
+    "gamma_e_direct": {
+      "mean": 1.28,
+      "se": 0.02,
+      "median": 1.28,
+      "min": 1.2,
+      "max": 1.33
+    },
+    "Te_eas_minus_poly_eV": {
+      "mean": -1.32,
+      "se": 0.81,
+      "median": -2.13,
+      "min": -5.55,
+      "max": 3.61
+    },
+    "Eqe_solo_cal_E15_eV": {
+      "mean": 16.77,
+      "se": 4.46,
+      "median": 11.05,
+      "min": 1.4,
+      "max": 39.7
+    },
+    "rel_change_pe_noqe_easTe_pct": {
+      "mean": 11.29,
+      "se": 6.12,
+      "median": 8.55,
+      "min": -10.2,
+      "max": 52.9
+    },
+    "rel_change_pe_meas_eas_cal_pct": {
+      "mean": 6.93,
+      "se": 4.95,
+      "median": 7.75,
+      "min": -10.7,
+      "max": 32.3
+    },
+    "rel_change_alpha_meas_eas_cal_pct": {
+      "mean": 2.04,
+      "se": 5.24,
+      "median": -3.75,
+      "min": -13.8,
+      "max": 31.4
+    },
+    "heat_frac_pe_direct_eas_pct": {
+      "mean": 24.83,
+      "se": 2.06,
+      "median": 23.2,
+      "min": 16.6,
+      "max": 36.2
+    },
+    "H_par_e_cgl_eV": {
+      "mean": 1.06,
+      "se": 2.31,
+      "median": 1.55,
+      "min": -8.5,
+      "max": 14.6
+    },
+    "H_perp_e_cgl_eV": {
+      "mean": 57.38,
+      "se": 6.15,
+      "median": 57.25,
+      "min": 30.3,
+      "max": 95.8
+    },
+    "H_perp_e_cgl_frac_pct": {
+      "mean": 97.29,
+      "se": 4.07,
+      "median": 96.55,
+      "min": 73.7,
+      "max": 117.9
+    },
+    "W_Pp_3D_minus_1D_eV": {
+      "mean": 5.28,
+      "se": 1.66,
+      "median": 3.85,
+      "min": -0.2,
+      "max": 14.7
+    },
+    "ion_heat_pct_p_plus_alpha": {
+      "mean": 18.89,
+      "se": 2.11,
+      "median": 21.45,
+      "min": 8.8,
+      "max": 26.5
+    },
+    "total_heat_pct_p_alpha_e": {
+      "mean": 29.45,
+      "se": 2.39,
+      "median": 29.35,
+      "min": 20.4,
+      "max": 43.9
+    }
+  },
+  "streams": [
+    {
+      "id": "E11_slow_HCS",
+      "regime": "slow_non_alfvenic",
+      "so_days": [
+        "20220228"
+      ],
+      "W_Pp_1D_eV": 137.53,
+      "W_Pp_3D_eV": 137.3,
+      "W_Pp_3D_minus_1D_eV": -0.2,
+      "multispecies_heating_split": {
+        "dE_mech_amu_eV": 551.5,
+        "Hp_amu_eV": 52.5,
+        "Ha_amu_eV": 6.3,
+        "He_amu_eV": 117.2,
+        "ion_heat_pct_p_plus_alpha": 9.6,
+        "total_heat_pct_p_alpha_e": 24.2
+      },
+      "solo_eas_live": {
+        "n_eas_samples": 896,
+        "phi_sc_rpw_V": 6.83,
+        "n_pas_cm3": 14.92,
+        "n_eas_core_raw_cm3": 6.54,
+        "eas_density_gain_cal": 2.28,
+        "frac_BR_pos": 1.0,
+        "mean_bR": 0.855,
+        "mean_abs_bR": 0.855,
+        "pa_strahl_peak_deg": 2.5,
+        "Te_core_eas_eV": 16.21,
+        "Te_core_se_blk_eV": 0.16,
+        "Te_core_10_40_eV": 16.9,
+        "Te_core_15_60_eV": 16.88,
+        "Tpar_e_eas_eV": 17.61,
+        "Tperp_e_eas_eV": 14.97,
+        "Eqe_solo_raw_E15_eV": 16.4,
+        "Eqe_solo_cal_E15_eV": 37.5,
+        "Eqe_solo_cal_se_blk_eV": 1.6,
+        "Eqe_solo_cal_dphi_plus2_eV": 36.0,
+        "Eqe_solo_cal_dphi_minus2_eV": 37.4,
+        "Eqe_solo_cal_E10_eV": 40.9,
+        "Eqe_solo_cal_E30_eV": 34.8,
+        "Eqe_solo_cal_E50_eV": 38.3,
+        "q_par_over_Q0_cal": 0.296,
+        "Te_psp_eV": 64.63,
+        "Te_so_poly_eV": 21.76,
+        "Te_eas_minus_poly_eV": -5.55,
+        "gamma_e_direct": 1.292,
+        "Eqe_psp_meas_eV": 128.6,
+        "Delta_Eqe_psp_to_eas_cal_eV": -91.1,
+        "H_e_req_direct_eV": 93.1,
+        "H_par_e_cgl_eV": -7.3,
+        "H_perp_e_cgl_eV": 95.8,
+        "H_e_cgl_tot_eV": 88.6,
+        "H_perp_e_cgl_frac_pct": 108.2,
+        "H_e_ext_implied_direct_eV": 2.0,
+        "rel_change_pe_noqe_easTe_pct": 52.9,
+        "rel_change_pe_meas_eas_cal_pct": 29.1,
+        "rel_change_pe_meas_eas_raw_pct": 25.9,
+        "rel_change_alpha_meas_eas_cal_pct": 28.3,
+        "heat_frac_pe_direct_eas_pct": 21.3
+      }
+    },
+    {
+      "id": "E11_slow_alfvenic",
+      "regime": "slow_alfvenic",
+      "so_days": [
+        "20220226"
+      ],
+      "W_Pp_1D_eV": 208.85,
+      "W_Pp_3D_eV": 223.6,
+      "W_Pp_3D_minus_1D_eV": 14.7,
+      "multispecies_heating_split": {
+        "dE_mech_amu_eV": 667.3,
+        "Hp_amu_eV": 108.0,
+        "Ha_amu_eV": 5.7,
+        "He_amu_eV": 71.7,
+        "ion_heat_pct_p_plus_alpha": 14.6,
+        "total_heat_pct_p_alpha_e": 21.7
+      },
+      "solo_eas_live": {
+        "n_eas_samples": 1079,
+        "phi_sc_rpw_V": 8.8,
+        "n_pas_cm3": 10.8,
+        "n_eas_core_raw_cm3": 3.88,
+        "eas_density_gain_cal": 2.78,
+        "frac_BR_pos": 0.994,
+        "mean_bR": 0.72,
+        "mean_abs_bR": 0.721,
+        "pa_strahl_peak_deg": 2.5,
+        "Te_core_eas_eV": 12.49,
+        "Te_core_se_blk_eV": 0.05,
+        "Te_core_10_40_eV": 12.47,
+        "Te_core_15_60_eV": 12.78,
+        "Tpar_e_eas_eV": 14.53,
+        "Tperp_e_eas_eV": 10.87,
+        "Eqe_solo_raw_E15_eV": 4.9,
+        "Eqe_solo_cal_E15_eV": 13.7,
+        "Eqe_solo_cal_se_blk_eV": 1.8,
+        "Eqe_solo_cal_dphi_plus2_eV": 13.9,
+        "Eqe_solo_cal_dphi_minus2_eV": 14.1,
+        "Eqe_solo_cal_E10_eV": 15.5,
+        "Eqe_solo_cal_E30_eV": 14.0,
+        "Eqe_solo_cal_E50_eV": 16.6,
+        "q_par_over_Q0_cal": 0.247,
+        "Te_psp_eV": 40.5,
+        "Te_so_poly_eV": 14.61,
+        "Te_eas_minus_poly_eV": -2.12,
+        "gamma_e_direct": 1.265,
+        "Eqe_psp_meas_eV": 1.2,
+        "Delta_Eqe_psp_to_eas_cal_eV": 12.5,
+        "H_e_req_direct_eV": 63.5,
+        "H_par_e_cgl_eV": 0.4,
+        "H_perp_e_cgl_eV": 58.3,
+        "H_e_cgl_tot_eV": 58.7,
+        "H_perp_e_cgl_frac_pct": 99.3,
+        "H_e_ext_implied_direct_eV": 76.0,
+        "rel_change_pe_noqe_easTe_pct": 31.0,
+        "rel_change_pe_meas_eas_cal_pct": 32.3,
+        "rel_change_pe_meas_eas_raw_pct": 31.4,
+        "rel_change_alpha_meas_eas_cal_pct": 31.4,
+        "heat_frac_pe_direct_eas_pct": 21.0
+      }
+    },
+    {
+      "id": "E11_fast",
+      "regime": "fast",
+      "so_days": [
+        "20220227"
+      ],
+      "W_Pp_1D_eV": 303.1,
+      "W_Pp_3D_eV": 313.2,
+      "W_Pp_3D_minus_1D_eV": 10.1,
+      "multispecies_heating_split": {
+        "dE_mech_amu_eV": 543.6,
+        "Hp_amu_eV": 121.0,
+        "Ha_amu_eV": 17.6,
+        "He_amu_eV": 43.3,
+        "ion_heat_pct_p_plus_alpha": 20.3,
+        "total_heat_pct_p_alpha_e": 25.1
+      },
+      "solo_eas_live": {
+        "n_eas_samples": 2877,
+        "phi_sc_rpw_V": 9.19,
+        "n_pas_cm3": 10.79,
+        "n_eas_core_raw_cm3": 3.45,
+        "eas_density_gain_cal": 3.13,
+        "frac_BR_pos": 0.981,
+        "mean_bR": 0.76,
+        "mean_abs_bR": 0.77,
+        "pa_strahl_peak_deg": 2.5,
+        "Te_core_eas_eV": 12.23,
+        "Te_core_se_blk_eV": 0.12,
+        "Te_core_10_40_eV": 12.15,
+        "Te_core_15_60_eV": 12.65,
+        "Tpar_e_eas_eV": 13.45,
+        "Tperp_e_eas_eV": 10.93,
+        "Eqe_solo_raw_E15_eV": 10.2,
+        "Eqe_solo_cal_E15_eV": 32.0,
+        "Eqe_solo_cal_se_blk_eV": 2.5,
+        "Eqe_solo_cal_dphi_plus2_eV": 31.4,
+        "Eqe_solo_cal_dphi_minus2_eV": 32.6,
+        "Eqe_solo_cal_E10_eV": 33.6,
+        "Eqe_solo_cal_E30_eV": 32.9,
+        "Eqe_solo_cal_E50_eV": 35.3,
+        "q_par_over_Q0_cal": 0.629,
+        "Te_psp_eV": 30.16,
+        "Te_so_poly_eV": 8.62,
+        "Te_eas_minus_poly_eV": 3.61,
+        "gamma_e_direct": 1.202,
+        "Eqe_psp_meas_eV": 18.3,
+        "Delta_Eqe_psp_to_eas_cal_eV": 13.7,
+        "H_e_req_direct_eV": 62.0,
+        "H_par_e_cgl_eV": -1.7,
+        "H_perp_e_cgl_eV": 59.4,
+        "H_e_cgl_tot_eV": 57.7,
+        "H_perp_e_cgl_frac_pct": 102.9,
+        "H_e_ext_implied_direct_eV": 75.7,
+        "rel_change_pe_noqe_easTe_pct": -10.2,
+        "rel_change_pe_meas_eas_cal_pct": -9.3,
+        "rel_change_pe_meas_eas_raw_pct": -10.6,
+        "rel_change_alpha_meas_eas_cal_pct": -12.2,
+        "heat_frac_pe_direct_eas_pct": 24.1
+      }
+    },
+    {
+      "id": "E9_very_slow",
+      "regime": "slow_non_alfvenic",
+      "so_days": [
+        "20210815",
+        "20210816"
+      ],
+      "W_Pp_1D_eV": 82.43,
+      "W_Pp_3D_eV": 82.7,
+      "W_Pp_3D_minus_1D_eV": 0.3,
+      "multispecies_heating_split": {
+        "dE_mech_amu_eV": 160.5,
+        "Hp_amu_eV": 14.7,
+        "Ha_amu_eV": 0.7,
+        "He_amu_eV": 49.4,
+        "ion_heat_pct_p_plus_alpha": 8.8,
+        "total_heat_pct_p_alpha_e": 28.7
+      },
+      "solo_eas_live": {
+        "n_eas_samples": 6381,
+        "phi_sc_rpw_V": 4.44,
+        "n_pas_cm3": 18.8,
+        "n_eas_core_raw_cm3": 17.94,
+        "eas_density_gain_cal": 1.05,
+        "frac_BR_pos": 0.25,
+        "mean_bR": -0.262,
+        "mean_abs_bR": 0.502,
+        "pa_strahl_peak_deg": 172.5,
+        "Te_core_eas_eV": 14.12,
+        "Te_core_se_blk_eV": 0.26,
+        "Te_core_10_40_eV": 13.71,
+        "Te_core_15_60_eV": 14.27,
+        "Tpar_e_eas_eV": 14.06,
+        "Tperp_e_eas_eV": 14.09,
+        "Eqe_solo_raw_E15_eV": 7.9,
+        "Eqe_solo_cal_E15_eV": 8.3,
+        "Eqe_solo_cal_se_blk_eV": 4.3,
+        "Eqe_solo_cal_dphi_plus2_eV": 7.9,
+        "Eqe_solo_cal_dphi_minus2_eV": 8.0,
+        "Eqe_solo_cal_E10_eV": 9.7,
+        "Eqe_solo_cal_E30_eV": 7.4,
+        "Eqe_solo_cal_E50_eV": 9.2,
+        "q_par_over_Q0_cal": -0.192,
+        "Te_psp_eV": 32.76,
+        "Te_so_poly_eV": 12.76,
+        "Te_eas_minus_poly_eV": 1.36,
+        "gamma_e_direct": 1.223,
+        "Eqe_psp_meas_eV": 65.2,
+        "Delta_Eqe_psp_to_eas_cal_eV": -56.9,
+        "H_e_req_direct_eV": 55.5,
+        "H_par_e_cgl_eV": 14.6,
+        "H_perp_e_cgl_eV": 40.8,
+        "H_e_cgl_tot_eV": 55.4,
+        "H_perp_e_cgl_frac_pct": 73.7,
+        "H_e_ext_implied_direct_eV": -1.4,
+        "rel_change_pe_noqe_easTe_pct": 4.9,
+        "rel_change_pe_meas_eas_cal_pct": -5.6,
+        "rel_change_pe_meas_eas_raw_pct": -5.7,
+        "rel_change_alpha_meas_eas_cal_pct": -6.9,
+        "heat_frac_pe_direct_eas_pct": 29.7
+      }
+    },
+    {
+      "id": "E10_fast",
+      "regime": "fast",
+      "so_days": [
+        "20211121"
+      ],
+      "W_Pp_1D_eV": 290.3,
+      "W_Pp_3D_eV": 294.8,
+      "W_Pp_3D_minus_1D_eV": 4.5,
+      "multispecies_heating_split": {
+        "dE_mech_amu_eV": 467.3,
+        "Hp_amu_eV": 89.5,
+        "Ha_amu_eV": 55.5,
+        "He_amu_eV": 55.7,
+        "ion_heat_pct_p_plus_alpha": 23.7,
+        "total_heat_pct_p_alpha_e": 30.0
+      },
+      "solo_eas_live": {
+        "n_eas_samples": 1797,
+        "phi_sc_rpw_V": 7.98,
+        "n_pas_cm3": 5.19,
+        "n_eas_core_raw_cm3": 0.95,
+        "eas_density_gain_cal": 5.46,
+        "frac_BR_pos": 0.218,
+        "mean_bR": -0.37,
+        "mean_abs_bR": 0.497,
+        "pa_strahl_peak_deg": 177.5,
+        "Te_core_eas_eV": 9.5,
+        "Te_core_se_blk_eV": 0.07,
+        "Te_core_10_40_eV": 8.41,
+        "Te_core_15_60_eV": 11.52,
+        "Tpar_e_eas_eV": 10.15,
+        "Tperp_e_eas_eV": 9.16,
+        "Eqe_solo_raw_E15_eV": 0.3,
+        "Eqe_solo_cal_E15_eV": 1.4,
+        "Eqe_solo_cal_se_blk_eV": 1.5,
+        "Eqe_solo_cal_dphi_plus2_eV": 1.4,
+        "Eqe_solo_cal_dphi_minus2_eV": 1.0,
+        "Eqe_solo_cal_E10_eV": 1.1,
+        "Eqe_solo_cal_E30_eV": 2.5,
+        "Eqe_solo_cal_E50_eV": 3.0,
+        "q_par_over_Q0_cal": -0.283,
+        "Te_psp_eV": 41.88,
+        "Te_so_poly_eV": 12.02,
+        "Te_eas_minus_poly_eV": -2.52,
+        "gamma_e_direct": 1.333,
+        "Eqe_psp_meas_eV": 12.9,
+        "Delta_Eqe_psp_to_eas_cal_eV": -11.5,
+        "H_e_req_direct_eV": 48.7,
+        "H_par_e_cgl_eV": -8.5,
+        "H_perp_e_cgl_eV": 56.2,
+        "H_e_cgl_tot_eV": 47.7,
+        "H_perp_e_cgl_frac_pct": 117.9,
+        "H_e_ext_implied_direct_eV": 37.2,
+        "rel_change_pe_noqe_easTe_pct": 10.1,
+        "rel_change_pe_meas_eas_cal_pct": 9.4,
+        "rel_change_pe_meas_eas_raw_pct": 9.4,
+        "rel_change_alpha_meas_eas_cal_pct": -4.5,
+        "heat_frac_pe_direct_eas_pct": 18.7
+      }
+    },
+    {
+      "id": "E12_fast_interm",
+      "regime": "fast",
+      "so_days": [
+        "20220602"
+      ],
+      "W_Pp_1D_eV": 164.81,
+      "W_Pp_3D_eV": 171.3,
+      "W_Pp_3D_minus_1D_eV": 6.4,
+      "multispecies_heating_split": {
+        "dE_mech_amu_eV": 535.8,
+        "Hp_amu_eV": 63.8,
+        "Ha_amu_eV": 20.5,
+        "He_amu_eV": 53.0,
+        "ion_heat_pct_p_plus_alpha": 13.6,
+        "total_heat_pct_p_alpha_e": 20.4
+      },
+      "solo_eas_live": {
+        "n_eas_samples": 4616,
+        "phi_sc_rpw_V": 3.02,
+        "n_pas_cm3": 4.65,
+        "n_eas_core_raw_cm3": 1.22,
+        "eas_density_gain_cal": 3.81,
+        "frac_BR_pos": 0.989,
+        "mean_bR": 0.608,
+        "mean_abs_bR": 0.609,
+        "pa_strahl_peak_deg": 2.5,
+        "Te_core_eas_eV": 9.92,
+        "Te_core_se_blk_eV": 0.13,
+        "Te_core_10_40_eV": 9.81,
+        "Te_core_15_60_eV": 10.41,
+        "Tpar_e_eas_eV": 11.69,
+        "Tperp_e_eas_eV": 8.57,
+        "Eqe_solo_raw_E15_eV": 2.5,
+        "Eqe_solo_cal_E15_eV": 9.6,
+        "Eqe_solo_cal_se_blk_eV": 0.9,
+        "Eqe_solo_cal_dphi_plus2_eV": 9.4,
+        "Eqe_solo_cal_dphi_minus2_eV": 9.6,
+        "Eqe_solo_cal_E10_eV": 10.1,
+        "Eqe_solo_cal_E30_eV": 10.4,
+        "Eqe_solo_cal_E50_eV": 11.1,
+        "q_par_over_Q0_cal": 0.334,
+        "Te_psp_eV": 39.47,
+        "Te_so_poly_eV": 12.07,
+        "Te_eas_minus_poly_eV": -2.15,
+        "gamma_e_direct": 1.326,
+        "Eqe_psp_meas_eV": 32.6,
+        "Delta_Eqe_psp_to_eas_cal_eV": -23.0,
+        "H_e_req_direct_eV": 46.2,
+        "H_par_e_cgl_eV": 2.7,
+        "H_perp_e_cgl_eV": 40.0,
+        "H_e_cgl_tot_eV": 42.7,
+        "H_perp_e_cgl_frac_pct": 93.8,
+        "H_e_ext_implied_direct_eV": 23.2,
+        "rel_change_pe_noqe_easTe_pct": 19.2,
+        "rel_change_pe_meas_eas_cal_pct": 16.8,
+        "rel_change_pe_meas_eas_raw_pct": 16.2,
+        "rel_change_alpha_meas_eas_cal_pct": 10.6,
+        "heat_frac_pe_direct_eas_pct": 16.6
+      }
+    },
+    {
+      "id": "E15_fast_alfvenic",
+      "regime": "fast",
+      "so_days": [
+        "20230319"
+      ],
+      "W_Pp_1D_eV": 292.05,
+      "W_Pp_3D_eV": 303.6,
+      "W_Pp_3D_minus_1D_eV": 11.6,
+      "multispecies_heating_split": {
+        "dE_mech_amu_eV": 606.5,
+        "Hp_amu_eV": 128.6,
+        "Ha_amu_eV": 53.1,
+        "He_amu_eV": 82.6,
+        "ion_heat_pct_p_plus_alpha": 23.0,
+        "total_heat_pct_p_alpha_e": 30.3
+      },
+      "solo_eas_live": {
+        "n_eas_samples": 6196,
+        "phi_sc_rpw_V": 1.96,
+        "n_pas_cm3": 23.33,
+        "n_eas_core_raw_cm3": 8.52,
+        "eas_density_gain_cal": 2.74,
+        "frac_BR_pos": 0.967,
+        "mean_bR": 0.678,
+        "mean_abs_bR": 0.692,
+        "pa_strahl_peak_deg": 2.5,
+        "Te_core_eas_eV": 15.37,
+        "Te_core_se_blk_eV": 0.4,
+        "Te_core_10_40_eV": 15.25,
+        "Te_core_15_60_eV": 15.34,
+        "Tpar_e_eas_eV": 15.89,
+        "Tperp_e_eas_eV": 14.58,
+        "Eqe_solo_raw_E15_eV": 4.6,
+        "Eqe_solo_cal_E15_eV": 12.5,
+        "Eqe_solo_cal_se_blk_eV": 1.7,
+        "Eqe_solo_cal_dphi_plus2_eV": 12.3,
+        "Eqe_solo_cal_dphi_minus2_eV": 11.9,
+        "Eqe_solo_cal_E10_eV": 14.1,
+        "Eqe_solo_cal_E30_eV": 11.3,
+        "Eqe_solo_cal_E50_eV": 13.6,
+        "q_par_over_Q0_cal": 0.215,
+        "Te_psp_eV": 61.78,
+        "Te_so_poly_eV": 18.6,
+        "Te_eas_minus_poly_eV": -3.23,
+        "gamma_e_direct": 1.324,
+        "Eqe_psp_meas_eV": 21.4,
+        "Delta_Eqe_psp_to_eas_cal_eV": -8.9,
+        "H_e_req_direct_eV": 73.4,
+        "H_par_e_cgl_eV": -6.4,
+        "H_perp_e_cgl_eV": 77.0,
+        "H_e_cgl_tot_eV": 70.6,
+        "H_perp_e_cgl_frac_pct": 109.1,
+        "H_e_ext_implied_direct_eV": 64.5,
+        "rel_change_pe_noqe_easTe_pct": 7.0,
+        "rel_change_pe_meas_eas_cal_pct": 6.3,
+        "rel_change_pe_meas_eas_raw_pct": 5.8,
+        "rel_change_alpha_meas_eas_cal_pct": -3.0,
+        "heat_frac_pe_direct_eas_pct": 23.2
+      }
+    },
+    {
+      "id": "E17_slow",
+      "regime": "slow_non_alfvenic",
+      "so_days": [
+        "20230930",
+        "20231001"
+      ],
+      "W_Pp_1D_eV": 118.2,
+      "W_Pp_3D_eV": 120.1,
+      "W_Pp_3D_minus_1D_eV": 1.9,
+      "multispecies_heating_split": {
+        "dE_mech_amu_eV": 170.5,
+        "Hp_amu_eV": 46.0,
+        "Ha_amu_eV": 15.6,
+        "He_amu_eV": 72.0,
+        "ion_heat_pct_p_plus_alpha": 26.5,
+        "total_heat_pct_p_alpha_e": 43.9
+      },
+      "solo_eas_live": {
+        "n_eas_samples": 554,
+        "phi_sc_rpw_V": 1.82,
+        "n_pas_cm3": 55.07,
+        "n_eas_core_raw_cm3": 15.0,
+        "eas_density_gain_cal": 3.67,
+        "frac_BR_pos": 0.005,
+        "mean_bR": -0.79,
+        "mean_abs_bR": 0.793,
+        "pa_strahl_peak_deg": 177.5,
+        "Te_core_eas_eV": 22.73,
+        "Te_core_se_blk_eV": 0.15,
+        "Te_core_10_40_eV": 20.91,
+        "Te_core_15_60_eV": 23.56,
+        "Tpar_e_eas_eV": 24.08,
+        "Tperp_e_eas_eV": 21.72,
+        "Eqe_solo_raw_E15_eV": 10.8,
+        "Eqe_solo_cal_E15_eV": 39.7,
+        "Eqe_solo_cal_se_blk_eV": 2.7,
+        "Eqe_solo_cal_dphi_plus2_eV": 38.1,
+        "Eqe_solo_cal_dphi_minus2_eV": 41.3,
+        "Eqe_solo_cal_E10_eV": 43.0,
+        "Eqe_solo_cal_E30_eV": 31.8,
+        "Eqe_solo_cal_E50_eV": 31.0,
+        "q_par_over_Q0_cal": -0.194,
+        "Te_psp_eV": 53.93,
+        "Te_so_poly_eV": 22.98,
+        "Te_eas_minus_poly_eV": -0.25,
+        "gamma_e_direct": 1.253,
+        "Eqe_psp_meas_eV": 47.4,
+        "Delta_Eqe_psp_to_eas_cal_eV": -7.7,
+        "H_e_req_direct_eV": 76.4,
+        "H_par_e_cgl_eV": 6.0,
+        "H_perp_e_cgl_eV": 68.6,
+        "H_e_cgl_tot_eV": 74.6,
+        "H_perp_e_cgl_frac_pct": 91.9,
+        "H_e_ext_implied_direct_eV": 68.7,
+        "rel_change_pe_noqe_easTe_pct": -7.7,
+        "rel_change_pe_meas_eas_cal_pct": -8.2,
+        "rel_change_pe_meas_eas_raw_pct": -11.5,
+        "rel_change_alpha_meas_eas_cal_pct": -13.8,
+        "heat_frac_pe_direct_eas_pct": 36.2
+      }
+    },
+    {
+      "id": "E19_slow",
+      "regime": "slow_non_alfvenic",
+      "so_days": [
+        "20240402"
+      ],
+      "W_Pp_1D_eV": 91.03,
+      "W_Pp_3D_eV": 91.4,
+      "W_Pp_3D_minus_1D_eV": 0.3,
+      "multispecies_heating_split": {
+        "dE_mech_amu_eV": 164.5,
+        "Hp_amu_eV": 43.4,
+        "Ha_amu_eV": 15.0,
+        "He_amu_eV": 51.8,
+        "ion_heat_pct_p_plus_alpha": 26.2,
+        "total_heat_pct_p_alpha_e": 40.1
+      },
+      "solo_eas_live": {
+        "n_eas_samples": 3177,
+        "phi_sc_rpw_V": 2.62,
+        "n_pas_cm3": 66.22,
+        "n_eas_core_raw_cm3": 11.8,
+        "eas_density_gain_cal": 5.61,
+        "frac_BR_pos": 0.993,
+        "mean_bR": 0.88,
+        "mean_abs_bR": 0.884,
+        "pa_strahl_peak_deg": 2.5,
+        "Te_core_eas_eV": 22.97,
+        "Te_core_se_blk_eV": 0.18,
+        "Te_core_10_40_eV": 21.25,
+        "Te_core_15_60_eV": 23.73,
+        "Tpar_e_eas_eV": 24.57,
+        "Tperp_e_eas_eV": 21.93,
+        "Eqe_solo_raw_E15_eV": 1.4,
+        "Eqe_solo_cal_E15_eV": 8.0,
+        "Eqe_solo_cal_se_blk_eV": 1.2,
+        "Eqe_solo_cal_dphi_plus2_eV": 9.1,
+        "Eqe_solo_cal_dphi_minus2_eV": 8.7,
+        "Eqe_solo_cal_E10_eV": 14.2,
+        "Eqe_solo_cal_E30_eV": 0.7,
+        "Eqe_solo_cal_E50_eV": -0.2,
+        "q_par_over_Q0_cal": 0.038,
+        "Te_psp_eV": 45.38,
+        "Te_so_poly_eV": 23.05,
+        "Te_eas_minus_poly_eV": -0.08,
+        "gamma_e_direct": 1.251,
+        "Eqe_psp_meas_eV": 48.7,
+        "Delta_Eqe_psp_to_eas_cal_eV": -40.7,
+        "H_e_req_direct_eV": 55.6,
+        "H_par_e_cgl_eV": 7.0,
+        "H_perp_e_cgl_eV": 47.4,
+        "H_e_cgl_tot_eV": 54.4,
+        "H_perp_e_cgl_frac_pct": 87.2,
+        "H_e_ext_implied_direct_eV": 14.9,
+        "rel_change_pe_noqe_easTe_pct": -6.1,
+        "rel_change_pe_meas_eas_cal_pct": -10.7,
+        "rel_change_pe_meas_eas_raw_pct": -11.5,
+        "rel_change_alpha_meas_eas_cal_pct": -13.5,
+        "heat_frac_pe_direct_eas_pct": 34.3
+      }
+    },
+    {
+      "id": "E19_alfvenic_slow",
+      "regime": "slow_alfvenic",
+      "so_days": [
+        "20240401"
+      ],
+      "W_Pp_1D_eV": 86.91,
+      "W_Pp_3D_eV": 90.1,
+      "W_Pp_3D_minus_1D_eV": 3.2,
+      "multispecies_heating_split": {
+        "dE_mech_amu_eV": 257.5,
+        "Hp_amu_eV": 53.7,
+        "Ha_amu_eV": 21.7,
+        "He_amu_eV": 35.4,
+        "ion_heat_pct_p_plus_alpha": 22.6,
+        "total_heat_pct_p_alpha_e": 30.1
+      },
+      "solo_eas_live": {
+        "n_eas_samples": 3536,
+        "phi_sc_rpw_V": 3.12,
+        "n_pas_cm3": 62.05,
+        "n_eas_core_raw_cm3": 11.44,
+        "eas_density_gain_cal": 5.42,
+        "frac_BR_pos": 0.975,
+        "mean_bR": 0.709,
+        "mean_abs_bR": 0.722,
+        "pa_strahl_peak_deg": 2.5,
+        "Te_core_eas_eV": 19.28,
+        "Te_core_se_blk_eV": 0.85,
+        "Te_core_10_40_eV": 18.82,
+        "Te_core_15_60_eV": 19.27,
+        "Tpar_e_eas_eV": 25.55,
+        "Tperp_e_eas_eV": 18.07,
+        "Eqe_solo_raw_E15_eV": 0.9,
+        "Eqe_solo_cal_E15_eV": 5.0,
+        "Eqe_solo_cal_se_blk_eV": 0.9,
+        "Eqe_solo_cal_dphi_plus2_eV": 5.9,
+        "Eqe_solo_cal_dphi_minus2_eV": 5.0,
+        "Eqe_solo_cal_E10_eV": 8.4,
+        "Eqe_solo_cal_E30_eV": 1.2,
+        "Eqe_solo_cal_E50_eV": 1.4,
+        "q_par_over_Q0_cal": 0.027,
+        "Te_psp_eV": 40.32,
+        "Te_so_poly_eV": 21.53,
+        "Te_eas_minus_poly_eV": -2.25,
+        "gamma_e_direct": 1.329,
+        "Eqe_psp_meas_eV": 32.6,
+        "Delta_Eqe_psp_to_eas_cal_eV": -27.6,
+        "H_e_req_direct_eV": 32.3,
+        "H_par_e_cgl_eV": 3.8,
+        "H_perp_e_cgl_eV": 30.3,
+        "H_e_cgl_tot_eV": 34.1,
+        "H_perp_e_cgl_frac_pct": 88.9,
+        "H_e_ext_implied_direct_eV": 4.7,
+        "rel_change_pe_noqe_easTe_pct": 11.8,
+        "rel_change_pe_meas_eas_cal_pct": 9.2,
+        "rel_change_pe_meas_eas_raw_pct": 8.9,
+        "rel_change_alpha_meas_eas_cal_pct": 4.0,
+        "heat_frac_pe_direct_eas_pct": 23.2
+      }
+    }
+  ],
+  "statistical_16day_validation": {
+    "n_days": 16,
+    "n_blocks_4hr": 87,
+    "r_range_Rs": [
+      63.6,
+      218.2
+    ],
+    "Te_powerlaw_all_blocks": {
+      "prefactor_eV": 203.2,
+      "alpha_r": -0.558
+    },
+    "Te_powerlaw_day_means": {
+      "prefactor_eV": 239.5,
+      "alpha_r": -0.59
+    },
+    "day_mean_Te_eas_minus_sqtn_eV": 2.3,
+    "day_mean_Te_diff_se_eV": 0.49,
+    "day_mean_dHe_eV": 5.7,
+    "day_mean_Eqe_cal_eV": 2.08,
+    "day_mean_Eqe_se_eV": 1.85,
+    "block_median_Eqe_cal_eV": 4.06,
+    "block_iqr_Eqe_cal_eV": [
+      -0.15,
+      7.57
+    ],
+    "block_frac_positive_pct": 72.4,
+    "radial_subgroups": {
+      "inner_64_110_Rs": {
+        "n_blocks": 17,
+        "mean_r_Rs": 74.3,
+        "mean_vR_kms": 400.9,
+        "Te_eas_mean_eV": 20.49,
+        "Te_sqtn_mean_eV": 17.46,
+        "dHe_2p5dTe_eV": 7.6,
+        "Eqe_cal_mean_eV": 1.06,
+        "Eqe_cal_median_eV": 5.05
+      },
+      "mid_110_165_Rs": {
+        "n_blocks": 16,
+        "mean_r_Rs": 139.8,
+        "mean_vR_kms": 361.9,
+        "Te_eas_mean_eV": 11.8,
+        "Te_sqtn_mean_eV": 10.82,
+        "dHe_2p5dTe_eV": 2.4,
+        "Eqe_cal_mean_eV": -2.01,
+        "Eqe_cal_median_eV": 2.74
+      },
+      "outer_165_218_Rs": {
+        "n_blocks": 54,
+        "mean_r_Rs": 193.8,
+        "mean_vR_kms": 375.4,
+        "Te_eas_mean_eV": 11.19,
+        "Te_sqtn_mean_eV": 8.44,
+        "dHe_2p5dTe_eV": 6.9,
+        "Eqe_cal_mean_eV": 4.34,
+        "Eqe_cal_median_eV": 3.27
+      }
+    },
+    "speed_subgroups": {
+      "slow_lt_340": {
+        "n_blocks": 28,
+        "mean_r_Rs": 164.3,
+        "mean_vR_kms": 303.6,
+        "Te_eas_mean_eV": 11.55,
+        "Te_sqtn_mean_eV": 9.88,
+        "dHe_2p5dTe_eV": 4.2,
+        "Eqe_cal_mean_eV": 4.46,
+        "Eqe_cal_median_eV": 2.26
+      },
+      "interm_340_440": {
+        "n_blocks": 43,
+        "mean_r_Rs": 162.7,
+        "mean_vR_kms": 383.1,
+        "Te_eas_mean_eV": 14.05,
+        "Te_sqtn_mean_eV": 10.68,
+        "dHe_2p5dTe_eV": 8.4,
+        "Eqe_cal_mean_eV": 2.38,
+        "Eqe_cal_median_eV": 4.78
+      },
+      "fast_ge_440": {
+        "n_blocks": 16,
+        "mean_r_Rs": 147.9,
+        "mean_vR_kms": 494.1,
+        "Te_eas_mean_eV": 13.36,
+        "Te_sqtn_mean_eV": 11.88,
+        "dHe_2p5dTe_eV": 3.7,
+        "Eqe_cal_mean_eV": -0.43,
+        "Eqe_cal_median_eV": 5.94
+      }
+    },
+    "stat16_eas_rpw_files": [
+      {
+        "product": "solo_eas_nmpad",
+        "date": "20210507",
+        "filename": "solo_L3_swa-eas-nmpad-psd_20210507_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20210507"
+      },
+      {
+        "product": "solo_eas_nmpad",
+        "date": "20210525",
+        "filename": "solo_L3_swa-eas-nmpad-psd_20210525_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20210525"
+      },
+      {
+        "product": "solo_eas_nmpad",
+        "date": "20210814",
+        "filename": "solo_L3_swa-eas-nmpad-psd_20210814_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20210814"
+      },
+      {
+        "product": "solo_eas_nmpad",
+        "date": "20210922",
+        "filename": "solo_L3_swa-eas-nmpad-psd_20210922_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20210922"
+      },
+      {
+        "product": "solo_eas_nmpad",
+        "date": "20220216",
+        "filename": "solo_L3_swa-eas-nmpad-psd_20220216_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20220216"
+      },
+      {
+        "product": "solo_eas_nmpad",
+        "date": "20220703",
+        "filename": "solo_L3_swa-eas-nmpad-psd_20220703_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20220703"
+      },
+      {
+        "product": "solo_eas_nmpad",
+        "date": "20221007",
+        "filename": "solo_L3_swa-eas-nmpad-psd_20221007_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20221007"
+      },
+      {
+        "product": "solo_eas_nmpad",
+        "date": "20221213",
+        "filename": "solo_L3_swa-eas-nmpad-psd_20221213_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20221213"
+      },
+      {
+        "product": "solo_eas_nmpad",
+        "date": "20230126",
+        "filename": "solo_L3_swa-eas-nmpad-psd_20230126_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20230126"
+      },
+      {
+        "product": "solo_eas_nmpad",
+        "date": "20230602",
+        "filename": "solo_L3_swa-eas-nmpad-psd_20230602_V02.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20230602"
+      },
+      {
+        "product": "solo_eas_nmpad",
+        "date": "20230823",
+        "filename": "solo_L3_swa-eas-nmpad-psd_20230823_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20230823"
+      },
+      {
+        "product": "solo_eas_nmpad",
+        "date": "20240208",
+        "filename": "solo_L3_swa-eas-nmpad-psd_20240208_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20240208"
+      },
+      {
+        "product": "solo_eas_nmpad",
+        "date": "20240406",
+        "filename": "solo_L3_swa-eas-nmpad-psd_20240406_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20240406"
+      },
+      {
+        "product": "solo_eas_nmpad",
+        "date": "20240909",
+        "filename": "solo_L3_swa-eas-nmpad-psd_20240909_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20240909"
+      },
+      {
+        "product": "solo_eas_nmpad",
+        "date": "20241016",
+        "filename": "solo_L3_swa-eas-nmpad-psd_20241016_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20241016"
+      },
+      {
+        "product": "solo_eas_nmpad",
+        "date": "20241231",
+        "filename": "solo_L3_swa-eas-nmpad-psd_20241231_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20241231"
+      },
+      {
+        "product": "solo_rpw_scpot",
+        "date": "20210507",
+        "filename": "solo_L3_rpw-bia-scpot-10-seconds_20210507_V04.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20210507"
+      },
+      {
+        "product": "solo_rpw_scpot",
+        "date": "20210525",
+        "filename": "solo_L3_rpw-bia-scpot-10-seconds_20210525_V04.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20210525"
+      },
+      {
+        "product": "solo_rpw_scpot",
+        "date": "20210814",
+        "filename": "solo_L3_rpw-bia-scpot-10-seconds_20210814_V04.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20210814"
+      },
+      {
+        "product": "solo_rpw_scpot",
+        "date": "20210922",
+        "filename": "solo_L3_rpw-bia-scpot-10-seconds_20210922_V04.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20210922"
+      },
+      {
+        "product": "solo_rpw_scpot",
+        "date": "20220216",
+        "filename": "solo_L3_rpw-bia-scpot-10-seconds_20220216_V04.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20220216"
+      },
+      {
+        "product": "solo_rpw_scpot",
+        "date": "20220703",
+        "filename": "solo_L3_rpw-bia-scpot-10-seconds_20220703_V04.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20220703"
+      },
+      {
+        "product": "solo_rpw_scpot",
+        "date": "20221007",
+        "filename": "solo_L3_rpw-bia-scpot-10-seconds_20221007_V04.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20221007"
+      },
+      {
+        "product": "solo_rpw_scpot",
+        "date": "20221213",
+        "filename": "solo_L3_rpw-bia-scpot-10-seconds_20221213_V02.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20221213"
+      },
+      {
+        "product": "solo_rpw_scpot",
+        "date": "20230126",
+        "filename": "solo_L3_rpw-bia-scpot-10-seconds_20230126_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20230126"
+      },
+      {
+        "product": "solo_rpw_scpot",
+        "date": "20230602",
+        "filename": "solo_L3_rpw-bia-scpot-10-seconds_20230602_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20230602"
+      },
+      {
+        "product": "solo_rpw_scpot",
+        "date": "20230823",
+        "filename": "solo_L3_rpw-bia-scpot-10-seconds_20230823_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20230823"
+      },
+      {
+        "product": "solo_rpw_scpot",
+        "date": "20240208",
+        "filename": "solo_L3_rpw-bia-scpot-10-seconds_20240208_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20240208"
+      },
+      {
+        "product": "solo_rpw_scpot",
+        "date": "20240406",
+        "filename": "solo_L3_rpw-bia-scpot-10-seconds_20240406_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20240406"
+      },
+      {
+        "product": "solo_rpw_scpot",
+        "date": "20240909",
+        "filename": "solo_L3_rpw-bia-scpot-10-seconds_20240909_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20240909"
+      },
+      {
+        "product": "solo_rpw_scpot",
+        "date": "20241016",
+        "filename": "solo_L3_rpw-bia-scpot-10-seconds_20241016_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20241016"
+      },
+      {
+        "product": "solo_rpw_scpot",
+        "date": "20241231",
+        "filename": "solo_L3_rpw-bia-scpot-10-seconds_20241231_V01.cdf",
+        "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20241231"
+      }
+    ]
+  },
+  "solo_eas_rpw_files": [
+    {
+      "product": "solo_eas_nmpad",
+      "date": "20210815",
+      "filename": "solo_L3_swa-eas-nmpad-psd_20210815_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20210815"
+    },
+    {
+      "product": "solo_eas_nmpad",
+      "date": "20210816",
+      "filename": "solo_L3_swa-eas-nmpad-psd_20210816_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20210816"
+    },
+    {
+      "product": "solo_eas_nmpad",
+      "date": "20211121",
+      "filename": "solo_L3_swa-eas-nmpad-psd_20211121_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20211121"
+    },
+    {
+      "product": "solo_eas_nmpad",
+      "date": "20220226",
+      "filename": "solo_L3_swa-eas-nmpad-psd_20220226_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20220226"
+    },
+    {
+      "product": "solo_eas_nmpad",
+      "date": "20220227",
+      "filename": "solo_L3_swa-eas-nmpad-psd_20220227_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20220227"
+    },
+    {
+      "product": "solo_eas_nmpad",
+      "date": "20220228",
+      "filename": "solo_L3_swa-eas-nmpad-psd_20220228_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20220228"
+    },
+    {
+      "product": "solo_eas_nmpad",
+      "date": "20220602",
+      "filename": "solo_L3_swa-eas-nmpad-psd_20220602_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20220602"
+    },
+    {
+      "product": "solo_eas_nmpad",
+      "date": "20230319",
+      "filename": "solo_L3_swa-eas-nmpad-psd_20230319_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20230319"
+    },
+    {
+      "product": "solo_eas_nmpad",
+      "date": "20230930",
+      "filename": "solo_L3_swa-eas-nmpad-psd_20230930_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20230930"
+    },
+    {
+      "product": "solo_eas_nmpad",
+      "date": "20231001",
+      "filename": "solo_L3_swa-eas-nmpad-psd_20231001_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20231001"
+    },
+    {
+      "product": "solo_eas_nmpad",
+      "date": "20240401",
+      "filename": "solo_L3_swa-eas-nmpad-psd_20240401_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20240401"
+    },
+    {
+      "product": "solo_eas_nmpad",
+      "date": "20240402",
+      "filename": "solo_L3_swa-eas-nmpad-psd_20240402_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-eas-nmpad-psd_20240402"
+    },
+    {
+      "product": "solo_rpw_scpot",
+      "date": "20210815",
+      "filename": "solo_L3_rpw-bia-scpot-10-seconds_20210815_V04.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20210815"
+    },
+    {
+      "product": "solo_rpw_scpot",
+      "date": "20210816",
+      "filename": "solo_L3_rpw-bia-scpot-10-seconds_20210816_V04.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20210816"
+    },
+    {
+      "product": "solo_rpw_scpot",
+      "date": "20211121",
+      "filename": "solo_L3_rpw-bia-scpot-10-seconds_20211121_V04.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20211121"
+    },
+    {
+      "product": "solo_rpw_scpot",
+      "date": "20220226",
+      "filename": "solo_L3_rpw-bia-scpot-10-seconds_20220226_V04.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20220226"
+    },
+    {
+      "product": "solo_rpw_scpot",
+      "date": "20220227",
+      "filename": "solo_L3_rpw-bia-scpot-10-seconds_20220227_V04.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20220227"
+    },
+    {
+      "product": "solo_rpw_scpot",
+      "date": "20220228",
+      "filename": "solo_L3_rpw-bia-scpot-10-seconds_20220228_V04.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20220228"
+    },
+    {
+      "product": "solo_rpw_scpot",
+      "date": "20220602",
+      "filename": "solo_L3_rpw-bia-scpot-10-seconds_20220602_V04.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20220602"
+    },
+    {
+      "product": "solo_rpw_scpot",
+      "date": "20230319",
+      "filename": "solo_L3_rpw-bia-scpot-10-seconds_20230319_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20230319"
+    },
+    {
+      "product": "solo_rpw_scpot",
+      "date": "20230930",
+      "filename": "solo_L3_rpw-bia-scpot-10-seconds_20230930_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20230930"
+    },
+    {
+      "product": "solo_rpw_scpot",
+      "date": "20231001",
+      "filename": "solo_L3_rpw-bia-scpot-10-seconds_20231001_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20231001"
+    },
+    {
+      "product": "solo_rpw_scpot",
+      "date": "20240401",
+      "filename": "solo_L3_rpw-bia-scpot-10-seconds_20240401_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20240401"
+    },
+    {
+      "product": "solo_rpw_scpot",
+      "date": "20240402",
+      "filename": "solo_L3_rpw-bia-scpot-10-seconds_20240402_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_rpw-bia-scpot-10-seconds_20240402"
+    }
+  ],
+  "psp_spane_live_audit": {
+    "summary": {
+      "n_streams": 10,
+      "strahl_aligned_count": 10,
+      "pearson_r_spe_cal_vs_ref_meas": 0.956,
+      "Tpar_over_Tperp_psp_mean": 1.2,
+      "Tpar_over_Tperp_psp_range": [
+        1.1,
+        1.33
+      ],
+      "Hpar_e_2sc_mean_eV": -0.7,
+      "Hpar_e_2sc_range_eV": [
+        -11.8,
+        14.4
+      ],
+      "Hperp_e_2sc_mean_eV": 56.9,
+      "Hperp_e_2sc_range_eV": [
+        31.0,
+        94.5
+      ],
+      "Hperp_e_2sc_frac_mean_pct": 100.8,
+      "Hperp_e_2sc_frac_range_pct": [
+        73.9,
+        127.4
+      ]
+    },
+    "streams": [
+      {
+        "id": "E11_slow_HCS",
+        "n_spe_samples": 344,
+        "bR": 0.988,
+        "pa_strahl_peak_deg": 22.5,
+        "n_pa_good": 12,
+        "F_antisun_over_90": 1.86,
+        "F_antisun_over_sunward": 1.15,
+        "Tpar_over_Tperp_psp_spe": 1.166,
+        "Eqe_psp_spe_raw_eV": 42.6,
+        "Eqe_psp_spe_cal_eV": 59.1,
+        "Eqe_ref_meas_psp_eV": 128.6,
+        "gain_spe": 1.39,
+        "Hpar_e_2sc_cgl_eV": -9.7,
+        "Hperp_e_2sc_cgl_eV": 94.5,
+        "Hperp_e_2sc_frac_pct": 111.4
+      },
+      {
+        "id": "E11_slow_alfvenic",
+        "n_spe_samples": 902,
+        "bR": 0.972,
+        "pa_strahl_peak_deg": 7.5,
+        "n_pa_good": 12,
+        "F_antisun_over_90": 2.9,
+        "F_antisun_over_sunward": 1.73,
+        "Tpar_over_Tperp_psp_spe": 1.147,
+        "Eqe_psp_spe_raw_eV": -12.8,
+        "Eqe_psp_spe_cal_eV": -14.7,
+        "Eqe_ref_meas_psp_eV": 1.2,
+        "gain_spe": 1.15,
+        "Hpar_e_2sc_cgl_eV": -0.8,
+        "Hperp_e_2sc_cgl_eV": 57.7,
+        "Hperp_e_2sc_frac_pct": 101.4
+      },
+      {
+        "id": "E11_fast",
+        "n_spe_samples": 858,
+        "bR": 0.938,
+        "pa_strahl_peak_deg": 22.5,
+        "n_pa_good": 12,
+        "F_antisun_over_90": 3.83,
+        "F_antisun_over_sunward": 1.8,
+        "Tpar_over_Tperp_psp_spe": 1.257,
+        "Eqe_psp_spe_raw_eV": 8.8,
+        "Eqe_psp_spe_cal_eV": 9.6,
+        "Eqe_ref_meas_psp_eV": 18.3,
+        "gain_spe": 1.09,
+        "Hpar_e_2sc_cgl_eV": -3.5,
+        "Hperp_e_2sc_cgl_eV": 58.1,
+        "Hperp_e_2sc_frac_pct": 106.3
+      },
+      {
+        "id": "E9_very_slow",
+        "n_spe_samples": 15450,
+        "bR": -0.75,
+        "pa_strahl_peak_deg": 172.5,
+        "n_pa_good": 12,
+        "F_antisun_over_90": 7.04,
+        "F_antisun_over_sunward": 7.13,
+        "Tpar_over_Tperp_psp_spe": 1.104,
+        "Eqe_psp_spe_raw_eV": 19.3,
+        "Eqe_psp_spe_cal_eV": 33.1,
+        "Eqe_ref_meas_psp_eV": 65.2,
+        "gain_spe": 1.72,
+        "Hpar_e_2sc_cgl_eV": 14.4,
+        "Hperp_e_2sc_cgl_eV": 40.8,
+        "Hperp_e_2sc_frac_pct": 73.9
+      },
+      {
+        "id": "E10_fast",
+        "n_spe_samples": 10299,
+        "bR": -0.885,
+        "pa_strahl_peak_deg": 172.5,
+        "n_pa_good": 12,
+        "F_antisun_over_90": 24.75,
+        "F_antisun_over_sunward": 17.32,
+        "Tpar_over_Tperp_psp_spe": 1.331,
+        "Eqe_psp_spe_raw_eV": -2.0,
+        "Eqe_psp_spe_cal_eV": -2.2,
+        "Eqe_ref_meas_psp_eV": 12.9,
+        "gain_spe": 1.11,
+        "Hpar_e_2sc_cgl_eV": -11.8,
+        "Hperp_e_2sc_cgl_eV": 54.8,
+        "Hperp_e_2sc_frac_pct": 127.4
+      },
+      {
+        "id": "E12_fast_interm",
+        "n_spe_samples": 18522,
+        "bR": 0.909,
+        "pa_strahl_peak_deg": 7.5,
+        "n_pa_good": 12,
+        "F_antisun_over_90": 9.78,
+        "F_antisun_over_sunward": 5.2,
+        "Tpar_over_Tperp_psp_spe": 1.305,
+        "Eqe_psp_spe_raw_eV": -0.3,
+        "Eqe_psp_spe_cal_eV": -0.5,
+        "Eqe_ref_meas_psp_eV": 32.6,
+        "gain_spe": 1.42,
+        "Hpar_e_2sc_cgl_eV": 0.8,
+        "Hperp_e_2sc_cgl_eV": 39.6,
+        "Hperp_e_2sc_frac_pct": 98.0
+      },
+      {
+        "id": "E15_fast_alfvenic",
+        "n_spe_samples": 3347,
+        "bR": 0.93,
+        "pa_strahl_peak_deg": 7.5,
+        "n_pa_good": 12,
+        "F_antisun_over_90": 2.89,
+        "F_antisun_over_sunward": 1.76,
+        "Tpar_over_Tperp_psp_spe": 1.147,
+        "Eqe_psp_spe_raw_eV": 2.8,
+        "Eqe_psp_spe_cal_eV": 3.7,
+        "Eqe_ref_meas_psp_eV": 21.4,
+        "gain_spe": 1.32,
+        "Hpar_e_2sc_cgl_eV": -8.4,
+        "Hperp_e_2sc_cgl_eV": 76.3,
+        "Hperp_e_2sc_frac_pct": 112.3
+      },
+      {
+        "id": "E17_slow",
+        "n_spe_samples": 3605,
+        "bR": -0.928,
+        "pa_strahl_peak_deg": 172.5,
+        "n_pa_good": 12,
+        "F_antisun_over_90": 2.91,
+        "F_antisun_over_sunward": 1.85,
+        "Tpar_over_Tperp_psp_spe": 1.134,
+        "Eqe_psp_spe_raw_eV": 13.9,
+        "Eqe_psp_spe_cal_eV": 19.0,
+        "Eqe_ref_meas_psp_eV": 47.4,
+        "gain_spe": 1.36,
+        "Hpar_e_2sc_cgl_eV": 4.7,
+        "Hperp_e_2sc_cgl_eV": 68.4,
+        "Hperp_e_2sc_frac_pct": 93.5
+      },
+      {
+        "id": "E19_slow",
+        "n_spe_samples": 1030,
+        "bR": 0.896,
+        "pa_strahl_peak_deg": 7.5,
+        "n_pa_good": 12,
+        "F_antisun_over_90": 4.04,
+        "F_antisun_over_sunward": 2.64,
+        "Tpar_over_Tperp_psp_spe": 1.136,
+        "Eqe_psp_spe_raw_eV": 6.1,
+        "Eqe_psp_spe_cal_eV": 8.9,
+        "Eqe_ref_meas_psp_eV": 48.7,
+        "gain_spe": 1.46,
+        "Hpar_e_2sc_cgl_eV": 5.8,
+        "Hperp_e_2sc_cgl_eV": 47.6,
+        "Hperp_e_2sc_frac_pct": 89.1
+      },
+      {
+        "id": "E19_alfvenic_slow",
+        "n_spe_samples": 1545,
+        "bR": 0.893,
+        "pa_strahl_peak_deg": 7.5,
+        "n_pa_good": 12,
+        "F_antisun_over_90": 6.98,
+        "F_antisun_over_sunward": 4.47,
+        "Tpar_over_Tperp_psp_spe": 1.23,
+        "Eqe_psp_spe_raw_eV": 7.6,
+        "Eqe_psp_spe_cal_eV": 11.0,
+        "Eqe_ref_meas_psp_eV": 32.6,
+        "gain_spe": 1.44,
+        "Hpar_e_2sc_cgl_eV": 1.7,
+        "Hperp_e_2sc_cgl_eV": 31.0,
+        "Hperp_e_2sc_frac_pct": 94.7
+      }
+    ]
+  },
+  "coulomb_and_dissipation_audit": {
+    "summary": {
+      "N_c_ee_range": [
+        6.27,
+        24.83
+      ],
+      "N_c_pp_range": [
+        0.03,
+        0.912
+      ],
+      "N_c_pp_fast_sasw_range": [
+        0.03,
+        0.09
+      ],
+      "H_e_to_p_coulomb_range_eV": [
+        -0.86,
+        0.32
+      ],
+      "corr_log_Ncee_vs_solo_Te_aniso": -0.524
+    },
+    "streams": [
+      {
+        "id": "E11_slow_HCS",
+        "regime": "slow_non_alfvenic",
+        "N_c_ee": 13.41,
+        "N_c_pp": 0.375,
+        "H_e_to_p_coulomb_eV": 0.25,
+        "H_p_eV": 57.1,
+        "H_alpha_per_p_eV": 6.8,
+        "H_e_ext_eV": 2.0,
+        "H_loc_tot_eV": 66.0,
+        "D_w_eV": 26.6,
+        "Dw_over_Hloc": 0.4,
+        "Dw_over_Hp_plus_He_ext": 0.45,
+        "Tpar_over_Tperp_e_solo": 1.18,
+        "alpha_to_proton_accel_transfer_eV": 4.7,
+        "delta_E_beam_free_eV": 1.93,
+        "W_Pe_poly_eV": 229.3,
+        "W_Pe_direct_eas_eV": 214.2,
+        "W_Pe_direct_minus_poly_eV": -15.1
+      },
+      {
+        "id": "E11_slow_alfvenic",
+        "regime": "slow_alfvenic",
+        "N_c_ee": 12.52,
+        "N_c_pp": 0.09,
+        "H_e_to_p_coulomb_eV": -0.41,
+        "H_p_eV": 114.2,
+        "H_alpha_per_p_eV": 6.0,
+        "H_e_ext_eV": 76.0,
+        "H_loc_tot_eV": 196.3,
+        "D_w_eV": 82.2,
+        "Dw_over_Hloc": 0.42,
+        "Dw_over_Hp_plus_He_ext": 0.43,
+        "Tpar_over_Tperp_e_solo": 1.34,
+        "alpha_to_proton_accel_transfer_eV": -0.2,
+        "delta_E_beam_free_eV": 1.72,
+        "W_Pe_poly_eV": 138.4,
+        "W_Pe_direct_eas_eV": 133.5,
+        "W_Pe_direct_minus_poly_eV": -4.9
+      },
+      {
+        "id": "E11_fast",
+        "regime": "fast",
+        "N_c_ee": 13.21,
+        "N_c_pp": 0.054,
+        "H_e_to_p_coulomb_eV": -0.86,
+        "H_p_eV": 128.7,
+        "H_alpha_per_p_eV": 18.7,
+        "H_e_ext_eV": 75.7,
+        "H_loc_tot_eV": 223.1,
+        "D_w_eV": 297.9,
+        "Dw_over_Hloc": 1.33,
+        "Dw_over_Hp_plus_He_ext": 1.46,
+        "Tpar_over_Tperp_e_solo": 1.23,
+        "alpha_to_proton_accel_transfer_eV": 57.0,
+        "delta_E_beam_free_eV": 10.36,
+        "W_Pe_poly_eV": 98.5,
+        "W_Pe_direct_eas_eV": 106.8,
+        "W_Pe_direct_minus_poly_eV": 8.3
+      },
+      {
+        "id": "E9_very_slow",
+        "regime": "slow_non_alfvenic",
+        "N_c_ee": 24.83,
+        "N_c_pp": 0.912,
+        "H_e_to_p_coulomb_eV": 0.32,
+        "H_p_eV": 15.1,
+        "H_alpha_per_p_eV": 0.7,
+        "H_e_ext_eV": -1.4,
+        "H_loc_tot_eV": 15.8,
+        "D_w_eV": -10.5,
+        "Dw_over_Hloc": -0.67,
+        "Dw_over_Hp_plus_He_ext": -0.7,
+        "Tpar_over_Tperp_e_solo": 1.0,
+        "alpha_to_proton_accel_transfer_eV": 7.1,
+        "delta_E_beam_free_eV": 0.19,
+        "W_Pe_poly_eV": 100.0,
+        "W_Pe_direct_eas_eV": 102.1,
+        "W_Pe_direct_minus_poly_eV": 2.2
+      },
+      {
+        "id": "E10_fast",
+        "regime": "fast",
+        "N_c_ee": 6.32,
+        "N_c_pp": 0.03,
+        "H_e_to_p_coulomb_eV": -0.31,
+        "H_p_eV": 111.9,
+        "H_alpha_per_p_eV": 69.4,
+        "H_e_ext_eV": 37.2,
+        "H_loc_tot_eV": 218.5,
+        "D_w_eV": 77.1,
+        "Dw_over_Hloc": 0.35,
+        "Dw_over_Hp_plus_He_ext": 0.52,
+        "Tpar_over_Tperp_e_solo": 1.11,
+        "alpha_to_proton_accel_transfer_eV": 231.0,
+        "delta_E_beam_free_eV": 25.08,
+        "W_Pe_poly_eV": 136.5,
+        "W_Pe_direct_eas_eV": 129.7,
+        "W_Pe_direct_minus_poly_eV": -6.8
+      },
+      {
+        "id": "E12_fast_interm",
+        "regime": "fast",
+        "N_c_ee": 7.73,
+        "N_c_pp": 0.069,
+        "H_e_to_p_coulomb_eV": -0.15,
+        "H_p_eV": 73.7,
+        "H_alpha_per_p_eV": 23.7,
+        "H_e_ext_eV": 23.2,
+        "H_loc_tot_eV": 120.6,
+        "D_w_eV": 84.8,
+        "Dw_over_Hloc": 0.7,
+        "Dw_over_Hp_plus_He_ext": 0.88,
+        "Tpar_over_Tperp_e_solo": 1.36,
+        "alpha_to_proton_accel_transfer_eV": 67.9,
+        "delta_E_beam_free_eV": 9.87,
+        "W_Pe_poly_eV": 125.2,
+        "W_Pe_direct_eas_eV": 120.1,
+        "W_Pe_direct_minus_poly_eV": -5.2
+      },
+      {
+        "id": "E15_fast_alfvenic",
+        "regime": "fast",
+        "N_c_ee": 10.95,
+        "N_c_pp": 0.078,
+        "H_e_to_p_coulomb_eV": -0.46,
+        "H_p_eV": 152.2,
+        "H_alpha_per_p_eV": 62.8,
+        "H_e_ext_eV": 64.5,
+        "H_loc_tot_eV": 279.5,
+        "D_w_eV": 177.4,
+        "Dw_over_Hloc": 0.63,
+        "Dw_over_Hp_plus_He_ext": 0.82,
+        "Tpar_over_Tperp_e_solo": 1.09,
+        "alpha_to_proton_accel_transfer_eV": 140.6,
+        "delta_E_beam_free_eV": 22.16,
+        "W_Pe_poly_eV": 197.4,
+        "W_Pe_direct_eas_eV": 189.5,
+        "W_Pe_direct_minus_poly_eV": -8.0
+      },
+      {
+        "id": "E17_slow",
+        "regime": "slow_non_alfvenic",
+        "N_c_ee": 12.12,
+        "N_c_pp": 0.27,
+        "H_e_to_p_coulomb_eV": 0.12,
+        "H_p_eV": 53.5,
+        "H_alpha_per_p_eV": 18.1,
+        "H_e_ext_eV": 68.7,
+        "H_loc_tot_eV": 140.3,
+        "D_w_eV": 52.5,
+        "Dw_over_Hloc": 0.37,
+        "Dw_over_Hp_plus_He_ext": 0.43,
+        "Tpar_over_Tperp_e_solo": 1.11,
+        "alpha_to_proton_accel_transfer_eV": 58.6,
+        "delta_E_beam_free_eV": 7.19,
+        "W_Pe_poly_eV": 154.7,
+        "W_Pe_direct_eas_eV": 154.4,
+        "W_Pe_direct_minus_poly_eV": -0.3
+      },
+      {
+        "id": "E19_slow",
+        "regime": "slow_non_alfvenic",
+        "N_c_ee": 9.3,
+        "N_c_pp": 0.166,
+        "H_e_to_p_coulomb_eV": 0.03,
+        "H_p_eV": 50.8,
+        "H_alpha_per_p_eV": 17.5,
+        "H_e_ext_eV": 14.9,
+        "H_loc_tot_eV": 83.2,
+        "D_w_eV": 59.8,
+        "Dw_over_Hloc": 0.72,
+        "Dw_over_Hp_plus_He_ext": 0.91,
+        "Tpar_over_Tperp_e_solo": 1.12,
+        "alpha_to_proton_accel_transfer_eV": 39.2,
+        "delta_E_beam_free_eV": 6.36,
+        "W_Pe_poly_eV": 111.6,
+        "W_Pe_direct_eas_eV": 111.6,
+        "W_Pe_direct_minus_poly_eV": -0.1
+      },
+      {
+        "id": "E19_alfvenic_slow",
+        "regime": "slow_alfvenic",
+        "N_c_ee": 6.27,
+        "N_c_pp": 0.065,
+        "H_e_to_p_coulomb_eV": -0.11,
+        "H_p_eV": 65.5,
+        "H_alpha_per_p_eV": 26.5,
+        "H_e_ext_eV": 4.7,
+        "H_loc_tot_eV": 96.7,
+        "D_w_eV": 40.0,
+        "Dw_over_Hloc": 0.41,
+        "Dw_over_Hp_plus_He_ext": 0.57,
+        "Tpar_over_Tperp_e_solo": 1.41,
+        "alpha_to_proton_accel_transfer_eV": 67.2,
+        "delta_E_beam_free_eV": 7.96,
+        "W_Pe_poly_eV": 85.9,
+        "W_Pe_direct_eas_eV": 84.9,
+        "W_Pe_direct_minus_poly_eV": -1.0
+      }
+    ]
+  }
+}

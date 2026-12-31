@@ -14,15 +14,23 @@ from datetime import datetime, timedelta
 import numpy as np
 import pandas as pd
 
-# Ensure local cdflib is importable
-_LOCAL_SITE = os.path.abspath(".local/lib/python3.10/site-packages")
-if os.path.isdir(_LOCAL_SITE) and _LOCAL_SITE not in sys.path:
-    sys.path.insert(0, _LOCAL_SITE)
+# Ensure local cdflib is importable (supports both --target=./.local and --user layouts)
+for _p in (
+    os.path.abspath(".local"),
+    os.path.abspath("../.local"),
+    os.path.abspath(".local/lib/python3.10/site-packages"),
+    os.path.abspath("../.local/lib/python3.10/site-packages"),
+    os.path.abspath(".local/lib/python3.11/site-packages"),
+    os.path.abspath(".local/lib/python3.12/site-packages"),
+):
+    if os.path.isdir(_p) and _p not in sys.path:
+        sys.path.insert(0, _p)
 import cdflib  # noqa: E402
 
 # Physical constants (SI)
 MP = 1.67262192369e-27     # kg
 ME = 9.1093837015e-31      # kg
+M_ALPHA = 6.6446573357e-27 # kg (He-4 nucleus = 3.9726 * MP)
 M_PE = MP + ME             # proton + electron pair mass
 KB = 1.380649e-23          # J/K
 EV = 1.602176634e-19       # J/eV
@@ -33,8 +41,9 @@ AU_M = 1.495978707e11      # m
 RS_PER_AU = AU_M / RSUN    # 215.032
 OMEGA_SID_DEG_HR = 360.0 / (25.38 * 24.0)  # deg/hr sidereal solar rotation
 
-CDF_ROOT = ".tmp/PC-000993/cdfs"
-COHO_ROOT = ".tmp/PC-000993"
+CDF_DATA_DIR = os.environ.get("PC993_DATA_DIR", "data")
+CDF_ROOT = os.path.join(CDF_DATA_DIR, "cdfs")
+COHO_ROOT = CDF_DATA_DIR
 
 
 def epoch_to_unix_sec(epoch_arr):
@@ -116,6 +125,7 @@ def load_psp_day(ymd, use_mag4=False, eph=None):
     tt = np.asarray(c_spi.varget("T_TENSOR_INST"), dtype=np.float64)      # eV [xx,yy,zz,xy,xz,yz]
     b_inst = np.asarray(c_spi.varget("MAGF_INST"), dtype=np.float64)      # nT
     r_km = np.asarray(c_spi.varget("SUN_DIST"), dtype=np.float64)         # km
+    v_sc = np.asarray(c_spi.varget("SC_VEL_RTN_SUN"), dtype=np.float64)   # km/s
     qf = np.asarray(c_spi.varget("QUALITY_FLAG"), dtype=np.uint32)
 
     # Filter bad quality flag bits: bit 0 (overflow), bit 3 (spoiler), bit 10 (bad energy table), bit 11 (MCP test)
@@ -200,10 +210,12 @@ def load_psp_day(ymd, use_mag4=False, eph=None):
     if eph is not None:
         _, lat, hgi_lon = interp_ephemeris(t_spi[ok], eph)
 
-    # Optional SPAN-i alpha moments if file exists
+    # Optional SPAN-i alpha moments (including gyrotropic Tpar_alpha, Tperp_alpha) if file exists
     n_alpha = np.full(ok.sum(), np.nan)
     v_alpha = np.full((ok.sum(), 3), np.nan)
     T_alpha = np.full(ok.sum(), np.nan)
+    Tpar_alpha = np.full(ok.sum(), np.nan)
+    Tperp_alpha = np.full(ok.sum(), np.nan)
     f_spia = _find_cdf("psp_spia", ymd)
     if f_spia is not None:
         ca = cdflib.CDF(f_spia)
@@ -211,12 +223,33 @@ def load_psp_day(ymd, use_mag4=False, eph=None):
         da = np.asarray(ca.varget("DENS"), dtype=np.float64)
         va = np.asarray(ca.varget("VEL_RTN_SUN"), dtype=np.float64)
         Ta = np.asarray(ca.varget("TEMP"), dtype=np.float64)
-        oka = np.isfinite(da) & (da > 0.01) & np.all(np.isfinite(va), axis=1) & np.isfinite(Ta) & (Ta > 5.0) & (Ta < 1e4)
+        qfa = np.asarray(ca.varget("QUALITY_FLAG"), dtype=np.uint32)
+        tta = np.asarray(ca.varget("T_TENSOR_INST"), dtype=np.float64)
+        ba_inst = np.asarray(ca.varget("MAGF_INST"), dtype=np.float64)
+        ba_norm = np.linalg.norm(ba_inst, axis=1)
+        bha = np.where(ba_norm[:, None] > 0.1, ba_inst / np.maximum(ba_norm[:, None], 1e-12), np.nan)
+        Tpar_a_raw = (tta[:, 0] * bha[:, 0]**2 + tta[:, 1] * bha[:, 1]**2 + tta[:, 2] * bha[:, 2]**2
+                      + 2.0 * (tta[:, 3] * bha[:, 0] * bha[:, 1] + tta[:, 4] * bha[:, 0] * bha[:, 2] + tta[:, 5] * bha[:, 1] * bha[:, 2]))
+        Tperp_a_raw = 0.5 * (tta[:, 0] + tta[:, 1] + tta[:, 2] - Tpar_a_raw)
+        good_qfa = (qfa & bad_bits) == 0
+        oka = (good_qfa & np.isfinite(da) & (da > 0.01) & (da < 5e4)
+               & np.all(np.isfinite(va), axis=1) & (va[:, 0] > 80.0) & (va[:, 0] < 1200.0)
+               & np.isfinite(Ta) & (Ta > 5.0) & (Ta < 2e4))
         if oka.sum() > 20:
             t_ok = t_spi[ok]
-            n_alpha = np.interp(t_ok, ta[oka], da[oka])
-            v_alpha = np.column_stack([np.interp(t_ok, ta[oka], va[oka, i]) for i in range(3)])
-            T_alpha = np.interp(t_ok, ta[oka], Ta[oka])
+            idx_a = np.clip(np.searchsorted(ta[oka], t_ok), 1, oka.sum() - 1)
+            dt_a = np.minimum(np.abs(t_ok - ta[oka][idx_a]), np.abs(t_ok - ta[oka][idx_a - 1]))
+            near_a = dt_a <= 120.0
+            n_alpha = np.where(near_a, np.interp(t_ok, ta[oka], da[oka]), np.nan)
+            v_alpha = np.where(near_a[:, None], np.column_stack([np.interp(t_ok, ta[oka], va[oka, i]) for i in range(3)]), np.nan)
+            T_alpha = np.where(near_a, np.interp(t_ok, ta[oka], Ta[oka]), np.nan)
+            ok_ta = oka & np.isfinite(Tpar_a_raw) & (Tpar_a_raw > 1.0) & (Tpar_a_raw < 3e4) & np.isfinite(Tperp_a_raw) & (Tperp_a_raw > 1.0) & (Tperp_a_raw < 3e4)
+            if ok_ta.sum() > 20:
+                Tpar_alpha = np.where(near_a, np.interp(t_ok, ta[ok_ta], Tpar_a_raw[ok_ta]), T_alpha)
+                Tperp_alpha = np.where(near_a, np.interp(t_ok, ta[ok_ta], Tperp_a_raw[ok_ta]), T_alpha)
+            else:
+                Tpar_alpha = T_alpha.copy()
+                Tperp_alpha = T_alpha.copy()
 
     return {
         "sc": "PSP",
@@ -231,6 +264,7 @@ def load_psp_day(ymd, use_mag4=False, eph=None):
         "n_spi_cm3": dens_spi[ok],
         "n_qtn_cm3": ne_qtn[ok],
         "V_kms": vel[ok],
+        "V_sc_kms": v_sc[ok],
         "B_nT": B_rtn[ok],
         "Tp_eV": temp[ok],
         "Tp_dak_eV": Tp_dak[ok],
@@ -240,6 +274,8 @@ def load_psp_day(ymd, use_mag4=False, eph=None):
         "n_alpha_cm3": n_alpha,
         "V_alpha_kms": v_alpha,
         "T_alpha_eV": T_alpha,
+        "Tpar_alpha_eV": Tpar_alpha,
+        "Tperp_alpha_eV": Tperp_alpha,
     }
 
 
@@ -513,3 +549,211 @@ def compute_window_budget(n_cm3, V_kms, B_nT, Tp_eV, Tpar_eV, Tperp_eV, Te_eV, r
         "dE_EMK_exact_minus_dak": float((Ek_exact + ES_exact) - (Ek_dak + ES0_dak + Ew2_dak)),
         "dE_EMK_exact_minus_eq22": float((Ek_exact + ES_exact) - (Ek_dak + ES0_dak + Ew2_signed)),
     }
+
+
+def compute_multispecies_alpha_budget(
+    n_cm3, Vp_kms, B_nT, Tp_eV, Tpar_p_eV, Tperp_p_eV, Te_eV, r_Rs,
+    A_He, Va_kms, Ta_eV, Tpar_a_eV=None, Tperp_a_eV=None,
+    n_is_electron=False, gamma_e=1.28, Eqe_per_e_eV=None,
+):
+    """
+    Exact multi-species (proton + alpha + electron) total energy budget normalized per unit
+    total mass flux (reported in eV per proton mass m_p, which reduces identically to eV per
+    proton-electron pair when A_He = 0).
+
+    Parameters
+    ----------
+    n_cm3 : 1D array
+        Reference density (electron density n_e = n_p + 2*n_alpha if n_is_electron=True,
+        else proton density n_p).
+    A_He : float or 1D array
+        Helium-to-proton number ratio n_alpha / n_p.
+    Va_kms : (N, 3) array
+        Alpha velocity vector in RTN (km/s).
+    Ta_eV, Tpar_a_eV, Tperp_a_eV : float or 1D array
+        Alpha temperature(s) in eV.
+    Eqe_per_e_eV : float or None
+        Optional specific electron heat flux q_eR / (n_e v_eR) in eV per electron.
+        If None, Eqe_meas is omitted (only no-qe and Q_e^ext=0 thermo closure returned).
+    """
+    a_he = np.broadcast_to(np.asarray(A_He, dtype=np.float64), len(n_cm3))
+    a_he = np.clip(np.where(np.isfinite(a_he), a_he, 0.0), 0.0, 0.25)
+    n_ref = np.asarray(n_cm3, dtype=np.float64) * 1e6
+    if n_is_electron:
+        n_p = n_ref / (1.0 + 2.0 * a_he)
+    else:
+        n_p = n_ref
+    n_a = a_he * n_p
+    n_e = n_p + 2.0 * n_a
+
+    Vp = np.asarray(Vp_kms, dtype=np.float64) * 1e3
+    Va = np.asarray(Va_kms, dtype=np.float64) * 1e3
+    B = np.asarray(B_nT, dtype=np.float64) * 1e-9
+    Bmag = np.linalg.norm(B, axis=1)
+    bh = B / np.maximum(Bmag[:, None], 1e-30)
+    r_m = np.asarray(r_Rs, dtype=np.float64) * RSUN
+
+    vpR = Vp[:, 0]
+    vaR = Va[:, 0]
+    # Zero-current electron velocity v_e = (n_p v_p + 2 n_a v_a) / n_e
+    Ve = (n_p[:, None] * Vp + 2.0 * n_a[:, None] * Va) / np.maximum(n_e[:, None], 1e-30)
+    veR = Ve[:, 0]
+
+    # Exact total mass flux (kg m^-2 s^-1), expressed in equivalent proton-mass flux F_mp = F_m / M_PE
+    m_a_ratio = M_ALPHA / MP  # 3.9726
+    F_mass_si = MP * n_p * vpR + M_ALPHA * n_a * vaR + ME * n_e * veR
+    F_mp = F_mass_si / M_PE
+    mean_Fmp = float(np.mean(F_mp))
+
+    # 1. Kinetic flux (p + alpha + electron negligible)
+    K_p = 0.5 * MP * n_p * np.sum(Vp**2, axis=1) * vpR
+    K_a = 0.5 * M_ALPHA * n_a * np.sum(Va**2, axis=1) * vaR
+    Ek_p_amu = float(np.mean(K_p) / (mean_Fmp * EV))
+    Ek_a_amu = float(np.mean(K_a) / (mean_Fmp * EV))
+    Ek_tot_amu = Ek_p_amu + Ek_a_amu
+
+    # 2. Gyrotropic CGL enthalpy flux (protons + alphas)
+    vp_dot_bh = np.sum(Vp * bh, axis=1)
+    va_dot_bh = np.sum(Va * bh, axis=1)
+    Tpar_p_J = np.asarray(Tpar_p_eV, dtype=np.float64) * EV
+    Tperp_p_J = np.asarray(Tperp_p_eV, dtype=np.float64) * EV
+    Ta_arr = np.broadcast_to(np.asarray(Ta_eV, dtype=np.float64), len(n_cm3))
+    Tpar_a_J = np.broadcast_to(np.asarray(Ta_arr if Tpar_a_eV is None else Tpar_a_eV, dtype=np.float64), len(n_cm3)) * EV
+    Tperp_a_J = np.broadcast_to(np.asarray(Ta_arr if Tperp_a_eV is None else Tperp_a_eV, dtype=np.float64), len(n_cm3)) * EV
+
+    U_Hp = n_p * ((0.5 * Tpar_p_J + 2.0 * Tperp_p_J) * vpR + (Tpar_p_J - Tperp_p_J) * vp_dot_bh * bh[:, 0])
+    U_Ha = n_a * ((0.5 * Tpar_a_J + 2.0 * Tperp_a_J) * vaR + (Tpar_a_J - Tperp_a_J) * va_dot_bh * bh[:, 0])
+    EHp_amu = float(np.mean(U_Hp) / (mean_Fmp * EV))
+    EHa_amu = float(np.mean(U_Ha) / (mean_Fmp * EV))
+
+    # 3. Electron ideal enthalpy & thermodynamic Q_e^ext=0 closure
+    Te_J = np.asarray(Te_eV, dtype=np.float64) * EV
+    U_He_ideal = 2.5 * n_e * Te_J * veR
+    c_qe = gamma_e / (gamma_e - 1.0) - 2.5
+    U_qe_thermo = c_qe * n_e * Te_J * veR
+    EHe_ideal_amu = float(np.mean(U_He_ideal) / (mean_Fmp * EV))
+    Eqe_thermo_amu = float(np.mean(U_qe_thermo) / (mean_Fmp * EV))
+
+    # 4. Gravitational flux (exact per-amu invariance!)
+    U_G = -F_mass_si * (GMSUN / r_m)
+    Eg_amu = float(np.mean(U_G) / (mean_Fmp * EV))
+
+    # 5. Electromagnetic Poynting flux using generalized Ohm's law E = -v_e x B
+    ve_dot_B = np.sum(Ve * B, axis=1)
+    S_R = (Bmag**2 * veR - ve_dot_B * B[:, 0]) / MU0
+    ES_amu = float(np.mean(S_R) / (mean_Fmp * EV))
+
+    Etot_no_qe = Ek_tot_amu + EHp_amu + EHa_amu + EHe_ideal_amu + Eg_amu + ES_amu
+    Etot_thermo = Etot_no_qe + Eqe_thermo_amu
+
+    out = {
+        "A_He_mean": float(np.mean(a_he)),
+        "alpha_mass_flux_frac": float(np.mean(m_a_ratio * n_a * vaR) / mean_Fmp),
+        "v_alpha_R_kms": float(np.mean(vaR) / 1e3),
+        "dv_ap_kms": float(np.mean(vaR - vpR) / 1e3),
+        "T_alpha_eV": float(np.mean(Ta_arr)),
+        "Ek_p_amu": Ek_p_amu,
+        "Ek_a_amu": Ek_a_amu,
+        "Ek_tot_amu": Ek_tot_amu,
+        "EHp_amu": EHp_amu,
+        "EHa_amu": EHa_amu,
+        "EHe_ideal_amu": EHe_ideal_amu,
+        "Eqe_thermo_amu": Eqe_thermo_amu,
+        "Eg_amu": Eg_amu,
+        "ES_amu": ES_amu,
+        "Etot_alpha_no_qe_amu": Etot_no_qe,
+        "Etot_alpha_thermo_amu": Etot_thermo,
+    }
+    if Eqe_per_e_eV is not None:
+        Eqe_meas_amu = float(np.mean(n_e * veR * Eqe_per_e_eV) / mean_Fmp)
+        out["Eqe_meas_amu"] = Eqe_meas_amu
+        out["Etot_alpha_meas_qe_amu"] = Etot_no_qe + Eqe_meas_amu
+    return out
+
+
+def compute_spe_pad_flux_diag(ymd, t0, t1, v_rel_vec_kms, bhat_rtn, n_cm3_ref, vR_kms_ref, r_Rs_ref, Te_eV_ref):
+    """
+    Direct diagnostic from live NASA SPDF PSP SPAN-e L3 PAD (spe_sf0_pad) CDF:
+    computes proton-frame electron energy flux (W m^-2 scaled to R_sun, and eV/proton)
+    for E >= 50 eV (above spacecraft photoelectron contamination) to independently cross-check
+    Rivera et al. (2025) and Halekas et al. (2021, 2023) suprathermal heat-flux ordering.
+    Note: 1D pitch-angle-averaged PADs include partial heat-shield FOV blockage at low PA,
+    so absolute magnitudes are lower-accuracy than 3D SPAN-Ae/Be VDF fits (Halekas+2020/2023).
+    """
+    f_pad = _find_cdf("psp_spe_pad", ymd)
+    if f_pad is None:
+        return None
+    ce = cdflib.CDF(f_pad)
+    te = epoch_to_unix_sec(ce.varget("Epoch"))
+    m = (te >= t0) & (te <= t1)
+    if m.sum() < 5:
+        return None
+    eflux = np.asarray(ce.varget("EFLUX_VS_PA_E")[m], dtype=np.float64)
+    pa_deg = np.asarray(ce.varget("PITCHANGLE")[m], dtype=np.float64)
+    E_vals = np.asarray(ce.varget("ENERGY_VALS")[m], dtype=np.float64)
+    J = np.nanmedian(eflux, axis=0)
+    pa = np.deg2rad(np.nanmedian(pa_deg, axis=0))
+    E0 = np.nanmedian(E_vals, axis=0)
+    if not (np.all(np.isfinite(E0)) and len(E0) >= 8):
+        return None
+
+    edges = np.zeros(len(E0) + 1)
+    edges[1:-1] = np.sqrt(E0[:-1] * E0[1:])
+    edges[0] = E0[0]**2 / edges[1]
+    edges[-1] = E0[-1]**2 / edges[-2]
+    dE = np.abs(edges[:-1] - edges[1:])
+    dtheta = np.deg2rad(15.0)
+
+    u_vec = np.asarray(v_rel_vec_kms, dtype=np.float64) * 1e3
+    bhat = np.asarray(bhat_rtn, dtype=np.float64)
+    bhat = bhat / max(np.linalg.norm(bhat), 1e-12)
+    u_par = float(np.dot(u_vec, bhat))
+    u_perp2 = max(0.0, float(np.dot(u_vec, u_vec) - u_par**2))
+
+    # Liouville shift with nominal phi_sc = 5 V, E_meas >= 50 eV
+    phi_sc = 5.0
+    E_tr = E0 - phi_sc
+    okE = (E0 >= 50.0) & (E_tr > 5.0)
+    v_tr = np.sqrt(2.0 * E_tr[okE] * EV / ME)
+    Jm = np.where(np.isfinite(J[:, okE]), J[:, okE], 0.0)
+    dn = (2.0 * np.pi * np.sin(pa)[:, None] * dtheta
+          * (E_tr[None, okE] / E0[None, okE]**2) * (Jm / v_tr[None, :]) * dE[None, okE] * 1e4)
+    v_par_p = v_tr[None, :] * np.cos(pa)[:, None] - u_par
+    v2_p = v_par_p**2 + (v_tr[None, :] * np.sin(pa)[:, None])**2 + u_perp2
+    E_p_J = 0.5 * ME * v2_p
+
+    F_p = float(np.sum(dn * v_par_p))
+    Q_p = float(np.sum(dn * E_p_J * v_par_p))
+    q_zc = Q_p - 2.5 * Te_eV_ref * EV * F_p
+    W_pframe_Rsun = Q_p * bhat[0] * (r_Rs_ref**2)
+    W_zc_Rsun = q_zc * bhat[0] * (r_Rs_ref**2)
+    denom = max(n_cm3_ref * 1e6 * vR_kms_ref * 1e3 * EV, 1e-30)
+    return {
+        "n_spe_samples": int(m.sum()),
+        "W_pframe_Ege50_Rsun_Wm2": round(float(W_pframe_Rsun), 3),
+        "W_zc_Ege50_Rsun_Wm2": round(float(W_zc_Rsun), 3),
+        "Eqe_pframe_Ege50_eV": round(float(Q_p * bhat[0] / denom), 1),
+        "Eqe_zc_Ege50_eV": round(float(q_zc * bhat[0] / denom), 1),
+    }
+
+
+def empirical_halekas_qe_eV(Etot_no_qe_eV, Te_eV, vR_kms, theta_BR_deg, beta_e):
+    """
+    Two transparent empirical benchmarks for measured PSP electron heat flux q_eR / (n_e v_R)
+    in eV per electron-proton pair:
+      1. Halekas et al. (2023, ApJ 952, 26, Fig. 2) piecewise interpolation of median measured
+         PSP SPAN-e q_E/(n v_R) vs total energy per proton (13.3-50 R_sun):
+         ~75 eV (E=350), 50 eV (750), 30 eV (1250), 15 eV (1750), 10 eV (2250).
+      2. Halekas et al. (2021, A&A 650, A15, Figs. 6 & 9) beta-regulated saturation-heat-flux
+         model: |q_e|/Q_0 = min(0.10, 0.08 / max(beta_e, 0.2)^0.7) * cos(theta_BR) * Q_0/(n v_R),
+         where Q_0 = (3/2) n k_B T_e v_te.
+    """
+    e_knots = np.array([350.0, 750.0, 1250.0, 1750.0, 2250.0])
+    q_knots = np.array([75.0, 50.0, 30.0, 15.0, 10.0])
+    eqe_hal23 = float(np.interp(Etot_no_qe_eV, e_knots, q_knots))
+
+    v_te_kms = np.sqrt(2.0 * max(Te_eV, 0.5) * EV / ME) / 1e3
+    Q0_over_nv_eV = 1.5 * max(Te_eV, 0.5) * (v_te_kms / max(vR_kms, 100.0))
+    q_norm = min(0.10, 0.08 / (max(beta_e, 0.2) ** 0.7))
+    eqe_hal21 = float(q_norm * np.cos(np.deg2rad(theta_BR_deg)) * Q0_over_nv_eV)
+    return eqe_hal23, eqe_hal21

@@ -2,34 +2,38 @@
 """
 Part B1: Live Multi-Spacecraft Conjunction & Fast-Radial-Scan Energy Budget Audit for PC-000993.
 
-1. Calibrates the live empirical PSP SQTN electron temperature law Te(r, v) across all 47 downloaded
-   PSP SQTN days (no synthetic assumptions for PSP; quantified uncertainty band for SolO).
-2. Audits 8 mapped solar-wind streams spanning 6 distinct PSP-SolO Parker-spiral conjunctions
-   (2021-2024: slow non-Alfvenic, slow Alfvenic, intermediate, fast) PLUS 3 PSP-only Fast Radial
-   Scans (where SQTN Te is directly measured at BOTH inner and outer radii!).
-3. Quantifies:
-   - Flux-tube verification (mass flux ratio f_mass, magnetic flux ratio f_mag, f_mass/f_mag, SolO HIS O7+/O6+ & Fe/O),
-   - Exact point-by-point nonlinear CGL energy budget vs Dakeyo+26 truncated budget,
-   - Particle-heating (CGL H_par, H_perp) vs bulk-acceleration (dE_k + dE_g) partition,
-   - Wave pressure work W_w vs wave dissipation D_w vs electron ambipolar work W_Pe,
-   - Block-bootstrap 95% CIs (500 resamples) and cadence (4 Sa/cyc vs 1-min) & window-tau convergence!
+1. Calibrates the live empirical PSP SQTN electron temperature law Te(r, v) across the exact
+   fixed PSP_DAYS manifest from download_cdfs.py (no arbitrary local-folder globbing).
+2. Audits 10 mapped solar-wind streams spanning 6 distinct PSP-SolO Parker-spiral conjunctions
+   (2021-2024: slow non-Alfvenic, slow Alfvenic, fast) PLUS 3 PSP-only Fast Radial Scans.
+3. Explicitly tests electron heat flux against PSP measurements (Rivera et al. 2025 Table 3 &
+   Sec. 3.2, Halekas et al. 2021/2023 empirical scalings, and live SPDF SPAN-e L3 PADs),
+   reporting conservation under (a) q_e = 0, (b) measured q_e (flat and r^-2.5 cos(theta_BR)
+   decay, plus q_e_SolO=0 bound), and (c) the Q_e^ext = 0 thermodynamic closure assumption.
+4. Includes exact multi-species (proton + alpha + electron) per-amu energy budgets using live
+   PSP SPAN-i L3 alpha moments (spi_sf0a_l3_mom), Rivera et al. (2025) measured SolO alphas
+   for E11 benchmarks, and bracketed SolO drift/zero-drift/equal-speed alpha models.
+5. Reports BOTH the proton-only AND combined (proton + electron heat-supply) heating vs.
+   bulk-acceleration splits, plus Rivera+25 surface-referenced gravity normalization check.
 
 Run:
-    OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 python3 submission/PC-000993/analyze_conjunctions.py
+    OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 python3 analyze_conjunctions.py
 """
-import glob
 import json
 import os
-import re
 from datetime import datetime, timezone
 
 import numpy as np
-import pandas as pd
 
 from cdf_loader import (
-    CDF_ROOT, EV, GMSUN, KB, MP, M_PE, MU0, RSUN, RS_PER_AU, OMEGA_SID_DEG_HR,
-    compute_window_budget, load_ephemeris, load_psp_day, load_solo_day,
+    EV, GMSUN, KB, MP, M_PE, RSUN, RS_PER_AU, OMEGA_SID_DEG_HR,
+    compute_multispecies_alpha_budget, compute_spe_pad_flux_diag,
+    compute_window_budget, empirical_halekas_qe_eV,
+    load_ephemeris, load_psp_day, load_solo_day,
 )
+from download_cdfs import PSP_DAYS
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 def utc_ts(s):
@@ -38,23 +42,19 @@ def utc_ts(s):
 
 def fit_live_psp_sqtn_Te(eph_psp):
     """
-    Fit live Te(r, v) = A * (r/Rs)^a * (v/300)^b AND local polytropic index gamma_e = 1 + d ln Te / d ln n
-    directly from all downloaded PSP SQTN + SPAN-i days (47 days across E4-E19).
+    Fit live Te(r, v) = A * (r/Rs)^a * (v/300)^b AND local polytropic index
+    gamma_e = 1 + d ln Te / d ln n directly from the fixed PSP_DAYS manifest.
     """
     r_all, v_all, n_all, Te_all = [], [], [], []
-    sqtn_files = sorted(glob.glob(os.path.join(CDF_ROOT, "psp_sqtn", "*.cdf")))
-    for f in sqtn_files:
-        m_ymd = re.search(r"_(\d{8})_", os.path.basename(f))
-        if not m_ymd:
-            continue
-        ymd = m_ymd.group(1)
+    n_sqtn_days = 0
+    for ymd in PSP_DAYS:
         d = load_psp_day(ymd, use_mag4=False, eph=eph_psp)
-        if d is None:
+        if d is None or not d["has_sqtn"]:
             continue
         ok = np.isfinite(d["Te_eV"]) & (d["Te_eV"] > 2.0) & (d["Te_eV"] < 200.0) & np.isfinite(d["n_qtn_cm3"])
         if ok.sum() < 50:
             continue
-        # Subsample every 20 pts (~1-2 min) to keep memory tiny & reduce autocorrelation
+        n_sqtn_days += 1
         sl = np.where(ok)[0][::20]
         r_all.append(d["r_Rs"][sl])
         v_all.append(d["V_kms"][sl, 0])
@@ -66,13 +66,11 @@ def fit_live_psp_sqtn_Te(eph_psp):
     n = np.concatenate(n_all)
     Te = np.concatenate(Te_all)
 
-    # Fit log(Te_eV) = c0 + a*log(r_Rs) + b*log(v_kms/300)
     X = np.column_stack([np.ones_like(r), np.log(r), np.log(v / 300.0)])
     beta, _, _, _ = np.linalg.lstsq(X, np.log(Te), rcond=None)
     pred = X @ beta
     rms_log = float(np.std(np.log(Te) - pred))
 
-    # Also fit Te vs n directly (log Te = d0 + (gamma_e - 1)*log n) overall and in slow/fast subsets
     Xn = np.column_stack([np.ones_like(n), np.log(n)])
     bn_all, _, _, _ = np.linalg.lstsq(Xn, np.log(Te), rcond=None)
     gamma_e_all = float(1.0 + bn_all[1])
@@ -81,11 +79,11 @@ def fit_live_psp_sqtn_Te(eph_psp):
     bn_s, _, _, _ = np.linalg.lstsq(Xn[slow], np.log(Te[slow]), rcond=None)
     bn_f, _, _, _ = np.linalg.lstsq(Xn[fast], np.log(Te[fast]), rcond=None)
 
-    # Also fit Te/v = A * r^b (exact Dakeyo+26 Eq. A7 check!)
     Xr = np.column_stack([np.ones_like(r), np.log(r)])
     br_tv, _, _, _ = np.linalg.lstsq(Xr, np.log(Te / v), rcond=None)
 
     return {
+        "n_sqtn_days": int(n_sqtn_days),
         "n_samples": int(len(r)),
         "r_min_Rs": float(r.min()),
         "r_max_Rs": float(r.max()),
@@ -108,14 +106,10 @@ def fit_live_psp_sqtn_Te(eph_psp):
 
 
 def predict_Te_eV(r_Rs, v_kms, Te_fit, anchor_Te_eV=None, anchor_n=None, target_n=None, gamma_e=1.28):
-    """
-    If anchor_Te_eV, anchor_n, target_n are given (stream-specific polytropic continuation),
-    use Te(r2) = Te(r1) * (n2/n1)^(gamma_e - 1). Otherwise use the live PSP SQTN Te(r, v) fit.
-    """
     if anchor_Te_eV is not None and anchor_n is not None and target_n is not None:
-        return anchor_Te_eV * (target_n / anchor_n)**(gamma_e - 1.0)
+        return anchor_Te_eV * (target_n / anchor_n) ** (gamma_e - 1.0)
     p = Te_fit["Te_rv_fit"]
-    return p["A_eV_at_1Rs_300kms"] * (r_Rs**p["alpha_r"]) * ((v_kms / 300.0)**p["beta_v"])
+    return p["A_eV_at_1Rs_300kms"] * (r_Rs ** p["alpha_r"]) * ((v_kms / 300.0) ** p["beta_v"])
 
 
 def slice_days(days_list, t0, t1, loader_fn):
@@ -141,15 +135,12 @@ def slice_days(days_list, t0, t1, loader_fn):
 
 
 def block_bootstrap_budget(sub, Te_arr, gamma_e=1.28, n_boot=400, block_sec=600.0, seed=123):
-    """Block-bootstrap 95% CIs on window budget preserving temporal autocorrelation."""
     t = sub["t"]
     n_pts = len(t)
-    # Partition into contiguous blocks of duration block_sec
     b_ids = np.floor((t - t[0]) / block_sec).astype(int)
     uniq = np.unique(b_ids)
     blocks = [np.where(b_ids == u)[0] for u in uniq if np.sum(b_ids == u) >= 3]
     if len(blocks) < 3:
-        # Fallback to 8 equal-index blocks
         blocks = np.array_split(np.arange(n_pts), min(8, max(2, n_pts // 5)))
 
     rng = np.random.default_rng(seed)
@@ -181,7 +172,12 @@ def block_bootstrap_budget(sub, Te_arr, gamma_e=1.28, n_boot=400, block_sec=600.
 def compute_heating_vs_acceleration(b1, b2, gamma_e=1.28):
     """
     Exact two-point radial partition between particle heating and bulk acceleration from r1 -> r2.
-    Uses trapezoidal/log-mean integration of exact CGL heating rates and pressure/wave work.
+    Reports BOTH:
+      (1) Proton-only heating vs. bulk acceleration: H_p / (dE_mech + H_p), and
+      (2) Combined proton + electron heat-supply vs. bulk acceleration:
+          (H_p + H_e_req) / (dE_mech + H_p + H_e_req),
+    where H_e_req = (3/2) dTe - int Te d(ln n) = -Delta(q_eR/(n v_R)) + int (Q_e^ext/(n v_R)) dr
+    is the total non-adiabatic electron heat supply (conductive + local heating).
     """
     r1, r2 = b1["r_Rs"], b2["r_Rs"]
     n1, n2 = b1["n_cm3"], b2["n_cm3"]
@@ -190,15 +186,10 @@ def compute_heating_vs_acceleration(b1, b2, gamma_e=1.28):
     Tperp1, Tperp2 = b1["Tperp_eV"], b2["Tperp_eV"]
     Te1, Te2 = b1["Te_eV"], b2["Te_eV"]
 
-    # 1. Mechanical energy gained per proton-electron pair: d(Ek + Eg) (eV)
     dE_k = b2["Ek_exact"] - b1["Ek_exact"]
     dE_g = b2["Eg_exact"] - b1["Eg_exact"]
     dE_mech = dE_k + dE_g
 
-    # 2. Exact CGL double-adiabatic proton heating H_par, H_perp (eV per proton):
-    # q_par = 1/2 Tpar * d ln(Tpar * B^2 / n^2),  q_perp = Tperp * d ln(Tperp / B)
-    # Integrate assuming power-law radial profiles between r1 and r2:
-    # Integral_r1^r2 T(r) d ln(X(r)) = (T2 - T1) / ln(T2/T1) * ln(X2/X1)   [exact log-mean!]
     def log_mean(x1, x2):
         if abs(x2 - x1) / max(abs(x1), 1e-12) < 1e-6:
             return 0.5 * (x1 + x2)
@@ -212,42 +203,35 @@ def compute_heating_vs_acceleration(b1, b2, gamma_e=1.28):
     H_par_p = 0.5 * Tpar_lm * np.log((Tpar2 * B2**2 / n2**2) / (Tpar1 * B1**2 / n1**2))
     H_perp_p = 1.0 * Tperp_lm * np.log((Tperp2 / B2) / (Tperp1 / B1))
     H_tot_p = H_par_p + H_perp_p
-
-    # Isotropic proton heating check: int (3/2 dTp - Tp d ln n) = 3/2 (Tp2 - Tp1) - Tp_lm * ln(n2/n1)
     H_iso_p = 1.5 * (b2["Tp_eV"] - b1["Tp_eV"]) - Tp_lm * np.log(n2 / n1)
-
-    # Electron thermodynamic heat-supply required to maintain Te(r) above adiabatic cooling:
-    # H_e_req = 3/2 (Te2 - Te1) - Te_lm * ln(n2/n1) = -Delta(q_e / nv) + int (Q_e_ext / nv) dr
     H_e_req = 1.5 * (Te2 - Te1) - Te_lm * np.log(n2 / n1)
 
-    # 3. Pressure work contributions to bulk acceleration (eV per proton):
-    # Electron ambipolar work: W_Pe = -int (1/n) d(n Te) = -(Te2 - Te1) - Te_lm * ln(n2/n1)
     W_Pe = -(Te2 - Te1) - Te_lm * np.log(n2 / n1)
-    # Proton anisotropic pressure + mirror work along B (1D field-aligned CGL momentum integral):
-    # -(div P_p).b_hat / n = -(1/n) dP_par/dr + (P_par - P_perp)/n * d ln B / dr
-    # => W_Pp = -int [dTpar + Tpar d ln n - (Tpar - Tperp) d ln B]
     W_Pp_aniso = -(Tpar2 - Tpar1) - Tpar_lm * np.log(n2 / n1) + (Tpar_lm - Tperp_lm) * np.log(B2 / B1)
     W_Pp_iso = -(b2["Tp_eV"] - b1["Tp_eV"]) - Tp_lm * np.log(n2 / n1)
 
-    # 4. Wave pressure work W_w vs wave dissipation D_w (eV per proton):
-    # Wave energy density eps_w = rho * db^2 (exact WKB: P_w = eps_w / 2 = dB^2/(2 mu0))
-    # W_w = -int (1/n) dP_w = -(P_w2/n2 - P_w1/n1) - log_mean(P_w/n) * ln(n2/n1)
     pw_n1 = (b1["Pw_nPa"] * 1e-9) / (n1 * 1e6 * EV)
     pw_n2 = (b2["Pw_nPa"] * 1e-9) / (n2 * 1e6 * EV)
     pw_n_lm = log_mean(max(pw_n1, 1e-6), max(pw_n2, 1e-6))
     W_wave = -(pw_n2 - pw_n1) - pw_n_lm * np.log(n2 / n1)
-    # Total wave energy flux loss -Delta(Ew2_dak) or -Delta(ES_exact + dEk_fluc):
     dE_wave_loss = b1["Ew2_dak"] - b2["Ew2_dak"]
     D_wave_heat = dE_wave_loss - W_wave
 
-    # Check exact mechanical momentum residual: dE_mech - (W_Pe + W_Pp_aniso + W_wave)
     W_mech_model = W_Pe + W_Pp_aniso + W_wave
     dE_mech_resid = dE_mech - W_mech_model
 
-    # Total supplied energy = dE_mech + H_tot_p (heating + bulk acceleration of protons)
+    # (1) Proton-only heating vs acceleration split
     E_supplied_p = dE_mech + H_tot_p
-    frac_accel = dE_mech / E_supplied_p if abs(E_supplied_p) > 1e-6 else np.nan
-    frac_heat = H_tot_p / E_supplied_p if abs(E_supplied_p) > 1e-6 else np.nan
+    frac_accel_p = dE_mech / E_supplied_p if abs(E_supplied_p) > 1e-6 else np.nan
+    frac_heat_p = H_tot_p / E_supplied_p if abs(E_supplied_p) > 1e-6 else np.nan
+
+    # (2) Combined proton + electron heat-supply vs acceleration split
+    H_tot_pe = H_tot_p + H_e_req
+    E_supplied_pe = dE_mech + H_tot_pe
+    frac_accel_pe = dE_mech / E_supplied_pe if abs(E_supplied_pe) > 1e-6 else np.nan
+    frac_heat_pe = H_tot_pe / E_supplied_pe if abs(E_supplied_pe) > 1e-6 else np.nan
+    frac_hp_in_pe = H_tot_p / E_supplied_pe if abs(E_supplied_pe) > 1e-6 else np.nan
+    frac_he_in_pe = H_e_req / E_supplied_pe if abs(E_supplied_pe) > 1e-6 else np.nan
 
     return {
         "r1_to_r2_Rs": [round(r1, 2), round(r2, 2)],
@@ -265,11 +249,16 @@ def compute_heating_vs_acceleration(b1, b2, gamma_e=1.28):
         "H_tot_p_cgl_eV": round(H_tot_p, 2),
         "H_tot_p_iso_eV": round(H_iso_p, 2),
         "H_e_required_eV": round(H_e_req, 2),
+        "H_tot_p_plus_e_eV": round(H_tot_pe, 2),
         "dE_wave_flux_loss_eV": round(dE_wave_loss, 2),
         "D_wave_dissipation_eV": round(D_wave_heat, 2),
         "wave_heat_to_proton_heat_ratio": round(D_wave_heat / H_tot_p, 3) if H_tot_p > 1.0 else None,
-        "accel_fraction_of_proton_budget": round(frac_accel, 3),
-        "heat_fraction_of_proton_budget": round(frac_heat, 3),
+        "accel_fraction_proton_only": round(frac_accel_p, 4),
+        "heat_fraction_proton_only": round(frac_heat_p, 4),
+        "accel_fraction_p_plus_e": round(frac_accel_pe, 4),
+        "heat_fraction_p_plus_e": round(frac_heat_pe, 4),
+        "proton_heat_fraction_in_p_plus_e": round(frac_hp_in_pe, 4),
+        "electron_heat_fraction_in_p_plus_e": round(frac_he_in_pe, 4),
     }
 
 
@@ -277,82 +266,95 @@ def main():
     eph_psp = load_ephemeris("psp")
     eph_solo = load_ephemeris("solo")
 
-    print("1. Fitting live PSP SQTN electron temperature law across 47 days...")
+    print("1. Fitting live PSP SQTN electron temperature law across exact PSP_DAYS manifest...")
     Te_fit = fit_live_psp_sqtn_Te(eph_psp)
     print("   Live SQTN fit:", json.dumps(Te_fit, indent=2))
 
-    # Define curated mapped PSP-SolO conjunction streams (spanning slow, Alfvenic slow, fast, 2021-2024)
-    # Note: E11 benchmark uses exact Rivera+24/25 windows; new events use our ballistic-matched windows
-    # verified for latitude match, polarity match, and flux-tube conservation!
+    # Curated 10 mapped PSP-SolO conjunction streams (2021-2024)
+    # Including Rivera et al. (2025) measured PSP W_Qe and measured SolO SWA-PAS alpha properties
+    # for E11_slow_HCS (Table 1 & 3) and E11_slow_alfvenic (Table 2 & Sec. 3.2).
     CONJUNCTIONS = [
-        # --- Benchmark E11 (Feb 2022) — Rivera et al. (2024, 2025) ---
         dict(
             id="E11_slow_HCS", regime="slow_non_alfvenic", is_benchmark=True,
             psp_days=["20220225"], psp_win=("2022-02-25 12:50", "2022-02-25 13:30"),
             so_days=["20220228"],  so_win=("2022-02-28 13:30", "2022-02-28 16:00"),
-            override_Te_psp_eV=0.75e6 * KB / EV,  # Rivera+25 Table 1 SPAN-e (SQTN absent on 2022-02-25)
+            override_Te_psp_eV=0.75e6 * KB / EV,
             gamma_e_nom=1.23,
+            rivera_Wqe_psp_Wm2=1.54, rivera_Wqe_psp_sd_Wm2=0.51,
+            rivera_WK_psp_Wm2=4.76,
+            rivera_solo_alpha={"A_He": 0.020, "v_alpha_kms": 449.0, "T_alpha_eV": 0.65e6 * KB / EV},
         ),
         dict(
             id="E11_slow_alfvenic", regime="slow_alfvenic", is_benchmark=True,
             psp_days=["20220225"], psp_win=("2022-02-25 20:30", "2022-02-25 22:15"),
             so_days=["20220226"],  so_win=("2022-02-26 09:00", "2022-02-26 12:00"),
-            override_Te_psp_eV=0.47e6 * KB / EV,  # Rivera+25 Table 2 SPAN-e (r=13.7 Rs, vp=311 km/s)
+            override_Te_psp_eV=0.47e6 * KB / EV,
             gamma_e_nom=1.23,
+            rivera_Wqe_psp_Wm2=0.01, rivera_Wqe_psp_sd_Wm2=0.01,
+            rivera_WK_psp_Wm2=5.78,
+            rivera_solo_alpha={"A_He": 0.016, "v_alpha_kms": 537.0, "T_alpha_eV": 1.10e6 * KB / EV},
         ),
         dict(
             id="E11_fast", regime="fast", is_benchmark=True,
             psp_days=["20220225"], psp_win=("2022-02-25 15:00", "2022-02-25 16:40"),
             so_days=["20220227"],  so_win=("2022-02-27 09:00", "2022-02-27 17:00"),
-            override_Te_psp_eV=0.35e6 * KB / EV,  # Rivera+24 Science SPAN-e
+            override_Te_psp_eV=0.35e6 * KB / EV,
             gamma_e_nom=1.28,
+            rivera_Wqe_psp_Wm2=None, rivera_Wqe_psp_sd_Wm2=None,
+            rivera_WK_psp_Wm2=10.7,
+            rivera_solo_alpha=None,
         ),
-        # --- NEW Conjunctions (all with LIVE PSP SQTN Te!) ---
         dict(
             id="E9_very_slow", regime="slow_non_alfvenic", is_benchmark=False,
             psp_days=["20210811", "20210812"], psp_win=("2021-08-11 10:00", "2021-08-12 16:00"),
             so_days=["20210815", "20210816"],  so_win=("2021-08-15 10:00", "2021-08-16 04:00"),
             override_Te_psp_eV=None, gamma_e_nom=1.25,
+            rivera_Wqe_psp_Wm2=None, rivera_Wqe_psp_sd_Wm2=None, rivera_WK_psp_Wm2=None, rivera_solo_alpha=None,
         ),
         dict(
             id="E10_fast", regime="fast", is_benchmark=False,
             psp_days=["20211119", "20211120"], psp_win=("2021-11-19 12:00", "2021-11-20 08:00"),
             so_days=["20211121"],              so_win=("2021-11-21 12:00", "2021-11-21 23:00"),
             override_Te_psp_eV=None, gamma_e_nom=1.28,
+            rivera_Wqe_psp_Wm2=None, rivera_Wqe_psp_sd_Wm2=None, rivera_WK_psp_Wm2=None, rivera_solo_alpha=None,
         ),
         dict(
             id="E12_fast_interm", regime="fast", is_benchmark=False,
             psp_days=["20220530", "20220531"], psp_win=("2022-05-30 06:00", "2022-05-31 18:00"),
             so_days=["20220602"],              so_win=("2022-06-02 10:00", "2022-06-02 23:00"),
             override_Te_psp_eV=None, gamma_e_nom=1.28,
+            rivera_Wqe_psp_Wm2=None, rivera_Wqe_psp_sd_Wm2=None, rivera_WK_psp_Wm2=None, rivera_solo_alpha=None,
         ),
         dict(
             id="E15_fast_alfvenic", regime="fast", is_benchmark=False,
             psp_days=["20230317", "20230318"], psp_win=("2023-03-17 21:30", "2023-03-18 04:00"),
             so_days=["20230319"],              so_win=("2023-03-19 00:00", "2023-03-19 20:00"),
             override_Te_psp_eV=None, gamma_e_nom=1.28,
+            rivera_Wqe_psp_Wm2=None, rivera_Wqe_psp_sd_Wm2=None, rivera_WK_psp_Wm2=None, rivera_solo_alpha=None,
         ),
         dict(
             id="E17_slow", regime="slow_non_alfvenic", is_benchmark=False,
             psp_days=["20230928"],             psp_win=("2023-09-28 12:00", "2023-09-28 19:00"),
             so_days=["20230930", "20231001"],  so_win=("2023-09-30 12:00", "2023-10-01 04:00"),
             override_Te_psp_eV=None, gamma_e_nom=1.25,
+            rivera_Wqe_psp_Wm2=None, rivera_Wqe_psp_sd_Wm2=None, rivera_WK_psp_Wm2=None, rivera_solo_alpha=None,
         ),
         dict(
             id="E19_slow", regime="slow_non_alfvenic", is_benchmark=False,
             psp_days=["20240331"],             psp_win=("2024-03-31 05:00", "2024-03-31 09:00"),
             so_days=["20240402"],              so_win=("2024-04-02 09:00", "2024-04-02 18:00"),
             override_Te_psp_eV=None, gamma_e_nom=1.25,
+            rivera_Wqe_psp_Wm2=None, rivera_Wqe_psp_sd_Wm2=None, rivera_WK_psp_Wm2=None, rivera_solo_alpha=None,
         ),
         dict(
             id="E19_alfvenic_slow", regime="slow_alfvenic", is_benchmark=False,
             psp_days=["20240331"],             psp_win=("2024-03-31 11:00", "2024-03-31 17:00"),
             so_days=["20240401"],              so_win=("2024-04-01 10:00", "2024-04-01 20:00"),
             override_Te_psp_eV=None, gamma_e_nom=1.28,
+            rivera_Wqe_psp_Wm2=None, rivera_Wqe_psp_sd_Wm2=None, rivera_WK_psp_Wm2=None, rivera_solo_alpha=None,
         ),
     ]
 
-    # Also 3 PSP-only Fast Radial Scans (BOTH inner and outer radii have DIRECT LIVE SQTN Te!)
     FAST_RADIAL_SCANS = [
         dict(
             id="FRS_E10_slow_interm",
@@ -371,7 +373,6 @@ def main():
         ),
     ]
 
-    # Cache loaded days
     psp_cache_1m, psp_cache_4, so_cache = {}, {}, {}
     def get_psp(ymd, use_mag4=False):
         c = psp_cache_4 if use_mag4 else psp_cache_1m
@@ -384,22 +385,21 @@ def main():
             so_cache[ymd] = load_solo_day(ymd, eph=eph_solo)
         return so_cache[ymd]
 
-    print("\n2. Evaluating 9 PSP-SolO conjunction streams (with 400-resample block bootstrap & cadence checks)...")
+    print("\n2. Evaluating 10 PSP-SolO conjunction streams (with measured q_e tests, live alphas, and p+e heating split)...")
     conj_results = []
     cadence_conv = []
 
     for ev in CONJUNCTIONS:
-        sp_1m = slice_days(ev["psp_days"], utc_ts(ev["psp_win"][0]), utc_ts(ev["psp_win"][1]), lambda y: get_psp(y, False))
-        sp_4 = slice_days(ev["psp_days"], utc_ts(ev["psp_win"][0]), utc_ts(ev["psp_win"][1]), lambda y: get_psp(y, True))
-        so = slice_days(ev["so_days"], utc_ts(ev["so_win"][0]), utc_ts(ev["so_win"][1]), get_so)
+        t0_p, t1_p = utc_ts(ev["psp_win"][0]), utc_ts(ev["psp_win"][1])
+        t0_s, t1_s = utc_ts(ev["so_win"][0]), utc_ts(ev["so_win"][1])
+        sp_1m = slice_days(ev["psp_days"], t0_p, t1_p, lambda y: get_psp(y, False))
+        sp_4 = slice_days(ev["psp_days"], t0_p, t1_p, lambda y: get_psp(y, True))
+        so = slice_days(ev["so_days"], t0_s, t1_s, get_so)
         if sp_1m is None or so is None:
-            print(f"  [SKIP] {ev['id']}: missing data (psp={sp_1m is not None}, so={so is not None})")
+            print(f"  [SKIP] {ev['id']}: missing data")
             continue
 
-        # Prefer high-cadence MAG 4 Sa/cyc if available!
         sp = sp_4 if (sp_4 is not None and sp_4["mag_src"] == "mag4") else sp_1m
-
-        # Electron temperature at PSP: live SQTN if >=30% valid, else override / live SQTN fit
         ge = ev["gamma_e_nom"]
         if ev["override_Te_psp_eV"] is not None:
             Te_psp = np.full(len(sp["t"]), ev["override_Te_psp_eV"])
@@ -414,27 +414,29 @@ def main():
                 Te_psp = predict_Te_eV(sp["r_Rs"], sp["V_kms"][:, 0], Te_fit)
                 te_psp_src = "live_SQTN_fit"
 
-        # Electron temperature at SolO: polytropic continuation from PSP along the stream + sensitivity over gamma_e in [1.20, 1.33]
         n_psp_m = float(np.mean(sp["n_cm3"]))
         n_so_m = float(np.mean(so["n_cm3"]))
         Te_psp_m = float(np.mean(Te_psp))
-        Te_so_nom = np.full(len(so["t"]), predict_Te_eV(so["r_Rs"], so["V_kms"][:, 0], Te_fit,
-                                                        anchor_Te_eV=Te_psp_m, anchor_n=n_psp_m, target_n=n_so_m, gamma_e=ge))
+        Te_so_nom = np.full(len(so["t"]), predict_Te_eV(
+            so["r_Rs"], so["V_kms"][:, 0], Te_fit,
+            anchor_Te_eV=Te_psp_m, anchor_n=n_psp_m, target_n=n_so_m, gamma_e=ge
+        ))
 
         b_psp = compute_window_budget(sp["n_cm3"], sp["V_kms"], sp["B_nT"], sp["Tp_eV"],
                                       sp["Tpar_eV"], sp["Tperp_eV"], Te_psp, sp["r_Rs"], gamma_e=ge)
         b_so = compute_window_budget(so["n_cm3"], so["V_kms"], so["B_nT"], so["Tp_eV"],
                                      so["Tpar_eV"], so["Tperp_eV"], Te_so_nom, so["r_Rs"], gamma_e=ge)
 
-        # Block bootstrap CIs
         ci_psp = block_bootstrap_budget(sp, Te_psp, gamma_e=ge, n_boot=400, block_sec=600.0, seed=101)
         ci_so = block_bootstrap_budget(so, Te_so_nom, gamma_e=ge, n_boot=400, block_sec=1800.0, seed=202)
 
-        # Sensitivity to gamma_e in [1.20, 1.33] AND empirical live SQTN Te(r,v) extrapolation
+        # Sensitivity to gamma_e in [1.20, 1.33]
         ge_sens = {}
         for g_test in [1.20, 1.25, 1.28, 1.33]:
-            Te_so_g = np.full(len(so["t"]), predict_Te_eV(so["r_Rs"], so["V_kms"][:, 0], Te_fit,
-                                                          anchor_Te_eV=Te_psp_m, anchor_n=n_psp_m, target_n=n_so_m, gamma_e=g_test))
+            Te_so_g = np.full(len(so["t"]), predict_Te_eV(
+                so["r_Rs"], so["V_kms"][:, 0], Te_fit,
+                anchor_Te_eV=Te_psp_m, anchor_n=n_psp_m, target_n=n_so_m, gamma_e=g_test
+            ))
             bp_g = compute_window_budget(sp["n_cm3"], sp["V_kms"], sp["B_nT"], sp["Tp_eV"],
                                          sp["Tpar_eV"], sp["Tperp_eV"], Te_psp, sp["r_Rs"], gamma_e=g_test)
             bs_g = compute_window_budget(so["n_cm3"], so["V_kms"], so["B_nT"], so["Tp_eV"],
@@ -445,12 +447,177 @@ def main():
                 "rel_change_pct": round((bs_g["Etot_exact_full"] - bp_g["Etot_exact_full"]) / bp_g["Etot_exact_full"] * 100, 1),
             }
 
-        # Flux-tube conservation check: f_mass = Fmass_psp / Fmass_so, f_mag = FBR_psp / FBR_so
+        # =====================================================================
+        # POINT 1: TEST INFERRED ELECTRON HEAT FLUX AGAINST PSP MEASUREMENTS
+        # =====================================================================
+        # Compute electron beta_e at PSP
+        beta_e_psp = b_psp["beta_p"] * (b_psp["Te_eV"] / max(b_psp["Tp_eV"], 0.1))
+        eqe_hal23_psp, eqe_hal21_psp = empirical_halekas_qe_eV(
+            b_psp["Etot_exact_no_qe"], b_psp["Te_eV"], b_psp["vR_kms"], b_psp["theta_BR_deg"], beta_e_psp
+        )
+        # Convert Rivera+25 measured W_Qe (W/m^2 scaled to R_sun) to eV per proton using this window's exact F_mass
+        nvR_Rsun2_psp = float(np.mean(sp["n_cm3"] * 1e6 * sp["V_kms"][:, 0] * 1e3 * (sp["r_Rs"]**2)))
+        if ev["rivera_Wqe_psp_Wm2"] is not None:
+            eqe_meas_psp = float(ev["rivera_Wqe_psp_Wm2"] / (nvR_Rsun2_psp * EV))
+            eqe_meas_psp_sd = float(ev["rivera_Wqe_psp_sd_Wm2"] / (nvR_Rsun2_psp * EV))
+            eqe_meas_src = "Rivera+25_SPANe_direct"
+        else:
+            eqe_meas_psp = eqe_hal23_psp
+            eqe_meas_psp_sd = round(0.30 * eqe_hal23_psp, 1)
+            eqe_meas_src = "Halekas+23_Fig2_empirical"
+
+        # Empirical radial decay factor for specific heat flux q_eR/(n v_R) ~ (r2/r1)^-(alpha_q - 2) * cos(theta_2)/cos(theta_1)
+        cos_ratio = np.cos(np.deg2rad(b_so["theta_BR_deg"])) / max(np.cos(np.deg2rad(b_psp["theta_BR_deg"])), 0.1)
+        r_ratio = b_so["r_Rs"] / b_psp["r_Rs"]
+        eqe_so_flat = eqe_meas_psp
+        eqe_so_r25 = eqe_meas_psp * (r_ratio ** -0.5) * cos_ratio
+        eqe_so_r28 = eqe_meas_psp * (r_ratio ** -0.8) * cos_ratio
+
+        def _rc(e1, e2):
+            return round((e2 - e1) / e1 * 100.0, 1)
+
+        E1_noqe, E2_noqe = b_psp["Etot_exact_no_qe"], b_so["Etot_exact_no_qe"]
+        part = compute_heating_vs_acceleration(b_psp, b_so, gamma_e=ge)
+
+        # Direct live SPAN-e L3 PAD diagnostic (first PSP day covering window)
+        v_rel_med = np.nanmedian(sp["V_kms"] - sp["V_sc_kms"], axis=0)
+        b_med = np.nanmedian(sp["B_nT"], axis=0)
+        spe_pad_diag = compute_spe_pad_flux_diag(
+            ev["psp_days"][0], t0_p, t1_p, v_rel_med, b_med,
+            b_psp["n_cm3"], b_psp["vR_kms"], b_psp["r_Rs"], b_psp["Te_eV"]
+        )
+
+        # Implied local external electron heating H_e^ext = H_e^req - (-Delta E_qe)
+        H_e_req = part["H_e_required_eV"]
+        qe_test = {
+            "source_psp": eqe_meas_src,
+            "Eqe_thermo_Qext0_psp_eV": round(b_psp["Eqe_thermo"], 1),
+            "Eqe_thermo_Qext0_so_eV": round(b_so["Eqe_thermo"], 1),
+            "Eqe_thermo_over_Ek_psp": round(b_psp["Eqe_thermo"] / b_psp["Ek_exact"], 3),
+            "Eqe_thermo_over_Etot_psp": round(b_psp["Eqe_thermo"] / b_psp["Etot_exact_full"], 4),
+            "Eqe_meas_psp_eV": round(eqe_meas_psp, 1),
+            "Eqe_meas_psp_sd_eV": round(eqe_meas_psp_sd, 1),
+            "Eqe_meas_over_Ek_psp": round(eqe_meas_psp / b_psp["Ek_exact"], 3),
+            "Eqe_hal23_emp_psp_eV": round(eqe_hal23_psp, 1),
+            "Eqe_hal21_satreg_psp_eV": round(eqe_hal21_psp, 1),
+            "Eqe_meas_so_flat_eV": round(eqe_so_flat, 1),
+            "Eqe_meas_so_r25_eV": round(eqe_so_r25, 1),
+            "Eqe_meas_so_r28_eV": round(eqe_so_r28, 1),
+            "rel_change_pct_no_qe": _rc(E1_noqe, E2_noqe),
+            "rel_change_pct_meas_flat": _rc(E1_noqe + eqe_meas_psp, E2_noqe + eqe_so_flat),
+            "rel_change_pct_meas_decay_r25": _rc(E1_noqe + eqe_meas_psp, E2_noqe + eqe_so_r25),
+            "rel_change_pct_meas_decay_r28": _rc(E1_noqe + eqe_meas_psp, E2_noqe + eqe_so_r28),
+            "rel_change_pct_meas_solo_zero": _rc(E1_noqe + eqe_meas_psp, E2_noqe),
+            "rel_change_pct_thermo_Qext0": _rc(b_psp["Etot_exact_full"], b_so["Etot_exact_full"]),
+            "implied_He_ext_if_meas_flat_eV": round(H_e_req, 1),
+            "implied_He_ext_if_meas_r25_eV": round(H_e_req - (eqe_meas_psp - eqe_so_r25), 1),
+            "spe_pad_live_diag": spe_pad_diag,
+        }
+
+        # =====================================================================
+        # POINT 2: EXACT MULTI-SPECIES (p + alpha + e) PER-AMU ENERGY BUDGET
+        # =====================================================================
+        alpha_info = None
+        alpha_budget = None
+        if "n_alpha_cm3" in sp and np.isfinite(sp["n_alpha_cm3"]).mean() > 0.2:
+            oka = np.isfinite(sp["n_alpha_cm3"]) & np.isfinite(sp["V_alpha_kms"][:, 0]) & np.isfinite(sp["T_alpha_eV"])
+            a_he_arr = np.clip(sp["n_alpha_cm3"] / np.maximum(sp["n_spi_cm3"], 1e-3), 0.0, 0.20)
+            a_he_med = float(np.nanmedian(a_he_arr[oka]))
+            v_a_psp = np.where(oka[:, None], sp["V_alpha_kms"], sp["V_kms"])
+            T_a_psp = np.where(oka, sp["T_alpha_eV"], float(np.nanmedian(sp["T_alpha_eV"][oka])))
+            Tpar_a_psp = np.where(oka & np.isfinite(sp["Tpar_alpha_eV"]), sp["Tpar_alpha_eV"], T_a_psp)
+            Tperp_a_psp = np.where(oka & np.isfinite(sp["Tperp_alpha_eV"]), sp["Tperp_alpha_eV"], T_a_psp)
+            a_he_use_psp = np.where(oka, a_he_arr, a_he_med)
+
+            # On PSP, n_cm3 is electron density if SQTN present and >= n_spi
+            n_is_e_psp = bool(sp["has_sqtn"] and np.isfinite(sp["n_qtn_cm3"]).mean() > 0.25)
+            ap_psp = compute_multispecies_alpha_budget(
+                sp["n_cm3"], sp["V_kms"], sp["B_nT"], sp["Tp_eV"], sp["Tpar_eV"], sp["Tperp_eV"],
+                Te_psp, sp["r_Rs"], A_He=a_he_use_psp, Va_kms=v_a_psp, Ta_eV=T_a_psp,
+                Tpar_a_eV=Tpar_a_psp, Tperp_a_eV=Tperp_a_psp,
+                n_is_electron=n_is_e_psp, gamma_e=ge, Eqe_per_e_eV=eqe_meas_psp,
+            )
+
+            # SolO alphas: direct Rivera+25 measurement if available; else bracketed drift/zero-drift/equal-speed
+            dv_ap_psp = ap_psp["dv_ap_kms"]
+            # (a) Primary SolO alpha model: Rivera+25 direct if E11 slow/SASW, else Alfven-scaled drift along B
+            if ev["rivera_solo_alpha"] is not None:
+                ra = ev["rivera_solo_alpha"]
+                a_he_so = ra["A_He"]
+                dv_so = ra["v_alpha_kms"] - b_so["vR_kms"]
+                Ta_so = ra["T_alpha_eV"]
+                so_alpha_src = "Rivera+25_SolO_PAS_measured"
+            else:
+                a_he_so = a_he_med
+                dv_so = max(0.0, dv_ap_psp * min(1.0, b_so["vA_kms"] / max(b_psp["vA_kms"], 1.0)))
+                Ta_so = ap_psp["T_alpha_eV"] * (b_so["Tp_eV"] / max(b_psp["Tp_eV"], 0.1))
+                so_alpha_src = "conserved_AHe_vA_scaled_drift"
+
+            b_norm_so = np.linalg.norm(so["B_nT"], axis=1)
+            bh_so = so["B_nT"] / np.maximum(b_norm_so[:, None], 1e-12)
+            pol_so = np.sign(b_so["BR_nT"]) if b_so["BR_nT"] != 0 else 1.0
+            Va_so_drift = so["V_kms"] + (pol_so * dv_so) * bh_so
+            ap_so_nom = compute_multispecies_alpha_budget(
+                so["n_cm3"], so["V_kms"], so["B_nT"], so["Tp_eV"], so["Tpar_eV"], so["Tperp_eV"],
+                Te_so_nom, so["r_Rs"], A_He=a_he_so, Va_kms=Va_so_drift, Ta_eV=Ta_so,
+                n_is_electron=False, gamma_e=ge, Eqe_per_e_eV=eqe_so_r25,
+            )
+            # (b) Zero-drift SolO bound (v_alpha = v_p at SolO -> max drift kinetic release)
+            ap_so_zero = compute_multispecies_alpha_budget(
+                so["n_cm3"], so["V_kms"], so["B_nT"], so["Tp_eV"], so["Tpar_eV"], so["Tperp_eV"],
+                Te_so_nom, so["r_Rs"], A_He=a_he_so, Va_kms=so["V_kms"], Ta_eV=Ta_so,
+                n_is_electron=False, gamma_e=ge, Eqe_per_e_eV=eqe_so_r25,
+            )
+            # (c) Equal-speed baseline at BOTH spacecraft (Dakeyo+26 App. B approximation)
+            ap_psp_eq = compute_multispecies_alpha_budget(
+                sp["n_cm3"], sp["V_kms"], sp["B_nT"], sp["Tp_eV"], sp["Tpar_eV"], sp["Tperp_eV"],
+                Te_psp, sp["r_Rs"], A_He=a_he_use_psp, Va_kms=sp["V_kms"], Ta_eV=T_a_psp,
+                Tpar_a_eV=Tpar_a_psp, Tperp_a_eV=Tperp_a_psp,
+                n_is_electron=n_is_e_psp, gamma_e=ge, Eqe_per_e_eV=eqe_meas_psp,
+            )
+
+            alpha_info = {
+                "A_He_med": round(a_he_med, 4),
+                "v_alpha_kms": round(float(np.nanmedian(sp["V_alpha_kms"][oka, 0])), 1),
+                "dv_ap_psp_kms": round(dv_ap_psp, 1),
+                "T_alpha_eV": round(float(np.nanmedian(sp["T_alpha_eV"][oka])), 1),
+                "alpha_mass_flux_frac_psp": round(ap_psp["alpha_mass_flux_frac"], 4),
+            }
+            alpha_budget = {
+                "solo_alpha_source": so_alpha_src,
+                "psp_amu": {k: round(v, 2) for k, v in ap_psp.items()},
+                "solo_amu_nominal": {k: round(v, 2) for k, v in ap_so_nom.items()},
+                "rel_change_no_qe_pct": _rc(ap_psp["Etot_alpha_no_qe_amu"], ap_so_nom["Etot_alpha_no_qe_amu"]),
+                "rel_change_meas_r25_pct": _rc(ap_psp["Etot_alpha_meas_qe_amu"], ap_so_nom["Etot_alpha_meas_qe_amu"]),
+                "rel_change_thermo_Qext0_pct": _rc(ap_psp["Etot_alpha_thermo_amu"], ap_so_nom["Etot_alpha_thermo_amu"]),
+                "rel_change_no_qe_solo_zerodrift_pct": _rc(ap_psp["Etot_alpha_no_qe_amu"], ap_so_zero["Etot_alpha_no_qe_amu"]),
+                "rel_change_no_qe_equal_speed_pct": _rc(ap_psp_eq["Etot_alpha_no_qe_amu"], ap_so_zero["Etot_alpha_no_qe_amu"]),
+                "shift_vs_proton_only_no_qe_pp": round(
+                    _rc(ap_psp["Etot_alpha_no_qe_amu"], ap_so_nom["Etot_alpha_no_qe_amu"]) - _rc(E1_noqe, E2_noqe), 2
+                ),
+                "shift_vs_proton_only_thermo_pp": round(
+                    _rc(ap_psp["Etot_alpha_thermo_amu"], ap_so_nom["Etot_alpha_thermo_amu"])
+                    - _rc(b_psp["Etot_exact_full"], b_so["Etot_exact_full"]), 2
+                ),
+            }
+
+        # Surface-referenced gravity normalization check (Rivera et al. 2024/2025 convention: +GM/Rsun = +1990.5 eV)
+        E_g_surf_offset = M_PE * GMSUN / (RSUN * EV)
+        surf_grav_check = {
+            "GM_over_Rsun_eV": round(E_g_surf_offset, 2),
+            "rel_change_no_qe_surface_grav_pct": _rc(E1_noqe + E_g_surf_offset, E2_noqe + E_g_surf_offset),
+            "rel_change_meas_flat_surface_grav_pct": _rc(
+                E1_noqe + eqe_meas_psp + E_g_surf_offset, E2_noqe + eqe_so_flat + E_g_surf_offset
+            ),
+            "rel_change_thermo_surface_grav_pct": _rc(
+                b_psp["Etot_exact_full"] + E_g_surf_offset, b_so["Etot_exact_full"] + E_g_surf_offset
+            ),
+        }
+
         f_mass = b_psp["Fmass_1au"] / b_so["Fmass_1au"]
         f_mag = abs(b_psp["FBR_1au"]) / max(abs(b_so["FBR_1au"]), 1e-6)
         pol_match = bool(np.sign(b_psp["BR_nT"]) == np.sign(b_so["BR_nT"]))
 
-        # SolO HIS composition if available
         his_info = None
         if "o7o6" in so and np.isfinite(so["o7o6"]).any():
             his_info = {
@@ -458,22 +625,13 @@ def main():
                 "Fe_O_med": round(float(np.nanmedian(so["feo"])), 4) if np.isfinite(so["feo"]).any() else None,
             }
 
-        # Alpha-particle check on PSP if live SPAN-i alpha moments exist
-        alpha_info = None
-        if "n_alpha_cm3" in sp and np.isfinite(sp["n_alpha_cm3"]).mean() > 0.2:
-            a_he = float(np.nanmedian(sp["n_alpha_cm3"] / sp["n_spi_cm3"]))
-            v_a = float(np.nanmedian(sp["V_alpha_kms"][:, 0]))
-            T_a = float(np.nanmedian(sp["T_alpha_eV"]))
-            alpha_info = {"A_He_med": round(a_he, 4), "v_alpha_kms": round(v_a, 1), "T_alpha_eV": round(T_a, 1)}
-
-        # Heating vs acceleration split
-        part = compute_heating_vs_acceleration(b_psp, b_so, gamma_e=ge)
-
-        # Cadence convergence check (mag4 vs mag1m at PSP)
         if sp_4 is not None and sp_4["mag_src"] == "mag4":
-            b_psp_1m = compute_window_budget(sp_1m["n_cm3"], sp_1m["V_kms"], sp_1m["B_nT"], sp_1m["Tp_eV"],
-                                             sp_1m["Tpar_eV"], sp_1m["Tperp_eV"], Te_psp[:len(sp_1m["t"])] if len(Te_psp)==len(sp_1m["t"]) else np.full(len(sp_1m["t"]), Te_psp_m),
-                                             sp_1m["r_Rs"], gamma_e=ge)
+            b_psp_1m = compute_window_budget(
+                sp_1m["n_cm3"], sp_1m["V_kms"], sp_1m["B_nT"], sp_1m["Tp_eV"],
+                sp_1m["Tpar_eV"], sp_1m["Tperp_eV"],
+                Te_psp[:len(sp_1m["t"])] if len(Te_psp) == len(sp_1m["t"]) else np.full(len(sp_1m["t"]), Te_psp_m),
+                sp_1m["r_Rs"], gamma_e=ge,
+            )
             cadence_conv.append({
                 "id": ev["id"],
                 "Ew2_1m": round(b_psp_1m["Ew2_dak"], 2),
@@ -486,19 +644,17 @@ def main():
                 "sigma_c_4cyc": round(b_psp["sigma_c"], 3),
             })
 
-        # Relative changes & propagated bootstrap uncertainty
-        def rel_change(key):
+        def rel_change_boot(key):
             v1, v2 = b_psp[key], b_so[key]
             s1, s2 = ci_psp[key]["sd"], ci_so[key]["sd"]
             rc = (v2 - v1) / v1 * 100.0
             sd_rc = abs(v2 / v1) * np.sqrt((s2 / max(abs(v2), 1e-6))**2 + (s1 / max(abs(v1), 1e-6))**2) * 100.0
             return round(rc, 1), round(sd_rc, 1)
 
-        rc_dak, sd_dak = rel_change("Etot_dak")
-        rc_noqe, sd_noqe = rel_change("Etot_exact_no_qe")
-        rc_full, sd_full = rel_change("Etot_exact_full")
+        rc_dak, sd_dak = rel_change_boot("Etot_dak")
+        rc_noqe, sd_noqe = rel_change_boot("Etot_exact_no_qe")
+        rc_full, sd_full = rel_change_boot("Etot_exact_full")
 
-        # Ballistic source-surface alignment check using COHO1HR HGI ephemeris (mapped to 2.5 Rs)
         def sc_ss_pos(eph, t_mid, r_Rs, v_kms):
             lat = float(np.interp(t_mid, eph["t"], eph["lat"]))
             rad = np.deg2rad(eph["hgi_lon"])
@@ -530,6 +686,9 @@ def main():
             "f_mass_over_f_mag": round(f_mass / max(f_mag, 1e-6), 3),
             "his_composition": his_info,
             "psp_alpha": alpha_info,
+            "alpha_multispecies_budget": alpha_budget,
+            "electron_heat_flux_tests": qe_test,
+            "surface_gravity_check": surf_grav_check,
             "psp": b_psp,
             "solo": b_so,
             "ci_psp": ci_psp,
@@ -537,34 +696,64 @@ def main():
             "rel_change_pct": {
                 "dakeyo_ideal_no_qe": [rc_dak, sd_dak],
                 "exact_cgl_no_qe": [rc_noqe, sd_noqe],
-                "exact_cgl_with_qe": [rc_full, sd_full],
+                "exact_cgl_meas_qe_flat": qe_test["rel_change_pct_meas_flat"],
+                "exact_cgl_meas_qe_decay_r25": qe_test["rel_change_pct_meas_decay_r25"],
+                "exact_cgl_with_thermo_qe_Qext0": [rc_full, sd_full],
             },
             "gamma_e_sensitivity": ge_sens,
             "heating_vs_accel": part,
         }
         conj_results.append(row)
-        print(f"  {ev['id']:18s} | r={b_psp['r_Rs']:4.1f}->{b_so['r_Rs']:5.1f} Rs | V={b_psp['vR_kms']:3.0f}->{b_so['vR_kms']:3.0f} | "
-              f"sig_c={b_psp['sigma_c']:+.2f} | pol={pol_match} fm/fB={f_mass/max(f_mag,1e-6):.2f} | "
-              f"Dak:{rc_dak:+5.1f}±{sd_dak:4.1f}% -> Exact+qe:{rc_full:+5.1f}±{sd_full:4.1f}% | "
-              f"dE_mech={part['dE_mech_eV']:+5.0f} (W_Pe={part['W_Pe_ambipolar_eV']:+4.0f}, W_Pp={part['W_Pp_aniso_eV']:+4.0f}, W_w={part['W_wave_eV']:+4.0f}) | "
-              f"H_p={part['H_tot_p_cgl_eV']:+5.0f} (par={part['H_par_p_eV']:+4.0f}, perp={part['H_perp_p_eV']:+4.0f})")
+        ab_str = (f"alpha_noqe:{alpha_budget['rel_change_no_qe_pct']:+5.1f}% "
+                  f"(d={alpha_budget['shift_vs_proton_only_no_qe_pp']:+4.1f}pp)") if alpha_budget else "no_alpha"
+        print(f"  {ev['id']:18s} | no_qe:{rc_noqe:+5.1f}±{sd_noqe:3.1f}% | meas_flat:{qe_test['rel_change_pct_meas_flat']:+5.1f}% | "
+              f"meas_r25:{qe_test['rel_change_pct_meas_decay_r25']:+5.1f}% | Qext0:{rc_full:+5.1f}±{sd_full:3.1f}% | {ab_str} | "
+              f"heat_p:{part['heat_fraction_proton_only']*100:4.1f}% / heat_p+e:{part['heat_fraction_p_plus_e']*100:4.1f}%")
 
-    # 3. Evaluate PSP-only Fast Radial Scans (DIRECT live SQTN Te at BOTH inner & outer radii!)
-    print("\n3. Evaluating PSP-only Fast Radial Scans (direct live SQTN Te at BOTH radii — zero extrapolation!)...")
+    # Compute ensemble summaries across all 10 streams and strict-1D (N=7) subset
+    def ens_stat(vals):
+        a = np.asarray(vals, dtype=np.float64)
+        return {
+            "mean": round(float(np.mean(a)), 2),
+            "se": round(float(np.std(a, ddof=1) / np.sqrt(len(a))), 2),
+            "median": round(float(np.median(a)), 2),
+            "min": round(float(np.min(a)), 2),
+            "max": round(float(np.max(a)), 2),
+        }
+
+    strict = [r for r in conj_results if 0.80 <= r["f_mass_over_f_mag"] <= 1.25]
+    ensemble = {}
+    for lbl, grp in [("all_10", conj_results), ("strict_1d_N7", strict)]:
+        ensemble[lbl] = {
+            "n": len(grp),
+            "dakeyo_ideal_no_qe_pct": ens_stat([r["rel_change_pct"]["dakeyo_ideal_no_qe"][0] for r in grp]),
+            "exact_cgl_no_qe_pct": ens_stat([r["rel_change_pct"]["exact_cgl_no_qe"][0] for r in grp]),
+            "exact_cgl_meas_qe_flat_pct": ens_stat([r["electron_heat_flux_tests"]["rel_change_pct_meas_flat"] for r in grp]),
+            "exact_cgl_meas_qe_r25_pct": ens_stat([r["electron_heat_flux_tests"]["rel_change_pct_meas_decay_r25"] for r in grp]),
+            "exact_cgl_thermo_Qext0_pct": ens_stat([r["rel_change_pct"]["exact_cgl_with_thermo_qe_Qext0"][0] for r in grp]),
+            "alpha_no_qe_pct": ens_stat([r["alpha_multispecies_budget"]["rel_change_no_qe_pct"] for r in grp if r["alpha_multispecies_budget"]]),
+            "alpha_meas_r25_pct": ens_stat([r["alpha_multispecies_budget"]["rel_change_meas_r25_pct"] for r in grp if r["alpha_multispecies_budget"]]),
+            "alpha_thermo_Qext0_pct": ens_stat([r["alpha_multispecies_budget"]["rel_change_thermo_Qext0_pct"] for r in grp if r["alpha_multispecies_budget"]]),
+            "alpha_shift_no_qe_pp": ens_stat([r["alpha_multispecies_budget"]["shift_vs_proton_only_no_qe_pp"] for r in grp if r["alpha_multispecies_budget"]]),
+            "heat_frac_proton_only_pct": ens_stat([r["heating_vs_accel"]["heat_fraction_proton_only"] * 100.0 for r in grp]),
+            "heat_frac_p_plus_e_pct": ens_stat([r["heating_vs_accel"]["heat_fraction_p_plus_e"] * 100.0 for r in grp]),
+        }
+    print("\n=== ENSEMBLE SUMMARIES ===")
+    print(json.dumps(ensemble, indent=2))
+
+    # 3. PSP-only Fast Radial Scans
+    print("\n3. Evaluating PSP-only Fast Radial Scans (direct live SQTN Te at BOTH radii)...")
     frs_results = []
     for ev in FAST_RADIAL_SCANS:
         s1 = slice_days(ev["in_days"], utc_ts(ev["in_win"][0]), utc_ts(ev["in_win"][1]), lambda y: get_psp(y, False))
         s2 = slice_days(ev["out_days"], utc_ts(ev["out_win"][0]), utc_ts(ev["out_win"][1]), lambda y: get_psp(y, False))
         if s1 is None or s2 is None:
-            print(f"  [SKIP] {ev['id']}: missing data")
             continue
         ok1, ok2 = np.isfinite(s1["Te_eV"]), np.isfinite(s2["Te_eV"])
         if ok1.sum() < 20 or ok2.sum() < 20:
-            print(f"  [SKIP] {ev['id']}: insufficient live SQTN")
             continue
         Te1 = np.where(ok1, s1["Te_eV"], np.nanmedian(s1["Te_eV"]))
         Te2 = np.where(ok2, s2["Te_eV"], np.nanmedian(s2["Te_eV"]))
-        # Directly measure local empirical gamma_e between r1 and r2!
         ge_meas = float(1.0 + np.log(np.mean(Te2) / np.mean(Te1)) / np.log(np.mean(s2["n_cm3"]) / np.mean(s1["n_cm3"])))
         ge_use = float(np.clip(ge_meas, 1.12, 1.55))
         b1 = compute_window_budget(s1["n_cm3"], s1["V_kms"], s1["B_nT"], s1["Tp_eV"],
@@ -575,6 +764,7 @@ def main():
         ci2 = block_bootstrap_budget(s2, Te2, gamma_e=ge_use, n_boot=400, block_sec=600.0, seed=302)
         part = compute_heating_vs_acceleration(b1, b2, gamma_e=ge_use)
         rc_dak = (b2["Etot_dak"] - b1["Etot_dak"]) / b1["Etot_dak"] * 100.0
+        rc_noqe = (b2["Etot_exact_no_qe"] - b1["Etot_exact_no_qe"]) / b1["Etot_exact_no_qe"] * 100.0
         rc_full = (b2["Etot_exact_full"] - b1["Etot_exact_full"]) / b1["Etot_exact_full"] * 100.0
         frs_results.append({
             "id": ev["id"],
@@ -583,23 +773,27 @@ def main():
             "f_mass": round(b1["Fmass_1au"] / b2["Fmass_1au"], 3),
             "f_mag": round(abs(b1["FBR_1au"]) / max(abs(b2["FBR_1au"]), 1e-6), 3),
             "inner": b1, "outer": b2, "ci_inner": ci1, "ci_outer": ci2,
-            "rel_change_pct": {"dakeyo_no_qe": round(rc_dak, 1), "exact_cgl_with_qe": round(rc_full, 1)},
+            "rel_change_pct": {
+                "dakeyo_no_qe": round(rc_dak, 1),
+                "exact_cgl_no_qe": round(rc_noqe, 1),
+                "exact_cgl_thermo_Qext0": round(rc_full, 1),
+            },
             "heating_vs_accel": part,
         })
-        print(f"  {ev['id']:22s} | r={b1['r_Rs']:4.1f}->{b2['r_Rs']:4.1f} Rs | V={b1['vR_kms']:3.0f}->{b2['vR_kms']:3.0f} | "
-              f"Te={b1['Te_eV']:.1f}->{b2['Te_eV']:.1f} eV (ge_meas={ge_meas:.2f}) | "
-              f"Dak:{rc_dak:+5.1f}% -> Exact+qe:{rc_full:+5.1f}% | fm={b1['Fmass_1au']/b2['Fmass_1au']:.2f}, fB={abs(b1['FBR_1au'])/max(abs(b2['FBR_1au']),1e-6):.2f}")
+        print(f"  {ev['id']:22s} | r={b1['r_Rs']:4.1f}->{b2['r_Rs']:4.1f} Rs | ge_meas={ge_meas:.2f} | "
+              f"no_qe:{rc_noqe:+5.1f}% | Qext0:{rc_full:+5.1f}%")
 
     out = {
         "live_sqtn_Te_fit": Te_fit,
+        "ensemble_summaries": ensemble,
         "conjunctions": conj_results,
         "fast_radial_scans": frs_results,
         "cadence_convergence_psp_mag4_vs_1m": cadence_conv,
     }
-    os.makedirs("submission/PC-000993", exist_ok=True)
-    with open("submission/PC-000993/conjunction_budget_results.json", "w") as f:
+    out_path = os.path.join(SCRIPT_DIR, "conjunction_budget_results.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("\nSaved submission/PC-000993/conjunction_budget_results.json")
+    print(f"\nSaved {out_path}")
 
 
 if __name__ == "__main__":

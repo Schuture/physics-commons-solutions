@@ -1,22 +1,185 @@
 {
   "live_sqtn_Te_fit": {
-    "n_samples": 59254,
-    "r_min_Rs": 11.435544710401903,
-    "r_max_Rs": 52.15993821606327,
+    "n_sqtn_days": 59,
+    "n_samples": 64607,
+    "r_min_Rs": 9.865634439824332,
+    "r_max_Rs": 57.72638206222171,
     "Te_rv_fit": {
-      "A_eV_at_1Rs_300kms": 389.8602200401467,
-      "alpha_r": -0.7212113789468996,
-      "beta_v": 0.0067255058469151505,
-      "rms_frac_scatter": 0.1310194898350474
+      "A_eV_at_1Rs_300kms": 418.266489677933,
+      "alpha_r": -0.7429156173918395,
+      "beta_v": 0.028598910256171065,
+      "rms_frac_scatter": 0.1349475531652534
     },
     "Te_over_v_powerlaw": {
-      "logA": 0.9234716984233573,
-      "slope_r": -0.9341230238867096
+      "logA": 0.779414997170666,
+      "slope_r": -0.8915678049371287
     },
     "gamma_e_live_sqtn": {
-      "all": 1.2320475351675189,
-      "slow_v_lt_300": 1.303643769737769,
-      "fast_v_gt_380": 1.301454286231886
+      "all": 1.2609666189811521,
+      "slow_v_lt_300": 1.2732647624915372,
+      "fast_v_gt_380": 1.32352371100456
+    }
+  },
+  "ensemble_summaries": {
+    "all_10": {
+      "n": 10,
+      "dakeyo_ideal_no_qe_pct": {
+        "mean": 10.5,
+        "se": 6.28,
+        "median": 7.7,
+        "min": -12.9,
+        "max": 55.6
+      },
+      "exact_cgl_no_qe_pct": {
+        "mean": 11.67,
+        "se": 6.37,
+        "median": 8.95,
+        "min": -10.8,
+        "max": 55.5
+      },
+      "exact_cgl_meas_qe_flat_pct": {
+        "mean": 10.52,
+        "se": 5.55,
+        "median": 8.85,
+        "min": -10.6,
+        "max": 44.8
+      },
+      "exact_cgl_meas_qe_r25_pct": {
+        "mean": 7.09,
+        "se": 5.14,
+        "median": 8.15,
+        "min": -11.4,
+        "max": 31.7
+      },
+      "exact_cgl_thermo_Qext0_pct": {
+        "mean": 3.11,
+        "se": 4.45,
+        "median": 4.15,
+        "min": -14.8,
+        "max": 24.5
+      },
+      "alpha_no_qe_pct": {
+        "mean": 6.2,
+        "se": 6.67,
+        "median": 0.2,
+        "min": -13.6,
+        "max": 52.4
+      },
+      "alpha_meas_r25_pct": {
+        "mean": 2.16,
+        "se": 5.41,
+        "median": -3.5,
+        "min": -15.6,
+        "max": 30.7
+      },
+      "alpha_thermo_Qext0_pct": {
+        "mean": -1.15,
+        "se": 4.68,
+        "median": -6.15,
+        "min": -19.0,
+        "max": 24.0
+      },
+      "alpha_shift_no_qe_pp": {
+        "mean": -5.47,
+        "se": 1.28,
+        "median": -4.75,
+        "min": -14.3,
+        "max": -0.9
+      },
+      "heat_frac_proton_only_pct": {
+        "mean": 14.71,
+        "se": 1.29,
+        "median": 15.7,
+        "min": 8.26,
+        "max": 19.96
+      },
+      "heat_frac_p_plus_e_pct": {
+        "mean": 25.39,
+        "se": 1.88,
+        "median": 24.36,
+        "min": 17.77,
+        "max": 36.36
+      }
+    },
+    "strict_1d_N7": {
+      "n": 7,
+      "dakeyo_ideal_no_qe_pct": {
+        "mean": 12.54,
+        "se": 8.65,
+        "median": 6.9,
+        "min": -12.9,
+        "max": 55.6
+      },
+      "exact_cgl_no_qe_pct": {
+        "mean": 15.46,
+        "se": 8.7,
+        "median": 12.3,
+        "min": -10.8,
+        "max": 55.5
+      },
+      "exact_cgl_meas_qe_flat_pct": {
+        "mean": 13.84,
+        "se": 7.53,
+        "median": 11.9,
+        "min": -10.6,
+        "max": 44.8
+      },
+      "exact_cgl_meas_qe_r25_pct": {
+        "mean": 10.81,
+        "se": 6.65,
+        "median": 10.6,
+        "min": -11.4,
+        "max": 31.7
+      },
+      "exact_cgl_thermo_Qext0_pct": {
+        "mean": 5.84,
+        "se": 5.85,
+        "median": 8.4,
+        "min": -14.8,
+        "max": 24.5
+      },
+      "alpha_no_qe_pct": {
+        "mean": 10.44,
+        "se": 9.14,
+        "median": 6.4,
+        "min": -13.6,
+        "max": 52.4
+      },
+      "alpha_meas_r25_pct": {
+        "mean": 6.4,
+        "se": 7.22,
+        "median": 5.2,
+        "min": -15.6,
+        "max": 30.7
+      },
+      "alpha_thermo_Qext0_pct": {
+        "mean": 2.11,
+        "se": 6.33,
+        "median": 3.5,
+        "min": -19.0,
+        "max": 24.0
+      },
+      "alpha_shift_no_qe_pp": {
+        "mean": -5.01,
+        "se": 1.11,
+        "median": -5.9,
+        "min": -9.6,
+        "max": -0.9
+      },
+      "heat_frac_proton_only_pct": {
+        "mean": 15.01,
+        "se": 1.37,
+        "median": 16.79,
+        "min": 9.31,
+        "max": 18.93
+      },
+      "heat_frac_p_plus_e_pct": {
+        "mean": 24.52,
+        "se": 2.16,
+        "median": 24.34,
+        "min": 17.77,
+        "max": 36.36
+      }
     }
   },
   "conjunctions": [
@@ -48,7 +211,95 @@
       "psp_alpha": {
         "A_He_med": 0.0167,
         "v_alpha_kms": 337.7,
-        "T_alpha_eV": 384.8
+        "dv_ap_psp_kms": 91.5,
+        "T_alpha_eV": 384.8,
+        "alpha_mass_flux_frac_psp": 0.0845
+      },
+      "alpha_multispecies_budget": {
+        "solo_alpha_source": "Rivera+25_SolO_PAS_measured",
+        "psp_amu": {
+          "A_He_mean": 0.02,
+          "alpha_mass_flux_frac": 0.08,
+          "v_alpha_R_kms": 340.17,
+          "dv_ap_kms": 91.55,
+          "T_alpha_eV": 407.26,
+          "Ek_p_amu": 309.74,
+          "Ek_a_amu": 53.82,
+          "Ek_tot_amu": 363.56,
+          "EHp_amu": 107.64,
+          "EHa_amu": 20.22,
+          "EHe_ideal_amu": 154.8,
+          "Eqe_thermo_amu": 176.34,
+          "Eg_amu": -149.23,
+          "ES_amu": 64.67,
+          "Etot_alpha_no_qe_amu": 561.65,
+          "Etot_alpha_thermo_amu": 737.98,
+          "Eqe_meas_amu": 123.16,
+          "Etot_alpha_meas_qe_amu": 684.81
+        },
+        "solo_amu_nominal": {
+          "A_He_mean": 0.02,
+          "alpha_mass_flux_frac": 0.08,
+          "v_alpha_R_kms": 439.19,
+          "dv_ap_kms": 58.02,
+          "T_alpha_eV": 56.01,
+          "Ek_p_amu": 697.23,
+          "Ek_a_amu": 84.59,
+          "Ek_tot_amu": 781.83,
+          "EHp_amu": 28.23,
+          "EHa_amu": 2.95,
+          "EHe_ideal_amu": 52.13,
+          "Eqe_thermo_amu": 59.38,
+          "Eg_amu": -15.98,
+          "ES_amu": 6.75,
+          "Etot_alpha_no_qe_amu": 855.92,
+          "Etot_alpha_thermo_amu": 915.3,
+          "Eqe_meas_amu": 39.22,
+          "Etot_alpha_meas_qe_amu": 895.14
+        },
+        "rel_change_no_qe_pct": 52.4,
+        "rel_change_meas_r25_pct": 30.7,
+        "rel_change_thermo_Qext0_pct": 24.0,
+        "rel_change_no_qe_solo_zerodrift_pct": 48.7,
+        "rel_change_no_qe_equal_speed_pct": 55.6,
+        "shift_vs_proton_only_no_qe_pp": -3.1,
+        "shift_vs_proton_only_thermo_pp": -0.5
+      },
+      "electron_heat_flux_tests": {
+        "source_psp": "Rivera+25_SPANe_direct",
+        "Eqe_thermo_Qext0_psp_eV": 184.1,
+        "Eqe_thermo_Qext0_so_eV": 62.0,
+        "Eqe_thermo_over_Ek_psp": 0.544,
+        "Eqe_thermo_over_Etot_psp": 0.2546,
+        "Eqe_meas_psp_eV": 128.6,
+        "Eqe_meas_psp_sd_eV": 42.6,
+        "Eqe_meas_over_Ek_psp": 0.38,
+        "Eqe_hal23_emp_psp_eV": 63.2,
+        "Eqe_hal21_satreg_psp_eV": 185.8,
+        "Eqe_meas_so_flat_eV": 128.6,
+        "Eqe_meas_so_r25_eV": 40.9,
+        "Eqe_meas_so_r28_eV": 20.9,
+        "rel_change_pct_no_qe": 55.5,
+        "rel_change_pct_meas_flat": 44.8,
+        "rel_change_pct_meas_decay_r25": 31.7,
+        "rel_change_pct_meas_decay_r28": 28.7,
+        "rel_change_pct_meas_solo_zero": 25.5,
+        "rel_change_pct_thermo_Qext0": 24.5,
+        "implied_He_ext_if_meas_flat_eV": 122.1,
+        "implied_He_ext_if_meas_r25_eV": 34.5,
+        "spe_pad_live_diag": {
+          "n_spe_samples": 344,
+          "W_pframe_Ege50_Rsun_Wm2": 1.14,
+          "W_zc_Ege50_Rsun_Wm2": 0.348,
+          "Eqe_pframe_Ege50_eV": 95.3,
+          "Eqe_zc_Ege50_eV": 29.0
+        }
+      },
+      "surface_gravity_check": {
+        "GM_over_Rsun_eV": 1992.57,
+        "rel_change_no_qe_surface_grav_pct": 11.8,
+        "rel_change_meas_flat_surface_grav_pct": 11.2,
+        "rel_change_thermo_surface_grav_pct": 6.5
       },
       "psp": {
         "n_pts": 1373,
@@ -357,7 +608,9 @@
           55.5,
           3.0
         ],
-        "exact_cgl_with_qe": [
+        "exact_cgl_meas_qe_flat": 44.8,
+        "exact_cgl_meas_qe_decay_r25": 31.7,
+        "exact_cgl_with_thermo_qe_Qext0": [
           24.5,
           1.9
         ]
@@ -403,11 +656,16 @@
         "H_tot_p_cgl_eV": 57.11,
         "H_tot_p_iso_eV": 63.82,
         "H_e_required_eV": 122.1,
+        "H_tot_p_plus_e_eV": 179.21,
         "dE_wave_flux_loss_eV": 75.94,
         "D_wave_dissipation_eV": 26.57,
         "wave_heat_to_proton_heat_ratio": 0.465,
-        "accel_fraction_of_proton_budget": 0.907,
-        "heat_fraction_of_proton_budget": 0.093
+        "accel_fraction_proton_only": 0.9069,
+        "heat_fraction_proton_only": 0.0931,
+        "accel_fraction_p_plus_e": 0.7563,
+        "heat_fraction_p_plus_e": 0.2437,
+        "proton_heat_fraction_in_p_plus_e": 0.0777,
+        "electron_heat_fraction_in_p_plus_e": 0.166
       }
     },
     {
@@ -438,7 +696,95 @@
       "psp_alpha": {
         "A_He_med": 0.007,
         "v_alpha_kms": 430.0,
-        "T_alpha_eV": 766.9
+        "dv_ap_psp_kms": 121.6,
+        "T_alpha_eV": 766.9,
+        "alpha_mass_flux_frac_psp": 0.0384
+      },
+      "alpha_multispecies_budget": {
+        "solo_alpha_source": "Rivera+25_SolO_PAS_measured",
+        "psp_amu": {
+          "A_He_mean": 0.01,
+          "alpha_mass_flux_frac": 0.04,
+          "v_alpha_R_kms": 430.1,
+          "dv_ap_kms": 121.64,
+          "T_alpha_eV": 794.85,
+          "Ek_p_amu": 533.43,
+          "Ek_a_amu": 41.09,
+          "Ek_tot_amu": 574.52,
+          "EHp_amu": 150.24,
+          "EHa_amu": 17.11,
+          "EHe_ideal_amu": 99.32,
+          "Eqe_thermo_amu": 113.14,
+          "Eg_amu": -145.7,
+          "ES_amu": 234.02,
+          "Etot_alpha_no_qe_amu": 929.51,
+          "Etot_alpha_thermo_amu": 1042.65,
+          "Eqe_meas_amu": 1.15,
+          "Etot_alpha_meas_qe_amu": 930.66
+        },
+        "solo_amu_nominal": {
+          "A_He_mean": 0.02,
+          "alpha_mass_flux_frac": 0.07,
+          "v_alpha_R_kms": 513.55,
+          "dv_ap_kms": 60.66,
+          "T_alpha_eV": 94.79,
+          "Ek_p_amu": 1017.81,
+          "Ek_a_amu": 93.48,
+          "Ek_tot_amu": 1111.29,
+          "EHp_amu": 45.8,
+          "EHa_amu": 4.01,
+          "EHe_ideal_amu": 35.31,
+          "Eqe_thermo_amu": 40.23,
+          "Eg_amu": -15.19,
+          "ES_amu": 33.45,
+          "Etot_alpha_no_qe_amu": 1214.66,
+          "Etot_alpha_thermo_amu": 1254.89,
+          "Eqe_meas_amu": 0.31,
+          "Etot_alpha_meas_qe_amu": 1214.97
+        },
+        "rel_change_no_qe_pct": 30.7,
+        "rel_change_meas_r25_pct": 30.5,
+        "rel_change_thermo_Qext0_pct": 20.4,
+        "rel_change_no_qe_solo_zerodrift_pct": 28.5,
+        "rel_change_no_qe_equal_speed_pct": 31.3,
+        "shift_vs_proton_only_no_qe_pp": -0.9,
+        "shift_vs_proton_only_thermo_pp": -0.4
+      },
+      "electron_heat_flux_tests": {
+        "source_psp": "Rivera+25_SPANe_direct",
+        "Eqe_thermo_Qext0_psp_eV": 115.3,
+        "Eqe_thermo_Qext0_so_eV": 41.6,
+        "Eqe_thermo_over_Ek_psp": 0.208,
+        "Eqe_thermo_over_Etot_psp": 0.1124,
+        "Eqe_meas_psp_eV": 1.2,
+        "Eqe_meas_psp_sd_eV": 1.2,
+        "Eqe_meas_over_Ek_psp": 0.002,
+        "Eqe_hal23_emp_psp_eV": 43.6,
+        "Eqe_hal21_satreg_psp_eV": 73.9,
+        "Eqe_meas_so_flat_eV": 1.2,
+        "Eqe_meas_so_r25_eV": 0.3,
+        "Eqe_meas_so_r28_eV": 0.2,
+        "rel_change_pct_no_qe": 31.6,
+        "rel_change_pct_meas_flat": 31.5,
+        "rel_change_pct_meas_decay_r25": 31.4,
+        "rel_change_pct_meas_decay_r28": 31.4,
+        "rel_change_pct_meas_solo_zero": 31.4,
+        "rel_change_pct_thermo_Qext0": 20.8,
+        "implied_He_ext_if_meas_flat_eV": 73.7,
+        "implied_He_ext_if_meas_r25_eV": 72.9,
+        "spe_pad_live_diag": {
+          "n_spe_samples": 902,
+          "W_pframe_Ege50_Rsun_Wm2": -0.062,
+          "W_zc_Ege50_Rsun_Wm2": -0.273,
+          "Eqe_pframe_Ege50_eV": -7.3,
+          "Eqe_zc_Ege50_eV": -32.1
+        }
+      },
+      "surface_gravity_check": {
+        "GM_over_Rsun_eV": 1992.57,
+        "rel_change_no_qe_surface_grav_pct": 9.9,
+        "rel_change_meas_flat_surface_grav_pct": 9.9,
+        "rel_change_thermo_surface_grav_pct": 7.1
       },
       "psp": {
         "n_pts": 3600,
@@ -747,7 +1093,9 @@
           31.6,
           7.8
         ],
-        "exact_cgl_with_qe": [
+        "exact_cgl_meas_qe_flat": 31.5,
+        "exact_cgl_meas_qe_decay_r25": 31.4,
+        "exact_cgl_with_thermo_qe_Qext0": [
           20.8,
           6.4
         ]
@@ -793,11 +1141,16 @@
         "H_tot_p_cgl_eV": 114.25,
         "H_tot_p_iso_eV": 98.2,
         "H_e_required_eV": 73.73,
+        "H_tot_p_plus_e_eV": 187.97,
         "dE_wave_flux_loss_eV": 230.19,
         "D_wave_dissipation_eV": 82.25,
         "wave_heat_to_proton_heat_ratio": 0.72,
-        "accel_fraction_of_proton_budget": 0.854,
-        "heat_fraction_of_proton_budget": 0.146
+        "accel_fraction_proton_only": 0.8538,
+        "heat_fraction_proton_only": 0.1462,
+        "accel_fraction_p_plus_e": 0.7802,
+        "heat_fraction_p_plus_e": 0.2198,
+        "proton_heat_fraction_in_p_plus_e": 0.1336,
+        "electron_heat_fraction_in_p_plus_e": 0.0862
       }
     },
     {
@@ -828,7 +1181,95 @@
       "psp_alpha": {
         "A_He_med": 0.0128,
         "v_alpha_kms": 561.4,
-        "T_alpha_eV": 1353.4
+        "dv_ap_psp_kms": 175.3,
+        "T_alpha_eV": 1353.4,
+        "alpha_mass_flux_frac_psp": 0.0675
+      },
+      "alpha_multispecies_budget": {
+        "solo_alpha_source": "conserved_AHe_vA_scaled_drift",
+        "psp_amu": {
+          "A_He_mean": 0.01,
+          "alpha_mass_flux_frac": 0.07,
+          "v_alpha_R_kms": 558.58,
+          "dv_ap_kms": 175.35,
+          "T_alpha_eV": 1349.48,
+          "Ek_p_amu": 858.65,
+          "Ek_a_amu": 123.85,
+          "Ek_tot_amu": 982.5,
+          "EHp_amu": 232.15,
+          "EHa_amu": 55.36,
+          "EHe_ideal_amu": 72.88,
+          "Eqe_thermo_amu": 60.38,
+          "Eg_amu": -150.02,
+          "ES_amu": 509.87,
+          "Etot_alpha_no_qe_amu": 1702.73,
+          "Etot_alpha_thermo_amu": 1763.11,
+          "Eqe_meas_amu": 17.68,
+          "Etot_alpha_meas_qe_amu": 1720.41
+        },
+        "solo_amu_nominal": {
+          "A_He_mean": 0.01,
+          "alpha_mass_flux_frac": 0.05,
+          "v_alpha_R_kms": 532.36,
+          "dv_ap_kms": 18.96,
+          "T_alpha_eV": 232.78,
+          "Ek_p_amu": 1317.2,
+          "Ek_a_amu": 74.5,
+          "Ek_tot_amu": 1391.7,
+          "EHp_amu": 46.3,
+          "EHa_amu": 7.35,
+          "EHe_ideal_amu": 21.01,
+          "Eqe_thermo_amu": 17.41,
+          "Eg_amu": -15.65,
+          "ES_amu": 20.37,
+          "Etot_alpha_no_qe_amu": 1471.08,
+          "Etot_alpha_thermo_amu": 1488.48,
+          "Eqe_meas_amu": 5.31,
+          "Etot_alpha_meas_qe_amu": 1476.39
+        },
+        "rel_change_no_qe_pct": -13.6,
+        "rel_change_meas_r25_pct": -14.2,
+        "rel_change_thermo_Qext0_pct": -15.6,
+        "rel_change_no_qe_solo_zerodrift_pct": -13.9,
+        "rel_change_no_qe_equal_speed_pct": -10.6,
+        "shift_vs_proton_only_no_qe_pp": -2.8,
+        "shift_vs_proton_only_thermo_pp": -2.6
+      },
+      "electron_heat_flux_tests": {
+        "source_psp": "Halekas+23_Fig2_empirical",
+        "Eqe_thermo_Qext0_psp_eV": 62.5,
+        "Eqe_thermo_Qext0_so_eV": 17.9,
+        "Eqe_thermo_over_Ek_psp": 0.068,
+        "Eqe_thermo_over_Etot_psp": 0.0367,
+        "Eqe_meas_psp_eV": 18.3,
+        "Eqe_meas_psp_sd_eV": 5.5,
+        "Eqe_meas_over_Ek_psp": 0.02,
+        "Eqe_hal23_emp_psp_eV": 18.3,
+        "Eqe_hal21_satreg_psp_eV": 38.4,
+        "Eqe_meas_so_flat_eV": 18.3,
+        "Eqe_meas_so_r25_eV": 5.4,
+        "Eqe_meas_so_r28_eV": 2.8,
+        "rel_change_pct_no_qe": -10.8,
+        "rel_change_pct_meas_flat": -10.6,
+        "rel_change_pct_meas_decay_r25": -11.4,
+        "rel_change_pct_meas_decay_r28": -11.6,
+        "rel_change_pct_meas_solo_zero": -11.7,
+        "rel_change_pct_thermo_Qext0": -13.0,
+        "implied_He_ext_if_meas_flat_eV": 44.6,
+        "implied_He_ext_if_meas_r25_eV": 31.8,
+        "spe_pad_live_diag": {
+          "n_spe_samples": 858,
+          "W_pframe_Ege50_Rsun_Wm2": 0.138,
+          "W_zc_Ege50_Rsun_Wm2": -0.05,
+          "Eqe_pframe_Ege50_eV": 13.6,
+          "Eqe_zc_Ege50_eV": -5.0
+        }
+      },
+      "surface_gravity_check": {
+        "GM_over_Rsun_eV": 1992.57,
+        "rel_change_no_qe_surface_grav_pct": -4.9,
+        "rel_change_meas_flat_surface_grav_pct": -4.8,
+        "rel_change_thermo_surface_grav_pct": -6.0
       },
       "psp": {
         "n_pts": 3365,
@@ -1137,7 +1578,9 @@
           -10.8,
           9.4
         ],
-        "exact_cgl_with_qe": [
+        "exact_cgl_meas_qe_flat": -10.6,
+        "exact_cgl_meas_qe_decay_r25": -11.4,
+        "exact_cgl_with_thermo_qe_Qext0": [
           -13.0,
           8.8
         ]
@@ -1183,11 +1626,16 @@
         "H_tot_p_cgl_eV": 128.71,
         "H_tot_p_iso_eV": 97.8,
         "H_e_required_eV": 44.62,
+        "H_tot_p_plus_e_eV": 173.34,
         "dE_wave_flux_loss_eV": 637.83,
         "D_wave_dissipation_eV": 297.86,
         "wave_heat_to_proton_heat_ratio": 2.314,
-        "accel_fraction_of_proton_budget": 0.824,
-        "heat_fraction_of_proton_budget": 0.176
+        "accel_fraction_proton_only": 0.8235,
+        "heat_fraction_proton_only": 0.1765,
+        "accel_fraction_p_plus_e": 0.776,
+        "heat_fraction_p_plus_e": 0.224,
+        "proton_heat_fraction_in_p_plus_e": 0.1663,
+        "electron_heat_fraction_in_p_plus_e": 0.0577
       }
     },
     {
@@ -1215,7 +1663,95 @@
       "psp_alpha": {
         "A_He_med": 0.0059,
         "v_alpha_kms": 279.9,
-        "T_alpha_eV": 161.7
+        "dv_ap_psp_kms": 35.9,
+        "T_alpha_eV": 161.7,
+        "alpha_mass_flux_frac_psp": 0.0287
+      },
+      "alpha_multispecies_budget": {
+        "solo_alpha_source": "conserved_AHe_vA_scaled_drift",
+        "psp_amu": {
+          "A_He_mean": 0.01,
+          "alpha_mass_flux_frac": 0.03,
+          "v_alpha_R_kms": 289.41,
+          "dv_ap_kms": 35.86,
+          "T_alpha_eV": 192.29,
+          "Ek_p_amu": 361.37,
+          "Ek_a_amu": 18.54,
+          "Ek_tot_amu": 379.91,
+          "EHp_amu": 80.74,
+          "EHa_amu": 5.34,
+          "EHe_ideal_amu": 81.75,
+          "Eqe_thermo_amu": 81.75,
+          "Eg_amu": -69.27,
+          "ES_amu": 36.58,
+          "Etot_alpha_no_qe_amu": 515.05,
+          "Etot_alpha_thermo_amu": 596.8,
+          "Eqe_meas_amu": 64.24,
+          "Etot_alpha_meas_qe_amu": 579.3
+        },
+        "solo_amu_nominal": {
+          "A_He_mean": 0.01,
+          "alpha_mass_flux_frac": 0.02,
+          "v_alpha_R_kms": 303.69,
+          "dv_ap_kms": 2.07,
+          "T_alpha_eV": 34.22,
+          "Ek_p_amu": 473.44,
+          "Ek_a_amu": 11.34,
+          "Ek_tot_amu": 484.79,
+          "EHp_amu": 12.5,
+          "EHa_amu": 0.5,
+          "EHe_ideal_amu": 31.54,
+          "Eqe_thermo_amu": 31.54,
+          "Eg_amu": -13.63,
+          "ES_amu": 12.36,
+          "Etot_alpha_no_qe_amu": 528.06,
+          "Etot_alpha_thermo_amu": 559.6,
+          "Eqe_meas_amu": 7.35,
+          "Etot_alpha_meas_qe_amu": 535.41
+        },
+        "rel_change_no_qe_pct": 2.5,
+        "rel_change_meas_r25_pct": -7.6,
+        "rel_change_thermo_Qext0_pct": -6.2,
+        "rel_change_no_qe_solo_zerodrift_pct": 2.5,
+        "rel_change_no_qe_equal_speed_pct": 3.9,
+        "shift_vs_proton_only_no_qe_pp": -1.7,
+        "shift_vs_proton_only_thermo_pp": -1.2
+      },
+      "electron_heat_flux_tests": {
+        "source_psp": "Halekas+23_Fig2_empirical",
+        "Eqe_thermo_Qext0_psp_eV": 82.9,
+        "Eqe_thermo_Qext0_so_eV": 31.9,
+        "Eqe_thermo_over_Ek_psp": 0.222,
+        "Eqe_thermo_over_Etot_psp": 0.1405,
+        "Eqe_meas_psp_eV": 65.2,
+        "Eqe_meas_psp_sd_eV": 19.6,
+        "Eqe_meas_over_Ek_psp": 0.175,
+        "Eqe_hal23_emp_psp_eV": 65.2,
+        "Eqe_hal21_satreg_psp_eV": 58.4,
+        "Eqe_meas_so_flat_eV": 65.2,
+        "Eqe_meas_so_r25_eV": 7.4,
+        "Eqe_meas_so_r28_eV": 4.6,
+        "rel_change_pct_no_qe": 4.2,
+        "rel_change_pct_meas_flat": 3.7,
+        "rel_change_pct_meas_decay_r25": -6.3,
+        "rel_change_pct_meas_decay_r28": -6.8,
+        "rel_change_pct_meas_solo_zero": -7.6,
+        "rel_change_pct_thermo_Qext0": -5.0,
+        "implied_He_ext_if_meas_flat_eV": 50.0,
+        "implied_He_ext_if_meas_r25_eV": -7.7,
+        "spe_pad_live_diag": {
+          "n_spe_samples": 7209,
+          "W_pframe_Ege50_Rsun_Wm2": 1.394,
+          "W_zc_Ege50_Rsun_Wm2": 0.701,
+          "Eqe_pframe_Ege50_eV": 47.6,
+          "Eqe_zc_Ege50_eV": 24.0
+        }
+      },
+      "surface_gravity_check": {
+        "GM_over_Rsun_eV": 1992.57,
+        "rel_change_no_qe_surface_grav_pct": 0.9,
+        "rel_change_meas_flat_surface_grav_pct": 0.8,
+        "rel_change_thermo_surface_grav_pct": -1.1
       },
       "psp": {
         "n_pts": 29947,
@@ -1524,7 +2060,9 @@
           4.2,
           3.4
         ],
-        "exact_cgl_with_qe": [
+        "exact_cgl_meas_qe_flat": 3.7,
+        "exact_cgl_meas_qe_decay_r25": -6.3,
+        "exact_cgl_with_thermo_qe_Qext0": [
           -5.0,
           2.8
         ]
@@ -1570,11 +2108,16 @@
         "H_tot_p_cgl_eV": 15.09,
         "H_tot_p_iso_eV": 16.34,
         "H_e_required_eV": 49.99,
+        "H_tot_p_plus_e_eV": 65.08,
         "dE_wave_flux_loss_eV": 35.05,
         "D_wave_dissipation_eV": -10.53,
         "wave_heat_to_proton_heat_ratio": -0.697,
-        "accel_fraction_of_proton_budget": 0.917,
-        "heat_fraction_of_proton_budget": 0.083
+        "accel_fraction_proton_only": 0.9174,
+        "heat_fraction_proton_only": 0.0826,
+        "accel_fraction_p_plus_e": 0.7202,
+        "heat_fraction_p_plus_e": 0.2798,
+        "proton_heat_fraction_in_p_plus_e": 0.0649,
+        "electron_heat_fraction_in_p_plus_e": 0.2149
       }
     },
     {
@@ -1602,7 +2145,95 @@
       "psp_alpha": {
         "A_He_med": 0.0523,
         "v_alpha_kms": 677.4,
-        "T_alpha_eV": 1184.5
+        "dv_ap_psp_kms": 164.9,
+        "T_alpha_eV": 1184.5,
+        "alpha_mass_flux_frac_psp": 0.2321
+      },
+      "alpha_multispecies_budget": {
+        "solo_alpha_source": "conserved_AHe_vA_scaled_drift",
+        "psp_amu": {
+          "A_He_mean": 0.06,
+          "alpha_mass_flux_frac": 0.23,
+          "v_alpha_R_kms": 649.42,
+          "dv_ap_kms": 164.93,
+          "T_alpha_eV": 1141.94,
+          "Ek_p_amu": 1117.83,
+          "Ek_a_amu": 585.4,
+          "Ek_tot_amu": 1703.23,
+          "EHp_amu": 200.47,
+          "EHa_amu": 173.15,
+          "EHe_ideal_amu": 95.1,
+          "Eqe_thermo_amu": 78.8,
+          "Eg_amu": -91.22,
+          "ES_amu": 187.23,
+          "Etot_alpha_no_qe_amu": 2267.97,
+          "Etot_alpha_thermo_amu": 2346.77,
+          "Eqe_meas_amu": 11.44,
+          "Etot_alpha_meas_qe_amu": 2279.4
+        },
+        "solo_amu_nominal": {
+          "A_He_mean": 0.05,
+          "alpha_mass_flux_frac": 0.17,
+          "v_alpha_R_kms": 639.58,
+          "dv_ap_kms": 9.26,
+          "T_alpha_eV": 218.12,
+          "Ek_p_amu": 1717.04,
+          "Ek_a_amu": 371.88,
+          "Ek_tot_amu": 2088.92,
+          "EHp_amu": 41.08,
+          "EHa_amu": 23.89,
+          "EHe_ideal_amu": 27.45,
+          "Eqe_thermo_amu": 22.75,
+          "Eg_amu": -9.65,
+          "ES_amu": 8.75,
+          "Etot_alpha_no_qe_amu": 2180.43,
+          "Etot_alpha_thermo_amu": 2203.18,
+          "Eqe_meas_amu": 3.18,
+          "Etot_alpha_meas_qe_amu": 2183.61
+        },
+        "rel_change_no_qe_pct": -3.9,
+        "rel_change_meas_r25_pct": -4.2,
+        "rel_change_thermo_Qext0_pct": -6.1,
+        "rel_change_no_qe_solo_zerodrift_pct": -4.3,
+        "rel_change_no_qe_equal_speed_pct": 7.3,
+        "shift_vs_proton_only_no_qe_pp": -14.3,
+        "shift_vs_proton_only_thermo_pp": -12.9
+      },
+      "electron_heat_flux_tests": {
+        "source_psp": "Halekas+23_Fig2_empirical",
+        "Eqe_thermo_Qext0_psp_eV": 89.0,
+        "Eqe_thermo_Qext0_so_eV": 24.9,
+        "Eqe_thermo_over_Ek_psp": 0.061,
+        "Eqe_thermo_over_Etot_psp": 0.0435,
+        "Eqe_meas_psp_eV": 12.9,
+        "Eqe_meas_psp_sd_eV": 3.9,
+        "Eqe_meas_over_Ek_psp": 0.009,
+        "Eqe_hal23_emp_psp_eV": 12.9,
+        "Eqe_hal21_satreg_psp_eV": 49.7,
+        "Eqe_meas_so_flat_eV": 12.9,
+        "Eqe_meas_so_r25_eV": 3.5,
+        "Eqe_meas_so_r28_eV": 1.8,
+        "rel_change_pct_no_qe": 10.4,
+        "rel_change_pct_meas_flat": 10.3,
+        "rel_change_pct_meas_decay_r25": 9.8,
+        "rel_change_pct_meas_decay_r28": 9.8,
+        "rel_change_pct_meas_solo_zero": 9.7,
+        "rel_change_pct_thermo_Qext0": 6.8,
+        "implied_He_ext_if_meas_flat_eV": 61.8,
+        "implied_He_ext_if_meas_r25_eV": 52.4,
+        "spe_pad_live_diag": {
+          "n_spe_samples": 6179,
+          "W_pframe_Ege50_Rsun_Wm2": -0.169,
+          "W_zc_Ege50_Rsun_Wm2": -0.41,
+          "Eqe_pframe_Ege50_eV": -11.5,
+          "Eqe_zc_Ege50_eV": -27.8
+        }
+      },
+      "surface_gravity_check": {
+        "GM_over_Rsun_eV": 1992.57,
+        "rel_change_no_qe_surface_grav_pct": 5.1,
+        "rel_change_meas_flat_surface_grav_pct": 5.1,
+        "rel_change_thermo_surface_grav_pct": 3.4
       },
       "psp": {
         "n_pts": 19295,
@@ -1911,7 +2542,9 @@
           10.4,
           3.7
         ],
-        "exact_cgl_with_qe": [
+        "exact_cgl_meas_qe_flat": 10.3,
+        "exact_cgl_meas_qe_decay_r25": 9.8,
+        "exact_cgl_with_thermo_qe_Qext0": [
           6.8,
           3.4
         ]
@@ -1957,11 +2590,16 @@
         "H_tot_p_cgl_eV": 111.88,
         "H_tot_p_iso_eV": 100.37,
         "H_e_required_eV": 61.85,
+        "H_tot_p_plus_e_eV": 173.73,
         "dE_wave_flux_loss_eV": 310.41,
         "D_wave_dissipation_eV": 77.09,
         "wave_heat_to_proton_heat_ratio": 0.689,
-        "accel_fraction_of_proton_budget": 0.862,
-        "heat_fraction_of_proton_budget": 0.138
+        "accel_fraction_proton_only": 0.8619,
+        "heat_fraction_proton_only": 0.1381,
+        "accel_fraction_p_plus_e": 0.8008,
+        "heat_fraction_p_plus_e": 0.1992,
+        "proton_heat_fraction_in_p_plus_e": 0.1283,
+        "electron_heat_fraction_in_p_plus_e": 0.0709
       }
     },
     {
@@ -1989,7 +2627,95 @@
       "psp_alpha": {
         "A_He_med": 0.0313,
         "v_alpha_kms": 487.9,
-        "T_alpha_eV": 523.5
+        "dv_ap_psp_kms": 119.5,
+        "T_alpha_eV": 523.5,
+        "alpha_mass_flux_frac_psp": 0.1557
+      },
+      "alpha_multispecies_budget": {
+        "solo_alpha_source": "conserved_AHe_vA_scaled_drift",
+        "psp_amu": {
+          "A_He_mean": 0.03,
+          "alpha_mass_flux_frac": 0.16,
+          "v_alpha_R_kms": 497.36,
+          "dv_ap_kms": 119.55,
+          "T_alpha_eV": 546.69,
+          "Ek_p_amu": 673.01,
+          "Ek_a_amu": 200.75,
+          "Ek_tot_amu": 873.76,
+          "EHp_amu": 116.04,
+          "EHa_amu": 52.44,
+          "EHe_ideal_amu": 96.74,
+          "Eqe_thermo_amu": 80.15,
+          "Eg_amu": -82.85,
+          "ES_amu": 206.7,
+          "Etot_alpha_no_qe_amu": 1262.82,
+          "Etot_alpha_thermo_amu": 1342.98,
+          "Eqe_meas_amu": 30.11,
+          "Etot_alpha_meas_qe_amu": 1292.93
+        },
+        "solo_amu_nominal": {
+          "A_He_mean": 0.03,
+          "alpha_mass_flux_frac": 0.11,
+          "v_alpha_R_kms": 518.54,
+          "dv_ap_kms": 17.32,
+          "T_alpha_eV": 130.42,
+          "Ek_p_amu": 1175.79,
+          "Ek_a_amu": 160.79,
+          "Ek_tot_amu": 1336.58,
+          "EHp_amu": 32.87,
+          "EHa_amu": 9.35,
+          "EHe_ideal_amu": 28.47,
+          "Eqe_thermo_amu": 23.59,
+          "Eg_amu": -9.86,
+          "ES_amu": 28.45,
+          "Etot_alpha_no_qe_amu": 1425.87,
+          "Etot_alpha_thermo_amu": 1449.46,
+          "Eqe_meas_amu": 8.97,
+          "Etot_alpha_meas_qe_amu": 1434.84
+        },
+        "rel_change_no_qe_pct": 12.9,
+        "rel_change_meas_r25_pct": 11.0,
+        "rel_change_thermo_Qext0_pct": 7.9,
+        "rel_change_no_qe_solo_zerodrift_pct": 12.1,
+        "rel_change_no_qe_equal_speed_pct": 19.3,
+        "shift_vs_proton_only_no_qe_pp": -6.8,
+        "shift_vs_proton_only_thermo_pp": -5.6
+      },
+      "electron_heat_flux_tests": {
+        "source_psp": "Halekas+23_Fig2_empirical",
+        "Eqe_thermo_Qext0_psp_eV": 86.9,
+        "Eqe_thermo_Qext0_so_eV": 25.0,
+        "Eqe_thermo_over_Ek_psp": 0.109,
+        "Eqe_thermo_over_Etot_psp": 0.0683,
+        "Eqe_meas_psp_eV": 32.6,
+        "Eqe_meas_psp_sd_eV": 9.8,
+        "Eqe_meas_over_Ek_psp": 0.041,
+        "Eqe_hal23_emp_psp_eV": 32.6,
+        "Eqe_hal21_satreg_psp_eV": 58.2,
+        "Eqe_meas_so_flat_eV": 32.6,
+        "Eqe_meas_so_r25_eV": 9.5,
+        "Eqe_meas_so_r28_eV": 5.2,
+        "rel_change_pct_no_qe": 19.7,
+        "rel_change_pct_meas_flat": 19.1,
+        "rel_change_pct_meas_decay_r25": 17.2,
+        "rel_change_pct_meas_decay_r28": 16.9,
+        "rel_change_pct_meas_solo_zero": 16.5,
+        "rel_change_pct_thermo_Qext0": 13.5,
+        "implied_He_ext_if_meas_flat_eV": 56.8,
+        "implied_He_ext_if_meas_r25_eV": 33.6,
+        "spe_pad_live_diag": {
+          "n_spe_samples": 9263,
+          "W_pframe_Ege50_Rsun_Wm2": -0.198,
+          "W_zc_Ege50_Rsun_Wm2": -0.352,
+          "Eqe_pframe_Ege50_eV": -14.6,
+          "Eqe_zc_Ege50_eV": -25.9
+        }
+      },
+      "surface_gravity_check": {
+        "GM_over_Rsun_eV": 1992.57,
+        "rel_change_no_qe_surface_grav_pct": 7.3,
+        "rel_change_meas_flat_surface_grav_pct": 7.3,
+        "rel_change_thermo_surface_grav_pct": 5.2
       },
       "psp": {
         "n_pts": 40184,
@@ -2298,7 +3024,9 @@
           19.7,
           3.1
         ],
-        "exact_cgl_with_qe": [
+        "exact_cgl_meas_qe_flat": 19.1,
+        "exact_cgl_meas_qe_decay_r25": 17.2,
+        "exact_cgl_with_thermo_qe_Qext0": [
           13.5,
           2.7
         ]
@@ -2344,11 +3072,16 @@
         "H_tot_p_cgl_eV": 73.71,
         "H_tot_p_iso_eV": 67.55,
         "H_e_required_eV": 56.76,
+        "H_tot_p_plus_e_eV": 130.47,
         "dE_wave_flux_loss_eV": 350.85,
         "D_wave_dissipation_eV": 84.84,
         "wave_heat_to_proton_heat_ratio": 1.151,
-        "accel_fraction_of_proton_budget": 0.891,
-        "heat_fraction_of_proton_budget": 0.109
+        "accel_fraction_proton_only": 0.8912,
+        "heat_fraction_proton_only": 0.1088,
+        "accel_fraction_p_plus_e": 0.8223,
+        "heat_fraction_p_plus_e": 0.1777,
+        "proton_heat_fraction_in_p_plus_e": 0.1004,
+        "electron_heat_fraction_in_p_plus_e": 0.0773
       }
     },
     {
@@ -2376,7 +3109,95 @@
       "psp_alpha": {
         "A_He_med": 0.0362,
         "v_alpha_kms": 546.9,
-        "T_alpha_eV": 1025.8
+        "dv_ap_psp_kms": 170.7,
+        "T_alpha_eV": 1025.8,
+        "alpha_mass_flux_frac_psp": 0.1773
+      },
+      "alpha_multispecies_budget": {
+        "solo_alpha_source": "conserved_AHe_vA_scaled_drift",
+        "psp_amu": {
+          "A_He_mean": 0.04,
+          "alpha_mass_flux_frac": 0.18,
+          "v_alpha_R_kms": 549.21,
+          "dv_ap_kms": 170.67,
+          "T_alpha_eV": 1071.9,
+          "Ek_p_amu": 741.9,
+          "Ek_a_amu": 316.27,
+          "Ek_tot_amu": 1058.17,
+          "EHp_amu": 196.33,
+          "EHa_amu": 115.85,
+          "EHe_ideal_amu": 141.84,
+          "Eqe_thermo_amu": 117.53,
+          "Eg_amu": -147.3,
+          "ES_amu": 342.48,
+          "Etot_alpha_no_qe_amu": 1707.37,
+          "Etot_alpha_thermo_amu": 1824.89,
+          "Eqe_meas_amu": 19.56,
+          "Etot_alpha_meas_qe_amu": 1726.92
+        },
+        "solo_amu_nominal": {
+          "A_He_mean": 0.04,
+          "alpha_mass_flux_frac": 0.13,
+          "v_alpha_R_kms": 555.35,
+          "dv_ap_kms": 21.73,
+          "T_alpha_eV": 283.73,
+          "Ek_p_amu": 1322.05,
+          "Ek_a_amu": 212.83,
+          "Ek_tot_amu": 1534.89,
+          "EHp_amu": 61.49,
+          "EHa_amu": 23.26,
+          "EHe_ideal_amu": 43.49,
+          "Eqe_thermo_amu": 36.04,
+          "Eg_amu": -17.48,
+          "ES_amu": 26.12,
+          "Etot_alpha_no_qe_amu": 1671.76,
+          "Etot_alpha_thermo_amu": 1707.8,
+          "Eqe_meas_amu": 6.16,
+          "Etot_alpha_meas_qe_amu": 1677.92
+        },
+        "rel_change_no_qe_pct": -2.1,
+        "rel_change_meas_r25_pct": -2.8,
+        "rel_change_thermo_Qext0_pct": -6.4,
+        "rel_change_no_qe_solo_zerodrift_pct": -3.0,
+        "rel_change_no_qe_equal_speed_pct": 6.6,
+        "shift_vs_proton_only_no_qe_pp": -9.6,
+        "shift_vs_proton_only_thermo_pp": -7.9
+      },
+      "electron_heat_flux_tests": {
+        "source_psp": "Halekas+23_Fig2_empirical",
+        "Eqe_thermo_Qext0_psp_eV": 128.9,
+        "Eqe_thermo_Qext0_so_eV": 38.5,
+        "Eqe_thermo_over_Ek_psp": 0.143,
+        "Eqe_thermo_over_Etot_psp": 0.0774,
+        "Eqe_meas_psp_eV": 21.4,
+        "Eqe_meas_psp_sd_eV": 6.4,
+        "Eqe_meas_over_Ek_psp": 0.024,
+        "Eqe_hal23_emp_psp_eV": 21.4,
+        "Eqe_hal21_satreg_psp_eV": 113.8,
+        "Eqe_meas_so_flat_eV": 21.4,
+        "Eqe_meas_so_r25_eV": 6.6,
+        "Eqe_meas_so_r28_eV": 3.5,
+        "rel_change_pct_no_qe": 7.5,
+        "rel_change_pct_meas_flat": 7.4,
+        "rel_change_pct_meas_decay_r25": 6.5,
+        "rel_change_pct_meas_decay_r28": 6.3,
+        "rel_change_pct_meas_solo_zero": 6.0,
+        "rel_change_pct_thermo_Qext0": 1.5,
+        "implied_He_ext_if_meas_flat_eV": 89.4,
+        "implied_He_ext_if_meas_r25_eV": 74.6,
+        "spe_pad_live_diag": {
+          "n_spe_samples": 1287,
+          "W_pframe_Ege50_Rsun_Wm2": 0.026,
+          "W_zc_Ege50_Rsun_Wm2": -0.264,
+          "Eqe_pframe_Ege50_eV": 1.4,
+          "Eqe_zc_Ege50_eV": -14.2
+        }
+      },
+      "surface_gravity_check": {
+        "GM_over_Rsun_eV": 1992.57,
+        "rel_change_no_qe_surface_grav_pct": 3.3,
+        "rel_change_meas_flat_surface_grav_pct": 3.3,
+        "rel_change_thermo_surface_grav_pct": 0.7
       },
       "psp": {
         "n_pts": 13259,
@@ -2685,7 +3506,9 @@
           7.5,
           6.8
         ],
-        "exact_cgl_with_qe": [
+        "exact_cgl_meas_qe_flat": 7.4,
+        "exact_cgl_meas_qe_decay_r25": 6.5,
+        "exact_cgl_with_thermo_qe_Qext0": [
           1.5,
           6.0
         ]
@@ -2731,11 +3554,16 @@
         "H_tot_p_cgl_eV": 152.18,
         "H_tot_p_iso_eV": 133.19,
         "H_e_required_eV": 89.45,
+        "H_tot_p_plus_e_eV": 241.63,
         "dE_wave_flux_loss_eV": 467.26,
         "D_wave_dissipation_eV": 177.45,
         "wave_heat_to_proton_heat_ratio": 1.166,
-        "accel_fraction_of_proton_budget": 0.831,
-        "heat_fraction_of_proton_budget": 0.169
+        "accel_fraction_proton_only": 0.8308,
+        "heat_fraction_proton_only": 0.1692,
+        "accel_fraction_p_plus_e": 0.7556,
+        "heat_fraction_p_plus_e": 0.2444,
+        "proton_heat_fraction_in_p_plus_e": 0.1539,
+        "electron_heat_fraction_in_p_plus_e": 0.0905
       }
     },
     {
@@ -2763,7 +3591,95 @@
       "psp_alpha": {
         "A_He_med": 0.0334,
         "v_alpha_kms": 402.0,
-        "T_alpha_eV": 394.0
+        "dv_ap_psp_kms": 103.9,
+        "T_alpha_eV": 394.0,
+        "alpha_mass_flux_frac_psp": 0.1553
+      },
+      "alpha_multispecies_budget": {
+        "solo_alpha_source": "conserved_AHe_vA_scaled_drift",
+        "psp_amu": {
+          "A_He_mean": 0.03,
+          "alpha_mass_flux_frac": 0.16,
+          "v_alpha_R_kms": 397.39,
+          "dv_ap_kms": 103.86,
+          "T_alpha_eV": 417.95,
+          "Ek_p_amu": 443.39,
+          "Ek_a_amu": 153.48,
+          "Ek_tot_amu": 596.88,
+          "EHp_amu": 100.42,
+          "EHa_amu": 42.83,
+          "EHe_ideal_amu": 125.51,
+          "Eqe_thermo_amu": 125.51,
+          "Eg_amu": -134.02,
+          "ES_amu": 151.28,
+          "Etot_alpha_no_qe_amu": 882.89,
+          "Etot_alpha_thermo_amu": 1008.4,
+          "Eqe_meas_amu": 43.73,
+          "Etot_alpha_meas_qe_amu": 926.62
+        },
+        "solo_amu_nominal": {
+          "A_He_mean": 0.03,
+          "alpha_mass_flux_frac": 0.12,
+          "v_alpha_R_kms": 373.84,
+          "dv_ap_kms": 26.17,
+          "T_alpha_eV": 138.27,
+          "Ek_p_amu": 569.19,
+          "Ek_a_amu": 92.35,
+          "Ek_tot_amu": 661.55,
+          "EHp_amu": 37.5,
+          "EHa_amu": 10.85,
+          "EHe_ideal_amu": 53.9,
+          "Eqe_thermo_amu": 53.9,
+          "Eg_amu": -28.17,
+          "ES_amu": 26.83,
+          "Etot_alpha_no_qe_amu": 762.47,
+          "Etot_alpha_thermo_amu": 816.37,
+          "Eqe_meas_amu": 19.23,
+          "Etot_alpha_meas_qe_amu": 781.69
+        },
+        "rel_change_no_qe_pct": -13.6,
+        "rel_change_meas_r25_pct": -15.6,
+        "rel_change_thermo_Qext0_pct": -19.0,
+        "rel_change_no_qe_solo_zerodrift_pct": -14.9,
+        "rel_change_no_qe_equal_speed_pct": -8.1,
+        "shift_vs_proton_only_no_qe_pp": -6.0,
+        "shift_vs_proton_only_thermo_pp": -4.2
+      },
+      "electron_heat_flux_tests": {
+        "source_psp": "Halekas+23_Fig2_empirical",
+        "Eqe_thermo_Qext0_psp_eV": 136.0,
+        "Eqe_thermo_Qext0_so_eV": 57.5,
+        "Eqe_thermo_over_Ek_psp": 0.258,
+        "Eqe_thermo_over_Etot_psp": 0.1429,
+        "Eqe_meas_psp_eV": 47.4,
+        "Eqe_meas_psp_sd_eV": 14.2,
+        "Eqe_meas_over_Ek_psp": 0.09,
+        "Eqe_hal23_emp_psp_eV": 47.4,
+        "Eqe_hal21_satreg_psp_eV": 119.7,
+        "Eqe_meas_so_flat_eV": 47.4,
+        "Eqe_meas_so_r25_eV": 20.5,
+        "Eqe_meas_so_r28_eV": 12.9,
+        "rel_change_pct_no_qe": -7.6,
+        "rel_change_pct_meas_flat": -7.2,
+        "rel_change_pct_meas_decay_r25": -10.3,
+        "rel_change_pct_meas_decay_r28": -11.2,
+        "rel_change_pct_meas_solo_zero": -12.7,
+        "rel_change_pct_thermo_Qext0": -14.8,
+        "implied_He_ext_if_meas_flat_eV": 77.4,
+        "implied_He_ext_if_meas_r25_eV": 50.5,
+        "spe_pad_live_diag": {
+          "n_spe_samples": 3605,
+          "W_pframe_Ege50_Rsun_Wm2": 0.305,
+          "W_zc_Ege50_Rsun_Wm2": 0.064,
+          "Eqe_pframe_Ege50_eV": 17.1,
+          "Eqe_zc_Ege50_eV": 3.6
+        }
+      },
+      "surface_gravity_check": {
+        "GM_over_Rsun_eV": 1992.57,
+        "rel_change_no_qe_surface_grav_pct": -2.2,
+        "rel_change_meas_flat_surface_grav_pct": -2.2,
+        "rel_change_thermo_surface_grav_pct": -4.8
       },
       "psp": {
         "n_pts": 14101,
@@ -3072,7 +3988,9 @@
           -7.6,
           4.5
         ],
-        "exact_cgl_with_qe": [
+        "exact_cgl_meas_qe_flat": -7.2,
+        "exact_cgl_meas_qe_decay_r25": -10.3,
+        "exact_cgl_with_thermo_qe_Qext0": [
           -14.8,
           3.7
         ]
@@ -3118,11 +4036,16 @@
         "H_tot_p_cgl_eV": 53.5,
         "H_tot_p_iso_eV": 52.28,
         "H_e_required_eV": 77.37,
+        "H_tot_p_plus_e_eV": 130.87,
         "dE_wave_flux_loss_eV": 187.35,
         "D_wave_dissipation_eV": 52.5,
         "wave_heat_to_proton_heat_ratio": 0.981,
-        "accel_fraction_of_proton_budget": 0.811,
-        "heat_fraction_of_proton_budget": 0.189
+        "accel_fraction_proton_only": 0.8107,
+        "heat_fraction_proton_only": 0.1893,
+        "accel_fraction_p_plus_e": 0.6364,
+        "heat_fraction_p_plus_e": 0.3636,
+        "proton_heat_fraction_in_p_plus_e": 0.1486,
+        "electron_heat_fraction_in_p_plus_e": 0.2149
       }
     },
     {
@@ -3150,7 +4073,95 @@
       "psp_alpha": {
         "A_He_med": 0.0341,
         "v_alpha_kms": 386.8,
-        "T_alpha_eV": 354.7
+        "dv_ap_psp_kms": 101.4,
+        "T_alpha_eV": 354.7,
+        "alpha_mass_flux_frac_psp": 0.1632
+      },
+      "alpha_multispecies_budget": {
+        "solo_alpha_source": "conserved_AHe_vA_scaled_drift",
+        "psp_amu": {
+          "A_He_mean": 0.04,
+          "alpha_mass_flux_frac": 0.16,
+          "v_alpha_R_kms": 389.01,
+          "dv_ap_kms": 101.44,
+          "T_alpha_eV": 355.49,
+          "Ek_p_amu": 408.9,
+          "Ek_a_amu": 136.65,
+          "Ek_tot_amu": 545.55,
+          "EHp_amu": 87.47,
+          "EHa_amu": 36.39,
+          "EHe_ideal_amu": 104.5,
+          "Eqe_thermo_amu": 104.5,
+          "Eg_amu": -99.01,
+          "ES_amu": 156.67,
+          "Etot_alpha_no_qe_amu": 831.58,
+          "Etot_alpha_thermo_amu": 936.08,
+          "Eqe_meas_amu": 44.78,
+          "Etot_alpha_meas_qe_amu": 876.36
+        },
+        "solo_amu_nominal": {
+          "A_He_mean": 0.03,
+          "alpha_mass_flux_frac": 0.13,
+          "v_alpha_R_kms": 379.88,
+          "dv_ap_kms": 38.05,
+          "T_alpha_eV": 172.82,
+          "Ek_p_amu": 543.39,
+          "Ek_a_amu": 99.51,
+          "Ek_tot_amu": 642.9,
+          "EHp_amu": 49.69,
+          "EHa_amu": 14.22,
+          "EHe_ideal_amu": 53.89,
+          "Eqe_thermo_amu": 53.89,
+          "Eg_amu": -31.9,
+          "ES_amu": 22.4,
+          "Etot_alpha_no_qe_amu": 751.19,
+          "Etot_alpha_thermo_amu": 805.08,
+          "Eqe_meas_amu": 25.64,
+          "Etot_alpha_meas_qe_amu": 776.83
+        },
+        "rel_change_no_qe_pct": -9.7,
+        "rel_change_meas_r25_pct": -11.4,
+        "rel_change_thermo_Qext0_pct": -14.0,
+        "rel_change_no_qe_solo_zerodrift_pct": -11.8,
+        "rel_change_no_qe_equal_speed_pct": -5.8,
+        "shift_vs_proton_only_no_qe_pp": -3.6,
+        "shift_vs_proton_only_thermo_pp": -2.4
+      },
+      "electron_heat_flux_tests": {
+        "source_psp": "Halekas+23_Fig2_empirical",
+        "Eqe_thermo_Qext0_psp_eV": 113.7,
+        "Eqe_thermo_Qext0_so_eV": 57.6,
+        "Eqe_thermo_over_Ek_psp": 0.233,
+        "Eqe_thermo_over_Etot_psp": 0.127,
+        "Eqe_meas_psp_eV": 48.7,
+        "Eqe_meas_psp_sd_eV": 14.6,
+        "Eqe_meas_over_Ek_psp": 0.1,
+        "Eqe_hal23_emp_psp_eV": 48.7,
+        "Eqe_hal21_satreg_psp_eV": 94.5,
+        "Eqe_meas_so_flat_eV": 48.7,
+        "Eqe_meas_so_r25_eV": 27.4,
+        "Eqe_meas_so_r28_eV": 19.5,
+        "rel_change_pct_no_qe": -6.1,
+        "rel_change_pct_meas_flat": -5.7,
+        "rel_change_pct_meas_decay_r25": -8.3,
+        "rel_change_pct_meas_decay_r28": -9.3,
+        "rel_change_pct_meas_solo_zero": -11.6,
+        "rel_change_pct_thermo_Qext0": -11.6,
+        "implied_He_ext_if_meas_flat_eV": 55.8,
+        "implied_He_ext_if_meas_r25_eV": 34.5,
+        "spe_pad_live_diag": {
+          "n_spe_samples": 1030,
+          "W_pframe_Ege50_Rsun_Wm2": 0.239,
+          "W_zc_Ege50_Rsun_Wm2": -0.153,
+          "Eqe_pframe_Ege50_eV": 12.9,
+          "Eqe_zc_Ege50_eV": -8.3
+        }
+      },
+      "surface_gravity_check": {
+        "GM_over_Rsun_eV": 1992.57,
+        "rel_change_no_qe_surface_grav_pct": -1.7,
+        "rel_change_meas_flat_surface_grav_pct": -1.7,
+        "rel_change_thermo_surface_grav_pct": -3.6
       },
       "psp": {
         "n_pts": 4010,
@@ -3459,7 +4470,9 @@
           -6.1,
           3.8
         ],
-        "exact_cgl_with_qe": [
+        "exact_cgl_meas_qe_flat": -5.7,
+        "exact_cgl_meas_qe_decay_r25": -8.3,
+        "exact_cgl_with_thermo_qe_Qext0": [
           -11.6,
           3.2
         ]
@@ -3505,11 +4518,16 @@
         "H_tot_p_cgl_eV": 50.79,
         "H_tot_p_iso_eV": 50.81,
         "H_e_required_eV": 55.81,
+        "H_tot_p_plus_e_eV": 106.61,
         "dE_wave_flux_loss_eV": 190.48,
         "D_wave_dissipation_eV": 59.77,
         "wave_heat_to_proton_heat_ratio": 1.177,
-        "accel_fraction_of_proton_budget": 0.8,
-        "heat_fraction_of_proton_budget": 0.2
+        "accel_fraction_proton_only": 0.8004,
+        "heat_fraction_proton_only": 0.1996,
+        "accel_fraction_p_plus_e": 0.6564,
+        "heat_fraction_p_plus_e": 0.3436,
+        "proton_heat_fraction_in_p_plus_e": 0.1637,
+        "electron_heat_fraction_in_p_plus_e": 0.1799
       }
     },
     {
@@ -3537,7 +4555,95 @@
       "psp_alpha": {
         "A_He_med": 0.0456,
         "v_alpha_kms": 494.2,
-        "T_alpha_eV": 336.1
+        "dv_ap_psp_kms": 102.4,
+        "T_alpha_eV": 336.1,
+        "alpha_mass_flux_frac_psp": 0.1964
+      },
+      "alpha_multispecies_budget": {
+        "solo_alpha_source": "conserved_AHe_vA_scaled_drift",
+        "psp_amu": {
+          "A_He_mean": 0.05,
+          "alpha_mass_flux_frac": 0.2,
+          "v_alpha_R_kms": 498.29,
+          "dv_ap_kms": 102.42,
+          "T_alpha_eV": 348.42,
+          "Ek_p_amu": 721.77,
+          "Ek_a_amu": 268.45,
+          "Ek_tot_amu": 990.22,
+          "EHp_amu": 91.32,
+          "EHa_amu": 44.09,
+          "EHe_ideal_amu": 91.5,
+          "Eqe_thermo_amu": 75.81,
+          "Eg_amu": -86.82,
+          "ES_amu": 141.53,
+          "Etot_alpha_no_qe_amu": 1271.84,
+          "Etot_alpha_thermo_amu": 1347.65,
+          "Eqe_meas_amu": 29.38,
+          "Etot_alpha_meas_qe_amu": 1301.22
+        },
+        "solo_amu_nominal": {
+          "A_He_mean": 0.05,
+          "alpha_mass_flux_frac": 0.16,
+          "v_alpha_R_kms": 500.61,
+          "dv_ap_kms": 33.73,
+          "T_alpha_eV": 235.98,
+          "Ek_p_amu": 976.9,
+          "Ek_a_amu": 214.93,
+          "Ek_tot_amu": 1191.84,
+          "EHp_amu": 68.68,
+          "EHa_amu": 24.13,
+          "EHe_ideal_amu": 49.49,
+          "Eqe_thermo_amu": 41.01,
+          "Eg_amu": -30.89,
+          "ES_amu": 50.03,
+          "Etot_alpha_no_qe_amu": 1353.27,
+          "Etot_alpha_thermo_amu": 1394.28,
+          "Eqe_meas_amu": 15.09,
+          "Etot_alpha_meas_qe_amu": 1368.36
+        },
+        "rel_change_no_qe_pct": 6.4,
+        "rel_change_meas_r25_pct": 5.2,
+        "rel_change_thermo_Qext0_pct": 3.5,
+        "rel_change_no_qe_solo_zerodrift_pct": 4.4,
+        "rel_change_no_qe_equal_speed_pct": 12.4,
+        "shift_vs_proton_only_no_qe_pp": -5.9,
+        "shift_vs_proton_only_thermo_pp": -4.9
+      },
+      "electron_heat_flux_tests": {
+        "source_psp": "Halekas+23_Fig2_empirical",
+        "Eqe_thermo_Qext0_psp_eV": 84.0,
+        "Eqe_thermo_Qext0_so_eV": 44.6,
+        "Eqe_thermo_over_Ek_psp": 0.094,
+        "Eqe_thermo_over_Etot_psp": 0.0661,
+        "Eqe_meas_psp_eV": 32.6,
+        "Eqe_meas_psp_sd_eV": 9.8,
+        "Eqe_meas_over_Ek_psp": 0.036,
+        "Eqe_hal23_emp_psp_eV": 32.6,
+        "Eqe_hal21_satreg_psp_eV": 57.1,
+        "Eqe_meas_so_flat_eV": 32.6,
+        "Eqe_meas_so_r25_eV": 16.4,
+        "Eqe_meas_so_r28_eV": 12.1,
+        "rel_change_pct_no_qe": 12.3,
+        "rel_change_pct_meas_flat": 11.9,
+        "rel_change_pct_meas_decay_r25": 10.6,
+        "rel_change_pct_meas_decay_r28": 10.3,
+        "rel_change_pct_meas_solo_zero": 9.3,
+        "rel_change_pct_thermo_Qext0": 8.4,
+        "implied_He_ext_if_meas_flat_eV": 38.9,
+        "implied_He_ext_if_meas_r25_eV": 22.8,
+        "spe_pad_live_diag": {
+          "n_spe_samples": 1545,
+          "W_pframe_Ege50_Rsun_Wm2": -0.093,
+          "W_zc_Ege50_Rsun_Wm2": -0.372,
+          "Eqe_pframe_Ege50_eV": -4.6,
+          "Eqe_zc_Ege50_eV": -18.3
+        }
+      },
+      "surface_gravity_check": {
+        "GM_over_Rsun_eV": 1992.57,
+        "rel_change_no_qe_surface_grav_pct": 4.6,
+        "rel_change_meas_flat_surface_grav_pct": 4.5,
+        "rel_change_thermo_surface_grav_pct": 3.3
       },
       "psp": {
         "n_pts": 6070,
@@ -3846,7 +4952,9 @@
           12.3,
           4.2
         ],
-        "exact_cgl_with_qe": [
+        "exact_cgl_meas_qe_flat": 11.9,
+        "exact_cgl_meas_qe_decay_r25": 10.6,
+        "exact_cgl_with_thermo_qe_Qext0": [
           8.4,
           3.9
         ]
@@ -3892,11 +5000,16 @@
         "H_tot_p_cgl_eV": 65.53,
         "H_tot_p_iso_eV": 64.6,
         "H_e_required_eV": 38.92,
+        "H_tot_p_plus_e_eV": 104.45,
         "dE_wave_flux_loss_eV": 157.6,
         "D_wave_dissipation_eV": 40.03,
         "wave_heat_to_proton_heat_ratio": 0.611,
-        "accel_fraction_of_proton_budget": 0.832,
-        "heat_fraction_of_proton_budget": 0.168
+        "accel_fraction_proton_only": 0.8321,
+        "heat_fraction_proton_only": 0.1679,
+        "accel_fraction_p_plus_e": 0.7566,
+        "heat_fraction_p_plus_e": 0.2434,
+        "proton_heat_fraction_in_p_plus_e": 0.1527,
+        "electron_heat_fraction_in_p_plus_e": 0.0907
       }
     }
   ],
@@ -4207,7 +5320,8 @@
       },
       "rel_change_pct": {
         "dakeyo_no_qe": 51.2,
-        "exact_cgl_with_qe": 41.3
+        "exact_cgl_no_qe": 53.0,
+        "exact_cgl_thermo_Qext0": 41.3
       },
       "heating_vs_accel": {
         "r1_to_r2_Rs": [
@@ -4228,11 +5342,16 @@
         "H_tot_p_cgl_eV": 248.01,
         "H_tot_p_iso_eV": 248.07,
         "H_e_required_eV": 76.13,
+        "H_tot_p_plus_e_eV": 324.14,
         "dE_wave_flux_loss_eV": 135.71,
         "D_wave_dissipation_eV": 29.41,
         "wave_heat_to_proton_heat_ratio": 0.119,
-        "accel_fraction_of_proton_budget": 0.751,
-        "heat_fraction_of_proton_budget": 0.249
+        "accel_fraction_proton_only": 0.7512,
+        "heat_fraction_proton_only": 0.2488,
+        "accel_fraction_p_plus_e": 0.6979,
+        "heat_fraction_p_plus_e": 0.3021,
+        "proton_heat_fraction_in_p_plus_e": 0.2312,
+        "electron_heat_fraction_in_p_plus_e": 0.071
       }
     },
     {
@@ -4541,7 +5660,8 @@
       },
       "rel_change_pct": {
         "dakeyo_no_qe": 18.2,
-        "exact_cgl_with_qe": 15.3
+        "exact_cgl_no_qe": 18.8,
+        "exact_cgl_thermo_Qext0": 15.3
       },
       "heating_vs_accel": {
         "r1_to_r2_Rs": [
@@ -4562,11 +5682,16 @@
         "H_tot_p_cgl_eV": 40.33,
         "H_tot_p_iso_eV": 34.63,
         "H_e_required_eV": 23.43,
+        "H_tot_p_plus_e_eV": 63.76,
         "dE_wave_flux_loss_eV": 75.41,
         "D_wave_dissipation_eV": 11.41,
         "wave_heat_to_proton_heat_ratio": 0.283,
-        "accel_fraction_of_proton_budget": 0.884,
-        "heat_fraction_of_proton_budget": 0.116
+        "accel_fraction_proton_only": 0.8836,
+        "heat_fraction_proton_only": 0.1164,
+        "accel_fraction_p_plus_e": 0.8277,
+        "heat_fraction_p_plus_e": 0.1723,
+        "proton_heat_fraction_in_p_plus_e": 0.109,
+        "electron_heat_fraction_in_p_plus_e": 0.0633
       }
     },
     {
@@ -4875,7 +6000,8 @@
       },
       "rel_change_pct": {
         "dakeyo_no_qe": 58.0,
-        "exact_cgl_with_qe": 71.8
+        "exact_cgl_no_qe": 76.5,
+        "exact_cgl_thermo_Qext0": 71.8
       },
       "heating_vs_accel": {
         "r1_to_r2_Rs": [
@@ -4896,11 +6022,16 @@
         "H_tot_p_cgl_eV": 333.62,
         "H_tot_p_iso_eV": 311.84,
         "H_e_required_eV": 29.05,
+        "H_tot_p_plus_e_eV": 362.67,
         "dE_wave_flux_loss_eV": -54.42,
         "D_wave_dissipation_eV": -170.82,
         "wave_heat_to_proton_heat_ratio": -0.512,
-        "accel_fraction_of_proton_budget": 0.791,
-        "heat_fraction_of_proton_budget": 0.209
+        "accel_fraction_proton_only": 0.7913,
+        "heat_fraction_proton_only": 0.2087,
+        "accel_fraction_p_plus_e": 0.7772,
+        "heat_fraction_p_plus_e": 0.2228,
+        "proton_heat_fraction_in_p_plus_e": 0.2049,
+        "electron_heat_fraction_in_p_plus_e": 0.0178
       }
     }
   ],

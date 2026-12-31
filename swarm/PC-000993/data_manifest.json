@@ -1,0 +1,4209 @@
+{
+  "selection_rule": {
+    "psp": "All 16 conjunction/FRS days plus 44 chronologically evenly spaced days (2020-2024, r <= 55 R_sun) having complete spi_sf00, spi_sf0a, mag_rtn_4_per_cycle, mag_rtn_1min, and sqtn_rfs_v1v2 coverage (60 PSP days total; 59 with live SQTN, 60 with live alphas; plus SPAN-e L3 PAD on the 16 conjunction/FRS days).",
+    "solo": "All 12 conjunction days plus 64 chronologically evenly spaced days (2021-2024, r >= 60 R_sun) having complete pas-grnd-mom and mag rtn-normal-1-minute coverage (76 SolO days total; plus HIS composition on conjunction days and 8-Hz rtn-normal MAG on 3 cadence-check days).",
+    "coho1hr": "Full 6-year (2020-2025) PSP and SolO COHO1HR merged hourly ASCII ephemeris and plasma/mag files."
+  },
+  "psp_days": [
+    "20200123",
+    "20200126",
+    "20200130",
+    "20200203",
+    "20200604",
+    "20200607",
+    "20200611",
+    "20200924",
+    "20200928",
+    "20201002",
+    "20210114",
+    "20210118",
+    "20210122",
+    "20210806",
+    "20210810",
+    "20210811",
+    "20210812",
+    "20211116",
+    "20211117",
+    "20211119",
+    "20211120",
+    "20211121",
+    "20211124",
+    "20220225",
+    "20220528",
+    "20220529",
+    "20220530",
+    "20220531",
+    "20220602",
+    "20220606",
+    "20220904",
+    "20220907",
+    "20220911",
+    "20221209",
+    "20221213",
+    "20221216",
+    "20230315",
+    "20230317",
+    "20230318",
+    "20230319",
+    "20230617",
+    "20230621",
+    "20230625",
+    "20230924",
+    "20230928",
+    "20230929",
+    "20231226",
+    "20231230",
+    "20240325",
+    "20240328",
+    "20240331",
+    "20240402",
+    "20240627",
+    "20240701",
+    "20240925",
+    "20240928",
+    "20241002",
+    "20241220",
+    "20241224",
+    "20241228"
+  ],
+  "psp_conj_frs_days": [
+    "20210811",
+    "20210812",
+    "20211117",
+    "20211119",
+    "20211120",
+    "20211121",
+    "20220225",
+    "20220528",
+    "20220529",
+    "20220530",
+    "20220531",
+    "20230315",
+    "20230317",
+    "20230318",
+    "20230928",
+    "20240331"
+  ],
+  "psp_stat_days": [
+    "20200123",
+    "20200126",
+    "20200130",
+    "20200203",
+    "20200604",
+    "20200607",
+    "20200611",
+    "20200924",
+    "20200928",
+    "20201002",
+    "20210114",
+    "20210118",
+    "20210122",
+    "20210806",
+    "20210810",
+    "20211116",
+    "20211124",
+    "20220602",
+    "20220606",
+    "20220904",
+    "20220907",
+    "20220911",
+    "20221209",
+    "20221213",
+    "20221216",
+    "20230319",
+    "20230617",
+    "20230621",
+    "20230625",
+    "20230924",
+    "20230929",
+    "20231226",
+    "20231230",
+    "20240325",
+    "20240328",
+    "20240402",
+    "20240627",
+    "20240701",
+    "20240925",
+    "20240928",
+    "20241002",
+    "20241220",
+    "20241224",
+    "20241228"
+  ],
+  "solo_days": [
+    "20210409",
+    "20210507",
+    "20210525",
+    "20210709",
+    "20210727",
+    "20210814",
+    "20210815",
+    "20210816",
+    "20210922",
+    "20211011",
+    "20211102",
+    "20211120",
+    "20211121",
+    "20211210",
+    "20220101",
+    "20220124",
+    "20220216",
+    "20220226",
+    "20220227",
+    "20220228",
+    "20220310",
+    "20220328",
+    "20220417",
+    "20220516",
+    "20220602",
+    "20220614",
+    "20220703",
+    "20220723",
+    "20220812",
+    "20220830",
+    "20220917",
+    "20221007",
+    "20221025",
+    "20221121",
+    "20221213",
+    "20230103",
+    "20230126",
+    "20230217",
+    "20230307",
+    "20230319",
+    "20230406",
+    "20230424",
+    "20230602",
+    "20230622",
+    "20230710",
+    "20230730",
+    "20230823",
+    "20230914",
+    "20230930",
+    "20231001",
+    "20231005",
+    "20231023",
+    "20231113",
+    "20231204",
+    "20231223",
+    "20240111",
+    "20240208",
+    "20240226",
+    "20240317",
+    "20240401",
+    "20240402",
+    "20240406",
+    "20240425",
+    "20240513",
+    "20240531",
+    "20240619",
+    "20240708",
+    "20240803",
+    "20240822",
+    "20240909",
+    "20240928",
+    "20241016",
+    "20241103",
+    "20241123",
+    "20241212",
+    "20241231"
+  ],
+  "solo_conj_days": [
+    "20210815",
+    "20210816",
+    "20211121",
+    "20220226",
+    "20220227",
+    "20220228",
+    "20220602",
+    "20230319",
+    "20230930",
+    "20231001",
+    "20240401",
+    "20240402"
+  ],
+  "solo_stat_days": [
+    "20210409",
+    "20210507",
+    "20210525",
+    "20210709",
+    "20210727",
+    "20210814",
+    "20210922",
+    "20211011",
+    "20211102",
+    "20211120",
+    "20211210",
+    "20220101",
+    "20220124",
+    "20220216",
+    "20220310",
+    "20220328",
+    "20220417",
+    "20220516",
+    "20220614",
+    "20220703",
+    "20220723",
+    "20220812",
+    "20220830",
+    "20220917",
+    "20221007",
+    "20221025",
+    "20221121",
+    "20221213",
+    "20230103",
+    "20230126",
+    "20230217",
+    "20230307",
+    "20230406",
+    "20230424",
+    "20230602",
+    "20230622",
+    "20230710",
+    "20230730",
+    "20230823",
+    "20230914",
+    "20231005",
+    "20231023",
+    "20231113",
+    "20231204",
+    "20231223",
+    "20240111",
+    "20240208",
+    "20240226",
+    "20240317",
+    "20240406",
+    "20240425",
+    "20240513",
+    "20240531",
+    "20240619",
+    "20240708",
+    "20240803",
+    "20240822",
+    "20240909",
+    "20240928",
+    "20241016",
+    "20241103",
+    "20241123",
+    "20241212",
+    "20241231"
+  ],
+  "solo_mag8hz_days": [
+    "20220226",
+    "20220228",
+    "20240401"
+  ],
+  "coho_years": [
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "counts_by_product": {
+    "coho1hr": 12,
+    "psp_mag1m": 60,
+    "psp_mag4": 60,
+    "psp_spe_pad": 16,
+    "psp_spi": 60,
+    "psp_spia": 60,
+    "psp_sqtn": 59,
+    "solo_his": 4,
+    "solo_mag1m": 76,
+    "solo_mag_norm": 3,
+    "solo_pas": 76
+  },
+  "total_files": 486,
+  "total_mb": 3646.47,
+  "files": [
+    {
+      "spacecraft": "PSP",
+      "product": "coho1hr",
+      "date": "2020",
+      "filename": "psp_merged_hr2020.txt",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/coho1hr_magplasma/ascii/psp_merged_hr2020.txt",
+      "bytes": 1185840
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "coho1hr",
+      "date": "2021",
+      "filename": "psp_merged_hr2021.txt",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/coho1hr_magplasma/ascii/psp_merged_hr2021.txt",
+      "bytes": 1182600
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "coho1hr",
+      "date": "2022",
+      "filename": "psp_merged_hr2022.txt",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/coho1hr_magplasma/ascii/psp_merged_hr2022.txt",
+      "bytes": 1182600
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "coho1hr",
+      "date": "2023",
+      "filename": "psp_merged_hr2023.txt",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/coho1hr_magplasma/ascii/psp_merged_hr2023.txt",
+      "bytes": 1182600
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "coho1hr",
+      "date": "2024",
+      "filename": "psp_merged_hr2024.txt",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/coho1hr_magplasma/ascii/psp_merged_hr2024.txt",
+      "bytes": 1185840
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "coho1hr",
+      "date": "2025",
+      "filename": "psp_merged_hr2025.txt",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/coho1hr_magplasma/ascii/psp_merged_hr2025.txt",
+      "bytes": 1182600
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20200123",
+      "filename": "psp_fld_l2_mag_rtn_1min_20200123_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2020/psp_fld_l2_mag_rtn_1min_20200123_v02.cdf",
+      "bytes": 91193
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20200126",
+      "filename": "psp_fld_l2_mag_rtn_1min_20200126_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2020/psp_fld_l2_mag_rtn_1min_20200126_v02.cdf",
+      "bytes": 91232
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20200130",
+      "filename": "psp_fld_l2_mag_rtn_1min_20200130_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2020/psp_fld_l2_mag_rtn_1min_20200130_v02.cdf",
+      "bytes": 91415
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20200203",
+      "filename": "psp_fld_l2_mag_rtn_1min_20200203_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2020/psp_fld_l2_mag_rtn_1min_20200203_v02.cdf",
+      "bytes": 91408
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20200604",
+      "filename": "psp_fld_l2_mag_rtn_1min_20200604_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2020/psp_fld_l2_mag_rtn_1min_20200604_v02.cdf",
+      "bytes": 92535
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20200607",
+      "filename": "psp_fld_l2_mag_rtn_1min_20200607_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2020/psp_fld_l2_mag_rtn_1min_20200607_v02.cdf",
+      "bytes": 91279
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20200611",
+      "filename": "psp_fld_l2_mag_rtn_1min_20200611_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2020/psp_fld_l2_mag_rtn_1min_20200611_v02.cdf",
+      "bytes": 90639
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20200924",
+      "filename": "psp_fld_l2_mag_rtn_1min_20200924_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2020/psp_fld_l2_mag_rtn_1min_20200924_v02.cdf",
+      "bytes": 88631
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20200928",
+      "filename": "psp_fld_l2_mag_RTN_1min_20200928_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2020/psp_fld_l2_mag_RTN_1min_20200928_v02.cdf",
+      "bytes": 88572
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20201002",
+      "filename": "psp_fld_l2_mag_rtn_1min_20201002_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2020/psp_fld_l2_mag_rtn_1min_20201002_v02.cdf",
+      "bytes": 88622
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20210114",
+      "filename": "psp_fld_l2_mag_rtn_1min_20210114_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2021/psp_fld_l2_mag_rtn_1min_20210114_v02.cdf",
+      "bytes": 87251
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20210118",
+      "filename": "psp_fld_l2_mag_rtn_1min_20210118_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2021/psp_fld_l2_mag_rtn_1min_20210118_v02.cdf",
+      "bytes": 87384
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20210122",
+      "filename": "psp_fld_l2_mag_rtn_1min_20210122_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2021/psp_fld_l2_mag_rtn_1min_20210122_v02.cdf",
+      "bytes": 87292
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20210806",
+      "filename": "psp_fld_l2_mag_rtn_1min_20210806_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2021/psp_fld_l2_mag_rtn_1min_20210806_v02.cdf",
+      "bytes": 87175
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20210810",
+      "filename": "psp_fld_l2_mag_rtn_1min_20210810_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2021/psp_fld_l2_mag_rtn_1min_20210810_v02.cdf",
+      "bytes": 87303
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20210811",
+      "filename": "psp_fld_l2_mag_rtn_1min_20210811_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2021/psp_fld_l2_mag_rtn_1min_20210811_v02.cdf",
+      "bytes": 87299
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20210812",
+      "filename": "psp_fld_l2_mag_RTN_1min_20210812_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2021/psp_fld_l2_mag_RTN_1min_20210812_v02.cdf",
+      "bytes": 87089
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20211116",
+      "filename": "psp_fld_l2_mag_rtn_1min_20211116_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2021/psp_fld_l2_mag_rtn_1min_20211116_v02.cdf",
+      "bytes": 91017
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20211117",
+      "filename": "psp_fld_l2_mag_RTN_1min_20211117_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2021/psp_fld_l2_mag_RTN_1min_20211117_v02.cdf",
+      "bytes": 91162
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20211119",
+      "filename": "psp_fld_l2_mag_rtn_1min_20211119_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2021/psp_fld_l2_mag_rtn_1min_20211119_v02.cdf",
+      "bytes": 89534
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20211120",
+      "filename": "psp_fld_l2_mag_rtn_1min_20211120_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2021/psp_fld_l2_mag_rtn_1min_20211120_v02.cdf",
+      "bytes": 90609
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20211121",
+      "filename": "psp_fld_l2_mag_rtn_1min_20211121_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2021/psp_fld_l2_mag_rtn_1min_20211121_v02.cdf",
+      "bytes": 90802
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20211124",
+      "filename": "psp_fld_l2_mag_RTN_1min_20211124_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2021/psp_fld_l2_mag_RTN_1min_20211124_v02.cdf",
+      "bytes": 91251
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20220225",
+      "filename": "psp_fld_l2_mag_RTN_1min_20220225_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2022/psp_fld_l2_mag_RTN_1min_20220225_v02.cdf",
+      "bytes": 89595
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20220528",
+      "filename": "psp_fld_l2_mag_RTN_1min_20220528_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2022/psp_fld_l2_mag_RTN_1min_20220528_v02.cdf",
+      "bytes": 93438
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20220529",
+      "filename": "psp_fld_l2_mag_RTN_1min_20220529_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2022/psp_fld_l2_mag_RTN_1min_20220529_v02.cdf",
+      "bytes": 93395
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20220530",
+      "filename": "psp_fld_l2_mag_RTN_1min_20220530_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2022/psp_fld_l2_mag_RTN_1min_20220530_v02.cdf",
+      "bytes": 91568
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20220531",
+      "filename": "psp_fld_l2_mag_RTN_1min_20220531_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2022/psp_fld_l2_mag_RTN_1min_20220531_v02.cdf",
+      "bytes": 91424
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20220602",
+      "filename": "psp_fld_l2_mag_RTN_1min_20220602_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2022/psp_fld_l2_mag_RTN_1min_20220602_v02.cdf",
+      "bytes": 91712
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20220606",
+      "filename": "psp_fld_l2_mag_RTN_1min_20220606_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2022/psp_fld_l2_mag_RTN_1min_20220606_v02.cdf",
+      "bytes": 91307
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20220904",
+      "filename": "psp_fld_l2_mag_RTN_1min_20220904_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2022/psp_fld_l2_mag_RTN_1min_20220904_v02.cdf",
+      "bytes": 87303
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20220907",
+      "filename": "psp_fld_l2_mag_RTN_1min_20220907_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2022/psp_fld_l2_mag_RTN_1min_20220907_v02.cdf",
+      "bytes": 89398
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20220911",
+      "filename": "psp_fld_l2_mag_RTN_1min_20220911_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2022/psp_fld_l2_mag_RTN_1min_20220911_v02.cdf",
+      "bytes": 82790
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20221209",
+      "filename": "psp_fld_l2_mag_RTN_1min_20221209_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2022/psp_fld_l2_mag_RTN_1min_20221209_v02.cdf",
+      "bytes": 86776
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20221213",
+      "filename": "psp_fld_l2_mag_RTN_1min_20221213_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2022/psp_fld_l2_mag_RTN_1min_20221213_v02.cdf",
+      "bytes": 86756
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20221216",
+      "filename": "psp_fld_l2_mag_RTN_1min_20221216_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2022/psp_fld_l2_mag_RTN_1min_20221216_v02.cdf",
+      "bytes": 86750
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20230315",
+      "filename": "psp_fld_l2_mag_RTN_1min_20230315_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2023/psp_fld_l2_mag_RTN_1min_20230315_v02.cdf",
+      "bytes": 94675
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20230317",
+      "filename": "psp_fld_l2_mag_RTN_1min_20230317_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2023/psp_fld_l2_mag_RTN_1min_20230317_v02.cdf",
+      "bytes": 94662
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20230318",
+      "filename": "psp_fld_l2_mag_RTN_1min_20230318_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2023/psp_fld_l2_mag_RTN_1min_20230318_v02.cdf",
+      "bytes": 94567
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20230319",
+      "filename": "psp_fld_l2_mag_RTN_1min_20230319_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2023/psp_fld_l2_mag_RTN_1min_20230319_v02.cdf",
+      "bytes": 94595
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20230617",
+      "filename": "psp_fld_l2_mag_RTN_1min_20230617_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2023/psp_fld_l2_mag_RTN_1min_20230617_v02.cdf",
+      "bytes": 87188
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20230621",
+      "filename": "psp_fld_l2_mag_RTN_1min_20230621_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2023/psp_fld_l2_mag_RTN_1min_20230621_v02.cdf",
+      "bytes": 87376
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20230625",
+      "filename": "psp_fld_l2_mag_RTN_1min_20230625_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2023/psp_fld_l2_mag_RTN_1min_20230625_v02.cdf",
+      "bytes": 87322
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20230924",
+      "filename": "psp_fld_l2_mag_RTN_1min_20230924_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2023/psp_fld_l2_mag_RTN_1min_20230924_v02.cdf",
+      "bytes": 92085
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20230928",
+      "filename": "psp_fld_l2_mag_RTN_1min_20230928_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2023/psp_fld_l2_mag_RTN_1min_20230928_v02.cdf",
+      "bytes": 92132
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20230929",
+      "filename": "psp_fld_l2_mag_RTN_1min_20230929_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2023/psp_fld_l2_mag_RTN_1min_20230929_v02.cdf",
+      "bytes": 91671
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20231226",
+      "filename": "psp_fld_l2_mag_RTN_1min_20231226_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2023/psp_fld_l2_mag_RTN_1min_20231226_v02.cdf",
+      "bytes": 91874
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20231230",
+      "filename": "psp_fld_l2_mag_RTN_1min_20231230_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2023/psp_fld_l2_mag_RTN_1min_20231230_v02.cdf",
+      "bytes": 91897
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20240325",
+      "filename": "psp_fld_l2_mag_RTN_1min_20240325_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2024/psp_fld_l2_mag_RTN_1min_20240325_v02.cdf",
+      "bytes": 83321
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20240328",
+      "filename": "psp_fld_l2_mag_RTN_1min_20240328_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2024/psp_fld_l2_mag_RTN_1min_20240328_v02.cdf",
+      "bytes": 83464
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20240331",
+      "filename": "psp_fld_l2_mag_RTN_1min_20240331_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2024/psp_fld_l2_mag_RTN_1min_20240331_v02.cdf",
+      "bytes": 83427
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20240402",
+      "filename": "psp_fld_l2_mag_RTN_1min_20240402_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2024/psp_fld_l2_mag_RTN_1min_20240402_v02.cdf",
+      "bytes": 83408
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20240627",
+      "filename": "psp_fld_l2_mag_RTN_1min_20240627_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2024/psp_fld_l2_mag_RTN_1min_20240627_v02.cdf",
+      "bytes": 85311
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20240701",
+      "filename": "psp_fld_l2_mag_RTN_1min_20240701_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2024/psp_fld_l2_mag_RTN_1min_20240701_v02.cdf",
+      "bytes": 85450
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20240925",
+      "filename": "psp_fld_l2_mag_RTN_1min_20240925_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2024/psp_fld_l2_mag_RTN_1min_20240925_v02.cdf",
+      "bytes": 93989
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20240928",
+      "filename": "psp_fld_l2_mag_RTN_1min_20240928_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2024/psp_fld_l2_mag_RTN_1min_20240928_v02.cdf",
+      "bytes": 94045
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20241002",
+      "filename": "psp_fld_l2_mag_RTN_1min_20241002_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2024/psp_fld_l2_mag_RTN_1min_20241002_v02.cdf",
+      "bytes": 94087
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20241220",
+      "filename": "psp_fld_l2_mag_RTN_1min_20241220_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2024/psp_fld_l2_mag_RTN_1min_20241220_v02.cdf",
+      "bytes": 84395
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20241224",
+      "filename": "psp_fld_l2_mag_RTN_1min_20241224_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2024/psp_fld_l2_mag_RTN_1min_20241224_v02.cdf",
+      "bytes": 82272
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag1m",
+      "date": "20241228",
+      "filename": "psp_fld_l2_mag_RTN_1min_20241228_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_1min/2024/psp_fld_l2_mag_RTN_1min_20241228_v02.cdf",
+      "bytes": 84456
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20200123",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20200123_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2020/psp_fld_l2_mag_rtn_4_sa_per_cyc_20200123_v02.cdf",
+      "bytes": 9311233
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20200126",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20200126_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2020/psp_fld_l2_mag_rtn_4_sa_per_cyc_20200126_v02.cdf",
+      "bytes": 9325858
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20200130",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20200130_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2020/psp_fld_l2_mag_rtn_4_sa_per_cyc_20200130_v02.cdf",
+      "bytes": 9205169
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20200203",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20200203_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2020/psp_fld_l2_mag_rtn_4_sa_per_cyc_20200203_v02.cdf",
+      "bytes": 9277919
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20200604",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20200604_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2020/psp_fld_l2_mag_rtn_4_sa_per_cyc_20200604_v02.cdf",
+      "bytes": 9222548
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20200607",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20200607_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2020/psp_fld_l2_mag_rtn_4_sa_per_cyc_20200607_v02.cdf",
+      "bytes": 9130463
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20200611",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20200611_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2020/psp_fld_l2_mag_rtn_4_sa_per_cyc_20200611_v02.cdf",
+      "bytes": 9131181
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20200924",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20200924_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2020/psp_fld_l2_mag_rtn_4_sa_per_cyc_20200924_v02.cdf",
+      "bytes": 9173394
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20200928",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20200928_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2020/psp_fld_l2_mag_rtn_4_sa_per_cyc_20200928_v02.cdf",
+      "bytes": 9190911
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20201002",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20201002_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2020/psp_fld_l2_mag_rtn_4_sa_per_cyc_20201002_v02.cdf",
+      "bytes": 9204121
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20210114",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20210114_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2021/psp_fld_l2_mag_rtn_4_sa_per_cyc_20210114_v02.cdf",
+      "bytes": 9192105
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20210118",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20210118_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2021/psp_fld_l2_mag_rtn_4_sa_per_cyc_20210118_v02.cdf",
+      "bytes": 9174526
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20210122",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20210122_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2021/psp_fld_l2_mag_rtn_4_sa_per_cyc_20210122_v02.cdf",
+      "bytes": 9193369
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20210806",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20210806_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2021/psp_fld_l2_mag_rtn_4_sa_per_cyc_20210806_v02.cdf",
+      "bytes": 9207155
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20210810",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20210810_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2021/psp_fld_l2_mag_rtn_4_sa_per_cyc_20210810_v02.cdf",
+      "bytes": 9190680
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20210811",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20210811_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2021/psp_fld_l2_mag_rtn_4_sa_per_cyc_20210811_v02.cdf",
+      "bytes": 9209340
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20210812",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20210812_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2021/psp_fld_l2_mag_rtn_4_sa_per_cyc_20210812_v02.cdf",
+      "bytes": 9174136
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20211116",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20211116_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2021/psp_fld_l2_mag_rtn_4_sa_per_cyc_20211116_v02.cdf",
+      "bytes": 9317886
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20211117",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20211117_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2021/psp_fld_l2_mag_rtn_4_sa_per_cyc_20211117_v02.cdf",
+      "bytes": 9315761
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20211119",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20211119_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2021/psp_fld_l2_mag_rtn_4_sa_per_cyc_20211119_v02.cdf",
+      "bytes": 9236149
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20211120",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20211120_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2021/psp_fld_l2_mag_rtn_4_sa_per_cyc_20211120_v02.cdf",
+      "bytes": 9217097
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20211121",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20211121_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2021/psp_fld_l2_mag_rtn_4_sa_per_cyc_20211121_v02.cdf",
+      "bytes": 9205424
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20211124",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20211124_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2021/psp_fld_l2_mag_rtn_4_sa_per_cyc_20211124_v02.cdf",
+      "bytes": 9244787
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20220225",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20220225_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2022/psp_fld_l2_mag_rtn_4_sa_per_cyc_20220225_v02.cdf",
+      "bytes": 9194961
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20220528",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20220528_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2022/psp_fld_l2_mag_rtn_4_sa_per_cyc_20220528_v02.cdf",
+      "bytes": 9225186
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20220529",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20220529_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2022/psp_fld_l2_mag_rtn_4_sa_per_cyc_20220529_v02.cdf",
+      "bytes": 9200338
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20220530",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20220530_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2022/psp_fld_l2_mag_rtn_4_sa_per_cyc_20220530_v02.cdf",
+      "bytes": 9221732
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20220531",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20220531_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2022/psp_fld_l2_mag_rtn_4_sa_per_cyc_20220531_v02.cdf",
+      "bytes": 9228605
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20220602",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20220602_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2022/psp_fld_l2_mag_rtn_4_sa_per_cyc_20220602_v02.cdf",
+      "bytes": 9163966
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20220606",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20220606_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2022/psp_fld_l2_mag_rtn_4_sa_per_cyc_20220606_v02.cdf",
+      "bytes": 9165669
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20220904",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20220904_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2022/psp_fld_l2_mag_rtn_4_sa_per_cyc_20220904_v02.cdf",
+      "bytes": 9205362
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20220907",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20220907_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2022/psp_fld_l2_mag_rtn_4_sa_per_cyc_20220907_v02.cdf",
+      "bytes": 9138031
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20220911",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20220911_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2022/psp_fld_l2_mag_rtn_4_sa_per_cyc_20220911_v02.cdf",
+      "bytes": 9014242
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20221209",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20221209_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2022/psp_fld_l2_mag_rtn_4_sa_per_cyc_20221209_v02.cdf",
+      "bytes": 9200472
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20221213",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20221213_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2022/psp_fld_l2_mag_rtn_4_sa_per_cyc_20221213_v02.cdf",
+      "bytes": 9236131
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20221216",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20221216_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2022/psp_fld_l2_mag_rtn_4_sa_per_cyc_20221216_v02.cdf",
+      "bytes": 9281155
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20230315",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20230315_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2023/psp_fld_l2_mag_rtn_4_sa_per_cyc_20230315_v02.cdf",
+      "bytes": 9178828
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20230317",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20230317_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2023/psp_fld_l2_mag_rtn_4_sa_per_cyc_20230317_v02.cdf",
+      "bytes": 9199170
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20230318",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20230318_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2023/psp_fld_l2_mag_rtn_4_sa_per_cyc_20230318_v02.cdf",
+      "bytes": 9210001
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20230319",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20230319_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2023/psp_fld_l2_mag_rtn_4_sa_per_cyc_20230319_v02.cdf",
+      "bytes": 9234449
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20230617",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20230617_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2023/psp_fld_l2_mag_rtn_4_sa_per_cyc_20230617_v02.cdf",
+      "bytes": 9225192
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20230621",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20230621_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2023/psp_fld_l2_mag_rtn_4_sa_per_cyc_20230621_v02.cdf",
+      "bytes": 9170818
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20230625",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20230625_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2023/psp_fld_l2_mag_rtn_4_sa_per_cyc_20230625_v02.cdf",
+      "bytes": 9186195
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20230924",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20230924_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2023/psp_fld_l2_mag_rtn_4_sa_per_cyc_20230924_v02.cdf",
+      "bytes": 9216153
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20230928",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20230928_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2023/psp_fld_l2_mag_rtn_4_sa_per_cyc_20230928_v02.cdf",
+      "bytes": 9204730
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20230929",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20230929_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2023/psp_fld_l2_mag_rtn_4_sa_per_cyc_20230929_v02.cdf",
+      "bytes": 9224296
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20231226",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20231226_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2023/psp_fld_l2_mag_rtn_4_sa_per_cyc_20231226_v02.cdf",
+      "bytes": 9193300
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20231230",
+      "filename": "psp_fld_l2_mag_RTN_4_Sa_per_Cyc_20231230_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2023/psp_fld_l2_mag_RTN_4_Sa_per_Cyc_20231230_v02.cdf",
+      "bytes": 9179511
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20240325",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20240325_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2024/psp_fld_l2_mag_rtn_4_sa_per_cyc_20240325_v02.cdf",
+      "bytes": 9196690
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20240328",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20240328_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2024/psp_fld_l2_mag_rtn_4_sa_per_cyc_20240328_v02.cdf",
+      "bytes": 9212759
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20240331",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20240331_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2024/psp_fld_l2_mag_rtn_4_sa_per_cyc_20240331_v02.cdf",
+      "bytes": 9224783
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20240402",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20240402_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2024/psp_fld_l2_mag_rtn_4_sa_per_cyc_20240402_v02.cdf",
+      "bytes": 9211679
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20240627",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20240627_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2024/psp_fld_l2_mag_rtn_4_sa_per_cyc_20240627_v02.cdf",
+      "bytes": 9143415
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20240701",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20240701_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2024/psp_fld_l2_mag_rtn_4_sa_per_cyc_20240701_v02.cdf",
+      "bytes": 9191922
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20240925",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20240925_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2024/psp_fld_l2_mag_rtn_4_sa_per_cyc_20240925_v02.cdf",
+      "bytes": 9189096
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20240928",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20240928_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2024/psp_fld_l2_mag_rtn_4_sa_per_cyc_20240928_v02.cdf",
+      "bytes": 9199105
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20241002",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20241002_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2024/psp_fld_l2_mag_rtn_4_sa_per_cyc_20241002_v02.cdf",
+      "bytes": 9223351
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20241220",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20241220_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2024/psp_fld_l2_mag_rtn_4_sa_per_cyc_20241220_v02.cdf",
+      "bytes": 9141414
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20241224",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20241224_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2024/psp_fld_l2_mag_rtn_4_sa_per_cyc_20241224_v02.cdf",
+      "bytes": 9169726
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_mag4",
+      "date": "20241228",
+      "filename": "psp_fld_l2_mag_rtn_4_sa_per_cyc_20241228_v02.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/2024/psp_fld_l2_mag_rtn_4_sa_per_cyc_20241228_v02.cdf",
+      "bytes": 9197520
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spe_pad",
+      "date": "20210811",
+      "filename": "psp_swp_spe_sf0_L3_pad_20210811_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spe/l3/spe_sf0_pad/2021/psp_swp_spe_sf0_L3_pad_20210811_v04.cdf",
+      "bytes": 44095106
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spe_pad",
+      "date": "20210812",
+      "filename": "psp_swp_spe_sf0_L3_pad_20210812_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spe/l3/spe_sf0_pad/2021/psp_swp_spe_sf0_L3_pad_20210812_v04.cdf",
+      "bytes": 44098279
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spe_pad",
+      "date": "20211117",
+      "filename": "psp_swp_spe_sf0_L3_pad_20211117_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spe/l3/spe_sf0_pad/2021/psp_swp_spe_sf0_L3_pad_20211117_v04.cdf",
+      "bytes": 44098668
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spe_pad",
+      "date": "20211119",
+      "filename": "psp_swp_spe_sf0_L3_pad_20211119_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spe/l3/spe_sf0_pad/2021/psp_swp_spe_sf0_L3_pad_20211119_v04.cdf",
+      "bytes": 44097772
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spe_pad",
+      "date": "20211120",
+      "filename": "psp_swp_spe_sf0_L3_pad_20211120_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spe/l3/spe_sf0_pad/2021/psp_swp_spe_sf0_L3_pad_20211120_v04.cdf",
+      "bytes": 44097552
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spe_pad",
+      "date": "20211121",
+      "filename": "psp_swp_spe_sf0_L3_pad_20211121_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spe/l3/spe_sf0_pad/2021/psp_swp_spe_sf0_L3_pad_20211121_v04.cdf",
+      "bytes": 44069005
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spe_pad",
+      "date": "20220225",
+      "filename": "psp_swp_spe_sf0_L3_pad_20220225_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spe/l3/spe_sf0_pad/2022/psp_swp_spe_sf0_L3_pad_20220225_v04.cdf",
+      "bytes": 38590869
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spe_pad",
+      "date": "20220528",
+      "filename": "psp_swp_spe_sf0_L3_pad_20220528_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spe/l3/spe_sf0_pad/2022/psp_swp_spe_sf0_L3_pad_20220528_v04.cdf",
+      "bytes": 47716442
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spe_pad",
+      "date": "20220529",
+      "filename": "psp_swp_spe_sf0_L3_pad_20220529_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spe/l3/spe_sf0_pad/2022/psp_swp_spe_sf0_L3_pad_20220529_v04.cdf",
+      "bytes": 44044240
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spe_pad",
+      "date": "20220530",
+      "filename": "psp_swp_spe_sf0_L3_pad_20220530_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spe/l3/spe_sf0_pad/2022/psp_swp_spe_sf0_L3_pad_20220530_v04.cdf",
+      "bytes": 44044020
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spe_pad",
+      "date": "20220531",
+      "filename": "psp_swp_spe_sf0_L3_pad_20220531_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spe/l3/spe_sf0_pad/2022/psp_swp_spe_sf0_L3_pad_20220531_v04.cdf",
+      "bytes": 44050586
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spe_pad",
+      "date": "20230315",
+      "filename": "psp_swp_spe_sf0_L3_pad_20230315_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spe/l3/spe_sf0_pad/2023/psp_swp_spe_sf0_L3_pad_20230315_v04.cdf",
+      "bytes": 44035002
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spe_pad",
+      "date": "20230317",
+      "filename": "psp_swp_spe_sf0_L3_pad_20230317_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spe/l3/spe_sf0_pad/2023/psp_swp_spe_sf0_L3_pad_20230317_v04.cdf",
+      "bytes": 44091216
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spe_pad",
+      "date": "20230318",
+      "filename": "psp_swp_spe_sf0_L3_pad_20230318_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spe/l3/spe_sf0_pad/2023/psp_swp_spe_sf0_L3_pad_20230318_v04.cdf",
+      "bytes": 44090996
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spe_pad",
+      "date": "20230928",
+      "filename": "psp_swp_spe_sf0_L3_pad_20230928_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spe/l3/spe_sf0_pad/2023/psp_swp_spe_sf0_L3_pad_20230928_v04.cdf",
+      "bytes": 44095556
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spe_pad",
+      "date": "20240331",
+      "filename": "psp_swp_spe_sf0_L3_pad_20240331_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spe/l3/spe_sf0_pad/2024/psp_swp_spe_sf0_L3_pad_20240331_v04.cdf",
+      "bytes": 22073107
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20200123",
+      "filename": "psp_swp_spi_sf00_l3_mom_20200123_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2020/psp_swp_spi_sf00_l3_mom_20200123_v04.cdf",
+      "bytes": 3291099
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20200126",
+      "filename": "psp_swp_spi_sf00_l3_mom_20200126_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2020/psp_swp_spi_sf00_l3_mom_20200126_v04.cdf",
+      "bytes": 8033711
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20200130",
+      "filename": "psp_swp_spi_sf00_l3_mom_20200130_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2020/psp_swp_spi_sf00_l3_mom_20200130_v04.cdf",
+      "bytes": 8034102
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20200203",
+      "filename": "psp_swp_spi_sf00_l3_mom_20200203_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2020/psp_swp_spi_sf00_l3_mom_20200203_v04.cdf",
+      "bytes": 8034493
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20200604",
+      "filename": "psp_swp_spi_sf00_l3_mom_20200604_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2020/psp_swp_spi_sf00_l3_mom_20200604_v04.cdf",
+      "bytes": 8033181
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20200607",
+      "filename": "psp_swp_spi_sf00_l3_mom_20200607_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2020/psp_swp_spi_sf00_l3_mom_20200607_v04.cdf",
+      "bytes": 8033181
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20200611",
+      "filename": "psp_swp_spi_sf00_l3_mom_20200611_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2020/psp_swp_spi_sf00_l3_mom_20200611_v04.cdf",
+      "bytes": 8031756
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20200924",
+      "filename": "psp_swp_spi_sf00_l3_mom_20200924_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2020/psp_swp_spi_sf00_l3_mom_20200924_v04.cdf",
+      "bytes": 15984962
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20200928",
+      "filename": "psp_swp_spi_sf00_l3_mom_20200928_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2020/psp_swp_spi_sf00_l3_mom_20200928_v04.cdf",
+      "bytes": 15983146
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20201002",
+      "filename": "psp_swp_spi_sf00_l3_mom_20201002_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2020/psp_swp_spi_sf00_l3_mom_20201002_v04.cdf",
+      "bytes": 15983537
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20210114",
+      "filename": "psp_swp_spi_sf00_l3_mom_20210114_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2021/psp_swp_spi_sf00_l3_mom_20210114_v04.cdf",
+      "bytes": 15982755
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20210118",
+      "filename": "psp_swp_spi_sf00_l3_mom_20210118_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2021/psp_swp_spi_sf00_l3_mom_20210118_v04.cdf",
+      "bytes": 15972467
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20210122",
+      "filename": "psp_swp_spi_sf00_l3_mom_20210122_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2021/psp_swp_spi_sf00_l3_mom_20210122_v04.cdf",
+      "bytes": 15982364
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20210806",
+      "filename": "psp_swp_spi_sf00_l3_mom_20210806_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2021/psp_swp_spi_sf00_l3_mom_20210806_v04.cdf",
+      "bytes": 15984116
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20210810",
+      "filename": "psp_swp_spi_sf00_l3_mom_20210810_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2021/psp_swp_spi_sf00_l3_mom_20210810_v04.cdf",
+      "bytes": 16306227
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20210811",
+      "filename": "psp_swp_spi_sf00_l3_mom_20210811_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2021/psp_swp_spi_sf00_l3_mom_20210811_v04.cdf",
+      "bytes": 15984759
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20210812",
+      "filename": "psp_swp_spi_sf00_l3_mom_20210812_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2021/psp_swp_spi_sf00_l3_mom_20210812_v04.cdf",
+      "bytes": 15985011
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20211116",
+      "filename": "psp_swp_spi_sf00_l3_mom_20211116_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2021/psp_swp_spi_sf00_l3_mom_20211116_v04.cdf",
+      "bytes": 15974080
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20211117",
+      "filename": "psp_swp_spi_sf00_l3_mom_20211117_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2021/psp_swp_spi_sf00_l3_mom_20211117_v04.cdf",
+      "bytes": 15984759
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20211119",
+      "filename": "psp_swp_spi_sf00_l3_mom_20211119_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2021/psp_swp_spi_sf00_l3_mom_20211119_v04.cdf",
+      "bytes": 15983855
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20211120",
+      "filename": "psp_swp_spi_sf00_l3_mom_20211120_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2021/psp_swp_spi_sf00_l3_mom_20211120_v04.cdf",
+      "bytes": 15984278
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20211121",
+      "filename": "psp_swp_spi_sf00_l3_mom_20211121_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2021/psp_swp_spi_sf00_l3_mom_20211121_v04.cdf",
+      "bytes": 26500494
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20211124",
+      "filename": "psp_swp_spi_sf00_l3_mom_20211124_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2021/psp_swp_spi_sf00_l3_mom_20211124_v04.cdf",
+      "bytes": 15964281
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20220225",
+      "filename": "psp_swp_spi_sf00_l3_mom_20220225_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2022/psp_swp_spi_sf00_l3_mom_20220225_v04.cdf",
+      "bytes": 31874908
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20220528",
+      "filename": "psp_swp_spi_sf00_l3_mom_20220528_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2022/psp_swp_spi_sf00_l3_mom_20220528_v04.cdf",
+      "bytes": 15973892
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20220529",
+      "filename": "psp_swp_spi_sf00_l3_mom_20220529_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2022/psp_swp_spi_sf00_l3_mom_20220529_v04.cdf",
+      "bytes": 15976684
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20220530",
+      "filename": "psp_swp_spi_sf00_l3_mom_20220530_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2022/psp_swp_spi_sf00_l3_mom_20220530_v04.cdf",
+      "bytes": 15975178
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20220531",
+      "filename": "psp_swp_spi_sf00_l3_mom_20220531_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2022/psp_swp_spi_sf00_l3_mom_20220531_v04.cdf",
+      "bytes": 24690481
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20220602",
+      "filename": "psp_swp_spi_sf00_l3_mom_20220602_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2022/psp_swp_spi_sf00_l3_mom_20220602_v04.cdf",
+      "bytes": 22707078
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20220606",
+      "filename": "psp_swp_spi_sf00_l3_mom_20220606_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2022/psp_swp_spi_sf00_l3_mom_20220606_v04.cdf",
+      "bytes": 15984009
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20220904",
+      "filename": "psp_swp_spi_sf00_l3_mom_20220904_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2022/psp_swp_spi_sf00_l3_mom_20220904_v04.cdf",
+      "bytes": 15977970
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20220907",
+      "filename": "psp_swp_spi_sf00_l3_mom_20220907_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2022/psp_swp_spi_sf00_l3_mom_20220907_v04.cdf",
+      "bytes": 22908557
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20220911",
+      "filename": "psp_swp_spi_sf00_l3_mom_20220911_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2022/psp_swp_spi_sf00_l3_mom_20220911_v04.cdf",
+      "bytes": 15851064
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20221209",
+      "filename": "psp_swp_spi_sf00_l3_mom_20221209_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2022/psp_swp_spi_sf00_l3_mom_20221209_v04.cdf",
+      "bytes": 16774938
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20221213",
+      "filename": "psp_swp_spi_sf00_l3_mom_20221213_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2022/psp_swp_spi_sf00_l3_mom_20221213_v04.cdf",
+      "bytes": 16729146
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20221216",
+      "filename": "psp_swp_spi_sf00_l3_mom_20221216_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2022/psp_swp_spi_sf00_l3_mom_20221216_v04.cdf",
+      "bytes": 15972694
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20230315",
+      "filename": "psp_swp_spi_sf00_l3_mom_20230315_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2023/psp_swp_spi_sf00_l3_mom_20230315_v04.cdf",
+      "bytes": 15970571
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20230317",
+      "filename": "psp_swp_spi_sf00_l3_mom_20230317_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2023/psp_swp_spi_sf00_l3_mom_20230317_v04.cdf",
+      "bytes": 26543924
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20230318",
+      "filename": "psp_swp_spi_sf00_l3_mom_20230318_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2023/psp_swp_spi_sf00_l3_mom_20230318_v04.cdf",
+      "bytes": 24249480
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20230319",
+      "filename": "psp_swp_spi_sf00_l3_mom_20230319_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2023/psp_swp_spi_sf00_l3_mom_20230319_v04.cdf",
+      "bytes": 16724419
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20230617",
+      "filename": "psp_swp_spi_sf00_l3_mom_20230617_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2023/psp_swp_spi_sf00_l3_mom_20230617_v04.cdf",
+      "bytes": 15968856
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20230621",
+      "filename": "psp_swp_spi_sf00_l3_mom_20230621_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2023/psp_swp_spi_sf00_l3_mom_20230621_v04.cdf",
+      "bytes": 29083533
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20230625",
+      "filename": "psp_swp_spi_sf00_l3_mom_20230625_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2023/psp_swp_spi_sf00_l3_mom_20230625_v04.cdf",
+      "bytes": 15981154
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20230924",
+      "filename": "psp_swp_spi_sf00_l3_mom_20230924_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2023/psp_swp_spi_sf00_l3_mom_20230924_v04.cdf",
+      "bytes": 15972958
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20230928",
+      "filename": "psp_swp_spi_sf00_l3_mom_20230928_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2023/psp_swp_spi_sf00_l3_mom_20230928_v04.cdf",
+      "bytes": 31536570
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20230929",
+      "filename": "psp_swp_spi_sf00_l3_mom_20230929_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2023/psp_swp_spi_sf00_l3_mom_20230929_v04.cdf",
+      "bytes": 17033850
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20231226",
+      "filename": "psp_swp_spi_sf00_l3_mom_20231226_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2023/psp_swp_spi_sf00_l3_mom_20231226_v04.cdf",
+      "bytes": 15982389
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20231230",
+      "filename": "psp_swp_spi_sf00_l3_mom_20231230_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2023/psp_swp_spi_sf00_l3_mom_20231230_v04.cdf",
+      "bytes": 15977798
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20240325",
+      "filename": "psp_swp_spi_sf00_l3_mom_20240325_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2024/psp_swp_spi_sf00_l3_mom_20240325_v04.cdf",
+      "bytes": 14666168
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20240328",
+      "filename": "psp_swp_spi_sf00_l3_mom_20240328_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2024/psp_swp_spi_sf00_l3_mom_20240328_v04.cdf",
+      "bytes": 15980434
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20240331",
+      "filename": "psp_swp_spi_sf00_l3_mom_20240331_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2024/psp_swp_spi_sf00_l3_mom_20240331_v04.cdf",
+      "bytes": 15978285
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20240402",
+      "filename": "psp_swp_spi_sf00_l3_mom_20240402_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2024/psp_swp_spi_sf00_l3_mom_20240402_v04.cdf",
+      "bytes": 15960640
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20240627",
+      "filename": "psp_swp_spi_sf00_l3_mom_20240627_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2024/psp_swp_spi_sf00_l3_mom_20240627_v04.cdf",
+      "bytes": 15959137
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20240701",
+      "filename": "psp_swp_spi_sf00_l3_mom_20240701_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2024/psp_swp_spi_sf00_l3_mom_20240701_v04.cdf",
+      "bytes": 17049700
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20240925",
+      "filename": "psp_swp_spi_sf00_l3_mom_20240925_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2024/psp_swp_spi_sf00_l3_mom_20240925_v04.cdf",
+      "bytes": 12972439
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20240928",
+      "filename": "psp_swp_spi_sf00_l3_mom_20240928_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2024/psp_swp_spi_sf00_l3_mom_20240928_v04.cdf",
+      "bytes": 16827085
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20241002",
+      "filename": "psp_swp_spi_sf00_l3_mom_20241002_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2024/psp_swp_spi_sf00_l3_mom_20241002_v04.cdf",
+      "bytes": 15954925
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20241220",
+      "filename": "psp_swp_spi_sf00_l3_mom_20241220_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2024/psp_swp_spi_sf00_l3_mom_20241220_v04.cdf",
+      "bytes": 15982346
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20241224",
+      "filename": "psp_swp_spi_sf00_l3_mom_20241224_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2024/psp_swp_spi_sf00_l3_mom_20241224_v04.cdf",
+      "bytes": 31876260
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spi",
+      "date": "20241228",
+      "filename": "psp_swp_spi_sf00_l3_mom_20241228_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/2024/psp_swp_spi_sf00_l3_mom_20241228_v04.cdf",
+      "bytes": 15981161
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20200123",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20200123_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2020/psp_swp_spi_sf0a_l3_mom_20200123_v04.cdf",
+      "bytes": 1779099
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20200126",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20200126_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2020/psp_swp_spi_sf0a_l3_mom_20200126_v04.cdf",
+      "bytes": 4074282
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20200130",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20200130_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2020/psp_swp_spi_sf0a_l3_mom_20200130_v04.cdf",
+      "bytes": 4074673
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20200203",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20200203_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2020/psp_swp_spi_sf0a_l3_mom_20200203_v04.cdf",
+      "bytes": 4075700
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20200604",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20200604_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2020/psp_swp_spi_sf0a_l3_mom_20200604_v04.cdf",
+      "bytes": 4073745
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20200607",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20200607_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2020/psp_swp_spi_sf0a_l3_mom_20200607_v04.cdf",
+      "bytes": 4073745
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20200611",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20200611_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2020/psp_swp_spi_sf0a_l3_mom_20200611_v04.cdf",
+      "bytes": 4072963
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20200924",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20200924_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2020/psp_swp_spi_sf0a_l3_mom_20200924_v04.cdf",
+      "bytes": 15985182
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20200928",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20200928_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2020/psp_swp_spi_sf0a_l3_mom_20200928_v04.cdf",
+      "bytes": 15983366
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20201002",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20201002_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2020/psp_swp_spi_sf0a_l3_mom_20201002_v04.cdf",
+      "bytes": 15983757
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20210114",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20210114_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2021/psp_swp_spi_sf0a_l3_mom_20210114_v04.cdf",
+      "bytes": 15982975
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20210118",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20210118_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2021/psp_swp_spi_sf0a_l3_mom_20210118_v04.cdf",
+      "bytes": 15972687
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20210122",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20210122_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2021/psp_swp_spi_sf0a_l3_mom_20210122_v04.cdf",
+      "bytes": 15982584
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20210806",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20210806_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2021/psp_swp_spi_sf0a_l3_mom_20210806_v04.cdf",
+      "bytes": 15983693
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20210810",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20210810_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2021/psp_swp_spi_sf0a_l3_mom_20210810_v04.cdf",
+      "bytes": 16306447
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20210811",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20210811_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2021/psp_swp_spi_sf0a_l3_mom_20210811_v04.cdf",
+      "bytes": 15984979
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20210812",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20210812_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2021/psp_swp_spi_sf0a_l3_mom_20210812_v04.cdf",
+      "bytes": 15985231
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20211116",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20211116_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2021/psp_swp_spi_sf0a_l3_mom_20211116_v04.cdf",
+      "bytes": 15973657
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20211117",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20211117_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2021/psp_swp_spi_sf0a_l3_mom_20211117_v04.cdf",
+      "bytes": 15984979
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20211119",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20211119_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2021/psp_swp_spi_sf0a_l3_mom_20211119_v04.cdf",
+      "bytes": 15984075
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20211120",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20211120_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2021/psp_swp_spi_sf0a_l3_mom_20211120_v04.cdf",
+      "bytes": 15984498
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20211121",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20211121_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2021/psp_swp_spi_sf0a_l3_mom_20211121_v04.cdf",
+      "bytes": 26500071
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20211124",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20211124_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2021/psp_swp_spi_sf0a_l3_mom_20211124_v04.cdf",
+      "bytes": 15964501
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20220225",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20220225_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2022/psp_swp_spi_sf0a_l3_mom_20220225_v04.cdf",
+      "bytes": 31875128
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20220528",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20220528_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2022/psp_swp_spi_sf0a_l3_mom_20220528_v04.cdf",
+      "bytes": 15968606
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20220529",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20220529_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2022/psp_swp_spi_sf0a_l3_mom_20220529_v04.cdf",
+      "bytes": 15970926
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20220530",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20220530_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2022/psp_swp_spi_sf0a_l3_mom_20220530_v04.cdf",
+      "bytes": 15967963
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20220531",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20220531_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2022/psp_swp_spi_sf0a_l3_mom_20220531_v04.cdf",
+      "bytes": 24685114
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20220602",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20220602_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2022/psp_swp_spi_sf0a_l3_mom_20220602_v04.cdf",
+      "bytes": 22703388
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20220606",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20220606_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2022/psp_swp_spi_sf0a_l3_mom_20220606_v04.cdf",
+      "bytes": 15979537
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20220904",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20220904_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2022/psp_swp_spi_sf0a_l3_mom_20220904_v04.cdf",
+      "bytes": 15971569
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20220907",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20220907_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2022/psp_swp_spi_sf0a_l3_mom_20220907_v04.cdf",
+      "bytes": 22901432
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20220911",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20220911_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2022/psp_swp_spi_sf0a_l3_mom_20220911_v04.cdf",
+      "bytes": 15848718
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20221209",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20221209_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2022/psp_swp_spi_sf0a_l3_mom_20221209_v04.cdf",
+      "bytes": 16773229
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20221213",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20221213_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2022/psp_swp_spi_sf0a_l3_mom_20221213_v04.cdf",
+      "bytes": 16727437
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20221216",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20221216_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2022/psp_swp_spi_sf0a_l3_mom_20221216_v04.cdf",
+      "bytes": 15972914
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20230315",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20230315_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2023/psp_swp_spi_sf0a_l3_mom_20230315_v04.cdf",
+      "bytes": 15970148
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20230317",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20230317_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2023/psp_swp_spi_sf0a_l3_mom_20230317_v04.cdf",
+      "bytes": 26544144
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20230318",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20230318_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2023/psp_swp_spi_sf0a_l3_mom_20230318_v04.cdf",
+      "bytes": 24249700
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20230319",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20230319_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2023/psp_swp_spi_sf0a_l3_mom_20230319_v04.cdf",
+      "bytes": 16722710
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20230617",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20230617_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2023/psp_swp_spi_sf0a_l3_mom_20230617_v04.cdf",
+      "bytes": 15967147
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20230621",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20230621_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2023/psp_swp_spi_sf0a_l3_mom_20230621_v04.cdf",
+      "bytes": 29083753
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20230625",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20230625_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2023/psp_swp_spi_sf0a_l3_mom_20230625_v04.cdf",
+      "bytes": 15981374
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20230924",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20230924_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2023/psp_swp_spi_sf0a_l3_mom_20230924_v04.cdf",
+      "bytes": 15971249
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20230928",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20230928_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2023/psp_swp_spi_sf0a_l3_mom_20230928_v04.cdf",
+      "bytes": 31536790
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20230929",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20230929_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2023/psp_swp_spi_sf0a_l3_mom_20230929_v04.cdf",
+      "bytes": 17032141
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20231226",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20231226_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2023/psp_swp_spi_sf0a_l3_mom_20231226_v04.cdf",
+      "bytes": 15982609
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20231230",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20231230_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2023/psp_swp_spi_sf0a_l3_mom_20231230_v04.cdf",
+      "bytes": 15976089
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20240325",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20240325_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2024/psp_swp_spi_sf0a_l3_mom_20240325_v04.cdf",
+      "bytes": 14666388
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20240328",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20240328_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2024/psp_swp_spi_sf0a_l3_mom_20240328_v04.cdf",
+      "bytes": 15980654
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20240331",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20240331_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2024/psp_swp_spi_sf0a_l3_mom_20240331_v04.cdf",
+      "bytes": 15977219
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20240402",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20240402_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2024/psp_swp_spi_sf0a_l3_mom_20240402_v04.cdf",
+      "bytes": 15960860
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20240627",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20240627_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2024/psp_swp_spi_sf0a_l3_mom_20240627_v04.cdf",
+      "bytes": 15959357
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20240701",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20240701_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2024/psp_swp_spi_sf0a_l3_mom_20240701_v04.cdf",
+      "bytes": 17049920
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20240925",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20240925_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2024/psp_swp_spi_sf0a_l3_mom_20240925_v04.cdf",
+      "bytes": 12972659
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20240928",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20240928_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2024/psp_swp_spi_sf0a_l3_mom_20240928_v04.cdf",
+      "bytes": 16827305
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20241002",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20241002_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2024/psp_swp_spi_sf0a_l3_mom_20241002_v04.cdf",
+      "bytes": 15951930
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20241220",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20241220_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2024/psp_swp_spi_sf0a_l3_mom_20241220_v04.cdf",
+      "bytes": 15982566
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20241224",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20241224_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2024/psp_swp_spi_sf0a_l3_mom_20241224_v04.cdf",
+      "bytes": 31876480
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_spia",
+      "date": "20241228",
+      "filename": "psp_swp_spi_sf0a_l3_mom_20241228_v04.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf0a_l3_mom/2024/psp_swp_spi_sf0a_l3_mom_20241228_v04.cdf",
+      "bytes": 15981381
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20200123",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20200123_v1.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2020/psp_fld_l3_sqtn_rfs_V1V2_20200123_v1.0.cdf",
+      "bytes": 250999
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20200126",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20200126_v1.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2020/psp_fld_l3_sqtn_rfs_V1V2_20200126_v1.0.cdf",
+      "bytes": 274776
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20200130",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20200130_v1.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2020/psp_fld_l3_sqtn_rfs_V1V2_20200130_v1.0.cdf",
+      "bytes": 277272
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20200203",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20200203_v1.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2020/psp_fld_l3_sqtn_rfs_V1V2_20200203_v1.0.cdf",
+      "bytes": 280154
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20200604",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20200604_v1.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2020/psp_fld_l3_sqtn_rfs_V1V2_20200604_v1.0.cdf",
+      "bytes": 279516
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20200607",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20200607_v1.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2020/psp_fld_l3_sqtn_rfs_V1V2_20200607_v1.0.cdf",
+      "bytes": 277487
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20200611",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20200611_v1.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2020/psp_fld_l3_sqtn_rfs_V1V2_20200611_v1.0.cdf",
+      "bytes": 275942
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20200924",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20200924_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2020/psp_fld_l3_sqtn_rfs_V1V2_20200924_v2.0.cdf",
+      "bytes": 428393
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20200928",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20200928_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2020/psp_fld_l3_sqtn_rfs_V1V2_20200928_v2.0.cdf",
+      "bytes": 521274
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20201002",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20201002_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2020/psp_fld_l3_sqtn_rfs_V1V2_20201002_v2.0.cdf",
+      "bytes": 262274
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20210114",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20210114_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2021/psp_fld_l3_sqtn_rfs_V1V2_20210114_v2.0.cdf",
+      "bytes": 345569
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20210118",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20210118_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2021/psp_fld_l3_sqtn_rfs_V1V2_20210118_v2.0.cdf",
+      "bytes": 518491
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20210122",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20210122_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2021/psp_fld_l3_sqtn_rfs_V1V2_20210122_v2.0.cdf",
+      "bytes": 275757
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20210806",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20210806_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2021/psp_fld_l3_sqtn_rfs_V1V2_20210806_v2.0.cdf",
+      "bytes": 231812
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20210810",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20210810_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2021/psp_fld_l3_sqtn_rfs_V1V2_20210810_v2.0.cdf",
+      "bytes": 336659
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20210811",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20210811_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2021/psp_fld_l3_sqtn_rfs_V1V2_20210811_v2.0.cdf",
+      "bytes": 349525
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20210812",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20210812_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2021/psp_fld_l3_sqtn_rfs_V1V2_20210812_v2.0.cdf",
+      "bytes": 351562
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20211116",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20211116_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2021/psp_fld_l3_sqtn_rfs_V1V2_20211116_v2.0.cdf",
+      "bytes": 236912
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20211117",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20211117_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2021/psp_fld_l3_sqtn_rfs_V1V2_20211117_v2.0.cdf",
+      "bytes": 244874
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20211119",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20211119_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2021/psp_fld_l3_sqtn_rfs_V1V2_20211119_v2.0.cdf",
+      "bytes": 378164
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20211120",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20211120_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2021/psp_fld_l3_sqtn_rfs_V1V2_20211120_v2.0.cdf",
+      "bytes": 386240
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20211121",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20211121_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2021/psp_fld_l3_sqtn_rfs_V1V2_20211121_v2.0.cdf",
+      "bytes": 318341
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20211124",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20211124_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2021/psp_fld_l3_sqtn_rfs_V1V2_20211124_v2.0.cdf",
+      "bytes": 374441
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20220528",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20220528_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2022/psp_fld_l3_sqtn_rfs_V1V2_20220528_v2.0.cdf",
+      "bytes": 259363
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20220529",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20220529_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2022/psp_fld_l3_sqtn_rfs_V1V2_20220529_v2.0.cdf",
+      "bytes": 336872
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20220530",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20220530_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2022/psp_fld_l3_sqtn_rfs_V1V2_20220530_v2.0.cdf",
+      "bytes": 318750
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20220531",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20220531_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2022/psp_fld_l3_sqtn_rfs_V1V2_20220531_v2.0.cdf",
+      "bytes": 361248
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20220602",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20220602_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2022/psp_fld_l3_sqtn_rfs_V1V2_20220602_v2.0.cdf",
+      "bytes": 324913
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20220606",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20220606_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2022/psp_fld_l3_sqtn_rfs_V1V2_20220606_v2.0.cdf",
+      "bytes": 374499
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20220904",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20220904_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2022/psp_fld_l3_sqtn_rfs_V1V2_20220904_v2.0.cdf",
+      "bytes": 355746
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20220907",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20220907_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2022/psp_fld_l3_sqtn_rfs_V1V2_20220907_v2.0.cdf",
+      "bytes": 335332
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20220911",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20220911_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2022/psp_fld_l3_sqtn_rfs_V1V2_20220911_v2.0.cdf",
+      "bytes": 183371
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20221209",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20221209_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2022/psp_fld_l3_sqtn_rfs_V1V2_20221209_v2.0.cdf",
+      "bytes": 340724
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20221213",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20221213_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2022/psp_fld_l3_sqtn_rfs_V1V2_20221213_v2.0.cdf",
+      "bytes": 372134
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20221216",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20221216_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2022/psp_fld_l3_sqtn_rfs_V1V2_20221216_v2.0.cdf",
+      "bytes": 271808
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20230315",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20230315_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2023/psp_fld_l3_sqtn_rfs_V1V2_20230315_v2.0.cdf",
+      "bytes": 501068
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20230317",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20230317_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2023/psp_fld_l3_sqtn_rfs_V1V2_20230317_v2.0.cdf",
+      "bytes": 445032
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20230318",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20230318_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2023/psp_fld_l3_sqtn_rfs_V1V2_20230318_v2.0.cdf",
+      "bytes": 460244
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20230319",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20230319_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2023/psp_fld_l3_sqtn_rfs_V1V2_20230319_v2.0.cdf",
+      "bytes": 500648
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20230617",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20230617_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2023/psp_fld_l3_sqtn_rfs_V1V2_20230617_v2.0.cdf",
+      "bytes": 374982
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20230621",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20230621_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2023/psp_fld_l3_sqtn_rfs_V1V2_20230621_v2.0.cdf",
+      "bytes": 307790
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20230625",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20230625_v2.0.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2023/psp_fld_l3_sqtn_rfs_V1V2_20230625_v2.0.cdf",
+      "bytes": 371675
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20230924",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20230924_v2.1.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2023/psp_fld_l3_sqtn_rfs_V1V2_20230924_v2.1.cdf",
+      "bytes": 356625
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20230928",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20230928_v2.1.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2023/psp_fld_l3_sqtn_rfs_V1V2_20230928_v2.1.cdf",
+      "bytes": 294426
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20230929",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20230929_v2.1.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2023/psp_fld_l3_sqtn_rfs_V1V2_20230929_v2.1.cdf",
+      "bytes": 373690
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20231226",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20231226_v2.1.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2023/psp_fld_l3_sqtn_rfs_V1V2_20231226_v2.1.cdf",
+      "bytes": 381716
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20231230",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20231230_v2.1.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2023/psp_fld_l3_sqtn_rfs_V1V2_20231230_v2.1.cdf",
+      "bytes": 367100
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20240325",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20240325_v2.1.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2024/psp_fld_l3_sqtn_rfs_V1V2_20240325_v2.1.cdf",
+      "bytes": 340068
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20240328",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20240328_v2.1.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2024/psp_fld_l3_sqtn_rfs_V1V2_20240328_v2.1.cdf",
+      "bytes": 356691
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20240331",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20240331_v2.1.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2024/psp_fld_l3_sqtn_rfs_V1V2_20240331_v2.1.cdf",
+      "bytes": 366675
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20240402",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20240402_v2.1.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2024/psp_fld_l3_sqtn_rfs_V1V2_20240402_v2.1.cdf",
+      "bytes": 374463
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20240627",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20240627_v2.1.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2024/psp_fld_l3_sqtn_rfs_V1V2_20240627_v2.1.cdf",
+      "bytes": 371284
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20240701",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20240701_v2.1.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2024/psp_fld_l3_sqtn_rfs_V1V2_20240701_v2.1.cdf",
+      "bytes": 362462
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20240925",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20240925_v2.1.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2024/psp_fld_l3_sqtn_rfs_V1V2_20240925_v2.1.cdf",
+      "bytes": 356130
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20240928",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20240928_v2.1.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2024/psp_fld_l3_sqtn_rfs_V1V2_20240928_v2.1.cdf",
+      "bytes": 346352
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20241002",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20241002_v2.1.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2024/psp_fld_l3_sqtn_rfs_V1V2_20241002_v2.1.cdf",
+      "bytes": 363877
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20241220",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20241220_v2.1.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2024/psp_fld_l3_sqtn_rfs_V1V2_20241220_v2.1.cdf",
+      "bytes": 328007
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20241224",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20241224_v2.1.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2024/psp_fld_l3_sqtn_rfs_V1V2_20241224_v2.1.cdf",
+      "bytes": 274810
+    },
+    {
+      "spacecraft": "PSP",
+      "product": "psp_sqtn",
+      "date": "20241228",
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20241228_v2.1.cdf",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/2024/psp_fld_l3_sqtn_rfs_V1V2_20241228_v2.1.cdf",
+      "bytes": 252019
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "coho1hr",
+      "date": "2020",
+      "filename": "solo_merged_hr2020.txt",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/solar-orbiter/coho1hr_magplasma/ascii/solo_merged_hr2020.txt",
+      "bytes": 1053000
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "coho1hr",
+      "date": "2021",
+      "filename": "solo_merged_hr2021.txt",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/solar-orbiter/coho1hr_magplasma/ascii/solo_merged_hr2021.txt",
+      "bytes": 1182600
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "coho1hr",
+      "date": "2022",
+      "filename": "solo_merged_hr2022.txt",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/solar-orbiter/coho1hr_magplasma/ascii/solo_merged_hr2022.txt",
+      "bytes": 1182600
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "coho1hr",
+      "date": "2023",
+      "filename": "solo_merged_hr2023.txt",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/solar-orbiter/coho1hr_magplasma/ascii/solo_merged_hr2023.txt",
+      "bytes": 1182600
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "coho1hr",
+      "date": "2024",
+      "filename": "solo_merged_hr2024.txt",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/solar-orbiter/coho1hr_magplasma/ascii/solo_merged_hr2024.txt",
+      "bytes": 1185840
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "coho1hr",
+      "date": "2025",
+      "filename": "solo_merged_hr2025.txt",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/solar-orbiter/coho1hr_magplasma/ascii/solo_merged_hr2025.txt",
+      "bytes": 1182600
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_his",
+      "date": "20220226",
+      "filename": "solo_L3_swa-his-comp-10min_20220226_V04.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-his-comp-10min_20220226",
+      "bytes": 210803
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_his",
+      "date": "20220227",
+      "filename": "solo_L3_swa-his-comp-10min_20220227_V04.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-his-comp-10min_20220227",
+      "bytes": 211759
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_his",
+      "date": "20220228",
+      "filename": "solo_L3_swa-his-comp-10min_20220228_V04.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-his-comp-10min_20220228",
+      "bytes": 199418
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_his",
+      "date": "20220602",
+      "filename": "solo_L3_swa-his-comp-10min_20220602_V04.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L3_swa-his-comp-10min_20220602",
+      "bytes": 209128
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20210409",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20210409_V03.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20210409",
+      "bytes": 32335
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20210507",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20210507_V03.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20210507",
+      "bytes": 32267
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20210525",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20210525_V03.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20210525",
+      "bytes": 32526
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20210709",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20210709_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20210709",
+      "bytes": 32349
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20210727",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20210727_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20210727",
+      "bytes": 32234
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20210814",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20210814_V03.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20210814",
+      "bytes": 32503
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20210815",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20210815_V03.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20210815",
+      "bytes": 32414
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20210816",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20210816_V03.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20210816",
+      "bytes": 31684
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20210922",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20210922_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20210922",
+      "bytes": 32413
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20211011",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20211011_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20211011",
+      "bytes": 32613
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20211102",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20211102_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20211102",
+      "bytes": 32462
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20211120",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20211120_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20211120",
+      "bytes": 29041
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20211121",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20211121_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20211121",
+      "bytes": 20608
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20211210",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20211210_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20211210",
+      "bytes": 32547
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20220101",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20220101_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20220101",
+      "bytes": 32439
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20220124",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20220124_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20220124",
+      "bytes": 32579
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20220216",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20220216_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20220216",
+      "bytes": 32625
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20220226",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20220226_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20220226",
+      "bytes": 32558
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20220227",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20220227_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20220227",
+      "bytes": 32574
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20220228",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20220228_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20220228",
+      "bytes": 32461
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20220310",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20220310_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20220310",
+      "bytes": 32407
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20220328",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20220328_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20220328",
+      "bytes": 32693
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20220417",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20220417_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20220417",
+      "bytes": 32356
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20220516",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20220516_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20220516",
+      "bytes": 32366
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20220602",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20220602_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20220602",
+      "bytes": 32214
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20220614",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20220614_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20220614",
+      "bytes": 32640
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20220703",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20220703_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20220703",
+      "bytes": 32520
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20220723",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20220723_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20220723",
+      "bytes": 32476
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20220812",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20220812_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20220812",
+      "bytes": 32508
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20220830",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20220830_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20220830",
+      "bytes": 32660
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20220917",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20220917_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20220917",
+      "bytes": 32602
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20221007",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20221007_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20221007",
+      "bytes": 32671
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20221025",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20221025_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20221025",
+      "bytes": 32676
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20221121",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20221121_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20221121",
+      "bytes": 32775
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20221213",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20221213_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20221213",
+      "bytes": 32339
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20230103",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20230103_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20230103",
+      "bytes": 32508
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20230126",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20230126_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20230126",
+      "bytes": 32448
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20230217",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20230217_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20230217",
+      "bytes": 32877
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20230307",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20230307_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20230307",
+      "bytes": 33011
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20230319",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20230319_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20230319",
+      "bytes": 32812
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20230406",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20230406_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20230406",
+      "bytes": 32578
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20230424",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20230424_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20230424",
+      "bytes": 32736
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20230602",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20230602_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20230602",
+      "bytes": 32636
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20230622",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20230622_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20230622",
+      "bytes": 32776
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20230710",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20230710_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20230710",
+      "bytes": 32689
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20230730",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20230730_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20230730",
+      "bytes": 32627
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20230823",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20230823_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20230823",
+      "bytes": 32567
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20230914",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20230914_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20230914",
+      "bytes": 32826
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20230930",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20230930_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20230930",
+      "bytes": 32600
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20231001",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20231001_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20231001",
+      "bytes": 32594
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20231005",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20231005_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20231005",
+      "bytes": 32535
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20231023",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20231023_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20231023",
+      "bytes": 32799
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20231113",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20231113_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20231113",
+      "bytes": 32784
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20231204",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20231204_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20231204",
+      "bytes": 32837
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20231223",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20231223_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20231223",
+      "bytes": 32369
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20240111",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20240111_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20240111",
+      "bytes": 32525
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20240208",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20240208_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20240208",
+      "bytes": 30931
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20240226",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20240226_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20240226",
+      "bytes": 32579
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20240317",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20240317_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20240317",
+      "bytes": 32649
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20240401",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20240401_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20240401",
+      "bytes": 32581
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20240402",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20240402_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20240402",
+      "bytes": 32667
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20240406",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20240406_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20240406",
+      "bytes": 32582
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20240425",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20240425_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20240425",
+      "bytes": 32696
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20240513",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20240513_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20240513",
+      "bytes": 32588
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20240531",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20240531_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20240531",
+      "bytes": 32368
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20240619",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20240619_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20240619",
+      "bytes": 32715
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20240708",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20240708_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20240708",
+      "bytes": 23833
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20240803",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20240803_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20240803",
+      "bytes": 32412
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20240822",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20240822_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20240822",
+      "bytes": 32615
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20240909",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20240909_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20240909",
+      "bytes": 32418
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20240928",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20240928_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20240928",
+      "bytes": 32846
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20241016",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20241016_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20241016",
+      "bytes": 32652
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20241103",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20241103_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20241103",
+      "bytes": 32720
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20241123",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20241123_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20241123",
+      "bytes": 32637
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20241212",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20241212_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20241212",
+      "bytes": 32408
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag1m",
+      "date": "20241231",
+      "filename": "solo_L2_mag-rtn-normal-1-minute_20241231_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal-1-minute_20241231",
+      "bytes": 32730
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag_norm",
+      "date": "20220226",
+      "filename": "solo_L2_mag-rtn-normal_20220226_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal_20220226",
+      "bytes": 10900156
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag_norm",
+      "date": "20220228",
+      "filename": "solo_L2_mag-rtn-normal_20220228_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal_20220228",
+      "bytes": 10835198
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_mag_norm",
+      "date": "20240401",
+      "filename": "solo_L2_mag-rtn-normal_20240401_V01.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_mag-rtn-normal_20240401",
+      "bytes": 10887552
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20210409",
+      "filename": "solo_L2_swa-pas-grnd-mom_20210409_V03.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20210409",
+      "bytes": 503709
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20210507",
+      "filename": "solo_L2_swa-pas-grnd-mom_20210507_V03.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20210507",
+      "bytes": 4818621
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20210525",
+      "filename": "solo_L2_swa-pas-grnd-mom_20210525_V03.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20210525",
+      "bytes": 4801901
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20210709",
+      "filename": "solo_L2_swa-pas-grnd-mom_20210709_V03.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20210709",
+      "bytes": 2833389
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20210727",
+      "filename": "solo_L2_swa-pas-grnd-mom_20210727_V03.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20210727",
+      "bytes": 3335505
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20210814",
+      "filename": "solo_L2_swa-pas-grnd-mom_20210814_V03.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20210814",
+      "bytes": 3335505
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20210815",
+      "filename": "solo_L2_swa-pas-grnd-mom_20210815_V03.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20210815",
+      "bytes": 3335505
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20210816",
+      "filename": "solo_L2_swa-pas-grnd-mom_20210816_V03.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20210816",
+      "bytes": 3335505
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20210922",
+      "filename": "solo_L2_swa-pas-grnd-mom_20210922_V03.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20210922",
+      "bytes": 1096001
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20211011",
+      "filename": "solo_L2_swa-pas-grnd-mom_20211011_V03.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20211011",
+      "bytes": 2759469
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20211102",
+      "filename": "solo_L2_swa-pas-grnd-mom_20211102_V03.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20211102",
+      "bytes": 3335505
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20211120",
+      "filename": "solo_L2_swa-pas-grnd-mom_20211120_V03.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20211120",
+      "bytes": 2100081
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20211121",
+      "filename": "solo_L2_swa-pas-grnd-mom_20211121_V03.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20211121",
+      "bytes": 2009721
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20211210",
+      "filename": "solo_L2_swa-pas-grnd-mom_20211210_V03.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20211210",
+      "bytes": 3096222
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20220101",
+      "filename": "solo_L2_swa-pas-grnd-mom_20220101_V03.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20220101",
+      "bytes": 3309694
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20220124",
+      "filename": "solo_L2_swa-pas-grnd-mom_20220124_V03.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20220124",
+      "bytes": 2314606
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20220216",
+      "filename": "solo_L2_swa-pas-grnd-mom_20220216_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20220216",
+      "bytes": 3309694
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20220226",
+      "filename": "solo_L2_swa-pas-grnd-mom_20220226_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20220226",
+      "bytes": 3309694
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20220227",
+      "filename": "solo_L2_swa-pas-grnd-mom_20220227_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20220227",
+      "bytes": 3309694
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20220228",
+      "filename": "solo_L2_swa-pas-grnd-mom_20220228_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20220228",
+      "bytes": 2700810
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20220310",
+      "filename": "solo_L2_swa-pas-grnd-mom_20220310_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20220310",
+      "bytes": 2930690
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20220328",
+      "filename": "solo_L2_swa-pas-grnd-mom_20220328_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20220328",
+      "bytes": 2684370
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20220417",
+      "filename": "solo_L2_swa-pas-grnd-mom_20220417_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20220417",
+      "bytes": 584634
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20220516",
+      "filename": "solo_L2_swa-pas-grnd-mom_20220516_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20220516",
+      "bytes": 3960266
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20220602",
+      "filename": "solo_L2_swa-pas-grnd-mom_20220602_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20220602",
+      "bytes": 3309694
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20220614",
+      "filename": "solo_L2_swa-pas-grnd-mom_20220614_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20220614",
+      "bytes": 3309694
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20220703",
+      "filename": "solo_L2_swa-pas-grnd-mom_20220703_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20220703",
+      "bytes": 3252214
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20220723",
+      "filename": "solo_L2_swa-pas-grnd-mom_20220723_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20220723",
+      "bytes": 3309694
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20220812",
+      "filename": "solo_L2_swa-pas-grnd-mom_20220812_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20220812",
+      "bytes": 280554
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20220830",
+      "filename": "solo_L2_swa-pas-grnd-mom_20220830_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20220830",
+      "bytes": 3309694
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20220917",
+      "filename": "solo_L2_swa-pas-grnd-mom_20220917_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20220917",
+      "bytes": 2700810
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20221007",
+      "filename": "solo_L2_swa-pas-grnd-mom_20221007_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20221007",
+      "bytes": 2700810
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20221025",
+      "filename": "solo_L2_swa-pas-grnd-mom_20221025_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20221025",
+      "bytes": 3252214
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20221121",
+      "filename": "solo_L2_swa-pas-grnd-mom_20221121_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20221121",
+      "bytes": 2700810
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20221213",
+      "filename": "solo_L2_swa-pas-grnd-mom_20221213_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20221213",
+      "bytes": 3309694
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20230103",
+      "filename": "solo_L2_swa-pas-grnd-mom_20230103_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20230103",
+      "bytes": 3309694
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20230126",
+      "filename": "solo_L2_swa-pas-grnd-mom_20230126_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20230126",
+      "bytes": 3309694
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20230217",
+      "filename": "solo_L2_swa-pas-grnd-mom_20230217_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20230217",
+      "bytes": 3309694
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20230307",
+      "filename": "solo_L2_swa-pas-grnd-mom_20230307_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20230307",
+      "bytes": 3309694
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20230319",
+      "filename": "solo_L2_swa-pas-grnd-mom_20230319_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20230319",
+      "bytes": 2700810
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20230406",
+      "filename": "solo_L2_swa-pas-grnd-mom_20230406_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20230406",
+      "bytes": 2700810
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20230424",
+      "filename": "solo_L2_swa-pas-grnd-mom_20230424_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20230424",
+      "bytes": 3309694
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20230602",
+      "filename": "solo_L2_swa-pas-grnd-mom_20230602_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20230602",
+      "bytes": 3309694
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20230622",
+      "filename": "solo_L2_swa-pas-grnd-mom_20230622_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20230622",
+      "bytes": 3309694
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20230710",
+      "filename": "solo_L2_swa-pas-grnd-mom_20230710_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20230710",
+      "bytes": 2700810
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20230730",
+      "filename": "solo_L2_swa-pas-grnd-mom_20230730_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20230730",
+      "bytes": 3309694
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20230823",
+      "filename": "solo_L2_swa-pas-grnd-mom_20230823_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20230823",
+      "bytes": 3309694
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20230914",
+      "filename": "solo_L2_swa-pas-grnd-mom_20230914_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20230914",
+      "bytes": 3309694
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20230930",
+      "filename": "solo_L2_swa-pas-grnd-mom_20230930_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20230930",
+      "bytes": 2643330
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20231001",
+      "filename": "solo_L2_swa-pas-grnd-mom_20231001_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20231001",
+      "bytes": 3309694
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20231005",
+      "filename": "solo_L2_swa-pas-grnd-mom_20231005_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20231005",
+      "bytes": 2626610
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20231023",
+      "filename": "solo_L2_swa-pas-grnd-mom_20231023_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20231023",
+      "bytes": 3038742
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20231113",
+      "filename": "solo_L2_swa-pas-grnd-mom_20231113_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20231113",
+      "bytes": 2643330
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20231204",
+      "filename": "solo_L2_swa-pas-grnd-mom_20231204_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20231204",
+      "bytes": 6917442
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20231223",
+      "filename": "solo_L2_swa-pas-grnd-mom_20231223_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20231223",
+      "bytes": 6307742
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20240111",
+      "filename": "solo_L2_swa-pas-grnd-mom_20240111_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20240111",
+      "bytes": 6307742
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20240208",
+      "filename": "solo_L2_swa-pas-grnd-mom_20240208_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20240208",
+      "bytes": 6307742
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20240226",
+      "filename": "solo_L2_swa-pas-grnd-mom_20240226_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20240226",
+      "bytes": 5385102
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20240317",
+      "filename": "solo_L2_swa-pas-grnd-mom_20240317_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20240317",
+      "bytes": 6101922
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20240401",
+      "filename": "solo_L2_swa-pas-grnd-mom_20240401_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20240401",
+      "bytes": 6101922
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20240402",
+      "filename": "solo_L2_swa-pas-grnd-mom_20240402_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20240402",
+      "bytes": 6101922
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20240406",
+      "filename": "solo_L2_swa-pas-grnd-mom_20240406_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20240406",
+      "bytes": 6101922
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20240425",
+      "filename": "solo_L2_swa-pas-grnd-mom_20240425_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20240425",
+      "bytes": 6101922
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20240513",
+      "filename": "solo_L2_swa-pas-grnd-mom_20240513_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20240513",
+      "bytes": 4948854
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20240531",
+      "filename": "solo_L2_swa-pas-grnd-mom_20240531_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20240531",
+      "bytes": 6101922
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20240619",
+      "filename": "solo_L2_swa-pas-grnd-mom_20240619_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20240619",
+      "bytes": 6101922
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20240708",
+      "filename": "solo_L2_swa-pas-grnd-mom_20240708_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20240708",
+      "bytes": 2082573
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20240803",
+      "filename": "solo_L2_swa-pas-grnd-mom_20240803_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20240803",
+      "bytes": 12146453
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20240822",
+      "filename": "solo_L2_swa-pas-grnd-mom_20240822_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20240822",
+      "bytes": 12146453
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20240909",
+      "filename": "solo_L2_swa-pas-grnd-mom_20240909_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20240909",
+      "bytes": 9857421
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20240928",
+      "filename": "solo_L2_swa-pas-grnd-mom_20240928_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20240928",
+      "bytes": 9840981
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20241016",
+      "filename": "solo_L2_swa-pas-grnd-mom_20241016_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20241016",
+      "bytes": 9857421
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20241103",
+      "filename": "solo_L2_swa-pas-grnd-mom_20241103_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20241103",
+      "bytes": 12130013
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20241123",
+      "filename": "solo_L2_swa-pas-grnd-mom_20241123_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20241123",
+      "bytes": 12146453
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20241212",
+      "filename": "solo_L2_swa-pas-grnd-mom_20241212_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20241212",
+      "bytes": 12146453
+    },
+    {
+      "spacecraft": "SolO",
+      "product": "solo_pas",
+      "date": "20241231",
+      "filename": "solo_L2_swa-pas-grnd-mom_20241231_V02.cdf",
+      "url": "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&product_type=SCIENCE&data_item_id=solo_L2_swa-pas-grnd-mom_20241231",
+      "bytes": 12146453
+    }
+  ]
+}
