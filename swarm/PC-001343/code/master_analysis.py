@@ -5,7 +5,7 @@ master_analysis.py — Complete End-to-End Post-Processing & Reconciliation Pipe
 Performs:
   1. Parses all EDMD trajectories (Queues 1, 2, 3) and computes fluid D_L(eta), tau_L(eta),
      radial growth velocity c(eta) [sigma/dt] and c*(eta) [sigma/tau_L].
-  2. Runs exact rhcp-triplet (100)+(002)/(111)+(101) Lorentzian deconvolution on every
+  2. Runs exact rhcp-triplet (100)+(002)/(111)+(101) shared-width Gaussian deconvolution on every
      snapshot's exact Debye S_crys(q) to cleanly separate:
        - M_raw(R, eta)  : naive single-peak FWHM overcounting (contaminated by (10l) stacking-fault rod)
        - M_fit(R, eta)  : triplet-deconvolved central (002)/(111) Scherrer overcounting
@@ -45,7 +45,7 @@ from jmak_bragg_bounds import (
 
 K_SPH = 0.8920  # Calibrated sphere-volume FWHM Scherrer constant (M_cal111 == 1.000 on ideal FCC sphere)
 K_G_CON = 0.84612  # Calibrated sphere-volume FWHM constant for tight shared-width (dw_sf=0, ratio=0.21354) rhcp-triplet fit
-K_HVM = 1.1550  # Cubic Scherrer constant (Langford & Wilson 1978; Royall et al. RMP 2024 Eq. 113)
+K_HVM = 1.1550  # Cubic Scherrer constant (Langford & Wilson 1978; Royall et al. RMP 2024 Eq. 45 / eqLNucleation)
 C_GAUSS = 4.0 * math.log(2.0)
 
 

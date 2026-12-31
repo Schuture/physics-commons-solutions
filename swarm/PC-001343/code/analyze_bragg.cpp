@@ -1039,7 +1039,7 @@ int main(int argc, char** argv) {
     //   I_powder(dq) proportional to integral |F(sqrt(dq^2 + k_perp^2))|^2 k_perp dk_perp!
     //   We will calibrate K_sphere_vol = (w_q * V^(1/3)) / (2*pi) directly on synthetic perfect FCC spheres!
     //   Here we report BOTH:
-    //     - Raw Harland-van Megen (K_HvM = 1.155 from Royall RMP Eq. 113 / Langford-Wilson cube): L_HvM = 2*pi*1.155 / w_q
+    //     - Raw Harland-van Megen (K_HvM = 1.155 from Royall RMP Eq. 45 / Langford-Wilson cube): L_HvM = 2*pi*1.155 / w_q
     //     - Exact sphere-volume calibrated K_sph_vol (computed from integral: for sphere of volume V = L_vol^3,
     //       1D projected area A(z) = pi*(R^2 - z^2), Fourier transform squared is |F|^2; powder average is
     //       proportional to int_0^2R (1 - 3x/4R + x^3/16R^3) cos(dq x) dx -> exact FWHM w_q * R = 3.3145 ->
