@@ -10,8 +10,7 @@ Unified CDM (+ WDM) Subhalo-to-Galaxy Hierarchical Forward Model Across Four Reg
 Self-contained offline reproducible pipeline.
 Run with:
   OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 NUMEXPR_NUM_THREADS=2 \
-  PYTHONPATH="$PWD/.local/lib/python3.10/site-packages:${PYTHONPATH:-}" \
-  python3 submission/PC-000104/analyze_pc000104.py
+  python3 analyze_pc000104.py
 """
 import argparse
 import io
@@ -668,6 +667,7 @@ def run_joint_mcmc(
     edwarf_subset="ext37", edwarf_counts="conf", elves_counts="wt",
     saga_mode="gold_silver", saga_halo="bayes",
     fit_wdm=False, wdm_prior="log_mhm", separate_dwarf_disp=False,
+    flat_disk_mwmass=False,
     n_walkers=32, n_steps=4000, burn_frac=0.35, seed=2026,
 ):
     """
@@ -741,11 +741,11 @@ def run_joint_mcmc(
         out = {}
         if include_elves:
             P_e = model.bin_prob_matrix(ELVES_MBINS, log_m10, beta, sigma_m)   # (G, 4)
-            fs_e = model.f_surv_disk(ms_elv, f_disk)[:, None]
+            fs_e = (np.full_like(ms_elv, f_disk) if flat_disk_mwmass else model.f_surv_disk(ms_elv, f_disk))[:, None]
             out["mu_elv"] = fs_e * (W_elv @ (fw_fo[:, None] * P_e))
         if include_saga:
             P_s = model.bin_prob_matrix(sag_bins, log_m10, beta, sigma_m)      # (G, 3 or 2)
-            fs_s = model.f_surv_disk(ms_sag, f_disk)[:, None]
+            fs_s = (np.full_like(ms_sag, f_disk) if flat_disk_mwmass else model.f_surv_disk(ms_sag, f_disk))[:, None]
             out["mu_sag"] = (fs_s * (W_sag @ (fw_fo[:, None] * P_s))) * c_sag
         if include_edwarf:
             P_d = model.bin_prob_matrix(EDWARF_MBINS, log_m10, beta, sigma_m)  # (G, 3)
@@ -755,6 +755,10 @@ def run_joint_mcmc(
             mu_mw_det, mu_mw_int = model.predict_mw_bins(
                 mw_quad, log_mvir_mw, log_m10, beta, sigma_m, f_disk, log_m50, m_hm=m_hm
             )
+            if flat_disk_mwmass:
+                scale_mw = f_disk / float(model.f_surv_disk(10.70, f_disk))
+                mu_mw_det = mu_mw_det * scale_mw
+                mu_mw_int = mu_mw_int * scale_mw
             out["mu_mw_det"] = mu_mw_det
             out["mu_mw_int"] = mu_mw_int
         return out
@@ -1552,10 +1556,771 @@ def compute_aperture_and_catalog_sensitivities(data, mw_quad_fid):
     }
 
 
+def _build_saga_rvir_counts(data):
+    """Helper returning SAGA DR3 satellite counts strictly inside Rhost <= R_vir(Bayes)."""
+    sag_d = data["saga"]
+    t1 = sag_d["hosts"]
+    t3 = ascii.read(os.path.join(DATA_DIR, "saga-dr3-tableC3.txt"), format="mrt").to_pandas()
+    c3_gs = t3[t3["sample"].isin([1, 2])].copy()
+    rvir_map = dict(zip(t1["HOSTID"].values, t1["rvir_kpc_bayes"].values))
+    host_idx_map = {hid: i for i, hid in enumerate(t1["HOSTID"].values)}
+    c3_gs["rvir_bayes"] = c3_gs["HOSTID"].map(rvir_map)
+    saga_k_rvir = np.zeros((len(t1), len(SAGA_MBINS)), dtype=float)
+    for _, sat in c3_gs[c3_gs["Rhost"].values <= c3_gs["rvir_bayes"].values].iterrows():
+        hi = host_idx_map[sat["HOSTID"]]
+        m = sat["log(M*)"]
+        for bi, (lo, hi_b) in enumerate(SAGA_MBINS):
+            if lo <= m < hi_b:
+                saga_k_rvir[hi, bi] += 1.0
+                break
+    return saga_k_rvir
+
+
+def compute_subset_tension_and_fdisk_audit(model_fid, data, mw_quad_fid):
+    """
+    Exact MAP subset refits, pairwise likelihood-tension tests Delta(-2 ln L_data) & Delta(-2 ln P),
+    f_disk profile likelihoods across subsets (ALL4, MW+ELVES+SAGA, EDWARF, EXT_ALL, ELVES+SAGA),
+    empirical host-mass tertile scaling & normalized SMF across all 4 regimes, and model-independent
+    internal ELVES-Dwarf [9.2, 10.0) vs [7.0, 9.2) rate tests.
+    """
+    elv_d, sag_d, ed_d = data["elves"], data["saga"], data["edwarf"]
+    ed_m = ed_d["is_ext"]
+    W_elv = model_fid.dndlnm_matrix(elv_d["log_mvir"]) * elv_d["c_proj"][:, None]
+    k_elv, g_elv, ms_elv = elv_d["k_wt"], special.gammaln(elv_d["k_wt"] + 1.0), elv_d["log_mstar"]
+    W_sag = model_fid.dndlnm_matrix(sag_d["log_mvir_bayes"])
+    k_sag, c_sag, g_sag, ms_sag = sag_d["k_conf"], sag_d["comp_bayes"], special.gammaln(sag_d["k_conf"] + 1.0), sag_d["log_mstar"]
+    W_ed = model_fid.dndlnm_matrix(ed_d["log_mvir"][ed_m]) * ed_d["f_area"][ed_m, None]
+    k_ed, g_ed, ms_ed = ed_d["k_conf"][ed_m], special.gammaln(ed_d["k_conf"][ed_m] + 1.0), ed_d["log_mstar"][ed_m]
+    k_mw, g_mw = mw_quad_fid["obs_tot"], special.gammaln(mw_quad_fid["obs_tot"] + 1.0)
+    mu_mw_pr = np.log10(1.25e12)
+
+    bnds_base = [(5.001, 8.499), (1.201, 3.199), (0.051, 0.749), (0.15, 1.0), (7.001, 9.799), (-0.499, 4.999), (11.601, 12.599)]
+    starts_base = [
+        [7.05, 2.41, 0.28, 0.67, 7.10, np.log(2.50), 12.04],
+        [7.55, 1.95, 0.22, 0.36, 9.37, np.log(2.75), 12.10],
+        [8.05, 2.23, 0.26, 0.15, 7.10, np.log(3.65), 12.02],
+        [6.50, 2.10, 0.25, 0.55, 7.10, np.log(2.50), 12.10],
+        [7.20, 2.25, 0.25, 0.15, 9.50, np.log(1.15), 12.10],
+    ]
+
+    def eval_comp(th):
+        lm10, beta, sig, fd, lm50, lr, lmw = th
+        r = np.exp(lr)
+        fo = model_fid.f_occ(lm50)
+        mu_e = model_fid.f_surv_disk(ms_elv, fd)[:, None] * (W_elv @ (fo[:, None] * model_fid.bin_prob_matrix(ELVES_MBINS, lm10, beta, sig)))
+        mu_s = (model_fid.f_surv_disk(ms_sag, fd)[:, None] * (W_sag @ (fo[:, None] * model_fid.bin_prob_matrix(SAGA_MBINS, lm10, beta, sig)))) * c_sag
+        mu_d = model_fid.f_surv_disk(ms_ed, fd)[:, None] * (W_ed @ (fo[:, None] * model_fid.bin_prob_matrix(EDWARF_MBINS, lm10, beta, sig)))
+        mu_mw, mu_mwi = model_fid.predict_mw_bins(mw_quad_fid, lmw, lm10, beta, sig, fd, lm50)
+        return {
+            "ll_mw": host_gamma_poisson_ll(k_mw[None, :], g_mw[None, :], mu_mw[None, :], 30.86),
+            "ll_elv": host_gamma_poisson_ll(k_elv, g_elv, mu_e, r),
+            "ll_sag": host_gamma_poisson_ll(k_sag, g_sag, mu_s, r),
+            "ll_ed": host_gamma_poisson_ll(k_ed, g_ed, mu_d, r),
+            "pr_mw": float(-0.5 * ((lmw - mu_mw_pr) / 0.12) ** 2),
+            "pr_sig": float(-0.5 * ((sig - 0.25) / 0.20) ** 2),
+            "mu_mw_bins": mu_mw.tolist(),
+            "mu_mw_int_sum": float(np.sum(mu_mwi)),
+            "mu_elv_bins": np.sum(mu_e, axis=0).tolist(),
+            "mu_sag_bins": np.sum(mu_s, axis=0).tolist(),
+            "mu_ed_bins": np.sum(mu_d, axis=0).tolist(),
+        }
+
+    def fit_sub(inc, fix_fd=None):
+        bnds = list(bnds_base)
+        if fix_fd is not None:
+            bnds[3] = (fix_fd, fix_fd)
+
+        def nll(th):
+            c = eval_comp(th)
+            lp = c["pr_mw"] + c["pr_sig"]
+            if inc[0]: lp += c["ll_mw"]
+            if inc[1]: lp += c["ll_elv"]
+            if inc[2]: lp += c["ll_sag"]
+            if inc[3]: lp += c["ll_ed"]
+            return -lp if np.isfinite(lp) else 1e12
+
+        best = None
+        for s in starts_base:
+            s0 = np.array(s, dtype=float)
+            if fix_fd is not None:
+                s0[3] = fix_fd
+            r1 = optimize.minimize(nll, s0, method="L-BFGS-B", bounds=bnds, options={"ftol": 1e-13, "gtol": 1e-8, "maxiter": 1500})
+            if best is None or r1.fun < best.fun:
+                best = r1
+        if fix_fd is None:
+            r_pol = optimize.minimize(
+                lambda x: nll(x) if all(lo <= v <= hi for v, (lo, hi) in zip(x, bnds)) else 1e12,
+                best.x, method="Nelder-Mead", options={"maxiter": 2000, "xatol": 1e-6, "fatol": 1e-6},
+            )
+            if r_pol.fun < best.fun:
+                best = r_pol
+        c = eval_comp(best.x)
+        ll_data = (c["ll_mw"] if inc[0] else 0.0) + (c["ll_elv"] if inc[1] else 0.0) + (c["ll_sag"] if inc[2] else 0.0) + (c["ll_ed"] if inc[3] else 0.0)
+        x = best.x
+        return {
+            "log_post": -float(best.fun),
+            "ll_data": float(ll_data),
+            "params": {
+                "log_m10": float(x[0]), "beta_shmr": float(x[1]), "sigma_m": float(x[2]),
+                "f_disk": float(x[3]), "log_m50": float(x[4]), "r_host": float(np.exp(x[5])), "log_mvir_mw": float(x[6]),
+            },
+            "components": c,
+        }
+
+    subset_defs = {
+        "ALL4": (1, 1, 1, 1),
+        "MW": (1, 0, 0, 0),
+        "EXT_ALL": (0, 1, 1, 1),
+        "ELVES_SAGA": (0, 1, 1, 0),
+        "MW_ELVES_SAGA": (1, 1, 1, 0),
+        "EDWARF": (0, 0, 0, 1),
+        "ELVES": (0, 1, 0, 0),
+        "SAGA": (0, 0, 1, 0),
+        "MW_EDWARF": (1, 0, 0, 1),
+        "MW_ELVES": (1, 1, 0, 0),
+        "MW_SAGA": (1, 0, 1, 0),
+    }
+    subset_maps = {nm: fit_sub(fl) for nm, fl in subset_defs.items()}
+
+    # Pairwise tension tests
+    tension_pairs = [
+        ("ALL4_vs_MW_plus_EXT_ALL", "ALL4", "MW", "EXT_ALL"),
+        ("MW_ELVES_SAGA_vs_MW_plus_ELVES_SAGA", "MW_ELVES_SAGA", "MW", "ELVES_SAGA"),
+        ("ALL4_vs_MW_ELVES_SAGA_plus_EDWARF", "ALL4", "MW_ELVES_SAGA", "EDWARF"),
+        ("EXT_ALL_vs_ELVES_SAGA_plus_EDWARF", "EXT_ALL", "ELVES_SAGA", "EDWARF"),
+        ("ELVES_SAGA_vs_ELVES_plus_SAGA", "ELVES_SAGA", "ELVES", "SAGA"),
+        ("ALL4_vs_MW_EDWARF_plus_ELVES_SAGA", "ALL4", "MW_EDWARF", "ELVES_SAGA"),
+    ]
+    pairwise_tensions = {}
+    for lbl, j, a, b in tension_pairs:
+        pairwise_tensions[lbl] = {
+            "delta_neg2_lnL_data": float(2.0 * ((subset_maps[a]["ll_data"] + subset_maps[b]["ll_data"]) - subset_maps[j]["ll_data"])),
+            "delta_neg2_lnP": float(2.0 * ((subset_maps[a]["log_post"] + subset_maps[b]["log_post"]) - subset_maps[j]["log_post"])),
+            "ll_joint": float(subset_maps[j]["ll_data"]),
+            "ll_sum_separate": float(subset_maps[a]["ll_data"] + subset_maps[b]["ll_data"]),
+        }
+
+    # f_disk profile likelihood across subsets
+    fd_grid = [0.15, 0.25, 0.40, 0.55, 0.67, 0.70, 0.85, 1.00]
+    fdisk_profiles = {}
+    for nm in ["ALL4", "MW_ELVES_SAGA", "EDWARF", "EXT_ALL", "ELVES_SAGA"]:
+        fl = subset_defs[nm]
+        best_lp = subset_maps[nm]["log_post"]
+        rows = []
+        for fd in fd_grid:
+            rf = fit_sub(fl, fix_fd=fd)
+            rows.append({
+                "f_disk": fd,
+                "log_post": rf["log_post"],
+                "delta_neg2_lnP": float(max(0.0, 2.0 * (best_lp - rf["log_post"]))),
+                "log_m10": rf["params"]["log_m10"],
+                "beta_shmr": rf["params"]["beta_shmr"],
+                "log_m50": rf["params"]["log_m50"],
+                "r_host": rf["params"]["r_host"],
+                "ll_mw": rf["components"]["ll_mw"],
+                "ll_elv": rf["components"]["ll_elv"],
+                "ll_sag": rf["components"]["ll_sag"],
+                "ll_ed": rf["components"]["ll_ed"],
+            })
+        fdisk_profiles[nm] = rows
+
+    # Per-survey breakdown of MW_ELVES_SAGA Delta(-2 ln L)(f_disk=0.67 vs 0.15)
+    mes_15 = fdisk_profiles["MW_ELVES_SAGA"][0]
+    mes_67 = [r for r in fdisk_profiles["MW_ELVES_SAGA"] if abs(r["f_disk"] - 0.67) < 1e-6][0]
+    mes_fdisk_breakdown = {
+        "delta_neg2_lnP_total": float(2.0 * (mes_15["log_post"] - mes_67["log_post"])),
+        "delta_neg2_lnL_MW": float(2.0 * (mes_15["ll_mw"] - mes_67["ll_mw"])),
+        "delta_neg2_lnL_ELVES": float(2.0 * (mes_15["ll_elv"] - mes_67["ll_elv"])),
+        "delta_neg2_lnL_SAGA": float(2.0 * (mes_15["ll_sag"] - mes_67["ll_sag"])),
+    }
+
+    # Empirical host-mass scaling tertiles
+    saga_k_rvir = _build_saga_rvir_counts(data)
+    def tertile_summary(lms, lmv, k_h, cov):
+        qs = np.quantile(lms, [0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0])
+        out = []
+        for i in range(3):
+            lo, hi = qs[i], qs[i + 1] + (1e-6 if i == 2 else 0.0)
+            sel = (lms >= lo) & (lms < hi)
+            mk = float(np.mean(k_h[sel]))
+            mmv = float(np.mean(10.0 ** lmv[sel]))
+            mcov = float(np.mean(cov[sel]))
+            out.append({
+                "log_mstar_range": [float(lo), float(qs[i + 1])],
+                "n_hosts": int(np.sum(sel)),
+                "sum_k": float(np.sum(k_h[sel])),
+                "mean_k": mk,
+                "mean_Mvir_Msun": mmv,
+                "mean_cov": mcov,
+                "rate_per_1e12_Msun": float(mk / (mmv * mcov) * 1e12),
+            })
+        return out
+
+    empirical_host_scaling = {
+        "ELVES_28": tertile_summary(ms_elv, elv_d["log_mvir"], elv_d["k_wt"].sum(axis=1), elv_d["c_proj"]),
+        "SAGA_101_300kpc": tertile_summary(ms_sag, sag_d["log_mvir_bayes"], k_sag.sum(axis=1), c_sag[:, 1]),
+        "SAGA_101_Rhost_le_Rvir": tertile_summary(ms_sag, sag_d["log_mvir_bayes"], saga_k_rvir.sum(axis=1), c_sag[:, 1]),
+        "SAGA_101_Lim17_300kpc": tertile_summary(ms_sag, sag_d["log_mvir_lim"], k_sag.sum(axis=1), sag_d["comp_lim"][:, 1]),
+        "EDWARF_ext37_conf": tertile_summary(ms_ed, ed_d["log_mvir"][ed_m], k_ed.sum(axis=1), ed_d["f_area"][ed_m]),
+    }
+
+    # Normalized empirical SMF dN/dlog10(M*) per 10^12 M_sun across all 4 regimes
+    norm_smf = {"MW": [], "ELVES": [], "SAGA": [], "EDWARF_ext37": []}
+    for bi, (lo, hi) in enumerate(MW_MV_BINS):
+        lm_hi, lm_lo = LOGM_MV0 - 0.4 * lo, LOGM_MV0 - 0.4 * hi
+        ncorr = float(mw_quad_fid["obs_tot"][bi] / mw_quad_fid["c_bin_mean"][bi])
+        norm_smf["MW"].append({"log_mstar_bin": [lm_lo, lm_hi], "mv_bin": [lo, hi], "obs": float(mw_quad_fid["obs_tot"][bi]),
+                               "N_corr": ncorr, "dN_dlogM_per_1e12": float(ncorr / (lm_hi - lm_lo) / 1.25)})
+    m_eff_elv = float(np.sum((10.0 ** (elv_d["log_mvir"] - 12.0)) * elv_d["c_proj"]))
+    for bi, (lo, hi) in enumerate(ELVES_MBINS):
+        obs = float(k_elv[:, bi].sum())
+        norm_smf["ELVES"].append({"log_mstar_bin": [lo, hi], "obs": obs, "dN_dlogM_per_1e12": float(obs / (hi - lo) / m_eff_elv)})
+    for bi, (lo, hi) in enumerate(SAGA_MBINS):
+        m_eff_sb = float(np.sum((10.0 ** (sag_d["log_mvir_bayes"] - 12.0)) * c_sag[:, bi]))
+        obs = float(k_sag[:, bi].sum())
+        norm_smf["SAGA"].append({"log_mstar_bin": [lo, hi], "obs": obs, "dN_dlogM_per_1e12": float(obs / (hi - lo) / m_eff_sb)})
+    m_eff_ed = float(np.sum((10.0 ** (ed_d["log_mvir"][ed_m] - 12.0)) * ed_d["f_area"][ed_m]))
+    for bi, (lo, hi) in enumerate(EDWARF_MBINS):
+        obs_c = float(ed_d["k_conf"][ed_m, bi].sum())
+        obs_w = float(ed_d["k_wt"][ed_m, bi].sum())
+        norm_smf["EDWARF_ext37"].append({
+            "log_mstar_bin": [lo, hi], "obs_conf": obs_c, "obs_wt": obs_w,
+            "dN_dlogM_per_1e12_conf": float(obs_c / (hi - lo) / m_eff_ed),
+            "dN_dlogM_per_1e12_wt": float(obs_w / (hi - lo) / m_eff_ed),
+        })
+
+    # Model-independent internal ELVES-Dwarf test: [9.2, 10.0) vs [7.0, 9.2)
+    edwarf_internal_mass_test = {}
+    for sub_lbl, mask in [("ext37", ed_m), ("all39", np.ones(len(ed_m), dtype=bool))]:
+        lms = ed_d["log_mstar"][mask]
+        w_mv = (10.0 ** ed_d["log_mvir"][mask]) * ed_d["f_area"][mask]
+        hi_m = lms >= 9.2
+        lo_m = ~hi_m
+        for cnt_lbl, k_mat in [("conf", ed_d["k_conf"][mask]), ("PsatC_wt", ed_d["k_wt"][mask])]:
+            k_tot = k_mat.sum(axis=1)
+            k_hi, k_lo = float(k_tot[hi_m].sum()), float(k_tot[lo_m].sum())
+            w_hi, w_lo = float(w_mv[hi_m].sum()), float(w_mv[lo_m].sum())
+            r_comm = (k_hi + k_lo) / (w_hi + w_lo)
+            r_hi, r_lo = k_hi / w_hi, k_lo / w_lo
+            ll0 = k_hi * np.log(r_comm * w_hi) - r_comm * w_hi + k_lo * np.log(r_comm * w_lo) - r_comm * w_lo
+            ll1 = k_hi * np.log(r_hi * w_hi) - r_hi * w_hi + k_lo * np.log(r_lo * w_lo) - r_lo * w_lo
+            d2_pois = float(max(0.0, 2.0 * (ll1 - ll0)))
+            g_k = special.gammaln(k_tot + 1.0)
+            r0 = optimize.minimize(
+                lambda th: -host_gamma_poisson_ll(k_tot[:, None], g_k[:, None], (np.exp(th[0]) * w_mv / np.mean(w_mv))[:, None], np.exp(th[1])),
+                [0.0, 0.0], method="BFGS",
+            )
+            r1 = optimize.minimize(
+                lambda th: -host_gamma_poisson_ll(k_tot[:, None], g_k[:, None], (np.where(hi_m, np.exp(th[1]), np.exp(th[0])) * w_mv / np.mean(w_mv))[:, None], np.exp(th[2])),
+                [0.0, -1.0, 1.0], method="BFGS",
+            )
+            d2_nb = float(max(0.0, 2.0 * (r0.fun - r1.fun)))
+            edwarf_internal_mass_test[f"{sub_lbl}_{cnt_lbl}"] = {
+                "obs_lo_7p0_9p2": k_lo, "obs_hi_9p2_10p0": k_hi,
+                "rate_lo_per_1e12": float(r_lo * 1e12), "rate_hi_per_1e12": float(r_hi * 1e12),
+                "rate_ratio_lo_over_hi": float(r_lo / r_hi),
+                "poisson_2dlnL": d2_pois, "poisson_p": float(stats.chi2.sf(d2_pois, df=1)),
+                "nb_2dlnL": d2_nb, "nb_p": float(stats.chi2.sf(d2_nb, df=1)),
+                "r_dwarf_H0": float(np.exp(r0.x[1])), "r_dwarf_H1": float(np.exp(r1.x[2])),
+            }
+
+    return {
+        "subset_MAP_fits": subset_maps,
+        "pairwise_tensions": pairwise_tensions,
+        "fdisk_profiles": fdisk_profiles,
+        "mes_fdisk_0p67_vs_0p15_breakdown": mes_fdisk_breakdown,
+        "empirical_host_mass_scaling": empirical_host_scaling,
+        "normalized_empirical_SMF": norm_smf,
+        "edwarf_internal_mass_bin_test": edwarf_internal_mass_test,
+    }
+
+
+def compute_tension_mechanism_and_wdm_audit(model_fid, data, mw_quad_fid):
+    """
+    Systematic mechanism dissection testing targeted model/cut extensions on:
+      (1) all 4 pairwise subset tensions,
+      (2) f_disk profile and ELVES-Dwarf host-mass predictions, and
+      (3) WDM profile-likelihood 95% CL bounds (decomposing the +0.60 keV shift from 4.87 -> 5.47 keV).
+    """
+    elv_d, sag_d, ed_d = data["elves"], data["saga"], data["edwarf"]
+    ed_m = ed_d["is_ext"]
+    W_elv = model_fid.dndlnm_matrix(elv_d["log_mvir"]) * elv_d["c_proj"][:, None]
+    k_elv, g_elv, ms_elv = elv_d["k_wt"], special.gammaln(elv_d["k_wt"] + 1.0), elv_d["log_mstar"]
+    W_sag = model_fid.dndlnm_matrix(sag_d["log_mvir_bayes"])
+    W_sag_lim = model_fid.dndlnm_matrix(sag_d["log_mvir_lim"])
+    k_sag, c_sag, g_sag, ms_sag = sag_d["k_conf"], sag_d["comp_bayes"], special.gammaln(sag_d["k_conf"] + 1.0), sag_d["log_mstar"]
+    saga_k_rvir = _build_saga_rvir_counts(data)
+    W_ed = model_fid.dndlnm_matrix(ed_d["log_mvir"][ed_m]) * ed_d["f_area"][ed_m, None]
+    k_ed, g_ed, ms_ed = ed_d["k_conf"][ed_m], special.gammaln(ed_d["k_conf"][ed_m] + 1.0), ed_d["log_mstar"][ed_m]
+    k_ed_wt, g_ed_wt = ed_d["k_wt"][ed_m], special.gammaln(ed_d["k_wt"][ed_m] + 1.0)
+    k_mw, g_mw = mw_quad_fid["obs_tot"], special.gammaln(mw_quad_fid["obs_tot"] + 1.0)
+    mu_mw_pr = np.log10(1.25e12)
+
+    def build_evaluator(flat_mw=False, step95=False, elves675=False, saga_rvir=False, saga_lim=False,
+                        edw_wt=False, broken_shmr=False, free_gamma=False, sep_disp3=False):
+        e_sl = slice(1, 4) if elves675 else slice(0, 4)
+        e_bins = ELVES_MBINS[e_sl]
+        ke, ge = k_elv[:, e_sl], g_elv[:, e_sl]
+        Ws = W_sag_lim if saga_lim else W_sag
+        cs = sag_d["comp_lim"] if saga_lim else c_sag
+        ks = saga_k_rvir if saga_rvir else k_sag
+        gs = special.gammaln(ks + 1.0)
+        kd = k_ed_wt if edw_wt else k_ed
+        gd = g_ed_wt if edw_wt else g_ed
+        lmv_s = sag_d["log_mvir_lim"] if saga_lim else sag_d["log_mvir_bayes"]
+
+        bnds = [(5.001, 8.499), (1.201, 3.199), (0.051, 0.749), (0.15, 1.0), (7.001, 9.799), (-0.499, 4.999), (11.601, 12.599)]
+        if broken_shmr: bnds += [(1.0, 4.5), (8.5, 10.5)]
+        if free_gamma: bnds += [(-0.8, 0.5)]
+        if sep_disp3: bnds += [(-0.499, 4.999), (-0.499, 4.999)]
+
+        def fsurv(lms, fd, is_mw=False):
+            if step95:
+                return np.where(np.asarray(lms) >= 9.5, fd, 1.0)
+            if flat_mw and is_mw:
+                return np.full_like(np.asarray(lms, dtype=float), fd)
+            return model_fid.f_surv_disk(lms, fd)
+
+        def shmr_med(th):
+            lm10, beta = th[0], th[1]
+            gamma_hi = max(0.0, beta - model_fid.slope_hi)
+            turn = gamma_hi * np.log10(1.0 + 10.0 ** np.clip(model_fid.log_mp - model_fid.m_pivot_hi, -20.0, 6.0))
+            base = lm10 + beta * (model_fid.log_mp - 10.0) - turn
+            if broken_shmr:
+                beta_lo, m_brk = th[7], th[8]
+                w_s = 0.25
+                sp = w_s * np.log10(1.0 + 10.0 ** np.clip((m_brk - model_fid.log_mp) / w_s, -30.0, 30.0))
+                base = base - (beta_lo - beta) * sp
+            return base
+
+        def eval_all(th, inc, m_hm=0.0):
+            lm10, beta, sig, fd, lm50, lr, lmw = th[:7]
+            idx = 7
+            if broken_shmr: idx += 2
+            gh = th[idx] if free_gamma else 0.0
+            if free_gamma: idx += 1
+            r_e = np.exp(lr)
+            r_s = np.exp(th[idx]) if sep_disp3 else r_e
+            r_d = np.exp(th[idx + 1]) if sep_disp3 else r_e
+            med = shmr_med(th)
+            fw_fo = model_fid.f_wdm(m_hm) * model_fid.f_occ(lm50)
+
+            def bin_p(bins):
+                lo = np.array([b[0] for b in bins])[None, :]
+                hi = np.array([b[1] for b in bins])[None, :]
+                inv = 1.0 / (np.sqrt(2.0) * sig)
+                return 0.5 * (special.erf((hi - med[:, None]) * inv) - special.erf((lo - med[:, None]) * inv))
+
+            lp = -0.5 * ((lmw - mu_mw_pr) / 0.12) ** 2 - 0.5 * ((sig - 0.25) / 0.20) ** 2
+            mu_e = mu_s = mu_d = mu_mw = None
+            if inc[1]:
+                sc = 10.0 ** (gh * (elv_d["log_mvir"] - 12.0))
+                mu_e = (sc * fsurv(ms_elv, fd, True))[:, None] * (W_elv @ (fw_fo[:, None] * bin_p(e_bins)))
+                lp += host_gamma_poisson_ll(ke, ge, mu_e, r_e)
+            if inc[2]:
+                sc = 10.0 ** (gh * (lmv_s - 12.0))
+                mu_s = ((sc * fsurv(ms_sag, fd, True))[:, None] * (Ws @ (fw_fo[:, None] * bin_p(SAGA_MBINS)))) * cs
+                lp += host_gamma_poisson_ll(ks, gs, mu_s, r_s)
+            if inc[3]:
+                sc = 10.0 ** (gh * (ed_d["log_mvir"][ed_m] - 12.0))
+                mu_d = (sc * fsurv(ms_ed, fd, False))[:, None] * (W_ed @ (fw_fo[:, None] * bin_p(EDWARF_MBINS)))
+                lp += host_gamma_poisson_ll(kd, gd, mu_d, r_d)
+            if inc[0]:
+                lpsi = model_fid.log_mp - lmw
+                mask = lpsi < 0.0
+                psi = 10.0 ** np.clip(lpsi, -15.0, 0.0)
+                pref = model_fid.a_orph * model_fid.k_sh_12 * (10.0 ** ((model_fid.delta_h + gh) * (lmw - 12.0)))
+                cut = np.exp(-np.clip(model_fid.b_cut * (psi ** model_fid.zeta_cut), 0.0, 100.0))
+                w_sh = np.where(mask, pref * (psi ** (-model_fid.alpha_sh)) * cut * model_fid.dln_mp, 0.0)
+                fsmw = fd if (flat_mw or step95) else float(model_fid.f_surv_disk(10.70, fd))
+                w_eff = w_sh * fw_fo * fsmw
+                lm = mw_quad_fid["logm_nodes"]
+                nb, nq = lm.shape
+                z = (lm.reshape(-1, 1) - med[None, :]) / sig
+                dndlogm = (np.exp(-0.5 * z * z) @ w_eff).reshape(nb, nq) / (np.sqrt(2.0 * np.pi) * sig)
+                mu_mw = np.sum(dndlogm * mw_quad_fid["c_tot_nodes"] * mw_quad_fid["logm_weights"], axis=1)
+                lp += host_gamma_poisson_ll(k_mw[None, :], g_mw[None, :], mu_mw[None, :], 30.86)
+            return lp, mu_mw, mu_e, mu_s, mu_d, kd
+
+        def opt(inc, fix_fd=None, m_hm=0.0, extra_start=None):
+            bl = list(bnds)
+            if fix_fd is not None:
+                bl[3] = (fix_fd, fix_fd)
+            base_s = [
+                [7.05, 2.41, 0.28, 0.67, 7.10, np.log(2.50), 12.04],
+                [7.55, 1.95, 0.22, 0.36, 9.35, np.log(2.75), 12.10],
+                [8.05, 2.23, 0.26, 0.15, 7.10, np.log(3.60), 12.02],
+                [6.80, 2.35, 0.25, 0.95, 7.10, np.log(2.50), 12.05],
+            ]
+            s_list = []
+            for s in base_s:
+                s0 = list(s)
+                if broken_shmr: s0 += [2.8, 9.6]
+                if free_gamma: s0 += [-0.22]
+                if sep_disp3: s0 += [np.log(4.0), np.log(1.0)]
+                if fix_fd is not None: s0[3] = fix_fd
+                s_list.append(s0)
+            if extra_start is not None:
+                es = list(extra_start)
+                if fix_fd is not None: es[3] = fix_fd
+                s_list.insert(0, es)
+            best = None
+            for s0 in s_list:
+                r = optimize.minimize(lambda x: -eval_all(x, inc, m_hm)[0], s0, method="L-BFGS-B", bounds=bl, options={"ftol": 1e-12})
+                if best is None or r.fun < best.fun:
+                    best = r
+            return -float(best.fun), best.x
+
+        return eval_all, opt
+
+    # 1. Mechanism & model-extension table
+    variant_specs = [
+        ("baseline", dict()),
+        ("flat_mwmass_fdisk", dict(flat_mw=True)),
+        ("step_fdisk_9p5", dict(step95=True)),
+        ("saga_rvir", dict(saga_rvir=True)),
+        ("saga_lim17", dict(saga_lim=True)),
+        ("elves_ge_6p75", dict(elves675=True)),
+        ("broken_shmr", dict(broken_shmr=True)),
+        ("free_host_slope_gamma_h", dict(free_gamma=True)),
+        ("separate_3_dispersions", dict(sep_disp3=True)),
+        ("consistent_cut_smooth_fdisk", dict(elves675=True, saga_rvir=True, edw_wt=True)),
+        ("consistent_cut_flat_mwmass_fdisk", dict(elves675=True, saga_rvir=True, edw_wt=True, flat_mw=True)),
+    ]
+    model_extensions = {}
+    for nm, kw in variant_specs:
+        eval_all, opt = build_evaluator(**kw)
+        lp_all, x_all = opt((1, 1, 1, 1))
+        lp_mw, _ = opt((1, 0, 0, 0))
+        lp_ext, x_ext = opt((0, 1, 1, 1))
+        lp_mes, x_mes = opt((1, 1, 1, 0))
+        lp_es, x_es = opt((0, 1, 1, 0))
+        lp_ed, x_ed = opt((0, 0, 0, 1))
+        lp_mes_15, _ = opt((1, 1, 1, 0), fix_fd=0.15)
+        lp_mes_67, _ = opt((1, 1, 1, 0), fix_fd=0.67)
+        lp_all_67, _ = opt((1, 1, 1, 1), fix_fd=0.67)
+        lp_all_100, _ = opt((1, 1, 1, 1), fix_fd=1.00)
+        _, _, _, _, mu_d, kd_used = eval_all(x_all, (1, 1, 1, 1))
+        mu_dh = mu_d.sum(axis=1)
+        kd_h = kd_used.sum(axis=1)
+        edw_bins = {}
+        for lo, hi in [(7.0, 8.5), (8.5, 9.2), (9.2, 10.0)]:
+            sel = (ms_ed >= lo) & (ms_ed < hi)
+            edw_bins[f"{lo:.1f}_{hi:.1f}"] = {"obs": float(kd_h[sel].sum()), "pred": float(mu_dh[sel].sum())}
+        model_extensions[nm] = {
+            "ALL4_log_post": lp_all,
+            "ALL4_params": [float(v) for v in x_all],
+            "ALL4_f_disk": float(x_all[3]),
+            "MES_f_disk": float(x_mes[3]),
+            "EXT_f_disk": float(x_ext[3]),
+            "EXT_log_m50": float(x_ext[4]),
+            "ED_f_disk": float(x_ed[3]),
+            "ED_log_m50": float(x_ed[4]),
+            "d2_ALL4_vs_MW_EXT": float(2.0 * (lp_mw + lp_ext - lp_all)),
+            "d2_MES_vs_MW_ES": float(2.0 * (lp_mw + lp_es - lp_mes)),
+            "d2_ALL4_vs_MES_ED": float(2.0 * (lp_mes + lp_ed - lp_all)),
+            "d2_EXT_vs_ES_ED": float(2.0 * (lp_es + lp_ed - lp_ext)),
+            "MES_d2_fd0p67_vs_0p15": float(2.0 * (lp_mes_15 - lp_mes_67)),
+            "ALL4_d2_at_fd0p67": float(max(0.0, 2.0 * (lp_all - lp_all_67))),
+            "ALL4_d2_at_fd1p00": float(max(0.0, 2.0 * (lp_all - lp_all_100))),
+            "EDWARF_ext37_obs": float(kd_h.sum()),
+            "EDWARF_ext37_pred": float(mu_dh.sum()),
+            "EDWARF_host_mass_bins": edw_bins,
+        }
+
+    # 2. WDM profile-likelihood decomposition (explaining the 4.87 -> 5.47 keV shift)
+    def wdm_bounds(inc, fix_fd=None, **kw):
+        eval_all, opt = build_evaluator(**kw)
+        lp0, x0 = opt(inc, fix_fd=fix_fd, m_hm=0.0)
+        grid = [25.0, 15.0, 12.0, 9.0, 7.5, 6.5, 6.0, 5.5, 5.0, 4.5, 4.0, 3.5, 3.0]
+        vals = []
+        xs_grid = []
+        prev = x0
+        for m in grid:
+            lp_w, prev = opt(inc, fix_fd=fix_fd, m_hm=float(model_fid.wdm_mhm_from_mkev(m)), extra_start=prev)
+            vals.append((m, float(2.0 * (lp0 - lp_w))))
+            xs_grid.append(prev.copy())
+
+        bnds_w = [(5.001, 8.499), (1.201, 3.199), (0.051, 0.749), (0.15, 1.0), (7.001, 9.799), (-0.499, 4.999), (11.601, 12.599)]
+        if kw.get("broken_shmr"): bnds_w += [(1.0, 4.5), (8.5, 10.5)]
+        if kw.get("free_gamma"): bnds_w += [(-0.8, 0.5)]
+        if kw.get("sep_disp3"): bnds_w += [(-0.499, 4.999), (-0.499, 4.999)]
+        if fix_fd is not None: bnds_w[3] = (fix_fd, fix_fd)
+
+        def d2_at(m_kev, xa, xb):
+            m_hm = float(model_fid.wdm_mhm_from_mkev(m_kev))
+            best_f = 1e12
+            for s0 in (xa, xb, x0):
+                s_use = np.array(s0, dtype=float)
+                if fix_fd is not None: s_use[3] = fix_fd
+                r = optimize.minimize(lambda x: -eval_all(x, inc, m_hm)[0], s_use, method="L-BFGS-B", bounds=bnds_w, options={"ftol": 1e-12})
+                if r.fun < best_f:
+                    best_f = float(r.fun)
+            return 2.0 * (lp0 - (-best_f))
+
+        def root(thresh):
+            for i in range(len(vals) - 1):
+                if vals[i][1] < thresh <= vals[i + 1][1]:
+                    m_hi, m_lo = vals[i][0], vals[i + 1][0]
+                    xa, xb = xs_grid[i + 1], xs_grid[i]
+                    fa = d2_at(m_lo, xa, xb) - thresh
+                    fb = d2_at(m_hi, xa, xb) - thresh
+                    if fa * fb < 0:
+                        return float(optimize.brentq(lambda m: d2_at(m, xa, xb) - thresh, m_lo, m_hi, xtol=3e-3))
+                    y_hi, y_lo = vals[i][1], vals[i + 1][1]
+                    return float(m_hi + (thresh - y_hi) / max(1e-9, y_lo - y_hi) * (m_lo - m_hi))
+            return None
+
+        r1 = root(2.70554)
+        r2 = root(3.84146)
+        return {
+            "cdm_log_post": lp0,
+            "max_wdm_improvement_lnL": float(max(-0.5 * v[1] for v in vals)),
+            "cdm_f_disk": float(x0[3]),
+            "cdm_beta": float(x0[1]),
+            "cdm_log_m10": float(x0[0]),
+            "cdm_log_mvir_mw": float(x0[6]),
+            "m_WDM_1s_95CL_keV": r1,
+            "m_WDM_2s_95CL_keV": r2,
+            "M_hm_1s_95CL_Msun": float(model_fid.wdm_mhm_from_mkev(r1)) if r1 else None,
+            "M_hm_2s_95CL_Msun": float(model_fid.wdm_mhm_from_mkev(r2)) if r2 else None,
+        }
+
+    wdm_decomp = {
+        "MW_only_free_fdisk": wdm_bounds((1, 0, 0, 0)),
+        "MW_only_fix_fdisk_1p00": wdm_bounds((1, 0, 0, 0), fix_fd=1.00),
+        "MW_only_fix_fdisk_0p67": wdm_bounds((1, 0, 0, 0), fix_fd=0.67),
+        "MW_only_fix_fdisk_0p50": wdm_bounds((1, 0, 0, 0), fix_fd=0.50),
+        "ALL4_baseline": wdm_bounds((1, 1, 1, 1)),
+        "ALL4_flat_mwmass_fdisk": wdm_bounds((1, 1, 1, 1), flat_mw=True),
+        "ALL4_broken_shmr": wdm_bounds((1, 1, 1, 1), broken_shmr=True),
+        "ALL4_broken_shmr_flat_fdisk": wdm_bounds((1, 1, 1, 1), broken_shmr=True, flat_mw=True),
+        "ALL4_broken_shmr_free_gamma_h": wdm_bounds((1, 1, 1, 1), broken_shmr=True, free_gamma=True),
+        "MW_ELVES_SAGA_free_fdisk": wdm_bounds((1, 1, 1, 0)),
+        "MW_ELVES_SAGA_fix_fdisk_0p67": wdm_bounds((1, 1, 1, 0), fix_fd=0.67),
+        "MW_ELVES_SAGA_fix_fdisk_1p00": wdm_bounds((1, 1, 1, 0), fix_fd=1.00),
+        "ALL4_consistent_cut_flat_fdisk": wdm_bounds((1, 1, 1, 1), elves675=True, saga_rvir=True, edw_wt=True, flat_mw=True),
+    }
+
+    return {
+        "model_extensions_and_tensions": model_extensions,
+        "wdm_shift_decomposition": wdm_decomp,
+    }
+
+
+def compute_spiral_shmr_and_bootstrap_audit(model_fid, data, mw_quad_fid, n_boot=80, seed=202604):
+    """
+    1. Morphology-aware star-forming spiral host M_vir(M_*) calibration (gamma_SF=0.20, log M1=11.70,
+       following Posti+2019 / Behroozi+2019 SF centrals) for SAGA spirals and ELVES late-type spirals
+       (retaining Moster+2013 all-galaxy SHMR for ELVES ETGs), testing whether elliptical-tail halo-mass
+       inflation + SAGA outer-annulus satellites drive MW+ELVES+SAGA's pull to f_disk=0.15.
+    2. Parametric bootstrap null calibration (n_boot exact Gamma-Poisson mocks drawn from baseline ALL4 MAP)
+       for the non-asymptotic effective degrees of freedom nu_eff and p-values of the subset tension tests.
+    """
+    elv_d, sag_d, ed_d = data["elves"], data["saga"], data["edwarf"]
+    ed_m = ed_d["is_ext"]
+    x_proj, c_proj = data["proj_table"]
+    mu_mw_pr = np.log10(1.25e12)
+    bnds = [(5.001, 8.499), (1.201, 3.199), (0.051, 0.749), (0.15, 1.0), (7.001, 9.799), (-0.499, 4.999), (11.601, 12.599)]
+
+    # --- Part 1: Star-forming spiral host M_vir(M_*) calibration ---
+    def bayes_logmvir_sf(log_mstar_arr, log_m1=11.70, gamma_sf=0.20, sig_ms=0.18, delta_vir_offset=0.14):
+        lm200 = np.linspace(9.0, 14.8, 3000)
+        m = 10.0 ** lm200
+        M1 = 10.0 ** log_m1
+        ms_med = np.log10((2.0 * 0.0351 / ((m / M1) ** (-1.376) + (m / M1) ** gamma_sf)) * m)
+        ln_hmf = -0.90 * np.log(10.0) * (lm200 - 12.0) - (10.0 ** (lm200 - 14.15)) ** 0.72
+        arr = np.asarray(log_mstar_arr, dtype=float)
+        out = np.zeros_like(arr, dtype=float)
+        for i, ms in enumerate(arr):
+            lp = ln_hmf - 0.5 * ((ms - ms_med) / sig_ms) ** 2
+            w = np.exp(lp - np.max(lp))
+            out[i] = float(np.sum(w * lm200) / np.sum(w)) + delta_vir_offset
+        return out
+
+    etg_set = {"NGC1023", "NGC3115", "NGC3379", "CENA", "M104", "NGC1291"}
+    eh = elv_d["hosts"]
+    is_etg = eh["Host"].isin(etg_set).values
+    lmv_elv_sf = np.where(is_etg, elv_d["log_mvir"], bayes_logmvir_sf(elv_d["log_mstar"]))
+    cproj_elv_sf = np.interp(eh["rcover"].values / rvir_from_logmvir(lmv_elv_sf), x_proj, c_proj)
+
+    lmv_sag_sf = bayes_logmvir_sf(sag_d["log_mstar"])
+    rvir_sag_sf = rvir_from_logmvir(lmv_sag_sf)
+    cproj_sag_sf = np.interp(300.0 / rvir_sag_sf, x_proj, c_proj)
+    comp_sag_sf = np.column_stack([
+        cproj_sag_sf * (sag_d["comp_bayes"][:, 0] / np.maximum(1e-9, sag_d["hosts"]["c_proj_bayes"].values)),
+        cproj_sag_sf * sag_d["c_gold_mid"],
+        cproj_sag_sf * 1.0,
+    ])
+    t1 = sag_d["hosts"]
+    t3 = ascii.read(os.path.join(DATA_DIR, "saga-dr3-tableC3.txt"), format="mrt").to_pandas()
+    c3_gs = t3[t3["sample"].isin([1, 2])].copy()
+    rvir_map_sf = dict(zip(t1["HOSTID"].values, rvir_sag_sf))
+    hmap = {hid: i for i, hid in enumerate(t1["HOSTID"].values)}
+    saga_k_rvir_sf = np.zeros_like(sag_d["k_conf"])
+    for _, sat in c3_gs[c3_gs["Rhost"].values <= c3_gs["HOSTID"].map(rvir_map_sf).values].iterrows():
+        hi = hmap[sat["HOSTID"]]
+        m = sat["log(M*)"]
+        for bi, (lo, hi_b) in enumerate(SAGA_MBINS):
+            if lo <= m < hi_b:
+                saga_k_rvir_sf[hi, bi] += 1.0
+                break
+
+    def tertile_rates(lms, lmv, kh, cov):
+        qs = np.quantile(lms, [0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0])
+        vals = []
+        for i in range(3):
+            lo, hi = qs[i], qs[i + 1] + (1e-6 if i == 2 else 0.0)
+            sel = (lms >= lo) & (lms < hi)
+            vals.append(float(kh[sel].mean() / (np.mean(10.0 ** lmv[sel]) * cov[sel].mean()) * 1e12))
+        return {"rates_per_1e12": vals, "ratio_T1_over_T3": float(vals[0] / vals[2])}
+
+    W_e_sf = model_fid.dndlnm_matrix(lmv_elv_sf) * cproj_elv_sf[:, None]
+    W_s_sf = model_fid.dndlnm_matrix(lmv_sag_sf)
+    W_d = model_fid.dndlnm_matrix(ed_d["log_mvir"][ed_m]) * ed_d["f_area"][ed_m, None]
+    k_e, g_e, ms_e = elv_d["k_wt"], special.gammaln(elv_d["k_wt"] + 1.0), elv_d["log_mstar"]
+    k_d, g_d, ms_d = ed_d["k_conf"][ed_m], special.gammaln(ed_d["k_conf"][ed_m] + 1.0), ed_d["log_mstar"][ed_m]
+    ms_s = sag_d["log_mstar"]
+    k_mw, g_mw = mw_quad_fid["obs_tot"], special.gammaln(mw_quad_fid["obs_tot"] + 1.0)
+
+    spiral_results = {
+        "tertiles_ELVES_spiral_SF_plus_ETG": tertile_rates(ms_e, lmv_elv_sf, k_e.sum(axis=1), cproj_elv_sf),
+        "tertiles_SAGA_300kpc_spiral_SF": tertile_rates(ms_s, lmv_sag_sf, sag_d["k_conf"].sum(axis=1), comp_sag_sf[:, 1]),
+        "tertiles_SAGA_Rvir_spiral_SF": tertile_rates(ms_s, lmv_sag_sf, saga_k_rvir_sf.sum(axis=1), comp_sag_sf[:, 1]),
+    }
+    for lbl, ks_use in [("spiral_SF_SAGA_300kpc", sag_d["k_conf"]), ("spiral_SF_SAGA_Rvir", saga_k_rvir_sf)]:
+        gs_use = special.gammaln(ks_use + 1.0)
+        def opt_sf(inc, fix_fd=None):
+            bl = list(bnds)
+            if fix_fd is not None: bl[3] = (fix_fd, fix_fd)
+            def nll(th):
+                lm10, b, sig, fd, lm50, lr, lmw = th
+                r = np.exp(lr); fo = model_fid.f_occ(lm50)
+                lp = -0.5 * ((lmw - mu_mw_pr) / 0.12) ** 2 - 0.5 * ((sig - 0.25) / 0.20) ** 2
+                if inc[1]: lp += host_gamma_poisson_ll(k_e, g_e, model_fid.f_surv_disk(ms_e, fd)[:, None] * (W_e_sf @ (fo[:, None] * model_fid.bin_prob_matrix(ELVES_MBINS, lm10, b, sig))), r)
+                if inc[2]: lp += host_gamma_poisson_ll(ks_use, gs_use, (model_fid.f_surv_disk(ms_s, fd)[:, None] * (W_s_sf @ (fo[:, None] * model_fid.bin_prob_matrix(SAGA_MBINS, lm10, b, sig)))) * comp_sag_sf, r)
+                if inc[3]: lp += host_gamma_poisson_ll(k_d, g_d, model_fid.f_surv_disk(ms_d, fd)[:, None] * (W_d @ (fo[:, None] * model_fid.bin_prob_matrix(EDWARF_MBINS, lm10, b, sig))), r)
+                if inc[0]:
+                    mm, _ = model_fid.predict_mw_bins(mw_quad_fid, lmw, lm10, b, sig, fd, lm50)
+                    lp += host_gamma_poisson_ll(k_mw[None, :], g_mw[None, :], mm[None, :], 30.86)
+                return -lp
+            best = None
+            for s in [[7.05, 2.4, 0.28, 0.67, 7.1, np.log(2.5), 12.04], [7.9, 2.2, 0.26, 0.15, 7.1, np.log(3.5), 12.02],
+                      [7.55, 1.95, 0.22, 0.35, 9.35, np.log(2.8), 12.10], [6.8, 2.4, 0.26, 0.95, 7.1, np.log(2.5), 12.04]]:
+                s0 = list(s)
+                if fix_fd is not None: s0[3] = fix_fd
+                r = optimize.minimize(nll, s0, method="L-BFGS-B", bounds=bl, options={"ftol": 1e-12})
+                if best is None or r.fun < best.fun: best = r
+            return -float(best.fun), best.x
+
+        l_all, x_all = opt_sf((1, 1, 1, 1))
+        l_mw, _ = opt_sf((1, 0, 0, 0))
+        l_ext, _ = opt_sf((0, 1, 1, 1))
+        l_mes, x_mes = opt_sf((1, 1, 1, 0))
+        l_es, _ = opt_sf((0, 1, 1, 0))
+        l_ed, _ = opt_sf((0, 0, 0, 1))
+        l_mes15, _ = opt_sf((1, 1, 1, 0), fix_fd=0.15)
+        l_mes67, _ = opt_sf((1, 1, 1, 0), fix_fd=0.67)
+        l_all10, _ = opt_sf((1, 1, 1, 1), fix_fd=1.00)
+        fo_all = model_fid.f_occ(x_all[4])
+        mu_d_all = model_fid.f_surv_disk(ms_d, x_all[3])[:, None] * (W_d @ (fo_all[:, None] * model_fid.bin_prob_matrix(EDWARF_MBINS, x_all[0], x_all[1], x_all[2])))
+        mu_dh = mu_d_all.sum(axis=1)
+        sel_hi = (ms_d >= 9.2) & (ms_d < 10.0)
+        spiral_results[lbl] = {
+            "ALL4_log_post": l_all, "ALL4_f_disk": float(x_all[3]), "ALL4_r_host": float(np.exp(x_all[5])),
+            "ALL4_d2_at_fd1p00": float(max(0.0, 2.0 * (l_all - l_all10))),
+            "EDWARF_ext37_pred": float(mu_dh.sum()),
+            "EDWARF_9p2_10p0_pred": float(mu_dh[sel_hi].sum()),
+            "MES_f_disk": float(x_mes[3]), "MES_d2_fd0p67_vs_0p15": float(2.0 * (l_mes15 - l_mes67)),
+            "d2_ALL4_vs_MW_EXT": float(2.0 * (l_mw + l_ext - l_all)),
+            "d2_MES_vs_MW_ES": float(2.0 * (l_mw + l_es - l_mes)),
+            "d2_ALL4_vs_MES_ED": float(2.0 * (l_mes + l_ed - l_all)),
+            "d2_EXT_vs_ES_ED": float(2.0 * (l_es + l_ed - l_ext)),
+        }
+
+    # --- Part 2: Parametric bootstrap null calibration under exact baseline ALL4 MAP ---
+    W_e = model_fid.dndlnm_matrix(elv_d["log_mvir"]) * elv_d["c_proj"][:, None]
+    W_s = model_fid.dndlnm_matrix(sag_d["log_mvir_bayes"])
+    c_s = sag_d["comp_bayes"]
+    x_null = np.array([7.096, 2.403, 0.279, 0.671, 7.001, np.log(2.55), 12.034])
+    lm10, b, sig, fd, lm50, lr, lmw = x_null
+    r_null = np.exp(lr); fo_null = model_fid.f_occ(lm50)
+    mu_e0 = model_fid.f_surv_disk(ms_e, fd)[:, None] * (W_e @ (fo_null[:, None] * model_fid.bin_prob_matrix(ELVES_MBINS, lm10, b, sig)))
+    mu_s0 = (model_fid.f_surv_disk(ms_s, fd)[:, None] * (W_s @ (fo_null[:, None] * model_fid.bin_prob_matrix(SAGA_MBINS, lm10, b, sig)))) * c_s
+    mu_d0 = model_fid.f_surv_disk(ms_d, fd)[:, None] * (W_d @ (fo_null[:, None] * model_fid.bin_prob_matrix(EDWARF_MBINS, lm10, b, sig)))
+    mu_mw0, _ = model_fid.predict_mw_bins(mw_quad_fid, lmw, lm10, b, sig, fd, lm50)
+
+    rng = np.random.default_rng(seed)
+    d2_mw_ext = np.zeros(n_boot)
+    d2_mw_es = np.zeros(n_boot)
+    d2_mes_ed = np.zeros(n_boot)
+    d2_es_ed = np.zeros(n_boot)
+
+    def fit_mock(ke, ge, ks, gs, kd, gd, kmw, gmw, inc):
+        def nll(th):
+            lm10_, b_, sig_, fd_, lm50_, lr_, lmw_ = th
+            r_ = np.exp(lr_); fo_ = model_fid.f_occ(lm50_)
+            lp = -0.5 * ((lmw_ - mu_mw_pr) / 0.12) ** 2 - 0.5 * ((sig_ - 0.25) / 0.20) ** 2
+            if inc[1]: lp += host_gamma_poisson_ll(ke, ge, model_fid.f_surv_disk(ms_e, fd_)[:, None] * (W_e @ (fo_[:, None] * model_fid.bin_prob_matrix(ELVES_MBINS, lm10_, b_, sig_))), r_)
+            if inc[2]: lp += host_gamma_poisson_ll(ks, gs, (model_fid.f_surv_disk(ms_s, fd_)[:, None] * (W_s @ (fo_[:, None] * model_fid.bin_prob_matrix(SAGA_MBINS, lm10_, b_, sig_)))) * c_s, r_)
+            if inc[3]: lp += host_gamma_poisson_ll(kd, gd, model_fid.f_surv_disk(ms_d, fd_)[:, None] * (W_d @ (fo_[:, None] * model_fid.bin_prob_matrix(EDWARF_MBINS, lm10_, b_, sig_))), r_)
+            if inc[0]:
+                mm, _ = model_fid.predict_mw_bins(mw_quad_fid, lmw_, lm10_, b_, sig_, fd_, lm50_)
+                lp += host_gamma_poisson_ll(kmw[None, :], gmw[None, :], mm[None, :], 30.86)
+            return -lp
+        best = None
+        for s0 in [x_null, [7.60, 2.15, 0.25, 0.25, 8.80, np.log(2.8), 12.08]]:
+            r = optimize.minimize(nll, s0, method="L-BFGS-B", bounds=bnds, options={"ftol": 1e-10, "maxiter": 300})
+            if best is None or r.fun < best.fun: best = r
+        return -float(best.fun)
+
+    for i in range(n_boot):
+        ke = rng.poisson(rng.gamma(r_null, 1.0 / r_null, size=(len(ms_e), 1)) * mu_e0).astype(float)
+        ks = rng.poisson(rng.gamma(r_null, 1.0 / r_null, size=(len(ms_s), 1)) * mu_s0).astype(float)
+        kd = rng.poisson(rng.gamma(r_null, 1.0 / r_null, size=(len(ms_d), 1)) * mu_d0).astype(float)
+        kmw = rng.poisson(rng.gamma(30.86, 1.0 / 30.86) * mu_mw0).astype(float)
+        ge, gs, gd, gmw = [special.gammaln(x + 1.0) for x in (ke, ks, kd, kmw)]
+        l_all = fit_mock(ke, ge, ks, gs, kd, gd, kmw, gmw, (1, 1, 1, 1))
+        l_mw = fit_mock(ke, ge, ks, gs, kd, gd, kmw, gmw, (1, 0, 0, 0))
+        l_ext = fit_mock(ke, ge, ks, gs, kd, gd, kmw, gmw, (0, 1, 1, 1))
+        l_mes = fit_mock(ke, ge, ks, gs, kd, gd, kmw, gmw, (1, 1, 1, 0))
+        l_es = fit_mock(ke, ge, ks, gs, kd, gd, kmw, gmw, (0, 1, 1, 0))
+        l_ed = fit_mock(ke, ge, ks, gs, kd, gd, kmw, gmw, (0, 0, 0, 1))
+        d2_mw_ext[i] = max(0.0, 2.0 * (l_mw + l_ext - l_all))
+        d2_mw_es[i] = max(0.0, 2.0 * (l_mw + l_es - l_mes))
+        d2_mes_ed[i] = max(0.0, 2.0 * (l_mes + l_ed - l_all))
+        d2_es_ed[i] = max(0.0, 2.0 * (l_es + l_ed - l_ext))
+
+    boot_summary = {}
+    for lbl, arr, obs in [
+        ("ALL4_vs_MW_plus_EXT_ALL", d2_mw_ext, 33.20),
+        ("MW_ELVES_SAGA_vs_MW_plus_ELVES_SAGA", d2_mw_es, 26.71),
+        ("ALL4_vs_MW_ELVES_SAGA_plus_EDWARF", d2_mes_ed, 30.53),
+        ("EXT_ALL_vs_ELVES_SAGA_plus_EDWARF", d2_es_ed, 24.05),
+    ]:
+        nu_eff = float(np.mean(arr))
+        boot_summary[lbl] = {
+            "n_boot": int(n_boot), "obs_d2_lnP": obs,
+            "null_mean_nu_eff": nu_eff, "null_median": float(np.median(arr)),
+            "null_p95": float(np.percentile(arr, 95.0)), "null_max": float(np.max(arr)),
+            "n_boot_ge_obs": int(np.sum(arr >= obs)),
+            "chi2_nu_eff_p": float(stats.chi2.sf(obs, df=max(1.0, nu_eff))),
+        }
+
+    return {
+        "spiral_SF_host_SHMR": spiral_results,
+        "parametric_bootstrap_null_calibration": boot_summary,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description="PC-000104 Unified 4-Regime CDM/WDM Analysis")
     parser.add_argument("--supplement-only", action="store_true",
                         help="Update existing results_pc000104.json with deterministic mean-matched & aperture sensitivity blocks (~15s)")
+    parser.add_argument("--revision-audit", action="store_true",
+                        help="Update existing results_pc000104.json with subset-tension/f_disk/WDM audits and 3 new MCMC chains (~7 min)")
+    parser.add_argument("--extended-audit", action="store_true",
+                        help="Update existing results_pc000104.json with spiral-SF SHMR test, parametric bootstrap calibration, and flat-disk WDM MCMC (~3 min)")
     args = parser.parse_args()
 
     t0 = time.time()
@@ -1576,6 +2341,53 @@ def main():
         with open(OUT_JSON, "w") as f:
             json.dump(results, f, indent=2)
         print(f"Updated {OUT_JSON} with supplemental diagnostics in {time.time() - t0:.2f}s")
+        return
+
+    if args.revision_audit:
+        with open(OUT_JSON) as f:
+            results = json.load(f)
+        print("Running subset tension & f_disk audit...", flush=True)
+        sub_audit = compute_subset_tension_and_fdisk_audit(model_fid, data, mw_quad_fid)
+        print(f"  Completed subset tension audit in {time.time() - t0:.1f}s", flush=True)
+        print("Running mechanism & WDM decomposition audit...", flush=True)
+        mech_audit = compute_tension_mechanism_and_wdm_audit(model_fid, data, mw_quad_fid)
+        print(f"  Completed mechanism & WDM audit in {time.time() - t0:.1f}s", flush=True)
+        results["subset_tension_and_fdisk_audit"] = sub_audit
+        results["tension_mechanism_and_wdm_audit"] = mech_audit
+
+        extra_mcmc_specs = [
+            ("ELVES_plus_SAGA_only",   dict(include_mw=False, include_elves=True,  include_saga=True,  include_edwarf=False), 3000),
+            ("ELVES_Dwarf_ext37_only", dict(include_mw=False, include_elves=False, include_saga=False, include_edwarf=True),  6000),
+            ("ALL4_flat_mwmass_fdisk", dict(include_mw=True,  include_elves=True,  include_saga=True,  include_edwarf=True,  flat_disk_mwmass=True), 4000),
+        ]
+        for nm, kw, nst in extra_mcmc_specs:
+            sm, _, _ = run_joint_mcmc(model_fid, data, mw_quad_fid, fit_wdm=False, n_walkers=32, n_steps=nst, seed=2028, **kw)
+            results["cdm_mcmc_runs"][nm] = sm
+            print(f"  [MCMC {nm:24s}] M10={sm['params']['log_m10']['med']:.3f}, beta={sm['params']['beta_shmr']['med']:.3f}, "
+                  f"fd={sm['params']['f_disk']['med']:.3f} [{sm['params']['f_disk']['lo95']:.3f},{sm['params']['f_disk']['hi95']:.3f}], "
+                  f"M50={sm['params']['log_m50']['med']:.3f} [{sm['params']['log_m50']['lo95']:.3f},{sm['params']['log_m50']['hi95']:.3f}], "
+                  f"r={sm['params']['r_host']['med']:.2f}, Rhat={sm['max_rhat']:.4f}", flush=True)
+        with open(OUT_JSON, "w") as f:
+            json.dump(results, f, indent=2)
+        print(f"Updated {OUT_JSON} with revision audit in {time.time() - t0:.2f}s", flush=True)
+        return
+
+    if args.extended_audit:
+        with open(OUT_JSON) as f:
+            results = json.load(f)
+        print("Running spiral-SF host SHMR, parametric bootstrap null calibration, and decoupled-disk WDM MCMC (--extended-audit)...", flush=True)
+        ext_audit = compute_spiral_shmr_and_bootstrap_audit(model_fid, data, mw_quad_fid, n_boot=80, seed=202604)
+        sm_wf, _, _ = run_joint_mcmc(
+            model_fid, data, mw_quad_fid,
+            include_mw=True, include_elves=True, include_saga=True, include_edwarf=True,
+            fit_wdm=True, wdm_prior="inv_mwdm", flat_disk_mwmass=True,
+            n_walkers=32, n_steps=3000, seed=3031,
+        )
+        results["spiral_shmr_and_bootstrap_audit"] = ext_audit
+        results["wdm_mcmc_runs"]["ALL4_flat_mwmass_invMwdm"] = sm_wf
+        with open(OUT_JSON, "w") as f:
+            json.dump(results, f, indent=2)
+        print(f"Updated {OUT_JSON} with extended audit in {time.time() - t0:.2f}s", flush=True)
         return
     print(f"Loaded datasets: MW(34 DES+PS1, N_corr={mw_quad_fid['N_corr_pop_avg']:.1f}), "
           f"ELVES(28 hosts, {data['elves']['k_wt'].sum():.1f} wt / {int(data['elves']['k_conf'].sum())} conf), "
@@ -1673,9 +2485,13 @@ def main():
         ("external_only_no_MW",        model_fid,     mw_quad_fid, 2500, dict(include_mw=False, include_elves=True,  include_saga=True,  include_edwarf=True)),
         ("MW_only",                    model_fid,     mw_quad_fid, 2500, dict(include_mw=True,  include_elves=False, include_saga=False, include_edwarf=False)),
         ("MW_plus_ELVES_SAGA_noDwarf", model_fid,     mw_quad_fid, 2500, dict(include_mw=True,  include_elves=True,  include_saga=True,  include_edwarf=False)),
+        ("ELVES_plus_SAGA_only",       model_fid,     mw_quad_fid, 3000, dict(include_mw=False, include_elves=True,  include_saga=True,  include_edwarf=False)),
+        ("ELVES_Dwarf_ext37_only",     model_fid,     mw_quad_fid, 6000, dict(include_mw=False, include_elves=False, include_saga=False, include_edwarf=True)),
+        ("ALL4_flat_mwmass_fdisk",     model_fid,     mw_quad_fid, 4000, dict(include_mw=True,  include_elves=True,  include_saga=True,  include_edwarf=True, flat_disk_mwmass=True)),
     ]
     for name, mdl, mq, nst, kw in cdm_specs:
-        sm, dr, ctr = run_joint_mcmc(mdl, data, mq, fit_wdm=False, n_walkers=32, n_steps=nst, seed=2027, **kw)
+        s_seed = 2028 if name in ("ELVES_plus_SAGA_only", "ELVES_Dwarf_ext37_only", "ALL4_flat_mwmass_fdisk") else 2027
+        sm, dr, ctr = run_joint_mcmc(mdl, data, mq, fit_wdm=False, n_walkers=32, n_steps=nst, seed=s_seed, **kw)
         cdm_runs[name] = sm
         cdm_centers[name] = ctr
         if name in ("orphan_inclusive_A1p8", "separate_r_dwarf", "edwarf_ext37_PsatC_wt", "mw_isotropic_bLMC1p0"):
@@ -1743,10 +2559,20 @@ def main():
         wc = sm["wdm_constraints"]
         print(f"  [WDM MCMC    {name:28s}] m_WDM > {wc['m_WDM_95CL_lower_keV']:.2f} keV (95% CL), "
               f"M_hm < {wc['M_hm_95CL_upper_Msun']:.2e} Msun | Rhat={sm['max_rhat']:.4f}")
+    sm_wf, _, _ = run_joint_mcmc(
+        model_fid, data, mw_quad_fid,
+        include_mw=True, include_elves=True, include_saga=True, include_edwarf=True,
+        fit_wdm=True, wdm_prior="inv_mwdm", flat_disk_mwmass=True,
+        n_walkers=32, n_steps=3000, seed=3031,
+    )
+    wdm_mcmc["ALL4_flat_mwmass_invMwdm"] = sm_wf
 
-    # 7. Deterministic ELVES-Dwarf Mean-Matched Controls, LRT & SAGA/ELVES/Pivot Sensitivities
+    # 7. Deterministic ELVES-Dwarf Mean-Matched Controls, LRT, SAGA/ELVES/Pivot & Subset-Tension/f_disk/WDM Audits
     ed_mm = compute_edwarf_mean_matched_and_diagnostics(model_fid, data, mw_quad_fid, n_mock=100000, n_mock_beyond=500000, seed=888)
     ap_sens = compute_aperture_and_catalog_sensitivities(data, mw_quad_fid)
+    sub_audit = compute_subset_tension_and_fdisk_audit(model_fid, data, mw_quad_fid)
+    mech_audit = compute_tension_mechanism_and_wdm_audit(model_fid, data, mw_quad_fid)
+    ext_audit = compute_spiral_shmr_and_bootstrap_audit(model_fid, data, mw_quad_fid, n_boot=80, seed=202604)
 
     # 8. Limiting-Case Tests
     lim_tests = run_limiting_case_tests()
@@ -1816,6 +2642,9 @@ def main():
         },
         "edwarf_mean_matched_diagnostics": ed_mm,
         "aperture_and_catalog_sensitivities": ap_sens,
+        "subset_tension_and_fdisk_audit": sub_audit,
+        "tension_mechanism_and_wdm_audit": mech_audit,
+        "spiral_shmr_and_bootstrap_audit": ext_audit,
         "wdm_profile_likelihood": wdm_profiles,
         "wdm_mcmc_runs": wdm_mcmc,
         "convergence_tables": {
