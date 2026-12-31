@@ -1228,6 +1228,69 @@ int main(int argc, char** argv) {
         double jacc_cl = 0.0;
         double R_nb13 = 0.0;
         double R_nb20 = 0.0;
+        double mean_n13 = 0.0;
+        double mean_n13_c = 0.0;
+        double mean_n20 = 0.0;
+        double mean_n20_c = 0.0;
+    };
+
+    // Exact analytical (zero-MC-variance) hypergeometric expectation E[|S_mob cap target|]
+    auto eval_exact_strata_E = [&](const std::vector<std::vector<int>>& strata,
+                                   const std::vector<uint8_t>& S_mask,
+                                   const std::vector<uint8_t>& target) -> double {
+        double E = 0.0;
+        for (const auto& st : strata) {
+            int m = (int)st.size();
+            if (m == 0) continue;
+            int kb = 0, cb = 0;
+            for (int idx : st) {
+                if (S_mask[idx]) kb++;
+                if (target[idx]) cb++;
+            }
+            if (kb > 0) E += (double)kb * ((double)cb / m);
+        }
+        return E;
+    };
+
+    auto build_fine_strata = [&](const std::vector<double>& disp, int nbins) {
+        std::vector<std::pair<double, int>> ord(N);
+        for (int i = 0; i < N; ++i) ord[i] = {disp[i], i};
+        std::sort(ord.begin(), ord.end());
+        std::vector<std::vector<int>> strata;
+        int nb = std::min(nbins, std::max(1, N / 5));
+        for (int b = 0; b < nb; ++b) {
+            int lo = (int)((long long)b * N / nb);
+            int hi = (int)((long long)(b + 1) * N / nb);
+            if (hi > lo) {
+                std::vector<int> v; v.reserve(hi - lo);
+                for (int k = lo; k < hi; ++k) v.push_back(ord[k].second);
+                strata.push_back(std::move(v));
+            }
+        }
+        return strata;
+    };
+
+    auto build_species_strata = [&](const std::vector<double>& disp, int target_bin_size) {
+        std::vector<std::vector<int>> strata;
+        for (int sp = 0; sp < 2; ++sp) {
+            std::vector<std::pair<double, int>> ord;
+            ord.reserve(N);
+            for (int i = 0; i < N; ++i) if (tr.type[i] == sp) ord.push_back({disp[i], i});
+            std::sort(ord.begin(), ord.end());
+            int M = (int)ord.size();
+            if (M == 0) continue;
+            int nb = std::max(1, M / std::max(5, target_bin_size));
+            for (int b = 0; b < nb; ++b) {
+                int lo = (int)((long long)b * M / nb);
+                int hi = (int)((long long)(b + 1) * M / nb);
+                if (hi > lo) {
+                    std::vector<int> v; v.reserve(hi - lo);
+                    for (int k = lo; k < hi; ++k) v.push_back(ord[k].second);
+                    strata.push_back(std::move(v));
+                }
+            }
+        }
+        return strata;
     };
 
     auto eval_mob_null = [&](const std::vector<std::vector<int>>& strata,
@@ -1313,6 +1376,8 @@ int main(int argc, char** argv) {
                 }
                 if (n13 > 0) { out.R_nb13 += ((double)n13_c / n13) / fc; nb13_valid++; }
                 if (n20 > 0) { out.R_nb20 += ((double)n20_c / n20) / fc; nb20_valid++; }
+                out.mean_n13 += n13; out.mean_n13_c += n13_c;
+                out.mean_n20 += n20; out.mean_n20_c += n20_c;
             }
         }
         out.jacc /= n_mc;
@@ -1322,6 +1387,8 @@ int main(int argc, char** argv) {
         if (do_nb) {
             out.R_nb13 = (nb13_valid > 0) ? out.R_nb13 / nb13_valid : -1.0;
             out.R_nb20 = (nb20_valid > 0) ? out.R_nb20 / nb20_valid : -1.0;
+            out.mean_n13 /= n_mc; out.mean_n13_c /= n_mc;
+            out.mean_n20 /= n_mc; out.mean_n20_c /= n_mc;
         }
         return out;
     };
@@ -1375,14 +1442,25 @@ int main(int argc, char** argv) {
         double F_crr_has_ex[3] = {-1,-1,-1};
         double R_crr_ex[3] = {-1,-1,-1};
         double R_crr_ex_mob[3] = {-1,-1,-1};
+        double R_crr_ex_mob_exact[3] = {-1,-1,-1};
+        double R_crr_ex_fine_mob[3] = {-1,-1,-1};
+        double R_crr_ex_sp_mob[3] = {-1,-1,-1};
+        double R_crr_ex_box_mob[3] = {-1,-1,-1};
+        double R_crr_ex_sp_box_mob[3] = {-1,-1,-1};
         double R_crr_av[3] = {-1,-1,-1};
+        double R_crr_av_mob[3] = {-1,-1,-1};
+        double R_crr_av_sp_mob[3] = {-1,-1,-1};
         double R_crr_iso[3] = {-1,-1,-1};
+        double R_crr_iso_mob[3] = {-1,-1,-1};
+        double R_crr_iso_sp_mob[3] = {-1,-1,-1};
         double ex_jacc[3] = {-1,-1,-1};
         double ex_rand_jacc[3] = {-1,-1,-1};
         double ex_mob_jacc[3] = {-1,-1,-1};
+        double ex_sp_mob_jacc[3] = {-1,-1,-1};
         double av_jacc[3] = {-1,-1,-1};
         double av_rand_jacc[3] = {-1,-1,-1};
         double av_mob_jacc[3] = {-1,-1,-1};
+        double av_sp_mob_jacc[3] = {-1,-1,-1};
         double av_mob_cl_jacc[3] = {-1,-1,-1};
         double R_nb13[3] = {-1,-1,-1};
         double R_nb13_ef0[3] = {-1,-1,-1};
@@ -1502,9 +1580,37 @@ int main(int argc, char** argv) {
     long long prior_pool_nb20[4] = {0}, prior_pool_nb20_c[4][3] = {{0}};
     long long prior_pool_nb13_av[4] = {0}, prior_pool_nb13_av_c[4][3] = {{0}};
     long long prior_pool_nb13_iso[4] = {0}, prior_pool_nb13_iso_c[4][3] = {{0}};
+    // NEW Round-2 identically weighted pooled nulls, species-stratified nulls, fine-bin & box-avg controls
+    double prior_pool_ex_mob[4][3] = {{0}}, prior_pool_ex_fine[4][3] = {{0}}, prior_pool_ex_sp[4][3] = {{0}};
+    double prior_pool_ex_box[4][3] = {{0}}, prior_pool_ex_sp_box[4][3] = {{0}};
+    double prior_pool_av_mob[4][3] = {{0}}, prior_pool_av_sp[4][3] = {{0}};
+    double prior_pool_iso_mob[4][3] = {{0}}, prior_pool_iso_sp[4][3] = {{0}};
+    double prior_pool_nb13_mob_n[4][3] = {{0}}, prior_pool_nb13_mob_c[4][3] = {{0}};
+    double prior_pool_nb20_mob_n[4][3] = {{0}}, prior_pool_nb20_mob_c[4][3] = {{0}};
+    long long prior_pool_exA[4] = {0}, prior_pool_exB[4] = {0};
+    double prior_pool_exA_c[4][3] = {{0}}, prior_pool_exA_sp[4][3] = {{0}};
+    double prior_pool_exB_c[4][3] = {{0}}, prior_pool_exB_sp[4][3] = {{0}};
+    long long prior_pool_in_ex[4] = {0};
+    double prior_pool_in_c[4][3] = {{0}}, prior_pool_in_mob22[4][3] = {{0}}, prior_pool_in_sp[4][3] = {{0}};
+    double prior_fB_crr[4][3] = {{0}}, prior_fB_ex[4] = {0}, prior_fB_mob22[4] = {0}, prior_fB_av[4] = {0}, prior_fB_iso[4] = {0};
     int prior_nwins[4] = {0,0,0,0};
 
     std::mt19937_64 rng_null(54321);
+    std::mt19937_64 rng_sp(98765);
+
+    // Prefix sums of coords for fast box-averaged prior displacements
+    std::vector<double> c_px((size_t)(F + 1) * N, 0.0), c_py((size_t)(F + 1) * N, 0.0), c_pz((size_t)(F + 1) * N, 0.0);
+    for (int f = 0; f < F; ++f) {
+        const float* cf = &coords[(size_t)f * 3 * N];
+        size_t cur = (size_t)f * N, nxt = (size_t)(f + 1) * N;
+        for (int i = 0; i < N; ++i) {
+            c_px[nxt + i] = c_px[cur + i] + (double)cf[3 * i];
+            c_py[nxt + i] = c_py[cur + i] + (double)cf[3 * i + 1];
+            c_pz[nxt + i] = c_pz[cur + i] + (double)cf[3 * i + 2];
+        }
+    }
+    std::vector<uint8_t> is_typeB(N, 0);
+    for (int i = 0; i < N; ++i) is_typeB[i] = (tr.type[i] == 1) ? 1 : 0;
 
     // Time-resolved spatial invasion histograms (3 temporal thirds of [fs, fe] + CRR particles)
     std::vector<double> inv_rand(ND_BINS, 0.0);
@@ -1711,6 +1817,52 @@ int main(int argc, char** argv) {
                 dr_pre[i] = std::sqrt(dx * dx + dy * dy + dz * dz);
             }
             auto strata_pre = build_mobility_strata(dr_pre, k_top, r_fixed, false);
+            auto strata_fine = build_fine_strata(dr_pre, 100);
+            auto strata_sp = build_species_strata(dr_pre, 10);
+
+            // Boundary-safe box-averaged prior displacement over [p_beg - W_a, p_end + W_a] (strictly <= fs when p_end + W_a <= fs)
+            bool has_box = (p_beg[p] >= W_a && p_end[p] + W_a <= fs);
+            std::vector<std::vector<int>> strata_box, strata_sp_box;
+            if (has_box) {
+                std::vector<double> dr_box(N);
+                double invW = 1.0 / W_a;
+                size_t a0 = (size_t)(p_beg[p] - W_a) * N, a1 = (size_t)p_beg[p] * N;
+                size_t b0 = (size_t)p_end[p] * N, b1 = (size_t)(p_end[p] + W_a) * N;
+                for (int i = 0; i < N; ++i) {
+                    double ax = (c_px[a1 + i] - c_px[a0 + i]) * invW;
+                    double ay = (c_py[a1 + i] - c_py[a0 + i]) * invW;
+                    double az = (c_pz[a1 + i] - c_pz[a0 + i]) * invW;
+                    double bx = (c_px[b1 + i] - c_px[b0 + i]) * invW;
+                    double by = (c_py[b1 + i] - c_py[b0 + i]) * invW;
+                    double bz = (c_pz[b1 + i] - c_pz[b0 + i]) * invW;
+                    dr_box[i] = std::sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay) + (bz - az) * (bz - az));
+                }
+                strata_box = build_fine_strata(dr_box, 100);
+                strata_sp_box = build_species_strata(dr_box, 10);
+            }
+
+            // Species A/B masks and strict interior [p_beg + W_a, p_end - W_a) mask
+            std::vector<uint8_t> has_ex_A(N, 0), has_ex_B(N, 0), has_ex_in(N, 0);
+            int n_exA_p = 0, n_exB_p = 0, n_in_p = 0;
+            for (int i = 0; i < N; ++i) {
+                if (has_ex_pre[i]) {
+                    if (tr.type[i] == 1) { has_ex_B[i] = 1; n_exB_p++; }
+                    else { has_ex_A[i] = 1; n_exA_p++; }
+                }
+            }
+            for (int k : pre_ex_idx) {
+                if (exs[k].f0 >= p_beg[p] + W_a && exs[k].f0 < p_end[p] - W_a) has_ex_in[exs[k].pid] = 1;
+            }
+            for (int i = 0; i < N; ++i) if (has_ex_in[i]) n_in_p++;
+            prior_pool_exA[p] += n_exA_p;
+            prior_pool_exB[p] += n_exB_p;
+            prior_pool_in_ex[p] += n_in_p;
+            prior_fB_ex[p] += n_exB_p;
+            prior_fB_mob22[p] += eval_exact_strata_E(strata_pre, has_ex_pre, is_typeB);
+            for (int i = 0; i < N; ++i) {
+                if (in_av_pre[i] && tr.type[i] == 1) prior_fB_av[p] += 1.0;
+                if (in_iso_pre[i] && tr.type[i] == 1) prior_fB_iso[p] += 1.0;
+            }
 
             // Self-excluded spatial neighbor masks at frame fs (and also at e.f0)
             std::vector<uint8_t> nb13(N, 0), nb13_ef0(N, 0), nb20(N, 0), nb13_av(N, 0), nb13_iso(N, 0);
@@ -1871,12 +2023,77 @@ int main(int argc, char** argv) {
                 // Prior-mobility-matched nulls (20 MC draws)
                 auto mn_pex = eval_mob_null(strata_pre, has_ex_pre, crr, c0, true, true, 20);
                 auto mn_pav = eval_mob_null(strata_pre, in_av_pre, crr, c0, false, false, 20);
-                pm.R_crr_ex_mob[c] = mn_pex.R_crr;
+                pm.R_crr_ex_mob[c] = (n_ex_p > 0 && fc > 0) ? mn_pex.R_crr : -1.0;
                 pm.ex_mob_jacc[c] = mn_pex.jacc;
                 pm.av_mob_jacc[c] = mn_pav.jacc;
                 pm.av_mob_cl_jacc[c] = mn_pex.jacc_cl;
                 pm.R_nb13_mob[c] = mn_pex.R_nb13;
                 pm.R_nb20_mob[c] = mn_pex.R_nb20;
+                prior_pool_nb13_mob_n[p][c] += mn_pex.mean_n13;
+                prior_pool_nb13_mob_c[p][c] += mn_pex.mean_n13_c;
+                prior_pool_nb20_mob_n[p][c] += mn_pex.mean_n20;
+                prior_pool_nb20_mob_c[p][c] += mn_pex.mean_n20_c;
+
+                // Exact analytical (zero-MC-variance) identically-weighted pooled & equal-window nulls + species controls
+                for (int i = 0; i < N; ++i) if (crr[i] && tr.type[i] == 1) prior_fB_crr[p][c] += 1.0;
+                if (n_ex_p > 0 && fc > 0) {
+                    double e22 = eval_exact_strata_E(strata_pre, has_ex_pre, crr);
+                    double ef100 = eval_exact_strata_E(strata_fine, has_ex_pre, crr);
+                    double esp = eval_exact_strata_E(strata_sp, has_ex_pre, crr);
+                    pm.R_crr_ex_mob_exact[c] = (e22 / n_ex_p) / fc;
+                    pm.R_crr_ex_fine_mob[c] = (ef100 / n_ex_p) / fc;
+                    pm.R_crr_ex_sp_mob[c] = (esp / n_ex_p) / fc;
+                    prior_pool_ex_mob[p][c] += e22;
+                    prior_pool_ex_fine[p][c] += ef100;
+                    prior_pool_ex_sp[p][c] += esp;
+                    if (has_box) {
+                        double ebox = eval_exact_strata_E(strata_box, has_ex_pre, crr);
+                        double espbox = eval_exact_strata_E(strata_sp_box, has_ex_pre, crr);
+                        pm.R_crr_ex_box_mob[c] = (ebox / n_ex_p) / fc;
+                        pm.R_crr_ex_sp_box_mob[c] = (espbox / n_ex_p) / fc;
+                        prior_pool_ex_box[p][c] += ebox;
+                        prior_pool_ex_sp_box[p][c] += espbox;
+                    }
+                    int nAc = 0, nBc = 0;
+                    for (int i = 0; i < N; ++i) {
+                        if (has_ex_A[i] && crr[i]) nAc++;
+                        if (has_ex_B[i] && crr[i]) nBc++;
+                    }
+                    prior_pool_exA_c[p][c] += nAc;
+                    prior_pool_exB_c[p][c] += nBc;
+                    prior_pool_exA_sp[p][c] += eval_exact_strata_E(strata_sp, has_ex_A, crr);
+                    prior_pool_exB_sp[p][c] += eval_exact_strata_E(strata_sp, has_ex_B, crr);
+                }
+                if (n_av_p > 0 && fc > 0) {
+                    double eav22 = eval_exact_strata_E(strata_pre, in_av_pre, crr);
+                    double eavsp = eval_exact_strata_E(strata_sp, in_av_pre, crr);
+                    pm.R_crr_av_mob[c] = (eav22 / n_av_p) / fc;
+                    pm.R_crr_av_sp_mob[c] = (eavsp / n_av_p) / fc;
+                    prior_pool_av_mob[p][c] += eav22;
+                    prior_pool_av_sp[p][c] += eavsp;
+                }
+                if (n_iso_p > 0 && fc > 0) {
+                    double eiso22 = eval_exact_strata_E(strata_pre, in_iso_pre, crr);
+                    double eisosp = eval_exact_strata_E(strata_sp, in_iso_pre, crr);
+                    pm.R_crr_iso_mob[c] = (eiso22 / n_iso_p) / fc;
+                    pm.R_crr_iso_sp_mob[c] = (eisosp / n_iso_p) / fc;
+                    prior_pool_iso_mob[p][c] += eiso22;
+                    prior_pool_iso_sp[p][c] += eisosp;
+                }
+                if (n_in_p > 0 && fc > 0) {
+                    int ninc = 0;
+                    for (int i = 0; i < N; ++i) if (has_ex_in[i] && crr[i]) ninc++;
+                    prior_pool_in_c[p][c] += ninc;
+                    prior_pool_in_mob22[p][c] += eval_exact_strata_E(strata_pre, has_ex_in, crr);
+                    prior_pool_in_sp[p][c] += eval_exact_strata_E(strata_sp, has_ex_in, crr);
+                }
+                // Species-stratified Jaccard nulls using independent rng_sp so rng_null stays untouched
+                std::swap(rng, rng_sp);
+                auto mn_sp_ex = eval_mob_null(strata_sp, has_ex_pre, crr, c0, false, false, 20);
+                auto mn_sp_av = eval_mob_null(strata_sp, in_av_pre, crr, c0, false, false, 20);
+                pm.ex_sp_mob_jacc[c] = mn_sp_ex.jacc;
+                pm.av_sp_mob_jacc[c] = mn_sp_av.jacc;
+                std::swap(rng, rng_sp);
             }
         }
         std::swap(rng, rng_null);
@@ -2540,15 +2757,51 @@ int main(int argc, char** argv) {
             double pRnb20 = (prior_pool_nb20[p] > 0 && fc > 0) ? ((double)prior_pool_nb20_c[p][c] / prior_pool_nb20[p]) / fc : -1.0;
             double pRnb13av = (prior_pool_nb13_av[p] > 0 && fc > 0) ? ((double)prior_pool_nb13_av_c[p][c] / prior_pool_nb13_av[p]) / fc : -1.0;
             double pRnb13iso = (prior_pool_nb13_iso[p] > 0 && fc > 0) ? ((double)prior_pool_nb13_iso_c[p][c] / prior_pool_nb13_iso[p]) / fc : -1.0;
+            double pRex_mob = (prior_pool_ex[p] > 0 && fc > 0) ? (prior_pool_ex_mob[p][c] / prior_pool_ex[p]) / fc : -1.0;
+            double pRex_fine = (prior_pool_ex[p] > 0 && fc > 0) ? (prior_pool_ex_fine[p][c] / prior_pool_ex[p]) / fc : -1.0;
+            double pRex_sp = (prior_pool_ex[p] > 0 && fc > 0) ? (prior_pool_ex_sp[p][c] / prior_pool_ex[p]) / fc : -1.0;
+            double pRex_box = (prior_pool_ex[p] > 0 && fc > 0 && prior_pool_ex_box[p][c] > 0) ? (prior_pool_ex_box[p][c] / prior_pool_ex[p]) / fc : -1.0;
+            double pRex_sp_box = (prior_pool_ex[p] > 0 && fc > 0 && prior_pool_ex_sp_box[p][c] > 0) ? (prior_pool_ex_sp_box[p][c] / prior_pool_ex[p]) / fc : -1.0;
+            double pRav_mob = (prior_pool_av[p] > 0 && fc > 0) ? (prior_pool_av_mob[p][c] / prior_pool_av[p]) / fc : -1.0;
+            double pRav_sp = (prior_pool_av[p] > 0 && fc > 0) ? (prior_pool_av_sp[p][c] / prior_pool_av[p]) / fc : -1.0;
+            double pRiso_mob = (prior_pool_iso[p] > 0 && fc > 0) ? (prior_pool_iso_mob[p][c] / prior_pool_iso[p]) / fc : -1.0;
+            double pRiso_sp = (prior_pool_iso[p] > 0 && fc > 0) ? (prior_pool_iso_sp[p][c] / prior_pool_iso[p]) / fc : -1.0;
+            double pRnb13_mob = (prior_pool_nb13_mob_n[p][c] > 0 && fc > 0) ? (prior_pool_nb13_mob_c[p][c] / prior_pool_nb13_mob_n[p][c]) / fc : -1.0;
+            double pRnb20_mob = (prior_pool_nb20_mob_n[p][c] > 0 && fc > 0) ? (prior_pool_nb20_mob_c[p][c] / prior_pool_nb20_mob_n[p][c]) / fc : -1.0;
+            double pRexA = (prior_pool_exA[p] > 0 && fc > 0) ? (prior_pool_exA_c[p][c] / prior_pool_exA[p]) / fc : -1.0;
+            double pRexA_sp = (prior_pool_exA[p] > 0 && fc > 0) ? (prior_pool_exA_sp[p][c] / prior_pool_exA[p]) / fc : -1.0;
+            double pRexB = (prior_pool_exB[p] > 0 && fc > 0) ? (prior_pool_exB_c[p][c] / prior_pool_exB[p]) / fc : -1.0;
+            double pRexB_sp = (prior_pool_exB[p] > 0 && fc > 0) ? (prior_pool_exB_sp[p][c] / prior_pool_exB[p]) / fc : -1.0;
+            double pRin = (prior_pool_in_ex[p] > 0 && fc > 0) ? (prior_pool_in_c[p][c] / prior_pool_in_ex[p]) / fc : -1.0;
+            double pRin_m22 = (prior_pool_in_ex[p] > 0 && fc > 0) ? (prior_pool_in_mob22[p][c] / prior_pool_in_ex[p]) / fc : -1.0;
+            double pRin_sp = (prior_pool_in_ex[p] > 0 && fc > 0) ? (prior_pool_in_sp[p][c] / prior_pool_in_ex[p]) / fc : -1.0;
+            double fB_crr_v = (prior_pool_crr[p][c] > 0) ? prior_fB_crr[p][c] / prior_pool_crr[p][c] : -1.0;
+            double fB_ex_v = (prior_pool_ex[p] > 0) ? prior_fB_ex[p] / prior_pool_ex[p] : -1.0;
+            double fB_m22_v = (prior_pool_ex[p] > 0) ? prior_fB_mob22[p] / prior_pool_ex[p] : -1.0;
+            double fB_av_v = (prior_pool_av[p] > 0) ? prior_fB_av[p] / prior_pool_av[p] : -1.0;
+            double fB_iso_v = (prior_pool_iso[p] > 0) ? prior_fB_iso[p] / prior_pool_iso[p] : -1.0;
             auto m_F = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].F_crr_has_ex[c] : -1.0; });
             auto m_Rex = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].R_crr_ex[c] : -1.0; });
             auto m_Rex_mob = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].R_crr_ex_mob[c] : -1.0; });
+            auto m_Rex_mobe = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].R_crr_ex_mob_exact[c] : -1.0; });
+            auto m_Rex_fine = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].R_crr_ex_fine_mob[c] : -1.0; });
+            auto m_Rex_sp = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].R_crr_ex_sp_mob[c] : -1.0; });
+            auto m_Rex_box = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].R_crr_ex_box_mob[c] : -1.0; });
+            auto m_Rex_sp_box = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].R_crr_ex_sp_box_mob[c] : -1.0; });
+            auto m_Rav = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].R_crr_av[c] : -1.0; });
+            auto m_Rav_mob = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].R_crr_av_mob[c] : -1.0; });
+            auto m_Rav_sp = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].R_crr_av_sp_mob[c] : -1.0; });
+            auto m_Riso = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].R_crr_iso[c] : -1.0; });
+            auto m_Riso_mob = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].R_crr_iso_mob[c] : -1.0; });
+            auto m_Riso_sp = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].R_crr_iso_sp_mob[c] : -1.0; });
             auto m_exj = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].ex_jacc[c] : -1.0; });
             auto m_exrj = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].ex_rand_jacc[c] : -1.0; });
             auto m_exmj = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].ex_mob_jacc[c] : -1.0; });
+            auto m_exspj = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].ex_sp_mob_jacc[c] : -1.0; });
             auto m_avj = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].av_jacc[c] : -1.0; });
             auto m_avrj = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].av_rand_jacc[c] : -1.0; });
             auto m_avmj = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].av_mob_jacc[c] : -1.0; });
+            auto m_avspj = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].av_sp_mob_jacc[c] : -1.0; });
             auto m_avmcj = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].av_mob_cl_jacc[c] : -1.0; });
             auto m_nb13 = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].R_nb13[c] : -1.0; });
             auto m_nb13m = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].R_nb13_mob[c] : -1.0; });
@@ -2556,19 +2809,44 @@ int main(int argc, char** argv) {
             auto m_nb20m = mean_se([&](const WinMetrics& w){ return w.prior[p].valid ? w.prior[p].R_nb20_mob[c] : -1.0; });
             jf << "      \"" << pcn[c] << "\": {"
                << "\"pool_F\": " << jval(pF) << ", \"pool_R_ex\": " << jval(pRex)
-               << ", \"pool_R_av\": " << jval(pRav) << ", \"pool_R_iso\": " << jval(pRiso)
-               << ", \"pool_R_nb13\": " << jval(pRnb13) << ", \"pool_R_nb13_ef0\": " << jval(pRnb13e)
-               << ", \"pool_R_nb20\": " << jval(pRnb20)
+               << ", \"pool_R_ex_mobnull\": " << jval(pRex_mob)
+               << ", \"pool_R_ex_fine_mobnull\": " << jval(pRex_fine)
+               << ", \"pool_R_ex_sp_mobnull\": " << jval(pRex_sp)
+               << ", \"pool_R_ex_box_mobnull\": " << jval(pRex_box)
+               << ", \"pool_R_ex_sp_box_mobnull\": " << jval(pRex_sp_box)
+               << ", \"pool_R_av\": " << jval(pRav) << ", \"pool_R_av_mobnull\": " << jval(pRav_mob) << ", \"pool_R_av_sp_mobnull\": " << jval(pRav_sp)
+               << ", \"pool_R_iso\": " << jval(pRiso) << ", \"pool_R_iso_mobnull\": " << jval(pRiso_mob) << ", \"pool_R_iso_sp_mobnull\": " << jval(pRiso_sp)
+               << ", \"pool_R_nb13\": " << jval(pRnb13) << ", \"pool_R_nb13_mobnull\": " << jval(pRnb13_mob)
+               << ", \"pool_R_nb13_ef0\": " << jval(pRnb13e)
+               << ", \"pool_R_nb20\": " << jval(pRnb20) << ", \"pool_R_nb20_mobnull\": " << jval(pRnb20_mob)
                << ", \"pool_R_nb13_av\": " << jval(pRnb13av) << ", \"pool_R_nb13_iso\": " << jval(pRnb13iso)
+               << ", \"pool_R_ex_A\": " << jval(pRexA) << ", \"pool_R_ex_A_sp_mobnull\": " << jval(pRexA_sp)
+               << ", \"pool_R_ex_B\": " << jval(pRexB) << ", \"pool_R_ex_B_sp_mobnull\": " << jval(pRexB_sp)
+               << ", \"pool_R_in_ex\": " << jval(pRin) << ", \"pool_R_in_mob22\": " << jval(pRin_m22) << ", \"pool_R_in_sp\": " << jval(pRin_sp)
+               << ", \"fB_crr\": " << jval(fB_crr_v) << ", \"fB_ex\": " << jval(fB_ex_v) << ", \"fB_mob22\": " << jval(fB_m22_v)
+               << ", \"fB_av\": " << jval(fB_av_v) << ", \"fB_iso\": " << jval(fB_iso_v)
                << ", \"F_crr_has_ex\": [" << jval(m_F.first) << "," << jval(m_F.second) << "]"
                << ", \"R_ex\": [" << jval(m_Rex.first) << "," << jval(m_Rex.second) << "]"
                << ", \"R_ex_mobnull\": [" << jval(m_Rex_mob.first) << "," << jval(m_Rex_mob.second) << "]"
+               << ", \"R_ex_mobnull_exact\": [" << jval(m_Rex_mobe.first) << "," << jval(m_Rex_mobe.second) << "]"
+               << ", \"R_ex_fine_mobnull\": [" << jval(m_Rex_fine.first) << "," << jval(m_Rex_fine.second) << "]"
+               << ", \"R_ex_sp_mobnull\": [" << jval(m_Rex_sp.first) << "," << jval(m_Rex_sp.second) << "]"
+               << ", \"R_ex_box_mobnull\": [" << jval(m_Rex_box.first) << "," << jval(m_Rex_box.second) << "]"
+               << ", \"R_ex_sp_box_mobnull\": [" << jval(m_Rex_sp_box.first) << "," << jval(m_Rex_sp_box.second) << "]"
+               << ", \"R_av\": [" << jval(m_Rav.first) << "," << jval(m_Rav.second) << "]"
+               << ", \"R_av_mobnull\": [" << jval(m_Rav_mob.first) << "," << jval(m_Rav_mob.second) << "]"
+               << ", \"R_av_sp_mobnull\": [" << jval(m_Rav_sp.first) << "," << jval(m_Rav_sp.second) << "]"
+               << ", \"R_iso\": [" << jval(m_Riso.first) << "," << jval(m_Riso.second) << "]"
+               << ", \"R_iso_mobnull\": [" << jval(m_Riso_mob.first) << "," << jval(m_Riso_mob.second) << "]"
+               << ", \"R_iso_sp_mobnull\": [" << jval(m_Riso_sp.first) << "," << jval(m_Riso_sp.second) << "]"
                << ", \"ex_jacc\": [" << jval(m_exj.first) << "," << jval(m_exj.second) << "]"
                << ", \"ex_rand_jacc\": [" << jval(m_exrj.first) << "," << jval(m_exrj.second) << "]"
                << ", \"ex_mob_jacc\": [" << jval(m_exmj.first) << "," << jval(m_exmj.second) << "]"
+               << ", \"ex_sp_mob_jacc\": [" << jval(m_exspj.first) << "," << jval(m_exspj.second) << "]"
                << ", \"av_jacc\": [" << jval(m_avj.first) << "," << jval(m_avj.second) << "]"
                << ", \"av_rand_jacc\": [" << jval(m_avrj.first) << "," << jval(m_avrj.second) << "]"
                << ", \"av_mob_jacc\": [" << jval(m_avmj.first) << "," << jval(m_avmj.second) << "]"
+               << ", \"av_sp_mob_jacc\": [" << jval(m_avspj.first) << "," << jval(m_avspj.second) << "]"
                << ", \"av_mob_cl_jacc\": [" << jval(m_avmcj.first) << "," << jval(m_avmcj.second) << "]"
                << ", \"R_nb13\": [" << jval(m_nb13.first) << "," << jval(m_nb13.second) << "]"
                << ", \"R_nb13_mobnull\": [" << jval(m_nb13m.first) << "," << jval(m_nb13m.second) << "]"

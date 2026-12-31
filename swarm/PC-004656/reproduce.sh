@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# reproduce.sh — Reproduces the PC-004656 simulations, extended analysis, multi-seed ensembles,
-# convergence checks, identity closures, and summary figures.
+# reproduce.sh — Reproduces the PC-004656 simulations, extended analysis (including
+# identically weighted equal-window & pooled prior-excitation nulls, species-stratified
+# mobility nulls, pre-window motif persistence, and non-LFS zone controls), multi-seed
+# ensembles, convergence checks, identity closures, and summary figures.
 #
 # Note on reproducibility: Because NVT molecular dynamics is chaotic, trajectories are
 # statistically reproducible (ensemble means reproduce within independent-run standard errors)
