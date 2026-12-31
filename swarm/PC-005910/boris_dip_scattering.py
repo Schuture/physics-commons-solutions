@@ -856,18 +856,44 @@ def run_convergence_tests(c_tilde: float = 87.0) -> dict:
     }
 
 
+def run_direct_amp_validation(c_tilde: float = 87.0) -> list[dict]:
+    """Direct Boris validation at intermediate amplitudes dB_w/B0 = 0.005 (Colomban+2024 mean)
+    and 0.020 (broadening onset knee) at Delta_B = 0.30 across all 6 strahl energies,
+    leaving the main broadband_grid and all existing seeds untouched.
+    """
+    bb_omegas = np.linspace(0.05, 0.18, 9)
+    mu_grid = np.array([0.75, 0.82, 0.88, 0.93, 0.97], dtype=np.float64)
+    energies = (100.0, 200.0, 300.0, 500.0, 700.0, 1000.0)
+    rows = []
+    for dB_t in (0.005, 0.020):
+        for e_ev in energies:
+            res = run_case(
+                e_ev=e_ev, mu0_values=mu_grid, n_per_mu=1024,
+                delta_B=0.30, L_dip=100.0, omegas=bb_omegas, dB_total=dB_t,
+                s_k=-1.0, sigma_z=80.0, z_half=400.0,
+                c_tilde=c_tilde, dt=0.10, wkb_amp=True, seed=300,
+            )
+            var_d = np.array([r["var_dmu"] if r["var_dmu"] is not None else 0.0 for r in res])
+            rows.append({
+                "dB_w_over_B0": dB_t,
+                "e_ev": e_ev,
+                "delta_B_dip": 0.30,
+                "var_dmu_strahl": float(np.mean(var_d[1:])),
+                "dalpha_rms_deg_strahl": float(np.sqrt(np.mean([r["dalpha_rms_deg"] ** 2 for r in res[1:]]))),
+                "per_mu": res,
+            })
+    return rows
+
+
 def main():
     t0 = time.time()
     base_dir = pathlib.Path(__file__).resolve().parent
     out_dir = base_dir / "data"
     out_dir.mkdir(parents=True, exist_ok=True)
-    ckpt_dir = pathlib.Path(".tmp/PC-005910")
-    ckpt_dir.mkdir(parents=True, exist_ok=True)
 
     print(f"[boris] numba threads = {nb.get_num_threads()}")
     print("[boris] Running self-tests...")
     self_tests = run_self_tests(c_tilde=87.0)
-    (ckpt_dir / "boris_self_tests.json").write_text(json.dumps(self_tests, indent=2))
     print(f"  wave-off L=100 max dE/E={self_tests['waves_off_L100']['max_rms_dE_over_E']:.3e}, "
           f"max dmu={self_tests['waves_off_L100']['max_dmu_rms']:.3e}, "
           f"max mub_err={self_tests['waves_off_L100']['max_mub_err_dip']:.3e}")
@@ -879,10 +905,12 @@ def main():
 
     print("[boris] Running dip enhancement sweeps...")
     sweeps = compute_dip_enhancement_table(c_tilde=87.0)
-    (ckpt_dir / "boris_sweeps.json").write_text(json.dumps(sweeps, indent=2))
 
     print("[boris] Running convergence tests (+1 refinement beyond headline)...")
     conv = run_convergence_tests(c_tilde=87.0)
+
+    print("[boris] Running direct amplitude validation at dB_w/B0 = 0.005 and 0.020...")
+    direct_amp_val = run_direct_amp_validation(c_tilde=87.0)
 
     payload = {
         "c_tilde_wpe_over_wce": 87.0,
@@ -890,6 +918,7 @@ def main():
         "self_tests": self_tests,
         "sweeps": sweeps,
         "convergence": conv,
+        "direct_amp_validation": direct_amp_val,
     }
     out_path = out_dir / "boris_dip_results.json"
     out_path.write_text(json.dumps(payload, indent=2))

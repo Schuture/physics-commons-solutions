@@ -141,12 +141,13 @@ def make_fig2(fp: dict, out_dir: pathlib.Path):
     for key, ref, lbl, col, ls in [
         ("C_bg_plus_path_len", q_ref, "C: Path len (cons.)", "#1f77b4", "--"),
         ("D2_full_psp_dBw003", q_ref, r"D2: Full PSP 0.03 (cons.)", "#ff7f0e", ":"),
-        ("E3_ext_to_1au_dBw003", q_ref, r"E3: Ext 1 au 0.03 (cons.)", "#9467bd", "-."),
-        ("C_drag_path_only", q_dref, r"C_drag: Path len only ($\kappa=2$)", "#1f77b4", "-"),
         ("E1_drag_dips_only_dBw003", q_dref, r"E1_drag: Dips only (0.03)", "#17becf", "-"),
-        ("D1_drag_full_dBw001", q_dref, r"D1_drag: Full PSP (0.01)", "#2ca02c", "-"),
-        ("D2_drag_full_dBw003", q_dref, r"D2_drag: Full PSP (0.03)", "#d62728", "-"),
-        ("E3_drag_ext_1au_dBw003", q_dref, r"E3_drag: Ext 1 au (0.03)", "#8c564b", "-"),
+        ("C_drag_path_only", q_dref, r"C_drag: Path only ($\kappa=2$)", "#1f77b4", "-"),
+        ("D4_drag_full_dBw0005", q_dref, r"D4_drag: Full 0.005 ($\kappa=2$)", "#7f7f7f", "--"),
+        ("D2_drag_full_dBw003", q_dref, r"D2_drag: Full 0.03 ($\kappa=2$)", "#2ca02c", "-"),
+        ("C_drag_path_only_k38", q_dref, r"C_drag: Path only ($\kappa=3.8$)", "#ff7f0e", "--"),
+        ("D2_drag_full_k38_dBw003", q_dref, r"D2_drag: Full 0.03 ($\kappa=3.8$)", "#d62728", "-"),
+        ("E3_drag_ext_1au_dBw003", q_dref, r"E3_drag: Ext 1 au ($\kappa=2$)", "#8c564b", "-."),
     ]:
         dq = (np.array(ab[key]["q_tot_norm"]) - ref) / ref * 100.0
         ax.semilogx(r_au, dq, ls=ls, color=col, label=lbl)
@@ -154,23 +155,35 @@ def make_fig2(fp: dict, out_dir: pathlib.Path):
     ax.set_xlabel("Heliocentric distance $r$ (au)")
     ax.set_ylabel(r"$\Delta q_e(r) / q_{\rm ref}(r)$ (%)")
     ax.set_title("(b) Conservative vs. core-thermalizing (drag) suppression")
-    ax.legend(fontsize=6.5, loc="lower left")
+    ax.legend(fontsize=6.2, loc="lower left")
 
-    # (c) 300 eV strahl PAW HWHM vs r
+    # (c) 300 eV strahl PAW HWHM vs r (highlighting amplitude dependence!)
     ax = axs[1, 0]
-    for key, lbl, col, ls in styles:
+    styles_paw = [
+        ("A_coulomb_only", "A: Coulomb + ambipolar", "#7f7f7f", ":"),
+        ("B_coulomb_plus_bg_whistler", "B: + bg whistlers (ref)", "k", "-"),
+        ("C_bg_plus_path_len", "C: + SB path lengthening", "#1f77b4", "--"),
+        ("D4_full_psp_dBw0005_mean", r"D4: + PSP dips ($\delta B_w=0.005$)", "#17becf", "-."),
+        ("D1_full_psp_dBw001", r"D1: + PSP dips ($\delta B_w=0.01$)", "#2ca02c", "-"),
+        ("D2_full_psp_dBw003", r"D2: + PSP dips ($\delta B_w=0.03$)", "#ff7f0e", "-"),
+        ("D3_full_psp_dBw010_peak", r"D3: + PSP dips ($\delta B_w=0.10$)", "#d62728", "-"),
+        ("E3_ext_to_1au_dBw003", r"E3: ext. 1 au ($\delta B_w=0.03$)", "#9467bd", "-."),
+    ]
+    for key, lbl, col, ls in styles_paw:
         ax.plot(r_au, ab[key]["paw_hwhm_300_deg"], ls=ls, color=col, label=lbl)
     ax.axvspan(28.0 / 215.0, 65.0 / 215.0, color="#1f77b4", alpha=0.08)
     ax.set_xlabel("Heliocentric distance $r$ (au)")
     ax.set_ylabel("300 eV strahl PAW HWHM (deg)")
-    ax.set_title("(c) Strahl pitch-angle broadening across ablations")
-    ax.legend(fontsize=6.9, loc="upper left")
+    ax.set_ylim(10.0, 78.0)
+    ax.set_title("(c) Amplitude-dependent 300 eV strahl broadening")
+    ax.legend(fontsize=6.5, loc="upper left", framealpha=0.92)
 
     # (d) Summary bar chart: Delta q_e(1 au) (cons vs drag) and Delta <mu>(0.3 au) (%)
     ax = axs[1, 1]
     keys_bar = [
         ("C_bg_plus_path_len", "C_drag_path_only", "C\npath"),
-        ("E1_no_path_only_dips_dBw003", "E1_drag_dips_only_dBw003", "E1\ndips .03"),
+        ("E1_no_path_only_dips_dBw0005", "E1_drag_dips_only_dBw0005", "E1\n.005"),
+        ("E1_no_path_only_dips_dBw003", "E1_drag_dips_only_dBw003", "E1\n.03"),
         ("D4_full_psp_dBw0005_mean", "D4_drag_full_dBw0005", "D4\n.005"),
         ("D1_full_psp_dBw001", "D1_drag_full_dBw001", "D1\n.01"),
         ("D2_full_psp_dBw003", "D2_drag_full_dBw003", "D2\n.03"),
@@ -304,25 +317,29 @@ def make_fig4(boris: dict, fp: dict, out_dir: pathlib.Path):
     pm = sens["path_model_sweep"]
     ul = {r["lambda_const"]: r for r in sens["unconstrained_lambda_sweep"]["rows"]}
     q_dref = ab["B_drag_ref"]["q_1au_norm"]
+    ln05 = [r for r in sens["amplitude_dependence"]["lognormal_mean_0005"] if abs(r["sigma_dex"] - 0.5) < 1e-9][0]
     items = [
         ("Cons. D2 (no drag)", (ab["D2_full_psp_dBw003"]["q_1au_norm"] - ab["B_coulomb_plus_bg_whistler"]["q_1au_norm"]) / ab["B_coulomb_plus_bg_whistler"]["q_1au_norm"] * 100.0),
-        ("Drag: dips only (E1)", pm["no_path_len"]["dq_full_drag_1au_pct"]),
-        (r"Drag: Li+26 med ($\kappa=1$)", pm["li2026_med_k1.0"]["dq_full_drag_1au_pct"]),
+        ("Drag: dips only (E1, 0.005)", pm["no_path_len"]["dq_full_drag_dBw0005_pct"]),
+        ("Drag: dips only (E1, 0.03)", pm["no_path_len"]["dq_full_drag_1au_pct"]),
+        (r"Drag: Li+26 med ($\kappa=1$, D2)", pm["li2026_med_k1.0"]["dq_full_drag_1au_pct"]),
         (r"Drag: Li+26 path only ($\kappa=2$)", pm["li2026_hairpin_k2.0_nom"]["dq_path_drag_1au_pct"]),
+        (r"Drag: log-norm $\langle 0.005\rangle$ ($\kappa=2$)", ln05["dq_full_k2_drag_pct"]),
         (r"Drag: Li+26 full D2 ($\kappa=2$)", pm["li2026_hairpin_k2.0_nom"]["dq_full_drag_1au_pct"]),
         (r"3D cont. slow-down D2 ($\kappa=2$)", fp["continuous_slowdown_benchmark"]["D2_full_k2_dq_pct"]),
-        ("Drag: Badman+21 floor (full)", pm["badman2021_floor"]["dq_full_drag_1au_pct"]),
-        ("Drag: ext. E3 (1 au)", (ab["E3_drag_ext_1au_dBw003"]["q_1au_norm"] - q_dref) / q_dref * 100.0),
-        ("Drag: 2× dense wind (D2)", sens["coulomb_slowdown_2x_dense_wind"]["dq_full_1au_pct"]),
-        (r"Unconstr. $\lambda_{\rm SB}=1.20$ (full)", ul[1.20]["dq_full_drag_1au_pct"]),
-        (r"Unconstr. $\lambda_{\rm SB}=1.30$ (full)", ul[1.30]["dq_full_drag_1au_pct"]),
-        (r"Unconstr. $\lambda_{\rm SB}=1.50$ (full)", ul[1.50]["dq_full_drag_1au_pct"]),
+        ("Drag: Badman+21 floor (D2)", pm["badman2021_floor"]["dq_full_drag_1au_pct"]),
+        (r"Drag: Li+26 path only ($\kappa=3.8$)", pm["li2026_upper_k3.8"]["dq_path_drag_1au_pct"]),
+        (r"Drag: Li+26 full D2 ($\kappa=3.8$)", pm["li2026_upper_k3.8"]["dq_full_drag_1au_pct"]),
+        (r"3D cont. slow-down D2 ($\kappa=3.8$)", fp["continuous_slowdown_benchmark"]["Li26_k38_D2_003_dq_pct"]),
+        (r"Stacked $\kappa=3.8$+rad+trap (D2)", sens["kappa38_extra_checks"]["radial_plus_trapped_D2_pct"]),
+        (r"Unconstr. $\lambda_{\rm SB}=1.30$ (D2)", ul[1.30]["dq_full_drag_1au_pct"]),
+        (r"Unconstr. $\lambda_{\rm SB}=1.50$ (D2)", ul[1.50]["dq_full_drag_1au_pct"]),
     ]
     yi = np.arange(len(items))
     vals = [v for _, v in items]
     cols_s = [
-        "#1f77b4", "#ff7f0e", "#2ca02c", "#17becf", "#d62728", "#b22222",
-        "#9467bd", "#8c564b", "#e377c2", "#7f7f7f", "#555555", "#222222",
+        "#1f77b4", "#ffbb78", "#ff7f0e", "#2ca02c", "#17becf", "#aec7e8", "#d62728", "#b22222",
+        "#9467bd", "#ff9896", "#c44e52", "#8b0000", "#a52a2a", "#555555", "#222222",
     ]
     ax.barh(yi, vals, color=cols_s, alpha=0.88)
     ax.set_yticks(yi)
