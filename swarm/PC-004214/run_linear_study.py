@@ -1,7 +1,7 @@
 """Part A: Comprehensive linear electromagnetic Vlasov-Maxwell dispersion study for
 coupled electron and proton firehose instabilities (PC-004214).
 
-Produces inside submission/PC-004214/data/:
+Produces inside data/:
   1. benchmark_lopez2022.json   - Quantitative benchmark vs Lopez+2022 (arXiv:2205.02338) Figs. 1-3 & App. A,
                                   cold/fluid limits, and harmonic truncation convergence table.
   2. linear_4d_map.npz          - Full independent (beta_p_par, beta_e_par, A_p, A_e) coupling maps at mu=1836
@@ -11,6 +11,8 @@ Produces inside submission/PC-004214/data/:
   4. linear_bikappa.json        - Non-Maxwellian bi-kappa (kappa in {4, 8, 20, inf}) coupled firehose comparison.
   5. linear_cgl_onsets.json     - Double-adiabatic CGL expansion trajectories: first-triggered mode and onset
                                   expansion factor a_perp (joint vs proton-only vs electron-only vs pinned Ae).
+  6. a_efi_marginal_hires.json  - High-resolution polar (k*d_e, theta) marginal oblique a-EFI threshold
+                                  (gamma_max = 1e-3 Omega_e) at mu=1836 vs mu=25 for beta_e in [1.5, 10].
 """
 
 from __future__ import annotations
@@ -213,9 +215,9 @@ def _fig3_slice(args):
 def run_benchmark_lopez2022() -> Dict:
     out_path = os.path.join(OUT_DIR, "benchmark_lopez2022.json")
     if os.path.exists(out_path):
-        print("[1/5] benchmark_lopez2022.json exists, skipping.", flush=True)
+        print("[1/6] benchmark_lopez2022.json exists, skipping.", flush=True)
         return json.load(open(out_path))
-    print("[1/5] Running López+2022 (arXiv:2205.02338) benchmark + harmonic convergence...", flush=True)
+    print("[1/6] Running López+2022 (arXiv:2205.02338) benchmark + harmonic convergence...", flush=True)
     t0 = time.time()
     fig1 = []
     for Ap in (1.0, 0.4, 0.1):
@@ -254,12 +256,12 @@ def run_benchmark_lopez2022() -> Dict:
         she = f"{g_he:.8f}" if g_he is not None else "None"
         print(f"  n_harm={str(nh):>4s}: a-PFI(0.55,4.2)={sh}, a-EFI(peak)={she}")
 
-    # Fig. 3 / App. A Fig. 10: a-PFI vs p-PFI dominance grid for mu=1836 vs mu=100 vs mu=25 (parallelized on 3 workers)
+    # Fig. 3 / App. A Fig. 10: a-PFI vs p-PFI dominance grid for mu=1836 vs mu=100 vs mu=25 (parallelized on 2 workers)
     betas_f3 = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0]
     Aps_f3 = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]
     fig3 = {"1836": {}, "100": {}, "25": {}}
     f3_jobs = [(mu, Ae, betas_f3, Aps_f3) for mu in (1836.0, 100.0, 25.0) for Ae in (1.0, 0.8, 0.6)]
-    with ProcessPoolExecutor(max_workers=3) as ex:
+    with ProcessPoolExecutor(max_workers=2) as ex:
         for mu_s, ae_k, data in ex.map(_fig3_slice, f3_jobs):
             fig3[mu_s][ae_k] = data
             row_01 = [round(float(data["diff_a_minus_p"][ib][0]), 4) for ib in range(len(betas_f3))]
@@ -301,9 +303,9 @@ def _job_4d_slice(args):
 def run_4d_coupling_map() -> None:
     sum_path = os.path.join(OUT_DIR, "linear_4d_summary.json")
     if os.path.exists(sum_path) and os.path.exists(os.path.join(OUT_DIR, "linear_4d_map.npz")):
-        print("[2/5] linear_4d_summary.json exists, skipping.", flush=True)
+        print("[2/6] linear_4d_summary.json exists, skipping.", flush=True)
         return
-    print("[2/5] Running independent 4D (beta_p, beta_e, A_p, A_e) map at mu=1836...", flush=True)
+    print("[2/6] Running independent 4D (beta_p, beta_e, A_p, A_e) map at mu=1836...", flush=True)
     t0 = time.time()
     p_states = [(1.0, 0.6), (1.5, 0.3), (2.5, 0.5), (2.5, 0.2), (5.0, 0.65)]
     bes = np.array([0.3, 0.6, 1.0, 1.5, 2.5, 4.0, 7.0, 12.0])
@@ -312,7 +314,7 @@ def run_4d_coupling_map() -> None:
 
     save_dict = {"beta_e": bes, "A_e": Aes, "p_states": np.array(p_states)}
     summary = {"mu": 1836.0, "beta_e": bes.tolist(), "A_e": Aes.tolist(), "slices": []}
-    with ProcessPoolExecutor(max_workers=3) as ex:
+    with ProcessPoolExecutor(max_workers=2) as ex:
         results = list(ex.map(_job_4d_slice, jobs))
 
     for idx, (bp, Ap, ap0, pp0, g_ap, g_pp, kp_ap, kt_ap, g_ae) in enumerate(results):
@@ -420,9 +422,9 @@ def _mr_case_job(c):
 def run_mass_ratio_study() -> None:
     out_path = os.path.join(OUT_DIR, "linear_mass_ratio.json")
     if os.path.exists(out_path):
-        print("[3/5] linear_mass_ratio.json exists, skipping.", flush=True)
+        print("[3/6] linear_mass_ratio.json exists, skipping.", flush=True)
         return
-    print("[3/5] Running mass-ratio scaling study mu in {25, 100, 400, 1836}...", flush=True)
+    print("[3/6] Running mass-ratio scaling study mu in {25, 100, 400, 1836}...", flush=True)
     t0 = time.time()
     cases = [
         {"label": "Lopez22_Case2", "bp": 2.5, "be": 2.5, "Ap": 0.1, "Ae": 0.4},
@@ -433,7 +435,7 @@ def run_mass_ratio_study() -> None:
         {"label": "p_to_e_iso_p_ctrl", "bp": 5.0, "be": 2.5, "Ap": 1.0, "Ae": 0.35},
     ]
     mus = [25.0, 100.0, 400.0, 1836.0]
-    with ProcessPoolExecutor(max_workers=3) as ex:
+    with ProcessPoolExecutor(max_workers=2) as ex:
         rows = list(ex.map(_mr_case_job, cases))
     for entry in rows:
         print(f"  {entry['label']:22s} | g_aPFI(25/100/1836)="
@@ -486,9 +488,9 @@ def _bikappa_job(c):
 def run_bikappa_study() -> None:
     out_path = os.path.join(OUT_DIR, "linear_bikappa.json")
     if os.path.exists(out_path):
-        print("[4/5] linear_bikappa.json exists, skipping.", flush=True)
+        print("[4/6] linear_bikappa.json exists, skipping.", flush=True)
         return
-    print("[4/5] Running non-Maxwellian bi-kappa (kappa in {4, 8, 20, inf}) coupled firehose study...", flush=True)
+    print("[4/6] Running non-Maxwellian bi-kappa (kappa in {4, 8, 20, inf}) coupled firehose study...", flush=True)
     t0 = time.time()
     configs = [
         {"label": "bp2.5_be2.5_Ap0.1_Ae1.0", "bp": 2.5, "be": 2.5, "Ap": 0.1, "Ae": 1.0},
@@ -496,7 +498,7 @@ def run_bikappa_study() -> None:
         {"label": "bp3.5_be3.5_Ap0.4_Ae0.5", "bp": 3.5, "be": 3.5, "Ap": 0.4, "Ae": 0.5},
         {"label": "bp2.5_be2.5_Ap0.5_Ae0.4_sub_p", "bp": 2.5, "be": 2.5, "Ap": 0.5, "Ae": 0.4},
     ]
-    with ProcessPoolExecutor(max_workers=3) as ex:
+    with ProcessPoolExecutor(max_workers=2) as ex:
         results = list(ex.map(_bikappa_job, configs))
     for row in results:
         for klab, d in row["by_kappa"].items():
@@ -561,14 +563,14 @@ def _cgl_job(args):
 def run_cgl_onset_study() -> None:
     out_path = os.path.join(OUT_DIR, "linear_cgl_onsets.json")
     if os.path.exists(out_path):
-        print("[5/5] linear_cgl_onsets.json exists, skipping.", flush=True)
+        print("[5/6] linear_cgl_onsets.json exists, skipping.", flush=True)
         return
-    print("[5/5] Running CGL double-adiabatic expansion trajectory onset study (mu=1836 vs 25)...", flush=True)
+    print("[5/6] Running CGL double-adiabatic expansion trajectory onset study (mu=1836 vs 25)...", flush=True)
     t0 = time.time()
     init_states = [
         (0.3, 0.3), (0.5, 0.5), (1.0, 1.0), (1.0, 2.0), (2.0, 1.0), (0.3, 1.0),
     ]
-    with ProcessPoolExecutor(max_workers=3) as ex:
+    with ProcessPoolExecutor(max_workers=2) as ex:
         out_rows = list(ex.map(_cgl_job, init_states))
     for row in out_rows:
         m18 = row["mu_1836"]
@@ -581,6 +583,76 @@ def run_cgl_onset_study() -> None:
         json.dump({"trajectories": out_rows, "elapsed_s": time.time() - t0}, f, indent=2)
 
 
+def _eval_a_efi_polar_peak(be: float, Ae: float, mu: float) -> float:
+    """High-resolution polar (k*d_e, theta) peak a-EFI growth rate in units of Omega_e."""
+    sm = math.sqrt(mu)
+    pr = vd.PlasmaParams(be, be, 1.0, Ae, mu=mu, r_A=1e-4)
+    ks = np.geomspace(0.06 / math.sqrt(be / 2.0), min(2.0, 1.8 / math.sqrt(be / 2.0)), 14)
+    ths = np.linspace(38.0, 78.0, 14)
+    best = (0.0, 0.0, 0.0)
+    for k in ks:
+        for th in ths:
+            kp = k * math.cos(math.radians(th)) * sm
+            kt = k * math.sin(math.radians(th)) * sm
+            g = vd.solve_aperiodic_root(kp, kt, pr, gamma_min=2e-4 * mu, gamma_max=0.3 * mu, n_grid=20)
+            if g is not None and g > best[0]:
+                best = (float(g), float(k), float(th))
+    if best[0] > 0.0:
+        _, kb, tb = best
+        dk, dt = 0.25 * kb, 4.0
+        for _ in range(2):
+            for k in np.linspace(max(1e-3, kb - dk), kb + dk, 5):
+                for th in np.linspace(max(5.0, tb - dt), min(88.0, tb + dt), 5):
+                    kp = float(k) * math.cos(math.radians(float(th))) * sm
+                    kt = float(k) * math.sin(math.radians(float(th))) * sm
+                    g = vd.solve_aperiodic_root(
+                        kp, kt, pr,
+                        gamma_min=max(2e-4 * mu, 0.3 * best[0]),
+                        gamma_max=min(0.3 * mu, 2.5 * best[0]),
+                        n_grid=14,
+                    )
+                    if g is not None and g > best[0]:
+                        best = (float(g), float(k), float(th))
+            _, kb, tb = best
+            dk *= 0.4
+            dt *= 0.4
+    return best[0] / mu
+
+
+def _a_efi_marg_hires_job(be: float) -> Dict[str, float]:
+    ae_fit = 1.0 - 1.29 / (be ** 0.97)
+    lo = max(0.02, ae_fit - 0.12)
+    hi = min(0.99, ae_fit + 0.12)
+    a18 = float(optimize.brentq(lambda Ae: _eval_a_efi_polar_peak(be, Ae, 1836.0) - 1e-3, lo, hi, xtol=5e-4))
+    a25 = float(optimize.brentq(lambda Ae: _eval_a_efi_polar_peak(be, Ae, 25.0) - 1e-3, lo, hi, xtol=5e-4))
+    return {
+        "beta_e": float(be),
+        "Ae_marg_1836_hires": a18,
+        "Ae_marg_25_hires": a25,
+        "Lam_e_marg_1836": 0.5 * be * (1.0 - a18),
+        "Ae_fit_Peters26": float(ae_fit),
+        "Lam_e_fit": 0.5 * be * (1.0 - ae_fit),
+    }
+
+
+def run_a_efi_marginal_hires() -> None:
+    out_path = os.path.join(OUT_DIR, "a_efi_marginal_hires.json")
+    if os.path.exists(out_path):
+        print("[6/6] a_efi_marginal_hires.json exists, skipping.", flush=True)
+        return
+    print("[6/6] Running high-resolution polar marginal oblique a-EFI threshold (mu=1836 vs 25)...", flush=True)
+    t0 = time.time()
+    betas = [1.5, 2.0, 2.5, 3.0, 4.0, 6.0, 10.0]
+    with ProcessPoolExecutor(max_workers=2) as ex:
+        rows = list(ex.map(_a_efi_marg_hires_job, betas))
+    for r in rows:
+        print(f"  be={r['beta_e']:4.1f}: Ae(1836)={r['Ae_marg_1836_hires']:.5f} (Lam={r['Lam_e_marg_1836']:.4f}), "
+              f"Ae(25)={r['Ae_marg_25_hires']:.5f}, fit={r['Ae_fit_Peters26']:.5f}", flush=True)
+    with open(out_path, "w") as f:
+        json.dump(rows, f, indent=2)
+    print(f"  Saved a_efi_marginal_hires.json in {time.time() - t0:.1f}s", flush=True)
+
+
 if __name__ == "__main__":
     t_all = time.time()
     run_benchmark_lopez2022()
@@ -588,4 +660,5 @@ if __name__ == "__main__":
     run_mass_ratio_study()
     run_bikappa_study()
     run_cgl_onset_study()
+    run_a_efi_marginal_hires()
     print(f"ALL LINEAR STUDIES COMPLETE in {time.time() - t_all:.1f}s")
