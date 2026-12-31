@@ -6,9 +6,8 @@ WallGo's StandardModel QCD+EW leading-log 2->2 collision tensors.
 
 Compares top-only vs TopL+TopR+W across:
   - Converged deflagrations: a2 = 0.90, 0.95 (both SU(2) g2 and W/Z-averaged
-    g_eff^2 = g2^2 + gp^2/3, plus xi in {0, 20} gauge-invariance check at 0.95)
-  - Undetermined / below Bodeker-Moore LO (dV/P_LO^SM < 1): a2 = 1.00, 1.015, 1.020
-  - Above Bodeker-Moore LO (dV/P_LO^SM >= 1): a2 = 1.024, 1.028
+    g_eff^2 = g2^2 + gp^2/3, plus xi in {0, 1, 5, 20} gauge-invariance check at 0.95)
+  - Points with no WallGo steady root up to v_w = 0.99: a2 = 1.00, 1.015, 1.020, 1.024, 1.028
 
 Saves compact JSON to data/wallgo_ew_results.json.
 """
@@ -72,7 +71,7 @@ def main():
         res["steady_wall_status"] = classify_steady_wall(res, bm)
         out["points"].append(res)
         print(
-            f"[top+W {wm:6s}] a2={a2:.3f} Tn={Tn:.2f} dV/PLO={bm['dV_over_P_LO_SM']:.3f}: "
+            f"[top+W {wm:6s}] a2={a2:.3f} Tn={Tn:.2f} dF_LO/T4={bm['dF_LO_over_T4']:.4f}: "
             f"vw_LTE={res.get('vw_LTE')} vw_oe={res.get('vw_outofeq')} err={res.get('vw_err')} "
             f"type={res.get('solution_type')} deton={res.get('deton_vw')} "
             f"status={res['steady_wall_status']} lin1={res.get('lin_crit_1')} trunc={res.get('trunc_err')} ({res.get('runtime_s')}s)",

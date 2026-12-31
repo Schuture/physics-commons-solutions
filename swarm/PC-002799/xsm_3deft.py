@@ -1019,13 +1019,9 @@ def _self_test():
         v0 = math.sqrt(-pr["mphi2_bar"] / pr["lam_bar"])
         Hhh = 2.0 * pr["lam_bar"] * v0 * v0
         print(f"  LO broken min v0={v0:.4f} (v0*sqrt(T)={v0*math.sqrt(110):.2f} GeV), Hhh={Hhh:.3f}")
-        eps = 1e-4 * v0
         for xi in [0.0, 0.5, 1.0, 5.0, 20.0]:
             V0, V1, V2 = V3d_pieces(v0, 0.0, pr, xi=xi)
-            # Numerical derivative dV1/dv at v0
-            _, V1p, _ = V3d_pieces(v0 + eps, 0.0, pr, xi=xi)
-            _, V1m, _ = V3d_pieces(v0 - eps, 0.0, pr, xi=xi)
-            dV1 = (V1p - V1m) / (2.0 * eps)
+            dV1 = dV1_dv_exact(v0, 0.0, pr, xi=xi)
             shift = -0.5 * dV1 * dV1 / Hhh
             print(f"  xi={xi:4.1f}: V1={V1:.6f}  V2={V2:.6f}  -dV1^2/2H={shift:.6f}  V2+shift={V2+shift:.6f}")
 

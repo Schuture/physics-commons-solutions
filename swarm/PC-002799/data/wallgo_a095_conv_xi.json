@@ -14,7 +14,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.6315471106803974,
       "vMin": 0.001,
-      "runtime_s": 25.83,
+      "runtime_s": 24.36,
       "solution_type": "DEFLAGRATION",
       "vw_outofeq": 0.6099555554815979,
       "vw_err": 0.001,
@@ -39,10 +39,14 @@
       "success": true,
       "message": "The wall velocity was found successfully.",
       "tach": {
-        "min_mS2_over_T2": -21.873707394638085,
-        "min_mG2_over_T2": -11.958879397846252,
+        "min_mS2_over_T2": -0.194256268347493,
+        "min_mG2_over_T2": -0.10620455158931064,
         "frac_wall_tach_scalar": 0.5625,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.1174304992447658,
+        "min_mG2_over_Tz2": -0.05236060737762222,
+        "frac_wall_tach_scalar_Tz": 0.125,
+        "frac_wall_tach_goldstone_Tz": 0.1875
       }
     },
     {
@@ -57,7 +61,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.6315471106803974,
       "vMin": 0.001,
-      "runtime_s": 24.81,
+      "runtime_s": 24.07,
       "solution_type": "DEFLAGRATION",
       "vw_outofeq": 0.6099555557658931,
       "vw_err": 0.001,
@@ -82,10 +86,14 @@
       "success": true,
       "message": "The wall velocity was found successfully.",
       "tach": {
-        "min_mS2_over_T2": -21.873707316023822,
-        "min_mG2_over_T2": -11.958879732069043,
+        "min_mS2_over_T2": -0.1942562676493345,
+        "min_mG2_over_T2": -0.10620455455748021,
         "frac_wall_tach_scalar": 0.5625,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.11743049760650295,
+        "min_mG2_over_Tz2": -0.052360610181711516,
+        "frac_wall_tach_scalar_Tz": 0.125,
+        "frac_wall_tach_goldstone_Tz": 0.1875
       }
     },
     {
@@ -100,7 +108,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.6315471106803974,
       "vMin": 0.001,
-      "runtime_s": 25.18,
+      "runtime_s": 23.85,
       "solution_type": "DEFLAGRATION",
       "vw_outofeq": 0.6099555547552162,
       "vw_err": 0.001,
@@ -125,10 +133,14 @@
       "success": true,
       "message": "The wall velocity was found successfully.",
       "tach": {
-        "min_mS2_over_T2": -21.873707368132074,
-        "min_mG2_over_T2": -11.95887932134474,
+        "min_mS2_over_T2": -0.1942562681120981,
+        "min_mG2_over_T2": -0.10620455090991517,
         "frac_wall_tach_scalar": 0.5625,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.1174304989025315,
+        "min_mG2_over_Tz2": -0.05236060767874066,
+        "frac_wall_tach_scalar_Tz": 0.125,
+        "frac_wall_tach_goldstone_Tz": 0.1875
       }
     },
     {
@@ -143,7 +155,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.6315471106803784,
       "vMin": 0.001,
-      "runtime_s": 26.23,
+      "runtime_s": 24.04,
       "solution_type": "DEFLAGRATION",
       "vw_outofeq": 0.6099555549511123,
       "vw_err": 0.001,
@@ -168,10 +180,14 @@
       "success": true,
       "message": "The wall velocity was found successfully.",
       "tach": {
-        "min_mS2_over_T2": -21.873707296423866,
-        "min_mG2_over_T2": -11.958879611762846,
+        "min_mS2_over_T2": -0.194256267475271,
+        "min_mG2_over_T2": -0.10620455348906356,
         "frac_wall_tach_scalar": 0.5625,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.11743049856076958,
+        "min_mG2_over_Tz2": -0.05236060974572342,
+        "frac_wall_tach_scalar_Tz": 0.125,
+        "frac_wall_tach_goldstone_Tz": 0.1875
       }
     }
   ],
@@ -188,7 +204,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.6315471106803974,
       "vMin": 0.001,
-      "runtime_s": 14.44,
+      "runtime_s": 14.07,
       "solution_type": "DEFLAGRATION",
       "vw_outofeq": 0.6147730689522909,
       "vw_err": 0.0038975094835222326,
@@ -213,10 +229,14 @@
       "success": true,
       "message": "The wall velocity was found successfully.",
       "tach": {
-        "min_mS2_over_T2": -21.87491789728321,
-        "min_mG2_over_T2": -12.093074796900664,
+        "min_mS2_over_T2": -0.19426701859309256,
+        "min_mG2_over_T2": -0.10739631560898036,
         "frac_wall_tach_scalar": 0.5625,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.11432465902780914,
+        "min_mG2_over_Tz2": -0.051446943616002834,
+        "frac_wall_tach_scalar_Tz": 0.1875,
+        "frac_wall_tach_goldstone_Tz": 0.375
       }
     },
     {
@@ -231,7 +251,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.6315471106803974,
       "vMin": 0.001,
-      "runtime_s": 25.83,
+      "runtime_s": 24.36,
       "solution_type": "DEFLAGRATION",
       "vw_outofeq": 0.6099555554815979,
       "vw_err": 0.001,
@@ -256,10 +276,61 @@
       "success": true,
       "message": "The wall velocity was found successfully.",
       "tach": {
-        "min_mS2_over_T2": -21.873707394638085,
-        "min_mG2_over_T2": -11.958879397846252,
+        "min_mS2_over_T2": -0.194256268347493,
+        "min_mG2_over_T2": -0.10620455158931064,
         "frac_wall_tach_scalar": 0.5625,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.1174304992447658,
+        "min_mG2_over_Tz2": -0.05236060737762222,
+        "frac_wall_tach_scalar_Tz": 0.125,
+        "frac_wall_tach_goldstone_Tz": 0.1875
+      }
+    },
+    {
+      "mode": "3d",
+      "species": "top",
+      "w_mass_mode": null,
+      "order": "NNLO",
+      "xi": 0.0,
+      "N": 21,
+      "M": 15,
+      "Tn": 112.60232465451035,
+      "vw_LTE": 1.0,
+      "vJ": 0.6315471106803974,
+      "vMin": 0.001,
+      "runtime_s": 198.13,
+      "solution_type": "DEFLAGRATION",
+      "vw_outofeq": 0.6084214141588432,
+      "vw_err": 0.001,
+      "T_plus": 121.18856023460225,
+      "T_minus": 116.55314945291471,
+      "wall_widths_T": [
+        7.6944392934716825,
+        4.55426342715838
+      ],
+      "lin_crit_1": 0.07068549403036375,
+      "lin_crit_2": 0.0005223243112396227,
+      "trunc_err": 0.012713607570611896,
+      "eom_resid": [
+        0.9081367272100057,
+        0.13275301490640268
+      ],
+      "em_viol": [
+        1.154777510290811e-05,
+        0.00010010683661492708
+      ],
+      "max_abs_deltaF": 0.010087137143285897,
+      "success": true,
+      "message": "The wall velocity was found successfully.",
+      "tach": {
+        "min_mS2_over_T2": -0.19436199282713232,
+        "min_mG2_over_T2": -0.10609931636825264,
+        "frac_wall_tach_scalar": 0.5625,
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.11806944354431519,
+        "min_mG2_over_Tz2": -0.052490371212897124,
+        "frac_wall_tach_scalar_Tz": 0.125,
+        "frac_wall_tach_goldstone_Tz": 0.1875
       }
     }
   ],
@@ -276,7 +347,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.6315471106803974,
       "vMin": 0.001,
-      "runtime_s": 25.83,
+      "runtime_s": 24.36,
       "solution_type": "DEFLAGRATION",
       "vw_outofeq": 0.6099555554815979,
       "vw_err": 0.001,
@@ -301,10 +372,14 @@
       "success": true,
       "message": "The wall velocity was found successfully.",
       "tach": {
-        "min_mS2_over_T2": -21.873707394638085,
-        "min_mG2_over_T2": -11.958879397846252,
+        "min_mS2_over_T2": -0.194256268347493,
+        "min_mG2_over_T2": -0.10620455158931064,
         "frac_wall_tach_scalar": 0.5625,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.1174304992447658,
+        "min_mG2_over_Tz2": -0.05236060737762222,
+        "frac_wall_tach_scalar_Tz": 0.125,
+        "frac_wall_tach_goldstone_Tz": 0.1875
       }
     },
     {
@@ -319,7 +394,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.6315471106803974,
       "vMin": 0.001,
-      "runtime_s": 83.67,
+      "runtime_s": 61.63,
       "solution_type": "DEFLAGRATION",
       "vw_outofeq": 0.6096839126996451,
       "vw_err": 0.001,
@@ -344,28 +419,62 @@
       "success": true,
       "message": "The wall velocity was found successfully.",
       "tach": {
-        "min_mS2_over_T2": -21.910703194533937,
-        "min_mG2_over_T2": -12.659201614396437,
+        "min_mS2_over_T2": -0.19458482106618116,
+        "min_mG2_over_T2": -0.11242398106111716,
         "frac_wall_tach_scalar": 0.5483870967741935,
-        "frac_wall_tach_goldstone": 1.0
-      },
-      "a2": 0.95,
-      "from_fine": false,
-      "bodeker_moore": {
-        "dV_Tn": 8899097.190921783,
-        "P_LO_top": 31610859.58552028,
-        "P_LO_EW": 15198910.24296598,
-        "P_LO_SM": 46809769.82848626,
-        "P_LO_SM_plus_S": 46809769.82848626,
-        "dV_over_P_LO_top": 0.2815202530904322,
-        "dV_over_P_LO_SM": 0.19011196217218324,
-        "dV_over_P_LO_SM_plus_S": 0.19011196217218324,
-        "P_NLO_over_gamma": 26274.58841522121,
-        "gamma_BM_est": null,
-        "v_4d": 168.2663780385738,
-        "x_4d": 80.65721043300424
-      },
-      "steady_wall_status": "STEADY_DEFLAGRATION"
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.1180609286254624,
+        "min_mG2_over_Tz2": -0.05466626082912419,
+        "frac_wall_tach_scalar_Tz": 0.12903225806451613,
+        "frac_wall_tach_goldstone_Tz": 0.25806451612903225
+      }
+    },
+    {
+      "mode": "3d",
+      "species": "top",
+      "w_mass_mode": null,
+      "order": "NNLO",
+      "xi": 0.0,
+      "N": 11,
+      "M": 50,
+      "Tn": 112.60232465451035,
+      "vw_LTE": 1.0,
+      "vJ": 0.6315471106803974,
+      "vMin": 0.001,
+      "runtime_s": 171.12,
+      "solution_type": "DEFLAGRATION",
+      "vw_outofeq": 0.6096860022929276,
+      "vw_err": 0.001,
+      "T_plus": 121.30914647845643,
+      "T_minus": 116.69046358465084,
+      "wall_widths_T": [
+        7.269684729212586,
+        4.374718765671147
+      ],
+      "lin_crit_1": 0.07323328187756156,
+      "lin_crit_2": 0.0005490185274577524,
+      "trunc_err": 0.032443666015254266,
+      "eom_resid": [
+        0.7634967104370504,
+        0.08429582609013316
+      ],
+      "em_viol": [
+        4.919006598901804e-06,
+        0.0001323868798004757
+      ],
+      "max_abs_deltaF": 0.010041826504920649,
+      "success": true,
+      "message": "The wall velocity was found successfully.",
+      "tach": {
+        "min_mS2_over_T2": -0.19597274307861645,
+        "min_mG2_over_T2": -0.11239247435146775,
+        "frac_wall_tach_scalar": 0.5490196078431373,
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.11934726904322854,
+        "min_mG2_over_Tz2": -0.0550047149387728,
+        "frac_wall_tach_scalar_Tz": 0.13725490196078433,
+        "frac_wall_tach_goldstone_Tz": 0.23529411764705882
+      }
     }
   ]
 }

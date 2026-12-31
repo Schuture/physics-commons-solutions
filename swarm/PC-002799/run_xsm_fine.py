@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Targeted fine scan of the Z_2 xSM exponential -> hybrid -> Gaussian ->
-non-percolating turnover window a2 in [1.025, 1.038] (Mh2=125, b4=1.0),
+non-percolating turnover window a2 in [1.010, 1.034] (Mh2=125, b4=1.0),
 using l_max=150 with exact 1/l^2 tail extrapolation for the coupled 2x2
 Gel'fand-Yaglom + Goldstone + transverse gauge determinant.
 
@@ -132,7 +132,7 @@ def run_fine_point(a2, b4=1.0, mh2=125.0, v_w=0.6, l_max=150, do_ode_tol=False):
 
 def main():
     os.makedirs(DATA_DIR, exist_ok=True)
-    # Sweep finely from exponential (1.020) through hybrid/Gaussian turnover to non-percolating (1.038)!
+    # Sweep finely from exponential (1.010) through hybrid/Gaussian turnover to non-percolating (1.034)!
     json_path = os.path.join(DATA_DIR, "xsm_fine_turnover.json")
     out = []
     done = set()

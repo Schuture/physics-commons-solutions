@@ -20,7 +20,7 @@ Master Z_2-symmetric xSM pipeline for PC-002799:
   6. Convergence tables for GY (l_max, n_r, r_max) and ODE (rtol 1e-6 -> 1e-10).
 
 Resource cap: single-threaded (OMP_NUM_THREADS=1).
-Outputs compact CSV & JSON files under submission/PC-002799/data/.
+Outputs compact CSV & JSON files under data/.
 """
 import argparse
 import csv

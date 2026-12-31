@@ -16,7 +16,7 @@
       "vw_LTE": 0.5672702190400563,
       "vJ": 0.6114700175697206,
       "vMin": 0.001,
-      "runtime_s": 81.38,
+      "runtime_s": 77.23,
       "solution_type": "DEFLAGRATION",
       "vw_outofeq": 0.4742976584993163,
       "vw_err": 0.006955284406049297,
@@ -41,24 +41,23 @@
       "success": true,
       "message": "The wall velocity was found successfully.",
       "tach": {
-        "min_mS2_over_T2": -1.5151214765180265,
-        "min_mG2_over_T2": -2.7297934874971905,
+        "min_mS2_over_T2": -0.01175120538230365,
+        "min_mG2_over_T2": -0.021172139937304078,
         "frac_wall_tach_scalar": 0.03225806451612903,
-        "frac_wall_tach_goldstone": 0.5806451612903226
+        "frac_wall_tach_goldstone": 0.5806451612903226,
+        "min_mS2_over_Tz2": -0.008042839066241115,
+        "min_mG2_over_Tz2": -0.020434745959523146,
+        "frac_wall_tach_scalar_Tz": 0.03225806451612903,
+        "frac_wall_tach_goldstone_Tz": 0.5161290322580645
       },
       "a2": 0.9,
       "from_fine": false,
       "bodeker_moore": {
-        "dV_Tn": 1627431.6777567863,
-        "P_LO_top": 24765084.29404342,
-        "P_LO_EW": 12031582.982988516,
-        "P_LO_SM": 36796667.277031936,
-        "P_LO_SM_plus_S": 36796667.277031936,
-        "dV_over_P_LO_top": 0.0657147643203549,
-        "dV_over_P_LO_SM": 0.044227692293552105,
-        "dV_over_P_LO_SM_plus_S": 0.044227692293552105,
-        "P_NLO_over_gamma": 30594.447373734565,
-        "gamma_BM_est": null,
+        "dF_NNLO_Tn": 1627431.6777567863,
+        "dF_LO_Tn": 3245656.1023283005,
+        "dF_LO_over_T4": 0.011744711458055584,
+        "dV_MF_Og2_Tn": 11310551.928407708,
+        "bm_1to1_broken_preferred": true,
         "v_4d": 130.8689970983423,
         "x_4d": 62.57749064251258
       },
@@ -76,7 +75,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.6315471106803974,
       "vMin": 0.001,
-      "runtime_s": 83.67,
+      "runtime_s": 61.05,
       "solution_type": "DEFLAGRATION",
       "vw_outofeq": 0.6096839126996451,
       "vw_err": 0.001,
@@ -101,24 +100,23 @@
       "success": true,
       "message": "The wall velocity was found successfully.",
       "tach": {
-        "min_mS2_over_T2": -21.910703194533937,
-        "min_mG2_over_T2": -12.659201614396437,
+        "min_mS2_over_T2": -0.19458482106618116,
+        "min_mG2_over_T2": -0.11242398106111716,
         "frac_wall_tach_scalar": 0.5483870967741935,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.1180609286254624,
+        "min_mG2_over_Tz2": -0.05466626082912419,
+        "frac_wall_tach_scalar_Tz": 0.12903225806451613,
+        "frac_wall_tach_goldstone_Tz": 0.25806451612903225
       },
       "a2": 0.95,
       "from_fine": false,
       "bodeker_moore": {
-        "dV_Tn": 8899097.190921783,
-        "P_LO_top": 31610859.58552028,
-        "P_LO_EW": 15198910.24296598,
-        "P_LO_SM": 46809769.82848626,
-        "P_LO_SM_plus_S": 46809769.82848626,
-        "dV_over_P_LO_top": 0.2815202530904322,
-        "dV_over_P_LO_SM": 0.19011196217218324,
-        "dV_over_P_LO_SM_plus_S": 0.19011196217218324,
-        "P_NLO_over_gamma": 26274.58841522121,
-        "gamma_BM_est": null,
+        "dF_NNLO_Tn": 8899097.190921783,
+        "dF_LO_Tn": 9491314.848092794,
+        "dF_LO_over_T4": 0.05903872283910261,
+        "dV_MF_Og2_Tn": 22703197.640546046,
+        "bm_1to1_broken_preferred": true,
         "v_4d": 168.2663780385738,
         "x_4d": 80.65721043300424
       },
@@ -136,7 +134,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.6737343753246714,
       "vMin": 0.001,
-      "runtime_s": 78.6,
+      "runtime_s": 45.43,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
@@ -158,10 +156,14 @@
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": {
-        "min_mS2_over_T2": -44.313414155780215,
-        "min_mG2_over_T2": -24.62616544746706,
+        "min_mS2_over_T2": -0.5014317432179364,
+        "min_mG2_over_T2": -0.27865921198685184,
         "frac_wall_tach_scalar": 0.5161290322580645,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.2689096613597001,
+        "min_mG2_over_Tz2": -0.12261223474476649,
+        "frac_wall_tach_scalar_Tz": 0.12903225806451613,
+        "frac_wall_tach_goldstone_Tz": 0.1935483870967742
       },
       "deton_type": "RUNAWAY",
       "deton_vw": null,
@@ -170,20 +172,15 @@
       "a2": 1.0,
       "from_fine": false,
       "bodeker_moore": {
-        "dV_Tn": 23418255.914566875,
-        "P_LO_top": 29132458.76425381,
-        "P_LO_EW": 13744432.172600845,
-        "P_LO_SM": 42876890.93685465,
-        "P_LO_SM_plus_S": 42876890.93685465,
-        "dV_over_P_LO_top": 0.8038544258853155,
-        "dV_over_P_LO_SM": 0.5461743004887001,
-        "dV_over_P_LO_SM_plus_S": 0.5461743004887001,
-        "P_NLO_over_gamma": 15440.241553357302,
-        "gamma_BM_est": null,
+        "dF_NNLO_Tn": 23418255.914566875,
+        "dF_LO_Tn": 22205944.052270412,
+        "dF_LO_over_T4": 0.3640622830955078,
+        "dV_MF_Og2_Tn": 41492057.537171796,
+        "bm_1to1_broken_preferred": true,
         "v_4d": 203.5430217245838,
         "x_4d": 98.2357013093295
       },
-      "steady_wall_status": "UNDETERMINED_BELOW_BM_LO"
+      "steady_wall_status": "NO_WALLGO_ROOT"
     },
     {
       "mode": "3d",
@@ -197,7 +194,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.6913754313239137,
       "vMin": 0.001,
-      "runtime_s": 56.41,
+      "runtime_s": 30.3,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
@@ -219,10 +216,14 @@
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": {
-        "min_mS2_over_T2": -51.15373698055902,
-        "min_mG2_over_T2": -28.288840822491018,
+        "min_mS2_over_T2": -0.6293091880100155,
+        "min_mG2_over_T2": -0.3480181214231174,
         "frac_wall_tach_scalar": 0.5161290322580645,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.32804043189415655,
+        "min_mG2_over_Tz2": -0.14999344386593488,
+        "frac_wall_tach_scalar_Tz": 0.12903225806451613,
+        "frac_wall_tach_goldstone_Tz": 0.1935483870967742
       },
       "deton_type": "RUNAWAY",
       "deton_vw": null,
@@ -231,20 +232,15 @@
       "a2": 1.01,
       "from_fine": true,
       "bodeker_moore": {
-        "dV_Tn": 27679394.371226072,
-        "P_LO_top": 26645470.430851575,
-        "P_LO_EW": 12487739.871752577,
-        "P_LO_SM": 39133210.302604154,
-        "P_LO_SM_plus_S": 39133210.302604154,
-        "dV_over_P_LO_top": 1.0388029906643106,
-        "dV_over_P_LO_SM": 0.7073121309800674,
-        "dV_over_P_LO_SM_plus_S": 0.7073121309800674,
-        "P_NLO_over_gamma": 516031.10626561777,
-        "gamma_BM_est": null,
+        "dF_NNLO_Tn": 27679394.371226072,
+        "dF_LO_Tn": 26115136.919804096,
+        "dF_LO_over_T4": 0.5981899783857975,
+        "dV_MF_Og2_Tn": 46836527.86499112,
+        "bm_1to1_broken_preferred": true,
         "v_4d": 210.81166616289445,
         "x_4d": 102.09463092663405
       },
-      "steady_wall_status": "UNDETERMINED_BELOW_BM_LO"
+      "steady_wall_status": "NO_WALLGO_ROOT"
     },
     {
       "mode": "3d",
@@ -258,7 +254,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.704089349003493,
       "vMin": 0.001,
-      "runtime_s": 58.65,
+      "runtime_s": 32.18,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
@@ -280,10 +276,14 @@
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": {
-        "min_mS2_over_T2": -55.1117785268546,
-        "min_mG2_over_T2": -31.63358776607949,
+        "min_mS2_over_T2": -0.716464227682271,
+        "min_mG2_over_T2": -0.41124301616576775,
         "frac_wall_tach_scalar": 0.5161290322580645,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.36345833973363484,
+        "min_mG2_over_Tz2": -0.16737287992474698,
+        "frac_wall_tach_scalar_Tz": 0.0967741935483871,
+        "frac_wall_tach_goldstone_Tz": 0.1935483870967742
       },
       "deton_type": "RUNAWAY",
       "deton_vw": null,
@@ -292,20 +292,15 @@
       "a2": 1.015,
       "from_fine": true,
       "bodeker_moore": {
-        "dV_Tn": 30223990.410689652,
-        "P_LO_top": 24881387.75135608,
-        "P_LO_EW": 11609504.52871809,
-        "P_LO_SM": 36490892.28007417,
-        "P_LO_SM_plus_S": 36490892.28007417,
-        "dV_over_P_LO_top": 1.2147228568085955,
-        "dV_over_P_LO_SM": 0.8282612049800011,
-        "dV_over_P_LO_SM_plus_S": 0.8282612049800011,
-        "P_NLO_over_gamma": 965752.834781559,
-        "gamma_BM_est": null,
+        "dF_NNLO_Tn": 30223990.410689652,
+        "dF_LO_Tn": 28494298.709830046,
+        "dF_LO_over_T4": 0.8138761320392573,
+        "dV_MF_Og2_Tn": 50020635.2845316,
+        "bm_1to1_broken_preferred": true,
         "v_4d": 214.71261104736433,
         "x_4d": 104.22273667023158
       },
-      "steady_wall_status": "UNDETERMINED_BELOW_BM_LO"
+      "steady_wall_status": "NO_WALLGO_ROOT"
     },
     {
       "mode": "3d",
@@ -319,7 +314,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.7141445187803184,
       "vMin": 0.001,
-      "runtime_s": 6.59,
+      "runtime_s": 32.9,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
@@ -341,28 +336,31 @@
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": {
-        "min_mS2_over_T2": -57.69565809752321,
-        "min_mG2_over_T2": -34.17942355562614,
+        "min_mS2_over_T2": -0.7815513086394551,
+        "min_mG2_over_T2": -0.4629979809449226,
         "frac_wall_tach_scalar": 0.4838709677419355,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.3868352501309066,
+        "min_mG2_over_Tz2": -0.1881023743485718,
+        "frac_wall_tach_scalar_Tz": 0.06451612903225806,
+        "frac_wall_tach_goldstone_Tz": 0.1935483870967742
       },
+      "deton_type": "RUNAWAY",
+      "deton_vw": null,
+      "deton_lin1": null,
+      "deton_lin2": null,
       "a2": 1.018,
       "from_fine": true,
       "bodeker_moore": {
-        "dV_Tn": 31980831.569508076,
-        "P_LO_top": 23548035.3182138,
-        "P_LO_EW": 10950999.788889581,
-        "P_LO_SM": 34499035.107103385,
-        "P_LO_SM_plus_S": 34499035.107103385,
-        "dV_over_P_LO_top": 1.3581103959348881,
-        "dV_over_P_LO_SM": 0.9270065516389817,
-        "dV_over_P_LO_SM_plus_S": 0.9270065516389817,
-        "P_NLO_over_gamma": 1372805.0133669362,
-        "gamma_BM_est": null,
+        "dF_NNLO_Tn": 31980831.569508076,
+        "dF_LO_Tn": 30158335.742644906,
+        "dF_LO_over_T4": 1.0154646849749926,
+        "dV_MF_Og2_Tn": 52219407.10218504,
+        "bm_1to1_broken_preferred": true,
         "v_4d": 217.22931958822716,
         "x_4d": 105.62504149918551
       },
-      "steady_wall_status": "UNDETERMINED_BELOW_BM_LO"
+      "steady_wall_status": "NO_WALLGO_ROOT"
     },
     {
       "mode": "3d",
@@ -376,7 +374,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.719784965181744,
       "vMin": 0.001,
-      "runtime_s": 56.95,
+      "runtime_s": 30.78,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
@@ -398,10 +396,14 @@
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": {
-        "min_mS2_over_T2": -59.05820027547473,
-        "min_mG2_over_T2": -35.545161167032376,
+        "min_mS2_over_T2": -0.818557707016376,
+        "min_mG2_over_T2": -0.49266258512276795,
         "frac_wall_tach_scalar": 0.4838709677419355,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.3995265629396935,
+        "min_mG2_over_Tz2": -0.1995390424132884,
+        "frac_wall_tach_scalar_Tz": 0.06451612903225806,
+        "frac_wall_tach_goldstone_Tz": 0.1935483870967742
       },
       "deton_type": "RUNAWAY",
       "deton_vw": null,
@@ -410,20 +412,15 @@
       "a2": 1.02,
       "from_fine": true,
       "bodeker_moore": {
-        "dV_Tn": 32781721.288053215,
-        "P_LO_top": 22805803.718846455,
-        "P_LO_EW": 10586177.903478803,
-        "P_LO_SM": 33391981.622325256,
-        "P_LO_SM_plus_S": 33391981.622325256,
-        "dV_over_P_LO_top": 1.4374288971435274,
-        "dV_over_P_LO_SM": 0.9817243450486319,
-        "dV_over_P_LO_SM_plus_S": 0.9817243450486319,
-        "P_NLO_over_gamma": 1549745.3670126374,
-        "gamma_BM_est": null,
+        "dF_NNLO_Tn": 32781721.288053215,
+        "dF_LO_Tn": 30939366.32342595,
+        "dF_LO_over_T4": 1.1417940858164486,
+        "dV_MF_Og2_Tn": 53276399.255212136,
+        "bm_1to1_broken_preferred": true,
         "v_4d": 218.49778956306622,
         "x_4d": 106.41181593674952
       },
-      "steady_wall_status": "UNDETERMINED_BELOW_BM_LO"
+      "steady_wall_status": "NO_WALLGO_ROOT"
     },
     {
       "mode": "3d",
@@ -437,7 +434,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.7353180387708327,
       "vMin": 0.001,
-      "runtime_s": 58.21,
+      "runtime_s": 33.18,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
@@ -459,10 +456,14 @@
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": {
-        "min_mS2_over_T2": -62.1539046905787,
-        "min_mG2_over_T2": -39.2314276149624,
+        "min_mS2_over_T2": -0.9145266887957461,
+        "min_mG2_over_T2": -0.5772475240623133,
         "frac_wall_tach_scalar": 0.4838709677419355,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.43008485196432256,
+        "min_mG2_over_Tz2": -0.23206569695613877,
+        "frac_wall_tach_scalar_Tz": 0.06451612903225806,
+        "frac_wall_tach_goldstone_Tz": 0.16129032258064516
       },
       "deton_type": "RUNAWAY",
       "deton_vw": null,
@@ -471,20 +472,15 @@
       "a2": 1.024,
       "from_fine": true,
       "bodeker_moore": {
-        "dV_Tn": 34794785.90549487,
-        "P_LO_top": 20898477.180193454,
-        "P_LO_EW": 9653810.901836539,
-        "P_LO_SM": 30552288.08202999,
-        "P_LO_SM_plus_S": 30552288.08202999,
-        "dV_over_P_LO_top": 1.6649436035689553,
-        "dV_over_P_LO_SM": 1.1388602324013892,
-        "dV_over_P_LO_SM_plus_S": 1.1388602324013892,
-        "P_NLO_over_gamma": 1874612.428540399,
-        "gamma_BM_est": 2.2631333063166283,
+        "dF_NNLO_Tn": 34794785.90549487,
+        "dF_LO_Tn": 32911081.815877557,
+        "dF_LO_over_T4": 1.54260247768411,
+        "dV_MF_Og2_Tn": 55897355.91117878,
+        "bm_1to1_broken_preferred": true,
         "v_4d": 221.41449569960804,
         "x_4d": 108.2223323963737
       },
-      "steady_wall_status": "EXCEEDS_BM_LO"
+      "steady_wall_status": "NO_WALLGO_ROOT"
     },
     {
       "mode": "3d",
@@ -498,7 +494,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.7462964590539806,
       "vMin": 0.001,
-      "runtime_s": 3.98,
+      "runtime_s": 37.23,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
@@ -520,28 +516,31 @@
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": {
-        "min_mS2_over_T2": -63.60077181833341,
-        "min_mG2_over_T2": -41.747780207855314,
+        "min_mS2_over_T2": -0.9740160559437991,
+        "min_mG2_over_T2": -0.6393477163863978,
         "frac_wall_tach_scalar": 0.4838709677419355,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.443043144283025,
+        "min_mG2_over_Tz2": -0.2535491811114586,
+        "frac_wall_tach_scalar_Tz": 0.06451612903225806,
+        "frac_wall_tach_goldstone_Tz": 0.16129032258064516
       },
+      "deton_type": "RUNAWAY",
+      "deton_vw": null,
+      "deton_lin1": null,
+      "deton_lin2": null,
       "a2": 1.026,
       "from_fine": true,
       "bodeker_moore": {
-        "dV_Tn": 36032169.42211962,
-        "P_LO_top": 19657738.55144056,
-        "P_LO_EW": 9051022.810212111,
-        "P_LO_SM": 28708761.361652672,
-        "P_LO_SM_plus_S": 28708761.361652672,
-        "dV_over_P_LO_top": 1.8329763277617255,
-        "dV_over_P_LO_SM": 1.2550931392759106,
-        "dV_over_P_LO_SM_plus_S": 1.2550931392759106,
-        "P_NLO_over_gamma": 2002416.1133742917,
-        "gamma_BM_est": 3.657285821639837,
+        "dF_NNLO_Tn": 36032169.42211962,
+        "dF_LO_Tn": 34136567.649471164,
+        "dF_LO_over_T4": 1.8777370329164307,
+        "dV_MF_Og2_Tn": 57505106.47616196,
+        "bm_1to1_broken_preferred": true,
         "v_4d": 223.08010740995252,
         "x_4d": 109.283503740409
       },
-      "steady_wall_status": "EXCEEDS_BM_LO"
+      "steady_wall_status": "NO_WALLGO_ROOT"
     },
     {
       "mode": "3d",
@@ -555,7 +554,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.7603048511860168,
       "vMin": 0.001,
-      "runtime_s": 3.66,
+      "runtime_s": 33.54,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
@@ -577,28 +576,31 @@
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": {
-        "min_mS2_over_T2": -64.65673404027959,
-        "min_mG2_over_T2": -44.86217996876041,
+        "min_mS2_over_T2": -1.0400516496184529,
+        "min_mG2_over_T2": -0.7216415269741548,
         "frac_wall_tach_scalar": 0.4838709677419355,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.45151951867512147,
+        "min_mG2_over_Tz2": -0.280270756196033,
+        "frac_wall_tach_scalar_Tz": 0.06451612903225806,
+        "frac_wall_tach_goldstone_Tz": 0.16129032258064516
       },
+      "deton_type": "RUNAWAY",
+      "deton_vw": null,
+      "deton_lin1": null,
+      "deton_lin2": null,
       "a2": 1.028,
       "from_fine": true,
       "bodeker_moore": {
-        "dV_Tn": 37388181.88730797,
-        "P_LO_top": 18186742.05102425,
-        "P_LO_EW": 8340006.879069216,
-        "P_LO_SM": 26526748.930093467,
-        "P_LO_SM_plus_S": 26526748.930093467,
-        "dV_over_P_LO_top": 2.0557932686576113,
-        "dV_over_P_LO_SM": 1.4094520962911015,
-        "dV_over_P_LO_SM_plus_S": 1.4094520962911015,
-        "P_NLO_over_gamma": 2084025.4574292311,
-        "gamma_BM_est": 5.21175637202279,
+        "dF_NNLO_Tn": 37388181.88730797,
+        "dF_LO_Tn": 35499688.71840453,
+        "dF_LO_over_T4": 2.37678073771527,
+        "dV_MF_Og2_Tn": 59285558.40470386,
+        "bm_1to1_broken_preferred": true,
         "v_4d": 224.84571848672948,
         "x_4d": 110.46402855937376
       },
-      "steady_wall_status": "EXCEEDS_BM_LO"
+      "steady_wall_status": "NO_WALLGO_ROOT"
     },
     {
       "mode": "3d",
@@ -612,7 +614,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.782376504106476,
       "vMin": 0.001,
-      "runtime_s": 3.69,
+      "runtime_s": 31.39,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
@@ -634,28 +636,31 @@
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": {
-        "min_mS2_over_T2": -64.24539130537336,
-        "min_mG2_over_T2": -49.59048188486698,
+        "min_mS2_over_T2": -1.112627790567817,
+        "min_mG2_over_T2": -0.8588281146968144,
         "frac_wall_tach_scalar": 0.4838709677419355,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.4431102477109892,
+        "min_mG2_over_Tz2": -0.3207445635272623,
+        "frac_wall_tach_scalar_Tz": 0.06451612903225806,
+        "frac_wall_tach_goldstone_Tz": 0.16129032258064516
       },
+      "deton_type": "RUNAWAY",
+      "deton_vw": null,
+      "deton_lin1": null,
+      "deton_lin2": null,
       "a2": 1.03,
       "from_fine": true,
       "bodeker_moore": {
-        "dV_Tn": 39147808.84894982,
-        "P_LO_top": 16105055.83326161,
-        "P_LO_EW": 7340428.089556969,
-        "P_LO_SM": 23445483.92281858,
-        "P_LO_SM_plus_S": 23445483.92281858,
-        "dV_over_P_LO_top": 2.43077759271708,
-        "dV_over_P_LO_SM": 1.6697377191199188,
-        "dV_over_P_LO_SM_plus_S": 1.6697377191199188,
-        "P_NLO_over_gamma": 2091703.9333964232,
-        "gamma_BM_est": 7.506953864467065,
+        "dF_NNLO_Tn": 39147808.84894982,
+        "dF_LO_Tn": 37301108.37763035,
+        "dF_LO_over_T4": 3.355470579564928,
+        "dV_MF_Og2_Tn": 61616627.935567446,
+        "bm_1to1_broken_preferred": true,
         "v_4d": 226.98969154078839,
         "x_4d": 111.99496089274359
       },
-      "steady_wall_status": "EXCEEDS_BM_LO"
+      "steady_wall_status": "NO_WALLGO_ROOT"
     },
     {
       "mode": "3d",
@@ -669,7 +674,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.8006633044517203,
       "vMin": 0.001,
-      "runtime_s": 3.68,
+      "runtime_s": 29.05,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
@@ -691,28 +696,31 @@
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": {
-        "min_mS2_over_T2": -62.32365775065776,
-        "min_mG2_over_T2": -53.34752000738334,
+        "min_mS2_over_T2": -1.1450218724051313,
+        "min_mG2_over_T2": -0.980110594461693,
         "frac_wall_tach_scalar": 0.4838709677419355,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.41089974163106524,
+        "min_mG2_over_Tz2": -0.3530670336682334,
+        "frac_wall_tach_scalar_Tz": 0.06451612903225806,
+        "frac_wall_tach_goldstone_Tz": 0.16129032258064516
       },
+      "deton_type": "RUNAWAY",
+      "deton_vw": null,
+      "deton_lin1": null,
+      "deton_lin2": null,
       "a2": 1.031,
       "from_fine": true,
       "bodeker_moore": {
-        "dV_Tn": 40296223.28190723,
-        "P_LO_top": 14562339.174181504,
-        "P_LO_EW": 6604687.447352887,
-        "P_LO_SM": 21167026.621534392,
-        "P_LO_SM_plus_S": 21167026.621534392,
-        "dV_over_P_LO_top": 2.767153188778281,
-        "dV_over_P_LO_SM": 1.9037262059713027,
-        "dV_over_P_LO_SM_plus_S": 1.9037262059713027,
-        "P_NLO_over_gamma": 2029458.238277831,
-        "gamma_BM_est": 9.425765112863617,
+        "dF_NNLO_Tn": 40296223.28190723,
+        "dF_LO_Tn": 38508221.80225566,
+        "dF_LO_over_T4": 4.387295226418948,
+        "dV_MF_Og2_Tn": 63172209.98318008,
+        "bm_1to1_broken_preferred": true,
         "v_4d": 228.32108453800132,
         "x_4d": 113.05478855703244
       },
-      "steady_wall_status": "EXCEEDS_BM_LO"
+      "steady_wall_status": "NO_WALLGO_ROOT"
     },
     {
       "mode": "3d",
@@ -726,7 +734,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.8418679649459347,
       "vMin": 0.001,
-      "runtime_s": 3.73,
+      "runtime_s": 29.49,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
@@ -748,28 +756,31 @@
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": {
-        "min_mS2_over_T2": -66.4679305233618,
-        "min_mG2_over_T2": -60.71893175076737,
+        "min_mS2_over_T2": -1.3920478697042686,
+        "min_mG2_over_T2": -1.2716457234164475,
         "frac_wall_tach_scalar": 0.4838709677419355,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.35429786367680716,
+        "min_mG2_over_Tz2": -0.4190791016691944,
+        "frac_wall_tach_scalar_Tz": 0.06451612903225806,
+        "frac_wall_tach_goldstone_Tz": 0.12903225806451613
       },
+      "deton_type": "RUNAWAY",
+      "deton_vw": null,
+      "deton_lin1": null,
+      "deton_lin2": null,
       "a2": 1.032,
       "from_fine": true,
       "bodeker_moore": {
-        "dV_Tn": 42042395.576673895,
-        "P_LO_top": 11546275.15434776,
-        "P_LO_EW": 5179286.255216881,
-        "P_LO_SM": 16725561.40956464,
-        "P_LO_SM_plus_S": 16725561.40956464,
-        "dV_over_P_LO_top": 3.6412085295613963,
-        "dV_over_P_LO_SM": 2.5136612486222214,
-        "dV_over_P_LO_SM_plus_S": 2.5136612486222214,
-        "P_NLO_over_gamma": 1774186.431913229,
-        "gamma_BM_est": 14.269545585357875,
+        "dF_NNLO_Tn": 42042395.576673895,
+        "dF_LO_Tn": 40444075.837628156,
+        "dF_LO_over_T4": 7.780776978673298,
+        "dV_MF_Og2_Tn": 65677935.92801932,
+        "bm_1to1_broken_preferred": true,
         "v_4d": 230.27106504170837,
         "x_4d": 115.01342732277631
       },
-      "steady_wall_status": "EXCEEDS_BM_LO"
+      "steady_wall_status": "NO_WALLGO_ROOT"
     }
   ],
   "ew_top_W": [],
@@ -786,7 +797,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.6737343753246714,
       "vMin": 0.001,
-      "runtime_s": 5.91,
+      "runtime_s": 3.6,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
@@ -808,10 +819,14 @@
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": {
-        "min_mS2_over_T2": -44.313414155780215,
-        "min_mG2_over_T2": -24.62616544746706,
+        "min_mS2_over_T2": -0.5014317432179364,
+        "min_mG2_over_T2": -0.27865921198685184,
         "frac_wall_tach_scalar": 0.5161290322580645,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.2689096613597001,
+        "min_mG2_over_Tz2": -0.12261223474476649,
+        "frac_wall_tach_scalar_Tz": 0.12903225806451613,
+        "frac_wall_tach_goldstone_Tz": 0.1935483870967742
       }
     },
     {
@@ -826,7 +841,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.6737343753246714,
       "vMin": 0.001,
-      "runtime_s": 5.93,
+      "runtime_s": 3.62,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
@@ -848,10 +863,14 @@
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": {
-        "min_mS2_over_T2": -44.31341415578005,
-        "min_mG2_over_T2": -24.626165447466928,
+        "min_mS2_over_T2": -0.5014317432179346,
+        "min_mG2_over_T2": -0.2786592119868504,
         "frac_wall_tach_scalar": 0.5161290322580645,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.2689096615155148,
+        "min_mG2_over_Tz2": -0.12261223463269313,
+        "frac_wall_tach_scalar_Tz": 0.12903225806451613,
+        "frac_wall_tach_goldstone_Tz": 0.1935483870967742
       }
     },
     {
@@ -866,7 +885,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.6737343753246743,
       "vMin": 0.001,
-      "runtime_s": 5.9,
+      "runtime_s": 3.7,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
@@ -888,10 +907,14 @@
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": {
-        "min_mS2_over_T2": -44.31341415579684,
-        "min_mG2_over_T2": -24.626165447482705,
+        "min_mS2_over_T2": -0.5014317432181246,
+        "min_mG2_over_T2": -0.27865921198702887,
         "frac_wall_tach_scalar": 0.5161290322580645,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.2689096613994963,
+        "min_mG2_over_Tz2": -0.12261223472695515,
+        "frac_wall_tach_scalar_Tz": 0.12903225806451613,
+        "frac_wall_tach_goldstone_Tz": 0.1935483870967742
       }
     },
     {
@@ -906,7 +929,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.6737343753246743,
       "vMin": 0.001,
-      "runtime_s": 5.91,
+      "runtime_s": 3.63,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
@@ -928,16 +951,22 @@
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": {
-        "min_mS2_over_T2": -44.313414155796686,
-        "min_mG2_over_T2": -24.62616544748261,
+        "min_mS2_over_T2": -0.5014317432181228,
+        "min_mG2_over_T2": -0.2786592119870278,
         "frac_wall_tach_scalar": 0.5161290322580645,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.2689096613742962,
+        "min_mG2_over_Tz2": -0.12261223468724909,
+        "frac_wall_tach_scalar_Tz": 0.12903225806451613,
+        "frac_wall_tach_goldstone_Tz": 0.1935483870967742
       }
     }
   ],
   "conv_4d_xi": [
     {
       "mode": "4d_conv",
+      "species": "top",
+      "w_mass_mode": null,
       "order": "NNLO",
       "xi": 0.0,
       "N": 11,
@@ -946,28 +975,28 @@
       "vw_LTE": 1.0,
       "vJ": 0.6554112743795281,
       "vMin": 0.001,
-      "runtime_s": 79.8,
+      "runtime_s": 109.1,
       "solution_type": "DEFLAGRATION",
-      "vw_outofeq": 0.5979714370582241,
-      "vw_err": 0.004716646110805202,
-      "T_plus": 109.93524411526988,
-      "T_minus": 103.77627198374637,
+      "vw_outofeq": 0.5988807122989113,
+      "vw_err": 0.004384808381474492,
+      "T_plus": 110.01145819215193,
+      "T_minus": 103.86262822888463,
       "wall_widths_T": [
-        4.44352198567833,
-        2.8466367921076428
+        4.432366029248493,
+        2.843495837194538
       ],
-      "lin_crit_1": 0.2518836573619407,
-      "lin_crit_2": 0.0029570519827465604,
-      "trunc_err": 0.03794025804577901,
+      "lin_crit_1": 0.2488660756903247,
+      "lin_crit_2": 0.0029384279725191633,
+      "trunc_err": 0.03555527411318135,
       "eom_resid": [
-        0.6921673526156481,
-        0.020464201628386726
+        0.6783638484993028,
+        0.020195662106382104
       ],
       "em_viol": [
-        2.1657328618415045e-05,
-        5.246976577182545e-05
+        2.5000418255806225e-05,
+        4.390101114541431e-05
       ],
-      "max_abs_deltaF": 0.018073987385455622,
+      "max_abs_deltaF": 0.01780224727553811,
       "success": true,
       "message": "The wall velocity was found successfully.",
       "tach": null,
@@ -975,6 +1004,8 @@
     },
     {
       "mode": "4d_conv",
+      "species": "top",
+      "w_mass_mode": null,
       "order": "NNLO",
       "xi": 1.0,
       "N": 11,
@@ -983,28 +1014,28 @@
       "vw_LTE": 1.0,
       "vJ": 0.6530812270809351,
       "vMin": 0.001,
-      "runtime_s": 89.4,
+      "runtime_s": 79.27,
       "solution_type": "DEFLAGRATION",
-      "vw_outofeq": 0.5963541254728538,
-      "vw_err": 0.004774484807029246,
-      "T_plus": 111.45826507568023,
-      "T_minus": 105.35003907665151,
+      "vw_outofeq": 0.5973258361642603,
+      "vw_err": 0.004468584241739417,
+      "T_plus": 111.54095254601552,
+      "T_minus": 105.4433304808195,
       "wall_widths_T": [
-        4.563384551543612,
-        2.9284001549301317
+        4.551661505714211,
+        2.9249728425486223
       ],
-      "lin_crit_1": 0.24644407891509185,
-      "lin_crit_2": 0.0029083309856305297,
-      "trunc_err": 0.036792848462915174,
+      "lin_crit_1": 0.24341483580171536,
+      "lin_crit_2": 0.002884171778809905,
+      "trunc_err": 0.03425441700098396,
       "eom_resid": [
-        0.6847941575208719,
-        0.02439979985663667
+        0.671375707381056,
+        0.02403879600399453
       ],
       "em_viol": [
-        2.0330951789419536e-05,
-        3.0009633459727357e-05
+        2.582714746492935e-05,
+        3.316750121028348e-05
       ],
-      "max_abs_deltaF": 0.0179892526737306,
+      "max_abs_deltaF": 0.01771858352289519,
       "success": true,
       "message": "The wall velocity was found successfully.",
       "tach": null,
@@ -1012,6 +1043,8 @@
     },
     {
       "mode": "4d_conv",
+      "species": "top",
+      "w_mass_mode": null,
       "order": "NNLO",
       "xi": 5.0,
       "N": 11,
@@ -1020,28 +1053,28 @@
       "vw_LTE": 1.0,
       "vJ": 0.6438851490881521,
       "vMin": 0.001,
-      "runtime_s": 88.86,
+      "runtime_s": 71.49,
       "solution_type": "DEFLAGRATION",
-      "vw_outofeq": 0.5859379128985616,
-      "vw_err": 0.004710709931004405,
-      "T_plus": 116.31651967773251,
-      "T_minus": 110.49720112897813,
+      "vw_outofeq": 0.5870622012697922,
+      "vw_err": 0.00398981294866993,
+      "T_plus": 116.41451684495365,
+      "T_minus": 110.60776138827808,
       "wall_widths_T": [
-        5.068402930694477,
-        3.2224757883665673
+        5.052722615775934,
+        3.217868575691064
       ],
-      "lin_crit_1": 0.2166303143326174,
-      "lin_crit_2": 0.0025527003152825333,
-      "trunc_err": 0.03411154958770401,
+      "lin_crit_1": 0.2137472880742382,
+      "lin_crit_2": 0.0025082906514872234,
+      "trunc_err": 0.029363179981962407,
       "eom_resid": [
-        0.6659553501711073,
-        0.029075110901439553
+        0.6524347916827161,
+        0.02847975773959453
       ],
       "em_viol": [
-        0.00015925106432608814,
-        0.00016418720029987634
+        0.00016051657852967944,
+        0.00016402467841199498
       ],
-      "max_abs_deltaF": 0.017361790567200608,
+      "max_abs_deltaF": 0.01710350641618392,
       "success": true,
       "message": "The wall velocity was found successfully.",
       "tach": null,
@@ -1049,6 +1082,8 @@
     },
     {
       "mode": "4d_conv",
+      "species": "top",
+      "w_mass_mode": null,
       "order": "NNLO",
       "xi": 0.0,
       "N": 11,
@@ -1057,25 +1092,25 @@
       "vw_LTE": 1.0,
       "vJ": 0.6990303965986452,
       "vMin": 0.001,
-      "runtime_s": 69.0,
+      "runtime_s": 50.72,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
       "T_plus": 98.77530204153769,
       "T_minus": 92.00845974445673,
       "wall_widths_T": [
-        2.794797131733366,
-        1.8837507825085797
+        2.790108383635878,
+        1.882423627464673
       ],
       "lin_crit_1": 0.0,
       "lin_crit_2": 0.0,
-      "trunc_err": 0.10086277565760408,
+      "trunc_err": 0.1000421432232933,
       "eom_resid": null,
       "em_viol": [
-        0.0004020096856530023,
-        0.0003823658189012018
+        0.0015200659464516015,
+        0.001862964281808665
       ],
-      "max_abs_deltaF": 0.020740323221874205,
+      "max_abs_deltaF": 0.020549403029874007,
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": null,
@@ -1083,6 +1118,8 @@
     },
     {
       "mode": "4d_conv",
+      "species": "top",
+      "w_mass_mode": null,
       "order": "NNLO",
       "xi": 1.0,
       "N": 11,
@@ -1091,25 +1128,25 @@
       "vw_LTE": 1.0,
       "vJ": 0.6960132629791477,
       "vMin": 0.001,
-      "runtime_s": 56.24,
+      "runtime_s": 51.3,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
       "T_plus": 99.85816403905658,
       "T_minus": 93.10688226819315,
       "wall_widths_T": [
-        2.8458807271066884,
-        1.9269971060340265
+        2.8412552001388387,
+        1.925681231617801
       ],
       "lin_crit_1": 0.0,
       "lin_crit_2": 0.0,
-      "trunc_err": 0.09994911945027136,
+      "trunc_err": 0.0990453238537875,
       "eom_resid": null,
       "em_viol": [
-        0.0004271005786804483,
-        0.0004125094930049283
+        0.0016048171060991936,
+        0.0018582286587775698
       ],
-      "max_abs_deltaF": 0.020595992140402555,
+      "max_abs_deltaF": 0.020411216927427842,
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": null,
@@ -1117,6 +1154,8 @@
     },
     {
       "mode": "4d_conv",
+      "species": "top",
+      "w_mass_mode": null,
       "order": "NNLO",
       "xi": 5.0,
       "N": 11,
@@ -1125,25 +1164,25 @@
       "vw_LTE": 1.0,
       "vJ": 0.682951269288045,
       "vMin": 0.001,
-      "runtime_s": 54.12,
+      "runtime_s": 49.84,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
       "T_plus": 103.8669896159594,
       "T_minus": 97.38037549372393,
       "wall_widths_T": [
-        3.1255788415835135,
-        2.0967112027017216
+        3.12124480015706,
+        2.0950175019929893
       ],
       "lin_crit_1": 0.0,
       "lin_crit_2": 0.0,
-      "trunc_err": 0.04838435670269648,
+      "trunc_err": 0.04643775222245569,
       "eom_resid": null,
       "em_viol": [
-        0.0021107312505633962,
-        0.0018467881728601735
+        0.00196904891541835,
+        0.0017131811170627257
       ],
-      "max_abs_deltaF": 0.01996442447313014,
+      "max_abs_deltaF": 0.019572677459712876,
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": null,
@@ -1151,6 +1190,8 @@
     },
     {
       "mode": "4d_conv",
+      "species": "top",
+      "w_mass_mode": "su2",
       "order": "NNLO",
       "xi": 20.0,
       "N": 11,
@@ -1172,7 +1213,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.6737343753246714,
       "vMin": 0.001,
-      "runtime_s": 4.23,
+      "runtime_s": 2.52,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
@@ -1194,10 +1235,14 @@
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": {
-        "min_mS2_over_T2": -44.20168466009465,
-        "min_mG2_over_T2": -24.376442981981786,
+        "min_mS2_over_T2": -0.5001674597756017,
+        "min_mG2_over_T2": -0.27583345880185095,
         "frac_wall_tach_scalar": 0.5161290322580645,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.26970991165070296,
+        "min_mG2_over_Tz2": -0.12283562023781064,
+        "frac_wall_tach_scalar_Tz": 0.12903225806451613,
+        "frac_wall_tach_goldstone_Tz": 0.3870967741935484
       }
     },
     {
@@ -1212,7 +1257,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.6737343753246714,
       "vMin": 0.001,
-      "runtime_s": 5.93,
+      "runtime_s": 3.65,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
@@ -1234,10 +1279,14 @@
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": {
-        "min_mS2_over_T2": -44.313414155780215,
-        "min_mG2_over_T2": -24.62616544746706,
+        "min_mS2_over_T2": -0.5014317432179364,
+        "min_mG2_over_T2": -0.27865921198685184,
         "frac_wall_tach_scalar": 0.5161290322580645,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.2689096613597001,
+        "min_mG2_over_Tz2": -0.12261223474476649,
+        "frac_wall_tach_scalar_Tz": 0.12903225806451613,
+        "frac_wall_tach_goldstone_Tz": 0.1935483870967742
       }
     },
     {
@@ -1252,7 +1301,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.6737343753246714,
       "vMin": 0.001,
-      "runtime_s": 100.22,
+      "runtime_s": 54.64,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
@@ -1274,10 +1323,14 @@
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": {
-        "min_mS2_over_T2": -44.33199309668814,
-        "min_mG2_over_T2": -24.6711582676612,
+        "min_mS2_over_T2": -0.5016419746095834,
+        "min_mG2_over_T2": -0.2791683315997737,
         "frac_wall_tach_scalar": 0.5161290322580645,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.26738757957592424,
+        "min_mG2_over_Tz2": -0.12137486566311548,
+        "frac_wall_tach_scalar_Tz": 0.12903225806451613,
+        "frac_wall_tach_goldstone_Tz": 0.1935483870967742
       }
     }
   ],
@@ -1294,7 +1347,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.6737343753246714,
       "vMin": 0.001,
-      "runtime_s": 3.92,
+      "runtime_s": 1.94,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
@@ -1316,10 +1369,14 @@
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": {
-        "min_mS2_over_T2": -44.186152909200196,
-        "min_mG2_over_T2": -23.253604706855736,
+        "min_mS2_over_T2": -0.49999170908984203,
+        "min_mG2_over_T2": -0.26312789854713886,
         "frac_wall_tach_scalar": 0.5,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.2675789329065563,
+        "min_mG2_over_Tz2": -0.10203341563376564,
+        "frac_wall_tach_scalar_Tz": 0.125,
+        "frac_wall_tach_goldstone_Tz": 0.1875
       }
     },
     {
@@ -1334,7 +1391,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.6737343753246714,
       "vMin": 0.001,
-      "runtime_s": 5.95,
+      "runtime_s": 3.57,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
@@ -1356,10 +1413,14 @@
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": {
-        "min_mS2_over_T2": -44.313414155780215,
-        "min_mG2_over_T2": -24.62616544746706,
+        "min_mS2_over_T2": -0.5014317432179364,
+        "min_mG2_over_T2": -0.27865921198685184,
         "frac_wall_tach_scalar": 0.5161290322580645,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.2689096613597001,
+        "min_mG2_over_Tz2": -0.12261223474476649,
+        "frac_wall_tach_scalar_Tz": 0.12903225806451613,
+        "frac_wall_tach_goldstone_Tz": 0.1935483870967742
       }
     },
     {
@@ -1374,7 +1435,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.6737343753246714,
       "vMin": 0.001,
-      "runtime_s": 13.74,
+      "runtime_s": 7.93,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
@@ -1396,10 +1457,14 @@
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": {
-        "min_mS2_over_T2": -44.20754319556808,
-        "min_mG2_over_T2": -24.74697191145227,
+        "min_mS2_over_T2": -0.5002337524707395,
+        "min_mG2_over_T2": -0.2800262065410324,
         "frac_wall_tach_scalar": 0.5294117647058824,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.26729756857106396,
+        "min_mG2_over_Tz2": -0.12263724718448371,
+        "frac_wall_tach_scalar_Tz": 0.11764705882352941,
+        "frac_wall_tach_goldstone_Tz": 0.21568627450980393
       }
     },
     {
@@ -1414,7 +1479,7 @@
       "vw_LTE": 1.0,
       "vJ": 0.6737343753246714,
       "vMin": 0.001,
-      "runtime_s": 28.99,
+      "runtime_s": 15.94,
       "solution_type": "RUNAWAY",
       "vw_outofeq": null,
       "vw_err": null,
@@ -1436,10 +1501,14 @@
       "success": true,
       "message": "The maximum pressure on the wall is negative. The solution must be a detonation or a runaway wall.",
       "tach": {
-        "min_mS2_over_T2": -43.81241540490977,
-        "min_mG2_over_T2": -24.968241462204595,
+        "min_mS2_over_T2": -0.49576265448295775,
+        "min_mG2_over_T2": -0.2825299986470693,
         "frac_wall_tach_scalar": 0.5211267605633803,
-        "frac_wall_tach_goldstone": 1.0
+        "frac_wall_tach_goldstone": 1.0,
+        "min_mS2_over_Tz2": -0.26377813654829513,
+        "min_mG2_over_Tz2": -0.12264172450181451,
+        "frac_wall_tach_scalar_Tz": 0.11267605633802817,
+        "frac_wall_tach_goldstone_Tz": 0.19718309859154928
       }
     }
   ]

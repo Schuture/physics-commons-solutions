@@ -5,22 +5,24 @@ diagnostics for the Z_2-symmetric xSM (PC-002799).
 
 Runs:
   1. Gauge-independent 3D EFT (exact NNLO FreeEnergyArrays for hydrodynamics
-     + gauge-independent LO 3D EFT potential for the wall EOM) across the
-     a2 sweep loaded from submission/PC-002799/data/xsm_sweep.json.
+     + gauge-independent NNLO-endpoint-matched 3D EFT potential for the wall EOM)
+     across the a2 sweep loaded from data/xsm_sweep.json and
+     data/xsm_fine_turnover_smooth.csv.
      Verifies exact xi-invariance across xi in {0, 1, 5, 20}.
   2. Conventional 4D Arnold-Espinosa daisy 1-loop (xi in {0, 1, 5, 20}) at
      representative points for direct v_w gauge-sensitivity comparison.
-  3. Steady-wall breakdown map:
-       - Bodeker-Moore LO (1->1) pressure P_LO vs Delta V(T_n)
-       - Bodeker-Moore NLO (1->2) soft gauge emission P_NLO / gamma_w
-       - Hybrid/deflagration root status, v_J, v_w^LTE, v_w^out-of-eq
-       - Tachyonic quasiparticle regions m^2(phi(z)) < 0 along wall profile
+  3. Steady-wall diagnostics:
+       - Bodeker-Moore 1->1 mean-field criterion (arXiv:0903.4099):
+         Delta F_LO(T_n) = F_+^LO(T_n) - F_-^LO(T_n) (vacuum + O(T^2) thermal-mass
+         terms, without double-counting P_{1->1})
+       - Hybrid/deflagration and detonation root status up to v_w = 0.99,
+         v_J, v_w^LTE, v_w^out-of-eq
+       - Tachyonic quasiparticle regions m^2(phi(z))/T^2 < 0 along wall profile
+         (at fixed T_n and along local res.temperatureProfile T(z))
        - Boltzmann linearization criteria (|P[df]|/|P[feq]|, |P[df2]|/|P[feq+df]|,
          max|deltaF/f_eq|) and spectral truncation error
-  4. Convergence tables (odd spectral momentum order N in {5, 11, 15, 21} —
+  4. Convergence tables (odd spectral momentum order N in {5, 11, 21} —
      WallGo requires odd N — and spatial grid M in {15, 30, 50, 70}).
-  5. Re-evaluates coupled Friedmann + JMAK ODE at the self-consistent
-     WallGo v_w for the sweep points!
 
 Note: Out-of-equilibrium top-quark Boltzmann collision integrals use the QCD
 leading-log 2->2 matrix elements (WallGoCollision, g3 = sqrt(1.48409)).
@@ -316,49 +318,53 @@ def build_3d_free_energy_arrays(eff_pot, Tn, n_pts=450):
 
 
 def bodeker_moore_diagnostics(pMZ, Tn, order="NNLO"):
-    """Compute exact Bodeker-Moore LO (1->1) pressure P_LO and NLO (1->2) pressure P_NLO/gamma_w."""
+    """Evaluate the Bodeker-Moore 1->1 ballistic mean-field criterion (arXiv:0903.4099)
+    at T_n without double-counting the T^2 thermal-mass pressure.
+
+    In the ultrarelativistic limit (gamma_w >> 1), the net 1->1 driving pressure is
+    Delta V_vac - P_{1->1} = V_MF(phi_+, T_n) - V_MF(phi_-, T_n), where the mean-field
+    potential V_MF retains vacuum plus O(T^2) thermal-mass terms and omits ultrasoft
+    one-loop (-m^3 T / 12 pi) and two-loop corrections. In our 3D EFT this is
+    Delta F_LO(T_n) = F_+^LO(T_n) - F_-^LO(T_n) (also cross-checked against the pure
+    O(g^2) mean-field potential T_n [V_0^{LO}(0, x_0) - V_0^{LO}(v_0, 0)]).
+    """
     pr = match_3d_eft(pMZ, Tn)
-    pT = run_params_4d(pMZ, M_Z, 4.0 * math.pi * math.exp(-0.5772156649) * Tn)
-    v_4d = math.sqrt(max(0.0, -pr["mphi2_bar"] / pr["lam_bar"])) * math.sqrt(Tn) if pr["mphi2_bar"] < 0 else 0.0
-    x_4d = math.sqrt(max(0.0, -pr["mS2_bar"] / pr["b4_bar"])) * math.sqrt(Tn) if pr["mS2_bar"] < 0 else 0.0
-    dmW2 = 0.25 * pT["g"] ** 2 * v_4d ** 2
-    dmZ2 = 0.25 * (pT["g"] ** 2 + pT["gp"] ** 2) * v_4d ** 2
-    dmt2 = 0.5 * pT["yt"] ** 2 * v_4d ** 2
-    # Portal singlet mass^2 change (from (0,x0) to (v0,0))
-    ms_f2 = 2.0 * pr["b4_bar"] * (x_4d ** 2 / Tn) * Tn if pr["mS2_bar"] < 0 else 0.0
-    ms_t2 = pr["mS2_bar"] * Tn + 0.5 * pr["a2_bar"] * (v_4d ** 2)
-    dms2 = ms_t2 - ms_f2
-    # P_LO = sum g_i c_i dm_i^2 T^2 / 24 (c_B=1, c_F=1/2)
-    T2 = Tn * Tn
-    P_LO_top = (0.5 * 12.0 * dmt2) * T2 / 24.0
-    P_LO_ew = (6.0 * dmW2 + 3.0 * dmZ2) * T2 / 24.0
-    P_LO_sm = P_LO_ew + P_LO_top
-    P_LO_with_s = P_LO_sm + 1.0 * max(0.0, dms2) * T2 / 24.0
-    # P_NLO / gamma_w ~ sum_{V=W,Z} g_V (g_V^2 / (4 pi)) m_V T^3 ln(m_V / m_D) (Bodeker-Moore 2017, 1703.08215)
-    mW = math.sqrt(max(dmW2, 1e-10))
-    mZ = math.sqrt(max(dmZ2, 1e-10))
-    mD = math.sqrt(11.0 / 6.0) * pT["g"] * Tn
-    P_NLO_slope = (Tn ** 3 / (4.0 * math.pi)) * (
-        6.0 * pT["g"] ** 2 * mW * max(0.0, math.log(max(mW / mD, 1.001)))
-        + 3.0 * (pT["g"] ** 2 + pT["gp"] ** 2) * mZ * max(0.0, math.log(max(mZ / mD, 1.001)))
-    )
-    Fp = F_3d_phase("+", Tn, pMZ, order=order)
-    Fm = F_3d_phase("-", Tn, pMZ, order=order)
-    dV = (Fp - Fm) if (Fp is not None and Fm is not None) else None
+    v0 = math.sqrt(max(0.0, -pr["mphi2_bar"] / pr["lam_bar"])) if pr["mphi2_bar"] < 0 else 0.0
+    x0 = math.sqrt(max(0.0, -pr["mS2_bar"] / pr["b4_bar"])) if pr["mS2_bar"] < 0 else 0.0
+    v_4d = v0 * math.sqrt(Tn)
+    x_4d = x0 * math.sqrt(Tn)
+    Fp_lo = F_3d_phase("+", Tn, pMZ, order="LO")
+    Fm_lo = F_3d_phase("-", Tn, pMZ, order="LO")
+    dF_lo = (Fp_lo - Fm_lo) if (Fp_lo is not None and Fm_lo is not None) else None
+    Fp_ord = F_3d_phase("+", Tn, pMZ, order=order)
+    Fm_ord = F_3d_phase("-", Tn, pMZ, order=order)
+    dF_ord = (Fp_ord - Fm_ord) if (Fp_ord is not None and Fm_ord is not None) else None
+    V0p_og2 = V3d_pieces(0.0, x0, pr, use_lo=True)[0]
+    V0m_og2 = V3d_pieces(v0, 0.0, pr, use_lo=True)[0]
+    dV_mf_og2 = Tn * (V0p_og2 - V0m_og2)
+    T4 = Tn ** 4
     return {
-        "dV_Tn": dV, "P_LO_top": P_LO_top, "P_LO_EW": P_LO_ew,
-        "P_LO_SM": P_LO_sm, "P_LO_SM_plus_S": P_LO_with_s,
-        "dV_over_P_LO_top": (dV / P_LO_top) if (dV is not None and P_LO_top > 0) else None,
-        "dV_over_P_LO_SM": (dV / P_LO_sm) if (dV is not None and P_LO_sm > 0) else None,
-        "dV_over_P_LO_SM_plus_S": (dV / P_LO_with_s) if (dV is not None and P_LO_with_s > 0) else None,
-        "P_NLO_over_gamma": P_NLO_slope,
-        "gamma_BM_est": ((dV - P_LO_sm) / P_NLO_slope) if (dV is not None and dV > P_LO_sm and P_NLO_slope > 0) else None,
-        "v_4d": v_4d, "x_4d": x_4d,
+        "dF_NNLO_Tn": dF_ord,
+        "dF_LO_Tn": dF_lo,
+        "dF_LO_over_T4": (dF_lo / T4) if (dF_lo is not None and T4 > 0) else None,
+        "dV_MF_Og2_Tn": dV_mf_og2,
+        "bm_1to1_broken_preferred": bool(dF_lo > 0.0) if dF_lo is not None else None,
+        "v_4d": v_4d,
+        "x_4d": x_4d,
     }
 
 
 def tachyonic_wall_diagnostics(res, pMZ, Tn):
-    """Measure min m^2(phi(z)) for CP-even scalars and Goldstones along WallGo wall profile."""
+    """Measure min m^2(phi(z))/T^2 for CP-even scalars and Goldstones along WallGo wall profile.
+
+    In 3D EFT units, mphi2_bar and mS2_bar have dimension GeV^2, lam_bar/a2_bar/b4_bar
+    have dimension GeV, and v = h/sqrt(T), x = s/sqrt(T) have dimension GeV^{1/2},
+    so Mhh, Mss, Mhs, and mG2 are already in GeV^2 (no extra factor of T).
+
+    Reports both fixed-T_n values (min_mS2_over_T2, min_mG2_over_T2) and
+    local-temperature values along res.temperatureProfile
+    (min_mS2_over_Tz2, min_mG2_over_Tz2, frac_wall_tach_*_Tz).
+    """
     if res is None or res.fieldProfiles is None:
         return None
     pr = match_3d_eft(pMZ, Tn)
@@ -374,8 +380,8 @@ def tachyonic_wall_diagnostics(res, pMZ, Tn):
         Mhh = pr["mphi2_bar"] + 3.0 * pr["lam_bar"] * v * v + 0.5 * pr["a2_bar"] * x * x
         Mss = pr["mS2_bar"] + 3.0 * pr["b4_bar"] * x * x + 0.5 * pr["a2_bar"] * v * v
         Mhs = pr["a2_bar"] * v * x
-        lam_lo = 0.5 * ((Mhh + Mss) - math.sqrt((Mhh - Mss) ** 2 + 4.0 * Mhs * Mhs)) * Tn
-        mG2 = (pr["mphi2_bar"] + pr["lam_bar"] * v * v + 0.5 * pr["a2_bar"] * x * x) * Tn
+        lam_lo = 0.5 * ((Mhh + Mss) - math.sqrt((Mhh - Mss) ** 2 + 4.0 * Mhs * Mhs))
+        mG2 = pr["mphi2_bar"] + pr["lam_bar"] * v * v + 0.5 * pr["a2_bar"] * x * x
         min_ms = min(min_ms, lam_lo)
         min_mg = min(min_mg, mG2)
         if lam_lo < 0.0:
@@ -383,12 +389,44 @@ def tachyonic_wall_diagnostics(res, pMZ, Tn):
         if mG2 < 0.0:
             n_tach_g += 1
     n = len(h_arr)
-    return {
+    out = {
         "min_mS2_over_T2": min_ms / (Tn * Tn),
         "min_mG2_over_T2": min_mg / (Tn * Tn),
         "frac_wall_tach_scalar": n_tach_s / n,
         "frac_wall_tach_goldstone": n_tach_g / n,
     }
+    T_prof = getattr(res, "temperatureProfile", None)
+    if T_prof is not None and len(T_prof) == n:
+        T_arr = np.asarray(T_prof, dtype=float)
+        min_ms_z = float("inf")
+        min_mg_z = float("inf")
+        n_ts_z = 0
+        n_tg_z = 0
+        pr_cache = {}
+        for hh, ss, Tz in zip(h_arr, s_arr, T_arr):
+            t_key = round(float(Tz), 4)
+            if t_key not in pr_cache:
+                pr_cache[t_key] = match_3d_eft(pMZ, float(Tz))
+            pz = pr_cache[t_key]
+            v, x = hh / math.sqrt(Tz), ss / math.sqrt(Tz)
+            Mhh = pz["mphi2_bar"] + 3.0 * pz["lam_bar"] * v * v + 0.5 * pz["a2_bar"] * x * x
+            Mss = pz["mS2_bar"] + 3.0 * pz["b4_bar"] * x * x + 0.5 * pz["a2_bar"] * v * v
+            Mhs = pz["a2_bar"] * v * x
+            lam_lo = 0.5 * ((Mhh + Mss) - math.sqrt((Mhh - Mss) ** 2 + 4.0 * Mhs * Mhs))
+            mG2 = pz["mphi2_bar"] + pz["lam_bar"] * v * v + 0.5 * pz["a2_bar"] * x * x
+            min_ms_z = min(min_ms_z, lam_lo / (Tz * Tz))
+            min_mg_z = min(min_mg_z, mG2 / (Tz * Tz))
+            if lam_lo < 0.0:
+                n_ts_z += 1
+            if mG2 < 0.0:
+                n_tg_z += 1
+        out.update({
+            "min_mS2_over_Tz2": min_ms_z,
+            "min_mG2_over_Tz2": min_mg_z,
+            "frac_wall_tach_scalar_Tz": n_ts_z / n,
+            "frac_wall_tach_goldstone_Tz": n_tg_z / n,
+        })
+    return out
 
 
 def classify_steady_wall(wg, bm):
@@ -398,12 +436,7 @@ def classify_steady_wall(wg, bm):
         return "STEADY_DEFLAGRATION"
     if wg.get("deton_vw") is not None:
         return "STEADY_DETONATION"
-    ratio = (bm or {}).get("dV_over_P_LO_SM")
-    if ratio is not None and ratio < 1.0:
-        return "UNDETERMINED_BELOW_BM_LO"
-    if ratio is not None and ratio >= 1.0:
-        return "EXCEEDS_BM_LO"
-    return "UNDETERMINED"
+    return "NO_WALLGO_ROOT"
 
 
 def run_wallgo_case(
@@ -605,7 +638,7 @@ def main():
         wg["bodeker_moore"] = bm
         wg["steady_wall_status"] = classify_steady_wall(wg, bm)
         print(f"a2={a2:.3f} Tn={Tn:.2f} [top]: vw_LTE={wg.get('vw_LTE')} vJ={wg.get('vJ')} vw_oe={wg.get('vw_outofeq')} "
-              f"type={wg.get('solution_type')} status={wg['steady_wall_status']} dV/PLO={bm['dV_over_P_LO_SM']} ({wg.get('runtime_s')}s)", flush=True)
+              f"type={wg.get('solution_type')} status={wg['steady_wall_status']} dF_LO/T4={bm['dF_LO_over_T4']:.4f} ({wg.get('runtime_s')}s)", flush=True)
         results["sweep"].append(wg)
         if row.get("from_fine"):
             fine_results.append(wg)
@@ -663,8 +696,10 @@ def main():
     # Compact CSV for sweep
     csv_path = os.path.join(DATA_DIR, "wallgo_summary.csv")
     cols = ["a2", "Tn", "vw_LTE", "vJ", "vMin", "vw_outofeq", "solution_type", "steady_wall_status", "deton_vw",
-            "dV_over_P_LO_top", "dV_over_P_LO_SM", "gamma_BM_est", "lin_crit_1", "lin_crit_2", "trunc_err",
-            "min_mS2_over_T2", "min_mG2_over_T2", "frac_wall_tach_scalar"]
+            "dF_LO_Tn", "dF_NNLO_Tn", "dF_LO_over_T4", "bm_1to1_broken_preferred",
+            "lin_crit_1", "lin_crit_2", "trunc_err",
+            "min_mS2_over_T2", "min_mG2_over_T2", "min_mS2_over_Tz2", "min_mG2_over_Tz2",
+            "frac_wall_tach_scalar", "frac_wall_tach_scalar_Tz", "frac_wall_tach_goldstone_Tz"]
     with open(csv_path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=cols)
         w.writeheader()
@@ -678,12 +713,17 @@ def main():
                 "vMin": r.get("vMin"), "vw_outofeq": r.get("vw_outofeq"), "solution_type": r.get("solution_type"),
                 "steady_wall_status": r.get("steady_wall_status"),
                 "deton_vw": r.get("deton_vw"),
-                "dV_over_P_LO_top": bm.get("dV_over_P_LO_top"),
-                "dV_over_P_LO_SM": bm.get("dV_over_P_LO_SM"),
-                "gamma_BM_est": bm.get("gamma_BM_est"), "lin_crit_1": r.get("lin_crit_1"),
+                "dF_LO_Tn": bm.get("dF_LO_Tn"),
+                "dF_NNLO_Tn": bm.get("dF_NNLO_Tn"),
+                "dF_LO_over_T4": bm.get("dF_LO_over_T4"),
+                "bm_1to1_broken_preferred": bm.get("bm_1to1_broken_preferred"),
+                "lin_crit_1": r.get("lin_crit_1"),
                 "lin_crit_2": r.get("lin_crit_2"), "trunc_err": r.get("trunc_err"),
                 "min_mS2_over_T2": ta.get("min_mS2_over_T2"), "min_mG2_over_T2": ta.get("min_mG2_over_T2"),
+                "min_mS2_over_Tz2": ta.get("min_mS2_over_Tz2"), "min_mG2_over_Tz2": ta.get("min_mG2_over_Tz2"),
                 "frac_wall_tach_scalar": ta.get("frac_wall_tach_scalar"),
+                "frac_wall_tach_scalar_Tz": ta.get("frac_wall_tach_scalar_Tz"),
+                "frac_wall_tach_goldstone_Tz": ta.get("frac_wall_tach_goldstone_Tz"),
             })
     print(f"\nSaved {csv_path}, wallgo_results.json, and wallgo_fine_results.json")
 

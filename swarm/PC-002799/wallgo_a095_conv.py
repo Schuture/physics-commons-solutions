@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Converged-deflagration (a2 = 0.95, T_n = 114.44 GeV) gauge-invariance and
+Converged-deflagration (a2 = 0.95, T_n = 112.60 GeV) gauge-invariance and
 spectral-N / spatial-M convergence suite for WallGo 1.1.2 (PC-002799).
 
-Complements wallgo_runner.py --conv-a2 1.00 (which hits a runaway wall where
-only trunc_err varies) by verifying convergence and 3D EFT xi-invariance of
+Complements wallgo_runner.py --conv-a2 1.00 (where WallGo finds no steady root
+up to v_w = 0.99) by verifying convergence and 3D EFT xi-invariance of
 vw_LTE, vw_outofeq, lin_crit_1/2, trunc_err, and max_abs_deltaF on an actual
-converged deflagration (vw_outofeq ~ 0.5900).
+converged deflagration (vw_outofeq ~ 0.610).
 """
 import json
 import os
@@ -31,35 +31,34 @@ def main():
         "xi_check_3d": [],
         "convergence_N": [],
         "convergence_M": [],
-        "ew_top_W_xi_check": [],
     }
 
-    base = run_wallgo_case(pMZ, Tn, mode="3d", order="NNLO", xi=0.0, N=11, M=30, include_offeq=True, col_dir=qcd_dir(11), check_deton=False)
-    print(f"[base xi=0 N=11 M=30] vw_LTE={base.get('vw_LTE')} vw_oe={base.get('vw_outofeq')} "
+    base = run_wallgo_case(pMZ, Tn, mode="3d", order="NNLO", xi=0.0, N=11, M=15, include_offeq=True, col_dir=qcd_dir(11), check_deton=False)
+    print(f"[base xi=0 N=11 M=15] vw_LTE={base.get('vw_LTE')} vw_oe={base.get('vw_outofeq')} "
           f"trunc={base.get('trunc_err')} lin1={base.get('lin_crit_1')} ({base.get('runtime_s')}s)", flush=True)
     res["xi_check_3d"].append(base)
     res["convergence_N"].append(base)
     res["convergence_M"].append(base)
 
     for xi in [1.0, 5.0, 20.0]:
-        wx = run_wallgo_case(pMZ, Tn, mode="3d", order="NNLO", xi=xi, N=11, M=30, include_offeq=True, col_dir=qcd_dir(11), check_deton=False)
+        wx = run_wallgo_case(pMZ, Tn, mode="3d", order="NNLO", xi=xi, N=11, M=15, include_offeq=True, col_dir=qcd_dir(11), check_deton=False)
         print(f"[3D xi={xi:4.1f}] vw_LTE={wx.get('vw_LTE')} vw_oe={wx.get('vw_outofeq')} "
               f"trunc={wx.get('trunc_err')} ({wx.get('runtime_s')}s)", flush=True)
         res["xi_check_3d"].append(wx)
         with open(out_path, "w") as f:
             json.dump(res, f, indent=2)
 
-    for N_t in [5, 7, 15]:
+    for N_t in [5, 21]:
         if not os.path.isdir(qcd_dir(N_t)):
             continue
-        wn = run_wallgo_case(pMZ, Tn, mode="3d", order="NNLO", xi=0.0, N=N_t, M=30, include_offeq=True, col_dir=qcd_dir(N_t), check_deton=False)
+        wn = run_wallgo_case(pMZ, Tn, mode="3d", order="NNLO", xi=0.0, N=N_t, M=15, include_offeq=True, col_dir=qcd_dir(N_t), check_deton=False)
         print(f"[conv N={N_t:2d}] vw_oe={wn.get('vw_outofeq')} trunc={wn.get('trunc_err')} "
               f"lin1={wn.get('lin_crit_1')} lin2={wn.get('lin_crit_2')} ({wn.get('runtime_s')}s)", flush=True)
         res["convergence_N"].append(wn)
         with open(out_path, "w") as f:
             json.dump(res, f, indent=2)
 
-    for M_t in [15, 50]:
+    for M_t in [30, 50]:
         wm = run_wallgo_case(pMZ, Tn, mode="3d", order="NNLO", xi=0.0, N=11, M=M_t, include_offeq=True, col_dir=qcd_dir(11), check_deton=False)
         print(f"[conv M={M_t:2d}] vw_oe={wm.get('vw_outofeq')} trunc={wm.get('trunc_err')} "
               f"lin1={wm.get('lin_crit_1')} eom={wm.get('eom_resid')} ({wm.get('runtime_s')}s)", flush=True)
