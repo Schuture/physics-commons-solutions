@@ -1,24 +1,37 @@
 #!/usr/bin/env python3
 """
-One-command self-contained master reproduction script for PC-005324.
+Master reproduction script for PC-005324 (two-step workflow for the full analysis).
+
+Repository packaging:
+  To keep repository files compact, data/banks/ packages only bank_EposLHC_s105.npz
+  (4.1 MB), alongside data/baselines/ (7 JSONs), data/kernels/ (5 8-decade kernels),
+  and data/collider/ (10 JSONs). The two larger deformation event banks
+  (bank_Sibyll23d_s101.npz ~24.9 MB, bank_QGSJetII04_s104.npz ~26.4 MB) are omitted
+  from the repository and must be generated first in Step 1 with chromo==0.11.0.
 
 Modes:
-  --mode analysis-only (default): Runs fully offline & self-contained inside this
-           directory (no chromo installation required) using the packaged compact
-           chromo 0.11.0 baselines, all three deformation event banks (Sibyll23d,
-           QGSJetII04, EposLHC), 8-decade cascade kernels, and collider tables under
-           data/: re-executes analytic_bounds.py (Theorems 1-4), deformations.py
-           (Jacobians & Auger Table I consistency scoring), cascade_1d.py --run-solve
-           (5-model calibration, grid convergence & propagation), and strict JSON
-           aggregation into data/master_results.json (~8 min on 1 core).
-  --mode banks-only : Regenerates the three deformation event banks (Sibyll23d s101,
-           QGSJetII04 s104, EposLHC s105) using chromo==0.11.0 (~18 min on 1 core)
-           and exits without re-running the downstream analysis.
-  --mode fast : Regenerates all 5 chromo 0.11.0 models (Sibyll23d/23e/StarMixed, QGSJetII04,
-           EposLHC, EposLHCR) at reduced statistics from scratch (~10-12 min on 1 core)
-           and runs the complete analysis pipeline.
+  --mode banks-only : Required Step 1 (requires chromo==0.11.0). Deterministically
+           generates the three deformation event banks (Sibyll23d s101,
+           QGSJetII04 s104, EposLHC s105; ~16 min on 1 core) into data/banks/.
+           Pass --skip-existing to retain the packaged EposLHC bank and only
+           generate the missing Sibyll23d and QGSJetII04 banks (~8 min).
+  --mode analysis-only (default): Required Step 2 (runs offline with no chromo
+           required once all three event banks are present in data/banks/).
+           Verifies bank presence upfront, then re-executes analytic_bounds.py
+           (Theorems 1-4), deformations.py (Jacobians & Auger Table I consistency
+           scoring), cascade_1d.py --run-solve (5-model calibration, grid
+           convergence & propagation using packaged data/kernels/), and strict
+           JSON aggregation into data/master_results.json (~8 min on 1 core).
+  --mode banks-and-analysis : Convenience single-command mode (requires
+           chromo==0.11.0) that executes banks-only followed by analysis-only.
+  --mode fast : Regenerates all 5 chromo 0.11.0 models (Sibyll23d/23e/StarMixed,
+           QGSJetII04, EposLHC, EposLHCR) at reduced statistics from scratch
+           (~35-40 min on 1 core) and runs the complete analysis pipeline.
   --mode full : Regenerates full-statistics chromo 0.11.0 baselines, compact banks,
-           8-decade kernels, and collider tests from scratch (~35-40 min on 1 core).
+           8-decade kernels, and collider tests from scratch (~70-80 min on 1 core).
+
+Note: analytic_bounds.py and cascade_1d.py --run-solve (using the packaged kernels
+and packaged data/deformations_summary.json) also run standalone offline without chromo.
 """
 import argparse
 import glob
@@ -97,30 +110,75 @@ def aggregate_results(work_dir: str, out_dir: str):
     print(f"\nAggregated strict JSON master results -> {out_p} ({os.path.getsize(out_p)/1024:.1f} KB)")
 
 
+BANK_SPECS = [
+    ("Sibyll23d",  100000, 15000, 101, "bank_Sibyll23d_s101.npz"),
+    ("QGSJetII04",  10000, 10000, 104, "bank_QGSJetII04_s104.npz"),
+    ("EposLHC",      2500,  2500, 105, "bank_EposLHC_s105.npz"),
+]
+
+
+def ensure_banks_present(bank_dir: str):
+    """Verify upfront that all three required event banks exist before analysis-only."""
+    missing = [fname for *_rest, fname in BANK_SPECS if not os.path.isfile(os.path.join(bank_dir, fname))]
+    if missing:
+        lines = [
+            f"ERROR: Missing required event bank(s) in {bank_dir}:",
+            *[f"  - {m}" for m in missing],
+            "",
+            "Only bank_EposLHC_s105.npz (4.1 MB) is packaged in the repository; the two ~25 MB",
+            "Sibyll 2.3d and QGSJetII-04 banks must be generated first using chromo==0.11.0:",
+            "  python3 run_all.py --mode banks-only",
+            "Then run the downstream offline analysis:",
+            "  python3 run_all.py --mode analysis-only",
+            "(Or run both steps together with: python3 run_all.py --mode banks-and-analysis)",
+        ]
+        sys.stderr.write("\n".join(lines) + "\n")
+        sys.exit(1)
+
+
+def run_banks_only(py: str, work_dir: str, skip_existing: bool = False):
+    """Generate the three deformation event banks deterministically with chromo==0.11.0."""
+    b_dir = os.path.join(work_dir, "baselines")
+    k_dir = os.path.join(work_dir, "banks")
+    for model, nev, bnev, seed, fname in BANK_SPECS:
+        target = os.path.join(k_dir, fname)
+        if skip_existing and os.path.isfile(target):
+            print(f"\n>>> Skipping existing bank: {target}", flush=True)
+            continue
+        run_cmd([
+            py, os.path.join(HERE, "generate_baselines.py"),
+            "--model", model, "--nev", str(nev), "--bank-nev", str(bnev),
+            "--seed", str(seed), "--out-dir", b_dir, "--bank-dir", k_dir,
+        ])
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", choices=["full", "fast", "banks-only", "analysis-only"], default="analysis-only")
+    ap.add_argument(
+        "--mode",
+        choices=["full", "fast", "banks-only", "analysis-only", "banks-and-analysis"],
+        default="analysis-only",
+    )
     ap.add_argument("--work-dir", default=os.path.join(HERE, "data"))
     ap.add_argument("--out-dir", default=os.path.join(HERE, "data"))
+    ap.add_argument(
+        "--skip-existing",
+        action="store_true",
+        help="For banks-only / banks-and-analysis, skip banks already present in work-dir/banks.",
+    )
     args = ap.parse_args()
 
     py = sys.executable
 
     if args.mode == "banks-only":
-        b_dir = os.path.join(args.work_dir, "baselines")
-        k_dir = os.path.join(args.work_dir, "banks")
-        bank_specs = [
-            ("Sibyll23d",  100000, 15000, 101),
-            ("QGSJetII04",  10000, 10000, 104),
-            ("EposLHC",      2500,  2500, 105),
-        ]
-        for model, nev, bnev, seed in bank_specs:
-            run_cmd([
-                py, os.path.join(HERE, "generate_baselines.py"),
-                "--model", model, "--nev", str(nev), "--bank-nev", str(bnev),
-                "--seed", str(seed), "--out-dir", b_dir, "--bank-dir", k_dir,
-            ])
+        run_banks_only(py, args.work_dir, skip_existing=args.skip_existing)
         return
+
+    if args.mode == "banks-and-analysis":
+        run_banks_only(py, args.work_dir, skip_existing=args.skip_existing)
+
+    if args.mode in ("analysis-only", "banks-and-analysis"):
+        ensure_banks_present(os.path.join(args.work_dir, "banks"))
 
     run_cmd([py, os.path.join(HERE, "analytic_bounds.py"), "--out-dir", args.out_dir])
 

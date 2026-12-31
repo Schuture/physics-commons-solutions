@@ -523,7 +523,7 @@ def main():
         res_pp = run_lhcf_13tev(args.model, args.nev, args.seed, def_params)
         out_p = os.path.join(args.out_dir, f"lhcf_pp_{args.model}.json")
         with open(out_p, "w") as f:
-            json.dump(res_pp, f, indent=2)
+            json.dump(res_pp, f, indent=2, allow_nan=False)
         b_pp = res_pp["baseline"]
         print(f"  [13TeV pp] base: inel_kn={b_pp['inel_kn']} (LHCf 0.536), chi2_dE={b_pp['chi2_dE_6bins']}, dE/deta={b_pp['dE_deta']}")
         for sname, sdict in res_pp["scenarios"].items():
@@ -535,7 +535,7 @@ def main():
         res_pO = run_atlas_lhcf_pO_9p62tev(args.model, args.nev, args.seed + 100, def_params)
         out_p = os.path.join(args.out_dir, f"atlas_lhcf_pO_{args.model}.json")
         with open(out_p, "w") as f:
-            json.dump(res_pO, f, indent=2)
+            json.dump(res_pO, f, indent=2, allow_nan=False)
         b_pO = res_pO["baseline"]
         print(f"  [9.62TeV pO] base: A_fid={b_pO['A_fid_ATLAS']}, sig_fid={b_pO['sigma_fid_pO_mb']} mb (ATLAS 396+-11, z={b_pO['z_ATLAS_sig_fid']:+.2f}), n/pi0(>8.5)={b_pO['fwd_eta_gt_8p5']['ratio_n_to_pi0_E_gt8p5']}")
         for sname, sdict in res_pO["scenarios"].items():
