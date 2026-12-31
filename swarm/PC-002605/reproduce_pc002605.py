@@ -25,6 +25,17 @@ T_LIST = ["0.200", "0.150", "0.120", "0.104", "0.090", "0.075", "0.068"]
 SUB_MCT_LIST = ["0.104", "0.090", "0.075", "0.068"]
 TW_LIST = [1, 3, 10, 30, 100, 300, 1000, 3000, 5000]
 
+# Explicit equilibrium T-jump reheating grid matching Table 3 (25 CSV files total)
+EQ_TJUMP_GRID = {
+    "0.200": ["0.135", "0.170", "0.220"],
+    "0.150": ["0.135", "0.175", "0.220"],
+    "0.120": ["0.145", "0.175", "0.215"],
+    "0.104": ["0.135", "0.155", "0.185", "0.225"],
+    "0.090": ["0.155", "0.175", "0.205", "0.245"],
+    "0.075": ["0.170", "0.190", "0.215", "0.250"],
+    "0.068": ["0.180", "0.200", "0.225", "0.260"],
+}
+
 
 def read_csv(path):
     with open(path) as f:
@@ -479,11 +490,27 @@ def main():
             rec["pts_step"] = extract_xi_pts(ppath, "q01_fwd_step", "q01_rand_step", "q_rand_step_bulk", "q_self_step_bulk")
         summary["equilibrium"][T_str] = rec
 
-    # Equilibrium T-Jump fits (both pure T-jump for out-of-sample MD benchmark at T=0.104, and with high-T MD)
+    # Equilibrium T-Jump fits (strictly enforcing EQ_TJUMP_GRID matching Table 3)
+    stray_062 = sorted(
+        glob.glob(os.path.join(DATA, "eq", "*T0.062*"))
+        + glob.glob(os.path.join(DATA, "pts_eq", "*T0.062*"))
+    )
+    if stray_062:
+        raise RuntimeError(f"Unexpected withdrawn T=0.062 files in data/eq or data/pts_eq: {stray_062}")
+
     tj_eq = {}
     for T_str in T_LIST:
-        files = sorted(glob.glob(os.path.join(DATA, "eq", f"tjump_N1000_T{T_str}_to_*.csv")))
-        tj_eq[T_str] = [(float(f.split("_to_")[1].replace(".csv", "")), f) for f in files]
+        expected = [os.path.join(DATA, "eq", f"tjump_N1000_T{T_str}_to_{T1}.csv")
+                    for T1 in EQ_TJUMP_GRID[T_str]]
+        found = sorted(glob.glob(os.path.join(DATA, "eq", f"tjump_N1000_T{T_str}_to_*.csv")))
+        if found != sorted(expected):
+            extra = sorted(set(found) - set(expected))
+            missing = sorted(set(expected) - set(found))
+            raise RuntimeError(
+                f"Equilibrium T-jump manifest mismatch for T={T_str}: extra={extra}, missing={missing}"
+            )
+        tj_eq[T_str] = [(float(T1), os.path.join(DATA, "eq", f"tjump_N1000_T{T_str}_to_{T1}.csv"))
+                        for T1 in EQ_TJUMP_GRID[T_str]]
 
     eq_md_hi = {k: v for k, v in eq_md_Q05.items() if k in ("0.200", "0.150", "0.120")}
     fit_all_Q05 = fit_tjump_ensemble(tj_eq, "tau_Q05", eq_md_hi)
@@ -862,6 +889,10 @@ def main():
               f"{r['G_step_5']:5.2f} {r['G_SF_5']:5.2f} {r.get('Gt_2.0',np.nan):5.2f} {r['kappa_geom']:5.2f} "
               f"{r['Ea_glob']:6.3f} {r['Ea_free']:6.3f} {r['t0_free']:6.3f} {r['B_eff']:6.3f} "
               f"{p.get('xi_int_rand',np.nan):5.2f} {p.get('xi_int_avg',np.nan):5.2f} {r['tau_eq_recon']:9.2e}")
+    sks = [summary["equilibrium"][k]["S_kpeak"] for k in T_LIST]
+    print(f"  S(k_max) range: [{min(sks):.2f}, {max(sks):.2f}] | "
+          f"t00={summary['t00_highT']['t00']:.3f}, t0_glob={summary['tjump_eq']['all_Q05']['t0']:.3f}, "
+          f"t0_sc={summary['tjump_eq']['sc_Q05']['t0']:.3f}")
 
     print("\n=== T-JUMP RELAXATION AUDIT & LINEARITY CHECK ===")
     for k in T_LIST:
@@ -869,7 +900,10 @@ def main():
         aud = " ".join(f"{a['T1']:.3f}:{a['n_ok']}/{a['n_tot']}" for a in r["tjump_relax_audit"])
         pw = [round(v, 3) for v in r["tjump_pairwise_Ea"]]
         qt = r["tjump_quad_test"]
-        print(f"  T={k}: [{aud}] | chi2_red={r['tjump_chi2_red']:.2f} pairwise_Ea={pw} c_quad={qt.get('c_quad',np.nan):+.3f}+-{qt.get('c_quad_se',np.nan):.3f}")
+        t1_min = r["tjump_relax_audit"][0]["T1"]
+        gap = (1.0 / float(k) - 1.0 / t1_min) if k in SUB_MCT_LIST else 0.0
+        gap_s = f" gap={gap:.2f}" if k in SUB_MCT_LIST else ""
+        print(f"  T={k}: [{aud}] | chi2_red={r['tjump_chi2_red']:.2f} pairwise_Ea={pw} c_quad={qt.get('c_quad',np.nan):+.3f}+-{qt.get('c_quad_se',np.nan):.3f}{gap_s}")
 
     print("\n=== 2D SENSITIVITY MATRIX (BELOW-T_MCT 0.104->0.068 & FULL-RANGE M6 psi ON xi_rand) ===")
     for Bk in ["B_eff", "Ea_glob", "Ea_sc"]:
@@ -904,6 +938,30 @@ def main():
                     tr = summary["models"][tag]["eq_to_aging_transfer"][m["name"]]
                     tr_str = f" | transfer_age={tr['rel_rmse']*100:5.1f}%"
                 print(f"    {m['name']:23s} k={m['k']} chi2/d={m['chi2_red']:6.2f} rel={m['rel_rmse']*100:5.1f}% R2={m['r2']:7.4f} AIC={m['aic']:6.1f} [{ps}]{tr_str}")
+
+    print("\n=== F1e ROBUSTNESS CHECK (SUB-T_MCT 0.104->0.068) ===")
+    ln_t00_f1e = float(np.mean([summary["tjump_eq"]["all_F1e"]["states"][k]["ln_t0_free"] for k in ["0.200", "0.150", "0.120"]]))
+    f1e_be, f1e_eg = {}, {}
+    for k in SUB_MCT_LIST:
+        sf = summary["tjump_eq"]["all_F1e"]["states"][k]
+        Tval = float(k)
+        f1e_be[k] = Tval * (sf["ln_t0_free"] + sf["Ea_free"] / Tval - ln_t00_f1e)
+        f1e_eg[k] = sf["Ea_glob"]
+    dG_f = math.log(summary["equilibrium"]["0.068"]["G_step_2"] / summary["equilibrium"]["0.104"]["G_step_2"])
+    sh_f_be = 100.0 * dG_f / math.log(f1e_be["0.068"] / f1e_be["0.104"])
+    sh_f_eg = 100.0 * dG_f / math.log(f1e_eg["0.068"] / f1e_eg["0.104"])
+    print("  B_eff(F1e) :", ", ".join(f"{k}:{f1e_be[k]:.3f}" for k in SUB_MCT_LIST), f"| G_step(2) share={sh_f_be:.1f}%")
+    print("  Ea_glob(F1e):", ", ".join(f"{k}:{f1e_eg[k]:.3f}" for k in SUB_MCT_LIST), f"| G_step(2) share={sh_f_eg:.1f}%")
+
+    print("\n=== CONVERGENCE SUMMARY (FINITE SIZE, MD dt, PT SWEEPS) ===")
+    for k, v in summary["convergence"]["finite_size"].items():
+        xi_s = f"{v['xi_int_rand']:.2f}+-{v['xi_int_rand_se']:.2f}" if "xi_int_rand" in v else "  --  "
+        print(f"  {k:12s}: e_IS={v['e_IS']:.4f} G_IS={v['G_IS']:.2f}+-{v['G_IS_se']:.2f} "
+              f"Gs2={v['G_step_2']:.2f}+-{v['G_step_2_se']:.2f} kap={v['kappa_geom']:.2f}+-{v['kappa_geom_se']:.2f} xi_r={xi_s}")
+    for k, v in summary["convergence"]["md_dt"].items():
+        print(f"  MD dt={k}: tau_Fs={v['tau_Fs']:.2f} tau_Q05={v['tau_Q05']:.2f} Gt2={v.get('Gt_2.0', np.nan):.2f}")
+    for k, v in summary["convergence"]["pts_sweeps"].items():
+        print(f"  PT neq={k:4s}: q_fwd={v['q_fwd']:.4f} q_rand={v['q_rand']:.4f} q12={v['q12']:.4f} diff={v['diff']:+.4f}")
 
 
 def make_figures(summary, eq_keys, age_keys):
@@ -988,8 +1046,9 @@ def make_figures(summary, eq_keys, age_keys):
         r_xi = [summary["aging_progress"][k]["ratio_xi_int_rand"] for k in age_keys]
         axes[0].semilogx(tw_p, r_xi, "v-", color="#9467bd", lw=1.7, ms=6.5, label=r"$\xi_{\rm PTS}^{\rm rand}/\xi^{\rm eq}$")
     axes[0].axhline(1.0, color="gray", ls=":", lw=1.2)
+    axes[0].set_ylim(0.14, 1.13)
     axes[0].set_xlabel(r"Waiting time $t_w$ at $T_{\rm age}=0.075$"); axes[0].set_ylabel(r"Fraction of equilibrated $T=0.075$ value")
-    axes[0].set_title("(a) Equilibration Hierarchy During Physical Aging"); axes[0].legend(fontsize=7.0, loc="lower right")
+    axes[0].set_title("(a) Equilibration Hierarchy During Physical Aging"); axes[0].legend(fontsize=6.7, loc="lower right", ncol=2, framealpha=0.92)
 
     if len(age_keys) >= 4:
         tw_a = np.array([float(k) for k in age_keys])
@@ -1036,8 +1095,9 @@ def make_figures(summary, eq_keys, age_keys):
             vals = [float(np.mean(by_sw[s])) for s in sws]
             axes[0].semilogx(sws, vals, fmt, color=col, lw=1.6, ms=4.5, label=lbl)
     axes[0].axvline(18000, color="k", ls=":", lw=1.1, label="Orig max (18k)")
+    axes[0].set_ylim(0.177, 0.244)
     axes[0].set_xlabel("Total Swap MC sweeps"); axes[0].set_ylabel(r"Inherent-structure energy $e_{\rm IS}$")
-    axes[0].set_title("(a) Swap MC Equilibration Convergence"); axes[0].legend(fontsize=7.0, loc="lower left")
+    axes[0].set_title("(a) Swap MC Equilibration Convergence"); axes[0].legend(fontsize=6.2, loc="upper right", ncol=2, framealpha=0.92)
 
     # Panel B: 4-point T-jump Arrhenius plots + direct MD benchmark at T=0.104
     cols_tj = {"0.104": "#1f77b4", "0.090": "#2ca02c", "0.075": "#ff7f0e", "0.068": "#d62728"}
