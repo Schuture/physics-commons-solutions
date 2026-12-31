@@ -314,17 +314,22 @@ def pr_jump_conditions(rho_b: float, v_rel: float, cs_b: float, cs_in: float) ->
         v_in = cs_in
         return rho_in, v_in, "shock"
 
-def solve_rB_eff(M_g: float, z: float, v_eff: float, use_halo: bool = True) -> float:
-    """Solve v_eff^2 = GM/r - phi_h(r) for effective Bondi radius (2403.18895 Eqs. 12-15)."""
+def solve_rB_eff(M_g: float, z: float, v_eff: float, use_halo: bool = True,
+                 alpha_halo: float = 2.25, z_halo_freeze: float = 0.0,
+                 halo_mass_scale: float = 1.0) -> float:
+    """Solve v_eff^2 = GM/r - phi_h(r) for effective Bondi radius (2403.18895 Sec. 3.1, Eqs. 12-16)."""
     r_b0 = G_N * M_g / (v_eff * v_eff)
-    if not use_halo:
+    if not use_halo or halo_mass_scale <= 0.0:
         return r_b0
-    alpha = 2.25
-    M_h = (3000.0 / (1.0 + z)) * M_g
-    r_h = 58.0 * PC_CM / (1.0 + z) * (M_h / M_SUN)**(1.0 / 3.0)
+    alpha = alpha_halo
+    z_eff = max(z, z_halo_freeze)
+    M_h = halo_mass_scale * (3000.0 / (1.0 + z_eff)) * M_g
+    r_h = 58.0 * PC_CM / (1.0 + z_eff) * (M_h / M_SUN)**(1.0 / 3.0)
     def rhs(r: float) -> float:
         if r >= r_h:
             return G_N * (M_g + M_h) / r
+        if abs(alpha - 2.0) < 1e-6:
+            return G_N * M_g / r + (G_N * M_h / r_h) * (1.0 + math.log(r_h / r))
         return G_N * M_g / r + (G_N * M_h / ((alpha - 2.0) * r)) * ((r / r_h)**(3.0 - alpha) - (3.0 - alpha) * (r / r_h))
     v2 = v_eff * v_eff
     r_max = G_N * (M_g + M_h) / v2
@@ -340,10 +345,14 @@ def ak17_drag_factor(beta_in: float) -> float:
     return math.exp(4.5 / (3.0 + max(beta_in, 0.0)**0.75)) / (((math.sqrt(1.0 + max(beta_in, 0.0)) + 1.0)**2) * lam_iso)
 
 def mdot_pr(M_g: float, z: float, rho_b: float, v_rel: float, cs_b: float, cs_in: float,
-            use_halo: bool = True, include_compton_drag: bool = False) -> tuple[float, float, float, float, str]:
+            use_halo: bool = True, include_compton_drag: bool = False,
+            alpha_halo: float = 2.25, z_halo_freeze: float = 0.0,
+            halo_mass_scale: float = 1.0) -> tuple[float, float, float, float, str]:
     rho_in, v_in, reg = pr_jump_conditions(rho_b, v_rel, cs_b, cs_in)
     v_eff = math.sqrt(v_in * v_in + cs_in * cs_in)
-    r_b_eff = solve_rB_eff(M_g, z, v_eff, use_halo=use_halo)
+    r_b_eff = solve_rB_eff(M_g, z, v_eff, use_halo=use_halo,
+                           alpha_halo=alpha_halo, z_halo_freeze=z_halo_freeze,
+                           halo_mass_scale=halo_mass_scale)
     drag = 1.0
     if include_compton_drag:
         U_cmb = A_RAD * T_cmb(z)**4
@@ -962,7 +971,9 @@ def solve_self_consistent_batch(M_g: float, z: float, xe_bg: float, T_bg: float,
                                 T_eval_mode: str = "at_rB", tol: float = SC_TOL_PROD,
                                 max_iter: int = SC_MAX_ITER_PROD, legacy_unaligned_E: bool = False,
                                 eval_final_at_cs_new: bool = True,
-                                adaptive_damp: bool = True) -> dict:
+                                adaptive_damp: bool = True,
+                                alpha_halo: float = 2.25, z_halo_freeze: float = 0.0,
+                                halo_mass_scale: float = 1.0) -> dict:
     """Iterate (c_{s,in} -> PR+halo Mdot -> L, SED -> 1D HII bubble -> c_{s,in}) across N_v velocities."""
     N_v = len(vr_arr)
     rho_b = rho_b_bar(z)
@@ -992,7 +1003,9 @@ def solve_self_consistent_batch(M_g: float, z: float, xe_bg: float, T_bg: float,
         for m_i, j in enumerate(idx):
             md, ri, vi, rb, _ = mdot_pr(
                 M_g, z, rho_b, float(vr_arr[j]), cs_b, float(cs_use[m_i]),
-                use_halo=use_halo, include_compton_drag=include_compton_drag
+                use_halo=use_halo, include_compton_drag=include_compton_drag,
+                alpha_halo=alpha_halo, z_halo_freeze=z_halo_freeze,
+                halo_mass_scale=halo_mass_scale,
             )
             md_sub[m_i] = md; ri_sub[m_i] = ri; rb_sub[m_i] = rb
             if sed_type == "adaf":
@@ -1035,7 +1048,9 @@ def solve_self_consistent_batch(M_g: float, z: float, xe_bg: float, T_bg: float,
                 cs_f = max(float(cs_out_arr[j]), 1.05 * cs_b)
                 md, ri, vi, rb, _ = mdot_pr(
                     M_g, z, rho_b, float(vr_arr[j]), cs_b, cs_f,
-                    use_halo=use_halo, include_compton_drag=include_compton_drag
+                    use_halo=use_halo, include_compton_drag=include_compton_drag,
+                    alpha_halo=alpha_halo, z_halo_freeze=z_halo_freeze,
+                    halo_mass_scale=halo_mass_scale,
                 )
                 if sed_type == "adaf":
                     eps = adaf_efficiency(md * C_LIGHT**2 / L_edd, delta=delta)
@@ -1270,7 +1285,9 @@ def run_sc_curve_global(M_ms: float, z_sc: np.ndarray, xe_sc: np.ndarray, Tb_sc:
                         warm_start_z: bool = True, tol: float = SC_TOL_PROD,
                         n_sub: int = ODE_NSUB_PROD, legacy_unaligned_E: bool = False,
                         eval_final_at_cs_new: bool = True, adaptive_damp: bool = True,
-                        max_iter: int = SC_MAX_ITER_PROD) -> dict:
+                        max_iter: int = SC_MAX_ITER_PROD,
+                        alpha_halo: float = 2.25, z_halo_freeze: float = 0.0,
+                        halo_mass_scale: float = 1.0) -> dict:
     M_g = M_ms * M_SUN
     L_edd = eddington_lum(M_g)
     x_v, w_v = build_v_quadrature(n_v, x_min=x_min, x_max=x_max)
@@ -1293,7 +1310,8 @@ def run_sc_curve_global(M_ms: float, z_sc: np.ndarray, xe_sc: np.ndarray, Tb_sc:
             use_cmb_cool=use_cmb_cool, include_compton_drag=include_compton_drag,
             cap_edd=cap_edd, T_eval_mode=T_eval_mode, tol=tol, max_iter=max_iter,
             legacy_unaligned_E=legacy_unaligned_E, eval_final_at_cs_new=eval_final_at_cs_new,
-            adaptive_damp=adaptive_damp,
+            adaptive_damp=adaptive_damp, alpha_halo=alpha_halo,
+            z_halo_freeze=z_halo_freeze, halo_mass_scale=halo_mass_scale,
         )
         if warm_start_z and sed_type == "adaf":
             cs_seed_vec = st["cs_in_kms"].copy()
@@ -1429,6 +1447,706 @@ def compute_rom08_comparison(bg: dict) -> dict:
     }
 
 
+def _joint_e100_worker(args: tuple) -> dict:
+    M_ms, z_tab, xe_tab, Tb_tab, bg, s_pca_thr, f_fid, f_nh, f_ag_prh = args
+    r_h = run_sc_curve_global(
+        M_ms, z_tab, xe_tab, Tb_tab, bg, s_pca_thr,
+        delta=0.1, sed_type="adaf", alpha_spec=0.9, E_min_eV=100.0,
+        use_halo=True, include_compton_drag=True, cap_edd=True, n_v=NV_SENS,
+    )
+    r_nh = run_sc_curve_global(
+        M_ms, z_tab, xe_tab, Tb_tab, bg, s_pca_thr,
+        delta=0.1, sed_type="adaf", alpha_spec=0.9, E_min_eV=100.0,
+        use_halo=False, include_compton_drag=True, cap_edd=True, n_v=NV_SENS,
+    )
+    r_e = r_h["f95_eddcap"] / f_fid
+    r_n = f_nh / f_fid
+    r_j = r_nh["f95_eddcap"] / f_fid
+    return {
+        "M_Msun": M_ms,
+        "f95_fid_drag": f_fid,
+        "f95_E100_halo_drag": r_h["f95_eddcap"],
+        "f95_nohalo_drag": f_nh,
+        "f95_E100_nohalo_drag": r_nh["f95_eddcap"],
+        "ratio_E100_drag_to_fid": r_e,
+        "ratio_nohalo_drag_to_fid": r_n,
+        "ratio_joint_to_fid": r_j,
+        "ratio_joint_to_independent_product": r_j / (r_e * r_n),
+        "ratio_nohalo_at_E100": r_nh["f95_eddcap"] / r_h["f95_eddcap"],
+        "ratio_joint_to_agius_PR_halo": r_nh["f95_eddcap"] / f_ag_prh,
+    }
+
+
+def compute_joint_e100_nohalo_drag(
+    z_tab: np.ndarray,
+    xe_tab: np.ndarray,
+    Tb_tab: np.ndarray,
+    bg: dict,
+    s_pca_thr: float,
+    mass_bench: list[dict],
+    cached_disk_drag: dict,
+    cached_disk_nohalo_drag: dict,
+    workers: int = 1,
+    masses: tuple[float, ...] = (30.0, 100.0, 1000.0, 10000.0),
+) -> list[dict]:
+    """Quantify cross-interaction between E_min=100 eV SED floor and use_halo=False (with drag)."""
+    mb_map = {float(m["M_Msun"]): m for m in mass_bench}
+    jobs = [
+        (M_ms, z_tab, xe_tab, Tb_tab, bg, s_pca_thr,
+         cached_disk_drag[M_ms]["f95_eddcap"],
+         cached_disk_nohalo_drag[M_ms]["f95_eddcap"],
+         mb_map[M_ms]["agius_pr_halo"])
+        for M_ms in masses
+    ]
+    if workers > 1:
+        with ProcessPoolExecutor(max_workers=workers) as ex:
+            rows = list(ex.map(_joint_e100_worker, jobs))
+    else:
+        rows = [_joint_e100_worker(j) for j in jobs]
+    return rows
+
+
+def compute_bhl_halo_diagnostic(
+    M_grid: list[float],
+    z_tab: np.ndarray,
+    xe_tab: np.ndarray,
+    Tb_tab: np.ndarray,
+    bg: dict,
+    f_anchor: float,
+    d_tau_thr: float,
+    s_pca_thr: float,
+    mass_bench: list[dict],
+    cached_disk_drag: dict,
+    cached_disk_nohalo_drag: dict,
+    cached_sph: dict,
+    d3_table: list[dict],
+    workers: int = 1,
+) -> dict:
+    """
+    Reproducible diagnostic decomposing the BHL (2.15x-2.33x) and BHL+halo
+    (1.80x-7.18x) validation offsets vs Agius et al. (2024, arXiv:2403.18895)
+    and quantifying their implications for our self-consistent mini-halo limits.
+    """
+    t0 = time.time()
+    # 1. Verify solve_rB_eff halo boost factor against Agius+24 Fig. 3 (BHL & PR)
+    halo_boost = {"BHL": {}, "PR_cs23": {}, "SC_drag": {}}
+    for M_ms in (10.0, 100.0, 1000.0, 10000.0):
+        M_g = M_ms * M_SUN
+        key = str(int(M_ms))
+        bhl_row, pr_row, sc_row = {}, {}, {}
+        p_drag = cached_disk_drag[M_ms]
+        z_p = np.array(p_drag["z"])
+        cs_p = np.array(p_drag["cs_in_kms"])
+        for z_t in (1000.0, 300.0, 100.0, 30.0, 15.0):
+            xe = float(np.interp(z_t, bg["z"][::-1], bg["xe"][::-1]))
+            Tb = float(np.interp(z_t, bg["z"][::-1], bg["Tb"][::-1]))
+            vr = float(v_rms_cgs(z_t))
+            csb = cs_bg(Tb, xe, 5.0 / 3.0)
+            rb_bar = rho_b_bar(z_t)
+            md0_b, _ = mdot_bhl(M_g, z_t, rb_bar, vr, csb, 0.01, False)
+            mdh_b, _ = mdot_bhl(M_g, z_t, rb_bar, vr, csb, 0.01, True)
+            md0_p, *_ = mdot_pr(M_g, z_t, rb_bar, vr, csb, 23.0e5, use_halo=False)
+            mdh_p, *_ = mdot_pr(M_g, z_t, rb_bar, vr, csb, 23.0e5, use_halo=True)
+            csk_sc = float(np.interp(z_t, z_p[::-1], cs_p[::-1]))
+            md0_s, *_ = mdot_pr(M_g, z_t, rb_bar, vr, csb, max(csk_sc * 1e5, 1.05 * csb), use_halo=False, include_compton_drag=True)
+            mdh_s, *_ = mdot_pr(M_g, z_t, rb_bar, vr, csb, max(csk_sc * 1e5, 1.05 * csb), use_halo=True, include_compton_drag=True)
+            zk = str(int(z_t))
+            bhl_row[zk] = mdh_b / md0_b
+            pr_row[zk] = mdh_p / md0_p
+            sc_row[zk] = mdh_s / md0_s
+        halo_boost["BHL"][key] = bhl_row
+        halo_boost["PR_cs23"][key] = pr_row
+        halo_boost["SC_drag"][key] = sc_row
+
+    # 2. AK17 Eq. (44) equilibrium deposition fraction f_eff_eq(z) = cH / (7 + cH)
+    ak17_feff = []
+    for z_t in (1000.0, 600.0, 300.0, 200.0, 100.0, 50.0, 30.0, 20.0, 15.0):
+        cH = 0.1 * C_LIGHT * SIGMA_T * n_H_bar(z_t) / hubble(z_t)
+        ak17_feff.append({"z": z_t, "c_H": float(cH), "f_eff_eq": float(cH / (7.0 + cH))})
+
+    # 3. Single-parameter OTS (constant f_eff) recalibration anchored at PR(1000 Msun)
+    L_anc = np.array([mean_luminosity_fixed(1000 * M_SUN, float(zz), float(xx), float(tt), "PR", 23.0, 0.1, False, NV_PROD)
+                      for zz, xx, tt in zip(z_tab, xe_tab, Tb_tab)])
+    def inj_anc(z, x, T):
+        if z < z_tab[-1] or z > z_tab[0]:
+            return 0.0
+        lz = np.interp(z, z_tab[::-1], np.log10(np.maximum(L_anc[::-1], 1e-40)))
+        return f_anchor * (rho_dm_bar(z) / (1000 * M_SUN)) * (10.0**lz)
+    rec_ots_anc = solve_recombination(bg["z"], rho_inj_fn=inj_anc, dep_mode="ots_ck04", n_sub=ODE_NSUB_PROD)
+    dt_ots_thr, sp_ots_thr = cmb_effective_signal(bg["z"], rec_ots_anc["xe"] - bg["xe"])
+
+    cs_sweep_ots = []
+    for csk, pub in ((10.0, 1.20e-6), (23.0, f_anchor), (50.0, 2.49e-2)):
+        Lz = np.array([mean_luminosity_fixed(1000 * M_SUN, float(zz), float(xx), float(tt), "PR", csk, 0.1, False, NV_PROD)
+                       for zz, xx, tt in zip(z_tab, xe_tab, Tb_tab)])
+        fo = solve_f95_for_L_table(1000 * M_SUN, z_tab, Lz, bg, sp_ots_thr, dep_mode="ots_ck04", use_pca=True, n_sub=ODE_NSUB_PROD)["f95"]
+        cs_sweep_ots.append({"cs_in_kms": csk, "f95_ots": fo, "f95_agius24": pub, "ratio_to_pub": fo / pub})
+
+    delta_sweep_ots = []
+    for dlt, pub in ((0.5, 3.52e-5), (0.1, f_anchor), (0.001, 2.70e-4)):
+        Lz = np.array([mean_luminosity_fixed(1000 * M_SUN, float(zz), float(xx), float(tt), "PR", 23.0, dlt, False, NV_PROD)
+                       for zz, xx, tt in zip(z_tab, xe_tab, Tb_tab)])
+        fo = solve_f95_for_L_table(1000 * M_SUN, z_tab, Lz, bg, sp_ots_thr, dep_mode="ots_ck04", use_pca=True, n_sub=ODE_NSUB_PROD)["f95"]
+        delta_sweep_ots.append({"delta": dlt, "f95_ots": fo, "f95_agius24": pub, "ratio_to_pub": fo / pub})
+
+    # Helper for dtau redshift breakdown at a given (L_of_z, f_val, dep_mode)
+    def dtau_breakdown(M_g: float, z_g: np.ndarray, L_g: np.ndarray, f_val: float, dep_mode: str) -> dict:
+        order = np.argsort(z_g)
+        zga = z_g[order]
+        lga = np.log10(np.maximum(L_g[order], 1e-40))
+        def r_fn(z, x, T):
+            if z < zga[0] or z > zga[-1]:
+                return 0.0
+            return f_val * (rho_dm_bar(z) / M_g) * (10.0**np.interp(z, zga, lga))
+        rec = solve_recombination(bg["z"], rho_inj_fn=r_fn, dep_mode=dep_mode, n_sub=ODE_NSUB_PROD)
+        z = bg["z"][::-1]
+        dx = np.maximum((rec["xe"] - bg["xe"])[::-1], 0.0)
+        dtau_dz = C_LIGHT * SIGMA_T * n_H_bar(z) * dx / ((1.0 + z) * hubble(z))
+        def seg(a, b):
+            m = (z >= a) & (z <= b)
+            return float(np.trapezoid(dtau_dz[m], z[m]))
+        tot = max(seg(20.0, 1050.0), 1e-30)
+        return {
+            "d_tau_total": tot,
+            "frac_z20_100": seg(20.0, 100.0) / tot,
+            "frac_z100_300": seg(100.0, 300.0) / tot,
+            "frac_z300_1050": seg(300.0, 1050.0) / tot,
+            "Tb_z50_K": float(np.interp(50.0, z, rec["Tb"][::-1])),
+        }
+
+    # 4. Mass-by-mass OTS validation, live IGM back-reaction on BHL+halo, and SC mini-halo implications
+    x_v64, w_v64 = build_v_quadrature(NV_SENS)
+    cs_grid_kms = np.geomspace(0.05, 50.0, 32)
+    lcs_grid = np.log10(cs_grid_kms)
+    z_asc = z_tab[::-1]
+
+    ots_mass_rows = []
+    bhl_halo_decomp = []
+    dtau_z_rows = []
+    sc_implications = []
+
+    for mb, d3 in zip(mass_bench, d3_table):
+        M_ms = mb["M_Msun"]
+        M_g = M_ms * M_SUN
+        L_edd = eddington_lum(M_g)
+
+        # Static OTS validation across PR, PR_halo, BHL, BHL_halo, AK17_coll (matched N_v = 128)
+        L_pr = np.array([mean_luminosity_fixed(M_g, float(zz), float(xx), float(tt), "PR", 23.0, 0.1, False, NV_PROD)
+                         for zz, xx, tt in zip(z_tab, xe_tab, Tb_tab)])
+        L_prh = np.array([mean_luminosity_fixed(M_g, float(zz), float(xx), float(tt), "PR", 23.0, 0.1, True, NV_PROD)
+                          for zz, xx, tt in zip(z_tab, xe_tab, Tb_tab)])
+        L_bhl = np.array([mean_luminosity_fixed(M_g, float(zz), float(xx), float(tt), "BHL", 23.0, 0.1, False, NV_PROD)
+                          for zz, xx, tt in zip(z_tab, xe_tab, Tb_tab)])
+        L_bhlh = np.array([mean_luminosity_fixed(M_g, float(zz), float(xx), float(tt), "BHL", 23.0, 0.1, True, NV_PROD)
+                           for zz, xx, tt in zip(z_tab, xe_tab, Tb_tab)])
+        L_akc = np.array([mean_luminosity_fixed(M_g, float(zz), float(xx), float(tt), "AK17_coll", 23.0, 0.1, False, NV_PROD)
+                          for zz, xx, tt in zip(z_tab, xe_tab, Tb_tab)])
+
+        f_pr_o = solve_f95_for_L_table(M_g, z_tab, L_pr, bg, sp_ots_thr, dep_mode="ots_ck04", use_pca=True, n_sub=ODE_NSUB_PROD)["f95"]
+        f_prh_o = solve_f95_for_L_table(M_g, z_tab, L_prh, bg, sp_ots_thr, dep_mode="ots_ck04", use_pca=True, n_sub=ODE_NSUB_PROD)["f95"]
+        f_bhl_o = solve_f95_for_L_table(M_g, z_tab, L_bhl, bg, sp_ots_thr, dep_mode="ots_ck04", use_pca=True, n_sub=ODE_NSUB_PROD)["f95"]
+        f_bhlh_o_stat = solve_f95_for_L_table(M_g, z_tab, L_bhlh, bg, sp_ots_thr, dep_mode="ots_ck04", use_pca=True, n_sub=ODE_NSUB_PROD)["f95"]
+        f_bhlh_ak_tau = solve_f95_for_L_table(M_g, z_tab, L_bhlh, bg, d_tau_thr, dep_mode="ak17_ck04", use_pca=False, n_sub=ODE_NSUB_PROD)["f95"]
+        f_akc_o = solve_f95_for_L_table(M_g, z_tab, L_akc, bg, sp_ots_thr, dep_mode="ots_ck04", use_pca=True, n_sub=ODE_NSUB_PROD)["f95"]
+
+        # Live IGM thermal back-reaction table L_BHL_halo(z, cs_b)
+        L_tab = np.zeros((len(z_tab), len(cs_grid_kms)))
+        for iz, zz in enumerate(z_tab):
+            vr_arr = x_v64 * v_rms_cgs(zz)
+            rho_b = rho_b_bar(zz)
+            for ic, csk in enumerate(cs_grid_kms):
+                cs_cgs = float(csk) * 1e5
+                tot = 0.0
+                for vr, w in zip(vr_arr, w_v64):
+                    md, _ = mdot_bhl(M_g, float(zz), rho_b, float(vr), cs_cgs, lam=0.01, use_halo=True)
+                    eps = adaf_efficiency(md * C_LIGHT**2 / L_edd, delta=0.1)
+                    tot += w * (eps * md * C_LIGHT**2)
+                L_tab[iz, ic] = math.log10(max(tot, 1e-40))
+        L_asc = L_tab[::-1, :]
+
+        def interp_L_live(z: float, x: float, T: float) -> float:
+            if z < z_asc[0] or z > z_asc[-1]:
+                return 0.0
+            cs_k = cs_bg(T, x, 5.0 / 3.0) / 1e5
+            lcs = min(max(math.log10(max(cs_k, 1e-3)), lcs_grid[0]), lcs_grid[-1])
+            iz = min(max(int(np.searchsorted(z_asc, z)) - 1, 0), len(z_asc) - 2)
+            tz = (z - z_asc[iz]) / (z_asc[iz + 1] - z_asc[iz])
+            ic = min(max(int(np.searchsorted(lcs_grid, lcs)) - 1, 0), len(lcs_grid) - 2)
+            tc = (lcs - lcs_grid[ic]) / (lcs_grid[ic + 1] - lcs_grid[ic])
+            lL = ((1.0 - tz) * (1.0 - tc) * L_asc[iz, ic] + tz * (1.0 - tc) * L_asc[iz + 1, ic]
+                  + (1.0 - tz) * tc * L_asc[iz, ic + 1] + tz * tc * L_asc[iz + 1, ic + 1])
+            return 10.0**lL
+
+        def solve_live(dep_mode: str, use_pca: bool, thr: float) -> float:
+            def ev(f_pbh: float) -> float:
+                rec = solve_recombination(
+                    bg["z"],
+                    rho_inj_fn=lambda z, x, T: f_pbh * (rho_dm_bar(z) / M_g) * interp_L_live(z, x, T),
+                    dep_mode=dep_mode, n_sub=ODE_NSUB_PROD,
+                )
+                return cmb_effective_signal(bg["z"], rec["xe"] - bg["xe"])[1 if use_pca else 0]
+            if ev(1.0) < thr:
+                return 1.0
+            lo, hi = -10.5, 0.0
+            for _ in range(18):
+                mid = 0.5 * (lo + hi)
+                if ev(10.0**mid) > thr:
+                    hi = mid
+                else:
+                    lo = mid
+            return float(10.0**(0.5 * (lo + hi)))
+
+        f_bhlh_ak_live_pca = solve_live("ak17_ck04", True, s_pca_thr)
+        f_bhlh_ak_live_tau = solve_live("ak17_ck04", False, d_tau_thr)
+        f_bhlh_ots_live_pca = solve_live("ots_ck04", True, sp_ots_thr)
+        f_bhlh_ots_live_tau = solve_live("ots_ck04", False, dt_ots_thr)
+
+        ag_bh = mb["agius_bhl_halo"]
+        ots_mass_rows.append({
+            "M_Msun": M_ms,
+            "PR_ots": f_pr_o, "PR_ots_ratio": f_pr_o / mb["agius_pr"],
+            "PR_halo_ots": f_prh_o, "PR_halo_ots_ratio": f_prh_o / mb["agius_pr_halo"],
+            "BHL_ots": f_bhl_o, "BHL_ots_ratio": f_bhl_o / mb["agius_bhl"],
+            "AK17_coll_ots": f_akc_o,
+            "AK17_coll_ots_ratio": (f_akc_o / mb["agius_conservative_sph"]) if mb["agius_conservative_sph"] else None,
+        })
+        bhl_halo_decomp.append({
+            "M_Msun": M_ms,
+            "agius_bhl_halo": ag_bh,
+            "ak17_static_pca": mb["BHL_halo"], "ratio_ak17_static_pca": mb["BHL_halo"] / ag_bh,
+            "ak17_static_tau": f_bhlh_ak_tau, "ratio_ak17_static_tau": f_bhlh_ak_tau / ag_bh,
+            "ak17_live_pca": f_bhlh_ak_live_pca, "ratio_ak17_live_pca": f_bhlh_ak_live_pca / ag_bh,
+            "ak17_live_tau": f_bhlh_ak_live_tau, "ratio_ak17_live_tau": f_bhlh_ak_live_tau / ag_bh,
+            "ots_static_pca": f_bhlh_o_stat, "ratio_ots_static_pca": f_bhlh_o_stat / ag_bh,
+            "ots_live_pca": f_bhlh_ots_live_pca, "ratio_ots_live_pca": f_bhlh_ots_live_pca / ag_bh,
+            "ots_live_tau": f_bhlh_ots_live_tau, "ratio_ots_live_tau": f_bhlh_ots_live_tau / ag_bh,
+        })
+
+        # SC mini-halo implications: deposition/PCA sensitivity, no-halo comparison, live IGM, r_S/r_B_eff
+        p_drag = cached_disk_drag[M_ms]
+        p_nh = cached_disk_nohalo_drag[M_ms]
+        p_sph = cached_sph[M_ms]
+        z_p = np.array(p_drag["z"])
+        L_drag = np.array(p_drag["L_erg_s"])
+        L_nh = np.array(p_nh["L_erg_s"])
+
+        f_sc_ak_pca = p_drag["f95_eddcap"]
+        f_sc_ak_tau = solve_f95_for_L_table(M_g, z_p, L_drag, bg, d_tau_thr, dep_mode="ak17_ck04", use_pca=False, n_sub=ODE_NSUB_PROD)["f95"]
+        f_sc_ots_pca = solve_f95_for_L_table(M_g, z_p, L_drag, bg, sp_ots_thr, dep_mode="ots_ck04", use_pca=True, n_sub=ODE_NSUB_PROD)["f95"]
+        f_sc_ots_tau = solve_f95_for_L_table(M_g, z_p, L_drag, bg, dt_ots_thr, dep_mode="ots_ck04", use_pca=False, n_sub=ODE_NSUB_PROD)["f95"]
+        f_nh_ak_pca = p_nh["f95_eddcap"]
+        f_nh_ots_pca = solve_f95_for_L_table(M_g, z_p, L_nh, bg, sp_ots_thr, dep_mode="ots_ck04", use_pca=True, n_sub=ODE_NSUB_PROD)["f95"]
+
+        # Coupled PR_heated_drag under OTS (to quantify low-z deposition bias on coupled headline curve!)
+        def eval_coupled_ots(f_pbh: float) -> float:
+            Lz = np.zeros(len(z_p))
+            for iz, zz in enumerate(z_p):
+                rr = disk_formation_ratio(M_g, float(zz), f_pbh, p_drag["rB_pr_cm"][iz], d_ref_pc=0.05)
+                w_d = 1.0 / (1.0 + math.exp(-max(min(math.log10(max(rr, 1e-30)) / 0.3, 40.0), -40.0)))
+                Lz[iz] = w_d * p_drag["L_eddcap_erg_s"][iz] + (1.0 - w_d) * p_sph["L_eddcap_erg_s"][iz]
+            def r_fn(z, x, T):
+                if z < z_p[-1] or z > z_p[0]:
+                    return 0.0
+                lz = np.interp(z, z_p[::-1], np.log10(np.maximum(Lz[::-1], 1e-40)))
+                return f_pbh * (rho_dm_bar(z) / M_g) * (10.0**lz)
+            rec = solve_recombination(bg["z"], rho_inj_fn=r_fn, dep_mode="ots_ck04", n_sub=ODE_NSUB_PROD)
+            return cmb_effective_signal(bg["z"], rec["xe"] - bg["xe"])[1]
+        if eval_coupled_ots(1.0) < sp_ots_thr:
+            f_coup_ots = 1.0
+        else:
+            fg = np.linspace(-11.0, 0.0, 45)
+            sg = np.array([eval_coupled_ots(10.0**lf) for lf in fg])
+            cross = np.where(sg > sp_ots_thr)[0]
+            if len(cross) == 0:
+                f_coup_ots = 1.0
+            else:
+                assert cross[0] > 0, f"Coupled OTS floor hit at M={M_ms}"
+                lo, hi = fg[cross[0] - 1], fg[cross[0]]
+                for _ in range(16):
+                    mid = 0.5 * (lo + hi)
+                    if eval_coupled_ots(10.0**mid) > sp_ots_thr:
+                        hi = mid
+                    else:
+                        lo = mid
+                f_coup_ots = float(10.0**(0.5 * (lo + hi)))
+
+        # Live global IGM back-reaction test on SC_fid_drag
+        order_p = np.argsort(z_p)
+        zp_a = z_p[order_p]
+        lL_a = np.log10(np.maximum(L_drag[order_p], 1e-40))
+        rec_sc_h = solve_recombination(
+            bg["z"],
+            rho_inj_fn=lambda z, x, T: 0.0 if (z < zp_a[0] or z > zp_a[-1]) else f_sc_ak_pca * (rho_dm_bar(z) / M_g) * (10.0**np.interp(z, zp_a, lL_a)),
+            dep_mode="ak17_ck04", n_sub=ODE_NSUB_PROD,
+        )
+        xe_h_p = np.interp(z_p[::-1], rec_sc_h["z"][::-1], rec_sc_h["xe"][::-1])[::-1]
+        Tb_h_p = np.interp(z_p[::-1], rec_sc_h["z"][::-1], rec_sc_h["Tb"][::-1])[::-1]
+        cs_p_arr = np.array(p_drag["cs_in_kms"])
+        L_unpert = np.zeros(len(z_p))
+        L_heated = np.zeros(len(z_p))
+        for iz, (zz, csk) in enumerate(zip(z_p, cs_p_arr)):
+            xe0 = float(np.interp(zz, bg["z"][::-1], bg["xe"][::-1]))
+            Tb0 = float(np.interp(zz, bg["z"][::-1], bg["Tb"][::-1]))
+            rho_b = rho_b_bar(zz)
+            vr_arr = x_v64 * v_rms_cgs(zz)
+            for csb, arr in ((cs_bg(Tb0, xe0, 5.0 / 3.0), L_unpert), (cs_bg(Tb_h_p[iz], xe_h_p[iz], 5.0 / 3.0), L_heated)):
+                tot = 0.0
+                for vr, w in zip(vr_arr, w_v64):
+                    md, *_ = mdot_pr(M_g, float(zz), rho_b, float(vr), csb, max(float(csk) * 1e5, 1.05 * csb),
+                                     use_halo=True, include_compton_drag=True)
+                    eps = adaf_efficiency(md * C_LIGHT**2 / L_edd, delta=0.1)
+                    tot += w * min(eps * md * C_LIGHT**2, L_edd)
+                arr[iz] = tot
+        f_ig0 = solve_f95_for_L_table(M_g, z_p, L_unpert, bg, s_pca_thr, dep_mode="ak17_ck04", use_pca=True, n_sub=ODE_NSUB_PROD)["f95"]
+        f_ig1 = solve_f95_for_L_table(M_g, z_p, L_heated, bg, s_pca_thr, dep_mode="ak17_ck04", use_pca=True, n_sub=ODE_NSUB_PROD)["f95"]
+
+        # r_S / r_B_eff self-consistency check at v_rms across z = 30..1000
+        rs_rb = {}
+        for z_t in (1000.0, 600.0, 300.0, 100.0, 30.0):
+            xe0 = float(np.interp(z_t, bg["z"][::-1], bg["xe"][::-1]))
+            Tb0 = float(np.interp(z_t, bg["z"][::-1], bg["Tb"][::-1]))
+            vr = float(v_rms_cgs(z_t))
+            st = solve_self_consistent_state(M_g, z_t, xe0, Tb0, vr, delta=0.1, use_halo=True, include_compton_drag=True, cap_edd=True)
+            csb = cs_bg(Tb0, xe0, 5.0 / 3.0)
+            _, ri, _, rb, _ = mdot_pr(M_g, z_t, rho_b_bar(z_t), vr, csb, max(st["cs_in_kms"] * 1e5, 1.05 * csb),
+                                      use_halo=True, include_compton_drag=True)
+            eq = solve_bubble_equilibrium(M_g, z_t, ri, rb, st["L"], sed_type="adaf", alpha_spec=0.9, E_min_eV=13.6)
+            rs_rb[str(int(z_t))] = float(eq["r_S_over_rB"])
+
+        dtau_z_rows.append({
+            "M_Msun": M_ms,
+            "PR": dtau_breakdown(M_g, z_tab, L_pr, mb["PR_cs23"], "ak17_ck04"),
+            "PR_halo": dtau_breakdown(M_g, z_tab, L_prh, mb["PR_cs23_halo"], "ak17_ck04"),
+            "BHL": dtau_breakdown(M_g, z_tab, L_bhl, mb["BHL"], "ak17_ck04"),
+            "BHL_halo_static": dtau_breakdown(M_g, z_tab, L_bhlh, mb["BHL_halo"], "ak17_ck04"),
+            "SC_fid_drag": dtau_breakdown(M_g, z_p, L_drag, f_sc_ak_pca, "ak17_ck04"),
+            "SC_nohalo_drag": dtau_breakdown(M_g, z_p, L_nh, f_nh_ak_pca, "ak17_ck04"),
+        })
+        sc_implications.append({
+            "M_Msun": M_ms,
+            "f95_SC_fid_drag_ak17_pca": f_sc_ak_pca,
+            "f95_SC_fid_drag_ak17_tau": f_sc_ak_tau,
+            "f95_SC_fid_drag_ots_pca": f_sc_ots_pca,
+            "f95_SC_fid_drag_ots_tau": f_sc_ots_tau,
+            "ratio_ak17_tau_to_ak17_pca": f_sc_ak_tau / f_sc_ak_pca,
+            "ratio_ots_pca_to_ak17_pca": f_sc_ots_pca / f_sc_ak_pca,
+            "ratio_ots_tau_to_ak17_pca": f_sc_ots_tau / f_sc_ak_pca,
+            "f95_SC_nohalo_drag_ak17_pca": f_nh_ak_pca,
+            "f95_SC_nohalo_drag_ots_pca": f_nh_ots_pca,
+            "halo_tightening_drag_ak17": f_nh_ak_pca / f_sc_ak_pca,
+            "halo_tightening_drag_ots": f_nh_ots_pca / f_sc_ots_pca,
+            "f95_coupled_PR_drag_ak17_pca": d3["f95_coupled_PR_heated_drag"],
+            "f95_coupled_PR_drag_ots_pca": f_coup_ots,
+            "ratio_coupled_ots_to_ak17": f_coup_ots / d3["f95_coupled_PR_heated_drag"],
+            "f95_coupled_nohalo_drag_ak17_pca": d3["f95_coupled_PR_heated_nohalo_drag"],
+            "coupled_halo_tightening_ak17": d3["f95_coupled_PR_heated_nohalo_drag"] / d3["f95_coupled_PR_heated_drag"],
+            "live_igm_backreaction_ratio_SC_drag": f_ig1 / f_ig0,
+            "rS_over_rB_eff_vrms": rs_rb,
+        })
+        print(
+            f"  [BHL+halo diag M={M_ms:6.0f}] BHLh(ak_stat={mb['BHL_halo']/ag_bh:.2f}x, ots_live_pca={f_bhlh_ots_live_pca/ag_bh:.2f}x, ots_live_tau={f_bhlh_ots_live_tau/ag_bh:.2f}x) | "
+            f"SC_drag(ots/ak={f_sc_ots_pca/f_sc_ak_pca:.2f}x, nohalo/halo={f_nh_ak_pca/f_sc_ak_pca:.2f}x, liveIGM={f_ig1/f_ig0:.4f}, min_rS/rB={min(rs_rb.values()):.1f})",
+            flush=True,
+        )
+
+    # 5. Exact AK17 Eq.(44) rho_dep/rho_inj contrast on PR(1000) vs BHL(1000),
+    #    multi-group redshifting X-ray photoionization+Compton transport,
+    #    DM mini-halo profile/freeze sensitivity, and fixed-point tol audit at M=3000.
+    M1000_g = 1000.0 * M_SUN
+    ak17_pr_vs_bhl = {}
+    for mdl in ("PR", "BHL"):
+        Lz_m = np.array([mean_luminosity_fixed(M1000_g, float(zz), float(xx), float(tt), mdl, 23.0, 0.1, False, NV_PROD)
+                         for zz, xx, tt in zip(z_tab, xe_tab, Tb_tab)])
+        zg_a = z_tab[::-1]; lg_a = np.log10(np.maximum(Lz_m[::-1], 1e-40))
+        def rfn_m(z, x, T, _zg=zg_a, _lg=lg_a):
+            if z < _zg[0] or z > _zg[-1]:
+                return 0.0
+            return 1e-4 * (rho_dm_bar(z) / M1000_g) * (10.0**np.interp(z, _zg, _lg))
+        rec_m = solve_recombination(bg["z"], rho_inj_fn=rfn_m, dep_mode="ak17_ck04", n_sub=ODE_NSUB_PROD)
+        ak17_pr_vs_bhl[mdl] = {
+            str(int(zt)): float(np.interp(zt, rec_m["z"][::-1], rec_m["rho_dep"][::-1])) / max(rfn_m(zt, 0.0, 0.0), 1e-40)
+            for zt in (1000.0, 600.0, 300.0, 200.0, 100.0, 50.0, 30.0)
+        }
+
+    # Exact semi-Lagrangian multi-group cosmological X-ray redshifting transport
+    # for BHL-like rho_inj ~ (1+z)^3, ADAF spectrum E^-0.9 exp(-E/100 keV)
+    def run_xray_transport(E_min_eV_x: float) -> dict:
+        la0, la1 = -math.log(1601.0), -math.log(11.0)
+        n_t = int(round((la1 - la0) / 0.025))
+        d = (la1 - la0) / n_t
+        la_g = la0 + np.arange(n_t + 1) * d
+        z_g = np.exp(-la_g) - 1.0
+        a_g = np.exp(la_g)
+        H_g = hubble(z_g)
+        nH_g = n_H_bar(z_g)
+        xe_g = np.interp(z_g[::-1], bg["z"][::-1], bg["xe"][::-1])[::-1]
+        lnE0 = math.log(20.0)
+        n_E = int(math.ceil((math.log(1e6) - lnE0) / d)) + 1
+        E_eV = np.exp(lnE0 + np.arange(n_E) * d)
+        s_HI = sigma_HI_cm2(E_eV)
+        s_HeI = sigma_HeI_cm2(E_eV)
+        x_kn = E_eV * EV_ERG / (M_E * C_LIGHT**2)
+        sigma_kn = SIGMA_T * (
+            (1.0 + x_kn) / (x_kn**3) * (2.0 * x_kn * (1.0 + x_kn) / (1.0 + 2.0 * x_kn) - np.log(1.0 + 2.0 * x_kn))
+            + np.log(1.0 + 2.0 * x_kn) / (2.0 * x_kn) - (1.0 + 3.0 * x_kn) / ((1.0 + 2.0 * x_kn)**2)
+        )
+        sigma_comp_E = sigma_kn * (x_kn / (1.0 + 2.5 * x_kn))
+        m_sp = E_eV >= E_min_eV_x
+        w_spec = np.zeros(n_E)
+        w_spec[m_sp] = (E_eV[m_sp]**0.1) * np.exp(-E_eV[m_sp] / 1e5)
+        w_spec /= np.sum(w_spec * d)
+        u = np.zeros(n_E)
+        rd_arr = np.zeros(n_t + 1)
+        ri_arr = (1.0 + z_g)**3
+        for i in range(n_t + 1):
+            H = H_g[i]; nH = nH_g[i]; xe = xe_g[i]; a = a_g[i]; ri = ri_arr[i]
+            tau_tot = (C_LIGHT / H) * (nH * (1.0 - xe) * s_HI + F_HE * nH * s_HeI + nH * (1.0 + 2.0 * F_HE) * sigma_comp_E)
+            inj_u = (a**3) * (ri / H) * w_spec
+            decay = np.exp(-np.minimum(tau_tot * d, 500.0))
+            u_after = u * decay + np.where(tau_tot * d > 1e-6, inj_u * (1.0 - decay) / np.maximum(tau_tot, 1e-30), inj_u * d)
+            rd_arr[i] = (H / (a**3)) * (float(np.sum(u + inj_u * d - u_after)) + float(u_after[0]))
+            u_next = np.zeros(n_E)
+            u_next[:-1] = u_after[1:] * math.exp(-d)
+            u = u_next
+        feff = rd_arr / np.maximum(ri_arr, 1e-30)
+        return {str(int(zt)): float(np.interp(zt, z_g[::-1], feff[::-1])) for zt in (1000.0, 600.0, 300.0, 200.0, 100.0, 50.0, 30.0, 20.0)}
+
+    rec_ak_z3 = solve_recombination(bg["z"], rho_inj_fn=lambda z, x, T: (1.0 + z)**3, dep_mode="ak17_ck04", n_sub=ODE_NSUB_PROD)
+    feff_ak_z3 = {
+        str(int(zt)): float(np.interp(zt, rec_ak_z3["z"][::-1], (rec_ak_z3["rho_dep"] / ((1.0 + rec_ak_z3["z"])**3))[::-1]))
+        for zt in (1000.0, 600.0, 300.0, 200.0, 100.0, 50.0, 30.0, 20.0)
+    }
+    xray_transport = {
+        "E_min_5keV_feff": run_xray_transport(5000.0),
+        "E_min_100eV_feff": run_xray_transport(100.0),
+        "AK17_z3_feff": feff_ak_z3,
+    }
+
+    # Apply exact multi-group redshifting X-ray transport to actual PR, PR+halo, BHL, and SC_fid_drag
+    # luminosity histories (single-parameter calibrated at PR(1000 Msun))
+    la0_x, la1_x = -math.log(1601.0), -math.log(11.0)
+    nt_x = int(round((la1_x - la0_x) / 0.025))
+    dx_x = (la1_x - la0_x) / nt_x
+    la_gx = la0_x + np.arange(nt_x + 1) * dx_x
+    z_gx = np.exp(-la_gx) - 1.0
+    a_gx = np.exp(la_gx)
+    H_gx = hubble(z_gx)
+    nH_gx = n_H_bar(z_gx)
+    xe_gx = np.interp(z_gx[::-1], bg["z"][::-1], bg["xe"][::-1])[::-1]
+    lnE0_x = math.log(20.0)
+    nE_x = int(math.ceil((math.log(1e6) - lnE0_x) / dx_x)) + 1
+    E_x = np.exp(lnE0_x + np.arange(nE_x) * dx_x)
+    sHI_x = sigma_HI_cm2(E_x); sHeI_x = sigma_HeI_cm2(E_x)
+    xkn_x = E_x * EV_ERG / (M_E * C_LIGHT**2)
+    skn_x = SIGMA_T * (
+        (1.0 + xkn_x) / (xkn_x**3) * (2.0 * xkn_x * (1.0 + xkn_x) / (1.0 + 2.0 * xkn_x) - np.log(1.0 + 2.0 * xkn_x))
+        + np.log(1.0 + 2.0 * xkn_x) / (2.0 * xkn_x) - (1.0 + 3.0 * xkn_x) / ((1.0 + 2.0 * xkn_x)**2)
+    )
+    scE_x = skn_x * (xkn_x / (1.0 + 2.5 * xkn_x))
+    tau_mat_x = (C_LIGHT / H_gx[:, None]) * (
+        (nH_gx * (1.0 - xe_gx))[:, None] * sHI_x[None, :]
+        + (F_HE * nH_gx)[:, None] * sHeI_x[None, :]
+        + (nH_gx * (1.0 + 2.0 * F_HE))[:, None] * scE_x[None, :]
+    )
+    dec_mat_x = np.exp(-np.minimum(tau_mat_x * dx_x, 500.0))
+    sf_mat_x = np.where(tau_mat_x * dx_x > 1e-6, (1.0 - dec_mat_x) / np.maximum(tau_mat_x, 1e-30), dx_x)
+
+    def _xray_rho_dep1(M_g: float, zg_in: np.ndarray, Lg_in: np.ndarray, E_min_eV_x: float) -> np.ndarray:
+        ord_i = np.argsort(zg_in)
+        zga = zg_in[ord_i]; lga = np.log10(np.maximum(Lg_in[ord_i], 1e-40))
+        msp = E_x >= E_min_eV_x
+        wsp = np.zeros(nE_x)
+        wsp[msp] = (E_x[msp]**0.1) * np.exp(-E_x[msp] / 1e5)
+        wsp /= np.sum(wsp * dx_x)
+        u = np.zeros(nE_x)
+        rd = np.zeros(nt_x + 1)
+        for i in range(nt_x + 1):
+            zz = z_gx[i]; H = H_gx[i]; a = a_gx[i]
+            ri = (rho_dm_bar(zz) / M_g) * (10.0**np.interp(zz, zga, lga)) if (zga[0] <= zz <= zga[-1]) else 0.0
+            inju = (a**3) * (ri / H) * wsp
+            ua = u * dec_mat_x[i] + inju * sf_mat_x[i]
+            rd[i] = (H / (a**3)) * (float(np.sum(u + inju * dx_x - ua)) + float(ua[0]))
+            un = np.zeros(nE_x)
+            un[:-1] = ua[1:] * math.exp(-dx_x)
+            u = un
+        return rd
+
+    def _solve_f95_xray(M_g: float, zg_in: np.ndarray, Lg_in: np.ndarray, thr_x: float, E_min_eV_x: float) -> float:
+        rd1 = _xray_rho_dep1(M_g, zg_in, Lg_in, E_min_eV_x)
+        za = z_gx[::-1]; lrd = np.log10(np.maximum(rd1[::-1], 1e-60))
+        def ev(fp):
+            rec = solve_recombination(
+                bg["z"],
+                rho_inj_fn=lambda z, x, T: 0.0 if (z < za[0] or z > za[-1]) else fp * (10.0**np.interp(z, za, lrd)),
+                dep_mode="ots_ck04", n_sub=ODE_NSUB_PROD,
+            )
+            return cmb_effective_signal(bg["z"], rec["xe"] - bg["xe"])[1]
+        if ev(1.0) < thr_x:
+            return 1.0
+        lo, hi = -11.0, 0.0
+        for _ in range(20):
+            mid = 0.5 * (lo + hi)
+            if ev(10.0**mid) > thr_x:
+                hi = mid
+            else:
+                lo = mid
+        return float(10.0**(0.5 * (lo + hi)))
+
+    xray_bounds = {}
+    for E_min_x, xtag in ((5000.0, "ADAF_5_1000keV"), (100.0, "ADAF_0p1_1000keV"), (13.6, "ADAF_13p6eV_1MeV")):
+        rd1_anc = _xray_rho_dep1(M1000_g, z_tab, L_anc, E_min_x)
+        za_a = z_gx[::-1]; lrd_a = np.log10(np.maximum(rd1_anc[::-1], 1e-60))
+        rec_ax = solve_recombination(
+            bg["z"],
+            rho_inj_fn=lambda z, x, T, _za=za_a, _lrd=lrd_a: 0.0 if (z < _za[0] or z > _za[-1]) else f_anchor * (10.0**np.interp(z, _za, _lrd)),
+            dep_mode="ots_ck04", n_sub=ODE_NSUB_PROD,
+        )
+        sp_x = cmb_effective_signal(bg["z"], rec_ax["xe"] - bg["xe"])[1]
+        xrows = []
+        for mb in mass_bench:
+            M_ms = mb["M_Msun"]; M_g = M_ms * M_SUN
+            p_d = cached_disk_drag[M_ms]
+            L_bhl_x = np.array([mean_luminosity_fixed(M_g, float(zz), float(xx), float(tt), "BHL", 23.0, 0.1, False, NV_SENS)
+                                for zz, xx, tt in zip(z_tab, xe_tab, Tb_tab)])
+            L_prh_x = np.array([mean_luminosity_fixed(M_g, float(zz), float(xx), float(tt), "PR", 23.0, 0.1, True, NV_SENS)
+                                for zz, xx, tt in zip(z_tab, xe_tab, Tb_tab)])
+            f_prh_x = _solve_f95_xray(M_g, z_tab, L_prh_x, sp_x, E_min_x)
+            f_bhl_x = _solve_f95_xray(M_g, z_tab, L_bhl_x, sp_x, E_min_x)
+            f_sc_x = _solve_f95_xray(M_g, np.array(p_d["z"]), np.array(p_d["L_erg_s"]), sp_x, E_min_x)
+            xrows.append({
+                "M_Msun": M_ms,
+                "PR_halo_ratio_to_agius": f_prh_x / mb["agius_pr_halo"],
+                "BHL_ratio_to_agius": f_bhl_x / mb["agius_bhl"],
+                "f95_SC_fid_drag_xray": f_sc_x,
+                "SC_drag_ratio_xray_to_ak17": f_sc_x / p_d["f95_eddcap"],
+            })
+        xray_bounds[xtag] = {"s_pca_thresh": float(sp_x), "rows": xrows}
+    xray_transport["calibrated_bounds_by_spectrum"] = xray_bounds
+
+    # DM mini-halo profile sensitivity across all 7 masses (fixed converged cs_in(z) profile)
+    # + exact self-consistent re-iteration verification at M = 10^3 Msun!
+    halo_prof_rows = []
+    for mb in mass_bench:
+        M_ms = mb["M_Msun"]
+        M_g = M_ms * M_SUN
+        L_edd = eddington_lum(M_g)
+        p_drag = cached_disk_drag[M_ms]
+        z_p = np.array(p_drag["z"])
+        cs_p_arr = np.array(p_drag["cs_in_kms"])
+        f_vals = {}
+        for tag, ah, zf, ms in (
+            ("alpha_2.25", 2.25, 0.0, 1.0),
+            ("alpha_2.00", 2.00, 0.0, 1.0),
+            ("alpha_1.50", 1.50, 0.0, 1.0),
+            ("z_freeze_100", 2.25, 100.0, 1.0),
+            ("half_Mh", 2.25, 0.0, 0.5),
+        ):
+            Lz_h = np.zeros(len(z_p))
+            for iz, (zz, csk) in enumerate(zip(z_p, cs_p_arr)):
+                xe0 = float(np.interp(zz, bg["z"][::-1], bg["xe"][::-1]))
+                Tb0 = float(np.interp(zz, bg["z"][::-1], bg["Tb"][::-1]))
+                csb = cs_bg(Tb0, xe0, 5.0 / 3.0)
+                rho_b = rho_b_bar(zz)
+                vr_arr = x_v64 * v_rms_cgs(zz)
+                tot = 0.0
+                for vr, w in zip(vr_arr, w_v64):
+                    md, *_ = mdot_pr(M_g, float(zz), rho_b, float(vr), csb, max(float(csk) * 1e5, 1.05 * csb),
+                                     use_halo=True, include_compton_drag=True,
+                                     alpha_halo=ah, z_halo_freeze=zf, halo_mass_scale=ms)
+                    eps = adaf_efficiency(md * C_LIGHT**2 / L_edd, delta=0.1)
+                    tot += w * min(eps * md * C_LIGHT**2, L_edd)
+                Lz_h[iz] = tot
+            f_vals[tag] = solve_f95_for_L_table(M_g, z_p, Lz_h, bg, s_pca_thr, dep_mode="ak17_ck04", use_pca=True, n_sub=ODE_NSUB_PROD)["f95"]
+        f_base = f_vals["alpha_2.25"]
+        # Also z_freeze=100 contrast on BHL+halo (static AK17 PCA)
+        Lz_bhl_zf = np.zeros(len(z_tab))
+        for iz, (zz, xx, tt) in enumerate(zip(z_tab, xe_tab, Tb_tab)):
+            csb = cs_bg(tt, xx, 5.0 / 3.0); rho_b = rho_b_bar(zz); vr_arr = x_v64 * v_rms_cgs(zz)
+            tot = 0.0
+            for vr, w in zip(vr_arr, w_v64):
+                veff = math.sqrt(float(vr)**2 + csb**2)
+                rb = solve_rB_eff(M_g, float(zz), veff, use_halo=True, alpha_halo=2.25, z_halo_freeze=100.0)
+                md = 4.0 * math.pi * 0.01 * rho_b * veff * rb * rb
+                eps = adaf_efficiency(md * C_LIGHT**2 / L_edd, delta=0.1)
+                tot += w * (eps * md * C_LIGHT**2)
+            Lz_bhl_zf[iz] = tot
+        f_bhl_zf = solve_f95_for_L_table(M_g, z_tab, Lz_bhl_zf, bg, s_pca_thr, dep_mode="ak17_ck04", use_pca=True, n_sub=ODE_NSUB_PROD)["f95"]
+        halo_prof_rows.append({
+            "M_Msun": M_ms,
+            "ratio_alpha_2.00": f_vals["alpha_2.00"] / f_base,
+            "ratio_alpha_1.50": f_vals["alpha_1.50"] / f_base,
+            "ratio_z_freeze_100": f_vals["z_freeze_100"] / f_base,
+            "ratio_half_Mh": f_vals["half_Mh"] / f_base,
+            "bhl_halo_z_freeze_100_ratio": f_bhl_zf / mb["BHL_halo"],
+        })
+
+    # Exact coupled self-consistent re-iteration verification at M = 1000 Msun (N_v = 64)
+    sc_halo_exact_1000 = {}
+    f_sc1000_ref = cached_disk_drag[1000.0]["f95_eddcap"]
+    for tag, ah, zf, ms in (
+        ("alpha_2.00", 2.00, 0.0, 1.0),
+        ("alpha_1.50", 1.50, 0.0, 1.0),
+        ("z_freeze_100", 2.25, 100.0, 1.0),
+        ("half_Mh", 2.25, 0.0, 0.5),
+    ):
+        r_ex = run_sc_curve_global(
+            1000.0, z_tab, xe_tab, Tb_tab, bg, s_pca_thr,
+            delta=0.1, sed_type="adaf", alpha_spec=0.9, E_min_eV=13.6,
+            use_halo=True, include_compton_drag=True, cap_edd=True, n_v=NV_SENS,
+            alpha_halo=ah, z_halo_freeze=zf, halo_mass_scale=ms,
+        )
+        sc_halo_exact_1000[tag] = {
+            "f95_exact_SC": r_ex["f95_eddcap"],
+            "ratio_to_fid_drag": r_ex["f95_eddcap"] / f_sc1000_ref,
+            "cs300_kms": r_ex["cs_in_kms_z300"],
+        }
+
+    # Fixed-point iteration tolerance audit at worst-case M = 3000 Msun (tol=1e-4, max_iter=60 vs production)
+    r3000_tight = run_sc_curve_global(
+        3000.0, z_tab, xe_tab, Tb_tab, bg, s_pca_thr,
+        delta=0.1, sed_type="adaf", alpha_spec=0.9, E_min_eV=13.6,
+        use_halo=True, include_compton_drag=True, cap_edd=True, n_v=NV_PROD,
+        tol=1e-4, max_iter=60,
+    )
+    f3000_prod = cached_disk_drag[3000.0]["f95_eddcap"]
+    tol_check_3000 = {
+        "f95_prod_tol1e3_max20": f3000_prod,
+        "f95_tight_tol1e4_max60": r3000_tight["f95_eddcap"],
+        "rel_diff_pct": abs(r3000_tight["f95_eddcap"] - f3000_prod) / f3000_prod * 100.0,
+        "n_unconv_tight": r3000_tight["n_unconv_tot"],
+    }
+    print(f"  [Halo profile M=1000 exact SC] a2.0={sc_halo_exact_1000['alpha_2.00']['ratio_to_fid_drag']:.2f}x, a1.5={sc_halo_exact_1000['alpha_1.50']['ratio_to_fid_drag']:.2f}x, zf100={sc_halo_exact_1000['z_freeze_100']['ratio_to_fid_drag']:.3f}x, 0.5Mh={sc_halo_exact_1000['half_Mh']['ratio_to_fid_drag']:.2f}x | M=3000 tol audit={tol_check_3000['rel_diff_pct']:.4f}%", flush=True)
+
+    # Joint E_min=100 eV + use_halo=False + drag cross-interaction check (N_v = 64)
+    joint_e100_nh = compute_joint_e100_nohalo_drag(
+        z_tab, xe_tab, Tb_tab, bg, s_pca_thr, mass_bench,
+        cached_disk_drag, cached_disk_nohalo_drag, workers=workers,
+    )
+    print(f"  [Joint E100+nohalo+drag] M=30..1e4 joint/fid = {[round(r['ratio_joint_to_fid'], 2) for r in joint_e100_nh]}, joint/prod = {[round(r['ratio_joint_to_independent_product'], 2) for r in joint_e100_nh]}", flush=True)
+
+    print(f"  BHL+halo & mini-halo diagnostic finished in {time.time()-t0:.1f}s", flush=True)
+    return {
+        "halo_boost_check_vrms": halo_boost,
+        "ak17_feff_vs_z": ak17_feff,
+        "ak17_pr_vs_bhl_feff": ak17_pr_vs_bhl,
+        "xray_redshifting_transport": xray_transport,
+        "ots_calibration": {
+            "d_tau_dark_thresh_ots": dt_ots_thr,
+            "s_pca_thresh_ots": sp_ots_thr,
+            "cs_sweep_ots": cs_sweep_ots,
+            "delta_sweep_ots": delta_sweep_ots,
+            "mass_curves_ots": ots_mass_rows,
+        },
+        "bhl_halo_decomposition": bhl_halo_decomp,
+        "dtau_redshift_breakdown": dtau_z_rows,
+        "sc_minihalo_implications": sc_implications,
+        "halo_profile_sensitivity": halo_prof_rows,
+        "sc_halo_profile_exact_M1000": sc_halo_exact_1000,
+        "fixed_point_tol_check_M3000": tol_check_3000,
+        "joint_E100_nohalo_drag": joint_e100_nh,
+    }
+
+
 def _solve_one_mass(args: tuple) -> dict:
     M_ms, z_sc, xe_sc, Tb_sc, bg, s_pca_thr = args
     t_m = time.time()
@@ -1444,6 +2162,9 @@ def _solve_one_mass(args: tuple) -> dict:
     sc_fid_drag = rc(delta=0.1, sed_type="adaf", alpha_spec=0.9, E_min_eV=13.6,
                      use_halo=True, gamma_cs=1.0, seed_cs_kms=23.0, use_cmb_cool=True,
                      include_compton_drag=True, cap_edd=True, n_v=NV_PROD, warm_start_z=True, save_profiles=True)
+    sc_nohalo_drag = rc(delta=0.1, sed_type="adaf", alpha_spec=0.9, E_min_eV=13.6,
+                        use_halo=False, gamma_cs=1.0, seed_cs_kms=23.0, use_cmb_cool=True,
+                        include_compton_drag=True, cap_edd=True, n_v=NV_PROD, warm_start_z=True, save_profiles=True)
     sc_cold_seed = rc(delta=0.1, sed_type="adaf", alpha_spec=0.9, E_min_eV=13.6,
                       use_halo=True, gamma_cs=1.0, seed_cs_kms=3.0, use_cmb_cool=True,
                       cap_edd=False, n_v=NV_SENS, warm_start_z=False)
@@ -1467,6 +2188,11 @@ def _solve_one_mass(args: tuple) -> dict:
         "f95_SC_fid_hot_raw": sc_fid_raw["f95_raw"],
         "f95_SC_fid_drag_eddcap": sc_fid_drag["f95_eddcap"],
         "f95_SC_fid_drag_raw": sc_fid_drag["f95_raw"],
+        "f95_SC_nohalo_drag_eddcap": sc_nohalo_drag["f95_eddcap"],
+        "f95_SC_nohalo_drag_raw": sc_nohalo_drag["f95_raw"],
+        "halo_tightening_factor_drag": sc_nohalo_drag["f95_eddcap"] / sc_fid_drag["f95_eddcap"],
+        "cs_kms_z300_nohalo_drag": sc_nohalo_drag["cs_in_kms_z300"],
+        "T_eff_z500_nohalo_drag": sc_nohalo_drag["T_eff_z500"],
         "max_L_over_Ledd_fid": sc_fid_raw["max_L_over_Ledd"],
         "max_L_over_Ledd_drag": sc_fid_drag["max_L_over_Ledd"],
         "f95_SC_fid_coldseed": sc_cold_seed["f95_eddcap"],
@@ -1534,13 +2260,14 @@ def _solve_one_mass(args: tuple) -> dict:
     print(
         f"  [done M={M_ms:6.0f} in {time.time()-t_m:.1f}s] "
         f"fid_cap={row['f95_SC_fid_hot']:.3e} (raw={row['f95_SC_fid_hot_raw']:.3e}, L/Ledd={row['max_L_over_Ledd_fid']:.3f}) | "
-        f"drag_cap={row['f95_SC_fid_drag_eddcap']:.3e} | E100={row['f95_SC_a09_E100']:.3e} | "
-        f"sph={row['f95_SC_PR_sph_brem']:.3e} | T500={row['T_eff_z500']:.0f}K",
+        f"drag_cap={row['f95_SC_fid_drag_eddcap']:.3e} | nohalo_drag={row['f95_SC_nohalo_drag_eddcap']:.3e} ({row['halo_tightening_factor_drag']:.2f}x) | "
+        f"E100={row['f95_SC_a09_E100']:.3e} | sph={row['f95_SC_PR_sph_brem']:.3e} | T500={row['T_eff_z500']:.0f}K",
         flush=True,
     )
     return {
         "M_ms": M_ms, "row": row, "edd": edd_entry,
-        "disk": sc_fid_raw, "disk_drag": sc_fid_drag, "sph": sc_sph,
+        "disk": sc_fid_raw, "disk_drag": sc_fid_drag,
+        "disk_nohalo_drag": sc_nohalo_drag, "sph": sc_sph,
     }
 
 
@@ -1586,6 +2313,8 @@ def _conv_nz_worker(args: tuple) -> dict:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--diagnostic-only", action="store_true",
+                        help="Re-run only Step 7 (bhl_halo_diagnostic.json) from existing Steps 1-6 outputs in results/.")
     args = parser.parse_args()
     workers = max(1, args.workers)
     t0 = time.time()
@@ -1595,6 +2324,69 @@ def main():
     # 1. Unperturbed recombination baseline
     z_ode = np.geomspace(1601.0, 11.0, 180) - 1.0  # descending 1600 -> 10
     bg = solve_recombination(z_ode, n_sub=ODE_NSUB_PROD)
+    z_tab = np.geomspace(Z_MAX_PROD, Z_MIN_PROD, NZ_PROD)
+    xe_tab = np.interp(z_tab[::-1], bg["z"][::-1], bg["xe"][::-1])[::-1]
+    Tb_tab = np.interp(z_tab[::-1], bg["z"][::-1], bg["Tb"][::-1])[::-1]
+    M_grid = [10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0, 10000.0]
+
+    if args.diagnostic_only:
+        print("\n[--diagnostic-only] Loading Steps 1-6 outputs from results/ and running Step 7:", flush=True)
+        cal_in = json.loads((OUT / "calibration_and_blind_val.json").read_text())
+        sc_in = json.loads((OUT / "self_consistent_results.json").read_text())
+        d3_in = json.loads((OUT / "coupled_disk_transition.json").read_text())
+        profs_drag_in = json.loads((OUT / "self_consistent_profiles_drag.json").read_text())
+        f_anchor = cal_in["anchor_M1000_PR23_f95"]
+        d_tau_thr = cal_in["d_tau_dark_thresh"]
+        s_pca_thr = cal_in["s_pca_thresh"]
+        mass_bench = cal_in["mass_curves"]
+        cached_disk_drag = {}
+        for sr in sc_in:
+            M_ms = sr["M_Msun"]
+            p = dict(profs_drag_in[f"M{int(M_ms)}"])
+            p["L_eddcap_erg_s"] = p["L_erg_s"]
+            p["f95_eddcap"] = sr["f95_SC_fid_drag_eddcap"]
+            cached_disk_drag[M_ms] = p
+        p_nh_path = OUT / "self_consistent_profiles_nohalo_drag.json"
+        if p_nh_path.is_file():
+            profs_nh_in = json.loads(p_nh_path.read_text())
+            cached_disk_nohalo_drag = {}
+            for sr in sc_in:
+                M_ms = sr["M_Msun"]
+                p = dict(profs_nh_in[f"M{int(M_ms)}"])
+                p["L_eddcap_erg_s"] = p["L_erg_s"]
+                p["f95_eddcap"] = sr["f95_SC_nohalo_drag_eddcap"]
+                cached_disk_nohalo_drag[M_ms] = p
+        else:
+            print("  Computing self_consistent_profiles_nohalo_drag.json (N_v=128)...", flush=True)
+            cached_disk_nohalo_drag = {}
+            for M_ms in M_grid:
+                r_nh = run_sc_curve_global(
+                    M_ms, z_tab, xe_tab, Tb_tab, bg, s_pca_thr,
+                    delta=0.1, sed_type="adaf", alpha_spec=0.9, E_min_eV=13.6,
+                    use_halo=False, gamma_cs=1.0, seed_cs_kms=23.0, use_cmb_cool=True,
+                    include_compton_drag=True, cap_edd=True, n_v=NV_PROD, warm_start_z=True, save_profiles=True,
+                )
+                cached_disk_nohalo_drag[M_ms] = r_nh
+            profiles_save_nh = {
+                f"M{int(M_ms)}": {k: cached_disk_nohalo_drag[M_ms][k] for k in ["z", "L_erg_s", "cs_in_kms", "T_eff_K", "trap_frac", "rB_pr_cm", "rB_cold_cm", "t_th_over_t_flow"]}
+                for M_ms in M_grid
+            }
+            p_nh_path.write_text(json.dumps(profiles_save_nh, indent=2))
+        cached_sph = {}
+        for M_ms in M_grid:
+            M_g = M_ms * M_SUN
+            L_sph = np.array([mean_luminosity_fixed(M_g, float(zz), float(xx), float(tt), "AK17_coll", 23.0, 0.1, False, NV_PROD)
+                              for zz, xx, tt in zip(z_tab, xe_tab, Tb_tab)])
+            cached_sph[M_ms] = {"L_eddcap_erg_s": np.minimum(L_sph, eddington_lum(M_g)).tolist()}
+        bhl_diag = compute_bhl_halo_diagnostic(
+            M_grid, z_tab, xe_tab, Tb_tab, bg, f_anchor, d_tau_thr, s_pca_thr,
+            mass_bench, cached_disk_drag, cached_disk_nohalo_drag, cached_sph, d3_in,
+            workers=workers,
+        )
+        (OUT / "bhl_halo_diagnostic.json").write_text(json.dumps(bhl_diag, indent=2))
+        print(f"\nDONE (--diagnostic-only) in {time.time() - t0:.1f} s!", flush=True)
+        return
+
     idx_check = {z_t: int(np.argmin(np.abs(bg["z"] - z_t))) for z_t in [1100, 600, 300, 100, 30]}
     bg_check = {str(k): {"xe": float(bg["xe"][i]), "Tb": float(bg["Tb"][i]), "Tcmb": float(T_cmb(bg["z"][i]))} for k, i in idx_check.items()}
     print("\n[1] Standard Peebles Recombination Check (n_sub=%d):" % ODE_NSUB_PROD)
@@ -1702,7 +2494,7 @@ def main():
         for nm, (ax, ay) in curves_ag.items():
             row[f"agius_{nm}"] = float(10.0**np.interp(lm, ax, ay)) if ax[0] <= lm <= ax[-1] else None
         mass_bench.append(row)
-        print(f"  M={M_ms:7.0f}: PR={row['PR_cs23']:.2e}(ag={row['agius_pr']:.2e}) | PRh={row['PR_cs23_halo']:.2e}(ag={row['agius_pr_halo']:.2e}) | BHL={row['BHL']:.2e} | AKc={row['AK17_coll']:.2e} | AKp={row['AK17_photo']:.2e}", flush=True)
+        print(f"  M={M_ms:7.0f}: PR={row['PR_cs23']:.2e}(ag={row['agius_pr']:.2e}) | PRh={row['PR_cs23_halo']:.2e}(ag={row['agius_pr_halo']:.2e}) | BHL={row['BHL']:.2e}(ag={row['agius_bhl']:.2e}) | BHLh={row['BHL_halo']:.2e}(ag={row['agius_bhl_halo']:.2e}) | AKc={row['AK17_coll']:.2e}", flush=True)
 
     # 4. NOVEL CORE: Self-consistent coupled 1D photoionization-thermal + PR + halo + drag + Edd cap
     # Uses the EXACT SAME redshift grid z_sc == z_tab (z in [15, 1200], N_z = 48) and N_v = 128!
@@ -1719,6 +2511,7 @@ def main():
     edd_check = {str(int(mo["M_ms"])): mo["edd"] for mo in mass_outputs}
     cached_disk = {mo["M_ms"]: mo["disk"] for mo in mass_outputs}
     cached_disk_drag = {mo["M_ms"]: mo["disk_drag"] for mo in mass_outputs}
+    cached_disk_nohalo_drag = {mo["M_ms"]: mo["disk_nohalo_drag"] for mo in mass_outputs}
     cached_sph = {mo["M_ms"]: mo["sph"] for mo in mass_outputs}
     profiles_save = {
         f"M{int(mo['M_ms'])}": {k: mo["disk"][k] for k in ["z", "L_erg_s", "L_eddcap_erg_s", "cs_in_kms", "T_eff_K", "trap_frac", "rB_pr_cm", "rB_cold_cm", "t_th_over_t_flow"]}
@@ -1726,6 +2519,10 @@ def main():
     }
     profiles_save_drag = {
         f"M{int(mo['M_ms'])}": {k: mo["disk_drag"][k] for k in ["z", "L_erg_s", "cs_in_kms", "T_eff_K", "trap_frac", "rB_pr_cm", "rB_cold_cm", "t_th_over_t_flow"]}
+        for mo in mass_outputs
+    }
+    profiles_save_nohalo_drag = {
+        f"M{int(mo['M_ms'])}": {k: mo["disk_nohalo_drag"][k] for k in ["z", "L_erg_s", "cs_in_kms", "T_eff_K", "trap_frac", "rB_pr_cm", "rB_cold_cm", "t_th_over_t_flow"]}
         for mo in mass_outputs
     }
 
@@ -1736,11 +2533,13 @@ def main():
         M_g = M_ms * M_SUN
         p_disk = cached_disk[M_ms]
         p_drag = cached_disk_drag[M_ms]
+        p_nh = cached_disk_nohalo_drag[M_ms]
         p_sph = cached_sph[M_ms]
         res_m = {
             "M_Msun": M_ms,
             "f95_SC_disk_only": p_disk["f95_eddcap"],
             "f95_SC_disk_drag_only": p_drag["f95_eddcap"],
+            "f95_SC_nohalo_drag_only": p_nh["f95_eddcap"],
             "f95_SC_sph_only": p_sph["f95_eddcap"],
         }
         variants = [
@@ -1748,11 +2547,13 @@ def main():
             ("PR_heated", p_disk["L_eddcap_erg_s"], p_disk["rB_pr_cm"], 0.05),
             ("cold_outer_drag", p_drag["L_eddcap_erg_s"], p_drag["rB_cold_cm"], 0.05),
             ("PR_heated_drag", p_drag["L_eddcap_erg_s"], p_drag["rB_pr_cm"], 0.05),
+            ("PR_heated_nohalo_drag", p_nh["L_eddcap_erg_s"], p_nh["rB_pr_cm"], 0.05),
             ("cold_outer_d0567", p_disk["L_eddcap_erg_s"], p_disk["rB_cold_cm"], 0.05673),
             ("PR_heated_d0567", p_disk["L_eddcap_erg_s"], p_disk["rB_pr_cm"], 0.05673),
             ("cold_outer_d0914", p_disk["L_eddcap_erg_s"], p_disk["rB_cold_cm"], 0.09144),
             ("PR_heated_d0914", p_disk["L_eddcap_erg_s"], p_disk["rB_pr_cm"], 0.09144),
             ("PR_heated_drag_d0914", p_drag["L_eddcap_erg_s"], p_drag["rB_pr_cm"], 0.09144),
+            ("PR_heated_nohalo_drag_d0914", p_nh["L_eddcap_erg_s"], p_nh["rB_pr_cm"], 0.09144),
         ]
         for label, L_disk_arr, r_cap_arr, d_pc in variants:
             def eval_d3(f_pbh: float) -> float:
@@ -1912,6 +2713,14 @@ def main():
         })
         print(f"  (n_sub={nsub:2d}): xe(300)={bg_s['xe'][idx_check[300]]:.4e} | s_pca={sp_s:.5e} | PRh(recal)={rf_prh_recal:.4e} | AK17c(recal)={rf_ak_recal:.4e}")
 
+    # 7. BHL & BHL+halo validation diagnostic + mini-halo & low-z deposition implications
+    print("\n[7] BHL+halo Validation Diagnostic & Mini-Halo Sensitivity Implications:", flush=True)
+    bhl_diag = compute_bhl_halo_diagnostic(
+        M_grid, z_tab, xe_tab, Tb_tab, bg, f_anchor, d_tau_thr, s_pca_thr,
+        mass_bench, cached_disk_drag, cached_disk_nohalo_drag, cached_sph, d3_table,
+        workers=workers,
+    )
+
     # Save all outputs
     (OUT / "recombination_check.json").write_text(json.dumps(bg_check, indent=2))
     (OUT / "limiting_cases.json").write_text(json.dumps(lim, indent=2))
@@ -1923,12 +2732,14 @@ def main():
     (OUT / "self_consistent_results.json").write_text(json.dumps(sc_results, indent=2))
     (OUT / "self_consistent_profiles.json").write_text(json.dumps(profiles_save, indent=2))
     (OUT / "self_consistent_profiles_drag.json").write_text(json.dumps(profiles_save_drag, indent=2))
+    (OUT / "self_consistent_profiles_nohalo_drag.json").write_text(json.dumps(profiles_save_nohalo_drag, indent=2))
     (OUT / "coupled_disk_transition.json").write_text(json.dumps(d3_table, indent=2))
     (OUT / "eddington_check.json").write_text(json.dumps(edd_check, indent=2))
     (OUT / "convergence_tables.json").write_text(json.dumps(conv, indent=2))
+    (OUT / "bhl_halo_diagnostic.json").write_text(json.dumps(bhl_diag, indent=2))
 
     # Compact summary CSV
-    hdr = "M_Msun,agius_PR_cs23,agius_PR_halo,agius_cons_sph,AK17_coll,AK17_photo,SC_fid_eddcap,SC_fid_raw,SC_fid_drag_eddcap,SC_fid_coldseed_eddcap,SC_delta05,SC_delta001,SC_soft_a12,SC_a09_E100,SC_hard_a06_100eV,SC_gamma53,SC_noCMBcool,SC_PR_sph_brem,coupled_cold_outer,coupled_PR_heated,coupled_PR_heated_drag,coupled_PR_heated_drag_d0914,cs_kms_z300,T_eff_z300,T_eff_z500,trap_frac_z300,max_L_over_Ledd_fid"
+    hdr = "M_Msun,agius_PR_cs23,agius_PR_halo,agius_cons_sph,AK17_coll,AK17_photo,SC_fid_eddcap,SC_fid_raw,SC_fid_drag_eddcap,SC_fid_coldseed_eddcap,SC_delta05,SC_delta001,SC_soft_a12,SC_a09_E100,SC_hard_a06_100eV,SC_gamma53,SC_noCMBcool,SC_PR_sph_brem,coupled_cold_outer,coupled_PR_heated,coupled_PR_heated_drag,coupled_PR_heated_drag_d0914,cs_kms_z300,T_eff_z300,T_eff_z500,trap_frac_z300,max_L_over_Ledd_fid,SC_nohalo_drag_eddcap,coupled_PR_nohalo_drag"
     lines = [hdr]
     for mb, sr, d3 in zip(mass_bench, sc_results, d3_table):
         ag_c = mb["agius_conservative_sph"] if mb["agius_conservative_sph"] is not None else 1.0
@@ -1942,7 +2753,8 @@ def main():
             f"{d3['f95_coupled_cold_outer']:.4e},{d3['f95_coupled_PR_heated']:.4e},"
             f"{d3['f95_coupled_PR_heated_drag']:.4e},{d3['f95_coupled_PR_heated_drag_d0914']:.4e},"
             f"{sr['cs_kms_z300']:.2f},{sr['T_eff_z300']:.1f},{sr['T_eff_z500']:.1f},"
-            f"{sr['trap_frac_z300']:.3f},{sr['max_L_over_Ledd_fid']:.3f}"
+            f"{sr['trap_frac_z300']:.3f},{sr['max_L_over_Ledd_fid']:.3f},"
+            f"{sr['f95_SC_nohalo_drag_eddcap']:.4e},{d3['f95_coupled_PR_heated_nohalo_drag']:.4e}"
         )
     (OUT / "summary_bounds.csv").write_text("\n".join(lines) + "\n")
 

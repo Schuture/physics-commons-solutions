@@ -3,6 +3,7 @@
     "M_Msun": 10.0,
     "f95_SC_disk_only": 0.0005606330343385989,
     "f95_SC_disk_drag_only": 0.0005672395929641708,
+    "f95_SC_nohalo_drag_only": 0.0007773078468868985,
     "f95_SC_sph_only": 1.0,
     "f95_coupled_cold_outer": 0.004040115807561974,
     "non_monotonic_cold_outer": false,
@@ -12,6 +13,8 @@
     "non_monotonic_cold_outer_drag": false,
     "f95_coupled_PR_heated_drag": 0.004377611926503332,
     "non_monotonic_PR_heated_drag": false,
+    "f95_coupled_PR_heated_nohalo_drag": 0.00681287082208428,
+    "non_monotonic_PR_heated_nohalo_drag": false,
     "f95_coupled_cold_outer_d0567": 0.004619171986230418,
     "non_monotonic_cold_outer_d0567": false,
     "f95_coupled_PR_heated_d0567": 0.0051121195078267685,
@@ -21,12 +24,15 @@
     "f95_coupled_PR_heated_d0914": 0.009744509750550103,
     "non_monotonic_PR_heated_d0914": false,
     "f95_coupled_PR_heated_drag_d0914": 0.009758557037435254,
-    "non_monotonic_PR_heated_drag_d0914": false
+    "non_monotonic_PR_heated_drag_d0914": false,
+    "f95_coupled_PR_heated_nohalo_drag_d0914": 0.015713462605756436,
+    "non_monotonic_PR_heated_nohalo_drag_d0914": false
   },
   {
     "M_Msun": 30.0,
     "f95_SC_disk_only": 0.00010689112091213892,
     "f95_SC_disk_drag_only": 0.00011113802497701795,
+    "f95_SC_nohalo_drag_only": 0.0001881760145481713,
     "f95_SC_sph_only": 1.0,
     "f95_coupled_cold_outer": 0.0005342623780470003,
     "non_monotonic_cold_outer": false,
@@ -36,6 +42,8 @@
     "non_monotonic_cold_outer_drag": false,
     "f95_coupled_PR_heated_drag": 0.0005728883517721247,
     "non_monotonic_PR_heated_drag": false,
+    "f95_coupled_PR_heated_nohalo_drag": 0.0011527601846239284,
+    "non_monotonic_PR_heated_nohalo_drag": false,
     "f95_coupled_cold_outer_d0567": 0.0006004524517133753,
     "non_monotonic_cold_outer_d0567": false,
     "f95_coupled_PR_heated_d0567": 0.0006539694786189616,
@@ -45,12 +53,15 @@
     "f95_coupled_PR_heated_d0914": 0.0011607361364164865,
     "non_monotonic_PR_heated_d0914": false,
     "f95_coupled_PR_heated_drag_d0914": 0.0011652820202092862,
-    "non_monotonic_PR_heated_drag_d0914": false
+    "non_monotonic_PR_heated_drag_d0914": false,
+    "f95_coupled_PR_heated_nohalo_drag_d0914": 0.0024914487044989148,
+    "non_monotonic_PR_heated_nohalo_drag_d0914": false
   },
   {
     "M_Msun": 100.0,
     "f95_SC_disk_only": 7.236920702507655e-06,
     "f95_SC_disk_drag_only": 8.193794170468916e-06,
+    "f95_SC_nohalo_drag_only": 3.128348119364341e-05,
     "f95_SC_sph_only": 1.0,
     "f95_coupled_cold_outer": 4.475196908852633e-05,
     "non_monotonic_cold_outer": false,
@@ -60,6 +71,8 @@
     "non_monotonic_cold_outer_drag": false,
     "f95_coupled_PR_heated_drag": 4.914298846612445e-05,
     "non_monotonic_PR_heated_drag": false,
+    "f95_coupled_PR_heated_nohalo_drag": 0.00017959466926221007,
+    "non_monotonic_PR_heated_nohalo_drag": false,
     "f95_coupled_cold_outer_d0567": 5.0365282163813015e-05,
     "non_monotonic_cold_outer_d0567": false,
     "f95_coupled_PR_heated_d0567": 5.420047180615826e-05,
@@ -69,12 +82,15 @@
     "f95_coupled_PR_heated_d0914": 9.254895860075437e-05,
     "non_monotonic_PR_heated_d0914": false,
     "f95_coupled_PR_heated_drag_d0914": 9.469768018837765e-05,
-    "non_monotonic_PR_heated_drag_d0914": false
+    "non_monotonic_PR_heated_drag_d0914": false,
+    "f95_coupled_PR_heated_nohalo_drag_d0914": 0.00036278113824994573,
+    "non_monotonic_PR_heated_nohalo_drag_d0914": false
   },
   {
     "M_Msun": 300.0,
     "f95_SC_disk_only": 7.731558392764137e-07,
     "f95_SC_disk_drag_only": 9.180902595686012e-07,
+    "f95_SC_nohalo_drag_only": 5.075648549266107e-06,
     "f95_SC_sph_only": 0.40939547646693,
     "f95_coupled_cold_outer": 2.077080767261922e-06,
     "non_monotonic_cold_outer": false,
@@ -84,6 +100,8 @@
     "non_monotonic_cold_outer_drag": false,
     "f95_coupled_PR_heated_drag": 2.4521733187888168e-06,
     "non_monotonic_PR_heated_drag": false,
+    "f95_coupled_PR_heated_nohalo_drag": 2.7568218780521034e-05,
+    "non_monotonic_PR_heated_nohalo_drag": false,
     "f95_coupled_cold_outer_d0567": 2.26055783122679e-06,
     "non_monotonic_cold_outer_d0567": false,
     "f95_coupled_PR_heated_d0567": 2.5877361817138252e-06,
@@ -93,12 +111,15 @@
     "f95_coupled_PR_heated_d0914": 4.1583522948846436e-06,
     "non_monotonic_PR_heated_d0914": false,
     "f95_coupled_PR_heated_drag_d0914": 4.331826624820469e-06,
-    "non_monotonic_PR_heated_drag_d0914": false
+    "non_monotonic_PR_heated_drag_d0914": false,
+    "f95_coupled_PR_heated_nohalo_drag_d0914": 5.805985692825882e-05,
+    "non_monotonic_PR_heated_nohalo_drag_d0914": false
   },
   {
     "M_Msun": 1000.0,
     "f95_SC_disk_only": 8.337178066282089e-08,
     "f95_SC_disk_drag_only": 1.246447635074521e-07,
+    "f95_SC_nohalo_drag_only": 1.0665431242461872e-06,
     "f95_SC_sph_only": 0.033174465045009184,
     "f95_coupled_cold_outer": 1.4153431264446218e-07,
     "non_monotonic_cold_outer": false,
@@ -108,6 +129,8 @@
     "non_monotonic_cold_outer_drag": false,
     "f95_coupled_PR_heated_drag": 1.7829950243359923e-07,
     "non_monotonic_PR_heated_drag": false,
+    "f95_coupled_PR_heated_nohalo_drag": 3.1482401687901778e-06,
+    "non_monotonic_PR_heated_nohalo_drag": false,
     "f95_coupled_cold_outer_d0567": 1.4930756142090705e-07,
     "non_monotonic_cold_outer_d0567": false,
     "f95_coupled_PR_heated_d0567": 1.5406909459591131e-07,
@@ -117,12 +140,15 @@
     "f95_coupled_PR_heated_d0914": 2.028649917020749e-07,
     "non_monotonic_PR_heated_d0914": false,
     "f95_coupled_PR_heated_drag_d0914": 2.3604323707919274e-07,
-    "non_monotonic_PR_heated_drag_d0914": false
+    "non_monotonic_PR_heated_drag_d0914": false,
+    "f95_coupled_PR_heated_nohalo_drag_d0914": 6.190736579215772e-06,
+    "non_monotonic_PR_heated_nohalo_drag_d0914": false
   },
   {
     "M_Msun": 3000.0,
     "f95_SC_disk_only": 1.4151830747828394e-08,
     "f95_SC_disk_drag_only": 2.6647812498345612e-08,
+    "f95_SC_nohalo_drag_only": 3.6314020079319584e-07,
     "f95_SC_sph_only": 0.003513674972588632,
     "f95_coupled_cold_outer": 1.726010290817899e-08,
     "non_monotonic_cold_outer": false,
@@ -132,6 +158,8 @@
     "non_monotonic_cold_outer_drag": false,
     "f95_coupled_PR_heated_drag": 2.9262180602967635e-08,
     "non_monotonic_PR_heated_drag": false,
+    "f95_coupled_PR_heated_nohalo_drag": 6.872372711879732e-07,
+    "non_monotonic_PR_heated_nohalo_drag": false,
     "f95_coupled_cold_outer_d0567": 1.7730778255210184e-08,
     "non_monotonic_cold_outer_d0567": false,
     "f95_coupled_PR_heated_d0567": 1.7427219594878943e-08,
@@ -141,12 +169,15 @@
     "f95_coupled_PR_heated_d0914": 1.9799565276671777e-08,
     "non_monotonic_PR_heated_d0914": false,
     "f95_coupled_PR_heated_drag_d0914": 3.2353982752000033e-08,
-    "non_monotonic_PR_heated_drag_d0914": false
+    "non_monotonic_PR_heated_drag_d0914": false,
+    "f95_coupled_PR_heated_nohalo_drag_d0914": 1.1395518357499633e-06,
+    "non_monotonic_PR_heated_nohalo_drag_d0914": false
   },
   {
     "M_Msun": 10000.0,
     "f95_SC_disk_only": 6.8008755980054765e-09,
     "f95_SC_disk_drag_only": 9.852598320244786e-09,
+    "f95_SC_nohalo_drag_only": 1.5105524144946797e-07,
     "f95_SC_sph_only": 0.00034294120486747523,
     "f95_coupled_cold_outer": 7.322643521235908e-09,
     "non_monotonic_cold_outer": false,
@@ -156,6 +187,8 @@
     "non_monotonic_cold_outer_drag": false,
     "f95_coupled_PR_heated_drag": 1.0066492842682042e-08,
     "non_monotonic_PR_heated_drag": false,
+    "f95_coupled_PR_heated_nohalo_drag": 2.0143739243204493e-07,
+    "non_monotonic_PR_heated_nohalo_drag": false,
     "f95_coupled_cold_outer_d0567": 7.421521247940371e-09,
     "non_monotonic_cold_outer_d0567": false,
     "f95_coupled_PR_heated_d0567": 7.332748672055672e-09,
@@ -165,6 +198,8 @@
     "f95_coupled_PR_heated_d0914": 7.76979337507899e-09,
     "non_monotonic_PR_heated_d0914": false,
     "f95_coupled_PR_heated_drag_d0914": 1.0403134905254604e-08,
-    "non_monotonic_PR_heated_drag_d0914": false
+    "non_monotonic_PR_heated_drag_d0914": false,
+    "f95_coupled_PR_heated_nohalo_drag_d0914": 2.7735078772323276e-07,
+    "non_monotonic_PR_heated_nohalo_drag_d0914": false
   }
 ]
