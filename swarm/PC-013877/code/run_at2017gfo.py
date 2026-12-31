@@ -4,7 +4,7 @@ plus Full Systematic Sensitivity Suite.
 
 Revision note: Replaces the original single-start Nelder-Mead fit (whose default 0.00025
 simplex step left zero-initialized La/Ce/Nd/Gd multipliers frozen within 0.006 dex) with
-multi-start bounded adaptive Nelder-Mead + monotonic coordinate refinement using exact
+multi-start bounded adaptive Nelder-Mead with well-scaled initial simplices using exact
 Numba-compiled Saha-Boltzmann evaluation. Every epoch and sensitivity row is optimized
 from multiple diverse starting points (varying T, v_ph, X_lan, and La/Ce/Nd/Gd freely
 across the full bounds), both at H0 (X_Th = 0) and across the entire X_Th profile
@@ -70,26 +70,6 @@ def make_simplex(x0, steps, bounds):
         else:
             S[i + 1, i] = hi if abs(hi - x0[i]) > abs(lo - x0[i]) else lo
     return S
-
-
-def coord_probe(func, x_best, f_best, bounds, steps):
-    x_best = np.array(x_best, dtype=np.float64)
-    for i in range(len(x_best)):
-        lo, hi = bounds[i]
-        if abs(hi - lo) < 1e-12:
-            continue
-        h = steps[i]
-        for mult in (-0.8, 0.8):
-            xi_new = float(np.clip(x_best[i] + mult * h, lo, hi))
-            if abs(xi_new - x_best[i]) < 1e-7:
-                continue
-            cand = x_best.copy()
-            cand[i] = xi_new
-            fc = func(cand)
-            if fc < f_best:
-                f_best = fc
-                x_best = cand
-    return f_best, x_best
 
 
 _WORKER_DBS = {}
@@ -540,7 +520,7 @@ def main():
         "runtime_s": round(time.time() - t0, 1),
         "optimizer_note": (
             "Multi-start bounded adaptive Nelder-Mead with well-scaled initial simplex + "
-            "monotonic coordinate refinement + bidirectional basin continuation across X_Th, "
+            "bidirectional basin continuation across X_Th, "
             "varying T_ph, v_ph, X_lan, and individual La/Ce/Nd/Gd abundances freely across bounds "
             "with final evaluation at n_p=32, tau_min=1e-4."
         ),

@@ -42,13 +42,20 @@ def main():
     # 2. Deprince+2025 actinide vs lanthanide expansion opacity (t=1.5d, rho=1e-14, T=5000K & 7000K)
     wl_d = np.array([5000.0, 10000.0, 15000.0, 18000.0, 20000.0])
     dep_rows = []
-    print("\nDeprince+2025 HFR expansion opacity (cm^2/g, t=1.5d, rho=1e-14 g/cm^3):")
-    for T_d in [5000.0, 7000.0]:
-        for el in ["Ra", "Ac", "Th", "Pa", "U", "Np", "Pu", "Am", "Cm", "Bk", "Cf", "Es", "Fm", "Md", "No", "Lr", "La", "Ce", "Nd", "Gd"]:
-            kv = db.get_deprince_kappa({el: 1.0}, 1.5, 1e-14, T_d, wl_d)
-            dep_rows.append({"T_K": T_d, "elem": el, "wl_A": wl_d.tolist(), "kappa_cm2_g": [round(float(v), 3) for v in kv]})
-            if T_d == 5000.0 and el in ["Th", "Pa", "U", "Np", "Pu", "Cm", "Ce", "Nd"]:
-                print(f"  T={T_d:.0f}K {el:2s}: 0.5={kv[0]:6.1f}  1.0={kv[1]:5.1f}  1.5={kv[2]:5.1f}  1.8={kv[3]:5.1f}  2.0={kv[4]:5.1f}")
+    if db.dep_elems:
+        print("\nDeprince+2025 HFR expansion opacity (cm^2/g, t=1.5d, rho=1e-14 g/cm^3):")
+        for T_d in [5000.0, 7000.0]:
+            for el in ["Ra", "Ac", "Th", "Pa", "U", "Np", "Pu", "Am", "Cm", "Bk", "Cf", "Es", "Fm", "Md", "No", "Lr", "La", "Ce", "Nd", "Gd"]:
+                kv = db.get_deprince_kappa({el: 1.0}, 1.5, 1e-14, T_d, wl_d)
+                dep_rows.append({"T_K": T_d, "elem": el, "wl_A": wl_d.tolist(), "kappa_cm2_g": [round(float(v), 3) for v in kv]})
+                if T_d == 5000.0 and el in ["Th", "Pa", "U", "Np", "Pu", "Cm", "Ce", "Nd"]:
+                    print(f"  T={T_d:.0f}K {el:2s}: 0.5={kv[0]:6.1f}  1.0={kv[1]:5.1f}  1.5={kv[2]:5.1f}  1.8={kv[3]:5.1f}  2.0={kv[4]:5.1f}")
+    else:
+        prev_path = RES / "stage4_extras.json"
+        if prev_path.exists():
+            with open(prev_path) as f:
+                dep_rows = json.load(f).get("deprince_opacity_summary", [])
+            print("\nDeprince+2025 opacity archive not bundled (11.3 MB); preserved archived deprince_opacity_summary.")
 
     # 3. Correlated T_cal uncertainty in Domoto+2024 Eq. (1): T_cal = 5000 K (Domoto+2022) vs 6000 K (Domoto+2024) vs 7000 K
     # Ratio: f(T_cal) / f(6000) = exp(E_u/k * (1/T_cal - 1/6000))  (renormalized to median optical line E_u ~ 35000 cm^-1!)

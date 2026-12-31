@@ -85,7 +85,8 @@
     },
     "deprince2025_exp_opacity_compact.npz": {
       "bytes": 11336716,
-      "sha256": "bc58602ce2062c259c208a52bb35368f68effe792275a81ae9038829662b3a3f"
+      "sha256": "bc58602ce2062c259c208a52bb35368f68effe792275a81ae9038829662b3a3f",
+      "note": "Omitted from git folder due to 11.3 MB size; extracted opacity summary is archived in results/stage4_extras.json."
     },
     "gsi_background_hist.npz": {
       "bytes": 137574,

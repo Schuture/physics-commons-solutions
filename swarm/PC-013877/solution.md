@@ -13,7 +13,7 @@
    - Expanding to **`1.0–5.0 µm` (JWST NIRSpec)** breaks the `Ce III`, `La III`, `Gd III`, and `Pr II` degeneracies (`cos`: $+0.081, -0.180, +0.065, +0.011$), preserving **$39.6\text{--}51.0\sigma$** multi-start adversarial GLRT significance for $X_{\rm Th}=10^{-5}$ (`50.99σ` at 5000 K, `46.78σ` at 6000 K, `39.65σ` at 7000 K)—and **$24.6\text{--}36.3\sigma$ even when `1.5–2.2 µm` is completely masked out** (`21.3–23.7σ` in telluric-masked ground `JHK`)—driven by `Th III`'s multi-line pattern (`10261, 10533, 21102, 20993, 24475, 40587 Å`). Under $3\times$ $\log gf$ scatter ($N_{\rm MC}=1000$, **fixed baseline, `n_p=16`**—not directly comparable to the adversarial GLRT $24.6\text{--}36.3\sigma$), JWST excluding `1.5–2.2 µm` spans $91.4\sigma$ ($16\text{--}84\%: 70.9\text{--}119.2\sigma$).
    - **False-positive caveat:** If rigid *solar* lanthanide ratios are assumed when fitting a truly `Th`-free spectrum with extreme element enhancements, multi-start fits in `1.0–5.0 µm` trigger spurious `Th III` signals of **$50.1\sigma$** for `Gd-rich 10×` ($6000\,\text{K}$, $\chi^2_0=4744$), **$32.5\sigma$ / $13.6\sigma$** for `Dy-rich 30× / 10×` ($4000/4500\,\text{K}$, $\chi^2_0=3026/443$), **$7.9\sigma$** for `Nd-rich 10×` ($4200\,\text{K}$, $\chi^2_0=1032$), and **$4.7\sigma$** for `Pr-rich 10×` ($4500\,\text{K}$, $\chi^2_0=107$). Freeing individual lanthanides is mandatory before claiming `Th III`.
    - **Uncalibrated-lanthanide caveat (`Nd III` in `18000–18100 Å`):** Median GSI non-`xmatch` 100-Å-binned expansion optical depth in `1.5–2.2 µm` at $7000\,\text{K}$ is $\tau_{\rm exp,100\text{Å}}=0.015\text{--}0.028$. One 100 Å bin (`18000–18100 Å`) contains 3 semi-calibrated/uncalibrated **`Nd III`** transitions summing to a **100-Å-binned Eastman–Pinto expansion depth $\tau_{\rm exp,100\text{Å}}=0.641$** (amplified by $\Delta v\,\lambda/\Delta\lambda=30.7\times$); the **local Sobolev optical depth per line is only $\max\tau_{\rm sob}=0.0204$** ($\sim 2\%$ dip per isolated line). On an apples-to-apples basis at $7000\,\text{K}$, `Th III 21101.5 Å` has $\tau_{\rm sob}=0.479$ (100-Å-equivalent $\tau_{\rm exp}\approx 13.7$, **$21\times$ larger** than the `Nd III` bin, with $\sum\tau_{\rm sob}=1.542$ in `1.5–2.2 µm`).
-2. **Non-thermal ionization has a two-sided effect on `Th III` (ion-independent toy model):** Motivated by Brethauer et al. (2025/2026), sweeping an **ion-independent** additive quasi-NLTE rate floor $n_{j+1}/n_j = (n_{j+1}/n_j)_{\rm LTE} + \eta_{\rm nt}$ **rescues** `Th III` at cool temperatures ($3500\text{--}4000\,\text{K}$: $\max|\Delta F_{\rm Th}|/F_c$ rises from $0.000\text{--}0.007$ to **$0.146\text{--}0.150$** at $\eta_{\rm nt}=1.0$, pushing $x_{\rm Th\,III}$ from $0.00\text{--}0.02$ to $0.33$), but **suppresses** `Th III` at warm early epochs ($5000\text{--}7000\,\text{K}$: drops from $0.264\text{--}0.299$ to **$0.099\text{--}0.116$** at $\eta_{\rm nt}=3.0$). In this ion-independent parameterization, the suppression at $\eta_{\rm nt}=3.0$ saturates **`Th III`, `Ce III`, and `Nd III` identically at $1/(1+\eta_{\rm nt})=0.250$**; true IE-dependent non-thermal photoionization/recombination rates are required to test differential Th-vs-Ce III$\to$IV depletion.
+2. **Non-thermal ionization has a two-sided effect on `Th III` (ion-independent toy model):** Motivated by Brethauer et al. (2025/2026), sweeping an **ion-independent** additive quasi-NLTE rate floor $n_{j+1}/n_j = (n_{j+1}/n_j)_{\rm LTE} + \eta_{\rm nt}$ **rescues** `Th III` at cool temperatures ($3500\text{--}4000\,\text{K}$: $\max|\Delta F_{\rm Th}|/F_c$ rises from $0.000\text{--}0.007$ to **$0.146\text{--}0.150$** at $\eta_{\rm nt}=1.0$, pushing $x_{\rm Th\,III}$ from $0.00\text{--}0.02$ to $0.33$), but **suppresses** `Th III` at warm early epochs ($5000\text{--}7000\,\text{K}$: drops from $0.264\text{--}0.300$ to **$0.099\text{--}0.116$** at $\eta_{\rm nt}=3.0$). In this ion-independent parameterization, the suppression at $\eta_{\rm nt}=3.0$ drives **`Th III`, `Ce III`, and `Nd III` uniformly toward $1/(1+\eta_{\rm nt})=0.250$** ($0.244\text{--}0.250$); true IE-dependent non-thermal photoionization/recombination rates are required to test differential Th-vs-Ce III$\to$IV depletion.
 3. **`Ac III` and `Ra II` controls are overwhelmed:** In the L-model at $T=5500/4000\,\text{K}$, `Ac III` ($0.30\text{--}0.55\,\mu$m) and `Ra II` ($0.35\text{--}1.10\,\mu$m) have isolated dips of $0.304$ and $0.589$, which collapse to **$0.030$** and **$0.012$** once embedded in the 27 calibrated lanthanide ions.
 4. **`AT2017gfo` diagnostic fits (all upper limits and non-detection significances withdrawn):**
    - Importantly, the ENGRAVE/Tanvir et al. (2017) **HST WFC3 spectra terminate at `1.63 µm` (+4.9 d) and `1.66 µm` (+9.4 d)**, so HST does **not** cover the `1.8 µm` telluric gap.
@@ -24,7 +24,7 @@
 
 ## 2. Data Provenance and Verification
 
-All compact datasets and SHA256 hashes are archived in [provenance.json](file://data/provenance.json) and [gsi_manifest.json](file://data/gsi_manifest.json).
+All compact datasets and SHA256 hashes are archived in [provenance.json](data/provenance.json) and [gsi_manifest.json](data/gsi_manifest.json).
 
 | Dataset | Source / DOI | Verified Audit |
 |---|---|---|
@@ -40,15 +40,15 @@ All compact datasets and SHA256 hashes are archived in [provenance.json](file://
 
 ## 3. Physical Model, Validation, and Convergence
 
-### 3.1 Equations ([physics.py](file://code/physics.py))
+### 3.1 Equations ([physics.py](code/physics.py))
 - **Sobolev optical depth (CGS, $\lambda$ in Å):**
   $$\tau_{{\rm sob}, l} = \frac{\pi e^2}{m_e c}\times 10^{-8}\, t_{\rm s}\, \lambda_{\rm\AA}\, (g_l f_l)\, \frac{n_{i,j}}{Z_{i,j}(T)}\, e^{-E_l/(k_B T)}\left(1 - e^{-hc/(\lambda k_B T)}\right),$$
   with $\frac{\pi e^2}{m_e c}\times 10^{-8} = 2.6540088\times 10^{-10}\,\text{cm}^3\,\text{s}^{-1}\,\text{Å}^{-1}$. Stimulated emission reduces `Ce III`/`Th III` optical depths at $7000\,\text{K}$ in `1.5–2.2 µm` by ~25–35% ($\sum\tau_{\rm Th\,III}: 2.388\to 1.542$).
-- **Saha-Boltzmann LTE & quasi-NLTE shift:** Solves charge neutrality $n_e = \sum_i n_i\sum_j j\,x_{i,j}$ by 60-step bisection (`fast_solve_saha_numba`, verified bit-for-bit identical to Python `solve_saha` to `max|dx| = 0.0`) with exact GSI/NIST partition functions $Z_{i,j}(T)$ and a bulk light $r$-process background ($\bar{A}_{\rm bulk}=85$, $\chi_{1,2,3}=6.8,13.5,24.0\,\text{eV}$). Non-thermal ionization adds an **ion-independent** floor $n_{j+1}/n_j = (n_{j+1}/n_j)_{\rm LTE} + \eta_{\rm nt}$ ($\eta_{\rm nt}=0$ is pure LTE).
+- **Saha-Boltzmann LTE & quasi-NLTE shift:** Solves charge neutrality $n_e = \sum_i n_i\sum_j j\,x_{i,j}$ by 60-step bisection (`fast_solve_saha_numba`, verified machine-precision equivalent to Python `solve_saha` to `max|dx| = 0.0` on `T_pf` grid nodes and `< 1e-15` off-grid, with `max|df| = 0.0`) with exact GSI/NIST partition functions $Z_{i,j}(T)$ and a bulk light $r$-process background ($\bar{A}_{\rm bulk}=85$, $\chi_{1,2,3}=6.8,13.5,24.0\,\text{eV}$). Non-thermal ionization adds an **ion-independent** floor $n_{j+1}/n_j = (n_{j+1}/n_j)_{\rm LTE} + \eta_{\rm nt}$ ($\eta_{\rm nt}=0$ is pure LTE).
 - **Exact 1D multi-line overlapping Sobolev P-Cygni transfer:** Ray-by-ray formal integral on impact-parameter area-weighted midpoint grids (`p < v_ph` core, `v_ph <= p < v_max` limb), sorting resonant lines strictly back-to-front by $z_l = 1 - \lambda_{\rm obs}/\lambda_l$, with dilution source function $S_l = (1-\epsilon_{\rm th})W(r) + \epsilon_{\rm th}$ ($\epsilon_{\rm th}=0$ pure scattering default). Also implemented in a multi-zone radial shell integrator (`n_z = 1..32`).
 - **Solar $r$-process lanthanide weights & actual `sum(X_lan)` note:** Normalized from approximate solar $r$-process residuals (`SOLAR_R_LAN_NUMBER_REL`); overriding `X_L[58] = 4.2e-5` to match Domoto+2024 Table 1 leaves **actual `sum(X_lan) = 5.058e-4` (`-12.8%` vs. the nominal `5.8e-4` label)**.
 
-### 3.2 Benchmark & Convergence Tables ([stage1_benchmarks.json](file://results/stage1_benchmarks.json), [stage2_identifiability.json](file://results/stage2_identifiability.json))
+### 3.2 Benchmark & Convergence Tables ([stage1_benchmarks.json](results/stage1_benchmarks.json), [stage2_identifiability.json](results/stage2_identifiability.json))
 
 **Exact 1D Ray-Integral vs. Independent Monte Carlo P-Cygni** ($\lambda_0=18000\,\text{Å}$, $v_{\rm ph}=0.13c$, $v_{\max}=0.30c$, $\tau\propto r^{-3}$, $1.5\times 10^6$ photons):
 
@@ -56,15 +56,15 @@ All compact datasets and SHA256 hashes are archived in [provenance.json](file://
 |---:|---:|---:|---:|---:|
 | 0.5 | 0.0085 | 0.0200 | 0.840 / 0.827 | 1.087 / 1.092 |
 | 2.0 | 0.0081 | 0.0198 | 0.575 / 0.570 | 1.246 / 1.257 |
-| 10.0 | 0.0085 | 0.0240 | 0.295 / 0.288 | 1.447 / 1.446 |
+| 10.0 | 0.0085 | 0.0240 | 0.295 / 0.288 | 1.448 / 1.446 |
 
 **Ray/line-cutoff convergence** (full 27 GSI + `Th III`, $T=6000\,\text{K}, v_{\rm ph}=0.13c$, ref: $n_p=192, \tau_{\min}=10^{-5}$):
 
 | $n_p$ | $\tau_{\min}$ | Active lines | RMS vs. ref | Max $|\Delta|$ vs. ref |
 |---:|---:|---:|---:|---:|
-| 16 | $10^{-2}$ | 157 | $5.28\times 10^{-3}$ | $1.86\times 10^{-2}$ |
+| 16 | $10^{-2}$ | 157 | $5.28\times 10^{-3}$ | $1.85\times 10^{-2}$ |
 | 24 | $10^{-3}$ | 376 | $1.46\times 10^{-3}$ | $6.33\times 10^{-3}$ |
-| 48 | $10^{-4}$ | 678 | $7.47\times 10^{-4}$ | $3.90\times 10^{-3}$ |
+| 48 | $10^{-4}$ | 678 | $7.46\times 10^{-4}$ | $3.90\times 10^{-3}$ |
 | 96 | $10^{-4}$ | 678 | $4.31\times 10^{-4}$ | $2.69\times 10^{-3}$ |
 | 96 | $10^{-5}$ | 1478 | $4.26\times 10^{-4}$ | $2.79\times 10^{-3}$ |
 
@@ -87,7 +87,7 @@ All compact datasets and SHA256 hashes are archived in [provenance.json](file://
 ### 4.1 Single-Ion Confusion Matrix and Multi-Start Adversarial GLRT
 ![Confusion Matrix and Adversarial GLRT](figures/fig2_confusion_and_glrt.png)
 
-All null-hypothesis (`X_Th = 0`) significances below were re-minimized using multi-start bounded adaptive Nelder-Mead with explicit scaled initial simplices and monotonic coordinate refinement (4 diverse starts for 3D solar-ratio float; 7 diverse starts spanning cool low-$v$, cool mid-$v$/non-thermal, mid-$T$/non-thermal, high-$v$ Dy/Gd, solar-warm, and randomized basins for 12D free-8-element + $\eta_{\rm nt}$), with final evaluation and polishing at $n_p=32, \tau_{\min}=10^{-4}$ ([stage2_identifiability.json](file://results/stage2_identifiability.json)):
+All null-hypothesis (`X_Th = 0`) significances below were re-minimized using multi-start bounded adaptive Nelder-Mead with explicit scaled initial simplices and monotonic coordinate refinement (4 diverse starts for 3D solar-ratio float; 7 diverse starts spanning cool low-$v$, cool mid-$v$/non-thermal, mid-$T$/non-thermal, high-$v$ Dy/Gd, solar-warm, and randomized basins for 12D free-8-element + $\eta_{\rm nt}$), with final evaluation and polishing at $n_p=32, \tau_{\min}=10^{-4}$ ([stage2_identifiability.json](results/stage2_identifiability.json)):
 
 | Injection (nom. $X_{\rm lan}, X_{\rm Th}$, S/N=50/bin) | `1.5–2.2 µm` (sol / free) | `JHK` no tell. (sol / free) | `JWST 1–5 µm` (sol / free) | `JWST excl. 1.8 µm` (sol / free) |
 |---|---:|---:|---:|---:|
@@ -113,7 +113,7 @@ All null-hypothesis (`X_Th = 0`) significances below were re-minimized using mul
 
 ---
 
-## 5. AT2017gfo Multi-Start Diagnostic Fits: Why Upper Limits Are Withdrawn ([stage3_at2017gfo.json](file://results/stage3_at2017gfo.json))
+## 5. AT2017gfo Multi-Start Diagnostic Fits: Why Upper Limits Are Withdrawn ([stage3_at2017gfo.json](results/stage3_at2017gfo.json))
 
 ![AT2017gfo Diagnostic Fits](figures/fig4_at2017gfo_fit.png)
 
@@ -131,7 +131,7 @@ All five primary epochs (telluric-masked `T_tell >= 0.7` VLT/X-Shooter `+1.43, +
 
 **Why the 1D LTE Sobolev model does not support `AT2017gfo` upper limits:**
 1. **Severe model misspecification ($\chi^2_\nu \gg 1$ everywhere):** Even when `La, Ce, Nd, Gd` vary freely by $\pm 1.5$ dex, every primary epoch retains $\chi^2_\nu = 3.5\text{--}32.2$, all 18 full-band `+1.43 d` sensitivity rows retain $\chi^2_\nu = 19.6\text{--}63.1$ at $H_0$ ($12.9\text{--}44.5$ at best $X_{\rm Th}$, with spurious `pref` $=4.2\text{--}12.7\sigma$), and even restricted sub-bands remain severely misspecified (`H+K` `1.45–2.24 µm`: $\chi^2_\nu=10.7\to 9.1$, `pref` $=4.32\sigma$; `1.15–2.24 µm`: $\chi^2_\nu=13.9\to 13.6$; `K`-band `1.96–2.24 µm`: $\chi^2_\nu=5.6$; `J`-band `1.0–1.35 µm`: $\chi^2_\nu=10.5$). Missing light-$r$-process lines (`Sr II`, `He I`, `Y II`), uncalibrated lanthanide lines, 3D geometry, non-LTE ionization, and fluorescence dominate the residuals.
-2. **Large spurious `Th III` preference:** Across `+1.43 d`, `+3.41 d`, `+4.40 d`, HST `+4.9 d`, and nearly all `+1.43 d` sensitivity cases (full table in [stage3_at2017gfo.json](file://results/stage3_at2017gfo.json)), adding $X_{\rm Th}=10^{-5}\text{--}3\times 10^{-4}$ drops $\chi^2$ by hundreds to thousands ($5\text{--}15\sigma$ even after $\chi^2_\nu$ inflation) by partially absorbing unmodeled spectral features. Variance inflation cannot rescue a profile likelihood under this level of structural mismatch.
+2. **Large spurious `Th III` preference:** Across `+1.43 d`, `+3.41 d`, `+4.40 d`, HST `+4.9 d`, and nearly all `+1.43 d` sensitivity cases (full table in [stage3_at2017gfo.json](results/stage3_at2017gfo.json)), adding $X_{\rm Th}=10^{-5}\text{--}3\times 10^{-4}$ drops $\chi^2$ by hundreds to thousands ($5\text{--}15\sigma$ even after $\chi^2_\nu$ inflation) by partially absorbing unmodeled spectral features. Variance inflation cannot rescue a profile likelihood under this level of structural mismatch.
 3. Consequently, **we withdraw all `AT2017gfo` `Th III` upper limits and non-detection significances**. Quantitative observational constraints on thorium in `AT2017gfo` require a radiative-transfer model that includes `Sr II/He I/Y II`, calibrated lanthanides, non-LTE ionization, and fluorescence and achieves $\chi^2_\nu \approx 1$.
 
 ---

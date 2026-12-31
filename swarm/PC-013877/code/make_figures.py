@@ -191,7 +191,7 @@ def fig4_at2017gfo():
         xt = np.array(ep["profile_X_Th"])
         c2nu = np.array(ep["profile_chi2_raw"]) / float(ep["dof"])
         m = xt > 0
-        ax.plot(xt[m], c2nu[m], marker="o", ms=3.5, color=col, label=f"{ep['label']} (H$_0$:{ep['chi2_nu_H0']:.1f})")
+        ax.plot(xt[m], c2nu[m], marker="o", ms=3.5, color=col, label=f"{ep['label']} (H$_0$:{ep['chi2_H0_raw'] / ep['dof']:.1f})")
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.axhline(1.0, color="k", ls="--", lw=1.0, label=r"Well-specified fit ($\chi^2_\nu = 1$)")

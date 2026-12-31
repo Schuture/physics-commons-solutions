@@ -1,6 +1,6 @@
 {
   "runtime_s": 419.9,
-  "optimizer_note": "Multi-start bounded adaptive Nelder-Mead with well-scaled initial simplex + monotonic coordinate refinement + bidirectional basin continuation across X_Th, varying T_ph, v_ph, X_lan, and individual La/Ce/Nd/Gd abundances freely across bounds with final evaluation at n_p=32, tau_min=1e-4.",
+  "optimizer_note": "Multi-start bounded adaptive Nelder-Mead with well-scaled initial simplex + bidirectional basin continuation across X_Th, varying T_ph, v_ph, X_lan, and individual La/Ce/Nd/Gd abundances freely across bounds with final evaluation at n_p=32, tau_min=1e-4.",
   "primary_epochs": [
     {
       "label": "X-Shooter +1.43d",

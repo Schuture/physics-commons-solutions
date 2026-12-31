@@ -9,8 +9,8 @@ against ALL 27 GSI March 2026 calibrated lanthanide ions (La-Yb II-III, minus Pm
 Revision note: All null-hypothesis (H0) minimizations (both 3D solar-ratio and
 12D free-8-element + non-thermal ionization) use exact Numba-compiled Saha-Boltzmann
 evaluation and multi-start bounded adaptive Nelder-Mead + monotonic coordinate
-refinement from 12 diverse starting points covering cool low-v, cool high-v,
-mid-T/non-thermal, hot, and randomized basins, followed by high-accuracy (n_p=32,
+refinement from 7 diverse starting points (for 12D; 4 diverse starts for 3D) covering cool low-v, cool high-v,
+mid-T/non-thermal, and randomized basins, followed by high-accuracy (n_p=32,
 tau_min=1e-4) polishing.
 """
 import json

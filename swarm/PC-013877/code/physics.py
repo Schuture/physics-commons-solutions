@@ -841,7 +841,7 @@ def fast_solve_saha_numba(
     T_K, rho_cgs, X_arr, mass_arr, ie_arr, T_pf, pf_arr,
     eta_nt=0.0, bulk_A=85.0, bulk_ie1=6.8, bulk_ie2=13.5, bulk_ie3=24.0, n_iter=60,
 ):
-    """Exact Numba-compiled equivalent of AtomicDatabase.solve_saha (bit-for-bit identical)."""
+    """Numba-compiled equivalent of AtomicDatabase.solve_saha (machine-precision: max|dx|=0.0 on T_pf nodes, <1e-15 off-grid)."""
     n_el = X_arr.shape[0]
     X_tracked = 0.0
     n_arr = np.zeros(n_el, dtype=np.float64)
