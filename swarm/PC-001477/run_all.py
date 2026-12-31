@@ -3,9 +3,11 @@
 Master self-contained reproduction script for PC-001477:
   Role of sub-kelvin inhomogeneity in heat transport of EtMe3Sb[Pd(dmit)2]2.
 
-Run command (single-threaded, < 500 MB RAM, ~4-5 min wall time):
+Run command (single-threaded, < 500 MB RAM, ~7 min wall time):
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-      python3 run_all.py
+      python3 run_all.py && \
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
+      python3 subkelvin_thresholds_check.py
 
 Executes all three modules sequentially, asserts all exact analytical/limiting-case
 checks, prints headline quantitative tables, and writes:
@@ -29,19 +31,22 @@ def main():
     t0 = time.time()
     print("=== PC-001477 Master Reproduction Suite ===", flush=True)
 
-    print("\n[1/3] Running Module 1: NMR stretched-exponential inversion & sub-kelvin calibration...", flush=True)
+    print("\n[1/3] Running Module 1: NMR stretched-exponential inversion & exact local Korringa calibration...", flush=True)
     m1 = run_module1()
     q06 = m1["levy_inversion"]["quantiles_by_beta"]["0.60"]
     av = m1["algorithmic_verification"]
     print(f"  Levy beta=0.5 err={m1['levy_inversion']['beta_0.5_max_rel_err']:.2e}, "
           f"beta=0.6 Laplace err={m1['levy_inversion']['beta_0.6_max_laplace_abs_err']:.2e}", flush=True)
-    print(f"  Sparse eigsh err={av['eigsh_vs_dense_L24_max_rel_err']:.2e}, "
-          f"TRS err={av['trs_twist_identity_max_abs_err']:.2e}, "
-          f"Cauchy RGF err={av['cauchy_rgf_vs_dense_L16_max_abs_err']:.2e}", flush=True)
+    print(f"  RGF single-E vs ED L=16 err={av['rgf_single_E_vs_dense_L16_max_rel_err']:.2e}, "
+          f"trap-E Nq=65 err={av['trap_quadrature_convergence_L16'][-1]['max_rel_err_W_i']:.2e}, "
+          f"TRS err={av['trs_twist_identity_max_abs_err']:.2e}", flush=True)
     print(f"  beta=0.60 rate spread: IQR={q06['iqr_75_25']:.2f}, 90/10={q06['decile_90_10']:.2f}, "
           f"95/5={q06['ratio_95_05']:.1f}, sigma_lnW={q06['sigma_lnW_exact']:.3f}", flush=True)
-    for tag, vals in m1["calibrated_W_for_beta_0.60"].items():
-        print(f"  Calibrated W ({tag}): {vals}", flush=True)
+    for gk in ["gamma_0.004", "gamma_0.008", "gamma_0.015", "gamma_0.027"]:
+        v = m1["calibrated_W_for_beta_0.60"][gk]
+        print(f"  Korringa {gk}: SFS W_site(0.008/0.002/0)={v['sfs_onsite_eta0.008']:.3f}/{v['sfs_onsite_eta0.002']:.3f}/{v['sfs_onsite_eta0.000']:.3f}, "
+              f"W_bond={v['sfs_bond_eta0.008']:.3f}/{v['sfs_bond_eta0.002']:.3f}; "
+              f"Dirac W_site={v['dirac_onsite_eta0.008']}, W_bond={v['dirac_bond_eta0.008']}", flush=True)
     print(f"  Macroscopic wall control (xi=1 um, w=5 a0, 10x contrast): beta={m1['macroscopic_wall_control'][1]['beta_eff_10x_contrast']:.5f}", flush=True)
 
     print("\n[2/3] Running Module 2: 2D spinon localization, domain walls, Landauer kappa_0/T & 10 T field check...", flush=True)

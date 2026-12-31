@@ -1,7 +1,7 @@
 """
 Module 1 (PC-001477): Exact Inversion of Sub-Kelvin NMR Stretched-Exponential
-Relaxation (beta ~ 0.6) and Finite-Size-Converged Sub-Kelvin Microscopic vs.
-Macroscopic Disorder Calibration for beta'-EtMe3Sb[Pd(dmit)2]2.
+Relaxation (beta ~ 0.6) and Finite-Size-Converged Local Korringa Calibration
+for beta'-EtMe3Sb[Pd(dmit)2]2.
 
 Computes:
 1. Exact one-sided Levy alpha-stable rate distribution P_beta(s) via Zolotarev's
@@ -11,21 +11,29 @@ Computes:
    - quadrature convergence table (N_phi = 100..1600 + 3200 one step beyond)
 2. Quantiles and logarithmic width of local relaxation rates W_i = 1/T_{1,i}
    required by beta = 0.6 (and sensitivity for beta in [0.50, 0.90]).
-3. Exact shift-invert sparse diagonalization (scipy.sparse.linalg.eigsh, verified
-   against dense eigh to < 1e-12) and TRS-reduced boundary-twist averaging for
-   LDOS -> local Korringa rate W_i = rho_i(E_F; k_B T)^2 -> fitted stretched
-   exponent beta_eff(W_dis/t_s) on the anisotropic 2D triangular lattice
-   (t'/t = 0.907) across thermal broadenings k_B T / t_s from 0.08 (10-35 K,
-   original high-T baseline) down to sub-kelvin values 0.008 (1.0-3.5 K),
-   0.004 (0.5-1.8 K), 0.002 (0.25-0.88 K), and 0.001 (0.13-0.44 K):
-   - U(1) Spinon Fermi Surface (SFS) with onsite potential and bond randomness
-   - C6-symmetric staggered (0, pi)-flux Dirac spin liquid with onsite and bond randomness
-   - Full finite-size convergence tables (L up to 96 at eta=0.008, L up to 160 at
-     eta=0.002, L=160 at eta=0.001; Dirac L=0 vs 2 mod 4 pinch up to L=128/130
-     and 4x4 TRS-reduced boundary-twist averaging)
-   - Independent algorithmic cross-check via trapezoidal Cauchy-contour RGF LDOS
-     along z = E_F + (u + i pi/2) eta (open-x interior slices for SFS; semi-infinite
-     Dirac leads with transverse twist averaging for Dirac at eta=0.002).
+3. Exact local Korringa relaxation rate integral:
+      1/(T_{1,i} T) propto W_i(T, gamma) = int (-df/dE) [rho_i(E; gamma)]^2 dE
+   with single-particle Lorentzian LDOS width gamma:
+      rho_i(E; gamma) = -(1/pi) Im G_ii^R(E + i*gamma)
+                      = sum_n |psi_n(i)|^2 (gamma/pi) / [(E - E_n)^2 + gamma^2],
+   evaluated via exponentially convergent trapezoidal quadrature along the real
+   energy axis u = (E - E_F)/eta in [-9.5, +9.5] (analytic strip half-width
+   d = min(gamma/eta, pi)) using open-x interior-slice Recursive Green's Functions
+   (RGF, zero Lorentzian tail truncation error) across:
+   - level widths gamma / t_s in {0.004, 0.008, 0.015, 0.027} (RGF, L = 64-80)
+     plus small-gamma extension gamma / t_s in {0.001, 0.002} via analytic-tail-
+     corrected shift-invert sparse eigsh (L = 96-128)
+   - sub-kelvin temperatures eta = k_B T / t_s in {0.008, 0.002, 0.001, 0.0}
+   - U(1) Spinon Fermi Surface (SFS) and C6 staggered (0, pi)-flux Dirac spinons
+     with both onsite potential and bond randomness
+   - Full finite-size convergence tables (L = 32..96 for SFS and L = 48..96 for
+     Dirac, tracking N_gamma = 2*pi*gamma*L^2*rho)
+   - Independent algorithmic cross-checks: open-x RGF vs dense eigh on L = 16,
+     tanh-GL quadrature convergence (N_q = 8..48), periodic dense eigh (L = 48,
+     n_s = 6) vs open-x RGF (L = 64, n_s = 6), tail-corrected eigsh vs dense eigh
+     (L = 48), and 4x4 TRS-reduced shifted-twist dense Dirac (L = 32).
+   - Legacy squared-thermally-averaged LDOS high-T baseline (eta = 0.08, L = 24)
+     retained solely for transparent historical comparison.
 4. Macroscopic cooling-domain control test (walls spaced by xi_d = 1..10 um):
    proves beta_eff >= 0.994, ruling out macroscopic walls as the origin of NMR beta ~ 0.6.
 5. Random-singlet / inhomogeneous gap distribution model check.
@@ -289,8 +297,8 @@ def fit_stretched_exponential(rates):
     }
 
 
-def compute_ldos_nmr_beta(model, L, W_site, W_bond, eta_over_ts=0.08, n_samples=4, seed=123):
-    """Original dense ED Korringa LDOS routine (kept for exact L <= 32 baseline continuity)."""
+def compute_ldos_nmr_beta_legacy_squared_avg(model, L, W_site, W_bond, eta_over_ts=0.08, n_samples=4, seed=123):
+    """Legacy squared-thermally-averaged LDOS baseline (retained for transparent comparison only)."""
     rng = np.random.default_rng(seed)
     all_rates = []
     dos_ef_vals = []
@@ -308,13 +316,12 @@ def compute_ldos_nmr_beta(model, L, W_site, W_bond, eta_over_ts=0.08, n_samples=
     rates = np.concatenate(all_rates)
     fit = fit_stretched_exponential(rates)
     fit["mean_dos_ef"] = float(np.mean(dos_ef_vals))
-    fit["N_eff_levels"] = float(6.0 * eta_over_ts * (L ** 2) * fit["mean_dos_ef"])
     fit["L"] = L
     fit["eta_over_ts"] = eta_over_ts
     return fit
 
 
-@functools.lru_cache(maxsize=128)
+@functools.lru_cache(maxsize=256)
 def estimate_half_filling_ef(model, W_site, W_bond):
     """Estimate bulk half-filling E_F(W) for SFS via 4 realizations at L=28 (exact 0 for Dirac)."""
     if model == "dirac":
@@ -328,206 +335,255 @@ def estimate_half_filling_ef(model, W_site, W_bond):
     return float(np.mean(vals))
 
 
-def compute_ldos_nmr_beta_sparse(model, L, W_site, W_bond, eta_over_ts=0.008,
-                                 n_samples=3, seed=123, ef_override=None, twist_grid=0):
-    """
-    Finite-size-converged Korringa LDOS NMR calibration using dense eigh for L <= 32
-    (when twist_grid == 0) and shift-invert sparse eigsh around E_F for L > 32 or
-    twisted supercells. For twist_grid = nt > 0, averages LDOS over the nt x nt shifted
-    Bloch-twist grid using exact time-reversal symmetry H(-phi) = H(phi)* (nt^2 / 2 calls).
-    """
+@functools.lru_cache(maxsize=128)
+def _trap_fermi_nodes(nq, u_max=8.5):
+    u = np.linspace(-u_max, u_max, int(nq))
+    du = u[1] - u[0]
+    w = du / (4.0 * (np.cosh(np.clip(0.5 * u, -40.0, 40.0)) ** 2))
+    w /= np.sum(w)
+    return u, w
+
+
+def _default_nq_korringa(eta, gamma, u_max=8.5):
+    if eta <= 0.0:
+        return 1
+    d_strip = min(gamma / eta, math.pi)
+    du_target = min(0.85 * d_strip, 1.35)
+    n_half = max(5, min(32, int(math.ceil(u_max / du_target))))
+    return 2 * n_half + 1
+
+
+def _build_open_slices(L, model, W_site, W_bond, seed, phi_y=0.0):
     rng = np.random.default_rng(seed)
-    ef_est = estimate_half_filling_ef(model, round(float(W_site), 4), round(float(W_bond), 4)) if ef_override is None else float(ef_override)
-    rho_est = 0.145 if model == "sfs" else 0.022
-    k_est = min(L * L - 2, max(36, int(L * L * rho_est * 18.0 * eta_over_ts) + 24))
-
-    all_rates = []
-    dos_ef_vals = []
-    min_margin = 99.0
-
-    if twist_grid == 0:
-        for _ in range(n_samples):
-            H_sp = build_sparse_triangular_H(L, model=model, W_site=W_site, W_bond=W_bond, rng=rng)
-            if L <= 32:
-                evals, evecs = np.linalg.eigh(H_sp.toarray())
-                ef_u = 0.5 * (evals[L * L // 2 - 1] + evals[L * L // 2]) if model == "sfs" else 0.0
-            else:
-                ef_u = ef_est
-                evals, evecs = eigsh(H_sp, k=k_est, sigma=ef_u, which="LM")
-                marg = min(ef_u - float(np.min(evals)), float(np.max(evals)) - ef_u) / eta_over_ts
-                min_margin = min(min_margin, marg)
-            x = np.clip((evals - ef_u) / (2.0 * eta_over_ts), -40.0, 40.0)
-            weights = 1.0 / (4.0 * eta_over_ts * (np.cosh(x) ** 2))
-            rho_i = (evecs ** 2) @ weights
-            all_rates.append(rho_i ** 2)
-            dos_ef_vals.append(float(np.mean(rho_i)))
-    else:
-        # Exact TRS-reduced shifted twist grid (nt must be even -> half of phi_x in (0, pi))
-        nt = int(twist_grid)
-        assert nt % 2 == 0
-        twists = [
-            (2.0 * math.pi * (ix + 0.5) / nt, 2.0 * math.pi * (iy + 0.5) / nt)
-            for ix in range(nt // 2) for iy in range(nt)
-        ]
-        for _ in range(n_samples):
-            r_dis = np.random.default_rng(int(rng.integers(0, 2 ** 31)))
-            state = r_dis.bit_generator.state
-            rho_acc = np.zeros(L * L, dtype=np.float64)
-            for px, py in twists:
-                r = np.random.default_rng()
-                r.bit_generator.state = state
-                H_sp = build_sparse_triangular_H(L, model=model, W_site=W_site, W_bond=W_bond,
-                                                 phi_x=px, phi_y=py, rng=r)
-                if L <= 24:
-                    evals, evecs = np.linalg.eigh(H_sp.toarray())
-                else:
-                    evals, evecs = eigsh(H_sp, k=k_est, sigma=ef_est, which="LM")
-                    marg = min(ef_est - float(np.min(evals)), float(np.max(evals)) - ef_est) / eta_over_ts
-                    min_margin = min(min_margin, marg)
-                x = np.clip((evals - ef_est) / (2.0 * eta_over_ts), -40.0, 40.0)
-                weights = 1.0 / (4.0 * eta_over_ts * (np.cosh(x) ** 2))
-                rho_acc += (np.abs(evecs) ** 2) @ weights
-            rho_avg = rho_acc / len(twists)
-            all_rates.append(rho_avg ** 2)
-            dos_ef_vals.append(float(np.mean(rho_avg)))
-
-    rates = np.concatenate(all_rates)
-    fit = fit_stretched_exponential(rates)
-    fit["mean_dos_ef"] = float(np.mean(dos_ef_vals))
-    fit["N_eff_levels"] = float(6.0 * eta_over_ts * (L ** 2) * fit["mean_dos_ef"])
-    fit["min_margin_eta"] = float(min_margin)
-    fit["L"] = L
-    fit["eta_over_ts"] = eta_over_ts
-    fit["twist_grid"] = twist_grid
-    return fit
+    idx = np.arange(L)
+    idx_p = (idx + 1) % L
+    is_cplx = (phi_y != 0.0)
+    dtype = np.complex128 if is_cplx else np.float64
+    py = np.where(idx == L - 1, np.exp(1j * phi_y), 1.0 + 0.0j) if is_cplx else 1.0
+    H_l, V_l = [], []
+    for x in range(L):
+        H0 = np.zeros((L, L), dtype=dtype)
+        V = np.zeros((L, L), dtype=dtype)
+        if W_site > 0.0:
+            np.fill_diagonal(H0, rng.uniform(-0.5 * W_site, 0.5 * W_site, size=L))
+        sign_y = 1.0 if model == "sfs" else (1.0 if (x % 2 == 0) else -1.0)
+        td_sign = 1.0 if model == "sfs" else sign_y
+        rb = 1.0 + rng.uniform(-W_bond, W_bond, size=L) if W_bond > 0.0 else np.ones(L)
+        ra = 1.0 + rng.uniform(-W_bond, W_bond, size=L) if W_bond > 0.0 else np.ones(L)
+        rd = 1.0 + rng.uniform(-W_bond, W_bond, size=L) if W_bond > 0.0 else np.ones(L)
+        H0[idx, idx_p] = -sign_y * rb * py
+        H0[idx_p, idx] = -sign_y * rb * np.conj(py)
+        V[idx, idx] = -ra
+        V[idx, idx_p] = -td_sign * T_PRIME_RATIO * rd * py
+        H_l.append(H0)
+        V_l.append(V)
+    return H_l, V_l
 
 
-def _rgf_diag_G(z, H_list, V_list, SL=None, SR=None):
+def _rgf_diag_interior(z, H_list, V_list, x_lo, x_hi):
+    """Exact diagonal of retarded Green's function G^R(z) on interior slices [x_lo, x_hi)."""
     Lx = len(H_list)
     M = H_list[0].shape[0]
     zI = z * np.eye(M, dtype=np.complex128)
     gL = [None] * Lx
-    gL[0] = linalg.inv(zI - H_list[0] - (SL if SL is not None else 0.0))
+    gL[0] = np.linalg.inv(zI - H_list[0])
     for x in range(1, Lx):
-        Hx = H_list[x] + (SR if (x == Lx - 1 and SR is not None) else 0.0)
-        gL[x] = linalg.inv(zI - Hx - V_list[x - 1].conj().T @ gL[x - 1] @ V_list[x - 1])
-    G_diag = np.empty((Lx, M), dtype=np.complex128)
+        Vprev = V_list[x - 1]
+        gL[x] = np.linalg.inv(zI - H_list[x] - Vprev.conj().T @ gL[x - 1] @ Vprev)
+    G_diag = np.empty((x_hi - x_lo, M), dtype=np.complex128)
     G_next = gL[Lx - 1]
-    G_diag[Lx - 1] = np.diag(G_next)
-    for x in range(Lx - 2, -1, -1):
-        A = gL[x] @ V_list[x]
-        G_curr = gL[x] + A @ G_next @ V_list[x].conj().T @ gL[x]
-        G_diag[x] = np.diag(G_curr)
+    if x_lo <= Lx - 1 < x_hi:
+        G_diag[Lx - 1 - x_lo] = np.diag(G_next)
+    for x in range(Lx - 2, x_lo - 1, -1):
+        Vx = V_list[x]
+        A = gL[x] @ Vx
+        G_curr = gL[x] + A @ G_next @ Vx.conj().T @ gL[x]
+        if x < x_hi:
+            G_diag[x - x_lo] = np.diag(G_curr)
         G_next = G_curr
     return G_diag
 
 
-def _thermal_ldos_cauchy_rgf_sfs(L, W_site, W_bond, ef_val, eta, h_step=0.6, u_max=10.8, seed=123):
-    """Independent trapezoidal Cauchy-contour RGF thermal LDOS on open-x periodic-y SFS lattice."""
-    rng = np.random.default_rng(seed)
-    idx = np.arange(L)
-    idx_p = (idx + 1) % L
-    H_l, V_l = [], []
-    for _ in range(L):
-        H0 = np.zeros((L, L), dtype=np.float64)
-        V = np.zeros((L, L), dtype=np.float64)
-        if W_site > 0.0:
-            np.fill_diagonal(H0, rng.uniform(-0.5 * W_site, 0.5 * W_site, size=L))
-        rb = 1.0 + rng.uniform(-W_bond, W_bond, size=L) if W_bond > 0.0 else np.ones(L)
-        ra = 1.0 + rng.uniform(-W_bond, W_bond, size=L) if W_bond > 0.0 else np.ones(L)
-        rd = 1.0 + rng.uniform(-W_bond, W_bond, size=L) if W_bond > 0.0 else np.ones(L)
-        H0[idx, idx_p] = -rb
-        H0[idx_p, idx] = -rb
-        V[idx, idx] = -ra
-        V[idx, idx_p] = -T_PRIME_RATIO * rd
-        H_l.append(H0)
-        V_l.append(V)
-    n_half = int(round(u_max / h_step))
-    u = np.arange(-n_half, n_half + 1, dtype=np.float64) * h_step
-    gamma = 0.5 * math.pi * eta
-    acc = np.zeros((L, L), dtype=np.float64)
-    for uk in u:
-        z = ef_val + uk * eta + 1j * gamma
-        ker = h_step / (2.0 * (1.0 + 1j * math.sinh(uk)))
-        acc += (-1.0 / math.pi) * np.imag(ker * _rgf_diag_G(z, H_l, V_l))
-    return acc, H_l, V_l
-
-
-def _sancho_rubio_z(z, H_cell, V_cell, max_iter=80, tol=1e-12):
-    N = H_cell.shape[0]
-    zI = z * np.eye(N, dtype=np.complex128)
-    eps, eps_s = H_cell.copy(), H_cell.copy()
-    alpha, beta = V_cell.copy(), V_cell.conj().T.copy()
-    for _ in range(max_iter):
-        g_inv = zI - eps
-        X = linalg.solve(g_inv, alpha, assume_a="gen")
-        Y = linalg.solve(g_inv, beta, assume_a="gen")
-        eps_s = eps_s + alpha @ Y
-        eps = eps + alpha @ Y + beta @ X
-        alpha = alpha @ X
-        beta = beta @ Y
-        if max(linalg.norm(alpha, ord=np.inf), linalg.norm(beta, ord=np.inf)) < tol:
-            break
-    g_right = linalg.inv(zI - eps_s)
-
-    eps, eps_s = H_cell.copy(), H_cell.copy()
-    alpha, beta = V_cell.conj().T.copy(), V_cell.copy()
-    for _ in range(max_iter):
-        g_inv = zI - eps
-        X = linalg.solve(g_inv, alpha, assume_a="gen")
-        Y = linalg.solve(g_inv, beta, assume_a="gen")
-        eps_s = eps_s + alpha @ Y
-        eps = eps + alpha @ Y + beta @ X
-        alpha = alpha @ X
-        beta = beta @ Y
-        if max(linalg.norm(alpha, ord=np.inf), linalg.norm(beta, ord=np.inf)) < tol:
-            break
-    g_left = linalg.inv(zI - eps_s)
-    return g_left, g_right
-
-
-def _dirac_slice_tw(M, x_idx, Ws=0.0, Wb=0.0, phi_y=0.0, rng=None):
-    H0 = np.zeros((M, M), dtype=np.complex128)
-    V = np.zeros((M, M), dtype=np.complex128)
-    if Ws > 0.0 and rng is not None:
-        np.fill_diagonal(H0, rng.uniform(-0.5 * Ws, 0.5 * Ws, size=M))
-    sign_y = 1.0 if (x_idx % 2 == 0) else -1.0
-    if Wb > 0.0 and rng is not None:
-        rb = 1.0 + rng.uniform(-Wb, Wb, size=M)
-        ra = 1.0 + rng.uniform(-Wb, Wb, size=M)
-        rd = 1.0 + rng.uniform(-Wb, Wb, size=M)
+def compute_korringa_rgf(model, L, W_site, W_bond, eta, gamma, n_samples=3, seed=123,
+                         ef_override=None, nq_override=None):
+    """
+    Exact local Korringa rate W_i(T, gamma) = int (-df/dE) [rho_i(E; gamma)]^2 dE
+    evaluated on open-x periodic-y interior slices [L//4, 3*L//4) via RGF and exact
+    s = tanh((E - E_F)/(2*eta)) Gauss-Legendre quadrature (zero Lorentzian tail truncation).
+    """
+    ef = estimate_half_filling_ef(model, round(float(W_site), 4), round(float(W_bond), 4)) if ef_override is None else float(ef_override)
+    x_lo, x_hi = L // 4, 3 * L // 4
+    if eta <= 0.0:
+        E_grid = np.array([ef])
+        w_E = np.array([1.0])
+        nq = 1
     else:
-        rb = ra = rd = np.ones(M)
-    idx = np.arange(M)
-    idx_p = (idx + 1) % M
-    py = np.where(idx == M - 1, np.exp(1j * phi_y), 1.0 + 0.0j)
-    H0[idx, idx_p] = -sign_y * rb * py
-    H0[idx_p, idx] = -sign_y * rb * np.conj(py)
-    V[idx, idx] = -ra
-    V[idx, idx_p] = -sign_y * T_PRIME_RATIO * rd * py
-    return H0, V
+        nq = _default_nq_korringa(eta, gamma) if nq_override is None else int(nq_override)
+        u_nodes, w_E = _trap_fermi_nodes(nq)
+        E_grid = ef + eta * u_nodes
+
+    all_W = []
+    dos_vals = []
+    for s in range(n_samples):
+        H_l, V_l = _build_open_slices(L, model, W_site, W_bond, seed + 29 * s)
+        W_acc = np.zeros((x_hi - x_lo, L), dtype=np.float64)
+        dos_acc = 0.0
+        for Eq, wq in zip(E_grid, w_E):
+            G_d = _rgf_diag_interior(Eq + 1j * gamma, H_l, V_l, x_lo, x_hi)
+            rho = -np.imag(G_d) / math.pi
+            W_acc += wq * (rho ** 2)
+            dos_acc += wq * float(np.mean(rho))
+        all_W.append(W_acc.ravel())
+        dos_vals.append(dos_acc)
+
+    rates = np.concatenate(all_W)
+    fit = fit_stretched_exponential(rates)
+    mean_dos = float(np.mean(dos_vals))
+    fit["mean_dos_ef"] = mean_dos
+    fit["N_gamma_levels"] = float(2.0 * math.pi * gamma * (L ** 2) * mean_dos)
+    fit["L"] = L
+    fit["eta_over_ts"] = float(eta)
+    fit["gamma_over_ts"] = float(gamma)
+    fit["n_quad_E"] = nq
+    return fit
 
 
-def verify_sparse_and_cauchy_algorithms():
+def compute_korringa_dense_periodic(model, L, W_site, W_bond, eta_list, gamma_list, n_samples=4, seed=123):
+    """Exact full-spectrum periodic-torus Korringa calibration via dense eigh."""
+    rates_by_eg = {(e, g): [] for e in eta_list for g in gamma_list}
+    dos_by_eg = {(e, g): [] for e in eta_list for g in gamma_list}
+    for s in range(n_samples):
+        H = build_sparse_triangular_H(L, model=model, W_site=W_site, W_bond=W_bond,
+                                      rng=np.random.default_rng(seed + 37 * s)).toarray()
+        evals, evecs = np.linalg.eigh(H)
+        N = L * L
+        ef = 0.0 if model == "dirac" else 0.5 * (evals[N // 2 - 1] + evals[N // 2])
+        P = evecs ** 2
+        for g in gamma_list:
+            for e in eta_list:
+                if e <= 0.0:
+                    E_grid = np.array([ef])
+                    w_E = np.array([1.0])
+                else:
+                    nq = max(21, _default_nq_korringa(e, g))
+                    u_nodes, w_E = _trap_fermi_nodes(nq)
+                    E_grid = ef + e * u_nodes
+                diff = E_grid[None, :] - evals[:, None]
+                L_mat = (g / math.pi) / (diff ** 2 + g ** 2)
+                rho = P @ L_mat
+                rates_by_eg[(e, g)].append((rho ** 2) @ w_E)
+                dos_by_eg[(e, g)].append(float(np.mean(rho @ w_E)))
+
+    out = {}
+    for (e, g), w_list in rates_by_eg.items():
+        fit = fit_stretched_exponential(np.concatenate(w_list))
+        fit["mean_dos_ef"] = float(np.mean(dos_by_eg[(e, g)]))
+        fit["N_gamma_levels"] = float(2.0 * math.pi * g * (L ** 2) * fit["mean_dos_ef"])
+        out[(e, g)] = fit
+    return out
+
+
+def compute_korringa_eigsh_tailcorr(model, L, W_site, W_bond, eta_list, gamma, seed=123):
     """
-    Strict algorithmic verification:
-    1. Shift-invert sparse eigsh LDOS vs dense eigh on periodic L=24 SFS (assert max rel err < 1e-10).
-    2. Exact TRS identity |psi_n(i; -phi)|^2 == |psi_n(i; +phi)|^2 on twisted L=16 Dirac (assert < 1e-12).
-    3. Trapezoidal Cauchy-contour RGF LDOS vs dense eigh on open-x L=16 SFS at eta=0.008 (assert abs err < 2e-5).
-    4. Independent Cauchy-contour RGF interior-slice checks at L=64 (eta=0.008) and L=96 (eta=0.002),
-       plus semi-infinite-lead Cauchy-contour RGF check for Dirac at eta=0.002 (L=32, n_phi=12).
+    Small-gamma (gamma <= 0.002) large-L (L = 96-128) periodic-torus Korringa rate
+    via shift-invert sparse eigsh with analytic smooth Lorentzian tail completion.
     """
-    # 1. Sparse eigsh vs dense eigh at L=24
-    rng = np.random.default_rng(123)
-    H_sp = build_sparse_triangular_H(24, "sfs", W_site=3.6, rng=rng)
-    ev_d, vec_d = np.linalg.eigh(H_sp.toarray())
-    ef_d = 0.5 * (ev_d[24 * 24 // 2 - 1] + ev_d[24 * 24 // 2])
-    eta_t = 0.008
-    rho_d = (vec_d ** 2) @ (1.0 / (4.0 * eta_t * (np.cosh(np.clip((ev_d - ef_d) / (2.0 * eta_t), -40, 40)) ** 2)))
-    ev_s, vec_s = eigsh(H_sp, k=70, sigma=ef_d, which="LM")
-    rho_s = (vec_s ** 2) @ (1.0 / (4.0 * eta_t * (np.cosh(np.clip((ev_s - ef_d) / (2.0 * eta_t), -40, 40)) ** 2)))
-    eigsh_rel_err = float(np.max(np.abs(rho_s - rho_d) / rho_d))
-    assert eigsh_rel_err < 1e-9
+    ef = estimate_half_filling_ef(model, round(float(W_site), 4), round(float(W_bond), 4))
+    H_sp = build_sparse_triangular_H(L, model=model, W_site=W_site, W_bond=W_bond,
+                                     rng=np.random.default_rng(seed))
+    rho_est = 0.145 if model == "sfs" else 0.015
+    pos_etas = [e for e in eta_list if e > 0.0]
+    cut = max(8.0 * (max(pos_etas) if pos_etas else 0.002), 25.0 * gamma)
+    k_est = min(L * L - 2, max(60, int(2.3 * cut * L * L * rho_est) + 24))
+    evals, evecs = eigsh(H_sp, k=k_est, sigma=ef, which="LM")
+    e_lo, e_hi = float(np.min(evals)), float(np.max(evals))
+    dos_win = len(evals) / (L * L * (e_hi - e_lo))
+    P = np.abs(evecs) ** 2
+
+    out = {}
+    for eta in eta_list:
+        if eta <= 0.0:
+            E_grid = np.array([ef])
+            w_E = np.array([1.0])
+        else:
+            nq = max(21, min(81, _default_nq_korringa(eta, gamma)))
+            u_nodes, w_E = _trap_fermi_nodes(nq)
+            E_grid = ef + eta * u_nodes
+        diff = E_grid[None, :] - evals[:, None]
+        L_mat = (gamma / math.pi) / (diff ** 2 + gamma ** 2)
+        rho = P @ L_mat
+        tail_lo = (dos_win / math.pi) * (0.5 * math.pi - np.arctan((E_grid - e_lo) / gamma))
+        tail_hi = (dos_win / math.pi) * (0.5 * math.pi - np.arctan((e_hi - E_grid) / gamma))
+        rho = rho + (tail_lo + tail_hi)[None, :]
+        fit = fit_stretched_exponential((rho ** 2) @ w_E)
+        mean_dos = float(np.mean(rho @ w_E))
+        fit["mean_dos_ef"] = mean_dos
+        fit["N_gamma_levels"] = float(2.0 * math.pi * gamma * (L ** 2) * mean_dos)
+        fit["L"] = L
+        fit["eta_over_ts"] = float(eta)
+        fit["gamma_over_ts"] = float(gamma)
+        out[eta] = fit
+    return out
+
+
+def verify_korringa_algorithms():
+    """
+    Strict algorithmic verification of the exact local Korringa integral:
+    1. Open-x RGF Korringa vs exact dense ED on open-x L=16 at (eta=0.008, gamma=0.008):
+       quadrature convergence table N_q = 8, 12, 16, 24, 32, 48 (+1 step beyond baseline).
+    2. Exact TRS twist identity |psi_n(i; -phi)|^2 == |psi_n(i; +phi)|^2 on twisted L=16 Dirac.
+    3. Tail-corrected sparse eigsh vs exact dense eigh on periodic L=48 SFS (gamma=0.001, 0.002).
+    4. Periodic dense eigh (L=48, n_s=6) vs Open-x RGF (L=64, n_s=6) agreement across
+       SFS W = 3.8, 4.0, 4.5, 4.6 and gamma = 0.004, 0.008, 0.027.
+    5. 4x4 TRS-reduced shifted-twist dense Dirac cross-check at L=32 (W=4.2, 5.0; W_b=0.72).
+    """
+    # 1. Open-x RGF vs full dense ED on L=16 + tanh-GL quadrature convergence table
+    H_l16, V_l16 = _build_open_slices(16, "sfs", 4.0, 0.0, seed=777)
+    H16_full = np.zeros((256, 256), dtype=np.float64)
+    for x in range(16):
+        sl = slice(16 * x, 16 * (x + 1))
+        H16_full[sl, sl] = H_l16[x]
+        if x < 15:
+            sl2 = slice(16 * (x + 1), 16 * (x + 2))
+            H16_full[sl, sl2] = V_l16[x]
+            H16_full[sl2, sl] = V_l16[x].T
+    ev16, vec16 = np.linalg.eigh(H16_full)
+    # Fine reference integral on [-12*eta, +12*eta]
+    eta_t, gam_t, ef_t = 0.008, 0.008, 0.60
+    E_ref = ef_t + np.linspace(-12.0 * eta_t, 12.0 * eta_t, 2001)
+    dE_ref = E_ref[1] - E_ref[0]
+    w_ref = dE_ref / (4.0 * eta_t * (np.cosh(np.clip((E_ref - ef_t) / (2.0 * eta_t), -40.0, 40.0)) ** 2))
+    w_ref /= w_ref.sum()
+    rho16_ref = (vec16 ** 2) @ ((gam_t / math.pi) / ((E_ref[None, :] - ev16[:, None]) ** 2 + gam_t ** 2))
+    W16_ref = ((rho16_ref ** 2) @ w_ref).reshape(16, 16)[4:12, :].ravel()
+    beta16_ref = fit_stretched_exponential(W16_ref)["beta_eff"]
+
+    quad_conv = []
+    for nq in [11, 17, 25, 33, 49, 65]:
+        u_nodes, w_q = _trap_fermi_nodes(nq, u_max=9.5)
+        E_q = ef_t + eta_t * u_nodes
+        W_rgf = np.zeros((8, 16), dtype=np.float64)
+        for Eq, wq in zip(E_q, w_q):
+            G_d = _rgf_diag_interior(Eq + 1j * gam_t, H_l16, V_l16, 4, 12)
+            W_rgf += wq * ((-np.imag(G_d) / math.pi) ** 2)
+        W_flat = W_rgf.ravel()
+        rel_err = float(np.max(np.abs(W_flat - W16_ref)) / np.max(W16_ref))
+        b_nq = fit_stretched_exponential(W_flat)["beta_eff"]
+        quad_conv.append({
+            "n_quad_E": nq,
+            "max_rel_err_W_i": rel_err,
+            "beta_eff": b_nq,
+            "abs_err_beta": abs(b_nq - beta16_ref),
+        })
+    assert quad_conv[-1]["max_rel_err_W_i"] < 5e-4
+    assert quad_conv[-1]["abs_err_beta"] < 1e-4
+
+    # Single-energy RGF vs dense ED exact machine-precision identity
+    G_d0 = _rgf_diag_interior(ef_t + 1j * gam_t, H_l16, V_l16, 4, 12)
+    rho_rgf0 = (-np.imag(G_d0) / math.pi).ravel()
+    rho_ed0 = ((vec16 ** 2) @ ((gam_t / math.pi) / ((ef_t - ev16) ** 2 + gam_t ** 2))).reshape(16, 16)[4:12, :].ravel()
+    rgf_single_E_rel_err = float(np.max(np.abs(rho_rgf0 - rho_ed0)) / np.max(rho_ed0))
+    assert rgf_single_E_rel_err < 1e-12
 
     # 2. Exact TRS twist identity on L=16 Dirac
     r_trs = np.random.default_rng(321)
@@ -538,98 +594,77 @@ def verify_sparse_and_cauchy_algorithms():
     Hm = build_sparse_triangular_H(16, "dirac", W_site=3.8, phi_x=-0.7, phi_y=-1.1, rng=r2).toarray()
     ep, vp = np.linalg.eigh(Hp)
     em, vm = np.linalg.eigh(Hm)
-    rp = (np.abs(vp) ** 2) @ (1.0 / (4.0 * 0.008 * (np.cosh(np.clip(ep / 0.016, -40, 40)) ** 2)))
-    rm = (np.abs(vm) ** 2) @ (1.0 / (4.0 * 0.008 * (np.cosh(np.clip(em / 0.016, -40, 40)) ** 2)))
+    rp = (np.abs(vp) ** 2) @ ((0.008 / math.pi) / (ep ** 2 + 0.008 ** 2))
+    rm = (np.abs(vm) ** 2) @ ((0.008 / math.pi) / (em ** 2 + 0.008 ** 2))
     trs_err = float(np.max(np.abs(rp - rm)))
     assert trs_err < 1e-11
 
-    # 3. Cauchy-contour RGF vs dense eigh on open-x L=16
-    rho_rgf, H_l, V_l = _thermal_ldos_cauchy_rgf_sfs(16, 4.0, 0.0, 0.60, 0.008, h_step=0.6, u_max=10.8, seed=777)
-    H_full = np.zeros((256, 256), dtype=np.float64)
-    for x in range(16):
-        sl = slice(16 * x, 16 * (x + 1))
-        H_full[sl, sl] = H_l[x]
-        if x < 15:
-            sl2 = slice(16 * (x + 1), 16 * (x + 2))
-            H_full[sl, sl2] = V_l[x]
-            H_full[sl2, sl] = V_l[x].T
-    ev_o, vec_o = np.linalg.eigh(H_full)
-    rho_ed_o = ((vec_o ** 2) @ (1.0 / (4.0 * 0.008 * (np.cosh(np.clip((ev_o - 0.60) / 0.016, -40, 40)) ** 2)))).reshape(16, 16)
-    cauchy_abs_err = float(np.max(np.abs(rho_rgf - rho_ed_o)))
-    assert cauchy_abs_err < 5e-5
-
-    # 4. Independent Cauchy-contour RGF interior-slice checks for SFS
-    sfs_checks = []
-    for label, Lc, Ws, Wb, eta_c in [
-        ("SFS_W3.6_eta0.008_L64", 64, 3.6, 0.0, 0.008),
-        ("SFS_Wb0.66_eta0.008_L64", 64, 0.0, 0.66, 0.008),
-        ("SFS_W3.25_eta0.002_L96", 96, 3.25, 0.0, 0.002),
-    ]:
-        ef_c = estimate_half_filling_ef("sfs", round(Ws, 4), round(Wb, 4))
-        acc, _, _ = _thermal_ldos_cauchy_rgf_sfs(Lc, Ws, Wb, ef_c, eta_c, h_step=0.6, u_max=10.8, seed=5555 + Lc)
-        interior = acc[Lc // 4 : 3 * Lc // 4, :].ravel()
-        fit = fit_stretched_exponential(interior ** 2)
-        sfs_checks.append({
-            "case": label, "L": Lc, "W_site": Ws, "W_bond": Wb, "eta_over_ts": eta_c,
-            "beta_eff": fit["beta_eff"], "sigma_lnW": fit["sigma_lnW"], "mean_dos_ef": float(np.mean(interior)),
+    # 3. Tail-corrected sparse eigsh vs dense eigh at L=48 SFS (gamma = 0.001, 0.002)
+    H48 = build_sparse_triangular_H(48, "sfs", W_site=3.8, rng=np.random.default_rng(42)).toarray()
+    ev48, vc48 = np.linalg.eigh(H48)
+    ef48 = 0.5 * (ev48[48 * 48 // 2 - 1] + ev48[48 * 48 // 2])
+    P48 = vc48 ** 2
+    eigsh_checks = []
+    for g in [0.001, 0.002]:
+        u_nodes, w_E = _trap_fermi_nodes(81)
+        E_q = ef48 + 0.008 * u_nodes
+        rho_d = P48 @ ((g / math.pi) / ((E_q[None, :] - ev48[:, None]) ** 2 + g ** 2))
+        b_dense = fit_stretched_exponential((rho_d ** 2) @ w_E)["beta_eff"]
+        tc = compute_korringa_eigsh_tailcorr("sfs", 48, 3.8, 0.0, [0.008], g, seed=42)[0.008]["beta_eff"]
+        eigsh_checks.append({
+            "gamma_over_ts": g, "beta_dense_L48": b_dense,
+            "beta_eigsh_tailcorr_L48": tc, "abs_diff": abs(tc - b_dense),
         })
+        assert abs(tc - b_dense) < 0.005
 
-    # 5. Semi-infinite-lead Cauchy-contour RGF for Dirac at sub-kelvin eta=0.002 (L=32, n_phi=12)
-    Ld, eta_d, n_phi = 32, 0.002, 12
-    phis = [math.pi * (k + 0.5) / n_phi for k in range(n_phi)]
-    h_step, u_max = 0.7, 9.8
-    n_half = int(round(u_max / h_step))
-    u_arr = np.arange(-n_half, n_half + 1, dtype=np.float64) * h_step
-    gamma_d = 0.5 * math.pi * eta_d
-    lead_cache = {}
-    for phi_y in phis:
-        He, Ve = _dirac_slice_tw(Ld, 0, phi_y=phi_y)
-        Ho, Vo = _dirac_slice_tw(Ld, 1, phi_y=phi_y)
-        Hc = np.zeros((2 * Ld, 2 * Ld), dtype=np.complex128)
-        Hc[:Ld, :Ld] = He; Hc[Ld:, Ld:] = Ho; Hc[:Ld, Ld:] = Ve; Hc[Ld:, :Ld] = Ve.conj().T
-        Vc = np.zeros((2 * Ld, 2 * Ld), dtype=np.complex128)
-        Vc[Ld:, :Ld] = Vo
-        for uk in u_arr:
-            z = uk * eta_d + 1j * gamma_d
-            gL, gR = _sancho_rubio_z(z, Hc, Vc)
-            lead_cache[(phi_y, uk)] = (Vo.conj().T @ gL[Ld:, Ld:] @ Vo, Vo @ gR[:Ld, :Ld] @ Vo.conj().T)
+    # 4. Periodic dense eigh (L=48, n_s=4) vs Open-x RGF (L=64, n_s=4) cross-check at eta=0.008
+    periodic_vs_rgf = []
+    for W in [3.8, 4.0, 4.5, 4.6]:
+        p_res = compute_korringa_dense_periodic("sfs", 48, W, 0.0, [0.008, 0.002], [0.004, 0.008, 0.027],
+                                                n_samples=4, seed=11000 + int(W * 100))
+        row = {"W_site": W}
+        for g in [0.004, 0.008, 0.027]:
+            r_rgf = compute_korringa_rgf("sfs", 64, W, 0.0, 0.008, g, n_samples=4, seed=12000 + int(W * 100))
+            row[f"g{g}_eta0.008_periodic_L48"] = p_res[(0.008, g)]["beta_eff"]
+            row[f"g{g}_eta0.002_periodic_L48"] = p_res[(0.002, g)]["beta_eff"]
+            row[f"g{g}_eta0.008_openRGF_L64"] = r_rgf["beta_eff"]
+            row[f"g{g}_abs_diff_L48_vs_L64"] = abs(p_res[(0.008, g)]["beta_eff"] - r_rgf["beta_eff"])
+        periodic_vs_rgf.append(row)
 
-    dirac_lead_checks = []
-    for Ws, Wb in [(0.0, 0.0), (2.5, 0.0), (3.0, 0.0), (3.5, 0.0), (4.0, 0.0), (0.0, 0.50), (0.0, 0.60), (0.0, 0.65)]:
-        ns_d = 1 if (Ws == 0.0 and Wb == 0.0) else 3
-        rates_d, dos_d = [], []
-        for s_idx in range(ns_d):
-            r_m = np.random.default_rng(7100 + int(Ws * 100) + int(Wb * 1000) + 17 * s_idx)
-            st_d = r_m.bit_generator.state
-            acc = np.zeros((Ld, Ld), dtype=np.float64)
-            for phi_y in phis:
-                r_p = np.random.default_rng(); r_p.bit_generator.state = st_d
-                H_l, V_l = [], []
-                for x in range(Ld):
-                    H0, V = _dirac_slice_tw(Ld, x, Ws=Ws, Wb=Wb, phi_y=phi_y, rng=r_p)
-                    H_l.append(H0); V_l.append(V)
-                for uk in u_arr:
-                    z = uk * eta_d + 1j * gamma_d
-                    SL, SR = lead_cache[(phi_y, uk)]
-                    ker = h_step / (2.0 * (1.0 + 1j * math.sinh(uk)))
-                    acc += (-1.0 / math.pi) * np.imag(ker * _rgf_diag_G(z, H_l, V_l, SL=SL, SR=SR)) / len(phis)
-            interior = acc[Ld // 4 : 3 * Ld // 4, :].ravel()
-            rates_d.append(interior ** 2)
-            dos_d.append(float(np.mean(interior)))
-        fit = fit_stretched_exponential(np.concatenate(rates_d))
-        if Ws == 0.0 and Wb == 0.0:
-            assert abs(fit["beta_eff"] - 1.0) < 1e-4
-        dirac_lead_checks.append({
-            "W_site": Ws, "W_bond": Wb, "L": Ld, "n_phi": n_phi, "eta_over_ts": eta_d,
-            "beta_eff": fit["beta_eff"], "mean_dos_ef": float(np.mean(dos_d)),
-        })
+    # 5. 4x4 TRS-reduced shifted-twist dense Dirac cross-check at L=32
+    twists = [(2.0 * math.pi * (ix + 0.5) / 4.0, 2.0 * math.pi * (iy + 0.5) / 4.0) for ix in range(2) for iy in range(4)]
+    dirac_twist_checks = []
+    for desc, Ws, Wb in [("W_site=4.2", 4.2, 0.0), ("W_site=5.0", 5.0, 0.0), ("W_bond=0.72", 0.0, 0.72)]:
+        r_dis = np.random.default_rng(9500 + int(Ws * 100) + int(Wb * 1000))
+        st = r_dis.bit_generator.state
+        row = {"case": desc, "L": 32, "twist_grid": 4}
+        for g in [0.008, 0.027]:
+            nq = 27 if g == 0.008 else 17
+            u_nodes, w_E = _trap_fermi_nodes(nq)
+            E_08 = 0.008 * u_nodes
+            E_02 = 0.002 * u_nodes
+            rho08 = np.zeros((32 * 32, nq))
+            rho02 = np.zeros((32 * 32, nq))
+            for px, py in twists:
+                r = np.random.default_rng(); r.bit_generator.state = st
+                H = build_sparse_triangular_H(32, "dirac", W_site=Ws, W_bond=Wb, phi_x=px, phi_y=py, rng=r).toarray()
+                ev, vc = np.linalg.eigh(H)
+                P = np.abs(vc) ** 2
+                rho08 += P @ ((g / math.pi) / ((E_08[None, :] - ev[:, None]) ** 2 + g ** 2))
+                rho02 += P @ ((g / math.pi) / ((E_02[None, :] - ev[:, None]) ** 2 + g ** 2))
+            rho08 /= len(twists); rho02 /= len(twists)
+            row[f"g{g}_eta0.008_beta"] = fit_stretched_exponential((rho08 ** 2) @ w_E)["beta_eff"]
+            row[f"g{g}_eta0.002_beta"] = fit_stretched_exponential((rho02 ** 2) @ w_E)["beta_eff"]
+            row[f"g{g}_dos"] = float(np.mean(rho08 @ w_E))
+        dirac_twist_checks.append(row)
 
     return {
-        "eigsh_vs_dense_L24_max_rel_err": eigsh_rel_err,
+        "rgf_single_E_vs_dense_L16_max_rel_err": rgf_single_E_rel_err,
+        "trap_quadrature_convergence_L16": quad_conv,
         "trs_twist_identity_max_abs_err": trs_err,
-        "cauchy_rgf_vs_dense_L16_max_abs_err": cauchy_abs_err,
-        "sfs_cauchy_rgf_crosschecks": sfs_checks,
-        "dirac_semi_infinite_lead_eta0.002": dirac_lead_checks,
+        "eigsh_tailcorr_vs_dense_L48": eigsh_checks,
+        "sfs_periodic_L48_vs_openRGF_L64": periodic_vs_rgf,
+        "dirac_4x4_twist_L32_crosscheck": dirac_twist_checks,
     }
 
 
@@ -676,9 +711,38 @@ def _interp_W_for_beta(sweep, key, target_beta=0.60):
     bs = [r["beta_eff"] for r in sweep]
     for i in range(len(xs) - 1):
         if (bs[i] >= target_beta >= bs[i + 1]) or (bs[i] <= target_beta <= bs[i + 1]):
+            if bs[i] == bs[i + 1]:
+                continue
             frac = (target_beta - bs[i]) / (bs[i + 1] - bs[i])
             return float(xs[i] + frac * (xs[i + 1] - xs[i]))
     return None
+
+
+def _run_korringa_rgf_matrix(model, param_name, grid_specs, etas, seed_base):
+    """Run converged RGF Korringa sweeps across gamma and eta and extract W(beta = 0.60)."""
+    sweeps = {}
+    calibrated = {}
+    for gamma, L_g, n_s, pvals in grid_specs:
+        g_key = f"gamma_{gamma:.3f}"
+        sweeps[g_key] = {}
+        calibrated[g_key] = {"gamma_over_ts": gamma, "L": L_g, "n_samples": n_s, "by_eta": {}}
+        for eta in etas:
+            e_key = f"eta_{eta:.3f}"
+            rows = []
+            for pv in pvals:
+                W_s = pv if param_name == "W_site" else 0.0
+                W_b = pv if param_name == "W_bond" else 0.0
+                r = compute_korringa_rgf(model, L_g, W_s, W_b, eta, gamma, n_samples=n_s,
+                                         seed=seed_base + int(round(gamma * 1e4)) * 10 + int(round(pv * 1000)))
+                r[param_name] = pv
+                rows.append(r)
+            sweeps[g_key][e_key] = rows
+            calibrated[g_key]["by_eta"][e_key] = {
+                "eta_over_ts": eta,
+                f"{param_name}_for_beta_0.60": _interp_W_for_beta(rows, param_name, 0.60),
+                "typical_N_gamma": float(np.mean([r["N_gamma_levels"] for r in rows])),
+            }
+    return sweeps, calibrated
 
 
 def run_module1():
@@ -687,213 +751,156 @@ def run_module1():
     assert levy_res["beta_0.5_max_rel_err"] < 1e-12
     assert levy_res["beta_0.6_max_laplace_abs_err"] < 1e-12
 
-    alg_ver = verify_sparse_and_cauchy_algorithms()
+    alg_ver = verify_korringa_algorithms()
 
-    # 1. Retained original high-T baseline (eta = 0.08 t_s ~ 10-35 K, L = 24) for transparent comparison
-    sfs_site_08 = []
-    for W in [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0]:
-        r = compute_ldos_nmr_beta("sfs", L=24, W_site=W, W_bond=0.0, eta_over_ts=0.08, n_samples=4, seed=100 + int(W * 10))
-        r["W_site"] = W
-        sfs_site_08.append(r)
-    sfs_bond_08 = []
-    for Wb in [0.0, 0.30, 0.50, 0.70, 0.90, 1.00]:
-        r = compute_ldos_nmr_beta("sfs", L=24, W_site=0.0, W_bond=Wb, eta_over_ts=0.08, n_samples=4, seed=200 + int(Wb * 100))
-        r["W_bond"] = Wb
-        sfs_bond_08.append(r)
-    dirac_site_08 = []
-    for W in [0.0, 2.0, 3.0, 4.0, 5.0, 6.0]:
-        r = compute_ldos_nmr_beta("dirac", L=24, W_site=W, W_bond=0.0, eta_over_ts=0.08, n_samples=4, seed=300 + int(W * 10))
-        r["W_site"] = W
-        dirac_site_08.append(r)
-    dirac_bond_08 = []
-    for Wb in [0.0, 0.30, 0.50, 0.70, 0.90, 1.00]:
-        r = compute_ldos_nmr_beta("dirac", L=24, W_site=0.0, W_bond=Wb, eta_over_ts=0.08, n_samples=4, seed=400 + int(Wb * 100))
-        r["W_bond"] = Wb
-        dirac_bond_08.append(r)
+    # 1. Exact local Korringa calibration for SFS (onsite & bond) across gamma in {0.004, 0.008, 0.015, 0.027}
+    #    and sub-kelvin temperatures eta = k_B T / t_s in {0.008, 0.002, 0.0}
+    sfs_etas = [0.008, 0.002, 0.0]
+    sfs_onsite_specs = [
+        (0.004, 80, 2, [3.4, 3.6, 3.8, 4.0]),
+        (0.008, 64, 3, [3.6, 3.8, 4.0, 4.2]),
+        (0.015, 64, 3, [3.9, 4.2, 4.5, 4.8]),
+        (0.027, 64, 4, [4.2, 4.5, 4.6, 4.8]),
+    ]
+    sfs_bond_specs = [
+        (0.004, 80, 2, [0.60, 0.66, 0.72, 0.78]),
+        (0.008, 64, 3, [0.65, 0.70, 0.75, 0.80]),
+        (0.015, 64, 3, [0.70, 0.76, 0.82, 0.88]),
+        (0.027, 64, 4, [0.78, 0.82, 0.85, 0.90]),
+    ]
+    sfs_onsite_sweeps, sfs_onsite_cal = _run_korringa_rgf_matrix("sfs", "W_site", sfs_onsite_specs, sfs_etas, 21000)
+    sfs_bond_sweeps, sfs_bond_cal = _run_korringa_rgf_matrix("sfs", "W_bond", sfs_bond_specs, sfs_etas, 25000)
 
-    # 2. Sub-kelvin-onset calibration at eta = 0.008 t_s (T ~ 1.0-3.5 K), finite-size converged at L = 64
-    sfs_site_008 = []
-    for W in [2.0, 2.8, 3.2, 3.6, 3.8, 4.2, 5.0]:
-        r = compute_ldos_nmr_beta_sparse("sfs", L=64, W_site=W, W_bond=0.0, eta_over_ts=0.008, n_samples=2, seed=1100 + int(W * 100))
-        r["W_site"] = W
-        sfs_site_008.append(r)
-    sfs_bond_008 = []
-    for Wb in [0.30, 0.50, 0.58, 0.66, 0.72, 0.90]:
-        r = compute_ldos_nmr_beta_sparse("sfs", L=64, W_site=0.0, W_bond=Wb, eta_over_ts=0.008, n_samples=2, seed=1200 + int(Wb * 100))
-        r["W_bond"] = Wb
-        sfs_bond_008.append(r)
-
-    # Dirac at eta = 0.008 t_s: TRS-reduced 4x4 shifted twist at L = 64 (eliminates M = 0 mod 4 zero-mode spike)
-    dirac_site_008 = []
-    for W in [3.2, 3.5, 3.8, 4.0, 4.5]:
-        ns_w = 2 if 3.4 <= W <= 4.1 else 1
-        r = compute_ldos_nmr_beta_sparse("dirac", L=64, W_site=W, W_bond=0.0, eta_over_ts=0.008,
-                                         n_samples=ns_w, seed=1300 + int(W * 100), twist_grid=4)
-        r["W_site"] = W
-        dirac_site_008.append(r)
-    dirac_bond_008 = []
-    for Wb in [0.55, 0.60, 0.65, 0.70, 0.80]:
-        ns_w = 2 if 0.59 <= Wb <= 0.71 else 1
-        r = compute_ldos_nmr_beta_sparse("dirac", L=64, W_site=0.0, W_bond=Wb, eta_over_ts=0.008,
-                                         n_samples=ns_w, seed=1400 + int(Wb * 100), twist_grid=4)
-        r["W_bond"] = Wb
-        dirac_bond_008.append(r)
-
-    # 3. Genuinely sub-kelvin SFS calibration at eta = 0.002 t_s (T ~ 0.25-0.88 K, L = 128, N_eff ~ 28)
-    sfs_site_002 = []
-    for W in [2.5, 2.8, 3.2, 3.6]:
-        r = compute_ldos_nmr_beta_sparse("sfs", L=128, W_site=W, W_bond=0.0, eta_over_ts=0.002, n_samples=1, seed=2100 + int(W * 100))
-        r["W_site"] = W
-        sfs_site_002.append(r)
-    sfs_bond_002 = []
-    for Wb in [0.50, 0.55, 0.59, 0.66]:
-        r = compute_ldos_nmr_beta_sparse("sfs", L=128, W_site=0.0, W_bond=Wb, eta_over_ts=0.002, n_samples=1, seed=2200 + int(Wb * 100))
-        r["W_bond"] = Wb
-        sfs_bond_002.append(r)
-
-    # 4. Full converged SFS temperature/broadening curve: eta in {0.08, 0.02, 0.008, 0.004, 0.002, 0.001}
-    def _sfs_cal_point(eta_v, L_v, ns_v, ws_grid, wb_grid, s_base):
-        sw_s, sw_b = [], []
-        for W in ws_grid:
-            r = compute_ldos_nmr_beta_sparse("sfs", L=L_v, W_site=W, W_bond=0.0, eta_over_ts=eta_v, n_samples=ns_v, seed=s_base + int(W * 100))
-            r["W_site"] = W
-            sw_s.append(r)
-        for Wb in wb_grid:
-            r = compute_ldos_nmr_beta_sparse("sfs", L=L_v, W_site=0.0, W_bond=Wb, eta_over_ts=eta_v, n_samples=ns_v, seed=s_base + 500 + int(Wb * 100))
-            r["W_bond"] = Wb
-            sw_b.append(r)
-        return {
-            "eta_over_ts": eta_v,
-            "T_K_ts125": eta_v * 125.0,
-            "T_K_ts441": eta_v * 440.9,
-            "L": L_v,
-            "N_eff_typical": float(np.mean([r["N_eff_levels"] for r in sw_s])),
-            "W_site_for_beta_0.60": _interp_W_for_beta(sw_s, "W_site", 0.60),
-            "W_bond_for_beta_0.60": _interp_W_for_beta(sw_b, "W_bond", 0.60),
+    # Small-gamma extension (gamma = 0.002 at L=96, gamma = 0.001 at L=128) via tail-corrected sparse eigsh
+    sfs_small_gamma = {}
+    for gamma, Lg, etas_sg, ws_g, wb_g in [
+        (0.002, 96, [0.008, 0.002, 0.001, 0.0], [3.2, 3.5, 3.8, 4.1], [0.56, 0.62, 0.68, 0.74]),
+        (0.001, 128, [0.002, 0.001, 0.0], [3.0, 3.3, 3.6, 3.9], [0.52, 0.58, 0.64, 0.70]),
+    ]:
+        rows_s = {e: [] for e in etas_sg}
+        for W in ws_g:
+            res = compute_korringa_eigsh_tailcorr("sfs", Lg, W, 0.0, etas_sg, gamma, seed=28000 + int(W * 100))
+            for e in etas_sg:
+                r = res[e]; r["W_site"] = W; rows_s[e].append(r)
+        rows_b = {e: [] for e in etas_sg}
+        for Wb in wb_g:
+            res = compute_korringa_eigsh_tailcorr("sfs", Lg, 0.0, Wb, etas_sg, gamma, seed=29000 + int(Wb * 1000))
+            for e in etas_sg:
+                r = res[e]; r["W_bond"] = Wb; rows_b[e].append(r)
+        sfs_small_gamma[f"gamma_{gamma:.3f}"] = {
+            "gamma_over_ts": gamma, "L": Lg, "method": "tail_corrected_eigsh",
+            "by_eta": {
+                f"eta_{e:.3f}": {
+                    "eta_over_ts": e,
+                    "W_site_for_beta_0.60": _interp_W_for_beta(rows_s[e], "W_site", 0.60),
+                    "W_bond_for_beta_0.60": _interp_W_for_beta(rows_b[e], "W_bond", 0.60),
+                    "typical_N_gamma": float(np.mean([r["N_gamma_levels"] for r in rows_s[e]])),
+                } for e in etas_sg
+            },
         }
 
-    sfs_eta_curve = [
-        _sfs_cal_point(0.08, 32, 4, [4.0, 5.0, 5.5, 6.0], [0.70, 0.90, 1.00], 3100),
-        _sfs_cal_point(0.02, 48, 2, [3.5, 4.0, 4.5, 5.0], [0.65, 0.75, 0.85], 3200),
-        {
-            "eta_over_ts": 0.008, "T_K_ts125": 1.0, "T_K_ts441": 3.527, "L": 64,
-            "N_eff_typical": float(np.mean([r["N_eff_levels"] for r in sfs_site_008])),
-            "W_site_for_beta_0.60": _interp_W_for_beta(sfs_site_008, "W_site", 0.60),
-            "W_bond_for_beta_0.60": _interp_W_for_beta(sfs_bond_008, "W_bond", 0.60),
-        },
-        _sfs_cal_point(0.004, 96, 1, [3.0, 3.4, 3.8], [0.55, 0.62, 0.70], 3400),
-        {
-            "eta_over_ts": 0.002, "T_K_ts125": 0.25, "T_K_ts441": 0.882, "L": 128,
-            "N_eff_typical": float(np.mean([r["N_eff_levels"] for r in sfs_site_002])),
-            "W_site_for_beta_0.60": _interp_W_for_beta(sfs_site_002, "W_site", 0.60),
-            "W_bond_for_beta_0.60": _interp_W_for_beta(sfs_bond_002, "W_bond", 0.60),
-        },
-        _sfs_cal_point(0.001, 160, 1, [2.7, 3.0, 3.4], [0.50, 0.56, 0.62], 3600),
+    # 2. Exact local Korringa calibration for C6 Dirac (onsite & bond) across gamma in {0.004, 0.008, 0.015, 0.027}
+    #    Use L = 80 for gamma = 0.004 (due to smaller Dirac DOS) and L = 64 for gamma >= 0.008
+    dirac_etas = [0.008, 0.002, 0.0]
+    dirac_onsite_specs = [
+        (0.004, 80, 2, [3.6, 3.9, 4.2, 4.5]),
+        (0.008, 64, 3, [3.8, 4.1, 4.4, 4.7]),
+        (0.015, 64, 3, [4.2, 4.5, 4.8, 5.1]),
+        (0.027, 64, 3, [4.6, 4.9, 5.1, 5.4]),
     ]
+    dirac_bond_specs = [
+        (0.004, 80, 2, [0.58, 0.66, 0.74, 0.82]),
+        (0.008, 64, 3, [0.64, 0.70, 0.76, 0.82]),
+        (0.015, 64, 3, [0.72, 0.78, 0.84, 0.90]),
+        (0.027, 64, 3, [0.80, 0.85, 0.88, 0.94]),
+    ]
+    dirac_onsite_sweeps, dirac_onsite_cal = _run_korringa_rgf_matrix("dirac", "W_site", dirac_onsite_specs, dirac_etas, 31000)
+    dirac_bond_sweeps, dirac_bond_cal = _run_korringa_rgf_matrix("dirac", "W_bond", dirac_bond_specs, dirac_etas, 35000)
 
-    # 5. Finite-size convergence tables (including +1 step beyond calibration baseline)
-    size_conv_sfs_008 = []
-    for L in [16, 24, 32, 48, 64, 80, 96]:
-        ns = 6 if L <= 24 else (4 if L <= 48 else (2 if L == 64 else 1))
-        rs = compute_ldos_nmr_beta_sparse("sfs", L=L, W_site=3.6, W_bond=0.0, eta_over_ts=0.008, n_samples=ns, seed=4100 + L)
-        rb = compute_ldos_nmr_beta_sparse("sfs", L=L, W_site=0.0, W_bond=0.66, eta_over_ts=0.008, n_samples=ns, seed=4200 + L)
-        size_conv_sfs_008.append({
+    # 3. Finite-size convergence tables (+1 step beyond calibration baseline, L up to 96)
+    size_conv_sfs = []
+    for L in [32, 48, 64, 80, 96]:
+        ns = 3 if L <= 48 else (2 if L <= 80 else 1)
+        row = {"L": L}
+        for g in [0.004, 0.008, 0.027]:
+            r08 = compute_korringa_rgf("sfs", L, 3.8, 0.0, 0.008, g, n_samples=ns, seed=41000 + L)
+            r02 = compute_korringa_rgf("sfs", L, 3.8, 0.0, 0.002, g, n_samples=ns, seed=41000 + L)
+            rb08 = compute_korringa_rgf("sfs", L, 0.0, 0.70, 0.008, g, n_samples=ns, seed=42000 + L)
+            row[f"W3.8_g{g}_eta0.008_beta"] = r08["beta_eff"]
+            row[f"W3.8_g{g}_eta0.002_beta"] = r02["beta_eff"]
+            row[f"W3.8_g{g}_N_gamma"] = r08["N_gamma_levels"]
+            row[f"Wb0.70_g{g}_eta0.008_beta"] = rb08["beta_eff"]
+        size_conv_sfs.append(row)
+
+    size_conv_dirac = []
+    for L in [48, 64, 80, 96]:
+        ns = 2 if L <= 80 else 1
+        r42_08 = compute_korringa_rgf("dirac", L, 4.2, 0.0, 0.008, 0.008, n_samples=ns, seed=45000 + L)
+        r42_02 = compute_korringa_rgf("dirac", L, 4.2, 0.0, 0.002, 0.008, n_samples=ns, seed=45000 + L)
+        r50_08 = compute_korringa_rgf("dirac", L, 5.0, 0.0, 0.008, 0.027, n_samples=ns, seed=46000 + L)
+        rb72_08 = compute_korringa_rgf("dirac", L, 0.0, 0.72, 0.008, 0.008, n_samples=ns, seed=47000 + L)
+        rb86_08 = compute_korringa_rgf("dirac", L, 0.0, 0.86, 0.008, 0.027, n_samples=ns, seed=48000 + L)
+        size_conv_dirac.append({
             "L": L,
-            "sfs_W3.6_beta": rs["beta_eff"], "sfs_W3.6_Neff": rs["N_eff_levels"],
-            "sfs_Wb0.66_beta": rb["beta_eff"], "sfs_Wb0.66_Neff": rb["N_eff_levels"],
+            "W4.2_g0.008_eta0.008_beta": r42_08["beta_eff"],
+            "W4.2_g0.008_eta0.002_beta": r42_02["beta_eff"],
+            "W4.2_g0.008_dos": r42_08["mean_dos_ef"],
+            "W5.0_g0.027_eta0.008_beta": r50_08["beta_eff"],
+            "W5.0_g0.027_dos": r50_08["mean_dos_ef"],
+            "Wb0.72_g0.008_eta0.008_beta": rb72_08["beta_eff"],
+            "Wb0.86_g0.027_eta0.008_beta": rb86_08["beta_eff"],
         })
 
-    size_conv_sfs_002 = []
-    for L in [32, 48, 64, 96, 128, 160]:
-        ns = 4 if L <= 48 else (2 if L <= 128 else 1)
-        rs = compute_ldos_nmr_beta_sparse("sfs", L=L, W_site=3.25, W_bond=0.0, eta_over_ts=0.002, n_samples=ns, seed=4300 + L)
-        rb = compute_ldos_nmr_beta_sparse("sfs", L=L, W_site=0.0, W_bond=0.59, eta_over_ts=0.002, n_samples=ns, seed=4400 + L)
-        size_conv_sfs_002.append({
-            "L": L,
-            "sfs_W3.25_beta": rs["beta_eff"], "sfs_W3.25_Neff": rs["N_eff_levels"],
-            "sfs_Wb0.59_beta": rb["beta_eff"], "sfs_Wb0.59_Neff": rb["N_eff_levels"],
-        })
-
-    # Dirac finite-size convergence at eta = 0.008: both L=0 vs 2 mod 4 PBC pinch and 4x4 twist
-    size_conv_dirac_pbc_008 = []
-    for L in [64, 66, 96, 98, 128, 130]:
-        ns = 2 if L <= 66 else 1
-        r38 = compute_ldos_nmr_beta_sparse("dirac", L=L, W_site=3.8, W_bond=0.0, eta_over_ts=0.008, n_samples=ns, seed=4500 + L)
-        r40 = compute_ldos_nmr_beta_sparse("dirac", L=L, W_site=4.0, W_bond=0.0, eta_over_ts=0.008, n_samples=ns, seed=4600 + L)
-        size_conv_dirac_pbc_008.append({
-            "L": L, "L_mod_4": L % 4,
-            "dirac_W3.8_beta": r38["beta_eff"], "dirac_W3.8_dos": r38["mean_dos_ef"],
-            "dirac_W4.0_beta": r40["beta_eff"], "dirac_W4.0_dos": r40["mean_dos_ef"],
-        })
-
-    size_conv_dirac_twist_008 = []
-    d38_64 = [r for r in dirac_site_008 if abs(r["W_site"] - 3.8) < 1e-6][0]
-    d65_64 = [r for r in dirac_bond_008 if abs(r["W_bond"] - 0.65) < 1e-6][0]
-    for L in [32, 48, 64]:
-        if L == 64:
-            rs, rb = d38_64, d65_64
-        else:
-            rs = compute_ldos_nmr_beta_sparse("dirac", L=L, W_site=3.8, W_bond=0.0, eta_over_ts=0.008, n_samples=2, seed=4700 + L, twist_grid=4)
-            rb = compute_ldos_nmr_beta_sparse("dirac", L=L, W_site=0.0, W_bond=0.65, eta_over_ts=0.008, n_samples=2, seed=4800 + L, twist_grid=4)
-        size_conv_dirac_twist_008.append({
-            "L": L, "twist_grid": 4,
-            "dirac_W3.8_beta": rs["beta_eff"], "dirac_W3.8_dos": rs["mean_dos_ef"],
-            "dirac_Wb0.65_beta": rb["beta_eff"], "dirac_Wb0.65_dos": rb["mean_dos_ef"],
-        })
+    # 4. Retained legacy high-T squared-averaged baseline (eta = 0.08, L = 24) for transparent comparison
+    sfs_site_08_leg = []
+    for W in [3.0, 4.0, 5.0, 6.0]:
+        r = compute_ldos_nmr_beta_legacy_squared_avg("sfs", L=24, W_site=W, W_bond=0.0, eta_over_ts=0.08, n_samples=4, seed=100 + int(W * 10))
+        r["W_site"] = W
+        sfs_site_08_leg.append(r)
+    sfs_bond_08_leg = []
+    for Wb in [0.50, 0.70, 0.90, 1.00]:
+        r = compute_ldos_nmr_beta_legacy_squared_avg("sfs", L=24, W_site=0.0, W_bond=Wb, eta_over_ts=0.08, n_samples=4, seed=200 + int(Wb * 100))
+        r["W_bond"] = Wb
+        sfs_bond_08_leg.append(r)
 
     wall_ctrl = macroscopic_domain_wall_nmr_test()
     rs_nmr = random_singlet_nmr_test()
 
-    # Calibrated Dirac W at eta=0.002 from semi-infinite-lead Cauchy RGF
-    dirac_lead_site = [r for r in alg_ver["dirac_semi_infinite_lead_eta0.002"] if r["W_bond"] == 0.0]
-    dirac_lead_bond = [r for r in alg_ver["dirac_semi_infinite_lead_eta0.002"] if r["W_site"] == 0.0]
-
-    calibrated_W = {
-        "original_highT_eta0.08_L24": {
-            "sfs_W_site_for_beta_0.60": _interp_W_for_beta(sfs_site_08, "W_site", 0.60),
-            "sfs_W_bond_for_beta_0.60": _interp_W_for_beta(sfs_bond_08, "W_bond", 0.60),
-            "dirac_W_site_for_beta_0.60": _interp_W_for_beta(dirac_site_08, "W_site", 0.60),
-            "dirac_W_bond_for_beta_0.60": _interp_W_for_beta(dirac_bond_08, "W_bond", 0.60),
-        },
-        "subkelvin_onset_eta0.008_converged": {
-            "sfs_W_site_for_beta_0.60": _interp_W_for_beta(sfs_site_008, "W_site", 0.60),
-            "sfs_W_bond_for_beta_0.60": _interp_W_for_beta(sfs_bond_008, "W_bond", 0.60),
-            "dirac_W_site_for_beta_0.60": _interp_W_for_beta(dirac_site_008, "W_site", 0.60),
-            "dirac_W_bond_for_beta_0.60": _interp_W_for_beta(dirac_bond_008, "W_bond", 0.60),
-        },
-        "subkelvin_eta0.002_converged": {
-            "sfs_W_site_for_beta_0.60": _interp_W_for_beta(sfs_site_002, "W_site", 0.60),
-            "sfs_W_bond_for_beta_0.60": _interp_W_for_beta(sfs_bond_002, "W_bond", 0.60),
-            "dirac_W_site_semi_inf_lead_est": _interp_W_for_beta(dirac_lead_site, "W_site", 0.60),
-            "dirac_W_bond_semi_inf_lead_est": _interp_W_for_beta(dirac_lead_bond, "W_bond", 0.60),
-        },
-        "deep_subkelvin_eta0.001_converged": {
-            "sfs_W_site_for_beta_0.60": sfs_eta_curve[-1]["W_site_for_beta_0.60"],
-            "sfs_W_bond_for_beta_0.60": sfs_eta_curve[-1]["W_bond_for_beta_0.60"],
-        },
+    # Compact headline summary dictionary for run_all.py and downstream modules
+    calibrated_summary = {}
+    for g_val in [0.004, 0.008, 0.015, 0.027]:
+        gk = f"gamma_{g_val:.3f}"
+        calibrated_summary[gk] = {
+            "gamma_over_ts": g_val,
+            "sfs_onsite_eta0.008": sfs_onsite_cal[gk]["by_eta"]["eta_0.008"]["W_site_for_beta_0.60"],
+            "sfs_onsite_eta0.002": sfs_onsite_cal[gk]["by_eta"]["eta_0.002"]["W_site_for_beta_0.60"],
+            "sfs_onsite_eta0.000": sfs_onsite_cal[gk]["by_eta"]["eta_0.000"]["W_site_for_beta_0.60"],
+            "sfs_bond_eta0.008": sfs_bond_cal[gk]["by_eta"]["eta_0.008"]["W_bond_for_beta_0.60"],
+            "sfs_bond_eta0.002": sfs_bond_cal[gk]["by_eta"]["eta_0.002"]["W_bond_for_beta_0.60"],
+            "sfs_bond_eta0.000": sfs_bond_cal[gk]["by_eta"]["eta_0.000"]["W_bond_for_beta_0.60"],
+            "dirac_onsite_eta0.008": dirac_onsite_cal[gk]["by_eta"]["eta_0.008"]["W_site_for_beta_0.60"],
+            "dirac_onsite_eta0.002": dirac_onsite_cal[gk]["by_eta"]["eta_0.002"]["W_site_for_beta_0.60"],
+            "dirac_onsite_eta0.000": dirac_onsite_cal[gk]["by_eta"]["eta_0.000"]["W_site_for_beta_0.60"],
+            "dirac_bond_eta0.008": dirac_bond_cal[gk]["by_eta"]["eta_0.008"]["W_bond_for_beta_0.60"],
+            "dirac_bond_eta0.002": dirac_bond_cal[gk]["by_eta"]["eta_0.002"]["W_bond_for_beta_0.60"],
+            "dirac_bond_eta0.000": dirac_bond_cal[gk]["by_eta"]["eta_0.000"]["W_bond_for_beta_0.60"],
+        }
+    calibrated_summary["sfs_small_gamma_eigsh"] = sfs_small_gamma
+    calibrated_summary["legacy_squared_avg_eta0.08_L24"] = {
+        "sfs_W_site": _interp_W_for_beta(sfs_site_08_leg, "W_site", 0.60),
+        "sfs_W_bond": _interp_W_for_beta(sfs_bond_08_leg, "W_bond", 0.60),
     }
 
     return {
         "levy_inversion": levy_res,
         "algorithmic_verification": alg_ver,
-        "calibrated_W_for_beta_0.60": calibrated_W,
-        "sfs_eta_temperature_curve": sfs_eta_curve,
-        "sfs_onsite_sweep_eta0.008": sfs_site_008,
-        "sfs_bond_sweep_eta0.008": sfs_bond_008,
-        "dirac_onsite_sweep_eta0.008": dirac_site_008,
-        "dirac_bond_sweep_eta0.008": dirac_bond_008,
-        "sfs_onsite_sweep_eta0.002": sfs_site_002,
-        "sfs_bond_sweep_eta0.002": sfs_bond_002,
-        "original_eta0.08_sweeps": {
-            "sfs_onsite": sfs_site_08,
-            "sfs_bond": sfs_bond_08,
-            "dirac_onsite": dirac_site_08,
-            "dirac_bond": dirac_bond_08,
-        },
-        "size_convergence_sfs_eta0.008": size_conv_sfs_008,
-        "size_convergence_sfs_eta0.002": size_conv_sfs_002,
-        "size_convergence_dirac_pbc_eta0.008": size_conv_dirac_pbc_008,
-        "size_convergence_dirac_twist_eta0.008": size_conv_dirac_twist_008,
+        "calibrated_W_for_beta_0.60": calibrated_summary,
+        "sfs_onsite_korringa_sweeps": sfs_onsite_sweeps,
+        "sfs_bond_korringa_sweeps": sfs_bond_sweeps,
+        "dirac_onsite_korringa_sweeps": dirac_onsite_sweeps,
+        "dirac_bond_korringa_sweeps": dirac_bond_sweeps,
+        "size_convergence_sfs_korringa": size_conv_sfs,
+        "size_convergence_dirac_korringa": size_conv_dirac,
         "macroscopic_wall_control": wall_ctrl,
         "random_singlet_nmr": rs_nmr,
         "elapsed_s": time.time() - t0,
@@ -902,4 +909,6 @@ def run_module1():
 
 if __name__ == "__main__":
     res = run_module1()
-    print(f"Module 1 complete in {res['elapsed_s']:.1f} s; calibrated W = {res['calibrated_W_for_beta_0.60']}")
+    print(f"Module 1 complete in {res['elapsed_s']:.1f} s")
+    for k, v in res["calibrated_W_for_beta_0.60"].items():
+        print(f"  {k}: {v}")

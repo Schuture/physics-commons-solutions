@@ -1,187 +1,928 @@
 {
   "verification": {
-    "rgf_lorentzian_vs_dense_ed_L16_max_rel_err": 1.127494502951621e-14,
-    "dirac_L66_doped_clean_kappa0_T": 0.0004897408547627526
-  },
-  "dirac_exact_calibrated_eta0.008": [
-    {
-      "param": "W_site",
-      "value": 3.65,
-      "L64_phi0_kappa_typ": 0.011244517050560631,
-      "L64_phi0_g2D": 1.091266795976604,
-      "L64_phi0_xi_nm": 256.80822798737944,
-      "L64_phi0_kappa_0.5um": 0.0007752559885741963,
-      "L64_phi0_kappa_1.0um": 1.5787793053409594e-05,
-      "L66_doped_kappa_typ": 0.000894552128169174,
-      "L66_doped_g2D": 0.0868152033877307,
-      "L66_doped_xi_nm": null,
-      "L66_doped_kappa_0.5um": null,
-      "L64_4tw_doped_kappa_typ": 0.006608721466955132,
-      "L64_4tw_doped_g2D": 0.6413684347951928,
-      "L64_4tw_doped_xi_nm": 62.48535600708114,
-      "L64_4tw_doped_kappa_0.5um": 4.268041486038511e-09
-    },
-    {
-      "param": "W_bond",
-      "value": 0.665,
-      "L64_phi0_kappa_typ": 0.012297211843647756,
-      "L64_phi0_g2D": 1.193429553952605,
-      "L64_phi0_xi_nm": 353.9952098976646,
-      "L64_phi0_kappa_0.5um": 0.0022580401678108128,
-      "L64_phi0_kappa_1.0um": 0.00013393512646911698,
-      "L66_doped_kappa_typ": 0.0009751255027740988,
-      "L66_doped_g2D": 0.09463475205760932,
-      "L66_doped_xi_nm": null,
-      "L66_doped_kappa_0.5um": null,
-      "L64_4tw_doped_kappa_typ": 0.005563945231386177,
-      "L64_4tw_doped_g2D": 0.5399741632604285,
-      "L64_4tw_doped_xi_nm": 45.43999783794712,
-      "L64_4tw_doped_kappa_0.5um": 1.0544630497416583e-11
+    "dirac_L66_doped_clean_kappa0_T": 0.0004897408547627526,
+    "kubo_clean_dirac_benchmark": {
+      "t_prime_1.000": {
+        "kubo_kappa_xx": 0.006536160506341465,
+        "exact_kappa_xx": 0.006559790796809665,
+        "rel_err": 0.0036022933047944973
+      },
+      "t_prime_0.907": {
+        "kubo_kappa_xx": 0.00675225074314339,
+        "exact_kappa_xx": 0.006779266006537322,
+        "rel_err": 0.003984983531827866
+      }
     }
-  ],
+  },
   "sfs_critical_disorder_for_0.004": {
-    "W_site_crit": 4.456114786871251,
-    "W_bond_crit": 0.8425055836888009,
+    "W_site_crit": 4.389167235655584,
+    "W_bond_crit": 0.8383117568377118,
+    "n_samples_per_point": 40,
     "onsite_scan": [
       {
         "param": "W_site",
-        "value": 4.1,
-        "kappa0_T_L64": 0.01640548640485031,
-        "g_2D_L64": 1.5921326371741447,
-        "xi_WL_nm": 1238.7351019504074,
-        "kappa0_T_at_0.5um": 0.00812769325588918
+        "value": 3.6,
+        "kappa0_T_L64": 0.023050294185403386,
+        "log_se": 0.02423585447072028,
+        "g_2D_L64": 2.2370032051104554,
+        "drude_ell_s_nm": 1.1563782166115877,
+        "xi_WL_nm": 9393.438547263862,
+        "kappa0_T_at_0.5um": 0.014772501036442258,
+        "kappa0_T_at_0.5um_1sigma_band": [
+          0.014220572703982482,
+          0.015337969236026736
+        ],
+        "kappa0_T_at_5.0um": 0.007220262785495522
+      },
+      {
+        "param": "W_site",
+        "value": 3.8,
+        "kappa0_T_L64": 0.019082565263671098,
+        "log_se": 0.027657117943005797,
+        "g_2D_L64": 1.8519399064153266,
+        "drude_ell_s_nm": 0.9573267312983773,
+        "xi_WL_nm": 2801.9045666048796,
+        "kappa0_T_at_0.5um": 0.010804772114709971,
+        "kappa0_T_at_0.5um_1sigma_band": [
+          0.010284234817462804,
+          0.011339906905200632
+        ],
+        "kappa0_T_at_5.0um": 0.0010729300901257124
+      },
+      {
+        "param": "W_site",
+        "value": 3.9,
+        "kappa0_T_L64": 0.019061092565721718,
+        "log_se": 0.027111451770950028,
+        "g_2D_L64": 1.8498560070191292,
+        "drude_ell_s_nm": 0.9562494973177251,
+        "xi_WL_nm": 2783.621075508147,
+        "kappa0_T_at_0.5um": 0.010783299416760591,
+        "kappa0_T_at_0.5um_1sigma_band": [
+          0.010273467889502478,
+          0.011307142292662192
+        ],
+        "kappa0_T_at_5.0um": 0.0010480709180047173
+      },
+      {
+        "param": "W_site",
+        "value": 4.0,
+        "kappa0_T_L64": 0.018092552747611998,
+        "log_se": 0.0323847287507914,
+        "g_2D_L64": 1.7558603877024543,
+        "drude_ell_s_nm": 0.9076601674560583,
+        "xi_WL_nm": 2071.880560435924,
+        "kappa0_T_at_0.5um": 0.00981475959865087,
+        "kappa0_T_at_0.5um_1sigma_band": [
+          0.009238223062186966,
+          0.010410272731954547
+        ],
+        "kappa0_T_at_5.0um": 0.00030509294433720725
       },
       {
         "param": "W_site",
         "value": 4.2,
-        "kappa0_T_L64": 0.014915269608570602,
-        "g_2D_L64": 1.4475088973305918,
-        "xi_WL_nm": 786.4248596230002,
-        "kappa0_T_at_0.5um": 0.006637476459609474
+        "kappa0_T_L64": 0.01389792556052005,
+        "log_se": 0.03491942462722824,
+        "g_2D_L64": 1.3487768864554213,
+        "drude_ell_s_nm": 0.6972257379887113,
+        "xi_WL_nm": 576.699549945772,
+        "kappa0_T_at_0.5um": 0.005620132411558923,
+        "kappa0_T_at_0.5um_1sigma_band": [
+          0.0051242907429954266,
+          0.006114012801094334
+        ],
+        "kappa0_T_at_5.0um": 1.1217086624239013e-09
       },
       {
         "param": "W_site",
         "value": 4.3,
-        "kappa0_T_L64": 0.013796309697233505,
-        "g_2D_L64": 1.338915189679073,
-        "xi_WL_nm": 559.106506870617,
-        "kappa0_T_at_0.5um": 0.005518516548272376
+        "kappa0_T_L64": 0.013291784133880066,
+        "log_se": 0.04910141955321209,
+        "g_2D_L64": 1.289951593240616,
+        "drude_ell_s_nm": 0.6668170700422426,
+        "xi_WL_nm": 479.3908863168432,
+        "kappa0_T_at_0.5um": 0.004727581785833236,
+        "kappa0_T_at_0.5um_1sigma_band": [
+          0.0030233449016456074,
+          0.0056829248640695084
+        ],
+        "kappa0_T_at_5.0um": 3.321016232162326e-11
       },
       {
         "param": "W_site",
         "value": 4.4,
-        "kappa0_T_L64": 0.01449275998010578,
-        "g_2D_L64": 1.4065048482948812,
-        "xi_WL_nm": 691.3727825786638,
-        "kappa0_T_at_0.5um": 0.006214966831144652
+        "kappa0_T_L64": 0.01300663973645421,
+        "log_se": 0.038695255826755225,
+        "g_2D_L64": 1.2622786739351064,
+        "drude_ell_s_nm": 0.6525120565304888,
+        "xi_WL_nm": 439.47431377653515,
+        "kappa0_T_at_0.5um": 0.0039116074198188204,
+        "kappa0_T_at_0.5um_1sigma_band": [
+          0.0027029250439410436,
+          0.005242006232541299
+        ],
+        "kappa0_T_at_5.0um": 4.993822518223957e-12
       },
       {
         "param": "W_site",
         "value": 4.5,
-        "kappa0_T_L64": 0.012302202658346043,
-        "g_2D_L64": 1.1939139064899902,
-        "xi_WL_nm": 354.53427261822196,
-        "kappa0_T_at_0.5um": 0.0022677597674759533
+        "kappa0_T_L64": 0.011774291915345052,
+        "log_se": 0.03750015335772526,
+        "g_2D_L64": 1.142680806616875,
+        "drude_ell_s_nm": 0.5906881091154572,
+        "xi_WL_nm": 301.82624070021984,
+        "kappa0_T_at_0.5um": 0.001385733620904537,
+        "kappa0_T_at_0.5um_1sigma_band": [
+          0.0008678260094407739,
+          0.0021189489460340023
+        ],
+        "kappa0_T_at_5.0um": 1.554812526721832e-16
+      },
+      {
+        "param": "W_site",
+        "value": 4.6,
+        "kappa0_T_L64": 0.011102863888325178,
+        "log_se": 0.051660076811255985,
+        "g_2D_L64": 1.077519527703759,
+        "drude_ell_s_nm": 0.5570041683282742,
+        "xi_WL_nm": 245.95320511771155,
+        "kappa0_T_at_0.5um": 0.0006528422046379479,
+        "kappa0_T_at_0.5um_1sigma_band": [
+          0.0003066847301459859,
+          0.0012732167556679546
+        ],
+        "kappa0_T_at_5.0um": 8.374573874690592e-20
+      },
+      {
+        "param": "W_site",
+        "value": 4.7,
+        "kappa0_T_L64": 0.009339154320257791,
+        "log_se": 0.05479873806798876,
+        "g_2D_L64": 0.9063536447472992,
+        "drude_ell_s_nm": 0.46852307092717976,
+        "xi_WL_nm": 143.65402640394746,
+        "kappa0_T_at_0.5um": 3.608871470666959e-05,
+        "kappa0_T_at_0.5um_1sigma_band": [
+          1.1525554955872648e-05,
+          0.00010124399637829501
+        ],
+        "kappa0_T_at_5.0um": 2.231488437550745e-32
       }
     ],
     "bond_scan": [
       {
         "param": "W_bond",
-        "value": 0.75,
-        "kappa0_T_L64": 0.018606898207307484,
-        "g_2D_L64": 1.8057769932181196,
-        "xi_WL_nm": 2423.649154135768,
-        "kappa0_T_at_0.5um": 0.010329105058346357
+        "value": 0.65,
+        "kappa0_T_L64": 0.02698677938953282,
+        "log_se": 0.020196747285589133,
+        "g_2D_L64": 2.6190343387557604,
+        "drude_ell_s_nm": 1.3538622792207191,
+        "xi_WL_nm": 31193.121992591998,
+        "kappa0_T_at_0.5um": 0.018708986240571695,
+        "kappa0_T_at_0.5um_1sigma_band": [
+          0.018169408278476285,
+          0.019259572716289152
+        ],
+        "kappa0_T_at_5.0um": 0.01115674798962496
       },
       {
         "param": "W_bond",
-        "value": 0.78,
-        "kappa0_T_L64": 0.016687514635590026,
-        "g_2D_L64": 1.6195031362672059,
-        "xi_WL_nm": 1349.9637480396175,
-        "kappa0_T_at_0.5um": 0.008409721486628897
+        "value": 0.7,
+        "kappa0_T_L64": 0.021816066875512737,
+        "log_se": 0.022857173176160647,
+        "g_2D_L64": 2.1172229356764705,
+        "drude_ell_s_nm": 1.0944599797324912,
+        "xi_WL_nm": 6447.616993416804,
+        "kappa0_T_at_0.5um": 0.01353827372655161,
+        "kappa0_T_at_0.5um_1sigma_band": [
+          0.01304527584070503,
+          0.014042669920754598
+        ],
+        "kappa0_T_at_5.0um": 0.005986035475604875
+      },
+      {
+        "param": "W_bond",
+        "value": 0.73,
+        "kappa0_T_L64": 0.01966980245532378,
+        "log_se": 0.030515575062782473,
+        "g_2D_L64": 1.9089305664616083,
+        "drude_ell_s_nm": 0.9867870189176713,
+        "xi_WL_nm": 3351.2748551869645,
+        "kappa0_T_at_0.5um": 0.011392009306362649,
+        "kappa0_T_at_0.5um_1sigma_band": [
+          0.01080083978606155,
+          0.012001496774439319
+        ],
+        "kappa0_T_at_5.0um": 0.0019260189625682276
+      },
+      {
+        "param": "W_bond",
+        "value": 0.76,
+        "kappa0_T_L64": 0.016925422593782782,
+        "log_se": 0.029214949510012803,
+        "g_2D_L64": 1.6425918162084578,
+        "drude_ell_s_nm": 0.8491080346727248,
+        "xi_WL_nm": 1451.5224426681475,
+        "kappa0_T_at_0.5um": 0.008647629444821654,
+        "kappa0_T_at_0.5um_1sigma_band": [
+          0.008160307285286264,
+          0.009149398704745812
+        ],
+        "kappa0_T_at_5.0um": 3.877715571545715e-05
       },
       {
         "param": "W_bond",
         "value": 0.8,
-        "kappa0_T_L64": 0.014227681212410904,
-        "g_2D_L64": 1.380779274114762,
-        "xi_WL_nm": 637.6948556132281,
-        "kappa0_T_at_0.5um": 0.005949888063449776
+        "kappa0_T_L64": 0.014629643138431661,
+        "log_se": 0.037817000446679426,
+        "g_2D_L64": 1.4197891934506384,
+        "drude_ell_s_nm": 0.7339342615764318,
+        "xi_WL_nm": 720.837090368285,
+        "kappa0_T_at_0.5um": 0.006351849989470534,
+        "kappa0_T_at_0.5um_1sigma_band": [
+          0.005808931249440214,
+          0.0069156934491120025
+        ],
+        "kappa0_T_at_5.0um": 3.595056248243763e-08
       },
       {
         "param": "W_bond",
         "value": 0.82,
-        "kappa0_T_L64": 0.013641548948736685,
-        "g_2D_L64": 1.3238958459939971,
-        "xi_WL_nm": 533.337976947293,
-        "kappa0_T_at_0.5um": 0.005363755799775556
+        "kappa0_T_L64": 0.014220359307215812,
+        "log_se": 0.04328912185002352,
+        "g_2D_L64": 1.3800686920607026,
+        "drude_ell_s_nm": 0.7134014691086875,
+        "xi_WL_nm": 636.2728793045504,
+        "kappa0_T_at_0.5um": 0.0059425661582546835,
+        "kappa0_T_at_0.5um_1sigma_band": [
+          0.005340113198764819,
+          0.006571671494338302
+        ],
+        "kappa0_T_at_5.0um": 5.688107642134679e-09
       },
       {
         "param": "W_bond",
-        "value": 0.85,
-        "kappa0_T_L64": 0.012868107525723795,
-        "g_2D_L64": 1.2488342902356038,
-        "xi_WL_nm": 421.2988730979341,
-        "kappa0_T_at_0.5um": 0.0035458658681482595
+        "value": 0.84,
+        "kappa0_T_L64": 0.012972995782763367,
+        "log_se": 0.03829692118241775,
+        "g_2D_L64": 1.2590135688725141,
+        "drude_ell_s_nm": 0.6508242197134899,
+        "xi_WL_nm": 434.9893905038829,
+        "kappa0_T_at_0.5um": 0.003820906095300911,
+        "kappa0_T_at_0.5um_1sigma_band": [
+          0.0026436216412899106,
+          0.005201664496968357
+        ],
+        "kappa0_T_at_5.0um": 3.949518335384331e-12
+      },
+      {
+        "param": "W_bond",
+        "value": 0.86,
+        "kappa0_T_L64": 0.011971725713624004,
+        "log_se": 0.0459208658058665,
+        "g_2D_L64": 1.1618415182327306,
+        "drude_ell_s_nm": 0.6005928913154711,
+        "xi_WL_nm": 320.5526831069001,
+        "kappa0_T_at_0.5um": 0.0016816613887477324,
+        "kappa0_T_at_0.5um_1sigma_band": [
+          0.0009650988673634187,
+          0.0027496858869159343
+        ],
+        "kappa0_T_at_5.0um": 1.077124784151905e-15
+      },
+      {
+        "param": "W_bond",
+        "value": 0.88,
+        "kappa0_T_L64": 0.012244702157214732,
+        "log_se": 0.04612473176092084,
+        "g_2D_L64": 1.1883335523178664,
+        "drude_ell_s_nm": 0.6142874676396343,
+        "xi_WL_nm": 348.3730263146221,
+        "kappa0_T_at_0.5um": 0.002157408935002537,
+        "kappa0_T_at_0.5um_1sigma_band": [
+          0.0012748441200171306,
+          0.0034304899187985027
+        ],
+        "kappa0_T_at_5.0um": 1.3007841045982822e-14
       }
     ]
   },
-  "inelastic_broadening_self_consistency": {
-    "W_site_tested": 4.456114786871251,
-    "W_bond_tested": 0.8425055836888009,
-    "Gamma_in_over_ts_for_beta0.60_onsite": 0.026463211278254614,
-    "Gamma_in_over_ts_for_beta0.60_bond": 0.031136469522320215,
-    "Gamma_in_K_range_onsite_ts125_441": [
-      3.307901409781827,
-      11.66762985258246
+  "sfs_static_vs_dephasing_audit": [
+    {
+      "kind": "onsite",
+      "param": "W_site",
+      "gamma_over_ts": 0.004,
+      "eta_over_ts": 0.008,
+      "W_calibrated": 3.849478472549386,
+      "kappa0_T_L64": 0.019457266187459743,
+      "g_2D_L64": 1.8883041784168457,
+      "drude_ell_s_nm": 0.9761245818823325,
+      "xi_WL_nm": 3140.999678122503,
+      "static_lphi0.5um_kappa0_T": 0.011179473038498613,
+      "static_lphi5.0um_kappa0_T": 0.0015772683390347473,
+      "coherent_3D_L_perp_nm_alpha2": 10.828869611109813,
+      "dephasing_lphi_nm_alpha2_std": 10.828869611109813,
+      "dephasing_lphi_nm_alpha1_cons": 15.314334269201359,
+      "dephasing_L_slices_std": 17,
+      "dephasing_kappa0_T_std": 0.019741335962158837,
+      "dephasing_L_slices_cons": 24,
+      "dephasing_kappa0_T_cons": 0.019234132962212533,
+      "gamma_phi_max_for_lphi0.5um_alpha2": 1.8762306728706809e-06
+    },
+    {
+      "kind": "onsite",
+      "param": "W_site",
+      "gamma_over_ts": 0.004,
+      "eta_over_ts": 0.002,
+      "W_calibrated": 3.5518140013481827,
+      "kappa0_T_L64": 0.024762203715588245,
+      "g_2D_L64": 2.4031419569667216,
+      "drude_ell_s_nm": 1.242260629807387,
+      "xi_WL_nm": 15830.709628427081,
+      "static_lphi0.5um_kappa0_T": 0.016484410566627118,
+      "static_lphi5.0um_kappa0_T": 0.008932172315680383,
+      "coherent_3D_L_perp_nm_alpha2": 12.216220425008542,
+      "dephasing_lphi_nm_alpha2_std": 12.216220425008542,
+      "dephasing_lphi_nm_alpha1_cons": 17.276344605986296,
+      "dephasing_L_slices_std": 20,
+      "dephasing_kappa0_T_std": 0.02454541950317353,
+      "dephasing_L_slices_cons": 28,
+      "dephasing_kappa0_T_cons": 0.024138087484506705,
+      "gamma_phi_max_for_lphi0.5um_alpha2": 2.3877766635583344e-06
+    },
+    {
+      "kind": "bond",
+      "param": "W_bond",
+      "gamma_over_ts": 0.004,
+      "eta_over_ts": 0.008,
+      "W_calibrated": 0.7081533320944305,
+      "kappa0_T_L64": 0.020454056486533725,
+      "g_2D_L64": 1.985041472783507,
+      "drude_ell_s_nm": 1.0261311709135836,
+      "xi_WL_nm": 4256.513046400488,
+      "static_lphi0.5um_kappa0_T": 0.012176263337572596,
+      "static_lphi5.0um_kappa0_T": 0.0036329804841168678,
+      "coherent_3D_L_perp_nm_alpha2": 11.10278525001889,
+      "dephasing_lphi_nm_alpha2_std": 11.10278525001889,
+      "dephasing_lphi_nm_alpha1_cons": 15.701709480692669,
+      "dephasing_L_slices_std": 18,
+      "dephasing_kappa0_T_std": 0.022031480338074314,
+      "dephasing_L_slices_cons": 25,
+      "dephasing_kappa0_T_cons": 0.022727020487107272,
+      "gamma_phi_max_for_lphi0.5um_alpha2": 1.9723494449285924e-06
+    },
+    {
+      "kind": "bond",
+      "param": "W_bond",
+      "gamma_over_ts": 0.004,
+      "eta_over_ts": 0.002,
+      "W_calibrated": 0.6663872182462856,
+      "kappa0_T_L64": 0.025352406863419854,
+      "g_2D_L64": 2.4604204594771866,
+      "drude_ell_s_nm": 1.2718697123656588,
+      "xi_WL_nm": 18951.771758689283,
+      "static_lphi0.5um_kappa0_T": 0.017074613714458724,
+      "static_lphi5.0um_kappa0_T": 0.00952237546351199,
+      "coherent_3D_L_perp_nm_alpha2": 12.360948933962977,
+      "dephasing_lphi_nm_alpha2_std": 12.360948933962977,
+      "dephasing_lphi_nm_alpha1_cons": 17.481021626211692,
+      "dephasing_L_slices_std": 20,
+      "dephasing_kappa0_T_std": 0.025813941935759838,
+      "dephasing_L_slices_cons": 28,
+      "dephasing_kappa0_T_cons": 0.02441634227073601,
+      "gamma_phi_max_for_lphi0.5um_alpha2": 2.444688936768647e-06
+    },
+    {
+      "kind": "onsite",
+      "param": "W_site",
+      "gamma_over_ts": 0.008,
+      "eta_over_ts": 0.008,
+      "W_calibrated": 3.923043633677947,
+      "kappa0_T_L64": 0.01903654031588098,
+      "g_2D_L64": 1.8474732408320849,
+      "drude_ell_s_nm": 0.9550177695724622,
+      "xi_WL_nm": 2762.861573254302,
+      "static_lphi0.5um_kappa0_T": 0.010758747166919852,
+      "static_lphi5.0um_kappa0_T": 0.0010201589704597884,
+      "coherent_3D_L_perp_nm_alpha2": 7.573928970422253,
+      "dephasing_lphi_nm_alpha2_std": 7.573928970422253,
+      "dephasing_lphi_nm_alpha1_cons": 10.711153070421641,
+      "dephasing_L_slices_std": 12,
+      "dephasing_kappa0_T_std": 0.01769217788396288,
+      "dephasing_L_slices_cons": 17,
+      "dephasing_kappa0_T_cons": 0.017279395030824974,
+      "gamma_phi_max_for_lphi0.5um_alpha2": 1.8356608015680477e-06
+    },
+    {
+      "kind": "onsite",
+      "param": "W_site",
+      "gamma_over_ts": 0.008,
+      "eta_over_ts": 0.002,
+      "W_calibrated": 3.843088874439051,
+      "kappa0_T_L64": 0.020098700875312295,
+      "g_2D_L64": 1.950554639996804,
+      "drude_ell_s_nm": 1.0083038284657213,
+      "xi_WL_nm": 3819.4510605378205,
+      "static_lphi0.5um_kappa0_T": 0.011820907726351169,
+      "static_lphi5.0um_kappa0_T": 0.0027765716674085787,
+      "coherent_3D_L_perp_nm_alpha2": 7.782358084282771,
+      "dephasing_lphi_nm_alpha2_std": 7.782358084282771,
+      "dephasing_lphi_nm_alpha1_cons": 11.005916350036593,
+      "dephasing_L_slices_std": 12,
+      "dephasing_kappa0_T_std": 0.018143754268075515,
+      "dephasing_L_slices_cons": 18,
+      "dephasing_kappa0_T_cons": 0.019701098446711494,
+      "gamma_phi_max_for_lphi0.5um_alpha2": 1.9380831152640447e-06
+    },
+    {
+      "kind": "bond",
+      "param": "W_bond",
+      "gamma_over_ts": 0.008,
+      "eta_over_ts": 0.008,
+      "W_calibrated": 0.7191758333576624,
+      "kappa0_T_L64": 0.02016638878805232,
+      "g_2D_L64": 1.9571236701587946,
+      "drude_ell_s_nm": 1.011699569413359,
+      "xi_WL_nm": 3899.092866553005,
+      "static_lphi0.5um_kappa0_T": 0.011888595639091191,
+      "static_lphi5.0um_kappa0_T": 0.002929099762839198,
+      "coherent_3D_L_perp_nm_alpha2": 7.795451686982239,
+      "dephasing_lphi_nm_alpha2_std": 7.795451686982239,
+      "dephasing_lphi_nm_alpha1_cons": 11.024433500554506,
+      "dephasing_L_slices_std": 12,
+      "dephasing_kappa0_T_std": 0.02032132727413738,
+      "dephasing_L_slices_cons": 18,
+      "dephasing_kappa0_T_cons": 0.021407649007725325,
+      "gamma_phi_max_for_lphi0.5um_alpha2": 1.9446101441303752e-06
+    },
+    {
+      "kind": "bond",
+      "param": "W_bond",
+      "gamma_over_ts": 0.008,
+      "eta_over_ts": 0.002,
+      "W_calibrated": 0.6963939431297896,
+      "kappa0_T_L64": 0.02232662492884185,
+      "g_2D_L64": 2.166771977979602,
+      "drude_ell_s_nm": 1.120073458087109,
+      "xi_WL_nm": 7533.603738431929,
+      "static_lphi0.5um_kappa0_T": 0.014048831779880722,
+      "static_lphi5.0um_kappa0_T": 0.006496593528933987,
+      "coherent_3D_L_perp_nm_alpha2": 8.202358645613756,
+      "dephasing_lphi_nm_alpha2_std": 8.202358645613756,
+      "dephasing_lphi_nm_alpha1_cons": 11.599886840075186,
+      "dephasing_L_slices_std": 13,
+      "dephasing_kappa0_T_std": 0.022957554103491346,
+      "dephasing_L_slices_cons": 19,
+      "dephasing_kappa0_T_cons": 0.021664941274739703,
+      "gamma_phi_max_for_lphi0.5um_alpha2": 2.1529179952407915e-06
+    },
+    {
+      "kind": "onsite",
+      "param": "W_site",
+      "gamma_over_ts": 0.015,
+      "eta_over_ts": 0.008,
+      "W_calibrated": 4.280574639511244,
+      "kappa0_T_L64": 0.01286900881851666,
+      "g_2D_L64": 1.2489217596123574,
+      "drude_ell_s_nm": 0.6456074420316411,
+      "xi_WL_nm": 421.4146590508287,
+      "static_lphi0.5um_kappa0_T": 0.0035481791037321633,
+      "static_lphi5.0um_kappa0_T": 1.8833707858960547e-12,
+      "coherent_3D_L_perp_nm_alpha2": 4.547776672583171,
+      "dephasing_lphi_nm_alpha2_std": 4.547776672583171,
+      "dephasing_lphi_nm_alpha1_cons": 6.431527449011107,
+      "dephasing_L_slices_std": 7,
+      "dephasing_kappa0_T_std": 0.012541414202784222,
+      "dephasing_L_slices_cons": 10,
+      "dephasing_kappa0_T_cons": 0.014671373320782067,
+      "gamma_phi_max_for_lphi0.5um_alpha2": 1.2409363598214997e-06
+    },
+    {
+      "kind": "onsite",
+      "param": "W_site",
+      "gamma_over_ts": 0.015,
+      "eta_over_ts": 0.002,
+      "W_calibrated": 4.207530737140524,
+      "kappa0_T_L64": 0.01305096502685658,
+      "g_2D_L64": 1.2665803898221142,
+      "drude_ell_s_nm": 0.6547357505039367,
+      "xi_WL_nm": 445.4537877151589,
+      "static_lphi0.5um_kappa0_T": 0.004032927175514428,
+      "static_lphi5.0um_kappa0_T": 6.777730386850063e-12,
+      "coherent_3D_L_perp_nm_alpha2": 4.57981455894869,
+      "dephasing_lphi_nm_alpha2_std": 4.57981455894869,
+      "dephasing_lphi_nm_alpha1_cons": 6.476835862418993,
+      "dephasing_L_slices_std": 7,
+      "dephasing_kappa0_T_std": 0.013297720179219761,
+      "dephasing_L_slices_cons": 10,
+      "dephasing_kappa0_T_cons": 0.016299578833723124,
+      "gamma_phi_max_for_lphi0.5um_alpha2": 1.258482083661503e-06
+    },
+    {
+      "kind": "bond",
+      "param": "W_bond",
+      "gamma_over_ts": 0.015,
+      "eta_over_ts": 0.008,
+      "W_calibrated": 0.7615886685533224,
+      "kappa0_T_L64": 0.018196147394864647,
+      "g_2D_L64": 1.7659141230722708,
+      "drude_ell_s_nm": 0.9128572635311437,
+      "xi_WL_nm": 2138.364788315287,
+      "static_lphi0.5um_kappa0_T": 0.009918354245903519,
+      "static_lphi5.0um_kappa0_T": 0.0003544895777403068,
+      "coherent_3D_L_perp_nm_alpha2": 5.407746233195727,
+      "dephasing_lphi_nm_alpha2_std": 5.407746233195727,
+      "dephasing_lphi_nm_alpha1_cons": 7.647708064857416,
+      "dephasing_L_slices_std": 9,
+      "dephasing_kappa0_T_std": 0.018015500805487566,
+      "dephasing_L_slices_cons": 12,
+      "dephasing_kappa0_T_cons": 0.018789968297240132,
+      "gamma_phi_max_for_lphi0.5um_alpha2": 1.7546231593585545e-06
+    },
+    {
+      "kind": "bond",
+      "param": "W_bond",
+      "gamma_over_ts": 0.015,
+      "eta_over_ts": 0.002,
+      "W_calibrated": 0.7506457241411877,
+      "kappa0_T_L64": 0.01792878714542679,
+      "g_2D_L64": 1.739967133845107,
+      "drude_ell_s_nm": 0.8994444382565074,
+      "xi_WL_nm": 1970.9714609702137,
+      "static_lphi0.5um_kappa0_T": 0.009650993996465662,
+      "static_lphi5.0um_kappa0_T": 0.0002382949839129634,
+      "coherent_3D_L_perp_nm_alpha2": 5.367870575473416,
+      "dephasing_lphi_nm_alpha2_std": 5.367870575473416,
+      "dephasing_lphi_nm_alpha1_cons": 7.591315368897975,
+      "dephasing_L_slices_std": 9,
+      "dephasing_kappa0_T_std": 0.017486997937083915,
+      "dephasing_L_slices_cons": 12,
+      "dephasing_kappa0_T_cons": 0.018627355168644912,
+      "gamma_phi_max_for_lphi0.5um_alpha2": 1.7288420709019982e-06
+    },
+    {
+      "kind": "onsite",
+      "param": "W_site",
+      "gamma_over_ts": 0.027,
+      "eta_over_ts": 0.008,
+      "W_calibrated": 4.568570958475403,
+      "kappa0_T_L64": 0.011211296245854246,
+      "g_2D_L64": 1.088042757011774,
+      "drude_ell_s_nm": 0.5624439607757761,
+      "xi_WL_nm": 254.22024424414298,
+      "static_lphi0.5um_kappa0_T": 0.0007451253628300874,
+      "static_lphi5.0um_kappa0_T": 3.1417668565855e-19,
+      "coherent_3D_L_perp_nm_alpha2": 3.1638671704973693,
+      "dephasing_lphi_nm_alpha2_std": 3.1638671704973693,
+      "dephasing_lphi_nm_alpha1_cons": 4.474383862064369,
+      "dephasing_L_slices_std": 6,
+      "dephasing_kappa0_T_std": 0.012687435566231071,
+      "dephasing_L_slices_cons": 7,
+      "dephasing_kappa0_T_cons": 0.009932724699019414,
+      "gamma_phi_max_for_lphi0.5um_alpha2": 1.081085991035511e-06
+    },
+    {
+      "kind": "onsite",
+      "param": "W_site",
+      "gamma_over_ts": 0.027,
+      "eta_over_ts": 0.002,
+      "W_calibrated": 4.541031202002946,
+      "kappa0_T_L64": 0.0121128135871031,
+      "g_2D_L64": 1.1755339259146604,
+      "drude_ell_s_nm": 0.6076709330188432,
+      "xi_WL_nm": 334.6424365127948,
+      "static_lphi0.5um_kappa0_T": 0.0019177067570176885,
+      "static_lphi5.0um_kappa0_T": 4.005921878091107e-15,
+      "coherent_3D_L_perp_nm_alpha2": 3.288613571196763,
+      "dephasing_lphi_nm_alpha2_std": 3.288613571196763,
+      "dephasing_lphi_nm_alpha1_cons": 4.650801913790681,
+      "dephasing_L_slices_std": 6,
+      "dephasing_kappa0_T_std": 0.013240943257258707,
+      "dephasing_L_slices_cons": 7,
+      "dephasing_kappa0_T_cons": 0.010934556116788329,
+      "gamma_phi_max_for_lphi0.5um_alpha2": 1.1680177558312288e-06
+    },
+    {
+      "kind": "bond",
+      "param": "W_bond",
+      "gamma_over_ts": 0.027,
+      "eta_over_ts": 0.008,
+      "W_calibrated": 0.8289309580422378,
+      "kappa0_T_L64": 0.014531152195871264,
+      "g_2D_L64": 1.4102307664557463,
+      "drude_ell_s_nm": 0.7289932061784269,
+      "xi_WL_nm": 699.5130696244364,
+      "static_lphi0.5um_kappa0_T": 0.006253359046910135,
+      "static_lphi5.0um_kappa0_T": 2.3552835973385242e-08,
+      "coherent_3D_L_perp_nm_alpha2": 3.6019721751681866,
+      "dephasing_lphi_nm_alpha2_std": 3.6019721751681866,
+      "dephasing_lphi_nm_alpha1_cons": 5.093957901413368,
+      "dephasing_L_slices_std": 6,
+      "dephasing_kappa0_T_std": 0.01598199382220276,
+      "dephasing_L_slices_cons": 8,
+      "dephasing_kappa0_T_cons": 0.0167105494491287,
+      "gamma_phi_max_for_lphi0.5um_alpha2": 1.4012139834740708e-06
+    },
+    {
+      "kind": "bond",
+      "param": "W_bond",
+      "gamma_over_ts": 0.027,
+      "eta_over_ts": 0.002,
+      "W_calibrated": 0.823411242436105,
+      "kappa0_T_L64": 0.013137142995235277,
+      "g_2D_L64": 1.274943857547187,
+      "drude_ell_s_nm": 0.6590590933898628,
+      "xi_WL_nm": 457.3130279084434,
+      "static_lphi0.5um_kappa0_T": 0.0042746756456273965,
+      "static_lphi5.0um_kappa0_T": 1.2131434547007655e-11,
+      "coherent_3D_L_perp_nm_alpha2": 3.4248439769180377,
+      "dephasing_lphi_nm_alpha2_std": 3.4248439769180377,
+      "dephasing_lphi_nm_alpha1_cons": 4.843460801169297,
+      "dephasing_L_slices_std": 6,
+      "dephasing_kappa0_T_std": 0.01665878510566434,
+      "dephasing_L_slices_cons": 8,
+      "dephasing_kappa0_T_cons": 0.016094719881253897,
+      "gamma_phi_max_for_lphi0.5um_alpha2": 1.26679207675303e-06
+    }
+  ],
+  "dirac_static_vs_dephasing_audit": [
+    {
+      "kind": "onsite",
+      "param": "W_site",
+      "gamma_over_ts": 0.004,
+      "W_calibrated_eta0.008": 3.7694724325666518,
+      "L64_phi0_kappa_typ": 0.01017828866287156,
+      "L64_phi0_g2D": 0.9877906189935525,
+      "L64_phi0_xi_nm": 185.53612635397693,
+      "static_lphi0.5um_phi0_kappa0_T": 0.0001737058937629442,
+      "L66_doped_kappa_typ": 0.0013996858857776317,
+      "L64_4tw_doped_kappa_typ": 0.006209472306550842,
+      "L64_4tw_doped_g2D": [
+        0.000908442986431115,
+        0.002246854641245595,
+        0.006275359933450783,
+        0.011779516222320516
+      ],
+      "static_lphi0.5um_4tw_kappa0_T": 5.377039366204483e-10,
+      "dephasing_lphi_nm_alpha2_std": 26.90357934446929,
+      "dephasing_lphi_nm_alpha1_cons": 38.04740678532913,
+      "dephasing_L_slices_std": 42,
+      "dephasing_4tw_kappa0_T_std": 0.0060225381742733996
+    },
+    {
+      "kind": "bond",
+      "param": "W_bond",
+      "gamma_over_ts": 0.004,
+      "W_calibrated_eta0.008": 0.6871891274900698,
+      "L64_phi0_kappa_typ": 0.011625337282515193,
+      "L64_phi0_g2D": 1.1282249394432815,
+      "L64_phi0_xi_nm": 288.4255644320381,
+      "static_lphi0.5um_phi0_kappa0_T": 0.0011880284731669113,
+      "L66_doped_kappa_typ": 0.001008339950073578,
+      "L64_4tw_doped_kappa_typ": 0.00578722981118914,
+      "L64_4tw_doped_g2D": [
+        0.009189484559411211,
+        0.009540093835408922,
+        0.005652977061551992,
+        0.0028265512496918866
+      ],
+      "static_lphi0.5um_4tw_kappa0_T": 4.4877074516525736e-11,
+      "dephasing_lphi_nm_alpha2_std": 38.020225679598546,
+      "dephasing_lphi_nm_alpha1_cons": 53.76871880057409,
+      "dephasing_L_slices_std": 60,
+      "dephasing_4tw_kappa0_T_std": 0.00599362484503409
+    },
+    {
+      "kind": "onsite",
+      "param": "W_site",
+      "gamma_over_ts": 0.008,
+      "W_calibrated_eta0.008": 4.248134588767306,
+      "L64_phi0_kappa_typ": 0.006290784329177406,
+      "L64_phi0_g2D": 0.6105130196533416,
+      "L64_phi0_xi_nm": 56.7126380882448,
+      "static_lphi0.5um_phi0_kappa0_T": 8.370685816968527e-10,
+      "L66_doped_kappa_typ": 0.001814647455609915,
+      "L64_4tw_doped_kappa_typ": 0.006003755687844258,
+      "L64_4tw_doped_g2D": [
+        0.0073591417550886344,
+        0.0029388689734412094,
+        0.0011008464457962946,
+        0.0005239843028273987
+      ],
+      "static_lphi0.5um_4tw_kappa0_T": 1.6688505513390756e-10,
+      "dephasing_lphi_nm_alpha2_std": 15.445910479113788,
+      "dephasing_lphi_nm_alpha1_cons": 21.84381608276343,
+      "dephasing_L_slices_std": 24,
+      "dephasing_4tw_kappa0_T_std": 0.003957076872750784
+    },
+    {
+      "kind": "bond",
+      "param": "W_bond",
+      "gamma_over_ts": 0.008,
+      "W_calibrated_eta0.008": 0.6847685255284727,
+      "L64_phi0_kappa_typ": 0.01218815842096076,
+      "L64_phi0_g2D": 1.182846051021282,
+      "L64_phi0_xi_nm": 342.41872374987196,
+      "static_lphi0.5um_phi0_kappa0_T": 0.0020523658226264314,
+      "L66_doped_kappa_typ": 0.0011599037332822837,
+      "L64_4tw_doped_kappa_typ": 0.005569243682618158,
+      "L64_4tw_doped_g2D": [
+        0.000607117917458145,
+        0.001985176289461148,
+        0.0066440727702721915,
+        0.014082614690467775
+      ],
+      "static_lphi0.5um_4tw_kappa0_T": 1.092593124257984e-11,
+      "dephasing_lphi_nm_alpha2_std": 21.038516657256594,
+      "dephasing_lphi_nm_alpha1_cons": 29.75295558890454,
+      "dephasing_L_slices_std": 34,
+      "dephasing_4tw_kappa0_T_std": 0.005618242965961884
+    },
+    {
+      "kind": "onsite",
+      "param": "W_site",
+      "gamma_over_ts": 0.027,
+      "W_calibrated_eta0.008": 5.046957214639653,
+      "L64_phi0_kappa_typ": 0.0014836230928602847,
+      "L64_phi0_g2D": 0.14398382889212843,
+      "L64_phi0_xi_nm": 41.35828837706226,
+      "static_lphi0.5um_phi0_kappa0_T": 3.2525588554372827e-13,
+      "L66_doped_kappa_typ": 0.0028573430534038166,
+      "L64_4tw_doped_kappa_typ": 0.004801244445582256,
+      "L64_4tw_doped_g2D": [
+        0.009514278353558076,
+        0.006654844963489591,
+        3.1791657944918115e-20,
+        1.0439018968973918e-21
+      ],
+      "static_lphi0.5um_4tw_kappa0_T": 7.504223978361365e-07,
+      "dephasing_lphi_nm_alpha2_std": 4.98733299735315,
+      "dephasing_lphi_nm_alpha1_cons": 7.0531539649276835,
+      "dephasing_L_slices_std": 8,
+      "dephasing_4tw_kappa0_T_std": 0.0046252930589061325
+    },
+    {
+      "kind": "bond",
+      "param": "W_bond",
+      "gamma_over_ts": 0.027,
+      "W_calibrated_eta0.008": 0.8909715574893368,
+      "L64_phi0_kappa_typ": 0.005695063832164501,
+      "L64_phi0_g2D": 0.5526990650699876,
+      "L64_phi0_xi_nm": 47.293325938442216,
+      "static_lphi0.5um_phi0_kappa0_T": 2.4978800946484975e-11,
+      "L66_doped_kappa_typ": 0.0021987069271135434,
+      "L64_4tw_doped_kappa_typ": 0.007026862337327936,
+      "L64_4tw_doped_g2D": [
+        0.00045838498160792206,
+        0.0021266148220639423,
+        0.0037677398149087017,
+        0.005258619793908769
+      ],
+      "static_lphi0.5um_4tw_kappa0_T": 2.8983090542366626e-08,
+      "dephasing_lphi_nm_alpha2_std": 8.210607665125972,
+      "dephasing_lphi_nm_alpha1_cons": 11.61155271534564,
+      "dephasing_L_slices_std": 14,
+      "dephasing_4tw_kappa0_T_std": 0.004186140175919055
+    }
+  ],
+  "contact_free_kubo_greenwood_dephasing_audit": {
+    "clean_dirac_benchmark": {
+      "t_prime_1.000": {
+        "kubo_kappa_xx": 0.006536160506341465,
+        "exact_kappa_xx": 0.006559790796809665,
+        "rel_err": 0.0036022933047944973
+      },
+      "t_prime_0.907": {
+        "kubo_kappa_xx": 0.00675225074314339,
+        "exact_kappa_xx": 0.006779266006537322,
+        "rel_err": 0.003984983531827866
+      }
+    },
+    "sfs_bulk_kubo_L48": [
+      {
+        "kind": "onsite",
+        "gamma_over_ts": 0.004,
+        "W_calibrated": 3.849478472549386,
+        "L": 48,
+        "n_samples": 4,
+        "kubo_kappa0_T_EF0": 0.026138694135696347,
+        "kubo_kappa0_T_EF0_se": 0.003826483743169444,
+        "kubo_kappa0_T_EFW": 0.01812811737975328,
+        "landauer_deph_kappa0_T_std": 0.019741335962158837
+      },
+      {
+        "kind": "bond",
+        "gamma_over_ts": 0.004,
+        "W_calibrated": 0.7081533320944305,
+        "L": 48,
+        "n_samples": 4,
+        "kubo_kappa0_T_EF0": 0.016213413572949868,
+        "kubo_kappa0_T_EF0_se": 0.0007685515614274151,
+        "kubo_kappa0_T_EFW": 0.017309463550749277,
+        "landauer_deph_kappa0_T_std": 0.022031480338074314
+      },
+      {
+        "kind": "onsite",
+        "gamma_over_ts": 0.008,
+        "W_calibrated": 3.923043633677947,
+        "L": 48,
+        "n_samples": 4,
+        "kubo_kappa0_T_EF0": 0.02293264495129711,
+        "kubo_kappa0_T_EF0_se": 0.0007605730664577669,
+        "kubo_kappa0_T_EFW": 0.025267876196676368,
+        "landauer_deph_kappa0_T_std": 0.01769217788396288
+      },
+      {
+        "kind": "bond",
+        "gamma_over_ts": 0.008,
+        "W_calibrated": 0.7191758333576624,
+        "L": 48,
+        "n_samples": 4,
+        "kubo_kappa0_T_EF0": 0.024361460133560775,
+        "kubo_kappa0_T_EF0_se": 0.0016360656165865953,
+        "kubo_kappa0_T_EFW": 0.02492538733189568,
+        "landauer_deph_kappa0_T_std": 0.02032132727413738
+      },
+      {
+        "kind": "onsite",
+        "gamma_over_ts": 0.015,
+        "W_calibrated": 4.280574639511244,
+        "L": 48,
+        "n_samples": 4,
+        "kubo_kappa0_T_EF0": 0.017857810208788513,
+        "kubo_kappa0_T_EF0_se": 0.00048233726398370626,
+        "kubo_kappa0_T_EFW": 0.019723375107884418,
+        "landauer_deph_kappa0_T_std": 0.012541414202784222
+      },
+      {
+        "kind": "bond",
+        "gamma_over_ts": 0.015,
+        "W_calibrated": 0.7615886685533224,
+        "L": 48,
+        "n_samples": 4,
+        "kubo_kappa0_T_EF0": 0.018431257225249544,
+        "kubo_kappa0_T_EF0_se": 0.0005951316609295984,
+        "kubo_kappa0_T_EFW": 0.02338331667191698,
+        "landauer_deph_kappa0_T_std": 0.018015500805487566
+      },
+      {
+        "kind": "onsite",
+        "gamma_over_ts": 0.027,
+        "W_calibrated": 4.568570958475403,
+        "L": 48,
+        "n_samples": 4,
+        "kubo_kappa0_T_EF0": 0.01588322713964275,
+        "kubo_kappa0_T_EF0_se": 0.000759280789869418,
+        "kubo_kappa0_T_EFW": 0.01836684091201102,
+        "landauer_deph_kappa0_T_std": 0.012687435566231071
+      },
+      {
+        "kind": "bond",
+        "gamma_over_ts": 0.027,
+        "W_calibrated": 0.8289309580422378,
+        "L": 48,
+        "n_samples": 4,
+        "kubo_kappa0_T_EF0": 0.01875642184539927,
+        "kubo_kappa0_T_EF0_se": 0.0008293694751618161,
+        "kubo_kappa0_T_EFW": 0.01970704955965927,
+        "landauer_deph_kappa0_T_std": 0.01598199382220276
+      }
     ],
-    "Gamma_in_K_range_bond_ts125_441": [
-      3.892058690290027,
-      13.728069412390981
-    ],
-    "g_2D_at_W_site_crit": 1.2872098943934813,
-    "g_2D_at_W_bond_crit": 1.2675857084962598,
-    "einstein_l_phi_nm_onsite": 4.915815261162351,
-    "einstein_l_phi_nm_bond": 4.497240614653713,
-    "gamma_scan": [
+    "dirac_bulk_kubo": [
       {
-        "Gamma_in_over_ts": 0.008,
-        "L": 48,
-        "beta_at_W_site_crit": 0.5318546787934018,
-        "beta_at_W_bond_crit": 0.5328271616239364
+        "kind": "onsite",
+        "gamma_over_ts": 0.008,
+        "W_calibrated": 4.248134588767306,
+        "landauer_4tw_deph_kappa0_T": 0.003957076872750784,
+        "kubo_4x4tw_L24_kappa0_T": 0.010304725232620762
       },
       {
-        "Gamma_in_over_ts": 0.02,
-        "L": 48,
-        "beta_at_W_site_crit": 0.5806609157946059,
-        "beta_at_W_bond_crit": 0.5759382389277045
+        "kind": "bond",
+        "gamma_over_ts": 0.008,
+        "W_calibrated": 0.6847685255284727,
+        "landauer_4tw_deph_kappa0_T": 0.005618242965961884,
+        "kubo_4x4tw_L24_kappa0_T": 0.00020633018633594492
       },
       {
-        "Gamma_in_over_ts": 0.03,
-        "L": 48,
-        "beta_at_W_site_crit": 0.6105827044733393,
-        "beta_at_W_bond_crit": 0.5978800837186414
+        "kind": "onsite",
+        "gamma_over_ts": 0.027,
+        "W_calibrated": 5.046957214639653,
+        "landauer_4tw_deph_kappa0_T": 0.0046252930589061325,
+        "kubo_4x4tw_L24_kappa0_T": 0.003930553306643888,
+        "kubo_L48_0mod4_kappa0_T": 0.005996164260755158,
+        "kubo_L50_2mod4_kappa0_T": 0.006660231157036396
       },
       {
-        "Gamma_in_over_ts": 0.05,
-        "L": 36,
-        "beta_at_W_site_crit": 0.6447088035234096,
-        "beta_at_W_bond_crit": 0.6351871340129692
-      },
-      {
-        "Gamma_in_over_ts": 0.1,
-        "L": 36,
-        "beta_at_W_site_crit": 0.6818555104882589,
-        "beta_at_W_bond_crit": 0.6877693800400013
-      },
-      {
-        "Gamma_in_over_ts": 0.2,
-        "L": 36,
-        "beta_at_W_site_crit": 0.7526876097898371,
-        "beta_at_W_bond_crit": 0.7529344710878532
+        "kind": "bond",
+        "gamma_over_ts": 0.027,
+        "W_calibrated": 0.8909715574893368,
+        "landauer_4tw_deph_kappa0_T": 0.004186140175919055,
+        "kubo_4x4tw_L24_kappa0_T": 0.008189895036083994,
+        "kubo_L48_0mod4_kappa0_T": 0.016209650864830012,
+        "kubo_L50_2mod4_kappa0_T": 0.004948997710097552
       }
     ]
   },
-  "elapsed_s": 13.500102043151855
+  "elapsed_s": 306.9983673095703
 }

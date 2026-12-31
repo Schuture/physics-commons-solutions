@@ -1,7 +1,8 @@
 """
 Module 2 (PC-001477): Exact 2D Triangular-Lattice Spinon Localization,
 Planar Domain-Wall Transmission, Landauer-Buttiker kappa_0/T Bounds,
-and Magnetic-Field (10 T) Sensitivity Audit for beta'-EtMe3Sb[Pd(dmit)2]2.
+and Multi-Realization Magnetic-Field (10 T) Sensitivity Audit for
+beta'-EtMe3Sb[Pd(dmit)2]2.
 
 Self-contained module used by run_all.py.
 """
@@ -61,7 +62,6 @@ def slice_matrices(M, x_idx, model="sfs", t_prime=T_PRIME, W_site=0.0, W_bond=0.
         H0[idx, idx_p] = -sign_y * rb
         H0[idx_p, idx] = -sign_y * rb
         V[idx, idx] = -ra
-        # Canonical C6-symmetric staggered (0, pi) flux: diagonal bond flips with sign_y too
         td_sign = 1.0 if model == "sfs" else sign_y
         V[idx, idx_p] = -td_sign * t_prime * rd
     return H0, V
@@ -231,7 +231,6 @@ def clean_band_properties(t_prime=T_PRIME, Nk=400):
     dos_spinless = float(np.mean(w))
     dos_both_spins = 2.0 * dos_spinless
 
-    # Exact triangular-lattice Fermi-surface Drude factor g_2D / (ell_s / a0)
     dE_dk1 = 2.0 * np.sin(kx) + 2.0 * t_prime * np.sin(kx + ky)
     dE_dk2 = 2.0 * np.sin(ky) + 2.0 * t_prime * np.sin(kx + ky)
     vx_a0 = dE_dk1 - 0.5 * dE_dk2
@@ -369,7 +368,7 @@ def scaling_2d_extrapolation(landauer_rows, mk_dict, param_key, drude_factor=Non
     """
     Combine L=64 dimensionless 2D sheet conductance g_2D(64) = GEOM_SQ * G_spinless = kappa_0^typ(64) / GQ_SPIN_DEG
     with 2D orthogonal-class weak-localization RG to project macroscopic kappa_0(l_phi)/T
-    at l_phi = 0.5 um (and sensitivity at 0.2, 1.0, 2.0, 5.0 um).
+    at l_phi = 0.5, 1.0, 5.0 um (when l_phi is not cut off by dephasing).
     """
     unit_k = GQ_SPIN_DEG_MW_K2_CM
     out = []
@@ -441,13 +440,13 @@ def run_localization_and_landauer(ef_sfs, drude_factor):
             res[k] = rows
         return res
 
-    mk_sfs = run_mk("sfs", ef_sfs, "W_site", [3.0, 3.6, 4.0, 5.0, 6.0, 8.0], 1000)
-    mk_sfs_bond = run_mk("sfs", ef_sfs, "W_bond", [0.50, 0.66, 0.70, 0.90, 1.00], 1500)
-    mk_dirac = run_mk("dirac", 0.0, "W_site", [2.0, 3.0, 3.7, 4.0, 5.0, 6.0, 8.0], 2000)
-    mk_dirac_bond = run_mk("dirac", 0.0, "W_bond", [0.50, 0.65, 0.70, 0.90, 1.00], 2500)
+    mk_sfs = run_mk("sfs", ef_sfs, "W_site", [3.6, 4.0, 4.6, 5.0, 6.0, 8.0], 1000)
+    mk_sfs_bond = run_mk("sfs", ef_sfs, "W_bond", [0.65, 0.72, 0.84, 0.90, 1.00], 1500)
+    mk_dirac = run_mk("dirac", 0.0, "W_site", [2.0, 3.0, 3.8, 4.2, 5.0, 6.0, 8.0], 2000)
+    mk_dirac_bond = run_mk("dirac", 0.0, "W_bond", [0.50, 0.65, 0.72, 0.86, 1.00], 2500)
 
-    L_land = [16, 24, 32, 48, 64]
-    ns_by_L = {16: 20, 24: 16, 32: 14, 48: 14, 64: 20}
+    L_land = [12, 16, 24, 32, 48, 64]
+    ns_by_L = {12: 20, 16: 20, 24: 16, 32: 14, 48: 14, 64: 24}
     leads_sfs = {L: lead_self_energies(ef_sfs, L, model="sfs") for L in L_land}
     leads_dir = {L: lead_self_energies(0.5, L, model="dirac") for L in L_land}
 
@@ -476,17 +475,18 @@ def run_localization_and_landauer(ef_sfs, drude_factor):
             out.append(entry)
         return out
 
-    landauer_sfs = run_land_grid("sfs", ef_sfs, "W_site", [1.0, 2.0, 3.0, 3.3, 3.6, 3.7, 4.0, 5.0, 6.0, 8.0], leads_sfs, 30000)
-    landauer_sfs_bond = run_land_grid("sfs", ef_sfs, "W_bond", [0.30, 0.50, 0.56, 0.59, 0.66, 0.70, 0.90, 1.00], leads_sfs, 40000)
-    landauer_dirac = run_land_grid("dirac", 0.0, "W_site", [0.0, 1.0, 2.0, 3.0, 3.5, 3.7, 4.0, 5.0, 6.0, 8.0], leads_dir, 50000)
-    landauer_dirac_bond = run_land_grid("dirac", 0.0, "W_bond", [0.30, 0.50, 0.60, 0.65, 0.70, 0.90, 1.00], leads_dir, 60000)
+    landauer_sfs = run_land_grid("sfs", ef_sfs, "W_site", [1.0, 2.0, 3.0, 3.6, 3.8, 4.0, 4.2, 4.4, 4.6, 5.0, 6.0, 8.0], leads_sfs, 30000)
+    landauer_sfs_bond = run_land_grid("sfs", ef_sfs, "W_bond", [0.30, 0.50, 0.65, 0.70, 0.73, 0.76, 0.84, 0.86, 0.90, 1.00], leads_sfs, 40000)
+    landauer_dirac = run_land_grid("dirac", 0.0, "W_site", [0.0, 1.0, 2.0, 3.0, 3.5, 3.8, 4.0, 4.2, 4.5, 5.0, 6.0, 8.0], leads_dir, 50000)
+    landauer_dirac_bond = run_land_grid("dirac", 0.0, "W_bond", [0.30, 0.50, 0.65, 0.72, 0.78, 0.86, 0.90, 1.00], leads_dir, 60000)
 
-    # +1 size step beyond L=64 (L=80) for sub-kelvin calibrated SFS disorder points
+    # +1 size step beyond L=64 (L=80) for Korringa-calibrated SFS disorder points
     SL80, SR80 = lead_self_energies(ef_sfs, 80, model="sfs")
     sfs_L80_check = []
-    for pname, pv in [("W_site", 3.0), ("W_site", 3.3), ("W_site", 3.6), ("W_site", 3.7), ("W_bond", 0.59), ("W_bond", 0.66)]:
+    for pname, pv in [("W_site", 3.6), ("W_site", 3.8), ("W_site", 4.0), ("W_site", 4.6),
+                      ("W_bond", 0.65), ("W_bond", 0.72), ("W_bond", 0.84)]:
         vals = []
-        for s in range(10):
+        for s in range(12):
             rng = np.random.default_rng(75000 + int(round(pv * 1000)) + s)
             kw = {pname: pv}
             G = rgf_landauer_conductance(ef_sfs, 80, 80, model="sfs", rng=rng, Sigma_L=SL80, Sigma_R=SR80, **kw)
@@ -506,8 +506,9 @@ def run_localization_and_landauer(ef_sfs, drude_factor):
     phis = [math.pi * (k + 0.5) / 4.0 for k in range(4)]
     leads_dir_tw = [lead_self_energies(0.5, 64, model="dirac", phi_y=p) for p in phis]
     dirac_twist_landauer_L64 = []
-    for pname, pv in [("W_site", 0.0), ("W_site", 3.5), ("W_site", 3.7), ("W_site", 4.0), ("W_site", 5.0), ("W_bond", 0.65)]:
-        ns_t = 1 if pv == 0.0 else 4
+    for pname, pv in [("W_site", 0.0), ("W_site", 3.8), ("W_site", 4.2), ("W_site", 5.0),
+                      ("W_bond", 0.72), ("W_bond", 0.87)]:
+        ns_t = 1 if pv == 0.0 else 6
         vals = []
         for s in range(ns_t):
             gtw = []
@@ -519,18 +520,22 @@ def run_localization_and_landauer(ef_sfs, drude_factor):
                 gtw.append(GEOM_SQ * GQ_SPIN_DEG_MW_K2_CM * G)
             vals.append(float(np.mean(gtw)))
         ktyp = float(math.exp(float(np.mean(np.log(np.maximum(vals, 1e-30))))))
+        k05_tw, xi_tw = _project_2d_wl(ktyp, 64, 500.0) if pv > 0.0 else (ktyp, None)
         dirac_twist_landauer_L64.append({
             "param": pname, "value": pv, "L": 64, "n_phi_y": 4,
             "kappa0_T_L64_twist_avg": ktyp,
             "g_2D_L64_twist_avg": ktyp / GQ_SPIN_DEG_MW_K2_CM,
+            "kappa0_T_at_0.5um_twist_avg": k05_tw,
+            "xi_WL_nm_twist_avg": xi_tw,
         })
 
     # Sensitivity check: evaluating SFS Landauer at disorder-shifted half-filling E_F(W) vs clean E_F(0)
     sfs_ef_shift_check = []
-    for pname, pv, ef_w in [("W_site", 3.3, 0.658), ("W_site", 3.68, 0.626), ("W_bond", 0.59, 0.668), ("W_bond", 0.653, 0.643)]:
+    for pname, pv, ef_w in [("W_site", 3.8, 0.618), ("W_site", 4.0, 0.605), ("W_site", 4.6, 0.567),
+                            ("W_bond", 0.70, 0.625), ("W_bond", 0.73, 0.612), ("W_bond", 0.84, 0.565)]:
         SLw, SRw = lead_self_energies(ef_w, 64, model="sfs")
         vals = []
-        for s in range(16):
+        for s in range(20):
             rng = np.random.default_rng(91000 + int(round(pv * 1000)) + s)
             kw = {pname: pv}
             G = rgf_landauer_conductance(ef_w, 64, 64, model="sfs", rng=rng, Sigma_L=SLw, Sigma_R=SRw, **kw)
@@ -600,6 +605,7 @@ def _build_twisted_triangular_H(L, model="sfs", W_site=0.0, W_bond=0.0, t_prime=
 
 
 def magnetic_field_sensitivity_test(ts_list=(125.0, 440.9), H_tesla=10.0, T_K=0.3):
+    """Multi-realization (n_s=4, 4x4 twist, L=20) bulk 10 T DOS audit + clean Dirac & random-singlet C(10 T)."""
     h_K = 2.0 * MU_B * H_tesla / KB
 
     def dirac_clean_C_over_T(T, h):
@@ -615,18 +621,21 @@ def magnetic_field_sensitivity_test(ts_list=(125.0, 440.9), H_tesla=10.0, T_K=0.
     twists = [(2.0 * math.pi * (ix + 0.5) / 4.0, 2.0 * math.pi * (iy + 0.5) / 4.0) for ix in range(4) for iy in range(4)]
     cases = [
         ("dirac", 1.0, 0.0), ("dirac", 2.0, 0.0), ("dirac", 3.0, 0.0),
-        ("dirac", 3.5, 0.0), ("dirac", 3.7, 0.0), ("dirac", 4.0, 0.0),
-        ("dirac", 4.5, 0.0), ("dirac", 5.0, 0.0),
-        ("dirac", 0.0, 0.60), ("dirac", 0.0, 0.65), ("dirac", 0.0, 0.80),
-        ("sfs", 0.0, 0.0), ("sfs", 3.3, 0.0), ("sfs", 3.6, 0.0), ("sfs", 5.0, 0.0),
-        ("sfs", 0.0, 0.59), ("sfs", 0.0, 0.66),
+        ("dirac", 3.8, 0.0), ("dirac", 4.0, 0.0), ("dirac", 4.2, 0.0),
+        ("dirac", 4.5, 0.0), ("dirac", 5.0, 0.0), ("dirac", 5.2, 0.0),
+        ("dirac", 0.0, 0.65), ("dirac", 0.0, 0.72), ("dirac", 0.0, 0.80), ("dirac", 0.0, 0.87),
+        ("sfs", 0.0, 0.0), ("sfs", 3.6, 0.0), ("sfs", 3.8, 0.0), ("sfs", 4.0, 0.0), ("sfs", 4.6, 0.0),
+        ("sfs", 0.0, 0.65), ("sfs", 0.0, 0.72), ("sfs", 0.0, 0.84),
     ]
     for model, Ws, Wb in cases:
-        rng = np.random.default_rng(8000 + int(round(Ws * 100)) + int(round(Wb * 1000)) + (0 if model == "sfs" else 50))
-        evals_all = [
-            np.linalg.eigvalsh(_build_twisted_triangular_H(20, model=model, W_site=Ws, W_bond=Wb, phi_x=px, phi_y=py, rng=rng))
-            for (px, py) in twists
-        ]
+        ns_m = 1 if (Ws == 0.0 and Wb == 0.0) else 4
+        evals_all = []
+        for s in range(ns_m):
+            rng = np.random.default_rng(30000 + int(round(Ws * 100)) + int(round(Wb * 1000)) + 97 * s + (0 if model == "sfs" else 50))
+            for (px, py) in twists:
+                evals_all.append(np.linalg.eigvalsh(
+                    _build_twisted_triangular_H(20, model=model, W_site=Ws, W_bond=Wb, phi_x=px, phi_y=py, rng=rng)
+                ))
         ev = np.concatenate(evals_all)
         ef = 0.0 if model == "dirac" else float(np.median(ev))
         ev_cache[(model, Ws, Wb)] = (ev, ef)
