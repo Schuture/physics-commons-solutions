@@ -110,6 +110,8 @@ def _simulate_halo_ensemble_numba(
     cdf_grid,
     fixed_Mgal_Msun,    # <= 0 means draw from Fattahi+20 / Cavallo+23 M^-0.5 CDF; >0 fixes M_gal
     seed,
+    t_cc_Myr=8.0,       # Massive-star lifetime before CCSN Fe & DNS formation
+    bns_offset_Myr=8.0, # Causal post-DNS-formation offset (set to t_cc_Myr=8.0 so tau_d=tau_gw begins after DNS formation; 0.0 reproduces original uncorrected timing)
 ):
     """
     Simulate N_halo independent stochastic proto-halo star-forming mixing cells
@@ -139,8 +141,8 @@ def _simulate_halo_ensemble_numba(
     y_Eu_bns_mean = (1.0 - f_prompt_z0) * y_Eu_per_CC_tot / max(eta_bns_per_cc, 1e-12)
     y_Eu_pr_mean = f_prompt_z0 * y_Eu_per_CC_tot / max(eta_prompt_per_cc, 1e-12)
 
-    # Preallocate output buffers (max ~400 samples per halo -> dynamically capped)
-    max_out = N_halo * 250
+    # Preallocate output buffers (max ~300 samples per halo -> dynamically capped)
+    max_out = N_halo * 300
     out_feh = np.empty(max_out, dtype=np.float64)
     out_eufe = np.empty(max_out, dtype=np.float64)
     out_w = np.empty(max_out, dtype=np.float64)
@@ -254,9 +256,11 @@ def _simulate_halo_ensemble_numba(
                         fe_add += y_Fe_CC * np.exp(-0.06125 + 0.35 * np.random.standard_normal())
                 else:
                     fe_add = n_cc * y_Fe_CC * (1.0 + 0.35 * np.random.standard_normal() / np.sqrt(float(n_cc)))
-                # CCSN deposits Fe after ~8 Myr massive-star lifetime
-                s_cc = s + int(round(8.0 / dt_Myr))
-                if s_cc < n_steps:
+                # CCSN deposits Fe after t_cc_Myr (~8 Myr massive-star lifetime)
+                s_cc = s + int(round(t_cc_Myr / dt_Myr))
+                if s_cc == s:
+                    M_Fe += max(fe_add, 0.0)
+                elif s_cc < n_steps:
                     fe_ia_sched[s_cc] += max(fe_add, 0.0)
                 else:
                     M_Fe += max(fe_add, 0.0)
@@ -278,7 +282,7 @@ def _simulate_halo_ensemble_numba(
                     n_bns = np.random.poisson(lam_bns)
                     for _ in range(n_bns):
                         tau_d = _sample_from_cdf(np.random.random(), tau_grid, cdf_grid)
-                        s_dep = s + int(round(tau_d / dt_Myr))
+                        s_dep = s + int(round((bns_offset_Myr + tau_d) / dt_Myr))
                         if s_dep < n_steps:
                             # Check 3D Maxwellian natal kick retention (conservative upper bound:
                             # retained if v <= v_esc OR v * tau_d <= r_g)
@@ -424,13 +428,14 @@ def run_halo_model(dtd_model, dtd_params, f_prompt_z0=0.0, sigma_kick_kms=50.0,
                    eta_bns_per_cc=2.0e-3, eta_prompt_per_cc=2.0e-3,
                    sigma_ln_y_bns=0.70, sigma_ln_y_pr=0.70, t_prompt_Myr=10.0,
                    Z_cut_prompt=-1.0, use_powerlaw_pr=0, fixed_Mgal_Msun=-1.0,
-                   N_halo=1600, dt_Myr=0.5, t_end_Myr=1200.0, seed=42):
+                   N_halo=1600, dt_Myr=0.5, t_end_Myr=1200.0, seed=42,
+                   t_cc_Myr=8.0, bns_offset_Myr=8.0):
     tau_g, cdf_g = build_dtd_icdf_table(dtd_model, dtd_params)
     feh, eufe, w, mgal, nr, t_f = _simulate_halo_ensemble_numba(
         N_halo, dt_Myr, t_end_Myr, M_mix_Msun, tau_SF_ref_Myr, sigma_kick_kms,
         f_prompt_z0, f_Fe_CC_z0, eta_bns_per_cc, eta_prompt_per_cc,
         sigma_ln_y_bns, sigma_ln_y_pr, t_prompt_Myr, Z_cut_prompt, use_powerlaw_pr,
-        tau_g, cdf_g, fixed_Mgal_Msun, seed,
+        tau_g, cdf_g, fixed_Mgal_Msun, seed, t_cc_Myr, bns_offset_Myr,
     )
     s25 = summarize_halo_sim(feh, eufe, w, nr, t_f, feh_max=-2.5, seed=seed + 11)
     s30 = summarize_halo_sim(feh, eufe, w, nr, t_f, feh_max=-3.0, seed=seed + 13)

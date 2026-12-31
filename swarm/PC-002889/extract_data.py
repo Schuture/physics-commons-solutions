@@ -2,7 +2,7 @@
 """
 Module 1: Extract and verify all primary observational datasets for PC-002889.
 
-Extracts verbatim into self-contained JSON files under submission/PC-002889/data/:
+Extracts verbatim into self-contained JSON files under data/:
   1. mn24_dns_pulsars.json:
        All 18 Galactic double neutron star (DNS) recycled millisecond pulsars
        from Maoz & Nakar (2024, arXiv:2406.08630, Table 1) + their empirical
@@ -34,7 +34,7 @@ import re
 import numpy as np
 import pymupdf
 
-OUT_DIR = "submission/PC-002889/data"
+OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 RAW_DIR = ".tmp/PC-002889"
 
 

@@ -6,7 +6,7 @@ Milky Way Thick/Thin-Disk Chemical Evolution Model (Battistini & Bensby 2016).
 Part A (Live Maoz & Nakar 2024 18-DNS Pulsar Likelihood):
   Directly evaluates the exact unbinned Poisson likelihood (Eqs. 3-4 & Appendix C
   of Maoz & Nakar 2024, arXiv:2406.08630) on all 18 Galactic recycled MSP DNS
-  systems in submission/PC-002889/data/mn24_dns_pulsars.json across:
+  systems in data/mn24_dns_pulsars.json across:
     - Single power-law DTD (alpha)
     - Two-power-law DTD (alpha1, alpha2, A)
     - Exponential-cutoff two-population DTD (alpha1, tau_cut, A)
@@ -21,13 +21,14 @@ Part B (Milky Way Disk [Eu/Fe] vs [Fe/H] GCE Model):
     (ii) Thin-disk declining slope d[Eu/Fe]/d[Fe/H] ~ -0.53 over [-0.5, +0.25],
     (iii) Direct chi^2 across all 9 Battistini & Bensby (2016) binned [Eu/Fe] points.
 """
+import os
 import json
 import numpy as np
 from scipy.optimize import minimize
 from scipy.special import exp1, erf
 from analytic_theory import dtd_pdf, _pl_norm, T_MAX_MYR
 
-DATA_DIR = "submission/PC-002889/data"
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 
 
 def load_pc002889_data():

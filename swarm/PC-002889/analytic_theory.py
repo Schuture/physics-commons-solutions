@@ -5,11 +5,14 @@ for Early Milky Way r-Process Enrichment (PC-002889).
 
 Proves and numerically verifies two exact theorems:
   Theorem 1 (Causal Delay-Retention Efficiency & Mean [Eu/Fe] Ceiling):
-    Derives closed-form analytic integrals for the causal delay efficiency
-    F_delay(t_*) = [int_0^{t_*} psi(t') Phi_ret(t_*-t') dt'] / [int_0^{t_*} psi(t') dt']
-    under constant and rising SFRs for single power-law, Maoz & Nakar (2024)
-    two-power-law, and Maoz & Nakar exponential-cutoff DNS DTDs, plus exact
-    conservative upper-bound Maxwellian natal-kick retention f_ret(tau; M_gal, sigma_kick).
+    For any delayed BNS DTD $D(\tau)$ (post-CCSN coalescence delay $\tau = \tau_{\rm gw} \ge t_i$)
+    and conservative upper-bound Maxwellian natal-kick retention f_ret(tau; M_gal, sigma_kick),
+    with enrichment time t_* = t_eff = t - t_CC elapsed since CCSN onset (t_CC ~ 8 Myr):
+      F_delay(t_*) = [int_0^{t_*} psi(t') Phi_ret(t_*-t') dt'] / [int_0^{t_*} psi(t') dt']
+                   = int_{t_i}^{min(t_*, t_max)} D(tau) f_ret(tau) [S(t_* - tau) / S(t_*)] dtau,
+    where S(u) = int_0^u psi(t') dt' is the cumulative star formation history
+    (S(u) propto u^{p+1} for power-law SFR psi propto t^p; S(u) = u - tau_r*(1 - exp(-u/tau_r))
+    for the exponential infall ramp psi propto 1 - exp(-t/tau_r) used in the stochastic simulator).
     Yields exact lower bounds on f_prompt([Fe/H] < -2.5) and f_prompt(z=0).
 
   Theorem 2 (Compound-Poisson Zero-Enrichment & Scatter Vise — Breaking M_mix Degeneracy):
@@ -177,11 +180,14 @@ def dtd_pdf(tau_Myr, model_type, params, t_max=T_MAX_MYR):
 
 
 def numerical_F_delay(t_star, model_type, params, M_gal_Msun=1.0e7, sigma_kick_kms=0.0,
-                      sfr_power=0, N_q=256, t_max=T_MAX_MYR):
+                      sfr_power=0, N_q=256, t_max=T_MAX_MYR, tau_ramp_Myr=None):
     """
     High-order Gauss-Legendre log-space quadrature of F_delay(t_*) WITH arbitrary
     natal-kick retention f_ret(tau; M_gal, sigma_kick):
-      F_delay(t_*) = int_{t_i}^{t_*} D(tau) * f_ret(tau) * (1 - tau/t_*)^{p+1} dtau.
+      F_delay(t_*) = int_{t_i}^{t_*} D(tau) * f_ret(tau) * [S(t_* - tau) / S(t_*)] dtau.
+    If tau_ramp_Myr is None, uses power-law SFR psi propto t^p -> S(u)/S(t_*) = (u/t_*)^{p+1}.
+    If tau_ramp_Myr > 0, uses the exact infall ramp psi propto 1 - exp(-t/tau_ramp) ->
+      S(u) = u - tau_ramp * (1 - exp(-u/tau_ramp)) matching stochastic_halo_gce.py.
     Using log-spaced nodes u = ln(tau) resolves steep t^-2 DTDs near t_i to machine precision!
     """
     t_i = params["t_i"]
@@ -195,7 +201,14 @@ def numerical_F_delay(t_star, model_type, params, M_gal_Msun=1.0e7, sigma_kick_k
     tau = np.exp(u)
     D_val = dtd_pdf(tau, model_type, params, t_max=t_max)
     f_ret = kick_retention_prob(tau, M_gal_Msun, sigma_kick_kms)
-    kern = (1.0 - tau / t_star) ** (sfr_power + 1)
+    if tau_ramp_Myr is not None and tau_ramp_Myr > 0.0:
+        tr = float(tau_ramp_Myr)
+        s_tot = t_star - tr * (1.0 - np.exp(-t_star / tr))
+        rem = np.maximum(t_star - tau, 0.0)
+        s_rem = rem - tr * (1.0 - np.exp(-rem / tr))
+        kern = s_rem / max(s_tot, 1e-30)
+    else:
+        kern = (1.0 - tau / t_star) ** (sfr_power + 1)
     return float(np.sum(du * tau * D_val * f_ret * kern))
 
 
