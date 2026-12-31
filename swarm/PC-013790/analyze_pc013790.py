@@ -1,13 +1,13 @@
 """Self-contained canonical 9-parameter axion EDE tension & Q_DMAP analysis for PC-013790.
 
-Reads `axiclass_inputs.json` in the same directory (exact AxiCLASS v3.3 n=3,
-sum m_nu=0.06 eV fits, local Gauss-Newton/Fisher covariances, and direct
-Py-BOBYQA Q_DMAP minimizations on CMB-SPA + ACT/Planck PR4 lensing + DESI DR2 +
-uncalibrated Pantheon+) and writes `summary_results.json` plus a diagnostic
-figure `tension_and_minimax.png`.
+Reads `axiclass_inputs.json` in the same directory (reconverged multi-start
+AxiCLASS v3.3 n=3, sum m_nu=0.06 eV global fits, 8D-free 1D f_EDE profile,
+central-difference Gauss-Newton/Fisher covariances, and direct Q_DMAP
+minimizations on CMB-SPA + ACT/Planck PR4 lensing + DESI DR2 + uncalibrated
+Pantheon+) and writes `summary_results.json` plus `tension_and_minimax.png`.
 
-Reproduces every number reported in `solution.md`, `result.json`, `ISSUE.md`,
-and `RESPONSE.md`.
+Reproduces every number reported in `solution.md`, `README.md`, `result.json`,
+`ISSUE.md`, and `RESPONSE.md`.
 """
 
 from __future__ import annotations
@@ -40,10 +40,7 @@ def quad_tension(
     sig_ext_hi: float,
     sig_ext_lo: Optional[float] = None,
 ) -> float:
-    """Signed Gaussian-quadrature tension (val - mu) / sqrt(sig_model^2 + sig_ext^2).
-
-    Uses sig_ext_hi when val >= mu and sig_ext_lo when val < mu.
-    """
+    """Signed Gaussian-quadrature tension (val - mu) / sqrt(sig_model^2 + sig_ext^2)."""
     if sig_ext_lo is None:
         sig_ext_lo = sig_ext_hi
     sig_ext = sig_ext_hi if val >= mu else sig_ext_lo
@@ -75,12 +72,7 @@ def exact_minimax_threshold(mu_a: float, sig_a: float, mu_b: float, sig_b: float
     return res
 
 
-def eval_point_tensions(
-    h0: float,
-    s8: float,
-    sig_h0: float,
-    sig_s8: float,
-) -> Dict[str, Any]:
+def eval_point_tensions(h0: float, s8: float, sig_h0: float, sig_s8: float) -> Dict[str, Any]:
     t_h0 = quad_tension(h0, sig_h0, 73.04, 1.04)
     t_h0_86 = quad_tension(h0, sig_h0, 73.17, 0.86)
     t_des = quad_tension(s8, sig_s8, 0.789, 0.012)
@@ -118,35 +110,43 @@ def two_dof_gaussian_equiv(dchi2: float) -> Tuple[float, float]:
 def main() -> None:
     inp = json.loads((HERE / "axiclass_inputs.json").read_text())
 
-    # Extract direct AxiCLASS Fisher uncertainties on CMB_SPA_DESI_PP
     f_lcdm = inp["fisher"]["LCDM_CMB_SPA_DESI_PP"]
     f_ede = inp["fisher"]["EDE_CMB_SPA_DESI_PP"]
+    f_ede_desi = inp["fisher"].get("EDE_CMB_SPA_DESI", f_ede)
+
     sig_h0_lcdm_fish = float(f_lcdm["derived_stats"]["sigma_H0"])
     sig_s8_lcdm_fish = float(f_lcdm["derived_stats"]["sigma_S8"])
     sig_h0_ede_fish = float(f_ede["derived_stats"]["sigma_H0"])
     sig_s8_ede_fish = float(f_ede["derived_stats"]["sigma_S8"])
-    sig_h0_fixf_fish = float(f_ede["conditional_stats"]["fixed_all3_EDE_params"]["sigma_H0"])
-    sig_s8_fixf_fish = float(f_ede["conditional_stats"]["fixed_all3_EDE_params"]["sigma_S8"])
+    sig_h0_fixf_only = float(f_ede["conditional_stats"]["fixed_f_ede_only"]["sigma_H0"])
+    sig_s8_fixf_only = float(f_ede["conditional_stats"]["fixed_f_ede_only"]["sigma_S8"])
+    sig_h0_fix3 = float(f_ede["conditional_stats"]["fixed_all3_EDE_params"]["sigma_H0"])
+    sig_s8_fix3 = float(f_ede["conditional_stats"]["fixed_all3_EDE_params"]["sigma_S8"])
+
+    sig_h0_desi_fish = float(f_ede_desi["derived_stats"]["sigma_H0"])
+    sig_s8_desi_fish = float(f_ede_desi["derived_stats"]["sigma_S8"])
 
     # Literature benchmark uncertainty prescriptions
-    # EDE: sigma(H0)=1.1 (arXiv:2505.08051), sigma(S8)=0.008..0.010 (arXiv:2609.07834 Table 2, arXiv:2607.13283 Table 12)
-    # LCDM: sigma(H0)=0.30 (arXiv:2607.13283 Table 12 gives 0.28 w/ free m_nu), sigma(S8)=0.007 (range 0.006..0.008)
-    EDE_PRESCRIPTIONS = {
+    EDE_PRESCRIPTIONS_PP = {
         "fisher_direct": (sig_h0_ede_fish, sig_s8_ede_fish),
         "lit_sS8_0.008": (1.10, 0.008),
         "lit_sS8_0.009": (1.10, 0.009),
         "lit_sS8_0.010": (1.10, 0.010),
-        "zero_model_err_orig": (0.0, 0.0),
+    }
+    EDE_PRESCRIPTIONS_DESI = {
+        "fisher_direct": (sig_h0_desi_fish, sig_s8_desi_fish),
+        "lit_sS8_0.008": (1.10, 0.008),
+        "lit_sS8_0.009": (1.10, 0.009),
+        "lit_sS8_0.010": (1.10, 0.010),
     }
     LCDM_PRESCRIPTIONS = {
         "fisher_direct": (sig_h0_lcdm_fish, sig_s8_lcdm_fish),
         "lit_sS8_0.006": (0.30, 0.006),
         "lit_sS8_0.007": (0.30, 0.007),
         "lit_sS8_0.008": (0.30, 0.008),
-        "zero_model_err_orig": (0.0, 0.0),
     }
 
-    # 1. Revised scalar-S8 minimax analysis (Request 2)
+    # 1. Scalar-S8 minimax analysis
     mu_e, sig_e = 0.85, 0.01
     mu_d, sig_d = 0.789, 0.012
     mu_k, sig_k_hi = 0.815, 0.016
@@ -166,18 +166,19 @@ def main() -> None:
         "eRASS1_KiDS_minimax_vs_sigma_model": mm_curve_ek,
         "note": (
             "The 2.773 sigma minimax floor holds ONLY for sigma_model(S8)=0. Including model uncertainty "
-            "reduces it to 2.240..2.050 sigma for sigma_model(S8)=0.008..0.010 (2.154 sigma at our direct "
-            "EDE Fisher sigma_S8=0.00889) and below 2 sigma whenever sigma_model(S8) > 0.01054. "
+            f"reduces it to 2.240..2.050 sigma for sigma_model(S8)=0.008..0.010 ({scalar_s8_minimax(mu_e, sig_e, mu_d, sig_d, sig_s8_ede_fish)['minimax_sigma']:.3f} sigma at our "
+            f"reconverged EDE Fisher sigma_S8={sig_s8_ede_fish:.5f}) and below 2 sigma whenever sigma_model(S8) > 0.01054. "
             "Assumes independent Gaussian S_8 compressions and ignores DES Y3 weak-lensing mass-calibration overlap inside eRASS1."
         ),
     }
 
-    # 2. Global converged dataset fits with quadrature tensions under all prescriptions (Request 1)
+    # 2. Reconverged global dataset fits
     datasets_out: List[Dict[str, Any]] = []
     for ds_name in ("CMB_SPA_DESI_PP", "P_ACT_L_DESI_PP", "CMB_SPA_DESI"):
         d = inp["datasets"][ds_name]
         c_lcdm = float(d["lcdm_chi2"])
-        for kind, k_extra, presc in (("lcdm", 0, LCDM_PRESCRIPTIONS), ("ede", 3, EDE_PRESCRIPTIONS)):
+        ede_presc = EDE_PRESCRIPTIONS_DESI if ds_name == "CMB_SPA_DESI" else EDE_PRESCRIPTIONS_PP
+        for kind, k_extra, presc in (("lcdm", 0, LCDM_PRESCRIPTIONS), ("ede", 3, ede_presc)):
             rec = d[kind]
             dchi2 = float(rec["chi2"] - c_lcdm)
             daic = float(dchi2 + 2 * k_extra)
@@ -185,12 +186,10 @@ def main() -> None:
                 "label": f"{kind.upper()}_{ds_name}",
                 "dataset": ds_name,
                 "model": kind.upper(),
-                "flag": int(d[f"{kind}_flag"]),
-                "evals": int(d[f"{kind}_evals"]),
                 "f_ede": float(rec.get("f_ede", 0.0)),
-                "log10_ac": rec.get("log10_ac"),
-                "z_c": float(10.0 ** (-rec["log10_ac"]) - 1.0) if rec.get("log10_ac") is not None else None,
-                "theta_i": rec.get("theta_i"),
+                "log10_ac": rec.get("log10_ac") if kind == "ede" else None,
+                "z_c": float(10.0 ** (-rec["log10_ac"]) - 1.0) if (kind == "ede" and rec.get("log10_ac") is not None) else None,
+                "theta_i": rec.get("theta_i") if kind == "ede" else None,
                 "H0": float(rec["H0"]),
                 "Omega_m": float(rec["Omega_m"]),
                 "sigma8": float(rec["sigma8"]),
@@ -206,12 +205,12 @@ def main() -> None:
             }
             datasets_out.append(entry)
 
-    # 3. Exact sigma_model(S8) threshold for DES Y6 < 2 sigma at the EDE global best fit
+    # 3. Exact sigma_model(S8) needed for DES Y6 < 2 sigma at reconverged EDE best fit
     ede_pp = inp["datasets"]["CMB_SPA_DESI_PP"]["ede"]
     s8_bf = float(ede_pp["S8"])
     des_2sig_needed = float(np.sqrt(max(0.0, ((s8_bf - 0.789) / 2.0) ** 2 - 0.012 ** 2)))
 
-    # 4. 1D f_EDE profile on CMB_SPA_DESI_PP (intervals, 1D-profile Q_DMAP upper bounds, quadrature tensions)
+    # 4. Reconverged 8D-free 1D f_EDE profile on CMB_SPA_DESI_PP
     prof_pts = inp["profile_CMB_SPA_DESI_PP"]["points"]
     c0_prof = float(next(p["chi2"] for p in prof_pts if p["f_ede"] == 0.0))
     cmin_prof = float(min(p["chi2"] for p in prof_pts))
@@ -244,14 +243,14 @@ def main() -> None:
         "wilks_68_S8_halfwidth": float(0.5 * (sp_s8(ok68[-1]) - sp_s8(ok68[0]))),
     }
 
-    profile_1d_qdmap_upper: Dict[str, Any] = {}
+    profile_1d_qdmap_approx: Dict[str, Any] = {}
     for pname, meta in EXTERNAL_PROBES.items():
         obs_g = h0_g if meta["obs"] == "H0" else s8_g
         sigs = np.where(obs_g >= meta["mu"], meta["sig_hi"], meta["sig_lo"])
         tot = dc_g + ((obs_g - meta["mu"]) / sigs) ** 2
         j = int(np.argmin(tot))
-        profile_1d_qdmap_upper[pname] = {
-            "Q_DMAP_1d_profile_upper": float(np.sqrt(tot[j])),
+        profile_1d_qdmap_approx[pname] = {
+            "Q_DMAP_1d_profile": float(np.sqrt(max(0.0, tot[j]))),
             "f_ede_at_min": float(f_grid[j]),
             "obs_at_min": float(obs_g[j]),
             "base_dchi2": float(dc_g[j]),
@@ -265,10 +264,6 @@ def main() -> None:
         is_global = abs(fval - float(ede_pp["f_ede"])) < 1e-4
         dchi2_lcdm = float(p["chi2"] - c0_prof)
         daic_lcdm = float(dchi2_lcdm + (0.0 if is_lcdm else 6.0))
-        # Appropriate uncertainty for each row:
-        # - LCDM: LCDM Fisher (0.244, 0.00672) and lit (0.30, 0.007)
-        # - Global best fit (9-param free): EDE Fisher (0.956, 0.00889) and lit (1.10, 0.008..0.010)
-        # - Fixed-f profile slices: conditional Fisher (0.251, 0.00676), plus conservative free-EDE lit check (1.10, 0.009 / 0.010)
         t_dict: Dict[str, Any] = {}
         if is_lcdm:
             t_dict["fisher_appropriate"] = eval_point_tensions(p["H0"], p["S8"], sig_h0_lcdm_fish, sig_s8_lcdm_fish)
@@ -280,17 +275,19 @@ def main() -> None:
             t_dict["lit_sS8_0.008"] = eval_point_tensions(p["H0"], p["S8"], 1.10, 0.008)
             t_dict["lit_generous"] = eval_point_tensions(p["H0"], p["S8"], 1.10, 0.010)
         else:
-            t_dict["fisher_appropriate"] = eval_point_tensions(p["H0"], p["S8"], sig_h0_fixf_fish, sig_s8_fixf_fish)
+            # 8D-free profile slice (only f_EDE fixed, z_c and theta_i free!)
+            t_dict["fisher_appropriate"] = eval_point_tensions(p["H0"], p["S8"], sig_h0_fixf_only, sig_s8_fixf_only)
             t_dict["lit_benchmark"] = eval_point_tensions(p["H0"], p["S8"], 1.10, 0.009)
             t_dict["lit_generous"] = eval_point_tensions(p["H0"], p["S8"], 1.10, 0.010)
-        t_dict["zero_model_err_orig"] = eval_point_tensions(p["H0"], p["S8"], 0.0, 0.0)
 
         profile_table.append({
             "label": f"prof_f{fval:.4f}",
             "source": p.get("source"),
-            "flag": int(p.get("flag", 0)),
-            "evals": p.get("evals"),
+            "converged": bool(p.get("converged", True)),
+            "n_starts": int(p.get("n_starts", 1)),
             "f_ede": fval,
+            "log10_ac": p.get("log10_ac"),
+            "theta_i": p.get("theta_i"),
             "H0": float(p["H0"]),
             "Omega_m": float(p["Omega_m"]),
             "S8": float(p["S8"]),
@@ -302,128 +299,65 @@ def main() -> None:
             "tensions": t_dict,
         })
 
-    # Profile minimax summaries across f_EDE > 0 points
     ede_prof_rows = [r for r in profile_table if r["f_ede"] > 0.0]
     profile_minimax = {}
-    for key in ("fisher_appropriate", "lit_benchmark", "lit_generous", "zero_model_err_orig"):
+    for key in ("fisher_appropriate", "lit_benchmark", "lit_generous"):
         best_sh_des = min(ede_prof_rows, key=lambda r: r["tensions"][key]["max_abs_T_SH0ES_DES"])
         best_all4 = min(ede_prof_rows, key=lambda r: r["tensions"][key]["max_abs_T_all4"])
         min_des_only = min(ede_prof_rows, key=lambda r: abs(r["tensions"][key]["T_DES_Y6"]))
         profile_minimax[key] = {
             "best_SH0ES_DES": {
-                "label": best_sh_des["label"],
-                "f_ede": best_sh_des["f_ede"],
+                "label": best_sh_des["label"], "f_ede": best_sh_des["f_ede"],
                 "max_abs_T": best_sh_des["tensions"][key]["max_abs_T_SH0ES_DES"],
                 "T_SH0ES_73.04": best_sh_des["tensions"][key]["T_SH0ES_73.04"],
                 "T_DES_Y6": best_sh_des["tensions"][key]["T_DES_Y6"],
             },
             "best_all4": {
-                "label": best_all4["label"],
-                "f_ede": best_all4["f_ede"],
+                "label": best_all4["label"], "f_ede": best_all4["f_ede"],
                 "max_abs_T": best_all4["tensions"][key]["max_abs_T_all4"],
             },
             "smallest_abs_T_DES_Y6_for_f_gt_0": {
-                "label": min_des_only["label"],
-                "f_ede": min_des_only["f_ede"],
+                "label": min_des_only["label"], "f_ede": min_des_only["f_ede"],
                 "T_DES_Y6": min_des_only["tensions"][key]["T_DES_Y6"],
             },
             "any_f_gt_0_passes_SH0ES_and_DES": any(r["tensions"][key]["passes_lt2sig_SH0ES_DES"] for r in ede_prof_rows),
         }
 
-    # 5. Direct AxiCLASS v3.3 Q_DMAP results (new converged/refined + SM evaluations + matched LCDM/EDE S8 comparisons)
-    qdmap_raw = inp.get("qdmap_runs", {})
-    qdmap_sm = inp.get("qdmap_sm_seeds", {})
-    # Track lowest uncalibrated chi2_base observed across all evaluations on each (model, dataset)
-    # so Q_DMAP is never artificially lowered by optimizer tolerance on flat valley directions.
-    lowest_base: Dict[Tuple[str, str], float] = {
-        ("ede_free", "CMB_SPA_DESI_PP"): float(inp["datasets"]["CMB_SPA_DESI_PP"]["ede"]["chi2"]),
-        ("lcdm", "CMB_SPA_DESI_PP"): float(inp["datasets"]["CMB_SPA_DESI_PP"]["lcdm"]["chi2"]),
-        ("ede_free", "CMB_SPA_DESI"): float(inp["datasets"]["CMB_SPA_DESI"]["ede"]["chi2"]),
-    }
-    for jid, rec_sm in qdmap_sm.items():
-        info = rec_sm.get("info") or {}
-        if "chi2_base" in info:
-            kind = "lcdm" if "_lcdm_" in jid else "ede_free"
-            ds = "CMB_SPA_DESI" if "_DESI_" in jid else "CMB_SPA_DESI_PP"
-            lowest_base[(kind, ds)] = min(lowest_base[(kind, ds)], float(info["chi2_base"]))
-    for jid, rec_opt in qdmap_raw.items():
-        info = rec_opt.get("best") or {}
-        if "chi2_base" in info:
-            kind = rec_opt.get("kind", "lcdm" if "_lcdm_" in jid else "ede_free")
-            ds = rec_opt.get("dataset", "CMB_SPA_DESI" if "_DESI_" in jid else "CMB_SPA_DESI_PP")
-            lowest_base[(kind, ds)] = min(lowest_base[(kind, ds)], float(info["chi2_base"]))
-    for k, rec in inp.get("polished_baselines", {}).items():
-        if k == "EDE_CMB_SPA_DESI_PP":
-            lowest_base[("ede_free", "CMB_SPA_DESI_PP")] = min(lowest_base[("ede_free", "CMB_SPA_DESI_PP")], float(rec["chi2"]))
-        elif k == "LCDM_CMB_SPA_DESI_PP":
-            lowest_base[("lcdm", "CMB_SPA_DESI_PP")] = min(lowest_base[("lcdm", "CMB_SPA_DESI_PP")], float(rec["chi2"]))
-
+    # 5. Direct AxiCLASS Q_DMAP results (against reconverged baselines — NO "strict upper bound" wording!)
     qdmap_summary: Dict[str, Any] = {}
-    all_jids = sorted(set(list(qdmap_raw.keys()) + list(qdmap_sm.keys())))
-    for jid in all_jids:
-        rec_opt = qdmap_raw.get(jid)
-        rec_sm = qdmap_sm.get(jid)
-        # Pick the lowest chi2 achieved between SM direct evaluation and Py-BOBYQA refinement
-        best_chi2 = float("inf")
-        best_info = None
-        best_src = None
-        base_ref = None
-        flag = None
-        evals = None
-        kind = "lcdm" if "_lcdm_" in jid else "ede_free"
-        ds = "CMB_SPA_DESI" if "_DESI_" in jid else "CMB_SPA_DESI_PP"
-        if rec_sm is not None and rec_sm["chi2"] < best_chi2:
-            best_chi2 = float(rec_sm["chi2"])
-            best_info = rec_sm["info"]
-            best_src = "sherman_morrison_direct_eval"
-            base_ref = float(rec_sm["base_chi2_ref"])
-        if rec_opt is not None and rec_opt.get("best") is not None:
-            flag = int(rec_opt["bobyqa_flag"])
-            evals = int(rec_opt["n_eval"])
-            base_ref = float(rec_opt["base_chi2_ref"])
-            kind = rec_opt.get("kind", kind)
-            ds = rec_opt.get("dataset", ds)
-            if rec_opt["best"]["chi2"] <= best_chi2:
-                best_chi2 = float(rec_opt["best"]["chi2"])
-                best_info = rec_opt["best"]
-                best_src = "pybobyqa_refined"
-        if best_info is None or base_ref is None:
-            continue
-        base_lo = lowest_base[(kind, ds)]
-        dchi2_orig = float(best_chi2 - base_ref)
-        dchi2_lo = float(best_chi2 - base_lo)
-        q_orig = float(np.sqrt(max(0.0, dchi2_orig)))
-        q_lo = float(np.sqrt(max(0.0, dchi2_lo)))
+    for jid, qrec in sorted(inp.get("qdmap_runs", {}).items()):
+        b = qrec["best"]
+        bref = float(qrec["base_chi2_ref"])
+        dchi2 = float(b["chi2"] - bref)
         entry_q: Dict[str, Any] = {
             "job_id": jid,
-            "dataset": ds,
-            "kind": kind,
-            "source": best_src,
-            "bobyqa_flag": flag,
-            "n_eval": evals,
-            "base_chi2_orig": base_ref,
-            "base_chi2_lowest": base_lo,
-            "chi2_total": best_chi2,
-            "chi2_base_at_opt": float(best_info["chi2_base"]),
-            "delta_chi2_vs_orig_base": dchi2_orig,
-            "delta_chi2_vs_lowest_base": dchi2_lo,
-            "Q_DMAP_vs_orig_base": q_orig,
-            "Q_DMAP_sigma": q_lo,
-            "f_ede": float(best_info.get("f_ede", 0.0)),
-            "H0": float(best_info["H0"]),
-            "Omega_m": float(best_info["Omega_m"]),
-            "sigma8": float(best_info["sigma8"]),
-            "S8": float(best_info["S8"]),
-            "rs_drag": float(best_info["rs_drag"]),
-            "parts": best_info.get("parts", {}),
+            "dataset": qrec["dataset"],
+            "kind": qrec["kind"],
+            "source": qrec.get("source"),
+            "converged": bool(qrec.get("converged", True)),
+            "n_eval": int(qrec.get("n_eval", 1)),
+            "base_chi2_reconverged": bref,
+            "chi2_total": float(b["chi2"]),
+            "chi2_base_at_opt": float(b["chi2_base"]),
+            "base_margin_at_opt": float(b["chi2_base"] - bref),
+            "delta_chi2": dchi2,
+            "Q_DMAP_sigma": float(np.sqrt(max(0.0, dchi2))),
+            "f_ede": float(b.get("f_ede", 0.0)),
+            "log10_ac": float(b.get("log10_ac", -3.55)) if qrec["kind"] == "ede_free" else None,
+            "theta_i": float(b.get("theta_i", 2.7)) if qrec["kind"] == "ede_free" else None,
+            "H0": float(b["H0"]),
+            "Omega_m": float(b["Omega_m"]),
+            "sigma8": float(b["sigma8"]),
+            "S8": float(b["S8"]),
+            "rs_drag": float(b["rs_drag"]),
         }
         if jid == "qdmap_ede_PP_SH0ES_73.04_DES_Y6":
-            p2, sig2 = two_dof_gaussian_equiv(dchi2_lo)
+            p2, sig2 = two_dof_gaussian_equiv(dchi2)
             entry_q["two_dof_p_value"] = p2
             entry_q["two_dof_gaussian_equiv_sigma"] = sig2
         qdmap_summary[jid] = entry_q
 
-    # Matched EDE vs LCDM S8-prior comparisons (fixes the original un-refitted LCDM bug!)
+    # Matched EDE vs LCDM S8-prior comparisons
     s8_matched_comparisons: Dict[str, Any] = {}
     for probe, je, jl in (
         ("DES_Y6", "qdmap_ede_PP_DES_Y6", "qdmap_lcdm_PP_DES_Y6"),
@@ -447,7 +381,7 @@ def main() -> None:
                 "lcdm_S8": qdmap_summary[jl]["S8"],
             }
 
-    # 6. Full 2D sensitivity grid for EDE_CMB_SPA_DESI_PP global best fit
+    # Sensitivity grid around reconverged EDE_CMB_SPA_DESI_PP best fit
     sens_h0 = {}
     for sh in (0.87, sig_h0_ede_fish, 1.00, 1.10, 1.20, 1.40):
         sens_h0[f"{sh:.3f}"] = {
@@ -462,20 +396,24 @@ def main() -> None:
             "T_eRASS1": quad_tension(ede_pp["S8"], ss, 0.850, 0.010),
         }
 
-    # Joint 2D Fisher test for EDE_CMB_SPA_DESI_PP against SH0ES 73.04 + DES Y6
     sm_joint = f_ede["sherman_morrison"]["SH0ES_73.04_plus_DES_Y6"]
     p_2f, sig_2f = two_dof_gaussian_equiv(sm_joint["delta_chi2_joint_fisher"])
 
+    def fd_range(fobj: Dict[str, Any]) -> Optional[List[float]]:
+        fv = fobj.get("fd_validation") or {}
+        vals = [float(v["ratio_F_over_FD"]) for v in fv.values() if v.get("ratio_F_over_FD") is not None]
+        return [min(vals), max(vals)] if vals else None
+
     out = {
         "external_probes": EXTERNAL_PROBES,
+        "lowest_observed_chi2_base_audit": inp.get("lowest_observed_chi2_base_audit", {}),
+        "multi_start_checks": inp.get("multi_start_checks", {}),
         "fisher_model_uncertainties": {
             "LCDM_CMB_SPA_DESI_PP": {
                 "derived_stats": f_lcdm["derived_stats"],
                 "param_sigmas": f_lcdm["param_sigmas"],
-                "fd_validation_ratio_range": [
-                    float(min(v["ratio_F_over_FD"] for v in f_lcdm["fd_validation"].values())),
-                    float(max(v["ratio_F_over_FD"] for v in f_lcdm["fd_validation"].values())),
-                ],
+                "grad_norm_sigma": f_lcdm.get("grad_norm_sigma"),
+                "fd_validation_ratio_range": fd_range(f_lcdm),
                 "sherman_morrison_Q_DMAP": {
                     k: v.get("Q_DMAP_fisher", v.get("Q_DMAP_2dof_sqrt_dchi2"))
                     for k, v in f_lcdm["sherman_morrison"].items()
@@ -485,10 +423,8 @@ def main() -> None:
                 "derived_stats": f_ede["derived_stats"],
                 "conditional_stats": f_ede["conditional_stats"],
                 "param_sigmas": f_ede["param_sigmas"],
-                "fd_validation_ratio_range": [
-                    float(min(v["ratio_F_over_FD"] for v in f_ede["fd_validation"].values())),
-                    float(max(v["ratio_F_over_FD"] for v in f_ede["fd_validation"].values())),
-                ],
+                "grad_norm_sigma": f_ede.get("grad_norm_sigma"),
+                "fd_validation_ratio_range": fd_range(f_ede),
                 "sherman_morrison_Q_DMAP": {
                     k: v.get("Q_DMAP_fisher", v.get("Q_DMAP_2dof_sqrt_dchi2"))
                     for k, v in f_ede["sherman_morrison"].items()
@@ -502,6 +438,13 @@ def main() -> None:
                     "pred_S8": float(sm_joint["pred_S8"]),
                 },
             },
+            "EDE_CMB_SPA_DESI": {
+                "derived_stats": f_ede_desi["derived_stats"],
+                "sherman_morrison_Q_DMAP": {
+                    k: v.get("Q_DMAP_fisher", v.get("Q_DMAP_2dof_sqrt_dchi2"))
+                    for k, v in f_ede_desi["sherman_morrison"].items()
+                },
+            },
         },
         "scalar_s8_minimax_analysis": scalar_s8_analysis,
         "datasets": datasets_out,
@@ -510,7 +453,7 @@ def main() -> None:
         "profile_CMB_SPA_DESI_PP": {
             "points": profile_table,
             "intervals_1d": profile_1d_intervals,
-            "qdmap_1d_profile_upper_bounds": profile_1d_qdmap_upper,
+            "qdmap_1d_profile": profile_1d_qdmap_approx,
             "minimax_summaries": profile_minimax,
         },
         "direct_qdmap_results": qdmap_summary,
@@ -520,14 +463,13 @@ def main() -> None:
             "Galaxy full-shape EFTofLSS likelihood (BOSS/eBOSS/DESI FS)",
             "Full eRASS1 cluster forward-model likelihood properly accounting for DES Y3/Y6 weak-lensing mass-calibration covariance",
             "Full tomographic cosmic-shear likelihoods (DES Y6 and KiDS-Legacy xi_pm; cf. arXiv:2611.11835 for 1-parameter EDE)",
-            "Global converged scan over (f_EDE, z_c, theta_i) across 10^3 <= z_c <= 10^4",
+            "Global exhaustive scan over (f_EDE, z_c, theta_i) across 10^3 <= z_c <= 10^4",
         ],
     }
 
     (HERE / "summary_results.json").write_text(json.dumps(out, indent=2) + "\n")
     print("Wrote", HERE / "summary_results.json")
 
-    # Generate diagnostic figure
     try:
         make_figure(out, HERE / "tension_and_minimax.png")
         print("Wrote", HERE / "tension_and_minimax.png")
@@ -540,15 +482,12 @@ def make_figure(out: Dict[str, Any], path: Path) -> None:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.6), dpi=160)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.0, 4.7), dpi=160)
 
-    # Panel A: Residual tensions vs f_EDE
-    # Use consistent conditional fixed-f Fisher uncertainties along the 1D profile curve,
-    # and highlight the free 9-parameter global best fit (Fisher, lit range, and direct Q_DMAP).
     pts = out["profile_CMB_SPA_DESI_PP"]["points"]
     fs = [p["f_ede"] for p in pts]
-    sh_c = out["fisher_model_uncertainties"]["EDE_CMB_SPA_DESI_PP"]["conditional_stats"]["fixed_all3_EDE_params"]["sigma_H0"]
-    ss_c = out["fisher_model_uncertainties"]["EDE_CMB_SPA_DESI_PP"]["conditional_stats"]["fixed_all3_EDE_params"]["sigma_S8"]
+    sh_c = out["fisher_model_uncertainties"]["EDE_CMB_SPA_DESI_PP"]["conditional_stats"]["fixed_f_ede_only"]["sigma_H0"]
+    ss_c = out["fisher_model_uncertainties"]["EDE_CMB_SPA_DESI_PP"]["conditional_stats"]["fixed_f_ede_only"]["sigma_S8"]
     sh_0 = out["fisher_model_uncertainties"]["LCDM_CMB_SPA_DESI_PP"]["derived_stats"]["sigma_H0"]
     ss_0 = out["fisher_model_uncertainties"]["LCDM_CMB_SPA_DESI_PP"]["derived_stats"]["sigma_S8"]
 
@@ -561,12 +500,11 @@ def make_figure(out: Dict[str, Any], path: Path) -> None:
         t_er.append(abs(quad_tension(p["S8"], ss, 0.850, 0.010)))
         t_kd.append(abs(quad_tension(p["S8"], ss, 0.815, 0.016, 0.021)))
 
-    ax1.plot(fs, t_sh, "o-", color="#1f77b4", lw=1.8, alpha=0.85, label=r"$|T_{\rm SH0ES}|$ (fixed-$f$ cond.)")
-    ax1.plot(fs, t_des, "s-", color="#d62728", lw=1.8, alpha=0.85, label=r"$|T_{\rm DES\,Y6}|$ (fixed-$f$ cond.)")
-    ax1.plot(fs, t_er, "^-", color="#2ca02c", lw=1.8, alpha=0.85, label=r"$|T_{\rm eRASS1}|$ (fixed-$f$ cond.)")
-    ax1.plot(fs, t_kd, "d--", color="#9467bd", lw=1.4, alpha=0.85, label=r"$|T_{\rm KiDS}|$ (fixed-$f$ cond.)")
+    ax1.plot(fs, t_sh, "o-", color="#1f77b4", lw=1.8, alpha=0.85, label=r"$|T_{\rm SH0ES}|$ (8D-free profile, cond. $\sigma$)")
+    ax1.plot(fs, t_des, "s-", color="#d62728", lw=1.8, alpha=0.85, label=r"$|T_{\rm DES\,Y6}|$ (8D-free profile, cond. $\sigma$)")
+    ax1.plot(fs, t_er, "^-", color="#2ca02c", lw=1.8, alpha=0.85, label=r"$|T_{\rm eRASS1}|$ (8D-free profile, cond. $\sigma$)")
+    ax1.plot(fs, t_kd, "d--", color="#9467bd", lw=1.4, alpha=0.85, label=r"$|T_{\rm KiDS}|$ (8D-free profile, cond. $\sigma$)")
 
-    # Highlight free 9-parameter global best fit (f=0.0915): literature quadrature + direct Q_DMAP
     bf = next(r for r in out["datasets"] if r["label"] == "EDE_CMB_SPA_DESI_PP")
     f_bf = bf["f_ede"]
     t_lit_sh = abs(bf["tensions"]["lit_sS8_0.009"]["T_SH0ES_73.04"])
@@ -575,11 +513,12 @@ def make_figure(out: Dict[str, Any], path: Path) -> None:
     t_lit_er_lo = abs(bf["tensions"]["lit_sS8_0.010"]["T_eRASS1"])
     t_lit_er_hi = abs(bf["tensions"]["lit_sS8_0.008"]["T_eRASS1"])
 
-    ax1.scatter([f_bf - 0.002], [t_lit_sh], marker="o", s=65, facecolor="white", edgecolor="#1f77b4", lw=2, zorder=6, label=r"Free-EDE quad ($\sigma_{H_0}=1.1$, $\sigma_{S_8}\in[0.008,0.010]$)")
-    ax1.plot([f_bf - 0.002, f_bf - 0.002], [t_lit_des_lo, t_lit_des_hi], color="#d62728", lw=4.5, alpha=0.65, zorder=5)
-    ax1.scatter([f_bf - 0.002], [0.5 * (t_lit_des_lo + t_lit_des_hi)], marker="s", s=55, facecolor="white", edgecolor="#d62728", lw=2, zorder=6)
-    ax1.plot([f_bf - 0.002, f_bf - 0.002], [t_lit_er_lo, t_lit_er_hi], color="#2ca02c", lw=4.5, alpha=0.65, zorder=5)
-    ax1.scatter([f_bf - 0.002], [0.5 * (t_lit_er_lo + t_lit_er_hi)], marker="^", s=60, facecolor="white", edgecolor="#2ca02c", lw=2, zorder=6)
+    ax1.scatter([f_bf - 0.0022], [t_lit_sh], marker="o", s=65, facecolor="white", edgecolor="#1f77b4", lw=2, zorder=6,
+                label=r"Free-EDE quad ($\sigma_{H_0}=1.1$, $\sigma_{S_8}\in[0.008,0.010]$)")
+    ax1.plot([f_bf - 0.0022, f_bf - 0.0022], [t_lit_des_lo, t_lit_des_hi], color="#d62728", lw=4.5, alpha=0.65, zorder=5)
+    ax1.scatter([f_bf - 0.0022], [0.5 * (t_lit_des_lo + t_lit_des_hi)], marker="s", s=55, facecolor="white", edgecolor="#d62728", lw=2, zorder=6)
+    ax1.plot([f_bf - 0.0022, f_bf - 0.0022], [t_lit_er_lo, t_lit_er_hi], color="#2ca02c", lw=4.5, alpha=0.65, zorder=5)
+    ax1.scatter([f_bf - 0.0022], [0.5 * (t_lit_er_lo + t_lit_er_hi)], marker="^", s=60, facecolor="white", edgecolor="#2ca02c", lw=2, zorder=6)
 
     q = out["direct_qdmap_results"]
     plotted_star = False
@@ -597,9 +536,9 @@ def make_figure(out: Dict[str, Any], path: Path) -> None:
     ax1.axvline(f_bf, color="gray", ls="-.", lw=1.0, alpha=0.6)
     ax1.set_xlabel(r"$f_{\rm EDE}(z_c)$ on CMB-SPA + lensing + DESI DR2 + Pantheon+")
     ax1.set_ylabel(r"Residual tension $|T|$ or $Q_{\rm DMAP}$ [$\sigma$]")
-    ax1.set_title("A. Tension trajectory with model uncertainty")
+    ax1.set_title(rf"A. Reconverged tension trajectory (best fit $f_{{\rm EDE}}={f_bf:.4f}$)")
     ax1.set_ylim(0, 5.25)
-    ax1.legend(fontsize=7.3, loc="upper right", frameon=True)
+    ax1.legend(fontsize=7.1, loc="upper right", frameon=True)
     ax1.grid(alpha=0.25)
 
     # Panel B: Scalar-S8 minimax floor vs sigma_model(S8)
@@ -629,7 +568,7 @@ def make_figure(out: Dict[str, Any], path: Path) -> None:
     ax2.set_title(r"B. Scalar-$S_8$ minimax vs model uncertainty")
     ax2.set_xlim(-0.0004, 0.0153)
     ax2.set_ylim(0.50, 3.08)
-    ax2.legend(fontsize=7.6, loc="lower left", frameon=True)
+    ax2.legend(fontsize=7.5, loc="lower left", frameon=True)
     ax2.grid(alpha=0.25)
 
     plt.tight_layout()
