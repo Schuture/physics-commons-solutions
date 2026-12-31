@@ -146,6 +146,30 @@ def sn_levels(s):
     return "\n".join(lines)
 
 
+def prior_pair_table(s):
+    pc = s["prior_comparisons"]
+    pub = pc["published_in_Mgamma_GeV"]
+    bd = pc["breakdown"]
+    lines = [
+        r"| Source | Prior bound ($M_\gamma$, GeV) | MB, $\omega_p=0$ | BE, $\omega_p=0$ | BE + $\omega_p$ (CM) | Fluid test |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    rows = [
+        ("SN1987A",
+         f"OP {pub['OP_SN_quoted']:.0f} ({pub['OP_SN_eq3.10_recomputed']:.0f}); "
+         f"Cox {pub['Cox_SN']:.0f}; Gan {pub['Gan_SN']:.0f}", "sn", ".0f"),
+        ("HB", f"Cox {pub['Cox_HB']:.1f}; Gan {pub['Gan_HB']:.1f}", "hb", ".2f"),
+        ("RG (diag.)", f"Gan {pub['Gan_RG']:.1f}", "rg_diagnostic", ".2f"),
+        ("Sun (AGSS09)", "—", "sun", ".2f"),
+    ]
+    for label, prior, key, fspec in rows:
+        b = bd[key]
+        vals = [f"{b[k]:{fspec}}" for k in
+                ("MB_massless_GeV", "BE_massless_GeV", "BE_wp_cm_GeV", "BE_wp_fluid_GeV")]
+        lines.append("| " + " | ".join([label, prior, *vals]) + " |")
+    return "\n".join(lines)
+
+
 def column_table(s):
     lines = [r"| Source | Core $T$ | Core $\rho$ ($\rm g\,cm^{-3}$) | Path | Column ($\rm g\,cm^{-2}$) | $\beta_N$ | $G$ (GeV) |",
              "|---|---:|---:|---|---:|---:|---:|"]
@@ -195,6 +219,7 @@ def check_tables(write=False):
     c = json.loads((HERE/"results"/"chameleon_results.json").read_text())
     worked = json.loads((HERE/"results"/"transparent_benchmarks.json").read_text())
     tables = {"column-table":column_table(s), "coefficient-table": coefficient_table(s), "sn-levels": sn_levels(s),
+              "prior-pair-table": prior_pair_table(s),
               "worked-table": worked_table(worked), "chameleon-table": chameleon_table(c), "linear-table": linear_table(s),
               "escape-table": escape_table(s), "linear-convergence": linear_convergence_table(c,s),
               "pair-convergence": pair_convergence_table(s), "radial-table": radial_table(s)}

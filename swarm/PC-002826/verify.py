@@ -4,7 +4,9 @@
 Use the saved JSON with the original AGSS09 bundle and recoil bin centers.
 The production cross-check uses one-dimensional moments with the angle
 integrated analytically. The opacity check uses g, cm and GeV with explicit
-cross-section and rest-mass conversions. Neither calls the production code.
+cross-section and rest-mass conversions. Neither of those checks calls the
+production code; additional helpers compare production functions directly
+against independent Bessel, closed-form Primakoff, and boundary formulas.
 """
 import hashlib
 import json
@@ -13,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy.integrate import quad, simpson
-from scipy.special import zeta
+from scipy.special import kn, zeta
 
 from tables import check_tables
 
@@ -119,7 +121,7 @@ def q_moments(x, bose=True):
     return (a+b/3.)/(32.*pi**5), (a+b)/(48.*pi**5)
 
 
-def solar_integral(raw):
+def solar_integral(raw, bose=True, zero_wp=False, prescription="cm"):
     """Zero-scalar-mass solar luminosity using all shells and Simpson rules.
 
     The independent momentum grid integrates the four moments in p/T.
@@ -127,16 +129,21 @@ def solar_integral(raw):
     """
     r_cm = np.r_[0., raw["r"] * HBARC * 1.e9]
     T = np.r_[raw["T"][0], raw["T"]]*1.e-9
-    x = np.r_[raw["wp"][0], raw["wp"]]*1.e-9/T
+    x = np.zeros_like(T) if zero_wp else np.r_[raw["wp"][0], raw["wp"]]*1.e-9/T
     p = np.linspace(0., 50., 2001)
     parts = []
     for section in np.array_split(x, 32):
         E = np.hypot(p[None, :], section[:, None])
-        w = p**2 / (E * np.expm1(E))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            f = 1. / np.expm1(E) if bose else np.exp(-E)
+            w = np.where(p[None, :] > 0., p[None, :]**2 * f / E, 0.)
         # p dE = p^2 dp/E
         a = simpson(w*E**2, x=p) * simpson(w*E**3, x=p)
         b = simpson(w*p**2, x=p) * simpson(w*p**2*E, x=p)
-        parts.append((a + b/3.)/(32.*pi**5))
+        if prescription == "cm":
+            parts.append((a + b/3.)/(32.*pi**5))
+        else:
+            parts.append((a + b)/(48.*pi**5))
     q4 = np.concatenate(parts)*T**9 * ERG / (HBAR*HBARC**3)
     return (simpson(4*pi*r_cm**2*q4, x=r_cm) / (.03*LSUN))**.25
 
@@ -213,6 +220,9 @@ def check_columns(sym, raw):
         close(beta_one, read(HERE/"result.json")["beta_m_tau_N_equals_one"][star],
               "reported " + star + " nucleon threshold", 3.e-7)
         independent[star] = (beta_one, gamma_edge, dens[0], temp[0]*1.e9)
+        m_mat = MPL / sqrt(beta_one)
+        require(m_mat > 70. and 2. * (MN / m_mat)**2 < 4.e-4 and temp[0] / gamma_edge < 1.e-4,
+                f"EFT/perturbativity check failed at beta_N for {star}")
         print(f"{star:>3}   column {col:.8g} g/cm^2    beta_N {beta_one:.8g}    G {gamma_edge:.6g} GeV")
     return independent
 
@@ -232,6 +242,10 @@ def check_windows(sym, columns, levels):
         bm, mu = r["beta_m"], r["mu_eV"]
         rs = mu*mu*(MPL*1.e9)**2/bm * RHO_FACTOR
         close(r["rho_star_g_cm3"], rs, "transition density")
+        require(r["broken_xe"] == (2.94 < rs), "xenon phase")
+        require(r["broken_rock"] == (2.7 < rs), "rock phase")
+        m_det = max(mu*sqrt(max(rho_d/rs-1., 2.*(1.-rho_d/rs))) for rho_d in (2.7, 2.94))
+        close(r["ms_rock_xe_max_eV"], m_det, "rock/xe max mass", 1.e-6)
         for star, (crit, photon, rho, temp) in columns.items():
             rec = r["pair_prod"][star]
             status, win = rec["status"], rec["window_GeV"]
@@ -486,6 +500,319 @@ def check_transparent(cham,sym,raw):
     print("Worked examples and CAST convergence checked")
 
 
+def check_prior_comparisons(sym, raw):
+    """Independently verify Gan et al. (2504.11522), Cox et al. (2412.17308) and OP conversions."""
+    pc = sym["prior_comparisons"]
+    conv = pc["conventions"]
+    pub = pc["published_in_Mgamma_GeV"]
+    alpha = 1. / 137.035999084
+    s2 = sqrt(2.)
+    cox_fac = sqrt(2. * pi / alpha)
+    close(conv["M_gamma_over_Lambda_gamma_Gan"], s2, "Gan scale conversion")
+    close(conv["M_gamma_over_Lambda_s_Cox"], cox_fac, "Cox scale conversion")
+    close(conv["BE_over_MB_Mg_factor"], (zeta(4.) * zeta(5.))**.25, "BE/MB factor")
+    close(pub["Gan_SN"], 1800. * s2, "Gan SN conversion")
+    close(pub["Gan_HB"], 250. * s2, "Gan HB conversion")
+    close(pub["Gan_RG"], 80. * s2, "Gan RG conversion")
+    close(pub["Cox_SN"], 86.1 * cox_fac, "Cox SN conversion")
+    close(pub["Cox_HB"], 12.1 * cox_fac, "Cox HB conversion")
+
+    # Degenerate pure-He RG core plasma frequency at rho=1e6 g/cm^3, T=8.6 keV.
+    me_gev = 510998.950e-9
+    mu_gev = 931.49410242e-3
+    ne_rg = (1.e6 / (2. * mu_gev * GEV_MASS)) * HBARC**3  # GeV^3
+    pF_rg = (3. * pi**2 * ne_rg)**(1. / 3.)
+    EF_rg = sqrt(pF_rg**2 + me_gev**2)
+    wp_rg = sqrt(4. * pi * alpha * ne_rg / EF_rg)  # GeV
+    rg = pc["RG_degenerate_diagnostic"]
+    close(rg["p_F_keV"], pF_rg * 1.e6, "RG Fermi momentum", 1.e-6)
+    close(rg["E_F_keV"], EF_rg * 1.e6, "RG Fermi energy", 1.e-6)
+    close(rg["wp_keV"], wp_rg * 1.e6, "RG plasma frequency", 1.e-6)
+    x_rg = wp_rg / 8.6e-6
+    i0 = quad(lambda p: p**2 / np.expm1(np.hypot(p, x_rg)), 0., 60.)[0]
+    i1 = quad(lambda p: p**2 * np.hypot(p, x_rg) / np.expm1(np.hypot(p, x_rg)), 0., 60.)[0]
+    n_ratio = i0 / (2. * zeta(3.))
+    e_mean = i1 / i0
+    close(rg["n_gamma_wp_over_massless"], n_ratio, "RG photon density ratio", 1.e-7)
+    close(rg["mean_E_gamma_over_T"], e_mean, "RG mean photon energy", 1.e-7)
+    close(rg["G_wp_energy_compensated_factor"], (n_ratio * (e_mean / 2.7)**2)**.25,
+          "RG wp-compensated G factor", 1.e-7)
+    sig_N_1 = MN**2 / (4. * pi * MPL**4) * HBARC**2
+    n_g0 = (2. * zeta(3.) / pi**2) * (8.6e-6 / HBARC)**3
+    sig_g_1 = 2. * (2.7 * 8.6e-6)**2 / (48. * pi) * HBARC**2
+    # Independent check of 0.45 M_sun uniform sphere and Lane-Emden n=3/2 polytrope
+    # Standard tabulated n=3/2 Lane-Emden constants: xi1=3.65375374, -xi1^2 theta'(xi1)=2.71405512, int theta^1.5=1.68735498
+    m_rg = 0.45 * 1.98847e33
+    r_unif = (3. * m_rg / (4. * pi * 1.e6))**(1. / 3.)
+    alpha_le = (m_rg / (4. * pi * 1.e6 * 2.71405512))**(1. / 3.)
+    expected_rg = {
+        "uniform_0p45Msun": (r_unif, 1.e6 * r_unif),
+        "polytrope_n3_2_0p45Msun": (alpha_le * 3.65375374, 1.e6 * alpha_le * 1.68735498),
+    }
+    for key, (r_exp, col_exp) in expected_rg.items():
+        rec = rg["opacity_diagnostic"][key]
+        close(rec["R_cm"], r_exp, f"RG {key} radius", 1.e-6)
+        close(rec["column_g_cm2"], col_exp, f"RG {key} column", 1.e-6)
+        b_rg = 1. / sqrt(col_exp / (MN * GEV_MASS) * sig_N_1)
+        g_rg = (n_g0 * sig_g_1 * r_exp)**.25
+        close(rec["beta_m_tauN1"], b_rg, f"RG {key} beta_N", 1.e-6)
+        close(rec["G_massless_GeV"], g_rg, f"RG {key} G_0", 1.e-6)
+
+    def one_zone(q, T_gev, rho_g_cm3, eps_erg_g_s):
+        qmax = rho_g_cm3 * eps_erg_g_s * HBAR * HBARC**3 / ERG
+        return (q * T_gev**9 / qmax)**.25
+
+    mb0 = q_moments(0., False)[0]
+    be0 = q_moments(0., True)[0]
+    checks = {
+        "sn": (.03, 3.e14, 1.e19, .3),
+        "hb": (8.6e-6, 1.e4, 10., 2.04 / 8.6),
+        "rg_diagnostic": (8.6e-6, 1.e6, 10., wp_rg / 8.6e-6),
+    }
+    for key, (T_gev, rho_g, eps_c, x_wp) in checks.items():
+        b = pc["breakdown"][key]
+        cm, fl = q_moments(x_wp, True)
+        close(b["MB_massless_GeV"], one_zone(mb0, T_gev, rho_g, eps_c), f"{key} MB", 1.e-7)
+        close(b["BE_massless_GeV"], one_zone(be0, T_gev, rho_g, eps_c), f"{key} BE", 1.e-7)
+        close(b["BE_wp_cm_GeV"], one_zone(cm, T_gev, rho_g, eps_c), f"{key} CM", 1.e-6)
+        close(b["BE_wp_fluid_GeV"], one_zone(fl, T_gev, rho_g, eps_c), f"{key} fluid", 1.e-6)
+
+    bs = pc["breakdown"]["sun"]
+    close(bs["MB_massless_GeV"], solar_integral(raw, False, True, "cm"), "sun MB", 2.e-5)
+    close(bs["BE_massless_GeV"], solar_integral(raw, True, True, "cm"), "sun BE", 2.e-5)
+    close(bs["BE_wp_cm_GeV"], solar_integral(raw, True, False, "cm"), "sun CM", 2.e-5)
+    close(bs["BE_wp_fluid_GeV"], solar_integral(raw, True, False, "fluid"), "sun fluid", 2.e-5)
+    rj = read(HERE/"result.json")
+    require("2504.11522" in rj["claim"] and "2504.11522" in rj["closest_prior_result"],
+            "result.json missing Gan et al. citation")
+    print("Prior pair-production comparisons checked (OP, Cox, Gan; SN, HB, RG, Sun)")
+
+
+def check_massive_pair_bessel():
+    """Verify nonzero-mass pair_prod_Q_M4 against exact 1D Bessel K_2 and finite-(wp,ms) GL."""
+    import pair_production as pp
+    for ratio, tol in [(0.0, 1.e-12), (0.01, 1.e-12), (0.1, 1.e-10),
+                       (0.5, 1.e-7), (1.0, 1.e-5), (2.0, 5.e-5)]:
+        q_code = pp.pair_prod_Q_M4(1.0, wp_eV=0.0, ms_eV=ratio, use_bose=False)
+        q_exact = quad(
+            lambda x: x**7 * sqrt(max(1. - (2. * ratio / x)**2, 0.)) * kn(2, x),
+            2. * ratio, 100., epsabs=1.e-14, epsrel=1.e-12, limit=200
+        )[0] / (512. * pi**5)
+        close(q_code, q_exact, f"massive pair K2 at ms/T={ratio}", tol)
+    # Simultaneous finite (wp/T, ms/T) Bose check using unmapped GL in cos(theta)
+    p, wp_w = np.polynomial.legendre.leggauss(96)
+    p, wp_w = 0.5 * 55. * (1. + p), 0.5 * 55. * wp_w
+    xc, wc = np.polynomial.legendre.leggauss(48)
+    for a, b, presc in [(0.3, 0.5, "cm"), (0.3, 0.5, "fluid")]:
+        e = np.hypot(p, a)
+        h = wp_w * p**2 / (e * np.expm1(e))
+        A, B = e[:, None] * e[None, :], p[:, None] * p[None, :]
+        W = h[:, None] * h[None, :] * (e[:, None] + e[None, :])
+        cmax = np.clip((a * a + A - 2. * b * b) / B, -1., 1.)
+        integ = np.zeros_like(A)
+        for x, w in zip(xc, wc):
+            c = -1. + 0.5 * (1. + cmax) * (1. + x)
+            d = A - B * c
+            ps = np.sqrt(np.maximum(1. - 2. * b * b / (a * a + d), 0.))
+            amp = 8. * d**2 if presc == "cm" else 4. * (d**2 + (A * c - B)**2)
+            integ += 0.5 * (1. + cmax) * w * ps * amp
+        q_ind = float(np.sum(integ * W) / (1024. * pi**5))
+        q_code = pp.pair_prod_Q_M4(1.0, wp_eV=a, ms_eV=b, use_bose=True, prescription=presc)
+        close(q_code, q_ind, f"finite (wp={a},ms={b}) {presc}", 2.e-7)
+    print("Massive pair-production K_2 and finite-(wp,ms) cross-checks passed")
+
+
+def check_analytic_primakoff(cham, raw):
+    """Verify 64-pt GL Primakoff integrals against the exact closed-form I(u, v)."""
+    import chameleon_bounds as cb
+    alpha = 1. / 137.035999084
+    def i_analytic(u, v):
+        def term(x):
+            out = np.empty_like(x, dtype=float)
+            m1 = x <= 1. + 1.e-15
+            mb = x >= 1.e4
+            mm = ~(m1 | mb)
+            out[m1] = 2.
+            xm = x[mm]
+            out[mm] = 2. * xm + (1. - xm * xm) * np.log((xm + 1.) / (xm - 1.))
+            xb = x[mb]
+            out[mb] = (4. / 3.) / xb + (4. / 15.) / xb**3 + (4. / 35.) / xb**5
+            return out
+        return (term(u) - term(u + v)) / v
+
+    rf = np.geomspace(0.0015, 0.985, 400)
+    r = np.interp(rf, raw["rFrac"], raw["r"])
+    T = np.interp(rf, raw["rFrac"], raw["T"])
+    rho = np.interp(rf, raw["rFrac"], raw["rho"])
+    wp2 = np.interp(rf, raw["rFrac"], raw["wp"])**2
+    k2 = np.interp(rf, raw["rFrac"], raw["kappa"])**2
+    w_arr = np.geomspace(10., 30000., 300)
+    # Check n=2 (2.4 meV, light) and n=3 (1 ueV, crosses wp(r)) solar Primakoff vs exact analytic I(u,v)
+    for tag, n_key, n_val, lam in [("2.4meV", "2.0", 2., 2.4e-3), ("1ueV", "3.0", 3., 1.e-6)]:
+        src = 100. * rho / (MPL * 1.e9)
+        phi = (n_val * lam**(4. + n_val) / src)**(1. / (n_val + 1.))
+        m2 = (n_val + 1.) * src / phi
+        dN = np.zeros_like(w_arr)
+        pref = alpha / (4. * pi * (MPL * 1.e9)**2)
+        for iw, w in enumerate(w_arr):
+            mask = (w * w > wp2) & (w * w > m2) & (T > 0.)
+            if not np.any(mask):
+                continue
+            kg = np.sqrt(w * w - wp2[mask])
+            kp = np.sqrt(w * w - m2[mask])
+            u = kg / (2. * kp) + kp / (2. * kg)
+            v = k2[mask] / (2. * kg * kp)
+            xT = w / T[mask]
+            bose = np.where(xT < 500., 1. / np.expm1(np.clip(xT, 1.e-12, 500.)), 0.)
+            nZ = k2[mask] * T[mask] / (4. * pi * alpha)
+            y = np.zeros_like(r)
+            y[mask] = pref * r[mask]**2 * nZ * bose * w**2 * (kp / kg) * i_analytic(u, v)
+            dN[iw] = np.trapezoid(y, r)
+        L_sun_ev2 = LSUN / (ERG * 1.e-9 / (HBAR * 1.e9))
+        L_per_bg2 = np.trapezoid(w_arr * dN, w_arr)
+        mg_an = MPL / sqrt(0.03 * L_sun_ev2 / L_per_bg2)
+        mg_saved = cham["benchmarks"][tag][n_key]["Mg_primakoff_only_GeV"]
+        close(mg_saved, mg_an, f"solar Primakoff ({tag} n={n_key}) vs closed-form I(u,v)", 5.e-6)
+
+    # HB check at m=0 and m=22.58 keV (n=2, 1 ueV)
+    rho_hb = 1.e4 / RHO_FACTOR
+    Thb = 8.6e3
+    ne = rho_hb / (2. * 931.49410242e6)
+    nZ_hb = 3. * ne
+    k2_hb = 4. * pi * alpha * nZ_hb / Thb
+    wp2_hb = 4. * pi * alpha * ne / 510998.950
+    for m_eV in (0., 22580.):
+        eps_code, _, _ = cb.hb_primakoff_eps_per_bg2(m_eV=m_eV)
+        wmin = max(sqrt(wp2_hb), m_eV) * 1.0001
+        whb = np.geomspace(wmin, max(25. * Thb, wmin * 10.), 300)
+        kg = np.sqrt(whb**2 - wp2_hb)
+        kp = np.sqrt(whb**2 - m_eV**2)
+        u = kg / (2. * kp) + kp / (2. * kg)
+        v = k2_hb / (2. * kg * kp)
+        bose = 1. / np.expm1(np.clip(whb / Thb, 1.e-12, 500.))
+        q_an = np.trapezoid((alpha / (16. * pi**2 * (MPL * 1.e9)**2)) * nZ_hb * bose *
+                            whb**3 * (kp / kg) * i_analytic(u, v), whb)
+        eps_an = (q_an / rho_hb) * ((HBARC / HBAR)**2 / (HBAR * 1.e9))
+        close(eps_code, eps_an, f"HB Primakoff vs closed-form I(u,v) at m={m_eV}", 5.e-5)
+    print("Analytic closed-form Primakoff I(u,v) cross-checks passed (Sun and HB)")
+
+
+def check_symmetron_linear_and_magnetic(sym):
+    """Independently verify the 30 T tachocline shell and full-Sun symmetron levels (P + B)."""
+    alpha = 1. / 137.035999084
+    me_ev = 510998.950
+    mpl_ev = MPL * 1.e9
+    # Convert 1 Tesla to eV^2 in Heaviside-Lorentz units: B_HL = sqrt(2 u_B) = sqrt((1/mu0) * (hbar c)^3 / eV)
+    ev_to_j = ERG * 1.e-16  # ERG is erg/GeV, so erg/eV = ERG*1e-9, J/eV = ERG*1e-16
+    hbarc_m = HBARC * 1.e9 * 1.e-2  # eV m
+    t_to_ev2 = sqrt((1. / (4. * pi * 1.e-7 * ev_to_j)) * hbarc_m**3)
+    L_sun_ev2 = LSUN / (ERG * 1.e-9 / (HBAR * 1.e9))
+    R_sun_ev = 6.957e10 / (HBARC * 1.e9)
+
+    def i_analytic(u, v):
+        def term(x):
+            out = np.empty_like(x, dtype=float)
+            m1 = x <= 1. + 1.e-15
+            mb = x >= 1.e4
+            mm = ~(m1 | mb)
+            out[m1] = 2.
+            xm = x[mm]
+            out[mm] = 2. * xm + (1. - xm * xm) * np.log((xm + 1.) / (xm - 1.))
+            xb = x[mb]
+            out[mb] = (4. / 3.) / xb + (4. / 15.) / xb**3 + (4. / 35.) / xb**5
+            return out
+        return (term(u) - term(u + v)) / v
+
+    def gaunt(ztab, T_arr, w):
+        iT = np.clip(np.searchsorted(ztab[0, 1:], T_arr / me_ev), 0, ztab.shape[1] - 2)
+        iw = np.clip(np.searchsorted(ztab[1:, 0], w / T_arr), 0, ztab.shape[0] - 2)
+        return ztab[iw + 1, iT + 1]
+
+    with np.load(HERE/"data"/"agss09.npz") as ag:
+        z1, z2 = ag["Z1"], ag["Z2"]
+        rf = np.geomspace(0.0015, 0.985, 400)
+        g = {k: np.interp(rf, ag["rFrac"], ag[k])
+             for k in ("r", "T", "rho", "wp", "kappa", "ne", "nH", "nHe3", "nHe4")}
+    # Mid solar magnetic profile B(r) in eV^2
+    B = np.zeros_like(rf)
+    r0 = 0.712
+    lam_b = 1. + 10. * r0
+    K0 = (1. + lam_b) * (1. + 1. / lam_b)**lam_b
+    m0 = rf < r0
+    x0 = rf[m0] / r0
+    B[m0] = 1600. * t_to_ev2 * K0 * x0**2 * (1. - x0**2)**lam_b
+    m1 = (rf > 0.712) & (rf < 0.752)
+    B[m1] = 27. * t_to_ev2 * (1. - ((rf[m1] - 0.732) / 0.02)**2)
+    m2 = (rf > 0.925) & (rf < 0.995)
+    B[m2] = 3.5 * t_to_ev2 * (1. - ((rf[m2] - 0.96) / 0.035)**2)
+
+    w_arr = np.geomspace(10., 30000., 300)
+    it = int(np.argmin(np.abs(rf - 0.70)))
+    mu = 1.e-3
+    for label, rec in [("reference", sym["reference_1meV_bm1e15"]),
+                       ("near_tach", sym["benchmarks"]["1meV"]["near_tach_cut"])]:
+        bm = rec["beta_m"]
+        rs = (mu * mpl_ev)**2 / bm
+        # 30 T tachocline shell
+        rho_t = g["rho"][it]
+        sphi_t = mu * sqrt(1. - rho_t / rs)
+        ms2_t = 2. * mu**2 * (1. - rho_t / rs)
+        T_t, ne_t, wp2_t = g["T"][it], g["ne"][it], g["wp"][it]**2
+        nH_t, nHe_t = g["nH"][it], g["nHe3"][it] + g["nHe4"][it]
+        cut = (w_arr**2 > max(wp2_t, ms2_t)) & (w_arr / T_t < 500.)
+        wc = w_arr[cut]
+        Tr = np.full_like(wc, T_t)
+        ions_t = nH_t * gaunt(z1, Tr, wc) + 4. * nHe_t * gaunt(z2, Tr, wc)
+        Gam_t = (64. * pi**2 * alpha**3 / (3. * me_ev**2 * wc**3) *
+                 sqrt(me_ev * ne_t**2 / (2. * pi * T_t)) * (-np.expm1(-wc / T_t)) * ions_t +
+                 8. * pi * alpha**2 * ne_t / (3. * me_ev**2))
+        dN_shell = np.zeros_like(w_arr)
+        dN_shell[cut] = ((sphi_t / mpl_ev)**2 * (2. * (2. / 3.) / (pi * mpl_ev**2)) *
+                         (0.7 * R_sun_ev)**2 * (0.01 * R_sun_ev) * (30. * t_to_ev2)**2 *
+                         wc * (wc**2 - ms2_t)**1.5 * Gam_t /
+                         (((wp2_t - ms2_t)**2 + (wc * Gam_t)**2) * np.expm1(wc / T_t)))
+        logD_shell = float(np.log10(sqrt(0.03 * L_sun_ev2 / np.trapezoid(w_arr * dN_shell, w_arr))))
+        close(rec["log10_bg_tach"], logD_shell, f"sym {label} 30T shell log10 D", 1.e-7)
+
+        # Full Sun P + B across broken zone rho < rs
+        br = g["rho"] < rs
+        x = g["rho"] / rs
+        ws = (mu * np.sqrt(np.maximum(1. - x, 0.)) / mpl_ev)**2
+        ms2 = mu**2 * np.where(br, 2. * (1. - x), x - 1.)
+        wp2, k2 = g["wp"]**2, g["kappa"]**2
+        dP, dB = np.zeros_like(w_arr), np.zeros_like(w_arr)
+        for iw, w in enumerate(w_arr):
+            mask = br & (w * w > wp2) & (w * w > ms2) & (g["T"] > 0.)
+            if not np.any(mask):
+                continue
+            rr, T_r, ne_r, ws_r = g["r"][mask], g["T"][mask], g["ne"][mask], ws[mask]
+            mg2, ms2r, k2r = wp2[mask], ms2[mask], k2[mask]
+            xT = w / T_r
+            bose = np.where(xT < 500., 1. / np.expm1(np.clip(xT, 1.e-12, 500.)), 0.)
+            kg, kp = np.sqrt(w * w - mg2), np.sqrt(w * w - ms2r)
+            u, v = kg / (2. * kp) + kp / (2. * kg), k2r / (2. * kg * kp)
+            nZ = k2r * T_r / (4. * pi * alpha)
+            yP = np.zeros_like(rf)
+            yP[mask] = (alpha / (4. * pi * mpl_ev**2)) * ws_r * rr**2 * nZ * bose * w**2 * (kp / kg) * i_analytic(u, v)
+            dP[iw] = np.trapezoid(yP, g["r"])
+            Br = B[mask]
+            if np.any(Br > 0.):
+                ions = g["nH"][mask] * gaunt(z1, T_r, w) + 4. * (g["nHe4"][mask] + g["nHe3"][mask]) * gaunt(z2, T_r, w)
+                Gam = (64. * pi**2 * alpha**3 / (3. * me_ev**2 * w**3) *
+                       np.sqrt(me_ev * ne_r**2 / (2. * pi * T_r)) * (-np.expm1(-np.clip(xT, 0., 500.))) * ions +
+                       8. * pi * alpha**2 * ne_r / (3. * me_ev**2))
+                yB = np.zeros_like(rf)
+                yB[mask] = (2. * 0.8 / (pi * mpl_ev**2)) * ws_r * rr**2 * Br**2 * w * (w * w - ms2r)**1.5 * Gam * bose / ((mg2 - ms2r)**2 + (w * Gam)**2)
+                dB[iw] = np.trapezoid(yB, g["r"])
+        LP = float(np.trapezoid(w_arr * dP, w_arr))
+        LB = float(np.trapezoid(w_arr * dB, w_arr))
+        logD_full = float(np.log10(sqrt(0.03 * L_sun_ev2 / (LP + LB))))
+        close(rec["log10_bg_full"], logD_full, f"sym {label} full-Sun log10 D", 1.e-6)
+        close(rec["gain_dex"], logD_shell - logD_full, f"sym {label} gain_dex", 1.e-5)
+        close(rec["L_P_over_L_B"], LP / LB, f"sym {label} L_P/L_B", 2.e-5)
+    print("Independent symmetron magnetic-shell and full-Sun (P+B) checks passed")
+
+
 def main():
     check_inputs()
     check_vertex()
@@ -494,10 +821,14 @@ def main():
     with np.load(HERE/"data"/"agss09.npz") as bundle:
         raw = {k: bundle[k] for k in ("r","T","rho","wp","kappa","rFrac","ne","nbar")}
     levels = check_normalization(sym, raw)
+    check_prior_comparisons(sym, raw)
+    check_massive_pair_bessel()
     columns = check_columns(sym, raw)
     check_windows(sym, columns, levels)
     check_recoil(cham)
     check_chameleons(cham, sym, raw)
+    check_analytic_primakoff(cham, raw)
+    check_symmetron_linear_and_magnetic(sym)
     check_transparent(cham,sym,raw)
     check_tables()
     print("All numerical and reporting checks passed.")

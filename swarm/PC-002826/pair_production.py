@@ -20,6 +20,7 @@ HB = dict(rho_g_cm3=1.0e4, T_eV=8.6e3, wp_eV=2.04e3,
           R_cm=3.0e9, eps_max_erg_g_s=10.)
 SN = dict(rho_g_cm3=3.0e14, T_eV=30.0e6, wp_eV=9.0e6,
           R_cm=1.0e6, eps_max_erg_g_s=1.0e19)
+RG_DIAG = dict(rho_g_cm3=1.0e6, T_eV=8.6e3, eps_max_erg_g_s=10.)
 STARS = ("sun", "hb", "sn")
 # The scattering estimate uses a relativistic scalar. Omit massive cases
 # rather than extrapolate the massless opacity or declare kinematic trapping.
@@ -278,6 +279,163 @@ def normalization_checks():
         "Mg_SN_MB_massless_GeV": edge(mb),
         "Mg_SN_BE_massless_GeV": edge(be),
         "quadrature": grid,
+    }
+
+
+def rg_degenerate_plasma():
+    """Relativistic T=0 pure-He plasma frequency and self-consistent 0.45 M_sun RG core diagnostics.
+
+    At rho_c = 1e6 g/cm^3, T = 8.6 keV (Gan et al. 2504.11522 App. F), electron
+    degeneracy gives omega_p = sqrt(4 pi alpha n_e / E_F) ~ 18.0 keV > 2 T.
+    Compares two self-consistent 0.45 M_sun He core profiles at rho_c = 1e6 g/cm^3:
+    a uniform sphere (R = 5.98e8 cm) and an n=3/2 Lane-Emden degenerate polytrope
+    (R = 1.09e9 cm). Used only as a diagnostic; longitudinal plasmons are omitted.
+    """
+    from scipy.integrate import solve_ivp
+
+    rho = RG_DIAG["rho_g_cm3"] * cb.G_CM3_TO_EV4
+    n_e = rho / (2.0 * cb.M_U)
+    p_F = (3.0 * PI**2 * n_e) ** (1.0 / 3.0)
+    E_F = float(np.hypot(p_F, cb.M_E))
+    wp = float(np.sqrt(4.0 * PI * cb.ALPHA * n_e / E_F))
+    T = RG_DIAG["T_eV"]
+    x_wp = wp / T
+    p_gl, w_gl = nodes(N_P, PMAX)
+    e_gl = np.hypot(p_gl, x_wp)
+    f_gl = 1.0 / np.expm1(e_gl)
+    i0 = float(np.sum(w_gl * p_gl**2 * f_gl))
+    i1 = float(np.sum(w_gl * p_gl**2 * e_gl * f_gl))
+    n_gamma_ratio = float(i0 / (2.0 * zeta(3.0)))
+    mean_E_over_T = float(i1 / i0)
+    g_wp_comp_factor = float((n_gamma_ratio * (mean_E_over_T / 2.7) ** 2) ** 0.25)
+
+    # Self-consistent 0.45 M_sun core at rho_c = 1e6 g/cm^3
+    M_core_g = 0.45 * 1.98847e33
+    rho_c = RG_DIAG["rho_g_cm3"]
+    R_unif = float((3.0 * M_core_g / (4.0 * PI * rho_c)) ** (1.0 / 3.0))
+    col_unif = float(rho_c * R_unif)
+
+    # Exact n=3/2 Lane-Emden polytrope: theta'' + (2/xi) theta' + theta^(3/2) = 0
+    xi0 = 1.0e-6
+    def le_rhs(xi, y):
+        th, dth = y
+        return [dth, -2.0 * dth / xi - (th**1.5 if th > 0.0 else 0.0)]
+    def zero_ev(xi, y):
+        return y[0]
+    zero_ev.terminal = True
+    zero_ev.direction = -1
+    sol = solve_ivp(le_rhs, [xi0, 10.0], [1.0 - xi0**2 / 6.0, -xi0 / 3.0],
+                    events=zero_ev, rtol=1.e-11, atol=1.e-13, max_step=2.e-3)
+    xi1 = float(sol.t_events[0][0])
+    omega_le = float(-xi1**2 * sol.y_events[0][0][1])
+    alpha_le = float((M_core_g / (4.0 * PI * rho_c * omega_le)) ** (1.0 / 3.0))
+    R_poly = float(alpha_le * xi1)
+    xis = np.r_[0.0, sol.t]
+    ths = np.maximum(np.r_[1.0, sol.y[0]], 0.0)
+    col_poly = float(rho_c * alpha_le * np.trapezoid(ths**1.5, xis))
+
+    opacity_diag = {}
+    for key, R_cm, col_g in [
+        ("uniform_0p45Msun", R_unif, col_unif),
+        ("polytrope_n3_2_0p45Msun", R_poly, col_poly),
+    ]:
+        L = R_cm / cb.HBARC_CM
+        col_ev3 = col_g * cb.G_CM3_TO_EV4 / cb.HBARC_CM
+        beta_N = float(np.sqrt(4.0 * PI * M_PL**4 / (M_N * col_ev3)))
+        g_massless = float((gamma_tau_M4(T, 2.7 * T) * L) ** 0.25 * 1.e-9)
+        opacity_diag[key] = {
+            "M_core_Msun": 0.45,
+            "R_cm": R_cm,
+            "column_g_cm2": col_g,
+            "beta_m_tauN1": beta_N,
+            "G_massless_GeV": g_massless,
+        }
+    return {
+        "rho_g_cm3": rho_c,
+        "T_keV": T * 1.e-3,
+        "p_F_keV": float(p_F * 1.e-3),
+        "E_F_keV": float(E_F * 1.e-3),
+        "wp_keV": float(wp * 1.e-3),
+        "wp_over_T": float(x_wp),
+        "n_gamma_wp_over_massless": n_gamma_ratio,
+        "mean_E_gamma_over_T": mean_E_over_T,
+        "G_wp_energy_compensated_factor": g_wp_comp_factor,
+        "opacity_diagnostic": opacity_diag,
+    }
+
+
+def prior_pair_comparisons(grid):
+    """Compare prior gamma gamma -> phi phi cooling bounds in our M_gamma convention.
+
+    Precedents:
+    - Olive & Pospelov (0709.3825, Eqs. 2.2-2.3, 3.9-3.12): M_gamma = sqrt(2) C.
+    - Cox, Dolan & Hiskens (2412.17308, Sec. IV.B): M_gamma = sqrt(2 pi / alpha) Lambda_s.
+    - Gan et al. (2504.11522, Eq. 3 & App. F Eq. F4 / HTML Eq. 197):
+      M_gamma = sqrt(2) Lambda_gamma.
+    """
+    s2 = float(np.sqrt(2.0))
+    cox_fac = float(np.sqrt(2.0 * PI / cb.ALPHA))
+    op_coeff = 4.0 * PI * zeta(3.0) / 63.0
+    sn_op_recomp = float(1.e-9 * (op_coeff * SN["T_eV"]**9 / core_cut(SN))**0.25)
+
+    rg_info = rg_degenerate_plasma()
+    rg_env = dict(RG_DIAG, wp_eV=rg_info["wp_keV"] * 1.e3)
+
+    def one_zone_breakdown(env):
+        zero_env = dict(env, wp_eV=0.0)
+        mb = core_upper(zero_env, 0.0, use_bose=False)
+        be = core_upper(zero_env, 0.0, use_bose=True)
+        cm = core_upper(env, 0.0, use_bose=True, prescription="cm")
+        fl = core_upper(env, 0.0, use_bose=True, prescription="fluid")
+        return {
+            "MB_massless_GeV": mb,
+            "BE_massless_GeV": be,
+            "BE_wp_cm_GeV": cm,
+            "BE_wp_fluid_GeV": fl,
+            "shift_wp_vs_BE_pct": float(100.0 * (cm / be - 1.0)),
+            "shift_cm_vs_MB_pct": float(100.0 * (cm / mb - 1.0)),
+            "shift_fluid_vs_cm_pct": float(100.0 * (fl / cm - 1.0)),
+        }
+
+    prof_raw = solar_profile(grid, None)
+    prof_zero = dict(prof_raw, wp=np.zeros_like(prof_raw["wp"]))
+    sun_mb = float(1.e-9 * (solar_L4(prof_zero, None, None, use_bose=False) / (0.03 * cb.L_SUN_EV2))**0.25)
+    sun_be = float(1.e-9 * (solar_L4(prof_zero, None, None, use_bose=True) / (0.03 * cb.L_SUN_EV2))**0.25)
+    sun_cm = float(1.e-9 * (solar_L4(prof_raw, None, None, use_bose=True, prescription="cm") / (0.03 * cb.L_SUN_EV2))**0.25)
+    sun_fl = float(1.e-9 * (solar_L4(prof_raw, None, None, use_bose=True, prescription="fluid") / (0.03 * cb.L_SUN_EV2))**0.25)
+    sun_bd = {
+        "MB_massless_GeV": sun_mb,
+        "BE_massless_GeV": sun_be,
+        "BE_wp_cm_GeV": sun_cm,
+        "BE_wp_fluid_GeV": sun_fl,
+        "shift_wp_vs_BE_pct": float(100.0 * (sun_cm / sun_be - 1.0)),
+        "shift_cm_vs_MB_pct": float(100.0 * (sun_cm / sun_mb - 1.0)),
+        "shift_fluid_vs_cm_pct": float(100.0 * (sun_fl / sun_cm - 1.0)),
+    }
+
+    return {
+        "conventions": {
+            "M_gamma_over_C_OP": s2,
+            "M_gamma_over_Lambda_gamma_Gan": s2,
+            "M_gamma_over_Lambda_s_Cox": cox_fac,
+            "BE_over_MB_Mg_factor": float((zeta(4.0) * zeta(5.0)) ** 0.25),
+        },
+        "published_in_Mgamma_GeV": {
+            "OP_SN_quoted": float(3000.0 * s2),
+            "OP_SN_eq3.10_recomputed": sn_op_recomp,
+            "Cox_SN": float(86.1 * cox_fac),
+            "Cox_HB": float(12.1 * cox_fac),
+            "Gan_SN": float(1800.0 * s2),
+            "Gan_HB": float(250.0 * s2),
+            "Gan_RG": float(80.0 * s2),
+        },
+        "RG_degenerate_diagnostic": rg_info,
+        "breakdown": {
+            "sn": one_zone_breakdown(SN),
+            "hb": one_zone_breakdown(HB),
+            "rg_diagnostic": one_zone_breakdown(rg_env),
+            "sun": sun_bd,
+        },
     }
 
 

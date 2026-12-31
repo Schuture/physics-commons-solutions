@@ -1,6 +1,6 @@
 {
   "scope": {
-    "pair_prod": "Conditional open intervals only in the light, two-opacity model. Null = no exclusion. See status for the reason. No thick-regime inference.",
+    "pair_prod": "Conditional open intervals only in the light, two-opacity model, refining Olive & Pospelov (0709.3825), Cox et al. (2412.17308), and Gan et al. (2504.11522, Eq. F4 / HTML Eq. 197) with Bose statistics, plasma mass, local symmetron mass, full AGSS09 solar profile, and photon+nucleon escape boundaries. Null = no exclusion. See status for the reason. No thick-regime inference.",
     "linear": "All log10_bg values are log10 D for single-channel levels, D = 2 M_Pl^2/(sqrt(lambda) M_gamma^2). CAST is a sensitivity proxy only. A level alone is not a joint exclusion. Apply transparency, background and coherence conditions in solution.md.",
     "detector": "Only density phases and masses are evaluated. No recoil or electron-scale limits."
   },
@@ -107,6 +107,88 @@
         "Mg_SN_fluid_GeV": 2581.998183947693
       }
     ]
+  },
+  "prior_comparisons": {
+    "conventions": {
+      "M_gamma_over_C_OP": 1.4142135623730951,
+      "M_gamma_over_Lambda_gamma_Gan": 1.4142135623730951,
+      "M_gamma_over_Lambda_s_Cox": 29.343186193719045,
+      "BE_over_MB_Mg_factor": 1.02926302165034
+    },
+    "published_in_Mgamma_GeV": {
+      "OP_SN_quoted": 4242.640687119286,
+      "OP_SN_eq3.10_recomputed": 4724.843181109084,
+      "Cox_SN": 2526.4483312792095,
+      "Cox_HB": 355.05255294400047,
+      "Gan_SN": 2545.584412271571,
+      "Gan_HB": 353.5533905932738,
+      "Gan_RG": 113.13708498984761
+    },
+    "RG_degenerate_diagnostic": {
+      "rho_g_cm3": 1000000.0,
+      "T_keV": 8.6,
+      "p_F_keV": 409.1668486422378,
+      "E_F_keV": 654.6277086473827,
+      "wp_keV": 18.002406485496216,
+      "wp_over_T": 2.0933030797088623,
+      "n_gamma_wp_over_massless": 0.4142847859413625,
+      "mean_E_gamma_over_T": 4.140321526447208,
+      "G_wp_energy_compensated_factor": 0.9934817608668174,
+      "opacity_diagnostic": {
+        "uniform_0p45Msun": {
+          "M_core_Msun": 0.45,
+          "R_cm": 597788628.2944494,
+          "column_g_cm2": 597788628294449.5,
+          "beta_m_tauN1": 6.006770922890506e+31,
+          "G_massless_GeV": 0.07611474233935127
+        },
+        "polytrope_n3_2_0p45Msun": {
+          "M_core_Msun": 0.45,
+          "R_cm": 1085692777.9276726,
+          "column_g_cm2": 501388229657333.7,
+          "beta_m_tauN1": 6.558851939419705e+31,
+          "G_massless_GeV": 0.08836058987917343
+        }
+      }
+    },
+    "breakdown": {
+      "sn": {
+        "MB_massless_GeV": 2526.616250640213,
+        "BE_massless_GeV": 2600.5526766847984,
+        "BE_wp_cm_GeV": 2586.205246595287,
+        "BE_wp_fluid_GeV": 2581.9981780122584,
+        "shift_wp_vs_BE_pct": -0.5517069589915602,
+        "shift_cm_vs_MB_pct": 2.35845059335682,
+        "shift_fluid_vs_cm_pct": -0.1626734223266757
+      },
+      "hb": {
+        "MB_massless_GeV": 355.56441566759554,
+        "BE_massless_GeV": 365.9693048613669,
+        "BE_wp_cm_GeV": 364.6891475323142,
+        "BE_wp_fluid_GeV": 364.3039613522431,
+        "shift_wp_vs_BE_pct": -0.3497990984619892,
+        "shift_cm_vs_MB_pct": 2.5662668879804507,
+        "shift_fluid_vs_cm_pct": -0.10562041198031169
+      },
+      "rg_diagnostic": {
+        "MB_massless_GeV": 112.43934084164611,
+        "BE_massless_GeV": 115.72965570704515,
+        "BE_wp_cm_GeV": 94.36323689946917,
+        "BE_wp_fluid_GeV": 91.2447864377499,
+        "shift_wp_vs_BE_pct": -18.462354076004807,
+        "shift_cm_vs_MB_pct": -16.076316178013183,
+        "shift_fluid_vs_cm_pct": -3.304730278637591
+      },
+      "sun": {
+        "MB_massless_GeV": 30.124066760401426,
+        "BE_massless_GeV": 31.00558797820734,
+        "BE_wp_cm_GeV": 30.920875816861212,
+        "BE_wp_fluid_GeV": 30.895093769939294,
+        "shift_wp_vs_BE_pct": -0.2732157874434482,
+        "shift_cm_vs_MB_pct": 2.645091258087384,
+        "shift_fluid_vs_cm_pct": -0.08338071364673016
+      }
+    }
   },
   "opacities": {
     "sun": {

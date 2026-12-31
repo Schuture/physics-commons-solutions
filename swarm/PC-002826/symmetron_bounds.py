@@ -144,7 +144,8 @@ def sym_hb_primakoff_bdv(mu_eV, beta_m):
 
 def sym_cast_recast_bdv(grid, z1, z2, mu_eV, beta_m, b_profile="mid", N_w=120):
     """
-    Flux-and-coherence-reweighted CAST 2018 GridPix recast for Z_2 symmetron.
+    Flux-and-coherence-reweighted CAST 2018 GridPix sensitivity proxy for Z_2
+    symmetron (proxy only, not a CAST exclusion).
     Model flux over the cut interval times the bore coherence factor.
     Only used for the light, coherent benchmarks specified in the text.
     """
@@ -302,8 +303,12 @@ def main():
 
     out = {
         "scope": {
-            "pair_prod": ("Conditional open intervals only in the light, two-opacity model. "
-                          "Null = no exclusion. See status for the reason. No thick-regime inference."),
+            "pair_prod": ("Conditional open intervals only in the light, two-opacity model, "
+                          "refining Olive & Pospelov (0709.3825), Cox et al. (2412.17308), and "
+                          "Gan et al. (2504.11522, Eq. F4 / HTML Eq. 197) with Bose statistics, "
+                          "plasma mass, local symmetron mass, full AGSS09 solar profile, and "
+                          "photon+nucleon escape boundaries. Null = no exclusion. See status "
+                          "for the reason. No thick-regime inference."),
             "linear": ("All log10_bg values are log10 D for single-channel levels, D = "
                        "2 M_Pl^2/(sqrt(lambda) M_gamma^2). CAST is a sensitivity proxy only. A level alone is not a joint exclusion. "
                        "Apply transparency, background and coherence conditions in solution.md."),
@@ -320,6 +325,7 @@ def main():
             "pair_grid": [pp.N_SUN, pp.N_P, pp.N_C, pp.PMAX],
         },
         "normalization": pp.normalization_checks(),
+        "prior_comparisons": pp.prior_pair_comparisons(solar),
         "opacities": op,
         "tauGamma_thermal_to_typical": pp.mean_opacity_ratio(),
         "pair_convergence": pp.convergence(solar),

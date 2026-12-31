@@ -100,7 +100,7 @@ def chameleon_landscape(cham):
 
 def symmetron_landscape(sym):
     fig, axes = plt.subplots(2, 2, figsize=(11.1, 8.4))
-    fig.subplots_adjust(left=.095, right=.975, bottom=.15, top=.81, hspace=.42, wspace=.23)
+    fig.subplots_adjust(left=.095, right=.975, bottom=.162, top=.81, hspace=.42, wspace=.23)
     header(fig, "Symmetron production and escape",
            "Upper panels show isolated linear levels. Lower panels require excess pair cooling and "
            r"$\tau_N+\tau_\gamma<1$.")
@@ -153,15 +153,17 @@ def symmetron_landscape(sym):
          [(BLUE, "Sun"), (RED, "HB"), (PURPLE, "SN1987A")]]
     h += [Line2D([], [], color=INK, lw=1.6, ls=ls, label=label) for ls, label in
           [("-", "Cooling edge"), ("--", "Escape edge"), (":", r"$\tau_N=1$")]]
-    fig.legend(handles=h, loc="lower left", bbox_to_anchor=(.085, .037), ncol=6, columnspacing=2.)
-    fig.text(.095, .016, "Bands assume light, dilute scalars with negligible additional opacity. "
-             "No cooling estimate is extended into an opaque core.", fontsize=9.3, color=GRAY)
+    fig.legend(handles=h, loc="lower left", bbox_to_anchor=(.085, .052), ncol=6, columnspacing=2.)
+    fig.text(.095, .028, "Bands assume light, dilute scalars with negligible additional opacity; no cooling estimate extends into an opaque core.",
+             fontsize=8.6, color=GRAY)
+    fig.text(.095, .008, "Pair windows refine Gan et al. (2504.11522, Eq. F4/197), Cox et al. (2412.17308) & OP (0709.3825) via Bose stats, plasma mass, AGSS09 & escape.",
+             fontsize=8.1, color=GRAY)
     save(fig, "symmetron_bounds_vs_betam")
 
 
 def worked_intervals(fig, model, example):
     """Separate photon tests within the transparent example ranges of §6.4."""
-    ax = fig.add_axes([.105, .134, .84, .182])
+    ax = fig.add_axes([.105, .148, .84, .180])
     if model == "chameleon":
         factor = 1.e9
         description = r"$n=4,\ \Lambda=2.4\ \mathrm{meV},\ \beta_m=100$"
@@ -202,8 +204,14 @@ def worked_intervals(fig, model, example):
                         va="center",ha="right",color=col, fontsize=9.5,weight="bold")
     ax.set_title("Photon-only exclusions in the tested range",loc="left")
     ax.set_title(description,loc="right",fontsize=10)
-    fig.text(.088,.035, "Each bar shows a separate test assuming negligible electron opacity. "
-             "Flat ends denote the chosen test scale.", color=GRAY,fontsize=9.3)
+    if model == "symmetron":
+        fig.text(.088, .036, "Each bar shows a separate test assuming negligible electron opacity. Flat ends denote the chosen test scale.",
+                 color=GRAY, fontsize=8.9)
+        fig.text(.088, .013, "SN pairs refines OP (0709.3825), Cox et al. (2412.17308) & Gan et al. (2504.11522, Eq. F4/197) with Bose stats, plasma mass & escape.",
+                 color=GRAY, fontsize=8.4)
+    else:
+        fig.text(.088,.035, "Each bar shows a separate test assuming negligible electron opacity. "
+                 "Flat ends denote the chosen test scale.", color=GRAY,fontsize=9.3)
 
 
 def relative_rate(model, power, recoil, example):
