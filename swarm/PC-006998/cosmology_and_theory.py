@@ -26,7 +26,9 @@ Physics included:
      Theta(r - R_ex) (with g_PY in UnifiedVoidModel.xi_vv_s_caseA, or sharp cut only
      in KacRiceVoidPredictor.xi_vv_s_caseA_kr) into an anisotropic redshift-space
      exclusion dip (quadrupole & hexadecapole at s ~ R_ex), plus joint xi_vg^{s,A}(s, mu)
-     with zero (M, Q).
+     using the full mean pairwise velocity v_12^{vg}(r) = v_{g<-v}(r) + v_{pull}(r)
+     (galaxy spherical-expansion outflow minus void-center peculiar-velocity pull
+     <delta_g(r) v_v(0).r_hat> with Desjacques W_vel(k)) and zero (M, Q).
   7. Case B (voids identified directly in the redshift-space tracer field delta_g^s):
      Combines exact anisotropic Gaussian-smoothed tracer-RSD moments and Chuang et al.
      (2017, arXiv:1605.05352) beta_v = f / b_g scaling with:
@@ -571,6 +573,15 @@ class UnifiedVoidModel:
         self._v_vm_r_tab = -(self.f / 2.0) * r * (np.maximum(1.0 + bar_xi_e, 1e-4) ** (2.0 / 3.0) - 1.0)
         # Also linear outflow velocity with Eulerian bias b_v_E(k) = 1 + b_v_L(k)
         self._v_vm_lin_tab = -(self.f / 3.0) * r * self._xi_vm_bar_L_tab
+        # Void-center peculiar-velocity pull term:
+        #   -<delta_g(r) v_v(0).r_hat> = -f b_g int (k dk / 2 pi^2) j1(kr) W_vel(k) P_L(k)
+        # Because Case A mocks displace void centers by v_v(0) as well as galaxies by v_g(r),
+        # the mean pairwise radial velocity <(v_g(r) - v_v(0)).r_hat> includes both galaxy outflow
+        # around the void and void-center pull toward surrounding galaxies, recovering the exact
+        # large-scale cross-Kaiser limit v_12^{vg}(r) -> -f (b_v^E + b_g) int k/(2pi^2) j1(kr) P_L dk.
+        self._v_void_pull_tab = -self.f * self.b_g * (j1 @ (wk * (self.k ** (-1)) * self.W_vel * self.Pk))
+        self._v_vg_r_tab = self._v_vm_r_tab + self._v_void_pull_tab
+        self._v_vg_lin_tab = self._v_vm_lin_tab + self._v_void_pull_tab
 
         # 5. Pairwise void-void mean velocity v_12^{vv}(r)/(aH) = -2 f int k/(2pi^2) j1(kr) bv(k) W_vel(k) P_L(k) dk
         # Wait: check sign! <v_12 . r_hat> = <(v_2 - v_1) . r_hat> where r = x_2 - x_1.
@@ -634,11 +645,40 @@ class UnifiedVoidModel:
             return self.b_g * np.interp(r_arr, self._r_tab, self._xi_vm_L_tab, right=0.0)
         return self.b_g * np.interp(r_arr, self._r_tab, self._xi_vm_r_tab, right=0.0)
 
-    def v_vg_r(self, r: np.ndarray, linear_vel: bool = False) -> np.ndarray:
+    def v_vg_r(self, r: np.ndarray, linear_vel: bool = False, include_void_pull: bool = True) -> np.ndarray:
+        """Mean pairwise radial velocity <(v_g(r) - v_v(0)).r_hat> / (aH) in h^-1 Mpc.
+
+        By default (include_void_pull=True), includes both galaxy spherical-expansion outflow
+        around the void center and the Desjacques (2008) void-center peculiar-velocity pull
+        -<delta_g(r) v_v(0).r_hat>. Setting include_void_pull=False gives the incomplete
+        stationary-center galaxy outflow only (for ablation).
+        """
         r_arr = np.asarray(r, dtype=float)
-        if linear_vel:
-            return np.interp(r_arr, self._r_tab, self._v_vm_lin_tab, right=0.0)
-        return np.interp(r_arr, self._r_tab, self._v_vm_r_tab, right=0.0)
+        if include_void_pull:
+            tab = self._v_vg_lin_tab if linear_vel else self._v_vg_r_tab
+        else:
+            tab = self._v_vm_lin_tab if linear_vel else self._v_vm_r_tab
+        return np.interp(r_arr, self._r_tab, tab, right=0.0)
+
+    def scale_velocity_amplitude(self, f_new: float) -> None:
+        """Rescale only the linear velocity-field amplitude f (v ~ f, Psi ~ f^2) at fixed
+        P_L(k) and fixed real-space density profiles (used in Exp 3 velocity-f / AP tests).
+        """
+        f_new = float(f_new)
+        sf = f_new / self.f if abs(self.f) > 1e-12 else 0.0
+        self.f = f_new
+        self.sigma_v_1d *= sf
+        self.sigma_m_1d *= sf
+        self._v_vm_r_tab = self._v_vm_r_tab * sf
+        self._v_vm_lin_tab = self._v_vm_lin_tab * sf
+        self._v_void_pull_tab = self._v_void_pull_tab * sf
+        self._v_vg_r_tab = self._v_vg_r_tab * sf
+        self._v_vg_lin_tab = self._v_vg_lin_tab * sf
+        self._v12_vv_tab = self._v12_vv_tab * sf
+        self._psi_vv_perp = self._psi_vv_perp * (sf ** 2)
+        self._psi_vv_para = self._psi_vv_para * (sf ** 2)
+        self._psi_vm_perp = self._psi_vm_perp * (sf ** 2)
+        self._psi_vm_para = self._psi_vm_para * (sf ** 2)
 
     def v12_vv_r(self, r: np.ndarray) -> np.ndarray:
         return np.interp(np.asarray(r, dtype=float), self._r_tab, self._v12_vv_tab, right=0.0)
@@ -728,11 +768,16 @@ class UnifiedVoidModel:
         s_para: np.ndarray,
         linear_profile: bool = False,
         linear_vel: bool = False,
+        include_void_pull: bool = True,
         sigma_scale: float = 1.0,
         y_half: float = 65.0,
         n_quad: int = 160,
     ) -> np.ndarray:
-        """Exact parameter-free Gaussian streaming model for xi_vg^{s,A}(s_perp, s_para)."""
+        """Exact parameter-free Gaussian streaming model for xi_vg^{s,A}(s_perp, s_para).
+
+        Uses the full pairwise mean velocity v_12^{vg}(r) = v_{g<-v}(r) + v_{pull}(r)
+        by default (include_void_pull=True).
+        """
         sp, sl = np.broadcast_arrays(np.asarray(s_perp, dtype=float), np.asarray(s_para, dtype=float))
         shape = sp.shape
         sp_f = sp.ravel()
@@ -745,7 +790,7 @@ class UnifiedVoidModel:
         r = np.hypot(sp_f[:, None], rp)
         mu_r = np.where(r > 1e-12, rp / r, 0.0)
         xi_r = self.xi_vg_r(r, linear_profile=linear_profile)
-        v_r = mu_r * self.v_vg_r(r, linear_vel=linear_vel)
+        v_r = mu_r * self.v_vg_r(r, linear_vel=linear_vel, include_void_pull=include_void_pull)
         sig = self.sigma_vg_para(r, mu_r) * sigma_scale
         G = np.exp(-0.5 * ((sl_f[:, None] - rp - v_r) / sig) ** 2) / (np.sqrt(2.0 * np.pi) * sig)
         return (np.sum(w * (1.0 + xi_r) * G, axis=1) - 1.0).reshape(shape)
@@ -848,6 +893,22 @@ class UnifiedVoidModel:
         c0 = (bv ** 2) * (1.0 + (2.0 / 3.0) * beta + (1.0 / 5.0) * beta ** 2)
         c2 = (bv ** 2) * ((4.0 / 3.0) * beta + (4.0 / 7.0) * beta ** 2)
         c4 = (bv ** 2) * ((8.0 / 35.0) * beta ** 2)
+        dlnk = np.gradient(self.lnk)
+        wk = self.dk_fac * dlnk
+        ks = np.asarray(s, dtype=float)[:, None] * self.k[None, :]
+        xi0 = c0 * (special.spherical_jn(0, ks) @ (wk * self.Pk))
+        xi2 = -c2 * (special.spherical_jn(2, ks) @ (wk * self.Pk))
+        xi4 = c4 * (special.spherical_jn(4, ks) @ (wk * self.Pk))
+        return xi0, xi2, xi4
+
+    def xi_vg_kaiser_multipoles(self, s: np.ndarray, b_v: float | None = None, b_g: float | None = None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Exact large-scale cross-Kaiser multipoles for P_vg^s(k,mu) = (b_v + f mu^2)(b_g + f mu^2) P_L(k)."""
+        bv = self.b_v_lin if b_v is None else float(b_v)
+        bg = self.b_g if b_g is None else float(b_g)
+        f = self.f
+        c0 = bv * bg + (1.0 / 3.0) * f * (bv + bg) + (1.0 / 5.0) * (f ** 2)
+        c2 = (2.0 / 3.0) * f * (bv + bg) + (4.0 / 7.0) * (f ** 2)
+        c4 = (8.0 / 35.0) * (f ** 2)
         dlnk = np.gradient(self.lnk)
         wk = self.dk_fac * dlnk
         ks = np.asarray(s, dtype=float)[:, None] * self.k[None, :]

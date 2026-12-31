@@ -66,7 +66,9 @@ def main():
     # Panel (1,0): xi_vg^s Monopoles (Case A & Case B)
     ax = axes[1, 0]
     ax.errorbar(s, mm["vgA0"], yerr=se["vgA0"], fmt="o", ms=4, color="#1f77b4", label=r"PM Case A $\xi_{vg,0}^s$")
-    ax.plot(s, th["vgA0"], "-", lw=2.0, color="#1f77b4", label=r"Theory A (sph. exp. + SM)")
+    ax.plot(s, th["vgA0"], "-", lw=2.0, color="#1f77b4", label=r"Theory A (pair vel. + SM)")
+    if "vgA0_nopull" in th:
+        ax.plot(s, th["vgA0_nopull"], ":", lw=1.3, color="#1f77b4", alpha=0.7, label=r"Case A (no void pull)")
     ax.errorbar(s + 0.7, mm["vgB0"], yerr=se["vgB0"], fmt="s", ms=3.8, color="#d62728", label=r"PM Case B $\xi_{vg,0}^s$")
     ax.plot(s, th["vgB0"], "--", lw=2.0, color="#d62728", label=r"Theory B (aniso cond. + SM)")
     ax.axhline(0, color="k", lw=0.7, alpha=0.4)
@@ -74,13 +76,15 @@ def main():
     ax.set_ylabel(r"$\xi_{vg,0}^s(s)$")
     ax.set_title(r"Void–matter cross-correlation monopole (zero $M,Q$, zero HSW)")
     ax.set_ylim(-0.92, 0.08)
-    ax.legend(fontsize=8, loc="lower right")
+    ax.legend(fontsize=7.6, loc="lower right")
     ax.grid(alpha=0.25)
 
     # Panel (1,1): xi_vg^s Quadrupoles (Case A & Case B)
     ax = axes[1, 1]
     ax.errorbar(s, mm["vgA2"], yerr=se["vgA2"], fmt="o", ms=4, color="#1f77b4", label=r"PM Case A $\xi_{vg,2}^s$")
-    ax.plot(s, th["vgA2"], "-", lw=2.0, color="#1f77b4", label=r"Theory A")
+    ax.plot(s, th["vgA2"], "-", lw=2.0, color="#1f77b4", label=r"Theory A (with void pull)")
+    if "vgA2_nopull" in th:
+        ax.plot(s, th["vgA2_nopull"], ":", lw=1.3, color="#1f77b4", alpha=0.7, label=r"Case A (no void pull)")
     ax.errorbar(s + 0.7, mm["vgB2"], yerr=se["vgB2"], fmt="s", ms=3.8, color="#d62728", label=r"PM Case B $\xi_{vg,2}^s$")
     ax.plot(s, th["vgB2"], "--", lw=2.0, color="#d62728", label=r"Theory B")
     ax.axhline(0, color="k", lw=0.7, alpha=0.4)
@@ -88,7 +92,7 @@ def main():
     ax.set_ylabel(r"$\xi_{vg,2}^s(s)$")
     ax.set_title(r"Void–matter cross-correlation quadrupole")
     ax.set_ylim(-0.06, 0.25)
-    ax.legend(fontsize=8, loc="upper right")
+    ax.legend(fontsize=7.6, loc="upper right")
     ax.grid(alpha=0.25)
 
     fig.tight_layout()
@@ -149,27 +153,30 @@ def main():
     fig.savefig(os.path.join(SCRIPT_DIR, "fig2_kacrice_biased_outofsample.png"), dpi=160)
     plt.close(fig)
 
-    # Figure 3: Formal Delta chi^2 = 2.30, 6.18 contours for rejected vgA model (5 bins, only f and eps_AP varied)
+    # Figure 3: Formal Delta chi^2 = 2.30, 6.18 contours for vgA (with void-center velocity pull)
     e3 = r["exp3_parameter_recovery"]
     surf_fits = [row for row in e3["fits"] if "surface" in row]
     if surf_fits:
         from scipy.interpolate import RectBivariateSpline
-        fig, ax = plt.subplots(1, 1, figsize=(7.0, 5.4))
+        fig, ax = plt.subplots(1, 1, figsize=(7.4, 5.6))
         cmap_c = {
-            "vgA_0_2_true_cosmo": ("#1f77b4", r"$\Omega_m^{\rm fid}=0.30$ (true)"),
-            "vgA_mismatched_OmFid025": ("#2ca02c", r"$\Omega_m^{\rm fid}=0.25$"),
-            "vgA_mismatched_OmFid035": ("#d62728", r"$\Omega_m^{\rm fid}=0.35$"),
+            "vgA_0_2_true_cosmo": ("#1f77b4", r"$\xi_{0+2}$, $\Omega_m^{\rm fid}=0.30$ (true)"),
+            "vgA_mismatched_OmFid025": ("#2ca02c", r"$\xi_{0+2}$, $\Omega_m^{\rm fid}=0.25$"),
+            "vgA_mismatched_OmFid035": ("#d62728", r"$\xi_{0+2}$, $\Omega_m^{\rm fid}=0.35$"),
+            "vgA_quad_only_true": ("#9467bd", r"$\xi_2$ only, $\Omega_m^{\rm fid}=0.30$ (true)"),
         }
-        for row in surf_fits:
-            lab = row["label"]
+        order_keys = ["vgA_0_2_true_cosmo", "vgA_mismatched_OmFid025", "vgA_mismatched_OmFid035", "vgA_quad_only_true"]
+        surf_map = {row["label"]: row for row in surf_fits}
+        for lab in [k for k in order_keys if k in surf_map] + [row["label"] for row in surf_fits if row["label"] not in order_keys]:
+            row = surf_map[lab]
             col, base_lbl = cmap_c.get(lab, ("#333333", lab))
             lbl = rf"{base_lbl} ($\chi^2_{{\rm min}}/\mathrm{{dof}}={row['chi2_min']:.1f}/{row['dof']}$)"
             fg = np.array(row["surface"]["fg"])
             eg = np.array(row["surface"]["eg"])
             c2 = np.array(row["surface"]["chi2"])
             sp = RectBivariateSpline(fg, eg, c2)
-            ff = np.linspace(fg[0], fg[-1], 161)
-            ee = np.linspace(eg[0], eg[-1], 161)
+            ff = np.linspace(fg[0], fg[-1], 241)
+            ee = np.linspace(eg[0], eg[-1], 241)
             c2f = sp(ff, ee)
             dc2 = c2f - np.min(c2f)
             ax.contour(ee, ff, dc2, levels=[2.30, 6.18], colors=[col], linestyles=["-", "--"], linewidths=[1.9, 1.2])
@@ -179,16 +186,16 @@ def main():
         ax.axvline(0.0, color="k", lw=0.7, alpha=0.3)
         ax.set_xlabel(r"AP distortion $\epsilon_{\rm AP} = (q_\parallel / q_\perp)^{1/3} - 1$")
         ax.set_ylabel(r"Velocity-field amplitude $f(z=0.5)$")
-        ax.set_title(r"$\xi_{vg,0+2}^{s,\rm A}$ formal $\Delta\chi^2=2.30, 6.18$ contours (model rejected; 5 bins, 24 boxes)")
+        ax.set_title(r"$\xi_{vg}^{s,\rm A}$ formal $\Delta\chi^2=2.30, 6.18$ contours (with void-center pull; 5 bins, 24 boxes)")
         ax.text(
             0.02, 0.03,
-            r"5 bins ($s = 22.5$–$62.5\,h^{-1}\,\mathrm{Mpc}$); only velocity $f$ & $\epsilon_{\rm AP}$ varied; $p<10^{-11}$ (formal contours, not valid coverage)",
+            r"5 bins ($s = 22.5$–$62.5\,h^{-1}\,\mathrm{Mpc}$); only velocity $f$ & $\epsilon_{\rm AP}$ varied; $\xi_{0+2}$ rejected ($p<7\times 10^{-4}$) & biased",
             transform=ax.transAxes, fontsize=7.2, color="#333333",
             bbox=dict(boxstyle="round,pad=0.25", facecolor="white", alpha=0.88, edgecolor="#cccccc"),
         )
-        ax.set_xlim(-0.012, 0.012)
-        ax.set_ylim(0.62, 0.88)
-        ax.legend(fontsize=8.0, loc="upper left")
+        ax.set_xlim(-0.017, 0.010)
+        ax.set_ylim(0.58, 1.04)
+        ax.legend(fontsize=7.8, loc="upper right")
         ax.grid(alpha=0.25)
         fig.tight_layout()
         fig.savefig(os.path.join(SCRIPT_DIR, "fig3_recovery_contours.png"), dpi=160)

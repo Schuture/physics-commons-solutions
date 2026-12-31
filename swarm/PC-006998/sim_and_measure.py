@@ -690,6 +690,85 @@ def _pair_vel_profile(
     return cnt, vsum, v2sum
 
 
+@njit(cache=True)
+def _pair_vel_decomp(
+    p1: np.ndarray, v1: np.ndarray,
+    p2: np.ndarray, v2: np.ndarray,
+    L: float, r_edges: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Decompose void-galaxy pairwise velocity into <v2.r_hat>, <-v1.r_hat>,
+    and radial/transverse 1D relative velocity second moments in a single pass.
+    """
+    nr = r_edges.shape[0] - 1
+    r_max = r_edges[-1]
+    r0 = r_edges[0]
+    dr = r_edges[1] - r_edges[0]
+    cnt = np.zeros(nr, dtype=np.int64)
+    vg_sum = np.zeros(nr, dtype=np.float64)
+    vv_sum = np.zeros(nr, dtype=np.float64)
+    vr2_sum = np.zeros(nr, dtype=np.float64)
+    vt2_sum = np.zeros(nr, dtype=np.float64)
+    n1 = p1.shape[0]; n2 = p2.shape[0]
+    if n1 == 0 or n2 == 0:
+        return cnt, vg_sum, vv_sum, vr2_sum, vt2_sum
+    ncell = max(3, min(32, int(L / r_max)))
+    cell_sz = L / ncell
+    n_reach = int(np.ceil(r_max / cell_sz))
+    head = np.full((ncell, ncell, ncell), -1, dtype=np.int64)
+    nxt = np.full(n2, -1, dtype=np.int64)
+    for j in range(n2):
+        cx = int(p2[j, 0] / cell_sz) % ncell
+        cy = int(p2[j, 1] / cell_sz) % ncell
+        cz = int(p2[j, 2] / cell_sz) % ncell
+        nxt[j] = head[cx, cy, cz]
+        head[cx, cy, cz] = j
+    r_max2 = r_max * r_max
+    for i in range(n1):
+        xi, yi, zi = p1[i, 0], p1[i, 1], p1[i, 2]
+        vxi, vyi, vzi = v1[i, 0], v1[i, 1], v1[i, 2]
+        cx = int(xi / cell_sz) % ncell
+        cy = int(yi / cell_sz) % ncell
+        cz = int(zi / cell_sz) % ncell
+        for ox in range(-n_reach, n_reach + 1):
+            ix = (cx + ox) % ncell
+            for oy in range(-n_reach, n_reach + 1):
+                iy = (cy + oy) % ncell
+                for oz in range(-n_reach, n_reach + 1):
+                    iz = (cz + oz) % ncell
+                    j = head[ix, iy, iz]
+                    while j != -1:
+                        dx = p2[j, 0] - xi
+                        if dx > 0.5 * L: dx -= L
+                        elif dx < -0.5 * L: dx += L
+                        dy = p2[j, 1] - yi
+                        if dy > 0.5 * L: dy -= L
+                        elif dy < -0.5 * L: dy += L
+                        dz = p2[j, 2] - zi
+                        if dz > 0.5 * L: dz -= L
+                        elif dz < -0.5 * L: dz += L
+                        d2 = dx * dx + dy * dy + dz * dz
+                        if d2 < r_max2 and d2 > 1e-12:
+                            d = np.sqrt(d2)
+                            ib = int((d - r0) / dr)
+                            if 0 <= ib < nr:
+                                inv_d = 1.0 / d
+                                rx, ry, rz = dx * inv_d, dy * inv_d, dz * inv_d
+                                vg_r = v2[j, 0] * rx + v2[j, 1] * ry + v2[j, 2] * rz
+                                vv_r = -(vxi * rx + vyi * ry + vzi * rz)
+                                vr = vg_r + vv_r
+                                dvx = v2[j, 0] - vxi
+                                dvy = v2[j, 1] - vyi
+                                dvz = v2[j, 2] - vzi
+                                vt2 = 0.5 * max(dvx * dvx + dvy * dvy + dvz * dvz - vr * vr, 0.0)
+                                cnt[ib] += 1
+                                vg_sum[ib] += vg_r
+                                vv_sum[ib] += vv_r
+                                vr2_sum[ib] += vr * vr
+                                vt2_sum[ib] += vt2
+                        j = nxt[j]
+    return cnt, vg_sum, vv_sum, vr2_sum, vt2_sum
+
+
 def measure_xi_s_mu_and_multipoles(
     p1: np.ndarray,
     p2: np.ndarray,
