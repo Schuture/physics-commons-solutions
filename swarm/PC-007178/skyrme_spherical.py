@@ -156,8 +156,15 @@ def solve_radial_lj(r, dr, l, B, U, W, n_want):
     off = -Bp / (dr * dr)
     k = min(n_want, N)
     evals, evecs = eigh_tridiagonal(diag, off, select="i", select_range=(0, k - 1))
-    # Normalize int |u|^2 dr = 1
+    # Normalize int |u|^2 dr = 1 and enforce standard HO radial sign convention u(r -> 0) > 0
+    # (so <u_Sky | r R_HO> > 0 for all valence orbitals, matching common_basis_ptsm.py & exact_isovector_1p1h.py).
     evecs /= math.sqrt(dr)
+    for col in range(evecs.shape[1]):
+        u_col = evecs[:, col]
+        thr = 1e-12 * float(np.max(np.abs(u_col)))
+        idx0 = int(np.argmax(np.abs(u_col) > thr))
+        if u_col[idx0] < 0.0:
+            evecs[:, col] = -u_col
     return evals, evecs
 
 
