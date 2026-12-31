@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Generate publication-quality diagnostic figures for PC-010936 (revised for full pixel-level
-PRISM comparison with stated noise floors & flux-calibration polynomials, and exact Jakobsen+22
-Table 4 filter-specific G140M/G140H F070LP & F100LP throughput and exposure times).
+"""Generate publication-quality diagnostic figures for PC-010936 (revised for continuous worst-case
+f_esc=0 impostor search, converged refined 5D fitting grid, full pixel-level PRISM comparison with
+stated noise floors & flux-calibration polynomials, and exact Jakobsen+22 Table 4 filter-specific
+G140M/G140H F070LP & F100LP throughput and exposure times).
 """
 import argparse
 import json
@@ -21,11 +22,11 @@ import full_prism_grating as FPG
 
 plt.rcParams.update({
     "font.size": 10,
-    "axes.titlesize": 10.8,
-    "axes.labelsize": 10.2,
-    "legend.fontsize": 8.0,
-    "xtick.labelsize": 8.8,
-    "ytick.labelsize": 8.8,
+    "axes.titlesize": 10.6,
+    "axes.labelsize": 10.0,
+    "legend.fontsize": 7.8,
+    "xtick.labelsize": 8.6,
+    "ytick.labelsize": 8.6,
     "figure.dpi": 150,
     "savefig.bbox": "tight",
     "lines.linewidth": 1.6,
@@ -33,10 +34,14 @@ plt.rcParams.update({
 
 
 def fig1_degeneracy_and_profiles(sb99, bpass, summary, fig_dir):
-    fig = plt.figure(figsize=(14.0, 6.6))
-    gs = fig.add_gridspec(2, 2, width_ratios=[1.0, 1.4], height_ratios=[1.05, 1.0], hspace=0.36, wspace=0.26)
+    fpg = summary["full_prism_and_filters"]
+    c6 = fpg["continuous_impostor_archetypes"]["A_adv_imp_cont_z6"]
+    c6_chi2 = fpg["continuous_impostor_search"]["prism_only"]["z6"]["m25_matched"]["flr5_cal5"]["chi2"]
 
-    # Left panel: (beta_UV, EW_Hb) summary degeneracy plane showing BOTH AdvImp_sum and AdvImp_PRISM
+    fig = plt.figure(figsize=(14.4, 6.8))
+    gs = fig.add_gridspec(2, 2, width_ratios=[1.0, 1.42], height_ratios=[1.05, 1.0], hspace=0.38, wspace=0.26)
+
+    # Left panel: (beta_UV, EW_Hb) degeneracy plane showing AdvImp_sum, AdvImp_grid, and continuous AdvImp_cont
     ax = fig.add_subplot(gs[:, 0])
     for ebv, ls, lbl in [(0.0, "-", "Ongoing leaker, E(B-V)=0"), (0.04, "--", "Ongoing leaker, E(B-V)=0.04")]:
         fes = np.linspace(0, 1, 21)
@@ -60,62 +65,68 @@ def fig1_degeneracy_and_profiles(sb99, bpass, summary, fig_dir):
         ax.plot(bs, ews, color="#17becf", lw=1.7, linestyle="-.", label="BPASS v2.2.1 bin, E(B-V)=0")
 
     for D, col, mk in [(3, "#ff7f0e", "o"), (5, "#d62728", "s"), (10, "#9467bd", "^"), (100, "#8c564b", "D")]:
-        tqs = [2, 4, 6, 8, 10, 15, 20, 30, 50]
+        tqs = [2, 2.6, 4, 6, 8, 10, 15, 20, 30, 50]
         bs, ews = [], []
         for tq in tqs:
             o = sb99.observe_model(0.004, tq, D, 0.0, 0.0)
             bs.append(o["beta_uv"]); ews.append(o["ew_hb"])
-        ax.plot(bs, ews, color=col, marker=mk, ms=4.0, lw=1.15, alpha=0.9, label=f"Quenched f=0, D={D}x")
+        ax.plot(bs, ews, color=col, marker=mk, ms=3.8, lw=1.15, alpha=0.9, label=f"Quenched f=0, D={D}x")
 
     o_pos = sb99.observe_model(0.004, 0.0, 1.0, 0.55, 0.02)
     o_adv_sum = sb99.observe_model(0.002, 20.0, 5.0, 0.0, 0.0)
-    o_adv_pr = sb99.observe_model(0.004, 6.0, 3.0, 0.0, 0.0)
-    ax.scatter([o_pos["beta_uv"]], [o_pos["ew_hb"]], s=130, marker="*", color="#0055cc", edgecolor="k", zorder=10, label="A1 leaker (f=0.55)")
-    ax.scatter([o_adv_sum["beta_uv"]], [o_adv_sum["ew_hb"]], s=80, marker="X", color="#cc0000", edgecolor="k", zorder=10, label="AdvImp_sum (tq=20, D=5)")
-    ax.scatter([o_adv_pr["beta_uv"]], [o_adv_pr["ew_hb"]], s=75, marker="D", color="#ff8800", edgecolor="k", zorder=10, label="AdvImp_PRISM (tq=6, D=3)")
+    o_adv_gr = sb99.observe_model(0.004, 6.0, 3.0, 0.0, 0.0)
+    o_adv_ct = sb99.observe_model(c6["z_val"], c6["tq"], c6["D"], 0.0, c6["ebv"])
+    ax.scatter([o_pos["beta_uv"]], [o_pos["ew_hb"]], s=135, marker="*", color="#0055cc", edgecolor="k", zorder=11, label="A1 leaker (f=0.55)")
+    ax.scatter([o_adv_sum["beta_uv"]], [o_adv_sum["ew_hb"]], s=75, marker="X", color="#cc0000", edgecolor="k", zorder=10, label="AdvImp_sum (tq=20, D=5)")
+    ax.scatter([o_adv_gr["beta_uv"]], [o_adv_gr["ew_hb"]], s=65, marker="D", color="#ff8800", edgecolor="k", zorder=10, label="AdvImp_grid (tq=6, D=3)")
+    ax.scatter([o_adv_ct["beta_uv"]], [o_adv_ct["ew_hb"]], s=85, marker="P", color="#11aa44", edgecolor="k", zorder=12,
+               label=f"AdvImp_cont (tq={c6['tq']:.2f}, D={c6['D']:.1f}, Z={c6['z_val']:.4f})")
     g25_b = [-2.58, -2.64, -2.56, -2.48, -2.59]
     g25_ew = [105, 83, 199, 67, 153]
-    ax.scatter(g25_b, g25_ew, s=34, marker="P", color="gold", edgecolor="k", lw=0.6, zorder=9, label="Giovinazzo+25 Table 4")
+    ax.scatter(g25_b, g25_ew, s=34, marker="p", color="gold", edgecolor="k", lw=0.6, zorder=9, label="Giovinazzo+25 Table 4")
     ax.errorbar([-2.80], [2.0], xerr=[0.20], fmt="v", color="black", ms=7, zorder=10, capsize=3, label="JADES-GS8-RL-1 (2501.09070)")
 
     ax.set_xlabel(r"Rest-UV Continuum Slope $\beta_{\rm UV}$ (Calzetti 1994 windows)")
     ax.set_ylabel(r"Rest-frame $\mathrm{EW}_0(\mathrm{H}\beta)$ [$\mathrm{\AA}$]")
-    ax.set_title(r"Summary-Observable Plane ($\beta_{\rm UV}$ vs. $\mathrm{EW}(\mathrm{H}\beta)$)")
+    ax.set_title(r"Degeneracy Plane ($\beta_{\rm UV}$ vs. $\mathrm{EW}(\mathrm{H}\beta)$)")
     ax.set_xlim(-3.05, -2.15)
     ax.set_ylim(-5, 215)
     ax.grid(alpha=0.25)
-    ax.legend(loc="upper right", fontsize=7.2, framealpha=0.92)
+    ax.legend(loc="upper right", fontsize=6.9, framealpha=0.92)
 
-    # Right top: FULL PIXEL-LEVEL PRISM ratio relative to A1 (showing why full PRISM breaks AdvImp_sum!)
+    # Right top: FULL PIXEL-LEVEL PRISM ratio relative to A1 showing why continuous AdvImp_cont collapses residuals!
     ax1 = fig.add_subplot(gs[0, 1])
     pr6 = FPG.FullPrismGrid(sb99, 6.0, [0, 6, 20], [1, 3, 5], [0.002, 0.004], [0.0, 0.55], [0.0, 0.02], lam_rest_min=1300.0)
     y_a1 = pr6.observe_model(sb99, 0.004, 0.0, 1.0, 0.55, 0.02)
     y_sum = pr6.observe_model(sb99, 0.002, 20.0, 5.0, 0.0, 0.0)
-    y_pr = pr6.observe_model(sb99, 0.004, 6.0, 3.0, 0.0, 0.0)
+    y_gr = pr6.observe_model(sb99, 0.004, 6.0, 3.0, 0.0, 0.0)
+    y_ct = pr6.observe_model(sb99, c6["z_val"], c6["tq"], c6["D"], 0.0, c6["ebv"])
     sig5, _ = pr6.sigma_vec(y_a1, 25.0, 4.77, noise_floor=0.05)
     lr = pr6.lr_A
-    ax1.axhline(0.0, color="#1f77b4", lw=1.1, ls="-")
+    ax1.axhline(0.0, color="#1f77b4", lw=1.0, ls="-")
     ax1.fill_between(lr, -100 * sig5 / y_a1, 100 * sig5 / y_a1, color="#1f77b4", alpha=0.14, label=r"$\pm 1\sigma$ PRISM (m=25, 4.77h, 5% floor)")
-    ax1.plot(lr, 100 * (y_sum / y_a1 - 1.0), color="#cc0000", ls="--", lw=1.6, label=r"AdvImp_sum (tq=20, D=5, Z=0.1 $Z_\odot$) / A1 - 1")
-    ax1.plot(lr, 100 * (y_pr / y_a1 - 1.0), color="#ff8800", ls="-", lw=1.6, label=r"AdvImp_PRISM (tq=6, D=3, Z=0.2 $Z_\odot$) / A1 - 1")
+    ax1.plot(lr, 100 * (y_sum / y_a1 - 1.0), color="#cc0000", ls="--", lw=1.4, label=r"AdvImp_sum (tq=20, D=5): $\chi^2=20.9$")
+    ax1.plot(lr, 100 * (y_gr / y_a1 - 1.0), color="#ff8800", ls=":", lw=1.5, label=r"AdvImp_grid (tq=6, D=3): $\chi^2=8.6$")
+    ax1.plot(lr, 100 * (y_ct / y_a1 - 1.0), color="#11aa44", ls="-", lw=2.0,
+             label=rf"AdvImp_cont (tq={c6['tq']:.2f}, D={c6['D']:.1f}, Z={c6['z_val']:.4f}): $\chi^2={c6_chi2:.2f}$")
     ax1.axvspan(3500, 4250, color="purple", alpha=0.08, lw=0)
-    ax1.text(3875, 16.5, "Balmer jump\nvs. break", fontsize=7.3, ha="center", va="top", color="purple")
+    ax1.text(3875, 16.5, "Balmer jump\nvs. break", fontsize=7.2, ha="center", va="top", color="purple")
     ax1.set_xlim(1300, 6950)
-    ax1.set_ylim(-14, 19)
+    ax1.set_ylim(-12, 18)
     ax1.set_xlabel(rf"Rest Wavelength [$\mathrm{{\AA}}$] (z=6 PRISM/CLEAR, {pr6.n_pix} pixels)")
     ax1.set_ylabel(r"$(F_\nu / F_\nu^{\rm A1} - 1)$ [%]")
-    ax1.set_title("Full Pixel-Level PRISM Residuals: Balmer Jump & UV–Optical Color Break AdvImp_sum")
+    ax1.set_title("Full Pixel-Level PRISM Residuals: Continuous tq~2.6 Myr Quench Nearly Erases Balmer/Color Signal")
     ax1.grid(alpha=0.22)
-    ax1.legend(loc="lower right", fontsize=7.2, framealpha=0.92)
+    ax1.legend(loc="lower right", fontsize=7.0, framealpha=0.92)
 
-    # Right bottom: Rest-UV profiles at ACTUAL z=6 G140M/F070LP R(lambda)=610-898 with filter bandpasses!
+    # Right bottom: Rest-UV profiles at ACTUAL z=6 G140M/F070LP R(lambda)=610-898
     ax2 = fig.add_subplot(gs[1, 1])
     _, c_um, _, lr_uv, R_m = FPG.build_grating_pixel_grid("G140M_F070LP", 6.0, 1225.0, 1800.0)
     K_m = E.convolve_variable_R_matrix(o_pos["wave_uv"] * 7e-4, c_um, R_m, R_native=sb99.r_native)
     for lbl, ob, col, ls in [
         ("A1 leaker (f=0.55)", o_pos, "#1f77b4", "-"),
         ("AdvImp_sum (tq=20, D=5)", o_adv_sum, "#cc0000", "--"),
-        ("AdvImp_PRISM (tq=6, D=3)", o_adv_pr, "#ff8800", "-."),
+        (f"AdvImp_cont (tq={c6['tq']:.2f}, D={c6['D']:.1f})", o_adv_ct, "#11aa44", "-."),
     ]:
         f_b = K_m @ ob["flux_uv"]
         yn, _ = E.continuum_normalize_uv(lr_uv, f_b)
@@ -124,7 +135,6 @@ def fig1_degeneracy_and_profiles(sb99, bpass, summary, fig_dir):
         lo = lam0 * (1.0 - vb / E.C_KMS); hi = lam0 * (1.0 + vr / E.C_KMS)
         if 1225 <= lam0 <= 1650:
             ax2.axvspan(lo, hi, color="gray", alpha=0.20, lw=0)
-    # Mark F100LP blue cut-on at 0.98 um -> 1400 A at z=6!
     ax2.axvspan(1225, 1400, color="#ffbb78", alpha=0.14, lw=0, zorder=0)
     ax2.axvline(1400, color="#aa5500", ls=":", lw=1.1)
     ax2.text(1312, 1.15, "Lost in F100LP\n(<0.98 μm at z=6)", fontsize=7.0, color="#aa5500", ha="center", va="top")
@@ -135,18 +145,18 @@ def fig1_degeneracy_and_profiles(sb99, bpass, summary, fig_dir):
     ax2.set_ylabel("Norm. Flux")
     ax2.set_title("Rest-UV Stellar Profiles at Real z=6 G140M/F070LP Resolution (gray = ISM-masked)")
     ax2.grid(alpha=0.2)
-    ax2.legend(loc="lower right", fontsize=7.2, framealpha=0.92)
+    ax2.legend(loc="lower right", fontsize=7.1, framealpha=0.92)
 
     fig.savefig(os.path.join(fig_dir, "fig1_degeneracy_and_profiles.png"))
     plt.close(fig)
 
 
 def fig2_fisher_resolution_snr(summary, exp_data, fig_dir):
-    fig, axes = plt.subplots(1, 3, figsize=(15.4, 4.7))
+    fig, axes = plt.subplots(1, 3, figsize=(15.4, 4.8))
     fpg = summary["full_prism_and_filters"]
     ff = fpg["fisher_full_prism"]
 
-    # Panel A: Full Pixel-Level PRISM vs +G140M Fisher sigma(f_esc) across noise floor & calibration models!
+    # Panel A: Full Pixel-Level PRISM vs +G140M Fisher sigma(f_esc) across noise floor & calibration models
     ax = axes[0]
     cal_keys = ["flr0_amp", "flr2_cal5", "flr5_amp", "flr5_cal5", "flr5_free_quad", "flr10_cal10"]
     cal_lbls = ["0%\namp", "2%\ncal5%", "5%\namp", "5%\ncal5%", "5%\nfreeQ", "10%\ncal10%"]
@@ -154,13 +164,12 @@ def fig2_fisher_resolution_snr(summary, exp_data, fig_dir):
     for cname, col, mk, lbl in [
         ("A1_z6_Z02",  "#1f77b4", "o", "A1 z=6 (Z=0.2 Z☉) PRISM"),
         ("A1_z6_Z005", "#2ca02c", "^", "A1 z=6 (Z=0.05 Z☉) PRISM"),
-        ("A1_z85_Z02", "#9467bd", "s", "A1 z=8.5 (full rank!) PRISM"),
+        ("A1_z85_Z02", "#9467bd", "s", "A1 z=8.5 (full rank) PRISM"),
     ]:
         yp = [ff[cname]["modes"][k]["prism_sig_fesc"] for k in cal_keys]
         yj = [ff[cname]["modes"][k]["prism_plus_G140M_sig_fesc"] for k in cal_keys]
         ax.plot(x, yp, color=col, marker=mk, ms=5.0, ls="-", label=lbl)
         ax.plot(x, yj, color=col, marker=mk, ms=4.0, ls="--", alpha=0.75, label=lbl.replace("PRISM", "+G140M"))
-    ax.axhline(summary["fisher"]["A1_ongoing_Z02"]["prism_only_sig"][2], color="gray", ls=":", lw=1.1, label="Legacy 4-summary PRISM (0.208)")
     ax.set_xticks(x); ax.set_xticklabels(cal_lbls, fontsize=7.8)
     ax.set_yscale("log")
     ax.set_ylim(0.005, 0.35)
@@ -195,31 +204,32 @@ def fig2_fisher_resolution_snr(summary, exp_data, fig_dir):
     ax.grid(alpha=0.25, which="both")
     ax.legend(fontsize=7.2, loc="upper right")
 
-    # Panel C: FIXED JWST EXPOSURE TIME comparison using EXACT Jakobsen+22 filter PCE & R(lam)!
+    # Panel C: FIXED JWST EXPOSURE TIME comparison on BOTH AdvImp_sum and continuous AdvImp_cont!
     ax = axes[2]
     fb = fpg["filter_wavelength_budget"]
-    # Compare UV-only Delta-chi^2 vs exposure time t_hr (scales linearly with t in detector-noise-limited regime!)
     t_hrs = np.geomspace(1.0, 100.0, 40)
-    for lbl, key, col, ls in [
-        ("z=6 G140M/F070LP (1225-1800 Å)", "z6_G140M_F070LP_t10h", "#1f77b4", "-"),
-        ("z=6 G140M/F100LP (1400-1980 Å)", "z6_G140M_F100LP_t10h", "#2ca02c", "-."),
-        ("z=6 G140M DUAL (split t/2+t/2)", "z6_G140M_DUAL_split_t10h", "#17becf", ":"),
-        ("z=6 G140H/F070LP (1225-1800 Å)", "z6_G140H_F070LP_t10h", "#ff7f0e", "--"),
-        ("z=8.5 G140M/F100LP (1300-1979 Å)", "z85_G140M_F100LP_t10h", "#9467bd", "-"),
-        ("z=8.5 G140H/F100LP (1300-1968 Å)", "z85_G140H_F100LP_t10h", "#d62728", "--"),
+    for lbl, key, metric, col, ls in [
+        ("z=6 G140M/F070LP vs origAdv",  "z6_G140M_F070LP_t10h",  "total_dchi2_vs_origAdv",  "#1f77b4", "-"),
+        ("z=6 G140H/F070LP vs origAdv",  "z6_G140H_F070LP_t10h",  "total_dchi2_vs_origAdv",  "#1f77b4", ":"),
+        ("z=6 G140M/F070LP vs contAdv",  "z6_G140M_F070LP_t10h",  "total_dchi2_vs_contAdv",  "#11aa44", "-"),
+        ("z=6 G140H/F070LP vs contAdv",  "z6_G140H_F070LP_t10h",  "total_dchi2_vs_contAdv",  "#ff7f0e", "--"),
+        ("z=8.5 G140M/F100LP vs contAdv","z85_G140M_F100LP_t10h", "total_dchi2_vs_contAdv",  "#9467bd", "-"),
+        ("z=8.5 G140M/F100LP vs jointAdv","z85_G140M_F100LP_t10h","total_dchi2_vs_jointAdv", "#d62728", "-."),
     ]:
-        d10 = fb[key]["total_dchi2_vs_origAdv"]
+        d10 = fb[key][metric]
         ax.plot(t_hrs, d10 * (t_hrs / 10.0), color=col, ls=ls, label=f"{lbl} ({d10:.1f}@10h)")
-    pr_c2 = fpg["full_prism_impostor_scan"]["z6"]["m25_matched"]["specs"]["flr5_cal5"]["origAdv_chi2"]
-    ax.axhline(pr_c2, color="black", ls=":", lw=1.1, label=f"Full PRISM (5%/5%, 4.77h): origAdv={pr_c2:.1f}")
+    pr_c2 = fpg["continuous_impostor_search"]["prism_only"]["z6"]["m25_matched"]["flr5_cal5"]["chi2"]
+    pr_fq = fpg["continuous_impostor_search"]["prism_only"]["z6"]["m25_matched"]["flr5_free_quad"]["chi2"]
+    ax.axhline(pr_c2, color="black", ls=":", lw=1.2, label=f"Full PRISM (5%/5%, 4.77h) contAdv={pr_c2:.2f}")
+    ax.axhline(pr_fq, color="gray", ls="--", lw=1.0, label=f"Full PRISM (freeQ, 4.77h) contAdv={pr_fq:.2f}")
     ax.set_xscale("log"); ax.set_yscale("log")
     ax.set_xlabel("On-Source Exposure Time [h, 3-shutter nod, m_AB=25]")
-    ax.set_ylabel(r"Rest-UV $\Delta\chi^2$ (A1 vs. AdvImp_sum, ISM-masked)")
-    ax.set_title("At Fixed JWST Time (Jakobsen+22 Filters): G140M Beats G140H")
-    ax.set_ylim(0.5, 250)
+    ax.set_ylabel(r"Rest-UV $\Delta\chi^2$ (ISM-masked)")
+    ax.set_title("Fixed-Time Grating Scaling vs. Continuous PRISM Floor")
+    ax.set_ylim(0.3, 200)
     ax.axvline(4.77, color="gray", ls=":", lw=0.8); ax.axvline(10.0, color="gray", ls=":", lw=0.8)
     ax.grid(alpha=0.25, which="both")
-    ax.legend(fontsize=6.5, loc="lower right")
+    ax.legend(fontsize=6.2, loc="lower right")
     fig.tight_layout()
     fig.savefig(os.path.join(fig_dir, "fig2_fisher_resolution_snr.png"))
     plt.close(fig)
@@ -227,21 +237,23 @@ def fig2_fisher_resolution_snr(summary, exp_data, fig_dir):
 
 def fig3_joint_posteriors(contours_npz, summary, fig_dir):
     cd = np.load(contours_npz)
-    tq = cd["tq_grid"]
+    tq = cd["tq_grid_ref"]
     fe = cd["fesc_grid"]
-    cstats = summary["full_prism_and_filters"]["contour_stats"]
+    fpg = summary["full_prism_and_filters"]
+    cstats = fpg["contour_stats"]
+    c6 = fpg["continuous_impostor_archetypes"]["A_adv_imp_cont_z6"]
     archs = [
-        ("A1_leaker_Z02",   "A1: Ongoing Leaker (tq=0, f=0.55)",    0.0,  0.55),
-        ("A_adv_imp_sum",   "AdvImp_sum (tq=20, D=5, f=0)",         20.0, 0.00),
-        ("A_adv_imp_prism", "AdvImp_PRISM (tq=6, D=3, f=0)",        6.0,  0.00),
-        ("A5_RL1_burst",    "A5: JADES-GS8-RL-1 (z=8.5, tq=30, f=0.5)", 30.0, 0.50),
+        ("A1_leaker_Z02",     "A1: Ongoing Leaker (tq=0, f=0.55)",                           0.0,      0.55),
+        ("A_adv_imp_sum",     "AdvImp_sum (tq=20, D=5, f=0)",                                20.0,     0.00),
+        ("A_adv_imp_cont_z6", f"AdvImp_cont (tq={c6['tq']:.2f}, D={c6['D']:.1f}, f=0)",      c6["tq"], 0.00),
+        ("A5_RL1_burst",      "A5: JADES-GS8-RL-1 (z=8.5, tq=30, f=0.5)",                    30.0,     0.50),
     ]
     rows = [
-        ("fullPRISM_cal5",              "PRISM_cal5",       "Full PRISM\n(5% flr, 5% cal, 10h)"),
-        ("fullPRISM_freeq",             "PRISM_freeq",      "Full PRISM\n(5% flr, free quad, 10h)"),
-        ("fullPRISM_freeq_plus_G140M",  "PRISM_freeq_G140M","PRISM (free quad)\n+ G140M (10h, ISM-m)"),
+        ("fullPRISM_cal5",              "PRISM_cal5",        "Full PRISM\n(5% flr, 5% cal, 10h)"),
+        ("fullPRISM_cal5_plus_G140M",   "PRISM_cal5_G140M",  "PRISM (5%/5%)\n+ G140M (10h, ISM-m)"),
+        ("fullPRISM_freeq_plus_G140M",  "PRISM_freeq_G140M", "PRISM (free quad)\n+ G140M (10h, ISM-m)"),
     ]
-    fig, axes = plt.subplots(3, 4, figsize=(15.5, 9.4), sharex=True, sharey=True)
+    fig, axes = plt.subplots(3, 4, figsize=(15.6, 9.5), sharex=True, sharey=True)
     for j, (ak, title, t_true, f_true) in enumerate(archs):
         for i, (ckey, skey, rlbl) in enumerate(rows):
             ax = axes[i, j]
@@ -255,81 +267,82 @@ def fig3_joint_posteriors(contours_npz, summary, fig_dir):
                     transform=ax.transAxes, va="top", ha="left", fontsize=7.4, color="white",
                     bbox=dict(boxstyle="round,pad=0.25", fc="black", alpha=0.58, lw=0))
             if i == 0:
-                ax.set_title(title, fontsize=9.0)
+                ax.set_title(title, fontsize=8.8)
             if j == 0:
-                ax.set_ylabel(f"{rlbl}\nEscape fraction $f_{{\\rm esc}}$", fontsize=8.8)
+                ax.set_ylabel(f"{rlbl}\nEscape fraction $f_{{\\rm esc}}$", fontsize=8.6)
             if i == 2:
-                tick_idx = [0, 3, 5, 8, 11, 13, 16]
+                tick_idx = [0, 2, 3, 4, 6, 9, 11, 12, 14]
                 ax.set_xticks(tick_idx)
-                ax.set_xticklabels([f"{int(tq[x])}" for x in tick_idx], fontsize=8)
+                ax.set_xticklabels([f"{tq[x]:g}" for x in tick_idx], fontsize=7.6)
                 ax.set_xlabel(r"Quenching lookback $t_{\rm quench}$ [Myr]")
-    fig.suptitle(r"Exact 5D Posteriors $P(t_{\rm quench}, f_{\rm esc}\mid d)$ at $m_{\rm AB}=25$, $t=10$ h (z=6 G140M/F070LP; z=8.5 G140M/F100LP)", y=0.99, fontsize=11.5)
+    fig.suptitle(r"Converged 5D Posteriors (refined grid) $P(t_{\rm quench}, f_{\rm esc}\mid d)$ at $m_{\rm AB}=25$, $t=10$ h (z=6 G140M/F070LP; z=8.5 G140M/F100LP)", y=0.99, fontsize=11.0)
     fig.tight_layout(rect=[0, 0, 1, 0.965])
     fig.savefig(os.path.join(fig_dir, "fig3_joint_posteriors_contours.png"))
     plt.close(fig)
 
 
 def fig4_roc_and_features(summary, fig_dir):
-    fig, axes = plt.subplots(1, 2, figsize=(14.0, 5.2))
+    fig, axes = plt.subplots(1, 2, figsize=(14.4, 5.4))
     fpg = summary["full_prism_and_filters"]
     mc = fpg["matched_time_mc"]
+    mc_coarse = fpg["coarse_grid_cont_impostor_mc"]
 
-    # Left panel: Matched-Exposure-Time 5D Bayes-Factor ROC/AUC across PRISM cal regimes vs +G140M
+    # Left panel: Matched-Time 5D Bayes-Factor ROC/AUC against continuous AdvImp_cont (coarse vs refined, PRISM vs +G140M)
     ax = axes[0]
     cals = ["flr0_amp", "flr2_cal5", "flr5_cal5", "flr5_free_quad", "flr10_cal10"]
     xlbl = ["0%\namp", "2%\ncal5%", "5%\ncal5%", "5%\nfreeQ", "10%\ncal10%"]
     x = np.arange(len(cals))
     curves = [
-        ("z6_origAdv_m25_t4p77h",  "prism_only", None,           "#1f77b4", "-",  "o", "z=6 origAdv (4.77h): Full PRISM"),
-        ("z6_prismAdv_m25_t10h",   "prism_only", None,           "#d62728", "-",  "s", "z=6 prismAdv tq=6 (10h): Full PRISM"),
-        ("z6_prismAdv_m25_t10h",   "joint",      "G140M_F070LP", "#2ca02c", "--", "^", "z=6 prismAdv (10h): PRISM + G140M/F070LP"),
-        ("z85_origAdv_m25_t5p22h", "prism_only", None,           "#9467bd", "-.", "D", "z=8.5 origAdv (5.22h): Full PRISM"),
-        ("z85_prismAdv_m25_t10h",  "prism_only", None,           "#ff7f0e", "-",  "v", "z=8.5 prismAdv tq=6 (10h): Full PRISM"),
-        ("z85_prismAdv_m25_t10h",  "joint",      "G140M_F100LP", "#ff7f0e", ":",  "v", "z=8.5 prismAdv (10h): PRISM + G140M/F100LP"),
+        (mc,        "z6_origAdv_m25_t4p77h",  "prism_only", None,           "#1f77b4", "-",  "o", "z=6 origAdv tq=20 (4.77h): Full PRISM"),
+        (mc_coarse, "z6_contAdv_m25_t4p77h",  "prism_only", None,           "#888888", ":",  "x", "z=6 contAdv tq=2.63 (4.77h): PRISM (coarse 176k)"),
+        (mc,        "z6_contAdv_m25_t4p77h",  "prism_only", None,           "#d62728", "-",  "s", "z=6 contAdv (4.77h): Full PRISM (refined)"),
+        (mc,        "z6_contAdv_m25_t10h",    "prism_only", None,           "#ff7f0e", "-.", "s", "z=6 contAdv (10h): Full PRISM (refined)"),
+        (mc,        "z6_contAdv_m25_t10h",    "joint",      "G140M_F070LP", "#2ca02c", "--", "^", "z=6 contAdv (10h): PRISM + G140M/F070LP"),
+        (mc,        "z6_contAdv_m25_t19h",    "joint",      "G140M_F070LP", "#006622", "-",  "^", "z=6 contAdv (19.1h): PRISM + G140M/F070LP"),
+        (mc,        "z85_contAdv_m25_t10h",   "prism_only", None,           "#9467bd", "-.", "v", "z=8.5 contAdv (10h): Full PRISM (refined)"),
+        (mc,        "z85_contAdv_m25_t10h",   "joint",      "G140M_F100LP", "#9467bd", "--", "v", "z=8.5 contAdv (10h): PRISM + G140M/F100LP"),
     ]
-    for mkey, kind, gname, col, ls, mk, lbl in curves:
+    for src, mkey, kind, gname, col, ls, mk, lbl in curves:
         if kind == "prism_only":
-            ys = [mc[mkey]["prism_only"][c]["auc_B12"] for c in cals]
+            ys = [src[mkey]["prism_only"][c]["auc_B12"] for c in cals]
         else:
-            ys = [mc[mkey]["joint"][c][gname]["auc_B12"] for c in cals]
-        ax.plot(x, ys, color=col, ls=ls, marker=mk, ms=5.5, label=lbl)
-    # Reference horizontal lines for legacy 4-summary PRISM (0.635) and standalone G140M/F070LP UV-only NP bound
-    ax.axhline(0.635, color="gray", ls=":", lw=1.2, label="Legacy 4-summary PRISM AUC (0.635)")
-    g_uv4 = mc["z6_origAdv_m25_t4p77h"]["gratings_alone"]["G140M_F070LP"]["auc_NP_uv_only"]
-    ax.axhline(g_uv4, color="#17becf", ls="--", lw=1.1, label=f"G140M/F070LP UV-only NP (4.77h, origAdv={g_uv4:.3f})")
+            ys = [src[mkey]["joint"][c][gname]["auc_B12"] for c in cals]
+        ax.plot(x, ys, color=col, ls=ls, marker=mk, ms=5.2, label=lbl)
+    g_uv4 = mc["z6_contAdv_m25_t4p77h"]["gratings_alone"]["G140M_F070LP"]["auc_NP_uv_only"]
+    ax.axhline(g_uv4, color="#17becf", ls="--", lw=1.1, label=f"G140M/F070LP UV-only NP (4.77h, contAdv={g_uv4:.3f})")
     ax.set_xticks(x); ax.set_xticklabels(xlbl, fontsize=8.5)
     ax.set_ylim(0.58, 1.02)
     ax.set_ylabel("5D Bayes-Factor ROC / AUC (N_MC = 200)")
-    ax.set_title("Matched-Time Separation: Full PRISM vs. +G140M (m_AB=25)")
+    ax.set_title("Matched-Time Separation vs. Continuous tq~2.6 Myr Impostor (m_AB=25)")
     ax.grid(alpha=0.25)
-    ax.legend(fontsize=7.0, loc="lower left")
+    ax.legend(fontsize=6.7, loc="lower left")
 
-    # Right panel: Exact Jakobsen+22 Filter-Specific Per-Feature Delta-chi^2 at z=6, m=25, t=10h (ISM-masked)
+    # Right panel: Exact Jakobsen+22 Filter-Specific Per-Feature Delta-chi^2 at z=6, m=25, t=10h (origAdv vs contAdv)
     ax = axes[1]
     fb = fpg["filter_wavelength_budget"]
-    f07 = fb["z6_G140M_F070LP_t10h"]["features_vs_origAdv"]
-    f10 = fb["z6_G140M_F100LP_t10h"]["features_vs_origAdv"]
-    fdu = fb["z6_G140M_DUAL_split_t10h"]["features_vs_origAdv"]
+    f07_o = fb["z6_G140M_F070LP_t10h"]["features_vs_origAdv"]
+    f07_c = fb["z6_G140M_F070LP_t10h"]["features_vs_contAdv"]
+    f10_c = fb["z6_G140M_F100LP_t10h"]["features_vs_contAdv"]
     feats = [k for k in RE.FEATURES.keys() if k != "CIV_full"]
-    feats.sort(key=lambda k: max(f07[k], f10[k]), reverse=True)
+    feats.sort(key=lambda k: max(f07_o[k], f07_c[k]), reverse=True)
     y = np.arange(len(feats))
-    v07 = [max(f07[k], 1e-4) for k in feats]
-    v10 = [max(f10[k], 1e-4) for k in feats]
-    vdu = [max(fdu[k], 1e-4) for k in feats]
-    ax.barh(y - 0.25, v07, height=0.24, color="#1f77b4", label=f"G140M/F070LP 10h (tot={fb['z6_G140M_F070LP_t10h']['total_dchi2_vs_origAdv']:.1f})")
-    ax.barh(y,        v10, height=0.24, color="#2ca02c", label=f"G140M/F100LP 10h (tot={fb['z6_G140M_F100LP_t10h']['total_dchi2_vs_origAdv']:.1f})")
-    ax.barh(y + 0.25, vdu, height=0.24, color="#ff7f0e", label=f"G140M DUAL 5h+5h (tot={fb['z6_G140M_DUAL_split_t10h']['total_dchi2_vs_origAdv']:.1f})")
+    v_o  = [max(f07_o[k], 1e-4) for k in feats]
+    v_c7 = [max(f07_c[k], 1e-4) for k in feats]
+    v_c1 = [max(f10_c[k], 1e-4) for k in feats]
+    ax.barh(y - 0.25, v_o,  height=0.24, color="#1f77b4", alpha=0.85, label=f"G140M/F070LP vs origAdv (tot={fb['z6_G140M_F070LP_t10h']['total_dchi2_vs_origAdv']:.1f})")
+    ax.barh(y,        v_c7, height=0.24, color="#11aa44", label=f"G140M/F070LP vs contAdv (tot={fb['z6_G140M_F070LP_t10h']['total_dchi2_vs_contAdv']:.1f})")
+    ax.barh(y + 0.25, v_c1, height=0.24, color="#ff7f0e", label=f"G140M/F100LP vs contAdv (tot={fb['z6_G140M_F100LP_t10h']['total_dchi2_vs_contAdv']:.1f})")
     ax.set_yticks(y)
     yl = [f"{k} [F070 only]" if k in ("NV_1240", "CIII_1247", "SiIII_1298", "FeV_1355", "OV_1371")
           else (f"{k} [F100 only]" if k == "FeIII_1950" else k) for k in feats]
     ax.set_yticklabels(yl, fontsize=8.0)
     ax.invert_yaxis()
     ax.set_xscale("log")
-    ax.set_xlim(1e-2, max(v07 + v10) * 2.5)
-    ax.set_xlabel(r"Per-feature $\Delta\chi^2$ (A1 vs. AdvImp_sum, z=6, m=25, t=10 h, ISM-masked)")
-    ax.set_title("Filter-Specific Feature Budget (Jakobsen+22 Table 4 PCE & R)")
+    ax.set_xlim(1e-2, max(v_o + v_c7) * 2.5)
+    ax.set_xlabel(r"Per-feature $\Delta\chi^2$ (z=6, m=25, t=10 h, ISM-masked)")
+    ax.set_title("Filter-Specific Feature Budget: origAdv vs. Continuous contAdv")
     ax.grid(alpha=0.25, axis="x", which="both")
-    ax.legend(fontsize=7.3, loc="lower right")
+    ax.legend(fontsize=7.1, loc="lower right")
 
     fig.tight_layout()
     fig.savefig(os.path.join(fig_dir, "fig4_roc_auc_and_features.png"))
@@ -339,7 +352,6 @@ def fig4_roc_and_features(summary, fig_dir):
 def fig5_systematics_and_exposure(summary, exp_data, fig_dir):
     fig, axes = plt.subplots(1, 2, figsize=(14.2, 5.4))
 
-    # Left: systematic bias comparing Full PRISM (5%/5%) and G140H/BPASS systematics!
     ax = axes[0]
     items = []
     ps = summary["full_prism_and_filters"]["full_prism_systematics"]
@@ -373,13 +385,12 @@ def fig5_systematics_and_exposure(summary, exp_data, fig_dir):
     ax.set_title("Astrophysical & Model-Mismatch Bias (Full PRISM vs. Grating)")
     ax.grid(alpha=0.25, axis="x")
     handles = [
-        Patch(facecolor="#2ca02c", label="Full PRISM (flr 5%, cal 5%)"),
+        Patch(facecolor="#2ca02c", label="Full PRISM (flr 5%, cal 5%, ref grid)"),
         Patch(facecolor="#1f77b4", label="SB99 Grating (ISM-masked)"),
         Patch(facecolor="#d62728", label="BPASS vars / cross-engine"),
     ]
-    ax.legend(handles=handles, fontsize=7.3, loc="upper right")
+    ax.legend(handles=handles, fontsize=7.2, loc="upper right")
 
-    # Right: EXACT Jakobsen+22 Table 4 Filter-Specific Exposure Time Map!
     ax = axes[1]
     tbl = exp_data["table"]
     plot_modes = [
@@ -418,7 +429,7 @@ def fig5_systematics_and_exposure(summary, exp_data, fig_dir):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--sb99-dir", default=".tmp/PC-010936/sb99_ssp")
+    ap.add_argument("--sb99-dir", default=".tmp/sb99_ssp")
     ap.add_argument("--bpass-dir", default="submission/data/bpass_fast")
     ap.add_argument("--results-dir", default="submission/results")
     ap.add_argument("--exp-json", default="submission/results/exposure_table.json")
