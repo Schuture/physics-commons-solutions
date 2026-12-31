@@ -72,10 +72,12 @@ def load_data(kind, files):
                         })
                     elif kind == 'fiber':
                         W = int(p[1]); N = W * W; seed = int(p[3])
+                        scv = bool(int(p[8])) if len(p) > 8 else True
+                        pcv = bool(int(p[9])) if len(p) > 9 else True
                         curves[N][seed].append({
                             'dg': float(p[4]), 'gamma': float(p[4]), 'sig': float(p[5]),
                             'K': float(p[6]), 'dG': float(p[7]), 'E': 0.0,
-                            'fl_s': 0, 'fl_p': 0, 'ok': True, 'psi': np.nan,
+                            'fl_s': 0, 'fl_p': 0, 'ok': scv and pcv, 'psi': np.nan,
                         })
     return samples, curves
 

@@ -77,7 +77,10 @@ def load_fib(fn):
                            'dG_c': float(p[6]), 'rho': rho}
             elif p[0] == 'CURVE':
                 s = int(p[3])
-                cur[s].append({'dg': float(p[4]), 'sig': float(p[5]), 'K': float(p[6]), 'dG': float(p[7])})
+                scv = bool(int(p[8])) if len(p) > 8 else True
+                pcv = bool(int(p[9])) if len(p) > 9 else True
+                cur[s].append({'dg': float(p[4]), 'sig': float(p[5]), 'K': float(p[6]),
+                               'dG': float(p[7]), 'ok': scv and pcv})
     return sams, cur
 
 def summarize_vor_file(fn, label=""):
@@ -184,7 +187,7 @@ def summarize_fib_file(fn):
     by_dg_dG, by_dm, by_dg_dK = defaultdict(list), defaultdict(list), defaultdict(list)
     for s, info in sams.items():
         rho = info['rho']
-        rows = sorted(cur[s], key=lambda r: r['dg'])
+        rows = [r for r in sorted(cur[s], key=lambda r: r['dg']) if r['ok']]
         for r in rows:
             by_dg_dG[r['dg']].append(r['dG'])
             if abs(r['dg'] - 8e-4) < 1e-4: dG8.append(r['dG'])
@@ -420,7 +423,7 @@ def main():
         ax[0,1].loglog(x2, 0.09 * x2**0.79, 'r:', lw=2.0, label='slope 0.79')
     ax[0,1].set_xlabel('$\\Delta\\gamma \\, W^{1/\\nu}$ ($\\nu=1.40$)')
     ax[0,1].set_ylabel('$(K - K_c)/\\rho \\times W^{f/\\nu}$ ($f=0.79$)')
-    ax[0,1].set_title('(b) 2D Fiber Arzash FSS collapse (fixed topology)')
+    ax[0,1].set_title('(b) 2D Fiber Arzash scaling plot ($f=0.79, \\nu=1.40$ ref.)')
     ax[0,1].legend(fontsize=7.5, ncol=2); ax[0,1].grid(alpha=0.3, which='both')
 
     # (c) Arzash-style scaling plot for Voronoi extended-strain (f=1.0 vs f=0.79, nu=1.40)

@@ -108,8 +108,11 @@ def fit_Kc_and_small_vor(rows):
     return Kc, c1, f_dK, fl
 
 def fit_Kc_and_small_fib(rows, rho):
-    """Estimate sample Kc/rho, linear slope c1, and small-strain f_dK on [2e-4, 1.5e-2] (same Voronoi estimator)."""
-    rows = sorted(rows, key=lambda r: r['dg'])
+    """Estimate sample Kc/rho, linear slope c1, and small-strain f_dK on [2e-4, 1.5e-2] (same Voronoi estimator).
+    Strictly uses only converged points (r['ok'] == True)."""
+    rows = [r for r in sorted(rows, key=lambda r: r['dg']) if r['ok']]
+    if len(rows) < 6:
+        return np.nan, np.nan, np.nan
     dgs = np.array([r['dg'] for r in rows])
     Ks = np.array([r['K'] / rho for r in rows])
     # Filter clearly rigid points (K/rho > 2e-3) to avoid cusp-delay points right at bisection boundary
@@ -119,7 +122,7 @@ def fit_Kc_and_small_fib(rows, rho):
     if m_rig.sum() < 6:
         return np.nan, np.nan, np.nan
     dgs_r, Ks_r = dgs[m_rig], Ks[m_rig]
-    # Linear extrapolation of Kc from the first 5 clearly rigid points (within dg <= 3.5e-3 if available)
+    # Linear extrapolation of Kc from converged points in [2e-4, 2.3e-3] (fallback: first 5 rigid points)
     m0 = (dgs_r >= 2e-4) & (dgs_r <= 2.3e-3)
     if m0.sum() >= 3:
         p = np.polyfit(dgs_r[m0], Ks_r[m0], 1)
@@ -277,16 +280,28 @@ def analyze_fib_set(files, tag):
         f_x1 = {nu: [] for nu in [1.0, 1.2, 1.4, 1.6]}
         f_05, f_07 = [], []
         dg_cut14 = 1.0 / (W ** (1.0 / 1.4))
+        n_pts_tot, n_pts_unconv = 0, 0
+        n_kc_tot, n_kc_unconv = 0, 0
 
         for s in sorted(sams.keys()):
             rho = sams[s]['rho']
             rows = sorted(cur[s], key=lambda r: r['dg'])
+            for r in rows:
+                n_pts_tot += 1
+                if not r['ok']:
+                    n_pts_unconv += 1
+                if 2e-4 <= r['dg'] <= 2.3e-3:
+                    n_kc_tot += 1
+                    if not r['ok']:
+                        n_kc_unconv += 1
             Kc, c1, fd = fit_Kc_and_small_fib(rows, rho)
             if not np.isfinite(Kc):
                 continue
             Kcs.append(Kc); c1s.append(c1)
             if np.isfinite(fd): f_small.append(fd)
             for r in rows:
+                if not r['ok']:
+                    continue
                 if abs(r['dg'] - 8e-4) < 1e-4:
                     dG8.append(r['dG'])
                 by_dg_dG[r['dg']].append(r['dG'])
@@ -294,11 +309,11 @@ def analyze_fib_set(files, tag):
                     by_dg[r['dg']].append(r['K'] / rho - Kc)
             for nu in [1.0, 1.2, 1.4, 1.6]:
                 cut = 1.0 / (W ** (1.0 / nu))
-                pts = [(r['dg'], r['K'] / rho - Kc) for r in rows if r['dg'] >= cut and r['K'] / rho - Kc > 0]
+                pts = [(r['dg'], r['K'] / rho - Kc) for r in rows if r['ok'] and r['dg'] >= cut and r['K'] / rho - Kc > 0]
                 if len(pts) >= 3:
                     f_x1[nu].append(float(np.polyfit(np.log([a[0] for a in pts]), np.log([a[1] for a in pts]), 1)[0]))
             for lst, lo in [(f_05, 0.05), (f_07, 0.072)]:
-                pts = [(r['dg'], r['K'] / rho - Kc) for r in rows if r['dg'] >= lo and r['K'] / rho - Kc > 0]
+                pts = [(r['dg'], r['K'] / rho - Kc) for r in rows if r['ok'] and r['dg'] >= lo and r['K'] / rho - Kc > 0]
                 if len(pts) >= 3:
                     lst.append(float(np.polyfit(np.log([a[0] for a in pts]), np.log([a[1] for a in pts]), 1)[0]))
 
@@ -326,6 +341,8 @@ def analyze_fib_set(files, tag):
         }
         summary.append({
             'tag': tag, 'W': W, 'N': int(W * W), 'n': len(Kcs),
+            'n_pts_total': n_pts_tot, 'n_pts_unconv': n_pts_unconv,
+            'n_kc_win_total': n_kc_tot, 'n_kc_win_unconv': n_kc_unconv,
             'Kc_rho_mean': kc_m, 'Kc_rho_se': kc_se, 'c1_mean': c1_m, 'c1_se': c1_se,
             'dG_8e4_med': dG8_m, 'dG_8e4_se': dG8_se,
             'f_small_dK_med': f_sm_med, 'f_small_dK_se': f_sm_se,
@@ -358,17 +375,17 @@ def run_collapse_suite(curves_by_W, label, x_lo=0.0):
         r = collapse_residual(curves_by_W, f, nu, x_lo=x_lo)
         if r < bh[0]: bh = (r, float(f), float(nu))
     res['best_hyperscaling'] = {'f': bh[1], 'nu': bh[2], 'residual': bh[0]}
-    # Free 2D scan and nu-identifiability profile
+    # Free 2D scan and nu-identifiability profile over expanded range f in [0.20, 1.30], nu in [0.5, 2.0]
     bf = (1e9, np.nan, np.nan)
     nu_profile = {}
     for nu in [0.5, 0.75, 1.0, 1.2, 1.4, 1.6, 2.0]:
         best_at_nu = (1e9, np.nan)
-        for f in np.linspace(0.50, 1.25, 151):
+        for f in np.linspace(0.20, 1.30, 221):
             r = collapse_residual(curves_by_W, f, nu, x_lo=x_lo)
             if r < best_at_nu[0]: best_at_nu = (r, float(f))
             if r < bf[0]: bf = (r, float(f), float(nu))
         nu_profile[str(nu)] = {'best_f': best_at_nu[1], 'residual': best_at_nu[0]}
-    res['best_free'] = {'f': bf[1], 'nu': bf[2], 'residual': bf[0]}
+    res['best_free'] = {'f': bf[1], 'nu': bf[2], 'residual': bf[0], 'scan_f': [0.20, 1.30], 'scan_nu': [0.5, 2.0]}
     res['nu_profile'] = nu_profile
     return res
 
@@ -402,9 +419,9 @@ def main():
               f"x>1: f_ind={r['f_rig_x14_ind_med']:.3f}±{r['f_rig_x14_ind_se']:.3f} (IQR={np.round(r['f_rig_x14_ind_iqr'],3)}), f_ens={r['f_rig_x14_ens']:.3f}±{r['f_rig_x14_ens_se']:.3f} | "
               f"[.05,.41] f_ind={r['f_rig_05_ind_med']:.3f}±{r['f_rig_05_ind_se']:.3f}, f_ens={r['f_rig_05_ens']:.3f}")
 
-    print("  [Fiber2D Arzash-faithful, z=3.3]:")
+    print("  [Fiber2D Arzash-faithful, z=3.3 (strictly converged points only)]:")
     for r in fib_arz_sum:
-        print(f"    W={r['W']:2.0f} (n={r['n']:2d}, cut={r['dg_cut_nu14']:.3f}, max_x={r['max_x14']:.2f}): "
+        print(f"    W={r['W']:2.0f} (n={r['n']:2d}, unconv={r['n_pts_unconv']}/{r['n_pts_total']}, kc_unconv={r['n_kc_win_unconv']}/{r['n_kc_win_total']}, cut={r['dg_cut_nu14']:.3f}, max_x={r['max_x14']:.2f}): "
               f"Kc/rho={r['Kc_rho_mean']:.4f}±{r['Kc_rho_se']:.4f}, dG8={r['dG_8e4_med']:.1f} | "
               f"x>1: f_ind={r['f_x14_ind_med']:.3f}±{r['f_x14_ind_se']:.3f} (IQR={np.round(r['f_x14_ind_iqr'],3)}), f_ens={r['f_x14_ens']:.3f}±{r['f_x14_ens_se']:.3f} | "
               f"[.05,.41] f_ind={r['f_05_ind_med']:.3f}±{r['f_05_ind_se']:.3f}, f_ens={r['f_05_ens']:.3f}")

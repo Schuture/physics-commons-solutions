@@ -50,10 +50,10 @@ if [[ "$MODE" == "--all" ]]; then
   ./fiber2d --W 20 --z 3.3 --nseeds 10 --seed0 1 --dg 5e-3 --ftol 1e-12 --out data_regen/fib_z33_W20.csv
   ./fiber2d --W 28 --z 3.3 --nseeds 2 --seed0 1 --dg 5e-3 --ftol 1e-12 --out data_regen/fib_z33_W28.csv
   # Arzash-faithful 2D diluted triangular fiber control (spanning-fiber cut, dangling pruning, dg<=0.41)
-  ./fiber2d --W 14 --z 3.3 --arzash 1 --nseeds 20 --seed0 1 --dg 1e-2 --thresh 1e-8 --ftol 1e-12 --bisect 16 --maxiter 45000 --dgmax 0.42 --out data_regen/fib_arz_z33_W14.csv
-  ./fiber2d --W 20 --z 3.3 --arzash 1 --nseeds 16 --seed0 1 --dg 1e-2 --thresh 1e-8 --ftol 1e-12 --bisect 16 --maxiter 45000 --dgmax 0.42 --out data_regen/fib_arz_z33_W20.csv
-  ./fiber2d --W 28 --z 3.3 --arzash 1 --nseeds 12 --seed0 1 --dg 1e-2 --thresh 1e-8 --ftol 1e-12 --bisect 16 --maxiter 45000 --dgmax 0.42 --out data_regen/fib_arz_z33_W28.csv
-  ./fiber2d --W 40 --z 3.3 --arzash 1 --nseeds 10 --seed0 1 --dg 1e-2 --thresh 1e-8 --ftol 1e-12 --bisect 16 --maxiter 45000 --dgmax 0.42 --out data_regen/fib_arz_z33_W40.csv
+  ./fiber2d --W 14 --z 3.3 --arzash 1 --nseeds 20 --seed0 1 --dg 1e-2 --thresh 1e-8 --ftol 1e-12 --bisect 16 --maxiter 600000 --dgmax 0.42 --out data_regen/fib_arz_z33_W14.csv
+  ./fiber2d --W 20 --z 3.3 --arzash 1 --nseeds 16 --seed0 1 --dg 1e-2 --thresh 1e-8 --ftol 1e-12 --bisect 16 --maxiter 600000 --dgmax 0.42 --out data_regen/fib_arz_z33_W20.csv
+  ./fiber2d --W 28 --z 3.3 --arzash 1 --nseeds 12 --seed0 1 --dg 1e-2 --thresh 1e-8 --ftol 1e-12 --bisect 16 --maxiter 600000 --dgmax 0.42 --out data_regen/fib_arz_z33_W28.csv
+  ./fiber2d --W 40 --z 3.3 --arzash 1 --nseeds 10 --seed0 1 --dg 1e-2 --thresh 1e-8 --ftol 1e-12 --bisect 16 --maxiter 600000 --dgmax 0.42 --out data_regen/fib_arz_z33_W40.csv
   DATA_DIR=data_regen
 else
   DATA_DIR=data
