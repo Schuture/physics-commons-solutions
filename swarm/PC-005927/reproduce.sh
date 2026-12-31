@@ -2,8 +2,9 @@
 # Reproduce validation, analysis, CSVs, and figures for PC-005927.
 # Usage:
 #   bash reproduce.sh             # fast: compile, run analytical theory_check.py, re-run analysis if cached outputs exist
-#   bash reproduce.sh --revision  # re-run all revision simulations (controls, extended 2D beam, extended shear) + analysis
-#   bash reproduce.sh --full      # re-run original suite + revision suite + all analyses
+#   bash reproduce.sh --slippage  # re-run time-resolved m=1 slippage drive/scale check (~11 min on 2 cores) + analysis
+#   bash reproduce.sh --revision  # re-run revision control/extended runs + slippage check + analysis
+#   bash reproduce.sh --full      # re-run original suite + revision suite + slippage check + all analyses
 set -euo pipefail
 export OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -37,11 +38,21 @@ if [[ "${1:-}" == "--revision" || "${1:-}" == "--full" ]]; then
   bash "$DIR/scripts/run_revision.sh" "$ROOT/.tmp/rev"
 fi
 
+if [[ "${1:-}" == "--slippage" || "${1:-}" == "--revision" || "${1:-}" == "--full" ]]; then
+  echo "Running m=1 slippage time-resolved drive/scale diagnostics into $ROOT/.tmp/rev2_slip/ ..."
+  bash "$DIR/scripts/run_slippage_check.sh" "$ROOT/.tmp/rev2_slip"
+fi
+
 python3 theory_check.py
 if [[ -d "$ROOT/.tmp/pc005927" ]]; then
   python3 analyze_all.py
 fi
 if [[ -d "$ROOT/.tmp/rev" ]]; then
   python3 analyze_revision.py
+fi
+if [[ -d "$ROOT/.tmp/rev2_slip" ]]; then
+  python3 analyze_slippage_check.py "$ROOT/.tmp/rev2_slip"
+elif [[ -f "$DIR/data/rev2_m1_slippage_scan.csv" ]]; then
+  python3 analyze_slippage_check.py --from-csv
 fi
 echo "Done. Outputs in $DIR/data/ and $DIR/figures/"
