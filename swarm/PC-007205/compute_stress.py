@@ -28,7 +28,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from scipy import integrate, interpolate, special
+from scipy import integrate, interpolate, optimize, special
 
 HBARC_GEV_FM = 0.1973269804
 OUT_DIR = Path(__file__).resolve().parent / "data"
@@ -974,10 +974,10 @@ def breit_rel_ps(rs: np.ndarray, model: HadronModel):
         Kp_sub = Kp - c_p / np.sqrt(q2 + L * L)
         rs_s = np.maximum(rs, 1e-30)
         p = filon_j0_j2_from_spline(qs, Kp_sub, rs_s, ell=0) + c_p * (L / (2.0 * math.pi**2 * rs_s)) * special.kn(1, L * rs_s)
-        qs_m = np.concatenate([np.linspace(0.0, 0.2 * L, 20, endpoint=False), np.geomspace(0.2 * L, 2000.0 * L, 320)])
-        q2_m = qs_m * qs_m
-        Ks_m = (1.0 / (2.0 * np.sqrt(model.m**2 + 0.25 * q2_m))) * (0.5 * q2_m) * model.eval_D(q2_m)
-        s = -filon_j0_j2_from_spline(qs_m, Ks_m, rs_s, ell=2)
+        # Subtract exact 1/q UV tail c_s * q^2 / (q^2 + L^2)^(3/2) whose 3D j_2 FT is -c_s * L^2 * K_2(L*r) / (2 pi^2)
+        c_s = model.D0 * L * L / 2.0
+        Ks_sub = Ks - c_s * q2 / ((q2 + L * L) ** 1.5)
+        s = -filon_j0_j2_from_spline(qs, Ks_sub, rs_s, ell=2) - c_s * (L * L / (2.0 * math.pi**2)) * special.kn(2, L * rs_s)
         return p, s
     p = filon_j0_j2_from_spline(qs, Kp, rs, ell=0)
     s = -filon_j0_j2_from_spline(qs, Ks, rs, ell=2)
@@ -1324,6 +1324,181 @@ def compute_boosted_gauss(
 # =============================================================================
 # 9. Main driver
 # =============================================================================
+def minimize_breit_distances_continuous(
+    mod: HadronModel,
+    rs: np.ndarray,
+    p_bf_nr: np.ndarray,
+    s_bf_nr: np.ndarray,
+    p_bf_rel: np.ndarray,
+    s_bf_rel: np.ndarray,
+    r_lo: float,
+    r_hi: float,
+    seed_rows: list[dict],
+) -> dict:
+    """Continuously minimize all 8 Gaussian Breit-frame distance metrics over sigma in (0, R_D)
+    (unnormalized L2 and shape-normalized L2 against static and relativistic Breit p and s),
+    plus exact sigma = R_D smeared-Breit values and 5% smeared-Breit threshold for light hadrons.
+    Uses exact compute_profiles_sph / profile_metrics on the production radial grid and window."""
+    cache: dict[float, dict] = {}
+
+    def _pack(mp_nr, mp_rel, ms_nr, ms_rel):
+        cos_nr = mp_nr["cos_sim"]
+        sh_nr_nn = mp_nr["shape_L2_opt"] if cos_nr > 0.0 else 1.0
+        return {
+            "p_vs_BF_NR_L2": float(mp_nr["rel_L2"]),
+            "p_vs_BF_NR_shape": float(mp_nr["shape_L2_opt"]),
+            "p_vs_BF_NR_shape_nonneg": float(sh_nr_nn),
+            "p_vs_BF_NR_cos": float(cos_nr),
+            "p_vs_BF_rel_L2": float(mp_rel["rel_L2"]),
+            "p_vs_BF_rel_shape": float(mp_rel["shape_L2_opt"]),
+            "s_vs_BF_NR_L2": float(ms_nr["rel_L2"]),
+            "s_vs_BF_NR_shape": float(ms_nr["shape_L2_opt"]),
+            "s_vs_BF_rel_L2": float(ms_rel["rel_L2"]),
+            "s_vs_BF_rel_shape": float(ms_rel["shape_L2_opt"]),
+        }
+
+    # Seed cache from already-computed width_scan rows with sigma <= R_D
+    for row in seed_rows:
+        sRD = float(row["sigma_over_R_D"])
+        if 0.0 < sRD <= 1.0 + 1e-12:
+            key = round(math.log(min(sRD, 1.0)), 10)
+            cache[key] = _pack(
+                row["p_vs_BF_NR"], row["p_vs_BF_rel"], row["s_vs_BF_NR"], row["s_vs_BF_rel"]
+            )
+
+    def eval_at_log_sRD(log_sRD: float) -> dict:
+        key = round(float(log_sRD), 10)
+        if key not in cache:
+            sig = math.exp(log_sRD) * mod.R_D
+            _, _, _, _, p, s = compute_profiles_sph(rs, sig, mod, shape="gauss", nP=48, nu=48, nq_base=120)
+            mp_nr = profile_metrics(rs, p, p_bf_nr, r_lo, r_hi)
+            ms_nr = profile_metrics(rs, s, s_bf_nr, r_lo, r_hi)
+            if mod.spin == "1/2":
+                mp_rel, ms_rel = mp_nr, ms_nr
+            else:
+                mp_rel = profile_metrics(rs, p, p_bf_rel, r_lo, r_hi)
+                ms_rel = profile_metrics(rs, s, s_bf_rel, r_lo, r_hi)
+            cache[key] = _pack(mp_nr, mp_rel, ms_nr, ms_rel)
+        return cache[key]
+
+    # Ensure dense log coverage on [1e-3, 1.0] R_D plus endpoints 1e-4 and 1.0
+    seeded_logs = sorted(cache.keys())
+    target_logs = [math.log(1e-4)] + [math.log(x) for x in np.geomspace(1e-3, 1.0, 26)]
+    for lx in target_logs:
+        if not any(abs(lx - sl) < 0.08 for sl in seeded_logs):
+            eval_at_log_sRD(lx)
+            seeded_logs.append(lx)
+    grid_logs = sorted(cache.keys())
+
+    metric_keys = [
+        "p_vs_BF_NR_L2",
+        "p_vs_BF_NR_shape",
+        "s_vs_BF_NR_L2",
+        "s_vs_BF_NR_shape",
+    ]
+    if mod.spin != "1/2":
+        metric_keys += [
+            "p_vs_BF_rel_L2",
+            "p_vs_BF_rel_shape",
+            "s_vs_BF_rel_L2",
+            "s_vs_BF_rel_shape",
+        ]
+    if mod.n == 1:
+        # Maximize cos_sim (equivalently minimize -cos_sim), since shape_L2_nonneg = sqrt(1 - max(0, cos)^2)
+        # is smooth in cos_sim whereas clipped shape_L2_nonneg has flat 1.0 plateaus.
+        metric_keys.append("p_vs_BF_NR_neg_cos")
+
+    out_min: dict[str, dict] = {}
+    for mk in metric_keys:
+        if mk == "p_vs_BF_NR_neg_cos":
+            get_val = lambda d: -d["p_vs_BF_NR_cos"]
+        else:
+            get_val = lambda d, k=mk: d[k]
+        vals = [get_val(cache[lx]) for lx in grid_logs]
+        cands = []
+        for idx in range(len(vals)):
+            left_ok = (idx == 0) or (vals[idx] <= vals[idx - 1])
+            right_ok = (idx == len(vals) - 1) or (vals[idx] <= vals[idx + 1])
+            strict = (idx > 0 and vals[idx] < vals[idx - 1]) or (idx < len(vals) - 1 and vals[idx] < vals[idx + 1])
+            if left_ok and right_ok and (strict or len(vals) == 1):
+                cands.append(idx)
+        if not cands:
+            cands = [int(np.argmin(vals))]
+        best_val = float("inf")
+        best_lx = grid_logs[0]
+        for idx in cands:
+            if vals[idx] < best_val:
+                best_val = float(vals[idx])
+                best_lx = grid_logs[idx]
+            lo = grid_logs[max(0, idx - 1)]
+            hi = grid_logs[min(len(grid_logs) - 1, idx + 1)]
+            if hi - lo > 1e-6:
+                res = optimize.minimize_scalar(
+                    lambda x: get_val(eval_at_log_sRD(x)),
+                    bounds=(lo, hi),
+                    method="bounded",
+                    options={"xatol": 2e-4, "maxiter": 30},
+                )
+                if float(res.fun) < best_val:
+                    best_val = float(res.fun)
+                    best_lx = float(res.x)
+        best_sRD = math.exp(best_lx)
+        best_slC = best_sRD * mod.R_D / mod.lambda_C_bar
+        if mk == "p_vs_BF_NR_neg_cos":
+            cos_max = -float(best_val)
+            sh_nn = math.sqrt(max(0.0, 1.0 - max(0.0, cos_max) ** 2))
+            out_min["p_vs_BF_NR_shape_nonneg"] = {
+                "min_value": float(sh_nn),
+                "cos_sim": float(cos_max),
+                "sigma_over_R_D": float(best_sRD),
+                "sigma_over_lC_bar": float(best_slC),
+                "sigma_GeVinv": float(best_sRD * mod.R_D),
+            }
+        else:
+            entry = {
+                "min_value": float(best_val),
+                "sigma_over_R_D": float(best_sRD),
+                "sigma_over_lC_bar": float(best_slC),
+                "sigma_GeVinv": float(best_sRD * mod.R_D),
+            }
+            if mk == "p_vs_BF_NR_shape":
+                entry["cos_sim"] = float(eval_at_log_sRD(best_lx)["p_vs_BF_NR_cos"])
+            out_min[mk] = entry
+
+    if mod.spin == "1/2":
+        for src, dst in [
+            ("p_vs_BF_NR_L2", "p_vs_BF_rel_L2"),
+            ("p_vs_BF_NR_shape", "p_vs_BF_rel_shape"),
+            ("s_vs_BF_NR_L2", "s_vs_BF_rel_L2"),
+            ("s_vs_BF_NR_shape", "s_vs_BF_rel_shape"),
+        ]:
+            out_min[dst] = dict(out_min[src])
+
+    # Smeared Breit exact boundary at sigma = R_D (monotonically decreasing on (0, R_D])
+    sig_RD = mod.R_D
+    _, _, _, _, p_rd, s_rd = compute_profiles_sph(rs, sig_RD, mod, shape="gauss", nP=48, nu=48, nq_base=120)
+    p_sm_rd, s_sm_rd = smeared_breit_nr(rs, sig_RD, mod, shape="gauss")
+    sm_p_rd = profile_metrics(rs, p_rd, p_sm_rd, r_lo, r_hi)
+    sm_s_rd = profile_metrics(rs, s_rd, s_sm_rd, r_lo, r_hi)
+    sm_info = {
+        "p_vs_smeared_BF_NR_L2_at_RD": float(sm_p_rd["rel_L2"]),
+        "s_vs_smeared_BF_NR_L2_at_RD": float(sm_s_rd["rel_L2"]),
+    }
+    if not mod.name.startswith("heavy_") and mod.n >= 2:
+        def sm_p_l2(slC: float) -> float:
+            sig = slC * mod.lambda_C_bar
+            _, _, _, _, pp, _ = compute_profiles_sph(rs, sig, mod, shape="gauss", nP=48, nu=48, nq_base=120)
+            psm, _ = smeared_breit_nr(rs, sig, mod, shape="gauss")
+            return profile_metrics(rs, pp, psm, r_lo, r_hi)["rel_L2"]
+
+        slC_5pct = float(optimize.brentq(lambda x: sm_p_l2(x) - 0.05, 1.0, 20.0, xtol=1e-3))
+        sm_info["sigma_5pct_crossing_over_lC_bar"] = slC_5pct
+        sm_info["sigma_5pct_crossing_over_R_D"] = float(slC_5pct * mod.lambda_C_bar / mod.R_D)
+    out_min["smeared_BF_NR"] = sm_info
+    out_min["n_unique_evals"] = len(cache)
+    return out_min
+
+
 def main():
     t0 = time.time()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -1482,6 +1657,9 @@ def main():
                         "p_sm_NR": [float(x) for x in p_sm],
                     }
 
+        cont_min = minimize_breit_distances_continuous(
+            mod, rs, p_bf_nr, s_bf_nr, p_bf_rel, s_bf_rel, r_lo, r_hi, rows
+        )
         width_scan[mname] = {
             "r_GeVinv": [float(x) for x in rs],
             "r_over_RD": [float(x / mod.R_D) for x in rs],
@@ -1493,11 +1671,20 @@ def main():
             "p_R0_unit_invP": [float(x) for x in r0_unit_p],
             "s_R0_unit_invP": [float(x) for x in r0_unit_s],
             "rows": rows,
+            "continuous_breit_minima": cont_min,
             "sample_profiles": profiles_keep,
         }
-        print(f"  width scan done: {mname} ({len(rows)} widths)", flush=True)
+        print(
+            f"  width scan + continuous min done: {mname} ({len(rows)} grid, {cont_min['n_unique_evals']} opt evals; "
+            f"p_NR={cont_min['p_vs_BF_NR_L2']['min_value']:.4f}, p_rel={cont_min['p_vs_BF_rel_L2']['min_value']:.4f}, "
+            f"s_NR={cont_min['s_vs_BF_NR_L2']['min_value']:.4f}, s_rel={cont_min['s_vs_BF_rel_L2']['min_value']:.4f})",
+            flush=True,
+        )
     results["width_scan"] = width_scan
-    print(f"[3/7] All width scans complete ({time.time()-t0:.1f}s).", flush=True)
+    results["continuous_breit_minima"] = {
+        mname: width_scan[mname]["continuous_breit_minima"] for mname in width_models
+    }
+    print(f"[3/7] All width scans + continuous Breit minimizations complete ({time.time()-t0:.1f}s).", flush=True)
 
     # -------------------------------------------------------------------------
     # B2. Bounded two-sided width-interval spreads & sigma -> 0 unboundedness check
@@ -1585,10 +1772,37 @@ def main():
 
         had_summary = summarize_rows(int_rows)
 
-        # Peak/min hadronic pressure, shear, & R_D over all sampled widths <= 0.5 R_D (for sigma = 0.001 lC_bar check)
+        # Continuous maximization of p_had_max on [0.1, 0.5] R_D and global p/s peaks on (0, 0.5] R_D
+        def _eval_had_peaks(sRD: float):
+            _, _, _, _, pp, ss = compute_profiles_sph(rs, sRD * mod.R_D, mod, shape="gauss", nP=48, nu=48, nq_base=120)
+            return float(np.max(np.abs(pp[mask_had]))), float(np.max(np.abs(ss[mask_had])))
+
+        res_p_had = optimize.minimize_scalar(
+            lambda x: -_eval_had_peaks(x)[0],
+            bounds=(0.10, 0.30),
+            method="bounded",
+            options={"xatol": 2e-4, "maxiter": 25},
+        )
+        p_had_cont_peak = float(-res_p_had.fun)
+        p_had_cont_peak_sRD = float(res_p_had.x)
+        if p_had_cont_peak > had_summary["p_had_max_range"][1]:
+            had_summary["p_had_max_range"][1] = p_had_cont_peak
+            had_summary["p_had_max_ratio"] = p_had_cont_peak / had_summary["p_had_max_range"][0]
+        had_summary["p_had_max_peak_sigma_over_RD"] = p_had_cont_peak_sRD
+
+        res_s_glob = optimize.minimize_scalar(
+            lambda x: -_eval_had_peaks(x)[1],
+            bounds=(0.01, 0.15),
+            method="bounded",
+            options={"xatol": 2e-4, "maxiter": 25},
+        )
+        s_glob_cont_peak = float(-res_s_glob.fun)
+        s_glob_cont_peak_sRD = float(res_s_glob.x)
+
+        # Peak/min hadronic pressure, shear, & R_D over sigma in [0.001 lC_bar, 0.5 R_D]
         all_le_0p5 = [r for r in width_scan[mname]["rows"] if r["sigma_over_R_D"] <= 0.5] + int_rows
-        p_global_peak = max(r["p_had_max"] for r in all_le_0p5)
-        s_global_peak = max(r["s_had_max"] for r in all_le_0p5)
+        p_global_peak = max(max(r["p_had_max"] for r in all_le_0p5), p_had_cont_peak)
+        s_global_peak = max(max(r["s_had_max"] for r in all_le_0p5), s_glob_cont_peak)
         rd_global_peak = max(r["R_D_moment_ratio"] for r in all_le_0p5)
         p_min_001_to_0p5 = min([r["p_had_max"] for r in all_le_0p5] + [p_had_001])
         s_min_001_to_0p5 = min([r["s_had_max"] for r in all_le_0p5] + [s_had_001])
@@ -1647,6 +1861,8 @@ def main():
                     "R_D_moment_ratio": rd_001,
                     "p0": float(p_001[0]),
                     "p_nodes_over_RD": nodes_001,
+                    "p_peak_sigma_over_RD": p_had_cont_peak_sRD,
+                    "s_peak_sigma_over_RD": s_glob_cont_peak_sRD,
                     "p_peak_over_p001_ratio": float(p_global_peak / p_had_001),
                     "p_max_over_min_ratio_0p001_to_0p5RD": float(p_global_peak / p_min_001_to_0p5),
                     "s_peak_over_s001_ratio": float(s_global_peak / s_had_001),
