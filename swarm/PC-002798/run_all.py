@@ -1,7 +1,7 @@
 """End-to-end validation, convergence study, survey forecasts, modelling-bias budget,
 independent 2LPT mock fit, and O(1) roadmap for PC-002798.
 
-Outputs compact JSON datasets to submission/PC-002798/data/ for solution.md and plotting.
+Outputs compact JSON datasets to data/ for solution.md and plotting.
 Runs strictly single-threaded (OMP/OPENBLAS/MKL/NUMEXPR_NUM_THREADS=1).
 """
 import json
@@ -10,8 +10,14 @@ import time
 import numpy as np
 from numpy.polynomial.legendre import leggauss
 
+from scipy.integrate import quad
+
 from cosmo import (
-    Cosmology, PLANCK18, PTCHALLENGE, DESI_Y5, EUCLID_LIKE, MEGAMAPPER, B_prim_matter
+    Cosmology, PLANCK18, PTCHALLENGE, DESI_Y5, EUCLID_LIKE,
+    MEGAMAPPER, MEGAMAPPER_SAILER21, MEGAMAPPER_IDEAL,
+    FERRARO19_TAB1_Z, FERRARO19_TAB1_N, FERRARO19_TAB1_B,
+    FERRARO19_TAB2_Z, FERRARO19_TAB2_N, FERRARO19_TAB2_B,
+    sailer21_b_lbg, B_prim_matter,
 )
 from eft_models import (
     EFTBinModel, coevolution_biases,
@@ -51,13 +57,37 @@ def section_A_verification(c):
 
     # b_psi table (2511.14677 Eq. 62 vs RG Eq. 70 vs PBS Eq. 71)
     bp_rows = []
-    for b1 in [1.5, 2.0, 2.5, 3.0, 3.8, 4.8, 5.7]:
+    for b1 in [1.5, 2.0, 2.5, 3.1, 3.5, 3.9, 4.9, 5.8, 6.9]:
         co = coevolution_biases(b1)
         fl = float(c.b_psi_field_level(b1))
         rg0 = float(fl + 12.0 * co["b2"] * c.sigma_v2(0.0) * K_NL_REF**2)
         pbs3 = float(c.b_psi_pbs(b1, 3.0, z=0.0))
         bp_rows.append(dict(b1=b1, b2=co["b2"], b_psi_FL=fl, b_psi_RG_z0=rg0, b_psi_PBS_R3=pbs3))
     res["b_psi_comparison"] = bp_rows
+
+    # Published survey counts (bin-center log-interp vs exact continuous integral over 2 < z < 5)
+    def _cont_Ng_M(z_tab, n_tab, bins):
+        tot = 0.0
+        for b in bins:
+            def dNdz(z):
+                n = float(np.exp(np.interp(z, z_tab, np.log(n_tab))))
+                dVdz = 4.0 * np.pi * b["f_sky"] * c.chi(z)**2 / (c.E(z) * (100.0 / 299792.458))
+                return n * dVdz
+            val, _ = quad(dNdz, b["z_min"], b["z_max"])
+            tot += val
+        return float(tot / 1e6)
+
+    mm_f = c.finalize_survey(MEGAMAPPER)["bins"]
+    mm_s = c.finalize_survey(MEGAMAPPER_SAILER21)["bins"]
+    mm_i = c.finalize_survey(MEGAMAPPER_IDEAL)["bins"]
+    res["megamapper_sample_counts"] = dict(
+        V_tot_Gpc3=float(sum(b["V"] for b in mm_f) / 1e9),
+        Tab2_fid_bincenter_Ng_M=float(sum(b["V"] * b["nbar"] for b in mm_f) / 1e6),
+        Tab2_fid_continuous_Ng_M=_cont_Ng_M(FERRARO19_TAB2_Z, FERRARO19_TAB2_N, mm_f),
+        Sailer21_bincenter_Ng_M=float(sum(b["V"] * b["nbar"] for b in mm_s) / 1e6),
+        Tab1_ideal_bincenter_Ng_M=float(sum(b["V"] * b["nbar"] for b in mm_i) / 1e6),
+        Tab1_ideal_continuous_Ng_M=_cont_Ng_M(FERRARO19_TAB1_Z, FERRARO19_TAB1_N, mm_i),
+    )
 
     # 1. Real-space P13 vs Makino+1992 and P13_G2/P13_Gam3 exact ratio 5/2
     m0 = EFTBinModel(c, z=0.61, n_lp=72, n_ct=24, n_phi=10)
@@ -121,10 +151,7 @@ def section_A_verification(c):
                              P_ells=(0,), B_ells=(0,), prior_preset="conservative",
                              n_lp=36, n_ct=12, n_phi_loop=8, n_mu_B=8, n_phi_B=6)
     # Compare with real-space integral (exact S/N^2 = V/6 int d^3k1/(2pi)^3 d^3k2/(2pi)^3 B111^2/(P1 P2 P3))
-    br_real_b0 = build_bin_fisher(c, dict(mm_b0, b1=3.0), k_max_P=0.15, k_max_B=0.12, dk_P=0.01, dk_B=0.005,
-                                  P_ells=(0,), B_ells=(0,), prior_preset="fixed_bias",
-                                  n_lp=36, n_ct=12, n_phi_loop=8, n_mu_B=8, n_phi_B=6)
-    # Compare pure B0 unmarginalized (with f=0!) vs exact MC integral over k_min <= k1,k2,k3 <= k_max
+    b1_t = mm_b0["b1"]
     rng = np.random.default_rng(42)
     z_t = mm_b0["z"]; V_t = mm_b0["V"]; nb_t = mm_b0["nbar"]
     klo, khi = 0.01, 0.12
@@ -133,10 +160,10 @@ def section_A_verification(c):
     k3 = np.sqrt(u1**2 + u2**2 + 2.0 * u1 * u2 * mu12)
     ok = (k3 >= klo) & (k3 <= khi)
     k1o, k2o, k3o = u1[ok], u2[ok], k3[ok]
-    B111 = 27.0 * B_prim_matter(k1o, k2o, k3o, c, z_t, "equil")  # b1^3 = 27
-    P1t = 9.0 * c.P_lin(k1o, z_t) + 1.0 / nb_t
-    P2t = 9.0 * c.P_lin(k2o, z_t) + 1.0 / nb_t
-    P3t = 9.0 * c.P_lin(k3o, z_t) + 1.0 / nb_t
+    B111 = (b1_t**3) * B_prim_matter(k1o, k2o, k3o, c, z_t, "equil")
+    P1t = (b1_t**2) * c.P_lin(k1o, z_t) + 1.0 / nb_t
+    P2t = (b1_t**2) * c.P_lin(k2o, z_t) + 1.0 / nb_t
+    P3t = (b1_t**2) * c.P_lin(k3o, z_t) + 1.0 / nb_t
     # Measure: (V/6) * (8 pi^2 / (2pi)^6) * int dk1 dk2 dmu12 k1^2 k2^2 * B^2/(P1 P2 P3)
     vol_box = (khi - klo)**2 * 2.0
     F_cont = (V_t / 6.0) * (8.0 * np.pi**2 / (2.0 * np.pi)**6) * vol_box * np.mean(
@@ -145,8 +172,8 @@ def section_A_verification(c):
     sig_cont_real = float(1.0 / np.sqrt(F_cont))
     # Binned real-space check using exact_V123:
     tris_c, V123_c, s123_c, _, _, _ = make_triangles(klo, khi, 0.01)
-    b111_b = 27.0 * B_prim_matter(tris_c[:, 0], tris_c[:, 1], tris_c[:, 2], c, z_t, "equil")
-    P_tot_b = 9.0 * c.P_lin(tris_c, z_t) + 1.0 / nb_t
+    b111_b = (b1_t**3) * B_prim_matter(tris_c[:, 0], tris_c[:, 1], tris_c[:, 2], c, z_t, "equil")
+    P_tot_b = (b1_t**2) * c.P_lin(tris_c, z_t) + 1.0 / nb_t
     var_b = s123_c * (2.0 * np.pi)**6 / (V_t * V123_c) * np.prod(P_tot_b, axis=1)
     sig_binned_real = float(1.0 / np.sqrt(np.sum(b111_b**2 / var_b)))
     # Also check RSD binned unmarginalized from build_bin_fisher
@@ -291,7 +318,7 @@ def section_B_convergence(c):
     from eft_models import _compute_B1loop_real_single
     b1l_cfgs = [(1.5, 28, 8, 8), (2.5, 36, 10, 8), (2.5, 48, 14, 10), (2.5, 64, 18, 12), (3.5, 80, 22, 14)]
     b1l_conv = []
-    for lbl, zb, b1b, kb_t in [("PTC_z061", 0.61, 2.0, 0.15), ("MM_z2.4", 2.4, 3.0, 0.15)]:
+    for lbl, zb, b1b, kb_t in [("PTC_z061", 0.61, 2.0, 0.15), ("MM_z2.4", mm_b0["z"], mm_b0["b1"], 0.15)]:
         mb = EFTBinModel(c, z=zb); cob = coevolution_biases(b1b)
         for pmax, lpn, ctn, phn in b1l_cfgs:
             u, wu = leggauss(lpn)
@@ -422,6 +449,8 @@ def section_C_and_D_forecasts(c):
     desi = c.finalize_survey(DESI_Y5)["bins"]
     euclid = c.finalize_survey(EUCLID_LIKE)["bins"]
     mm = c.finalize_survey(MEGAMAPPER)["bins"]
+    mm_s21 = c.finalize_survey(MEGAMAPPER_SAILER21)["bins"]
+    mm_id = c.finalize_survey(MEGAMAPPER_IDEAL)["bins"]
 
     # C1: PTChallenge anchor (arXiv:2507.22110 Table 2: kmax=0.06->100, 0.08->68, 0.13->78, 0.15->59)
     ptc_pre = build_bin_fisher(c, ptc, k_max_P=0.14, k_max_B=0.0, dk_P=0.01, B_ells=(),
@@ -564,6 +593,7 @@ def section_C_and_D_forecasts(c):
     out["assumption_waterfall"] = compute_literature_waterfall(c, lit_2307=lit_2307, s_fid_B0=s_mm_B, s_fid_B024=s_mm_B_024)
 
     out["megamapper_benchmark"] = dict(
+        sample="Ferraro+19 Table 2 (fiducial, ~29.0M galaxies)",
         k_max_P=0.25, k_max_B=0.20, dk_B=0.005,
         MM_A_free_cosmo=s_mm_A,
         MM_A_plus_Planck=s_mm_A_cmb,
@@ -581,15 +611,77 @@ def section_C_and_D_forecasts(c):
         MM_FoG_kP045_kB025_CV_floor=s_mm_fog_CV,
         ref_2211_14899=dict(A=23, B=22, C=17, Planck18=47, SO=27, CMB_S4=21),
     )
-    print("  MegaMapper bench:", {k: round(v, 2) if isinstance(v, float) else v for k, v in out["megamapper_benchmark"].items()})
+    print("  MegaMapper bench (Ferraro+19 Tab. 2):", {k: round(v, 2) if isinstance(v, float) else v for k, v in out["megamapper_benchmark"].items()})
 
-    # D1: Full sweep sigma(fNL_eq) vs k_max_B, observable, and prior preset across DESI-Y5, Euclid, MegaMapper
+    # C2b: Side-by-side comparison of all published MegaMapper sample specifications at kP=0.25, kB=0.20, dkB=0.005
+    print("  Running published MegaMapper sample bracket (Tab. 2, Sailer+21, Tab. 1 40M, Tab. 1 ideal, bin-avg)...", flush=True)
+    def _bin_avg_nbar(z_tab, n_tab, b):
+        def dNdz(z):
+            n = float(np.exp(np.interp(z, z_tab, np.log(n_tab))))
+            dVdz = 4.0 * np.pi * b["f_sky"] * c.chi(z)**2 / (c.E(z) * (100.0 / 299792.458))
+            return n * dVdz
+        val, _ = quad(dNdz, b["z_min"], b["z_max"])
+        return float(val / b["V"])
+
+    ng_tab1_m = sum(b["V"] * b["nbar"] for b in mm_id) / 1e6
+    mm_pub_specs = [
+        ("Ferraro19_Tab2_fid", mm),
+        ("Ferraro19_Tab2_binavg", [dict(b, nbar=_bin_avg_nbar(FERRARO19_TAB2_Z, FERRARO19_TAB2_N, b)) for b in mm]),
+        ("Sailer21_Tab2_Eq3", mm_s21),
+        ("Sailer21_binavg_Eq3", [dict(b, nbar=_bin_avg_nbar(FERRARO19_TAB2_Z, FERRARO19_TAB2_N, b)) for b in mm_s21]),
+        ("Ferraro19_Tab1_rescaled_40M", [dict(b, nbar=b["nbar"] * (40.0 / ng_tab1_m)) for b in mm_id]),
+        ("Ferraro19_Tab1_ideal", mm_id),
+        ("Ferraro19_Tab1_binavg", [dict(b, nbar=_bin_avg_nbar(FERRARO19_TAB1_Z, FERRARO19_TAB1_N, b)) for b in mm_id]),
+    ]
+    pub_rows = []
+    for slbl, sb in mm_pub_specs:
+        brs_p02 = [
+            build_bin_fisher(c, b, k_max_P=0.25, k_max_B=0.20, dk_P=0.01, dk_B=0.005,
+                             P_ells=(0, 2, 4), B_ells=(0, 2), prior_preset="conservative",
+                             n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=8, n_phi_B=6)
+            for b in sb
+        ]
+        def _sp_sig(keep, pr):
+            tmp = []
+            for b, br in zip(sb, brs_p02):
+                n_par = len(br["param_names"]); nT = len(br["tris"]); nBl = len(br["B_ells"])
+                idx = [br["B_ells"].index(e) for e in keep]
+                Jr = br["J_B"].reshape(n_par, nBl, nT).transpose(2, 0, 1)[:, :, idx]
+                invc = np.linalg.inv(br["cov_B_blocks"][:, idx, :][:, :, idx])
+                fb = np.einsum("bpi,bij,bqj->pq", Jr, invc, Jr); fb = 0.5 * (fb + fb.T)
+                pmap = default_priors(b["b1"], b["z"], pr, c)
+                Fp = np.zeros_like(br["F_prior"])
+                for ip, pn in enumerate(br["param_names"]):
+                    if pn in pmap and np.isfinite(pmap[pn]):
+                        Fp[ip, ip] = 1.0 / pmap[pn]**2
+                tmp.append(dict(br, F_data=br["F_P"] + fb, F_prior=Fp, F_tot=br["F_P"] + fb + Fp))
+            return marginalize_sigma(combine_bins_fisher(tmp)["F_tot"], 0)
+        pub_rows.append(dict(
+            sample=slbl,
+            Ng_M=float(sum(b["V"] * b["nbar"] for b in sb) / 1e6),
+            nbar_1e4=[float(b["nbar"] * 1e4) for b in sb],
+            b1=[float(b["b1"]) for b in sb],
+            B0_cons=_sp_sig((0,), "conservative"),
+            B02_cons=_sp_sig((0, 2), "conservative"),
+            B0_sbp=_sp_sig((0,), "sbp"),
+            B02_sbp=_sp_sig((0, 2), "sbp"),
+            B0_tq=_sp_sig((0,), "tight_quad"),
+            B02_tq=_sp_sig((0, 2), "tight_quad"),
+            B02_ta=_sp_sig((0, 2), "tight_all_bias"),
+            B02_cv=_sp_sig((0, 2), "fixed_bias"),
+        ))
+    out["megamapper_published_samples"] = pub_rows
+    print("  Published MM samples (B0 / B02 cons):", [(r["sample"], round(r["Ng_M"], 1), round(r["B0_cons"], 2), round(r["B02_cons"], 2)) for r in pub_rows], flush=True)
+
+    # D1: Full sweep sigma(fNL_eq) vs k_max_B, observable, and prior preset across DESI-Y5, Euclid, and all 3 published MegaMapper samples
     kmax_list = [0.06, 0.08, 0.10, 0.12, 0.15, 0.18, 0.20, 0.25, 0.30, 0.40]
     priors_list = ["conservative", "conservative_bpsi_wide", "sbp", "tight_quad", "tight_all_bias", "fixed_bias"]
     surveys = [
         ("DESI_Y5", desi, 0.18),
         ("Euclid", euclid, 0.20),
         ("MegaMapper", mm, 0.25),
+        ("MegaMapper_Sailer21", mm_s21, 0.25),
+        ("MegaMapper_Ideal", mm_id, 0.25),
     ]
     sweep = {}
     for sname, sbins, kP in surveys:
@@ -796,6 +888,8 @@ def section_C_and_D_forecasts(c):
     save_json("multitracer_matched.json", mt_matched_rows)
     print("  MT matched (vs ST_m / vs MT_same):", [(x["bin"], x["k_max_B"], round(x["gain_vs_ST_matched"], 2), round(x["gain_vs_MT_same"], 2)) for x in mt_matched_rows])
 
+    out["extra_robustness"] = compute_extra_robustness(c)
+
     save_json("forecasts_summary.json", out)
     return out
 
@@ -923,7 +1017,12 @@ def section_E_modelling_bias(c):
     dkb_2l = 0.005
     th_cell_scale = (ell_corr_th / dkb_2l) ** 3
     b2L_survey_rows = []
-    for sname, sbins, kP in [("DESI_Y5", desi, 0.18), ("MegaMapper", mm, 0.25)]:
+    for sname, sbins, kP in [
+        ("DESI_Y5", desi, 0.18),
+        ("MegaMapper", mm, 0.25),
+        ("MegaMapper_Sailer21", c.finalize_survey(MEGAMAPPER_SAILER21)["bins"], 0.25),
+        ("MegaMapper_Ideal", c.finalize_survey(MEGAMAPPER_IDEAL)["bins"], 0.25),
+    ]:
         pre_s = [
             build_bin_fisher(c, b, k_max_P=kP, k_max_B=0.0, dk_P=0.01, B_ells=(),
                              n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8)["precomputed"]
@@ -1072,6 +1171,7 @@ def section_E_modelling_bias(c):
         ("DESI_LRG2", desi[2], 0.18, 0.15, 200.0),
         ("MM_z2.4", mm[0], 0.25, 0.20, 50.0),
         ("MM_z4.0", mm[2], 0.25, 0.20, 50.0),
+        ("MM_z4.7", mm[3], 0.25, 0.20, 50.0),
     ]:
         bp_true = float(c.b_psi_field_level(bcfg["b1"]))
         br_fit = build_bin_fisher(c, bcfg, k_max_P=kP, k_max_B=kB, dk_P=0.005, dk_B=0.005,
@@ -1229,10 +1329,11 @@ def section_F_O1_roadmap(c):
     # Evaluate idealized high-z spectroscopic / cosmic-variance-limited survey reaching O(1)
     # Show exact scaling with (k_max_B, V, z, nbar, bias prior)!
     rows = []
+    mm_z32 = c.finalize_survey(MEGAMAPPER)["bins"][1]
     configs = [
-        ("MegaMapper_baseline", 154.0e9, 3.2, 2.5e-4, 3.8),
-        ("MM_10x_nbar",         154.0e9, 3.2, 2.5e-3, 3.8),
-        ("StageV_V500_z3.2",    500.0e9, 3.2, 2.0e-3, 3.8),
+        ("MegaMapper_baseline", 154.0e9, mm_z32["z"], mm_z32["nbar"], mm_z32["b1"]),
+        ("MM_10x_nbar",         154.0e9, mm_z32["z"], 10.0 * mm_z32["nbar"], mm_z32["b1"]),
+        ("StageV_V500_z3.2",    500.0e9, 3.2, 2.0e-3, 3.9),
         ("StageV_V1000_z4.0",  1000.0e9, 4.0, 2.0e-3, 4.8),
         ("CV_limit_V1000_z4",  1000.0e9, 4.0, 1.0e+0, 4.8),
     ]
@@ -1265,74 +1366,294 @@ def section_F_O1_roadmap(c):
 
 
 def compute_literature_waterfall(c, lit_2307=None, s_fid_B0=None, s_fid_B024=None):
-    """Step-by-step quantitative assumption waterfall (dk_B=0.005) from our fiducial MegaMapper
-    baseline to arXiv:2307.04992 (MMo: 23.4 tree / 17.7 1L) and arXiv:2211.14899 (22 B / 17 C)."""
-    mm_fid = c.finalize_survey(MEGAMAPPER)["bins"]
-    z_tab = np.array([2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0])
-    n_tab = np.array([25.0, 12.0, 6.0, 3.0, 1.5, 0.8, 0.4]) * 1e-4
-    b_tab = np.array([2.5, 3.3, 4.1, 4.9, 5.8, 6.6, 7.4])
-    mm_ferr4 = [
-        dict(b, nbar=float(np.exp(np.interp(b["z"], z_tab, np.log(n_tab)))),
-             b1=float(np.interp(b["z"], z_tab, b_tab)))
-        for b in mm_fid
-    ]
-    def _run(bins, kPs, kBs, B_ells=(0, 2, 4)):
+    """Step-by-step quantitative assumption waterfall (dk_B=0.005) from our published Ferraro+19
+    Table 2 fiducial MegaMapper baseline (~29.0M) to arXiv:2307.04992 (MMp: 40.8 tree / 32.9 1L;
+    MMo: 23.4 tree / 17.7 1L) and arXiv:2211.14899 (23 A / 22 B / 17 C), explicitly separating
+    the arXiv:2211.14899 text inconsistency (~40M galaxies stated vs. Ferraro+19 Table 1 cited,
+    which yields ~88.3M over 2<z<5 at bin centers / 93.6M continuous, NOT 131.4M)."""
+    mm_tab2 = c.finalize_survey(MEGAMAPPER)["bins"]
+    mm_s21 = c.finalize_survey(MEGAMAPPER_SAILER21)["bins"]
+    mm_tab1 = c.finalize_survey(MEGAMAPPER_IDEAL)["bins"]
+    ng_tab1 = float(sum(b["V"] * b["nbar"] for b in mm_tab1) / 1e6)
+    ng_tab2 = float(sum(b["V"] * b["nbar"] for b in mm_tab2) / 1e6)
+    mm_tab1_40m = [dict(b, nbar=b["nbar"] * (40.0 / ng_tab1)) for b in mm_tab1]
+
+    def _run(bins, kPs, kBs, B_ells=(0, 2, 4), include_orth=False, vary_cosmo=False):
         return [
             build_bin_fisher(c, b, k_max_P=kp, k_max_B=kb, dk_P=0.01, dk_B=0.005,
                              P_ells=(0, 2, 4), B_ells=B_ells, prior_preset="conservative",
+                             include_fNL_or=include_orth, vary_cosmo=vary_cosmo,
                              n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=8, n_phi_B=6)
             for b, kp, kb in zip(bins, kPs, kBs)
         ]
-    brs_f4 = _run(mm_ferr4, [0.25]*4, [0.20]*4, (0, 2, 4))
-    s_f4_B024 = marginalize_sigma(combine_bins_fisher(brs_f4)["F_tot"], 0)
-    brs_f4_B0 = []
-    for br in brs_f4:
-        n_par = len(br["param_names"]); nT = len(br["tris"]); nBl = len(br["B_ells"])
-        Jr = br["J_B"].reshape(n_par, nBl, nT).transpose(2, 0, 1)[:, :, [0]]
-        invc = np.linalg.inv(br["cov_B_blocks"][:, [0], :][:, :, [0]])
-        fb = np.einsum("bpi,bij,bqj->pq", Jr, invc, Jr); fb = 0.5 * (fb + fb.T)
-        brs_f4_B0.append(dict(br, F_data=br["F_P"] + fb, F_tot=br["F_P"] + fb + br["F_prior"]))
-    s_f4_B0 = marginalize_sigma(combine_bins_fisher(brs_f4_B0)["F_tot"], 0)
+
+    def _b0_from_brs(brs):
+        out_b0 = []
+        for br in brs:
+            n_par = len(br["param_names"]); nT = len(br["tris"]); nBl = len(br["B_ells"])
+            Jr = br["J_B"].reshape(n_par, nBl, nT).transpose(2, 0, 1)[:, :, [0]]
+            invc = np.linalg.inv(br["cov_B_blocks"][:, [0], :][:, :, [0]])
+            fb = np.einsum("bpi,bij,bqj->pq", Jr, invc, Jr); fb = 0.5 * (fb + fb.T)
+            out_b0.append(dict(br, F_data=br["F_P"] + fb, F_tot=br["F_P"] + fb + br["F_prior"]))
+        return marginalize_sigma(combine_bins_fisher(out_b0)["F_tot"], 0)
+
+    # 1. Steps to arXiv:2307.04992 (both MMp [Tab. 2] and MMo [Tab. 1, 1.75<z<5.25, 131.4M])
+    brs_t1 = _run(mm_tab1, [0.25]*4, [0.20]*4, (0, 2, 4))
+    s_t1_B024 = marginalize_sigma(combine_bins_fisher(brs_t1)["F_tot"], 0)
+    s_t1_B0 = _b0_from_brs(brs_t1)
 
     mmo_2bin = [
         dict(label="MMo_Bin1", z_min=1.75, z_max=3.25, z=2.4, f_sky=None, V=81.8e9, nbar=1.8e-3, b1=3.1, sigma_v_kms=100.0, k_min=0.003),
         dict(label="MMo_Bin2", z_min=3.25, z_max=5.25, z=4.3, f_sky=None, V=97.7e9, nbar=1.1e-4, b1=6.3, sigma_v_kms=100.0, k_min=0.003),
     ]
+    mmp_2bin = [
+        dict(label="MMp_Bin1", z_min=1.75, z_max=3.25, z=2.1, f_sky=None, V=81.8e9, nbar=8.8e-4, b1=2.7, sigma_v_kms=100.0, k_min=0.003),
+        dict(label="MMp_Bin2", z_min=3.25, z_max=5.25, z=4.3, f_sky=None, V=97.7e9, nbar=8.4e-5, b1=4.0, sigma_v_kms=100.0, k_min=0.003),
+    ]
     s_mmo_unif = marginalize_sigma(combine_bins_fisher(_run(mmo_2bin, [0.25, 0.25], [0.20, 0.20], (0, 2, 4)))["F_tot"], 0)
+    s_mmp_unif = marginalize_sigma(combine_bins_fisher(_run(mmp_2bin, [0.25, 0.25], [0.20, 0.20], (0, 2, 4)))["F_tot"], 0)
 
-    brs_2211 = _run(mm_ferr4, [0.35, 0.45, 0.50, 0.50], [0.18, 0.22, 0.28, 0.34], (0,))
-    comb_2211 = combine_bins_fisher(brs_2211)
-    s_2211_18 = marginalize_sigma(comb_2211["F_tot"], 0)
-    mask_14 = np.array([all(d not in pn for d in ("b_grad", "A_shot", "a1_st", "a6_st")) for pn in comb_2211["param_names"]])
-    mask_q = np.array([all(d not in pn for d in ("b2", "bG2")) for pn in comb_2211["param_names"]])
-    s_2211_14B = marginalize_sigma(comb_2211["F_tot"], 0, mask_14)
-    s_2211_14C = marginalize_sigma(comb_2211["F_tot"], 0, mask_14 & mask_q)
+    # 2. Branches to arXiv:2211.14899 (23 A / 22 B / 17 C; varies both fNL_eq & fNL_orth in Eq. 2!)
+    def _eval_2211_branch(bins, kPs, kBs, with_free_cosmo=False):
+        # Single build with include_fNL_or=True yields BOTH single-shape (masking fNL_orth) and joint eq+orth!
+        brs_b = _run(bins, kPs, kBs, (0,), include_orth=True, vary_cosmo=False)
+        comb_b = combine_bins_fisher(brs_b)
+        pnames = comb_b["param_names"]
+        m_no_or = np.array([pn != "fNL_or" for pn in pnames])
+        m14 = np.array([all(d not in pn for d in ("b_grad", "A_shot", "a1_st", "a6_st")) for pn in pnames])
+        mq = np.array([all(d not in pn for d in ("b2", "bG2")) for pn in pnames])
+        res_b = dict(
+            single_18p_B=float(marginalize_sigma(comb_b["F_tot"], 0, m_no_or)),
+            single_14p_B=float(marginalize_sigma(comb_b["F_tot"], 0, m_no_or & m14)),
+            single_14p_C=float(marginalize_sigma(comb_b["F_tot"], 0, m_no_or & m14 & mq)),
+            joint_18p_B=float(marginalize_sigma(comb_b["F_tot"], 0)),
+            joint_14p_B=float(marginalize_sigma(comb_b["F_tot"], 0, m14)),
+            joint_14p_C=float(marginalize_sigma(comb_b["F_tot"], 0, m14 & mq)),
+        )
+        if with_free_cosmo:
+            brs_a = _run(bins, kPs, kBs, (0,), include_orth=True, vary_cosmo=True)
+            comb_a = combine_bins_fisher(brs_a)
+            pna = comb_a["param_names"]
+            ma_no_or = np.array([pn != "fNL_or" for pn in pna])
+            ma14 = np.array([all(d not in pn for d in ("b_grad", "A_shot", "a1_st", "a6_st")) for pn in pna])
+            res_b["single_14p_A"] = float(marginalize_sigma(comb_a["F_tot"], 0, ma_no_or & ma14))
+            res_b["joint_14p_A"] = float(marginalize_sigma(comb_a["F_tot"], 0, ma14))
+        return res_b
+
+    zgr_kP = [0.35, 0.45, 0.50, 0.50]
+    zgr_kB = [0.18, 0.22, 0.28, 0.34]
+    fog_kP = [0.45, 0.45, 0.45, 0.45]
+    fog_kB = [0.25, 0.25, 0.25, 0.25]
+
+    b22_tab1_88m = dict(
+        Ng_M=ng_tab1,
+        unif_025_020=_eval_2211_branch(mm_tab1, [0.25]*4, [0.20]*4, with_free_cosmo=False),
+        fog_045_025=_eval_2211_branch(mm_tab1, fog_kP, fog_kB, with_free_cosmo=False),
+        zgrow_FoG=_eval_2211_branch(mm_tab1, zgr_kP, zgr_kB, with_free_cosmo=True),
+    )
+    b22_tab1_40m = dict(
+        Ng_M=40.0,
+        unif_025_020=_eval_2211_branch(mm_tab1_40m, [0.25]*4, [0.20]*4, with_free_cosmo=False),
+        fog_045_025=_eval_2211_branch(mm_tab1_40m, fog_kP, fog_kB, with_free_cosmo=False),
+        zgrow_FoG=_eval_2211_branch(mm_tab1_40m, zgr_kP, zgr_kB, with_free_cosmo=True),
+    )
+    b22_sailer21 = dict(
+        Ng_M=ng_tab2,
+        unif_025_020=_eval_2211_branch(mm_s21, [0.25]*4, [0.20]*4, with_free_cosmo=False),
+        fog_045_025=_eval_2211_branch(mm_s21, fog_kP, fog_kB, with_free_cosmo=False),
+        zgrow_FoG=_eval_2211_branch(mm_s21, zgr_kP, zgr_kB, with_free_cosmo=False),
+    )
+    b22_tab2_29m = dict(
+        Ng_M=ng_tab2,
+        unif_025_020=_eval_2211_branch(mm_tab2, [0.25]*4, [0.20]*4, with_free_cosmo=False),
+        fog_045_025=_eval_2211_branch(mm_tab2, fog_kP, fog_kB, with_free_cosmo=False),
+        zgrow_FoG=_eval_2211_branch(mm_tab2, zgr_kP, zgr_kB, with_free_cosmo=False),
+    )
 
     res = dict(
         dk_B=0.005,
-        ferraro_tab1_4bin_Ng_M=float(sum(b["V"] * b["nbar"] for b in mm_ferr4) / 1e6),
+        ferraro_tab2_4bin_Ng_M=ng_tab2,
+        ferraro_tab1_4bin_Ng_M=ng_tab1,
         to_2307_04992=dict(
-            step0_fiducial_4bin_B024=float(s_fid_B024) if s_fid_B024 is not None else 46.16599069592303,
-            step1_ferraro_tab1_4bin_B024=float(s_f4_B024),
+            step0_fiducial_Tab2_4bin_B024=float(s_fid_B024) if s_fid_B024 is not None else 54.56,
+            step1_Tab1_4bin_B024=float(s_t1_B024),
             step2_mmo_2bin_unif_kmax_B024=float(s_mmo_unif),
-            step3_mmo_2bin_tree_kmax_cons=float(lit_2307["MMo_2bin_treeB_our_code"]["sigma_cons"]) if lit_2307 else 28.41776458551591,
-            step4_mmo_2bin_fixed_stoch=float(lit_2307["MMo_2bin_treeB_our_code"]["sigma_fixed_lead_stoch"]) if lit_2307 else 26.364689796904944,
-            step4b_mmo_2bin_2307_priors=float(lit_2307["MMo_2bin_treeB_our_code"]["sigma_2307_like_priors"]) if lit_2307 else 26.194641347112764,
+            step3_mmo_2bin_tree_kmax_cons=float(lit_2307["MMo_2bin_treeB_our_code"]["sigma_cons"]) if lit_2307 else 28.42,
+            step4_mmo_2bin_fixed_stoch=float(lit_2307["MMo_2bin_treeB_our_code"]["sigma_fixed_lead_stoch"]) if lit_2307 else 26.36,
+            step4b_mmo_2bin_2307_priors=float(lit_2307["MMo_2bin_treeB_our_code"]["sigma_2307_like_priors"]) if lit_2307 else 26.19,
             pub_2307_MMo_treeB=23.4,
             pub_2307_MMo_1LB=17.7,
+            mmp_2bin_unif_kmax_B024=float(s_mmp_unif),
+            mmp_2bin_tree_kmax_cons=float(lit_2307["MMp_2bin_treeB_our_code"]["sigma_cons"]) if lit_2307 else 58.44,
+            mmp_2bin_2307_priors=float(lit_2307["MMp_2bin_treeB_our_code"]["sigma_2307_like_priors"]) if lit_2307 else 56.01,
+            pub_2307_MMp_treeB=40.8,
+            pub_2307_MMp_1LB=32.9,
         ),
         to_2211_14899=dict(
-            step0_fiducial_4bin_B0=float(s_fid_B0) if s_fid_B0 is not None else 49.56194960218374,
-            step1_ferraro_tab1_4bin_B0=float(s_f4_B0),
-            step2_ferraro_zgrow_FoG_18p_B0=float(s_2211_18),
-            step3_ferraro_zgrow_FoG_14p_B=float(s_2211_14B),
-            step3_ferraro_zgrow_FoG_14p_C=float(s_2211_14C),
+            step0_fiducial_Tab2_4bin_B0=float(s_fid_B0) if s_fid_B0 is not None else 58.47,
+            step1_Tab1_4bin_B0=float(s_t1_B0),
+            branch_Tab1_88M=b22_tab1_88m,
+            branch_Tab1_rescaled_40M=b22_tab1_40m,
+            branch_Sailer21_29M=b22_sailer21,
+            branch_Tab2_29M=b22_tab2_29m,
+            pub_2211_A=23.0,
             pub_2211_B=22.0,
             pub_2211_C=17.0,
         ),
     )
     print("  Assumption waterfall:", res, flush=True)
     return res
+
+
+def compute_extra_robustness(c):
+    """Reproducible robustness checks for:
+    (1) Redshift-binning & zero-interpolation sensitivity on published MegaMapper tables;
+    (2) arXiv:2211.14899 Fig. 3 uniform k_max^P = 2 k_max^B check (0.40/0.20, 0.50/0.25)
+        with arXiv:2201.07238-like EFT priors (sigma_{b2,bG2,bGam3}=1, sigma_{c1}=5) on
+        both Ferraro+19 Table 1 (88.3M) and Table 1 rescaled to 40M.
+    """
+    print("\n=== EXTRA ROBUSTNESS: Redshift-Binning & 2211.14899 Fig. 3 Uniform 2*kB Check ===", flush=True)
+
+    def _mk_bins(edges, z_n, n_tab, z_b=None, b_tab=None, b_func=None, z_evals=None):
+        bins = []
+        for i in range(len(edges) - 1):
+            zlo, zhi = float(edges[i]), float(edges[i + 1])
+            zc = float(z_evals[i]) if z_evals is not None else 0.5 * (zlo + zhi)
+            nb = float(np.exp(np.interp(zc, z_n, np.log(n_tab))))
+            b1 = float(b_func(zc)) if b_func is not None else float(np.interp(zc, z_b, b_tab))
+            bins.append(dict(
+                label=f"z{zc:.2f}", z_min=zlo, z_max=zhi, z=zc, f_sky=0.34, V=None,
+                nbar=nb, b1=b1, sigma_v_kms=100.0, k_min=0.003,
+            ))
+        return c.finalize_survey({"name": "tmp", "bins": bins})["bins"]
+
+    zbin_specs = [
+        ("Tab2_our4", [2.0, 2.8, 3.6, 4.4, 5.0], FERRARO19_TAB2_Z, FERRARO19_TAB2_N, FERRARO19_TAB2_Z, FERRARO19_TAB2_B, None, None),
+        ("Tab2_eqdz4", [2.0, 2.75, 3.5, 4.25, 5.0], FERRARO19_TAB2_Z, FERRARO19_TAB2_N, FERRARO19_TAB2_Z, FERRARO19_TAB2_B, None, None),
+        ("Tab2_native_rows", [2.0, 2.5, 3.5, 4.5, 5.0], FERRARO19_TAB2_Z, FERRARO19_TAB2_N, FERRARO19_TAB2_Z, FERRARO19_TAB2_B, None, [2.0, 3.0, 4.0, 5.0]),
+        ("Sailer21_eqdz4", [2.0, 2.75, 3.5, 4.25, 5.0], FERRARO19_TAB2_Z, FERRARO19_TAB2_N, None, None, sailer21_b_lbg, None),
+        ("Tab1_eqdz4", [2.0, 2.75, 3.5, 4.25, 5.0], FERRARO19_TAB1_Z, FERRARO19_TAB1_N, FERRARO19_TAB1_Z, FERRARO19_TAB1_B, None, None),
+        ("Tab1_6bin", [2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0], FERRARO19_TAB1_Z, FERRARO19_TAB1_N, FERRARO19_TAB1_Z, FERRARO19_TAB1_B, None, None),
+    ]
+    zbin_rows = []
+    for lbl, edges, zn, nt, zb, bt, bf, ze in zbin_specs:
+        sb = _mk_bins(edges, zn, nt, zb, bt, bf, ze)
+        brs = [
+            build_bin_fisher(c, b, k_max_P=0.25, k_max_B=0.20, dk_P=0.01, dk_B=0.005,
+                             P_ells=(0, 2, 4), B_ells=(0, 2), prior_preset="conservative",
+                             n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=8, n_phi_B=6)
+            for b in sb
+        ]
+        brs_b0 = []
+        for br in brs:
+            n_par = len(br["param_names"]); nT = len(br["tris"]); nBl = len(br["B_ells"])
+            Jr = br["J_B"].reshape(n_par, nBl, nT).transpose(2, 0, 1)[:, :, [0]]
+            invc = np.linalg.inv(br["cov_B_blocks"][:, [0], :][:, :, [0]])
+            fb = np.einsum("bpi,bij,bqj->pq", Jr, invc, Jr); fb = 0.5 * (fb + fb.T)
+            brs_b0.append(dict(br, F_data=br["F_P"] + fb, F_tot=br["F_P"] + fb + br["F_prior"]))
+        row = dict(
+            scheme=lbl,
+            edges=[float(x) for x in edges],
+            z_centers=[float(b["z"]) for b in sb],
+            Ng_M=float(sum(b["V"] * b["nbar"] for b in sb) / 1e6),
+            B0_cons=float(marginalize_sigma(combine_bins_fisher(brs_b0)["F_tot"], 0)),
+            B02_cons=float(marginalize_sigma(combine_bins_fisher(brs)["F_tot"], 0)),
+        )
+        zbin_rows.append(row)
+        print(f"  zbin {lbl:18s}: Ng={row['Ng_M']:.2f}M, B0={row['B0_cons']:.2f}, B02={row['B02_cons']:.2f}", flush=True)
+
+    # Part 2: arXiv:2211.14899 Fig. 3 uniform k_max^P = 2 k_max^B + 2201.07238-like priors
+    mm_t1 = c.finalize_survey(MEGAMAPPER_IDEAL)["bins"]
+    ng_t1 = sum(b["V"] * b["nbar"] for b in mm_t1) / 1e6
+    mm_t1_40 = [dict(b, nbar=b["nbar"] * (40.0 / ng_t1)) for b in mm_t1]
+
+    fig3_rows = []
+    for slbl, sbins in [("Tab1_88M", mm_t1), ("Tab1_40M", mm_t1_40)]:
+        for kP, kB in [(0.40, 0.20), (0.50, 0.25)]:
+            brs = [
+                build_bin_fisher(c, b, k_max_P=kP, k_max_B=kB, dk_P=0.01, dk_B=0.005,
+                                 P_ells=(0, 2, 4), B_ells=(0,), prior_preset="conservative",
+                                 include_fNL_or=True, n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=8, n_phi_B=6)
+                for b in sbins
+            ]
+            # arXiv:2201.07238-like tighter Gaussian priors on b2, bG2, bGam3 (sigma=1) and c1 (sigma=5)
+            brs_2201 = []
+            for b, br in zip(sbins, brs):
+                pmap = dict(default_priors(b["b1"], b["z"], "conservative", c))
+                pmap["b2"] = 1.0
+                pmap["bG2"] = 1.0
+                pmap["bGam3"] = 1.0
+                pmap["c1"] = 5.0
+                Fp = np.zeros_like(br["F_prior"])
+                for ip, pn in enumerate(br["param_names"]):
+                    if pn in pmap and np.isfinite(pmap[pn]):
+                        Fp[ip, ip] = 1.0 / pmap[pn]**2
+                brs_2201.append(dict(br, F_prior=Fp, F_tot=br["F_data"] + Fp))
+            comb = combine_bins_fisher(brs)
+            comb22 = combine_bins_fisher(brs_2201)
+            pnames = comb["param_names"]
+            m_no_or = np.array([pn != "fNL_or" for pn in pnames])
+            m14 = np.array([all(d not in pn for d in ("b_grad", "A_shot", "a1_st", "a6_st")) for pn in pnames])
+            mq = np.array([all(d not in pn for d in ("b2", "bG2")) for pn in pnames])
+            F_eq_tot = float(sum(br["F_data"][0, 0] for br in brs))
+            F_eq_P = float(sum(br["F_P"][0, 0] for br in brs))
+            F_eq_B = float(sum(br["F_B"][0, 0] for br in brs))
+            row = dict(
+                sample=slbl,
+                Ng_M=float(sum(b["V"] * b["nbar"] for b in sbins) / 1e6),
+                k_max_P=float(kP),
+                k_max_B=float(kB),
+                dk_B=0.005,
+                single_18p_B=float(marginalize_sigma(comb["F_tot"], 0, m_no_or)),
+                joint_18p_B=float(marginalize_sigma(comb["F_tot"], 0)),
+                single_14p_B=float(marginalize_sigma(comb["F_tot"], 0, m_no_or & m14)),
+                joint_14p_B=float(marginalize_sigma(comb["F_tot"], 0, m14)),
+                single_14p_2201priors=float(marginalize_sigma(comb22["F_tot"], 0, m_no_or & m14)),
+                joint_14p_2201priors=float(marginalize_sigma(comb22["F_tot"], 0, m14)),
+                single_14p_C=float(marginalize_sigma(comb["F_tot"], 0, m_no_or & m14 & mq)),
+                joint_14p_C=float(marginalize_sigma(comb["F_tot"], 0, m14 & mq)),
+                CV_tot=float(1.0 / np.sqrt(F_eq_tot)),
+                CV_P_only=float(1.0 / np.sqrt(F_eq_P)),
+                CV_B_only=float(1.0 / np.sqrt(F_eq_B)),
+            )
+            fig3_rows.append(row)
+            print(
+                f"  Fig3 {slbl:8s} ({kP:.2f}/{kB:.2f}): 14p_B={row['single_14p_B']:.2f}/{row['joint_14p_B']:.2f}, "
+                f"2201pr={row['single_14p_2201priors']:.2f}/{row['joint_14p_2201priors']:.2f}, "
+                f"14p_C={row['single_14p_C']:.2f}/{row['joint_14p_C']:.2f}, CV={row['CV_tot']:.2f}",
+                flush=True,
+            )
+
+    # Part 3: Cross-check reviewer diagnostic (Table 2 nbar with earlier ad-hoc b1=[3.0, 3.8, 4.8, 5.7])
+    mm_t2 = c.finalize_survey(MEGAMAPPER)["bins"]
+    mm_diag = [dict(b, b1=b1_d) for b, b1_d in zip(mm_t2, [3.0, 3.8, 4.8, 5.7])]
+    brs_d = [
+        build_bin_fisher(c, b, k_max_P=0.25, k_max_B=0.20, dk_P=0.01, dk_B=0.005,
+                         P_ells=(0, 2, 4), B_ells=(0, 2), prior_preset="conservative",
+                         n_lp=40, n_ct=12, n_phi_loop=8, n_mu_P=8, n_mu_B=8, n_phi_B=6)
+        for b in mm_diag
+    ]
+    brs_d_b0 = []
+    for br in brs_d:
+        n_par = len(br["param_names"]); nT = len(br["tris"]); nBl = len(br["B_ells"])
+        Jr = br["J_B"].reshape(n_par, nBl, nT).transpose(2, 0, 1)[:, :, [0]]
+        invc = np.linalg.inv(br["cov_B_blocks"][:, [0], :][:, :, [0]])
+        fb = np.einsum("bpi,bij,bqj->pq", Jr, invc, Jr); fb = 0.5 * (fb + fb.T)
+        brs_d_b0.append(dict(br, F_data=br["F_P"] + fb, F_tot=br["F_P"] + fb + br["F_prior"]))
+    rev_diag = dict(
+        nbar_1e4=[float(b["nbar"] * 1e4) for b in mm_diag],
+        b1=[3.0, 3.8, 4.8, 5.7],
+        Ng_M=float(sum(b["V"] * b["nbar"] for b in mm_diag) / 1e6),
+        B0_cons=float(marginalize_sigma(combine_bins_fisher(brs_d_b0)["F_tot"], 0)),
+        B02_cons=float(marginalize_sigma(combine_bins_fisher(brs_d)["F_tot"], 0)),
+    )
+    print(f"  Reviewer diag (Tab2 nbar + old b1): B0={rev_diag['B0_cons']:.2f}, B02={rev_diag['B02_cons']:.2f}", flush=True)
+
+    return dict(
+        megamapper_zbin_robustness=zbin_rows,
+        fig3_uniform_2kB_2211=fig3_rows,
+        reviewer_diag_tab2n_oldb1=rev_diag,
+    )
 
 
 if __name__ == "__main__":
@@ -1359,6 +1680,13 @@ if __name__ == "__main__":
             s_fid_B0=fc_data["megamapper_benchmark"]["MM_B_fixed_cosmo"],
             s_fid_B024=fc_data["megamapper_benchmark"]["MM_B_B024"],
         )
+        save_json("forecasts_summary.json", fc_data)
+        print(f"  [elapsed {time.time()-t_start:.1f}s]", flush=True)
+    if "Z" in secs:
+        fc_path = os.path.join(OUT_DIR, "forecasts_summary.json")
+        with open(fc_path) as f:
+            fc_data = json.load(f)
+        fc_data["extra_robustness"] = compute_extra_robustness(c)
         save_json("forecasts_summary.json", fc_data)
         print(f"  [elapsed {time.time()-t_start:.1f}s]", flush=True)
     if "E" in secs:

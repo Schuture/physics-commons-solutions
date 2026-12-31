@@ -40,23 +40,32 @@ def fig1_forecasts():
     ]
     for ax, (sname, title) in zip(axes, [("DESI_Y5", "DESI-Y5-like ($71\\,h^{-3}\\mathrm{Gpc}^3$)"),
                                          ("Euclid", "Euclid-like ($44\\,h^{-3}\\mathrm{Gpc}^3$)"),
-                                         ("MegaMapper", "MegaMapper-like ($154\\,h^{-3}\\mathrm{Gpc}^3$)")]):
+                                         ("MegaMapper", "MegaMapper ($154\\,h^{-3}\\mathrm{Gpc}^3$, Tab. 2 fid. 29M)")]):
         rows = sw[sname]
         ks = [r["k_max_B"] for r in rows]
         for pk, lbl, col, ls in prior_styles:
             ys = [r["B02"][pk] for r in rows]
             ax.plot(ks, ys, label=lbl, color=col, linestyle=ls, marker="o", markersize=3.5, lw=1.6)
+        if sname == "MegaMapper":
+            if "MegaMapper_Sailer21" in sw:
+                ys_s = [r["B02"]["conservative"] for r in sw["MegaMapper_Sailer21"]]
+                ax.plot(ks, ys_s, label="Sailer+21 (Tab. 2 $\\bar n$, Eq. 3 $b_1$, cons.)",
+                        color="#8c564b", linestyle="--", marker="s", markersize=3.0, lw=1.4)
+            if "MegaMapper_Ideal" in sw:
+                ys_i = [r["B02"]["conservative"] for r in sw["MegaMapper_Ideal"]]
+                ax.plot(ks, ys_i, label="Ferraro+19 Tab. 1 ideal (88M, cons.)",
+                        color="#e377c2", linestyle="-.", marker="^", markersize=3.2, lw=1.5)
         ax.axhline(46, color="crimson", ls="--", lw=1.2, alpha=0.85, label="Planck 2018 ($\\approx 46$)")
         ax.axhline(21, color="darkred", ls=":", lw=1.1, alpha=0.8, label="CMB-S4 ($\\approx 21$)")
         ax.axhline(1, color="black", ls="-", lw=0.8, alpha=0.4)
         ax.set_yscale("log")
-        ax.set_ylim(0.5, 2500)
+        ax.set_ylim(0.5, 6500)
         ax.set_xlim(0.055, 0.41)
         ax.set_xlabel(r"$k_{\max}^B\;[h\,\mathrm{Mpc}^{-1}]$")
         ax.set_title(title)
         ax.grid(True, which="both", alpha=0.25)
     axes[0].set_ylabel(r"Marginalized $\sigma(f_{\mathrm{NL}}^{\mathrm{eq}})$ ($P_{0,2,4}+B_{0,2}$)")
-    axes[2].legend(loc="upper right", frameon=True, framealpha=0.92, fontsize=7.6)
+    axes[2].legend(loc="upper right", frameon=True, framealpha=0.92, fontsize=6.5)
     fig.suptitle(r"Marginalized $\sigma(f_{\mathrm{NL}}^{\mathrm{eq}})$ vs. $k_{\max}^B$ and Bias Priors (Tree-Level $B$, 1-Loop $P$)", y=1.02)
     fig.savefig(os.path.join(FIG_DIR, "fig1_sigma_vs_kmax.png"))
     plt.close(fig)
@@ -180,16 +189,20 @@ def fig3_modelling_bias():
     # Panel 3: Theoretical-error marginalized sigma(fNL_eq) + IR/FoG bar comparison
     ax = axes[2]
     for sn, law, col, ls, lbl in [
-        ("MegaMapper", "disp", "#d62728", "-", "MM stat. only (cons.)"),
-        ("MegaMapper", "disp", "#d62728", "--", "MM + 2L th. err ($k_{\\rm NL}\\propto D^{-1}$)"),
-        ("MegaMapper", "delta2", "#2ca02c", "--", "MM + 2L th. err ($\\Delta^2=1$)"),
+        ("MegaMapper", "disp", "#d62728", "-", "MM Tab. 2 stat. only (cons.)"),
+        ("MegaMapper", "disp", "#d62728", "--", "MM Tab. 2 + 2L th. err ($k_{\\rm NL}\\propto D^{-1}$)"),
+        ("MegaMapper", "delta2", "#2ca02c", "--", "MM Tab. 2 + 2L th. err ($\\Delta^2=1$)"),
     ]:
         sub = [r for r in rows_2l if r["survey"] == sn and r["kNL_law"] == law and r["prior"] == "conservative"]
         y = [r["sigma"] for r in sub] if ls == "-" else [r["sigma_th_marg"] for r in sub]
         ax.plot([r["k_max_B"] for r in sub], y, marker="o", ms=3.5, color=col, ls=ls, lw=1.6, label=lbl)
     sub_sbp = [r for r in rows_2l if r["survey"] == "MegaMapper" and r["kNL_law"] == "disp" and r["prior"] == "sbp"]
     ax.plot([r["k_max_B"] for r in sub_sbp], [r["sigma_th_marg"] for r in sub_sbp],
-            "s:", color="#ff7f0e", ms=3.5, lw=1.5, label="MM + 2L th. err (SBP, $D^{-1}$)")
+            "s:", color="#ff7f0e", ms=3.5, lw=1.5, label="MM Tab. 2 + 2L th. err (SBP, $D^{-1}$)")
+    sub_id = [r for r in rows_2l if r["survey"] == "MegaMapper_Ideal" and r["kNL_law"] == "disp" and r["prior"] == "conservative"]
+    if sub_id:
+        ax.plot([r["k_max_B"] for r in sub_id], [r["sigma_th_marg"] for r in sub_id],
+                "^--", color="#9467bd", ms=3.5, lw=1.5, label="MM Tab. 1 ideal + 2L th. err (cons., $D^{-1}$)")
     ax.axhline(46, color="crimson", ls=":", lw=1.1, label="Planck 2018 ($\\approx 46$)")
     ax.axhline(21, color="darkred", ls=":", lw=1.0, label="CMB-S4 ($\\approx 21$)")
     ax.set_yscale("log")
@@ -197,7 +210,7 @@ def fig3_modelling_bias():
     ax.set_xlabel(r"$k_{\max}^B\;[h\,\mathrm{Mpc}^{-1}]$")
     ax.set_ylabel(r"$\sigma_{\mathrm{tot}}(f_{\mathrm{NL}}^{\mathrm{eq}})$")
     ax.set_title("Theory-Error-Marginalized Floor (MegaMapper)")
-    ax.legend(fontsize=7.3, loc="upper right")
+    ax.legend(fontsize=6.6, loc="upper right")
     ax.grid(True, which="both", alpha=0.25)
 
     fig.tight_layout()
@@ -215,17 +228,25 @@ def fig4_roadmap():
     rows_2l = mb["calibrated_2loop_survey_bias"]
     for sn, law, pr, col, mk, lbl in [
         ("DESI_Y5", "disp", "conservative", "#1f77b4", "o", "DESI-Y5 cons. ($D^{-1}$)"),
-        ("MegaMapper", "disp", "conservative", "#d62728", "s", "MegaMapper cons. ($D^{-1}$)"),
-        ("MegaMapper", "disp", "sbp", "#ff7f0e", "^", "MegaMapper SBP ($D^{-1}$)"),
-        ("MegaMapper", "delta2", "sbp", "#2ca02c", "D", "MegaMapper SBP ($\\Delta^2=1$)"),
+        ("MegaMapper", "disp", "conservative", "#d62728", "s", "MM Tab. 2 fid. cons. ($D^{-1}$)"),
+        ("MegaMapper", "disp", "sbp", "#ff7f0e", "^", "MM Tab. 2 fid. SBP ($D^{-1}$)"),
+        ("MegaMapper_Ideal", "disp", "conservative", "#9467bd", "v", "MM Tab. 1 ideal cons. ($D^{-1}$)"),
+        ("MegaMapper", "delta2", "sbp", "#2ca02c", "D", "MM Tab. 2 fid. SBP ($\\Delta^2=1$)"),
     ]:
         sub = [r for r in rows_2l if r["survey"] == sn and r["kNL_law"] == law and r["prior"] == pr]
+        if not sub:
+            continue
         ax.plot([r["sigma"] for r in sub], [abs(r["ratio"]) for r in sub],
                 marker=mk, color=col, lw=1.6, label=lbl)
         for r in sub:
             if r["k_max_B"] in (0.10, 0.20, 0.30, 0.40):
+                off = (3, 2)
+                if pr == "sbp" and law == "disp" and r["k_max_B"] in (0.30, 0.40):
+                    off = (-20, -2)
+                elif sn == "MegaMapper_Ideal" and r["k_max_B"] == 0.10:
+                    off = (-18, -8)
                 ax.annotate(f"{r['k_max_B']:.2f}", (r["sigma"], abs(r["ratio"])),
-                            fontsize=6.3, xytext=(3, 2), textcoords="offset points", color=col)
+                            fontsize=6.3, xytext=off, textcoords="offset points", color=col)
     ax.axvspan(0.1, 46, ymin=0, ymax=0.5, color="green", alpha=0.07)
     ax.axvline(46, color="crimson", ls="--", lw=1.1, label="Planck ($\\sigma=46$)")
     ax.axhline(1.0, color="k", ls="--", lw=1.1, label="$|\\Delta|/\\sigma=1$")
@@ -304,42 +325,46 @@ def fig5_convergence_and_waterfall():
     ax = axes[1]
     w23 = wf["to_2307_04992"]
     w22 = wf["to_2211_14899"]
+    b_40 = w22["branch_Tab1_rescaled_40M"]["zgrow_FoG"]
+    b_88 = w22["branch_Tab1_88M"]["zgrow_FoG"]
     labels = [
-        "Baseline\n(41.6M, 4-bin,\n0.25/0.20, 18p)",
-        "+Ferraro Tab.1\ndensity\n(~88M, 4-bin)",
-        "2307: 2-bin\nMMo (131M)\nunif. kmax",
-        "2307: +MMo\nkP=(.36,.50)\nkB=(.14,.28)",
+        "Baseline\nTab. 2 (29M)\nB024 0.25/0.20",
+        "Tab. 1 ideal\n(88M, 4-bin)\nB024 0.25/0.20",
+        "2307: 2-bin\nMMo (131M)\nB024 tree cut",
         "2307: +fixed\nlead stoch.\n(our code)",
         "2307 pub.\nMMo Tree-B\n/ 1L-B",
-        "2211: +z-grow\nFoG cuts\n14p B / C",
-        "2211 pub.\n(+Q0)\nB / C",
+        "2211: 40M\nz-grow FoG\nB0 14p B/C",
+        "2211: Tab.1 88M\nz-grow FoG\nB0 14p B/C",
+        "2211 pub.\n(+Q0) B0\nB / C",
     ]
     xs = np.arange(len(labels))
     vals_a = [
-        w23["step0_fiducial_4bin_B024"],
-        w23["step1_ferraro_tab1_4bin_B024"],
-        w23["step2_mmo_2bin_unif_kmax_B024"],
+        w23["step0_fiducial_Tab2_4bin_B024"],
+        w23["step1_Tab1_4bin_B024"],
         w23["step3_mmo_2bin_tree_kmax_cons"],
         w23["step4b_mmo_2bin_2307_priors"],
         w23["pub_2307_MMo_treeB"],
-        w22["step3_ferraro_zgrow_FoG_14p_B"],
+        b_40["single_14p_B"],
+        b_88["single_14p_B"],
         w22["pub_2211_B"],
     ]
-    colors = ["#1f77b4", "#2ca02c", "#ff7f0e", "#ff7f0e", "#d62728", "#8c564b", "#9467bd", "#555555"]
-    bars = ax.bar(xs, vals_a, width=0.62, color=colors, alpha=0.88, edgecolor="black", lw=0.6)
-    # Overlay 1L-B (17.7) and 2211 C (22.8 / 17) markers on last bars
-    ax.plot(5, w23["pub_2307_MMo_1LB"], "v", color="gold", mec="black", ms=7.5, zorder=5, label="2307 1L-B (17.7)")
-    ax.plot(6, w22["step3_ferraro_zgrow_FoG_14p_C"], "s", color="cyan", mec="black", ms=6.0, zorder=5, label="2211 14p C (22.8)")
-    ax.plot(7, w22["pub_2211_C"], "D", color="lime", mec="black", ms=6.0, zorder=5, label="2211 pub. C (17)")
+    colors = ["#1f77b4", "#2ca02c", "#ff7f0e", "#d62728", "#8c564b", "#17becf", "#9467bd", "#555555"]
+    ax.bar(xs, vals_a, width=0.62, color=colors, alpha=0.88, edgecolor="black", lw=0.6)
+    ax.plot(4, w23["pub_2307_MMo_1LB"], "v", color="gold", mec="black", ms=7.5, zorder=5, label="2307 1L-B (17.7)")
+    ax.plot(5, b_40["joint_14p_B"], "o", mfc="white", mec="#0b6e78", mew=1.5, ms=6.2, zorder=6, label=f"2211 joint eq+orth B ({b_40['joint_14p_B']:.1f} / {b_88['joint_14p_B']:.1f})")
+    ax.plot(6, b_88["joint_14p_B"], "o", mfc="white", mec="#5b2c6f", mew=1.5, ms=6.2, zorder=6)
+    ax.plot(5, b_40["single_14p_C"], "s", color="cyan", mec="black", ms=5.8, zorder=5, label=f"2211 40M 14p C ({b_40['single_14p_C']:.1f})")
+    ax.plot(6, b_88["single_14p_C"], "^", color="violet", mec="black", ms=6.3, zorder=5, label=f"2211 88M 14p C ({b_88['single_14p_C']:.1f})")
+    ax.plot(7, w22["pub_2211_C"], "D", color="lime", mec="black", ms=5.8, zorder=5, label="2211 pub. C (17)")
     for xi, v in zip(xs, vals_a):
-        ax.text(xi, v + 0.9, f"{v:.1f}", ha="center", va="bottom", fontsize=7.6, fontweight="bold")
+        ax.text(xi, v + 0.9, f"{v:.1f}", ha="center", va="bottom", fontsize=7.5, fontweight="bold")
     ax.axhline(46, color="crimson", ls="--", lw=1.1, label="Planck ($\\approx 46$)")
     ax.set_xticks(xs)
-    ax.set_xticklabels(labels, fontsize=6.6)
-    ax.set_ylim(0, 56)
+    ax.set_xticklabels(labels, fontsize=6.3)
+    ax.set_ylim(0, 68)
     ax.set_ylabel(r"MegaMapper $\sigma(f_{\mathrm{NL}}^{\mathrm{eq}})$")
-    ax.set_title("Assumption Waterfall: Baseline $\\rightarrow$ 2307.04992 & 2211.14899")
-    ax.legend(fontsize=7.0, loc="upper right", framealpha=0.92)
+    ax.set_title("Assumption Waterfall: Tab. 2 $\\rightarrow$ 2307.04992 & 2211.14899")
+    ax.legend(fontsize=6.3, loc="upper right", framealpha=0.92)
     ax.grid(True, axis="y", alpha=0.25)
 
     fig.tight_layout()

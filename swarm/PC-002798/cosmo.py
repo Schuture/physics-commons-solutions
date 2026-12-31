@@ -44,18 +44,66 @@ DESI_Y5 = {
     ],
 }
 
-# 3. MegaMapper-like Stage-V high-z LBG survey (Sailer et al. 2106.09713, Cabass et al. 2211.14899)
-# f_sky = 0.34, 2 < z < 5, ~41.6M LBGs (matching "~40 million galaxies" in arXiv:2211.14899),
-# sigma_v = 100 km/s (optimistic baseline of arXiv:2211.14899; we also test 250 km/s).
-MEGAMAPPER = {
-    "name": "MegaMapper-like (LBG, f_sky=0.34)",
-    "bins": [
-        dict(label="MM_z2.4", z_min=2.0, z_max=2.8, z=2.4, f_sky=0.34, V=None, nbar=6.0e-4, b1=3.0, sigma_v_kms=100.0, k_min=0.003),
-        dict(label="MM_z3.2", z_min=2.8, z_max=3.6, z=3.2, f_sky=0.34, V=None, nbar=2.5e-4, b1=3.8, sigma_v_kms=100.0, k_min=0.003),
-        dict(label="MM_z4.0", z_min=3.6, z_max=4.4, z=4.0, f_sky=0.34, V=None, nbar=9.0e-5, b1=4.8, sigma_v_kms=100.0, k_min=0.003),
-        dict(label="MM_z4.7", z_min=4.4, z_max=5.0, z=4.7, f_sky=0.34, V=None, nbar=3.5e-5, b1=5.7, sigma_v_kms=100.0, k_min=0.003),
-    ],
-}
+# 3. MegaMapper-like Stage-V high-z LBG survey (f_sky = 0.34, 14,000 deg^2, 2 < z < 5,
+# sigma_v = 100 km/s optimistic baseline of arXiv:2211.14899; we also test 250 km/s).
+# All densities and biases are interpolated directly from published tables:
+#   - Ferraro et al. (arXiv:1903.09208) Table 2 ("fiducial" sample): primary MEGAMAPPER baseline (~29.0M galaxies).
+#   - Sailer et al. (arXiv:2106.09713 Sec. 2.2): Ferraro+19 Table 2 nbar + Wilson & White (1904.13378) Eq. (3)
+#     b_LBG(m=24.5, z) = 0.60*(1+z) + 0.11*(1+z)^2 (~29.0M galaxies).
+#   - Ferraro et al. (arXiv:1903.09208) Table 1 ("idealised" m_UV=24.5 sample): MEGAMAPPER_IDEAL (~88.3M galaxies
+#     at our 4 bin centers; ~93.6M exact continuous integral over 2 < z < 5).
+FERRARO19_TAB1_Z = np.array([2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0])
+FERRARO19_TAB1_N = np.array([25.0, 12.0, 6.0, 3.0, 1.5, 0.8, 0.4]) * 1e-4
+FERRARO19_TAB1_B = np.array([2.5, 3.3, 4.1, 4.9, 5.8, 6.6, 7.4])
+
+FERRARO19_TAB2_Z = np.array([2.0, 3.0, 4.0, 5.0])
+FERRARO19_TAB2_N = np.array([9.8, 1.2, 1.0, 0.4]) * 1e-4
+FERRARO19_TAB2_B = np.array([2.5, 4.0, 3.5, 5.5])
+
+
+def sailer21_b_lbg(z, m_uv=24.5):
+    """LBG linear bias fitting formula from Wilson & White (1904.13378) / Sailer et al. (2106.09713 Eq. 3)."""
+    A = -0.98 * (m_uv - 25.0) + 0.11
+    B = 0.12 * (m_uv - 25.0) + 0.17
+    zp1 = 1.0 + np.asarray(z, dtype=float)
+    return A * zp1 + B * zp1**2
+
+
+_MM_BIN_SPEC = [
+    ("MM_z2.4", 2.0, 2.8, 2.4),
+    ("MM_z3.2", 2.8, 3.6, 3.2),
+    ("MM_z4.0", 3.6, 4.4, 4.0),
+    ("MM_z4.7", 4.4, 5.0, 4.7),
+]
+
+
+def _build_megamapper_spec(name, z_n, n_tab, z_b=None, b_tab=None, b_func=None, n_scale=1.0):
+    bins = []
+    for lbl, zlo, zhi, zc in _MM_BIN_SPEC:
+        nb = float(np.exp(np.interp(zc, z_n, np.log(n_tab))) * n_scale)
+        b1 = float(b_func(zc)) if b_func is not None else float(np.interp(zc, z_b, b_tab))
+        bins.append(dict(
+            label=lbl, z_min=zlo, z_max=zhi, z=zc, f_sky=0.34, V=None,
+            nbar=nb, b1=b1, sigma_v_kms=100.0, k_min=0.003,
+        ))
+    return {"name": name, "bins": bins}
+
+
+MEGAMAPPER = _build_megamapper_spec(
+    "MegaMapper-Fiducial (Ferraro+19 Tab. 2, f_sky=0.34)",
+    FERRARO19_TAB2_Z, FERRARO19_TAB2_N, FERRARO19_TAB2_Z, FERRARO19_TAB2_B,
+)
+MEGAMAPPER_FIDUCIAL = MEGAMAPPER
+
+MEGAMAPPER_SAILER21 = _build_megamapper_spec(
+    "MegaMapper-Sailer+21 (Tab. 2 nbar + 2106.09713 Eq. 3 b1, f_sky=0.34)",
+    FERRARO19_TAB2_Z, FERRARO19_TAB2_N, b_func=sailer21_b_lbg,
+)
+
+MEGAMAPPER_IDEAL = _build_megamapper_spec(
+    "MegaMapper-Idealised (Ferraro+19 Tab. 1, f_sky=0.34)",
+    FERRARO19_TAB1_Z, FERRARO19_TAB1_N, FERRARO19_TAB1_Z, FERRARO19_TAB1_B,
+)
 
 # 4. Euclid-like spectroscopic H-alpha survey (0.9 < z < 1.8, f_sky=0.36)
 EUCLID_LIKE = {
@@ -468,10 +516,11 @@ if __name__ == "__main__":
     k_t = np.linspace(0.02, 0.30, 15)
     print("\nWiggle ratio Pw/Pnw:", np.round(c.P_w(k_t) / c.P_nw(k_t), 4))
     # Survey volumes
-    for s in [PTCHALLENGE, DESI_Y5, EUCLID_LIKE, MEGAMAPPER]:
+    for s in [PTCHALLENGE, DESI_Y5, EUCLID_LIKE, MEGAMAPPER, MEGAMAPPER_SAILER21, MEGAMAPPER_IDEAL]:
         fs = c.finalize_survey(s)
         Vtot = sum(b["V"] for b in fs["bins"]) / 1e9
-        print(f"\n{fs['name']}: V_tot = {Vtot:.2f} (Gpc/h)^3")
+        Ngtot = sum(b["V"] * b["nbar"] for b in fs["bins"]) / 1e6
+        print(f"\n{fs['name']}: V_tot = {Vtot:.2f} (Gpc/h)^3, N_g = {Ngtot:.2f}M")
         for b in fs["bins"]:
             print(f"  {b['label']:8s} z={b['z']:.3f} [{b['z_min']:.1f},{b['z_max']:.1f}] V={b['V']/1e9:6.2f} "
-                  f"nbar={b['nbar']:.1e} b1={b['b1']:.2f} nP(0.1)={b['nbar']*b['b1']**2*c.P_lin(0.1,b['z']):.2f} sv={b['sigma_v_hmpc']:.2f}")
+                  f"nbar={b['nbar']:.3e} b1={b['b1']:.2f} nP(0.1)={b['nbar']*b['b1']**2*c.P_lin(0.1,b['z']):.2f} sv={b['sigma_v_hmpc']:.2f}")
