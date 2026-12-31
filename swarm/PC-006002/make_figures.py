@@ -35,11 +35,15 @@ def sigma_bar_over_L(N, phi):
     return ((72.0 * phi) / (13.0 * math.pi * N)) ** (1.0 / 3.0)
 
 
+def natural_key(path):
+    return [int(tok) if tok.isdigit() else tok for tok in re.split(r"(\d+)", os.path.basename(path))]
+
+
 def discover_scheme_files(scheme, N):
     """Find all *_pairs.csv files in DATA_DIR for a given (scheme, N), e.g., LS_N128_r1, LS_N128."""
     pattern1 = os.path.join(DATA_DIR, f"{scheme}_N{N}_r*_pairs.csv")
     pattern2 = os.path.join(DATA_DIR, f"{scheme}_N{N}_pairs.csv")
-    files = sorted(glob.glob(pattern1))
+    files = sorted(glob.glob(pattern1), key=natural_key)
     if not files and os.path.exists(pattern2):
         files = [pattern2]
     return [f for f in files if os.path.getsize(f) > 100]
@@ -313,8 +317,8 @@ def main():
             all_tabs[scheme][N] = t
             t.to_csv(os.path.join(OUT_DIR, f"table_{scheme}_N{N}.csv"), index=False)
 
-            # Record per-replicate summary rows
-            for tag, dt in d.groupby("src_tag"):
+            # Record per-replicate summary rows (preserve natural replicate order r1..r10)
+            for tag, dt in d.groupby("src_tag", sort=False):
                 tr = compute_detailed_table(dt, 512)
                 for _, r in tr.iterrows():
                     rep_rows.append({
@@ -354,33 +358,78 @@ def main():
             s128 = g128[(g128["cw"] == 512) & (g128["z_idx"] == zi)]
             if s128.empty:
                 continue
-            for N in avail:
+            for idx_N, N in enumerate(avail):
                 gN = all_raw[scheme][N]
                 sN = gN[(gN["cw"] == 512) & (gN["z_idx"] == zi)]
                 if sN.empty:
                     continue
                 tN = all_tabs[scheme][N]
                 rN = tN[tN["z_idx"] == zi].iloc[0]
+                per_q_N = (N * sN["q_ab_var_in"] / sN["q_ab_i_var"]).to_numpy()
+                q_var_arr = sN["q_ab_var_in"].to_numpy()
+                q_ivar_arr = sN["q_ab_i_var"].to_numpy()
+                imax_q = int(np.argmax(q_var_arr))
+                chi_q_max_share = float(q_var_arr[imax_q] / np.sum(q_var_arr)) if np.sum(q_var_arr) > 0 else np.nan
+                chi_q_med = float(np.median(per_q_N))
+                if len(q_var_arr) > 1:
+                    mask_loo = np.arange(len(q_var_arr)) != imax_q
+                    chi_q_loo = float(N * q_var_arr[mask_loo].mean() / max(q_ivar_arr[mask_loo].mean(), 1e-30))
+                else:
+                    chi_q_loo = np.nan
+                has_qcr_col = ("q_ab_CR_var_in" in sN.columns) and ("q_ab_CR_var_in" in s128.columns)
+                if has_qcr_col:
+                    per_qcr_N = (N * sN["q_ab_CR_var_in"] / sN["q_ab_CR_i_var"]).to_numpy()
+                    qcr_var_arr = sN["q_ab_CR_var_in"].to_numpy()
+                    qcr_ivar_arr = sN["q_ab_CR_i_var"].to_numpy()
+                    imax_qcr = int(np.argmax(qcr_var_arr))
+                    chi_qCR_med = float(np.median(per_qcr_N))
+                    if len(qcr_var_arr) > 1:
+                        mask_loo_c = np.arange(len(qcr_var_arr)) != imax_qcr
+                        chi_qCR_loo = float(N * qcr_var_arr[mask_loo_c].mean() / max(qcr_ivar_arr[mask_loo_c].mean(), 1e-30))
+                    else:
+                        chi_qCR_loo = np.nan
+                else:
+                    chi_qCR_med = chi_qCR_loo = np.nan
+
                 p_mwu_q = p_mwu_qcr = p_rep_q = p_rep_qcr = np.nan
+                p_mwu_q_prev = p_mwu_qcr_prev = p_rep_q_prev = p_rep_qcr_prev = np.nan
                 if N > 128:
                     per_q_128 = (128 * s128["q_ab_var_in"] / s128["q_ab_i_var"]).to_numpy()
-                    per_q_N = (N * sN["q_ab_var_in"] / sN["q_ab_i_var"]).to_numpy()
                     _, p_mwu_q = stats.mannwhitneyu(per_q_N, per_q_128, alternative="greater")
-                    if "q_ab_CR_var_in" in sN.columns and "q_ab_CR_var_in" in s128.columns:
+                    if has_qcr_col:
                         per_qcr_128 = (128 * s128["q_ab_CR_var_in"] / s128["q_ab_CR_i_var"]).to_numpy()
-                        per_qcr_N = (N * sN["q_ab_CR_var_in"] / sN["q_ab_CR_i_var"]).to_numpy()
                         _, p_mwu_qcr = stats.mannwhitneyu(per_qcr_N, per_qcr_128, alternative="greater")
                     # Replicate-level Welch t-test if >=2 reps in both
-                    r128 = [128 * gr["q_ab_var_in"].mean() / gr["q_ab_i_var"].mean() for _, gr in s128.groupby("src_tag")]
-                    rNs = [N * gr["q_ab_var_in"].mean() / gr["q_ab_i_var"].mean() for _, gr in sN.groupby("src_tag")]
+                    r128 = [128 * gr["q_ab_var_in"].mean() / gr["q_ab_i_var"].mean() for _, gr in s128.groupby("src_tag", sort=False)]
+                    rNs = [N * gr["q_ab_var_in"].mean() / gr["q_ab_i_var"].mean() for _, gr in sN.groupby("src_tag", sort=False)]
                     if len(r128) >= 2 and len(rNs) >= 2:
                         tval, p2 = stats.ttest_ind(rNs, r128, equal_var=False)
                         p_rep_q = float(p2 / 2.0 if tval > 0 else 1.0 - p2 / 2.0)
-                    r128c = [128 * gr["q_ab_CR_var_in"].mean() / gr["q_ab_CR_i_var"].mean() for _, gr in s128.groupby("src_tag")]
-                    rNsc = [N * gr["q_ab_CR_var_in"].mean() / gr["q_ab_CR_i_var"].mean() for _, gr in sN.groupby("src_tag")]
+                    r128c = [128 * gr["q_ab_CR_var_in"].mean() / gr["q_ab_CR_i_var"].mean() for _, gr in s128.groupby("src_tag", sort=False)]
+                    rNsc = [N * gr["q_ab_CR_var_in"].mean() / gr["q_ab_CR_i_var"].mean() for _, gr in sN.groupby("src_tag", sort=False)]
                     if len(r128c) >= 2 and len(rNsc) >= 2:
                         tval, p2 = stats.ttest_ind(rNsc, r128c, equal_var=False)
                         p_rep_qcr = float(p2 / 2.0 if tval > 0 else 1.0 - p2 / 2.0)
+
+                    # Consecutive-step comparison against previous available size N_prev
+                    N_prev = avail[idx_N - 1]
+                    gP = all_raw[scheme][N_prev]
+                    sP = gP[(gP["cw"] == 512) & (gP["z_idx"] == zi)]
+                    if not sP.empty:
+                        per_q_P = (N_prev * sP["q_ab_var_in"] / sP["q_ab_i_var"]).to_numpy()
+                        _, p_mwu_q_prev = stats.mannwhitneyu(per_q_N, per_q_P, alternative="greater")
+                        if has_qcr_col and "q_ab_CR_var_in" in sP.columns:
+                            per_qcr_P = (N_prev * sP["q_ab_CR_var_in"] / sP["q_ab_CR_i_var"]).to_numpy()
+                            _, p_mwu_qcr_prev = stats.mannwhitneyu(per_qcr_N, per_qcr_P, alternative="greater")
+                        rP = [N_prev * gr["q_ab_var_in"].mean() / gr["q_ab_i_var"].mean() for _, gr in sP.groupby("src_tag", sort=False)]
+                        if len(rP) >= 2 and len(rNs) >= 2:
+                            tval, p2 = stats.ttest_ind(rNs, rP, equal_var=False)
+                            p_rep_q_prev = float(p2 / 2.0 if tval > 0 else 1.0 - p2 / 2.0)
+                        if has_qcr_col and "q_ab_CR_var_in" in sP.columns:
+                            rPc = [N_prev * gr["q_ab_CR_var_in"].mean() / gr["q_ab_CR_i_var"].mean() for _, gr in sP.groupby("src_tag", sort=False)]
+                            if len(rPc) >= 2 and len(rNsc) >= 2:
+                                tval, p2 = stats.ttest_ind(rNsc, rPc, equal_var=False)
+                                p_rep_qcr_prev = float(p2 / 2.0 if tval > 0 else 1.0 - p2 / 2.0)
                 mp_rows.append({
                     "scheme": scheme, "z_idx": zi, "N": N, "Ns": int(rN["Ns"]), "n_rep": int(rN["n_rep"]),
                     "Z_snap": rN["Z_snap"],
@@ -389,29 +438,37 @@ def main():
                     "chi_CR_in": rN["chi_CR_in"], "chi_CR_in_se": rN["chi_CR_in_se"],
                     "p_MWU_q_gt128": p_mwu_q, "p_MWU_qCR_gt128": p_mwu_qcr,
                     "p_rep_q_gt128": p_rep_q, "p_rep_qCR_gt128": p_rep_qcr,
+                    "p_MWU_q_gtPrev": p_mwu_q_prev, "p_MWU_qCR_gtPrev": p_mwu_qcr_prev,
+                    "p_rep_q_gtPrev": p_rep_q_prev, "p_rep_qCR_gtPrev": p_rep_qcr_prev,
+                    "chi_q_med": chi_q_med, "chi_q_loo": chi_q_loo, "chi_q_max_share": chi_q_max_share,
+                    "chi_qCR_med": chi_qCR_med, "chi_qCR_loo": chi_qCR_loo,
                 })
                 if zi in (0, 2, 3, 4) and N in (128, 256, 512, 1024):
-                    pstr = f" p_MWU(q/qCR)=({p_mwu_q:.4f}/{p_mwu_qcr:.4f})" if N > 128 else ""
-                    print(f"  {scheme} z={zi} N={N:4d}(Ns={int(rN['Ns']):2d},Z={rN['Z_snap']:6.1f}): chi_q={rN['chi_q_in']:5.1f}+/-{rN['chi_q_in_se']:4.1f} chi_qCR={rN['chi_qCR_in']:5.1f}+/-{rN['chi_qCR_in_se']:4.1f} chi_CR={rN['chi_CR_in']:4.1f}{pstr}")
+                    pstr = f" p_MWU_128=({p_mwu_q:.4f}/{p_mwu_qcr:.4f}) p_MWU_prev=({p_mwu_q_prev:.4f}/{p_mwu_qcr_prev:.4f})" if N > 128 else ""
+                    print(f"  {scheme} z={zi} N={N:4d}(Ns={int(rN['Ns']):2d},Z={rN['Z_snap']:6.1f}): chi_q={rN['chi_q_in']:5.1f}+/-{rN['chi_q_in_se']:4.1f} (LOO={chi_q_loo:5.1f},med={chi_q_med:5.1f},max={100*chi_q_max_share:4.1f}%) chi_qCR={rN['chi_qCR_in']:5.1f}+/-{rN['chi_qCR_in_se']:4.1f}{pstr}")
 
     if mp_rows:
         pd.DataFrame(mp_rows).to_csv(os.path.join(OUT_DIR, "summary_matched_pressure.csv"), index=False)
 
-    # Power-law fits for LS across N=128..1024 (and comparison to N=2048 if present)
+    # Power-law fits for LS across established N=128..512 and extended N=128..1024
     ls_tabs = all_tabs["LS"]
     print("\n=== LS FINITE-SIZE SCALING FITS ===")
-    for zi in [0, 2, 3, 4]:
-        Ns_fit = [N for N in [128, 256, 512, 1024] if N in ls_tabs and zi in ls_tabs[N]["z_idx"].values]
-        if len(Ns_fit) >= 3:
-            pts = {N: ls_tabs[N][ls_tabs[N]["z_idx"] == zi].iloc[0] for N in Ns_fit}
-            logN = np.log(Ns_fit)
-            for col in ["chi_q_in", "chi_qCR_in", "chi_CR_in"]:
-                ys = np.array([pts[N][col] for N in Ns_fit], dtype=float)
-                if np.all(np.isfinite(ys)) and np.all(ys > 0):
-                    sN, iN = np.polyfit(logN, np.log(ys), 1)
-                    pred2048 = math.exp(iN + sN * math.log(2048))
-                    obs2048 = ls_tabs[2048][ls_tabs[2048]["z_idx"] == zi].iloc[0][col] if (2048 in ls_tabs and col in ls_tabs[2048].columns) else np.nan
-                    print(f"  z={zi} {col:10s}: ~ N^{sN:.3f} (L^{3*sN:.2f}) vals={[round(float(v),1) for v in ys]} pred2048={pred2048:.1f} obs2048={obs2048:.1f}")
+    for label_fit, fit_sizes in [("N=128..512", [128, 256, 512]), ("N=128..1024", [128, 256, 512, 1024])]:
+        print(f"  [{label_fit}]")
+        for zi in [0, 2, 3, 4]:
+            Ns_fit = [N for N in fit_sizes if N in ls_tabs and zi in ls_tabs[N]["z_idx"].values]
+            if len(Ns_fit) >= 3:
+                pts = {N: ls_tabs[N][ls_tabs[N]["z_idx"] == zi].iloc[0] for N in Ns_fit}
+                logN = np.log(Ns_fit)
+                for col in ["chi_q_in", "chi_qCR_in", "chi_CR_in"]:
+                    ys = np.array([pts[N][col] for N in Ns_fit], dtype=float)
+                    if np.all(np.isfinite(ys)) and np.all(ys > 0):
+                        sN, iN = np.polyfit(logN, np.log(ys), 1)
+                        pred1024 = math.exp(iN + sN * math.log(1024))
+                        pred2048 = math.exp(iN + sN * math.log(2048))
+                        obs1024 = ls_tabs[1024][ls_tabs[1024]["z_idx"] == zi].iloc[0][col] if (1024 in ls_tabs and col in ls_tabs[1024].columns) else np.nan
+                        obs2048 = ls_tabs[2048][ls_tabs[2048]["z_idx"] == zi].iloc[0][col] if (2048 in ls_tabs and col in ls_tabs[2048].columns) else np.nan
+                        print(f"    z={zi} {col:10s}: ~ N^{sN:.3f} (L^{3*sN:.2f}) vals={[round(float(v),1) for v in ys]} pred1024={pred1024:.1f}(obs={obs1024:.1f}) pred2048={pred2048:.1f}(obs={obs2048:.1f})")
 
     # Decompression summary from DATA_DIR (recomputing cleanly for all schemes/sizes in DATA_DIR,
     # preserving any legacy tags like LS_N2048 or CONV_LS_* only if not present in DATA_DIR)
@@ -591,7 +648,9 @@ def main():
     axes[0].set_xscale("log")
     axes[0].set_xlabel("Reduced pressure $Z$"); axes[0].set_ylabel(r"Excess $K_{\rm norm}^{\rm null} - K_{\rm norm}$")
     axes[0].set_title(r"(a) Star-null vs shuffled-null ($N_c=24$)")
-    axes[0].legend(frameon=False, fontsize=7.5); axes[0].grid(True, alpha=0.25)
+    if axes[0].get_legend_handles_labels()[0]:
+        axes[0].legend(frameon=False, fontsize=7.5)
+    axes[0].grid(True, alpha=0.25)
 
     sum_if_path = os.path.join(OUT_DIR, "summary_inflight.csv")
     if os.path.exists(sum_if_path):

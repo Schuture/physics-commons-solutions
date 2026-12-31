@@ -7,7 +7,7 @@
 # the independent-seed replicate spread reported in summary_replicates.csv.
 #
 # Usage:
-#   bash reproduce.sh analyze  # ~2 min: recompute all summary tables & figures from included data/
+#   bash reproduce.sh analyze  # ~3-4 min: recompute all summary tables & figures from included data/
 #   bash reproduce.sh quick    # ~4-5 min: compile + EOS, CM onset, small 3-scheme check
 #   bash reproduce.sh full     # Full multi-N, 3-scheme, independent-seed replicate production suite
 set -euo pipefail
@@ -67,6 +67,14 @@ else
     "$BIN" probe_thermal LS 512 0.30 3 6 0.10 0 512 0 0 3201 "$OUT/LS_N512_r3"
     "$BIN" probe_thermal LS 1024 0.30 2 6 0.10 0 512 1 0 4001 "$OUT/LS_N1024_r1"
     "$BIN" probe_thermal LS 1024 0.30 2 6 0.10 0 512 0 0 4101 "$OUT/LS_N1024_r2"
+    "$BIN" probe_thermal LS 1024 0.30 2 6 0.10 0 512 0 0 4201 "$OUT/LS_N1024_r3"
+    "$BIN" probe_thermal LS 1024 0.30 2 6 0.10 0 512 0 0 4301 "$OUT/LS_N1024_r4"
+    "$BIN" probe_thermal LS 1024 0.30 2 6 0.10 0 512 0 0 4401 "$OUT/LS_N1024_r5"
+    "$BIN" probe_thermal LS 1024 0.30 2 6 0.10 0 512 0 0 4501 "$OUT/LS_N1024_r6"
+    "$BIN" probe_thermal LS 1024 0.30 2 6 0.10 0 512 0 0 4601 "$OUT/LS_N1024_r7"
+    "$BIN" probe_thermal LS 1024 0.30 2 6 0.10 0 512 0 0 4701 "$OUT/LS_N1024_r8"
+    "$BIN" probe_thermal LS 1024 0.30 2 6 0.10 0 512 0 0 4801 "$OUT/LS_N1024_r9"
+    "$BIN" probe_thermal LS 1024 0.30 2 6 0.10 0 512 0 0 4901 "$OUT/LS_N1024_r10"
     "$BIN" probe_thermal LS 2048 0.30 2 6 0.10 0 512 1 0 5001 "$OUT/LS_N2048"
 
     # MC matched-pressure ensembles
@@ -88,6 +96,17 @@ else
     "$BIN" inflight LS 512 0.30 4 6 0.10 0 0.05 9321 "$OUT/IF_LS_N512.csv"
     "$BIN" probe_thermal LS 128 0.30 5 6 0.03 0 512 1 0 9601 "$OUT/CONV_LS_g003"
     "$BIN" probe_thermal LS 128 0.30 5 6 0.30 0 512 1 0 9611 "$OUT/CONV_LS_g030"
+
+    # Paired waiting-time convergence check to cw=1024 (exact seeds matching cw<=512)
+    "$BIN" probe_thermal LS 128 0.30 16 8 0.10 0 1024 0 0 1001 "$OUT/CONV_CW1024_LS_N128_r1"
+    "$BIN" probe_thermal LS 512 0.30 3 6 0.10 0 1024 0 0 3001 "$OUT/CONV_CW1024_LS_N512_r1"
+    "$BIN" probe_thermal LS 512 0.30 3 6 0.10 0 1024 0 0 3101 "$OUT/CONV_CW1024_LS_N512_r2"
+    "$BIN" probe_thermal LS 512 0.30 3 6 0.10 0 1024 0 0 3201 "$OUT/CONV_CW1024_LS_N512_r3"
+    "$BIN" probe_thermal LS 1024 0.30 2 6 0.10 0 1024 0 0 4001 "$OUT/CONV_CW1024_LS_N1024_r1"
+    "$BIN" probe_thermal LS 1024 0.30 2 6 0.10 0 1024 0 0 4101 "$OUT/CONV_CW1024_LS_N1024_r2"
+    "$BIN" probe_thermal LS 1024 0.30 2 6 0.10 0 1024 0 0 4201 "$OUT/CONV_CW1024_LS_N1024_r3"
+    "$BIN" probe_thermal LS 1024 0.30 2 6 0.10 0 1024 0 0 4301 "$OUT/CONV_CW1024_LS_N1024_r4"
+    "$BIN" probe_thermal LS 1024 0.30 2 6 0.10 0 1024 0 0 4401 "$OUT/CONV_CW1024_LS_N1024_r5"
 
     python3 "$DIR/analyze.py" "$OUT" "$TMP/out"
     python3 "$DIR/make_figures.py" "$OUT" "$TMP/out"
