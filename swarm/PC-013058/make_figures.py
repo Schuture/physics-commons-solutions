@@ -26,6 +26,7 @@ def main():
     r1 = json.load(open(os.path.join(HERE, "results.json")))
     r2 = json.load(open(os.path.join(HERE, "results_followup.json")))
     rr = json.load(open(os.path.join(HERE, "results_revised.json")))
+    rv = json.load(open(os.path.join(HERE, "results_verification.json")))
     df = pd.read_csv(os.path.join(HERE, "data", "Pantheon+SH0ES.dat"), sep=r"\s+")
     delta_mass = rr["meta"]["delta_mass_hoyt"]
 
@@ -93,10 +94,20 @@ def main():
     ax.set_xticklabels(cats)
     ax.set_ylabel(r"Median $\log M_\star^{\mathrm{P+}} - \log M_\star^{\mathrm{ext}}$ [dex] (IQR)")
     ax.set_title("Calibrator vs. Low-z Scale Audit")
-    ax.set_ylim(-1.42, 0.98)
-    ax.legend(frameon=False, loc="lower right", fontsize=7.6)
+    ax.set_ylim(-1.68, 1.08)
+    imp = aud.get("implied_Pplus_cal_minus_Prospector", {})
+    if imp:
+        note = (
+            "Implied P+ − Prospector (cal):\n"
+            f"z0MGS (N=36): {imp['via_z0mgs_median']:+.2f} dex\n"
+            f"Neill+09 (N=17): {imp['via_neill09_median']:+.2f} dex\n"
+            f"Uddin+20 (N=5): {imp['via_uddin20_median']:+.2f} med / {imp['via_uddin20_mean']:+.2f} mean"
+        )
+        ax.text(0.97, 0.03, note, transform=ax.transAxes, fontsize=6.7, va="bottom", ha="right",
+                bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="0.75", alpha=0.92))
+    ax.legend(frameon=False, loc="upper right", fontsize=7.4)
 
-    fig.suptitle("Pantheon+SH0ES Low-z Host-Mass Correction (Hoyt+26) and Calibrator Mass-Scale Verification")
+    fig.suptitle("Pantheon+SH0ES Low-z Host-Mass Correction (Hoyt+26) and Calibrator Mass-Scale Audit")
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig1_sample_disparities.png"))
     plt.close(fig)
@@ -205,21 +216,28 @@ def main():
     # ------------------------------------------------------------------
     sa = rr["selection_audit_and_baselines"]
     tv = rr[tv_key]
-    cmv = rr["calibrator_mass_variants_M1a_sel"]
+    sc = rr["calibrator_shift_scan_S2_and_M1a"]
+    s2_p036 = [r for r in sc["RAW_Pplus"] if abs(r["dcal_dex"] - 0.36) < 1e-3][0]
+    ext_comp = rv["per_host_37_calibrator_audit"]["external_prospector_composite"]
     jhc = rr["degeneracy_and_residual"]["joint_hier_37host_MB_marg_dM0"]
     m2s = rr["M2_sel_summary"]
 
-    fig, axes = plt.subplots(1, 2, figsize=(12.6, 5.0), gridspec_kw={"width_ratios": [1.45, 1.0]})
+    fig, axes = plt.subplots(1, 2, figsize=(12.8, 5.9), gridspec_kw={"width_ratios": [1.45, 1.0]})
     ax = axes[0]
     rows = [
         ("Planck 2018 ΛCDM", 67.4, 0.5, "crimson"),
         ("S0_fixedT: Raw Tripp (no sel/mass)", sa["S0_fixedT_raw"]["H0"], sa["S0_fixedT_raw"]["H0_err"], "gray"),
-        ("S0_sel: Tripp + pure selection δ_sel", sa["S0_sel_exg"]["H0"], sa["S0_sel_exg"]["H0_err"], "dimgray"),
+        ("S0_sel: Tripp + δ_sel (baseline-cond.)", sa["S0_sel_exg"]["H0"], sa["S0_sel_exg"]["H0_err"], "dimgray"),
         ("S2_orig: P+SH0ES (biased low-z mass)", sa["S2_orig"]["H0"], sa["S2_orig"]["H0_err"], "silver"),
         ("S2_Hoyt: P+SH0ES (Hoyt+26 low-z mass)", sa["S2_hoyt"]["H0"], sa["S2_hoyt"]["H0_err"], "black"),
-        ("M1a (Hoyt+sel, TotVar, primary)", tv["M1a_hoyt_cal"]["H0_mean"], tv["M1a_hoyt_cal"]["H0_err_total"], "tab:blue"),
+        ("S2_Hoyt (cal +0.36 dex, Uddin med.)", s2_p036["S2_Hoyt_H0"], s2_p036["S2_Hoyt_err"], "saddlebrown"),
+        ("M1a (Hoyt+sel, TotVar, benchmark)", tv["M1a_hoyt_cal"]["H0_mean"], tv["M1a_hoyt_cal"]["H0_err_total"], "tab:blue"),
+        ("M1a (Hoyt cal +0.36 dex, TotVar)", tv["M1a_hoyt_cal_p036"]["H0_mean"], tv["M1a_hoyt_cal_p036"]["H0_err_total"], "peru"),
         ("M1a (Clean cal +N3147/05df)", tv["M1a_clean_cal"]["H0_mean"], tv["M1a_clean_cal"]["H0_err_total"], "tab:cyan"),
+        ("M1a (Clean cal +0.36 dex, TotVar)", tv["M1a_clean_cal_p036"]["H0_mean"], tv["M1a_clean_cal_p036"]["H0_err_total"], "darkgoldenrod"),
         ("M1a (Leroy+19 z0MGS cal masses)", tv["M1a_z0mgs_cal"]["H0_mean"], tv["M1a_z0mgs_cal"]["H0_err_total"], "dodgerblue"),
+        ("M1a (z0MGS cal +0.19 dex -> Prosp.)", tv["M1a_z0mgs_cal_p019"]["H0_mean"], tv["M1a_z0mgs_cal_p019"]["H0_err_total"], "steelblue"),
+        ("M1a (Ext. Prosp.-bridged composite)", ext_comp["M1a_sel_H0"], ext_comp["M1a_sel_err"], "darkorange"),
         ("M1b (Dust-only, Hoyt+sel)", tv["M1b_hoyt_cal"]["H0_mean"], tv["M1b_hoyt_cal"]["H0_err_total"], "tab:green"),
         ("M1c (Int.-only, Hoyt+sel)", tv["M1c_hoyt_cal"]["H0_mean"], tv["M1c_hoyt_cal"]["H0_err_total"], "tab:orange"),
         ("Joint Hier. XC (37 hosts, M_B marg.)", jhc["M1a_sel_hoyt_all42"]["H0_mean"], jhc["M1a_sel_hoyt_all42"]["H0_std"], "navy"),
@@ -228,40 +246,45 @@ def main():
         ("M2_sel: Stretch mix free f_o,cal", m2s["H0_gls_free_fo"], m2s["H0_gls_free_fo_err"], "tab:olive"),
     ]
     ys = np.arange(len(rows))
+    ax.axvspan(tv["M1a_hoyt_cal_m018"]["H0_mean"], tv["M1a_hoyt_cal_p036"]["H0_mean"],
+               color="peru", alpha=0.12, label=r"Cal. zero-pt $[-0.18,+0.36]$ dex")
     for y, (lbl, m, e, col) in zip(ys, rows):
-        ax.errorbar(m, y, xerr=e, fmt="o", ms=5.5, color=col, capsize=3)
+        ax.errorbar(m, y, xerr=e, fmt="o", ms=5.0, color=col, capsize=3)
     ax.axvline(sa["S2_hoyt"]["H0"], color="k", ls=":", lw=0.9, alpha=0.6)
     ax.set_yticks(ys)
-    ax.set_yticklabels([r[0] for r in rows], fontsize=8.0)
+    ax.set_yticklabels([r[0] for r in rows], fontsize=7.6)
     ax.set_xlabel(r"$H_0\ [\mathrm{km\,s^{-1}\,Mpc^{-1}}]$")
-    ax.set_title(r"$H_0$ Across Selection, Corrected-Mass, and Dust Models")
+    ax.set_title(r"$H_0$ Across Selection, Corrected-Mass, Calibrator-Scale & Dust Models")
+    ax.legend(frameon=False, fontsize=7.4, loc="lower left")
     ax.invert_yaxis()
 
-    # Right panel: step-by-step H0 shift waterfall from S0_fixedT (73.869) -> M1a_sel (73.29)
+    # Right panel: step-by-step H0 shift waterfall from S0_fixedT (73.869) -> M1a_sel + calibrator zero-point sensitivity
     ax = axes[1]
     d_sel = sa["S0_sel_exg"]["H0"] - sa["S0_fixedT_raw"]["H0"]
     d_int = -tv["M1a_hoyt_cal"]["dM_gls_int"]["mean"] * (sa["S0_sel_exg"]["H0"] * np.log(10.0) / 5.0)
     d_dust = -tv["M1a_hoyt_cal"]["dM_gls_dust"]["mean"] * (sa["S0_sel_exg"]["H0"] * np.log(10.0) / 5.0)
     d_clean = tv["M1a_clean_cal"]["H0_mean"] - tv["M1a_hoyt_cal"]["H0_mean"]
+    d_p036 = tv["M1a_hoyt_cal_p036"]["H0_mean"] - tv["M1a_hoyt_cal"]["H0_mean"]
     d_9sv = rr["selcorr_M1a_subsets"]["9_common_surveys"]["H0"] - tv["M1a_hoyt_cal"]["H0_mean"]
     bars = [
-        ("Pure Malmquist\nselection (δ_sel)", d_sel, "dimgray"),
-        ("Host-mass intrinsic\n(M1a, Hoyt mass)", d_int, "tab:orange"),
-        ("Host-mass dust\n(M1a, Hoyt mass)", d_dust, "tab:green"),
+        ("Selection δ_sel\n(baseline-conditional)", d_sel, "dimgray"),
+        ("Host-mass intrinsic\n(M1a, Hoyt benchmark)", d_int, "tab:orange"),
+        ("Host-mass dust\n(M1a, Hoyt benchmark)", d_dust, "tab:green"),
         ("Cal. NGC 3147/05df\ncatalog fixes", d_clean, "tab:cyan"),
+        ("Cal. zero-point\n(+0.36 dex upward)", d_p036, "peru"),
         ("9 common surveys\nsubset (phot.)", d_9sv, "teal"),
     ]
     yb = np.arange(len(bars))
     ax.barh(yb, [b[1] for b in bars], color=[b[2] for b in bars], alpha=0.82)
     ax.axvline(0.0, color="k", lw=0.9)
     ax.set_yticks(yb)
-    ax.set_yticklabels([b[0] for b in bars], fontsize=8.3)
+    ax.set_yticklabels([b[0] for b in bars], fontsize=8.2)
     ax.set_xlabel(r"$\Delta H_0\ [\mathrm{km\,s^{-1}\,Mpc^{-1}}]$")
-    ax.set_title("GLS Shift Budget (No Double-Counting)")
+    ax.set_title("GLS Shift Budget & Calibrator-Scale Sensitivity")
     for y, (_, val, _) in zip(yb, bars):
         ax.text(val + (0.02 if val >= 0 else -0.02), y, f"{val:+.2f}", va="center",
-                ha="left" if val >= 0 else "right", fontsize=8.3)
-    ax.set_xlim(-0.82, 0.25)
+                ha="left" if val >= 0 else "right", fontsize=8.2)
+    ax.set_xlim(-0.82, 0.42)
     ax.invert_yaxis()
 
     fig.tight_layout()

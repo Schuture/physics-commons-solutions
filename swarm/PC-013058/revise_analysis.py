@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """
-PC-013058 Revision Analysis (addresses all three review points):
+PC-013058 Revision Analysis (Round 2):
   1. Applies the Hoyt et al. (2026, Union3.1, arXiv:2601.19424 App. F; tjhoyt/panplus_CorrectedLowZ)
      low-redshift Pantheon+ host-mass correction (+0.598926 dex for non-calibrator 0.01 <= zCMB < 0.15)
-     and audits whether calibrator masses are on the same scale via Pantheon+ HOSTGAL_LOGMASS.txt
-     provenance and three independent external catalogs (Leroy+19 z0MGS, Neill+09, Uddin+20 CSP-I).
-     Tests Hoyt-aligned calibrators (2021pit fixed), fully cleaned calibrators (+NGC 3147 2008fv_comb,
-     2021hpr & 2005df_ANU), Leroy+19 z0MGS calibrator masses, -0.16/-0.18 dex calibrator zero-point
-     shifts, and the +0.60 dex counterfactual.
-  2. Isolates pure survey/redshift Malmquist selection bias delta_sel from Pantheon+'s biasCor_m_b
-     by subtracting the volume-limited ExGaussian BS21 host-mass+dust baseline (anchored to zero mean
-     on calibrators), avoiding double-counting of the host-mass/dust term. Cross-checks against joint
-     cubic and per-survey cubic baselines and verifies closure against Hoyt-corrected S2 (m_b_corr)
-     to < 0.01 km/s/Mpc. Refits M0/M1a/M1b/M1c/M1d/shared_cint/const_sigM at N_q=64 on mB_selcorr
-     (plus pre-selection raw-mB comparison matching the reviewer's refit) and runs converged 4-chain
-     Hessian-preconditioned RWM MCMC (N_q=64) with law-of-total-variance H0 propagation.
+     and audits the SH0ES calibrator mass scale via Pantheon+ HOSTGAL_LOGMASS.txt provenance and
+     three independent external catalogs (Leroy+19 z0MGS, Neill+09, Uddin+20 CSP-I), including
+     cross-catalog zero-point overlaps and both downward (-0.18/-0.164 dex) and upward (+0.13/+0.20/
+     +0.36/+0.60 dex, plus z0MGS +0.19 dex) calibrator mass-scale shift propagation to S2_Hoyt and M1a_sel.
+  2. Isolates survey/redshift Malmquist selection bias delta_sel from Pantheon+'s biasCor_m_b
+     under five baseline specifications (ExG CAL-anchored, joint cubic, per-survey cubic, cubic+x1,
+     and pure low-z z->0 extrapolation without a CAL zero-anchor), explicitly demonstrating why
+     rebuilt closure BS21(Hoyt)+delta_sel is invariant to mass-independent baseline shifts (and
+     therefore does not validate the selection-vs-host division). Refits M0/M1a/M1b/M1c/M1d/
+     shared_cint/const_sigM at N_q=64 on mB_selcorr (plus pre-selection raw-mB comparison) and runs
+     converged 4-chain Hessian-preconditioned RWM MCMC (N_q=32 with N_q=64 IS check) with law-of-
+     total-variance H0 propagation across downward and upward calibrator mass shifts.
   3. Replaces the circular M3 residual-offset test with:
      (a) Exact numerical & algebraic demonstration of the 5*log10(H0) + Delta M_resid = const
          degeneracy in the 37-host joint hierarchical likelihood (max |d ln L| < 1e-12);
@@ -24,7 +24,7 @@ PC-013058 Revision Analysis (addresses all three review points):
 
 Run (deterministic; use --workers 2 on 2 CPU cores for identical bit-for-bit output faster):
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 \
-    python3 -u submission/revise_analysis.py
+    python3 -u revise_analysis.py --workers 2
 """
 import argparse
 import concurrent.futures
@@ -150,14 +150,44 @@ def isolate_selection_bias(df, beta_T):
     b_sv[4] += (df["biasCor_m_b"].values - c_raw_sv)[is_cal_m & hm_orig_m].mean()
     delta_sel_sv = df["biasCor_m_b"].values - eval_sv(df, hm_orig_m)
 
+    # Method 2c: Joint cubic + stretch x1 term (CAL zero-anchored)
+    x1v = comb["x1"].values
+    X2c = np.column_stack([X2[:, :8], x1v, ncv, ncv * zv])
+    b_x1, *_ = np.linalg.lstsq(X2c * w2[:, None], comb["biasCor_m_b"].values * w2, rcond=None)
+    def eval_x1(sub, is_hm_arr):
+        c = sub["c"].values; h = is_hm_arr.astype(float); x1 = sub["x1"].values
+        return ((1 - h) * (b_x1[0] + b_x1[1] * c + b_x1[2] * c**2 + b_x1[3] * c**3)
+                + h * (b_x1[4] + b_x1[5] * c + b_x1[6] * c**2 + b_x1[7] * c**3) + b_x1[8] * x1)
+    c_raw_x1 = eval_x1(df, hm_orig_m)
+    b_x1[0] += (df["biasCor_m_b"].values - c_raw_x1)[is_cal_m & (~hm_orig_m)].mean()
+    b_x1[4] += (df["biasCor_m_b"].values - c_raw_x1)[is_cal_m & hm_orig_m].mean()
+    delta_sel_x1 = df["biasCor_m_b"].values - eval_x1(df, hm_orig_m)
+
+    # Method 3: Pure low-z (0.01 <= z < 0.15) z->0 linear extrapolation (NO CAL zero-anchor!)
+    hl_f = hm_l.astype(float)
+    X3 = np.column_stack([
+        (1 - hl_f), (1 - hl_f) * c_l, (1 - hl_f) * c_l**2, (1 - hl_f) * c_l**3,
+        hl_f, hl_f * c_l, hl_f * c_l**2, hl_f * c_l**3, z_l
+    ])
+    b_z0, *_ = np.linalg.lstsq(X3, y_l, rcond=None)
+    def eval_z0(sub, is_hm_arr):
+        c = sub["c"].values; h = is_hm_arr.astype(float)
+        return ((1 - h) * (b_z0[0] + b_z0[1] * c + b_z0[2] * c**2 + b_z0[3] * c**3)
+                + h * (b_z0[4] + b_z0[5] * c + b_z0[6] * c**2 + b_z0[7] * c**3))
+    delta_sel_z0 = df["biasCor_m_b"].values - eval_z0(df, hm_orig_m)
+
     return {
         "delta_sel_exg": delta_sel_exg,
         "delta_sel_cub": delta_sel_cub,
         "delta_sel_sv": delta_sel_sv,
+        "delta_sel_x1": delta_sel_x1,
+        "delta_sel_z0": delta_sel_z0,
         "p_bs": p_bs,
         "pred_bs21_exg": pred_bs21_exg,
         "eval_cub": eval_cub,
         "b_cub": b_cub,
+        "b_x1": b_x1,
+        "b_z0": b_z0,
     }
 
 
@@ -338,18 +368,34 @@ def main():
         if cd_key in host_z0:
             m_z0cal[i] = host_z0[cd_key]
 
-    # (d) Calibrator zero-point shifts (-0.16 dex z0MGS median, -0.18 dex Neill->Prospector, +0.60 dex counterfactual)
+    # (d) Calibrator zero-point shifts: BOTH downward (-0.18 Neill->Prospector, -0.164 z0MGS)
+    #     AND upward (+0.13 Uddin mean, +0.20, +0.36 Uddin median, +0.60 full low-z counterfactual),
+    #     plus z0MGS shifted +0.19 dex onto the Prospector scale (z0MGS - Prospector ~ -0.19 dex).
     is_cal_all = df["IS_CALIBRATOR"].values == 1
-    m_cal_m016 = m_clean.copy(); m_cal_m016[is_cal_all] -= 0.164
-    m_cal_m018 = m_clean.copy(); m_cal_m018[is_cal_all] -= 0.180
-    m_cal_p060 = m_hoyt.copy();  m_cal_p060[is_cal_all] += DELTA_MASS  # counterfactual if cal were on low-z scale
+    m_cal_m016 = m_clean.copy();       m_cal_m016[is_cal_all] -= 0.164
+    m_cal_m018 = m_clean.copy();       m_cal_m018[is_cal_all] -= 0.180
+    m_hoyt_m018 = m_hoyt.copy();       m_hoyt_m018[is_cal_all] -= 0.180
+    m_hoyt_p013 = m_hoyt.copy();       m_hoyt_p013[is_cal_all] += 0.130
+    m_hoyt_p020 = m_hoyt.copy();       m_hoyt_p020[is_cal_all] += 0.200
+    m_hoyt_p036 = m_hoyt.copy();       m_hoyt_p036[is_cal_all] += 0.360
+    m_clean_p013 = m_clean.copy();     m_clean_p013[is_cal_all] += 0.130
+    m_clean_p036 = m_clean.copy();     m_clean_p036[is_cal_all] += 0.360
+    m_z0cal_p019 = m_z0cal.copy();     m_z0cal_p019[is_cal_all] += 0.190
+    m_cal_p060 = m_hoyt.copy();        m_cal_p060[is_cal_all] += DELTA_MASS
 
     df["HOST_LOGMASS_ORIG"] = m_orig_pit
     df["HOST_LOGMASS_HOYT"] = m_hoyt
     df["HOST_LOGMASS_CLEAN"] = m_clean
     df["HOST_LOGMASS_Z0CAL"] = m_z0cal
+    df["HOST_LOGMASS_Z0CAL_P019"] = m_z0cal_p019
     df["HOST_LOGMASS_CAL_M016"] = m_cal_m016
     df["HOST_LOGMASS_CAL_M018"] = m_cal_m018
+    df["HOST_LOGMASS_HOYT_M018"] = m_hoyt_m018
+    df["HOST_LOGMASS_HOYT_P013"] = m_hoyt_p013
+    df["HOST_LOGMASS_HOYT_P020"] = m_hoyt_p020
+    df["HOST_LOGMASS_HOYT_P036"] = m_hoyt_p036
+    df["HOST_LOGMASS_CLEAN_P013"] = m_clean_p013
+    df["HOST_LOGMASS_CLEAN_P036"] = m_clean_p036
     df["HOST_LOGMASS_CAL_P060"] = m_cal_p060
 
     # External calibrator mass-scale audit statistics (reproduced strictly from submission/data/external_host_masses.json!)
@@ -360,12 +406,21 @@ def main():
     # Build clean Pantheon+ mass lookup (original 1-45 override values, excluding missing/fall-through 2021pit, 2021hpr, 2008fv_comb)
     buggy_cal_cids = {"2021pit", "2021hpr", "2008fv_comb"}
 
+    rng_aud = np.random.default_rng(SEED + 7)
     def summarize_diff(arr):
         a = np.asarray(arr, dtype=float)
+        if len(a) > 1:
+            bidx = rng_aud.integers(0, len(a), size=(5000, len(a)))
+            med_se = round(float(np.std(np.median(a[bidx], axis=1), ddof=1)), 3)
+            sem = round(float(np.std(a, ddof=1) / np.sqrt(len(a))), 3)
+        else:
+            med_se, sem = 0.0, 0.0
         return {
             "n": int(len(a)),
             "median": round(float(np.median(a)), 3),
+            "median_boot_se": med_se,
             "mean": round(float(np.mean(a)), 3),
+            "sem": sem,
             "std": round(float(np.std(a, ddof=1)), 3) if len(a) > 1 else 0.0,
             "iqr_25": round(float(np.percentile(a, 25)), 3),
             "iqr_75": round(float(np.percentile(a, 75)), 3),
@@ -410,20 +465,73 @@ def main():
             res_cat[lbl] = summarize_diff(diffs)
         return res_cat
 
+    # Cross-catalog internal zero-point checks (z0MGS vs Neill+09 vs Uddin+20 on identical SNe)
+    z0_all_map = {k: v["z0_logM_at_ceph_dist"] for k, v in ext["z0mgs_calibrators"].items()}
+    for k, v in ext["z0mgs_noncalibrators"].items():
+        if k not in z0_all_map:
+            z0_all_map[k] = v["z0_logM"]
+    cal_clean_set = set(df_u_all[(df_u_all["IS_CALIBRATOR"] == 1) & (~df_u_all["CID"].isin(buggy_cal_cids))]["PHYS_CID"])
+    noncal_lz_set = set(df_u_all[(df_u_all["IS_CALIBRATOR"] == 0) & (df_u_all["zCMB"] >= 0.01) & (df_u_all["zCMB"] < 0.15)]["PHYS_CID"])
+    cross_cat = {}
+    for pair_lbl, ca, cb in [
+        ("z0mgs_minus_neill09", z0_all_map, ext["neill09_logM"]),
+        ("z0mgs_minus_uddin20", z0_all_map, ext["uddin20_logM"]),
+        ("neill09_minus_uddin20", ext["neill09_logM"], ext["uddin20_logM"]),
+    ]:
+        ov_all = sorted(set(ca) & set(cb))
+        ov_cal = sorted(cal_clean_set & set(ca) & set(cb))
+        ov_lz = sorted(noncal_lz_set & set(ca) & set(cb))
+        cross_cat[pair_lbl] = {
+            "all": summarize_diff([ca[k] - cb[k] for k in ov_all]),
+            "cal_clean": summarize_diff([ca[k] - cb[k] for k in ov_cal]) if ov_cal else None,
+            "noncal_0.01_0.15": summarize_diff([ca[k] - cb[k] for k in ov_lz]) if ov_lz else None,
+        }
+    uddin_cal_details = []
+    for _, r in df_u_all[(df_u_all["IS_CALIBRATOR"] == 1) & (~df_u_all["CID"].isin(buggy_cal_cids))].iterrows():
+        sn = r["PHYS_CID"]
+        if sn in ext["uddin20_logM"]:
+            pm = 10.375 if sn == "2005df" else float(r["HOST_LOGMASS"])
+            um = ext["uddin20_logM"][sn]
+            uddin_cal_details.append({
+                "cid": sn, "Pplus_logM": pm, "uddin20_logM": um, "Pplus_minus_uddin": round(pm - um, 3),
+                "z0mgs_logM": ext["z0mgs_calibrators"].get(sn, {}).get("z0_logM_at_ceph_dist"),
+                "neill09_logM": ext["neill09_logM"].get(sn),
+            })
+
+    neill_aud = audit_ext_cat(ext["neill09_logM"])
+    uddin_aud = audit_ext_cat(ext["uddin20_logM"])
+    z0_cal_uh = summarize_diff(list(z0_cal_host_diffs.values()))
+    z0_lz_aud = summarize_diff(z0_noncal_lowz)
+    # Indirect z0MGS - Prospector bridge: (a) via low-z P+ overlap (-0.576 - (-0.389) = -0.187);
+    # (b) via z0MGS - Neill (+0.050) + Neill - Prospector (-0.25) = -0.200.
+    z0_minus_prosp_via_lowz = round(float(hoyt_meta["lowz"]["median"] - z0_lz_aud["median"]), 3)
+    z0_minus_prosp_via_neill = round(float(cross_cat["z0mgs_minus_neill09"]["all"]["median"] - 0.25), 3)
+
     cal_scale_audit = {
         "hostgal_override_lines_1_45_count": len(ext["hostgal_override_lines_1_45"]),
         "hostgal_2008fv_comb_fallthrough": ext["hostgal_override_2008fv_comb"],
         "z0mgs_cal_clean_at_r22_dist": summarize_diff(z0_cal_diffs_ceph),
-        "z0mgs_cal_unique_hosts_at_r22_dist": summarize_diff(list(z0_cal_host_diffs.values())),
+        "z0mgs_cal_unique_hosts_at_r22_dist": z0_cal_uh,
         "z0mgs_cal_clean_unrescaled": summarize_diff(z0_cal_diffs_raw),
         "z0mgs_noncal_z_lt_0.01": summarize_diff(z0_noncal_vlowz),
-        "z0mgs_noncal_0.01_0.15": summarize_diff(z0_noncal_lowz),
-        "neill09": audit_ext_cat(ext["neill09_logM"]),
-        "uddin20_csp1": audit_ext_cat(ext["uddin20_logM"]),
+        "z0mgs_noncal_0.01_0.15": z0_lz_aud,
+        "neill09": neill_aud,
+        "uddin20_csp1": uddin_aud,
+        "uddin20_cal_details": uddin_cal_details,
+        "cross_catalog_overlaps": cross_cat,
+        "implied_Pplus_cal_minus_Prospector": {
+            "z0mgs_minus_prospector_via_lowz": z0_minus_prosp_via_lowz,
+            "z0mgs_minus_prospector_via_neill": z0_minus_prosp_via_neill,
+            "via_z0mgs_median": round(z0_cal_uh["median"] + z0_minus_prosp_via_lowz, 3),
+            "via_neill09_median": round(neill_aud["cal_clean"]["median"] - 0.25, 3),
+            "via_neill09_mean": round(neill_aud["cal_clean"]["mean"] - 0.25, 3),
+            "via_uddin20_median": round(uddin_aud["cal_clean"]["median"] - 0.43, 3),
+            "via_uddin20_mean": round(uddin_aud["cal_clean"]["mean"] - 0.43, 3),
+        },
     }
-    print(f"  z0MGS CAL (36 hosts, R22 dist): med={cal_scale_audit['z0mgs_cal_unique_hosts_at_r22_dist']['median']:+.3f}, mean={cal_scale_audit['z0mgs_cal_unique_hosts_at_r22_dist']['mean']:+.3f} vs non-cal 0.01-0.15: med={cal_scale_audit['z0mgs_noncal_0.01_0.15']['median']:+.3f}")
-    print(f"  Neill+09 CAL (n={cal_scale_audit['neill09']['cal_clean']['n']}): med={cal_scale_audit['neill09']['cal_clean']['median']:+.3f} vs SH0ES HF (n={cal_scale_audit['neill09']['shoes_hf']['n']}): med={cal_scale_audit['neill09']['shoes_hf']['median']:+.3f} (diff={cal_scale_audit['neill09']['cal_clean']['median']-cal_scale_audit['neill09']['shoes_hf']['median']:+.3f})")
-    print(f"  Uddin+20 CAL (n={cal_scale_audit['uddin20_csp1']['cal_clean']['n']}): med={cal_scale_audit['uddin20_csp1']['cal_clean']['median']:+.3f} vs SH0ES HF (n={cal_scale_audit['uddin20_csp1']['shoes_hf']['n']}): med={cal_scale_audit['uddin20_csp1']['shoes_hf']['median']:+.3f}")
+    print(f"  z0MGS CAL (36 hosts, R22 dist): med={z0_cal_uh['median']:+.3f}±{z0_cal_uh['median_boot_se']:.3f} vs non-cal 0.01-0.15: med={z0_lz_aud['median']:+.3f} -> z0MGS-Prosp≈{z0_minus_prosp_via_lowz:+.3f}, implied P+-Prosp≈{cal_scale_audit['implied_Pplus_cal_minus_Prospector']['via_z0mgs_median']:+.3f}")
+    print(f"  Neill+09 CAL (n={neill_aud['cal_clean']['n']}): med={neill_aud['cal_clean']['median']:+.3f}±{neill_aud['cal_clean']['median_boot_se']:.3f} vs SH0ES HF: med={neill_aud['shoes_hf']['median']:+.3f} -> implied P+-Prosp≈{cal_scale_audit['implied_Pplus_cal_minus_Prospector']['via_neill09_median']:+.3f} (med), {cal_scale_audit['implied_Pplus_cal_minus_Prospector']['via_neill09_mean']:+.3f} (mean)")
+    print(f"  Uddin+20 CAL (n={uddin_aud['cal_clean']['n']}): med={uddin_aud['cal_clean']['median']:+.3f}±{uddin_aud['cal_clean']['median_boot_se']:.3f}, mean={uddin_aud['cal_clean']['mean']:+.3f}±{uddin_aud['cal_clean']['sem']:.3f} vs SH0ES HF: med={uddin_aud['shoes_hf']['median']:+.3f} -> implied P+-Prosp≈{cal_scale_audit['implied_Pplus_cal_minus_Prospector']['via_uddin20_median']:+.3f} (med), {cal_scale_audit['implied_Pplus_cal_minus_Prospector']['via_uddin20_mean']:+.3f} (mean)")
 
     # =========================================================================
     # SECTION 2: SH0ES Ordering, S2_Hoyt Baselines, Pure Selection Isolation
@@ -433,8 +541,12 @@ def main():
     df["delta_sel"] = sel_info["delta_sel_exg"]
     df["delta_sel_cub"] = sel_info["delta_sel_cub"]
     df["delta_sel_sv"] = sel_info["delta_sel_sv"]
+    df["delta_sel_x1"] = sel_info["delta_sel_x1"]
+    df["delta_sel_z0"] = sel_info["delta_sel_z0"]
     df["mB_selcorr"] = df["mB"].values - df["delta_sel"].values
     df["mB_selcorr_cub"] = df["mB"].values - df["delta_sel_cub"].values
+    df["mB_selcorr_x1"] = df["mB"].values - df["delta_sel_x1"].values
+    df["mB_selcorr_z0"] = df["mB"].values - df["delta_sel_z0"].values
 
     idx_shoes = covz["idx"]
     shoes_df = df.iloc[idx_shoes].copy().reset_index(drop=True)
@@ -474,23 +586,33 @@ def main():
     km_sv = shoes_df["IDSURVEY"].isin(common_sv).values
     s2_hoyt_9sv = base.gls_shoes(y_c_hoyt[km_sv[:n_cal]], y_h_hoyt[km_sv[n_cal:]], C_tot[np.ix_(km_sv, km_sv)])
 
-    # Raw S0_fixedT and pure-selection baselines (S0_sel ExG, S0_sel cubic, S0_sel sv-cubic)
+    # Raw S0_fixedT and selection baselines across 5 baseline specifications
     yc_raw = cal_df["mB"].values + alpha_T * cal_df["x1"].values - beta_T * cal_df["c"].values + const_T - cal_df["CEPH_DIST"].values
     yh_raw = hf_df["mB"].values + alpha_T * hf_df["x1"].values - beta_T * hf_df["c"].values + const_T - mu0_hf
     s0_fixedT = base.gls_shoes(yc_raw, yh_raw, C_tot)
     s0_sel_exg = base.gls_shoes(yc_raw - cal_df["delta_sel"].values, yh_raw - hf_df["delta_sel"].values, C_tot)
     s0_sel_cub = base.gls_shoes(yc_raw - cal_df["delta_sel_cub"].values, yh_raw - hf_df["delta_sel_cub"].values, C_tot)
     s0_sel_sv = base.gls_shoes(yc_raw - cal_df["delta_sel_sv"].values, yh_raw - hf_df["delta_sel_sv"].values, C_tot)
+    s0_sel_x1 = base.gls_shoes(yc_raw - cal_df["delta_sel_x1"].values, yh_raw - hf_df["delta_sel_x1"].values, C_tot)
+    s0_sel_z0 = base.gls_shoes(yc_raw - cal_df["delta_sel_z0"].values, yh_raw - hf_df["delta_sel_z0"].values, C_tot)
 
-    # Non-double-counting closure check: BS21_nosel(Hoyt mass) + delta_sel vs exact S2_Hoyt!
-    bs21_hoyt_cal = sel_info["pred_bs21_exg"](cal_df["c"].values, cal_df["cERR"].values, cal_df["HOST_LOGMASS"].values >= 10.0, sel_info["p_bs"])
-    bs21_hoyt_hf = sel_info["pred_bs21_exg"](hf_df["c"].values, hf_df["cERR"].values, hf_df["HOST_LOGMASS_HOYT"].values >= 10.0, sel_info["p_bs"])
-    s2_rebuilt_exg = base.gls_shoes(yc_raw - cal_df["delta_sel"].values - bs21_hoyt_cal,
-                                    yh_raw - hf_df["delta_sel"].values - bs21_hoyt_hf, C_tot)
-    bs21_cub_cal = sel_info["eval_cub"](cal_df, cal_df["HOST_LOGMASS"].values >= 10.0)
-    bs21_cub_hf = sel_info["eval_cub"](hf_df, hf_df["HOST_LOGMASS_HOYT"].values >= 10.0)
-    s2_rebuilt_cub = base.gls_shoes(yc_raw - cal_df["delta_sel_cub"].values - bs21_cub_cal,
-                                    yh_raw - hf_df["delta_sel_cub"].values - bs21_cub_hf, C_tot)
+    # Explicit demonstration that rebuilt BS21_nosel(Hoyt) + delta_sel is algebraically invariant
+    # to any mass-independent baseline shift eps on HF rows (so closure does NOT validate the split!)
+    bs21_cal_orig = sel_info["pred_bs21_exg"](cal_df["c"].values, cal_df["cERR"].values, cal_df["HOST_LOGMASS"].values >= 10.0, sel_info["p_bs"])
+    bs21_hf_orig = sel_info["pred_bs21_exg"](hf_df["c"].values, hf_df["cERR"].values, hf_df["HOST_LOGMASS"].values >= 10.0, sel_info["p_bs"])
+    bs21_hf_hoyt = sel_info["pred_bs21_exg"](hf_df["c"].values, hf_df["cERR"].values, hf_df["HOST_LOGMASS_HOYT"].values >= 10.0, sel_info["p_bs"])
+    baseline_pert_demo = []
+    for eps_hf in [-0.010, 0.000, +0.010]:
+        ds_c_p = cal_df["biasCor_m_b"].values - bs21_cal_orig
+        ds_h_p = hf_df["biasCor_m_b"].values - (bs21_hf_orig + eps_hf)
+        r_s0_p = base.gls_shoes(yc_raw - ds_c_p, yh_raw - ds_h_p, C_tot)
+        r_reb_p = base.gls_shoes(yc_raw - ds_c_p - bs21_cal_orig, yh_raw - ds_h_p - (bs21_hf_hoyt + eps_hf), C_tot)
+        baseline_pert_demo.append({
+            "eps_hf_mag": eps_hf,
+            "S0_sel_H0": round(r_s0_p["H0"], 3),
+            "sel_shift_vs_raw": round(r_s0_p["H0"] - s0_fixedT["H0"], 3),
+            "S2_rebuilt_H0_unchanged": round(r_reb_p["H0"], 3),
+        })
 
     # Verify zero host-mass step inside delta_sel
     sel_audit = {
@@ -498,18 +620,21 @@ def main():
         "S0_sel_exg": s0_sel_exg,
         "S0_sel_cub": s0_sel_cub,
         "S0_sel_sv": s0_sel_sv,
+        "S0_sel_x1": s0_sel_x1,
+        "S0_sel_z0_extrap": s0_sel_z0,
         "dM_sel_gls_exg": round(float(w_cal @ cal_df["delta_sel"].values - w_hf @ hf_df["delta_sel"].values), 5),
         "dM_sel_gls_cub": round(float(w_cal @ cal_df["delta_sel_cub"].values - w_hf @ hf_df["delta_sel_cub"].values), 5),
+        "dM_sel_gls_sv": round(float(w_cal @ cal_df["delta_sel_sv"].values - w_hf @ hf_df["delta_sel_sv"].values), 5),
+        "dM_sel_gls_x1": round(float(w_cal @ cal_df["delta_sel_x1"].values - w_hf @ hf_df["delta_sel_x1"].values), 5),
+        "dM_sel_gls_z0_extrap": round(float(w_cal @ cal_df["delta_sel_z0"].values - w_hf @ hf_df["delta_sel_z0"].values), 5),
         "dM_sel_unwt_exg": round(float(cal_df["delta_sel"].mean() - hf_df["delta_sel"].mean()), 5),
+        "cal_minus_lowz_z0_extrap_mean": round(float(cal_df["delta_sel_z0"].mean()), 5),
         "S2_orig": s2_orig,
         "S2_hoyt": s2_hoyt,
         "S2_hoyt_statonly": s2_hoyt_stat,
         "S2_hoyt_calfix4": s2_hoyt_calfix,
         "S2_hoyt_9surveys": s2_hoyt_9sv,
-        "S2_rebuilt_exg_closure": s2_rebuilt_exg,
-        "S2_rebuilt_cub_closure": s2_rebuilt_cub,
-        "closure_diff_exg_km_s_Mpc": round(float(s2_rebuilt_exg["H0"] - s2_hoyt["H0"]), 4),
-        "closure_diff_cub_km_s_Mpc": round(float(s2_rebuilt_cub["H0"] - s2_hoyt["H0"]), 4),
+        "baseline_perturbation_invariance_demo": baseline_pert_demo,
         "delta_sel_mass_step_check": {
             "CAL_LM": round(float(cal_df.loc[cal_df["HOST_LOGMASS"] < 10, "delta_sel"].mean()), 5),
             "CAL_HM": round(float(cal_df.loc[cal_df["HOST_LOGMASS"] >= 10, "delta_sel"].mean()), 5),
@@ -522,23 +647,35 @@ def main():
         },
         "hoyt_ref_H0": round(float(s2_hoyt["H0"]), 4),
     }
-    print(f"  S0_fixedT={s0_fixedT['H0']:.3f} -> S0_sel(exg)={s0_sel_exg['H0']:.3f} (cub={s0_sel_cub['H0']:.3f}, sv={s0_sel_sv['H0']:.3f}) | pure sel dM_gls={sel_audit['dM_sel_gls_exg']:+.5f}")
+    print(f"  S0_fixedT={s0_fixedT['H0']:.3f} -> S0_sel: exg={s0_sel_exg['H0']:.3f}, cub={s0_sel_cub['H0']:.3f}, sv={s0_sel_sv['H0']:.3f}, x1={s0_sel_x1['H0']:.3f}, z0_extrap={s0_sel_z0['H0']:.3f} | pure sel dM_gls(exg)={sel_audit['dM_sel_gls_exg']:+.5f}")
     print(f"  S2_orig={s2_orig['H0']:.3f} -> S2_hoyt={s2_hoyt['H0']:.3f}±{s2_hoyt['H0_err']:.3f} (calfix={s2_hoyt_calfix['H0']:.3f}, 9sv={s2_hoyt_9sv['H0']:.3f})")
-    print(f"  Closure check: rebuilt_exg={s2_rebuilt_exg['H0']:.4f} vs exact S2_hoyt={s2_hoyt['H0']:.4f} (diff={sel_audit['closure_diff_exg_km_s_Mpc']:+.4f} km/s/Mpc!)")
+    print(f"  Baseline perturbation demo (+0.01 mag HF): S0_sel moves {baseline_pert_demo[1]['S0_sel_H0']} -> {baseline_pert_demo[2]['S0_sel_H0']} while S2_rebuilt stays {baseline_pert_demo[2]['S2_rebuilt_H0_unchanged']} (tautology confirmed)")
 
     # Updated Table 2 population disparities (dedup 42 CAL vs 238 HF) & propensity matching
     cal_u = base.deduplicate_cids(cal_df, "minerr")
-    # Note: deduplicate_cids kept HOST_LOGMASS_ORIG/HOYT/CLEAN/Z0CAL from chosen row; ensure 2005df gets 10.375 in CLEAN
+    # Ensure 2005df gets clean mass in CLEAN variants
     cal_u["HOST_LOGMASS_CLEAN"] = np.where(cal_u["CID"].isin(["2005df", "2005df_ANU"]), 10.375, cal_u["HOST_LOGMASS_CLEAN"].values)
+    cal_u["HOST_LOGMASS_CLEAN_P013"] = cal_u["HOST_LOGMASS_CLEAN"].values + 0.130
+    cal_u["HOST_LOGMASS_CLEAN_P036"] = cal_u["HOST_LOGMASS_CLEAN"].values + 0.360
+    cal_u["HOST_LOGMASS_CAL_M016"] = cal_u["HOST_LOGMASS_CLEAN"].values - 0.164
+    cal_u["HOST_LOGMASS_CAL_M018"] = cal_u["HOST_LOGMASS_CLEAN"].values - 0.180
     hf_u = base.deduplicate_cids(hf_df, "minerr")
     mass_disparities = {}
-    for col in ["HOST_LOGMASS_ORIG", "HOST_LOGMASS_HOYT", "HOST_LOGMASS_CLEAN", "HOST_LOGMASS_Z0CAL", "HOST_LOGMASS_CAL_M016"]:
-        a = cal_u[col].values; b = hf_u[col].values
+    for col in [
+        "HOST_LOGMASS_ORIG", "HOST_LOGMASS_HOYT", "HOST_LOGMASS_HOYT_M018",
+        "HOST_LOGMASS_HOYT_P013", "HOST_LOGMASS_HOYT_P036",
+        "HOST_LOGMASS_CLEAN", "HOST_LOGMASS_CLEAN_P036",
+        "HOST_LOGMASS_Z0CAL", "HOST_LOGMASS_Z0CAL_P019",
+        "HOST_LOGMASS_CAL_M016", "HOST_LOGMASS_CAL_P060",
+    ]:
+        a = cal_u[col].values
+        b = hf_u["HOST_LOGMASS_ORIG" if col == "HOST_LOGMASS_ORIG" else "HOST_LOGMASS_HOYT"].values
         ks = stats.ks_2samp(a, b)
         wd = float(stats.wasserstein_distance(a, b))
         f_cal_u = float((a >= 10.0).mean()); f_hf_u = float((b >= 10.0).mean())
         f_cal_g = float(w_cal @ (cal_df[col].values >= 10.0).astype(float))
-        f_hf_g = float(w_hf @ (hf_df[col].values >= 10.0).astype(float))
+        hf_col_g = "HOST_LOGMASS_ORIG" if col == "HOST_LOGMASS_ORIG" else "HOST_LOGMASS_HOYT"
+        f_hf_g = float(w_hf @ (hf_df[hf_col_g].values >= 10.0).astype(float))
         mass_disparities[col] = {
             "cal_mean": round(float(a.mean()), 4), "cal_med": round(float(np.median(a)), 4),
             "hf_mean": round(float(b.mean()), 4), "hf_med": round(float(np.median(b)), 4),
@@ -551,7 +688,7 @@ def main():
             "f_HM_cal_gls": round(f_cal_g, 4), "f_HM_hf_gls": round(f_hf_g, 4),
             "df_HM_gls": round(f_cal_g - f_hf_g, 4),
         }
-        print(f"  Mass [{col:21s}]: gap={a.mean()-b.mean():+.3f} (KS={ks.statistic:.3f}, p={ks.pvalue:.2e}) | f_HM_u={f_cal_u:.3f}/{f_hf_u:.3f} | f_HM_gls={f_cal_g:.3f}/{f_hf_g:.3f}")
+        print(f"  Mass [{col:23s}]: gap={a.mean()-b.mean():+.3f} (KS={ks.statistic:.3f}, p={ks.pvalue:.2e}) | f_HM_u={f_cal_u:.3f}/{f_hf_u:.3f} | f_HM_gls={f_cal_g:.3f}/{f_hf_g:.3f}")
 
     # Propensity matching on corrected masses (M_raw, M_selcorr, M_corr_hoyt)
     H0_ref_hoyt = float(s2_hoyt["H0"])
@@ -713,15 +850,22 @@ def main():
     # Fix dAIC_vs_full for single in raw_hoyt_summary
     raw_hoyt_summary["single"]["dAIC_vs_full"] = round(raw_hoyt_fits["single"]["aic"] - raw_hoyt_fits["full"]["aic"], 2)
 
-    # All calibrator-mass variants for primary selection-corrected M1a (plus double-counting illustration!)
+    # All calibrator-mass variants for primary selection-corrected M1a AND S2_Hoyt shift scan!
     pl_sel, ph_sel = sel_fits["full"]["pl"], sel_fits["full"]["ph"]
     cal_mass_variants = {}
     for lbl, col in [
         ("hoyt_cal_primary", "HOST_LOGMASS_HOYT"),
+        ("hoyt_cal_shift_m018", "HOST_LOGMASS_HOYT_M018"),
+        ("hoyt_cal_shift_p013", "HOST_LOGMASS_HOYT_P013"),
+        ("hoyt_cal_shift_p020", "HOST_LOGMASS_HOYT_P020"),
+        ("hoyt_cal_shift_p036", "HOST_LOGMASS_HOYT_P036"),
         ("clean_cal_ngc3147_05df", "HOST_LOGMASS_CLEAN"),
+        ("clean_cal_shift_m016", "HOST_LOGMASS_CAL_M016"),
+        ("clean_cal_shift_m018", "HOST_LOGMASS_CAL_M018"),
+        ("clean_cal_shift_p013", "HOST_LOGMASS_CLEAN_P013"),
+        ("clean_cal_shift_p036", "HOST_LOGMASS_CLEAN_P036"),
         ("z0mgs_cal", "HOST_LOGMASS_Z0CAL"),
-        ("cal_shift_m016_z0mgs", "HOST_LOGMASS_CAL_M016"),
-        ("cal_shift_m018_neill", "HOST_LOGMASS_CAL_M018"),
+        ("z0mgs_cal_p019_prosp", "HOST_LOGMASS_Z0CAL_P019"),
         ("cal_counterfactual_p060", "HOST_LOGMASS_CAL_P060"),
     ]:
         _, mr, du, dg, _ = fv.exact_gls_decomp(
@@ -733,6 +877,41 @@ def main():
                                   "decomp_unwt": du, "decomp_gls": dg}
         print(f"  Cal-mass variant [{lbl:24s}]: H0={mr['H0']:.3f}±{mr['H0_err']:.3f}, dM_gls={dg['dM_gls_total']:+.4f} (int={dg['dM_gls_int_total']:+.4f}, dust={dg['dM_gls_dust_total']:+.4f}), f_HM_gls={dg['f_HM_cal_gls']:.3f}/{dg['f_HM_hf_gls']:.3f}")
 
+    # Full symmetric upward/downward calibrator zero-point shift scan on S2_Hoyt (applying Hoyt cubic d_func) & M1a_sel
+    cal_shift_scan = {}
+    m0_cal_raw = cal_df["HOST_LOGMASS"].values
+    for base_lbl, base_arr, dlist in [
+        ("RAW_Pplus", cal_df["HOST_LOGMASS"].values, [-0.18, -0.164, 0.0, +0.13, +0.20, +0.36, DELTA_MASS]),
+        ("HOYT_CAL", cal_df["HOST_LOGMASS_HOYT"].values, [-0.18, -0.164, 0.0, +0.13, +0.20, +0.36, DELTA_MASS]),
+        ("CLEAN_CAL", cal_df["HOST_LOGMASS_CLEAN"].values, [-0.18, -0.164, 0.0, +0.13, +0.20, +0.36, DELTA_MASS]),
+        ("Z0MGS_CAL", cal_df["HOST_LOGMASS_Z0CAL"].values, [0.0, +0.19]),
+    ]:
+        rows_sc = []
+        for dcal in dlist:
+            m_new = np.where(base_arr > 0, base_arr + dcal, base_arr)
+            up_flip = (m0_cal_raw < 10.0) & (m_new >= 10.0)
+            dn_flip = (m0_cal_raw >= 10.0) & (m_new < 10.0)
+            y_c_sh = y_c_hoyt.copy()
+            y_c_sh[up_flip] -= d_func_hoyt(cal_df["c"].values[up_flip])
+            y_c_sh[dn_flip] += d_func_hoyt(cal_df["c"].values[dn_flip])
+            r_s2 = base.gls_shoes(y_c_sh, y_h_hoyt, C_tot)
+            _, r_m1a, du_s, dg_s, _ = fv.exact_gls_decomp(
+                cal_sel_df, hf_sel_df, mu0_hf, C_tot, pl_sel, ph_sel,
+                m_new >= 10.0, hf_df["HOST_LOGMASS_HOYT"].values >= 10.0,
+                alpha_T, beta_T, const_T
+            )
+            rows_sc.append({
+                "dcal_dex": round(float(dcal), 4),
+                "n_flip_up_vs_raw": int(up_flip.sum()), "n_flip_dn_vs_raw": int(dn_flip.sum()),
+                "S2_Hoyt_H0": round(r_s2["H0"], 3), "S2_Hoyt_err": round(r_s2["H0_err"], 3),
+                "M1a_sel_H0": round(r_m1a["H0"], 3), "M1a_sel_err": round(r_m1a["H0_err"], 3),
+                "dM_gls_total": dg_s["dM_gls_total"], "dM_gls_int": dg_s["dM_gls_int_total"],
+                "dM_gls_dust": dg_s["dM_gls_dust_total"], "dM_unwt_total": du_s["dM_total_model"],
+                "f_HM_cal_gls": dg_s["f_HM_cal_gls"],
+            })
+        cal_shift_scan[base_lbl] = rows_sc
+    print(f"  Reviewer check RAW_Pplus +0.36 dex: S2_Hoyt={cal_shift_scan['RAW_Pplus'][5]['S2_Hoyt_H0']:.3f} (n_flip_up={cal_shift_scan['RAW_Pplus'][5]['n_flip_up_vs_raw']}), M1a_sel={cal_shift_scan['RAW_Pplus'][5]['M1a_sel_H0']:.3f}")
+
     # Explicit double-counting illustration (applying M1a directly on top of m_b_corr_hoyt!)
     dm_c_m1a, _ = base.predict_bayes_corr(cal_sel_df, cal_df["HOST_LOGMASS_HOYT"].values >= 10.0, pl_sel, ph_sel, alpha_T, beta_T)
     dm_h_m1a, _ = base.predict_bayes_corr(hf_sel_df, hf_df["HOST_LOGMASS_HOYT"].values >= 10.0, pl_sel, ph_sel, alpha_T, beta_T)
@@ -742,7 +921,7 @@ def main():
         "shift_vs_S2_hoyt": round(r_double_count["H0"] - s2_hoyt["H0"], 3),
     }
 
-    # Sensitivity fits on selection-corrected + Hoyt masses (M0 scan, Om, |c|<0.15, low-z, SH0ES HF, cubic sel, 9sv, outlier drops)
+    # Sensitivity fits on selection-corrected + Hoyt masses (M0 scan, Om, |c|<0.15, low-z, SH0ES HF, alternative baselines)
     print("\n--- Selection-Corrected Sensitivity Suite (N_q=64) ---")
     sel_sens = {}
     pz_lowz_u = pz_u[pz_u["zHD"] < 0.15].copy().reset_index(drop=True)
@@ -753,6 +932,8 @@ def main():
         ("lowz_0.023_0.15", pz_lowz_u, base.OM_FID, None, True, "mB_selcorr"),
         ("SH0ES_HF_only", hf_u, base.OM_FID, None, True, "mB_selcorr"),
         ("cubic_delta_sel", pz_u, base.OM_FID, None, False, "mB_selcorr_cub"),
+        ("x1_cubic_delta_sel", pz_u, base.OM_FID, None, False, "mB_selcorr_x1"),
+        ("z0_extrap_delta_sel", pz_u, base.OM_FID, None, False, "mB_selcorr_z0"),
     ]:
         mu_s = base.mu0_lowz(dsub["zHD"].values) if use_lz else base.mu0_lcdm(dsub["zHD"].values, dsub["zHEL"].values, om=om_v)
         xi_s = np.ascontiguousarray(np.column_stack([dsub[mb_col].values - mu_s + 5.0 * np.log10(H0_ref_hoyt), dsub["x1"].values, dsub["c"].values]))
@@ -870,10 +1051,17 @@ def main():
 
     totvar = {
         "M1a_hoyt_cal": prop_totvar_cal(flat_a24, sel_fits["full"]["unpack"], "HOST_LOGMASS_HOYT", 600, "M1a_sel_Hoyt"),
+        "M1a_hoyt_cal_m018": prop_totvar_cal(flat_a24, sel_fits["full"]["unpack"], "HOST_LOGMASS_HOYT_M018", 600, "M1a_sel_Hoyt_m018"),
+        "M1a_hoyt_cal_p013": prop_totvar_cal(flat_a24, sel_fits["full"]["unpack"], "HOST_LOGMASS_HOYT_P013", 600, "M1a_sel_Hoyt_p013"),
+        "M1a_hoyt_cal_p036": prop_totvar_cal(flat_a24, sel_fits["full"]["unpack"], "HOST_LOGMASS_HOYT_P036", 600, "M1a_sel_Hoyt_p036"),
         "M1a_clean_cal": prop_totvar_cal(flat_a24, sel_fits["full"]["unpack"], "HOST_LOGMASS_CLEAN", 600, "M1a_sel_Clean"),
+        "M1a_clean_cal_p036": prop_totvar_cal(flat_a24, sel_fits["full"]["unpack"], "HOST_LOGMASS_CLEAN_P036", 600, "M1a_sel_Clean_p036"),
         "M1a_z0mgs_cal": prop_totvar_cal(flat_a24, sel_fits["full"]["unpack"], "HOST_LOGMASS_Z0CAL", 600, "M1a_sel_z0MGS"),
+        "M1a_z0mgs_cal_p019": prop_totvar_cal(flat_a24, sel_fits["full"]["unpack"], "HOST_LOGMASS_Z0CAL_P019", 600, "M1a_sel_z0MGS_p019"),
         "M1b_hoyt_cal": prop_totvar_cal(flat_b16, sel_fits["dust_only"]["unpack"], "HOST_LOGMASS_HOYT", 600, "M1b_sel_Hoyt"),
+        "M1b_hoyt_cal_p036": prop_totvar_cal(flat_b16, sel_fits["dust_only"]["unpack"], "HOST_LOGMASS_HOYT_P036", 600, "M1b_sel_Hoyt_p036"),
         "M1c_hoyt_cal": prop_totvar_cal(flat_c16, sel_fits["int_only"]["unpack"], "HOST_LOGMASS_HOYT", 600, "M1c_sel_Hoyt"),
+        "M1c_hoyt_cal_p036": prop_totvar_cal(flat_c16, sel_fits["int_only"]["unpack"], "HOST_LOGMASS_HOYT_P036", 600, "M1c_sel_Hoyt_p036"),
     }
     for k, tv in totvar.items():
         print(f"  TotVar [{k:14s}]: H0={tv['H0_mean']:.3f}±{tv['H0_err_data']:.3f}(data)±{tv['H0_err_model']:.3f}(mod)=±{tv['H0_err_total']:.3f} | dM_gls={tv['dM_gls_total']['mean']:+.4f}±{tv['dM_gls_total']['std']:.4f} (int={tv['dM_gls_int']['mean']:+.4f}, dust={tv['dM_gls_dust']['mean']:+.4f})")
@@ -896,6 +1084,7 @@ def main():
     sm_calu = np.ascontiguousarray(cal_u["sigma_ceph_r22"].values)
     hm_calu_hoyt = (cal_u["HOST_LOGMASS_HOYT"].values >= 10.0)
     hm_calu_clean = (cal_u["HOST_LOGMASS_CLEAN"].values >= 10.0)
+    hm_calu_hoyt_p036 = (cal_u["HOST_LOGMASS_HOYT_P036"].values >= 10.0)
 
     C_hfu, _ = base.build_salt2_cov(hf_u); C_hfu = np.ascontiguousarray(C_hfu)
     sm_hfu = np.ascontiguousarray((5.0 / np.log(10.0)) * (250.0 / (base.C_LIGHT * hf_u["zHD"].values)))
@@ -970,6 +1159,8 @@ def main():
         "M1a_sel_hoyt_ccut41": marg_h0_sel(hm_calu_hoyt, 0.15),
         "M1a_sel_clean_all42": marg_h0_sel(hm_calu_clean, None),
         "M1a_sel_clean_ccut41": marg_h0_sel(hm_calu_clean, 0.15),
+        "M1a_sel_hoyt_p036_all42": marg_h0_sel(hm_calu_hoyt_p036, None),
+        "M1a_sel_hoyt_p036_ccut41": marg_h0_sel(hm_calu_hoyt_p036, 0.15),
     }
     for k, v in joint_hier_sel.items():
         print(f"  Joint Hier XC (37 hosts, M_B marg, dM_resid=0) [{k:22s}]: H0={v['H0_mean']:.3f}±{v['H0_std']:.3f}")
@@ -1000,7 +1191,9 @@ def main():
     ztf_step, ztf_err = -0.103, 0.018
     ztf_transfer = {}
     for col_lbl, col_key in [("orig_biased_mass", "HOST_LOGMASS_ORIG"), ("hoyt_corrected", "HOST_LOGMASS_HOYT"),
-                             ("clean_cal_corrected", "HOST_LOGMASS_CLEAN"), ("z0mgs_cal_corrected", "HOST_LOGMASS_Z0CAL")]:
+                             ("hoyt_cal_p036", "HOST_LOGMASS_HOYT_P036"), ("clean_cal_corrected", "HOST_LOGMASS_CLEAN"),
+                             ("clean_cal_p036", "HOST_LOGMASS_CLEAN_P036"), ("z0mgs_cal_corrected", "HOST_LOGMASS_Z0CAL"),
+                             ("z0mgs_cal_p019", "HOST_LOGMASS_Z0CAL_P019")]:
         df_u = mass_disparities[col_key]["df_HM_uniq"]
         df_g = mass_disparities[col_key]["df_HM_gls"]
         ztf_transfer[col_lbl] = {
@@ -1087,7 +1280,8 @@ def main():
     }
     # Internal HM - LM mass step inside calibrators (strictly H0-independent!)
     cal_internal_step = {}
-    for lbl, col in [("hoyt_cal", "HOST_LOGMASS_HOYT"), ("clean_cal", "HOST_LOGMASS_CLEAN"), ("z0mgs_cal", "HOST_LOGMASS_Z0CAL")]:
+    for lbl, col in [("hoyt_cal", "HOST_LOGMASS_HOYT"), ("hoyt_cal_p036", "HOST_LOGMASS_HOYT_P036"),
+                     ("clean_cal", "HOST_LOGMASS_CLEAN"), ("z0mgs_cal", "HOST_LOGMASS_Z0CAL")]:
         hm = cal_u[col].values >= 10.0
         vals = cal_u["M_sel"].values
         err = np.sqrt(cal_u["mBERR"].values**2 + cal_u["sigma_ceph_r22"].values**2 + 0.10**2)
@@ -1202,6 +1396,7 @@ def main():
         "selcorr_hoyt_mass_step_decomp": sel_step_decomp,
         "raw_hoyt_comparison_Nq64": raw_hoyt_summary,
         "calibrator_mass_variants_M1a_sel": cal_mass_variants,
+        "calibrator_shift_scan_S2_and_M1a": cal_shift_scan,
         "selcorr_sensitivities": sel_sens,
         "selcorr_mass_threshold_scan": mass_scan_sel,
         "selcorr_M1a_subsets": sel_subset_h0,
