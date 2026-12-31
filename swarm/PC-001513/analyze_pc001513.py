@@ -15,11 +15,13 @@ Compares:
 
 Primary outputs quantify BG93 critical-luminosity shifts Delta L_crit / L_crit directly
 as a function of the source spectral ratios (L_{nu_x}/L_{nu_e}, <E_{nu_x}>/<E_{nu_e}>),
-inner boundary condition (rho(R_nu) = 1e11 g/cm^3 vs tau_{nu_e}(R_nu) = 2/3), onset radius
-r_FFC, and crossing depth A/B, anchored against 33 angle-averaged 3D Fornax snapshots
-(9M, 10M, 12M, 13M, 14M, 15M, 19M, 25M, 60M; Burrows et al. 2020; Vartanyan et al. 2019b).
-Also includes explicit L_x/L_e sensitivity sweeps at fixed Mdot, fixed-spectra Mdot-invariance
-checks across BCs and r_FFC, and the 5-point illustrative spectral trajectory.
+inner boundary condition (rho(R_nu) = 1e11 g/cm^3 vs tau_{nu_e}(R_nu) = 2/3), minor
+crossing-sector angular weight W_min (baseline W_min = 0.35, varied over 0.10-0.70),
+onset radius r_FFC, and crossing depth A/B, anchored against 33 angle-averaged 3D Fornax
+snapshots (9M, 10M, 12M, 13M, 14M, 15M, 19M, 25M, 60M; Burrows et al. 2020; Vartanyan et al.
+2019b). Also includes explicit L_x/L_e sensitivity sweeps at fixed Mdot, fixed-spectra
+Mdot-invariance checks across BCs and r_FFC, W_min threshold/sign/Fornax sensitivity sweeps,
+and the 5-point illustrative spectral trajectory.
 """
 import argparse
 from concurrent.futures import ProcessPoolExecutor
@@ -528,13 +530,14 @@ def find_Lcrit_for_config(
     M_pns, Mdot, R_nu, E, wE, mu, wmu, scheme, crossing_AB,
     L_eb_ratio, L_x_ratio, E_e, E_eb, E_x, r_ffc_mode="decoupling",
     n_r=300, bc_mode="rho_1e11", dissoc_MeV=8.8, use_wm=True, L_hint=None,
+    W_min=0.35,
 ):
     """Find Burrows-Goshy critical luminosity L_{nu_e, crit} by scanning Rs in [60, 200] km
     and measuring the maximum L_{nu_e} admitting a steady subsonic solution matching the
     inner boundary condition (bc_mode='tau_23' or 'rho_1e11').
     """
     se_u, seb_u, sx_u = build_source_spectra(E, wE, 1.0, L_eb_ratio, L_x_ratio, E_e, E_eb, E_x)
-    pk_u = eval_ffc_radial_factor(se_u, seb_u, sx_u, E, wE, mu, wmu, scheme, crossing_AB, R_nu, T_nue_eff=E_e / 3.15)
+    pk_u = eval_ffc_radial_factor(se_u, seb_u, sx_u, E, wE, mu, wmu, scheme, crossing_AB, R_nu, T_nue_eff=E_e / 3.15, W_min=W_min)
     q0_u = pb.specific_heating_per_gram(E, wE, pk_u["u_e0_norm"], pk_u["u_eb0_norm"], Ye=0.5, use_wm=use_wm)
     q1_u = pb.specific_heating_per_gram(E, wE, pk_u["u_e_norm"], pk_u["u_eb_norm"], Ye=0.5, use_wm=use_wm)
     sig_e_k = pb.sigma_cc(E, "nue", use_wm=use_wm)
@@ -700,6 +703,7 @@ def _worker_lcrit(job):
         kwargs["E_e"], kwargs["E_eb"], kwargs["E_x"],
         r_ffc_mode=kwargs["r_ffc_mode"], n_r=kwargs.get("n_r", 300),
         bc_mode=kwargs["bc_mode"], L_hint=kwargs.get("L_hint"),
+        W_min=kwargs.get("W_min", 0.35),
     )
     return key, res
 
@@ -747,12 +751,12 @@ def load_princeton_angave_snapshots(ang_dir):
     return pd.DataFrame(rows)
 
 
-def make_key(Mdot_msun, R_nu_km, scheme, AB, leb_r, lx_r, ee, eeb, ex, rmode, bc):
+def make_key(Mdot_msun, R_nu_km, scheme, AB, leb_r, lx_r, ee, eeb, ex, rmode, bc, W_min=0.35):
     return (
         round(float(Mdot_msun), 6), round(float(R_nu_km), 3), str(scheme),
         round(float(AB), 6), round(float(leb_r), 8), round(float(lx_r), 8),
         round(float(ee), 8), round(float(eeb), 8), round(float(ex), 8),
-        str(rmode), str(bc),
+        str(rmode), str(bc), round(float(W_min), 6),
     )
 
 
@@ -926,19 +930,170 @@ def main():
         }
     print("  [NE snapping check gt26_fd_2f]:", ne_snap_check)
 
+    # Stage 1C: W_min (minor crossing-sector angular weight) sensitivity of thresholds & Fornax counts
+    print("\n=== Stage 1C: Minor Crossing-Sector Angular Weight W_min Sensitivity (A/B=0.4) ===")
+    w_grid_main = [0.10, 0.20, 0.35, 0.50, 0.70]
+    w_schemes_all = ["akaho_bgk_3f", "ect_box_2f", "ect_power_2f", "gt26_edep_2f", "gt26_edep_3f", "gt26_fd_2f", "swap_tail_3f"]
+    xm64, wxm64 = np.polynomial.legendre.leggauss(64)
+    mu64 = 0.5 * (1.0 - mu0_cone) * xm64 + 0.5 * (1.0 + mu0_cone)
+    wmu64 = 0.5 * (1.0 - mu0_cone) * wxm64
+    sig_e_w = pb.sigma_cc(E, "nue", use_wm=True)
+    sig_eb_w = pb.sigma_cc(E, "nuebar", use_wm=True)
+
+    # Precompute Fornax helping counts and per-snapshot shifts across W_min_target
+    wmin_fornax_counts = {}
+    wmin_fornax_snap_rows = []
+    wmin_fallbacks = 0
+    for wt in w_grid_main:
+        c_rho = {sc: 0 for sc in w_schemes_all}
+        c_tau = {sc: 0 for sc in w_schemes_all}
+        s_rho_map = {sc: [] for sc in w_schemes_all}
+        s_tau_map = {sc: [] for sc in w_schemes_all}
+        w_act_fornax = None
+        for _, row in df_snap.iterrows():
+            s0, s1, s2 = build_source_spectra(
+                E, wE, row["L_e_52"] * 1e52, row["L_eb_52"] * 1e52, row["L_x_52"] * 1e52,
+                row["E_e_MeV"], row["E_eb_MeV"], row["E_x_MeV"],
+            )
+            srec = {
+                "W_min_target": wt, "W_min_actual": np.nan,
+                "model": row["model"], "t_s": float(row["t_s"]),
+                "Lx_over_Le": float(row["Lx_over_Le"]), "Ex_over_Ee": float(row["Ex_over_Ee"]),
+            }
+            for sc in w_schemes_all:
+                pk = eval_ffc_radial_factor(s0, s1, s2, E, wE, mu, wmu, sc, 0.4, R_nu, T_nue_eff=row["E_e_MeV"] / 3.15, W_min=wt)
+                w_act_fornax = float(pk["cmeta"]["W_min"])
+                if pk["info"].get("fallback", False):
+                    wmin_fallbacks += 1
+                op = math.exp(float(sp_Leff_fornax(math.log(pk["kap1"])) - sp_Leff_fornax(math.log(pk["kap0"]))))
+                dL_r = 100.0 * (1.0 / pk["q_heat_ratio"] - 1.0)
+                dL_t = 100.0 * (op / pk["q_heat_ratio"] - 1.0)
+                if dL_r < 0.0:
+                    c_rho[sc] += 1
+                if dL_t < 0.0:
+                    c_tau[sc] += 1
+                s_rho_map[sc].append(-1 if dL_r < 0.0 else 1)
+                s_tau_map[sc].append(-1 if dL_t < 0.0 else 1)
+                if sc in ("akaho_bgk_3f", "gt26_fd_2f", "swap_tail_3f"):
+                    srec[f"dL_crit_rho_pct_{sc}"] = dL_r
+                    srec[f"dL_crit_tau23_decomp_pct_{sc}"] = dL_t
+            srec["W_min_actual"] = w_act_fornax
+            wmin_fornax_snap_rows.append(srec)
+        flips_r = {sc: int(sum(a != b for a, b in zip(s_rho_map["akaho_bgk_3f"], s_rho_map[sc]))) for sc in w_schemes_all}
+        flips_t = {sc: int(sum(a != b for a, b in zip(s_tau_map["akaho_bgk_3f"], s_tau_map[sc]))) for sc in w_schemes_all}
+        wmin_fornax_counts[wt] = {
+            "W_act": w_act_fornax, "rho": c_rho, "tau": c_tau,
+            "flips_rho": flips_r, "flips_tau": flips_t,
+        }
+    df_wmin_snaps = pd.DataFrame(wmin_fornax_snap_rows)
+    df_wmin_snaps.to_csv(os.path.join(args.out_dir, "sensitivity_Wmin_fornax_snapshots.csv"), index=False)
+
+    wmin_thr_rows = []
+    wmin_iso_ref = {}
+    wmin_formula_max_err = 0.0
+    wmin_nmu64_check = {}
+    for ex_r in [1.35, 1.40]:
+        ex_v = 12.0 * ex_r
+        se_i, seb_i, sx_i = build_source_spectra(E, wE, 1.0, 0.90, 1.0, 12.0, 14.5, ex_v)
+        Ne_i, Neb_i = float(np.sum(wE * se_i)), float(np.sum(wE * seb_i))
+        Ke_i = float(np.sum(wE * se_i * E * sig_e_w))
+        Keb_i = float(np.sum(wE * seb_i * E * sig_eb_w))
+        Kxe_i = float(np.sum(wE * sx_i * E * sig_e_w))
+        Kxeb_i = float(np.sum(wE * sx_i * E * sig_eb_w))
+        lx_iso_i = (Ke_i + Keb_i) / (Kxe_i + Kxeb_i)
+        wmin_iso_ref[f"Ex_{ex_r:.2f}"] = float(lx_iso_i)
+        for wt in w_grid_main:
+            _, _, _, c32 = pb.build_crossing_angular_profiles(mu, wmu, R_nu, 2.0 * R_nu, Ne_i, Neb_i, 0.4, W_min_target=wt)
+            w_act = float(c32["W_min"])
+            lx_form = float(lx_iso_i * (Ke_i * Neb_i + Keb_i * Ne_i) / ((Ke_i + Keb_i) * (Neb_i + w_act * (Ne_i - Neb_i))))
+            if abs(ex_r - 1.35) < 1e-6:
+                _, _, _, c64 = pb.build_crossing_angular_profiles(mu64, wmu64, R_nu, 2.0 * R_nu, Ne_i, Neb_i, 0.4, W_min_target=wt)
+                lx64 = float(analytic_eindep_Lx_crit(E, wE, mu64, wmu64, R_nu, 0.90, 12.0, 14.5, ex_v, 0.4, W_min=wt))
+                wmin_nmu64_check[f"W_{wt:.2f}"] = {
+                    "W_act_Nmu32": w_act, "W_act_Nmu64": float(c64["W_min"]), "Lx_crit_BGK_Nmu64": lx64,
+                }
+            for sc in w_schemes_all:
+                def _fw_rho(lx):
+                    s0, s1, s2 = build_source_spectra(E, wE, 1.0, 0.90, lx, 12.0, 14.5, ex_v)
+                    return eval_ffc_radial_factor(s0, s1, s2, E, wE, mu, wmu, sc, 0.4, R_nu, T_nue_eff=12.0 / 3.15, W_min=wt)["q_heat_ratio"] - 1.0
+                def _fw_tau(lx):
+                    s0, s1, s2 = build_source_spectra(E, wE, 1.0, 0.90, lx, 12.0, 14.5, ex_v)
+                    pk = eval_ffc_radial_factor(s0, s1, s2, E, wE, mu, wmu, sc, 0.4, R_nu, T_nue_eff=12.0 / 3.15, W_min=wt)
+                    op = math.exp(float(sp_Leff_fornax(math.log(pk["kap1"])) - sp_Leff_fornax(math.log(pk["kap0"]))))
+                    return op / pk["q_heat_ratio"] - 1.0
+                lx_r = float(brentq(_fw_rho, 0.15, 2.5, xtol=1e-6))
+                lx_t = float(brentq(_fw_tau, 0.15, 2.5, xtol=1e-6))
+                if sc == "akaho_bgk_3f" and abs(ex_r - 1.35) < 1e-6:
+                    wmin_formula_max_err = max(wmin_formula_max_err, abs(lx_form - lx_r))
+                fc = wmin_fornax_counts[wt]
+                wmin_thr_rows.append({
+                    "Ex_over_Ee": ex_r, "AB": 0.4, "W_min_target": wt, "W_min_actual": w_act,
+                    "scheme": sc, "Lx_crit_rho_1e11": lx_r, "Lx_crit_tau_23": lx_t,
+                    "bc_band_width": lx_t - lx_r,
+                    "Lx_crit_formula_Wact": lx_form if sc == "akaho_bgk_3f" else np.nan,
+                    "fornax_helping_rho_1e11": fc["rho"][sc],
+                    "fornax_helping_tau_23_decomp": fc["tau"][sc],
+                    "fornax_flips_vs_bgk_rho": fc["flips_rho"][sc],
+                    "fornax_flips_vs_bgk_tau23": fc["flips_tau"][sc],
+                })
+    df_wmin_thr = pd.DataFrame(wmin_thr_rows)
+    df_wmin_thr.to_csv(os.path.join(args.out_dir, "sensitivity_Wmin_thresholds_fornax.csv"), index=False)
+    assert wmin_fallbacks == 0, f"Unexpected W_min fallbacks: {wmin_fallbacks}"
+
+    # Dense W_min curve at Ex/Ee=1.35 for fig4_wmin_sensitivity.png
+    w_grid_plot = [0.05, 0.10, 0.15, 0.20, 0.25, 0.35, 0.45, 0.50, 0.60, 0.70, 0.80]
+    wmin_curve_rows = []
+    se_p, seb_p, _ = build_source_spectra(E, wE, 1.0, 0.90, 1.0, 12.0, 14.5, 16.2)
+    Ne_p, Neb_p = float(np.sum(wE * se_p)), float(np.sum(wE * seb_p))
+    for wt in w_grid_plot:
+        _, _, _, cp = pb.build_crossing_angular_profiles(mu, wmu, R_nu, 2.0 * R_nu, Ne_p, Neb_p, 0.4, W_min_target=wt)
+        w_act_p = float(cp["W_min"])
+        for sc in ["akaho_bgk_3f", "gt26_fd_2f", "swap_tail_3f"]:
+            def _fp_r(lx):
+                s0, s1, s2 = build_source_spectra(E, wE, 1.0, 0.90, lx, 12.0, 14.5, 16.2)
+                return eval_ffc_radial_factor(s0, s1, s2, E, wE, mu, wmu, sc, 0.4, R_nu, T_nue_eff=12.0 / 3.15, W_min=wt)["q_heat_ratio"] - 1.0
+            def _fp_t(lx):
+                s0, s1, s2 = build_source_spectra(E, wE, 1.0, 0.90, lx, 12.0, 14.5, 16.2)
+                pk = eval_ffc_radial_factor(s0, s1, s2, E, wE, mu, wmu, sc, 0.4, R_nu, T_nue_eff=12.0 / 3.15, W_min=wt)
+                op = math.exp(float(sp_Leff_fornax(math.log(pk["kap1"])) - sp_Leff_fornax(math.log(pk["kap0"]))))
+                return op / pk["q_heat_ratio"] - 1.0
+            wmin_curve_rows.append({
+                "W_min_target": wt, "W_min_actual": w_act_p, "scheme": sc,
+                "Lx_crit_rho_1e11": float(brentq(_fp_r, 0.15, 2.5, xtol=1e-6)),
+                "Lx_crit_tau_23": float(brentq(_fp_t, 0.15, 2.5, xtol=1e-6)),
+            })
+    df_wmin_curve = pd.DataFrame(wmin_curve_rows)
+
+    # W_min x A/B check and oblique minor_at_forward=False check (BGK, Ex/Ee=1.35)
+    wmin_vs_AB = {}
+    for ab_v in [0.15, 0.40, 0.80]:
+        wmin_vs_AB[f"AB_{ab_v:.2f}"] = {
+            f"W_{wt:.2f}": float(analytic_eindep_Lx_crit(E, wE, mu, wmu, R_nu, 0.90, 12.0, 14.5, 16.2, ab_v, W_min=wt))
+            for wt in w_grid_main
+        }
+    wmin_oblique = {
+        f"W_{wt:.2f}": float(analytic_eindep_Lx_crit(E, wE, mu, wmu, R_nu, 0.90, 12.0, 14.5, 16.2, 0.4, W_min=wt, minor_at_forward=False))
+        for wt in w_grid_main
+    }
+    print(f"  W_min sensitivity (Ex/Ee=1.35, A/B=0.4, fallbacks={wmin_fallbacks}, formula_max_err={wmin_formula_max_err:.4f}):")
+    for sc in ["akaho_bgk_3f", "gt26_fd_2f", "swap_tail_3f"]:
+        sub = df_wmin_thr[(df_wmin_thr["Ex_over_Ee"] == 1.35) & (df_wmin_thr["scheme"] == sc)]
+        parts = [f"W={r['W_min_target']:.2f}: rho={r['Lx_crit_rho_1e11']:.4f}({int(r['fornax_helping_rho_1e11'])}/33), tau={r['Lx_crit_tau_23']:.4f}({int(r['fornax_helping_tau_23_decomp'])}/33)" for _, r in sub.iterrows()]
+        print(f"    {sc:13s} | " + " | ".join(parts))
+
     # =========================================================================
     # Build deduplicated master job queue for ALL BG93 find_Lcrit_for_config runs!
     # =========================================================================
     jobs = {}
 
-    def queue_job(md, Rnu_km, sc, ab, leb_r, lx_r, ee, eeb, ex, rmode, bc, L_hint=None):
-        k = make_key(md, Rnu_km, sc, ab, leb_r, lx_r, ee, eeb, ex, rmode, bc)
+    def queue_job(md, Rnu_km, sc, ab, leb_r, lx_r, ee, eeb, ex, rmode, bc, L_hint=None, W_min=0.35):
+        k = make_key(md, Rnu_km, sc, ab, leb_r, lx_r, ee, eeb, ex, rmode, bc, W_min=W_min)
         if k not in jobs:
             jobs[k] = {
                 "M_pns": M_pns, "Mdot": md * pb.M_SUN, "R_nu": Rnu_km * 1e5,
                 "scheme": sc, "AB": ab, "L_eb_ratio": leb_r, "L_x_ratio": lx_r,
                 "E_e": ee, "E_eb": eeb, "E_x": ex, "r_ffc_mode": rmode, "bc_mode": bc,
-                "L_hint": L_hint,
+                "L_hint": L_hint, "W_min": W_min,
             }
         return k
 
@@ -1033,6 +1188,27 @@ def main():
                     "decoupling", bc, L_hint=8.0,
                 )
 
+    # --- H. Direct BG93 verification for W_min = 0.10 & 0.70 at Ex/Ee = 1.35 (rho_1e11 & tau_23) ---
+    for wt_dir in [0.10, 0.70]:
+        for bc in ["rho_1e11", "tau_23"]:
+            queue_job(0.35, 40.0, "none", 0.4, 0.90, 0.70, 12.0, 14.5, 16.2, "decoupling", bc, L_hint=7.9, W_min=wt_dir)
+            for lx_r in lx_slice:
+                for sc in ["akaho_bgk_3f", "gt26_fd_2f", "swap_tail_3f"]:
+                    queue_job(0.35, 40.0, sc, 0.4, 0.90, lx_r, 12.0, 14.5, 16.2, "decoupling", bc, L_hint=7.9, W_min=wt_dir)
+
+    # --- I. Direct BG93 tau_23 verification on 5 key/borderline Fornax snapshots at W_min = 0.10 & 0.70 ---
+    fornax_wmin_border = [("9M", 0.20), ("9M", 0.30), ("12M", 0.50), ("12M", 0.70), ("60M", 0.20)]
+    for m_lbl, t_lbl in fornax_wmin_border:
+        rr = df_snap_out[(df_snap_out["model"] == m_lbl) & (np.abs(df_snap_out["t_s"] - t_lbl) < 1e-6)].iloc[0]
+        for wt_dir in [0.10, 0.70]:
+            for sc in ["none", "akaho_bgk_3f", "gt26_fd_2f", "swap_tail_3f"]:
+                queue_job(
+                    0.35, 40.0, sc, 0.4,
+                    float(rr["Leb_over_Le"]), float(rr["Lx_over_Le"]),
+                    float(rr["E_e_MeV"]), float(rr["E_eb_MeV"]), float(rr["E_x_MeV"]),
+                    "decoupling", "tau_23", L_hint=8.0, W_min=wt_dir,
+                )
+
     print(f"\n=== Running {len(jobs)} deduplicated BG93 L_crit solves across {args.workers} worker(s) ===")
     t_bg0 = time.time()
     cache = batch_solve_lcrit(jobs, workers=args.workers)
@@ -1040,9 +1216,9 @@ def main():
     bg93_fallbacks = sum(1 for v in cache.values() if v is not None and v.get("fallback", False))
     assert bg93_fallbacks == 0, f"Unexpected BG93 fallbacks: {bg93_fallbacks}"
 
-    def get_res(md, Rnu_km, sc, ab, leb_r, lx_r, ee, eeb, ex, rmode, bc):
+    def get_res(md, Rnu_km, sc, ab, leb_r, lx_r, ee, eeb, ex, rmode, bc, W_min=0.35):
         # For scheme=='none', L_crit depends neither on L_x/L_e (nor E_x) nor on r_ffc_mode; look up exact key or fallback
-        k = make_key(md, Rnu_km, sc, ab, leb_r, lx_r, ee, eeb, ex, rmode, bc)
+        k = make_key(md, Rnu_km, sc, ab, leb_r, lx_r, ee, eeb, ex, rmode, bc, W_min=W_min)
         return cache[k]
 
     # =========================================================================
@@ -1387,9 +1563,87 @@ def main():
             for _, row in sub_t.iterrows()
         }
 
+    # Assemble Stage 2D: W_min critical-luminosity shifts (scaling/decomp + direct BG93 at W_min=0.10, 0.35, 0.70)
+    print("\n=== Stage 2D: W_min Critical-Luminosity Shifts & Direct BG93 Verification ===")
+    wmin_shift_rows = []
+    wmin_dir_max_err_pp = {"rho_1e11": 0.0, "tau_23": 0.0}
+    for wt in w_grid_main:
+        b_rho_w = get_res(0.35, 40.0, "none", 0.4, 0.90, 0.70, 12.0, 14.5, 16.2, "decoupling", "rho_1e11", W_min=wt) if wt in (0.10, 0.35, 0.70) else None
+        b_tau_w = get_res(0.35, 40.0, "none", 0.4, 0.90, 0.70, 12.0, 14.5, 16.2, "decoupling", "tau_23", W_min=wt) if wt in (0.10, 0.35, 0.70) else None
+        for lx_r in lx_slice:
+            se_w, seb_w, sx_w = build_source_spectra(E, wE, 1.0, 0.90, lx_r, 12.0, 14.5, 16.2)
+            for sc in ["akaho_bgk_3f", "gt26_fd_2f", "swap_tail_3f"]:
+                pk = eval_ffc_radial_factor(se_w, seb_w, sx_w, E, wE, mu, wmu, sc, 0.4, R_nu, T_nue_eff=12.0 / 3.15, W_min=wt)
+                dL_r_sc = 100.0 * (1.0 / pk["q_heat_ratio"] - 1.0)
+                op_f = math.exp(float(sp_Leff_fornax(math.log(pk["kap1"])) - sp_Leff_fornax(math.log(pk["kap0"]))))
+                dL_t_dc = 100.0 * (op_f / pk["q_heat_ratio"] - 1.0)
+                if wt in (0.10, 0.35, 0.70):
+                    r_rho = get_res(0.35, 40.0, sc, 0.4, 0.90, lx_r, 12.0, 14.5, 16.2, "decoupling", "rho_1e11", W_min=wt)
+                    r_tau = get_res(0.35, 40.0, sc, 0.4, 0.90, lx_r, 12.0, 14.5, 16.2, "decoupling", "tau_23", W_min=wt)
+                    dL_r_dir = 100.0 * (r_rho["L_crit_52"] / b_rho_w["L_crit_52"] - 1.0)
+                    dL_t_dir = 100.0 * (r_tau["L_crit_52"] / b_tau_w["L_crit_52"] - 1.0)
+                    wmin_dir_max_err_pp["rho_1e11"] = max(wmin_dir_max_err_pp["rho_1e11"], abs(dL_r_dir - dL_r_sc))
+                    wmin_dir_max_err_pp["tau_23"] = max(wmin_dir_max_err_pp["tau_23"], abs(dL_t_dir - dL_t_dc))
+                else:
+                    dL_r_dir, dL_t_dir = np.nan, np.nan
+                wmin_shift_rows.append({
+                    "W_min_target": wt, "W_min_actual": float(pk["cmeta"]["W_min"]),
+                    "Mdot_ref_Msun_s": 0.35, "AB": 0.4, "Ex_over_Ee": 1.35, "Lx_over_Le": lx_r,
+                    "scheme": sc, "q_heat_ratio": pk["q_heat_ratio"], "kap_ratio": pk["kap_ratio"],
+                    "dL_rho_scaling_pct": dL_r_sc, "dL_rho_direct_pct": dL_r_dir,
+                    "dL_tau23_decomp_pct": dL_t_dc, "dL_tau23_direct_pct": dL_t_dir,
+                    "bc_shift_pp": (dL_t_dir - dL_r_dir) if math.isfinite(dL_t_dir) else (dL_t_dc - dL_r_sc),
+                })
+    df_wmin_shifts = pd.DataFrame(wmin_shift_rows)
+    df_wmin_shifts.to_csv(os.path.join(args.out_dir, "sensitivity_Wmin_Lcrit_shifts.csv"), index=False)
+    print(f"  Direct BG93 vs scaling/decomp max err across W_min in [0.10, 0.35, 0.70]: "
+          f"rho_1e11={wmin_dir_max_err_pp['rho_1e11']:.5f} pp, tau_23={wmin_dir_max_err_pp['tau_23']:.4f} pp")
+
+    # Direct BG93 tau_23 verification on 5 key/borderline Fornax snapshots at W_min = 0.10 & 0.70
+    fornax_wmin_direct_tau23 = {}
+    for m_lbl, t_lbl in fornax_wmin_border:
+        rr = df_snap_out[(df_snap_out["model"] == m_lbl) & (np.abs(df_snap_out["t_s"] - t_lbl) < 1e-6)].iloc[0]
+        rec_k = f"{m_lbl}_t{t_lbl:.2f}"
+        fornax_wmin_direct_tau23[rec_k] = {}
+        for wt_dir in [0.10, 0.70]:
+            bn = get_res(
+                0.35, 40.0, "none", 0.4,
+                float(rr["Leb_over_Le"]), float(rr["Lx_over_Le"]),
+                float(rr["E_e_MeV"]), float(rr["E_eb_MeV"]), float(rr["E_x_MeV"]),
+                "decoupling", "tau_23", W_min=wt_dir,
+            )
+            w_d = {}
+            for sc in ["akaho_bgk_3f", "gt26_fd_2f", "swap_tail_3f"]:
+                rs = get_res(
+                    0.35, 40.0, sc, 0.4,
+                    float(rr["Leb_over_Le"]), float(rr["Lx_over_Le"]),
+                    float(rr["E_e_MeV"]), float(rr["E_eb_MeV"]), float(rr["E_x_MeV"]),
+                    "decoupling", "tau_23", W_min=wt_dir,
+                )
+                w_d[sc] = 100.0 * (rs["L_crit_52"] / bn["L_crit_52"] - 1.0)
+            fornax_wmin_direct_tau23[rec_k][f"W_{wt_dir:.2f}"] = w_d
+    print("  [Borderline Fornax direct BG93 tau_23 at W_min=0.10 & 0.70]:", fornax_wmin_direct_tau23)
+
+    wmin_summary_ex135 = {}
+    for sc in ["akaho_bgk_3f", "gt26_fd_2f", "swap_tail_3f"]:
+        sub_w = df_wmin_thr[(df_wmin_thr["Ex_over_Ee"] == 1.35) & (df_wmin_thr["scheme"] == sc)]
+        wmin_summary_ex135[sc] = {
+            f"W_{r['W_min_target']:.2f}": {
+                "W_act": float(r["W_min_actual"]),
+                "Lx_crit_rho_1e11": float(r["Lx_crit_rho_1e11"]),
+                "Lx_crit_tau_23": float(r["Lx_crit_tau_23"]),
+                "bc_band_width": float(r["bc_band_width"]),
+                "fornax_helping_rho_1e11": int(r["fornax_helping_rho_1e11"]),
+                "fornax_helping_tau_23_decomp": int(r["fornax_helping_tau_23_decomp"]),
+            }
+            for _, r in sub_w.iterrows()
+        }
+
     summary = {
         "problem_id": "PC-001513",
-        "scope": "partial — 1D steady-state Burrows-Goshy (1993) accretion-shock + gain-layer hydrodynamics coupled to multi-angle, multi-energy FFC subgrid prescriptions with genuine ELN-XLN crossings of parameterized depth A/B, quantified directly as a function of source spectral ratios (L_x/L_e, E_x/E_e), inner BC, r_FFC, and A/B. No 2D/3D fluid evolution, convection/SASI, or self-consistent ELN crossing generation.",
+        "scope": "partial — 1D steady-state Burrows-Goshy (1993) accretion-shock + gain-layer hydrodynamics coupled to multi-angle, multi-energy FFC subgrid prescriptions with genuine ELN-XLN crossings (baseline A/B=0.4, W_min=0.35), quantified directly as a function of source spectral ratios (L_x/L_e, E_x/E_e), inner BC, minor crossing-sector angular weight W_min (0.10-0.70), r_FFC, and A/B. No 2D/3D fluid evolution, convection/SASI, or self-consistent ELN crossing generation.",
+        "baseline_W_min_target": 0.35,
+        "baseline_W_min_actual_Nmu32": float(wmin_fornax_counts[0.35]["W_act"]),
         "analytic_eindep_bif_check": {"lx_ana": lx_ana, "lx_bgk": lx_bgk, "lx_box": lx_box, "rel_err": ana_err},
         "unmixed_lum_recovery_err": lum_rec_err,
         "base_bg93_Mdot_exponent": alpha_bg93,
@@ -1400,6 +1654,14 @@ def main():
         "fornax_positive_counts": n_pos,
         "fornax_helping_counts_tau23_decomp": n_pos_tau23,
         "fornax_sign_flips_vs_akaho_bgk": n_flips,
+        "wmin_sensitivity_Ex135": wmin_summary_ex135,
+        "wmin_isotropic_ref": wmin_iso_ref,
+        "wmin_analytic_formula_max_err": float(wmin_formula_max_err),
+        "wmin_direct_bg93_max_err_pp": wmin_dir_max_err_pp,
+        "wmin_vs_AB_check_BGK_Ex135": wmin_vs_AB,
+        "wmin_oblique_check_BGK_Ex135": wmin_oblique,
+        "wmin_Nmu64_check_BGK_Ex135": wmin_nmu64_check,
+        "fornax_wmin_direct_tau23_borderline": fornax_wmin_direct_tau23,
         "ne_snapping_check_gt26_fd_2f": ne_snap_check,
         "bc_check_Mdot035": bc_check,
         "bc_check_all_mdot_tau23": bc_check_all_mdot_tau23,
@@ -1408,13 +1670,13 @@ def main():
         "secondary_param_sensitivity": sec_and_rs["secondary_param_sensitivity"],
         "rs_grid_convergence_tau23": sec_and_rs["rs_grid_convergence_tau23"],
         "conservation_audit": cons_audit,
-        "fallbacks": {"bifurcation": bif_fallbacks, "fornax": fornax_fallbacks, "bg93": bg93_fallbacks},
+        "fallbacks": {"bifurcation": bif_fallbacks, "fornax": fornax_fallbacks, "wmin": wmin_fallbacks, "bg93": bg93_fallbacks},
         "runtime_sec": round(time.time() - t0_wall, 2),
     }
     with open(os.path.join(args.out_dir, "summary.json"), "w") as f:
         json.dump(summary, f, indent=2)
 
-    make_figures(args.out_dir, df_bif, df_bif_tau, df_snap_out, df_spec, df_sens_lx, df_inv, df_sens)
+    make_figures(args.out_dir, df_bif, df_bif_tau, df_snap_out, df_spec, df_sens_lx, df_inv, df_sens, df_wmin_curve, df_wmin_thr, wmin_iso_ref["Ex_1.35"])
     print(f"\nDONE in {summary['runtime_sec']:.1f} s -> {args.out_dir}")
 
 
@@ -1485,7 +1747,7 @@ def run_secondary_and_rs_checks(M_pns, R_nu, E, wE, mu, wmu):
     return {"secondary_param_sensitivity": sec, "rs_grid_convergence_tau23": rs_conv}
 
 
-def make_figures(out_dir, df_bif, df_bif_tau, df_snap, df_spec, df_sens_lx, df_inv, df_sens):
+def make_figures(out_dir, df_bif, df_bif_tau, df_snap, df_spec, df_sens_lx, df_inv, df_sens, df_wmin_curve, df_wmin_thr, lx_iso_135):
     plt.rcParams.update({"font.size": 10, "axes.grid": True, "grid.alpha": 0.25})
     colors = {
         "none": "#222222", "akaho_bgk_3f": "#1f77b4", "ect_box_2f": "#9467bd",
@@ -1509,7 +1771,7 @@ def make_figures(out_dir, df_bif, df_bif_tau, df_snap, df_spec, df_sens_lx, df_i
         ax.scatter(ss["Ex_over_Ee"], ss["Lx_over_Le"], marker=mk, s=42, alpha=0.85, edgecolor="k", lw=0.5, label=f"Fornax 3D t={t_s:.2f} s")
     ax.set_xlabel(r"Mean energy ratio $\langle E_{\nu_x}\rangle / \langle E_{\nu_e}\rangle$")
     ax.set_ylabel(r"Single-species luminosity ratio $L_{\nu_x} / L_{\nu_e}$")
-    ax.set_title(r"BG93 Critical-Luminosity Bifurcation ($A/B=0.4$): Enhance Above, Suppress Below")
+    ax.set_title(r"BG93 Critical-Luminosity Bifurcation ($A/B=0.4,\; W_{\min}=0.35$): Enhance Above, Suppress Below")
     ax.set_xlim(1.0, 1.85)
     ax.set_ylim(0.25, 1.55)
     ax.legend(fontsize=7.2, ncol=2, loc="upper right")
@@ -1517,9 +1779,8 @@ def make_figures(out_dir, df_bif, df_bif_tau, df_snap, df_spec, df_sens_lx, df_i
     fig.savefig(os.path.join(out_dir, "fig1_bifurcation_map_fornax.png"), dpi=160)
     plt.close(fig)
 
-    # Fig 2 (REVISED): Primary spectral-ratio dependence + Mdot-invariance vs Lx/Le-sensitivity diagnostic
+    # Fig 2: Primary spectral-ratio dependence + Mdot-invariance vs Lx/Le-sensitivity diagnostic
     fig, axes = plt.subplots(1, 2, figsize=(12.6, 5.0))
-    # Left panel: Delta L_crit / L_crit vs Lx/Le at fixed Ex/Ee = 1.35 (rho_1e11 solid, tau_23 dashed)
     ax = axes[0]
     sub_r = df_spec[df_spec["bc_mode"] == "rho_1e11"]
     sub_t = df_spec[df_spec["bc_mode"] == "tau_23"]
@@ -1533,10 +1794,9 @@ def make_figures(out_dir, df_bif, df_bif_tau, df_snap, df_spec, df_sens_lx, df_i
     ax.axvspan(0.42, 0.95, color="#cccccc", alpha=0.18, label="3D Fornax 33-snapshot $L_x/L_e$ range")
     ax.set_xlabel(r"Source luminosity ratio $L_{\nu_x} / L_{\nu_e}$ (at $\langle E_{\nu_x}\rangle/\langle E_{\nu_e}\rangle = 1.35$)")
     ax.set_ylabel(r"$\Delta L_{\nu_e,\mathrm{crit}} / L_{\nu_e,\mathrm{crit}}$ [%]  (<0 helps shock revival)")
-    ax.set_title(r"Primary Dependence on $L_{\nu_x}/L_{\nu_e}$ & Inner BC ($A/B=0.4$)")
+    ax.set_title(r"Primary Dependence on $L_{\nu_x}/L_{\nu_e}$ & Inner BC ($A/B=0.4,\; W_{\min}=0.35$)")
     ax.legend(fontsize=6.7, loc="upper right", framealpha=0.92)
 
-    # Right panel: Mdot-invariance at fixed spectra vs Lx/Le-induced sign reversal at fixed Mdot
     ax = axes[1]
     for (bc, rm, ls, mk, lbl) in [
         ("rho_1e11", "decoupling", "-", "o", r"Fixed spectra ($L_x/L_e=0.70, E_x/E_e=1.35$): BGK, $\rho=10^{11}$"),
@@ -1545,7 +1805,6 @@ def make_figures(out_dir, df_bif, df_bif_tau, df_snap, df_spec, df_sens_lx, df_i
     ]:
         s = df_inv[(df_inv["bc_mode"] == bc) & (df_inv["r_ffc_mode"] == rm) & (df_inv["scheme"] == "akaho_bgk_3f")].sort_values("Mdot_Msun_s")
         ax.plot(s["Mdot_Msun_s"], s["dL_crit_pct"], ls=ls, marker=mk, lw=1.8, color=colors["akaho_bgk_3f"], label=lbl)
-    # Vertical sweep bars showing Lx/Le variation at fixed Mdot=0.20 and Mdot=0.55 (BGK, rho=1e11)
     for md, col, xoff_lo, xoff_hi in [(0.20, "#d62728", 0.018, 0.018), (0.55, "#2ca02c", 0.018, -0.155)]:
         s = df_sens_lx[(df_sens_lx["Mdot_Msun_s"] == md) & (df_sens_lx["bc_mode"] == "rho_1e11") & (df_sens_lx["scheme"] == "akaho_bgk_3f")].sort_values("Lx_over_Le")
         ax.plot(np.full(len(s), md), s["dL_crit_pct"], "o-", lw=2.4, ms=5.5, color=col,
@@ -1556,7 +1815,7 @@ def make_figures(out_dir, df_bif, df_bif_tau, df_snap, df_spec, df_sens_lx, df_i
     ax.axhline(0.0, color="k", lw=1.0, ls=":")
     ax.set_xlabel(r"Mass accretion rate $\dot{M}$ [$M_\odot\,\mathrm{s}^{-1}$]")
     ax.set_ylabel(r"BGK $\Delta L_{\nu_e,\mathrm{crit}} / L_{\nu_e,\mathrm{crit}}$ [%]")
-    ax.set_title(r"$\dot{M}$-Invariance at Fixed Spectra vs. $L_x/L_e$ Sign Reversal")
+    ax.set_title(r"$\dot{M}$-Invariance at Fixed Spectra vs. $L_x/L_e$ Sign Reversal ($W_{\min}=0.35$)")
     ax.set_xlim(0.05, 0.88)
     ax.set_ylim(-23.5, 20.5)
     ax.legend(fontsize=6.8, loc="lower right", framealpha=0.92)
@@ -1567,8 +1826,8 @@ def make_figures(out_dir, df_bif, df_bif_tau, df_snap, df_spec, df_sens_lx, df_i
     # Fig 3: r_ffc location sensitivity at enhancing vs suppressing spectral states
     fig, axes = plt.subplots(1, 2, figsize=(11.8, 4.4), sharey=True)
     panel_meta = [
-        (0.20, r"$L_x/L_e=0.85,\; E_x/E_e=1.375$ (illustrative $\dot{M}=0.20$, $A/B=0.4$)"),
-        (0.55, r"$L_x/L_e=0.50,\; E_x/E_e=1.346$ (illustrative $\dot{M}=0.55$, $A/B=0.4$)"),
+        (0.20, r"$L_x/L_e=0.85,\; E_x/E_e=1.375$ (illustrative $\dot{M}=0.20$, $A/B=0.4,\; W_{\min}=0.35$)"),
+        (0.55, r"$L_x/L_e=0.50,\; E_x/E_e=1.346$ (illustrative $\dot{M}=0.55$, $A/B=0.4,\; W_{\min}=0.35$)"),
     ]
     for ax, (md, title) in zip(axes, panel_meta):
         ss = df_sens[(df_sens["Mdot_Msun_s"] == md) & (df_sens["AB"] == 0.40)]
@@ -1581,11 +1840,45 @@ def make_figures(out_dir, df_bif, df_bif_tau, df_snap, df_spec, df_sens_lx, df_i
         ax.axhline(0.0, color="k", lw=0.9)
         ax.set_xticks(x)
         ax.set_xticklabels(["Decoupling\n(all r)", "Mid\n(r>=1.5 R_nu)", "Gain\n(r>=0.55 R_s)"])
-        ax.set_title(title, fontsize=9.5)
+        ax.set_title(title, fontsize=9.2)
         ax.legend(fontsize=7.5)
     axes[0].set_ylabel(r"$\Delta L_{\nu_e,\mathrm{crit}} / L_{\nu_e,\mathrm{crit}}$ [%]")
     fig.tight_layout()
     fig.savefig(os.path.join(out_dir, "fig3_rffc_sensitivity.png"), dpi=160)
+    plt.close(fig)
+
+    # Fig 4: Minor crossing-sector angular weight W_min sensitivity (thresholds + 3D Fornax helping counts)
+    fig, axes = plt.subplots(1, 2, figsize=(12.4, 4.8))
+    ax = axes[0]
+    for sc in ["akaho_bgk_3f", "gt26_fd_2f", "swap_tail_3f"]:
+        s = df_wmin_curve[df_wmin_curve["scheme"] == sc].sort_values("W_min_target")
+        ax.plot(s["W_min_target"], s["Lx_crit_rho_1e11"], "o-", lw=2.0, ms=4.5, color=colors[sc], label=f"{SCHEME_LABELS[sc]} ($\\rho=10^{{11}}$)")
+        ax.plot(s["W_min_target"], s["Lx_crit_tau_23"], "s--", lw=1.5, ms=3.5, alpha=0.85, color=colors[sc], label=f"{SCHEME_LABELS[sc]} ($\\tau_{{\\nu_e}}=2/3$)")
+    ax.axhline(lx_iso_135, color="#555555", lw=1.2, ls=":", label=rf"Isotropic mixing limit ($L_x/L_e={lx_iso_135:.3f}$)")
+    ax.axvline(0.35, color="#888888", lw=1.1, ls="-.", alpha=0.7, label=r"Baseline $W_{\min}=0.35$")
+    ax.set_xlabel(r"Minor crossing-sector angular weight $W_{\min}$ (target)")
+    ax.set_ylabel(r"Zero-crossing threshold $(L_{\nu_x}/L_{\nu_e})_{\mathrm{crit}}$")
+    ax.set_title(r"Zero-Crossing Threshold vs. $W_{\min}$ ($\langle E_{\nu_x}\rangle/\langle E_{\nu_e}\rangle=1.35,\; A/B=0.4$)")
+    ax.set_xlim(0.03, 0.83)
+    ax.set_ylim(0.49, 0.82)
+    ax.legend(fontsize=6.9, loc="upper right", framealpha=0.92)
+
+    ax = axes[1]
+    sub_f = df_wmin_thr[df_wmin_thr["Ex_over_Ee"] == 1.35]
+    for sc in ["akaho_bgk_3f", "gt26_fd_2f", "swap_tail_3f"]:
+        s = sub_f[sub_f["scheme"] == sc].sort_values("W_min_target")
+        ax.plot(s["W_min_target"], s["fornax_helping_rho_1e11"], "o-", lw=2.1, ms=5.5, color=colors[sc], label=f"{SCHEME_LABELS[sc]} ($\\rho=10^{{11}}$)")
+        ax.plot(s["W_min_target"], s["fornax_helping_tau_23_decomp"], "s--", lw=1.6, ms=4.5, alpha=0.85, color=colors[sc], label=f"{SCHEME_LABELS[sc]} ($\\tau_{{\\nu_e}}=2/3$)")
+    ax.axvline(0.35, color="#888888", lw=1.1, ls="-.", alpha=0.7, label=r"Baseline $W_{\min}=0.35$")
+    ax.set_xlabel(r"Minor crossing-sector angular weight $W_{\min}$ (target)")
+    ax.set_ylabel(r"Helping 3D Fornax snapshots (out of 33)")
+    ax.set_title(r"3D Fornax Helping Count vs. $W_{\min}$ ($A/B=0.4$, both inner BCs)")
+    ax.set_xlim(0.05, 0.75)
+    ax.set_ylim(0, 23)
+    ax.set_yticks(range(0, 24, 3))
+    ax.legend(fontsize=7.1, loc="upper left", framealpha=0.92)
+    fig.tight_layout()
+    fig.savefig(os.path.join(out_dir, "fig4_wmin_sensitivity.png"), dpi=160)
     plt.close(fig)
 
 
