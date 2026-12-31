@@ -1,4 +1,21 @@
-"""Digitize & verify all figure-only data needed for PC-012791:
+"""ARCHIVAL INITIAL RASTER-DIGITIZATION SCRIPT for PC-012791.
+
+NOTE: This script is preserved for digitization provenance only and requires
+rendered PDF page PNGs in PC012791_RAW_FIG_DIR (default: ./raw_figs).
+Standalone reproduction of all results runs directly from the bundled JSONs via
+channel_model.py, discordance_audit.py, and make_figures.py.
+
+IMPORTANT: The bundled catalog_outcomes.json was subsequently enriched beyond
+this script's initial raster output with:
+  - exact vector-SVG 2605.01405 Fig. 5/6 fields (t_BH_obs_s, M_bary_BH,
+    s_BH_obs_fig6) and 3-tuple fig5_bh_endpoints;
+  - Eggenberger Andersen+2025 (2411.11969 Table 1) under
+    eggenberger_andersen_2025_table1.
+To prevent accidental clobbering of the enriched catalog, this script writes to
+catalog_outcomes_raster.json and eos_mmax_curves_raster.json by default unless
+invoked with --overwrite.
+
+Digitized figure data:
 1. Eggenberger Andersen+2026 (2605.01405):
    - Fig. 1: (M_ZAMS, xi_2.5) for all 23 black markers
    - Fig. 5 (left): (t_BH, M_bary^BH) for all 18 BH endpoints
@@ -10,11 +27,9 @@
 3. Embeds verbatim table transcriptions for:
    - Burrows+2025 (2412.07831 Table 1, 21 3D Fornax SFHo models)
    - Maltsev+2025 (2503.23856 Tables 2, 7 & 8, 29 3D Garching+Monash models)
-
-Produces visual verification overlays and saves
-catalog_outcomes.json and eos_mmax_curves.json.
 """
 from __future__ import annotations
+import argparse
 import json
 import os
 import numpy as np
@@ -105,7 +120,7 @@ def digitize_ea2026():
     b12 = (293, 231, 1935, 945)
     ticks_x12 = [369.5, 387.0, 428.5, 630.0, 667.0, 704.5, 741.5, 779.0, 853.5,
                  965.0, 1002.0, 1076.5, 1300.0, 1523.5, 1635.0, 1709.5, 1746.5, 1858.5]
-    fx12, ix12 = fit_linear_axis(ticks_x12, ZAMS_18)
+    _, ix12 = fit_linear_axis(ticks_x12, ZAMS_18)
     # Exact major inward y-ticks (len=10 px verified directly in ea_p13-13.png): 5, 10, 15, 20, 25 M_sun
     fy12, iy12 = fit_linear_axis([848.0, 707.0, 566.0, 425.5, 284.5], [5, 10, 15, 20, 25])
     # Search in vertical slice +/- 9 px around each exact ZAMS_18 column
@@ -137,8 +152,8 @@ def digitize_ea2026():
                     best_a = area
                     best_c = fy12(y_off + cy)
             rec[f"M_{k}"] = round(best_c, 2) if best_c is not None else None
-        # Handle visually verified occlusions (ea12_zoom.png):
-        # M=33: BH lies behind CO; M=56, 60: BH lies behind He
+        # Handle visually verified raster occlusions in EA26 Fig. 12:
+        # M=33: BH lies close to CO; M=56, 60: BH lies behind/close to He (vector check resolved M=33, 56 separately)
         rec["bh_occluded"] = False
         if rec["M_BH"] is None:
             if m == 33.0 and rec["M_CO"] is not None:
@@ -272,12 +287,7 @@ def digitize_schneider2020():
         "H_Shen_Lambda": ([234, 100, 101], 26.0),
         "Togashi":       ([255, 180, 182], 32.0),  # pink - verify exact RGB below!
     }
-    # Sample exact Togashi & SFHo RGB at s=0.5 from actual image so no guessing!
-    col05 = im16[b16[1]+3:b16[3]-3, int(round(b16[0] + 0.5/6.0*(b16[2]-b16[0])))]
-    def y_to_row(yv): return int(round((2.9 - yv) / 1.2 * (b16[3] - b16[1]))) - 3
-    # SFHo sits at y=2.058 at s=0.5, Togashi sits at y=2.225 at s=0.5 (check sch16_top_zoom.png!)
-    sfho_rgb = np.median(col05[y_to_row(2.065):y_to_row(2.050)], axis=0).tolist()
-    # Wait: read actual SFHo legend swatch from row y=293!
+    # Read actual row-3 legend swatches (SFHo, LS375, FSU-Gold, Togashi) directly from sch_p16-16.png
     sub_leg = im16[280:306, 280:980]
     sat = sub_leg.max(axis=2).astype(int) - sub_leg.min(axis=2).astype(int)
     best_r = int(np.argmax((sat > 20).sum(axis=1)))
@@ -434,6 +444,12 @@ def maltsev2025_tables():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Archival initial raster-digitization script for PC-012791.")
+    parser.add_argument(
+        "--overwrite", action="store_true",
+        help="Overwrite catalog_outcomes.json and eos_mmax_curves.json in place (WARNING: drops enriched vector-SVG & EA25 fields from catalog_outcomes.json).",
+    )
+    args = parser.parse_args()
     ea = digitize_ea2026()
     sch = digitize_schneider2020()
     cat = {
@@ -441,11 +457,13 @@ if __name__ == "__main__":
         "burrows_2025_table1": burrows2025_table1(),
         "maltsev_2025": maltsev2025_tables(),
     }
-    with open(os.path.join(OUT_DIR, "catalog_outcomes.json"), "w") as f:
+    cat_out = "catalog_outcomes.json" if args.overwrite else "catalog_outcomes_raster.json"
+    eos_out = "eos_mmax_curves.json" if args.overwrite else "eos_mmax_curves_raster.json"
+    with open(os.path.join(OUT_DIR, cat_out), "w") as f:
         json.dump(cat, f, indent=2)
-    with open(os.path.join(OUT_DIR, "eos_mmax_curves.json"), "w") as f:
+    with open(os.path.join(OUT_DIR, eos_out), "w") as f:
         json.dump(sch, f, indent=2)
-    print("Saved catalog_outcomes.json and eos_mmax_curves.json")
+    print(f"Saved {cat_out} and {eos_out}")
     print("EA Fig. 5 BH t_BH [s]:", [p[0] for p in ea["fig5_bh_endpoints"]])
     for r in ea["models_23"]:
         print(f"  EA26 M={r['M_ZAMS']:5.2f} xi={r['xi_25']:.3f} {r['outcome']:11s} BH={str(r['M_BH']):>5s} CO={str(r['M_CO']):>5s} He={str(r['M_He']):>5s} Ej={str(r['M_Ej']):>5s} occ={r['bh_occluded']}")

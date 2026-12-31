@@ -60,16 +60,20 @@ def maltsev_full_predict(row, thr):
 
 
 def best_xi_threshold(xis, y_bh):
-    """Find xi_2.5 threshold maximizing binary accuracy (1 = BH/failed, 0 = NS/exploding)."""
+    """Find xi_2.5 threshold maximizing binary accuracy (1 = BH/failed, 0 = NS/exploding).
+
+    Returns (left_edge_cut, best_acc, plateau_lo, plateau_hi, midpoint_cut).
+    Left-edge tie-breaking is retained for the conservative cross-suite span benchmark
+    (0.110), while the full optimal-accuracy plateau and midpoint are reported alongside.
+    """
     xis = np.asarray(xis, dtype=float)
     y_bh = np.asarray(y_bh, dtype=int)
     cands = np.linspace(0.05, 0.85, 801)
-    best_acc, best_t = -1.0, 0.45
-    for c in cands:
-        acc = float(np.mean((xis >= c).astype(int) == y_bh))
-        if acc > best_acc:
-            best_acc, best_t = acc, float(c)
-    return best_t, best_acc
+    accs = np.array([float(np.mean((xis >= c).astype(int) == y_bh)) for c in cands])
+    best_acc = float(np.max(accs))
+    opt = cands[np.isclose(accs, best_acc, atol=1e-12)]
+    p_lo, p_hi = float(opt[0]), float(opt[-1])
+    return p_lo, best_acc, p_lo, p_hi, 0.5 * (p_lo + p_hi)
 
 
 def load_warren_2020():
@@ -97,7 +101,8 @@ def load_warren_2020():
             }
     else:
         source_mode = "warren_2020_summary.json"
-        summ = json.load(open(W20_SUMMARY))
+        with open(W20_SUMMARY) as f:
+            summ = json.load(f)
         for alpha in ("a1.23", "a1.25", "a1.27"):
             rows = summ["runs"][alpha]
             failed_m = [r["M_ZAMS"] for r in rows if r["failed"]]
@@ -110,8 +115,10 @@ def load_warren_2020():
 
 
 def main():
-    cat = json.load(open(os.path.join(OUT_DIR, "catalog_outcomes.json")))
-    cm = json.load(open(os.path.join(OUT_DIR, "channel_model_results.json")))
+    with open(os.path.join(OUT_DIR, "catalog_outcomes.json")) as f:
+        cat = json.load(f)
+    with open(os.path.join(OUT_DIR, "channel_model_results.json")) as f:
+        cm = json.load(f)
     thr = cat["maltsev_2025"]["thresholds_table2"]
     mv29 = cat["maltsev_2025"]["models_3d_29"]
     bv21 = cat["burrows_2025_table1"]
@@ -233,14 +240,17 @@ def main():
         tx, ty = suites_bh[test_name]
         tr_x = sum((suites_bh[k][0] for k in suites_bh if k != test_name), [])
         tr_y = sum((suites_bh[k][1] for k in suites_bh if k != test_name), [])
-        cut, tr_acc = best_xi_threshold(tr_x, tr_y)
+        cut, tr_acc, _, _, _ = best_xi_threshold(tr_x, tr_y)
         te_acc = float(np.mean((np.array(tx) >= cut).astype(int) == np.array(ty)))
-        self_cut, self_acc = best_xi_threshold(tx, ty)
+        self_cut, self_acc, p_lo, p_hi, p_mid = best_xi_threshold(tx, ty)
         loso[test_name] = {
             "train_cut": round(cut, 3), "train_acc": round(tr_acc, 3),
-            "test_acc": round(te_acc, 3), "self_cut": round(self_cut, 3), "self_acc": round(self_acc, 3),
+            "test_acc": round(te_acc, 3), "self_cut": round(self_cut, 3),
+            "self_cut_plateau": [round(p_lo, 3), round(p_hi, 3)],
+            "self_cut_midpoint": round(p_mid, 3),
+            "self_acc": round(self_acc, 3),
         }
-        print(f"  Hold out {test_name:13s}: train_cut={cut:.3f} (tr_acc={tr_acc*100:.1f}%) -> test_acc={te_acc*100:.1f}% | self_cut={self_cut:.3f} (self_acc={self_acc*100:.1f}%)")
+        print(f"  Hold out {test_name:13s}: train_cut={cut:.3f} (tr_acc={tr_acc*100:.1f}%) -> test_acc={te_acc*100:.1f}% | self_cut={self_cut:.3f} (plateau [{p_lo:.3f}, {p_hi:.3f}], mid={p_mid:.3f}, self_acc={self_acc*100:.1f}%)")
 
     # --- [5] Warren_2020 FLASH+STIR (SFHo, 200 Sukhbold+2016 progs each) ---
     w20_stats, w20_mode = load_warren_2020()
@@ -291,16 +301,19 @@ def main():
 
     sw = cm["sensitivity_sweeps"]
     self_cuts = [loso[k]["self_cut"] for k in loso]
+    self_mids_raw = [0.5 * (loso[k]["self_cut_plateau"][0] + loso[k]["self_cut_plateau"][1]) for k in loso]
+    self_mids = [loso[k]["self_cut_midpoint"] for k in loso]
     cut_span = max(self_cuts) - min(self_cuts)
+    mid_span = max(self_mids_raw) - min(self_mids_raw)
     t_sro_diff_2d3d = (1.0 - 0.62) / 0.62
     t_s40_eos_dd2_ls180 = (1.03 - 0.40) / 0.81
     t_s40_eos_sro_sfho = (0.81 - 0.58) / 0.81
     t_ea25_2d_sM_rel = (1.45 - 0.93) / 0.93
     print("\n=== [6] Head-to-Head: Code/Dim/Progenitor-Set Width vs Model EOS Shift Estimates ===")
-    print(f"  Cross-suite xi_2.5 self-cut span (Maltsev/Burrows/EA26): {self_cuts} (span = {cut_span:.3f})")
+    print(f"  Cross-suite xi_2.5 self-cut span (Maltsev/Burrows/EA26): left-edge {self_cuts} (span = {cut_span:.3f}, conservative); plateau midpoints {self_mids} (span = {mid_span:.3f})")
     print(f"  Model EOS dxi_2.5 (Ch1 baseline): s_M={sw['sM_span_m0.55_minus_m0.95']['baseline']['dxi_Ch1']:+.3f}, s_P={sw['sP_span_P150_minus_P100']['baseline']['dxi_Ch1']:+.3f}, DD2-LS220={sw['DD2_minus_LS220']['baseline']['dxi_Ch1']:+.3f}, DD2-LS180={sw['DD2_minus_LS180']['baseline']['dxi_Ch1']:+.3f}, SRO-SFHo={sw['SRO_minus_SFHo']['baseline']['dxi_Ch1']:+.3f}")
     print(f"  Model EOS dxi_2.5 (Ch3 baseline): s_M={sw['sM_span_m0.55_minus_m0.95']['baseline']['dxi_Ch3']:+.3f}, s_P={sw['sP_span_P150_minus_P100']['baseline']['dxi_Ch3']:+.3f}, DD2-LS220={sw['DD2_minus_LS220']['baseline']['dxi_Ch3']:+.3f}, DD2-LS180={sw['DD2_minus_LS180']['baseline']['dxi_Ch3']:+.3f}, SRO-SFHo={sw['SRO_minus_SFHo']['baseline']['dxi_Ch3']:+.3f}")
-    print(f"  SRO 0.95 t_BH 2D->3D shift: +61% (0.62->1.0 s; 2x res -19% 0.62->0.50 s) vs EA25 60 Msun 2D s_M (m0.95->m0.55) +{t_ea25_2d_sM_rel*100:.0f}% (0.93->1.45 s) & s40WH07 1D SRO->SFHo -28% / LS180->DD2 +78%")
+    print(f"  SRO 0.95 t_BH 2D->3D shift: +61% (0.62->1.0 s; 2x res -19% 0.62->0.50 s) vs EA25 60 Msun 2D s_M (m0.95->m0.55) +{t_ea25_2d_sM_rel*100:.0f}% (0.93->1.45 s) & s40WH07 1D SFHo->SRO +28% of SRO (+40% of SFHo) / LS180->DD2 +78% of SRO (+158% of LS180)")
 
     out = {
         "maltsev_29_audit": {
@@ -320,6 +333,12 @@ def main():
         "head_to_head": {
             "cross_suite_self_cuts": loso,
             "self_cut_span_xi25": round(cut_span, 3),
+            "self_cut_midpoint_span_xi25": round(mid_span, 3),
+            "self_cut_span_note": (
+                "self_cut_span_xi25=0.110 uses conservative left-edge tie-breaking on Burrows+2025's "
+                "optimal-accuracy plateau [0.311, 0.450] (Maltsev25 [0.365, 0.400], EA26 [0.421, 0.428]); "
+                "plateau-midpoint tie-breaking narrows the span to 0.044 (0.381 to 0.424)."
+            ),
             "SRO095_2D_to_3D_tBH_rel": round(t_sro_diff_2d3d, 3),
             "SRO095_2D_res2x_tBH_rel": round((0.50 - 0.62) / 0.62, 3),
             "EA25_60Msun_2D_sM_m095_to_m055_tBH_rel": round(t_ea25_2d_sM_rel, 3),

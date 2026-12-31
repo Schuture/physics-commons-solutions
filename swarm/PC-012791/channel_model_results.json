@@ -272,7 +272,7 @@
           3.889,
           5.198
         ],
-        "pred_medpoly_sP_spread_s": 1.309,
+        "pred_medpoly_sP_spread_s": 1.308,
         "ordering_matches_2001_10434": false,
         "diagnosis": "REVERSED vs 2001.10434: model gives wider spread for s_M (3.29-5.22 s, 1.93 s) than s_P (3.76-5.43 s, 1.67 s), vs observed s_M 3.4-4.7 s (1.3 s) < s_P 3.5-5.2 s (1.7 s). Cause: at low compactness (s50WH07), slow accretion permits EOS-dependent neutrino cooling across s_M (2001.10434 Sec 4.4 & Fig. 12), breaking the single EOS-independent track approximation."
       }
@@ -281,6 +281,10 @@
       "track_calibrations": {
         "sM_fig12_tracks": {
           "beta": 0.4131,
+          "beta_bootstrap_95ci": [
+            0.3832,
+            0.4606
+          ],
           "med_abs_rel_err": 0.0466,
           "max_abs_rel_err": 0.1736,
           "s50_sM_s": [
@@ -299,6 +303,10 @@
         },
         "sP_fig12_tracks": {
           "beta": 0.4398,
+          "beta_bootstrap_95ci": [
+            0.4031,
+            0.5241
+          ],
           "med_abs_rel_err": 0.0573,
           "max_abs_rel_err": 0.1736,
           "s50_sM_s": [
@@ -317,6 +325,10 @@
         },
         "fig13_tracks": {
           "beta": 0.4131,
+          "beta_bootstrap_95ci": [
+            0.3832,
+            0.4606
+          ],
           "med_abs_rel_err": 0.0466,
           "max_abs_rel_err": 0.1736,
           "s50_sM_s": [
@@ -384,8 +396,70 @@
       "vector6_boundary_convergence": {
         "beta_vec6": 0.4131,
         "includes_u40WHW02": true,
-        "max_abs_diff_non_extrapolated_xi": 0.0063,
+        "max_abs_diff_primary10_non_extrapolated_xi": 0.0063,
+        "max_abs_diff_all22_xi": 0.0269,
+        "worst_all22_entry": "BHB_Lphi Ch3 (-0.0269)",
         "bounds": {
+          "sM_m0.55": {
+            "xi_Ch3_vec6": 0.9566,
+            "diff_Ch3_vs_base": -0.0161,
+            "xi_Ch1_vec6": 0.5283,
+            "diff_Ch1_vs_base": 0.0026
+          },
+          "sM_m0.65": {
+            "xi_Ch3_vec6": 0.8637,
+            "diff_Ch3_vs_base": -0.0073,
+            "xi_Ch1_vec6": 0.4839,
+            "diff_Ch1_vs_base": 0.0015
+          },
+          "sM_m0.75": {
+            "xi_Ch3_vec6": 0.7739,
+            "diff_Ch3_vs_base": -0.0011,
+            "xi_Ch1_vec6": 0.4419,
+            "diff_Ch1_vs_base": 0.002
+          },
+          "sM_m0.85": {
+            "xi_Ch3_vec6": 0.6772,
+            "diff_Ch3_vs_base": -0.0015,
+            "xi_Ch1_vec6": 0.3999,
+            "diff_Ch1_vs_base": 0.0039
+          },
+          "sM_m0.95": {
+            "xi_Ch3_vec6": 0.5757,
+            "diff_Ch3_vs_base": -0.0042,
+            "xi_Ch1_vec6": 0.352,
+            "diff_Ch1_vs_base": 0.0022
+          },
+          "sP_P100.0": {
+            "xi_Ch3_vec6": 0.7681,
+            "diff_Ch3_vs_base": 0.0019,
+            "xi_Ch1_vec6": 0.4287,
+            "diff_Ch1_vs_base": 0.0017
+          },
+          "sP_P112.5": {
+            "xi_Ch3_vec6": 0.771,
+            "diff_Ch3_vs_base": 0.003,
+            "xi_Ch1_vec6": 0.4352,
+            "diff_Ch1_vs_base": 0.0023
+          },
+          "sP_P125.0": {
+            "xi_Ch3_vec6": 0.7739,
+            "diff_Ch3_vs_base": 0.0027,
+            "xi_Ch1_vec6": 0.4419,
+            "diff_Ch1_vs_base": 0.0022
+          },
+          "sP_P137.5": {
+            "xi_Ch3_vec6": 0.777,
+            "diff_Ch3_vs_base": 0.0027,
+            "xi_Ch1_vec6": 0.4488,
+            "diff_Ch1_vs_base": 0.0013
+          },
+          "sP_P150.0": {
+            "xi_Ch3_vec6": 0.7801,
+            "diff_Ch3_vs_base": -0.0025,
+            "xi_Ch1_vec6": 0.4556,
+            "diff_Ch1_vs_base": 0.0005
+          },
           "LS180": {
             "xi_Ch3_vec6": 0.4639,
             "diff_Ch3_vs_base": -0.002,
@@ -413,48 +487,60 @@
           "DD2": {
             "xi_Ch3_vec6": 0.7878,
             "diff_Ch3_vs_base": -0.0028,
-            "xi_Ch1_vec6": 0.4799,
-            "diff_Ch1_vs_base": 0.0038
+            "xi_Ch1_vec6": 0.4798,
+            "diff_Ch1_vs_base": 0.0037
           },
-          "sM_m0.95": {
-            "xi_Ch3_vec6": 0.5757,
-            "diff_Ch3_vs_base": -0.0042,
-            "xi_Ch1_vec6": 0.352,
-            "diff_Ch1_vs_base": 0.0022
+          "BHB_Lphi": {
+            "xi_Ch3_vec6": 0.6247,
+            "diff_Ch3_vs_base": -0.0269,
+            "xi_Ch1_vec6": 0.354,
+            "diff_Ch1_vs_base": 0.0016
           },
-          "sM_m0.75": {
-            "xi_Ch3_vec6": 0.7739,
-            "diff_Ch3_vs_base": -0.0011,
-            "xi_Ch1_vec6": 0.4419,
-            "diff_Ch1_vs_base": 0.002
+          "FSU_Gold": {
+            "xi_Ch3_vec6": 0.692,
+            "diff_Ch3_vs_base": -0.0073,
+            "xi_Ch1_vec6": 0.3232,
+            "diff_Ch1_vs_base": -0.0109
           },
-          "sM_m0.55": {
-            "xi_Ch3_vec6": 0.9566,
-            "diff_Ch3_vs_base": -0.0161,
-            "xi_Ch1_vec6": 0.5283,
-            "diff_Ch1_vs_base": 0.0026
+          "H_Shen": {
+            "xi_Ch3_vec6": 0.8167,
+            "diff_Ch3_vs_base": -0.0007,
+            "xi_Ch1_vec6": 0.4721,
+            "diff_Ch1_vs_base": 0.0008
           },
-          "sP_P100.0": {
-            "xi_Ch3_vec6": 0.7681,
-            "diff_Ch3_vs_base": 0.0019,
-            "xi_Ch1_vec6": 0.4287,
-            "diff_Ch1_vs_base": 0.0017
+          "H_Shen_Lambda": {
+            "xi_Ch3_vec6": 0.6488,
+            "diff_Ch3_vs_base": -0.0064,
+            "xi_Ch1_vec6": 0.3237,
+            "diff_Ch1_vs_base": -0.0106
           },
-          "sP_P150.0": {
-            "xi_Ch3_vec6": 0.7801,
-            "diff_Ch3_vs_base": -0.0025,
-            "xi_Ch1_vec6": 0.4556,
-            "diff_Ch1_vs_base": 0.0005
+          "Togashi": {
+            "xi_Ch3_vec6": 0.666,
+            "diff_Ch3_vs_base": -0.0017,
+            "xi_Ch1_vec6": 0.3958,
+            "diff_Ch1_vs_base": -0.0005
+          },
+          "APR": {
+            "xi_Ch3_vec6": 0.7522,
+            "diff_Ch3_vs_base": 0.003,
+            "xi_Ch1_vec6": 0.3928,
+            "diff_Ch1_vs_base": -0.0038
+          },
+          "LS375": {
+            "xi_Ch3_vec6": 0.7843,
+            "diff_Ch3_vs_base": 0.008,
+            "xi_Ch1_vec6": 0.5414,
+            "diff_Ch1_vs_base": 0.0059
           }
         },
         "key_shifts_vec6": {
           "DD2_minus_LS180": {
             "Ch3": 0.3239,
-            "Ch1": 0.2624
+            "Ch1": 0.2623
           },
           "DD2_minus_LS220": {
             "Ch3": 0.2774,
-            "Ch1": 0.1897
+            "Ch1": 0.1896
           },
           "SRO_minus_SFHo": {
             "Ch3": 0.1775,
@@ -468,6 +554,39 @@
             "Ch3": 0.012,
             "Ch1": 0.0269
           }
+        }
+      },
+      "vector6_sro95_and_loso_check": {
+        "SRO_095_s18_s": {
+          "M_lo": 0.291,
+          "M_med": 0.343,
+          "M_hi": 0.359
+        },
+        "SRO_095_wh6_s": {
+          "M_lo": 0.274,
+          "M_med": 0.323,
+          "M_hi": 0.338
+        },
+        "SRO_095_upper_env_at_beta_ci95_hi_s": 0.377,
+        "SRO_095_always_Ch3_miss": true,
+        "LOSO_B25_to_EA26": {
+          "eta_v6": 0.2041,
+          "tmax_5s": {
+            "exact": 15,
+            "merged_BH": 19,
+            "total": 22
+          },
+          "tmax_2s": {
+            "exact": 8,
+            "merged_BH": 12,
+            "total": 22
+          }
+        },
+        "LOSO_EA26_to_B25": {
+          "eta_v6": 0.3027,
+          "non_Ch4_3bucket": 17,
+          "all21_pooled_Ch2": 17,
+          "all21_strict_5ch": 16
         }
       }
     }
@@ -563,24 +682,24 @@
       "exact_channel_correct": 2,
       "total": 3,
       "obs_tBHF_ratio_m055_over_m095": 1.559,
-      "pred_tfail_ratio_m055_over_m095": 2.229,
-      "pred_tBHSN_base_ratio_m055_over_m095": 3.403,
+      "pred_tfail_ratio_m055_over_m095": 2.227,
+      "pred_tBHSN_base_ratio_m055_over_m095": 3.402,
       "implied_eta_ratio_m055_over_m095": 2.263,
       "m095_vs_SFHo_60Msun": {
-        "SFHo_obs_tBH_s": 0.749,
+        "SFHo_obs_tBH_s": 0.7491,
         "m095_obs_tBH_s": 0.93,
-        "obs_rel_shift_m095_vs_SFHo": 0.2417,
+        "obs_rel_shift_m095_vs_SFHo": 0.2415,
         "SFHo_pred_tfail_s": 0.51,
         "m095_pred_tfail_s": 0.472,
-        "pred_tfail_rel_shift_m095_vs_SFHo": -0.0751,
+        "pred_tfail_rel_shift_m095_vs_SFHo": -0.0745,
         "sign_inverted": true
       },
-      "note": "Controlled 3-EOS 2D FLASH test on 60 Msun (xi_2.5=0.633): model gets 2/3 channels (misclassifying m0.95 as Ch 3, though E_expl=0.057 B sits near the Ch 1/Ch 3 transition) and overpredicts the m0.55/m0.95 collapse-time stretch (3.40x constant-eta vs 1.56x observed; 2.23x 1D t_fail) because higher m* triggers earlier shock revival (0.292 vs 0.346 s) and stronger early mass expulsion, lowering post-revival accretion efficiency eta_acc by 2.26x (0.283 vs 0.640). This also reverses the sign of m0.95 vs SFHo (+24% later in 2D vs -7% earlier in 1D t_fail).",
+      "note": "Controlled 3-EOS 2D FLASH test on 60 Msun (xi_2.5=0.633): model gets 2/3 channels (misclassifying m0.95 as Ch 3, though E_expl=0.057 B sits near the Ch 1/Ch 3 transition) and overpredicts the m0.55/m0.95 collapse-time stretch (3.40x constant-eta vs 1.56x observed; 2.23x 1D t_fail) because higher m* triggers earlier shock revival (0.292 vs 0.346 s) and stronger early mass expulsion, lowering post-revival accretion efficiency eta_acc by 2.26x (0.283 vs 0.640). This also reverses the sign of m0.95 vs SFHo (+24% later in 2D vs -7.4% earlier in 1D t_fail).",
       "ch1_boundary_with_2D_feedback": {
         "tmax_5s": {
           "xi_Ch1": {
             "m0.95": 0.3219,
-            "m0.75": 0.3212,
+            "m0.75": 0.3211,
             "m0.55": 0.289
           },
           "dxi_m055_minus_m095_with_feedback": -0.0329,
@@ -707,7 +826,7 @@
           "M_sim": 2.3123,
           "M_pred": 2.361,
           "dM_sim_minus_pred": -0.0491,
-          "M_sim_over_Mmax_at_ssim": 0.9465,
+          "M_sim_over_Mmax_at_ssim": 0.9475,
           "below_099_Mmax_in_fig13": true
         },
         {
@@ -1631,6 +1750,14 @@
         "median": 0.1523,
         "max": 0.4481
       },
+      "EA26_18_tBHSN_rel_err_LOSO_B25": {
+        "median": 0.3997,
+        "max": 0.9497
+      },
+      "B25_2_tBHSN_rel_err_LOSO_EA26": {
+        "m40": -0.1836,
+        "m19.56": -0.4379
+      },
       "B25_m40": 0.241,
       "B25_m19.56": 0.163,
       "B25_m100_fail_pred_s": 0.352,
@@ -1716,6 +1843,7 @@
         "all21_strict_5ch_correct": 18,
         "all21_strict_5ch_acc": 0.8571,
         "maj_class_NS_baseline_all21": 15,
+        "maj_class_pooled_Ch2_baseline_all21": 16,
         "maj_class_nonCh4_baseline": 16,
         "confusion": {
           "NS": {
@@ -1835,6 +1963,7 @@
         "all21_strict_5ch_correct": 16,
         "all21_strict_5ch_acc": 0.7619,
         "maj_class_NS_baseline_all21": 15,
+        "maj_class_pooled_Ch2_baseline_all21": 16,
         "maj_class_nonCh4_baseline": 16,
         "confusion": {
           "NS": {
@@ -1881,7 +2010,7 @@
         "LS180_xi_Ch3": 0.5299,
         "DD2_xi_Ch3": 0.8862,
         "sM_m0.55_xi_Ch3": 1.0986,
-        "sM_m0.95_xi_Ch3": 0.6511,
+        "sM_m0.95_xi_Ch3": 0.651,
         "EA26_exact_channel": {
           "exact_channel_correct": 19,
           "total": 22,
@@ -1924,6 +2053,7 @@
           "all21_strict_5ch_correct": 18,
           "all21_strict_5ch_acc": 0.8571,
           "maj_class_NS_baseline_all21": 15,
+          "maj_class_pooled_Ch2_baseline_all21": 16,
           "maj_class_nonCh4_baseline": 16,
           "confusion": {
             "NS": {
@@ -2018,6 +2148,7 @@
           "all21_strict_5ch_correct": 18,
           "all21_strict_5ch_acc": 0.8571,
           "maj_class_NS_baseline_all21": 15,
+          "maj_class_pooled_Ch2_baseline_all21": 16,
           "maj_class_nonCh4_baseline": 16,
           "confusion": {
             "NS": {
@@ -2076,33 +2207,45 @@
           "exact_correct": 20,
           "total": 22,
           "BHSN_to_Ch3": [],
+          "BHSN_to_NS_or_Ch2": [
+            21.59,
+            27.0
+          ],
           "nonBH_to_Ch1": [],
-          "med_tBHSN_rel_err": 0.1989,
-          "max_tBHSN_rel_err": 1.4695
+          "med_tBHSN_rel_err": 0.1993,
+          "max_tBHSN_rel_err": 1.4708
         },
         "LOSO_B25_to_EA26_postrev_2s": {
           "exact_correct": 16,
           "total": 22,
           "BHSN_to_Ch3": [],
+          "BHSN_to_NS_or_Ch2": [
+            20.0,
+            20.47,
+            21.59,
+            27.0,
+            28.0,
+            45.0
+          ],
           "nonBH_to_Ch1": [],
-          "med_tBHSN_rel_err": 0.1989,
-          "max_tBHSN_rel_err": 1.4695
+          "med_tBHSN_rel_err": 0.1993,
+          "max_tBHSN_rel_err": 1.4708
         },
         "B25_m100_t_multiD_EA26_lin_s": 0.398,
         "SRO_095_t_multiD_EA26_lin_s": 0.411,
         "SRO_095_t_multiD_B25_lin_s": 0.427,
         "SRO_095_still_Ch3_miss": true,
         "SRO_095_coupled_xi_mstar_check": {
-          "EA25_eta_ratio_m095_over_SFHo": 0.6035,
-          "t_multiD_EA26_coupled_s": 0.504,
-          "t_multiD_B25_coupled_s": 0.534,
+          "EA25_eta_ratio_m095_over_SFHo_t030": 0.584,
+          "t_multiD_EA26_coupled_s": 0.49,
+          "t_multiD_B25_coupled_s": 0.518,
           "obs_2D_2xres_to_std_s": [
             0.5,
             0.62
           ],
-          "note": "Including EA25's m0.95/SFHo shock-revival feedback factor (0.604) lifts SRO 0.95 t_multiD from 0.411-0.427 s into 0.504-0.534 s (matching 2x-res 2D 0.50 s), though still just below 0.55 s."
+          "note": "Including EA25's consistent t_rev=0.30 s m0.95/SFHo shock-revival feedback factor (0.584) lifts SRO 0.95 t_multiD from 0.411-0.427 s into 0.490-0.518 s (bracketing 2x-res 2D 0.50 s), though still below 0.55 s."
         },
-        "note": "Replacing scalar eta_acc with linear eta_acc(xi_2.5) + self-consistent t_multiD<=0.55 s improves strict-LOSO accuracy to 20/22 on EA26 (med t_BHSN error 19.9% vs 39.8% const B25; 16/22 at 2 s) and 19/19 non-Ch4 on B25, but STILL misclassifies SRO 0.95 as Ch 3 (0.411-0.427 s <= 0.55 s; 0.504-0.534 s even with EA25 m0.95/SFHo feedback)."
+        "note": "Replacing scalar eta_acc with linear eta_acc(xi_2.5) + self-consistent t_multiD<=0.55 s improves strict-LOSO accuracy to 20/22 on EA26 (med t_BHSN error 19.9% vs 40.0% const B25; 16/22 at 2 s) and 19/19 non-Ch4 on B25, but STILL misclassifies SRO 0.95 as Ch 3 (0.411-0.427 s <= 0.55 s; 0.490-0.518 s even with consistent t_rev=0.30 s EA25 m0.95/SFHo feedback)."
       }
     },
     "failed_sn_limit_max_rel_err": 0.0
@@ -2584,7 +2727,7 @@
       },
       "beta_0.65": {
         "dxi_Ch3": 0.1936,
-        "dxi_Ch1": 0.1285
+        "dxi_Ch1": 0.1286
       },
       "M0_1.25": {
         "dxi_Ch3": 0.2482,
@@ -2626,7 +2769,7 @@
       },
       "eta_0.55_tmax5": {
         "dxi_Ch3": 0.3247,
-        "dxi_Ch1": 0.1749
+        "dxi_Ch1": 0.1962
       },
       "tmax_2s_eta0.23": {
         "dxi_Ch3": 0.3247,
@@ -2634,11 +2777,11 @@
       },
       "tmax_10s_eta0.23": {
         "dxi_Ch3": 0.3247,
-        "dxi_Ch1": 0.1964
+        "dxi_Ch1": 0.2061
       },
       "beta_0.30": {
         "dxi_Ch3": 0.482,
-        "dxi_Ch1": 0.3394
+        "dxi_Ch1": 0.3423
       },
       "beta_0.65": {
         "dxi_Ch3": 0.2236,

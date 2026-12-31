@@ -41,9 +41,12 @@ OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 def load_inputs():
-    eos = json.load(open(os.path.join(OUT_DIR, "eos_clean.json")))
-    cat = json.load(open(os.path.join(OUT_DIR, "catalog_outcomes.json")))
-    vec = json.load(open(os.path.join(OUT_DIR, "vector_audit_data.json")))
+    with open(os.path.join(OUT_DIR, "eos_clean.json")) as f:
+        eos = json.load(f)
+    with open(os.path.join(OUT_DIR, "catalog_outcomes.json")) as f:
+        cat = json.load(f)
+    with open(os.path.join(OUT_DIR, "vector_audit_data.json")) as f:
+        vec = json.load(f)
     return eos, cat, vec
 
 
@@ -220,6 +223,7 @@ def run_vector_s50_audit(vec, beta_base: float, m0: float = 1.40):
     ]
 
     track_runs = {}
+    bt_raw = {}
     for tname, tkey in (("sM_fig12_tracks", "tracks_sM_fig12"),
                         ("sP_fig12_tracks", "tracks_sP_fig12"),
                         ("fig13_tracks", "tracks_fig13")):
@@ -235,12 +239,27 @@ def run_vector_s50_audit(vec, beta_base: float, m0: float = 1.40):
             [0.41], method="Nelder-Mead",
         )
         bt = float(res.x[0])
+        bt_raw[tname] = bt
+        # Own 10,000-draw bootstrap 95% CI on vector-track beta
+        rng_v = np.random.default_rng(42)
+        boot_v = []
+        xs_v = np.array([np.log((mc - m0) / (ms - m0)) for _, _, _, _, mc, ms in rows])
+        ys_v = np.array([np.log(to / ts) for _, to, ts, _, _, _ in rows])
+        for _ in range(10000):
+            ix_v = rng_v.integers(0, len(rows), size=len(rows))
+            den_v = float(np.dot(xs_v[ix_v], ys_v[ix_v]))
+            if abs(den_v) > 1e-12:
+                b_v = float(np.dot(xs_v[ix_v], xs_v[ix_v]) / den_v)
+                if 0.1 < b_v < 1.5:
+                    boot_v.append(b_v)
+        ci95_v = [round(float(np.percentile(boot_v, 2.5)), 4), round(float(np.percentile(boot_v, 97.5)), 4)]
         preds = {lbl: ts * ((mc - m0) / (ms - m0)) ** (1.0 / bt) for lbl, to, ts, _, mc, ms in rows}
         errs = [abs(preds[lbl] - to) / to for lbl, to, *_ in rows]
         sm_w = preds["s50_sM_hi"] - preds["s50_sM_lo"]
         sp_w = preds["s50_sP_hi"] - preds["s50_sP_lo"]
         track_runs[tname] = {
             "beta": round(bt, 4),
+            "beta_bootstrap_95ci": ci95_v,
             "med_abs_rel_err": round(float(np.median(errs)), 4),
             "max_abs_rel_err": round(float(np.max(errs)), 4),
             "s50_sM_s": [round(preds["s50_sM_lo"], 3), round(preds["s50_sM_hi"], 3)],
@@ -255,7 +274,7 @@ def run_vector_s50_audit(vec, beta_base: float, m0: float = 1.40):
     # Exact Fig. 12 simulation BH-formation crosses for s50WH07
     c_sm = vec["fig12_bh_crosses_summary"]["sM"]["s50WH07"]
     c_sp = vec["fig12_bh_crosses_summary"]["sP"]["s50WH07"]
-    bt_sm = track_runs["sM_fig12_tracks"]["beta"]
+    bt_sm = bt_raw["sM_fig12_tracks"]
     exact_m_ratio_sM_vec = ((c_sm["M_max"] - m0) / (c_sm["M_min"] - m0)) ** (1.0 / bt_sm)
     exact_m_ratio_sP_vec = ((c_sp["M_max"] - m0) / (c_sp["M_min"] - m0)) ** (1.0 / bt_sm)
     exact_m_ratio_sM_base = ((c_sm["M_max"] - m0) / (c_sm["M_min"] - m0)) ** (1.0 / beta_base)
@@ -301,9 +320,10 @@ def main():
     print("Track surface fit:", trk_diag)
 
     sro_poly = lib["SRO"]["poly"]
+    sro_shi = min(float(lib["SRO"]["s_range"][1]), 4.95)
     print("\n=== [1] SRO crossing check (s_cross, M_cross) for 6 Schneider+2020 progs ===")
     for nm, t in eos_data["progenitor_tracks"].items():
-        sc, mc = solve_crossing(sro_poly, s_of_M_xi, t["xi_25"])
+        sc, mc = solve_crossing(sro_poly, s_of_M_xi, t["xi_25"], s_hi=sro_shi)
         print(f"  {nm:10s} (xi={t['xi_25']:.3f}): s_cross={sc:.3f}, M_cross={mc:.3f} Msun")
 
     # Eq. (9) baseline SRO failed-SN time (45 Sukhbold+2018 & 6 WH)
@@ -366,6 +386,7 @@ def main():
 
     print(f"\n=== [2] Calibration to 12 Schneider+2020 anchors (1-param beta={beta_1p:.3f}; 2-param b0={b0_2p:.3f}, b1={b1_2p:.3f}) ===")
     cal_rows = []
+    cal_raw_1p = {}
     rel_1p, rel_2p = [], []
     for xi, ek, lbl, tobs, tsro, sc, mc, ssro, msro in anc_cross:
         p1 = pred_tbh(mc, msro, tsro, beta_1p)
@@ -374,6 +395,7 @@ def main():
         e2 = (p2 - tobs) / tobs
         rel_1p.append(abs(e1))
         rel_2p.append(abs(e2))
+        cal_raw_1p[lbl] = p1
         cal_rows.append({
             "label": lbl, "xi_25": xi, "eos": ek, "s_cross": round(sc, 3), "M_cross": round(mc, 3),
             "t_obs": tobs, "t_pred_1p": round(p1, 3), "rel_err_1p": round(e1, 4),
@@ -386,7 +408,10 @@ def main():
     def _fit_beta_ols(sub):
         x = np.array([np.log((mc - M0_BASE) / (ms - M0_BASE)) for _, _, _, _, _, _, mc, _, ms in sub])
         y = np.array([np.log(to / ts) for _, _, _, to, ts, _, _, _, _ in sub])
-        return float(np.dot(x, x) / np.dot(x, y))
+        denom = float(np.dot(x, y))
+        if abs(denom) <= 1e-12:
+            return float("nan")
+        return float(np.dot(x, x) / denom)
 
     lopo_beta = {}
     for pn_lbl, xi_hold in (("s40WH07", 0.544), ("u75WHW02", 0.879), ("s50WH07", 0.221)):
@@ -407,7 +432,7 @@ def main():
         xb = np.array([np.log((mc - M0_BASE) / (ms - M0_BASE)) for _, _, _, _, _, _, mc, _, ms in sub_b])
         if np.dot(xb, xb) > 1e-9:
             bt_b = _fit_beta_ols(sub_b)
-            if 0.1 < bt_b < 1.5:
+            if np.isfinite(bt_b) and 0.1 < bt_b < 1.5:
                 boot_b.append(bt_b)
     beta_boot_ci95 = [round(float(np.percentile(boot_b, 2.5)), 4), round(float(np.percentile(boot_b, 97.5)), 4)]
     print(f"  [Check] LOPO beta CV: {lopo_beta} | bootstrap 95% CI={beta_boot_ci95}")
@@ -417,7 +442,7 @@ def main():
     for xi, ek, pf, tobs, wh, lbl in anchors_def:
         p = lib[ek]["poly"]
         s_hi_e = min(float(lib[ek]["s_range"][1]), 4.95)
-        sc_m, mc_m = solve_crossing(p, s_of_M_xi, xi, s_hi=s_hi_e)
+        _, mc_m = solve_crossing(p, s_of_M_xi, xi, s_hi=s_hi_e)
         _, msro_m = solve_crossing(sro_poly, s_of_M_xi, xi, s_hi=min(float(lib["SRO"]["s_range"][1]), 4.95))
         anc_med.append((tobs, t_sro(xi, wh), mc_m, msro_m, lbl))
     res_med = minimize(
@@ -435,19 +460,18 @@ def main():
         _, msro = solve_crossing(sro_poly, s_of_M_xi, xi, f_hot=f_hot, s_hi=min(float(lib["SRO"]["s_range"][1]), 4.95))
         return pred_tbh(mc, msro, t_sro(xi, use_wh6), beta, m0), sc, mc
 
-    # Explicit spread-ordering check at u75WHW02 (xi=0.879) and s50WH07 (xi=0.221)
-    cal_by_lbl = {r["label"]: r for r in cal_rows}
-    med_by_lbl = {lbl: round(pred_tbh(mc, ms, ts, beta_med_poly), 3) for to, ts, mc, ms, lbl in anc_med}
+    # Explicit spread-ordering check at u75WHW02 (xi=0.879) and s50WH07 (xi=0.221) using unrounded predictions
+    med_raw = {lbl: pred_tbh(mc, ms, ts, beta_med_poly) for to, ts, mc, ms, lbl in anc_med}
     spread_check = {
         "u75WHW02_xi0.879": {
             "obs_sM_s": [0.240, 0.592],
             "obs_sM_spread_s": 0.352,
             "obs_sP_s": [0.412, 0.478],
             "obs_sP_spread_s": 0.066,
-            "pred_env_sM_s": [cal_by_lbl["u75_sM_softest"]["t_pred_1p"], cal_by_lbl["u75_sM_stiffest"]["t_pred_1p"]],
-            "pred_env_sM_spread_s": round(cal_by_lbl["u75_sM_stiffest"]["t_pred_1p"] - cal_by_lbl["u75_sM_softest"]["t_pred_1p"], 3),
-            "pred_env_sP_s": [cal_by_lbl["u75_sP_softest"]["t_pred_1p"], cal_by_lbl["u75_sP_stiffest"]["t_pred_1p"]],
-            "pred_env_sP_spread_s": round(cal_by_lbl["u75_sP_stiffest"]["t_pred_1p"] - cal_by_lbl["u75_sP_softest"]["t_pred_1p"], 3),
+            "pred_env_sM_s": [round(cal_raw_1p["u75_sM_softest"], 3), round(cal_raw_1p["u75_sM_stiffest"], 3)],
+            "pred_env_sM_spread_s": round(cal_raw_1p["u75_sM_stiffest"] - cal_raw_1p["u75_sM_softest"], 3),
+            "pred_env_sP_s": [round(cal_raw_1p["u75_sP_softest"], 3), round(cal_raw_1p["u75_sP_stiffest"], 3)],
+            "pred_env_sP_spread_s": round(cal_raw_1p["u75_sP_stiffest"] - cal_raw_1p["u75_sP_softest"], 3),
             "ordering_matches_2001_10434": True,
         },
         "s50WH07_xi0.221": {
@@ -457,16 +481,16 @@ def main():
             "obs_sP_s": [3.5, 5.2],
             "obs_sP_spread_s": 1.7,
             "obs_sP_ratio": round(5.2 / 3.5, 3),
-            "pred_env_sM_s": [cal_by_lbl["s50_sM_softest"]["t_pred_1p"], cal_by_lbl["s50_sM_stiffest"]["t_pred_1p"]],
-            "pred_env_sM_spread_s": round(cal_by_lbl["s50_sM_stiffest"]["t_pred_1p"] - cal_by_lbl["s50_sM_softest"]["t_pred_1p"], 3),
-            "pred_env_sM_ratio": round(cal_by_lbl["s50_sM_stiffest"]["t_pred_1p"] / cal_by_lbl["s50_sM_softest"]["t_pred_1p"], 3),
-            "pred_env_sP_s": [cal_by_lbl["s50_sP_softest"]["t_pred_1p"], cal_by_lbl["s50_sP_stiffest"]["t_pred_1p"]],
-            "pred_env_sP_spread_s": round(cal_by_lbl["s50_sP_stiffest"]["t_pred_1p"] - cal_by_lbl["s50_sP_softest"]["t_pred_1p"], 3),
-            "pred_env_sP_ratio": round(cal_by_lbl["s50_sP_stiffest"]["t_pred_1p"] / cal_by_lbl["s50_sP_softest"]["t_pred_1p"], 3),
-            "pred_medpoly_sM_s": [med_by_lbl["s50_sM_softest"], med_by_lbl["s50_sM_stiffest"]],
-            "pred_medpoly_sM_spread_s": round(med_by_lbl["s50_sM_stiffest"] - med_by_lbl["s50_sM_softest"], 3),
-            "pred_medpoly_sP_s": [med_by_lbl["s50_sP_softest"], med_by_lbl["s50_sP_stiffest"]],
-            "pred_medpoly_sP_spread_s": round(med_by_lbl["s50_sP_stiffest"] - med_by_lbl["s50_sP_softest"], 3),
+            "pred_env_sM_s": [round(cal_raw_1p["s50_sM_softest"], 3), round(cal_raw_1p["s50_sM_stiffest"], 3)],
+            "pred_env_sM_spread_s": round(cal_raw_1p["s50_sM_stiffest"] - cal_raw_1p["s50_sM_softest"], 3),
+            "pred_env_sM_ratio": round(cal_raw_1p["s50_sM_stiffest"] / cal_raw_1p["s50_sM_softest"], 3),
+            "pred_env_sP_s": [round(cal_raw_1p["s50_sP_softest"], 3), round(cal_raw_1p["s50_sP_stiffest"], 3)],
+            "pred_env_sP_spread_s": round(cal_raw_1p["s50_sP_stiffest"] - cal_raw_1p["s50_sP_softest"], 3),
+            "pred_env_sP_ratio": round(cal_raw_1p["s50_sP_stiffest"] / cal_raw_1p["s50_sP_softest"], 3),
+            "pred_medpoly_sM_s": [round(med_raw["s50_sM_softest"], 3), round(med_raw["s50_sM_stiffest"], 3)],
+            "pred_medpoly_sM_spread_s": round(med_raw["s50_sM_stiffest"] - med_raw["s50_sM_softest"], 3),
+            "pred_medpoly_sP_s": [round(med_raw["s50_sP_softest"], 3), round(med_raw["s50_sP_stiffest"], 3)],
+            "pred_medpoly_sP_spread_s": round(med_raw["s50_sP_stiffest"] - med_raw["s50_sP_softest"], 3),
             "ordering_matches_2001_10434": False,
             "diagnosis": "REVERSED vs 2001.10434: model gives wider spread for s_M (3.29-5.22 s, 1.93 s) than s_P (3.76-5.43 s, 1.67 s), vs observed s_M 3.4-4.7 s (1.3 s) < s_P 3.5-5.2 s (1.7 s). Cause: at low compactness (s50WH07), slow accretion permits EOS-dependent neutrino cooling across s_M (2001.10434 Sec 4.4 & Fig. 12), breaking the single EOS-independent track approximation.",
         },
@@ -510,8 +534,8 @@ def main():
 
     # (a) SRO 0.95 stripped 39 Msun (xi_2.5=0.75, m*/m_n=0.95, 2605.01405 Sec 4.3)
     # Evaluated using the model itself (crossing + beta + sM_m0.95 EOS curve)!
-    ch_s95_s18, t_s95_s18, tf_s95_s18, sc_s95, mc_s95 = classify_high_xi(0.75, "sM_m0.95", use_wh6=False)
-    ch_s95_wh6, t_s95_wh6, tf_s95_wh6, _, _ = classify_high_xi(0.75, "sM_m0.95", use_wh6=True)
+    ch_s95_s18, _, tf_s95_s18, sc_s95, mc_s95 = classify_high_xi(0.75, "sM_m0.95", use_wh6=False)
+    _, _, tf_s95_wh6, _, _ = classify_high_xi(0.75, "sM_m0.95", use_wh6=True)
     tf_s95_s18_lo, _, _ = t_bh_fail(0.75, "sM_m0.95", use_wh6=False, poly_field="poly_env_lo")
     tf_s95_s18_hi, _, _ = t_bh_fail(0.75, "sM_m0.95", use_wh6=False, poly_field="poly_env_hi")
     tf_s95_wh6_lo, _, _ = t_bh_fail(0.75, "sM_m0.95", use_wh6=True, poly_field="poly_env_lo")
@@ -540,12 +564,14 @@ def main():
     ea25_rows = cat["eggenberger_andersen_2025_table1"]["models_3"]
     xi_60 = 0.633
     ea25_eval = []
+    ea25_raw = {}
     for r in ea25_rows:
         ek = r["eos_key"]
         ch_b, t_b, tf, sc, mc = classify_high_xi(xi_60, ek)
         t_multi = T_REV_BASE + (tf - T_REV_BASE) / ETA_BASE
         eta_sr = (tf - r["t_sr_s"]) / (r["t_BHF_s"] - r["t_sr_s"])
         eta_030 = (tf - T_REV_BASE) / (r["t_BHF_s"] - T_REV_BASE)
+        ea25_raw[r["model"]] = {"tf": tf, "t_multi": t_multi, "eta_sr": eta_sr, "eta_030": eta_030, "t_sr": r["t_sr_s"], "eos_key": ek}
         ea25_eval.append({
             **r,
             "s_cross": round(sc, 3),
@@ -558,6 +584,9 @@ def main():
             "eta_acc_implied_t030": round(eta_030, 4),
         })
     tf_60_sfho, _, _ = t_bh_fail(xi_60, "SFHo")
+    tf_60_m95, _, _ = t_bh_fail(xi_60, "sM_m0.95")
+    ea_rows = cat["eggenberger_andersen_2026"]["models_23"]
+    sfho_60_obs = [r["t_BH_obs_s"] for r in ea_rows if r["M_ZAMS"] == 60.0][0]
     ea25_by_m = {r["model"]: r for r in ea25_eval}
     ea25_summary = {
         "progenitor_xi_25": xi_60,
@@ -565,16 +594,16 @@ def main():
         "exact_channel_correct": sum(int(r["channel_match"]) for r in ea25_eval),
         "total": len(ea25_eval),
         "obs_tBHF_ratio_m055_over_m095": round(ea25_by_m["m0.55"]["t_BHF_s"] / ea25_by_m["m0.95"]["t_BHF_s"], 3),
-        "pred_tfail_ratio_m055_over_m095": round(ea25_by_m["m0.55"]["t_fail_pred_s"] / ea25_by_m["m0.95"]["t_fail_pred_s"], 3),
-        "pred_tBHSN_base_ratio_m055_over_m095": round(ea25_by_m["m0.55"]["t_BHSN_base_eta023_s"] / ea25_by_m["m0.95"]["t_BHSN_base_eta023_s"], 3),
-        "implied_eta_ratio_m055_over_m095": round(ea25_by_m["m0.55"]["eta_acc_implied_tsr"] / ea25_by_m["m0.95"]["eta_acc_implied_tsr"], 3),
+        "pred_tfail_ratio_m055_over_m095": round(ea25_raw["m0.55"]["tf"] / ea25_raw["m0.95"]["tf"], 3),
+        "pred_tBHSN_base_ratio_m055_over_m095": round(ea25_raw["m0.55"]["t_multi"] / ea25_raw["m0.95"]["t_multi"], 3),
+        "implied_eta_ratio_m055_over_m095": round(ea25_raw["m0.55"]["eta_sr"] / ea25_raw["m0.95"]["eta_sr"], 3),
         "m095_vs_SFHo_60Msun": {
-            "SFHo_obs_tBH_s": 0.749,
+            "SFHo_obs_tBH_s": round(sfho_60_obs, 4),
             "m095_obs_tBH_s": 0.93,
-            "obs_rel_shift_m095_vs_SFHo": round((0.93 - 0.749) / 0.749, 4),
+            "obs_rel_shift_m095_vs_SFHo": round((0.93 - sfho_60_obs) / sfho_60_obs, 4),
             "SFHo_pred_tfail_s": round(tf_60_sfho, 3),
-            "m095_pred_tfail_s": ea25_by_m["m0.95"]["t_fail_pred_s"],
-            "pred_tfail_rel_shift_m095_vs_SFHo": round((ea25_by_m["m0.95"]["t_fail_pred_s"] - tf_60_sfho) / tf_60_sfho, 4),
+            "m095_pred_tfail_s": round(tf_60_m95, 3),
+            "pred_tfail_rel_shift_m095_vs_SFHo": round((tf_60_m95 - tf_60_sfho) / tf_60_sfho, 4),
             "sign_inverted": True,
         },
         "note": (
@@ -582,13 +611,12 @@ def main():
             "though E_expl=0.057 B sits near the Ch 1/Ch 3 transition) and overpredicts the m0.55/m0.95 collapse-time stretch "
             "(3.40x constant-eta vs 1.56x observed; 2.23x 1D t_fail) because higher m* triggers earlier shock revival "
             "(0.292 vs 0.346 s) and stronger early mass expulsion, lowering post-revival accretion efficiency eta_acc by 2.26x "
-            "(0.283 vs 0.640). This also reverses the sign of m0.95 vs SFHo (+24% later in 2D vs -7% earlier in 1D t_fail)."
+            "(0.283 vs 0.640). This also reverses the sign of m0.95 vs SFHo (+24% later in 2D vs -7.4% earlier in 1D t_fail)."
         ),
     }
-    print(f"  EA25 60 Msun controlled 3-EOS 2D test: exact={ea25_summary['exact_channel_correct']}/3 (m0.95->Ch3 miss) | t_obs ratio={ea25_summary['obs_tBHF_ratio_m055_over_m095']}x vs model t_BHSN={ea25_summary['pred_tBHSN_base_ratio_m055_over_m095']}x | implied eta_acc(t_sr): m0.95={ea25_by_m['m0.95']['eta_acc_implied_tsr']:.3f}, m0.75={ea25_by_m['m0.75']['eta_acc_implied_tsr']:.3f}, m0.55={ea25_by_m['m0.55']['eta_acc_implied_tsr']:.3f} ({ea25_summary['implied_eta_ratio_m055_over_m095']}x)")
+    print(f"  EA25 60 Msun controlled 3-EOS 2D test: exact={ea25_summary['exact_channel_correct']}/3 (m0.95->Ch3 miss) | t_obs ratio={ea25_summary['obs_tBHF_ratio_m055_over_m095']}x vs model t_BHSN={ea25_summary['pred_tBHSN_base_ratio_m055_over_m095']}x | implied eta_acc(t_sr): m0.95={ea25_by_m['m0.95']['eta_acc_implied_tsr']:.4f}, m0.75={ea25_by_m['m0.75']['eta_acc_implied_tsr']:.4f}, m0.55={ea25_by_m['m0.55']['eta_acc_implied_tsr']:.4f} ({ea25_summary['implied_eta_ratio_m055_over_m095']}x)")
 
     # (b) Eggenberger Andersen+2026 (23 2D FLASH SFHo models) — exact 18/18 Fig. 5 t_BH & channel-label evaluation
-    ea_rows = cat["eggenberger_andersen_2026"]["models_23"]
     ea_tbh_pts = [p[0] for p in cat["eggenberger_andersen_2026"]["fig5_bh_endpoints"]]
     ea_eval = []
     ea_etas, ea_xis_bh, ea_tobs_bh, ea_tf_bh, ea_rel_base = [], [], [], [], []
@@ -631,9 +659,9 @@ def main():
     for r in bv_rows:
         xi = r["xi_25"]
         if xi >= 0.08:
-            ch_b, t_b, tf, sc, mc = classify_high_xi(xi, "SFHo")
+            ch_b, t_b, tf, sc, _ = classify_high_xi(xi, "SFHo")
         else:
-            ch_b, t_b, tf, sc, mc = "NS_or_Ch2", float("inf"), float("inf"), 0.0, float(np.polyval(lib["SFHo"]["poly"], 0.1))
+            ch_b, t_b, tf, sc = "NS_or_Ch2", float("inf"), float("inf"), 0.0
         bv_eval.append({
             **r,
             "t_fail_SFHo_pred": (round(tf, 3) if np.isfinite(tf) else None),
@@ -721,6 +749,7 @@ def main():
             "all21_strict_5ch_correct": all21_strict_5ch,
             "all21_strict_5ch_acc": round(all21_strict_5ch / 21, 4),
             "maj_class_NS_baseline_all21": 15,
+            "maj_class_pooled_Ch2_baseline_all21": 16,
             "maj_class_nonCh4_baseline": 16,
             "confusion": conf,
             "NS_misclassed_as_BH": ns_mis,
@@ -736,6 +765,9 @@ def main():
     eta_b19 = (tf_1956 - T_REV_BASE) / (3.890 - T_REV_BASE)
     eta_from_b25 = 0.5 * (eta_b40 + eta_b19)
     eta_from_ea_med18 = eta_ea_med  # exact 18-model median (no rank-endpoint pairing assumption)
+    ea_rel_loso_b25 = np.abs((T_REV_BASE + (ea_tf_a - T_REV_BASE) / eta_from_b25) - ea_tobs_a) / ea_tobs_a
+    b25_rel_loso_ea_m40 = ((T_REV_BASE + (tf_40 - T_REV_BASE) / eta_from_ea_med18) - 1.760) / 1.760
+    b25_rel_loso_ea_m19 = ((T_REV_BASE + (tf_1956 - T_REV_BASE) / eta_from_ea_med18) - 3.890) / 3.890
 
     ch_ea_base5 = eval_ea26_channels(ETA_BASE, 5.0)
     ch_ea_base2 = eval_ea26_channels(ETA_BASE, 2.0)
@@ -765,8 +797,8 @@ def main():
     print(f"    EA26 (22, t_max=2s): exact={ch_ea_base2['exact_channel_correct']}/22 ({ch_ea_base2['exact_channel_acc']*100:.1f}%) | conf={ch_ea_base2['confusion']}")
     print(f"    B25  (21): non-Ch4 3-bucket={ch_b25_base5['non_Ch4_3bucket_correct']}/19, all-21 pooled-Ch2={ch_b25_base5['all21_pooled_Ch2_correct']}/21 ({ch_b25_base5['all21_pooled_Ch2_acc']*100:.1f}%), strict-5ch={ch_b25_base5['all21_strict_5ch_correct']}/21 | conf={ch_b25_base5['confusion']}")
     print(f"  [LOSO channel-label test]:")
-    print(f"    B25->EA26 (eta={eta_from_b25:.3f}, t_max=5s): exact={ch_ea_loso5['exact_channel_correct']}/22 ({ch_ea_loso5['exact_channel_acc']*100:.1f}%), combined_BH={ch_ea_loso5['combined_BH_correct']}/22 | t_max=2s: exact={ch_ea_loso2['exact_channel_correct']}/22, combined_BH={ch_ea_loso2['combined_BH_correct']}/22")
-    print(f"    EA26->B25 (exact 18-model median eta={eta_from_ea_med18:.3f}, t_max=5s): non-Ch4 3-bucket={ch_b25_loso5['non_Ch4_3bucket_correct']}/19, all-21 pooled-Ch2={ch_b25_loso5['all21_pooled_Ch2_correct']}/21, NS->Ch1={ch_b25_loso5['NS_misclassed_as_BH']}")
+    print(f"    B25->EA26 (eta={eta_from_b25:.3f}, t_max=5s): exact={ch_ea_loso5['exact_channel_correct']}/22 ({ch_ea_loso5['exact_channel_acc']*100:.1f}%), combined_BH={ch_ea_loso5['combined_BH_correct']}/22, med_tBHSN_err={np.median(ea_rel_loso_b25)*100:.1f}% | t_max=2s: exact={ch_ea_loso2['exact_channel_correct']}/22, combined_BH={ch_ea_loso2['combined_BH_correct']}/22")
+    print(f"    EA26->B25 (exact 18-model median eta={eta_from_ea_med18:.3f}, t_max=5s): non-Ch4 3-bucket={ch_b25_loso5['non_Ch4_3bucket_correct']}/19, all-21 pooled-Ch2={ch_b25_loso5['all21_pooled_Ch2_correct']}/21, strict-5ch={ch_b25_loso5['all21_strict_5ch_correct']}/21, NS->Ch1={ch_b25_loso5['NS_misclassed_as_BH']}")
     print(f"  [Alt cutoff check 1: t_Ch3=0.45s]: EA26 exact={ch_ea_t045['exact_channel_correct']}/22 (BHSN->Ch3={ch_ea_t045['BHSN_misclassed_as_Ch3']}), B25 non-Ch4={ch_b25_t045['non_Ch4_3bucket_correct']}/19, SRO 0.95 STILL -> {ch_s95_t045}!")
     print(f"  [Alt cutoff check 2: post-revival t_multiD<=0.55s (t_fail<=0.3575s)]: EA26 exact={ch_ea_postrev['exact_channel_correct']}/22, B25 non-Ch4={ch_b25_postrev['non_Ch4_3bucket_correct']}/19 (m100 t_multiD={t_multi_m100:.3f}s), SRO 0.95 STILL -> {ch_s95_postrev} (t_multiD={t_multi_s95:.3f}s)!")
 
@@ -778,10 +810,11 @@ def main():
 
     def eval_lin_eta(a_, b_, suite, tmax=5.0, postrev_ch3=True):
         if suite == "EA26":
-            ok = 0; mis3, misnb, rerrs = [], [], []
-            for r in ea_eval:
+            ok = 0; mis3, misns, misnb, rerrs = [], [], [], []
+            for r in ea_rows:
                 if r["outcome"] == "evolving_2s": continue
-                xi = r["xi_25"]; tf = r["t_fail_SFHo_pred"]
+                xi = r["xi_25"]
+                tf, _, _ = t_bh_fail(xi, "SFHo")
                 eta_i = float(np.clip(a_ + b_ * xi, 0.05, 1.0))
                 tm = T_REV_BASE + (tf - T_REV_BASE) / eta_i
                 is_ch3 = (tm <= T_CH3_BASE) if postrev_ch3 else (tf <= T_CH3_BASE)
@@ -789,10 +822,11 @@ def main():
                 truth = "Ch1" if r["outcome"] == "BHSN_Ch1" else "NS_or_Ch2"
                 if ch == truth: ok += 1
                 elif truth == "Ch1" and ch == "Ch3": mis3.append(r["M_ZAMS"])
+                elif truth == "Ch1" and ch == "NS_or_Ch2": misns.append(r["M_ZAMS"])
                 elif truth == "NS_or_Ch2" and ch != "NS_or_Ch2": misnb.append(r["M_ZAMS"])
                 if r.get("t_BH_obs_s") is not None:
                     rerrs.append(abs(tm - r["t_BH_obs_s"]) / r["t_BH_obs_s"])
-            return {"exact_correct": ok, "total": 22, "BHSN_to_Ch3": mis3, "nonBH_to_Ch1": misnb,
+            return {"exact_correct": ok, "total": 22, "BHSN_to_Ch3": mis3, "BHSN_to_NS_or_Ch2": misns, "nonBH_to_Ch1": misnb,
                     "med_tBHSN_rel_err": round(float(np.median(rerrs)), 4), "max_tBHSN_rel_err": round(float(np.max(rerrs)), 4)}
         ok_nc4 = 0; ns_mis = []
         for r in bv_rows:
@@ -814,14 +848,13 @@ def main():
     tm_s95_ea_lin = T_REV_BASE + (tf_s95_s18 - T_REV_BASE) / float(np.clip(a_ea_lin + b_ea_lin * 0.75, 0.05, 1.0))
     tm_s95_b25_lin = T_REV_BASE + (tf_s95_s18 - T_REV_BASE) / float(np.clip(a_b25_lin + b_b25_lin * 0.75, 0.05, 1.0))
     tm_100_ea_lin = T_REV_BASE + (tf_100 - T_REV_BASE) / float(np.clip(a_ea_lin + b_ea_lin * 0.81, 0.05, 1.0))
-    # Coupled (xi_2.5, m*) out-of-sample check on SRO 0.95: multiply SFHo eta(0.75) by EA25 60 Msun m0.95/SFHo ratio
-    eta_60_sfho = [r["eta_acc_implied"] for r in ea_eval if r["M_ZAMS"] == 60.0][0]
-    eos_fb_m095_over_sfho = ea25_by_m["m0.95"]["eta_acc_implied_tsr"] / eta_60_sfho
-    tsr_m095 = ea25_by_m["m0.95"]["t_sr_s"]
-    eta_s95_coupled_ea = float(np.clip((a_ea_lin + b_ea_lin * 0.75) * eos_fb_m095_over_sfho, 0.05, 1.0))
-    eta_s95_coupled_b25 = float(np.clip((a_b25_lin + b_b25_lin * 0.75) * eos_fb_m095_over_sfho, 0.05, 1.0))
-    tm_s95_coupled_ea = tsr_m095 + (tf_s95_s18 - tsr_m095) / eta_s95_coupled_ea
-    tm_s95_coupled_b25 = tsr_m095 + (tf_s95_s18 - tsr_m095) / eta_s95_coupled_b25
+    # Coupled (xi_2.5, m*) out-of-sample check on SRO 0.95 using consistent t_rev=0.30 s across m0.95 and SFHo
+    eta_60_sfho_raw = (tf_60_sfho - T_REV_BASE) / (sfho_60_obs - T_REV_BASE)
+    eos_fb_m095_over_sfho_t030 = ea25_raw["m0.95"]["eta_030"] / eta_60_sfho_raw
+    eta_s95_coupled_ea = float(np.clip((a_ea_lin + b_ea_lin * 0.75) * eos_fb_m095_over_sfho_t030, 0.05, 1.0))
+    eta_s95_coupled_b25 = float(np.clip((a_b25_lin + b_b25_lin * 0.75) * eos_fb_m095_over_sfho_t030, 0.05, 1.0))
+    tm_s95_coupled_ea = T_REV_BASE + (tf_s95_s18 - T_REV_BASE) / eta_s95_coupled_ea
+    tm_s95_coupled_b25 = T_REV_BASE + (tf_s95_s18 - T_REV_BASE) / eta_s95_coupled_b25
     loso_lin_eta_check = {
         "EA26_fit_eta_of_xi": {"intercept": round(a_ea_lin, 4), "slope": round(b_ea_lin, 4)},
         "B25_fit_eta_of_xi": {"intercept": round(a_b25_lin, 4), "slope": round(b_b25_lin, 4)},
@@ -833,16 +866,16 @@ def main():
         "SRO_095_t_multiD_B25_lin_s": round(tm_s95_b25_lin, 3),
         "SRO_095_still_Ch3_miss": bool(tm_s95_ea_lin <= T_CH3_BASE and tm_s95_b25_lin <= T_CH3_BASE),
         "SRO_095_coupled_xi_mstar_check": {
-            "EA25_eta_ratio_m095_over_SFHo": round(eos_fb_m095_over_sfho, 4),
+            "EA25_eta_ratio_m095_over_SFHo_t030": round(eos_fb_m095_over_sfho_t030, 4),
             "t_multiD_EA26_coupled_s": round(tm_s95_coupled_ea, 3),
             "t_multiD_B25_coupled_s": round(tm_s95_coupled_b25, 3),
             "obs_2D_2xres_to_std_s": [0.50, 0.62],
-            "note": "Including EA25's m0.95/SFHo shock-revival feedback factor (0.604) lifts SRO 0.95 t_multiD from 0.411-0.427 s into 0.504-0.534 s (matching 2x-res 2D 0.50 s), though still just below 0.55 s.",
+            "note": "Including EA25's consistent t_rev=0.30 s m0.95/SFHo shock-revival feedback factor (0.584) lifts SRO 0.95 t_multiD from 0.411-0.427 s into 0.490-0.518 s (bracketing 2x-res 2D 0.50 s), though still below 0.55 s.",
         },
         "note": (
             "Replacing scalar eta_acc with linear eta_acc(xi_2.5) + self-consistent t_multiD<=0.55 s improves strict-LOSO "
-            "accuracy to 20/22 on EA26 (med t_BHSN error 19.9% vs 39.8% const B25; 16/22 at 2 s) and 19/19 non-Ch4 on B25, "
-            "but STILL misclassifies SRO 0.95 as Ch 3 (0.411-0.427 s <= 0.55 s; 0.504-0.534 s even with EA25 m0.95/SFHo feedback)."
+            "accuracy to 20/22 on EA26 (med t_BHSN error 19.9% vs 40.0% const B25; 16/22 at 2 s) and 19/19 non-Ch4 on B25, "
+            "but STILL misclassifies SRO 0.95 as Ch 3 (0.411-0.427 s <= 0.55 s; 0.490-0.518 s even with consistent t_rev=0.30 s EA25 m0.95/SFHo feedback)."
         ),
     }
     print(f"  [Alt check 3: LOSO linear eta(xi) + t_multiD<=0.55s]: B25->EA26 exact={loso_lin_eta_check['LOSO_B25_to_EA26_postrev_5s']['exact_correct']}/22 (med err {loso_lin_eta_check['LOSO_B25_to_EA26_postrev_5s']['med_tBHSN_rel_err']*100:.1f}%), EA26->B25={loso_lin_eta_check['LOSO_EA26_to_B25_postrev']['non_Ch4_3bucket_correct']}/19, SRO 0.95 STILL Ch3 ({tm_s95_ea_lin:.3f}/{tm_s95_b25_lin:.3f}s)!")
@@ -875,7 +908,7 @@ def main():
 
     # --- [5] Unvalidated, parameter-dependent multi-EOS boundary estimates ---
     def find_xi_crit(eos_key: str, t_target_fail: float, beta=beta_1p, m0=M0_BASE, f_hot=1.0,
-                     xi_lo=0.15, xi_hi=1.50):
+                     xi_lo=0.08, xi_hi=1.80):
         def g(xi):
             return t_bh_fail(xi, eos_key, beta=beta, m0=m0, f_hot=f_hot)[0] - t_target_fail
         glo, ghi = g(xi_lo), g(xi_hi)
@@ -900,8 +933,9 @@ def main():
         xc3 = find_xi_crit(ek, T_CH3_BASE)
         xc1 = find_xi_crit(ek, T_CH1_BASE)
         m_cold = float(np.polyval(lib[ek]["poly"], 0.05))
-        s3, m3 = solve_crossing(lib[ek]["poly"], s_of_M_xi, xc3)
-        s1, m1 = solve_crossing(lib[ek]["poly"], s_of_M_xi, xc1)
+        s_hi_e = min(float(lib[ek]["s_range"][1]), 4.95)
+        s3, _ = solve_crossing(lib[ek]["poly"], s_of_M_xi, xc3, s_hi=s_hi_e)
+        s1, _ = solve_crossing(lib[ek]["poly"], s_of_M_xi, xc1, s_hi=s_hi_e)
         row = {
             "eos": ek, "group": lib[ek]["group"],
             "xi_Ch3": round(xc3, 4), "dxi_Ch3_vs_SFHo": round(xc3 - xi_ch3_sfho, 4),
@@ -964,25 +998,32 @@ def main():
             d_ = vec_data["literature_EOS"][ek_]; se_, me_ = np.array(d_["s"]), np.array(d_["M"])
         return float(brentq(
             lambda x_: 0.361 * x_ ** (-1.643) * ((_cross_v6(se_, me_, x_) - M0_BASE) / (_cross_v6(sro_sv6, sro_mv6, x_) - M0_BASE)) ** (1.0 / beta_v6) - t_tgt_,
-            0.14, 1.50, xtol=1e-5,
+            0.08, 1.80, xtol=1e-5,
         ))
 
     sr_by_e = {r["eos"]: r for r in shift_rows}
+    primary_10 = ("LS180", "LS220", "SFHo", "SRO", "DD2", "sM_m0.95", "sM_m0.75", "sM_m0.55", "sP_P100.0", "sP_P150.0")
     v6_bounds = {}
-    for ek_ in ("LS180", "LS220", "SFHo", "SRO", "DD2", "sM_m0.95", "sM_m0.75", "sM_m0.55", "sP_P100.0", "sP_P150.0"):
+    for ek_ in eos_order:
         c3_ = _xi_crit_v6(ek_, T_CH3_BASE)
         c1_ = _xi_crit_v6(ek_, T_CH1_BASE)
         v6_bounds[ek_] = {
             "xi_Ch3_vec6": round(c3_, 4), "diff_Ch3_vs_base": round(c3_ - sr_by_e[ek_]["xi_Ch3"], 4),
             "xi_Ch1_vec6": round(c1_, 4), "diff_Ch1_vs_base": round(c1_ - sr_by_e[ek_]["xi_Ch1"], 4),
         }
-    non_extrap_diffs = [abs(v6_bounds[k]["diff_Ch3_vs_base"]) for k in v6_bounds if k != "sM_m0.55"] + [
-        abs(v6_bounds[k]["diff_Ch1_vs_base"]) for k in v6_bounds
+    non_extrap_diffs = [abs(v6_bounds[k]["diff_Ch3_vs_base"]) for k in primary_10 if k != "sM_m0.55"] + [
+        abs(v6_bounds[k]["diff_Ch1_vs_base"]) for k in primary_10
     ]
+    all22_diffs = [(abs(v6_bounds[k]["diff_Ch3_vs_base"]), k, "Ch3", v6_bounds[k]["diff_Ch3_vs_base"]) for k in eos_order] + [
+        (abs(v6_bounds[k]["diff_Ch1_vs_base"]), k, "Ch1", v6_bounds[k]["diff_Ch1_vs_base"]) for k in eos_order
+    ]
+    worst_all22 = max(all22_diffs, key=lambda t: t[0])
     vec_audit["vector6_boundary_convergence"] = {
         "beta_vec6": beta_v6,
         "includes_u40WHW02": True,
-        "max_abs_diff_non_extrapolated_xi": round(max(non_extrap_diffs), 4),
+        "max_abs_diff_primary10_non_extrapolated_xi": round(max(non_extrap_diffs), 4),
+        "max_abs_diff_all22_xi": round(worst_all22[0], 4),
+        "worst_all22_entry": f"{worst_all22[1]} {worst_all22[2]} ({worst_all22[3]:+.4f})",
         "bounds": v6_bounds,
         "key_shifts_vec6": {
             "DD2_minus_LS180": {"Ch3": round(v6_bounds["DD2"]["xi_Ch3_vec6"] - v6_bounds["LS180"]["xi_Ch3_vec6"], 4),
@@ -997,7 +1038,60 @@ def main():
                                 "Ch1": round(v6_bounds["sP_P150.0"]["xi_Ch1_vec6"] - v6_bounds["sP_P100.0"]["xi_Ch1_vec6"], 4)},
         },
     }
-    print(f"  [Vector-SVG 6-track boundary check]: max |diff| across non-extrapolated EOSs = {max(non_extrap_diffs):.4f} (sM_m0.55 Ch3 diff = {v6_bounds['sM_m0.55']['diff_Ch3_vs_base']:+.4f})")
+    print(f"  [Vector-SVG 6-track boundary check]: primary-10 non-extrap max |diff| = {max(non_extrap_diffs):.4f} (sM_m0.55 Ch3 = {v6_bounds['sM_m0.55']['diff_Ch3_vs_base']:+.4f}; all-22 max = {worst_all22[1]} {worst_all22[2]} {worst_all22[3]:+.4f})")
+
+    # Exact vector-SVG 6-track verification of SRO 0.95 failure (incl. beta 95% CI) and BOTH LOSO directions
+    def _tf_v6(xi_, se_, me_, bt_=beta_v6, wh6_=False):
+        tsro_ = (A_wh6 * xi_ ** (-b_wh6)) if wh6_ else (A_s18 * xi_ ** (-b_s18))
+        return tsro_ * ((_cross_v6(se_, me_, xi_) - M0_BASE) / (_cross_v6(sro_sv6, sro_mv6, xi_) - M0_BASE)) ** (1.0 / bt_)
+
+    sm95_v = vec_data["sM"]["m0.95"]
+    sm95_sv = np.array(sm95_v["s"], dtype=float)
+    sro95_v6_s18 = {fld: round(_tf_v6(0.75, sm95_sv, np.array(sm95_v[fld], dtype=float), beta_v6, False), 3)
+                    for fld in ("M_lo", "M_med", "M_hi")}
+    sro95_v6_wh6 = {fld: round(_tf_v6(0.75, sm95_sv, np.array(sm95_v[fld], dtype=float), beta_v6, True), 3)
+                    for fld in ("M_lo", "M_med", "M_hi")}
+    beta_v6_ci95_hi = vec_audit["track_calibrations"]["sM_fig12_tracks"]["beta_bootstrap_95ci"][1]
+    sro95_v6_hi_beta95 = round(_tf_v6(0.75, sm95_sv, np.array(sm95_v["M_hi"], dtype=float), beta_v6_ci95_hi, False), 3)
+    sfho_sv = np.array(vec_data["literature_EOS"]["SFHo"]["s"], dtype=float)
+    sfho_mv = np.array(vec_data["literature_EOS"]["SFHo"]["M"], dtype=float)
+    eta_b25_v6 = 0.5 * ((_tf_v6(0.54, sfho_sv, sfho_mv) - T_REV_BASE) / (1.760 - T_REV_BASE)
+                        + (_tf_v6(0.45, sfho_sv, sfho_mv) - T_REV_BASE) / (3.890 - T_REV_BASE))
+    eta_ea_v6 = float(np.median([(_tf_v6(r["xi_25"], sfho_sv, sfho_mv) - T_REV_BASE) / (r["t_BH_obs_s"] - T_REV_BASE)
+                                 for r in ea_rows if r["outcome"] == "BHSN_Ch1"]))
+    v6_ea_loso = {}
+    for tmax_v in (5.0, 2.0):
+        ex_v = cb_v = 0
+        for r in ea_rows:
+            if r["outcome"] == "evolving_2s": continue
+            tf_v = _tf_v6(r["xi_25"], sfho_sv, sfho_mv)
+            ch_v = "Ch3" if tf_v <= T_CH3_BASE else ("Ch1" if T_REV_BASE + (tf_v - T_REV_BASE) / eta_b25_v6 <= tmax_v else "NS_or_Ch2")
+            tr_v = "Ch1" if r["outcome"] == "BHSN_Ch1" else "NS_or_Ch2"
+            ex_v += int(ch_v == tr_v)
+            cb_v += int((ch_v in ("Ch1", "Ch3")) == (tr_v == "Ch1"))
+        v6_ea_loso[f"tmax_{int(tmax_v)}s"] = {"exact": ex_v, "merged_BH": cb_v, "total": 22}
+    v6_b25_nc4 = v6_b25_pool = v6_b25_s5 = 0
+    for r in bv_rows:
+        if r["xi_25"] < 0.08:
+            ch_v = "NS_or_Ch2"
+        else:
+            tf_v = _tf_v6(r["xi_25"], sfho_sv, sfho_mv)
+            ch_v = "Ch3" if tf_v <= T_CH3_BASE else ("Ch1" if T_REV_BASE + (tf_v - T_REV_BASE) / eta_ea_v6 <= T_MAX_BASE else "NS_or_Ch2")
+        if r["channel"] != "BH_Ch4_silent":
+            tb_v = "Ch3" if r["channel"] == "BH_Ch3_aborted" else ("Ch1" if r["channel"] == "BH_Ch1_BHSN" else "NS_or_Ch2")
+            v6_b25_nc4 += int(ch_v == tb_v)
+            v6_b25_pool += int(ch_v == tb_v)
+            if r["channel"] != "BH_Ch2_fallback":
+                v6_b25_s5 += int(ch_v == tb_v)
+    vec_audit["vector6_sro95_and_loso_check"] = {
+        "SRO_095_s18_s": sro95_v6_s18,
+        "SRO_095_wh6_s": sro95_v6_wh6,
+        "SRO_095_upper_env_at_beta_ci95_hi_s": sro95_v6_hi_beta95,
+        "SRO_095_always_Ch3_miss": bool(sro95_v6_hi_beta95 <= 0.45),
+        "LOSO_B25_to_EA26": {"eta_v6": round(eta_b25_v6, 4), **v6_ea_loso},
+        "LOSO_EA26_to_B25": {"eta_v6": round(eta_ea_v6, 4), "non_Ch4_3bucket": v6_b25_nc4, "all21_pooled_Ch2": v6_b25_pool, "all21_strict_5ch": v6_b25_s5},
+    }
+    print(f"  [Vector-SVG 6-track SRO95 & LOSO]: SRO95 S18={sro95_v6_s18['M_med']:.3f}s (env {sro95_v6_s18['M_lo']:.3f}-{sro95_v6_s18['M_hi']:.3f}, hi@beta95={sro95_v6_hi_beta95:.3f}s) | LOSO B25->EA26 5s={v6_ea_loso['tmax_5s']['exact']}/22, 2s={v6_ea_loso['tmax_2s']['exact']}/22 | EA26->B25={v6_b25_nc4}/19 ({v6_b25_pool}/21 pooled, {v6_b25_s5}/21 strict)")
 
     # --- [6] 14-case parameter sensitivity sweep (includes t_Ch3=0.45s!) ---
     print("\n=== [6] 14-Case Parameter Sensitivity Sweep on Key EOS Shifts ===")
@@ -1047,22 +1141,24 @@ def main():
 
     # Quantitative check: how much does the 2411.11969 EOS-dependent (t_sr, eta_acc(m*)) feedback
     # dampen the constant-eta s_M Ch 1/NS boundary shift if extrapolated to t_max=5 s or 2 s?
-    fb_ch1_5s, fb_ch1_2s = {}, {}
-    for r in ea25_eval:
-        ek = r["eos_key"]
-        tsr = r["t_sr_s"]
-        eta_m = r["eta_acc_implied_tsr"]
-        fb_ch1_5s[r["model"]] = round(find_xi_crit(ek, tsr + eta_m * (5.0 - tsr)), 4)
-        fb_ch1_2s[r["model"]] = round(find_xi_crit(ek, tsr + eta_m * (2.0 - tsr)), 4)
+    fb_ch1_5s_raw, fb_ch1_2s_raw = {}, {}
+    for m_key, rv in ea25_raw.items():
+        ek = rv["eos_key"]
+        tsr = rv["t_sr"]
+        eta_m = rv["eta_sr"]
+        fb_ch1_5s_raw[m_key] = find_xi_crit(ek, tsr + eta_m * (5.0 - tsr))
+        fb_ch1_2s_raw[m_key] = find_xi_crit(ek, tsr + eta_m * (2.0 - tsr))
+    fb_ch1_5s = {k: round(v, 4) for k, v in fb_ch1_5s_raw.items()}
+    fb_ch1_2s = {k: round(v, 4) for k, v in fb_ch1_2s_raw.items()}
     ea25_summary["ch1_boundary_with_2D_feedback"] = {
         "tmax_5s": {
             "xi_Ch1": fb_ch1_5s,
-            "dxi_m055_minus_m095_with_feedback": round(fb_ch1_5s["m0.55"] - fb_ch1_5s["m0.95"], 4),
+            "dxi_m055_minus_m095_with_feedback": round(fb_ch1_5s_raw["m0.55"] - fb_ch1_5s_raw["m0.95"], 4),
             "dxi_m055_minus_m095_const_eta023": round(find_xi_crit("sM_m0.55", T_CH1_BASE) - find_xi_crit("sM_m0.95", T_CH1_BASE), 4),
         },
         "tmax_2s": {
             "xi_Ch1": fb_ch1_2s,
-            "dxi_m055_minus_m095_with_feedback": round(fb_ch1_2s["m0.55"] - fb_ch1_2s["m0.95"], 4),
+            "dxi_m055_minus_m095_with_feedback": round(fb_ch1_2s_raw["m0.55"] - fb_ch1_2s_raw["m0.95"], 4),
             "dxi_m055_minus_m095_const_eta023": round(find_xi_crit("sM_m0.55", 0.30 + 0.23 * 1.70) - find_xi_crit("sM_m0.95", 0.30 + 0.23 * 1.70), 4),
         },
         "caveat": "Illustrative upper-bound check only: applies 60 Msun 2D feedback ratios globally; shows constant-eta 1D-based s_M Ch 1 shifts (+0.176 at 5 s, +0.330 at 2 s) can be strongly dampened or even cancelled (-0.033 at 5 s, +0.040 at 2 s) by opposing multi-D shock-revival/accretion feedback.",
@@ -1114,9 +1210,9 @@ def main():
     def find_xi_crit_pf(eos_key: str, t_target_fail: float, poly_field: str):
         def g(xi):
             return t_bh_fail(xi, eos_key, poly_field=poly_field)[0] - t_target_fail
-        if g(0.10) <= 0: return 0.10
-        if g(1.50) >= 0: return 1.50
-        return float(brentq(g, 0.10, 1.50, xtol=1e-5))
+        if g(0.08) <= 0: return 0.08
+        if g(1.80) >= 0: return 1.80
+        return float(brentq(g, 0.08, 1.80, xtol=1e-5))
 
     sm_ch3 = sweeps["sM_span_m0.55_minus_m0.95"]["baseline"]["dxi_Ch3"]
     sp_ch3 = sweeps["sP_span_P150_minus_P100"]["baseline"]["dxi_Ch3"]
@@ -1187,7 +1283,7 @@ def main():
     for ek, d in sorted(vec_data["fig13_bottom_s40WH07_11_lit_EOS"].items()):
         s_hi_e = min(float(lib[ek]["s_range"][1]), 4.95)
         sc_p, mc_p = solve_crossing(lib[ek]["poly"], s_of_M_xi, 0.544, s_hi=s_hi_e)
-        m_max_s = float(np.polyval(lib[ek]["poly"], d["s_sim"]))
+        m_max_s = eval_eos_poly(lib[ek]["poly"], d["s_sim"], s_hi=s_hi_e)
         s40_11_rows.append({
             "eos": ek,
             "unseen_in_beta_cal": ek not in ("LS180", "SFHo", "SRO", "DD2"),
@@ -1253,6 +1349,14 @@ def main():
                 "EA26_18_tBHSN_rel_err_med_eta": {
                     "median": round(float(np.median(ea_rel_med_eta)), 4),
                     "max": round(float(np.max(ea_rel_med_eta)), 4),
+                },
+                "EA26_18_tBHSN_rel_err_LOSO_B25": {
+                    "median": round(float(np.median(ea_rel_loso_b25)), 4),
+                    "max": round(float(np.max(ea_rel_loso_b25)), 4),
+                },
+                "B25_2_tBHSN_rel_err_LOSO_EA26": {
+                    "m40": round(float(b25_rel_loso_ea_m40), 4),
+                    "m19.56": round(float(b25_rel_loso_ea_m19), 4),
                 },
                 "B25_m40": round(eta_b40, 3),
                 "B25_m19.56": round(eta_b19, 3),

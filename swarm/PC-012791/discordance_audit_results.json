@@ -232,6 +232,11 @@
       "train_acc": 0.884,
       "test_acc": 0.852,
       "self_cut": 0.365,
+      "self_cut_plateau": [
+        0.365,
+        0.4
+      ],
+      "self_cut_midpoint": 0.383,
       "self_acc": 0.889
     },
     "Burrows25_21": {
@@ -239,6 +244,11 @@
       "train_acc": 0.878,
       "test_acc": 0.857,
       "self_cut": 0.311,
+      "self_cut_plateau": [
+        0.311,
+        0.45
+      ],
+      "self_cut_midpoint": 0.381,
       "self_acc": 0.857
     },
     "EA26_22": {
@@ -246,6 +256,11 @@
       "train_acc": 0.875,
       "test_acc": 0.864,
       "self_cut": 0.421,
+      "self_cut_plateau": [
+        0.421,
+        0.428
+      ],
+      "self_cut_midpoint": 0.424,
       "self_acc": 0.909
     }
   },
@@ -317,6 +332,11 @@
         "train_acc": 0.884,
         "test_acc": 0.852,
         "self_cut": 0.365,
+        "self_cut_plateau": [
+          0.365,
+          0.4
+        ],
+        "self_cut_midpoint": 0.383,
         "self_acc": 0.889
       },
       "Burrows25_21": {
@@ -324,6 +344,11 @@
         "train_acc": 0.878,
         "test_acc": 0.857,
         "self_cut": 0.311,
+        "self_cut_plateau": [
+          0.311,
+          0.45
+        ],
+        "self_cut_midpoint": 0.381,
         "self_acc": 0.857
       },
       "EA26_22": {
@@ -331,10 +356,17 @@
         "train_acc": 0.875,
         "test_acc": 0.864,
         "self_cut": 0.421,
+        "self_cut_plateau": [
+          0.421,
+          0.428
+        ],
+        "self_cut_midpoint": 0.424,
         "self_acc": 0.909
       }
     },
     "self_cut_span_xi25": 0.11,
+    "self_cut_midpoint_span_xi25": 0.044,
+    "self_cut_span_note": "self_cut_span_xi25=0.110 uses conservative left-edge tie-breaking on Burrows+2025's optimal-accuracy plateau [0.311, 0.450] (Maltsev25 [0.365, 0.400], EA26 [0.421, 0.428]); plateau-midpoint tie-breaking narrows the span to 0.044 (0.381 to 0.424).",
     "SRO095_2D_to_3D_tBH_rel": 0.613,
     "SRO095_2D_res2x_tBH_rel": -0.194,
     "EA25_60Msun_2D_sM_m095_to_m055_tBH_rel": 0.559,

@@ -1,13 +1,16 @@
-"""Clean & smoothly parameterize digitized Schneider+2020 (2001.10434) Fig. 12/13
-M_grav^max(s) curves and extract the 6 progenitor (s, M_grav^PNS) trajectories from Fig. 13 top.
-Produces a visual verification overlay and eos_clean.json.
+"""ARCHIVAL CURVE-FITTING & TRACK-EXTRACTION SCRIPT for PC-012791.
+
+NOTE: Preserved for provenance. EOS polynomial fitting runs directly from the
+bundled eos_mmax_curves.json; full execution including Fig. 13 progenitor track
+extraction and verification overlays requires rendered PDF page PNGs in
+PC012791_RAW_FIG_DIR (default: ./raw_figs). Standalone reproduction of all
+results runs via channel_model.py, discordance_audit.py, and make_figures.py.
 """
 from __future__ import annotations
 import json
 import os
 import numpy as np
 from PIL import Image
-from scipy.interpolate import UnivariateSpline
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -52,9 +55,6 @@ def extract_fig13_tracks():
         "u40WHW02": (0.638, [255, 79, 98],  42.0, 3.5, 5.5),
         "u75WHW02": (0.879, [255, 225, 40], 58.0, 4.1, 5.95),
     }
-    # Sample exact center RGBs of the 6 tracks directly from legend row (y=315..342) or M=2.70!
-    row270 = sub[int(round((2.9 - 2.70) / 1.2 * h)), :]
-    # Better: check s50..u75 at M=2.55 (we already printed them; grab s40 & u40 legend swatches)
     tracks = {}
     for name, (xi, rgb, tol, smin, smax) in specs.items():
         # Match by horizontal slice at each M in [1.75, 2.72] — cleaner because tracks are steep!
@@ -81,7 +81,8 @@ def extract_fig13_tracks():
 
 
 def clean_all():
-    raw = json.load(open(os.path.join(OUT_DIR, "eos_mmax_curves.json")))
+    with open(os.path.join(OUT_DIR, "eos_mmax_curves.json")) as f:
+        raw = json.load(f)
     out = {"sM": {}, "sP": {}, "literature_EOS": {}, "text_anchors": raw["text_anchors"]}
 
     # Clean s_M (pin shared cold EOS anchor s=0.0, M=2.205 Msun from Fig. 12 left!)
@@ -138,9 +139,8 @@ def clean_all():
         poly, rms, npts, sr = robust_poly_fit(s_arr, m_arr, deg=4, s_lo=0.05, s_hi=lit_shi[k], sigma_clip=2.0)
         out["literature_EOS"][k] = {"poly": poly, "rms_Msun": round(rms, 4), "n_pts": npts, "s_range": sr}
 
-    # Tracks (note: use exact s40WH07 & u40WHW02 RGBs from sch_p16 legend!)
+    # Extract progenitor tracks from Fig. 13 top and print diagnostic RGB slice at M=2.75
     tracks = extract_fig13_tracks()
-    # Refine u40WHW02 & s40WH07 using exact RGBs sampled from sch_p16-16.png Fig 13 top around M=2.75
     im16 = np.array(Image.open(os.path.join(TMP, "sch_p16-16.png")).convert("RGB"))
     b16 = (303, 351, 985, 788)
     w, h = b16[2] - b16[0], b16[3] - b16[1]
@@ -148,14 +148,11 @@ def clean_all():
     sat = row275.max(axis=1).astype(int) - row275.min(axis=1).astype(int)
     idx = np.where(sat > 40)[0]
     gs = np.split(idx, np.where(np.diff(idx) > 4)[0] + 1)
-    # Match s40 (around s~3.55), u40 (around s~3.75), u75 (around s~4.4)
-    print("sch16 slice at M=2.75:")
+    print("sch16 diagnostic RGB slice at M=2.75:")
     for g in gs:
         sv = g.mean() / w * 6.0
         rgb = np.median(row275[g], axis=0).astype(int).tolist()
         print(f"  s={sv:.3f} (len={len(g):2d}) RGB={rgb}")
-    # Also directly trace s40WH07 from Fig 13 bottom (huge zoom box, exact!)
-    # Check pixel box for Fig 13 bottom? Actually let's use exact crossings from Fig 13 top + text!
     out["progenitor_tracks"] = tracks
 
     # Save cleaned JSON
@@ -173,7 +170,7 @@ def clean_all():
         axes[0].plot(sg / 6.0 * (b_sM[2]-b_sM[0]), (3.0 - yg) * (b_sM[3]-b_sM[1]), "k-", lw=1.6)
         axes[0].plot(sg / 6.0 * (b_sM[2]-b_sM[0]), (3.0 - np.polyval(d["poly_env_lo"], sg)) * (b_sM[3]-b_sM[1]), "k:", lw=0.8)
         axes[0].plot(sg / 6.0 * (b_sM[2]-b_sM[0]), (3.0 - np.polyval(d["poly_env_hi"], sg)) * (b_sM[3]-b_sM[1]), "k:", lw=0.8)
-    axes[0].set_title("Clean s_M polynomials (RMS<=0.008?)")
+    axes[0].set_title("Clean s_M polynomials")
 
     axes[1].imshow(im14[b_sP[1]:b_sP[3], b_sP[0]:b_sP[2]])
     for k, d in out["sP"].items():
