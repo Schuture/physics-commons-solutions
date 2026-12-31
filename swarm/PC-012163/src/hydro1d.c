@@ -526,6 +526,52 @@ static Obs measure(const Cons *U, int N, real x0, real dx, int d, real r_lo, rea
     return o;
 }
 
+static Obs measure_outgoing_swp(const Cons *U, int N, real x0, real dx, real t) {
+    Obs o;
+    memset(&o, 0, sizeof(o));
+    /* Separate outgoing post-collision shell (v > 0) from ingoing shell (v < 0)
+       and its r = 0 reflection (r ~ t - 2) using the smooth midpoint cut r >= max(0.4, t - 1). */
+    real r_sep = fmax(0.4, t - 1.0);
+    real sum_rTrr = 0.0;
+    int i_peak = -1;
+    for (int i = 0; i < N; i++) {
+        real rc = x0 + (i + 0.5) * dx;
+        if (rc < r_sep) continue;
+        Prim p = cons_to_prim(U[i].E, U[i].M);
+        if (p.v <= 0.0) continue;
+        real g2 = 1.0 / (1.0 - p.v*p.v);
+        real gam = sqrt(g2);
+        real Trr = p.w * g2 * p.v * p.v;
+        o.Sigma_rr += Trr * dx;
+        o.I_rr += Trr * rc * rc * dx;
+        sum_rTrr += rc * Trr * dx;
+        if (Trr > o.Trr_peak) {
+            o.Trr_peak = Trr; o.r_peak = rc; o.v_peak = p.v; o.g_peak = gam; o.w_peak = p.w;
+            i_peak = i;
+        }
+    }
+    o.r_centroid = (o.Sigma_rr > 1e-30) ? (sum_rTrr / o.Sigma_rr) : o.r_peak;
+    o.r_shock = r_sep;
+    if (i_peak >= 0) {
+        int iL = i_peak, iR = i_peak;
+        real half = 0.5 * o.Trr_peak;
+        while (iL > 0) {
+            real rc = x0 + (iL + 0.5) * dx;
+            if (rc < r_sep) break;
+            Prim p = cons_to_prim(U[iL].E, U[iL].M);
+            if (p.v <= 0.0 || p.w * p.v * p.v / (1.0 - p.v*p.v) < half) break;
+            iL--;
+        }
+        while (iR < N - 1) {
+            Prim p = cons_to_prim(U[iR].E, U[iR].M);
+            if (p.v <= 0.0 || p.w * p.v * p.v / (1.0 - p.v*p.v) < half) break;
+            iR++;
+        }
+        o.fwhm = (iR - iL) * dx;
+    }
+    return o;
+}
+
 static void step_ssp_rk3(Cons *U, Cons *U1, Cons *U2, Cons *rhs, int N,
                          real x0, real dx, real dt, real t,
                          int d, int bc_L, int bc_R, int smode, int rmode,
@@ -740,6 +786,22 @@ int main(int argc, char **argv) {
     dump_profile(ppath, U, N, x0, dx, t, stride);
     next_snap_t += snap_dt;
 
+    int dump_swp_out = (strcmp(mode, "sph_wake_pulse") == 0);
+    FILE *fswp = NULL;
+    int out_every_early = (int)fmax(1.0, floor(0.002 / dt));
+    if (dump_swp_out) {
+        char sp[512];
+        snprintf(sp, sizeof(sp), "%s.out.dat", pref);
+        fswp = fopen(sp, "w");
+        fprintf(fswp, "# mode=%s alpha=%.6g gamma_w=%.6g cs2=%.6g dx=%.6g outgoing_only=v>0,r>=max(0.4,t-1)\n",
+                mode, alpha, gamma_w, cs2, dx);
+        fprintf(fswp, "# t Trr_peak r_peak v_peak g_peak w_peak Sigma_rr I_rr r_cent r_sep fwhm\n");
+        Obs oo0 = measure_outgoing_swp(U, N, x0, dx, t);
+        fprintf(fswp, "%.10g %.10g %.10g %.10g %.10g %.10g %.10g %.10g %.10g %.10g %.10g\n",
+                t, oo0.Trr_peak, oo0.r_peak, oo0.v_peak, oo0.g_peak, oo0.w_peak,
+                oo0.Sigma_rr, oo0.I_rr, oo0.r_centroid, oo0.r_shock, oo0.fwhm);
+    }
+
     int dump_asym = (strcmp(mode, "planar_thin_asym") == 0);
     FILE *fasym = NULL;
     if (dump_asym) {
@@ -755,6 +817,13 @@ int main(int argc, char **argv) {
         step_ssp_rk3(U, U1, U2, rhs, N, x0, dx, dts, t, d, bc_L, bc_R, smode, rmode, w_amb, vw_wall, alpha_wall);
         t += dts;
         step++;
+        int do_swp_early = (fswp && t <= 1.15 && (step % out_every_early == 0));
+        if (do_swp_early && !(step % out_every == 0 || t >= t_end - 1e-12)) {
+            Obs oo = measure_outgoing_swp(U, N, x0, dx, t);
+            fprintf(fswp, "%.10g %.10g %.10g %.10g %.10g %.10g %.10g %.10g %.10g %.10g %.10g\n",
+                    t, oo.Trr_peak, oo.r_peak, oo.v_peak, oo.g_peak, oo.w_peak,
+                    oo.Sigma_rr, oo.I_rr, oo.r_centroid, oo.r_shock, oo.fwhm);
+        }
         if (step % out_every == 0 || t >= t_end - 1e-12) {
             Obs o = measure(U, N, x0, dx, d, r_lo, r_hi, w_amb, is_outward);
             Obs ofull = sym_col ? measure(U, N, x0, dx, d, x0, x0 + L, w_amb, 0) : o;
@@ -768,6 +837,12 @@ int main(int argc, char **argv) {
                 fprintf(fasym, "%.10g %.10g %.10g %.10g %.10g %.10g %.10g %.10g\n",
                         t, ol.Trr_peak, ol.r_peak, ol.v_peak, ol.g_peak, ol.Sigma_rr, ol.r_shock, ol.fwhm);
             }
+            if (fswp) {
+                Obs oo = measure_outgoing_swp(U, N, x0, dx, t);
+                fprintf(fswp, "%.10g %.10g %.10g %.10g %.10g %.10g %.10g %.10g %.10g %.10g %.10g\n",
+                        t, oo.Trr_peak, oo.r_peak, oo.v_peak, oo.g_peak, oo.w_peak,
+                        oo.Sigma_rr, oo.I_rr, oo.r_centroid, oo.r_shock, oo.fwhm);
+            }
         }
         if (t >= next_snap_t - 1e-12 && snap_idx <= 5) {
             snprintf(ppath, sizeof(ppath), "%s.prof_%d.dat", pref, snap_idx++);
@@ -777,6 +852,7 @@ int main(int argc, char **argv) {
     }
     fclose(fts);
     if (fasym) fclose(fasym);
+    if (fswp) fclose(fswp);
 
     if (strcmp(mode, "sod") == 0 || strcmp(mode, "single_sph_det") == 0 || strcmp(mode, "sph_ambient") == 0) {
         snprintf(ppath, sizeof(ppath), "%s.final.dat", pref);

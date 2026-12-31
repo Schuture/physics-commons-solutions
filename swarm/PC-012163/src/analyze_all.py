@@ -147,6 +147,56 @@ def fit_bpl_paired_diff(w, M_a, M_b, wmin=0.03, wmax=8.0, n_boot=400, seed=12345
         )
     return res
 
+def nonparam_stats_bootstrap(w, M, wmin=0.03, wmax=8.0, n_boot=400, seed=12345):
+    """Non-parametric spectral observables (I_clean, S_peak, w_peak) with realization bootstrap."""
+    n_real = M.shape[0]
+    S_mean = np.mean(M, axis=0)
+    m_cl = (w >= wmin) & (w <= wmax)
+    m_pk = (w >= 0.05) & (w <= 3.0)
+    I_cl = float(np.trapezoid(S_mean[m_cl], np.log(w[m_cl])))
+    ipk = int(np.argmax(S_mean[m_pk]))
+    Spk = float(S_mean[m_pk][ipk])
+    wpk = float(w[m_pk][ipk])
+    rng = np.random.default_rng(seed)
+    Is, Sps, wps = [], [], []
+    for _ in range(n_boot):
+        Sb = np.mean(M[rng.integers(0, n_real, size=n_real)], axis=0)
+        Is.append(float(np.trapezoid(Sb[m_cl], np.log(w[m_cl]))))
+        j = int(np.argmax(Sb[m_pk]))
+        Sps.append(float(Sb[m_pk][j]))
+        wps.append(float(w[m_pk][j]))
+    return dict(
+        wmin=float(wmin), wmax=float(wmax),
+        I_clean=I_cl, I_clean_boot_std=float(np.std(Is, ddof=1)),
+        S_peak=Spk, S_peak_boot_std=float(np.std(Sps, ddof=1)),
+        w_peak=wpk, w_peak_boot_std=float(np.std(wps, ddof=1)),
+    )
+
+def nonparam_paired_diff(w, M_a, M_b, wmin=0.03, wmax=8.0, n_boot=400, seed=12345):
+    """Paired bootstrap differences for non-parametric observables (I_clean, S_peak)."""
+    assert M_a.shape == M_b.shape
+    n_real = M_a.shape[0]
+    Sa, Sb = np.mean(M_a, axis=0), np.mean(M_b, axis=0)
+    m_cl = (w >= wmin) & (w <= wmax)
+    m_pk = (w >= 0.05) & (w <= 3.0)
+    Ia = float(np.trapezoid(Sa[m_cl], np.log(w[m_cl])))
+    Ib = float(np.trapezoid(Sb[m_cl], np.log(w[m_cl])))
+    Spa = float(np.max(Sa[m_pk]))
+    Spb = float(np.max(Sb[m_pk]))
+    rng = np.random.default_rng(seed)
+    dI, dSp = [], []
+    for _ in range(n_boot):
+        idx = rng.integers(0, n_real, size=n_real)
+        Sa_b, Sb_b = np.mean(M_a[idx], axis=0), np.mean(M_b[idx], axis=0)
+        dI.append(float(np.trapezoid(Sa_b[m_cl] - Sb_b[m_cl], np.log(w[m_cl]))))
+        dSp.append(float(np.max(Sa_b[m_pk]) - np.max(Sb_b[m_pk])))
+    sdI = float(np.std(dI, ddof=1)); sdSp = float(np.std(dSp, ddof=1))
+    return dict(
+        wmin=float(wmin), wmax=float(wmax),
+        I_clean=dict(val_a=Ia, val_b=Ib, diff=Ia-Ib, rel_pct=100*(Ia-Ib)/Ib, boot_std=sdI, z_score=(Ia-Ib)/sdI if sdI>0 else np.nan),
+        S_peak=dict(val_a=Spa, val_b=Spb, diff=Spa-Spb, rel_pct=100*(Spa-Spb)/Spb, boot_std=sdSp, z_score=(Spa-Spb)/sdSp if sdSp>0 else np.nan),
+    )
+
 def sod_exact(x, t=0.4, cs2=1/3, pL=10.0, pR=1.0, x0=0.5):
     cs = np.sqrt(cs2)
     def f_star(ps):

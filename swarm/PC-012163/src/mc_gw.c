@@ -7,8 +7,8 @@
  *  - Phase-demodulated 1D lookup table for D(y) = exp(-i*y)*E_1(-i*y) with
  *    high-order Simpson contour quadrature (accurate to <1e-6 for y in [1e-6, 1e4]),
  *    eliminating oscillatory interpolation error at large y.
- *  - High-accuracy 2D lookup table (512 x 129) for phase-demodulated I_post(w*Rc, cth)
- *    with exact Filon quadrature + 256-point Simpson Laplace-rotated tail.
+ *  - High-accuracy 2D lookup table (256 x 65) for phase-demodulated I_post(w*Rc, cth)
+ *    with exact Filon quadrature + 128-panel Simpson Laplace-rotated tail.
  *  - Shared single sincos(aR) and hoisted base-phase rotation per bubble; zero log()
  *    or redundant trig calls inside the frequency loop.
  *  - Supports both single-mode and paired multi-mode (`batch`) execution on identical
@@ -421,7 +421,12 @@ static void parse_single_mode(ModeSpec *ms, const char *mode, const char *out_pa
     snprintf(ms->name, sizeof(ms->name), "%s", mode);
     snprintf(ms->mode_str, sizeof(ms->mode_str), "%s", mode);
     snprintf(ms->out_path, sizeof(ms->out_path), "%s", out_path);
-    snprintf(ms->real_path, sizeof(ms->real_path), "%s.real.dat", out_path);
+    size_t oplen = strlen(out_path);
+    if (oplen > 4 && strcmp(out_path + oplen - 4, ".dat") == 0) {
+        snprintf(ms->real_path, sizeof(ms->real_path), "%.*s.real.dat", (int)(oplen - 4), out_path);
+    } else {
+        snprintf(ms->real_path, sizeof(ms->real_path), "%s.real.dat", out_path);
+    }
     double cs = 1.0 / sqrt(3.0);
     ms->va = 1.0;
     ms->do_tail = do_tail;
