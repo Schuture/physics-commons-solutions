@@ -326,7 +326,22 @@ def window_summary(df, T_lo, T_hi, ens, P_target=0.0, ti_meta=None, n_boot=500, 
     t_pr = float(sub["t_prod_lj"].iloc[0]) if "t_prod_lj" in sub.columns else np.nan
     min_teq_over_tau = float(t_eq / tau_max) if (np.isfinite(t_eq) and tau_max > 0) else np.nan
     min_tprod_over_tau = float(t_pr / tau_max) if (np.isfinite(t_pr) and tau_max > 0) else np.nan
-    q6_max = float(sub["Q6_IS"].max()) if "Q6_IS" in sub.columns else np.nan
+    q6_max_mean = float(sub["Q6_IS"].max()) if "Q6_IS" in sub.columns else np.nan
+    if "Q6_max_indep" in sub.columns:
+        q6_max_indep = float(sub["Q6_max_indep"].max())
+    elif "Q6_hot" in sub.columns and "Q6_ann" in sub.columns:
+        q6_max_indep = float(max(sub["Q6_hot"].max(), sub["Q6_ann"].max()))
+    else:
+        q6_max_indep = q6_max_mean
+    q6_max = q6_max_indep
+
+    tau_min_indep = tau_min
+    if "tau_hot" in sub.columns and "tau_ann" in sub.columns:
+        th = sub["tau_hot"].values
+        ta = sub["tau_ann"].values
+        pos_ind = np.concatenate([th[th > 0], ta[ta > 0]])
+        if len(pos_ind) > 0:
+            tau_min_indep = float(np.min(pos_ind))
 
     # Hot-vs-anneal independent-start z-scores (RMS and max across window points)
     indep = {}
@@ -391,12 +406,14 @@ def window_summary(df, T_lo, T_hi, ens, P_target=0.0, ti_meta=None, n_boot=500, 
         R_ln_fl_harm=_safe_ratio(-dlnGfl_dlnT, dlnsch_dlnT) if np.isfinite(dlnGfl_dlnT) else None,
         fdt_ratio=fdt_ratio,
         swap_acc_min=swap_min, swap_acc_med=swap_med, swap_acc_max=swap_max,
-        n_tau_pos=n_tau_pos, tau_min=tau_min, tau_max=tau_max,
+        n_tau_pos=n_tau_pos, tau_min=tau_min, tau_min_indep=tau_min_indep, tau_max=tau_max,
         t_equil_lj=t_eq if np.isfinite(t_eq) else None,
         t_prod_lj=t_pr if np.isfinite(t_pr) else None,
         min_teq_over_tau=min_teq_over_tau if np.isfinite(min_teq_over_tau) else None,
         min_tprod_over_tau=min_tprod_over_tau if np.isfinite(min_tprod_over_tau) else None,
         Q6_max=q6_max if np.isfinite(q6_max) else None,
+        Q6_max_indep=q6_max_indep if np.isfinite(q6_max_indep) else None,
+        Q6_max_mean=q6_max_mean if np.isfinite(q6_max_mean) else None,
         indep_check=indep, aging_check=aging,
     )
 
@@ -454,35 +471,38 @@ def main():
     out_json = sys.argv[2] if len(sys.argv) > 2 else "submission/master_results.json"
 
     # Model registry: NVT MUST precede NPT of each model so exact/isomorph s_anh is mapped from NVT.
-    # Windows match the fully equilibrated, finite-tau_alpha, healthy-PT-swap production ladders.
+    # All 13 paths across the 5 verified amorphous glass-forming models (KA_LJ, KA_WCA, WAHN, IPL12, IPL18)
+    # are restricted strictly to clearly supercooled (tau_alpha >= 3 LJ units), amorphous (individual-run
+    # Q6 <= 0.081), PT-equilibrated windows. Binary 80:20 IPL6 is analyzed separately below as a
+    # crystallization-limited diagnostic (Q6 = 0.13-0.34 at T <= 0.30) and excluded from headline tests.
     specs = [
-        ("KA_LJ NVT (r=1.20)",    "KA_LJ_NVT_r120_N256",  "ti_KA_LJ_N256.csv",  "NVT", 0.0,  0.52, 0.90, None, 1.15, None, None),
-        ("KA_LJ NPT (P=10)",      "KA_LJ_NPT_P10_N256",   "ti_KA_LJ_N256.csv",  "NPT", 10.0, 0.62, 0.98, None, 1.25, None, None),
-        ("KA_LJ NPT (P=0)",       "KA_LJ_NPT_P0_N256",    "ti_KA_LJ_N256.csv",  "NPT", 0.0,  0.36, 0.54, "KA_LJ_P0_anchor_liq_N256", 0.77, None, None),
-        ("KA_WCA NVT (r=1.20)",   "KA_WCA_NVT_r120_N256", "ti_KA_WCA_N256.csv", "NVT", 0.0,  0.37, 0.72, None, 0.95, None, None),
-        ("KA_WCA NPT (P=10)",     "KA_WCA_NPT_P10_N256",  "ti_KA_WCA_N256.csv", "NPT", 10.0, 0.34, 0.53, None, 0.85, None, None),
-        ("WAHN NVT (r=0.75)",     "WAHN_NVT_r075_N256",   "ti_WAHN_N256.csv",   "NVT", 0.0,  0.62, 1.08, None, 1.35, None, None),
-        ("WAHN NPT (P=5)",        "WAHN_NPT_P5_N256",     "ti_WAHN_N256.csv",   "NPT", 5.0,  0.59, 0.88, None, 1.35, None, None),
-        ("WAHN NPT (P=0)",        "WAHN_NPT_P0_N256",     "ti_WAHN_N256.csv",   "NPT", 0.0,  0.40, 0.58, "WAHN_P0_anchor_liq_N256", 0.78, None, None),
-        ("IPL6 NVT (r=1.00)",     "IPL6_NVT_r100_N256",   "ti_IPL6_N256.csv",   "NVT", 0.0,  0.21, 0.40, None, 0.58, None, None),
-        ("IPL6 NPT (P=21)",       "IPL6_NPT_P21_N256",    "ti_IPL6_N256.csv",   "NPT", 21.0, 0.24, 0.40, None, 0.60, None, None),
-        ("IPL12 NVT (r=1.20)",    "IPL12_NVT_r120_N256",  "ti_IPL12_N256.csv",  "NVT", 0.0,  0.84, 1.30, None, 1.65, None, None),
-        ("IPL12 NPT (P=42)",      "IPL12_NPT_P42_N256",   "ti_IPL12_N256.csv",  "NPT", 42.0, 0.78, 1.30, None, 1.65, None, None),
-        ("IPL12 NPT (P=84)",      "IPL12_NPT_P84_N256",   "ti_IPL12_N256.csv",  "NPT", 84.0, 1.35, 2.27, None, 2.88, 12.0, 6.0),
-        ("IPL18 NVT (r=1.20)",    "IPL18_NVT_r120_N256",  "ti_IPL18_N256.csv",  "NVT", 0.0,  1.25, 2.05, None, 2.60, None, None),
-        ("IPL18 NPT (P=50)",      "IPL18_NPT_P50_N256",   "ti_IPL18_N256.csv",  "NPT", 50.0, 1.30, 1.95, None, 2.45, None, None),
+        ("KA_LJ NVT (r=1.20)",    "KA_LJ_NVT_r120_N256",  "ti_KA_LJ_N256.csv",  "NVT", 0.0,  0.52, 0.72, None, 1.15, None, None),
+        ("KA_LJ NPT (P=10)",      "KA_LJ_NPT_P10_N256",   "ti_KA_LJ_N256.csv",  "NPT", 10.0, 0.62, 0.768, None, 1.25, None, None),
+        ("KA_LJ NPT (P=0)",       "KA_LJ_NPT_P0_N256",    "ti_KA_LJ_N256.csv",  "NPT", 0.0,  0.335, 0.424, "KA_LJ_P0_anchor_liq_N256", 0.77, None, None),
+        ("KA_WCA NVT (r=1.20)",   "KA_WCA_NVT_r120_N256", "ti_KA_WCA_N256.csv", "NVT", 0.0,  0.37, 0.56, None, 0.95, None, None),
+        ("KA_WCA NPT (P=10)",     "KA_WCA_NPT_P10_N256",  "ti_KA_WCA_N256.csv", "NPT", 10.0, 0.335, 0.446, None, 0.85, None, None),
+        ("WAHN NVT (r=0.75)",     "WAHN_NVT_r075_N256",   "ti_WAHN_N256.csv",   "NVT", 0.0,  0.62, 0.83, None, 1.35, None, None),
+        ("WAHN NPT (P=5)",        "WAHN_NPT_P5_N256",     "ti_WAHN_N256.csv",   "NPT", 5.0,  0.58, 0.713, None, 1.35, None, None),
+        ("WAHN NPT (P=0)",        "WAHN_NPT_P0_N256",     "ti_WAHN_N256.csv",   "NPT", 0.0,  0.318, 0.398, "WAHN_P0_anchor_liq_N256", 0.71, None, None),
+        ("IPL12 NVT (r=1.20)",    "IPL12_NVT_r120_N256",  "ti_IPL12_N256.csv",  "NVT", 0.0,  0.84, 1.14, None, 1.65, None, None),
+        ("IPL12 NPT (P=42)",      "IPL12_NPT_P42_N256",   "ti_IPL12_N256.csv",  "NPT", 42.0, 0.78, 1.08, None, 1.65, None, None),
+        ("IPL12 NPT (P=84)",      "IPL12_NPT_P84_N256",   "ti_IPL12_N256.csv",  "NPT", 84.0, 1.35, 1.73, None, 2.88, 12.0, 6.0),
+        ("IPL18 NVT (r=1.20)",    "IPL18_NVT_r120_N256",  "ti_IPL18_N256.csv",  "NVT", 0.0,  1.25, 1.58, None, 2.60, None, None),
+        ("IPL18 NPT (P=50)",      "IPL18_NPT_P50_N256",   "ti_IPL18_N256.csv",  "NPT", 50.0, 1.28, 1.66, None, 2.45, None, None),
     ]
 
     results = {}
     dfs = {}
+    ti_metas = {}
+    spec_map = {}
     nvt_anh_fits = {}
 
     print(
-        f"{'Model/Ensemble':20s} | {'T_win':9s} | {'R_IS(sc)':11s} | {'R_IS(sch)':11s} | "
+        f"{'Model/Ensemble':20s} | {'T_win':11s} | {'R_IS(sc)':11s} | {'R_IS(sch)':11s} | "
         f"{'K_IS(sc)':10s} | {'K_IS(sch)':10s} | {'R_SF(sc)':11s} | {'c_c/h':9s} | "
         f"{'cPEL/h':9s} | {'dGB':6s} | {'-dGNA':6s} | {'-ddGth':6s}"
     )
-    print("-" * 155)
+    print("-" * 157)
     for label, pref, tif, ens, P, tlo, thi, anch, tanh_c, ipl_n, t_ti in specs:
         sp = os.path.join(data_dir, f"{pref}_summary.csv")
         tp = os.path.join(data_dir, tif)
@@ -504,8 +524,10 @@ def main():
         sa = spectral_audit(spec_p, tlo, thi) if os.path.exists(spec_p) else {}
         results[label] = dict(window=ws, anh_info=anh_info, spectral=sa)
         dfs[label] = df_full
+        ti_metas[label] = ti_meta
+        spec_map[label] = (ens, P, tlo, thi)
         print(
-            f"{label:20s} | {ws['T_lo']:.2f}-{ws['T_hi']:.2f} | "
+            f"{label:20s} | {ws['T_lo']:.3f}-{ws['T_hi']:.3f} | "
             f"{ws['R_ln_IS']:+5.2f}±{ws['R_ln_IS_err']:4.2f} | "
             f"{ws['R_ln_IS_harm']:+5.2f}±{ws['R_ln_IS_harm_err']:4.2f} | "
             f"{ws['K_G_IS']:+5.1f}±{ws['K_G_IS_err']:4.1f} | "
@@ -517,19 +539,19 @@ def main():
         )
 
     # =========================================================================
-    # LIKE-FOR-LIKE CHI-SQUARE TESTS (SEPARATE NPT vs NVT) -- REVIEWER POINT 1
+    # LIKE-FOR-LIKE CHI-SQUARE TESTS (SEPARATE NPT vs NVT, ALL tau_alpha >= 3)
     # =========================================================================
-    print("\n=== LIKE-FOR-LIKE MATERIAL-INDEPENDENCE TESTS (SEPARATE CONSTANT-P vs CONSTANT-V) ===")
+    print("\n=== LIKE-FOR-LIKE MATERIAL-INDEPENDENCE TESTS (SEPARATE CONSTANT-P vs CONSTANT-V, ALL tau_alpha >= 3) ===")
     npt_all = [k for k in results if "NPT" in k]
     npt_uniq = [k for k in npt_all if "P=84" not in k]  # exclude IPL12 P=84 scaling control duplicate
     npt_posP = [k for k in npt_uniq if "P=0" not in k]  # positive-pressure compressed isobars only
     nvt_all = [k for k in results if "NVT" in k]
     like_for_like = {}
     for gname, gkeys in [
-        ("NPT_unique_8", npt_uniq),
-        ("NPT_posP_6", npt_posP),
-        ("NPT_all_9", npt_all),
-        ("NVT_all_6", nvt_all),
+        ("NPT_unique_7", npt_uniq),
+        ("NPT_posP_5", npt_posP),
+        ("NPT_all_8", npt_all),
+        ("NVT_all_5", nvt_all),
     ]:
         if len(gkeys) < 2:
             continue
@@ -553,15 +575,96 @@ def main():
                 f"range=[{st['min_val']:.3f}, {st['max_val']:.3f}]"
             )
 
+    # Pooled-group contrast tests (P=0 cohesive vs P>0 compressed, NPT vs NVT, and NPT vs R_ln = 1)
+    npt_p0 = [k for k in npt_uniq if "P=0" in k]
+    pooled_contrasts = {}
+    if len(npt_p0) >= 2 and len(npt_posP) >= 2:
+        print("\n=== POOLED-GROUP CONTRASTS (P=0 vs P>0, NPT vs NVT, AND STRICT R_ln = 1 TEST) ===")
+        for mk, ek in [("K_G_IS", "K_G_IS_err"), ("K_G_IS_harm", "K_G_IS_harm_err"),
+                       ("R_ln_IS", "R_ln_IS_err"), ("R_ln_IS_harm", "R_ln_IS_harm_err")]:
+            st0 = chi2_const_test(results, npt_p0, mk, ek)
+            stp = chi2_const_test(results, npt_posP, mk, ek)
+            stv = chi2_const_test(results, nvt_all, mk, ek)
+            sta = like_for_like["NPT_unique_7"][mk]
+            z_p0_pos = (stp["weighted_mean"] - st0["weighted_mean"]) / np.hypot(st0["weighted_mean_se"], stp["weighted_mean_se"])
+            z_npt_nvt = (sta["weighted_mean"] - stv["weighted_mean"]) / np.hypot(sta["weighted_mean_se"], stv["weighted_mean_se"])
+            z_vs_1 = (sta["weighted_mean"] - 1.0) / sta["weighted_mean_se"] if mk.startswith("R_ln") else None
+            z_pos_vs_1 = (stp["weighted_mean"] - 1.0) / stp["weighted_mean_se"] if mk.startswith("R_ln") else None
+            pooled_contrasts[mk] = dict(
+                p0_mean=st0["weighted_mean"], p0_se=st0["weighted_mean_se"],
+                posP_mean=stp["weighted_mean"], posP_se=stp["weighted_mean_se"],
+                nvt_mean=stv["weighted_mean"], nvt_se=stv["weighted_mean_se"],
+                z_p0_vs_posP=float(z_p0_pos), z_npt_vs_nvt=float(z_npt_nvt),
+                z_npt_vs_unity=float(z_vs_1) if z_vs_1 is not None else None,
+                z_posP_vs_unity=float(z_pos_vs_1) if z_pos_vs_1 is not None else None,
+            )
+            u_str = f" | z(all7 vs 1)={z_vs_1:+.1f}, z(posP5 vs 1)={z_pos_vs_1:+.1f}" if z_vs_1 is not None else ""
+            print(
+                f"  {mk:13s}: P=0 {st0['weighted_mean']:.3f}±{st0['weighted_mean_se']:.3f} vs "
+                f"P>0 {stp['weighted_mean']:.3f}±{stp['weighted_mean_se']:.3f} [z={z_p0_pos:+.2f}] | "
+                f"NPT vs NVT({stv['weighted_mean']:.3f}±{stv['weighted_mean_se']:.3f}) [z={z_npt_nvt:+.2f}]{u_str}"
+            )
+
+    # Leave-one-path-out (LOO) jackknife sensitivity audit on NPT_unique_7
+    loo_audit = {}
+    print("\n=== LEAVE-ONE-PATH-OUT (LOO) JACKKNIFE AUDIT ON NPT_unique_7 ===")
+    for drop_k in npt_uniq:
+        sub_keys = [k for k in npt_uniq if k != drop_k]
+        st_k = chi2_const_test(results, sub_keys, "K_G_IS", "K_G_IS_err")
+        st_kh = chi2_const_test(results, sub_keys, "K_G_IS_harm", "K_G_IS_harm_err")
+        st_r = chi2_const_test(results, sub_keys, "R_ln_IS", "R_ln_IS_err")
+        loo_audit[drop_k] = dict(
+            K_G_IS_chi2=st_k["chi2"], K_G_IS_p=st_k["p_value"],
+            K_G_IS_harm_chi2=st_kh["chi2"], K_G_IS_harm_p=st_kh["p_value"],
+            R_ln_IS_chi2=st_r["chi2"], R_ln_IS_p=st_r["p_value"],
+        )
+        print(
+            f"  Drop {drop_k:18s}: K_G(sc) chi2={st_k['chi2']:5.2f} (p={st_k['p_value']:.2e}) | "
+            f"K_G(sch) chi2={st_kh['chi2']:5.2f} (p={st_kh['p_value']:.2e}) | "
+            f"R_ln(sc) chi2={st_r['chi2']:5.2f} (p={st_r['p_value']:.2e})"
+        )
+
+    # Stricter tau_alpha >= 5.0 robustness check across all paths
+    print("\n=== ROBUSTNESS CHECK: STRICTER SUPERCOOLED THRESHOLD (tau_alpha >= 5.0) ===")
+    tau5_res = {}
+    for label in results:
+        ens, P, tlo, thi = spec_map[label]
+        df_full = dfs[label]
+        sub = df_full[(df_full["T"] >= tlo - 1e-6) & (df_full["T"] <= thi + 1e-6)]
+        sub5 = sub[sub["tau_alpha"] >= 5.0]
+        if len(sub5) >= 3:
+            w5 = window_summary(df_full, float(sub5["T"].min()), float(sub5["T"].max()), ens, P, ti_meta=ti_metas[label])
+            tau5_res[label] = dict(window=w5)
+            print(
+                f"  {label:20s} ({w5['n_pts']} pts, tau={w5['tau_min']:.1f}-{w5['tau_max']:.1f}): "
+                f"R_IS={w5['R_ln_IS']:+.2f}±{w5['R_ln_IS_err']:.2f} (h={w5['R_ln_IS_harm']:+.2f}±{w5['R_ln_IS_harm_err']:.2f}) | "
+                f"K_IS={w5['K_G_IS']:+.1f}±{w5['K_G_IS_err']:.1f} (h={w5['K_G_IS_harm']:+.1f}±{w5['K_G_IS_harm_err']:.1f})"
+            )
+    tau5_tests = {}
+    for gname, gkeys in [
+        ("NPT_unique_tau5", [k for k in npt_uniq if k in tau5_res]),
+        ("NPT_posP_tau5", [k for k in npt_posP if k in tau5_res]),
+        ("NVT_tau5", [k for k in nvt_all if k in tau5_res]),
+    ]:
+        if len(gkeys) >= 2:
+            tau5_tests[gname] = {}
+            print(f"  [{gname}, n={len(gkeys)}]")
+            for mk, ek in [("R_ln_IS", "R_ln_IS_err"), ("R_ln_IS_harm", "R_ln_IS_harm_err"),
+                           ("K_G_IS", "K_G_IS_err"), ("K_G_IS_harm", "K_G_IS_harm_err")]:
+                st = chi2_const_test(tau5_res, gkeys, mk, ek)
+                tau5_tests[gname][mk] = st
+                print(f"    {mk:13s}: wmean={st['weighted_mean']:6.3f}±{st['weighted_mean_se']:.3f} | chi2={st['chi2']:6.2f} (dof={st['dof']}, p={st['p_value']:.2e})")
+
     # Specific well-determined like-for-like pairwise contrasts (never dividing by near-zero values!)
     pairwise_contrasts = []
     contrast_pairs = [
         ("KA_LJ NPT (P=0)",   "KA_LJ NPT (P=10)",   "Same liquid (KA_LJ), P=0 vs P=10"),
         ("WAHN NPT (P=0)",    "WAHN NPT (P=5)",     "Same liquid (WAHN), P=0 vs P=5"),
         ("KA_LJ NPT (P=10)",  "KA_WCA NPT (P=10)",  "Matched pressure P=10, KA_LJ vs KA_WCA"),
-        ("KA_LJ NPT (P=0)",   "KA_WCA NPT (P=10)",  "NPT range: KA_LJ P=0 vs KA_WCA P=10"),
-        ("IPL6 NPT (P=21)",   "KA_WCA NPT (P=10)",  "Compressed NPT: soft IPL6 vs steep KA_WCA"),
-        ("IPL6 NPT (P=21)",   "IPL12 NPT (P=42)",   "Compressed IPL NPT: n=6 vs n=12"),
+        ("KA_LJ NPT (P=0)",   "KA_WCA NPT (P=10)",  "NPT contrast: KA_LJ P=0 vs KA_WCA P=10"),
+        ("IPL12 NPT (P=42)",  "KA_WCA NPT (P=10)",  "Compressed NPT: IPL12 P=42 vs KA_WCA P=10"),
+        ("IPL12 NPT (P=42)",  "WAHN NPT (P=5)",     "Compressed NPT: IPL12 P=42 vs WAHN P=5"),
+        ("IPL12 NPT (P=42)",  "IPL18 NPT (P=50)",   "Compressed IPL NPT: n=12 vs n=18"),
         ("IPL12 NPT (P=42)",  "IPL12 NPT (P=84)",   "IPL12 scaling control: P=42 vs P=84"),
     ]
     print("\n  [Key Like-for-Like Pairwise Contrasts]")
@@ -579,15 +682,15 @@ def main():
                 rstr = f"({rat:.2f}x)" if np.isfinite(rat) else ""
                 parts.append(f"{mk}: {v1:.2f}±{e1:.2f} vs {v2:.2f}±{e2:.2f} [z={z:+.1f}]{rstr}")
             pairwise_contrasts.append(entry)
-            print(f"    {desc:40s} | " + " | ".join(parts))
+            print(f"    {desc:42s} | " + " | ".join(parts))
 
     # =========================================================================
     # EQUILIBRATION, TAU_ALPHA, SWAP ACCEPTANCE, AGING & INDEPENDENT-START AUDIT
     # =========================================================================
-    print("\n=== EQUILIBRATION AUDIT (tau_alpha, PT swap_acc, aging, hot-vs-anneal, Q6, FDT) ===")
+    print("\n=== EQUILIBRATION AUDIT (tau_alpha, PT swap_acc, aging, hot-vs-anneal, individual-run Q6_max, FDT) ===")
     print(
         f"{'Model/Ensemble':20s} | {'tau>0':5s} | {'tau_range':13s} | {'t_eq/tau':8s} | {'t_pr/tau':8s} | "
-        f"{'swap_int':11s} | {'Q6_max':6s} | {'FDT':5s} | {'z_ind(ep/eI/GI/sh)':18s} | {'z_age(ep/GI)':12s}"
+        f"{'swap_int':11s} | {'Q6_ind':6s} | {'FDT':5s} | {'z_rms(ep/eI/GI/sh)':18s} | {'z_max(ep/eI/GI)':15s} | {'z_age(ep/GI)':12s}"
     )
     tot_pts = 0
     tot_tau_pos = 0
@@ -598,16 +701,17 @@ def main():
         ic = w["indep_check"]
         ag = w["aging_check"]
         z_ind_s = f"{ic.get('z_rms_epot',0):.2f}/{ic.get('z_rms_eIS',0):.2f}/{ic.get('z_rms_GIS',0):.2f}/{ic.get('z_rms_sharm',0):.2f}"
+        z_max_s = f"{ic.get('z_max_epot',0):.2f}/{ic.get('z_max_eIS',0):.2f}/{ic.get('z_max_GIS',0):.2f}"
         z_age_s = f"{ag.get('z_rms_epot',0):.2f}/{ag.get('z_rms_GIS',0):.2f}"
         teq_s = f"{w['min_teq_over_tau']:7.1f}x" if w["min_teq_over_tau"] is not None else "    n/a "
         tpr_s = f"{w['min_tprod_over_tau']:7.1f}x" if w["min_tprod_over_tau"] is not None else "    n/a "
-        q6_s = f"{w['Q6_max']:.4f}" if w["Q6_max"] is not None else "   n/a"
+        q6_s = f"{w['Q6_max_indep']:.4f}" if w["Q6_max_indep"] is not None else "   n/a"
         print(
             f"{label:20s} | {w['n_tau_pos']:2d}/{w['n_pts']:2d} | {w['tau_min']:5.1f}-{w['tau_max']:6.1f} | "
             f"{teq_s} | {tpr_s} | {w['swap_acc_min']:5.2f}-{w['swap_acc_max']:5.2f} | "
-            f"{q6_s} | {w['fdt_ratio']:5.2f} | {z_ind_s:18s} | {z_age_s:12s}"
+            f"{q6_s} | {w['fdt_ratio']:5.2f} | {z_ind_s:18s} | {z_max_s:15s} | {z_age_s:12s}"
         )
-    print(f"  TOTAL WINDOW POINTS WITH FINITE MEASURED tau_alpha: {tot_tau_pos} / {tot_pts}")
+    print(f"  TOTAL WINDOW POINTS WITH FINITE MEASURED tau_alpha >= 3: {tot_tau_pos} / {tot_pts}")
 
     # Elasticity-definition sensitivity comparison (G_IS vs G_SF vs G_pl_acf vs G_fluct)
     print("\n=== ELASTICITY-DEFINITION SENSITIVITY (G_IS vs G_SF vs direct G_pl_acf vs in-basin G_fluct) ===")
@@ -710,15 +814,33 @@ def main():
         chi2_g = float(np.sum(np.array(z_gis_list) ** 2))
         chi2_sch = float(np.sum(np.array(z_sch_list) ** 2))
         chi2_sc = float(np.sum(np.array(z_sc_list) ** 2))
+        chi2_g5 = float(np.sum(np.array(z_gis_list[:5]) ** 2))
+        chi2_sc5 = float(np.sum(np.array(z_sc_list[:5]) ** 2))
+        w42_7 = window_summary(d42, 0.78, 1.30, "NPT", 42.0, ti_meta=ti_metas["IPL12 NPT (P=42)"])
+        w84_7 = window_summary(d84, 1.35, 2.27, "NPT", 84.0, ti_meta=ti_metas["IPL12 NPT (P=84)"])
+        w84_5 = window_summary(d84, 1.35, 1.90, "NPT", 84.0, ti_meta=ti_metas["IPL12 NPT (P=84)"])
         print(
             f"  Pointwise chi2 (7 pts): GIS/P chi2={chi2_g:.2f} (p={chi2_dist.sf(chi2_g,7):.2f}) | "
             f"s_c_harm chi2={chi2_sch:.2f} (p={chi2_dist.sf(chi2_sch,7):.2f}) | "
-            f"s_c chi2={chi2_sc:.2f} (p={chi2_dist.sf(chi2_sc,7):.2f})"
+            f"s_c chi2={chi2_sc:.2f} (p={chi2_dist.sf(chi2_sc,7):.2f})\n"
+            f"  Pointwise chi2 (5 supercooled pts T42=0.78-1.08): GIS/P chi2={chi2_g5:.2f} (p={chi2_dist.sf(chi2_g5,5):.2f}) | "
+            f"s_c chi2={chi2_sc5:.2f} (p={chi2_dist.sf(chi2_sc5,5):.2f})\n"
+            f"  7-pt window ratios: R_IS(sc)={w42_7['R_ln_IS']:.2f}±{w42_7['R_ln_IS_err']:.2f} vs {w84_7['R_ln_IS']:.2f}±{w84_7['R_ln_IS_err']:.2f} | "
+            f"R_IS(sch)={w42_7['R_ln_IS_harm']:.2f}±{w42_7['R_ln_IS_harm_err']:.2f} vs {w84_7['R_ln_IS_harm']:.2f}±{w84_7['R_ln_IS_harm_err']:.2f}\n"
+            f"  5-pt matched supercooled ratios: R_IS(sc)={results['IPL12 NPT (P=42)']['window']['R_ln_IS']:.2f}±{results['IPL12 NPT (P=42)']['window']['R_ln_IS_err']:.2f} vs "
+            f"{w84_5['R_ln_IS']:.2f}±{w84_5['R_ln_IS_err']:.2f} | "
+            f"R_IS(sch)={results['IPL12 NPT (P=42)']['window']['R_ln_IS_harm']:.2f}±{results['IPL12 NPT (P=42)']['window']['R_ln_IS_harm_err']:.2f} vs "
+            f"{w84_5['R_ln_IS_harm']:.2f}±{w84_5['R_ln_IS_harm_err']:.2f}"
         )
         ipl12_control["rows"] = rows_ctrl
         ipl12_control["chi2_GIS_P"] = chi2_g
         ipl12_control["chi2_sch"] = chi2_sch
         ipl12_control["chi2_sc"] = chi2_sc
+        ipl12_control["chi2_GIS_P_5pt"] = chi2_g5
+        ipl12_control["chi2_sc_5pt"] = chi2_sc5
+        ipl12_control["window_P42_7pt"] = w42_7
+        ipl12_control["window_P84_7pt"] = w84_7
+        ipl12_control["window_P84_5pt_matched"] = w84_5
 
     print("\n=== SPECTRAL SOFT-MODE AUDIT (LOW-FREQUENCY SOFT MODES vs BULK SPECTRUM) ===")
     for label, entry in results.items():
@@ -759,34 +881,92 @@ def main():
                 pred_gap_sch=gap_pred_sch, obs_gap_IS_sch=gap_obs_IS_h, err_IS_sch=gap_err_IS_h,
             ))
 
-    # N=500 full-TI convergence check (KA_LJ NPT P=10)
-    n500_kalj = os.path.join(data_dir, "conv", "KA_LJ_NPT_P10_N500_summary.csv")
+    # N=500 full-TI convergence checks (KA_LJ NPT P=10):
+    # (1) Legacy coarse-TI 3-point run (missing T=1.25, 2.60 TI nodes; swap_acc=0; tau_alpha=0 at T=0.62)
+    # (2) Upgraded equilibrated PT-swapped dense-TI run (6 supercooled points T=0.62-0.83 + full TI leg)
     n500_ti = os.path.join(data_dir, "conv", "ti_KA_LJ_N500.csv")
-    n500_summary = None
-    if os.path.exists(n500_kalj) and os.path.exists(n500_ti) and "KA_LJ" in nvt_anh_fits:
-        df500, _, ti500 = integrate_entropy_pchip(
-            load_csv(n500_kalj), load_csv(n500_ti), "NPT", 10.0, None, N_part=500,
+    n500_legacy = None
+    n500_eq = None
+    n500_eq_wide = None
+    n500_kalj_old = os.path.join(data_dir, "conv", "KA_LJ_NPT_P10_N500_summary.csv")
+    if os.path.exists(n500_kalj_old) and os.path.exists(n500_ti) and "KA_LJ" in nvt_anh_fits:
+        df500_old, _, ti500_old = integrate_entropy_pchip(
+            load_csv(n500_kalj_old), load_csv(n500_ti), "NPT", 10.0, None, N_part=500,
             nvt_anh_fit=nvt_anh_fits["KA_LJ"], model_key="KA_LJ",
         )
-        w500 = window_summary(df500, 0.62, 0.98, "NPT", 10.0, ti_meta=ti500)
-        n500_summary = w500
+        w500_old = window_summary(df500_old, 0.62, 0.98, "NPT", 10.0, ti_meta=ti500_old)
+        n500_legacy = w500_old
         print(
-            f"\n=== N=500 FULL-TI CONVERGENCE CHECK (KA_LJ NPT P=10, T=0.62-0.98) ===\n"
-            f"  N=500: s_c_mid={w500['s_c_mid']:.3f} (s_c_h={w500['s_c_harm_mid']:.3f}) | "
-            f"G_IS_mid={w500['G_IS_mid']:.2f} | R_IS(sc)={w500['R_ln_IS']:+.2f}±{w500['R_ln_IS_err']:.2f} "
-            f"(sch={w500['R_ln_IS_harm']:+.2f}±{w500['R_ln_IS_harm_err']:.2f}) | "
-            f"K_IS(sc)={w500['K_G_IS']:+.1f}±{w500['K_G_IS_err']:.1f} | "
-            f"dGB/dT={w500['dGB_dT']:+.2f} | deIS/dT={w500['deIS_dT']:+.4f}"
+            f"\n=== N=500 LEGACY COARSE-TI CHECK (KA_LJ NPT P=10, 3 pts T=0.62-0.98, swap=0, tau(0.62)=0) ===\n"
+            f"  N=500 (legacy): s_c_mid={w500_old['s_c_mid']:.3f} (s_c_h={w500_old['s_c_harm_mid']:.3f}) | "
+            f"G_IS_mid={w500_old['G_IS_mid']:.2f} | R_IS(sc)={w500_old['R_ln_IS']:+.2f}±{w500_old['R_ln_IS_err']:.2f} "
+            f"(sch={w500_old['R_ln_IS_harm']:+.2f}±{w500_old['R_ln_IS_harm_err']:.2f}) | "
+            f"K_IS(sc)={w500_old['K_G_IS']:+.1f}±{w500_old['K_G_IS_err']:.1f} | "
+            f"tau>0: {w500_old['n_tau_pos']}/{w500_old['n_pts']} | dGB/dT={w500_old['dGB_dT']:+.2f} | deIS/dT={w500_old['deIS_dT']:+.4f}"
         )
+
+    n500_kalj_eq = os.path.join(data_dir, "conv", "KA_LJ_NPT_P10_N500_eq_summary.csv")
+    if os.path.exists(n500_kalj_eq) and os.path.exists(n500_ti) and "KA_LJ" in nvt_anh_fits:
+        df500_eq, _, ti500_eq = integrate_entropy_pchip(
+            load_csv(n500_kalj_eq), load_csv(n500_ti), "NPT", 10.0, None, N_part=500,
+            nvt_anh_fit=nvt_anh_fits["KA_LJ"], model_key="KA_LJ",
+        )
+        w500_eq = window_summary(df500_eq, 0.62, 0.78, "NPT", 10.0, ti_meta=ti500_eq)
+        w500_eq_wide = window_summary(df500_eq, 0.62, 0.98, "NPT", 10.0, ti_meta=ti500_eq)
+        n500_eq = w500_eq
+        n500_eq_wide = w500_eq_wide
+        print(
+            f"\n=== N=500 EQUILIBRATED PT + DENSE-TI CHECK (KA_LJ NPT P=10, T=0.62-0.78, all tau>=3.8) ===\n"
+            f"  N=500 (eq, 0.62-0.78): tau={w500_eq['tau_min']:.1f}-{w500_eq['tau_max']:.1f} ({w500_eq['n_tau_pos']}/{w500_eq['n_pts']}) | "
+            f"swap={w500_eq['swap_acc_min']:.2f}-{w500_eq['swap_acc_max']:.2f} | Q6_max={w500_eq['Q6_max']:.4f} | "
+            f"s_c_mid={w500_eq['s_c_mid']:.3f} | G_IS_mid={w500_eq['G_IS_mid']:.2f} | "
+            f"R_IS(sc)={w500_eq['R_ln_IS']:+.2f}±{w500_eq['R_ln_IS_err']:.2f} (sch={w500_eq['R_ln_IS_harm']:+.2f}±{w500_eq['R_ln_IS_harm_err']:.2f}) | "
+            f"K_IS(sc)={w500_eq['K_G_IS']:+.1f}±{w500_eq['K_G_IS_err']:.1f} | dGB/dT={w500_eq['dGB_dT']:+.2f} | deIS/dT={w500_eq['deIS_dT']:+.4f}\n"
+            f"  N=500 (eq, 0.62-0.98): R_IS(sc)={w500_eq_wide['R_ln_IS']:+.2f}±{w500_eq_wide['R_ln_IS_err']:.2f} (sch={w500_eq_wide['R_ln_IS_harm']:+.2f}±{w500_eq_wide['R_ln_IS_harm_err']:.2f}) | "
+            f"K_IS(sc)={w500_eq_wide['K_G_IS']:+.1f}±{w500_eq_wide['K_G_IS_err']:.1f}"
+        )
+
+    # IPL6 Crystallization Diagnostic (explains why IPL6 is excluded from the amorphous supercooled headline)
+    ipl6_diag = {}
+    print("\n=== IPL6 CRYSTALLIZATION DIAGNOSTIC (EXCLUDED FROM AMORPHOUS SUPERCOOLED HEADLINE) ===")
+    for tag, pref in [("IPL6 NVT (r=1.00)", "IPL6_NVT"), ("IPL6 NPT (P=21)", "IPL6_NPT_P21")]:
+        hf = os.path.join(data_dir, "indep_runs", f"{pref}_hot_summary.csv")
+        af = os.path.join(data_dir, "indep_runs", f"{pref}_anneal_summary.csv")
+        if os.path.exists(hf) and os.path.exists(af):
+            dh = load_csv(hf).sort_values("T").reset_index(drop=True)
+            da = load_csv(af).sort_values("T").reset_index(drop=True)
+            rows6 = []
+            print(f"  [{tag}]")
+            for i in range(min(len(dh), len(da))):
+                rh, ra = dh.iloc[i], da.iloc[i]
+                zep = float((rh["epot"] - ra["epot"]) / max(np.hypot(rh["epot_err"], ra["epot_err"]), 1e-9))
+                zei = float((rh["e_IS"] - ra["e_IS"]) / max(np.hypot(rh["e_IS_err"], ra["e_IS_err"]), 1e-9))
+                rows6.append(dict(
+                    T=float(rh["T"]), Q6_hot=float(rh["Q6_IS"]), Q6_ann=float(ra["Q6_IS"]),
+                    Q6_max_indep=float(max(rh["Q6_IS"], ra["Q6_IS"])),
+                    tau_hot=float(rh["tau_alpha"]), tau_ann=float(ra["tau_alpha"]),
+                    z_epot=zep, z_eIS=zei,
+                ))
+                print(
+                    f"    T={rh['T']:.3f} | Q6(h/a)={rh['Q6_IS']:.3f}/{ra['Q6_IS']:.3f} | "
+                    f"tau(h/a)={rh['tau_alpha']:5.1f}/{ra['tau_alpha']:5.1f} | z(ep/eIS)={zep:+.2f}/{zei:+.2f}"
+                )
+            ipl6_diag[tag] = rows6
 
     out_payload = dict(
         models=results,
         like_for_like=like_for_like,
+        pooled_contrasts=pooled_contrasts,
+        loo_jackknife_audit=loo_audit,
+        tau5_robustness=dict(models=tau5_res, tests=tau5_tests),
         pairwise_contrasts=pairwise_contrasts,
         path_checks=path_checks,
         ipl12_control=ipl12_control,
         isomorph_checks=iso_checks,
-        n500_kalj_p10=n500_summary,
+        n500_kalj_p10_legacy=n500_legacy,
+        n500_kalj_p10_eq=n500_eq,
+        n500_kalj_p10_eq_wide=n500_eq_wide,
+        ipl6_crystallization_diagnostic=ipl6_diag,
     )
     with open(out_json, "w") as f:
         json.dump(out_payload, f, indent=2)

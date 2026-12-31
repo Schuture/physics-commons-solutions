@@ -72,7 +72,7 @@ def merge_pair(hot_prefix, ann_prefix, out_prefix, ti_prefix=None):
         else:
             out[c] = 0.5 * (dh[c].values + da[c].values)
 
-    # Append explicit hot-vs-anneal columns for independent-start audit
+    # Append explicit hot-vs-anneal columns for independent-start & amorphousness audit
     for col, tag in [
         ("epot", "epot"), ("htot", "htot"), ("rho", "rho"),
         ("e_IS", "eIS"), ("G_IS", "GIS"), ("s_harm", "sharm"), ("tau_alpha", "tau")
@@ -81,6 +81,10 @@ def merge_pair(hot_prefix, ann_prefix, out_prefix, ti_prefix=None):
         out[f"{tag}_ann"] = da[col].values
         if f"{col}_err" in dh.columns:
             out[f"{tag}_se_indep"] = np.sqrt(dh[f"{col}_err"].values ** 2 + da[f"{col}_err"].values ** 2)
+    if "Q6_IS" in dh.columns and "Q6_IS" in da.columns:
+        out["Q6_hot"] = dh["Q6_IS"].values
+        out["Q6_ann"] = da["Q6_IS"].values
+        out["Q6_max_indep"] = np.maximum(dh["Q6_IS"].values, da["Q6_IS"].values)
 
     ti_hdr = ""
     if ti_prefix is not None:
@@ -99,6 +103,10 @@ def merge_pair(hot_prefix, ann_prefix, out_prefix, ti_prefix=None):
             dti[f"{tag}_ann"] = dti[col].values
             if f"{col}_err" in dti.columns:
                 dti[f"{tag}_se_indep"] = dti[f"{col}_err"].values
+        if "Q6_IS" in dti.columns:
+            dti["Q6_hot"] = dti["Q6_IS"].values
+            dti["Q6_ann"] = dti["Q6_IS"].values
+            dti["Q6_max_indep"] = dti["Q6_IS"].values
         out = pd.concat([out, dti[out.columns]], ignore_index=True).sort_values("T").reset_index(drop=True)
 
     out_sum = out_prefix + "_summary.csv"
