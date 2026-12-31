@@ -629,7 +629,7 @@ def make_deep_checks_figure(res, out_png):
     xq = np.arange(len(q_specs))
     wq = 0.25
     colors = {"XS": "#1f77b4", "O": "#7f7f7f", "XN": "#2ca02c"}
-    labels = {"XS": r"$X_S$ (limiting in A,B)", "O": r"O-line $O$", "XN": r"$X_N$ (4-dom sep in A)"}
+    labels = {"XS": r"$X_S$ (island-bounding in A,B)", "O": r"O-line $O$", "XN": r"$X_N$ (4-dom sep in A; $3\,R_E$ in B)"}
     for idx_l, lbl in enumerate(["XS", "O", "XN"]):
         q_vals = []
         jep_vals = []

@@ -224,56 +224,114 @@ def make_timeline_plot(res_s0, res_s05, res_s10, fb_recs, title, out_path,
     plt.close(fig)
 
 
-def make_flux_budget_and_sep4_plot(fb_data, out_path):
-    """2x3 summary figure across Events A, B, C:
-    Top row: z_XN, z_O, z_XS vs global 4-domain topological separator z_sep4(t).
-    Bottom row: dPhi_pol/dt vs V_XS-V_O, V_XN-V_O, V_Xlim-V_O, and V_O.
+def make_flux_budget_and_sep4_plot(fb_data, out_path, audit_data=None):
+    """3x3 summary figure across Events A, B, C:
+    Row 1: z_XN, z_O, z_XS vs global 4-domain topological separator z_sep4(t)
+           (showing both 3 R_E and unclipped 8 R_E northern crest in Event B).
+    Row 2: Northern vs southern flux differences Phi_N, Phi_S, Phi_pol, and
+           intervening sheath flux Phi_N - Phi_S.
+    Row 3: Two-sided voltages dPhi_pol/dt vs V_XS-V_O, V_XN-V_O, V_Xlim-V_O, V_O,
+           with shading marking the early V_XN-V_O > V_XS-V_O phase.
     """
     specs = [
-        ("EventA_isolated_raw", "Event A (isolated virgin, $z_O \\geq 1 R_E$)", 1048, 1078, 1061.0),
-        ("EventB_raw", "Event B (southward, active trough)", 1100, 1142, 1125.0),
-        ("EventC_raw", "Event C (subsolar, active sheet)", 1180, 1212, 1192.0),
+        ("EventA_isolated_raw", "Event A (isolated virgin, $z_O \\geq 1 R_E$)", 1048, 1078, 1061.0, (1052.0, 1064.5)),
+        ("EventB_raw", "Event B (southward, active trough)", 1100, 1142, 1125.0, (1112.0, 1131.5)),
+        ("EventC_raw", "Event C (subsolar, active sheet)", 1180, 1212, 1192.0, None),
     ]
-    fig, axes = plt.subplots(2, 3, figsize=(13.5, 6.8), sharex="col")
-    for col, (key, title, t0, t1, t10) in enumerate(specs):
+    fig, axes = plt.subplots(3, 3, figsize=(13.8, 9.4), sharex="col")
+    for col, (key, title, t0, t1, t10, xn_band) in enumerate(specs):
         recs = [r for r in fb_data["events"][key] if t0 - 0.5 <= r["t"] <= t1 + 0.5]
         t = np.array([r["t"] for r in recs])
-        def arr(k):
-            return np.array([np.nan if r[k] is None else float(r[k]) for r in recs])
+        def arr(k, src=recs):
+            return np.array([np.nan if r[k] is None else float(r[k]) for r in src])
         zxs, zo, zxn, zs4 = arr("z_XS_wt"), arr("z_O_wt"), arr("z_XN_wt"), arr("z_sep4_med_RE")
         phi = arr("phi_pol_MWb")
+        phi_s = arr("phi_S_MWb")
+        phi_n = arr("phi_N_MWb")
         dphi = np.gradient(phi, t) * 1e3
         vo, vxno, vxso, vxl = arr("V_O_kV"), arr("V_XN_minus_O_kV"), arr("V_XS_minus_O_kV"), arr("V_Xlim_minus_O_kV")
 
+        # Optional unclipped 8 R_E northern crest overlay for Event B
+        b8_recs = None
+        if col == 1 and audit_data is not None and "EventB_raw_cr8_unclipped" in audit_data.get("series", {}):
+            b8_recs = [r for r in audit_data["series"]["EventB_raw_cr8_unclipped"] if t0 - 0.5 <= r["t"] <= t1 + 0.5]
+            t8 = np.array([r["t"] for r in b8_recs])
+
+        # Row 0: z positions vs 4-domain separator
         ax = axes[0, col]
         ax.plot(t, zs4, "c-", lw=2.8, alpha=0.85, label=r"4-domain sep $z_{\mathrm{sep},4}$")
-        ax.plot(t, zxn, "^--", color="#2ca02c", lw=1.4, ms=3.5, label=r"Northern crest $z_{X,N}$")
-        ax.plot(t, zo, "o-", color="#7f7f7f", lw=1.5, ms=3.2, label=r"O-line $z_O$")
-        ax.plot(t, zxs, "v-", color="#1f77b4", lw=1.8, ms=3.8, label=r"Southern crest $z_{X,S}$")
+        l_xn3, = ax.plot(t, zxn, "^--", color="#2ca02c", lw=1.4, ms=3.2,
+                         label=(r"$z_{X,N}$ ($3\,R_E$ win)" if col == 1 else r"Northern crest $z_{X,N}$"))
+        l_xn8 = None
+        if b8_recs is not None:
+            l_xn8, = ax.plot(t8, arr("z_XN_wt", b8_recs), "o:", color="#006400", lw=1.5, ms=2.6,
+                             label=r"$z_{X,N}$ (unclipped $8\,R_E$)")
+        ax.plot(t, zo, "o-", color="#7f7f7f", lw=1.5, ms=3.0, label=r"O-line $z_O$")
+        ax.plot(t, zxs, "v-", color="#1f77b4", lw=1.8, ms=3.4, label=r"Southern crest $z_{X,S}$")
         ax.axvline(t10, color="#1f77b4", ls="-.", lw=1.1, alpha=0.7)
+        if xn_band is not None:
+            ax.axvspan(xn_band[0], xn_band[1], color="#2ca02c", alpha=0.08, zorder=0)
         ax.set_title(title, fontsize=10, fontweight="bold")
         if col == 0:
+            ax.set_ylim(0.45, 5.15)
             ax.set_ylabel(r"$z_{\mathrm{GSE}}$ [$R_E$]")
-            ax.legend(loc="lower left", fontsize=7.5, framealpha=0.88)
+            ax.legend(loc="lower left", fontsize=7.0, framealpha=0.92)
+        elif col == 1 and l_xn8 is not None:
+            ax.set_ylim(-3.9, 5.3)
+            ax.legend(handles=[l_xn3, l_xn8], loc="lower left", fontsize=7.2, framealpha=0.92)
         ax.grid(alpha=0.25)
 
+        # Row 1: Northern vs southern flux differences Phi_N, Phi_S, Phi_pol, Phi_N - Phi_S
         ax = axes[1, col]
-        ax.plot(t, dphi, "k--", lw=2.0, label=r"$d\Phi_{\mathrm{pol}}/dt$")
-        ax.plot(t, vxso, "v-", color="#1f77b4", lw=1.7, ms=3.2, label=r"$V_{X,S} - V_O$")
-        ax.plot(t, vxno, "^:", color="#2ca02c", lw=1.5, ms=3.0, label=r"$V_{X,N} - V_O$")
-        ax.plot(t, vxl, "-", color="#ff7f0e", lw=1.5, alpha=0.9, label=r"$V_{X,\mathrm{lim}} - V_O$")
-        ax.plot(t, vo, "s:", color="#d62728", lw=1.2, ms=2.5, alpha=0.75, label=r"$V_O$")
+        l_pn3, = ax.plot(t, phi_n, "^--", color="#2ca02c", lw=1.7, ms=3.2,
+                         label=(r"$\Phi_N$ ($3\,R_E$ win)" if col == 1 else r"Northern $\Phi_N$"))
+        l_pn8 = None
+        if b8_recs is not None:
+            l_pn8, = ax.plot(t8, arr("phi_N_MWb", b8_recs), "o:", color="#006400", lw=1.5, ms=2.6,
+                             label=r"$\Phi_N$ (unclipped $8\,R_E$)")
+        ax.plot(t, phi_s, "v-", color="#1f77b4", lw=1.8, ms=3.2, label=r"Southern $\Phi_S$")
+        ax.plot(t, phi, "k-", lw=1.3, alpha=0.8, label=r"Closed island $\Phi_{\mathrm{pol}}$")
+        ax.plot(t, phi_n - phi_s, ":", color="#9467bd", lw=1.5, label=r"Sheath $\Phi_N - \Phi_S$")
         ax.axhline(0.0, color="gray", lw=0.7, alpha=0.6)
         ax.axvline(t10, color="#1f77b4", ls="-.", lw=1.1, alpha=0.7)
+        if xn_band is not None:
+            ax.axvspan(xn_band[0], xn_band[1], color="#2ca02c", alpha=0.08, zorder=0)
+        if col == 0:
+            ax.set_ylabel("Poloidal flux [MWb]")
+            ax.legend(loc="upper left", fontsize=7.2, framealpha=0.92)
+        elif col == 1 and l_pn8 is not None:
+            ax.legend(handles=[l_pn3, l_pn8], loc="upper left", fontsize=7.2, framealpha=0.92)
+        ax.grid(alpha=0.25)
+
+        # Row 2: Two-sided voltages
+        ax = axes[2, col]
+        ax.plot(t, dphi, "k--", lw=2.0, label=r"$d\Phi_{\mathrm{pol}}/dt$")
+        ax.plot(t, vxso, "v-", color="#1f77b4", lw=1.7, ms=3.2, label=r"$V_{X,S} - V_O$")
+        l_vn3, = ax.plot(t, vxno, "^:", color="#2ca02c", lw=1.6, ms=3.0,
+                         label=(r"$V_{X,N} - V_O$ ($3\,R_E$ win)" if col == 1 else r"$V_{X,N} - V_O$"))
+        l_vn8 = None
+        if b8_recs is not None:
+            l_vn8, = ax.plot(t8, arr("V_XN_minus_O_kV", b8_recs), "o:", color="#006400", lw=1.5, ms=2.5,
+                             label=r"$V_{X,N} - V_O$ (unclipped $8\,R_E$)")
+        ax.plot(t, vxl, "-", color="#ff7f0e", lw=1.4, alpha=0.9, label=r"$V_{X,\mathrm{lim}} - V_O$")
+        ax.plot(t, vo, "s:", color="#d62728", lw=1.2, ms=2.4, alpha=0.75, label=r"$V_O$")
+        ax.axhline(0.0, color="gray", lw=0.7, alpha=0.6)
+        ax.axvline(t10, color="#1f77b4", ls="-.", lw=1.1, alpha=0.7)
+        if xn_band is not None:
+            ax.axvspan(xn_band[0], xn_band[1], color="#2ca02c", alpha=0.08, zorder=0,
+                       label=r"Early $V_{X,N}\!-\!V_O > V_{X,S}\!-\!V_O$ ($3\,R_E$)" if col == 0 else None)
         ax.set_xlabel("Simulation time $t$ [s]")
         if col == 0:
             ax.set_ylabel("Rate / Voltage [kV]")
-            ax.legend(loc="upper left", fontsize=7.5, framealpha=0.88)
+            ax.legend(loc="upper left", fontsize=6.7, framealpha=0.92)
+        elif col == 1 and l_vn8 is not None:
+            ax.set_ylim(-22, 74)
+            ax.legend(handles=[l_vn3, l_vn8], loc="upper left", fontsize=7.0, framealpha=0.92)
         ax.grid(alpha=0.25)
 
     fig.suptitle(
-        r"Two-sided X-minus-O flux budget & global 4-domain separator position across Events A, B, and C ($\sigma = 0$)",
-        fontsize=11, fontweight="bold",
+        r"Two-X-line flux differences ($\Phi_N, \Phi_S$), X-minus-O rates, and global 4-domain separator across Events A, B, and C ($\sigma = 0$)",
+        fontsize=10.8, fontweight="bold",
     )
     fig.tight_layout()
     fig.savefig(out_path, dpi=150, bbox_inches="tight")
@@ -284,12 +342,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", type=Path, default=Path(__file__).parent / "results")
     ap.add_argument("--budget", type=Path, default=Path(__file__).parent / "flux_budget_and_topology.json")
+    ap.add_argument("--audit", type=Path, default=Path(__file__).parent / "two_xline_audit.json")
     ap.add_argument("--out", type=Path, default=Path(__file__).parent)
     args = ap.parse_args()
 
     res_dir = args.results
     out_dir = args.out
     fb = json.loads(args.budget.read_text())
+    audit = json.loads(args.audit.read_text()) if args.audit.exists() else None
     bsum = {s["label"]: s for s in fb["summaries"]}
 
     configs = [
@@ -340,7 +400,7 @@ def main():
             make_timeline_plot(r0, r05, r10, fb["events"][fb_key], title, out_dir / f"fig_{ev}_timeline.png", tp, ts, early)
             print(f"Wrote {out_dir / f'fig_{ev}_timeline.png'}")
 
-    make_flux_budget_and_sep4_plot(fb, out_dir / "fig_flux_budget_and_sep4.png")
+    make_flux_budget_and_sep4_plot(fb, out_dir / "fig_flux_budget_and_sep4.png", audit_data=audit)
     print(f"Wrote {out_dir / 'fig_flux_budget_and_sep4.png'}")
 
 

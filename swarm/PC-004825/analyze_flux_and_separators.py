@@ -9,7 +9,7 @@ Directly addresses both review requests:
 2. Computes exact two-sided X-minus-O reconnection voltages (V_XN - V_O, V_XS - V_O,
    limiting-crest V_Xlim - V_O, and non-ideal E'_y = (E + v x B)_y cross-check) alongside
    Phi_pol, Phi_N, Phi_S, and southern-limiting fraction across all three events (raw & SOR-cleaned).
-3. Tests directly whether the supplying X-line (X_S and X_N) lies on the pre-existing global
+3. Tests directly whether both bounding X-lines (X_S and X_N) lie on the pre-existing global
    4-domain topological separator, a newly formed null-to-null separator branch, or away from
    any separator, via:
    - Global 4-domain boundary tracking (vg_connection {0,1,2,3}, verified by direct 3D RK4 tracing);

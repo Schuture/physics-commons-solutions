@@ -474,7 +474,7 @@ def extract_XS_curve(g, ymin, ymax, zc, z_half, z_o_bounds=None):
 
 
 def run_null_separatrix_audit(snaps_dir):
-    print("\n=== Module 3: Full 3D Null Fan-Surface & Spine Audit vs Supplying X_S ===", flush=True)
+    print("\n=== Module 3: Full 3D Null Fan-Surface & Spine Audit vs Island-Bounding X_S ===", flush=True)
     specs = [
         ("EventA", [1058, 1062, 1064, 1070, 1072], -3.5, 3.5,
          lambda t: (1.4 + 0.045 * (t - 1056.0), 1.5, (max(1.0, 1.4 + 0.045 * (t - 1056.0) - 1.5), 1.4 + 0.045 * (t - 1056.0) + 1.5))),
