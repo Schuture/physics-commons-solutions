@@ -1,12 +1,15 @@
 benchmark,model,pco2_bar,lit_ref_bar,note
-Hu2011_KastingRCM_eq,"CLIMA-LUT (Fnet=0, C1)",0.21362543870255477,0.21,RH=1.0 vs RH=0.8 in Hu2011
-Hu2011_KastingRCM_seas,"CLIMA-LUT (Fnet=0, C2)",0.15693183551514212,nan,T_eq_ann=263.84 K
-6GCM_FOAM_outlier_like,"CLIMA-LUT (a=0.60, Fnet=-20, C2)",0.17126664832444238,nan,C1=0.2391 bar
-6GCM_Lean_GCM,"CLIMA-LUT (a=0.60, Fnet=-15, C2)",0.13230974517066843,nan,C1=0.1970 bar
-6GCM_CAM3_low,"CLIMA-LUT (a=0.60, Fnet=-10, C2)",0.1024993901024834,nan,C1=0.1582 bar
-6GCM_CAM3_SAM_central,"CLIMA-LUT (a=0.60, Fnet=-5, C2)",0.07690263190190329,nan,C1=0.1271 bar
-6GCM_Saturated_CLIMA,"CLIMA-LUT (a=0.60, Fnet=+0, C2)",0.05533888498728252,nan,C1=0.1022 bar
-6GCM_Warm_LMDz_like,"CLIMA-LUT (a=0.60, Fnet=+5, C2)",0.03817377759600507,nan,C1=0.0798 bar
-6GCM_Extreme_LWCF,"CLIMA-LUT (a=0.60, Fnet=+10, C2)",0.024602984630889082,nan,C1=0.0603 bar
-Pierrehumbert2005_FOAM,"CLIMA-LUT (a=0.664, Fnet=-20, C1)",0.43789587095274873,0.2,At 0.2 bar: 28.6 K below melt (lit ~30 K)
-WuLiu2024_orbital,"CLIMA-LUT (a=0.60, Fnet=-5, C2)",0.07677783858204644,0.08,"range [0.0500, 0.0898] vs lit 0.06-0.10 bar"
+Hu2011_KastingRCM_eq,"CLIMA-LUT (Fnet=0, dlam=0, C1)",0.21361798075455854,0.21,RH=1.0 vs RH=0.8 in Hu2011
+Hu2011_KastingRCM_seas,"CLIMA-LUT (Fnet=0, dlam=0, C2)",0.15692312051617388,nan,T_eq_ann=263.84 K
+Hu2011_CAM3_a0.60_const_Fnet-5,"CLIMA-LUT (Fnet=-5, dlam=0, C1)",0.12708525326541525,0.38,3.0x low vs CAM3; +9.7/+22.8 K glob (+11.1/+25.6 K eq) vs Fig.1b @ 0.1/0.2 bar
+Hu2011_CAM3_a0.60_recal_dlam,"CLIMA-LUT (F0=-1, dlam=0.78, C1)",0.37999585890969406,0.38,"Matches CAM3 0.38 bar; RMSE 0.71 K (<=12.8k), 1.41 K (Fig.7b+CIA all 6 pts)"
+Hu2011_CAM3_a0.60_recal_sco2,"CLIMA-LUT (F0=-5, sCO2=18.4 cap 0.38, C1)",0.38001450241095286,0.38,CO2-offset cross-check (RMSE 2.19 K Fig.7b+CIA; non-monotone at alpha>=0.70)
+6GCM_const_FOAM_outlier_like,"CLIMA-LUT (a=0.60, F0=-20, dlam=0.00, C2)",0.17127170444500842,nan,C1=0.2391 bar
+6GCM_const_CAM3_low,"CLIMA-LUT (a=0.60, F0=-10, dlam=0.00, C2)",0.10249800532462504,nan,C1=0.1582 bar
+6GCM_const_Fnet-5_orig,"CLIMA-LUT (a=0.60, F0=-5, dlam=0.00, C2)",0.07690295923504777,nan,C1=0.1271 bar
+6GCM_const_Saturated_CLIMA,"CLIMA-LUT (a=0.60, F0=+0, dlam=0.00, C2)",0.05533669102386915,nan,C1=0.1022 bar
+6GCM_CAM3_dlam0.78_F0-6_cold,"CLIMA-LUT (a=0.60, F0=-6, dlam=0.78, C2)",0.28560391989367895,nan,C1=0.4551 bar
+6GCM_CAM3_dlam0.78_F0-1_central,"CLIMA-LUT (a=0.60, F0=-1, dlam=0.78, C2)",0.2272086669162721,nan,C1=0.3800 bar
+6GCM_CAM3_dlam0.78_F0+4_warm,"CLIMA-LUT (a=0.60, F0=+4, dlam=0.78, C2)",0.17895318552479744,nan,C1=0.3179 bar
+Pierrehumbert2005_FOAM,"CLIMA-LUT (a=0.664, Fnet=-20, dlam=0, C1)",0.43788707646391933,0.2,At 0.2 bar: 28.6 K below melt (recal F0=-15: 33.0 K; lit ~30 K)
+WuLiu2024_orbital_dlam0,"CLIMA-LUT (a=0.60, Fnet=-5, dlam=0, C2)",0.07677817935227933,0.08,"range [0.0500, 0.0898] bar (CAM3-recal a=0.60: [0.150, 0.265], ratio 1.77x)"

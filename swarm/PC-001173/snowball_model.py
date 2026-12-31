@@ -8,7 +8,10 @@ Couples conservative finite-volume spherical heat diffusion on x = sin(phi) to:
      above for explicit PB+CIA comparison).
   3. Exact Keplerian daily insolation and insolation-weighted solar zenith angle.
   4. Longwave cloud forcing + exact two-stream albedo-dependent SW cloud reflection.
-  5. Clear-sky subsaturation / cold-inversion calibration offset.
+  5. Clear-sky subsaturation / cold-inversion baseline offset (`F_cld_lw - dOLR_subsat`),
+     linear temperature-dependent feedback correction (`+dlam_olr * max(0, T - T_ref_olr)`
+     compensating the RH=1.0 table's excess H2O LW+NIR positive feedback), and optional
+     CO2-dependent offset (`s_co2_slope`) for cross-checking high-CO2 GCM calibration.
   6. Five physically distinct surface-albedo / dust regimes (R0-R4), plus dynamic
      melt-albedo transition for runaway verification.
 
@@ -472,6 +475,12 @@ class EBMParams:
     r_cloud: float = 0.10           # optically thin Snowball cloud spherical albedo
     a_ref_sw: Optional[float] = None  # if set, differential cloud-SW relative to a_ref_sw
     dOLR_subsat: float = 0.0        # W m^-2, clear-sky subsaturation/inversion offset (>0 cools)
+    dlam_olr: float = 0.0           # W m^-2 K^-1, feedback correction +dlam * max(0, T - T_ref_olr)
+    T_ref_olr: float = 225.0        # K, hinge temperature above which RH=1 feedback bias grows
+    s_co2_slope: float = 0.0        # W m^-2 dex^-1, optional CO2-dependent offset above p_ref_co2
+    alpha_co2: float = 1.0          # dimensionless, optional proportional CO2 OLR scaling above p_ref_co2
+    p_ref_co2: float = 0.0128       # bar, pivot pCO2 for optional CO2-dependent adjustments
+    p_cap_co2: float = 0.38         # bar, upper cap for optional CO2-dependent offset
     elev_penalty_K: float = 0.0     # K, optional lapse-rate cooling (continental ice sheet)
     ecc: float = 0.0167
     obl_deg: float = 23.44
@@ -602,7 +611,7 @@ if HAS_NUMBA:
     @njit(cache=False)
     def _integrate_clima_numba(
         T_init, a_s, Q, mu, main_L, off_L, alpha_step, theta, max_yr, tol_K,
-        F_net, f_c, r_c, has_aref, a_ref, dT_elev,
+        F_net, dlam_olr, T_ref_olr, f_c, r_c, has_aref, a_ref, dT_elev,
         melt_fb, alpha_melt, T_mstart, T_mwidth,
         prof, n_lo, n_hi, clamp_cold, sub, T_grid, z_grid, mu_inc, a_grid, use_mu
     ):
@@ -645,6 +654,8 @@ if HAS_NUMBA:
                             elif palb_o > 1.0:
                                 palb_o = 1.0
                         olr_o, _ = _olr_scalar(Ti + dT_elev, prof, T_grid, n_lo, n_hi, clamp_cold)
+                        if dlam_olr != 0.0 and (Ti + dT_elev) > T_ref_olr:
+                            olr_o += dlam_olr * ((Ti + dT_elev) - T_ref_olr)
                         diff_o = main_L[i] * Ti
                         if i > 0:
                             diff_o += off_L[i - 1] * T[i - 1]
@@ -674,6 +685,9 @@ if HAS_NUMBA:
                             elif palb_v > 1.0:
                                 palb_v = 1.0
                         olr_v, d_olr = _olr_scalar(Tni + dT_elev, prof, T_grid, n_lo, n_hi, clamp_cold)
+                        if dlam_olr != 0.0 and (Tni + dT_elev) > T_ref_olr:
+                            olr_v += dlam_olr * ((Tni + dT_elev) - T_ref_olr)
+                            d_olr += dlam_olr
                         net_rad = Q[k, i] * (1.0 - palb_v) - olr_v + F_net
                         diag[i] = alpha_step - theta * main_L[i] + theta * d_olr
                         rhs[i] = alpha_step * T[i] + (1.0 - theta) * rhs_old[i] + theta * (net_rad + d_olr * Tni)
@@ -733,6 +747,8 @@ if HAS_NUMBA:
                     elif palb_v > 1.0:
                         palb_v = 1.0
                 olr_v, _ = _olr_scalar(Tk + dT_elev, prof, T_grid, n_lo, n_hi, clamp_cold)
+                if dlam_olr != 0.0 and (Tk + dT_elev) > T_ref_olr:
+                    olr_v += dlam_olr * ((Tk + dT_elev) - T_ref_olr)
                 sum_asr += Q[k, i] * (1.0 - palb_v)
                 sum_olr += olr_v - F_net
         inv_tot = 1.0 / (n_steps * n)
@@ -820,7 +836,14 @@ class SnowballEBM:
 
         theta = 0.5 if self.p.scheme == "cn" else 1.0
         max_yr = 250 if self.p.annual_mean_only else self.p.max_years
-        F_net = self.p.F_cld_lw - self.p.dOLR_subsat
+        F_co2_shift = 0.0
+        if self.p.s_co2_slope != 0.0 and pco2_bar > self.p.p_ref_co2:
+            p_eff = min(pco2_bar, self.p.p_cap_co2)
+            if p_eff > self.p.p_ref_co2:
+                F_co2_shift = self.p.s_co2_slope * math.log10(p_eff / self.p.p_ref_co2)
+        F_net = self.p.F_cld_lw - self.p.dOLR_subsat - F_co2_shift
+        dlam_olr = self.p.dlam_olr
+        T_ref_olr = self.p.T_ref_olr
         has_aref = self.p.a_ref_sw is not None
         a_ref_val = float(self.p.a_ref_sw) if has_aref else 0.0
 
@@ -830,6 +853,12 @@ class SnowballEBM:
             sub = (1.0 - wp) * self.rt.palb_grid[ip] + wp * self.rt.palb_grid[ip + 1]
             n_lo = (1.0 - wp) * self.rt.n_lo[ip] + wp * self.rt.n_lo[ip + 1]
             n_hi = (1.0 - wp) * self.rt.n_hi[ip] + wp * self.rt.n_hi[ip + 1]
+            if self.p.alpha_co2 != 1.0 and pco2_bar > self.p.p_ref_co2:
+                ip0, wp0 = self.rt._p_bracket(self.p.p_ref_co2)
+                prof0 = (1.0 - wp0) * self.rt.olr_grid[ip0] + wp0 * self.rt.olr_grid[ip0 + 1]
+                prof = np.maximum(1.0, prof0 + self.p.alpha_co2 * (prof - prof0))
+                n_lo = max(0.0, math.log(prof[1] / prof[0]) / math.log(self.rt.T[1] / self.rt.T[0]))
+                n_hi = math.log(prof[-1] / prof[-2]) / math.log(self.rt.T[-1] / self.rt.T[-2])
             clamp_cold = self.rt.cold_extrap == "clamp"
             use_mu = self.rt.zenith_interp == "mu"
             mu_inc = np.ascontiguousarray(self.rt.mu[::-1])
@@ -837,7 +866,7 @@ class SnowballEBM:
                 T, np.ascontiguousarray(a_s, dtype=float),
                 self.Q, self.mu, self.main_L, self.off_L,
                 alpha_step, theta, max_yr, self.p.tol_K,
-                F_net, self.p.f_cloud, self.p.r_cloud, has_aref, a_ref_val, dT_elev,
+                F_net, dlam_olr, T_ref_olr, self.p.f_cloud, self.p.r_cloud, has_aref, a_ref_val, dT_elev,
                 self.p.melt_feedback, self.p.alpha_melt, self.p.T_melt_start, self.p.T_melt_width,
                 np.ascontiguousarray(prof), float(n_lo), float(n_hi), clamp_cold,
                 np.ascontiguousarray(sub), self.rt.T, self.rt.z, mu_inc, self.rt.a_s, use_mu,
@@ -847,6 +876,18 @@ class SnowballEBM:
             T_prev_yr = None
             converged = False
             yrs_done = 0
+            use_alpha_co2 = (self.p.alpha_co2 != 1.0 and pco2_bar > self.p.p_ref_co2 and isinstance(self.rt, CLIMALookup))
+
+            def _olr_eval(T_rad_arr: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+                o, d = self.rt.olr_and_deriv(pco2_bar, T_rad_arr)
+                if use_alpha_co2:
+                    o0, d0 = self.rt.olr_and_deriv(self.p.p_ref_co2, T_rad_arr)
+                    o = np.maximum(1.0, o0 + self.p.alpha_co2 * (o - o0))
+                    d = d0 + self.p.alpha_co2 * (d - d0)
+                if dlam_olr != 0.0:
+                    o = o + dlam_olr * np.maximum(0.0, T_rad_arr - T_ref_olr)
+                    d = d + np.where(T_rad_arr > T_ref_olr, dlam_olr, 0.0)
+                return o, d
 
             for yr in range(max_yr):
                 T_hist = np.empty((self.n_steps, n), dtype=float)
@@ -857,7 +898,7 @@ class SnowballEBM:
                         a_eff_o = self._effective_as(a_s, T)
                         palb_o = self.rt.palb(pco2_bar, T + dT_elev, muk, a_eff_o)
                         palb_o = np.clip(palb_o + cloud_sw_delta_albedo(a_eff_o, self.p.f_cloud, self.p.r_cloud, self.p.a_ref_sw), 0.0, 1.0)
-                        olr_o, _ = self.rt.olr_and_deriv(pco2_bar, T + dT_elev)
+                        olr_o, _ = _olr_eval(T + dT_elev)
                         diff_o = self.main_L * T
                         diff_o[:-1] += self.off_L * T[1:]
                         diff_o[1:] += self.off_L * T[:-1]
@@ -872,7 +913,7 @@ class SnowballEBM:
                         palb = self.rt.palb(pco2_bar, Tn + dT_elev, muk, a_eff)
                         palb = np.clip(palb + cloud_sw_delta_albedo(a_eff, self.p.f_cloud, self.p.r_cloud, self.p.a_ref_sw), 0.0, 1.0)
                         asr = Qk * (1.0 - palb)
-                        olr, d_olr = self.rt.olr_and_deriv(pco2_bar, Tn + dT_elev)
+                        olr, d_olr = _olr_eval(Tn + dT_elev)
                         net_rad = asr - olr + F_net
                         diag = alpha_step - theta * self.main_L + theta * d_olr
                         off = -theta * self.off_L
@@ -901,7 +942,7 @@ class SnowballEBM:
                 palb = self.rt.palb(pco2_bar, Tk + dT_elev, self.mu[k], a_eff)
                 palb = np.clip(palb + cloud_sw_delta_albedo(a_eff, self.p.f_cloud, self.p.r_cloud, self.p.a_ref_sw), 0.0, 1.0)
                 asr_hist[k] = self.Q[k] * (1.0 - palb)
-                olr_k, _ = self.rt.olr_and_deriv(pco2_bar, Tk + dT_elev)
+                olr_k, _ = _olr_eval(Tk + dT_elev)
                 olr_hist[k] = olr_k - F_net
 
             global_asr = float(np.mean(asr_hist))
@@ -990,12 +1031,12 @@ def find_threshold_pco2(
     }[criterion]
 
     cache = {}
-    last_T = [None]
 
     def g(lp: float) -> float:
         p = 10.0 ** lp
-        r = ebm.solve(p, a_s, T_init=last_T[0])
-        last_T[0] = r["T_ann_profile"]
+        # Always start from cold Snowball initial state (T_init=None) so g(lp) is
+        # strictly path-independent even if high-pCO2 RH=1.0 solutions are bistable.
+        r = ebm.solve(p, a_s, T_init=None)
         cache[lp] = r
         return r[metric_key] - target_T
 
@@ -1007,21 +1048,38 @@ def find_threshold_pco2(
         r["target_T"] = target_T
         return r
 
-    fhi = g(logp_hi)
-    if fhi <= 0.0:
+    # Progressive upper bracketing avoids costly high-pCO2 (large C_eff) solves
+    # when the root lies well below logp_hi (exact for monotone T(pCO2)).
+    a_br, b_br = logp_lo, logp_hi
+    bracketed = False
+    for probe in (-0.3, 0.3, logp_hi):
+        if probe <= logp_lo or probe > logp_hi:
+            continue
+        fp = g(probe)
+        if fp >= 0.0:
+            b_br = probe
+            bracketed = True
+            break
+        else:
+            a_br = probe
+
+    if not bracketed:
         # Try extending up to 10 bar if table allows
         if logp_hi < 1.0:
             logp_hi = 1.0
             fhi = g(logp_hi)
-        if fhi <= 0.0:
+            if fhi >= 0.0:
+                b_br = logp_hi
+                bracketed = True
+        if not bracketed:
             r = cache[logp_hi]
             r["status"] = "above_bound"
             r["criterion"] = criterion
             r["target_T"] = target_T
             return r
 
-    lp_star = brentq(g, logp_lo, logp_hi, xtol=xtol, maxiter=60)
-    r = ebm.solve(10.0 ** lp_star, a_s, T_init=last_T[0])
+    lp_star = brentq(g, a_br, b_br, xtol=xtol, maxiter=60)
+    r = ebm.solve(10.0 ** lp_star, a_s, T_init=None)
     r["status"] = "bracketed"
     r["criterion"] = criterion
     r["target_T"] = target_T
