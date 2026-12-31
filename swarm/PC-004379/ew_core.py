@@ -1013,57 +1013,36 @@ def _clog(z: complex) -> complex:
     return complex(np.log(z))
 
 
-def f_box_gg_ir_sub(s: float, c: float) -> complex:
-    """IR-subtracted 1-loop gamma-gamma box function F^{gamma gamma}_{IR-sub}(s, c)
-    following Jadach & Yost (arXiv:1801.08611, Appendix C) after subtracting the
-    YFS virtual soft factor 2 alpha B_4^{IR}(s, t, m_gamma) [with m_gamma = sqrt(s) scale].
-    Specifically, in 1801.08611:
-      F^{gg}(c) = 2 (alpha/pi) { 2 (ln(m_gamma^2/s) + i pi) c_+^2 ln(c_-/c_+)
-                                 - (1/2) c (ln^2 c_- + 2 i pi) + c_+ (ln c_- + i pi) }
-    and M^{gg}_{eps,tau}(s, c) = (q qtilde)^2 [ (eps*tau + c) * ... ] with
-      X_1 + c X_2 = F^{gg}(c) - F^{gg}(-c),   c X_1 + X_2 = F^{gg}(c) + F^{gg}(-c).
-    So in the (eps, tau) helicity basis:
-      M^{gg}_{eps,tau} / (q qtilde)^2 = (1 + eps*tau) F^{gg}(c) - (1 - eps*tau) F^{gg}(-c)!
-    WAIT: check!
-      (1+et) F(c) - (1-et) F(-c) = [F(c) - F(-c)] + et [F(c) + F(-c)] = (X_1 + c X_2) + et (c X_1 + X_2)
-      = (et + c) X_1 + (1 + et*c) X_2!
-    Check IR part (coefficient of ln(m_gamma^2/s)):
-      For et = +1 (LL, RR): 2 * 2 (alpha/pi) c_+^2 ln(c_-/c_+) = 4 (alpha/pi) c_+^2 ln(t/u).
-      Dividing by tree factor (et + c) = 1 + c = 2 c_+: 2 (alpha/pi) c_+ ln(t/u)!
-      Wait — the YFS IR factor is 2 alpha B_4^{int} = -2 Q_e Q_f (alpha/pi) ln(t/u) ln(m_gamma^2/sqrt(t u))
-      (note: with c = cos theta, 2 c_+^2 = (1+c)^2/2, wait: for e_L e_R+ -> f_L f_R+, M_tree = 1 + c = 2 c_+!
-       So F^{gg}(c) in 1801.08611 ALREADY contains the (1+c) factor:
-         2 * (2 (alpha/pi) c_+^2) = (1+c)^2 (alpha/pi),
-       Wait: in 1801.08611 Eq. above, dsigma^{gg}/dc = (3 sigma_0 / 8) * (1/4) sum 2 Re { (q qt)^2 [X_1 + c X_2 + et(c X_1 + X_2)] D* }.
-       Check that against (3 sigma_0 / 8) * (1/4) sum 2 Re { [ (et+c) * (2 alpha B_4^{int}) D ] * [(et+c) D*] }:
-         (et+c)^2 = 1 + c^2 + 2 et c = 2(c_+^2 + c_-^2) + 2 et (c_+^2 - c_-^2) = 2(1+et) c_+^2 + 2(1-et) c_-^2!
-         Multiply by 2 alpha B_4^{int} = 2 (alpha/pi) ln(c_-/c_+) ln(m_gamma^2 / s):
-           (1+et) * [ 4 (alpha/pi) c_+^2 ln(c_-/c_+) ln(m_gamma^2/s) ]
-         - (1-et) * [ 4 (alpha/pi) c_-^2 ln(c_+/c_-) ln(m_gamma^2/s) ]!
-         MATCHES 1801.08611 TO THE EXACT FACTOR OF 2 AND SIGN!!
+def f_box_gg_ir_sub(s: float, c: float, alpha: float = ALPHA_0) -> complex:
+    """IR-subtracted 1-loop gamma-gamma box reduced-amplitude factor alpha^{gg}_{sub}(+, c)
+    (divided by Q_e Q_f and already divided by 2 c_+^2 so it enters D_{eps,tau} symmetrically
+    with f_box_gz_ir_sub), after subtracting the YFS virtual soft factor
+      alpha B_4^{int}(s, t, m_gamma) = Q_e Q_f (alpha/pi) ln(c_-/c_+) ln(m_gamma^2 / sqrt(t*u)).
+
+    Exact massless QED 1-loop gamma-gamma box (Bardin et al. NPB 351 (1991) 1 Eq. (4.5),
+    Berends-Kleiss-Jadach NPB 202 (1982) 63, and exact M_Z -> 0 limit of BVR_CBoxGZ):
+      alpha^{gg}(+, c) = (alpha/pi) * [
+          ln(c_-/c_+) * (ln(m_gamma^2/s) + i pi)
+          + (-0.5 * c * (ln^2(c_-) + 2 i pi ln(c_-)) + c_+ * (ln(c_-) + i pi)) / (2 c_+^2)
+      ].
+    Subtracting ln(c_-/c_+) * ln(m_gamma^2/sqrt(t*u)) = ln(c_-/c_+) * (ln(m_gamma^2/s) - 0.5 ln(c_+ c_-))
+    adds +0.5 ln(c_+ c_-) ln(c_-/c_+), which combines with Y_X^{fin}(c) = Q_e Q_f (alpha/pi) *
+    [2 Li_2(c_+) - 2 Li_2(c_-)] to reproduce Bardin NPB 351 Eqs. (4.13)-(4.18) and
+    arXiv:1801.08611 Appendix C identically.
     """
     c = max(-1.0 + 1e-9, min(1.0 - 1e-9, c))
     cp = 0.5 * (1.0 + c)
     cm = 0.5 * (1.0 - c)
-    alpha = ALPHA_0
-    # Subtract the IR piece 2 (alpha/pi) [ 2 ln(m_gamma^2/s) cp^2 ln(cm/cp) ]
-    # WAIT: in YFS B_4^{int}, the scale inside ln(m_gamma^2 / sqrt(t*u)) is sqrt(t*u) = s * sqrt(cp*cm)!
-    # So ln(m_gamma^2/s) = ln(m_gamma^2 / sqrt(t*u)) + 0.5 ln(cp*cm)!
-    # Therefore subtracting the YFS IR part ln(m_gamma^2 / sqrt(t*u)) leaves + 0.5 ln(cp*cm)!
     ln_cm = math.log(cm)
     ln_cp = math.log(cp)
-    # In 1801.08611, B_4^{int} carries Re + i pi! Wait: check the imaginary part of
-    # 2 (alpha/pi) ln(t/u) * [ ln(m_gamma^2 / s) + i pi ] (from the s-channel photon cut!).
-    # After subtracting 2 alpha B_4^{int}(s, t, m_gamma) with B_4^{int} containing ln(m_gamma^2 / sqrt(tu)) + i pi:
-    # Check: ln(m_gamma^2/s) - ln(m_gamma^2/sqrt(tu)) = ln(sqrt(cp*cm)) = 0.5*(ln_cm + ln_cp).
-    return (2.0 * alpha / math.pi) * (
-        2.0 * (0.5 * (ln_cm + ln_cp)) * cp * cp * (ln_cm - ln_cp)
-        - 0.5 * c * (ln_cm * ln_cm + 2.0j * math.pi)
-        + cp * (ln_cm + 1.0j * math.pi)
+    return (alpha / math.pi) * (
+        (ln_cm - ln_cp) * (0.5 * (ln_cm + ln_cp) + 1.0j * math.pi)
+        + (-0.5 * c * (ln_cm * ln_cm + 2.0j * math.pi * ln_cm) + cp * (ln_cm + 1.0j * math.pi))
+        / (2.0 * cp * cp)
     )
 
 
-def f_box_gz_ir_sub(s: float, c: float, s0: complex) -> complex:
+def f_box_gz_ir_sub(s: float, c: float, s0: complex, alpha: float = ALPHA_0) -> complex:
     """IR-subtracted AND Delta-B4^Z-subtracted 1-loop gamma-Z box function F^{gamma Z}_sub(s, c, s0),
     using exact KKMC BVR_CBoxGZ (Brown-Decker-Kuhn 1983, reproduced in arXiv:1801.08611).
     Returns the IR-finite, Delta-B4^Z-subtracted box factor entering the helicity amplitude
@@ -1168,8 +1147,8 @@ def f_box_gz_ir_sub(s: float, c: float, s0: complex) -> complex:
         + (mz2 - ss) ** 2 / (uu * ss) * ln_ms
         + (mz2 - ss) / uu * _clog((-tt) / mz2)
     )
-    # Prefactor for amplitude M_Z * (ALPHA_0/pi) * Q_e Q_f * rem  (note: in 1801.08611 it enters with factor Q_e Q_f (alpha/pi))
-    return (ALPHA_0 / math.pi) * rem
+    # Prefactor for amplitude M_Z * (alpha/pi) * Q_e Q_f * rem  (note: in 1801.08611 it enters with factor Q_e Q_f (alpha/pi))
+    return (alpha / math.pi) * rem
 
 
 # ---------------------------------------------------------------------------
@@ -1333,23 +1312,13 @@ def hard_reduced_amplitudes(
             D_4f = cfg.smeft.get_c4f(fname, ch_map[(eps, tau)]) / Lam2
             # Weak boxes (WW, ZZ)
             D_wb = wbox[(eps, tau)]
-            # QED IR-subtracted boxes (divided by (et + c) = 2 c_pm carefully)
+            # QED IR-subtracted boxes (f_box_gg_ir_sub and f_box_gz_ir_sub are both normalized as reduced-amplitude factors)
             D_qb = 0.0j
             if use_qbox:
-                cp = max(0.5 * (1.0 + c), 1e-9)
-                cm = max(0.5 * (1.0 - c), 1e-9)
-                # gamma-gamma box (attaches to photon exchange scale e2_s/s)
                 if et == +1:
-                    gg_fac = f_gg_p / cp
-                    gz_fac = f_gz_p
+                    D_qb = (fe.Q * ff.Q) * (D_gam * f_gg_p + D_Z * f_gz_p)
                 else:
-                    gg_fac = -f_gg_m / cm
-                    gz_fac = -f_gz_m
-                # Note: (fe.Q * ff.Q)^2 * (e2_s/s) * (f_gg / (2 cp)) matches 1801.08611 Eq. (BoxesGGandGZ)
-                D_qb = (fe.Q * ff.Q) * (
-                    fe.Q * ff.Q * (e2_s / s) * (0.5 * gg_fac)
-                    + g_e[eps] * g_f[tau] * prop_z * gz_fac
-                )
+                    D_qb = -(fe.Q * ff.Q) * (D_gam * f_gg_m + D_Z * f_gz_m)
             out[(eps, tau)] = D_gam + D_Z + D_gZ + D_4f + D_wb + D_qb
     return out
 
@@ -1443,20 +1412,18 @@ def laurent_reduced_amplitudes(
         if use_qbox and n_ord >= 1:
             eps, tau = k
             et = eps * tau
-            cp = max(0.5 * (1.0 + c), 1e-9)
-            cm = max(0.5 * (1.0 - c), 1e-9)
             e2_s = 4.0 * math.pi * alpha_em_complex(s, cfg)
             ge = effective_z_couplings(s_star, fe, cfg)[(0 if eps == -1 else 1)]
             gf = effective_z_couplings(s_star, ff, cfg)[(0 if tau == -1 else 1)]
             if et == +1:
                 qb = (fe.Q * ff.Q) * (
-                    fe.Q * ff.Q * (e2_s / s) * (0.5 * f_box_gg_ir_sub(s, c) / cp)
+                    fe.Q * ff.Q * (e2_s / s) * f_box_gg_ir_sub(s, c)
                     + ge * gf * pz_prop * f_box_gz_ir_sub(s, c, s0)
                 )
             else:
-                qb = (fe.Q * ff.Q) * (
-                    -fe.Q * ff.Q * (e2_s / s) * (0.5 * f_box_gg_ir_sub(s, -c) / cm)
-                    - ge * gf * pz_prop * f_box_gz_ir_sub(s, -c, s0)
+                qb = -(fe.Q * ff.Q) * (
+                    fe.Q * ff.Q * (e2_s / s) * f_box_gg_ir_sub(s, -c)
+                    + ge * gf * pz_prop * f_box_gz_ir_sub(s, -c, s0)
                 )
             val += qb
         out[k] = val

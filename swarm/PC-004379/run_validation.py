@@ -498,47 +498,74 @@ def run_suite1() -> Dict:
             laur[fn][f"N{nord}"] = {"max_rel_err": max(errs), "err_at_87p9": errs[0], "err_at_94p3": errs[-1]}
     out["laurent_convergence"] = laur
 
-    # 1h. Exact strict O(alpha^1) IFI check (ACCE-Quad order=0 vs JKSW 1987/1988 exact_o1_analytical)
-    cfg_b = ew.default_sm_config(use_weak_boxes=False, use_gammaZ_mixing=False, use_s_dep_formfactors=False,
-                                 use_qed_boxes=False, use_fermion_mass=False, use_alpha_imag=False)
-    orig_gI, orig_gF, orig_gX = qe.gamma_I, qe.gamma_F, qe.gamma_X
-    eps_a = 0.01
-    qe.gamma_I = lambda s, a=ew.ALPHA_0: eps_a * orig_gI(s, a)
-    qe.gamma_F = lambda s, f, a=ew.ALPHA_0: eps_a * orig_gF(s, f, a)
-    qe.gamma_X = lambda c, f, a=ew.ALPHA_0: eps_a * orig_gX(c, f, a)
-    cn, cw = np.polynomial.legendre.leggauss(32)
+    # 1h. Exact strict O(alpha^1) IFI check:
+    #     ACCE-Quad (order=1, use_qed_boxes=True, coherent & o1_additive, alpha_qed = 1e-4 * ALPHA_0)
+    #     vs exact closed-form Bardin et al. NPB 351 (1991) hemisphere A_FB & sigma (exact_o1_bardin_ifi)
+    #     AND exact Jadach & Yost arXiv:1801.08611 App. C first-moment A_FB & sigma (exact_o1_analytical).
+    cfg_b = ew.default_sm_config(
+        use_weak_boxes=False, use_gammaZ_mixing=False, use_s_dep_formfactors=False,
+        use_qed_boxes=True, use_fermion_mass=False, use_alpha_imag=False,
+    )
+    cfg_b_noqb = ew.default_sm_config(
+        use_weak_boxes=False, use_gammaZ_mixing=False, use_s_dep_formfactors=False,
+        use_qed_boxes=False, use_fermion_mass=False, use_alpha_imag=False,
+    )
+    eps_a = 1e-4
+    un_b, uw_b = np.polynomial.legendre.leggauss(64)
+    up_b = 0.5 * (un_b + 1.0); wup_b = 0.5 * uw_b
+    cp_b = 1.0 - up_b**2; wcp_b = 2.0 * up_b * wup_b
+    cn = np.concatenate([-cp_b[::-1], cp_b])
+    cw = np.concatenate([wcp_b[::-1], wcp_b])
     o1_chk = []
     for sq in (87.9, 91.1876, 94.6876):
         s = sq**2
-        sb = sum(w * ew.hard_dsigma_dcos(s, float(c), "mu", cfg_b, include_qed_boxes=False) for c, w in zip(cn, cw))
-        ab = sum(w * (1 if c >= 0 else -1) * ew.hard_dsigma_dcos(s, float(c), "mu", cfg_b, include_qed_boxes=False) for c, w in zip(cn, cw)) / sb
-        for vm in (0.002, 0.05, 0.20):
-            s_off, sd_off = qe.exact_o1_analytical(s, vm, "mu", cfg_b, include_ifi=False)
-            s_on, sd_on = qe.exact_o1_analytical(s, vm, "mu", cfg_b, include_ifi=True)
-            dS_ex = (s_on - s_off) / sb
-            dA_ex = 0.75 * (sd_on - sd_off) / sb - ab * dS_ex
-            q0 = qe.acce_quad_differential(s, qe.SelectionCuts(c_max=0.999, v_max=vm), "mu", cfg_b, order=0, include_ifi=False, n_c=24, n_v=24)
-            q0i = qe.acce_quad_differential(s, qe.SelectionCuts(c_max=0.999, v_max=vm), "mu", cfg_b, order=0, include_ifi=True, n_c=24, n_v=24, n_r=12)
-            dS_q = (q0i["sigma_nb"] - q0["sigma_nb"]) / (eps_a * sb)
-            dA_q = (q0i["A_FB"] - q0["A_FB"]) / eps_a
-            o1_chk.append({"sqrts": sq, "v_max": vm, "dS_over_S_ex": dS_ex, "dS_over_S_Q0": dS_q, "dA_ex": dA_ex, "dA_Q0": dA_q})
-    qe.gamma_I, qe.gamma_F, qe.gamma_X = orig_gI, orig_gF, orig_gX
+        sb = sum(w * ew.hard_dsigma_dcos(s, float(c), "mu", cfg_b_noqb, include_qed_boxes=False) for c, w in zip(cn, cw))
+        ab = sum(w * (1 if c >= 0 else -1) * ew.hard_dsigma_dcos(s, float(c), "mu", cfg_b_noqb, include_qed_boxes=False) for c, w in zip(cn, cw)) / sb
+        for vm in (0.002, 0.05, 0.20, 0.99):
+            cuts_o1 = qe.SelectionCuts(c_max=1.0, v_max=vm)
+            dS_bar, dA_bar = qe.exact_o1_bardin_ifi(s, vm, "mu", cfg_b_noqb)
+            s_off, sd_off = qe.exact_o1_analytical(s, vm, "mu", cfg_b_noqb, include_ifi=False, n_quad=128)
+            s_on, sd_on = qe.exact_o1_analytical(s, vm, "mu", cfg_b_noqb, include_ifi=True, n_quad=128)
+            dS_jy = (s_on - s_off) / sb
+            dA_jy = 0.75 * (sd_on - sd_off) / sb - ab * dS_jy
+            q_off = qe.acce_quad_differential(s, cuts_o1, "mu", cfg_b_noqb, order=1, include_ifi=False, n_c=32, n_v=32, n_r=24, alpha_qed=eps_a * ew.ALPHA_0)
+            q_coh = qe.acce_quad_differential(s, cuts_o1, "mu", cfg_b,      order=1, include_ifi=True,  n_c=32, n_v=32, n_r=24, ifi_mode="coherent", alpha_qed=eps_a * ew.ALPHA_0)
+            q_add = qe.acce_quad_differential(s, cuts_o1, "mu", cfg_b,      order=1, include_ifi=True,  n_c=32, n_v=32, n_r=24, ifi_mode="o1_additive", alpha_qed=eps_a * ew.ALPHA_0)
+            dS_coh = (q_coh["sigma_nb"] - q_off["sigma_nb"]) / (eps_a * sb)
+            dA_coh = (q_coh["A_FB"] - q_off["A_FB"]) / eps_a
+            dA_add = (q_add["A_FB"] - q_off["A_FB"]) / eps_a
+            dAmom_coh = (q_coh["A_FB_mom"] - q_off["A_FB_mom"]) / eps_a
+            o1_chk.append({
+                "sqrts": sq, "v_max": vm,
+                "dS_over_S_bardin": dS_bar, "dS_over_S_jy": dS_jy, "dS_over_S_ACCE_O1": dS_coh,
+                "dS_err_coh_vs_bardin": dS_coh - dS_bar,
+                "dA_hem_bardin": dA_bar, "dA_hem_ACCE_O1": dA_coh, "dA_hem_o1_add": dA_add,
+                "dA_hem_err_coh_vs_bardin": dA_coh - dA_bar,
+                "dA_hem_err_add_vs_bardin": dA_add - dA_bar,
+                "dA_mom_jy": dA_jy, "dA_mom_ACCE_O1": dAmom_coh,
+                "dA_mom_diff_c1_vs_cstar": dAmom_coh - dA_jy,
+            })
     out["exact_o1_ifi_check"] = o1_chk
 
-    # 1i. Physical IFI shift benchmark (mu+mu-, v_max = 0.05, 0.20, sqrt(s) = 87.9, 91.19, 94.3 GeV)
-    #     compared qualitatively to Jadach & Yost arXiv:1801.08611 and ACRAIC arXiv:2610.28283 Tbl 9!
+    # 1i. Physical IFI shift benchmark (mu+mu-, v_max = 0.05, 0.20, 0.99, sqrt(s) = 87.9, 91.19, 94.3 GeV)
+    #     compared to Jadach & Yost arXiv:1801.08611 and ACRAIC arXiv:2610.28283 Tbl 9!
+    #     Note: pure IFI-OFF turns off BOTH include_ifi and virtual gamma-gamma/gamma-Z boxes (use_qed_boxes=False).
+    cfg_noifi = ew.default_sm_config(use_qed_boxes=False)
     ifi_bench = []
     for sq in (87.9, 91.1876, 94.3):
-        for vm in (0.05, 0.20):
+        for vm in (0.05, 0.20, 0.99):
             ct = qe.SelectionCuts(c_max=0.95, v_max=vm)
-            r1_off = qe.acce_quad_differential(sq**2, ct, "mu", cfg, order=1, include_ifi=False, n_c=24, n_v=32)
+            r1_off = qe.acce_quad_differential(sq**2, ct, "mu", cfg_noifi, order=1, include_ifi=False, n_c=24, n_v=32)
             r1_on = qe.acce_quad_differential(sq**2, ct, "mu", cfg, order=1, include_ifi=True, n_c=24, n_v=32, n_r=14)
+            r2_off = qe.acce_quad_differential(sq**2, ct, "mu", cfg_noifi, order=2, include_ifi=False, n_c=24, n_v=32)
             r2_on = qe.acce_quad_differential(sq**2, ct, "mu", cfg, order=2, include_ifi=True, n_c=24, n_v=32, n_r=14)
             ifi_bench.append({
                 "sqrts": sq, "v_max": vm,
                 "sig_O1_noIFI": r1_off["sigma_nb"], "sig_O2_IFI": r2_on["sigma_nb"],
-                "dSig_IFI_rel": (r1_on["sigma_nb"] - r1_off["sigma_nb"]) / r1_off["sigma_nb"],
+                "dSig_IFI_O1_rel": (r1_on["sigma_nb"] - r1_off["sigma_nb"]) / r1_off["sigma_nb"],
                 "dAFB_IFI_O1": r1_on["A_FB"] - r1_off["A_FB"],
+                "dSig_IFI_O2_rel": (r2_on["sigma_nb"] - r2_off["sigma_nb"]) / r2_off["sigma_nb"],
+                "dAFB_IFI_O2": r2_on["A_FB"] - r2_off["A_FB"],
                 "dSig_O1_to_O2_rel": (r2_on["sigma_nb"] - r1_on["sigma_nb"]) / r1_on["sigma_nb"],
                 "dAFB_O1_to_O2": r2_on["A_FB"] - r1_on["A_FB"],
             })
@@ -1237,8 +1264,11 @@ def run_suite4() -> Dict:
             Jb[:, j] = (yp - ym) / e0b
         Fb = Jb.T @ Jb
         Fb[0, 0] += 1.0; Fb[1, 1] += 1.0; Fb[8, 8] += 1.0 / 25.0
-        cb = np.linalg.inv(Fb)
-        sb = np.sqrt(np.diag(cb))
+        eb_vals, eb_vecs = np.linalg.eigh(Fb)
+        tol_eb = max(float(eb_vals.max()) * 1e-10, 1e-12)
+        inv_eb = np.where(eb_vals > tol_eb, 1.0 / np.maximum(eb_vals, tol_eb), 0.0)
+        cb = (eb_vecs * inv_eb[None, :]) @ eb_vecs.T
+        sb = np.sqrt(np.maximum(np.diag(cb), 0.0))
         bin_conv[f"Nbin_{nb}"] = {
             "sigma_Cll_10TeV": float(sb[4]),
             "reach_95_TeV_Cll": float(10.0 / math.sqrt(1.96 * sb[4])),

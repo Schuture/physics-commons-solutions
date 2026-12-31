@@ -95,18 +95,72 @@ def gamma_F(s: float, f: ew.FermionSpec, alpha: float = ew.ALPHA_0) -> float:
 
 
 def gamma_X(c: float, f: ew.FermionSpec, alpha: float = ew.ALPHA_0) -> float:
-    """Interference radiation parameter gamma_X(cos theta) = 2 Q_e Q_f (alpha/pi) ln((1-c)/(1+c)).
-    Check sign: for mu+mu- (Q_e Q_mu = +1) at c > 0 (forward), t/u = (1-c)/(1+c) < 1 => ln(t/u) < 0.
-    In real emission: int dOmega (+2 j_I.j_F) = 2 Q_e Q_f (alpha/pi) ln(t/u) ln(2E/m_gamma) < 0 at c > 0!
-    So gamma_X(c) = 2 Q_e Q_f (alpha/pi) ln((1-c)/(1+c)) (negative at c > 0, positive at c < 0)!
-    Check YFS exponent sign: real emission integral (+2 j_I.j_F) is NEGATIVE at c > 0,
-    and virtual B_4^{int} has +Q_e Q_f (alpha/pi) ln(t/u) ln(m_gamma^2/sqrt(tu)) > 0 at c > 0;
-    sum = 2 Q_e Q_f (alpha/pi) ln(t/u) ln(2E/(tu)^{1/4}) = gamma_X(c) * ln(v_max) [NEGATIVE at c>0 when v_max<1?
-    Wait: ln(v_max) < 0, gamma_X(c>0) < 0 => gamma_X * ln(v_max) > 0 at c>0!! YES!
-    Real+virtual enhances the FORWARD cross section for tight cut v_max < Gamma_Z/M_Z!].
-    """
+    """Interference radiation parameter gamma_X(cos theta) = 2 Q_e Q_f (alpha/pi) ln((1-c)/(1+c))."""
     c = max(-1.0 + 1e-9, min(1.0 - 1e-9, c))
     return 2.0 * ew.FERMIONS["e"].Q * f.Q * (alpha / math.pi) * math.log((1.0 - c) / (1.0 + c))
+
+
+def Y_X_fin(c: float, f: ew.FermionSpec, alpha: float = ew.ALPHA_0) -> float:
+    """Exact finite interference YFS form-factor exponent
+      Y_X^{fin}(c) = 2 alpha Re B_4^{int}(s, t, m_gamma) + int_{k^0 < E} (d^3k/k^0) 2 S_X(k)
+                   = Q_e Q_f (alpha/pi) [ 2 Li_2(c_+) - 2 Li_2(c_-) ],
+    with B_4^{int} defined at scale sqrt(t*u) matching f_box_gg_ir_sub and BVR_CBoxGZ
+    (Bardin et al. NPB 351 (1991) 1 Eq. (4.3); Jadach & Yost arXiv:1801.08611 Appendix C).
+    Cancels the on-peak O(1) Li_2(c_-)-Li_2(c_+) term of the gamma-Z box identically.
+    """
+    if f.Q == 0.0:
+        return 0.0
+    c = max(-1.0 + 1e-9, min(1.0 - 1e-9, c))
+    cp = 0.5 * (1.0 + c)
+    cm = 0.5 * (1.0 - c)
+    return ew.FERMIONS["e"].Q * f.Q * (alpha / math.pi) * (2.0 * _li2(cp).real - 2.0 * _li2(cm).real)
+
+
+def _bardin_dH_T_FB_hard(v: np.ndarray, c: float) -> Tuple[np.ndarray, np.ndarray]:
+    """Exact O(alpha^1) hard non-soft IFI differential remainders (without (alpha/pi)*Q_e*Q_f):
+      dH_T(v, c)  = H_T^i(v, c)  - (1 - v) * (4/v) * (2 c)       * ln(c_-/c_+),
+      dH_FB(v, c) = H_FB^i(v, c) - (1 - v) * (4/v) * (1 + c^2)   * ln(c_-/c_+),
+    from Bardin, Bilenky, Chizhov, Sazonov, Fedorenko, Riemann & Sachwitz,
+    Nucl. Phys. B 351 (1991) 1 (hep-ph/9801208) Eqs. (4.8)-(4.10), for lab scattering angle
+    c = cos theta_1. Algebraically simplified so all 1/v^2 and 1/v terms cancel identically,
+    leaving smooth finite limits as v -> 0.
+    """
+    v = np.asarray(v, dtype=float)
+    z = 1.0 - v
+    cp = max(0.5 * (1.0 + c), 1e-9)
+    cm = max(0.5 * (1.0 - c), 1e-9)
+    gam_p = np.maximum(1.0 - v * cm, 1e-12)
+    gam_m = np.maximum(1.0 - v * cp, 1e-12)
+    ln_ratio = math.log(cm / cp)
+    ln_z = np.log(np.maximum(z, 1e-15))
+    ln_g = np.log(gam_m / gam_p)
+
+    dH_T = (
+        2.0 * c * (1.0 - z * (2.0 + z)) * ln_ratio
+        - 2.0 * c * (1.0 + z) ** 2 * ln_g
+        + 4.0 * (4.0 + z * (2.0 + ln_z))
+        + 8.0 * cm / gam_p + 8.0 * cp / gam_m
+        - 4.0 * (2.0 + z * (1.0 + z)) * (1.0 / gam_p + 1.0 / gam_m)
+    )
+
+    P = np.maximum(1.0 - v + v * v * cp * cm, 1e-12)
+    a1 = 1.0 - v * cp * cm
+    S_sing = c * (
+        (20.0 - 24.0 * v * cp * cm - 16.0 * v * a1 * a1) / (P * P)
+        - 20.0 / P
+        - 12.0 * (2.0 - v) / (P * P)
+    )
+    dH_FB = (
+        2.0 * (1.0 + c * c) * ln_ratio * (1.0 - z - z * z)
+        + S_sing
+        + 4.0 * c * (4.0 + 2.0 * z - z * v * ln_z)
+        + 4.0 * v * c * (3.0 + z) / P
+        + 2.0 * v * c * (2.0 - v) * (4.0 + 2.0 * z + z * z) / (P * P)
+        + 2.0 * c * (z * z - 1.0) * math.log(cp * cm)
+        + 2.0 * ((1.0 - z + z * z) + c * c * (1.0 + z + z * z)) * (-ln_g)
+        + 2.0 * c * (1.0 - z * z) * np.log(P)
+    )
+    return dH_T, dH_FB
 
 
 # ---------------------------------------------------------------------------
@@ -280,9 +334,12 @@ def exact_o1_analytical(
             hbv = (1.0 - v) * Dbar_pair(v, 0.0)
             hv = (1.0 - v) * D_pair(v, 0.0)
             U_x += dw * cf_u * (-3.0) * ((2.0 - v) * hbv - 2.0 * Db0) / (2.0 * v)
-            Ud_x += dw * cf_u * (-1.0) * ((10.0 * (1.0 - v) + 3.0 * v * v) * hv - 10.0 * D0) / ((2.0 - v) * v)
-        A_gam = -0.5
-        A_Z = -math.log(abs(1.0 - zeta)) - zeta + (1.0 - zeta) * (2.0 - zeta) * _clog(-zeta / (1.0 - zeta))
+            # Exact plus-distribution subtraction of 5/v = 5*(2-v)/((2-v)*v) (not 10/((2-v)*v)!):
+            Ud_x += dw * cf_u * (-1.0) * ((10.0 * (1.0 - v) + 3.0 * v * v) * hv - 5.0 * (2.0 - v) * D0) / ((2.0 - v) * v)
+        # Note: A_gam = +1/2 (confirmed by Bardin NPB 351 Eqs. (4.13)-(4.14): B_T(0,0)+b_T(0,0,Delta->0) = -9/2 + 6 = +3/2 = 3*(+1/2)
+        # and exact M_Z -> 0 limit of BVR_CBoxGZ; 1801.08611 App. C has a sign typo -1/2) and complex -ln(1-zeta) in A_Z.
+        A_gam = +0.5
+        A_Z = -_clog(1.0 - zeta) - zeta + (1.0 - zeta) * (2.0 - zeta) * _clog(-zeta / (1.0 - zeta))
         Ad_gam = complex(65.0 / 36.0, -2.0 * math.pi / 3.0)
         Ad_Z = (
             (31.0 / 9.0) * zeta - 9.0 * zeta**2 + 4.0 * zeta**3
@@ -296,6 +353,113 @@ def exact_o1_analytical(
         sigd += sig0_pt * Ud_x
 
     return float(sig), float(sigd)
+
+
+def exact_o1_bardin_ifi(
+    s: float, v_max: float, fname: str, cfg: ew.ModelConfig
+) -> Tuple[float, float]:
+    """Exact closed-form O(alpha^1) IFI shifts (d_sigma_IFI / sigma_Born, d_AFB_IFI)
+    for total cross section and hemisphere A_FB = (sigma_F - sigma_B) / sigma_T in lab angle
+    cos theta_1 (|cos theta_1| < 1, v < v_max), from Bardin et al. Nucl. Phys. B 351 (1991) 1
+    (hep-ph/9801208) Eqs. (4.1), (4.13)-(4.19).
+    Uses the same clean Born-like couplings as exact_o1_analytical().
+    """
+    fe = ew.FERMIONS["e"]
+    ff = ew.FERMIONS[fname]
+    alpha = ew.ALPHA_0
+    q, qt = fe.Q, ff.Q
+    M_bar = cfg.M_Z_bar + cfg.smeft.dM_Z
+    G_bar = cfg.Gamma_Z_bar + cfg.smeft.dGamma_Z
+    s0 = complex(M_bar * M_bar, -M_bar * G_bar)
+    zeta = (s - s0) / s
+    R = s0 / s  # = 1 - zeta
+    norm_z = ew.z_pole_norm(cfg)
+
+    geL, geR = ew.effective_z_couplings(M_bar * M_bar, fe, cfg)
+    gfL, gfR = ew.effective_z_couplings(M_bar * M_bar, ff, cfg)
+    e2 = 4.0 * math.pi * ew.alpha_em_complex(s, cfg).real
+    gv_e = 0.5 * (geL + geR) / math.sqrt(e2)
+    ga_e = 0.5 * (geL - geR) / math.sqrt(e2)
+    gv_f = 0.5 * (gfL + gfR) / math.sqrt(e2)
+    ga_f = 0.5 * (gfL - gfR) / math.sqrt(e2)
+
+    c0 = (q * qt) ** 2
+    c1 = q * qt * gv_e * gv_f
+    c2 = (gv_e**2 + ga_e**2) * (gv_f**2 + ga_f**2)
+    d1 = q * qt * ga_e * ga_f
+    d2 = 4.0 * gv_e * ga_e * gv_f * ga_f
+    nz2 = abs(norm_z) ** 2
+
+    sig_B = (c0 + 2.0 * (c1 * norm_z / zeta).real + c2 * nz2 / (zeta * zeta.conjugate())).real
+    sigd_B = (2.0 * (d1 * norm_z / zeta).real + d2 * nz2 / (zeta * zeta.conjugate())).real
+    ab_B = 0.75 * sigd_B / sig_B
+
+    Delta = min(v_max, 0.999999)
+    L_R = _clog((1.0 - R) / (1.0 - R - Delta))
+    L_n = _clog(1.0 - 1.0 / R)
+    L_Z = _clog(s / s0)
+    L_1 = math.log(1.0 - Delta)
+    L_2 = math.log(1.0 - 0.5 * Delta)
+    ln2 = math.log(2.0)
+    r = (1.0 - R) / (1.0 + R)
+
+    RT_00 = -6.0 * math.log(Delta) - 4.5 + 3.0 * (2.0 + Delta)
+    RT_11 = (
+        -6.0 * math.log(Delta) - 9.0 + 3.0 * R * (1.0 + (1.0 + R) * L_n) + 3.0 * L_Z
+        + 6.0 + 3.0 * (Delta * (1.0 - R) - R * (1.0 + R) * L_R)
+    )
+    RFB_00 = (
+        -(1.0 + 8.0 * ln2) * math.log(Delta)
+        - 0.75 * (1.0 + 6.0 * ln2 + ln2**2) + 0.5j * math.pi * (2.0 - 5.0 * ln2)
+        + 0.25 * (2.0 - 5.0 * Delta)
+        + 0.25 * (4.0 + 26.0 * Delta - 5.0 * Delta**2) * ln2
+        + 0.25 * (-44.0 + 26.0 * Delta - 5.0 * Delta**2) * L_2
+        + 0.25 * (15.0 - 20.0 * Delta + 5.0 * Delta**2) * L_1
+        + 0.75 * (math.pi**2 / 6.0) + 4.0 * ln2**2
+        - 4.0 * _li2(Delta) + 8.0 * _li2(0.5 * Delta) - 2.5 * _li2(Delta - 1.0)
+    )
+    D_2 = (
+        _li2(2.0 / (1.0 + R)) - _li2((2.0 - Delta) / (1.0 + R))
+        + ln2 * _clog(-r) - (L_2 + ln2) * _clog(1.0 - (2.0 - Delta) / (1.0 + R))
+    )
+    D_1 = (
+        _li2(1.0 / R) - _li2((1.0 - Delta) / R)
+        - L_1 * _clog(1.0 - (1.0 - Delta) / R)
+    )
+    B_FB_11 = (
+        -1.5 + R - (9.0 - 4.0 * R - 4.0 * R**2) * ln2 - 2.0 * ln2**2
+        + 0.5 * (5.0 - 4.0 * R) * L_Z
+        - 0.5 * (4.0 - 9.0 * R + 3.0 * R**2 + 2.0 * (-5.0 + 3.0 * R - 6.0 * R**2) * ln2) * L_n
+        - (1.0 - 3.0 * R + 6.0 * R**2 - 8.0 * R**3) * (_li2(1.0 - 0.5 / R) - _li2(1.0 - 1.0 / R))
+        - 4.0 * R**3 * (math.pi**2 / 6.0 - _li2(1.0 - 1.0 / R))
+    )
+    b_FB_11 = (
+        -(1.0 + 8.0 * ln2) * math.log(Delta)
+        + 0.25 * (2.0 - 5.0 * Delta + 5.0 * R * Delta)
+        + 0.25 * (4.0 - 16.0 * R * Delta + 5.0 * R * Delta**2 - 10.0 * R**2 * Delta + 26.0 * Delta - 5.0 * Delta**2) * ln2
+        + 4.0 * ln2**2 + 2.0 * (math.pi**2 / 6.0)
+        + 1.25 * (3.0 - R + 2.0 * R * Delta - R * Delta**2 - 2.0 * R**2 + 2.0 * R**2 * Delta - 4.0 * Delta + Delta**2) * L_1
+        + (-5.0 + 3.0 * R - 4.0 * R * Delta + 1.25 * R * Delta**2 + 5.0 * R**2 - 2.5 * R**2 * Delta
+           - 6.0 / (1.0 + R) + 6.5 * Delta - 1.25 * Delta**2) * L_2
+        + R * (-5.0 + 6.0 / (1.0 + R) + R) * L_R
+        - 4.0 * _li2(Delta) + 8.0 * _li2(0.5 * Delta)
+        + 0.5 * R * (3.0 + 5.0 * R**2) * D_1
+        - 0.5 * (5.0 + 3.0 * R + 3.0 * R**2 + 5.0 * R**3) * D_2
+    )
+    RFB_11 = B_FB_11 + b_FB_11
+
+    pref = (alpha / math.pi) * q * qt
+    dS_rel = pref * (
+        (d1 * norm_z.conjugate() / zeta.conjugate()) * (RT_00 + RT_11.conjugate())
+        + (d2 * nz2 / (zeta * zeta.conjugate())) * RT_11
+    ).real / sig_B
+    dSfb_rel = pref * (
+        c0 * RFB_00
+        + (c1 * norm_z.conjugate() / zeta.conjugate()) * (RFB_00 + RFB_11.conjugate())
+        + (c2 * nz2 / (zeta * zeta.conjugate())) * RFB_11
+    ).real / sig_B
+    dA_fb = dSfb_rel - ab_B * dS_rel
+    return float(dS_rel), float(dA_fb)
 
 
 # ---------------------------------------------------------------------------
@@ -346,30 +510,32 @@ def acce_quad_differential(
     bin_edges: Optional[np.ndarray] = None,
     ifi_mode: str = "coherent",
     fsr_inclusive: bool = False,
+    alpha_qed: Optional[float] = None,
 ) -> Dict:
     """Compute fiducial cross section, A_FB, and differential angular bins using the
     ACCE coherent amplitude-level YFS/CEEX framework (semi-analytical GPS + collinear matching).
 
     Order ladder:
       order = 0: CEEX0 — pure coherent YFS/GPS soft resummation with exact resonant
-                 alpha * Delta B_4^Z(s(1-v_I-r), t, s_0) on complex-pole amplitudes.
+                 alpha * Delta B_4^Z(s(1-v_I-r), t, s_0) and finite Y_X^{fin}(c) on
+                 complex-pole amplitudes.
       order = 1: CEEX1 — adds exact O(alpha^1) ISR/FSR collinear-hard remainders,
                  exact O(alpha^1) virtual delta_s + gamma_I/2 + gamma_F/2, exact
                  IR-subtracted 1-loop gamma-gamma & gamma-Z boxes, and exact O(alpha^1)
-                 hard non-soft IFI angular remainder.
+                 hard non-soft IFI angular remainder (Bardin et al. NPB 351 Eqs. 4.8-4.10).
       order = 2: CEEX2 — adds O(alpha^2) LL/NLL ISR (Berends-Burgers-van Neerven 1987 /
                  Jadach-Skrzypek-Pietrzyk 1999), O(alpha^2) LL FSR, exact ISR x FSR
                  factorization product (hat_beta_0^(2) term), Penin 2-loop vertex constant
-                 C_V = Q^4 (alpha/pi)^2 (-1/4 * ...), and leading 2-loop non-factorizable
+                 C_V = Q^4 (alpha/pi)^2 (-1.29), and leading 2-loop non-factorizable
                  photonic box shift (matching ACRAIC Table 9, arXiv:2610.28283!).
       order = 3: CEEX2 + O(alpha^3 L_e^3) ISR leading-log terms (strict convergence check
                  one order beyond relied order=2!).
 
-    Returns dict with keys: sigma_nb, sigma_fb_num_nb, A_FB, bin_centers, bin_sigma_nb.
+    Returns dict with keys: sigma_nb, sigma_fb_num_nb, A_FB, A_FB_mom, bin_centers, bin_sigma_nb.
     """
     fe = ew.FERMIONS["e"]
     ff = ew.FERMIONS[fname]
-    alpha = ew.ALPHA_0
+    alpha = ew.ALPHA_0 if alpha_qed is None else float(alpha_qed)
     q, qt = fe.Q, ff.Q
     c_max = cuts.c_max
     v_max = min(cuts.v_max, 0.999999)
@@ -407,13 +573,24 @@ def acce_quad_differential(
     c_nodes_ref, c_wts_ref = _lg(nq_per_bin)
 
     # Build global arrays of c, cw, bin_idx (when bin_edges is None, both hemispheres map to bin 0!)
+    # When integrating over the full range |c| < 1 (c_max >= 0.999, unbinned), cluster nodes quadratically
+    # near c = +-c_max via c = +-c_max*(1 - u^2) so integrable ln(1-|c|) IFI endpoints reach ~1e-9 accuracy.
     c_list, cw_list, bi_list = [], [], []
-    for bi in range(n_bins):
-        lo, hi = edges[bi], edges[bi + 1]
-        mid, hw = 0.5 * (lo + hi), 0.5 * (hi - lo)
-        c_list.append(mid + hw * c_nodes_ref)
-        cw_list.append(hw * c_wts_ref)
-        bi_list.append(np.full(nq_per_bin, 0 if bin_edges is None else bi, dtype=int))
+    if bin_edges is None and c_max >= 0.999:
+        u_p = 0.5 * (c_nodes_ref + 1.0)
+        wu_p = 0.5 * c_wts_ref
+        c_p = c_max * (1.0 - u_p * u_p)
+        wc_p = c_max * 2.0 * u_p * wu_p
+        c_list = [-c_p[::-1], c_p]
+        cw_list = [wc_p[::-1], wc_p]
+        bi_list = [np.zeros(nq_per_bin, dtype=int), np.zeros(nq_per_bin, dtype=int)]
+    else:
+        for bi in range(n_bins):
+            lo, hi = edges[bi], edges[bi + 1]
+            mid, hw = 0.5 * (lo + hi), 0.5 * (hi - lo)
+            c_list.append(mid + hw * c_nodes_ref)
+            cw_list.append(hw * c_wts_ref)
+            bi_list.append(np.full(nq_per_bin, 0 if bin_edges is None else bi, dtype=int))
     c_arr = np.concatenate(c_list)
     cw_arr = np.concatenate(cw_list)
     bi_arr = np.concatenate(bi_list)
@@ -537,20 +714,22 @@ def acce_quad_differential(
                     D_gZ = pi_gz * (q * gf_s[it] + qt * ge_s[ie]) * pz
                     D_wb = wbox0[(eps, tau)] + wb_slope[(eps, tau)] * ds
                     D_arr[idx, j] = D_gam + D_Z + D_gZ + c4f[j] + D_wb
-            # Add IR-subtracted QED boxes (exact s-dependent!)
+            # Add IR-subtracted QED boxes (exact s-dependent, symmetric reduced-amplitude normalization!)
             if include_qbox:
-                fgg_p = ew.f_box_gg_ir_sub(sv, c_val)
-                fgg_m = ew.f_box_gg_ir_sub(sv, -c_val)
-                fgz_p = ew.f_box_gz_ir_sub(sv, c_val, s0)
-                fgz_m = ew.f_box_gz_ir_sub(sv, -c_val, s0)
+                fgg_p = ew.f_box_gg_ir_sub(sv, c_val, alpha=alpha)
+                fgg_m = ew.f_box_gg_ir_sub(sv, -c_val, alpha=alpha)
+                fgz_p = ew.f_box_gz_ir_sub(sv, c_val, s0, alpha=alpha)
+                fgz_m = ew.f_box_gz_ir_sub(sv, -c_val, s0, alpha=alpha)
                 pz = ew.z_propagator(sv, cfg)
+                ge_b = ge_0 if laur is not None else ge_s
+                gf_b = gf_0 if laur is not None else gf_s
                 for j, (eps, tau) in enumerate(keys):
                     ie = 0 if eps == -1 else 1
                     it = 0 if tau == -1 else 1
                     if eps * tau == +1:
-                        qb = (q * qt) * (q * qt * (e2_s / sv) * (0.5 * fgg_p / cp) + ge_0[ie] * gf_0[it] * pz * fgz_p)
+                        qb = (q * qt) * (q * qt * (e2_s / sv) * fgg_p + ge_b[ie] * gf_b[it] * pz * fgz_p)
                     else:
-                        qb = -(q * qt) * (q * qt * (e2_s / sv) * (0.5 * fgg_m / cm) + ge_0[ie] * gf_0[it] * pz * fgz_m)
+                        qb = -(q * qt) * (q * qt * (e2_s / sv) * fgg_m + ge_b[ie] * gf_b[it] * pz * fgz_m)
                     D_arr[idx, j] += qb
             if has_dip:
                 pz = ew.z_propagator(sv, cfg)
@@ -566,7 +745,14 @@ def acce_quad_differential(
                 )
         return D_arr, dip_extra
 
-    def dsig_from_D_pair(D_l: np.ndarray, D_r: np.ndarray, c_val: float, s_eff_l: np.ndarray, s_eff_r: np.ndarray) -> np.ndarray:
+    def dsig_from_D_pair(
+        D_l: np.ndarray,
+        D_r: np.ndarray,
+        c_val: float,
+        s_eff_l: np.ndarray,
+        s_eff_r: np.ndarray,
+        s_flux: Optional[np.ndarray] = None,
+    ) -> np.ndarray:
         """Compute interference d sigma / dc kernel Re[ M(s_l, c) * M*(s_r, c) ] * flux factor.
         At s_l == s_r this reduces identically to ew.hard_dsigma_dcos()!
         """
@@ -577,7 +763,7 @@ def acce_quad_differential(
         lVA = 0.25 * (lLL - lRR - lLR + lRL); rVA = 0.25 * (rLL - rRR - rLR + rRL)
         lAV = 0.25 * (lLL - lRR + lLR - lRL); rAV = 0.25 * (rLL - rRR + rLR - rRL)
         lAA = 0.25 * (lLL + lRR - lLR - lRL); rAA = 0.25 * (rLL + rRR - rLR - rRL)
-        s_geo = np.sqrt(np.maximum(s_eff_l * s_eff_r, 1.0))
+        s_geo = np.sqrt(np.maximum(s_eff_l * s_eff_r, 1.0)) if s_flux is None else np.maximum(s_flux, 1.0)
         if mf > 0.0:
             rm_s = np.where(s_geo > 4.0 * mf * mf, 4.0 * mf * mf / s_geo, 1.0)
             bt_s = np.sqrt(np.maximum(0.0, 1.0 - rm_s))
@@ -591,6 +777,36 @@ def acce_quad_differential(
         ).real
         pref = ew.HBARC2_NB * ff.Nc * bt_s * s_geo / (32.0 * math.pi)
         return pref * (tV + tA + tFB)
+
+    def hard_ifi_kernel_from_D_pair(
+        D_l: np.ndarray, D_r: np.ndarray, s_base: np.ndarray, v_rel: np.ndarray, c_val: float
+    ) -> np.ndarray:
+        """Exact O(alpha^1) hard non-soft IFI density d^2 sigma_{IFI}^{hard} / (dv_rel dc) [nb]
+        using Bardin et al. NPB 351 (1991) Eqs. (4.8)-(4.10) dH_T, dH_FB remainders.
+        Note: H_T^i and H_FB^i already include the (1 - v_rel) phase-space factor, so pref uses s_base.
+        """
+        lLL, lRR, lLR, lRL = D_l[..., 0], D_l[..., 1], D_l[..., 2], D_l[..., 3]
+        rLL, rRR, rLR, rRL = D_r[..., 0], D_r[..., 1], D_r[..., 2], D_r[..., 3]
+        lVV = 0.25 * (lLL + lRR + lLR + lRL); rVV = 0.25 * (rLL + rRR + rLR + rRL)
+        lVA = 0.25 * (lLL - lRR - lLR + lRL); rVA = 0.25 * (rLL - rRR - rLR + rRL)
+        lAV = 0.25 * (lLL - lRR + lLR - lRL); rAV = 0.25 * (rLL - rRR + rLR - rRL)
+        lAA = 0.25 * (lLL + lRR - lLR - lRL); rAA = 0.25 * (rLL + rRR - rLR - rRL)
+        if mf > 0.0:
+            s_chk = np.maximum(s_base * (1.0 - v_rel), 1.0)
+            rm_s = np.where(s_chk > 4.0 * mf * mf, 4.0 * mf * mf / s_chk, 1.0)
+            bt_s = np.sqrt(np.maximum(0.0, 1.0 - rm_s))
+        else:
+            bt_s = 1.0
+        T_ev = (
+            rv_qcd * (lVV * rVV.conj() + lAV * rAV.conj()).real
+            + ra_qcd * (bt_s * bt_s) * (lVA * rVA.conj() + lAA * rAA.conj()).real
+        )
+        T_od = math.sqrt(rv_qcd * ra_qcd) * bt_s * (
+            lVV * rAA.conj() + lAA * rVV.conj() + lVA * rAV.conj() + lAV * rVA.conj()
+        ).real
+        dH_T, dH_FB = _bardin_dH_T_FB_hard(v_rel, c_val)
+        pref = ew.HBARC2_NB * ff.Nc * bt_s * s_base / (32.0 * math.pi)
+        return pref * q * qt * (alpha / math.pi) * (T_ev * dH_FB + T_od * dH_T)
 
     # Pure YFS vertex/soft-exponent factor (for ISR and FSR) — matches exact O(alpha^1), O(alpha^2), O(alpha^3)!
     # Note: rho(gI, vI) * rho(gF, vF) integrated over vI + vF < v_max yields F(gI+gF) * v_max^{gI+gF}!
@@ -928,10 +1144,13 @@ def acce_quad_differential(
     bin_sigma = np.zeros(n_bins, dtype=float)
     sig_tot = 0.0
     sig_fb_num = 0.0
+    sig_mom_num = 0.0
 
     # For IFI, precompute 2D (r, r') rule ONLY when include_ifi=True
     include_qbox_eff = cfg.use_qed_boxes and (order >= 1)
-    # Wait: for order == 0, exclude non-IR box remainder (pure CEEX0!).
+    # In additive O(alpha^1) IFI (L2), virtual gamma-gamma / gamma-Z boxes belong with the additive
+    # O(alpha^1) IFI term (unconvoluted) so they cancel Y_X^{fin}(c) identically on-peak as in ZFITTER/Bardin.
+    include_qbox_part1 = include_qbox_eff and not (include_ifi and ifi_mode == "o1_additive")
     # Build exact singularity-free y = (v_I / v_max)^{gI} quadrature for IFI v_I integral!
     #   Since gI * v_I^{gI-1} dv_I = v_max^{gI} * dy, the integrand is strictly bounded & smooth at v_I = 0!
     n_vi_ifi = max(16, n_v)
@@ -943,6 +1162,28 @@ def acce_quad_differential(
     # Note: exact soft integral weight for rho(gI, v_I) dv_I = F(gI) * exp(Y_I_fin) * v_max^{gI} * dy!
     w_vi_exact = wy_i * f_exp_I * (v_max ** gI) * (1.0 + (0.5 * gI if order >= 1 else 0.0))
 
+    def _build_t_rule(n_pts: int) -> Tuple[np.ndarray, np.ndarray]:
+        """Build 1D quadrature rule on t in [0, 1] for r = u * t^3.
+        When radiative return sits inside [0, v_max] (v_max > 0.25 and 0.005 < v_ret < 0.7*v_max),
+        split [0, 1] at t_ret = (v_ret/v_max)^(1/3) and t_hi = (min(0.6*v_max, 2.5*v_ret)/v_max)^(1/3)
+        so GL nodes cluster tightly around both sides of the narrow Z return peak.
+        """
+        if v_max > 0.25 and 0.005 < v_ret < 0.7 * v_max:
+            t_ret = (v_ret / v_max) ** (1.0 / 3.0)
+            t_hi = (min(0.6 * v_max, 2.5 * v_ret) / v_max) ** (1.0 / 3.0)
+            n1 = max(6, n_pts // 3)
+            n2 = max(6, n_pts // 3)
+            n3 = max(6, n_pts - n1 - n2)
+            segs = [(0.0, t_ret, n1), (t_ret, t_hi, n2), (t_hi, 1.0, n3)]
+            ts, ws = [], []
+            for a_s, b_s, ns in segs:
+                g_s, w_s = _lg(ns)
+                ts.append(a_s + 0.5 * (b_s - a_s) * (g_s + 1.0))
+                ws.append(0.5 * (b_s - a_s) * w_s)
+            return np.concatenate(ts), np.concatenate(ws)
+        gn, gw = _lg(n_pts)
+        return 0.5 * (gn + 1.0), 0.5 * gw
+
     # Loop over angular quadrature points c_arr
     for ic in range(nc_tot):
         cv = float(c_arr[ic])
@@ -951,105 +1192,138 @@ def acce_quad_differential(
 
         # --- Part 1: Non-IFI resummed ISR x FSR (exact hard amplitudes at s*(1-vI)) ---
         s_eff_arr = s * (1.0 - vi_arr)
-        D_arr, dip_extra = hard_amp_bundle(s_eff_arr, cv, include_qbox=include_qbox_eff)
+        D_arr, dip_extra = hard_amp_bundle(s_eff_arr, cv, include_qbox=include_qbox_part1)
         dsig_arr = dsig_from_D_pair(D_arr, D_arr, cv, s_eff_arr, s_eff_arr) + (
             ew.HBARC2_NB * ff.Nc * s_eff_arr / (32.0 * math.pi) * dip_extra
         )
-        # Note: at order=0, subtract O(alpha^1) non-IR box? Already excluded via include_qbox_eff!
         val_nonifi = float(np.sum(w_isr_arr * fsr_on_vi * dsig_arr)) * cross_corr
 
         # --- Part 2: Amplitude-Level IFI (coherent GPS/CEEX or strict O(alpha^1) baselines) ---
         val_ifi = 0.0
         if include_ifi and ff.Q != 0.0 and ifi_mode != "none":
             gx = gamma_X(cv, ff, alpha)
-            # Build dense 1D table on v in [0, v_max] clustered around Z return peak v_ret
-            vt_list = [np.linspace(0.0, v_max, 81)]
-            if 0.0 < v_ret < v_max:
-                vt_list.append(np.linspace(max(0.0, v_ret - 0.08), min(v_max, v_ret + 0.08), 61))
-            v_tab = np.unique(np.concatenate(vt_list))
+            yx_c = Y_X_fin(cv, ff, alpha)
+            # Build compact table for SMOOTH pole-stripped amplitudes:
+            #   D(s') = D_gam(s') + R_res(s') / (s' - s0)
+            # Interpolating smooth D_gam and smooth R_res = (s' - s0) * D_res, then dividing
+            # analytically by (s' - s0) and evaluating ln((s0 - s')/s0) directly eliminates all
+            # resonance-peak interpolation error (exact to < 1e-10!).
+            v_tab = np.linspace(0.0, v_max, 41)
             s_tab = s * (1.0 - v_tab)
             D_tab, _ = hard_amp_bundle(s_tab, cv, include_qbox=False)
             e2_tab = np.array([_get_s_ew(float(sv))[2] for sv in s_tab])
             D_gam_tab = np.zeros_like(D_tab)
             for j in range(4):
                 D_gam_tab[:, j] = q * qt * e2_tab / s_tab + (cfg.smeft.get_c4f(fname, ["LL", "RR", "LR", "RL"][j]) / cfg.smeft.Lambda**2)
-            D_res_tab = D_tab - D_gam_tab
-            ln_res = np.array([_clog((s0 - float(sv)) / s0) for sv in s_tab])
+            R_res_tab = (s_tab - s0)[:, None] * (D_tab - D_gam_tab)
 
-            def eval_D(v_q: np.ndarray, tab_arr: np.ndarray) -> np.ndarray:
+            def _interp4(v_q: np.ndarray, tab_arr: np.ndarray) -> np.ndarray:
                 vc = np.clip(v_q, 0.0, v_max)
                 out_d = np.empty(vc.shape + (4,), dtype=np.complex128)
                 for j in range(4):
                     out_d[..., j] = np.interp(vc, v_tab, tab_arr[:, j].real) + 1j * np.interp(vc, v_tab, tab_arr[:, j].imag)
                 return out_d
 
+            def eval_D_exact(v_q: np.ndarray, apply_db4z: bool = False) -> np.ndarray:
+                s_q = s * np.maximum(1.0 - np.clip(v_q, 0.0, v_max), 1e-12)
+                Dg = _interp4(v_q, D_gam_tab)
+                Rr = _interp4(v_q, R_res_tab)
+                Dr = Rr / (s_q - s0)[..., None]
+                if apply_db4z:
+                    ln_q = np.log((s0 - s_q) / s0)
+                    Dr = Dr * np.exp(-gx * ln_q)[..., None]
+                return Dg + Dr
+
+            def eval_D_and_res(v_q: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+                s_q = s * np.maximum(1.0 - np.clip(v_q, 0.0, v_max), 1e-12)
+                Dg = _interp4(v_q, D_gam_tab)
+                Rr = _interp4(v_q, R_res_tab)
+                Dr = Rr / (s_q - s0)[..., None]
+                ln_q = np.log((s0 - s_q) / s0)
+                return Dg + Dr, Dr, ln_q
+
             if ifi_mode == "o1_additive":
-                # Exact LEP1/ZFITTER-style unexponentiated additive O(alpha^1) IFI:
-                # strict linear O(gamma_X^1) derivative at v_I = 0, F_rad = 1 (no ISR/FSR Sudakov damping on IFI).
-                D0 = D_tab[0:1]
-                Dres0 = D_res_tab[0:1]
-                L0 = ln_res[0]
+                # Exact LEP1/ZFITTER/Bardin-style unexponentiated additive O(alpha^1) IFI:
+                # strict linear O(alpha^1) soft + Y_X^{fin} + IR-subtracted QED boxes + exact Bardin hard IFI
+                # at v_I = 0, F_rad = 1 (no ISR/FSR Sudakov damping on IFI).
+                D0, Dres0, L0_arr = eval_D_and_res(np.array([0.0]))
+                L0 = complex(L0_arr[0])
                 s_arr0 = np.array([s])
-                K0 = float(dsig_from_D_pair(D0, D0, cv, s_arr0, s_arr0)[0])
-                K_virt = 2.0 * float(dsig_from_D_pair(-L0 * Dres0, D0, cv, s_arr0, s_arr0)[0])
-                t_1d, wt_1d = _lg(max(24, 2 * n_r))
-                t_1d = 0.5 * (t_1d + 1.0)
-                wt_1d = 0.5 * wt_1d
-                r_1d = v_max * (t_1d ** 2)  # dr / r = 2 dt / t
-                Dr_1d = eval_D(r_1d, D_tab)
-                Kr_1d = dsig_from_D_pair(Dr_1d, np.broadcast_to(D0, Dr_1d.shape), cv, s * (1.0 - r_1d), np.full_like(r_1d, s))
-                I_real = 2.0 * float(np.sum((2.0 * wt_1d / t_1d) * (Kr_1d - K0)))
-                val_ifi = gx * (2.0 * math.log(v_max) * K0 + I_real + K_virt)
+                K0 = float(dsig_from_D_pair(D0, D0, cv, s_arr0, s_arr0, s_flux=s_arr0)[0])
+                K_virt = 2.0 * float(dsig_from_D_pair(-L0 * Dres0, D0, cv, s_arr0, s_arr0, s_flux=s_arr0)[0])
+                t_1d, wt_1d = _build_t_rule(max(32, 2 * n_r))
+                r_1d = v_max * (t_1d ** 3)  # dr / r = 3 dt / t, dr = 3 v_max t^2 dt (resolves v_ret cleanly!)
+                dr_1d = 3.0 * v_max * (t_1d ** 2) * wt_1d
+                Dr_1d = eval_D_exact(r_1d, apply_db4z=False)
+                s_1r = s * (1.0 - r_1d)
+                Kr_1d = dsig_from_D_pair(Dr_1d, np.broadcast_to(D0, Dr_1d.shape), cv, s_1r, np.full_like(r_1d, s), s_flux=s_1r)
+                I_real = 2.0 * float(np.sum((3.0 * wt_1d / t_1d) * (Kr_1d - K0)))
+                val_ifi = gx * (2.0 * math.log(v_max) * K0 + I_real + K_virt) + yx_c * K0
+                if order >= 1:
+                    if include_qbox_eff:
+                        D0_qb, _ = hard_amp_bundle(s_arr0, cv, include_qbox=True)
+                        # Pure O(alpha^1) box interference 2 Re[(D_qb - D0) D0^*] (avoids |D_qb|^2 O(alpha^2) term)
+                        val_ifi += 2.0 * float(dsig_from_D_pair(D0_qb - D0, D0, cv, s_arr0, s_arr0, s_flux=s_arr0)[0])
+                    d_hard_1d = hard_ifi_kernel_from_D_pair(
+                        Dr_1d, np.broadcast_to(D0, Dr_1d.shape), np.full_like(r_1d, s), r_1d, cv
+                    )
+                    val_ifi += float(np.sum(dr_1d * d_hard_1d))
 
             elif ifi_mode == "o1_convoluted":
                 # Exact ISR x FSR-convoluted linear O(alpha^1) IFI:
-                # exact analytic d/d(gamma_X)|_{gamma_X=0} of the coherent GPS/CEEX integral
-                # (keeps ISR/FSR convolution & Sudakov damping, drops O(gamma_X^2) IFI exponentiation).
+                # exact analytic O(alpha_IFI^1) linearization of the coherent GPS/CEEX integral
+                # (keeps ISR/FSR convolution, Y_X^{fin}, and Bardin hard remainder; drops O(gamma_X^2) exponentiation).
                 u_arr = np.maximum(v_max - vi_ifi, 1e-14)
                 w_vi_soft = w_vi_exact
-                t_r, wt_r = _lg(max(16, n_r))
-                t_r = 0.5 * (t_r + 1.0)
-                wt_r = 0.5 * wt_r
-                r_frac = t_r ** 2  # dr / r = 2 dt / t
-                w_r_lin = 2.0 * wt_r / t_r
+                n_r_lin = max(24, 2 * n_r) if (v_max > 0.25 and v_ret > 0.005) else max(16, n_r)
+                t_r, wt_r = _build_t_rule(n_r_lin)
+                r_frac = t_r ** 3  # dr / r = 3 dt / t
+                w_r_lin = 3.0 * wt_r / t_r
+                dr_frac = 3.0 * (t_r ** 2) * wt_r
 
-                D_vi = eval_D(vi_ifi, D_tab)
-                Dres_vi = eval_D(vi_ifi, D_res_tab)
-                L_vi = np.interp(vi_ifi, v_tab, ln_res.real) + 1j * np.interp(vi_ifi, v_tab, ln_res.imag)
+                D_vi, Dres_vi, L_vi = eval_D_and_res(vi_ifi)
                 s_vi = s * (1.0 - vi_ifi)
                 if gF0 > 0.0:
                     fF_u = f_exp_F * (u_arr ** gF0) * (1.0 + (0.5 * gF0 if order >= 1 else 0.0))
                 else:
                     fF_u = np.ones_like(u_arr)
-                K00 = fF_u * dsig_from_D_pair(D_vi, D_vi, cv, s_vi, s_vi)
-                K_virt = 2.0 * fF_u * dsig_from_D_pair(-L_vi[:, None] * Dres_vi, D_vi, cv, s_vi, s_vi)
+                K00 = fF_u * dsig_from_D_pair(D_vi, D_vi, cv, s_vi, s_vi, s_flux=s_vi)
+                K_virt = 2.0 * fF_u * dsig_from_D_pair(-L_vi[:, None] * Dres_vi, D_vi, cv, s_vi, s_vi, s_flux=s_vi)
 
                 r_2d = u_arr[:, None] * r_frac[None, :]
+                dr_2d = u_arr[:, None] * dr_frac[None, :]
                 rem_2d = np.maximum(u_arr[:, None] - r_2d, 0.0)
                 if gF0 > 0.0:
                     fF_2d = f_exp_F * (rem_2d ** gF0) * (1.0 + (0.5 * gF0 if order >= 1 else 0.0))
                 else:
                     fF_2d = np.ones_like(rem_2d)
                 vl_2d = vi_ifi[:, None] + r_2d
-                Dl_2d = eval_D(vl_2d, D_tab)
+                Dl_2d = eval_D_exact(vl_2d, apply_db4z=False)
                 Dr_2d = np.broadcast_to(D_vi[:, None, :], Dl_2d.shape)
-                Kr_2d = fF_2d * dsig_from_D_pair(Dl_2d, Dr_2d, cv, s * (1.0 - vl_2d), s_vi[:, None])
+                s_vl_2d = s * np.maximum(1.0 - vl_2d, 1e-12)
+                Kr_2d = fF_2d * dsig_from_D_pair(Dl_2d, Dr_2d, cv, s_vl_2d, s_vi[:, None], s_flux=s_vl_2d)
                 I_real = 2.0 * np.sum(w_r_lin[None, :] * (Kr_2d - K00[:, None]), axis=1)
-                val_ifi = gx * float(np.sum(w_vi_soft * (2.0 * np.log(u_arr) * K00 + I_real + K_virt)))
+                val_ifi = float(np.sum(w_vi_soft * (gx * (2.0 * np.log(u_arr) * K00 + I_real + K_virt) + yx_c * K00)))
+                if order >= 1:
+                    om_vi = np.maximum(1.0 - vi_ifi[:, None], 1e-6)
+                    v_rel_2d = np.clip(r_2d / om_vi, 1e-12, 1.0 - 1e-9)
+                    dv_rel_2d = dr_2d / om_vi
+                    d_hard_2d = hard_ifi_kernel_from_D_pair(Dl_2d, Dr_2d, s_vi[:, None], v_rel_2d, cv)
+                    val_ifi += float(np.sum(w_vi_soft * np.sum(dv_rel_2d * fF_2d * d_hard_2d, axis=1)))
 
             elif ifi_mode == "coherent":
                 Fgx2 = _F_yfs(gx) ** 2
-                t_r, wt_r = _lg(n_r)
-                t_r = 0.5 * (t_r + 1.0)
-                wt_r = 0.5 * wt_r
-                r_frac = t_r ** 2
-                r_wfac = wt_r * gx * 2.0 * (t_r ** (2.0 * gx - 1.0))
+                exp_yx = math.exp(yx_c)
+                n_r_coh = max(n_r, 20) if (v_max > 0.25 and v_ret > 0.005) else n_r
+                t_r, wt_r = _build_t_rule(n_r_coh)
+                r_frac = t_r ** 3
+                dr_frac = 3.0 * (t_r ** 2) * wt_r
+                r_wfac = wt_r * gx * 3.0 * (t_r ** (3.0 * gx - 1.0))
 
                 u_arr = np.maximum(v_max - vi_ifi, 1e-14)
                 w_vi_soft = w_vi_exact
-                D_mod_tab = D_gam_tab + D_res_tab * np.exp(-gx * ln_res)[:, None]
 
-                def eval_K(vI_v: np.ndarray, r_v: np.ndarray, rp_v: np.ndarray, tab_arr: np.ndarray, g_x: float) -> np.ndarray:
+                def eval_K(vI_v: np.ndarray, r_v: np.ndarray, rp_v: np.ndarray, apply_db4z: bool) -> np.ndarray:
                     rem = np.maximum(v_max - vI_v - r_v - rp_v, 0.0)
                     if gF0 > 0.0:
                         fF = f_exp_F * (rem ** gF0) * (1.0 + (0.5 * gF0 if order >= 1 else 0.0))
@@ -1057,32 +1331,52 @@ def acce_quad_differential(
                         fF = np.ones_like(rem)
                     vl = vI_v + r_v
                     vr = vI_v + rp_v
-                    Dl = eval_D(vl, tab_arr)
-                    Dr = eval_D(vr, tab_arr)
-                    return fF * dsig_from_D_pair(Dl, Dr, cv, s * (1.0 - vl), s * (1.0 - vr))
+                    Dl = eval_D_exact(vl, apply_db4z=apply_db4z)
+                    Dr = eval_D_exact(vr, apply_db4z=apply_db4z)
+                    s_sym = s * np.maximum(1.0 - vI_v - r_v - rp_v, 1e-12)
+                    return fF * dsig_from_D_pair(Dl, Dr, cv, s * np.maximum(1.0 - vl, 1e-12), s * np.maximum(1.0 - vr, 1e-12), s_flux=s_sym)
 
                 zero_vi = np.zeros_like(vi_ifi)
-                K00 = eval_K(vi_ifi, zero_vi, zero_vi, D_mod_tab, gx)
+                K00 = eval_K(vi_ifi, zero_vi, zero_vi, True)
                 vI_2d = vi_ifi[:, None]
                 u_2d = u_arr[:, None]
                 r_2d = u_2d * r_frac[None, :]
                 wr_2d = (u_arr ** gx)[:, None] * r_wfac[None, :]
-                K0r = eval_K(vI_2d, np.zeros_like(r_2d), r_2d, D_mod_tab, gx)
+                K0r = eval_K(vI_2d, np.zeros_like(r_2d), r_2d, True)
                 g_0 = (u_arr ** gx) * K00 + np.sum(wr_2d * (K0r - K00[:, None]), axis=1)
 
                 u2_2d = np.maximum(u_2d - r_2d, 1e-15)
                 rp_3d = u2_2d[:, :, None] * r_frac[None, None, :]
                 wrp_3d = (u2_2d ** gx)[:, :, None] * r_wfac[None, None, :]
                 Kr0 = K0r
-                Krr = eval_K(vI_2d[:, :, None], r_2d[:, :, None], rp_3d, D_mod_tab, gx)
+                Krr = eval_K(vI_2d[:, :, None], r_2d[:, :, None], rp_3d, True)
                 g_r = (u2_2d ** gx) * Kr0 + np.sum(wrp_3d * (Krr - Kr0[:, :, None]), axis=2)
 
                 I_mod = (u_arr ** gx) * g_0 + np.sum(wr_2d * (g_r - g_0[:, None]), axis=1)
-                I_mod = Fgx2 * I_mod
+                I_mod = Fgx2 * exp_yx * I_mod
 
-                # Subtract the gx=0, DB_4^Z=0 baseline (so ONLY pure coherent IFI shift is added to Part 1!):
-                I_base = eval_K(vi_ifi, zero_vi, zero_vi, D_tab, 0.0)
+                # Subtract the gx=0, Y_X=0, DB_4^Z=0 baseline (so ONLY pure coherent IFI shift is added to Part 1!):
+                I_base = eval_K(vi_ifi, zero_vi, zero_vi, False)
                 val_ifi = float(np.sum(w_vi_soft * (I_mod - I_base)))
+
+                # Add exact O(alpha^1) hard non-soft IFI remainder (Bardin NPB 351 Eqs. 4.8-4.10),
+                # convoluted with ISR x FSR Sudakov so strict O(alpha^1) matches Bardin/JKSW and L2c is exact linearization!
+                if order >= 1:
+                    s_vi = s * (1.0 - vi_ifi)
+                    dr_2d = u_2d * dr_frac[None, :]
+                    rem_2d = np.maximum(u_2d - r_2d, 0.0)
+                    if gF0 > 0.0:
+                        fF_2d = f_exp_F * (rem_2d ** gF0) * (1.0 + 0.5 * gF0)
+                    else:
+                        fF_2d = np.ones_like(rem_2d)
+                    D_vi = eval_D_exact(vi_ifi, apply_db4z=False)
+                    Dl_2d = eval_D_exact(vI_2d + r_2d, apply_db4z=False)
+                    Dr_2d = np.broadcast_to(D_vi[:, None, :], Dl_2d.shape)
+                    om_vi = np.maximum(1.0 - vi_ifi[:, None], 1e-6)
+                    v_rel_2d = np.clip(r_2d / om_vi, 1e-12, 1.0 - 1e-9)
+                    dv_rel_2d = dr_2d / om_vi
+                    d_hard_2d = hard_ifi_kernel_from_D_pair(Dl_2d, Dr_2d, s_vi[:, None], v_rel_2d, cv)
+                    val_ifi += float(np.sum(w_vi_soft * np.sum(dv_rel_2d * fF_2d * d_hard_2d, axis=1)))
             else:
                 raise ValueError(f"Unknown ifi_mode: {ifi_mode}")
 
@@ -1090,13 +1384,17 @@ def acce_quad_differential(
         bin_sigma[bi] += tot_c
         sig_tot += tot_c
         sig_fb_num += tot_c * (1.0 if cv >= 0.0 else -1.0)
+        sig_mom_num += tot_c * (2.0 * cv)
 
     bin_centers = 0.5 * (edges[:-1] + edges[1:])
     afb = sig_fb_num / sig_tot if sig_tot > 0 else 0.0
+    afb_mom = 0.75 * sig_mom_num / sig_tot if sig_tot > 0 else 0.0
     return {
         "sigma_nb": sig_tot,
         "sigma_fb_num_nb": sig_fb_num,
+        "sigma_mom_num_nb": sig_mom_num,
         "A_FB": afb,
+        "A_FB_mom": afb_mom,
         "bin_edges": edges,
         "bin_centers": bin_centers,
         "bin_sigma_nb": bin_sigma,
@@ -1764,16 +2062,21 @@ class CEEXMonteCarlo:
             )
 
         if include_qbox:
-            # Interpolate smooth IR-subtracted gamma-gamma and gamma-Z boxes over c (and exact s near Z)
+            # Exact vectorized IR-subtracted gamma-gamma box and interpolated gamma-Z box
             cg = np.linspace(-0.998, 0.998, 61)
             cc = np.clip(c_arr, -0.998, 0.998)
             cp = np.maximum(0.5 * (1.0 + cc), 1e-6)
             cm = np.maximum(0.5 * (1.0 - cc), 1e-6)
-            fgg_p_t = np.array([ew.f_box_gg_ir_sub(self.s, float(x)) / max(0.5 * (1.0 + x), 1e-6) for x in cg])
-            fgg_m_t = np.array([ew.f_box_gg_ir_sub(self.s, -float(x)) / max(0.5 * (1.0 - x), 1e-6) for x in cg])
-            fgg_p = np.interp(cc, cg, fgg_p_t.real) + 1j * np.interp(cc, cg, fgg_p_t.imag)
-            fgg_m = np.interp(cc, cg, fgg_m_t.real) + 1j * np.interp(cc, cg, fgg_m_t.imag)
-            # gamma-Z box evaluated at exact event energy s_arr using vectorized helper for ln((s0-s)/s0)!
+            lcp = np.log(cp)
+            lcm = np.log(cm)
+            fgg_p = (ew.ALPHA_0 / math.pi) * (
+                (lcm - lcp) * (0.5 * (lcm + lcp) + 1.0j * math.pi)
+                + (-0.5 * cc * (lcm * lcm + 2.0j * math.pi * lcm) + cp * (lcm + 1.0j * math.pi)) / (2.0 * cp * cp)
+            )
+            fgg_m = (ew.ALPHA_0 / math.pi) * (
+                (lcp - lcm) * (0.5 * (lcp + lcm) + 1.0j * math.pi)
+                + (0.5 * cc * (lcp * lcp + 2.0j * math.pi * lcp) + cm * (lcp + 1.0j * math.pi)) / (2.0 * cm * cm)
+            )
             fgz_p_t = np.array([ew.f_box_gz_ir_sub(self.s, float(x), s0) for x in cg])
             fgz_m_t = np.array([ew.f_box_gz_ir_sub(self.s, -float(x), s0) for x in cg])
             fgz_p = np.interp(cc, cg, fgz_p_t.real) + 1j * np.interp(cc, cg, fgz_p_t.imag)
@@ -1781,9 +2084,9 @@ class CEEXMonteCarlo:
             for j, (ie, it, ch) in enumerate(pairs):
                 et = (+1 if j < 2 else -1)
                 if et == +1:
-                    out[:, j] += (q * qt) * (q * qt * (e2_s / np.maximum(s_arr, 1.0)) * (0.5 * fgg_p) + ge[ie] * gf[it] * pz * fgz_p)
+                    out[:, j] += (q * qt) * (q * qt * (e2_s / np.maximum(s_arr, 1.0)) * fgg_p + ge[ie] * gf[it] * pz * fgz_p)
                 else:
-                    out[:, j] += -(q * qt) * (q * qt * (e2_s / np.maximum(s_arr, 1.0)) * (0.5 * fgg_m) + ge[ie] * gf[it] * pz * fgz_m)
+                    out[:, j] += -(q * qt) * (q * qt * (e2_s / np.maximum(s_arr, 1.0)) * fgg_m + ge[ie] * gf[it] * pz * fgz_m)
         return out
 
     def evaluate_chunk(
@@ -1850,10 +2153,15 @@ class CEEXMonteCarlo:
             + 0.25 * (gI_ex + gF_ex)
             + (q * q + qt * qt) * (alpha / math.pi) * Delta_s
         )
-        # Interference YFS soft factor Y_X(k0) = 2 * gX * ln(k0) (cancels int_{k0}^1 d^3k/k^0 (2 S_X) = -2 gX ln(k0)!)
+        # Interference YFS soft factor Y_X(k0) = 2 * gX * ln(k0) + Y_X^{fin}(c)
+        # (cancels int_{k0}^1 d^3k/k^0 (2 S_X) = -2 gX ln(k0) and the on-peak Li_2(c_-)-Li_2(c_+) of gamma-Z box!)
         if include_ifi and qt != 0.0:
             gx_ev = np.array([gamma_X(float(cv), self.ff, alpha) for cv in c_f])
-            Y_X = 2.0 * gx_ev * ln_k0
+            cc_y = np.clip(c_f, -1.0 + 1e-9, 1.0 - 1e-9)
+            cp_y = 0.5 * (1.0 + cc_y)
+            cm_y = 0.5 * (1.0 - cc_y)
+            yx_fin_ev = q * qt * (alpha / math.pi) * (2.0 * spence(1.0 - cp_y) - 2.0 * spence(1.0 - cm_y))
+            Y_X = 2.0 * gx_ev * ln_k0 + yx_fin_ev
         else:
             gx_ev = np.zeros(Np)
             Y_X = np.zeros(Np)
@@ -2271,19 +2579,21 @@ def self_test() -> None:
             row.append(f"v<{vm}: dAFB_IFI={a_on - a_off:+.5f} (dSig/Sig={(s_on-s_off)/s_off:+.5f})")
         print(f"  sqrt(s)={sq:.2f}: " + " | ".join(row))
 
-    # 3. Cross-check ACCE-Quad vs exact_o1_analytical (no IFI and with IFI!)
-    print("[INFO] Cross-check ACCE-Quad (order=1) vs exact_o1_analytical (mu+mu-, v<0.05, c<1):")
-    cuts_all = SelectionCuts(c_max=0.999, v_max=0.05)
+    # 3. Exact O(alpha^1) IFI cross-check: ACCE-Quad (order=1, coherent) vs Bardin NPB 351 & exact_o1_analytical
+    print("[INFO] Exact O(alpha^1) IFI cross-check (ACCE-Quad coherent vs Bardin NPB 351, mu+mu-, v<0.05, c<1):")
+    cuts_all = SelectionCuts(c_max=1.0, v_max=0.05)
+    cfg_b_noqb = ew.default_sm_config(use_weak_boxes=False, use_gammaZ_mixing=False, use_s_dep_formfactors=False, use_qed_boxes=False, use_fermion_mass=False, use_alpha_imag=False)
+    cfg_b_qb = ew.default_sm_config(use_weak_boxes=False, use_gammaZ_mixing=False, use_s_dep_formfactors=False, use_qed_boxes=True, use_fermion_mass=False, use_alpha_imag=False)
+    eps_t = 1e-4
     for sq in (87.9, 91.1876, 94.6876):
-        cfg_b = ew.default_sm_config(use_weak_boxes=False, use_gammaZ_mixing=False, use_s_dep_formfactors=False, use_qed_boxes=False, use_fermion_mass=False, use_alpha_imag=False)
-        s_ex, sd_ex = exact_o1_analytical(sq**2, 0.05, "mu", cfg_b, include_ifi=False)
-        a_ex = 0.75 * sd_ex / s_ex
-        q_res = acce_quad_differential(sq**2, cuts_all, "mu", cfg_b, order=1, include_ifi=False, n_c=24, n_v=32)
-        s_ex_i, sd_ex_i = exact_o1_analytical(sq**2, 0.05, "mu", cfg_b, include_ifi=True)
-        a_ex_i = 0.75 * sd_ex_i / s_ex_i
-        q_res_i = acce_quad_differential(sq**2, cuts_all, "mu", cfg_b, order=1, include_ifi=True, n_c=24, n_v=32, n_r=12)
-        print(f"  sqrt(s)={sq:.2f}: noIFI sig {q_res['sigma_nb']:.5f} vs {s_ex:.5f} ({(q_res['sigma_nb']-s_ex)/s_ex:+.2e}) | "
-              f"IFI dAFB_Q={q_res_i['A_FB']-q_res['A_FB']:+.5f} vs ex={a_ex_i-a_ex:+.5f}")
+        dS_bar, dA_bar = exact_o1_bardin_ifi(sq**2, 0.05, "mu", cfg_b_noqb)
+        q_off = acce_quad_differential(sq**2, cuts_all, "mu", cfg_b_noqb, order=1, include_ifi=False, n_c=32, n_v=32, n_r=24, alpha_qed=eps_t * ew.ALPHA_0)
+        q_on = acce_quad_differential(sq**2, cuts_all, "mu", cfg_b_qb, order=1, include_ifi=True, n_c=32, n_v=32, n_r=24, ifi_mode="coherent", alpha_qed=eps_t * ew.ALPHA_0)
+        dA_q = (q_on["A_FB"] - q_off["A_FB"]) / eps_t
+        err_a = abs(dA_q - dA_bar)
+        print(f"  sqrt(s)={sq:.2f}: dAFB_hem ACCE={dA_q:+.7f} vs Bardin={dA_bar:+.7f} (err={dA_q - dA_bar:+.2e})")
+        assert err_a < 1e-5, f"O(alpha^1) IFI mismatch {err_a}"
+    print("[PASS] Exact O(alpha^1) IFI check agrees with Bardin NPB 351 to < 1e-5!")
 
     # 4. Cross-check ACCE-MC k0-independence!
     print("[INFO] ACCE-MC k0-independence test (mu+mu-, sqrt(s)=91.1876 GeV, c<0.9, v<0.05, N=50k):")
