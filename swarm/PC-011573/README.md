@@ -2,7 +2,7 @@
 
 [The revised solution](solution.md) reports **all-mode, finite-window** slopes in unpinned 3D bidisperse harmonic spheres. The direction of the observed change is expected from the known crossover. A participation ratio (PR) cut is a diagnostic of the sampled modes. No separate weakly hybridized localized-mode exponent or common curve in $\omega/\Delta Z$ is inferred.
 
-[issue.md](issue.md) contains the replacement issue text and [RESPONSE.md](RESPONSE.md) gives the numbered reply. All commands below run from this folder.
+[issue.md](issue.md) contains the revised issue summary. All commands below run from this folder.
 
 ## 1. Verify the reported comparisons
 
@@ -50,7 +50,7 @@ python3 simulate.py N256_p1e-1 --out replay
 python3 analyze_jam.py --input replay --compare --out recalculated
 ```
 
-Use `python3 simulate.py --all --out full_replay` followed by `python3 analyze_jam.py --input full_replay --out full_tables` to request the entire sphere grid. This option is considerably slower than the checks above. Use `--compare` only to demand strict agreement with the archive. The full grid includes two known discrepancies. The simulator uses one thread. Its compile command is
+Use `python3 simulate.py --all --out full_replay` followed by `python3 analyze_jam.py --input full_replay --out full_tables` to request the entire sphere grid. This option is considerably slower than the checks above. Use `--compare` only to demand strict agreement with the archive. Among the ten bundled replays, two differ from the archive; on the full reconstructed grid, the additional $N=512$ runs at $p\le10^{-2}$ (where only seed and attempt ranges were posted) also yield independent realizations, whereas `N1024_p1e-2` and `N1024_p1e-3` match. The simulator uses one thread. Its compile command is
 
 ```sh
 g++ -O3 -march=native -fopenmp -std=c++17 jam3d.cpp -o jam3d -llapack -lblas
