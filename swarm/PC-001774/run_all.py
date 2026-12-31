@@ -45,6 +45,8 @@ from atomic_cosmo import (
     alpha_B_hui_gnedin,
     deposition_fractions_svs,
     eval_W_exact_zem,
+    he_collisional_rates_cen,
+    hi_collisional_rates_cen,
     integrate_unheated_background,
     sigma_hei_verner,
     sigma_hi_verner,
@@ -62,6 +64,7 @@ from simulations import (
     rk4_step_grid,
     run_direct_realspace_simulation,
     run_fft_shell_simulation,
+    sdirk2_step_grid,
 )
 
 
@@ -73,11 +76,14 @@ def run_limits_and_consistency(cosmo: Cosmology, T35: float, x35: float) -> dict
     section("1. Analytic limits & internal consistency checks")
     out: dict = {}
 
-    # 1a. Cosmology & atomic physics sanity
+    # 1a. Cosmology & atomic physics sanity (including Cen 1992 H I & He collisional derivatives)
     aB_1e4, daB = alpha_B_hui_gnedin(1.0e4)
     eps = 1.0e-4
     aB_p, _ = alpha_B_hui_gnedin(1.0e4 + eps)
     aB_m, _ = alpha_B_hui_gnedin(1.0e4 - eps)
+    lx_15, dlx_15, kc_15, dkc_15 = hi_collisional_rates_cen(1.5e4)
+    lxp, _, kcp, _ = hi_collisional_rates_cen(1.5e4 + 1.0)
+    lxm, _, kcm, _ = hi_collisional_rates_cen(1.5e4 - 1.0)
     fh, fi, dfh, dfi = deposition_fractions_svs(1.0e-3)
     fhp, fip, _, _ = deposition_fractions_svs(1.0e-3 + 1.0e-8)
     fhm, fim, _, _ = deposition_fractions_svs(1.0e-3 - 1.0e-8)
@@ -90,6 +96,10 @@ def run_limits_and_consistency(cosmo: Cosmology, T35: float, x35: float) -> dict
         "z_of_chi_inv_err": float(abs(cosmo.z_of_chi(cosmo.chi_of_z(20.0)) - 20.0)),
         "alpha_B_1e4K_cm3s": float(aB_1e4),
         "alpha_B_deriv_rel_err": float(abs(daB - (aB_p - aB_m) / (2 * eps)) / abs(daB)),
+        "cen_lam_ex_15000K_erg_cm3_s": float(lx_15),
+        "cen_k_ci_15000K_cm3_s": float(kc_15),
+        "cen_dlam_ex_rel_err": float(abs(dlx_15 - (lxp - lxm) / 2.0) / abs(dlx_15)),
+        "cen_dk_ci_rel_err": float(abs(dkc_15 - (kcp - kcm) / 2.0) / abs(dkc_15)),
         "svs_dfh_rel_err": float(abs(dfh - (fhp - fhm) / 2e-8) / abs(dfh)),
         "svs_dfi_rel_err": float(abs(dfi - (fip - fim) / 2e-8) / abs(dfi)),
         "unheated_z35": [float(v) for v in unh.sol(35.0)],
@@ -128,11 +138,12 @@ def run_limits_and_consistency(cosmo: Cosmology, T35: float, x35: float) -> dict
     Gprod = mod.propagator(t12, t18) @ mod.propagator(t18, t25)
     semigroup_err = float(np.max(np.abs(G12_25 - Gprod) / np.maximum(np.abs(G12_25), 1e-30)))
 
-    # Uncoupled integrating-factor check (no local depletion, constant f)
+    # Uncoupled integrating-factor check (no local depletion, no collisional cooling, constant f)
     mod_unc = CosmicDawnModel(
         cosmo, spec, z_on=35.0, z_min=10.0, T_k_init=T35, x_e_init=x35,
         n_tot_cMpc3=1.0e-3, L_mean_erg_s=1.0e41, dep_mode="const", depletion_mode="none",
-        include_x_feedback_in_A=False, include_T_in_alphaB=False, include_mu_term=False,
+        include_collisional=False, include_x_feedback_in_A=False,
+        include_T_in_alphaB=False, include_mu_term=False,
         n_z_table=160, n_t_int=120,
     )
     G_unc = mod_unc.propagator(t12, t25)
@@ -186,7 +197,11 @@ def run_limits_and_consistency(cosmo: Cosmology, T35: float, x35: float) -> dict
         sol_p = solve_ivp(rhs_pert, (m_chk.t_on, m_chk.t_end), [m_chk.T_k_init, m_chk.x_e_init], method="Radau", rtol=1e-10, atol=[1e-9, 1e-13], dense_output=True)
         dT_nl_c = float(sol_p.sol(t_o)[0] - T_o)
         dx_nl_c = float(sol_p.sol(t_o)[1] - x_o)
-        ts_p = np.linspace(m_chk.t_on, t_o, 500)
+        s_g = np.unique(np.concatenate((
+            np.linspace(0.0, t_o - m_chk.t_on, 600),
+            np.geomspace(1e-6 * (t_o - m_chk.t_on), t_o - m_chk.t_on, 400),
+        )))
+        ts_p = t_o - s_g[::-1]
         zs_p = cosmo.z_of_t(ts_p)
         lin_vec = np.zeros((len(ts_p), 2))
         for i, tp in enumerate(ts_p):
@@ -216,6 +231,112 @@ def run_limits_and_consistency(cosmo: Cosmology, T35: float, x35: float) -> dict
                                n_tot_cMpc3=1.0e-2, L_mean_erg_s=3.0e42, depletion_mode="hi_only", n_z_table=160, n_t_int=120)
     out["linear_response_high_xe_coionized"] = _check_lin_vs_nl(m_euv_co, 12.0)
     out["linear_response_high_xe_hi_only"] = _check_lin_vs_nl(m_euv_hi, 12.0)
+
+    # Stiff propagator conditioning & direct adjoint vs forward integration check at z=12, x_e=0.42
+    t12_c = float(cosmo.t_of_z(12.0))
+    t121_c = float(cosmo.t_of_z(12.1))
+    t15_c = float(cosmo.t_of_z(15.0))
+    t25_c = float(cosmo.t_of_z(25.0))
+    phi_sol_12, cond_phi_12 = m_euv_co.solve_fundamental_matrix_phi_diagnostic(t12_c)
+    S_m12 = np.diag(m_euv_co._scale); S_i12 = np.diag(1.0 / m_euv_co._scale)
+    P_12 = S_m12 @ phi_sol_12.sol(t12_c).reshape(2, 2) @ S_i12
+    P_121 = S_m12 @ phi_sol_12.sol(t121_c).reshape(2, 2) @ S_i12
+    G_phi_121 = P_12 @ np.linalg.inv(P_121)
+    G_adj_121 = m_euv_co.propagator(t12_c, t121_c)
+    G_fwd_121 = m_euv_co.propagator_forward_direct(t12_c, t121_c)
+    G_adj_15 = m_euv_co.propagator(t12_c, t15_c)
+    G_fwd_15 = m_euv_co.propagator_forward_direct(t12_c, t15_c)
+    G_adj_25 = m_euv_co.propagator(t12_c, t25_c)
+    G_sg_25 = m_euv_co.propagator(t12_c, t15_c) @ m_euv_co.propagator(t15_c, t25_c)
+    A12_c, _ = m_euv_co._eval_bg_A_B(t12_c)
+    out["stiff_propagator_diagnostics_z12"] = {
+        "T_bg_K": float(m_euv_co.bg_sol.sol(t12_c)[0]),
+        "x_bg": float(m_euv_co.bg_sol.sol(t12_c)[1]),
+        "t_cool_lin_Myr": float(-1.0 / A12_c[0, 0] / MYR_TO_S),
+        "legacy_Phi_sc_cond": cond_phi_12,
+        "legacy_Phi_rel_err_at_z12p1": float(np.max(np.abs(G_phi_121 - G_fwd_121) / np.maximum(np.abs(G_fwd_121), 1e-30))),
+        "adjoint_vs_forward_rel_err_z12p1": float(np.max(np.abs(G_adj_121 - G_fwd_121) / np.maximum(np.abs(G_fwd_121), 1e-30))),
+        "adjoint_vs_forward_rel_err_z15": float(np.max(np.abs(G_adj_15 - G_fwd_15) / np.maximum(np.abs(G_fwd_15), 1e-30))),
+        "adjoint_semigroup_rel_err_12_15_25": float(np.max(np.abs(G_adj_25 - G_sg_25) / np.maximum(np.abs(G_adj_25), 1e-30))),
+    }
+
+    # He line cooling & He I collisional ionization sensitivity check (Cen 1992 + He I 20 eV upper bound)
+    m_euv_he = CosmicDawnModel(cosmo, spec_euv_chk, z_on=35.0, z_min=11.5, T_k_init=T35, x_e_init=x35,
+                               n_tot_cMpc3=1.0e-1, L_mean_erg_s=3.0e42, f_d=0.1, tau_c_s=10.0 * MYR_TO_S,
+                               depletion_mode="coionized", include_collisional=True, include_he_cooling_check=True,
+                               n_z_table=160, n_t_int=120)
+    m_euv_dc_ref = CosmicDawnModel(cosmo, spec_euv_chk, z_on=35.0, z_min=11.5, T_k_init=T35, x_e_init=x35,
+                                   n_tot_cMpc3=1.0e-1, L_mean_erg_s=3.0e42, f_d=0.1, tau_c_s=10.0 * MYR_TO_S,
+                                   depletion_mode="coionized", include_collisional=True, include_he_cooling_check=False,
+                                   n_z_table=160, n_t_int=120)
+    k_he_chk = np.array([0.005, 0.2, 1.0, 10.0])
+    r_he_on = m_euv_he.compute_shot_noise_spectra(k_he_chk, z_obs=12.0, n_t_sub=160)
+    r_he_off = m_euv_dc_ref.compute_shot_noise_spectra(k_he_chk, z_obs=12.0, n_t_sub=160)
+    out["he_line_cooling_sensitivity_z12"] = {
+        "T_bg_HI_only_K": r_he_off["T_bg"], "T_bg_HI_plus_He_ub_K": r_he_on["T_bg"],
+        "x_bg_HI_only": r_he_off["x_bg"], "x_bg_HI_plus_He_ub": r_he_on["x_bg"],
+        "max_rel_diff_T_bg": float(abs(r_he_on["T_bg"] - r_he_off["T_bg"]) / r_he_off["T_bg"]),
+        "max_rel_diff_P_TT": float(np.max(np.abs(r_he_on["P_TT"] - r_he_off["P_TT"]) / r_he_off["P_TT"])),
+        "max_rel_diff_P_xx": float(np.max(np.abs(r_he_on["P_xx"] - r_he_off["P_xx"]) / r_he_off["P_xx"])),
+        "max_abs_diff_r_Tx": float(np.max(np.abs(r_he_on["r_Tx"] - r_he_off["r_Tx"]))),
+    }
+
+    # SDIRK2 vs Radau single-cell stiff ODE verification (cold z=15, 300x/3000x rare cores, z=12 x=0.42)
+    fh_c, fi_c, _, _ = deposition_fractions_svs(2.0e-4, mode="svs")
+    m15_st = CosmicDawnModel(cosmo, spec, z_on=35.0, z_min=14.0, T_k_init=T35, x_e_init=x35,
+                             n_tot_cMpc3=1.0, L_mean_erg_s=3.0e38, f_d=1.0, depletion_mode="coionized",
+                             n_z_table=120, n_t_int=100)
+    sdirk_chk = {}
+    for tag, mod_c, z_o, boost, nt_c in [
+        ("z15_cold_1x", m15_st, 15.0, 1.0, 24),
+        ("z15_rare_300x", m15_st, 15.0, 300.0, 24),
+        ("z15_extreme_3000x", m15_st, 15.0, 3000.0, 24),
+        ("z12_soft_xe042", m_euv_co, 12.0, 1.0, 48),
+    ]:
+        t_o = float(cosmo.t_of_z(z_o))
+        tg = np.linspace(mod_c.t_on, t_o, nt_c)
+        zg = cosmo.z_of_t(tg)
+        Hg = cosmo.H(zg); nHg = cosmo.n_h(zg); Tgg = cosmo.t_cmb(zg)
+        pCg = np.array([cosmo.gamma_compton(float(zv), 1.0) * (2.0 + cosmo.f_he) for zv in zg])
+        T_arr = np.array([T35]); x_arr = np.array([x35]); dum = np.zeros(1)
+        Tr, xr = T35, x35
+        from atomic_cosmo import K_BOLTZ
+        for n in range(1, nt_c):
+            zn = float(zg[n])
+            e_tot = boost * (float(mod_c._eps_pe_HI_of_z(zn)) + float(mod_c._eps_pe_He_of_z(zn)))
+            p_tot = boost * (float(mod_c._nprim_HI_of_z(zn)) + float(mod_c._nprim_He_of_z(zn)))
+            dt_s = float(tg[n] - tg[n - 1])
+            sdirk2_step_grid(
+                T_arr, x_arr, np.array([e_tot]), np.array([p_tot]), dum, dum, 2,
+                float(tg[n - 1]), dt_s, 2, float(zg[n - 1]), float(zg[n]),
+                float(Hg[n - 1]), float(Hg[n]), float(nHg[n - 1]), float(nHg[n]),
+                float(Tgg[n - 1]), float(Tgg[n]), float(pCg[n - 1]), float(pCg[n]),
+                float(cosmo.f_he), False, float(fh_c), float(fi_c), True, True, True, True,
+            )
+            def _rhs_cell(t, y, t0_=tg[n-1], dt_=dt_s, H0_=Hg[n-1], H1_=Hg[n], n0_=nHg[n-1], n1_=nHg[n],
+                          T0_=Tgg[n-1], T1_=Tgg[n], p0_=pCg[n-1], p1_=pCg[n], et_=e_tot, pt_=p_tot):
+                u = (t - t0_) / dt_
+                Hz_u = H0_ + u * (H1_ - H0_); nH_u = n0_ + u * (n1_ - n0_)
+                Tg_u = T0_ + u * (T1_ - T0_); pC_u = p0_ + u * (p1_ - p0_)
+                Tv = max(y[0], 1e-2); xv = np.clip(y[1], 1e-12, 1.0 - 1e-12)
+                epv = (1.0 - xv) * et_; prv = (1.0 - xv) * pt_
+                fhv, fiv, _, _ = deposition_fractions_svs(xv)
+                aBv, _ = alpha_B_hui_gnedin(Tv)
+                lxv, _, kcv, _ = hi_collisional_rates_cen(Tv)
+                EH = E_TH_HI * EV_TO_ERG
+                dxv = prv + fiv / (nH_u * EH) * epv + kcv * nH_u * xv * (1.0 - xv) - aBv * nH_u * xv * xv
+                mu = 1.0 / (1.0 + cosmo.f_he + xv)
+                dTv = -2.0 * Hz_u * Tv + 2.0 * fhv / (3.0 * K_BOLTZ * nH_u) * mu * epv - 2.0 * nH_u * xv * (1.0 - xv) / (3.0 * K_BOLTZ) * mu * (lxv + EH * kcv) + pC_u * xv * mu * (Tg_u - Tv) - Tv * mu * dxv
+                return [dTv, dxv]
+            sr = solve_ivp(_rhs_cell, (tg[n - 1], tg[n]), [Tr, xr], method="Radau", rtol=1e-10, atol=[1e-9, 1e-13])
+            Tr, xr = float(sr.y[0, -1]), float(sr.y[1, -1])
+        sdirk_chk[tag] = {
+            "T_sdirk2_K": float(T_arr[0]), "T_radau_K": Tr,
+            "T_rel_err": float(abs(T_arr[0] - Tr) / Tr),
+            "x_sdirk2": float(x_arr[0]), "x_radau": xr,
+            "x_rel_err": float(abs(x_arr[0] - xr) / xr),
+        }
+    out["sdirk2_vs_radau_cell_checks"] = sdirk_chk
 
     # 1d. Limit 1: Static single-energy Yukawa 1/r^2, f_d=1 (exact arctan(k*lam)/k)^2
     lam = 5.0
@@ -280,8 +401,8 @@ def run_limits_and_consistency(cosmo: Cosmology, T35: float, x35: float) -> dict
     mod_ou = CosmicDawnModel(
         cosmo, spec, z_on=35.0, z_min=14.0, T_k_init=T35, x_e_init=x35,
         n_tot_cMpc3=1.0e-3, L_mean_erg_s=1.0e41, dep_mode="const", depletion_mode="none",
-        include_recomb=False, include_compton=False, include_x_feedback_in_A=False,
-        include_T_in_alphaB=False, include_mu_term=False,
+        include_recomb=False, include_compton=False, include_collisional=False,
+        include_x_feedback_in_A=False, include_T_in_alphaB=False, include_mu_term=False,
         duty_model=f"ou:{sigma_x}", tau_c_s=tau_ou, n_z_table=120, n_t_int=80,
     )
     k_ou = np.array([0.05, 0.2, 1.0])
@@ -412,16 +533,17 @@ def run_theory_suite(cosmo: Cosmology, T35: float, x35: float):
     decomp_fid = {}
     decomp_hixe = {}
     configs = [
-        ("full", dict(depletion_mode="coionized", include_recomb=True, include_compton=True, include_x_feedback_in_A=True, include_T_in_alphaB=True, include_mu_term=True)),
-        ("hi_only_depletion", dict(depletion_mode="hi_only", include_recomb=True, include_compton=True, include_x_feedback_in_A=True, include_T_in_alphaB=True, include_mu_term=True)),
-        ("no_local_depletion_same_bg", dict(depletion_mode="coionized", include_depletion_in_A=False, include_recomb=True, include_compton=True, include_x_feedback_in_A=True, include_T_in_alphaB=True, include_mu_term=True)),
-        ("no_local_depletion", dict(depletion_mode="none", include_recomb=True, include_compton=True, include_x_feedback_in_A=True, include_T_in_alphaB=True, include_mu_term=True)),
-        ("no_x_feedback", dict(depletion_mode="coionized", include_recomb=True, include_compton=True, include_x_feedback_in_A=False, include_T_in_alphaB=True, include_mu_term=True)),
-        ("no_recomb", dict(depletion_mode="coionized", include_recomb=False, include_compton=True, include_x_feedback_in_A=True, include_T_in_alphaB=False, include_mu_term=True)),
-        ("no_T_in_alphaB", dict(depletion_mode="coionized", include_recomb=True, include_compton=True, include_x_feedback_in_A=True, include_T_in_alphaB=False, include_mu_term=True)),
-        ("no_compton", dict(depletion_mode="coionized", include_recomb=True, include_compton=False, include_x_feedback_in_A=True, include_T_in_alphaB=True, include_mu_term=True)),
-        ("no_mu_term", dict(depletion_mode="coionized", include_recomb=True, include_compton=True, include_x_feedback_in_A=True, include_T_in_alphaB=True, include_mu_term=False)),
-        ("uncoupled_const_f", dict(depletion_mode="none", dep_mode="const", include_recomb=False, include_compton=False, include_x_feedback_in_A=False, include_T_in_alphaB=False, include_mu_term=False)),
+        ("full", dict(depletion_mode="coionized", include_collisional=True, include_recomb=True, include_compton=True, include_x_feedback_in_A=True, include_T_in_alphaB=True, include_mu_term=True)),
+        ("no_collisional", dict(depletion_mode="coionized", include_collisional=False, include_recomb=True, include_compton=True, include_x_feedback_in_A=True, include_T_in_alphaB=True, include_mu_term=True)),
+        ("hi_only_depletion", dict(depletion_mode="hi_only", include_collisional=True, include_recomb=True, include_compton=True, include_x_feedback_in_A=True, include_T_in_alphaB=True, include_mu_term=True)),
+        ("no_local_depletion_same_bg", dict(depletion_mode="coionized", include_depletion_in_A=False, include_collisional=True, include_recomb=True, include_compton=True, include_x_feedback_in_A=True, include_T_in_alphaB=True, include_mu_term=True)),
+        ("no_local_depletion", dict(depletion_mode="none", include_collisional=True, include_recomb=True, include_compton=True, include_x_feedback_in_A=True, include_T_in_alphaB=True, include_mu_term=True)),
+        ("no_x_feedback", dict(depletion_mode="coionized", include_collisional=True, include_recomb=True, include_compton=True, include_x_feedback_in_A=False, include_T_in_alphaB=True, include_mu_term=True)),
+        ("no_recomb", dict(depletion_mode="coionized", include_collisional=True, include_recomb=False, include_compton=True, include_x_feedback_in_A=True, include_T_in_alphaB=False, include_mu_term=True)),
+        ("no_T_in_alphaB", dict(depletion_mode="coionized", include_collisional=True, include_recomb=True, include_compton=True, include_x_feedback_in_A=True, include_T_in_alphaB=False, include_mu_term=True)),
+        ("no_compton", dict(depletion_mode="coionized", include_collisional=True, include_recomb=True, include_compton=False, include_x_feedback_in_A=True, include_T_in_alphaB=True, include_mu_term=True)),
+        ("no_mu_term", dict(depletion_mode="coionized", include_collisional=True, include_recomb=True, include_compton=True, include_x_feedback_in_A=True, include_T_in_alphaB=True, include_mu_term=False)),
+        ("uncoupled_const_f", dict(depletion_mode="none", dep_mode="const", include_collisional=False, include_recomb=False, include_compton=False, include_x_feedback_in_A=False, include_T_in_alphaB=False, include_mu_term=False)),
     ]
     k_dec = np.array([0.02, 0.2, 1.0, 5.0])
     for cname, kw in configs:
@@ -434,26 +556,39 @@ def run_theory_suite(cosmo: Cosmology, T35: float, x35: float):
         r2 = m2.compute_shot_noise_spectra(k_dec, z_obs=12.0, n_t_sub=140, n_r_log=80, n_r_lin=80)
         decomp_hixe[cname] = {"T_bg": r2["T_bg"], "x_bg": r2["x_bg"], "P_TT": r2["P_TT"].tolist(), "P_xx": r2["P_xx"].tolist(), "r_Tx": r2["r_Tx"].tolist()}
 
-    # Soft EUV+X high-x_e case (x_e ~ 0.44, matched eps_bar = 3e40 erg/s/cMpc^3 for static and f_d=0.1 telegraph!)
-    # Compute all three depletion modes ('coionized', 'hi_only', 'none') for exact He I bracketing!
+    # Soft EUV+X high-x_e case (x_e ~ 0.423 with H I collisional cooling & ionization vs 0.444 without;
+    # matched eps_bar = 3e40 erg/s/cMpc^3 for static and f_d=0.1 telegraph!).
+    # Compute all three depletion modes WITH and WITHOUT collisional rates for exact comparison & bracketing!
     spec_euv = XRaySpectrum(E_min=50.0, E_max=500.0, alpha_x=2.5, n_E=64)
     soft_high_xe_modes = {}
     for dmode in ["coionized", "hi_only", "none"]:
-        m_euv_st = CosmicDawnModel(cosmo, spec_euv, z_on=35.0, z_min=11.5, T_k_init=T35, x_e_init=x35,
-                                   n_tot_cMpc3=1.0e-2, L_mean_erg_s=3.0e42, f_d=1.0,
-                                   depletion_mode=dmode, n_z_table=160, n_t_int=120)
-        m_euv_dc = CosmicDawnModel(cosmo, spec_euv, z_on=35.0, z_min=11.5, T_k_init=T35, x_e_init=x35,
-                                   n_tot_cMpc3=1.0e-1, L_mean_erg_s=3.0e42, f_d=0.1, tau_c_s=10.0 * MYR_TO_S,
-                                   depletion_mode=dmode, n_z_table=160, n_t_int=120)
-        r_st = m_euv_st.compute_shot_noise_spectra(k_grid, z_obs=12.0, n_t_sub=140)
-        r_dc = m_euv_dc.compute_shot_noise_spectra(k_grid, z_obs=12.0, n_t_sub=140)
-        soft_high_xe_modes[dmode] = {
-            "T_bg": r_st["T_bg"], "x_bg": r_st["x_bg"],
-            "P_TT_static": r_st["P_TT"].tolist(), "P_xx_static": r_st["P_xx"].tolist(), "r_Tx_static": r_st["r_Tx"].tolist(),
-            "P_TT_dc_10Myr": r_dc["P_TT"].tolist(), "P_xx_dc_10Myr": r_dc["P_xx"].tolist(), "r_Tx_dc_10Myr": r_dc["r_Tx"].tolist(),
-        }
-        print(f"  Soft+high-xe ({dmode:9s}, z=12, T={r_st['T_bg']:.0f} K, x_e={r_st['x_bg']:.4f}): "
-              f"r_Tx(dc)@k=(0.005,0.2,1,7.8,10)={[round(float(np.interp(kv, k_grid, r_dc['r_Tx'])), 4) for kv in [0.005, 0.2, 1.0, 7.826, 10.0]]}", flush=True)
+        for icoll, sfx in [(True, ""), (False, "_no_coll")]:
+            m_euv_st = CosmicDawnModel(cosmo, spec_euv, z_on=35.0, z_min=11.5, T_k_init=T35, x_e_init=x35,
+                                       n_tot_cMpc3=1.0e-2, L_mean_erg_s=3.0e42, f_d=1.0,
+                                       depletion_mode=dmode, include_collisional=icoll, n_z_table=160, n_t_int=120)
+            m_euv_dc = CosmicDawnModel(cosmo, spec_euv, z_on=35.0, z_min=11.5, T_k_init=T35, x_e_init=x35,
+                                       n_tot_cMpc3=1.0e-1, L_mean_erg_s=3.0e42, f_d=0.1, tau_c_s=10.0 * MYR_TO_S,
+                                       depletion_mode=dmode, include_collisional=icoll, n_z_table=160, n_t_int=120)
+            r_st = m_euv_st.compute_shot_noise_spectra(k_grid, z_obs=12.0, n_t_sub=180)
+            r_dc = m_euv_dc.compute_shot_noise_spectra(k_grid, z_obs=12.0, n_t_sub=180)
+            key = dmode + sfx
+            soft_high_xe_modes[key] = {
+                "T_bg": r_st["T_bg"], "x_bg": r_st["x_bg"],
+                "P_TT_static": r_st["P_TT"].tolist(), "P_xx_static": r_st["P_xx"].tolist(), "r_Tx_static": r_st["r_Tx"].tolist(),
+                "P_TT_dc_10Myr": r_dc["P_TT"].tolist(), "P_xx_dc_10Myr": r_dc["P_xx"].tolist(), "r_Tx_dc_10Myr": r_dc["r_Tx"].tolist(),
+            }
+            print(f"  Soft+high-xe ({key:18s}, z=12, T={r_st['T_bg']:7.1f} K, x_e={r_st['x_bg']:.4f}): "
+                  f"P_TT(1)={float(np.interp(1.0, k_grid, r_dc['P_TT'])):.3e}, "
+                  f"r_Tx(dc)@k=(0.005,0.2,1,7.8,10)={[round(float(np.interp(kv, k_grid, r_dc['r_Tx'])), 4) for kv in [0.005, 0.2, 1.0, 7.826, 10.0]]}", flush=True)
+            if key == "coionized":
+                # Also save stiff cooling-boundary-layer quadrature convergence for z=12 coionized
+                stiff_quad_conv = []
+                for nt_q in [120, 180, 280]:
+                    rq = m_euv_dc.compute_shot_noise_spectra(np.array([0.005, 0.2, 1.0, 10.0]), z_obs=12.0, n_t_sub=nt_q)
+                    stiff_quad_conv.append({
+                        "n_t_sub": nt_q,
+                        "P_TT": rq["P_TT"].tolist(), "P_xx": rq["P_xx"].tolist(), "r_Tx": rq["r_Tx"].tolist(),
+                    })
     r_euv_hi = soft_high_xe_modes["coionized"]
     r_euv_dc = soft_high_xe_modes["coionized"]
     spec_soft = XRaySpectrum(E_min=50.0, E_max=1000.0, alpha_x=2.5, n_E=64)
@@ -569,6 +704,7 @@ def run_theory_suite(cosmo: Cosmology, T35: float, x35: float):
             "r_Tx_static": r_euv_hi["r_Tx_static"],
             "r_Tx_dc_10Myr": r_euv_dc["r_Tx_dc_10Myr"],
             "modes": soft_high_xe_modes,
+            "stiff_quad_convergence": stiff_quad_conv,
         },
     }
     with open(os.path.join(HERE, "results_theory.json"), "w") as f:
@@ -985,28 +1121,30 @@ def make_figures(th_sum, spectra_z, k_grid, mod_fid, zp_arr, G_arr, r_soft, r_ha
     axes[0, 1].set_title("Free-electron-fraction shot noise")
     axes[0, 1].legend(fontsize=8)
 
-    # Panel (1, 0): Rank-1 breaking r_Tx(k) including co-ionized vs H I-only at x_e=0.44
+    # Panel (1, 0): Rank-1 breaking r_Tx(k) including H I Ly-alpha cooling + collisional ionization & He I bracket
     axes[1, 0].axhline(1.0, color="k", ls=":", lw=1.4, label=r"Static, single SED (Rank-1: $r_{Tx}\equiv 1$)")
     dc_sub = [r for r in th_sum["duty_cycle_sweep_z15"] if r["f_d"] == 0.1 and r["tau_c_Myr"] in (10.0, 30.0, 100.0)]
     for col_d, r_d in zip(["#1b9e77", "#386cb0", "#7fc97f"], dc_sub):
-        axes[1, 0].semilogx(k_grid, r_d["r_Tx"], color=col_d, lw=1.8,
+        axes[1, 0].semilogx(k_grid, r_d["r_Tx"], color=col_d, lw=1.7,
                             label=rf"Fiducial $z=15$, $f_d=0.1$, $\tau_c={r_d['tau_c_Myr']:.0f}$ Myr")
     sh = th_sum["soft_high_xe_decorrelation"]
     k_sh = np.array(sh["k"])
     if "modes" in sh:
-        axes[1, 0].semilogx(k_sh, sh["modes"]["coionized"]["r_Tx_dc_10Myr"], color="#d95f02", ls="--", lw=2.0,
-                            label=r"Soft EUV+X ($x_e=0.44$, co-ionized He I)")
+        axes[1, 0].semilogx(k_sh, sh["modes"]["coionized"]["r_Tx_dc_10Myr"], color="#d95f02", ls="-", lw=2.1,
+                            label=r"Soft EUV+X ($x_e=0.42$, Ly$\alpha$+CI, co-ion.)")
         axes[1, 0].semilogx(k_sh, sh["modes"]["hi_only"]["r_Tx_dc_10Myr"], color="#e7298a", ls="-.", lw=1.7,
-                            label=r"Soft EUV+X ($x_e=0.44$, H I-only depl.)")
-        axes[1, 0].semilogx(k_sh, sh["modes"]["none"]["r_Tx_dc_10Myr"], color="0.55", ls=":", lw=1.4,
-                            label=r"Soft EUV+X (no local depl.)")
+                            label=r"Soft EUV+X ($x_e=0.42$, Ly$\alpha$+CI, H I-only)")
+        if "coionized_no_coll" in sh["modes"]:
+            axes[1, 0].semilogx(k_sh, sh["modes"]["coionized_no_coll"]["r_Tx_dc_10Myr"], color="#d95f02", ls=":", lw=1.4, alpha=0.8,
+                                label=r"Soft EUV+X (no Ly$\alpha$/CI, co-ion.)")
     else:
         axes[1, 0].semilogx(k_sh, sh["r_Tx_dc_10Myr"], color="#d95f02", ls="--", lw=2.0,
-                            label=r"Soft EUV+X ($x_e=0.44$, $f_d=0.1$, $\tau_c=10$ Myr)")
+                            label=r"Soft EUV+X ($x_e=0.42$, $f_d=0.1$, $\tau_c=10$ Myr)")
     axes[1, 0].set_ylabel(r"$r_{T_k x_e}(k)$")
     axes[1, 0].set_xlabel(r"$k\;[\mathrm{cMpc}^{-1}]$")
+    axes[1, 0].set_ylim(-0.02, 1.06)
     axes[1, 0].set_title(r"Rank-1 breaking: $T_k$–$x_e$ cross-correlation")
-    axes[1, 0].legend(fontsize=7.2, loc="lower left")
+    axes[1, 0].legend(fontsize=6.5, loc="lower left", ncol=1, framealpha=0.92, bbox_to_anchor=(0.01, 0.01))
 
     # Propagator entries
     axes[1, 1].plot(zp_arr, G_arr[:, 0, 0], lw=1.8, label=r"$G_{TT}(10, z')$")
@@ -1093,7 +1231,7 @@ def make_figures(th_sum, spectra_z, k_grid, mod_fid, zp_arr, G_arr, r_soft, r_ha
     axes[2].set_ylim(0.85, 1.02)
     axes[2].set_xlabel(r"Grid size $N$ ($L=100$ cMpc, $n_t=24$)")
     axes[2].set_ylabel("Sim / Theory")
-    axes[2].set_title(r"Grid convergence ($64^3 \to 256^3$)")
+    axes[2].set_title(rf"Grid convergence (${Ns[0]}^3 \to {Ns[-1]}^3$)")
     axes[2].legend(fontsize=7.5)
 
     ntc = sorted([r for r in val["convergence_table"] if r["sweep"] == "n_t"], key=lambda r: r["n_t"])
@@ -1144,7 +1282,7 @@ def make_figures(th_sum, spectra_z, k_grid, mod_fid, zp_arr, G_arr, r_soft, r_ha
     axes[0].axhspan(0.8, 1.2, color="gray", alpha=0.12, label=r"$\pm 20\%$ accuracy band")
     axes[0].set_xlabel(r"Comoving source density $\bar{n}\;[\mathrm{cMpc}^{-3}]$")
     axes[0].set_ylabel("Nonlinear 3D sim / Linear theory")
-    axes[0].set_title(r"Perturbative breakdown (local depl., $z=15$)")
+    axes[0].set_title(r"Perturbative breakdown (depl. + Ly$\alpha$/CI, $z=15$)")
     axes[0].legend(fontsize=7.2, loc="lower right")
 
     axes[1].loglog(sigT, rTT_03, "o-", color="#1f77b4", label=r"$P_{T_k}$ ($k=0.31$, co-ion.)")

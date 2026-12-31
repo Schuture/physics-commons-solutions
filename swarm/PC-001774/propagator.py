@@ -12,6 +12,7 @@ from scipy.interpolate import interp1d
 from atomic_cosmo import (
     C_LIGHT,
     EV_TO_ERG,
+    E_TH_HEI,
     E_TH_HI,
     K_BOLTZ,
     MPC_TO_CM,
@@ -23,6 +24,8 @@ from atomic_cosmo import (
     eval_W_exact,
     eval_W_exact_zem,
     eval_W_split_zem,
+    he_collisional_rates_cen,
+    hi_collisional_rates_cen,
 )
 
 
@@ -154,6 +157,8 @@ class CosmicDawnModel:
         include_depletion_in_A: bool | None = None,
         include_recomb: bool = True,
         include_compton: bool = True,
+        include_collisional: bool = True,  # H I Ly-alpha excitation cooling + collisional ionization (& cooling)
+        include_he_cooling_check: bool = False,  # optional Cen 1992 He II/He I line cooling & He I CI sensitivity check
         include_x_feedback_in_A: bool = True,
         include_T_in_alphaB: bool = True,
         include_mu_term: bool = True,   # -T_k / (1+f_He+x_e) * dx_e/dt
@@ -186,6 +191,8 @@ class CosmicDawnModel:
         self.include_depletion_in_A = (depletion_mode != "none") if include_depletion_in_A is None else include_depletion_in_A
         self.include_recomb = include_recomb
         self.include_compton = include_compton
+        self.include_collisional = include_collisional
+        self.include_he_cooling_check = include_he_cooling_check
         self.include_x_feedback_in_A = include_x_feedback_in_A
         self.include_T_in_alphaB = include_T_in_alphaB
         self.include_mu_term = include_mu_term
@@ -203,7 +210,7 @@ class CosmicDawnModel:
         # Solve background (T_k, x_e) and mean optical depth tau self-consistently via Picard iteration
         x_prev = np.full(len(self.z_asc), x_e_init, dtype=np.float64)
         x_e_guess = lambda z: np.full_like(np.asarray(z, dtype=np.float64), x_e_init)
-        for it in range(10):
+        for it in range(12):
             self.kernels = build_optical_depth_and_kernels(
                 cosmo, spectrum, self.z_asc, x_e_guess, include_he=include_he, he_mode=self.he_mode
             )
@@ -216,8 +223,12 @@ class CosmicDawnModel:
             if it >= 1 and float(np.max(np.abs(x_new - x_prev))) < 1.0e-8:
                 break
             x_prev = x_new
-        # Compute 2x2 fundamental matrix Phi(t) along self.t_grid
-        self._solve_fundamental_matrix()
+
+        # Coordinate scaling for well-conditioned direct adjoint Green's function integration
+        T_s = float(np.max(self.T_bg))
+        x_s = float(np.max(self.x_bg))
+        self._scale = np.array([max(T_s, 1.0), max(x_s, 1e-6)], dtype=np.float64)
+        self._adjoint_cache: dict[float, object] = {}
 
     def _compute_mean_deposition(self) -> None:
         """Compute exact homogeneous background per-unit-neutral-fraction & total rates.
@@ -316,26 +327,56 @@ class CosmicDawnModel:
         return self.rhs_full(t, T_k, x_e, ep, pr)
 
     def rhs_full(self, t: float, T_k: float, x_e: float, eps_pe: float, nprim: float):
-        """Exact nonlinear RHS (dT_k/dt, dx_e/dt) used by both background & 3D sims."""
+        """Exact nonlinear RHS (dT_k/dt, dx_e/dt) used by both background & 3D sims.
+
+        Includes H I collisional-excitation (Ly-alpha) cooling, H I collisional ionization,
+        and H I collisional-ionization cooling (Cen 1992) whenever self.include_collisional is True.
+        """
         z = float(self.cosmo.z_of_t(t))
         Hz = float(self.cosmo.H(z))
         nH = float(self.cosmo.n_h(z))
+        f_he = self.cosmo.f_he
         f_heat, f_ion, _, _ = deposition_fractions_svs(x_e, mode=self.dep_mode)
+        E_ion_erg = E_TH_HI * EV_TO_ERG
         if self.include_recomb:
             aB, _ = alpha_B_hui_gnedin(T_k)
             rec = aB * nH * x_e * x_e
         else:
             rec = 0.0
-        dxe_dt = nprim + (f_ion / (nH * E_TH_HI * EV_TO_ERG)) * eps_pe - rec
-        mu_inv = 1.0 / (1.0 + self.cosmo.f_he + x_e)
+
+        ci_rate = 0.0
+        cool_erg_cm3 = 0.0
+        if self.include_collisional:
+            lam_ex, _, k_ci, _ = hi_collisional_rates_cen(T_k)
+            ci_rate = k_ci * nH * x_e * (1.0 - x_e)
+            cool_erg_cm3 = (lam_ex + E_ion_erg * k_ci) * (nH * x_e) * (nH * (1.0 - x_e))
+            if self.include_he_cooling_check:
+                he = he_collisional_rates_cen(T_k)
+                ne = nH * x_e
+                if self.he_mode == "coionized":
+                    nHeI = nH * f_he * (1.0 - x_e)
+                    nHeII = nH * f_he * x_e
+                else:
+                    nHeI = nH * f_he
+                    nHeII = 0.0
+                cool_erg_cm3 += (
+                    he["lam_ex_HeII"][0] * ne * nHeII
+                    + he["lam_ex_HeI_met"][0] * ne * ne * nHeII
+                    + (E_TH_HEI * EV_TO_ERG * he["k_ci_HeI"][0] + he["lam_ex_HeI_gs_ub"][0]) * ne * nHeI
+                )
+                ci_rate += he["k_ci_HeI"][0] * ne * (nHeI / nH)
+
+        dxe_dt = nprim + (f_ion / (nH * E_ion_erg)) * eps_pe + ci_rate - rec
+        mu_inv = 1.0 / (1.0 + f_he + x_e)
         heat = (2.0 * f_heat / (3.0 * K_BOLTZ * nH)) * mu_inv * eps_pe
+        cool_coll = (2.0 / (3.0 * K_BOLTZ * nH)) * mu_inv * cool_erg_cm3
         comp = (
             float(self.cosmo.gamma_compton(z, x_e)) * (float(self.cosmo.t_cmb(z)) - T_k)
             if self.include_compton
             else 0.0
         )
         mu_term = -T_k * mu_inv * dxe_dt if self.include_mu_term else 0.0
-        dT_dt = -2.0 * Hz * T_k + heat + comp + mu_term
+        dT_dt = -2.0 * Hz * T_k + heat - cool_coll + comp + mu_term
         return dT_dt, dxe_dt
 
     def jacobian_AB(
@@ -350,8 +391,9 @@ class CosmicDawnModel:
     ):
         """Exact analytic 2x2 matrices A = dF/dy|_{q_rad} and B = dF/dq_ext, y=(T_k, x_e).
 
-        Includes the local neutral-gas depletion feedback B @ (dq/dx_e)_bg in column 1 of A
-        whenever self.include_depletion_in_A is True and self.depletion_mode != 'none'.
+        Includes H I collisional-excitation (Ly-alpha) cooling and collisional ionization
+        derivatives (when self.include_collisional is True) and local neutral-gas depletion
+        feedback B @ (dq/dx_e)_bg in column 1 of A (when self.include_depletion_in_A is True).
         """
         z = float(self.cosmo.z_of_t(t))
         Hz = float(self.cosmo.H(z))
@@ -373,9 +415,57 @@ class CosmicDawnModel:
         else:
             rec = drec_dT = drec_dx = 0.0
 
-        Fx = nprim + (f_ion / (nH * E_ion_erg)) * eps_pe - rec
-        A_xT = -drec_dT
-        A_xx = (df_ion / (nH * E_ion_erg)) * eps_pe - drec_dx
+        ci_rate = dci_dT = dci_dx = 0.0
+        cool_erg_cm3 = dcool_dT = dcool_dx = 0.0
+        if self.include_collisional:
+            lam_ex, dlam_ex_dT, k_ci, dk_ci_dT = hi_collisional_rates_cen(T_k)
+            ci_rate = k_ci * nH * x_e * (1.0 - x_e)
+            dci_dT = dk_ci_dT * nH * x_e * (1.0 - x_e)
+            dci_dx = k_ci * nH * (1.0 - 2.0 * x_e)
+            lam_coll = lam_ex + E_ion_erg * k_ci
+            dlam_coll_dT = dlam_ex_dT + E_ion_erg * dk_ci_dT
+            cool_erg_cm3 = lam_coll * nH * nH * x_e * (1.0 - x_e)
+            dcool_dT = dlam_coll_dT * nH * nH * x_e * (1.0 - x_e)
+            dcool_dx = lam_coll * nH * nH * (1.0 - 2.0 * x_e)
+            if self.include_he_cooling_check:
+                he = he_collisional_rates_cen(T_k)
+                l_he2, dl_he2 = he["lam_ex_HeII"]
+                l_he1m, dl_he1m = he["lam_ex_HeI_met"]
+                k_he1, dk_he1 = he["k_ci_HeI"]
+                l_he1g, dl_he1g = he["lam_ex_HeI_gs_ub"]
+                E_he_erg = E_TH_HEI * EV_TO_ERG
+                l_he1_tot = E_he_erg * k_he1 + l_he1g
+                dl_he1_tot = E_he_erg * dk_he1 + dl_he1g
+                if self.he_mode == "coionized":
+                    ci_rate += k_he1 * nH * f_he * x_e * (1.0 - x_e)
+                    dci_dT += dk_he1 * nH * f_he * x_e * (1.0 - x_e)
+                    dci_dx += k_he1 * nH * f_he * (1.0 - 2.0 * x_e)
+                    cool_erg_cm3 += (
+                        l_he2 * nH * nH * f_he * x_e * x_e
+                        + l_he1m * (nH**3) * f_he * (x_e**3)
+                        + l_he1_tot * nH * nH * f_he * x_e * (1.0 - x_e)
+                    )
+                    dcool_dT += (
+                        dl_he2 * nH * nH * f_he * x_e * x_e
+                        + dl_he1m * (nH**3) * f_he * (x_e**3)
+                        + dl_he1_tot * nH * nH * f_he * x_e * (1.0 - x_e)
+                    )
+                    dcool_dx += (
+                        l_he2 * nH * nH * f_he * 2.0 * x_e
+                        + l_he1m * (nH**3) * f_he * 3.0 * x_e * x_e
+                        + l_he1_tot * nH * nH * f_he * (1.0 - 2.0 * x_e)
+                    )
+                else:
+                    ci_rate += k_he1 * nH * f_he * x_e
+                    dci_dT += dk_he1 * nH * f_he * x_e
+                    dci_dx += k_he1 * nH * f_he
+                    cool_erg_cm3 += l_he1_tot * nH * nH * f_he * x_e
+                    dcool_dT += dl_he1_tot * nH * nH * f_he * x_e
+                    dcool_dx += l_he1_tot * nH * nH * f_he
+
+        Fx = nprim + (f_ion / (nH * E_ion_erg)) * eps_pe + ci_rate - rec
+        A_xT = dci_dT - drec_dT
+        A_xx = (df_ion / (nH * E_ion_erg)) * eps_pe + dci_dx - drec_dx
 
         mu_inv = 1.0 / (1.0 + f_he + x_e)
         if self.include_compton:
@@ -386,21 +476,23 @@ class CosmicDawnModel:
             gC = dgC_dx = 0.0
             T_g = 0.0
 
+        c_T = 2.0 / (3.0 * K_BOLTZ * nH)
         mu_flag = 1.0 if self.include_mu_term else 0.0
-        A_TT = -2.0 * Hz - gC - mu_flag * mu_inv * (Fx + T_k * A_xT)
+        A_TT = -2.0 * Hz - gC - c_T * mu_inv * dcool_dT - mu_flag * mu_inv * (Fx + T_k * A_xT)
         if self.include_x_feedback_in_A:
             d_fh_mu = df_heat * mu_inv - f_heat * mu_inv * mu_inv
         else:
             d_fh_mu = 0.0
+        # d/dx [ -c_T * mu_inv * cool_erg_cm3 ] = -c_T * (mu_inv * dcool_dx - mu_inv^2 * cool_erg_cm3)
+        d_cool_T_dx = -c_T * (mu_inv * dcool_dx - mu_inv * mu_inv * cool_erg_cm3)
         A_Tx = (
-            (2.0 * eps_pe / (3.0 * K_BOLTZ * nH)) * d_fh_mu
+            c_T * eps_pe * d_fh_mu
+            + d_cool_T_dx
             + dgC_dx * (T_g - T_k)
             + mu_flag * (T_k * mu_inv * mu_inv * Fx - T_k * mu_inv * A_xx)
         )
 
-        B_T_pe = (2.0 * f_heat / (3.0 * K_BOLTZ * nH)) * mu_inv - mu_flag * T_k * mu_inv * (
-            f_ion / (nH * E_ion_erg)
-        )
+        B_T_pe = c_T * f_heat * mu_inv - mu_flag * T_k * mu_inv * (f_ion / (nH * E_ion_erg))
         B_T_pr = -mu_flag * T_k * mu_inv
         B_x_pe = f_ion / (nH * E_ion_erg)
         B_x_pr = 1.0
@@ -448,61 +540,113 @@ class CosmicDawnModel:
         self.T_bg = sol.sol(self.t_grid)[0]
         self.x_bg = sol.sol(self.t_grid)[1]
 
-    def _solve_fundamental_matrix(self) -> None:
-        """Solve dPhi/dt = A(t) Phi with Phi(t_on) = I_2 in scaled variables (T/T_s, x/x_s) for conditioning."""
-        T_s = float(np.max(self.T_bg))
-        x_s = float(np.max(self.x_bg))
-        self._scale = np.array([T_s, x_s])
+    def _eval_bg_A_B(self, t: float):
+        """Evaluate background Jacobian matrices (A, B) at cosmic time t."""
+        t_c = float(np.clip(t, self.t_on, self.t_end))
+        T_b, x_b = self.bg_sol.sol(t_c)
+        T_b = max(float(T_b), 1e-2)
+        x_b = float(np.clip(x_b, 1e-12, 1.0 - 1e-12))
+        z = float(self.cosmo.z_of_t(t_c))
+        if self.depletion_mode == "none":
+            ep, np_ = float(self._eps_pe_of_z(z)), float(self._nprim_of_z(z))
+        else:
+            ep, np_ = self.absorbed_rates_from_rad(
+                x_b,
+                float(self._eps_pe_HI_of_z(z)), float(self._nprim_HI_of_z(z)),
+                float(self._eps_pe_He_of_z(z)), float(self._nprim_He_of_z(z)),
+            )
+        return self.jacobian_AB(t_c, T_b, x_b, ep, np_)
+
+    def solve_adjoint_propagator(self, t_obs: float):
+        """Directly integrate the backward adjoint Green's function ODE without matrix inversion.
+
+        For fixed t_obs and lookback time s = t_obs - t' in [0, t_obs - t_on]:
+          d/ds G_sc(t_obs, t_obs - s) = G_sc(t_obs, t_obs - s) @ A_sc(t_obs - s),   G_sc(0) = I_2.
+        Because all eigenvalues of A(t') have negative real parts (including stiff Ly-alpha cooling
+        lambda_1 << 0), marching forward in s (backward in t') is stiffly stable and L-stable
+        under Radau with ZERO matrix inversion and ZERO conditioning loss even when cond(Phi) >> 1e14.
+        """
+        key = round(float(t_obs), 2)
+        if key in self._adjoint_cache:
+            return self._adjoint_cache[key]
+        S_mat = np.diag(self._scale)
+        S_inv = np.diag(1.0 / self._scale)
+        s_max = max(float(t_obs) - self.t_on, 0.0)
+
+        def rhs_s(s, flat_G):
+            t_p = max(float(t_obs) - float(s), self.t_on)
+            A, _ = self._eval_bg_A_B(t_p)
+            A_sc = S_inv @ A @ S_mat
+            G_sc = flat_G.reshape(2, 2)
+            return (G_sc @ A_sc).ravel()
+
+        def jac_s(s, flat_G):
+            t_p = max(float(t_obs) - float(s), self.t_on)
+            A, _ = self._eval_bg_A_B(t_p)
+            A_sc = S_inv @ A @ S_mat
+            J = np.zeros((4, 4), dtype=np.float64)
+            J[0, 0] = A_sc[0, 0]; J[0, 1] = A_sc[1, 0]
+            J[1, 0] = A_sc[0, 1]; J[1, 1] = A_sc[1, 1]
+            J[2, 2] = A_sc[0, 0]; J[2, 3] = A_sc[1, 0]
+            J[3, 2] = A_sc[0, 1]; J[3, 3] = A_sc[1, 1]
+            return J
+
+        sol = solve_ivp(
+            rhs_s,
+            (0.0, s_max),
+            np.eye(2).ravel(),
+            method="Radau",
+            jac=jac_s,
+            rtol=1e-10,
+            atol=1e-13,
+            dense_output=True,
+        )
+        self._adjoint_cache[key] = sol
+        return sol
+
+    def propagator(self, t_obs: float, t_prime: float) -> np.ndarray:
+        """Exact 2x2 Green's function G(t_obs, t_prime) in physical (T_k [K], x_e) basis via adjoint ODE."""
+        if t_obs < t_prime:
+            return np.zeros((2, 2))
+        if t_obs == t_prime:
+            return np.eye(2)
+        sol = self.solve_adjoint_propagator(t_obs)
+        s = float(np.clip(t_obs - t_prime, 0.0, t_obs - self.t_on))
+        S_mat = np.diag(self._scale)
+        S_inv = np.diag(1.0 / self._scale)
+        G_sc = sol.sol(s).reshape(2, 2)
+        return S_mat @ G_sc @ S_inv
+
+    def propagator_forward_direct(self, t_obs: float, t_prime: float) -> np.ndarray:
+        """Independent direct forward integration dG(t, t')/dt = A(t) G(t, t') from t' to t_obs (verification)."""
+        if t_obs < t_prime:
+            return np.zeros((2, 2))
+        if t_obs == t_prime:
+            return np.eye(2)
+        S_mat = np.diag(self._scale)
+        S_inv = np.diag(1.0 / self._scale)
+
+        def rhs(t, flat_G):
+            A, _ = self._eval_bg_A_B(t)
+            A_sc = S_inv @ A @ S_mat
+            return (A_sc @ flat_G.reshape(2, 2)).ravel()
+
+        sol = solve_ivp(rhs, (float(t_prime), float(t_obs)), np.eye(2).ravel(), method="Radau", rtol=1e-10, atol=1e-13)
+        return S_mat @ sol.y[:, -1].reshape(2, 2) @ S_inv
+
+    def solve_fundamental_matrix_phi_diagnostic(self, t_obs: float):
+        """Legacy forward Phi(t) integration (ONLY for conditioning diagnostics vs direct adjoint G)."""
         S_mat = np.diag(self._scale)
         S_inv = np.diag(1.0 / self._scale)
 
         def rhs(t, flat_phi):
-            Phi = flat_phi.reshape(2, 2)
-            T_b, x_b = self.bg_sol.sol(t)
-            T_b = max(float(T_b), 1e-2)
-            x_b = float(np.clip(x_b, 1e-12, 1.0 - 1e-12))
-            z = float(self.cosmo.z_of_t(t))
-            if self.depletion_mode == "none":
-                ep, np_ = float(self._eps_pe_of_z(z)), float(self._nprim_of_z(z))
-            else:
-                ep, np_ = self.absorbed_rates_from_rad(
-                    x_b,
-                    float(self._eps_pe_HI_of_z(z)), float(self._nprim_HI_of_z(z)),
-                    float(self._eps_pe_He_of_z(z)), float(self._nprim_He_of_z(z)),
-                )
-            A, _ = self.jacobian_AB(t, T_b, x_b, ep, np_)
+            A, _ = self._eval_bg_A_B(t)
             A_sc = S_inv @ A @ S_mat
-            return (A_sc @ Phi).ravel()
+            return (A_sc @ flat_phi.reshape(2, 2)).ravel()
 
-        sol = solve_ivp(
-            rhs,
-            (self.t_on, self.t_end),
-            np.eye(2).ravel(),
-            method="Radau",
-            rtol=1e-9,
-            atol=1e-11,
-            dense_output=True,
-        )
-        self.phi_sol = sol
-        # Store physical-unit Phi(t_grid) and Phi(t_grid)^-1
-        n_t = len(self.t_grid)
-        self.Phi = np.empty((n_t, 2, 2))
-        self.Phi_inv = np.empty((n_t, 2, 2))
-        for m, t in enumerate(self.t_grid):
-            P_sc = sol.sol(t).reshape(2, 2)
-            P = S_mat @ P_sc @ S_inv
-            self.Phi[m] = P
-            self.Phi_inv[m] = np.linalg.inv(P)
-
-    def propagator(self, t_obs: float, t_prime: float) -> np.ndarray:
-        """Exact 2x2 Green's function G(t_obs, t_prime) in physical (T_k [K], x_e) basis."""
-        if t_obs < t_prime:
-            return np.zeros((2, 2))
-        S_mat = np.diag(self._scale)
-        S_inv = np.diag(1.0 / self._scale)
-        P_obs = S_mat @ self.phi_sol.sol(t_obs).reshape(2, 2) @ S_inv
-        P_pr = S_mat @ self.phi_sol.sol(t_prime).reshape(2, 2) @ S_inv
-        return P_obs @ np.linalg.inv(P_pr)
+        sol = solve_ivp(rhs, (self.t_on, float(t_obs)), np.eye(2).ravel(), method="Radau", rtol=1e-9, atol=1e-11, dense_output=True)
+        P_obs_sc = sol.sol(float(t_obs)).reshape(2, 2)
+        return sol, float(np.linalg.cond(P_obs_sc))
 
     def build_kernel_on_t_grid(self):
         """Interpolate W_pe(t', t_e) and W_prim(t', t_e) onto self.t_grid (t' index i, t_e index j <= i)."""
@@ -569,36 +713,47 @@ class CosmicDawnModel:
         n_k = len(k_cm)
         t_obs = float(self.cosmo.t_of_z(z_obs))
         n_t = self.n_t_int if n_t_sub is None else n_t_sub
-        t_sub = np.linspace(self.t_on, t_obs, n_t)
+
+        # Check thermal cooling stiffness at t_obs to resolve boundary layer near t_obs if stiff
+        A_obs, _ = self._eval_bg_A_B(t_obs)
+        s_max = t_obs - self.t_on
+        t_cool_obs = 1.0 / max(-A_obs[0, 0], 1e-30)
+        stiff_cooling = (t_cool_obs < 0.15 * s_max)
+        if stiff_cooling:
+            # Combine uniform grid with extra points in the last ~12 * t_cool_obs before t_obs
+            t_uni = np.linspace(self.t_on, t_obs, n_t)
+            s_bl = min(12.0 * t_cool_obs, 0.5 * s_max)
+            s_extra = np.geomspace(max(1e-4 * t_cool_obs, 1e-6 * s_max), s_bl, max(n_t // 4, 36))
+            t_sub = np.unique(np.concatenate((t_uni, t_obs - s_extra)))
+        else:
+            t_sub = np.linspace(self.t_on, t_obs, n_t)
+        n_t_eff = len(t_sub)
         z_sub = self.cosmo.z_of_t(t_sub)
         chi_obs = float(self.cosmo.chi_of_z(z_obs))
         chi_sub = self.cosmo.chi_of_z(z_sub)
         g_sub = self.g_fn(z_sub)
-        zp1_sub = 1.0 + z_sub
 
         # Trapezoid quadrature weights along emission time t_sub
-        w_t = np.zeros(n_t)
+        w_t = np.zeros(n_t_eff)
         w_t[0] = 0.5 * (t_sub[1] - t_sub[0])
         w_t[-1] = 0.5 * (t_sub[-1] - t_sub[-2])
         w_t[1:-1] = 0.5 * (t_sub[2:] - t_sub[:-2])
 
-        # Precompute M(t_obs, t') = G(t_obs, t') B(t') on a fine spline grid along [t_on, t_obs]
-        n_m = max(2 * n_t, 240)
-        t_m = np.linspace(self.t_on, t_obs, n_m)
-        z_m = self.cosmo.z_of_t(t_m)
+        # Precompute M(t_obs, t') = G(t_obs, t') B(t') via direct backward adjoint Green's function
+        # on a composite log-near-t_obs + linear lookback grid (resolves stiff Ly-alpha cooling cleanly!)
+        adj_sol = self.solve_adjoint_propagator(t_obs)
         S_mat = np.diag(self._scale)
         S_inv = np.diag(1.0 / self._scale)
-        P_obs = S_mat @ self.phi_sol.sol(t_obs).reshape(2, 2) @ S_inv
-        M_m = np.empty((n_m, 4))
+        n_m_lin = max(2 * n_t, 240)
+        s_lin = np.linspace(0.0, s_max, n_m_lin)
+        s_log = np.geomspace(1e-6 * s_max, s_max, n_m_lin)
+        s_m = np.unique(np.concatenate((s_lin, s_log)))
+        t_m = t_obs - s_m[::-1]  # strictly ascending from t_on to t_obs
+        M_m = np.empty((len(t_m), 4), dtype=np.float64)
         for i, t_p in enumerate(t_m):
-            T_b, x_b = self.bg_sol.sol(t_p)
-            z_p = z_m[i]
-            _, B = self.jacobian_AB(
-                t_p, max(T_b, 1e-2), np.clip(x_b, 1e-12, 1.0 - 1e-12),
-                float(self._eps_pe_of_z(z_p)), float(self._nprim_of_z(z_p)),
-            )
-            P_p = S_mat @ self.phi_sol.sol(t_p).reshape(2, 2) @ S_inv
-            M_m[i] = (P_obs @ np.linalg.inv(P_p) @ B).ravel()
+            _, B = self._eval_bg_A_B(float(t_p))
+            G_p = S_mat @ adj_sol.sol(float(t_obs - t_p)).reshape(2, 2) @ S_inv
+            M_m[i] = (G_p @ B).ravel()
 
         def eval_M(t_arr):
             out = np.empty((len(t_arr), 4))
@@ -609,11 +764,13 @@ class CosmicDawnModel:
         r_min_cm = self.r_min_cm
         r_lo_log = max(r_min_cm, 1.0e-5 * MPC_TO_CM)
         r_split_cm = r_split_cMpc * MPC_TO_CM
+        # Comoving width of stiff cooling boundary layer near R -> R_max (t_rec -> t_obs)
+        R_bl_cm = min(12.0 * C_LIGHT * (1.0 + z_obs) * t_cool_obs, 0.5 * (float(chi_sub[0]) - chi_obs)) if stiff_cooling else 0.0
 
-        Psi_T = np.zeros((n_k, n_t), dtype=np.float64)
-        Psi_x = np.zeros((n_k, n_t), dtype=np.float64)
+        Psi_T = np.zeros((n_k, n_t_eff), dtype=np.float64)
+        Psi_x = np.zeros((n_k, n_t_eff), dtype=np.float64)
 
-        for j in range(n_t - 1):  # j = n_t - 1 has R_max = 0
+        for j in range(n_t_eff - 1):  # j = n_t_eff - 1 has R_max = 0
             z_e = float(z_sub[j])
             chi_e = float(chi_sub[j])
             R_max = chi_e - chi_obs
@@ -632,6 +789,11 @@ class CosmicDawnModel:
                     r1 = np.geomspace(min(r_min_cm, r_split_cm * 0.99), r_split_cm, n_r_log)
                 r2 = np.linspace(r_split_cm, R_max, n_r_lin + 1)[1:]
                 R_q = np.concatenate((r1, r2))
+            if stiff_cooling and R_bl_cm > 0.0 and R_max > max(r_min_cm, 0.0) + 1e-3 * R_bl_cm:
+                # Mirror log-cluster near R -> R_max to resolve the stiff G_TT(t_obs, t_rec -> t_obs) boundary layer
+                dR_bl = min(R_bl_cm, 0.5 * (R_max - r_min_cm))
+                r_hi_extra = R_max - np.geomspace(max(1e-4 * dR_bl, 1e-6 * R_max), dR_bl, 36)
+                R_q = np.unique(np.concatenate((R_q, r_hi_extra)))
 
             z_rec = self.cosmo.z_of_chi(chi_e - R_q)
             t_rec = self.cosmo.t_of_z(z_rec)
@@ -649,31 +811,25 @@ class CosmicDawnModel:
             Psi_T[:, j] = res_Tx[:, 0]
             Psi_x[:, j] = res_Tx[:, 1]
 
-        # Outer (t_{e,1}, t_{e,2}) integral with exact sub-grid diagonal correction when tau_c is small!
+        # Outer (t_{e,1}, t_{e,2}) integral with exact sub-grid cell-average when tau_c is small!
         Cs = source_time_correlator(t_sub[:, None], t_sub[None, :], model=dm, f_d=fd, tau_c=tc)
         if dm == "telegraph" and np.isfinite(tc) and tc > 0.0:
-            # For narrow cusp |dt| ~ tau_c < 5 * dt_e, replace exp(-|t1-t2|/tau_c) with exact cell average
-            dt_step = t_sub[1] - t_sub[0]
+            dt_step = float(np.max(np.diff(t_sub)))
             if tc < 5.0 * dt_step:
-                # Exact integral int_{t_j-h/2}^{t_j+h/2} exp(-|t_i - t|/tau_c) dt / h for i == j:
-                #   (2*tau_c/h)*(1 - exp(-h/(2*tau_c)))
-                # Wait: better, refine integration weights for the exp(-|t1-t2|/tau_c) piece using a exact Toeplitz matrix!
-                # Compute exact cell-averaged kernel <exp(-|t1-t2|/tau_c)>_{cell i, cell j}:
-                edges = np.empty(n_t + 1)
+                edges = np.empty(n_t_eff + 1)
                 edges[0] = t_sub[0]
                 edges[-1] = t_sub[-1]
                 edges[1:-1] = 0.5 * (t_sub[:-1] + t_sub[1:])
                 widths = edges[1:] - edges[:-1]
-                E_avg = np.empty((n_t, n_t))
-                for i in range(n_t):
+                E_avg = np.empty((n_t_eff, n_t_eff))
+                for i in range(n_t_eff):
                     a, b = edges[i], edges[i + 1]
-                    for j in range(i, n_t):
+                    for j in range(i, n_t_eff):
                         c, d = edges[j], edges[j + 1]
                         if i == j:
                             h = b - a
                             val = (2.0 * tc * h - 2.0 * tc * tc * (1.0 - np.exp(-h / tc))) / (h * h)
                         else:
-                            # c >= b: |t2 - t1| = t2 - t1
                             val = (
                                 tc * tc
                                 * (np.exp(-(c - b) / tc) - np.exp(-(c - a) / tc) - np.exp(-(d - b) / tc) + np.exp(-(d - a) / tc))

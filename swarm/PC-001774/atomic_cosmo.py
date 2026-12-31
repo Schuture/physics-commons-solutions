@@ -190,6 +190,70 @@ def alpha_B_hui_gnedin(T_k):
     return val, dval_dT
 
 
+def hi_collisional_rates_cen(T_k):
+    """H I collisional-excitation (Ly-alpha) cooling & collisional ionization rates + exact T derivatives.
+
+    Uses Cen (1992, ApJS 78, 341; also Katz, Weinberg & Hernquist 1996, ApJS 105, 19):
+      Lambda_ex,HI(T) = 7.50e-19 * (1 + T_5^{1/2})^{-1} * exp(-118348 / T)  [erg cm^3 s^-1]
+      k_ci,HI(T)      = 5.85e-11 * T^{1/2} * (1 + T_5^{1/2})^{-1} * exp(-157809.1 / T)  [cm^3 s^-1]
+    where T_5 = T / 10^5 K. Collisional-ionization cooling is E_th,HI * k_ci,HI(T)
+    (exact binding-energy loss per ionization; prefactor 1.2745e-21 vs Cen's rounded 1.27e-21).
+    Guard T < 200 K -> 0 cleanly (exp(-118348/200) ~ 1e-257).
+    """
+    is_scalar = np.ndim(T_k) == 0
+    T = np.asarray(T_k, dtype=np.float64)
+    T_safe = np.maximum(T, 200.0)
+    active = T >= 200.0
+    t5 = np.sqrt(T_safe / 1.0e5)
+    d5 = 1.0 + t5
+    lam_ex = np.where(active, 7.50e-19 * np.exp(-118348.0 / T_safe) / d5, 0.0)
+    dlam_ex_dT = np.where(active, lam_ex * (118348.0 / (T_safe * T_safe) - t5 / (2.0 * T_safe * d5)), 0.0)
+    k_ci = np.where(active, 5.85e-11 * np.sqrt(T_safe) * np.exp(-157809.1 / T_safe) / d5, 0.0)
+    dk_ci_dT = np.where(active, k_ci * (157809.1 / (T_safe * T_safe) + 1.0 / (2.0 * T_safe * d5)), 0.0)
+    if is_scalar:
+        return float(lam_ex), float(dlam_ex_dT), float(k_ci), float(dk_ci_dT)
+    return lam_ex, dlam_ex_dT, k_ci, dk_ci_dT
+
+
+def he_collisional_rates_cen(T_k):
+    """Cen (1992, ApJS 78, 341) He I / He II line cooling & He I collisional ionization + T derivatives.
+
+    Used to verify quantitatively that He line cooling and He I collisional ionization are
+    negligible (< 1e-4 relative effect) below the H I Ly-alpha thermostat (T_k <= 2.5e4 K).
+    Returns dict with (val, dval_dT) pairs for:
+      - 'lam_ex_HeII'   : 5.54e-17 * T^{-0.397} * (1+T_5^{1/2})^{-1} * exp(-473638/T) [erg cm^3 s^-1] (x n_e n_HeII)
+      - 'lam_ex_HeI_met': 9.10e-27 * T^{-0.1687} * (1+T_5^{1/2})^{-1} * exp(-13179/T) [erg cm^6 s^-1] (x n_e^2 n_HeII)
+      - 'k_ci_HeI'      : 2.38e-11 * T^{1/2} * (1+T_5^{1/2})^{-1} * exp(-285335.4/T) [cm^3 s^-1] (x n_e n_HeI)
+      - 'lam_ex_HeI_gs_ub': conservative upper bound 7.50e-19 * (1+T_5^{1/2})^{-1} * exp(-230000/T) (x n_e n_HeI)
+    """
+    T = max(float(T_k), 1.0)
+    if T < 200.0:
+        z0 = (0.0, 0.0)
+        return {"lam_ex_HeII": z0, "lam_ex_HeI_met": z0, "k_ci_HeI": z0, "lam_ex_HeI_gs_ub": z0}
+    t5 = np.sqrt(T / 1.0e5)
+    d5 = 1.0 + t5
+    dln_d5 = t5 / (2.0 * T * d5)
+
+    l_he2 = 5.54e-17 * T ** (-0.397) * np.exp(-473638.0 / T) / d5
+    dl_he2 = l_he2 * (473638.0 / (T * T) - 0.397 / T - dln_d5)
+
+    l_he1m = 9.10e-27 * T ** (-0.1687) * np.exp(-13179.0 / T) / d5
+    dl_he1m = l_he1m * (13179.0 / (T * T) - 0.1687 / T - dln_d5)
+
+    k_he1 = 2.38e-11 * np.sqrt(T) * np.exp(-285335.4 / T) / d5
+    dk_he1 = k_he1 * (285335.4 / (T * T) + 1.0 / (2.0 * T * d5))
+
+    l_he1g = 7.50e-19 * np.exp(-230000.0 / T) / d5
+    dl_he1g = l_he1g * (230000.0 / (T * T) - dln_d5)
+
+    return {
+        "lam_ex_HeII": (float(l_he2), float(dl_he2)),
+        "lam_ex_HeI_met": (float(l_he1m), float(dl_he1m)),
+        "k_ci_HeI": (float(k_he1), float(dk_he1)),
+        "lam_ex_HeI_gs_ub": (float(l_he1g), float(dl_he1g)),
+    }
+
+
 def deposition_fractions_svs(x_e, mode: str = "svs"):
     """Secondary-electron energy deposition fractions (f_heat, f_ion_tot) and x_e derivatives.
 

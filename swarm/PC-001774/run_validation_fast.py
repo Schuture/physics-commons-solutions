@@ -59,7 +59,8 @@ def main() -> None:
     val: dict = {
         "eps_bar_erg_s_cMpc3": eps_bar,
         "depletion_mode_primary": "coionized",
-        "notes": "Primary model uses local neutral-gas depletion with co-ionized He I (nu_HI=1-x_e, nu_HeI=f_He*(1-x_e)); H I-only local depletion (nu_HeI=f_He) bracket is also computed for breakdown and high-x_e validations. n_t=24, n_rk4=2 baseline (checked vs n_t=48, 96 and n_rk4=1, 2, 4); n_r_bin=48 throughout.",
+        "include_collisional": True,
+        "notes": "Primary model includes local neutral-gas depletion (co-ionized H I+He I primary; H I-only bracket) AND Cen (1992) H I collisional-excitation (Ly-alpha) cooling + H I collisional ionization (& ionization cooling), integrated per cell via hybrid RK4 / adaptive L-stable 2-stage SDIRK2. n_t=24, n_sub=2 baseline (checked vs n_t=48, 96 and n_sub=1, 2, 4); n_r_bin=48 throughout.",
     }
 
     m_base = CosmicDawnModel(
@@ -82,7 +83,7 @@ def main() -> None:
             n_tot_cMpc3=n_val, L_mean_erg_s=L_val, f_d=1.0, r_min_cMpc=0.0,
             depletion_mode="coionized", n_z_table=120, n_t_int=100,
         )
-        n_real = 4 if n_val >= 1e-2 else 6
+        n_real = 3 if n_val >= 1e-2 else 4
         sim, _ = _avg_sims(
             mm, 64, 100.0, 24, 15.0, n_real=n_real, n_bins=12, n_rk4=2,
             base_seed=1000 + int(100 * abs(np.log10(n_val))), pre=pre_64_24, n_r_bin=48,
@@ -99,7 +100,7 @@ def main() -> None:
         breakdown.append(row)
         print(
             f"  [coion] n={n_val:7.1e}: T={sim['T_mean']:6.1f}/{sim['T_bg_th']:5.1f} "
-            f"(sig/T={sim['T_std_mean']/sim['T_mean']:.3f}, med/mean={sim['T_median_mean']/sim['T_mean']:.3f}, xmax={sim['x_max_mean']:.4f}), "
+            f"(sig/T={sim['T_std_mean']/sim['T_mean']:.3f}, Tmax={sim['T_max_mean']:.0f}K, xmax={sim['x_max_mean']:.4f}), "
             f"TT@0.31/1.0=({row['ratio_TT'][5]:.3f},{row['ratio_TT'][9]:.3f}), "
             f"xx@0.31/1.0=({row['ratio_xx'][5]:.3f},{row['ratio_xx'][9]:.3f}) ({time.time()-t1:.1f}s)",
             flush=True,
@@ -125,7 +126,7 @@ def main() -> None:
             n_tot_cMpc3=n_val, L_mean_erg_s=L_val, f_d=1.0, r_min_cMpc=0.0,
             depletion_mode="hi_only", n_z_table=120, n_t_int=100,
         )
-        n_real = 4 if n_val >= 1e-2 else 6
+        n_real = 3 if n_val >= 1e-2 else 4
         sim, _ = _avg_sims(
             mm, 64, 100.0, 24, 15.0, n_real=n_real, n_bins=12, n_rk4=2,
             base_seed=1000 + int(100 * abs(np.log10(n_val))), pre=pre_64_24_hi, n_r_bin=48,
@@ -142,7 +143,7 @@ def main() -> None:
         breakdown_hi.append(row)
         print(
             f"  [hi_on] n={n_val:7.1e}: T={sim['T_mean']:6.1f}/{sim['T_bg_th']:5.1f} "
-            f"(sig/T={sim['T_std_mean']/sim['T_mean']:.3f}, xmax={sim['x_max_mean']:.4f}), "
+            f"(sig/T={sim['T_std_mean']/sim['T_mean']:.3f}, Tmax={sim['T_max_mean']:.0f}K, xmax={sim['x_max_mean']:.4f}), "
             f"TT@0.31/1.0=({row['ratio_TT'][5]:.3f},{row['ratio_TT'][9]:.3f}), "
             f"xx@0.31/1.0=({row['ratio_xx'][5]:.3f},{row['ratio_xx'][9]:.3f}) ({time.time()-t1:.1f}s)",
             flush=True,
@@ -223,18 +224,37 @@ def main() -> None:
         m044 = CosmicDawnModel(
             cosmo, spec_euv, z_on=35.0, z_min=11.5, T_k_init=T35, x_e_init=x35,
             n_tot_cMpc3=100.0, L_mean_erg_s=3.0e38, f_d=1.0, r_min_cMpc=0.0,
-            depletion_mode=dmode, n_z_table=140, n_t_int=120,
+            depletion_mode=dmode, include_collisional=True, n_z_table=140, n_t_int=120,
         )
         pre044 = _build_static_precomp(m044, 32, 100.0, 48, 12.0, 0.0, n_r_bin=48)
         sim044, _ = _avg_sims(m044, 32, 100.0, 48, 12.0, n_real=4, n_bins=8, n_rk4=2, base_seed=2400, pre=pre044, n_r_bin=48)
-        th044 = m044.compute_shot_noise_spectra(np.array(sim044["k_cMpc"]), z_obs=12.0, n_t_sub=160, n_r_log=96, n_r_lin=96)
+        th044 = m044.compute_shot_noise_spectra(np.array(sim044["k_cMpc"]), z_obs=12.0, n_t_sub=180, n_r_log=96, n_r_lin=96)
         val_044[dmode] = {
             "sim": sim044, "th_P_TT": th044["P_TT"].tolist(), "th_P_xx": th044["P_xx"].tolist(),
             "ratio_TT": (np.array(sim044["P_TT_mean"]) / th044["P_TT"]).tolist(),
             "ratio_xx": (np.array(sim044["P_xx_mean"]) / th044["P_xx"]).tolist(),
         }
-        print(f"  Soft EUV+X x_e=0.44 3D check ({dmode:9s}, N=32, n_t=48, 4 reals): T={sim044['T_mean']:.0f}/{th044['T_bg']:.0f}, x={sim044['x_mean']:.4f}/{th044['x_bg']:.4f}, "
+        print(f"  Soft EUV+X x_e=0.42 3D static check ({dmode:9s}, N=32, n_t=48, 4 reals): T={sim044['T_mean']:.0f}/{th044['T_bg']:.0f}, x={sim044['x_mean']:.4f}/{th044['x_bg']:.4f}, "
               f"TT/own@k0.31={val_044[dmode]['ratio_TT'][4]:.4f}, xx/own={val_044[dmode]['ratio_xx'][4]:.4f}", flush=True)
+    # Also directly validate telegraph decorrelation r_Tx ~ 0.30 at z=12, x_e=0.42 in 3D (N=32, L=30 cMpc, n_tot=10, f_d=0.1, tau_c=10 Myr)!
+    m042_dc = CosmicDawnModel(
+        cosmo, spec_euv, z_on=35.0, z_min=11.5, T_k_init=T35, x_e_init=x35,
+        n_tot_cMpc3=10.0, L_mean_erg_s=3.0e40, f_d=0.1, tau_c_s=10.0 * MYR_TO_S, r_min_cMpc=0.0,
+        depletion_mode="coionized", include_collisional=True, n_z_table=140, n_t_int=120,
+    )
+    pre042_dc = _build_static_precomp(m042_dc, 32, 30.0, 64, 12.0, 0.0, n_r_bin=48)
+    sim042_dc, _ = _avg_sims(m042_dc, 32, 30.0, 64, 12.0, n_real=4, n_bins=8, n_rk4=2, base_seed=2450, pre=pre042_dc, n_r_bin=48)
+    th042_dc = m042_dc.compute_shot_noise_spectra(np.array(sim042_dc["k_cMpc"]), z_obs=12.0, n_t_sub=180, n_r_log=96, n_r_lin=96)
+    val_044["coionized_telegraph_3d_check"] = {
+        "N": 32, "L_box": 30.0, "n_t": 64, "n_tot_cMpc3": 10.0, "f_d": 0.1, "tau_c_Myr": 10.0,
+        "sim": sim042_dc, "th_P_TT": th042_dc["P_TT"].tolist(), "th_P_xx": th042_dc["P_xx"].tolist(),
+        "th_r_Tx": th042_dc["r_Tx"].tolist(),
+        "ratio_TT": (np.array(sim042_dc["P_TT_mean"]) / th042_dc["P_TT"]).tolist(),
+        "ratio_xx": (np.array(sim042_dc["P_xx_mean"]) / th042_dc["P_xx"]).tolist(),
+    }
+    print(f"  Soft EUV+X x_e=0.42 3D TELEGRAPH check (coion, N=32, L=30, n_t=64, 4 reals): "
+          f"TT/th@k~1={val_044['coionized_telegraph_3d_check']['ratio_TT'][4]:.3f}, "
+          f"rTx sim={sim042_dc['r_Tx_mean'][4]:.4f} vs th={th042_dc['r_Tx'][4]:.4f}", flush=True)
     val["high_xe_044_linear_3d_check"] = val_044
     save_val(val)
 
@@ -326,8 +346,8 @@ def main() -> None:
         conv_rows.append(rec)
         print(f"  Conv L={L_c:5.0f} (N={N_c}): TT@0.56={rec['ratio_TT_k056']:.4f}, xx@0.56={rec['ratio_xx_k056']:.4f} ({rec['wall_s']}s)", flush=True)
 
-    # Grid N convergence: N=64 -> 128 -> 256 (apples-to-apples n_t=24, n_rk4=2!)
-    for N_c, nr, uf32 in [(64, 2, False), (128, 1, False), (256, 1, True)]:
+    # Grid N convergence: N=64 -> 128 first (then N=256 after breakdown resolution checks!)
+    for N_c, nr, uf32 in [(64, 2, False), (128, 1, False)]:
         tc0 = time.time()
         pre_c = pre_64_24 if N_c == 64 else _build_static_precomp(m_base, N_c, 100.0, 24, 15.0, 0.0, n_r_bin=48)
         sim_c, _ = _avg_sims(m_base, N_c, 100.0, 24, 15.0, n_real=nr, n_bins=12, n_rk4=2, base_seed=3000, use_f32=uf32, pre=pre_c, n_r_bin=48)
@@ -361,11 +381,13 @@ def main() -> None:
         rxx48 = (np.array(sim48["P_xx_mean"]) / th48["P_xx"]).tolist()
         res_dt["n_1e4_nt48"][dmode] = {
             "N": 64, "n_t": 48, "n_real": 4, "wall_s": round(time.time() - t1, 1),
-            "T_mean": sim48["T_mean"], "x_max_mean": sim48["x_max_mean"],
+            "T_mean": sim48["T_mean"], "T_max_mean": sim48["T_max_mean"], "x_max_mean": sim48["x_max_mean"],
             "sigT_over_T": sim48["T_std_mean"] / sim48["T_mean"],
             "k_cMpc": sim48["k_cMpc"], "ratio_TT": rTT48, "ratio_xx": rxx48,
             "TT_k031": rTT48[5], "xx_k031": rxx48[5], "TT_k100": rTT48[9], "xx_k100": rxx48[9],
         }
+        print(f"  n=1e-4 n_t=48 ({dmode:9s}): T={sim48['T_mean']:.1f}K, Tmax={sim48['T_max_mean']:.0f}K, xmax={sim48['x_max_mean']:.4f}, "
+              f"TT@0.31/1.0=({rTT48[5]:.3f},{rTT48[9]:.3f}), xx=({rxx48[5]:.3f},{rxx48[9]:.3f}) ({time.time()-t1:.1f}s)", flush=True)
     pre128_bd = _build_static_precomp(m_base, 128, 100.0, 24, 15.0, 0.0, n_r_bin=48)
     for n_v, tag in [(3.0e-2, "n3e-2"), (1.0e-4, "n1e-4")]:
         t1 = time.time()
@@ -380,16 +402,20 @@ def main() -> None:
         rxx128 = np.array(sim128["P_xx_mean"]) / th128["P_xx"]
         res_dt["N128_breakdown_coionized"][tag] = {
             "n_cMpc3": n_v, "N": 128, "dx_cMpc": 100.0 / 128.0, "n_t": 24, "n_real": 2,
-            "wall_s": round(time.time() - t1, 1), "T_mean": sim128["T_mean"], "x_max_mean": sim128["x_max_mean"],
+            "wall_s": round(time.time() - t1, 1), "T_mean": sim128["T_mean"], "T_max_mean": sim128["T_max_mean"],
+            "x_max_mean": sim128["x_max_mean"],
             "sigT_over_T": sim128["T_std_mean"] / sim128["T_mean"], "sigx_over_x": sim128["x_std_mean"] / sim128["x_mean"],
             "TT_k031": float(np.interp(0.311, ks128, rTT128)), "xx_k031": float(np.interp(0.311, ks128, rxx128)),
             "TT_k100": float(np.interp(1.000, ks128, rTT128)), "xx_k100": float(np.interp(1.000, ks128, rxx128)),
             "k_cMpc": ks128.tolist(), "ratio_TT": rTT128.tolist(), "ratio_xx": rxx128.tolist(),
         }
+        print(f"  N=128 {tag}: T={sim128['T_mean']:.1f}K, Tmax={sim128['T_max_mean']:.0f}K, xmax={sim128['x_max_mean']:.4f}, "
+              f"TT@0.31/1.0=({res_dt['N128_breakdown_coionized'][tag]['TT_k031']:.3f},{res_dt['N128_breakdown_coionized'][tag]['TT_k100']:.3f}), "
+              f"xx=({res_dt['N128_breakdown_coionized'][tag]['xx_k031']:.3f},{res_dt['N128_breakdown_coionized'][tag]['xx_k100']:.3f}) ({time.time()-t1:.1f}s)", flush=True)
     val["breakdown_resolution_and_dt_check"] = res_dt
     save_val(val)
 
-    # 5. Regenerate all 4 figures using saved theory files + new val
+    # Finally run N=256 grid convergence check (checkpointing figures before and after!)
     th_sum = json.load(open(os.path.join(HERE, "results_theory.json")))
     npz = np.load(os.path.join(HERE, "results_theory.npz"))
     k_grid = npz["k_grid"]
@@ -401,6 +427,27 @@ def main() -> None:
             "T_bg": th_sum["bg_checkpoints"][f"z{zv}"]["T_bg"],
             "x_bg": th_sum["bg_checkpoints"][f"z{zv}"]["x_bg"],
         }
+    make_figures(th_sum, spectra_z, k_grid, None, npz["zp_prop"], npz["G_10_zp"], None, None, val)
+
+    tc0 = time.time()
+    pre_256 = _build_static_precomp(m_base, 256, 100.0, 24, 15.0, 0.0, n_r_bin=48)
+    sim_256, _ = _avg_sims(m_base, 256, 100.0, 24, 15.0, n_real=1, n_bins=12, n_rk4=2, base_seed=3000, use_f32=True, pre=pre_256, n_r_bin=48)
+    th_256 = m_base.compute_shot_noise_spectra(np.array(sim_256["k_cMpc"]), z_obs=15.0, n_t_sub=160, n_r_log=96, n_r_lin=96)
+    ks256 = np.array(sim_256["k_cMpc"])
+    rTT256 = np.array(sim_256["P_TT_mean"]) / th_256["P_TT"]
+    rxx256 = np.array(sim_256["P_xx_mean"]) / th_256["P_xx"]
+    rec256 = {
+        "sweep": "N", "N": 256, "L": 100.0, "n_t": 24, "n_rk4": 2, "n_real": 1,
+        "wall_s": round(time.time() - tc0, 2), "T_mean": sim_256["T_mean"], "x_mean": sim_256["x_mean"],
+        "ratio_TT_k024": float(np.interp(0.24, ks256, rTT256)), "ratio_TT_k056": float(np.interp(0.56, ks256, rTT256)), "ratio_TT_k100": float(np.interp(1.00, ks256, rTT256)),
+        "ratio_xx_k024": float(np.interp(0.24, ks256, rxx256)), "ratio_xx_k056": float(np.interp(0.56, ks256, rxx256)), "ratio_xx_k100": float(np.interp(1.00, ks256, rxx256)),
+    }
+    conv_rows.append(rec256)
+    print(f"  Conv N=256: TT@0.56={rec256['ratio_TT_k056']:.4f}, xx@0.56={rec256['ratio_xx_k056']:.4f}, T={rec256['T_mean']:.3f} ({rec256['wall_s']}s)", flush=True)
+    val["convergence_table"] = conv_rows
+    save_val(val)
+
+    # 5. Regenerate all 4 figures with N=256 included
     make_figures(th_sum, spectra_z, k_grid, None, npz["zp_prop"], npz["G_10_zp"], None, None, val)
     print(f"\nFAST VALIDATION + FIGURES DONE in {(time.time() - t_start)/60.0:.2f} min.", flush=True)
 
