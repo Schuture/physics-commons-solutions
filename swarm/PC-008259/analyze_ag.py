@@ -574,6 +574,31 @@ def fit_mossa2002_isochores(mossa_ref):
         ag_hi = float(np.polyfit(xs[:4], ln_invD[:4], 1)[0])
         ag_lo = float(np.polyfit(xs[-4:], ln_invD[-4:], 1)[0])
 
+        # Reproducible MCT power-law cutoff sensitivity on Mossa et al.'s D(T)
+        Ts_m = np.array([p["T_K"] for p in pts], dtype=float)
+        Ds_m = 10.0 ** log10D
+        Tc_pub = float(iso["T_c_K"])
+        def fit_mossa_mct(mask):
+            Tsub, lD = Ts_m[mask], np.log(Ds_m[mask])
+            o = least_squares(
+                lambda p: p[0] + p[1] * np.log(Tsub - p[2]) - lD,
+                [-10.0, 2.5, min(Tc_pub, float(Tsub.min()) - 2.0)],
+                bounds=([-50.0, 0.5, 50.0], [10.0, 8.0, float(Tsub.min()) - 0.5]),
+            )
+            tc_fit = float(o.x[2])
+            return {
+                "n_pts": int(np.sum(mask)),
+                "Tc_K": tc_fit,
+                "shift_from_pub_K": tc_fit - Tc_pub,
+                "gamma": float(o.x[1]),
+                "rmse_ln": float(np.sqrt(np.mean(o.fun ** 2))),
+                "T_min_over_Tc": float(Ts_m.min()) / tc_fit,
+            }
+        mct_cutoff = {
+            "D_ge_1e-8": fit_mossa_mct(Ds_m >= 1e-8),
+            "all_points": fit_mossa_mct(np.ones(len(Ts_m), dtype=bool)),
+        }
+
         out[name] = {
             "rho_g_cm3": iso["rho_g_cm3"],
             "T_c_K": iso["T_c_K"],
@@ -588,6 +613,7 @@ def fit_mossa2002_isochores(mossa_ref):
             },
             "all_points": fit_sub(xs, ln_invD),
             "drop_high_T": fit_sub(xs[1:], ln_invD[1:]),
+            "mct_cutoff_check": mct_cutoff,
         }
     return out
 
@@ -655,6 +681,355 @@ def elastic_and_entropic_rfot_diagnostics(T_b, sc_b, sc_se_b, lt_b, T_d, sc_d, s
         "shoving_deep_t0_0p1": fit_2p(1.0 / dc_d, dc_se_d / dc_d, lt_d, b_lo=b_01),
         "elastic_ag_deep_free": fit_2p(1.0 / (dc_d * sc_d), np.hypot(dc_se_d / dc_d, sc_se_d / sc_d), lt_d),
         "elastic_ag_deep_t0_0p1": fit_2p(1.0 / (dc_d * sc_d), np.hypot(dc_se_d / dc_d, sc_se_d / sc_d), lt_d, b_lo=b_01),
+    }
+
+
+def fit_mct_power_law(Ts, ys, mode="tau", sig_ln=0.05, n_mc=150):
+    """Fit ideal-MCT power law in logarithmic coordinates:
+      mode='tau': ln(tau) = ln(A) - gamma * ln(T - T_c)   [tau = A * (T - T_c)^(-gamma)]
+      mode='D':   ln(D)   = ln(D_c) + gamma * ln(T - T_c) [D   = D_c * (T - T_c)^(+gamma)]
+    Returns fitted parameters, residual-based Jacobian SE, propagated MC SE (assuming sig_ln),
+    RMSE in ln(y), max absolute residual, reduced chi^2 at sig_ln, and linear-scale check.
+    """
+    Ts = np.asarray(Ts, dtype=float)
+    ys = np.asarray(ys, dtype=float)
+    ly = np.log(ys)
+    sgn = -1.0 if mode == "tau" else 1.0
+    n = len(Ts)
+
+    def solve_log(ly_in, init=None):
+        if init is not None:
+            o = least_squares(
+                lambda p: p[0] + sgn * p[1] * np.log(Ts - p[2]) - ly_in,
+                init,
+                bounds=([-30.0, 0.2, 0.1], [30.0, 15.0, Ts.min() - 1e-4]),
+            )
+            return o
+        best = None
+        for tc0 in np.linspace(0.65, Ts.min() - 0.005, 14):
+            for g0 in (1.8, 2.5, 3.5):
+                o = least_squares(
+                    lambda p: p[0] + sgn * p[1] * np.log(Ts - p[2]) - ly_in,
+                    [0.0, g0, float(tc0)],
+                    bounds=([-30.0, 0.2, 0.1], [30.0, 15.0, Ts.min() - 1e-4]),
+                )
+                if best is None or o.cost < best.cost:
+                    best = o
+        return best
+
+    o = solve_log(ly)
+    lnA, gamma, Tc = [float(v) for v in o.x]
+    dof = max(1, n - 3)
+    sse = float(np.sum(o.fun ** 2))
+    rmse_ln = float(np.sqrt(sse / n))
+    max_abs_res = float(np.max(np.abs(o.fun)))
+    chi2_red = float(sse / (sig_ln ** 2 * dof))
+
+    try:
+        JTJ_inv = np.linalg.inv(o.jac.T @ o.jac)
+        se_res = np.sqrt(np.maximum(0.0, np.diag(JTJ_inv * (sse / dof))))
+        se_sig = np.sqrt(np.maximum(0.0, np.diag(JTJ_inv * (sig_ln ** 2))))
+    except np.linalg.LinAlgError:
+        se_res = np.array([float("nan")] * 3)
+        se_sig = np.array([float("nan")] * 3)
+
+    # Warm-started MC propagation for sig_ln uncertainty
+    rng = np.random.default_rng(2026)
+    tc_mc, g_mc = [], []
+    for _ in range(n_mc):
+        os_ = solve_log(ly + rng.normal(0.0, sig_ln, n), init=o.x)
+        tc_mc.append(float(os_.x[2]))
+        g_mc.append(float(os_.x[1]))
+
+    # Linear-scale (unweighted y) sensitivity check
+    o_lin = least_squares(
+        lambda p: np.exp(p[0] + sgn * p[1] * np.log(Ts - p[2])) - ys,
+        o.x,
+        bounds=([-30.0, 0.2, 0.1], [30.0, 15.0, Ts.min() - 1e-4]),
+    )
+    dec = float(abs(ly.max() - ly.min()) / math.log(10.0))
+
+    return {
+        "n_pts": n,
+        "T_min": float(Ts.min()),
+        "T_max": float(Ts.max()),
+        "decades": dec,
+        "lnA": lnA,
+        "gamma": gamma,
+        "gamma_se_res": float(se_res[1]),
+        "gamma_se_sig": float(se_sig[1]),
+        "gamma_se_mc": float(np.std(g_mc, ddof=1)) if len(g_mc) >= 2 else float("nan"),
+        "Tc": Tc,
+        "Tc_se_res": float(se_res[2]),
+        "Tc_se_sig": float(se_sig[2]),
+        "Tc_se_mc": float(np.std(tc_mc, ddof=1)) if len(tc_mc) >= 2 else float("nan"),
+        "rmse_ln": rmse_ln,
+        "max_abs_res_ln": max_abs_res,
+        "chi2_red_at_sig": chi2_red,
+        "ratio_0p95_over_Tc": 0.95 / Tc,
+        "ratio_1p00_over_Tc": 1.00 / Tc,
+        "lin_scale_Tc": float(o_lin.x[2]),
+        "lin_scale_gamma": float(o_lin.x[1]),
+    }
+
+
+def mct_window_sensitivity(simon_ref, simon8_ref, md_ours=None):
+    """Comprehensive empirical MCT power-law determination and fit-window sensitivity audit
+    across tau_alpha, tau_2, tau_cm (Simon et al. Fig. 5), D_t (Simon et al. Fig. 8),
+    joint shared-Tc fits, derivative diagnostic Y_MCT(T) = (-d ln tau / dT)^(-1),
+    and cross-check on our own direct MD data (T in [1.30, 2.50]).
+    """
+    obs_specs = {
+        "tau_alpha": (
+            np.array([p[1] for p in simon_ref["md_tau_alpha"]], dtype=float),
+            np.array([p[3] for p in simon_ref["md_tau_alpha"]], dtype=float),
+            "tau", 0.05,
+        ),
+        "tau_2": (
+            np.array([p[1] for p in simon_ref["md_tau_2"]], dtype=float),
+            np.array([p[3] for p in simon_ref["md_tau_2"]], dtype=float),
+            "tau", 0.05,
+        ),
+        "tau_cm": (
+            np.array([p[1] for p in simon_ref["md_tau_cm"]], dtype=float),
+            np.array([p[3] for p in simon_ref["md_tau_cm"]], dtype=float),
+            "tau", 0.05,
+        ),
+        "D_t": (
+            np.array([p["T"] for p in simon8_ref["points"]], dtype=float),
+            np.array([1.0 / p["D_high_over_D"] for p in simon8_ref["points"]], dtype=float),
+            "D", 0.06,
+        ),
+    }
+
+    tmax_grid_tau = [1.60, 1.75, 2.10, 2.50]
+    tmax_grid_D = [1.60, 2.00, 3.00]
+    tmin_grid = [1.00, 1.05, 1.10, 1.15, 1.20, 1.25, 1.30, 1.40]
+
+    grid = {}
+    for oname, (Ts, ys, mode, sig) in obs_specs.items():
+        grid[oname] = {}
+        tmg = tmax_grid_D if oname == "D_t" else tmax_grid_tau
+        for tmax in tmg:
+            tk = f"Tmax_{tmax:.2f}"
+            grid[oname][tk] = []
+            for tmin in tmin_grid:
+                m = (Ts >= tmin - 1e-6) & (Ts <= tmax + 1e-6)
+                if int(np.sum(m)) >= 4:
+                    fit = fit_mct_power_law(Ts[m], ys[m], mode=mode, sig_ln=sig, n_mc=150)
+                    fit["T_min_cut"] = float(tmin)
+                    fit["T_max_cut"] = float(tmax)
+                    grid[oname][tk].append(fit)
+
+    # Joint shared-Tc fit across (tau_alpha, tau_2, tau_cm) with individual gammas
+    joint = {}
+    for tmax in [1.60, 1.75, 2.10]:
+        for tmin in [1.10, 1.15, 1.20, 1.25, 1.30]:
+            subs = []
+            for oname in ("tau_alpha", "tau_2", "tau_cm"):
+                Ts, ys, _, _ = obs_specs[oname]
+                m = (Ts >= tmin - 1e-6) & (Ts <= tmax + 1e-6)
+                subs.append((Ts[m], np.log(ys[m])))
+            def res_joint(p):
+                Tc = p[0]
+                return np.concatenate([p[1 + 2 * i] - p[2 + 2 * i] * np.log(Ti - Tc) - lyi for i, (Ti, lyi) in enumerate(subs)])
+            o = least_squares(
+                res_joint, [min(1.09, tmin - 0.02), 0.0, 2.5, 1.0, 2.3, 1.0, 2.4],
+                bounds=([0.5, -30, 0.3, -30, 0.3, -30, 0.3], [tmin - 1e-4, 30, 12, 30, 12, 30, 12]),
+            )
+            n_tot = sum(len(s[0]) for s in subs)
+            sse = float(np.sum(o.fun ** 2))
+            dof = max(1, n_tot - 7)
+            se = np.sqrt(np.diag(np.linalg.inv(o.jac.T @ o.jac) * (sse / dof)))
+            joint[f"T{tmin:.2f}_{tmax:.2f}"] = {
+                "T_min": float(tmin), "T_max": float(tmax), "n_tot": int(n_tot),
+                "Tc": float(o.x[0]), "Tc_se_res": float(se[0]),
+                "gammas": {"tau_alpha": float(o.x[2]), "tau_2": float(o.x[4]), "tau_cm": float(o.x[6])},
+                "rmse_ln": float(np.sqrt(sse / n_tot)),
+            }
+
+    # Derivative diagnostic Y_MCT(T) = (-d ln tau / dT)^(-1) = (T - T_c) / gamma
+    deriv_diag = {}
+    for oname in ("tau_alpha", "tau_2", "tau_cm"):
+        Ts, ys, _, _ = obs_specs[oname]
+        lt = np.log(ys)
+        pts = []
+        for i in range(len(Ts) - 1):
+            dT = float(Ts[i] - Ts[i + 1])
+            dlt = float(lt[i + 1] - lt[i])
+            pts.append({
+                "T_hi": float(Ts[i]), "T_lo": float(Ts[i + 1]),
+                "T_mid": float(0.5 * (Ts[i] + Ts[i + 1])),
+                "Y_mct": dT / dlt,
+            })
+        deriv_diag[oname] = pts
+
+    # Summary ranges for tau_alpha and D_t:
+    # 1) Full lower-cutoff sensitivity for T_min in [1.05, 1.40], T_max in [1.60, 2.50]
+    ta_full = [
+        f for tk in grid["tau_alpha"] for f in grid["tau_alpha"][tk]
+        if 1.05 - 1e-6 <= f["T_min_cut"] <= 1.40 + 1e-6
+    ]
+    # 2) Well-fitted intermediate power-law regime (T_min in [1.20, 1.30], T_max in [1.60, 2.10], rmse_ln <= 0.055)
+    ta_interm = [
+        f for tk in ("Tmax_1.60", "Tmax_1.75", "Tmax_2.10") for f in grid["tau_alpha"][tk]
+        if 1.20 - 1e-6 <= f["T_min_cut"] <= 1.30 + 1e-6
+    ]
+    dt_interm = [
+        f for tk in ("Tmax_1.60", "Tmax_2.00") for f in grid["D_t"][tk]
+        if 1.20 - 1e-6 <= f["T_min_cut"] <= 1.30 + 1e-6
+    ]
+    dt_full = [
+        f for tk in grid["D_t"] for f in grid["D_t"][tk]
+        if 1.05 - 1e-6 <= f["T_min_cut"] <= 1.40 + 1e-6
+    ]
+
+    summary = {
+        "tau_alpha_full_Tmin_1p05_1p40": {
+            "Tc_min": float(min(f["Tc"] for f in ta_full)),
+            "Tc_max": float(max(f["Tc"] for f in ta_full)),
+            "ratio_0p95_min": float(0.95 / max(f["Tc"] for f in ta_full)),
+            "ratio_0p95_max": float(0.95 / min(f["Tc"] for f in ta_full)),
+            "ratio_1p00_min": float(1.00 / max(f["Tc"] for f in ta_full)),
+            "ratio_1p00_max": float(1.00 / min(f["Tc"] for f in ta_full)),
+        },
+        "tau_alpha_intermediate_Tmin_1p20_1p30_Tmax_1p60_2p10": {
+            "Tc_min": float(min(f["Tc"] for f in ta_interm)),
+            "Tc_max": float(max(f["Tc"] for f in ta_interm)),
+            "gamma_min": float(min(f["gamma"] for f in ta_interm)),
+            "gamma_max": float(max(f["gamma"] for f in ta_interm)),
+            "rmse_ln_max": float(max(f["rmse_ln"] for f in ta_interm)),
+            "ratio_0p95_min": float(0.95 / max(f["Tc"] for f in ta_interm)),
+            "ratio_0p95_max": float(0.95 / min(f["Tc"] for f in ta_interm)),
+        },
+        "D_t_intermediate_Tmin_1p20_1p30_Tmax_1p60_2p00": {
+            "Tc_min": float(min(f["Tc"] for f in dt_interm)),
+            "Tc_max": float(max(f["Tc"] for f in dt_interm)),
+            "gamma_min": float(min(f["gamma"] for f in dt_interm)),
+            "gamma_max": float(max(f["gamma"] for f in dt_interm)),
+            "ratio_0p95_min": float(0.95 / max(f["Tc"] for f in dt_interm)),
+            "ratio_0p95_max": float(0.95 / min(f["Tc"] for f in dt_interm)),
+            "ratio_1p00_min": float(1.00 / max(f["Tc"] for f in dt_interm)),
+            "ratio_1p00_max": float(1.00 / min(f["Tc"] for f in dt_interm)),
+        },
+        "D_t_full_Tmin_1p05_1p40": {
+            "Tc_min": float(min(f["Tc"] for f in dt_full)),
+            "Tc_max": float(max(f["Tc"] for f in dt_full)),
+            "ratio_0p95_min": float(0.95 / max(f["Tc"] for f in dt_full)),
+            "ratio_0p95_max": float(0.95 / min(f["Tc"] for f in dt_full)),
+        },
+    }
+
+    # Exact Gotze ideal-MCT exponent consistency check & fixed-gamma fits
+    from scipy.special import gamma as gamma_fn
+    from scipy.optimize import brentq
+    a_max = float(brentq(lambda a: gamma_fn(1.0 - a) ** 2 / gamma_fn(1.0 - 2.0 * a) - 0.5, 0.01, 0.49))
+    gamma_min_mct = 1.0 / (2.0 * a_max) + 0.5
+    gotze_table = {}
+    for b_val in (0.50, 0.55, 0.60, 0.65, 0.67, 0.70):
+        lam = float(gamma_fn(1.0 + b_val) ** 2 / gamma_fn(1.0 + 2.0 * b_val))
+        a_v = float(brentq(lambda a: gamma_fn(1.0 - a) ** 2 / gamma_fn(1.0 - 2.0 * a) - lam, 0.01, 0.49))
+        gotze_table[f"b_{b_val:.2f}"] = {"b": b_val, "lambda": lam, "a": a_v, "gamma": 1.0 / (2.0 * a_v) + 1.0 / (2.0 * b_val)}
+
+    Ts_ta, ys_ta, _, _ = obs_specs["tau_alpha"]
+    fixed_gamma = {}
+    for g_fix in (2.243, 2.30, 2.50, 2.70):
+        gk = f"gamma_{g_fix:.3f}"
+        fixed_gamma[gk] = {}
+        for tmin, tmax in ((1.20, 2.10), (1.25, 2.10), (1.20, 1.75), (1.20, 1.60), (1.25, 1.60), (1.30, 1.60)):
+            m = (Ts_ta >= tmin - 1e-6) & (Ts_ta <= tmax + 1e-6)
+            Tsub, ly = Ts_ta[m], np.log(ys_ta[m])
+            o = least_squares(
+                lambda p: p[0] - g_fix * np.log(Tsub - p[1]) - ly,
+                [0.0, 1.10],
+                bounds=([-30.0, 0.5], [30.0, float(Tsub.min()) - 1e-4]),
+            )
+            fixed_gamma[gk][f"T{tmin:.2f}_{tmax:.2f}"] = {
+                "Tc": float(o.x[1]),
+                "lnA": float(o.x[0]),
+                "rmse_ln": float(np.sqrt(np.mean(o.fun ** 2))),
+                "ratio_0p95_over_Tc": 0.95 / float(o.x[1]),
+            }
+
+    # Cross-check on our own direct MD data (using 12-traj T=1.60 if available, down to T=1.20 if resolved)
+    own_md = {}
+    if md_ours:
+        order_tags = ("T2p50", "T2p10", "T1p80", "T1p60_n12", "T1p60", "T1p50", "T1p40", "T1p30", "T1p25", "T1p20")
+        seen_T = set()
+        sel_rows = []
+        for t in order_tags:
+            if t in md_ours:
+                Tr = round(md_ours[t]["T"], 2)
+                if Tr not in seen_T:
+                    seen_T.add(Tr)
+                    sel_rows.append(md_ours[t])
+        for oname, field, mode in (("tau_alpha", "tau_a", "tau"), ("tau_2", "tau_2", "tau"), ("tau_cm", "tau_cm", "tau"), ("D_t", "D_t", "D")):
+            pts_o = [(r["T"], r[field]) for r in sel_rows if (field in r and not math.isnan(r[field]) and r[field] > 0)]
+            if len(pts_o) >= 5:
+                Ts_o = np.array([p[0] for p in pts_o], dtype=float)
+                ys_o = np.array([p[1] for p in pts_o], dtype=float)
+                own_md[oname] = {}
+                for tmin, tmax in ((1.20, 1.60), (1.20, 2.10), (1.20, 2.50), (1.25, 2.10), (1.30, 2.10), (1.30, 2.50)):
+                    m = (Ts_o >= tmin - 1e-6) & (Ts_o <= tmax + 1e-6)
+                    if int(np.sum(m)) >= 4 and abs(Ts_o[m].min() - tmin) < 0.02:
+                        own_md[oname][f"T{tmin:.2f}_{tmax:.2f}"] = fit_mct_power_law(Ts_o[m], ys_o[m], mode=mode, sig_ln=0.06, n_mc=150)
+
+    # Leave-one-out jackknife stability on the primary intermediate tau_alpha windows
+    loo_jk = {}
+    for lo, hi in ((1.20, 1.60), (1.20, 2.10)):
+        m = (Ts_ta >= lo - 1e-6) & (Ts_ta <= hi + 1e-6)
+        Tsub, ysub = Ts_ta[m], ys_ta[m]
+        rows_jk = []
+        for idx in range(len(Tsub)):
+            mk = np.arange(len(Tsub)) != idx
+            fj = fit_mct_power_law(Tsub[mk], ysub[mk], mode="tau", sig_ln=0.05, n_mc=0)
+            rows_jk.append({"dropped_T": float(Tsub[idx]), "Tc": fj["Tc"], "gamma": fj["gamma"], "rmse_ln": fj["rmse_ln"]})
+        loo_jk[f"T{lo:.2f}_{hi:.2f}"] = {
+            "Tc_min": float(min(x["Tc"] for x in rows_jk)),
+            "Tc_max": float(max(x["Tc"] for x in rows_jk)),
+            "gamma_min": float(min(x["gamma"] for x in rows_jk)),
+            "gamma_max": float(max(x["gamma"] for x in rows_jk)),
+            "drops": rows_jk,
+        }
+
+    # Model-free Stokes-Einstein decoupling onset from Simon et al. Fig. 8
+    se_onset = [
+        {"T": float(p["T"]), "se_ratio": float(p["se_ratio"]), "tau_2": float(p["tau_2"])}
+        for p in simon8_ref["points"]
+    ]
+
+    # Stickel two-VFT dynamical crossover T_B across (tau_alpha, tau_2, tau_cm)
+    stickel = {}
+    for oname in ("tau_alpha", "tau_2", "tau_cm"):
+        Ts_s, ys_s, _, _ = obs_specs[oname]
+        ly_s = np.log(ys_s)
+        stickel[oname] = {}
+        for t_hi_min, t_lo_max, t_hi_max in ((1.30, 1.25, 2.10), (1.30, 1.20, 2.10), (1.25, 1.20, 2.10), (1.30, 1.25, 2.50)):
+            m_hi = (Ts_s >= t_hi_min - 1e-6) & (Ts_s <= t_hi_max + 1e-6)
+            m_lo = Ts_s <= t_lo_max + 1e-6
+            o_hi = least_squares(lambda p: p[0] + p[1] / (Ts_s[m_hi] - p[2]) - ly_s[m_hi],
+                                 [-2.0, 5.0, 0.75], bounds=([-30.0, 0.1, 0.0], [10.0, 200.0, float(Ts_s[m_hi].min()) - 0.02]))
+            o_lo = least_squares(lambda p: p[0] + p[1] / (Ts_s[m_lo] - p[2]) - ly_s[m_lo],
+                                 [-2.0, 10.0, 0.50], bounds=([-30.0, 0.1, 0.0], [10.0, 200.0, float(Ts_s[m_lo].min()) - 0.02]))
+            s1, s2 = math.sqrt(float(o_hi.x[1])), math.sqrt(float(o_lo.x[1]))
+            x_B = (1.0 / s1 - 1.0 / s2) / (float(o_hi.x[2]) / s1 - float(o_lo.x[2]) / s2)
+            stickel[oname][f"hi{t_hi_min:.2f}_{t_hi_max:.2f}_lo{t_lo_max:.2f}"] = {
+                "T_B": 1.0 / x_B,
+                "T0_hi": float(o_hi.x[2]), "B_hi": float(o_hi.x[1]), "rmse_hi": float(np.sqrt(np.mean(o_hi.fun ** 2))),
+                "T0_lo": float(o_lo.x[2]), "B_lo": float(o_lo.x[1]), "rmse_lo": float(np.sqrt(np.mean(o_lo.fun ** 2))),
+            }
+
+    return {
+        "grid": grid,
+        "joint_shared_Tc": joint,
+        "deriv_diag": deriv_diag,
+        "gotze_exponent_check": {"a_max_at_half": a_max, "gamma_min_ideal_mct": gamma_min_mct, "b_to_gamma": gotze_table},
+        "fixed_gamma_fits": fixed_gamma,
+        "loo_jackknife": loo_jk,
+        "se_decoupling_onset": se_onset,
+        "stickel_crossover": stickel,
+        "summary": summary,
+        "own_md_crosscheck": own_md,
     }
 
 

@@ -10,8 +10,9 @@ anharmonic PEL M1 & M2, and exact Frenkel-Ladd TI) with bootstrap/MC error propa
 fits linear AG vs generalized AG (T*S_c)^(-a) vs RFOT 1/(T*S_c^alpha) across multiple
 temperature windows and relaxation observables (tau_alpha, tau_2, tau_cm, and
 translational diffusion D_t), audits prefactor lower-bound sensitivity, 2D (ln tau_0, a)
-profile chi^2, Mossa et al. (2002) rigid LW-OTP comparison, and T_K vs T_VFT, saves
-master_results.json, and generates 5 publication figures in figures/.
+profile chi^2, empirical MCT power-law determination and window sensitivity, Mossa et al.
+(2002) rigid LW-OTP comparison, and T_K vs T_VFT, saves master_results.json, and
+generates 6 publication figures in figures/.
 """
 import os
 import json
@@ -34,6 +35,7 @@ from analyze_ag import (
     profile_chi2_ln_tau0,
     fit_mossa2002_isochores,
     elastic_and_entropic_rfot_diagnostics,
+    mct_window_sensitivity,
 )
 
 
@@ -220,13 +222,24 @@ def main():
 
     md_ours = {}
     print("\n=== DIRECT MD RELAXATION TIMES & BENCHMARK VS SIMON ET AL. PRX 2026 ===")
-    print("  T     tau_a(ours)  tau_a(S26)  ratio |  tau_2(ours)  tau_2(S26)  ratio |   D_t(ours)   D_t*tau_2")
-    for tag in ["T2p50","T2p10","T1p80","T1p60","T1p40","T1p30","T1p20"]:
-        fn = f"data/md/md_iso256_{tag}.dat"
+    print("  Tag        T     tau_a(ours)  tau_a(S26)  ratio |  tau_2(ours)  tau_2(S26)  ratio |   D_t(ours)   D_t*tau_2")
+    md_specs = [
+        ("T2p50", 2.50, "data/md/md_iso256_T2p50.dat"),
+        ("T2p10", 2.10, "data/md/md_iso256_T2p10.dat"),
+        ("T1p80", 1.80, "data/md/md_iso256_T1p80.dat"),
+        ("T1p60", 1.60, "data/md/md_iso256_T1p60.dat"),
+        ("T1p60_n12", 1.60, "data/md/md_iso256_T1p60_n12.dat"),
+        ("T1p50", 1.50, "data/md/md_iso256_T1p50.dat"),
+        ("T1p40", 1.40, "data/md/md_iso256_T1p40.dat"),
+        ("T1p30", 1.30, "data/md/md_iso256_T1p30.dat"),
+        ("T1p25", 1.25, "data/md/md_iso256_T1p25.dat"),
+        ("T1p20", 1.20, "data/md/md_iso256_T1p20.dat"),
+    ]
+    for tag, T, fn in md_specs:
         if not os.path.exists(fn):
             continue
         m = load_md_timescales(fn)
-        T = st[tag]["T"]; Tr = round(T, 2)
+        Tr = round(T, 2)
         sa = simon_ta.get(Tr, float("nan"))
         s2 = simon_t2.get(Tr, float("nan"))
         md_ours[tag] = {
@@ -241,7 +254,7 @@ def main():
         }
         ra = m["tau_a"] / sa if (not math.isnan(sa) and not math.isnan(m["tau_a"])) else float("nan")
         r2 = m["tau_2"] / s2 if (not math.isnan(s2) and not math.isnan(m["tau_2"])) else float("nan")
-        print(f" {T:4.2f} {m['tau_a']:11.2f} {sa:11.2f} {ra:6.3f} | {m['tau_2']:11.2f} {s2:11.2f} {r2:6.3f} | {m['D_t']:10.3e}  {md_ours[tag]['D_tau_2']:9.4f}")
+        print(f" {tag:9s} {T:4.2f} {m['tau_a']:11.2f} {sa:11.2f} {ra:6.3f} | {m['tau_2']:11.2f} {s2:11.2f} {r2:6.3f} | {m['D_t']:10.3e}  {md_ours[tag]['D_tau_2']:9.4f}")
 
     # Helper to extract (T, sc, sc_se, ln_tau)
     def get_xy(tags_sub, ek, sek, tau_map):
@@ -317,10 +330,11 @@ def main():
     mossa_comp = fit_mossa2002_isochores(mossa_ref)
     print("\n=== MOSSA ET AL. (PRE 65, 041205, 2002) FIG. 15 COMPARATIVE REFIT (5 LW-OTP ISOCHORES) ===")
     for k, v in mossa_comp.items():
-        ap = v["all_points"]; dh = v["drop_high_T"]
+        ap = v["all_points"]; dh = v["drop_high_T"]; mc_c = v["mct_cutoff_check"]
         print(f"  {k} (rho={v['rho_g_cm3']:.3f}, Tmin/Tc={v['T_min_over_Tc']:.3f}, {ap['decades']:.2f} dec): "
               f"Lin rms={ap['lin_rmse_dec']:.3f} dec D0={ap['lin_D0_cm2_s']:.2e} cm2/s | "
-              f"Gen a={ap['gen_a']:.2f} (drop hi-T: {dh['gen_a']:.2f}) rms={ap['gen_rmse_dec']:.3f} dec (p={ap['p_gen_vs_lin']:.4f})")
+              f"Gen a={ap['gen_a']:.2f} (drop hi-T: {dh['gen_a']:.2f}) rms={ap['gen_rmse_dec']:.3f} dec (p={ap['p_gen_vs_lin']:.4f}) | "
+              f"MCT shift(all pts)={mc_c['all_points']['shift_from_pub_K']:+.1f} K (Tmin/Tc->{mc_c['all_points']['T_min_over_Tc']:.2f})")
 
     # Profile chi^2(ln tau_0) ridge comparison: Deep FL [0.95, 1.30] vs Broad anh2 [0.95, 1.60]
     profile_chi2 = {}
@@ -347,7 +361,9 @@ def main():
         ("T0p95_1p30", fl_tags, [("sc_harm","sc_harm_se"), ("sc_anh2","sc_anh2_se"), ("sc_fl","sc_fl_se")]),
         ("T0p95_1p25", fl_tags[1:], [("sc_harm","sc_harm_se"), ("sc_anh2","sc_anh2_se"), ("sc_fl","sc_fl_se")]),
         ("T0p95_1p20", fl_tags[2:], [("sc_harm","sc_harm_se"), ("sc_anh2","sc_anh2_se"), ("sc_fl","sc_fl_se")]),
+        ("T0p95_1p15", fl_tags[3:], [("sc_harm","sc_harm_se"), ("sc_anh2","sc_anh2_se"), ("sc_fl","sc_fl_se")]),
         ("T1p10_1p60", ["T1p60","T1p40","T1p30","T1p25","T1p20","T1p15","T1p10"], [("sc_harm","sc_harm_se"), ("sc_anh2","sc_anh2_se")]),
+        ("T1p20_1p60", ["T1p60","T1p40","T1p30","T1p25","T1p20"], [("sc_harm","sc_harm_se"), ("sc_anh2","sc_anh2_se")]),
     ]:
         window_sweep[wname] = {}
         for ek, sek in elist:
@@ -407,6 +423,8 @@ def main():
         ("deep_tau2_sc_fl_weighted", fl_tags, "sc_fl", "sc_fl_se", simon_t2, True, grid_t2, 10.0),
         ("deep_tau2_sc_anh2_weighted", fl_tags, "sc_anh2", "sc_anh2_se", simon_t2, True, grid_t2, 10.0),
         ("deep_invD_sc_fl_weighted", fl_d_tags, "sc_fl", "sc_fl_se", invD_map, True, grid_invD, 1e4),
+        ("below_Tc_T0p95_1p20_sc_fl_weighted", fl_tags[2:], "sc_fl", "sc_fl_se", simon_ta, True, grid_ta, 1.4),
+        ("below_Tc_T0p95_1p15_sc_fl_weighted", fl_tags[3:], "sc_fl", "sc_fl_se", simon_ta, True, grid_ta, 1.4),
     ]:
         Ts, scs, ses, lts = get_xy(tlist, ek, sek, tmap)
         se_y = 0.06 if "invD" in key else 0.05
@@ -518,12 +536,44 @@ def main():
                 entry.update({"tau_a": mm["tau_a"], "tau_2": mm["tau_2"]})
             fss[str(M)][tag] = entry
 
+    # Empirical MCT power-law determination & fit-window sensitivity (Simon et al. PRX 2026 did not report T_c)
+    mct_analysis = mct_window_sensitivity(simon_ref, simon8_ref, md_ours=md_ours)
+    print("\n=== EMPIRICAL MCT POWER-LAW DETERMINATION & FIT-WINDOW SENSITIVITY ===")
+    s_ta_full = mct_analysis["summary"]["tau_alpha_full_Tmin_1p05_1p40"]
+    s_ta_int = mct_analysis["summary"]["tau_alpha_intermediate_Tmin_1p20_1p30_Tmax_1p60_2p10"]
+    s_dt_int = mct_analysis["summary"]["D_t_intermediate_Tmin_1p20_1p30_Tmax_1p60_2p00"]
+    print(f"  tau_alpha full sensitivity (T_min in [1.05, 1.40], T_max in [1.60, 2.50]): "
+          f"T_c in [{s_ta_full['Tc_min']:.3f}, {s_ta_full['Tc_max']:.3f}], "
+          f"0.95/T_c in [{s_ta_full['ratio_0p95_min']:.3f}, {s_ta_full['ratio_0p95_max']:.3f}]")
+    print(f"  tau_alpha intermediate power-law regime (T_min in [1.20, 1.30], T_max in [1.60, 2.10]): "
+          f"T_c in [{s_ta_int['Tc_min']:.3f}, {s_ta_int['Tc_max']:.3f}], "
+          f"gamma in [{s_ta_int['gamma_min']:.2f}, {s_ta_int['gamma_max']:.2f}], "
+          f"max rmse_ln={s_ta_int['rmse_ln_max']:.4f}, "
+          f"0.95/T_c in [{s_ta_int['ratio_0p95_min']:.3f}, {s_ta_int['ratio_0p95_max']:.3f}]")
+    print(f"  D_t intermediate power-law regime (T_min in [1.20, 1.30], T_max in [1.60, 2.00]): "
+          f"T_c in [{s_dt_int['Tc_min']:.3f}, {s_dt_int['Tc_max']:.3f}], "
+          f"gamma in [{s_dt_int['gamma_min']:.2f}, {s_dt_int['gamma_max']:.2f}], "
+          f"0.95/T_c in [{s_dt_int['ratio_0p95_min']:.3f}, {s_dt_int['ratio_0p95_max']:.3f}]")
+    for tk in ("Tmax_1.60", "Tmax_1.75", "Tmax_2.10", "Tmax_2.50"):
+        for r in mct_analysis["grid"]["tau_alpha"][tk]:
+            if r["T_min_cut"] in (1.05, 1.15, 1.20, 1.25, 1.30, 1.40):
+                print(f"    tau_a [{r['T_min_cut']:.2f},{r['T_max_cut']:.2f}] (n={r['n_pts']:2d}, {r['decades']:.2f}d): "
+                      f"Tc={r['Tc']:.3f}+/-{r['Tc_se_res']:.3f} (mc+/-{r['Tc_se_mc']:.3f}) "
+                      f"gam={r['gamma']:.2f}+/-{r['gamma_se_res']:.2f} rmse={r['rmse_ln']:.4f} 0.95/Tc={r['ratio_0p95_over_Tc']:.3f}")
+    gz = mct_analysis["gotze_exponent_check"]
+    print(f"  Gotze ideal-MCT bound: gamma_min={gz['gamma_min_ideal_mct']:.3f} (lambda=0.5); b=0.67 -> gamma={gz['b_to_gamma']['b_0.67']['gamma']:.3f}")
+    print("  Own direct-MD MCT cross-check:")
+    for oname, d_o in mct_analysis["own_md_crosscheck"].items():
+        for wk, r in d_o.items():
+            print(f"    own {oname:9s} {wk} (n={r['n_pts']}): Tc={r['Tc']:.3f}+/-{r['Tc_se_res']:.3f}, gam={r['gamma']:.2f}+/-{r['gamma_se_res']:.2f}, rmse={r['rmse_ln']:.4f}")
+
     master = {
         "cycle_closure": {"eos5_file": eos5_file, "eos3_file": eos3_file, "d_bf_tot": cycle_err_bf, "d_s_tot": cycle_err_s, "ref5": ref5, "ref3": ref3},
         "cal_meta": cal_meta,
         "anh_m1_coef": coef_m1.tolist(),
         "entropy_table": ent_table,
         "md_ours": md_ours,
+        "mct_analysis": mct_analysis,
         "fits": all_fits,
         "window_sweep": window_sweep,
         "local_slopes": local_slopes,
@@ -540,7 +590,7 @@ def main():
     json.dump(master, open("master_results.json", "w"), indent=2)
     print("\nSaved master_results.json!")
 
-    # ============ GENERATE 5 PUBLICATION FIGURES ============
+    # ============ GENERATE 6 PUBLICATION FIGURES ============
     os.makedirs("figures", exist_ok=True)
     plt.rcParams.update({"font.size": 10, "axes.grid": True, "grid.alpha": 0.25, "figure.dpi": 150})
     colors = {"sc_cal": "#ff7f0e", "sc_harm": "#1f77b4", "sc_anh2": "#9467bd", "sc_fl": "#d62728"}
@@ -553,18 +603,35 @@ def main():
 
     # Fig 1: Validation + Entropy decomposition + Physical Sc estimators
     fig, ax = plt.subplots(1, 3, figsize=(15.5, 4.6))
-    ax[0].semilogy([p[0] for p in simon_ref["md_tau_alpha"]], [p[3] for p in simon_ref["md_tau_alpha"]], "o-", color="#1f77b4", ms=5, alpha=0.6, label=r"Simon et al. (2026) $\tau_\alpha$")
-    ax[0].semilogy([p[0] for p in simon_ref["md_tau_2"]], [p[3] for p in simon_ref["md_tau_2"]], "s-", color="#9467bd", ms=5, alpha=0.6, label=r"Simon et al. (2026) $\tau_2$")
-    o_invT = [1.0 / v["T"] for v in md_ours.values() if not math.isnan(v["tau_a"])]
-    o_ta = [v["tau_a"] for v in md_ours.values() if not math.isnan(v["tau_a"])]
-    o_invT2 = [1.0 / v["T"] for v in md_ours.values() if not math.isnan(v["tau_2"])]
-    o_t2 = [v["tau_2"] for v in md_ours.values() if not math.isnan(v["tau_2"])]
-    ax[0].semilogy(o_invT, o_ta, "D", color="#d62728", ms=5.5, label=r"This work MD $\tau_\alpha$ ($M=256$)")
-    ax[0].semilogy(o_invT2, o_t2, "^", color="#2ca02c", ms=5.5, label=r"This work MD $\tau_2$ ($M=256$)")
-    ax[0].axvline(1.0 / 1.20, color="gray", ls="--", lw=1, label=r"$T_{\rm MCT}\approx 1.20$")
+    ax[0].semilogy([p[0] for p in simon_ref["md_tau_alpha"]], [p[3] for p in simon_ref["md_tau_alpha"]], "o-", color="#1f77b4", ms=5, alpha=0.65, label=r"Simon et al. (2026) $\tau_\alpha$")
+    ax[0].semilogy([p[0] for p in simon_ref["md_tau_2"]], [p[3] for p in simon_ref["md_tau_2"]], "s-", color="#9467bd", ms=5, alpha=0.65, label=r"Simon et al. (2026) $\tau_2$")
+    # Prefer 12-traj T=1.60 if available when plotting direct MD validation points (with 1-sigma bootstrap error bars)
+    plot_md_tags = [t for t in ("T2p50", "T2p10", "T1p80", "T1p60_n12", "T1p50", "T1p40", "T1p30", "T1p25", "T1p20") if t in md_ours]
+    o_invT = [1.0 / md_ours[t]["T"] for t in plot_md_tags if not math.isnan(md_ours[t]["tau_a"])]
+    o_ta = np.array([md_ours[t]["tau_a"] for t in plot_md_tags if not math.isnan(md_ours[t]["tau_a"])])
+    o_ta_se = np.array([md_ours[t]["tau_a_seln"] for t in plot_md_tags if not math.isnan(md_ours[t]["tau_a"])])
+    o_invT2 = [1.0 / md_ours[t]["T"] for t in plot_md_tags if not math.isnan(md_ours[t]["tau_2"])]
+    o_t2 = np.array([md_ours[t]["tau_2"] for t in plot_md_tags if not math.isnan(md_ours[t]["tau_2"])])
+    o_t2_se = np.array([md_ours[t]["tau_2_seln"] for t in plot_md_tags if not math.isnan(md_ours[t]["tau_2"])])
+    ax[0].errorbar(o_invT, o_ta, yerr=[o_ta * (1.0 - np.exp(-o_ta_se)), o_ta * (np.exp(o_ta_se) - 1.0)],
+                   fmt="D", color="#d62728", ms=5.0, capsize=2.5, elinewidth=1.0, zorder=5,
+                   label=r"This work MD $\tau_\alpha$ ($M=256$)")
+    ax[0].errorbar(o_invT2, o_t2, yerr=[o_t2 * (1.0 - np.exp(-o_t2_se)), o_t2 * (np.exp(o_t2_se) - 1.0)],
+                   fmt="^", color="#2ca02c", ms=5.0, capsize=2.5, elinewidth=1.0, zorder=5,
+                   label=r"This work MD $\tau_2$ ($M=256$)")
+    # Overlay our MCT power-law fit on [1.20, 1.60] and shaded intermediate Tc range [1.09, 1.16]
+    mct_120_160 = next(r for r in mct_analysis["grid"]["tau_alpha"]["Tmax_1.60"] if abs(r["T_min_cut"] - 1.20) < 1e-6)
+    Tg_mct = np.linspace(1.16, 1.70, 60)
+    tau_mct = np.exp(mct_120_160["lnA"] - mct_120_160["gamma"] * np.log(Tg_mct - mct_120_160["Tc"]))
+    ax[0].semilogy(1.0 / Tg_mct, tau_mct, "k--", lw=1.2, alpha=0.85,
+                   label=rf"MCT fit $[1.20,1.60]$ ($T_c={mct_120_160['Tc']:.2f}$, $\gamma={mct_120_160['gamma']:.2f}$)")
+    ax[0].axvspan(1.0 / s_ta_int["Tc_max"], 1.0 / s_ta_int["Tc_min"], color="gray", alpha=0.20,
+                  label=rf"Our MCT $T_c\in[{s_ta_int['Tc_min']:.2f},{s_ta_int['Tc_max']:.2f}]$")
+    ax[0].axvline(1.0 / 2.10, color="gray", ls=":", lw=1.0, label=r"Onset $T_o\approx 2.1$ (S26)")
+    ax[0].set_ylim(0.5, 4e6)
     ax[0].set_xlabel(r"$1/T$"); ax[0].set_ylabel(r"Relaxation time $\tau$")
     ax[0].set_title(r"(a) Direct MD Validation vs. Simon et al. PRX 2026")
-    ax[0].legend(fontsize=8, loc="upper left")
+    ax[0].legend(fontsize=7.2, loc="upper left", framealpha=0.92)
 
     Ts_e = [ent_table[t]["T"] for t in pel_tags if t in ent_table]
     Ts_fl = [ent_table[t]["T"] for t in pel_tags if t in ent_table and not math.isnan(ent_table[t]["s_glass_fl"])]
@@ -603,11 +670,18 @@ def main():
             m = all_fits["deep_FL_tau_a_T1p30_0p95"]["sc_fl"]["linear_AG"]
             xg = np.linspace(xs.min(), xs.max(), 50)
             ax[0].plot(xg, m["ln_tau0"] + m["C"] * xg, "k--", lw=1.3, label=r"Free Lin-AG on $s_c^{\rm FL}$ $[0.95,1.30]$")
-    x_mct = 1.0 / (1.20 * ent_table["T1p20"]["sc_anh2"])
-    ax[0].axvline(x_mct, color="gray", ls=":", lw=1.1, label=r"$T_{\rm MCT}=1.20$ ($s_c^{\rm anh,M2}$)")
+    # Map our fitted intermediate MCT range Tc in [1.09, 1.16] onto 1/(T s_c^{anh,M2}) and mark FL upper limit T=1.30
+    Ts_interp = np.array([ent_table[t]["T"] for t in pel_tags if t in ent_table])[::-1]
+    sc_interp = np.array([ent_table[t]["sc_anh2"] for t in pel_tags if t in ent_table])[::-1]
+    x_tc_lo = 1.0 / (s_ta_int["Tc_max"] * float(np.interp(s_ta_int["Tc_max"], Ts_interp, sc_interp)))
+    x_tc_hi = 1.0 / (s_ta_int["Tc_min"] * float(np.interp(s_ta_int["Tc_min"], Ts_interp, sc_interp)))
+    x_fl_max = 1.0 / (1.30 * ent_table["T1p30"]["sc_fl"])
+    ax[0].axvspan(x_tc_lo, x_tc_hi, color="gray", alpha=0.20,
+                  label=rf"Our MCT $T_c\in[{s_ta_int['Tc_min']:.2f},{s_ta_int['Tc_max']:.2f}]$ ($s_c^{{\rm anh,M2}}$)")
+    ax[0].axvline(x_fl_max, color="#d62728", ls=":", lw=1.1, alpha=0.75, label=r"FL upper limit $T=1.30$ ($s_c^{\rm FL}$)")
     ax[0].set_xlabel(r"$1 / (T s_c)$"); ax[0].set_ylabel(r"$\ln \tau_\alpha$")
     ax[0].set_title(r"(a) Linear AG Plot (Direct MD $T\in[0.95, 1.60]$)")
-    ax[0].legend(fontsize=7.5, loc="upper left")
+    ax[0].legend(fontsize=7.2, loc="upper left", framealpha=0.92)
 
     for ek, mk, sname, tlist, tag_txt in [
         ("sc_harm", "s", "broad_tau_a_T1p60_0p95", broad_tags, "Broad"),
@@ -631,6 +705,7 @@ def main():
         ("T0p95_1p40", "[0.95, 1.40]"),
         ("T0p95_1p30", "[0.95, 1.30]"),
         ("T0p95_1p25", "[0.95, 1.25]"),
+        ("T0p95_1p20", "[0.95, 1.20]"),
     ]
     x_pos = np.arange(len(w_defs))
     offsets = {"sc_harm": -0.18, "sc_anh2": 0.0, "sc_fl": +0.18}
@@ -642,9 +717,10 @@ def main():
                 xp.append(idx + offsets[ek])
                 yv.append(g["a"])
                 ye.append(1.96 * g["a_se"])
-        ax[2].errorbar(xp, yv, yerr=ye, fmt=mk, color=colors[ek], capsize=4, ms=6.5, label=labels[ek])
+        ax[2].errorbar(xp, yv, yerr=ye, fmt=mk, color=colors[ek], capsize=3.5, ms=6.0, label=labels[ek])
     ax[2].axhline(1.0, color="k", ls="--", lw=1.2, label="Linear AG ($a=1$)")
-    ax[2].set_xticks(x_pos); ax[2].set_xticklabels([w[1] for w in w_defs], fontsize=9)
+    ax[2].set_ylim(-0.55, 2.55)
+    ax[2].set_xticks(x_pos); ax[2].set_xticklabels([w[1] for w in w_defs], fontsize=8.3)
     ax[2].set_xlabel(r"Fitted $T$ window"); ax[2].set_ylabel(r"Unconstrained exponent $a$ ($\pm 95\%$ CI)")
     ax[2].set_title(r"(c) Window Dependence of Unconstrained $a$")
     ax[2].legend(fontsize=7.5, loc="lower left")
@@ -812,7 +888,82 @@ def main():
     plt.tight_layout()
     plt.savefig("figures/fig5_diffusion_mossa_profile.png", bbox_inches="tight")
     plt.close()
-    print("Generated all 5 updated figures in figures/!")
+
+    # Fig 6: Empirical MCT Power-Law Determination & Fit-Window Sensitivity
+    fig, ax = plt.subplots(1, 3, figsize=(15.8, 4.7))
+
+    # (a) Rectified MCT power-law plots tau_alpha^(-1/gamma) vs T for [1.20, 1.60] and [1.20, 2.10]
+    Ts_ta = np.array([p[1] for p in simon_ref["md_tau_alpha"]], dtype=float)
+    ys_ta = np.array([p[3] for p in simon_ref["md_tau_alpha"]], dtype=float)
+    mct_120_210 = next(r for r in mct_analysis["grid"]["tau_alpha"]["Tmax_2.10"] if abs(r["T_min_cut"] - 1.20) < 1e-6)
+    for fit_obj, col, mk, lbl in [
+        (mct_120_160, "#1f77b4", "o", rf"$[1.20,1.60]$: $T_c={mct_120_160['Tc']:.3f}$, $\gamma={mct_120_160['gamma']:.2f}$"),
+        (mct_120_210, "#d62728", "s", rf"$[1.20,2.10]$: $T_c={mct_120_210['Tc']:.3f}$, $\gamma={mct_120_210['gamma']:.2f}$"),
+    ]:
+        g_f = fit_obj["gamma"]; tc_f = fit_obj["Tc"]; lnA_f = fit_obj["lnA"]
+        m_sub = (Ts_ta >= 0.95) & (Ts_ta <= 2.15)
+        y_rect = ys_ta[m_sub] ** (-1.0 / g_f)
+        ax[0].plot(Ts_ta[m_sub], y_rect, mk, color=col, ms=4.8, alpha=0.85, label=lbl)
+        Tg = np.linspace(tc_f, fit_obj["T_max_cut"] + 0.05, 60)
+        ax[0].plot(Tg, np.exp(-lnA_f / g_f) * (Tg - tc_f), "-", color=col, lw=1.4)
+    ax[0].axhline(0.0, color="k", lw=0.8)
+    ax[0].axvspan(s_ta_int["Tc_min"], s_ta_int["Tc_max"], color="gray", alpha=0.18,
+                  label=rf"Intermediate $T_c\in[{s_ta_int['Tc_min']:.2f},{s_ta_int['Tc_max']:.2f}]$")
+    ax[0].axvline(1.20, color="k", ls=":", lw=1.0, alpha=0.7, label=r"Hopping onset $T\approx 1.20$")
+    ax[0].set_xlim(0.92, 2.18); ax[0].set_ylim(-0.04, 1.05)
+    ax[0].set_xlabel(r"$T$"); ax[0].set_ylabel(r"$\tau_\alpha^{-1/\gamma}$")
+    ax[0].set_title(r"(a) Rectified Ideal-MCT Power-Law Fits ($\tau_\alpha$)")
+    ax[0].legend(fontsize=7.3, loc="upper left", framealpha=0.92)
+
+    # (b) Fit-window sensitivity Tc(T_min) across T_max and observables + RMSE_ln on twin axis
+    ax1r = ax[1].twinx()
+    for oname, tk, col, sty, lbl in [
+        ("tau_alpha", "Tmax_2.50", "#1f77b4", "o-", r"$\tau_\alpha$, $T_{\max}=2.50$"),
+        ("tau_alpha", "Tmax_2.10", "#2ca02c", "s-", r"$\tau_\alpha$, $T_{\max}=2.10$ ($T_o$)"),
+        ("tau_alpha", "Tmax_1.75", "#9467bd", "^-", r"$\tau_\alpha$, $T_{\max}=1.75$"),
+        ("tau_alpha", "Tmax_1.60", "#d62728", "D-", r"$\tau_\alpha$, $T_{\max}=1.60$"),
+        ("D_t",       "Tmax_2.00", "#ff7f0e", "v--", r"$D_t$, $T_{\max}=2.00$"),
+    ]:
+        pts = [r for r in mct_analysis["grid"][oname][tk] if 1.05 - 1e-6 <= r["T_min_cut"] <= 1.40 + 1e-6]
+        tmins = [r["T_min_cut"] for r in pts]
+        tcs = [r["Tc"] for r in pts]
+        errs = [r["Tc_se_res"] for r in pts]
+        ax[1].errorbar(tmins, tcs, yerr=errs, fmt=sty, color=col, ms=4.8, capsize=2.5, lw=1.3, label=lbl)
+        if oname == "tau_alpha" and tk in ("Tmax_1.60", "Tmax_2.10"):
+            ax1r.plot(tmins, [r["rmse_ln"] for r in pts], ":", color=col, lw=1.2, alpha=0.8)
+    ax[1].axhspan(s_dt_int["Tc_min"], s_ta_int["Tc_max"], color="gray", alpha=0.15, label=r"Well-fitted $T_c\in[1.07,1.16]$")
+    ax[1].axvline(1.20, color="k", ls=":", lw=1.0, alpha=0.7)
+    ax[1].set_xlim(1.02, 1.43); ax[1].set_ylim(0.93, 1.28)
+    ax1r.set_ylim(0.0, 0.42)
+    ax[1].set_xlabel(r"Lower fit cutoff $T_{\min}^{\rm fit}$")
+    ax[1].set_ylabel(r"Fitted $T_c$ ($\pm$ residual SE)")
+    ax1r.set_ylabel(r"Dotted: $\mathrm{RMSE}_{\ln\tau}$ ($T_{\max}=1.60,2.10$)", color="#555555", fontsize=8.5)
+    ax[1].set_title(r"(b) Window Sensitivity of $T_c$ ($T_{\min}^{\rm fit}\in[1.05,1.40]$)")
+    ax[1].legend(fontsize=7.0, loc="upper left", framealpha=0.94)
+
+    # (c) Derivative diagnostic Y_MCT(T) = (-d ln tau / dT)^(-1) = (T - Tc)/gamma
+    for oname, col, mk, lbl in [
+        ("tau_alpha", "#1f77b4", "o-", r"$\tau_\alpha$"),
+        ("tau_2",     "#9467bd", "s-", r"$\tau_2$"),
+        ("tau_cm",    "#2ca02c", "^-", r"$\tau_{\rm cm}$"),
+    ]:
+        pts = [p for p in mct_analysis["deriv_diag"][oname] if p["T_mid"] <= 2.10]
+        ax[2].plot([p["T_mid"] for p in pts], [p["Y_mct"] for p in pts], mk, color=col, ms=4.3, lw=1.2, alpha=0.85, label=lbl)
+    Tg_d = np.linspace(mct_120_160["Tc"], 1.65, 50)
+    ax[2].plot(Tg_d, (Tg_d - mct_120_160["Tc"]) / mct_120_160["gamma"], "k--", lw=1.5,
+               label=rf"$(T-{mct_120_160['Tc']:.2f})/{mct_120_160['gamma']:.2f}$ ($[1.20,1.60]$)")
+    ax[2].axhline(0.0, color="k", lw=0.8)
+    ax[2].axvspan(s_ta_int["Tc_min"], s_ta_int["Tc_max"], color="gray", alpha=0.18,
+                  label=rf"Intermediate $T_c\in[{s_ta_int['Tc_min']:.2f},{s_ta_int['Tc_max']:.2f}]$")
+    ax[2].set_xlim(0.93, 2.08); ax[2].set_ylim(-0.02, 0.52)
+    ax[2].set_xlabel(r"$T_{\rm mid}$"); ax[2].set_ylabel(r"$Y_{\rm MCT}(T) = (-d\ln\tau/dT)^{-1}$")
+    ax[2].set_title(r"(c) Derivative Test $Y_{\rm MCT}=(T-T_c)/\gamma$")
+    ax[2].legend(fontsize=7.3, loc="upper left", framealpha=0.92)
+
+    plt.tight_layout()
+    plt.savefig("figures/fig6_mct_determination.png", bbox_inches="tight")
+    plt.close()
+    print("Generated all 6 updated figures in figures/!")
 
 
 if __name__ == "__main__":
