@@ -2,14 +2,15 @@
 
 Computes marginalized field-level Fisher information F_FL (via independent-split U-statistic
 BF-SMC with approximate-symmetry Jacobian-1 involution proposal T_S) and compares against
-direct binned 3D correlators (P, P+B, P+B+T) and composite-operator correlators
-(OC_2nd_LO..OC_4th_full) on the EXACT SAME 3D modes, marginalized over (b1, b2, sigma_eps),
-for both local and equilateral primordial non-Gaussianity (f_NL^loc, f_NL^eq), with K=5-block
-antithetic CRN jackknife + repeated-seed Monte Carlo uncertainties on every summary Fisher.
+direct exact-spherical-k-shell (default n_bins=None) 3D correlators (P, P+B, P+B+T, P+B+T_exch)
+and composite-operator correlators (OC_2nd_LO..OC_4th_full) on the EXACT SAME 3D modes,
+marginalized over (b1, b2, sigma_eps), for both local and equilateral primordial non-Gaussianity
+(f_NL^loc, f_NL^eq), with K=5-block antithetic CRN jackknife + repeated-seed Monte Carlo
+uncertainties and explicit N_bin convergence scans on 4^3 and 5^3.
 
 Usage:
   python3 exp4_3d_colored_and_extensions.py                   # full run
-  python3 exp4_3d_colored_and_extensions.py --summaries-only  # recompute 5-block CRN summaries & MC SEs
+  python3 exp4_3d_colored_and_extensions.py --summaries-only  # recompute exact-shell & bin-conv 5-block CRN summaries
 """
 import json, math, os, sys, time
 import numpy as np
@@ -116,11 +117,14 @@ def verify_f2_grad(model, alpha_f2=1.0):
     return float(np.linalg.norm(ga - gfd) / max(np.linalg.norm(gfd), 1e-12))
 
 
-def _attach_3d_summaries(rec, model, b1, b2, sig_e, n_bins=4, max_npt=4,
-                         n_blocks=5, n_cov_per_block=20000, n_deriv_pairs_per_block=8000,
+def _attach_3d_summaries(rec, model, b1, b2, sig_e, n_bins=None, max_npt=4, include_t_exch=False,
+                         n_blocks=5, n_cov_per_block=30000, n_deriv_pairs_per_block=8000,
                          seed=6000, shapes=("local", "equilateral"), b_phi_map=None, fwd=None):
     spec = build_summary_spec(model, n_bins=n_bins, max_npt=max_npt, include_oc=True,
-                              include_t_exch=False, max_npt_tuples=250)
+                              include_t_exch=include_t_exch, max_npt_tuples=250)
+    rec["n_bins"] = int(spec["n_bins"])
+    rec["n_exact_shells"] = int(len(model["k_vals"]))
+    rec["exact_shells"] = bool(spec["n_bins"] == len(model["k_vals"]))
     sums = compute_summary_fishers_blocks(
         model, spec, b1, b2, sig_e, shapes=shapes, b_phi_map=b_phi_map,
         n_blocks=n_blocks, n_cov_per_block=n_cov_per_block,
@@ -161,8 +165,8 @@ def _attach_3d_summaries(rec, model, b1, b2, sig_e, n_bins=4, max_npt=4,
     return rec
 
 
-def run_3d_point(label, model, b1, b2, sig_e, n_bins=4, max_npt=4, n_skies=80, n_part=384,
-                 n_blocks=5, n_cov_per_block=20000, n_deriv_pairs_per_block=8000,
+def run_3d_point(label, model, b1, b2, sig_e, n_bins=None, max_npt=4, include_t_exch=False,
+                 n_skies=80, n_part=384, n_blocks=5, n_cov_per_block=30000, n_deriv_pairs_per_block=8000,
                  seed=6000, shapes=("local", "equilateral"),
                  b_phi_map=None, fwd_pair=None, use_flips=True, n_hmc=2):
     t0 = time.time()
@@ -211,7 +215,7 @@ def run_3d_point(label, model, b1, b2, sig_e, n_bins=4, max_npt=4, n_skies=80, n
             "summaries": {},
         }
     _attach_3d_summaries(
-        rec, model, b1, b2, sig_e, n_bins=n_bins, max_npt=max_npt,
+        rec, model, b1, b2, sig_e, n_bins=n_bins, max_npt=max_npt, include_t_exch=include_t_exch,
         n_blocks=n_blocks, n_cov_per_block=n_cov_per_block,
         n_deriv_pairs_per_block=n_deriv_pairs_per_block,
         seed=seed, shapes=shapes, b_phi_map=b_phi_map, fwd=fwd,
@@ -262,29 +266,30 @@ def main():
     sd4 = m4["sigma_d"]
     print(f"3D 4^3 box: L={m4['L']:.1f} Mpc/h, k_f={m4['k_f']:.3f}, k_max={m4['k_max']:.3f}, sig_d={sd4:.4f}, unique_k={len(m4['k_vals'])}")
 
-    # (A) 3D Baseline eta scan at SNR = 5
-    print("\n=== (A) 3D 4^3 Baseline LambdaCDM Nonlinearity Scan (SNR=5, n_bins=4) ===")
+    # (A) 3D Baseline eta scan at SNR = 5 (exact 9 spherical k-shells)
+    print("\n=== (A) 3D 4^3 Baseline LambdaCDM Nonlinearity Scan (SNR=5, exact 9 k-shells) ===")
     for eta in [0.0, 0.5, 1.0, 1.5]:
         lbl = f"3D_4c_eta{eta:.1f}"
         b1 = 1.0; b2 = eta * b1 / (math.sqrt(2.0) * sd4)
         sig_e = math.sqrt((b1 * sd4) ** 2 + 2.0 * (b2 * sd4**2) ** 2) / 5.0
+        inc_tex = (abs(eta - 1.0) < 1e-6)
         rec = _find("baseline_3d", lbl)
         if rec is not None and summaries_only:
-            _attach_3d_summaries(rec, m4, b1, b2, sig_e, n_bins=4, max_npt=4,
-                                 n_blocks=5, n_cov_per_block=16000, n_deriv_pairs_per_block=5000,
+            _attach_3d_summaries(rec, m4, b1, b2, sig_e, n_bins=None, max_npt=4, include_t_exch=inc_tex,
+                                 n_blocks=5, n_cov_per_block=30000, n_deriv_pairs_per_block=8000,
                                  seed=6000 + int(eta * 100))
         elif rec is None:
-            rec = run_3d_point(lbl, m4, b1, b2, sig_e, n_bins=4, max_npt=4,
+            rec = run_3d_point(lbl, m4, b1, b2, sig_e, n_bins=None, max_npt=4, include_t_exch=inc_tex,
                                n_skies=80 if eta != 1.0 else 120, n_part=384,
-                               n_blocks=5, n_cov_per_block=16000, n_deriv_pairs_per_block=5000,
+                               n_blocks=5, n_cov_per_block=30000, n_deriv_pairs_per_block=8000,
                                seed=6000 + int(eta * 100))
             out["baseline_3d"].append(rec)
         _save()
         print(_fmt(rec, "local"))
         print(_fmt(rec, "equilateral"))
 
-    # (B1) 3D Grid Convergence: N_side = 3, 4, 5
-    print("\n=== (B1) 3D Grid-Size Convergence (N_side = 3, 4, 5; eta=1.0, SNR=5) ===")
+    # (B1) 3D Grid Convergence: N_side = 3, 4, 5 (exact spherical k-shells: 3, 9, 9)
+    print("\n=== (B1) 3D Grid-Size Convergence (N_side = 3, 4, 5; eta=1.0, SNR=5, exact k-shells) ===")
     for Ns in [3, 4, 5]:
         lbl = f"3D_N{Ns}c_eta1.0"
         if Ns == 4:
@@ -303,15 +308,15 @@ def main():
         mN = build_grid_model(3, Ns, L=L_ns, spectrum="lcdm")
         sdN = mN["sigma_d"]
         b1 = 1.0; b2 = 1.0 / (math.sqrt(2.0) * sdN); sig_e = math.sqrt(2.0) * sdN / 5.0
-        nc_b = 16000 if Ns <= 4 else 10000
-        nd_b = 5000 if Ns <= 4 else 3500
+        nc_b = 30000
+        nd_b = 8000
         rec = _find("grid_conv_3d", lbl)
         if rec is not None and summaries_only:
-            _attach_3d_summaries(rec, mN, b1, b2, sig_e, n_bins=4, max_npt=4,
+            _attach_3d_summaries(rec, mN, b1, b2, sig_e, n_bins=None, max_npt=4,
                                  n_blocks=5, n_cov_per_block=nc_b, n_deriv_pairs_per_block=nd_b,
                                  seed=7000 + Ns)
         elif rec is None:
-            rec = run_3d_point(lbl, mN, b1, b2, sig_e, n_bins=4, max_npt=4,
+            rec = run_3d_point(lbl, mN, b1, b2, sig_e, n_bins=None, max_npt=4,
                                n_skies=100 if Ns == 3 else 25, n_part=384,
                                n_blocks=5, n_cov_per_block=nc_b, n_deriv_pairs_per_block=nd_b,
                                seed=7000 + Ns)
@@ -320,20 +325,28 @@ def main():
         print(_fmt(rec, "local"))
         print(_fmt(rec, "equilateral"))
 
-    # (B2) Binning convergence on 3D 4^3
+    # (B2) Binning convergence on 3D 4^3 (n_bins = 3, 4, 5, 6, 8, 9 [exact shells]) and 5^3 (4, 6, 9 [exact])
     if not only_3d_pt and not only_4c_pt:
-        print("\n=== (B2) 3D Binning Convergence on 4^3 (eta=1.0, SNR=5, n_bins=3,4,5,6) ===")
+        print("\n=== (B2) 3D Binning Convergence on 4^3 (eta=1.0, SNR=5, n_bins=3,4,5,6,8,9 [exact]) ===")
         b1 = 1.0; b2 = 1.0 / (math.sqrt(2.0) * sd4); sig_e = math.sqrt(2.0) * sd4 / 5.0
         fl_ref = out["baseline_3d"][2]["shapes"]
         new_bin_conv = []
-        for nb in [3, 4, 5, 6]:
-            spec = build_summary_spec(m4, n_bins=nb, max_npt=4, include_oc=True)
+        for nb in [3, 4, 5, 6, 8, 9]:
+            inc_tex = nb in (4, 6, 9)
+            spec = build_summary_spec(m4, n_bins=None if nb == 9 else nb, max_npt=4, include_oc=True,
+                                      include_t_exch=inc_tex)
             sums = compute_summary_fishers_blocks(
                 m4, spec, b1, b2, sig_e, shapes=("local", "equilateral"),
-                n_blocks=5, n_cov_per_block=14000, n_deriv_pairs_per_block=4500,
+                n_blocks=5, n_cov_per_block=25000, n_deriv_pairs_per_block=6000,
                 batch=5000, seed=7500 + nb * 10,
             )
-            b_rec = {"n_bins_req": nb, "n_bins_actual": spec["n_bins"], "shapes": {}}
+            b_rec = {
+                "n_bins_req": nb,
+                "n_bins_actual": int(spec["n_bins"]),
+                "exact_shells": bool(spec["n_bins"] == len(m4["k_vals"])),
+                "n_exact_shells": int(len(m4["k_vals"])),
+                "shapes": {},
+            }
             for sh in ("local", "equilateral"):
                 sf_fl = fl_ref[sh]["sig_f_FL"]
                 rel_fl = fl_ref[sh]["sig_f_FL_se_sky"] / sf_fl
@@ -342,21 +355,72 @@ def main():
                     Rv = float(v["sig_f"] / sf_fl) if math.isfinite(v["sig_f"]) else float("nan")
                     rm = v["sig_f_rel_se_mc"]
                     b_rec["shapes"][sh][k] = {
-                        "D": v["D"], "R": Rv,
+                        "D": v["D"], "rank": v["rank"], "cond": v["cond"], "hartlap": v["hartlap"],
+                        "R": Rv,
                         "R_se_corr": float(Rv * rm) if (math.isfinite(Rv) and math.isfinite(rm)) else float("nan"),
+                        "R_se_fl": float(Rv * rel_fl) if math.isfinite(Rv) else float("nan"),
                         "R_se_tot": float(Rv * math.sqrt(rm**2 + rel_fl**2)) if (math.isfinite(Rv) and math.isfinite(rm)) else float("nan"),
                         "sig_f_rel_se_mc": rm,
-                        "unstable": v["unstable"],
+                        "unstable": bool(v["unstable"]),
                     }
             new_bin_conv.append(b_rec)
             sl = b_rec["shapes"]["local"]; se = b_rec["shapes"]["equilateral"]
-            print(f"  n_bins={spec['n_bins']}: loc PB={sl['P+B']['R']:.2f}±{sl['P+B']['R_se_corr']:.2f} PBT={sl['P+B+T']['R']:.2f}±{sl['P+B+T']['R_se_corr']:.2f} OC3F={sl['OC_3rd_full']['R']:.2f}±{sl['OC_3rd_full']['R_se_corr']:.2f} "
-                  f"| eq PB={se['P+B']['R']:.2f}±{se['P+B']['R_se_corr']:.2f} PBT={se['P+B+T']['R']:.2f}±{se['P+B+T']['R_se_corr']:.2f} OC3F={se['OC_3rd_full']['R']:.2f}±{se['OC_3rd_full']['R_se_corr']:.2f}")
+            tex_s = f" Tex={sl['P+B+T_exch']['R']:.2f}/{se['P+B+T_exch']['R']:.2f}" if "P+B+T_exch" in sl else ""
+            print(f"  4^3 n_bins={spec['n_bins']}{' (ex)' if b_rec['exact_shells'] else '     '}: "
+                  f"loc PB={sl['P+B']['R']:.2f}±{sl['P+B']['R_se_corr']:.2f} PBT={sl['P+B+T']['R']:.2f}±{sl['P+B+T']['R_se_corr']:.2f} OC3F={sl['OC_3rd_full']['R']:.2f}±{sl['OC_3rd_full']['R_se_corr']:.2f} "
+                  f"| eq PB={se['P+B']['R']:.2f}±{se['P+B']['R_se_corr']:.2f} PBT={se['P+B+T']['R']:.2f}±{se['P+B+T']['R_se_corr']:.2f} OC3F={se['OC_3rd_full']['R']:.2f}±{se['OC_3rd_full']['R_se_corr']:.2f}{tex_s}")
         out["bin_conv_3d"] = new_bin_conv
         _save()
 
-    # (C) Physics Extension 1: Halo b1=2, b2=2 + Scale-Dependent Bias b_phi=3.372
-    print("\n=== (C) 3D Extension 1: Halo b1=2.0, b2=2.0 + Scale-Dependent Bias b_phi=3.372 ===")
+        # Also check 3D 5^3 binning convergence (n_bins = 4, 6, 9 [exact shells])
+        print("\n=== (B3) 3D Binning Convergence on 5^3 (eta=1.0, SNR=5, n_bins=4,6,9 [exact]) ===")
+        L5 = math.pi * 5 / 0.35
+        m5 = build_grid_model(3, 5, L=L5, spectrum="lcdm")
+        sd5 = m5["sigma_d"]
+        b1_5 = 1.0; b2_5 = 1.0 / (math.sqrt(2.0) * sd5); se_5 = math.sqrt(2.0) * sd5 / 5.0
+        rec5 = _find("grid_conv_3d", "3D_N5c_eta1.0")
+        fl_ref5 = rec5["shapes"]
+        bin_conv_5c = []
+        for nb in [4, 6, 9]:
+            spec = build_summary_spec(m5, n_bins=None if nb == 9 else nb, max_npt=4, include_oc=True, include_t_exch=False)
+            sums = compute_summary_fishers_blocks(
+                m5, spec, b1_5, b2_5, se_5, shapes=("local", "equilateral"),
+                n_blocks=5, n_cov_per_block=25000, n_deriv_pairs_per_block=6000,
+                batch=5000, seed=7800 + nb * 10,
+            )
+            b_rec = {
+                "n_bins_req": nb,
+                "n_bins_actual": int(spec["n_bins"]),
+                "exact_shells": bool(spec["n_bins"] == len(m5["k_vals"])),
+                "n_exact_shells": int(len(m5["k_vals"])),
+                "shapes": {},
+            }
+            for sh in ("local", "equilateral"):
+                sf_fl = fl_ref5[sh]["sig_f_FL"]
+                rel_fl = fl_ref5[sh]["sig_f_FL_se_sky"] / sf_fl
+                b_rec["shapes"][sh] = {}
+                for k, v in sums[sh].items():
+                    Rv = float(v["sig_f"] / sf_fl) if math.isfinite(v["sig_f"]) else float("nan")
+                    rm = v["sig_f_rel_se_mc"]
+                    b_rec["shapes"][sh][k] = {
+                        "D": v["D"], "rank": v["rank"], "cond": v["cond"], "hartlap": v["hartlap"],
+                        "R": Rv,
+                        "R_se_corr": float(Rv * rm) if (math.isfinite(Rv) and math.isfinite(rm)) else float("nan"),
+                        "R_se_fl": float(Rv * rel_fl) if math.isfinite(Rv) else float("nan"),
+                        "R_se_tot": float(Rv * math.sqrt(rm**2 + rel_fl**2)) if (math.isfinite(Rv) and math.isfinite(rm)) else float("nan"),
+                        "sig_f_rel_se_mc": rm,
+                        "unstable": bool(v["unstable"]),
+                    }
+            bin_conv_5c.append(b_rec)
+            sl = b_rec["shapes"]["local"]; se = b_rec["shapes"]["equilateral"]
+            print(f"  5^3 n_bins={spec['n_bins']}{' (ex)' if b_rec['exact_shells'] else '     '}: "
+                  f"loc PB={sl['P+B']['R']:.2f}±{sl['P+B']['R_se_corr']:.2f} PBT={sl['P+B+T']['R']:.2f}±{sl['P+B+T']['R_se_corr']:.2f} OC3F={sl['OC_3rd_full']['R']:.2f}±{sl['OC_3rd_full']['R_se_corr']:.2f} "
+                  f"| eq PB={se['P+B']['R']:.2f}±{se['P+B']['R_se_corr']:.2f} PBT={se['P+B+T']['R']:.2f}±{se['P+B+T']['R_se_corr']:.2f} OC3F={se['OC_3rd_full']['R']:.2f}±{se['OC_3rd_full']['R_se_corr']:.2f}")
+        out["bin_conv_3d_5c"] = bin_conv_5c
+        _save()
+
+    # (C) Physics Extension 1: Halo b1=2, b2=2 + Scale-Dependent Bias b_phi=3.372 (exact 9 k-shells)
+    print("\n=== (C) 3D Extension 1: Halo b1=2.0, b2=2.0 + Scale-Dependent Bias b_phi=3.372 (exact 9 k-shells) ===")
     delta_c = 1.686
     b1_h = 2.0; b2_h = 2.0; b_phi = 2.0 * delta_c * (b1_h - 1.0)
     sig_gh = math.sqrt((b1_h * sd4) ** 2 + 2.0 * (b2_h * sd4**2) ** 2)
@@ -365,13 +429,13 @@ def main():
         shs = ("local", "equilateral") if bp_map is None else ("local",)
         rec = _find("scale_dep_bias", tag)
         if rec is not None and summaries_only:
-            _attach_3d_summaries(rec, m4, b1_h, b2_h, sig_eh, n_bins=4, max_npt=4,
-                                 n_blocks=5, n_cov_per_block=16000, n_deriv_pairs_per_block=5000,
+            _attach_3d_summaries(rec, m4, b1_h, b2_h, sig_eh, n_bins=None, max_npt=4,
+                                 n_blocks=5, n_cov_per_block=30000, n_deriv_pairs_per_block=8000,
                                  seed=8000 + (0 if bp_map is None else 100), shapes=shs, b_phi_map=bp_map)
         elif rec is None:
-            rec = run_3d_point(tag, m4, b1_h, b2_h, sig_eh, n_bins=4, max_npt=4,
-                               n_skies=90, n_part=384, n_blocks=5, n_cov_per_block=16000,
-                               n_deriv_pairs_per_block=5000,
+            rec = run_3d_point(tag, m4, b1_h, b2_h, sig_eh, n_bins=None, max_npt=4,
+                               n_skies=90, n_part=384, n_blocks=5, n_cov_per_block=30000,
+                               n_deriv_pairs_per_block=8000,
                                seed=8000 + (0 if bp_map is None else 100), shapes=shs, b_phi_map=bp_map)
             out["scale_dep_bias"].append(rec)
         _save()
@@ -597,7 +661,60 @@ def main():
         out["method_check_3d_3c_pt"] = mc3c
         _save()
 
+    if "--ncov-check" in sys.argv:
+        run_ncov_check_3d(out, out_path, m4, sd4)
+
     print(f"\nSaved {out_path} in {time.time()-t0:.1f}s")
+
+
+def run_ncov_check_3d(out, out_path, m4, sd4):
+    """Optional --ncov-check: verify exact-9-shell Hartlap covariance convergence on 4^3 and 5^3."""
+    b1 = 1.0; b2 = 1.0 / (math.sqrt(2.0) * sd4); sig_e = math.sqrt(2.0) * sd4 / 5.0
+    r4 = out["baseline_3d"][2]
+    s4l, s4e = r4["shapes"]["local"]["sig_f_FL"], r4["shapes"]["equilateral"]["sig_f_FL"]
+    sp4 = build_summary_spec(m4, n_bins=None, max_npt=4, include_oc=True, include_t_exch=False)
+    rows4 = []
+    for nc_b, nd_b in [(10000, 4000), (20000, 6000), (30000, 8000), (60000, 15000)]:
+        res = compute_summary_fishers_blocks(
+            m4, sp4, b1, b2, sig_e, shapes=("local", "equilateral"),
+            n_blocks=5, n_cov_per_block=nc_b, n_deriv_pairs_per_block=nd_b,
+            batch=5000, seed=9400 + nc_b,
+        )
+        row = {"n_cov_total": 5 * nc_b, "n_deriv_total": 10 * nd_b}
+        for k in ("P+B", "P+B+T", "OC_3rd_full"):
+            vl, ve = res["local"][k], res["equilateral"][k]
+            row[k] = {
+                "D": vl["D"], "hartlap": vl["hartlap"], "cond": vl["cond"],
+                "R_loc": vl["sig_f"] / s4l, "se_loc": vl["sig_f_se_mc"] / s4l,
+                "R_eq": ve["sig_f"] / s4e, "se_eq": ve["sig_f_se_mc"] / s4e,
+            }
+        rows4.append(row)
+    L5 = math.pi * 5 / 0.35
+    m5 = build_grid_model(3, 5, L=L5, spectrum="lcdm")
+    sd5 = m5["sigma_d"]
+    b1_5, b2_5, se_5 = 1.0, 1.0 / (math.sqrt(2.0) * sd5), math.sqrt(2.0) * sd5 / 5.0
+    r5 = [r for r in out["grid_conv_3d"] if r["N_side"] == 5][0]
+    s5l, s5e = r5["shapes"]["local"]["sig_f_FL"], r5["shapes"]["equilateral"]["sig_f_FL"]
+    sp5 = build_summary_spec(m5, n_bins=None, max_npt=4, include_oc=True, include_t_exch=False)
+    rows5 = []
+    for nc_b, nd_b in [(15000, 4000), (30000, 8000), (60000, 12000)]:
+        res = compute_summary_fishers_blocks(
+            m5, sp5, b1_5, b2_5, se_5, shapes=("local", "equilateral"),
+            n_blocks=5, n_cov_per_block=nc_b, n_deriv_pairs_per_block=nd_b,
+            batch=5000, seed=9500 + nc_b,
+        )
+        row = {"n_cov_total": 5 * nc_b, "n_deriv_total": 10 * nd_b}
+        for k in ("P+B", "P+B+T"):
+            vl, ve = res["local"][k], res["equilateral"][k]
+            row[k] = {
+                "D": vl["D"], "hartlap": vl["hartlap"], "cond": vl["cond"],
+                "R_loc": vl["sig_f"] / s5l, "se_loc": vl["sig_f_se_mc"] / s5l,
+                "R_eq": ve["sig_f"] / s5e, "se_eq": ve["sig_f_se_mc"] / s5e,
+            }
+        rows5.append(row)
+    out["ncov_conv_3d"] = {"4c": rows4, "5c": rows5}
+    with open(out_path, "w") as f:
+        json.dump(out, f, indent=2)
 
 
 if __name__ == "__main__":

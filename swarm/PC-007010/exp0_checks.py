@@ -16,13 +16,17 @@ Verifies (in ~4 seconds on 1 CPU core):
   9. Exact Model 0 connected-correlator check: Pietroni & Schmidt (2604.25385) Eq. (47) K_PS.
  10. Exact O(f_NL) quadratic PNG map identity: Phi^T P_Phi^{-1} Q(Phi) == png_score_fft
      for both local and equilateral templates (validating CRN pathwise f_NL derivatives).
+ 11. Exact BLAS shell-projection & tuple contraction identity in summaries.py vs direct
+     FFT/real-space contractions (1D N=16 exact 8 shells & 3D 4^3 exact 9 shells), plus
+     exact analytical eta=0 linear-Gaussian marginalized sigma(f_NL) benchmark.
 """
 import math
 import numpy as np
-from cosmology import build_grid_model, png_score_fft, initial_fnl_fisher, sigma_delta_3d, delta_quad_png, _fft_n
+from cosmology import build_grid_model, png_score_fft, initial_fnl_fisher, sigma_delta_3d, delta_quad_png, _fft_n, _ifft_n
 from exp1_exact_model0 import exact_model0_fisher, connected_flp_criterion
 from exp3_1d_colored_correlators import _make_antialiased_forward, _verify_aa_grad
 from exp4_3d_colored_and_extensions import verify_f2_grad
+from summaries import build_summary_spec, extract_summaries
 
 
 def _brute_png_score(delta_x, model, shape="local"):
@@ -211,7 +215,72 @@ def main():
             rel = float(np.max(np.abs(lhs - rhs)) / np.max(np.abs(rhs)))
             print(f"[10] {nm} CRN PNG identity ({sh:11s}): rel_err={rel:.2e}")
             assert rel < 1e-13
-    print("ALL 10 CHECKS PASSED.")
+    # 11. Exact BLAS shell-projection & tuple contractions vs direct FFT contractions (exact k-shells)
+    #     + exact analytical eta=0 linear-Gaussian marginalized sigma(f_NL) reference
+    for nm, mm, mx in [("1D N=16 (8 shells)", m16, 5), ("3D 4^3 (9 shells)", m3, 4)]:
+        sp_fast = build_summary_spec(mm, n_bins=None, max_npt=mx, include_oc=True, include_t_exch=True, max_npt_tuples=500)
+        sp_ref = dict(sp_fast)
+        sp_ref["M_shells"] = None; sp_ref["F_re"] = None; sp_ref["F_im"] = None
+        sp_ref["plans"] = {}; sp_ref["t_exch_plan"] = None
+        y_t = rng.standard_normal((16, mm["N"]))
+        y_t -= np.mean(y_t, axis=-1, keepdims=True)
+        o_fast = extract_summaries(y_t, mm, sp_fast)
+        o_ref = extract_summaries(y_t, mm, sp_ref)
+        max_rel = max(
+            float(np.max(np.abs(o_fast[k] - o_ref[k])) / max(float(np.max(np.abs(o_ref[k]))), 1e-30))
+            for k in o_ref if o_ref[k].size > 0
+        )
+        print(f"[11a] {nm:19s} BLAS vs direct FFT summaries: max_rel_err={max_rel:.2e}")
+        assert max_rel < 1e-13
+
+    def _exact_eta0_sig(mm, b1_v, se_v, sh):
+        v = mm["v_full"].ravel(); vphi = mm["vphi_full"].ravel(); Mf = mm["M_full"].ravel()
+        N_ = mm["N"]; Ns = mm["N_side"]; py = b1_v**2 * v + se_v**2
+        if mm["dim"] == 1:
+            F2 = np.zeros((2, 2))
+            for m1 in range(1, N_):
+                if v[m1] <= 0: continue
+                for m2 in range(1, N_):
+                    if v[m2] <= 0: continue
+                    m3_ = (-m1 - m2) % N_
+                    if m3_ == 0 or v[m3_] <= 0: continue
+                    p1, p2, p3 = vphi[m1], vphi[m2], vphi[m3_]
+                    bt = 2*(p1*p2+p2*p3+p3*p1) if sh == "local" else 6*(
+                        -p1*p2-p2*p3-p3*p1-2*(p1*p2*p3)**(2/3)
+                        +p1**(1/3)*p2**(2/3)*p3+p1**(2/3)*p2**(1/3)*p3
+                        +p2**(1/3)*p3**(2/3)*p1+p2**(2/3)*p3**(1/3)*p1
+                        +p3**(1/3)*p1**(2/3)*p2+p3**(2/3)*p1**(1/3)*p2)
+                    bf = (b1_v**3) * Mf[m1]*Mf[m2]*Mf[m3_] * bt
+                    b2t = 2*(b1_v**2)*(v[m1]*v[m2]+v[m2]*v[m3_]+v[m3_]*v[m1])
+                    den = 6.0 * N_ * py[m1]*py[m2]*py[m3_]
+                    F2 += np.array([[bf*bf, bf*b2t], [bf*b2t, b2t*b2t]]) / den
+            return math.sqrt(np.linalg.inv(F2)[0, 0])
+        coords = np.stack(np.meshgrid(np.arange(Ns), np.arange(Ns), np.arange(Ns), indexing="ij"), axis=-1).reshape(N_, 3)
+        nz = np.where(v > 0)[0]; c_nz = coords[nz]
+        m3_ = (( -(c_nz[:,None,:]+c_nz[None,:,:]) ) % Ns)
+        m3_i = m3_[...,0]*(Ns**2) + m3_[...,1]*Ns + m3_[...,2]
+        msk = v[m3_i] > 0
+        i1 = np.broadcast_to(nz[:,None], m3_i.shape)[msk]
+        i2 = np.broadcast_to(nz[None,:], m3_i.shape)[msk]
+        i3 = m3_i[msk]
+        p1, p2, p3 = vphi[i1], vphi[i2], vphi[i3]
+        bt = 2*(p1*p2+p2*p3+p3*p1) if sh == "local" else 6*(
+            -p1*p2-p2*p3-p3*p1-2*(p1*p2*p3)**(2/3)
+            +p1**(1/3)*p2**(2/3)*p3+p1**(2/3)*p2**(1/3)*p3
+            +p2**(1/3)*p3**(2/3)*p1+p2**(2/3)*p3**(1/3)*p1
+            +p3**(1/3)*p1**(2/3)*p2+p3**(2/3)*p1**(1/3)*p2)
+        bf = (b1_v**3) * Mf[i1]*Mf[i2]*Mf[i3] * bt
+        b2t = 2*(b1_v**2)*(v[i1]*v[i2]+v[i2]*v[i3]+v[i3]*v[i1])
+        den = 6.0 * N_ * py[i1]*py[i2]*py[i3]
+        F2 = np.array([[np.sum(bf*bf/den), np.sum(bf*b2t/den)], [np.sum(bf*b2t/den), np.sum(b2t*b2t/den)]])
+        return math.sqrt(np.linalg.inv(F2)[0, 0])
+
+    s16_l = _exact_eta0_sig(m16, 1.0, m16["sigma_d"]/5.0, "local")
+    s16_e = _exact_eta0_sig(m16, 1.0, m16["sigma_d"]/5.0, "equilateral")
+    s4c_l = _exact_eta0_sig(m3, 1.0, m3["sigma_d"]/5.0, "local")
+    s4c_e = _exact_eta0_sig(m3, 1.0, m3["sigma_d"]/5.0, "equilateral")
+    print(f"[11b] Exact analytical eta=0 (SNR=5): 1D N=16 loc={s16_l:.1f}, eq={s16_e:.1f} | 3D 4^3 loc={s4c_l:.1f}, eq={s4c_e:.1f}")
+    print("ALL 11 CHECKS PASSED.")
 
 
 if __name__ == "__main__":

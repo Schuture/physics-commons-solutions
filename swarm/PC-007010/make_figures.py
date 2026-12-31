@@ -159,12 +159,11 @@ def fig3_1d():
     if not os.path.exists(p):
         return
     d = json.load(open(p))
-    fig, axes = plt.subplots(1, 2, figsize=(11.6, 4.4))
+    fig, axes = plt.subplots(1, 3, figsize=(16.0, 4.4))
     keys = [
         ("P+B", "P+B", "#d62728", "o", "-"),
         ("P+B+T", "P+B+T", "#ff7f0e", "s", "-"),
         ("P+B+T+5", "P+B+T+5pt", "#bcbd22", "^", "-"),
-        ("P+B+T+5+6", "P+B+T+5+6pt", "#2ca02c", "v", "-"),
         ("OC_3rd_full", "OC 3rd full (~6pt)", "#1f77b4", "D", "--"),
         ("OC_4th_full", "OC 4th full (~8pt)", "#9467bd", "P", "--"),
     ]
@@ -178,7 +177,7 @@ def fig3_1d():
         ax.axhline(1.0, color="k", ls=":", lw=1.0)
         ax.set_xlabel(r"$k_{\max}\,[h\,\mathrm{Mpc}^{-1}]$ ($b_1=b_2=1, \sigma_\varepsilon=0.5$)")
         ax.set_ylabel(r"$R(k_{\max}) = \sigma_S(f_{\rm NL}^{\rm eq}) / \sigma_{\rm FL}(f_{\rm NL}^{\rm eq})$")
-        ax.set_title(r"1D Colored $\Lambda$CDM: $R(k_{\max})$ (equil., corr. MC SE bars)")
+        ax.set_title(r"1D $N=16$ (exact 8 shells): $R(k_{\max})$ (equil.)")
         ax.legend(loc="upper left", frameon=True, fontsize=7.0)
 
     ax = axes[1]
@@ -191,8 +190,39 @@ def fig3_1d():
         ax.axhline(1.0, color="gray", ls="-", lw=0.8)
         ax.set_xlabel(r"Nonlinearity $\eta = \sqrt{2}\,b_2 \sigma_\delta / b_1$ (SNR$=5$)")
         ax.set_ylabel(r"$R = \sigma_S(f_{\rm NL}^{\rm eq}) / \sigma_{\rm FL}(f_{\rm NL}^{\rm eq})$")
-        ax.set_title(r"1D Colored $\Lambda$CDM: $R(\eta)$ (equil., corr. MC SE bars)")
+        ax.set_title(r"1D $N=16$ (exact 8 shells): $R(\eta)$ (equil.)")
         ax.legend(loc="upper left", frameon=True, fontsize=7.0)
+
+    ax = axes[2]
+    brows = d.get("bin_conv_1d", {}).get("N64_eta1_SNR5", [])
+    if brows:
+        for sh, ls in [("local", "-"), ("equilateral", "--")]:
+            for k, col, mk, lbl_b in [
+                ("P+B", "#d62728", "o", "P+B"),
+                ("P+B+T", "#ff7f0e", "s", "P+B+T"),
+                ("P+B+T+5", "#bcbd22", "^", "P+B+T+5pt"),
+                ("OC_3rd_full", "#1f77b4", "D", "OC 3rd full"),
+            ]:
+                xs_b, ys_b, es_b = [], [], []
+                for br in brows:
+                    sm = br["shapes"][sh]
+                    if k in sm and math.isfinite(sm[k]["R"]):
+                        xs_b.append(br["n_bins_actual"])
+                        ys_b.append(sm[k]["R"])
+                        ec = sm[k].get("R_se_corr", 0.0)
+                        es_b.append(ec if math.isfinite(ec) else 0.0)
+                if xs_b:
+                    lbl = f"{lbl_b} ({'loc' if sh=='local' else 'eq'})"
+                    ax.errorbar(xs_b, ys_b, yerr=es_b, ls=ls, marker=mk, ms=4.8, lw=1.5, capsize=2.5, color=col, label=lbl)
+        ax.axhline(1.0, color="gray", ls="-", lw=0.8)
+        ax.set_xscale("log", base=2)
+        ax.set_xticks([4, 6, 8, 12, 16, 32])
+        ax.set_xticklabels(["4", "6", "8", "12", "16", "32\n(exact)"])
+        ax.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+        ax.set_xlabel(r"Number of $k$-bins $N_{\rm bin}$ (1D $N=64$, $\eta=1$, SNR$=5$)")
+        ax.set_ylabel(r"$R = \sigma_S / \sigma_{\rm FL}$ (corr. MC SE)")
+        ax.set_title(r"1D $N=64$ $k$-Bin Convergence to Exact 32 Shells")
+        ax.legend(loc="upper right", frameon=True, ncol=2, fontsize=6.6)
 
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig3_1d_colored_correlators.png"), bbox_inches="tight")
@@ -204,7 +234,7 @@ def fig4_3d():
     if not os.path.exists(p):
         return
     d = json.load(open(p))
-    fig, axes = plt.subplots(1, 3, figsize=(15.4, 4.3))
+    fig, axes = plt.subplots(2, 2, figsize=(11.8, 8.2))
     keys = [
         ("P+B", "P+B", "#d62728", "o", "-"),
         ("P+B+T", "P+B+T", "#ff7f0e", "s", "-"),
@@ -217,17 +247,46 @@ def fig4_3d():
     if rows:
         xs = [r["eta_eff"] for r in rows]
         for idx, sh in enumerate(("local", "equilateral")):
-            ax = axes[idx]
+            ax = axes[0, idx]
             for k, lbl, col, mk, ls in keys:
                 _plot_series_err(ax, xs, rows, sh, k, lbl, col, mk, ls)
             ax.axvline(1.0, color="k", ls=":", lw=1.0)
             ax.axhline(1.0, color="gray", ls="-", lw=0.8)
             ax.set_xlabel(r"Nonlinearity $\eta = \sqrt{2}\,b_2\sigma_\delta/b_1$ (SNR$=5$)")
             ax.set_ylabel(r"$R = \sigma_S(f_{\rm NL}) / \sigma_{\rm FL}(f_{\rm NL})$")
-            ax.set_title(f"3D $4^3$ $\\Lambda$CDM ({sh} PNG, corr. MC SE)")
-            ax.legend(loc="upper left", frameon=True, fontsize=7.0)
+            ax.set_title(f"3D $4^3$ $\\Lambda$CDM (exact 9 shells, {sh} PNG)")
+            ax.legend(loc="upper left", frameon=True, fontsize=7.2)
 
-    ax = axes[2]
+    ax = axes[1, 0]
+    brows = d.get("bin_conv_3d", [])
+    if brows:
+        for sh, ls in [("local", "-"), ("equilateral", "--")]:
+            for k, col, mk, lbl_b in [
+                ("P+B", "#d62728", "o", "P+B"),
+                ("P+B+T", "#ff7f0e", "s", "P+B+T"),
+                ("P+B+T_exch", "#2ca02c", "v", "P+B+T_exch"),
+                ("OC_3rd_full", "#1f77b4", "D", "OC 3rd full"),
+            ]:
+                xs_b, ys_b, es_b = [], [], []
+                for br in brows:
+                    sm = br["shapes"][sh]
+                    if k in sm and math.isfinite(sm[k]["R"]):
+                        xs_b.append(br["n_bins_actual"])
+                        ys_b.append(sm[k]["R"])
+                        ec = sm[k].get("R_se_corr", 0.0)
+                        es_b.append(ec if math.isfinite(ec) else 0.0)
+                if xs_b:
+                    lbl = f"{lbl_b} ({'loc' if sh=='local' else 'eq'})"
+                    ax.errorbar(xs_b, ys_b, yerr=es_b, ls=ls, marker=mk, ms=4.8, lw=1.5, capsize=2.5, color=col, label=lbl)
+        ax.axhline(1.0, color="gray", ls="-", lw=0.8)
+        ax.set_xticks([3, 4, 5, 6, 8, 9])
+        ax.set_xticklabels(["3", "4", "5", "6", "8", "9\n(exact)"])
+        ax.set_xlabel(r"Number of $k$-bins $N_{\rm bin}$ (3D $4^3$, $\eta=0.99$, SNR$=5$)")
+        ax.set_ylabel(r"$R = \sigma_S / \sigma_{\rm FL}$ (corr. MC SE)")
+        ax.set_title(r"3D $4^3$ $k$-Bin Convergence to Exact 9 Shells")
+        ax.legend(loc="upper right", frameon=True, ncol=2, fontsize=6.6)
+
+    ax = axes[1, 1]
     grows = d.get("grid_conv_3d", [])
     if grows:
         ns = [r["N"] for r in grows]
@@ -238,11 +297,11 @@ def fig4_3d():
                 lbl = f"{lbl_b} ({'loc' if sh=='local' else 'eq'})"
                 ax.errorbar(ns, ys, yerr=es, ls=ls, marker=mk, ms=5, lw=1.5, capsize=2.5, color=col, label=lbl)
         ax.set_xticks(ns)
-        ax.set_xticklabels([f"$3^3$\n(27)", f"$4^3$\n(64)", f"$5^3$\n(125)"][:len(ns)])
+        ax.set_xticklabels([f"$3^3$ (27)\n3 shells", f"$4^3$ (64)\n9 shells", f"$5^3$ (125)\n9 shells"][:len(ns)])
         ax.axhline(1.0, color="gray", ls="-", lw=0.8)
-        ax.set_xlabel(r"3D Grid Size $N = N_{\rm side}^3$ ($\eta=0.99$, SNR$=5$)")
-        ax.set_ylabel(r"$R = \sigma_S / \sigma_{\rm FL}$")
-        ax.set_title(r"3D Grid-Size Convergence (corr. MC SE)")
+        ax.set_xlabel(r"3D Grid Size $N = N_{\rm side}^3$ ($\eta=0.99$, SNR$=5$, exact shells)")
+        ax.set_ylabel(r"$R = \sigma_S / \sigma_{\rm FL}$ (corr. MC SE)")
+        ax.set_title(r"3D Grid-Size Convergence (exact spherical $k$-shells)")
         ax.legend(loc="upper right", frameon=True, ncol=2, fontsize=7.0)
 
     fig.tight_layout()

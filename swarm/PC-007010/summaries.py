@@ -90,10 +90,28 @@ def _enumerate_closed_tuples(model, bins, order):
 
 def build_summary_spec(model, n_bins=None, max_npt=4, include_oc=True, include_t_exch=False,
                        max_npt_tuples=400):
-    """Precompute index tuples and mode counts for P, B, T, (5pt, 6pt), and OCs."""
+    """Precompute index tuples, mode counts, and fast BLAS projection/contraction plans
+    for P, B, T, (5pt, 6pt), T_exch, and OCs."""
     bins = build_k_bins(model, n_bins=n_bins)
-    spec = {"bins": bins, "n_bins": bins["n_bins"], "tuples": {}, "counts": {}}
-    # Always build order 3 (B)
+    spec = {"bins": bins, "n_bins": bins["n_bins"], "tuples": {}, "counts": {}, "plans": {}}
+    nb = bins["n_bins"]
+    N = model["N"]
+    masks = bins["masks"]
+    # Precompute exact unitary DFT real/imag & real shell projection matrices for small grids (N <= 256)
+    if N <= 256:
+        I_N = np.eye(N, dtype=np.float64)
+        Fk = _fft_n(I_N, model)  # (N, *shape)
+        Fk_flat = Fk.reshape(N, N)
+        spec["F_re"] = np.ascontiguousarray(Fk_flat.real)
+        spec["F_im"] = np.ascontiguousarray(Fk_flat.imag)
+        M_list = [_ifft_n(Fk * masks[b], model) for b in range(nb)]  # each (N, N)
+        spec["M_shells"] = np.ascontiguousarray(np.stack(M_list, axis=1).reshape(N, nb * N))
+    else:
+        spec["F_re"] = None
+        spec["F_im"] = None
+        spec["M_shells"] = None
+
+    # Always build order 3 (B) and higher orders up to max_npt
     for ord_n in range(3, max_npt + 1):
         tups, cnts = _enumerate_closed_tuples(model, bins, ord_n)
         if ord_n >= 5 and len(tups) > max_npt_tuples:
@@ -101,56 +119,111 @@ def build_summary_spec(model, n_bins=None, max_npt=4, include_oc=True, include_t
             continue
         spec["tuples"][ord_n] = tups
         spec["counts"][ord_n] = cnts
+        if tups:
+            if ord_n == 3:
+                pairs = sorted({(t[0], t[1]) for t in tups})
+                pmap = {p: i for i, p in enumerate(pairs)}
+                spec["plans"][3] = (
+                    np.array([p[0] for p in pairs], dtype=np.intp),
+                    np.array([p[1] for p in pairs], dtype=np.intp),
+                    np.array([pmap[(t[0], t[1])] for t in tups], dtype=np.intp),
+                    np.array([t[2] for t in tups], dtype=np.intp),
+                )
+            elif ord_n == 4:
+                pairs = sorted({(t[0], t[1]) for t in tups} | {(t[2], t[3]) for t in tups})
+                pmap = {p: i for i, p in enumerate(pairs)}
+                spec["plans"][4] = (
+                    np.array([p[0] for p in pairs], dtype=np.intp),
+                    np.array([p[1] for p in pairs], dtype=np.intp),
+                    np.array([pmap[(t[0], t[1])] for t in tups], dtype=np.intp),
+                    np.array([pmap[(t[2], t[3])] for t in tups], dtype=np.intp),
+                )
+            elif ord_n == 5:
+                trips = sorted({(t[0], t[1], t[2]) for t in tups})
+                pairs = sorted({(t[3], t[4]) for t in tups})
+                tmap = {tr: i for i, tr in enumerate(trips)}
+                pmap = {p: i for i, p in enumerate(pairs)}
+                spec["plans"][5] = (
+                    np.array([tr[0] for tr in trips], dtype=np.intp),
+                    np.array([tr[1] for tr in trips], dtype=np.intp),
+                    np.array([tr[2] for tr in trips], dtype=np.intp),
+                    np.array([p[0] for p in pairs], dtype=np.intp),
+                    np.array([p[1] for p in pairs], dtype=np.intp),
+                    np.array([tmap[(t[0], t[1], t[2])] for t in tups], dtype=np.intp),
+                    np.array([pmap[(t[3], t[4])] for t in tups], dtype=np.intp),
+                )
+            elif ord_n == 6:
+                trips = sorted({(t[0], t[1], t[2]) for t in tups} | {(t[3], t[4], t[5]) for t in tups})
+                tmap = {tr: i for i, tr in enumerate(trips)}
+                spec["plans"][6] = (
+                    np.array([tr[0] for tr in trips], dtype=np.intp),
+                    np.array([tr[1] for tr in trips], dtype=np.intp),
+                    np.array([tr[2] for tr in trips], dtype=np.intp),
+                    np.array([tmap[(t[0], t[1], t[2])] for t in tups], dtype=np.intp),
+                    np.array([tmap[(t[3], t[4], t[5])] for t in tups], dtype=np.intp),
+                )
     spec["include_oc"] = include_oc
     # Exchange-channel trispectrum: for each pair (a<=b) and (c<=d) and intermediate q-bin e,
     # measure sum_x [F^{-1}(I_e * F(d_a d_b)) * F^{-1}(I_e * F(d_c d_d))]
     if include_t_exch:
-        nb = bins["n_bins"]
-        N = model["N"]
-        masks = bins["masks"].astype(np.float64)
+        masks_f = masks.astype(np.float64)
         if model["dim"] == 1:
-            Ib = (np.fft.ifft(masks, axis=-1).real * N).reshape(nb, N)
+            Ib = (np.fft.ifft(masks_f, axis=-1).real * N).reshape(nb, N)
         else:
-            Ib = (np.fft.ifftn(masks, axes=(-3, -2, -1)).real * N).reshape(nb, N)
-        # Precompute pair fields (nb, nb) -> flat list of (a,b) with a<=b
+            Ib = (np.fft.ifftn(masks_f, axes=(-3, -2, -1)).real * N).reshape(nb, N)
         pairs = [(a, b) for a in range(nb) for b in range(a, nb)]
+        pmap = {p: i for i, p in enumerate(pairs)}
+        p_ks = [_fft_n(Ib[a] * Ib[b], model) for (a, b) in pairs]
         exch_list = []
-        # Include zero-mode? No, exclude q=0 (q=0 is just P_a * P_c disconnected product!)
-        # For q != 0, pair-bin e: count = sum_{k1 in a, k2 in b, k1+k2 in e} 1 * ...
         for i, (a, b) in enumerate(pairs):
-            p_ab = Ib[a] * Ib[b]
-            p_ab_k = _fft_n(p_ab, model)
+            p_ab_k = p_ks[i]
             for j in range(i, len(pairs)):
                 c, d = pairs[j]
-                p_cd = Ib[c] * Ib[d]
-                p_cd_k = _fft_n(p_cd, model)
+                p_cd_k = p_ks[j]
+                prod_re = (p_ab_k.conj() * p_cd_k).real
                 for e in range(nb):
-                    cnt = float(np.sum(masks[e] * (p_ab_k.conj() * p_cd_k).real))
+                    cnt = float(np.sum(masks_f[e] * prod_re))
                     if cnt > 0.5:
                         exch_list.append((a, b, c, d, e, round(cnt)))
         spec["t_exch"] = exch_list
+        # Group by intermediate shell e for fast batched extraction
+        by_e = {e: [] for e in range(nb)}
+        for idx, (a, b, c, d, e, cnt) in enumerate(exch_list):
+            by_e[e].append((idx, pmap[(a, b)], pmap[(c, d)], float(cnt)))
+        spec["t_exch_plan"] = (
+            np.array([p[0] for p in pairs], dtype=np.intp),
+            np.array([p[1] for p in pairs], dtype=np.intp),
+            {
+                e: (
+                    np.array([x[0] for x in rows], dtype=np.intp),
+                    np.array([x[1] for x in rows], dtype=np.intp),
+                    np.array([x[2] for x in rows], dtype=np.intp),
+                    np.array([1.0 / x[3] for x in rows], dtype=np.float64),
+                )
+                for e, rows in by_e.items() if rows
+            },
+        )
     else:
         spec["t_exch"] = None
+        spec["t_exch_plan"] = None
     return spec
 
 
-def _shell_fields(y, model, bins):
+def _shell_fields(y, model, bins, M_shells=None):
     """Given y of shape (R, N), return shell-filtered real fields d_b(x) of shape (R, nb, N)
     and shell power P_b of shape (R, nb)."""
     R, N = y.shape
     nb = bins["n_bins"]
+    if M_shells is not None:
+        d_shells = (y @ M_shells).reshape(R, nb, N)
+        # Exact Parseval identity: sum_x d_b(x)^2 == sum_{k in b} |yk|^2
+        P = np.sum(d_shells**2, axis=-1) / bins["counts"][None, :]
+        return None, P, d_shells
     masks = bins["masks"]  # (nb, *shape)
     yk = _fft_n(y, model)  # (R, *shape)
-    # Power spectrum per shell (mean |yk|^2 in shell)
     yk2 = (yk.real**2 + yk.imag**2).reshape(R, N)
     masks_flat = masks.reshape(nb, N)
     P = (yk2 @ masks_flat.T) / bins["counts"][None, :]
-    # Shell-filtered real fields (normalized so unscaled sum_x d_a d_b d_c / count = B_abc)
-    # Unitary DFT: yk = (1/sqrt(N)) sum y e^{-ikx}; IFFT(mask * yk) * sqrt(N) = sum_{k in b} yk_std e^{ikx}
-    # Here we want d_b(x) = sum_{k in b} y_std(k) e^{ikx} where y_std = (1/sqrt(N)) yk
-    # Actually simplest: d_b(x) = _ifft_n(mask * yk) = (1/sqrt(N)) sum_{k in b} yk e^{ikx}
-    # Then sum_x prod_{r=1}^n d_{b_r}(x) = N^{1 - n/2} sum_{closed} yk_1 ... yk_n.
-    # Dividing by count gives consistent (up to constant N^{1-n/2}) estimator of W_n!
     d_shells = np.empty((R, nb, N), dtype=np.float64)
     for b in range(nb):
         d_shells[:, b, :] = _ifft_n(yk * masks[b], model)
@@ -163,66 +236,156 @@ def extract_summaries(y, model, spec, include_keys=None):
     bins = spec["bins"]
     nb = bins["n_bins"]
     want_oc = spec["include_oc"] if include_keys is None else any(k.startswith("OC_") for k in include_keys)
-    yk, P, d_shells = _shell_fields(y, model, bins)
+    M_shells = spec.get("M_shells")
+    F_re = spec.get("F_re")
+    F_im = spec.get("F_im")
+    _, P, d_shells = _shell_fields(y, model, bins, M_shells=M_shells)
     out = {"P": P}
 
+    chunk = 512
+    ds_t = None
     for ord_n, tups in spec["tuples"].items():
         key = {3: "B", 4: "T", 5: "C5", 6: "C6"}[ord_n]
-        if include_keys is not None and key not in include_keys and f"P+B+{key}" not in include_keys:
-            # always compute if needed
-            pass
         if not tups:
             out[key] = np.empty((R, 0), dtype=np.float64)
             continue
-        vals = np.empty((R, len(tups)), dtype=np.float64)
-        cnts = spec["counts"][ord_n]
-        for idx, tup in enumerate(tups):
-            prod = d_shells[:, tup[0], :]
-            for b in tup[1:]:
-                prod = prod * d_shells[:, b, :]
-            vals[:, idx] = np.sum(prod, axis=-1) / cnts[idx]
+        n_t = len(tups)
+        vals = np.empty((R, n_t), dtype=np.float64)
+        inv_cnts = 1.0 / spec["counts"][ord_n]
+        plan = spec.get("plans", {}).get(ord_n)
+        use_dense = False
+        if plan is not None:
+            if ord_n == 3:
+                pa, pb, pidx, cidx = plan
+                use_dense = (n_t >= 0.30 * len(pa) * nb)
+            elif ord_n == 4:
+                pa, pb, p1, p2 = plan
+                use_dense = (n_t >= 0.25 * len(pa) * len(pa))
+            elif ord_n == 5:
+                ta, tb, tc, pa, pb, tidx, pidx = plan
+                use_dense = (n_t >= 0.30 * len(ta) * len(pa))
+            else:
+                ta, tb, tc, t1, t2 = plan
+                use_dense = (n_t >= 0.30 * len(ta) * len(ta))
+        if use_dense:
+            for i0 in range(0, R, chunk):
+                i1 = min(R, i0 + chunk)
+                ds = d_shells[i0:i1]
+                if ord_n == 3:
+                    P3 = ds[:, pa, :] * ds[:, pb, :]
+                    M = np.matmul(P3, ds.transpose(0, 2, 1))
+                    vals[i0:i1] = M[:, pidx, cidx] * inv_cnts[None, :]
+                elif ord_n == 4:
+                    P4 = ds[:, pa, :] * ds[:, pb, :]
+                    M = np.matmul(P4, P4.transpose(0, 2, 1))
+                    vals[i0:i1] = M[:, p1, p2] * inv_cnts[None, :]
+                elif ord_n == 5:
+                    Pt = ds[:, ta, :] * ds[:, tb, :] * ds[:, tc, :]
+                    Pp = ds[:, pa, :] * ds[:, pb, :]
+                    M = np.matmul(Pt, Pp.transpose(0, 2, 1))
+                    vals[i0:i1] = M[:, tidx, pidx] * inv_cnts[None, :]
+                elif ord_n == 6:
+                    Pt = ds[:, ta, :] * ds[:, tb, :] * ds[:, tc, :]
+                    M = np.matmul(Pt, Pt.transpose(0, 2, 1))
+                    vals[i0:i1] = M[:, t1, t2] * inv_cnts[None, :]
+        else:
+            if ds_t is None:
+                ds_t = np.ascontiguousarray(d_shells.transpose(1, 0, 2))  # (nb, R, N)
+            if ord_n == 3:
+                for idx, (a, b, c) in enumerate(tups):
+                    vals[:, idx] = np.einsum("rx,rx->r", ds_t[a] * ds_t[b], ds_t[c]) * inv_cnts[idx]
+            elif ord_n == 4:
+                pcache = {}
+                for idx, (a, b, c, d) in enumerate(tups):
+                    p1 = pcache.get((a, b))
+                    if p1 is None:
+                        p1 = ds_t[a] * ds_t[b]
+                        pcache[(a, b)] = p1
+                    p2 = pcache.get((c, d))
+                    if p2 is None:
+                        p2 = ds_t[c] * ds_t[d]
+                        pcache[(c, d)] = p2
+                    vals[:, idx] = np.einsum("rx,rx->r", p1, p2) * inv_cnts[idx]
+            elif ord_n == 5:
+                pcache = {}
+                tcache = {}
+                for idx, (a, b, c, d, e) in enumerate(tups):
+                    tr = tcache.get((a, b, c))
+                    if tr is None:
+                        tr = ds_t[a] * ds_t[b] * ds_t[c]
+                        tcache[(a, b, c)] = tr
+                    pr = pcache.get((d, e))
+                    if pr is None:
+                        pr = ds_t[d] * ds_t[e]
+                        pcache[(d, e)] = pr
+                    vals[:, idx] = np.einsum("rx,rx->r", tr, pr) * inv_cnts[idx]
+            else:
+                tcache = {}
+                for idx, (a, b, c, d, e, f) in enumerate(tups):
+                    t1 = tcache.get((a, b, c))
+                    if t1 is None:
+                        t1 = ds_t[a] * ds_t[b] * ds_t[c]
+                        tcache[(a, b, c)] = t1
+                    t2 = tcache.get((d, e, f))
+                    if t2 is None:
+                        t2 = ds_t[d] * ds_t[e] * ds_t[f]
+                        tcache[(d, e, f)] = t2
+                    vals[:, idx] = np.einsum("rx,rx->r", t1, t2) * inv_cnts[idx]
         out[key] = vals
 
     if spec["t_exch"] is not None:
         ex = spec["t_exch"]
-        # Precompute pair FFTs
-        pairs = [(a, b) for a in range(nb) for b in range(a, nb)]
-        p_idx = {p: i for i, p in enumerate(pairs)}
-        pair_k = {}
-        for (a, b) in pairs:
-            pair_k[(a, b)] = _fft_n(d_shells[:, a, :] * d_shells[:, b, :], model).reshape(R, N)
-        masks_flat = bins["masks"].reshape(nb, N)
         vals = np.empty((R, len(ex)), dtype=np.float64)
-        for idx, (a, b, c, d, e, cnt) in enumerate(ex):
-            m = masks_flat[e]
-            pa = pair_k[(a, b)][:, m]
-            pc = pair_k[(c, d)][:, m]
-            vals[:, idx] = np.sum(pa.real * pc.real + pa.imag * pc.imag, axis=-1) / cnt
+        masks_flat = bins["masks"].reshape(nb, N)
+        if spec.get("t_exch_plan") is not None and F_re is not None:
+            pa, pb, by_e = spec["t_exch_plan"]
+            for i0 in range(0, R, chunk):
+                i1 = min(R, i0 + chunk)
+                ds = d_shells[i0:i1]
+                Pp = ds[:, pa, :] * ds[:, pb, :]  # (ch, npairs, N)
+                for e, (oidx, p1, p2, icnt) in by_e.items():
+                    m = masks_flat[e]
+                    Pr = np.matmul(Pp, F_re[:, m])
+                    Pi = np.matmul(Pp, F_im[:, m])
+                    G = np.matmul(Pr, Pr.transpose(0, 2, 1)) + np.matmul(Pi, Pi.transpose(0, 2, 1))
+                    vals[i0:i1, oidx] = G[:, p1, p2] * icnt[None, :]
+        else:
+            pairs = [(a, b) for a in range(nb) for b in range(a, nb)]
+            pair_k = {}
+            for (a, b) in pairs:
+                pair_k[(a, b)] = _fft_n(d_shells[:, a, :] * d_shells[:, b, :], model).reshape(R, N)
+            for idx, (a, b, c, d, e, cnt) in enumerate(ex):
+                m = masks_flat[e]
+                pa_k = pair_k[(a, b)][:, m]
+                pc_k = pair_k[(c, d)][:, m]
+                vals[:, idx] = np.sum(pa_k.real * pc_k.real + pa_k.imag * pc_k.imag, axis=-1) / cnt
         out["T_exch"] = vals
 
     if want_oc:
         # Composite-operator correlators (OCs), matching arXiv:2606.18227:
-        # Local powers of the sharp-k/grid field y (mean-zero), Wick-ordered using cell variance s2_y!
-        # Wait: use fixed population variance or sample variance? Using sample variance makes them
-        # strictly translation-invariant per-map estimators; for large R they are equivalent.
-        # Here we use sample mean-subtracted y and fixed-order Hermite polynomials using batch-mean s2_y
-        # (wait: to keep each map's estimator independent of other maps in the batch, use map's own var(y)!).
+        # Per-map mean-subtracted Hermite/Wick-ordered local powers using each map's own var(y).
         y_zm = y - np.mean(y, axis=-1, keepdims=True)
         s2 = np.mean(y_zm**2, axis=-1, keepdims=True)  # (R, 1)
-        ops = {
-            1: y_zm,
-            2: y_zm**2 - s2,
-            3: y_zm**3 - 3.0 * s2 * y_zm,
-            4: y_zm**4 - 6.0 * s2 * y_zm**2 + 3.0 * s2**2,
-        }
-        ops_k = {n: _fft_n(ops[n], model).reshape(R, N) for n in (1, 2, 3, 4)}
-        masks_flat = bins["masks"].reshape(nb, N)
-        cnts = bins["counts"][None, :]
+        ops = (
+            y_zm,
+            y_zm**2 - s2,
+            y_zm**3 - 3.0 * s2 * y_zm,
+            y_zm**4 - 6.0 * s2 * y_zm**2 + 3.0 * s2**2,
+        )
+        if F_re is not None:
+            ops_re = [op @ F_re for op in ops]
+            ops_im = [op @ F_im for op in ops]
+        else:
+            ops_k = [_fft_n(op, model).reshape(R, N) for op in ops]
+            ops_re = [ok.real for ok in ops_k]
+            ops_im = [ok.imag for ok in ops_k]
+        masks_flat = bins["masks"].reshape(nb, N).astype(np.float64)
+        inv_cnts = 1.0 / bins["counts"][None, :]
         oc_pairs = {}
-        for i in range(1, 5):
-            for j in range(i, 5):
-                pk = ops_k[i].real * ops_k[j].real + ops_k[i].imag * ops_k[j].imag
-                oc_pairs[(i, j)] = (pk @ masks_flat.T) / cnts
+        for i in range(4):
+            for j in range(i, 4):
+                pk = ops_re[i] * ops_re[j] + ops_im[i] * ops_im[j]
+                oc_pairs[(i + 1, j + 1)] = (pk @ masks_flat.T) * inv_cnts
         out["OC_11"] = oc_pairs[(1, 1)]
         out["OC_12"] = oc_pairs[(1, 2)]
         out["OC_22"] = oc_pairs[(2, 2)]

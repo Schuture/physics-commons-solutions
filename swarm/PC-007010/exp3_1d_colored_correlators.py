@@ -2,9 +2,9 @@
 
 Computes marginalized field-level Fisher information F_FL (via independent-split U-statistic
 BF-SMC with approximate-symmetry Jacobian-1 involution proposal T_S) and compares order-by-order against:
-  - Direct binned correlators on the EXACT SAME modes (0 < |k| <= k_max):
-      P, P+B, P+B+T (full binned trispectrum), P+B+T_exch (+ exchange q-channel),
-      P+B+T+5, P+B+T+5+6 (on N_bins <= 4-5 where tuples remain compact)
+  - Direct exact-k-shell (default n_bins=None) and N_bin-converged n-point correlators on the EXACT SAME modes (0 < |k| <= k_max):
+      P, P+B, P+B+T (full trispectrum), P+B+T_exch (+ exchange q-channel),
+      P+B+T+5, P+B+T+5+6 (in exact-shell small grids and explicit N_bin-convergence scans)
   - Composite-operator correlators (OCs, matching arXiv:2606.18227):
       OC_2nd_LO (~P+B), OC_2nd_full, OC_3rd_LO (~P+B+T), OC_3rd_full (~6pt), OC_4th_full (~8pt)
 for BOTH local and equilateral primordial non-Gaussianity (f_NL^loc, f_NL^eq),
@@ -14,7 +14,7 @@ every correlator-side Fisher matrix and every quoted R = sigma_S / sigma_FL.
 
 Usage:
   python3 exp3_1d_colored_correlators.py                   # full run (resumes if JSON exists)
-  python3 exp3_1d_colored_correlators.py --summaries-only  # recompute all 5-block CRN summaries & uncertainties
+  python3 exp3_1d_colored_correlators.py --summaries-only  # recompute exact-shell & bin-conv 5-block CRN summaries
 """
 import json, math, os, sys, time
 import numpy as np
@@ -151,15 +151,18 @@ def _verify_aa_grad(forward_fn, grad_forward_fn, model):
     return float(np.linalg.norm(ga - gf) / max(np.linalg.norm(gf), 1e-12))
 
 
-def _attach_summaries(rec, model, b1, b2, sig_e, n_bins=4, max_npt=6, include_t_exch=True,
-                      n_blocks=5, n_cov_per_block=40000, n_deriv_pairs_per_block=16000,
+def _attach_summaries(rec, model, b1, b2, sig_e, n_bins=None, max_npt=5, include_t_exch=False,
+                      max_npt_tuples=500, n_blocks=5, n_cov_per_block=30000, n_deriv_pairs_per_block=8000,
                       seed=1000, fwd=None, shapes=("local", "equilateral")):
     """Compute 5-block antithetic CRN summary Fishers + jackknife/repeated-seed MC uncertainties
-    and attach them (plus combined R uncertainties) to rec."""
+    and attach them (plus combined R uncertainties) to rec. Defaults to exact k-shells (n_bins=None)."""
     spec = build_summary_spec(
         model, n_bins=n_bins, max_npt=max_npt, include_oc=True,
-        include_t_exch=include_t_exch, max_npt_tuples=250,
+        include_t_exch=include_t_exch, max_npt_tuples=max_npt_tuples,
     )
+    rec["n_bins"] = int(spec["n_bins"])
+    rec["n_exact_shells"] = int(len(model["k_vals"]))
+    rec["exact_shells"] = bool(spec["n_bins"] == len(model["k_vals"]))
     sums = compute_summary_fishers_blocks(
         model, spec, b1, b2, sig_e, shapes=shapes,
         n_blocks=n_blocks, n_cov_per_block=n_cov_per_block,
@@ -220,9 +223,9 @@ def _attach_summaries(rec, model, b1, b2, sig_e, n_bins=4, max_npt=6, include_t_
     return rec
 
 
-def run_point(label, model, b1, b2, sig_e, n_bins=4, max_npt=6, n_skies=250, n_part=384,
-              n_blocks=5, n_cov_per_block=40000, n_deriv_pairs_per_block=16000,
-              seed=1000, include_t_exch=True, aa_pair=None,
+def run_point(label, model, b1, b2, sig_e, n_bins=None, max_npt=5, max_npt_tuples=500, n_skies=250, n_part=384,
+              n_blocks=5, n_cov_per_block=30000, n_deriv_pairs_per_block=8000,
+              seed=1000, include_t_exch=False, aa_pair=None,
               shapes=("local", "equilateral"), n_hmc=2):
     t0 = time.time()
     fwd, gfwd = (None, None) if aa_pair is None else aa_pair
@@ -296,7 +299,7 @@ def run_point(label, model, b1, b2, sig_e, n_bins=4, max_npt=6, n_skies=250, n_p
         }
     _attach_summaries(
         rec, model, b1, b2, sig_e, n_bins=n_bins, max_npt=max_npt,
-        include_t_exch=include_t_exch, n_blocks=n_blocks,
+        include_t_exch=include_t_exch, max_npt_tuples=max_npt_tuples, n_blocks=n_blocks,
         n_cov_per_block=n_cov_per_block, n_deriv_pairs_per_block=n_deriv_pairs_per_block,
         seed=seed, fwd=fwd, shapes=shapes,
     )
@@ -342,7 +345,8 @@ def _compute_pooled_N16_repeat(out):
         fl_ses = [r["shapes"][sh]["sig_f_FL_se_sky"] for _, r in reps]
         se_fl_pool = math.sqrt(sum((r["n_skies"] / total_skies) ** 2 * (se**2) for (_, r), se in zip(reps, fl_ses)))
         sum_info = {}
-        for k in ("P+B", "P+B+T", "P+B+T_exch", "P+B+T+5", "P+B+T+5+6", "OC_3rd_full", "OC_4th_full"):
+        for k in ("P+B", "P+B+T", "P+B+T_exch", "P+B+T+5", "P+B+T+5+6",
+                  "OC_2nd_LO", "OC_2nd_full", "OC_3rd_LO", "OC_3rd_full", "OC_4th_full"):
             if not all((k in r["shapes"][sh]["summaries"] and "sig_f_se_mc" in r["shapes"][sh]["summaries"][k]) for _, r in reps):
                 continue
             s_vals = [r["shapes"][sh]["summaries"][k]["sig_f"] for _, r in reps]
@@ -387,15 +391,15 @@ def main():
         with open(out_path, "w") as f:
             json.dump(out, f, indent=2)
 
-    def _do_point(section, lbl, model, b1, b2, sig_e, n_bins=4, max_npt=6, n_skies=250, n_part=384,
-                  n_blocks=5, n_cov_b=30000, n_dp_b=8000, seed=1000, include_t_exch=True,
-                  aa_pair=None, n_hmc=2):
+    def _do_point(section, lbl, model, b1, b2, sig_e, n_bins=None, max_npt=5, max_npt_tuples=500,
+                  n_skies=250, n_part=384, n_blocks=5, n_cov_b=30000, n_dp_b=8000,
+                  seed=1000, include_t_exch=False, aa_pair=None, n_hmc=2):
         rec = _find(section, lbl)
         if rec is not None and summaries_only:
             fwd = None if aa_pair is None else aa_pair[0]
             _attach_summaries(
                 rec, model, b1, b2, sig_e, n_bins=n_bins, max_npt=max_npt,
-                include_t_exch=include_t_exch, n_blocks=n_blocks,
+                include_t_exch=include_t_exch, max_npt_tuples=max_npt_tuples, n_blocks=n_blocks,
                 n_cov_per_block=n_cov_b, n_deriv_pairs_per_block=n_dp_b,
                 seed=seed, fwd=fwd,
             )
@@ -406,9 +410,10 @@ def main():
         if rec is not None:
             return rec
         rec = run_point(
-            lbl, model, b1, b2, sig_e, n_bins=n_bins, max_npt=max_npt, n_skies=n_skies, n_part=n_part,
-            n_blocks=n_blocks, n_cov_per_block=n_cov_b, n_deriv_pairs_per_block=n_dp_b,
-            seed=seed, include_t_exch=include_t_exch, aa_pair=aa_pair, n_hmc=n_hmc,
+            lbl, model, b1, b2, sig_e, n_bins=n_bins, max_npt=max_npt, max_npt_tuples=max_npt_tuples,
+            n_skies=n_skies, n_part=n_part, n_blocks=n_blocks, n_cov_per_block=n_cov_b,
+            n_deriv_pairs_per_block=n_dp_b, seed=seed, include_t_exch=include_t_exch,
+            aa_pair=aa_pair, n_hmc=n_hmc,
         )
         out[section].append(rec)
         _save()
@@ -416,8 +421,8 @@ def main():
         print(_fmt_line(rec, "equilateral"))
         return rec
 
-    # (A) Nonlinearity scan at N=16, k_max=0.40, SNR=5
-    print("=== (A) 1D Colored LambdaCDM: Nonlinearity Scan (N=16, k_max=0.40, SNR=5) ===")
+    # (A) Nonlinearity scan at N=16, k_max=0.40, SNR=5 (exact 8 k-shells)
+    print("=== (A) 1D Colored LambdaCDM: Nonlinearity Scan (N=16, exact 8 k-shells, k_max=0.40, SNR=5) ===")
     sd_04 = sigma_delta_3d(0.40)
     mod16 = build_grid_model(1, 16, k_max=0.40, sigma_delta_target=sd_04, spectrum="lcdm")
     for eta in [0.0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0]:
@@ -426,42 +431,191 @@ def main():
         sig_e = math.sqrt((b1 * sd_04) ** 2 + 2.0 * (b2 * sd_04**2) ** 2) / 5.0
         _do_point("eta_scan", f"N16_eta{eta:.2f}", mod16, b1, b2, sig_e, seed=1000 + int(eta * 100))
 
-    # (A2) SNR scan at eta=1.0, N=16
-    print("\n=== (A2) 1D Colored LambdaCDM: SNR Scan (N=16, eta=1.0) ===")
+    # (A2) SNR scan at eta=1.0, N=16 (exact 8 k-shells)
+    print("\n=== (A2) 1D Colored LambdaCDM: SNR Scan (N=16, exact 8 k-shells, eta=1.0) ===")
     b1 = 1.0; b2 = 1.0 / (math.sqrt(2.0) * sd_04); sig_g = math.sqrt(2.0) * sd_04
     for snr in [2.0, 5.0, 10.0]:
         _do_point("snr_scan", f"N16_eta1_SNR{snr:.0f}", mod16, b1, b2, sig_g / snr,
                   n_part=384 if snr <= 5 else 640, seed=2000 + int(snr * 10))
 
-    # (B) Physical R(k_max) scan at fixed tracer (b1=1, b2=1, sig_e=0.5)
-    print("\n=== (B) Physical R(k_max) Scan (N=16, b1=1, b2=1, sig_e=0.5, z=0 LambdaCDM) ===")
+    # (B) Physical R(k_max) scan at fixed tracer (b1=1, b2=1, sig_e=0.5, exact 8 k-shells)
+    print("\n=== (B) Physical R(k_max) Scan (N=16, exact 8 k-shells, b1=1, b2=1, sig_e=0.5, z=0 LambdaCDM) ===")
     for kmax in [0.10, 0.14, 0.20, 0.30, 0.40, 0.50]:
         sd = sigma_delta_3d(kmax)
         mk = build_grid_model(1, 16, k_max=kmax, sigma_delta_target=sd, spectrum="lcdm")
         _do_point("kmax_scan", f"kmax_{kmax:.2f}", mk, 1.0, 1.0, 0.5, seed=3000 + int(kmax * 100))
 
-    # (C) Grid-size convergence N in {8, 16, 32, 64}
-    print("\n=== (C) Grid-Size Convergence N in {8, 16, 32, 64} (eta=1.0, SNR=5, n_bins=4) ===")
+    # (C) Grid-size convergence N in {8, 16, 32, 64} at exact k-shells (4, 8, 16, 32)
+    print("\n=== (C) Grid-Size Convergence N in {8, 16, 32, 64} (eta=1.0, SNR=5, exact k-shells) ===")
     for N in [8, 16, 32, 64]:
         mN = build_grid_model(1, N, k_max=0.40, sigma_delta_target=sd_04, spectrum="lcdm")
         b1 = 1.0; b2 = 1.0 / (math.sqrt(2.0) * sd_04); sig_e = math.sqrt(2.0) * sd_04 / 5.0
         n_sk = 200 if N <= 32 else 80
-        nc_b = 30000 if N <= 32 else 20000
-        nd_b = 8000 if N <= 32 else 5000
-        _do_point("N_conv", f"conv_N{N}", mN, b1, b2, sig_e, max_npt=5 if N >= 32 else 6,
-                  n_skies=n_sk, n_cov_b=nc_b, n_dp_b=nd_b, seed=4000 + N, include_t_exch=(N <= 32))
+        nc_b = 30000 if N <= 16 else 40000
+        nd_b = 8000 if N <= 16 else 10000
+        mx = 6 if N == 8 else (5 if N == 16 else (4 if N == 32 else 3))
+        _do_point("N_conv", f"conv_N{N}", mN, b1, b2, sig_e, n_bins=None, max_npt=mx,
+                  max_npt_tuples=500, n_skies=n_sk, n_cov_b=nc_b, n_dp_b=nd_b,
+                  seed=4000 + N, include_t_exch=(N == 8))
 
-    # (D) Anti-aliased sharp-k-filtered forward model
-    print("\n=== (D) Anti-Aliased Sharp-k-Filtered Forward Model Check (N=16, eta=1.0, SNR=5) ===")
+    # (D) Anti-aliased sharp-k-filtered forward model (exact 8 k-shells)
+    print("\n=== (D) Anti-Aliased Sharp-k-Filtered Forward Model Check (N=16, exact 8 k-shells, eta=1.0, SNR=5) ===")
     aa_fwd, aa_gfwd = _make_antialiased_forward(mod16, pad=2)
     gerr = _verify_aa_grad(aa_fwd, aa_gfwd, mod16)
     print(f"  AA gradient check rel_err = {gerr:.2e}")
     b1 = 1.0; b2 = 1.0 / (math.sqrt(2.0) * sd_04); sig_e = math.sqrt(2.0) * sd_04 / 5.0
     rec_aa = _do_point("antialiased", "N16_AA_eta1_SNR5", mod16, b1, b2, sig_e,
-                       n_skies=200, n_cov_b=20000, n_dp_b=6000, seed=5000,
+                       n_bins=None, max_npt=5, max_npt_tuples=500,
+                       n_skies=200, n_cov_b=30000, n_dp_b=8000, seed=5000,
                        aa_pair=(aa_fwd, aa_gfwd), n_hmc=3)
     rec_aa["aa_grad_rel_err"] = gerr
     _save()
+
+    # (E) 1D k-bin convergence scans (P+B, P+B+T, +T_exch, +5pt, +6pt, and OCs across n_bins up to exact shells)
+    print("\n=== (E) 1D k-Bin Convergence Scans (N=16, N=32, N=64, and k_max=0.50) ===")
+    def _run_bin_scan(tag, model, b1_v, b2_v, se_v, fl_ref_shapes, bin_cfgs, seed_base):
+        rows = []
+        for nb_req, mx, mx_tup, inc_tex, nc_b, nd_b in bin_cfgs:
+            sp = build_summary_spec(
+                model, n_bins=nb_req, max_npt=mx, include_oc=True,
+                include_t_exch=inc_tex, max_npt_tuples=mx_tup,
+            )
+            sums = compute_summary_fishers_blocks(
+                model, sp, b1_v, b2_v, se_v, shapes=("local", "equilateral"),
+                n_blocks=5, n_cov_per_block=nc_b, n_deriv_pairs_per_block=nd_b,
+                batch=10000, seed=seed_base + sp["n_bins"] * 17,
+            )
+            brow = {
+                "n_bins_req": nb_req,
+                "n_bins_actual": int(sp["n_bins"]),
+                "exact_shells": bool(sp["n_bins"] == len(model["k_vals"])),
+                "n_exact_shells": int(len(model["k_vals"])),
+                "shapes": {},
+            }
+            for sh in ("local", "equilateral"):
+                sf_fl = float(fl_ref_shapes[sh]["sig_f_FL"])
+                se_sky = float(fl_ref_shapes[sh]["sig_f_FL_se_sky"])
+                se_smc = float(fl_ref_shapes[sh].get("sig_f_FL_se_smc", 0.0))
+                rel_fl = math.sqrt((se_sky / sf_fl) ** 2 + ((se_smc / sf_fl) ** 2 if math.isfinite(se_smc) else 0.0))
+                brow["shapes"][sh] = {}
+                for k, v in sums[sh].items():
+                    ss = v["sig_f"]
+                    Rv = float(ss / sf_fl) if (math.isfinite(ss) and sf_fl > 0) else float("nan")
+                    rm = v["sig_f_rel_se_mc"]
+                    brow["shapes"][sh][k] = {
+                        "D": v["D"], "rank": v["rank"], "cond": v["cond"], "hartlap": v["hartlap"],
+                        "n_cov_total": v["n_cov_total"], "n_deriv_total": v["n_deriv_total"],
+                        "sig_f": ss, "sig_f_se_mc": v["sig_f_se_mc"], "sig_f_rel_se_mc": rm,
+                        "R": Rv,
+                        "R_se_corr": float(Rv * rm) if (math.isfinite(Rv) and math.isfinite(rm)) else float("nan"),
+                        "R_se_fl": float(Rv * rel_fl) if math.isfinite(Rv) else float("nan"),
+                        "R_se_tot": float(Rv * math.sqrt(rm**2 + rel_fl**2)) if (math.isfinite(Rv) and math.isfinite(rm)) else float("nan"),
+                        "unstable": bool(v["unstable"]),
+                    }
+            rows.append(brow)
+            sl = brow["shapes"]["local"]; se_s = brow["shapes"]["equilateral"]
+            def _f(d, k):
+                if k not in d: return "-"
+                fl = "†" if d[k]["unstable"] else ""
+                return f"{d[k]['R']:.2f}±{d[k]['R_se_corr']:.2f}{fl}"
+            print(f"  [{tag:14s}] nb={brow['n_bins_actual']:2d}{' (ex)' if brow['exact_shells'] else '     '}: "
+                  f"loc PB={_f(sl,'P+B')} PBT={_f(sl,'P+B+T')} 5={_f(sl,'P+B+T+5')} OC3F={_f(sl,'OC_3rd_full')} "
+                  f"| eq PB={_f(se_s,'P+B')} PBT={_f(se_s,'P+B+T')} 5={_f(se_s,'P+B+T+5')} OC3F={_f(se_s,'OC_3rd_full')}")
+        return rows
+
+    bin_conv_1d = {}
+    # (E1) 1D N=64, k_max=0.40, eta=1.0, SNR=5 (exact = 32 shells)
+    rec64 = _find("N_conv", "conv_N64")
+    m64 = build_grid_model(1, 64, k_max=0.40, sigma_delta_target=sd_04, spectrum="lcdm")
+    b1_0 = 1.0; b2_0 = 1.0 / (math.sqrt(2.0) * sd_04); se_0 = math.sqrt(2.0) * sd_04 / 5.0
+    bin_conv_1d["N64_eta1_SNR5"] = _run_bin_scan(
+        "N64_eta1_SNR5", m64, b1_0, b2_0, se_0, rec64["shapes"],
+        [
+            (4,  6,  250, False, 30000, 8000),
+            (6,  6,  900, False, 30000, 8000),
+            (8,  5, 1100, False, 30000, 8000),
+            (12, 4,  250, False, 35000, 8000),
+            (16, 4,  250, False, 30000, 6000),
+            (None, 3, 250, False, 40000, 10000),
+        ],
+        seed_base=5640,
+    )
+    out["bin_conv_1d"] = bin_conv_1d; _save()
+
+    # (E2) 1D N=32, k_max=0.40, eta=1.0, SNR=5 (exact = 16 shells)
+    rec32 = _find("N_conv", "conv_N32")
+    m32 = build_grid_model(1, 32, k_max=0.40, sigma_delta_target=sd_04, spectrum="lcdm")
+    bin_conv_1d["N32_eta1_SNR5"] = _run_bin_scan(
+        "N32_eta1_SNR5", m32, b1_0, b2_0, se_0, rec32["shapes"],
+        [
+            (4,  5,  250, False, 30000, 8000),
+            (6,  5,  500, False, 30000, 8000),
+            (8,  5, 1100, False, 30000, 8000),
+            (12, 4,  250, False, 35000, 8000),
+            (None, 4, 250, False, 40000, 10000),
+        ],
+        seed_base=5320,
+    )
+    out["bin_conv_1d"] = bin_conv_1d; _save()
+
+    # (E3) 1D N=16 pooled 700-sky (k_max=0.40, eta=1.0, SNR=5, exact = 8 shells)
+    pooled16 = _compute_pooled_N16_repeat(out)
+    fl_pool16 = {
+        sh: {
+            "sig_f_FL": pooled16["shapes"][sh]["sig_f_FL_pooled"],
+            "sig_f_FL_se_sky": pooled16["shapes"][sh]["sig_f_FL_se_pooled"],
+            "sig_f_FL_se_smc": 0.0,
+        }
+        for sh in ("local", "equilateral")
+    }
+    bin_conv_1d["N16_eta1_SNR5_pooled"] = _run_bin_scan(
+        "N16_pooled", mod16, b1_0, b2_0, se_0, fl_pool16,
+        [
+            (4,  6, 1200, True, 30000, 8000),
+            (6,  6, 1200, True, 30000, 8000),
+            (None, 6, 1200, True, 30000, 8000),
+        ],
+        seed_base=5160,
+    )
+    out["bin_conv_1d"] = bin_conv_1d; _save()
+
+    # (E4) 1D N=16 k_max=0.50 (b1=b2=1, sig_e=0.5, eta=1.83, SNR=5.4, exact = 8 shells)
+    rec_k05 = _find("kmax_scan", "kmax_0.50")
+    mk05 = build_grid_model(1, 16, k_max=0.50, sigma_delta_target=sigma_delta_3d(0.50), spectrum="lcdm")
+    bin_conv_1d["N16_kmax0.50"] = _run_bin_scan(
+        "N16_kmax0.50", mk05, 1.0, 1.0, 0.5, rec_k05["shapes"],
+        [
+            (4,  6, 1200, True, 30000, 8000),
+            (6,  6, 1200, True, 30000, 8000),
+            (None, 6, 1200, True, 30000, 8000),
+        ],
+        seed_base=5500,
+    )
+    out["bin_conv_1d"] = bin_conv_1d; _save()
+
+    if "--ncov-check" in sys.argv:
+        print("\n=== (F) 1D N=64 Exact 32-Shell N_cov Convergence Check (D=373) ===")
+        sp32 = build_summary_spec(m64, n_bins=None, max_npt=3, include_oc=True, include_t_exch=False)
+        sfl_l = rec64["shapes"]["local"]["sig_f_FL"]
+        sfl_e = rec64["shapes"]["equilateral"]["sig_f_FL"]
+        nc_rows = []
+        for nc_b, nd_b in [(10000, 4000), (20000, 8000), (40000, 12000), (80000, 20000)]:
+            res = compute_summary_fishers_blocks(
+                m64, sp32, b1_0, b2_0, se_0, shapes=("local", "equilateral"),
+                n_blocks=5, n_cov_per_block=nc_b, n_deriv_pairs_per_block=nd_b,
+                batch=10000, seed=9100 + nc_b,
+            )
+            row = {"n_cov_total": 5 * nc_b, "n_deriv_total": 10 * nd_b}
+            for k in ("P+B", "OC_3rd_full"):
+                vl = res["local"][k]; ve = res["equilateral"][k]
+                row[k] = {
+                    "D": vl["D"], "hartlap": vl["hartlap"], "cond": vl["cond"],
+                    "R_loc": vl["sig_f"] / sfl_l, "se_loc": vl["sig_f_se_mc"] / sfl_l,
+                    "R_eq": ve["sig_f"] / sfl_e, "se_eq": ve["sig_f_se_mc"] / sfl_e,
+                }
+            nc_rows.append(row)
+        out["ncov_conv_1d_N64"] = nc_rows
+        _save()
 
     print(f"\nSaved {out_path} in {time.time()-t0:.1f}s")
 
