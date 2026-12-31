@@ -113,7 +113,100 @@ EOF
 --N 600  --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.0 --alpha_r -0.025 --kappa 0.20 --rc 22 --hard_core 0 --K_rep 2500 --t_eq 25 --t_run 25 --dt 2e-4 --seed 2
 --N 600  --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.0 --alpha_r -0.025 --kappa 0.20 --rc 22 --hard_core 0 --K_rep 2500 --t_eq 25 --t_run 25 --dt 2e-4 --seed 3
 EOF
+
+  echo "=== 5. Run full Batch 3 (alpha_t & h/a sensitivity, recalibration, and 3-seed phi=0.05 speed confirmation) ==="
+  rm -f data/batch3_sensitivity.jsonl data/batch3_speed_seeds.jsonl
+  cat << 'EOF' | xargs -P 2 -I{} bash -c "./sim_janus {} >> data/batch3_sensitivity.jsonl"
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.000 --alpha_r -0.025 --kappa 0.20 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 1
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.000 --alpha_r -0.025 --kappa 0.20 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 2
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.000 --alpha_r -0.025 --kappa 0.20 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 3
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.333 --alpha_r -0.025 --kappa 0.20 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 1
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.333 --alpha_r -0.025 --kappa 0.20 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 2
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.333 --alpha_r -0.025 --kappa 0.20 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 3
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.500 --alpha_r -0.025 --kappa 0.20 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 1
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.500 --alpha_r -0.025 --kappa 0.20 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 2
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.500 --alpha_r -0.025 --kappa 0.20 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 3
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.000 --alpha_r -0.025 --kappa 0.20 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 1
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.000 --alpha_r -0.025 --kappa 0.20 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 2
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.000 --alpha_r -0.025 --kappa 0.20 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 3
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.500 --alpha_r -0.025 --kappa 0.20 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 1
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.500 --alpha_r -0.025 --kappa 0.20 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 2
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.500 --alpha_r -0.025 --kappa 0.20 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 3
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 3.000 --alpha_r -0.025 --kappa 0.20 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 1
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 3.000 --alpha_r -0.025 --kappa 0.20 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 2
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 3.000 --alpha_r -0.025 --kappa 0.20 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 3
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.000 --alpha_r -0.025 --kappa 0.20 --h 1.05 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 1
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.000 --alpha_r -0.025 --kappa 0.20 --h 1.05 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 2
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.000 --alpha_r -0.025 --kappa 0.20 --h 1.05 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 3
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.000 --alpha_r -0.025 --kappa 0.20 --h 1.50 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 1
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.000 --alpha_r -0.025 --kappa 0.20 --h 1.50 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 2
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.000 --alpha_r -0.025 --kappa 0.20 --h 1.50 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 3
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.000 --alpha_r -0.025 --kappa 0.20 --h 2.00 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 1
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.000 --alpha_r -0.025 --kappa 0.20 --h 2.00 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 2
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.000 --alpha_r -0.025 --kappa 0.20 --h 2.00 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 3
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 3.000 --alpha_r -0.025 --kappa 0.35 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 1
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 3.000 --alpha_r -0.025 --kappa 0.35 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 2
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 3.000 --alpha_r -0.025 --kappa 0.35 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 3
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 3.000 --alpha_r -0.075 --kappa 0.20 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 1
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 3.000 --alpha_r -0.075 --kappa 0.20 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 2
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 3.000 --alpha_r -0.075 --kappa 0.20 --h 1.15 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 3
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.000 --alpha_r -0.005 --kappa 0.05 --h 1.15 --slab_H 400 --fft_M 64 --fft_stride 5 --t_eq 25 --t_run 25 --dt 8e-4 --seed 1
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.000 --alpha_r -0.005 --kappa 0.05 --h 1.15 --slab_H 400 --fft_M 64 --fft_stride 5 --t_eq 25 --t_run 25 --dt 8e-4 --seed 2
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.000 --alpha_r -0.005 --kappa 0.05 --h 1.15 --slab_H 400 --fft_M 64 --fft_stride 5 --t_eq 25 --t_run 25 --dt 8e-4 --seed 3
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.000 --alpha_r -0.012 --kappa 0.10 --h 1.15 --slab_H 400 --fft_M 64 --fft_stride 5 --t_eq 25 --t_run 25 --dt 8e-4 --seed 1
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.000 --alpha_r -0.012 --kappa 0.10 --h 1.15 --slab_H 400 --fft_M 64 --fft_stride 5 --t_eq 25 --t_run 25 --dt 8e-4 --seed 2
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.000 --alpha_r -0.012 --kappa 0.10 --h 1.15 --slab_H 400 --fft_M 64 --fft_stride 5 --t_eq 25 --t_run 25 --dt 8e-4 --seed 3
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.000 --alpha_r -0.010 --kappa 0.075 --h 1.15 --slab_H 400 --fft_M 64 --fft_stride 5 --t_eq 25 --t_run 25 --dt 8e-4 --seed 1
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.000 --alpha_r -0.010 --kappa 0.075 --h 1.15 --slab_H 400 --fft_M 64 --fft_stride 5 --t_eq 25 --t_run 25 --dt 8e-4 --seed 2
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.000 --alpha_r -0.010 --kappa 0.075 --h 1.15 --slab_H 400 --fft_M 64 --fft_stride 5 --t_eq 25 --t_run 25 --dt 8e-4 --seed 3
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.000 --alpha_r -0.006 --kappa 0.075 --h 1.15 --slab_H 400 --fft_M 64 --fft_stride 5 --t_eq 25 --t_run 25 --dt 8e-4 --seed 1
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.000 --alpha_r -0.006 --kappa 0.075 --h 1.15 --slab_H 400 --fft_M 64 --fft_stride 5 --t_eq 25 --t_run 25 --dt 8e-4 --seed 2
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.000 --alpha_r -0.006 --kappa 0.075 --h 1.15 --slab_H 400 --fft_M 64 --fft_stride 5 --t_eq 25 --t_run 25 --dt 8e-4 --seed 3
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.000 --alpha_r -0.012 --kappa 0.085 --h 1.15 --slab_H 400 --fft_M 64 --fft_stride 5 --t_eq 25 --t_run 25 --dt 8e-4 --seed 1
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.000 --alpha_r -0.012 --kappa 0.085 --h 1.15 --slab_H 400 --fft_M 64 --fft_stride 5 --t_eq 25 --t_run 25 --dt 8e-4 --seed 2
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.000 --alpha_r -0.012 --kappa 0.085 --h 1.15 --slab_H 400 --fft_M 64 --fft_stride 5 --t_eq 25 --t_run 25 --dt 8e-4 --seed 3
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.000 --alpha_r -0.012 --kappa 0.088 --h 1.15 --slab_H 400 --fft_M 64 --fft_stride 5 --t_eq 25 --t_run 25 --dt 8e-4 --seed 1
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.000 --alpha_r -0.012 --kappa 0.088 --h 1.15 --slab_H 400 --fft_M 64 --fft_stride 5 --t_eq 25 --t_run 25 --dt 8e-4 --seed 2
+--N 600 --phi 0.09 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 1.000 --alpha_r -0.012 --kappa 0.088 --h 1.15 --slab_H 400 --fft_M 64 --fft_stride 5 --t_eq 25 --t_run 25 --dt 8e-4 --seed 3
+EOF
+
+  cat << 'EOF' | xargs -P 2 -I{} bash -c "./sim_janus {} >> data/batch3_speed_seeds.jsonl"
+--N 1000 --phi 0.05 --Pe 0.0  --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.0 --alpha_r -0.025 --kappa 0.20 --rc 22 --t_eq 20 --t_run 25 --dt 1e-3 --seed 2
+--N 1000 --phi 0.05 --Pe 0.0  --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.0 --alpha_r -0.025 --kappa 0.20 --rc 22 --t_eq 20 --t_run 25 --dt 1e-3 --seed 3
+--N 1000 --phi 0.05 --Pe 7.3  --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.0 --alpha_r -0.025 --kappa 0.20 --rc 22 --t_eq 25 --t_run 25 --dt 1e-3 --seed 2
+--N 1000 --phi 0.05 --Pe 7.3  --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.0 --alpha_r -0.025 --kappa 0.20 --rc 22 --t_eq 25 --t_run 25 --dt 1e-3 --seed 3
+--N 1000 --phi 0.05 --Pe 14.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.0 --alpha_r -0.025 --kappa 0.20 --rc 22 --t_eq 25 --t_run 25 --dt 1e-3 --seed 2
+--N 1000 --phi 0.05 --Pe 14.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.0 --alpha_r -0.025 --kappa 0.20 --rc 22 --t_eq 25 --t_run 25 --dt 1e-3 --seed 3
+--N 1000 --phi 0.05 --Pe 21.8 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.0 --alpha_r -0.025 --kappa 0.20 --rc 22 --t_eq 25 --t_run 30 --dt 1e-3 --seed 3
+--N 1000 --phi 0.05 --Pe 29.1 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.0 --alpha_r -0.025 --kappa 0.20 --rc 22 --t_eq 25 --t_run 25 --dt 1e-3 --seed 2
+--N 1000 --phi 0.05 --Pe 29.1 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.0 --alpha_r -0.025 --kappa 0.20 --rc 22 --t_eq 25 --t_run 25 --dt 1e-3 --seed 3
+--N 1000 --phi 0.05 --Pe 43.6 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.0 --alpha_r -0.025 --kappa 0.20 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 2
+--N 1000 --phi 0.05 --Pe 43.6 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.0 --alpha_r -0.025 --kappa 0.20 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 3
+--N 1000 --phi 0.05 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.0 --alpha_r -0.025 --kappa 0.20 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 2
+--N 1000 --phi 0.05 --Pe 62.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.0 --alpha_r -0.025 --kappa 0.20 --rc 22 --t_eq 25 --t_run 25 --dt 8e-4 --seed 3
+--N 1000 --phi 0.05 --Pe 7.3  --d_eff 2.6 --cl_rc 3.1 --alpha_t 3.0 --alpha_r -0.025 --kappa 0.35 --rc 22 --t_eq 25 --t_run 25 --dt 1e-3 --seed 1
+--N 1000 --phi 0.05 --Pe 7.3  --d_eff 2.6 --cl_rc 3.1 --alpha_t 3.0 --alpha_r -0.025 --kappa 0.35 --rc 22 --t_eq 25 --t_run 25 --dt 1e-3 --seed 2
+--N 1000 --phi 0.05 --Pe 7.3  --d_eff 2.6 --cl_rc 3.1 --alpha_t 3.0 --alpha_r -0.025 --kappa 0.35 --rc 22 --t_eq 25 --t_run 25 --dt 1e-3 --seed 3
+--N 1000 --phi 0.05 --Pe 14.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 3.0 --alpha_r -0.025 --kappa 0.35 --rc 22 --t_eq 25 --t_run 25 --dt 1e-3 --seed 1
+--N 1000 --phi 0.05 --Pe 14.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 3.0 --alpha_r -0.025 --kappa 0.35 --rc 22 --t_eq 25 --t_run 25 --dt 1e-3 --seed 2
+--N 1000 --phi 0.05 --Pe 14.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 3.0 --alpha_r -0.025 --kappa 0.35 --rc 22 --t_eq 25 --t_run 25 --dt 1e-3 --seed 3
+--N 1000 --phi 0.05 --Pe 21.8 --d_eff 2.6 --cl_rc 3.1 --alpha_t 3.0 --alpha_r -0.025 --kappa 0.35 --rc 22 --t_eq 25 --t_run 25 --dt 1e-3 --seed 1
+--N 1000 --phi 0.05 --Pe 21.8 --d_eff 2.6 --cl_rc 3.1 --alpha_t 3.0 --alpha_r -0.025 --kappa 0.35 --rc 22 --t_eq 25 --t_run 25 --dt 1e-3 --seed 2
+--N 1000 --phi 0.05 --Pe 21.8 --d_eff 2.6 --cl_rc 3.1 --alpha_t 3.0 --alpha_r -0.025 --kappa 0.35 --rc 22 --t_eq 25 --t_run 25 --dt 1e-3 --seed 3
+--N 1000 --phi 0.05 --Pe 29.1 --d_eff 2.6 --cl_rc 3.1 --alpha_t 3.0 --alpha_r -0.025 --kappa 0.35 --rc 22 --t_eq 25 --t_run 25 --dt 1e-3 --seed 1
+--N 1000 --phi 0.05 --Pe 29.1 --d_eff 2.6 --cl_rc 3.1 --alpha_t 3.0 --alpha_r -0.025 --kappa 0.35 --rc 22 --t_eq 25 --t_run 25 --dt 1e-3 --seed 2
+--N 1000 --phi 0.05 --Pe 29.1 --d_eff 2.6 --cl_rc 3.1 --alpha_t 3.0 --alpha_r -0.025 --kappa 0.35 --rc 22 --t_eq 25 --t_run 25 --dt 1e-3 --seed 3
+EOF
+
+  rm -f data/batch3_persist.jsonl
+  cat << 'EOF' | xargs -P 2 -I{} bash -c "./sim_janus {} >> data/batch3_persist.jsonl"
+--N 1000 --phi 0.05 --Pe 0.0  --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.0 --alpha_r -0.025 --kappa 0.20 --rc 22 --t_eq 20 --t_run 30 --dt 1e-3 --sample_dt 0.15 --kin_lag 0.125 --seed 1 --out_prefix data/pers_v0
+--N 1000 --phi 0.05 --Pe 7.3  --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.0 --alpha_r -0.025 --kappa 0.20 --rc 22 --t_eq 25 --t_run 30 --dt 1e-3 --sample_dt 0.15 --kin_lag 0.125 --seed 1 --out_prefix data/pers_v1
+--N 1000 --phi 0.05 --Pe 14.5 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.0 --alpha_r -0.025 --kappa 0.20 --rc 22 --t_eq 25 --t_run 30 --dt 1e-3 --sample_dt 0.15 --kin_lag 0.125 --seed 1 --out_prefix data/pers_v2
+--N 1000 --phi 0.05 --Pe 21.8 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.0 --alpha_r -0.025 --kappa 0.20 --rc 22 --t_eq 25 --t_run 30 --dt 1e-3 --sample_dt 0.15 --kin_lag 0.125 --seed 1 --out_prefix data/pers_v3
+--N 1000 --phi 0.05 --Pe 29.1 --d_eff 2.6 --cl_rc 3.1 --alpha_t 2.0 --alpha_r -0.025 --kappa 0.20 --rc 22 --t_eq 25 --t_run 30 --dt 1e-3 --sample_dt 0.15 --kin_lag 0.125 --seed 1 --out_prefix data/pers_v4
+EOF
 fi
 
-echo "=== 5. Run analytical & statistical verification ==="
+echo "=== 6. Run analytical & statistical verification ==="
 python3 analyze_results.py

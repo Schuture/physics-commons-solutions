@@ -32,12 +32,12 @@ struct Params {
     double K_rep = 800.0;       // Harmonic stiffness if hard_core == 0
     int hard_core = 1;          // 1: exact symmetric hard-disk overlap projection (conserves cluster P and L)
     double eps_vdw_kT = 0.0;    // Residual LJ attraction depth in units of k_B T (= Dt)
-    double alpha_t = 2.0;       // Translational phoretic coupling (2.0 = Anderson exact, 4/3 = no field deform, 0 = off)
+    double alpha_t = 2.0;       // Translational phoretic coupling (2.0 = ideal Anderson autophoresis, unmeasured; 4/3 = no field deform; 0 = off)
     double alpha_osm = 0.0;     // Wall chemo-osmotic translational coupling (adds to translation only, zero torque)
     double alpha_r = 0.0;       // Rotational phoretic mobility contrast mu_r = (mu_C-mu_N)/(mu_C+mu_N); <0 = repulsive torque
     double kappa = 0.35;        // Inverse chemical screening length kappa * a (0 = unscreened, use slab_H > 0)
     double Lambda_c = 1.0;      // Wall chemical reflection coefficient (1 = no-flux glass, 0 = permeable, -1 = absorbing)
-    double h = 1.15;            // Particle center height above no-flux wall z = 0 (units of a)
+    double h = 1.15;            // Assumed particle center height above no-flux wall z = 0 (units of a, unmeasured)
     double rc = 18.0;           // Cutoff radius for screened phoretic interactions (units of a)
     int exact_images = 0;       // 1: exact O(N^2) 3x3 periodic image sum (for convergence test); 0: cell list
     double slab_H = 0.0;        // If > 0: exact 3D slab Green's function (no-flux z=0, reservoir z=H) via 2D FFT Ewald
@@ -1165,7 +1165,7 @@ int main(int argc, char** argv) {
 
     // Print concise JSON summary to stdout
     printf("{\"N\":%d,\"L\":%.4f,\"phi\":%.4f,\"Pe\":%.3f,\"v0_ums\":%.3f,"
-           "\"d_eff\":%.3f,\"K_rep\":%.1f,\"min_r\":%.3f,\"kappa\":%.4f,\"Lambda_c\":%.2f,\"alpha_t\":%.3f,\"alpha_osm\":%.3f,\"alpha_r\":%.4f,"
+           "\"d_eff\":%.3f,\"K_rep\":%.1f,\"min_r\":%.3f,\"kappa\":%.4f,\"Lambda_c\":%.2f,\"h\":%.3f,\"alpha_t\":%.3f,\"alpha_osm\":%.3f,\"alpha_r\":%.4f,"
            "\"eps_vdw_kT\":%.3f,\"beta_dep\":%.3f,\"hi_sq\":%d,\"beta_sq\":%.2f,\"slab_H\":%.1f,"
            "\"dt\":%.6f,\"rc\":%.2f,\"exact_images\":%d,\"seed\":%d,\"n_samples\":%lld,"
            "\"Sw\":%.4f,\"std_Sw\":%.4f,\"Nge1\":%.4f,\"Nge3\":%.4f,\"Smax\":%.3f,"
@@ -1173,7 +1173,7 @@ int main(int argc, char** argv) {
            "\"Rv_all\":%.4f,\"ROm_all\":%.4f,\"Rv_det\":%.4f,\"ROm_det\":%.4f,\"Rv_int\":%.4f,\"ROm_int\":%.4f,\"kcnt\":%lld,"
            "\"m1_perim\":%.4f,\"m2_perim\":%.4f,\"eta_core\":%.4f,\"eta_perim\":%.4f,\"delta_geom\":%.4f}\n",
            N, L, P.phi, P.Pe, P.Pe / 7.272727,
-           P.d_eff, P.K_rep, min_r_seen, P.kappa, P.Lambda_c, P.alpha_t, P.alpha_osm, P.alpha_r,
+           P.d_eff, P.K_rep, min_r_seen, P.kappa, P.Lambda_c, P.h, P.alpha_t, P.alpha_osm, P.alpha_r,
            P.eps_vdw_kT, P.beta_dep, P.hi_sq, P.beta_sq, P.slab_H,
            P.dt, P.rc, P.exact_images, P.seed, n_samples,
            mean_Sw, std_Sw, mean_Nge1, mean_Nge3, mean_Smax,

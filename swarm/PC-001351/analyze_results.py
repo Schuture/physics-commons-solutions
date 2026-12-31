@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
 analyze_results.py
-Analytical theory verification (Kinematic Discrimination Theorem, Lorentz-reciprocal
-Swan-Brady Rotne-Prager-Blake hydrodynamic raft mobility, rim escape-cone balance,
-and Ginot monomer-exchange speed scaling) + complete statistical analysis of
-sim_janus simulation outputs in data/.
+Analytical theory verification (Independent-Orientation Kinematic Relations,
+Lorentz-reciprocal Swan-Brady Rotne-Prager-Blake hydrodynamic raft mobility,
+rim escape-cone balance, and Ginot monomer-exchange speed scaling) + complete
+statistical analysis of sim_janus simulation outputs in data/.
 
 Run:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
@@ -129,9 +129,9 @@ def load_jsonl(path):
 
 def main():
     print("=========================================================================")
-    print("1. ANALYTICAL KINEMATIC DISCRIMINATION THEOREM & RIM ESCAPE-CONE BALANCE")
+    print("1. INDEPENDENT-ORIENTATION KINEMATIC RELATIONS & RIM ESCAPE-CONE BALANCE")
     print("=========================================================================")
-    print("\n--- 1A. Von Mises (2D) & Langevin (3D) Perimeter Polarization Bounds ---")
+    print("\n--- 1A. Von Mises (2D) & Langevin (3D) Independent-Orientation Baseline ---")
     print(f"{'lam':>5s} | {'m1_2D':>6s} {'Rv_p(2D)':>8s} {'ROm_p(2D)':>9s} | {'Rv_N12':>7s} {'ROm_N12':>8s} | {'Rv_p(3D)':>8s} {'ROm_p(3D)':>9s}")
     # For compact disk N=12: Phi_p ~ 0.72, w_p ~ 0.88
     Phi_p12, w_p12 = 0.72, 0.88
@@ -225,11 +225,20 @@ def main():
     print(f"  Langevin steady state: m1={np.mean(np.cos(ths)):+.4f} (von Mises {float(iv(1, lam_chk)/iv(0, lam_chk)):+.4f}), "
           f"m2={np.mean(np.cos(2*ths)):+.4f} (von Mises {float(iv(2, lam_chk)/iv(0, lam_chk)):+.4f})")
 
-    print("\n--- 1B. Rim Inward Phoretic Pull Gamma(N) = v_ph(rim)/v0 (d=2.6a, alpha_t=2, h=1.15a) ---")
+    print("\n--- 1B. Rim Inward Phoretic Pull Gamma(N) = v_ph(rim)/v0 (d=2.6a; assumed alpha_t=2, h=1.15a) ---")
     print(f"{'kap':>5s} {'Lc':>4s} | {'N=3':>6s} {'N=7':>6s} {'N=12':>6s} {'N=20':>6s} {'N=37':>6s} {'N=61':>6s} {'N=100':>6s}")
     for kap, lc in [(0.0, 1.0), (0.12, 1.0), (0.20, 1.0), (0.20, 0.0), (0.20, -1.0), (0.35, 1.0), (0.50, 1.0), (0.60, 1.0)]:
         vals = [rim_phoretic_ratio(n, kap, spacing=2.6, h=1.15, Lambda_c=lc) for n in [3, 7, 12, 20, 37, 61, 100]]
         print(f"{kap:5.2f} {lc:4.1f} | " + " ".join(f"{v:6.3f}" for v in vals))
+
+    print("\n--- 1B-ii. Sensitivity of Rim Pull Gamma(N) to Assumed alpha_t and h/a (kap=0.20, Lc=1.0) ---")
+    print(f"{'param':>13s} | {'N=3':>6s} {'N=7':>6s} {'N=12':>6s} {'N=20':>6s} {'N=37':>6s} {'N=61':>6s} {'N=100':>6s}")
+    for at in [1.0, 4.0 / 3.0, 1.5, 2.0, 2.5, 3.0]:
+        vals = [rim_phoretic_ratio(n, 0.20, spacing=2.6, h=1.15, Lambda_c=1.0, alpha_t=at) for n in [3, 7, 12, 20, 37, 61, 100]]
+        print(f"at={at:5.3f},h=1.15 | " + " ".join(f"{v:6.3f}" for v in vals))
+    for h_val in [1.05, 1.15, 1.50, 2.00, 3.00]:
+        vals = [rim_phoretic_ratio(n, 0.20, spacing=2.6, h=h_val, Lambda_c=1.0, alpha_t=2.0) for n in [3, 7, 12, 20, 37, 61, 100]]
+        print(f"at=2.00,h={h_val:4.2f} | " + " ".join(f"{v:6.3f}" for v in vals))
 
     print("\n--- 1C. Ideal Rafts Swan-Brady RPB Force-Free vs Externally Forced (spacing=2.6a) ---")
     print(f"{'h/a':>5s} {'geom':>10s} {'N':>3s} | {'eigmin':>7s} {'zeta_T':>7s} {'Rv_ext':>7s} {'Rv_FF':>7s} {'ROm_FF':>7s} | {'res_ME':>8s} {'res_MT':>8s}")
@@ -279,19 +288,127 @@ def main():
             for k in ["Sw", "Nge1", "Nge3", "Smax", "fcl3", "fcl10", "Q", "Rv_all", "ROm_all", "Rv_int", "ROm_int", "m1_perim", "m2_perim"]:
                 arr = np.array([r[k] for r in g_seeds])
                 print(f"  {k:>10s} = {arr.mean():.4f} +/- {arr.std(ddof=1)/np.sqrt(len(arr)):.4f} (SE)")
-        # Linear fit to Theurkauff speed curve at phi=0.05 over v0 in [0, 4.0] um/s
-        t_rows = [r for r in b1 if abs(r["phi"] - 0.05) < 1e-4 and r["v0_ums"] <= 4.1]
-        if t_rows:
-            v0s = np.array([r["v0_ums"] for r in t_rows])
-            sws = np.array([r["Sw"] for r in t_rows])
-            ng3 = np.array([r["Nge3"] for r in t_rows])
-            p_sw = np.polyfit(v0s, sws, 1)
-            r2_sw = 1.0 - np.sum((sws - np.polyval(p_sw, v0s))**2) / np.sum((sws - sws.mean())**2)
-            p_n3 = np.polyfit(v0s, ng3, 1)
-            r2_n3 = 1.0 - np.sum((ng3 - np.polyval(p_n3, v0s))**2) / np.sum((ng3 - ng3.mean())**2)
-            print(f"\nTheurkauff linear speed fit (phi=0.05, v0 in [0, 4.0] um/s):")
-            print(f"  Sw(v0)   = {p_sw[1]:.3f} + {p_sw[0]:.3f} * v0  (R^2 = {r2_sw:.4f})")
-            print(f"  Nge3(v0) = {p_n3[1]:.3f} + {p_n3[0]:.3f} * v0  (R^2 = {r2_n3:.4f})")
+        # Linear fits to Theurkauff speed curve at phi=0.05 (primary comparison: <N>_(>=3), matching N >= 3)
+        def _linfit(rows_sub, field):
+            v = np.array([r["v0_ums"] for r in rows_sub], dtype=float)
+            y = np.array([r[field] for r in rows_sub], dtype=float)
+            p = np.polyfit(v, y, 1)
+            r2 = 1.0 - np.sum((y - np.polyval(p, v))**2) / np.sum((y - y.mean())**2)
+            return p[1], p[0], r2
+
+        t_rows_04 = [r for r in b1 if abs(r["phi"] - 0.05) < 1e-4 and r["v0_ums"] <= 4.1]
+        t_rows_14 = [r for r in b1 if abs(r["phi"] - 0.05) < 1e-4 and 0.5 <= r["v0_ums"] <= 4.1]
+        if t_rows_04:
+            print("\nTheurkauff speed fits at phi=0.05 (batch1_main.jsonl; Theurkauff N>=3 measured slope = 1.6 s/um):")
+            for label, sub in [("v0 in [0, 4.0] um/s (all runs)", t_rows_04), ("v0 in [1, 4.0] um/s (active runs)", t_rows_14)]:
+                a_n3, b_n3, r2_n3 = _linfit(sub, "Nge3")
+                a_sw, b_sw, r2_sw = _linfit(sub, "Sw")
+                print(f"  {label}:")
+                print(f"    <N>_(>=3)(v0) = {a_n3:.3f} + {b_n3:.3f} * v0  (R^2 = {r2_n3:.4f}; {b_n3/1.6:.2f}x Theurkauff 1.6 s/um)")
+                print(f"    Sw(v0) [wt.]  = {a_sw:.3f} + {b_sw:.3f} * v0  (R^2 = {r2_sw:.4f}; secondary weight average)")
+            # Per-speed means for phi=0.05 (and combined 3-seed confirmation if batch3_speed_seeds.jsonl exists)
+            b3_spd = load_jsonl(os.path.join(DATA, "batch3_speed_seeds.jsonl"))
+            all_05 = [r for r in b1 if abs(r["phi"] - 0.05) < 1e-4] + [
+                r for r in b3_spd if abs(r["phi"] - 0.05) < 1e-4 and abs(r["alpha_t"] - 2.0) < 1e-3 and abs(r["kappa"] - 0.20) < 1e-3
+            ]
+            if b3_spd:
+                by_v = {}
+                for r in all_05:
+                    by_v.setdefault(round(r["Pe"], 1), []).append(r)
+                print("\n  3-seed confirmation of phi=0.05 speed curve (alpha_t=2.0, kap=0.20; batch1_main + batch3_speed_seeds):")
+                print(f"  {'v0':>5s} {'Pe':>5s} {'ns':>2s} | {'<N>_(>=3) (mean+/-SE)':>21s} | {'Sw (mean+/-SE)':>16s} | {'fcl3':>6s} {'fcl10':>6s}")
+                avg_rows = []
+                for pe_k in sorted(by_v):
+                    rs = by_v[pe_k]
+                    ns = len(rs)
+                    v_m = np.mean([x["v0_ums"] for x in rs])
+                    n3_arr = np.array([x["Nge3"] for x in rs])
+                    sw_arr = np.array([x["Sw"] for x in rs])
+                    f3_m = np.mean([x["fcl3"] for x in rs])
+                    f10_m = np.mean([x["fcl10"] for x in rs])
+                    n3_se = n3_arr.std(ddof=1) / np.sqrt(ns) if ns > 1 else 0.0
+                    sw_se = sw_arr.std(ddof=1) / np.sqrt(ns) if ns > 1 else 0.0
+                    print(f"  {v_m:5.2f} {pe_k:5.1f} {ns:2d} | {n3_arr.mean():8.3f} +/- {n3_se:<8.3f} | {sw_arr.mean():6.3f} +/- {sw_se:<6.3f} | {f3_m:6.3f} {f10_m:6.3f}")
+                    avg_rows.append({"v0_ums": v_m, "Nge3": float(n3_arr.mean()), "Sw": float(sw_arr.mean())})
+                for label, sub in [
+                    ("3-seed per-speed mean [0, 4.0]", [r for r in avg_rows if r["v0_ums"] <= 4.1]),
+                    ("3-seed per-speed mean [1, 4.0]", [r for r in avg_rows if 0.5 <= r["v0_ums"] <= 4.1]),
+                ]:
+                    a_n3, b_n3, r2_n3 = _linfit(sub, "Nge3")
+                    a_sw, b_sw, r2_sw = _linfit(sub, "Sw")
+                    print(f"    {label}: <N>_(>=3) = {a_n3:.3f} + {b_n3:.3f}*v0 (R^2={r2_n3:.4f}, {b_n3/1.6:.2f}x 1.6); Sw = {a_sw:.3f} + {b_sw:.3f}*v0 (R^2={r2_sw:.4f})")
+
+                # Also check recalibrated (alpha_t=3.0, kap=0.35) speed curve at phi=0.05 if present
+                recal_05 = [
+                    r for r in b3_spd if abs(r["phi"] - 0.05) < 1e-4 and abs(r["alpha_t"] - 3.0) < 1e-3 and abs(r["kappa"] - 0.35) < 1e-3
+                ]
+                if recal_05:
+                    by_vr = {}
+                    for r in recal_05:
+                        by_vr.setdefault(round(r["Pe"], 1), []).append(r)
+                    # Add passive v0=0 hard-disk reference (identical at Pe=0)
+                    pass0 = [r for r in all_05 if r["Pe"] == 0.0]
+                    print("\n  Recalibrated (alpha_t=3.0, kap=0.35, ar=-0.025) phi=0.05 speed curve (3 seeds each):")
+                    avg_rec = [{"v0_ums": 0.0, "Nge3": float(np.mean([x["Nge3"] for x in pass0])), "Sw": float(np.mean([x["Sw"] for x in pass0]))}]
+                    for pe_k in sorted(by_vr):
+                        rs = by_vr[pe_k]
+                        ns = len(rs)
+                        v_m = np.mean([x["v0_ums"] for x in rs])
+                        n3_arr = np.array([x["Nge3"] for x in rs])
+                        sw_arr = np.array([x["Sw"] for x in rs])
+                        n3_se = n3_arr.std(ddof=1) / np.sqrt(ns) if ns > 1 else 0.0
+                        sw_se = sw_arr.std(ddof=1) / np.sqrt(ns) if ns > 1 else 0.0
+                        print(f"  {v_m:5.2f} {pe_k:5.1f} {ns:2d} | {n3_arr.mean():8.3f} +/- {n3_se:<8.3f} | {sw_arr.mean():6.3f} +/- {sw_se:<6.3f}")
+                        avg_rec.append({"v0_ums": v_m, "Nge3": float(n3_arr.mean()), "Sw": float(sw_arr.mean())})
+                    for label, sub in [
+                        ("recal [0, 4.0]", avg_rec),
+                        ("recal [1, 4.0]", [r for r in avg_rec if r["v0_ums"] >= 0.5]),
+                    ]:
+                        a_n3, b_n3, r2_n3 = _linfit(sub, "Nge3")
+                        a_sw, b_sw, r2_sw = _linfit(sub, "Sw")
+                        print(f"    {label}: <N>_(>=3) = {a_n3:.3f} + {b_n3:.3f}*v0 (R^2={r2_n3:.4f}, {b_n3/1.6:.2f}x 1.6); Sw = {a_sw:.3f} + {b_sw:.3f}*v0 (R^2={r2_sw:.4f})")
+        # Also report phi=0.09 speed curve fit (both <N>_(>=3) and Sw)
+        g_rows = [r for r in b1 if abs(r["phi"] - 0.09) < 1e-4 and r["N"] == 1000]
+        if g_rows:
+            by_v9 = {}
+            for r in g_rows:
+                by_v9.setdefault(round(r["Pe"], 1), []).append(r)
+            avg09 = [{"v0_ums": float(np.mean([x["v0_ums"] for x in rs])),
+                      "Nge3": float(np.mean([x["Nge3"] for x in rs])),
+                      "Sw": float(np.mean([x["Sw"] for x in rs]))} for _, rs in sorted(by_v9.items())]
+            a_n3, b_n3, r2_n3 = _linfit(avg09, "Nge3")
+            a_sw, b_sw, r2_sw = _linfit(avg09, "Sw")
+            print(f"\nGinot speed fit at phi=0.09 (v0 in [1.8, 8.6] um/s, N=1000):")
+            print(f"  <N>_(>=3)(v0) = {a_n3:.3f} + {b_n3:.3f} * v0  (R^2 = {r2_n3:.4f})")
+            print(f"  Sw(v0) [wt.]  = {a_sw:.3f} + {b_sw:.3f} * v0  (R^2 = {r2_sw:.4f})")
+
+        # 1-second kinetic-persistence check at phi=0.05 (kin_lag = 0.125 tau_r = 1.0 s)
+        pers_specs = [(0.0, "pers_v0"), (1.004, "pers_v1"), (1.994, "pers_v2"), (2.998, "pers_v3"), (4.001, "pers_v4")]
+        if all(os.path.exists(os.path.join(DATA, f"{p}_csd.txt")) for _, p in pers_specs):
+            print("\n  1-second kinetic-persistence check at phi=0.05 (kin_lag = 0.125 tau_r = 1.0 s):")
+            print(f"  {'v0':>5s} | {'<N>_(>=3) inst':>14s} {'<N>_(>=3) 1s-core':>17s} {'<N>_(>=3) 1s-same':>17s} | {'surv_core':>9s} {'surv_same':>9s}")
+            prows = []
+            for v0_p, pref in pers_specs:
+                dat = np.loadtxt(os.path.join(DATA, f"{pref}_csd.txt"))
+                if dat.ndim == 1:
+                    dat = dat[None, :]
+                sub = dat[dat[:, 0] >= 3]
+                ns_p = sub[:, 0]
+                cnt_i = sub[:, 1]
+                rcnt = sub[:, 3]
+                rsame = rcnt * sub[:, 6]
+                n_inst = float(np.sum(ns_p * cnt_i) / np.sum(cnt_i)) if np.sum(cnt_i) > 0 else 0.0
+                n_core = float(np.sum(ns_p * rcnt) / np.sum(rcnt)) if np.sum(rcnt) > 0 else 0.0
+                n_same = float(np.sum(ns_p * rsame) / np.sum(rsame)) if np.sum(rsame) > 0 else 0.0
+                sc = float(np.sum(rcnt) / np.sum(cnt_i)) if np.sum(cnt_i) > 0 else 0.0
+                ss = float(np.sum(rsame) / np.sum(cnt_i)) if np.sum(cnt_i) > 0 else 0.0
+                print(f"  {v0_p:5.2f} | {n_inst:14.3f} {n_core:17.3f} {n_same:17.3f} | {sc:9.3f} {ss:9.3f}")
+                prows.append({"v0_ums": v0_p, "inst": n_inst, "core": n_core, "same": n_same})
+            for label, subp in [("1s-persist [0, 4.0]", prows), ("1s-persist [1, 4.0]", [x for x in prows if x["v0_ums"] >= 0.5])]:
+                ai, bi, r2i = _linfit(subp, "inst")
+                ac, bc, r2c = _linfit(subp, "core")
+                as_, bs_, r2s = _linfit(subp, "same")
+                print(f"    {label}: inst={ai:.2f}+{bi:.3f}*v0 (R2={r2i:.3f}), 1s-core={ac:.2f}+{bc:.3f}*v0 (R2={r2c:.3f}, {bc/1.6:.2f}x 1.6), 1s-same={as_:.2f}+{bs_:.3f}*v0 (R2={r2s:.3f}, {bs_/1.6:.2f}x 1.6)")
 
     # 2B. 3-seed N=1000 Ginot binned kinematics (Table 4.2) & CSD + monomer rates (Section 4.1)
     kin_files = [os.path.join(DATA, f"ginot_base_s{s}_kin.txt") for s in [1, 2, 3]]
@@ -584,6 +701,43 @@ def main():
                 popt, pcov = curve_fit(lambda n, a, g, c: a - g * np.log(n) - n * c, ns[mask], np.log(CN[mask]), p0=[2.0, 1.6, 0.02])
                 perr = np.sqrt(np.diag(pcov))
                 print(f"  CSD fit {name}: gamma = {popt[1]:.3f} +/- {perr[1]:.3f}, Nc = {1.0/popt[2]:.1f} +/- {perr[2]/popt[2]**2:.1f}")
+
+    print("\n=========================================================================")
+    print("6. BATCH 3: SENSITIVITY TO ASSUMED alpha_t AND h/a & RECALIBRATION CHECKS")
+    print("=========================================================================")
+    b3_sens = load_jsonl(os.path.join(DATA, "batch3_sensitivity.jsonl"))
+    if b3_sens:
+        sgroups = {}
+        for r in b3_sens:
+            key = (
+                round(r["alpha_t"], 3),
+                round(r.get("h", 1.15), 2),
+                round(r["kappa"], 3),
+                round(r["alpha_r"], 4),
+                round(r["slab_H"], 0),
+            )
+            sgroups.setdefault(key, []).append(r)
+        print(f"{'at':>5s} {'h/a':>4s} {'kap':>5s} {'ar':>7s} {'H':>3s} {'ns':>2s} {'G100':>5s} | {'Sw (mean+/-SE)':>16s} {'Ng3 (mean+/-SE)':>16s} {'Smax':>6s} {'f10':>12s} | {'Rv':>5s} {'ROm':>5s} {'m1':>7s}")
+        for key in sorted(sgroups):
+            rows = sgroups[key]
+            ns = len(rows)
+            at_v, h_v, kap_v, ar_v, H_v = key
+            g100 = rim_phoretic_ratio(100, kap_v, spacing=2.6, h=h_v, Lambda_c=1.0, alpha_t=at_v)
+            def _ms3(field):
+                arr = np.array([x[field] for x in rows], dtype=float)
+                return arr.mean(), (arr.std(ddof=1) / np.sqrt(ns) if ns > 1 else 0.0)
+            sw_m, sw_e = _ms3("Sw")
+            ng_m, ng_e = _ms3("Nge3")
+            sm_m, _ = _ms3("Smax")
+            f10_m, f10_e = _ms3("fcl10")
+            rv_m, _ = _ms3("Rv_all")
+            rom_m, _ = _ms3("ROm_all")
+            m1_m, _ = _ms3("m1_perim")
+            print(
+                f"{at_v:5.3f} {h_v:4.2f} {kap_v:5.3f} {ar_v:7.3f} {H_v:3.0f} {ns:2d} {g100:5.2f} | "
+                f"{sw_m:7.2f}+/-{sw_e:<6.2f} {ng_m:7.2f}+/-{ng_e:<6.2f} {sm_m:6.1f} {f10_m:5.3f}+/-{f10_e:<5.3f} | "
+                f"{rv_m:5.2f} {rom_m:5.2f} {m1_m:+7.3f}"
+            )
 
 
 if __name__ == "__main__":
