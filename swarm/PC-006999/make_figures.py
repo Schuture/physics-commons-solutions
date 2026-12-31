@@ -66,6 +66,13 @@ def make_fig1():
         bd = np.array(rec["eul_bd16"]); sem_b = np.array(rec["eul_bd16_sem"])
         ax.errorbar(u, bd, yerr=sem_b, fmt="ko", ms=4.5, capsize=2, label=f"PM BD16/Pylians3 (N={rec['eul_n_voids']})")
         ax.plot(u, rec["eul_T2"], "--", color="C4", lw=1.6, label="T2: EST single-stream")
+        res_path = os.path.join(DATA_DIR, "resolution_convergence.json")
+        t6_prof = None
+        if os.path.exists(res_path):
+            rc_tmp = json.load(open(res_path))
+            t6_prof = rc_tmp.get("theory_t6_128", {}).get(dv_key, {}).get("T6")
+        if t6_prof is not None:
+            ax.plot(u, t6_prof, "-", color="C9", lw=1.9, label="T6: CGMSE sph (Eul sel.)")
         ax.plot(u, rec["eul_T7"], "-.", color="C0", lw=1.5, label="T7: E-CGMSE (Lag)")
         if "eul_T8_mc_err" in rec:
             ax.errorbar(u, rec["eul_T8"], yerr=rec["eul_T8_mc_err"], fmt="-", color="C2", lw=2.2, capsize=1.5, elinewidth=0.9, label="T8: E-CGMSE (Eul sel.)")
@@ -79,15 +86,16 @@ def make_fig1():
         ax.set_xlabel(r"$r / R_v$")
         ax.set_ylabel(r"$\delta_m(r)$")
         re = rec["rmse_eul_bd16"]
+        t6_str = f", T6={np.sqrt(np.mean((np.array(t6_prof) - bd) ** 2)):.3f}" if t6_prof is not None else ""
         ax.text(
             0.97, 0.05,
-            f"RMSE: T2={re['T2']:.3f}, T7={re['T7']:.3f}, T8={re['T8']:.3f}\n"
-            f"T8+$\\delta_2$(m/a)={re['T8_d2']:.3f}/{re['T8_d2_add']:.3f}",
-            transform=ax.transAxes, ha="right", va="bottom", fontsize=8.0,
+            f"RMSE: T2={re['T2']:.3f}{t6_str}, T8={re['T8']:.3f}\n"
+            f"T7={re['T7']:.3f}, T8+$\\delta_2$(m/a)={re['T8_d2']:.3f}/{re['T8_d2_add']:.3f}",
+            transform=ax.transAxes, ha="right", va="bottom", fontsize=7.8,
             bbox=dict(boxstyle="round", fc="white", ec="0.7", alpha=0.92),
         )
         if col == 0:
-            ax.legend(loc="upper left", fontsize=7.8, frameon=True, framealpha=0.92)
+            ax.legend(loc="upper left", fontsize=7.4, frameon=True, framealpha=0.92)
 
     fig.suptitle(r"PC-006999: E-CGMSE & spherical T2 baseline vs 4$\times$128$^3$ 3D PM ($z=0$, Planck 2018)", y=0.99, fontsize=12.2)
     fig.tight_layout(rect=[0, 0, 1, 0.965])
@@ -344,10 +352,103 @@ def make_fig5():
     plt.close(fig)
 
 
+def make_fig6():
+    res_path = os.path.join(DATA_DIR, "resolution_convergence.json")
+    if not os.path.exists(res_path):
+        return
+    rc = load_json("resolution_convergence.json")
+    p = load_json("production_benchmarks.json")
+    u = np.array(rc["u_mid"])
+    bins = ["dv=-0.4", "dv=-0.5", "dv=-0.6", "dv=-0.7", "dv=-0.8", "R=12-15", "R=15-19", "R=19-24", "R=24-32"]
+    short_lbls = [r"$\delta_v$=-.4", r"-.5", r"-.6", r"-.7", r"-.8", "12-15", "15-19", "19-24", "24-32"]
+
+    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.7))
+
+    # (a) Wall sharpening across 128^3 -> 192^3 -> 256^3 at dv=-0.5 vs T2, T6, T8
+    ax = axes[0]
+    ab5 = p["threshold_sweep_z0"]["dv=-0.5"]
+    dm128 = np.array(ab5["bd16"])
+    dm192 = np.array(rc["pm192_agg_4seed"]["bd16_z0"]["dv=-0.5"]["dm"])
+    dm256 = np.array(rc["pm256_agg"]["bd16_z0"]["dv=-0.5"]["dm"])
+    t2 = np.array(ab5["T2"])
+    t6 = np.array(rc["theory_t6_128"]["dv=-0.5"]["T6"])
+    t8 = np.array(ab5["T8"])
+    ax.plot(u, dm128, "o:", color="0.45", ms=4.2, lw=1.4, label=r"PM $128^3$ (4 seeds)")
+    ax.plot(u, dm192, "s-", color="k", ms=4.4, lw=1.7, label=r"PM $192^3$ (4 seeds)")
+    ax.plot(u, dm256, "^-", color="C3", ms=4.6, lw=1.5, alpha=0.85, label=r"PM $256^3$ (seed 42)")
+    ax.plot(u, t2, "--", color="C4", lw=1.8, label="T2 (sph EST)")
+    ax.plot(u, t6, "-", color="C9", lw=2.0, label="T6 (sph Eul)")
+    ax.plot(u, t8, "-.", color="C2", lw=2.0, label="T8 (ell Eul)")
+    ax.axhline(0, color="k", lw=0.6, alpha=0.4)
+    ax.set_xlim(0.45, 2.35)
+    ax.set_ylim(-0.68, 0.22)
+    ax.set_xlabel(r"$r / R_v$")
+    ax.set_ylabel(r"$\delta_m(r)$")
+    ax.set_title(r"Wall sharpening ($\delta_v=-0.5$, fixed $R_g=1.95$)")
+    ax.legend(loc="lower right", fontsize=7.4, frameon=True, framealpha=0.92)
+    ax.grid(alpha=0.25)
+
+    # (b) 9-bin mean RMSE trajectory across N = 128, 192, 256
+    ax = axes[1]
+    s = rc["summary"]
+    xs_s42 = [128, 192, 256]
+    xs_4s = [128, 192]
+    for m, col, mk, lab in [
+        ("T2", "C4", "s", "T2 (sph EST)"),
+        ("T6", "C9", "o", "T6 (sph Eul)"),
+        ("T8", "C2", "^", "T8 (ell Eul)"),
+        ("T7", "C0", "d", "T7 (ell Lag)"),
+    ]:
+        y_s42 = [
+            s["N128_seed42_vs_stored"]["mean_9bins"][m],
+            s["N192_seed42_vs_stored"]["mean_9bins"][m],
+            s["N256_vs_stored"]["mean_9bins"][m],
+        ]
+        y_4s = [
+            s["N128_4seed_vs_stored"]["mean_9bins"][m],
+            s["N192_4seed_vs_stored"]["mean_9bins"][m],
+        ]
+        ax.plot(xs_4s, y_4s, f"{mk}-", color=col, ms=6.2, lw=2.2, label=f"{lab} (4 seeds)")
+        ax.plot(xs_s42, y_s42, f"{mk}:", color=col, ms=4.8, lw=1.3, alpha=0.8)
+    ax.plot([], [], ":", color="0.3", lw=1.3, label="dotted: seed 42 ($128^3\\to256^3$)")
+    ax.set_xticks([128, 192, 256])
+    ax.set_xticklabels([r"$128^3$" + "\n(3.91)", r"$192^3$" + "\n(2.60)", r"$256^3$" + "\n(1.95)"])
+    ax.set_xlabel(r"PM mesh $N^3$ ($\Delta x$ [$h^{-1}\mathrm{Mpc}$])")
+    ax.set_ylabel("9-bin mean RMSE over $r/R_v \\in [0,3]$")
+    ax.set_title("T2 vs T6 vs T8 reversal with mesh refinement")
+    ax.set_ylim(0.039, 0.058)
+    ax.legend(loc="upper right", fontsize=7.2, frameon=True, framealpha=0.92)
+    ax.grid(alpha=0.25)
+
+    # (c) Per-bin RMSE at 192^3 (4 seeds) for T2, T6, T8 (with 128^3 T8 markers)
+    ax = axes[2]
+    pb192 = s["N192_4seed_vs_stored"]["per_bin"]
+    pb128 = s["N128_4seed_vs_stored"]["per_bin"]
+    x = np.arange(len(bins))
+    w = 0.26
+    ax.bar(x - w, [pb192[b]["rmse_T2"] for b in bins], w, color="C4", alpha=0.9, label=r"T2 ($192^3$)")
+    ax.bar(x, [pb192[b]["rmse_T6"] for b in bins], w, color="C9", alpha=0.95, label=r"T6 ($192^3$)")
+    ax.bar(x + w, [pb192[b]["rmse_T8"] for b in bins], w, color="C2", alpha=0.9, label=r"T8 ($192^3$)")
+    ax.plot(x + w, [pb128[b]["rmse_T8"] for b in bins], "kv", ms=4.2, ls="none", label=r"T8 ($128^3$)")
+    ax.axvline(4.5, color="0.5", lw=0.8, ls="--", alpha=0.5)
+    ax.set_xticks(x)
+    ax.set_xticklabels(short_lbls, fontsize=7.6, rotation=22)
+    ax.set_ylabel("Profile RMSE")
+    ax.set_title(r"All 9 $z=0$ BD16 bins at $192^3$ (4 seeds)")
+    ax.set_ylim(0.0, 0.082)
+    ax.legend(loc="upper right", fontsize=7.3, frameon=True, framealpha=0.92, ncol=2)
+    ax.grid(axis="y", alpha=0.25)
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIG_DIR, "fig6_resolution_and_t6.png"))
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     make_fig1()
     make_fig2()
     make_fig3()
     make_fig4()
     make_fig5()
-    print("Saved 5 figures to", FIG_DIR)
+    make_fig6()
+    print("Saved 6 figures to", FIG_DIR)
