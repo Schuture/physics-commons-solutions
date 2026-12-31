@@ -21,6 +21,14 @@ for dr, dt in [(0.5, 0.1), (0.25, 0.1), (0.125, 0.05)]:
     res = run_radial_clean(24, 0.0, 0.0, -3.0, is_bub=False, dr=dr, t_fac=4.0, dt=dt, cache=cache)
     print(f"  dr={dr:.3f}: sig_flux={res['sig_flux']:+.5f} sig_Rdot={res['sig_Rdot']:+.5f} th={res['sig_th']:+.5f} flat={res['flat']:.2e}")
 
+print("\n=== 1b. Fine-grid dr=0.125 isolated-droplet O(1/R) finite-interface excess (t_fac=2.0) ===")
+for name, lam, nu, zeta in [("MB_passive", 0.0, 0.0, 0.0), ("AMB+_l0_z-1", 0.0, 0.0, -1.0), ("AMB+_l0_z-2", 0.0, 0.0, -2.0)]:
+    print(f"--- {name} ---")
+    for R in [16, 24, 32, 48]:
+        r = run_radial_clean(R, lam, nu, zeta, dr=0.125, t_fac=2.0, dt=0.05, cache=cache)
+        ex = r['sig_flux'] / r['sig_th'] - 1.0
+        print(f"  R={R:2d} (Rc={r['Rc']:5.2f}): sig_flux/th={r['sig_flux']/r['sig_th']:.5f} (ex*R={ex*R:+.3f}) sig_Rdot/th={r['sig_Rdot']/r['sig_th']:.5f}")
+
 print("\n=== 2. ETD2RK dt accuracy on 2D spinodal evolution (L=128, dx=1.0, t=0->400) ===")
 def test_dt(name, lam, nu, zeta, dts, dx=1.0, L=128.0, t_end=400.0):
     N = int(round(L / dx))

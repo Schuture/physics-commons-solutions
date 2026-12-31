@@ -171,6 +171,8 @@ def main():
 
     # 3. Exact sharp-interface 2D periodic two-droplet Laplace reference (MFS)
     out['two_drop_mfs_exact'] = exact_two_drop_laplace_mfs(R1=1.0, R2=1.5, L=6.0, M=48)
+    out['two_drop_mfs_exact_L6'] = out['two_drop_mfs_exact']
+    out['two_drop_mfs_exact_L8'] = exact_two_drop_laplace_mfs(R1=1.0, R2=1.5, L=8.0, M=48)
     td_conv_path = os.path.join(HERE, 'two_drop_convergence.json')
     if os.path.isfile(td_conv_path):
         with open(td_conv_path) as f:
@@ -239,7 +241,12 @@ def main():
         json.dump(out, fo, indent=2)
     print(f"Wrote {out_path}")
     print(f"Helmholtz check: max|div Jsol|={out['helmholtz_check']['max_div_Jsol']:.2e}, mean_Jzeta={out['helmholtz_check']['mean_Jzeta']}, max|Jsol|={out['helmholtz_check']['max_Jsol']:.3e}")
-    print(f"Exact 2-drop MFS: C_geom={out['two_drop_mfs_exact']['C_geom']:.8f}, c0={out['two_drop_mfs_exact']['c0']:.8f}, bc_res={out['two_drop_mfs_exact']['bc_res']:.2e}")
+    print(f"Exact 2-drop MFS L=6: C_geom={out['two_drop_mfs_exact_L6']['C_geom']:.8f}, c0={out['two_drop_mfs_exact_L6']['c0']:.8f}, bc_res={out['two_drop_mfs_exact_L6']['bc_res']:.2e}")
+    print(f"Exact 2-drop MFS L=8: C_geom={out['two_drop_mfs_exact_L8']['C_geom']:.8f}, c0={out['two_drop_mfs_exact_L8']['c0']:.8f}, bc_res={out['two_drop_mfs_exact_L8']['bc_res']:.2e}")
+    if 'two_drop_convergence' in out and 'extrapolations_invR' in out['two_drop_convergence']:
+        for tag, e in out['two_drop_convergence']['extrapolations_invR'].items():
+            pts = ", ".join(f"R={R}:{v:.5f}({p:+.2f}%)" for R, v, p in zip(e['Rs'], e['norm_win'], e['rel_err_pct']))
+            print(f"  2-drop {tag:20s}: {pts} | 1/R C_inf={e['C_inf_linear_invR']:.5f}({e['C_inf_rel_err_pct']:+.2f}%)")
     for k in ['AMB+_YMP_l0_x-1.0', 'AMB+_YMP_l0_x-2.0', 'AMB+_YMP_l0_x-3.0', 'AMB+_YMP_l0_x-4.0', 'AMB+_YMP_l0_x-6.0']:
         r = tensions[k]
         print(f"  {k:20s}: sigD={r['sigma_D']:.4e} sigB={r['sigma_B']:.4f} sigCW/sigD={r['sigCW_over_sigD']:.1f} exp_rel_err={r['exact_exp_rel_err']:.2e}")
