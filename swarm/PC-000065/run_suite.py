@@ -6,9 +6,9 @@ Master runner & analysis pipeline for PC-000065:
   Stage C: Full multi-energy omega != 0 suite (NO & IO: NC, DC, NS_DC_asym, hidden crossing NS_HC, BNS_sym, BNS_disk_inv)
   Stage D: Full convergence & cross-scheme verification (Nr, Nv, NE, L, CFL, WENO5 vs FD4, seed, omega=0 theorem check)
 
-All intermediate large CSVs go to .tmp/pc000065/runs/; compact summary tables & profiles
-go to submission/PC-000065/results/.
-Uses max 3 CPU threads (OMP).
+All intermediate large CSVs go to $TMPDIR/pc000065_runs (or ./.tmp/pc000065_runs);
+compact summary tables & profiles go to results/.
+Uses up to min(3, available CPU cores) OpenMP threads (overridable via --threads).
 """
 
 import argparse
@@ -23,10 +23,10 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent
-REPO = ROOT.parent.parent
 BIN = ROOT / "qke_1d"
-TMP = REPO / ".tmp" / "pc000065" / "runs"
+TMP = Path(os.environ.get("TMPDIR", str(ROOT / ".tmp"))) / "pc000065_runs"
 RES = ROOT / "results"
+THREADS = min(3, os.cpu_count() or 2)
 TMP.mkdir(parents=True, exist_ok=True)
 RES.mkdir(parents=True, exist_ok=True)
 
@@ -112,10 +112,10 @@ def eval_2f_case(name, ic, Ye_ref, P_qke=None, dist_qke=None, meta=None, extra_i
         rec("QKE", dist_qke["fe"], dist_qke["feb"], dist_qke["fx"], dist_qke["fxb"])
 
     rec("Qiu25_MB", *bc.closure_qiu25_MB(ic))
-    mx_all = bc.closure_qiu25_MX(ic, use_trigger=False)
-    rec("Qiu25_MX_on", *mx_all[:4], extra=dict(f_ELN=mx_all[4]["f_ELN"]))
     mx_tr = bc.closure_qiu25_MX(ic, use_trigger=True)
     rec("Qiu25_MX_trig", *mx_tr[:4], extra=dict(triggered=mx_tr[4]["triggered"], f_ELN=mx_tr[4]["f_ELN"]))
+    mx_un = bc.closure_qiu25_MX(ic, use_trigger=False)
+    rec("Qiu25_MX_untrig", *mx_un[:4], extra=dict(triggered=mx_tr[4]["triggered"], f_ELN=mx_un[4]["f_ELN"]))
     rec("Akaho26", *bc.closure_akaho26(ic))
     rec("XW_box", *bc.apply_2f_Pv(ic, bc.survival_box_2f(G, dv)))
     rec("XW_pow12", *bc.apply_2f_Pv(ic, bc.survival_pow12_2f(G, v, dv)))
@@ -188,7 +188,7 @@ def run_stage_A(skip_existing=False):
         print(f"-> {name} (L={L}, tend={tend}, Nr={Nr}, Nv={Nv}, mu={mu})", flush=True)
         pref = TMP / f"A_{name}"
         args = ["--mode", "2f-pure", "--adv", "weno5", "--Nr", Nr, "--Nv", Nv, "--NE", 30,
-                "--L", L, "--tend", tend, "--mu", mu, "--avg_window", tend / 3.0, "--threads", 3] + ic_to_args(kw)
+                "--L", L, "--tend", tend, "--mu", mu, "--avg_window", tend / 3.0, "--threads", THREADS] + ic_to_args(kw)
         meta = run_cmd(args, pref, skip_existing=skip_existing)
         v, G, P_fin, P_win = load_pv2(pref)
         dv = 2.0 / Nv
@@ -198,13 +198,15 @@ def run_stage_A(skip_existing=False):
         # Print one-line summary
         q = row["closures"]["QKE"]
         p12 = row["closures"]["XW_pow12"]
-        mx = row["closures"]["Qiu25_MX_on"]
+        mx_tr = row["closures"]["Qiu25_MX_trig"]
+        mx_un = row["closures"]["Qiu25_MX_untrig"]
         mb = row["closures"]["Qiu25_MB"]
         ak = row["closures"]["Akaho26"]
         gt = row["closures"]["GT26_fast_sym"]
         print(f"   dv={row['dv_int']:.3f} P=[{q['P_min']:.3f},{q['P_max']:.3f}] "
-              f"dQ(QKE={q['dQ_rel']:+.3f} pow12={p12['dQ_rel']:+.3f} ak={ak['dQ_rel']:+.3f} gt={gt['dQ_rel']:+.3f} mx={mx['dQ_rel']:+.3f} mb={mb['dQ_rel']:+.3f}) "
-              f"Ye(QKE={q['Ye_eq']:.4f} pow12={p12['Ye_eq']:.4f} mx={mx['Ye_eq']:.4f}) "
+              f"dQ(QKE={q['dQ_rel']:+.3f} pow12={p12['dQ_rel']:+.3f} ak={ak['dQ_rel']:+.3f} gt={gt['dQ_rel']:+.3f} "
+              f"mx_tr={mx_tr['dQ_rel']:+.3f} mx_un={mx_un['dQ_rel']:+.3f} mb={mb['dQ_rel']:+.3f}) "
+              f"Ye(QKE={q['Ye_eq']:.4f} pow12={p12['Ye_eq']:.4f} mx_tr={mx_tr['Ye_eq']:.4f} mx_un={mx_un['Ye_eq']:.4f}) "
               f"2f_unit=[{row['bounds_2f_unit']['dQ_rel_min']:+.3f},{row['bounds_2f_unit']['dQ_rel_max']:+.3f}]", flush=True)
         results.append(row)
     (RES / "stage_A_2f_pure.json").write_text(json.dumps(results, indent=2))
@@ -236,7 +238,7 @@ def run_stage_B(skip_existing=False):
         pref = TMP / f"B_{name}"
         csv_s = lambda x: ",".join(str(v) for v in x)
         args = ["--mode", "3f-pure", "--adv", "weno5", "--Nr", Nr, "--Nv", Nv, "--NE", 30,
-                "--L", L, "--tend", tend, "--mu", mu, "--avg_window", tend / 3.0, "--threads", 3,
+                "--L", L, "--tend", tend, "--mu", mu, "--avg_window", tend / 3.0, "--threads", THREADS,
                 "--n3", csv_s(n6), "--T3", csv_s(T6), "--sig2_3", csv_s(s6), "--beta3", csv_s(b6)]
         meta = run_cmd(args, pref, skip_existing=skip_existing)
         v, g3, P_qke = load_pv3(pref)
@@ -259,10 +261,13 @@ def run_stage_B(skip_existing=False):
                    bounds_3f_unit=b3_u, bounds_3f_eqfloor=b3_e, closures={}, meta=meta,
                    P_mean_3x3=np.mean(P_qke, axis=0).tolist())
 
-        def rec3(tag, f6):
+        def rec3(tag, f6, extra=None):
             o = bc.observables(f6[0], f6[1], v, dv, E, dE, Ye_ref=ye_ref)
-            row["closures"][tag] = dict(dQ_rel=(o["Qdot"]-o0["Qdot"])/o0["Qdot"], Ye_eq=o["Ye_eq"],
-                                        dYe=o["Ye_eq"]-o0["Ye_eq"], Ee=o["Ee"], Eeb=o["Eeb"])
+            d = dict(dQ_rel=(o["Qdot"]-o0["Qdot"])/o0["Qdot"], Ye_eq=o["Ye_eq"],
+                     dYe=o["Ye_eq"]-o0["Ye_eq"], Ee=o["Ee"], Eeb=o["Eeb"])
+            if extra:
+                d.update(extra)
+            row["closures"][tag] = d
 
         rec3("QKE_3f", bc.apply_3f_Pv(ic3, P_qke))
         P_box = bc.closure_lnzjy25_3f(ic3, use_pow12=False)
@@ -280,7 +285,10 @@ def run_stage_B(skip_existing=False):
         rec3("Akaho26_2fAvg", bc.closure_akaho26(ic2_avg))
         rec3("XW_pow12_2fAvg", bc.apply_2f_Pv(ic2_avg, bc.survival_pow12_2f(G2, v, dv)))
         rec3("Qiu25_MB_2fAvg", bc.closure_qiu25_MB(ic2_avg))
-        rec3("Qiu25_MX_2fAvg", bc.closure_qiu25_MX(ic2_avg, use_trigger=False)[:4])
+        mx3_tr = bc.closure_qiu25_MX(ic2_avg, use_trigger=True)
+        rec3("Qiu25_MX_trig_2fAvg", mx3_tr[:4], extra=dict(triggered=mx3_tr[4]["triggered"], f_ELN=mx3_tr[4]["f_ELN"]))
+        mx3_un = bc.closure_qiu25_MX(ic2_avg, use_trigger=False)
+        rec3("Qiu25_MX_untrig_2fAvg", mx3_un[:4], extra=dict(triggered=mx3_tr[4]["triggered"], f_ELN=mx3_un[4]["f_ELN"]))
         # Also e-tau only 2-flavor (ignoring mu!)
         _, _, _, Get = bc.crossing_depth(ic3["fe"], ic3["feb"], ic3["ft"], ic3["ftb"], dv, dE)
         ic2_et = dict(v=v, dv=dv, E=E, dE=dE, fe=ic3["fe"], feb=ic3["feb"], fx=ic3["ft"], fxb=ic3["ftb"])
@@ -333,7 +341,7 @@ def run_stage_C(skip_existing=False):
         pref = TMP / f"C_{name}"
         args = ["--mode", "2f-full", "--adv", adv_c, "--eps_ko", ko_c, "--Nr", Nr, "--Nv", Nv, "--NE", NE,
                 "--L", L, "--tend", tend, "--mu", mu, "--dm2", dm2, "--theta", 1e-3, "--mo", mo,
-                "--avg_window", tend / 3.0, "--threads", 3] + ic_to_args(kw)
+                "--avg_window", tend / 3.0, "--threads", THREADS] + ic_to_args(kw)
         meta = run_cmd(args, pref, skip_existing=skip_existing)
         d = load_dist(pref)
         ic = dict(v=d["v"], dv=d["dv"], E=d["E"], dE=d["dE"],
@@ -373,7 +381,7 @@ def run_stage_D():
     # 1. Pure 2f convergence on DC: Nr, Nv, L, CFL, scheme, seed
     ref_pref = TMP / "D_2fp_ref"
     ref_meta = run_cmd(["--mode","2f-pure","--adv","weno5","--Nr",800,"--Nv",150,"--NE",30,
-                        "--L",2.0,"--tend",6.0,"--mu",630.0,"--avg_window",2.0,"--threads",3] + ic_to_args(dc_kw), ref_pref)
+                        "--L",2.0,"--tend",6.0,"--mu",630.0,"--avg_window",2.0,"--threads",THREADS] + ic_to_args(dc_kw), ref_pref)
     v_ref, G_ref, _, P_ref = load_pv2(ref_pref)
     dv_ref = 2.0 / 150; _, _, E_ref, dE_ref = bc.build_grids(150, 30)
     ic_ref = bc.make_2f_ic(v_ref, dv_ref, E_ref, dE_ref, **dc_kw)
@@ -399,7 +407,7 @@ def run_stage_D():
     for tag, adv, ko, Nr, Nv in [("400_100_weno5","weno5",0.0,400,100), ("800_150_weno5","weno5",0.0,800,150), ("400_100_fd4_k05","fd4",0.5,400,100)]:
         pref = TMP / f"D_inv_{tag}"
         meta = run_cmd(["--mode","2f-pure","--adv",adv,"--eps_ko",ko,"--Nr",Nr,"--Nv",Nv,"--NE",30,
-                        "--L",1.5,"--tend",4.5,"--mu",630.0,"--avg_window",1.5,"--threads",3] + ic_to_args(inv_kw), pref)
+                        "--L",1.5,"--tend",4.5,"--mu",630.0,"--avg_window",1.5,"--threads",THREADS] + ic_to_args(inv_kw), pref)
         v, _, _, P = load_pv2(pref); dv = 2.0/Nv; _, _, E, dE = bc.build_grids(Nv, 30)
         ic = bc.make_2f_ic(v, dv, E, dE, **inv_kw)
         o0 = bc.observables(ic["fe"], ic["feb"], v, dv, E, dE, 0.25)
@@ -414,7 +422,7 @@ def run_stage_D():
         else:
             meta = run_cmd(["--mode","2f-pure","--adv",adv,"--eps_ko",ko,"--Nr",Nr,"--Nv",Nv,"--NE",30,
                             "--L",L,"--tend",tend,"--mu",630.0,"--cfl",cfl,"--cfl_h",cfl_h,
-                            "--seed",seed,"--seed_amp",amp,"--avg_window",2.0,"--threads",3] + ic_to_args(dc_kw), pref)
+                            "--seed",seed,"--seed_amp",amp,"--avg_window",2.0,"--threads",THREADS] + ic_to_args(dc_kw), pref)
             v, _, _, P = load_pv2(pref)
         dv = 2.0 / Nv; _, _, E, dE = bc.build_grids(Nv, 30)
         ic = bc.make_2f_ic(v, dv, E, dE, **dc_kw)
@@ -434,10 +442,10 @@ def run_stage_D():
     ns_kw = dict(n=(0.60,0.46,0.40), T=(6.0,7.5,9.0), sig2=(0.55,0.20,0.20), beta=(2.0,0.5,0.0))
     m_pf = run_cmd(["--mode","2f-full","--adv","weno5","--Nr",160,"--Nv",40,"--NE",20,
                     "--L",2.0,"--tend",3.0,"--mu",630.0,"--dm2",0.0,"--theta",0.0,"--mo","NO",
-                    "--avg_window",0.0,"--threads",3] + ic_to_args(ns_kw), TMP / "D_thm_full")
+                    "--avg_window",0.0,"--threads",THREADS] + ic_to_args(ns_kw), TMP / "D_thm_full")
     m_pp = run_cmd(["--mode","2f-pure","--adv","weno5","--Nr",160,"--Nv",40,"--NE",20,
                     "--L",2.0,"--tend",3.0,"--mu",630.0,
-                    "--avg_window",0.0,"--threads",3] + ic_to_args(ns_kw), TMP / "D_thm_pure")
+                    "--avg_window",0.0,"--threads",THREADS] + ic_to_args(ns_kw), TMP / "D_thm_pure")
     # Also note seeds differ in RNG calls between 2f-full and 2f-pure, so compare spatial-averaged observables!
     df_t = load_dist(TMP / "D_thm_full")
     vp, _, P_fin_p, _ = load_pv2(TMP / "D_thm_pure")
@@ -472,7 +480,7 @@ def run_stage_D():
                                   ("200_60_fd4_k05","fd4",0.5,200,60)]:
         pref = TMP / f"D_3f_{tag}"
         meta = run_cmd(["--mode","3f-pure","--adv",adv,"--eps_ko",ko,"--Nr",Nr,"--Nv",Nv,"--NE",30,
-                        "--L",3.0,"--tend",9.0,"--mu",100.0,"--avg_window",3.0,"--threads",3,
+                        "--L",3.0,"--tend",9.0,"--mu",100.0,"--avg_window",3.0,"--threads",THREADS,
                         "--n3",csv_s(n6),"--T3",csv_s(T6),"--sig2_3",csv_s(s6)], pref)
         v, _, P = load_pv3(pref); dv = 2.0/Nv; _, _, E, dE = bc.build_grids(Nv, 30)
         ic3 = bc.make_3f_ic(v, dv, E, dE, n6, T6, s6)
@@ -489,7 +497,7 @@ def run_stage_D():
         pref = TMP / f"D_hc_{tag}"
         meta = run_cmd(["--mode","2f-full","--adv",adv,"--eps_ko",ko,"--Nr",Nr,"--Nv",Nv,"--NE",NE,
                         "--L",24.0,"--tend",32.0,"--mu",63.0,"--dm2",1e-3,"--theta",1e-3,"--mo","NO",
-                        "--avg_window",10.0,"--threads",3] + ic_to_args(hc_kw), pref)
+                        "--avg_window",10.0,"--threads",THREADS] + ic_to_args(hc_kw), pref)
         d = load_dist(pref)
         o0 = bc.observables(d["fe0"], d["feb0"], d["v"], d["dv"], d["E"], d["dE"], 0.5)
         o = bc.observables(d["fe"], d["feb"], d["v"], d["dv"], d["E"], d["dE"], 0.5)
@@ -512,10 +520,13 @@ def run_stage_D():
 
 
 def main():
+    global THREADS
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", default="all", choices=["A", "B", "C", "D", "all"])
     ap.add_argument("--skip-existing", action="store_true")
+    ap.add_argument("--threads", type=int, default=THREADS)
     args = ap.parse_args()
+    THREADS = max(1, args.threads)
     if args.stage in ("A", "all"): run_stage_A(args.skip_existing)
     if args.stage in ("B", "all"): run_stage_B(args.skip_existing)
     if args.stage in ("C", "all"): run_stage_C(args.skip_existing)

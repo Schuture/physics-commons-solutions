@@ -397,7 +397,11 @@ def compute_3f_bounds(ic3, Ye_ref=0.5, passive_floor=0.0, use_kin=True, use_wm=T
 # PUBLISHED SUBGRID CLOSURES
 # =====================================================================
 def closure_qiu25_MB(ic):
-    """Qiu et al. (2025/2026) arXiv:2510.15028 Eqs. (13)-(17) detailed balance MB."""
+    """
+    Qiu et al. (2025/2026) arXiv:2510.15028v2 Eqs. (13)-(17) detailed-balance MB
+    prescription, motivated by quantum many-body pair conversion and possible
+    beyond-Standard-Model effects (applied below rho_mixing without an ELN trigger).
+    """
     fe, feb, fx, fxb = ic["fe"], ic["feb"], ic["fx"], ic["fxb"]
     w = ic["dv"] * ic["dE"][None, :]
     ne, neb = float(np.sum(fe * w)), float(np.sum(feb * w))
@@ -436,8 +440,15 @@ def closure_qiu25_MB(ic):
     return fe_new, feb_new, fx_new, fxb_new
 
 
-def closure_qiu25_MX(ic, use_trigger=False):
-    """Qiu et al. (2025/2026) arXiv:2510.15028 Eqs. (18)-(19) maximal 3-flavor mixing."""
+def closure_qiu25_MX(ic, use_trigger=True):
+    """
+    Qiu et al. (2025/2026) arXiv:2510.15028v2 Eqs. (18)-(19) maximal 3-flavor mixing.
+    With use_trigger=True (default, matching the paper), Eq. (19) is applied only
+    where the ELN flux-factor trigger f_ELN >= 1 (Eq. 18) fires.
+    Setting use_trigger=False evaluates the untriggered variant (Eq. 19 applied
+    unconditionally) to isolate the algebraic effect of the target state and
+    donor-spectrum-preserving rescaling (Eqs. 15-17, 19) from the trigger.
+    """
     fe, feb, fx, fxb = ic["fe"], ic["feb"], ic["fx"], ic["fxb"]
     v, dv, E, dE = ic["v"], ic["dv"], ic["E"], ic["dE"]
     w = dv * dE[None, :]
@@ -750,7 +761,8 @@ def self_test():
     print(f"  Multi-E [0,1]   dQ/Q0: [{b_unit['dQ_rel_multiE_min']:.4f}, {b_unit['dQ_rel_multiE_max']:.4f}]  Ye_eq: [{b_unit['Ye_eq_multiE_min']:.4f}, {b_unit['Ye_eq_multiE_max']:.4f}]")
     for name, res in [
         ("Qiu25_MB", closure_qiu25_MB(ic)),
-        ("Qiu25_MX", closure_qiu25_MX(ic)[:4]),
+        ("Qiu25_MX_trig", closure_qiu25_MX(ic, use_trigger=True)[:4]),
+        ("Qiu25_MX_untrig", closure_qiu25_MX(ic, use_trigger=False)[:4]),
         ("Akaho26", closure_akaho26(ic)),
         ("XW_box", apply_2f_Pv(ic, survival_box_2f(G, dv))),
         ("XW_pow12", apply_2f_Pv(ic, survival_pow12_2f(G, v, dv))),
@@ -758,7 +770,29 @@ def self_test():
     ]:
         o = observables(res[0], res[1], v, dv, E, dE, Ye_ref=0.5)
         dQ = (o["Qdot"] - obs0["Qdot"]) / obs0["Qdot"]
-        print(f"  {name:10s}: dQ/Q0={dQ:+.4f}  Ye_eq={o['Ye_eq']:.4f}  <Ee>={o['Ee']:.3f}  <Eeb>={o['Eeb']:.3f}")
+        print(f"  {name:15s}: dQ/Q0={dQ:+.4f}  Ye_eq={o['Ye_eq']:.4f}  <Ee>={o['Ee']:.3f}  <Eeb>={o['Eeb']:.3f}")
+
+    # Verify MB detailed balance Eq. (13) and triggered MX behavior on V_DC (f_ELN < 1) vs BNS_disk_inv (f_ELN >= 1)
+    w = dv * dE[None, :]
+    fe_mb, feb_mb, fx_mb, fxb_mb = closure_qiu25_MB(ic)
+    ne_mb, neb_mb = float(np.sum(fe_mb * w)), float(np.sum(feb_mb * w))
+    nx_mb, nxb_mb = float(np.sum(2.0 * fx_mb * w)), float(np.sum(2.0 * fxb_mb * w))
+    assert abs(ne_mb * neb_mb - 0.25 * nx_mb * nxb_mb) < 1e-14
+    mx_dc = closure_qiu25_MX(ic, use_trigger=True)
+    assert not mx_dc[4]["triggered"] and mx_dc[4]["f_ELN"] < 1.0
+    ic_bns_inv = make_2f_ic(v, dv, E, dE, n=(0.45, 0.58, 0.35), T=(4.5, 5.5, 7.5), sig2=(0.55, 0.20, 0.20))
+    mx_inv = closure_qiu25_MX(ic_bns_inv, use_trigger=True)
+    assert mx_inv[4]["triggered"] and mx_inv[4]["f_ELN"] >= 1.0
+    o_inv0 = observables(ic_bns_inv["fe"], ic_bns_inv["feb"], v, dv, E, dE, Ye_ref=0.25)
+    o_inv_mx = observables(mx_inv[0], mx_inv[1], v, dv, E, dE, Ye_ref=0.25)
+    print(f"  BNS_disk_inv triggered MX (f_ELN={mx_inv[4]['f_ELN']:.3f}): "
+          f"dQ/Q0={(o_inv_mx['Qdot']-o_inv0['Qdot'])/o_inv0['Qdot']:+.4f}  Ye_eq={o_inv_mx['Ye_eq']:.4f} (from {o_inv0['Ye_eq']:.4f})")
+    # Verify AM-GM gap between MB (geometric mean sqrt(ne*neb) > nx_single) and MX (arithmetic mean (ne+neb)/2 > nx_single)
+    ic_gap = make_2f_ic(v, dv, E, dE, n=(0.80, 0.20, 0.45), T=(6.0, 7.5, 9.0), sig2=(0.55, 0.20, 0.20))
+    o_gap0 = observables(ic_gap["fe"], ic_gap["feb"], v, dv, E, dE, Ye_ref=0.5)
+    o_gap_mb = observables(*closure_qiu25_MB(ic_gap)[:2], v, dv, E, dE, Ye_ref=0.5)
+    o_gap_mx = observables(*closure_qiu25_MX(ic_gap, use_trigger=False)[:2], v, dv, E, dE, Ye_ref=0.5)
+    assert o_gap_mb["Qdot"] > o_gap0["Qdot"] and o_gap_mx["Qdot"] < o_gap0["Qdot"]
 
     # 3-flavor self-test
     ic3 = make_3f_ic(v, dv, E, dE,

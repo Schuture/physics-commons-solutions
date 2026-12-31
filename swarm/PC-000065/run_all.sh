@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-echo "=== [1/4] Building qke_1d (C++17 + OpenMP, max 3 threads) ==="
+echo "=== [1/4] Building qke_1d (C++17 + OpenMP) ==="
 make all
 
 echo "=== [2/4] Self-testing exact conservation bounds & closures ==="
@@ -14,4 +14,4 @@ python3 -u run_suite.py --stage all --skip-existing
 echo "=== [4/4] Generating figures & bifurcation scan ==="
 python3 -u make_figures.py
 
-echo "=== DONE: PC-000065 outputs written to submission/PC-000065/results/ and figures/ ==="
+echo "=== DONE: PC-000065 outputs written to results/ and figures/ ==="

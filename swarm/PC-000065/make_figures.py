@@ -2,9 +2,9 @@
 """
 Generate publication-quality figures and exact analytic Corollary 1.1/1.2 +
 weak-rate-kernel sensitivity checks for PC-000065.
-Reads:  submission/PC-000065/results/stage_{A,B,C,D}_*.json
-Writes: submission/PC-000065/figures/fig{1..5}_*.png
-        submission/PC-000065/results/analytic_corollaries.json
+Reads:  results/stage_{A,B,C,D}_*.json
+Writes: figures/fig{1..5}_*.png
+        results/analytic_corollaries.json
 """
 
 import json
@@ -48,13 +48,14 @@ def fig1_bounds_and_closures(stageA):
     ax1.fill_between(x, p_lo, p_hi, color="#7ea8d8", alpha=0.75, label=r"2f passive bound ($\omega=0, P\in[1/2,1]$)")
 
     styles = [
-        ("QKE",            "o", "k",         7.0, 5, "QKE (WENO5, $\\omega=0$)"),
-        ("XW_pow12",       "s", "#1f77b4",   5.5, 4, "XW26 power-1/2 ($v,E$)"),
-        ("Pow12_angle_avg","^", "#17becf",   5.5, 3, "Angle-avg power-1/2"),
-        ("Akaho26",        "D", "#2ca02c",   5.0, 3, "Akaho26 Eq.(5) (3f sym)"),
-        ("GT26_fast_sym",  "v", "#ff7f0e",   5.5, 3, "GT26 fast (sym. extrap.)"),
-        ("Qiu25_MX_on",    "X", "#d62728",   6.5, 4, "Qiu25 MX (always on)"),
-        ("Qiu25_MB",       "P", "#9467bd",   5.5, 4, "Qiu25 MB"),
+        ("QKE",            "o", "k",         7.0, 6, "QKE (WENO5, $\\omega=0$)"),
+        ("XW_pow12",       "s", "#1f77b4",   5.5, 5, "XW26 power-1/2 ($v,E$)"),
+        ("Pow12_angle_avg","^", "#17becf",   5.5, 4, "Angle-avg power-1/2"),
+        ("Akaho26",        "D", "#2ca02c",   5.0, 4, "Akaho26 Eq.(5) (3f sym)"),
+        ("GT26_fast_sym",  "v", "#ff7f0e",   5.5, 4, "GT26 fast (sym. extrap.)"),
+        ("Qiu25_MX_trig",  "X", "#d62728",   7.0, 6, "Qiu25 MX (Eq. 18 trig.)"),
+        ("Qiu25_MX_untrig","x", "#e377c2",   6.5, 5, "Qiu25 MX (untriggered)"),
+        ("Qiu25_MB",       "P", "#9467bd",   5.2, 4, "Qiu25 MB (many-body/BSM)"),
     ]
     for key, mk, col, ms, zo, lab in styles:
         y = [r["closures"][key]["dQ_rel"] for r in rows]
@@ -62,7 +63,7 @@ def fig1_bounds_and_closures(stageA):
     ax1.axhline(0.0, color="gray", lw=0.8, ls="--")
     ax1.set_ylabel(r"$\Delta \dot{Q} / \dot{Q}_0$ (fixed $Y_{e,\mathrm{ref}}$)")
     ax1.set_title("Exact SU(2) Conservation Bounds vs. QKE and Subgrid Closures (Pure FFC, 11 Ensembles)")
-    ax1.legend(ncol=3, loc="upper left", frameon=True, framealpha=0.92)
+    ax1.legend(ncol=3, loc="upper left", frameon=True, framealpha=0.92, fontsize=7.6)
     ax1.grid(axis="y", alpha=0.25)
 
     # Bottom panel: Delta Ye_eq
@@ -197,17 +198,20 @@ def fig4_multiE_full(stageC):
         axes[1].set_title(r"Slow Benchmark (V_NC, 2608.06464)")
         axes[1].legend(fontsize=7.5); axes[1].grid(alpha=0.25)
 
-    # Panel 3: Summary bar chart of dQ/Q0 QKE (omega != 0) vs XW_pow12 vs Qiu25_MX
+    # Panel 3: Summary bar chart of dQ/Q0 QKE (omega != 0) vs XW_pow12 vs Qiu25_MX (trig. & untrig.)
     names = [r["name"] for r in stageC]
-    x = np.arange(len(names)); w = 0.27
-    axes[2].bar(x - w, [r["closures"]["QKE"]["dQ_rel"] for r in stageC], width=w, color="k", label=r"QKE ($\omega\neq 0$)")
-    axes[2].bar(x,     [r["closures"]["XW_pow12"]["dQ_rel"] for r in stageC], width=w, color="#1f77b4", label="XW power-1/2")
-    axes[2].bar(x + w, [r["closures"]["Qiu25_MX_on"]["dQ_rel"] for r in stageC], width=w, color="#d62728", label="Qiu25 MX")
+    x = np.arange(len(names)); w = 0.21
+    axes[2].bar(x - 1.5*w, [r["closures"]["QKE"]["dQ_rel"] for r in stageC], width=w, color="k", label=r"QKE ($\omega\neq 0$)")
+    axes[2].bar(x - 0.5*w, [r["closures"]["XW_pow12"]["dQ_rel"] for r in stageC], width=w, color="#1f77b4", label="XW power-1/2")
+    axes[2].bar(x + 0.5*w, [r["closures"]["Qiu25_MX_trig"]["dQ_rel"] for r in stageC], width=w, color="#d62728", label="Qiu25 MX (Eq. 18 trig.)")
+    axes[2].bar(x + 1.5*w, [r["closures"]["Qiu25_MX_untrig"]["dQ_rel"] for r in stageC], width=w, color="#f4a582", edgecolor="#d62728", hatch="///", lw=0.6, label="Qiu25 MX (untriggered)")
     axes[2].axhline(0, color="gray", lw=0.7)
+    axes[2].set_ylim(-0.27, 0.98)
     axes[2].set_xticks(x); axes[2].set_xticklabels(names, rotation=40, ha="right", fontsize=7.5)
     axes[2].set_ylabel(r"$\Delta \dot{Q} / \dot{Q}_0$")
     axes[2].set_title(r"Full $\omega\neq 0$ QKE vs. Pure-FFC Closures")
-    axes[2].legend(fontsize=7.5); axes[2].grid(axis="y", alpha=0.25)
+    axes[2].legend(fontsize=6.8, loc="upper left", frameon=True, framealpha=0.92)
+    axes[2].grid(axis="y", alpha=0.25)
     plt.tight_layout()
     plt.savefig(FIG / "fig4_full_multiE_NO_IO.png", dpi=160)
     plt.close(fig)
