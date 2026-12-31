@@ -21,6 +21,7 @@ against exact ground-truth stochastic differential equations (SDEs):
      scatter (RMSE ~ 0.25-0.31 Sv, chi2 ~ 65-112) and widens the sampling distributions of beta_hat.
 """
 import numpy as np
+from scipy import linalg
 from part1_scaling_and_closures import newey_west_se
 from part2_dynamical_consistency import phi_detrend_ou, fit_lim
 
@@ -253,5 +254,124 @@ def run_part4(cesm_part2_summary=None):
             }
         power_audit[rtag] = reg_res
     out["beta_estimator_recovery_and_power"] = power_audit
+
+    # ==================================================================
+    # 4. Empirical-Timescale SDE Check (180 -> 440 yr) & PI AR(1)+Osc(208y)+OU 6-Point Check
+    #    (uses independent RNG seed so all existing Part IV outputs remain bit-for-bit identical)
+    # ==================================================================
+    rng_ext = np.random.default_rng(2027)
+    emp_tau_sde = {}
+    for ntag, sig_s2 in [("sigma2_1.22e-4", 1.22e-4), ("sigma2_5.00e-4", 5.0e-4),
+                         ("sigma2_1.60e-3", 1.60e-3), ("sigma2_2.50e-3", 2.50e-3)]:
+        rows_et = []
+        for tau_s in [180.0, 300.0, 440.0]:
+            xs = exact_ou_sim(200, 1.0, 1.0 / tau_s, np.sqrt(sig_s2), n_ens=400, rng=rng_ext)
+            xf = exact_ou_sim(200, 1.0, lam_fast, sigma_fast_drive, n_ens=400, rng=rng_ext)
+            psi_e = xs + xf
+            r1_e = psi_e - (psi_e @ Q1) @ Q1.T
+            rows_et.append({
+                "tau_slow_yr": tau_s,
+                "std_200y_p1_mean": float(np.mean(np.std(r1_e, axis=1, ddof=1))),
+                "ar1_200y_p1_mean": float(np.mean([np.corrcoef(r[:-1], r[1:])[0, 1] for r in r1_e])),
+                "mean_150y_branch_sd_Sv": float(np.std(np.mean(psi_e[:, -150:], axis=1), ddof=1)),
+            })
+        emp_tau_sde[ntag] = rows_et
+
+    osc_ou_power = {}
+    if cesm_part2_summary is not None:
+        dn2 = cesm_part2_summary["direct_slow_noise_tests"]
+        km_p = dn2["state_space_kalman_mle"]["PI_1500_2950_deg1_tau180"]
+        os_p = dn2["three_component_oscillator_vs_ou"]["PI_1500_2950_REML"]
+        vf_p, phif_p = km_p["v_fast_mle"], km_p["phi_fast_mle"]
+        vo_p, To_p, td_p = os_p["osc_var_Sv2"], os_p["osc_T_yr"], os_p["osc_damp_tau_yr"]
+        L_p = 150
+        lags_p = np.arange(L_p, dtype=float)
+        r_op = np.exp(-1.0 / td_p)
+        w0_p = 2.0 * np.pi / To_p
+        c_op = ((1.0 - r_op * r_op) / (1.0 + r_op * r_op)) * (np.cos(w0_p) / np.sin(w0_p))
+        g_base_p = vf_p * (phif_p ** lags_p) + vo_p * (r_op ** lags_p) * (np.cos(lags_p * w0_p) + c_op * np.sin(lags_p * w0_p))
+        for s2_ou in [0.0, 1.22e-4, 5.0e-4]:
+            g_tot_p = g_base_p + (0.5 * s2_ou * 180.0) * (np.exp(-1.0 / 180.0) ** lags_p)
+            L_ch = linalg.cholesky(linalg.toeplitz(g_tot_p), lower=True)
+            sub_o = {}
+            for tc_o, tb_o in [("true_sqrt_beta0.5", 0.5), ("true_linear_beta1.0", 1.0)]:
+                g_o = (0.5025 - F6) ** tb_o
+                A_o = (16.6 - 11.7) / (g_o[0] - g_o[-1])
+                Y_o = (16.6 - A_o * g_o[0]) + A_o * g_o
+                Z_o = (rng_ext.normal(size=(n_trials * 6, L_p)) @ L_ch.T).reshape(n_trials, 6, L_p)
+                bhs, rms_o, chi_o = [], [], []
+                sbo = sbw = 0
+                for tr in range(n_trials):
+                    segs = Y_o[:, None] + Z_o[tr]
+                    Yo = np.mean(segs, axis=1)
+                    SEo = np.array([newey_west_se(segs[j], max_lag=15) for j in range(6)])
+                    bh, _, osb, wsb, r1o, r2o, c1w, c2w = eval_trial(Yo, SEo)
+                    bhs.append(bh)
+                    if osb: sbo += 1
+                    if wsb: sbw += 1
+                    rms_o.append(r2o if tb_o == 0.5 else r1o)
+                    chi_o.append(c2w if tb_o == 0.5 else c1w)
+                bhs = np.array(bhs)
+                sub_o[tc_o] = {
+                    "beta_hat_median": float(np.median(bhs)),
+                    "beta_hat_95pct": [float(np.percentile(bhs, 2.5)), float(np.percentile(bhs, 97.5))],
+                    "frac_sqrt_beats_lin_ols": float(sbo / n_trials),
+                    "frac_sqrt_beats_lin_wls": float(sbw / n_trials),
+                    "median_true_model_ols_rmse": float(np.median(rms_o)),
+                    "median_true_model_wls_chi2": float(np.median(chi_o)),
+                }
+            osc_ou_power[f"sigma_ou2_{s2_ou:.2e}"] = sub_o
+
+    # ==================================================================
+    # 5. True Nonlinear 1D Saddle-Node SDE Check Near Fold (FH=0.495, Fc=0.505, 1x & 2x slower restoring)
+    # ==================================================================
+    rng_nl = np.random.default_rng(16331)
+    k_nl_base = eff_surf / (C_W * A_fold * A_fold)
+    delta_nl = A_fold * np.sqrt(Fc - 0.495)
+    nl_fold_check = {}
+    for klbl, k_fac in [("1box_restoring_tau233y", 1.0), ("2x_slower_restoring_tau467y", 0.5)]:
+        k_nl = k_nl_base * k_fac
+        dU = k_nl * (4.0 / 3.0) * (delta_nl ** 3)
+        tau_lin_nl = 1.0 / (2.0 * k_nl * delta_nl)
+        phi1_nl = phi_detrend_ou(200.0 / tau_lin_nl, 1)
+        rows_nl = {}
+        for s2_nl in [1.22e-4, 5.0e-4, 1.60e-3, 1.90e-3]:
+            dt_nl, n_ens_nl = 0.05, 400
+            y_nl = np.full(n_ens_nl, delta_nl, dtype=float)
+            sig_nl = np.sqrt(s2_nl * dt_nl)
+            tipped = np.zeros(n_ens_nl, dtype=bool)
+            y_last200 = np.empty((n_ens_nl, 200), dtype=float)
+            surv500 = 0
+            for yr in range(500):
+                for _ in range(20):
+                    alive = ~tipped
+                    if not np.any(alive):
+                        break
+                    ya = y_nl[alive]
+                    y_nl[alive] = ya - k_nl * (ya * ya - delta_nl * delta_nl) * dt_nl + rng_nl.normal(0.0, sig_nl, size=ya.shape)
+                    tipped |= (y_nl < -delta_nl - 1.5)
+                if yr >= 300:
+                    y_last200[:, yr - 300] = y_nl
+                if yr == 499:
+                    surv500 = int(np.sum(~tipped))
+            ys_nl = y_last200[~tipped]
+            r_snl = ys_nl - (ys_nl @ Q1) @ Q1.T
+            v_nl = float(np.mean(np.var(r_snl, axis=1, ddof=1)))
+            v_th = float(s2_nl * 200.0 * phi1_nl)
+            rows_nl[f"s2_{s2_nl:.2e}"] = {
+                "kramers_2dU_over_s2": float(2.0 * dU / s2_nl),
+                "surv_500yr_frac": float(surv500 / n_ens_nl),
+                "mean_shift_Sv": float(np.mean(ys_nl) - delta_nl),
+                "slow_var_dt200_nl": v_nl,
+                "slow_var_dt200_theorem1": v_th,
+                "ratio_nl_over_theorem1": float(v_nl / v_th),
+            }
+        nl_fold_check[klbl] = rows_nl
+
+    out["empirical_timescale_sde_and_osc_power_checks"] = {
+        "empirical_tau_180_to_440_sde_sweep": emp_tau_sde,
+        "pi_ar1_osc208_plus_ou_6pt_power": osc_ou_power,
+        "nonlinear_fold_sde_check_FH0495": nl_fold_check,
+    }
 
     return out

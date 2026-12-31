@@ -7,7 +7,8 @@ absent CSD in Psi(26N, 1000m) via:
   1. Direct transient relaxation fits tau_relax(F_H) from the constant-F_H CESM1.0.5 branched runs
      (0600_QE, 1500_QE, 1550_QE recovering; 1600_QE, 1650_QE, 1700_QE, 1700_1650 collapsing)
      compared transparently against the 1-box thermodynamic prediction tau_slow(F_H) = (C_W/eta)*|dPsi/dF_H|
-     (explicitly documenting the 3-4x underprediction by the 1-box formula).
+     (documenting the full 1.36-4.50x free-fit / 1.08-6.04x fixed-asymptote ratio range, the 1500_QE
+     exceptions, and autocorrelation-aware MBB30 confidence intervals).
   2. Exact closed-form Finite-Window Detrended Ornstein-Uhlenbeck Variance Theorem:
      V_p(lambda, L) = sigma_drive^2 * L * Phi_p(lambda * L), with Phi_0 -> 1/6, Phi_1 -> 1/15, Phi_2 -> 3/70.
   3. Direct empirical tests on CESM AMOC data of the assumption sigma_{Psi,slow}^2 = sigma_W^2 / C_W^2:
@@ -22,7 +23,8 @@ absent CSD in Psi(26N, 1000m) via:
   5. Exact Reynolds variance decomposition & model-free regression of F_ovS using actual Psi_34S(t).
 """
 import numpy as np
-from scipy import optimize, signal, linalg, stats
+from numpy.lib.stride_tricks import sliding_window_view
+from scipy import optimize, signal, linalg, stats, ndimage
 
 
 def phi_detrend_ou(z, degree=1):
@@ -81,7 +83,7 @@ def detrend_poly(x, deg=1):
     return x - np.polyval(np.polyfit(t, x, deg), t)
 
 
-def kalman_nll_2comp_gls(y, v_f, phi_f, sigma_s2, tau_s, trend_deg=1):
+def kalman_nll_2comp_gls(y, v_f, phi_f, sigma_s2, tau_s, trend_deg=1, reml=False):
     """
     Exact Gaussian negative log-likelihood for y_t = P_d(t) + x_fast,t + x_slow,t,
     profiling out the polynomial trend P_d(t) (d=0 constant mean, d=1 linear trend)
@@ -124,7 +126,7 @@ def kalman_nll_2comp_gls(y, v_f, phi_f, sigma_s2, tau_s, trend_deg=1):
             pf01 = phi_f * phi_s * p01_u
             pf11 = phi_s * phi_s * p11_u + q_s
         quad = g_yy - (g_ya * g_ya) / g_aa
-        return float(0.5 * (ll_det + max(quad, 0.0)))
+        return float(0.5 * (ll_det + (np.log(g_aa) if reml else 0.0) + max(quad, 0.0)))
     else:
         m0y = m1y = m0a = m1a = m0b = m1b = 0.0
         g_yy = g_ya = g_yb = g_aa = g_ab = g_bb = ll_det = 0.0
@@ -166,7 +168,7 @@ def kalman_nll_2comp_gls(y, v_f, phi_f, sigma_s2, tau_s, trend_deg=1):
         b0 = (g_bb * g_ya - g_ab * g_yb) / det
         b1 = (-g_ab * g_ya + g_aa * g_yb) / det
         quad = g_yy - (b0 * g_ya + b1 * g_yb)
-        return float(0.5 * (ll_det + max(quad, 0.0)))
+        return float(0.5 * (ll_det + (np.log(det) if reml else 0.0) + max(quad, 0.0)))
 
 
 def profile_kalman_sigma_s2(series_list, tau_s, trend_deg=1, ref_sigma_s2=1.22e-4):
@@ -392,6 +394,7 @@ def run_part2(data):
 
     # Direct exponential fits to branched runs relaxing to equilibrium (with residual MBB b=30 yr 95% CIs)
     rng_mbb = np.random.default_rng(1633)
+    rng_mbb_fix = np.random.default_rng(1634)
     relax_fits = {}
     for nm, fh in [("0600_QE", 0.180), ("1500_QE", 0.450), ("1550_QE", 0.465)]:
         rf = {}
@@ -431,12 +434,38 @@ def run_part2(data):
                 [y_beg - y_end, np.log(150.0)],
                 bounds=([-np.inf, np.log(5.0)], [np.inf, np.log(1000.0)])
             )
+            # Fixed-asymptote tail sensitivity (last 100 yr and 150 yr) & residual MBB30 CI
+            fix_by_tail = {}
+            for tail_f in [100, 150]:
+                ye_t = float(np.mean(arr[-tail_f:]))
+                rt_f = optimize.least_squares(
+                    lambda p: ye_t + p[0] * np.exp(-tt / np.exp(p[1])) - arr,
+                    [y_beg - ye_t, np.log(150.0)],
+                    bounds=([-np.inf, np.log(5.0)], [np.inf, np.log(1000.0)])
+                )
+                fix_by_tail[tail_f] = float(np.exp(rt_f.x[1]))
+            yhat_fix = arr + res_fix.fun
+            resid_fix = arr - yhat_fix
+            taus_fix_b = np.empty(250, dtype=float)
+            for ib in range(250):
+                st = rng_mbb_fix.integers(0, n_r - b_r + 1, size=nb_r)
+                idx = np.concatenate([np.arange(s, s + b_r) for s in st])[:n_r]
+                yb = yhat_fix + resid_fix[idx]
+                ye_b = float(np.mean(yb[-50:]))
+                rb_f = optimize.least_squares(
+                    lambda p: ye_b + p[0] * np.exp(-tt / np.exp(p[1])) - yb,
+                    res_fix.x, bounds=([-np.inf, np.log(5.0)], [np.inf, np.log(1000.0)])
+                )
+                taus_fix_b[ib] = float(np.exp(rb_f.x[1]))
             rf[vtag] = {
                 "FH": fh, "y0": float(yinf + A), "y_inf": float(yinf),
                 "tau_relax_yr": tau, "se_tau_iid_yr": se_tau,
                 "tau_mbb30_ci95_yr": [float(np.percentile(taus_b, 2.5)), float(np.percentile(taus_b, 97.5))],
                 "hit_upper_bound_1000yr": bool(tau > 990.0),
                 "tau_fixed_yinf_yr": float(np.exp(res_fix.x[1])),
+                "tau_fixed_yinf_100y_yr": fix_by_tail[100],
+                "tau_fixed_yinf_150y_yr": fix_by_tail[150],
+                "tau_fixed_yinf_mbb30_ci95_yr": [float(np.percentile(taus_fix_b, 2.5)), float(np.percentile(taus_fix_b, 97.5))],
             }
         relax_fits[nm] = rf
 
@@ -448,8 +477,11 @@ def run_part2(data):
         collapse_times[nm] = {"FH": fh, "init_Psi20": float(np.mean(arr[:20])), "yr_to_below_6Sv": t_coll}
 
     # 1-box thermodynamic fold timescale prediction tau_slow(F_H) = (C_W / eff) * |dPsi_bar / dF_H|
-    # Note: uses calibrated illustrative fold parameters (A=8.0 Sv^(1/2), Fc=0.505 Sv) and systematically
-    # underpredicts direct recovery fits by ~3-4x (41, 100, 117 yr vs 178, 295, >440 yr).
+    # Note: uses calibrated illustrative fold parameters (A=8.0 Sv^(1/2), Fc=0.505 Sv). Free-asymptote
+    # fitted recovery times span 1.36-4.50x these predictions (plus bounded >3.78x for 1550_QE Psi;
+    # fixed-asymptote fits span 1.08-6.04x), with 1500_QE (0.45 Sv, pred 99.5 yr) a key exception:
+    # F_ovS gives 135 yr (1.36x; fixed-yinf 107 yr, 1.08x) and Psi's MBB30 CI [76, 1000] includes
+    # 99.5 yr with fixed-yinf fit 130 yr (1.30x); 1550_QE Psi's CI [73, 1000] also includes 116.7 yr.
     A_fold, Fc_fold, eff_surf = 8.0, 0.505, 1.02
     thermo_tau = {}
     for fh in [0.0, 0.180, 0.450, 0.465, 0.480, 0.495]:
@@ -457,31 +489,91 @@ def run_part2(data):
         tau_pred = (C_W_all / eff_surf) * dpsi_dF
         thermo_tau[f"FH_{fh:.3f}"] = {"dPsi_dFH": float(dpsi_dF), "tau_slow_pred_yr": float(tau_pred)}
 
-    # Explicit ratio of fitted recovery times to 1-box thermodynamic predictions
-    relax_vs_thermo_ratios = {
-        "0600_QE_FH0.180": {
-            "pred_yr": thermo_tau["FH_0.180"]["tau_slow_pred_yr"],
-            "fit_Psi_yr": relax_fits["0600_QE"]["Psi"]["tau_relax_yr"],
-            "ratio_Psi_over_pred": float(relax_fits["0600_QE"]["Psi"]["tau_relax_yr"] / thermo_tau["FH_0.180"]["tau_slow_pred_yr"]),
-            "fit_FovS_yr": relax_fits["0600_QE"]["FovS"]["tau_relax_yr"],
-            "ratio_FovS_over_pred": float(relax_fits["0600_QE"]["FovS"]["tau_relax_yr"] / thermo_tau["FH_0.180"]["tau_slow_pred_yr"]),
-        },
-        "1500_QE_FH0.450": {
-            "pred_yr": thermo_tau["FH_0.450"]["tau_slow_pred_yr"],
-            "fit_Psi_yr": relax_fits["1500_QE"]["Psi"]["tau_relax_yr"],
-            "ratio_Psi_over_pred": float(relax_fits["1500_QE"]["Psi"]["tau_relax_yr"] / thermo_tau["FH_0.450"]["tau_slow_pred_yr"]),
-            "fit_Psi_fixed_yinf_yr": relax_fits["1500_QE"]["Psi"]["tau_fixed_yinf_yr"],
-            "fit_FovS_yr": relax_fits["1500_QE"]["FovS"]["tau_relax_yr"],
-            "ratio_FovS_over_pred": float(relax_fits["1500_QE"]["FovS"]["tau_relax_yr"] / thermo_tau["FH_0.450"]["tau_slow_pred_yr"]),
-        },
-        "1550_QE_FH0.465": {
-            "pred_yr": thermo_tau["FH_0.465"]["tau_slow_pred_yr"],
-            "fit_Psi_fixed_yinf_yr": relax_fits["1550_QE"]["Psi"]["tau_fixed_yinf_yr"],
-            "ratio_Psi_fixed_over_pred": float(relax_fits["1550_QE"]["Psi"]["tau_fixed_yinf_yr"] / thermo_tau["FH_0.465"]["tau_slow_pred_yr"]),
-            "fit_FovS_yr": relax_fits["1550_QE"]["FovS"]["tau_relax_yr"],
-            "ratio_FovS_over_pred": float(relax_fits["1550_QE"]["FovS"]["tau_relax_yr"] / thermo_tau["FH_0.465"]["tau_slow_pred_yr"]),
-        },
+    # Sensitivity of 1-box thermodynamic predictions to (C_W, eff_surf, A, Fc)
+    thermo_tau_sensitivity = {}
+    for slbl, cw_s, eff_s, a_s, fc_s in [
+        ("baseline_CW5.95_eff1.02_A8.0_Fc0.505", C_W_all, 1.02, 8.0, 0.505),
+        ("part1_OLS_sqrt_mid_Fc0.5025", C_W_all, 1.0208, 7.838, 0.5025),
+        ("part1_OLS_sqrt_bnd_Fc0.510", C_W_all, 1.0208, 8.167, 0.510),
+        ("deep_CW6.99_eff1.021", C_W_dp, 1.0208, 8.0, 0.505),
+        ("geometric_eff0.86", C_W_all, 0.86, 8.0, 0.505),
+    ]:
+        thermo_tau_sensitivity[slbl] = {
+            f"FH_{fh:.3f}_yr": float((cw_s / eff_s) * a_s / (2.0 * np.sqrt(fc_s - fh)))
+            for fh in [0.180, 0.450, 0.465]
+        }
+
+    # Explicit ratio of fitted recovery times (free & fixed asymptote) and CI coverage vs 1-box predictions
+    relax_vs_thermo_ratios = {}
+    free_ratios_unbounded = []
+    fix_ratios_psi, fix_ratios_fov = [], []
+    for nm, fh in [("0600_QE", 0.180), ("1500_QE", 0.450), ("1550_QE", 0.465)]:
+        pred = thermo_tau[f"FH_{fh:.3f}"]["tau_slow_pred_yr"]
+        rp = relax_fits[nm]["Psi"]
+        rf = relax_fits[nm]["FovS"]
+        r_psi_free = float(rp["tau_relax_yr"] / pred)
+        r_psi_fix = float(rp["tau_fixed_yinf_yr"] / pred)
+        r_fov_free = float(rf["tau_relax_yr"] / pred)
+        r_fov_fix = float(rf["tau_fixed_yinf_yr"] / pred)
+        if not rp["hit_upper_bound_1000yr"]:
+            free_ratios_unbounded.append(r_psi_free)
+        if not rf["hit_upper_bound_1000yr"]:
+            free_ratios_unbounded.append(r_fov_free)
+        fix_ratios_psi.append(r_psi_fix)
+        fix_ratios_fov.append(r_fov_fix)
+        relax_vs_thermo_ratios[f"{nm}_FH{fh:.3f}"] = {
+            "pred_yr": pred,
+            "fit_Psi_yr": rp["tau_relax_yr"],
+            "fit_Psi_hit_upper_bound": rp["hit_upper_bound_1000yr"],
+            "ratio_Psi_over_pred": r_psi_free,
+            "mbb30_ci95_Psi_includes_pred": bool(rp["tau_mbb30_ci95_yr"][0] <= pred <= rp["tau_mbb30_ci95_yr"][1]),
+            "fit_Psi_fixed_yinf_yr": rp["tau_fixed_yinf_yr"],
+            "ratio_Psi_fixed_over_pred": r_psi_fix,
+            "mbb30_ci95_Psi_fixed_includes_pred": bool(rp["tau_fixed_yinf_mbb30_ci95_yr"][0] <= pred <= rp["tau_fixed_yinf_mbb30_ci95_yr"][1]),
+            "fit_FovS_yr": rf["tau_relax_yr"],
+            "ratio_FovS_over_pred": r_fov_free,
+            "mbb30_ci95_FovS_includes_pred": bool(rf["tau_mbb30_ci95_yr"][0] <= pred <= rf["tau_mbb30_ci95_yr"][1]),
+            "fit_FovS_fixed_yinf_yr": rf["tau_fixed_yinf_yr"],
+            "ratio_FovS_fixed_over_pred": r_fov_fix,
+            "mbb30_ci95_FovS_fixed_includes_pred": bool(rf["tau_fixed_yinf_mbb30_ci95_yr"][0] <= pred <= rf["tau_fixed_yinf_mbb30_ci95_yr"][1]),
+        }
+    relax_vs_thermo_ratios["summary_ranges"] = {
+        "free_ratio_range_unbounded": [float(min(free_ratios_unbounded)), float(max(free_ratios_unbounded))],
+        "fixed_yinf_ratio_range_Psi": [float(min(fix_ratios_psi)), float(max(fix_ratios_psi))],
+        "fixed_yinf_ratio_range_FovS": [float(min(fix_ratios_fov)), float(max(fix_ratios_fov))],
+        "fixed_yinf_ratio_range_all": [float(min(fix_ratios_psi + fix_ratios_fov)), float(max(fix_ratios_psi + fix_ratios_fov))],
     }
+
+    # Block-length sensitivity (b = 15, 30, 50, 75 yr) for recovery residual-MBB 95% CIs (independent RNG)
+    relax_mbb_block_sens = {}
+    for nm, fh in [("0600_QE", 0.180), ("1500_QE", 0.450), ("1550_QE", 0.465)]:
+        pred = thermo_tau[f"FH_{fh:.3f}"]["tau_slow_pred_yr"]
+        relax_mbb_block_sens[nm] = {}
+        for vtag, suf in [("Psi", "psi"), ("FovS", "fov")]:
+            arr = data[f"cesm_br_{nm}_{suf}"]
+            tt = np.arange(len(arr), dtype=float)
+            rf_ref = relax_fits[nm][vtag]
+            yhat = rf_ref["y_inf"] + (rf_ref["y0"] - rf_ref["y_inf"]) * np.exp(-tt / rf_ref["tau_relax_yr"])
+            resid = arr - yhat
+            n_r = len(arr)
+            p_init = [rf_ref["y_inf"], rf_ref["y0"] - rf_ref["y_inf"], np.log(rf_ref["tau_relax_yr"])]
+            by_b = {}
+            for b_r in [15, 30, 50, 75]:
+                rng_bs = np.random.default_rng(7000 + b_r)
+                nb_r = int(np.ceil(n_r / b_r))
+                taus_b = np.empty(250, dtype=float)
+                for ib in range(250):
+                    st = rng_bs.integers(0, n_r - b_r + 1, size=nb_r)
+                    idx = np.concatenate([np.arange(s, s + b_r) for s in st])[:n_r]
+                    yb = yhat + resid[idx]
+                    rb = optimize.least_squares(
+                        lambda p: p[0] + p[1] * np.exp(-tt / np.exp(p[2])) - yb,
+                        p_init, bounds=([-np.inf, -np.inf, np.log(5.0)], [np.inf, np.inf, np.log(1000.0)])
+                    )
+                    taus_b[ib] = float(np.exp(rb.x[2]))
+                lo_b, hi_b = float(np.percentile(taus_b, 2.5)), float(np.percentile(taus_b, 97.5))
+                by_b[f"b_{b_r}yr"] = {"ci95": [lo_b, hi_b], "includes_pred": bool(lo_b <= pred <= hi_b)}
+            relax_mbb_block_sens[nm][vtag] = by_b
 
     # ------------------------------------------------------------------
     # 2. Conditional Freshwater-Projection Budget & Noise-Amplitude Sensitivity
@@ -528,7 +620,9 @@ def run_part2(data):
         "direct_relaxation_fits": relax_fits,
         "collapse_times": collapse_times,
         "thermo_tau_slow_pred": thermo_tau,
+        "thermo_tau_sensitivity": thermo_tau_sensitivity,
         "relax_vs_thermo_ratios": relax_vs_thermo_ratios,
+        "relax_mbb_block_sensitivity": relax_mbb_block_sens,
         "finite_window_csd_budget_conditional_fw": fw_budget,
         "infinite_window_var_tau180_conditional_fw": var_inf_180,
         "infinite_window_var_tau400_conditional_fw": var_inf_400,
@@ -578,6 +672,18 @@ def run_part2(data):
             "mean_coherence": float(np.mean(Cxy[m])),
             "max_coherence": float(np.max(Cxy[m])),
         }
+    # Separate upper vs deep freshwater coherence & phase with Psi_26N (yrs 400-1700, deg=2)
+    P_ps = detrend_poly(y_qe[400:1700], 2)
+    layer_coh = {}
+    for ltag, larr in [("W_up", W_up[400:1700]), ("W_dp", W_dp[400:1700])]:
+        fl, Cl = signal.coherence(P_ps, detrend_poly(larr, 2), fs=1.0, nperseg=256)
+        _, Pxy_l = signal.csd(P_ps, detrend_poly(larr, 2), fs=1.0, nperseg=256)
+        m_l = (fl >= 1.0 / 260.0) & (fl <= 1.0 / 60.0)
+        layer_coh[ltag] = {
+            "mean_coh_60_260yr": float(np.mean(Cl[m_l])),
+            "mean_phase_deg_60_260yr": float(np.mean(np.degrees(np.angle(Pxy_l[m_l])))),
+        }
+    coherence_bands["layer_Wup_Wdp_yr400_1700"] = layer_coh
 
     # 3b. Exact two-component Gaussian state-space (GLS-Kalman) MLE on PI_control & stationary branches
     on_keys = [("0600_QE", 0.180), ("1500_QE", 0.450), ("1550_QE", 0.465), ("1600_1550", 0.480), ("1650_1600", 0.495)]
@@ -823,10 +929,195 @@ def run_part2(data):
         "Stat5_last300_REML": fit_3comp_osc_vs_ou(stat5_300, reml=True),
     }
 
-    # Cross-latitude coherence (26N vs 34S), empirical 150-yr chunk-mean SD, and multi-scale Var_p1(L) in PI_control
+    # Exact unbiased 2-component REML cross-check (removes Profile-ML trend-profiling downward bias on short segments)
+    def fit_2comp_reml(series_list, tau_s=180.0):
+        def tot_reml(vf, ph, s2):
+            return sum(kalman_nll_2comp_gls(y, vf, ph, s2, tau_s, trend_deg=1, reml=True) for y in series_list)
+
+        b_nuis = [(0.05, 2.0), (-0.5, 0.95)]
+        opts = {"ftol": 1e-8}
+        r_ref = optimize.minimize(lambda p: tot_reml(p[0], p[1], float(sigma_psi_slow2)), [0.32, 0.30], method="L-BFGS-B", bounds=b_nuis, options=opts)
+        r_z = optimize.minimize(lambda p: tot_reml(p[0], p[1], 0.0), [0.32, 0.30], method="L-BFGS-B", bounds=b_nuis, options=opts)
+        r_free = optimize.minimize(
+            lambda p: tot_reml(p[0], p[1], np.exp(p[2])),
+            [0.32, 0.30, np.log(1.6e-3)], method="L-BFGS-B", bounds=b_nuis + [(-16.0, -2.0)], options=opts
+        )
+        if float(r_z.fun) <= float(r_free.fun):
+            s2_hat, nll_best = 0.0, float(r_z.fun)
+        else:
+            s2_hat, nll_best = float(np.exp(r_free.x[2])), float(r_free.fun)
+        return {
+            "sigma_s2_reml_Sv2_per_yr": s2_hat,
+            "ratio_to_fw_assumption": float(s2_hat / sigma_psi_slow2),
+            "two_dLL_vs_zero": float(max(0.0, 2.0 * (float(r_z.fun) - nll_best))),
+            "two_dLL_vs_fw_assumption": float(max(0.0, 2.0 * (float(r_ref.fun) - nll_best))),
+        }
+
+    two_comp_reml = {
+        "PI_1500_2950_deg1_tau180_REML": fit_2comp_reml([pi_late], 180.0),
+        "Stat5_last300_deg1_tau180_REML": fit_2comp_reml(stat5_300, 180.0),
+        "NearFc2_last300_deg1_tau180_REML": fit_2comp_reml(near2_300, 180.0),
+    }
+
+    # Exact GLS recovery cross-checks: AR(1) for Psi & F_ovS, and PI_control AR(1)+Osc(208y) covariance for Psi
+    vf_pi_ref = kalman_mle["PI_1500_2950_deg1_tau180"]["v_fast_mle"]
+    phif_pi_ref = kalman_mle["PI_1500_2950_deg1_tau180"]["phi_fast_mle"]
+    vo_pi_ref = osc_vs_ou["PI_1500_2950_REML"]["osc_var_Sv2"]
+    To_pi_ref = osc_vs_ou["PI_1500_2950_REML"]["osc_T_yr"]
+    td_pi_ref = osc_vs_ou["PI_1500_2950_REML"]["osc_damp_tau_yr"]
+    tgrid_gls = np.geomspace(10.0, 1000.0, 120)
+    relax_gls = {}
+    for nm, fh in [("0600_QE", 0.180), ("1500_QE", 0.450), ("1550_QE", 0.465)]:
+        pred = thermo_tau[f"FH_{fh:.3f}"]["tau_slow_pred_yr"]
+        relax_gls[nm] = {}
+        for vtag, suf in [("Psi", "psi"), ("FovS", "fov")]:
+            arr = data[f"cesm_br_{nm}_{suf}"]
+            n_g = len(arr)
+            tt_g = np.arange(n_g, dtype=float)
+            def _prof_ar1(tv):
+                Xg = np.column_stack([np.ones(n_g), np.exp(-tt_g / tv)])
+                def _nll_p(phi):
+                    s0 = np.sqrt(1.0 - phi * phi)
+                    yw = np.empty(n_g); Xw = np.empty((n_g, 2))
+                    yw[0] = s0 * arr[0]; Xw[0] = s0 * Xg[0]
+                    yw[1:] = arr[1:] - phi * arr[:-1]
+                    Xw[1:] = Xg[1:] - phi * Xg[:-1]
+                    c = np.linalg.lstsq(Xw, yw, rcond=None)[0]
+                    rss = float(np.sum((yw - Xw @ c) ** 2))
+                    return 0.5 * n_g * np.log(max(rss / n_g, 1e-18)) - 0.5 * np.log(1.0 - phi * phi)
+                r = optimize.minimize_scalar(_nll_p, bounds=(-0.5, 0.92), method="bounded")
+                return float(r.fun)
+            nlls_a = np.array([_prof_ar1(t) for t in tgrid_gls])
+            im_a = int(np.argmin(nlls_a))
+            tdll_a = float(max(0.0, 2.0 * (_prof_ar1(pred) - nlls_a[im_a])))
+            ok_a = tgrid_gls[2.0 * (nlls_a - nlls_a[im_a]) <= 3.8415]
+            entry = {
+                "gls_ar1_tau_mle_yr": float(tgrid_gls[im_a]),
+                "gls_ar1_ratio": float(tgrid_gls[im_a] / pred),
+                "gls_ar1_ci95_yr": [float(ok_a[0]), float(ok_a[-1])],
+                "gls_ar1_two_dLL_at_pred": tdll_a,
+                "gls_ar1_p_at_pred": float(stats.chi2.sf(tdll_a, df=1)),
+            }
+            if vtag == "Psi":
+                lags_g = np.arange(n_g, dtype=float)
+                g_osc_ref = acf_ar1(lags_g, vf_pi_ref, phif_pi_ref) + acf_osc(lags_g, vo_pi_ref, To_pi_ref, 1.0 / td_pi_ref)
+                L_g = linalg.cholesky(linalg.toeplitz(g_osc_ref), lower=True)
+                yw_g = linalg.solve_triangular(L_g, arr, lower=True)
+                def _prof_osc(tv):
+                    Xg = np.column_stack([np.ones(n_g), np.exp(-tt_g / tv)])
+                    Xw = linalg.solve_triangular(L_g, Xg, lower=True)
+                    c = np.linalg.lstsq(Xw, yw_g, rcond=None)[0]
+                    rss = float(np.sum((yw_g - Xw @ c) ** 2))
+                    return 0.5 * n_g * np.log(max(rss / n_g, 1e-18))
+                nlls_o = np.array([_prof_osc(t) for t in tgrid_gls])
+                im_o = int(np.argmin(nlls_o))
+                tdll_o = float(max(0.0, 2.0 * (_prof_osc(pred) - nlls_o[im_o])))
+                ok_o = tgrid_gls[2.0 * (nlls_o - nlls_o[im_o]) <= 3.8415]
+                entry.update({
+                    "gls_pi_osc_tau_mle_yr": float(tgrid_gls[im_o]),
+                    "gls_pi_osc_ci95_yr": [float(ok_o[0]), float(ok_o[-1])],
+                    "gls_pi_osc_two_dLL_at_pred": tdll_o,
+                    "gls_pi_osc_p_at_pred": float(stats.chi2.sf(tdll_o, df=1)),
+                })
+            relax_gls[nm][vtag] = entry
+    out["capacitance_and_relaxation"]["relax_gls_crosscheck"] = relax_gls
+
+    # Joint bivariate VAR(1)-GLS shared-tau & 2-exponential vs 1-exponential AR(1)-GLS recovery audit
+    relax_joint = {}
+    for nm, fh in [("0600_QE", 0.180), ("1500_QE", 0.450), ("1550_QE", 0.465)]:
+        pred = thermo_tau[f"FH_{fh:.3f}"]["tau_slow_pred_yr"]
+        yp = data[f"cesm_br_{nm}_psi"]
+        yf = data[f"cesm_br_{nm}_fov"]
+        n_j = len(yp)
+        tj = np.arange(n_j, dtype=float)
+
+        def _joint_nll(tau_p, tau_f):
+            Xp = np.column_stack([np.ones(n_j), np.exp(-tj / tau_p)])
+            Xf = np.column_stack([np.ones(n_j), np.exp(-tj / tau_f)])
+            bp = np.linalg.lstsq(Xp, yp, rcond=None)[0]
+            bf = np.linalg.lstsq(Xf, yf, rcond=None)[0]
+            for _ in range(8):
+                E = np.column_stack([yp - Xp @ bp, yf - Xf @ bf])
+                A_T = np.linalg.lstsq(E[:-1], E[1:], rcond=None)[0]
+                U = E[1:] - E[:-1] @ A_T
+                Q = (U.T @ U) / (n_j - 1)
+                Qi = np.linalg.inv(Q)
+                A = A_T.T
+                Yp_w = yp[1:] - A[0, 0] * yp[:-1] - A[0, 1] * yf[:-1]
+                Yf_w = yf[1:] - A[1, 0] * yp[:-1] - A[1, 1] * yf[:-1]
+                M0 = np.column_stack([Xp[1:] - A[0, 0] * Xp[:-1], -A[0, 1] * Xf[:-1]])
+                M1 = np.column_stack([-A[1, 0] * Xp[:-1], Xf[1:] - A[1, 1] * Xf[:-1]])
+                H = Qi[0, 0] * (M0.T @ M0) + Qi[0, 1] * (M0.T @ M1 + M1.T @ M0) + Qi[1, 1] * (M1.T @ M1)
+                g = Qi[0, 0] * (M0.T @ Yp_w) + Qi[0, 1] * (M0.T @ Yf_w + M1.T @ Yp_w) + Qi[1, 1] * (M1.T @ Yf_w)
+                ba = np.linalg.solve(H, g)
+                bp, bf = ba[:2], ba[2:]
+            E = np.column_stack([yp - Xp @ bp, yf - Xf @ bf])
+            A_T = np.linalg.lstsq(E[:-1], E[1:], rcond=None)[0]
+            U = E[1:] - E[:-1] @ A_T
+            Q = (U.T @ U) / (n_j - 1)
+            _, ld = np.linalg.slogdet(Q)
+            return float(0.5 * (n_j - 1) * (ld + 2.0))
+
+        tgrid_j = np.geomspace(20.0, 1000.0, 120)
+        nlls_j = np.array([_joint_nll(tu, tu) for tu in tgrid_j])
+        ib_j = int(np.argmin(nlls_j))
+        tau_sh = float(tgrid_j[ib_j])
+        nll_sh = float(nlls_j[ib_j])
+        ok_j = tgrid_j[2.0 * (nlls_j - nll_sh) <= 3.8415]
+        tdll_sh_pred = float(max(0.0, 2.0 * (_joint_nll(pred, pred) - nll_sh)))
+        res_sep = optimize.minimize(
+            lambda x: _joint_nll(np.exp(x[0]), np.exp(x[1])),
+            [np.log(tau_sh), np.log(tau_sh)],
+            bounds=[(np.log(15.0), np.log(1000.0)), (np.log(15.0), np.log(1000.0))],
+            method="L-BFGS-B",
+        )
+        tdll_eq = float(max(0.0, 2.0 * (nll_sh - float(res_sep.fun))))
+
+        # 2-exp vs 1-exp AR(1)-GLS on Psi
+        def _ar1_gls_nll(X_mat):
+            bc = np.linalg.lstsq(X_mat, yp, rcond=None)[0]
+            for _ in range(6):
+                e = yp - X_mat @ bc
+                ph = float(np.clip(np.dot(e[:-1], e[1:]) / np.dot(e[:-1], e[:-1]), -0.95, 0.95))
+                bc = np.linalg.lstsq(X_mat[1:] - ph * X_mat[:-1], yp[1:] - ph * yp[:-1], rcond=None)[0]
+            e = yp - X_mat @ bc
+            ph = float(np.clip(np.dot(e[:-1], e[1:]) / np.dot(e[:-1], e[:-1]), -0.95, 0.95))
+            u = e[1:] - ph * e[:-1]
+            return float(0.5 * (n_j - 1) * np.log(np.mean(u ** 2)))
+
+        best_1e = min(_ar1_gls_nll(np.column_stack([np.ones(n_j), np.exp(-tj / tu)])) for tu in np.geomspace(15.0, 1000.0, 60))
+        best_2e = min(
+            _ar1_gls_nll(np.column_stack([np.ones(n_j), np.exp(-tj / t1), np.exp(-tj / t2)]))
+            for t1 in [5.0, 10.0, 20.0, 35.0, 50.0]
+            for t2 in [80.0, 120.0, 180.0, 250.0, 350.0, 500.0, 800.0]
+        )
+        tdll_2e = float(max(0.0, 2.0 * (best_1e - best_2e)))
+        relax_joint[nm] = {
+            "joint_var1_tau_shared_yr": tau_sh,
+            "joint_var1_ratio_over_pred": float(tau_sh / pred),
+            "joint_var1_ci95_yr": [float(ok_j[0]), float(ok_j[-1])],
+            "joint_var1_two_dLL_at_pred": tdll_sh_pred,
+            "joint_var1_p_at_pred": float(stats.chi2.sf(tdll_sh_pred, df=1)),
+            "joint_var1_two_dLL_equal_tau": tdll_eq,
+            "joint_var1_p_equal_tau": float(stats.chi2.sf(tdll_eq, df=1)),
+            "psi_2exp_vs_1exp_ar1_two_dLL": tdll_2e,
+            "psi_2exp_vs_1exp_ar1_dAIC": float(tdll_2e - 4.0),
+            "psi_50yr_means_start_mid_end": [
+                float(np.mean(yp[:50])),
+                float(np.mean(yp[100:150])),
+                float(np.mean(yp[-50:])),
+            ],
+        }
+    out["capacitance_and_relaxation"]["relax_joint_var1_and_twoexp"] = relax_joint
+
+    # Cross-latitude coherence & phase (26N vs 34S), empirical 150-yr chunk-mean SD, and multi-scale Var_p1(L) in PI_control
     pi34_late = data["cesm_pi_psi_34S_max"][1500:2950]
     f_lat, C_lat = signal.coherence(detrend_poly(pi_late, 1), detrend_poly(pi34_late, 1), fs=1.0, nperseg=512)
+    _, Pxy_lat = signal.csd(detrend_poly(pi_late, 1), detrend_poly(pi34_late, 1), fs=1.0, nperseg=512)
+    _, Pxx_lat = signal.welch(detrend_poly(pi_late, 1), fs=1.0, nperseg=512)
     m_cent = (f_lat >= 1.0 / 512.0) & (f_lat <= 1.0 / 150.0)
+    i_pk_lat = int(np.where(m_cent)[0][np.argmax(Pxx_lat[m_cent])])
+    phase_lat_peak_deg = float(np.degrees(np.angle(Pxy_lat[i_pk_lat])))
     pi_150_chunks = np.array([np.mean(pi_late[k * 150:(k + 1) * 150]) for k in range(9)])
     multiscale_var_p1 = {}
     for L_ms in [20, 50, 70, 100, 150, 200, 300, 480]:
@@ -878,6 +1169,7 @@ def run_part2(data):
     pi_centennial_diagnostics = {
         "coherence_26N_34S_150_512yr_mean": float(np.mean(C_lat[m_cent])),
         "coherence_26N_34S_150_512yr_max": float(np.max(C_lat[m_cent])),
+        "phase_26N_34S_peak_deg": phase_lat_peak_deg,
         "empirical_PI_9x150yr_mean_sd_raw_Sv": float(np.std(pi_150_chunks, ddof=1)),
         "empirical_PI_9x150yr_mean_sd_dt1_Sv": float(np.std(detrend_poly(pi_150_chunks, 1), ddof=1)),
         "multiscale_var_p1": multiscale_var_p1,
@@ -896,6 +1188,18 @@ def run_part2(data):
         ("upper_5e-3", "Sensitivity upper test (5e-3 Sv^2/yr)", 0.00500),
         ("upper_1e-2", "Sensitivity upper test (1e-2 Sv^2/yr)", 0.01000),
     ]
+    # Exact discrete-time linearly detrended lag-1 autocorrelation for AR(1) + OU(tau_s)
+    def _exact_detrended_ar1(L_a, sigs2, tau_s):
+        lags_a = np.arange(L_a, dtype=float)
+        idx_a = np.abs(np.arange(L_a)[:, None] - np.arange(L_a)[None, :])
+        g_a = vf_pi_ref * (phif_pi_ref ** lags_a) + (0.5 * sigs2 * tau_s) * (np.exp(-1.0 / tau_s) ** lags_a)
+        Q_a, _ = np.linalg.qr(np.vander(np.linspace(-1.0, 1.0, L_a), 2))
+        M_a = np.eye(L_a) - Q_a @ Q_a.T
+        MSM = M_a @ g_a[idx_a] @ M_a
+        ev_v = float(np.trace(MSM) / L_a)
+        ev_c1 = float(np.trace(MSM[:-1, 1:]) / (L_a - 1))
+        return ev_c1 / ev_v
+
     noise_sensitivity = []
     for tag, desc, s2 in noise_cases:
         cap70_p1 = 100.0 * s2 * 70.0 * (1.0 / 15.0) / var_fast
@@ -904,6 +1208,9 @@ def run_part2(data):
         cap500_p0 = 100.0 * s2 * 500.0 * (1.0 / 6.0) / var_fast
         delta200_100_400 = 100.0 * s2 * 200.0 * (phi_detrend_ou(200.0 / 400.0, 1) - phi_detrend_ou(200.0 / 100.0, 1)) / var_fast
         delta200_41_233 = 100.0 * s2 * 200.0 * (phi_detrend_ou(200.0 / 233.36, 1) - phi_detrend_ou(200.0 / 40.93, 1)) / var_fast
+        dar1_70_100_400 = _exact_detrended_ar1(70, s2, 400.0) - _exact_detrended_ar1(70, s2, 100.0)
+        dar1_200_100_400 = _exact_detrended_ar1(200, s2, 400.0) - _exact_detrended_ar1(200, s2, 100.0)
+        dar1_200_41_233 = _exact_detrended_ar1(200, s2, 233.36) - _exact_detrended_ar1(200, s2, 40.93)
         var_inf400_pct = 100.0 * (0.5 * s2 * 400.0) / var_fast
         tdet = float(2.0 * var_fast / s2)
         noise_sensitivity.append({
@@ -916,6 +1223,9 @@ def run_part2(data):
             "cap_L500_p0_pct_var_fast": float(cap500_p0),
             "delta_L200_p1_tau100_to_400_pct": float(delta200_100_400),
             "delta_L200_p1_tau41_to_233_pct": float(delta200_41_233),
+            "delta_ar1_L70_p1_tau100_to_400": float(dar1_70_100_400),
+            "delta_ar1_L200_p1_tau100_to_400": float(dar1_200_100_400),
+            "delta_ar1_L200_p1_tau41_to_233": float(dar1_200_41_233),
             "var_inf_tau400_pct_var_fast": float(var_inf400_pct),
             "tau_detect_yr": tdet,
         })
@@ -925,6 +1235,7 @@ def run_part2(data):
         "delta_psi_vs_delta_W_400yr_subwindows": subwin_coupling,
         "welch_coherence_Psi_Wtot": coherence_bands,
         "state_space_kalman_mle": kalman_mle,
+        "two_comp_reml_crosscheck": two_comp_reml,
         "whittle_mle_crosscheck": whittle_checks,
         "three_component_oscillator_vs_ou": osc_vs_ou,
         "pi_centennial_diagnostics": pi_centennial_diagnostics,
@@ -961,6 +1272,84 @@ def run_part2(data):
             "ar1_dt": float(np.corrcoef(seg[:-1], seg[1:])[0, 1]),
         })
     stat_spec["cesm_qe_half_precollapse_50y_ews"] = {"yr_below_6Sv": i_qeh_coll, "FH_below_6Sv": float(0.450 + 0.00015 * i_qeh_coll), "windows": qeh_ews}
+
+    # Formal 20-cell rolling-window Kendall-tau EWS sweep across detrending methods & window lengths
+    kendall_ews = {}
+    for stag, sarr in [("Psi_26N_yr1_1700", y_qe), ("Psi_26N_yr400_1700", y_qe[400:]), ("F_ovS_yr800_1700", data["cesm_qe_fov34s"][800:1700])]:
+        by_m = {}
+        for meth in ["lin_win", "quad_win", "gauss_sig50", "gauss_sig100"]:
+            r_all = (sarr - ndimage.gaussian_filter1d(sarr, sigma=float(meth.split("sig")[1]), mode="nearest")) if meth.startswith("gauss") else None
+            by_L = {}
+            for Lw in [50, 70, 100, 150, 200]:
+                if len(sarr) < Lw + 50:
+                    continue
+                vs, ars = [], []
+                for i0 in range(0, len(sarr) - Lw + 1, 10):
+                    rr_w = (r_all[i0:i0 + Lw] - np.mean(r_all[i0:i0 + Lw])) if r_all is not None else detrend_poly(sarr[i0:i0 + Lw], 1 if meth == "lin_win" else 2)
+                    vs.append(float(np.var(rr_w, ddof=1)))
+                    ars.append(float(np.corrcoef(rr_w[:-1], rr_w[1:])[0, 1]))
+                by_L[f"L_{Lw}yr"] = {
+                    "kendall_tau_var": float(stats.kendalltau(np.arange(len(vs)), vs).statistic),
+                    "kendall_tau_ar1": float(stats.kendalltau(np.arange(len(ars)), ars).statistic),
+                }
+            by_m[meth] = by_L
+        kendall_ews[stag] = by_m
+    stat_spec["cesm_qe_kendall_tau_ews_sweep"] = kendall_ews
+
+    # Phase-randomized Fourier surrogate significance tests (N=400, independent RNG) matching exact sweep definitions
+    def _fast_sweep_tau(arr_s, Lw, meth):
+        if meth.startswith("gauss"):
+            rr = arr_s - ndimage.gaussian_filter1d(arr_s, sigma=float(meth.split("sig")[1]), mode="nearest")
+            W = sliding_window_view(rr, Lw)[::10]
+            Wd = W - W.mean(axis=1, keepdims=True)
+        else:
+            W = sliding_window_view(arr_s, Lw)[::10]
+            t_w = np.linspace(-1.0, 1.0, Lw)
+            if meth == "lin_win":
+                B = np.column_stack([np.ones(Lw), t_w])
+            else:
+                B = np.column_stack([np.ones(Lw), t_w, 0.5 * (3.0 * t_w ** 2 - 1.0)])
+            Q_b, _ = np.linalg.qr(B)
+            Wd = W - (W @ Q_b) @ Q_b.T
+        vs = np.sum(Wd ** 2, axis=1) / (Lw - 1)
+        x0, x1 = Wd[:, :-1], Wd[:, 1:]
+        x0c = x0 - x0.mean(axis=1, keepdims=True)
+        x1c = x1 - x1.mean(axis=1, keepdims=True)
+        ars = np.sum(x0c * x1c, axis=1) / np.sqrt(np.sum(x0c ** 2, axis=1) * np.sum(x1c ** 2, axis=1))
+        idx = np.arange(len(vs))
+        return float(stats.kendalltau(idx, vs).statistic), float(stats.kendalltau(idx, ars).statistic)
+
+    rng_surr = np.random.default_rng(7401)
+    surr_pvals = {}
+    for stag, sarr in [("Psi_26N_yr1_1700", y_qe), ("Psi_26N_yr400_1700", y_qe[400:])]:
+        n_s = len(sarr)
+        rq_s = detrend_poly(sarr, deg=2)
+        F_s = np.fft.rfft(rq_s)
+        amps_s = np.abs(F_s)
+        surrs = np.empty((400, n_s))
+        for k_s in range(400):
+            ph_s = rng_surr.uniform(0.0, 2.0 * np.pi, size=len(F_s))
+            ph_s[0] = 0.0
+            if n_s % 2 == 0:
+                ph_s[-1] = 0.0
+            surrs[k_s] = np.fft.irfft(amps_s * np.exp(1j * ph_s), n=n_s)
+        by_ms = {}
+        for meth in ["lin_win", "quad_win", "gauss_sig50", "gauss_sig100"]:
+            by_Ls = {}
+            for Lw in [70, 100, 200]:
+                tv_o = kendall_ews[stag][meth][f"L_{Lw}yr"]["kendall_tau_var"]
+                ta_o = kendall_ews[stag][meth][f"L_{Lw}yr"]["kendall_tau_ar1"]
+                tv_arr = np.empty(400)
+                ta_arr = np.empty(400)
+                for k_s in range(400):
+                    tv_arr[k_s], ta_arr[k_s] = _fast_sweep_tau(surrs[k_s], Lw, meth)
+                by_Ls[f"L_{Lw}yr"] = {
+                    "obs_tau_var": tv_o, "p_rise_var": float(np.mean(tv_arr >= tv_o)), "p_fall_var": float(np.mean(tv_arr <= tv_o)),
+                    "obs_tau_ar1": ta_o, "p_rise_ar1": float(np.mean(ta_arr >= ta_o)),
+                }
+            by_ms[meth] = by_Ls
+        surr_pvals[stag] = by_ms
+    stat_spec["cesm_qe_kendall_tau_surrogate_pvals"] = surr_pvals
     out["stationary_spectral_and_ews"] = stat_spec
 
     # ------------------------------------------------------------------
@@ -1004,12 +1393,50 @@ def run_part2(data):
         X2 = np.column_stack([data[f"cesm_br_{nm}_psi"][-300:], data[f"cesm_br_{nm}_fov"][-300:]])
         lim_stat2[f"{nm}_FH{fh:.3f}"] = fit_lim(X2, tau=1, detrend_deg=1)
 
+    lim_2box_W = {}
+    X_qe2W = np.column_stack([W_up, W_dp])
+    for a, b in [(0, 400), (400, 800), (800, 1200), (1200, 1600), (1300, 1700)]:
+        lim_2box_W[f"yr_{a}_{b}"] = fit_lim(X_qe2W[a:b], tau=2, detrend_deg=2)
+
     out["multivariate_lim"] = {
         "vars_5d": ["Psi_26N", "F_ovS", "F_gyre", "W_up", "W_dp"],
         "qe_windows_tau2": lim_qe_windows,
+        "qe_2box_Wup_Wdp_tau2": lim_2box_W,
         "qe_end_tau_sensitivity": lim_tau_sens,
         "stationary_2d_Psi_FovS": lim_stat2,
     }
+
+    # Unified Part I + Part II centennial-covariance 150-yr-mean SE & goodness-of-fit on 6 stationary points
+    L150_u = 150
+    lags_u = np.arange(L150_u, dtype=float)
+    idx_u = np.abs(np.arange(L150_u)[:, None] - np.arange(L150_u)[None, :])
+    g_fu = acf_ar1(lags_u, vf_pi_ref, phif_pi_ref)
+    g_ou = acf_osc(lags_u, vo_pi_ref, To_pi_ref, 1.0 / td_pi_ref)
+    F6_u = np.array([0.0] + [fh for _, fh in on_keys])
+    Y6_u = np.array([float(np.mean(data["cesm_pi_psi26_cal"][-150:]))] + [float(np.mean(data[f"cesm_br_{nm}_psi"][-150:])) for nm, _ in on_keys])
+    Xl_u = np.column_stack([np.ones(6), F6_u])
+    Xs_u = np.column_stack([np.ones(6), np.sqrt(0.5025 - F6_u)])
+    rss_l_u = float(np.sum((Y6_u - Xl_u @ np.linalg.lstsq(Xl_u, Y6_u, rcond=None)[0]) ** 2))
+    rss_s_u = float(np.sum((Y6_u - Xs_u @ np.linalg.lstsq(Xs_u, Y6_u, rcond=None)[0]) ** 2))
+    unified_cov_gof = {}
+    for ulbl, gu in [
+        ("AR1_plus_FW_cond_1.22e-4", g_fu + acf_ou(lags_u, float(sigma_psi_slow2), 180.0)),
+        ("AR1_plus_Osc208_only", g_fu + g_ou),
+        ("AR1_plus_Osc208_plus_PI_REML_hi", g_fu + g_ou + acf_ou(lags_u, float(osc_vs_ou["PI_1500_2950_REML"]["m3_sigma_ou2_ci95_upper"]), 180.0)),
+        ("AR1_plus_Stat5_MLE_1.65e-3", g_fu + acf_ou(lags_u, float(kalman_mle["Stat5_last300_deg1_tau180"]["sigma_s2_mle_Sv2_per_yr"]), 180.0)),
+        ("AR1_plus_PI_MLE_1.90e-3", g_fu + acf_ou(lags_u, float(kalman_mle["PI_1500_2950_deg1_tau180"]["sigma_s2_mle_Sv2_per_yr"]), 180.0)),
+        ("AR1_plus_Stat5_REML_hi_2.31e-3", g_fu + acf_ou(lags_u, float(osc_vs_ou["Stat5_last300_REML"]["m3_sigma_ou2_ci95_upper"]), 180.0)),
+    ]:
+        se150 = float(np.sqrt(np.sum(gu[idx_u]) / (L150_u ** 2)))
+        cl_u = rss_l_u / (se150 ** 2)
+        cs_u = rss_s_u / (se150 ** 2)
+        unified_cov_gof[ulbl] = {
+            "se_150y_Sv": se150,
+            "chi2_lin_df4": float(cl_u), "p_lin_df4": float(stats.chi2.sf(cl_u, 4)),
+            "chi2_sqrt_df4": float(cs_u), "p_sqrt_df4": float(stats.chi2.sf(cs_u, 4)),
+            "delta_chi2_lin_minus_sqrt": float(cl_u - cs_u),
+        }
+    out["direct_slow_noise_tests"]["unified_part1_part2_150y_mean_gof"] = unified_cov_gof
 
     # ------------------------------------------------------------------
     # 7. Exact Reynolds Variance Decomposition of F_ovS Using Actual Psi_34S(t)
@@ -1051,6 +1478,30 @@ def run_part2(data):
     dv_dS  = w_end["term_dS_1e4"] - w_min["term_dS_1e4"]
     dv_cov = w_end["term_cov_1e4"] - w_min["term_cov_1e4"]
     dv_mf_P34 = w_end["model_free_var_expl_P34_1e4"] - w_min["model_free_var_expl_P34_1e4"]
+    # Detrending-degree sensitivity (deg = 1, 2, 3) for the yr 800-1000 -> 1500-1700 Reynolds jump
+    rey_deg_sens = {}
+    for deg_r in [1, 2, 3]:
+        rw = {}
+        for a, b in [(800, 1000), (1500, 1700)]:
+            rF = detrend_poly(Fov[a:b], deg=deg_r)
+            rP = detrend_poly(P34[a:b], deg=deg_r)
+            rS = detrend_poly(S34[a:b], deg=deg_r)
+            mP, mS = float(np.mean(P34[a:b])), float(np.mean(S34[a:b]))
+            vF = float(np.var(rF, ddof=1))
+            vP = float((mS / 35.0) ** 2 * np.var(rP, ddof=1))
+            vC = float(2.0 * (mS * mP / 35.0 ** 2) * np.cov(rP, rS, ddof=1)[0, 1])
+            bfp = float(np.cov(rF, rP, ddof=1)[0, 1] / np.var(rP, ddof=1))
+            rFo = rF - bfp * rP
+            rw[(a, b)] = (vF, vP, vC, vF - float(np.var(rFo, ddof=1)), float(np.corrcoef(rFo[:-1], rFo[1:])[0, 1]))
+        w0, w1 = rw[(800, 1000)], rw[(1500, 1700)]
+        dv_r = w1[0] - w0[0]
+        rey_deg_sens[f"deg_{deg_r}"] = {
+            "var_ratio": float(w1[0] / w0[0]),
+            "frac_non_CSD_mean_state_combined": float(((w1[1] - w0[1]) + (w1[2] - w0[2])) / dv_r),
+            "model_free_frac_explained_by_P34": float((w1[3] - w0[3]) / dv_r),
+            "model_free_orth_ar1_change": [w0[4], w1[4]],
+        }
+
     out["reynolds_FovS_audit"] = {
         "windows": reynolds,
         "jump_800_1000_to_1500_1700": {
@@ -1065,6 +1516,59 @@ def run_part2(data):
             "model_free_orth_ar1_change": [w_min["model_free_ar1_orth"], w_end["model_free_ar1_orth"]],
             "ar1_FovS_change": [w_min["ar1_FovS"], w_end["ar1_FovS"]],
         },
+        "detrend_degree_sensitivity": rey_deg_sens,
     }
+
+    # Forward causal synthetic test of F_ovS (yr 800-1700): strictly stationary yr 800-1000 VAR(1) noise x smooth mean state
+    p34_seg = P34[800:1700]
+    S34_seg = S34[800:1700]
+    tt_f = np.arange(len(p34_seg), dtype=float)
+    p34_bar = np.polyval(np.polyfit(tt_f, p34_seg, 2), tt_f)
+    S34_bar = np.polyval(np.polyfit(tt_f, S34_seg, 2), tt_f)
+    E0_f = np.column_stack([(p34_seg - p34_bar)[:200], (S34_seg - S34_bar)[:200]])
+    A_T_f = np.linalg.lstsq(E0_f[:-1], E0_f[1:], rcond=None)[0]
+    U0_f = E0_f[1:] - E0_f[:-1] @ A_T_f
+    L0_f = np.linalg.cholesky((U0_f.T @ U0_f) / (len(E0_f) - 1))
+    rng_fov = np.random.default_rng(7402)
+    N_f = len(tt_f)
+    vr_syn, a1_0_syn, a1_1_syn = [], [], []
+    kt_syn = {("quad_win", 100): ([], []), ("gauss_sig50", 100): ([], []), ("quad_win", 200): ([], [])}
+    for _ in range(400):
+        Ef = np.zeros((N_f + 50, 2))
+        Zf = rng_fov.standard_normal((N_f + 50, 2)) @ L0_f.T
+        for i_f in range(1, N_f + 50):
+            Ef[i_f] = Ef[i_f - 1] @ A_T_f + Zf[i_f]
+        Ef = Ef[50:]
+        fsyn = -(S34_bar + Ef[:, 1]) * (p34_bar + Ef[:, 0]) / 35.0
+        w1_s = detrend_poly(fsyn[:200], deg=2)
+        w2_s = detrend_poly(fsyn[700:900], deg=2)
+        vr_syn.append(float(np.var(w2_s, ddof=1) / np.var(w1_s, ddof=1)))
+        a1_0_syn.append(float(np.corrcoef(w1_s[:-1], w1_s[1:])[0, 1]))
+        a1_1_syn.append(float(np.corrcoef(w2_s[:-1], w2_s[1:])[0, 1]))
+        for (m_f, L_f), (lv, la) in kt_syn.items():
+            tv_f, ta_f = _fast_sweep_tau(fsyn, L_f, m_f)
+            lv.append(tv_f)
+            la.append(ta_f)
+    fwd_summary = {
+        "n_trials": 400,
+        "var_ratio_median": float(np.median(vr_syn)),
+        "var_ratio_ci95": [float(np.percentile(vr_syn, 2.5)), float(np.percentile(vr_syn, 97.5))],
+        "ar1_start_mean": float(np.mean(a1_0_syn)),
+        "ar1_end_mean": float(np.mean(a1_1_syn)),
+        "frac_ar1_dropping": float(np.mean(np.array(a1_1_syn) < np.array(a1_0_syn))),
+        "kendall_tau_cells": {},
+    }
+    for (m_f, L_f), (lv, la) in kt_syn.items():
+        lva, laa = np.array(lv), np.array(la)
+        fwd_summary["kendall_tau_cells"][f"{m_f}_L{L_f}yr"] = {
+            "obs_tau_var": kendall_ews["F_ovS_yr800_1700"][m_f][f"L_{L_f}yr"]["kendall_tau_var"],
+            "syn_tau_var_median": float(np.median(lva)),
+            "syn_tau_var_ci95": [float(np.percentile(lva, 2.5)), float(np.percentile(lva, 97.5))],
+            "obs_tau_ar1": kendall_ews["F_ovS_yr800_1700"][m_f][f"L_{L_f}yr"]["kendall_tau_ar1"],
+            "syn_tau_ar1_median": float(np.median(laa)),
+            "syn_tau_ar1_ci95": [float(np.percentile(laa, 2.5)), float(np.percentile(laa, 97.5))],
+            "frac_opposite_sign_tv_pos_ta_neg": float(np.mean((lva > 0.0) & (laa < 0.0))),
+        }
+    out["reynolds_FovS_audit"]["forward_stationary_multiplicative_test"] = fwd_summary
 
     return out

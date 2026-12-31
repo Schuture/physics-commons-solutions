@@ -410,6 +410,27 @@ def run_part1(data):
         ),
     }
 
+    # Continuous F_c bracket profile on tail=150yr across [0.496, 0.510] Sv (OLS, NW15, MBB20)
+    F150 = np.array([p["FH"] for p in base_pts], dtype=float)
+    Y150 = np.array([p["mean"] for p in base_pts], dtype=float)
+    SE150_nw = np.array([p["se_nw15"] for p in base_pts], dtype=float)
+    SE150_mbb = np.array([p["se_mbb20"] for p in base_pts], dtype=float)
+    fc_prof = {}
+    for wlbl, se_v in [("ols_rss", None), ("nw15_chi2", SE150_nw), ("mbb20_chi2", SE150_mbb)]:
+        W = np.ones(len(F150)) if se_v is None else 1.0 / (se_v ** 2)
+        sw = np.sqrt(W)
+        Xl = np.column_stack([np.ones(len(F150)), F150])
+        cl = np.linalg.lstsq(Xl * sw[:, None], Y150 * sw, rcond=None)[0]
+        obj_lin = float(np.sum(W * (Y150 - Xl @ cl) ** 2))
+        by_fc = {}
+        for fc_v in [0.496, 0.498, 0.500, 0.5025, 0.505, 0.5075, 0.510]:
+            Xs = np.column_stack([np.ones(len(F150)), np.sqrt(fc_v - F150)])
+            cs = np.linalg.lstsq(Xs * sw[:, None], Y150 * sw, rcond=None)[0]
+            obj_s = float(np.sum(W * (Y150 - Xs @ cs) ** 2))
+            by_fc[f"{fc_v:.4f}"] = {"sqrt_obj": obj_s, "sqrt_beats_lin": bool(obj_s < obj_lin)}
+        fc_prof[wlbl] = {"linear_obj": obj_lin, "by_Fc": by_fc}
+    out["fc_bracket_profile_tail150"] = fc_prof
+
     # ------------------------------------------------------------------
     # 2. CESM_QE & CESM_QE_half Ramping Fits (Fit-Window Sensitivity + Rate-Induced Lag)
     # ------------------------------------------------------------------

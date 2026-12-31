@@ -153,6 +153,15 @@ def run_part3(data):
                 "tail50_ar1_dt": float(np.corrcoef(seg_dt[:-1], seg_dt[1:])[0, 1]),
                 "ews_early_vs_late": ews_early_late,
             }
+            k1k = f"nahos_{mod}_{exp}_1000m"
+            if k1k in data:
+                a1k = data[k1k]
+                a1k = a1k[np.isfinite(a1k)]
+                s1k = a1k[-50:] if len(a1k) >= 50 else a1k
+                s1k_dt = detrend_poly(s1k, 1)
+                exps[exp]["tail50_1000m_mean"] = float(np.mean(s1k))
+                exps[exp]["tail50_1000m_std_dt"] = float(np.std(s1k_dt, ddof=1))
+                exps[exp]["tail50_1000m_ar1_dt"] = float(np.corrcoef(s1k_dt[:-1], s1k_dt[1:])[0, 1])
         # Control F_ovS at 34S & van Westen Eq. (15) Fc prediction
         fov_key = f"nahos_ctrl_fov34s_{mod}"
         ctrl_fov = float(np.nanmean(data[fov_key])) if fov_key in data else np.nan
@@ -255,6 +264,16 @@ def run_part3(data):
         mid = max(20, (i_end + 1) // 2)
         r1 = detrend_poly(pm[:mid], 1)
         r2 = detrend_poly(pm[mid:i_end + 1], 1)
+        # Also verify at 1000 m depth (matching the problem statement's Psi(26N, 1000m) observable)
+        if len(p1k) > 100:
+            sm1k = np.convolve(p1k, np.ones(11) / 11.0, mode="valid")
+            i_end_1k = int(np.argmin(sm1k)) + 5
+        else:
+            i_end_1k = len(p1k) - 1
+        fit_1k = fit_curve_scaling(dT[:i_end_1k + 1], p1k[:i_end_1k + 1])
+        mid_1k = max(20, (i_end_1k + 1) // 2)
+        r1_1k = detrend_poly(p1k[:mid_1k], 1)
+        r2_1k = detrend_poly(p1k[mid_1k:i_end_1k + 1], 1)
         cmip_out[ck.replace("cmip6_", "")] = {
             "N_yr": int(len(pm)), "weakening_leg_yr": int(i_end + 1),
             "Psi_start5": float(np.mean(pm[:5])), "Psi_min_leg": float(np.mean(pm[max(0, i_end - 5):i_end + 1])),
@@ -264,6 +283,14 @@ def run_part3(data):
             "ews_first_vs_second_half": {
                 "std_1": float(np.std(r1, ddof=1)), "ar1_1": float(np.corrcoef(r1[:-1], r1[1:])[0, 1]),
                 "std_2": float(np.std(r2, ddof=1)), "ar1_2": float(np.corrcoef(r2[:-1], r2[1:])[0, 1]),
+            },
+            "depth_1000m_check": {
+                "weakening_leg_yr": int(i_end_1k + 1),
+                "fit_Psi1000_vs_dT": fit_1k,
+                "ews_first_vs_second_half": {
+                    "std_1": float(np.std(r1_1k, ddof=1)), "ar1_1": float(np.corrcoef(r1_1k[:-1], r1_1k[1:])[0, 1]),
+                    "std_2": float(np.std(r2_1k, ddof=1)), "ar1_2": float(np.corrcoef(r2_1k[:-1], r2_1k[1:])[0, 1]),
+                },
             },
         }
     out["cmip6_ssp585_temperature_forcing"] = cmip_out

@@ -4,7 +4,7 @@ Master reproducible analysis driver for PC-001633:
   "Dynamical consistency of square-root freshwater-forcing scaling of mean AMOC
    strength without critical slowing down."
 
-Runs completely offline in ~2.5 minutes on 1 CPU core from the compact compiled
+Runs completely offline in ~3 minutes on 1 CPU core from the compact compiled
 real-model dataset `data/amoc_compiled_dataset.npz`, executing Parts I-IV and
 saving complete machine-readable diagnostics to `results_summary.json`.
 
@@ -81,15 +81,19 @@ def main():
         f"3. vW25 Eq.(4) closure audit: global dPsi/dS={cl['eq4_Psi_vs_S_global_slope']:.2f} vs -9.60; "
         f"F_surf/FH={cl['Fsurf_vs_FH_slope']:.3f} vs 0.86"
     )
+    rr = c2["relax_vs_thermo_ratios"]
+    sr = rr["summary_ranges"]
     print(
-        f"4. Relaxation mismatch: 1-box pred 40.9 & 99.5 yr vs direct Psi fits "
-        f"{c2['direct_relaxation_fits']['0600_QE']['Psi']['tau_relax_yr']:.0f} & "
-        f"{c2['direct_relaxation_fits']['1500_QE']['Psi']['tau_relax_yr']:.0f} yr"
+        f"4. Relaxation vs 1-box (40.9, 99.5, 116.7 yr): free ratios {sr['free_ratio_range_unbounded'][0]:.2f}-{sr['free_ratio_range_unbounded'][1]:.2f}x "
+        f"(plus bounded 1550_QE Psi >3.78x; fixed-yinf {sr['fixed_yinf_ratio_range_all'][0]:.2f}-{sr['fixed_yinf_ratio_range_all'][1]:.2f}x); "
+        f"1500_QE exceptions: F_ovS={rr['1500_QE_FH0.450']['fit_FovS_yr']:.0f} yr ({rr['1500_QE_FH0.450']['ratio_FovS_over_pred']:.2f}x), "
+        f"Psi={rr['1500_QE_FH0.450']['fit_Psi_yr']:.0f} yr (fixed-yinf {rr['1500_QE_FH0.450']['fit_Psi_fixed_yinf_yr']:.0f} yr, "
+        f"MBB30 CI includes 99.5 yr={rr['1500_QE_FH0.450']['mbb30_ci95_Psi_includes_pred']})"
     )
     print(
         f"5. Slow-mode noise test: conditional sigma_W^2/C_W^2={c2['sigma_psi_slow2_conditional_fw_Sv2_per_yr']:.6f} Sv^2/yr "
         f"(caps 0.16%/0.45%) vs direct Kalman MLE PI={km_pi['sigma_s2_mle_Sv2_per_yr']:.5f} {km_pi['sigma_s2_ci95']}, "
-        f"Stat5={km_st['sigma_s2_mle_Sv2_per_yr']:.5f} {km_st['sigma_s2_ci95']} (13.5-15.6x higher; caps 2.0-2.4%/5.9-7.0%)"
+        f"Stat5={km_st['sigma_s2_mle_Sv2_per_yr']:.5f} {km_st['sigma_s2_ci95']} (13.6-15.6x higher; caps 2.0-2.4%/5.9-7.0%)"
     )
     print(
         f"6. Reynolds F_ovS audit (yr 800-1000 -> 1500-1700): Var ratio={rey['var_ratio']:.2f}x, "
