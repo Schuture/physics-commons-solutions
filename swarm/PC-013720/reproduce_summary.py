@@ -102,16 +102,46 @@ def main():
             assert abs(z["sum_Lam_over_stat"] - 1.0) < 1e-3
             print(f"  Zhong EOB g={z['gamma']} de={z['delta_eps_MeV']:3.0f}: sum/st={z['sum_Lam_over_stat']:.4f}, Fig5={z['dphi2_fig5_pub']:.3e} vs EOB2={z['fd1_2star']['dphi_eob_end']:+.3e} ({z['dphi2_fig5_pub']/abs(z['fd1_2star']['dphi_eob_end']):.2f}x)")
 
-    print("\n=== 4. Pereira et al. (2025) Model-by-Model Published Fig. 3 Comparison & Leakage Summary ===")
-    print(f"  Counts: Zhong={len(md['zhong'])}, Pereira={len(md['pereira'])}, Detuning={len(md['pereira_detuning_1p1'])}, "
+    print("\n=== 4. Pereira et al. (2025) Complete 58/58 Model-by-Model Fig. 3 Comparison & Cutoff Separation ===")
+    print(f"  Counts: Zhong={len(md['zhong'])}, Pereira={len(md['pereira'])} (58/58 Fig. 3), Detuning={len(md['pereira_detuning_1p1'])}, "
           f"Counsell500={len(md['counsell_500'])}, MZL={len(md['mzl_surrogates'])}")
+    assert len(rv["pereira_published_comparison"]) == 58, f"Expected 58 Pereira models, got {len(rv['pereira_published_comparison'])}"
     for r in rv["pereira_published_comparison"]:
         assert r["dphi_eob_fd1_1star"] is not None, f"Missing EOB for {r['M_msun']},{r['nq_over_nh']}"
-        qg_p = f"{r['Q_g_pub']:+.4f}" if r["Q_g_pub"] is not None else "    ---"
-        print(
-            f"  ({r['M_msun']:.1f},{r['nq_over_nh']:.3f}): Q_g pub={qg_p} vs on-pole={r['Q_g_ours_onpole']:+.4f} | "
-            f"Fig.3={r['dphi_g_pub_fig3']:.3e} vs EOB1={abs(r['dphi_eob_fd1_1star']):.3e} ({r['pub_over_eob_1star']:.2f}x)"
-        )
+        assert r["dphi_15pn_1star"] is not None and r["dphi_newt_1star"] is not None
+    # Verify key 58-model summary invariants
+    p14 = [r for r in rv["pereira_published_comparison"] if abs(r["M_msun"] - 1.4) < 1e-6]
+    p18 = [r for r in rv["pereira_published_comparison"] if abs(r["M_msun"] - 1.8) < 1e-6]
+    p20 = [r for r in rv["pereira_published_comparison"] if abs(r["M_msun"] - 2.0) < 1e-6]
+    assert len(p14) == 24 and len(p18) == 17 and len(p20) == 17
+    # Monotonic Lambda_i at 1.4 Msun across all 24 jumps
+    lams14 = [r["Lambda_i"] for r in sorted(p14, key=lambda x: x["nq_over_nh"])]
+    assert all(lams14[i] < lams14[i + 1] for i in range(len(lams14) - 1)), "Lambda_i(1.4) not strictly monotonic!"
+    assert max(abs(r["dphi_eob_fd1_1star"]) for r in p18) < 2.3e-3
+    assert max(abs(r["dphi_eob_fd1_1star"]) for r in p20) < 5.0e-4
+    print(f"  Verified all 58/58 Pereira Fig. 3 models (24 at 1.4, 17 at 1.8, 17 at 2.0 Msun); Lambda_i(1.4) strictly monotonic [{lams14[0]:.2e}, {lams14[-1]:.3f}]")
+    for r in rv["pereira_published_comparison"]:
+        if (r["M_msun"] == 1.4 and r["nq_over_nh"] in (1.075, 1.1, 1.15, 1.175, 1.225, 1.25, 1.3, 1.5, 1.6, 1.7, 1.8, 1.9)) or (r["M_msun"] in (1.8, 2.0) and r["nq_over_nh"] in (1.1, 1.2, 1.25, 1.5, 1.9)):
+            print(
+                f"  ({r['M_msun']:.1f},{r['nq_over_nh']:.3f}): Fig.3={r['dphi_g_pub_fig3']:.3e} | 1.5PN={abs(r['dphi_15pn_1star']):.3e} ({r['pub_over_15pn']:.2f}x) "
+                f"| EOB1={abs(r['dphi_eob_fd1_1star']):.3e} ({r['pub_over_eob_1star']:.2f}x)"
+            )
+    assert "pereira_cutoff_separation" in rv and len(rv["pereira_cutoff_separation"]) == 11
+    assert "pereira_2star_spa_decomposition" in rv and len(rv["pereira_2star_spa_decomposition"]) == 9
+    print("  Cutoff-vs-relativity separation (1.4+1.4, nq=1.60..1.90):")
+    s2_map = {round(x["nq_over_nh"], 2): x for x in rv["pereira_2star_spa_decomposition"]}
+    for c in rv["pereira_cutoff_separation"]:
+        if c["nq_over_nh"] >= 1.599:
+            s2 = s2_map[round(c["nq_over_nh"], 2)]
+            assert s2["2star_dpsi_pure_dyn_lin_detrend_max"] < 1e-2
+            print(
+                f"    nq={c['nq_over_nh']:.2f}: Fig3={c['dphi_g_pub_fig3']:.4f} | 1.5PN={abs(c['dphi_15pn_full']):.4f} | "
+                f"Newt1570={abs(c['newt_ode_1570']):.4f} ({c['newt_cutoff_frac']*100:.0f}%) | "
+                f"pp1570={abs(c['eob_pp_1570']):.4f} (hi={abs(c['eob_pp_full']):.4f}) | "
+                f"fd1570={abs(c['eob_fd_1570']):.4f} (fc1={abs(c['eob_fd_fc1']):.4f}, hi={abs(c['eob_fd_hi']):.4f}) | "
+                f"i_ad={abs(c['eob_iad_1570']):.4f}, dyn={abs(c['eob_pure_dyn_1570']):.4f} | "
+                f"2st_dyn={abs(s2['2star_pure_dyn_1570']):.4f}, SPA_res2={s2['2star_dpsi_pure_dyn_lin_detrend_max']:.4f}"
+            )
     for oc in md["orthogonality_checks"]:
         print(f"  Leak {oc['label']:20s}: Ihat={oc['Ihat_i']:.2e} | Q_P={oc['ov_i']['Q_Pereira']:+.2e} (<i|f>Qf={oc['pred_leak_P']:+.2e}) "
               f"| Q_MZL={oc['ov_i']['Q_MZL']:+.2e} (<i|f>Qf={oc['pred_leak_MZL']:+.2e})")
