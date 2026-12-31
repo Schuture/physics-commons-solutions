@@ -2,16 +2,16 @@
   A_KPPR = +10.279476 -17.519519i | exact Im = -17.519519 | rel_Im_err = 1.54e-10
   BR(pi0->ee) = 6.3042e-08 (KPPR VMD 6.23e-8, PDG 6.46e-8)
   Fast lin3 check [pi0]: |f0-ref|/ref = 1.33e-15 | |f2-ref24|/ref24 = 2.53e-16
-  Fast lin3 check [f0(500)]: |f0-ref|/ref = 1.36e-15 | |f2-ref24|/ref24 = 1.40e-16
+  Fast lin3 check [f0(500)]: |f0-ref|/ref = 6.06e-16 | |f2-ref24|/ref24 = 5.47e-17
   Fast lin3 check [ChPT_pol]: |f0-ref|/ref = 2.90e-16 | |f2-ref24|/ref24 = 3.01e-16
-  CW mode=0 vs massive(M1=0.01): cw=-4.4047e+02-1.8291e+03i ms=-4.4717e+02-1.8342e+03i rel=4.46e-03
-  CW mode=1 vs massive(M2=0.01): cw=-2.2775e+02-6.4963e+02i ms=-2.2789e+02-6.5506e+02i rel=7.83e-03
+  CW mode=0 vs massive(M1=0.01): cw=-1.0461e+02-4.3442e+02i ms=-1.0620e+02-4.3564e+02i rel=4.46e-03
+  CW mode=1 vs massive(M2=0.01): cw=-5.4092e+01-1.5429e+02i ms=-5.4125e+01-1.5558e+02i rel=7.83e-03
 
 === FAST SELFTEST: Loop-grid convergence (M_pipi=0.7914 GeV) ===
   [ 0] pi0       : N(8,8): +2.862e-05(s:+1.63e-10,tu:+2.86e-05) N(12,10): +2.841e-05(s:+1.64e-10,tu:+2.84e-05) N(16,14): +2.817e-05(s:+1.64e-10,tu:+2.82e-05) N(20,16): +2.808e-05(s:+1.64e-10,tu:+2.81e-05)
   [ 1] eta       : N(8,8): +4.439e-06(s:+4.96e-10,tu:+4.44e-06) N(12,10): +4.095e-06(s:+4.97e-10,tu:+4.09e-06) N(16,14): +3.552e-06(s:+4.97e-10,tu:+3.55e-06) N(20,16): +3.347e-06(s:+4.97e-10,tu:+3.35e-06)
   [ 2] eta'      : N(8,8): -2.440e-05(s:+2.99e-09,tu:-2.44e-05) N(12,10): -2.487e-05(s:+2.99e-09,tu:-2.49e-05) N(16,14): -2.533e-05(s:+2.99e-09,tu:-2.53e-05) N(20,16): -2.545e-05(s:+2.99e-09,tu:-2.54e-05)
-  [ 3] f0(500)   : N(8,8): -6.831e-04(s:-3.62e-09,tu:-6.83e-04) N(12,10): -6.871e-04(s:-3.62e-09,tu:-6.87e-04) N(16,14): -6.910e-04(s:-3.62e-09,tu:-6.91e-04) N(20,16): -6.920e-04(s:-3.62e-09,tu:-6.92e-04)
+  [ 3] f0(500)   : N(8,8): -1.622e-04(s:-8.59e-10,tu:-1.62e-04) N(12,10): -1.632e-04(s:-8.60e-10,tu:-1.63e-04) N(16,14): -1.641e-04(s:-8.59e-10,tu:-1.64e-04) N(20,16): -1.644e-04(s:-8.60e-10,tu:-1.64e-04)
   [ 4] f0(980)   : N(8,8): -2.673e-06(s:-9.11e-10,tu:-2.67e-06) N(12,10): -2.752e-06(s:-9.11e-10,tu:-2.75e-06) N(16,14): -2.826e-06(s:-9.10e-10,tu:-2.83e-06) N(20,16): -2.845e-06(s:-9.11e-10,tu:-2.84e-06)
   [ 5] f1(1285)  : N(8,8): +1.148e-05(s:+1.15e-05,tu:-0.00e+00) N(12,10): +1.145e-05(s:+1.15e-05,tu:-0.00e+00) N(16,14): +1.145e-05(s:+1.15e-05,tu:-0.00e+00) N(20,16): +1.145e-05(s:+1.15e-05,tu:-0.00e+00)
   [ 6] f1'(1420) : N(8,8): -3.738e-07(s:-3.74e-07,tu:-0.00e+00) N(12,10): -3.762e-07(s:-3.76e-07,tu:-0.00e+00) N(16,14): -3.762e-07(s:-3.76e-07,tu:-0.00e+00) N(20,16): -3.762e-07(s:-3.76e-07,tu:-0.00e+00)
@@ -24,7 +24,7 @@
   pi0       : 1e-04:+2.0473e-05 1e-05:+2.7021e-05 1e-06:+2.8166e-05 1e-07:+2.8285e-05
   eta       : 1e-04:-1.0345e-06 1e-05:+1.5544e-06 1e-06:+3.5516e-06 1e-07:+3.9349e-06
   eta'      : 1e-04:-2.5274e-05 1e-05:-2.5324e-05 1e-06:-2.5329e-05 1e-07:-2.5330e-05
-  f0(500)   : 1e-04:-6.9056e-04 1e-05:-6.9095e-04 1e-06:-6.9098e-04 1e-07:-6.9099e-04
+  f0(500)   : 1e-04:-1.6401e-04 1e-05:-1.6410e-04 1e-06:-1.6411e-04 1e-07:-1.6411e-04
   f0(980)   : 1e-04:-2.8217e-06 1e-05:-2.8249e-06 1e-06:-2.8253e-06 1e-07:-2.8253e-06
   ChPT_pol  : 1e-04:+4.0087e-06 1e-05:+3.8658e-06 1e-06:+4.0615e-06 1e-07:+3.5168e-06
 
@@ -33,4 +33,24 @@
   K^2=-0.10: D_constW=-2.1283-1.5830i | D_NWA=-3.3058 | D_KL0_norm=-2.4665 | D_KL0_unn=-1.6736
   K^2=-0.20: D_constW=-1.8929-1.0582i | D_NWA=-2.4845 | D_KL0_norm=-1.8904 | D_KL0_unn=-1.2827
   K^2=-0.40: D_constW=-1.4566-0.5440i | D_NWA=-1.6598 | D_KL0_norm=-1.3165 | D_KL0_unn=-0.8933
-  Pointwise d_ev (M_pipi=0.7914 GeV): const-W=-6.9098e-04 | NWA(G_reg=0.005)=-9.4512e-04 | KL0_norm(Nsp=10)=-6.6963e-04 | KL0_norm(Nsp=14)=-6.7176e-04 | KL0_norm(Nsp=20)=-6.7274e-04
+  Pointwise d_ev (M_pipi=0.7914 GeV, BR_SND=1.9e-5): const-W(g=0.7867)=-1.6411e-04 | NWA(g=0.4509)=-1.2866e-04 | KL0_norm(Nsp=10,g=0.5921)=-1.1970e-04 | KL0_norm(Nsp=14,g=0.5921)=-1.2008e-04 | KL0_norm(Nsp=20,g=0.5921)=-1.2026e-04
+
+=== FAST SELFTEST: rho0 -> sigma gamma -> pi0 pi0 gamma COUPLING AUDIT ===
+  Baseline M=0.45, G=0.50, Ggg=1.7 keV | naive VMD g_rsg = 3.3122 GeV^-1:
+    constW_3body : BR_VMD = 3.368e-04 | g_SND(1.9e-5) = 0.7867 GeV^-1 (ratio g_SND/g_VMD = 0.2375)
+    NWA          : BR_VMD = 1.025e-03 | g_SND(1.9e-5) = 0.4509 GeV^-1 (ratio g_SND/g_VMD = 0.1361)
+    KL_Sw_norm   : BR_VMD = 5.946e-04 | g_SND(1.9e-5) = 0.5921 GeV^-1 (ratio g_SND/g_VMD = 0.1788)
+    KL_Sw_unn    : BR_VMD = 4.035e-04 | g_SND(1.9e-5) = 0.7188 GeV^-1 (ratio g_SND/g_VMD = 0.2170)
+    KL_Ad_unn    : BR_VMD = 4.059e-04 | g_SND(1.9e-5) = 0.7166 GeV^-1 (ratio g_SND/g_VMD = 0.2164)
+    constW_flat  : BR_VMD = 3.876e-04 | g_SND(1.9e-5) = 0.7333 GeV^-1 (ratio g_SND/g_VMD = 0.2214)
+  PDG (M_sigma, Gamma_sigma) corners (constW_3body, Ggg=1.7 keV):
+    (0.45, 0.50): g_VMD=3.312 -> BR_VMD=3.368e-04 (vs SND tot 4.1e-5, sig 1.9e-5) | g_SND=0.7867 (r=0.2375)
+    (0.40, 0.50): g_VMD=3.953 -> BR_VMD=5.740e-04 (vs SND tot 4.1e-5, sig 1.9e-5) | g_SND=0.7192 (r=0.1819)
+    (0.55, 0.50): g_VMD=2.452 -> BR_VMD=1.274e-04 (vs SND tot 4.1e-5, sig 1.9e-5) | g_SND=0.9467 (r=0.3862)
+    (0.45, 0.40): g_VMD=3.313 -> BR_VMD=4.008e-04 (vs SND tot 4.1e-5, sig 1.9e-5) | g_SND=0.7212 (r=0.2177)
+    (0.40, 0.40): g_VMD=3.953 -> BR_VMD=6.817e-04 (vs SND tot 4.1e-5, sig 1.9e-5) | g_SND=0.6599 (r=0.1669)
+    (0.55, 0.70): g_VMD=2.452 -> BR_VMD=9.910e-05 (vs SND tot 4.1e-5, sig 1.9e-5) | g_SND=1.0734 (r=0.4379)
+  Data-compatible g_rsg at (0.45,0.50) [constW_3body]:
+    SND -1sig (1.006e-05): 0.5723 | SND (1.9e-5): 0.7867 | CMD-2 (2.0e-5): 0.8071 | SND +1sig (2.885e-05): 0.9693 | SND tot (4.1e-5): 1.1556 | PDG tot (4.5e-5): 1.2106
+  Other channels radiative VMD checks: Gamma(rho->pi0 g)=59.6 keV | Gamma(rho->eta g)=45.6 keV | Gamma(eta'->rho g)=43.4 keV | Gamma(f0(980)->rho g)=9.6 keV | Gamma(f2->rho g)=430.6 keV
+  Pion-loop check (hep-ph/0105179, K=0.45 GeV): |L(M_rho^2)/L(0)|=0.354 | arg(L_rho/L_gam)=+49.7 deg

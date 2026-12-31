@@ -58,6 +58,7 @@ static const double M_ETAP= 0.95778,   G_ETAP= 0.188e-3, F_ETAP= 0.3438;
 static const double CRR_ETAP = 0.6731, COO_ETAP = 0.0748, CPP_ETAP = 0.2521;
 
 static const double M_SIG = 0.450, G_SIG = 0.500, F1_SIG = 0.3005, G_SIGPP = 3.10;
+static const double G_RSG = 0.78671; /* SND hep-ex/0205068 B(rho0->sigma g->pi0pi0g)=1.9e-5 (replaces naive VMD 3.312) */
 static const double M_F0  = 0.990, G_F0  = 0.050, F1_F0  = 0.0865;
 static const double M_F1  = 1.2818, G_F1 = 0.0230;
 static const double M_F1P = 1.4263, G_F1P= 0.0545;
@@ -274,9 +275,10 @@ static ten3 build_H_sd(int ch, vec4 q1, vec4 q2, vec4 q3, vec4 pp, vec4 pm) {
                 cplx f = G_SIGPP * vmd_p(qk2, M_RHO, G_RHO);
                 for (int r=0;r<4;r++) v2[r] = f*((2*pp.v[r]-qk.v[r])/dp + (-2*pm.v[r]+qk.v[r])/dm);
             } else {
-                cplx F1k = F10*G_RG*vmd_p(qk2, M_RHO, G_RHO);
+                /* ch==3 (f0(500)rho): use SND-constrained g_{rho sigma gamma} = G_RSG; ch==4 (f0(980)rho): VMD */
+                cplx g_Srg_k = (ch==3) ? (G_RSG * vmd_p(qk2, M_RHO, G_RHO)) : ((F10*G_RG/MS) * vmd_p(qk2, M_RHO, G_RHO));
                 double t2s[4][4]; r_TS1(qk, neg4(P), t2s);
-                for (int r=0;r<4;r++) for (int s=0;s<4;s++) v2[r] += I*(F1k/MS)*t2s[r][s]*Jlo.v[s];
+                for (int r=0;r<4;r++) for (int s=0;s<4;s++) v2[r] += I*g_Srg_k*t2s[r][s]*Jlo.v[s];
             }
             ten3 C;
             for (int a=0;a<4;a++) for (int b=0;b<4;b++) for (int c=0;c<4;c++)

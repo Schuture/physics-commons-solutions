@@ -62,6 +62,8 @@ static const double M_ETAP= 0.95778,   G_ETAP= 0.188e-3, F_ETAP= 0.3438;
 static const double CRR_ETAP = 0.6731, COO_ETAP = 0.0748, CPP_ETAP = 0.2521;
 
 static double M_SIG = 0.450, G_SIG = 0.500, F1_SIG = 0.3005;
+static double BR_RHO_SG = 1.9e-5; /* SND hep-ex/0205068: B(rho0->sigma g->pi0pi0g) = (1.9 +0.9-0.8 +-0.4)e-5 */
+static double G_RSG = 0.78671;    /* data-constrained g_{rho sigma gamma} [GeV^-1], initialized in init_tables() */
 static double M_F0  = 0.990, G_F0  = 0.050, F1_F0  = 0.0865;
 static double M_F1  = 1.2818, G_F1 = 0.0230;
 static double M_F1P = 1.4263, G_F1P= 0.0545;
@@ -132,6 +134,8 @@ static inline double vec3_mag(vec4 a) { return sqrt(a.v[1]*a.v[1]+a.v[2]*a.v[2]+
 static inline double vec3_pt(vec4 a)  { return sqrt(a.v[1]*a.v[1]+a.v[2]*a.v[2]); }
 static inline double vec3_cos(vec4 a) { double p=vec3_mag(a); return p>0 ? a.v[3]/p : 0.0; }
 
+static double g_rsg_from_br(double M_s, double G_s, double br_target, int prop_mode);
+
 static void init_tables(void) {
     for (int m=0;m<4;m++) memset(&GAM[m], 0, sizeof(mat4));
     GAM[0].m[0][2]=1; GAM[0].m[1][3]=1; GAM[0].m[2][0]=1; GAM[0].m[3][1]=1;
@@ -155,6 +159,7 @@ static void init_tables(void) {
     for (int s2=-1;s2<=1;s2+=2) for (int s3=-1;s3<=1;s3+=2)
         E24[idx++] = (cvec4){{0.5*I*s0, 0.5*s1, 0.5*s2, 0.5*s3}};
     init_p15();
+    G_RSG = g_rsg_from_br(M_SIG, G_SIG, BR_RHO_SG, 0);
 }
 
 static inline mat4 mmul(mat4 a, mat4 b) {
@@ -644,7 +649,7 @@ static chan_s get_chan_s(int ch) {
         case 0: c.type=0; c.M_X=M_PI0; c.G_X=G_PI0; c.coeff=F_PI0*(0.5*F_PI0*G_RG); break;
         case 1: c.type=0; c.M_X=M_ETA; c.G_X=G_ETA; c.coeff=F_ETA*(CRR_ETA*F_ETA*G_RG); break;
         case 2: c.type=0; c.M_X=M_ETAP;c.G_X=G_ETAP;c.coeff=F_ETAP*(CRR_ETAP*F_ETAP*G_RG); break;
-        case 3: c.type=1; c.M_X=M_SIG; c.G_X=G_SIG; c.coeff=(F1_SIG/M_SIG)*(F1_SIG*G_RG/M_SIG)*S_SIGN_SWITCH; break;
+        case 3: c.type=1; c.M_X=M_SIG; c.G_X=G_SIG; c.coeff=(F1_SIG/M_SIG)*G_RSG*S_SIGN_SWITCH; break;
         case 4: c.type=1; c.M_X=M_F0;  c.G_X=G_F0;  c.coeff=(F1_F0/M_F0)*(F1_F0*G_RG/M_F0)*S_SIGN_SWITCH; break;
         case 5: c.type=2; c.M_X=M_F1;  c.G_X=G_F1;  c.flav_a=1.0;   c.is_a10=0; c.c_s=CS_F1; c.c_a1=CA1_F1; c.c_a2=CA2_F1; break;
         case 6: c.type=2; c.M_X=M_F1P; c.G_X=G_F1P; c.flav_a=-0.504;c.is_a10=0; c.c_s=CS_F1; c.c_a1=CA1_F1; c.c_a2=CA2_F1; break;
@@ -1497,6 +1502,66 @@ static double rho_sigma(double s_val, double M_s, double G_s, int mode) {
     return (1.0/PI) * mg / (d*d + mg*mg);
 }
 
+/* Exact 3-body branching ratio BR(rho0 -> sigma* gamma -> pi0 pi0 gamma) / g_{rho sigma gamma}^2 [GeV^2]:
+ *   prop_mode = 0 : const-W BW sigma with exact S-wave pi0pi0 phase space (g_spp^2 fixed to Gamma_sig at M_s)
+ *   prop_mode = 1 : narrow-width approximation (Gamma_sig -> 0+)
+ *   prop_mode = 2 : KL_Sw_norm  (unit-normalized S-wave spectral density, Lam=2.0 GeV)
+ *   prop_mode = 3 : KL_Sw_unn   (unnormalized S-wave spectral density)
+ *   prop_mode = 4 : KL_Ad_unn   (unnormalized chiral Adler-zero spectral density)
+ *   prop_mode = 5 : const-W BW with flat (1/3) spectral weight (for comparison) */
+static double br_rho_sg_unit(double M_s, double G_s, int prop_mode) {
+    double mr2 = M_RHO*M_RHO;
+    double bc_m = sqrt(fmax(0.0, 1.0 - 4.0*MPI_VAL*MPI_VAL/(M_s*M_s)));
+    double b0_m = sqrt(fmax(0.0, 1.0 - 4.0*M_PI0*M_PI0/(M_s*M_s)));
+    if (prop_mode == 1) {
+        if (M_s >= M_RHO) return 0.0;
+        double Eg = (mr2 - M_s*M_s)/(2.0*M_RHO);
+        double frac0 = b0_m / (2.0*bc_m + b0_m);
+        return frac0 * (ALPHA/3.0) * Eg*Eg*Eg / G_RHO;
+    }
+    double xs[64], ws[64]; get_gl(64, xs, ws);
+    double s_lo = (prop_mode>=2 && prop_mode<=4) ? (4.0*MPI_VAL*MPI_VAL) : (4.0*M_PI0*M_PI0);
+    double Z_norm = 1.0;
+    if (prop_mode == 2) {
+        double mmin = 2.0*MPI_VAL + 1e-6, Lam = 2.0, Z = 0.0;
+        for (int k=0; k<64; k++) {
+            double m = mmin + (Lam - mmin)*xs[k]*xs[k];
+            double wm = (Lam - mmin)*2.0*xs[k]*ws[k];
+            Z += rho_sigma(m*m, M_s, G_s, 0) * 2.0*m*wm;
+        }
+        Z_norm = Z;
+    }
+    double val = 0.0;
+    for (int k=0; k<64; k++) {
+        /* Smoothly map s' in [s_lo, M_rho^2] with square-root clustering at threshold */
+        double u = xs[k]*xs[k], wu = 2.0*xs[k]*ws[k];
+        double sp = s_lo + (mr2 - s_lo)*u, dsp = (mr2 - s_lo)*wu;
+        double Eg = (mr2 - sp)/(2.0*M_RHO);
+        double gam_u = (ALPHA/3.0) * Eg*Eg*Eg;
+        double rho_0 = 0.0;
+        if (prop_mode == 0) {
+            double b0 = sqrt(fmax(0.0, 1.0 - 4.0*M_PI0*M_PI0/sp));
+            double d = sp - M_s*M_s;
+            /* (g_spp^2/(32 pi)) * b0 / pi = (M_s G_s / pi) * b0 / (2 bc_m + b0_m) */
+            rho_0 = (1.0/PI) * (M_s*G_s * b0 / (2.0*bc_m + b0_m)) / (d*d + M_s*M_s*G_s*G_s);
+        } else if (prop_mode == 5) {
+            double d = sp - M_s*M_s;
+            rho_0 = (1.0/(3.0*PI)) * (M_s*G_s) / (d*d + M_s*M_s*G_s*G_s);
+        } else if (prop_mode == 2 || prop_mode == 3) {
+            rho_0 = (1.0/3.0) * rho_sigma(sp, M_s, G_s, 0) / Z_norm;
+        } else if (prop_mode == 4) {
+            rho_0 = (1.0/3.0) * rho_sigma(sp, M_s, G_s, 1);
+        }
+        val += dsp * gam_u * rho_0;
+    }
+    return val / G_RHO;
+}
+
+static double g_rsg_from_br(double M_s, double G_s, double br_target, int prop_mode) {
+    double bu = br_rho_sg_unit(M_s, G_s, prop_mode);
+    return (bu > 0.0) ? sqrt(br_target / bu) : 0.0;
+}
+
 static void eval_tu_f0_unit(const lin3_ctx *cti, const lin3_ctx *ctf,
                             const lin3_ctx *cui, const lin3_ctx *cuf,
                             double MX, double GX, vec4 km, vec4 kp, vec4 Q, vec4 q3,
@@ -1554,8 +1619,10 @@ static void run_expanded_scan_scenario(int sc, int N_acc, const char *csv_prefix
     const double eps_cw = 1e-6;
     const double norm = 0.5 * pow(4.0*PI*ALPHA, 4.0) / (16.0*PI*PI);
 
-    /* Reset parameters to baseline */
+    /* Reset parameters to baseline (SND data-constrained g_{rho sigma gamma}) */
     M_V_SCALE=1.0; M_SIG=0.450; G_SIG=0.500; F1_SIG=0.3005;
+    BR_RHO_SG = 1.9e-5;
+    G_RSG = g_rsg_from_br(M_SIG, G_SIG, BR_RHO_SG, 0);
     G_F0=0.050; CS_F1=0.95; CA1_F1=-0.16; CA2_F1=0.47;
     G_F2GG=0.2492; C_POL=0.022826;
 
@@ -1578,25 +1645,28 @@ static void run_expanded_scan_scenario(int sc, int N_acc, const char *csv_prefix
     M_V_SCALE = 1.0;
 
     /* Pass 3: Correlated single-channel variations on the EXACT same event stream!
-     * f0(500) mass/width/NWA (8 direct points) + 12-node shared Kallen-Lehmann (7 KL variations)
+     * f0(500) mass/width/NWA (8 direct points, each re-matched to BR_SND = 1.9e-5)
+     * + 12-node shared Kallen-Lehmann (7 KL variations, each re-matched to BR_SND = 1.9e-5)
      * + f0(980) (2 points) + f1/f1'/a1^0 (3 points). */
     const double f0_m[8] = {0.40, 0.50, 0.55, 0.45, 0.45, 0.40, 0.55, 0.45};
     const double f0_g[8] = {0.50, 0.50, 0.50, 0.40, 0.70, 0.40, 0.70, 0.005}; /* [7] = NWA (G_reg=0.005, N_tu=14) */
-    double f0_coeff[8];
+    double f0_coeff[8], f0_grsg[8];
     for (int i=0; i<8; i++) {
         double f1 = 0.3005 * sqrt(0.450 / f0_m[i]); /* fixed Gamma_gg = 1.7 keV */
-        f0_coeff[i] = (f1 / f0_m[i]) * (f1 * G_RG / f0_m[i]) * S_SIGN_SWITCH;
+        int pmode = (i==7) ? 1 : 0;
+        f0_grsg[i] = g_rsg_from_br(f0_m[i], (i==7)?0.50:f0_g[i], BR_RHO_SG, pmode);
+        f0_coeff[i] = (f1 / f0_m[i]) * f0_grsg[i] * S_SIGN_SWITCH;
     }
-    const double base_f0_coeff = (0.3005 / 0.450) * (0.3005 * G_RG / 0.450) * S_SIGN_SWITCH;
+    const double base_f0_coeff = (0.3005 / 0.450) * G_RSG * S_SIGN_SWITCH;
 
     /* 7 Kallen-Lehmann variations sharing 12 quadrature nodes m_k in [2 m_pi, 2.0 GeV], G_reg=0.008, N_tu=10:
-     *   0: KL_Sw_norm   (M=0.45, G=0.50, mode=0, normalized)
-     *   1: KL_Sw_unn    (M=0.45, G=0.50, mode=0, unnormalized)
-     *   2: KL_Ad_unn    (M=0.45, G=0.50, mode=1, unnormalized)
-     *   3: KL_M040      (M=0.40, G=0.50, mode=0, normalized)
-     *   4: KL_M055      (M=0.55, G=0.50, mode=0, normalized)
-     *   5: KL_M40G40    (M=0.40, G=0.40, mode=0, normalized)
-     *   6: KL_M55G70    (M=0.55, G=0.70, mode=0, normalized) */
+     *   0: KL_Sw_norm   (M=0.45, G=0.50, mode=0, normalized,   re-matched to BR_SND)
+     *   1: KL_Sw_unn    (M=0.45, G=0.50, mode=0, unnormalized, re-matched to BR_SND)
+     *   2: KL_Ad_unn    (M=0.45, G=0.50, mode=1, unnormalized, re-matched to BR_SND)
+     *   3: KL_M040      (M=0.40, G=0.50, mode=0, normalized,   re-matched to BR_SND)
+     *   4: KL_M055      (M=0.55, G=0.50, mode=0, normalized,   re-matched to BR_SND)
+     *   5: KL_M40G40    (M=0.40, G=0.40, mode=0, normalized,   re-matched to BR_SND)
+     *   6: KL_M55G70    (M=0.55, G=0.70, mode=0, normalized,   re-matched to BR_SND) */
     const int Nsp = 12;
     const double G_kl_reg = 0.008;
     const int N_tu_kl = 10;
@@ -1612,7 +1682,8 @@ static void run_expanded_scan_scenario(int sc, int N_acc, const char *csv_prefix
     const double kl_g[7] = {0.50, 0.50, 0.50, 0.50, 0.50, 0.40, 0.70};
     const int kl_mode[7] = {0, 0, 1, 0, 0, 0, 0};
     const int kl_norm[7] = {1, 0, 0, 1, 1, 1, 1};
-    double kl_w[7][16], kl_Z[7], kl_coeff[7];
+    const int kl_pmode[7] = {2, 3, 4, 2, 2, 2, 2};
+    double kl_w[7][16], kl_Z[7], kl_coeff[7], kl_grsg[7];
     for (int j=0; j<7; j++) {
         double Z = 0.0;
         for (int k=0; k<Nsp; k++) {
@@ -1622,11 +1693,12 @@ static void run_expanded_scan_scenario(int sc, int N_acc, const char *csv_prefix
         kl_Z[j] = Z;
         if (kl_norm[j]) for (int k=0; k<Nsp; k++) kl_w[j][k] /= Z;
         double f1 = 0.3005 * sqrt(0.450 / kl_m[j]);
-        kl_coeff[j] = (f1 / kl_m[j]) * (f1 * G_RG / kl_m[j]) * S_SIGN_SWITCH;
+        kl_grsg[j] = g_rsg_from_br(kl_m[j], kl_g[j], BR_RHO_SG, kl_pmode[j]);
+        kl_coeff[j] = (f1 / kl_m[j]) * kl_grsg[j] * S_SIGN_SWITCH;
     }
-    printf("\n=== KL SPECTRAL WEIGHTS (Nsp=%d, Lam=%.1f GeV, G_reg=%.3f, N_tu=%d) ===\n", Nsp, Lam, G_kl_reg, N_tu_kl);
-    printf("  Z(KL_Sw 0.45/0.50)=%.5f | Z(KL_Ad 0.45/0.50)=%.5f | Z(0.40/0.50)=%.5f | Z(0.55/0.50)=%.5f | Z(0.40/0.40)=%.5f | Z(0.55/0.70)=%.5f\n",
-           kl_Z[0], kl_Z[2], kl_Z[3], kl_Z[4], kl_Z[5], kl_Z[6]);
+    printf("\n=== KL SPECTRAL WEIGHTS & SND-MATCHED g_rsg (Nsp=%d, Lam=%.1f GeV, G_reg=%.3f, N_tu=%d) ===\n", Nsp, Lam, G_kl_reg, N_tu_kl);
+    printf("  Z(KL_Sw 0.45/0.50)=%.5f (g=%.4f) | Z(KL_Ad)=%.5f (g=%.4f) | KL_Sw_unn (g=%.4f) | NWA (g=%.4f) | const-W (g=%.4f)\n",
+           kl_Z[0], kl_grsg[0], kl_Z[2], kl_grsg[2], kl_grsg[1], f0_grsg[7], G_RSG);
 
     double sum_lo=0, sum_F=0, sum_B=0, b_lo[16]={0};
     /* Accumulators */
@@ -1756,6 +1828,33 @@ static void run_expanded_scan_scenario(int sc, int N_acc, const char *csv_prefix
     PRINT_SCAN_ROW("baseline",       base_sum_psat, base_damu_psat, base_ev[3], base_ev[5], base_ev[7], base_ev[8], base_ev[9]);
     PRINT_SCAN_ROW("VMD_mass_x1.29", vmd_sum_psat,  vmd_damu_psat,  vmd_ev[3],  vmd_ev[5],  vmd_ev[7],  vmd_ev[8],  vmd_ev[9]);
 
+    /* 1b. Direct g_{rho sigma gamma} coupling & sign variations (exact algebraic rescaling of V2) */
+    {
+        double r_m1 = sqrt((1.9e-5 - hypot(0.8e-5, 0.4e-5)) / 1.9e-5);
+        double r_p1 = sqrt((1.9e-5 + hypot(0.9e-5, 0.4e-5)) / 1.9e-5);
+        double r_cmd = sqrt(2.0e-5 / 1.9e-5);
+        double r_st = sqrt(4.1e-5 / 1.9e-5);
+        double r_pt = sqrt(4.5e-5 / 1.9e-5);
+        double r_vmd = ((0.3005/0.450)*G_RG) / G_RSG;
+        struct { const char *name; double r; } gvars[8] = {
+            {"f0_g_SND_m1sig",  r_m1},  {"f0_g_SND_p1sig",  r_p1},
+            {"f0_g_CMD2",       r_cmd}, {"f0_g_SND_tot",    r_st},
+            {"f0_g_PDG_tot",    r_pt},  {"f0_g_neg_SND",   -1.0},
+            {"f0_g_neg_p1sig", -r_p1},  {"f0_VMD_unconst",  r_vmd}
+        };
+        for (int i=0; i<8; i++) {
+            double r = gvars[i].r;
+            PRINT_SCAN_ROW(gvars[i].name, base_sum_psat + (r-1.0)*base_ev[3], base_damu_psat + (r-1.0)*base_damu[3],
+                           r*base_ev[3], base_ev[5], base_ev[7], base_ev[8], base_ev[9]);
+        }
+        /* Combined VMD_mass_x1.29 + SND -1sig (still positive g_{rho sigma gamma} > 0!) */
+        PRINT_SCAN_ROW("VMD129_SND_m1sig", vmd_sum_psat + (r_m1-1.0)*vmd_ev[3], vmd_damu_psat + (r_m1-1.0)*vmd_damu[3],
+                       r_m1*vmd_ev[3], vmd_ev[5], vmd_ev[7], vmd_ev[8], vmd_ev[9]);
+        /* Combined VMD_mass_x1.29 + opposite sign g_{rho sigma gamma} < 0 */
+        PRINT_SCAN_ROW("VMD129_neg_SND", vmd_sum_psat - 2.0*vmd_ev[3], vmd_damu_psat - 2.0*vmd_damu[3],
+                       -vmd_ev[3], vmd_ev[5], vmd_ev[7], vmd_ev[8], vmd_ev[9]);
+    }
+
     /* 2. f0(980) width */
     const char *n980[2] = {"f0_980_G030", "f0_980_G070"};
     for (int i=0; i<2; i++) {
@@ -1765,12 +1864,12 @@ static void run_expanded_scan_scenario(int sc, int N_acc, const char *csv_prefix
                        base_ev[3], base_ev[5], base_ev[7], base_ev[8], base_ev[9]);
     }
 
-    /* 3. f0(500) Gamma_gg (exact algebraic rescaling) */
+    /* 3. f0(500) Gamma_gg (exact algebraic rescaling of V1 ONLY: sqrt(Ggg/1.7), V2 fixed by SND!) */
     struct { const char *name; double ggg; } gggs[3] = {
         {"f0_500_Ggg1.3", 1.3}, {"f0_500_Ggg1.37", 1.37}, {"f0_500_Ggg2.1", 2.1}
     };
     for (int i=0; i<3; i++) {
-        double r = gggs[i].ggg / 1.7;
+        double r = sqrt(gggs[i].ggg / 1.7);
         PRINT_SCAN_ROW(gggs[i].name, base_sum_psat + (r-1.0)*base_ev[3], base_damu_psat + (r-1.0)*base_damu[3],
                        r*base_ev[3], base_ev[5], base_ev[7], base_ev[8], base_ev[9]);
     }
@@ -1817,6 +1916,23 @@ static void run_expanded_scan_scenario(int sc, int N_acc, const char *csv_prefix
         PRINT_SCAN_ROW("f2_BR_plus1sig", base_sum_psat + (r-1.0)*base_ev[8], base_damu_psat + (r-1.0)*base_damu[8],
                        base_ev[3], base_ev[5], base_ev[7], r*base_ev[8], base_ev[9]);
     }
+    /* Exact combined g>0 sign-flip check on the SAME event stream (M_V = M_rho, g_{rho sigma gamma} > 0):
+     *   f1_HKZ_phig + f0(KL_Ad_unn at SND -1sig) [+ f2_BR_plus1sig] */
+    {
+        double r_m1 = sqrt((1.9e-5 - hypot(0.8e-5, 0.4e-5)) / 1.9e-5);
+        double e3_kl = r_m1 * (kl_sum_ev[2]/n_try)/sig_lo;
+        double d3_kl = r_m1 * compute_bin_damu_th(sc, b_lo, kl_b_ev[2]);
+        double f1e5=(f1_sum_ev[0][0]/n_try)/sig_lo, f1e6=(f1_sum_ev[0][1]/n_try)/sig_lo, f1e7=(f1_sum_ev[0][2]/n_try)/sig_lo;
+        double f1d5=compute_bin_damu_th(sc,b_lo,f1_b_ev[0][0]);
+        double f1d6=compute_bin_damu_th(sc,b_lo,f1_b_ev[0][1]);
+        double f1d7=compute_bin_damu_th(sc,b_lo,f1_b_ev[0][2]);
+        double s_comb1 = base_sum_psat - base_ev[3] + e3_kl - (base_ev[5]+base_ev[6]+base_ev[7]) + (f1e5+f1e6+f1e7);
+        double d_comb1 = base_damu_psat - base_damu[3] + d3_kl - (base_damu[5]+base_damu[6]+base_damu[7]) + (f1d5+f1d6+f1d7);
+        PRINT_SCAN_ROW("f1phig_KLAd_m1s", s_comb1, d_comb1, e3_kl, f1e5, f1e7, base_ev[8], base_ev[9]);
+        double rf2 = 1.66 / 1.42;
+        PRINT_SCAN_ROW("f1ph_KLAd_m1_f2", s_comb1 + (rf2-1.0)*base_ev[8], d_comb1 + (rf2-1.0)*base_damu[8],
+                       e3_kl, f1e5, f1e7, rf2*base_ev[8], base_ev[9]);
+    }
     {
         double r = 0.030204 / 0.022826;
         PRINT_SCAN_ROW("ChPT_Op4_5.29", base_sum_psat, base_damu_psat,
@@ -1824,25 +1940,25 @@ static void run_expanded_scan_scenario(int sc, int N_acc, const char *csv_prefix
     }
     #undef PRINT_SCAN_ROW
 
-    /* Dedicated f0(500) propagator comparison summary (incl. d_od & dA_FB) */
-    printf("\n=== f0(500) PROPAGATOR MODEL COMPARISON %s (M=0.45, G=0.50, Ggg=1.7 keV) ===\n", sc_name);
-    printf("  %-18s | %11s | %11s | %11s | %11s | %10s\n", "propagator", "d_ev(f0)", "ratio/base", "d_od(f0)", "dA_FB(f0)", "d_amu_ext");
-    printf("  %-18s | %+11.3e | %11.3f | %+11.3e | %+11.3e | %+10.4f\n",
-           "const-W BW", base_ev[3], 1.0, base_od[3], base_afb[3], -base_damu[3]);
+    /* Dedicated f0(500) propagator comparison summary (incl. d_od & dA_FB, each SND-matched to BR=1.9e-5) */
+    printf("\n=== f0(500) PROPAGATOR MODEL COMPARISON %s (M=0.45, G=0.50, Ggg=1.7 keV, BR_SND=1.9e-5) ===\n", sc_name);
+    printf("  %-18s | %8s | %11s | %11s | %11s | %11s | %10s\n", "propagator", "g_rsg", "d_ev(f0)", "ratio/base", "d_od(f0)", "dA_FB(f0)", "d_amu_ext");
+    printf("  %-18s | %8.4f | %+11.3e | %11.3f | %+11.3e | %+11.3e | %+10.4f\n",
+           "const-W BW", G_RSG, base_ev[3], 1.0, base_od[3], base_afb[3], -base_damu[3]);
     {
         double ev = (f0_sum_ev[7]/n_try)/sig_lo, od = (f0_sum_od[7]/n_try)/sig_lo;
         double afb = ((sum_F+f0_sum_F[7])-(sum_B+f0_sum_B[7]))/((sum_F+f0_sum_F[7])+(sum_B+f0_sum_B[7])) - afb_lo;
         double d_ext = -compute_bin_damu_th(sc, b_lo, f0_b_ev[7]);
-        printf("  %-18s | %+11.3e | %11.3f | %+11.3e | %+11.3e | %+10.4f\n",
-               "NWA (G->0+)", ev, ev/base_ev[3], od, afb, d_ext);
+        printf("  %-18s | %8.4f | %+11.3e | %11.3f | %+11.3e | %+11.3e | %+10.4f\n",
+               "NWA (G->0+)", f0_grsg[7], ev, ev/base_ev[3], od, afb, d_ext);
     }
     const char *pnm[3] = {"KL_Sw_norm", "KL_Sw_unn", "KL_Ad_unn"};
     for (int j=0; j<3; j++) {
         double ev = (kl_sum_ev[j]/n_try)/sig_lo, od = (kl_sum_od[j]/n_try)/sig_lo;
         double afb = ((sum_F+kl_sum_F[j])-(sum_B+kl_sum_B[j]))/((sum_F+kl_sum_F[j])+(sum_B+kl_sum_B[j])) - afb_lo;
         double d_ext = -compute_bin_damu_th(sc, b_lo, kl_b_ev[j]);
-        printf("  %-18s | %+11.3e | %11.3f | %+11.3e | %+11.3e | %+10.4f\n",
-               pnm[j], ev, ev/base_ev[3], od, afb, d_ext);
+        printf("  %-18s | %8.4f | %+11.3e | %11.3f | %+11.3e | %+11.3e | %+10.4f\n",
+               pnm[j], kl_grsg[j], ev, ev/base_ev[3], od, afb, d_ext);
     }
 
     if (csv_prefix) {
@@ -1996,16 +2112,19 @@ int main(int argc, char **argv) {
                        k2, creal(dcw), cimag(dcw), 1.0/(k2-0.45*0.45), dkl/Z, dkl);
             }
             double norm = 0.5 * pow(4.0*PI*ALPHA, 4.0) / (16.0*PI*PI);
-            double cf = (0.3005/0.45)*(0.3005*G_RG/0.45);
+            double cf_base = (0.3005/0.45)*G_RSG;
+            double cf_nwa  = (0.3005/0.45)*g_rsg_from_br(0.45, 0.50, BR_RHO_SG, 1);
+            double cf_kl0  = (0.3005/0.45)*g_rsg_from_br(0.45, 0.50, BR_RHO_SG, 2);
             cplx E1[4][4][4], E2[4][4]; build_E1_V1(1,neg4(q3),E1); build_E2_V2(1,neg4(P),Jlo,E2);
-            lin3_form Fti, Fui; build_lin3_form(-I*cf,E1,E2,Wi,&Fti); build_lin3_form(-I*cf,E1,E2,Wis,&Fui);
+            lin3_form Fti, Fui; build_lin3_form(-I,E1,E2,Wi,&Fti); build_lin3_form(-I,E1,E2,Wis,&Fui);
             lin3_ctx cti={&Fti,km,Q}, cui={&Fui,kp,Q};
             cplx mi_cw, mi_nwa;
             eval_tu_f0_unit(&cti,NULL,&cui,NULL,0.45,0.50,km,kp,Q,q3,14,1e-6,&mi_cw,NULL);
             eval_tu_f0_unit(&cti,NULL,&cui,NULL,0.45,0.005,km,kp,Q,q3,16,1e-6,&mi_nwa,NULL);
             int nsps[3] = {10, 14, 20};
-            printf("  Pointwise d_ev (M_pipi=%.4f GeV): const-W=%+.4e | NWA(G_reg=0.005)=%+.4e",
-                   sqrt(dot4(P,P)), -norm*cimag(mi_cw)/m2i, -norm*cimag(mi_nwa)/m2i);
+            printf("  Pointwise d_ev (M_pipi=%.4f GeV, BR_SND=1.9e-5): const-W(g=%.4f)=%+.4e | NWA(g=%.4f)=%+.4e",
+                   sqrt(dot4(P,P)), G_RSG, -norm*cf_base*cimag(mi_cw)/m2i,
+                   g_rsg_from_br(0.45,0.50,BR_RHO_SG,1), -norm*cf_nwa*cimag(mi_nwa)/m2i);
             for (int in=0; in<3; in++) {
                 int Nsp = nsps[in]; double xk[64], wk[64]; get_gl(Nsp, xk, wk);
                 double Z=0; cplx t=0;
@@ -2015,9 +2134,83 @@ int main(int argc, char **argv) {
                     cplx mk; eval_tu_f0_unit(&cti,NULL,&cui,NULL,m,0.005,km,kp,Q,q3,14,1e-6,&mk,NULL);
                     t += w*mk;
                 }
-                printf(" | KL0_norm(Nsp=%d)=%+.4e", Nsp, -norm*cimag(t/Z)/m2i);
+                printf(" | KL0_norm(Nsp=%d,g=%.4f)=%+.4e", Nsp, g_rsg_from_br(0.45,0.50,BR_RHO_SG,2), -norm*cf_kl0*cimag(t/Z)/m2i);
             }
             printf("\n");
+        }
+        /* Radiative coupling audit vs SND (hep-ex/0205068), CMD-2 (hep-ex/0310012), PDG 2026 */
+        printf("\n=== FAST SELFTEST: rho0 -> sigma gamma -> pi0 pi0 gamma COUPLING AUDIT ===\n");
+        {
+            double g_vmd0 = (0.3005/0.45)*G_RG;
+            const char *mnames[6] = {"constW_3body", "NWA", "KL_Sw_norm", "KL_Sw_unn", "KL_Ad_unn", "constW_flat"};
+            printf("  Baseline M=0.45, G=0.50, Ggg=1.7 keV | naive VMD g_rsg = %.4f GeV^-1:\n", g_vmd0);
+            for (int pm=0; pm<6; pm++) {
+                double bu = br_rho_sg_unit(0.45, 0.50, pm);
+                double br_vmd = bu * g_vmd0 * g_vmd0;
+                double g_snd = g_rsg_from_br(0.45, 0.50, 1.9e-5, pm);
+                printf("    %-13s: BR_VMD = %.3e | g_SND(1.9e-5) = %.4f GeV^-1 (ratio g_SND/g_VMD = %.4f)\n",
+                       mnames[pm], br_vmd, g_snd, g_snd/g_vmd0);
+            }
+            printf("  PDG (M_sigma, Gamma_sigma) corners (constW_3body, Ggg=1.7 keV):\n");
+            double pts[6][2] = {{0.45,0.50},{0.40,0.50},{0.55,0.50},{0.45,0.40},{0.40,0.40},{0.55,0.70}};
+            for (int i=0; i<6; i++) {
+                double m=pts[i][0], g=pts[i][1];
+                double f1 = (i==0)?0.3005:sqrt(4.0*1.7e-6/(PI*ALPHA*ALPHA*m));
+                double gv = (f1/m)*G_RG;
+                double bu = br_rho_sg_unit(m, g, 0);
+                double gs = g_rsg_from_br(m, g, 1.9e-5, 0);
+                printf("    (%.2f, %.2f): g_VMD=%.3f -> BR_VMD=%.3e (vs SND tot 4.1e-5, sig 1.9e-5) | g_SND=%.4f (r=%.4f)\n",
+                       m, g, gv, bu*gv*gv, gs, gs/gv);
+            }
+            double br_m1 = 1.9e-5 - hypot(0.8e-5, 0.4e-5), br_p1 = 1.9e-5 + hypot(0.9e-5, 0.4e-5);
+            printf("  Data-compatible g_rsg at (0.45,0.50) [constW_3body]:\n");
+            printf("    SND -1sig (%.3e): %.4f | SND (1.9e-5): %.4f | CMD-2 (2.0e-5): %.4f | SND +1sig (%.3e): %.4f | SND tot (4.1e-5): %.4f | PDG tot (4.5e-5): %.4f\n",
+                   br_m1, g_rsg_from_br(0.45,0.50,br_m1,0), g_rsg_from_br(0.45,0.50,1.9e-5,0),
+                   g_rsg_from_br(0.45,0.50,2.0e-5,0), br_p1, g_rsg_from_br(0.45,0.50,br_p1,0),
+                   g_rsg_from_br(0.45,0.50,4.1e-5,0), g_rsg_from_br(0.45,0.50,4.5e-5,0));
+            /* Check other channels' radiative VMD widths + Bramon et al. (hep-ph/0105179) pion-loop ratio/phase */
+            double eg_pi0 = (M_RHO*M_RHO - M_PI0*M_PI0)/(2.0*M_RHO), g_rpg = 0.5*F_PI0*G_RG;
+            double eg_eta = (M_RHO*M_RHO - M_ETA*M_ETA)/(2.0*M_RHO), g_reg = CRR_ETA*F_ETA*G_RG;
+            double eg_etp = (M_ETAP*M_ETAP - M_RHO*M_RHO)/(2.0*M_ETAP), g_etprg = CRR_ETAP*F_ETAP*G_RG;
+            double eg_f0  = (M_F0*M_F0 - M_RHO*M_RHO)/(2.0*M_F0), g_f0rg = (F1_F0/M_F0)*G_RG;
+            double eg_f2  = (M_F2*M_F2 - M_RHO*M_RHO)/(2.0*M_F2), g_f2rg = (G_F2GG/M_F2)*G_RG;
+            double gam_rpi0 = (ALPHA/3.0)*g_rpg*g_rpg*pow(eg_pi0,3.0)*1e6;
+            double gam_reta = (ALPHA/3.0)*g_reg*g_reg*pow(eg_eta,3.0)*1e6;
+            double gam_etpr = ALPHA*g_etprg*g_etprg*pow(eg_etp,3.0)*1e6;
+            double gam_f0r  = ALPHA*g_f0rg*g_f0rg*pow(eg_f0,3.0)*1e6;
+            /* Helicity-2 f2 -> rho0 gamma: S_rg = 2 (M_T^2-M_R^2)^2 / 4 * ... = 0.5 * (M_T^2 - M_R^2)^2 * (1 + ...)? Exact: S_rg = 2 M_T^4 (E_g/M_T)^2 * ... -> exact formula from spin-2 pol sum: (alpha/5)*g_f2rg^2*(E_g^3)*(1 + M_R^2/M_T^2 + ...)? Use exact 4-index sum! */
+            double S_f2 = 0.0;
+            {
+                double MT2 = M_F2*M_F2;
+                vec4 qg={{eg_f2,0,0,eg_f2}}, pr={{M_F2-eg_f2,0,0,-eg_f2}}, Kt={{M_F2,0,0,0}};
+                cplx T2[4][4][4][4]; c_TT_hel2(to_c(pr), to_c(qg), T2);
+                double gt[4][4];
+                for(int a=0;a<4;a++) for(int b=0;b<4;b++) gt[a][b]=-((a==b)?GM[a]:0.0)+(GM[a]*Kt.v[a])*(GM[b]*Kt.v[b])/MT2;
+                double P2[4][4][4][4];
+                for(int a=0;a<4;a++) for(int b=0;b<4;b++) for(int c=0;c<4;c++) for(int d=0;d<4;d++)
+                    P2[a][b][c][d]=0.5*(gt[a][c]*gt[b][d]+gt[a][d]*gt[b][c])-(1.0/3.0)*gt[a][b]*gt[c][d];
+                for(int m=0;m<4;m++) for(int n=0;n<4;n++)
+                for(int a=0;a<4;a++) for(int b=0;b<4;b++) for(int c=0;c<4;c++) for(int d=0;d<4;d++)
+                    S_f2 += (-GM[m])*(-GM[n])*creal(T2[m][n][a][b])*P2[a][b][c][d]*creal(T2[m][n][c][d]);
+            }
+            double gam_f2r = (1.0/5.0)*(eg_f2/(8.0*PI*M_F2*M_F2))*(4.0*PI*ALPHA)*g_f2rg*g_f2rg*S_f2*1e6;
+            printf("  Other channels radiative VMD checks: Gamma(rho->pi0 g)=%.1f keV | Gamma(rho->eta g)=%.1f keV | Gamma(eta'->rho g)=%.1f keV | Gamma(f0(980)->rho g)=%.1f keV | Gamma(f2->rho g)=%.1f keV\n",
+                   gam_rpi0, gam_reta, gam_etpr, gam_f0r, gam_f2r);
+            /* Bramon et al. (hep-ph/0105179 Eq. 6) charged-pion loop L(a, b) ratio at K^2 = M_sigma^2 */
+            double a_r = M_RHO*M_RHO/(MPI_VAL*MPI_VAL), a_g = 1e-6, b_s = M_SIG*M_SIG/(MPI_VAL*MPI_VAL);
+            cplx Lvals[2]; double as[2] = {a_r, a_g};
+            for (int ia=0; ia<2; ia++) {
+                double av = as[ia], zs[2] = {1.0/b_s, 1.0/av}; cplx fv[2], gv[2];
+                for (int iz=0; iz<2; iz++) {
+                    double z = zs[iz];
+                    if (z > 0.25) { double x = asin(0.5/sqrt(z)); fv[iz] = -x*x; gv[iz] = sqrt(4*z-1.0)*x; }
+                    else { double s4 = sqrt(1.0-4*z); cplx lg = log((1.0+s4)/(1.0-s4)) - I*PI; fv[iz] = 0.25*lg*lg; gv[iz] = 0.5*s4*lg; }
+                }
+                double d = av - b_s;
+                Lvals[ia] = 0.5/d - 2.0*(fv[0]-fv[1])/(d*d) + av*(gv[0]-gv[1])/(d*d);
+            }
+            printf("  Pion-loop check (hep-ph/0105179, K=0.45 GeV): |L(M_rho^2)/L(0)|=%.3f | arg(L_rho/L_gam)=%+.1f deg\n",
+                   cabs(Lvals[0]/Lvals[1]), carg(Lvals[0]/Lvals[1])*180.0/PI);
         }
         return 0;
     }

@@ -148,8 +148,9 @@ def T_S2(qa, qb):
             - qa2 * np.einsum("m,n->mn", qb, qb) - qb2 * np.einsum("m,n->mn", qa, qa))
 
 def H_scalar_rho(q1, q2, q3, pp, pm, M_S=0.99, Gam_S=0.05, F1_0=1.0,
-                 M_v=0.77511, Gam_v=0.1491, g_rg=4.96, g_rpp=5.98, include_F2=True):
-    """Uses quark-model TFFs of Schuler-Berends-van Gulik (Danilkin-Hoferichter-Stoffer 2105.01666 Eq. 2.17)."""
+                 M_v=0.77511, Gam_v=0.1491, g_rg=4.96, g_rpp=5.98, include_F2=True, g_Srg=None):
+    """Uses quark-model TFFs of Schuler-Berends-van Gulik (Danilkin-Hoferichter-Stoffer 2105.01666 Eq. 2.17).
+    If g_Srg [GeV^-1] is provided, uses it directly as the S-rho-gamma coupling instead of naive VMD (F1_0/M_S)*g_rg."""
     qs = [q1, q2, q3]
     P = pp + pm
     P2 = dot(P, P)
@@ -166,11 +167,9 @@ def H_scalar_rho(q1, q2, q3, pp, pm, M_S=0.99, Gam_S=0.05, F1_0=1.0,
         F2_ij = (-F1_0 * 2 * mv2**2 / (3 * den_s**2)) if include_F2 else 0.0
         V1 = 1j * ((F1_ij / M_S) * T_S1(qi, qj) + (F2_ij / M_S**3) * T_S2(qi, qj))
         prop_S = 1j / (dot(K, K) - M_S**2 + 1j * M_S * Gam_S)
-        # Amputate rho leg r -> P2 = M_rho^2 in F1_S(r^2, qk^2) = F1_0 * mv2/(mv2-r^2) * mv2/(mv2-qk^2)
-        # (Use factorized VMD for S -> rho gamma* so residue at r^2 = M_rho^2 is exact!)
-        F1_k = F1_0 * g_rg * vmd_rho(qk2)
-        F2_k = 0.0  # pure T_S1 for rho-gamma* coupling (check: T_S2 also transverse)
-        V2_mat = (F1_k / M_S) * T_S1(qk, -P)
+        # S -> rho gamma* coupling: independent g_Srg when given (e.g., SND-constrained f0(500)), else VMD
+        g_k = (g_Srg if g_Srg is not None else (F1_0 * g_rg / M_S)) * vmd_rho(qk2)
+        V2_mat = g_k * T_S1(qk, -P)
         V2 = 1j * np.einsum("ks,s->k", V2_mat, Jrho_lo)
         contrib = prop_S * np.einsum("ij,k->ijk", V1, V2)
         T += contrib.transpose(np.argsort([i, j, k]))
@@ -589,6 +588,7 @@ print("=== Off-shell test (q1^2, q2^2, q3^2 all != 0) ===")
 check_amplitude("1. FsQED",        H_fsqed,        q1, q2, q3, pp, pm)
 check_amplitude("2. P (pi0)",      H_pseudoscalar, q1, q2, q3, pp, pm)
 check_amplitude("3a. S->rho g",    H_scalar_rho,   q1, q2, q3, pp, pm)
+check_amplitude("3a'. f0(500) SND", lambda a,b,c,d,e: H_scalar_rho(a,b,c,d,e, M_S=0.45, Gam_S=0.50, F1_0=0.3005, g_Srg=0.78671), q1, q2, q3, pp, pm)
 check_amplitude("3b. S brem",      H_scalar_brem,  q1, q2, q3, pp, pm)
 check_amplitude("4. A (f1)",       H_axial,        q1, q2, q3, pp, pm)
 check_amplitude("5a. T->rho g",    H_tensor_rho,   q1, q2, q3, pp, pm)
