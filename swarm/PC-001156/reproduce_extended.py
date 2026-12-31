@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """
-reproduce_extended.py — Self-contained (~7 min, 1 core) reproduction of all extended tables,
+reproduce_extended.py — Self-contained (~20 min, 1 core) reproduction of all extended tables,
 ablations, and convergence checks for PC-001156:
   1. Empirical Bcd lambda_abs vs L, 8 trunk boundary scaling slopes S_k, bin convergence
      (Raw WBC & MI-invariant Copula WBC, nL = 4, 5, 8, 10, 15), and nc14 temporal windows (N=609).
   2. Tangent-vs-FD verification (eps = 1e-2, 1e-3, 1e-4) and exact Green's superposition check.
-  3. All 8 maternal scaling regimes (POL23), 16-edge attribution (POL23 & Scaled_R1b),
-     Jacobian J(T8) spectral/Rayleigh rates across all 23 circuits, and adjoint projection U_1..U_8.
+  3. All 8 maternal scaling regimes (POL23, with separated pre-network du, clamped NoCross, and
+     FullNet cancellation), 16-edge attribution (POL23 & Scaled_R1b), Jacobian J(T8) spectral/Rayleigh
+     rates across all 23 circuits, and adjoint projection U_1..U_8.
   4. Route 1 fixed-Manu lower bound, Route 2 early t_cut shutoff, Feedforward nulls (T=0, T=diag).
   5. Scaled_R1b 5-circuit family stochastic 2x2 factorial (Raw & Copula WBC, tr(C), rms|S|, bdry_SD),
-     MC convergence (N_sim = 582, 2000, 5000), Petkova (2019) maternal mutants (all 7),
-     Wu (2015) +20% large-embryo test, domain-BC [29-98%] check, and Crombach dm_hkgn53_sss check.
+     multi-seed N=582, bootstrap N_sim = 582/2000/5000, and fresh non-duplicated Bcd N_sim = 582/2000/5000
+     + 5-circuit N=2000 MC convergence (with marginal vs. correlation variability split),
+     Petkova (2019) maternal mutants (all 7), Wu (2015) +20% large-embryo test, domain-BC [29-98%] check,
+     and Crombach dm_hkgn53_sss check.
 """
 import os, re, json, time, ctypes, subprocess
 import numpy as np
@@ -79,22 +82,32 @@ def normal_scores(X):
                 Z[:, j, g] = ndtri(rankdata(v, method="average") / (N + 1.0))
     return Z
 
-def wbc_decomp(X, L, nL=5, copula=False):
+def wbc_decomp(X, L, nL=5, copula=False, with_marg_corr=False):
     Xf_in = normal_scores(X) if copula else X
     N, Nx, d = Xf_in.shape; cols = np.all(np.isfinite(Xf_in), axis=(0,2)); Xf = Xf_in[:,cols,:]; M = Xf.shape[1]
     qL = adaptive_bins(L, nL); mu = Xf.mean(0); Xc = Xf - mu[None,:,:]
-    Ca = np.einsum("nmi,nmj->mij", Xc, Xc)/N; Cw = np.zeros((M, d, d)); ldq = np.zeros(M); nq, pq = [], []
+    Ca = np.einsum("nmi,nmj->mij", Xc, Xc)/N; Cw = np.zeros((M, d, d)); ldq = np.zeros(M); ldq_d = np.zeros(M); nq, pq = [], []
     for q in range(nL):
         mq = (qL==q); nqi = int(mq.sum()); pqi = nqi/N; nq.append(nqi); pq.append(pqi)
         Xq = Xf[mq]; Xqc = Xq - Xq.mean(0)[None,:,:]
         Cq = np.einsum("nmi,nmj->mij", Xqc, Xqc)/nqi; Cw += pqi*Cq
         _, l = np.linalg.slogdet(Cq + 1e-15*np.eye(d)[None,:,:]); ldq += pqi*0.5*l/np.log(2)
+        if with_marg_corr:
+            ldq_d += pqi * 0.5 * np.sum(np.log2(np.maximum(np.diagonal(Cq, axis1=1, axis2=2), 1e-15)), axis=1)
     _, la = np.linalg.slogdet(Ca + 1e-15*np.eye(d)[None,:,:]); _, lw = np.linalg.slogdet(Cw + 1e-15*np.eye(d)[None,:,:])
     ba = wishart_bias(N, d); bq = np.array([wishart_bias(n, d) for n in nq]); pqa = np.array(pq)
     bw = 0.5/np.log(2)*(np.sum(digamma(0.5*(N-nL+1-np.arange(1,d+1)))) - d*np.log(0.5*N))
     dm = float(np.mean(0.5*(la-lw)/np.log(2) - (ba - bw)))
     dv = float(np.mean(0.5*lw/np.log(2) - ldq - (bw - np.sum(pqa*bq))))
-    return dict(tot=round(dm+dv, 5), mean=round(dm, 5), var=round(dv, 5))
+    res = dict(tot=round(dm+dv, 5), mean=round(dm, 5), var=round(dv, 5))
+    if with_marg_corr:
+        lw_d = 0.5 * np.sum(np.log2(np.maximum(np.diagonal(Cw, axis1=1, axis2=2), 1e-15)), axis=1)
+        bq1 = np.array([d * wishart_bias(n, 1) for n in nq])
+        bw1 = d * (0.5/np.log(2)*(digamma(0.5*(N-nL)) - np.log(0.5*N)))
+        dvm = float(np.mean(lw_d - ldq_d - (bw1 - np.sum(pqa*bq1))))
+        res["var_marg"] = round(dvm, 5)
+        res["var_corr"] = round(dv - dvm, 5)
+    return res
 
 # 1. Empirical Bcd decay lengths, boundary S_k, bin convergence (Raw & Copula WBC), nc14 temporal windows
 qLb = adaptive_bins(L_bcd, 5); bcd_bins = []
@@ -284,27 +297,45 @@ regime_specs = {
 }
 pol23_8regimes = {}
 for rname, (db, dcg, dcm, dtg, dtm, s0r) in regime_specs.items():
-    rf, rnc, bf, bnc, canc, att_pc = [], [], [], [], [], []
+    rf, rnc, bf, bnc, canc_f, canc_nc, canc_du, att_pc = [], [], [], [], [], [], [], []
+    nrms = lambda a: float(np.sqrt(np.mean(a**2)))
     for cid, c in sorted(pol23.items()):
         Vb, Vbg, Vbm = bases[cid]
+        R_, T_, mb_, Ec_, Et_, h_, D_, lam_ = gp(c)
         Sf = solve_tan(c, G58, Vbg, Vbm, M_full, s0r, db, dcg, dcm, dtg, dtm, -2.0)[:,-1]
         Snc = solve_tan(c, G58, Vbg, Vbm, M_diag, s0r, db, dcg, dcm, dtg, dtm, -2.0)[:,-1]
-        n_f = float(np.sqrt(np.mean(Sf**2))); n_nc = float(np.sqrt(np.mean(Snc**2)))
+        n_f = nrms(Sf); n_nc = nrms(Snc)
         rf.append(n_f); rnc.append(n_nc); bf.append(bdry_tan_rms(Vb[:,-1], Sf, xs_58)); bnc.append(bdry_tan_rms(Vb[:,-1], Snc, xs_58))
         att_pc.append(100.0*(1.0 - n_f/n_nc))
-        # channel norms for cancellation
-        sb = float(np.sqrt(np.mean(solve_tan(c, G58, Vbg, Vbm, M_full, Z0, dbcd=db)[:,-1]**2)))
-        sc = float(np.sqrt(np.mean(solve_tan(c, G58, Vbg, Vbm, M_full, Z0, dcad_g=dcg, dcad_m=dcm)[:,-1]**2))) if dcg is not None else 0.0
-        st = float(np.sqrt(np.mean(solve_tan(c, G58, Vbg, Vbm, M_full, Z0, dtll_g=dtg, dtll_m=dtm)[:,-1]**2))) if dtg is not None else 0.0
-        sm = float(np.sqrt(np.mean(solve_tan(c, G58, Vbg, Vbm, M_full, s0r)[:,-1]**2))) if np.any(s0r) else 0.0
-        sd = float(np.sqrt(np.mean(solve_tan(c, G58, Vbg, Vbm, M_full, Z0, d_diff=-2.0)[:,-1]**2)))
-        s_mat = float(np.sqrt(np.mean(solve_tan(c, G58, Vbg, Vbm, M_full, s0r, db, dcg, dcm, dtg, dtm, 0.0)[:,-1]**2)))
+        # Full-network (M_full, cross-reg active, diffusion omitted) channel cancellation:
+        sb = nrms(solve_tan(c, G58, Vbg, Vbm, M_full, Z0, dbcd=db)[:,-1])
+        sc = nrms(solve_tan(c, G58, Vbg, Vbm, M_full, Z0, dcad_g=dcg, dcad_m=dcm)[:,-1]) if dcg is not None else 0.0
+        st = nrms(solve_tan(c, G58, Vbg, Vbm, M_full, Z0, dtll_g=dtg, dtll_m=dtm)[:,-1]) if dtg is not None else 0.0
+        sm = nrms(solve_tan(c, G58, Vbg, Vbm, M_full, s0r)[:,-1]) if np.any(s0r) else 0.0
+        s_mat = nrms(solve_tan(c, G58, Vbg, Vbm, M_full, s0r, db, dcg, dcm, dtg, dtm, 0.0)[:,-1])
         denom = sb + sc + st + sm
-        canc.append(100.0*(1.0 - s_mat/denom) if denom > 0 else 0.0)
+        canc_f.append(100.0*(1.0 - s_mat/denom) if denom > 0 else 0.0)
+        # Purely maternal cross-regulation-clamped (M_diag) channel cancellation:
+        sbn = nrms(solve_tan(c, G58, Vbg, Vbm, M_diag, Z0, dbcd=db)[:,-1])
+        scn = nrms(solve_tan(c, G58, Vbg, Vbm, M_diag, Z0, dcad_g=dcg, dcad_m=dcm)[:,-1]) if dcg is not None else 0.0
+        stn = nrms(solve_tan(c, G58, Vbg, Vbm, M_diag, Z0, dtll_g=dtg, dtll_m=dtm)[:,-1]) if dtg is not None else 0.0
+        smn = nrms(solve_tan(c, G58, Vbg, Vbm, M_diag, s0r)[:,-1]) if np.any(s0r) else 0.0
+        s_mat_n = nrms(solve_tan(c, G58, Vbg, Vbm, M_diag, s0r, db, dcg, dcm, dtg, dtm, 0.0)[:,-1])
+        denom_n = sbn + scn + stn + smn
+        canc_nc.append(100.0*(1.0 - s_mat_n/denom_n) if denom_n > 0 else 0.0)
+        # Pre-network linear input forcing du (Bcd, Cad, Tll; no mHb IC):
+        ns1 = Vbg.shape[0]
+        ub = np.broadcast_to(mb_[None,:,None]*db[None,None,:], (ns1,4,58))
+        uc = Ec_[None,:,None]*dcg[:,None,:] if dcg is not None else np.zeros_like(ub)
+        ut = Et_[None,:,None]*dtg[:,None,:] if dtg is not None else np.zeros_like(ub)
+        du_den = nrms(ub) + (nrms(uc) if dcg is not None else 0.0) + (nrms(ut) if dtg is not None else 0.0)
+        canc_du.append(100.0*(1.0 - nrms(ub+uc+ut)/du_den) if du_den > 0 else 0.0)
     pol23_8regimes[rname] = dict(
         rms_s_full=round(float(np.median(rf)), 1), rms_s_nocross=round(float(np.median(rnc)), 1),
         rms_S_full=round(float(np.median(bf)), 3), rms_S_nocross=round(float(np.median(bnc)), 3),
-        mat_cancel_pct=round(float(np.median(canc)), 1),
+        mat_cancel_du_pct=round(float(np.median(canc_du)), 1),
+        mat_cancel_nocross_pct=round(float(np.median(canc_nc)), 1),
+        mat_cancel_fullnet_pct=round(float(np.median(canc_f)), 1),
         cross_atten_ratio_of_meds_pct=round(100.0*(1.0 - float(np.median(rf))/float(np.median(rnc))), 1),
         cross_atten_med_per_circuit_pct=round(float(np.median(att_pc)), 1),
     )
@@ -422,38 +453,65 @@ for tc in [0.0, 5.0, 10.0, 15.0, 25.0, 46.875]:
     route2_shutoff[str(tc)] = dict(rms_s_full=round(float(np.median(rf_t)), 1), rms_s_nocross=round(float(np.median(rnc_t)), 1),
                                    rms_S_full=round(float(np.median(bf_t)), 3))
 
-# 2f. Feedforward nulls (WT RMS & stochastic N=582 Raw/Copula WBC)
+# 2f. Feedforward nulls (WT RMS & stochastic N=582 Raw/Copula WBC) + chunked MC engine
 L_mean = float(L_bcd.mean()); ratios_582 = L_bcd / L_mean
-def sim_stoch_metrics(c, M_mask, joint_mat, N_sim=582, seed=42, sigma_int=2.5):
+
+# Smooth homoscedastic generative Bcd model (empirical mean + L-tangent + residual covariance; zero duplication)
+mu_b0 = bcd_emp_fly.mean(0)
+resid_b = bcd_emp_fly - (mu_b0[None, :] + np.outer(dlnL_b, dbcd_emp))
+cov_b = (resid_b.T @ resid_b) / (len(L_bcd) - 1)
+eig_vb, eig_ub = np.linalg.eigh(cov_b); eig_vb = np.maximum(eig_vb, 0.0)
+L_chol_b = eig_ub @ np.diag(np.sqrt(eig_vb))
+
+def draw_fresh_bcd(N_sim, seed=5000):
+    rng = np.random.default_rng(seed)
+    L_draw = np.clip(rng.normal(L_mean, L_bcd.std(ddof=1), size=N_sim), L_bcd.min(), L_bcd.max())
+    dln = (L_draw - L_mean) / L_mean
+    B = np.maximum(0.0, mu_b0[None, :] + np.outer(dln, dbcd_emp) + rng.standard_normal((N_sim, 58)) @ L_chol_b.T)
+    return L_draw, B
+
+def sim_stoch_metrics(c, M_mask, joint_mat, N_sim=582, seed=42, sigma_int=2.5,
+                      L_override=None, bcd_override=None, with_marg_corr=False, chunk=500):
     Vb, Vbg, Vbm = solve_nl(c, G58, record_all=True)
     R, T, mb, Ec, Et, h, D, lam = gp(c); ns = G58["n_steps"]
-    rng = np.random.default_rng(seed)
-    idx = np.arange(len(L_bcd)) if N_sim == len(L_bcd) else rng.integers(0, len(L_bcd), size=N_sim)
-    L_sub = L_bcd[idx]; rr = L_sub / L_mean
-    bcd_ens = np.ascontiguousarray(bcd_emp_fly[idx], np.float64)
-    V0_ens = np.repeat(G58["V0"][None,:,:], N_sim, 0)
-    cg_ens = np.repeat(G58["cad_g"][None,:,:], N_sim, 0); cm_ens = np.repeat(G58["cad_m"][None,:,:], N_sim, 0)
-    tg_ens = np.repeat(G58["tll_g"][None,:,:], N_sim, 0); tm_ens = np.repeat(G58["tll_m"][None,:,:], N_sim, 0)
-    if joint_mat:
-        for e in range(N_sim):
-            r = rr[e]
-            xq_p = np.clip(1.0 - (1.0 - xs_58) * r, xs_58[0], xs_58[-1])
-            V0_ens[e, 0] = np.interp(xq_p, xs_58, G58["V0"][0])
-            xq_a = np.clip(xs_58 * r, xs_58[0], xs_58[-1])
-            ia = np.clip(np.searchsorted(xs_58, xq_a) - 1, 0, 56); wa = (xq_a - xs_58[ia]) / (xs_58[ia+1] - xs_58[ia])
-            cg_ens[e] = (1-wa)[None,:]*G58["cad_g"][:,ia] + wa[None,:]*G58["cad_g"][:,ia+1]
-            cm_ens[e] = (1-wa)[None,:]*G58["cad_m"][:,ia] + wa[None,:]*G58["cad_m"][:,ia+1]
-            ip = np.clip(np.searchsorted(xs_58, xq_p) - 1, 0, 56); wp = (xq_p - xs_58[ip]) / (xs_58[ip+1] - xs_58[ip])
-            tg_ens[e] = (1-wp)[None,:]*G58["tll_g"][:,ip] + wp[None,:]*G58["tll_g"][:,ip+1]
-            tm_ens[e] = (1-wp)[None,:]*G58["tll_m"][:,ip] + wp[None,:]*G58["tll_m"][:,ip+1]
-    ds_ens = np.ascontiguousarray(rr**(-2.0), np.float64); out = np.empty((N_sim, 4, 58))
+    if L_override is not None and bcd_override is not None:
+        L_sub = L_override; bcd_all = np.ascontiguousarray(bcd_override, np.float64); N_sim = len(L_sub)
+    else:
+        rng = np.random.default_rng(seed)
+        idx = np.arange(len(L_bcd)) if N_sim == len(L_bcd) else rng.integers(0, len(L_bcd), size=N_sim)
+        L_sub = L_bcd[idx]; bcd_all = np.ascontiguousarray(bcd_emp_fly[idx], np.float64)
+    out = np.empty((N_sim, 4, 58))
     vr_g = NULL_DP if np.all(M_mask == 1.0) else dp(Vbg); vr_m = NULL_DP if np.all(M_mask == 1.0) else dp(Vbm)
-    lib.simulate_ensemble(N_sim, 58, ns, G58["dt"], dp(R), dp(T), dp(M_mask), dp(mb), dp(Ec), dp(Et), dp(h), dp(D), dp(lam),
-        dp(ds_ens), dp(V0_ens), dp(bcd_ens), dp(cg_ens), dp(cm_ens), dp(tg_ens), dp(tm_ens), vr_g, vr_m, sigma_int, seed, dp(out))
+    step_c = N_sim if N_sim <= 600 else chunk
+    for s0 in range(0, N_sim, step_c):
+        s1 = min(N_sim, s0 + step_c); nc = s1 - s0
+        rr = L_sub[s0:s1] / L_mean
+        V0_ens = np.repeat(G58["V0"][None,:,:], nc, 0)
+        cg_ens = np.repeat(G58["cad_g"][None,:,:], nc, 0); cm_ens = np.repeat(G58["cad_m"][None,:,:], nc, 0)
+        tg_ens = np.repeat(G58["tll_g"][None,:,:], nc, 0); tm_ens = np.repeat(G58["tll_m"][None,:,:], nc, 0)
+        if joint_mat:
+            for e in range(nc):
+                r = rr[e]
+                xq_p = np.clip(1.0 - (1.0 - xs_58) * r, xs_58[0], xs_58[-1])
+                V0_ens[e, 0] = np.interp(xq_p, xs_58, G58["V0"][0])
+                xq_a = np.clip(xs_58 * r, xs_58[0], xs_58[-1])
+                ia = np.clip(np.searchsorted(xs_58, xq_a) - 1, 0, 56); wa = (xq_a - xs_58[ia]) / (xs_58[ia+1] - xs_58[ia])
+                cg_ens[e] = (1-wa)[None,:]*G58["cad_g"][:,ia] + wa[None,:]*G58["cad_g"][:,ia+1]
+                cm_ens[e] = (1-wa)[None,:]*G58["cad_m"][:,ia] + wa[None,:]*G58["cad_m"][:,ia+1]
+                ip = np.clip(np.searchsorted(xs_58, xq_p) - 1, 0, 56); wp = (xq_p - xs_58[ip]) / (xs_58[ip+1] - xs_58[ip])
+                tg_ens[e] = (1-wp)[None,:]*G58["tll_g"][:,ip] + wp[None,:]*G58["tll_g"][:,ip+1]
+                tm_ens[e] = (1-wp)[None,:]*G58["tll_m"][:,ip] + wp[None,:]*G58["tll_m"][:,ip+1]
+        ds_ens = np.ascontiguousarray(rr**(-2.0), np.float64); out_c = np.empty((nc, 4, 58))
+        c_seed = seed if s0 == 0 else (seed + 100003 * s0)
+        lib.simulate_ensemble(nc, 58, ns, G58["dt"], dp(R), dp(T), dp(M_mask), dp(mb), dp(Ec), dp(Et), dp(h), dp(D), dp(lam),
+            dp(ds_ens), dp(V0_ens), dp(np.ascontiguousarray(bcd_all[s0:s1], np.float64)), dp(cg_ens), dp(cm_ens), dp(tg_ens), dp(tm_ens),
+            vr_g, vr_m, sigma_int, ctypes.c_ulonglong(c_seed), dp(out_c))
+        out[s0:s1] = out_c
     Xn = out.transpose(0, 2, 1).copy()
     for g in range(4):
         m = Xn[:,:,g].mean(0); sp = max(m.max()-m.min(), 1e-6); Xn[:,:,g] = (Xn[:,:,g]-m.min())/sp
-    raw = wbc_decomp(Xn, L_sub, 5, copula=False); cop = wbc_decomp(Xn, L_sub, 5, copula=True)
+    raw = wbc_decomp(Xn, L_sub, 5, copula=False)
+    cop = wbc_decomp(Xn, L_sub, 5, copula=True, with_marg_corr=with_marg_corr)
     trC = float(np.mean(np.sum(np.var(Xn, axis=0), axis=1)))
     dl = (L_sub - L_sub.mean()) / L_sub.mean()
     Ss, sds = [], []
@@ -494,9 +552,64 @@ for tag, jm, Mm in [("BcdOnly_NoCross", False, M_diag), ("BcdOnly_FullCross", Fa
 mc_conv = {}
 for N_sim in [582, 2000, 5000]:
     mc_conv[str(N_sim)] = {
-        "JointMat_NoCross":  sim_stoch_metrics(scR1b["007"], M_diag, True, N_sim, 100+N_sim, 2.5),
-        "JointMat_FullCross": sim_stoch_metrics(scR1b["007"], M_full, True, N_sim, 100+N_sim, 2.5),
+        "JointMat_NoCross":  sim_stoch_metrics(scR1b["007"], M_diag, True, N_sim, 100+N_sim, 2.5, with_marg_corr=True),
+        "JointMat_FullCross": sim_stoch_metrics(scR1b["007"], M_full, True, N_sim, 100+N_sim, 2.5, with_marg_corr=True),
     }
+
+# Multi-seed exact N=582 empirical Bcd on ScR1b_007 (5 independent intrinsic-noise seeds, all 4 cells)
+mc_multiseed_582 = {}
+for tag, jm, Mm in [("BcdOnly_NoCross", False, M_diag), ("JointMat_NoCross", True, M_diag),
+                    ("BcdOnly_FullCross", False, M_full), ("JointMat_FullCross", True, M_full)]:
+    runs = [sim_stoch_metrics(scR1b["007"], Mm, jm, 582, 1000 + sd, 2.5, with_marg_corr=True) for sd in range(5)]
+    mc_multiseed_582[tag] = dict(
+        n_seeds=5,
+        cop_mean_avg=round(float(np.mean([r["cop"]["mean"] for r in runs])), 4),
+        cop_mean_sd=round(float(np.std([r["cop"]["mean"] for r in runs], ddof=1)), 4),
+        cop_var_avg=round(float(np.mean([r["cop"]["var"] for r in runs])), 4),
+        cop_var_sd=round(float(np.std([r["cop"]["var"] for r in runs], ddof=1)), 4),
+        cop_var_min=round(float(min(r["cop"]["var"] for r in runs)), 4),
+        cop_var_max=round(float(max(r["cop"]["var"] for r in runs)), 4),
+        tr_C_avg=round(float(np.mean([r["tr_C"] for r in runs])), 4),
+        bdry_SD_pct_avg=round(float(np.mean([r["bdry_SD_pct"] for r in runs])), 3),
+    )
+
+# Fresh non-duplicated homoscedastic Bcd convergence on ScR1b_007 (N=582, 2000, 5000, all 4 cells)
+mc_fresh_007 = {}
+fresh_N2000_007 = {}
+for N_sim in [582, 2000, 5000]:
+    Ls_f, Bs_f = draw_fresh_bcd(N_sim, seed=5000 + N_sim)
+    inp_cop = wbc_decomp(Bs_f[:, :, None], Ls_f, 5, copula=True)
+    rec_n = {"input_bcd_cop": inp_cop}
+    for tag, jm, Mm in [("BcdOnly_NoCross", False, M_diag), ("JointMat_NoCross", True, M_diag),
+                        ("BcdOnly_FullCross", False, M_full), ("JointMat_FullCross", True, M_full)]:
+        rec_n[tag] = sim_stoch_metrics(scR1b["007"], Mm, jm, N_sim, 6000 + N_sim, 2.5,
+                                       L_override=Ls_f, bcd_override=Bs_f, with_marg_corr=True)
+    mc_fresh_007[str(N_sim)] = rec_n
+    if N_sim == 2000:
+        fresh_N2000_007 = (Ls_f, Bs_f, rec_n)
+
+# Fresh non-duplicated Bcd across all 5 Scaled_R1b circuits at N=2000 (all 4 cells; reuses 007)
+Ls2, Bs2, rec007_2 = fresh_N2000_007
+mc_fresh_5circ_N2000 = {}
+for tag, jm, Mm in [("BcdOnly_NoCross", False, M_diag), ("JointMat_NoCross", True, M_diag),
+                    ("BcdOnly_FullCross", False, M_full), ("JointMat_FullCross", True, M_full)]:
+    per_c = {}
+    for cid, c in sorted(scR1b.items()):
+        if cid == "007":
+            per_c[cid] = rec007_2[tag]
+        else:
+            per_c[cid] = sim_stoch_metrics(c, Mm, jm, 2000, 6000 + 2000, 2.5,
+                                           L_override=Ls2, bcd_override=Bs2, with_marg_corr=True)
+    mc_fresh_5circ_N2000[tag] = dict(
+        cop_mean_med=round(float(np.median([v["cop"]["mean"] for v in per_c.values()])), 4),
+        cop_var_med=round(float(np.median([v["cop"]["var"] for v in per_c.values()])), 4),
+        cop_var_marg_med=round(float(np.median([v["cop"]["var_marg"] for v in per_c.values()])), 4),
+        cop_var_corr_med=round(float(np.median([v["cop"]["var_corr"] for v in per_c.values()])), 4),
+        cop_var_per_circuit={cid: round(v["cop"]["var"], 4) for cid, v in per_c.items()},
+        tr_C_med=round(float(np.median([v["tr_C"] for v in per_c.values()])), 4),
+        rms_S_med=round(float(np.median([v["rms_S"] for v in per_c.values()])), 4),
+        bdry_SD_pct_med=round(float(np.median([v["bdry_SD_pct"] for v in per_c.values()])), 3),
+    )
 
 # 2h. Wu (2015) +20% large-embryo test on POL23 and Scaled_R1b
 def wu_test(fam, fbases):
@@ -631,6 +744,9 @@ out = dict(
                             freeAlphaBcd_rms_s=round(float(np.median(r1_free)),2), freeAlphaBcd_rms_S=round(float(np.median(r1_free_S)),4)),
     route2_early_shutoff=route2_shutoff, feedforward_nulls=ff_results,
     scaled_R1b_5circuit_factorial=sc5_fac, mc_convergence_ScR1b_007=mc_conv,
+    mc_multiseed_emp582_ScR1b_007=mc_multiseed_582,
+    mc_fresh_bcd_ScR1b_007=mc_fresh_007,
+    mc_fresh_bcd_5circuits_N2000=mc_fresh_5circ_N2000,
     wu_2015_large_embryo=wu_res,
     domain_bc_check=dict(interior_rms_dV=round(dom_rms_dV, 4), rel_ds_pct=round(dom_rel_pct, 2)),
     petkova_mutant_corrs=pet_corrs, crombach_dm_hkgn53=dm_res,

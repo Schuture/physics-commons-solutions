@@ -6,10 +6,9 @@ scaling in early Drosophila embryos).
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-  TMPDIR=.tmp/PC-001156 \
-  python3 submission/PC-001156/reproduce_all.py
+  python3 reproduce_all.py
 
-Inputs (all present in submission/PC-001156/):
+Inputs (all present in this directory):
   - gap_circuit.c                 (compiled automatically into libgapcircuit.so)
   - empirical_data_compact.npz    (90-bin arrays from Nikolic et al. 2024 PNAS & Petkova et al. 2019 Cell)
   - figr_fly_xntg.txt             (Manu Lab FlyEx 58-nucleus x 9-timepoint x 7-gene dataset)
@@ -22,7 +21,7 @@ Inputs (all present in submission/PC-001156/):
   - dm_hkgn53_sss                 (Independent Crombach/Jaeger 2016 FlyEx 53-nucleus mRNA circuit)
 
 Output:
-  - submission/PC-001156/results_summary.json  (complete verified numerical tables)
+  - results_summary.json          (complete verified numerical tables)
 """
 import os, re, json, time, ctypes, subprocess
 import numpy as np
@@ -373,25 +372,64 @@ S0_p = np.vstack([d_warp(G58["V0"][0], xs_58, "post"), np.zeros((3, 58))])
 Z0 = np.zeros((4, 58))
 
 def eval_family(fam, name, use_joint=True):
-    rmss_wt, s_full, s_nc, S_full, S_nc, cancels, sv1_f, sv1_nc, cos_u1 = [], [], [], [], [], [], [], [], []
+    nrms = lambda a: float(np.sqrt(np.mean(a ** 2)))
+    rmss_wt, s_full, s_nc, S_full, S_nc = [], [], [], [], []
+    s_bcd_nc, s_bcd_f, S_bcd_nc, S_bcd_f = [], [], [], []
+    s_mat_nc, s_mat_f = [], []
+    canc_full, canc_nc, canc_du, canc_gain = [], [], [], []
+    ch_nc = {k: [] for k in ("bcd", "cad", "tll", "mhb", "diff")}
+    ch_f  = {k: [] for k in ("bcd", "cad", "tll", "mhb", "diff")}
+    sv1_f, sv1_nc, cos_u1 = [], [], []
     for cid, c in sorted(fam.items()):
         Vb, Vbg, Vbm = solve_nl(c, G58, record_all=True)
+        R_, T_, mb_, Ec_, Et_, h_, D_, lam_ = gp(c)
         rmss_wt.append(float(np.sqrt(np.mean((Vb[:, 1:, :] - A_fly[:4, 1:, :])**2))))
         if use_joint:
-            Sf = solve_tan(c, G58, Vbg, Vbm, M_full, S0_p, dbcd_emp, dcg_a, dcm_a, dtg_p, dtm_p, -2.0)[:, -1]
+            Sf  = solve_tan(c, G58, Vbg, Vbm, M_full, S0_p, dbcd_emp, dcg_a, dcm_a, dtg_p, dtm_p, -2.0)[:, -1]
             Snc = solve_tan(c, G58, Vbg, Vbm, M_diag, S0_p, dbcd_emp, dcg_a, dcm_a, dtg_p, dtm_p, -2.0)[:, -1]
+            Sbn = solve_tan(c, G58, Vbg, Vbm, M_diag, Z0, dbcd=dbcd_emp, d_diff=-2.0)[:, -1]
+            Sbf = solve_tan(c, G58, Vbg, Vbm, M_full, Z0, dbcd=dbcd_emp, d_diff=-2.0)[:, -1]
+            # Full-network (M_full, cross-regulation active, diffusion omitted) channel responses:
             sb = solve_tan(c, G58, Vbg, Vbm, M_full, Z0, dbcd=dbcd_emp)[:, -1]
             sc = solve_tan(c, G58, Vbg, Vbm, M_full, Z0, dcad_g=dcg_a, dcad_m=dcm_a)[:, -1]
             st = solve_tan(c, G58, Vbg, Vbm, M_full, Z0, dtll_g=dtg_p, dtll_m=dtm_p)[:, -1]
             sm = solve_tan(c, G58, Vbg, Vbm, M_full, S0_p)[:, -1]
-            cancels.append(100.0 * (1.0 - np.sqrt(np.mean((sb+sc+st+sm)**2)) / (sum(np.sqrt(np.mean(x**2)) for x in (sb,sc,st,sm)) + 1e-12)))
+            sd = solve_tan(c, G58, Vbg, Vbm, M_full, Z0, d_diff=-2.0)[:, -1]
+            canc_full.append(100.0 * (1.0 - nrms(sb+sc+st+sm) / (nrms(sb)+nrms(sc)+nrms(st)+nrms(sm)+1e-12)))
+            s_mat_f.append(nrms(sb+sc+st+sm))
+            for k, arr in (("bcd", sb), ("cad", sc), ("tll", st), ("mhb", sm), ("diff", sd)):
+                ch_f[k].append(nrms(arr))
+            # Cross-regulation-clamped (M_diag, purely maternal + self-reg/decay/diff) channel responses:
+            sbn = solve_tan(c, G58, Vbg, Vbm, M_diag, Z0, dbcd=dbcd_emp)[:, -1]
+            scn = solve_tan(c, G58, Vbg, Vbm, M_diag, Z0, dcad_g=dcg_a, dcad_m=dcm_a)[:, -1]
+            stn = solve_tan(c, G58, Vbg, Vbm, M_diag, Z0, dtll_g=dtg_p, dtll_m=dtm_p)[:, -1]
+            smn = solve_tan(c, G58, Vbg, Vbm, M_diag, S0_p)[:, -1]
+            sdn = solve_tan(c, G58, Vbg, Vbm, M_diag, Z0, d_diff=-2.0)[:, -1]
+            canc_nc.append(100.0 * (1.0 - nrms(sbn+scn+stn+smn) / (nrms(sbn)+nrms(scn)+nrms(stn)+nrms(smn)+1e-12)))
+            s_mat_nc.append(nrms(sbn+scn+stn+smn))
+            for k, arr in (("bcd", sbn), ("cad", scn), ("tll", stn), ("mhb", smn), ("diff", sdn)):
+                ch_nc[k].append(nrms(arr))
+            # Pre-network input forcing (Bcd, Cad, Tll before network dynamics, without initial mHb):
+            ns1 = Vbg.shape[0]
+            ub = np.broadcast_to(mb_[None, :, None] * dbcd_emp[None, None, :], (ns1, 4, 58))
+            uc = Ec_[None, :, None] * dcg_a[:, None, :]
+            ut = Et_[None, :, None] * dtg_p[:, None, :]
+            canc_du.append(100.0 * (1.0 - nrms(ub+uc+ut) / (nrms(ub)+nrms(uc)+nrms(ut)+1e-12)))
+            u_all = (np.einsum("ab,nbi->nai", T_, Vbg) + mb_[None,:,None]*G58["bcd"][None,None,:]
+                     + Ec_[None,:,None]*G58["cad_g"][:,None,:] + Et_[None,:,None]*G58["tll_g"][:,None,:] + h_[None,:,None])
+            dg_all = 0.5 / ((u_all * u_all + 1.0) ** 1.5)
+            fb = R_[None,:,None]*dg_all*ub; fc = R_[None,:,None]*dg_all*uc; ft = R_[None,:,None]*dg_all*ut
+            canc_gain.append(100.0 * (1.0 - nrms(fb+fc+ft) / (nrms(fb)+nrms(fc)+nrms(ft)+1e-12)))
+            s_bcd_nc.append(nrms(Sbn)); s_bcd_f.append(nrms(Sbf))
+            S_bcd_nc.append(bdry_S_tan(Vb[:, -1], Sbn, xs_58)); S_bcd_f.append(bdry_S_tan(Vb[:, -1], Sbf, xs_58))
         else:
             Sf = solve_tan(c, G58, Vbg, Vbm, M_full, Z0, dbcd=dbcd_emp, d_diff=-2.0)[:, -1]
             Snc = solve_tan(c, G58, Vbg, Vbm, M_diag, Z0, dbcd=dbcd_emp, d_diff=-2.0)[:, -1]
-            cancels.append(0.0)
-        s_full.append(float(np.sqrt(np.mean(Sf**2)))); s_nc.append(float(np.sqrt(np.mean(Snc**2))))
+            canc_full.append(0.0); canc_nc.append(0.0); canc_du.append(0.0); canc_gain.append(0.0)
+            s_bcd_nc.append(nrms(Snc)); s_bcd_f.append(nrms(Sf))
+            S_bcd_nc.append(bdry_S_tan(Vb[:, -1], Snc, xs_58)); S_bcd_f.append(bdry_S_tan(Vb[:, -1], Sf, xs_58))
+        s_full.append(nrms(Sf)); s_nc.append(nrms(Snc))
         S_full.append(bdry_S_tan(Vb[:, -1], Sf, xs_58)); S_nc.append(bdry_S_tan(Vb[:, -1], Snc, xs_58))
-        R_, T_, mb_, Ec_, Et_, h_, D_, lam_ = gp(c)
         Phi = np.empty((232, 232)); Phi_nc = np.empty((232, 232))
         lib.compute_propagator(58, G58["n_steps"], G58["dt"], 1.0, dp(R_), dp(T_), dp(M_full), dp(mb_), dp(Ec_), dp(Et_), dp(h_), dp(D_), dp(lam_),
             dp(Vbg), dp(Vbm), dp(G58["bcd"]), dp(G58["cad_g"]), dp(G58["cad_m"]), dp(G58["tll_g"]), dp(G58["tll_m"]), dp(Phi))
@@ -406,12 +444,24 @@ def eval_family(fam, name, use_joint=True):
         rms_s_full=float(np.median(s_full)), rms_s_nocross=float(np.median(s_nc)),
         cross_atten_pct=float(100*(np.median(s_nc)-np.median(s_full))/np.median(s_nc)),
         rms_S_full=float(np.median(S_full)), rms_S_nocross=float(np.median(S_nc)),
-        mat_cancel_pct=float(np.median(cancels)),
+        rms_s_bcd_nocross=float(np.median(s_bcd_nc)), rms_s_bcd_full=float(np.median(s_bcd_f)),
+        rms_S_bcd_nocross=float(np.median(S_bcd_nc)), rms_S_bcd_full=float(np.median(S_bcd_f)),
+        mat_cancel_du_pct=float(np.median(canc_du)),
+        mat_cancel_gain_pct=float(np.median(canc_gain)),
+        mat_cancel_nocross_pct=float(np.median(canc_nc)),
+        mat_cancel_fullnet_pct=float(np.median(canc_full)),
         sv1_full=float(np.median(sv1_f)), sv1_nocross=float(np.median(sv1_nc)),
         cos_U1_scale=float(np.median(cos_u1)),
     )
+    if use_joint:
+        rec["rms_s_mat_nocross"] = float(np.median(s_mat_nc))
+        rec["rms_s_mat_full"] = float(np.median(s_mat_f))
+        rec["cross_atten_mat_only_pct"] = float(100*(np.median(s_mat_nc)-np.median(s_mat_f))/np.median(s_mat_nc))
+        rec["channel_rms_nocross"] = {k: round(float(np.median(v)), 2) for k, v in ch_nc.items()}
+        rec["channel_rms_full"] = {k: round(float(np.median(v)), 2) for k, v in ch_f.items()}
     print(f"  {name:22s}: WT_RMS={rec['wt_rms_med']:5.2f} | rms|s| FULL={rec['rms_s_full']:5.1f} NOCROSS={rec['rms_s_nocross']:5.1f} ({rec['cross_atten_pct']:+5.1f}%) "
-          f"| rms|S|={rec['rms_S_full']:.4f} vs {rec['rms_S_nocross']:.4f} | MatCancel={rec['mat_cancel_pct']:4.1f}% | sv1={rec['sv1_full']:5.2f} (nc={rec['sv1_nocross']:.2f}) |cos U1|={rec['cos_U1_scale']:.3f}")
+          f"| rms|S|={rec['rms_S_full']:.4f} vs {rec['rms_S_nocross']:.4f} | MatCancel du={rec['mat_cancel_du_pct']:4.1f}% NC={rec['mat_cancel_nocross_pct']:4.1f}% Full={rec['mat_cancel_fullnet_pct']:4.1f}% "
+          f"| sv1={rec['sv1_full']:5.2f} (nc={rec['sv1_nocross']:.2f}) |cos U1|={rec['cos_U1_scale']:.3f}")
     return rec
 
 fam_summary = {
