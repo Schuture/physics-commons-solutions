@@ -297,52 +297,121 @@ def fig4_bayesian_posteriors(summary: dict) -> None:
 
 def fig5_population_attribution(summary: dict) -> None:
     pop = summary["module7_population"]
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.4))
+    post = pop["posterior_population_attribution"]
+    cond = pop["conditional_viable_models"]
+    rej = pop["contrast_rejected_models"]
 
-    # Left: Fractional contribution to n_dot_ion(z) by M_UV bin for H0_flat_C12_G26 (same for H2!)
-    s = pop["H0_flat_C12_G26"]
-    bins = s["M_bins"]
-    zs = [5, 6, 7, 8, 9, 10, 12, 14]
-    colors = ["#08306b", "#2171b5", "#6baed6", "#74c476", "#fd8d3c", "#d94801"]
-    bottom = np.zeros(len(zs))
-    x = np.arange(len(zs))
-    for j, bl in enumerate(bins):
-        vals = np.array([s["frac_ndot_by_z_M"][str(z)][j] for z in zs])
-        if np.max(vals) > 0:
-            ax1.bar(x, vals, bottom=bottom, color=colors[j], width=0.72, label=f"$M_{{\\rm UV}} \\in {bl}$")
-            bottom += vals
-    ax1.set_xticks(x)
-    ax1.set_xticklabels([f"{z}" for z in zs])
-    ax1.set_xlabel("Redshift $z$")
-    ax1.set_ylabel(r"Fractional contribution to $\dot{n}_{\rm ion}(z)$")
-    ax1.set_ylim(0, 1.02)
-    ax1.set_title(r"GLIMPSE Flat $\langle\xi_{\rm ion} f_{\rm esc}\rangle$ Population Split ($M_{\rm lim}=-13$)")
-    ax1.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=3, fontsize=7.8, framealpha=0.92)
-    ax1.grid(axis="y", alpha=0.2)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.2, 5.2))
 
-    # Right: Comparison of z=7 M_UV-bin attribution across scenarios
-    scens = [
-        ("H0_flat_C12_G26",   "Flat G26 (H0/H2)"),
-        ("S24b_Jecmen26_C12", "Jecmen+26 SDPL"),
-        ("H6_median_G26",     "H6 5D Median"),
-        ("Munoz24_crisis",    "Muñoz+24 crisis"),
+    # Left panel: z=7 posterior credible intervals (free-luminosity models) vs conditional viable fixed-relation models
+    post_rows = [
+        ("H6 5D Prior (uniform box)",          post["H6_full5D_prior"],                                       True),
+        ("H6_full5D (Baseline)",               post["H6_full5D_by_likelihood"]["Baseline_PR4_Cain25a"],       False),
+        ("H6_full5D (AltE, +D24 C_obs)",       post["H6_full5D_by_likelihood"]["AltE_Baseline_plus_D24_Cobs"],False),
+        ("H6_Mlim13_4D (Baseline, M=-13)",     post["H6_Mlim13_4D_Baseline_PR4_Cain25a"],                     False),
+        ("H3_Mz_C6.2 (Baseline, M=-13)",       post["H3_Mz_C6.2_Baseline"],                                   False),
+        ("H4_Mlim_C3 (Baseline, η=γ=0)",       post["H4_Mlim_C3_Baseline"],                                   False),
+        ("H1_Mslope_C3 (Baseline, γ=0)",       post["H1_Mslope_C3_Baseline"],                                 False),
     ]
-    x2 = np.arange(len(scens))
-    bottom2 = np.zeros(len(scens))
-    for j, bl in enumerate(bins):
-        vals = np.array([pop[k]["frac_ndot_by_z_M"]["7"][j] for k, _ in scens])
-        if np.max(vals) > 0:
-            ax2.bar(x2, vals, bottom=bottom2, color=colors[j], width=0.62, label=f"$M_{{\\rm UV}} \\in {bl}$")
-            bottom2 += vals
-    ax2.set_xticks(x2)
-    ax2.set_xticklabels([lbl for _, lbl in scens], rotation=12, ha="right")
-    ax2.set_ylabel(r"Fractional contribution to $\dot{n}_{\rm ion}(z=7)$")
-    ax2.set_ylim(0, 1.02)
-    ax2.set_title(r"$z=7$ Luminosity-Bin Attribution Across Models")
-    ax2.grid(axis="y", alpha=0.2)
+    cond_rows = [
+        ("Flat G26 (H0_C3 / H2_C12)",          cond["H2_zevol_C12_G26"]),
+        ("Jecmen+26 V.5 ([-22,-12], C=3)",     cond["Jecmen26_SecV5_M22_M12"]),
+        ("Model 22 (σ_ξ=0.35+Jec26, C=3)",     cond["22_S24b_s035_Jec26_C3"]),
+        ("Path A (ξ₀/(1-f)+Pap25, C=3)",       cond["PathA_xi0corr_Pap25Tab3_C3"]),
+    ]
+
+    n_p = len(post_rows)
+    n_c = len(cond_rows)
+    y_post = np.arange(n_c + 1, n_c + 1 + n_p)[::-1]
+    y_cond = np.arange(0, n_c)[::-1]
+
+    col_gt18 = "#0b6e99"
+    col_1814 = "#d95f02"
+    dy = 0.16
+
+    for idx, (lbl, rec, is_prior) in enumerate(post_rows):
+        y = y_post[idx]
+        qg = rec["frac_faint_gt_M18_by_z"]["7"]["q05_16_50_84_95"]
+        qm = rec["frac_M18_to_M14_by_z"]["7"]["q05_16_50_84_95"]
+        cg = "#666666" if is_prior else col_gt18
+        cm = "#999999" if is_prior else col_1814
+        # 5-95% thin, 16-84% thick, median dot
+        ax1.plot([qg[0], qg[4]], [y + dy, y + dy], color=cg, lw=1.2, alpha=0.65)
+        ax1.plot([qg[1], qg[3]], [y + dy, y + dy], color=cg, lw=4.0, alpha=0.90,
+                 label=(r"$M_{\rm UV} > -18$ (16–84% / 5–95%)" if idx == 1 else None))
+        ax1.plot(qg[2], y + dy, "o", color="white", mec=cg, mew=1.6, ms=5.5, zorder=5)
+
+        ax1.plot([qm[0], qm[4]], [y - dy, y - dy], color=cm, lw=1.2, alpha=0.65)
+        ax1.plot([qm[1], qm[3]], [y - dy, y - dy], color=cm, lw=4.0, alpha=0.90,
+                 label=(r"$M_{\rm UV} \in [-18,-14]$ (16–84% / 5–95%)" if idx == 1 else None))
+        ax1.plot(qm[2], y - dy, "s", color="white", mec=cm, mew=1.5, ms=5.0, zorder=5)
+
+    for idx, (lbl, rec) in enumerate(cond_rows):
+        y = y_cond[idx]
+        fg = rec["frac_faint_gt_M18_by_z"]["7"]
+        fm = rec["frac_M18_to_M14_by_z"]["7"]
+        ax1.plot(fg, y + dy, "D", color=col_gt18, ms=6.2, zorder=6,
+                 label=(r"Conditional point value ($>-18$)" if idx == 0 else None))
+        ax1.plot(fm, y - dy, "^", color=col_1814, ms=6.2, zorder=6,
+                 label=(r"Conditional point value ($[-18,-14]$)" if idx == 0 else None))
+
+    ax1.axhline(n_c, color="black", ls="--", lw=0.9, alpha=0.6)
+    ax1.axvline(0.50, color="black", ls=":", lw=1.2, alpha=0.8)
+    ax1.text(0.51, n_c + n_p + 0.82, "50% threshold", fontsize=7.6, color="#333333", va="top")
+    ax1.text(0.02, n_c + 0.14, "Free-luminosity Bayesian posteriors", fontsize=7.6, style="italic", color="#222222")
+    ax1.text(0.02, n_c - 0.35, "Conditional on fixed relation (viable)", fontsize=7.6, style="italic", color="#222222")
+
+    all_y = list(y_post) + list(y_cond)
+    all_lbls = [x[0] for x in post_rows] + [x[0] for x in cond_rows]
+    ax1.set_yticks(all_y)
+    ax1.set_yticklabels(all_lbls, fontsize=8.2)
+    ax1.set_xlim(0.0, 1.02)
+    ax1.set_ylim(-0.7, n_c + n_p + 0.98)
+    ax1.set_xlabel(r"Fractional contribution to $\dot{n}_{\rm ion}(z=7)$")
+    ax1.set_title(r"$z=7$ Population Share: Posteriors vs Fixed Relations")
+    ax1.grid(axis="x", alpha=0.25)
+    ax1.legend(loc="lower left", fontsize=7.1, framealpha=0.94)
+
+    # Right panel: z=5-14 faint-galaxy share (M_UV > -18): H6_full5D posterior bands vs conditional viable models
+    zs = np.array(pop["z_evals"], dtype=float)
+    h6b = post["H6_full5D_by_likelihood"]["Baseline_PR4_Cain25a"]["frac_faint_gt_M18_by_z"]
+    h6e = post["H6_full5D_by_likelihood"]["AltE_Baseline_plus_D24_Cobs"]["frac_faint_gt_M18_by_z"]
+
+    b16 = np.array([h6b[str(int(z))]["q05_16_50_84_95"][1] for z in zs])
+    b50 = np.array([h6b[str(int(z))]["q05_16_50_84_95"][2] for z in zs])
+    b84 = np.array([h6b[str(int(z))]["q05_16_50_84_95"][3] for z in zs])
+    e16 = np.array([h6e[str(int(z))]["q05_16_50_84_95"][1] for z in zs])
+    e50 = np.array([h6e[str(int(z))]["q05_16_50_84_95"][2] for z in zs])
+    e84 = np.array([h6e[str(int(z))]["q05_16_50_84_95"][3] for z in zs])
+
+    ax2.fill_between(zs, b16, b84, color="#008080", alpha=0.22, label=r"H6_full5D Baseline (16–84%)")
+    ax2.plot(zs, b50, color="#006666", lw=2.0, label=r"H6_full5D Baseline (median)")
+    ax2.fill_between(zs, e16, e84, facecolor="none", edgecolor="#7b3294", hatch="///", alpha=0.45, lw=0.8,
+                     label=r"H6_full5D AltE +D24 $C_{\rm obs}$ (16–84%, med dashed)")
+    ax2.plot(zs, e50, color="#7b3294", ls="--", lw=1.6)
+
+    for key, lbl, col, ls in [
+        ("H2_zevol_C12_G26",          r"Flat G26 (H0_C3 / H2_C12, cond.)",      "#08306b", "-"),
+        ("Jecmen26_SecV5_M22_M12",    r"Jecmen+26 Sec. V.5 ([-22,-12], cond.)", "#8c510a", ":"),
+        ("22_S24b_s035_Jec26_C3",     r"Model 22 ($\sigma_\xi=0.35$+Jec26, cond.)", "#d95f02", "--"),
+        ("PathA_xi0corr_Pap25Tab3_C3",r"Path A ($\xi_0/(1-f)$+Pap25, cond.)",   "#1b7837", "-."),
+    ]:
+        vals = np.array([cond[key]["frac_faint_gt_M18_by_z"][str(int(z))] for z in zs])
+        ax2.plot(zs, vals, color=col, ls=ls, lw=1.7, label=lbl)
+
+    m24_vals = np.array([rej["Munoz24_crisis"]["frac_faint_gt_M18_by_z"][str(int(z))] for z in zs])
+    ax2.plot(zs, m24_vals, color="#d62728", ls=":", lw=1.3, alpha=0.8, label=r"Muñoz+24 crisis (rejected, $\chi^2=96.6$)")
+    ax2.axhline(0.50, color="black", ls=":", lw=1.2, alpha=0.8)
+
+    ax2.set_xlim(4.8, 14.2)
+    ax2.set_ylim(0.08, 1.03)
+    ax2.set_xlabel("Redshift $z$")
+    ax2.set_ylabel(r"Faint-galaxy share $f(M_{\rm UV} > -18)$ of $\dot{n}_{\rm ion}(z)$")
+    ax2.set_title(r"Faint-Galaxy Share ($z=5$–$14$): Data Do Not Fix Dominance")
+    ax2.grid(alpha=0.25)
+    ax2.legend(loc="lower right", fontsize=6.9, ncol=1, framealpha=0.92)
 
     fig.tight_layout()
-    fig.subplots_adjust(bottom=0.22)
     fig.savefig(FIG_DIR / "fig5_population_attribution.png")
     plt.close(fig)
 

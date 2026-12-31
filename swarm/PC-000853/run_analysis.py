@@ -865,6 +865,7 @@ def _run_qmc_bayesian_multi(
     seed: int = 77,
     save_samples_for: str | None = None,
     max_log_xf: float | None = 26.5,
+    return_full_weights: bool = False,
 ) -> Dict[str, Dict[str, Any]]:
     """
     Chunked exact QMC integration over uniform box prior [lo, hi]^d,
@@ -995,6 +996,9 @@ def _run_qmc_bayesian_multi(
             rec["_samples_tau"] = np.concatenate(tau_keep)[draw].astype(np.float32)
             rec["_samples_xHI"] = np.concatenate(xhi_keep)[draw][:, ::4].astype(np.float32)
             rec["_samples_log_ndot"] = np.log10(np.maximum(np.concatenate(nd_keep)[draw][:, ::4], 1e40)).astype(np.float32)
+        if return_full_weights:
+            rec["_qmc_X"] = X
+            rec["_qmc_wn"] = wn
         out_per_lik[lik.name] = rec
     return out_per_lik
 
@@ -1071,8 +1075,10 @@ def run_module6_bayesian() -> Dict[str, Any]:
     ]
     all_out: Dict[str, List[Dict[str, Any]]] = {lik.name: [] for lik in lik_sets}
     post_npz = {}
+    pop_cache: Dict[str, Any] = {}
     keep_alt = {"H0_flat_C3", "H0_flat_C12", "H2_zevol_C3", "H2_zevol_C12", "H5_freeC", "H6_full5D", "H_G26_fixed_C3"}
     save_set = {"H0_flat_C3", "H0_flat_C12", "H2_zevol_C3", "H2_zevol_C12", "H5_freeC", "H6_full5D"}
+    cache_pop_models = {"H1_Mslope_C3", "H3_Mz_C6.2", "H4_Mlim_C3", "H6_full5D"}
     for mname, pnames, lo, hi, bldr, bas in mk_models():
         ns = 131072 if mname == "H6_full5D" else N_QMC
         target_liks = lik_sets if mname in keep_alt else [ol.LIK_BASELINE]
@@ -1080,7 +1086,15 @@ def run_module6_bayesian() -> Dict[str, Any]:
             mname, bas, target_liks, pnames, lo, hi, bldr,
             n_samp=ns, seed=77,
             save_samples_for="Baseline_PR4_Cain25a" if mname in save_set else None,
+            return_full_weights=(mname in cache_pop_models),
         )
+        if mname in cache_pop_models:
+            first_r = res_map[target_liks[0].name]
+            pop_cache[mname] = {
+                "X": first_r["_qmc_X"],
+                "param_names": pnames,
+                "weights": {lk.name: res_map[lk.name]["_qmc_wn"] for lk in target_liks},
+            }
         for lik in target_liks:
             r = res_map[lik.name]
             if lik.name == "Baseline_PR4_Cain25a" and mname in save_set and "_samples_X" in r:
@@ -1354,33 +1368,448 @@ def run_module6_bayesian() -> Dict[str, Any]:
         "Model22_covariance_rho_sweep": cov_rows,
         "PathB_declining_Cz_AltE": decl_C_rows,
     }
+    all_out["_pop_cache"] = pop_cache
     return all_out
 
 
 # ---------------------------------------------------------------------------
-# Module 7: Population Attribution (M_UV bins and z bins -> n_dot_ion & tau_e)
+# Module 7: Population Attribution (Posterior Distributions + Conditional Viable Models)
 # ---------------------------------------------------------------------------
-def run_module7_population(bayes_out: Dict[str, Any]) -> Dict[str, Any]:
-    print("[Module 7] Galaxy luminosity & redshift population attribution...")
-    bins_M = [(-24.0, -20.0), (-20.0, -18.0), (-18.0, -16.0), (-16.0, -14.0), (-14.0, -13.0), (-13.0, -11.0)]
-    bin_labels = [f"[{a:.0f},{b:.0f}]" for a, b in bins_M]
-    # Pull MAP/median parameters from H2_zevol_C12 and H0_flat_C12 and H6_full5D
-    h0_12 = next(x for x in bayes_out["Baseline_PR4_Cain25a"] if x["model"] == "H0_flat_C12")["posteriors"]["log_xf"]["q50"]
-    h2_12 = next(x for x in bayes_out["Baseline_PR4_Cain25a"] if x["model"] == "H2_zevol_C12")["posteriors"]
-    h6 = next(x for x in bayes_out["Baseline_PR4_Cain25a"] if x["model"] == "H6_full5D")["posteriors"]
+POP_BINS_M = [(-24.0, -20.0), (-20.0, -18.0), (-18.0, -16.0), (-16.0, -14.0), (-14.0, -13.0), (-13.0, -11.0)]
 
-    scenarios = [
-        ("H0_flat_C12_G26",         "GLIMPSE_G26",    "Simmonds24b_flat",      "const_10",      -24.0, -13.0, 12.0, 1e4, h0_12, 0.0, 0.0),
-        ("H2_zevol_C12_G26",        "GLIMPSE_G26",    "Simmonds24b_flat",      "const_10",      -24.0, -13.0, 12.0, 1e4, h2_12["log_xf"]["q50"], 0.0, h2_12["gamma_z"]["q50"]),
-        ("H6_median_G26",           "GLIMPSE_G26",    "Simmonds24b_flat",      "const_10",      -24.0, h6["M_lim"]["q50"], 10.0**h6["log_C"]["q50"], 1e4, h6["log_xf"]["q50"], h6["eta_M"]["q50"], h6["gamma_z"]["q50"]),
-        ("S24b_Jecmen26_C12",       "GLIMPSE_G26",    "Simmonds24b_flat",      "Jecmen26_SDPL", -24.0, -13.0, 12.0, 1e4, None, 0.0, 0.0),
-        ("Jecmen26_SecV5_M22_M12",  "GLIMPSE_direct", "Simmonds24b_z6.5_uncap","Jecmen26_SDPL", -22.0, -12.0,  3.0, 2e4, None, 0.0, 0.0),
-        ("Munoz24_crisis",          "B21_D24",        "Simmonds24a",           "Ch22_ZF24_cap", -24.0, -13.0,  3.0, 2e4, None, 0.0, 0.0),
-    ]
+
+def _bin_shares_batch(
+    basis: FastBasis,
+    z_val: float,
+    log_xf: np.ndarray,
+    eta_M: np.ndarray,
+    gamma_z: np.ndarray,
+    M_lim: np.ndarray,
+    bins_M: List[Tuple[float, float]] = POP_BINS_M,
+    max_log_xf: float | None = 26.5,
+) -> np.ndarray:
+    """Vectorized exact-grid fractional luminosity-bin shares at redshift z_val (matches Simpson dM=0.01 to <6e-5)."""
+    iz = int(np.argmin(np.abs(basis.z_desc - z_val)))
+    M = basis.M
+    dM = basis.dM
+    phiLw_z = basis.phiLw[iz]
+    lzf_z = log_xf + gamma_z * basis.log10_zp1_7[iz]
+    ov_mat = np.zeros((len(M), len(bins_M)))
+    for j, (a, b) in enumerate(bins_M):
+        lo_m = np.maximum(M - 0.5 * dM, a)
+        hi_m = np.minimum(M + 0.5 * dM, b)
+        ov_mat[:, j] = np.clip((hi_m - lo_m) / dM, 0.0, 1.0)
+    N = len(log_xf)
+    out = np.zeros((N, len(bins_M)), dtype=float)
+    for s in range(0, N, 4096):
+        e = min(s + 4096, N)
+        mask_lim = np.clip((M_lim[s:e, None] - (M[None, :] - 0.5 * dM)) / dM, 0.0, 1.0)
+        log_xf_M = lzf_z[s:e, None] + eta_M[s:e, None] * basis.Mp17[None, :]
+        if max_log_xf is not None:
+            log_xf_M = np.minimum(log_xf_M, max_log_xf)
+        integ = (10.0 ** log_xf_M) * mask_lim * phiLw_z[None, :]
+        out[s:e] = integ @ ov_mat
+    return out / np.maximum(np.sum(out, axis=1, keepdims=True), 1e-100)
+
+
+def _quartiles_z_batch(
+    basis: FastBasis,
+    z_val: float,
+    log_xf: np.ndarray,
+    eta_M: np.ndarray,
+    gamma_z: np.ndarray,
+    M_lim: np.ndarray,
+    max_log_xf: float | None = 26.5,
+) -> np.ndarray:
+    """Vectorized cumulative ionizing-photon quartiles (Q25, Q50, Q75) in M_UV at redshift z_val."""
+    iz = int(np.argmin(np.abs(basis.z_desc - z_val)))
+    M = basis.M
+    dM = basis.dM
+    phiLw_z = basis.phiLw[iz]
+    lzf_z = log_xf + gamma_z * basis.log10_zp1_7[iz]
+    M_edges = np.concatenate([[M[0] - 0.5 * dM], M + 0.5 * dM])
+    N = len(log_xf)
+    qs = np.zeros((N, 3), dtype=float)
+    for s in range(0, N, 2048):
+        e = min(s + 2048, N)
+        mask_lim = np.clip((M_lim[s:e, None] - (M[None, :] - 0.5 * dM)) / dM, 0.0, 1.0)
+        log_xf_M = lzf_z[s:e, None] + eta_M[s:e, None] * basis.Mp17[None, :]
+        if max_log_xf is not None:
+            log_xf_M = np.minimum(log_xf_M, max_log_xf)
+        wM = (10.0 ** log_xf_M) * mask_lim * phiLw_z[None, :]
+        cum = np.cumsum(wM, axis=1)
+        cum /= np.maximum(cum[:, -1:], 1e-100)
+        for i in range(e - s):
+            c_i = np.concatenate([[0.0], cum[i]])
+            qs[s + i] = np.interp([0.25, 0.50, 0.75], c_i, M_edges)
+    return qs
+
+
+def _cum_emit_shares_batch(
+    basis: FastBasis,
+    log_xf: np.ndarray,
+    eta_M: np.ndarray,
+    gamma_z: np.ndarray,
+    M_lim: np.ndarray,
+    z_lo: float = 5.5,
+    z_hi: float = 15.0,
+    max_log_xf: float | None = 26.5,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Fractional shares of cumulative N_emit(z_lo <= z <= z_hi) in M_UV > -18 and [-18, -14]."""
+    mask_z = (basis.z_desc >= z_lo - 1e-9) & (basis.z_desc <= z_hi + 1e-9)
+    idx_z = np.where(mask_z)[0]
+    zs = basis.z_desc[idx_z]  # descending
+    # Trapezoid weights over z in ascending order (positive dt_dz * dz)
+    dz_w = np.zeros(len(zs))
+    z_asc = zs[::-1]
+    dz_w[0] = 0.5 * (z_asc[1] - z_asc[0])
+    dz_w[-1] = 0.5 * (z_asc[-1] - z_asc[-2])
+    dz_w[1:-1] = 0.5 * (z_asc[2:] - z_asc[:-2])
+    tw = (dz_w * rp.COSMO_PLANCK18.dt_dz(z_asc))[::-1]  # aligned with descending zs
+    M = basis.M
+    dM = basis.dM
+    ov_gt18 = np.clip((np.minimum(M + 0.5 * dM, -10.0) - np.maximum(M - 0.5 * dM, -18.0)) / dM, 0.0, 1.0)
+    ov_1814 = np.clip((np.minimum(M + 0.5 * dM, -14.0) - np.maximum(M - 0.5 * dM, -18.0)) / dM, 0.0, 1.0)
+    N = len(log_xf)
+    num_gt18 = np.zeros(N, dtype=float)
+    num_1814 = np.zeros(N, dtype=float)
+    den_tot = np.zeros(N, dtype=float)
+    # Stride by 5 (dz=0.10) across [5.5, 15.0] -> 96 z-points, smooth and fast
+    sub = np.arange(0, len(idx_z), 5)
+    if sub[-1] != len(idx_z) - 1:
+        sub = np.append(sub, len(idx_z) - 1)
+    zs_s = zs[sub]
+    za_s = zs_s[::-1]
+    dz_s = np.zeros(len(za_s))
+    dz_s[0] = 0.5 * (za_s[1] - za_s[0])
+    dz_s[-1] = 0.5 * (za_s[-1] - za_s[-2])
+    dz_s[1:-1] = 0.5 * (za_s[2:] - za_s[:-2])
+    tw_s = (dz_s * rp.COSMO_PLANCK18.dt_dz(za_s))[::-1]
+    iz_s = idx_z[sub]
+    for s in range(0, N, 4096):
+        e = min(s + 4096, N)
+        mask_lim = np.clip((M_lim[s:e, None] - (M[None, :] - 0.5 * dM)) / dM, 0.0, 1.0)
+        em_Mp = eta_M[s:e, None] * basis.Mp17[None, :]
+        lxf_c = log_xf[s:e, None]
+        gz_c = gamma_z[s:e, None]
+        n_g = np.zeros(e - s)
+        n_m = np.zeros(e - s)
+        d_t = np.zeros(e - s)
+        for k, iz in enumerate(iz_s):
+            lxf_M = lxf_c + gz_c * basis.log10_zp1_7[iz] + em_Mp
+            if max_log_xf is not None:
+                lxf_M = np.minimum(lxf_M, max_log_xf)
+            integ = (10.0 ** lxf_M) * mask_lim * basis.phiLw[iz][None, :]
+            wt = tw_s[k]
+            d_t += wt * np.sum(integ, axis=1)
+            n_g += wt * (integ @ ov_gt18)
+            n_m += wt * (integ @ ov_1814)
+        num_gt18[s:e] = n_g
+        num_1814[s:e] = n_m
+        den_tot[s:e] = d_t
+    return num_gt18 / np.maximum(den_tot, 1e-100), num_1814 / np.maximum(den_tot, 1e-100)
+
+
+def _summarize_weighted_shares(
+    sh_by_z: Dict[str, np.ndarray],
+    qs7: np.ndarray,
+    cum_gt18: np.ndarray | None,
+    cum_1814: np.ndarray | None,
+    weights: np.ndarray,
+) -> Dict[str, Any]:
+    w = weights / np.sum(weights)
+    ess = _ess(w)
+    fgt18_by_z, f1814_by_z, flt18_by_z, fgt14_by_z = {}, {}, {}, {}
+    probs_by_z = {}
+    bins_z7_q, bins_z10_q = {}, {}
+    bin_labels = [f"[{a:.0f},{b:.0f}]" for a, b in POP_BINS_M]
+    for zkey, sh in sh_by_z.items():
+        fg = np.sum(sh[:, 2:], axis=1)
+        fm = sh[:, 2] + sh[:, 3]
+        fb = sh[:, 0] + sh[:, 1]
+        fu = sh[:, 4] + sh[:, 5]
+        fgt18_by_z[zkey] = {
+            "q05_16_50_84_95": _weighted_quantiles(fg, w, (0.05, 0.16, 0.50, 0.84, 0.95)),
+            "mean": float(np.sum(w * fg)),
+        }
+        f1814_by_z[zkey] = {
+            "q05_16_50_84_95": _weighted_quantiles(fm, w, (0.05, 0.16, 0.50, 0.84, 0.95)),
+            "mean": float(np.sum(w * fm)),
+        }
+        flt18_by_z[zkey] = {
+            "q05_16_50_84_95": _weighted_quantiles(fb, w, (0.05, 0.16, 0.50, 0.84, 0.95)),
+        }
+        fgt14_by_z[zkey] = {
+            "q16_50_84": _weighted_quantiles(fu, w, (0.16, 0.50, 0.84)),
+        }
+        probs_by_z[zkey] = {
+            "P_fgt18_lt_0.68": float(np.sum(w[fg < 0.68])),
+            "P_fgt18_gt_0.50": float(np.sum(w[fg > 0.50])),
+            "P_bright_dom_lt18_gt_0.50": float(np.sum(w[fb > 0.50])),
+        }
+        if zkey == "7":
+            bins_z7_q = {bl: _weighted_quantiles(sh[:, j], w, (0.16, 0.50, 0.84)) for j, bl in enumerate(bin_labels)}
+        if zkey == "10":
+            bins_z10_q = {bl: _weighted_quantiles(sh[:, j], w, (0.16, 0.50, 0.84)) for j, bl in enumerate(bin_labels)}
+    rec: Dict[str, Any] = {
+        "ESS": ess,
+        "frac_faint_gt_M18_by_z": fgt18_by_z,
+        "frac_M18_to_M14_by_z": f1814_by_z,
+        "frac_bright_lt_M18_by_z": flt18_by_z,
+        "frac_ultrafaint_gt_M14_by_z": fgt14_by_z,
+        "probs_by_z": probs_by_z,
+        "z7_bins_q16_50_84": bins_z7_q,
+        "z10_bins_q16_50_84": bins_z10_q,
+        "z7_quartiles_M_UV_q16_50_84": {
+            "Q25": _weighted_quantiles(qs7[:, 0], w, (0.16, 0.50, 0.84)),
+            "Q50": _weighted_quantiles(qs7[:, 1], w, (0.16, 0.50, 0.84)),
+            "Q75": _weighted_quantiles(qs7[:, 2], w, (0.16, 0.50, 0.84)),
+        },
+    }
+    if cum_gt18 is not None and cum_1814 is not None:
+        rec["cum_Nemit_z5.5_15"] = {
+            "frac_faint_gt_M18_q16_50_84": _weighted_quantiles(cum_gt18, w, (0.16, 0.50, 0.84)),
+            "frac_M18_to_M14_q16_50_84": _weighted_quantiles(cum_1814, w, (0.16, 0.50, 0.84)),
+            "P_bright_dom_lt18_gt_0.50": float(np.sum(w[cum_gt18 < 0.50])),
+        }
+    return rec
+
+
+def run_module7_population(bayes_out: Dict[str, Any], pop_cache: Dict[str, Any]) -> Dict[str, Any]:
+    print("[Module 7] Galaxy luminosity & redshift population attribution (full posteriors + conditional viable models)...")
+    bins_M = POP_BINS_M
+    bin_labels = [f"[{a:.0f},{b:.0f}]" for a, b in bins_M]
     z_evals = [5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 12.0, 14.0]
-    out = {}
-    for sname, uvlf, xi, fe, mb_tot, ml, C, T, dlxf, em, gz in scenarios:
-        # 1. Fractional contribution to n_dot_ion(z) by M_UV bin
+    basis_g26 = FastBasis("GLIMPSE_G26", dz=DZ_FID, dM=DM_FID)
+    lik_altE = ol.LikelihoodConfig("AltE_Baseline_plus_D24_Cobs", ol.TAU_PLANCK_PR4, ol.LIK_BASELINE.xhi_data, ol.NDOT_CAIN25A, include_c_obs=True, c_obs_mean=12.4, c_obs_log_sig=0.22)
+
+    # ------------------------------------------------------------------
+    # Part A: Full QMC posterior distributions for free-luminosity / free-cutoff models
+    # ------------------------------------------------------------------
+    print("  [Module 7a] Full QMC posterior luminosity-share ranges (H6_full5D, H3, H1, H4, H6_Mlim13_4D, high-ESS shear-QMC)...")
+    post_attr: Dict[str, Any] = {}
+
+    # A1. H6_full5D across all 7 likelihood suites + prior + |eta_M| prior checks (exact Module 6 weights)
+    X_h6 = pop_cache["H6_full5D"]["X"]
+    h6_sh_by_z = {f"{zv:.0f}": _bin_shares_batch(basis_g26, zv, X_h6[:, 0], X_h6[:, 1], X_h6[:, 2], X_h6[:, 3]) for zv in z_evals}
+    h6_qs7 = _quartiles_z_batch(basis_g26, 7.0, X_h6[:, 0], X_h6[:, 1], X_h6[:, 2], X_h6[:, 3])
+    h6_cum_g, h6_cum_m = _cum_emit_shares_batch(basis_g26, X_h6[:, 0], X_h6[:, 1], X_h6[:, 2], X_h6[:, 3])
+    post_attr["H6_full5D_prior"] = _summarize_weighted_shares(h6_sh_by_z, h6_qs7, h6_cum_g, h6_cum_m, np.ones(len(X_h6)))
+    h6_by_lik: Dict[str, Any] = {}
+    for lk_name, wn in pop_cache["H6_full5D"]["weights"].items():
+        h6_by_lik[lk_name] = _summarize_weighted_shares(h6_sh_by_z, h6_qs7, h6_cum_g, h6_cum_m, wn)
+        if lk_name in ("Baseline_PR4_Cain25a", "AltE_Baseline_plus_D24_Cobs"):
+            r7g = h6_by_lik[lk_name]["frac_faint_gt_M18_by_z"]["7"]["q05_16_50_84_95"]
+            r7m = h6_by_lik[lk_name]["frac_M18_to_M14_by_z"]["7"]["q05_16_50_84_95"]
+            pr7 = h6_by_lik[lk_name]["probs_by_z"]["7"]
+            print(f"    H6_full5D [{lk_name:28s}] ESS={h6_by_lik[lk_name]['ESS']:5.0f}: z=7 >-18={r7g[1]*100:.1f}-{r7g[3]*100:.1f}% (med {r7g[2]*100:.1f}%, P<68={pr7['P_fgt18_lt_0.68']*100:.1f}%, Pbr={pr7['P_bright_dom_lt18_gt_0.50']*100:.1f}%), [-18,-14]={r7m[1]*100:.1f}-{r7m[3]*100:.1f}%")
+    post_attr["H6_full5D_by_likelihood"] = h6_by_lik
+
+    # Prior-width sensitivity on |eta_M| <= 0.15, 0.10 (exact subset conditioning of H6_full5D QMC weights)
+    eta_checks = {}
+    for lk_name in ("Baseline_PR4_Cain25a", "AltE_Baseline_plus_D24_Cobs"):
+        wn_base = pop_cache["H6_full5D"]["weights"][lk_name]
+        sub_ec = {}
+        for em_cap in (0.15, 0.10):
+            m = np.abs(X_h6[:, 1]) <= em_cap
+            wm = wn_base[m]
+            fg7 = np.sum(h6_sh_by_z["7"][m, 2:], axis=1)
+            fm7 = h6_sh_by_z["7"][m, 2] + h6_sh_by_z["7"][m, 3]
+            sub_ec[f"abs_etaM_le_{em_cap:.2f}"] = {
+                "ESS": _ess(wm),
+                "z7_fgt18_q16_50_84": _weighted_quantiles(fg7, wm),
+                "z7_f1814_q16_50_84": _weighted_quantiles(fm7, wm),
+                "z7_P_fgt18_lt_0.68": float(np.sum((wm / np.sum(wm))[fg7 < 0.68])),
+                "z7_P_bright_dom": float(np.sum((wm / np.sum(wm))[fg7 < 0.50])),
+            }
+        eta_checks[lk_name] = sub_ec
+    post_attr["H6_full5D_eta_prior_checks"] = eta_checks
+
+    # A2. Other free-luminosity / free-cutoff models from Module 6 (H3_Mz_C6.2, H1_Mslope_C3, H4_Mlim_C3)
+    other_specs = [
+        ("H3_Mz_C6.2",   lambda X: (X[:, 0], X[:, 1], X[:, 2], np.full(len(X), -13.0))),
+        ("H1_Mslope_C3", lambda X: (X[:, 0], X[:, 1], np.zeros(len(X)), np.full(len(X), -13.0))),
+        ("H4_Mlim_C3",   lambda X: (X[:, 0], np.zeros(len(X)), np.zeros(len(X)), X[:, 1])),
+    ]
+    for mname, unpack in other_specs:
+        Xm = pop_cache[mname]["X"]
+        lxf_m, em_m, gz_m, ml_m = unpack(Xm)
+        sh_m = {f"{zv:.0f}": _bin_shares_batch(basis_g26, zv, lxf_m, em_m, gz_m, ml_m) for zv in z_evals}
+        qs7_m = _quartiles_z_batch(basis_g26, 7.0, lxf_m, em_m, gz_m, ml_m)
+        cg_m, cm_m = _cum_emit_shares_batch(basis_g26, lxf_m, em_m, gz_m, ml_m)
+        wn_m = pop_cache[mname]["weights"]["Baseline_PR4_Cain25a"]
+        post_attr[f"{mname}_Baseline"] = _summarize_weighted_shares(sh_m, qs7_m, cg_m, cm_m, wn_m)
+        r7g = post_attr[f"{mname}_Baseline"]["frac_faint_gt_M18_by_z"]["7"]["q05_16_50_84_95"]
+        r7m = post_attr[f"{mname}_Baseline"]["frac_M18_to_M14_by_z"]["7"]["q05_16_50_84_95"]
+        pr7 = post_attr[f"{mname}_Baseline"]["probs_by_z"]["7"]
+        print(f"    {mname:14s} [Baseline] ESS={post_attr[f'{mname}_Baseline']['ESS']:5.0f}: z=7 >-18={r7g[1]*100:.1f}-{r7g[3]*100:.1f}% (med {r7g[2]*100:.1f}%, Pbr={pr7['P_bright_dom_lt18_gt_0.50']*100:.1f}%), [-18,-14]={r7m[1]*100:.1f}-{r7m[3]*100:.1f}%")
+
+    # A3. Fixed-M_lim=-13 4D diagnostic (H6_Mlim13_4D: fixes M_lim to GLIMPSE depth, frees log_xf, eta_M, gamma_z, log_C)
+    ns_4d = 65536
+    lo_4d = np.array([23.5, -0.25, -2.0, 0.0])
+    hi_4d = np.array([25.5,  0.25,  4.0, np.log10(30.0)])
+    X_4d = lo_4d + qmc.Sobol(d=4, scramble=True, seed=77).random(ns_4d) * (hi_4d - lo_4d)
+    ml_4d = np.full(ns_4d, -13.0)
+    c4_base = np.zeros(ns_4d)
+    c4_altE = np.zeros(ns_4d)
+    for s in range(0, ns_4d, 4096):
+        e = min(s + 4096, ns_4d)
+        Xc = X_4d[s:e]
+        C_arr = 10.0 ** Xc[:, 3]
+        nd = basis_g26.ndot_batch(Xc[:, 0], Xc[:, 1], Xc[:, 2], ml_4d[s:e], max_log_xf=26.5)
+        Q, tau = rp.solve_reionization_fast_vec(nd, basis_g26.z_desc, C_arr[:, None], rp.COSMO_PLANCK18, 1e4, "B")
+        xHI = 1.0 - Q
+        c4_base[s:e] = ol.LIK_BASELINE.chi2_breakdown(tau, basis_g26.z_desc, xHI, nd, C_z6_pred=C_arr)["total"]
+        c4_altE[s:e] = lik_altE.chi2_breakdown(tau, basis_g26.z_desc, xHI, nd, C_z6_pred=C_arr)["total"]
+    sh_4d = {f"{zv:.0f}": _bin_shares_batch(basis_g26, zv, X_4d[:, 0], X_4d[:, 1], X_4d[:, 2], ml_4d) for zv in z_evals}
+    qs7_4d = _quartiles_z_batch(basis_g26, 7.0, X_4d[:, 0], X_4d[:, 1], X_4d[:, 2], ml_4d)
+    cg_4d, cm_4d = _cum_emit_shares_batch(basis_g26, X_4d[:, 0], X_4d[:, 1], X_4d[:, 2], ml_4d)
+    for lk_lbl, c_arr_l in [("Baseline_PR4_Cain25a", c4_base), ("AltE_Baseline_plus_D24_Cobs", c4_altE)]:
+        w4 = np.exp(-0.5 * (c_arr_l - np.min(c_arr_l)))
+        post_attr[f"H6_Mlim13_4D_{lk_lbl}"] = _summarize_weighted_shares(sh_4d, qs7_4d, cg_4d, cm_4d, w4)
+        post_attr[f"H6_Mlim13_4D_{lk_lbl}"]["chi2_min"] = float(np.min(c_arr_l))
+        r7g = post_attr[f"H6_Mlim13_4D_{lk_lbl}"]["frac_faint_gt_M18_by_z"]["7"]["q05_16_50_84_95"]
+        pr7 = post_attr[f"H6_Mlim13_4D_{lk_lbl}"]["probs_by_z"]["7"]
+        print(f"    H6_Mlim13_4D [{lk_lbl:28s}] ESS={post_attr[f'H6_Mlim13_4D_{lk_lbl}']['ESS']:5.0f}: z=7 >-18={r7g[1]*100:.1f}-{r7g[3]*100:.1f}% (med {r7g[2]*100:.1f}%, Pbr={pr7['P_bright_dom_lt18_gt_0.50']*100:.1f}%)")
+
+    # A4. High-ESS unit-Jacobian shear-QMC verification for H6_full5D (Baseline & AltE):
+    #     Shear coordinate u0 = log10(ndot(z=6)) in [50.45, 51.45] -> det(J) = 1 exactly!
+    ns_sh = 262144
+    lo_s = np.array([50.45, -0.25, -2.0, -18.0, 0.0])
+    hi_s = np.array([51.45,  0.25,  4.0, -11.0, np.log10(30.0)])
+    Xs = lo_s + qmc.Sobol(d=5, scramble=True, seed=77).random(ns_sh) * (hi_s - lo_s)
+    iz6 = int(np.argmin(np.abs(basis_g26.z_desc - 6.0)))
+    log_rho6 = np.zeros(ns_sh)
+    for s in range(0, ns_sh, 8192):
+        e = min(s + 8192, ns_sh)
+        mask_lim = np.clip((Xs[s:e, 3:4] - (basis_g26.M[None, :] - 0.5 * basis_g26.dM)) / basis_g26.dM, 0.0, 1.0)
+        mf = np.minimum(10.0 ** (Xs[s:e, 1:2] * basis_g26.Mp17[None, :]), 1e10) * mask_lim
+        log_rho6[s:e] = np.log10(np.maximum(mf @ basis_g26.phiLw[iz6], 1e-100))
+    lxf_s = Xs[:, 0] - log_rho6
+    in_box = (lxf_s >= 23.5) & (lxf_s <= 25.5)
+    idx_in = np.where(in_box)[0]
+    X_in = np.column_stack([lxf_s[idx_in], Xs[idx_in, 1], Xs[idx_in, 2], Xs[idx_in, 3], Xs[idx_in, 4]])
+    cs_base = np.zeros(len(idx_in))
+    cs_altE = np.zeros(len(idx_in))
+    for s in range(0, len(idx_in), 4096):
+        e = min(s + 4096, len(idx_in))
+        Xc = X_in[s:e]
+        C_arr = 10.0 ** Xc[:, 4]
+        nd = basis_g26.ndot_batch(Xc[:, 0], Xc[:, 1], Xc[:, 2], Xc[:, 3], max_log_xf=26.5)
+        Q, tau = rp.solve_reionization_fast_vec(nd, basis_g26.z_desc, C_arr[:, None], rp.COSMO_PLANCK18, 1e4, "B")
+        xHI = 1.0 - Q
+        cs_base[s:e] = ol.LIK_BASELINE.chi2_breakdown(tau, basis_g26.z_desc, xHI, nd, C_z6_pred=C_arr)["total"]
+        cs_altE[s:e] = lik_altE.chi2_breakdown(tau, basis_g26.z_desc, xHI, nd, C_z6_pred=C_arr)["total"]
+    sh_s = {f"{zv:.0f}": _bin_shares_batch(basis_g26, zv, X_in[:, 0], X_in[:, 1], X_in[:, 2], X_in[:, 3]) for zv in [7.0, 10.0]}
+    qs7_s = _quartiles_z_batch(basis_g26, 7.0, X_in[:, 0], X_in[:, 1], X_in[:, 2], X_in[:, 3])
+    shear_out: Dict[str, Any] = {"n_tot": ns_sh, "n_in_box": int(len(idx_in)), "log_ndot6_window": [50.45, 51.45]}
+    for lk_obj, c_arr_s in [(ol.LIK_BASELINE, cs_base), (lik_altE, cs_altE)]:
+        ln_norm = (
+            ol.datum_lognorm_const(lk_obj.tau)
+            + sum(ol.datum_lognorm_const(dd) for dd in lk_obj.xhi_data)
+            + sum(ol.datum_lognorm_const(dd) for dd in lk_obj.ndot_data)
+            + (-float(np.log(np.sqrt(2.0 * np.pi) * lk_obj.c_obs_log_sig)) if lk_obj.include_c_obs else 0.0)
+        )
+        logL = ln_norm - 0.5 * c_arr_s
+        mm = float(np.max(logL))
+        ws = np.exp(logL - mm)
+        lnZ_s = float(mm + np.log(np.sum(ws) / ns_sh * ((hi_s[0] - lo_s[0]) / 2.0)))
+        wn_s = ws / np.sum(ws)
+        rec_s = _summarize_weighted_shares(sh_s, qs7_s, None, None, wn_s)
+        rec_s["lnZ"] = lnZ_s
+        rec_s["log_ndot6_q001_50_999"] = _weighted_quantiles(Xs[idx_in, 0], wn_s, (0.001, 0.50, 0.999))
+        shear_out[lk_obj.name] = rec_s
+        r7g = rec_s["frac_faint_gt_M18_by_z"]["7"]["q05_16_50_84_95"]
+        r7m = rec_s["frac_M18_to_M14_by_z"]["7"]["q05_16_50_84_95"]
+        pr7 = rec_s["probs_by_z"]["7"]
+        print(f"    Shear-QMC [{lk_obj.name:28s}] ESS={rec_s['ESS']:5.0f} lnZ={lnZ_s:.4f}: z=7 >-18={r7g[1]*100:.1f}-{r7g[3]*100:.1f}% (med {r7g[2]*100:.1f}%, P<68={pr7['P_fgt18_lt_0.68']*100:.1f}%, Pbr={pr7['P_bright_dom_lt18_gt_0.50']*100:.1f}%), [-18,-14]={r7m[1]*100:.1f}-{r7m[3]*100:.1f}%")
+    post_attr["H6_full5D_highESS_shearQMC"] = shear_out
+
+    # A5. Strict physical ceiling (max_log_xf = 25.8, 25.5) and UVLF-family (GLIMPSE_direct, B21_D24)
+    #     robustness checks on H6_full5D luminosity shares via unit-Jacobian shear-QMC (N=131,072).
+    print("  [Module 7a+] Physical ceiling (25.8, 25.5) & UVLF-family (GLIMPSE_direct, B21_D24) shear-QMC checks...")
+    rob_out: Dict[str, Any] = {}
+    rob_specs = [
+        ("GLIMPSE_G26_cap25.8", "GLIMPSE_G26",    25.8, 50.45, 51.45),
+        ("GLIMPSE_G26_cap25.5", "GLIMPSE_G26",    25.5, 50.45, 51.45),
+        ("GLIMPSE_direct",      "GLIMPSE_direct", 26.5, 50.40, 51.50),
+        ("B21_D24",             "B21_D24",        26.5, 50.40, 51.50),
+    ]
+    ns_rob = 131072
+    for rkey, uvlf_r, cap_r, nd_lo, nd_hi in rob_specs:
+        bas_r = basis_g26 if uvlf_r == "GLIMPSE_G26" else FastBasis(uvlf_r, dz=DZ_FID, dM=DM_FID)
+        lo_r = np.array([nd_lo, -0.25, -2.0, -18.0, 0.0])
+        hi_r = np.array([nd_hi,  0.25,  4.0, -11.0, np.log10(30.0)])
+        Xr = lo_r + qmc.Sobol(d=5, scramble=True, seed=77).random(ns_rob) * (hi_r - lo_r)
+        iz6_r = int(np.argmin(np.abs(bas_r.z_desc - 6.0)))
+        log_rho6_r = np.zeros(ns_rob)
+        for s in range(0, ns_rob, 8192):
+            e = min(s + 8192, ns_rob)
+            mask_lim = np.clip((Xr[s:e, 3:4] - (bas_r.M[None, :] - 0.5 * bas_r.dM)) / bas_r.dM, 0.0, 1.0)
+            mf = np.minimum(10.0 ** (Xr[s:e, 1:2] * bas_r.Mp17[None, :]), 1e10) * mask_lim
+            log_rho6_r[s:e] = np.log10(np.maximum(mf @ bas_r.phiLw[iz6_r], 1e-100))
+        lxf_r = Xr[:, 0] - log_rho6_r
+        idx_r = np.where((lxf_r >= 23.5) & (lxf_r <= 25.5))[0]
+        X_in_r = np.column_stack([lxf_r[idx_r], Xr[idx_r, 1], Xr[idx_r, 2], Xr[idx_r, 3], Xr[idx_r, 4]])
+        cr_b = np.zeros(len(idx_r))
+        cr_e = np.zeros(len(idx_r))
+        for s in range(0, len(idx_r), 4096):
+            e = min(s + 4096, len(idx_r))
+            Xc = X_in_r[s:e]
+            C_arr = 10.0 ** Xc[:, 4]
+            nd = bas_r.ndot_batch(Xc[:, 0], Xc[:, 1], Xc[:, 2], Xc[:, 3], max_log_xf=cap_r)
+            Q, tau = rp.solve_reionization_fast_vec(nd, bas_r.z_desc, C_arr[:, None], rp.COSMO_PLANCK18, 1e4, "B")
+            xHI = 1.0 - Q
+            cr_b[s:e] = ol.LIK_BASELINE.chi2_breakdown(tau, bas_r.z_desc, xHI, nd, C_z6_pred=C_arr)["total"]
+            cr_e[s:e] = lik_altE.chi2_breakdown(tau, bas_r.z_desc, xHI, nd, C_z6_pred=C_arr)["total"]
+        sh_r = {f"{zv:.0f}": _bin_shares_batch(bas_r, zv, X_in_r[:, 0], X_in_r[:, 1], X_in_r[:, 2], X_in_r[:, 3], max_log_xf=cap_r) for zv in [7.0, 10.0]}
+        qs7_r = _quartiles_z_batch(bas_r, 7.0, X_in_r[:, 0], X_in_r[:, 1], X_in_r[:, 2], X_in_r[:, 3], max_log_xf=cap_r)
+        sub_r: Dict[str, Any] = {"uvlf": uvlf_r, "max_log_xf": cap_r, "n_tot": ns_rob, "n_in_box": int(len(idx_r)), "log_ndot6_window": [nd_lo, nd_hi]}
+        for lk_obj, c_arr_r in [(ol.LIK_BASELINE, cr_b), (lik_altE, cr_e)]:
+            ln_norm = (
+                ol.datum_lognorm_const(lk_obj.tau)
+                + sum(ol.datum_lognorm_const(dd) for dd in lk_obj.xhi_data)
+                + sum(ol.datum_lognorm_const(dd) for dd in lk_obj.ndot_data)
+                + (-float(np.log(np.sqrt(2.0 * np.pi) * lk_obj.c_obs_log_sig)) if lk_obj.include_c_obs else 0.0)
+            )
+            logL = ln_norm - 0.5 * c_arr_r
+            mm = float(np.max(logL))
+            wr = np.exp(logL - mm)
+            lnZ_r = float(mm + np.log(np.sum(wr) / ns_rob * ((nd_hi - nd_lo) / 2.0)))
+            wn_r = wr / np.sum(wr)
+            rec_r = _summarize_weighted_shares(sh_r, qs7_r, None, None, wn_r)
+            rec_r["lnZ"] = lnZ_r
+            rec_r["chi2_min"] = float(np.min(c_arr_r))
+            rec_r["log_ndot6_q001_50_999"] = _weighted_quantiles(Xr[idx_r, 0], wn_r, (0.001, 0.50, 0.999))
+            sub_r[lk_obj.name] = rec_r
+            r7g = rec_r["frac_faint_gt_M18_by_z"]["7"]["q05_16_50_84_95"]
+            r7m = rec_r["frac_M18_to_M14_by_z"]["7"]["q05_16_50_84_95"]
+            pr7 = rec_r["probs_by_z"]["7"]
+            print(f"    {rkey:20s} [{lk_obj.name[:8]:8s}] ESS={rec_r['ESS']:5.0f} chi2={rec_r['chi2_min']:4.2f}: z=7 >-18={r7g[1]*100:.1f}-{r7g[3]*100:.1f}% (med {r7g[2]*100:.1f}%, Pbr={pr7['P_bright_dom_lt18_gt_0.50']*100:.1f}%), [-18,-14]={r7m[1]*100:.1f}-{r7m[3]*100:.1f}%")
+        rob_out[rkey] = sub_r
+    post_attr["H6_full5D_cap_and_uvlf_robustness"] = rob_out
+
+    # ------------------------------------------------------------------
+    # Part B: Conditional fixed-relation models (ONLY viable models that fit the data,
+    #         plus rejected Muñoz+24 crisis kept strictly separate for contrast)
+    # ------------------------------------------------------------------
+    print("  [Module 7b] Conditional luminosity shares for viable fixed-relation models (plus rejected Muñoz+24 contrast)...")
+    h0_3 = next(x for x in bayes_out["Baseline_PR4_Cain25a"] if x["model"] == "H0_flat_C3")["posteriors"]["log_xf"]["q50"]
+    h2_12 = next(x for x in bayes_out["Baseline_PR4_Cain25a"] if x["model"] == "H2_zevol_C12")["posteriors"]
+
+    # Tuple: (sname, viable, uvlf, xi, fe, mb_tot, ml, C, T, sig_xi, sig_fn, esc_corr, dlxf, em, gz)
+    cond_specs = [
+        ("H0_flat_C3_G26",             True,  "GLIMPSE_G26",    "Simmonds24b_flat",       "const_10",      -24.0, -13.0,  3.0, 1e4, 0.00, None,                       False, h0_3,                    0.0, 0.0),
+        ("H2_zevol_C12_G26",           True,  "GLIMPSE_G26",    "Simmonds24b_flat",       "const_10",      -24.0, -13.0, 12.0, 1e4, 0.00, None,                       False, h2_12["log_xf"]["q50"],  0.0, h2_12["gamma_z"]["q50"]),
+        ("22_S24b_s035_Jec26_C3",      True,  "GLIMPSE_G26",    "Simmonds24b_flat",       "Jecmen26_SDPL", -24.0, -13.0,  3.0, 1e4, 0.35, None,                       False, None,                    0.0, 0.0),
+        ("PathA_xi0corr_Pap25Tab3_C3", True,  "GLIMPSE_G26",    "Simmonds24b_flat",       "Jecmen26_SDPL", -24.0, -13.0,  3.0, 1e4, 0.00, rp.sigma_xi_papovich25_tab3, True,  None,                    0.0, 0.0),
+        ("Jec26_V5_G26_T2e4_M12_P18",  True,  "GLIMPSE_G26",    "Simmonds24b_z6.5_uncap", "Jecmen26_SDPL", -24.0, -12.0,  3.0, 2e4, 0.00, None,                       False, None,                    0.0, 0.0),
+        ("Jecmen26_SecV5_M22_M12",     True,  "GLIMPSE_direct", "Simmonds24b_z6.5_uncap", "Jecmen26_SDPL", -22.0, -12.0,  3.0, 2e4, 0.00, None,                       False, None,                    0.0, 0.0),
+        ("Munoz24_crisis",             False, "B21_D24",        "Simmonds24a",            "Ch22_ZF24_cap", -24.0, -13.0,  3.0, 2e4, 0.00, None,                       False, None,                    0.0, 0.0),
+    ]
+    viable_out: Dict[str, Any] = {}
+    contrast_out: Dict[str, Any] = {}
+    for sname, is_viable, uvlf, xi, fe, mb_tot, ml, C, T, sig_xi, sig_fn, esc_corr, dlxf, em, gz in cond_specs:
         frac_z_M = {}
         frac_18_14 = {}
         frac_gt18 = {}
@@ -1394,7 +1823,8 @@ def run_module7_population(bayes_out: Dict[str, Any]) -> Dict[str, Any]:
                     continue
                 nd_b = rp.compute_ndot_ion(
                     zv, uvlf=uvlf, xi_model=xi, fesc_model=fe, M_lim=hi_b, M_bright=lo_b,
-                    dM=0.025, direct_log_xifesc=dlxf, eta_M=em, gamma_z=gz,
+                    dM=0.025, sigma_xi_dex=sig_xi, sigma_xi_fn=sig_fn, xi0_escape_corr=esc_corr,
+                    n_gh=NGH_FID, direct_log_xifesc=dlxf, eta_M=em, gamma_z=gz,
                 )
                 vals.append(nd_b)
             tot = sum(vals)
@@ -1403,38 +1833,44 @@ def run_module7_population(bayes_out: Dict[str, Any]) -> Dict[str, Any]:
             frac_18_14[f"{zv:.0f}"] = float(fracs[2] + fracs[3])
             frac_gt18[f"{zv:.0f}"] = float(sum(fracs[2:]))
 
-        # Cumulative quartiles (Q25, Q50, Q75) of n_dot_ion(z=7) over [mb_tot, ml] (cf. Jecmen+26 Fig. 12)
+        # Cumulative quartiles (Q25, Q50, Q75) of n_dot_ion(z=7) over [mb_tot, ml]
         M_q = np.linspace(mb_tot, ml, int(round((ml - mb_tot) / 0.01)) + 1)
         phi_q = rp.get_uvlf(uvlf, M_q, 7.0)
         Luv_q = rp.M_UV_to_L_UV(M_q)
         if dlxf is not None:
             xf_q = np.minimum(10.0 ** (dlxf + em * (M_q + 17.0) + gz * np.log10(8.0 / 7.0)), 10.0 ** 26.5)
         else:
-            xf_q = rp.get_xi_ion(xi, M_q, 7.0) * rp.get_fesc(fe, M_q, 7.0, n_gh=0)
+            xi_q = rp.get_xi_ion(xi, M_q, 7.0, sigma_dex=sig_xi)
+            if sig_fn is not None:
+                xi_q = xi_q * np.exp(0.5 * (np.asarray(sig_fn(M_q, 7.0), dtype=float) * np.log(10.0)) ** 2)
+            fe_q = rp.get_fesc(fe, M_q, 7.0, n_gh=NGH_FID)
+            if esc_corr:
+                xi_q = xi_q / np.maximum(1.0 - fe_q, 1.0e-6)
+            xf_q = xi_q * fe_q
         cum_q = np.zeros_like(M_q)
         cum_q[1:] = integrate.cumulative_trapezoid(phi_q * Luv_q * xf_q, M_q)
         cum_q /= cum_q[-1]
         z7_quartiles = [float(np.interp(qq, cum_q, M_q)) for qq in (0.25, 0.50, 0.75)]
 
-        # 2. Fractional contribution to N_emit(z_end) and Delta tau_e(>5) by redshift shell AND by M_UV bin
-        res, _ = _eval_model(sname, uvlf, xi, fe, ml, C, T, case="B", direct_log_xifesc=dlxf, eta_M=em, gamma_z=gz)
+        # Evaluate full history & chi2 (using M_bright=-24 for consistency with likelihood table except Jecmen26_SecV5_M22_M12 noted)
+        res, minfo = _eval_model(
+            sname, uvlf, xi, fe, ml, C, T, case="B",
+            sigma_xi_dex=sig_xi, sigma_xi_fn=sig_fn, xi0_escape_corr=esc_corr,
+            direct_log_xifesc=dlxf, eta_M=em, gamma_z=gz,
+        )
         z_shells = [(4.0, 6.0), (6.0, 8.0), (8.0, 10.0), (10.0, 12.0), (12.0, 15.0), (15.0, 20.0)]
         tau_shells = {}
         emit_shells = {}
-        # Compute dtau_e attributable to Q_HII(z) in each z-shell (holding HeII separate)
         z_asc = res.z[::-1]
         Q_asc = res.Q_HII[::-1]
         nd_asc = res.ndot_ion[::-1]
-        ts_asc = np.array([rp.COSMO_PLANCK18.t_cosmic_s(float(z)) for z in z_asc])
         dtau_dz_HHeI = rp.C_LIGHT_CM_S * rp.SIGMA_T_CM2 * rp.COSMO_PLANCK18.n_H0_cm3 * Q_asc * (1.0 + rp.COSMO_PLANCK18.y_He) * (1.0 + z_asc) ** 2 / rp.COSMO_PLANCK18.H(z_asc)
-        tau_eor_total = float(np.trapezoid(dtau_dz_HHeI, z_asc))  # z in [4, 20]
-        emit_tot = float(np.trapezoid(nd_asc / rp.COSMO_PLANCK18.n_H0_cMpc3 * (-np.gradient(ts_asc, z_asc)), z_asc))
+        tau_eor_total = float(np.trapezoid(dtau_dz_HHeI, z_asc))
         for za, zb in z_shells:
             mask = (z_asc >= za) & (z_asc <= zb)
             if np.sum(mask) >= 2:
                 tau_shells[f"{za:.0f}-{zb:.0f}"] = float(np.trapezoid(dtau_dz_HHeI[mask], z_asc[mask]))
                 emit_shells[f"{za:.0f}-{zb:.0f}"] = float(np.trapezoid((nd_asc[mask] / rp.COSMO_PLANCK18.n_H0_cMpc3) * rp.COSMO_PLANCK18.dt_dz(z_asc[mask]), z_asc[mask]))
-        # Also M_UV bin contribution to total cumulative emitted photons across z in [5.5, 15]
         z_fine = np.linspace(5.5, 15.0, 96)
         emit_M = []
         for a, b in bins_M:
@@ -1444,14 +1880,20 @@ def run_module7_population(bayes_out: Dict[str, Any]) -> Dict[str, Any]:
                 emit_M.append(0.0)
                 continue
             arr = np.array([
-                rp.compute_ndot_ion(float(z), uvlf, xi, fe, M_lim=hi_b, M_bright=lo_b, dM=0.05, direct_log_xifesc=dlxf, eta_M=em, gamma_z=gz)
+                rp.compute_ndot_ion(
+                    float(z), uvlf, xi, fe, M_lim=hi_b, M_bright=lo_b, dM=0.05,
+                    sigma_xi_dex=sig_xi, sigma_xi_fn=sig_fn, xi0_escape_corr=esc_corr,
+                    n_gh=NGH_FID, direct_log_xifesc=dlxf, eta_M=em, gamma_z=gz,
+                )
                 * rp.COSMO_PLANCK18.dt_dz(float(z)) / rp.COSMO_PLANCK18.n_H0_cMpc3
                 for z in z_fine
             ])
             emit_M.append(float(np.trapezoid(arr, z_fine)))
         et = sum(emit_M)
-        out[sname] = {
-            "M_bins": bin_labels, "M_bright": float(mb_tot), "M_lim": float(ml), "C": float(C),
+        entry = {
+            "viable": is_viable,
+            "chi2_baseline": float(minfo["chi2"]["Baseline_PR4_Cain25a"]["total"]),
+            "M_bins": bin_labels, "M_bright": float(mb_tot), "M_lim": float(ml), "C": float(C), "T_K": float(T),
             "frac_ndot_by_z_M": frac_z_M,
             "frac_M18_to_M14_by_z": frac_18_14,
             "frac_faint_gt_M18_by_z": frac_gt18,
@@ -1459,12 +1901,25 @@ def run_module7_population(bayes_out: Dict[str, Any]) -> Dict[str, Any]:
             "frac_Nemit_z5.5_15_by_M": [float(v / et) if et > 0 else 0.0 for v in emit_M],
             "Nemit_z5.5_15_total_per_H": float(et),
             "tau_e_total": float(res.tau_e),
+            "z_end": float(res.z_end),
             "tau_e_z_gt_4_HHeI": tau_eor_total,
             "tau_e_shells_HHeI": tau_shells,
             "Nemit_shells_per_H": emit_shells,
         }
-        print(f"  {sname:24s}: z=7 [-18,-14]={frac_18_14['7']:.3f}, >-18={frac_gt18['7']:.3f}, Q25/50/75=({z7_quartiles[0]:.2f},{z7_quartiles[1]:.2f},{z7_quartiles[2]:.2f}), z=10 >-18={frac_gt18['10']:.3f}")
-    return out
+        if is_viable:
+            viable_out[sname] = entry
+        else:
+            contrast_out[sname] = entry
+        tag = "VIABLE" if is_viable else "REJECTED"
+        print(f"    [{tag:8s}] {sname:26s} chi2={entry['chi2_baseline']:6.2f}: z=7 [-18,-14]={frac_18_14['7']:.3f}, >-18={frac_gt18['7']:.3f}, Q25/50/75=({z7_quartiles[0]:.2f},{z7_quartiles[1]:.2f},{z7_quartiles[2]:.2f}), z=10 >-18={frac_gt18['10']:.3f}")
+
+    return {
+        "M_bins": bin_labels,
+        "z_evals": [int(z) for z in z_evals],
+        "posterior_population_attribution": post_attr,
+        "conditional_viable_models": viable_out,
+        "contrast_rejected_models": contrast_out,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -1552,23 +2007,60 @@ def run_module8_verification() -> Dict[str, Any]:
         fu = float(rp.fesc_from_beta_gauss(np.array([-2.147]), 1.3e-4, -1.22, 0.34, None, n_gh=ngh)[0])
         conv_gh.append({"n_gh": ngh, "f_cap": fc, "rel_err_cap_vs_exact": float((fc - f_cap_exact) / f_cap_exact), "f_uncap": fu, "rel_err_uncap_vs_exact": float((fu - f_uncap_exact) / f_uncap_exact)})
 
-    # Convergence Table 5: Bayesian QMC evidence ln Z convergence for H6_full5D (relied-upon 131,072, +1 step beyond: 262,144!)
+    # Limit 7: FastBasis bin-share accuracy vs exact Simpson quadrature (dM=0.01) over 20 random 5D draws
     basis = FastBasis("GLIMPSE_G26", dz=DZ_FID, dM=DM_FID)
+    rng_b = np.random.default_rng(0)
+    max_bin_err = 0.0
+    for _ in range(20):
+        lxf_r = float(rng_b.uniform(24.0, 25.2))
+        em_r = float(rng_b.uniform(-0.25, 0.25))
+        gz_r = float(rng_b.uniform(-1.0, 3.5))
+        ml_r = float(rng_b.uniform(-17.8, -11.1))
+        fb_r = _bin_shares_batch(basis, 7.0, np.array([lxf_r]), np.array([em_r]), np.array([gz_r]), np.array([ml_r]))[0]
+        ex_r = []
+        for a, b in POP_BINS_M:
+            lo_b = max(a, M_BRIGHT_FID)
+            hi_b = min(b, ml_r)
+            if hi_b <= lo_b:
+                ex_r.append(0.0)
+            else:
+                ex_r.append(rp.compute_ndot_ion(7.0, "GLIMPSE_G26", "Simmonds24b_flat", "const_10", M_lim=hi_b, M_bright=lo_b, dM=0.01, direct_log_xifesc=lxf_r, eta_M=em_r, gamma_z=gz_r))
+        ex_arr = np.array(ex_r)
+        ex_arr /= np.sum(ex_arr)
+        max_bin_err = max(max_bin_err, float(np.max(np.abs(fb_r - ex_arr))))
+    limits["fastbasis_vs_simpson_bin_shares_max_abs_err"] = max_bin_err
+
+    # Convergence Table 5: Bayesian QMC evidence ln Z & z=7 luminosity-share convergence for H6_full5D (Baseline & AltE)
+    lik_altE = ol.LikelihoodConfig("AltE_Baseline_plus_D24_Cobs", ol.TAU_PLANCK_PR4, ol.LIK_BASELINE.xhi_data, ol.NDOT_CAIN25A, include_c_obs=True, c_obs_mean=12.4, c_obs_log_sig=0.22)
     conv_qmc = []
     for ns in [4096, 16384, 65536, 131072, 262144]:
-        r = _run_qmc_bayesian(
-            "H6_full5D", basis, ol.LIK_BASELINE,
+        rmap = _run_qmc_bayesian_multi(
+            "H6_full5D", basis, [ol.LIK_BASELINE, lik_altE],
             ["log_xf", "eta_M", "gamma_z", "M_lim", "log_C"],
             np.array([23.5, -0.25, -2.0, -18.0, 0.0]), np.array([25.5, 0.25, 4.0, -11.0, np.log10(30.0)]),
             lambda X: (X[:, 0], X[:, 1], X[:, 2], X[:, 3], 10.0 ** X[:, 4], None, None),
-            n_samp=ns, seed=77,
+            n_samp=ns, seed=77, return_full_weights=True,
         )
+        r = rmap["Baseline_PR4_Cain25a"]
+        re = rmap["AltE_Baseline_plus_D24_Cobs"]
+        Xq = r["_qmc_X"]
+        sh7_q = _bin_shares_batch(basis, 7.0, Xq[:, 0], Xq[:, 1], Xq[:, 2], Xq[:, 3])
+        fg7_q = np.sum(sh7_q[:, 2:], axis=1)
+        fm7_q = sh7_q[:, 2] + sh7_q[:, 3]
+        wb = r["_qmc_wn"]
+        we = re["_qmc_wn"]
         conv_qmc.append({
             "n_samp": ns, "lnZ": r["lnZ"], "mcse_lnZ": r["mcse_lnZ"], "ESS": r["ESS"],
             "chi2_min": r["chi2_min"], "log_xf_q50": r["posteriors"]["log_xf"]["q50"],
             "log_C_q50": r["posteriors"]["log_C"]["q50"], "gamma_z_q50": r["posteriors"]["gamma_z"]["q50"],
+            "z7_fgt18_q_base": _weighted_quantiles(fg7_q, wb),
+            "z7_f1814_q_base": _weighted_quantiles(fm7_q, wb),
+            "z7_P_lt68_base": float(np.sum(wb[fg7_q < 0.68])),
+            "lnZ_altE": re["lnZ"], "ESS_altE": re["ESS"],
+            "z7_fgt18_q_altE": _weighted_quantiles(fg7_q, we),
+            "z7_f1814_q_altE": _weighted_quantiles(fm7_q, we),
         })
-        print(f"  QMC N={ns:6d}: lnZ={r['lnZ']:.4f}+/-{r['mcse_lnZ']:.4f}, ESS={r['ESS']:.0f}, log_xf={r['posteriors']['log_xf']['q50']:.4f}")
+        print(f"  QMC N={ns:6d}: lnZ={r['lnZ']:.4f}+/-{r['mcse_lnZ']:.4f}, ESS={r['ESS']:.0f} (AltE {re['ESS']:.0f}), z7 >-18 Base={[round(100*v,1) for v in conv_qmc[-1]['z7_fgt18_q_base']]}% AltE={[round(100*v,1) for v in conv_qmc[-1]['z7_fgt18_q_altE']]}%")
 
     # Convergence Table 6: HeII reionization prescription sensitivity & z_start sensitivity
     r_he_tanh = rp.solve_reionization(nd_test, C_func=12.0, T_K=1e4, he2_mode="tanh_3.5", z_start=20.0)
@@ -1605,8 +2097,11 @@ def main():
         "module4_shapley": run_module4_shapley(),
         "module5_sobol": run_module5_sobol(),
     }
-    summary["module6_bayesian"] = run_module6_bayesian()
-    summary["module7_population"] = run_module7_population(summary["module6_bayesian"])
+    bayes_res = run_module6_bayesian()
+    pop_cache = bayes_res.pop("_pop_cache")
+    summary["module6_bayesian"] = bayes_res
+    summary["module7_population"] = run_module7_population(summary["module6_bayesian"], pop_cache)
+    del pop_cache
     summary["module8_verification"] = run_module8_verification()
     elapsed = time.time() - t0
     summary["meta"]["runtime_s"] = round(elapsed, 2)
