@@ -1622,7 +1622,7 @@ def _d6_symmetrize_hex(arr):
 
 
 def _solve_2d_hex_species_sc(Bp, Up, n_target, area, Gx, Gy, m1_list, m2_list, N_grid,
-                             k_pts, k_wts):
+                             k_pts, k_wts, dil_idx=(0, 0)):
     """Exact 2D hexagonal periodic Floquet-Bloch solver for one species with variable
     B(r_perp), U(r_perp) (SO=False), returning (mu, n_2d, tau_2d, summary_dict).
     Uses exact piecewise-smooth kz_F(n, k_perp) integration via CubicSpline in kz^2
@@ -1723,8 +1723,8 @@ def _solve_2d_hex_species_sc(Bp, Up, n_target, area, Gx, Gy, m1_list, m2_list, N
     i2 = m2_list % N_grid
     norm2 = N_grid * N_grid
     e_sp_sum = 0.0
-    U_cav = float(Up[0, 0])
-    B_cav = float(Bp[0, 0])
+    U_cav = float(Up[dil_idx])
+    B_cav = float(Bp[dil_idx])
     xg4, wg4 = np.polynomial.legendre.leggauss(4)
     x4 = 0.5 * (xg4 + 1.0)
     w4 = 0.5 * wg4
@@ -1797,8 +1797,8 @@ def _solve_2d_hex_species_sc(Bp, Up, n_target, area, Gx, Gy, m1_list, m2_list, N
         e_sp_sum=float(e_sp_sum), trace_rhs=trace_rhs,
         trace_relerr=float(abs(e_sp_sum - trace_rhs) / max(abs(e_sp_sum), 1.0)),
         U_cav=U_cav, mu_minus_Ucav=float(mu - U_cav),
-        np_cav=float(n_2d[0, 0]), np_cav_ab=float(n_ab_2d[0, 0]),
-        np_cav_tl=float(n_2d[0, 0] - n_ab_2d[0, 0]), top_bw=top_bw,
+        np_cav=float(n_2d[dil_idx]), np_cav_ab=float(n_ab_2d[dil_idx]),
+        np_cav_tl=float(n_2d[dil_idx] - n_ab_2d[dil_idx]), top_bw=top_bw,
     )
 
 
@@ -1813,6 +1813,8 @@ def self_consistent_tube_2d_hf(f: SkyrmeForce, det_etf, G_cut=1.8, N_grid=32,
     and its exact functional derivative in U_q (capturing mean-field SO rearrangement).
     """
     from skyrme import beta_eq_uniform
+    geom = str(det_etf.get("geom", "tube"))
+    dil_idx = (0, 0) if geom == "tube" else (N_grid // 2, 0)
     R_ws = float(det_etf["R"]); n_bar = float(det_etf["n_bar"]); Yp = float(det_etf["Yp"])
     a, a1, a2, b1, b2, area = _build_2d_lattice(R_ws, lattice="hex")
     s = np.arange(N_grid) / N_grid
@@ -1945,8 +1947,8 @@ def self_consistent_tube_2d_hf(f: SkyrmeForce, det_etf, G_cut=1.8, N_grid=32,
 
     for it in range(max_iter):
         Bn, Bp, Un, Up, E_sky, E_c = _fields(nn, np_, tn, tp)
-        mu_n, nn_new, tn_new, _ = _solve_2d_hex_species_sc(Bn, Un, (1 - Yp) * n_bar, area, Gx, Gy, m1_l, m2_l, N_grid, k_pts, k_wts)
-        mu_p, np_new, tp_new, dp = _solve_2d_hex_species_sc(Bp, Up, Yp * n_bar, area, Gx, Gy, m1_l, m2_l, N_grid, k_pts, k_wts)
+        mu_n, nn_new, tn_new, _ = _solve_2d_hex_species_sc(Bn, Un, (1 - Yp) * n_bar, area, Gx, Gy, m1_l, m2_l, N_grid, k_pts, k_wts, dil_idx=dil_idx)
+        mu_p, np_new, tp_new, dp = _solve_2d_hex_species_sc(Bp, Up, Yp * n_bar, area, Gx, Gy, m1_l, m2_l, N_grid, k_pts, k_wts, dil_idx=dil_idx)
         eps_e, _, mu_e = electron_thermo(Yp * n_bar)
         e_tot = (E_sky + E_c) / (area * n_bar) + eps_e / n_bar - Yp * dm
         beta_res = mu_p + mu_e - mu_n - dm
@@ -1967,7 +1969,7 @@ def self_consistent_tube_2d_hf(f: SkyrmeForce, det_etf, G_cut=1.8, N_grid=32,
         e_prev = e_tot
 
     return dict(
-        force=f.name, geom="tube", n_bar=n_bar, R_ws=R_ws, nG=len(Gx),
+        force=f.name, geom=geom, n_bar=n_bar, R_ws=R_ws, nG=len(Gx),
         G_cut=float(G_cut), N_grid=N_grid, N_k=N_k, include_so_etf=bool(include_so_etf),
         converged=conv, n_iter=it + 1,
         e=float(e_tot), e_uniform=float(u_ref["e"]),

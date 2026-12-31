@@ -18,3 +18,4 @@ python3 -u run_supplements.py
 python3 -u run_convergence.py
 python3 -u run_fine_transitions.py
 python3 -u run_revision_checks.py
+python3 -u run_ratp_checks.py
