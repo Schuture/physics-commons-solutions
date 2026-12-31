@@ -14,7 +14,7 @@ each, with full 7-bin b_0 Northern LEE and N_sim convergence 125->1,000).
 
 Usage:
   OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 NUMEXPR_NUM_THREADS=2 \
-  PYTHONUSERBASE=$PWD/.local python3 submission/PC-002792/run_north_spectral_test.py
+  PYTHONUSERBASE=$PWD/.local python3 run_north_spectral_test.py
 """
 import os, sys, time, json
 os.environ.setdefault("OMP_NUM_THREADS", "2")

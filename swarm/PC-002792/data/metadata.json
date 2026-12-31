@@ -29,10 +29,28 @@
     }
   ],
   "units": "uK_CMB",
+  "mask_recipes": {
+    "mask_common_degfirst_sm{fwhm}_ns{nside}": "Degrade binary mask via healpy.ud_grade to N_side, then Gaussian smooth via healpy.smoothing(lmax=min(3*N_side-1, 383)); rebinarize at 0.9 (Pranav 2022 Appendix A.2 / B.1 convention).",
+    "mask_common_sm{fwhm}_ns{nside}": "Harmonic smooth binary mask at N_side=2048 (lmax=512), synthesize at N_side=2048, then healpy.ud_grade to N_side; rebinarize at 0.9 (smooth-then-degrade ablation).",
+    "mask_common_ud_ns{nside}": "Unsmoothed healpy.ud_grade of binary mask to N_side (ablation)."
+  },
   "provenance": {
-    "PR3_maps": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/",
-    "PR3_common_mask": "https://irsa.ipac.caltech.edu/data/Planck/release_3/ancillary-data/masks/COM_Mask_CMB-common-Mask-Int_2048_R3.00.fits",
-    "PR4_sevem": "https://pla.esac.esa.int/pla/aio/product-action?MAP.MAP_ID=COM_CMB_IQU-sevem_2048_R4.00.fits",
-    "theory_and_QML_Cl": "https://irsa.ipac.caltech.edu/data/Planck/release_3/ancillary-data/cosmoparams/"
+    "ESA_PLA_endpoint": "https://pla.esac.esa.int/pla/aio/product-action?MAP.MAP_ID=",
+    "PR3_maps_IRSA": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/",
+    "PR3_common_mask_IRSA": "https://irsa.ipac.caltech.edu/data/Planck/release_3/ancillary-data/masks/COM_Mask_CMB-common-Mask-Int_2048_R3.00.fits",
+    "PR4_sevem_PLA": "https://pla.esac.esa.int/pla/aio/product-action?MAP.MAP_ID=COM_CMB_IQU-sevem_2048_R4.00.fits",
+    "theory_and_QML_Cl_IRSA": "https://irsa.ipac.caltech.edu/data/Planck/release_3/ancillary-data/cosmoparams/",
+    "files": {
+      "pr3_smica": "COM_CMB_IQU-smica_2048_R3.00_full.fits",
+      "pr3_smica_nosz": "COM_CMB_IQU-smica-nosz_2048_R3.00_full.fits",
+      "pr3_commander": "COM_CMB_IQU-commander_2048_R3.00_full.fits",
+      "pr3_nilc": "COM_CMB_IQU-nilc_2048_R3.00_full.fits",
+      "pr3_sevem": "COM_CMB_IQU-sevem_2048_R3.00_full.fits",
+      "pr3_smica_hm1": "COM_CMB_IQU-smica_2048_R3.00_hm1.fits",
+      "pr3_smica_hm2": "COM_CMB_IQU-smica_2048_R3.00_hm2.fits",
+      "pr3_sevem_070": "COM_CMB_IQU-070-fgsub-sevem_1024_R3.00_full.fits",
+      "pr4_sevem": "COM_CMB_IQU-sevem_2048_R4.00.fits"
+    },
+    "mask_file": "COM_Mask_CMB-common-Mask-Int_2048_R3.00.fits"
   }
 }

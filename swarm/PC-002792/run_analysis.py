@@ -13,9 +13,14 @@ Cold-Spot ablation, PR3/PR4 cross-method & half-mission noise systematics,
 mask-preprocessing ablations, and Galactic hemisphere local-vs-global
 standardization tests (Pranav & Buchert 2025).
 
+Primary analysis suite using the smooth-then-degrade common mask
+(mask_common_sm{fwhm}_ns{nside} < 0.9), plus mask-preprocessing ablations.
+For the Pranav (2022, Appendix A.2) degrade-then-smooth mask null suite and
+NILC Southern-hemisphere diagnostic, see run_degfirst_mask_analysis.py.
+
 Usage:
   OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 NUMEXPR_NUM_THREADS=2 \
-  PYTHONUSERBASE=$PWD/.local python3 submission/PC-002792/run_analysis.py
+  PYTHONUSERBASE=$PWD/.local python3 run_analysis.py
 """
 import os, sys, time, json
 os.environ.setdefault("OMP_NUM_THREADS", "2")
