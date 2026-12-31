@@ -54,19 +54,20 @@ def fig1_gr_ablation(s1):
 
     ax = axes[2]
     for key, lbl, sty in [
-        ("M1e6_Kep", r"$10^6 M_\odot$, 2D Kep.", "k--"),
-        ("M1e6_Schw", r"$10^6 M_\odot$, 2D Schw.", "b-"),
-        ("M1e6_Kerr09", r"$10^6 M_\odot$, 3D Kerr $\chi=0.9$", "r-"),
+        ("M1e6_Kep", r"$10^6 M_\odot$, 2D Kep. (Peters)", "k--"),
+        ("M1e6_Schw", r"$10^6 M_\odot$, 2D Schw. (geo. Peters)", "b-"),
+        ("M1e6_Kerr09", r"$10^6 M_\odot$, 3D Kerr $\chi=0.9$ (GG06)", "r-"),
         ("M1e4_Schw", r"$10^4 M_\odot$, 2D Schw. (cliffh.)", "m-."),
     ]:
         sc = s1["scurves"][key]
-        ax.plot(sc["a_pc"], sc["S"], sty, lw=1.8, label=lbl)
+        # Plot interior bins strictly inside the a = r_inf/3 escape boundary (where N_cap >> 1)
+        ax.plot(sc["a_pc"][:-1], sc["S"][:-1], sty, lw=1.8, label=lbl)
     ax.set_xscale("log")
     ax.set_xlabel(r"Initial semi-major axis $a_0$ [pc]")
     ax.set_ylabel(r"EMRI fraction $S(a_0)$")
-    ax.set_title(r"(c) MC $S(a_0)$ curves ($\gamma=7/4$)")
+    ax.set_title(r"(c) Published-flux MC $S(a_0)$ ($\gamma=7/4$)")
     ax.set_ylim(-0.03, 1.03)
-    ax.legend(frameon=False, fontsize=8)
+    ax.legend(frameon=False, fontsize=7.5)
     ax.grid(alpha=0.25)
 
     fig.tight_layout()
@@ -111,7 +112,7 @@ def fig2_hills_scaling(s1, s2, ex):
     ax.plot(4e6, 1.344e-7, "gs", ms=5.5, zorder=10, label="Sersante+26 Class. (1.34e-7)")
     ax.set_xlabel(r"$M_\bullet\,[M_\odot]$")
     ax.set_ylabel(r"Per-galaxy EMRI rate $[\mathrm{yr}^{-1}]$")
-    ax.set_ylim(2.0e-10, 6.5e-7)
+    ax.set_ylim(1.0e-10, 6.5e-7)
     ax.set_title(r"(b) Classical checks & anchored Hills ($\mu_b=1$)")
     ax.legend(frameon=True, framealpha=0.90, fontsize=5.8, loc="upper left", ncol=2, columnspacing=0.8, handlelength=1.8)
     ax.grid(alpha=0.25, which="both")
@@ -132,7 +133,7 @@ def fig2_hills_scaling(s1, s2, ex):
     ax.axhline(1.0, color="0.4", ls=":", lw=1.0)
     ax.set_xlabel(r"$M_\bullet\,[M_\odot]$")
     ax.set_ylabel(r"$\Gamma_{\rm Hills} / \Gamma_{\rm Class}$ ($\mu_b=1$, anchored)")
-    ax.set_ylim(0.025, 4.5)
+    ax.set_ylim(0.007, 4.5)
     ax.set_title("(c) Hills extrapolation sensitivity away from $4\\times 10^6 M_\\odot$")
     ax.legend(loc="upper right", frameon=True, framealpha=0.92, fontsize=6.6)
     ax.grid(alpha=0.25, which="both")

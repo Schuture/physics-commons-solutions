@@ -493,6 +493,8 @@ def build_rate_density(
         "Kepler": "R_2D_Kepler_yr",
         "Schw": "R_2D_SchwGeo_yr",
         "Kerr09": "R_3D_Kerr09_yr",
+        "Kerr09_GG06F": "R_3D_Kerr09_GG06F_yr",
+        "Kerr09_KepPet": "R_3D_Kerr09_KepPet_yr",
         "shallow": "R_shallow_Kerr09_yr",
         "segreg": "R_segreg_Kerr09_yr",
     }
@@ -842,6 +844,33 @@ def main():
               f"{hc_anc[0]:.3f},{hc_anc[2]:.3f},{hc_anc[4]:.3f},{hc_anc[6]:.3f},{hc_anc[7]:.3f} | "
               f"fid z=0={h0:.4f}, z<=4={h4:5.2f}/yr | opt_lf z<=4={hopt:5.2f}/yr")
 
+    # Explicit sensitivity table: Classical GW flux prescription (published GG06 vs GG06*F_ELQ vs Keplerian Peters ablation)
+    print("\n=== 3d. Classical GW flux-prescription sensitivity (fiducial setup) ===")
+    class_flux_sens = {}
+    for cm_tag, cm_lbl in [
+        ("Kerr09",        "3D Kerr 0.9 GG06 (published primary)"),
+        ("Kerr09_GG06F",  "3D Kerr 0.9 GG06*F_ELQ (Alush Eqs. 22-25)"),
+        ("Kerr09_KepPet", "3D Kerr 0.9 IBSO + Keplerian Peters (ablation)"),
+        ("Schw",          "2D SchwGeo geodesic Peters (published)"),
+        ("Kepler",        "2D Keplerian Peters (published)"),
+    ]:
+        dc = build_rate_density(
+            logM_grid, z_grid, s1["mass_grid"], s2["mass_grid_fixed_01AU"], s2["mass_grid_logflat"],
+            bhmf_model="Barausse12", nsc_mode="fiducial", class_mode=cm_tag, hills_mode="fixed",
+            hills_denom="s1_mc15", mu_b=0.2, erdf_kind="xi1", agn_phi_kind="Phi2",
+            with_wet_int=True, t_agn_myr=100.0, wet_interp="linear", evolve_agn_z=True,
+        )
+        c0 = float(np.trapezoid(dc["R_class"][:, 0], logM_grid))
+        t0_c = float(np.trapezoid(dc["R_total"][:, 0], logM_grid))
+        c4 = float(np.trapezoid(np.trapezoid(dc["R_class"] * vw[None, :], z_grid, axis=1), logM_grid))
+        h4 = float(np.trapezoid(np.trapezoid(dc["R_hills"] * vw[None, :], z_grid, axis=1), logM_grid))
+        w4 = float(np.trapezoid(np.trapezoid(dc["R_wet"] * vw[None, :], z_grid, axis=1), logM_grid))
+        class_flux_sens[cm_tag] = {
+            "label": cm_lbl, "z0_class": c0, "z0_tot": t0_c,
+            "cosmic_class": c4, "cosmic_hills": h4, "cosmic_wet": w4, "cosmic_tot": c4 + h4 + w4,
+        }
+        print(f"  {cm_lbl:46s}: z=0 cls={c0:.3f} tot={t0_c:.3f} | z<=4 cls={c4:6.1f} tot={c4+h4+w4:6.1f} yr^-1")
+
     # Dominant channel counts in (M, z) grid
     dom_fracs = {}
     for tag, d in [("fiducial", fid), ("conservative", cons), ("optimistic_100Myr", opt_100), ("optimistic_20Myr", opt_20), ("wet_noint_ref", wet_noint_ref)]:
@@ -941,6 +970,7 @@ def main():
         "dominant_fractions": dom_fracs,
         "wet_interp_and_lifetime_sensitivity": wet_sens,
         "hills_extrapolation_sensitivity": hills_sens,
+        "classical_flux_sensitivity": class_flux_sens,
         "max_f_agn_fid": max_fagn,
         "wet_extrap_share_lt_1e5": wet_extrap,
         "wet_below_1e5_taper_sensitivity": wet_taper_sens,

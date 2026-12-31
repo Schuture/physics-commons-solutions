@@ -22,7 +22,7 @@ from constants import (
     G_CGS, C_CGS, M_SUN, PC_CM, AU_CM, YR_SEC, GYR_SEC,
     sigma_gultekin09_cms, r_inf_cm,
 )
-from stage1_rel_losscone import _schw_rp_from_EL, _xs_u, _xs_n, run_mc_S_curve
+from stage1_rel_losscone import _schw_turning_points_fast, _schw_rp_from_EL, _xs_u, _xs_n, run_mc_S_curve
 
 
 # ---------------------------------------------------------------------------
@@ -218,12 +218,14 @@ def evolve_captured_bhs_mc(
             outcomes[k] = 2
             continue
         e = max(0.01, min(1.0 - 1e-12, 1.0 - rp / a))
+        E = 1.0 - 1.0 / (2.0 * a)
         L = np.sqrt(a * (1.0 - e * e))
-        if _schw_rp_from_EL(1.0 - 1.0 / (2.0 * a), L) < 0.0:
+        rp_cur, ra_cur = _schw_turning_points_fast(E, L)
+        if rp_cur < 0.0:
             outcomes[k] = 2
             continue
 
-        # Simple 2D L_vec = (Lx, Ly) in orbital disk (equivalent to 3D for non-spinning Schwarzschild)
+        # 2D L_vec = (Lx, Ly) in orbital plane with published Schwarzschild geodesic (p_geo, e_geo) + Peters (1964)
         Lx = L
         Ly = 0.0
         DP0 = DP_of_a_cap[k]
@@ -233,35 +235,34 @@ def evolve_captured_bhs_mc(
         e_fin = e
 
         for _ in range(250000):
-            L = np.sqrt(Lx * Lx + Ly * Ly)
+            L2 = Lx * Lx + Ly * Ly
+            L = np.sqrt(L2)
+            a = 1.0 / (2.0 * max(1.0 - E, 1e-12))
             L_c = np.sqrt(a)
             if L > L_c:
-                s = L_c / L; Lx *= s; Ly *= s; L = L_c
-            e2 = max(0.0, 1.0 - (L * L) / a)
-            e = np.sqrt(e2)
-            rp_phys = _schw_rp_from_EL(1.0 - 1.0 / (2.0 * a), L)
-            if rp_phys < 0.0:
+                s = L_c / L; Lx *= s; Ly *= s; L = L_c; L2 = L * L
+            rp_cur, ra_cur = _schw_turning_points_fast(E, L)
+            if rp_cur < 0.0:
                 outcome = 2; break
 
-            DP = DP0 * (a / a0) ** (3.0 - gamma_star)
-            t_rlx_orb = max(1e-6, (L * L / a) / max(DP, 1e-30))
-            om_e2 = max(1e-12, 1.0 - e2)
-            da_gw = -(128.0 * np.pi / 5.0) * q_rel * (a ** (-1.5)) * (om_e2 ** (-3.5)) * (1.0 + 73.0/24.0 * e2 + 37.0/96.0 * e2 * e2)
-            de_gw = -(608.0 * np.pi / 15.0) * q_rel * e * (a ** (-2.5)) * (om_e2 ** (-2.5)) * (1.0 + 121.0/304.0 * e2)
-            fE = 1.0 + 7.11 * (max(rp_phys, 1.8) ** (-1.53))
-            fL = 1.0 + 4.70 * (max(rp_phys, 1.8) ** (-1.50))
-            rp_kep_exact = max(rp_phys, a * (1.0 - e))
-            geo_fac = min(20.0, (rp_kep_exact / max(rp_phys, 1.8)) ** 2.0)
-            da_gw *= fE * geo_fac
-            de_gw *= fL * geo_fac
+            p_geo = 2.0 * ra_cur * rp_cur / (ra_cur + rp_cur)
+            e_geo = max(0.0, (ra_cur - rp_cur) / (ra_cur + rp_cur))
+            e2 = e_geo * e_geo
 
-            t_gw_e_orb = max(1e-6, (1.0 - e) / max(abs(de_gw), 1e-40))
-            t_gw_a_orb = max(1e-6, a / max(abs(da_gw), 1e-40))
+            DP = DP0 * (a / a0) ** (3.0 - gamma_star)
+            t_rlx_orb = max(1e-6, (L2 / a) / max(DP, 1e-30))
+            # Exact published Peters (1964) fluxes on Schwarzschild geodesic (p_geo, e_geo) (NO F_E, NO geo_fac!)
+            dE_gw = -(64.0 * np.pi / 5.0) * q_rel * (p_geo ** (-3.5)) * (1.0 + (73.0/24.0)*e2 + (37.0/96.0)*e2*e2)
+            dL_gw = -(64.0 * np.pi / 5.0) * q_rel * (p_geo ** (-2.0)) * (1.0 + (7.0/8.0)*e2)
+
+            E_bind = 1.0 - E
+            t_gw_orb = max(1e-6, E_bind / max(abs(dE_gw), 1e-40))
+            t_gw_L_orb = max(1e-6, L / max(abs(dL_gw), 1e-40))
 
             # EMRI condition: decoupled from stellar cluster & reaches plunge within 10 Gyr
-            if t_gw_e_orb <= 1e-3 * t_rlx_orb or (a < 200.0 and t_gw_e_orb <= 1e-2 * t_rlx_orb):
+            if t_gw_orb <= 1e-3 * t_rlx_orb or (a < 200.0 and t_gw_orb <= 1e-2 * t_rlx_orb):
                 # Propagate Peters (1964) circularization down to Schwarzschild separatrix a(1-e^2) = 6 + 2e!
-                a_p, e_p = a, e
+                a_p, e_p = 0.5 * (ra_cur + rp_cur), e_geo
                 for _ig in range(20000):
                     p_cur = a_p * (1.0 - e_p * e_p)
                     if p_cur <= 6.0 + 2.0 * e_p:
@@ -283,24 +284,24 @@ def evolve_captured_bhs_mc(
                 outcome = 3
                 break
 
-            N_step = 0.1 * min(t_rlx_orb, min(t_gw_e_orb, 1.0 / max(DP, 1e-30)))
+            N_step = 0.1 * min(t_rlx_orb, min(t_gw_orb, min(t_gw_L_orb, 1.0 / max(DP, 1e-30))))
             if N_step < 1.0:
                 N_step = 1.0
             if N_step > 1e8:
                 N_step = 1e8
 
-            if a + N_step * da_gw < 6.0:
+            E_new = E + N_step * dE_gw
+            if E_new <= 0.5 or 1.0 / (2.0 * max(1.0 - E_new, 1e-12)) < 6.0:
                 e_fin = 0.0
                 outcome = 1
                 break
 
-            a_new = a + N_step * da_gw
-            e_new = max(1e-6, min(1.0 - 1e-12, e + N_step * de_gw))
-            L_new = np.sqrt(a_new * max(1e-12, 1.0 - e_new * e_new))
+            L_new = max(1e-8, L + N_step * dL_gw)
             if L > 1e-15:
                 sc = L_new / L; Lx *= sc; Ly *= sc
             t_elapsed_orb += N_step * (a / a0) ** 1.5
-            a = a_new
+            E = E_new
+            a = 1.0 / (2.0 * (1.0 - E))
             L_c = np.sqrt(a)
 
             # 2D exact Cohn-Kulsrud angular momentum kick (sigma^2 = 0.5 DP N L_c^2 per axis)
@@ -428,13 +429,14 @@ def mc_classical_dehnen_pair(Mbh_msun, sigma_override_kms=None, n_a_in=18, n_a_o
     alpha_r = (q_r**2 + q_r**4) ** 0.25
     ln_inv = np.maximum(np.log(1.0 / R_lc), 0.5)
     dN = 4.0 * np.pi * r_g**3 * n_bh
-    dG_cap = (dN / P_r) * (q_r * R_lc) / (alpha_r * (1.0 - R_lc) + ln_inv) * YR_SEC
+    dG_cap = (dN / P_r) * (q_r * R_lc) / ((alpha_r - 1.0) * (1.0 - R_lc) + ln_inv) * YR_SEC
 
     S_arr = np.zeros(len(r_g))
     for i in range(len(r_g)):
+        a_esc_i = max(10.0 * r_inf_rg, 3.0 * r_g[i] / rg)
         s_e, _, _, _, _ = run_mc_S_curve(
             r_g[i] / rg, n_orbits, 1, 0.0, q_rel, DP[i], 1.5, F_safe,
-            np.uint64(seed + i * 100003), True, r_inf_rg
+            np.uint64(seed + i * 100003), a_esc_i, True, 0.2
         )
         S_arr[i] = s_e
     lnr = np.log(r_g)

@@ -10,6 +10,8 @@
 9. First-principles Robson, Cornish & Liu (2019) 4-yr LISA SNR >= 20 Table 3 sensitivity check.
 10. Expanded 10-factor Sobol diagnostic adding Wet_Table2_interp & Hills_extrap_model.
 11. Mass-segregated Dehnen (gamma_BH=2.0) + t_comb=100 Myr Hills/Classical scaling scan across [1e4, 1e7] M_sun.
+12. Legacy ad-hoc flux-exponent cosmic-rate ablation across M_BH in [1e4, 1e7] M_sun.
+13. Out-of-sample Alush+26 Table 1 validation (m_CO = 1.4 & 50 M_sun) and 5-seed MC statistical uncertainty.
 """
 
 import json
@@ -21,7 +23,7 @@ from constants import (
     G_CGS, C_CGS, M_SUN, PC_CM, AU_CM, GPC_CM, YR_SEC,
     dVc_dz_Gpc3, comoving_distance_Mpc, luminosity_distance_Gpc, sigma_gultekin09_cms,
 )
-from stage1_rel_losscone import run_mc_S_curve
+from stage1_rel_losscone import run_mc_S_curve, compute_legacy_ablation_rate, compute_mc_emri_rate
 from stage3_intrinsic_rates import (
     erdf_xi, build_rate_density, bhmf_total_Mpc3, phi_agn_xue_Mpc3,
     gamma_wet_yr, f_nsc_neumayer2020, agn_redshift_boost_shen2020, hills_per_galaxy_grid,
@@ -267,9 +269,9 @@ def main():
         D_r = (G_CGS**2 * (m_s**2 * np.log(0.4*Mbh/m_s) * n_s + m_bh**2 * np.log(0.4*Mbh/m_bh) * n_bh)) / (0.34 * sig1d**3)
         R_lc = np.minimum(16.0 * rg / r_g, 0.99); DP = D_r * P_r; q_r = DP / R_lc
         alpha_r = (q_r**2 + q_r**4) ** 0.25; ln_inv = np.maximum(np.log(1.0 / R_lc), 0.5)
-        dG_cap = (4.0 * np.pi * r_g**3 * n_bh / P_r) * (q_r * R_lc) / (alpha_r * (1.0 - R_lc) + ln_inv) * YR_SEC
+        dG_cap = (4.0 * np.pi * r_g**3 * n_bh / P_r) * (q_r * R_lc) / ((alpha_r - 1.0) * (1.0 - R_lc) + ln_inv) * YR_SEC
         S_arr = np.array([
-            run_mc_S_curve(r_g[i]/rg, 800, 1, 0.0, q_rel, DP[i], 1.5, 0.025, np.uint64(707 + i*100003), True, r_inf_rg)[0]
+            run_mc_S_curve(r_g[i]/rg, 800, 1, 0.0, q_rel, DP[i], 1.5, 0.025, np.uint64(707 + i*100003), max(10.0*r_inf_rg, 3.0*r_g[i]/rg), True, 0.2)[0]
             for i in range(len(r_g))
         ])
         r_c = float(np.trapezoid(dG_cap * S_arr, np.log(r_g)))
@@ -454,9 +456,9 @@ def main():
         D_r = (G_CGS**2 * (m_s**2 * np.log(0.4*Mbh/m_s) * n_s + m_bh**2 * np.log(0.4*Mbh/m_bh) * n_bh)) / (0.34 * sig1d**3)
         R_lc = np.minimum(16.0 * rg / r_g, 0.99); DP = D_r * P_r; q_r = DP / R_lc
         alpha_r = (q_r**2 + q_r**4) ** 0.25; ln_inv = np.maximum(np.log(1.0 / R_lc), 0.5)
-        dG_cap = (4.0 * np.pi * r_g**3 * n_bh / P_r) * (q_r * R_lc) / (alpha_r * (1.0 - R_lc) + ln_inv) * YR_SEC
+        dG_cap = (4.0 * np.pi * r_g**3 * n_bh / P_r) * (q_r * R_lc) / ((alpha_r - 1.0) * (1.0 - R_lc) + ln_inv) * YR_SEC
         S_arr = np.array([
-            run_mc_S_curve(r_g[i]/rg, 800, 1, 0.0, q_rel, DP[i], 1.5, 0.025, np.uint64(808 + i*100003), True, r_inf_rg)[0]
+            run_mc_S_curve(r_g[i]/rg, 800, 1, 0.0, q_rel, DP[i], 1.5, 0.025, np.uint64(808 + i*100003), max(10.0*r_inf_rg, 3.0*r_g[i]/rg), True, 0.2)[0]
             for i in range(len(r_g))
         ])
         rc = float(np.trapezoid(dG_cap * S_arr, np.log(r_g)))
@@ -495,6 +497,85 @@ def main():
         }
         print(f"  Fiducial Hills (seg_g2.0 + t_comb=100Myr, {lbl:6s}): z=0={seg2_cosmic[lbl]['fid_z0_hills']:.4f} Gpc^-3/yr, z<=4={seg2_cosmic[lbl]['fid_cosmic_hills']:.2f} yr^-1")
 
+    # 12. Legacy ad-hoc flux-exponent cosmic-rate ablation across M_BH in [1e4, 1e7] (Round 2 Point 1 check)
+    print("\n=== 12. Legacy ad-hoc flux-exponent cosmic-rate ablation (3D Kerr chi=0.9, fiducial host/wet/Hills) ===")
+    s3_res = json.load(open(os.path.join(DATA_DIR, "stage3_results.json")))
+    fid_h4 = s3_res["summaries"]["fiducial"]["cosmic_hills"]
+    fid_w4 = s3_res["summaries"]["fiducial"]["cosmic_wet"]
+    fid_h0 = s3_res["summaries"]["fiducial"]["z0_hills"]
+    fid_w0 = s3_res["summaries"]["fiducial"]["z0_wet"]
+    M_leg = [r["Mbh_msun"] for r in s1["mass_grid"]]
+    logM_leg = np.log10(M_leg)
+    legacy_cosmic_abl = []
+    for tag_l, uFE_l, gexp_l in [
+        ("legacy_Kerr09_noFE_exp0.0", False, 0.0),
+        ("legacy_Kerr09_noFE_exp2.0", False, 2.0),
+        ("legacy_Kerr09_FE_exp2.0",   True,  2.0),
+        ("legacy_Kerr09_noFE_exp3.5", False, 3.5),
+    ]:
+        r_m = np.array([compute_legacy_ablation_rate(M, 2, 0.9, uFE_l, gexp_l, n_a=20, n_orbits=500, F_safe=0.05) for M in M_leg])
+        g_interp = 10.0 ** np.interp(lm_s2, logM_leg, np.log10(np.maximum(r_m, 1e-30)))
+        R_cls_l = nq_s2 * fnsc_s2[:, None] * (1.0 - 0.2) * g_interp[:, None] * 1e9
+        c0_l = float(np.trapezoid(R_cls_l[:, 0], lm_s2))
+        c4_l = float(np.trapezoid(np.trapezoid(R_cls_l * vw_s2[None, :], z_s2, axis=1), lm_s2))
+        row_l = {
+            "variant": tag_l, "use_FE": uFE_l, "geo_exp": gexp_l,
+            "R_1e6_yr": float(r_m[4]), "R_4e6_yr": float(r_m[6]),
+            "fid_z0_class": c0_l, "fid_z0_tot_with_rev_HW": c0_l + fid_h0 + fid_w0,
+            "fid_cosmic_class": c4_l, "fid_cosmic_tot_with_rev_HW": c4_l + fid_h4 + fid_w4,
+        }
+        legacy_cosmic_abl.append(row_l)
+        print(f"  {tag_l:28s}: R(1e6)={r_m[4]:.2e}, R(4e6)={r_m[6]:.2e} | z=0 cls={c0_l:.3f} | z<=4 cls={c4_l:5.1f}, tot={c4_l+fid_h4+fid_w4:5.1f} yr^-1")
+
+    # 13. Out-of-sample Alush+26 Table 1 validation (m_CO = 1.4 & 50 M_sun, 12 extra entries)
+    #     + 5-seed MC statistical uncertainty on 10 M_sun benchmarks
+    print("\n=== 13. Out-of-sample Alush+26 Table 1 (1.4 & 50 M_sun) + 5-seed MC error bars ===")
+    alush_oos_specs = [
+        (1e6,  1.4, 1e-2,  "2D_Kepler", 0, 0.0, 7.4e-9),
+        (1e6,  1.4, 1e-2,  "2D_Geod",   1, 0.0, 1.9e-8),
+        (1e6,  1.4, 1e-2,  "3D_0.9",    2, 0.9, 4.0e-8),
+        (1e4,  1.4, 1e-2,  "2D_Kepler", 0, 0.0, 4.2e-8),
+        (1e4,  1.4, 1e-2,  "2D_Geod",   1, 0.0, 8.1e-8),
+        (1e4,  1.4, 1e-2,  "3D_0.9",    2, 0.9, 1.0e-7),
+        (1e6, 50.0, 5e-3,  "2D_Kepler", 0, 0.0, 9.6e-10),
+        (1e6, 50.0, 5e-3,  "2D_Geod",   1, 0.0, 1.8e-9),
+        (1e6, 50.0, 5e-3,  "3D_0.9",    2, 0.9, 1.9e-9),
+        (1e4, 50.0, 5e-3,  "2D_Kepler", 0, 0.0, 1.0e-9),
+        (1e4, 50.0, 5e-3,  "2D_Geod",   1, 0.0, 1.0e-9),
+        (1e4, 50.0, 5e-3,  "3D_0.9",    2, 0.9, 1.0e-9),
+    ]
+    alush_oos_rows = []
+    for M_o, mco_o, eta_o, lbl_o, mode_o, chi_o, ref_o in alush_oos_specs:
+        r_o = compute_mc_emri_rate(
+            M_o, mode=mode_o, chi=chi_o, m_co_msun=mco_o, gamma_star=1.75, gamma_bh=1.75,
+            eta_bh=eta_o, n_a=24, n_orbits=800, F_safe=0.025, seed_base=101,
+        )
+        row_o = {
+            "Mbh_msun": M_o, "m_co_msun": mco_o, "eta_bh": eta_o, "label": lbl_o,
+            "rate_ours_yr": r_o["rate_emri_yr"], "rate_alush_yr": ref_o,
+            "ratio_ours_to_alush": r_o["rate_emri_yr"] / ref_o, "cliff_frac": r_o["cliff_frac"],
+        }
+        alush_oos_rows.append(row_o)
+        print(f"  OOS M={M_o:.0e} m_CO={mco_o:4.1f} {lbl_o:10s}: ours={r_o['rate_emri_yr']:.3e}, Alush26={ref_o:.2e} (ratio={row_o['ratio_ours_to_alush']:.2f})")
+
+    mc_multiseed_err = []
+    for M_e, lbl_e, mode_e, chi_e in [
+        (1e6, "2D_Kepler", 0, 0.0),
+        (1e6, "2D_Geod",   1, 0.0),
+        (1e6, "3D_0.9",    2, 0.9),
+        (4e6, "3D_0.9",    2, 0.9),
+    ]:
+        vals_e = [
+            compute_mc_emri_rate(M_e, mode=mode_e, chi=chi_e, n_a=24, n_orbits=1000, F_safe=0.025, seed_base=sd)["rate_emri_yr"]
+            for sd in [42, 1001, 2002, 3003, 4004]
+        ]
+        mu_e = float(np.mean(vals_e)); sd_e = float(np.std(vals_e, ddof=1))
+        mc_multiseed_err.append({
+            "Mbh_msun": M_e, "label": lbl_e, "n_seeds": 5, "n_orbits_per_bin": 1000,
+            "mean_yr": mu_e, "std_yr": sd_e, "rel_1sigma": sd_e / mu_e, "seed_rates_yr": vals_e,
+        })
+        print(f"  5-seed M={M_e:.0e} {lbl_e:10s}: mean={mu_e:.3e} +/- {sd_e:.2e} (rel 1sigma={100*sd_e/mu_e:.1f}%)")
+
     out = {
         "Dc_z4_Mpc": dc4, "Vc_z4_Gpc3": vc4, "erdf_norm": [n1, n2],
         "hill_3body_conv": hill_conv,
@@ -510,6 +591,9 @@ def main():
         "sobol_10factor_p5_p50_p95": [float(x) for x in np.percentile(yAt, [5, 50, 95])],
         "segregated_dehnen_g20_mass_scan": seg2_rows,
         "segregated_dehnen_g20_cosmic_fid": seg2_cosmic,
+        "legacy_flux_exponent_cosmic_ablation": legacy_cosmic_abl,
+        "alush_table1_out_of_sample_1p4_50": alush_oos_rows,
+        "mc_multiseed_uncertainty": mc_multiseed_err,
     }
     with open(os.path.join(DATA_DIR, "extra_checks.json"), "w") as f:
         json.dump(out, f, indent=2)
