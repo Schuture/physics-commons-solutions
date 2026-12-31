@@ -42,33 +42,108 @@ OMEGA_K_RE = np.sqrt(G_N * M_E / R_E**3)  # 1.2415e-3 s^-1
 SEC_HR = 3600.0
 SEC_YR = 365.25 * 86400.0
 
-# Canonical impact-class initial states (from literature cited in triage/solution)
+# Representative impact-class initial states (see Solution §2.5 for literature sources:
+# Canup et al. 2021 arXiv:2103.02045 §3.1-3.6, Gammie et al. 2016 arXiv:1607.02132 §1,
+# Lock & Stewart 2017 arXiv:1705.07858 Table 1 & Figs. 4-9, Lock et al. 2018 arXiv:1802.10223 Fig. 3,
+# Hull et al. 2024 arXiv:2310.14476 Table 2).
+# NOTE: Nominal I_E = I_frac * M_E * R_BL^2 is an illustrative inflated-body parameterization
+# giving I_E / I_E_PRESENT = 1.359 (canonical), 1.439 (cuk_stewart), 1.941 (half_earths),
+# and 2.721 (synestia). Initial spin Omega_E0 = min((L_tot0 - J_D0)/I_E, 0.98 * Omega_K(R_BL))
+# is derived self-consistently from (L_tot, M_D0, r_D0, R_BL, I_E), yielding actual nominal
+# initial spin periods P_E0 = 8.33, 3.28, 5.05, and 6.22 hr (whereas I_E = I_E_PRESENT gives
+# 6.13, 2.28, 2.60, and 2.64 hr, with synestia breakup-capped at L_tot0 = 2.465 L_EM).
+# Sensitivity across I_E / I_E_PRESENT in [1.0, I_nom/I_pres] is tabulated in inertia_dependence.csv.
 IMPACT_SCENARIOS = {
-    "canonical":   {"L_tot_LEM": 1.0, "M_D0_ML": 2.0, "r_D0_RE": 2.5, "R_BL_RE": 1.15, "I_frac": 0.34, "P_E_hr": 5.0},
-    "cuk_stewart": {"L_tot_LEM": 2.2, "M_D0_ML": 2.5, "r_D0_RE": 2.5, "R_BL_RE": 1.15, "I_frac": 0.36, "P_E_hr": 2.3},
-    "half_earths": {"L_tot_LEM": 2.3, "M_D0_ML": 4.0, "r_D0_RE": 3.0, "R_BL_RE": 1.30, "I_frac": 0.38, "P_E_hr": 2.5},
-    "synestia":    {"L_tot_LEM": 2.7, "M_D0_ML": 5.0, "r_D0_RE": 3.0, "R_BL_RE": 1.50, "I_frac": 0.40, "P_E_hr": 2.2},
+    "canonical":   {"L_tot_LEM": 1.0, "M_D0_ML": 2.0, "r_D0_RE": 2.5, "R_BL_RE": 1.15, "I_frac": 0.34},
+    "cuk_stewart": {"L_tot_LEM": 2.2, "M_D0_ML": 2.5, "r_D0_RE": 2.5, "R_BL_RE": 1.15, "I_frac": 0.36},
+    "half_earths": {"L_tot_LEM": 2.3, "M_D0_ML": 4.0, "r_D0_RE": 3.0, "R_BL_RE": 1.30, "I_frac": 0.38},
+    "synestia":    {"L_tot_LEM": 2.7, "M_D0_ML": 5.0, "r_D0_RE": 3.0, "R_BL_RE": 1.50, "I_frac": 0.40},
 }
 
 
-def matt_pudritz_rA(B_G: float, R_cm: float, Mdot_g_s: float, v_esc_cm_s: float,
-                    geometry: str = "dipole") -> float:
-    """Matt & Pudritz (2008, arXiv:0801.0436) Eq. (14) lever arm r_A / R_*.
+def ls_twozone_inertia_ratio(R_BL_RE: float) -> float:
+    """Two-zone differentiated proto-Earth inertia I_LS(R_BL) / I_E_PRESENT = 0.5 + 0.5*(R_BL/R_E)^2.
 
-    dipole:      K=2.11, m=0.223 (f=0.1 breakup, c_s/v_esc=0.222, gamma=1.05)
-    dipole_slow: K=3.00, m=0.190 (solar-rate rotation)
-    quadrupole:  K=1.70, m=0.150
-    Note: Eq. (14) uses cgs-Gaussian Upsilon = B_*^2 R_*^2 / (Mdot v_esc) with NO 4*pi factor.
+    Represents a compact iron core + lower silicate mantle (50% of present-Earth I_E) plus a
+    thermally/rotationally inflated outer silicate shell (50% scaling as R_BL^2). Matches Lock &
+    Stewart (2017, arXiv:1705.07858) HERCULES/SPH benchmarks (Table 1, Fig. 5, Fig. 8B) to within
+    -3.6% to +3.4% across R_eq in [1.00, 1.80] R_E.
     """
+    return float(0.5 + 0.5 * float(R_BL_RE) ** 2)
+
+
+def scenario_initial_state(scenario: str | dict, I_E_over_I_pres: float | None = None) -> dict:
+    """Compute consistent initial (R_BL, I_E, M_D0, r_D0, J_D0, J_E0, Om_E0, P_E0_hr, L_tot0_actual)."""
+    sc = IMPACT_SCENARIOS[scenario] if isinstance(scenario, str) else scenario
+    R_BL = sc["R_BL_RE"] * R_E
+    if I_E_over_I_pres is not None:
+        I_E = float(I_E_over_I_pres) * I_E_PRESENT
+    elif "I_E_over_I_pres" in sc and sc["I_E_over_I_pres"] is not None:
+        I_E = float(sc["I_E_over_I_pres"]) * I_E_PRESENT
+    else:
+        I_E = sc["I_frac"] * M_E * R_BL**2
+    M_D0 = sc["M_D0_ML"] * M_L
+    r_D0 = sc["r_D0_RE"] * R_E
+    J_D0 = M_D0 * np.sqrt(G_N * M_E * r_D0)
+    L_tot0_req = sc["L_tot_LEM"] * L_EM
+    Om_K_BL = np.sqrt(G_N * M_E / R_BL**3)
+    J_E0_raw = max(L_tot0_req - J_D0, 0.0)
+    Om_E0_raw = J_E0_raw / I_E
+    hit_breakup_cap = bool(Om_E0_raw > 0.98 * Om_K_BL)
+    Om_E0 = min(Om_E0_raw, 0.98 * Om_K_BL)
+    J_E0 = I_E * Om_E0
+    L_tot_actual = J_E0 + J_D0
+    P_E0_hr = (2.0 * np.pi / Om_E0 / SEC_HR) if Om_E0 > 0.0 else np.inf
+    return {
+        "sc": sc,
+        "R_BL": R_BL,
+        "R_BL_RE": float(sc["R_BL_RE"]),
+        "I_E": float(I_E),
+        "I_E_over_I_pres": float(I_E / I_E_PRESENT),
+        "I_eff_over_MRBL2": float(I_E / (M_E * R_BL**2)),
+        "M_D0": float(M_D0),
+        "r_D0": float(r_D0),
+        "J_D0": float(J_D0),
+        "J_D0_LEM": float(J_D0 / L_EM),
+        "J_E0": float(J_E0),
+        "J_E0_LEM": float(J_E0 / L_EM),
+        "Om_K_BL": float(Om_K_BL),
+        "P_K_hr": float(2.0 * np.pi / Om_K_BL / SEC_HR),
+        "Om_E0": float(Om_E0),
+        "f_rot0": float(Om_E0 / Om_K_BL),
+        "P_E0_hr": float(P_E0_hr),
+        "L_tot0_req": float(L_tot0_req),
+        "L_tot0_req_LEM": float(L_tot0_req / L_EM),
+        "L_tot_actual": float(L_tot_actual),
+        "L_tot_actual_LEM": float(L_tot_actual / L_EM),
+        "hit_breakup_cap": hit_breakup_cap,
+    }
+
+
+def matt_pudritz_rA(B_G: float, R_cm: float, Mdot_g_s: float, v_esc_cm_s: float,
+                    geometry: str = "dipole", f_rot: float | None = None) -> float:
+    """Matt & Pudritz (2008, arXiv:0801.0436) Eq. (14) and Matt et al. (2012, arXiv:1206.2354)
+    Eqs. (6)-(7) dipolar/quadrupolar lever arm r_A / R_*.
+
+    dipole:          K=2.11, m=0.223 (MP08, f=0.1 breakup, c_s/v_esc=0.222, gamma=1.05)
+    dipole_slow:     K=3.00, m=0.190 (MP08, solar-rate rotation)
+    dipole_matt2012: K1=1.30, K2=0.0506, m=0.2177 (Matt+2012 Eq. 6-7, spin-dependent f_rot)
+    quadrupole:      K=1.70, m=0.150 (MP08)
+    Note: Uses cgs-Gaussian Upsilon = B_*^2 R_*^2 / (Mdot v_esc) with NO 4*pi factor.
+    """
+    if Mdot_g_s <= 0 or B_G <= 0:
+        return 1.0
+    upsilon = (B_G**2 * R_cm**2) / (Mdot_g_s * v_esc_cm_s)
+    if geometry == "dipole_matt2012":
+        f_use = 0.1 if f_rot is None else max(float(f_rot), 0.0)
+        K1, K2, m = 1.30, 0.0506, 0.2177
+        return float(max(1.0, K1 * (upsilon / np.sqrt(K2**2 + 0.5 * f_use**2)) ** m))
     params = {
         "dipole": (2.11, 0.223),
         "dipole_slow": (3.00, 0.190),
         "quadrupole": (1.70, 0.150),
     }
     K, m = params[geometry]
-    if Mdot_g_s <= 0 or B_G <= 0:
-        return 1.0
-    upsilon = (B_G**2 * R_cm**2) / (Mdot_g_s * v_esc_cm_s)
     return float(max(1.0, K * upsilon**m))
 
 
@@ -299,6 +374,7 @@ def evolve_disk_with_wind(
     T_disk_dec_K: float = 4000.0,
     zero_wind: bool = False,
     energy_budget_mode: str = "enthalpy",
+    I_E_over_I_pres: float | None = None,
 ) -> dict:
     """Evolve coupled (M_D, r_D, J_Earth) system with BL magnetized wind and power cap.
 
@@ -316,19 +392,17 @@ def evolve_disk_with_wind(
       - 'legacy_barrier': charges only max(dphi, 0.5*theta_0) * v_K0^2 (retained only for diagnostic comparison;
         requires an external heat source supplying the remaining enthalpy h_0 - max(dphi, 0.5*theta_0)).
     """
-    sc = IMPACT_SCENARIOS[scenario] if isinstance(scenario, str) else scenario
-    R_BL = sc["R_BL_RE"] * R_E
-    I_E = sc["I_frac"] * M_E * R_BL**2  # inflated proto-Earth moment of inertia
-    M_D0 = sc["M_D0_ML"] * M_L
-    r_D0 = sc["r_D0_RE"] * R_E
-    J_D0 = M_D0 * np.sqrt(G_N * M_E * r_D0)
-    L_tot0 = sc["L_tot_LEM"] * L_EM
-    # Initial Earth spin consistent with L_tot0 - J_D0 (capped at 0.98 breakup!)
-    Om_K_BL = np.sqrt(G_N * M_E / R_BL**3)
-    J_E0 = max(L_tot0 - J_D0, 0.0)
-    Om_E0 = min(J_E0 / I_E, 0.98 * Om_K_BL)
-    J_E0 = I_E * Om_E0
-    L_tot_actual = J_E0 + J_D0
+    init = scenario_initial_state(scenario, I_E_over_I_pres=I_E_over_I_pres)
+    sc = init["sc"]
+    R_BL = init["R_BL"]
+    I_E = init["I_E"]
+    M_D0 = init["M_D0"]
+    r_D0 = init["r_D0"]
+    J_D0 = init["J_D0"]
+    Om_K_BL = init["Om_K_BL"]
+    J_E0 = init["J_E0"]
+    Om_E0 = init["Om_E0"]
+    L_tot_actual = init["L_tot_actual"]
 
     vK_BL = np.sqrt(G_N * M_E / R_BL)
     v_esc_BL = np.sqrt(2.0) * vK_BL
@@ -420,7 +494,7 @@ def evolve_disk_with_wind(
                 while fr_m(xh) < 0.0 and xh < 1e4:
                     xh *= 2.0
                 rA_mono = float(brentq(fr_m, 1.0, xh, xtol=1e-6)) if fr_m(xh) >= 0.0 else float(xh)
-            rA_mp = matt_pudritz_rA(B_p0_G, R_BL, Mdot_eff, v_esc_BL, geometry=geometry)
+            rA_mp = matt_pudritz_rA(B_p0_G, R_BL, Mdot_eff, v_esc_BL, geometry=geometry, f_rot=f_rot)
             rA_r0 = min(rA_mp, rA_mono)
 
         # Hill-radius cap
@@ -683,6 +757,12 @@ def evolve_disk_with_wind(
     return {
         "scenario": scenario if isinstance(scenario, str) else "custom",
         "R_BL_RE": sc["R_BL_RE"],
+        "I_E_over_I_pres": init["I_E_over_I_pres"],
+        "I_eff_over_MRBL2": init["I_eff_over_MRBL2"],
+        "f_rot0": init["f_rot0"],
+        "P_E0_hr": init["P_E0_hr"],
+        "L_tot0_req_LEM": init["L_tot0_req_LEM"],
+        "hit_breakup_cap": init["hit_breakup_cap"],
         "B_p0_G": B_p0_G,
         "geometry": geometry,
         "energy_budget_mode": energy_budget_mode,
@@ -763,7 +843,7 @@ def calibrate_scaling_vs_exact_wd() -> dict:
 
 if __name__ == "__main__":
     print("=== Test 1: Exact recovery of Gammie et al. (2016) Eqs. (27)-(28) ===")
-    sc_g = {"L_tot_LEM": 1.0, "M_D0_ML": 5.0, "r_D0_RE": 3.0, "R_BL_RE": 1.0, "I_frac": 0.3308, "P_E_hr": 5.0}
+    sc_g = {"L_tot_LEM": 1.0, "M_D0_ML": 5.0, "r_D0_RE": 3.0, "R_BL_RE": 1.0, "I_frac": 0.3308}
     alpha, h = 0.05, 0.5
     Om0 = np.sqrt(G_N * M_E / (3.0 * R_E) ** 3)
     t0_s = 1.0 / (3.0 * alpha * h**2 * Om0)

@@ -51,15 +51,17 @@ def exact_wd_rA(gam: float, f_rot: float, th0: float, rhs_over_vK: float, cache:
 
 
 def integrate_exact_wd(sc_name: str | dict, B_G: float, gam: float = 1.05, T_BL: float = 10000.0,
-                       en_cut: bool = True, s_exp: float = 2.0) -> tuple[float, int, int]:
+                       en_cut: bool = True, s_exp: float = 2.0,
+                       I_E_over_I_pres: float | None = None) -> tuple[float, int, int]:
     """Integrate (M_D, J_D, J_E) using RK2 midpoint and exact Weber-Davis r_A at every step."""
-    sc = dwe.IMPACT_SCENARIOS[sc_name] if isinstance(sc_name, str) else sc_name
-    R = sc["R_BL_RE"] * dwe.R_E
-    IE = sc["I_frac"] * dwe.M_E * R**2
-    MD = sc["M_D0_ML"] * dwe.M_L
-    JD = MD * np.sqrt(dwe.G_N * dwe.M_E * sc["r_D0_RE"] * dwe.R_E)
-    JE = sc["L_tot_LEM"] * dwe.L_EM - JD
-    OmK = np.sqrt(dwe.G_N * dwe.M_E / R**3)
+    init = dwe.scenario_initial_state(sc_name, I_E_over_I_pres=I_E_over_I_pres)
+    sc = init["sc"]
+    R = init["R_BL"]
+    IE = init["I_E"]
+    MD = init["M_D0"]
+    JD = init["J_D0"]
+    JE = init["J_E0"]
+    OmK = init["Om_K_BL"]
     vK = np.sqrt(dwe.G_N * dwe.M_E / R)
     l_in = np.sqrt(dwe.G_N * dwe.M_E * R)
     rD_dec = 0.25 * dwe.G_N * dwe.M_E * 28.0 * ion.M_P / (3.0 * ion.K_B * 4000.0)
@@ -133,6 +135,20 @@ def main() -> None:
         sc_i["R_BL_RE"] = rbl
         L_i, ok_i, fb_i = integrate_exact_wd(sc_i, B_alg * 1e3, 1.15, 10000.0, True, s_exp=2.0)
         print(f"  cuk_stewart R_BL={rbl:.2f} (g=1.15, s=2) at alg B_crit={B_alg:.1f} kG: exact-WD L_end={L_i:.4f} (wd_ok={ok_i}, fb={fb_i})")
+    print("=== Present-Earth inertia (I_E = 1.0 I_pres) exact-WD cross-check (alpha=0.05, monopole, enthalpy cap) ===")
+    for sc, gam, en_c, B_alg in [
+        ("cuk_stewart", 1.15, False, 134.8),
+        ("half_earths", 1.15, False, 129.9),
+        ("cuk_stewart", 1.05, True,  172.7),
+    ]:
+        L_p, ok_p, fb_p = integrate_exact_wd(sc, B_alg * 1e3, gam, 10000.0, en_c, s_exp=2.0, I_E_over_I_pres=1.0)
+        print(f"  {sc:12s} I=1.0*Ip (g={gam:.2f}) at alg B_crit={B_alg:5.1f} kG: exact-WD L_end={L_p:.4f} (wd_ok={ok_p}, fb={fb_p})")
+    print("=== Lock & Stewart two-zone inertia I_LS(R_BL) exact-WD cross-check (gamma=1.15, 10 kK, monopole) ===")
+    for sc, rbl, B_alg in [("cuk_stewart", 1.15, 128.4), ("half_earths", 1.50, 90.7), ("synestia", 1.75, 78.0)]:
+        sc_t = dict(dwe.IMPACT_SCENARIOS[sc]); sc_t["R_BL_RE"] = rbl
+        I_ls = dwe.ls_twozone_inertia_ratio(rbl)
+        L_ls, ok_ls, fb_ls = integrate_exact_wd(sc_t, B_alg * 1e3, 1.15, 10000.0, False, s_exp=2.0, I_E_over_I_pres=I_ls)
+        print(f"  {sc:12s} R_BL={rbl:.2f} I_LS={I_ls:.3f} at alg B_crit={B_alg:5.1f} kG: exact-WD L_end={L_ls:.4f} (wd_ok={ok_ls}, fb={fb_ls})")
     print(f"Done in {time.time() - t0:.1f} s.")
 
 

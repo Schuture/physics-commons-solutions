@@ -1,0 +1,34 @@
+case,base_scenario,inertia_model,R_BL_RE,I_E_over_I_pres,L_tot0_act_LEM,hit_breakup_cap,P_E0_hr,M_D0_ML,r_D0_RE,M_D_end_ML,J_D_end_LEM,L_floor_10kK_g115_LEM,L_floor_10kK_g120_LEM,T_BL_crit_g115_K,dL_8kG_10kK_g115_LEM,B_crit_10kK_g115_mono_kG,B_crit_10kK_g105_mono_kG
+"cuk_stewart (nom: L=2.2, MD=2.5, rD=2.5)",cuk_stewart,nominal_I,1.15,1.439,2.2,False,3.28,2.5,2.5,1.234,0.278,1.172,1.428,11682.0,0.0278,inf,159.0
+"cuk_stewart (nom: L=2.2, MD=2.5, rD=2.5)",cuk_stewart,I_1.0_Ip,1.15,1.0,2.2,False,2.28,2.5,2.5,1.234,0.278,0.899,1.077,8719.0,0.0194,134.8,172.7
+CS low disk mass (MD=1.5 ML),cuk_stewart,nominal_I,1.15,1.439,2.2,False,3.0,1.5,2.5,1.0,0.197,1.09,1.346,10858.0,0.0121,inf,292.1
+CS low disk mass (MD=1.5 ML),cuk_stewart,I_1.0_Ip,1.15,1.0,2.2,False,2.08,1.5,2.5,1.0,0.197,0.817,0.995,7775.0,0.0074,258.5,332.6
+CS high disk mass (MD=3.5 ML),cuk_stewart,nominal_I,1.15,1.439,2.2,False,3.63,3.5,2.5,1.728,0.389,1.283,1.539,12890.0,0.0349,inf,145.3
+CS high disk mass (MD=3.5 ML),cuk_stewart,I_1.0_Ip,1.15,1.0,2.2,False,2.52,3.5,2.5,1.728,0.389,1.01,1.188,10134.0,0.0246,inf,152.6
+CS compact disk (rD=2.0 R_E),cuk_stewart,nominal_I,1.15,1.439,2.2,False,3.2,2.5,2.0,1.0,0.206,1.1,1.356,10955.0,0.0292,inf,157.5
+CS compact disk (rD=2.0 R_E),cuk_stewart,I_1.0_Ip,1.15,1.0,2.2,False,2.22,2.5,2.0,1.0,0.206,0.827,1.005,7885.0,0.0181,135.9,174.8
+CS extended disk (rD=3.0 R_E),cuk_stewart,nominal_I,1.15,1.439,2.2,False,3.36,2.5,3.0,1.601,0.36,1.254,1.51,12568.0,0.0201,inf,200.7
+CS extended disk (rD=3.0 R_E),cuk_stewart,I_1.0_Ip,1.15,1.0,2.2,False,2.33,2.5,3.0,1.601,0.36,0.981,1.159,9754.0,0.0152,168.0,214.7
+CS lower AM (L=1.8 L_EM),cuk_stewart,nominal_I,1.15,1.439,1.8,False,4.24,2.5,2.5,1.234,0.278,1.172,1.428,11682.0,0.0298,inf,116.2
+CS lower AM (L=1.8 L_EM),cuk_stewart,I_1.0_Ip,1.15,1.0,1.8,False,2.94,2.5,2.5,1.234,0.278,0.899,1.077,8719.0,0.026,93.0,118.6
+"half_earths (nom: L=2.3, MD=4.0, rD=3.0)",half_earths,nominal_I,1.3,1.941,2.3,False,5.05,4.0,3.0,2.46,0.554,1.405,1.703,13751.0,0.0327,inf,153.0
+"half_earths (nom: L=2.3, MD=4.0, rD=3.0)",half_earths,I_1.4_Ip,1.3,1.4,2.3,False,3.64,4.0,3.0,2.46,0.554,1.168,1.383,12015.0,0.0301,inf,153.1
+"half_earths (nom: L=2.3, MD=4.0, rD=3.0)",half_earths,I_1.0_Ip,1.3,1.0,2.3,False,2.6,4.0,3.0,2.46,0.554,0.993,1.146,9885.0,0.0185,129.9,166.8
+HE lower disk mass (MD=2.0 ML; Canup+2021 low),half_earths,nominal_I,1.3,1.941,2.3,False,4.08,2.0,3.0,1.23,0.277,1.128,1.426,11071.0,0.0259,inf,179.4
+HE lower disk mass (MD=2.0 ML; Canup+2021 low),half_earths,I_1.4_Ip,1.3,1.4,2.3,False,2.94,2.0,3.0,1.23,0.277,0.891,1.106,8847.0,0.0209,147.3,188.9
+HE lower disk mass (MD=2.0 ML; Canup+2021 low),half_earths,I_1.0_Ip,1.3,1.0,2.277,True,2.13,2.0,3.0,1.23,0.277,0.716,0.869,6249.0,0.0008,208.3,268.0
+HE higher disk mass (MD=5.0 ML; Canup+2021 high),half_earths,nominal_I,1.3,1.941,2.3,False,5.73,5.0,3.0,3.075,0.692,1.544,1.842,15362.0,0.038,inf,147.6
+HE higher disk mass (MD=5.0 ML; Canup+2021 high),half_earths,I_1.4_Ip,1.3,1.4,2.3,False,4.13,5.0,3.0,3.075,0.692,1.306,1.521,13965.0,0.0347,inf,144.7
+HE higher disk mass (MD=5.0 ML; Canup+2021 high),half_earths,I_1.0_Ip,1.3,1.0,2.3,False,2.95,5.0,3.0,3.075,0.692,1.131,1.284,12218.0,0.0256,inf,149.9
+HE compact disk (rD=2.5 R_E),half_earths,nominal_I,1.3,1.941,2.3,False,4.85,4.0,2.5,1.832,0.413,1.264,1.562,12312.0,0.0474,inf,118.8
+HE compact disk (rD=2.5 R_E),half_earths,I_1.4_Ip,1.3,1.4,2.3,False,3.5,4.0,2.5,1.832,0.413,1.027,1.241,10300.0,0.0402,inf,120.4
+HE compact disk (rD=2.5 R_E),half_earths,I_1.0_Ip,1.3,1.0,2.3,False,2.5,4.0,2.5,1.832,0.413,0.851,1.005,7886.0,0.0184,106.7,137.8
+"synestia (nom: L=2.7, MD=5.0, rD=3.0)",synestia,nominal_I,1.5,2.721,2.7,False,6.22,5.0,3.0,2.889,0.651,1.409,1.756,13298.0,0.0491,inf,136.0
+"synestia (nom: L=2.7, MD=5.0, rD=3.0)",synestia,I_1.4_Ip,1.5,1.4,2.7,False,3.2,5.0,3.0,2.889,0.651,1.041,1.22,10562.0,0.0262,inf,145.9
+"synestia (nom: L=2.7, MD=5.0, rD=3.0)",synestia,I_1.0_Ip,1.5,1.0,2.465,True,2.64,5.0,3.0,2.889,0.651,0.929,1.057,8743.0,0.0004,149.5,192.9
+Syn lower disk mass (MD=3.0 ML),synestia,nominal_I,1.5,2.721,2.7,False,5.14,3.0,3.0,1.733,0.39,1.148,1.496,11079.0,0.043,inf,151.4
+Syn lower disk mass (MD=3.0 ML),synestia,I_1.4_Ip,1.5,1.4,2.7,False,2.65,3.0,3.0,1.733,0.39,0.78,0.959,7387.0,0.0011,168.4,217.6
+Syn lower disk mass (MD=3.0 ML),synestia,I_1.0_Ip,1.5,1.0,2.094,True,2.64,3.0,3.0,1.733,0.39,0.669,0.797,5107.0,0.0006,135.9,175.6
+Syn lower AM (L=2.2 L_EM),synestia,nominal_I,1.5,2.721,2.2,False,8.66,5.0,3.0,2.889,0.651,1.409,1.756,13298.0,0.0456,inf,106.9
+Syn lower AM (L=2.2 L_EM),synestia,I_1.4_Ip,1.5,1.4,2.2,False,4.46,5.0,3.0,2.889,0.651,1.041,1.22,10562.0,0.0458,inf,103.4
+Syn lower AM (L=2.2 L_EM),synestia,I_1.0_Ip,1.5,1.0,2.2,False,3.18,5.0,3.0,2.889,0.651,0.929,1.057,8743.0,0.0215,88.4,114.0
