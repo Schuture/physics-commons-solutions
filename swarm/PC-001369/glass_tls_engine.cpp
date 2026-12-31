@@ -7,9 +7,10 @@
 //   - Bulletproof Climbing-Image NEB (Nb convergence 12/24/40) + 1D Schrodinger solver (chord & harmonic)
 //   - Exact analytical Hessian M, cubic U:uu, quartic W:uuu contractions
 //   - Exact Schur-complement local cage stiffness s_min(i) & local response vectors u_i^loc
-//   - Blind multi-seeded cubic & quartic nonlinear QLMs (with seed-rank tracking for K=10/25/50)
+//   - Blind-seeded cubic & quartic nonlinear QLMs (with seed-rank tracking for K=10/25/45 library coverage)
 //   - Exact transverse valley-floor curvature eta & quartic renormalization q_eff
-//   - Strictly leak-free single-vector (at_a1) predictors + library-best + Khomenko baselines & oracle bound
+//   - Unconditioned first-minimum single-vector rules, site-conditioned single-vector predictors at
+//     largest mover a1 = argmax_i |r_B,i - r_A,i|, library coverage bounds, & Khomenko oracle bounds
 //
 // Compile: g++ -O3 -march=native -fno-math-errno -std=c++17 glass_tls_engine.cpp -llapack -lopenblas -o glass_tls_engine
 
@@ -1307,7 +1308,8 @@ struct DWRecord {
 void analyze_single_glass(const System& sys, double Tf, int glass_id, uint64_t seed,
                           int n_replicas, int n_cycles, double T_exp, int Nb_neb, int K_seeds,
                           std::ofstream& fa, std::ofstream& fd, std::ofstream* fneb,
-                          int& neb_conv_budget, double Fs_from_prev, double t_swap) {
+                          int& neb_conv_budget, double Fs_from_prev, double t_swap,
+                          std::ofstream* f_sel = nullptr, bool sel_only = false) {
     using Clock = std::chrono::steady_clock;
     auto sec_since = [&](Clock::time_point a) { return std::chrono::duration<double>(Clock::now() - a).count(); };
     int N = sys.N;
@@ -1521,7 +1523,7 @@ void analyze_single_glass(const System& sys, double Tf, int glass_id, uint64_t s
         if (rec.neb.E_qs_Ar_chord < E_thr_Ar) atom_is_strict_tls[m1] = 1;
     }
 
-    if (H0.valid_minimum) {
+    if (H0.valid_minimum && fa.is_open()) {
         double smed = H0.s_min[ranked0[N/2]];
         for (int i = 0; i < N; ++i) {
             fa << glass_id << "," << N << "," << Tf << "," << i << ","
@@ -1544,7 +1546,10 @@ void analyze_single_glass(const System& sys, double Tf, int glass_id, uint64_t s
         std::vector<NonlinearMode> c_lib, q_lib;
         std::vector<int> ranked, rank_of;
         NonlinearMode single_soft_cubic;
+        NonlinearMode top1_cage_cubic;
         std::vector<double> softest_lin;
+        std::vector<double> softest_qlm;
+        bool has_softest_qlm = false;
         std::vector<std::vector<double>> loc_modes_K; // precomputed local_cage_mode(ranked[r], 0)
     };
     std::vector<MinCache> caches;
@@ -1565,6 +1570,18 @@ void analyze_single_glass(const System& sys, double Tf, int glass_id, uint64_t s
         for (int r = 0; r < Kloc; ++r) {
             mc.loc_modes_K[r].assign(&Umat[(size_t)r * mc.H.dim], &Umat[(size_t)r * mc.H.dim] + mc.H.dim);
             zero_com_and_normalize(N, mc.loc_modes_K[r]);
+        }
+        if (f_sel) {
+            mc.top1_cage_cubic = solve_cubic_mode(N, mc.cs, mc.H, mc.loc_modes_K[0], 40);
+            mc.has_softest_qlm = false;
+            for (int alpha = mc.H.n_zero; alpha < std::min(mc.H.dim, mc.H.n_zero + 300); ++alpha) {
+                auto v = mc.H.get_evec(alpha);
+                if (participation_ratio(N, v) < 0.1) {
+                    mc.softest_qlm = std::move(v);
+                    mc.has_softest_qlm = true;
+                    break;
+                }
+            }
         }
     };
     if (H0.valid_minimum) {
@@ -1710,6 +1727,67 @@ void analyze_single_glass(const System& sys, double Tf, int glass_id, uint64_t s
             if (wa1 > best_q4_wa1) { best_q4_wa1 = wa1; lib_a1_bq4 = &nm; }
         }
         double c_bq4_lib_a1 = lib_a1_bq4 ? overlap_c(rAB, lib_a1_bq4->pi) : 0.0;
+
+        if (f_sel) {
+            // Exact fine-quench largest mover a1_fine = argmax_i |r_B,i - r_A,i|
+            int a1_fine = -1; double best_d2 = -1.0;
+            for (int i = 0; i < N; ++i) {
+                double di2 = rAB[3*i]*rAB[3*i] + rAB[3*i+1]*rAB[3*i+1] + rAB[3*i+2]*rAB[3*i+2];
+                if (di2 > best_d2) { best_d2 = di2; a1_fine = i; }
+            }
+            int a1_eq_fine = (a1_fine == rec.a1) ? 1 : 0;
+            double c_loc_a1_fine = c_loc_a1, c_c3_a1_fine = c_bc3_a1;
+            if (!a1_eq_fine && a1_fine >= 0) {
+                auto u_fine = H.local_cage_mode(a1_fine, 0);
+                c_loc_a1_fine = overlap_c(rAB, u_fine);
+                auto nm_c3_fine = solve_cubic_mode(N, cs, H, u_fine, 40);
+                c_c3_a1_fine = overlap_c(rAB, nm_c3_fine.pi);
+            }
+            // Strictly unconditioned whole-glass single-vector first-minimum selection rules:
+            double c_lin_soft_qlm = mc->has_softest_qlm ? overlap_c(rAB, mc->softest_qlm) : c_lin_soft;
+            double c_loc_top1 = (!mc->loc_modes_K.empty()) ? overlap_c(rAB, mc->loc_modes_K[0]) : 0.0;
+            double c_bc3_top1_seed = mc->top1_cage_cubic.pi.empty() ? 0.0 : overlap_c(rAB, mc->top1_cage_cubic.pi);
+            const NonlinearMode *m_minV3 = nullptr, *m_minS3 = nullptr, *m_minKap3 = nullptr;
+            double best_V3 = 1e30, best_S3 = 1e30, best_K3 = 1e30;
+            for (const auto& nm : mc->c_lib) {
+                if (nm.V_barrier3 > 0.0 && nm.V_barrier3 < best_V3) { best_V3 = nm.V_barrier3; m_minV3 = &nm; }
+                if (nm.S_wkb3 > 0.0 && nm.S_wkb3 < best_S3) { best_S3 = nm.S_wkb3; m_minS3 = &nm; }
+                if (nm.kappa > 0.0 && nm.kappa < best_K3) { best_K3 = nm.kappa; m_minKap3 = &nm; }
+            }
+            const NonlinearMode *m_minKap4 = nullptr; double best_K4 = 1e30;
+            for (const auto& nm : mc->q_lib) {
+                if (nm.kappa > 0.0 && nm.kappa < best_K4) { best_K4 = nm.kappa; m_minKap4 = &nm; }
+            }
+            double c_bc3_minV3  = m_minV3   ? overlap_c(rAB, m_minV3->pi)   : 0.0;
+            double c_bc3_minS3  = m_minS3   ? overlap_c(rAB, m_minS3->pi)   : 0.0;
+            double c_bc3_minkap = m_minKap3 ? overlap_c(rAB, m_minKap3->pi) : 0.0;
+            double c_bq4_minkap = m_minKap4 ? overlap_c(rAB, m_minKap4->pi) : 0.0;
+            // Site-conditioned first-minimum anchor diagnostics at a1:
+            auto atom_w = [](const std::vector<double>& v, int idx) {
+                return v[3*idx]*v[3*idx] + v[3*idx+1]*v[3*idx+1] + v[3*idx+2]*v[3*idx+2];
+            };
+            double ov_loc_c3_a1 = overlap_c(u_a1_0, nm_c3_a1.pi);
+            double w_a1_loc = atom_w(u_a1_0, rec.a1);
+            double w_a1_c3  = atom_w(nm_c3_a1.pi, rec.a1);
+            int c3_main_is_a1 = (nm_c3_a1.main_atom == rec.a1) ? 1 : 0;
+            double ov_loc_q4_a1 = overlap_c(u_a1_0, nm_q4_a1.pi);
+            double w_a1_q4  = atom_w(nm_q4_a1.pi, rec.a1);
+            int q4_main_is_a1 = (nm_q4_a1.main_atom == rec.a1) ? 1 : 0;
+
+            (*f_sel) << glass_id << "," << rec.dw_id << "," << N << "," << Tf << ","
+                     << rec.a1 << "," << a1_fine << "," << a1_eq_fine << ","
+                     << rec.E_A << "," << rec.E_B << "," << rec.neb.V_b << "," << rec.neb.d_AB << ","
+                     << rec.neb.E_qs_Ar_chord << "," << (H.s_min[rec.a1]/smed) << "," << ((double)mc->rank_of[rec.a1]/N) << ","
+                     << c_lin_soft << "," << c_lin_soft_qlm << "," << c_single_c3 << ","
+                     << c_loc_top1 << "," << c_bc3_top1_seed << ","
+                     << c_bc3_minV3 << "," << c_bc3_minS3 << "," << c_bc3_minkap << "," << c_bq4_minkap << ","
+                     << c_loc_a1 << "," << c_bc3_a1 << "," << c_bq4_a1 << ","
+                     << c_loc_a1_fine << "," << c_c3_a1_fine << ","
+                     << ov_loc_c3_a1 << "," << w_a1_loc << "," << w_a1_c3 << "," << c3_main_is_a1 << ","
+                     << ov_loc_q4_a1 << "," << w_a1_q4 << "," << q4_main_is_a1 << ","
+                     << nm_c3_a1.kappa << "," << nm_c3_a1.V_barrier3 << "," << nm_c3_a1.S_wkb3 << "," << nm_c3_a1.neff << "\n";
+        }
+        if (sel_only) continue;
 
         // 6. Oracle upper bound (Khomenko Fig 7)
         auto orc3 = solve_cubic_mode(N, cs, H, rAB, 45);
@@ -1883,9 +1961,56 @@ int run_batch_job(int N, double Tf, int n_glasses, uint64_t seed, int n_burn, in
     return 0;
 }
 
+int run_blind_select_job(int N, double Tf, int n_glasses, uint64_t seed, int n_burn, int n_sep,
+                         int n_replicas, int n_cycles, double T_exp, int Nb_neb, int K_seeds,
+                         const std::string& out_csv) {
+    using Clock = std::chrono::steady_clock;
+    std::ofstream fa, fd;
+    std::ofstream fsel(out_csv);
+    fsel << "glass_id,dw_id,N,Tf,a1,a1_fine,a1_eq_fine,E_A,E_B,V_b,d_AB,E_qs_Ar_chord,a1_smin_rel,a1_smin_rank,"
+         << "c_lin_softest,c_lin_softest_qlm,c_single_seed_c3,c_loc_top1,c_bc3_top1_seed,"
+         << "c_bc3_minV3,c_bc3_minS3,c_bc3_minkap,c_bq4_minkap,"
+         << "c_loc_cage_a1,c_blind_c3_at_a1,c_blind_q4_at_a1,c_loc_cage_a1_fine,c_blind_c3_at_a1_fine,"
+         << "ov_loc_c3_a1,w_a1_in_loc_a1,w_a1_in_c3_a1,c3_a1_main_is_a1,"
+         << "ov_loc_q4_a1,w_a1_in_q4_a1,q4_a1_main_is_a1,a1c3_kappa,a1c3_V3,a1c3_Swkb3,a1c3_neff\n";
+
+    System sys; sys.init(N, seed);
+    double ad = 0, as = 0;
+    auto tb = Clock::now();
+    sys.run_swap_mc(0.30, 800, seed + 1, ad, as);
+    sys.run_swap_mc(Tf, n_burn, seed + 2, ad, as);
+    double t_burn = std::chrono::duration<double>(Clock::now() - tb).count();
+    std::cout << "BLIND_SELECT_START N=" << N << " Tf=" << Tf << " n_glasses=" << n_glasses
+              << " burn=" << n_burn << " (" << std::fixed << std::setprecision(1) << t_burn << "s)\n" << std::flush;
+
+    std::vector<double> prev_pos = sys.pos;
+    int zero_budget = 0;
+    for (int g = 0; g < n_glasses; ++g) {
+        double t_sw = 0.0, Fs_prev = 0.0;
+        if (g > 0) {
+            auto ts = Clock::now();
+            sys.run_swap_mc(Tf, n_sep, seed + 100 + g, ad, as);
+            Fs_prev = sys.compute_Fs(prev_pos, 7.0);
+            int extra = 0;
+            while (std::abs(Fs_prev) > 0.12 && extra < 5) {
+                ++extra;
+                sys.run_swap_mc(Tf, std::max(1000, n_sep / 2), seed + 500 + 17 * g + extra, ad, as);
+                Fs_prev = sys.compute_Fs(prev_pos, 7.0);
+            }
+            t_sw = std::chrono::duration<double>(Clock::now() - ts).count();
+            prev_pos = sys.pos;
+        }
+        analyze_single_glass(sys, Tf, g, seed + 10000ULL * (g + 1),
+                             n_replicas, n_cycles, T_exp, Nb_neb, K_seeds,
+                             fa, fd, nullptr, zero_budget, Fs_prev, t_sw, &fsel, true);
+        fsel.flush();
+    }
+    return 0;
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "Usage: " << argv[0] << " test | batch N Tf n_glasses seed n_burn n_sep n_rep n_cyc T_exp Nb K_seeds out_prefix neb_conv_budget\n";
+        std::cerr << "Usage: " << argv[0] << " test | batch N Tf n_glasses seed n_burn n_sep n_rep n_cyc T_exp Nb K_seeds out_prefix neb_conv_budget | blind_select N Tf n_glasses seed n_burn n_sep n_rep n_cyc T_exp Nb K_seeds out_csv\n";
         return 1;
     }
     std::string mode = argv[1];
@@ -1895,6 +2020,12 @@ int main(int argc, char** argv) {
             std::stoi(argv[2]), std::stod(argv[3]), std::stoi(argv[4]), std::stoull(argv[5]),
             std::stoi(argv[6]), std::stoi(argv[7]), std::stoi(argv[8]), std::stoi(argv[9]),
             std::stod(argv[10]), std::stoi(argv[11]), std::stoi(argv[12]), argv[13], std::stoi(argv[14]));
+    }
+    if (mode == "blind_select" && argc >= 14) {
+        return run_blind_select_job(
+            std::stoi(argv[2]), std::stod(argv[3]), std::stoi(argv[4]), std::stoull(argv[5]),
+            std::stoi(argv[6]), std::stoi(argv[7]), std::stoi(argv[8]), std::stoi(argv[9]),
+            std::stod(argv[10]), std::stoi(argv[11]), std::stoi(argv[12]), argv[13]);
     }
     std::cerr << "Invalid args.\n";
     return 1;

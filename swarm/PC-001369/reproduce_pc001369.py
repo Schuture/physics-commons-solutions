@@ -4,7 +4,7 @@ Single-core end-to-end verification and reproduction script for PC-001369.
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \\
-      python3 submission/PC-001369/reproduce_pc001369.py [--regen-figures] [--skip-sim-smoke]
+      python3 reproduce_pc001369.py [--regen-figures] [--skip-sim-smoke]
 
 What it verifies (single CPU core, ~90-120s total):
   1. Compiles glass_tls_engine.cpp (-O3 -std=c++17 -llapack -lopenblas) into ./.tmp/pc1369_repro/.
@@ -61,6 +61,13 @@ OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 bash -c '
   $E batch 1000 0.062 16 31001 10000 5000 3 220 0.046 16 45 $D/N1000_Tf0062 12 &&
   $E batch 1500 0.062  1 32001 10000 5000 3 220 0.046 16 45 $D/N1500_Tf0062 0
 '
+# Supplementary first-minimum-only selection tables at N=1000 (exact same seeds):
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 bash -c '
+  E=./glass_tls_engine; D=data; mkdir -p $D
+  $E blind_select 1000 0.092  6 11001  3000 1200 3 220 0.028 16 45 $D/N1000_Tf0092_first_min_sel.csv &&
+  $E blind_select 1000 0.070  7 21001  6000 3000 3 220 0.036 16 45 $D/N1000_Tf0070_first_min_sel.csv &&
+  $E blind_select 1000 0.062 16 31001 10000 5000 3 220 0.046 16 45 $D/N1000_Tf0062_first_min_sel.csv
+'
 """
 
 def run_cmd(cmd, env):
@@ -94,9 +101,9 @@ def schrodinger_grid_check():
 
 def main():
     parser = argparse.ArgumentParser(description="Reproduce and verify PC-001369 results.")
-    parser.add_argument("--regen-figures", action="store_true", help="Regenerate PNG figures in submission/PC-001369/")
+    parser.add_argument("--regen-figures", action="store_true", help="Regenerate PNG figures in this folder")
     parser.add_argument("--skip-sim-smoke", action="store_true", help="Skip 1-glass fresh simulation smoke test")
-    parser.add_argument("--print-full-regen", action="store_true", help="Print full 98-glass regeneration commands and exit")
+    parser.add_argument("--print-full-regen", action="store_true", help="Print full 69-glass regeneration commands and exit")
     args = parser.parse_args()
 
     if args.print_full_regen:
@@ -163,7 +170,16 @@ def main():
              r_new["task2a_directions"]["N1000_all"]["c_blind_c3_at_a1"]["median"]),
             ("N1000 push_loc_hits_B", r_ref["valley_curvature_and_pushoff"]["push_loc_hits_B_rate"][0],
              r_new["valley_curvature_and_pushoff"]["push_loc_hits_B_rate"][0]),
+            ("N1000 LGO-CV ratio selector", r_ref["first_min_selection"]["site_cond_lgo_cv_stiffness_ratio"]["N1000"]["median"],
+             r_new["first_min_selection"]["site_cond_lgo_cv_stiffness_ratio"]["N1000"]["median"]),
         ]
+        if "uncond_whole_glass_1vec_N1000" in r_ref.get("first_min_selection", {}):
+            checks.append(("N1000 uncond c_loc_top1",
+                           r_ref["first_min_selection"]["uncond_whole_glass_1vec_N1000"]["c_loc_top1"]["median"],
+                           r_new["first_min_selection"]["uncond_whole_glass_1vec_N1000"]["c_loc_top1"]["median"]))
+            checks.append(("N1000 anchor rule main_atom==a1",
+                           r_ref["first_min_selection"]["site_cond_zero_param_anchor_N1000"]["c_sel_main_atom_a1"]["median"],
+                           r_new["first_min_selection"]["site_cond_zero_param_anchor_N1000"]["c_sel_main_atom_a1"]["median"]))
         for name, v1, v2 in checks:
             assert abs(v1 - v2) < 1e-9, f"Mismatch on {name}: ref={v1} vs repro={v2}"
         print("\n  Exact bit-for-bit numerical match against results_summary.json PASSED!")

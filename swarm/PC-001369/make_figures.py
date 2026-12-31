@@ -77,31 +77,51 @@ def make_figs(data_dir, out_dir):
     # Panel B: CDF of 3N direction overlap c = |r_AB . u| / |r_AB| at N=1000
     ax = axes[1]
     methods = [
-        ("c_single_seed_c3", "Khomenko blind 1-seed cubic", "#888888", ":"),
-        ("c_lin_best_all", "Best of all $3N$ linear modes", "#1f77b4", "--"),
-        ("c_blind_c3_best", "Blind cubic library ($K=45$)", "#9467bd", ":"),
-        ("c_blind_c3_at_a1", "Site-cond. cubic at $a_1$", "#ff7f0e", "-."),
-        ("c_loc_cage_a1", "Site-cond. Schur $\\mathbf{u}_{a_1}^{\\rm loc}$", "#2ca02c", "-"),
+        ("c_single_seed_c3", "Khomenko 1-seed cubic (uncond. 1-vec)", "#888888", ":"),
+        ("c_lin_best_all", "Best of all $3N$ linear (coverage)", "#1f77b4", "--"),
+        ("c_blind_c3_best", "Blind-seeded cubic $K=45$ (coverage)", "#9467bd", ":"),
+        ("c_blind_c3_at_a1", "Site-cond. cubic at $a_1$ (1-vec)", "#ff7f0e", "-."),
+        ("c_loc_cage_a1", "Site-cond. Schur $\\mathbf{u}_{a_1}^{\\rm loc}$ (1-vec)", "#2ca02c", "-"),
         ("c_oracle_c3", "Oracle cubic bound (Khomenko)", "#d62728", "--"),
     ]
     for col, lbl, clr, ls in methods:
         vals = np.sort(d1000[col].to_numpy())
         cdf = np.linspace(0, 1, len(vals))
         ax.plot(vals, cdf, ls, color=clr, lw=2.0, label=f"{lbl} (med={np.median(vals):.2f})")
+    sel_files = _glob_csv_or_gz(data_dir, "first_min_sel")
+    if sel_files:
+        slist = []
+        for sf in sel_files:
+            sdf = pd.read_csv(sf)
+            if len(sdf) > 0:
+                base = os.path.basename(sf).replace(".gz", "").replace("_first_min_sel.csv", "")
+                sdf["gkey"] = base + "_g" + sdf["glass_id"].astype(str)
+                slist.append(sdf)
+        if slist:
+            sdf_all = pd.concat(slist, ignore_index=True).sort_values(["gkey", "dw_id"]).reset_index(drop=True)
+            sdf_all["_ea_r"] = sdf_all["E_A"].round(4); sdf_all["_eb_r"] = sdf_all["E_B"].round(4)
+            sdf_all["_vb_r"] = sdf_all["V_b"].round(5); sdf_all["_dab_r"] = sdf_all["d_AB"].round(4)
+            sdf_all = sdf_all.drop_duplicates(subset=["gkey", "_ea_r", "_eb_r", "_vb_r", "_dab_r"], keep="first")
+            s1000 = sdf_all[sdf_all["N"] == 1000]
+            if len(s1000) > 0:
+                anchor = np.where(s1000["c3_a1_main_is_a1"] == 1, s1000["c_blind_c3_at_a1"], s1000["c_loc_cage_a1"])
+                vals_a = np.sort(anchor)
+                ax.plot(vals_a, np.linspace(0, 1, len(vals_a)), "-", color="#111111", lw=1.8,
+                        label=f"Site-cond. 1st-min anchor at $a_1$ (1-vec, med={np.median(vals_a):.2f})")
     ax.set_xlabel(r"3N direction overlap $c = |\mathbf{r}_{AB}\cdot\hat{\mathbf{u}}|/|\mathbf{r}_{AB}|$")
     ax.set_ylabel("Cumulative fraction of DWs")
-    ax.set_title("(b) Direction overlap: blind vs site-cond. ($N=1000$)")
-    ax.legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=7.6)
+    ax.set_title("(b) Direction overlap: prediction vs coverage ($N=1000$)")
+    ax.legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=6.9)
     ax.grid(alpha=0.25)
 
     # Panel C: Finite-size scaling (N = 500, 1000, 1500): phonon hybridization destroys linear modes, NOT local/NQM!
     ax = axes[2]
     Ns = sorted(dws["N"].unique())
     for col, lbl, clr, mk in [
-        ("c_lin_best_all", "Best linear eigenmode", "#1f77b4", "s"),
-        ("c_single_seed_c3", "Khomenko 1-seed cubic", "#888888", "^"),
-        ("c_blind_c3_at_a1", "Site-cond. cubic at $a_1$", "#ff7f0e", "D"),
-        ("c_loc_cage_a1", "Site-cond. Schur $\\mathbf{u}_{a_1}^{\\rm loc}$", "#2ca02c", "o"),
+        ("c_lin_best_all", "Best linear mode ($3N$ coverage)", "#1f77b4", "s"),
+        ("c_single_seed_c3", "Khomenko 1-seed cubic (uncond. 1-vec)", "#888888", "^"),
+        ("c_blind_c3_at_a1", "Site-cond. cubic at $a_1$ (1-vec)", "#ff7f0e", "D"),
+        ("c_loc_cage_a1", "Site-cond. Schur $\\mathbf{u}_{a_1}^{\\rm loc}$ (1-vec)", "#2ca02c", "o"),
         ("c_oracle_c3", "Oracle cubic upper bound", "#d62728", "v"),
     ]:
         meds, lo_e, hi_e = [], [], []
@@ -140,10 +160,10 @@ def make_figs(data_dir, out_dir):
     ax.legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=8.0)
     ax.grid(alpha=0.25)
 
-    # Panel B: MEP curvature c(r_12, r_AB) vs blind direction overlap c_loc_cage_a1 & c_blind_c3_at_a1
+    # Panel B: MEP curvature c(r_12, r_AB) vs site-conditioned Schur & linear 3N coverage
     ax = axes[1]
-    ax.scatter(d1000["c_r12_rAB"], d1000["c_loc_cage_a1"], s=14, alpha=0.5, color="#2ca02c", label="Schur cage $\\mathbf{u}_{a_1}^{\\rm loc}$")
-    ax.scatter(d1000["c_r12_rAB"], d1000["c_lin_best_all"], s=12, alpha=0.35, color="#1f77b4", label="Best linear eigenmode")
+    ax.scatter(d1000["c_r12_rAB"], d1000["c_loc_cage_a1"], s=14, alpha=0.5, color="#2ca02c", label="Site-cond. Schur $\\mathbf{u}_{a_1}^{\\rm loc}$")
+    ax.scatter(d1000["c_r12_rAB"], d1000["c_lin_best_all"], s=12, alpha=0.35, color="#1f77b4", label="Best linear mode ($3N$ cov.)")
     s1 = d1000[d1000["is_s1"] == 1]
     if len(s1):
         ax.scatter(s1["c_r12_rAB"], s1["c_loc_cage_a1"], s=45, edgecolor="k", color="crimson", zorder=5, label="Active S1 TLS (Schur)")

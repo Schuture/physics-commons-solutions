@@ -420,33 +420,34 @@ def analyze(data_dir, out_json):
     results["task1b_tls_vs_dw"] = task1b_res
 
     # ------------------------------------------------------------------
-    # 5. TASK 2A: DIRECTION PREDICTION (r_AB & r_AS) — BASELINES vs NEW METHODS
+    # 5. TASK 2A: DIRECTION PREDICTION vs COVERAGE (r_AB & r_AS)
     # ------------------------------------------------------------------
     print("\n" + "=" * 80)
     print("5. TASK 2A: DISPLACEMENT DIRECTION OVERLAP c = |r_AB . u| / |r_AB| (N=1000)")
+    print("   (Strictly separating 1-vector prediction from max-over-set library coverage)")
     print("=" * 80)
     dir_cols = [
-        ("NEB initial tangent r_12 (ref)", "c_r12_rAB"),
-        ("Linear softest mode (Khomenko)", "c_lin_softest"),
-        ("Single-seed cubic (Khomenko Fig 8)", "c_single_seed_c3"),
-        ("Single linear QLM at a1 (zero-sel)", "c_lin_at_a1"),
-        ("Curved linear QLM at a1 (+eta)", "c_lin_curv_at_a1"),
-        ("Best linear QLM (PR<0.1)", "c_lin_best_qlm"),
-        ("Best linear QLM curved (+eta)", "c_lin_best_qlm_curv"),
-        ("Best of ALL 3N linear modes", "c_lin_best_all"),
-        ("NEW: Single Schur cage u_a1 (0-sel)", "c_loc_cage_a1"),
-        ("NEW: Schur cage 3-axis at a1", "c_loc_cage_a1_best3"),
-        ("NEW: Single blind cubic at a1 (0-sel)", "c_blind_c3_at_a1"),
-        ("NEW: Single blind quartic at a1 (0-sel)", "c_blind_q4_at_a1"),
-        ("NEW: Blind library cubic on a1 (0-sel)", "c_bc3_lib_a1"),
-        ("NEW: Blind library quartic on a1 (0-sel)", "c_bq4_lib_a1"),
-        ("NEW: Blind multi-seed Schur K=45", "c_loc_Kall"),
-        ("NEW: Blind multi-seed cubic K=45", "c_blind_c3_best"),
-        ("NEW: Blind multi-seed quartic K=45", "c_blind_q4_best"),
-        ("NEW: Blind hybrid (Schur+C3+Q4) K=45", "c_hybrid_blind_lib"),
-        ("NEW: Single-site hybrid at a1", "c_hybrid_at_a1"),
-        ("Oracle cubic upper bound (Khomenko F7)", "c_oracle_c3"),
-        ("Oracle quartic upper bound", "c_oracle_q4"),
+        ("NEB initial tangent r_12 (two-min ref)", "c_r12_rAB"),
+        ("Softest linear mode (uncond. 1-vec)", "c_lin_softest"),
+        ("1-seed cubic from softest lin. (uncond. 1-vec, Khomenko F8)", "c_single_seed_c3"),
+        ("Linear QLM at a1 (site-cond. 1-vec)", "c_lin_at_a1"),
+        ("Curved linear QLM at a1 (+eta, site-cond. 1-vec)", "c_lin_curv_at_a1"),
+        ("Best linear QLM (coverage: max over QLMs)", "c_lin_best_qlm"),
+        ("Curved best linear QLM (coverage)", "c_lin_best_qlm_curv"),
+        ("Best of ALL 3N linear modes (coverage: max over 3N)", "c_lin_best_all"),
+        ("Schur dipole u_a1 (site-cond. 1-vec)", "c_loc_cage_a1"),
+        ("Schur 3-axis at a1 (site-cond. coverage: max of 3)", "c_loc_cage_a1_best3"),
+        ("Cubic NQM seeded from u_a1 (site-cond. 1-vec)", "c_blind_c3_at_a1"),
+        ("Quartic NQM seeded from u_a1 (site-cond. 1-vec)", "c_blind_q4_at_a1"),
+        ("Blind cubic lib max-weight on a1 (site-cond. 1-vec)", "c_bc3_lib_a1"),
+        ("Blind quartic lib max-weight on a1 (site-cond. 1-vec)", "c_bq4_lib_a1"),
+        ("Blind-seeded Schur K=45 (coverage: max over 45)", "c_loc_Kall"),
+        ("Blind-seeded cubic K=45 (coverage: max over lib)", "c_blind_c3_best"),
+        ("Blind-seeded quartic K=45 (coverage: max over lib)", "c_blind_q4_best"),
+        ("Blind-seeded hybrid K=45 (coverage: max over 3 libs)", "c_hybrid_blind_lib"),
+        ("Best of {u_a1, C3_a1, Q4_a1} (site-cond. coverage: max of 3)", "c_hybrid_at_a1"),
+        ("Oracle cubic bound (seeded from r_AB, Khomenko F7)", "c_oracle_c3"),
+        ("Oracle quartic bound (seeded from r_AB)", "c_oracle_q4"),
     ]
     dir_res = {"N1000_all": {}, "N1000_S1_TLS": {}, "All_N_S1_TLS": {}, "by_Tf_N1000": {}, "by_N": {}, "K_convergence": {}}
     for grp_name, sub in [("N1000_all", d1000), ("N1000_S1_TLS", d1000[d1000["is_s1_chord"] == 1]),
@@ -518,8 +519,8 @@ def analyze(data_dir, out_json):
               f"C3_a1={row['c_blind_c3_at_a1'][0]:.3f}  C3_lib={row['c_blind_c3_best'][0]:.3f}  "
               f"Orc_C3={row['c_oracle_c3'][0]:.3f}  pushLoc={100*row['push_loc_hits_B'][0]:.1f}%")
 
-    # Seed-count K convergence table (K = 10, 25, 45) on N=1000
-    print("\n  Seed-count K convergence (N=1000, medians):")
+    # Seed-count K convergence table (K = 10, 25, 45) on N=1000 (library coverage, not prediction)
+    print("\n  Seed-count K library-coverage convergence (N=1000, medians of max overlap with r_AB):")
     for fam, cols_k in [
         ("Schur_cage", [("K=10", "c_loc_K10"), ("K=25", "c_loc_K25"), ("K=45", "c_loc_Kall")]),
         ("Cubic_NQM",  [("K=10", "c_bc3_K10"), ("K=25", "c_bc3_K25"), ("K=45", "c_blind_c3_best")]),
@@ -535,6 +536,180 @@ def analyze(data_dir, out_json):
         print(f"    {fam:12s}: " + "  |  ".join(parts))
 
     results["task2a_directions"] = dir_res
+
+    # ------------------------------------------------------------------
+    # 5B. STRICTLY FIRST-MINIMUM-ONLY SELECTION RULES (UNCONDITIONED & SITE-CONDITIONED)
+    # ------------------------------------------------------------------
+    print("\n" + "=" * 80)
+    print("5B. FIRST-MINIMUM-ONLY SELECTION RULES (ZERO r_AB OVERLAP SELECTION)")
+    print("=" * 80)
+    fms_res = {"site_cond_lgo_cv_stiffness_ratio": {}}
+    # (i) Site-conditioned 1-feature LGO CV selector on log(a1c3_kappa / a1_smin_rel) from bundled dws
+    dws["log_kap_smin_ratio"] = np.log(np.clip(dws["a1c3_kappa"] / np.clip(dws["a1_smin_rel"], 1e-6, 1e6), 1e-6, 1e6))
+    for grp_lbl, sub_df in [("N1000", dws[dws["N"] == 1000].copy().reset_index(drop=True)),
+                            ("N500", dws[dws["N"] == 500].copy().reset_index(drop=True)),
+                            ("All_N", dws.copy().reset_index(drop=True))]:
+        gkf_s = GroupKFold(n_splits=5)
+        X1 = sub_df[["log_kap_smin_ratio"]].to_numpy()
+        y_w = (sub_df["c_blind_c3_at_a1"] > sub_df["c_loc_cage_a1"]).astype(int).to_numpy()
+        chosen = np.zeros(len(sub_df))
+        pick_c3 = np.zeros(len(sub_df), dtype=int)
+        for tr_i, te_i in gkf_s.split(X1, y_w, sub_df["gkey"].to_numpy()):
+            clf = make_pipeline(StandardScaler(), LogisticRegression(C=1.0))
+            clf.fit(X1[tr_i], y_w[tr_i])
+            pred = clf.predict(X1[te_i])
+            pick_c3[te_i] = pred
+            chosen[te_i] = np.where(pred == 1, sub_df["c_blind_c3_at_a1"].to_numpy()[te_i],
+                                    sub_df["c_loc_cage_a1"].to_numpy()[te_i])
+        sub_df["_c_sel"] = chosen
+        med, lo, hi = bootstrap_glass_stat(sub_df, "_c_sel", np.median)
+        mean, mlo, mhi = bootstrap_glass_stat(sub_df, "_c_sel", np.mean)
+        diff = chosen - sub_df["c_loc_cage_a1"].to_numpy()
+        _, p_w = stats.wilcoxon(diff) if (diff != 0).sum() > 5 else (np.nan, np.nan)
+        rho_r, p_r = stats.spearmanr(sub_df["log_kap_smin_ratio"],
+                                     sub_df["c_blind_c3_at_a1"] - sub_df["c_loc_cage_a1"])
+        fms_res["site_cond_lgo_cv_stiffness_ratio"][grp_lbl] = {
+            "n": int(len(sub_df)),
+            "median": med, "med_ci": [lo, hi], "mean": mean, "mean_ci": [mlo, mhi],
+            "frac_gt_0.5": float((chosen > 0.5).mean()), "frac_gt_0.7": float((chosen > 0.7).mean()),
+            "frac_pick_c3": float(pick_c3.mean()),
+            "wilcoxon_p_vs_schur": float(p_w),
+            "spearman_ratio_vs_c3_minus_schur": float(rho_r), "spearman_p": float(p_r),
+        }
+        print(f"  Site-cond. LGO-CV ratio selector [{grp_lbl:5s}]: med={med:.4f} [{lo:.4f},{hi:.4f}] "
+              f"mean={mean:.4f} (>0.5:{100*(chosen>0.5).mean():.1f}% >0.7:{100*(chosen>0.7).mean():.1f}%, "
+              f"pick_C3={100*pick_c3.mean():.1f}%, Wilcoxon vs Schur p={p_w:.2e})")
+        if grp_lbl == "All_N":
+            s1_sub = sub_df[sub_df["is_s1_chord"] == 1]
+            s1_med, s1_lo, s1_hi = bootstrap_glass_stat(s1_sub, "_c_sel", np.median)
+            fms_res["site_cond_lgo_cv_stiffness_ratio"]["All_N_S1_TLS"] = {
+                "n": int(len(s1_sub)), "median": s1_med, "med_ci": [s1_lo, s1_hi],
+                "mean": float(s1_sub["_c_sel"].mean()),
+                "frac_gt_0.5": float((s1_sub["_c_sel"] > 0.5).mean()),
+                "frac_gt_0.7": float((s1_sub["_c_sel"] > 0.7).mean()),
+            }
+            print(f"  Site-cond. LGO-CV ratio selector [S1_TLS]: med={s1_med:.4f} [{s1_lo:.4f},{s1_hi:.4f}] "
+                  f"(>0.5:{100*(s1_sub['_c_sel']>0.5).mean():.1f}% >0.7:{100*(s1_sub['_c_sel']>0.7).mean():.1f}%)")
+
+    # Cross-Tf OOD check at N=1000: train selector on Tf=0.092+0.070, test on ultrastable Tf=0.062
+    d1000_s = dws[dws["N"] == 1000].copy().reset_index(drop=True)
+    tr_s = (d1000_s["Tf"] > 0.065).to_numpy()
+    te_s = (d1000_s["Tf"] < 0.065).to_numpy()
+    y_w1 = (d1000_s["c_blind_c3_at_a1"] > d1000_s["c_loc_cage_a1"]).astype(int).to_numpy()
+    clf_ood = make_pipeline(StandardScaler(), LogisticRegression(C=1.0))
+    clf_ood.fit(d1000_s.loc[tr_s, ["log_kap_smin_ratio"]], y_w1[tr_s])
+    p_ood = clf_ood.predict(d1000_s.loc[te_s, ["log_kap_smin_ratio"]])
+    sub_ood = d1000_s.loc[te_s].copy()
+    sub_ood["_c_ood"] = np.where(p_ood == 1, sub_ood["c_blind_c3_at_a1"], sub_ood["c_loc_cage_a1"])
+    om, olo, ohi = bootstrap_glass_stat(sub_ood, "_c_ood", np.median)
+    fms_res["site_cond_lgo_cv_stiffness_ratio"]["N1000_OOD_092_070_to_062"] = {
+        "n": int(len(sub_ood)), "median": om, "med_ci": [olo, ohi],
+        "mean": float(sub_ood["_c_ood"].mean()),
+        "schur_median": float(sub_ood["c_loc_cage_a1"].median()),
+        "cubic_median": float(sub_ood["c_blind_c3_at_a1"].median()),
+    }
+    print(f"  Site-cond. OOD ratio selector (0.092+0.070->0.062): Schur={sub_ood['c_loc_cage_a1'].median():.4f} -> Sel={om:.4f} [{olo:.4f},{ohi:.4f}]")
+
+    # (ii) Load auxiliary first_min_sel tables (if present) for unconditioned 1-vec rules, zero-param anchor rule, & fine-a1 audit
+    sel_files = _glob_csv_or_gz(data_dir, "first_min_sel")
+    if sel_files:
+        sel_list = []
+        for f in sel_files:
+            df = pd.read_csv(f)
+            if len(df) > 0:
+                base = os.path.basename(f).replace(".gz", "").replace("_first_min_sel.csv", "")
+                df["batch"] = base
+                df["gkey"] = base + "_g" + df["glass_id"].astype(str)
+                sel_list.append(df)
+        sel_df = pd.concat(sel_list, ignore_index=True).sort_values(["gkey", "dw_id"]).reset_index(drop=True)
+        sel_df["_ea_r"] = sel_df["E_A"].round(4); sel_df["_eb_r"] = sel_df["E_B"].round(4)
+        sel_df["_vb_r"] = sel_df["V_b"].round(5); sel_df["_dab_r"] = sel_df["d_AB"].round(4)
+        sel_df = sel_df.drop_duplicates(subset=["gkey", "_ea_r", "_eb_r", "_vb_r", "_dab_r"], keep="first").drop(
+            columns=["_ea_r", "_eb_r", "_vb_r", "_dab_r"]).reset_index(drop=True)
+        sel_1000 = sel_df[sel_df["N"] == 1000].copy().reset_index(drop=True)
+        print(f"\n  Loaded first_min_sel benchmark: {len(sel_1000)} unique DWs across {sel_1000['gkey'].nunique()} N=1000 glasses.")
+
+        uncond_rules = [
+            ("Softest linear eigenmode (min lambda)", "c_lin_softest"),
+            ("Softest linear QLM (PR<0.1, min lambda)", "c_lin_softest_qlm"),
+            ("1-seed cubic from softest lin. (Khomenko F8)", "c_single_seed_c3"),
+            ("Softest Schur cage rank-0 (min s_min)", "c_loc_top1"),
+            ("Cubic NQM from rank-0 softest cage", "c_bc3_top1_seed"),
+            ("Blind cubic library min barrier V_3", "c_bc3_minV3"),
+            ("Blind cubic library min action S_WKB^(3)", "c_bc3_minS3"),
+            ("Blind cubic library min stiffness kappa", "c_bc3_minkap"),
+            ("Blind quartic library min stiffness kappa", "c_bq4_minkap"),
+        ]
+        fms_res["uncond_whole_glass_1vec_N1000"] = {}
+        print("  Unconditioned whole-glass 1-vector first-minimum selection rules (N=1000, zero knowledge of a1 or r_B):")
+        for lbl, col in uncond_rules:
+            med, lo, hi = bootstrap_glass_stat(sel_1000, col, np.median)
+            mean, mlo, mhi = bootstrap_glass_stat(sel_1000, col, np.mean)
+            f50 = float((sel_1000[col] > 0.5).mean())
+            f70 = float((sel_1000[col] > 0.7).mean())
+            fms_res["uncond_whole_glass_1vec_N1000"][col] = {
+                "label": lbl, "median": med, "med_ci": [lo, hi],
+                "mean": mean, "mean_ci": [mlo, mhi], "frac_gt_0.5": f50, "frac_gt_0.7": f70,
+            }
+            print(f"    {lbl:44s}: med={med:.3f} [{lo:.3f},{hi:.3f}] mean={mean:.3f} (>0.5:{100*f50:4.1f}% >0.7:{100*f70:4.1f}%)")
+
+        # Per-glass one-shot unconditioned hit rate (does the 1 chosen vector match >=1 DW in that glass?)
+        fms_res["uncond_per_glass_oneshot_N1000"] = {}
+        print("  Per-glass one-shot unconditioned hit rate (29 N=1000 glasses; max overlap over DWs in glass):")
+        for lbl, col in uncond_rules:
+            gmax = sel_1000.groupby("gkey")[col].max()
+            n_g = int(len(gmax))
+            h50 = int((gmax > 0.5).sum())
+            h70 = int((gmax > 0.7).sum())
+            fms_res["uncond_per_glass_oneshot_N1000"][col] = {
+                "label": lbl, "n_glasses": n_g, "glass_best_median": float(gmax.median()),
+                "n_hit_gt_0.5": h50, "frac_hit_gt_0.5": float(h50 / n_g),
+                "n_hit_gt_0.7": h70, "frac_hit_gt_0.7": float(h70 / n_g),
+            }
+            print(f"    {lbl:44s}: glass_med={gmax.median():.3f}, hit>=1 DW >0.5: {h50:2d}/{n_g} ({100*h50/n_g:4.1f}%), >0.7: {h70:2d}/{n_g} ({100*h70/n_g:4.1f}%)")
+
+        # Zero-parameter physical anchor selection rules at a1 (strictly from r_A, zero training, zero r_AB selection)
+        sel_1000["c_sel_main_atom_a1"] = np.where(sel_1000["c3_a1_main_is_a1"] == 1,
+                                                  sel_1000["c_blind_c3_at_a1"], sel_1000["c_loc_cage_a1"])
+        sel_1000["c_sel_ov05_a1"] = np.where(sel_1000["ov_loc_c3_a1"] >= 0.5,
+                                             sel_1000["c_blind_c3_at_a1"], sel_1000["c_loc_cage_a1"])
+        sel_1000["c_sel_ov07_a1"] = np.where(sel_1000["ov_loc_c3_a1"] >= 0.7,
+                                             sel_1000["c_blind_c3_at_a1"], sel_1000["c_loc_cage_a1"])
+        fms_res["site_cond_zero_param_anchor_N1000"] = {}
+        print("  Zero-parameter physical anchor selection rules at a1 (N=1000, strictly from r_A):")
+        for lbl, col, mask_col in [
+            ("Anchor rule: cubic if main_atom(pi3)==a1 else u_a1", "c_sel_main_atom_a1", sel_1000["c3_a1_main_is_a1"] == 1),
+            ("Seed-overlap rule: cubic if |u_a1.pi3|>=0.5 else u_a1", "c_sel_ov05_a1", sel_1000["ov_loc_c3_a1"] >= 0.5),
+            ("Seed-overlap rule: cubic if |u_a1.pi3|>=0.7 else u_a1", "c_sel_ov07_a1", sel_1000["ov_loc_c3_a1"] >= 0.7),
+        ]:
+            med, lo, hi = bootstrap_glass_stat(sel_1000, col, np.median)
+            mean, mlo, mhi = bootstrap_glass_stat(sel_1000, col, np.mean)
+            diff = sel_1000[col].to_numpy() - sel_1000["c_loc_cage_a1"].to_numpy()
+            _, p_w = stats.wilcoxon(diff) if (diff != 0).sum() > 5 else (np.nan, np.nan)
+            f50 = float((sel_1000[col] > 0.5).mean())
+            f70 = float((sel_1000[col] > 0.7).mean())
+            fms_res["site_cond_zero_param_anchor_N1000"][col] = {
+                "label": lbl, "median": med, "med_ci": [lo, hi], "mean": mean, "mean_ci": [mlo, mhi],
+                "frac_gt_0.5": f50, "frac_gt_0.7": f70, "frac_pick_c3": float(mask_col.mean()),
+                "wilcoxon_p_vs_schur": float(p_w),
+            }
+            print(f"    {lbl:54s}: med={med:.4f} [{lo:.4f},{hi:.4f}] mean={mean:.4f} (>0.5:{100*f50:4.1f}% >0.7:{100*f70:4.1f}% pick_C3={100*mask_col.mean():.1f}% p={p_w:.2e})")
+
+        # Exact coarse-vs-fine a1 audit
+        eq_rate = float(sel_1000["a1_eq_fine"].mean())
+        m_loc_f, lo_lf, hi_lf = bootstrap_glass_stat(sel_1000, "c_loc_cage_a1_fine", np.median)
+        m_c3_f, lo_c3f, hi_c3f = bootstrap_glass_stat(sel_1000, "c_blind_c3_at_a1_fine", np.median)
+        fms_res["coarse_vs_fine_a1_audit_N1000"] = {
+            "n_dws": int(len(sel_1000)),
+            "n_exact_match": int(sel_1000["a1_eq_fine"].sum()),
+            "exact_match_rate": eq_rate,
+            "c_loc_cage_a1_fine_median": m_loc_f, "c_loc_cage_a1_fine_ci": [lo_lf, hi_lf],
+            "c_blind_c3_at_a1_fine_median": m_c3_f, "c_blind_c3_at_a1_fine_ci": [lo_c3f, hi_c3f],
+        }
+        print(f"  Coarse-vs-fine a1 audit (N=1000): {int(sel_1000['a1_eq_fine'].sum())}/{len(sel_1000)} ({100*eq_rate:.1f}%) exact match; "
+              f"at exact a1_fine: Schur med={m_loc_f:.4f} [{lo_lf:.4f},{hi_lf:.4f}], Cubic med={m_c3_f:.4f} [{lo_c3f:.4f},{hi_c3f:.4f}]")
+
+    results["first_min_selection"] = fms_res
 
     # ------------------------------------------------------------------
     # 6. VALLEY CURVATURE q_eff SOFTENING & PUSH-OFF DISCOVERY (THEOREM 1)

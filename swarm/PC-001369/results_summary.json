@@ -869,7 +869,7 @@
   "task2a_directions": {
     "N1000_all": {
       "c_r12_rAB": {
-        "label": "NEB initial tangent r_12 (ref)",
+        "label": "NEB initial tangent r_12 (two-min ref)",
         "median": 0.573394,
         "med_ci": [
           0.522681,
@@ -884,7 +884,7 @@
         "frac_gt_0.7": 0.3006535947712418
       },
       "c_lin_softest": {
-        "label": "Linear softest mode (Khomenko)",
+        "label": "Softest linear mode (uncond. 1-vec)",
         "median": 0.0958694,
         "med_ci": [
           0.06656429375,
@@ -899,7 +899,7 @@
         "frac_gt_0.7": 0.0457516339869281
       },
       "c_single_seed_c3": {
-        "label": "Single-seed cubic (Khomenko Fig 8)",
+        "label": "1-seed cubic from softest lin. (uncond. 1-vec, Khomenko F8)",
         "median": 0.0560079,
         "med_ci": [
           0.0378883,
@@ -914,7 +914,7 @@
         "frac_gt_0.7": 0.032679738562091505
       },
       "c_lin_at_a1": {
-        "label": "Single linear QLM at a1 (zero-sel)",
+        "label": "Linear QLM at a1 (site-cond. 1-vec)",
         "median": 0.144387,
         "med_ci": [
           0.103837,
@@ -929,7 +929,7 @@
         "frac_gt_0.7": 0.0392156862745098
       },
       "c_lin_curv_at_a1": {
-        "label": "Curved linear QLM at a1 (+eta)",
+        "label": "Curved linear QLM at a1 (+eta, site-cond. 1-vec)",
         "median": 0.125953,
         "med_ci": [
           0.0769692,
@@ -944,7 +944,7 @@
         "frac_gt_0.7": 0.0915032679738562
       },
       "c_lin_best_qlm": {
-        "label": "Best linear QLM (PR<0.1)",
+        "label": "Best linear QLM (coverage: max over QLMs)",
         "median": 0.216168,
         "med_ci": [
           0.165054,
@@ -959,7 +959,7 @@
         "frac_gt_0.7": 0.05228758169934641
       },
       "c_lin_best_qlm_curv": {
-        "label": "Best linear QLM curved (+eta)",
+        "label": "Curved best linear QLM (coverage)",
         "median": 0.166521,
         "med_ci": [
           0.1418455,
@@ -974,7 +974,7 @@
         "frac_gt_0.7": 0.0915032679738562
       },
       "c_lin_best_all": {
-        "label": "Best of ALL 3N linear modes",
+        "label": "Best of ALL 3N linear modes (coverage: max over 3N)",
         "median": 0.280812,
         "med_ci": [
           0.2523415375,
@@ -989,7 +989,7 @@
         "frac_gt_0.7": 0.058823529411764705
       },
       "c_loc_cage_a1": {
-        "label": "NEW: Single Schur cage u_a1 (0-sel)",
+        "label": "Schur dipole u_a1 (site-cond. 1-vec)",
         "median": 0.809302,
         "med_ci": [
           0.775819,
@@ -1004,7 +1004,7 @@
         "frac_gt_0.7": 0.7189542483660131
       },
       "c_loc_cage_a1_best3": {
-        "label": "NEW: Schur cage 3-axis at a1",
+        "label": "Schur 3-axis at a1 (site-cond. coverage: max of 3)",
         "median": 0.809302,
         "med_ci": [
           0.775819,
@@ -1019,7 +1019,7 @@
         "frac_gt_0.7": 0.7254901960784313
       },
       "c_blind_c3_at_a1": {
-        "label": "NEW: Single blind cubic at a1 (0-sel)",
+        "label": "Cubic NQM seeded from u_a1 (site-cond. 1-vec)",
         "median": 0.768386,
         "med_ci": [
           0.661119,
@@ -1034,7 +1034,7 @@
         "frac_gt_0.7": 0.5751633986928104
       },
       "c_blind_q4_at_a1": {
-        "label": "NEW: Single blind quartic at a1 (0-sel)",
+        "label": "Quartic NQM seeded from u_a1 (site-cond. 1-vec)",
         "median": 0.697697,
         "med_ci": [
           0.658172,
@@ -1049,7 +1049,7 @@
         "frac_gt_0.7": 0.49019607843137253
       },
       "c_bc3_lib_a1": {
-        "label": "NEW: Blind library cubic on a1 (0-sel)",
+        "label": "Blind cubic lib max-weight on a1 (site-cond. 1-vec)",
         "median": 0.415416,
         "med_ci": [
           0.264035,
@@ -1064,7 +1064,7 @@
         "frac_gt_0.7": 0.3660130718954248
       },
       "c_bq4_lib_a1": {
-        "label": "NEW: Blind library quartic on a1 (0-sel)",
+        "label": "Blind quartic lib max-weight on a1 (site-cond. 1-vec)",
         "median": 0.476932,
         "med_ci": [
           0.302684,
@@ -1079,7 +1079,7 @@
         "frac_gt_0.7": 0.3660130718954248
       },
       "c_loc_Kall": {
-        "label": "NEW: Blind multi-seed Schur K=45",
+        "label": "Blind-seeded Schur K=45 (coverage: max over 45)",
         "median": 0.720027,
         "med_ci": [
           0.563294,
@@ -1094,7 +1094,7 @@
         "frac_gt_0.7": 0.5098039215686274
       },
       "c_blind_c3_best": {
-        "label": "NEW: Blind multi-seed cubic K=45",
+        "label": "Blind-seeded cubic K=45 (coverage: max over lib)",
         "median": 0.509863,
         "med_ci": [
           0.408028,
@@ -1109,7 +1109,7 @@
         "frac_gt_0.7": 0.39869281045751637
       },
       "c_blind_q4_best": {
-        "label": "NEW: Blind multi-seed quartic K=45",
+        "label": "Blind-seeded quartic K=45 (coverage: max over lib)",
         "median": 0.551078,
         "med_ci": [
           0.41364,
@@ -1124,7 +1124,7 @@
         "frac_gt_0.7": 0.39215686274509803
       },
       "c_hybrid_blind_lib": {
-        "label": "NEW: Blind hybrid (Schur+C3+Q4) K=45",
+        "label": "Blind-seeded hybrid K=45 (coverage: max over 3 libs)",
         "median": 0.762152,
         "med_ci": [
           0.564919,
@@ -1139,7 +1139,7 @@
         "frac_gt_0.7": 0.5424836601307189
       },
       "c_hybrid_at_a1": {
-        "label": "NEW: Single-site hybrid at a1",
+        "label": "Best of {u_a1, C3_a1, Q4_a1} (site-cond. coverage: max of 3)",
         "median": 0.853492,
         "med_ci": [
           0.8116859999999999,
@@ -1154,7 +1154,7 @@
         "frac_gt_0.7": 0.7581699346405228
       },
       "c_oracle_c3": {
-        "label": "Oracle cubic upper bound (Khomenko F7)",
+        "label": "Oracle cubic bound (seeded from r_AB, Khomenko F7)",
         "median": 0.770185,
         "med_ci": [
           0.704445,
@@ -1169,7 +1169,7 @@
         "frac_gt_0.7": 0.5947712418300654
       },
       "c_oracle_q4": {
-        "label": "Oracle quartic upper bound",
+        "label": "Oracle quartic bound (seeded from r_AB)",
         "median": 0.721263,
         "med_ci": [
           0.684033,
@@ -1186,7 +1186,7 @@
     },
     "N1000_S1_TLS": {
       "c_r12_rAB": {
-        "label": "NEB initial tangent r_12 (ref)",
+        "label": "NEB initial tangent r_12 (two-min ref)",
         "median": 0.556038,
         "med_ci": [
           0.0304021,
@@ -1201,7 +1201,7 @@
         "frac_gt_0.7": 0.25
       },
       "c_lin_softest": {
-        "label": "Linear softest mode (Khomenko)",
+        "label": "Softest linear mode (uncond. 1-vec)",
         "median": 0.0883119,
         "med_ci": [
           0.0128436,
@@ -1216,7 +1216,7 @@
         "frac_gt_0.7": 0.0
       },
       "c_single_seed_c3": {
-        "label": "Single-seed cubic (Khomenko Fig 8)",
+        "label": "1-seed cubic from softest lin. (uncond. 1-vec, Khomenko F8)",
         "median": 0.0469637,
         "med_ci": [
           0.0142808,
@@ -1231,7 +1231,7 @@
         "frac_gt_0.7": 0.0
       },
       "c_lin_at_a1": {
-        "label": "Single linear QLM at a1 (zero-sel)",
+        "label": "Linear QLM at a1 (site-cond. 1-vec)",
         "median": 0.1031665,
         "med_ci": [
           0.0699964,
@@ -1246,7 +1246,7 @@
         "frac_gt_0.7": 0.0
       },
       "c_lin_curv_at_a1": {
-        "label": "Curved linear QLM at a1 (+eta)",
+        "label": "Curved linear QLM at a1 (+eta, site-cond. 1-vec)",
         "median": 0.09000075,
         "med_ci": [
           0.0668842,
@@ -1261,7 +1261,7 @@
         "frac_gt_0.7": 0.0
       },
       "c_lin_best_qlm": {
-        "label": "Best linear QLM (PR<0.1)",
+        "label": "Best linear QLM (coverage: max over QLMs)",
         "median": 0.132023,
         "med_ci": [
           0.111214,
@@ -1276,7 +1276,7 @@
         "frac_gt_0.7": 0.0
       },
       "c_lin_best_qlm_curv": {
-        "label": "Best linear QLM curved (+eta)",
+        "label": "Curved best linear QLM (coverage)",
         "median": 0.1208265,
         "med_ci": [
           0.0803206,
@@ -1291,7 +1291,7 @@
         "frac_gt_0.7": 0.0
       },
       "c_lin_best_all": {
-        "label": "Best of ALL 3N linear modes",
+        "label": "Best of ALL 3N linear modes (coverage: max over 3N)",
         "median": 0.20386100000000001,
         "med_ci": [
           0.141338,
@@ -1306,7 +1306,7 @@
         "frac_gt_0.7": 0.0
       },
       "c_loc_cage_a1": {
-        "label": "NEW: Single Schur cage u_a1 (0-sel)",
+        "label": "Schur dipole u_a1 (site-cond. 1-vec)",
         "median": 0.6694495,
         "med_ci": [
           0.192905,
@@ -1321,7 +1321,7 @@
         "frac_gt_0.7": 0.5
       },
       "c_loc_cage_a1_best3": {
-        "label": "NEW: Schur cage 3-axis at a1",
+        "label": "Schur 3-axis at a1 (site-cond. coverage: max of 3)",
         "median": 0.6694495,
         "med_ci": [
           0.20986,
@@ -1336,7 +1336,7 @@
         "frac_gt_0.7": 0.5
       },
       "c_blind_c3_at_a1": {
-        "label": "NEW: Single blind cubic at a1 (0-sel)",
+        "label": "Cubic NQM seeded from u_a1 (site-cond. 1-vec)",
         "median": 0.44043299999999996,
         "med_ci": [
           0.0142809,
@@ -1351,7 +1351,7 @@
         "frac_gt_0.7": 0.5
       },
       "c_blind_q4_at_a1": {
-        "label": "NEW: Single blind quartic at a1 (0-sel)",
+        "label": "Quartic NQM seeded from u_a1 (site-cond. 1-vec)",
         "median": 0.1431685,
         "med_ci": [
           0.00927159,
@@ -1366,7 +1366,7 @@
         "frac_gt_0.7": 0.0
       },
       "c_bc3_lib_a1": {
-        "label": "NEW: Blind library cubic on a1 (0-sel)",
+        "label": "Blind cubic lib max-weight on a1 (site-cond. 1-vec)",
         "median": 0.0695803,
         "med_ci": [
           0.00824147,
@@ -1381,7 +1381,7 @@
         "frac_gt_0.7": 0.0
       },
       "c_bq4_lib_a1": {
-        "label": "NEW: Blind library quartic on a1 (0-sel)",
+        "label": "Blind quartic lib max-weight on a1 (site-cond. 1-vec)",
         "median": 0.1131719,
         "med_ci": [
           0.00927139,
@@ -1396,7 +1396,7 @@
         "frac_gt_0.7": 0.0
       },
       "c_loc_Kall": {
-        "label": "NEW: Blind multi-seed Schur K=45",
+        "label": "Blind-seeded Schur K=45 (coverage: max over 45)",
         "median": 0.2544615,
         "med_ci": [
           0.140674,
@@ -1411,7 +1411,7 @@
         "frac_gt_0.7": 0.0
       },
       "c_blind_c3_best": {
-        "label": "NEW: Blind multi-seed cubic K=45",
+        "label": "Blind-seeded cubic K=45 (coverage: max over lib)",
         "median": 0.13614300000000001,
         "med_ci": [
           0.0299746,
@@ -1426,7 +1426,7 @@
         "frac_gt_0.7": 0.0
       },
       "c_blind_q4_best": {
-        "label": "NEW: Blind multi-seed quartic K=45",
+        "label": "Blind-seeded quartic K=45 (coverage: max over lib)",
         "median": 0.23127999999999999,
         "med_ci": [
           0.0314573,
@@ -1441,7 +1441,7 @@
         "frac_gt_0.7": 0.0
       },
       "c_hybrid_blind_lib": {
-        "label": "NEW: Blind hybrid (Schur+C3+Q4) K=45",
+        "label": "Blind-seeded hybrid K=45 (coverage: max over 3 libs)",
         "median": 0.25995999999999997,
         "med_ci": [
           0.140674,
@@ -1456,7 +1456,7 @@
         "frac_gt_0.7": 0.0
       },
       "c_hybrid_at_a1": {
-        "label": "NEW: Single-site hybrid at a1",
+        "label": "Best of {u_a1, C3_a1, Q4_a1} (site-cond. coverage: max of 3)",
         "median": 0.7501785,
         "med_ci": [
           0.192905,
@@ -1471,7 +1471,7 @@
         "frac_gt_0.7": 0.75
       },
       "c_oracle_c3": {
-        "label": "Oracle cubic upper bound (Khomenko F7)",
+        "label": "Oracle cubic bound (seeded from r_AB, Khomenko F7)",
         "median": 0.4404325,
         "med_ci": [
           0.0299729,
@@ -1486,7 +1486,7 @@
         "frac_gt_0.7": 0.5
       },
       "c_oracle_q4": {
-        "label": "Oracle quartic upper bound",
+        "label": "Oracle quartic bound (seeded from r_AB)",
         "median": 0.1867305,
         "med_ci": [
           0.00927145,
@@ -1503,7 +1503,7 @@
     },
     "All_N_S1_TLS": {
       "c_r12_rAB": {
-        "label": "NEB initial tangent r_12 (ref)",
+        "label": "NEB initial tangent r_12 (two-min ref)",
         "median": 0.594608,
         "med_ci": [
           0.366015,
@@ -1518,7 +1518,7 @@
         "frac_gt_0.7": 0.4117647058823529
       },
       "c_lin_softest": {
-        "label": "Linear softest mode (Khomenko)",
+        "label": "Softest linear mode (uncond. 1-vec)",
         "median": 0.113698,
         "med_ci": [
           0.0807085,
@@ -1533,7 +1533,7 @@
         "frac_gt_0.7": 0.0
       },
       "c_single_seed_c3": {
-        "label": "Single-seed cubic (Khomenko Fig 8)",
+        "label": "1-seed cubic from softest lin. (uncond. 1-vec, Khomenko F8)",
         "median": 0.0650977,
         "med_ci": [
           0.0262168,
@@ -1548,7 +1548,7 @@
         "frac_gt_0.7": 0.0
       },
       "c_lin_at_a1": {
-        "label": "Single linear QLM at a1 (zero-sel)",
+        "label": "Linear QLM at a1 (site-cond. 1-vec)",
         "median": 0.104393,
         "med_ci": [
           0.0423124,
@@ -1563,7 +1563,7 @@
         "frac_gt_0.7": 0.0
       },
       "c_lin_curv_at_a1": {
-        "label": "Curved linear QLM at a1 (+eta)",
+        "label": "Curved linear QLM at a1 (+eta, site-cond. 1-vec)",
         "median": 0.0900765,
         "med_ci": [
           0.0679459,
@@ -1578,7 +1578,7 @@
         "frac_gt_0.7": 0.0
       },
       "c_lin_best_qlm": {
-        "label": "Best linear QLM (PR<0.1)",
+        "label": "Best linear QLM (coverage: max over QLMs)",
         "median": 0.185769,
         "med_ci": [
           0.111214,
@@ -1593,7 +1593,7 @@
         "frac_gt_0.7": 0.0
       },
       "c_lin_best_qlm_curv": {
-        "label": "Best linear QLM curved (+eta)",
+        "label": "Curved best linear QLM (coverage)",
         "median": 0.146453,
         "med_ci": [
           0.0952,
@@ -1608,7 +1608,7 @@
         "frac_gt_0.7": 0.0
       },
       "c_lin_best_all": {
-        "label": "Best of ALL 3N linear modes",
+        "label": "Best of ALL 3N linear modes (coverage: max over 3N)",
         "median": 0.394171,
         "med_ci": [
           0.234759,
@@ -1623,7 +1623,7 @@
         "frac_gt_0.7": 0.0
       },
       "c_loc_cage_a1": {
-        "label": "NEW: Single Schur cage u_a1 (0-sel)",
+        "label": "Schur dipole u_a1 (site-cond. 1-vec)",
         "median": 0.739424,
         "med_ci": [
           0.66222,
@@ -1638,7 +1638,7 @@
         "frac_gt_0.7": 0.6470588235294118
       },
       "c_loc_cage_a1_best3": {
-        "label": "NEW: Schur cage 3-axis at a1",
+        "label": "Schur 3-axis at a1 (site-cond. coverage: max of 3)",
         "median": 0.739424,
         "med_ci": [
           0.66222,
@@ -1653,7 +1653,7 @@
         "frac_gt_0.7": 0.6470588235294118
       },
       "c_blind_c3_at_a1": {
-        "label": "NEW: Single blind cubic at a1 (0-sel)",
+        "label": "Cubic NQM seeded from u_a1 (site-cond. 1-vec)",
         "median": 0.308715,
         "med_ci": [
           0.12533826250000002,
@@ -1668,7 +1668,7 @@
         "frac_gt_0.7": 0.4117647058823529
       },
       "c_blind_q4_at_a1": {
-        "label": "NEW: Single blind quartic at a1 (0-sel)",
+        "label": "Quartic NQM seeded from u_a1 (site-cond. 1-vec)",
         "median": 0.209913,
         "med_ci": [
           0.1431685,
@@ -1683,7 +1683,7 @@
         "frac_gt_0.7": 0.23529411764705882
       },
       "c_bc3_lib_a1": {
-        "label": "NEW: Blind library cubic on a1 (0-sel)",
+        "label": "Blind cubic lib max-weight on a1 (site-cond. 1-vec)",
         "median": 0.253039,
         "med_ci": [
           0.151668,
@@ -1698,7 +1698,7 @@
         "frac_gt_0.7": 0.11764705882352941
       },
       "c_bq4_lib_a1": {
-        "label": "NEW: Blind library quartic on a1 (0-sel)",
+        "label": "Blind quartic lib max-weight on a1 (site-cond. 1-vec)",
         "median": 0.357208,
         "med_ci": [
           0.13957785,
@@ -1713,7 +1713,7 @@
         "frac_gt_0.7": 0.17647058823529413
       },
       "c_loc_Kall": {
-        "label": "NEW: Blind multi-seed Schur K=45",
+        "label": "Blind-seeded Schur K=45 (coverage: max over 45)",
         "median": 0.700564,
         "med_ci": [
           0.4534657375,
@@ -1728,7 +1728,7 @@
         "frac_gt_0.7": 0.5294117647058824
       },
       "c_blind_c3_best": {
-        "label": "NEW: Blind multi-seed cubic K=45",
+        "label": "Blind-seeded cubic K=45 (coverage: max over lib)",
         "median": 0.433594,
         "med_ci": [
           0.207318,
@@ -1743,7 +1743,7 @@
         "frac_gt_0.7": 0.17647058823529413
       },
       "c_blind_q4_best": {
-        "label": "NEW: Blind multi-seed quartic K=45",
+        "label": "Blind-seeded quartic K=45 (coverage: max over lib)",
         "median": 0.52185,
         "med_ci": [
           0.299013,
@@ -1758,7 +1758,7 @@
         "frac_gt_0.7": 0.17647058823529413
       },
       "c_hybrid_blind_lib": {
-        "label": "NEW: Blind hybrid (Schur+C3+Q4) K=45",
+        "label": "Blind-seeded hybrid K=45 (coverage: max over 3 libs)",
         "median": 0.705836,
         "med_ci": [
           0.45896423750000004,
@@ -1773,7 +1773,7 @@
         "frac_gt_0.7": 0.5882352941176471
       },
       "c_hybrid_at_a1": {
-        "label": "NEW: Single-site hybrid at a1",
+        "label": "Best of {u_a1, C3_a1, Q4_a1} (site-cond. coverage: max of 3)",
         "median": 0.760933,
         "med_ci": [
           0.739424,
@@ -1788,7 +1788,7 @@
         "frac_gt_0.7": 0.7647058823529411
       },
       "c_oracle_c3": {
-        "label": "Oracle cubic upper bound (Khomenko F7)",
+        "label": "Oracle cubic bound (seeded from r_AB, Khomenko F7)",
         "median": 0.420935,
         "med_ci": [
           0.163097,
@@ -1803,7 +1803,7 @@
         "frac_gt_0.7": 0.4117647058823529
       },
       "c_oracle_q4": {
-        "label": "Oracle quartic upper bound",
+        "label": "Oracle quartic bound (seeded from r_AB)",
         "median": 0.508555,
         "med_ci": [
           0.25606300000000004,
@@ -2163,6 +2163,377 @@
       "mean_delta": -0.009483272222222224,
       "frac_improved": 0.3333333333333333,
       "wilcoxon_p": 0.0072354424310292825
+    }
+  },
+  "first_min_selection": {
+    "site_cond_lgo_cv_stiffness_ratio": {
+      "N1000": {
+        "n": 153,
+        "median": 0.833842,
+        "med_ci": [
+          0.7772600000000001,
+          0.8711095
+        ],
+        "mean": 0.7819120773202615,
+        "mean_ci": [
+          0.7461715503528205,
+          0.8154757523624998
+        ],
+        "frac_gt_0.5": 0.9150326797385621,
+        "frac_gt_0.7": 0.7450980392156863,
+        "frac_pick_c3": 0.5490196078431373,
+        "wilcoxon_p_vs_schur": 2.7817566400343754e-07,
+        "spearman_ratio_vs_c3_minus_schur": 0.7515833825480988,
+        "spearman_p": 4.454106574586531e-29
+      },
+      "N500": {
+        "n": 133,
+        "median": 0.798796,
+        "med_ci": [
+          0.743341,
+          0.830471
+        ],
+        "mean": 0.7273811488082705,
+        "mean_ci": [
+          0.6952584178548344,
+          0.7622926854040066
+        ],
+        "frac_gt_0.5": 0.8571428571428571,
+        "frac_gt_0.7": 0.631578947368421,
+        "frac_pick_c3": 0.5639097744360902,
+        "wilcoxon_p_vs_schur": 0.015360094438026202,
+        "spearman_ratio_vs_c3_minus_schur": 0.5723500223809023,
+        "spearman_p": 6.146341015759148e-13
+      },
+      "All_N": {
+        "n": 300,
+        "median": 0.8141265,
+        "med_ci": [
+          0.7701748875,
+          0.843962
+        ],
+        "mean": 0.7549803887383333,
+        "mean_ci": [
+          0.7289367286974354,
+          0.7814307563131303
+        ],
+        "frac_gt_0.5": 0.8866666666666667,
+        "frac_gt_0.7": 0.6766666666666666,
+        "frac_pick_c3": 0.5833333333333334,
+        "wilcoxon_p_vs_schur": 2.0579480623115845e-07,
+        "spearman_ratio_vs_c3_minus_schur": 0.6522630928180259,
+        "spearman_p": 9.733735071983405e-38
+      },
+      "All_N_S1_TLS": {
+        "n": 17,
+        "median": 0.750056,
+        "med_ci": [
+          0.739424,
+          0.768687
+        ],
+        "mean": 0.6695005294117647,
+        "frac_gt_0.5": 0.8235294117647058,
+        "frac_gt_0.7": 0.7647058823529411
+      },
+      "N1000_OOD_092_070_to_062": {
+        "n": 71,
+        "median": 0.852872,
+        "med_ci": [
+          0.807337,
+          0.882474
+        ],
+        "mean": 0.7693142370422535,
+        "schur_median": 0.828323,
+        "cubic_median": 0.763828
+      }
+    },
+    "uncond_whole_glass_1vec_N1000": {
+      "c_lin_softest": {
+        "label": "Softest linear eigenmode (min lambda)",
+        "median": 0.0958694,
+        "med_ci": [
+          0.06656429375,
+          0.1250666375
+        ],
+        "mean": 0.16397425780392155,
+        "mean_ci": [
+          0.12915562961211713,
+          0.19873317335569282
+        ],
+        "frac_gt_0.5": 0.0718954248366013,
+        "frac_gt_0.7": 0.0457516339869281
+      },
+      "c_lin_softest_qlm": {
+        "label": "Softest linear QLM (PR<0.1, min lambda)",
+        "median": 0.0886101,
+        "med_ci": [
+          0.0629258,
+          0.116616
+        ],
+        "mean": 0.15748183983006536,
+        "mean_ci": [
+          0.12424706531845543,
+          0.1944498453769371
+        ],
+        "frac_gt_0.5": 0.06535947712418301,
+        "frac_gt_0.7": 0.0392156862745098
+      },
+      "c_single_seed_c3": {
+        "label": "1-seed cubic from softest lin. (Khomenko F8)",
+        "median": 0.0560079,
+        "med_ci": [
+          0.0378883,
+          0.08509672999999998
+        ],
+        "mean": 0.12384549741830066,
+        "mean_ci": [
+          0.09401748363342051,
+          0.1514801124362907
+        ],
+        "frac_gt_0.5": 0.05228758169934641,
+        "frac_gt_0.7": 0.032679738562091505
+      },
+      "c_loc_top1": {
+        "label": "Softest Schur cage rank-0 (min s_min)",
+        "median": 0.050824,
+        "med_ci": [
+          0.035857095,
+          0.06171647124999996
+        ],
+        "mean": 0.12250061630392156,
+        "mean_ci": [
+          0.08470467092449865,
+          0.16256830673900632
+        ],
+        "frac_gt_0.5": 0.05228758169934641,
+        "frac_gt_0.7": 0.05228758169934641
+      },
+      "c_bc3_top1_seed": {
+        "label": "Cubic NQM from rank-0 softest cage",
+        "median": 0.0459142,
+        "med_ci": [
+          0.0354441,
+          0.0569351
+        ],
+        "mean": 0.11999395330065361,
+        "mean_ci": [
+          0.08120516852849265,
+          0.1608729282262977
+        ],
+        "frac_gt_0.5": 0.058823529411764705,
+        "frac_gt_0.7": 0.05228758169934641
+      },
+      "c_bc3_minV3": {
+        "label": "Blind cubic library min barrier V_3",
+        "median": 0.0373906,
+        "med_ci": [
+          0.0284073,
+          0.05035233374999999
+        ],
+        "mean": 0.08339998274509804,
+        "mean_ci": [
+          0.05803615760850141,
+          0.10770221102084188
+        ],
+        "frac_gt_0.5": 0.0196078431372549,
+        "frac_gt_0.7": 0.0196078431372549
+      },
+      "c_bc3_minS3": {
+        "label": "Blind cubic library min action S_WKB^(3)",
+        "median": 0.0374836,
+        "med_ci": [
+          0.027523850000000002,
+          0.049748150000000005
+        ],
+        "mean": 0.10125900758169937,
+        "mean_ci": [
+          0.0728971942646812,
+          0.1300437766043629
+        ],
+        "frac_gt_0.5": 0.0392156862745098,
+        "frac_gt_0.7": 0.032679738562091505
+      },
+      "c_bc3_minkap": {
+        "label": "Blind cubic library min stiffness kappa",
+        "median": 0.0564126,
+        "med_ci": [
+          0.03748845,
+          0.0850775
+        ],
+        "mean": 0.1282196954117647,
+        "mean_ci": [
+          0.09189578509970447,
+          0.16272356720744297
+        ],
+        "frac_gt_0.5": 0.0457516339869281,
+        "frac_gt_0.7": 0.0457516339869281
+      },
+      "c_bq4_minkap": {
+        "label": "Blind quartic library min stiffness kappa",
+        "median": 0.0592504,
+        "med_ci": [
+          0.042128553750000006,
+          0.0868565
+        ],
+        "mean": 0.13157345156862746,
+        "mean_ci": [
+          0.0988776468026791,
+          0.16173156937221095
+        ],
+        "frac_gt_0.5": 0.05228758169934641,
+        "frac_gt_0.7": 0.0392156862745098
+      }
+    },
+    "uncond_per_glass_oneshot_N1000": {
+      "c_lin_softest": {
+        "label": "Softest linear eigenmode (min lambda)",
+        "n_glasses": 29,
+        "glass_best_median": 0.300542,
+        "n_hit_gt_0.5": 9,
+        "frac_hit_gt_0.5": 0.3103448275862069,
+        "n_hit_gt_0.7": 6,
+        "frac_hit_gt_0.7": 0.20689655172413793
+      },
+      "c_lin_softest_qlm": {
+        "label": "Softest linear QLM (PR<0.1, min lambda)",
+        "n_glasses": 29,
+        "glass_best_median": 0.300542,
+        "n_hit_gt_0.5": 8,
+        "frac_hit_gt_0.5": 0.27586206896551724,
+        "n_hit_gt_0.7": 5,
+        "frac_hit_gt_0.7": 0.1724137931034483
+      },
+      "c_single_seed_c3": {
+        "label": "1-seed cubic from softest lin. (Khomenko F8)",
+        "n_glasses": 29,
+        "glass_best_median": 0.229948,
+        "n_hit_gt_0.5": 7,
+        "frac_hit_gt_0.5": 0.2413793103448276,
+        "n_hit_gt_0.7": 5,
+        "frac_hit_gt_0.7": 0.1724137931034483
+      },
+      "c_loc_top1": {
+        "label": "Softest Schur cage rank-0 (min s_min)",
+        "n_glasses": 29,
+        "glass_best_median": 0.194443,
+        "n_hit_gt_0.5": 6,
+        "frac_hit_gt_0.5": 0.20689655172413793,
+        "n_hit_gt_0.7": 6,
+        "frac_hit_gt_0.7": 0.20689655172413793
+      },
+      "c_bc3_top1_seed": {
+        "label": "Cubic NQM from rank-0 softest cage",
+        "n_glasses": 29,
+        "glass_best_median": 0.155394,
+        "n_hit_gt_0.5": 7,
+        "frac_hit_gt_0.5": 0.2413793103448276,
+        "n_hit_gt_0.7": 6,
+        "frac_hit_gt_0.7": 0.20689655172413793
+      },
+      "c_bc3_minV3": {
+        "label": "Blind cubic library min barrier V_3",
+        "n_glasses": 29,
+        "glass_best_median": 0.121725,
+        "n_hit_gt_0.5": 3,
+        "frac_hit_gt_0.5": 0.10344827586206896,
+        "n_hit_gt_0.7": 3,
+        "frac_hit_gt_0.7": 0.10344827586206896
+      },
+      "c_bc3_minS3": {
+        "label": "Blind cubic library min action S_WKB^(3)",
+        "n_glasses": 29,
+        "glass_best_median": 0.176383,
+        "n_hit_gt_0.5": 5,
+        "frac_hit_gt_0.5": 0.1724137931034483,
+        "n_hit_gt_0.7": 5,
+        "frac_hit_gt_0.7": 0.1724137931034483
+      },
+      "c_bc3_minkap": {
+        "label": "Blind cubic library min stiffness kappa",
+        "n_glasses": 29,
+        "glass_best_median": 0.202116,
+        "n_hit_gt_0.5": 5,
+        "frac_hit_gt_0.5": 0.1724137931034483,
+        "n_hit_gt_0.7": 5,
+        "frac_hit_gt_0.7": 0.1724137931034483
+      },
+      "c_bq4_minkap": {
+        "label": "Blind quartic library min stiffness kappa",
+        "n_glasses": 29,
+        "glass_best_median": 0.244112,
+        "n_hit_gt_0.5": 6,
+        "frac_hit_gt_0.5": 0.20689655172413793,
+        "n_hit_gt_0.7": 5,
+        "frac_hit_gt_0.7": 0.1724137931034483
+      }
+    },
+    "site_cond_zero_param_anchor_N1000": {
+      "c_sel_main_atom_a1": {
+        "label": "Anchor rule: cubic if main_atom(pi3)==a1 else u_a1",
+        "median": 0.837721,
+        "med_ci": [
+          0.775819,
+          0.870101
+        ],
+        "mean": 0.7766226662091503,
+        "mean_ci": [
+          0.7431858366997142,
+          0.8126485594804305
+        ],
+        "frac_gt_0.5": 0.9084967320261438,
+        "frac_gt_0.7": 0.738562091503268,
+        "frac_pick_c3": 0.6601307189542484,
+        "wilcoxon_p_vs_schur": 2.4876869721123276e-05
+      },
+      "c_sel_ov05_a1": {
+        "label": "Seed-overlap rule: cubic if |u_a1.pi3|>=0.5 else u_a1",
+        "median": 0.807115,
+        "med_ci": [
+          0.746138,
+          0.8602760125
+        ],
+        "mean": 0.7466049426797385,
+        "mean_ci": [
+          0.7023388236068521,
+          0.7877095865202133
+        ],
+        "frac_gt_0.5": 0.8431372549019608,
+        "frac_gt_0.7": 0.6666666666666666,
+        "frac_pick_c3": 0.8169934640522876,
+        "wilcoxon_p_vs_schur": 0.32616076015167084
+      },
+      "c_sel_ov07_a1": {
+        "label": "Seed-overlap rule: cubic if |u_a1.pi3|>=0.7 else u_a1",
+        "median": 0.817187,
+        "med_ci": [
+          0.769684,
+          0.867938
+        ],
+        "mean": 0.7675287531372549,
+        "mean_ci": [
+          0.7320575797000601,
+          0.8037346224581098
+        ],
+        "frac_gt_0.5": 0.8823529411764706,
+        "frac_gt_0.7": 0.7058823529411765,
+        "frac_pick_c3": 0.7320261437908496,
+        "wilcoxon_p_vs_schur": 0.007181766374162757
+      }
+    },
+    "coarse_vs_fine_a1_audit_N1000": {
+      "n_dws": 153,
+      "n_exact_match": 149,
+      "exact_match_rate": 0.9738562091503268,
+      "c_loc_cage_a1_fine_median": 0.817187,
+      "c_loc_cage_a1_fine_ci": [
+        0.787872,
+        0.839732
+      ],
+      "c_blind_c3_at_a1_fine_median": 0.768687,
+      "c_blind_c3_at_a1_fine_ci": [
+        0.684501,
+        0.86193
+      ]
     }
   },
   "valley_curvature_and_pushoff": {
