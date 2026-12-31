@@ -4443,7 +4443,7 @@
     }
   },
   "coupled_co2_fert_500mc": {
-    "REF_NonForest_Tundra": {
+    "Reforming_countries_NonForest": {
       "ratio=0.0_co2=off_nppT=off": {
         "JSBACH": {
           "k_tr_med": 0.10725756939713048,
@@ -5635,7 +5635,7 @@
         }
       }
     },
-    "REF_Forest_Boreal": {
+    "Reforming_countries_Forest": {
       "ratio=0.0_co2=off_nppT=off": {
         "JSBACH": {
           "k_tr_med": 0.10725756939713048,
@@ -8146,15 +8146,15 @@
       {
         "dt_yr": 0.25,
         "cases": {
-          "Boreal_fixed": {
+          "Reforming_countries_Forest_fixed": {
             "frac_h_gt_tr": 0.002,
             "frac_i_gt_tr": 0.158
           },
-          "Boreal_both": {
+          "Reforming_countries_Forest_both": {
             "frac_h_gt_tr": 0.696,
             "frac_i_gt_tr": 0.916
           },
-          "Tundra_nppT": {
+          "Reforming_countries_NonForest_nppT": {
             "frac_h_gt_tr": 0.486,
             "frac_i_gt_tr": 0.452
           }
@@ -8163,15 +8163,15 @@
       {
         "dt_yr": 0.0625,
         "cases": {
-          "Boreal_fixed": {
+          "Reforming_countries_Forest_fixed": {
             "frac_h_gt_tr": 0.002,
             "frac_i_gt_tr": 0.164
           },
-          "Boreal_both": {
+          "Reforming_countries_Forest_both": {
             "frac_h_gt_tr": 0.696,
             "frac_i_gt_tr": 0.922
           },
-          "Tundra_nppT": {
+          "Reforming_countries_NonForest_nppT": {
             "frac_h_gt_tr": 0.486,
             "frac_i_gt_tr": 0.452
           }

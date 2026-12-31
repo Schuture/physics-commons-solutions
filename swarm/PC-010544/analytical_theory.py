@@ -328,7 +328,8 @@ def theorem4_co2_fert_balance(T1=1.0, T2=4.0):
     for lbl, ac_v, aT_v in [
         ("fixed_NPP", 0.0, 0.0),
         ("T_NPP_only_mild", 0.0, 0.042),
-        ("T_NPP_only_tundra_upper", 0.0, 0.20),
+        # alpha_T = 0.20 K^-1 is representative of upper-tail OSCAR Reforming-countries Non-Forest g_nppT*w_Tl (p95 = 0.236 K^-1)
+        ("T_NPP_only_strong", 0.0, 0.20),
         ("CO2_only_b0.6", 0.6 / S_eff, 0.0),
         ("CO2_plus_T_NPP_mild", 0.6 / S_eff, 0.072),
         ("CO2_plus_T_NPP_strong", 0.6 / S_eff, 0.20),

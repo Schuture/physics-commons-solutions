@@ -11,7 +11,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def fig1_oscar_curves():
-    d = json.load(open(os.path.join(HERE, "results_oscar_percx.json")))
+    with open(os.path.join(HERE, "results_oscar_percx.json")) as f:
+        d = json.load(f)
     fig, axes = plt.subplots(2, 4, figsize=(14.5, 6.8), sharex=True)
     mods = ["JSBACH", "JULES_DR", "JULES_SR", "ORCHIDEE"]
     for col, mod in enumerate(mods):
@@ -62,8 +63,10 @@ def fig1_oscar_curves():
 
 
 def fig2_phase_and_co2fert():
-    a = json.load(open(os.path.join(HERE, "results_analytical.json")))
-    o = json.load(open(os.path.join(HERE, "results_oscar_percx.json")))
+    with open(os.path.join(HERE, "results_analytical.json")) as f:
+        a = json.load(f)
+    with open(os.path.join(HERE, "results_oscar_percx.json")) as f:
+        o = json.load(f)
     fig, axes = plt.subplots(2, 2, figsize=(13.8, 9.2))
 
     # Panel A: Theorem 2 sigmoid lag phase diagram
@@ -115,8 +118,8 @@ def fig2_phase_and_co2fert():
     width = 0.19
 
     for ax, reg_key, title in [
-        (axes[1, 0], "REF_Forest_Boreal", "C. OSCAR 500 MC: REF Boreal Forest ($C_{u,0}/C_{f,0}=1$)\nCO₂ fertilisation drives reversal; $g_{\\rm nppT}$ alone is weak"),
-        (axes[1, 1], "REF_NonForest_Tundra", "D. OSCAR 500 MC: REF Tundra ($C_{u,0}/C_{f,0}=1$)\n$g_{\\rm nppT}$ alone gives 0.148–0.452; both on: 0.304–0.672 (drops in 2 LSMs)"),
+        (axes[1, 0], "Reforming_countries_Forest", "C. OSCAR 500 MC: Reforming-countries Forest ($C_{u,0}/C_{f,0}=1$)\nCO₂ fertilisation drives reversal; $g_{\\rm nppT}$ alone is weak"),
+        (axes[1, 1], "Reforming_countries_NonForest", "D. OSCAR 500 MC: Reforming-countries Non-Forest ($C_{u,0}/C_{f,0}=1$)\n$g_{\\rm nppT}$ alone gives 0.148–0.452; both on: 0.304–0.672 (drops in 2 LSMs)"),
     ]:
         for idx_m, (mod, colr) in enumerate(mods_colors):
             vals = [o["coupled_co2_fert_500mc"][reg_key][mk][mod]["frac_i_gt_tr"] for mk in mode_keys]
@@ -136,7 +139,8 @@ def fig2_phase_and_co2fert():
 
 
 def fig3_pde_bistability_panarctic():
-    p = json.load(open(os.path.join(HERE, "results_1d_pde.json")))
+    with open(os.path.join(HERE, "results_1d_pde.json")) as f:
+        p = json.load(f)
     fig, axes = plt.subplots(1, 3, figsize=(15.0, 4.7))
 
     # Panel A: Hysteresis loop

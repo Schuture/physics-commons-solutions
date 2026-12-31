@@ -1725,7 +1725,7 @@
         "end_diff": -0.2558457204770874
       },
       {
-        "case": "T_NPP_only_tundra_upper",
+        "case": "T_NPP_only_strong",
         "alpha_c": 0.0,
         "alpha_T": 0.2,
         "beta_u": 0.15,

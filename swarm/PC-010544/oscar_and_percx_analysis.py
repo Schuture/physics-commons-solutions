@@ -15,7 +15,7 @@ Reports separately:
      soil organic carbon including active-layer/usual soil carbon coupled to
      OSCAR's dynamic vegetation (with CO2 fertilization and temperature-sensitive
      NPP g_nppT separated in a 2x2 factorial) across all 4 LSMs and 500 MC
-     OECD/REF Forest & Non-Forest parameter sets.
+     OECD and Reforming-countries Forest & Non-Forest macro-region parameter sets.
   5. PerCX (776 calibrated sets, finite horizons only — documenting exact
      depletion to 0 as t_hold -> inf).
 
@@ -51,7 +51,8 @@ def f_resp_pf(T, kr, gr, gr2, w):
 def load_oscar():
     with open(os.path.join(DATA_DIR, "oscar_pf_params.json")) as f:
         pf = json.load(f)["models"]
-    land = dict(np.load(os.path.join(DATA_DIR, "oscar_land_and_abrupt_500mc.npz")))
+    with np.load(os.path.join(DATA_DIR, "oscar_land_and_abrupt_500mc.npz")) as npz:
+        land = {k: npz[k] for k in npz.files}
     return pf, land
 
 
@@ -253,8 +254,9 @@ def sim_coupled_active_layer_mc(land, t_arr, T_arr, T_eval, idxs, t_hold, C_u0_t
       - nppT_on:     toggles temperature sensitivity of plant productivity (g_nppT).
       - fert_on:     optional legacy boolean; if not None, sets both co2_fert_on and nppT_on.
 
-    reg_idx: 0=OECD, 1=Reforming countries (Siberia/Russia).
-    bio_idx: 0=Forest, 1=Non-Forest (tundra/grass/shrub).
+    reg_idx: 0=OECD, 1=Reforming countries (whole OSCAR macro-regions; no permafrost mask).
+    bio_idx: 0=Forest, 1=Non-Forest (out of OSCAR's five bio_land classes:
+             Forest, Non-Forest, Cropland, Pasture, Urban; no boreal or tundra selection).
     Vectorized over all 500 MC draws simultaneously.
     Returns (Cu_tr[n_eval, 500], Cu_eq[n_eval, 500], Cu_inf[n_eval, 500]).
     """
@@ -653,7 +655,7 @@ def main():
         (True,  False, "co2=on_nppT=off"),
         (True,  True,  "co2=on_nppT=on"),
     ]
-    for reg_name, r_idx, b_idx in [("REF_NonForest_Tundra", 1, 1), ("REF_Forest_Boreal", 1, 0), ("OECD_NonForest", 0, 1)]:
+    for reg_name, r_idx, b_idx in [("Reforming_countries_NonForest", 1, 1), ("Reforming_countries_Forest", 1, 0), ("OECD_NonForest", 0, 1)]:
         results["coupled_co2_fert_500mc"][reg_name] = {}
         # Precompute unit-scaled active-layer curves (exact linearity in C_u0_total)
         cu_unit_cache = {}
@@ -696,7 +698,7 @@ def main():
                 results["coupled_co2_fert_500mc"][reg_name][key] = mod_out
                 if ratio == 1.0:
                     vals_str = " | ".join(f"{m}:{mod_out[m]['frac_i_gt_tr']:.3f}" for m in model_names)
-                    print(f"  {reg_name:20s} {mtag:18s} P(inf>tr): {vals_str}")
+                    print(f"  {reg_name:30s} {mtag:18s} P(inf>tr): {vals_str}")
 
     # --- 9. Limiting cases ---
     print("\n=== 9. LIMITING CASES ===")
@@ -770,7 +772,7 @@ def main():
             k_Cpf_tr=nonlinearity_metrics(Tvn, Cpf[ixn])["k_max"],
             k_Cpf_h1000=nonlinearity_metrics(Tvn, Cpf_h)["k_max"],
         ))
-    # MC convergence for REF_NonForest ratio=1.0 co2=on, nppT=on JSBACH
+    # MC convergence for Reforming-countries Non-Forest ratio=1.0 co2=on, nppT=on JSBACH
     pd_j = pf_models["JSBACH"]
     ph, ch, _, Cpf = sim_oscar_pf_trajectory(pd_j, t_base, T_base)
     Cpf_i = np.array([hold_oscar_pf_exact(pd_j, ph[ix], ch[ix], Tv, math.inf)[1] for Tv, ix in zip(Tv_b, idx_b)])
@@ -794,9 +796,9 @@ def main():
         Cpf_sr_i = np.array([hold_oscar_pf_exact(pd_sr, ph_sr[ix], ch_sr[ix], Tv, math.inf)[1] for Tv, ix in zip(Tvc, ixc)])
         row_c = dict(dt_yr=dt_c, cases={})
         for tag, ri, bi, c_on, t_on in [
-            ("Boreal_fixed", 1, 0, False, False),
-            ("Boreal_both",  1, 0, True, True),
-            ("Tundra_nppT",  1, 1, False, True),
+            ("Reforming_countries_Forest_fixed", 1, 0, False, False),
+            ("Reforming_countries_Forest_both",  1, 0, True, True),
+            ("Reforming_countries_NonForest_nppT", 1, 1, False, True),
         ]:
             Cu_t, Cu_h, Cu_inf = sim_coupled_active_layer_mc(
                 land, tc, Tc, Tvc, ixc, 1000.0, Cf0_sr,
@@ -810,7 +812,7 @@ def main():
     results["convergence"] = dict(dt=conv_dt, n_eval=conv_neval, n_mc=conv_mc, coupled_dt_jules_sr=conv_coupled_dt)
     print("  dt conv (ORCHIDEE Cpf_tr):", [(c["dt_yr"], round(c["k_Cpf_tr"], 6)) for c in conv_dt])
     print("  n_eval conv (ORCHIDEE Cpf_tr):", [(c["n_eval"], round(c["k_Cpf_tr"], 6)) for c in conv_neval])
-    print("  n_mc conv (REF_NF r=1 JSBACH P(k*>k)):", [(c["n_mc"], round(c["frac_i_gt_tr"], 3), round(c["k_i_med"], 4)) for c in conv_mc])
+    print("  n_mc conv (Reforming_countries_NonForest r=1 JSBACH P(k*>k)):", [(c["n_mc"], round(c["frac_i_gt_tr"], 3), round(c["k_i_med"], 4)) for c in conv_mc])
 
     print("\n=== 11. PerCX (776 calibrated sets, finite horizons) ===")
     print(json.dumps(results["percx"], indent=2))
