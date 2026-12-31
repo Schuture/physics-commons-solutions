@@ -1,9 +1,22 @@
 #!/usr/bin/env python3
-"""Part 2: Extended bidirectional Wunderling et al. (2026) 416-cell monthly
-Amazon moisture-recycling cusp-tipping network model forced by spatially
-resolved monthly CESM1.0.5 AMOC collapse, annual-proportional CESM1.0.5,
-Region 2 box-limited diagnostic, and Hogner et al. (2025) dry-season dipoles
-(CO2, background warming, and land use held fixed).
+"""Part 2: Extended Wunderling et al. (2026) 416-cell monthly Amazon
+moisture-recycling cusp-tipping network model forced by coupled CESM1.0.5
+AMOC-off minus AMOC-on anomalies (NO hydrological ET double counting!) and
+Högner et al. (2025) dry-season dipoles (CO2, background warming, and land
+use held fixed).
+
+Revision fix (Review Round 2, Point 1):
+  - CESM1.0.5 is a coupled land-atmosphere GCM whose precipitation anomalies
+    already include CLM4's hydrological ET response (dE_N = -25.8 mm/yr,
+    dE_S = +36.0 mm/yr) and its atmospheric recycling, but NOT dynamic
+    forest-loss / tipping transpiration loss.
+  - Therefore, all primary CESM1.0.5 runs apply CESM's coupled monthly rainfall
+    anomalies directly (enable_direct_rec=False) and activate moisture recycling
+    ONLY for the unrepresented simulated forest tipping (VegLoss_Rec / VegCpl),
+    plus a secondary forest-loss-only multi-bounce check (VegLoss_Rec_mb,
+    applying (I - 0.25 R_m)^{-1} solely to the forest-loss moisture deficit M_m,
+    never to CESM's climate forcing) and a non-double-counted annual-deconvolved
+    ET-elasticity sensitivity check.
 """
 import importlib.util
 import json
@@ -36,6 +49,18 @@ def cusp_c_vec(rain_mean, rain_crit, rain_cur, mcwd_mean, mcwd_crit, mcwd_cur):
     both = (c_rain > 0.0) & (c_rain < C_CRIT) & (c_mcwd > 0.0) & (c_mcwd < C_CRIT)
     c = np.where(both, c_max + (C_CRIT - c_max) / C_CRIT * c_min, c_max)
     return c, c_rain, c_mcwd
+
+
+def amplify_forest_loss_links(M_m, R_m, beta_hyd=0.25):
+    """Multi-bounce moisture-loss matrix (I - beta_hyd * R_m)^{-1} @ M_m applied
+    SOLELY to forest-loss ET changes (never to coupled GCM rainfall forcing).
+    """
+    n = M_m.shape[1]
+    I = np.eye(n)
+    M_eff = np.zeros_like(M_m)
+    for m in range(12):
+        M_eff[m] = np.linalg.solve(I - beta_hyd * R_m[m], M_m[m])
+    return M_eff
 
 
 def precompute_link_deltas(P_cur_m, E_cur_m, M_cur_m, cpl_limit=1.0):
@@ -153,11 +178,16 @@ def integrate_cusp_network(c, W, tol=1e-4, t_max=200.0, dt=0.5, method="tarski")
     return x, float(np.max(np.abs(rhs_vec(x)))), t
 
 
-def run_ensemble(P_h, E_h, P_std_h, M_base, R_base, adapt_samples, dP_ext,
-                 beta_E=0.5, enable_direct_rec=True, enable_veg_cpl=True,
+def run_ensemble(P_h, E_h, P_std_h, M_base, R_base, adapt_samples, dP_clim,
+                 beta_E=0.0, enable_direct_rec=False, enable_veg_cpl=True,
                  cpl_limit=1.0, mcwd_E_mode="monthly", mcwd_crit_floor=0.0,
                  dt=0.25, t_max=200.0, tol=1e-3,
                  return_cell_probs=False, area=None, lat=None, div_lat=-5.0):
+    """Run 416-cell Wunderling (2026) cusp network ensemble.
+    Default enable_direct_rec=False avoids double counting hydrological ET on
+    coupled GCM anomalies; enable_veg_cpl=True couples simulated forest tipping
+    through the moisture-recycling network M_base.
+    """
     n_ens, n = adapt_samples.shape
     if area is None:
         area = np.ones(n)
@@ -169,7 +199,7 @@ def run_ensemble(P_h, E_h, P_std_h, M_base, R_base, adapt_samples, dP_ext,
     wN = area[N] / area[N].sum() if N.any() else None
     wS = area[S] / area[S].sum() if S.any() else None
 
-    dP_tot = mra.solve_recycling(R_base, dP_ext, beta_E) if enable_direct_rec else dP_ext
+    dP_tot = mra.solve_recycling(R_base, dP_clim, beta_E) if enable_direct_rec else dP_clim
     P_cur_m = np.maximum(P_h + dP_tot, 0.0)
     E_eval = E_h if mcwd_E_mode == "monthly" else np.full_like(E_h, 100.0)
     M_cur_m = M_base
@@ -232,12 +262,13 @@ def main():
     P_std_h = d["P_std_hydro"]
     M_20 = d["M_2020"].astype(np.float64)
     R_20 = d["R_2020"].astype(np.float64)
+    M_20_mb25 = amplify_forest_loss_links(M_20, R_20, beta_hyd=0.25)
     adapt = d["adapt_samples"]
     dPsi_full = float(d["amoc_off"] - d["amoc_on"])
 
-    all_scenarios, _ = mra.build_forcing_scenarios(d)
+    all_scenarios, aux = mra.build_forcing_scenarios(d)
     dP_cesm_prop = all_scenarios["CESM_full_prop"]
-    beta_budyko = mra.budyko_beta(P_h, E_h, omega=2.6)
+    dP_monthly_add = all_scenarios["CESM_full_monthly_add"]
 
     def make_param_dipole(dPsi_Sv, div_lat, dry_amp=0.048, north_ann_pct_per_Sv=-0.015):
         dP = np.zeros_like(P_h)
@@ -247,14 +278,14 @@ def main():
         dP[:, N] = (north_ann_pct_per_Sv * dPsi_Sv) * P_h[:, N]
         return dP
 
-    out = {"dPsi_full_Sv": dPsi_full, "C_CRIT": float(C_CRIT)}
+    out = {"dPsi_full_Sv": dPsi_full, "C_CRIT": float(C_CRIT), "double_counting_removed": True}
 
     # 1. Limiting case: zero AMOC anomaly
     out["limit_zero_amoc"] = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt, np.zeros_like(P_h),
-                                          beta_E=0.5, enable_direct_rec=True, enable_veg_cpl=True,
+                                          beta_E=0.0, enable_direct_rec=False, enable_veg_cpl=True,
                                           area=area, lat=lat)
 
-    # 2. Core scenarios (including spatially resolved monthly CESM1.0.5, box-limited check, and Hogner)
+    # 2. Core scenarios (NO hydrological ET double counting on coupled CESM1.0.5!)
     scen_list = [
         "CESM_quarter_prop", "CESM_half_prop", "CESM_full_prop",
         "CESM_half_monthly_add", "CESM_full_monthly_add",
@@ -267,89 +298,90 @@ def main():
     for sname in scen_list:
         dP = all_scenarios[sname]
         core[sname] = {}
-        configs = [
-            ("R_OFF", False, False, 0.0),
-            ("VegCpl_only_b0", False, True, 0.0),
-            ("DirectET_only_b0.5", True, False, 0.5),
-            ("FULL_b0.2", True, True, 0.2),
-            ("FULL_b0.5", True, True, 0.5),
-            ("FULL_budyko", True, True, beta_budyko),
-            ("FULL_b1.0", True, True, 1.0),
-        ]
-        for cname, dir_r, veg_c, bE in configs:
-            res, cp, _ = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt, dP,
-                                      beta_E=bE, enable_direct_rec=dir_r, enable_veg_cpl=veg_c,
+        r_off, cp_off, _ = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt, dP,
+                                        beta_E=0.0, enable_direct_rec=False, enable_veg_cpl=False,
+                                        return_cell_probs=True, area=area, lat=lat)
+        r_veg, cp_veg, _ = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt, dP,
+                                        beta_E=0.0, enable_direct_rec=False, enable_veg_cpl=True,
+                                        return_cell_probs=True, area=area, lat=lat)
+        r_mb, cp_mb, _ = run_ensemble(P_h, E_h, P_std_h, M_20_mb25, R_20, adapt, dP,
+                                      beta_E=0.0, enable_direct_rec=False, enable_veg_cpl=True,
                                       return_cell_probs=True, area=area, lat=lat)
-            core[sname][cname] = res
-            if sname in ("CESM_full_prop", "CESM_full_monthly_add", "CESM_full_monthly_hyb", "CESM_R2_box_only") \
-                    and cname in ("R_OFF", "FULL_b0.5", "FULL_budyko"):
-                cell_maps[f"{sname}__{cname}"] = cp
-        core[sname]["FULL_b0.5_E100"] = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt, dP,
-                                                     beta_E=0.5, enable_direct_rec=True, enable_veg_cpl=True,
-                                                     mcwd_E_mode="E100", area=area, lat=lat)
-        ro, ron, rb = core[sname]["R_OFF"], core[sname]["FULL_b0.5"], core[sname]["FULL_budyko"]
-        print(f"{sname:23s}: R_OFF={ro['basin_tip_area_pct']:5.2f}% | FULL_b0.5={ron['basin_tip_area_pct']:5.2f}% "
-              f"(N={ron['N_tip_area_pct']:5.2f}%, S={ron['S_tip_area_pct']:5.2f}%, casc={ron['basin_cascade_area_pct']:5.2f}%) | "
-              f"Bud={rb['basin_tip_area_pct']:5.2f}%", flush=True)
+        r_e100 = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt, dP,
+                              beta_E=0.0, enable_direct_rec=False, enable_veg_cpl=True,
+                              mcwd_E_mode="E100", area=area, lat=lat)
+        core[sname]["Local_only"] = r_off
+        core[sname]["VegLoss_Rec"] = r_veg
+        core[sname]["VegLoss_Rec_mb0.25"] = r_mb
+        core[sname]["VegLoss_Rec_E100"] = r_e100
+        if sname in ("CESM_full_prop", "CESM_full_monthly_add", "CESM_full_monthly_hyb", "CESM_R2_box_only"):
+            cell_maps[f"{sname}__Local_only"] = cp_off
+            cell_maps[f"{sname}__VegLoss_Rec"] = cp_veg
+            cell_maps[f"{sname}__VegLoss_Rec_mb0.25"] = cp_mb
+        print(f"{sname:23s}: Local={r_off['basin_tip_area_pct']:5.2f}% | VegLoss_Rec={r_veg['basin_tip_area_pct']:5.2f}% "
+              f"(N={r_veg['N_tip_area_pct']:5.2f}%, S={r_veg['S_tip_area_pct']:5.2f}%, casc={r_veg['basin_cascade_area_pct']:5.2f}%) | "
+              f"mb0.25={r_mb['basin_tip_area_pct']:5.2f}%", flush=True)
     out["core_scenarios"] = core
 
-    # 3. Counterfactuals on prop + spatially resolved monthly add & hyb
+    # 3. Counterfactuals (VegLoss_Rec, NO double counting)
     S5 = lat < -5.0; N5 = ~S5
     cf_out = {}
     for sname in ["CESM_full_prop", "CESM_full_monthly_add", "CESM_full_monthly_hyb"]:
         dP = all_scenarios[sname]
         dP_S = dP.copy(); dP_S[:, N5] = 0.0
         dP_N = dP.copy(); dP_N[:, S5] = 0.0
-        dP_SN_only = dP.copy()
-        dP_SN_only[:, N5] += (mra.solve_recycling(R_20, dP_S, 0.5) - dP_S)[:, N5]
-        dP_NS_only = dP.copy()
-        dP_NS_only[:, S5] += (mra.solve_recycling(R_20, dP_N, 0.5) - dP_N)[:, S5]
         cf_out[sname] = {
-            "N_drying_only_FULL_b0.5": run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt, dP_N,
-                                                    beta_E=0.5, enable_direct_rec=True, enable_veg_cpl=True, area=area, lat=lat),
-            "S_wetting_only_FULL_b0.5": run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt, dP_S,
-                                                     beta_E=0.5, enable_direct_rec=True, enable_veg_cpl=True, area=area, lat=lat),
-            "SN_export_only_b0.5_vegOff": run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt, dP_SN_only,
-                                                       beta_E=0.0, enable_direct_rec=False, enable_veg_cpl=False, area=area, lat=lat),
-            "NS_export_only_b0.5_vegOff": run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt, dP_NS_only,
-                                                       beta_E=0.0, enable_direct_rec=False, enable_veg_cpl=False, area=area, lat=lat),
+            "N_drying_only_Local": run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt, dP_N,
+                                                enable_direct_rec=False, enable_veg_cpl=False, area=area, lat=lat),
+            "N_drying_only_VegLoss_Rec": run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt, dP_N,
+                                                      enable_direct_rec=False, enable_veg_cpl=True, area=area, lat=lat),
+            "S_wetting_only_VegLoss_Rec": run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt, dP_S,
+                                                       enable_direct_rec=False, enable_veg_cpl=True, area=area, lat=lat),
         }
     out["counterfactuals"] = cf_out
 
-    # 4. Matrix sensitivity (W26 SSP2-4.5 vs SSP1-2.6 vs UTrack ERA5 2008-2016)
+    # 4. Matrix sensitivity (W26 SSP2-4.5 vs W26 SSP1-2.6 vs UTrack ERA5 2008-2016 — ALL VegLoss_Rec, NO double counting!)
+    M_126 = d["R_126_90"].astype(np.float64) * d["E_2020"][:, None, :]
     mat_sens = {
-        "Wunderling_SSP245_prop": core["CESM_full_prop"]["FULL_b0.5"],
-        "Wunderling_SSP126_prop": run_ensemble(P_h, E_h, P_std_h, M_20, d["R_126_90"].astype(np.float64),
-                                               adapt, dP_cesm_prop, beta_E=0.5, area=area, lat=lat),
-        "Wunderling_SSP245_monthly_add": core["CESM_full_monthly_add"]["FULL_b0.5"],
-        "Wunderling_SSP245_monthly_hyb": core["CESM_full_monthly_hyb"]["FULL_b0.5"],
+        "Wunderling_SSP245_prop": core["CESM_full_prop"]["VegLoss_Rec"],
+        "Wunderling_SSP126_prop": run_ensemble(P_h, E_h, P_std_h, M_126, d["R_126_90"].astype(np.float64),
+                                               adapt, dP_cesm_prop, enable_direct_rec=False, enable_veg_cpl=True, area=area, lat=lat),
+        "Wunderling_SSP245_monthly_add": core["CESM_full_monthly_add"]["VegLoss_Rec"],
+        "Wunderling_SSP126_monthly_add": run_ensemble(P_h, E_h, P_std_h, M_126, d["R_126_90"].astype(np.float64),
+                                                      adapt, dP_monthly_add, enable_direct_rec=False, enable_veg_cpl=True, area=area, lat=lat),
+        "Wunderling_SSP245_monthly_hyb": core["CESM_full_monthly_hyb"]["VegLoss_Rec"],
+        "Wunderling_SSP126_monthly_hyb": run_ensemble(P_h, E_h, P_std_h, M_126, d["R_126_90"].astype(np.float64),
+                                                      adapt, all_scenarios["CESM_full_monthly_hyb"], enable_direct_rec=False, enable_veg_cpl=True, area=area, lat=lat),
     }
     ut_m = os.path.join(DATA_DIR, "utrack_matched_416.npz")
     if os.path.exists(ut_m):
         R_ut = np.load(ut_m)["R_ut_416"].astype(np.float64)
         M_ut = R_ut * d["E_2020"][:, None, :]
+        M_ut_mb25 = amplify_forest_loss_links(M_ut, R_ut, beta_hyd=0.25)
         for tag, sn in [("UTrack_ERA5_prop", "CESM_full_prop"),
                         ("UTrack_ERA5_monthly_add", "CESM_full_monthly_add"),
                         ("UTrack_ERA5_monthly_hyb", "CESM_full_monthly_hyb"),
                         ("UTrack_ERA5_R2_box_only", "CESM_R2_box_only")]:
             mat_sens[tag] = run_ensemble(P_h, E_h, P_std_h, M_ut, R_ut, adapt, all_scenarios[sn],
-                                         beta_E=0.5, area=area, lat=lat)
-            print(f"  {tag:26s}: basin={mat_sens[tag]['basin_tip_area_pct']:5.2f}% "
+                                         enable_direct_rec=False, enable_veg_cpl=True, area=area, lat=lat)
+            mat_sens[tag + "_mb0.25"] = run_ensemble(P_h, E_h, P_std_h, M_ut_mb25, R_ut, adapt, all_scenarios[sn],
+                                                     enable_direct_rec=False, enable_veg_cpl=True, area=area, lat=lat)
+            print(f"  {tag:26s}: VegLoss_Rec={mat_sens[tag]['basin_tip_area_pct']:5.2f}% "
                   f"(N={mat_sens[tag]['N_tip_area_pct']:5.2f}%, S={mat_sens[tag]['S_tip_area_pct']:5.2f}%, "
-                  f"casc={mat_sens[tag]['basin_cascade_area_pct']:5.2f}%)", flush=True)
+                  f"casc={mat_sens[tag]['basin_cascade_area_pct']:5.2f}%) | mb0.25={mat_sens[tag+'_mb0.25']['basin_tip_area_pct']:5.2f}%", flush=True)
     out["matrix_sensitivity"] = mat_sens
 
-    # 5. Convergence checks (cpl_limit, RK4 t_max vs Tarski, ensemble size)
+    # 5. Convergence checks (cpl_limit, RK4 t_max vs Tarski, ensemble size) on VegLoss_Rec (CESM_full_monthly_add)
     cpl_conv = []
     for cl in [4.0, 2.0, 1.0, 0.5, 0.25, 0.0]:
-        r = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt, dP_cesm_prop, beta_E=0.5, cpl_limit=cl, area=area, lat=lat)
+        r = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt, dP_monthly_add,
+                         enable_direct_rec=False, enable_veg_cpl=True, cpl_limit=cl, area=area, lat=lat)
         r["cpl_limit_mm_yr"] = cl
         cpl_conv.append(r)
     out["convergence_cpl_limit"] = cpl_conv
 
     dt_conv = []
-    dP_tot_c = mra.solve_recycling(R_20, dP_cesm_prop, 0.5)
-    P_cur_c = np.maximum(P_h + dP_tot_c, 0.0)
+    P_cur_c = np.maximum(P_h + dP_monthly_add, 0.0)
     rmean = P_h.sum(0); mmean = mra.mcwd_calc(P_h, E_h, "hydro")
     rcur_c = P_cur_c.sum(0); mcur_c = mra.mcwd_calc(P_cur_c, E_h, "hydro")
     cc = precompute_link_deltas(P_cur_c, E_h, M_20, cpl_limit=1.0)
@@ -363,7 +395,8 @@ def main():
             xf, _, _ = integrate_cusp_network(ck, Wk, method="rk4_fast", dt=0.5, t_max=t_v, tol=1e-6)
             rk_tips.append(xf > 0.0)
         dt_conv.append({"t_max_rk4": t_v, "basin_tip_area_pct_10ens": float(100.0 * np.sum((area / area.sum()) * np.mean(rk_tips, axis=0)))})
-    r_tk = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt[:10], dP_cesm_prop, beta_E=0.5, area=area, lat=lat)
+    r_tk = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt[:10], dP_monthly_add,
+                        enable_direct_rec=False, enable_veg_cpl=True, area=area, lat=lat)
     out["convergence_t_max_rk4_vs_tarski_10ens"] = dt_conv
     out["tarski_ref_10ens"] = {"basin_tip_area_pct": r_tk["basin_tip_area_pct"], "max_ode_residual": r_tk["max_ode_residual"]}
 
@@ -371,41 +404,83 @@ def main():
     adapt_1000 = 0.5 * rng.beta(2.53, 2.53, size=(1000, len(lat))) + 0.75
     ens_conv = []
     for ne in [50, 100, 200, 400]:
-        r = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt_1000[:ne], dP_cesm_prop, beta_E=0.5, area=area, lat=lat)
+        r = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt_1000[:ne], dP_monthly_add,
+                         enable_direct_rec=False, enable_veg_cpl=True, area=area, lat=lat)
         ens_conv.append({"n_ens": ne, "basin_tip_area_pct": r["basin_tip_area_pct"], "ens_SE_pct": r["basin_tip_ens_SE_pct"]})
     out["convergence_ensemble"] = ens_conv
-    out["ensemble_1000_direct_only"] = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt_1000, dP_cesm_prop,
-                                                    beta_E=0.5, enable_direct_rec=True, enable_veg_cpl=False, area=area, lat=lat)
+    out["ensemble_1000_local_only"] = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt_1000, dP_monthly_add,
+                                                   enable_direct_rec=False, enable_veg_cpl=False, area=area, lat=lat)
 
-    # 6. Ecological MCWD_crit floor sensitivity (0, 250, 350 mm)
+    # 6. Ecological MCWD_crit floor sensitivity (0, 250, 350 mm) — VegLoss_Rec (W26 & UTrack)
     mcwd_floor_sens = {}
     for sname in ["CESM_full_prop", "CESM_full_monthly_add", "CESM_full_monthly_hyb", "CESM_R2_box_only", "Hogner_8Sv_vs_CESM_N"]:
         mcwd_floor_sens[sname] = {}
         for fl in [0.0, 250.0, 350.0]:
             ro = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt, all_scenarios[sname],
-                              beta_E=0.0, enable_direct_rec=False, enable_veg_cpl=False, mcwd_crit_floor=fl, area=area, lat=lat)
+                              enable_direct_rec=False, enable_veg_cpl=False, mcwd_crit_floor=fl, area=area, lat=lat)
             rn = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt, all_scenarios[sname],
-                              beta_E=0.5, enable_direct_rec=True, enable_veg_cpl=True, mcwd_crit_floor=fl, area=area, lat=lat)
-            rb = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt, all_scenarios[sname],
-                              beta_E=beta_budyko, enable_direct_rec=True, enable_veg_cpl=True, mcwd_crit_floor=fl, area=area, lat=lat)
+                              enable_direct_rec=False, enable_veg_cpl=True, mcwd_crit_floor=fl, area=area, lat=lat)
+            rmb = run_ensemble(P_h, E_h, P_std_h, M_20_mb25, R_20, adapt, all_scenarios[sname],
+                               enable_direct_rec=False, enable_veg_cpl=True, mcwd_crit_floor=fl, area=area, lat=lat)
             mcwd_floor_sens[sname][f"floor_{int(fl)}mm"] = {
-                "R_OFF": ro["basin_tip_area_pct"], "FULL_b0.5": rn["basin_tip_area_pct"],
-                "FULL_b0.5_casc": rn["basin_cascade_area_pct"], "FULL_budyko": rb["basin_tip_area_pct"],
-                "N_FULL_b0.5": rn["N_tip_area_pct"], "S_FULL_b0.5": rn["S_tip_area_pct"],
+                "Local_only": ro["basin_tip_area_pct"],
+                "VegLoss_Rec": rn["basin_tip_area_pct"],
+                "VegLoss_Rec_casc": rn["basin_cascade_area_pct"],
+                "VegLoss_Rec_mb0.25": rmb["basin_tip_area_pct"],
+                "N_VegLoss_Rec": rn["N_tip_area_pct"],
+                "S_VegLoss_Rec": rn["S_tip_area_pct"],
             }
     out["mcwd_crit_floor_sensitivity"] = mcwd_floor_sens
 
-    # 7. Adaptive-capacity threshold sensitivity
+    # 7. Adaptive-capacity threshold sensitivity (VegLoss_Rec on monthly_add & prop)
     adapt_sens = {}
-    for label, lo, hi in [("tight_0.5_1.0", 0.5, 1.0), ("baseline_0.75_1.25", 0.75, 1.25), ("wide_1.0_1.5", 1.0, 1.5)]:
-        af_s = (hi - lo) * rng.beta(2.53, 2.53, size=(100, len(lat))) + lo
-        r_off = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, af_s, dP_cesm_prop, beta_E=0.0, enable_direct_rec=False, enable_veg_cpl=False, area=area, lat=lat)
-        r_on = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, af_s, dP_cesm_prop, beta_E=0.5, enable_direct_rec=True, enable_veg_cpl=True, area=area, lat=lat)
-        adapt_sens[label] = {"R_OFF": r_off["basin_tip_area_pct"], "FULL_b0.5": r_on["basin_tip_area_pct"],
-                             "N_FULL": r_on["N_tip_area_pct"], "S_FULL": r_on["S_tip_area_pct"], "casc": r_on["basin_cascade_area_pct"]}
+    for sname in ["CESM_full_prop", "CESM_full_monthly_add"]:
+        adapt_sens[sname] = {}
+        for label, lo, hi in [("tight_0.5_1.0", 0.5, 1.0), ("baseline_0.75_1.25", 0.75, 1.25), ("wide_1.0_1.5", 1.0, 1.5)]:
+            af_s = (hi - lo) * rng.beta(2.53, 2.53, size=(100, len(lat))) + lo
+            r_off = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, af_s, all_scenarios[sname],
+                                 enable_direct_rec=False, enable_veg_cpl=False, area=area, lat=lat)
+            r_on = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, af_s, all_scenarios[sname],
+                                enable_direct_rec=False, enable_veg_cpl=True, area=area, lat=lat)
+            adapt_sens[sname][label] = {"Local_only": r_off["basin_tip_area_pct"], "VegLoss_Rec": r_on["basin_tip_area_pct"],
+                                        "N_VegLoss_Rec": r_on["N_tip_area_pct"], "S_VegLoss_Rec": r_on["S_tip_area_pct"],
+                                        "casc": r_on["basin_cascade_area_pct"]}
     out["adapt_threshold_sensitivity"] = adapt_sens
 
-    # 8. 2D Phase diagram (dPsi x div_lat)
+    # 7b. AMOC-perturbed baseline moisture-link sensitivity M_cur = M_20 * (E_off / E_on)
+    # and non-double-counted annual-deconvolved beta_E sensitivity on CESM_full_prop
+    e_ratio = aux["e1_c"] / np.maximum(aux["e0_c"], 1.0)
+    M_20_amocE = M_20 * e_ratio[None, None, :]
+    amocE_link_sens = {}
+    for sname in ["CESM_full_prop", "CESM_full_monthly_add", "CESM_full_monthly_hyb"]:
+        r_e = run_ensemble(P_h, E_h, P_std_h, M_20_amocE, R_20, adapt, all_scenarios[sname],
+                           enable_direct_rec=False, enable_veg_cpl=True, area=area, lat=lat)
+        amocE_link_sens[sname] = {
+            "M_base_tip_pct": core[sname]["VegLoss_Rec"]["basin_tip_area_pct"],
+            "M_amocE_scaled_tip_pct": r_e["basin_tip_area_pct"],
+            "diff_pp": float(r_e["basin_tip_area_pct"] - core[sname]["VegLoss_Rec"]["basin_tip_area_pct"]),
+        }
+    out["amoc_et_scaled_link_sensitivity"] = amocE_link_sens
+
+    R_ann = M_20.sum(0) / np.maximum(d["E_2020"].sum(0)[None, :], 1e-9)
+    de_scaled = (aux["de_c"] / np.maximum(aux["e0_c"], 1.0)) * E_h.sum(0)
+    dp_ext_prop_ann = dP_cesm_prop.sum(0) - R_ann @ de_scaled
+    w_a = area / area.sum()
+    deconv_prop_sens = {}
+    for bval in [0.0, 0.25, 0.5, 1.0]:
+        dp_b_ann = np.linalg.solve(np.eye(len(lat)) - bval * R_ann, dp_ext_prop_ann)
+        dP_b_m = (dp_b_ann / np.maximum(P_h.sum(0), 1.0))[None, :] * P_h
+        rb = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt, dP_b_m,
+                          enable_direct_rec=False, enable_veg_cpl=True, area=area, lat=lat)
+        deconv_prop_sens[f"deconv_beta_{bval}"] = {
+            "basin_dP_ann_mm": float(np.sum(w_a * dp_b_ann)),
+            "VegLoss_Rec_tip_pct": rb["basin_tip_area_pct"],
+            "N_tip_pct": rb["N_tip_area_pct"],
+            "S_tip_pct": rb["S_tip_area_pct"],
+        }
+    out["deconvolved_beta_sensitivity_prop"] = deconv_prop_sens
+
+    # 8. 2D Phase diagram (dPsi x div_lat) on parametric total-rainfall dipole (VegLoss_Rec, NO double counting)
     dPsi_grid = [0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 16.22]
     div_grid = [-12.0, -9.0, -7.0, -5.0, -3.0, 0.0]
     phase_tip = np.zeros((len(div_grid), len(dPsi_grid)))
@@ -417,17 +492,18 @@ def main():
     for idv, dv in enumerate(div_grid):
         for ips, ps in enumerate(dPsi_grid):
             dP = make_param_dipole(ps, dv)
-            dPt = mra.solve_recycling(R_20, dP, 0.5)
-            phase_dP_bas[idv, ips] = float(np.sum(w * dPt.sum(0)))
-            phase_dMCWD_bas[idv, ips] = float(np.sum(w * (mra.mcwd_calc(np.maximum(P_h + dPt, 0.0), E_h, "hydro") - mcwd0)))
-            r_on = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt[:40], dP, beta_E=0.5, area=area, lat=lat, div_lat=dv)
-            r_off = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt[:40], dP, beta_E=0.0, enable_direct_rec=False, enable_veg_cpl=False, area=area, lat=lat, div_lat=dv)
+            phase_dP_bas[idv, ips] = float(np.sum(w * dP.sum(0)))
+            phase_dMCWD_bas[idv, ips] = float(np.sum(w * (mra.mcwd_calc(np.maximum(P_h + dP, 0.0), E_h, "hydro") - mcwd0)))
+            r_on = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt[:40], dP,
+                                enable_direct_rec=False, enable_veg_cpl=True, area=area, lat=lat, div_lat=dv)
+            r_off = run_ensemble(P_h, E_h, P_std_h, M_20, R_20, adapt[:40], dP,
+                                 enable_direct_rec=False, enable_veg_cpl=False, area=area, lat=lat, div_lat=dv)
             phase_tip[idv, ips] = r_on["basin_tip_area_pct"]
             phase_tip_off[idv, ips] = r_off["basin_tip_area_pct"]
     out["phase_dPsi_divlat"] = {
         "dPsi_Sv": dPsi_grid, "div_lat": div_grid,
-        "basin_tip_FULL_b0.5": phase_tip.tolist(),
-        "basin_tip_R_OFF": phase_tip_off.tolist(),
+        "basin_tip_VegLoss_Rec": phase_tip.tolist(),
+        "basin_tip_Local_only": phase_tip_off.tolist(),
         "basin_dP_ann_mm": phase_dP_bas.tolist(),
         "basin_dMCWD_mm": phase_dMCWD_bas.tolist(),
     }
