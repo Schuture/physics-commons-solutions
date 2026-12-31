@@ -1080,7 +1080,10 @@ def ampuku_lineshape_d0d0pip(M_arr, beta_over_alpha, C0, C1, g0=0.0, m4q=3.8757,
             continue
         V = 0.5 * np.array([[C1 + C0, C1 - C0], [C1 - C0, C1 + C0]], dtype=np.complex128)
         if g0 != 0.0:
-            V += 0.5 * (g0 * g0 / (M - m4q)) * np.array([[1.0, -1.0], [-1.0, 1.0]], dtype=np.complex128)
+            dm = M - m4q
+            if abs(dm) < 1e-12:
+                dm = 1e-12
+            V += 0.5 * (g0 * g0 / dm) * np.array([[1.0, -1.0], [-1.0, 1.0]], dtype=np.complex128)
         G1 = G_ampuku(M, M0, MCS, GAM_DSP_CONST, Lambda)
         G2 = G_ampuku(M, MC, M0S, gam_ds0, Lambda)
         T = np.linalg.solve(np.eye(2) - V @ np.diag([G1, G2]), V)

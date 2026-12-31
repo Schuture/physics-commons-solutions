@@ -632,6 +632,174 @@ def run_all():
         print(f"  {r['name']:34s} | c19={r['chi2_19']:5.2f} | d2_sW={r['d2nll_sW']:5.2f} | c57={r['chi2_57']:5.1f} | D0D0={r['chi2_4a_D0D0']:4.1f} D+D0={r['chi2_4b_DpD0']:4.1f} | Gam={r['Gamma_keV']:5.1f} | Z={r['Z_bare']:.3f} | {r['I1_status']}")
     results["ablation_ampuku_degeneracy"] = step01_rows
 
+    # Full 4-parameter profiling of (C0, g0, m4q, beta) on the Ampuku M+C branch (holding C1 = -0.31)
+    # across beta restrictions and backgrounds/estimators, plus (C0, beta) refits of Mol.1 and Mol.2!
+    print("\n=== [3B] FULL 4-PARAMETER PROFILING OF AMPUKU M+C (C1=-0.31) & MOL.1/MOL.2 REFITS ===")
+    ctx_bp20_s3 = UnbinnedFitContext(m_ev, w_ev, d57, res_scale=1.05, bg_order=2, bg3_order=0)
+    ctx_bp21_s3 = UnbinnedFitContext(m_ev, w_ev, d57, res_scale=1.05, bg_order=2, bg3_order=1)
+
+    def _G_s1_an(E):
+        return (-tc.G_ampuku(E, tc.M0, tc.MCS, tc.GAM_DSP_CONST, 0.5),
+                -tc.G_ampuku(E, tc.MC, tc.M0S, tc.GAM_DS0_CONST, 0.5))
+
+    def _alg_c0_g0_s1(dE_gev, Z_tgt, m4q, c1=-0.31):
+        Ep = tc.ETH1 + dE_gev - 1j * 37.5e-6 * (1.0 - Z_tgt)
+        G1, G2 = _G_s1_an(Ep)
+        h = 1e-7
+        G1p, G2p = _G_s1_an(Ep + h)
+        G1m, G2m = _G_s1_an(Ep - h)
+        dG1, dG2 = (G1p - G1m) / (2.0 * h), (G2p - G2m) / (2.0 * h)
+        D_v0 = 0.5 * (G1 + G2) + c1 * G1 * G2
+        v0 = -(1.0 + 0.5 * c1 * (G1 + G2)) / D_v0
+        if Z_tgt <= 1e-6:
+            return float(v0.real), 0.0
+        D_G = 0.5 * (v0 + c1) * (dG1 + dG2) + v0 * c1 * (dG1 * G2 + G1 * dG2)
+        dv0 = (Z_tgt / (1.0 - Z_tgt)) * (D_G / D_v0)
+        lamZ = max(float(-dv0.real), 1e-6)
+        d0 = m4q - Ep.real
+        g0 = math.sqrt(lamZ) * abs(d0)
+        c0 = float(v0.real) + (g0 * g0) / d0
+        return c0, g0
+
+    _, nll_s1_ref_b2 = optimize_c0_two_stage(
+        lambda c: ctx_nom.fit_signal_profile(fw_s1.eval_lineshape_fast(M_f1, M0_f1, H_f1, C0=c, C1=0.0, P1=1.0, P2=-1.0))[0], -23.4, 2.0
+    )
+    _, nll_s1_ref_bp20 = optimize_c0_two_stage(
+        lambda c: ctx_bp20_s3.fit_signal_profile(fw_s1.eval_lineshape_fast(M_f1, M0_f1, H_f1, C0=c, C1=0.0, P1=1.0, P2=-1.0))[0], -23.4, 2.0
+    )
+    _, nll_s1_ref_bp21 = optimize_c0_two_stage(
+        lambda c: ctx_bp21_s3.fit_signal_profile(fw_s1.eval_lineshape_fast(M_f1, M0_f1, H_f1, C0=c, C1=0.0, P1=1.0, P2=-1.0))[0], -23.4, 2.0
+    )
+    _, chi2_s1_ref_n57 = optimize_c0_two_stage(
+        lambda c: ctx_nom.fit_binned_neyman_57(fw_s1.eval_lineshape_fast(M_f1, M0_f1, H_f1, C0=c, C1=0.0, P1=1.0, P2=-1.0))[0], -23.4, 2.0
+    )
+
+    def _profile_ampuku_mc(Z_tgt, beta_mode, ctx_u, ref_u, c1=-0.31, dm4q_list=(0.5, 0.6, 0.8, 2.0, 10.0, 100.0), use_neyman=False):
+        best = (1e18, None)
+        for dm4q_mev in dm4q_list:
+            m4q = tc.ETH1 + dm4q_mev * 1e-3
+            def ev(dE_keV, p1, p2):
+                if not (-480.0 <= dE_keV <= -160.0):
+                    return 1e12
+                c0v, g0v = _alg_c0_g0_s1(dE_keV * 1e-6, Z_tgt, m4q, c1=c1)
+                y = fw_s1.eval_lineshape_fast(M_f1, M0_f1, H_f1, C0=c0v, C1=c1, g0=g0v, m4q=m4q, P1=p1, P2=p2)
+                return ctx_u.fit_binned_neyman_57(y)[0] if use_neyman else ctx_u.fit_signal_profile(y)[0]
+            if beta_mode == "fixed_0.29":
+                r = optimize.minimize_scalar(lambda d: ev(d, 1.0, 0.29), bounds=(-430, -190), method="bounded", options={"xatol": 1.0})
+                cand = (r.fun, (r.x, 1.0, 0.29, dm4q_mev))
+            elif beta_mode == "fixed_-1":
+                r = optimize.minimize_scalar(lambda d: ev(d, 1.0, -1.0), bounds=(-430, -250), method="bounded", options={"xatol": 1.0})
+                cand = (r.fun, (r.x, 1.0, -1.0, dm4q_mev))
+            elif isinstance(beta_mode, tuple):
+                blo, bhi = beta_mode
+                def f2(x):
+                    d, b = x
+                    if not (-450 <= d <= -200 and blo <= b <= bhi):
+                        return 1e12
+                    return ev(d, 1.0, b)
+                bl = (1e18, None)
+                starts = [blo, bhi] if (blo == 0.0) else [blo, -1.0, 0.0]
+                for b0 in starts:
+                    r = optimize.minimize(f2, [-345.0, b0], method="Nelder-Mead", options={"maxiter": 90, "xatol": 1e-2, "fatol": 1e-3})
+                    if r.fun < bl[0]:
+                        bl = (r.fun, r.x)
+                cand = (bl[0], (bl[1][0], 1.0, bl[1][1], dm4q_mev))
+            else:
+                plo = 0.0 if beta_mode == "ge0_all" else -0.5 * math.pi
+                def f2(x):
+                    d, phi = x
+                    if not (-450 <= d <= -200 and plo <= phi <= 0.5 * math.pi):
+                        return 1e12
+                    return ev(d, math.cos(phi), math.sin(phi))
+                bl = (1e18, None)
+                starts = [0.0, 1.25, 1.45] if beta_mode == "ge0_all" else [-1.2, 1.25, 1.40]
+                for ph0 in starts:
+                    r = optimize.minimize(f2, [-350.0, ph0], method="Nelder-Mead", options={"maxiter": 90, "xatol": 1e-2, "fatol": 1e-3})
+                    if r.fun < bl[0]:
+                        bl = (r.fun, r.x)
+                cand = (bl[0], (bl[1][0], math.cos(bl[1][1]), math.sin(bl[1][1]), dm4q_mev))
+            if cand[0] < best[0]:
+                best = cand
+        if beta_mode == "free_all":
+            # Continuous 3D refinement over (dE_keV, dm4q_MeV, phi) around best discrete grid point
+            dE0, p10, p20, dm0 = best[1]
+            phi0 = math.atan2(p20, p10)
+            def _f3(x):
+                d, dm, phi = x
+                if not (-450.0 <= d <= -200.0 and -0.25 <= dm <= 10.0 and -0.5 * math.pi <= phi <= 0.5 * math.pi):
+                    return 1e12
+                mq = tc.ETH1 + dm * 1e-3
+                if mq - (tc.ETH1 + d * 1e-6) <= 0.05e-3:
+                    return 1e12
+                c0v, g0v = _alg_c0_g0_s1(d * 1e-6, Z_tgt, mq, c1=c1)
+                y = fw_s1.eval_lineshape_fast(M_f1, M0_f1, H_f1, C0=c0v, C1=c1, g0=g0v, m4q=mq, P1=math.cos(phi), P2=math.sin(phi))
+                return ctx_u.fit_binned_neyman_57(y)[0] if use_neyman else ctx_u.fit_signal_profile(y)[0]
+            r3 = optimize.minimize(_f3, [dE0, min(dm0, 5.0), phi0], method="Nelder-Mead", options={"maxiter": 160, "xatol": 1e-3, "fatol": 1e-4})
+            if r3.fun < best[0]:
+                best = (float(r3.fun), (float(r3.x[0]), math.cos(float(r3.x[2])), math.sin(float(r3.x[2])), float(r3.x[1])))
+        val_b, (dEb, p1b, p2b, dm4qb) = best
+        m4qb = tc.ETH1 + dm4qb * 1e-3
+        c0b, g0b = _alg_c0_g0_s1(dEb * 1e-6, Z_tgt, m4qb, c1=c1)
+        mp, _ = sol_s1.find_pole(c0b, C1=c1, g0=g0b, m4q=m4qb, init_dE=dEb * 1e-6, init_im=-37e-6 * (1.0 - Z_tgt))
+        st = sol_s1.pole_structure_and_compositeness(mp, c0b, C1=c1, g0=g0b, m4q=m4qb)
+        y = fw_s1.eval_lineshape_fast(M_f1, M0_f1, H_f1, C0=c0b, C1=c1, g0=g0b, m4q=m4qb, P1=p1b, P2=p2b)
+        _, c57_v, info_v = ctx_u.fit_signal_profile(y)
+        delta = (val_b - ref_u) if use_neyman else 2.0 * sW_glob * (val_b - ref_u)
+        br = p2b / p1b if abs(p1b) > 1e-6 else float("inf")
+        return {
+            "Z_target": Z_tgt, "beta_restriction": str(beta_mode),
+            "Z_bare": float(st["Z_bare"].real), "dE_keV": float(st["dE_keV"]), "Gamma_keV": float(st["Gamma_keV"]),
+            "delta": float(delta), "sigma": float(math.sqrt(max(delta, 0.0))),
+            "dm4q_MeV": float(dm4qb), "C0": float(c0b), "C1": float(c1), "g0": float(g0b), "beta": float(br),
+            "Ns": float(info_v["Ns"]), "Nb": float(info_v["Nb"]), "chi2_57": float(c57_v),
+        }
+
+    amp_mc_prof = {}
+    for bg_lbl, ctx_u, ref_u, is_ney in [
+        ("B2_unbinned_sW", ctx_nom, nll_s1_ref_b2, False),
+        ("Bp20_unbinned_sW", ctx_bp20_s3, nll_s1_ref_bp20, False),
+        ("Bp21_unbinned_sW", ctx_bp21_s3, nll_s1_ref_bp21, False),
+        ("B2_neyman57_refit", ctx_nom, chi2_s1_ref_n57, True),
+    ]:
+        rows_mc = []
+        for zt in [0.90, 0.92]:
+            for bm in ["fixed_0.29", (0.0, 1.0), "fixed_-1", (-1.5, 1.5), "free_all"]:
+                rm = _profile_ampuku_mc(zt, bm, ctx_u, ref_u, use_neyman=is_ney)
+                rows_mc.append(rm)
+                print(f"  [{bg_lbl:17s}] Z={zt:.2f} {str(bm):10s}: Delta={rm['delta']:6.2f} ({rm['sigma']:.2f}s) | dE={rm['dE_keV']:6.1f} Gam={rm['Gamma_keV']:4.1f} dm={rm['dm4q_MeV']:5.1f} beta={rm['beta']:+6.2f}")
+        amp_mc_prof[bg_lbl] = rows_mc
+
+    # Near-threshold (dm4q <= 2 MeV) B2 check matching Ampuku M+C threshold regime + unconstrained Z=0 check
+    amp_mc_prof["B2_near_threshold_dm2MeV"] = [
+        _profile_ampuku_mc(0.90, (0.0, 1.0), ctx_nom, nll_s1_ref_b2, dm4q_list=(0.6, 1.0, 2.0)),
+        _profile_ampuku_mc(0.92, (0.0, 1.0), ctx_nom, nll_s1_ref_b2, dm4q_list=(0.6, 1.0, 2.0)),
+        _profile_ampuku_mc(0.90, (-1.5, 1.5), ctx_nom, nll_s1_ref_b2, dm4q_list=(0.6, 1.0, 2.0)),
+        _profile_ampuku_mc(0.92, (-1.5, 1.5), ctx_nom, nll_s1_ref_b2, dm4q_list=(0.6, 1.0, 2.0)),
+    ]
+    amp_mc_prof["B2_unconstrained_Z0_limit"] = _profile_ampuku_mc(0.0, "free_all", ctx_nom, nll_s1_ref_b2, dm4q_list=(0.5,))
+    results["ampuku_mc_full_profile"] = amp_mc_prof
+
+    # Also refit (C0, beta) for Ampuku Mol.1 (C1=-20.2) and Mol.2 (C1=-23.6) under B2
+    mol_refits = {}
+    for mlbl, c1v, c0_0 in [("Mol.1", -20.2, -22.9), ("Mol.2", -23.6, -29.5)]:
+        def _fm(x):
+            c0v, phi = x
+            if not (-40.0 <= c0v <= -10.0 and -0.5 * math.pi <= phi <= 0.5 * math.pi):
+                return 1e12
+            return ctx_nom.fit_signal_profile(fw_s1.eval_lineshape_fast(M_f1, M0_f1, H_f1, C0=c0v, C1=c1v, P1=math.cos(phi), P2=math.sin(phi)))[0]
+        best_m = (1e18, None)
+        for ph0 in [-1.2, -0.78, 0.0, 0.5, 1.0]:
+            r = optimize.minimize(_fm, [c0_0, ph0], method="Nelder-Mead", options={"maxiter": 250})
+            if r.fun < best_m[0]:
+                best_m = (r.fun, r.x)
+        c0b, phib = best_m[1]
+        mol_refits[mlbl] = {
+            "C1": c1v, "C0_refit": float(c0b), "beta_refit": float(math.tan(phib)),
+            "d2nll_sW_vs_PhysMol": float(2.0 * sW_glob * (best_m[0] - nll_s1_ref_b2)),
+        }
+        print(f"  Refit {mlbl} (C1={c1v}): C0={c0b:.2f}, beta={math.tan(phib):+.3f}, d2_sW={mol_refits[mlbl]['d2nll_sW_vs_PhysMol']:+.2f}")
+    results["ampuku_mol_refits"] = mol_refits
+
     results["fig5b_isovector_check"] = {
         "bins_GeV": d5b["x"][:5].tolist(),
         "counts": d5b["y"][:5].tolist(),
@@ -858,6 +1026,162 @@ def run_all():
         print(f"    lamZ={r['lamZ_GeV_m3']:7.0f} | Z_bare={r['Z_bare']:.3f} Z_BH(1)={r['Z_BH_1.0MeV']:.3f} Z_W_sub={r['Z_W_sub']:.3f} | dE={r['dE_keV']:6.1f} Gam={r['Gamma_keV']:4.1f} | r0={r['r0_fm']:6.2f} r_sh={r['r_short_fm']:6.2f} | d2_sW={r['d2nll_sW']:5.2f} d2_raw={r['d2nll_raw']:5.2f} c57={r['chi2_57']:4.1f}")
     print("  Nominal sPlot-scaled bounds:", json.dumps(nom_scan["bounds"]["sPlot_scaled"], indent=2))
     print("  Nominal raw-unscaled bounds:", json.dumps(nom_scan["bounds"]["raw_unscaled"], indent=2))
+
+    # Section 4A2: Exact high-Z_bare significances across Z values, backgrounds (B_2, B'_20, B'_21), and estimators
+    print("\n=== [4A2] HIGH-Z SIGNIFICANCE SUMMARY (BY Z_bare, BACKGROUND & ESTIMATOR) ===")
+    m4q_hz = tc.ETH1 + 0.050
+    d0_hz = m4q_hz - (tc.ETH1 - 360e-6)
+    lz_extra = 30000.0
+    g0_ex = math.sqrt(lz_extra) * d0_hz
+    c0_ex_g = nom_scan["mol_baseline"]["C0"] + (g0_ex * g0_ex) / d0_hz
+    # Evaluate single extra high-Z point (lamZ=30000 -> Z_bare ~ 0.928) for B_2 unbinned + binned refits
+    c0_ex_u, nll_ex_u = optimize_c0_two_stage(
+        lambda c: ctx_nom.fit_signal_profile(fw_s3.eval_lineshape_fast(M_f3, M0_f3, H_f3, C0=c, C1=c1_lat_s3, g0=g0_ex, m4q=m4q_hz))[0],
+        c0_ex_g, 1.5
+    )
+    mp_ex_u, _ = sol_s3.find_pole(c0_ex_u, C1=c1_lat_s3, g0=g0_ex, m4q=m4q_hz, init_dE=-340e-6, init_im=-3e-6)
+    z_ex_u = float(sol_s3.pole_structure_and_compositeness(mp_ex_u, c0_ex_u, C1=c1_lat_s3, g0=g0_ex, m4q=m4q_hz)["Z_bare"].real)
+    c0_ex_n57, chi2_ex_n57 = optimize_c0_two_stage(
+        lambda c: ctx_nom.fit_binned_neyman_57(fw_s3.eval_lineshape_fast(M_f3, M0_f3, H_f3, C0=c, C1=c1_lat_s3, g0=g0_ex, m4q=m4q_hz), bin_int=False)[0],
+        c0_ex_g, 1.5
+    )
+    mp_ex_n57, _ = sol_s3.find_pole(c0_ex_n57, C1=c1_lat_s3, g0=g0_ex, m4q=m4q_hz, init_dE=-340e-6, init_im=-3e-6)
+    z_ex_n57 = float(sol_s3.pole_structure_and_compositeness(mp_ex_n57, c0_ex_n57, C1=c1_lat_s3, g0=g0_ex, m4q=m4q_hz)["Z_bare"].real)
+    _, chi2_ex_n57i = optimize_c0_two_stage(
+        lambda c: ctx_nom.fit_binned_neyman_57(fw_s3.eval_lineshape_fast(M_f3, M0_f3, H_f3, C0=c, C1=c1_lat_s3, g0=g0_ex, m4q=m4q_hz), bin_int=True)[0],
+        c0_ex_g, 1.5
+    )
+    _, nll_ex_p58 = optimize_c0_two_stage(
+        lambda c: ctx_nom.fit_binned_scaled_poisson_58(fw_s3.eval_lineshape_fast(M_f3, M0_f3, H_f3, C0=c, C1=c1_lat_s3, g0=g0_ex, m4q=m4q_hz), mode="global_sW")[0],
+        c0_ex_g, 1.5
+    )
+    _, nll_ex_bz = optimize_c0_two_stage(
+        lambda c: ctx_nom.fit_binned_scaled_poisson_58(fw_s3.eval_lineshape_fast(M_f3, M0_f3, H_f3, C0=c, C1=c1_lat_s3, g0=g0_ex, m4q=m4q_hz), mode="bohm_zech")[0],
+        c0_ex_g, 1.5
+    )
+
+    sc_nom = nom_scan["scan"]
+    min_u = min(r["nll_w"] for r in sc_nom)
+    min_n57 = min(r["chi2_57_refit"] for r in sc_nom)
+    min_n57i = min(r["chi2_57_refit_int"] for r in sc_nom)
+    min_p58 = min(r["poiss58_sW_refit"] for r in sc_nom)
+    min_bz = min(r["poiss58_bz_refit"] for r in sc_nom)
+
+    z_arr_u = np.array([r["Z_bare"] for r in sc_nom] + [z_ex_u])
+    z_arr_n57 = np.array([r["Z_bare_n57"] for r in sc_nom] + [z_ex_n57])
+    hz_curves = {
+        "B2_unbinned_2sW_dNLL": (z_arr_u, np.array([r["d2nll_sW"] for r in sc_nom] + [2.0 * sW_glob * (nll_ex_u - min_u)])),
+        "B2_unbinned_2_dNLL_raw": (z_arr_u, np.array([r["d2nll_raw"] for r in sc_nom] + [2.0 * (nll_ex_u - min_u)])),
+        "B2_binned58_BohmZech_refit": (z_arr_u, np.array([r["dpoiss58_bz_refit"] for r in sc_nom] + [nll_ex_bz - min_bz])),
+        "B2_binned58_weightedPoiss_sW_refit": (z_arr_u, np.array([r["dpoiss58_sW_refit"] for r in sc_nom] + [nll_ex_p58 - min_p58])),
+        "B2_binned57_Neyman_center_refit": (z_arr_n57, np.array([r["dchi2_57_refit"] for r in sc_nom] + [chi2_ex_n57 - min_n57])),
+        "B2_binned57_Neyman_integ_refit": (z_arr_n57, np.array([r["dchi2_57_refit_int"] for r in sc_nom] + [chi2_ex_n57i - min_n57i])),
+    }
+
+    # Also compute exact N_GL=96 high-Z curves for B'_20 and B'_21 (unbinned 2 s_W dNLL_w and raw)
+    lamZ_hz_full = [0.0, 50.0, 150.0, 300.0, 500.0, 800.0, 1200.0, 1700.0, 2400.0, 3600.0, 6000.0, 12000.0, 20000.0, 30000.0]
+    for bg_lbl, ctx_b in [("Bp20", ctx_bp20_s3), ("Bp21", ctx_bp21_s3)]:
+        c0_m_b, _ = optimize_c0_two_stage(
+            lambda c: ctx_b.fit_signal_profile(fw_s3.eval_lineshape_fast(M_f3, M0_f3, H_f3, C0=c, C1=c1_lat_s3))[0],
+            nom_scan["mol_baseline"]["C0"], 1.5
+        )
+        zb_list, nll_list = [], []
+        for lz in lamZ_hz_full:
+            g0v = 0.0 if lz == 0.0 else math.sqrt(lz) * d0_hz
+            c0c = c0_m_b + (g0v * g0v) / d0_hz
+            c0v, nv = optimize_c0_two_stage(
+                lambda c: ctx_b.fit_signal_profile(fw_s3.eval_lineshape_fast(M_f3, M0_f3, H_f3, C0=c, C1=c1_lat_s3, g0=g0v, m4q=m4q_hz))[0],
+                c0c, 1.5
+            )
+            mpv, _ = sol_s3.find_pole(c0v, C1=c1_lat_s3, g0=g0v, m4q=m4q_hz, init_dE=-350e-6, init_im=-15e-6)
+            zb_list.append(float(sol_s3.pole_structure_and_compositeness(mpv, c0v, C1=c1_lat_s3, g0=g0v, m4q=m4q_hz)["Z_bare"].real))
+            nll_list.append(float(nv))
+        mn = min(nll_list)
+        zb_arr = np.array(zb_list)
+        hz_curves[f"{bg_lbl}_unbinned_2sW_dNLL"] = (zb_arr, np.array([2.0 * sW_glob * (v - mn) for v in nll_list]))
+        hz_curves[f"{bg_lbl}_unbinned_2_dNLL_raw"] = (zb_arr, np.array([2.0 * (v - mn) for v in nll_list]))
+
+    high_z_summary = {}
+    for name, (zs, ds) in hz_curves.items():
+        p_d = interpolate.PchipInterpolator(zs, ds)
+        entry = {}
+        for zt in [0.77, 0.85, 0.895, 0.90, 0.92]:
+            dv = float(p_d(zt))
+            entry[f"Z_{zt:.3f}"] = {"delta": dv, "sigma": float(math.sqrt(max(dv, 0.0)))}
+        # Find exact Z_bare where Delta crosses 16.0 (4.0 sigma), if reached below Z=0.925
+        if float(p_d(0.925)) >= 16.0:
+            z4s = float(optimize.brentq(lambda z: float(p_d(z)) - 16.0, 0.5, 0.925))
+            entry["Z_at_4sigma"] = z4s
+        else:
+            entry["Z_at_4sigma"] = None
+        high_z_summary[name] = entry
+        print(f"  {name:36s} | Z=0.77: {entry['Z_0.770']['delta']:5.2f} ({entry['Z_0.770']['sigma']:.2f}s) | Z=0.85: {entry['Z_0.850']['delta']:5.2f} ({entry['Z_0.850']['sigma']:.2f}s) | Z=0.90: {entry['Z_0.900']['delta']:5.2f} ({entry['Z_0.900']['sigma']:.2f}s) | Z_4sig={entry['Z_at_4sigma']}")
+    results["high_Z_significance"] = high_z_summary
+
+    # Section 4A3: Production-ratio beta = P_2 / P_1 sensitivity in full 4-ch 3-body + OPE + lattice I=1 (N_GL=64)
+    print("\n=== [4A3] SCHEME III PRODUCTION-RATIO BETA SENSITIVITY (B_2 AND B'_20) ===")
+    sol_b3 = tc.TccLSESolver(Lambda=0.5, N=64, theta=0.20, scheme="III", include_ope=True, include_D=True, reg="sharp")
+    fw_b3 = tc.FastWoodburyLSE(sol_b3, allow_C2=True)
+    M_fb3, M0_fb3, H_fb3 = fw_b3.prepare_eval_grid(ctx_nom.m_fine)
+    c1_b3 = c1_from_a0_I1(-0.5, 0.5, reg="sharp", include_ope=True)
+    c0_b3_init = find_c0_for_binding(sol_b3, C1=c1_b3, target_dE=-360e-6)
+    lamZ_b3 = [0.0, 50.0, 150.0, 300.0, 500.0, 800.0, 1200.0, 1700.0, 2400.0, 3600.0, 6000.0, 12000.0, 20000.0]
+    beta_sens = {}
+    for bg_l, ctx_b in [("B2", ctx_nom), ("Bp20", ctx_bp20_s3)]:
+        c0_m_b, _ = optimize_c0_two_stage(
+            lambda c: ctx_b.fit_signal_profile(fw_b3.eval_lineshape_fast(M_fb3, M0_fb3, H_fb3, C0=c, C1=c1_b3))[0],
+            c0_b3_init, 2.0
+        )
+        beta_sens[bg_l] = {}
+        for bmode in ["near_I0_m15_m05", "free_all"]:
+            Zs_b, nlls_b = [], []
+            for lz in lamZ_b3:
+                g0v = 0.0 if lz == 0.0 else math.sqrt(lz) * d0_hz
+                c0c = c0_m_b + (g0v * g0v) / d0_hz
+                if bmode == "near_I0_m15_m05":
+                    def _fb(x):
+                        c, b = x
+                        if abs(c - c0c) > 2.5 or not (-1.5 <= b <= -0.5):
+                            return 1e12
+                        return ctx_b.fit_signal_profile(fw_b3.eval_lineshape_fast(M_fb3, M0_fb3, H_fb3, C0=c, C1=c1_b3, g0=g0v, m4q=m4q_hz, P1=1.0, P2=b))[0]
+                    bl = (1e18, None)
+                    for b0 in [-1.45, -1.0, -0.55]:
+                        r = optimize.minimize(_fb, [c0c, b0], method="Nelder-Mead", options={"maxiter": 110})
+                        if r.fun < bl[0]:
+                            bl = (r.fun, r.x)
+                    c0b, nv = float(bl[1][0]), float(bl[0])
+                else:
+                    def _fb(x):
+                        c, phi = x
+                        if abs(c - c0c) > 2.5 or not (-0.5 * math.pi <= phi <= 0.5 * math.pi):
+                            return 1e12
+                        return ctx_b.fit_signal_profile(fw_b3.eval_lineshape_fast(M_fb3, M0_fb3, H_fb3, C0=c, C1=c1_b3, g0=g0v, m4q=m4q_hz, P1=math.cos(phi), P2=math.sin(phi)))[0]
+                    bl = (1e18, None)
+                    for ph0 in [-1.3, -0.78, 1.15, 1.45]:
+                        r = optimize.minimize(_fb, [c0c, ph0], method="Nelder-Mead", options={"maxiter": 110})
+                        if r.fun < bl[0]:
+                            bl = (r.fun, r.x)
+                    c0b, nv = float(bl[1][0]), float(bl[0])
+                mpv, _ = sol_b3.find_pole(c0b, C1=c1_b3, g0=g0v, m4q=m4q_hz, init_dE=-350e-6, init_im=-15e-6)
+                Zs_b.append(float(sol_b3.pole_structure_and_compositeness(mpv, c0b, C1=c1_b3, g0=g0v, m4q=m4q_hz)["Z_bare"].real))
+                nlls_b.append(nv)
+            mn = min(nlls_b)
+            d2 = np.array([2.0 * sW_glob * (v - mn) for v in nlls_b])
+            im = int(np.argmin(d2))
+            xt, yt = [d2[im]], [Zs_b[im]]
+            for k in range(im + 1, len(d2)):
+                if d2[k] > xt[-1] + 1e-12:
+                    xt.append(d2[k]); yt.append(Zs_b[k])
+            p_b = interpolate.PchipInterpolator(np.array(xt), np.array(yt))
+            beta_sens[bg_l][bmode] = {
+                "Z_bare_90CL": float(p_b(2.7055)),
+                "Z_bare_95CL": float(p_b(3.8415)),
+                "d2_sW_at_lam20000": float(d2[-1]),
+                "sigma_at_lam20000": float(math.sqrt(max(float(d2[-1]), 0.0))),
+                "Z_at_lam20000": float(Zs_b[-1]),
+            }
+            print(f"  [{bg_l:4s}] {bmode:16s}: 90%CL Z<{float(p_b(2.7055)):.3f}, 95%CL Z<{float(p_b(3.8415)):.3f} | d2@Z={Zs_b[-1]:.3f}: {d2[-1]:.2f} ({math.sqrt(max(float(d2[-1]),0)):.2f}s)")
+    results["scheme3_beta_sensitivity"] = beta_sens
 
     # Section 4B: Smooth C_2 (p^2 + p'^2) derivative contact counterterm check (no explicit CDD pole)
     print("\n=== [4B] SMOOTH C_2(p^2 + p'^2) RANGE COUNTERTERM CHECK ===")
