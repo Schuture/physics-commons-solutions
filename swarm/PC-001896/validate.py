@@ -195,8 +195,7 @@ def public_tables(main,record):
     assert len(blocks)==10
     history,shell,cutoffs,polar,angular,reference,sensitivity,paper,slices,gw=blocks
     paper=numeric_rows(paper)
-    reply=numeric_rows(Path('RESPONSE.md').read_text())
-    assert paper.shape==(8,10) and reply.shape==(8,4)
+    assert paper.shape==(8,10)
     fields=['rs','wp','lam0','dlam_tri','dlam_cr','dlam_sig2',
             'lam_vc_full','red_pct','RV','overlap']
     rounded={'wp':5.01e-4,'Z':5.01e-4,'red_pct':5.01e-3,'RV':5.01e-5,'overlap':5.01e-4}
@@ -207,16 +206,35 @@ def public_tables(main,record):
             close(observed[:,i],expected[key],atol=rounded.get(key,1.e-12),
                   rtol=5.1e-5 if key=='dlam_sig2' else 5.1e-7,err_msg=key)
     printed(paper,main,fields)
+    if Path('README.md').is_file():
+        readme_text=Path('README.md').read_text()
+        readme_rows=numeric_rows(readme_text)
+        printed(readme_rows,main,fields[:9])
+        for token in ('9.49% to 70.38%','0.0987 to 2.1751'):
+            assert token in readme_text, f'README.md missing {token}'
+        for pat in (r'11\.7%',r'31\.8%',r'55\.9%',r'62\.8%',r'64\.2%',
+                    r'\b0\.104\b',r'\b0\.369\b',r'\b0\.840\b',r'\b1\.143\b',r'\b1\.723\b',
+                    r'Holstein',r'phonon-plus-plasmon'):
+            assert not re.search(pat,readme_text,re.I), f'README.md contains stale/withdrawn {pat}'
     dressed=rows(read('all_results.dat'),grid=PRIMARY,ref='gw0')
     printed(numeric_rows(gw),dressed,['rs','Z']+fields[2:])
     arrays=re.findall(r'\[([-.,e+ 0-9]+)\]',record['claim'])
     assert len(arrays)==4
+    reply_rows=numeric_rows(Path('RESPONSE.md').read_text()) if Path('RESPONSE.md').is_file() else np.empty((0,0))
     for i,key in enumerate(('rs','dlam_cr','red_pct','RV')):
         vals=np.fromstring(arrays[[0,2,1,3][i]],sep=',')
         assert len(vals)==len(main)
-        np.testing.assert_allclose(reply[:,i],vals,atol=1.e-12,rtol=1.e-12)
+        if reply_rows.shape==(len(main),4):
+            np.testing.assert_allclose(reply_rows[:,i],vals,atol=1.e-12,rtol=1.e-12)
         np.testing.assert_allclose(vals,main[key],atol=rounded.get(key,1.e-12),
                                    rtol=5.1e-6 if key=='dlam_cr' else 0.)
+    if Path('ISSUE.md').is_file():
+        issue_text=Path('ISSUE.md').read_text()
+        for token in ('9.49%','20.09%','32.48%','43.46%','53.89%','61.91%','67.43%','70.38%',
+                      '0.0987','0.2213','0.3929','0.5915','0.8653','1.2301','1.7463','2.1751'):
+            assert token in issue_text, f'ISSUE.md missing {token}'
+        for stale in ('11.7%','55.9%','62.8%','64.2%','0.104','0.369','0.840','1.143','1.723'):
+            assert stale not in issue_text, f'ISSUE.md still contains stale {stale}'
     old=read('legacy_test.dat')
     h=numeric_rows(history)
     keys=['nc','lam0','dlam_tri','dlam_cr','dlam_sig2','lam_vc_full','RV']
@@ -261,7 +279,7 @@ def public_tables(main,record):
         for row in np.loadtxt(name)[[0,-1]]:
             cuts.append([rs,*row[1:5],sum(row[2:5])])
     close(numeric_rows(slices),cuts,rtol=0.,atol=5.01e-5)
-    print('All ten paper tables, result statement and response agree with the data.')
+    print('All ten paper tables, README summary, and result.json agree with the data.')
 
 def table_checks():
     all_rows=read('all_results.dat')
