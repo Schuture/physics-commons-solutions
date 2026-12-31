@@ -1,6 +1,7 @@
-# This is data from a direct search for GWs in the LIGO-Virgo-Kagra O1+O2+O3+O4a runs (arXiv:2602.12115)
-# Data from https://github.com/gwastro/O4a_subsolar_search/
-# M_pbh [Msun]	f_pbh [%]
+# 90% CL upper limits on suppression-scaled effective PBH fraction f_tilde_PBH [%] from O1+O2+O3+O4a
+# Source: Kacanja, Soni, Akyuz & Nitz (2026), arXiv:2602.12115 (independent PyCBC search; not LVK Collaboration)
+# Data from https://github.com/gwastro/O4a_subsolar_search/blob/master/DM_frac/f_pbh_o1_o4a.txt
+# M_pbh [Msun]	f_tilde_pbh_90CL [%]
 0.1149	2.5536
 0.2297	0.9760
 0.4020	0.5121

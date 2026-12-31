@@ -1,0 +1,12 @@
+# Combined O1+O2+O3+O4a 90% CL upper limits on subsolar compact binary merger rates
+# Source: Kacanja, Soni, Akyuz & Nitz (2026), arXiv:2602.12115 (independent PyCBC search of LIGO O1-O4a data; not LVK Collaboration)
+# Data from https://github.com/gwastro/O4a_subsolar_search/blob/master/rates/combined_o1o4_rates.txt
+# Equal-mass component mass M_pbh = 2^(1/5) * Mchirp; <VT> = ln(10) / R90; 95% CL R95 = (ln 20 / ln 10) * R90
+# Mchirp [Msun]	R90 [Gpc^-3 yr^-1]	Rate_Error [Gpc^-3 yr^-1]
+1.000000e-01	1.110885e+05	5.948110e+03
+2.000000e-01	1.426550e+04	6.542230e+02
+3.500000e-01	2.993604e+03	1.222215e+02
+5.000000e-01	1.169715e+03	4.790986e+01
+7.000000e-01	5.069696e+02	2.076957e+01
+1.100000e+00	1.529219e+02	6.156353e+00
+1.200000e+00	1.267350e+02	5.195380e+00

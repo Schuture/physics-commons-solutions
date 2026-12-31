@@ -4,8 +4,9 @@ Question: Which Gaussian log-normal primordial curvature power spectrum bump
 parameters (A, k_*, Delta) that explain the NANOGrav 15-yr nanohertz GW
 background at second order also produce a PBH mass function consistent with
 f_PBH <= 1, microlensing limits (HSC, OGLE-HC, EROS-2, OGLE-20yr), and
-ground-based GW merger bounds (LVK O1-O4a, including arXiv:2602.12115 and
-arXiv:2605.15749)?
+ground-based GW merger bounds (Vaskonen & Veermae 1908.09752, Kacanja et al.
+O1-O4a subsolar 2602.12115 converted to 95% CL with Hutsi+21 suppression, and
+LVK O1-O4a resolvable-binary bounds of Andres-Carcasona et al. 2605.15749)?
 
 Usage (<=2 CPU cores, <1 GB RAM, ~5-8 min):
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 submission/run_analysis.py
@@ -194,13 +195,14 @@ def run_validation_and_convergence(bg, lik, cset):
     for nMH, nm, nk in [(90, 110, 201), (180, 220, 401), (360, 440, 801)]:
         m_obj = pa.PBHAbundanceModel(bg, n_MH=nMH, n_m=nm, n_k=nk)
         r = m_obj.compute_mass_function(0.022, 3e7, 0.50, "TH_NL_QCD")
-        ev = cset.eval_all(m_obj.m_grid, r["psi_f"], r["f_PBH"], o4a_mode="agnostic_env")
+        ev = cset.eval_all(m_obj.m_grid, r["psi_f"], r["f_PBH"], o4a_mode="agnostic_env", subsolar_mode="kacanja_95_pair")
         pbh_conv.append({
             "grid": f"({nMH},{nm},{nk})",
             "f_PBH": r["f_PBH"],
             "I_OGLE_HC": ev["I_OGLE_HC"],
             "I_OGLE20": ev["I_OGLE20"],
             "I_EROS": ev["I_EROS"],
+            "R_Kacanja_subO4a": ev["R_Kacanja_subO4a"],
             "R_O4a_2605": ev["R_O4a_2605"],
             "R_BBH_5_100": ev["R_BBH_5_100_Gpc3yr"],
         })
@@ -244,6 +246,35 @@ def run_validation_and_convergence(bg, lik, cset):
             }
             for mode in ("astro", "sml", "agnostic_env")
         },
+    }
+
+    # 9. Kacanja et al. (2026, arXiv:2602.12115) rate-to-f_tilde reconstruction & pair-integrated mono test
+    ft90_pub = np.array(cset.kac_conversion_summary["ftilde_90_published"])
+    R_ch_chk = np.array([cs.rate_chen_huang_mono(ft90_pub[i], cset.kac_M_eq[i]) for i in range(len(ft90_pub))])
+    m_fine = np.geomspace(1e-2, 1e2, 2001)
+    wm_f = cs._trapz_lnm_weights(m_fine)
+    mono_errs = []
+    for m0 in (0.2297, 0.4020, 0.8041):
+        j = int(np.argmin(np.abs(m_fine - m0)))
+        m_j = float(m_fine[j])
+        psi_d = np.zeros_like(m_fine)
+        psi_d[j] = 0.01 / wm_f[j]
+        N2_d, N3_d = cset.kacanja_pair_ndet(m_fine, psi_d, 0.01, include_3body=True)
+        Mc_j = m_j * (2.0 ** (-0.2))
+        vt_j = float(np.exp(np.interp(np.log(Mc_j), np.log(cset.kac_Mc), np.log(cset.kac_VT))))
+        N2_ex = vt_j * cs.rate_hutsi_2body_mono(0.01, m_j)
+        N3_ex = vt_j * cs.rate_vaskonen_3body_mono(0.01, m_j)
+        mono_errs.append({
+            "m_Msun": m_j,
+            "N2_rel_err": float(abs(N2_d / N2_ex - 1.0)),
+            "N3_rel_err": float(abs(N3_d / N3_ex - 1.0)),
+        })
+    out["kacanja_2602_validation"] = {
+        "cl95_over_cl90_rate_factor": cs.CL95_OVER_CL90,
+        "cl95_over_cl90_f_asymp_factor": cs.CL95_OVER_CL90 ** (37.0 / 53.0),
+        "published_ftilde90_vs_R_CH_max_rel_err": float(np.max(np.abs(R_ch_chk / cset.kac_R90 - 1.0))),
+        "pair_ndet_monochromatic_limit": mono_errs,
+        "conversion_table": cset.kac_conversion_summary,
     }
     return out
 
@@ -314,7 +345,8 @@ def solve_f1_fast(pbh, kstar, delta, rx, sig_u, dth_rd, la_hint=None, xtol=1e-4)
 def solve_A_limit_fast(pbh, cset, kstar, delta, rx, sig_u=None, dth_rd=None,
                        la_hi_hint=None, la_guess=None, ogle_mode="relaxed",
                        ohc_weaken=1.0, o20_weaken=1.0, o4a_mode="agnostic_env",
-                       ml_rule="per", include_gw=True, xtol=1e-5):
+                       subsolar_mode="kacanja_95_pair", ml_rule="per",
+                       include_gw=True, xtol=1e-5):
     """Solve continuously for largest log10(A) satisfying all active constraints (ratio <= 1)."""
     cfg_win, cfg_T, cfg_qphi = _rx_flags(rx)
     if sig_u is None:
@@ -328,7 +360,8 @@ def solve_A_limit_fast(pbh, cset, kstar, delta, rx, sig_u=None, dth_rd=None,
         return cset.fast_max_ratio(
             pbh.m_grid, mf["psi_f"], mf["f_PBH"],
             ogle_mode=ogle_mode, ohc_weaken=ohc_weaken, o20_weaken=o20_weaken,
-            o4a_mode=o4a_mode, ml_rule=ml_rule, include_gw=include_gw, include_rbbh=include_gw,
+            o4a_mode=o4a_mode, subsolar_mode=subsolar_mode, ml_rule=ml_rule,
+            include_gw=include_gw, include_rbbh=include_gw,
         )
 
     if la_guess is not None and np.isfinite(la_guess):
@@ -414,7 +447,8 @@ def solve_pta_cl_bracket(eng, lik, gmax, lks, delta, dchi2_cut, lA_scan=None):
 
 def evaluate_min_tension_continuous(pbh, cset, eng, lik, gmax, ll_max_2d, delta, rx,
                                     log10_ks_coarse, curve_coarse,
-                                    mode="obs", o4a_mode="agnostic_env", ogle_mode="relaxed",
+                                    mode="obs", o4a_mode="agnostic_env",
+                                    subsolar_mode="kacanja_95_pair", ogle_mode="relaxed",
                                     ohc_weaken=1.0, o20_weaken=1.0, ml_rule="per"):
     """Solve continuously for min dchi2 (3D & 2D) inside the allowed region A <= A_lim(k_*)."""
     cfg_win, cfg_T, cfg_qphi = _rx_flags(rx)
@@ -444,13 +478,13 @@ def evaluate_min_tension_continuous(pbh, cset, eng, lik, gmax, ll_max_2d, delta,
         elif mode == "ml":
             la_lim = solve_A_limit_fast(pbh, cset, ks_v, delta, rx, sig_u=sig_u, dth_rd=dth_rd,
                                         la_guess=guess, ogle_mode=ogle_mode, ohc_weaken=ohc_weaken,
-                                        o20_weaken=o20_weaken, o4a_mode="none", ml_rule=ml_rule,
-                                        include_gw=False, xtol=2e-5)
+                                        o20_weaken=o20_weaken, o4a_mode="none", subsolar_mode="none",
+                                        ml_rule=ml_rule, include_gw=False, xtol=2e-5)
         else:
             la_lim = solve_A_limit_fast(pbh, cset, ks_v, delta, rx, sig_u=sig_u, dth_rd=dth_rd,
                                         la_guess=guess, ogle_mode=ogle_mode, ohc_weaken=ohc_weaken,
-                                        o20_weaken=o20_weaken, o4a_mode=o4a_mode, ml_rule=ml_rule,
-                                        include_gw=True, xtol=2e-5)
+                                        o20_weaken=o20_weaken, o4a_mode=o4a_mode, subsolar_mode=subsolar_mode,
+                                        ml_rule=ml_rule, include_gw=True, xtol=2e-5)
         if np.isnan(la_lim) or la_lim < -2.4:
             return np.inf, np.nan, np.nan
         la_cap = min(la_lim, 0.2)
@@ -513,9 +547,9 @@ def evaluate_min_tension_continuous(pbh, cset, eng, lik, gmax, ll_max_2d, delta,
 
 
 def max_fpbh_in_cl_continuous(pbh, cset, eng, lik, gmax, delta, rx, dchi2_cut,
-                              o4a_mode="agnostic_env", ogle_mode="relaxed",
-                              ohc_weaken=1.0, o20_weaken=1.0, ml_rule="per",
-                              hint_lks=None):
+                              o4a_mode="agnostic_env", subsolar_mode="kacanja_95_pair",
+                              ogle_mode="relaxed", ohc_weaken=1.0, o20_weaken=1.0,
+                              ml_rule="per", hint_lks=None):
     """Find exact continuous maximum f_PBH inside dchi2_3d(k_*, A) <= dchi2_cut & pass_all."""
     lks_dense = np.linspace(5.5, 9.5, 401)
     lA_scan = np.linspace(-2.4, 0.2, 521)
@@ -542,7 +576,8 @@ def max_fpbh_in_cl_continuous(pbh, cset, eng, lik, gmax, delta, rx, dchi2_cut,
             r = cset.fast_max_ratio(
                 pbh.m_grid, mf["psi_f"], mf["f_PBH"],
                 ogle_mode=ogle_mode, ohc_weaken=ohc_weaken, o20_weaken=o20_weaken,
-                o4a_mode=o4a_mode, ml_rule=ml_rule, include_gw=True, include_rbbh=True,
+                o4a_mode=o4a_mode, subsolar_mode=subsolar_mode, ml_rule=ml_rule,
+                include_gw=True, include_rbbh=True,
             )
             return r, mf
 
@@ -644,7 +679,7 @@ def max_fpbh_in_cl_continuous(pbh, cset, eng, lik, gmax, delta, rx, dchi2_cut,
     lks_b, la_b, mf_b, dc2_b = best_pack
     ev = cset.eval_all(pbh.m_grid, mf_b["psi_f"], mf_b["f_PBH"],
                        ogle_mode=ogle_mode, ohc_weaken=ohc_weaken, o20_weaken=o20_weaken,
-                       o4a_mode=o4a_mode, ml_rule=ml_rule)
+                       o4a_mode=o4a_mode, subsolar_mode=subsolar_mode, ml_rule=ml_rule)
     # Guard against tiny n_sub=25 vs 40 or rounding difference
     if not ev["pass_all"] or dc2_b > dchi2_cut:
         la_lo, la_hi, omu = solve_pta_cl_bracket(eng, lik, gmax, lks_b, delta, dchi2_cut, lA_scan)
@@ -655,7 +690,7 @@ def max_fpbh_in_cl_continuous(pbh, cset, eng, lik, gmax, delta, rx, dchi2_cut,
                                              cached_sigma_unit=sig_u, cached_dth_rd=dth_rd)
             ev = cset.eval_all(pbh.m_grid, mf_b["psi_f"], mf_b["f_PBH"],
                                ogle_mode=ogle_mode, ohc_weaken=ohc_weaken, o20_weaken=o20_weaken,
-                               o4a_mode=o4a_mode, ml_rule=ml_rule)
+                               o4a_mode=o4a_mode, subsolar_mode=subsolar_mode, ml_rule=ml_rule)
             dc2_b = -2.0 * (float(lik(omu * (10.0**la_try) ** 2)) - gmax)
             if ev["pass_all"] and dc2_b <= dchi2_cut:
                 la_b = la_try
@@ -672,7 +707,7 @@ def max_fpbh_in_cl_continuous(pbh, cset, eng, lik, gmax, delta, rx, dchi2_cut,
         "EROS": ev["I_EROS"],
         "OGLE20": ev["I_OGLE20"],
         "LIGO_pert": ev["I_LIGO_pert"],
-        "LVK_subO4a": ev["I_LVK_subsolar_O4a"],
+        "Kacanja_subO4a": ev["R_Kacanja_subO4a"],
         "LVK_O4a_2605": ev["R_O4a_2605"],
         "R_BBH": ev["R_BBH_5_100_Gpc3yr"] / 50.0,
     }
@@ -698,7 +733,13 @@ def max_fpbh_in_cl_continuous(pbh, cset, eng, lik, gmax, delta, rx, dchi2_cut,
         "I_EROS": float(ev["I_EROS"]),
         "I_OGLE20": float(ev["I_OGLE20"]),
         "I_LIGO_pert": float(ev["I_LIGO_pert"]),
-        "I_LVK_subsolar_O4a": float(ev["I_LVK_subsolar_O4a"]),
+        "R_Kacanja_subO4a": float(ev["R_Kacanja_subO4a"]),
+        "N_det_Kacanja_2b": float(ev["N_det_Kacanja_2b"]),
+        "N_det_Kacanja_3b": float(ev["N_det_Kacanja_3b"]),
+        "R_Kacanja_pair_23b": float(ev["R_Kacanja_pair_23b"]),
+        "I_Kacanja_95_h21_23b": float(ev["I_Kacanja_95_h21_23b"]),
+        "I_Kacanja_95_ch": float(ev["I_Kacanja_95_ch"]),
+        "I_Kacanja_90_raw": float(ev["I_Kacanja_90_raw"]),
         "R_O4a_2605": float(ev["R_O4a_2605"]),
         "R_O4a_2605_astro": float(ev["R_O4a_2605_astro"]),
         "R_O4a_2605_sml": float(ev["R_O4a_2605_sml"]),
@@ -821,7 +862,8 @@ def main():
         json.dump(val, f, indent=2)
     print(f"  QCD norm diff = {val['qcd_bg']['norm_abs_diff']:.2e}; "
           f"beta unit err = {val['pbh_beta_unit_test']['rel_err']:.2e}; "
-          f"O4a LN moment err = {val['o4a_2605_validation']['ln_m_mean_rel_err']:.2e}")
+          f"O4a LN moment err = {val['o4a_2605_validation']['ln_m_mean_rel_err']:.2e}; "
+          f"Kacanja R_CH err = {val['kacanja_2602_validation']['published_ftilde90_vs_R_CH_max_rel_err']:.2e}")
 
     print("[3/6] Scanning 3D log-normal PTA likelihoods (RD vs QCD)...")
     log10_ks, log10_A, dks, dA, ll_data, engines, fine_map = compute_pta_grids(bg, lik)
@@ -925,10 +967,11 @@ def main():
                         for la_c, mode_c, bucket in [(la_no, "none", drivers_no_o4a), (la_o4, "agnostic_env", drivers_o4a)]:
                             mf_c = pbh.compute_mass_function(10.0**la_c, ks_v, dlt, rx,
                                                              cached_sigma_unit=sig_u, cached_dth_rd=dth_rd)
-                            ev_c = cset.eval_all(pbh.m_grid, mf_c["psi_f"], mf_c["f_PBH"], o4a_mode=mode_c)
+                            ev_c = cset.eval_all(pbh.m_grid, mf_c["psi_f"], mf_c["f_PBH"],
+                                                 o4a_mode=mode_c, subsolar_mode="kacanja_95_pair")
                             drv = {"DM": ev_c["f_PBH"], "HSC": ev_c["I_HSC"], "OGLE_HC": ev_c["I_OGLE_HC"],
                                    "EROS": ev_c["I_EROS"], "OGLE20": ev_c["I_OGLE20"],
-                                   "LIGO_pert": ev_c["I_LIGO_pert"], "LVK_subO4a": ev_c["I_LVK_subsolar_O4a"],
+                                   "LIGO_pert": ev_c["I_LIGO_pert"], "Kacanja_subO4a": ev_c["R_Kacanja_subO4a"],
                                    "LVK_O4a_2605": ev_c["R_O4a_2605"], "R_BBH": ev_c["R_BBH_5_100_Gpc3yr"] / 50.0}
                             bucket.append({
                                 "log10_kstar": float(lks), "log10A_f1": float(la_f1),
@@ -1100,7 +1143,7 @@ def main():
                 max_fpbh_results["o4a_sensitivity_qcd_fiducial_997"][om][key] = {"survives": False, "max_f_PBH": 0.0}
 
     # Additive microlensing (ML_sum <= 1) check on QCD fiducial TH_NL_QCD (99.73% CL)
-    for bkey, o4m in [("baseline_no_o4a", "none"), ("with_o4a_2605", "agnostic_env")]:
+    for bkey, o4m in [("baseline_no_o4a", "none"), ("with_o4a_2605", "agnostic_env"), ("with_o4a_2605_sml", "sml")]:
         max_fpbh_results["ml_sum_qcd_fiducial_997"][bkey] = {}
         for dlt in DELTAS:
             key = f"{dlt:.2f}"
@@ -1108,16 +1151,76 @@ def main():
             if survival["qcd"]["TH_NL_QCD"][key]["min_dchi2_obs_3d"] <= DC2_3D[2] + 0.5:
                 max_fpbh_results["ml_sum_qcd_fiducial_997"][bkey][key] = max_fpbh_in_cl_continuous(
                     pbh, cset, engines["qcd"], lik, gmax["qcd"], dlt, "TH_NL_QCD", DC2_3D[2],
-                    o4a_mode=o4m, ml_rule="sum", hint_lks=hint_k
+                    o4a_mode=o4m, subsolar_mode="kacanja_95_pair", ml_rule="sum", hint_lks=hint_k
                 )
             else:
                 max_fpbh_results["ml_sum_qcd_fiducial_997"][bkey][key] = {"survives": False, "max_f_PBH": 0.0}
+
+    # Subsolar bound (Kacanja et al. 2026, arXiv:2602.12115) conversion sensitivity on QCD fiducial TH_NL_QCD (+O4a)
+    print("  Evaluating Kacanja et al. (2602.12115) subsolar bound conversion sensitivity...")
+    subsolar_sensitivity = {}
+    sub_modes = [
+        "kacanja_95_pair",
+        "kacanja_95_pair_2b",
+        "kacanja_95_h21_23b",
+        "kacanja_95_h21_2b",
+        "kacanja_95_undo_S12",
+        "none",
+        "kacanja_95_ch",
+        "kacanja_95_pow",
+        "kacanja_90_raw",
+    ]
+    for sm in sub_modes:
+        subsolar_sensitivity[sm] = {"tensions": {}, "cl_95_3d": {}, "cl_997_3d": {}}
+        for idl, dlt in enumerate(DELTAS):
+            key = f"{dlt:.2f}"
+            ll_m2 = fine_map["qcd"][key]["lnL_max"]
+            if sm == "kacanja_95_pair":
+                s_rec = survival["qcd"]["TH_NL_QCD"][key]
+                subsolar_sensitivity[sm]["tensions"][key] = {
+                    "min_dchi2_obs_3d": s_rec["min_dchi2_obs_3d"],
+                    "sigma_obs_3d": s_rec["sigma_obs_3d"],
+                    "min_dchi2_obs_2d": s_rec["min_dchi2_obs_2d"],
+                    "sigma_obs_2d": s_rec["sigma_obs_2d"],
+                    "best_obs_pt": s_rec["best_obs_pt"],
+                }
+                subsolar_sensitivity[sm]["cl_95_3d"][key] = max_fpbh_results["with_o4a_2605"]["qcd"]["TH_NL_QCD"]["cl_95_3d"][key]
+                subsolar_sensitivity[sm]["cl_997_3d"][key] = max_fpbh_results["with_o4a_2605"]["qcd"]["TH_NL_QCD"]["cl_997_3d"][key]
+                continue
+            r_sm = evaluate_min_tension_continuous(
+                pbh, cset, engines["qcd"], lik, gmax["qcd"], ll_m2, dlt, "TH_NL_QCD",
+                log10_ks_fid, pbh_curves["TH_NL_QCD"]["obs_o4a"][idl],
+                mode="obs", o4a_mode="agnostic_env", subsolar_mode=sm
+            )
+            subsolar_sensitivity[sm]["tensions"][key] = {
+                "min_dchi2_obs_3d": r_sm["min_dchi2_3d"],
+                "sigma_obs_3d": r_sm["sigma_3d"],
+                "min_dchi2_obs_2d": r_sm["min_dchi2_2d"],
+                "sigma_obs_2d": r_sm["sigma_2d"],
+                "best_obs_pt": r_sm["best_pt"],
+            }
+            hk = r_sm["best_pt"]["log10_kstar"]
+            if r_sm["min_dchi2_3d"] <= DC2_3D[1] + 0.5:
+                subsolar_sensitivity[sm]["cl_95_3d"][key] = max_fpbh_in_cl_continuous(
+                    pbh, cset, engines["qcd"], lik, gmax["qcd"], dlt, "TH_NL_QCD", DC2_3D[1],
+                    o4a_mode="agnostic_env", subsolar_mode=sm, hint_lks=hk
+                )
+            else:
+                subsolar_sensitivity[sm]["cl_95_3d"][key] = {"survives": False, "max_f_PBH": 0.0}
+            if r_sm["min_dchi2_3d"] <= DC2_3D[2] + 0.5:
+                subsolar_sensitivity[sm]["cl_997_3d"][key] = max_fpbh_in_cl_continuous(
+                    pbh, cset, engines["qcd"], lik, gmax["qcd"], dlt, "TH_NL_QCD", DC2_3D[2],
+                    o4a_mode="agnostic_env", subsolar_mode=sm, hint_lks=hk
+                )
+            else:
+                subsolar_sensitivity[sm]["cl_997_3d"][key] = {"survives": False, "max_f_PBH": 0.0}
 
     results = {
         "pta_summary": pta_summary,
         "survival": survival,
         "halo_survival_qcd_fiducial": halo_survival,
         "o4a_mode_tensions_qcd_fiducial": o4a_mode_tensions,
+        "subsolar_sensitivity_qcd_fiducial": subsolar_sensitivity,
         "max_fpbh_in_cl": max_fpbh_results,
         "fiducial_drivers_D050_no_o4a": pbh_curves["fiducial_drivers_D050_no_o4a"],
         "fiducial_drivers_D050_o4a": pbh_curves["fiducial_drivers_D050_o4a"],
