@@ -113,3 +113,18 @@ if __name__ == "__main__":
         boost_gt = -129.0 * g_gt * 400.0 / (4381.0 * G)
         net_bar = m260["bar660"] + boost_gt
         print(f"  260 (-2.5) + 129 (+{g_gt*1e-6:.1f} MPa/K): {boost_gt:+.4e} -> net={net_bar:.4e} kg/m^2 (P_net={net_bar/m260['th_col']:.3f})")
+
+    print("\n=== Katz (2003) anhydrous lherzolite solidus vs. lithosphere thickness (Tp0=1600 K) ===")
+    P_pa, Ta_k = 0.0, 1600.0
+    dd_m = 500.0
+    print(f"  {'d(km)':>5s} {'P(GPa)':>7s} {'Ta(K)':>7s} {'Tsol(K)':>8s} {'Tsol-Ta(K)':>10s}")
+    for i in range(0, 401):
+        d_km = i * 0.5
+        if i > 0:
+            dm = (i - 0.5) * 0.5
+            P_pa += rho_ref(dm) * G * dd_m
+            Ta_k *= np.exp(alpha_of_d(dm) * G * dd_m / CP)
+        if d_km in (80.0, 120.0, 160.0, 180.0, 200.0):
+            Pg = P_pa * 1e-9
+            Tsol_k = (1085.7 + 132.9 * Pg - 5.1 * Pg * Pg) + 273.15
+            print(f"  {d_km:5.0f} {Pg:7.2f} {Ta_k:7.1f} {Tsol_k:8.1f} {Tsol_k - Ta_k:10.1f}")

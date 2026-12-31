@@ -165,7 +165,7 @@ ax1.set_ylabel("Upper-mantle viscosity $\\eta_{UM}$ (Pa s; $\\eta_{LM}=30\\,\\et
 ax1.set_title("(a) Regime map ($\\Delta\\rho_{660}=260$ kg m$^{-3}$, $\\gamma_{660}=-2.5$ MPa K$^{-1}$, $w=15$ km)\n($d_{\\mathrm{LAB}}=120$ km; labels = peak 1-Myr melt, $10^6$ km$^3$)", fontsize=9.0)
 from matplotlib.lines import Line2D
 handles = [
-    Line2D([0],[0], marker="o", color="w", markerfacecolor="#1a9850", markeredgecolor="k", ms=8, label="≥0.65e6 km$^3$/Myr (Ghosh/Deccan)"),
+    Line2D([0],[0], marker="o", color="w", markerfacecolor="#1a9850", markeredgecolor="k", ms=8, label="≥0.65e6 km$^3$/Myr (Ghosh 160 km rate)"),
     Line2D([0],[0], marker="D", color="w", markerfacecolor="#fdae61", markeredgecolor="k", ms=7, label="Sub-rate melt (≥0.25e6 tot)"),
     Line2D([0],[0], marker="s", color="w", markerfacecolor="#d73027", markeredgecolor="k", ms=7, label="Reaches <250 km, low/no melt"),
     Line2D([0],[0], marker="v", color="w", markerfacecolor="#4575b4", markeredgecolor="k", ms=7, label="Slow (>20 Myr to 250 km)"),
@@ -378,13 +378,13 @@ if os.path.exists(p_dr) and os.path.exists(p_ph):
     ax1.annotate("$\\gamma=-1.5$ (1.24)", (389, g15_96), (322, 1.18), fontsize=6.7,
                  color="#762a83", arrowprops=dict(arrowstyle="->", color="#762a83", lw=0.7))
 
-    ax1.axhline(0.65, color="k", ls="--", lw=0.9, label="Ghosh benchmark (0.65/Myr)")
+    ax1.axhline(0.65, color="k", ls="--", lw=0.9, label="Ghosh rate (0.65/Myr; 160 km LAB)")
     ax1.set_xlim(248, 402)
     ax1.set_ylim(-0.06, 1.65)
     ax1.set_xlabel("Total 660–750 km phase density jump $\\Delta\\rho$ (kg m$^{-3}$)")
     ax1.set_ylabel("Peak 1-Myr melt volume ($10^6$ km$^3$)")
-    ax1.set_title("(a) 660 km density-jump cliff vs. two-phase pyrolite")
-    ax1.legend(loc="center left", bbox_to_anchor=(0.01, 0.565), fontsize=6.0, frameon=True)
+    ax1.set_title("(a) 660 km density-jump cliff ($d_{\\mathrm{LAB}}=120$ km) vs. two-phase pyrolite")
+    ax1.legend(loc="center left", bbox_to_anchor=(0.01, 0.565), fontsize=5.8, frameon=True)
     ax1.grid(alpha=0.25)
 
     # Panel (b): Crest depth d_top(t) across key 660 km physical tests
@@ -413,6 +413,93 @@ if os.path.exists(p_dr) and os.path.exists(p_ph):
     ax2.legend(loc="center right", bbox_to_anchor=(0.99, 0.44), fontsize=6.6, frameon=True)
     ax2.grid(alpha=0.25)
     fig.savefig(f"{OUT}/fig6_660km_sensitivity.png")
+    plt.close(fig)
+
+# ---------- FIG 7: Cratonic 160 km lithosphere benchmark comparison (Ghosh et al. 2024) ----------
+p_l160 = _find(".tmp/lab160/lab160_checks_summary.csv", "lab160_checks_summary.csv")
+if os.path.exists(p_l160):
+    dl = pd.read_csv(p_l160)
+    s3_df = pd.read_csv(_find(".tmp/pond/suite3_summary.csv", "suite3_summary.csv"))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.4, 4.35))
+    fig.subplots_adjust(wspace=0.28)
+
+    # Panel (a): Peak 1-Myr melt vs vertical cell size dz (72x48 -> 120x80), 120 km vs 160 km LAB
+    ag = s3_df[s3_df["name"].isin(["A_grid_72x48", "A_grid_84x56", "A_grid_96x64", "A_grid_120x80"])].sort_values("dz_km", ascending=False)
+    ax1.semilogy(ag["dz_km"], ag["Vmelt_1Myr"]/1e6, "o--", color="#4d9221", lw=1.8, ms=6.5,
+                 label="$d_{\\mathrm{LAB}}=120$ km, $\\Delta T=400$ K (ref.)")
+
+    g400 = dl[dl["group"] == "grid_dT400"].sort_values("dz_km", ascending=False)
+    ax1.semilogy(g400["dz_km"], g400["Vmelt_1Myr"]/1e6, "s-", color="#2166ac", lw=2.2, ms=7.0,
+                 label="$d_{\\mathrm{LAB}}=160$ km, $\\Delta T=400$ K (full peak)")
+    ax1.semilogy(g400["dz_km"], g400["Vmelt_1Myr_4p6"]/1e6, "s:", color="#92c5de", lw=1.2, ms=5.0, mfc="white",
+                 label="$d_{\\mathrm{LAB}}=160$ km, $\\Delta T=400$ K ($t\\leq 4.6$ Myr)")
+
+    g450 = dl[dl["name"].isin(["lab160_dT450_72x48", "lab160_dT450_96x64", "lab160_dT450_120x80"])].sort_values("dz_km", ascending=False)
+    ax1.semilogy(g450["dz_km"], g450["Vmelt_1Myr"]/1e6, "D-", color="#f46d43", lw=1.8, ms=6.5,
+                 label="$d_{\\mathrm{LAB}}=160$ km, $\\Delta T=450$ K")
+
+    g500 = dl[dl["name"].isin(["lab160_dT500_72x48", "lab160_dT500_96x64", "lab160_dT500_120x80"])].sort_values("dz_km", ascending=False)
+    ax1.semilogy(g500["dz_km"], g500["Vmelt_1Myr"]/1e6, "^-", color="#b2182b", lw=2.0, ms=7.0,
+                 label="$d_{\\mathrm{LAB}}=160$ km, $\\Delta T=500$ K")
+
+    ecl72 = float(s2[s2["name"] == "ecl_f10_craton"]["Vmelt_1Myr_max"].iloc[0]) / 1e6
+    ecl96 = float(dl[dl["name"] == "lab160_dT500_ecl10_96x64"]["Vmelt_1Myr"].iloc[0]) / 1e6
+    ax1.semilogy([27.5, 20.62], [ecl72, ecl96], "P-.", color="#762a83", lw=1.7, ms=7.5,
+                 label="$d_{\\mathrm{LAB}}=160$ km, $\\Delta T=500$ K, 10% ecl.")
+
+    ax1.axhline(0.65, color="k", ls="--", lw=1.2, label="Ghosh et al. (2024): 0.65 ($d_{\\mathrm{LAB}}\\approx 160$ km)")
+    for dz_v, vm_v, off in [(27.5, 0.052, (2, 7)), (23.57, 0.080, (0, 7)), (20.62, 0.139, (0, 7)), (16.5, 0.227, (-4, 7))]:
+        ax1.annotate(f"{vm_v:.2f}" if vm_v >= 0.1 else f"{vm_v:.3f}", (dz_v, vm_v),
+                     textcoords="offset points", xytext=off, ha="center", fontsize=6.9, color="#2166ac")
+    ax1.annotate("1.44", (16.5, 1.444), textcoords="offset points", xytext=(-6, 6), ha="center", fontsize=6.9, color="#4d9221")
+    ax1.annotate("3.55", (16.5, 3.550), textcoords="offset points", xytext=(-6, 6), ha="center", fontsize=6.9, color="#b2182b")
+    ax1.annotate("0.90", (20.62, 0.903), textcoords="offset points", xytext=(10, -11), ha="center", fontsize=6.9, color="#f46d43")
+    ax1.annotate("1.17", (16.5, 1.174), textcoords="offset points", xytext=(-6, -13), ha="center", fontsize=6.9, color="#f46d43")
+
+    ax1.invert_xaxis()
+    ax1.set_xlim(29.2, 15.0)
+    ax1.set_ylim(0.028, 55.0)
+    ax1.set_xticks([27.5, 23.57, 20.62, 16.5])
+    ax1.set_xticklabels(["27.5\n(72×48)", "23.6\n(84×56)", "20.6\n(96×64)", "16.5\n(120×80)"])
+    ax1.set_xlabel("Vertical cell size $\\Delta z$ (km)")
+    ax1.set_ylabel("Peak 1-Myr melt volume ($10^6$ km$^3$)")
+    ax1.set_title("(a) 120 km vs. 160 km lithosphere across grids")
+    ax1.legend(loc="upper left", fontsize=6.0, frameon=True)
+    ax1.grid(alpha=0.25, which="both")
+
+    # Panel (b): Trailing 1-Myr melt rate vs time at d_LAB=160 km (resolving post-4.6 Myr peak & decay)
+    t_series = [
+        ("lab160_dT400_72x48_ts.csv",       "$\\Delta T=400$ K (72×48: pk 0.052)",          "#92c5de", "-",  1.6),
+        ("lab160_dT400_84x56_ts.csv",       "$\\Delta T=400$ K (84×56: pk 0.080)",          "#4393c3", "-",  1.7),
+        ("lab160_dT400_96x64_ts.csv",       "$\\Delta T=400$ K (96×64: pk 0.139)",          "#2166ac", "-",  1.9),
+        ("lab160_dT400_120x80_ts.csv",      "$\\Delta T=400$ K (120×80: pk 0.227)",         "#053061", "-",  2.2),
+        ("lab160_dT450_96x64_ts.csv",       "$\\Delta T=450$ K (96×64: pk 0.903)",          "#f46d43", "--", 1.8),
+        ("lab160_dT500_ecl10_96x64_ts.csv", "$\\Delta T=500$ K, 10% ecl. (96×64: pk 0.93)", "#762a83", "-.", 1.8),
+        ("lab160_dT500_72x48_ts.csv",       "$\\Delta T=500$ K (72×48: pk 2.01)",           "#d6604d", ":",  1.8),
+        ("lab160_dT500_120x80_ts.csv",      "$\\Delta T=500$ K (120×80: pk 3.55)",          "#b2182b", "-",  2.1),
+    ]
+    for fn, lab, col, ls, lw in t_series:
+        fp = _find(f".tmp/lab160/{fn}", fn)
+        if not os.path.exists(fp): continue
+        df = pd.read_csv(fp)
+        ts = df["t_myr"].values
+        vt = df["Vmelt_all_km3"].values + df["Vmelt_ecl_all_km3"].values
+        dv1 = np.zeros_like(vt)
+        for k in range(len(ts)):
+            j0 = np.searchsorted(ts, max(0.0, ts[k] - 1.0))
+            dv1[k] = (vt[k] - vt[j0]) / 1e6
+        ax2.plot(ts, dv1, color=col, ls=ls, lw=lw, label=lab)
+    ax2.axhline(0.65, color="k", ls="--", lw=1.1, label="Ghosh benchmark (0.65/Myr)")
+    ax2.axvline(4.6, color="gray", ls=":", lw=1.0)
+    ax2.text(4.66, 1.38, "t = 4.6 Myr\n(prior cut)", fontsize=6.8, color="#444444")
+    ax2.set_xlim(2.0, 6.8)
+    ax2.set_ylim(0.0, 3.85)
+    ax2.set_xlabel("Time $t$ (Myr)")
+    ax2.set_ylabel("Trailing 1-Myr melt volume ($10^6$ km$^3$)")
+    ax2.set_title("(b) 1-Myr melt-rate histories at $d_{\\mathrm{LAB}}=160$ km")
+    ax2.legend(loc="upper right", fontsize=6.1, frameon=True)
+    ax2.grid(alpha=0.25)
+    fig.savefig(f"{OUT}/fig7_lab160_benchmark.png")
     plt.close(fig)
 
 print("Figures generated in", OUT)
