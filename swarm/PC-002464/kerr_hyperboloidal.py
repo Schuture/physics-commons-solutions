@@ -56,10 +56,10 @@ def barycentric_interp_matrix(x_src, x_dst):
 
 
 def spin_alpha_mu(a_spin):
-    """Convert dimensionless Kerr spin a/M in [0, 1) to (alpha, mu, r_plus)."""
-    if a_spin == 0.0:
+    """Convert signed dimensionless Kerr spin a/M in (-1, 1) to (alpha, mu, r_plus)."""
+    if abs(a_spin) < 1e-14:
         return 0.0, 0.5, 2.0
-    alpha = (1.0 - np.sqrt(1.0 - a_spin ** 2)) / a_spin
+    alpha = a_spin / (1.0 + np.sqrt(1.0 - a_spin ** 2))
     mu = 0.5 * (1.0 + alpha ** 2)
     r_plus = 1.0 / mu
     return alpha, mu, r_plus
@@ -76,7 +76,7 @@ def kerr_tortoise_from_sigma(sig, a_spin):
     rm = 2.0 - rp
     s_clip = np.clip(sig, 1e-12, 1.0 - 1e-12)
     r = rp / s_clip
-    if a_spin < 1e-10:
+    if abs(a_spin) < 1e-10:
         return r + 2.0 * np.log(np.maximum(0.5 * r - 1.0, 1e-300))
     return (
         r
@@ -205,26 +205,33 @@ def leaver_kerr_qnm(a, l=2, m=2, s=-2, n=0, w_init=None, N_cf=180):
     return sol.x[0] + 1j * sol.x[1]
 
 
-def build_kerr_qnm_interpolator(a_max=0.98, n_grid=99):
+def build_kerr_qnm_interpolator(a_min=-0.95, a_max=0.98, n_grid=194):
     """
     Smoothly track exact Leaver Kerr QNMs for (2,2,0), (2,2,1), (2,2,2), (3,2,0)
-    from a/M = 0 to a_max on a dense grid so vacuum-Kerr template fitting has exact
-    omega_{lmn}(a) with < 1e-11 interpolation error.
+    across signed spins a/M in [a_min, a_max] (negative spins = retrograde m=+2 modes,
+    positive spins = prograde m=+2 modes), tracking outward from a=0 in both directions
+    so vacuum-Kerr template fitting has exact omega_{lmn}(a) with < 1e-11 interpolation error.
     """
-    a_grid = np.linspace(0.0, a_max, n_grid)
+    a_grid = np.linspace(float(a_min), float(a_max), int(n_grid))
+    i0 = int(np.argmin(np.abs(a_grid)))
+    if abs(a_grid[i0]) < 1e-2:
+        a_grid[i0] = 0.0
     modes = {
         (2, 2, 0): 0.3736716844 - 0.0889623157j,
         (2, 2, 1): 0.3467109969 - 0.2739148753j,
         (2, 2, 2): 0.3010534544 - 0.4782769836j,
         (3, 2, 0): 0.5994432884 - 0.0927030479j,
     }
-    table = {k: np.zeros(n_grid, dtype=complex) for k in modes}
-    cur = dict(modes)
-    for i, a_val in enumerate(a_grid):
-        for (l, m, n), w0 in list(cur.items()):
-            w_new = leaver_kerr_qnm(a_val, l=l, m=m, s=-2, n=n, w_init=w0)
-            cur[(l, m, n)] = w_new
-            table[(l, m, n)][i] = w_new
+    table = {k: np.zeros(len(a_grid), dtype=complex) for k in modes}
+    for (l, m, n), w_schw in modes.items():
+        cur = w_schw
+        for i in range(i0, len(a_grid)):
+            cur = leaver_kerr_qnm(a_grid[i], l=l, m=m, s=-2, n=n, w_init=cur)
+            table[(l, m, n)][i] = cur
+        cur = table[(l, m, n)][i0]
+        for i in range(i0 - 1, -1, -1):
+            cur = leaver_kerr_qnm(a_grid[i], l=l, m=m, s=-2, n=n, w_init=cur)
+            table[(l, m, n)][i] = cur
     return a_grid, table
 
 

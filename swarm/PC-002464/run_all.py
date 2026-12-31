@@ -12,8 +12,10 @@ Key revision upgrades:
   audit across g_0 in {0.0, 2a, 2.0M, 3.0M} and legacy-source cross-check.
 - Strictly g_0-independent Teukolsky-level excitation sources (E1 Gaussian and E2 Plunge)
   mapped via exact analytical Darboux source transformation S_SN[T, T'; g_0].
-- Full 4-parameter vacuum-Kerr waveform refitting (M_f, a_f, t_c, phi_c) via a 65-spin
-  carrier-demodulated vacuum waveform bank (verified to < 1e-11 interpolation mismatch).
+- Full 4-parameter vacuum-Kerr waveform refitting (M_f, a_f, t_c, phi_c) via a 121-spin
+  carrier-demodulated vacuum bank spanning signed spins a_f/M in [-0.95, 0.975] (retrograde
+  a_f < 0 through prograde a_f > 0, verified to < 2e-11 off-grid mismatch), removing any
+  artificial a_f >= 0 boundary on a = 0 fits.
 - Peak-referenced total post-peak ringdown SNR_crit = R_{pk/win} * SNR_{crit, win}
   placing all distinguishability thresholds on the same footing as astrophysical SNR ranges.
 
@@ -100,20 +102,26 @@ def _bank_spin_worker(args):
     return h_u * np.exp(1j * w0_r * u_std)
 
 
-def build_vacuum_bank(spec, excitation="gaussian", n_cheb=65, a_max=0.975, g0=DEFAULT_G0, source_mode="teukolsky"):
-    """Build Chebyshev-Lobatto carrier-demodulated vacuum bank including exact production spin knots."""
+def build_vacuum_bank(spec, excitation="gaussian", n_cheb=121, a_min=-0.95, a_max=0.975, g0=DEFAULT_G0, source_mode="teukolsky"):
+    """
+    Build Chebyshev-Lobatto carrier-demodulated vacuum bank across signed spins
+    a_f/M in [a_min, a_max] (negative = retrograde m=+2, positive = prograde m=+2),
+    including exact production spin knots.
+    """
     k = np.arange(n_cheb)
-    cheb_nodes = 0.5 * a_max * (1.0 - np.cos(np.pi * k / (n_cheb - 1)))
-    extra = np.array([0.0, 0.5, 0.7, 0.9, 0.95])
+    cheb_nodes = 0.5 * (a_max + a_min) - 0.5 * (a_max - a_min) * np.cos(np.pi * k / (n_cheb - 1))
+    extra = np.array([-0.5, 0.0, 0.5, 0.7, 0.9, 0.95])
     # Merge ensuring minimum spacing >= 2e-3 so CubicSpline stays well-conditioned
     a_all = np.sort(cheb_nodes)
     for ae in extra:
+        if ae < a_min - 1e-9 or ae > a_max + 1e-9:
+            continue
         if np.min(np.abs(a_all - ae)) > 2e-3:
             a_all = np.sort(np.append(a_all, ae))
         else:
             idx_near = int(np.argmin(np.abs(a_all - ae)))
             a_all[idx_near] = ae
-    u_std = np.arange(-12.0, 175.0 + 1e-9, 0.1)
+    u_std = np.arange(-12.0, 200.0 + 1e-9, 0.1)
     tasks = [(float(af), spec.omega(2, 2, 0, float(af)).real, excitation, u_std, g0, source_mode) for af in a_all]
     with ProcessPoolExecutor(max_workers=MAX_WORKERS) as ex:
         rows = list(ex.map(_bank_spin_worker, tasks))
@@ -177,14 +185,23 @@ def run_exp1_vacuum_benchmark(a_grid, qnm_tab):
     V_rw = (1.0 - 2.0 / r_chk) * (6.0 / r_chk ** 2 - 6.0 / r_chk ** 3)
     rw_identity_err = float(np.max(np.abs((U0 + w_chk ** 2) - V_rw)))
 
-    # Continuum pole-free bounds verification for uniform g0 = 2.0M (l=2 and l=3) and standard g0 = 0.0 (l=2)
-    a_scan = np.linspace(0.0, 0.95, 20)
+    # Continuum pole-free bounds verification for uniform g0 = 2.0M (l=2 and l=3, both prograde and signed)
+    # and standard g0 = 0.0 (l=2)
+    a_scan_pos = np.linspace(0.0, 0.95, 20)
+    a_scan_neg = np.linspace(-0.95, 0.0, 20)
     w_scan = np.linspace(0.05, 1.80, 36)
     pole_bounds = {}
-    for key, l_val, g0_v in [("l2_g0_2.0", 2, 2.0), ("l3_g0_2.0", 3, 2.0), ("l2_g0_3.0", 2, 3.0), ("l2_g0_0.0", 2, 0.0)]:
+    for key, l_val, g0_v, a_arr in [
+        ("l2_g0_2.0", 2, 2.0, a_scan_pos),
+        ("l3_g0_2.0", 3, 2.0, a_scan_pos),
+        ("l2_g0_3.0", 2, 3.0, a_scan_pos),
+        ("l2_g0_0.0", 2, 0.0, a_scan_pos),
+        ("l2_g0_2.0_neg", 2, 2.0, a_scan_neg),
+        ("l3_g0_2.0_neg", 3, 2.0, a_scan_neg),
+    ]:
         min_eta, min_c0, max_F = 1e9, 1e9, 0.0
         worst = [0.0, 0.0, 0.0]
-        for a_v in a_scan:
+        for a_v in a_arr:
             _, _, rp = kh.spin_alpha_mu(a_v)
             r_g = rp + np.geomspace(1e-3, 200.0, 80)
             for w_v in w_scan:
@@ -200,7 +217,24 @@ def run_exp1_vacuum_benchmark(a_grid, qnm_tab):
                 if mf > max_F:
                     max_F = mf
         pole_bounds[key] = {"min_abs_eta": min_eta, "min_abs_c0": min_c0, "max_abs_F": max_F, "worst_a_w_r": worst}
-        print(f"  Pole-free {key:10s}: min|eta|={min_eta:.3f}, min|c0|={min_c0:.3f}, max|F|={max_F:.3f}", flush=True)
+        print(f"  Pole-free {key:14s}: min|eta|={min_eta:.3f}, min|c0|={min_c0:.3f}, max|F|={max_F:.3f}", flush=True)
+
+    # Retrograde (negative-spin) Leaver vs SN QNM + g0-invariance validation
+    neg_spin_val = []
+    for a_neg in [-0.30, -0.50, -0.90]:
+        hsn_n = sn.HyperboloidalSN(a_neg, Nsig=60, g0=DEFAULT_G0)
+        w_L = kh.leaver_kerr_qnm(a_neg, l=2, m=2, s=-2, n=0, w_init=spec.omega(2, 2, 0, a_neg))
+        w_SN, sr_n = hsn_n.find_qnm(w_L, env=None)
+        row_n = {
+            "a_spin": a_neg, "w_leaver": c2list(w_L), "w_sn": c2list(w_SN),
+            "rel_err_sn": float(abs(w_SN - w_L) / abs(w_L)), "smin_ratio": sr_n,
+        }
+        if abs(a_neg + 0.30) < 1e-6:
+            h_n0 = sn.HyperboloidalSN(a_neg, Nsig=60, g0=0.0).synthesize_waveform(env=None, excitation="gaussian", w_qnm_seed=w_L.real)[1]
+            h_n2 = hsn_n.synthesize_waveform(env=None, excitation="gaussian", w_qnm_seed=w_L.real)[1]
+            row_n["g0_invariance_0_vs_2"] = float(la.norm(h_n2 - h_n0) / la.norm(h_n0))
+        neg_spin_val.append(row_n)
+        print(f"  Neg-spin QNM a={a_neg:+.2f}: Leaver={w_L.real:.8f}{w_L.imag:+.8f}j | err_SN={row_n['rel_err_sn']:.2e}", flush=True)
 
     # Exact g0-invariance verification of Teukolsky-mapped E1 & E2 vacuum waveforms at a = 0.7
     g0_inv_check = {}
@@ -287,6 +321,7 @@ def run_exp1_vacuum_benchmark(a_grid, qnm_tab):
 
     out = {
         "qnm_validation": rows,
+        "negative_spin_validation": neg_spin_val,
         "teukolsky_condition_numbers": cond_rows,
         "sn_rw_a0_max_err": rw_identity_err,
         "pole_free_bounds": pole_bounds,
@@ -623,7 +658,7 @@ def _exp45_spin_worker(args):
         mix32_env = float(la.norm(h32_eg[m_ring]) / max(la.norm(he_g[m_ring]), 1e-30))
         mix32_vac = float(la.norm(h32_vg[m_ring]) / max(la.norm(hv_g[m_ring]), 1e-30))
 
-        a_hw = 0.25 if ("e1e-2" in label) else (0.15 if "C0.10" in label else 0.08)
+        a_hw = 0.95 if ("e1e-2" in label) else (0.20 if "C0.10" in label else 0.12)
 
         det_faith = {}
         det_fits = {}
@@ -709,10 +744,29 @@ def _exp45_spin_worker(args):
         ov_env = spec.fit_overtone_deviation(
             ur_eg, he_g, u0_2m, 110.0,
             det_fits["lisa"]["1m_free_a"]["dM_over_M"] + 1.0,
-            np.clip(a_spin + det_fits["lisa"]["1m_free_a"]["da"], 0.0, 0.97),
+            np.clip(a_spin + det_fits["lisa"]["1m_free_a"]["da"], spec.a_grid[0], 0.97),
             detector="lisa",
         )
         m2_lisa = spec.fit_two_multipole_kerr(ur_eg, he_g, h32_eg, u0_1m, 110.0, a_spin, detector="lisa")
+
+        # For a=0 cases where unconstrained signed-spin fits enter a_f < 0, also record the
+        # prograde-only prior (a_f >= 0) reference thresholds for transparent comparison.
+        prograde_prior = None
+        if abs(a_spin) < 1e-12 and label in ("B1_sph_rB15_e1e-3", "B1_sph_rB15_e1e-2", "B2_eq_rB15_e1e-3", "C_osc_k6_e1e-2"):
+            prograde_prior = {}
+            for det_p in ["lisa", "et_d", "ligo_aplus"]:
+                r10_p0 = norm_ratios_E1[det_p]["R_10_110"]
+                r30_p0 = norm_ratios_E1[det_p]["R_30_110"]
+                fp10 = ra.waveform_faithfulness_free_spin(ur_eg, he_g, vac_bank_E1, 10.0, 110.0, a_spin, detector=det_p, a_halfwidth=a_hw, a_min_bound=0.0)
+                fp30 = ra.waveform_faithfulness_free_spin(ur_eg, he_g, vac_bank_E1, 30.0, 110.0, a_spin, detector=det_p, a_halfwidth=a_hw, a_min_bound=0.0)
+                prograde_prior[det_p] = {
+                    "SNR_D10_10_110_win": snr_from_mismatch(fp10["mismatch"]),
+                    "SNR_D10_10_110_peak": snr_from_mismatch(fp10["mismatch"]) * r10_p0,
+                    "a_f_10_110": fp10["a_f"],
+                    "SNR_D10_30_110_win": snr_from_mismatch(fp30["mismatch"]),
+                    "SNR_D10_30_110_peak": snr_from_mismatch(fp30["mismatch"]) * r30_p0,
+                    "a_f_30_110": fp30["a_f"],
+                }
 
         # Excitation E2 (Plunge — coupled excitation + propagation) with full spin+mass refit & peak-referenced SNR
         plunge_summary = None
@@ -802,6 +856,7 @@ def _exp45_spin_worker(args):
                 "amp_ratio_vac": ov_vac["amp_ratio_A1_A0"],
             },
             "two_multipole_lisa": m2_lisa,
+            "prograde_prior_a_ge_0": prograde_prior,
             "plunge_E2": plunge_summary,
             "u0_scan": u0_scan,
         })
@@ -848,14 +903,15 @@ def _g0_audit_worker(args):
             Qe = -w0_e.real / (2.0 * w0_e.imag)
             ue, he, _ = hs.synthesize_waveform(env=env, excitation="gaussian", w_qnm_seed=w0.real, source_mode="teukolsky")
             ur_e = ue - subgrid_peak_time(ue, he)
-            fa10 = ra.waveform_faithfulness_free_spin(ur_e, he, vac_bank_E1, 10.0, 110.0, a_spin, detector="lisa", a_halfwidth=0.08)
-            fa30 = ra.waveform_faithfulness_free_spin(ur_e, he, vac_bank_E1, 30.0, 110.0, a_spin, detector="lisa", a_halfwidth=0.08)
+            fa10 = ra.waveform_faithfulness_free_spin(ur_e, he, vac_bank_E1, 10.0, 110.0, a_spin, detector="lisa", a_halfwidth=0.12)
+            fa30 = ra.waveform_faithfulness_free_spin(ur_e, he, vac_bank_E1, 30.0, 110.0, a_spin, detector="lisa", a_halfwidth=0.12)
             rows.append({
                 "a_spin": a_spin, "g0_label": g0_lbl, "g0_val": float(g0_val), "label": lbl,
                 "dQ0_rel": float((Qe - Qv) / Qv),
                 "SNR10_fix_a_10_110_win": snr_from_mismatch(fa10["mismatch_fix_a"]),
                 "SNR10_free_a_10_110_win": snr_from_mismatch(fa10["mismatch"]),
                 "SNR10_free_a_10_110_peak": snr_from_mismatch(fa10["mismatch"]) * r10,
+                "da_10_110": fa10["da"],
                 "SNR10_fix_a_30_110_win": snr_from_mismatch(fa30["mismatch_fix_a"]),
                 "SNR10_free_a_30_110_win": snr_from_mismatch(fa30["mismatch"]),
                 "SNR10_free_a_30_110_peak": snr_from_mismatch(fa30["mismatch"]) * r30,
@@ -900,7 +956,7 @@ def run_legacy_crosscheck(spec):
                 ur_vf, hv_f = cache[af_r]
                 return ra.waveform_faithfulness(ur_e, he, ur_vf, hv_f, 30.0, 110.0, detector="lisa", allow_mass_stretch=True)["mismatch"]
 
-            res = minimize_scalar(eval_af, bounds=(max(0.0, a_spin - 0.04), min(0.975, a_spin + 0.04)),
+            res = minimize_scalar(eval_af, bounds=(max(-0.20, a_spin - 0.04), min(0.975, a_spin + 0.04)),
                                   method="bounded", options={"xatol": 1e-4, "maxiter": 22})
             m_free = min(eval_af(res.x), ff_fix["mismatch"])
             s_fix = snr_from_mismatch(ff_fix["mismatch"])
@@ -924,14 +980,14 @@ def run_exp45_td_and_observational(a_grid, qnm_tab):
     spec = ra.VacuumKerrSpectroscopy(a_grid, qnm_tab)
 
     t0 = time.time()
-    print("  Building 65-spin Chebyshev carrier-demodulated vacuum banks (E1 & E2, g0=2.0M, Teukolsky source)...", flush=True)
-    vac_bank_E1 = build_vacuum_bank(spec, excitation="gaussian", n_cheb=65, g0=DEFAULT_G0, source_mode="teukolsky")
-    vac_bank_E2 = build_vacuum_bank(spec, excitation="plunge", n_cheb=65, g0=DEFAULT_G0, source_mode="teukolsky")
+    print("  Building 121-spin Chebyshev carrier-demodulated vacuum banks (a_f in [-0.95, 0.975], E1 & E2, g0=2.0M)...", flush=True)
+    vac_bank_E1 = build_vacuum_bank(spec, excitation="gaussian", n_cheb=121, a_min=-0.95, a_max=0.975, g0=DEFAULT_G0, source_mode="teukolsky")
+    vac_bank_E2 = build_vacuum_bank(spec, excitation="plunge", n_cheb=121, a_min=-0.95, a_max=0.975, g0=DEFAULT_G0, source_mode="teukolsky")
     print(f"  Vacuum banks ready in {time.time() - t0:.1f}s.", flush=True)
 
-    # Verify E1 vacuum bank interpolation accuracy at off-grid test spins
+    # Verify E1 vacuum bank interpolation accuracy at both negative and positive off-grid test spins
     bank_err = []
-    for a_chk in [0.005, 0.312, 0.703, 0.904, 0.952]:
+    for a_chk in [-0.713, -0.312, -0.042, 0.005, 0.312, 0.703, 0.904, 0.952]:
         w0_c = spec.omega(2, 2, 0, a_chk).real
         uv, hv, _ = sn.HyperboloidalSN(a_chk, Nsig=60, g0=DEFAULT_G0).synthesize_waveform(
             env=None, excitation="gaussian", w_qnm_seed=w0_c
@@ -979,6 +1035,37 @@ def run_exp45_td_and_observational(a_grid, qnm_tab):
                 flush=True,
             )
 
+    # Free-spin Wronskian-flux bump normalization check across all 5 spins (including signed spin at a=0)
+    flux_norm_free_a = []
+    env_b1 = {"type": "bump_sph", "rB": 15.0, "w": 2.0, "eps": 1e-3}
+    for a_s in spins:
+        w0_r = spec.omega(2, 2, 0, a_s).real
+        u_v, h_v = vac_bank_E1.evaluate(a_s)
+        r10 = ra.peak_to_window_norm_ratio(u_v, h_v, 10.0, 110.0, detector="lisa", u_peak_end=110.0, tap_start_peak=0.0)
+        g0_list = [0.0, 2.0, 3.0] if a_s <= 0.5 else [2.0 * a_s, 2.0, 3.0]
+        raw_snrs, norm_snrs = {}, {}
+        for g0_t in g0_list:
+            gkey = "g0_0" if g0_t == 0.0 else ("g0_2a" if abs(g0_t - 2.0 * a_s) < 1e-9 and a_s > 0.5 else f"g0_{g0_t:.1f}")
+            hsn_t = sn.HyperboloidalSN(a_s, Nsig=60, g0=g0_t)
+            ue_r, he_r, _ = hsn_t.synthesize_waveform(env=env_b1, excitation="gaussian", T_obs=440.0, N_freq=2048, w_qnm_seed=w0_r, flux_norm_bump=False)
+            ue_n, he_n, _ = hsn_t.synthesize_waveform(env=env_b1, excitation="gaussian", T_obs=440.0, N_freq=2048, w_qnm_seed=w0_r, flux_norm_bump=True)
+            fr = ra.waveform_faithfulness_free_spin(ue_r - subgrid_peak_time(ue_r, he_r), he_r, vac_bank_E1, 10.0, 110.0, a_s, detector="lisa", a_halfwidth=0.15)
+            fn = ra.waveform_faithfulness_free_spin(ue_n - subgrid_peak_time(ue_n, he_n), he_n, vac_bank_E1, 10.0, 110.0, a_s, detector="lisa", a_halfwidth=0.15)
+            raw_snrs[gkey] = float(r10 * snr_from_mismatch(fr["mismatch"], 10.0))
+            norm_snrs[gkey] = float(r10 * snr_from_mismatch(fn["mismatch"], 10.0))
+        flux_norm_free_a.append({
+            "a_spin": a_s,
+            "raw_free_a_SNR10_peak": raw_snrs,
+            "flux_norm_free_a_SNR10_peak": norm_snrs,
+            "raw_spread": float(max(raw_snrs.values()) / min(raw_snrs.values())),
+            "flux_norm_spread": float(max(norm_snrs.values()) / min(norm_snrs.values())),
+        })
+        print(
+            f"    Free-a Wronskian-flux bump (a={a_s:.2f}): raw={flux_norm_free_a[-1]['raw_spread']:.3f}x -> "
+            f"flux-norm={flux_norm_free_a[-1]['flux_norm_spread']:.3f}x ({norm_snrs})",
+            flush=True,
+        )
+
     legacy_rows = run_legacy_crosscheck(spec)
 
     save_json("exp45_observational_implications", {
@@ -987,6 +1074,7 @@ def run_exp45_td_and_observational(a_grid, qnm_tab):
         "bank_verification": bank_err,
         "spins": spin_blocks,
         "g0_sensitivity_audit": g0_audit_rows,
+        "wronskian_flux_bump_free_a": flux_norm_free_a,
         "legacy_piecewise_crosscheck": legacy_rows,
     })
     return spin_blocks, vac_bank_E1
@@ -1037,9 +1125,11 @@ def run_exp6_convergence(a_grid, qnm_tab, vac_bank_E1):
             })
             print(f"  6B SN-freq a={a_spin:.1f} {label:18s} N={Nsig:2d}: w0={w0_e.real:.9f}{w0_e.imag:+.9f}j, w1={w1_e.real:.7f}{w1_e.imag:+.7f}j", flush=True)
 
-    # 6C: Time-domain convergence including fix-a, free-a, and peak-referenced SNR (prod=(60,2048,440), beyond=(76,3072,520))
+    # 6C: Time-domain convergence including fix-a, free-a (signed spin), and peak-referenced SNR
+    #     (prod=(60,2048,440), beyond=(76,3072,520))
     td_conv = []
     for a_spin, label, env in [
+        (0.0, "B1_sph_rB15_e1e-3", {"type": "bump_sph", "eps": 1e-3, "rB": 15.0, "w": 2.0}),
         (0.7, "A_halo_C0.05", {"type": "hernquist", "MH": 1.0, "aH": 20.0}),
         (0.9, "A_halo_C0.05", {"type": "hernquist", "MH": 1.0, "aH": 20.0}),
         (0.7, "B1_sph_rB15_e1e-2", {"type": "bump_sph", "eps": 1e-2, "rB": 15.0, "w": 2.0}),
@@ -1107,8 +1197,8 @@ def run_exp6_convergence(a_grid, qnm_tab, vac_bank_E1):
 
 def main():
     t_start = time.time()
-    print("Building exact Leaver Kerr QNM interpolator (a/M in [0, 0.98], 99 grid points)...", flush=True)
-    a_grid, qnm_tab = kh.build_kerr_qnm_interpolator(a_max=0.98, n_grid=99)
+    print("Building exact Leaver Kerr QNM interpolator (signed a/M in [-0.95, 0.98], 194 grid points)...", flush=True)
+    a_grid, qnm_tab = kh.build_kerr_qnm_interpolator(a_min=-0.95, a_max=0.98, n_grid=194)
     print(f"Leaver QNM table ready in {time.time() - t_start:.2f}s.", flush=True)
 
     run_exp1_vacuum_benchmark(a_grid, qnm_tab)

@@ -121,11 +121,11 @@ def make_fig2(exp2, exp45):
     ax.axhspan(50, 1000, color="C9", alpha=0.10, label="ET-D (50–$10^3$)")
     ax.axhspan(100, 10000, color="C8", alpha=0.10, label="LISA ($10^2$–$10^4$)")
     ax.set_xlabel("Dimensionless Kerr spin $a/M$")
-    ax.set_ylabel("Peak-referenced LISA $\\mathrm{SNR}_{\\mathrm{crit,peak}}$ ($D=10$, free-$M_f,a_f$)")
+    ax.set_ylabel("Peak-referenced LISA $\\mathrm{SNR}_{\\mathrm{crit,peak}}$ ($D=10$, signed free-$a_f$)")
     ax.set_title("(a) Spin Dependence on Peak-Referenced Total Ringdown Footing")
-    ax.set_ylim(10, 3.0e6)
+    ax.set_ylim(2.5, 3.5e6)
     ax.set_xlim(-0.03, 0.98)
-    ax.legend(loc="lower right", fontsize=6.4, ncol=2, frameon=True, framealpha=0.94)
+    ax.legend(loc="lower right", fontsize=6.1, ncol=2, frameon=True, framealpha=0.94)
 
     # Panel (b): Start-time u_0 scan comparing Peak-Referenced (solid) vs Window (dotted) SNR_crit!
     ax = axes[1]
@@ -188,6 +188,7 @@ def make_fig3(exp2, exp6):
 
     td = exp6["sn_timedomain_obs"]
     for a_t, lbl, name, col, mk, key in [
+        (0.0, "B1_sph_rB15_e1e-3", "SN TD $\\mathcal{M}_{\\mathrm{free-}a}$ ($a=0$ Bump $\\epsilon=10^{-3}$)", "C1", "v", "M_lisa_free_a_10_110"),
         (0.7, "A_halo_C0.05", "SN TD $\\mathcal{M}_{\\mathrm{fix}}$ ($a=0.7$ Halo $\\mathcal{C}=0.05$)", "C2", "s", "M_lisa_fix"),
         (0.9, "A_halo_C0.05", "SN TD $\\mathcal{M}_{\\mathrm{str}}$ ($a=0.9$ Halo $\\mathcal{C}=0.05$)", "C4", "D", "M_lisa_stretch"),
         (0.7, "B1_sph_rB15_e1e-2", "SN TD $\\mathcal{M}_{\\mathrm{free-}a}$ ($a=0.7$ Bump $\\epsilon=10^{-2}$)", "C3", "^", "M_lisa_free_a_10_110"),

@@ -277,12 +277,13 @@ def waveform_faithfulness(u_env, h_env, u_vac, h_vac, u0, u_end, detector="white
 class VacuumWaveformBank:
     """
     High-precision carrier-demodulated CubicSpline bank of peak-aligned vacuum Kerr
-    ringdown waveforms h_vac(u; a_f) across a_f in [0, a_max].
+    ringdown waveforms h_vac(u; a_f) across signed spins a_f in [a_min, a_max]
+    (a_f < 0 = retrograde m=+2 modes, a_f > 0 = prograde m=+2 modes).
 
     Demodulating each waveform by exp(+i * Re(omega_{220}(a_f)) * u) removes rapid spin-dependent
     carrier phase oscillations prior to spline interpolation, achieving interpolation mismatch
-    < 1e-11 across the entire spin range a_f in [0, 0.975] for fast, exact 4-parameter
-    (M_f, a_f, t_c, phi_c) vacuum-Kerr refitting.
+    < 1e-11 across the entire signed spin range a_f in [-0.95, 0.975] for fast, exact 4-parameter
+    (M_f, a_f, t_c, phi_c) vacuum-Kerr refitting without an artificial a_f >= 0 boundary.
     """
 
     def __init__(self, a_bank, u_std, H_demod, spec):
@@ -304,14 +305,18 @@ class VacuumWaveformBank:
 
 def waveform_faithfulness_free_spin(u_env, h_env, vac_bank, u0, u_end, a_true,
                                     detector="lisa", M_tot_msun=None, max_shift_M=15.0,
-                                    a_halfwidth=0.12, du_std=0.1, az_center=None):
+                                    a_halfwidth=0.12, du_std=0.1, az_center=None,
+                                    a_min_bound=None):
     """
     Compute detector-weighted faithfulness and mismatch maximizing simultaneously over ALL
-    FOUR vacuum-Kerr ringdown parameters: remnant mass M_f (= 1/alpha_z), remnant spin a_f,
-    arrival time shift t_c, and carrier phase phi_c:
+    FOUR vacuum-Kerr ringdown parameters: remnant mass M_f (= 1/alpha_z), signed remnant spin
+    a_f in [a_min_eff, vac_bank.a_max] (allowing retrograde a_f < 0 unless a_min_bound is
+    explicitly set, e.g. a_min_bound=0.0 for a prograde-only prior), arrival time shift t_c,
+    and carrier phase phi_c:
         M_{free-a} = min_{a_f, alpha_z, t_c, phi_c} [1 - F(h_env(u), h_vac(alpha_z * u; a_f))].
     Guarantees M_{free-a} <= M_{fix-a} by explicitly evaluating a_f = a_true alongside the
-    global coarse scan and bounded Brent refinement in a_f.
+    multi-scale coarse scan (with automatic range expansion if the optimum touches a search
+    window edge inside [a_min_eff, vac_bank.a_max]) and bounded Brent refinement in a_f.
     """
     u_seg, h1 = _resample_segment(u_env, h_env, u0, u_end, du_std=du_std)
     N = len(u_seg)
@@ -375,19 +380,19 @@ def waveform_faithfulness_free_spin(u_env, h_env, vac_bank, u0, u_end, a_true,
         w0_f_r = vac_bank.spec.omega(2, 2, 0, af).real
         if az_hint is None:
             # Wide initial scan covering compact halos (C <= 0.20 => az ~ 0.85) and large bump shifts
-            az_grid = np.linspace(0.80, 1.15, 36)
+            az_grid = np.linspace(0.78, 1.22, 45)
             az_pad = 0.015
         else:
-            az_base = float(np.clip(az_hint * (w0_true_r / w0_f_r), 0.65, 1.38))
-            az_lo = max(0.60, az_base - 0.04)
-            az_hi = min(1.42, az_base + 0.04)
-            az_grid = np.linspace(az_lo, az_hi, 11)
-            az_pad = 0.010
+            az_base = float(np.clip(az_hint * (w0_true_r / w0_f_r), 0.58, 1.50))
+            az_lo = max(0.55, az_base - 0.05)
+            az_hi = min(1.55, az_base + 0.05)
+            az_grid = np.linspace(az_lo, az_hi, 13)
+            az_pad = 0.012
         vals = [eval_az(az)[0] for az in az_grid]
         a0 = float(az_grid[int(np.argmin(vals))])
         res_az = minimize_scalar(
             lambda az: eval_az(az)[0],
-            bounds=(max(0.58, a0 - az_pad), min(1.44, a0 + az_pad)),
+            bounds=(max(0.52, a0 - az_pad), min(1.58, a0 + az_pad)),
             method="bounded",
             options={"xatol": 1e-7},
         )
@@ -399,38 +404,74 @@ def waveform_faithfulness_free_spin(u_env, h_env, vac_bank, u0, u_end, a_true,
     m_fix, az_fix, dt_fix = eval_at_af(a_true, az_hint=az_center)
     az_ref = az_fix if az_center is None else az_center
 
-    # Multi-scale coarse spin scan: fine near a_true (+/- 0.025) + wide (+/- a_halfwidth)
-    a_lo = max(vac_bank.a_min, a_true - a_halfwidth)
-    a_hi = min(vac_bank.a_max, a_true + a_halfwidth)
-    fine_lo = max(a_lo, a_true - 0.025)
-    fine_hi = min(a_hi, a_true + 0.025)
-    a_cands = np.unique(np.concatenate([
-        np.linspace(a_lo, a_hi, 11),
-        np.linspace(fine_lo, fine_hi, 9),
+    a_min_eff = vac_bank.a_min if a_min_bound is None else max(vac_bank.a_min, float(a_min_bound))
+    a_max_eff = vac_bank.a_max
+
+    # Multi-scale coarse spin scan: ultra-fine (+/-0.005) + fine (+/-0.04) + wide (+/- a_halfwidth)
+    # Deduplicate with spacing > 1e-5 so floating-point near-duplicates never collapse a Brent bracket!
+    a_lo = max(a_min_eff, a_true - a_halfwidth)
+    a_hi = min(a_max_eff, a_true + a_halfwidth)
+    fine_lo = max(a_lo, a_true - 0.04)
+    fine_hi = min(a_hi, a_true + 0.04)
+    uf_lo = max(a_lo, a_true - 0.005)
+    uf_hi = min(a_hi, a_true + 0.005)
+    n_wide = max(13, int(round((a_hi - a_lo) / 0.05)) + 1)
+
+    def _dedup_grid(arr, tol=1e-5):
+        s = np.sort(np.asarray(arr, dtype=float))
+        out = [s[0]]
+        for x in s[1:]:
+            if x - out[-1] > tol:
+                out.append(x)
+            elif abs(x - a_true) < abs(out[-1] - a_true):
+                out[-1] = x
+        return np.array(out, dtype=float)
+
+    a_cands = _dedup_grid(np.concatenate([
+        np.linspace(a_lo, a_hi, n_wide),
+        np.linspace(fine_lo, fine_hi, 13),
+        np.linspace(uf_lo, uf_hi, 11),
         np.array([a_true]),
     ]))
-    c_vals = []
-    for af in a_cands:
-        if abs(af - a_true) < 1e-12:
-            c_vals.append((m_fix, af, az_fix, dt_fix))
-        else:
-            mc, azc, dtc = eval_at_af(af, az_hint=az_ref)
-            c_vals.append((mc, af, azc, dtc))
+    eval_cache = {}
+
+    def eval_cached(af):
+        key = round(float(af), 9)
+        if key not in eval_cache:
+            if abs(af - a_true) < 1e-12:
+                eval_cache[key] = (m_fix, float(a_true), az_fix, dt_fix)
+            else:
+                mc, azc, dtc = eval_at_af(af, az_hint=az_ref)
+                eval_cache[key] = (mc, float(af), azc, dtc)
+        return eval_cache[key]
+
+    c_vals = [eval_cached(af) for af in a_cands]
     best_idx = int(np.argmin([x[0] for x in c_vals]))
+
+    # Auto-expand to full bank bounds if coarse optimum hits an interior search-window boundary
+    if (best_idx == 0 and a_lo > a_min_eff + 1e-9) or (best_idx == len(a_cands) - 1 and a_hi < a_max_eff - 1e-9):
+        a_lo = a_min_eff
+        a_hi = a_max_eff
+        n_full = max(25, int(round((a_hi - a_lo) / 0.05)) + 1)
+        a_cands = _dedup_grid(np.concatenate([a_cands, np.linspace(a_lo, a_hi, n_full)]))
+        c_vals = [eval_cached(af) for af in a_cands]
+        best_idx = int(np.argmin([x[0] for x in c_vals]))
+
     b_m, b_a, b_az, b_dt = c_vals[best_idx]
 
-    # Tight Brent bracket around best coarse candidate
+    # Tight non-degenerate Brent bracket strictly containing b_a on both sides (when interior)
     left_a = a_cands[max(0, best_idx - 1)]
     right_a = a_cands[min(len(a_cands) - 1, best_idx + 1)]
-    if right_a - left_a < 1e-4:
-        left_a = max(a_lo, b_a - 0.005)
-        right_a = min(a_hi, b_a + 0.005)
+    if b_a > a_lo + 1e-6:
+        left_a = min(left_a, max(a_lo, b_a - 2e-4))
+    if b_a < a_hi - 1e-6:
+        right_a = max(right_a, min(a_hi, b_a + 2e-4))
 
     res_a = minimize_scalar(
         lambda af: eval_at_af(af, az_hint=az_ref)[0],
         bounds=(left_a, right_a),
         method="bounded",
-        options={"xatol": 1e-5, "maxiter": 25},
+        options={"xatol": 1e-6, "maxiter": 30},
     )
     m_ref, az_ref_opt, dt_ref = eval_at_af(float(res_a.x), az_hint=az_ref)
     if m_ref < b_m:
@@ -484,7 +525,7 @@ class VacuumKerrSpectroscopy:
         def eval_mf_af(params):
             M_f = float(params[0])
             a_f = float(a_true) if fix_spin else float(params[1])
-            if M_f < 0.5 or M_f > 1.8 or a_f < 0.0 or a_f > self.a_grid[-1]:
+            if M_f < 0.5 or M_f > 1.8 or a_f < self.a_grid[0] or a_f > self.a_grid[-1]:
                 return 1.0, None
             basis = [np.exp(-1j * self.omega(2, 2, n, a_f, M_f) * dt_seg) for n in range(n_overtones + 1)]
             G, b, h_norm2 = eng.gram_and_rhs(basis, h_seg)
@@ -496,8 +537,8 @@ class VacuumKerrSpectroscopy:
             F = np.sqrt(max(proj2, 0.0) / max(h_norm2, 1e-300))
             return max(1.0 - min(F, 1.0), 0.0), A
 
-        M_grid = np.linspace(0.85, 1.20, 15)
-        a_grid_c = [a_true] if fix_spin else np.linspace(max(0.0, a_true - 0.25), min(self.a_grid[-1], a_true + 0.15), 17)
+        M_grid = np.linspace(0.80, 1.25, 19)
+        a_grid_c = [a_true] if fix_spin else np.linspace(max(self.a_grid[0], a_true - 0.55), min(self.a_grid[-1], a_true + 0.20), 25)
         best_m = 1.0
         best_p = [1.0] if fix_spin else [1.0, a_true]
         for Mv in M_grid:
@@ -584,7 +625,7 @@ class VacuumKerrSpectroscopy:
 
         def eval_2m(params):
             M_f, a_f = float(params[0]), float(params[1])
-            if M_f < 0.5 or M_f > 1.8 or a_f < 0.0 or a_f > self.a_grid[-1]:
+            if M_f < 0.5 or M_f > 1.8 or a_f < self.a_grid[0] or a_f > self.a_grid[-1]:
                 return 1.0, None
             b22 = np.exp(-1j * self.omega(2, 2, 0, a_f, M_f) * dt_seg)
             b32 = np.exp(-1j * self.omega(3, 2, 0, a_f, M_f) * dt_seg)
