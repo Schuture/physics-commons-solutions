@@ -4,6 +4,14 @@ following Benedict et al., Phys. Rev. B 89, 224109 (2014) [arXiv:1311.4577],
 with full thermodynamic consistency (analytic/high-precision derivatives) and
 sensitivity parameterization for testing phase-boundary shifts.
 
+Note on liquid electron-thermal free energy: Benedict et al. (2014, Sec. III.B)
+use the average-atom-in-jellium DFT model PURGATORIO (whose tabulated values are
+not published in arXiv:1311.4577). This implementation replaces PURGATORIO with
+an analytical 4-valence-electron (Z_val = 4) Sommerfeld free-electron surrogate
+calibrated to approximate the ~0.3 kB/atom constant-volume shock-melt entropy
+difference between Benedict et al. (2014, ~3.2 kB/atom) and the earlier carbon
+EOS of Correa et al. (2008, Ref. [9] of Benedict et al., ~2.9 kB/atom).
+
 Units internally:
   Volume V: A^3 / atom
   Temperature T: K
@@ -154,9 +162,14 @@ LIQUID_PARAMS = dict(
         (1.9,  2.0, -40.0, 5.0),
         (1.13, 3.0,  80.0, 5.0),
     ],
-    # Free-electron metallic Sommerfeld prefactor calibrated to Benedict's Delta S_el = 0.3 kB/atom
-    # at shock melt (V ~ 2.9 A^3/atom, T ~ 7500 K): S_el = (pi^2/2) Z_eff (T / T_F(V)) kB
-    # with Z_eff = 4.0 (4 valence electrons of metallic liquid carbon) -> alpha_el(V) = pi^2 Z_eff / (2 T_F(V))
+    # Replacement for Benedict et al.'s PURGATORIO liquid electron-thermal model:
+    # 4-valence-electron (Z_val = 4) free-electron metallic Sommerfeld surrogate
+    # calibrated so S_el = (pi^2/2) Z_val (T / T_F(V)) kB ~ 0.28-0.33 kB/atom across
+    # shock-melting volumes (V ~ 2.76-3.31 A^3/atom, T ~ 7500-8010 K), matching the
+    # ~0.3 kB/atom constant-V shock-melt entropy difference reported on p. 23 of
+    # Benedict et al. (2014, ~3.2 kB/atom with PURGATORIO vs ~2.9 kB/atom in the
+    # earlier model of its Ref. [9], Correa et al. 2008). This is a surrogate
+    # calibration choice, not an independent parameter-free check.
     Z_val_elec=4.0,
     V_min=0.5, V_max=7.0,
 )
@@ -323,7 +336,7 @@ class CarbonPhaseEOS:
             P_cell = np.zeros_like(V)
             S_cell = np.zeros_like(V)
 
-        # Electron-thermal Sommerfeld free-electron model for metallic liquid carbon (4 valence e-)
+        # Electron-thermal 4-valence-electron Sommerfeld surrogate replacing Benedict et al.'s PURGATORIO term
         # E_F(V) = (hbar^2 / 2 m_e) (3 pi^2 Z / V_m3)^(2/3)
         n_e = p["Z_val_elec"] / (V * 1e-30)
         E_F_J = (HBAR_SI**2 / (2.0 * M_E_SI)) * (3.0 * np.pi**2 * n_e)**(2.0 / 3.0)

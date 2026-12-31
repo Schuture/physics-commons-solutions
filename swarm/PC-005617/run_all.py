@@ -13,12 +13,16 @@ Outputs:
   - Saves machine-readable results to summary_results.json in the same directory
 """
 
+import csv
 import json
 import os
 import sys
 import time
 import numpy as np
 from scipy import optimize
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -26,7 +30,7 @@ if HERE not in sys.path:
 
 from carbon_eos import (
     build_benedict_eos, phase_boundary_P, phase_boundary_T,
-    V_to_rho, KB_EV, EV_A3_TO_GPA, GPA_TO_EV_A3
+    V_to_rho, rho_to_V, KB_EV, EV_A3_TO_GPA, GPA_TO_EV_A3
 )
 from kinetics import build_eos_family, CarbonKineticsModel
 from synthetic_xrd import verify_bc8_geometry, compute_detection_limits
@@ -205,7 +209,69 @@ def main():
     _, _, Sd_ne, _ = eos_noel["diamond"].G_V_S_E_of_PT(float(sol_ne.x[0]), float(sol_ne.x[1]))
     _, _, Sl_ne, _ = eos_noel["liquid"].G_V_S_E_of_PT(float(sol_ne.x[0]), float(sol_ne.x[1]))
     out["dS_melt_no_elec"] = dict(P_tp=float(sol_ne.x[0]), T_tp=float(sol_ne.x[1]), dS_melt_dia=float(Sl_ne - Sd_ne))
-    print(f"  EOS-B no F_elec_liq: TP=({sol_ne.x[0]:.1f} GPa, {sol_ne.x[1]:.1f} K), dS_melt={Sl_ne-Sd_ne:.3f} kB/at")
+    print(f"  EOS-B no F_elec_liq: TP=({sol_ne.x[0]:.1f} GPa, {sol_ne.x[1]:.1f} K), const-P dS_melt={Sl_ne-Sd_ne:.3f} kB/at")
+
+    # Constant-V shock-melt entropy surrogate calibration check (Benedict et al. p. 23:
+    # ~3.2 kB/at with PURGATORIO vs ~2.9 kB/at in earlier model of Ref. [9], Correa et al. 2008,
+    # both evaluated at constant V at principal-Hugoniot shock-melting conditions from rho0=3.52 g/cc)
+    V0_hug = rho_to_V(3.52)
+    sm_check = {}
+    for lbl_e, eos_e in [("with_4e_sommerfeld", eos_B), ("without_F_elec_liq", eos_noel)]:
+        pd_, pb_, pl_ = eos_e["diamond"], eos_e["bc8"], eos_e["liquid"]
+        _, P0_h, _, E0_h = pd_.F_P_S_E(V0_hug, 300.0)
+        def _hug_T(ph, P):
+            return optimize.brentq(
+                lambda T: (ph.G_V_S_E_of_PT(P, T)[3] - E0_h) - 0.5 * (P + P0_h) * GPA_TO_EV_A3 * (V0_hug - ph.G_V_S_E_of_PT(P, T)[1]),
+                300.0, 30000.0
+            )
+        def _melt_T(ph, P):
+            return optimize.brentq(lambda T: ph.G_V_S_E_of_PT(P, T)[0] - pl_.G_V_S_E_of_PT(P, T)[0], 2000.0, 12000.0)
+        P_on = float(optimize.brentq(lambda P: _hug_T(pd_, P) - _melt_T(pd_, P), 500.0, 900.0))
+        T_on = float(_melt_T(pd_, P_on))
+        _, Vd_on, Sd_on, _ = pd_.G_V_S_E_of_PT(P_on, T_on)
+        _, _, Sl_on_V, _ = pl_.F_P_S_E(Vd_on, T_on)
+        P_fin = float(optimize.brentq(lambda P: _hug_T(pl_, P) - _melt_T(pb_, P), 800.0, 1300.0))
+        T_fin = float(_melt_T(pb_, P_fin))
+        _, Vl_fin, Sl_fin, _ = pl_.G_V_S_E_of_PT(P_fin, T_fin)
+        _, _, Sb_fin_V, _ = pb_.F_P_S_E(Vl_fin, T_fin)
+        _, _, Sd_fin_V, _ = pd_.F_P_S_E(Vl_fin, T_fin)
+        _, _, Sd_29, _ = pd_.F_P_S_E(2.9, 7500.0)
+        _, _, Sl_29, _ = pl_.F_P_S_E(2.9, 7500.0)
+        # Triple point constant-V at Vd_tp
+        Ptp_e = eos_summary["EOS-B"]["P_tp"] if lbl_e == "with_4e_sommerfeld" else float(sol_ne.x[0])
+        Ttp_e = eos_summary["EOS-B"]["T_tp"] if lbl_e == "with_4e_sommerfeld" else float(sol_ne.x[1])
+        _, Vd_tp, Sd_tp, _ = pd_.G_V_S_E_of_PT(Ptp_e, Ttp_e)
+        _, _, Sl_tp_V, _ = pl_.F_P_S_E(Vd_tp, Ttp_e)
+        sm_check[lbl_e] = dict(
+            hugoniot_melt_onset=dict(P_GPa=P_on, T_K=T_on, V_dia_A3=float(Vd_on), dS_constV_dia_liq=float(Sl_on_V - Sd_on)),
+            hugoniot_melt_finish=dict(P_GPa=P_fin, T_K=T_fin, V_liq_A3=float(Vl_fin),
+                                      dS_constV_dia_liq=float(Sl_fin - Sd_fin_V),
+                                      dS_constV_bc8_liq=float(Sl_fin - Sb_fin_V)),
+            ref_V2p9_T7500=dict(V_A3=2.9, T_K=7500.0, dS_constV_dia_liq=float(Sl_29 - Sd_29)),
+            triple_point_constV_at_Vd=dict(P_tp_GPa=Ptp_e, T_tp_K=Ttp_e, V_dia_A3=float(Vd_tp), dS_constV_dia_liq=float(Sl_tp_V - Sd_tp)),
+        )
+    # Isolate S_el_liq alone at onset, finish, and (2.9, 7500 K)
+    sm_check["S_el_liq_sommerfeld_only"] = dict(
+        at_onset=float(eos_B["liquid"].F_P_S_E(sm_check["with_4e_sommerfeld"]["hugoniot_melt_onset"]["V_dia_A3"],
+                                               sm_check["with_4e_sommerfeld"]["hugoniot_melt_onset"]["T_K"])[2]
+                       - eos_noel["liquid"].F_P_S_E(sm_check["with_4e_sommerfeld"]["hugoniot_melt_onset"]["V_dia_A3"],
+                                                    sm_check["with_4e_sommerfeld"]["hugoniot_melt_onset"]["T_K"])[2]),
+        at_finish=float(eos_B["liquid"].F_P_S_E(sm_check["with_4e_sommerfeld"]["hugoniot_melt_finish"]["V_liq_A3"],
+                                                sm_check["with_4e_sommerfeld"]["hugoniot_melt_finish"]["T_K"])[2]
+                        - eos_noel["liquid"].F_P_S_E(sm_check["with_4e_sommerfeld"]["hugoniot_melt_finish"]["V_liq_A3"],
+                                                     sm_check["with_4e_sommerfeld"]["hugoniot_melt_finish"]["T_K"])[2]),
+        at_V2p9_T7500=float(eos_B["liquid"].F_P_S_E(2.9, 7500.0)[2] - eos_noel["liquid"].F_P_S_E(2.9, 7500.0)[2]),
+    )
+    sm_check["note"] = (
+        "Surrogate calibration check (not an independent parameter-free benchmark): Benedict et al. (2014) use PURGATORIO "
+        "for F_elec_liq and report const-V dS ~ 3.2 kB/at at shock melting vs ~2.9 kB/at in the earlier model of its Ref. [9] "
+        "(Correa et al. 2008). Our Z_val=4 Sommerfeld term replaces PURGATORIO and was chosen to match that ~0.3 kB/at difference."
+    )
+    out["shock_melt_entropy_surrogate_check"] = sm_check
+    print(f"  Const-V shock-melt dS (surrogate calibration): onset={sm_check['with_4e_sommerfeld']['hugoniot_melt_onset']['dS_constV_dia_liq']:.3f}, "
+          f"V=2.9/7500K={sm_check['with_4e_sommerfeld']['ref_V2p9_T7500']['dS_constV_dia_liq']:.3f}, "
+          f"finish(dia->liq)={sm_check['with_4e_sommerfeld']['hugoniot_melt_finish']['dS_constV_dia_liq']:.3f} kB/at "
+          f"(S_el={sm_check['S_el_liq_sommerfeld_only']['at_V2p9_T7500']:.3f}..{sm_check['S_el_liq_sommerfeld_only']['at_onset']:.3f} kB/at)")
 
     # Metastable diamond melt line & 2500 K densities up to 5.0 TPa (EOS-B)
     meta_melt = {}
@@ -745,6 +811,336 @@ def main():
               f"drho(4TPa)={rec['drho_4TPa_pct']:+5.3f}%, frozen_dia_err={rec['frozen_dia_max_rho_err_pct']:.3f}%")
 
     out["convergence"] = dict(ode_timestep=conv_ode, hydro_mesh=conv_mesh)
+
+    # ------------------------------------------------------------------
+    # 8. Direct Stress-Density Comparison vs Smith et al. (2014) ED Table 1
+    #    & Porosity / Residual-Stress Diagnostic (arXiv:2110.06889)
+    # ------------------------------------------------------------------
+    print("\n[8] Direct Stress-Density Comparison Against Smith et al. (2014) Extended Data Table 1:")
+    smith_csv = os.path.join(HERE, "smith2014_ed_table1.csv")
+    with open(smith_csv, "r", newline="") as f:
+        smith_rows = [[float(v) for v in row] for i, row in enumerate(csv.reader(f)) if i > 0]
+    smith_arr = np.array(smith_rows)  # columns: sigma_x, d_sigma_x, rho, d_rho
+
+    # Representative stress points from Extended Data Table 1 spanning 0.2 to 4.93 TPa
+    target_sigs = [198.5, 498.0, 1008.0, 1521.0, 2032.0, 2495.0, 2920.0, 3486.0, 4008.0, 4524.0, 4889.0, 4929.0]
+    ramp_cases = [
+        ("zero_isentrope",   "zero",        0.0),
+        ("bradley70_ceil",   "bradley70",   0.380),
+        ("bradley70_cold",   "bradley70",   0.0),
+        ("swift_lower_ceil", "swift_lower", 0.249),
+        ("swift_lower_cold", "swift_lower", 0.0),
+        ("swift_smith_ceil", "swift_smith", 0.149),
+        ("swift_smith_cold", "swift_smith", 0.0),
+        ("swift_smith_f050", "swift_smith", 0.50),
+    ]
+    ramp_trajs = {
+        cname: compute_ramp_PT(eos_B, 5200.0, f_TQ=f_val, Y_model=ym, P_foot=100.0, n_steps=400)
+        for cname, ym, f_val in ramp_cases
+    }
+
+    # Hydrostatic EOS-B diamond, bc8, sc at T=3400 K (Regime I / Regime II references)
+    P_iso_grid = np.linspace(100.0, 5200.0, 103)
+    iso_3400 = {
+        ph_n: np.array([float(V_to_rho(eos_B[ph_n].V_of_PT(float(p), 3400.0))) for p in P_iso_grid])
+        for ph_n in ["diamond", "bc8", "sc"]
+    }
+
+    # 1D hydro inverted curves (N_cells=600, T_ref=2500 K) for direct comparison up to 4.5 TPa
+    run_h_dia = run_1d_lagrangian_ramp(H_SLAB, tab_h, gauge_depths_um=GAUGES, n_cells=600,
+                                       t_end_ns=12.5, transition_mode="frozen_diamond")
+    inv_h_dia = invert_insitu_gauges(run_h_dia)
+    run_h_sc800 = run_1d_lagrangian_ramp(H_SLAB, tab_h, gauge_depths_um=GAUGES, n_cells=600,
+                                         t_end_ns=12.5, transition_mode="smooth_sc_width",
+                                         P_onset_delayed=3200.0, dP_trans_10_90=800.0)
+    inv_h_sc800 = invert_insitu_gauges(run_h_sc800)
+
+    def _eval_curve_at_smith(sig, dsig, re, dre, sig_c, rho_c, T_c=None, Y_c=None):
+        rm = float(np.interp(sig, sig_c, rho_c))
+        rel_pct = 100.0 * (rm - re) / re
+        z_rho = float((rm - re) / dre) if dre > 0 else None
+        drho_dsig = float(np.interp(sig, 0.5 * (sig_c[:-1] + sig_c[1:]), np.diff(rho_c) / np.maximum(np.diff(sig_c), 1e-6)))
+        z_comb = float((rm - re) / np.hypot(dre, drho_dsig * dsig)) if dre > 0 else None
+        sig_at_re = float(np.interp(re, rho_c, sig_c))
+        rel_sig_pct = 100.0 * (sig_at_re - sig) / sig
+        d = dict(rho_mod_gcc=rm, rel_rho_diff_pct=rel_pct, z_rho=z_rho, z_comb=z_comb,
+                 sig_mod_at_rho_exp_GPa=sig_at_re, rel_sig_diff_pct=rel_sig_pct)
+        if T_c is not None:
+            d["T_mod_K"] = float(np.interp(sig, sig_c, T_c))
+        if Y_c is not None:
+            d["Y_mod_GPa"] = float(np.interp(sig, sig_c, Y_c))
+        return d
+
+    table_cmp = []
+    f_por_rescale = 3.515 / 3.2491  # empirical density rescaling discussed in arXiv:2110.06889
+    for ts in target_sigs:
+        row = smith_arr[np.argmin(np.abs(smith_arr[:, 0] - ts))]
+        sig, dsig, re, dre = [float(x) for x in row]
+        entry = dict(
+            sigma_exp_GPa=sig, sigma_unc_GPa=dsig,
+            rho_exp_gcc=re, rho_unc_gcc=dre, rho_unc_pct=100.0 * dre / re,
+            rho_exp_rescaled_f1p082_gcc=re * f_por_rescale,
+            models={},
+        )
+        for cname, _, _ in ramp_cases:
+            tr = ramp_trajs[cname]
+            entry["models"][cname] = _eval_curve_at_smith(sig, dsig, re, dre, tr["sigma_x"], tr["rho"], tr["T"], tr["Y"])
+        for ph_n in ["diamond", "bc8", "sc"]:
+            entry["models"][f"hydrostatic_{ph_n}_3400K"] = _eval_curve_at_smith(sig, dsig, re, dre, P_iso_grid, iso_3400[ph_n])
+        if sig <= 4600.0:
+            entry["models"]["hydro1d_frozen_dia_2500K"] = _eval_curve_at_smith(sig, dsig, re, dre, inv_h_dia["sigma_x"], inv_h_dia["rho"])
+            entry["models"]["hydro1d_smooth_sc800_2500K"] = _eval_curve_at_smith(sig, dsig, re, dre, inv_h_sc800["sigma_x"], inv_h_sc800["rho"])
+        table_cmp.append(entry)
+        if sig in (498.0, 1008.0, 2032.0, 2920.0, 4008.0, 4929.0):
+            mb = entry["models"]["bradley70_ceil"]
+            ml = entry["models"]["swift_lower_ceil"]
+            ms = entry["models"]["swift_smith_ceil"]
+            msc = entry["models"]["hydrostatic_sc_3400K"]
+            print(f"  sig={sig:6.1f}+-{dsig:5.1f} GPa (rho_exp={re:5.2f}+-{dre:4.2f}): "
+                  f"brad70={mb['rho_mod_gcc']:.3f} ({mb['rel_rho_diff_pct']:+5.2f}%, {mb['z_rho']:+.2f}s) | "
+                  f"sw_low={ml['rho_mod_gcc']:.3f} ({ml['rel_rho_diff_pct']:+5.2f}%, {ml['z_rho']:+.2f}s) | "
+                  f"sw_sm={ms['rho_mod_gcc']:.3f} ({ms['rel_rho_diff_pct']:+5.2f}%, {ms['z_rho']:+.2f}s) | "
+                  f"SC(3400K)={msc['rho_mod_gcc']:.3f} ({msc['rel_rho_diff_pct']:+5.2f}%, {msc['z_rho']:+.2f}s)")
+
+    # Initial densities and Carroll-Holt pore-collapse energy scale
+    rho_eosB_300K = float(V_to_rho(eos_B["diamond"].V_of_PT(0.0, 300.0)))
+    rho_eosB_V0 = float(V_to_rho(eos_B["diamond"].p["V0"]))
+    dV_pore_A3 = float(rho_to_V(3.2491) - rho_to_V(3.515))
+    E_pore_Pc_eV = float(146.0 * GPA_TO_EV_A3 * dV_pore_A3)
+
+    out["smith_2014_stress_density_comparison"] = dict(
+        source="Smith et al., Nature 511, 330 (2014), Extended Data Table 1 [OSTI 1169258 / LLNL-JRNL-651775]",
+        porosity_treatment="Porosity is NOT modeled in carbon_eos.py, run_all.py, or hydro_ramp_5tpa.py; all calculations use full-density non-porous diamond.",
+        initial_densities_gcc=dict(
+            smith_sample_porous=3.2491,
+            smith_initial_porosity_frac=1.0 - 3.2491 / 3.515,
+            full_crystal_diamond_swift_G_Hill=3.515,
+            eos_B_diamond_P0_300K=rho_eosB_300K,
+            eos_B_diamond_vinet_V0=rho_eosB_V0,
+            hydro_table_P0_2500K=float(tab_h["rho0"]),
+        ),
+        carroll_holt_pore_scale=dict(
+            P_crit_GPa=146.0,
+            dV_pore_A3_per_atom=dV_pore_A3,
+            Pc_dV_eV_per_atom=E_pore_Pc_eV,
+            dT_3kB_K=float(E_pore_Pc_eV / (3.0 * KB_EV)),
+        ),
+        empirical_porosity_rescale_factor_2110_06889=f_por_rescale,
+        table=table_cmp,
+    )
+
+    # Generate publication-quality 2-panel comparison figure smith_5tpa_comparison.png
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.6, 5.2), dpi=200)
+    sig_s = smith_arr[:, 0] / 1000.0
+    rho_s = smith_arr[:, 2]
+    drho_s = smith_arr[:, 3]
+
+    # Panel (a): Stress vs Density
+    h_s1 = ax1.fill_betweenx(sig_s, rho_s - drho_s, rho_s + drho_s, color="#222222", alpha=0.22,
+                             label=r"Smith et al. (2014) ED Table 1 ($\pm 1\sigma_\rho$)")
+    ax1.plot(rho_s, sig_s, color="#111111", lw=2.0)
+    h_s2 = ax1.fill_betweenx(sig_s, (rho_s - drho_s) * f_por_rescale, (rho_s + drho_s) * f_por_rescale,
+                             color="#888888", alpha=0.18,
+                             label=r"Smith $\rho \times (3.515/3.2491)$ (arXiv:2110.06889)")
+    plot_specs = [
+        ("zero_isentrope",   "EOS-B dia: zero strength (isentrope)",               "#555555", "--", 1.4),
+        ("bradley70_ceil",   r"EOS-B dia: bradley70 ($f_{\mathrm{TQ}}=0.380$)",    "#1f77b4", "-",  1.8),
+        ("swift_lower_ceil", r"EOS-B dia: swift_lower ($f_{\mathrm{TQ}}=0.249$)",  "#2ca02c", "-",  1.8),
+        ("swift_smith_ceil", r"EOS-B dia: swift_smith ($f_{\mathrm{TQ}}=0.149$)",  "#d62728", "-",  2.0),
+        ("swift_smith_cold", r"EOS-B dia: swift_smith ($f_{\mathrm{TQ}}=0$, cold)", "#ff7f0e", ":", 1.8),
+    ]
+    model_handles = []
+    for cname, lbl, col, ls, lw in plot_specs:
+        tr = ramp_trajs[cname]
+        m = tr["sigma_x"] <= 5050.0
+        ln, = ax1.plot(tr["rho"][m], tr["sigma_x"][m] / 1000.0, color=col, ls=ls, lw=lw, label=lbl)
+        model_handles.append(ln)
+    m_iso = P_iso_grid <= 5050.0
+    ln_sc, = ax1.plot(iso_3400["sc"][m_iso], P_iso_grid[m_iso] / 1000.0, color="#9467bd", ls="-.", lw=1.7,
+                      label="EOS-B SC hydrostatic (3400 K, Regime II)")
+    model_handles.append(ln_sc)
+    ax1.set_xlabel(r"Density $\rho$ (g cm$^{-3}$)", fontsize=10)
+    ax1.set_ylabel(r"Longitudinal stress $\sigma_x$ (TPa)", fontsize=10)
+    ax1.set_title("(a) Modeled full-density paths vs. Smith et al. (2014)", fontsize=10.5)
+    ax1.set_xlim(3.0, 13.6)
+    ax1.set_ylim(0.0, 5.1)
+    ax1.grid(True, alpha=0.25)
+    ax1.legend(handles=[h_s1, h_s2], loc="upper left", fontsize=8.0, frameon=True, framealpha=0.92)
+
+    # Panel (b): Fractional density residual (rho_mod - rho_exp)/rho_exp vs sigma_x
+    m_pos = sig_s >= 0.20
+    sig_p = sig_s[m_pos]
+    rho_p = rho_s[m_pos]
+    unc_pct = 100.0 * drho_s[m_pos] / rho_p
+    h_u1 = ax2.fill_between(sig_p, -unc_pct, unc_pct, color="#222222", alpha=0.22,
+                            label=r"Smith $\pm 1\sigma_\rho / \rho_{\mathrm{exp}}$")
+    h_u2, = ax2.plot(sig_p, 2.0 * unc_pct, color="#555555", ls=":", lw=1.2,
+                     label=r"Smith $+2\sigma_\rho / \rho_{\mathrm{exp}}$")
+    ax2.axhline(0.0, color="#111111", lw=1.0)
+    for cname, lbl, col, ls, lw in plot_specs:
+        tr = ramp_trajs[cname]
+        rm_p = np.interp(sig_p * 1000.0, tr["sigma_x"], tr["rho"])
+        ax2.plot(sig_p, 100.0 * (rm_p - rho_p) / rho_p, color=col, ls=ls, lw=lw)
+    rm_sc = np.interp(sig_p * 1000.0, P_iso_grid, iso_3400["sc"])
+    ax2.plot(sig_p, 100.0 * (rm_sc - rho_p) / rho_p, color="#9467bd", ls="-.", lw=1.7)
+    ax2.set_xlabel(r"Longitudinal stress $\sigma_x$ (TPa)", fontsize=10)
+    ax2.set_ylabel(r"Density excess $(\rho_{\mathrm{mod}} - \rho_{\mathrm{exp}})/\rho_{\mathrm{exp}}$ (%)", fontsize=10)
+    ax2.set_title("(b) Density residual relative to Smith et al. ED Table 1", fontsize=10.5)
+    ax2.set_xlim(0.2, 5.0)
+    ax2.set_ylim(-5.0, 14.5)
+    ax2.grid(True, alpha=0.25)
+    ax2.legend(handles=[h_u1, h_u2], loc="upper left", fontsize=8.0, frameon=True, framealpha=0.92)
+
+    fig.legend(handles=model_handles, loc="lower center", ncol=3, fontsize=8.2,
+               frameon=True, framealpha=0.95, bbox_to_anchor=(0.5, 0.01))
+    fig.tight_layout(rect=[0.0, 0.13, 1.0, 1.0])
+    plot_path = os.path.join(HERE, "smith_5tpa_comparison.png")
+    fig.savefig(plot_path, dpi=200)
+    plt.close(fig)
+    print(f"  Saved comparison plot to {plot_path}")
+
+    # 8b. Diagnostic: Thermodynamically exact Carroll-Holt P-alpha porous crush-up coupled to EOS-B
+    print("\n[8b] Carroll-Holt P-alpha Porous Crush-Up Diagnostic (Smith et al. 2014 Methods, rho0*=3.2491 g/cc):")
+    def _compute_porous_ramp_palpha(eos, P_max=5200.0, f_TQ=0.0, Y_model="zero", f_pore_heat=1.0, n_steps=500):
+        ph = eos["diamond"]
+        Y0_ch = 85.0
+        f0_ch = 1.0 - 3.2491 / 3.515
+        P_crit_ch = (2.0 / 3.0) * Y0_ch * abs(np.log(f0_ch))
+        def _al(P):
+            fp = f0_ch if P <= P_crit_ch else float(np.exp(-1.5 * P / Y0_ch))
+            return 1.0 / (1.0 - fp)
+        al0 = _al(100.0)
+        Ps0 = al0 * 100.0
+        _, V0_d, _, E0_d = ph.G_V_S_E_of_PT(0.0, 300.0)
+        T = optimize.brentq(
+            lambda T_: (ph.G_V_S_E_of_PT(Ps0, T_)[3] - E0_d) - 0.5 * 100.0 * GPA_TO_EV_A3 * al0 * (V0_d - ph.G_V_S_E_of_PT(Ps0, T_)[1]),
+            300.0, 5000.0
+        )
+        P_grid = np.concatenate([np.linspace(100.0, 600.0, 300, endpoint=False), np.linspace(600.0, P_max, n_steps)])
+        Ts, Vt_l, Es_l, sigs = [], [], [], []
+        E_pore_cum = 0.0
+        for idx_p, Pn in enumerate(P_grid):
+            al_n = _al(Pn)
+            Ps_n = al_n * Pn
+            if idx_p > 0:
+                P_prev = P_grid[idx_p - 1]
+                al_prev = _al(P_prev)
+                Ps_prev = al_prev * P_prev
+                dPs = Ps_n - Ps_prev
+                d_al = al_n - al_prev
+                P_mid = 0.5 * (P_prev + Pn)
+                Ps_mid = 0.5 * (Ps_prev + Ps_n)
+                V_mid = ph.V_of_PT(Ps_mid, T)
+                dVf, dTf = 1e-5 * V_mid, 1e-4 * T
+                _, Pp, Sp, _ = ph.F_P_S_E(V_mid + dVf, T)
+                _, Pm, Sm, _ = ph.F_P_S_E(V_mid - dVf, T)
+                dP_dV = (Pp - Pm) / (2.0 * dVf)
+                dS_dV = (Sp - Sm) / (2.0 * dVf) * KB_EV
+                _, PTp, STp, _ = ph.F_P_S_E(V_mid, T + dTf)
+                _, PTm, STm, _ = ph.F_P_S_E(V_mid, T - dTf)
+                dP_dT = (PTp - PTm) / (2.0 * dTf)
+                C_V = T * (STp - STm) / (2.0 * dTf) * KB_EV
+                Tm_ref = max(2500.0, 8100.0 - 1.9 * max(0.0, P_mid - 500.0))
+                Y_mid = diamond_flow_stress(P_mid, V_to_rho(V_mid), T, model=Y_model, Tm_ref=Tm_ref)
+                dW_pore = f_pore_heat * P_mid * GPA_TO_EV_A3 * V_mid * (-d_al)
+                E_pore_cum += dW_pore
+                alpha_pl = T * dS_dV + f_TQ * (2.0 / 3.0) * Y_mid * GPA_TO_EV_A3
+                dT = (dW_pore - (alpha_pl / dP_dV) * dPs) / (C_V - alpha_pl * dP_dT / dP_dV)
+                T = max(300.0, T + dT)
+            Vs = ph.V_of_PT(Ps_n, T)
+            _, _, _, Es = ph.F_P_S_E(Vs, T)
+            Vt = al_n * Vs
+            Tm_ref = max(2500.0, 8100.0 - 1.9 * max(0.0, Pn - 500.0))
+            Y_n = diamond_flow_stress(Pn, V_to_rho(Vs), T, model=Y_model, Tm_ref=Tm_ref)
+            Ts.append(T); Vt_l.append(Vt); Es_l.append(Es); sigs.append(Pn + (2.0 / 3.0) * Y_n)
+        Vt_a, Es_a = np.array(Vt_l), np.array(Es_l)
+        W_ext = -float(np.trapezoid(P_grid * GPA_TO_EV_A3, Vt_a))
+        return dict(P=P_grid, T=np.array(Ts), rho_tot=V_to_rho(Vt_a), sigma_x=np.array(sigs),
+                    E_pore_eV=float(E_pore_cum), energy_err_eV=float(abs((Es_a[-1] - Es_a[0]) - W_ext)))
+
+    ch_diag = []
+    for ym_ch, ftq_ch, fph_ch in [
+        ("zero", 0.0, 0.0), ("zero", 0.0, 0.5), ("zero", 0.0, 1.0),
+        ("bradley70", 0.380, 0.5), ("bradley70", 0.380, 1.0),
+        ("swift_lower", 0.249, 0.5), ("swift_smith", 0.149, 0.5), ("swift_smith", 0.149, 1.0),
+    ]:
+        tr_ch = _compute_porous_ramp_palpha(eos_B, f_TQ=ftq_ch, Y_model=ym_ch, f_pore_heat=fph_ch)
+        T2_ch = float(np.interp(2000.0, tr_ch["P"], tr_ch["T"]))
+        T5_ch = float(np.interp(5000.0, tr_ch["P"], tr_ch["T"]))
+        r29_ch = float(np.interp(2920.0, tr_ch["sigma_x"], tr_ch["rho_tot"]))
+        r49_ch = float(np.interp(4929.0, tr_ch["sigma_x"], tr_ch["rho_tot"]))
+        rec_ch = dict(
+            Y_model=ym_ch, f_TQ=ftq_ch, f_pore_heat=fph_ch,
+            E_pore_eV=tr_ch["E_pore_eV"], energy_balance_err_eV=tr_ch["energy_err_eV"],
+            T_2TPa_K=T2_ch, T_5TPa_K=T5_ch,
+            rho_2920_gcc=r29_ch, rel_diff_2920_pct=100.0 * (r29_ch - 9.76) / 9.76, z_rho_2920=(r29_ch - 9.76) / 0.33,
+            rho_4929_gcc=r49_ch, rel_diff_4929_pct=100.0 * (r49_ch - 12.03) / 12.03, z_rho_4929=(r49_ch - 12.03) / 0.80,
+        )
+        ch_diag.append(rec_ch)
+        print(f"  {ym_ch:11s} f_TQ={ftq_ch:.3f} f_pore={fph_ch:.1f}: E_pore={rec_ch['E_pore_eV']:.3f} eV | "
+              f"T(5TPa)={T5_ch:4.0f} K | rho@2920={r29_ch:.3f} ({rec_ch['rel_diff_2920_pct']:+.2f}%, {rec_ch['z_rho_2920']:+.2f}s) | "
+              f"rho@4929={r49_ch:.3f} ({rec_ch['rel_diff_4929_pct']:+.2f}%, {rec_ch['z_rho_4929']:+.2f}s)")
+    out["carroll_holt_porosity_diagnostic"] = ch_diag
+
+    # ------------------------------------------------------------------
+    # 9. Liquid Electronic Surrogate Sensitivity (Z_val = 3, 4, 5 -> +-25%)
+    #    Quantifies impact of replacing Benedict et al.'s PURGATORIO term
+    # ------------------------------------------------------------------
+    print("\n[9] Liquid Electronic Surrogate Sensitivity (Z_val in {3, 4, 5}, +-25% around calibrated 4e Sommerfeld):")
+    elec_sens = []
+    for esc in [0.75, 1.0, 1.25]:
+        e_el = eos_B if esc == 1.0 else build_benedict_eos(elec_scale_liq=esc)
+        km_el = km_B if esc == 1.0 else CarbonKineticsModel(e_el)
+        sol_el = optimize.root(
+            lambda x: [e_el["bc8"].G_V_S_E_of_PT(x[0], x[1])[0] - e_el["diamond"].G_V_S_E_of_PT(x[0], x[1])[0],
+                       e_el["liquid"].G_V_S_E_of_PT(x[0], x[1])[0] - e_el["diamond"].G_V_S_E_of_PT(x[0], x[1])[0]],
+            [800.0, 7800.0]
+        )
+        Ptp_el, Ttp_el = float(sol_el.x[0]), float(sol_el.x[1])
+        Tm20_el = float(phase_boundary_T(e_el["diamond"], e_el["liquid"], 2000.0, (1000.0, 12000.0)))
+        dS_29_el = float(e_el["liquid"].F_P_S_E(2.9, 7500.0)[2] - e_el["diamond"].F_P_S_E(2.9, 7500.0)[2])
+        Tm_b1150_el, _, _ = km_el.melting_T_and_latent("bc8", 1150.0)
+        t_ds_el = np.linspace(0.0, 2.0, 1200)
+        P_ds_el = 1300.0 * (600.0 / 1300.0)**(t_ds_el / 2.0)
+        T_ds_el = Tm_b1150_el + 5.2 * (P_ds_el - 1150.0)
+        Xh_el, Th_el = km_el.integrate_kjma_path(t_ds_el, P_ds_el, T_ds_el, X0=(0.0, 1.0, 0.0, 0.0),
+                                                 f_het_liq_to_solid=0.25, latent_heat_coupling=True)
+        i0_el = int(np.where(Xh_el[:, 2] >= 0.05)[0][0])
+        Tm_on_el, _, _ = km_el.melting_T_and_latent("bc8", float(P_ds_el[i0_el]))
+        dTuc_el = float(Tm_on_el - Th_el[i0_el])
+        if esc == 1.0:
+            rb_el = [r for r in ramp_bounds if r["eos"] == "EOS-B" and r["exp"] == "2TPa_Lazicki"
+                     and r["Y_model"] == "swift_smith" and r["micro"] == "ncd"][0]
+            f2_el, T2_el = rb_el["f_TQ_max"], rb_el["T_peak_K"]
+        else:
+            def _eval_el(f):
+                tr_e = compute_ramp_PT(e_el, 2000.0, f_TQ=f, Y_model="swift_smith", P_foot=100.0, n_steps=250)
+                t_g = np.linspace(0.0, 30.0, 500)
+                P_g = np.minimum(2000.0, 100.0 + 1900.0 * (t_g / 25.0))
+                T_g = np.interp(P_g, tr_e["P"], tr_e["T"])
+                Xh2, _ = km_el.integrate_kjma_path(t_g, P_g, T_g, X0=(1.0, 0.0, 0.0, 0.0),
+                                                   microstructure="ncd", grain_size_nm=10.0)
+                return float(1.0 - Xh2[-1, 0]), float(T_g[-1])
+            lo, hi = 0.0, 1.0
+            for _ in range(10):
+                mid = 0.5 * (lo + hi)
+                if _eval_el(mid)[0] < 0.10: lo = mid
+                else: hi = mid
+            f2_el = 0.5 * (lo + hi)
+            _, T2_el = _eval_el(f2_el)
+        rec_el = dict(
+            elec_scale=esc, Z_val=4.0 * esc,
+            P_tp_GPa=Ptp_el, T_tp_K=Ttp_el, dS_constV_V2p9_T7500=dS_29_el,
+            Tm_dia_meta_2TPa_K=Tm20_el,
+            ds_X_bc8_max=float(np.max(Xh_el[:, 2])), ds_dT_uc_K=dTuc_el,
+            f_TQ_max_2TPa_NCD_swift_smith=f2_el, T_peak_2TPa_K=T2_el,
+        )
+        elec_sens.append(rec_el)
+        print(f"  Z_val={4*esc:.1f}: TP=({Ptp_el:.1f} GPa, {Ttp_el:.1f} K), dS_V(2.9,7500)={dS_29_el:.3f}, "
+              f"Tm_dia(2TPa)={Tm20_el:.0f} K | DS(0.25): X_BC8={rec_el['ds_X_bc8_max']:.4f}, dT_uc={dTuc_el:.0f} K | "
+              f"2TPa NCD swift_smith f_TQ^max={f2_el:.3f} (T={T2_el:.0f} K)")
+    out["liquid_elec_surrogate_sensitivity"] = elec_sens
+
     out["wall_time_sec"] = round(time.time() - t0_all, 2)
 
     out_path = os.path.join(HERE, "summary_results.json")
