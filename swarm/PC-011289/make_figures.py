@@ -39,7 +39,6 @@ def main():
 
     fig, axs = plt.subplots(1, 3, figsize=(15.8, 4.7))
 
-    # Panel (a): Growth rates at Zhang 2026 Fig. 9 points (unreduced circular Bussac baseline)
     ax = axs[0]
     bps = [1.12, 2.20, 3.81]
     x = np.arange(len(bps))
@@ -66,7 +65,6 @@ def main():
     ax.legend(fontsize=6.5, loc="upper left")
     ax.grid(True, alpha=0.25, axis="y")
 
-    # Panel (b): beta_{p,c}(H) from H=1e2 to 1.6e8 under unreduced circular Bussac baseline
     ax = axs[1]
     H_arr = bh["H_L"]
     ax.semilogx(H_arr, bh["bpc_single_fluid"], "C0-", lw=2.0, label="Single-fluid (Zhang 2026)")
@@ -85,7 +83,6 @@ def main():
     ax.legend(fontsize=6.3, loc="lower right")
     ax.grid(True, alpha=0.25, which="both")
 
-    # Panel (c): Baseline Bussac + profile sensitivity + explicitly labeled assumed drive sensitivity cases
     ax = axs[2]
     cb_map = {cb["drive"][i]: cb["bpc_full_2F_FLR_GVon"][i] for i in range(len(cb["drive"]))}
     labels_s = [
@@ -133,12 +130,11 @@ def main():
     plt.close()
 
     # ------------------------------------------------------------------
-    # Fig 2: Long-time post-transient 2D MHD traces (Points 2 & 3)
+    # Fig 2: Long-time post-transient 2D MHD traces at baseline chi_perp/nu = 0.40
     # ------------------------------------------------------------------
     tr = np.load(os.path.join(RES, "helical2d_traces.npz"))
     fig, axs = plt.subplots(1, 3, figsize=(15.8, 4.5))
 
-    # Panel (a): H=1500, P_m=10, beta_c=0.016 to t=2400 (all 5 models settle steadily!)
     ax = axs[0]
     m_tr = [
         ("single_fluid",     "Single-fluid (steady 0.884)",   "C0", "-"),
@@ -154,17 +150,16 @@ def main():
     ax.axhline(0.76, color="k", ls="--", lw=0.8, alpha=0.5)
     ax.set_xlabel("Time $t / \\tau_A$")
     ax.set_ylabel("Central safety factor $q_0(t)$")
-    ax.set_title("(a) Steady saturation ($H=1500, P_m=10, \\beta_c=0.016$)")
+    ax.set_title("(a) Steady saturation ($H=1500, P_m=10, \\chi_\\perp/\\nu=0.40, \\beta_c=0.016$)")
     ax.set_ylim(0.74, 1.05)
     ax.legend(fontsize=6.3, loc="lower right")
     ax.grid(True, alpha=0.25)
 
-    # Panel (b): True sustained repeated sawtooth cycles vs steady FP (H=1500)
     ax = axs[1]
     ax.plot(tr["single_fluid_bc0.003_t"], tr["single_fluid_bc0.003_q0"], "C0-", lw=1.6,
             label="SF $P_m=10, \\beta_c=0.003$ (steady FP 0.965)")
     ax.plot(tr["full_2F_FLR_GVon_bc0.003_t"], tr["full_2F_FLR_GVon_bc0.003_q0"], "C3-", lw=1.5,
-            label="2F $P_m=10, \\beta_c=0.003$ (ST limit cycle)")
+            label="2F $P_m=10, \\beta_c=0.003$ (ST window)")
     ax.plot(tr["Pm1_cpf0.40_single_fluid_t"], tr["Pm1_cpf0.40_single_fluid_q0"], "C0--", lw=1.3, alpha=0.85,
             label="SF $P_m=1, \\beta_c=0.016$ (ST limit cycle)")
     ax.plot(tr["Pm1_cpf0.40_full_2F_FLR_GVon_t"], tr["Pm1_cpf0.40_full_2F_FLR_GVon_q0"], "C3--", lw=1.6, alpha=0.85,
@@ -172,21 +167,20 @@ def main():
     ax.axhline(1.0, color="gray", ls=":", lw=0.9)
     ax.set_xlabel("Time $t / \\tau_A$")
     ax.set_ylabel("Central safety factor $q_0(t)$")
-    ax.set_title("(b) True sustained sawtooth cycles vs. steady FP")
+    ax.set_title("(b) Sustained sawtooth cycles vs. steady FP ($\\chi_\\perp/\\nu=0.40$)")
     ax.set_ylim(0.75, 1.05)
     ax.legend(fontsize=6.2, loc="lower right")
     ax.grid(True, alpha=0.25)
 
-    # Panel (c): High-P_m = 1400 relaxation to t=12000 (cpf=0.40 vs cpf=0.02)
     ax = axs[2]
     ax.plot(tr["Pm1400_cpf0.40_full_2F_FLR_GVon_t"], tr["Pm1400_cpf0.40_full_2F_FLR_GVon_q0"],
-            "C3-", lw=1.8, label="2F cpf=0.40 (decays $\\to 0.812$)")
+            "C3-", lw=1.8, label="2F $\\chi_\\perp/\\nu=0.40$ (decays $\\to 0.812$)")
     ax.plot(tr["Pm1400_cpf0.40_single_fluid_t"], tr["Pm1400_cpf0.40_single_fluid_q0"],
-            "C0-", lw=1.6, label="SF cpf=0.40 ($\\to 0.765$)")
+            "C0-", lw=1.6, label="SF $\\chi_\\perp/\\nu=0.40$ ($\\to 0.765$)")
     ax.plot(tr["Pm1400_cpf0.02_full_2F_FLR_GVon_t"], tr["Pm1400_cpf0.02_full_2F_FLR_GVon_q0"],
-            "C3--", lw=1.8, label="2F cpf=0.02 (FP $\\to 0.978$)")
+            "C3--", lw=1.8, label="2F $\\chi_\\perp/\\nu=0.02$ (FP $\\to 0.978$)")
     ax.plot(tr["Pm1400_cpf0.02_single_fluid_t"], tr["Pm1400_cpf0.02_single_fluid_q0"],
-            "C0--", lw=1.6, label="SF cpf=0.02 ($\\to 0.817$)")
+            "C0--", lw=1.6, label="SF $\\chi_\\perp/\\nu=0.02$ ($\\to 0.817$)")
     ax.axhline(1.0, color="gray", ls=":", lw=0.9)
     ax.axhline(0.76, color="k", ls="--", lw=0.8, alpha=0.5)
     ax.set_xlabel("Time $t / \\tau_A$")
@@ -201,14 +195,13 @@ def main():
     plt.close()
 
     # ------------------------------------------------------------------
-    # Fig 3: Post-transient 2D phase diagram, 5-model ablation, and P_m scaling
+    # Fig 3: Post-transient 2D phase diagram (chi_perp/nu=0.40), 5-model ablation, P_m scan
     # ------------------------------------------------------------------
     sc = load_csv(os.path.join(RES, "helical2d_scan.csv"))
     pm = load_csv(os.path.join(RES, "helical2d_Pm.csv"))
 
     fig, axs = plt.subplots(1, 3, figsize=(15.8, 4.6))
 
-    # Panel (a): Post-transient Q4 F_fp vs beta_c for SF vs full_2F across H=500, 1500, 3000
     ax = axs[0]
     for Hv, mk_sym in [(500.0, "s"), (1500.0, "o"), (3000.0, "^")]:
         for mname, col, ls, lbl_m in [
@@ -227,7 +220,6 @@ def main():
             ax.plot(b_s, f_s, color=col, ls=ls, marker=mk_sym, ms=5.5, lw=1.6,
                     alpha=0.55 + 0.15 * (Hv >= 1500) + 0.15 * (Hv >= 3000),
                     label=f"{lbl_m} $H={int(Hv)}$")
-            # Mark sustained ST points with open white center
             for bv, fv, sv in zip(b_s, f_s, st_s):
                 if sv == "ST":
                     ax.plot(bv, fv, marker=mk_sym, ms=8.5, mfc="white", mec=col, mew=1.8, zorder=7)
@@ -236,11 +228,10 @@ def main():
     ax.axhline(1.0, color="gray", ls=":", lw=0.8)
     ax.set_xlabel("Curvature drive $\\beta_c$")
     ax.set_ylabel("Saturated $F_{\\rm FP}$ ($Q_4$)")
-    ax.set_title("(a) Post-transient $F_{\\rm FP}(\\beta_c, H)$ at $P_m = 10$")
+    ax.set_title("(a) Post-transient $F_{\\rm FP}(\\beta_c, H)$ ($P_m=10, \\chi_\\perp/\\nu=0.40$)")
     ax.legend(fontsize=6.2, ncol=2, loc="lower right")
     ax.grid(True, alpha=0.25)
 
-    # Panel (b): All 5 models at H=1500 (saturated Q4)
     ax = axs[1]
     m_ab = [
         ("single_fluid",     "Single-fluid",         "C0", "-"),
@@ -265,16 +256,15 @@ def main():
     ax.axhline(0.76, color="k", ls="--", lw=0.7, alpha=0.5)
     ax.set_xlabel("Curvature drive $\\beta_c$")
     ax.set_ylabel("Saturated $\\langle q_0 \\rangle_{Q_4} \\pm \\sigma(q_0)$")
-    ax.set_title("(b) Saturated 5-model ablation ($H=1500, P_m=10$)")
+    ax.set_title("(b) 5-model ablation ($H=1500, P_m=10, \\chi_\\perp/\\nu=0.40$)")
     ax.set_ylim(0.80, 1.02)
     ax.legend(fontsize=6.4, loc="lower left")
     ax.grid(True, alpha=0.25)
 
-    # Panel (c): Saturated P_m sensitivity at H=1500, beta_c=0.016 (separating cpf=0.40 vs cpf=0.02!)
     ax = axs[2]
     for mname, lbl, col, ls in [
-        ("single_fluid",     "SF (cpf=0.40)", "C0", "--"),
-        ("full_2F_FLR_GVon", "2F (cpf=0.40)", "C3", "-"),
+        ("single_fluid",     "SF ($\\chi_\\perp/\\nu=0.40$)", "C0", "--"),
+        ("full_2F_FLR_GVon", "2F ($\\chi_\\perp/\\nu=0.40$)", "C3", "-"),
     ]:
         idx = [i for i in range(len(pm["P_m"])) if pm["model"][i] == mname and abs(pm["chi_perp_fac"][i] - 0.40) < 1e-6]
         p_arr = np.array([pm["P_m"][i] for i in idx])
@@ -287,10 +277,9 @@ def main():
         for j in ord_i:
             if st_arr[j] == "ST":
                 ax.plot(p_arr[j], q_arr[j], "s", ms=8.5, mfc="white", mec=col, mew=1.8, zorder=7)
-    # Plot P_m=1400 cpf=0.02 as separate distinct diamond markers
     for mname, lbl, col in [
-        ("single_fluid",     "SF (cpf=0.02, $P_m=1400$)", "C0"),
-        ("full_2F_FLR_GVon", "2F (cpf=0.02, $P_m=1400$)", "C3"),
+        ("single_fluid",     "SF ($\\chi_\\perp/\\nu=0.02, P_m=1400$)", "C0"),
+        ("full_2F_FLR_GVon", "2F ($\\chi_\\perp/\\nu=0.02, P_m=1400$)", "C3"),
     ]:
         idx = [i for i in range(len(pm["P_m"])) if pm["model"][i] == mname and abs(pm["chi_perp_fac"][i] - 0.02) < 1e-6]
         if idx:
@@ -361,7 +350,119 @@ def main():
     plt.tight_layout()
     plt.savefig(os.path.join(FIGS, "fig4_convergence_energy.png"), dpi=160)
     plt.close()
-    print("Generated 4 figures in", FIGS)
+
+    # ------------------------------------------------------------------
+    # Fig 5: Perpendicular diffusivity (chi_perp/nu) sensitivity at P_m = 10
+    # ------------------------------------------------------------------
+    chi_csv = os.path.join(RES, "helical2d_chi_scan.csv")
+    mh_csv = os.path.join(RES, "helical2d_chi_multiH.csv")
+    chi_npz = os.path.join(RES, "helical2d_chi_traces.npz")
+    if os.path.isfile(chi_csv) and os.path.isfile(mh_csv) and os.path.isfile(chi_npz):
+        cs = load_csv(chi_csv)
+        mh = load_csv(mh_csv)
+        ctr = np.load(chi_npz)
+
+        fig, axs = plt.subplots(1, 3, figsize=(16.0, 4.6))
+
+        # Panel (a): Long-time traces to t=4800 at H=1500, P_m=10 showing cpf=0.10 inversion vs cpf=0.20, 1.00
+        ax = axs[0]
+        ax.plot(ctr["single_fluid_cpf0.10_bc0.016_t"], ctr["single_fluid_cpf0.10_bc0.016_q0"],
+                "C0-", lw=1.4, label="SF $\\chi_\\perp/\\nu=0.10, \\beta_c=0.016$ (ST $\\Delta q_0=0.049$)")
+        ax.plot(ctr["full_2F_FLR_GVon_cpf0.10_bc0.016_t"], ctr["full_2F_FLR_GVon_cpf0.10_bc0.016_q0"],
+                "C3-", lw=1.8, label="2F $\\chi_\\perp/\\nu=0.10, \\beta_c=0.016$ (steady FP 0.971)")
+        ax.plot(ctr["full_2F_FLR_GVon_cpf0.10_bc0.003_t"], ctr["full_2F_FLR_GVon_cpf0.10_bc0.003_q0"],
+                "C2-", lw=1.6, label="2F $\\chi_\\perp/\\nu=0.10, \\beta_c=0.003$ (damps $\\to 0.929$)")
+        ax.plot(ctr["full_2F_FLR_GVon_cpf0.20_bc0.003_t"], ctr["full_2F_FLR_GVon_cpf0.20_bc0.003_q0"],
+                "C1--", lw=1.0, alpha=0.85, label="2F $\\chi_\\perp/\\nu=0.20, \\beta_c=0.003$ (ST $\\Delta q_0=0.152$)")
+        ax.axhline(1.0, color="gray", ls=":", lw=0.8)
+        ax.set_xlabel("Time $t / \\tau_A$")
+        ax.set_ylabel("Central safety factor $q_0(t)$")
+        ax.set_title("(a) $P_m=10, H=1500$ traces at $\\chi_\\perp/\\nu = 0.10$ vs $0.20$")
+        ax.set_xlim(0, 4800)
+        ax.set_ylim(0.80, 1.05)
+        ax.legend(fontsize=6.0, loc="lower right")
+        ax.grid(True, alpha=0.25)
+
+        # Panel (b): H=1500, P_m=10 saturated <q0> vs chi_perp/nu for bc=0.003 and bc=0.016 (longest t_end per point)
+        ax = axs[1]
+        def pick_longest(table, H_t, mname, bc_t):
+            best = {}
+            for i in range(len(table["model"])):
+                if table["H"][i] == H_t and table["model"][i] == mname and abs(table["beta_c"][i] - bc_t) < 1e-9:
+                    cpf = float(table["chi_perp_fac"][i])
+                    if cpf not in best or table["t_end"][i] > table["t_end"][best[cpf]]:
+                        best[cpf] = i
+            cpfs = sorted(best.keys())
+            idxs = [best[c] for c in cpfs]
+            return (np.array(cpfs),
+                    np.array([table["q0_mean"][i] for i in idxs]),
+                    np.array([table["q0_std"][i] for i in idxs]),
+                    [table["state"][i] for i in idxs])
+
+        curves = [
+            ("single_fluid",     0.016, "C0", "--", "s", "SF $\\beta_c=0.016$"),
+            ("full_2F_FLR_GVon", 0.016, "C3", "-",  "o", "2F $\\beta_c=0.016$"),
+            ("single_fluid",     0.003, "C0", ":",  "^", "SF $\\beta_c=0.003$"),
+            ("full_2F_FLR_GVon", 0.003, "C1", "-.", "D", "2F $\\beta_c=0.003$"),
+        ]
+        for mname, bc_t, col, ls, mk, lbl in curves:
+            cpfs, qm, qs, sts = pick_longest(cs, 1500.0, mname, bc_t)
+            ax.errorbar(cpfs, qm, yerr=qs, color=col, ls=ls, marker=mk, ms=5.5, lw=1.7, capsize=2.5, label=lbl)
+            for c, qv, st in zip(cpfs, qm, sts):
+                if st == "ST":
+                    ax.plot(c, qv, marker=mk, ms=8.5, mfc="white", mec=col, mew=1.8, zorder=7)
+        ax.plot([], [], "ko", mfc="white", ms=7.0, mew=1.5, label="Hollow = sustained ST")
+        ax.set_xscale("log")
+        ax.axhline(1.0, color="gray", ls=":", lw=0.8)
+        ax.set_xlabel("Diffusivity ratio $\\chi_\\perp / \\nu$ ($P_m = 10, H = 1500$)")
+        ax.set_ylabel("Saturated $\\langle q_0 \\rangle_{Q_4} \\pm \\sigma(q_0)$")
+        ax.set_title("(b) Regime dependence on $\\chi_\\perp / \\nu$ ($H=1500$)")
+        ax.set_ylim(0.80, 1.05)
+        ax.legend(fontsize=6.1, loc="lower left", ncol=2)
+        ax.grid(True, alpha=0.25, which="both")
+
+        # Panel (c): Cross-Hartmann collapse with absolute chi_perp = (chi_perp/nu)*sqrt(P_m)/H
+        ax = axs[2]
+        # Plot SF bc=0.016 and 2F bc=0.003 sawtooth amplitude (q0_std) vs absolute chi_perp across H=500, 1500, 3000
+        for Hv, mk in [(500.0, "s"), (1500.0, "o"), (3000.0, "^")]:
+            for mname, bc_t, col, ls, tag in [
+                ("single_fluid",     0.016, "C0", "--", "SF $b_c=0.016$"),
+                ("full_2F_FLR_GVon", 0.003, "C3", "-",  "2F $b_c=0.003$"),
+            ]:
+                best = {}
+                for i in range(len(mh["model"])):
+                    if mh["H"][i] == Hv and mh["model"][i] == mname and abs(mh["beta_c"][i] - bc_t) < 1e-9:
+                        cpf = float(mh["chi_perp_fac"][i])
+                        if cpf not in best or mh["t_end"][i] > mh["t_end"][best[cpf]]:
+                            best[cpf] = i
+                if not best:
+                    continue
+                idxs = [best[c] for c in sorted(best.keys())]
+                xp = np.array([mh["chi_perp"][i] for i in idxs])
+                sig = np.array([mh["q0_std"][i] for i in idxs])
+                sts = [mh["state"][i] for i in idxs]
+                ord_i = np.argsort(xp)
+                ax.plot(xp[ord_i], sig[ord_i], color=col, ls=ls, marker=mk, ms=5.5, lw=1.4,
+                        alpha=0.65 + 0.15 * (Hv >= 1500) + 0.15 * (Hv >= 3000),
+                        label=f"{tag} $H={int(Hv)}$")
+                for j in ord_i:
+                    if sts[j] == "ST":
+                        ax.plot(xp[j], sig[j], marker=mk, ms=8.5, mfc="white", mec=col, mew=1.8, zorder=7)
+        ax.axvspan(2.11e-4, 4.22e-4, color="gold", alpha=0.18, label="$\\chi_\\perp$ crossover")
+        ax.set_xscale("log")
+        ax.set_xlabel("Absolute diffusivity $\\chi_\\perp = (\\chi_\\perp/\\nu)\\sqrt{P_m}/H$")
+        ax.set_ylabel("Late-time fluctuation $\\sigma(q_0)$ ($Q_4$)")
+        ax.set_title("(c) Multi-$H$ collapse vs. absolute $\\chi_\\perp$ ($P_m=10$)")
+        ax.set_ylim(-0.004, 0.092)
+        ax.legend(fontsize=5.8, ncol=2, loc="upper right")
+        ax.grid(True, alpha=0.25, which="both")
+
+        plt.tight_layout()
+        plt.savefig(os.path.join(FIGS, "fig5_chi_perp_sensitivity.png"), dpi=160)
+        plt.close()
+        print("Generated 5 figures in", FIGS)
+    else:
+        print("Generated 4 figures in", FIGS, "(fig5 skipped: chi_perp CSV/NPZ not found)")
 
 
 if __name__ == "__main__":
