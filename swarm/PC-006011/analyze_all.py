@@ -9,8 +9,9 @@ required):
   - data/qs_corr_prof.tsv       (spatiotemporal correlations & activity profiles)
   - data/qs_px_summary.tsv      (pseudogap P(x) ~ x^theta exponents)
   - data/qs_multiseed_check.tsv (optional multi-seed zero-mode sensitivity check)
-  - data/fsr_flowcurves.tsv     (198 FSR steady-shear runs)
-  - data/power_spectra.tsv      (Hamming-windowed L=256 S_A(omega), from run_fsr_spectra.py)
+  - data/fsr_flowcurves.tsv           (198 FSR steady-shear runs)
+  - data/power_spectra.tsv            (Hamming-windowed L=256 S_A(omega), seed=12345)
+  - data/power_spectra_multiseed.tsv  (multi-seed L=256 S_A(omega): diff_p seeds 1..7, others 1..3)
 
 Performs and prints every quantitative fit reported in solution.md:
   1. Instantaneous EPM QS scaling (L=32..512): d_f, nu_T, <x_min>, tau, z/d_f, 1/delta.
@@ -22,8 +23,11 @@ Performs and prints every quantitative fit reported in solution.md:
   4. FSR Herschel-Bulkley fits (L>=256 composite, pure L=256, pure L=512, L=128 D_T-sweep),
      finite-size-scaling (FSS) collapse (sc, beta, nu, beta/nu), stress-fluctuation
      scaling (phi), quiescence scaling (x), L=256->512 and dt=0.2->0.1 convergence.
-  5. Temporal power-spectrum S_A(omega) collapse (z*nu/beta, d_f*nu/beta, z/d_f,
-     high-omega slope, low-omega eta_S) across all 6 model families.
+  5. Temporal power-spectrum S_A(omega) collapse across all 6 model families:
+     single-seed (seed=12345 and per-seed spread), multi-seed ensemble-averaged spectra
+     with leave-one-seed-out jackknife SEs, fit-choice sensitivity over
+     omega_max in [0.3, 2.0] and gdot_max in [3e-3, 3e-2], and separate extraction of
+     z = (z*nu/beta)*(beta/nu) and d_f = (d_f*nu/beta)*(beta/nu) vs 2D MD.
 
 Use --write-summaries to regenerate data/fsr_summary.tsv and
 data/power_spectrum_summary.tsv directly from the fits.
@@ -574,10 +578,37 @@ def analyze_fsr(data_dir, write_summaries=False):
                 f.write("\t".join(r[c] if c == "family" else f"{r[c]:.5f}" for c in cols) + "\n")
         print(f"\nWrote {outp}")
 
+    return {r["family"]: r for r in summary_rows}
+
 
 # ---------------------------------------------------------------------------
 # 5. Temporal Power-Spectrum Collapse S_A(omega) (Clemmer et al. PRE 2021 II)
 # ---------------------------------------------------------------------------
+def build_ensemble_spectrum(by_seed, seed_list, fam):
+    """Average log-binned power spectra linearly across independent random seeds."""
+    by_g_idx = {}
+    for s in seed_list:
+        by_g = {}
+        for r in by_seed[s]:
+            by_g.setdefault(r["gdot"], []).append(r)
+        for g, lst in by_g.items():
+            lst.sort(key=lambda x: x["omega"])
+            for idx, r in enumerate(lst):
+                by_g_idx.setdefault((g, idx), []).append(r)
+    ens = []
+    for (g, idx), lst in sorted(by_g_idx.items()):
+        ens.append(dict(
+            family=fam,
+            L=int(lst[0]["L"]),
+            gdot=g,
+            omega=float(np.mean([r["omega"] for r in lst])),
+            S_A=float(np.mean([r["S_A"] for r in lst])),
+            S_A_norm=float(np.mean([r["S_A_norm"] for r in lst])),
+            n_modes=int(sum(r["n_modes"] for r in lst)),
+        ))
+    return ens
+
+
 def collapse_family_spectra(spec_rows, gdot_max=1.1e-2, om_max=0.65):
     """
     Clemmer et al. (PRE 103, 042606, 2021) collapse of normalized temporal power
@@ -669,7 +700,102 @@ def collapse_family_spectra(spec_rows, gdot_max=1.1e-2, om_max=0.65):
     )
 
 
-def analyze_power_spectra(data_dir, write_summaries=False):
+def fit_weighted_master_curve(by_seed, seed_list, gdot_max=1.1e-2, om_max=0.65, deg=4):
+    """
+    Empirical-variance-weighted chi2 polynomial master-curve collapse of multi-seed spectra:
+        ln[P(omega) * gdot^b] = sum_{k=0}^deg c_k * [z(omega, gdot; a)]^k,
+    using empirical bin-by-bin standard errors from the independent seeds.
+    Provides a formal reduced chi2_r goodness-of-fit test across omega_max and gdot_max.
+    """
+    by_g_idx = {}
+    for s in seed_list:
+        by_g = {}
+        for r in by_seed[s]:
+            by_g.setdefault(r["gdot"], []).append(r)
+        for g, lst in by_g.items():
+            lst.sort(key=lambda x: x["omega"])
+            for idx, r in enumerate(lst):
+                by_g_idx.setdefault((g, idx), []).append(r)
+    bins = []
+    for (g, idx), lst in sorted(by_g_idx.items()):
+        om = float(np.mean([r["omega"] for r in lst]))
+        if g <= gdot_max and om <= om_max:
+            vals = np.array([r["S_A_norm"] for r in lst], float)
+            mv = float(np.mean(vals))
+            se_log = float(np.std(vals, ddof=1) / (np.sqrt(len(vals)) * max(mv, 1e-12)))
+            bins.append((g, om, mv, max(se_log, 0.02)))
+    gs = np.array([b[0] for b in bins], float)
+    oms = np.array([b[1] for b in bins], float)
+    ys = np.log(np.array([b[2] for b in bins], float))
+    sigs = np.array([b[3] for b in bins], float)
+    W = 1.0 / sigs
+    dof = max(1, len(ys) - (deg + 3))
+
+    def obj(p):
+        a, b = p
+        if not (0.2 <= a <= 1.2 and 0.2 <= b <= 1.2):
+            return 1e9
+        x = np.log(oms * (gs ** (-a)))
+        x0 = (x - np.mean(x)) / (np.std(x) + 1e-9)
+        y_shift = ys + b * np.log(gs)
+        M = np.column_stack([x0 ** k for k in range(deg + 1)])
+        coef, _, _, _ = np.linalg.lstsq(M * W[:, None], y_shift * W, rcond=None)
+        return float(np.sum(((y_shift - M @ coef) / sigs) ** 2) / dof)
+
+    best = None
+    for a0 in [0.50, 0.60, 0.70]:
+        for b0 in [0.35, 0.42, 0.50]:
+            res = minimize(obj, [a0, b0], method="Nelder-Mead", options={"xatol": 1e-5, "fatol": 1e-6})
+            if best is None or res.fun < best.fun:
+                best = res
+    a, b = float(best.x[0]), float(best.x[1])
+    chi2r = float(best.fun)
+    h = 1e-3
+    f0 = obj([a, b]) * dof
+    f_aa = (obj([a + h, b]) * dof - 2 * f0 + obj([a - h, b]) * dof) / (h * h)
+    f_bb = (obj([a, b + h]) * dof - 2 * f0 + obj([a, b - h]) * dof) / (h * h)
+    f_ab = (obj([a + h, b + h]) * dof - obj([a + h, b - h]) * dof - obj([a - h, b + h]) * dof + obj([a - h, b - h]) * dof) / (4 * h * h)
+    cov = np.linalg.pinv(0.5 * np.array([[f_aa, f_ab], [f_ab, f_bb]])) * max(1.0, chi2r)
+    da, db = float(np.sqrt(max(0.0, cov[0, 0]))), float(np.sqrt(max(0.0, cov[1, 1])))
+    grad = np.array([1.0 / b, -a / (b * b)])
+    dr = float(np.sqrt(max(0.0, grad @ cov @ grad)))
+    return dict(n=len(ys), a=a, da=da, b=b, db=db, ratio=a / b, dr=dr, chi2r=chi2r)
+
+
+def bootstrap_fss_diff_p(data_dir, n_boot=100, seed=12345):
+    """Rescaled parametric bootstrap on diff_p FSS (deg=4, L>=64, gdot<=3e-2)."""
+    rows = load_tsv_rows(os.path.join(data_dir, "fsr_flowcurves.tsv"))
+    sub = [r for r in rows if r["tag"] == "base" and r["prop"] == "diff" and abs(r["eta"] - 0.5) < 1e-9 and r["L"] >= 64 and r["gdot"] <= 3.1e-2]
+    fss0 = fit_fss_collapse(sub, deg=4)
+    Ls = np.array([r["L"] for r in sub], float)
+    gs = np.array([r["gdot"] for r in sub], float)
+    ys0 = np.array([r["mean_sig"] for r in sub], float)
+    es = np.maximum(np.array([r["se_sig"] for r in sub], float), 1.5e-4)
+    W = 1.0 / es
+    scale = np.sqrt(max(1.0, fss0["chi2r"]))
+    rng = np.random.default_rng(seed)
+    bt_l, nu_l, bn_l = [], [], []
+    for _ in range(n_boot):
+        ys = ys0 + rng.normal(0.0, es * scale)
+        def fobj(params):
+            sc, bt, nu = params
+            u = (gs ** (1.0 / bt)) * (Ls ** (1.0 / nu))
+            M = np.column_stack([(Ls ** (-1.0 / nu)) * (u ** k) for k in range(5)])
+            coef, _, _, _ = np.linalg.lstsq(M * W[:, None], (ys - sc) * W, rcond=None)
+            return float(np.sum(((ys - (sc + M @ coef)) / es) ** 2))
+        res = minimize(fobj, [fss0["sc"], fss0["beta"], fss0["nu"]], bounds=[(0.70, 0.82), (0.5, 3.0), (0.3, 2.0)], method="L-BFGS-B")
+        _, bt, nu = res.x
+        bt_l.append(bt); nu_l.append(nu); bn_l.append(bt / nu)
+    return dict(
+        beta_sd=float(np.std(bt_l, ddof=1)),
+        nu_sd=float(np.std(nu_l, ddof=1)),
+        bn_mean=float(np.mean(bn_l)),
+        bn_sd=float(np.std(bn_l, ddof=1)),
+        bn_ci95=(float(np.percentile(bn_l, 2.5)), float(np.percentile(bn_l, 97.5))),
+    )
+
+
+def analyze_power_spectra(data_dir, fsr_map=None, write_summaries=False):
     print("\n" + "=" * 84)
     print("5. TEMPORAL POWER-SPECTRUM COLLAPSE S_A(omega) (L=256, Clemmer et al. 2021 II)")
     print("=" * 84)
@@ -677,17 +803,24 @@ def analyze_power_spectra(data_dir, write_summaries=False):
     if not os.path.exists(sp_path):
         print(f"  [Missing {sp_path}; run run_fsr_spectra.py first]")
         return
-    rows = load_tsv_rows(sp_path)
+    rows_base = load_tsv_rows(sp_path)
+    ms_path = os.path.join(data_dir, "power_spectra_multiseed.tsv")
+    rows_ms = load_tsv_rows(ms_path) if os.path.exists(ms_path) else []
+    all_rows = rows_base + rows_ms
+
     families = ["inst_u", "inst_p", "diff_u", "diff_p", "kv_u", "ball_u"]
-    out_rows = []
+    gmax_grid = [3.1e-3, 1.1e-2, 3.1e-2]
+    omax_grid = [0.30, 0.45, 0.65, 1.0, 1.5, 2.0]
+
+    print("\n--- 5A. Archived Single-Seed (seed=12345) Baseline Collapse (gdot<=1e-2, omega<=0.65) ---")
     print(f"{'family':7s} | {'z*nu/bt':>7} {'df*nu/bt':>8} {'z/df':>7} {'rms_log':>8} | {'hi_slope +- sd':>17} | {'lo_eta +- sd':>15}")
+    base_res = {}
     for fam in families:
-        sub = [r for r in rows if r["family"] == fam]
+        sub = [r for r in rows_base if r["family"] == fam]
         if not sub:
             continue
         res = collapse_family_spectra(sub)
-        res["family"] = fam
-        out_rows.append(res)
+        base_res[fam] = res
         print(
             f"{fam:7s} | {res['z_nu_over_beta']:7.4f} {res['df_nu_over_beta']:8.4f} "
             f"{res['z_over_df_collapse']:7.4f} {res['rms_log']:8.4f} | "
@@ -695,16 +828,200 @@ def analyze_power_spectra(data_dir, write_summaries=False):
             f"{res['lo_eta']:+6.4f} +- {res['lo_eta_sd']:6.4f}"
         )
 
+    out_rows = []
+    if rows_ms:
+        print("\n--- 5B. Multi-Seed Ensemble-Averaged Spectra & Seed/Fit-Choice Uncertainty ---")
+        print(
+            f"{'family':7s} {'ns':>2s} | {'z*nu/bt +- jk':>15} {'df*nu/bt +- jk':>15} "
+            f"{'z/df +- jk':>13} {'rms':>5} | {'1-seed z/df (range)':>22} | {'fit grid [sub; full]':>24}"
+        )
+        diff_p_by_seed = None
+        diff_p_ens = None
+        for fam in families:
+            sub = [r for r in all_rows if r["family"] == fam]
+            by_s = {}
+            for r in sub:
+                by_s.setdefault(int(r["seed"]), []).append(r)
+            seeds = sorted(by_s.keys(), key=lambda x: (0 if x == 12345 else 1, x))
+            n = len(seeds)
+            c_sing = [collapse_family_spectra(by_s[s]) for s in seeds]
+            ens = build_ensemble_spectrum(by_s, seeds, fam)
+            c_ens = collapse_family_spectra(ens)
+            if fam == "diff_p":
+                diff_p_by_seed = (seeds, by_s, c_sing)
+                diff_p_ens = ens
+
+            jk = [collapse_family_spectra(build_ensemble_spectrum(by_s, [x for x in seeds if x != d], fam)) for d in seeds]
+            def jse(key):
+                v = np.array([x[key] for x in jk])
+                return float(np.sqrt((n - 1) / n * np.sum((v - np.mean(v)) ** 2)))
+
+            a_se = jse("z_nu_over_beta")
+            b_se = jse("df_nu_over_beta")
+            r_se = jse("z_over_df_collapse")
+
+            r_sing = np.array([x["z_over_df_collapse"] for x in c_sing])
+            grid_full, grid_sub = [], []
+            for gm in gmax_grid:
+                for om in omax_grid:
+                    cg = collapse_family_spectra(ens, gdot_max=gm, om_max=om)
+                    grid_full.append(cg["z_over_df_collapse"])
+                    if om <= 0.65:
+                        grid_sub.append(cg["z_over_df_collapse"])
+
+            fit_sd = float(np.std(grid_full, ddof=1))
+            bn = fsr_map[fam]["beta_over_nu"] if (fsr_map and fam in fsr_map) else np.nan
+            nu = fsr_map[fam]["nu_fss"] if (fsr_map and fam in fsr_map) else np.nan
+            z_imp = c_ens["z_nu_over_beta"] * bn if (np.isfinite(nu) and nu < 1.99) else np.nan
+            z_imp_se = a_se * bn if np.isfinite(z_imp) else np.nan
+            df_imp = c_ens["df_nu_over_beta"] * bn if (np.isfinite(nu) and nu < 1.99) else np.nan
+            df_imp_se = b_se * bn if np.isfinite(df_imp) else np.nan
+
+            print(
+                f"{fam:7s} {n:2d} | {c_ens['z_nu_over_beta']:6.3f} +- {a_se:5.3f} "
+                f"{c_ens['df_nu_over_beta']:7.3f} +- {b_se:5.3f} "
+                f"{c_ens['z_over_df_collapse']:5.3f} +- {r_se:5.3f} {c_ens['rms_log']:5.2f} | "
+                f"{np.mean(r_sing):4.2f}+-{np.std(r_sing,ddof=1):4.2f} [{np.min(r_sing):4.2f},{np.max(r_sing):4.2f}] | "
+                f"[{min(grid_sub):4.2f},{max(grid_sub):4.2f}]; [{min(grid_full):4.2f},{max(grid_full):4.2f}]"
+            )
+
+            out_rows.append(dict(
+                family=fam,
+                n_seeds=n,
+                z_nu_over_beta=c_ens["z_nu_over_beta"],
+                z_nu_over_beta_se=a_se,
+                df_nu_over_beta=c_ens["df_nu_over_beta"],
+                df_nu_over_beta_se=b_se,
+                z_over_df_collapse=c_ens["z_over_df_collapse"],
+                z_over_df_se_seed=r_se,
+                z_over_df_sd_fit=fit_sd,
+                z_over_df_sub_lo=min(grid_sub),
+                z_over_df_sub_hi=max(grid_sub),
+                z_over_df_full_lo=min(grid_full),
+                z_over_df_full_hi=max(grid_full),
+                z_over_df_s12345=base_res[fam]["z_over_df_collapse"],
+                z_over_df_1seed_sd=float(np.std(r_sing, ddof=1)),
+                rms_log=c_ens["rms_log"],
+                hi_slope=c_ens["hi_slope"],
+                hi_slope_sd=c_ens["hi_slope_sd"],
+                lo_eta=c_ens["lo_eta"],
+                lo_eta_sd=c_ens["lo_eta_sd"],
+                z_implied=z_imp,
+                z_implied_se=z_imp_se,
+                df_implied=df_imp,
+                df_implied_se=df_imp_se,
+            ))
+
+        if diff_p_by_seed is not None:
+            seeds, by_s, c_sing = diff_p_by_seed
+            print("\n--- 5C. Detailed Per-Seed diff_p Collapses (gdot<=1e-2, omega<=0.65) ---")
+            for s, c in zip(seeds, c_sing):
+                print(
+                    f"  seed={s:5d}: z*nu/bt={c['z_nu_over_beta']:.4f}, df*nu/bt={c['df_nu_over_beta']:.4f}, "
+                    f"z/df={c['z_over_df_collapse']:.4f}, rms={c['rms_log']:.3f}, "
+                    f"hi={c['hi_slope']:+.3f}, lo={c['lo_eta']:+.3f}"
+                )
+            print("\n--- 5D. diff_p Fit-Choice Grid (omega_max in [0.3, 2.0], gdot_max in [3e-3, 3e-2]) ---")
+            for label, src in [("Archived seed=12345", by_s[12345]), ("8-seed ensemble PSD", diff_p_ens)]:
+                print(f"  [{label}]")
+                vals = []
+                for gm in gmax_grid:
+                    cells = []
+                    for om in omax_grid:
+                        c = collapse_family_spectra(src, gdot_max=gm, om_max=om)
+                        vals.append(c["z_over_df_collapse"])
+                        cells.append(f"om<={om:4.2f}:{c['z_over_df_collapse']:.3f}({c['rms_log']:.2f})")
+                    print(f"    gmax={gm:.1e}: " + " | ".join(cells))
+                print(f"    => full grid range: [{min(vals):.3f}, {max(vals):.3f}]")
+
+        print("\n--- 5E. Separate z and d_f Implied by Spectral Collapse x FSS beta/nu (vs 2D MD: z=1.55, d_f=0.95) ---")
+        for r in out_rows:
+            fam = r["family"]
+            bn = fsr_map[fam]["beta_over_nu"] if (fsr_map and fam in fsr_map) else np.nan
+            nu = fsr_map[fam]["nu_fss"] if (fsr_map and fam in fsr_map) else np.nan
+            if np.isfinite(nu) and nu < 1.99:
+                z12345 = base_res[fam]["z_nu_over_beta"] * bn
+                df12345 = base_res[fam]["df_nu_over_beta"] * bn
+                print(
+                    f"  {fam:7s} (FSS beta/nu={bn:.3f}): "
+                    f"ens z={r['z_implied']:.3f}+-{r['z_implied_se']:.3f} (s12345: {z12345:.3f}), "
+                    f"ens d_f={r['df_implied']:.3f}+-{r['df_implied_se']:.3f} (s12345: {df12345:.3f})"
+                )
+            else:
+                print(f"  {fam:7s}: FSS nu hit upper bound ({nu:.2f}); separate z, d_f not constrained by FSS")
+
+        if diff_p_by_seed is not None:
+            seeds, by_s, _ = diff_p_by_seed
+            bs_fss = bootstrap_fss_diff_p(data_dir, n_boot=100, seed=12345)
+            bn0 = fsr_map["diff_p"]["beta_over_nu"]
+            dp_r = [r for r in out_rows if r["family"] == "diff_p"][0]
+            z_tot_se = float(np.hypot(dp_r["z_nu_over_beta_se"] * bn0, dp_r["z_nu_over_beta"] * bs_fss["bn_sd"]))
+            df_tot_se = float(np.hypot(dp_r["df_nu_over_beta_se"] * bn0, dp_r["df_nu_over_beta"] * bs_fss["bn_sd"]))
+            print(
+                f"  diff_p rescaled FSS bootstrap (N=100): beta_sd={bs_fss['beta_sd']:.3f}, nu_sd={bs_fss['nu_sd']:.3f}, "
+                f"beta/nu={bn0:.3f}+-{bs_fss['bn_sd']:.3f} (95% CI [{bs_fss['bn_ci95'][0]:.2f}, {bs_fss['bn_ci95'][1]:.2f}]) "
+                f"=> z={dp_r['z_implied']:.2f}+-{z_tot_se:.2f}, d_f={dp_r['df_implied']:.2f}+-{df_tot_se:.2f}"
+            )
+
+            print("\n--- 5F. Empirical-Variance-Weighted Chi2 Master-Curve Collapse (8-seed diff_p, deg=4) ---")
+            for gm in gmax_grid:
+                cells = []
+                for om in omax_grid:
+                    mc = fit_weighted_master_curve(by_s, seeds, gdot_max=gm, om_max=om, deg=4)
+                    cells.append(f"om<={om:4.2f}:{mc['ratio']:.3f}+-{mc['dr']:.3f}(x2={mc['chi2r']:.1f})")
+                print(f"  gmax={gm:.1e}: " + " | ".join(cells))
+            mc0 = fit_weighted_master_curve(by_s, seeds, gdot_max=1.1e-2, om_max=0.65, deg=4)
+            print(
+                f"  => Weighted baseline (g<=1e-2, om<=0.65): a={mc0['a']:.3f}+-{mc0['da']:.3f}, "
+                f"b={mc0['b']:.3f}+-{mc0['db']:.3f}, z/df={mc0['ratio']:.3f}+-{mc0['dr']:.3f}, chi2_r={mc0['chi2r']:.2f} "
+                f"=> z={mc0['a']*bn0:.2f}+-{np.hypot(mc0['da']*bn0, mc0['a']*bs_fss['bn_sd']):.2f}, "
+                f"d_f={mc0['b']*bn0:.2f}+-{np.hypot(mc0['db']*bn0, mc0['b']*bs_fss['bn_sd']):.2f}"
+            )
+
+        sz_path = os.path.join(data_dir, "power_spectra_size_check.tsv")
+        if os.path.exists(sz_path):
+            print("\n--- 5G. System-Size Convergence Check on diff_p Power Spectra (L=128 vs L=256) ---")
+            sz_rows = load_tsv_rows(sz_path)
+            r128 = [r for r in sz_rows if int(r["L"]) == 128]
+            if r128:
+                by_s128 = {}
+                for r in r128:
+                    by_s128.setdefault(int(r["seed"]), []).append(r)
+                s128 = sorted(by_s128.keys(), key=lambda x: (0 if x == 12345 else 1, x))
+                ens128 = build_ensemble_spectrum(by_s128, s128, "diff_p")
+                c128 = collapse_family_spectra(ens128, gdot_max=1.1e-2, om_max=0.65)
+                jk128 = [collapse_family_spectra(build_ensemble_spectrum(by_s128, [x for x in s128 if x != d], "diff_p"), gdot_max=1.1e-2, om_max=0.65) for d in s128]
+                n128 = len(s128)
+                se128 = float(np.sqrt((n128 - 1) / n128 * np.sum((np.array([x["z_over_df_collapse"] for x in jk128]) - np.mean([x["z_over_df_collapse"] for x in jk128])) ** 2)))
+                mc128 = fit_weighted_master_curve(by_s128, s128, gdot_max=1.1e-2, om_max=0.65, deg=4)
+                print(
+                    f"  L=128 (4-seed ens, g<=1e-2, om<=0.65): "
+                    f"pairwise a={c128['z_nu_over_beta']:.3f}, b={c128['df_nu_over_beta']:.3f}, z/df={c128['z_over_df_collapse']:.3f}+-{se128:.3f} (rms={c128['rms_log']:.3f}) | "
+                    f"weighted chi2 a={mc128['a']:.3f}+-{mc128['da']:.3f}, b={mc128['b']:.3f}+-{mc128['db']:.3f}, z/df={mc128['ratio']:.3f}+-{mc128['dr']:.3f} (chi2_r={mc128['chi2r']:.2f})"
+                )
+    else:
+        for fam in families:
+            if fam in base_res:
+                res = dict(base_res[fam])
+                res["family"] = fam
+                out_rows.append(res)
+
     if write_summaries and out_rows:
         outp = os.path.join(data_dir, "power_spectrum_summary.tsv")
-        cols = [
-            "family", "z_nu_over_beta", "df_nu_over_beta", "z_over_df_collapse",
-            "rms_log", "hi_slope", "hi_slope_sd", "lo_eta", "lo_eta_sd",
-        ]
+        cols = list(out_rows[0].keys())
         with open(outp, "w") as f:
             f.write("\t".join(cols) + "\n")
             for r in out_rows:
-                f.write("\t".join(r[c] if c == "family" else f"{r[c]:.4f}" for c in cols) + "\n")
+                vals = []
+                for c in cols:
+                    v = r[c]
+                    if isinstance(v, str):
+                        vals.append(v)
+                    elif isinstance(v, (int, np.integer)):
+                        vals.append(str(int(v)))
+                    else:
+                        vals.append(f"{float(v):.4f}")
+                f.write("\t".join(vals) + "\n")
         print(f"\nWrote {outp}")
 
 
@@ -726,8 +1043,8 @@ def main():
     analyze_inst_qs(qs)
     analyze_diff_qs(qs, args.data_dir)
     analyze_qs_extras(args.data_dir)
-    analyze_fsr(args.data_dir, write_summaries=args.write_summaries)
-    analyze_power_spectra(args.data_dir, write_summaries=args.write_summaries)
+    fsr_map = analyze_fsr(args.data_dir, write_summaries=args.write_summaries)
+    analyze_power_spectra(args.data_dir, fsr_map=fsr_map, write_summaries=args.write_summaries)
 
 
 if __name__ == "__main__":

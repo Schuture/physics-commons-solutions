@@ -101,9 +101,11 @@ def compute_binned_spectrum(ts_fn, L, gdot, n_seg=4, bins_per_dec=8, min_cnt=2):
 
 
 def run_one(args):
-    binp, workdir, fam, prop, eta, L, gtag, gdot, warm, meas, seed, force = args
+    binp, workdir, fam, prop, eta, L, gtag, gdot, warm, meas, seed, force, use_seed_subdir = args
+    run_dir = os.path.join(workdir, f"s{seed}") if use_seed_subdir else workdir
+    os.makedirs(run_dir, exist_ok=True)
     tag = f"{fam}_L{L}_g{gtag}"
-    outp = os.path.join(workdir, tag)
+    outp = os.path.join(run_dir, tag)
     ts_fn = outp + "_ts.tsv"
     fsr_fn = outp + "_fsr.tsv"
     need = force or (not os.path.exists(ts_fn)) or (not os.path.exists(fsr_fn))
@@ -135,7 +137,7 @@ def run_one(args):
     mean_sig, se_sig, std_sig = float(p[9]), float(p[10]), float(p[11])
     bins = compute_binned_spectrum(ts_fn, L, gdot)
     print(
-        f"[FSR-SPEC] {tag:18s} ({elapsed:5.1f}s{' cached' if not need else ''}) "
+        f"[FSR-SPEC] s{seed:<5d} {tag:18s} ({elapsed:5.1f}s{' cached' if not need else ''}) "
         f"sig={mean_sig:.5f}+-{se_sig:.5f} bins={len(bins)}",
         flush=True,
     )
@@ -151,6 +153,15 @@ def main():
     ap.add_argument("--data-dir", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "data"))
     ap.add_argument("--L", type=int, default=256)
     ap.add_argument("--seed", type=int, default=12345)
+    ap.add_argument("--seeds", default="", help="Optional comma-separated seed list (overrides --seed)")
+    ap.add_argument("--families", default="", help="Optional comma-separated subset of model families")
+    ap.add_argument(
+        "--preset",
+        choices=["", "multiseed", "sizecheck"],
+        default="",
+        help="Use 'multiseed' for data/power_spectra_multiseed.tsv or 'sizecheck' for L=128 (4-seed) diff_p",
+    )
+    ap.add_argument("--out-name", default="power_spectra.tsv", help="Output TSV filename inside --data-dir")
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
@@ -171,12 +182,59 @@ def main():
             raise RuntimeError("Failed to compile epm_dynamic.cpp with libfftw3")
 
     jobs = []
-    for fam, prop, eta in FAMILIES:
-        for gtag, gdot, warm, meas in SPEC_RATES:
-            jobs.append((args.binary, args.workdir, fam, prop, eta, args.L, gtag, gdot, warm, meas, args.seed, args.force))
+    if args.preset == "sizecheck":
+        use_seed_subdir = True
+        out_name = "power_spectra_size_check.tsv" if args.out_name == "power_spectra.tsv" else args.out_name
+        for seed in [12345, 1, 2, 3]:
+            for gtag, gdot, warm, meas in SPEC_RATES:
+                jobs.append((args.binary, os.path.join(args.workdir, "L128"), "diff_p", "diff", 0.5, 128, gtag, gdot, warm, meas, seed, args.force, True))
+        jobs.sort(key=lambda j: (j[5] ** 2) / j[7], reverse=True)
+        t0 = time.time()
+        results = []
+        with concurrent.futures.ProcessPoolExecutor(max_workers=args.workers) as ex:
+            for res in ex.map(run_one, jobs):
+                results.append(res)
+        results.sort(key=lambda r: (r["L"], 0 if r["seed"] == 12345 else 1, r["seed"], r["gdot"]))
+        spec_path = os.path.join(args.data_dir, out_name)
+        n_rows = 0
+        with open(spec_path, "w") as f:
+            f.write("family\tL\tgdot\tomega\tS_A\tS_A_norm\tn_modes\tseed\n")
+            for res in results:
+                for om, sa, san, cnt in res["bins"]:
+                    f.write(f"{res['family']}\t{res['L']}\t{res['gdot']:g}\t{om:.8g}\t{sa:.8g}\t{san:.8g}\t{cnt}\t{res['seed']}\n")
+                    n_rows += 1
+        print(f"Wrote {spec_path} ({n_rows} binned points) in {time.time() - t0:.1f}s", flush=True)
+        return
+
+    if args.preset == "multiseed":
+        fam_seed_pairs = [
+            (fam, prop, eta, [1, 2, 3, 4, 5, 6, 7] if fam == "diff_p" else [1, 2, 3])
+            for fam, prop, eta in FAMILIES
+        ]
+        use_seed_subdir = True
+        out_name = "power_spectra_multiseed.tsv" if args.out_name == "power_spectra.tsv" else args.out_name
+    else:
+        if args.seeds.strip():
+            seeds = [int(x.strip()) for x in args.seeds.split(",") if x.strip()]
+            use_seed_subdir = True
+        else:
+            seeds = [args.seed]
+            use_seed_subdir = False
+        if args.families.strip():
+            fam_set = {x.strip() for x in args.families.split(",") if x.strip()}
+            fams = [f for f in FAMILIES if f[0] in fam_set]
+        else:
+            fams = list(FAMILIES)
+        fam_seed_pairs = [(fam, prop, eta, seeds) for fam, prop, eta in fams]
+        out_name = args.out_name
+
+    for fam, prop, eta, slist in fam_seed_pairs:
+        for seed in slist:
+            for gtag, gdot, warm, meas in SPEC_RATES:
+                jobs.append((args.binary, args.workdir, fam, prop, eta, args.L, gtag, gdot, warm, meas, seed, args.force, use_seed_subdir))
 
     # Schedule slowest (lowest gdot) first
-    jobs.sort(key=lambda j: (j[7], 0 if j[3] != "inst" else 1))
+    jobs.sort(key=lambda j: (j[7], 0 if j[3] != "inst" else 1, j[10]))
 
     t0 = time.time()
     out_map = {}
@@ -184,18 +242,19 @@ def main():
         futs = [ex.submit(run_one, j) for j in jobs]
         for fut in concurrent.futures.as_completed(futs):
             res = fut.result()
-            out_map[(res["family"], res["gdot"])] = res
+            out_map[(res["seed"], res["family"], res["gdot"])] = res
 
-    spec_path = os.path.join(args.data_dir, "power_spectra.tsv")
+    spec_path = os.path.join(args.data_dir, out_name)
     n_rows = 0
     with open(spec_path, "w") as f:
         f.write("family\tL\tgdot\tomega\tS_A\tS_A_norm\tn_modes\tseed\n")
-        for fam, _, _ in FAMILIES:
-            for _, gdot, _, _ in SPEC_RATES:
-                res = out_map[(fam, gdot)]
-                for om, sa, san, cnt in res["bins"]:
-                    f.write(f"{fam}\t{args.L}\t{gdot:g}\t{om:.8g}\t{sa:.8g}\t{san:.8g}\t{cnt}\t{args.seed}\n")
-                    n_rows += 1
+        for fam, _, _, slist in fam_seed_pairs:
+            for seed in slist:
+                for _, gdot, _, _ in SPEC_RATES:
+                    res = out_map[(seed, fam, gdot)]
+                    for om, sa, san, cnt in res["bins"]:
+                        f.write(f"{fam}\t{args.L}\t{gdot:g}\t{om:.8g}\t{sa:.8g}\t{san:.8g}\t{cnt}\t{seed}\n")
+                        n_rows += 1
     print(f"Wrote {spec_path} ({n_rows} binned points) in {time.time() - t0:.1f}s", flush=True)
 
 
