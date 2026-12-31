@@ -7,11 +7,21 @@
     "A_eps_with_cn": "G*eps**2 - G*eps*kappa + c_n*eps**2 - c_n*eps*kappa + kappa"
   },
   "check3b_Gp_C0p_cnp_diff_thru_eps2": "C0p*eps**2*kappa",
-  "check4_outer_matches_inner_exact": "EXACT_PASS",
+  "check4_outer_matches_inner_exact": {
+    "outer_matches_inner_all_orders": "EXACT_PASS",
+    "leading_eps0_outer_defect_eq": "d(tau_0^+)/d(eta) = eta * F_0'(eta) = -Xi_out(eta)",
+    "exact_finite_eps_closed_form": "tau_out^+(eta; eps) = 1 + [eta*(kap+eps)*F - kap*H - eps*kap*F*H + eps*(kap-eps)*J2] / A(eps)",
+    "exact_freestream_zero_all_eps": "EXACT_PASS"
+  },
   "check5_integral_and_kaplun": {
     "fixed_eta_O_eps_coeff": "(kappa*(-2*Cw + G) + 2*log(eta) - 2)/kappa",
+    "fixed_eta_O_eps_dtau_full_cn_A1": "-A1*kappa - 2*Cw + G + c_n + 2*log(eta)/kappa",
+    "fixed_eta_O_eps_tau_full_cn_A1": "(kappa*(-A1*kappa - 2*Cw + G + c_n) + 2*log(eta) - 2)/kappa",
     "kaplun_u_r_limit": "alpha",
-    "kaplun_bracket_limit": "alpha**2"
+    "kaplun_bracket_limit": "alpha**2",
+    "kaplun_O_delta_loc_full": "(-A1*kappa**2 + alpha**2*kappa*(-2*C0 + G + c_n) + 2*alpha*(B0*kappa + log(zeta)))/alpha**2",
+    "kaplun_O_delta_int_full": "(-A1*kappa**2 + alpha**2*kappa*(-2*C0 + G + c_n) + 2*alpha*(B0*kappa + log(zeta) - 1))/alpha**2",
+    "inner_outer_block_matching": "EXACT_PASS"
   },
   "check6_wake_feedback": {
     "leading_d_adv": "-cm*eta**m*m",
@@ -21,7 +31,39 @@
   "check8_closures": {
     "linear_response": "C_L*Y*b_eff + 1/kappa",
     "eddy_viscosity": "Y*(-b_eff/kappa + c_nu/kappa) + 1/kappa",
-    "mixing_length": "-Y*b_eff/(2*kappa) + 1/kappa"
+    "mixing_length": "-Y*b_eff/(2*kappa) + 1/kappa",
+    "mixing_length_general": "Y*(-b_eff/(2*kappa) + c_l/kappa) + 1/kappa",
+    "c_nu_from_c_l": "c_l + b_eff/2",
+    "fixed_z_Re_inf_LR": "C_L/(Pi + 1)",
+    "fixed_z_Re_inf_ML": "-1/(2*kappa*(Pi + 1))"
   },
-  "check9_delta99_degeneracy": "exp(-kappa*(C0 - 100*Cw)/100)/Re_D**(1/100)"
+  "check9_delta99_degeneracy": {
+    "delta99_over_Delta_s": "exp(-kappa*(C0 - 100*Cw)/100)/Re_D**(1/100)",
+    "fixed_literal_Y_u_r_sq_limit": "9801/10000 (0.99^2, Kaplun alpha=0.99)",
+    "fixed_literal_Y_loc_series": "99*delta*(99*G*kappa + 99*c_n*kappa + 200*log(Y))/10000 + 9801/10000",
+    "fixed_literal_Y_int_series": "99*delta*(99*G*kappa + 99*c_n*kappa + 200*log(Y) - 200)/10000 + 9801/10000"
+  },
+  "check10_tke_budget_obstruction": {
+    "S0_tke_decomposition": "(-b_eff/2 + c_eps + c_phi)/kappa",
+    "y_Ck_fixed_eta_limit": "A_k*eta",
+    "y_Ck_over_eta_kaplun_limit": "A_k*alpha*(2*alpha - 1)",
+    "y_Pn_fixed_eta_limit": "0 (O(eps*eta))",
+    "y_Cuv_fixed_eta_limit": "b_eff*eta**2"
+  },
+  "check11_canonical_rans_closures": {
+    "S0_over_beta_SpalartAllmaras_1994": -0.22979,
+    "S0_over_beta_Wilcox_kw_1988": 1.18524,
+    "S0_over_beta_Wilcox_kw_2006_CD": 1.77679,
+    "S0_over_beta_Menter_SST_1994_F1": 2.27135,
+    "S0_over_beta_LaunderSpalding_ke_1974": 5.87219,
+    "S0_over_beta_LRR_IP_1975_ASM": 5.9396,
+    "chi_ln_nonpointwise_SA_1994": 2.13485,
+    "chi_ln_nonpointwise_Wilcox_1988": 4.57017,
+    "chi_ln_nonpointwise_Wilcox_2006_CD": 5.99681,
+    "chi_ln_nonpointwise_ke_1974": 17.80266,
+    "min_pos_eigen_exponent_SA": 1.904,
+    "min_pos_eigen_exponent_Wilcox88": 2.0,
+    "min_pos_eigen_exponent_ke74": 1.7903,
+    "modeled_nonpar_advection_order": "O(Y^2) for all models (missing attached-eddy ln(eta) in k^+)"
+  }
 }

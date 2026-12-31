@@ -629,13 +629,25 @@ def section_5_high_re_asymptotics(kap=0.384, B0=4.17, Pi=0.55):
         z99_eff = z99 if z99 > 0 else 0.0
         b99_loc_01 = b_d_inf * z99_eff * u_r_01**2
         b99_int_01 = b_d_inf * z99_eff * (u_r_01**2 - 2 * eps / kap * u_r_01 + 2 * (eps / kap) ** 2)
-        # Also at y/delta = 0.10 (fixed Coles coordinate!)
-        u_r_d01 = 1.0 - eps * (-np.log(0.10) / kap + Cw)
-        bd_loc_01 = b_d_inf * u_r_d01**2
-        bd_int_01 = b_d_inf * (u_r_d01**2 - 2 * eps / kap * u_r_d01 + 2 * (eps / kap) ** 2)
+        # Also at y/delta = 0.05, 0.10, 0.15 (fixed Coles coordinate!)
+        b_d_lim = 1.0 / (1.0 + Pi)
+        def eval_z_col(z_val):
+            ur_v = 1.0 - eps * (-np.log(z_val) / kap + Cw)
+            bl_v = b_d_inf * ur_v**2
+            bi_v = b_d_inf * (ur_v**2 - 2 * eps / kap * ur_v + 2 * (eps / kap) ** 2)
+            return bl_v, bi_v
+
+        bd_loc_005, bd_int_005 = eval_z_col(0.05)
+        bd_loc_01, bd_int_01 = eval_z_col(0.10)
+        bd_loc_015, bd_int_015 = eval_z_col(0.15)
+        # First-order O(1/ln Re) asymptotic approximations at y/delta = 0.10
+        den_ln = lnRe_td + kap * C0
+        bd_loc_1st_01 = b_d_lim * (1.0 + (2.0 * np.log(0.10) + kap * (G - 2.0 * Cw)) / den_ln)
+        bd_int_1st_01 = b_d_lim * (1.0 + (2.0 * np.log(0.10) + kap * (G - 2.0 * Cw) - 2.0) / den_ln)
         # Kaplun alpha = 0.5: y^+ = Re_{tau,delta}^0.5 => u_r = 0.5 + O(eps)
         u_r_a5 = (0.5 * lnRe_td / kap + B0) / Uinf_p
         b_d_a5 = b_d_inf * u_r_a5**2
+        b_d_a5_int = b_d_inf * (u_r_a5**2 - 2 * eps / kap * u_r_a5 + 2 * (eps / kap) ** 2)
         b_99_a5 = b_d_a5 * z99_eff
         # Also alpha = 1/3, 2/3
         u_r_a3 = ((1.0 / 3.0) * lnRe_td / kap + B0) / Uinf_p
@@ -651,11 +663,19 @@ def section_5_high_re_asymptotics(kap=0.384, B0=4.17, Pi=0.55):
             ln_delta99_over_delta=float(ln_z99),
             I1_99=float(I1_99),
             beta_d_inf=float(b_d_inf),
-            beta_d_inf_asym_lim=float(1.0 / (1.0 + Pi)),
+            beta_d_inf_asym_lim=float(b_d_lim),
             beta_99_inf=float(b_99_inf),
             beta_125_inf=float(1.25 * b_99_inf),
             beta_d_loc_z01=float(bd_loc_01),
             beta_d_int_z01=float(bd_int_01),
+            rel_err_bd_loc_z01=float(bd_loc_01 / b_d_lim - 1.0),
+            rel_err_bd_int_z01=float(bd_int_01 / b_d_lim - 1.0),
+            bd_loc_1st_z01=float(bd_loc_1st_01),
+            bd_int_1st_z01=float(bd_int_1st_01),
+            bd_loc_z005=float(bd_loc_005),
+            bd_loc_z015=float(bd_loc_015),
+            bd_int_z005=float(bd_int_005),
+            bd_int_z015=float(bd_int_015),
             beta_99_loc_Y01=float(b99_loc_01),
             beta_99_int_Y01=float(b99_int_01),
             S0_L_chanpipe_99_int_Y01=float(CL_chan_pipe * b99_int_01),
@@ -664,6 +684,7 @@ def section_5_high_re_asymptotics(kap=0.384, B0=4.17, Pi=0.55):
             S0_ML_99_int_Y01=float(-b99_int_01 / (2.0 * kap)),
             beta_d_kaplun_a13=float(b_d_inf * u_r_a3**2),
             beta_d_kaplun_a12=float(b_d_a5),
+            beta_d_kaplun_a12_int=float(b_d_a5_int),
             beta_d_kaplun_a23=float(b_d_inf * u_r_a6**2),
             beta_99_kaplun_a12=float(b_99_a5),
             d_Delta_s_dx=float(eps * (kap + eps) / A_eps),
@@ -698,22 +719,75 @@ def section_5_high_re_asymptotics(kap=0.384, B0=4.17, Pi=0.55):
     print(f"    beta_99_int@Y=0.10 in [{min(s['beta_99_int_Y01'] for s in sens):.4f}, {max(s['beta_99_int_Y01'] for s in sens):.4f}]")
     print(f"    beta_99_loc@Y=0.10 in [{min(s['beta_99_loc_Y01'] for s in sens):.4f}, {max(s['beta_99_loc_Y01'] for s in sens):.4f}]")
 
-    # Note: Also check MN23 Eq. (4.1) ZPG fit sensitivity (replacing Coles wake!)
-    # Compare MN23 Fig. 7 outer fit: Xi(Y) = 1/0.384 + 7.7*(Y-0.11)*H(Y-0.11) on [0, 0.45]
-    # Note: Delta_1.25 = 1.25 * delta_99, so S0^(1.25) = 1.25 * S0^(99)
-    print(f"  Scale conversion: beta_eff^(Delta_1.25) = 1.25 * beta_eff^(delta_99); beta_eff^(Delta*) = I1_99 * beta_eff^(delta_99).")
-    print(f"  Check BVN24 sensitivity note: on Y in [0.05, 0.11], Delta_Xi = S0_L * (0.11 - 0.05):")
+    # Wake-model independence check: Monkewitz & Nagib (2023) Eqs. (9)-(10) ZPG outer fit
+    Y_mn = np.linspace(1e-6, 2.0, 400000)
+    def l1pe(x_v):
+        return np.where(x_v > 40.0, x_v, np.log1p(np.exp(x_v)))
+    YWp_mn = ((1.0 / 19.0) * l1pe(19.0 * (Y_mn - 0.59)) - (1.0 / 15.0) * l1pe(np.log(2.0) + 15.0 * (Y_mn - 0.92))) / (
+        0.92 - 0.59 - np.log(2.0) / 15.0
+    )
+    Xi_mn = (1.0 / kap + 7.7 * np.maximum(0.0, Y_mn - 0.11)) * (1.0 - YWp_mn)
+    I1_mn = float(np.trapezoid(Xi_mn, Y_mn))
+    F_mn = -cumulative_trapezoid((Xi_mn / Y_mn)[::-1], Y_mn[::-1], initial=0.0)[::-1]
+    I1_mn_F = float(np.trapezoid(F_mn, Y_mn))
+    Cw_mn = float(F_mn[10] + np.log(Y_mn[10]) / kap)
+    G_mn = float(np.trapezoid(F_mn**2, Y_mn) / I1_mn)
+    Ui_mn_1e4 = float(np.log(1e4) / kap + B0 + Cw_mn)
+    Y99_mn_1e4 = float(Y_mn[int(np.argmin(np.abs(F_mn - 0.01 * Ui_mn_1e4)))])
+    mn23_check = dict(
+        I1_delta_Samie=I1_mn,
+        I1_delta_Samie_from_F=I1_mn_F,
+        G_mn23=G_mn,
+        Cw_mn23=Cw_mn,
+        beta_Samie_lim=float(1.0 / (kap * I1_mn)),
+        delta99_over_delta_Samie_at_1e4=Y99_mn_1e4,
+        I1_99_at_1e4=float(I1_mn / Y99_mn_1e4),
+        beta_99_lim_at_1e4=float(Y99_mn_1e4 / (kap * I1_mn)),
+    )
+    print(
+        f"  [MN23 Eqs.(9)-(10) outer fit]: I1_Samie={I1_mn:.4f}, G={G_mn:.4f}, Cw={Cw_mn:.4f}, "
+        f"beta_Samie_lim=1/(kap*I1)={mn23_check['beta_Samie_lim']:.4f}, "
+        f"at Re=1e4: d99/d_Samie={Y99_mn_1e4:.4f}, I1_99={mn23_check['I1_99_at_1e4']:.4f}, beta_99_lim={mn23_check['beta_99_lim_at_1e4']:.4f}"
+    )
+
+    # Illustrative closure comparison across limits (showing opposite signs & Re-independent fixed-y/delta limits)
     r1e4 = [r for r in rows if r["log10_Re_tau_delta"] == 4.0][0]
-    for label, CL_v in [("Chan/pipe C_L=1.15", 1.15), ("Chan/pipe C_L=1.25", 1.25), ("BVN24 APG caveat 5.07", 5.07), ("BVN24 FPG caveat 5.65", 5.65), ("Townsend/ML -1/(2k)", -1.0 / (2.0 * kap))]:
-        s0_l = CL_v * r1e4["beta_99_loc_Y01"]
-        s0_i = CL_v * r1e4["beta_99_int_Y01"]
-        print(f"    {label:24s}: S0_loc={s0_l:+.3f}, S0_int={s0_i:+.3f}, Delta_Xi([0.05,0.11])={s0_i*0.06:+.4f} ({100*s0_i*0.06/(1/kap):+.2f}% of 1/kap)")
+    b_d_lim = 1.0 / (1.0 + Pi)
+    b_kap_lim = 0.25 / (1.0 + Pi)
+    closure_limits = []
+    print(f"  Scale conversion: beta_eff^(Delta_1.25) = 1.25 * beta_eff^(delta_99); beta_eff^(Delta*) = I1_99 * beta_eff^(delta_99).")
+    print("  [Illustrative closure comparison — opposite signs, proving Xi remains unclosed]:")
+    for label, CL_v in [
+        ("Chan/pipe linear-resp (C_L=1.15)", 1.15),
+        ("Chan/pipe linear-resp (C_L=1.25)", 1.25),
+        ("Mixing-length (l_m=kap*y, -1/(2k))", -1.0 / (2.0 * kap)),
+        ("BVN24 APG caveat (5.07)", 5.07),
+        ("BVN24 FPG caveat (5.65)", 5.65),
+    ]:
+        c_rec = dict(
+            closure=label,
+            C_L=float(CL_v),
+            S0_d_fixed_z_Re_inf=float(CL_v * b_d_lim),
+            S0_d_kaplun_a12_Re_inf=float(CL_v * b_kap_lim),
+            S0_d_int_z01_1e4=float(CL_v * r1e4["beta_d_int_z01"]),
+            S0_d_loc_z01_1e4=float(CL_v * r1e4["beta_d_loc_z01"]),
+            S0_99_int_Y01_1e4=float(CL_v * r1e4["beta_99_int_Y01"]),
+            S0_99_loc_Y01_1e4=float(CL_v * r1e4["beta_99_loc_Y01"]),
+            Delta_Xi_99_005_011_1e4=float(CL_v * r1e4["beta_99_int_Y01"] * 0.06),
+            pct_inv_kap_005_011_1e4=float(100.0 * CL_v * r1e4["beta_99_int_Y01"] * 0.06 * kap),
+        )
+        closure_limits.append(c_rec)
+        print(
+            f"    {label:34s}: fixed-z(inf)={c_rec['S0_d_fixed_z_Re_inf']:+.3f}, "
+            f"Kap(a=1/2,inf)={c_rec['S0_d_kaplun_a12_Re_inf']:+.3f}, "
+            f"1e4(Y=.1 int/loc)={c_rec['S0_99_int_Y01_1e4']:+.3f}/{c_rec['S0_99_loc_Y01_1e4']:+.3f}"
+        )
 
     with open(OUT / "high_re_asymptotics.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         w.writeheader()
         w.writerows(rows)
-    return rows, sens
+    return rows, sens, mn23_check, closure_limits
 
 
 def make_figure(profs_hi, profs_kth, chans, xd, exact_x, asym_rows):
@@ -774,7 +848,7 @@ def make_figure(profs_hi, profs_kth, chans, xd, exact_x, asym_rows):
     ax.plot(Y[mask], -adv_fd[mask], "k-", lw=1.8, label=r"DNS $-\delta_{99}u_\tau^{-2}(U\partial_x U+V\partial_y U)$")
     ax.plot(Y[mask], -adv_wlaw[mask], "--", color="#d62728", lw=1.6, label=r"Wall-law $-(\delta_{99}u_\tau'/u_\tau)U^{+2}$")
     ax.plot(Y[mask], -adv_asym[mask], "-.", color="#2ca02c", lw=1.7, label=r"Asym. $\beta_{\mathrm{eff}}^{\mathrm{loc}}(Y,Re_\tau)$")
-    ax.plot(Y[mask], -adv_lead[mask], ":", color="#9467bd", lw=1.6, label=r"Fixed-$Y$, $Re_\tau\to\infty$: $(\kappa I_1)^{-1}$")
+    ax.plot(Y[mask], -adv_lead[mask], ":", color="#9467bd", lw=1.6, label=r"Outer limit ($Re_\tau\to\infty$): $(\kappa I_1)^{-1}$")
     ax.axhline(1.0, color="gray", ls=":", lw=1.1, label=r"Channel $\beta=1$")
     ax.axvspan(0.05, 0.11, color="gold", alpha=0.18, label="ZPG log window")
     ax.set_xlabel(r"$Y = y/\delta_{99}$")
@@ -809,27 +883,363 @@ def make_figure(profs_hi, profs_kth, chans, xd, exact_x, asym_rows):
     ax.legend(fontsize=8.0, loc="upper left")
     ax.grid(alpha=0.25)
 
-    # Panel (d): High-Re asymptotics of beta_eff (delta vs delta_99 vs Kaplun alpha=1/2)
+    # Panel (d): High-Re asymptotics over physical range [10^3, 10^12] + ultra-high-Re inset [10^3, 10^100]
     ax = axes[1, 1]
     lR = np.array([r["log10_Re_tau_delta"] for r in asym_rows])
-    ax.plot(lR, [r["beta_d_inf"] for r in asym_rows], "o-", color="#1f77b4", lw=1.8, ms=4, label=r"$\beta_{\delta,\infty}(Re_{\tau,\delta})\to (1+\Pi)^{-1}$")
-    ax.plot(lR, [r["beta_99_inf"] for r in asym_rows], "s--", color="#d62728", lw=1.6, ms=4, label=r"$\beta_{\delta_{99},\infty}$ ($\propto Re_{\tau,\delta}^{-0.01}$ ultra-high $Re$)")
-    ax.plot(lR, [r["beta_d_loc_z01"] for r in asym_rows], "^-.", color="#2ca02c", lw=1.6, ms=4, label=r"$\beta_{\delta}^{\mathrm{loc}}(y/\delta=0.1)$")
-    ax.plot(lR, [r["beta_d_kaplun_a12"] for r in asym_rows], "d:", color="#9467bd", lw=1.7, ms=4, label=r"Kaplun $\alpha=1/2 \to \frac{1}{4(1+\Pi)}$")
-    ax.axhline(1.0 / (1.0 + 0.55), color="#1f77b4", ls=":", lw=1.0, alpha=0.6)
-    ax.axhline(0.25 / (1.0 + 0.55), color="#9467bd", ls=":", lw=1.0, alpha=0.6)
+    m_phys = lR <= 12.01
+    ax.axhline(1.0 / (1.0 + 0.55), color="#1f77b4", ls=":", lw=1.3, label=r"Fixed-$y/\delta$ limit $(1+\Pi)^{-1}=0.645$")
+    ax.plot(lR[m_phys], [r["beta_d_loc_z01"] for r in asym_rows if r["log10_Re_tau_delta"] <= 12.01], "o-", color="#2ca02c", lw=1.8, ms=4, label=r"$\beta_\delta^{\mathrm{loc}}(y/\delta=0.10)$")
+    ax.plot(lR[m_phys], [r["beta_d_int_z01"] for r in asym_rows if r["log10_Re_tau_delta"] <= 12.01], "s--", color="#1f77b4", lw=1.7, ms=4, label=r"$\beta_\delta^{\mathrm{int}}(y/\delta=0.10)$")
+    ax.plot(lR[m_phys], [r["beta_99_int_Y01"] for r in asym_rows if r["log10_Re_tau_delta"] <= 12.01], "^-.", color="#d62728", lw=1.5, ms=4, label=r"$\beta_{99}^{\mathrm{int}}(Y=0.10)$")
+    ax.plot(lR[m_phys], [r["beta_d_kaplun_a12"] for r in asym_rows if r["log10_Re_tau_delta"] <= 12.01], "d:", color="#9467bd", lw=1.7, ms=4, label=r"Kaplun $\alpha=\frac{1}{2}$ (loc) $\to \frac{1}{4(1+\Pi)}$")
+    ax.axhline(0.25 / (1.0 + 0.55), color="#9467bd", ls=":", lw=1.1, alpha=0.7)
     ax.set_xlabel(r"$\log_{10}(Re_{\tau,\delta})$")
     ax.set_ylabel(r"Effective stress-gradient $\beta_{\mathrm{eff}}$")
-    ax.set_title(r"(d) High-$Re$ limits: fixed-$Y$ vs. Kaplun vs. literal $\delta_{99}$")
-    ax.set_xlim(3, 100)
-    ax.set_ylim(0, 0.95)
-    ax.legend(fontsize=7.6, loc="upper right")
+    ax.set_title(r"(d) Overlap limits & large $\mathcal{O}(1/\ln Re)$ corrections")
+    ax.set_xlim(3, 12)
+    ax.set_ylim(0.0, 1.05)
+    ax.legend(fontsize=7.2, loc="upper left", framealpha=0.92)
     ax.grid(alpha=0.25)
+
+    # Inset in empty top-right region: formal ultra-high-Re divergence of literal delta_99 (Re_tau_delta up to 10^100)
+    ax_in = ax.inset_axes([0.58, 0.73, 0.39, 0.23])
+    ax_in.plot(lR, [r["beta_d_inf"] for r in asym_rows], "-", color="#1f77b4", lw=1.3, label=r"$\beta_{\delta,\infty}$")
+    ax_in.plot(lR, [r["beta_99_inf"] for r in asym_rows], "--", color="#d62728", lw=1.3, label=r"$\beta_{99,\infty}$")
+    ax_in.axhline(1.0 / (1.0 + 0.55), color="#1f77b4", ls=":", lw=0.8)
+    ax_in.set_xlim(3, 100)
+    ax_in.set_ylim(0, 0.95)
+    ax_in.set_xticks([10, 50, 100])
+    ax_in.set_yticks([0.0, 0.5])
+    ax_in.tick_params(labelsize=6.6, pad=1.5)
+    ax_in.set_xlabel(r"$\log_{10}Re_{\tau,\delta}$ (formal $\delta_{99}$)", fontsize=6.4, labelpad=1.0)
+    ax_in.legend(fontsize=6.4, loc="upper right", handlelength=1.4, borderpad=0.2)
+    ax_in.grid(alpha=0.2)
 
     plt.tight_layout()
     fig.savefig(OUT / "zpg_nonparallel_summary.png", dpi=160)
     plt.close(fig)
     print(f"\nSaved figure {OUT / 'zpg_nonparallel_summary.png'}")
+
+
+def section_6_tke_budget_obstruction(profs_hi, profs_kth, chans):
+    """Exact kappa-free TKE-budget decomposition of dXi/dY and non-parallel TKE advection."""
+    print("\n=== SECTION 6: EXACT TKE-BUDGET DECOMPOSITION OF dXi/dY (CLOSURE OBSTRUCTION) ===")
+
+    def load_torroja_kbal(r):
+        arrs = [np.loadtxt(DATA / f"Re_theta.{r}.bal.{c}", comments="%") for c in ["uu", "vv", "ww"]]
+        kbal = 0.5 * (arrs[0][:, 2:9] + arrs[1][:, 2:9] + arrs[2][:, 2:9])
+        return dict(
+            Y=arrs[0][:, 0],
+            yp=arrs[0][:, 1],
+            P=kbal[:, 0],
+            Adv=kbal[:, 1],
+            T_turb=kbal[:, 2],
+            T_pres=kbal[:, 3],
+            Diss=kbal[:, 4],
+            T_visc=kbal[:, 5],
+            Res=kbal[:, 6],
+        )
+
+    def load_kth_kbal():
+        rows_k = []
+        with open(DATA / "bud_4060_dns_k.prof") as f:
+            for line in f:
+                s = line.strip()
+                if s and (s[0].isdigit() or s[0] == "-"):
+                    parts = s.split()
+                    if len(parts) == 9:
+                        try:
+                            rows_k.append([float(x) for x in parts])
+                        except ValueError:
+                            pass
+        a = np.array(rows_k)
+        return dict(
+            Y=a[:, 0],
+            yp=a[:, 1],
+            Adv=a[:, 2],
+            P=a[:, 3],
+            Diss=a[:, 4],
+            T_turb=a[:, 5],
+            T_pres=a[:, 6],
+            T_visc=a[:, 7],
+            Res=a[:, 8],
+        )
+
+    def load_chan2000_kbal():
+        a = np.loadtxt(DATA / "Re2000.bal.kbal", comments="%")
+        return dict(
+            Y=a[:, 0],
+            yp=a[:, 1],
+            Diss=a[:, 2],
+            P=a[:, 3],
+            T_pres=a[:, 5],
+            T_turb=a[:, 6],
+            T_visc=a[:, 7],
+            Adv=np.zeros_like(a[:, 0]),
+            Res=a[:, 8],
+        )
+
+    specs = [
+        ("ZPG_Torroja_Retau1848", profs_hi[6000], load_torroja_kbal(6000), False, False),
+        ("ZPG_Torroja_Retau1989", profs_hi[6500], load_torroja_kbal(6500), False, False),
+        ("ZPG_KTH_Retau1272", profs_kth[4060], load_kth_kbal(), True, False),
+        ("Chan_Torroja_Retau2003", chans[2000], load_chan2000_kbal(), False, True),
+    ]
+    rows = []
+    ck_sign_profiles = {}
+    for name, (m, d), b, is_kth, is_chan in specs:
+        if is_kth:
+            Yp, dUdy, rs = d["y/\\delta_{99}"], d["dU+/dy+"], -d["uv+"]
+        elif is_chan:
+            Yp, dUdy, rs = d["y/h"], d["-Om_z+"], -d["uv'+"]
+        else:
+            Yp, dUdy, rs = d["y/d99"], d["dumdy"], -d["uv"]
+        if np.median(rs[(Yp > 0.05) & (Yp < 0.5)]) < 0:
+            rs = -rs
+        Y, yp = b["Y"], b["yp"]
+        rs_b = np.interp(Y, Yp, rs)
+        dUdy_b = np.interp(Y, Yp, dUdy)
+        Xi = yp * dUdy_b
+        P_sh = rs_b * dUdy_b
+        eps_d = -b["Diss"]
+        C_k = -b["Adv"]
+        T_out = -(b["T_turb"] + b["T_pres"] + b["T_visc"])
+        P_n = b["P"] - P_sh
+
+        if not is_chan:
+            pts = []
+            for Y0 in [0.05, 0.08, 0.10, 0.12, 0.15, 0.20, 0.30, 0.40]:
+                idx = int(np.argmin(np.abs(Y - Y0)))
+                pts.append(dict(Y=float(Y[idx]), yp=float(yp[idx]), y_Ck_over_rs=float(yp[idx] * C_k[idx] / rs_b[idx])))
+            ck_sign_profiles[name] = pts
+
+        for Y1, Y2 in [(0.05, 0.11), (0.05, 0.15), (0.20, 0.40)]:
+            mk = (Y >= Y1) & (Y <= Y2)
+            if mk.sum() < 5:
+                continue
+            Le_y = (rs_b[mk] ** 1.5) / (yp[mk] * eps_d[mk])
+            Phi = P_sh[mk] / eps_d[mk]
+            Xibar = float(np.mean(Xi[mk]))
+            s_Xi = float(np.polyfit(Y[mk], Xi[mk], 1)[0])
+            s_lnXi = float(np.polyfit(Y[mk], np.log(Xi[mk]), 1)[0])
+            s_rs = float(0.5 * np.polyfit(Y[mk], np.log(rs_b[mk]), 1)[0])
+            s_Le = float(-np.polyfit(Y[mk], np.log(Le_y), 1)[0])
+            s_Phi = float(np.polyfit(Y[mk], np.log(Phi), 1)[0])
+            log_err = abs(s_lnXi - (s_rs + s_Le + s_Phi))
+            assert log_err < 1e-12, log_err
+            s_Ck = float(np.polyfit(Y[mk], yp[mk] * C_k[mk] / rs_b[mk], 1)[0])
+            s_Tout = float(np.polyfit(Y[mk], yp[mk] * T_out[mk] / rs_b[mk], 1)[0])
+            s_Res = float(np.polyfit(Y[mk], yp[mk] * b["Res"][mk] / rs_b[mk], 1)[0])
+            rec = dict(
+                case=name,
+                Y_min=Y1,
+                Y_max=Y2,
+                yp_min=float(yp[mk][0]),
+                yp_max=float(yp[mk][-1]),
+                Xi_mean=Xibar,
+                dXi_dY=s_Xi,
+                Xibar_dlnXi_dY=Xibar * s_lnXi,
+                term_stress_drop=Xibar * s_rs,
+                term_Leps_contraction=Xibar * s_Le,
+                term_Phi_imbalance=Xibar * s_Phi,
+                additive_d_yCk_over_rs=s_Ck,
+                additive_d_yTout_over_rs=s_Tout,
+                additive_d_yRes_over_rs=s_Res,
+                log_identity_err=float(log_err),
+            )
+            rows.append(rec)
+            print(
+                f"  {name:22s} [{Y1:.2f},{Y2:.2f}] dXi/dY={s_Xi:+.3f} | "
+                f"stress={rec['term_stress_drop']:+.3f}, L_eps={rec['term_Leps_contraction']:+.3f}, "
+                f"Phi={rec['term_Phi_imbalance']:+.3f} (err={log_err:.1e}) | add C_k={s_Ck:+.3f}, T_out={s_Tout:+.3f}"
+            )
+
+    with open(OUT / "tke_budget_decomposition.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        w.writeheader()
+        w.writerows(rows)
+    return rows, ck_sign_profiles
+
+
+def section_7_samie_high_re_check(kap=0.384):
+    """High-Re_tau (6k..20k) experimental check using Samie et al. (2018, JFM 851) NSTAP data."""
+    print("\n=== SECTION 7: HIGH-Re_tau EXPERIMENTAL CHECK (SAMIE ET AL. 2018, Re_tau=6k..20k) ===")
+    rows = []
+    for tag in ["6k", "10k", "14k", "20k"]:
+        txt = (DATA / f"samie_Re_{tag}.txt").read_text()
+        meta = {}
+        pts = []
+        for line in txt.splitlines():
+            if line.startswith("%"):
+                m = re.search(r"(Uinf|utau|delta|nu|Retau)\s*=\s*([0-9.eE+-]+)", line)
+                if m:
+                    meta[m.group(1)] = float(m.group(2))
+            elif line.strip():
+                parts = line.split()
+                if len(parts) == 4:
+                    try:
+                        pts.append([float(x) for x in parts])
+                    except ValueError:
+                        pass
+        a = np.array(pts)
+        zp, zd, U, uu = a[:, 0], a[:, 1], a[:, 2], a[:, 3]
+        Uip = float(np.mean(U[zd >= 1.1])) if np.any(zd >= 1.1) else float(U[-1])
+        F = np.maximum(0.0, Uip - U)
+        I1_s = float(np.trapezoid(F, zd)) + float(zd[0] * (F[0] + 1.0 / kap))
+        I2_s = float(np.trapezoid(F**2, zd)) + float(zd[0] * (F[0] ** 2 + 2.0 * F[0] / kap + 2.0 / kap**2))
+        G_s = I2_s / I1_s
+        z99 = float(np.interp(0.99 * Uip, U, zd))
+        I1_99 = I1_s / z99
+        eps = 1.0 / Uip
+        A0 = kap * (1.0 - G_s * eps) + G_s * eps**2
+        u_01 = float(np.interp(0.10, zd, U)) / Uip
+        b_lim = 1.0 / (kap * I1_s)
+        b_loc = u_01**2 / (I1_s * A0)
+        b_int = (u_01**2 - 2.0 * eps / kap * u_01 + 2.0 * (eps / kap) ** 2) / (I1_s * A0)
+
+        # Overlap OLS fit U^+ = (1/kap)*ln(z^+) + B0 + S0*(z/delta_Samie) on z^+ >= 300, z/delta <= 0.11
+        mo = (zp >= 300.0) & (zd <= 0.11)
+        n_ov = int(mo.sum())
+        X3 = np.column_stack([np.log(zp[mo]), np.ones(n_ov), zd[mo]])
+        c3 = np.linalg.lstsq(X3, U[mo], rcond=None)[0]
+        if n_ov > 3:
+            s2_3 = float(np.sum((U[mo] - X3 @ c3) ** 2) / (n_ov - 3))
+            se3 = np.sqrt(np.diag(s2_3 * np.linalg.inv(X3.T @ X3)))
+            se3_s0 = float(se3[2])
+        else:
+            se3_s0 = None
+        y2 = U[mo] - np.log(zp[mo]) / kap
+        X2 = np.column_stack([np.ones(n_ov), zd[mo]])
+        c2 = np.linalg.lstsq(X2, y2, rcond=None)[0]
+        s2_2 = float(np.sum((y2 - X2 @ c2) ** 2) / max(n_ov - 2, 1))
+        se2 = np.sqrt(np.diag(s2_2 * np.linalg.inv(X2.T @ X2)))
+        rec = dict(
+            dataset=f"Samie2018_Re_{tag}",
+            Re_tau_Samie=float(meta["Retau"]),
+            Uinf_plus=Uip,
+            delta99_over_delta_Samie=z99,
+            I1_Samie=I1_s,
+            I1_99=I1_99,
+            G=G_s,
+            beta_Samie_lim=float(b_lim),
+            beta_Samie_loc_01=float(b_loc),
+            beta_Samie_int_01=float(b_int),
+            rel_err_int_01=float(b_int / b_lim - 1.0),
+            n_overlap=n_ov,
+            yp_min=float(zp[mo][0]),
+            yp_max=float(zp[mo][-1]),
+            kap_free=float(1.0 / c3[0]),
+            S0_Samie_free=float(c3[2]),
+            S0_Samie_free_se=se3_s0,
+            S0_Samie_fixkap=float(c2[1]),
+            S0_Samie_fixkap_se=float(se2[1]),
+            rms_log_utau=float(np.std(y2)),
+        )
+        rows.append(rec)
+        se3_str = f"{se3_s0:.2f}" if se3_s0 is not None else "n/a"
+        print(
+            f"  Re_{tag:3s} (Retau={meta['Retau']:6.0f}): d99/dS={z99:.3f} I1_S={I1_s:.3f} I1_99={I1_99:.3f} G={G_s:.3f} | "
+            f"b_lim={b_lim:.3f} b_int(.1)={b_int:.3f} ({100*rec['rel_err_int_01']:+.1f}%) | "
+            f"n={n_ov:2d} S0_free={c3[2]:+.2f}+/-{se3_str} S0_fixk={c2[1]:+.2f}+/-{se2[1]:.2f}"
+        )
+    return rows
+
+
+def make_obstruction_figure(tke_rows, samie_rows, kap=0.384):
+    """Two-panel diagnostic figure for Review Point 2:
+    (a) Exact kappa-free TKE-budget decomposition of dXi/dY (Channel vs ZPG TBL),
+    (b) High-Re_tau Samie et al. (2018) overlap U^+ - log vs opposite-sign closures.
+    """
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.4))
+
+    # Panel (a): Grouped bar chart of exact log-derivative TKE decomposition
+    ax = axes[0]
+    selected = [
+        ("Chan_Torroja_Retau2003", 0.20, 0.40, "Channel $Re_\\tau=2003$\n$[0.20, 0.40]$"),
+        ("ZPG_Torroja_Retau1989", 0.05, 0.11, "ZPG Torroja $1989$\n$[0.05, 0.11]$"),
+        ("ZPG_KTH_Retau1272", 0.05, 0.11, "ZPG KTH $1272$\n$[0.05, 0.11]$"),
+        ("ZPG_Torroja_Retau1989", 0.20, 0.40, "ZPG Torroja $1989$\n$[0.20, 0.40]$"),
+    ]
+    lookup = {(r["case"], r["Y_min"], r["Y_max"]): r for r in tke_rows}
+    labels, tot, s_str, s_le, s_phi = [], [], [], [], []
+    for c, y1, y2, lbl in selected:
+        r = lookup[(c, y1, y2)]
+        labels.append(lbl)
+        tot.append(r["Xibar_dlnXi_dY"])
+        s_str.append(r["term_stress_drop"])
+        s_le.append(r["term_Leps_contraction"])
+        s_phi.append(r["term_Phi_imbalance"])
+
+    x = np.arange(len(labels))
+    w = 0.19
+    ax.bar(x - 1.5 * w, tot, w, color="#222222", label=r"Total $\bar{\Xi}\,\mathrm{d}\ln\Xi/\mathrm{d}Y$")
+    ax.bar(x - 0.5 * w, s_str, w, color="#d62728", label=r"Direct $\tau_R^+$ drop ($\frac{1}{2}\bar{\Xi}\,\mathrm{d}\ln\tau_R^+/\mathrm{d}Y$)")
+    ax.bar(x + 0.5 * w, s_le, w, color="#1f77b4", label=r"$L_\varepsilon/y$ contraction ($-\bar{\Xi}\,\mathrm{d}\ln(L_\varepsilon/y)/\mathrm{d}Y$)")
+    ax.bar(x + 1.5 * w, s_phi, w, color="#2ca02c", label=r"$\Phi_{\mathcal{P}/\varepsilon}$ (transport + adv. $\mathcal{C}_k$)")
+    ax.axhline(0.0, color="black", lw=0.9)
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels, fontsize=8.3)
+    ax.set_ylabel(r"Contribution to $\mathrm{d}\Xi/\mathrm{d}Y$")
+    ax.set_title(r"(a) Exact TKE-budget decomposition of $\mathrm{d}\Xi/\mathrm{d}Y$")
+    ax.set_ylim(-2.8, 8.4)
+    ax.legend(fontsize=7.3, loc="upper left", framealpha=0.92)
+    ax.grid(axis="y", alpha=0.25)
+
+    # Panel (b): Samie et al. (2018) Re_tau=10k & 20k overlap residuals vs opposite-sign closures
+    ax = axes[1]
+    for tag, col, mk, lbl in [
+        ("10k", "#1f77b4", "o", r"Samie et al. (2018) $Re_\tau=10{,}100$"),
+        ("20k", "#d62728", "s", r"Samie et al. (2018) $Re_\tau=19{,}680$"),
+    ]:
+        txt = (DATA / f"samie_Re_{tag}.txt").read_text()
+        pts = []
+        for line in txt.splitlines():
+            if not line.startswith("%") and line.strip():
+                parts = line.split()
+                if len(parts) == 4:
+                    try:
+                        pts.append([float(v) for v in parts])
+                    except ValueError:
+                        pass
+        a = np.array(pts)
+        zp, zd, U = a[:, 0], a[:, 1], a[:, 2]
+        m = (zp >= 300.0) & (zd <= 0.16)
+        # Subtract pure log law using mean B0 on [300, 0.11] so curves share 0 baseline
+        mo = (zp >= 300.0) & (zd <= 0.11)
+        B_loc = float(np.mean(U[mo] - np.log(zp[mo]) / kap))
+        ax.plot(zd[m], U[m] - (np.log(zp[m]) / kap + B_loc), mk + "-", color=col, ms=4.5, lw=1.2, alpha=0.9, label=lbl)
+
+    z_line = np.linspace(0.0, 0.12, 100)
+    # Use Re_20k predicted beta_Samie_int = 0.390 (zero-meaned around z_mid = 0.055)
+    b_int_20k = [r["beta_Samie_int_01"] for r in samie_rows if r["dataset"] == "Samie2018_Re_20k"][0]
+    z_mid = 0.055
+    s_lr_lo, s_lr_hi = 1.15 * b_int_20k, 1.25 * b_int_20k
+    s_ml = -b_int_20k / (2.0 * kap)
+    ax.fill_between(
+        z_line,
+        s_lr_lo * (z_line - z_mid),
+        s_lr_hi * (z_line - z_mid),
+        color="#ff7f0e",
+        alpha=0.25,
+        label=rf"Chan/pipe closure ($S_0 = +{s_lr_lo:.2f}$ to $+{s_lr_hi:.2f}$)",
+    )
+    ax.plot(z_line, 0.5 * (s_lr_lo + s_lr_hi) * (z_line - z_mid), "--", color="#ff7f0e", lw=1.5)
+    ax.plot(z_line, s_ml * (z_line - z_mid), "-.", color="#9467bd", lw=1.7, label=rf"Mixing length ($S_0 = {s_ml:.2f}$)")
+    ax.axhline(0.0, color="gray", ls=":", lw=1.2, label=r"Pure log law ($S_0 = 0$, $\kappa = 0.384$)")
+    ax.axvline(0.11, color="black", ls=":", lw=1.0, alpha=0.6)
+    ax.text(0.112, -0.095, r"MN23 $Y_{\mathrm{break}}=0.11$", fontsize=7.6, color="#333333")
+    ax.set_xlabel(r"$z / \delta_{\mathrm{Samie}}$")
+    ax.set_ylabel(r"$U^+ - (\kappa^{-1}\ln y^+ + B_0)$")
+    ax.set_title(r"(b) High-$Re_\tau$ overlap ($y^+\geq 300$) vs. opposite-sign closures")
+    ax.set_xlim(0.0, 0.16)
+    ax.set_ylim(-0.11, 0.16)
+    ax.legend(fontsize=7.3, loc="upper left", framealpha=0.92)
+    ax.grid(alpha=0.25)
+
+    plt.tight_layout()
+    fig.savefig(OUT / "tke_obstruction_and_samie.png", dpi=160)
+    plt.close(fig)
+    print(f"Saved figure {OUT / 'tke_obstruction_and_samie.png'}")
 
 
 def main():
@@ -843,13 +1253,21 @@ def main():
     bud_rows, jbuf_info = section_2_momentum_budgets(xd, profs_hi, exact_x)
     all13 = section_3_all_13_zpg_profiles(profs_lo, profs_kth, profs_hi)
     cl_rows = section_4_zpg_vs_channel_closures(profs_hi, profs_kth, chans)
-    asym_rows, sens = section_5_high_re_asymptotics()
+    asym_rows, sens, mn23_check, closure_limits = section_5_high_re_asymptotics()
+    tke_rows, ck_profiles = section_6_tke_budget_obstruction(profs_hi, profs_kth, chans)
+    samie_rows = section_7_samie_high_re_check()
     make_figure(profs_hi, profs_kth, chans, xd, exact_x, asym_rows)
+    make_obstruction_figure(tke_rows, samie_rows)
 
     summary = {
         "jbuf_info": jbuf_info,
         "all_13_profiles": all13,
         "high_re_sensitivity_Re_tau_delta_1e4": sens,
+        "mn23_outer_fit_check": mn23_check,
+        "closure_illustrative_limits": closure_limits,
+        "tke_budget_decomposition": tke_rows,
+        "tke_advection_sign_profiles": ck_profiles,
+        "samie_2018_high_re_check": samie_rows,
         "key_xdata_hw800_deg1": [r for r in xd_rows if r["half_win"] == 800 and r["poly_deg"] == 1],
     }
     (OUT / "summary.json").write_text(json.dumps(summary, indent=2))
