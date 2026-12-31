@@ -9,14 +9,18 @@ Full validation suite for PC-001308 (2D Fadeev island coalescence):
        - Mode A-SP : measured R_act for Hall/10m; Sweet-Parker c_sp/sqrt(S*vAm) for resistive.
        - Mode B    : blind closure (training-only constant R_blind for Hall, reference-run
                      R_blind for 10m, Sweet-Parker for resistive; zero HMHD test leakage).
-  3. Direct comparison against the simple reference baseline (log-Lambda interpolation of Hall
-     training runs; copying the resistive training run) across all 6 metrics and test subsets
-     (including Hall-only resolved runs where rebound is untested, and subsets with q512/q1024
-     resistive S=1e3).
+  3. Direct comparison against BOTH:
+       - Ref-Base     : pert-blind simple reference (log-Lambda interpolation of Hall training
+                        runs; copying the resistive training run), broken out explicitly on
+                        fixed-pert (pert=0.10) subsets as well as clean3_best / hall_resolved_2.
+       - Ref-LinShift : leakage-free amplitude-aware reference shifting the pert=0.10 training
+                        trajectory by dt = -ln(pert/0.10)/(gamma_tr*tA) (with exact geometric
+                        flux scaling phi0(pert)/phi0(0.10)), tested on 7 changed-amplitude runs
+                        (pert in {0.02, 0.05, 0.20} across HMHD Lambda=2.5, 5 and Res S=500).
   4. Window-dependent scaling exponents d ln<ER>/d ln(Lambda) vs topological ceilings.
   5. (Lambda, R_fast) ODE rebound & pileup phase diagram, c_damp sensitivity, and training-set
      identifiability check.
-  6. Exports results_summary.json, data/master_table.csv, and two publication-quality figures.
+  6. Exports results_summary.json, data/master_table.csv, and three publication-quality figures.
 """
 import csv, glob, json, math, os, re
 import numpy as np
@@ -43,7 +47,8 @@ def load_pde(path):
     if len(good) < 20:
         return None
     d = {k: np.array([float(r[k]) for r in good]) for k in good[0].keys()}
-    pert = 0.05 if "p005" in name else 0.1
+    mp = re.search(r"_p(\d+)", name)
+    pert = float(mp.group(1)[0] + "." + mp.group(1)[1:]) if mp else 0.1
     Gp = geom(0.4, 0.2, pert)
     er = d["E_R"]
     er_sm = np.convolve(er, np.ones(5) / 5.0, mode="same") if len(er) >= 5 else er
@@ -93,8 +98,13 @@ def load_pde(path):
         act_err.append(abs(ei - d["E_R"][ii]) / max(abs(d["E_R"][ii]), 1e-6))
     er_ident_max = float(max(act_err)) if act_err else 0.0
 
-    # Peak energy conversion snapshot (tA = 0.95)
+    # Peak energy conversion snapshot (tA = 0.95) & pre-merger collision energetics
     i95 = int(np.argmin(np.abs(d["t_tA"] - 0.95)))
+    pre = d["phi"] < 0.85 * Gp["phi0"]
+    E_kin_pre_pk = float(np.max(d["E_kin"][pre])) if np.any(pre) else float(np.max(d["E_kin"]))
+    vx_app = -np.gradient(0.5 * d["x_X_sep"], d["t"])
+    v_app_pk = float(np.max(vx_app[pre])) if np.any(pre) else float(np.max(vx_app))
+    E_mag_0 = float(d["E_mag"][0])
     completed = bool(d["t_tA"][-1] >= 2.49)
     return dict(
         name=name, nx=nx, dx=dx, Lambda=lam, S_val=S_val, pert=pert, phi0=Gp["phi0"],
@@ -115,6 +125,7 @@ def load_pde(path):
         rho_min=float(np.min(d["rho_min"])), p_min=float(np.min(d["p_min"])),
         er_ident_max=er_ident_max,
         E_kin_095=float(d["E_kin"][i95]), dE_th_095=float(d["E_th"][i95] - d["E_th"][0]),
+        E_mag_0=E_mag_0, E_kin_pre_pk=E_kin_pre_pk, v_app_pk=v_app_pk,
     )
 
 
@@ -176,8 +187,8 @@ def compute_rmse(data, preds, keys):
 
 
 def simple_baseline_preds(data, hall_lo_key, hall_hi_key, res_key, target_keys):
-    """Simple reference baseline: log-Lambda interpolation of two Hall training runs,
-    and direct copy of the resistive training run."""
+    """Simple pert-blind reference baseline (Ref-Base): log-Lambda interpolation of two Hall
+    training runs, and direct copy of the resistive training run."""
     r_lo = data[hall_lo_key]
     r_hi = data[hall_hi_key]
     r_res = data[res_key]
@@ -193,6 +204,63 @@ def simple_baseline_preds(data, hall_lo_key, hall_hi_key, res_key, target_keys):
         else:
             w = (math.log(r["Lambda"]) - ln_lo) / (ln_hi - ln_lo)
             preds[k] = {m: float((1.0 - w) * r_lo[m] + w * r_hi[m]) for m in METRICS}
+    return preds
+
+
+def measure_train_gamma(data, train_keys, t0, t1):
+    """Measure mean exponential displacement growth rate d ln(pi - x_X_sep/2)/dt
+    strictly on the pert=0.10 training runs over t/t_A in [t0, t1]."""
+    gs = []
+    for k in train_keys:
+        r = data[k]
+        t = r["d"]["t"]
+        tA = r["d"]["t_tA"]
+        disp = math.pi - 0.5 * r["d"]["x_X_sep"]
+        m = (tA >= t0) & (tA <= t1) & (disp > 1e-6)
+        gs.append(float(np.polyfit(t[m], np.log(disp[m]), 1)[0]))
+    return float(np.mean(gs)), {k: round(g, 4) for k, g in zip(train_keys, gs)}
+
+
+def linshift_baseline_preds(data, hall_lo_key, hall_hi_key, res_key, target_keys, gamma_tr, scale_phi=True):
+    """Leakage-free amplitude-aware linear-shift reference (Ref-LinShift):
+    reduces identically to Ref-Base at pert=0.10; for pert != 0.10, shifts the
+    interpolated/copied pert=0.10 training trajectory by dt = -ln(pert/0.10)/(gamma_tr*tA)
+    and rescales phi(t) by exact geometric phi0(pert)/phi0(0.10) when scale_phi=True.
+    ER_pk, Bm_max, and reb_amp stay at their pert=0.10 reference values."""
+    r_lo = data[hall_lo_key]
+    r_hi = data[hall_hi_key]
+    r_res = data[res_key]
+    ln_lo = math.log(r_lo["Lambda"])
+    ln_hi = math.log(r_hi["Lambda"])
+    t_grid = np.linspace(0.0, 2.5, 501)
+    phi_lo = np.interp(t_grid, r_lo["d"]["t_tA"], r_lo["d"]["phi"] - r_lo["d"]["phi"][0])
+    phi_hi = np.interp(t_grid, r_hi["d"]["t_tA"], r_hi["d"]["phi"] - r_hi["d"]["phi"][0])
+    phi_res = np.interp(t_grid, r_res["d"]["t_tA"], r_res["d"]["phi"] - r_res["d"]["phi"][0])
+    phi0_010 = G["phi0"]
+    preds = {}
+    for k in target_keys:
+        if k not in data:
+            continue
+        r = data[k]
+        if r["model"] == "res":
+            b = {m: float(r_res[m]) for m in METRICS}
+            phi_base = phi_res
+        else:
+            w = (math.log(r["Lambda"]) - ln_lo) / (ln_hi - ln_lo)
+            b = {m: float((1.0 - w) * r_lo[m] + w * r_hi[m]) for m in METRICS}
+            phi_base = (1.0 - w) * phi_lo + w * phi_hi
+        if abs(r["pert"] - 0.1) < 1e-9:
+            preds[k] = b
+            continue
+        dt_tA = -math.log(r["pert"] / 0.10) / (gamma_tr * T_A)
+        sf = (r["phi0"] / phi0_010) if scale_phi else 1.0
+        out = dict(b)
+        out["t_pk"] = float(b["t_pk"] + dt_tA)
+        for tw, col in [(1.0, "ER_1p0"), (1.5, "ER_1p5")]:
+            ts = tw - dt_tA
+            ph = 0.0 if ts <= 0.0 else float(np.interp(ts, t_grid, phi_base)) * sf
+            out[col] = float(ph / (tw * T_A * NORM_ER))
+        preds[k] = out
     return preds
 
 
@@ -224,6 +292,7 @@ def main():
         "ER_pk", "t_pk", "ER_0p8", "ER_1p0", "ER_1p25", "ER_1p5", "ER_2p0", "ER_2p5",
         "Bm_max", "Bmu_act", "R_act", "nX_act", "phi_end", "reb_amp", "rebound",
         "dE_pct", "divB_max", "er_ident_max", "E_kin_095", "dE_th_095",
+        "E_mag_0", "E_kin_pre_pk", "v_app_pk",
     ]
     with open(f"{out_dir}/data/master_table.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=cols)
@@ -241,8 +310,11 @@ def main():
     # Resolution convergence sequences
     conv_seqs = {
         "hmhd_L5": ["q_hmhd_L5_128", "q256_hmhd_L5", "q512_hmhd_L5"],
+        "hmhd_L5_p005": ["q256_hmhd_L5_p005", "q512_hmhd_L5_p005"],
         "hmhd_L10": ["q256_hmhd_L10", "q512_hmhd_L10"],
         "res_S500": ["q256_res_S500", "q512_res_S500", "q768_res_S500"],
+        "res_S500_p005": ["q512_res_S500_p005", "q768_res_S500_p005"],
+        "res_S500_p020": ["q512_res_S500_p020", "q768_res_S500_p020"],
         "res_S1e3": ["res_S1e3_128", "q256_res_S1e3", "q512_res_S1e3", "q1024_res_S1e3"],
         "res_S5e3": ["res_S5e3_128", "q256_res_S5e3", "q512_res_S5e3"],
     }
@@ -251,7 +323,7 @@ def main():
     for label, seq in conv_seqs.items():
         rows = []
         for k in seq:
-            if k in all_runs:
+            if k in all_runs and all_runs[k]["t_end"] >= 2.45:
                 r = all_runs[k]
                 rows.append({
                     "name": k, "nx": r["nx"], "di_over_dx": None if math.isnan(r["di_over_dx"]) else round(r["di_over_dx"], 3),
@@ -261,8 +333,9 @@ def main():
                     "Bm_max": round(r["Bm_max"], 4), "R_act": round(r["R_act"], 4),
                     "reb_amp": round(r["reb_amp"], 4), "dE_pct": round(r["dE_pct"], 3),
                 })
-                print(f"  [{label:8s}] {k:16s} nx={r['nx']:4d} d/dx={r['d_over_dx']:5.2f} ER_pk={r['ER_pk']:.4f} t_pk={r['t_pk']:.3f} <1>={r['ER_1p0']:.4f} <1.5>={r['ER_1p5']:.4f} Bm={r['Bm_max']:.4f} R_act={r['R_act']:.4f} reb={r['reb_amp']:.4f}")
-        convergence_tables[label] = rows
+                print(f"  [{label:13s}] {k:18s} nx={r['nx']:4d} d/dx={r['d_over_dx']:5.2f} ER_pk={r['ER_pk']:.4f} t_pk={r['t_pk']:.3f} <1>={r['ER_1p0']:.4f} <1.5>={r['ER_1p5']:.4f} Bm={r['Bm_max']:.4f} R_act={r['R_act']:.4f} reb={r['reb_amp']:.4f}")
+        if rows:
+            convergence_tables[label] = rows
 
     # 2. Primary & original-training calibrations
     k_L10_tr = "q512_hmhd_L10" if ("q512_hmhd_L10" in data and data["q512_hmhd_L10"]["t_end"] >= 1.8) else "q256_hmhd_L10"
@@ -294,13 +367,16 @@ def main():
     print("  Mode A    orig:", {k: round(v, 4) for k, v in th_A_orig_dict.items()})
     print("  Mode A-SP orig:", {k: round(v, 4) for k, v in th_SP_orig_dict.items()})
 
-    # Primary evaluation list
+    # Primary evaluation list (including changed-amplitude runs & resolution checks)
     eval_keys = [k for k in [
-        "q256_hmhd_L2p5", "q256_hmhd_L5", "q512_hmhd_L5", "q256_hmhd_L5_p005",
+        "q256_hmhd_L2p5", "q256_hmhd_L2p5_p005", "q256_hmhd_L2p5_p020",
+        "q256_hmhd_L5", "q512_hmhd_L5",
+        "q256_hmhd_L5_p002", "q256_hmhd_L5_p005", "q512_hmhd_L5_p005", "q256_hmhd_L5_p020",
         "q256_hmhd_L10", "q512_hmhd_L10", "q256_hmhd_L15", "q256_hmhd_L20", "q256_hmhd_L40",
         "q256_tenm_L2p5_k1", "q256_tenm_L5", "q256_tenm_L10", "q256_tenm_L20",
         "q256_tenm_L5_k02", "q256_tenm_L10_k02",
-        "q512_res_S500", "q512_res_S1e3", "q1024_res_S1e3", "q512_res_S5e3",
+        "q512_res_S500", "q512_res_S500_p005", "q768_res_S500_p005", "q512_res_S500_p020", "q768_res_S500_p020",
+        "q512_res_S1e3", "q1024_res_S1e3", "q512_res_S5e3",
     ] if k in data and data[k]["t_end"] >= 1.55]
 
     # Mode B: leakage-free HMHD R_blind computed ONLY from the two Hall training runs
@@ -333,41 +409,97 @@ def main():
         e15_p = f"{r['ER_1p5']:5.3f}" if not math.isnan(r["ER_1p5"]) else "  nan"
         print(f"{k:19s} {sp:4s} {r['ER_pk']:5.3f}/{o['ER_pk']:5.3f}  {r['t_pk']:4.2f}/{o['t_pk']:4.2f}  {r['ER_1p0']:5.3f}/{o['ER_1p0']:5.3f}  {e15_p}/{o['ER_1p5']:5.3f}  {r['Bm_max']:5.3f}/{o['Bm_max']:5.3f}  {r['reb_amp']:4.2f}/{o['reb_amp']:4.2f}")
 
-    # Evaluation subsets
+    # Evaluation subsets (explicitly separating fixed pert=0.10 from changed-amplitude runs)
     k_res_best = "q1024_res_S1e3" if "q1024_res_S1e3" in data else "q512_res_S1e3"
+    amp_all_7 = [k for k in [
+        "q256_hmhd_L5_p002", "q256_hmhd_L5_p005", "q256_hmhd_L5_p020",
+        "q256_hmhd_L2p5_p005", "q256_hmhd_L2p5_p020",
+        "q512_res_S500_p005", "q512_res_S500_p020",
+    ] if k in data and data[k]["t_end"] >= 2.45]
     subsets = {
+        "pert010_2": ["q512_hmhd_L5", k_res_best],
+        "hall_pert010_1": ["q512_hmhd_L5"],
+        "res_pert010_1": [k_res_best],
         "hall_resolved_2": ["q512_hmhd_L5", "q256_hmhd_L5_p005"],
         "clean3_best": ["q512_hmhd_L5", "q256_hmhd_L5_p005", k_res_best],
         "clean3_q512": ["q512_hmhd_L5", "q256_hmhd_L5_p005", "q512_res_S1e3"],
+        "amp_all_7": amp_all_7,
+        "amp_hall_5": [k for k in amp_all_7 if data[k]["model"] == "hmhd"],
+        "amp_L5_3": [k for k in ["q256_hmhd_L5_p002", "q256_hmhd_L5_p005", "q256_hmhd_L5_p020"] if k in data and data[k]["t_end"] >= 2.45],
+        "amp_res_2": [k for k in amp_all_7 if data[k]["model"] == "res"],
+        "heldout_all_9": ["q512_hmhd_L5", k_res_best] + amp_all_7,
         "mhd_res_dedup_7": [k for k in ["q512_hmhd_L5", "q256_hmhd_L5_p005", "q256_hmhd_L15", "q256_hmhd_L20", "q256_hmhd_L40", k_res_best, "q512_res_S5e3"] if k in data],
         "mhd_res_all_orig8": [k for k in ["q256_hmhd_L5", "q512_hmhd_L5", "q256_hmhd_L5_p005", "q256_hmhd_L15", "q256_hmhd_L20", "q256_hmhd_L40", "q512_res_S1e3", "q512_res_S5e3"] if k in data],
         "tenm_6": [k for k in ["q256_tenm_L2p5_k1", "q256_tenm_L5", "q256_tenm_L10", "q256_tenm_L20", "q256_tenm_L5_k02", "q256_tenm_L10_k02"] if k in data],
     }
+    if "q512_hmhd_L5_p005" in data and data["q512_hmhd_L5_p005"]["t_end"] >= 2.45:
+        subsets["clean3_best_q512p005"] = ["q512_hmhd_L5", "q512_hmhd_L5_p005", k_res_best]
+        subsets["hall_resolved_2_q512p005"] = ["q512_hmhd_L5", "q512_hmhd_L5_p005"]
+    if ("q512_hmhd_L5_p005" in data and data["q512_hmhd_L5_p005"]["t_end"] >= 2.45
+            and "q768_res_S500_p020" in data and data["q768_res_S500_p020"]["t_end"] >= 2.45):
+        subsets["amp_all_7_hi"] = [
+            "q256_hmhd_L5_p002", "q512_hmhd_L5_p005", "q256_hmhd_L5_p020",
+            "q256_hmhd_L2p5_p005", "q256_hmhd_L2p5_p020",
+            "q512_res_S500_p005", "q768_res_S500_p020",
+        ]
 
-    # Simple reference baselines (trained on primary train_keys AND on orig train_keys)
+    # Simple pert-blind reference baselines (Ref-Base) AND leakage-free amplitude-aware linear-shift
+    # references (Ref-LinShift) measured strictly from the 3 pert=0.10 training runs
     base_primary = simple_baseline_preds(data, "q256_hmhd_L2p5", k_L10_tr, "q512_res_S500", eval_keys)
     base_orig = simple_baseline_preds(data, "q256_hmhd_L2p5", "q256_hmhd_L10", "q512_res_S500", eval_keys)
 
+    train_gamma_windows = {}
+    for wlab, t0, t1 in [
+        ("early_0.15_0.45", 0.15, 0.45),
+        ("full_0.15_0.75", 0.15, 0.75),
+        ("mid_0.30_0.70", 0.30, 0.70),
+        ("late_0.45_0.75", 0.45, 0.75),
+    ]:
+        g_mean, g_per = measure_train_gamma(data, train_keys, t0, t1)
+        train_gamma_windows[wlab] = dict(t0_tA=t0, t1_tA=t1, mean=round(g_mean, 4), per_run=g_per)
+    sigma_ode_lin = (-cdA + math.sqrt(cdA * cdA + 4.0 * gA * gA)) / 2.0
+    train_gamma_windows["ode_sigma_plus"] = dict(mean=round(sigma_ode_lin, 4))
+
+    ls_early = linshift_baseline_preds(data, "q256_hmhd_L2p5", k_L10_tr, "q512_res_S500", eval_keys, train_gamma_windows["early_0.15_0.45"]["mean"], True)
+    ls_full = linshift_baseline_preds(data, "q256_hmhd_L2p5", k_L10_tr, "q512_res_S500", eval_keys, train_gamma_windows["full_0.15_0.75"]["mean"], True)
+    ls_mid = linshift_baseline_preds(data, "q256_hmhd_L2p5", k_L10_tr, "q512_res_S500", eval_keys, train_gamma_windows["mid_0.30_0.70"]["mean"], True)
+    ls_late = linshift_baseline_preds(data, "q256_hmhd_L2p5", k_L10_tr, "q512_res_S500", eval_keys, train_gamma_windows["late_0.45_0.75"]["mean"], True)
+    ls_ode = linshift_baseline_preds(data, "q256_hmhd_L2p5", k_L10_tr, "q512_res_S500", eval_keys, sigma_ode_lin, True)
+    ls_full_noscale = linshift_baseline_preds(data, "q256_hmhd_L2p5", k_L10_tr, "q512_res_S500", eval_keys, train_gamma_windows["full_0.15_0.75"]["mean"], False)
+
+    print("\n=== TRAINING-ONLY GROWTH RATES (for Ref-LinShift) ===")
+    for wlab, winfo in train_gamma_windows.items():
+        print(f"  {wlab:18s}: {winfo}")
+
     rmse_table = {}
-    print("\n=== RMSE COMPARISON ACROSS SUBSETS AND SIMPLE REFERENCE BASELINE ===")
+    print("\n=== RMSE COMPARISON ACROSS SUBSETS AND SIMPLE / AMPLITUDE-AWARE REFERENCES ===")
     for sname, skeys in subsets.items():
+        is_tenm = (sname == "tenm_6")
         rmse_table[sname] = {
             "keys": skeys,
             "modeA": compute_rmse(data, odeA, skeys),
             "modeA_SP": compute_rmse(data, odeASP, skeys),
             "modeB": compute_rmse(data, odeB, skeys),
-            "baseline_primary": compute_rmse(data, base_primary, skeys) if sname != "tenm_6" else None,
+            "baseline_primary": None if is_tenm else compute_rmse(data, base_primary, skeys),
+            "linshift_early": None if is_tenm else compute_rmse(data, ls_early, skeys),
+            "linshift_full": None if is_tenm else compute_rmse(data, ls_full, skeys),
+            "linshift_mid": None if is_tenm else compute_rmse(data, ls_mid, skeys),
+            "linshift_late": None if is_tenm else compute_rmse(data, ls_late, skeys),
+            "linshift_ode_sigma": None if is_tenm else compute_rmse(data, ls_ode, skeys),
+            "linshift_full_noscale": None if is_tenm else compute_rmse(data, ls_full_noscale, skeys),
             "modeA_orig_train": compute_rmse(data, odeA_orig, skeys),
             "modeA_SP_orig_train": compute_rmse(data, odeASP_orig, skeys),
-            "baseline_orig_train": compute_rmse(data, base_orig, skeys) if sname != "tenm_6" else None,
+            "baseline_orig_train": None if is_tenm else compute_rmse(data, base_orig, skeys),
         }
         print(f"\nSubset: {sname} ({skeys})")
         print("  Mode A    (meas R all):", rmse_table[sname]["modeA"])
         print("  Mode A-SP (SP for res):", rmse_table[sname]["modeA_SP"])
         print("  Mode B    (blind)     :", rmse_table[sname]["modeB"])
-        if rmse_table[sname]["baseline_primary"] is not None:
-            print("  Baseline  (primary)   :", rmse_table[sname]["baseline_primary"])
-            print("  Baseline  (orig tr)   :", rmse_table[sname]["baseline_orig_train"])
+        if not is_tenm:
+            print("  Ref-Base  (pert-blind):", rmse_table[sname]["baseline_primary"])
+            if any(abs(data[k]["pert"] - 0.1) > 1e-9 for k in skeys):
+                print("  Ref-LinShift (full)   :", rmse_table[sname]["linshift_full"])
+                print("  Ref-LinShift (late)   :", rmse_table[sname]["linshift_late"])
 
     # Parameter non-identifiability check (swapped 3-run training set)
     alt_train = ["q512_hmhd_L5", k_L10_tr, k_res_best]
@@ -439,10 +571,13 @@ def main():
 
     # 6. Save JSON summary
     summary = dict(
-        geom_p010=G,
+        geom_p002=geom(0.4, 0.2, 0.02),
         geom_p005=geom(0.4, 0.2, 0.05),
+        geom_p010=G,
+        geom_p020=geom(0.4, 0.2, 0.20),
         train_keys=train_keys,
         train_keys_orig=train_keys_orig,
+        train_gamma_windows=train_gamma_windows,
         theta_modeA=th_A_dict,
         theta_modeA_SP=th_SP_dict,
         theta_modeA_orig=th_A_orig_dict,
@@ -461,6 +596,9 @@ def main():
         odeA_preds={k: {mk: mv for mk, mv in v.items() if mk not in ("t_tA", "x_X_sep", "phi", "Bm", "ER")} for k, v in odeA.items()},
         odeASP_preds={k: {mk: mv for mk, mv in v.items() if mk not in ("t_tA", "x_X_sep", "phi", "Bm", "ER")} for k, v in odeASP.items()},
         odeB_preds={k: {mk: mv for mk, mv in v.items() if mk not in ("t_tA", "x_X_sep", "phi", "Bm", "ER")} for k, v in odeB.items()},
+        base_primary_preds=base_primary,
+        linshift_full_preds=ls_full,
+        linshift_late_preds=ls_late,
     )
     with open(f"{out_dir}/results_summary.json", "w") as f:
         json.dump(summary, f, indent=2)
@@ -600,22 +738,22 @@ def main():
     ax.set_title("(b) Separation & bounce: PDE (solid) vs 4-ODE Mode A (dashed)")
     ax.set_ylim(0, 6.2); ax.legend(fontsize=6.8); ax.grid(alpha=0.25)
 
-    # (c) Out-of-sample perturbation amplitude test (pert=0.10 vs 0.05)
+    # (c) Out-of-sample perturbation amplitude sweep at HMHD Lambda=5 (pert = 0.02, 0.05, 0.10, 0.20)
     ax = axes[1, 0]
     for k, col, lab in [
+        ("q256_hmhd_L5_p020", "C2", "pert=0.20 PDE"),
         ("q512_hmhd_L5",      "C0", "pert=0.10 PDE (q512)"),
-        ("q256_hmhd_L5_p005", "C3", "pert=0.05 PDE (TE)"),
+        ("q256_hmhd_L5_p005", "C3", "pert=0.05 PDE"),
+        ("q256_hmhd_L5_p002", "C4", "pert=0.02 PDE"),
     ]:
-        if k in data:
+        if k in data and data[k]["t_end"] >= 2.45:
             er = np.convolve(data[k]["d"]["E_R"], np.ones(5)/5.0, mode="same")
-            ax.plot(data[k]["d"]["t_tA"], er, color=col, lw=1.7, label=lab)
+            ax.plot(data[k]["d"]["t_tA"], er, color=col, lw=1.6, label=lab)
             if k in odeA:
-                ax.plot(odeA[k]["t_tA"], odeA[k]["ER"], color=col, lw=1.3, ls="--", label=lab.replace("PDE", "4-ODE"))
+                ax.plot(odeA[k]["t_tA"], odeA[k]["ER"], color=col, lw=1.2, ls="--", alpha=0.85)
     ax.set_xlabel(r"$t / t_A$"); ax.set_ylabel(r"$E_R(t)$")
-    dt_pde = data["q256_hmhd_L5_p005"]["t_pk"] - data["q512_hmhd_L5"]["t_pk"]
-    dt_ode = odeA["q256_hmhd_L5_p005"]["t_pk"] - odeA["q512_hmhd_L5"]["t_pk"]
-    ax.set_title(rf"(c) Onset delay ($\Delta t_{{\rm pk}}={dt_pde:.2f}$ vs ${dt_ode:.2f}\,t_A$); $E_R^{{\rm pk}}$ overpredicted")
-    ax.legend(fontsize=7.2); ax.grid(alpha=0.25)
+    ax.set_title(r"(c) Amplitude sweep at $\Lambda=5$: PDE (solid) vs 4-ODE (dashed)")
+    ax.legend(fontsize=6.8, ncol=2); ax.grid(alpha=0.25)
 
     # (d) Energy partition: bulk E_kin vs thermal heating Delta E_th (HMHD vs 10m)
     ax = axes[1, 1]
@@ -637,7 +775,76 @@ def main():
     fig.tight_layout()
     fig.savefig(f"{out_dir}/convergence_and_bounce.png", dpi=150)
     plt.close(fig)
-    print(f"\nSaved {out_dir}/results_summary.json, data/master_table.csv, coalescence_coupling.png, convergence_and_bounce.png")
+
+    # 9. Figure 3: amplitude_scaling.png (4 panels: multi-amplitude PDE vs 4-ODE vs Ref-LinShift)
+    if len(amp_all_7) >= 4:
+        fig, axes = plt.subplots(2, 2, figsize=(11.8, 8.4), dpi=150)
+
+        # (a) Peak time t_pk vs pert across HMHD L=5, HMHD L=2.5, Res S=500
+        ax = axes[0, 0]
+        series = [
+            ("HMHD Λ=5",   ["q256_hmhd_L5_p002", "q256_hmhd_L5_p005", "q512_hmhd_L5", "q256_hmhd_L5_p020"], "C0", "o"),
+            ("HMHD Λ=2.5", ["q256_hmhd_L2p5_p005", "q256_hmhd_L2p5", "q256_hmhd_L2p5_p020"],               "C2", "s"),
+            ("Res S=500",  ["q512_res_S500_p005", "q512_res_S500", "q512_res_S500_p020"],                  "C3", "^"),
+        ]
+        for lab, ks, col, mk in series:
+            ks_ok = [k for k in ks if k in data and data[k]["t_end"] >= 2.45]
+            ps = [data[k]["pert"] for k in ks_ok]
+            ax.plot(ps, [data[k]["t_pk"] for k in ks_ok], f"-{mk}", color=col, lw=1.7, ms=6.5, label=f"{lab} PDE")
+            ax.plot(ps, [odeA[k]["t_pk"] for k in ks_ok], "--", color=col, lw=1.3, alpha=0.85, label=f"{lab} 4-ODE")
+        # Overlay Ref-LinShift (late g=0.186) on HMHD L=5
+        ks_l5 = [k for k in ["q256_hmhd_L5_p002", "q256_hmhd_L5_p005", "q512_hmhd_L5", "q256_hmhd_L5_p020"] if k in data]
+        ax.plot([data[k]["pert"] for k in ks_l5], [ls_late[k]["t_pk"] for k in ks_l5], "k:", lw=1.6, label=r"Ref-LinShift ($\gamma_{\rm late}=0.186$, $\Lambda=5$)")
+        ax.plot([data[k]["pert"] for k in ks_l5], [ls_full[k]["t_pk"] for k in ks_l5], "0.5", ls="-.", lw=1.3, label=r"Ref-LinShift ($\gamma_{\rm full}=0.237$, $\Lambda=5$)")
+        ax.set_xscale("log"); ax.set_xlabel("Perturbation amplitude (pert)"); ax.set_ylabel(r"$t_{\rm pk} / t_A$")
+        ax.set_title(r"(a) Onset timing $t_{\rm pk}(\mathrm{pert})$: PDE vs 4-ODE vs Ref-LinShift")
+        ax.legend(fontsize=6.4, ncol=2); ax.grid(alpha=0.25, which="both")
+
+        # (b) Peak pileup B_{m,max} vs pert (opposite trend in PDE vs 4-ODE!)
+        ax = axes[0, 1]
+        for lab, ks, col, mk in series:
+            ks_ok = [k for k in ks if k in data and data[k]["t_end"] >= 2.45]
+            ps = [data[k]["pert"] for k in ks_ok]
+            ax.plot(ps, [data[k]["Bm_max"] for k in ks_ok], f"-{mk}", color=col, lw=1.7, ms=6.5, label=f"{lab} PDE")
+            ax.plot(ps, [odeA[k]["Bm_max"] for k in ks_ok], "--", color=col, lw=1.3, alpha=0.85, label=f"{lab} 4-ODE")
+        ax.set_xscale("log"); ax.set_xlabel("Perturbation amplitude (pert)"); ax.set_ylabel(r"$B_{m,\max} / B_0$")
+        ax.set_title(r"(b) Pileup $B_{m,\max}(\mathrm{pert})$: opposite sign in 4-ODE")
+        ax.legend(fontsize=6.8, ncol=2); ax.grid(alpha=0.25, which="both")
+
+        # (c) Peak rate E_R^pk vs pert (opposite trend in PDE vs 4-ODE!)
+        ax = axes[1, 0]
+        for lab, ks, col, mk in series:
+            ks_ok = [k for k in ks if k in data and data[k]["t_end"] >= 2.45]
+            ps = [data[k]["pert"] for k in ks_ok]
+            ax.plot(ps, [data[k]["ER_pk"] for k in ks_ok], f"-{mk}", color=col, lw=1.7, ms=6.5, label=f"{lab} PDE")
+            ax.plot(ps, [odeA[k]["ER_pk"] for k in ks_ok], "--", color=col, lw=1.3, alpha=0.85, label=f"{lab} 4-ODE")
+        ax.set_xscale("log"); ax.set_xlabel("Perturbation amplitude (pert)"); ax.set_ylabel(r"$E_R^{\rm pk}$")
+        ax.set_title(r"(c) Peak rate $E_R^{\rm pk}(\mathrm{pert})$: opposite sign in 4-ODE")
+        ax.legend(fontsize=6.8, ncol=2); ax.grid(alpha=0.25, which="both")
+
+        # (d) Resistive S=500 separation x_X_sep(t) across pert = 0.05, 0.10, 0.20 (rebound sign reversal!)
+        ax = axes[1, 1]
+        for k, col, lab in [
+            ("q512_res_S500_p005", "C0", f"pert=0.05 PDE (reb {data['q512_res_S500_p005']['reb_amp']:.2f}λ)"),
+            ("q512_res_S500",      "C2", f"pert=0.10 PDE (reb {data['q512_res_S500']['reb_amp']:.2f}λ)"),
+            ("q512_res_S500_p020", "C3", f"pert=0.20 PDE (reb {data['q512_res_S500_p020']['reb_amp']:.2f}λ)"),
+        ]:
+            if k in data and data[k]["t_end"] >= 2.45:
+                ax.plot(data[k]["d"]["t_tA"], data[k]["d"]["x_X_sep"], color=col, lw=1.7, label=lab)
+                ax.plot(odeA[k]["t_tA"], odeA[k]["x_X_sep"], color=col, lw=1.2, ls="--", alpha=0.85,
+                        label=f"pert={data[k]['pert']:.2f} 4-ODE (reb {odeA[k]['reb_amp']:.2f}λ)")
+        if "q768_res_S500_p020" in data and data["q768_res_S500_p020"]["t_end"] >= 2.45:
+            ax.plot(data["q768_res_S500_p020"]["d"]["t_tA"], data["q768_res_S500_p020"]["d"]["x_X_sep"],
+                    "k:", lw=1.4, label=f"pert=0.20 q768 (reb {data['q768_res_S500_p020']['reb_amp']:.2f}λ)")
+        ax.set_xlabel(r"$t / t_A$"); ax.set_ylabel(r"$x_{X,\rm sep}(t) / \lambda$")
+        ax.set_title(r"(d) Res $S_\lambda=500$ rebound vs pert: PDE rises, 4-ODE drops")
+        ax.set_ylim(0, 6.2); ax.legend(fontsize=6.5); ax.grid(alpha=0.25)
+
+        fig.tight_layout()
+        fig.savefig(f"{out_dir}/amplitude_scaling.png", dpi=150)
+        plt.close(fig)
+
+    print(f"\nSaved {out_dir}/results_summary.json, data/master_table.csv, coalescence_coupling.png, convergence_and_bounce.png, amplitude_scaling.png")
 
 
 if __name__ == "__main__":
