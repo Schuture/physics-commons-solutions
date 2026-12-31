@@ -14,7 +14,7 @@ cd "${SCRIPT_DIR}"
 echo "=== [1/6] Fock-space algebraic & constraint verification suite ==="
 python3 -u tests_verify.py
 
-echo "=== [2/6] Model 2 (deformed pairing-plus-octupole, P^N P^pi) benchmarks (~18 min) ==="
+echo "=== [2/6] Model 2 (deformed pairing-plus-octupole, P^N P^pi) benchmarks (~22 min) ==="
 python3 -u run_exp_m2.py
 
 echo "=== [3/6] Model 1 (3D spherical-basis, full P^N P^J_{KK} P^pi) benchmarks (~11 min) ==="

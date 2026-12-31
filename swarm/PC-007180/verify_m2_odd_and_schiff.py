@@ -68,11 +68,16 @@ def main():
         if chi3 in (0.45, 0.55):
             hf = solve_hfb_pairing_octupole(pm, N_target=5.0, mu_init=0.8, seed_q3=0.6, seed_delta=0.7,
                                             block_pair_idx=0, pairing=True, tol=1e-10, mix=0.2, max_iter=800)
+            assert hf.converged and hf.constraint_err < 1e-8
             bc = solve_bcc(pm["h"], pm["v"], hf.U, hf.V, tm, mu=hf.mu, include_singles=True, tol=1e-10, max_iter=40)
             ew = exact_w_m2(pm, hf.U, hf.V, bc, 5)
+            row["hfb_varN"] = float(hf.N_var)
+            row["hfb_Q3"] = float(hf.Q30)
             row["exactW_canonical"] = {
-                k: {kk: float(np.real(v[kk])) if kk not in ("Sz_pm", "Sz_mp", "Q3_pm", "Q3_mp", "Vpt_pm", "Vpt_mp") else float(abs(v[kk]))
-                    for kk in v}
+                k: {
+                    kk: (int(v[kk]) if kk == "gs_par" else (float(abs(v[kk])) if kk in ("Sz_pm", "Sz_mp", "Q3_pm", "Q3_mp", "Vpt_pm", "Vpt_mp") else float(np.real(v[kk]))))
+                    for kk in v
+                }
                 for k, v in ew.items()
             }
         out["odd_N5_twoM1"].append(row)

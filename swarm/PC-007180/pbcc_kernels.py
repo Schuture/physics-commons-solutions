@@ -501,12 +501,17 @@ def run_pbcc_m2(
     tp, pp = proj(+1)
     tm, pm_n = proj(-1)
     np_, nm_ = tp[0], tm[0]
-    Ep = tp[1] / np_ if abs(np_) > 1e-14 else np.nan + 0j
-    Em = tm[1] / nm_ if abs(nm_) > 1e-14 else np.nan + 0j
-    den = np.sqrt(np_ * nm_) if (abs(np_) > 1e-14 and abs(nm_) > 1e-14) else np.nan
-    Q3_pm, Q3_mp = tm[4] / den, tp[4] / den
-    Sz_pm, Sz_mp = tm[5] / den, tp[5] / den
-    V_pm, V_mp = tm[6] / den, tp[6] / den
+    norm_tol = 1e-10
+    Ep = tp[1] / np_ if abs(np_) > norm_tol else np.nan + 0j
+    Em = tm[1] / nm_ if abs(nm_) > norm_tol else np.nan + 0j
+    den = np.sqrt(np_ * nm_) if (abs(np_) > norm_tol and abs(nm_) > norm_tol) else np.nan
+    if np.isfinite(den):
+        Q3_pm, Q3_mp = tm[4] / den, tp[4] / den
+        Sz_pm, Sz_mp = tm[5] / den, tp[5] / den
+        V_pm, V_mp = tm[6] / den, tp[6] / den
+    else:
+        Q3_pm = Q3_mp = Sz_pm = Sz_mp = V_pm = V_mp = np.nan + 0j
+    dE_m_minus_p = Em - Ep
     if np.isfinite(Ep) and np.isfinite(Em) and abs(Em - Ep) > 1e-14:
         if Ep.real <= Em.real:
             dE = Em - Ep
@@ -517,14 +522,21 @@ def run_pbcc_m2(
             S_d = -(Sz_mp * V_pm + V_mp * Sz_pm) / dE
             gs_par = -1
     else:
-        dE = Em - Ep; S_d = np.nan + 0j; gs_par = 0
-    Nav_p = tp[2] / np_; Nav_m = tm[2] / nm_
+        dE = np.nan + 0j; S_d = np.nan + 0j
+        gs_par = +1 if (np.isfinite(Ep) and not np.isfinite(Em)) else (-1 if (np.isfinite(Em) and not np.isfinite(Ep)) else 0)
+    Nav_p = tp[2] / np_ if abs(np_) > norm_tol else np.nan + 0j
+    Nav_m = tm[2] / nm_ if abs(nm_) > norm_tol else np.nan + 0j
+    Nvar_p = tp[3] / np_ - Nav_p ** 2 if abs(np_) > norm_tol else np.nan + 0j
+    Nvar_m = tm[3] / nm_ - Nav_m ** 2 if abs(nm_) > norm_tol else np.nan + 0j
+    Pi_p = pp / np_ if abs(np_) > norm_tol else np.nan + 0j
+    Pi_m = pm_n / nm_ if abs(nm_) > norm_tol else np.nan + 0j
     res.update({
         "norm_p": complex(np_), "norm_m": complex(nm_),
-        "E_p": complex(Ep), "E_m": complex(Em), "dE": complex(dE), "gs_par": gs_par,
+        "E_p": complex(Ep), "E_m": complex(Em),
+        "dE": complex(dE), "dE_m_minus_p": complex(dE_m_minus_p), "gs_par": gs_par,
         "N_p": complex(Nav_p), "N_m": complex(Nav_m),
-        "N_var_p": complex(tp[3] / np_ - Nav_p ** 2), "N_var_m": complex(tm[3] / nm_ - Nav_m ** 2),
-        "Pi_p": complex(pp / np_), "Pi_m": complex(pm_n / nm_),
+        "N_var_p": complex(Nvar_p), "N_var_m": complex(Nvar_m),
+        "Pi_p": complex(Pi_p), "Pi_m": complex(Pi_m),
         "Q3_pm": complex(Q3_pm), "Q3_mp": complex(Q3_mp),
         "Sz_pm": complex(Sz_pm), "Sz_mp": complex(Sz_mp),
         "Vpt_pm": complex(V_pm), "Vpt_mp": complex(V_mp),
@@ -585,23 +597,35 @@ def exact_w_m2(pm: dict, U: np.ndarray, V: np.ndarray, bcc: BCCResult | None, N_
         return np.array([vec[s] for s in fb.states], dtype=np.complex128)
 
     out = {}
+    norm_tol = 1e-10
     for mode, bra in [("L0", phi), ("LR", bra_L), ("Var", psi)]:
         pp, pm_ = sub(psi, fbp), sub(psi, fbm)
         bp, bm_ = sub(bra, fbp), sub(bra, fbm)
         np_, nm_ = np.vdot(bp, pp), np.vdot(bm_, pm_)
-        Ep = np.vdot(bp, Hp @ pp) / np_ if abs(np_) > 1e-14 else np.nan + 0j
-        Em = np.vdot(bm_, Hm @ pm_) / nm_ if abs(nm_) > 1e-14 else np.nan + 0j
-        den = np.sqrt(np_ * nm_) if (abs(np_) > 1e-14 and abs(nm_) > 1e-14) else np.nan
-        Q3_pm = np.vdot(bp, Q3_m @ pm_) / den; Q3_mp = np.vdot(bm_, Q3_m.conj().T @ pp) / den
-        Sz_pm = np.vdot(bp, S_m @ pm_) / den; Sz_mp = np.vdot(bm_, S_m.conj().T @ pp) / den
-        V_pm = np.vdot(bp, V_m @ pm_) / den; V_mp = np.vdot(bm_, V_m.conj().T @ pp) / den
-        if Ep.real <= Em.real:
-            dE = Em - Ep; Sd = -(Sz_pm * V_mp + V_pm * Sz_mp) / dE if abs(dE) > 1e-14 else np.nan + 0j
+        Ep = np.vdot(bp, Hp @ pp) / np_ if abs(np_) > norm_tol else np.nan + 0j
+        Em = np.vdot(bm_, Hm @ pm_) / nm_ if abs(nm_) > norm_tol else np.nan + 0j
+        den = np.sqrt(np_ * nm_) if (abs(np_) > norm_tol and abs(nm_) > norm_tol) else np.nan
+        if np.isfinite(den):
+            Q3_pm = np.vdot(bp, Q3_m @ pm_) / den; Q3_mp = np.vdot(bm_, Q3_m.conj().T @ pp) / den
+            Sz_pm = np.vdot(bp, S_m @ pm_) / den; Sz_mp = np.vdot(bm_, S_m.conj().T @ pp) / den
+            V_pm = np.vdot(bp, V_m @ pm_) / den; V_mp = np.vdot(bm_, V_m.conj().T @ pp) / den
         else:
-            dE = Ep - Em; Sd = -(Sz_mp * V_pm + V_mp * Sz_pm) / dE if abs(dE) > 1e-14 else np.nan + 0j
+            Q3_pm = Q3_mp = Sz_pm = Sz_mp = V_pm = V_mp = np.nan + 0j
+        dE_m_minus_p = Em - Ep
+        if np.isfinite(Ep) and np.isfinite(Em) and abs(Em - Ep) > 1e-14:
+            if Ep.real <= Em.real:
+                dE = Em - Ep; Sd = -(Sz_pm * V_mp + V_pm * Sz_mp) / dE
+                gs_par = +1
+            else:
+                dE = Ep - Em; Sd = -(Sz_mp * V_pm + V_mp * Sz_pm) / dE
+                gs_par = -1
+        else:
+            dE = np.nan + 0j; Sd = np.nan + 0j
+            gs_par = +1 if (np.isfinite(Ep) and not np.isfinite(Em)) else (-1 if (np.isfinite(Em) and not np.isfinite(Ep)) else 0)
         out[mode] = {
             "norm_p": complex(np_), "norm_m": complex(nm_),
-            "E_p": complex(Ep), "E_m": complex(Em), "dE": complex(dE),
+            "E_p": complex(Ep), "E_m": complex(Em),
+            "dE": complex(dE), "dE_m_minus_p": complex(dE_m_minus_p), "gs_par": gs_par,
             "Q3_pm": complex(Q3_pm), "Q3_mp": complex(Q3_mp),
             "Sz_pm": complex(Sz_pm), "Sz_mp": complex(Sz_mp),
             "Vpt_pm": complex(V_pm), "Vpt_mp": complex(V_mp),

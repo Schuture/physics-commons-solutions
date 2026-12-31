@@ -50,10 +50,87 @@ def _c(x):
     return x
 
 
+def _sanitize_json(obj):
+    if isinstance(obj, dict):
+        return {k: _sanitize_json(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_sanitize_json(v) for v in obj]
+    if isinstance(obj, (bool, np.bool_)):
+        return bool(obj)
+    if isinstance(obj, (float, np.floating)):
+        v = float(obj)
+        return v if np.isfinite(v) else None
+    if isinstance(obj, (int, np.integer)):
+        return int(obj)
+    return obj
+
+
+def _odd_state_overlaps(pm: dict, U: np.ndarray, V: np.ndarray, bcc, N: int = 5) -> dict:
+    """Compute exact overlaps |<ex_k^pi | P^{N pi} | Phi/Psi>|^2 (k=0..3) and
+    exact transition matrix elements |<ex_k^+ | S_z | ex_0^->| in the fixed M_z=+1/2 sector.
+    """
+    from fock_exact import fock_bogoliubov_vacuum, fock_build_qp_ops, apply_create_annihilate
+    from scipy.sparse import csc_matrix, csr_matrix
+    from scipy.sparse.linalg import expm_multiply
+
+    M = pm["M"]
+    tm = np.array([1] * (M // 2) + [-1] * (M // 2), dtype=np.int64)
+    fbp = FockBasis(M, N=N, two_m_vec=tm, two_M=1, pi_vec=pm["pi_vec"], parity=+1)
+    fbm = FockBasis(M, N=N, two_m_vec=tm, two_M=1, pi_vec=pm["pi_vec"], parity=-1)
+    ep, vp = np.linalg.eigh(fbp.hamiltonian(pm["h"], pm["v"]))
+    em, vm = np.linalg.eigh(fbm.hamiltonian(pm["h"], pm["v"]))
+
+    rows, cols = np.nonzero(np.abs(pm["S_z"]) > 1e-15)
+    nz = [(int(p), int(q), complex(pm["S_z"][p, q])) for p, q in zip(rows, cols)]
+    ri, ci, dv = [], [], []
+    for j, st in enumerate(fbm.states):
+        for p, q, val in nz:
+            st2, sgn = apply_create_annihilate(int(st), p, q)
+            if st2 >= 0 and st2 in fbp.index:
+                ri.append(fbp.index[st2]); ci.append(j); dv.append(val * sgn)
+    S_pm = csr_matrix((dv, (ri, ci)), shape=(fbp.dim, fbm.dim), dtype=np.complex128)
+    s_k0 = [float(abs(complex(np.vdot(vp[:, k], S_pm @ vm[:, 0])))) for k in range(4)]
+
+    phi = fock_bogoliubov_vacuum(U, V)
+    _, bdo = fock_build_qp_ops(U, V)
+    dim = 1 << M
+    T_sp = csc_matrix((dim, dim), dtype=np.complex128)
+    for (a, b) in bcc.packer.idx1:
+        if abs(bcc.t1[a, b]) > 1e-14:
+            T_sp = T_sp + bcc.t1[a, b] * (bdo[a] @ bdo[b])
+    for (a, b, c, d) in bcc.packer.idx2:
+        if abs(bcc.t2[a, b, c, d]) > 1e-14:
+            T_sp = T_sp + bcc.t2[a, b, c, d] * (bdo[a] @ bdo[b] @ bdo[c] @ bdo[d])
+    psi = expm_multiply(T_sp, phi)
+
+    def _ov4(vec, fb, evecs):
+        sub = np.array([vec[int(s)] for s in fb.states], dtype=np.complex128)
+        nrm = float(np.linalg.norm(sub))
+        if nrm <= 1e-5:
+            return None
+        sub /= nrm
+        return [float(abs(np.vdot(evecs[:, k], sub)) ** 2) for k in range(4)]
+
+    return {
+        "exact_E_p_top4": [float(x) for x in ep[:4]],
+        "exact_E_m_top4": [float(x) for x in em[:4]],
+        "exact_abs_Sz_k0": s_k0,
+        "phfb_overlap_sq_p": _ov4(phi, fbp, vp),
+        "phfb_overlap_sq_m": _ov4(phi, fbm, vm),
+        "bccsd_overlap_sq_p": _ov4(psi, fbp, vp),
+        "bccsd_overlap_sq_m": _ov4(psi, fbm, vm),
+    }
+
+
 def _exact_m2_doublet(pm: dict, N: int):
     M = pm["M"]
-    fbp = FockBasis(M, N=N, pi_vec=pm["pi_vec"], parity=+1)
-    fbm = FockBasis(M, N=N, pi_vec=pm["pi_vec"], parity=-1)
+    if N % 2 == 1:
+        two_m_vec = np.array([1] * (M // 2) + [-1] * (M // 2), dtype=np.int64)
+        fbp = FockBasis(M, N=N, two_m_vec=two_m_vec, two_M=1, pi_vec=pm["pi_vec"], parity=+1)
+        fbm = FockBasis(M, N=N, two_m_vec=two_m_vec, two_M=1, pi_vec=pm["pi_vec"], parity=-1)
+    else:
+        fbp = FockBasis(M, N=N, pi_vec=pm["pi_vec"], parity=+1)
+        fbm = FockBasis(M, N=N, pi_vec=pm["pi_vec"], parity=-1)
     if fbp.dim > 400:
         ep_a, vp_a = eigsh(fbp.hamiltonian(pm["h"], pm["v"], sparse=True), k=2, which="SA", tol=1e-12)
         em_a, vm_a = eigsh(fbm.hamiltonian(pm["h"], pm["v"], sparse=True), k=2, which="SA", tol=1e-12)
@@ -133,7 +210,8 @@ def main():
         two_m = np.array([1] * 6 + [-1] * 6, dtype=np.int64)
         ex = _exact_m2_doublet(pm, 6)
         hfb = solve_hfb_pairing_octupole(pm, N_target=6.0, mu_init=0.8, seed_q3=0.7, seed_delta=0.8,
-                                         pairing=True, tol=1e-10, mix=0.2, max_iter=800)
+                                         pairing=True, tol=1e-10, mix=0.2, max_iter=2500)
+        assert hfb.converged and hfb.constraint_err < 1e-8
         bcc = solve_bcc(pm["h"], pm["v"], hfb.U, hfb.V, two_m, mu=hfb.mu, include_singles=True, tol=1e-10)
         phfb = run_pbcc_m2(pm, hfb.U, hfb.V, None, 6, n_phi=10, zero_T=True)
         pb_l0 = run_pbcc_m2(pm, hfb.U, hfb.V, bcc, 6, n_phi=10, ul=0)
@@ -141,7 +219,7 @@ def main():
         ew = exact_w_m2(pm, hfb.U, hfb.V, bcc, 6)
         row = {
             "chi3": chi3, "exact": ex,
-            "hfb": {"E": hfb.energy, "N": hfb.N_avg, "varN": hfb.N_var, "Q3": hfb.Q30, "Q2": hfb.Q20, "mu": hfb.mu, "conv": hfb.converged},
+            "hfb": {"E": hfb.energy, "N": hfb.N_avg, "varN": hfb.N_var, "Q3": hfb.Q30, "Q2": hfb.Q20, "mu": hfb.mu, "conv": hfb.converged, "constraint_err": hfb.constraint_err},
             "bccsd": {"E_bcc": bcc.E_bcc, "E_lr": bcc.E_lr, "N_bcc": bcc.N_bcc, "N_lr": bcc.N_lr, "varN_lr": bcc.N_var_lr, "res": bcc.res_norm},
             "phfb": {"E_p": phfb["E_p"].real, "E_m": phfb["E_m"].real, "dE": phfb["dE"].real,
                      "norm_p": phfb["norm_p"].real, "norm_m": phfb["norm_m"].real,
@@ -169,7 +247,8 @@ def main():
     pm_ref = make_pairing_octupole_model(n_pairs=6, delta_eps=1.0, delta_pi=0.25, G=0.65, chi3=0.45, chi2=0.05)
     two_m = np.array([1] * 6 + [-1] * 6, dtype=np.int64)
     hfb_ref = solve_hfb_pairing_octupole(pm_ref, N_target=6.0, mu_init=0.8, seed_q3=0.7, seed_delta=0.8,
-                                         pairing=True, tol=1e-11, mix=0.2, max_iter=800)
+                                         pairing=True, tol=1e-11, mix=0.2, max_iter=1200)
+    assert hfb_ref.converged and hfb_ref.constraint_err < 1e-8
     bccd = solve_bcc(pm_ref["h"], pm_ref["v"], hfb_ref.U, hfb_ref.V, two_m, mu=hfb_ref.mu, include_singles=False, tol=1e-10)
     bccsd = solve_bcc(pm_ref["h"], pm_ref["v"], hfb_ref.U, hfb_ref.V, two_m, mu=hfb_ref.mu, include_singles=True, tol=1e-10)
     hier = {}
@@ -260,7 +339,8 @@ def main():
         ex = _exact_m2_doublet(pm, 5)
         hfb = solve_hfb_pairing_octupole(pm, N_target=5.0, mu_init=0.8, seed_q3=0.6, seed_delta=0.7,
                                          block_pair_idx=0, pairing=True, tol=1e-10, mix=0.2, max_iter=800)
-        # Intrinsic rigid-rotor estimate S_RR = -2 <S_z>_int <V_PT>_int / dE_exact (or hfb)
+        assert hfb.converged and hfb.constraint_err < 1e-8
+        # Intrinsic rigid-rotor estimate S_RR = -2 <S_z>_int <V_PT>_int / |dE_exact|
         rho_h = hfb.V.conj() @ hfb.V.T
         sz_int = float(np.real(np.einsum("pq,qp->", pm["S_z"], rho_h)))
         v_int = float(np.real(np.einsum("pq,qp->", pm["V_PT"], rho_h)))
@@ -270,27 +350,39 @@ def main():
         pb_l0 = run_pbcc_m2(pm, hfb.U, hfb.V, bcc, 5, n_phi=10, ul=0)
         pb_lr = run_pbcc_m2(pm, hfb.U, hfb.V, bcc, 5, n_phi=10, ul=1)
         ew = exact_w_m2(pm, hfb.U, hfb.V, bcc, 5)
+        ov_diag = _odd_state_overlaps(pm, hfb.U, hfb.V, bcc, N=5)
         odd_rows.append({
             "chi3": chi3, "exact": ex,
-            "hfb": {"E": hfb.energy, "varN": hfb.N_var, "Q3": hfb.Q30, "Sz_int": sz_int, "Vpt_int": v_int, "S_RR_with_ex_dE": S_rr_exdE, "conv": hfb.converged},
-            "bccsd": {"E_bcc": bcc.E_bcc, "E_lr": bcc.E_lr, "N_bcc": bcc.N_bcc, "res": bcc.res_norm},
-            "phfb": {"E_p": phfb["E_p"].real, "E_m": phfb["E_m"].real, "dE": phfb["dE"].real,
+            "state_overlaps": ov_diag,
+            "hfb": {"E": hfb.energy, "N": hfb.N_avg, "varN": hfb.N_var, "Q3": hfb.Q30, "Q2": hfb.Q20, "mu": hfb.mu,
+                    "Sz_int": sz_int, "Vpt_int": v_int, "S_RR_with_ex_dE": S_rr_exdE,
+                    "conv": hfb.converged, "constraint_err": hfb.constraint_err},
+            "bccsd": {"E_bcc": bcc.E_bcc, "E_lr": bcc.E_lr, "N_bcc": bcc.N_bcc, "N_lr": bcc.N_lr, "res": bcc.res_norm},
+            "phfb": {"norm_p": phfb["norm_p"].real, "norm_m": phfb["norm_m"].real,
+                     "E_p": phfb["E_p"].real, "E_m": phfb["E_m"].real,
+                     "dE": phfb["dE"].real, "dE_m_minus_p": phfb["dE_m_minus_p"].real, "gs_par": phfb["gs_par"],
                      "abs_Sz_pm": abs(phfb["Sz_pm"]), "abs_Vpt_mp": abs(phfb["Vpt_mp"]),
                      "S_doublet": phfb["S_doublet"].real},
-            "pbccsd_w2_L0": {"E_p": pb_l0["E_p"].real, "E_m": pb_l0["E_m"].real, "dE": pb_l0["dE"].real,
+            "pbccsd_w2_L0": {"norm_p": pb_l0["norm_p"].real, "norm_m": pb_l0["norm_m"].real,
+                             "E_p": pb_l0["E_p"].real, "E_m": pb_l0["E_m"].real,
+                             "dE": pb_l0["dE"].real, "dE_m_minus_p": pb_l0["dE_m_minus_p"].real, "gs_par": pb_l0["gs_par"],
                              "abs_Sz_pm": abs(pb_l0["Sz_pm"]), "abs_Vpt_mp": abs(pb_l0["Vpt_mp"]),
                              "S_doublet": pb_l0["S_doublet"].real, "N_var_p": pb_l0["N_var_p"].real},
-            "pbccsd_w2_LR": {"E_p": pb_lr["E_p"].real, "E_m": pb_lr["E_m"].real, "dE": pb_lr["dE"].real,
+            "pbccsd_w2_LR": {"norm_p": pb_lr["norm_p"].real, "norm_m": pb_lr["norm_m"].real,
+                             "E_p": pb_lr["E_p"].real, "E_m": pb_lr["E_m"].real,
+                             "dE": pb_lr["dE"].real, "dE_m_minus_p": pb_lr["dE_m_minus_p"].real, "gs_par": pb_lr["gs_par"],
                              "abs_Sz_pm": abs(pb_lr["Sz_pm"]), "abs_Sz_mp": abs(pb_lr["Sz_mp"]),
                              "abs_Vpt_mp": abs(pb_lr["Vpt_mp"]), "abs_Vpt_pm": abs(pb_lr["Vpt_pm"]),
                              "S_doublet": pb_lr["S_doublet"].real, "N_var_p": pb_lr["N_var_p"].real},
-            "pbccsd_exactW": {k: {"E_p": v["E_p"].real, "E_m": v["E_m"].real, "dE": v["dE"].real,
+            "pbccsd_exactW": {k: {"norm_p": v["norm_p"].real, "norm_m": v["norm_m"].real,
+                                  "E_p": v["E_p"].real, "E_m": v["E_m"].real,
+                                  "dE": v["dE"].real, "dE_m_minus_p": v["dE_m_minus_p"].real, "gs_par": v["gs_par"],
                                   "abs_Sz_pm": abs(v["Sz_pm"]), "abs_Sz_mp": abs(v["Sz_mp"]),
                                   "abs_Vpt_mp": abs(v["Vpt_mp"]), "abs_Vpt_pm": abs(v["Vpt_pm"]),
                                   "S_doublet": v["S_doublet"].real}
                               for k, v in ew.items()},
         })
-        print(f"  chi3={chi3:.2f}: vN={hfb.N_var:.2f} Q3={hfb.Q30:.2f} | dE Ex={ex['dE']:+.4f} ExWLR={ew['LR']['dE'].real:+.4f} | |Sz| Ex={ex['abs_Sz_pm']:.3f} ExWLR={abs(ew['LR']['Sz_pm']):.3f} | |Vpt| Ex={ex['abs_Vpt_mp']:.3f} ExWLR={abs(ew['LR']['Vpt_mp']):.3f} | S_d={ex['S_doublet']:.2f} S_ex={ex['S_exact_full']:.2f} S_RR={S_rr_exdE:.2f} S_ExWLR={ew['LR']['S_doublet'].real:.2f}")
+        print(f"  chi3={chi3:.2f}: conv={hfb.converged} E_hfb={hfb.energy:.5f} vN={hfb.N_var:.2f} Q3={hfb.Q30:+.2f} | E--E+ Ex={ex['dE']:+.4f} ExWLR={ew['LR']['dE_m_minus_p'].real:+.4f} (gsP={ew['LR']['gs_par']:+d}) | |Sz| Ex={ex['abs_Sz_pm']:.3f} ExWLR={abs(ew['LR']['Sz_pm']):.3f} | |Vpt| Ex={ex['abs_Vpt_mp']:.3f} ExWLR={abs(ew['LR']['Vpt_mp']):.3f} | S_d={ex['S_doublet']:.2f} S_ex={ex['S_exact_full']:.2f} S_RR={S_rr_exdE:.2f} S_ExWLR={ew['LR']['S_doublet'].real:.2f}")
     out["odd_N5_schiff_sweep"] = odd_rows
 
     # ==================================================================
@@ -329,7 +421,8 @@ def main():
     mu_rows = []
     for dmu in [-0.3, -0.15, 0.0, 0.15, 0.3]:
         hfb_d = solve_hfb_pairing_octupole(pm_ref, N_target=6.0, mu_init=hfb_ref.mu + dmu, seed_q3=0.7, seed_delta=0.8,
-                                           pairing=True, tol=1e-10, mix=0.2, max_iter=600, adjust_mu=False)
+                                           pairing=True, tol=1e-10, mix=0.2, max_iter=1200, adjust_mu=False)
+        assert hfb_d.converged
         bcc_d = solve_bcc(pm_ref["h"], pm_ref["v"], hfb_d.U, hfb_d.V, two_m, mu=hfb_d.mu, include_singles=True, tol=1e-10)
         pb_d = run_pbcc_m2(pm_ref, hfb_d.U, hfb_d.V, bcc_d, 6, n_phi=10, ul=1)
         ew_d = exact_w_m2(pm_ref, hfb_d.U, hfb_d.V, bcc_d, 6)
@@ -366,7 +459,8 @@ def main():
     two_m16 = np.array([1] * 8 + [-1] * 8, dtype=np.int64)
     ex16 = _exact_m2_doublet(pm16, 8)
     hfb16 = solve_hfb_pairing_octupole(pm16, N_target=8.0, mu_init=1.5, seed_q3=0.7, seed_delta=0.8,
-                                       pairing=True, tol=1e-10, mix=0.2, max_iter=800)
+                                       pairing=True, tol=1e-10, mix=0.2, max_iter=1200)
+    assert hfb16.converged and hfb16.constraint_err < 1e-8
     bcc16 = solve_bcc(pm16["h"], pm16["v"], hfb16.U, hfb16.V, two_m16, mu=hfb16.mu, include_singles=True, tol=1e-10)
     phfb16 = run_pbcc_m2(pm16, hfb16.U, hfb16.V, None, 8, n_phi=10, zero_T=True)
     pb16_l0 = run_pbcc_m2(pm16, hfb16.U, hfb16.V, bcc16, 8, n_phi=10, ul=0)
@@ -386,8 +480,10 @@ def main():
     os.makedirs(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data"), exist_ok=True)
     out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "exp_m2.json")
     out["total_runtime_s"] = time.time() - t_start
-    with open(out_path, "w") as f:
-        json.dump(out, f, indent=2)
+    tmp_path = out_path + ".tmp"
+    with open(tmp_path, "w") as f:
+        json.dump(_sanitize_json(out), f, indent=2, allow_nan=False)
+    os.replace(tmp_path, out_path)
     print(f"\nSaved {out_path} ({out['total_runtime_s']:.1f}s total).")
 
 

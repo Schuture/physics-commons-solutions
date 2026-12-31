@@ -365,6 +365,28 @@ def main():
     assert hf_odd_auto.converged and hf_odd_auto.constraint_err < 1e-8 and abs(hf_odd_auto.Q10) < 1e-8 and abs(hf_odd_auto.Q30 - 2.0) < 1e-8
     assert abs(hf_odd_auto.energy - 0.457819) < 1e-5
     print(f"[HFB/HF COM dipole constraints] even={hf_even.constraint_err:.2e}, HF={hf_fixedn.constraint_err:.2e}, odd_free={hf_35.constraint_err:.2e}, odd_auto={hf_odd_auto.constraint_err:.2e} (E={hf_odd_auto.energy:.6f})")
+
+    # 10. Verify Model 2 pbcc_kernels vanishing-norm masking (zero RuntimeWarning) and signed dE_m_minus_p / gs_par
+    import warnings
+    from models import make_pairing_octupole_model
+    from hfb import solve_hfb_pairing_octupole
+    from pbcc_kernels import run_pbcc_m2, exact_w_m2
+    pm0 = make_pairing_octupole_model(n_pairs=6, delta_eps=1.0, delta_pi=0.25, G=0.65, chi3=0.0, chi2=0.05)
+    hf_m2_0 = solve_hfb_pairing_octupole(pm0, N_target=6.0, mu_init=0.8, seed_q3=0.7, seed_delta=0.8, pairing=True, tol=1e-10, mix=0.2, max_iter=800)
+    assert hf_m2_0.converged and abs(hf_m2_0.Q30) < 1e-10
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        r_m2_0 = run_pbcc_m2(pm0, hf_m2_0.U, hf_m2_0.V, None, 6, n_phi=6, zero_T=True)
+        ew_m2_0 = exact_w_m2(pm0, hf_m2_0.U, hf_m2_0.V, None, 6)
+    assert np.isnan(r_m2_0["E_m"].real) and r_m2_0["gs_par"] == 1
+    assert np.isnan(ew_m2_0["L0"]["E_m"].real) and ew_m2_0["L0"]["gs_par"] == 1
+    pm45 = make_pairing_octupole_model(n_pairs=6, delta_eps=1.0, delta_pi=0.25, G=0.65, chi3=0.45, chi2=0.05)
+    hf_m2_45 = solve_hfb_pairing_octupole(pm45, N_target=6.0, mu_init=0.8, seed_q3=0.7, seed_delta=0.8, pairing=True, tol=1e-10, mix=0.2, max_iter=800)
+    r_m2_45 = run_pbcc_m2(pm45, hf_m2_45.U, hf_m2_45.V, None, 6, n_phi=8, zero_T=True)
+    ew_m2_45 = exact_w_m2(pm45, hf_m2_45.U, hf_m2_45.V, None, 6)
+    assert r_m2_45["gs_par"] == 1 and abs(r_m2_45["dE_m_minus_p"].real - (r_m2_45["E_m"].real - r_m2_45["E_p"].real)) < 1e-14
+    assert abs(r_m2_45["E_p"].real - ew_m2_45["L0"]["E_p"].real) < 1e-11 and abs(r_m2_45["E_m"].real - ew_m2_45["L0"]["E_m"].real) < 1e-11
+    print(f"[Model 2 norm-masking & signed dE] Q3=0 masked ok, chi3=0.45 PHFB vs exactW err={max(abs(r_m2_45['E_p']-ew_m2_45['L0']['E_p']), abs(r_m2_45['E_m']-ew_m2_45['L0']['E_m'])):.2e}")
     print("\nALL ALGEBRAIC & FOCK-SPACE VERIFICATION TESTS PASSED!")
 
 
