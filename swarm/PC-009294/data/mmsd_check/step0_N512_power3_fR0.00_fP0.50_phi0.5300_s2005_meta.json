@@ -1,0 +1,14 @@
+{
+  "N": 512, "phi": 0.53, "L": 8.393715763,
+  "f_R": 0, "f_P": 0.5, "p_swap": 0.2,
+  "dmax_swap": 0, "dist": "power3", "stratified": 1,
+  "m1": 1, "m2": 1.052900054, "m3": 1.169149537, "delta": 0.2300001183,
+  "dl_free": 0.03803733409, "dl_planar": 0.03803733409,
+  "acc_trans_total": 0.7462175482, "acc_trans_free": 0.7202651024, "acc_trans_planar": 0.7721697626,
+  "acc_swap_total": 0.09803795464, "acc_swap_allowed": 0.09803795464,
+  "eq_sweeps": 50000, "prod_sweeps": 150000, "seed": 2005,
+  "k1_eff": 6.262887777, "k2_eff": 7.334343167, "sk_peak_k": 6.625, "sk_peak_v": 1.683174632,
+  "Z_lin": 14.25869983, "Z_quad": 14.31068292, "Z_BMCSL": 14.31638784,
+  "n_struct": 30, "nb_rebuilds": 13399, "max_plane_err": 2.554141372e-13,
+  "n_free": 256, "n_planar": 256
+}

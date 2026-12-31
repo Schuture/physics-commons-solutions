@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from analyze import DEFAULT_PREFIX, retained_points
-from compare_rules import primary
+from compare_rules import primary, primary_and_mmsd
 
 INK = "#172b42"
 GRID = "#d6dee6"
@@ -21,6 +21,7 @@ RULES = {
     0.5: ("#c65314", "s", "50% planar"),
     0.8: ("#00806e", "^", "80% planar"),
 }
+MMSD1_STYLE = ("#754083", "D", "50% planar, scaled step")
 plt.rcParams.update({
     "font.family": "DejaVu Sans", "mathtext.fontset": "dejavusans",
     "font.size": 10.5, "axes.titlesize": 12, "axes.titleweight": "bold",
@@ -106,14 +107,31 @@ def slopes(frag, rel, directory):
         (axes[1], frag.loc[frag.log10_tau_star >= 4.5], "log10_tau_star", "m_Z"),
         (axes[2], rel.loc[rel.log10_rel_star <= 1.9], "log10_rel_star", "m_phi_rel"),
     ]:
-        for fp, group in data.groupby("f_P"):
-            col, mk, _ = RULES[fp]
+        for (fp, mmsd), group in data.groupby(["f_P", "mmsd"]):
+            if mmsd == 1:
+                col, mk, _ = MMSD1_STYLE
+                ls = "--"
+                ms = 5.0
+            else:
+                col, mk, _ = RULES[fp]
+                ls = "-"
+                ms = 5.5
             g = group.sort_values(target)
             ax.errorbar(g[target], g[measure+"_quad"], yerr=g[measure+"_se"],
-                        color=col, fmt=mk+"-", lw=1.5, ms=5.5, capsize=3, elinewidth=1.3)
+                        color=col, fmt=mk+ls, lw=1.5, ms=ms, capsize=3, elinewidth=1.3)
     axes[2].set_xticks([1.0, 1.3, 1.6, 1.9])
-    finish(fig, directory / "fig2_fragility_vs_taustar.png",
-           "Only shared targets are shown.   Bars show one bootstrap SE at fixed packing fractions and pressures.   Lines connect estimates.")
+    handles = [Line2D([], [], color=c, marker=m, lw=1.6, ms=6, label=label)
+               for c, m, label in RULES.values()]
+    handles.insert(2, Line2D([], [], color=MMSD1_STYLE[0], marker=MMSD1_STYLE[1],
+                             ls="--", lw=1.6, ms=5.5, label=MMSD1_STYLE[2]))
+    fig.legend(handles=handles, ncol=4, loc="lower center",
+               bbox_to_anchor=(0.5, 0.05), columnspacing=2.0)
+    fig.text(0.5, 0.019,
+             "Archived shared targets (mmsd=1 ends at 5.3).   Bars show one conditional bootstrap SE at fixed abscissas.",
+             ha="center", va="bottom", fontsize=9.2, color=GRAY)
+    fig.tight_layout(rect=(0, 0.13, 1, 1), w_pad=2)
+    fig.savefig(directory / "fig2_fragility_vs_taustar.png", facecolor="white")
+    plt.close(fig)
 
 
 def controls(points, frag, directory):
@@ -187,7 +205,7 @@ def main():
     pts = retained_points(read("points")).dropna(subset=["log10_tau1"])
     frag, rel = read("fragility"), read("fragility_rel")
     relaxation(primary(pts), primary(frag), args.fig_dir)
-    slopes(primary(frag), primary(rel), args.fig_dir)
+    slopes(primary_and_mmsd(frag), primary_and_mmsd(rel), args.fig_dir)
     controls(pts, frag, args.fig_dir)
     pressure(primary(pts), args.fig_dir)
     print("Regenerated figures 1–4.")

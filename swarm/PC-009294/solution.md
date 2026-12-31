@@ -2,7 +2,7 @@
 
 ## 1. Comparison at equal relaxation time
 
-**Partial result.** In the retained swap Monte Carlo data, the five-point quadratic fit gives *higher* packing-fraction slopes for both planar fractions at $\log_{10}\tau_\alpha^*=5.5$ (time in sweeps). At 50% confinement even the sign depends on the slope estimator. At 80% the increase varies substantially in magnitude. The data do not establish that both rules are in the activated regime, so the question about that regime remains open.
+**Partial result.** In the retained swap Monte Carlo archive (`mmsd = 0`, equal proposal boxes $\ell_p=\ell_f$), five-point quadratic fits give *higher* packing-fraction and pressure slopes for both planar fractions ($f_P=0.5$ and $0.8$) at $\log_{10}\tau_\alpha^*=5.5$ (time in sweeps). However, the archived two-run control with matched-displacement planar steps (`mmsd = 1`, $\ell_p=\sqrt{3/2}\,\ell_f$, $f_P=0.5$, stopping at $\phi=0.585$) gives *lower* quadratic $m_\phi$ than unrestricted motion at $\log_{10}\tau_\alpha^*=5.0$ and $5.3$ (while keeping $m_Z$ higher). A separate five-seed paired follow-up extending `mmsd = 1` to $\phi=0.595$ (§4.3) resolves that archived reduction as upper-window truncation plus two-run scatter: on the shared six-point grid through $\phi=0.595$, both step rules agree within uncertainty and give higher slopes than unrestricted motion through $5.7$. Even so, finite-time slopes remain sensitive to the upper density window, estimator choice, and endpoint preparation/pressure fluctuations, and the data do not establish that both dynamics have reached the activated regime. The activated-regime sign remains open.
 
 Write $y=\log_{10}\tau_\alpha$, $t^*=\log_{10}\tau_\alpha^*$ and $y(\phi_g)=t^*$. The requested measure is
 
@@ -11,7 +11,9 @@ m_\phi=\left.\frac{d y}{d(\phi/\phi_g)}\right|_{\phi=\phi_g}
        =\phi_g\,y'(\phi_g).
 $$
 
-The table compares the same $t^*=5.5$ for $N=512$ with all particles eligible to swap ($f_R=0$). The fraction constrained to random planes is $f_P$. The pressure-based slope $m_Z$ uses $Z=P/(\rho k_B T)$ in place of $\phi$. Parentheses show changes relative to $f_P=0$, computed before rounding. The errors are **conditional bootstrap standard errors** (§3).
+### Primary archived comparison at $t^* = 5.5$ (`mmsd = 0`)
+
+The table compares the same $t^*=5.5$ for $N=512$ with all particles eligible to swap ($f_R=0$) and equal proposal box widths ($\ell_p=\ell_f$, `mmsd = 0`). The fraction constrained to random planes is $f_P$. The pressure-based slope $m_Z$ uses $Z=P/(\rho k_B T)$ in place of $\phi$. Parentheses show changes relative to $f_P=0$, computed before rounding. The errors are **conditional bootstrap standard errors** (§3).
 
 | $f_P$ | $\phi_g$ PCHIP | $\phi_g$ quadratic | $m_\phi$ quadratic | $m_Z$ quadratic | $m_{Z_b}$ quadratic |
 |---:|---:|---:|---:|---:|---:|
@@ -19,7 +21,21 @@ The table compares the same $t^*=5.5$ for $N=512$ with all particles eligible to
 | 0.5 | 0.5859 | 0.5868 | 21.01 ± 0.81 (+10.5%) | 4.44 ± 0.21 (+26.5%) | 4.69 ± 0.22 (+24.1%) |
 | 0.8 | 0.5668 | 0.5659 | 21.63 ± 0.40 (+13.7%) | 5.08 ± 0.12 (+44.6%) | 5.38 ± 0.12 (+42.5%) |
 
-The packing-slope differences are $+1.99\pm0.90$ and $+2.61\pm0.57$. For the contact-based pressure slope they are $+0.93\pm0.23$ and $+1.57\pm0.16$. These difference errors use quadrature assuming independent estimates. These errors do not cover the sensitivity to preparation and fit choice. In particular, substituting each of two longer-prepared trajectories at $\phi=0.628$ separately gives unrestricted $m_Z$ values on opposite sides of the 50% estimate (§2).
+The packing-slope differences are $+1.99\pm0.90$ and $+2.61\pm0.57$. For the contact-based pressure slope they are $+0.93\pm0.23$ and $+1.57\pm0.16$. These difference errors use quadrature assuming independent estimates. These errors do not cover the sensitivity to preparation and fit choice. In particular, at 50% confinement the two-point packing secant at $5.5$ is slightly lower than unrestricted ($18.91$ vs $19.24$, difference $-0.32\pm2.89$), and substituting each of two longer-prepared trajectories at $\phi=0.628$ separately gives unrestricted $m_Z$ values on opposite sides of the 50% estimate (§2).
+
+### Matched-displacement planar-step control (`mmsd = 1`, $f_P = 0.5$)
+
+In the archived pool, the swap-enabled control with $\ell_p=\sqrt{3/2}\,\ell_f$ (`mmsd = 1`, matching single-step proposal mean squared displacement between planar and free particles) contains two runs per density on $\phi\in\{0.500,0.530,0.550,0.570,0.585\}$, ending at $\log_{10}\tau_\alpha=5.3550$ without bracketing $5.5$ or $5.7$. Across its shared upper targets $t^*=5.0$ and $5.3$, the archived `mmsd = 1` control gives *lower* quadratic $m_\phi$ than unrestricted motion, whereas its pressure slopes remain higher:
+
+| Rule ($N=512$, $f_R=0$) | $m_\phi$ at $5.0$ | $m_Z$ at $5.0$ | $m_\phi$ at $5.3$ | $m_Z$ at $5.3$ | $m_\phi$ at $5.5$ | $m_Z$ at $5.5$ |
+|---|---:|---:|---:|---:|---:|---:|
+| Unrestricted ($f_P=0$, archive) | 15.80 ± 0.28 | 3.02 ± 0.04 | 17.77 ± 0.39 | 3.31 ± 0.08 | 19.02 ± 0.41 | 3.51 ± 0.10 |
+| $f_P=0.5$, equal step (`mmsd = 0`, archive) | 17.28 ± 0.46 (+9.4%) | 3.77 ± 0.09 (+24.9%) | 19.57 ± 0.69 (+10.1%) | 4.17 ± 0.16 (+25.8%) | 21.01 ± 0.81 (+10.5%) | 4.44 ± 0.21 (+26.5%) |
+| $f_P=0.5$, scaled step (`mmsd = 1`, archive, $\phi\le0.585$) | 15.02 ± 0.22 (−4.9%) | 3.52 ± 0.05 (+16.8%) | 16.62 ± 0.28 (−6.5%) | 3.93 ± 0.08 (+18.6%) | — | — |
+| $f_P=0.5$, equal step (`mmsd = 0`, new 5-seed paired) | 17.73 ± 0.42 (+12.2%) | 4.03 ± 0.09 (+33.5%) | 20.38 ± 0.51 (+14.7%) | 4.69 ± 0.13 (+41.4%) | 22.02 ± 0.64 (+15.8%) | 5.12 ± 0.17 (+45.8%) |
+| $f_P=0.5$, scaled step (`mmsd = 1`, new 5-seed paired) | 17.62 ± 0.29 (+11.5%) | 4.08 ± 0.07 (+35.4%) | 20.29 ± 0.39 (+14.2%) | 4.77 ± 0.10 (+43.9%) | 21.94 ± 0.48 (+15.4%) | 5.22 ± 0.13 (+48.7%) |
+
+On the archived relative clock $\log_{10}(\tau_\alpha/\tau_0)^*=1.9$, `mmsd = 1` likewise drops below unrestricted ($12.28\pm0.26$ vs $14.02\pm0.45$, $-12.4\%$). As shown in the separate 60-trajectory paired check (§4.3), this archived reduction disappears once `mmsd = 1` is extended to $\phi=0.595$ with five paired seeds: on the shared six-point grid, `mmsd = 1` and `mmsd = 0` agree within statistical error (paired seed difference $-0.11\pm0.99$ at $5.5$) and both exceed unrestricted motion at $5.0, 5.3, 5.5, 5.7$ and at relative target $1.9$ ($15.47\pm0.38$ and $15.50\pm0.51$ vs $14.02\pm0.45$).
 
 A shift to smaller $\phi_g$ can coexist with an increase in $m_\phi$. Likewise, for an exact smooth equation of state, $m_Z=m_\phi Z_g/[\phi_g Z'(\phi_g)]$. Different $\phi_g$ values change this conversion factor. Here we fit $y$ separately against each coordinate, so the fitted slopes need not obey this identity exactly. $Z_b$ uses the approximate Boublík–Mansoori–Carnahan–Starling–Leland (BMCSL) equation of state as a sensitivity check. Neither pressure measure replaces the packing slope in the question.
 
@@ -70,9 +86,9 @@ Each new run supplies just 30 structural snapshots. The seeds and production len
 
 ## 3. Model, measurements and error calculation
 
-**Common rules.** The primary sample uses stratified quantiles of $p(\sigma)\propto\sigma^{-3}$ with support ratio 0.44889, mean diameter one and relative width about 0.23, in a 3D periodic cube. One sweep is $N$ attempts. With probability 0.20 two distinct, uniformly chosen labels attempt to exchange diameters without exchanging centers. Otherwise a random label proposes a local displacement. Free particles use three independent uniform components in $[-\ell/2,\ell/2]$. Constrained particles use two such components in an orthonormal basis of their fixed plane. Normals are isotropic, and the selected labels and normals stay fixed through swaps. Both types use the same $\ell$ within a run, tuned to about 75% overall translation acceptance.
+**Common rules.** The primary sample uses stratified quantiles of $p(\sigma)\propto\sigma^{-3}$ with support ratio 0.44889, mean diameter one and relative width about 0.23, in a 3D periodic cube. One sweep is $N$ attempts. With probability 0.20 two distinct, uniformly chosen labels attempt to exchange diameters without exchanging centers. Otherwise a random label proposes a local displacement. Free particles use three independent uniform components in $[-\ell_f/2,\ell_f/2]$. Constrained particles use two uniform components in $[-\ell_p/2,\ell_p/2]$ in an orthonormal basis of their fixed plane. Normals are isotropic, and the selected labels and normals stay fixed through swaps. In the primary equal-box rule (`mmsd = 0`), $\ell_p=\ell_f$. In the matched-displacement rule (`mmsd = 1`), $\ell_p=\sqrt{3/2}\,\ell_f$, equalizing the single-attempt proposed mean squared displacement $\ell_f^2/4$ of free and planar particles. In both rules $\ell_f$ is tuned during the 5,000-sweep tuning stage to about 75% overall translation acceptance, after which step sizes remain fixed during production.
 
-Reject overlaps. For fixed labels, normals and step size, reversing a translation changes the sign of its components and a swap is its own inverse. Thus both production rules preserve the same uniform hard-sphere measure on allowed positions and diameter permutations. This stationarity argument does not certify equilibration of any finite trajectory.
+Reject overlaps. For fixed labels, normals and step sizes, reversing a translation changes the sign of its components and a swap is its own inverse. Thus both planar step rules and the unrestricted rule preserve the exact same uniform hard-sphere equilibrium measure on allowed positions and diameter permutations. This stationarity argument does not certify equilibration of any finite trajectory.
 
 **Relaxation time.** The self-intermediate scattering function $F_s(k,t)$ is the particle and time-origin average of $\cos[\mathbf k\cdot(\mathbf r_i(t_0+t)-\mathbf r_i(t_0))]$, averaged over 12 periodic wavevectors closest in magnitude to the common target $k_1=2\pi/\langle\sigma\rangle$. The finite box makes the mean magnitude slightly density dependent (6.237–6.330 for the 21 primary groups). The multi-tau output pools $F_s$ at each lag by origin count. The code caps the number of samples within each half at short lags, so the available origins need not span the whole run. We fit the stretched exponential $\exp[-(t/\tau_\alpha)^\beta]$ over the decay (normally $0.02\le F_s\le0.96$), requiring an observed minimum at most 0.42. All 73 retained fits reach below $1/e$ and have a corresponding first crossing interpolated linearly in $\log t$. Half-run traces are averaged over contributing runs at each lag.
 
@@ -98,23 +114,23 @@ These errors hold the abscissas fixed. They omit pressure uncertainty, pressure�
 
 ### 4.1 Reference time
 
-All entries below use the same primary rules and quadratic procedure. In each set of three the order is $f_P=0,0.5,0.8$.
+All entries below use the archived $N=512$, $f_R=0$ curves and five-point quadratic procedure, including the archived `mmsd = 1` control at $f_P=0.5$ where it brackets the target.
 
-| $t^*$ | $m_\phi(0)$ | $m_\phi(0.5)$ | $m_\phi(0.8)$ | $m_Z(0)$ | $m_Z(0.5)$ | $m_Z(0.8)$ |
-|---:|---:|---:|---:|---:|---:|---:|
-| 4.5 | 12.06 ± 0.10 | 13.33 ± 0.26 | 12.64 ± 0.20 | 2.55 ± 0.02 | 3.23 ± 0.05 | 3.21 ± 0.04 |
-| 5.0 | 15.80 ± 0.28 | 17.28 ± 0.46 | 17.77 ± 0.26 | 3.02 ± 0.04 | 3.77 ± 0.09 | 4.29 ± 0.06 |
-| 5.3 | 17.77 ± 0.39 | 19.57 ± 0.69 | 20.14 ± 0.36 | 3.31 ± 0.08 | 4.17 ± 0.16 | 4.76 ± 0.10 |
-| 5.5 | 19.02 ± 0.41 | 21.01 ± 0.81 | 21.63 ± 0.40 | 3.51 ± 0.10 | 4.44 ± 0.21 | 5.08 ± 0.12 |
-| 5.7 | 20.22 ± 0.49 | 22.39 ± 0.92 | 23.06 ± 0.45 | 3.71 ± 0.13 | 4.72 ± 0.26 | 5.40 ± 0.14 |
+| $t^*$ | $m_\phi(0)$ | $m_\phi(0.5,\text{eq})$ | $m_\phi(0.5,\text{scaled})$ | $m_\phi(0.8)$ | $m_Z(0)$ | $m_Z(0.5,\text{eq})$ | $m_Z(0.5,\text{scaled})$ | $m_Z(0.8)$ |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 4.5 | 12.06 ± 0.10 | 13.33 ± 0.26 | 12.11 ± 0.11 | 12.64 ± 0.20 | 2.55 ± 0.02 | 3.23 ± 0.05 | 2.86 ± 0.02 | 3.21 ± 0.04 |
+| 5.0 | 15.80 ± 0.28 | 17.28 ± 0.46 | 15.02 ± 0.22 | 17.77 ± 0.26 | 3.02 ± 0.04 | 3.77 ± 0.09 | 3.52 ± 0.05 | 4.29 ± 0.06 |
+| 5.3 | 17.77 ± 0.39 | 19.57 ± 0.69 | 16.62 ± 0.28 | 20.14 ± 0.36 | 3.31 ± 0.08 | 4.17 ± 0.16 | 3.93 ± 0.08 | 4.76 ± 0.10 |
+| 5.5 | 19.02 ± 0.41 | 21.01 ± 0.81 | — | 21.63 ± 0.40 | 3.51 ± 0.10 | 4.44 ± 0.21 | — | 5.08 ± 0.12 |
+| 5.7 | 20.22 ± 0.49 | 22.39 ± 0.92 | — | 23.06 ± 0.45 | 3.71 ± 0.13 | 4.72 ± 0.26 | — | 5.40 ± 0.14 |
 
-At $5.7$ the packing changes are +10.7% and +14.0%, and the contact-pressure changes are +27.1% and +45.6%. The corresponding BMCSL slopes are 4.02, 5.00 (+24.6%) and 5.78 (+44.0%). The unrestricted $k_2$ time reaches only 5.556 in log units, so there is no $k_2$ comparison at 5.7.
+At $5.7$ the archived `mmsd = 0` packing changes are +10.7% and +14.0%, and the contact-pressure changes are +27.1% and +45.6%. The corresponding BMCSL slopes are 4.02, 5.00 (+24.6%) and 5.78 (+44.0%). The unrestricted $k_2$ time reaches only 5.556 in log units, so there is no $k_2$ comparison at 5.7.
 
-![Conditional slope errors over the available reference times](figures/fig2_fragility_vs_taustar.png)
+![Conditional slope errors over the available archived reference times, including mmsd=1](figures/fig2_fragility_vs_taustar.png)
 
 ### 4.2 Estimator and time definition
 
-| Method at $t^*=5.5$ | $m_\phi(0)$ | $m_\phi(0.5)$ | $m_\phi(0.8)$ | $m_Z(0)$ | $m_Z(0.5)$ | $m_Z(0.8)$ |
+| Method at $t^*=5.5$ (`mmsd = 0`) | $m_\phi(0)$ | $m_\phi(0.5)$ | $m_\phi(0.8)$ | $m_Z(0)$ | $m_Z(0.5)$ | $m_Z(0.8)$ |
 |---|---:|---:|---:|---:|---:|---:|
 | Five-point quadratic | 19.02 | 21.01 | 21.63 | 3.51 | 4.44 | 5.08 |
 | Four-point quadratic | 20.00 | 21.14 | 24.00 | 3.69 | 4.17 | 5.51 |
@@ -124,13 +140,57 @@ At $5.7$ the packing changes are +10.7% and +14.0%, and the contact-pressure cha
 | Direct $1/e$ time, five points | 18.91 | 20.55 | 21.00 | 3.49 | 4.34 | 4.92 |
 | $k_2$ target 7.3, five points | 20.10 | 22.02 | 23.23 | 3.69 | 4.66 | 5.46 |
 
-At 50% confinement the two-point estimate gives a small decrease in both measures. Repeating the bracket selection in every bootstrap draw gives packing secants of $19.24\pm0.79$, $18.91\pm2.78$ and $27.57\pm1.40$. The first difference, $-0.32\pm2.89$ before rounding the individual estimates, is too uncertain to resolve a drop. For the PCHIP derivative the same difference is $+0.58\pm1.84$. The five-point fit samples a wider range of curvature. At 80% confinement the last interval is particularly steep. The [sensitivity table](data/summary_sensitivity.csv) collects these correlated checks.
+At 50% confinement the archived two-point estimate gives a small decrease in both measures. Repeating the bracket selection in every bootstrap draw gives packing secants of $19.24\pm0.79$, $18.91\pm2.78$ and $27.57\pm1.40$. The first difference, $-0.32\pm2.89$ before rounding the individual estimates, is too uncertain to resolve a drop. For the PCHIP derivative the same difference is $+0.58\pm1.84$. The five-point fit samples a wider range of curvature. At 80% confinement the last interval is particularly steep. The [sensitivity table](data/summary_sensitivity.csv) collects these correlated checks, including `mmsd = 1` at $5.0$ and $5.3$.
 
-As a check on density-dependent step tuning, define $\tau_0=6/[k_{\rm eff}^2\,\mathrm{MSD}(1)]$ using the one-sweep mean squared displacement. Fitting $\log_{10}(\tau_\alpha/\tau_0)$ at a **common relative target of 1.9** gives packing slopes 14.02, 14.72 and 14.13 and pressure slopes 2.63, 3.13 and 3.38. The largest unrestricted value is 2.009, so a comparison to unrestricted motion at 2.1 has been removed. This proxy changes the reference state and the time variable.
+As a check on density-dependent step tuning, define $\tau_0=6/[k_{\rm eff}^2\,\mathrm{MSD}(1)]$ using the one-sweep mean squared displacement. Fitting $\log_{10}(\tau_\alpha/\tau_0)$ at a **common relative target of 1.9** gives archived packing slopes $14.02\pm0.45$ ($f_P=0$), $14.72\pm0.59$ ($0.5$, `mmsd = 0`), $12.28\pm0.26$ ($0.5$, `mmsd = 1`, $-12.4\%$), and $14.13\pm0.27$ ($0.8$), and pressure slopes $2.63\pm0.11$, $3.13\pm0.13$, $2.93\pm0.07$ ($+11.3\%$), and $3.38\pm0.06$. The largest unrestricted value is 2.009, so a comparison to unrestricted motion at 2.1 has been removed. This proxy changes the reference state and the time variable.
 
-### 4.3 Scope of the other controls
+### 4.3 Planar step-rule check: `mmsd = 1` versus `mmsd = 0`
 
-The supplementary files retain the other submitted sizes, the uniform diameter distribution, the alternative planar step, and the $f_R=0.63$ and $1$ controls. Restricting swaps changes the kinetic comparison. The smaller data sets and controls do not extend the time range of the primary three-rule comparison. In particular the $N=1000$ data at $5.3$ give packing slopes 17.57 and 17.34 for $f_P=0$ and $0.5$. They do not establish the sign at $5.5$ in the large-system limit.
+Why did the archived `mmsd = 1` control at $f_P=0.5$ give lower quadratic $m_\phi$ than unrestricted motion at $5.0$ ($15.02\pm0.22$ vs $15.80\pm0.28$, $-4.9\%$) and $5.3$ ($16.62\pm0.28$ vs $17.77\pm0.39$, $-6.5\%$), as well as lower PCHIP ($14.44$, $13.73$), secant ($13.85$, $14.15$) and relative-clock ($12.28$ vs $14.02$ at $1.9$) slopes? Inspection of the archived `mmsd = 1` points reveals two limitations:
+
+1. **Truncated upper density window.** Archived `mmsd = 1` stops at $\phi=0.585$ ($\log_{10}\tau_\alpha=5.3550$), omitting $\phi=0.595$. Its five-point quadratic fit at $5.0$ and $5.3$ therefore uses $\{0.500,0.530,0.550,0.570,0.585\}$ rather than $\{0.530,0.550,0.570,0.585,0.595\}$ as in archived `mmsd = 0`. Fitting a quadratic over a lower, broader interval of a curve with growing curvature systematically underestimates the slope near the upper boundary.
+2. **Two-run scatter at $\phi=0.570$–$0.585$.** Archived `mmsd = 1` has only two runs per density (`seeds 30, 31`). Its mean jumped high at $\phi=0.570$ ($4.9908$ vs $4.9259$ for archived `mmsd = 0`) and fell low at $\phi=0.585$ ($5.3550$ vs $5.4704$), making the interval slope $dy/d\phi$ *decrease* with density from $26.68$ on $[0.550,0.570]$ to $24.28$ on $[0.570,0.585]$ while yielding tiny two-run bootstrap SEs ($0.0054$ at both points).
+
+To resolve whether the planar step rule itself changes the slope, I ran a **separate five-seed paired check** (`seeds 2001–2005`, 60 trajectories total in `data/mmsd_check/`, kept separate from the 200-trajectory historical pool) for $N=512$, $f_R=0$, $f_P=0.5$ across all six densities $\phi\in\{0.500,0.530,0.550,0.570,0.585,0.595\}$. At each density and seed, `mmsd = 0` and `mmsd = 1` share the same initial unrestricted-swap equilibrated configuration ($3\times10^4$ to $3.5\times10^5$ preparation sweeps, $\ge 5$ unrestricted relaxation times at every density) and the exact same quenched planar labels and isotropic normals; only the post-assignment step ratio $\ell_p/\ell_f$ differs ($1$ vs $\sqrt{3/2}$, both tuned over $5{,}000$ sweeps to $75\%$ overall acceptance). Production durations match or exceed the archive ($10^5$ to $1.8\times10^6$ sweeps).
+
+| $\phi$ | `mmsd = 0` $y$ (5 runs) | $\tau_{h_2}/\tau_{h_1}$ | `mmsd = 1` $y$ (5 runs) | $\tau_{h_2}/\tau_{h_1}$ | Paired $\Delta y$ (`1 − 0`) | Archived $\Delta y$ (unpaired) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.500 | 3.6368 ± 0.0070 | 1.018 | 3.6378 ± 0.0058 | 0.963 | +0.0011 ± 0.0083 | +0.0095 |
+| 0.530 | 4.0785 ± 0.0033 | 1.001 | 4.0860 ± 0.0066 | 0.976 | +0.0077 ± 0.0105 | +0.0289 |
+| 0.550 | 4.4433 ± 0.0130 | 1.047 | 4.4582 ± 0.0072 | 1.077 | +0.0149 ± 0.0136 | +0.0156 |
+| 0.570 | 4.9171 ± 0.0072 | 1.093 | 4.9072 ± 0.0133 | 0.846 | −0.0097 ± 0.0167 | +0.0649 |
+| 0.585 | 5.3961 ± 0.0080 | 0.936 | 5.4064 ± 0.0262 | 0.946 | +0.0113 ± 0.0323 | −0.1154 |
+| 0.595 | 5.8321 ± 0.0313 | 0.861 | 5.8295 ± 0.0213 | 1.091 | −0.0049 ± 0.0562 | — |
+
+In the paired runs, tuning $\ell_p=\sqrt{3/2}\,\ell_f$ to 75% overall acceptance reduces $\ell_f$ by a nearly constant factor $0.91\text{–}0.92$ and increases $\ell_p$ by $1.11\text{–}1.13$ across density. Free particles slow slightly ($\Delta\log_{10}\tau_{\rm free}\approx+0.007\text{ to }+0.029$) while overall $\log_{10}\tau_\alpha$ shifts by at most $0.015$ decades, consistent with zero at all six densities (within $1.1\,\text{SE}$) and showing no concave-down kink at $\phi=0.585$. Both new curves cleanly bracket $t^*=5.5$ and $5.7$.
+
+The table below isolates the effect of window truncation and step rule on five-point quadratic $m_\phi$ and $m_Z$ (percentages relative to archived unrestricted $f_P=0$):
+
+| Series ($f_P=0.5$ unless noted) | Grid | $m_\phi(5.0)$ | $m_\phi(5.3)$ | $m_\phi(5.5)$ | $m_\phi(5.7)$ | $m_Z(5.5)$ |
+|---|---|---:|---:|---:|---:|---:|
+| Unrestricted ($f_P=0$, archive) | 0.48–0.628 | 15.80 ± 0.28 | 17.77 ± 0.39 | 19.02 ± 0.41 | 20.22 ± 0.49 | 3.51 ± 0.10 |
+| Archive `mmsd = 0` | 0.46–0.595 | 17.28 ± 0.46 | 19.57 ± 0.69 | 21.01 ± 0.81 | 22.39 ± 0.92 | 4.44 ± 0.21 |
+| Archive `mmsd = 1` | 0.50–0.585 | 15.02 ± 0.22 | 16.62 ± 0.28 | — | — | — |
+| Archive `mmsd = 1` + new $\phi=0.595$ | 0.50–0.595 | 16.80 ± 0.31 | 19.14 ± 0.39 | 20.60 ± 0.50 | 22.00 ± 0.55 | 4.86 ± 0.12 |
+| New paired `mmsd = 0` (5 runs/pt) | 0.50–0.595 | 17.73 ± 0.42 | 20.38 ± 0.51 | 22.02 ± 0.64 | 23.59 ± 0.68 | 5.12 ± 0.17 |
+| New paired `mmsd = 1` (5 runs/pt) | 0.50–0.595 | 17.62 ± 0.29 | 20.29 ± 0.39 | 21.94 ± 0.48 | 23.52 ± 0.51 | 5.22 ± 0.13 |
+| New paired `mmsd = 0`, truncated | 0.50–0.585 | 15.82 ± 0.18 | 17.59 ± 0.23 | — | — | — |
+| New paired `mmsd = 1`, truncated | 0.50–0.585 | 15.71 ± 0.35 | 17.46 ± 0.43 | — | — | — |
+
+Three findings resolve the step-rule discrepancy:
+- **No reduction under `mmsd = 1` on the shared grid.** Across all five individual seeds (`2001–2005`), `mmsd = 1` gives higher $m_\phi$ than unrestricted motion at $5.0$ ($17.19\text{–}18.38$), $5.3$ ($19.77\text{–}21.33$), $5.5$ ($21.35\text{–}23.14$), and $5.7$ ($22.86\text{–}24.86$). Paired seed-by-seed differences $m_\phi(\text{mmsd}=1)-m_\phi(\text{mmsd}=0)$ are $-0.14\pm0.64$ at $5.0$, $-0.12\pm0.86$ at $5.3$, $-0.11\pm0.99$ at $5.5$, and $-0.10\pm1.10$ at $5.7$ (using run-dispersion SEs on the pooled curves gives $22.02\pm0.73$ vs $21.94\pm0.53$ at $5.5$). PCHIP and bracketing secants at $5.5$ also exceed unrestricted for both new curves (`mmsd = 0`: $24.18$ and $25.61$; `mmsd = 1`: $23.61$ and $24.84$, vs $19.17$ and $19.24$), as do the relative-clock slopes at $1.9$ ($15.50\pm0.51$ and $15.47\pm0.38$ vs $14.02\pm0.45$).
+- **Window truncation accounts for most of the drop.** Dropping $\phi=0.595$ from the *same* new five-seed data depresses five-point quadratic $m_\phi$ by $1.9\text{–}2.8$ units ($17.73\to15.82$ and $20.38\to17.59$ for `mmsd = 0`, dipping below unrestricted $17.77$ at $5.3$; $17.62\to15.71$ and $20.29\to17.46$ for `mmsd = 1`, dipping below unrestricted at both $5.0$ and $5.3$). Conversely, appending only the new pooled $\phi=0.595$ point to the five archived `mmsd = 1` points immediately lifts quadratic $m_\phi$ above unrestricted ($16.80$ at $5.0$, $19.14$ at $5.3$, $20.60$ at $5.5$, $22.00$ at $5.7$).
+- **Two-run scatter accounts for the remainder.** The residual gap between archived `mmsd = 1` ($15.02$, $16.62$) and truncated new `mmsd = 1` ($15.71$, $17.46$) reflects the two-run high/low fluctuation at $\phi=0.570$–$0.585$ in the archive. See [mmsd_points.csv](data/mmsd_points.csv), [mmsd_paired.csv](data/mmsd_paired.csv), [mmsd_slopes.csv](data/mmsd_slopes.csv), and [data/mmsd_check/](data/mmsd_check/).
+
+![Paired step-rule comparison across phi=0.500-0.595](figures/fig6_step_rule_check.png)
+
+### 4.4 Scope of the other controls
+
+The supplementary files retain the other submitted sizes, the uniform diameter distribution, and the $f_R=0.63$ and $1$ controls. Restricting swaps changes the kinetic comparison. The smaller swap-enabled data sets stop at $\phi=0.585$ (for $f_P=0.5$) and $0.615$ (for $f_P=0$), so they do not reach $t^*=5.5$ and experience the same five-point quadratic truncation bias noted in §4.3:
+- At $N=1000$ ($\sigma^{-3}$), quadratic $m_\phi$ at $5.0$ and $5.3$ is $15.62\pm0.07$ vs $15.66\pm0.28$ and $17.34\pm0.09$ vs $17.57\pm0.36$ for $f_P=0.5$ vs $0$, even though the PCHIP derivative ($19.09$ vs $17.14$) and bracketing secant ($17.66$ vs $16.43$) at $5.3$ are higher for $f_P=0.5$ (while $m_Z$ rises from $3.12\pm0.09$ to $4.06\pm0.02$).
+- At $N=256$ ($\sigma^{-3}$), quadratic $m_\phi$ at $5.0$ is lower ($15.19\pm0.32$ vs $16.26\pm0.49$); $f_P=0$ reaches only $\log_{10}\tau_\alpha=5.299$ and does not bracket $5.3$.
+- For $N=512$ with uniform diameters, quadratic $m_\phi$ is slightly higher ($15.80\pm0.07$ vs $15.55\pm0.19$ at $5.0$; $17.60\pm0.08$ vs $17.29\pm0.22$ at $5.3$).
+These two-run controls do not establish the sign at $5.5$ in the large-system limit.
 
 In the separate $f_R=1$ control, every production swap attempt is rejected in both rules. At $5.3$ the quadratic $m_\phi$ decreases from $24.29\pm0.54$ to $20.28\pm0.41$ with 50% confinement. The corresponding secants are closer (24.81 and 23.89). The planar control does not bracket $5.5$, and this control cannot establish the activated-regime sign for the swap-enabled comparison.
 
@@ -148,8 +208,8 @@ In the scenario discussed by [Bouchaud, §§3.2 and 5](https://arxiv.org/html/24
 
 On the seven retained unrestricted points ($0.480\le\phi\le0.628$), the unweighted root mean square residuals in $y$ are 0.0101 for the Vogel–Fulcher–Tammann form $A+B/(\phi_c-\phi)$ and 0.0125 for the mode-coupling form $A-\gamma\log_{10}(\phi_c-\phi)$. The ordering has reversed after the exclusion. The respective pairs are 0.0238 and 0.0261 for $f_P=0.5$, and 0.0333 and 0.0250 for $f_P=0.8$. Such short-range fits do not identify activated relaxation. We do not extrapolate them to assign an activated threshold or a sign to the fragility difference there.
 
-The restricted samples reach the common measured time at smaller $\phi_g$. Within the retained range the swap-enabled slopes show **no consistent reduction** under the planar restriction. Establishing the sign once both rules are demonstrably equilibrated and activated still requires evidence beyond these comparisons.
+The restricted samples reach the common measured time at smaller $\phi_g$. Within the archived swap-enabled dataset, the sign of the packing-slope change at $f_P=0.5$ is **not uniform across controls and estimators**: the archived matched-displacement step control (`mmsd = 1`, ending at $\phi=0.585$) gives lower quadratic $m_\phi$ than unrestricted motion at $5.0$ and $5.3$ (and on the relative clock at $1.9$), the truncated $N=256$ and $N=1000$ controls also lie at or below unrestricted at $5.0$–$5.3$, and the archived two-point secant at $5.5$ dips slightly below unrestricted ($18.91$ vs $19.24$). The separate five-seed paired follow-up (§4.3) resolves the apparent `mmsd = 1` reduction as an artifact of upper-window truncation (omitting $\phi=0.595$) and two-run scatter at $\phi=0.570\text{–}0.585$: on the shared six-point grid through $\phi=0.595$, both equal-box and matched-displacement planar steps yield higher $m_\phi$ and $m_Z$ than unrestricted motion across $t^*=5.0\text{–}5.7$. Nonetheless, finite-time slopes remain sensitive to the upper density cutoff, local fit window, estimator choice, and endpoint preparation/pressure fluctuations. Establishing the sign once both rules are demonstrably equilibrated and activated still requires evidence beyond these finite-time comparisons.
 
 ## 6. Reproduction
 
-See [README.md](README.md) for the commands, [the state points](data/summary_points.csv) for the retained inputs, and the [absolute](data/summary_fragility.csv), [relative](data/summary_fragility_rel.csv) and [model](data/summary_models.csv) tables for unrounded estimates.
+See [README.md](README.md) for the commands, [the state points](data/summary_points.csv) for the retained historical inputs, [the absolute](data/summary_fragility.csv), [relative](data/summary_fragility_rel.csv), [comparison](data/summary_comparisons.csv), [sensitivity](data/summary_sensitivity.csv), and [model](data/summary_models.csv) tables for archived estimates, [endpoint_check.py](endpoint_check.py) for the unrestricted bracket check, and [mmsd_check.py](mmsd_check.py) with [mmsd_points.csv](data/mmsd_points.csv), [mmsd_paired.csv](data/mmsd_paired.csv), and [mmsd_slopes.csv](data/mmsd_slopes.csv) for the paired step-rule check.

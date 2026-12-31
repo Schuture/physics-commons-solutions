@@ -86,7 +86,7 @@ def check_cut(points, original):
                 json.dumps({"phi": 0.638, "eq_sweeps": eq}))
             prefix.with_name(prefix.name + "_dyn.csv").touch()
         assert not load_runs(directory)
-        for stage in ("prod_main", "prod_controls", "prod_fss_dist", "validation"):
+        for stage in ("prod_main", "prod_controls", "prod_fss_dist", "validation", "mmsd_check"):
             tasks = build_tasks(stage, directory)
             assert tasks and all(float(a[a.index("--phi") + 1]) != 0.638 for _, a, _ in tasks)
     print("Retained 78 groups / 200 trajectories, 73 decays / 189 trajectories. Cut guards OK.")
@@ -272,7 +272,7 @@ def pressure_audit(points):
                      "se_uncorrelated": np.linalg.norm(np.r_[a, b]),
                      "se_lower": np.linalg.norm(a-b), "se_upper": np.linalg.norm(a+b)})
     estimates = pd.DataFrame(rows)
-    alternate = read("sensitivity").query("target==5.5 and method=='linear_contact'").sort_values("f_P")
+    alternate = read("sensitivity").query("target==5.5 and mmsd==0 and method=='linear_contact'").sort_values("f_P")
     same(estimates.m_Z_quad, alternate.m_Z)
     return estimates
 
@@ -280,9 +280,17 @@ def pressure_audit(points):
 def check_reports(points, raw, rel, model, paired):
     results = json.loads((HERE / "result.json").read_text())
     assert results["verdict"] == "partial"
-    texts = [(HERE / name).read_text() for name in
-             ("solution.md", "README.md", "issue.md", "RESPONSE.md")]
-    texts.append(results["claim"].replace("+/-", "±"))
+    doc_names = ("solution.md", "README.md", "ISSUE.md", "issue.md")
+    docs = {name: (HERE / name).read_text() for name in doc_names}
+    assert docs["ISSUE.md"] == docs["issue.md"], "ISSUE.md and issue.md must stay synchronized"
+    response_text = (HERE / "RESPONSE.md").read_text()
+    # Guard against stale Round-1 text or withdrawn overbroad claim in main docs.
+    for forbidden in ("21.58", "3.53", "no resolved drop", "no consistent reduction"):
+        for name, text in docs.items():
+            assert forbidden not in text, f"Forbidden stale phrase {forbidden!r} in {name}"
+        assert forbidden not in results["claim"], f"Forbidden stale phrase {forbidden!r} in result.json claim"
+
+    texts = list(docs.values()) + [results["claim"].replace("+/-", "±")]
     main = raw.query("N==512 and dist=='power3' and f_R==0 and mmsd==0 and log10_tau_star==5.5")
     main = main.set_index("f_P")
     assert sorted(main.index) == [0., 0.5, 0.8]
@@ -304,6 +312,22 @@ def check_reports(points, raw, rel, model, paired):
                 assert token in text, token
                 if fp != 0:
                     assert f"{pct:+.1f}%" in text
+    # Verify archived mmsd=1 control is reported in JSON and primary docs.
+    arch_mmsd1 = results["archived_mmsd1_control"]
+    for t_str, t_val in (("5.0", 5.0), ("5.3", 5.3)):
+        r0 = raw.query("N==512 and dist=='power3' and f_R==0 and f_P==0 and mmsd==0 and log10_tau_star==@t_val").iloc[0]
+        r1 = raw.query("N==512 and dist=='power3' and f_R==0 and f_P==0.5 and mmsd==1 and log10_tau_star==@t_val").iloc[0]
+        rec = arch_mmsd1["targets"][t_str]
+        same(rec["m_phi"], round(r1.m_phi_quad, 2))
+        same(rec["m_phi_se"], round(r1.m_phi_se, 2))
+        same(rec["m_phi_pct"], round(100 * (r1.m_phi_quad / r0.m_phi_quad - 1), 1))
+        same(rec["m_Z"], round(r1.m_Z_quad, 2))
+        same(rec["m_Z_se"], round(r1.m_Z_se, 2))
+        same(rec["m_Z_pct"], round(100 * (r1.m_Z_quad / r0.m_Z_quad - 1), 1))
+        tok_phi = f"{r1.m_phi_quad:.2f} ± {r1.m_phi_se:.2f}"
+        for name in ("solution.md", "ISSUE.md", "README.md"):
+            assert tok_phi in docs[name], f"Missing archived mmsd=1 token {tok_phi} in {name}"
+        assert f"{r1.m_phi_quad:.2f}" in response_text
     upper = results["upper_reference"]
     at_upper = raw.query("N==512 and dist=='power3' and f_R==0 and mmsd==0 and log10_tau_star==5.7")
     at_upper = at_upper.sort_values("f_P")
@@ -389,6 +413,67 @@ def check_endpoints(points):
     print("Checked all 72 endpoint rows, including individual pairings and pressure substitutions.")
 
 
+def check_mmsd(points):
+    """Independently reconstruct the paired step-rule check tables and JSON summary."""
+    mpts = pd.read_csv(HERE / "data/mmsd_points.csv", float_precision="round_trip")
+    paired = pd.read_csv(HERE / "data/mmsd_paired.csv", float_precision="round_trip")
+    slopes = pd.read_csv(HERE / "data/mmsd_slopes.csv", float_precision="round_trip")
+    assert not slopes.duplicated(["series", "clock", "target"]).any()
+
+    pooled = {m: mpts.query("profile=='pooled' and mmsd==@m").sort_values("phi") for m in (0, 1)}
+    for m in (0, 1):
+        assert len(pooled[m]) == 6
+        same(pooled[m].phi, [0.50, 0.53, 0.55, 0.57, 0.585, 0.595])
+        assert (pooled[m].n_runs == 5).all()
+        same(pooled[m].aging_ratio, pooled[m].tau_h2 / pooled[m].tau_h1)
+        same(pooled[m].aging_ratio_1e, pooled[m].tau_h2_1e / pooled[m].tau_h1_1e)
+
+    # Check paired means against individual seed differences
+    indiv = paired.loc[~paired.seed.isin(["mean", "se"])]
+    means = paired.loc[paired.seed == "mean"].set_index("phi")
+    for phi, sub in indiv.groupby("phi"):
+        assert len(sub) == 5
+        same(means.loc[phi, "d_log10_tau1"], (sub["y_mmsd1"] - sub["y_mmsd0"]).mean())
+
+    # Independently check quadratic slopes for new_mmsd0, new_mmsd1, and truncated win5 series
+    win5 = [0.50, 0.53, 0.55, 0.57, 0.585]
+    arch_1 = points.query("N==512 and dist=='power3' and f_R==0 and f_P==0.5 and mmsd==1").dropna(subset=["tau1"]).sort_values("phi")
+    series_map = {
+        "new_mmsd0": pooled[0],
+        "new_mmsd1": pooled[1],
+        "new_mmsd0_win5": pooled[0].loc[pooled[0].phi.isin(win5)],
+        "new_mmsd1_win5": pooled[1].loc[pooled[1].phi.isin(win5)],
+        "archive_mmsd1_plus_0.595": pd.concat([arch_1, pooled[1].loc[np.isclose(pooled[1].phi, 0.595)]], ignore_index=True).sort_values("phi"),
+    }
+    checked_rows = 0
+    for name, df_s in series_map.items():
+        for row in slopes.query("series==@name").itertuples():
+            col_y = "log10_tau1" if row.clock == "sweeps" else "log10_tau1_rel"
+            y = df_s[col_y].to_numpy(float)
+            for metric, col_x in (("phi", "phi"), ("Z", "Z_exp"), ("Zb", "Z_BMCSL")):
+                x = df_s[col_x].to_numpy(float)
+                root, slope = direct_fit(x, y, row.target)
+                same(getattr(row, f"m_{metric}_quad"), slope)
+                if metric != "Zb":
+                    same(getattr(row, f"{metric}_g_quad"), root)
+            checked_rows += 1
+
+    # Verify result.json mmsd_check numbers match tables
+    res = json.loads((HERE / "result.json").read_text())["mmsd_check"]
+    assert not res["included_in_primary_pool"]
+    assert res["n_seeds"] == 5 and res["n_trajectories"] == 60
+    for sname in ("new_mmsd0", "new_mmsd1"):
+        for t_str, t_val in (("5.0", 5.0), ("5.3", 5.3), ("5.5", 5.5), ("5.7", 5.7)):
+            row = slopes.query("series==@sname and clock=='sweeps' and target==@t_val").iloc[0]
+            rec = res[sname]["sweeps"][t_str]
+            same(rec["m_phi"], round(float(row.m_phi_quad), 2))
+            same(rec["m_phi_se"], round(float(row.m_phi_se), 2))
+            same(rec["m_Z"], round(float(row.m_Z_quad), 2))
+            same(rec["m_Z_se"], round(float(row.m_Z_se), 2))
+    assert (HERE / "figures" / "fig6_step_rule_check.png").read_bytes().startswith(b"\x89PNG")
+    print(f"Checked paired step-rule tables ({checked_rows} independent slope rows) and JSON summary.")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--original", type=Path, help="optional unfiltered summary_points.csv")
@@ -409,6 +494,8 @@ def main():
     check_reports(pts, raw, rel, read("models"), read("comparisons"))
     if (HERE / "data/endpoint_slopes.csv").exists():
         check_endpoints(pts)
+    if (HERE / "data/mmsd_slopes.csv").exists():
+        check_mmsd(pts)
     print("Revision checks passed.")
 
 

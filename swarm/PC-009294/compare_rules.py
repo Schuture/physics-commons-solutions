@@ -20,23 +20,33 @@ def primary(df):
     ].copy()
 
 
+def primary_and_mmsd(df):
+    return df.loc[
+        (df["N"] == 512) & (df["dist"] == "power3") & (df["f_R"] == 0)
+        & (
+            ((df["mmsd"] == 0) & df["f_P"].isin([0.0, 0.5, 0.8]))
+            | ((df["mmsd"] == 1) & (df["f_P"] == 0.5))
+        )
+    ].copy()
+
+
 def comparisons(raw, relative):
     rows = []
     for clock, frame, target_col, metrics in [
-        ("sweeps", primary(raw), "log10_tau_star", ["phi", "Z", "Zb"]),
-        ("relative", primary(relative), "log10_rel_star", ["phi", "Z"]),
+        ("sweeps", primary_and_mmsd(raw), "log10_tau_star", ["phi", "Z", "Zb"]),
+        ("relative", primary_and_mmsd(relative), "log10_rel_star", ["phi", "Z"]),
     ]:
         suffix = "" if clock == "sweeps" else "_rel"
         for t, sub in frame.groupby(target_col):
-            data = sub.set_index("f_P")
-            if 0.0 not in data.index:
+            data = sub.set_index(["f_P", "mmsd"])
+            if (0.0, 0) not in data.index:
                 continue
-            for fp in (0.5, 0.8):
-                if fp not in data.index:
+            for fp, mmsd in ((0.5, 0), (0.5, 1), (0.8, 0)):
+                if (fp, mmsd) not in data.index:
                     continue
                 for metric in metrics:
                     col = f"m_{metric}{suffix}"
-                    a, b = data.loc[fp], data.loc[0.0]
+                    a, b = data.loc[(fp, mmsd)], data.loc[(0.0, 0)]
                     va, vb = a[col + "_quad"], b[col + "_quad"]
                     sa, sb = a[col + "_se"], b[col + "_se"]
                     if not np.isfinite([va, vb]).all():
@@ -44,9 +54,10 @@ def comparisons(raw, relative):
                     delta = va - vb
                     sd = np.hypot(sa, sb)
                     rows.append({
-                        "clock": clock, "target": t, "f_P": fp, "metric": col,
-                        "baseline": vb, "baseline_se": sb, "restricted": va,
-                        "restricted_se": sa, "difference": delta, "difference_se": sd,
+                        "clock": clock, "target": t, "f_P": fp, "mmsd": mmsd,
+                        "metric": col, "baseline": vb, "baseline_se": sb,
+                        "restricted": va, "restricted_se": sa,
+                        "difference": delta, "difference_se": sd,
                         "percent": 100 * delta / vb,
                         "difference_over_se": delta / sd if sd > 0 else np.nan,
                     })
@@ -56,11 +67,11 @@ def comparisons(raw, relative):
 def sensitivity(points):
     """Use the same crossings and input rows for repeatable estimator checks."""
     rows = []
-    groups = primary(points).dropna(subset=["log10_tau1"]).groupby("f_P")
-    for fp, sub in groups:
+    groups = primary_and_mmsd(points).dropna(subset=["log10_tau1"]).groupby(["f_P", "mmsd"])
+    for (fp, mmsd), sub in groups:
         sub = sub.sort_values("phi").copy()
         sub["h1"], sub["h2"] = np.log10(sub["tau_h1"]), np.log10(sub["tau_h2"])
-        for target in (5.3, 5.5, 5.7):
+        for target in (5.0, 5.3, 5.5, 5.7):
             methods = [
                 # label, time column, number of points, slope method, Z column
                 ("quadratic_5", "log10_tau1", 5, "quad", "Z_exp"),
@@ -75,16 +86,20 @@ def sensitivity(points):
                 ("linear_contact", "log10_tau1", 5, "quad", "Z_lin"),
                 ("quadratic_contact", "log10_tau1", 5, "quad", "Z_quad"),
             ]
-            if fp == 0:
+            if fp == 0 and mmsd == 0:
                 methods.append(("omit_0.628", "log10_tau1", 5, "quad", "Z_exp"))
+            if fp == 0.5 and mmsd == 0:
+                methods.append(("window_0.50_0.585", "log10_tau1", 5, "quad", "Z_exp"))
             for label, time, n, fit, pressure in methods:
                 data = sub.dropna(subset=[time, pressure])
                 if label == "omit_0.628":
                     data = data.loc[data["phi"] < 0.628]
+                elif label == "window_0.50_0.585":
+                    data = data.loc[data["phi"].isin([0.50, 0.53, 0.55, 0.57, 0.585])]
                 if n:
                     near = (data[time] - target).abs().nsmallest(n).index
                     data = data.loc[near].sort_values("phi")
-                row = {"target": target, "f_P": fp, "method": label,
+                row = {"target": target, "f_P": fp, "mmsd": mmsd, "method": label,
                        "time": time, "pressure": pressure, "max_log_time": data[time].max()}
                 for key, column in (("phi", "phi"), ("Z", pressure), ("Zb", "Z_BMCSL")):
                     result = interp_crossing_and_slope(
@@ -113,9 +128,13 @@ def main():
     main = paired.loc[((paired.clock == "sweeps") & (paired.target >= 4.5))
                       | ((paired.clock == "relative") & (paired.target >= 1.6))]
     print(main.round(4).to_string(index=False))
-    print("\nSensitivity at log10(tau*)=5.5. A blank indicates a missing crossing.")
-    focus = variants.loc[variants.target == 5.5]
+    print("\nSensitivity at log10(tau*)=5.5 (mmsd=0). A blank indicates a missing crossing.")
+    focus = variants.loc[(variants.target == 5.5) & (variants.mmsd == 0)]
     print(focus.pivot(index="method", columns="f_P", values=["m_phi", "m_Z"])
+          .round(4).to_string(na_rep="—"))
+    print("\nSensitivity at log10(tau*)=5.3 across mmsd=0 and mmsd=1.")
+    focus53 = variants.loc[variants.target == 5.3]
+    print(focus53.pivot(index="method", columns=["f_P", "mmsd"], values="m_phi")
           .round(4).to_string(na_rep="—"))
     at_ref = primary(raw).query("log10_tau_star == 5.5").set_index("f_P")
     if {0.0, 0.5}.issubset(at_ref.index):

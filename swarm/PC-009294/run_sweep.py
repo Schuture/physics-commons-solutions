@@ -12,6 +12,17 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 VALIDATION_RUNS = [(0.628, 2400000, 2800000, [1001, 1003]),
                    (0.615, 1000000, 1100000, [1002, 1004])]
 
+# Separate paired comparison of matched-displacement (mmsd=1) versus equal-box
+# (mmsd=0) planar steps at f_P=0.5 through phi=0.595. Tuning is 5,000 sweeps.
+MMSD_CHECK_RUNS = [
+    (0.595, 350000, 1800000, [2001, 2002, 2003, 2004, 2005]),
+    (0.585, 250000, 1100000, [2001, 2002, 2003, 2004, 2005]),
+    (0.570, 150000,  500000, [2001, 2002, 2003, 2004, 2005]),
+    (0.550,  80000,  250000, [2001, 2002, 2003, 2004, 2005]),
+    (0.530,  50000,  150000, [2001, 2002, 2003, 2004, 2005]),
+    (0.500,  30000,  100000, [2001, 2002, 2003, 2004, 2005]),
+]
+
 
 def run_one(task):
     exe, args, meta_path = task
@@ -61,6 +72,12 @@ def build_tasks(stage, out_dir, exe="./.tmp/glass-frag/hs_swap"):
         # New runs are a separate sensitivity check, never added to the main pool.
         for phi, eq, prod, seeds in VALIDATION_RUNS:
             add("val", 512, phi, 0.0, 0.0, eq, 5000, prod, seeds)
+
+    elif stage == "mmsd_check":
+        # Separate paired step-rule check for f_P=0.5 (mmsd=0 and mmsd=1).
+        for phi, eq, prod, seeds in MMSD_CHECK_RUNS:
+            add("step0", 512, phi, 0.0, 0.5, eq, 5000, prod, seeds)
+            add("step1", 512, phi, 0.0, 0.5, eq, 5000, prod, seeds, extra=["--planar_match_msd", "1"])
 
     elif stage == "prod_main":
         # Legacy production runs, with the excluded density removed
@@ -158,13 +175,17 @@ def build_tasks(stage, out_dir, exe="./.tmp/glass-frag/hs_swap"):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stage", choices=["validation", "prod_main", "prod_controls", "prod_fss_dist"], required=True)
+    ap.add_argument("--stage", choices=["validation", "mmsd_check", "prod_main", "prod_controls", "prod_fss_dist"], required=True)
     ap.add_argument("--exe", default="./.tmp/glass-frag/hs_swap")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--seeds", help="optional comma-separated seed filter")
     args = ap.parse_args()
 
     tasks = build_tasks(args.stage, args.out_dir, args.exe)
+    if args.seeds:
+        keep_seeds = {int(x) for x in args.seeds.split(",")}
+        tasks = [t for t in tasks if int(t[1][t[1].index("--seed") + 1]) in keep_seeds]
     # Longest first.
     def est_cost(t):
         a = t[1]

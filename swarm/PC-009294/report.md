@@ -1,45 +1,44 @@
-# PC-009294 revision report
+# PC-009294 Round 2 revision report
 
 ## Main result
 
-The revision drops the full unrestricted $\phi=0.638$ group from the submitted summaries. The remaining 78 groups contain 200 trajectories. At $\log_{10}\tau_\alpha^*=5.5$ in sweeps, the quadratic packing slopes for 0%, 50% and 80% planar confinement are 19.02 ± 0.41, 21.01 ± 0.81 and 21.63 ± 0.40. The contact-pressure slopes are 3.51 ± 0.10, 4.44 ± 0.21 (+26.5%) and 5.08 ± 0.12 (+44.6%). Changes use unrounded values. The errors propagate the archived log-time errors with fixed pressure coordinates.
+This revision addresses both open requests from Review Round 2 on **PC-009294** (*Does restricting particle translations reduce the fragility of a model glass former?*):
 
-The five-point fits give higher slopes for the restricted rules. The adjacent packing secants are 19.24, 18.91 and 27.57, so even the sign at 50% confinement depends on the fitted data window. The highest unrestricted log-time in the retained table is 5.734. There is no unrestricted comparison at the clock-normalized target 2.1. On the reduced range the unrestricted VFT fit has a slightly smaller log-time RMSE than the mode-coupling power law (0.0101 versus 0.0125). The fits do not establish activated relaxation.
+1. **Synchronized issue title and body (`ISSUE.md` and `issue.md`).** Replaced all withdrawn pre-exclusion text (`21.58`, `3.53`, `"no resolved drop"`, pre-exclusion MCT-vs-VFT ordering, pooled pilot note) with the post-exclusion results (all seven $\phi=0.638$ trajectories excluded, retaining 78 archived groups / 200 trajectories), updated the title and open-part scope, noted the reversed unrestricted global-fit RMSE ordering (VFT `0.0101` vs mode-coupling `0.0125`), and incorporated the matched-displacement planar-step control (`mmsd = 1`) and its paired resolution directly alongside the main result.
+2. **Matched-displacement planar-step control (`mmsd = 1`, $f_P = 0.5$) and paired resolution.**
+   - **Archived `mmsd = 0` primary comparison ($\log_{10}\tau_\alpha^* = 5.5$, sweeps):** For $f_P = 0, 0.5, 0.8$, five-point quadratic $m_\phi$ is $19.02 \pm 0.41$, $21.01 \pm 0.81$ ($+10.5\%$), and $21.63 \pm 0.40$ ($+13.7\%$); contact-pressure $m_Z$ is $3.51 \pm 0.10$, $4.44 \pm 0.21$ ($+26.5\%$), and $5.08 \pm 0.12$ ($+44.6\%$); BMCSL $m_{Z_b}$ is $3.78$, $4.69$ ($+24.1\%$), and $5.38$ ($+42.5\%$). At $5.7$, $m_\phi = 20.22 \pm 0.49$, $22.39 \pm 0.92$ ($+10.7\%$), and $23.06 \pm 0.45$ ($+14.0\%$), with $m_Z = 3.71 \pm 0.13$, $4.72 \pm 0.26$ ($+27.1\%$), and $5.40 \pm 0.14$ ($+45.6\%$).
+   - **Archived `mmsd = 1` control ($f_P = 0.5$, $\ell_p = \sqrt{3/2}\,\ell_f$, 2 runs/density, $\phi \le 0.585$):** Reported directly next to the main result (`solution.md` §§1, 4.1–4.3, `ISSUE.md`, `README.md`, `result.json`, `summary_comparisons.csv`, `summary_sensitivity.csv`, `fig2_fragility_vs_taustar.png`). It gives *lower* quadratic $m_\phi$ than unrestricted motion at $5.0$ ($15.02 \pm 0.22$ vs $15.80 \pm 0.28$, $-4.9\%$), $5.3$ ($16.62 \pm 0.28$ vs $17.77 \pm 0.39$, $-6.5\%$), and relative target $1.9$ ($12.28 \pm 0.26$ vs $14.02 \pm 0.45$, $-12.4\%$), while keeping contact $m_Z$ higher ($3.52 \pm 0.05$ vs $3.02 \pm 0.04$ [$+16.8\%$]; $3.93 \pm 0.08$ vs $3.31 \pm 0.08$ [$+18.6\%$]). It ends at $\log_{10}\tau_\alpha = 5.355$ and does not bracket $5.5$ or $5.7$.
+   - **Separate five-seed paired step-rule check (`data/mmsd_check/`, `mmsd_check.py`, 60 trajectories, seeds `2001–2005`, kept outside the 200-trajectory archive):** Comparing `mmsd = 0` and `mmsd = 1` at $f_P = 0.5$ across $\phi \in \{0.500, 0.530, 0.550, 0.570, 0.585, 0.595\}$ with shared initial unrestricted-swap equilibrated configurations ($3\times10^4\text{–}3.5\times10^5$ sweeps) and shared quenched plane normals resolves the archived `mmsd = 1` reduction:
+     - Paired log-time shifts $\Delta\log_{10}\tau_\alpha$ (`mmsd = 1` minus `mmsd = 0`) range from $-0.0097 \pm 0.0167$ to $+0.0149 \pm 0.0136$ (and $-0.0049 \pm 0.0562$ at $\phi=0.595$), consistent with zero at all six densities and with no concave-down kink at $\phi=0.585$.
+     - On the common six-point grid through $\phi=0.595$, five-point quadratic $m_\phi$ exceeds unrestricted motion for both rules at $5.0$ ($17.73 \pm 0.42$ and $17.62 \pm 0.29$), $5.3$ ($20.38 \pm 0.51$ and $20.29 \pm 0.39$), $5.5$ ($22.02 \pm 0.64$ and $21.94 \pm 0.48$; $m_Z = 5.12 \pm 0.17$ and $5.22 \pm 0.13$), $5.7$ ($23.59 \pm 0.68$ and $23.52 \pm 0.51$), and relative target $1.9$ ($15.50 \pm 0.51$ and $15.47 \pm 0.38$). Paired seed-by-seed differences $m_\phi(\text{mmsd}=1) - m_\phi(\text{mmsd}=0)$ are $-0.14 \pm 0.64$, $-0.12 \pm 0.86$, $-0.11 \pm 0.99$, and $-0.10 \pm 1.10$.
+     - Truncating these same five-seed curves to the archived `mmsd = 1` grid ($\phi \le 0.585$) drops quadratic $m_\phi$ by $1.9\text{–}2.8$ units (to $15.82$/$17.59$ for `mmsd = 0` and $15.71$/$17.46$ for `mmsd = 1` at $5.0$/$5.3$), while appending only the new pooled $\phi = 0.595$ point to the five archived `mmsd = 1` points lifts quadratic $m_\phi$ above unrestricted ($16.80, 19.14, 20.60, 22.00$). The archived reduction therefore reflects upper-window truncation plus two-run scatter at $\phi = 0.570\text{–}0.585$.
+   - **Revised headline and §5 wording:** Removed the overbroad `"no consistent reduction"` statement from `solution.md` §5 and updated the headline across `ISSUE.md`, `solution.md`, and `README.md` to state clearly that archived controls and estimators do not share a uniform sign, report the paired resolution, and highlight remaining sensitivities (density range, fit window, estimator choice, and unrestricted endpoint preparation/pressure check in `data/endpoint/`).
 
-## Check of the retained bracket
+## Reproduction and verification
 
-I generated additional unrestricted Monte Carlo data at the bracketing densities, kept separate from the 200 historical trajectories. At $\phi=0.615$ the preparation lasted 1 million sweeps. Seeds 1002 and 1004 had half-run time ratios of 1.002 and 1.536. At $\phi=0.628$ the preparation lasted 2.4 million sweeps. Seed 1001 had a ratio of 1.496, and replacing only that point gives an unrestricted $m_\phi=19.73$ and $m_Z=4.58$. The latter exceeds the archived estimate of 4.44 for 50% confinement. With this run's new log-time alone the pressure slope is 3.69, and with its pressure alone it is 4.40. Seed 1003 at the same density and duration gives a half-run ratio of 0.967 and a pressure slope of 3.68.
-
-Pooling the two new runs at each density and replacing both bracket points yields $m_\phi=19.41$ and $m_Z=4.11$. Across the four possible single-run pairings the packing slopes span 18.98–19.74 and pressure slopes span 3.62–4.58. The pressure ordering is sensitive to the input at the upper bracket. The new pooled second-to-first half ratios at the two densities are 1.224 and 1.186 from fitted times and 1.196 and 1.060 from direct 1/e crossings. The different durations and seeds leave stochastic variation confounded with preparation.
-
-## Reproduction and checks
-
-Run in the revised folder.
+Run in the submission directory:
 
 ```bash
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 python3 analyze.py
 python3 compare_rules.py
 python3 plot_results.py
+python3 endpoint_check.py
+python3 mmsd_check.py
 python3 verify.py --write-errors
 python3 verify.py
-python3 endpoint_check.py
 python3 endpoint_check.py --check
+python3 mmsd_check.py --check
 ```
 
-The archived group means and estimated standard errors in `data/summary_points.csv` are the historical inputs. The initial release included no per-run decay files for those groups. The original table can optionally be supplied to `verify.py --original PATH_TO_TABLE`. The check confirms that exactly one row and seven runs were removed, independently evaluates the fitted roots and derivatives, and checks the pressure model, residuals and reported numbers. The independent 20,000-draw error calculation and first-order propagation are compared with the 400-draw results in `data/summary_errors.csv`. A separate calculation in `data/summary_pressure_errors.csv` uses the linear contact estimator, the one with archived pressure standard errors.
-
-The endpoint check uses the raw lag and structure summaries in `data/endpoint/`. The README gives the simulation commands. The independent polynomial check covers all 72 endpoint rows, including one pressure-only substitution at 5.7 where the quadratic has no in-range crossing. A separate replay starting with the unfiltered archive and the four new run outputs reproduced all ten analysis CSVs and five figures byte for byte.
-
-The platform's `python3 check.py submission` reports `format ok`. The numerical checks are separate.
+`verify.py` verifies the SHA-256 of the retained point table, cut guards across all `run_sweep.py` stages, BMCSL pressure and $k$-shell geometry, independent quadratic/root checks on all 64 absolute and 53 relative fragility rows, 20,000-draw and linearized error audits, synchronized `ISSUE.md`/`issue.md` with stale-phrase guards, all 72 endpoint rows, and 29 independent paired step-rule slope rows plus `result.json`.
 
 ## Sources and tools
 
-- The supplied PC-009294 problem statement, submitted issue, numbered review, simulation and analysis source, and group summaries.
-- [Gavazzoni, Brito & Wyart, Testing theories of the glass transition with the same liquid, but many kinetic rules](https://arxiv.org/pdf/2308.00196), especially Fig. 2 and Appendices A and B, for the kinetic rules, finite-range curves and operational reference time.
-- [Bouchaud, Why is the Dynamics of Glasses Super-Arrhenius?](https://arxiv.org/html/2402.01883v1), §§3.2 and 5, for the proposed asymptotic change in fragility.
-- Python 3.10.19, NumPy 2.2.6, SciPy 1.15.3, pandas 2.3.3, Matplotlib 3.10.8 and GNU C++ 11.4.0. The statistical computations are single-threaded.
+- [Gavazzoni, Brito & Wyart, Testing theories of the glass transition with the same liquid, but many kinetic rules](https://arxiv.org/pdf/2308.00196) (Fig. 2 and Appendices A–B).
+- [Bouchaud, Why is the Dynamics of Glasses Super-Arrhenius?](https://arxiv.org/html/2402.01883v1) (§§3.2 and 5).
+- Python 3.10.19, NumPy 2.2.6, SciPy 1.15.3, pandas 2.3.3, Matplotlib 3.10.8, GNU C++ (`g++ -O3 -march=native -std=c++17`).
 
 ## What remains open
 
-The problem asks for the sign of the packing-slope change at a common long time **after both rules reach the activated regime**. The present evidence is restricted to finite times, sparse densities and a particular acceptance-tuned clock. Preparation bias, the choice of local fit, and pressure uncertainty can exceed the conditional errors. Evidence for equilibration and activation for both rules at the same deeper reference is still needed.
+The problem asks for the sign of $d\log_{10}\tau_\alpha / d(\phi/\phi_g)$ at a common large reference $\tau_\alpha$ **once both rules reach the activated regime**. Present evidence remains limited to finite times ($\log_{10}\tau_\alpha \le 5.734$ for unrestricted motion), sparse density grids, and acceptance-tuned clocks. Determining the fragility sign after demonstrating equilibration and activated dynamics for both rules at a deeper reference time remains open.
