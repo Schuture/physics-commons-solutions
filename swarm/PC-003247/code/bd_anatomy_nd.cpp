@@ -115,12 +115,12 @@ template<int D>
 struct SimND {
     using Vec = std::array<double, D>;
     int N;
-    double rho, phi, T, L, invL, dt;
+    double rho, phi, T, L, halfL, invL, dt;
     std::string mode; // "wca" or "hs"
     int n_exp;
     double rcut, rcut2, rskin, rlist, rlist2;
     std::vector<Vec> pos, pos_ref, force;
-    std::vector<std::vector<int>> nlist;
+    std::vector<std::vector<int>> nlist, nlist_half;
     std::mt19937_64 rng;
     std::normal_distribution<double> N01;
     std::uniform_real_distribution<double> U01;
@@ -129,37 +129,48 @@ struct SimND {
     double c_dr = 0.005, c_rmax = 0.0;
     std::vector<double> cprime_tab;
     double r_ceff_cut = 1.5;
+    std::vector<Vec> pos_ref_feff;
+    std::vector<std::vector<int>> nlist_feff;
+    double rskin_feff = 0.16;
+    bool feff_nl_ready = false;
 
     SimND(int N_, double phi_, double T_, double dt_, std::string mode_, int n_exp_, uint64_t seed)
         : N(N_), phi(phi_), T(T_), dt(dt_), mode(mode_), n_exp(n_exp_), rng(seed), N01(0.0, 1.0), U01(0.0, 1.0) {
         double v_sphere = unit_sphere_vol(D) * std::pow(0.5, D);
         rho = phi / v_sphere;
         L = std::pow((double)N / rho, 1.0 / D);
+        halfL = 0.5 * L;
         invL = 1.0 / L;
         rcut = (mode == "wca") ? std::pow(2.0, 1.0 / n_exp) : 1.0;
         rcut2 = rcut * rcut;
-        rskin = std::min(0.35, std::max(0.15, 0.48 * L - rcut));
+        double rskin_cap = (D >= 5) ? 0.14 : 0.25;
+        rskin = std::min(rskin_cap, std::max(0.10, 0.48 * L - rcut));
         rlist = rcut + rskin;
         rlist2 = rlist * rlist;
         pos.resize(N);
         pos_ref.resize(N);
         force.resize(N);
         nlist.resize(N);
+        nlist_half.resize(N);
     }
 
     inline double min_img(double dx) const {
-        return dx - L * std::round(dx * invL);
+        if (dx > halfL) dx -= L;
+        else if (dx < -halfL) dx += L;
+        return dx;
     }
 
     inline void wrap_pos(Vec& p) const {
         for (int a = 0; a < D; ++a) {
-            p[a] -= L * std::floor(p[a] * invL);
+            while (p[a] >= L) p[a] -= L;
+            while (p[a] < 0.0) p[a] += L;
         }
     }
 
     void build_nlist() {
         for (int i = 0; i < N; ++i) {
             nlist[i].clear();
+            nlist_half[i].clear();
             pos_ref[i] = pos[i];
         }
         for (int i = 0; i < N; ++i) {
@@ -172,6 +183,7 @@ struct SimND {
                 if (r2 < rlist2) {
                     nlist[i].push_back(j);
                     nlist[j].push_back(i);
+                    nlist_half[i].push_back(j);
                 }
             }
         }
@@ -179,7 +191,8 @@ struct SimND {
 
     void check_nlist() {
         double maxd2 = 0.0;
-        double thresh = 0.25 * rskin * rskin;
+        double safe_skin = std::max(0.04, rskin - 0.02);
+        double thresh = 0.25 * safe_skin * safe_skin;
         for (int i = 0; i < N; ++i) {
             double d2 = 0.0;
             for (int a = 0; a < D; ++a) {
@@ -189,6 +202,320 @@ struct SimND {
             if (d2 > maxd2) maxd2 = d2;
         }
         if (maxd2 > thresh) build_nlist();
+    }
+
+    inline double pair_energy_wca(double r2) const {
+        if (r2 >= rcut2) return 0.0;
+        double ir2 = 1.0 / r2;
+        double irn;
+        if (n_exp == 6) { irn = ir2 * ir2 * ir2; }
+        else if (n_exp == 12) { double t = ir2 * ir2 * ir2; irn = t * t; }
+        else if (n_exp == 18) { double t = ir2 * ir2 * ir2; irn = t * t * t; }
+        else if (n_exp == 36) { double t = ir2 * ir2 * ir2; t = t * t * t; irn = t * t; }
+        else { irn = std::pow(ir2, 0.5 * n_exp); }
+        double ir2n = irn * irn;
+        return 4.0 * (ir2n - irn + 0.25);
+    }
+
+    // Fast exact canonical pre-equilibration:
+    //   - WCA-n: BAOAB Langevin Molecular Dynamics (exact Boltzmann distribution to O(dt_md^2))
+    //   - Exact HS: Exact Event-Driven Molecular Dynamics with periodic Andersen thermostat
+    // n_pre_eq: MD steps for WCA-n, or collisions-per-particle for exact HS.
+    void run_md_equilibration(int n_pre_eq, double& msd_pre_out, double& aux_out) {
+        msd_pre_out = 0.0;
+        aux_out = 0.0;
+        if (n_pre_eq <= 0) return;
+
+        std::vector<Vec> vel(N), disp_pre(N);
+        double inv_sqrt_T = std::sqrt(T);
+        auto draw_velocities = [&]() {
+            Vec vcm; vcm.fill(0.0);
+            for (int i = 0; i < N; ++i) {
+                for (int a = 0; a < D; ++a) {
+                    vel[i][a] = inv_sqrt_T * N01(rng);
+                    vcm[a] += vel[i][a];
+                }
+            }
+            for (int a = 0; a < D; ++a) vcm[a] /= N;
+            for (int i = 0; i < N; ++i)
+                for (int a = 0; a < D; ++a) vel[i][a] -= vcm[a];
+        };
+        for (int i = 0; i < N; ++i) disp_pre[i].fill(0.0);
+        draw_velocities();
+
+        if (mode == "wca") {
+            double dt_md = std::min(0.005, 0.032 / std::max(6, n_exp));
+            double gamma = 2.0;
+            double c1 = std::exp(-gamma * dt_md);
+            double c2 = std::sqrt(T * (1.0 - c1 * c1));
+            double half_dt = 0.5 * dt_md;
+            double U = 0.0, vir = 0.0;
+            build_nlist();
+            compute_forces_wca(U, vir);
+
+            double Tkin_sum = 0.0;
+            int Tkin_cnt = 0;
+            for (int st = 0; st < n_pre_eq; ++st) {
+                // B
+                for (int i = 0; i < N; ++i)
+                    for (int a = 0; a < D; ++a) vel[i][a] += half_dt * force[i][a];
+                // A
+                for (int i = 0; i < N; ++i)
+                    for (int a = 0; a < D; ++a) {
+                        double dx = half_dt * vel[i][a];
+                        pos[i][a] += dx;
+                        disp_pre[i][a] += dx;
+                    }
+                // O
+                for (int i = 0; i < N; ++i)
+                    for (int a = 0; a < D; ++a) vel[i][a] = c1 * vel[i][a] + c2 * N01(rng);
+                // A
+                for (int i = 0; i < N; ++i) {
+                    for (int a = 0; a < D; ++a) {
+                        double dx = half_dt * vel[i][a];
+                        pos[i][a] += dx;
+                        disp_pre[i][a] += dx;
+                    }
+                    wrap_pos(pos[i]);
+                }
+                check_nlist();
+                compute_forces_wca(U, vir);
+                // B
+                for (int i = 0; i < N; ++i)
+                    for (int a = 0; a < D; ++a) vel[i][a] += half_dt * force[i][a];
+
+                if (st >= n_pre_eq / 2 && ((st + 1) % 50 == 0)) {
+                    double ke = 0.0;
+                    for (int i = 0; i < N; ++i)
+                        for (int a = 0; a < D; ++a) ke += vel[i][a] * vel[i][a];
+                    Tkin_sum += ke / (N * D);
+                    Tkin_cnt++;
+                }
+            }
+            double msd = 0.0;
+            for (int i = 0; i < N; ++i)
+                for (int a = 0; a < D; ++a) msd += disp_pre[i][a] * disp_pre[i][a];
+            msd_pre_out = msd / N;
+            aux_out = (Tkin_cnt > 0) ? (Tkin_sum / Tkin_cnt) : T;
+            build_nlist();
+        } else {
+            // Fast Asynchronous Neighbor-List Exact Hard-Sphere EDMD with horizon safety & Andersen refresh
+            uint64_t target_colls = (uint64_t)n_pre_eq * (uint64_t)N / 2;
+            const double INF_T = 1e30;
+            std::vector<double> ev_t(N, INF_T), t_part(N, 0.0);
+            std::vector<int> partner(N, -1);
+            std::vector<std::vector<int>> ed_nl(N);
+
+            double rskin_ed = std::min((D >= 5 ? 0.16 : 0.25), std::max(0.10, 0.48 * L - 1.0));
+            double rlist_ed = 1.0 + rskin_ed;
+            double rlist_ed2 = rlist_ed * rlist_ed;
+            double safe_half_margin = 0.45 * rskin_ed;
+
+            auto advance_part = [&](int i, double t_tgt) {
+                double dtp = t_tgt - t_part[i];
+                if (dtp != 0.0) {
+                    for (int a = 0; a < D; ++a) {
+                        double dx = vel[i][a] * dtp;
+                        pos[i][a] += dx;
+                        disp_pre[i][a] += dx;
+                    }
+                    wrap_pos(pos[i]);
+                    t_part[i] = t_tgt;
+                }
+            };
+
+            auto coll_dt_async = [&](int i, int j, double t_ref) -> double {
+                double dti = t_ref - t_part[i];
+                double dtj = t_ref - t_part[j];
+                double r2 = 0.0, v2 = 0.0, b = 0.0;
+                for (int a = 0; a < D; ++a) {
+                    double dr = (pos[j][a] + vel[j][a] * dtj) - (pos[i][a] + vel[i][a] * dti);
+                    while (dr > halfL) dr -= L;
+                    while (dr < -halfL) dr += L;
+                    double dv = vel[j][a] - vel[i][a];
+                    r2 += dr * dr;
+                    v2 += dv * dv;
+                    b += dr * dv;
+                }
+                if (b >= 0.0 || v2 <= 1e-30) return INF_T;
+                double c = r2 - 1.0;
+                if (c < 0.0) c = 0.0;
+                double disc = b * b - v2 * c;
+                if (disc <= 0.0) return INF_T;
+                double t_hit = (-b - std::sqrt(disc)) / v2;
+                return (t_hit < 0.0) ? 0.0 : t_hit;
+            };
+
+            double t_cur = 0.0;
+            double v_max = 1.0;
+            auto update_vmax = [&]() {
+                v_max = 1e-6;
+                for (int i = 0; i < N; ++i) {
+                    double v2 = 0.0;
+                    for (int a = 0; a < D; ++a) v2 += vel[i][a] * vel[i][a];
+                    double vn = std::sqrt(v2);
+                    if (vn > v_max) v_max = vn;
+                }
+            };
+            auto rebuild_all = [&]() {
+                for (int i = 0; i < N; ++i) {
+                    advance_part(i, t_cur);
+                    ed_nl[i].clear();
+                    ev_t[i] = INF_T;
+                    partner[i] = -1;
+                }
+                for (int i = 0; i < N; ++i) {
+                    const auto& pi = pos[i];
+                    for (int j = i + 1; j < N; ++j) {
+                        const auto& pj = pos[j];
+                        double r2 = 0.0;
+                        for (int a = 0; a < D; ++a) {
+                            double dr = min_img(pj[a] - pi[a]);
+                            r2 += dr * dr;
+                        }
+                        if (r2 < rlist_ed2) {
+                            ed_nl[i].push_back(j);
+                            ed_nl[j].push_back(i);
+                            double dtc = coll_dt_async(i, j, t_cur);
+                            if (dtc < INF_T) {
+                                double te = t_cur + dtc;
+                                if (te < ev_t[i]) { ev_t[i] = te; partner[i] = j; }
+                                if (te < ev_t[j]) { ev_t[j] = te; partner[j] = i; }
+                            }
+                        }
+                    }
+                }
+            };
+            auto recompute_one = [&](int i) {
+                ev_t[i] = INF_T; partner[i] = -1;
+                for (int j : ed_nl[i]) {
+                    double dtc = coll_dt_async(i, j, t_cur);
+                    if (dtc < INF_T) {
+                        double te = t_cur + dtc;
+                        if (te < ev_t[i]) { ev_t[i] = te; partner[i] = j; }
+                        if (te < ev_t[j]) { ev_t[j] = te; partner[j] = i; }
+                    }
+                }
+            };
+
+            update_vmax();
+            rebuild_all();
+            double max_disp = 0.0;
+            uint64_t n_coll = 0;
+            int n_hor = 0;
+            double vir_coll = 0.0, t_vir_start = 0.0;
+            bool vir_started = false;
+
+            while (n_coll < target_colls) {
+                int im = 0;
+                double tmin = ev_t[0];
+                for (int k = 1; k < N; ++k) {
+                    if (ev_t[k] < tmin) { tmin = ev_t[k]; im = k; }
+                }
+                int jm = partner[im];
+                double dt_ev = tmin - t_cur;
+                double dt_lim = std::max(0.0, (safe_half_margin - max_disp) / v_max);
+
+                if (jm < 0 || dt_ev >= dt_lim) {
+                    t_cur += dt_lim;
+                    for (int k = 0; k < N; ++k) advance_part(k, t_cur);
+                    n_hor++;
+                    if (n_hor % 5 == 0) { draw_velocities(); update_vmax(); }
+                    max_disp = 0.0;
+                    rebuild_all();
+                    continue;
+                }
+
+                // Advance ONLY colliding pair (im, jm) to tmin
+                if (dt_ev > 0.0) {
+                    max_disp += v_max * dt_ev;
+                    t_cur = tmin;
+                }
+                advance_part(im, t_cur);
+                advance_part(jm, t_cur);
+
+                // Exact elastic collision of (im, jm)
+                Vec dr;
+                double r2 = 0.0, b = 0.0;
+                for (int a = 0; a < D; ++a) {
+                    dr[a] = min_img(pos[jm][a] - pos[im][a]);
+                    r2 += dr[a] * dr[a];
+                    b += dr[a] * (vel[jm][a] - vel[im][a]);
+                }
+                if (b < 0.0 && r2 > 1e-12) {
+                    double fac = b / r2;
+                    for (int a = 0; a < D; ++a) {
+                        vel[im][a] += fac * dr[a];
+                        vel[jm][a] -= fac * dr[a];
+                    }
+                    if (!vir_started && n_coll >= target_colls / 2) {
+                        vir_started = true;
+                        t_vir_start = t_cur;
+                        vir_coll = 0.0;
+                    }
+                    if (vir_started) vir_coll += -b;
+                }
+                // Guard tiny numerical roundoff overlap (< 1.0)
+                if (r2 < 1.0) {
+                    double r = std::sqrt(std::max(1e-12, r2));
+                    double push = 0.5 * (1.0 + 1e-12 - r) / r;
+                    for (int a = 0; a < D; ++a) {
+                        pos[im][a] -= push * dr[a];
+                        pos[jm][a] += push * dr[a];
+                    }
+                    wrap_pos(pos[im]);
+                    wrap_pos(pos[jm]);
+                }
+                for (int idx : {im, jm}) {
+                    double v2 = 0.0;
+                    for (int a = 0; a < D; ++a) v2 += vel[idx][a] * vel[idx][a];
+                    double vn = std::sqrt(v2);
+                    if (vn > v_max) v_max = vn;
+                }
+                n_coll++;
+
+                // Recompute collision events for im, jm, and any neighbor whose partner was im or jm
+                std::vector<int> affected = {im, jm};
+                for (int k : ed_nl[im]) {
+                    if (k != jm && (partner[k] == im || partner[k] == jm)) affected.push_back(k);
+                }
+                for (int k : ed_nl[jm]) {
+                    if (k != im && (partner[k] == im || partner[k] == jm)) {
+                        if (std::find(affected.begin(), affected.end(), k) == affected.end()) affected.push_back(k);
+                    }
+                }
+                for (int k : affected) recompute_one(k);
+            }
+
+            // Synchronize all particles to t_cur
+            for (int k = 0; k < N; ++k) advance_part(k, t_cur);
+
+            // Final strict zero-overlap verification
+            for (int it = 0; it < 20; ++it) {
+                int ov = 0;
+                for (int i = 0; i < N; ++i) {
+                    for (int j = i + 1; j < N; ++j) {
+                        Vec dr; double r2 = 0.0;
+                        for (int a = 0; a < D; ++a) { dr[a] = min_img(pos[j][a] - pos[i][a]); r2 += dr[a] * dr[a]; }
+                        if (r2 < 1.0) {
+                            ov++;
+                            double r = std::sqrt(std::max(1e-12, r2));
+                            double push = 0.5 * (1.0 + 1e-11 - r) / r;
+                            for (int a = 0; a < D; ++a) { pos[i][a] -= push * dr[a]; pos[j][a] += push * dr[a]; }
+                            wrap_pos(pos[i]); wrap_pos(pos[j]);
+                        }
+                    }
+                }
+                if (ov == 0) break;
+            }
+            double msd = 0.0;
+            for (int i = 0; i < N; ++i)
+                for (int a = 0; a < D; ++a) msd += disp_pre[i][a] * disp_pre[i][a];
+            msd_pre_out = msd / N;
+            double dt_vir = std::max(1e-12, t_cur - t_vir_start);
+            aux_out = 1.0 + vir_coll / (N * D * T * dt_vir); // exact EDMD Z!
+            build_nlist();
+        }
     }
 
     // Overlap-free random initialization by gradual diameter inflation with soft-sphere relaxation
@@ -265,11 +592,12 @@ struct SimND {
         U_out = 0.0;
         vir_out = 0.0;
         for (int i = 0; i < N; ++i) {
-            for (int j : nlist[i]) {
-                if (j <= i) continue;
+            const auto& pi = pos[i];
+            for (int j : nlist_half[i]) {
+                const auto& pj = pos[j];
                 Vec dr; double r2 = 0.0;
                 for (int a = 0; a < D; ++a) {
-                    dr[a] = min_img(pos[i][a] - pos[j][a]);
+                    dr[a] = min_img(pi[a] - pj[a]);
                     r2 += dr[a] * dr[a];
                 }
                 if (r2 < rcut2) {
@@ -323,18 +651,19 @@ struct SimND {
                     dx[a] = s_noise * N01(rng);
                     trial[a] = pos[i][a] + dx[a];
                 }
+                wrap_pos(trial);
                 bool ok = true;
                 for (int j : nlist[i]) {
+                    const auto& pj = pos[j];
                     double r2 = 0.0;
                     for (int a = 0; a < D; ++a) {
-                        double dxa = min_img(trial[a] - pos[j][a]);
+                        double dxa = min_img(trial[a] - pj[a]);
                         r2 += dxa * dxa;
                     }
                     if (r2 < 1.0) { ok = false; break; }
                 }
                 if (ok) {
                     pos[i] = trial;
-                    wrap_pos(pos[i]);
                     for (int a = 0; a < D; ++a) disp[i][a] += dx[a];
                     acc++;
                 }
@@ -349,6 +678,7 @@ struct SimND {
     struct KShell {
         double k_mean;
         std::vector<Vec> kvecs;
+        std::vector<std::array<int, D>> ivecs;
     };
 
     std::vector<KShell> build_kshells(const std::vector<double>& k_targets, double dk_half, int max_per_shell) {
@@ -408,49 +738,61 @@ struct SimND {
                 for (int a = 0; a < D; ++a) { kv[a] = dk_box * iv[a]; k2 += kv[a] * kv[a]; }
                 km += std::sqrt(k2);
                 shells[s].kvecs.push_back(kv);
+                shells[s].ivecs.push_back(iv);
             }
             shells[s].k_mean = found.empty() ? kt : (km / found.size());
         }
         return shells;
     }
 
-    // Compute exact real-space effective force F_l^eff = -sum_{j!=l} r_hat_{jl} c'(r_{jl})
-    // Wait: sign check! r_{jl} = r_j - r_l, A_k^eff = sum_l e^{i k.r_l} sum_{j!=l} (k_hat . r_hat_{jl}) c'(r_{jl}).
-    // Let feff[l] = sum_{j!=l} r_hat_{jl} c'(r_{jl}), so A_k^eff = sum_l (k_hat . feff[l]) e^{i k.r_l}!
-    // Fast neighbor-bounded compute_feff (uses rlist when r_ceff_cut <= rlist, else direct)
+    void build_feff_nlist() {
+        double rf = r_ceff_cut + rskin_feff;
+        double rf2 = rf * rf;
+        pos_ref_feff = pos;
+        nlist_feff.assign(N, {});
+        for (int i = 0; i < N; ++i) {
+            const auto& pi = pos[i];
+            for (int j = i + 1; j < N; ++j) {
+                const auto& pj = pos[j];
+                double r2 = 0.0;
+                for (int a = 0; a < D; ++a) {
+                    double dx = min_img(pj[a] - pi[a]);
+                    r2 += dx * dx;
+                }
+                if (r2 < rf2) nlist_feff[i].push_back(j);
+            }
+        }
+        feff_nl_ready = true;
+    }
+
+    void check_feff_nlist() {
+        if (!feff_nl_ready) { build_feff_nlist(); return; }
+        double thresh = 0.25 * (rskin_feff - 0.02) * (rskin_feff - 0.02);
+        double maxd2 = 0.0;
+        for (int i = 0; i < N; ++i) {
+            double d2 = 0.0;
+            for (int a = 0; a < D; ++a) {
+                double dx = min_img(pos[i][a] - pos_ref_feff[i][a]);
+                d2 += dx * dx;
+            }
+            if (d2 > maxd2) maxd2 = d2;
+        }
+        if (maxd2 > thresh) build_feff_nlist();
+    }
+
+    // Compute exact real-space effective force F_l^eff = sum_{j!=l} r_hat_{jl} c'(r_{jl})
     void compute_feff(std::vector<Vec>& feff) {
         for (int i = 0; i < N; ++i) feff[i].fill(0.0);
         double rmax2 = r_ceff_cut * r_ceff_cut;
         int ntab = (int)cprime_tab.size();
-        if (r_ceff_cut <= rlist + 1e-9) {
-            for (int i = 0; i < N; ++i) {
-                for (int j : nlist[i]) {
-                    if (j <= i) continue;
-                    Vec dr; double r2 = 0.0;
-                    for (int a = 0; a < D; ++a) {
-                        dr[a] = min_img(pos[j][a] - pos[i][a]);
-                        r2 += dr[a] * dr[a];
-                    }
-                    if (r2 < rmax2 && r2 > 1e-12) {
-                        double r = std::sqrt(r2);
-                        double u = r / c_dr - 0.5;
-                        double cp = 0.0;
-                        if (u >= 0.0 && u < ntab - 1) {
-                            int idx = (int)u;
-                            cp = cprime_tab[idx] + (u - idx) * (cprime_tab[idx + 1] - cprime_tab[idx]);
-                        }
-                        double fac = cp / r;
-                        for (int a = 0; a < D; ++a) { feff[i][a] += fac * dr[a]; feff[j][a] -= fac * dr[a]; }
-                    }
-                }
-            }
-            return;
-        }
+        const auto& nl_use = (r_ceff_cut <= rlist + 1e-9) ? nlist_half : (check_feff_nlist(), nlist_feff);
         for (int i = 0; i < N; ++i) {
-            for (int j = i + 1; j < N; ++j) {
+            const auto& pi = pos[i];
+            for (int j : nl_use[i]) {
+                const auto& pj = pos[j];
                 Vec dr; double r2 = 0.0;
                 for (int a = 0; a < D; ++a) {
-                    dr[a] = min_img(pos[j][a] - pos[i][a]);
+                    dr[a] = min_img(pj[a] - pi[a]);
                     r2 += dr[a] * dr[a];
                 }
                 if (r2 < rmax2 && r2 > 1e-12) {
@@ -476,7 +818,7 @@ template<int D>
 void run_dimension(int N, double phi, double T, double dt, const std::string& mode, int n_exp,
                    int n_eq_steps, int n_stat_samples, int stat_stride,
                    int n_traj, int max_lag_steps, uint64_t seed, const std::string& prefix,
-                   int origin_stride = 0, int n_target_kvecs = 32) {
+                   int origin_stride = 0, int n_target_kvecs = 32, int n_pre_eq = 0) {
     printf("=== Running d=%d | mode=%s (n=%d) | N=%d | phi=%.4f | T=%.2f | dt=%.2e ===\n",
            D, mode.c_str(), n_exp, N, phi, T, dt);
     SimND<D> sim(N, phi, T, dt, mode, n_exp, seed);
@@ -487,10 +829,25 @@ void run_dimension(int N, double phi, double T, double dt, const std::string& mo
     fflush(stdout);
 
     sim.init_config();
+    double msd_pre = 0.0, aux_pre = 0.0;
+    if (n_pre_eq > 0) {
+        sim.run_md_equilibration(n_pre_eq, msd_pre, aux_pre);
+        if (mode == "wca") {
+            double U_md = 0.0, vir_md = 0.0;
+            sim.compute_forces_wca(U_md, vir_md);
+            printf("  MD pre-equilibration (%d BAOAB steps): MSD_pre=%.4f, T_kin=%.4f, U/N=%.4f, Z=%.4f\n",
+                   n_pre_eq, msd_pre, aux_pre, U_md / N, 1.0 + vir_md / (D * N * T));
+        } else {
+            printf("  EDMD pre-equilibration (%d coll/part): MSD_pre=%.4f, Z_edmd=%.4f\n",
+                   n_pre_eq, msd_pre, aux_pre);
+        }
+        fflush(stdout);
+    }
+
     std::vector<typename SimND<D>::Vec> disp(N);
     for (int i = 0; i < N; ++i) disp[i].fill(0.0);
 
-    // 1. Equilibration
+    // 1. Brownian dynamics equilibration
     double U = 0, vir = 0, acc_sum = 0;
     for (int st = 0; st < n_eq_steps; ++st) {
         acc_sum += sim.step_bd(disp, U, vir);
@@ -499,7 +856,8 @@ void run_dimension(int N, double phi, double T, double dt, const std::string& mo
     for (int i = 0; i < N; ++i) for (int a = 0; a < D; ++a) msd_eq += disp[i][a] * disp[i][a];
     msd_eq /= N;
     printf("  Equilibration (%d steps, t=%.3f): MSD_eq=%.4f, U/N=%.4f, Z=%.4f, acc=%.4f\n",
-           n_eq_steps, n_eq_steps * dt, msd_eq, U / N, 1.0 + vir / (D * N * T), acc_sum / n_eq_steps);
+           n_eq_steps, n_eq_steps * dt, msd_eq, U / N, 1.0 + vir / (D * N * T),
+           n_eq_steps > 0 ? acc_sum / n_eq_steps : 1.0);
     fflush(stdout);
 
     // 2. Pass 1: High-statistics static structure g(r), S(k)
@@ -740,6 +1098,40 @@ void run_dimension(int N, double phi, double T, double dt, const std::string& mo
     struct Modes { std::vector<double> rr, ri, hr, hi, Ar, Ai; };
     struct Bond { int i, j; typename SimND<D>::Vec rhat; };
     double invT = 1.0 / T;
+
+    // Precomputed per-axis phase table e^{i m (2pi/L) r_{i,a}} for fast exact mode evaluation (no inner cos/sin!)
+    int max_im = 1;
+    for (int s = 0; s < Nk_shells; ++s)
+        for (const auto& iv : shells[s].ivecs)
+            for (int a = 0; a < D; ++a) max_im = std::max(max_im, std::abs(iv[a]));
+    for (int t = 0; t < 2; ++t)
+        for (const auto& iv : target_shells[t].ivecs)
+            for (int a = 0; a < D; ++a) max_im = std::max(max_im, std::abs(iv[a]));
+    int n_m = 2 * max_im + 1;
+    double dk_box_mode = 2.0 * M_PI / sim.L;
+    std::vector<double> trig_c((size_t)D * n_m * N), trig_s((size_t)D * n_m * N);
+    auto update_trig_table = [&]() {
+        for (int a = 0; a < D; ++a) {
+            size_t base0 = ((size_t)a * n_m + max_im) * N;
+            for (int i = 0; i < N; ++i) {
+                double th = dk_box_mode * sim.pos[i][a];
+                double c1 = std::cos(th), s1 = std::sin(th);
+                trig_c[base0 + i] = 1.0;
+                trig_s[base0 + i] = 0.0;
+                double cp = 1.0, sp = 0.0;
+                for (int m = 1; m <= max_im; ++m) {
+                    double cn = cp * c1 - sp * s1;
+                    double sn = sp * c1 + cp * s1;
+                    cp = cn; sp = sn;
+                    trig_c[((size_t)a * n_m + (max_im + m)) * N + i] = cp;
+                    trig_s[((size_t)a * n_m + (max_im + m)) * N + i] = sp;
+                    trig_c[((size_t)a * n_m + (max_im - m)) * N + i] = cp;
+                    trig_s[((size_t)a * n_m + (max_im - m)) * N + i] = -sp;
+                }
+            }
+        }
+    };
+
     auto eval_target_modes = [&](int t, Modes& md) {
         size_t nv = target_shells[t].kvecs.size();
         md.rr.resize(nv); md.ri.resize(nv);
@@ -747,21 +1139,33 @@ void run_dimension(int N, double phi, double T, double dt, const std::string& mo
         md.Ar.resize(nv); md.Ai.resize(nv);
         for (size_t iv = 0; iv < nv; ++iv) {
             const auto& kv = target_shells[t].kvecs[iv];
+            const auto& idxv = target_shells[t].ivecs[iv];
             double k2 = 0.0; for (int a = 0; a < D; ++a) k2 += kv[a] * kv[a];
-            double knorm = std::sqrt(k2);
+            double inv_knorm = 1.0 / std::sqrt(k2);
+            const double* pc[D]; const double* ps[D];
+            for (int a = 0; a < D; ++a) {
+                size_t off = ((size_t)a * n_m + (max_im + idxv[a])) * N;
+                pc[a] = &trig_c[off];
+                ps[a] = &trig_s[off];
+            }
             double rr = 0, ri = 0, hr = 0, hi = 0, Ar = 0, Ai = 0;
             for (int i = 0; i < N; ++i) {
-                double kr = 0.0, kF = 0.0, kFeff = 0.0;
+                double c = pc[0][i], s = ps[0][i];
+                for (int a = 1; a < D; ++a) {
+                    double ca = pc[a][i], sa = ps[a][i];
+                    double cn = c * ca - s * sa;
+                    double sn = s * ca + c * sa;
+                    c = cn; s = sn;
+                }
+                double kF = 0.0, kFeff = 0.0;
                 for (int a = 0; a < D; ++a) {
-                    kr += kv[a] * sim.pos[i][a];
                     kF += kv[a] * sim.force[i][a];
                     kFeff += kv[a] * feff[i][a];
                 }
-                double c = std::cos(kr), s = std::sin(kr);
                 rr += c; ri += s;
                 double bkF = invT * kF;
                 hr -= bkF * s; hi += bkF * c;
-                double khFe = kFeff / knorm;
+                double khFe = kFeff * inv_knorm;
                 Ar -= khFe * s; Ai += khFe * c;
             }
             md.rr[iv] = rr; md.ri[iv] = ri;
@@ -773,13 +1177,26 @@ void run_dimension(int N, double phi, double T, double dt, const std::string& mo
     auto eval_rho_all = [&](std::vector<std::vector<std::pair<double, double>>>& rho_out) {
         rho_out.resize(Nk_shells);
         for (int s = 0; s < Nk_shells; ++s) {
-            rho_out[s].resize(shells[s].kvecs.size());
-            for (size_t iv = 0; iv < shells[s].kvecs.size(); ++iv) {
-                const auto& kv = shells[s].kvecs[iv];
+            size_t nv = shells[s].kvecs.size();
+            rho_out[s].resize(nv);
+            for (size_t iv = 0; iv < nv; ++iv) {
+                const auto& idxv = shells[s].ivecs[iv];
+                const double* pc[D]; const double* ps[D];
+                for (int a = 0; a < D; ++a) {
+                    size_t off = ((size_t)a * n_m + (max_im + idxv[a])) * N;
+                    pc[a] = &trig_c[off];
+                    ps[a] = &trig_s[off];
+                }
                 double cr = 0.0, ci = 0.0;
                 for (int i = 0; i < N; ++i) {
-                    double kr = 0.0; for (int a = 0; a < D; ++a) kr += kv[a] * sim.pos[i][a];
-                    cr += std::cos(kr); ci += std::sin(kr);
+                    double c = pc[0][i], sn = ps[0][i];
+                    for (int a = 1; a < D; ++a) {
+                        double ca = pc[a][i], sa = ps[a][i];
+                        double cn = c * ca - sn * sa;
+                        double s2 = sn * ca + c * sa;
+                        c = cn; sn = s2;
+                    }
+                    cr += c; ci += sn;
                 }
                 rho_out[s][iv] = {cr, ci};
             }
@@ -852,6 +1269,7 @@ void run_dimension(int N, double phi, double T, double dt, const std::string& mo
             // Evaluate current state ONCE
             if (mode == "wca") { sim.check_nlist(); sim.compute_forces_wca(U, vir); }
             sim.compute_feff(feff);
+            update_trig_table();
             eval_target_modes(0, mt_cur[0]);
             eval_target_modes(1, mt_cur[1]);
             eval_rho_all(rho_cur_all);
@@ -1020,6 +1438,7 @@ void run_dimension(int N, double phi, double T, double dt, const std::string& mo
         // Initial values at t = 0 for all shells & target shells
         if (mode == "wca") { sim.check_nlist(); sim.compute_forces_wca(U, vir); }
         sim.compute_feff(feff);
+        update_trig_table();
 
         // Store rho(0) for all Nk_shells
         std::vector<std::vector<std::pair<double, double>>> rho0_all;
@@ -1046,6 +1465,7 @@ void run_dimension(int N, double phi, double T, double dt, const std::string& mo
             if (il > 0) {
                 if (mode == "wca") { sim.check_nlist(); sim.compute_forces_wca(U, vir); }
                 sim.compute_feff(feff);
+                update_trig_table();
                 eval_target_modes(0, mt[0]);
                 eval_target_modes(1, mt[1]);
             } else {
@@ -1246,7 +1666,8 @@ void run_dimension(int N, double phi, double T, double dt, const std::string& mo
                  tacc[0].AA[0] - alpha_orth[0]*alpha_orth[0]*S_ex[0],
                  (tacc[0].AA[0] - alpha_orth[0]*alpha_orth[0]*S_ex[0]) /
                  std::max(1e-12, (tacc[0].hh[0] - 2*k_tgt[0]*k_tgt[0]*rc_ex[0]*tacc[0].hr[0] + std::pow(k_tgt[0],4)*rc_ex[0]*rc_ex[0]*S_ex[0])/(k_tgt[0]*k_tgt[0])));
-    std::fprintf(fsum, "S3_mean_tri=%.6f\n", S3_cnt > 0 ? S3_ratio_sum / S3_cnt : 0.0);
+    std::fprintf(fsum, "S3_mean_tri=%.6f n_pre_eq=%d n_eq=%d MSD_pre=%.6f MSD_eq=%.6f aux_pre=%.6f\n",
+                 S3_cnt > 0 ? S3_ratio_sum / S3_cnt : 0.0, n_pre_eq, n_eq_steps, msd_pre, msd_eq, aux_pre);
     std::fclose(fsum);
     printf("  Done %s: K_Om(0)=%.2f, K_offdiag_orth(0)=%.2f, S(k1)=%.3f, F(k1,tmax)/S=%.4f\n",
            prefix.c_str(),
@@ -1257,7 +1678,7 @@ void run_dimension(int N, double phi, double T, double dt, const std::string& mo
 
 int main(int argc, char** argv) {
     if (argc < 14) {
-        fprintf(stderr, "Usage: %s d N phi T dt mode n_exp n_eq n_stat stat_stride n_traj max_lag seed prefix [origin_stride] [n_target_kvecs]\n", argv[0]);
+        fprintf(stderr, "Usage: %s d N phi T dt mode n_exp n_eq n_stat stat_stride n_traj max_lag seed prefix [origin_stride] [n_target_kvecs] [n_pre_eq]\n", argv[0]);
         return 1;
     }
     int d = std::atoi(argv[1]);
@@ -1276,11 +1697,12 @@ int main(int argc, char** argv) {
     std::string prefix = argv[14];
     int origin_stride = (argc >= 16) ? std::atoi(argv[15]) : 0;
     int n_target_kvecs = (argc >= 17) ? std::atoi(argv[16]) : 32;
+    int n_pre_eq = (argc >= 18) ? std::atoi(argv[17]) : 0;
 
-    if (d == 3) run_dimension<3>(N, phi, T, dt, mode, n_exp, n_eq, n_stat, stat_stride, n_traj, max_lag, seed, prefix, origin_stride, n_target_kvecs);
-    else if (d == 4) run_dimension<4>(N, phi, T, dt, mode, n_exp, n_eq, n_stat, stat_stride, n_traj, max_lag, seed, prefix, origin_stride, n_target_kvecs);
-    else if (d == 5) run_dimension<5>(N, phi, T, dt, mode, n_exp, n_eq, n_stat, stat_stride, n_traj, max_lag, seed, prefix, origin_stride, n_target_kvecs);
-    else if (d == 6) run_dimension<6>(N, phi, T, dt, mode, n_exp, n_eq, n_stat, stat_stride, n_traj, max_lag, seed, prefix, origin_stride, n_target_kvecs);
+    if (d == 3) run_dimension<3>(N, phi, T, dt, mode, n_exp, n_eq, n_stat, stat_stride, n_traj, max_lag, seed, prefix, origin_stride, n_target_kvecs, n_pre_eq);
+    else if (d == 4) run_dimension<4>(N, phi, T, dt, mode, n_exp, n_eq, n_stat, stat_stride, n_traj, max_lag, seed, prefix, origin_stride, n_target_kvecs, n_pre_eq);
+    else if (d == 5) run_dimension<5>(N, phi, T, dt, mode, n_exp, n_eq, n_stat, stat_stride, n_traj, max_lag, seed, prefix, origin_stride, n_target_kvecs, n_pre_eq);
+    else if (d == 6) run_dimension<6>(N, phi, T, dt, mode, n_exp, n_eq, n_stat, stat_stride, n_traj, max_lag, seed, prefix, origin_stride, n_target_kvecs, n_pre_eq);
     else { fprintf(stderr, "Unsupported d=%d\n", d); return 1; }
     return 0;
 }

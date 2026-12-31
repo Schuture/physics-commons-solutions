@@ -24,18 +24,21 @@ import analyze_nd_anatomy as ana
 WCA18_PHI = {3: 0.4683, 4: 0.3242, 5: 0.2208, 6: 0.1476}
 HS_PHI    = {3: 0.4754, 4: 0.3308, 5: 0.2264, 6: 0.1521}
 
-# Parameters matched to cover t_hat = 2 d^2 t >= 1.48 and t >= 0.02 in every dimension
+# Equilibrated configurations: canonical BAOAB Langevin MD pre-equilibration for WCA-18
+# and exact asynchronous Event-Driven MD pre-equilibration for HS (MSD_pre ~ 1-4 sigma^2),
+# followed by Brownian dynamics thermalization n_eq steps (verified stationary in check_equilibration.py).
+# Parameters matched to cover t_hat = 2 d^2 t >= 1.48 and t >= 0.02 in every dimension.
 WCA_CFG = {
-    3: dict(dt=5e-6, n_eq=18000, n_stat=100, stat_stride=150, max_lag=16500, stride=400),
-    4: dict(dt=5e-6, n_eq=14000, n_stat=100, stat_stride=120, max_lag=9500,  stride=250),
-    5: dict(dt=5e-6, n_eq=12000, n_stat=100, stat_stride=100, max_lag=6000,  stride=180),
-    6: dict(dt=5e-6, n_eq=10000, n_stat=100, stat_stride=100, max_lag=4500,  stride=150),
+    3: dict(dt=5e-6, n_pre_eq=12000, n_eq=10000, n_stat=100, stat_stride=80, max_lag=16500, stride=400),
+    4: dict(dt=5e-6, n_pre_eq=16000, n_eq=10000, n_stat=100, stat_stride=80, max_lag=9500,  stride=250),
+    5: dict(dt=5e-6, n_pre_eq=20000, n_eq=10000, n_stat=100, stat_stride=60, max_lag=6000,  stride=180),
+    6: dict(dt=5e-6, n_pre_eq=25000, n_eq=10000, n_stat=100, stat_stride=60, max_lag=4500,  stride=150),
 }
 HS_CFG = {
-    3: dict(dt=1e-5, n_eq=12000, n_stat=100, stat_stride=100, max_lag=8250, stride=200),
-    4: dict(dt=1e-5, n_eq=10000, n_stat=100, stat_stride=100, max_lag=4750, stride=140),
-    5: dict(dt=1e-5, n_eq=9000,  n_stat=100, stat_stride=80,  max_lag=3000, stride=100),
-    6: dict(dt=1e-5, n_eq=8000,  n_stat=100, stat_stride=80,  max_lag=2250, stride=80),
+    3: dict(dt=1e-5, n_pre_eq=1000, n_eq=8000, n_stat=100, stat_stride=80, max_lag=8250, stride=200),
+    4: dict(dt=1e-5, n_pre_eq=2000, n_eq=8000, n_stat=100, stat_stride=80, max_lag=4750, stride=140),
+    5: dict(dt=1e-5, n_pre_eq=4000, n_eq=8000, n_stat=100, stat_stride=60, max_lag=3000, stride=100),
+    6: dict(dt=1e-5, n_pre_eq=8000, n_eq=8000, n_stat=100, stat_stride=60, max_lag=2250, stride=80),
 }
 
 def build_jobs(batch):
@@ -85,7 +88,7 @@ def run_one(args):
         job["mode"], str(job["n_exp"]),
         str(job["n_eq"]), str(job["n_stat"]), str(job["stat_stride"]),
         str(job["n_origins"]), str(job["max_lag"]), str(job["seed"]),
-        prefix, str(job["stride"]), str(job["kvecs"]),
+        prefix, str(job["stride"]), str(job["kvecs"]), str(job["n_pre_eq"]),
     ]
     env = os.environ.copy()
     env["OMP_NUM_THREADS"] = "1"
@@ -128,6 +131,9 @@ def aggregate():
             "phi_eff": float(np.mean([x["phi_eff"] for x in items])),
         }
         for field, fn in [
+            ("Z", lambda x: x.get("Z", float('nan'))),
+            ("U_per_N", lambda x: x.get("U_per_N", float('nan'))),
+            ("MSD_pre", lambda x: x.get("MSD_pre", float('nan'))),
             ("g_max", lambda x: x["g_max"]),
             ("S_k1", lambda x: x["S_k1"]),
             ("GLE_err", lambda x: x["GLE_rec_err"]),
@@ -193,7 +199,8 @@ def main():
         return
 
     exe = os.path.join(BUILD_DIR, "bd_anatomy_nd")
-    subprocess.run(["g++", "-O3", "-std=c++17", os.path.join(CODE_DIR, "bd_anatomy_nd.cpp"), "-o", exe], check=True)
+    subprocess.run(["g++", "-O3", "-fno-math-errno", "-fno-trapping-math", "-std=c++17",
+                    os.path.join(CODE_DIR, "bd_anatomy_nd.cpp"), "-o", exe], check=True)
     jobs = build_jobs(args.batch)
     print(f"Launching {len(jobs)} jobs ({args.batch}) on {args.workers} workers...", flush=True)
     t0 = time.time()

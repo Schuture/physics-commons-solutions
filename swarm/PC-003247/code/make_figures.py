@@ -221,4 +221,76 @@ ax.legend(fontsize=8, frameon=False); ax.grid(True, alpha=0.25)
 plt.tight_layout()
 plt.savefig(os.path.join(FIG, "fig3_dimensional_crossover.png"))
 plt.close()
-print("All 3 revised figures saved successfully in", FIG)
+
+# 4. Figure 4: Waiting-Time Equilibration Verification Across d = 3..6 (WCA-18 and Exact HS)
+eq_path = os.path.join(DAT, "equilibration_check.json")
+if os.path.exists(eq_path):
+    eq_rows = json.load(open(eq_path))
+    def get_eq(mode, stage):
+        m = {r["d"]: r for r in eq_rows if r["mode"] == mode and r["stage"] == stage}
+        return [m[d] for d in [3, 4, 5, 6] if d in m]
+    def get_eq_map(mode, stage):
+        return {r["d"]: r for r in eq_rows if r["mode"] == mode and r["stage"] == stage}
+
+    fig, axes = plt.subplots(2, 2, figsize=(11.0, 8.0), dpi=150)
+
+    # (a) WCA-18 Z and U/N: old short-BD vs equilibrated 1x vs 2x+longBD vs pure BD 200k
+    ax = axes[0, 0]
+    w_old = get_eq("wca", "old_BD")
+    w_1x  = get_eq("wca", "eq_1x")
+    w_2x  = get_eq("wca", "eq_2x_longBD")
+    w_pbd = get_eq_map("wca", "pure_BD_200k")
+    ax.plot(dims, [r["Z"] for r in w_old], 'C3x--', lw=1.6, ms=8, label=r'Old short BD ($t_w = 0.05\text{--}0.09$)')
+    ax.plot(dims, [r["Z"] for r in w_1x],  'C0o-',  lw=2.0, ms=6, label=r'Equilibrated $1\times$ (BAOAB MD + BD $0.05$)')
+    ax.plot(dims, [r["Z"] for r in w_2x],  'C2s:',  lw=1.8, ms=6, mfc='white', label=r'Equilibrated $2\times$ + long BD ($t_{\mathrm{BD}}=0.25$)')
+    ax.plot([5, 6], [w_pbd[5]["Z"], w_pbd[6]["Z"]], 'kD', ms=7, mfc='none', mew=1.8, label=r'Pure BD $200\mathrm{k}$ steps ($t_w=1.0$)')
+    ax.set_xticks([3, 4, 5, 6]); ax.set_xlabel('Dimension $d$'); ax.set_ylabel(r'Compressibility factor $Z$')
+    ax.set_title(r'(a) WCA-18 ($N=512$): $Z$ equilibration vs. waiting time')
+    ax.legend(fontsize=7.2, frameon=False, loc='upper left'); ax.grid(True, alpha=0.25)
+
+    # (b) WCA-18 potential energy U/N relative shift from equilibrated 2x+longBD
+    ax = axes[0, 1]
+    u_ref = np.array([r["U_per_N"] for r in w_2x])
+    ax.plot(dims, 100.0 * (np.array([r["U_per_N"] for r in w_old]) - u_ref) / u_ref,
+            'C3x--', lw=1.8, ms=8, label=r'Old short BD vs. $2\times$ long-wait')
+    ax.plot(dims, 100.0 * (np.array([r["U_per_N"] for r in w_1x]) - u_ref) / u_ref,
+            'C0o-', lw=2.0, ms=6, label=r'Equilibrated $1\times$ vs. $2\times$ long-wait')
+    ax.plot([5, 6], [100.0*(w_pbd[5]["U_per_N"]-u_ref[2])/u_ref[2], 100.0*(w_pbd[6]["U_per_N"]-u_ref[3])/u_ref[3]],
+            'kD', ms=7, mfc='none', mew=1.8, label=r'Pure BD $200\mathrm{k}$ ($t_w=1.0$) vs. $2\times$')
+    ax.axhline(0.0, color='k', ls=':', lw=1)
+    ax.set_xticks([3, 4, 5, 6]); ax.set_xlabel('Dimension $d$'); ax.set_ylabel(r'Relative shift in $U/N$ (%)')
+    ax.set_title(r'(b) WCA-18 ($N=512$): $U/N$ waiting-time drift eliminated')
+    ax.legend(fontsize=7.5, frameon=False, loc='upper left'); ax.grid(True, alpha=0.25)
+
+    # (c) Exact HS g_max across d = 3..6: old short-BD vs EDMD+BD 1x vs 2x+longBD vs pure BD 120k
+    ax = axes[1, 0]
+    h_old = get_eq("hs", "old_BD")
+    h_1x  = get_eq("hs", "eq_1x")
+    h_2x  = get_eq("hs", "eq_2x_longBD")
+    h_pbd = get_eq_map("hs", "pure_BD_120k")
+    ax.plot(dims, [r["g_max"] for r in h_old], 'C3x--', lw=1.6, ms=8, label=r'Old short BD ($t_w = 0.08\text{--}0.12$)')
+    ax.plot(dims, [r["g_max"] for r in h_1x],  'C0o-',  lw=2.0, ms=6, label=r'Equilibrated $1\times$ (EDMD + BD $0.08$)')
+    ax.plot(dims, [r["g_max"] for r in h_2x],  'C2s:',  lw=1.8, ms=6, mfc='white', label=r'Equilibrated $2\times$ + long BD ($t_{\mathrm{BD}}=0.40$)')
+    if 6 in h_pbd:
+        ax.plot([6], [h_pbd[6]["g_max"]], 'kD', ms=7, mfc='none', mew=1.8, label=r'Pure BD $120\mathrm{k}$ steps ($t_w=1.2$)')
+    ax.set_xticks([3, 4, 5, 6]); ax.set_xlabel('Dimension $d$'); ax.set_ylabel(r'Contact peak $g_{\max}$')
+    ax.set_title(r'(c) Exact HS ($N=512$): monotonic $g_{\max}(d)$ restored')
+    ax.legend(fontsize=7.2, frameon=False, loc='lower left'); ax.grid(True, alpha=0.25)
+
+    # (d) Equal-time static amplification K_orth(0)/K_Om(0) and R_par(t_hat=1.44): waiting-time invariance
+    ax = axes[1, 1]
+    ax.plot(dims, [r["K0_orth_over_Om"] for r in w_1x], 'C2o-', lw=2.0, ms=6, label=r'$K_{\mathrm{orth}}(0)/K_{\Omega^\dagger}(0)$ (WCA $1\times$)')
+    ax.plot(dims, [r["K0_orth_over_Om"] for r in w_2x], 'C2s:', lw=1.6, ms=6, mfc='white', label=r'$K_{\mathrm{orth}}(0)/K_{\Omega^\dagger}(0)$ (WCA $2\times$+longBD)')
+    ax.plot([5, 6], [w_pbd[5]["K0_orth_over_Om"], w_pbd[6]["K0_orth_over_Om"]], 'C2D', ms=7, mfc='none', mew=1.6, label=r'$K_{\mathrm{orth}}(0)/K_{\Omega^\dagger}(0)$ (Pure BD $200\mathrm{k}$)')
+    ax.plot(dims, [r["R_par_th144"] for r in h_1x], 'C1o-', lw=2.0, ms=6, label=r'$R_\parallel(\hat t=1.44)$ (Exact HS $1\times$)')
+    ax.plot(dims, [r["R_par_th144"] for r in h_2x], 'C1s:', lw=1.6, ms=6, mfc='white', label=r'$R_\parallel(\hat t=1.44)$ (Exact HS $2\times$+longBD)')
+    ax.set_xticks([3, 4, 5, 6]); ax.set_xlabel('Dimension $d$'); ax.set_ylabel('Ratio')
+    ax.set_title(r'(d) Waiting-time invariance of kernel & bond ratios')
+    ax.legend(fontsize=6.8, frameon=False, loc='upper right'); ax.grid(True, alpha=0.25)
+
+    plt.tight_layout()
+    plt.savefig(os.path.join(FIG, "fig4_equilibration_check.png"))
+    plt.close()
+    print("All 4 revised figures saved successfully in", FIG)
+else:
+    print("All 3 revised figures saved successfully in", FIG)

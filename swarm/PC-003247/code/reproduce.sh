@@ -31,10 +31,12 @@ fi
 echo "=== [3/4] Exact d->inf DMFT anatomy & finite-d Brownian dynamics ==="
 if [ "$MODE" = "full" ]; then
     "$BUILD_DIR/dmft_inf_d" "$DATA_DIR/dmft_inf_d_anatomy.csv"
+    python3 "$CODE_DIR/check_equilibration.py" --workers 2
     python3 "$CODE_DIR/run_replicates.py" --batch all --workers 2
+    python3 "$CODE_DIR/rerun_refs.py"
 else
     echo "Quick mode: running a short d=3 Brownian smoke test (N=128) + re-aggregating replicates and saved representative prefixes..."
-    "$BUILD_DIR/bd_anatomy_nd" 3 128 0.4683 1.0 5e-6 wca 18 500 10 20 2 500 99 "$BUILD_DIR/smoke_d3"
+    "$BUILD_DIR/bd_anatomy_nd" 3 128 0.4683 1.0 5e-6 wca 18 500 10 20 2 500 99 "$BUILD_DIR/smoke_d3" 0 32 500
     python3 "$CODE_DIR/analyze_nd_anatomy.py" "$BUILD_DIR/smoke_d3"
     for p in d3_pihl_bench H3_wca18_N512 H4_wca18_N512 H5_wca18_N512 H6_wca18_N512 HS3_N512 HS6_N512; do
         python3 "$CODE_DIR/analyze_nd_anatomy.py" "$DATA_DIR/$p"
