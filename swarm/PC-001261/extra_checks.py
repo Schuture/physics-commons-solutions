@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Extra diagnostic and verification checks for PC-001261:
-1. Working forward-in-time 2-ODE M5b trajectories reaching modern-like Earth
+1. Working forward-in-time 2-ODE trajectories for our author-defined M5b
+   temperature-dependent regassing parameterization reaching modern-like Earth
    conditions from a hotter, drier Archean mantle and quantifying QSS tracking error.
 2. M4 grain-damage sensitivity to avg vs fixed T_l, exact proof that fixing T_l
    eliminates the E_h healing term completely, and dedicated N=2000 per-(m,p) row
@@ -10,14 +11,18 @@ Extra diagnostic and verification checks for PC-001261:
    control run with M1's exponent range [0.25, 1/3], and continuous beta_Ra sweep
    connecting directly to Seales & Lenardic (2020, arXiv:1910.13654).
 4. Independent N=4000 (seed 99999) MC stability check across H10, H10_25cap, and H10_wide.
-5. Present-day cooling-rate energy bound for the flat Proterozoic S25 envelope.
+5. Integrated 0-1.5 Ga flat-Proterozoic (S25) energy balance, beta=0 corner check,
+   power-law beta in [0, 3] (N=10000) check, and separation of 1.5 Ga survival
+   from the author-chosen 1650 K Archean lower floors.
 """
 import csv
 import json
+import math
 import os
 import sys
 
 import numpy as np
+from scipy.integrate import solve_ivp
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mantle_thermal_models as mm
@@ -385,6 +390,9 @@ def main():
     }
 
     # 6c. Mantle heat-capacity C_m sensitivity (5.5e27, 6.35e27, 7.0e27 J/K; N=1000 each)
+    t_grid_1p5 = np.linspace(3.0, 4.5, 15001)
+    qr_mean_1p5 = float(np.trapezoid([mm.q_rad_norm(t) for t in t_grid_1p5], t_grid_1p5) / 1.5)
+    qc_mean_1p5_tau5 = float(np.trapezoid([math.exp(-(t - 4.5) / 5.0) for t in t_grid_1p5], t_grid_1p5) / 1.5)
     cm_sens = {}
     old_cm = mm.C_M
     try:
@@ -392,12 +400,15 @@ def main():
             mm.C_M = cm_val
             bc0 = mm.solve_beta_crit(0.30, 0.0, 1873.0, 2.5)
             bc7 = mm.solve_beta_crit(0.30, 7.0e12, 1873.0, 2.5)
-            ur_s25 = 1.0 - (50.0 / 1.5 * cm_val / mm.SEC_PER_GYR) / 38e12
+            # Exact integrated beta=0 energy balance over 0-1.5 Ga (Q0=38 TW, Qc=7 TW, tau_c=5 Gyr)
+            dQ_50 = 50.0 * cm_val / (1.5 * mm.SEC_PER_GYR)
+            ur_req_b0 = ((38e12 - dQ_50) - 7e12 * qc_mean_1p5_tau5) / (38e12 * qr_mean_1p5)
+            ur_eff_b0 = (ur_req_b0 * 38e12 + 7e12) / 38e12
             rng_cm = np.random.default_rng(24680)
             row_cm = {
                 "beta_crit_Ur0p30_Qc0_1873": round(bc0, 4),
                 "beta_crit_Ur0p30_Qc7_1873": round(bc7, 4),
-                "Ur_eff_S25_min": round(ur_s25, 4),
+                "Ur_eff_S25_beta0_integrated_min": round(ur_eff_b0, 4),
             }
             for mech in ["M1_arrhenius", "M2_weak_beta", "M3_dehyd_bend", "M4_grain_damage", "M4_gd_fixTl", "M5a_water_const", "M5b_water_var"]:
                 nh = 0
@@ -433,19 +444,112 @@ def main():
     finally:
         mm.C_M = old_cm
 
-    # 7. Present-day cooling rate & S25 exact energy bound (nominal AND best prior corner)
-    q0_min, ur_max, qc_max = 35.0e12, 0.42, 12.0e12
-    net_min = q0_min - ur_max * q0_min - qc_max
+    # 7. Flat Proterozoic (S25) integrated 0-1.5 Ga analysis vs 1650 K Archean floors
+    # Because Q_R(t) and Q_c(t) grow back in time, extrapolating today's cooling rate
+    # overestimates 1.5 Ga cooling and does NOT give a valid Ur_eff >= 0.82 requirement.
+    qc_mean_1p5_tau3 = float(np.trapezoid([math.exp(-(t - 4.5) / 3.0) for t in t_grid_1p5], t_grid_1p5) / 1.5)
+    dQ_50_nom = 50.0 * mm.C_M / (1.5 * mm.SEC_PER_GYR)
+
+    # Direct integrator test at favorable corner (Q0=35 TW, Ur=0.42, Qc=12 TW, beta=0)
+    corner_checks = {}
+    for lbl, tc in [("tau_c_5Gyr", 5.0), ("const_Qc", 1.0e9), ("tau_c_3Gyr", 3.0)]:
+        t_c, T_c, _, _ = mm.backward_integrate_1d(
+            lambda t, T: mm.Q_M0_powerlaw(T, 0.0, 35.0e12),
+            ur_conv=0.42, qc_now=12.0e12, q0=35.0e12, dt_myr=5.0, tau_c_gyr=tc,
+        )
+        T15_c = float(np.interp(3.0, t_c, T_c))
+        T25_c = float(np.interp(2.0, t_c, T_c))
+        T35_c = float(np.interp(1.0, t_c, T_c))
+        max_dev_15 = float(np.max(np.abs(T_c[t_c >= 3.0 - 1e-9] - mm.T_P0)))
+        corner_checks[lbl] = {
+            "Ur_eff_today": round((0.42 * 35.0 + 12.0) / 35.0, 4),
+            "T_1p5Ga_K": round(T15_c, 2),
+            "dT_1p5Ga_K": round(T15_c - mm.T_P0, 2),
+            "max_abs_dT_0_to_1p5Ga_K": round(max_dev_15, 2),
+            "T_2p5Ga_K": round(T25_c, 2),
+            "T_3p5Ga_K": round(T35_c, 2),
+            "pass_1p5_50K": bool(abs(T15_c - mm.T_P0) <= 50.0),
+            "pass_S25_joint": bool((1573.0 <= T15_c <= 1690.0) and (1650.0 <= T25_c <= 1850.0) and (1650.0 <= T35_c <= 2050.0)),
+        }
+
+    # Exact integrated Ur_conv and Ur_eff(today) for T_p(1.5 Ga) - T_p0 <= 50 K at Q0=38 TW, Qc=7 TW (tau_c=5 Gyr)
+    ur_req_by_beta = []
+    for beta_v in [-2.0, -1.0, 0.0, 1.0, 2.0, 3.0]:
+        lo_u, hi_u = 0.0, 1.0
+        for _ in range(40):
+            mid_u = 0.5 * (lo_u + hi_u)
+            t_u, T_u, _, div_u = mm.backward_integrate_1d(
+                lambda t, T, b=beta_v: mm.Q_M0_powerlaw(T, b, 38.0e12),
+                mid_u, 7.0e12, 38.0e12, dt_myr=5.0
+            )
+            if div_u or float(np.interp(3.0, t_u, T_u)) > mm.T_P0 + 50.0:
+                lo_u = mid_u
+            else:
+                hi_u = mid_u
+        u_req = 0.5 * (lo_u + hi_u)
+        t_u, T_u, _, _ = mm.backward_integrate_1d(
+            lambda t, T, b=beta_v: mm.Q_M0_powerlaw(T, b, 38.0e12),
+            u_req, 7.0e12, 38.0e12, dt_myr=5.0
+        )
+        ur_req_by_beta.append({
+            "beta": beta_v,
+            "Ur_conv_min": round(u_req, 4),
+            "Ur_eff_today_min": round((u_req * 38.0 + 7.0) / 38.0, 4),
+            "T_2p5Ga_at_threshold_K": round(float(np.interp(2.0, t_u, T_u)), 1),
+            "T_3p5Ga_at_threshold_K": round(float(np.interp(1.0, t_u, T_u)), 1),
+        })
+
+    # Dedicated N=10000 MC for M0 power-law with non-negative beta in [0, 3]
+    rng_s25 = np.random.default_rng(20261231)
+    N_s25 = 10000
+    n_abs50 = n_path50 = n_s15 = n_joint = n_fail_lo = n_fail_hi = 0
+    ur_eff_50_list, T25_50_list, T35_50_list = [], [], []
+    for _ in range(N_s25):
+        ur = rng_s25.uniform(0.20, 0.42); q0 = rng_s25.uniform(35.0, 41.0) * 1e12; qc = rng_s25.uniform(4.0, 12.0) * 1e12
+        beta = rng_s25.uniform(0.0, 3.0)
+        t_a, T_a, Q_a, div = mm.backward_integrate_1d(lambda t, T, b=beta, qq=q0: mm.Q_M0_powerlaw(T, b, qq), ur, qc, q0, dt_myr=20.0)
+        ev = mm.eval_constraints(t_a, T_a, Q_a, div, q0=q0)
+        if ev["pass_S25_1p5_50K"]:
+            n_abs50 += 1
+            ur_eff_50_list.append((ur * q0 + qc) / q0)
+            T25_50_list.append(ev["T_2p5"])
+            T35_50_list.append(ev["T_3p5"])
+        if ev["pass_S25_1p5_path50K"]:
+            n_path50 += 1
+        if ev["pass_S25_1p5"]:
+            n_s15 += 1
+            if ev["pass_S25"]:
+                n_joint += 1
+            else:
+                if (ev["T_2p5"] < 1650.0) or (ev["T_3p5"] < 1650.0):
+                    n_fail_lo += 1
+                if (ev["T_2p5"] > 1850.0) or (ev["T_3p5"] > 2050.0):
+                    n_fail_hi += 1
+
     s25_check = {
-        "dTdt_now_Ur0p30_Qc7_K_Gyr": float(-(38e12 - 0.30 * 38e12 - 7e12) * mm.SEC_PER_GYR / mm.C_M),
-        "dT_1p5Gyr_min_linear_K": float(1.5 * (38e12 - 0.30 * 38e12 - 7e12) * mm.SEC_PER_GYR / mm.C_M),
-        "Ur_eff_needed_for_50K_in_1p5Gyr": float(1.0 - (50.0 / 1.5 * mm.C_M / mm.SEC_PER_GYR) / 38e12),
-        "best_prior_corner_Q35_Ur0p42_Qc12": {
-            "net_heat_loss_TW": round(net_min / 1e12, 3),
-            "dTdt_now_K_Gyr": round(float(-net_min * mm.SEC_PER_GYR / mm.C_M), 2),
-            "dT_1p5Gyr_linear_K": round(float(1.5 * net_min * mm.SEC_PER_GYR / mm.C_M), 2),
-            "Ur_eff_corner": round(float((ur_max * q0_min + qc_max) / q0_min), 4),
-            "Ur_eff_needed_at_35TW": round(float(1.0 - (50.0 / 1.5 * mm.C_M / mm.SEC_PER_GYR) / q0_min), 4),
+        "mean_heat_ratios_0_to_1p5Ga": {
+            "mean_QR_over_QR0": round(qr_mean_1p5, 4),
+            "mean_Qc_over_Qc0_tau5Gyr": round(qc_mean_1p5_tau5, 4),
+            "mean_Qc_over_Qc0_tau3Gyr": round(qc_mean_1p5_tau3, 4),
+            "mean_net_cooling_power_for_50K_TW": round(dQ_50_nom / 1e12, 3),
+        },
+        "instantaneous_present_day_rate_only": {
+            "dTdt_now_Ur0p30_Qc7_K_Gyr": round(float(-(38e12 - 0.30 * 38e12 - 7e12) * mm.SEC_PER_GYR / mm.C_M), 2),
+            "note": "Instantaneous rate only; linear extrapolation over 1.5 Gyr overestimates cooling because Q_R(t) and Q_c(t) grow backward in time.",
+        },
+        "beta0_corner_Q35_Ur0p42_Qc12": corner_checks,
+        "exact_integrated_Ur_min_Q38_Qc7_tau5": ur_req_by_beta,
+        "M0_beta_0_to_3_N10000": {
+            "N": N_s25,
+            "frac_1p5_abs50K": n_abs50 / N_s25,
+            "frac_1p5_path50K": n_path50 / N_s25,
+            "frac_S25_1p5_1573_1690": n_s15 / N_s25,
+            "frac_S25_joint": n_joint / N_s25,
+            "n_S25_1p5_fail_below_1650K": n_fail_lo,
+            "n_S25_1p5_fail_above_cap": n_fail_hi,
+            "Ur_eff_range_abs50K": [round(min(ur_eff_50_list), 4), round(max(ur_eff_50_list), 4)] if ur_eff_50_list else None,
+            "T_2p5Ga_range_abs50K": [round(min(T25_50_list), 1), round(max(T25_50_list), 1)] if T25_50_list else None,
+            "T_3p5Ga_range_abs50K": [round(min(T35_50_list), 1), round(max(T35_50_list), 1)] if T35_50_list else None,
         },
     }
 
@@ -468,6 +572,182 @@ def main():
                 "T3p5_q16_50_84": [round(float(x), 1) for x in np.percentile(t35, [16, 50, 84])],
             }
 
+    # 9. Sudholz & Copley (2025, GRL 52, e2024GL112851) exact 1.3 Ga horizon check
+    #    (<50 K Abstract p. 1 and <100 K Discussion p. 8) at tau_c = 5 Gyr and const Q_c (N=1000)
+    t_grid_1p3 = np.linspace(3.2, 4.5, 13001)
+    qr_mean_1p3 = float(np.trapezoid([mm.q_rad_norm(t) for t in t_grid_1p3], t_grid_1p3) / 1.3)
+    qc_mean_1p3_tau5 = float(np.trapezoid([math.exp(-(t - 4.5) / 5.0) for t in t_grid_1p3], t_grid_1p3) / 1.3)
+    dQ_50_1p3 = 50.0 * mm.C_M / (1.3 * mm.SEC_PER_GYR)
+    ur_req_1p3 = ((38e12 - dQ_50_1p3) - 7e12 * qc_mean_1p3_tau5) / (38e12 * qr_mean_1p3)
+    ur_eff_1p3 = (ur_req_1p3 * 38e12 + 7e12) / 38e12
+    sc25_1p3 = {
+        "mean_QR_over_QR0_0_to_1p3Ga": round(qr_mean_1p3, 4),
+        "mean_Qc_over_Qc0_tau5_0_to_1p3Ga": round(qc_mean_1p3_tau5, 4),
+        "beta0_Q38_Qc7_Ur_eff_min_50K_1p3Ga": round(ur_eff_1p3, 4),
+        "by_tau_c_N1000": {},
+    }
+    for lbl_tc, tc_val in [("tau_c_5Gyr", 5.0), ("const_Qc", 1.0e9)]:
+        rng_13 = np.random.default_rng(20261231)
+        sub_tc = {}
+        for mech in ["M0_powerlaw", "M3_dehyd_bend", "M4_grain_damage", "M5b_water_var", "M2_weak_beta", "M1_arrhenius"]:
+            c50 = c50_1623 = c50_1650 = c100 = c100_1650 = c100_h10 = 0
+            for _ in range(1000):
+                ur = rng_13.uniform(0.20, 0.42); q0 = rng_13.uniform(35.0, 41.0) * 1e12; qc = rng_13.uniform(4.0, 12.0) * 1e12
+                if mech == "M0_powerlaw":
+                    beta = rng_13.uniform(-0.3, 3.0); qfn = lambda t, T, b=beta, qq=q0: mm.Q_M0_powerlaw(T, b, qq)
+                elif mech == "M1_arrhenius":
+                    Ea = rng_13.uniform(150.0, 450.0); bn = rng_13.uniform(0.25, 1.0 / 3.0); qfn = lambda t, T, e=Ea, b=bn, qq=q0: mm.Q_M1_arrhenius(T, e, b, qq)
+                elif mech == "M2_weak_beta":
+                    Ea = rng_13.uniform(150.0, 450.0); by = rng_13.uniform(0.05, 0.20); qfn = lambda t, T, e=Ea, b=by, qq=q0: mm.Q_M2_weak_beta(T, e, b, qq)
+                elif mech == "M3_dehyd_bend":
+                    Ea = rng_13.uniform(200.0, 400.0); chi = rng_13.uniform(0.25, 0.95); h0 = rng_13.uniform(40.0, 80.0); dz = rng_13.uniform(0.22, 0.45); pb = rng_13.uniform(2.0, 3.5)
+                    qfn = lambda t, T, e=Ea, c=chi, hh=h0, d=dz, p=pb, qq=q0: mm.Q_M3_dehydration_bending(T, e, c, hh, d, p, 1.0 / 3.0, qq)
+                elif mech == "M4_grain_damage":
+                    mp = str(rng_13.choice(["m2p4", "m3p4", "m3p5"])); Ev = rng_13.uniform(240.0, 360.0); Eh = rng_13.uniform(350.0, 600.0)
+                    qfn = lambda t, T, m=mp, ev=Ev, eh=Eh, qq=q0: mm.Q_M4_grain_damage(T, m, ev, eh, "avg", qq)
+                else:
+                    Ea = rng_13.uniform(200.0, 400.0); rw = rng_13.uniform(1.0, 2.0); dz = rng_13.uniform(0.22, 0.45); Ar = rng_13.uniform(5000.0, 35000.0)
+                    qfn = lambda t, T, e=Ea, r=rw, ar=Ar, d=dz, qq=q0: mm.Q_M5_water_qss(T, e, r, ar, 60.0, d, 1.0 / 3.0, 5.0, 0.01, qq)[0]
+                t_a, T_a, _, div = mm.backward_integrate_1d(qfn, ur, qc, q0, dt_myr=20.0, tau_c_gyr=tc_val)
+                if div:
+                    continue
+                T13, T25, T35 = float(np.interp(3.2, t_a, T_a)), float(np.interp(2.0, t_a, T_a)), float(np.interp(1.0, t_a, T_a))
+                if abs(T13 - mm.T_P0) <= 50.0:
+                    c50 += 1
+                    if 1623.0 <= T25 <= 1850.0 and 1623.0 <= T35 <= 2050.0:
+                        c50_1623 += 1
+                    if 1650.0 <= T25 <= 1850.0 and 1650.0 <= T35 <= 2050.0:
+                        c50_1650 += 1
+                if abs(T13 - mm.T_P0) <= 100.0:
+                    c100 += 1
+                    if 1650.0 <= T25 <= 1850.0 and 1650.0 <= T35 <= 2050.0:
+                        c100_1650 += 1
+                    if 1773.0 <= T25 <= 1873.0 and 1723.0 <= T35 <= 1923.0:
+                        c100_h10 += 1
+            sub_tc[mech] = {
+                "frac_1p3_abs50K": c50 / 1000.0,
+                "frac_1p3_abs50K_ge1623K": c50_1623 / 1000.0,
+                "frac_1p3_abs50K_ge1650K": c50_1650 / 1000.0,
+                "frac_1p3_abs100K": c100 / 1000.0,
+                "frac_1p3_abs100K_ge1650K": c100_1650 / 1000.0,
+                "frac_1p3_abs100K_H10Arch": c100_h10 / 1000.0,
+            }
+        sc25_1p3["by_tau_c_N1000"][lbl_tc] = sub_tc
+
+    # 10. Independent scipy DOP853 (rtol=atol=1e-11) check on beta=0 corner & beta_crit thresholds
+    sol_corner = solve_ivp(
+        lambda t_g, y: [(mm.q_rad_earth(t_g, 0.42, 35.0e12) + mm.q_core_sched(t_g, 12.0e12, 5.0) - 35.0e12) * mm.SEC_PER_GYR / mm.C_M],
+        (mm.T_END, 0.0), [mm.T_P0], method="DOP853", t_eval=[3.0, 2.0, 1.0], rtol=1e-11, atol=1e-11,
+    )
+    dop_corner_diff_1p5 = abs(float(sol_corner.y[0, 0]) - corner_checks["tau_c_5Gyr"]["T_1p5Ga_K"])
+    dop_beta_checks = {}
+    for qc_tw in [0.0, 7.0]:
+        for age_ga, t_lim in [(2.5, 1873.0), (3.5, 1923.0), (4.0, 2000.0)]:
+            bc_rk4 = mm.solve_beta_crit(0.30, qc_tw * 1e12, t_lim, age_ga=age_ga)
+            sol_b = solve_ivp(
+                lambda t_g, y, b=bc_rk4, qc_w=qc_tw * 1e12: [
+                    (mm.q_rad_earth(t_g, 0.30) + mm.q_core_sched(t_g, qc_w) - mm.Q_M0_powerlaw(y[0], b)) * mm.SEC_PER_GYR / mm.C_M
+                ],
+                (mm.T_END, 0.0), [mm.T_P0], method="DOP853", t_eval=[mm.T_END - age_ga], rtol=1e-11, atol=1e-11,
+            )
+            dop_beta_checks[f"Ur0p30_qc{int(qc_tw)}_age{age_ga}_lim{int(t_lim)}"] = {
+                "beta_crit_RK4": round(bc_rk4, 4),
+                "T_at_age_DOP853_K": round(float(sol_b.y[0, 0]), 4),
+                "abs_err_vs_T_limit_K": round(abs(float(sol_b.y[0, 0]) - t_lim), 5),
+            }
+    dop_check = {
+        "beta0_corner_T1p5_DOP853_K": round(float(sol_corner.y[0, 0]), 6),
+        "beta0_corner_T2p5_DOP853_K": round(float(sol_corner.y[0, 1]), 6),
+        "beta0_corner_T3p5_DOP853_K": round(float(sol_corner.y[0, 2]), 6),
+        "beta0_corner_abs_diff_vs_RK4_rounded_K": round(dop_corner_diff_1p5, 5),
+        "beta_crit_Ur0p30_DOP853": dop_beta_checks,
+    }
+
+    # 11. Exact closed-form two-interval analytical upper bound on T_p(3.5 Ga) for beta = 0
+    #     given T_p(1.5 Ga) - T_p0 <= 50 K across ALL Q_R0 >= 0, Q_c0 >= 0
+    t_int1 = np.linspace(3.0, 4.5, 15001)  # 0-1.5 Ga
+    t_int2 = np.linspace(1.0, 3.0, 20001)  # 1.5-3.5 Ga
+    r1 = float(np.trapezoid([mm.q_rad_norm(t) for t in t_int1], t_int1) / 1.5)
+    r2 = float(np.trapezoid([mm.q_rad_norm(t) for t in t_int2], t_int2) / 2.0)
+    two_interval = {
+        "r1_mean_QR_0_to_1p5Ga": round(r1, 6),
+        "r2_mean_QR_1p5_to_3p5Ga": round(r2, 6),
+        "r2_over_r1": round(r2 / r1, 6),
+        "by_tau_c": {},
+    }
+    for lbl_2i, tc_2i in [("tau_c_3Gyr", 3.0), ("tau_c_5Gyr", 5.0), ("const_Qc", 1.0e12)]:
+        c1 = float(np.trapezoid([math.exp(-(t - 4.5) / tc_2i) for t in t_int1], t_int1) / 1.5)
+        c2 = float(np.trapezoid([math.exp(-(t - 4.5) / tc_2i) for t in t_int2], t_int2) / 2.0)
+        lam_min = min(r2 / r1, c2 / c1)
+        by_q0 = {}
+        for q0_tw in [35.0, 38.0, 41.0]:
+            dT1_lim = 50.0
+            T35_sup_all = (
+                mm.T_P0
+                + (1.0 + (2.0 / 1.5) * lam_min) * dT1_lim
+                - (2.0 * mm.SEC_PER_GYR / mm.C_M) * (lam_min - 1.0) * (q0_tw * 1e12)
+            )
+            H1_min = q0_tw * 1e12 - (mm.C_M / (1.5 * mm.SEC_PER_GYR)) * dT1_lim
+            qc_opt = min(12.0e12, H1_min / c1)
+            qr_opt = max(0.0, (H1_min - c1 * qc_opt) / r1)
+            H2_prior_min = r2 * qr_opt + c2 * qc_opt
+            T35_sup_qc12 = mm.T_P0 + dT1_lim + (2.0 * mm.SEC_PER_GYR / mm.C_M) * (q0_tw * 1e12 - H2_prior_min)
+            by_q0[f"Q0_{int(q0_tw)}TW"] = {
+                "sup_T3p5Ga_any_QR_Qc_ge0_K": round(T35_sup_all, 2),
+                "sup_T3p5Ga_Qc_le_12TW_K": round(T35_sup_qc12, 2),
+            }
+        two_interval["by_tau_c"][lbl_2i] = {
+            "c1": round(c1, 6), "c2": round(c2, 6), "c2_over_c1": round(c2 / c1, 6),
+            "lambda_min": round(lam_min, 6), "bounds_dT1p5_le_50K": by_q0,
+        }
+
+    # 12. Exact analytical derivative identities (M4 viscosity cancellation & M5b Ea_eff)
+    m4_coeffs = {"m2p4": (-0.6603, -0.3151, 0.2484), "m3p4": (-0.8515, -0.4919, 0.2598), "m3p5": (-0.6232, -0.4342, 0.1931)}
+    m4_id = {}
+    for mp, (b_Ra, b_D, b_mu) in m4_coeffs.items():
+        net_exp = -(abs(b_Ra) - b_mu - abs(b_D))
+        beta_exact = (1.0 + abs(b_Ra)) - net_exp * (300.0e3 / mm.R_GAS) * (mm.DT_0 / (mm.T_P0 ** 2))
+        beta_num, _ = mm.local_beta_eff(lambda T, m=mp: mm.Q_M4_grain_damage(T, m, 300.0, 500.0, "fixed"), mm.T_P0, eps=1e-2)
+        m4_id[mp] = {
+            "net_mu_m_exponent": round(net_exp, 4),
+            "beta_fixTl_exact": round(beta_exact, 6),
+            "beta_fixTl_num": round(beta_num, 6),
+            "abs_err": round(abs(beta_exact - beta_num), 8),
+        }
+    # M5b exact Ea_eff = Ea - r_w * R * A_regas identity (verified at dz_dT = 0)
+    Ea_t, rw_t, Ar_t, bn_t = 300.0, 1.5, 15000.0, 1.0 / 3.0
+    Ea_eff_exact = Ea_t - rw_t * mm.R_GAS * Ar_t / 1e3
+    beta_m5_exact = (1.0 + bn_t) + bn_t * (Ea_eff_exact * 1e3 / mm.R_GAS) * (mm.DT_0 / (mm.T_P0 ** 2))
+    beta_m5_num, _ = mm.local_beta_eff(
+        lambda T: mm.Q_M5_water_qss(T, Ea_t, rw_t, Ar_t, 60.0, 0.0, bn_t, 100.0, 1e-4)[0], mm.T_P0, eps=1e-2
+    )
+    analytic_ids = {
+        "M4_fixTl_beta_exact_vs_num": m4_id,
+        "M5b_Ea_eff_exact_kJ_mol": round(Ea_eff_exact, 4),
+        "M5b_dz0_beta_exact": round(beta_m5_exact, 6),
+        "M5b_dz0_beta_num": round(beta_m5_num, 6),
+        "M5b_dz0_abs_err": round(abs(beta_m5_exact - beta_m5_num), 8),
+    }
+
+    # 13. Exact Wilson 95% binomial confidence intervals on N=2000 H10 survival fractions
+    wilson_ci = {}
+    res_json_path = os.path.join(out_dir, "results_summary.json")
+    if os.path.isfile(res_json_path):
+        with open(res_json_path) as f:
+            res_d = json.load(f)
+        z = 1.959963984540054
+        for m, dm in res_d["mc_summary"].items():
+            n = dm["N"]
+            p = dm["frac_pass_H10"]
+            denom = 1.0 + z * z / n
+            center = (p + z * z / (2.0 * n)) / denom
+            half = (z / denom) * math.sqrt(p * (1.0 - p) / n + z * z / (4.0 * n * n))
+            wilson_ci[m] = {
+                "frac_H10": round(p, 4),
+                "ci95_lo": round(max(0.0, center - half), 4),
+                "ci95_hi": round(min(1.0, center + half), 4),
+            }
+
     out = {
         "M5b_forward_2ODE": fwd,
         "M5b_forward_shoot_modern": fwd_shoot,
@@ -485,7 +765,12 @@ def main():
         "Cm_sensitivity_H10_N1000": cm_sens,
         "M5b_H10_Ea_eff_summary": m5b_ea_eff_summary,
         "H10_discriminant_separability": disc_sep,
-        "S25_energy_bound": s25_check,
+        "S25_flat_proterozoic_analysis": s25_check,
+        "S25_1p3Ga_SudholzCopley2025": sc25_1p3,
+        "DOP853_independent_verification": dop_check,
+        "S25_two_interval_analytical_bound": two_interval,
+        "analytical_identity_checks": analytic_ids,
+        "H10_wilson_95pct_CI": wilson_ci,
     }
     with open(os.path.join(out_dir, "extra_checks.json"), "w") as f:
         json.dump(out, f, indent=2)

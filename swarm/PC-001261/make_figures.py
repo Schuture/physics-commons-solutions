@@ -3,11 +3,15 @@
 import csv
 import json
 import os
+import sys
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mantle_thermal_models as mm
 
 
 def main():
@@ -32,20 +36,20 @@ def main():
     # Original wide comparison bracket outline
     ax.plot(ages_env, [1880, 2030, 2150], color="#636363", ls="--", lw=1.1, label="Original wide upper bound")
     ax.plot(ages_env, [1670, 1770, 1750], color="#636363", ls="--", lw=0.8)
-    # S25 flat Proterozoic envelope
+    # S25 joint envelope (1.5 Ga flat Proterozoic + author-chosen >=1650 K Archean floors)
     ax.fill_between(ages_env, [1573, 1650, 1650], [1690, 1850, 2050],
-                    color="#99d8c9", alpha=0.35, label="S25 (flat Proterozoic)")
+                    color="#99d8c9", alpha=0.35, label="S25 joint (1.5 Ga + >=1650 K Archean)")
 
     specs = [
         ("M1_Ea300",             "M1 Arrhenius (Ea=300, beta_Ra=1/3)",  "#d62728", "-",  2.0),
-        ("M0_b0p1",              "M0 Power-law (beta_eff=0.10)",        "#111111", "--", 1.8),
+        ("M0_b0p1",              "M0* Power-law (beta_eff=0.10)",       "#111111", "--", 1.8),
         ("M2_weak_b0p08",        "M2* Weak-beta (assumed beta_Ra=0.08)","#1f77b4", "-",  1.7),
         ("M3_dehyd_chi0p30",     "M3 Dehyd-bend (chi=0.30, H10 pass)",  "#2ca02c", "-",  2.0),
         ("M3_dehyd_chi0p85",     "M3 Dehyd-bend (chi=0.85, over-damped)","#2ca02c",":",  1.6),
         ("M4_gd_m2p4_Eh350",     "M4 FB14 avg T_l (m=2,p=4, Eh=350)",   "#ff7f0e", "--", 1.7),
         ("M4_gd_m3p4_Eh500",     "M4 FB14 avg T_l (m=3,p=4, Eh=500)",   "#ff7f0e", "-",  1.8),
         ("M4_gd_m3p5_fixTl",     "M4* Fixed-T_l variant (m=3,p=5)",     "#e377c2", "-.", 1.7),
-        ("M5b_water_var_A15k",   "M5b Water var-regas (A=15kK, H10)",   "#9467bd", "-",  2.0),
+        ("M5b_water_var_A15k",   "M5b* Author T-dep regas (A=15kK)",    "#9467bd", "-",  2.0),
         ("M5a_water_const_regas","M5a Water const-regassing",           "#9467bd", ":",  1.8),
         ("M8_stag_to_mob_3Ga",   "M8 Stag->Mob at 3.0 Ga (M1)",         "#8c564b", "-.", 1.5),
     ]
@@ -66,8 +70,8 @@ def main():
     Tp = np.array(bp["T_p"])
     for k, lab, col, ls, lw in [
         ("M1_Ea300",           "M1 Arrhenius (Ea=300, beta_Ra=1/3)", "#d62728", "-",  2.0),
-        ("M0_b0p33",           "M0 Power-law (beta_eff=1/3)",        "#555555", ":",  1.6),
-        ("M0_b0p1",            "M0 Power-law (beta_eff=0.10)",       "#111111", "--", 1.8),
+        ("M0_b0p33",           "M0* Power-law (beta_eff=1/3)",       "#555555", ":",  1.6),
+        ("M0_b0p1",            "M0* Power-law (beta_eff=0.10)",      "#111111", "--", 1.8),
         ("M2_weak_b0p08",      "M2* Weak-beta (beta_Ra=0.08)",       "#1f77b4", "-",  1.8),
         ("M3_dehyd_chi0p30",   "M3 Dehyd-bend (chi=0.30)",           "#2ca02c", "--", 1.8),
         ("M3_dehyd_chi0p85",   "M3 Dehyd-bend (chi=0.85)",           "#2ca02c", "-",  2.0),
@@ -80,7 +84,7 @@ def main():
     ax2.axhline(0.0, color="gray", lw=0.8)
     if m0_q:
         ax2.axhspan(m0_q[0], m0_q[2], color="#2ca02c", alpha=0.10,
-                    label=f"M0 H10 q16-q84 [{m0_q[0]:.2f}, {m0_q[2]:.2f}]")
+                    label=f"M0* H10 q16-q84 [{m0_q[0]:.2f}, {m0_q[2]:.2f}]")
     ax2.set_ylim(-13.5, 9.0)
     ax2.set_xlabel("Mantle potential temperature T_p (K)")
     ax2.set_ylabel("Local exponent beta_eff = d ln Q / d ln (T_p - T_s)")
@@ -96,7 +100,7 @@ def main():
     # -----------------------------------------------------------------------
     fig, axes = plt.subplots(1, 2, figsize=(11.8, 5.0))
     mc = res["mc_summary"]
-    # Order: explicitly modelled published laws first, then assumed-exponent / modified variants
+    # Order: 7 explicitly modelled published laws first, then 4 assumed-exponent / author-defined variants
     ordered = [
         ("M7_continents_M1",  "M7 Continents + M1"),
         ("M8_stag_mob_M1",    "M8 Stag->Mob + M1"),
@@ -104,10 +108,10 @@ def main():
         ("M1_arrhenius",      "M1 Arrhenius (b_Ra 0.25-1/3)"),
         ("M4_grain_damage",   "M4 FB14 grain-damage (avg T_l)"),
         ("M5a_water_const",   "M5a Water const-regassing"),
-        ("M5b_water_var",     "M5b Water var-regassing"),
         ("M3_dehyd_bend",     "M3 Dehydration-bending"),
         ("M2_weak_beta",      "M2* Assumed weak b_Ra (0.05-0.20)"),
         ("M4_gd_fixTl",       "M4* Fixed-T_l variant (no healing)"),
+        ("M5b_water_var",     "M5b* Author T-dep regassing"),
         ("M0_powerlaw",       "M0* Power-law benchmark"),
     ]
     mechs = [m for m, _ in ordered]
@@ -120,14 +124,14 @@ def main():
     axes[0].barh(y + bh, h10, height=bh, color="#2ca02c", alpha=0.90, label="H10 (Herzberg+10 ambient)")
     axes[0].barh(y,      h25, height=bh, color="#1f77b4", alpha=0.80, label="H10_25cap (2.5 Ga <= 1873 K)")
     axes[0].barh(y - bh, hwd, height=bh, color="#bdbdbd", alpha=0.90, label="H10_wide (original, <= 2030 K)")
-    axes[0].axhline(7.5, color="#333333", ls="--", lw=1.0)
-    axes[0].text(0.665, 7.64, "Assumed-exponent / modified variants (*)", fontsize=6.6, ha="right", va="bottom",
+    axes[0].axhline(6.5, color="#333333", ls="--", lw=1.0)
+    axes[0].text(0.705, 6.64, "Assumed-exponent / author-defined (*)", fontsize=6.5, ha="right", va="bottom",
                  style="italic", bbox=dict(facecolor="white", alpha=0.88, edgecolor="none", pad=1.0))
-    axes[0].text(0.665, 7.34, "Explicitly modelled published laws", fontsize=6.6, ha="right", va="top",
+    axes[0].text(0.705, 6.34, "Explicitly modelled published laws", fontsize=6.5, ha="right", va="top",
                  style="italic", bbox=dict(facecolor="white", alpha=0.88, edgecolor="none", pad=1.0))
     axes[0].set_yticks(y)
     axes[0].set_yticklabels(labels, fontsize=7.6)
-    axes[0].set_xlim(0.0, 0.68)
+    axes[0].set_xlim(0.0, 0.72)
     axes[0].set_xlabel("Prior-survival fraction (N = 2000 each)")
     axes[0].set_title("(a) Mechanism Survival Across Envelopes")
     axes[0].legend(fontsize=7.0, loc="lower right")
@@ -173,7 +177,7 @@ def main():
         "M3_dehyd_bend": "M3 dehyd-bending",
         "M4_grain_damage": "M4 FB14 avg T_l (m2p4 only)",
         "M5a_water_const": "M5a water const",
-        "M5b_water_var": "M5b water var",
+        "M5b_water_var": "M5b* author T-dep regas",
         "M6_highQc_M1": "M6 high Q_c",
         "M8_stag_mob_M1": "M8 stag->mob",
     }
@@ -214,6 +218,79 @@ def main():
     ax.grid(alpha=0.25)
     plt.tight_layout()
     fig.savefig(os.path.join(fig_dir, "fig3_discriminant_space.png"), dpi=160)
+    plt.close(fig)
+
+    # -----------------------------------------------------------------------
+    # Figure 4: Flat-Proterozoic (S25) Archean-floor cliff & integrated 0-1.5 Ga curves
+    # -----------------------------------------------------------------------
+    fig, axes = plt.subplots(1, 2, figsize=(11.6, 4.6))
+    ax = axes[0]
+    floor_specs = [
+        ("M4_grain_damage", "M4 FB14 grain-damage (avg T_l)", "#ff7f0e", "o-", 2.0),
+        ("M6_highQc_M1",    "M6 High Q_c + M1",               "#17becf", "s-", 1.9),
+        ("M5b_water_var",   "M5b* Author T-dep regassing",    "#9467bd", "^-", 1.9),
+        ("M3_dehyd_bend",   "M3 Dehydration-bending",         "#2ca02c", "d-", 2.0),
+        ("M0_powerlaw",     "M0* Power-law (beta in [-0.3,3])","#111111","v--",1.8),
+        ("M4_gd_fixTl",     "M4* Fixed-T_l variant",          "#e377c2", "x:", 1.6),
+    ]
+    for m, lab, col, fmt, lw in floor_specs:
+        sw = mc[m]["S25_floor_sweep"]
+        ax.plot(sw["floors_K"], [100.0 * v for v in sw["frac_abs50K_and_floor"]],
+                fmt, color=col, lw=lw, ms=4.5, label=lab)
+    ax.axvline(1623.0, color="#444444", ls="--", lw=1.2, label="Modern T_p0 = 1623 K")
+    ax.axvline(1650.0, color="#d62728", ls=":", lw=1.3, label="S25 Archean floor = 1650 K")
+    ax.set_xlim(1495, 1730)
+    ax.set_ylim(-1.5, 46.0)
+    ax.set_xlabel("Imposed Archean lower floor T_floor at 2.5 & 3.5 Ga (K)")
+    ax.set_ylabel("Survival (%) with |T_p(1.5 Ga) - T_p0| <= 50 K")
+    ax.set_title("(a) Flat-Proterozoic Survival vs Archean Lower Floor")
+    ax.legend(fontsize=6.8, loc="upper right", frameon=True)
+    ax.grid(alpha=0.25)
+
+    ax2 = axes[1]
+    # Exact integrated curves passing |dT(1.5 Ga)| <= 50 K showing plunge below 1623/1650 K in Archean
+    corner_curves = [
+        ("Corner beta=0 (tau_c=5 Gyr, dT1.5=+27.5 K)", 0.42, 12.0e12, 35.0e12, 0.0, 5.0, "#1f77b4", "-", 2.1),
+        ("Corner beta=0 (const Q_c, dT1.5=+42.4 K)",   0.42, 12.0e12, 35.0e12, 0.0, 1e9, "#1f77b4", "--", 1.7),
+        ("Corner beta=0 (tau_c=3 Gyr, dT1.5=+15.8 K)", 0.42, 12.0e12, 35.0e12, 0.0, 3.0, "#1f77b4", ":", 1.6),
+    ]
+    for lab, ur_v, qc_v, q0_v, b_v, tc_v, col, ls, lw in corner_curves:
+        t_a, T_a, _, _ = mm.backward_integrate_1d(
+            lambda t, T, b=b_v, qq=q0_v: mm.Q_M0_powerlaw(T, b, qq),
+            ur_v, qc_v, q0_v, dt_myr=5.0, tau_c_gyr=tc_v,
+        )
+        ax2.plot(4.5 - t_a, T_a, color=col, ls=ls, lw=lw, label=lab)
+    # Threshold curves at Q0=38 TW, Qc=7 TW (tau_c=5 Gyr) hitting exactly T(1.5 Ga)=1673 K
+    with open(os.path.join(d, "extra_checks.json")) as f:
+        ext_d = json.load(f)
+    thresh_cols = {-2.0: ("#2ca02c", "--"), 0.0: ("#d62728", "-"), 3.0: ("#9467bd", "-.")}
+    for row in ext_d["S25_flat_proterozoic_analysis"]["exact_integrated_Ur_min_Q38_Qc7_tau5"]:
+        bv = row["beta"]
+        if bv not in thresh_cols:
+            continue
+        col, ls = thresh_cols[bv]
+        t_a, T_a, _, _ = mm.backward_integrate_1d(
+            lambda t, T, b=bv: mm.Q_M0_powerlaw(T, b, 38.0e12),
+            row["Ur_conv_min"], 7.0e12, 38.0e12, dt_myr=5.0, tau_c_gyr=5.0,
+        )
+        ax2.plot(4.5 - t_a, T_a, color=col, ls=ls, lw=1.8,
+                 label=f"Q0=38, Qc=7, beta={bv:+.0f} (Ur_eff={row['Ur_eff_today_min']:.2f})")
+    ax2.axhspan(1573.0, 1673.0, xmin=0.0, xmax=1.5 / 4.0, color="#99d8c9", alpha=0.25, label="0-1.5 Ga |dT| <= 50 K")
+    ax2.axhline(1623.0, color="#444444", ls="--", lw=1.0)
+    ax2.axhline(1650.0, color="#d62728", ls=":", lw=1.2)
+    ax2.text(3.94, 1653.0, "1650 K floor", fontsize=6.8, color="#d62728", ha="right", va="bottom",
+             bbox=dict(facecolor="white", alpha=0.82, edgecolor="none", pad=0.6))
+    ax2.text(3.94, 1618.0, "Modern 1623 K", fontsize=6.8, color="#444444", ha="right", va="top",
+             bbox=dict(facecolor="white", alpha=0.82, edgecolor="none", pad=0.6))
+    ax2.set_xlim(0.0, 4.0)
+    ax2.set_ylim(1380.0, 1740.0)
+    ax2.set_xlabel("Age (Ga)")
+    ax2.set_ylabel("Mantle potential temperature T_p (K)")
+    ax2.set_title("(b) Why Flat-Proterozoic Curves Fail Archean Floors")
+    ax2.legend(fontsize=6.4, loc="lower left", frameon=True)
+    ax2.grid(alpha=0.25)
+    plt.tight_layout()
+    fig.savefig(os.path.join(fig_dir, "fig4_flat_proterozoic_s25.png"), dpi=160)
     plt.close(fig)
     print("Saved PC-001261 figures to", fig_dir)
 

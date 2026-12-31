@@ -5,18 +5,16 @@ PC-001261: Unified parameterized mantle-plate thermal evolution comparison.
 Compares candidate physical controls and assumed-exponent parameterizations of
 convective mantle heat loss Q_conv(T_p, state) on a single common energy
 budget, isotope mix, and modern-Earth anchor (Q_0, T_p0, Ur_conv):
-  Explicitly modelled published laws:
+  Explicitly modelled published laws (7 models):
     M1_arrhenius:     Arrhenius T-dependent viscosity alone (beta_Ra in [0.25, 1/3])
     M3_dehyd_bend:    Melt-dehydration stiffening + plate bending (Korenaga 2003, 2006, 2008)
     M4_grain_damage:  Grain-size damage + T-dependent healing (Foley & Bercovici 2014
                       Eq. 4, 54-60, 67, Table 1, with T_l = (T_p + T_s)/2)
     M5a_water_const:  Coupled thermal-water cycling, constant regassing efficiency (Crowley+ 2011)
-    M5b_water_var:    Coupled thermal-water cycling, T-dependent regassing efficiency
-                      (Thames & Foley 2026)
     M6_highQc_M1:     High core heat-flow buffering + classic M1 (Driscoll & Bercovici 2014)
     M7_continents_M1: Continental blanketing / evolving continental area + M1
     M8_stag_mob_M1:   Delayed stagnant-to-mobile lid transition + M1 (Bonnet Gibet & Tosi 2026)
-  Assumed-exponent parameterizations & author-modified variants:
+  Assumed-exponent / author-defined parameterizations & variants (4 models):
     M0_powerlaw:      Power-law benchmark Q ~ (T_p - T_s)^beta_eff
     M2_weak_beta:     (Formerly M2_yield) Identical Arrhenius formula to M1_arrhenius,
                       but assuming a weaker Nusselt-Rayleigh exponent beta_Ra in [0.05, 0.20]
@@ -24,20 +22,28 @@ budget, isotope mix, and modern-Earth anchor (Q_0, T_p0, Ur_conv):
     M4_gd_fixTl:      Author-modified fixed-T_l variant of Foley & Bercovici (2014)
                       (fixing T_l = (T_p0 + T_s)/2 = 955.5 K removes both lithospheric
                       viscosity and grain-growth healing T-dependence so E_h drops out)
+    M5b_water_var:    Author-defined temperature-dependent regassing parameterization
+                      (chi_r(T_p) = exp(A_regas*(1/T_p - 1/T_p0)); motivated by the
+                      variable-regassing concept of Thames & Foley 2026, whose abstract
+                      specifies time-dependent regassing efficiency rather than a
+                      T-dependent A_regas law; NOT an implementation of their equations)
 
 Outputs:
   - Exact analytical thermal-catastrophe boundary beta_crit(Ur, Q_c, T_limit) for
-    both Herzberg et al. (2010) ambient bounds (1873 / 1923 / 2000 K) and wide
-    comparison bounds (2030 / 2150 / 2200 K)
+    Herzberg et al. (2010) ambient ceilings at 2.5/3.5 Ga (1873 / 1923 K), a
+    separate author-chosen 4.0 Ga reference ceiling (2000 K, not from Herzberg+ 2010),
+    and wide comparison bounds (2030 / 2150 / 2200 K)
   - Exact local exponent beta_eff(T_p) = d ln Q_conv / d ln (T_p - T_s)
     and curvature d beta_eff / d ln (T_p - T_s)
   - Unified Monte Carlo prior-survival fractions (N=2000 per model) across five
-    explicitly sourced petrological envelopes:
+    explicitly sourced petrological envelopes plus separate 1.5 Ga flat-Proterozoic
+    checks (|T_p(1.5 Ga) - T_p0| <= 50 K and S25_1p5 [1573, 1690] K) decoupled
+    from the author-chosen 1650 K Archean floors:
       H10        (primary: Herzberg, Condie & Korenaga 2010 ambient mantle)
       H10_25cap  (sensitivity: lowering only 2.5 Ga upper bound to 1873 K)
       H10_wide   (sensitivity: original wider bracket, 2.5 Ga up to 2030 K)
       GF17       (Ganne & Feng 2017 linear bounds as used in Seales & Lenardic 2020)
-      S25        (flat Proterozoic, motivated by Sudholz & Copley 2025)
+      S25        (joint: 1.5 Ga [1573, 1690] K + author-chosen >=1650 K Archean floors)
   - Per-(m, p) row breakdowns for M4_grain_damage and M4_gd_fixTl
   - Discriminant observable statistics (implied v(3.5 Ga)/v_0, W(3.5 Ga)/W_0,
     cooling rate, T_p peak age) for H10 survivors
@@ -113,10 +119,10 @@ ENVELOPES = {
         "T_3p5": (1701.0, 1939.0),  # ~1428-1666 C
     },
     "S25": {
-        "label": "Flat Proterozoic (Sudholz & Copley 2025: <50 C since Mesoproterozoic)",
-        "T_1p5": (1573.0, 1690.0),  # 1300-1417 C (modern 1623 K +/- 50 K with +17 K buffer)
-        "T_2p5": (1650.0, 1850.0),
-        "T_3p5": (1650.0, 2050.0),
+        "label": "Joint flat Proterozoic (1.5 Ga [1573, 1690] K + author-chosen >=1650 K Archean floors)",
+        "T_1p5": (1573.0, 1690.0),  # 1300-1417 C (modern 1623 K +/- 50 K with +17 K buffer; strict +/-50 K [1573, 1673] K also evaluated separately)
+        "T_2p5": (1650.0, 1850.0),  # Author-chosen Archean floor/ceiling (NOT from Sudholz & Copley 2025)
+        "T_3p5": (1650.0, 2050.0),  # Author-chosen Archean floor/ceiling (NOT from Sudholz & Copley 2025)
     },
 }
 
@@ -377,9 +383,14 @@ def Q_M5_water_qss(
     q0: float = Q_CONV_0,
 ) -> Tuple[float, float]:
     """
-    Quasi-steady-state coupled thermal-water heat loss (exact equilibrium of
-    degassing F_deg ~ v_rel * h_m(T_p) * W and regassing F_reg ~ v_rel * chi_r(T_p)):
+    Author-defined temperature-dependent regassing quasi-steady-state coupled
+    thermal-water heat-loss parameterization (exact equilibrium of degassing
+    F_deg ~ v_rel * h_m(T_p) * W and parameterized T-dependent regassing
+    F_reg ~ v_rel * exp(A_regas_K * (1/T_p - 1/T_P0))):
       W_eq(T_p) / W_0 = (h_m0 / h_m(T_p)) * exp(A_regas_K * (1/T_p - 1/T_P0))
+    Note: A_regas_K = 0 gives constant-regassing cycling (M5a, Crowley+ 2011 style);
+    A_regas_K > 0 (M5b) is our own temperature-dependent parameterization, NOT an
+    implementation of Thames & Foley (2026)'s time-dependent regassing efficiency law.
     Returns (Q_conv, W_eq / W_0).
     Effective activation energy: Ea_eff = Ea - r_water * R * A_regas_K.
     """
@@ -474,6 +485,12 @@ def eval_constraints(t_a: np.ndarray, T_a: np.ndarray, Q_a: np.ndarray, div: boo
     v_3p5 = (Q_3p5 / q0) ** 2 * (DT_0 / max(T_3p5 - T_SURF, 10.0)) ** 2
 
     no_cat = (not div) and (T_3p5 < 2200.0)
+    pass_s25_1p5_50k = (not div) and (abs(T_1p5 - T_P0) <= 50.0)
+    mask_1p5 = t_a >= (T_END - 1.5 - 1e-9)
+    pass_s25_1p5_path50k = (not div) and (float(np.max(np.abs(T_a[mask_1p5] - T_P0))) <= 50.0)
+    pass_s25_1p5 = (not div) and (1573.0 <= T_1p5 <= 1690.0)
+    pass_s25_50k_joint = pass_s25_1p5_50k and (1650.0 <= T_2p5 <= 1850.0) and (1650.0 <= T_3p5 <= 2050.0)
+    pass_s25_50k_h10arch = pass_s25_1p5_50k and (1773.0 <= T_2p5 <= 1873.0) and (1723.0 <= T_3p5 <= 1923.0)
     return {
         "diverged": bool(div),
         "no_cat": bool(no_cat),
@@ -482,6 +499,11 @@ def eval_constraints(t_a: np.ndarray, T_a: np.ndarray, Q_a: np.ndarray, div: boo
         "pass_H10_wide": bool(check_envelope(T_1p5, T_2p5, T_3p5, div, "H10_wide")),
         "pass_GF17": bool(check_envelope(T_1p5, T_2p5, T_3p5, div, "GF17")),
         "pass_S25": bool(check_envelope(T_1p5, T_2p5, T_3p5, div, "S25")),
+        "pass_S25_1p5_50K": bool(pass_s25_1p5_50k),
+        "pass_S25_1p5_path50K": bool(pass_s25_1p5_path50k),
+        "pass_S25_1p5": bool(pass_s25_1p5),
+        "pass_S25_50K_joint": bool(pass_s25_50k_joint),
+        "pass_S25_50K_H10Arch": bool(pass_s25_50k_h10arch),
         "T_1p5": T_1p5,
         "T_2p5": T_2p5,
         "T_3p5": T_3p5,
@@ -525,9 +547,10 @@ def main():
         row = {"Ur_conv": ur}
         for qc_tw in qc_grid_TW:
             tag = f"qc{int(qc_tw)}"
-            # Herzberg et al. (2010) ambient upper bounds (1873 / 1923 / 2000 K)
+            # Herzberg et al. (2010) ambient upper bounds at 2.5 & 3.5 Ga (1873 / 1923 K)
             row[f"{tag}_T2p5_1873"] = _r4(solve_beta_crit(ur, qc_tw * 1e12, 1873.0, age_ga=2.5))
             row[f"{tag}_T3p5_1923"] = _r4(solve_beta_crit(ur, qc_tw * 1e12, 1923.0, age_ga=3.5))
+            # Separate author-chosen 4.0 Ga early-Archean reference ceiling (2000 K; NOT from Herzberg+ 2010)
             row[f"{tag}_T4p0_2000"] = _r4(solve_beta_crit(ur, qc_tw * 1e12, 2000.0, age_ga=4.0))
             # Wide comparison bounds (2030 / 2150 / 2200 K)
             row[f"{tag}_T2p5_2030"] = _r4(solve_beta_crit(ur, qc_tw * 1e12, 2030.0, age_ga=2.5))
@@ -659,7 +682,7 @@ def main():
         "M3_dehyd_bend": "modelled_published",
         "M4_grain_damage": "modelled_published",
         "M5a_water_const": "modelled_published",
-        "M5b_water_var": "modelled_published",
+        "M5b_water_var": "author_parameterization",
         "M6_highQc_M1": "modelled_published",
         "M7_continents_M1": "modelled_published",
         "M8_stag_mob_M1": "modelled_published",
@@ -668,10 +691,18 @@ def main():
     mc_summary = {}
     survivor_rows = []
     env_keys = ["H10", "H10_25cap", "H10_wide", "GF17", "S25"]
+    s25_extra_keys = ["S25_1p5_50K", "S25_1p5_path50K", "S25_1p5", "S25_50K_joint", "S25_50K_H10Arch"]
+    s25_floors = [1500.0, 1550.0, 1600.0, 1623.0, 1650.0, 1700.0, 1723.0]
 
     for mech in mechanisms:
         n_no_cat = 0
         env_counts = {ek: 0 for ek in env_keys}
+        s25_extra_counts = {ek: 0 for ek in s25_extra_keys}
+        s25_floor_50k = {f: 0 for f in s25_floors}
+        s25_floor_1690 = {f: 0 for f in s25_floors}
+        s25_1p5_fail_below_1650 = 0
+        s25_1p5_fail_above_cap = 0
+        ur_eff_s25_50k = []
         env_stats = {
             ek: {"beta": [], "v35": [], "w35": [], "dTdt": [], "tpeak": []}
             for ek in ["H10", "H10_25cap", "H10_wide", "S25"]
@@ -681,7 +712,10 @@ def main():
         mp_breakdown = None
         if mech in ("M4_grain_damage", "M4_gd_fixTl"):
             mp_breakdown = {
-                mp: {"n": 0, "no_cat": 0, **{ek: 0 for ek in env_keys}, "beta_H10": [], "beta_wide": []}
+                mp: {
+                    "n": 0, "no_cat": 0, **{ek: 0 for ek in env_keys},
+                    "S25_1p5_50K": 0, "S25_1p5": 0, "beta_H10": [], "beta_wide": [],
+                }
                 for mp in ["m2p4", "m3p4", "m3p5"]
             }
 
@@ -801,6 +835,31 @@ def main():
                         env_stats[ek]["dTdt"].append(ev["dTdt_2p5_K_Gyr"])
                         env_stats[ek]["tpeak"].append(ev["t_peak_Ga"])
 
+            for sk in s25_extra_keys:
+                if ev[f"pass_{sk}"]:
+                    s25_extra_counts[sk] += 1
+            if mp_breakdown is not None:
+                if ev["pass_S25_1p5_50K"]:
+                    mp_breakdown[mp_tag]["S25_1p5_50K"] += 1
+                if ev["pass_S25_1p5"]:
+                    mp_breakdown[mp_tag]["S25_1p5"] += 1
+            ok_s25_caps = (ev["T_2p5"] <= 1850.0) and (ev["T_3p5"] <= 2050.0)
+            if ev["pass_S25_1p5_50K"]:
+                ur_eff_s25_50k.append((ur * q0 + qc_used) / q0)
+                if ok_s25_caps:
+                    for fl in s25_floors:
+                        if ev["T_2p5"] >= fl and ev["T_3p5"] >= fl:
+                            s25_floor_50k[fl] += 1
+            if ev["pass_S25_1p5"] and ok_s25_caps:
+                for fl in s25_floors:
+                    if ev["T_2p5"] >= fl and ev["T_3p5"] >= fl:
+                        s25_floor_1690[fl] += 1
+            if ev["pass_S25_1p5"] and (not ev["pass_S25"]):
+                if (ev["T_2p5"] < 1650.0) or (ev["T_3p5"] < 1650.0):
+                    s25_1p5_fail_below_1650 += 1
+                if (ev["T_2p5"] > 1850.0) or (ev["T_3p5"] > 2050.0):
+                    s25_1p5_fail_above_cap += 1
+
             if ev["pass_H10"] and len(survivor_rows) < 10000:
                 survivor_rows.append({
                     "mech": mech, "category": mech_category[mech], "mp_case": mp_tag,
@@ -828,6 +887,26 @@ def main():
             "frac_pass_H10_wide": env_counts["H10_wide"] / N_MC,
             "frac_pass_GF17": env_counts["GF17"] / N_MC,
             "frac_pass_S25": env_counts["S25"] / N_MC,
+            "frac_pass_S25_1p5_50K": s25_extra_counts["S25_1p5_50K"] / N_MC,
+            "frac_pass_S25_1p5_path50K": s25_extra_counts["S25_1p5_path50K"] / N_MC,
+            "frac_pass_S25_1p5": s25_extra_counts["S25_1p5"] / N_MC,
+            "frac_pass_S25_50K_joint": s25_extra_counts["S25_50K_joint"] / N_MC,
+            "frac_pass_S25_50K_H10Arch": s25_extra_counts["S25_50K_H10Arch"] / N_MC,
+            "S25_1p5_failure_counts": {
+                "n_pass_S25_1p5": s25_extra_counts["S25_1p5"],
+                "n_pass_S25_joint": env_counts["S25"],
+                "n_fail_below_1650K": s25_1p5_fail_below_1650,
+                "n_fail_above_cap": s25_1p5_fail_above_cap,
+            },
+            "S25_floor_sweep": {
+                "floors_K": [int(fl) for fl in s25_floors],
+                "frac_abs50K_and_floor": [s25_floor_50k[fl] / N_MC for fl in s25_floors],
+                "frac_S25_1p5_and_floor": [s25_floor_1690[fl] / N_MC for fl in s25_floors],
+            },
+            "Ur_eff_S25_1p5_50K_min_max": (
+                [round(float(min(ur_eff_s25_50k)), 4), round(float(max(ur_eff_s25_50k)), 4)]
+                if ur_eff_s25_50k else None
+            ),
             "T25_q16_50_84": _qstats(T25_all),
             "beta_H10_q16_50_84": _qstats(env_stats["H10"]["beta"]),
             "beta_H10_25cap_q16_50_84": _qstats(env_stats["H10_25cap"]["beta"]),
@@ -847,6 +926,8 @@ def main():
                     "n": d["n"],
                     "frac_no_cat": d["no_cat"] / d["n"],
                     **{f"frac_pass_{ek}": d[ek] / d["n"] for ek in env_keys},
+                    "frac_pass_S25_1p5_50K": d["S25_1p5_50K"] / d["n"],
+                    "frac_pass_S25_1p5": d["S25_1p5"] / d["n"],
                     "beta_H10_q16_50_84": _qstats(d["beta_H10"]),
                     "beta_wide_q16_50_84": _qstats(d["beta_wide"]),
                 }
@@ -889,13 +970,14 @@ def main():
 
     print(f"\nM5b forward 2-ODE check: {results['M5b_forward_check']}")
     print(f"\n=== Unified Prior-Survival (N={N_MC} each) ===")
-    print("  Model              | Cat                | nocat |  H10  | 25cap |  wide |  GF17 |  S25  | b_H10 (q16/50/84)")
+    print("  Model              | Cat                     | nocat |  H10  | 25cap |  wide |  GF17 | 1.5<=50 | S25_15 | S25_j | b_H10 (q16/50/84)")
     for mech, d in mc_summary.items():
         bstr = str([round(x, 2) for x in d["beta_H10_q16_50_84"]]) if d["beta_H10_q16_50_84"] else "None"
         print(
-            f"  {mech:18s} | {d['category']:18s} | {d['frac_no_cat']:5.3f} | "
+            f"  {mech:18s} | {d['category']:23s} | {d['frac_no_cat']:5.3f} | "
             f"{d['frac_pass_H10']:5.3f} | {d['frac_pass_H10_25cap']:5.3f} | {d['frac_pass_H10_wide']:5.3f} | "
-            f"{d['frac_pass_GF17']:5.3f} | {d['frac_pass_S25']:5.3f} | {bstr}"
+            f"{d['frac_pass_GF17']:5.3f} | {d['frac_pass_S25_1p5_50K']:7.4f} | "
+            f"{d['frac_pass_S25_1p5']:6.4f} | {d['frac_pass_S25']:5.3f} | {bstr}"
         )
     print("\n=== M4 per-(m,p) row breakdown (within pooled N=2000) ===")
     for mech in ("M4_grain_damage", "M4_gd_fixTl"):
