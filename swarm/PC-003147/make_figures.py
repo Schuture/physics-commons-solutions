@@ -262,9 +262,108 @@ def fig4_ajay_check():
     plt.close(fig)
 
 
+def fig5_dns_closure_nu15():
+    p_nu = os.path.join(DATA, 'nu15_saturation_check.json')
+    p_sum = os.path.join(DATA, 'dns_analysis_summary.json')
+    if not (os.path.exists(p_nu) and os.path.exists(p_sum)):
+        return
+    nu = json.load(open(p_nu))
+    s = json.load(open(p_sum))
+    sens = s['ql_closure_cv']['nu15_saturation_sensitivity']
+    db = s['dns_ql_db']
+
+    fig, axes = plt.subplots(1, 3, figsize=(15.4, 4.5))
+
+    # Panel A: C_MTM_nu1.5 time trace (64x32 seed 1 & 2, plus 96x48 grid check)
+    ax = axes[0]
+    tr1 = nu['runs']['seed1']['trace']
+    tr2 = nu['runs']['seed2']['trace']
+    t1 = [r['t'] for r in tr1]; q1 = [r['Qe_em'] for r in tr1]
+    t2 = [r['t'] for r in tr2]; q2 = [r['Qe_em'] for r in tr2]
+    ax.axvspan(35, 70, color='#d62728', alpha=0.12, label='Orig. t=35..70 (0.54, unsat.)')
+    ax.axvspan(70, 140, color='#ff7f0e', alpha=0.12, label='t=70..140 (2.56, overshoot)')
+    ax.axvspan(140, 280, color='#2ca02c', alpha=0.10, label='t=140..280 (1.83±0.20, stat.)')
+    ax.plot(t1, q1, color='#1f77b4', lw=1.1, alpha=0.85, label='64x32 seed 1 (t140..280: 1.72)')
+    ax.plot(t2, q2, color='#9467bd', lw=1.0, alpha=0.65, label='64x32 seed 2 (t140..280: 1.93)')
+    if 'grid_96x48' in nu.get('runs', {}) and nu['runs']['grid_96x48'].get('converged'):
+        tr96 = nu['runs']['grid_96x48']['trace']
+        ax.plot([r['t'] for r in tr96], [r['Qe_em'] for r in tr96], color='#2ca02c', lw=1.0, alpha=0.75,
+                label='96x48 seed 1 (t140..240: 1.73)')
+    ax.hlines(nu['runs']['seed1']['windows']['t140_280']['Qe_em'], 140, 280, color='#1f77b4', ls='--', lw=1.4)
+    ax.hlines(nu['runs']['seed2']['windows']['t140_280']['Qe_em'], 140, 280, color='#9467bd', ls='--', lw=1.4)
+    ax.set_xlim(0, 280); ax.set_ylim(-0.3, 10.5)
+    ax.set_xlabel('Time $t\\,c_s/L_\\perp$')
+    ax.set_ylabel('Flutter heat flux $Q_e^{\\rm em}$')
+    ax.set_title('$\\nu=1.5$ Saturation Check (C_MTM_nu1.5)')
+    ax.legend(fontsize=6.6, loc='upper right', framealpha=0.92)
+    ax.grid(alpha=0.25)
+
+    # Panel B: LOO-CV comparison across C_MTM_nu1.5 saturation variants & all-12 stationary audit
+    ax = axes[1]
+    keys = [
+        ('orig_t35_70', 'Orig.\nt=35..70\n(0.54)'),
+        ('nu15_t70_140_ajay_check', 'nu1.5\nt=70..140\n(2.56)'),
+        ('nu15_2seed_t140_280_stationary', 'nu1.5 2s\nt=140..280\n(1.83)'),
+        ('nu15_96x48_t140_240_stationary', 'nu1.5 96x48\nt=140..240\n(1.73)'),
+    ]
+    if 'all12_mtm_late_stationary' in sens:
+        keys.append(('all12_mtm_late_stationary', 'All 12 MTM\nlate stat.\n(1.72)'))
+    x = np.arange(len(keys))
+    w = 0.25
+    y_const = [sens[k]['regime_const_rms_em_loo'] for k, _ in keys]
+    y_ql4 = [sens[k]['QL4_rms_em_loo'] for k, _ in keys]
+    y_step = [sens[k]['step_gated_power_rms_em_loo'] for k, _ in keys]
+    b1 = ax.bar(x - w, y_const, w, color='#7f7f7f', label='Regime-switched const ($r_k<1.2$)')
+    b2 = ax.bar(x,     y_ql4,   w, color='#1f77b4', label='QL4 (3p KBM-gated)')
+    b3 = ax.bar(x + w, y_step,  w, color='#2ca02c', label='Step-gated power (2p)')
+    for bars in (b1, b2, b3):
+        for bar in bars:
+            h = bar.get_height()
+            ax.text(bar.get_x() + bar.get_width()/2, h + 0.8, f'{h:.1f}', ha='center', va='bottom', fontsize=6.3)
+    ax.axhline(100.0, color='#d62728', ls='--', lw=1.2, label='Zero-flux baseline (100%; QL1=114.5%)')
+    ax.set_xticks(x); ax.set_xticklabels([lbl for _, lbl in keys], fontsize=6.9)
+    ax.set_ylim(0, 118)
+    ax.set_ylabel('LOO-CV Eq. (11) RMS error on $Q_e^{\\rm em}$ (%)')
+    ax.set_title('DNS Closure vs Regime-Switched Constant ($N=18$)')
+    ax.legend(fontsize=6.4, loc='center right', bbox_to_anchor=(0.99, 0.72), framealpha=0.92)
+    ax.grid(axis='y', alpha=0.25)
+
+    # Panel C: Active MTM Qe_em vs ql_mtm_em showing narrow dynamic range
+    ax = axes[2]
+    rk = np.array([d['kbm_gam_max'] / max(d['mtm_gam_max'], 1e-2) if d['mtm_gam_max'] > 0 else 10.0 for d in db])
+    xm = np.array([d['ql_mtm_em'] for d in db])
+    ym = np.array([d['Qe_em'] for d in db])
+    act = rk < 1.2
+    idx_nu = [d['name'] for d in db].index('C_MTM_nu1.5')
+    other_act = act.copy(); other_act[idx_nu] = False
+    ax.scatter(xm[other_act], ym[other_act], c='#1f77b4', s=46, label='Other 11 active MTM runs ($r_k<1.2$)')
+    ax.scatter(xm[~act], ym[~act], c='gray', marker='x', s=42, label='6 KBM/HYB & $\\alpha_T=0$ runs ($r_k>1.49$)')
+    ax.scatter([xm[idx_nu]], [sens['orig_t35_70']['Qe_em_nu15']], c='#d62728', marker='v', s=58, zorder=5, label='$\\nu=1.5$ orig. t=35..70 (0.54)')
+    ax.scatter([xm[idx_nu]], [sens['nu15_2seed_t140_280_stationary']['Qe_em_nu15']], c='#2ca02c', marker='s', s=58, zorder=5, label='$\\nu=1.5$ 2-seed t=140..280 (1.83)')
+    ax.scatter([xm[idx_nu]], [sens['nu15_t70_140_ajay_check']['Qe_em_nu15']], c='#ff7f0e', marker='D', s=52, zorder=5, label='$\\nu=1.5$ t=70..140 (2.56)')
+    xg = np.linspace(4, 46, 100)
+    v2s = sens['nu15_2seed_t140_280_stationary']
+    ax.axhline(v2s['regime_const_mean'], color='#7f7f7f', ls='--', lw=1.3, label=f"Active mean ({v2s['regime_const_mean']:.2f})")
+    ax.plot(xg, v2s['QL5_mtm13_C_M'] * (xg ** v2s['QL5_mtm13_a_M']), color='#2ca02c', lw=1.5,
+            label=f"Power law ($a_M={v2s['QL5_mtm13_a_M']:.2f}$)")
+    ax.annotate('C_MTM_hb0.5\n(7.77)', xy=(xm[7], ym[7]), xytext=(22.0, 7.6),
+                arrowprops=dict(arrowstyle='->', color='#333333', lw=0.9), fontsize=7.0)
+    ax.set_xlim(-2, 47); ax.set_ylim(-0.5, 9.2)
+    ax.set_xlabel('Linear MTM flutter metric $\\Lambda_{M,\\rm em}$')
+    ax.set_ylabel('DNS flutter flux $Q_e^{\\rm em}$')
+    ax.set_title('Active-MTM Scaling vs Regime Switch')
+    ax.legend(fontsize=6.2, loc='upper left', framealpha=0.92)
+    ax.grid(alpha=0.25)
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIG, 'fig5_dns_closure_and_nu15.png'), dpi=160)
+    plt.close(fig)
+
+
 if __name__ == '__main__':
     fig1_najlaoui()
     fig2_dns_turnoffs_shear()
     fig3_convergence()
     fig4_ajay_check()
+    fig5_dns_closure_nu15()
     print('Saved figures to', FIG)

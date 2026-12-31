@@ -14,6 +14,7 @@ import json
 import os
 import numpy as np
 from scipy.optimize import minimize, minimize_scalar
+from scipy.stats import wilcoxon
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(SCRIPT_DIR, 'data')
@@ -325,6 +326,35 @@ def main():
     boot_m2 = boot_m2_ci(qe['tglf_phi'], qe['gkw_apar'], qe['sh'])
     boot_m2_n12 = boot_m2_ci(qe12['tglf_phi'], qe12['gkw_apar'], qe12['sh'])
 
+    # Paired bootstrap 95% CI & sign-flip permutation tests for M4 vs Baseline TGLF and M1 (N=13 & N=12)
+    def paired_loo_test(y_true, p_base, p_mod, seed=42):
+        y_true = np.asarray(y_true, float); p_base = np.asarray(p_base, float); p_mod = np.asarray(p_mod, float)
+        d = (y_true - p_base)**2 - (y_true - p_mod)**2
+        n = len(y_true)
+        rng = np.random.default_rng(seed)
+        idx_mat = rng.integers(0, n, size=(4000, n))
+        boots = [eq11_rms(y_true[i], p_base[i]) - eq11_rms(y_true[i], p_mod[i]) for i in idx_mat if np.sum(y_true[i]**2) > 1e-12]
+        signs = rng.choice([-1.0, 1.0], size=(20000, n))
+        perm_p = float(np.mean(np.abs(signs @ d) >= abs(float(np.sum(d))) - 1e-15))
+        _, w_p = wilcoxon(d) if np.any(d != 0) else (0.0, 1.0)
+        return {
+            'delta_pp': float(eq11_rms(y_true, p_base) - eq11_rms(y_true, p_mod)),
+            'boot_ci95_pp': [float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))],
+            'perm_p_2sided': perm_p,
+            'wilcoxon_p': float(w_p),
+            'wins': int(np.sum(np.abs(y_true - p_mod) < np.abs(y_true - p_base))),
+            'n': n,
+        }
+    m1_13 = next(r for r in res if r['model'].startswith('M1:'))
+    m4_12 = next(r for r in res12 if r['model'].startswith('M4:'))
+    m1_12 = next(r for r in res12 if r['model'].startswith('M1:'))
+    paired_m4 = {
+        'N13_M4_vs_TGLF': paired_loo_test(qe['gkw_tot'], qe['tglf_tot'], m4_13['loo_pred_tot']),
+        'N13_M4_vs_M1':   paired_loo_test(qe['gkw_tot'], m1_13['loo_pred_tot'], m4_13['loo_pred_tot']),
+        'N12_M4_vs_TGLF': paired_loo_test(qe12['gkw_tot'], qe12['tglf_tot'], m4_12['loo_pred_tot']),
+        'N12_M4_vs_M1':   paired_loo_test(qe12['gkw_tot'], m1_12['loo_pred_tot'], m4_12['loo_pred_tot']),
+    }
+
     # Identified 5 cases
     ic = DATA['identified_cases']
     ic_summary = [{'case': c['case'], 'R_LTi': c['R_LTi'], 'R_LTe': c['R_LTe'], 'gE': c['gamma_EN'],
@@ -401,6 +431,7 @@ def main():
                 },
             },
             'case12_leverage_audit': case12_audit,
+            'paired_m4_tests': paired_m4,
             'm2_bootstrap_ci95': boot_m2,
             'qi_1param_scaling': qi_res,
             'identified_cases_flutter': ic_summary,
