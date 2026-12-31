@@ -58,3 +58,13 @@ Direct URLs fetched and opened locally in .tmp/PC-001074/:
 - https://www.ndbc.noaa.gov/data/historical/{swden,swdir,swdir2,swr1,swr2,stdmet}/46001{w,d,i,j,k,h}2024.txt.gz (all HTTP 200; SHA-256 recorded in obs_spectra_46001_2024.json)
 - https://www.ndbc.noaa.gov/data/historical/{swden,swdir,swr1}/{46001*2025,46005*2024,46006*2024,41049*2024,41046*2024}.txt.gz (all HTTP 200; 84,725-spectrum scan SHA-256 recorded in ndbc_84725_scan_summary.json)
 - https://www.ndbc.noaa.gov/station_page.php?station=46001 (depth 4123 m, anemometer 4.1 m, 56.296N 148.027W; 46005: 2811 m, 46006: 4335 m, 41049: 5480 m, 41046: 5553 m)
+
+Round-2 revision literature checks (2026-12-31):
+45. "1412.8231" "18" OR "12" kurtosis Fedele bound third order
+46. "Janssen" 2009 "canonical transformation" "bound" kurtosis "24" OR "18" "third-order"
+47. "Krasitskii" 1994 canonical transformation surface elevation third order B1 B2 B3 deep water
+48. site:arxiv.org "Krasitskii" "A_1" OR "A^{(1)}" "V^{(1)}" OR "V_1" "Zakharov" deep water
+
+Direct URLs fetched and opened locally for Round-2 verification:
+- https://arxiv.org/pdf/1412.8231.pdf (Fedele 2015 v3, JFM 782, 25-36; verified Eqs. 1.1-1.3: C4 = lambda40/3 = C4^d + C4^b, C4^b = 6*mu^2 => lambda40^b = 18*mu^2)
+- https://arxiv.org/pdf/2401.03539.pdf (Stuhlmeier 2024, An introduction to the Zakharov equation for modelling deep water waves; opened pp. 6-9, 18-22, Eqs. 1.16-1.19, 2.8-2.10)

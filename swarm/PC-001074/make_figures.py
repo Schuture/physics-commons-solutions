@@ -197,8 +197,8 @@ def fig_spread_sweep(obs_data, jon_data):
     axes[0].axvline(1.0, color="k", ls=":", lw=1.1, label="Fedele R = 1")
     axes[0].axhline(0.0, color="k", lw=0.7)
     axes[0].set_xlabel(r"Short-crestedness $R = \sigma_\theta^2 / (2\nu^2)$")
-    axes[0].set_ylabel(r"$\Delta \lambda_{40}^{\mathrm{dyn}} = \lambda_{40}(M3) - \lambda_{40}(O2)$")
-    axes[0].set_title("(a) Dynamic Excess Kurtosis vs Directional Spread")
+    axes[0].set_ylabel(r"$\Delta \lambda_{40} = \lambda_{40}(M_3) - \lambda_{40}(\mathrm{O2})$")
+    axes[0].set_title("(a) Beyond-2nd-Order Kurtosis vs Directional Spread")
     axes[0].legend()
 
     axes[1].axvline(1.0, color="k", ls=":", lw=1.1, label="Fedele R = 1")
@@ -249,7 +249,7 @@ def fig_transients_fedele(obs_data, jon_data):
         ax.plot(t_tp, 3.0 * (bfi_f ** 2) * J_vals, "--", color=col, lw=1.2, alpha=0.85, label=f"Fedele 2015 NB (R={m['R_fedele']:.2f})")
     ax.axhline(0, color="k", lw=0.7)
     ax.set_xlabel(r"$t / T_p$")
-    ax.set_ylabel(r"$\Delta \lambda_{40}^{\mathrm{dyn}}(t) = \lambda_{40}(M3) - \lambda_{40}(O2)$")
+    ax.set_ylabel(r"$\Delta \lambda_{40}(t) = \lambda_{40}(M_3) - \lambda_{40}(\mathrm{O2})$")
     ax.set_title("(a) Initially Gaussian (Ta=0): Focusing vs Defocusing")
     ax.legend(fontsize=7.5)
 
@@ -405,7 +405,7 @@ def fig_resolution_convergence(rev_data):
     for dk, lbl, col, mk, dx in [
         ("O2_minus_M1", r"Bound: $\mathrm{O2} - M_1$", "#dd8452", "^-", -0.08),
         ("M3_minus_M1", r"Total NL: $M_3 - M_1$", "#4c72b0", "o-", 0.0),
-        ("M3_minus_O2", r"Dynamic: $M_3 - \mathrm{O2}$", "#55a868", "s-", 0.08),
+        ("M3_minus_O2", r"Beyond 2nd order: $M_3 - \mathrm{O2}$", "#55a868", "s-", 0.08),
     ]:
         ys, lo, hi = [], [], []
         for n, _ in present:
@@ -481,12 +481,140 @@ def fig_resolution_convergence(rev_data):
     plt.close(fig)
 
 
+def fig_round2_bound_and_longtime(r2_data):
+    """Figure 7: Round-2 matched-IC grid convergence, 100 Tp evolution, and 3D dispersion-shell decomposition."""
+    if not r2_data:
+        return
+    by = {c["name"]: c for c in r2_data["cases"]}
+    fig, axes = plt.subplots(2, 2, figsize=(12.4, 8.2))
+
+    # (a) Long-horizon kurtosis evolution 0 -> 100 Tp on 192x96 and 256x128 (kc=3.0)
+    ax = axes[0, 0]
+    for nm, lbl, col in [
+        ("Matched_ObsS1_192x96_kc3p0_T100", "192×96 kc=3.0 (M3−O2)", "#4c72b0"),
+        ("Matched_ObsS1_256x128_kc3p0_T100", "256×128 kc=3.0 (M3−O2)", "#55a868"),
+    ]:
+        if nm not in by:
+            continue
+        c = by[nm]
+        t = np.array(c["snap_t_tp"])
+        y = np.array(c["snap_m3_minus_o2_l40_mean"])
+        se = np.array(c["snap_m3_minus_o2_l40_se"])
+        ax.plot(t, y, "-", color=col, lw=1.8, label=f"{lbl} (n={c['n_real_stable']})")
+        ax.fill_between(t, y - 1.96 * se, y + 1.96 * se, color=col, alpha=0.16)
+    if "Matched_ObsS1_256x128_kc3p0_T100" in by:
+        c = by["Matched_ObsS1_256x128_kc3p0_T100"]
+        t = np.array(c["snap_t_tp"])
+        y21 = np.array(c["snap_o2_l40_mean"]) - np.array(c["snap_m1_l40_mean"])
+        ax.plot(t, y21, "--", color="#dd8452", lw=1.4, label="256×128 Bound O2−M1")
+    ax.axhline(0.0, color="k", lw=0.7)
+    ax.axhline(6.0 * (0.072 ** 2), color="#c44e52", ls=":", lw=1.2, label=r"NB 3rd-order bound $6\mu^2 \approx 0.031$")
+    ax.set_xlabel(r"$t / T_p$")
+    ax.set_ylabel(r"Excess kurtosis difference $\Delta \lambda_{40}(t)$")
+    ax.set_title("(a) Long-Horizon Evolution on Obs-S1 (0–100 $T_p$)")
+    ax.legend(fontsize=7.6, loc="upper left")
+
+    # (b) 3D dispersion-shell separation across time windows on 256x128 (or 192x96 fallback)
+    ax = axes[0, 1]
+    ref_nm = "Matched_ObsS1_256x128_kc3p0_T100" if "Matched_ObsS1_256x128_kc3p0_T100" in by else "Matched_ObsS1_192x96_kc3p0_T100"
+    if ref_nm in by:
+        c = by[ref_nm]
+        wins = [w for w in ("15-45", "45-75", "70-100") if w in c["disp_filter"]]
+        xw = np.arange(len(wins))
+        wbar = 0.20
+        for k, (key, lbl, col) in enumerate([
+            ("O2_win", r"2nd-order ($\mathrm{O2}-M_1$)", "#dd8452"),
+            ("off_tot", r"Total off-shell ($M_3 - M_{3,\mathrm{filt}}$)", "#8c564b"),
+            ("off_ex", r"Off-shell beyond $\mathrm{O2}$", "#e377c2"),
+            ("on_sh", r"On-shell ($M_{3,\mathrm{filt}} - M_{1,\mathrm{filt}}$)", "#1f77b4"),
+        ]):
+            ys, lo, hi = [], [], []
+            for wl in wins:
+                fs = c["disp_filter"][wl]
+                if key == "O2_win":
+                    v = c["windows"][wl]["diffs"]["O2_minus_M1"]["d_lam40"]
+                elif key == "off_tot":
+                    v = fs["off_shell_M3_minus_M1"]
+                elif key == "off_ex":
+                    v = fs["off_shell_M3_minus_win_O2_M1"]
+                else:
+                    v = fs["on_shell_M3_minus_M1"]
+                ys.append(v[0]); lo.append(v[0] - v[1]); hi.append(v[2] - v[0])
+            ax.bar(xw + (k - 1.5) * wbar, ys, wbar, yerr=[lo, hi], capsize=2.5, color=col, label=lbl)
+        ax.axhline(0.0, color="k", lw=0.7)
+        ax.set_ylim(-0.070, 0.155)
+        ax.set_xticks(xw)
+        ax.set_xticklabels([f"{w} $T_p$" for w in wins], fontsize=8.5)
+        ax.set_ylabel(r"Excess kurtosis component $\Delta \lambda_{40}$")
+        ax.set_title(f"(b) 3D Dispersion-Shell Separation ({c['config']['Nx']}×{c['config']['Ny']}, n={c['n_real_stable']})")
+        ax.legend(fontsize=7.3, loc="upper left")
+
+    # (c) Exact matched-IC cross-grid & cutoff comparison (15-45 Tp)
+    ax = axes[1, 0]
+    grid_list = [
+        ("Matched_ObsS1_192x96_kc3p0_T100", "192×96\nkc=3.0"),
+        ("Matched_ObsS1_256x128_kc3p0_T100", "256×128\nkc=3.0"),
+        ("Matched_ObsS1_320x160_kc3p0_T45", "320×160\nkc=3.0"),
+        ("Matched_ObsS1_256x128_kc3p5_T45", "256×128\nkc=3.5"),
+    ]
+    gp = [(n, l) for n, l in grid_list if n in by and "15-45" in by[n]["windows"]]
+    xg = np.arange(len(gp))
+    for k, (src, lbl, col, mk, dx) in enumerate([
+        ("M3_O2", r"Total $M_3 - \mathrm{O2}$", "#55a868", "s-", -0.10),
+        ("off_ex", r"Off-shell beyond $\mathrm{O2}$", "#e377c2", "^-", 0.0),
+        ("on_sh", r"On-shell $M_{3,\mathrm{filt}} - M_{1,\mathrm{filt}}$", "#1f77b4", "o-", 0.10),
+    ]):
+        ys, lo, hi = [], [], []
+        for nm, _ in gp:
+            c = by[nm]
+            if src == "M3_O2":
+                v = c["windows"]["15-45"]["diffs"]["M3_minus_O2"]["d_lam40"]
+            elif src == "off_ex":
+                v = c["disp_filter"]["15-45"]["off_shell_M3_minus_win_O2_M1"]
+            else:
+                v = c["disp_filter"]["15-45"]["on_shell_M3_minus_M1"]
+            ys.append(v[0]); lo.append(v[0] - v[1]); hi.append(v[2] - v[0])
+        ax.errorbar(xg + dx, ys, yerr=[lo, hi], fmt=mk, color=col, capsize=3.5, lw=1.7, ms=6, label=lbl)
+    ax.axhline(0.0, color="k", lw=0.7)
+    ax.set_xticks(xg)
+    ax.set_xticklabels([f"{l}\n(n={by[n]['n_real_stable']})" for n, l in gp], fontsize=8)
+    ax.set_ylabel(r"$\Delta \lambda_{40}$ (15–45 $T_p$, matched ICs)")
+    ax.set_title("(c) Matched-IC Cross-Grid & Cutoff Stability (15–45 $T_p$)")
+    ax.legend(fontsize=7.6)
+
+    # (d) Rogue crest counts C/Hs > 1.25: raw M3 vs O2 vs dispersion-shell-filtered M3
+    ax = axes[1, 1]
+    if gp:
+        xg2 = np.arange(len(gp))
+        wb = 0.25
+        p_o2, p_m3, p_f3 = [], [], []
+        for nm, _ in gp:
+            c = by[nm]
+            p_o2.append(c["windows"]["15-45"]["models"]["O2"]["spatial_C_exc"]["1.25"]["P"] * 1e5)
+            p_m3.append(c["windows"]["15-45"]["models"]["M3"]["spatial_C_exc"]["1.25"]["P"] * 1e5)
+            p_f3.append(c["disp_filter"]["15-45"]["M3"]["C125_filt"]["P"] * 1e5)
+        ax.bar(xg2 - wb, p_o2, wb, color="#dd8452", label=r"$\mathrm{O2}$ (raw)")
+        ax.bar(xg2, p_m3, wb, color="#55a868", label=r"$M_3$ (raw)")
+        ax.bar(xg2 + wb, p_f3, wb, color="#1f77b4", label=r"$M_{3,\mathrm{filt}}$ (on-shell)")
+        ax.set_xticks(xg2)
+        ax.set_xticklabels([f"{l}\n(n={by[n]['n_real_stable']})" for n, l in gp], fontsize=8)
+        ax.set_ylabel(r"$P(\eta_c / H_s > 1.25)$ $[\times 10^{-5}]$")
+        ax.set_title(r"(d) Rogue Crests (15–45 $T_p$): Bound Steepening vs On-Shell")
+        ax.legend(fontsize=8)
+
+    fig.suptitle("Round-2 Checks: Matched-IC Convergence, 100 $T_p$ Horizon & 3D Bound-Wave Separation (Obs-S1)", y=1.01)
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig7_round2_bound_and_longtime.png", bbox_inches="tight")
+    plt.close(fig)
+
+
 def main():
     fig_obs_spectra()
     obs_data = load_json("results_obs.json")
     jon_data = load_json("results_jonswap.json")
     conv_data = load_json("results_conv.json")
     rev_data = load_json("results_conv_revised.json")
+    r2_data = load_json("results_round2_revision.json")
     if obs_data:
         fig_obs_comparison(obs_data)
         fig_spread_sweep(obs_data, jon_data)
@@ -494,6 +622,8 @@ def main():
         fig_convergence(obs_data, conv_data)
     if rev_data:
         fig_resolution_convergence(rev_data)
+    if r2_data:
+        fig_round2_bound_and_longtime(r2_data)
     print("Generated figures in", FIG_DIR)
 
 
