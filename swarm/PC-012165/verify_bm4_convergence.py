@@ -356,8 +356,15 @@ def main() -> None:
             mgr_d.config.configThermodynamics.interpolationDegree = 1
             mgr_d.registerModel(mdl)
             mgr_d.setupThermodynamicsHydrodynamics(
-                WallGo.PhaseInfo(bm["Tn"], WallGo.Fields(np.array([0.0, bm["w_s"]])), WallGo.Fields(np.array([bm["v_h"], 0.0]))),
-                WallGo.VeffDerivativeSettings(max(2.0, 0.1 * bm["Tn"]), [max(2.0, 0.05 * bm["v_h"]), max(2.0, 0.05 * bm["w_s"])]),
+                WallGo.PhaseInfo(
+                    temperature=bm["Tn"],
+                    phaseLocation1=WallGo.Fields(np.array([0.0, bm["w_s"]])),
+                    phaseLocation2=WallGo.Fields(np.array([bm["v_h"], 0.0])),
+                ),
+                WallGo.VeffDerivativeSettings(
+                    temperatureVariationScale=max(2.0, 0.1 * bm["Tn"]),
+                    fieldValueVariationScale=[max(2.0, 0.05 * bm["v_h"]), max(2.0, 0.05 * bm["w_s"])],
+                ),
             )
             vJd = float(mgr_d.hydrodynamics.vJ)
             rows = []
