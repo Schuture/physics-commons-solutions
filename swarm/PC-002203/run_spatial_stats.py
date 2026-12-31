@@ -127,7 +127,13 @@ def main():
     df = pd.read_csv(os.path.join(BASE_DIR, "hotspots_master.csv"))
     st_raw = pd.read_csv(os.path.join(BASE_DIR, "stracke_oib_compact.csv.gz"))
     slabs = pd.read_csv(os.path.join(BASE_DIR, "atlas_slabs.csv"))
-    tz = np.load(os.path.join(BASE_DIR, "tomo_ulvz_compact.npz"), allow_pickle=True)
+    tomo_path = os.path.join(BASE_DIR, "tomo_ulvz_compact.npz")
+    if not os.path.isfile(tomo_path):
+        raise FileNotFoundError(
+            f"Missing {tomo_path}. Rebuild it from versioned public sources with: "
+            f"python3 {os.path.join(BASE_DIR, 'build_tomo_ulvz.py')}"
+        )
+    tz = np.load(tomo_path, allow_pickle=True)
 
     oc = df[df["setting"] == "oceanic"].copy().reset_index(drop=True)
     lat2, lon2 = tz["lat_2deg"], tz["lon_2deg"]
@@ -608,7 +614,7 @@ def main():
     ]:
         # Note: tsign makes positive correlation mean "enriched in LLSVP (negative sz_2650)"
         sub = oc[[target, "sz_2650_cmb_mean4", "sz_2800_cmb_mean4", "vote_km_cmb_mean4",
-                  "dist_llsvp_mean4_km", "lat_cmb_mean4", "buoyancy_flux_Mgs",
+                  "dist_llsvp_mean4_km", "lat_cmb_mean4", "buoyancy_flux_Mgs", "plume_J21",
                   "slab_all_100_mindeg_cmb", "slab_mtz_lt800_mindeg_surf", "slab_deep_base_ge2400_mindeg_cmb"]].dropna()
         y = sub[target].to_numpy()
         # Raw & partial correlations
@@ -620,6 +626,7 @@ def main():
 
         r_sz26_lat, p_sz26_lat = partial_spearman(y, sub["sz_2650_cmb_mean4"].values, sub["lat_cmb_mean4"].values)
         r_sz26_lq, p_sz26_lq = partial_spearman(y, sub["sz_2650_cmb_mean4"].values, sub[["lat_cmb_mean4", "buoyancy_flux_Mgs"]].values)
+        r_sz26_lqp, p_sz26_lqp = partial_spearman(y, sub["sz_2650_cmb_mean4"].values, sub[["lat_cmb_mean4", "buoyancy_flux_Mgs", "plume_J21"]].values)
         r_vkm_lat, p_vkm_lat = partial_spearman(y, sub["vote_km_cmb_mean4"].values, sub["lat_cmb_mean4"].values)
         r_lat_sz26, p_lat_sz26 = partial_spearman(y, sub["lat_cmb_mean4"].values, sub["sz_2650_cmb_mean4"].values)
         r_slab_sz26, p_slab_sz26 = partial_spearman(y, sub["slab_all_100_mindeg_cmb"].values, sub["sz_2650_cmb_mean4"].values)
@@ -630,6 +637,7 @@ def main():
             "raw_rho_sz2650": float(r_sz26), "raw_p_sz2650": float(p_sz26),
             "partial_sz2650_ctrl_lat": {"rho": r_sz26_lat, "p": p_sz26_lat},
             "partial_sz2650_ctrl_lat_Q": {"rho": r_sz26_lq, "p": p_sz26_lq},
+            "partial_sz2650_ctrl_lat_Q_plume": {"rho": r_sz26_lqp, "p": p_sz26_lqp},
             "raw_rho_voteKM": float(r_vkm), "raw_p_voteKM": float(p_vkm),
             "partial_voteKM_ctrl_lat": {"rho": r_vkm_lat, "p": p_vkm_lat},
             "raw_rho_lat": float(r_lat), "raw_p_lat": float(p_lat),

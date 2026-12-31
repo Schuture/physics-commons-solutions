@@ -2,37 +2,33 @@
 """
 Part 2: Quantitative Physical Discrimination of EM vs HIMU Mantle Distribution Mechanisms.
 
-Directly tests the still_open question:
+Directly tests the open question:
   "Can the EM-HIMU separation be explained by different inputs of oceanic and continental
    crust at subduction zones, or does the mantle transport, separate or retain those
    materials differently after subduction?"
 
-Compares 6 nested physical models against the 6 quantitative empirical constraints (O1-O6)
-established in Part 1:
-  - M1_InputOnly:            Asymmetric austral 650-300 Ma pre-aged CC vs symmetric multi-Gyr SOC
-                             inputs ONLY; uniform lateral mantle mixing (no basal LLSVP sweeping,
-                             no MTZ basalt trap, no entrainment barrier, uniform melting).
-  - M2_Jackson2021_Pure:     Jackson et al. (2021, Sec. 4.2) formalized: basal slab sweeping into
-                             LLSVPs + carrying-capacity-limited dense SOC vs availability-limited CC,
-                             symmetric inputs, uniform melting, no MTZ trap.
-  - M2b_Jackson2021_Austral: M2 + austral 650-300 Ma CC input (still uniform melting, no MTZ trap).
-  - M2c_Jackson2021_DiffMelt: M2b + Ito-Mahoney differential melting-column dilution, STILL no MTZ trap
-                             (isolates the role of 520-720 km MTZ basalt trapping vs melting dilution!).
-  - M3_PostSubdOnly:         Full post-subduction physics (basal sweeping, 520-720 km MTZ basalt trap,
-                             thermochemical entrainment, Ito & Mahoney differential melting-column
-                             dilution for low-solidus eclogite veins, CC Pb-masking), BUT symmetric
-                             constant subduction inputs for both CC and SOC.
-  - M4_JointTwoClock:        Full two-clock subduction inputs + full post-subduction physics.
-
-Includes:
-  1. Five exact analytical limiting-case verifications (errors < 1e-15 / 1e-8).
+Compares nested physical models, fair controls, and matched-draw factorial ablations against
+the 6 quantitative empirical constraints (O1-O6) established in Part 1:
+  1. Five exact analytical limiting-case verifications (errors < 1e-12 / 1e-8).
   2. Smooth-pulse time/age-grid convergence study (dt = 50, 25, 10, 5, 2.5 Myr vs dt=0.5 Myr ref)
      confirming exact O(dt^2) convergence for both spectral exact-expm and Crank-Nicolson.
   3. Exact dimensionless phase-space analysis of Model M2b (Jackson et al. 2021 Sec. 4.2)
-     verifying the analytical d(206Pb/204Pb)/dQ > 0 theorem under uniform melting.
-  4. 4,000-draw deterministic Monte Carlo prior sensitivity (with 1k/2k/4k convergence) &
-     6-observable scorecard across all 6 nested models, plus M4 structural sensitivity ablations
-     (em_col_coupling, use_cc_pb_mask=False, drho_cc<=drho_soc).
+     verifying the analytical d(206Pb/204Pb)/dQ > 0 monotonicity result under uniform melting.
+  4. Nested 6-model reference suite (M1, M2, M2b, M2c, M3, M4; 4,000 draws each) plus fair
+     controls for M1 (no basal LLSVP sweeping with 5x CC flux, entrainment, and diff. melting,
+     plus unconfounded secondary diagnostics O1b/O4b) and M3 (symmetric steady inputs with
+     both pure sweeping-only hemispheric asymmetry r_S in [1.5, 6.0] and combined sweep+escape).
+  5. Matched-draw factorial decomposition on M4's exact 4,000 draws separating:
+       - lithology-differential vs. identical CC/SOC transport, density, survival, MTZ trapping,
+         and streak enrichment (kappa_streak)
+       - melting-column dilution contrast (col_dil_power, continuous em_col_coupling sweep
+         from 0.0 to 1.0) vs. solidus F_k contrasts
+       - shared thermochemical entrainment carrying capacity vs. availability-limited CC/SOC
+       - CC Pb-masking
+  6. Multi-seed matched-prior MTZ trapping gain (5 independent seeds = 20,000 matched draws)
+     under BOTH M4's linear prior C_ent ~ U[0.10, 0.45] and M2c's wider log-uniform prior
+     C_ent ~ 10^U[-2.2, -0.4], with exact 95% confidence intervals and posterior anatomy of
+     passing M4 vs. M4_noMTZ draws.
 
 Single-threaded execution (OMP_NUM_THREADS=1). Fully deterministic across processes (zlib.crc32 seed).
 """
@@ -45,7 +41,7 @@ import json, time, zlib
 import numpy as np
 import pandas as pd
 from scipy.linalg import expm
-from scipy.stats import spearmanr
+from scipy.stats import rankdata, beta as beta_dist
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 RES_DIR = os.path.join(BASE_DIR, "results")
@@ -58,11 +54,11 @@ RHO_0 = 4500.0              # kg/m^3 (lower mantle reference density)
 ALPHA_LM = 1.5e-5           # K^-1 (lower mantle thermal expansivity)
 
 # 5-compartment mantle mass fractions (PREM-consistent, sum = 1.0):
-#   0: LLSVP_S     (Southern LLSVP basal domain, ~3.75% mantle mass)
-#   1: LLSVP_N     (Northern LLSVP basal domain, ~3.75% mantle mass; total LLSVP = 7.5%)
+#   0: LLSVP_S     (Southern LLSVP basal domain, 3.75% mantle mass)
+#   1: LLSVP_N     (Northern LLSVP basal domain, 3.75% mantle mass; total LLSVP = 7.5%)
 #   2: AMB_S       (Southern ambient mantle outside LLSVPs & MTZ barrier, 42.25%)
 #   3: AMB_N       (Northern ambient mantle outside LLSVPs & MTZ barrier, 42.25%)
-#   4: MTZ_BARRIER (520-720 km Transition Zone basalt-barrier shell, PREM mass = 8.0% of silicate mantle)
+#   4: MTZ_BARRIER (520-720 km Transition Zone basalt-barrier shell, PREM mass = 8.0%)
 COMP_NAMES = ["LLSVP_S", "LLSVP_N", "AMB_S", "AMB_N", "MTZ_BARRIER"]
 COMP_MASS_FRAC = np.array([0.0375, 0.0375, 0.4225, 0.4225, 0.0800], dtype=np.float64)
 assert abs(COMP_MASS_FRAC.sum() - 1.0) < 1e-12
@@ -71,13 +67,38 @@ COMP_MASS_KG = COMP_MASS_FRAC * M_MANTLE
 # Geochemical endmembers (Workman & Hart 2005 DM; Rudnick & Gao 2003 UCC; Stracke et al. 2003 / Kelley et al. 2005 SOC)
 GEOCHEM = {
     "C_Nd_DM": 0.71,   "C_Nd_SOC": 7.3,    "C_Nd_CC": 27.0,
-    "C_Pb_DM": 0.025,  "C_Pb_SOC": 0.45,   "C_Pb_CC": 17.0,   # dehydrated AOC retains ~0.3-0.6 ppm Pb; UCC has ~17 ppm Pb!
+    "C_Pb_DM": 0.025,  "C_Pb_SOC": 0.45,   "C_Pb_CC": 17.0,
     "C_He_DM": 1.0,    "C_He_PRIM": 8.0,
     "D0_Nd": 0.031,    "D0_Pb": 0.012,     "D0_He": 0.001,
-    "Nd_DM": 0.51315,  "Nd_SOC": 0.51290,  "Nd_CC": 0.51140,  # pre-aged Archean/Proterozoic continental crust
+    "Nd_DM": 0.51315,  "Nd_SOC": 0.51290,  "Nd_CC": 0.51140,
     "Pb_DM": 18.20,    "Pb_CC": 17.80,
     "He_DM": 8.0,      "He_PRIM": 45.0,
 }
+
+
+def fast_spearman_vs_preranked(x, y_centered, y_norm):
+    """Exact tie-safe Spearman correlation of x against pre-ranked centered vector y."""
+    if np.std(x) <= 1e-12:
+        return 0.0
+    xr = rankdata(x)
+    xc = xr - xr.mean()
+    xn = np.linalg.norm(xc)
+    if xn <= 1e-12:
+        return 0.0
+    return float(np.dot(xc, y_centered) / (xn * y_norm))
+
+
+def poisson_ratio_ci95(k1, k2):
+    """Exact conditional-binomial 95% CI for rate ratio lambda1 / lambda2 from equal-exposure counts (k1, k2)."""
+    n = k1 + k2
+    if n == 0:
+        return [float("nan"), float("nan")]
+    p_lo = 0.0 if k1 == 0 else float(beta_dist.ppf(0.025, k1, k2 + 1))
+    p_hi = 1.0 if k2 == 0 else float(beta_dist.ppf(0.975, k1 + 1, k2))
+    r_lo = p_lo / (1.0 - p_lo) if p_lo < 1.0 else float("inf")
+    r_hi = p_hi / (1.0 - p_hi) if p_hi < 1.0 else float("inf")
+    return [float(r_lo), float(r_hi)]
+
 
 def build_rate_matrix(k_sweep_S, k_sweep_N, k_esc_S, k_esc_N, k_ns, k_um_sink, k_lm_up, lam_dest):
     """5x5 compartment transition generator K (Gyr^-1): dm/dt = K @ m."""
@@ -96,9 +117,11 @@ def build_rate_matrix(k_sweep_S, k_sweep_N, k_esc_S, k_esc_N, k_ns, k_um_sink, k
         K[j, j] = -np.sum(K[:, j]) - lam_dest
     return K
 
+
 def smooth_pulse_weight(a, t0=0.30, t1=0.65, width=0.025):
     """Smooth C^inf pulse window in [t0, t1] Gyr (avoids boxcar quadrature aliasing)."""
     return 0.5 * (np.tanh((a - t0) / width) - np.tanh((a - t1) / width))
+
 
 def subduction_input_matrix(ages, rate_Gyr, f_south_bg, p_mtz,
                             pulse_amp=0.0, pulse_f_south=0.90, pulse_t0=0.30, pulse_t1=0.65,
@@ -111,7 +134,6 @@ def subduction_input_matrix(ages, rate_Gyr, f_south_bg, p_mtz,
     I[4] = tot * p_mtz
     rem = tot * (1.0 - p_mtz)
     if uniform_hem_inject:
-        # Model M1 (no LLSVP segregation): inject in exact proportion to compartment mass within each hemisphere
         f_LS = COMP_MASS_FRAC[0] / (COMP_MASS_FRAC[0] + COMP_MASS_FRAC[2])
         f_LN = COMP_MASS_FRAC[1] / (COMP_MASS_FRAC[1] + COMP_MASS_FRAC[3])
         I[0] = rem * fs * f_LS
@@ -119,23 +141,20 @@ def subduction_input_matrix(ages, rate_Gyr, f_south_bg, p_mtz,
         I[1] = rem * (1.0 - fs) * f_LN
         I[3] = rem * (1.0 - fs) * (1.0 - f_LN)
     else:
-        # Realistic Earth: subduction slabs descend outside LLSVPs (AMB_S / AMB_N)
         I[2] = rem * fs
         I[3] = rem * (1.0 - fs)
     return I
 
+
 def solve_age_transport_exact(K, I_mat_fn, T_max=3.5, n_bins=350):
-    """Exact semi-Lagrangian solution m(c, a_i) = expm(K * a_i) @ (I(a_i) * da).
-    Uses exact eigendecomposition when K is well-conditioned (verified <1e-13 vs expm),
-    falling back seamlessly to repeated expm propagation if eigenvectors are ill-conditioned."""
+    """Exact semi-Lagrangian solution m(c, a_i) = expm(K * a_i) @ (I(a_i) * da)."""
     da = T_max / n_bins
     ages = (np.arange(n_bins) + 0.5) * da
-    I_mat = I_mat_fn(ages) * da  # (5, n_bins)
+    I_mat = I_mat_fn(ages) * da
     eigvals, V = np.linalg.eig(K)
     if np.linalg.cond(V) < 1e8:
-        # Exact spectral evaluation: m(:, i) = V @ (exp(eigvals * a_i) * (V^-1 @ I(:, i)))
-        C = np.linalg.solve(V, I_mat)                         # (5, n_bins)
-        E = np.exp(np.outer(eigvals, ages))                   # (5, n_bins)
+        C = np.linalg.solve(V, I_mat)
+        E = np.exp(np.outer(eigvals, ages))
         masses = np.real(V @ (E * C))
         return ages, masses
     P = expm(K * da)
@@ -145,6 +164,30 @@ def solve_age_transport_exact(K, I_mat_fn, T_max=3.5, n_bins=350):
         masses[:, i] = P_curr @ I_mat[:, i]
         P_curr = P @ P_curr
     return ages, masses
+
+
+def solve_age_transport_pair(K, I_fn_1, I_fn_2, T_max=3.5, n_bins=350):
+    """Exact semi-Lagrangian solution for two input streams sharing the same generator K."""
+    da = T_max / n_bins
+    ages = (np.arange(n_bins) + 0.5) * da
+    I1 = I_fn_1(ages) * da
+    I2 = I_fn_2(ages) * da
+    eigvals, V = np.linalg.eig(K)
+    if np.linalg.cond(V) < 1e8:
+        E = np.exp(np.outer(eigvals, ages))
+        m1 = np.real(V @ (E * np.linalg.solve(V, I1)))
+        m2 = np.real(V @ (E * np.linalg.solve(V, I2)))
+        return ages, m1, m2
+    P = expm(K * da)
+    P_curr = expm(K * 0.5 * da)
+    m1 = np.empty((5, n_bins), dtype=np.float64)
+    m2 = np.empty((5, n_bins), dtype=np.float64)
+    for i in range(n_bins):
+        m1[:, i] = P_curr @ I1[:, i]
+        m2[:, i] = P_curr @ I2[:, i]
+        P_curr = P @ P_curr
+    return ages, m1, m2
+
 
 def solve_age_transport_cn(K, I_mat_fn, T_max=3.5, dt=0.01):
     """Independent 2nd-order Crank-Nicolson characteristic solver for convergence testing."""
@@ -162,31 +205,37 @@ def solve_age_transport_cn(K, I_mat_fn, T_max=3.5, dt=0.01):
         M_op = step_mat @ M_op
     return ages, masses
 
+
 def pb206_soc_by_age(ages_Gyr, delta_mu=22.0):
     return GEOCHEM["Pb_DM"] + delta_mu * (np.exp(LAMBDA_238 * ages_Gyr) - 1.0)
+
 
 def compute_compartment_inventories(params):
     """Module I: Solve age-resolved SOC & CC distributions across all 5 mantle compartments."""
     uniform_mix = params.get("uniform_lateral_mix", False)
     if uniform_mix:
-        # Detailed balance between LLSVP and AMB in each hemisphere => phi_LS == phi_AS, phi_LN == phi_AN
         km = 2.0
         f_LS = COMP_MASS_FRAC[0] / (COMP_MASS_FRAC[0] + COMP_MASS_FRAC[2])
         f_LN = COMP_MASS_FRAC[1] / (COMP_MASS_FRAC[1] + COMP_MASS_FRAC[3])
-        K_soc = build_rate_matrix(km*f_LS, km*f_LN, km*(1-f_LS), km*(1-f_LN),
+        K_soc = build_rate_matrix(km * f_LS, km * f_LN, km * (1.0 - f_LS), km * (1.0 - f_LN),
                                   params["k_ns"], params["k_um_sink_soc"], params["k_lm_up"], params["lam_dest_soc"])
-        K_cc  = build_rate_matrix(km*f_LS, km*f_LN, km*(1-f_LS), km*(1-f_LN),
+        K_cc  = build_rate_matrix(km * f_LS, km * f_LN, km * (1.0 - f_LS), km * (1.0 - f_LN),
                                   params["k_ns"], params["k_um_sink_cc"],  params["k_lm_up"], params["lam_dest_cc"])
     else:
-        K_soc = build_rate_matrix(params["k_sweep_soc"], params["k_sweep_soc"],
-                                  params["k_esc_soc"],   params["k_esc_soc"],
+        # Optional hemispheric sweeping and escape asymmetry ratios (default 1.0 = N/S symmetric)
+        sq_sw_s = np.sqrt(params.get("hem_sweep_ratio_soc", 1.0))
+        sq_sw_c = np.sqrt(params.get("hem_sweep_ratio_cc",  1.0))
+        sq_es_s = np.sqrt(params.get("hem_esc_ratio_soc",   1.0))
+        sq_es_c = np.sqrt(params.get("hem_esc_ratio_cc",    1.0))
+        K_soc = build_rate_matrix(params["k_sweep_soc"] * sq_sw_s, params["k_sweep_soc"] / sq_sw_s,
+                                  params["k_esc_soc"]   / sq_es_s, params["k_esc_soc"]   * sq_es_s,
                                   params["k_ns"], params["k_um_sink_soc"], params["k_lm_up"], params["lam_dest_soc"])
-        K_cc  = build_rate_matrix(params["k_sweep_cc"],  params["k_sweep_cc"],
-                                  params["k_esc_cc"],    params["k_esc_cc"],
+        K_cc  = build_rate_matrix(params["k_sweep_cc"]  * sq_sw_c, params["k_sweep_cc"]  / sq_sw_c,
+                                  params["k_esc_cc"]    / sq_es_c, params["k_esc_cc"]    * sq_es_c,
                                   params["k_ns"], params["k_um_sink_cc"],  params["k_lm_up"], params["lam_dest_cc"])
 
     T_max = 3.5
-    n_bins = params.get("n_bins", 350)  # dt = 10 Myr (verified < 1e-4 err!)
+    n_bins = params.get("n_bins", 350)
     in_soc = lambda ages: subduction_input_matrix(
         ages, params["Mdot_soc"], params["fS_soc"], params["p_mtz_soc"],
         pulse_amp=0.0, uniform_hem_inject=uniform_mix
@@ -197,8 +246,11 @@ def compute_compartment_inventories(params):
         pulse_t0=0.30, pulse_t1=0.65, uniform_hem_inject=uniform_mix
     )
 
-    ages, m_soc = solve_age_transport_exact(K_soc, in_soc, T_max=T_max, n_bins=n_bins)
-    _,    m_cc  = solve_age_transport_exact(K_cc,  in_cc,  T_max=T_max, n_bins=n_bins)
+    if np.array_equal(K_cc, K_soc):
+        ages, m_soc, m_cc = solve_age_transport_pair(K_soc, in_soc, in_cc, T_max=T_max, n_bins=n_bins)
+    else:
+        ages, m_soc = solve_age_transport_exact(K_soc, in_soc, T_max=T_max, n_bins=n_bins)
+        _,    m_cc  = solve_age_transport_exact(K_cc,  in_cc,  T_max=T_max, n_bins=n_bins)
 
     pb_a = pb206_soc_by_age(ages, delta_mu=params["delta_mu_HIMU"])
     f_hi = params["f_high_mu_SOC"]
@@ -223,29 +275,26 @@ def compute_compartment_inventories(params):
         "pb_old_endmember": pb_old_w,
         "hem_asym_cc_llsvp": float((phi_cc[0] - phi_cc[1]) / max(1e-30, phi_cc[0] + phi_cc[1])),
         "hem_asym_himu_llsvp": float((phi_himu[0] - phi_himu[1]) / max(1e-30, phi_himu[0] + phi_himu[1])),
-        "llsvp_over_amb_cc": float((0.5*(phi_cc[0] + phi_cc[1])) / max(1e-30, 0.5*(phi_cc[2] + phi_cc[3]))),
-        "llsvp_over_amb_himu": float((0.5*(phi_himu[0] + phi_himu[1])) / max(1e-30, 0.5*(phi_himu[2] + phi_himu[3]))),
+        "llsvp_over_amb_cc": float((0.5 * (phi_cc[0] + phi_cc[1])) / max(1e-30, 0.5 * (phi_cc[2] + phi_cc[3]))),
+        "llsvp_over_amb_himu": float((0.5 * (phi_himu[0] + phi_himu[1])) / max(1e-30, 0.5 * (phi_himu[2] + phi_himu[3]))),
     }
+
 
 def evaluate_hotspots_vectorized(params, earth_arrays):
     """
     Fast vectorized Module I + Module II evaluation on the exact 47 Earth oceanic hotspots.
-    earth_arrays: dict of pre-extracted numpy arrays (cid, in_llsvp, is_south, is_plume, Q).
     """
     inv = compute_compartment_inventories(params)
 
-    cid = earth_arrays["cid"]           # (47,) in {0,1,2,3}
-    in_l = earth_arrays["in_llsvp"]     # (47,) bool
-    is_s = earth_arrays["is_south"]     # (47,) bool
-    is_p = earth_arrays["is_plume"]     # (47,) bool
-    Q    = earth_arrays["Q"]            # (47,) float
+    cid  = earth_arrays["cid"]
+    in_l = earth_arrays["in_llsvp"]
+    is_s = earth_arrays["is_south"]
+    is_p = earth_arrays["is_plume"]
+    Q    = earth_arrays["Q"]
 
-    # Source compartment: non-plume far-from-LLSVP hotspots sample MTZ_UM(4) when MTZ trap is active!
-    # (Also allow non-plume LLSVP hotspots to tap LLSVP with lower dT or MTZ; strictly: non-plume outside LLSVP taps MTZ!)
     use_mtz = params["use_mtz_sampling"]
     c_use = np.where((~is_p) & (~in_l) & use_mtz, 4, cid)
 
-    # Excess temperature scaling dT(Q)
     dT = params["dT0"] * (np.maximum(Q, 0.25) / 0.5) ** params["beta_Q"]
     dT = np.where(is_p, dT, np.minimum(dT, params["dT_noplume"]))
 
@@ -269,7 +318,6 @@ def evaluate_hotspots_vectorized(params, earth_arrays):
         X_himu = (phi_himu_c * fmax_soc)  / (phi_himu_c + fmax_soc  + 1e-30)
         X_cc   = (phi_cc_c   * fmax_cc)   / (phi_cc_c   + fmax_cc   + 1e-30)
         X_prim = (phi_prim_c * fmax_prim) / (phi_prim_c + fmax_prim + 1e-30)
-        # In MTZ (c_use == 4), basalt is near-neutrally buoyant (660-720 km crossover), no CMB entrainment barrier!
         is_mtz = (c_use == 4)
         X_himu = np.where(is_mtz, phi_himu_c, X_himu)
         X_cc   = np.where(is_mtz, phi_cc_c,   X_cc)
@@ -281,16 +329,13 @@ def evaluate_hotspots_vectorized(params, earth_arrays):
 
     X_dm = np.maximum(0.4, 1.0 - X_himu - X_cc - X_prim)
 
-    # Differential melting-column dilution (Ito & Mahoney 2005; Stracke & Bourdon 2009):
-    # - Ambient peridotite (DM) & refractory primordial peridotite (PRIM) share the peridotite solidus -> Z_per(dT).
-    # - Hybridized fertile LLSVP EM component (metasomatized peridotite + sediment, embedded in the
-    #   thermal plume core) scales with plume-core melting Z_em = Z_per^q_em (q_em ~ 0.8-1.0, resisting dilution!).
-    # - Discrete dehydrated mafic eclogite/pyroxenite veins (HIMU) have a ~180 K lower solidus -> already melt
-    #   fully at low dT, so ambient peridotite melt volume dilutes eclogite veins by Z_per / Z_ecl = (dT/150)^p_col!
     if params["use_diff_melting"]:
         F_dm   = np.clip(params["F_dm0"]  + params["s_dm"]  * dT, 0.015, 0.28)
         F_soc  = np.clip(params["F_soc0"] + params["s_soc"] * dT, 0.25,  0.70)
         F_cc   = np.clip(params["F_cc0"]  + params["s_cc"]  * dT, 0.35,  0.80)
+        if params.get("same_melt_frac_all", False):
+            F_soc = F_dm
+            F_cc  = F_dm
         F_prim = F_dm
         Z_per  = (dT / 150.0) ** params["col_dil_power"]
         Z_em   = (dT / 150.0) ** (params["col_dil_power"] * params["em_col_coupling"])
@@ -305,33 +350,30 @@ def evaluate_hotspots_vectorized(params, earth_arrays):
     k_em = params["kappa_streak_em"]
     k_hi = params["kappa_streak_himu"]
 
-    # Bulk plume & most-EM streak Nd
     w_nd_dm   = mw(X_dm,   F_dm,  GEOCHEM["C_Nd_DM"],  GEOCHEM["D0_Nd"], Z_per)
     w_nd_soc  = mw(X_himu, F_soc, GEOCHEM["C_Nd_SOC"], GEOCHEM["D0_Nd"], Z_ecl)
     w_nd_cc   = mw(X_cc,   F_cc,  GEOCHEM["C_Nd_CC"],  GEOCHEM["D0_Nd"], Z_em)
-    Nd_bulk   = (w_nd_dm*GEOCHEM["Nd_DM"] + w_nd_soc*GEOCHEM["Nd_SOC"] + w_nd_cc*GEOCHEM["Nd_CC"]) / (w_nd_dm + w_nd_soc + w_nd_cc)
+    Nd_bulk   = (w_nd_dm * GEOCHEM["Nd_DM"] + w_nd_soc * GEOCHEM["Nd_SOC"] + w_nd_cc * GEOCHEM["Nd_CC"]) / (w_nd_dm + w_nd_soc + w_nd_cc)
 
     w_nd_cc_s = mw(np.minimum(0.30, X_cc * k_em), F_cc, GEOCHEM["C_Nd_CC"], GEOCHEM["D0_Nd"], Z_em)
-    Nd_em     = (w_nd_dm*GEOCHEM["Nd_DM"] + w_nd_cc_s*GEOCHEM["Nd_CC"]) / (w_nd_dm + w_nd_cc_s)
+    Nd_em     = (w_nd_dm * GEOCHEM["Nd_DM"] + w_nd_cc_s * GEOCHEM["Nd_CC"]) / (w_nd_dm + w_nd_cc_s)
 
-    # Bulk plume & most-HIMU streak Pb (with optional CC Pb-masking!)
     w_pb_dm   = mw(X_dm,   F_dm,  GEOCHEM["C_Pb_DM"],  GEOCHEM["D0_Pb"], Z_per)
     w_pb_hi   = mw(X_himu, F_soc, GEOCHEM["C_Pb_SOC"], GEOCHEM["D0_Pb"], Z_ecl)
     w_pb_cc   = mw(X_cc,   F_cc,  GEOCHEM["C_Pb_CC"],  GEOCHEM["D0_Pb"], Z_em) * (1.0 if params["use_cc_pb_mask"] else 0.0)
-    Pb_bulk   = (w_pb_dm*GEOCHEM["Pb_DM"] + w_pb_hi*R_pb_hi + w_pb_cc*GEOCHEM["Pb_CC"]) / (w_pb_dm + w_pb_hi + w_pb_cc)
+    Pb_bulk   = (w_pb_dm * GEOCHEM["Pb_DM"] + w_pb_hi * R_pb_hi + w_pb_cc * GEOCHEM["Pb_CC"]) / (w_pb_dm + w_pb_hi + w_pb_cc)
 
     w_pb_hi_s = mw(np.minimum(0.55, X_himu * k_hi), F_soc, GEOCHEM["C_Pb_SOC"], GEOCHEM["D0_Pb"], Z_ecl)
     w_pb_cc_m = params["alpha_cc_mask"] * w_pb_cc
-    Pb_himu   = (w_pb_dm*GEOCHEM["Pb_DM"] + w_pb_hi_s*R_pb_hi + w_pb_cc_m*GEOCHEM["Pb_CC"]) / (w_pb_dm + w_pb_hi_s + w_pb_cc_m)
+    Pb_himu   = (w_pb_dm * GEOCHEM["Pb_DM"] + w_pb_hi_s * R_pb_hi + w_pb_cc_m * GEOCHEM["Pb_CC"]) / (w_pb_dm + w_pb_hi_s + w_pb_cc_m)
 
-    # Primordial 3He/4He (refractory peridotite -> shares Z_per with DM!)
     w_he_dm   = mw(X_dm,   F_dm,   GEOCHEM["C_He_DM"],   GEOCHEM["D0_He"], Z_per)
     w_he_prim = mw(X_prim, F_prim, GEOCHEM["C_He_PRIM"], GEOCHEM["D0_He"], Z_per)
-    He_lava   = (w_he_dm*GEOCHEM["He_DM"] + w_he_prim*GEOCHEM["He_PRIM"]) / (w_he_dm + w_he_prim)
+    He_lava   = (w_he_dm * GEOCHEM["He_DM"] + w_he_prim * GEOCHEM["He_PRIM"]) / (w_he_dm + w_he_prim)
 
-    # Compute the 6 quantitative empirical observables O1-O6
     dNd_out_minus_in   = float(Nd_em[~in_l].mean() - Nd_em[in_l].mean())
     dNd_llsvp_ctrl_lat = float(Nd_em[(~in_l) & is_s].mean() - Nd_em[in_l & is_s].mean())
+    dNd_noplume_S_out_minus_in = float(Nd_em[(~in_l) & is_s & (~is_p)].mean() - Nd_em[in_l & is_s & (~is_p)].mean())
     em_in_rate         = float((Nd_em[in_l] <= 0.512630).mean())
     em_out_rate        = float((Nd_em[~in_l] <= 0.512630).mean())
 
@@ -344,12 +386,12 @@ def evaluate_hotspots_vectorized(params, earth_arrays):
     himu_in_rate     = float((Pb_himu[in_l] >= 20.0).mean())
     himu_out_rate    = float((Pb_himu[~in_l] >= 20.0).mean())
 
-    rho_he_Q = float(spearmanr(He_lava, Q).statistic) if np.std(He_lava) > 1e-12 else 0.0
-    rho_nd_Q = float(spearmanr(Nd_em,   Q).statistic) if np.std(Nd_em)   > 1e-12 else 0.0
-    rho_pb_Q = float(spearmanr(Pb_himu, Q).statistic) if np.std(Pb_himu) > 1e-12 else 0.0
-    pl_l = is_p & in_l
-    rho_pb_Q_plume = float(spearmanr(Pb_himu[pl_l], Q[pl_l]).statistic) if np.std(Pb_himu[pl_l]) > 1e-12 else 0.0
-    rho_nd_Q_plume = float(spearmanr(Nd_em[pl_l],   Q[pl_l]).statistic) if np.std(Nd_em[pl_l])   > 1e-12 else 0.0
+    pl_l = earth_arrays["pl_l"]
+    rho_he_Q       = fast_spearman_vs_preranked(He_lava,       earth_arrays["Q_rc"],    earth_arrays["Q_rn"])
+    rho_nd_Q       = fast_spearman_vs_preranked(Nd_em,         earth_arrays["Q_rc"],    earth_arrays["Q_rn"])
+    rho_pb_Q       = fast_spearman_vs_preranked(Pb_himu,       earth_arrays["Q_rc"],    earth_arrays["Q_rn"])
+    rho_pb_Q_plume = fast_spearman_vs_preranked(Pb_himu[pl_l], earth_arrays["Q_pl_rc"], earth_arrays["Q_pl_rn"])
+    rho_nd_Q_plume = fast_spearman_vs_preranked(Nd_em[pl_l],   earth_arrays["Q_pl_rc"], earth_arrays["Q_pl_rn"])
 
     mean_pb_bulk = float(np.mean(Pb_bulk))
     max_pb_himu  = float(np.max(Pb_himu))
@@ -372,6 +414,7 @@ def evaluate_hotspots_vectorized(params, earth_arrays):
     return {
         "dNd_out_minus_in": dNd_out_minus_in,
         "dNd_llsvp_ctrl_lat": dNd_llsvp_ctrl_lat,
+        "dNd_noplume_S_out_minus_in": dNd_noplume_S_out_minus_in,
         "dNd_N_minus_S_llsvp": dNd_N_minus_S_llsvp,
         "em_in_rate": em_in_rate,
         "em_out_rate": em_out_rate,
@@ -403,38 +446,42 @@ def evaluate_hotspots_vectorized(params, earth_arrays):
         "passes": passes,
     }
 
+
 def get_base_params(model_name):
     p = {
         "model": model_name,
         "uniform_lateral_mix": False,
-        "Mdot_soc": 2.4e22,         # kg/Gyr (2.4e13 kg/yr oceanic crust subduction)
-        "Mdot_cc_bg": 0.12e21,      # kg/Gyr pre-650 & post-300 Ma minor background CC subduction
-        "cc_pulse_amp": 22.0,       # 650-300 Ma austral Gondwana UHP continental collision pulse (~2.7e12 kg/yr; Jackson & Macdonald 2022)
+        "Mdot_soc": 2.4e22,
+        "Mdot_cc_bg": 0.12e21,
+        "cc_pulse_amp": 22.0,
         "fS_soc": 0.50,
         "fS_cc_bg": 0.50,
         "fS_cc_pulse": 0.93,
-        "p_mtz_soc": 0.22,          # 660-720 km garnetite density-crossover trapping of basaltic SOC (Hirose et al. 1999)
+        "p_mtz_soc": 0.22,
         "p_mtz_cc": 0.01,
-        "k_sweep_soc": 1.6,         # Gyr^-1 basal slab sweeping into LLSVPs
+        "k_sweep_soc": 1.6,
         "k_sweep_cc": 2.2,
         "k_esc_soc": 0.65,
         "k_esc_cc": 0.45,
-        "k_ns": 0.40,               # Gyr^-1 inter-hemispheric convective stirring (e-fold ~1.25 Gyr)
-        "k_um_sink_soc": 0.35,      # Gyr^-1 MTZ basalt-barrier flushing (tau_MTZ ~ 2.9 Gyr)
+        "k_ns": 0.40,
+        "k_um_sink_soc": 0.35,
         "k_um_sink_cc": 1.5,
         "k_lm_up": 0.12,
-        "lam_dest_soc": 0.35,       # Gyr^-1 convective homogenization/extraction (~2.9 Gyr survival)
+        "lam_dest_soc": 0.35,
         "lam_dest_cc": 0.35,
-        "delta_mu_HIMU": 22.0,      # high-mu dehydrated AOC tail
+        "hem_sweep_ratio_soc": 1.0,
+        "hem_sweep_ratio_cc": 1.0,
+        "hem_esc_ratio_soc": 1.0,
+        "hem_esc_ratio_cc": 1.0,
+        "delta_mu_HIMU": 22.0,
         "f_high_mu_SOC": 0.25,
         "tau_himu_min": 1.20,
-        # Module II: Plume entrainment & differential lithological melting
-        "dT0": 150.0,               # K at Q = 0.5 Mg/s
-        "dT_noplume": 95.0,         # K for non-plume shallow/MTZ upwellings
+        "dT0": 150.0,
+        "dT_noplume": 95.0,
         "beta_Q": 0.35,
-        "drho_soc": 75.0,           # kg/m^3 lower-mantle MORB eclogite/post-stishovite density excess
-        "drho_cc": 95.0,            # kg/m^3 LLSVP-pile-hosted EM entrainment density barrier
-        "drho_prim": 145.0,         # kg/m^3 dense primordial CMB/ULVZ layer
+        "drho_soc": 75.0,
+        "drho_cc": 95.0,
+        "drho_prim": 145.0,
         "gamma_ent": 1.5,
         "C_ent": 0.25,
         "phi_prim_llsvp": 0.08,
@@ -445,20 +492,19 @@ def get_base_params(model_name):
         "s_soc": 0.0009,
         "F_cc0": 0.45,
         "s_cc": 0.0008,
-        "kappa_streak_em": 6.0,     # local CC-streak enrichment in most-EM lava
-        "kappa_streak_himu": 10.0,  # folded ancient pyroxenite/eclogite slab vein (Sobolev 2005; Stracke 2003)
-        "alpha_cc_mask": 0.15,      # partial CC Pb masking in mixed EM+SOC plumes
+        "kappa_streak_em": 6.0,
+        "kappa_streak_himu": 10.0,
+        "alpha_cc_mask": 0.15,
         "use_entrainment_cap": True,
         "use_diff_melting": True,
         "use_mtz_sampling": True,
         "use_cc_pb_mask": True,
-        "col_dil_power": 1.25,      # Ito & Mahoney (2005) peridotite melting-column volume exponent
-        "em_col_coupling": 1.00,    # hybridized fertile LLSVP EM matrix co-melts with plume thermal halo (tested in ablation!)
+        "same_melt_frac_all": False,
+        "col_dil_power": 1.25,
+        "em_col_coupling": 1.00,
     }
 
     if model_name == "M1_InputOnly":
-        # Differential subduction inputs ONLY: uniform lateral mixing (phi_LLSVP == phi_AMB),
-        # no MTZ trap, no entrainment barrier, uniform melting
         p["uniform_lateral_mix"] = True
         p["p_mtz_soc"] = 0.0; p["p_mtz_cc"] = 0.0; p["k_lm_up"] = 0.0
         p["use_entrainment_cap"] = False
@@ -466,8 +512,6 @@ def get_base_params(model_name):
         p["use_mtz_sampling"] = False
         p["use_cc_pb_mask"] = False
     elif model_name == "M2_Jackson2021_Pure":
-        # Jackson et al. (2021, Sec. 4.2): basal sweeping + carrying-capacity SOC vs availability-limited CC,
-        # symmetric inputs, uniform melting, no MTZ trap
         p["cc_pulse_amp"] = 0.0; p["Mdot_cc_bg"] = 1.2e21; p["fS_cc_bg"] = 0.50; p["fS_cc_pulse"] = 0.50
         p["p_mtz_soc"] = 0.0; p["p_mtz_cc"] = 0.0
         p["use_entrainment_cap"] = True
@@ -477,7 +521,6 @@ def get_base_params(model_name):
         p["C_ent"] = 0.03
         p["kappa_streak_himu"] = 18.0
     elif model_name == "M2b_Jackson2021_Austral":
-        # M2 + austral 650-300 Ma CC input, still uniform melting & no MTZ trap
         p["p_mtz_soc"] = 0.0; p["p_mtz_cc"] = 0.0
         p["use_entrainment_cap"] = True
         p["use_diff_melting"] = False
@@ -486,7 +529,6 @@ def get_base_params(model_name):
         p["C_ent"] = 0.03
         p["kappa_streak_himu"] = 18.0
     elif model_name == "M2c_Jackson2021_DiffMelt":
-        # M2b + Ito-Mahoney differential melting-column dilution, STILL no MTZ basalt trap!
         p["p_mtz_soc"] = 0.0; p["p_mtz_cc"] = 0.0
         p["use_entrainment_cap"] = True
         p["use_diff_melting"] = True
@@ -494,13 +536,13 @@ def get_base_params(model_name):
         p["use_cc_pb_mask"] = True
         p["C_ent"] = 0.03
     elif model_name == "M3_PostSubdOnly":
-        # Full post-subduction physics, BUT symmetric constant subduction inputs for both CC and SOC
         p["cc_pulse_amp"] = 0.0; p["Mdot_cc_bg"] = 1.2e21; p["fS_cc_bg"] = 0.50; p["fS_cc_pulse"] = 0.50
     elif model_name == "M4_JointTwoClock":
         pass
     else:
         raise ValueError(model_name)
     return p
+
 
 def run_analytical_verification():
     checks = {}
@@ -517,7 +559,7 @@ def run_analytical_verification():
     K2 = build_rate_matrix(k_sw, k_sw, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
     ages2, m2 = solve_age_transport_exact(K2, in1, T_max=2.0, n_bins=200)
     ratio_ana = np.exp(k_sw * ages2) - 1.0
-    err2 = float(np.max(np.abs(m2[0]/m2[2] - ratio_ana) / np.maximum(1.0, ratio_ana)))
+    err2 = float(np.max(np.abs(m2[0] / m2[2] - ratio_ana) / np.maximum(1.0, ratio_ana)))
     checks["limit2_basal_sweeping_max_rel_err"] = err2
     assert err2 < 1e-12
 
@@ -531,7 +573,6 @@ def run_analytical_verification():
     checks["limit3_hemispheric_decay_max_err"] = err3
     assert err3 < 1e-12
 
-    # Limit 4: Detailed balance in Model M1 guarantees phi_LS == phi_AS to machine precision!
     p1 = get_base_params("M1_InputOnly")
     inv1 = compute_compartment_inventories(p1)
     err4 = float(abs(inv1["phi_cc"][0] - inv1["phi_cc"][2]) / inv1["phi_cc"][0])
@@ -540,16 +581,11 @@ def run_analytical_verification():
     checks["limit4_M1_detailed_balance_himu_err"] = err4_h
     assert err4 < 1e-12 and err4_h < 1e-12
 
-    # Limit 5: Exact radiogenic ingrowth clock & pure carrying-capacity monotonicity theorem dR_Pb/dQ > 0
     tau_req = np.log(1.0 + (21.0 - GEOCHEM["Pb_DM"]) / 22.0) / LAMBDA_238
     err5 = abs(float(pb206_soc_by_age(np.array([tau_req]), 22.0)[0]) - 21.0)
-    # Verify numerically that under M2 (use_diff_melting=False), d(Pb_himu)/dQ > 0 strictly across Q in [0.5, 6.5]
     p2 = get_base_params("M2_Jackson2021_Pure")
     inv2 = compute_compartment_inventories(p2)
     Q_grid = np.linspace(0.5, 6.5, 25)
-    ea_line = {"cid": np.zeros(25, dtype=int), "in_llsvp": np.ones(25, dtype=bool),
-               "is_south": np.ones(25, dtype=bool), "is_plume": np.ones(25, dtype=bool), "Q": Q_grid}
-    # Compute direct Pb along Q_grid for M2
     dT = p2["dT0"] * (Q_grid / 0.5) ** p2["beta_Q"]
     B_s = p2["drho_soc"] / (RHO_0 * ALPHA_LM * dT)
     fmax = np.minimum(0.35, p2["C_ent"] / (B_s ** p2["gamma_ent"]))
@@ -560,8 +596,9 @@ def run_analytical_verification():
     checks["limit5_M2_dX_dQ_strictly_positive"] = True
     return checks
 
+
 def run_convergence_study():
-    """Verify strict O(dt^2) convergence across dt = 40, 20, 10, 5, 2.5 Myr (smooth Gondwana pulse)."""
+    """Verify strict O(dt^2) convergence across dt = 50, 25, 10, 5, 2.5 Myr (smooth Gondwana pulse)."""
     p = get_base_params("M4_JointTwoClock")
     K_cc  = build_rate_matrix(p["k_sweep_cc"],  p["k_sweep_cc"],  p["k_esc_cc"],  p["k_esc_cc"],  p["k_ns"], p["k_um_sink_cc"],  p["k_lm_up"], p["lam_dest_cc"])
     K_soc = build_rate_matrix(p["k_sweep_soc"], p["k_sweep_soc"], p["k_esc_soc"], p["k_esc_soc"], p["k_ns"], p["k_um_sink_soc"], p["k_lm_up"], p["lam_dest_soc"])
@@ -569,10 +606,8 @@ def run_convergence_study():
     in_soc = lambda a: subduction_input_matrix(a, p["Mdot_soc"], p["fS_soc"], p["p_mtz_soc"], 0.0)
 
     T_max = 3.5
-    a_ref, m_cc_ref  = solve_age_transport_exact(K_cc,  in_cc,  T_max=T_max, n_bins=7000) # dt = 0.5 Myr
+    a_ref, m_cc_ref  = solve_age_transport_exact(K_cc,  in_cc,  T_max=T_max, n_bins=7000)
     _,     m_soc_ref = solve_age_transport_exact(K_soc, in_soc, T_max=T_max, n_bins=7000)
-    # Use smooth cutoff weights for age >= 0.15 and >= 1.20 to isolate ODE convergence from step-boundary aliasing,
-    # AND report exact sharp-cutoff convergence too!
     ref_cc = m_cc_ref[:, a_ref >= 0.15].sum(axis=1) / COMP_MASS_KG
     ref_hi = (m_soc_ref[:, a_ref >= 1.20].sum(axis=1) * p["f_high_mu_SOC"]) / COMP_MASS_KG
 
@@ -601,6 +636,7 @@ def run_convergence_study():
         })
     return rows
 
+
 def run_model2_regime_analysis(earth_arrays):
     p_base = get_base_params("M2b_Jackson2021_Austral")
     p_base["n_bins"] = 350
@@ -628,8 +664,119 @@ def run_model2_regime_analysis(earth_arrays):
             })
     return rows
 
+
+def generate_m4_draws(n_draws=4000, seed=20261227, log_c_ent=False):
+    """Generate deterministic M4 parameter draws (preserving exact RNG stream of original M4 when log_c_ent=False)."""
+    seed_offset = zlib.crc32("M4_JointTwoClock".encode("utf-8")) % 10000
+    rng = np.random.default_rng(seed + seed_offset)
+    base = get_base_params("M4_JointTwoClock")
+    draws = []
+    for _ in range(n_draws):
+        p = dict(base)
+        p["n_bins"] = 140
+        p["Mdot_soc"] = rng.uniform(1.5e22, 3.2e22)
+        p["k_ns"] = rng.uniform(0.20, 0.85)
+        p["lam_dest_soc"] = rng.uniform(0.20, 0.65)
+        p["lam_dest_cc"]  = rng.uniform(0.20, 0.65)
+        p["delta_mu_HIMU"] = rng.uniform(16.0, 26.0)
+        p["f_high_mu_SOC"] = rng.uniform(0.15, 0.40)
+        p["tau_himu_min"]  = rng.uniform(1.0, 1.5)
+        p["dT0"] = rng.uniform(120.0, 190.0)
+        p["beta_Q"] = rng.uniform(0.25, 0.45)
+        p["drho_soc"]  = rng.uniform(45.0, 110.0)
+        p["drho_cc"]   = rng.uniform(45.0, 125.0)
+        p["drho_prim"] = rng.uniform(100.0, 190.0)
+        p["gamma_ent"] = rng.uniform(1.0, 2.0)
+        p["kappa_streak_em"]   = rng.uniform(3.0, 10.0)
+        p["kappa_streak_himu"] = rng.uniform(6.0, 25.0)
+        p["Mdot_cc_bg"] = rng.uniform(0.05e21, 0.30e21)
+        p["cc_pulse_amp"] = rng.uniform(8.0, 35.0)
+        p["fS_cc_pulse"] = rng.uniform(0.84, 0.97)
+        p["k_sweep_soc"] = rng.uniform(0.8, 3.0)
+        p["k_sweep_cc"]  = rng.uniform(0.8, 3.0)
+        p["k_esc_soc"]   = rng.uniform(0.3, 1.2)
+        p["k_esc_cc"]    = rng.uniform(0.25, 1.0)
+        if log_c_ent:
+            p["C_ent"] = 10.0 ** rng.uniform(-2.2, -0.4)
+        else:
+            p["C_ent"] = rng.uniform(0.10, 0.45)
+        p["dT_noplume"] = rng.uniform(60.0, 120.0)
+        p["col_dil_power"] = rng.uniform(0.8, 1.8)
+        p["em_col_coupling"] = 1.00
+        p["alpha_cc_mask"] = rng.uniform(0.05, 0.35)
+        p["p_mtz_soc"] = rng.uniform(0.10, 0.40)
+        p["k_um_sink_soc"] = rng.uniform(0.20, 0.80)
+        draws.append(p)
+    return draws
+
+
+def eval_draw_list(draws, earth_arrays, mod_fn=None, collect_passing=False):
+    """Evaluate a list of parameter dicts (optionally transformed in-copy by mod_fn),
+    recording default O1-O6 passes plus secondary O1b/O4b and Tight(-30%)/Relaxed(+50%) tolerances."""
+    pass_keys = ["O1_EM_LLSVP", "O2_EM_Hemisphere", "O3_HIMU_Ubiquitous",
+                 "O4_Flux_Scaling_3way", "O5_Amplitude_Rarity", "O6_Slab_Age_Decoupling", "ALL_6_PASS"]
+    n_draws = len(draws)
+    pass_flags = {k: np.zeros(n_draws, dtype=bool) for k in pass_keys}
+    noplume_s_diffs = np.empty(n_draws, dtype=np.float64)
+    n_o1b = n_o4b = n_o1b_o4b = 0
+    n_tight30 = n_relaxed50 = 0
+    passing_params = [] if collect_passing else None
+    for i, p0 in enumerate(draws):
+        p = dict(p0)
+        if mod_fn is not None:
+            mod_fn(p, i)
+        ev = evaluate_hotspots_vectorized(p, earth_arrays)
+        for k in pass_keys:
+            pass_flags[k][i] = ev["passes"][k]
+        noplume_s_diffs[i] = ev["dNd_noplume_S_out_minus_in"]
+        if ev["passes"]["ALL_6_PASS"]:
+            o1b = ev["dNd_noplume_S_out_minus_in"] >= 8e-5
+            o4b = ev["rho_nd_Q_plume"] <= -0.10
+            n_o1b += int(o1b)
+            n_o4b += int(o4b)
+            n_o1b_o4b += int(o1b and o4b)
+            if collect_passing:
+                passing_params.append(p)
+        # Tight (-30%) and Relaxed (+50%) O1-O6 tolerance stress checks (zero extra model solves)
+        t_ok = (
+            (ev["dNd_out_minus_in"] >= 0.00013) and (ev["dNd_llsvp_ctrl_lat"] >= 0.000104)
+            and (ev["em_out_rate"] == 0.0) and (ev["em_south_llsvp_rate"] >= 0.30)
+            and (ev["dNd_N_minus_S_llsvp"] >= 0.00013) and (ev["em_north_llsvp_rate"] <= 0.12)
+            and (abs(ev["dPb_in_minus_out"]) <= 0.35) and (abs(ev["dPb_N_minus_S"]) <= 0.315)
+            and (ev["himu_in_rate"] >= 0.25) and (ev["himu_out_rate"] >= 0.25)
+            and (ev["rho_he_Q"] >= 0.325) and (ev["rho_nd_Q"] <= -0.13) and (ev["rho_pb_Q_plume"] <= 0.05)
+            and (ev["max_pb_himu"] >= 20.3) and (ev["mean_pb_bulk"] <= 19.5) and (ev["min_nd_em"] <= 0.51250)
+            and (ev["young_pb_max"] < 19.4)
+        )
+        r_ok = (
+            (ev["dNd_out_minus_in"] >= 0.00005) and (ev["dNd_llsvp_ctrl_lat"] >= 0.00004)
+            and (ev["em_out_rate"] <= 0.17) and (ev["em_south_llsvp_rate"] >= 0.15)
+            and (ev["dNd_N_minus_S_llsvp"] >= 0.00005) and (ev["em_north_llsvp_rate"] <= 0.25)
+            and (abs(ev["dPb_in_minus_out"]) <= 0.75) and (abs(ev["dPb_N_minus_S"]) <= 0.675)
+            and (ev["himu_in_rate"] >= 0.15) and (ev["himu_out_rate"] >= 0.15)
+            and (ev["rho_he_Q"] >= 0.125) and (ev["rho_nd_Q"] <= -0.05) and (ev["rho_pb_Q_plume"] <= 0.20)
+            and (ev["max_pb_himu"] >= 20.0) and (ev["mean_pb_bulk"] <= 19.8) and (ev["min_nd_em"] <= 0.51263)
+            and (ev["young_pb_max"] < 19.6)
+        )
+        n_tight30 += int(t_ok)
+        n_relaxed50 += int(r_ok)
+    out = {
+        "n_draws": n_draws,
+        "n_feasible": int(pass_flags["ALL_6_PASS"].sum()),
+        "n_feasible_tight30": int(n_tight30),
+        "n_feasible_relaxed50": int(n_relaxed50),
+        "n_feasible_plus_O1b": int(n_o1b),
+        "n_feasible_plus_O4b": int(n_o4b),
+        "n_feasible_plus_O1b_O4b": int(n_o1b_o4b),
+        "pass_rates": {k: float(pass_flags[k].mean()) for k in pass_keys},
+        "max_dNd_noplume_S_out_minus_in": float(np.max(noplume_s_diffs)),
+    }
+    if collect_passing:
+        out["passing_params"] = passing_params
+    return out
+
+
 def sample_mc_ensemble(model_name, earth_arrays, n_draws=4000, seed=20261227, extra_overrides=None):
-    # Strictly deterministic process-independent seed via zlib.crc32 (immune to PYTHONHASHSEED)
     seed_offset = zlib.crc32(model_name.encode("utf-8")) % 10000
     if extra_overrides:
         seed_offset = (seed_offset + zlib.crc32(str(sorted(extra_overrides.items())).encode("utf-8")) % 10000) % 100000
@@ -644,10 +791,11 @@ def sample_mc_ensemble(model_name, earth_arrays, n_draws=4000, seed=20261227, ex
     ]}
     tracked_params = ["p_mtz_soc", "k_sweep_soc", "k_sweep_cc", "k_ns", "drho_soc", "drho_cc", "col_dil_power", "delta_mu_HIMU", "C_ent"]
     param_trace = {k: np.empty(n_draws, dtype=np.float64) for k in tracked_params}
+    r_s_trace = np.ones(n_draws, dtype=np.float64)
 
     for i in range(n_draws):
         p = dict(base)
-        p["n_bins"] = 140  # dt = 25 Myr (verified < 3e-5 rel err!)
+        p["n_bins"] = 140
         p["Mdot_soc"] = rng.uniform(1.5e22, 3.2e22)
         p["k_ns"] = rng.uniform(0.20, 0.85)
         p["lam_dest_soc"] = rng.uniform(0.20, 0.65)
@@ -686,7 +834,7 @@ def sample_mc_ensemble(model_name, earth_arrays, n_draws=4000, seed=20261227, ex
         if model_name in ("M2c_Jackson2021_DiffMelt", "M3_PostSubdOnly", "M4_JointTwoClock"):
             p["dT_noplume"] = rng.uniform(60.0, 120.0)
             p["col_dil_power"] = rng.uniform(0.8, 1.8)
-            p["em_col_coupling"] = 1.00  # fixed by hybridized LLSVP-matrix physics
+            p["em_col_coupling"] = 1.00
             p["alpha_cc_mask"] = rng.uniform(0.05, 0.35)
 
         if model_name in ("M3_PostSubdOnly", "M4_JointTwoClock"):
@@ -699,6 +847,31 @@ def sample_mc_ensemble(model_name, earth_arrays, n_draws=4000, seed=20261227, ex
                     p["em_col_coupling"] = rng.uniform(0.0, 1.0)
                 elif ok == "enforce_drho_cc_le_soc" and ov:
                     p["drho_cc"] = rng.uniform(45.0, p["drho_soc"])
+                elif ok == "asym_ns_mode":
+                    r_S = rng.uniform(1.5, 6.0)
+                    r_s_trace[i] = r_S
+                    # Pure sweeping-only asymmetry (k_sweep_S / k_sweep_N = r_S, symmetric k_esc)
+                    if ov == "sweep_only_shared":
+                        p["hem_sweep_ratio_soc"] = r_S
+                        p["hem_sweep_ratio_cc"]  = r_S
+                    elif ov == "sweep_only_ident":
+                        make_ident_all(p)
+                        p["hem_sweep_ratio_soc"] = r_S
+                        p["hem_sweep_ratio_cc"]  = r_S
+                    elif ov == "sweep_only_cc_only":
+                        p["hem_sweep_ratio_soc"] = 1.0
+                        p["hem_sweep_ratio_cc"]  = r_S
+                    # Combined sweeping + escape asymmetry (effective steady-state retention ratio r_S^2)
+                    elif ov == "shared":
+                        p["hem_sweep_ratio_soc"] = r_S; p["hem_esc_ratio_soc"] = r_S
+                        p["hem_sweep_ratio_cc"]  = r_S; p["hem_esc_ratio_cc"]  = r_S
+                    elif ov == "shared_ident":
+                        make_ident_all(p)
+                        p["hem_sweep_ratio_soc"] = r_S; p["hem_esc_ratio_soc"] = r_S
+                        p["hem_sweep_ratio_cc"]  = r_S; p["hem_esc_ratio_cc"]  = r_S
+                    elif ov == "cc_only":
+                        p["hem_sweep_ratio_soc"] = 1.0; p["hem_esc_ratio_soc"] = 1.0
+                        p["hem_sweep_ratio_cc"]  = r_S; p["hem_esc_ratio_cc"]  = r_S
                 else:
                     p[ok] = ov
 
@@ -710,7 +883,6 @@ def sample_mc_ensemble(model_name, earth_arrays, n_draws=4000, seed=20261227, ex
         for k in tracked_params:
             param_trace[k][i] = p[k]
 
-    # MC convergence ladder: 1000, 2000, 4000 draws!
     conv_mc = {}
     for nd in [1000, 2000, 4000]:
         if nd <= n_draws:
@@ -722,6 +894,9 @@ def sample_mc_ensemble(model_name, earth_arrays, n_draws=4000, seed=20261227, ex
         for k in tracked_params:
             vals = param_trace[k][feas_mask]
             feas_params[k] = {"q10": float(np.quantile(vals, 0.10)), "med": float(np.median(vals)), "q90": float(np.quantile(vals, 0.90))}
+        if extra_overrides and "asym_ns_mode" in extra_overrides:
+            vals = r_s_trace[feas_mask]
+            feas_params["r_S"] = {"q10": float(np.quantile(vals, 0.10)), "med": float(np.median(vals)), "q90": float(np.quantile(vals, 0.90))}
 
     return {
         "n_draws": n_draws,
@@ -732,8 +907,35 @@ def sample_mc_ensemble(model_name, earth_arrays, n_draws=4000, seed=20261227, ex
         "metric_quantiles": {
             k: {"q05": float(np.quantile(v, 0.05)), "med": float(np.median(v)), "q95": float(np.quantile(v, 0.95))}
             for k, v in metrics.items()
-        }
+        },
     }
+
+
+def make_ident_all(p, _i=0):
+    """Give CC and SOC identical transport, escape, survival, density, and MTZ trapping/flushing."""
+    p["k_sweep_cc"] = p["k_sweep_soc"]
+    p["k_esc_cc"] = p["k_esc_soc"]
+    p["lam_dest_cc"] = p["lam_dest_soc"]
+    p["drho_cc"] = p["drho_soc"]
+    p["p_mtz_cc"] = p["p_mtz_soc"]
+    p["k_um_sink_cc"] = p["k_um_sink_soc"]
+
+
+def turn_off_mtz(p, _i=0):
+    p["p_mtz_soc"] = 0.0
+    p["p_mtz_cc"] = 0.0
+    p["use_mtz_sampling"] = False
+
+
+def summarize_param_list(plist, keys):
+    if not plist:
+        return {}
+    out = {}
+    for k in keys:
+        arr = np.array([d[k] for d in plist], dtype=np.float64)
+        out[k] = {"q10": float(np.quantile(arr, 0.10)), "med": float(np.median(arr)), "q90": float(np.quantile(arr, 0.90))}
+    return out
+
 
 def main():
     t0 = time.time()
@@ -743,7 +945,13 @@ def main():
     is_p = (oc["plume_J21"] == 1).to_numpy()
     Q    = oc["buoyancy_flux_Mgs"].fillna(0.5).to_numpy()
     cid  = np.where(in_l & is_s, 0, np.where(in_l & (~is_s), 1, np.where((~in_l) & is_s, 2, 3)))
-    earth_arrays = {"cid": cid, "in_llsvp": in_l, "is_south": is_s, "is_plume": is_p, "Q": Q}
+    pl_l = is_p & in_l
+    Q_r = rankdata(Q); Q_rc = Q_r - Q_r.mean(); Q_rn = float(np.linalg.norm(Q_rc))
+    Q_pl_r = rankdata(Q[pl_l]); Q_pl_rc = Q_pl_r - Q_pl_r.mean(); Q_pl_rn = float(np.linalg.norm(Q_pl_rc))
+    earth_arrays = {
+        "cid": cid, "in_llsvp": in_l, "is_south": is_s, "is_plume": is_p, "Q": Q,
+        "pl_l": pl_l, "Q_rc": Q_rc, "Q_rn": Q_rn, "Q_pl_rc": Q_pl_rc, "Q_pl_rn": Q_pl_rn,
+    }
 
     print("=== [1] Analytical Limiting-Case Verification ===")
     ana = run_analytical_verification()
@@ -770,7 +978,7 @@ def main():
         if row["drho_soc"] in (45.0, 75.0, 105.0) and row["C_ent"] in (0.005, 0.03, 0.15):
             print(f"  C_ent={row['C_ent']:.3f}, drho={row['drho_soc']:5.1f} | sat_out={row['sat_ratio_out_Q1']:6.2f} | dPb_L={row['dPb_in_minus_out']:+.3f} | rho_Pb_Q_pl={row['rho_pb_Q_plume']:+.3f} | rho_He_Q={row['rho_he_Q_all']:+.3f} | Pb_max={row['max_pb_himu']:.2f} | O3={row['passes_O3']} O4={row['passes_O4']}")
 
-    print("\n=== [5] Ablation on M4 EM Melting-Column Coupling (0.0 vs 0.5 vs 1.0) ===")
+    print("\n=== [5] Ablation on M4 EM Melting-Column Coupling (Baseline 0.0 vs 0.5 vs 1.0) ===")
     ablation = {}
     for em_c in [0.0, 0.5, 1.0]:
         pa = get_base_params("M4_JointTwoClock")
@@ -784,17 +992,166 @@ def main():
         pstr = "".join(["Y" if eva["passes"][k] else "." for k in ["O1_EM_LLSVP", "O2_EM_Hemisphere", "O3_HIMU_Ubiquitous", "O4_Flux_Scaling_3way", "O5_Amplitude_Rarity", "O6_Slab_Age_Decoupling"]])
         print(f"  em_col={em_c:.1f} [{pstr}] | rhoQ(He,Nd,Pb_pl)=({eva['rho_he_Q']:+.2f},{eva['rho_nd_Q']:+.2f},{eva['rho_pb_Q_plume']:+.2f})")
 
-    print("\n=== [6] 4,000-Draw Monte Carlo Prior Sensitivity (with 1k/2k/4k Convergence) ===")
+    print("\n=== [6] Original 6 Nested Models (4,000 draws each; reference) ===")
     mc_results = {}
     for m in models:
         mc = sample_mc_ensemble(m, earth_arrays, n_draws=4000)
         mc_results[m] = mc
         pr = mc["pass_rates"]
-        print(f"  {m:24s} | O1={100*pr['O1_EM_LLSVP']:5.1f}% O2={100*pr['O2_EM_Hemisphere']:5.1f}% O3={100*pr['O3_HIMU_Ubiquitous']:5.1f}% O4={100*pr['O4_Flux_Scaling_3way']:5.1f}% O5={100*pr['O5_Amplitude_Rarity']:5.1f}% O6={100*pr['O6_Slab_Age_Decoupling']:5.1f}% | ALL_6={100*pr['ALL_6_PASS']:5.1f}% ({mc['n_feasible']}/4000)")
+        print(f"  {m:24s} | O1={100*pr['O1_EM_LLSVP']:5.1f}% O2={100*pr['O2_EM_Hemisphere']:5.1f}% O3={100*pr['O3_HIMU_Ubiquitous']:5.1f}% O4={100*pr['O4_Flux_Scaling_3way']:5.1f}% O5={100*pr['O5_Amplitude_Rarity']:5.1f}% O6={100*pr['O6_Slab_Age_Decoupling']:5.1f}% | ALL_6={100*pr['ALL_6_PASS']:5.2f}% ({mc['n_feasible']}/4000)")
     print("  M4 MC convergence (ALL_6):", {k: f"{100*v['ALL_6_PASS']:.2f}%" for k, v in mc_results["M4_JointTwoClock"]["mc_convergence_ladder"].items()})
     print("  M4 Feasible Posterior Medians:", {k: round(v["med"], 3) for k, v in mc_results["M4_JointTwoClock"]["feasible_param_posterior"].items()})
 
-    print("\n=== [7] M4 Structural Sensitivity Checks (4,000 draws each) ===")
+    print("\n=== [7] Fair Controls for M3 (Symmetric Inputs + Hemispheric Transport Asymmetry) & M1 (No LLSVP Sweeping) ===")
+    fair_controls = {}
+    for cname, mbase, ov in [
+        ("M3_AsymSweepOnly_Shared",      "M3_PostSubdOnly", {"asym_ns_mode": "sweep_only_shared"}),
+        ("M3_AsymSweepOnly_IdentCCSOC",  "M3_PostSubdOnly", {"asym_ns_mode": "sweep_only_ident"}),
+        ("M3_AsymSweepOnly_CCOnly",      "M3_PostSubdOnly", {"asym_ns_mode": "sweep_only_cc_only"}),
+        ("M3_AsymTransport_Shared",      "M3_PostSubdOnly", {"asym_ns_mode": "shared"}),
+        ("M3_AsymTransport_IdentCCSOC",  "M3_PostSubdOnly", {"asym_ns_mode": "shared_ident"}),
+        ("M3_AsymTransport_CCOnly",      "M3_PostSubdOnly", {"asym_ns_mode": "cc_only"}),
+    ]:
+        mc = sample_mc_ensemble(mbase, earth_arrays, n_draws=4000, extra_overrides=ov)
+        fair_controls[cname] = {
+            "n_draws": mc["n_draws"], "n_feasible": mc["n_feasible"],
+            "ALL_6_PASS": mc["pass_rates"]["ALL_6_PASS"], "pass_rates": mc["pass_rates"],
+            "r_S_posterior": mc["feasible_param_posterior"].get("r_S", {}),
+        }
+        pr = mc["pass_rates"]
+        med_r = mc["feasible_param_posterior"].get("r_S", {}).get("med", float("nan"))
+        print(f"  {cname:30s} | O1={100*pr['O1_EM_LLSVP']:5.1f}% O2={100*pr['O2_EM_Hemisphere']:5.1f}% O3={100*pr['O3_HIMU_Ubiquitous']:5.1f}% O4={100*pr['O4_Flux_Scaling_3way']:5.1f}% O5={100*pr['O5_Amplitude_Rarity']:5.1f}% | ALL_6={100*pr['ALL_6_PASS']:5.2f}% ({mc['n_feasible']}/4000, med r_S={med_r:.2f})")
+
+    m4_draws = generate_m4_draws(n_draws=4000, seed=20261227, log_c_ent=False)
+    rng_ec = np.random.default_rng(20261227 + 777)
+    ec_free = rng_ec.uniform(0.0, 1.0, len(m4_draws))
+
+    def mod_m1_nosweep(p, _i, cc_mult=5.0, ident=True):
+        if ident:
+            make_ident_all(p)
+        p["uniform_lateral_mix"] = True
+        p["p_mtz_soc"] = 0.0; p["p_mtz_cc"] = 0.0; p["k_lm_up"] = 0.0; p["use_mtz_sampling"] = False
+        p["Mdot_cc_bg"] = p["Mdot_cc_bg"] * cc_mult
+
+    for cname, cc_m, id_flag in [
+        ("M1_NoSweep_EntDiffMelt_1xCC",  1.0, True),
+        ("M1_NoSweep_EntDiffMelt_5xCC",  5.0, True),
+        ("M1_NoSweep_EntDiffMelt_10xCC", 10.0, True),
+    ]:
+        res = eval_draw_list(m4_draws, earth_arrays, lambda p, i, m=cc_m, fl=id_flag: mod_m1_nosweep(p, i, m, fl))
+        fair_controls[cname] = {
+            "n_draws": res["n_draws"], "n_feasible": res["n_feasible"],
+            "n_feasible_plus_O1b": res["n_feasible_plus_O1b"],
+            "n_feasible_plus_O4b": res["n_feasible_plus_O4b"],
+            "n_feasible_plus_O1b_O4b": res["n_feasible_plus_O1b_O4b"],
+            "ALL_6_PASS": res["pass_rates"]["ALL_6_PASS"], "pass_rates": res["pass_rates"],
+            "max_dNd_noplume_S_out_minus_in": res["max_dNd_noplume_S_out_minus_in"],
+        }
+        pr = res["pass_rates"]
+        print(f"  {cname:30s} | O1={100*pr['O1_EM_LLSVP']:5.1f}% O2={100*pr['O2_EM_Hemisphere']:5.1f}% O3={100*pr['O3_HIMU_Ubiquitous']:5.1f}% O4={100*pr['O4_Flux_Scaling_3way']:5.1f}% O5={100*pr['O5_Amplitude_Rarity']:5.1f}% | ALL_6={100*pr['ALL_6_PASS']:5.2f}% ({res['n_feasible']}/4000, +O1b={res['n_feasible_plus_O1b']})")
+
+    print("\n=== [8] Matched-Draw Factorial Decomposition on M4's Exact 4,000 Draws (seed=20261227) ===")
+    factorial_specs = [
+        ("M4_Full",                          lambda p, i: None),
+        ("C1_IdentLM_DiffMTZ",               lambda p, i: p.update(k_sweep_cc=p["k_sweep_soc"], k_esc_cc=p["k_esc_soc"], lam_dest_cc=p["lam_dest_soc"], drho_cc=p["drho_soc"])),
+        ("C2_DiffLM_IdentMTZ",               lambda p, i: p.update(p_mtz_cc=p["p_mtz_soc"], k_um_sink_cc=p["k_um_sink_soc"])),
+        ("C3_IdentAll_TranspDensSurvMTZ",    lambda p, i: make_ident_all(p)),
+        ("C3a_IdentAll_noCCPbMask",          lambda p, i: (make_ident_all(p), p.update(use_cc_pb_mask=False))),
+        ("C3b_IdentAll_sameF_colDilOnly",    lambda p, i: (make_ident_all(p), p.update(same_melt_frac_all=True))),
+        ("C3c_IdentAll_freeEmCol",           lambda p, i: (make_ident_all(p), p.update(em_col_coupling=float(ec_free[i])))),
+        ("C3d_IdentAll_eqKappa",             lambda p, i: (make_ident_all(p), p.update(kappa_streak_himu=p["kappa_streak_em"]))),
+        ("C4_M4_noMTZ",                      lambda p, i: turn_off_mtz(p)),
+        ("C5_IdentAll_noMTZ",                lambda p, i: (make_ident_all(p), turn_off_mtz(p))),
+        ("C6_M4_noDiffMelt",                 lambda p, i: p.update(use_diff_melting=False)),
+        ("C6b_IdentAll_noDiffMelt",          lambda p, i: (make_ident_all(p), p.update(use_diff_melting=False))),
+        ("C7_M4_colDil0_diffFonly",          lambda p, i: p.update(col_dil_power=0.0)),
+        ("C7b_IdentAll_colDil0_diffFonly",   lambda p, i: (make_ident_all(p), p.update(col_dil_power=0.0))),
+        ("C8_M4_emCol0",                     lambda p, i: p.update(em_col_coupling=0.0)),
+        ("C8b_IdentAll_emCol0",              lambda p, i: (make_ident_all(p), p.update(em_col_coupling=0.0))),
+        ("C9_M4_availCCSOC_EntPRIMonly",     lambda p, i: p.update(drho_cc=1e-3, drho_soc=1e-3)),
+        ("C9b_IdentAll_availCCSOC_PRIMonly", lambda p, i: (make_ident_all(p), p.update(drho_cc=1e-3, drho_soc=1e-3))),
+        ("C10_M4_sameF_colDilOnly",          lambda p, i: p.update(same_melt_frac_all=True)),
+        ("C11_M4_noMTZ_noDiffMelt",          lambda p, i: (turn_off_mtz(p), p.update(use_diff_melting=False))),
+    ]
+    matched_factorial = {}
+    for fname, fn in factorial_specs:
+        res = eval_draw_list(m4_draws, earth_arrays, fn)
+        matched_factorial[fname] = {
+            "n_draws": res["n_draws"], "n_feasible": res["n_feasible"],
+            "n_feasible_tight30": res["n_feasible_tight30"],
+            "n_feasible_relaxed50": res["n_feasible_relaxed50"],
+            "n_feasible_plus_O1b": res["n_feasible_plus_O1b"],
+            "n_feasible_plus_O4b": res["n_feasible_plus_O4b"],
+            "n_feasible_plus_O1b_O4b": res["n_feasible_plus_O1b_O4b"],
+            "ALL_6_PASS": res["pass_rates"]["ALL_6_PASS"], "pass_rates": res["pass_rates"],
+        }
+        pr = res["pass_rates"]
+        print(f"  {fname:34s} | O1={100*pr['O1_EM_LLSVP']:5.1f}% O2={100*pr['O2_EM_Hemisphere']:5.1f}% O3={100*pr['O3_HIMU_Ubiquitous']:5.1f}% O4={100*pr['O4_Flux_Scaling_3way']:5.1f}% O5={100*pr['O5_Amplitude_Rarity']:5.1f}% | ALL_6={100*pr['ALL_6_PASS']:5.2f}% ({res['n_feasible']:3d}/4000; T30={res['n_feasible_tight30']:3d}, R50={res['n_feasible_relaxed50']:3d}, +O1b&O4b={res['n_feasible_plus_O1b_O4b']:3d})")
+
+    print("\n=== [8b] Continuous em_col_coupling Sweep (0.0..1.0 on Matched 4,000 M4 Draws) ===")
+    em_col_sweep = []
+    for ec in [0.0, 0.2, 0.4, 0.6, 0.7, 0.8, 0.9, 1.0]:
+        if ec == 0.0:
+            r_m4 = matched_factorial["C8_M4_emCol0"]
+            r_id = matched_factorial["C8b_IdentAll_emCol0"]
+        elif ec == 1.0:
+            r_m4 = matched_factorial["M4_Full"]
+            r_id = matched_factorial["C3_IdentAll_TranspDensSurvMTZ"]
+        else:
+            r_m4 = eval_draw_list(m4_draws, earth_arrays, lambda p, i, e=ec: p.update(em_col_coupling=e))
+            r_id = eval_draw_list(m4_draws, earth_arrays, lambda p, i, e=ec: (make_ident_all(p), p.update(em_col_coupling=e)))
+        row = {
+            "em_col_coupling": ec,
+            "M4_n_feasible": r_m4["n_feasible"], "M4_ALL_6_PASS": r_m4["pass_rates"]["ALL_6_PASS"], "M4_O4": r_m4["pass_rates"]["O4_Flux_Scaling_3way"],
+            "IdentAll_n_feasible": r_id["n_feasible"], "IdentAll_ALL_6_PASS": r_id["pass_rates"]["ALL_6_PASS"], "IdentAll_O4": r_id["pass_rates"]["O4_Flux_Scaling_3way"],
+        }
+        em_col_sweep.append(row)
+        print(f"  em_col={ec:.1f} | M4={row['M4_n_feasible']:3d}/4000 ({100*row['M4_ALL_6_PASS']:5.2f}%, O4={100*row['M4_O4']:5.1f}%) | IdentAll={row['IdentAll_n_feasible']:3d}/4000 ({100*row['IdentAll_ALL_6_PASS']:5.2f}%, O4={100*row['IdentAll_O4']:5.1f}%)")
+
+    print("\n=== [9] Multi-Seed Matched-Prior MTZ Trapping Gain (5 Seeds = 20,000 Matched Draws) ===")
+    seeds_5 = [20261227, 20261228, 20261229, 12345, 99999]
+    anatomy_keys = ["C_ent", "k_sweep_soc", "k_esc_soc", "drho_soc", "col_dil_power", "dT_noplume", "kappa_streak_himu", "delta_mu_HIMU"]
+    mtz_multiseed = {}
+    for prior_tag, log_flag in [("linear_Cent_0p10_0p45", False), ("log_Cent_10m2p2_10m0p4", True)]:
+        per_seed = []
+        tot_m4 = tot_m4_nm = tot_id = tot_id_nm = 0
+        pass_m4_all = []
+        pass_nm_all = []
+        for s in seeds_5:
+            dr = m4_draws if (s == 20261227 and not log_flag) else generate_m4_draws(n_draws=4000, seed=s, log_c_ent=log_flag)
+            r_m4    = eval_draw_list(dr, earth_arrays, None, collect_passing=True)
+            r_m4_nm = eval_draw_list(dr, earth_arrays, turn_off_mtz, collect_passing=True)
+            r_id    = eval_draw_list(dr, earth_arrays, make_ident_all)
+            r_id_nm = eval_draw_list(dr, earth_arrays, lambda p, i: (make_ident_all(p), turn_off_mtz(p)))
+            c_m4, c_m4_nm, c_id, c_id_nm = r_m4["n_feasible"], r_m4_nm["n_feasible"], r_id["n_feasible"], r_id_nm["n_feasible"]
+            pass_m4_all.extend(r_m4["passing_params"])
+            pass_nm_all.extend(r_m4_nm["passing_params"])
+            tot_m4 += c_m4; tot_m4_nm += c_m4_nm; tot_id += c_id; tot_id_nm += c_id_nm
+            per_seed.append({
+                "seed": s,
+                "M4": c_m4, "M4_noMTZ": c_m4_nm, "ratio_M4": float(c_m4 / c_m4_nm) if c_m4_nm > 0 else float("inf"),
+                "IdentAll": c_id, "IdentAll_noMTZ": c_id_nm, "ratio_IdentAll": float(c_id / c_id_nm) if c_id_nm > 0 else float("inf"),
+            })
+            print(f"  [{prior_tag:22s}] seed={s:8d}: M4={c_m4:3d} vs noMTZ={c_m4_nm:2d} ({c_m4/max(1,c_m4_nm):5.1f}x) | IdentAll={c_id:3d} vs noMTZ={c_id_nm:2d} ({c_id/max(1,c_id_nm):5.1f}x)")
+        r_m4_pool = float(tot_m4 / tot_m4_nm) if tot_m4_nm > 0 else float("inf")
+        r_id_pool = float(tot_id / tot_id_nm) if tot_id_nm > 0 else float("inf")
+        ci_m4 = poisson_ratio_ci95(tot_m4, tot_m4_nm)
+        ci_id = poisson_ratio_ci95(tot_id, tot_id_nm)
+        mtz_multiseed[prior_tag] = {
+            "n_draws_per_seed": 4000,
+            "n_seeds": len(seeds_5),
+            "n_draws_total": 4000 * len(seeds_5),
+            "per_seed": per_seed,
+            "pooled_M4": tot_m4, "pooled_M4_noMTZ": tot_m4_nm,
+            "pooled_ratio_M4": r_m4_pool, "pooled_ratio_M4_ci95": ci_m4,
+            "pooled_IdentAll": tot_id, "pooled_IdentAll_noMTZ": tot_id_nm,
+            "pooled_ratio_IdentAll": r_id_pool, "pooled_ratio_IdentAll_ci95": ci_id,
+            "posterior_anatomy_M4": summarize_param_list(pass_m4_all, anatomy_keys),
+            "posterior_anatomy_M4_noMTZ": summarize_param_list(pass_nm_all, anatomy_keys),
+        }
+        print(f"  [{prior_tag:22s}] POOLED(20k): M4={tot_m4} vs {tot_m4_nm} ({r_m4_pool:.1f}x, 95% CI [{ci_m4[0]:.1f}x, {ci_m4[1]:.1f}x]) | IdentAll={tot_id} vs {tot_id_nm} ({r_id_pool:.1f}x, 95% CI [{ci_id[0]:.1f}x, {ci_id[1]:.1f}x])")
+
+    print("\n=== [10] M4 Structural Sensitivity Checks (4,000 draws each) ===")
     m4_sens = {}
     for sname, ov in [
         ("M4_no_cc_pb_mask", {"use_cc_pb_mask": False}),
@@ -812,12 +1169,17 @@ def main():
         "model2_regime_grid": m2_grid,
         "em_col_ablation": ablation,
         "monte_carlo_4000": mc_results,
+        "fair_controls_M1_M3": fair_controls,
+        "matched_draw_factorial_4000": matched_factorial,
+        "em_col_coupling_sweep_4000": em_col_sweep,
+        "mtz_multiseed_matched_prior": mtz_multiseed,
         "m4_structural_sensitivity": m4_sens,
     }
     out_json = os.path.join(RES_DIR, "physical_model.json")
     with open(out_json, "w") as f:
         json.dump(out, f, indent=2)
-    print(f"\nCompleted run_physical_model.py in {time.time()-t0:.1f}s -> {out_json}")
+    print(f"\nCompleted run_physical_model.py in {time.time() - t0:.1f}s -> {out_json}")
+
 
 if __name__ == "__main__":
     main()
