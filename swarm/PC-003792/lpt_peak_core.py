@@ -116,11 +116,11 @@ class HR2LPTBasis:
       1..3: d1_{x,y,z} / s1  (= 0 at peak)
       4..6: d2_{xx,yy,zz} / s2 (= -lam1, -lam2, -lam3 in principal frame)
       7..9: d2_{xy,xz,yz} / s2 (= 0 in principal frame)
-      10: T_B = (D1_xx - D1_zz)/(2 s0)
-      11: T_C = (D1_xx - 2 D1_yy + D1_zz)/(2 s0)
-      12: T_xy = D1_xy / s0 = -w3
-      13: T_xz = D1_xz / s0 = -w2
-      14: T_yz = D1_yz / s0 = -w1
+      10: T_B = (M1_xx - M1_zz)/(2 s0) = dB  (where M1 = -D1_{ij})
+      11: T_C = (M1_xx - 2 M1_yy + M1_zz)/(2 s0) = dC
+      12: M1_xy / s0 = -w3
+      13: M1_xz / s0 = -w2
+      14: M1_yz / s0 = -w1
     Active non-zero peak parameters (9): [0, 4, 5, 6, 10, 11, 12, 13, 14].
     """
 
@@ -343,9 +343,10 @@ class HR2LPTBasis:
             d2_q = -M2_0 @ V_rel
 
             def sm(s, xv, vv):
-                # Exact matching to 2508.10070 Eq. (46):
-                # a_tilde * sh*^(1/2) = (s^(1/2) * q0*/q0) * (2 / q0^2) * |mean_V(x x dx/ds)|
-                return float(np.linalg.norm(np.cross(xv, vv, axis=0).mean(axis=1)) * (2.0 * (s**0.5) * self.q0s / (q0**3)))
+                # Exact matching to 2508.10070 Eq. (46) & spin_mag_from_T:
+                # r x r_dot = a^2 H s (x x dx/ds), so
+                # a_tilde * sh*^(1/2) = (s^(3/2) * q0*/q0) * (2 / q0^2) * |mean_V(x x dx/ds)|
+                return float(np.linalg.norm(np.cross(xv, vv, axis=0).mean(axis=1)) * (2.0 * (s**1.5) * self.q0s / (q0**3)))
 
             # Check actual residual RMS radius at t_c under 1LPT full field (explains why O(q^4) violates local hoop!)
             x_1c = V_rel + s_c1 * d1_v

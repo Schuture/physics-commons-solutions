@@ -29,8 +29,8 @@ Key components:
      family with matched eigenframe pairing between M1 and M2: 1LPT (exact
      Eq. 5.15), 3D FFT 2LPT, and Bond-Myers (1996) ellipsoidal ODEs.
 
-Usage (1 CPU core, <1 GB RAM, ~6-8 min):
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 -u submission/solve_pc003792.py
+Usage (1 CPU core, <1 GB RAM, ~13-16 min):
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 -u solve_pc003792.py
 """
 import os, json, time, csv
 from math import gamma as math_gamma
@@ -1284,7 +1284,7 @@ def main():
     }
     with open(os.path.join(HERE, "results_main.json"), "w") as f:
         json.dump(out, f, indent=2)
-    print(f"DONE in {time.time() - t0:.1f}s -> submission/results_main.json")
+    print(f"DONE in {time.time() - t0:.1f}s -> results_main.json")
 
 
 if __name__ == "__main__":
