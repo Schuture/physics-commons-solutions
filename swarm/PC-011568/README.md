@@ -31,6 +31,7 @@ The scripted build uses a C++17 compiler (tested with g++ 11.4), LAPACK and Open
 bash run_batch1.sh --seed 80000 --dest one
 bash run_batch1.sh --from-minima --seed 80000 --dest replay
 bash run_batch1.sh --from-minima --seed 80000 --limit 2 --dest censored
+bash run_batch1.sh --from-minima --dest from_minima
 bash run_batch1.sh --dest regenerated
 ```
 
