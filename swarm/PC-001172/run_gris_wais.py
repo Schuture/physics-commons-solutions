@@ -6,7 +6,7 @@ W1_lowTc, W2_modTc, W2_cav), writing compact CSV/JSON outputs to data/.
 
 Usage:
   export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-  python3 submission/run_gris_wais.py [--wais-only] [--workers 2]
+  python3 submission/run_gris_wais.py [--wais-only] [--tpost-above-tref-only] [--workers 2]
 """
 
 from __future__ import annotations
@@ -99,7 +99,13 @@ def bisect_gris_Dcrit(m: GrISModel, H0, b0, v0, P: float, T_post: float, T_ref: 
                       t_total: float = 50000.0, dt_ov: float = 20.0, dt_tail: float = 100.0,
                       commit_frac: float = 0.5, D_lo: float = 10.0, D_hi: float = 20000.0,
                       n_iter: int = 11, T_0: float = 0.5, t_approach: float = 50.0) -> dict:
-    """Find critical overshoot duration D_crit (time above T_ref) separating recovery from committed loss."""
+    """Find critical overshoot control duration D_crit separating recovery from committed loss.
+
+    When T_post <= T_ref, D_crit is the exact finite duration strictly above T_ref;
+    when T_ref < T_post < P, D_crit is the nominal extrapolated base width at T_ref
+    (cooling stops continuously at T_post, so time above T_c is D_crit*(P-T_c)/(P-T_ref)
+    and finite time above T_post is D_crit*(P-T_post)/(P-T_ref) for linear triangles).
+    """
     def eval_D(D: float) -> dict:
         fn, t_settle = make_overshoot_fn(shape, P, D, T_post, T_ref, T_0=T_0, t_approach=t_approach)
         t_run = max(t_total, t_settle + 30000.0) if t_total >= 40000.0 else max(t_total, t_settle + 0.8 * t_total)
@@ -180,6 +186,8 @@ def bisect_wais_Dcrit(m: WAISModel, st0, P: float, T_post: float, T_ref: float, 
                       t_total: float = 10000.0, dt_ov: float = 2.5, dt_tail: float = 10.0,
                       commit_frac: float = 0.5, D_lo: float = 5.0, D_hi: float = 6000.0,
                       n_iter: int = 11, T_0: float = 0.0, t_approach: float = 20.0) -> dict:
+    """Find critical overshoot control duration D_crit (time above T_ref for T_post<=T_ref,
+    or nominal extrapolated base width at T_ref when T_ref < T_post < P)."""
     def eval_D(D: float) -> dict:
         fn, t_settle = make_overshoot_fn(shape, P, D, T_post, T_ref, T_0=T_0, t_approach=t_approach, t_return_min=20.0)
         t_run = max(t_total, t_settle + 6000.0) if t_total >= 10000.0 else max(t_total, t_settle + 0.7 * t_total)
@@ -763,8 +771,10 @@ def section_6_scaling_fits(bench, g_rows, w_rows):
         dP = np.array([r["P"] - r["T_c"] for r in sub])
         D_tc = np.array([r[d_tc_key] for r in sub])
         D_ref = np.array([r[d_ref_key] for r in sub])
+        T_ref_val = float(sub[0]["T_ref"])
         order = np.argsort(dP)
         dP, D_tc, D_ref = dP[order], D_tc[order], D_ref[order]
+        Ps_ord = np.array([r["P"] for r in sub])[order]
         near = dP <= 1.2
         far = dP >= 1.5
 
@@ -782,25 +792,41 @@ def section_6_scaling_fits(bench, g_rows, w_rows):
 
         b_all_tc, c_tc, b_near_tc, b_far_tc, rng_tc = _fit(D_tc)
         b_all_ref, c_ref, b_near_ref, b_far_ref, rng_ref = _fit(D_ref)
-        return {
+        tpost_gt_tref = T_post_val > T_ref_val + 1e-9
+        out = {
             "n": int(len(sub)),
             "T_c": round(float(sub[0]["T_c"]), 4),
-            "T_ref": round(float(sub[0]["T_ref"]), 4),
+            "T_ref": round(T_ref_val, 4),
+            "D_ref_meaning": (
+                "nominal_extrapolated_base_at_T_ref (T_post > T_ref; actual time above T_ref is infinite)"
+                if tpost_gt_tref else "exact_time_above_T_ref"
+            ),
             "fold_law_beta_ref": 0.5,
             "dP_range": [round(float(dP.min()), 3), round(float(dP.max()), 3)],
-            # Fits against D_crit(T_c) (time strictly above T_c)
+            # Fits against D_crit(T_c) (exact finite time strictly above T_c)
             "beta_all": b_all_tc,
             "prefactor_C": c_tc,
             "beta_near_dP_le_1.2": b_near_tc,
             "beta_far_dP_ge_1.5": b_far_tc,
             "D_Tc_range": rng_tc,
-            # Fits against D_crit(T_ref) (bisected control duration above T_ref)
+            # Fits against D_crit(T_ref) (exact time above T_ref for T_post<=T_ref; nominal base width D for T_post>T_ref)
             "beta_all_ref": b_all_ref,
             "prefactor_C_ref": c_ref,
             "beta_near_ref_dP_le_1.2": b_near_ref,
             "beta_far_ref_dP_ge_1.5": b_far_ref,
             "D_ref_range": rng_ref,
         }
+        if tpost_gt_tref:
+            D_tp = D_ref * (Ps_ord - T_post_val) / (Ps_ord - T_ref_val)
+            b_all_tp, c_tp, b_near_tp, b_far_tp, rng_tp = _fit(D_tp)
+            out.update({
+                "beta_all_Tpost": b_all_tp,
+                "prefactor_C_Tpost": c_tp,
+                "beta_near_Tpost_dP_le_1.2": b_near_tp,
+                "beta_far_Tpost_dP_ge_1.5": b_far_tp,
+                "D_Tpost_range": rng_tp,
+            })
+        return out
 
     for name in ("G1_asym_pdd", "G2_radial_debm"):
         sub_m = [r for r in g_rows if r["model"] == name]
@@ -814,19 +840,93 @@ def section_6_scaling_fits(bench, g_rows, w_rows):
     print(json.dumps(fits, indent=2), flush=True)
 
 
+def rerun_tpost_above_tref_rows(workers: int = 1):
+    """Rerun only boundary rows with T_post > T_ref (G1 T_post=1.8, W2 T_post=1.15) and refit scaling exponents."""
+    print("\n[Targeted rerun] Updating T_post > T_ref rows in boundaries_gris.csv and boundaries_wais.csv...", flush=True)
+    bench = json.loads((DATA_DIR / "benchmarks.json").read_text())
+    g_cols = ("T_c", "T_ref", "T_post", "P", "D_crit_15", "D_crit_Tc", "D_err_half", "slr_peak_50", "slr_peak_90", "frac_lo", "frac_hi")
+    w_cols = ("T_c", "T_ref", "T_post", "P", "D_crit_ref", "D_crit_Tc", "D_crit_15", "D_err_half", "slr_peak_50", "slr_peak_90", "frac_lo", "frac_hi")
+    g_rows = read_csv_rows(DATA_DIR / "boundaries_gris.csv", g_cols)
+    w_rows = read_csv_rows(DATA_DIR / "boundaries_wais.csv", w_cols)
+
+    # GrIS rows with T_post > T_ref
+    g_affected = [i for i, r in enumerate(g_rows) if r["T_post"] > r["T_ref"] + 1e-9]
+    if g_affected:
+        m_g1 = GrISModel(default_G1_pism_like())
+        H0, b0 = m_g1.spinup(0.5, 30000.0, 50.0)
+        v0 = m_g1.volume_sle(H0, b0)
+        tc_g1 = bench["tc_exact"]["G1_asym_pdd"]
+        for idx in g_affected:
+            r = g_rows[idx]
+            assert r["model"] == "G1_asym_pdd"
+            P, T_post, T_ref_g = r["P"], r["T_post"], r["T_ref"]
+            res = bisect_gris_Dcrit(m_g1, H0, b0, v0, P, T_post, T_ref_g, shape="triangle_sym",
+                                    t_total=40000.0, dt_ov=25.0, dt_tail=200.0, n_iter=9)
+            D_15 = res["D_crit"]
+            D_tc = D_15 * (P - tc_g1) / (P - T_ref_g) if P > tc_g1 else 0.0
+            g_rows[idx] = {
+                "model": r["model"], "T_c": tc_g1, "T_ref": T_ref_g, "T_post": T_post, "P": P,
+                "D_crit_15": round(D_15, 2), "D_crit_Tc": round(D_tc, 2),
+                "D_err_half": round(res.get("D_err_half", 0.0), 2), "status": res["status"],
+                "slr_peak_50": round(res["slr_peak_50"], 4), "slr_peak_90": round(res["slr_peak_90"], 4),
+                "frac_lo": round(res["frac_lo"], 4), "frac_hi": round(res["frac_hi"], 4),
+            }
+            print(f"  Updated G1 T_post={T_post} P={P}: D_15={g_rows[idx]['D_crit_15']} D_Tc={g_rows[idx]['D_crit_Tc']}", flush=True)
+        write_csv(DATA_DIR / "boundaries_gris.csv", g_rows)
+
+    # WAIS rows with T_post > T_ref
+    w_affected = [i for i, r in enumerate(w_rows) if r["T_post"] > r["T_ref"] + 1e-9]
+    if w_affected:
+        w2p = make_wais_variants()["W2_modTc"]
+        m_w2 = WAISModel(w2p)
+        st0 = m_w2.spinup(0.0, 12000.0, 5.0)
+        tc_w2 = bench["tc_exact"]["W2_modTc"]
+        jobs = []
+        for idx in w_affected:
+            r = w_rows[idx]
+            assert r["model"] == "W2_modTc"
+            jobs.append((r["model"], w2p, st0, tc_w2, r["T_ref"], r["T_post"], r["P"]))
+        if workers > 1:
+            with ProcessPoolExecutor(max_workers=workers) as ex:
+                updated = list(ex.map(_wais_boundary_worker, jobs))
+        else:
+            updated = [_wais_boundary_worker(j) for j in jobs]
+        for idx, nr in zip(w_affected, updated):
+            w_rows[idx] = nr
+            print(f"  Updated W2 T_post={nr['T_post']} P={nr['P']}: D_ref={nr['D_crit_ref']} D_Tc={nr['D_crit_Tc']}", flush=True)
+        write_csv(DATA_DIR / "boundaries_wais.csv", w_rows)
+
+    section_6_scaling_fits(bench, g_rows, w_rows)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Run PC-001172 GrIS and WAIS overshoot experiments.")
     parser.add_argument("--wais-only", action="store_true", help="Rerun all WAIS sections + scaling fits, reusing existing GrIS outputs.")
+    parser.add_argument("--tpost-above-tref-only", action="store_true", help="Rerun only boundary rows with T_post > T_ref and refit scaling exponents.")
     parser.add_argument("--from-section", type=int, default=1, help="Start at section N (1..6), loading earlier outputs from data/.")
     parser.add_argument("--workers", type=int, default=1, help="Number of worker processes for WAIS sweeps (<=2).")
     args = parser.parse_args()
 
     t0 = time.time()
+    if args.tpost_above_tref_only:
+        rerun_tpost_above_tref_rows(workers=args.workers)
+        print(f"\nALL DONE in {(time.time() - t0)/60.0:.2f} min.", flush=True)
+        return
     if args.from_section <= 1:
         bench, gris_states, wais_states = section_1_benchmarks(wais_only=args.wais_only)
     else:
         bench = json.loads((DATA_DIR / "benchmarks.json").read_text())
         gris_states, wais_states = {}, {}
+        if args.from_section <= 3:
+            if not args.wais_only:
+                for name, p in {"G1_asym_pdd": default_G1_pism_like(), "G2_radial_debm": default_G2_yelmo_like()}.items():
+                    m = GrISModel(p)
+                    H0, b0 = m.spinup(0.5, 30000.0, 50.0)
+                    gris_states[name] = (m, H0, b0, m.volume_sle(H0, b0))
+            for name, p in make_wais_variants().items():
+                m = WAISModel(p)
+                st0 = m.spinup(0.0, 12000.0, 5.0)
+                wais_states[name] = (m, st0, m.volume_sle(st0[0], st0[1], st0[2]))
     if args.from_section <= 2:
         g_rows, w_rows = section_2_boundaries(bench, gris_states, wais_states, wais_only=args.wais_only, workers=args.workers)
     else:

@@ -1,7 +1,8 @@
 """Process-based 1D Greenland Ice Sheet (GrIS) Shallow-Ice-Approximation (SIA) PDE.
 
-Implements a finite-volume, semi-implicit (Picard + banded tridiagonal) solver for
-mass conservation under Glen's flow law (n=3), coupled to:
+Implements a finite-volume, Backward-Euler active-set semismooth Newton
+(exact analytical tridiagonal Jacobian) solver for mass conservation under
+Glen's flow law (n=3), coupled to:
   1. Two surface mass balance (SMB) physics parameterizations:
      - 'pdd_albedo': Calov & Greve (2005) analytical PDD melt with snow/ice albedo
        transition (f_snow=3, f_ice=8 mm w.e. PDD^-1), refreezing, and rain/snow split.
