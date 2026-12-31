@@ -5,8 +5,9 @@ hertz2d (2D Hertzian alpha=2.5 N=1024), and spring_bias_2d4k (halo-free Stage-2 
 Computes bootstrap (2000 resamples) power-law fits with 95% CIs, ensemble-averaged radial profiles
 (Shimada xi1,xi2,xi3 & Richard xi_pi), hybridization subspace projections, Kapteijns Eq.(15-16)
 checks, anharmonicity universality, contact-breaking dU(s) breakdown, and convergence diagnostics."""
-import csv, json, os, sys
+import csv, json, math, os, sys
 import numpy as np
+from scipy import stats
 
 WORKDIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, WORKDIR)
@@ -69,6 +70,332 @@ def analyze_spring_bias(path):
         if np.sum(m2 & np.isfinite(y) & (y > 0)) >= 3:
             fits[f"{fk}_vs_dz_le1"] = aa.boot_fit(dz_a[m2], y[m2])
     return dict(table=tbl, fits=fits)
+
+
+def analyze_hybrid_parent(path):
+    """Analyze deduplicated parent-link and within-packing control test CSV."""
+    rows = aa.read_csv(path)
+    if not rows:
+        return None
+
+    def _arr(sub, k):
+        return aa.col(sub, k)
+
+    def _wilc_gt(a, b):
+        m = np.isfinite(a) & np.isfinite(b)
+        n = int(np.sum(m))
+        if n < 3:
+            return None, n
+        if np.allclose(a[m], b[m]):
+            return 1.0, n
+        return float(stats.wilcoxon(a[m], b[m], alternative="greater").pvalue), n
+
+    def _binom_gt(k, n, p0):
+        if n <= 0:
+            return None
+        return float(stats.binomtest(int(k), int(n), p0, alternative="greater").pvalue)
+
+    def _med(a):
+        v = a[np.isfinite(a)]
+        return float(np.median(v)) if len(v) else None
+
+    def _iqr(a):
+        v = a[np.isfinite(a)]
+        return [float(np.percentile(v, 25)), float(np.percentile(v, 75))] if len(v) else [None, None]
+
+    def _summarize_bin(sub):
+        n = len(sub)
+        ov = _arr(sub, "ov_own")
+        o3 = _arr(sub, "ctrl_other3_med")
+        o6 = _arr(sub, "ctrl_other6_med")
+        fn = _arr(sub, "ctrl_freq_near_ov")
+        sw = _arr(sub, "ctrl_swap_ov_med")
+        dp = _arr(sub, "ctrl_dip_ov_med")
+        s6 = _arr(sub, "sub6")
+        s12 = _arr(sub, "sub12")
+        sw_s6 = _arr(sub, "ctrl_swap_sub6_med")
+        dp_s6 = _arr(sub, "ctrl_dip_sub6_med")
+        r3 = _arr(sub, "rank3")
+        r6 = _arr(sub, "rank6")
+        r12 = _arr(sub, "rank12")
+        ner = _arr(sub, "Ne_ratio")
+        c80 = _arr(sub, "core80_cos_own")
+        c80_fn = _arr(sub, "core80_cos_freqnear")
+        c80_sw = _arr(sub, "core80_cos_swap_med")
+        c80_dp = _arr(sub, "core80_cos_dip_med")
+        e80 = _arr(sub, "core80_enrich_own")
+        e80_fn = _arr(sub, "core80_enrich_freqnear")
+        e80_sw = _arr(sub, "core80_enrich_swap_med")
+        npw = _arr(sub, "nonpw16_ov_own")
+        npw_fn = _arr(sub, "nonpw16_ov_freqnear")
+        npw_sw = _arr(sub, "nonpw16_ov_swap_med")
+        npw_dp = _arr(sub, "nonpw16_ov_dip_med")
+        pw16 = _arr(sub, "psi_pw16_wt")
+
+        p_o6, _ = _wilc_gt(ov, o6)
+        p_fn, _ = _wilc_gt(ov, fn)
+        p_sw, n_sw = _wilc_gt(ov, sw)
+        p_dp, n_dp = _wilc_gt(ov, dp)
+        p_c80_fn, _ = _wilc_gt(c80, c80_fn)
+        p_c80_sw, n_c80_sw = _wilc_gt(c80, c80_sw)
+        p_npw_fn, _ = _wilc_gt(npw, npw_fn)
+        p_npw_sw, n_npw_sw = _wilc_gt(npw, npw_sw)
+        k1_3 = int(np.sum(r3 == 1))
+        k1_6 = int(np.sum(r6 == 1))
+        k1_12 = int(np.sum(r12 == 1))
+        return dict(
+            n=n,
+            ov_own=_med(ov), ov_own_iqr=_iqr(ov),
+            ctrl_other3_med=_med(o3),
+            ctrl_other6_med=_med(o6), p_wilc_other6=p_o6,
+            ctrl_freq_near_ov=_med(fn), p_wilc_freq_near=p_fn,
+            ctrl_swap_ov_med=_med(sw), n_swap=n_sw, p_wilc_swap=p_sw,
+            ctrl_dip_ov_med=_med(dp), n_dip=n_dp, p_wilc_dip=p_dp,
+            top1_in_3=k1_3, top1_in_3_frac=k1_3 / n,
+            top1_in_6=k1_6, top1_in_6_frac=k1_6 / n, p_binom_in6=_binom_gt(k1_6, n, 1.0 / 6.0),
+            top1_in_12=k1_12, top1_in_12_frac=k1_12 / n, p_binom_in12=_binom_gt(k1_12, n, 1.0 / 12.0),
+            Ne_ratio=_med(ner),
+            sub6=_med(s6), ctrl_swap_sub6_med=_med(sw_s6), ctrl_dip_sub6_med=_med(dp_s6),
+            sub12=_med(s12), psi_pw16_wt=_med(pw16),
+            core80_cos_own=_med(c80),
+            core80_cos_freqnear=_med(c80_fn), p_wilc_core80_fn=p_c80_fn,
+            core80_cos_swap_med=_med(c80_sw), n_c80_swap=n_c80_sw, p_wilc_core80_sw=p_c80_sw,
+            core80_cos_dip_med=_med(c80_dp),
+            core80_enrich_own=_med(e80), core80_enrich_freqnear=_med(e80_fn), core80_enrich_swap_med=_med(e80_sw),
+            nonpw16_ov_own=_med(npw),
+            nonpw16_ov_freqnear=_med(npw_fn), p_wilc_nonpw16_fn=p_npw_fn,
+            nonpw16_ov_swap_med=_med(npw_sw), n_npw16_swap=n_npw_sw, p_wilc_nonpw16_sw=p_npw_sw,
+            nonpw16_ov_dip_med=_med(npw_dp),
+        )
+
+    out = {}
+    edges = [(0.0, 0.5), (0.5, 0.8), (0.8, 1.0), (1.0, 100.0)]
+    for scope_name, scope_rows in [
+        ("main2d", [r for r in rows if r["source"] == "main2d"]),
+        ("archive4k", [r for r in rows if r["source"] == "archive4k"]),
+        ("pooled", rows),
+    ]:
+        pks = {(r["source"], int(r["N"]), int(r["seed"]), float(r["p_target"])) for r in scope_rows}
+        sc = dict(n_packings=len(pks), n_rows=len(scope_rows), kinds={})
+        for kind in ("quartic", "cubic", "phm"):
+            krows = [r for r in scope_rows if r["kind"] == kind and r["w_over_wph1"] not in ("", "nan")]
+            raw80 = [r for r in krows if 0.80 <= float(r["w_over_wph1"]) < 1.00]
+            sh80 = [r for r in raw80 if int(r["cluster_size"]) > 1]
+            hi_oth = [r for r in sh80 if float(r["best_seed_ov"]) > float(r["ov_own"]) + 1e-12]
+            dup80 = [r for r in raw80 if int(r["is_first_discovery"]) == 0]
+            dup_gen = [r for r in dup80 if float(r["ov_own"]) >= 0.30]
+            dup_cap = [r for r in dup80 if float(r["ov_own"]) < 0.30]
+            sharing80 = dict(
+                n_raw=len(raw80), n_shared=len(sh80), n_higher_other=len(hi_oth),
+                n_unshared=sum(int(r["is_unshared"]) == 1 for r in raw80),
+                n_first_discovery=sum(int(r["is_first_discovery"]) == 1 for r in raw80),
+                n_duplicates=len(dup80),
+                n_dup_genuine_ov_ge_030=len(dup_gen),
+                n_dup_basin_capture_ov_lt_030=len(dup_cap),
+            )
+            subsets = {}
+            for sname, sfn in [
+                ("first_discovery", lambda r: int(r["is_first_discovery"]) == 1),
+                ("unshared", lambda r: int(r["is_unshared"]) == 1),
+                ("m12_first_discovery", lambda r: int(r["is_first_discovery"]) == 1 and int(r["mode_idx"]) in (1, 2)),
+                ("m0_only", lambda r: int(r["mode_idx"]) == 0),
+            ]:
+                blist = []
+                for lo, hi in edges:
+                    sub = [r for r in krows if sfn(r) and lo <= float(r["w_over_wph1"]) < hi]
+                    if len(sub) >= 3:
+                        rec = dict(w_lo=lo, w_hi=hi)
+                        rec.update(_summarize_bin(sub))
+                        blist.append(rec)
+                subsets[sname] = blist
+
+            # Pressure and N breakdown in [0.80, 1.00) for first_discovery
+            fd80 = [r for r in raw80 if int(r["is_first_discovery"]) == 1]
+            by_p = {}
+            for plbl, pfn in [
+                ("p_1e-2", lambda p: abs(p - 1e-2) < 1e-9),
+                ("p_1e-3_to_3e-3", lambda p: 9e-4 <= p <= 3.5e-3),
+                ("p_le_3e-4", lambda p: p <= 3.5e-4),
+            ]:
+                sub = [r for r in fd80 if pfn(float(r["p_target"]))]
+                if len(sub) >= 3:
+                    by_p[plbl] = _summarize_bin(sub)
+            by_N = {}
+            for Nv in sorted({int(r["N"]) for r in fd80}):
+                sub = [r for r in fd80 if int(r["N"]) == Nv]
+                if len(sub) >= 3:
+                    by_N[str(Nv)] = _summarize_bin(sub)
+
+            # Independent-unit (packing-level & chain-level) significance + chain-cluster bootstrap 95% CI
+            indep80 = {}
+            if len(fd80) >= 3:
+                by_pk80, by_ch80 = {}, {}
+                for r in fd80:
+                    by_pk80.setdefault((r["source"], int(r["N"]), int(r["seed"]), float(r["p_target"])), []).append(r)
+                    by_ch80.setdefault((r["source"], int(r["N"]), int(r["seed"])), []).append(r)
+                pk_ov = np.array([np.median([float(x["ov_own"]) for x in rs]) for rs in by_pk80.values()])
+                pk_fn = np.array([np.median([float(x["ctrl_freq_near_ov"]) for x in rs]) for rs in by_pk80.values()])
+                pk_sw = np.array([np.median([float(x["ctrl_swap_ov_med"]) for x in rs if x["ctrl_swap_ov_med"] not in ("", "nan")])
+                                  if any(x["ctrl_swap_ov_med"] not in ("", "nan") for x in rs) else np.nan for rs in by_pk80.values()])
+                ch_keys = sorted(by_ch80.keys())
+                ch_ov = np.array([np.median([float(x["ov_own"]) for x in by_ch80[k]]) for k in ch_keys])
+                ch_fn = np.array([np.median([float(x["ctrl_freq_near_ov"]) for x in by_ch80[k]]) for k in ch_keys])
+                ch_sw = np.array([np.median([float(x["ctrl_swap_ov_med"]) for x in by_ch80[k] if x["ctrl_swap_ov_med"] not in ("", "nan")])
+                                  if any(x["ctrl_swap_ov_med"] not in ("", "nan") for x in by_ch80[k]) else np.nan for k in ch_keys])
+                p_pk_fn, _ = _wilc_gt(pk_ov, pk_fn)
+                p_pk_sw, n_pk_sw = _wilc_gt(pk_ov, pk_sw)
+                p_ch_fn, _ = _wilc_gt(ch_ov, ch_fn)
+                p_ch_sw, n_ch_sw = _wilc_gt(ch_ov, ch_sw)
+                rng_b = np.random.default_rng(0)
+                df_fn, df_sw = [], []
+                for _ in range(2000):
+                    draw = rng_b.choice(len(ch_keys), size=len(ch_keys), replace=True)
+                    rs_b = [r for idx in draw for r in by_ch80[ch_keys[idx]]]
+                    df_fn.append(float(np.median([float(r["ov_own"]) - float(r["ctrl_freq_near_ov"]) for r in rs_b])))
+                    sw_b = [float(r["ov_own"]) - float(r["ctrl_swap_ov_med"]) for r in rs_b if r["ctrl_swap_ov_med"] not in ("", "nan")]
+                    if sw_b:
+                        df_sw.append(float(np.median(sw_b)))
+                msc = np.isfinite(ch_sw)
+                indep80 = dict(
+                    n_packings=len(pk_ov), pk_ov_med=float(np.median(pk_ov)),
+                    pk_fn_med=float(np.median(pk_fn)), p_pk_fn=p_pk_fn,
+                    pk_sw_med=_med(pk_sw), n_pk_sw=n_pk_sw, p_pk_sw=p_pk_sw,
+                    n_chains=len(ch_ov), ch_ov_med=float(np.median(ch_ov)),
+                    ch_fn_med=float(np.median(ch_fn)), p_ch_fn=p_ch_fn,
+                    n_ch_gt_fn=int(np.sum(ch_ov > ch_fn)),
+                    ch_sw_med=_med(ch_sw), n_ch_sw=n_ch_sw, p_ch_sw=p_ch_sw,
+                    n_ch_gt_sw=int(np.sum(ch_ov[msc] > ch_sw[msc])) if np.any(msc) else 0,
+                    boot_ci95_ov_minus_fn=[float(x) for x in np.percentile(df_fn, [2.5, 97.5])],
+                    boot_ci95_ov_minus_sw=[float(x) for x in np.percentile(df_sw, [2.5, 97.5])] if df_sw else [None, None],
+                )
+
+            sc["kinds"][kind] = dict(sharing_80_100=sharing80, subsets=subsets,
+                                     by_pressure_80_100=by_p, by_N_80_100=by_N,
+                                     independent_units_80_100=indep80)
+        out[scope_name] = sc
+    return out
+
+
+def analyze_hybrid_parent_m6(path):
+    """Analyze extended m=0..5 phonon-band & exact within-packing r!-permutation CSV."""
+    rows = aa.read_csv(path)
+    if not rows:
+        return None
+
+    def _wilc_gt(a, b):
+        m = np.isfinite(a) & np.isfinite(b)
+        n = int(np.sum(m))
+        if n < 3:
+            return None, n
+        if np.allclose(a[m], b[m]):
+            return 1.0, n
+        return float(stats.wilcoxon(a[m], b[m], alternative="greater").pvalue), n
+
+    def _med(a):
+        v = a[np.isfinite(a)]
+        return float(np.median(v)) if len(v) else None
+
+    pks_all = {(r["source"], int(r["N"]), int(r["seed"]), float(r["p_target"])) for r in rows}
+    out = dict(n_packings=len(pks_all), n_rows=len(rows), kinds={})
+    edges = [(0.0, 0.5), (0.5, 0.8), (0.8, 1.0), (1.0, 1.4), (1.4, 100.0)]
+    for kind in ("quartic", "cubic", "phm"):
+        krows = [r for r in rows if r["kind"] == kind and r["w_over_wph1"] not in ("", "nan")]
+        fd = [r for r in krows if int(r["is_first_discovery"]) == 1]
+        bins = []
+        for lo, hi in edges:
+            sub = [r for r in fd if lo <= float(r["w_over_wph1"]) < hi]
+            if len(sub) < 3:
+                continue
+            ov = aa.col(sub, "ov_own")
+            o6 = aa.col(sub, "ctrl_other6_med")
+            fn = aa.col(sub, "ctrl_freq_near_ov")
+            sw = aa.col(sub, "ctrl_swap_ov_med")
+            swm = aa.col(sub, "ctrl_swap_ov_max")
+            r12 = aa.col(sub, "rank12")
+            s6 = aa.col(sub, "sub6")
+            sw_s6 = aa.col(sub, "ctrl_swap_sub6_med")
+            s12 = aa.col(sub, "sub12")
+            c80 = aa.col(sub, "core80_cos_own")
+            c80_sw = aa.col(sub, "core80_cos_swap_med")
+            npw = aa.col(sub, "nonpw16_ov_own")
+            npw_sw = aa.col(sub, "nonpw16_ov_swap_med")
+            pw16 = aa.col(sub, "psi_pw16_wt")
+            p_fn, _ = _wilc_gt(ov, fn)
+            p_sw, n_sw = _wilc_gt(ov, sw)
+            k1 = int(np.sum(r12 == 1))
+            pb12 = float(stats.binomtest(k1, len(sub), 1.0 / 12.0, alternative="greater").pvalue)
+            m_swm = np.isfinite(swm)
+            bins.append(dict(
+                w_lo=lo, w_hi=hi, n=len(sub),
+                n_m_ge_3=sum(int(r["mode_idx"]) >= 3 for r in sub),
+                ov_own=_med(ov), ctrl_other6_med=_med(o6),
+                ctrl_freq_near_ov=_med(fn), p_wilc_freq_near=p_fn,
+                ctrl_swap_ov_med=_med(sw), n_swap=n_sw, p_wilc_swap=p_sw,
+                n_gt_swap_max=int(np.sum(ov[m_swm] > swm[m_swm])),
+                n_swap_max=int(np.sum(m_swm)),
+                top1_in_12=k1, top1_in_12_frac=k1 / len(sub), p_binom_in12=pb12,
+                sub6=_med(s6), ctrl_swap_sub6_med=_med(sw_s6), sub12=_med(s12),
+                psi_pw16_wt=_med(pw16),
+                core80_cos_own=_med(c80), core80_cos_swap_med=_med(c80_sw),
+                nonpw16_ov_own=_med(npw), nonpw16_ov_swap_med=_med(npw_sw),
+            ))
+        by_pk = {}
+        for r in krows:
+            k = (r["source"], int(r["N"]), int(r["seed"]), float(r["p_target"]))
+            if k not in by_pk:
+                by_pk[k] = r
+        perm = {}
+        for r_min in (2, 3, 4):
+            pks = [r for r in by_pk.values() if int(r["n_uniq_clusters"]) >= r_min]
+            if not pks:
+                continue
+            dsum = aa.col(pks, "perm_diag_sum")
+            nmean = aa.col(pks, "perm_null_mean")
+            moff = aa.col(pks, "perm_max_offdiag")
+            idb = aa.col(pks, "perm_id_unique_best")
+            pw_d, _ = _wilc_gt(dsum, nmean)
+            null_rate = float(np.mean([1.0 / math.factorial(int(r["n_uniq_clusters"])) for r in pks]))
+            n_best = int(np.sum(idb == 1))
+            perm[f"r_ge_{r_min}"] = dict(
+                n_packings=len(pks),
+                diag_sum_med=_med(dsum), null_mean_med=_med(nmean), max_offdiag_med=_med(moff),
+                p_wilc_diag_gt_null=pw_d,
+                n_id_unique_best=n_best, frac_id_unique_best=n_best / len(pks),
+                null_unique_best_rate=null_rate,
+            )
+        out["kinds"][kind] = dict(bins=bins, perm_test=perm)
+        # Chain-level independent-unit test for [1.00, 1.40) above first phonon band
+        fd100 = [r for r in fd if 1.00 <= float(r["w_over_wph1"]) < 1.40]
+        if len(fd100) >= 3:
+            by_ch100 = {}
+            for r in fd100:
+                by_ch100.setdefault((r["source"], int(r["N"]), int(r["seed"])), []).append(r)
+            ck = sorted(by_ch100.keys())
+            ch_ov = np.array([np.median([float(x["ov_own"]) for x in by_ch100[k]]) for k in ck])
+            ch_fn = np.array([np.median([float(x["ctrl_freq_near_ov"]) for x in by_ch100[k]]) for k in ck])
+            ch_sw = np.array([np.median([float(x["ctrl_swap_ov_med"]) for x in by_ch100[k] if x["ctrl_swap_ov_med"] not in ("", "nan")])
+                              if any(x["ctrl_swap_ov_med"] not in ("", "nan") for x in by_ch100[k]) else np.nan for k in ck])
+            p_cf, _ = _wilc_gt(ch_ov, ch_fn)
+            p_cs, n_cs = _wilc_gt(ch_ov, ch_sw)
+            msc = np.isfinite(ch_sw)
+            rng_b = np.random.default_rng(0)
+            df_fn, df_sw = [], []
+            for _ in range(2000):
+                draw = rng_b.choice(len(ck), size=len(ck), replace=True)
+                rs_b = [r for idx in draw for r in by_ch100[ck[idx]]]
+                df_fn.append(float(np.median([float(r["ov_own"]) - float(r["ctrl_freq_near_ov"]) for r in rs_b])))
+                sw_b = [float(r["ov_own"]) - float(r["ctrl_swap_ov_med"]) for r in rs_b if r["ctrl_swap_ov_med"] not in ("", "nan")]
+                if sw_b:
+                    df_sw.append(float(np.median(sw_b)))
+            out["kinds"][kind]["chain_level_100_140"] = dict(
+                n_chains=len(ch_ov), ch_ov_med=float(np.median(ch_ov)),
+                ch_fn_med=float(np.median(ch_fn)), p_ch_fn=p_cf, n_ch_gt_fn=int(np.sum(ch_ov > ch_fn)),
+                ch_sw_med=_med(ch_sw), n_ch_sw=n_cs, p_ch_sw=p_cs,
+                n_ch_gt_sw=int(np.sum(ch_ov[msc] > ch_sw[msc])) if np.any(msc) else 0,
+                boot_ci95_ov_minus_fn=[float(x) for x in np.percentile(df_fn, [2.5, 97.5])],
+                boot_ci95_ov_minus_sw=[float(x) for x in np.percentile(df_sw, [2.5, 97.5])] if df_sw else [None, None],
+            )
+    return out
 
 def run_merged(data_dir):
     out = {}
@@ -308,11 +635,52 @@ def run_merged(data_dir):
                                Ne_ratio=float(np.nanmedian(ner[bm]))))
             hyb_bins[kind] = bl
 
-        out[label] = dict(dim=dim, alpha=alpha, Ns=Ns, pressures=ps, tables=tables, fits=fits, hyb_bins=hyb_bins)
+        # Exact sharing audit of shipped CSVs in [0.80, 1.00)
+        hyb_sharing = {}
+        for kind in ("quartic", "cubic", "phm"):
+            sub = [r for r in modes if r["kind"] == kind and int(r["ok"]) == 1 and float(r["p_target"]) <= 1e-2]
+            bin80 = [r for r in sub if 0.80 <= float(r["w_over_wph1"]) < 1.00]
+            if not bin80:
+                continue
+            by_pk = {}
+            for r in sub:
+                by_pk.setdefault((int(r["N"]), int(r["seed"]), float(r["p_target"])), []).append(r)
+            n_sh = n_hi = 0
+            non_sh_sub, oth_diff_sub = [], []
+            for r in bin80:
+                k = (int(r["N"]), int(r["seed"]), float(r["p_target"]))
+                m = int(r["mode_idx"]); w = float(r["omega"]); Ne = float(r["Ne"]); ov_h = float(r["ov_h"])
+                others = [o for o in by_pk[k] if int(o["mode_idx"]) != m]
+                same = [o for o in others if abs(float(o["omega"]) - w) / max(w, 1e-30) < 1e-4 and abs(float(o["Ne"]) - Ne) / max(Ne, 1e-30) < 1e-3]
+                diff = [o for o in others if o not in same]
+                if same:
+                    n_sh += 1
+                    if any(float(o["ov_h"]) > ov_h for o in same):
+                        n_hi += 1
+                else:
+                    non_sh_sub.append(float(r["sub_proj"]))
+                for o in diff:
+                    oth_diff_sub.append(float(o["sub_proj"]))
+            hyb_sharing[kind] = dict(
+                n_bin=len(bin80), n_shared=n_sh, n_higher_other=n_hi,
+                n_non_shared=len(non_sh_sub),
+                non_shared_sub6_med=float(np.median(non_sh_sub)) if non_sh_sub else np.nan,
+                other_diff_sub6_med=float(np.median(oth_diff_sub)) if oth_diff_sub else np.nan,
+                n_other_diff=len(oth_diff_sub),
+            )
+
+        out[label] = dict(dim=dim, alpha=alpha, Ns=Ns, pressures=ps, tables=tables, fits=fits,
+                          hyb_bins=hyb_bins, hyb_sharing_80_100=hyb_sharing)
 
     sb_path = os.path.join(data_dir, "spring_bias_2d4k.csv")
     if os.path.exists(sb_path):
         out["SpringBias_2D_4096"] = analyze_spring_bias(sb_path)
+    hp_path = os.path.join(data_dir, "hybrid_parent_test.csv")
+    if os.path.exists(hp_path):
+        out["HybridParentTest_2D"] = analyze_hybrid_parent(hp_path)
+    hp6_path = os.path.join(data_dir, "hybrid_parent_m6.csv")
+    if os.path.exists(hp6_path):
+        out["HybridParentTest_m6_2D"] = analyze_hybrid_parent_m6(hp6_path)
     return out
 
 def pretty(out):
@@ -325,6 +693,33 @@ def pretty(out):
                 print(f"{r['pt']:<8.0e} {r['dz_iso']:<7.4f} {g('w_min','{:.2e}')} {r['n_q']:<4d} {g('w_q_raw','{:.2e}')} {g('w_q_unb','{:.2e}')} {g('Ne_q_raw','{:.1f}')} {g('xi1_q_raw','{:.2f}')} {g('ov_unb_q','{:.3f}')} {r['n_c']:<4d} {g('w_c_raw','{:.2e}')} {g('w_c_unb','{:.2e}')} {g('Ne_c_raw','{:.1f}')} {g('xi1_c_raw','{:.2f}')} {g('ov_unb_c','{:.3f}')}")
             for fk, fv in s["fits"].items():
                 print(f"  {fk:<24s}: {fv['slope']:+.3f} ± {fv['se']:.3f} CI={fv['ci95'][0]:+.3f}..{fv['ci95'][1]:+.3f} R2={fv['r2']:.4f} (n={fv['n']})")
+            continue
+        if label == "HybridParentTest_2D":
+            print(f"\n==================== {label} ====================")
+            for sc_name in ("main2d", "archive4k", "pooled"):
+                if sc_name not in s:
+                    continue
+                sc = s[sc_name]
+                print(f"\n--- Scope={sc_name} ({sc['n_packings']} PD packings, p<=1e-2) ---")
+                for kind in ("quartic", "cubic", "phm"):
+                    kd = sc["kinds"][kind]
+                    sh = kd["sharing_80_100"]
+                    print(f"  {kind} [0.80,1.00) raw={sh['n_raw']} shared={sh['n_shared']} (higher_other={sh['n_higher_other']}) unshared={sh['n_unshared']} first_disc={sh['n_first_discovery']} dup_gen={sh['n_dup_genuine_ov_ge_030']} dup_cap={sh['n_dup_basin_capture_ov_lt_030']}")
+                    for subname in ("first_discovery", "unshared", "m12_first_discovery"):
+                        for b in kd["subsets"][subname]:
+                            if abs(b["w_lo"] - 0.8) < 1e-9:
+                                print(f"    [{subname:19s}] n={b['n']:2d}: ov={b['ov_own']:.3f} vs o6={b['ctrl_other6_med']:.3f} fn={b['ctrl_freq_near_ov']:.3f}(p={b['p_wilc_freq_near']:.1e}) sw={b['ctrl_swap_ov_med']:.3f}(p={b['p_wilc_swap']:.1e}) dip={b['ctrl_dip_ov_med']:.3f}(p={b['p_wilc_dip']:.1e}) | top1_12={b['top1_in_12']}/{b['n']}({100*b['top1_in_12_frac']:.0f}%,p={b['p_binom_in12']:.1e}) | sub6={b['sub6']:.3f}(sw={b['ctrl_swap_sub6_med']:.3f}) sub12={b['sub12']:.3f} | c80={b['core80_cos_own']:.3f} vs {b['core80_cos_swap_med']:.3f} | npw16={b['nonpw16_ov_own']:.3f} vs {b['nonpw16_ov_swap_med']:.3f}")
+            continue
+        if label == "HybridParentTest_m6_2D":
+            print(f"\n==================== {label} ({s['n_packings']} PD packings, m=0..5) ====================")
+            for kind in ("quartic", "cubic", "phm"):
+                kd = s["kinds"][kind]
+                print(f"  {kind}:")
+                for b in kd["bins"]:
+                    if b["w_lo"] >= 0.8:
+                        print(f"    [{b['w_lo']:.2f},{b['w_hi']:.2f}) n={b['n']:2d}(m>=3:{b['n_m_ge_3']:2d}): ov={b['ov_own']:.3f} vs fn={b['ctrl_freq_near_ov']:.3f}(p={b['p_wilc_freq_near']:.1e}) sw={b['ctrl_swap_ov_med']:.3f}(p={b['p_wilc_swap']:.1e}) [>sw_max:{b['n_gt_swap_max']}/{b['n_swap_max']}] top1_12={b['top1_in_12']}/{b['n']}({100*b['top1_in_12_frac']:.0f}%) sub6={b['sub6']:.3f}(sw={b['ctrl_swap_sub6_med']:.3f}) c80={b['core80_cos_own']:.3f}({b['core80_cos_swap_med']:.3f}) npw16={b['nonpw16_ov_own']:.3f}({b['nonpw16_ov_swap_med']:.3f})")
+                for pk, pv in kd["perm_test"].items():
+                    print(f"    perm {pk}: n={pv['n_packings']:2d} diag={pv['diag_sum_med']:.3f} vs null={pv['null_mean_med']:.3f}(p={pv['p_wilc_diag_gt_null']:.1e}) unique_best={pv['n_id_unique_best']}/{pv['n_packings']}({100*pv['frac_id_unique_best']:.1f}% vs null {100*pv['null_unique_best_rate']:.1f}%)")
             continue
         print(f"\n==================== {label} (d={s['dim']}, alpha={s['alpha']}) ====================")
         for Ns, rows in s["tables"].items():
