@@ -178,6 +178,13 @@ with open(cfg_part, "w") as f:
 p_cov = subprocess.run([BIN_V6, "--task", "cov_unit", "--L", "6", "--mode", "raw", "--eecfg", cfg_part],
                        capture_output=True, text=True, check=True)
 print(" ", p_cov.stdout.strip())
+p_cov_part = subprocess.run([BIN_V6, "--task", "cov_unit", "--L", "6", "--mode", "raw", "--eecfg", cfg_part,
+                             "--initr", "0.84", "--seed", "77"],
+                            capture_output=True, text=True, check=True)
+print(" ", p_cov_part.stdout.strip())
+assert "ncov_fft=155 ncov_dir=155" in p_cov_part.stdout or (
+    "ncov_fft=" in p_cov_part.stdout and "ncov_fft=216" not in p_cov_part.stdout and "ncov_fft=0" not in p_cov_part.stdout
+), f"Expected partial coverage 0 < ncov < 216, got: {p_cov_part.stdout}"
 part_csv = f"{TMP}/ee2_part.csv"
 env1 = os.environ.copy(); env1["OMP_NUM_THREADS"] = "1"
 p_run = subprocess.run([

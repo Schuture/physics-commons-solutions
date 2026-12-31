@@ -1122,7 +1122,7 @@ int main(int argc, char** argv) {
     double wl_f0 = 0.2, init_r = 1.72, seed_bub_r = -1.0, ref_damp = 0.7;
     double rt_lo = 3.2, rt_hi = 10.0; // thresholds on rbar (or M = V*(rbar-rho_S)) for quick RT stats
     double rho_S = 2.90, M_lo = 0.0, M_hi = 1e9;
-    bool use_M_rt = false, reset_w = false, snap_at_crit = false, joint_only = false;
+    bool use_M_rt = false, reset_w = false, snap_at_crit = false, joint_only = false, init_r_set = false;
     double crit_lo = 0.0, crit_hi = 0.0;
     uint64_t seed = 42;
     int n_smooth_snap = 5;
@@ -1156,7 +1156,7 @@ int main(int argc, char** argv) {
         else if (a == "--refiters") n_ref_iters = std::stoi(nx());
         else if (a == "--refsw") ref_sweeps = std::stoi(nx());
         else if (a == "--refdamp") ref_damp = std::stod(nx());
-        else if (a == "--initr") init_r = std::stod(nx());
+        else if (a == "--initr") { init_r = std::stod(nx()); init_r_set = true; }
         else if (a == "--seedbub") seed_bub_r = std::stod(nx());
         else if (a == "--passive") passive_every = std::stoi(nx());
         else if (a == "--rtlo") rt_lo = std::stod(nx());
@@ -1196,7 +1196,18 @@ int main(int argc, char** argv) {
     if (cov_every > 0 || task == "cov_unit") cov_calc.init(L, *cov_ens_ptr);
 
     if (task == "cov_unit") {
-        lat.init_hot(rngs[0], 1.2);
+        if (seed_bub_r > 0.0) {
+            lat.init_seed_bubble(seed_bub_r, init_r, 4.1, L / 2, L / 2, L / 2);
+            for (int s = 0; s < lat.V; ++s) {
+                lat.Phi[s].a0 += 0.35 * rngs[0].normal();
+                lat.Phi[s].a1 += 0.35 * rngs[0].normal();
+                lat.Phi[s].a2 += 0.35 * rngs[0].normal();
+                lat.Phi[s].a3 += 0.35 * rngs[0].normal();
+            }
+            lat.recompute_observables();
+        } else {
+            lat.init_hot(rngs[0], init_r_set ? init_r : 1.2);
+        }
         // Verify FFT window observables, N_cov, and log_Geff against brute-force direct evaluation
         int ncov_fft = 0; double lgeff_fft = 0.0;
         auto t0 = std::chrono::steady_clock::now();
@@ -1246,7 +1257,9 @@ int main(int argc, char** argv) {
                   << " lgeff_fft=" << lgeff_fft << " lgeff_dir=" << lgeff_dir
                   << " err_lgeff=" << std::abs(lgeff_fft - lgeff_dir)
                   << " fft_ms=" << std::setprecision(3) << dt_ms << "\n";
-        return (ncov_fft == ncov_dir && std::abs(lgeff_fft - lgeff_dir) < 1e-10) ? 0 : 1;
+        bool ok_lg = (ncov_dir == 0) ? (!std::isfinite(lgeff_fft) && lgeff_fft < 0)
+                                     : (std::abs(lgeff_fft - lgeff_dir) < 1e-10);
+        return (ncov_fft == ncov_dir && ok_lg) ? 0 : 1;
     }
 
     auto do_sweep = [&]() {
