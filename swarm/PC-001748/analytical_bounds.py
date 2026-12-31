@@ -61,7 +61,14 @@ def verify_symbolic_identities():
     assert sp.simplify(h_I * h_W - 1) == 0
     assert sp.simplify(h_I - h_W - x_kd) == 0
     print(f"  Verified dual-branch helicity identity: h_ICW * h_W = 1, h_ICW - h_W = k*d_i!")
-    return {"h_I_times_h_W": 1, "icw_freq_bound_lim": 1}
+
+    # Verify exact critical spectral amplitude exponent gamma_eff_max solving t_ICW / tau_exp == 1:
+    beta_s, db_s, Lrho_s, sig_s, Ned_s = sp.symbols('beta db Lrho sig Ned', positive=True)
+    gamma_max_expr = sp.log((db_s**2 / beta_s) * (1 + sig_s * Ned_s)) / (2 * sp.log(Lrho_s))
+    t_over_texp_at_gmax = (beta_s * Lrho_s**(2 * gamma_max_expr) / db_s**2 - 1) / (sig_s * Ned_s)
+    assert sp.simplify(t_over_texp_at_gmax - 1) == 0
+    print("  Verified exact reach threshold: t_ICW/tau_exp(gamma_eff_max) == 1 identically!")
+    return {"h_I_times_h_W": 1, "icw_freq_bound_lim": 1, "t_ICW_at_gamma_max": 1}
 
 def compute_coronal_wind_reach():
     print("\n=== 2. CORONAL HOLE & YOUNG SOLAR WIND ION-CYCLOTRON REACH BOUNDS ===")
@@ -129,21 +136,27 @@ def compute_coronal_wind_reach():
         E_ratio_inter = max(1.0, (1.0 / kpar_di_inter) ** 2)
         t_ICW_inter_over_texp = ((E_ratio_inter - 1.0) / sig) / N_eddy
 
+        # (d) Exact critical exponent gamma_eff_max solving t_ICW / tau_exp == 1:
+        #     beta * (L_perp/rho_i)^(2*gamma_max) / db^2 - 1 = sigma_eps * N_eddy
+        gamma_eff_max = np.log((db ** 2 / beta) * (1.0 + sig * N_eddy)) / (2.0 * np.log(L_rho))
+
         # Resonance requirement for Doppler-shifted protons: k_par * d_i ~ 1 / (1 + sqrt(beta))
         kpar_di_res = 1.0 / (1.0 + np.sqrt(beta))
         row = {
             "name": reg["name"],
             "beta_i": beta, "db_B0": db, "sigma_eps": sig, "N_eddy_in_texp": round(N_eddy, 2),
+            "L_perp_over_rhoi": round(L_rho, 1),
             "kpar_di_RMHD_GS95": float(f"{kpar_di_RMHD_GS:.4e}"),
             "kpar_di_RMHD_DA": float(f"{kpar_di_RMHD_DA:.4e}"),
             "kpar_di_res_proton": round(kpar_di_res, 3),
+            "gamma_eff_max": round(float(gamma_eff_max), 4),
             "t_ICW_over_texp_flat_pileup": round(t_ICW_flat_over_texp, 3),
             "t_ICW_over_texp_gamma1_8": round(t_ICW_inter_over_texp, 3),
             "t_ICW_over_texp_rigid_DA": round(t_ICW_DA_over_texp, 3),
         }
         out.append(row)
         print(f"  {reg['name']:38s} | N_eddy={N_eddy:5.1f} | RMHD kpar*di={kpar_di_RMHD_GS:.3e} (GS) / {kpar_di_RMHD_DA:.3e} (DA) | "
-              f"Barrier t_ICW/t_exp = {t_ICW_flat_over_texp:.3f} (flat) / {t_ICW_inter_over_texp:.2f} (g=1/8) / {t_ICW_DA_over_texp:.1f} (rigid DA)")
+              f"gamma_max={gamma_eff_max:+.4f} | Barrier t_ICW/t_exp = {t_ICW_flat_over_texp:.3f} (flat) / {t_ICW_inter_over_texp:.2f} (g=1/8) / {t_ICW_DA_over_texp:.1f} (rigid DA)")
     return out
 
 if __name__ == "__main__":

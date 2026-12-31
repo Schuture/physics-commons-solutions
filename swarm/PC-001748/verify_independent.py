@@ -194,8 +194,73 @@ def test_tilted_fieldline_null():
     return {"global_kz2_frac": float(frac_global_kz2), "fl_kpar0_frac": float(frac_fl_kpar0), "fl_kpar2_frac": float(frac_fl_kpar2)}
 
 
+def test_3d_liouville_reversals():
+    """
+    Independent verification of the 3D volume-seeded positive-Liouville field-line identity
+    under strong |B| variation and B_z < 0 reversals:
+      B(x, y, z) = (A*sin(z), A*cos(z), 1 + C*cos(x))  (exact div B = 0 everywhere, |B| >= A)
+    With A = 0.8, C = 1.5, B_z reverses sign over ~31% of the volume (down to B_z = -0.5)
+    while |B| varies by >3x smoothly. Under dx/ds = B/|B|, the exact Liouville Jacobian
+    J_s(x0) = |B(x0)| / |B(Phi_s(x0))| > 0 preserves 3D Lebesgue volume measure identically:
+    <J_s * g(Phi_s)> == <g> == 0 and <J_s * e(Phi_s)> == <e>, whereas unweighted tracing (J=1)
+    has O(10-20%) measure bias.
+    """
+    print("=== Independent Verification: 3D Positive-Liouville Measure with B_z < 0 Reversals ===")
+    A, C = 0.8, 1.5
+
+    def B_field(x, y, z):
+        bx = A * np.sin(z)
+        by = A * np.cos(z)
+        bz = 1.0 + C * np.cos(x)
+        bmag = np.sqrt(bx**2 + by**2 + bz**2)
+        return bx, by, bz, bmag
+
+    def Bhat(x, y, z):
+        bx, by, bz, bmag = B_field(x, y, z)
+        return bx / bmag, by / bmag, bz / bmag
+
+    def rk4_step(x, y, z, ds):
+        k1x, k1y, k1z = Bhat(x, y, z)
+        k2x, k2y, k2z = Bhat(x + 0.5*ds*k1x, y + 0.5*ds*k1y, z + 0.5*ds*k1z)
+        k3x, k3y, k3z = Bhat(x + 0.5*ds*k2x, y + 0.5*ds*k2y, z + 0.5*ds*k2z)
+        k4x, k4y, k4z = Bhat(x + ds*k3x,     y + ds*k3y,     z + ds*k3z)
+        return (x + (ds/6.0)*(k1x + 2*k2x + 2*k3x + k4x),
+                y + (ds/6.0)*(k1y + 2*k2y + 2*k3y + k4y),
+                z + (ds/6.0)*(k1z + 2*k2z + 2*k3z + k4z))
+
+    N0 = 32
+    g1 = np.linspace(0, 2*np.pi, N0, endpoint=False)
+    X0, Y0, Z0 = np.meshgrid(g1, g1, g1, indexing='ij')
+    _, _, Bz0, B0 = B_field(X0, Y0, Z0)
+    frac_rev = float(np.mean(Bz0 < 0))
+
+    # Zero-mean transfer-like test field g(x,y,z) and positive energy-like field e(x,y,z)
+    def g_fn(x, y, z):
+        return np.cos(x) + 0.7 * np.sin(2*y - z) + 0.5 * np.cos(x + y + z)
+    def e_fn(x, y, z):
+        return 1.0 + 0.6 * np.cos(x) + 0.3 * np.cos(2*y)
+
+    e_exact = float(np.mean(e_fn(X0, Y0, Z0)))
+    x, y, z = X0.copy(), Y0.copy(), Z0.copy()
+    ds = 2 * np.pi / 128.0
+    for _ in range(32):  # trace s = pi/2
+        x, y, z = rk4_step(x, y, z, ds)
+    _, _, _, Bs = B_field(x, y, z)
+    J = B0 / Bs
+
+    g_liouv = float(np.mean(J * g_fn(x, y, z)))
+    g_unwt  = float(np.mean(g_fn(x, y, z)))
+    e_liouv = float(np.mean(J * e_fn(x, y, z)))
+    e_unwt  = float(np.mean(e_fn(x, y, z)))
+    print(f"  frac(Bz<0)={frac_rev:.3f} | Unweighted: <g>={g_unwt:+.5f}, <e>/e_ex={e_unwt/e_exact:.5f}")
+    print(f"  Positive-Liouville 3D: <J*g>={g_liouv:+.6e}, <J*e>/e_ex={e_liouv/e_exact:.6f}, <J>={np.mean(J):.6f}")
+    assert abs(g_liouv) < 1e-4 and abs(e_liouv / e_exact - 1.0) < 1e-4
+    return {"frac_bz_neg": frac_rev, "g_liouv": g_liouv, "g_unwt": g_unwt, "e_ratio_liouv": e_liouv / e_exact}
+
+
 if __name__ == "__main__":
     test_flrmhd_independent()
     test_hallmhd_independent()
     test_tilted_fieldline_null()
+    test_3d_liouville_reversals()
     print("ALL INDEPENDENT PYTHON VERIFICATIONS PASSED!")

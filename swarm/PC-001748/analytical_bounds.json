@@ -1,7 +1,8 @@
 {
   "symbolic": {
     "h_I_times_h_W": 1,
-    "icw_freq_bound_lim": 1
+    "icw_freq_bound_lim": 1,
+    "t_ICW_at_gamma_max": 1
   },
   "coronal_wind_reach": [
     {
@@ -10,9 +11,11 @@
       "db_B0": 0.15,
       "sigma_eps": 0.85,
       "N_eddy_in_texp": 52.2,
+      "L_perp_over_rhoi": 212132.0,
       "kpar_di_RMHD_GS95": 0.017784,
       "kpar_di_RMHD_DA": 0.049422,
       "kpar_di_res_proton": 0.876,
+      "gamma_eff_max": 0.1603,
       "t_ICW_over_texp_flat_pileup": 0.0,
       "t_ICW_over_texp_gamma1_8": 0.407,
       "t_ICW_over_texp_rigid_DA": 9.204
@@ -23,9 +26,11 @@
       "db_B0": 0.3,
       "sigma_eps": 0.85,
       "N_eddy_in_texp": 25.06,
+      "L_perp_over_rhoi": 81649.7,
       "kpar_di_RMHD_GS95": 0.028231,
       "kpar_di_RMHD_DA": 0.072453,
       "kpar_di_res_proton": 0.803,
+      "gamma_eff_max": 0.1552,
       "t_ICW_over_texp_flat_pileup": 0.0,
       "t_ICW_over_texp_gamma1_8": 0.482,
       "t_ICW_over_texp_rigid_DA": 8.898
@@ -36,9 +41,11 @@
       "db_B0": 0.45,
       "sigma_eps": 0.85,
       "N_eddy_in_texp": 14.69,
+      "L_perp_over_rhoi": 43301.3,
       "kpar_di_RMHD_GS95": 0.036993,
       "kpar_di_RMHD_DA": 0.090053,
       "kpar_di_res_proton": 0.743,
+      "gamma_eff_max": 0.1464,
       "t_ICW_over_texp_flat_pileup": 0.0,
       "t_ICW_over_texp_gamma1_8": 0.604,
       "t_ICW_over_texp_rigid_DA": 9.794
@@ -49,9 +56,11 @@
       "db_B0": 0.5,
       "sigma_eps": 0.75,
       "N_eddy_in_texp": 8.44,
+      "L_perp_over_rhoi": 40000.0,
       "kpar_di_RMHD_GS95": 0.02924,
       "kpar_di_RMHD_DA": 0.070711,
       "kpar_di_res_proton": 0.667,
+      "gamma_eff_max": 0.094,
       "t_ICW_over_texp_flat_pileup": 0.0,
       "t_ICW_over_texp_gamma1_8": 2.076,
       "t_ICW_over_texp_rigid_DA": 31.433
@@ -62,9 +71,11 @@
       "db_B0": 0.5,
       "sigma_eps": 0.5,
       "N_eddy_in_texp": 4.22,
+      "L_perp_over_rhoi": 55901.7,
       "kpar_di_RMHD_GS95": 0.01462,
       "kpar_di_RMHD_DA": 0.036355,
       "kpar_di_res_proton": 0.528,
+      "gamma_eff_max": -0.0013,
       "t_ICW_over_texp_flat_pileup": 1.043,
       "t_ICW_over_texp_gamma1_8": 22.842,
       "t_ICW_over_texp_rigid_DA": 358.049
