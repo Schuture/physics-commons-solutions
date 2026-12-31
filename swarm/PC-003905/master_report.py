@@ -273,8 +273,8 @@ def main():
     val = {}
     for label, fp in [
         ("zerosig_2d_ipl_N256", f"{d_dir}/val_zerosig_2d_ipl_N256.dat"),
-        ("eq_Tp050_mc2000_N256", f"{d_dir}/val_eq_Tp050_mc2000_N256.dat"),
-        ("eq_Tp008_mc5000_N256", f"{d_dir}/val_eq_Tp008_mc5000_N256.dat"),
+        ("eq_Tp050_mc12000_N256", f"{d_dir}/val_eq_Tp050_mc12000_N256.dat"),
+        ("eq_Tp008_mc40000_N256", f"{d_dir}/val_eq_Tp008_mc40000_N256.dat"),
         ("bothdirs_2d_ipl_N256", f"{d_dir}/bothdirs_2d_ipl_N256.dat"),
     ]:
         if os.path.exists(fp):
@@ -332,17 +332,66 @@ def main():
         }
         print(f"[ZEROSIG PAIRED] n={len(ks_p)} plastic={zerosig_paired['frac_plastic_relax']:.3f} <x> {xr.mean():.5e}->{xz.mean():.5e} ({zerosig_paired['rel_shift_mean']:+.3f}, Wil p={wil.pvalue:.3g}) k {kr:.3f}->{kz:.3f} same_basin(n={np.sum(~plastic)}) {ksb_r:.3f}->{ksb_z:.3f} rho(s0,dx)={rh.statistic:+.3f}(p={rh.pvalue:.2e})")
 
-    # Equilibration comparisons
+    # Equilibration trajectory proofs (--eq-diag 1)
+    eq_proof = {}
+    for lbl, fn in [
+        ("2d_ipl_Tp050_hot_N256", f"{d_dir}/val_eq_diag_Tp050_hot_N256.dat"),
+        ("2d_ipl_Tp008_hot_N256", f"{d_dir}/val_eq_diag_Tp008_hot_N256.dat"),
+        ("2d_ipl_Tp008_cold_N256", f"{d_dir}/val_eq_diag_Tp008_cold_N256.dat"),
+        ("2d_harm_Tp005_N256", f"{d_dir}/val_eq_diag_harm_N256.dat"),
+    ]:
+        if os.path.exists(fn):
+            meta_e, de = load_file(fn)
+            if de is not None and "sweeps" in de:
+                rows_e = []
+                for idx_e in range(len(de["sweeps"])):
+                    rows_e.append({
+                        "sweeps": int(de["sweeps"][idx_e]),
+                        "e_liq": float(de["e_liq"][idx_e]),
+                        "se_eliq": float(de["se_eliq"][idx_e]),
+                        "e_is": float(de["e_is"][idx_e]),
+                        "se_eis": float(de["se_eis"][idx_e]),
+                        "d_eis_prev": float(de["d_eis_prev"][idx_e]),
+                        "se_deis": float(de["se_deis"][idx_e]),
+                        "Fs_2pi": float(de["Fs_2pi"][idx_e]),
+                    })
+                eq_proof[lbl] = {"meta": meta_e, "rows": rows_e}
+                print(f"[EQ-DIAG {lbl}] n_pts={len(rows_e)} final sw={rows_e[-1]['sweeps']} e_is={rows_e[-1]['e_is']:.5f}+/-{rows_e[-1]['se_eis']:.5f} d_prev={rows_e[-1]['d_eis_prev']:+.5f}+/-{rows_e[-1]['se_deis']:.5f} Fs={rows_e[-1]['Fs_2pi']:.4f}")
+
+    # Equilibration comparisons (paired same-seed 4x / 2x longer Swap MC AQS checks)
     eq_comp = {}
     for lbl, base_p, deep_p in [
-        ("Tp050_mc200_vs_mc2000_N256", f"{d_dir}/2d_ipl_Tp050_N256_p1.dat", f"{d_dir}/val_eq_Tp050_mc2000_N256.dat"),
-        ("Tp008_mc2000_vs_mc5000_N256", f"{d_dir}/2d_ipl_Tp008_N256_p2.dat", f"{d_dir}/val_eq_Tp008_mc5000_N256.dat"),
+        ("Tp050_mc3000_vs_mc12000_N256", f"{d_dir}/2d_ipl_Tp050_N256_p1.dat", f"{d_dir}/val_eq_Tp050_mc12000_N256.dat"),
+        ("Tp008_mc20000_vs_mc40000_N256", f"{d_dir}/2d_ipl_Tp008_N256_p2.dat", f"{d_dir}/val_eq_Tp008_mc40000_N256.dat"),
     ]:
         if os.path.exists(base_p) and os.path.exists(deep_p):
             _, db = load_file(base_p); _, dd = load_file(deep_p)
             xb = db["x1"][db["found"]==1]; xd = dd["x1"][dd["found"]==1]
             kb, _, _, skb = weibull_mle_1d(xb); kd, _, _, skd = weibull_mle_1d(xd)
             ks2 = stats.ks_2samp(xb, xd)
+            # Paired same-seed e_is and x1 comparison
+            mb = {int(db["sample"][i]): i for i in range(len(db["sample"])) if db["found"][i] == 1}
+            md = {int(dd["sample"][i]): i for i in range(len(dd["sample"])) if dd["found"][i] == 1}
+            pk = sorted(set(mb) & set(md))
+            paired_info = {}
+            if len(pk) >= 5:
+                ib = np.array([mb[k] for k in pk]); idd = np.array([md[k] for k in pk])
+                de_p = dd["e_is"][idd] - db["e_is"][ib]
+                se_de = float(np.std(de_p, ddof=1) / np.sqrt(len(pk)))
+                t_de = float(np.mean(de_p) / max(se_de, 1e-30))
+                p_de = float(2.0 * stats.t.sf(abs(t_de), df=len(pk) - 1))
+                wil_x = stats.wilcoxon(dd["x1"][idd], db["x1"][ib])
+                paired_info = {
+                    "n_paired": int(len(pk)),
+                    "e_is_base_paired": float(np.mean(db["e_is"][ib])),
+                    "e_is_deep_paired": float(np.mean(dd["e_is"][idd])),
+                    "paired_de_is": float(np.mean(de_p)),
+                    "paired_se_de_is": se_de,
+                    "paired_t_de_is": t_de,
+                    "paired_p_de_is": p_de,
+                    "corr_e_is": float(np.corrcoef(db["e_is"][ib], dd["e_is"][idd])[0, 1]),
+                    "wilcoxon_x1_p": float(wil_x.pvalue),
+                }
             eq_comp[lbl] = {
                 "M_base": int(len(xb)), "M_deep": int(len(xd)),
                 "e_is_base": float(np.mean(db["e_is"])), "e_is_deep": float(np.mean(dd["e_is"])),
@@ -351,8 +400,10 @@ def main():
                 "k_base": float(kb), "se_k_base": float(skb),
                 "k_deep": float(kd), "se_k_deep": float(skd),
                 "ks_2samp_p": float(ks2.pvalue),
+                "paired": paired_info,
             }
-            print(f"[EQ {lbl}] e_is {eq_comp[lbl]['e_is_base']:.5f}->{eq_comp[lbl]['e_is_deep']:.5f} <x1> {xb.mean():.4e}->{xd.mean():.4e} k {kb:.3f}->{kd:.3f} KS p={ks2.pvalue:.4f}")
+            p_str = f" paired_de={paired_info['paired_de_is']:+.5f}+/-{paired_info['paired_se_de_is']:.5f}(p={paired_info['paired_p_de_is']:.3f}) Wil_x1={paired_info['wilcoxon_x1_p']:.3f}" if paired_info else ""
+            print(f"[EQ {lbl}] e_is {eq_comp[lbl]['e_is_base']:.5f}->{eq_comp[lbl]['e_is_deep']:.5f} <x1> {xb.mean():.4e}->{xd.mean():.4e} k {kb:.3f}->{kd:.3f} KS p={ks2.pvalue:.4f}{p_str}")
 
     # Both-dirs isotropy
     bothdirs_info = {}
@@ -399,7 +450,7 @@ def main():
         # Right-censored EVT MLE for x <= xc (both joint EVT and free-scale per N)
         rc_fits = {}
         rc_fits_free = {}
-        for xc in [0.020, 0.025, 0.030, 0.035, 0.040]:
+        for xc in [0.020, 0.025, 0.030, 0.035, 0.040, 0.050]:
             rj = rc_weibull_fixed_x(Ns08, xs08, xc, free_scale=False)
             rf = rc_weibull_fixed_x(Ns08, xs08, xc, free_scale=True)
             if rj is not None:
@@ -651,8 +702,12 @@ def main():
         }
         print(f"  [BOOT {sname} {rlbl}] null_bias(q=0.25)={boot_tail[sname]['null_bias_q25']:+.4f} | d50={d50_obs:+.3f}(p={boot_tail[sname]['p_one_sided_50']:.3f}) | d25={d25_obs:+.3f}(p={boot_tail[sname]['p_one_sided_25']:.3f})")
 
-    # ---------- ROBUSTNESS AUDIT (42 PRIMARY .DAT FILES) ----------
-    dat_files = sorted(f for f in glob.glob(f"{d_dir}/*.dat") if not os.path.basename(f).startswith("val_supp_"))
+    # ---------- ROBUSTNESS AUDIT (PRIMARY AQS .DAT FILES) ----------
+    dat_files = sorted(
+        f for f in glob.glob(f"{d_dir}/*.dat")
+        if not os.path.basename(f).startswith("val_supp_")
+        and not os.path.basename(f).startswith("val_eq_diag_")
+    )
     tot_rows = 0; tot_found = 0; tot_low_dback = 0; max_dU_low = 0.0
     low_dback_by_file = {}
     for fp in dat_files:
@@ -934,7 +989,7 @@ def main():
 
     out = {
         "suites": all_res, "validation": val, "zerosig_paired": zerosig_paired,
-        "eq_comparison": eq_comp, "bothdirs": bothdirs_info,
+        "equilibration_proof": eq_proof, "eq_comparison": eq_comp, "bothdirs": bothdirs_info,
         "tp008_crossover": tp008_cx, "tail_cuts": tail_cuts,
         "bootstrap_tail_shift": boot_tail, "burr_xii_overdispersion": burr_out,
         "gof_residuals": gof_res, "robustness_audit": robustness_audit,
@@ -949,11 +1004,11 @@ def main():
     fig, axes = plt.subplots(2, 2, figsize=(12, 9.4), dpi=140)
     ax_a, ax_b, ax_c, ax_d = axes.ravel()
     palette = {
-        "2d_ipl_Tp050": ("#1f77b4", "o", "2D IPL $r^{-12}$ ($T_p=0.50$)"),
-        "2d_harm_Tp005": ("#ff7f0e", "s", "2D Harmonic ($T_p=0.05$)"),
-        "3d_ipl_Tp050": ("#2ca02c", "^", "3D IPL $r^{-12}$ ($T_p=0.50$)"),
-        "2d_ipl_Tp008": ("#d62728", "D", "2D IPL $r^{-12}$ ($T_p=0.08$, deep)"),
-        "2d_ljsm_Tp100": ("#9467bd", "v", "2D KA-LJ smooth ($T_p=1.00$)"),
+        "2d_ipl_Tp050": ("#1f77b4", "o", "2D IPL $r^{-12}$ ($T_p=0.50$, eq.)"),
+        "2d_harm_Tp005": ("#ff7f0e", "s", "2D Harmonic ($T_p=0.05$, eq.)"),
+        "3d_ipl_Tp050": ("#2ca02c", "^", "3D IPL $r^{-12}$ ($T_p=0.50$, fixed mc=200)"),
+        "2d_ipl_Tp008": ("#d62728", "D", "2D IPL $r^{-12}$ ($T_p=0.08$, eq. deep)"),
+        "2d_ljsm_Tp100": ("#9467bd", "v", "2D KA-LJ smooth ($T_p=1.00$, fixed MD)"),
     }
     for name, res in all_res.items():
         col, mk, lbl = palette[name]
@@ -1018,14 +1073,14 @@ def main():
             rc40 = tp008_cx["right_censored"].get("0.040")
             if rc25:
                 ax.errorbar(rc25["theta"], i + 0.20, xerr=_pl_xerr(rc25), fmt="P", color="#8c564b", capsize=3, ms=6,
-                            label=r"$T_p=0.08$ RC $x\leq 0.025$ ($p_{2/3}=0.073$, 95% PL-CI)")
+                            label=rf"$T_p=0.08$ RC $x\leq 0.025$ ($p_{{2/3}}={rc25['p_23']:.3f}$, 95% PL-CI)")
             if rc30:
                 ax.errorbar(rc30["theta"], i, xerr=_pl_xerr(rc30), fmt="D", color="#d62728", capsize=3, ms=6,
-                            label=r"$T_p=0.08$ RC $x\leq 0.030$ ($p_{2/3}=0.031$, 95% PL-CI)")
+                            label=rf"$T_p=0.08$ RC $x\leq 0.030$ ($p_{{2/3}}={rc30['p_23']:.3f}$, 95% PL-CI)")
             if rc40:
                 ax.errorbar(rc40["theta"], i - 0.20, xerr=_pl_xerr(rc40), fmt="X", color="#e377c2", capsize=3, ms=6,
-                            label=r"$T_p=0.08$ RC $x\leq 0.040$ ($p_{2/3}=0.176$, 95% PL-CI)")
-            ylabels.append("2D IPL $r^{-12}$ ($T_p=0.08$,\ncensored small-$x$; inconclusive)")
+                            label=rf"$T_p=0.08$ RC $x\leq 0.040$ ($p_{{2/3}}={rc40['p_23']:.3f}$, 95% PL-CI)")
+            ylabels.append("2D IPL $r^{-12}$ ($T_p=0.08$, eq.\ncensored small-$x$)")
             continue
         fm = all_res[name]["fit_all"] if name == "2d_ljsm_Tp100" else (all_res[name]["fit_main"] or all_res[name]["fit_all"])
         ax.errorbar(fm["shape_only"]["theta"], i + 0.24, xerr=1.96*fm["shape_only"]["se"], fmt="o", color="#1f77b4", capsize=3, ms=5.5,
@@ -1204,10 +1259,53 @@ def main():
         b4.axhline(1.0/3.0, color="gray", ls="-.", lw=1.0, label=r"$\theta=1/3$")
         b4.set_xlabel(r"Right-censoring cutoff $x_c$ ($T_p=0.08$, $N=128..1024$)")
         b4.set_ylabel(r"Censored $\hat\theta$ (exact 95% PL-CI)")
-        b4.set_title(r"(d) Deeply annealed $T_p=0.08$ cutoff sensitivity (inconclusive)")
-        b4.set_ylim(0.0, 0.98); b4.legend(fontsize=7.5, loc="lower right"); b4.grid(True, alpha=0.25)
+        b4.set_title(r"(d) Equilibrated $T_p=0.08$ right-censored cutoff scan")
+        b4.set_ylim(min(-0.05, float(np.min(los)) - 0.08), max(1.05, float(np.max(his)) + 0.18)); b4.legend(fontsize=7.5, loc="lower right"); b4.grid(True, alpha=0.25)
     plt.tight_layout(); plt.savefig(os.path.join(f_dir, "fig4_tail_cuts.png")); plt.close()
-    print(f"\nWrote {r_dir}/master_summary.json and figs/fig1..4.png")
+
+    # Fig 5: Equilibration convergence proof (e_IS, e_liq, Fs(2pi, t))
+    if eq_proof:
+        fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.3), dpi=140)
+        e1, e2, e3 = axes.ravel()
+        if "2d_ipl_Tp050_hot_N256" in eq_proof:
+            r50 = eq_proof["2d_ipl_Tp050_hot_N256"]["rows"]
+            sw = [r["sweeps"] for r in r50]
+            ei = [r["e_is"] for r in r50]; sei = [r["se_eis"] for r in r50]
+            fs = [r["Fs_2pi"] for r in r50]
+            e1.errorbar(sw, ei, yerr=sei, fmt="o-", color="#1f77b4", capsize=3, label=r"$e_{\rm IS}(t)$")
+            e1.axvline(3000, color="r", ls=":", lw=1.2, label="Production (3000 sw)")
+            e1.set_xscale("log"); e1.set_xlabel("Swap MC sweeps $t$"); e1.set_ylabel(r"$\langle e_{\rm IS}\rangle$")
+            e1.set_title(r"(a) 2D IPL $T_p=0.50$ ($N=256$)"); e1.grid(True, which="both", alpha=0.25)
+            e1b = e1.twinx()
+            e1b.plot(sw, fs, "s--", color="#2ca02c", alpha=0.8, ms=4, label=r"$F_s(2\pi,t)$")
+            e1b.set_ylabel(r"$F_s(2\pi,t)$", color="#2ca02c"); e1b.set_ylim(-0.05, 1.05)
+            h1, l1 = e1.get_legend_handles_labels(); h2, l2 = e1b.get_legend_handles_labels()
+            e1.legend(h1 + h2, l1 + l2, fontsize=7.5, loc="upper right")
+        if "2d_ipl_Tp008_hot_N256" in eq_proof:
+            r08h = eq_proof["2d_ipl_Tp008_hot_N256"]["rows"]
+            swh = [r["sweeps"] for r in r08h]
+            e2.errorbar(swh, [r["e_is"] for r in r08h], yerr=[r["se_eis"] for r in r08h], fmt="o-", color="#d62728", capsize=3, label=r"Hot start ($T=2.0\to0.14\to0.08$)")
+            if "2d_ipl_Tp008_cold_N256" in eq_proof:
+                r08c = eq_proof["2d_ipl_Tp008_cold_N256"]["rows"]
+                swc = [r["sweeps"] for r in r08c]
+                e2.errorbar(swc, [r["e_is"] for r in r08c], yerr=[r["se_eis"] for r in r08c], fmt="s--", color="#1f77b4", capsize=3, label=r"Cold start ($T=0.05\to0.08$)")
+            e2.axvline(20000, color="k", ls=":", lw=1.2, label="Production (20000 sw)")
+            e2.set_xscale("log"); e2.set_xlabel("Swap MC sweeps $t$"); e2.set_ylabel(r"$\langle e_{\rm IS}\rangle$")
+            e2.set_title(r"(b) 2D IPL $T_p=0.08$ hot vs cold ($N=256$)")
+            e2.legend(fontsize=7.2, loc="upper right"); e2.grid(True, which="both", alpha=0.25)
+            e2b = e2.twinx()
+            e2b.plot(swh, [r["Fs_2pi"] for r in r08h], "^:", color="#2ca02c", alpha=0.75, ms=4)
+            e2b.set_ylabel(r"$F_s(2\pi,t)$ (hot)", color="#2ca02c"); e2b.set_ylim(-0.05, 1.05)
+        if "2d_harm_Tp005_N256" in eq_proof:
+            rh = eq_proof["2d_harm_Tp005_N256"]["rows"]
+            swm = [r["sweeps"] for r in rh]
+            e3.errorbar(swm, [r["e_is"] for r in rh], yerr=[r["se_eis"] for r in rh], fmt="o-", color="#ff7f0e", capsize=3, label=r"$e_{\rm IS}(t)$")
+            e3.axvline(200, color="r", ls=":", lw=1.2, label="Production (200 sw)")
+            e3.set_xscale("log"); e3.set_xlabel("Swap MC sweeps $t$"); e3.set_ylabel(r"$\langle e_{\rm IS}\rangle$")
+            e3.set_title(r"(c) 2D Harmonic $T_p=0.05$ ($N=256$)")
+            e3.legend(fontsize=7.5, loc="upper right"); e3.grid(True, which="both", alpha=0.25)
+        plt.tight_layout(); plt.savefig(os.path.join(f_dir, "fig5_equilibration.png")); plt.close()
+    print(f"\nWrote {r_dir}/master_summary.json and figs/fig1..5.png")
 
 
 if __name__ == "__main__":

@@ -16,9 +16,9 @@ python3 master_report.py .
 
 # 3. Optional quick spot-check (exact deterministic RNG seed matches packaged data)
 if [[ "${1:-}" == "--spot" ]]; then
-  echo "=== Deterministic spot-check: 2D IPL Tp=0.50 N=64 first 5 samples ==="
-  ./aqs_x1_2d --N 64 --pot 0 --rho 1.0 --Tp 0.50 --mc-sweeps 200 --swap 1 \
-    --samples 5 --seed 1001 --ftol 1e-8 --btol-rel 1e-2 --h0 1.033829e-03 --xmax 0.258500 --check-every 6 \
+  echo "=== Deterministic spot-check: equilibrated 2D IPL Tp=0.50 N=64 first 5 samples ==="
+  ./aqs_x1_2d --N 64 --pot 0 --rho 1.0 --Tp 0.50 --mc-sweeps 3000 --mc-fast 1 --pre-eq 1 --swap 1 \
+    --samples 5 --seed 5001 --ftol 1e-8 --btol-rel 1e-2 --h0 1.033829e-03 --xmax 0.258500 --check-every 6 \
     | awk '!/^#/{if(++c<=6) print}'
   echo "--- Packaged reference ---"
   awk '!/^#/{print; if(++c==6) exit}' data/2d_ipl_Tp050_N64_p1.dat

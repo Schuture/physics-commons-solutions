@@ -142,6 +142,10 @@ typedef struct {
     double btol_rel;
     int eig_k;
     int print_mode;
+    int mc_fast;      /* 1=Verlet-list fast Swap+Disp MC at gamma=0 */
+    int pre_eq;       /* 0=none, 1=hot pre-equilibration, 2=cold-start check */
+    double dsig_max;  /* 0=unrestricted swap, >0=cap |si-sj|<=dsig_max */
+    int eq_diag;      /* 1=output equilibration trajectory (e_liq, e_is, Fs) */
 } Params;
 
 /* Potential constants for IPL (r_c = 1.25 * s) and LJ (r_c = 2.5 * s) */
@@ -1319,6 +1323,332 @@ static void run_mc(State *s, const Params *p, double *disp_acc_out, double *swap
     *swap_acc_out = swap_try ? (double)swap_acc / swap_try : 0.0;
 }
 
+/* Fast Verlet-list Swap + Displacement MC at gamma=0 (exact detailed balance after warmup) */
+typedef struct {
+    int N;
+    int max_deg;
+    int *deg;
+    int *nbr;
+    double *rref;
+    double skin;
+    double rlist2;
+    double half_skin2;
+    long n_builds;
+} MCNList;
+
+static void mcnl_init(MCNList *nl, int N, double max_rc, double skin) {
+    nl->N = N;
+    nl->max_deg = (DIM == 2) ? 64 : 192;
+    nl->deg = (int*)calloc(N, sizeof(int));
+    nl->nbr = (int*)malloc((size_t)N * nl->max_deg * sizeof(int));
+    nl->rref = (double*)malloc((size_t)DIM * N * sizeof(double));
+    nl->skin = skin;
+    nl->rlist2 = (max_rc + skin) * (max_rc + skin);
+    nl->half_skin2 = (0.48 * skin) * (0.48 * skin);
+    nl->n_builds = 0;
+}
+
+static void mcnl_free(MCNList *nl) {
+    free(nl->deg); free(nl->nbr); free(nl->rref);
+}
+
+static void mcnl_grow(MCNList *nl) {
+    int old_deg = nl->max_deg;
+    int new_deg = old_deg * 2;
+    int *nb2 = (int*)malloc((size_t)nl->N * new_deg * sizeof(int));
+    for (int i = 0; i < nl->N; i++) {
+        memcpy(nb2 + (size_t)i * new_deg, nl->nbr + (size_t)i * old_deg, (size_t)nl->deg[i] * sizeof(int));
+    }
+    free(nl->nbr);
+    nl->nbr = nb2;
+    nl->max_deg = new_deg;
+}
+
+static inline void mcnl_add_pair(MCNList *nl, int i, int j) {
+    if (nl->deg[i] >= nl->max_deg || nl->deg[j] >= nl->max_deg) mcnl_grow(nl);
+    nl->nbr[(size_t)i * nl->max_deg + nl->deg[i]++] = j;
+    nl->nbr[(size_t)j * nl->max_deg + nl->deg[j]++] = i;
+}
+
+static void mcnl_build(MCNList *nl, State *s, const Params *p) {
+    int N = s->N;
+    double L = p->L, hL = 0.5 * L, invL = p->invL;
+    double rl2 = nl->rlist2;
+    for (int i = 0; i < N; i++) {
+        double *ri = &s->r[DIM*i];
+        for (int d = 0; d < DIM; d++) {
+            if (ri[d] >= L || ri[d] < 0.0) ri[d] -= floor(ri[d] * invL) * L;
+            nl->rref[DIM*i + d] = ri[d];
+        }
+        nl->deg[i] = 0;
+    }
+    double rlist = p->max_rc + nl->skin;
+    int nc = (int)floor(L / (rlist * 1.01));
+    if (nc < 3) {
+        for (int i = 0; i < N; i++) {
+            const double *ri = &s->r[DIM*i];
+            for (int j = i + 1; j < N; j++) {
+                double dx = s->r[DIM*j] - ri[0]; if (dx > hL) dx -= L; else if (dx < -hL) dx += L;
+                double dy = s->r[DIM*j+1] - ri[1]; if (dy > hL) dy -= L; else if (dy < -hL) dy += L;
+                double r2 = dx*dx + dy*dy;
+#if DIM == 3
+                double dz = s->r[DIM*j+2] - ri[2]; if (dz > hL) dz -= L; else if (dz < -hL) dz += L;
+                r2 += dz*dz;
+#endif
+                if (r2 < rl2) mcnl_add_pair(nl, i, j);
+            }
+        }
+    } else {
+        int ncells = (DIM == 2) ? nc * nc : nc * nc * nc;
+        if (ncells != s->ncells) {
+            s->nc = nc; s->ncells = ncells;
+            free(s->head); s->head = (int*)malloc((size_t)ncells * sizeof(int));
+        }
+        for (int c = 0; c < ncells; c++) s->head[c] = -1;
+        double scale = nc * invL;
+        for (int i = 0; i < N; i++) {
+            int cx = (int)(s->r[DIM*i] * scale); if (cx >= nc) cx = nc - 1; if (cx < 0) cx = 0;
+            int cy = (int)(s->r[DIM*i+1] * scale); if (cy >= nc) cy = nc - 1; if (cy < 0) cy = 0;
+#if DIM == 2
+            int c = cy * nc + cx;
+#else
+            int cz = (int)(s->r[DIM*i+2] * scale); if (cz >= nc) cz = nc - 1; if (cz < 0) cz = 0;
+            int c = (cz * nc + cy) * nc + cx;
+#endif
+            s->next[i] = s->head[c]; s->head[c] = i;
+        }
+        for (int c0 = 0; c0 < ncells; c0++) {
+#if DIM == 2
+            int cx = c0 % nc, cy = c0 / nc;
+            for (int i = s->head[c0]; i != -1; i = s->next[i]) {
+                const double *ri = &s->r[2*i];
+                for (int dyc = -1; dyc <= 1; dyc++) {
+                    int ny = cy + dyc; if (ny < 0) ny += nc; else if (ny >= nc) ny -= nc;
+                    int row = ny * nc;
+                    for (int dxc = -1; dxc <= 1; dxc++) {
+                        int nx = cx + dxc; if (nx < 0) nx += nc; else if (nx >= nc) nx -= nc;
+                        for (int j = s->head[row + nx]; j != -1; j = s->next[j]) {
+                            if (j <= i) continue;
+                            double dx = s->r[2*j] - ri[0]; if (dx > hL) dx -= L; else if (dx < -hL) dx += L;
+                            double dy = s->r[2*j+1] - ri[1]; if (dy > hL) dy -= L; else if (dy < -hL) dy += L;
+                            if (dx*dx + dy*dy < rl2) mcnl_add_pair(nl, i, j);
+                        }
+                    }
+                }
+            }
+#else
+            int cx = c0 % nc, cy = (c0 / nc) % nc, cz = c0 / (nc * nc);
+            for (int i = s->head[c0]; i != -1; i = s->next[i]) {
+                const double *ri = &s->r[3*i];
+                for (int dzc = -1; dzc <= 1; dzc++) {
+                    int nz = cz + dzc; if (nz < 0) nz += nc; else if (nz >= nc) nz -= nc;
+                    for (int dyc = -1; dyc <= 1; dyc++) {
+                        int ny = cy + dyc; if (ny < 0) ny += nc; else if (ny >= nc) ny -= nc;
+                        for (int dxc = -1; dxc <= 1; dxc++) {
+                            int nx = cx + dxc; if (nx < 0) nx += nc; else if (nx >= nc) nx -= nc;
+                            int c1 = (nz * nc + ny) * nc + nx;
+                            for (int j = s->head[c1]; j != -1; j = s->next[j]) {
+                                if (j <= i) continue;
+                                double dx = s->r[3*j] - ri[0]; if (dx > hL) dx -= L; else if (dx < -hL) dx += L;
+                                double dy = s->r[3*j+1] - ri[1]; if (dy > hL) dy -= L; else if (dy < -hL) dy += L;
+                                double dz = s->r[3*j+2] - ri[2]; if (dz > hL) dz -= L; else if (dz < -hL) dz += L;
+                                if (dx*dx + dy*dy + dz*dz < rl2) mcnl_add_pair(nl, i, j);
+                            }
+                        }
+                    }
+                }
+            }
+#endif
+        }
+    }
+    nl->n_builds++;
+}
+
+static inline double particle_energy_mcnl(const MCNList *nl, const State *s, const Params *p,
+                                          int i, const double *ri, double si, int ti) {
+    int pot = p->pot;
+    double L = p->L, hL = 0.5 * L, eps_na = p->eps_nonadd;
+    const double *r = s->r, *sig = s->sig;
+    const int *nb = nl->nbr + (size_t)i * nl->max_deg;
+    int deg = nl->deg[i];
+    double E = 0.0;
+    if (pot == 0 || pot == 5) {
+        double xc2 = ipl_xc * ipl_xc;
+        double rc_i_max = 0.5 * (si + p->max_sig) * ipl_xc;
+        double rc_i_max2 = rc_i_max * rc_i_max;
+        for (int k = 0; k < deg; k++) {
+            int j = nb[k];
+            double dx = r[DIM*j] - ri[0]; if (dx > hL) dx -= L; else if (dx < -hL) dx += L;
+            double dy = r[DIM*j+1] - ri[1]; if (dy > hL) dy -= L; else if (dy < -hL) dy += L;
+            double r2 = dx*dx + dy*dy;
+#if DIM == 3
+            double dz = r[DIM*j+2] - ri[2]; if (dz > hL) dz -= L; else if (dz < -hL) dz += L;
+            r2 += dz*dz;
+#endif
+            if (r2 >= rc_i_max2) continue;
+            double sj = sig[j];
+            double dsig = si - sj; if (dsig < 0.0) dsig = -dsig;
+            double sij = 0.5 * (si + sj) * (1.0 - eps_na * dsig);
+            double x2 = r2 / (sij * sij);
+            if (x2 >= xc2) continue;
+            double ix2 = 1.0 / x2;
+            double ix6 = ix2 * ix2 * ix2;
+            E += ix6 * ix6 + ipl_c0 + (ipl_c2 + ipl_c4 * x2) * x2;
+        }
+    } else {
+        double max_rc2 = p->max_rc * p->max_rc;
+        for (int k = 0; k < deg; k++) {
+            int j = nb[k];
+            double dx = r[DIM*j] - ri[0]; if (dx > hL) dx -= L; else if (dx < -hL) dx += L;
+            double dy = r[DIM*j+1] - ri[1]; if (dy > hL) dy -= L; else if (dy < -hL) dy += L;
+            double r2 = dx*dx + dy*dy;
+#if DIM == 3
+            double dz = r[DIM*j+2] - ri[2]; if (dz > hL) dz -= L; else if (dz < -hL) dz += L;
+            r2 += dz*dz;
+#endif
+            if (r2 >= max_rc2) continue;
+            double sij, eps, fp;
+            if (pot == 1 || pot == 2) {
+                sij = ka_sig[ti][s->type[j]]; eps = ka_eps[ti][s->type[j]];
+            } else {
+                double sj = sig[j];
+                sij = 0.5 * (si + sj) * (1.0 - eps_na * fabs(si - sj)); eps = 1.0;
+            }
+            E += pair_eval(pot, r2, sij, eps, &fp);
+        }
+    }
+    return E;
+}
+
+static void run_mc_mcnl_sweeps(MCNList *nl, State *s, const Params *p, double Tp_run,
+                               int nsweeps, double *delta_io, int adapt_sweeps,
+                               double dsig_max, long long *disp_try, long long *disp_acc,
+                               long long *swap_try, long long *swap_acc) {
+    int N = s->N;
+    double L = p->L, hL = 0.5 * L, beta = 1.0 / Tp_run;
+    double delta = *delta_io;
+    double hs2 = nl->half_skin2;
+    int allow_swap = p->swap_mode && (p->pot != 1 && p->pot != 2);
+    for (int sw = 0; sw < nsweeps; sw++) {
+        long long sw_dt = 0, sw_da = 0;
+        for (int mv = 0; mv < N; mv++) {
+            int do_swap = allow_swap && (rng_u01() < 0.20);
+            if (!do_swap) {
+                int i = (int)(rng_u64() % (uint64_t)N);
+                double *ri = &s->r[DIM*i];
+                double r_old[DIM], r_new[DIM];
+                for (int d = 0; d < DIM; d++) {
+                    r_old[d] = ri[d];
+                    r_new[d] = ri[d] + delta * (2.0 * rng_u01() - 1.0);
+                    if (r_new[d] >= L) r_new[d] -= L;
+                    else if (r_new[d] < 0.0) r_new[d] += L;
+                }
+                double e_old = particle_energy_mcnl(nl, s, p, i, r_old, s->sig[i], s->type[i]);
+                double e_new = particle_energy_mcnl(nl, s, p, i, r_new, s->sig[i], s->type[i]);
+                double dE = e_new - e_old;
+                (*disp_try)++; sw_dt++;
+                if (dE <= 0.0 || rng_u01() < exp(-beta * dE)) {
+                    for (int d = 0; d < DIM; d++) ri[d] = r_new[d];
+                    (*disp_acc)++; sw_da++;
+                    double dx = ri[0] - nl->rref[DIM*i]; if (dx > hL) dx -= L; else if (dx < -hL) dx += L;
+                    double dy = ri[1] - nl->rref[DIM*i+1]; if (dy > hL) dy -= L; else if (dy < -hL) dy += L;
+                    double d2 = dx*dx + dy*dy;
+#if DIM == 3
+                    double dz = ri[2] - nl->rref[DIM*i+2]; if (dz > hL) dz -= L; else if (dz < -hL) dz += L;
+                    d2 += dz*dz;
+#endif
+                    if (d2 > hs2) mcnl_build(nl, s, p);
+                }
+            } else {
+                int i = (int)(rng_u64() % (uint64_t)N);
+                int j = (int)(rng_u64() % (uint64_t)N);
+                if (i == j) continue;
+                double si = s->sig[i], sj = s->sig[j];
+                if (dsig_max > 0.0 && fabs(si - sj) > dsig_max) continue;
+                double dx = s->r[DIM*j] - s->r[DIM*i]; if (dx > hL) dx -= L; else if (dx < -hL) dx += L;
+                double dy = s->r[DIM*j+1] - s->r[DIM*i+1]; if (dy > hL) dy -= L; else if (dy < -hL) dy += L;
+                double r2 = dx*dx + dy*dy;
+#if DIM == 3
+                double dz = s->r[DIM*j+2] - s->r[DIM*i+2]; if (dz > hL) dz -= L; else if (dz < -hL) dz += L;
+                r2 += dz*dz;
+#endif
+                double sig_ij = 0.5 * (si + sj) * (1.0 - p->eps_nonadd * fabs(si - sj));
+                double fp;
+                double e_ij = pair_eval(p->pot, r2, sig_ij, 1.0, &fp);
+                double e_old = particle_energy_mcnl(nl, s, p, i, &s->r[DIM*i], si, 0)
+                             + particle_energy_mcnl(nl, s, p, j, &s->r[DIM*j], sj, 0) - e_ij;
+                s->sig[i] = sj; s->sig[j] = si;
+                double e_new = particle_energy_mcnl(nl, s, p, i, &s->r[DIM*i], sj, 0)
+                             + particle_energy_mcnl(nl, s, p, j, &s->r[DIM*j], si, 0) - e_ij;
+                double dE = e_new - e_old;
+                (*swap_try)++;
+                if (dE <= 0.0 || rng_u01() < exp(-beta * dE)) {
+                    (*swap_acc)++;
+                } else {
+                    s->sig[i] = si; s->sig[j] = sj;
+                }
+            }
+        }
+        if (sw < adapt_sweeps && sw_dt > 0) {
+            double acc = (double)sw_da / sw_dt;
+            if (acc > 0.50) delta = fmin(delta * 1.15, 0.45 * p->L);
+            else if (acc < 0.30) delta = fmax(delta * 0.85, 1e-4);
+        }
+    }
+    *delta_io = delta;
+}
+
+static void run_mc_fast(State *s, const Params *p, double *disp_acc_out, double *swap_acc_out) {
+    double skin = (p->Tp < 0.2) ? 0.65 : 0.85;
+    MCNList nl;
+    mcnl_init(&nl, s->N, p->max_rc, skin);
+    mcnl_build(&nl, s, p);
+    long long dt = 0, da = 0, st = 0, sa = 0;
+    if (p->pre_eq == 1) {
+        double dh = 0.25;
+        run_mc_mcnl_sweeps(&nl, s, p, fmax(2.0, p->Tp), 300, &dh, 300, p->dsig_max, &dt, &da, &st, &sa);
+        if (p->Tp < 0.20) {
+            double dm = 0.14;
+            run_mc_mcnl_sweeps(&nl, s, p, 0.14, 1000, &dm, 300, p->dsig_max, &dt, &da, &st, &sa);
+        }
+    } else if (p->pre_eq == 2) {
+        /* Cold start (below Tp=0.08) for equilibration bracketing */
+        double dh = 0.25;
+        run_mc_mcnl_sweeps(&nl, s, p, 2.0, 300, &dh, 300, p->dsig_max, &dt, &da, &st, &sa);
+        double dm = 0.14;
+        run_mc_mcnl_sweeps(&nl, s, p, 0.14, 1000, &dm, 300, p->dsig_max, &dt, &da, &st, &sa);
+        double dc = 0.08;
+        run_mc_mcnl_sweeps(&nl, s, p, 0.05, 25000, &dc, 500, p->dsig_max, &dt, &da, &st, &sa);
+    }
+    dt = 0; da = 0; st = 0; sa = 0;
+    double delta = (p->Tp < 0.2) ? 0.09 : 0.18;
+    int adapt_n = (p->mc_sweeps < 2500) ? (p->mc_sweeps / 5) : 500;
+    run_mc_mcnl_sweeps(&nl, s, p, p->Tp, p->mc_sweeps, &delta, adapt_n, p->dsig_max, &dt, &da, &st, &sa);
+    *disp_acc_out = dt ? (double)da / dt : 0.0;
+    *swap_acc_out = st ? (double)sa / st : 0.0;
+    mcnl_free(&nl);
+}
+
+static double calc_Fs_g0(const double *r0, const double *r1, int N, double L, double qval) {
+    double hL = 0.5 * L;
+    double mean[DIM] = {0};
+    double *dr = (double*)malloc((size_t)DIM * N * sizeof(double));
+    for (int i = 0; i < N; i++) {
+        for (int d = 0; d < DIM; d++) {
+            double a = r1[DIM*i + d] - r0[DIM*i + d];
+            if (a > hL) a -= L; else if (a < -hL) a += L;
+            dr[DIM*i + d] = a; mean[d] += a;
+        }
+    }
+    for (int d = 0; d < DIM; d++) mean[d] /= N;
+    double sum = 0.0;
+    for (int i = 0; i < N; i++) {
+        for (int d = 0; d < DIM; d++) sum += cos(qval * (dr[DIM*i + d] - mean[d]));
+    }
+    free(dr);
+    return sum / (DIM * N);
+}
+
 /* Optional NVT Langevin MD equilibration (very fast for KA-LJ in 2D/3D) */
 static void run_langevin_md(State *s, const Params *p) {
     int N = s->N, nd = DIM * N;
@@ -2129,15 +2459,30 @@ static int run_self_test(Params *p) {
     build_hessian_pairs(&s, p, 1);
     double lam0 = lowest_eig_lanczos(&s, vx, 80);
 
-    printf("# grad_fd_err=%.3e sxy_fd_err=%.3e cell_f_err=%.3e cell_U_err=%.3e\n",
-           fd_err, sxy_err, cell_err, U_cell_err);
+    /* Verify fast Verlet-MC particle energy matches particle_energy to machine precision */
+    s.gamma = 0.0;
+    build_cells(&s, p);
+    MCNList mcnl_t;
+    mcnl_init(&mcnl_t, N, p->max_rc, 0.55);
+    mcnl_build(&mcnl_t, &s, p);
+    double mcnl_err = 0.0;
+    for (int i = 0; i < N; i++) {
+        double e1 = particle_energy(&s, p, i, &s.r[DIM*i], s.sig[i], s.type[i]);
+        double e2 = particle_energy_mcnl(&mcnl_t, &s, p, i, &s.r[DIM*i], s.sig[i], s.type[i]);
+        double e = fabs(e1 - e2);
+        if (e > mcnl_err) mcnl_err = e;
+    }
+    mcnl_free(&mcnl_t);
+
+    printf("# grad_fd_err=%.3e sxy_fd_err=%.3e cell_f_err=%.3e cell_U_err=%.3e mcnl_err=%.3e\n",
+           fd_err, sxy_err, cell_err, U_cell_err, mcnl_err);
     printf("# hess_fd_err=%.3e tau_fd_err=%.3e (an=%.4f fd=%.4f) kap_fd_err=%.3e (an=%.4f fd=%.4f)\n",
            hess_err, tau_err, tau_an, tau_fd, kap_err, kap_an, kap_fd);
     printf("# quench_fmax=%.3e lam0=%.6e muA=%.4f press=%.4f\n", fm, lam0, s.muA, s.press);
 
     free(vx); free(hy); free(fp_v);
     state_free(&s);
-    int bad = (fd_err > 1e-6 || sxy_err > 1e-6 || cell_err > 1e-11 || hess_err > 1e-5 || tau_err > 1e-3 || kap_err > 1e-5);
+    int bad = (fd_err > 1e-6 || sxy_err > 1e-6 || cell_err > 1e-11 || mcnl_err > 1e-11 || hess_err > 1e-5 || tau_err > 1e-3 || kap_err > 1e-5);
     printf("# SELF-TEST %s\n", bad ? "FAILED" : "PASSED");
     return bad;
 }
@@ -2197,6 +2542,10 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--lbfgs-m") && i+1 < argc) p.lbfgs_m = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--lbfgs-max") && i+1 < argc) p.lbfgs_max = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--eig-k") && i+1 < argc) p.eig_k = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--mc-fast") && i+1 < argc) p.mc_fast = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--pre-eq") && i+1 < argc) p.pre_eq = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--dsig-max") && i+1 < argc) p.dsig_max = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--eq-diag") && i+1 < argc) p.eq_diag = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--self-test")) p.self_test = 1;
         else if (!strcmp(argv[i], "--help")) { print_usage(); return 0; }
         else { fprintf(stderr, "Unknown arg: %s\n", argv[i]); return 1; }
@@ -2229,10 +2578,89 @@ int main(int argc, char **argv) {
     p.max_gamma_cell = p.x_max + 0.02;
     if (p.max_gamma_cell > 0.5) p.max_gamma_cell = 0.5;
 
-    printf("# DIM=%d N=%d pot=%d rho=%.6f L=%.6f Tp=%.6f mc=%d swap=%d md=%d dt=%.5f md_steps=%d\n",
-           DIM, p.N, p.pot, p.rho, p.L, p.Tp, p.mc_sweeps, p.swap_mode, p.use_md, p.md_dt, p.md_steps);
+    printf("# DIM=%d N=%d pot=%d rho=%.6f L=%.6f Tp=%.6f mc=%d swap=%d md=%d dt=%.5f md_steps=%d mc_fast=%d pre_eq=%d dsig_max=%.2f\n",
+           DIM, p.N, p.pot, p.rho, p.L, p.Tp, p.mc_sweeps, p.swap_mode, p.use_md, p.md_dt, p.md_steps, p.mc_fast, p.pre_eq, p.dsig_max);
     printf("# ftol=%.2e h0=%.6e hmin=%.6e xmax=%.6f check_every=%d work_tol=%.2e back_dr=%.2e back_dU=%.2e rc=%.4f nonadd=%.3f\n",
            p.ftol, p.h0, p.h_min, p.x_max, p.check_every, p.diag_dU_work, p.back_tol_dr, p.back_tol_dU, p.rc_factor, p.eps_nonadd);
+    if (p.eq_diag) {
+        int all_t[] = {200, 500, 1000, 2000, 4000, 8000, 15000, 25000, 50000, 100000};
+        int nt = 10;
+        while (nt > 0 && all_t[nt-1] > p.mc_sweeps) nt--;
+        if (nt == 0 || all_t[nt-1] < p.mc_sweeps) { all_t[nt++] = p.mc_sweeps; }
+        double *eliq = (double*)calloc((size_t)nt * p.samples, sizeof(double));
+        double *eis  = (double*)calloc((size_t)nt * p.samples, sizeof(double));
+        double *Fs   = (double*)calloc((size_t)nt * p.samples, sizeof(double));
+        double *rref = (double*)malloc((size_t)DIM * p.N * sizeof(double));
+        State s, sq; state_alloc(&s, p.N); state_alloc(&sq, p.N);
+        setup_cells(&s, &p); setup_cells(&sq, &p);
+        double skin = (p.Tp < 0.2) ? 0.65 : 0.85;
+        MCNList nl; mcnl_init(&nl, p.N, p.max_rc, skin);
+        clock_t t0 = clock();
+        for (int m = 0; m < p.samples; m++) {
+            uint64_t sd = (uint64_t)p.seed_base * 1000003ULL + (uint64_t)m * 999983ULL + (uint64_t)p.N * 131ULL + (uint64_t)p.pot * 97ULL;
+            rng_seed(sd);
+            init_config(&s, &p);
+            mcnl_build(&nl, &s, &p);
+            long long dt=0, da=0, st=0, sa=0;
+            if (p.pre_eq == 1) {
+                double dh = 0.25;
+                run_mc_mcnl_sweeps(&nl, &s, &p, fmax(2.0, p.Tp), 300, &dh, 300, p.dsig_max, &dt, &da, &st, &sa);
+                if (p.Tp < 0.20) {
+                    double dm = 0.14;
+                    run_mc_mcnl_sweeps(&nl, &s, &p, 0.14, 1000, &dm, 300, p.dsig_max, &dt, &da, &st, &sa);
+                }
+            } else if (p.pre_eq == 2) {
+                double dh = 0.25;
+                run_mc_mcnl_sweeps(&nl, &s, &p, 2.0, 300, &dh, 300, p.dsig_max, &dt, &da, &st, &sa);
+                double dm = 0.14;
+                run_mc_mcnl_sweeps(&nl, &s, &p, 0.14, 1000, &dm, 300, p.dsig_max, &dt, &da, &st, &sa);
+                double dc = 0.08;
+                run_mc_mcnl_sweeps(&nl, &s, &p, 0.05, 25000, &dc, 500, p.dsig_max, &dt, &da, &st, &sa);
+            }
+            memcpy(rref, s.r, (size_t)DIM * p.N * sizeof(double));
+            double delta = (p.Tp < 0.2) ? 0.09 : 0.18;
+            int cur = 0;
+            for (int ti = 0; ti < nt; ti++) {
+                int chunk = all_t[ti] - cur;
+                int adapt_n = (cur < 500) ? ((500 - cur < chunk) ? (500 - cur) : chunk) : 0;
+                run_mc_mcnl_sweeps(&nl, &s, &p, p.Tp, chunk, &delta, adapt_n, p.dsig_max, &dt, &da, &st, &sa);
+                cur = all_t[ti];
+                memcpy(sq.r, s.r, (size_t)DIM * p.N * sizeof(double));
+                memcpy(sq.sig, s.sig, (size_t)p.N * sizeof(double));
+                memcpy(sq.type, s.type, (size_t)p.N * sizeof(int));
+                sq.gamma = 0.0; sq.nl_valid = 0;
+                compute_forces(&sq, &p, 0);
+                eliq[ti*p.samples + m] = sq.U / p.N;
+                minimize_quench(&sq, &p, p.ftol);
+                compute_forces(&sq, &p, 0);
+                eis[ti*p.samples + m] = sq.U / p.N;
+                Fs[ti*p.samples + m] = calc_Fs_g0(rref, s.r, p.N, p.L, 2.0 * M_PI);
+            }
+        }
+        printf("sweeps e_liq se_eliq e_is se_eis d_eis_prev se_deis Fs_2pi\n");
+        for (int ti = 0; ti < nt; ti++) {
+            double ml=0, mi=0, mf=0, sl=0, si=0, md=0, sd=0;
+            for (int m = 0; m < p.samples; m++) { ml += eliq[ti*p.samples+m]; mi += eis[ti*p.samples+m]; mf += Fs[ti*p.samples+m]; }
+            ml /= p.samples; mi /= p.samples; mf /= p.samples;
+            for (int m = 0; m < p.samples; m++) {
+                double dl = eliq[ti*p.samples+m]-ml; sl += dl*dl;
+                double di = eis[ti*p.samples+m]-mi; si += di*di;
+            }
+            sl = (p.samples > 1) ? sqrt(sl/(p.samples*(p.samples-1))) : 0.0;
+            si = (p.samples > 1) ? sqrt(si/(p.samples*(p.samples-1))) : 0.0;
+            if (ti > 0) {
+                for (int m = 0; m < p.samples; m++) md += eis[ti*p.samples+m] - eis[(ti-1)*p.samples+m];
+                md /= p.samples;
+                for (int m = 0; m < p.samples; m++) { double dd = (eis[ti*p.samples+m] - eis[(ti-1)*p.samples+m]) - md; sd += dd*dd; }
+                sd = (p.samples > 1) ? sqrt(sd/(p.samples*(p.samples-1))) : 0.0;
+            }
+            printf("%d %.8f %.8f %.8f %.8f %.8f %.8f %.6f\n", all_t[ti], ml, sl, mi, si, md, sd, mf);
+        }
+        double elapsed = (double)(clock() - t0) / CLOCKS_PER_SEC;
+        printf("# ELAPSED_SEC=%.3f SAMPLES=%d\n", elapsed, p.samples);
+        mcnl_free(&nl); state_free(&s); state_free(&sq); free(eliq); free(eis); free(Fs); free(rref);
+        return 0;
+    }
     if (p.eig_check) {
         printf("sample dir found x1 e_is press sig0 dU_drop dsig_drop dr_max dr_l2 pr_inv irrev0_dU irrev0_dr d_back dU_back nsteps nbisect bw trig lam0 tau0 kap0 pr_v0 lam_90 lam_98 lam_995\n");
     } else {
@@ -2251,6 +2679,7 @@ int main(int argc, char **argv) {
         init_config(&s, &p);
         double dacc = 0.0, sacc = 0.0;
         if (p.use_md) run_langevin_md(&s, &p);
+        else if (p.mc_fast) run_mc_fast(&s, &p, &dacc, &sacc);
         else run_mc(&s, &p, &dacc, &sacc);
         s.nl_valid = 0;
         minimize_quench(&s, &p, p.ftol);
