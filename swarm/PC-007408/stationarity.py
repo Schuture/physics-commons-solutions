@@ -4,15 +4,19 @@ Implements a single pre-specified Heidelberger-Welch (1983) step-down equilibrat
 applied identically to every trajectory:
   - Test candidate burn-in start times t0 = f * T for f in (0.1, 0.2, 0.3, 0.4, 0.5),
     requiring minimum stationary window W = T - t0 >= 40000.
-  - Select the earliest t0 for which [t0, T] passes ALL criteria simultaneously on BOTH
-    droplet density rho(t) = n(t)/L and threshold-free spectral wavenumber k_mean(t):
+  - Select the earliest t0 for which [t0, T] passes ALL criteria on droplet density
+    rho(t) = n(t) / L:
       (i)  Heidelberger-Welch Cramer-von Mises (CvM) statistic <= 0.4614 (alpha = 0.05),
            using second-half Madras-Sokal (c = 5) long-run variance S_2(0).
       (ii) Autocorrelation-adjusted split-half |z| <= 1.96 (alpha = 0.05), using
            SE = max(SE_Sokal, SE_block_5) on each half.
-      (iii) Effective sample size N_eff = M / (2 * tau_int) >= 10 on both observables
+      (iii) Effective sample size N_eff = M / (2 * tau_int) >= 10
             and at least 15 droplet-count transitions in [t0, T].
   - If no candidate window passes, flag the trajectory as unconverged (pass = False).
+
+Note: The earlier unsmoothed spectral centroid k_mean / lam_k = 2*pi/<|k|> is retired
+because in 1D bulk conserved noise gives S_phi(k) ~ D/(r + kappa*k^2), making
+int |k| S_phi(k) dk logarithmically UV-divergent and biasing lam_k with D, dx, and dt.
 """
 import csv
 import gzip
@@ -116,7 +120,7 @@ def split_half_z(x, c=5.0, n_blocks=5):
 
 
 def test_window(ts, L, t0, t1=None, cvm_crit=CVM_CRIT_005, z_crit=1.96, neff_min=10.0, min_trans=15):
-    """Evaluate stationarity diagnostics on [t0, t1] for rho=n/L and k_mean."""
+    """Evaluate stationarity diagnostics on [t0, t1] for droplet density rho = n/L."""
     t = ts['t']
     if t1 is None:
         t1 = float(t[-1])
@@ -128,55 +132,45 @@ def test_window(ts, L, t0, t1=None, cvm_crit=CVM_CRIT_005, z_crit=1.96, neff_min
     dt_s = float(np.median(np.diff(t_sub)))
     n_arr = ts['n_drops'][mask]
     rho = n_arr / L
-    km = ts['k_mean'][mask]
     pol = ts['polar'][mask]
     n_trans = int(np.sum(np.diff(n_arr) != 0))
 
     cvm_rho, tau_rho = cvm_heidelberger_welch(rho)
-    cvm_k, tau_k = cvm_heidelberger_welch(km)
     z_rho = split_half_z(rho)
-    z_k = split_half_z(km)
-
     neff_rho = M / (2.0 * tau_rho)
-    neff_k = M / (2.0 * tau_k)
 
     s0_rho, _, _ = long_run_var_sokal(rho)
     se_rho_sokal = float(np.sqrt(s0_rho / M))
     se_rho_blk = block_se(rho, n_blocks=10)
     se_rho = max(se_rho_sokal, se_rho_blk)
-
-    s0_k, _, _ = long_run_var_sokal(km)
-    se_k = max(float(np.sqrt(s0_k / M)), block_se(km, n_blocks=10))
     se_pol = max(float(np.sqrt(long_run_var_sokal(pol)[0] / M)), block_se(pol, n_blocks=10))
 
     passed = (
-        cvm_rho <= cvm_crit and cvm_k <= cvm_crit and
-        abs(z_rho) <= z_crit and abs(z_k) <= z_crit and
-        neff_rho >= neff_min and neff_k >= neff_min and
+        cvm_rho <= cvm_crit and
+        abs(z_rho) <= z_crit and
+        neff_rho >= neff_min and
         n_trans >= min_trans
     )
     mean_n = float(n_arr.mean())
     std_n = float(n_arr.std(ddof=0))
     mean_rho = float(rho.mean())
-    mean_k = float(km.mean())
+    fano_n = float((std_n ** 2) / mean_n) if mean_n > 0 else float(np.nan)
     vals, cnts = np.unique(n_arr.astype(int), return_counts=True)
     hist = {str(int(v)): int(c) for v, c in zip(vals, cnts)}
     return {
         'pass': bool(passed),
         't0': float(t0), 't1': float(t1), 'W': float(t1 - t0), 'M': M,
-        'mean_n': mean_n, 'se_n': float(se_rho * L), 'std_n': std_n,
+        'mean_n': mean_n, 'se_n': float(se_rho * L), 'std_n': std_n, 'fano_n': fano_n,
         'rho_n': mean_rho, 'se_rho_n': se_rho,
         'se_rho_sokal': se_rho_sokal, 'se_rho_blk': se_rho_blk,
         'lam_inv_rho': float(L / mean_n) if mean_n > 0 else float(np.inf),
-        'k_mean': mean_k, 'se_k_mean': se_k,
-        'lam_k': float(2.0 * np.pi / mean_k) if mean_k > 0 else float(np.inf),
         'mean_pol': float(pol.mean()), 'se_pol': se_pol,
         'mean_abspol': float(np.abs(pol).mean()),
         'n_trans': n_trans,
-        'cvm_rho': float(cvm_rho), 'cvm_k': float(cvm_k),
-        'z_rho': float(z_rho), 'z_k': float(z_k),
-        'tau_rho_phys': float(tau_rho * dt_s), 'tau_k_phys': float(tau_k * dt_s),
-        'neff_rho': float(neff_rho), 'neff_k': float(neff_k),
+        'cvm_rho': float(cvm_rho),
+        'z_rho': float(z_rho),
+        'tau_rho_phys': float(tau_rho * dt_s),
+        'neff_rho': float(neff_rho),
         'max_drift_phi': float(np.max(np.abs(ts['mean_phi']))),
         'max_drift_psi': float(np.max(np.abs(ts['mean_psi']))),
         'hist': hist,
