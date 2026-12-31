@@ -134,18 +134,19 @@ def main():
     axes[0].set_xlabel(r'Dipole amplitude $D \times 10^3$')
     axes[0].set_title('CatWISE2020 Dipole Vector Amplitudes'); axes[0].legend(fontsize=7.2); axes[0].grid(alpha=0.3)
 
-    # Panel B: Significance bars for point-cleaned variants AND marginalized uncertainty models!
-    mc_fid = res['contamination_uncertainty_marginalized']['fiducial_nonAGN_sdss_cal']['scenarios']
-    mc_deb = res['contamination_uncertainty_marginalized']['fiducial_nonAGN_debiased_dipole']['scenarios']
-    mc_lowz = res['contamination_uncertainty_marginalized']['lowz_only_gal_2p5pct']['scenarios']
+    # Panel B: Significance bars for point-cleaned variants AND Gaia-stratified 13.03% marginalized models!
+    mc_1p = res['contamination_uncertainty_marginalized']['strat_singlepop_13pct_ggal_noqso']['scenarios']
+    mc_1p_cf = res['contamination_uncertainty_marginalized']['strat_singlepop_13pct_puremorph_cf05']['scenarios']
+    mc_2p = res['contamination_uncertainty_marginalized']['strat_twopop_13pct_zsplit_ggal_hizLCDM']['scenarios']
+    mc_2p_cf = res['contamination_uncertainty_marginalized']['strat_twopop_13pct_zsplit_cf05_hizLCDM']['scenarios']
     bar_items = [
         ('Baseline', lambda sn: res['pvalues']['baseline_ecl_MD']['S0']['sigma'] if sn == 'S0' else res['pvalues']['baseline_ecl_MD']['Bashir25_C3cal'][sn]['sigma']),
         ('Cleaned\n(non-AGN)', lambda sn: res['pvalues']['sub_unbiased_pur_nonAGN_reEcl']['S0']['sigma'] if sn == 'S0' else res['pvalues']['sub_unbiased_pur_nonAGN_reEcl']['Bashir25_C3cal'][sn]['sigma']),
-        ('Debiased\n(non-AGN)', lambda sn: res['pvalues']['sub_unbiased_debiased_nonAGN_ov_reEcl']['S0']['sigma'] if sn == 'S0' else res['pvalues']['sub_unbiased_debiased_nonAGN_ov_reEcl']['Bashir25_C3cal'][sn]['sigma']),
-        ('Marg. fid.\n$p_{\\mathrm{marg}}$', lambda sn: mc_fid['S0' if sn == 'S0' else 'B25_' + sn]['sigma_marg']),
-        ('Marg. fid.\n$p_{\\mathrm{fwd}}$', lambda sn: mc_fid['S0' if sn == 'S0' else 'B25_' + sn]['sigma_fwd']),
-        ('Marg. low-z\n$p_{\\mathrm{marg}}$', lambda sn: mc_lowz['S0' if sn == 'S0' else 'B25_' + sn]['sigma_marg']),
-        ('Marg. deb.\n$p_{\\mathrm{marg}}$', lambda sn: mc_deb['S0' if sn == 'S0' else 'B25_' + sn]['sigma_marg']),
+        ('13% 1-pop\n(ggal)', lambda sn: mc_1p['S0' if sn == 'S0' else 'B25_' + sn]['sigma_marg']),
+        ('13% 1-pop\n(cf05)', lambda sn: mc_1p_cf['S0' if sn == 'S0' else 'B25_' + sn]['sigma_marg']),
+        ('13% 2-pop\n(ggal+hi-z)', lambda sn: mc_2p['S0' if sn == 'S0' else 'B25_' + sn]['sigma_marg']),
+        ('13% 2-pop\n(cf05+hi-z)', lambda sn: mc_2p_cf['S0' if sn == 'S0' else 'B25_' + sn]['sigma_marg']),
+        ('13% 2-pop\n$p_{\\mathrm{fwd}}$', lambda sn: mc_2p['S0' if sn == 'S0' else 'B25_' + sn]['sigma_fwd']),
     ]
     xp = np.arange(len(bar_items))
     w = 0.2
@@ -159,10 +160,11 @@ def main():
         axes[1].bar(xp + (j - 1.5) * w, sigs, width=w, color=col, label=slbl)
     axes[1].axhline(3.0, color='black', ls=':', lw=0.8, alpha=0.6)
     axes[1].axhline(2.0, color='gray', ls=':', lw=0.8, alpha=0.5)
-    axes[1].set_xticks(xp); axes[1].set_xticklabels([x[0] for x in bar_items], fontsize=7.3)
+    axes[1].set_xticks(xp); axes[1].set_xticklabels([x[0] for x in bar_items], fontsize=7.1)
+    axes[1].set_ylim(0, 5.85)
     axes[1].set_ylabel(r'One-sided Gaussian significance [$\sigma$]')
     axes[1].set_title(r'CMB-Kinematic-Null Significance (Cleaned & Marginalized)')
-    axes[1].legend(fontsize=7.0); axes[1].grid(axis='y', alpha=0.3)
+    axes[1].legend(fontsize=6.9, loc='upper center', ncol=2, frameon=True, framealpha=0.92); axes[1].grid(axis='y', alpha=0.3)
     fig.tight_layout()
     fig.savefig(os.path.join(d, 'figures', 'dipole_and_significance.png'), dpi=160)
     plt.close(fig)

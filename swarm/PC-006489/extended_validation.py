@@ -342,11 +342,11 @@ def eval_marginalized_and_posterior(D_base, D_kin, C_sn_unit, C_clus, N_tot, fsk
     Dc_amp = np.linalg.norm(Dc, axis=1)
 
     # 1. Exact 2D grid + IS tail for conditional p_cond(theta)
-    r_grid = np.linspace(max(1e-5, float(np.min(Dc_amp)) * 0.99), float(np.max(Dc_amp)) * 1.01, 50)
+    r_grid = np.linspace(max(1e-5, float(np.min(Dc_amp)) * 0.99), float(np.max(Dc_amp)) * 1.01, 45)
     f_lo, f_hi = float(np.min(f_tot)), float(np.max(f_tot))
     f_grid = np.linspace(f_lo - 1e-6, f_hi + 1e-6, 4) if (f_hi - f_lo) > 1e-9 else np.array([f_lo])
     logp_grid = np.empty((len(r_grid), len(f_grid)), dtype=np.float64)
-    n_gmc = 600_000
+    n_gmc = 500_000
     for jf, fv in enumerate(f_grid):
         c_sn = 4.0 * np.pi * fsky / ((1.0 - fv) * N_tot)
         C_jf = C_clus + c_sn * C_sn_unit
@@ -354,7 +354,7 @@ def eval_marginalized_and_posterior(D_base, D_kin, C_sn_unit, C_clus, N_tot, fsk
         amps = np.sort(np.linalg.norm(mu[None, :] + rng.standard_normal((n_gmc, 3)) @ L_jf.T, axis=1))
         n_excs = n_gmc - np.searchsorted(amps, r_grid, side='left')
         for ir, rv in enumerate(r_grid):
-            pv = (n_excs[ir] / n_gmc) if n_excs[ir] >= 100 else exact_sphere_tail_is(rv, mu, C_jf, n_is=120_000, rng=rng)
+            pv = (n_excs[ir] / n_gmc) if n_excs[ir] >= 100 else exact_sphere_tail_is(rv, mu, C_jf, n_is=80_000, rng=rng)
             logp_grid[ir, jf] = np.log(max(pv, 1e-300))
     if len(f_grid) == 1:
         p_cond = np.exp(np.interp(Dc_amp, r_grid, logp_grid[:, 0]))
@@ -369,8 +369,8 @@ def eval_marginalized_and_posterior(D_base, D_kin, C_sn_unit, C_clus, N_tot, fsk
     D_mock = (1.0 - f_tot)[:, None] * Dq + D_cont
     n_fwd = int(np.sum(np.linalg.norm(D_mock, axis=1) >= D_obs_amp))
     p_fwd = float(n_fwd / M) if n_fwd >= 50 else float(np.mean([
-        exact_sphere_tail_is(D_obs_amp, (1.0 - f_tot[k]) * mu + D_cont[k], ((1.0 - f_tot[k]) ** 2) * C_all[k], n_is=15_000, rng=rng)
-        for k in range(min(1500, M))
+        exact_sphere_tail_is(D_obs_amp, (1.0 - f_tot[k]) * mu + D_cont[k], ((1.0 - f_tot[k]) ** 2) * C_all[k], n_is=10_000, rng=rng)
+        for k in range(min(400, M))
     ]))
 
     # 3. Exact 3D vector chi2 & exact Bayesian posterior weights w_k proportional to p(D_obs | H0, theta_k)
@@ -419,7 +419,18 @@ def main():
     N_tot = float(np.sum(maps['counts_raw'][good]))
 
     # 1. All-sky out-of-footprint SDSS+CatWISE+Gaia validation & LCDM n_gal(z)
+    #    Preserve cached all-sky SDSS validation if raw catalogs are not present locally.
+    ext_json_path = os.path.join(out_dir, 'extended_validation_results.json')
+    prev_allsky = None
+    if os.path.exists(ext_json_path):
+        try:
+            prev_allsky = json.load(open(ext_json_path)).get('allsky_sdss_gaia_validation')
+        except Exception:
+            prev_allsky = None
     allsky = run_allsky_sdss_gaia_validation('.tmp/ext')
+    if allsky is None and prev_allsky is not None:
+        allsky = prev_allsky
+        print('Loaded preserved allsky_sdss_gaia_validation from existing extended_validation_results.json', flush=True)
     if allsky is not None:
         print('=== ALL-SKY OUT-OF-FOOTPRINT SDSS DR16 x CATWISE x GAIA VALIDATION ===', flush=True)
         print(f"Non-S82 matched: {allsky['n_cw_sdss_allsky_nonS82']} (Gaia<=0.6\": {allsky['n_gaia_matched_06']}, North={allsky['n_north']}, South={allsky['n_south']})")
@@ -447,8 +458,8 @@ def main():
 
     D_base = np.array(res['dipole_refits']['baseline_ecl_MD']['D_vec'])
     D_kin = kinematic_dipole_vec(x=1.7, alpha=1.26)
-    # High-z galaxy kinematic dipole (measured alpha_gal ~ 1.21, x ~ 1.7 -> 7.10e-3; also test x=1.46 -> 6.45e-3)
-    D_kin_hizgal = kinematic_dipole_vec(x=1.7, alpha=1.21)
+    # High-z galaxy kinematic dipole using completeness-corrected Stripe 82 x_gal=1.624, alpha_gal=1.217 -> 6.91e-3
+    D_kin_hizgal = kinematic_dipole_vec(x=1.624, alpha=1.217)
     D1_hiz_rms = allsky['lcdm_clustering_dipoles_from_nz']['s82_gaia_unmatched_nonAGN_b1p5']['D1_clus_rms_RSD'] if allsky else 3.61252e-3
 
     fit_a = fit_dipole_lstsq(maps['counts_ast5_net'].astype(float), mask64)
@@ -457,9 +468,18 @@ def main():
     fit_l = fit_dipole_lstsq(maps['counts_local_2mrs'].astype(float), mask64)
     f_s_lo = float(np.sum(maps['counts_ast5_net'][good]) / N_tot)
     f_g_lo = res['meta']['galaxy_floors']['f_gal_floor_ggal_noqso_strict_nonAGN']
-    f_g_hi = res['meta']['galaxy_floors']['f_gal_s82_spec_strict_nonAGN']
+    f_g_unstrat = res['meta']['galaxy_floors']['f_gal_s82_spec_strict_nonAGN']
     f_cf_lo = res['meta']['galaxy_floors']['f_gal_floor_cf_puregal_05_nonAGN']
     f_loc = float(np.sum(maps['counts_local_2mrs'][good]) / N_tot)
+
+    # Exact Gaia-stratified Stripe 82 upper limits (51.38% matched * 133/6761 + 48.62% unmatched * 447/1808 = 13.030%)
+    f_mat_sky = float(res['census']['gaia_matched_06_nearest']['frac'])
+    f_unm_sky = float(res['census']['gaia_unmatched_06_nearest']['frac'])
+    gm = res['sdss_s82_calibration']['at_0p6_arcsec']['gaia_matched']
+    gu = res['sdss_s82_calibration']['at_0p6_arcsec']['gaia_unmatched']
+    f_g_hi = float(f_mat_sky * (gm['gal_nonAGN'] / gm['n_spec']) + f_unm_sky * (gu['gal_nonAGN'] / gu['n_spec']))
+    f_g_loz_hi = float(f_mat_sky * (gm['n_puregal_z_lt_0p3'] / gm['n_spec']) + f_unm_sky * (gu['n_puregal_z_lt_0p3'] / gu['n_spec']))
+    f_g_hiz_hi = float(f_g_hi - f_g_loz_hi)
 
     D_s_v, c_Ds = fit_a['D_vec'], fit_a['cov_D']
     D_g_v, c_Dg = fit_g['D_vec'], fit_g['cov_D']
@@ -490,67 +510,77 @@ def main():
             done += k
         return out_
 
-    # Construct 7 prior/physical sensitivity models
+    # Construct 11 Gaia-stratified (13.03%) prior/physical sensitivity models + legacy 6.77% anchor
     models_spec = {}
 
-    # A. Uniform fiducial (anchor)
+    # 1. Stratified single-pop 13.03% Uniform (shared ggal_noqso dipole)
     fs = rng.uniform(f_s_lo, 0.005, M)
     fg = rng.uniform(f_g_lo, f_g_hi, M)
     Ds = rng.multivariate_normal(D_s_v, c_Ds, size=M)
     Dg = rng.multivariate_normal(D_g_v, c_Dg, size=M)
-    models_spec['uniform_fiducial'] = (fs + fg + f_loc, fs[:, None] * Ds + fg[:, None] * Dg + (f_loc * D_l_v)[None, :])
+    models_spec['strat_1pop_13pct_uniform'] = (fs + fg + f_loc, fs[:, None] * Ds + fg[:, None] * Dg + (f_loc * D_l_v)[None, :])
 
-    # B. Log-uniform (Jeffreys) prior over identical bounds
+    # 2. Stratified single-pop 13.03% Log-uniform (Jeffreys)
     fs_lu = np.exp(rng.uniform(np.log(f_s_lo), np.log(0.005), M))
     fg_lu = np.exp(rng.uniform(np.log(f_g_lo), np.log(f_g_hi), M))
-    models_spec['log_uniform_jeffreys'] = (fs_lu + fg_lu + f_loc, fs_lu[:, None] * Ds + fg_lu[:, None] * Dg + (f_loc * D_l_v)[None, :])
+    models_spec['strat_1pop_13pct_log_uniform'] = (fs_lu + fg_lu + f_loc, fs_lu[:, None] * Ds + fg_lu[:, None] * Dg + (f_loc * D_l_v)[None, :])
 
-    # C. Floor-peaked triangular prior (mode at identified floors, tapering linearly to 0 at ceiling)
+    # 3. Stratified single-pop 13.03% Floor-peaked triangular
     fs_tr = rng.triangular(f_s_lo, f_s_lo, 0.005, M)
     fg_tr = rng.triangular(f_g_lo, f_g_lo, f_g_hi, M)
-    models_spec['triangular_floor_peaked'] = (fs_tr + fg_tr + f_loc, fs_tr[:, None] * Ds + fg_tr[:, None] * Dg + (f_loc * D_l_v)[None, :])
+    models_spec['strat_1pop_13pct_triangular'] = (fs_tr + fg_tr + f_loc, fs_tr[:, None] * Ds + fg_tr[:, None] * Dg + (f_loc * D_l_v)[None, :])
 
-    # D. Stripe-82-anchored truncated Gaussian (centered at S82 spec star=0.27%+-0.12%, confirmed nonAGN gal=4.06%+-1.5%)
-    fs_tn = trunc_norm(0.00268, 0.0012, f_s_lo, 0.005, M, rng)
-    fg_tn = trunc_norm(0.0406, 0.015, f_g_lo, f_g_hi, M, rng)
-    models_spec['s82_anchored_truncnorm'] = (fs_tn + fg_tn + f_loc, fs_tn[:, None] * Ds + fg_tn[:, None] * Dg + (f_loc * D_l_v)[None, :])
+    # 4. Stratified single-pop 13.03% S82-anchored truncated Gaussian (centered at stratified midpoint 8.5%+-3.0%, stars 0.35%+-0.12%)
+    fs_tn = trunc_norm(0.00348, 0.0012, f_s_lo, 0.005, M, rng)
+    fg_tn = trunc_norm(0.085, 0.030, f_g_lo, f_g_hi, M, rng)
+    models_spec['strat_1pop_13pct_truncnorm'] = (fs_tn + fg_tn + f_loc, fs_tn[:, None] * Ds + fg_tn[:, None] * Dg + (f_loc * D_l_v)[None, :])
 
-    # E. Physical two-population galaxy model:
-    #    low-z (z<0.3): f_g,lowz in [0.310%, 2.50%] with empirical D_ggal_noqso
-    #    high-z (z>=0.3): f_g,hiz in [0%, 4.50%] with physical D_kin,gal + LCDM clustering dipole N(0, D1_hiz_rms^2/3 I)
-    fg_loz = rng.uniform(f_g_lo, 0.025, M)
-    fg_hiz = rng.uniform(0.0, 0.045, M)
+    # 5. Stratified single-pop 13.03% Pure-morphology cf_puregal_05 (aligned dipole stress test)
+    fg_cf = rng.uniform(f_cf_lo, f_g_hi, M)
+    Dcf = rng.multivariate_normal(D_cf_v, c_Dcf, size=M)
+    models_spec['strat_1pop_13pct_puremorph_cf05'] = (fs + fg_cf + f_loc, fs[:, None] * Ds + fg_cf[:, None] * Dcf + (f_loc * D_l_v)[None, :])
+
+    # 6. Stratified single-pop 13.03% Isotropic unknown-direction unseen contaminants (at empirical low-z amplitude)
+    Ds_iso = np.linalg.norm(Ds, axis=1)[:, None] * sample_isotropic_unit(M, rng)
+    Dg_iso = np.linalg.norm(Dg, axis=1)[:, None] * sample_isotropic_unit(M, rng)
+    D_id_fixed = f_s_lo * Ds + f_g_lo * Dg + (f_loc * D_l_v)[None, :]
+    models_spec['strat_1pop_13pct_iso_unseen'] = (
+        fs + fg + f_loc,
+        D_id_fixed + (fs - f_s_lo)[:, None] * Ds_iso + (fg - f_g_lo)[:, None] * Dg_iso
+    )
+
+    # 7. Stratified physical two-population 13.03% (z<0.3 up to 3.29% w/ ggal_noqso + z>=0.3 up to 9.74% w/ high-z LCDM+kin)
+    fg_loz = rng.uniform(f_g_lo, f_g_loz_hi, M)
+    fg_hiz = rng.uniform(0.0, f_g_hiz_hi, M)
     Dg_hiz = D_kin_hizgal[None, :] + rng.normal(0.0, D1_hiz_rms / np.sqrt(3.0), size=(M, 3))
-    models_spec['physical_two_pop_gal'] = (
+    models_spec['strat_2pop_13pct_ggal_hizLCDM'] = (
         fs + fg_loz + fg_hiz + f_loc,
         fs[:, None] * Ds + fg_loz[:, None] * Dg + fg_hiz[:, None] * Dg_hiz + (f_loc * D_l_v)[None, :]
     )
 
-    # F. Isotropic unknown-direction unseen contaminants (identified fixed at measured vectors; unseen isotropic at empirical amplitudes!)
-    df_s = fs - f_s_lo
-    df_g = fg - f_g_lo
-    Ds_iso = np.linalg.norm(Ds, axis=1)[:, None] * sample_isotropic_unit(M, rng)
-    Dg_iso = np.linalg.norm(Dg, axis=1)[:, None] * sample_isotropic_unit(M, rng)
-    D_id_fixed = f_s_lo * Ds + f_g_lo * Dg + (f_loc * D_l_v)[None, :]
-    models_spec['isotropic_unseen_emp_amp'] = (
-        fs + fg + f_loc,
-        D_id_fixed + df_s[:, None] * Ds_iso + df_g[:, None] * Dg_iso
+    # 8. Stratified physical two-population 13.03% with cf_puregal_05 for low-z (z<0.3 up to 3.29%) + high-z LCDM+kin (9.74%)
+    fg_loz_cf = rng.uniform(f_cf_lo, f_g_loz_hi, M)
+    models_spec['strat_2pop_13pct_cf05_hizLCDM'] = (
+        fs + fg_loz_cf + fg_hiz + f_loc,
+        fs[:, None] * Ds + fg_loz_cf[:, None] * Dcf + fg_hiz[:, None] * Dg_hiz + (f_loc * D_l_v)[None, :]
     )
 
-    # G. Isotropic unseen stars & low-z galaxies + physical high-z galaxies
-    df_gloz = fg_loz - f_g_lo
-    models_spec['isotropic_unseen_2pop_phys'] = (
+    # 9. Stratified physical two-population 13.03% with isotropic unseen low-z + high-z LCDM+kin
+    models_spec['strat_2pop_13pct_iso_loz_hizLCDM'] = (
         fs + fg_loz + fg_hiz + f_loc,
-        D_id_fixed + df_s[:, None] * Ds_iso + df_gloz[:, None] * Dg_iso + fg_hiz[:, None] * Dg_hiz
+        D_id_fixed + (fs - f_s_lo)[:, None] * Ds_iso + (fg_loz - f_g_lo)[:, None] * Dg_iso + fg_hiz[:, None] * Dg_hiz
     )
 
-    # H. Pure-morphology cf_puregal_05 uniform fiducial (for direct posterior-predictive comparison!)
-    fg_cf = rng.uniform(f_cf_lo, f_g_hi, M)
-    Dcf = rng.multivariate_normal(D_cf_v, c_Dcf, size=M)
-    models_spec['puremorph_cf05_uniform'] = (
-        fs + fg_cf + f_loc,
-        fs[:, None] * Ds + fg_cf[:, None] * Dcf + (f_loc * D_l_v)[None, :]
+    # 10. High-z systematic dipole stress test: low-z 3.29% ggal_noqso + high-z 9.74% with inflated 20e-3 isotropic RMS dipole
+    Dg_hiz_sys20 = D_kin_hizgal[None, :] + rng.normal(0.0, 0.020 / np.sqrt(3.0), size=(M, 3))
+    models_spec['strat_2pop_13pct_hiz_sys20e3_iso'] = (
+        fs + fg_loz + fg_hiz + f_loc,
+        fs[:, None] * Ds + fg_loz[:, None] * Dg + fg_hiz[:, None] * Dg_hiz_sys20 + (f_loc * D_l_v)[None, :]
     )
+
+    # 11. Legacy unstratified 6.77% uniform anchor (Round 1 reference)
+    fg_leg = rng.uniform(f_g_lo, f_g_unstrat, M)
+    models_spec['legacy_unstrat_6p77pct_uniform'] = (fs + fg_leg + f_loc, fs[:, None] * Ds + fg_leg[:, None] * Dg + (f_loc * D_l_v)[None, :])
 
     print('\n=== EXTENDED MARGINALIZED & POSTERIOR-PREDICTIVE SENSITIVITY ===', flush=True)
     sens_out = {}
@@ -617,14 +647,15 @@ def main():
 
     # Panel B: Marginalized p_marg vs posterior-predictive p_post vs p_fwd across prior/physical models (B25 S1 & S0!)
     m_order = [
-        ('uniform_fiducial', 'Uniform\nfiducial'),
-        ('log_uniform_jeffreys', 'Log-uniform\n(Jeffreys)'),
-        ('triangular_floor_peaked', 'Floor-peaked\ntriangular'),
-        ('s82_anchored_truncnorm', 'S82-anchored\ntrunc. norm.'),
-        ('physical_two_pop_gal', 'Physical 2-pop\n(low-z+high-z)'),
-        ('isotropic_unseen_emp_amp', 'Isotropic\nunseen (emp)'),
-        ('isotropic_unseen_2pop_phys', 'Isotropic\nunseen (2-pop)'),
-        ('puremorph_cf05_uniform', 'Pure-morph\ncf_puregal_05'),
+        ('strat_1pop_13pct_uniform', '1-pop 13%\nUniform'),
+        ('strat_1pop_13pct_log_uniform', '1-pop 13%\nLog-unif.'),
+        ('strat_1pop_13pct_triangular', '1-pop 13%\nTriangular'),
+        ('strat_1pop_13pct_puremorph_cf05', '1-pop 13%\ncf_puregal'),
+        ('strat_1pop_13pct_iso_unseen', '1-pop 13%\nIso. unseen'),
+        ('strat_2pop_13pct_ggal_hizLCDM', '2-pop 13%\nlow-z+hi-z'),
+        ('strat_2pop_13pct_cf05_hizLCDM', '2-pop 13%\ncf05+hi-z'),
+        ('strat_2pop_13pct_iso_loz_hizLCDM', '2-pop 13%\niso+hi-z'),
+        ('strat_2pop_13pct_hiz_sys20e3_iso', '2-pop 13%\nhi-z 20e-3'),
     ]
     xm = np.arange(len(m_order))
     w = 0.25
@@ -632,13 +663,14 @@ def main():
     axes[1].bar(xm,     [sens_out[k]['scenarios']['B25_S1']['sigma_post'] for k, _ in m_order], width=w, color='#2ca02c', label=r'Posterior-pred. $p_{\mathrm{post}}$ (B25 S1)')
     axes[1].bar(xm + w, [sens_out[k]['scenarios']['B25_S1']['sigma_fwd']  for k, _ in m_order], width=w, color='#ff7f0e', label=r'Dir.-blind raw $p_{\mathrm{fwd}}$ (B25 S1)')
     axes[1].plot(xm, [sens_out[k]['scenarios']['S0']['sigma_marg'] for k, _ in m_order], 'ko--', ms=4.5, lw=1.2, label=r'Adopted $p_{\mathrm{marg}}$ (S0, no clus.)')
+    axes[1].axvline(4.5, color='gray', ls='--', lw=0.9, alpha=0.7)
     axes[1].axhline(3.0, color='black', ls=':', lw=0.8, alpha=0.6)
     axes[1].axhline(2.0, color='gray', ls=':', lw=0.8, alpha=0.5)
-    axes[1].set_xticks(xm); axes[1].set_xticklabels([lbl for _, lbl in m_order], fontsize=7.2)
+    axes[1].set_xticks(xm); axes[1].set_xticklabels([lbl for _, lbl in m_order], fontsize=6.7)
     axes[1].set_ylabel(r'One-sided Gaussian significance [$\sigma$]')
-    axes[1].set_ylim(0, 5.8)
-    axes[1].set_title('Sensitivity to Prior Shape, Unseen Geometry & Posterior Conditioning')
-    axes[1].legend(fontsize=6.9, loc='upper center', ncol=2, frameon=True, framealpha=0.9)
+    axes[1].set_ylim(0, 6.0)
+    axes[1].set_title(r'Gaia-Stratified 13.03% Sensitivity: 1-Pop vs Physical 2-Pop Models')
+    axes[1].legend(fontsize=6.8, loc='upper center', ncol=2, frameon=True, framealpha=0.9)
     axes[1].grid(axis='y', alpha=0.3)
 
     fig.tight_layout()
@@ -687,14 +719,15 @@ def plot_only_from_json(out_dir=None):
     axes[0].legend(fontsize=7.6, loc='lower right'); axes[0].grid(alpha=0.3)
 
     m_order = [
-        ('uniform_fiducial', 'Uniform\nfiducial'),
-        ('log_uniform_jeffreys', 'Log-uniform\n(Jeffreys)'),
-        ('triangular_floor_peaked', 'Floor-peaked\ntriangular'),
-        ('s82_anchored_truncnorm', 'S82-anchored\ntrunc. norm.'),
-        ('physical_two_pop_gal', 'Physical 2-pop\n(low-z+high-z)'),
-        ('isotropic_unseen_emp_amp', 'Isotropic\nunseen (emp)'),
-        ('isotropic_unseen_2pop_phys', 'Isotropic\nunseen (2-pop)'),
-        ('puremorph_cf05_uniform', 'Pure-morph\ncf_puregal_05'),
+        ('strat_1pop_13pct_uniform', '1-pop 13%\nUniform'),
+        ('strat_1pop_13pct_log_uniform', '1-pop 13%\nLog-unif.'),
+        ('strat_1pop_13pct_triangular', '1-pop 13%\nTriangular'),
+        ('strat_1pop_13pct_puremorph_cf05', '1-pop 13%\ncf_puregal'),
+        ('strat_1pop_13pct_iso_unseen', '1-pop 13%\nIso. unseen'),
+        ('strat_2pop_13pct_ggal_hizLCDM', '2-pop 13%\nlow-z+hi-z'),
+        ('strat_2pop_13pct_cf05_hizLCDM', '2-pop 13%\ncf05+hi-z'),
+        ('strat_2pop_13pct_iso_loz_hizLCDM', '2-pop 13%\niso+hi-z'),
+        ('strat_2pop_13pct_hiz_sys20e3_iso', '2-pop 13%\nhi-z 20e-3'),
     ]
     xm = np.arange(len(m_order))
     w = 0.25
@@ -702,13 +735,14 @@ def plot_only_from_json(out_dir=None):
     axes[1].bar(xm,     [sens_out[k]['scenarios']['B25_S1']['sigma_post'] for k, _ in m_order], width=w, color='#2ca02c', label=r'Posterior-pred. $p_{\mathrm{post}}$ (B25 S1)')
     axes[1].bar(xm + w, [sens_out[k]['scenarios']['B25_S1']['sigma_fwd']  for k, _ in m_order], width=w, color='#ff7f0e', label=r'Dir.-blind raw $p_{\mathrm{fwd}}$ (B25 S1)')
     axes[1].plot(xm, [sens_out[k]['scenarios']['S0']['sigma_marg'] for k, _ in m_order], 'ko--', ms=4.5, lw=1.2, label=r'Adopted $p_{\mathrm{marg}}$ (S0, no clus.)')
+    axes[1].axvline(4.5, color='gray', ls='--', lw=0.9, alpha=0.7)
     axes[1].axhline(3.0, color='black', ls=':', lw=0.8, alpha=0.6)
     axes[1].axhline(2.0, color='gray', ls=':', lw=0.8, alpha=0.5)
-    axes[1].set_xticks(xm); axes[1].set_xticklabels([lbl for _, lbl in m_order], fontsize=7.2)
+    axes[1].set_xticks(xm); axes[1].set_xticklabels([lbl for _, lbl in m_order], fontsize=6.7)
     axes[1].set_ylabel(r'One-sided Gaussian significance [$\sigma$]')
-    axes[1].set_ylim(0, 5.8)
-    axes[1].set_title('Sensitivity to Prior Shape, Unseen Geometry & Posterior Conditioning')
-    axes[1].legend(fontsize=6.9, loc='upper center', ncol=2, frameon=True, framealpha=0.9)
+    axes[1].set_ylim(0, 6.0)
+    axes[1].set_title(r'Gaia-Stratified 13.03% Sensitivity: 1-Pop vs Physical 2-Pop Models')
+    axes[1].legend(fontsize=6.8, loc='upper center', ncol=2, frameon=True, framealpha=0.9)
     axes[1].grid(axis='y', alpha=0.3)
 
     fig.tight_layout()

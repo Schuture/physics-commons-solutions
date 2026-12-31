@@ -1433,158 +1433,39 @@ def main():
               f"B25 S1={pv['Bashir25_C3cal']['S1']['sigma']:.2f} S2={pv['Bashir25_C3cal']['S2']['sigma']:.2f} S3={pv['Bashir25_C3cal']['S3']['sigma']:.2f} S5={pv['Bashir25_C3cal']['S5']['sigma']:.2f} | "
               f"DataCl S1={pv['Data_pseudoCl']['S1']['sigma']:.2f}", flush=True)
 
-    # 13. Well-defined marginalized contamination-uncertainty probabilities (Reviewer Point 2!)
+    # 13. Well-defined marginalized contamination-uncertainty probabilities (Gaia-stratified 13.03%!)
+    f_mat_sky = float(census['gaia_matched_06_nearest']['frac'])
+    f_unm_sky = float(census['gaia_unmatched_06_nearest']['frac'])
+    strat_bounds = compute_gaia_stratified_bounds(s82_cal, f_mat_sky, f_unm_sky)
+    mc_models, Dg_deb_mean = run_stratified_marginalized_suite(
+        D_base=D_base, D_kin=D_kin, mask64=mask64, fsky64=fsky64, N_tot=N_tot,
+        cov_basis=cov_basis,
+        m_ast5_net=m_ast5_net, m_ast5_bg=m_ast5_bg,
+        m_ggal_noqso_net=m_ggal_noqso_net, m_ggal_overlap_net=m_ggal_overlap_net,
+        m_cf_pg05_net=m_cf_pg05_net, m_loc_excl=m_loc_excl,
+        m_unm06_ecl=m_unm06 * w_ecl,
+        pi_noqso_nonAGN=pi_noqso_nonAGN, pi_noqso_nonQSO=pi_noqso_nonQSO,
+        pi_cfpg05_nonAGN=pi_cfpg05_nonAGN,
+        k_noqso_nonAGN=k_noqso_nonAGN, n_noqso_spec=n_noqso_spec,
+        s82_cal=s82_cal, strat_bounds=strat_bounds, M_MC=200_000,
+    )
     fit_ast5_net = fit_dipole_lstsq(m_ast5_net, mask64)
     fit_ast5_bg = fit_dipole_lstsq(m_ast5_bg, mask64)
     fit_ggal_noqso = fit_dipole_lstsq(m_ggal_noqso_net, mask64)
-    fit_ggal_ov = fit_dipole_lstsq(m_ggal_overlap_net, mask64)
     fit_cf_pg05 = fit_dipole_lstsq(m_cf_pg05_net, mask64)
     fit_loc = fit_dipole_lstsq(m_loc_excl, mask64)
-
     f_star_floor = float(np.sum(m_ast5_net[good64]) / N_tot)
     f_ggal_noqso_raw = float(N_ggal_noqso_net / N_tot)
     f_gal_floor_nonAGN = float(pi_noqso_nonAGN * f_ggal_noqso_raw)
     f_gal_floor_nonQSO = float(pi_noqso_nonQSO * f_ggal_noqso_raw)
     f_gal_floor_cf_nonAGN = float(pi_cfpg05_nonAGN * N_cf_pg05_net / N_tot)
     f_loc_fixed = float(np.sum(m_loc_excl[good64]) / N_tot)
-
-    D_s_vec, cov_Ds = fit_ast5_net['D_vec'], fit_ast5_net['cov_D']
-    D_bg_vec, cov_Dbg = fit_ast5_bg['D_vec'], fit_ast5_bg['cov_D']
-    D_gnq_vec, cov_Dgnq = fit_ggal_noqso['D_vec'], fit_ggal_noqso['cov_D']
-    D_ov_vec, cov_Dov = fit_ggal_ov['D_vec'], fit_ggal_ov['cov_D']
-    D_cf5_vec, cov_Dcf5 = fit_cf_pg05['D_vec'], fit_cf_pg05['cov_D']
+    D_s_vec = fit_ast5_net['D_vec']
+    D_bg_vec = fit_ast5_bg['D_vec']
+    D_gnq_vec = fit_ggal_noqso['D_vec']
+    D_cf5_vec = fit_cf_pg05['D_vec']
     D_loc_vec = fit_loc['D_vec']
-
-    # Build posterior draws of the impurity-debiased galaxy dipole D_g = (D_S - (1 - pi) D_qproxy) / pi
-    # propagating D_S covariance, D_qproxy covariance, AND Jeffreys Beta(k+0.5, n-k+0.5) purity uncertainty!
     rng = np.random.default_rng(42)
-    M_MC = 200_000
-
-    def sample_debiased_gal_dipole(D_S, cov_S, D_qp, cov_qp, k_succ, n_tr, n_draws, rng_):
-        pi_d = rng_.beta(k_succ + 0.5, (n_tr - k_succ) + 0.5, size=n_draws)
-        ds_ = rng_.multivariate_normal(D_S, cov_S, size=n_draws)
-        dq_ = rng_.multivariate_normal(D_qp, cov_qp, size=n_draws)
-        return (ds_ - (1.0 - pi_d)[:, None] * dq_) / pi_d[:, None], pi_d
-
-    # Summarize impurity-debiased galaxy dipole distribution
-    Dg_deb_sample, pi_deb_sample = sample_debiased_gal_dipole(
-        D_gnq_vec, cov_Dgnq, D_ov_vec, cov_Dov, k_noqso_nonAGN, n_noqso_spec, 50_000, rng
-    )
-    Dg_deb_mean = np.mean(Dg_deb_sample, axis=0)
-    Dg_deb_amp = np.linalg.norm(Dg_deb_sample, axis=1)
-    dl_deb, db_deb = vec2dir(Dg_deb_mean)
-    print(f"Impurity-debiased galaxy dipole (ggal_noqso - overlap, Beta purity): "
-          f"|D_g| med={np.median(Dg_deb_amp)*1e3:.1f} [16-84: {np.percentile(Dg_deb_amp,16)*1e3:.1f}, {np.percentile(Dg_deb_amp,84)*1e3:.1f}]e-3, "
-          f"mean vec ({dl_deb:.1f}, {db_deb:+.1f})", flush=True)
-
-    c1_clus = (4.0 * np.pi / 9.0) * (0.81e-3 ** 2)
-    c1_clus_2sig = (4.0 * np.pi / 9.0) * (1.48e-3 ** 2)
-
-    scenario_defs = [
-        ('S0', np.zeros((3, 3)), 0.0),
-        ('LCDM_RSD_S1', cov_basis['C_clus_l2p']['LCDM_RSD'], 0.0),
-        ('LCDM_RSD_S3', cov_basis['C_clus_l2p']['LCDM_RSD'], 0.81e-3),
-        ('B25_S1', cov_basis['C_clus_l2p']['Bashir25_C3cal'], 0.0),
-        ('B25_S2', cov_basis['C_clus_l2p']['Bashir25_C3cal'] + c1_clus * cov_basis['C_l1_unit'], 0.0),
-        ('B25_S3', cov_basis['C_clus_l2p']['Bashir25_C3cal'], 0.81e-3),
-        ('B25_S5', cov_basis['C_clus_l2p']['Bashir25_C3cal'], 1.48e-3),
-        ('DataCl_S1', cov_basis['C_clus_l2p']['Data_pseudoCl'], 0.0),
-    ]
-
-    def run_marginalized_model(label, f_s_range, f_g_range, star_mode, gal_mode, seed_base=100):
-        rng_m = np.random.default_rng(seed_base)
-        fc_s = rng_m.uniform(f_s_range[0], f_s_range[1], M_MC)
-        fc_g = rng_m.uniform(f_g_range[0], f_g_range[1], M_MC)
-        if star_mode == 'ast5_net':
-            Ds_d = rng_m.multivariate_normal(D_s_vec, cov_Ds, size=M_MC)
-        elif star_mode == 'mw_bg':
-            Ds_d = rng_m.multivariate_normal(D_bg_vec, cov_Dbg, size=M_MC)
-        else:
-            raise ValueError(star_mode)
-
-        if gal_mode == 'ggal_noqso':
-            Dg_d = rng_m.multivariate_normal(D_gnq_vec, cov_Dgnq, size=M_MC)
-        elif gal_mode == 'ggal_noqso_debiased_ov':
-            Dg_d, _ = sample_debiased_gal_dipole(
-                D_gnq_vec, cov_Dgnq, D_ov_vec, cov_Dov, k_noqso_nonAGN, n_noqso_spec, M_MC, rng_m
-            )
-        elif gal_mode == 'ggal_noqso_debiased_nonQSO_ov':
-            Dg_d, _ = sample_debiased_gal_dipole(
-                D_gnq_vec, cov_Dgnq, D_ov_vec, cov_Dov, k_noqso_nonQSO, n_noqso_spec, M_MC, rng_m
-            )
-        elif gal_mode == 'cf_puregal_05':
-            Dg_d = rng_m.multivariate_normal(D_cf5_vec, cov_Dcf5, size=M_MC)
-        else:
-            raise ValueError(gal_mode)
-
-        f_tot_d = fc_s + fc_g + f_loc_fixed
-        D_cont_d = fc_s[:, None] * Ds_d + fc_g[:, None] * Dg_d + (f_loc_fixed * D_loc_vec)[None, :]
-        Dc = (D_base[None, :] - D_cont_d) / (1.0 - f_tot_d)[:, None]
-        Dc_amp = np.linalg.norm(Dc, axis=1)
-        d_med = float(np.median(Dc_amp))
-        dl_m, db_m = vec2dir(np.median(Dc, axis=0))
-
-        scen_out = {}
-        for j_s, (sname, C_cl, al_d) in enumerate(scenario_defs):
-            scen_out[sname] = marginalized_contamination_pvalues(
-                D_base, D_kin, cov_basis['C_sn_unit'], C_cl, N_tot, fsky64,
-                f_tot_d, D_cont_d, aligned_D_clus=al_d,
-                n_grid_mc=1_000_000, n_joint_mc=M_MC, seed=seed_base + 10 * (j_s + 1)
-            )
-        out_m = {
-            'label': label,
-            'f_star_range': list(f_s_range),
-            'f_gal_range': list(f_g_range),
-            'f_loc_fixed': f_loc_fixed,
-            'star_dipole_model': star_mode,
-            'gal_dipole_model': gal_mode,
-            'M_draws': M_MC,
-            'D_clean_amp_median': d_med,
-            'D_clean_amp_16_84': [float(x) for x in np.percentile(Dc_amp, [16, 84])],
-            'D_clean_amp_5_95': [float(x) for x in np.percentile(Dc_amp, [5, 95])],
-            'D_clean_median_dir_lb': [float(dl_m), float(db_m)],
-            'delta_D_amp_median': float(d_med - np.linalg.norm(D_base)),
-            'delta_D_amp_16_84': [float(x - np.linalg.norm(D_base)) for x in np.percentile(Dc_amp, [16, 84])],
-            'delta_D_amp_5_95': [float(x - np.linalg.norm(D_base)) for x in np.percentile(Dc_amp, [5, 95])],
-            'scenarios': scen_out,
-        }
-        s0, b1, b3, b5 = scen_out['S0'], scen_out['B25_S1'], scen_out['B25_S3'], scen_out['B25_S5']
-        print(f"MARG [{label:32s}]: D_clean={d_med*1e3:.3f} [{out_m['D_clean_amp_16_84'][0]*1e3:.3f},{out_m['D_clean_amp_16_84'][1]*1e3:.3f}] | "
-              f"p_marg S0={s0['sigma_marg']:.2f} (MC:{p_to_sigma(s0['p_marg_direct_mc_check']):.2f}) B25 S1={b1['sigma_marg']:.2f} S3={b3['sigma_marg']:.2f} S5={b5['sigma_marg']:.2f} | "
-              f"p_fwd S0={s0['sigma_fwd']:.2f} B25 S1={b1['sigma_fwd']:.2f} | p_vec S0={s0['sigma_vec_chi2']:.2f}", flush=True)
-        return out_m
-
-    print('=== EXACT MARGINALIZED CONTAMINATION-UNCERTAINTY PROBABILITIES ===', flush=True)
-    mc_models = {
-        'fiducial_nonAGN_sdss_cal': run_marginalized_model(
-            'fid_nonAGN_0.06-0.5%s_floor-6.77%g', (f_star_floor, 0.005), (f_gal_floor_nonAGN, s82_cal['true_puregal_frac_s82_spec']),
-            'ast5_net', 'ggal_noqso', seed_base=100
-        ),
-        'fiducial_nonAGN_debiased_dipole': run_marginalized_model(
-            'fid_nonAGN_debiased_ov_dipole', (f_star_floor, 0.005), (f_gal_floor_nonAGN, s82_cal['true_puregal_frac_s82_spec']),
-            'ast5_net', 'ggal_noqso_debiased_ov', seed_base=200
-        ),
-        'fiducial_nonAGN_puremorph_cf05': run_marginalized_model(
-            'fid_nonAGN_puremorph_cf05', (f_star_floor, 0.005), (f_gal_floor_cf_nonAGN, s82_cal['true_puregal_frac_s82_spec']),
-            'ast5_net', 'cf_puregal_05', seed_base=300
-        ),
-        'fiducial_nonQSO_8pct': run_marginalized_model(
-            'fid_nonQSO_floor-8.0%g', (f_star_floor, 0.005), (f_gal_floor_nonQSO, 0.08),
-            'ast5_net', 'ggal_noqso', seed_base=400
-        ),
-        'lowz_only_gal_2p5pct': run_marginalized_model(
-            'lowz_gal_floor-2.5%g_highz_cosmo', (f_star_floor, 0.005), (f_gal_floor_nonAGN, 0.025),
-            'ast5_net', 'ggal_noqso', seed_base=500
-        ),
-        'wide_browndwarf_Dast5': run_marginalized_model(
-            'wide_0.06-1.5%s_Dast5', (f_star_floor, 0.015), (f_gal_floor_nonAGN, s82_cal['true_puregal_frac_s82_spec']),
-            'ast5_net', 'ggal_noqso', seed_base=600
-        ),
-        'wide_browndwarf_Dbg': run_marginalized_model(
-            'wide_0.06-1.5%s_DbgMW', (f_star_floor, 0.015), (f_gal_floor_nonAGN, s82_cal['true_puregal_frac_s82_spec']),
-            'mw_bg', 'ggal_noqso', seed_base=700
-        ),
-    }
 
     # Exact f_req stress tests (including revised galaxy dipoles!)
     D_excess = D_base - D_kin
@@ -1778,14 +1659,15 @@ def main():
         'exact_mean_D': float(s0_ex['mean_D']), 'exact_std_D': float(s0_ex['std_D']),
     }
 
-    # Vector-mixture linearity check vs exact pixel-space subtraction + re-fitted w_ecl
+    # Vector-mixture linearity check vs exact pixel-space subtraction + re-fitted w_ecl (up to 13.03%!)
     mix_lin_check = {}
     for gname, mg_map, fg_raw_, Dg_v in [
         ('ggal_noqso', m_ggal_noqso_net, f_ggal_noqso_raw, D_gnq_vec),
         ('cf_puregal_05', m_cf_pg05_net, float(N_cf_pg05_net / N_tot), D_cf5_vec),
     ]:
         rows_ml = {}
-        for fg_t in (f_gal_floor_nonAGN, 0.035, s82_cal['true_puregal_frac_s82_spec']):
+        for fg_t in (f_gal_floor_nonAGN, strat_bounds['f_gal_s82_gaia_strat_lowz_lt0p3'],
+                     s82_cal['true_puregal_frac_s82_spec'], strat_bounds['f_gal_s82_gaia_strat_strict_nonAGN']):
             mc_ = m_raw - m_ast5_net - (fg_t / fg_raw_) * mg_map - m_loc_excl
             Dp_pix = fit_dipole_lstsq(reecl(mc_), mask64)['D_vec']
             Dp_mix = (D_base - f_star_floor * D_s_vec - fg_t * Dg_v - f_loc_fixed * D_loc_vec) / (1.0 - f_star_floor - fg_t - f_loc_fixed)
@@ -1801,7 +1683,7 @@ def main():
     # 16. Assemble & save outputs
     results = {
         'meta': {
-            'version': 'v3_purity_calibrated_and_marginalized',
+            'version': 'v4_gaia_stratified_marginalized',
             'N_total_masked': N_tot,
             'fsky64': fsky64,
             'mean_alpha': float(np.nanmean(alpha)),
@@ -1820,6 +1702,7 @@ def main():
                 'f_gal_s82_confirmed_allz_nonAGN': s82_cal['true_puregal_frac_s82_all'],
                 'f_gal_s82_spec_strict_nonAGN': s82_cal['true_puregal_frac_s82_spec'],
                 'f_gal_s82_spec_all_galaxy': s82_cal['true_allgal_frac_s82_spec'],
+                **strat_bounds,
             },
             'cl_models': {
                 'LCDM_noRSD_C1_C2_C3_C25_C26': [float(cl_lcdm_norsd[l]) for l in (1, 2, 3, 25, 26)],
@@ -1907,5 +1790,328 @@ def main():
     print(f'COMPLETE in {time.time()-t_start:.1f}s -> {out_dir}/analysis_results.json', flush=True)
 
 
+def compute_gaia_stratified_bounds(s82_cal, f_mat_sky, f_unm_sky):
+    """Exact Gaia-stratified Stripe 82 galaxy & star upper bounds weighting matched/unmatched by full-sky shares."""
+    gm = s82_cal['at_0p6_arcsec']['gaia_matched']
+    gu = s82_cal['at_0p6_arcsec']['gaia_unmatched']
+    rm_na, sem_na, _, _ = wilson_ci(gm['gal_nonAGN'], gm['n_spec'])
+    ru_na, seu_na, _, _ = wilson_ci(gu['gal_nonAGN'], gu['n_spec'])
+    f_strat_na = float(f_mat_sky * rm_na + f_unm_sky * ru_na)
+    f_strat_na_se = float(np.sqrt((f_mat_sky * sem_na) ** 2 + (f_unm_sky * seu_na) ** 2))
+    f_strat_loz = float(f_mat_sky * (gm['n_puregal_z_lt_0p3'] / gm['n_spec']) +
+                        f_unm_sky * (gu['n_puregal_z_lt_0p3'] / gu['n_spec']))
+    f_strat_hiz = float(f_strat_na - f_strat_loz)
+    f_strat_mat = float(f_mat_sky * rm_na)
+    f_strat_unm = float(f_unm_sky * ru_na)
+    f_strat_allg = float(f_mat_sky * (gm['GALAXY'] / gm['n_spec']) + f_unm_sky * (gu['GALAXY'] / gu['n_spec']))
+    f_strat_zw0 = float(f_mat_sky * gm['purity_nonAGN_zWarning0'] + f_unm_sky * gu['purity_nonAGN_zWarning0'])
+    f_strat_star = float(f_mat_sky * (gm['STAR'] / gm['n_spec']) + f_unm_sky * (gu['STAR'] / gu['n_spec']))
+    return {
+        'f_gal_s82_gaia_strat_strict_nonAGN': f_strat_na,
+        'f_gal_s82_gaia_strat_strict_nonAGN_se': f_strat_na_se,
+        'f_gal_s82_gaia_strat_matched_contrib': f_strat_mat,
+        'f_gal_s82_gaia_strat_unmatched_contrib': f_strat_unm,
+        'f_gal_s82_gaia_strat_lowz_lt0p3': f_strat_loz,
+        'f_gal_s82_gaia_strat_hiz_ge0p3': f_strat_hiz,
+        'f_gal_s82_gaia_strat_all_galaxy': f_strat_allg,
+        'f_gal_s82_gaia_strat_zWarning0': f_strat_zw0,
+        'f_star_s82_gaia_strat': f_strat_star,
+    }
+
+
+def run_stratified_marginalized_suite(
+    D_base, D_kin, mask64, fsky64, N_tot, cov_basis,
+    m_ast5_net, m_ast5_bg, m_ggal_noqso_net, m_ggal_overlap_net,
+    m_cf_pg05_net, m_loc_excl, m_unm06_ecl,
+    pi_noqso_nonAGN, pi_noqso_nonQSO, pi_cfpg05_nonAGN,
+    k_noqso_nonAGN, n_noqso_spec, s82_cal, strat_bounds,
+    D1_hiz_rms=3.61252e-3, x_hiz_gal=1.624, alpha_hiz_gal=1.217, M_MC=200_000,
+):
+    """Recompute all Gaia-stratified (13.03%) single-population & two-population marginalized models."""
+    good64 = mask64 > 0
+    fit_ast5_net = fit_dipole_lstsq(m_ast5_net, mask64)
+    fit_ast5_bg = fit_dipole_lstsq(m_ast5_bg, mask64)
+    fit_ggal_noqso = fit_dipole_lstsq(m_ggal_noqso_net, mask64)
+    fit_ggal_ov = fit_dipole_lstsq(m_ggal_overlap_net, mask64)
+    fit_cf_pg05 = fit_dipole_lstsq(m_cf_pg05_net, mask64)
+    fit_loc = fit_dipole_lstsq(m_loc_excl, mask64)
+    fit_unm = fit_dipole_lstsq(m_unm06_ecl, mask64)
+
+    f_star_floor = float(np.sum(m_ast5_net[good64]) / N_tot)
+    f_ggal_noqso_raw = float(np.sum(m_ggal_noqso_net[good64]) / N_tot)
+    f_gal_floor_nonAGN = float(pi_noqso_nonAGN * f_ggal_noqso_raw)
+    f_gal_floor_nonQSO = float(pi_noqso_nonQSO * f_ggal_noqso_raw)
+    f_gal_floor_cf_nonAGN = float(pi_cfpg05_nonAGN * np.sum(m_cf_pg05_net[good64]) / N_tot)
+    f_loc_fixed = float(np.sum(m_loc_excl[good64]) / N_tot)
+
+    f_g_strat = strat_bounds['f_gal_s82_gaia_strat_strict_nonAGN']
+    f_g_loz = strat_bounds['f_gal_s82_gaia_strat_lowz_lt0p3']
+    f_g_hiz = strat_bounds['f_gal_s82_gaia_strat_hiz_ge0p3']
+    f_g_mat = strat_bounds['f_gal_s82_gaia_strat_matched_contrib']
+    f_g_unm = strat_bounds['f_gal_s82_gaia_strat_unmatched_contrib']
+    f_g_allg = strat_bounds['f_gal_s82_gaia_strat_all_galaxy']
+    f_g_unstrat = float(s82_cal['true_puregal_frac_s82_spec'])
+
+    D_s_vec, cov_Ds = fit_ast5_net['D_vec'], fit_ast5_net['cov_D']
+    D_bg_vec, cov_Dbg = fit_ast5_bg['D_vec'], fit_ast5_bg['cov_D']
+    D_gnq_vec, cov_Dgnq = fit_ggal_noqso['D_vec'], fit_ggal_noqso['cov_D']
+    D_ov_vec, cov_Dov = fit_ggal_ov['D_vec'], fit_ggal_ov['cov_D']
+    D_cf5_vec, cov_Dcf5 = fit_cf_pg05['D_vec'], fit_cf_pg05['cov_D']
+    D_unm_vec, cov_Dunm = fit_unm['D_vec'], fit_unm['cov_D']
+    D_loc_vec = fit_loc['D_vec']
+    D_kin_hizgal = kinematic_dipole_vec(x=x_hiz_gal, alpha=alpha_hiz_gal)
+
+    rng = np.random.default_rng(42)
+
+    def sample_debiased_gal_dipole(D_S, cov_S, D_qp, cov_qp, k_succ, n_tr, n_draws, rng_):
+        pi_d = rng_.beta(k_succ + 0.5, (n_tr - k_succ) + 0.5, size=n_draws)
+        ds_ = rng_.multivariate_normal(D_S, cov_S, size=n_draws)
+        dq_ = rng_.multivariate_normal(D_qp, cov_qp, size=n_draws)
+        return (ds_ - (1.0 - pi_d)[:, None] * dq_) / pi_d[:, None], pi_d
+
+    Dg_deb_sample, _ = sample_debiased_gal_dipole(
+        D_gnq_vec, cov_Dgnq, D_ov_vec, cov_Dov, k_noqso_nonAGN, n_noqso_spec, 50_000, rng
+    )
+    Dg_deb_mean = np.mean(Dg_deb_sample, axis=0)
+
+    c1_clus = (4.0 * np.pi / 9.0) * (0.81e-3 ** 2)
+    scenario_defs = [
+        ('S0', np.zeros((3, 3)), 0.0),
+        ('LCDM_RSD_S1', cov_basis['C_clus_l2p']['LCDM_RSD'], 0.0),
+        ('LCDM_RSD_S3', cov_basis['C_clus_l2p']['LCDM_RSD'], 0.81e-3),
+        ('B25_S1', cov_basis['C_clus_l2p']['Bashir25_C3cal'], 0.0),
+        ('B25_S2', cov_basis['C_clus_l2p']['Bashir25_C3cal'] + c1_clus * cov_basis['C_l1_unit'], 0.0),
+        ('B25_S3', cov_basis['C_clus_l2p']['Bashir25_C3cal'], 0.81e-3),
+        ('B25_S5', cov_basis['C_clus_l2p']['Bashir25_C3cal'], 1.48e-3),
+        ('DataCl_S1', cov_basis['C_clus_l2p']['Data_pseudoCl'], 0.0),
+    ]
+
+    def eval_draws(label, meta_dict, f_tot_d, D_cont_d, seed_base):
+        Dc = (D_base[None, :] - D_cont_d) / (1.0 - f_tot_d)[:, None]
+        Dc_amp = np.linalg.norm(Dc, axis=1)
+        d_med = float(np.median(Dc_amp))
+        dl_m, db_m = vec2dir(np.median(Dc, axis=0))
+        scen_out = {}
+        for j_s, (sname, C_cl, al_d) in enumerate(scenario_defs):
+            scen_out[sname] = marginalized_contamination_pvalues(
+                D_base, D_kin, cov_basis['C_sn_unit'], C_cl, N_tot, fsky64,
+                f_tot_d, D_cont_d, aligned_D_clus=al_d,
+                n_grid_mc=600_000, n_joint_mc=M_MC, n_is=80_000, seed=seed_base + 10 * (j_s + 1)
+            )
+        out_m = {
+            'label': label,
+            **meta_dict,
+            'f_loc_fixed': f_loc_fixed,
+            'M_draws': M_MC,
+            'D_clean_amp_median': d_med,
+            'D_clean_amp_16_84': [float(x) for x in np.percentile(Dc_amp, [16, 84])],
+            'D_clean_amp_5_95': [float(x) for x in np.percentile(Dc_amp, [5, 95])],
+            'D_clean_median_dir_lb': [float(dl_m), float(db_m)],
+            'delta_D_amp_median': float(d_med - np.linalg.norm(D_base)),
+            'delta_D_amp_16_84': [float(x - np.linalg.norm(D_base)) for x in np.percentile(Dc_amp, [16, 84])],
+            'delta_D_amp_5_95': [float(x - np.linalg.norm(D_base)) for x in np.percentile(Dc_amp, [5, 95])],
+            'scenarios': scen_out,
+        }
+        s0, b1, b3, b5 = scen_out['S0'], scen_out['B25_S1'], scen_out['B25_S3'], scen_out['B25_S5']
+        print(f"MARG [{label:36s}]: D={d_med*1e3:.3f} [{out_m['D_clean_amp_16_84'][0]*1e3:.3f},{out_m['D_clean_amp_16_84'][1]*1e3:.3f}] | "
+              f"p_marg S0={s0['sigma_marg']:.2f} B25 S1={b1['sigma_marg']:.2f} S3={b3['sigma_marg']:.2f} S5={b5['sigma_marg']:.2f} | "
+              f"p_fwd S0={s0['sigma_fwd']:.2f} B25 S1={b1['sigma_fwd']:.2f} | p_vec S0={s0['sigma_vec_chi2']:.2f}", flush=True)
+        return out_m
+
+    def run_singlepop(label, f_s_range, f_g_range, star_mode, gal_mode, seed_base):
+        rng_m = np.random.default_rng(seed_base)
+        fc_s = rng_m.uniform(f_s_range[0], f_s_range[1], M_MC)
+        fc_g = rng_m.uniform(f_g_range[0], f_g_range[1], M_MC)
+        Ds_d = rng_m.multivariate_normal(D_s_vec, cov_Ds, size=M_MC) if star_mode == 'ast5_net' else rng_m.multivariate_normal(D_bg_vec, cov_Dbg, size=M_MC)
+        if gal_mode == 'ggal_noqso':
+            Dg_d = rng_m.multivariate_normal(D_gnq_vec, cov_Dgnq, size=M_MC)
+        elif gal_mode == 'ggal_noqso_debiased_ov':
+            Dg_d, _ = sample_debiased_gal_dipole(D_gnq_vec, cov_Dgnq, D_ov_vec, cov_Dov, k_noqso_nonAGN, n_noqso_spec, M_MC, rng_m)
+        elif gal_mode == 'cf_puregal_05':
+            Dg_d = rng_m.multivariate_normal(D_cf5_vec, cov_Dcf5, size=M_MC)
+        else:
+            raise ValueError(gal_mode)
+        ft = fc_s + fc_g + f_loc_fixed
+        dc = fc_s[:, None] * Ds_d + fc_g[:, None] * Dg_d + (f_loc_fixed * D_loc_vec)[None, :]
+        return eval_draws(label, {
+            'model_type': 'single_population',
+            'f_star_range': list(f_s_range), 'f_gal_range': list(f_g_range),
+            'star_dipole_model': star_mode, 'gal_dipole_model': gal_mode,
+        }, ft, dc, seed_base)
+
+    def run_twopop(label, f_s_range, f_g1_range, f_g2_range, g1_mode, g2_mode, seed_base):
+        rng_m = np.random.default_rng(seed_base)
+        fc_s = rng_m.uniform(f_s_range[0], f_s_range[1], M_MC)
+        fc_g1 = rng_m.uniform(f_g1_range[0], f_g1_range[1], M_MC)
+        fc_g2 = rng_m.uniform(f_g2_range[0], f_g2_range[1], M_MC)
+        Ds_d = rng_m.multivariate_normal(D_s_vec, cov_Ds, size=M_MC)
+        Dg1 = rng_m.multivariate_normal(D_gnq_vec, cov_Dgnq, size=M_MC) if g1_mode == 'ggal_noqso' else rng_m.multivariate_normal(D_cf5_vec, cov_Dcf5, size=M_MC)
+        if g2_mode == 'hiz_lcdm_kin':
+            Dg2 = D_kin_hizgal[None, :] + rng_m.normal(0.0, D1_hiz_rms / np.sqrt(3.0), size=(M_MC, 3))
+        elif g2_mode == 'emp_gaia_unmatched':
+            Dg2 = rng_m.multivariate_normal(D_unm_vec, cov_Dunm, size=M_MC)
+        else:
+            raise ValueError(g2_mode)
+        ft = fc_s + fc_g1 + fc_g2 + f_loc_fixed
+        dc = fc_s[:, None] * Ds_d + fc_g1[:, None] * Dg1 + fc_g2[:, None] * Dg2 + (f_loc_fixed * D_loc_vec)[None, :]
+        return eval_draws(label, {
+            'model_type': 'two_population_stratified',
+            'f_star_range': list(f_s_range),
+            'f_gal_pop1_range': list(f_g1_range), 'f_gal_pop2_range': list(f_g2_range),
+            'f_gal_total_max': float(f_g1_range[1] + f_g2_range[1]),
+            'star_dipole_model': 'ast5_net', 'gal_pop1_dipole_model': g1_mode, 'gal_pop2_dipole_model': g2_mode,
+        }, ft, dc, seed_base)
+
+    print('=== EXACT MARGINALIZED CONTAMINATION-UNCERTAINTY PROBABILITIES (GAIA-STRATIFIED 13.03%) ===', flush=True)
+    mc_models = {
+        'strat_singlepop_13pct_ggal_noqso': run_singlepop(
+            'strat_1pop_0.31-13.03%g_ggal', (f_star_floor, 0.005), (f_gal_floor_nonAGN, f_g_strat),
+            'ast5_net', 'ggal_noqso', seed_base=100
+        ),
+        'strat_twopop_13pct_zsplit_ggal_hizLCDM': run_twopop(
+            'strat_2pop_3.29%loz_9.74%hiz_ggal', (f_star_floor, 0.005),
+            (f_gal_floor_nonAGN, f_g_loz), (0.0, f_g_hiz), 'ggal_noqso', 'hiz_lcdm_kin', seed_base=200
+        ),
+        'strat_twopop_13pct_zsplit_cf05_hizLCDM': run_twopop(
+            'strat_2pop_3.29%loz_9.74%hiz_cf05', (f_star_floor, 0.005),
+            (f_gal_floor_cf_nonAGN, f_g_loz), (0.0, f_g_hiz), 'cf_puregal_05', 'hiz_lcdm_kin', seed_base=300
+        ),
+        'strat_singlepop_13pct_puremorph_cf05': run_singlepop(
+            'strat_1pop_0.58-13.03%g_cf05', (f_star_floor, 0.005), (f_gal_floor_cf_nonAGN, f_g_strat),
+            'ast5_net', 'cf_puregal_05', seed_base=400
+        ),
+        'strat_singlepop_13pct_debiased_dipole': run_singlepop(
+            'strat_1pop_13.03%g_debiased_ov', (f_star_floor, 0.005), (f_gal_floor_nonAGN, f_g_strat),
+            'ast5_net', 'ggal_noqso_debiased_ov', seed_base=500
+        ),
+        'strat_mat_unm_13pct_empUnmDip': run_twopop(
+            'strat_1.01%mat_12.02%unm_empUnm', (f_star_floor, 0.005),
+            (f_gal_floor_nonAGN, f_g_mat), (0.0, f_g_unm), 'ggal_noqso', 'emp_gaia_unmatched', seed_base=600
+        ),
+        'strat_singlepop_14p9pct_allgal': run_singlepop(
+            'strat_1pop_0.46-14.92%g_allgal', (f_star_floor, 0.005), (f_gal_floor_nonQSO, f_g_allg),
+            'ast5_net', 'ggal_noqso', seed_base=700
+        ),
+        'strat_wide_browndwarf_13pct_Dast5': run_singlepop(
+            'strat_wide_1.5%s_13.03%g_Dast5', (f_star_floor, 0.015), (f_gal_floor_nonAGN, f_g_strat),
+            'ast5_net', 'ggal_noqso', seed_base=800
+        ),
+        'strat_wide_browndwarf_13pct_Dbg': run_singlepop(
+            'strat_wide_1.5%s_13.03%g_DbgMW', (f_star_floor, 0.015), (f_gal_floor_nonAGN, f_g_strat),
+            'mw_bg', 'ggal_noqso', seed_base=900
+        ),
+        'legacy_unstratified_6p77pct_ggal_noqso': run_singlepop(
+            'legacy_unstrat_6.77%g_ggal_anchor', (f_star_floor, 0.005), (f_gal_floor_nonAGN, f_g_unstrat),
+            'ast5_net', 'ggal_noqso', seed_base=1000
+        ),
+    }
+    return mc_models, Dg_deb_mean
+
+
+def recompute_marginalized_from_derived(out_dir=None):
+    """Offline reproduction of Section 13 (Gaia-stratified 13.03% marginalized models & linearity check)."""
+    t0 = time.time()
+    if out_dir is None:
+        out_dir = os.environ.get('CW_OUT_DIR', os.path.dirname(os.path.abspath(__file__)))
+    res_path = os.path.join(out_dir, 'analysis_results.json')
+    res = json.load(open(res_path))
+    maps = np.load(os.path.join(out_dir, 'catwise_derived_maps_nside64.npz'))
+
+    mask64 = maps['mask64'].astype(np.float64)
+    good64 = mask64 > 0
+    fsky64 = float(np.mean(good64))
+    N_tot = float(np.sum(maps['counts_raw'][good64]))
+    lmax64 = 3 * 64 - 1
+    cl_sn_b = 4.0 * np.pi * fsky64 / N_tot
+
+    cl_rsd = compute_catwise_cl(lmax=lmax64, nz=1500, nk=750, kmax=0.15, include_rsd=True)
+    cl_b25 = np.maximum(cl_rsd, 0.0) * (1.07 * cl_sn_b / max(cl_rsd[3], 1e-12))
+    pcl_c = np.array(res['pseudo_cl']['after_unbiased'])
+    cl_sn_c = res['pseudo_cl']['C_SN_after_unbiased']
+    cl_dsub = np.maximum(pcl_c - cl_sn_c, 0.0)
+    cl_data = np.zeros(lmax64 + 1)
+    cl_data[2:96] = cl_dsub[2:96]; cl_data[96:] = float(np.median(cl_dsub[15:65]))
+    cov_basis = precompute_harmonic_cov_basis(64, mask64, {'LCDM_RSD': cl_rsd, 'Bashir25_C3cal': cl_b25, 'Data_pseudoCl': cl_data}, lmax_proj=128)
+
+    s82_cal = res['sdss_s82_calibration']
+    f_mat_sky = float(res['census']['gaia_matched_06_nearest']['frac'])
+    f_unm_sky = float(res['census']['gaia_unmatched_06_nearest']['frac'])
+    strat_bounds = compute_gaia_stratified_bounds(s82_cal, f_mat_sky, f_unm_sky)
+
+    tab_g = s82_cal['at_0p6_arcsec']['ggal_noqso']
+    tab_cf = s82_cal['at_0p6_arcsec']['cf_puregal_05_oof']
+    D_base = np.array(res['dipole_refits']['baseline_ecl_MD']['D_vec'])
+    D_kin = kinematic_dipole_vec(x=1.7, alpha=1.26, beta=CMB_BETA)
+
+    m_raw = maps['counts_raw'].astype(np.float64)
+    w_ecl = maps['w_ecl'].astype(np.float64)
+    m_ast5_net = maps['counts_ast5_net'].astype(np.float64)
+    m_ast5_bg = maps['counts_ast5_bg15_30'].astype(np.float64)
+    m_ggal_noqso_net = maps['counts_ggal_noqso_net'].astype(np.float64)
+    m_ggal_overlap_net = maps['counts_ggal_overlap_qso_net'].astype(np.float64)
+    m_cf_pg05_net = maps['counts_cf_puregal_05_net'].astype(np.float64)
+    m_loc_excl = maps['counts_local_2mrs'].astype(np.float64)
+    m_unm06_ecl = maps['counts_unmatched_06'].astype(np.float64) * w_ecl
+
+    mc_models, _ = run_stratified_marginalized_suite(
+        D_base=D_base, D_kin=D_kin, mask64=mask64, fsky64=fsky64, N_tot=N_tot,
+        cov_basis=cov_basis,
+        m_ast5_net=m_ast5_net, m_ast5_bg=m_ast5_bg,
+        m_ggal_noqso_net=m_ggal_noqso_net, m_ggal_overlap_net=m_ggal_overlap_net,
+        m_cf_pg05_net=m_cf_pg05_net, m_loc_excl=m_loc_excl,
+        m_unm06_ecl=m_unm06_ecl,
+        pi_noqso_nonAGN=tab_g['purity_puregal_only'],
+        pi_noqso_nonQSO=tab_g['purity_nonQSO'],
+        pi_cfpg05_nonAGN=tab_cf['purity_puregal_only'],
+        k_noqso_nonAGN=tab_g['gal_nonAGN'],
+        n_noqso_spec=tab_g['n_spec'],
+        s82_cal=s82_cal, strat_bounds=strat_bounds, M_MC=200_000,
+    )
+
+    # Also update vector-mixture linearity check up to 13.03% using saved maps
+    lon64, lat64 = pix2ang_ring(64)
+    elon64, elat64 = galactic_to_ecliptic(lon64, lat64)
+    def reecl_pix(m_in_):
+        return m_in_ * ecliptic_linear_weight(elon64, elat64, mask64, 64, m_in_)['weight_map']
+    f_star_floor = float(np.sum(m_ast5_net[good64]) / N_tot)
+    f_loc_fixed = float(np.sum(m_loc_excl[good64]) / N_tot)
+    f_ggal_raw = float(np.sum(m_ggal_noqso_net[good64]) / N_tot)
+    f_cf_raw = float(np.sum(m_cf_pg05_net[good64]) / N_tot)
+    f_gal_floor_nonAGN = float(tab_g['purity_puregal_only'] * f_ggal_raw)
+    D_s_vec = fit_dipole_lstsq(m_ast5_net, mask64)['D_vec']
+    D_loc_vec = fit_dipole_lstsq(m_loc_excl, mask64)['D_vec']
+    D_gnq_vec = fit_dipole_lstsq(m_ggal_noqso_net, mask64)['D_vec']
+    D_cf5_vec = fit_dipole_lstsq(m_cf_pg05_net, mask64)['D_vec']
+    mix_lin_check = {}
+    for gname, mg_map, fg_raw_, Dg_v in [
+        ('ggal_noqso', m_ggal_noqso_net, f_ggal_raw, D_gnq_vec),
+        ('cf_puregal_05', m_cf_pg05_net, f_cf_raw, D_cf5_vec),
+    ]:
+        rows_ml = {}
+        for fg_t in (f_gal_floor_nonAGN, strat_bounds['f_gal_s82_gaia_strat_lowz_lt0p3'],
+                     s82_cal['true_puregal_frac_s82_spec'], strat_bounds['f_gal_s82_gaia_strat_strict_nonAGN']):
+            mc_ = m_raw - m_ast5_net - (fg_t / fg_raw_) * mg_map - m_loc_excl
+            Dp_pix = fit_dipole_lstsq(reecl_pix(mc_), mask64)['D_vec']
+            Dp_mix = (D_base - f_star_floor * D_s_vec - fg_t * Dg_v - f_loc_fixed * D_loc_vec) / (1.0 - f_star_floor - fg_t - f_loc_fixed)
+            rows_ml[f'{100*fg_t:.2f}pct'] = {
+                'D_amp_pixel_e3': float(np.linalg.norm(Dp_pix) * 1e3),
+                'D_amp_mixture_e3': float(np.linalg.norm(Dp_mix) * 1e3),
+                'amp_abs_diff_e3': float(abs(np.linalg.norm(Dp_pix) - np.linalg.norm(Dp_mix)) * 1e3),
+                'vec_norm_diff_e3': float(np.linalg.norm(Dp_pix - Dp_mix) * 1e3),
+            }
+        mix_lin_check[gname] = rows_ml
+
+    res['meta']['version'] = 'v4_gaia_stratified_marginalized'
+    res['meta']['galaxy_floors'].update(strat_bounds)
+    res['contamination_uncertainty_marginalized'] = mc_models
+    res['convergence']['vector_mixture_linearity_check'] = mix_lin_check
+    with open(res_path, 'w') as f:
+        json.dump(res, f, indent=2)
+    print(f'Updated {res_path} in {time.time()-t0:.1f}s (vector-mixture linearity up to 13.03% checked!)', flush=True)
+
+
 if __name__ == '__main__':
-    main()
+    if '--recompute-marginalized-only' in sys.argv:
+        recompute_marginalized_from_derived()
+    else:
+        main()

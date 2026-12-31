@@ -438,7 +438,7 @@ def exact_sphere_tail_is(r_thresh, mu, C_D, n_is=200_000, rng=None):
 def marginalized_contamination_pvalues(
     D_base_vec, D_kin_vec, C_sn_unit, C_clus, N_tot, fsky,
     f_tot_draws, D_cont_sum_draws, aligned_D_clus=0.0,
-    n_grid_mc=1_000_000, n_joint_mc=300_000, seed=42
+    n_grid_mc=1_000_000, n_joint_mc=300_000, n_is=100_000, seed=42
 ):
     """
     Compute exact, well-defined marginalized tail probabilities under the
@@ -478,7 +478,7 @@ def marginalized_contamination_pvalues(
     # 1. Fast exact 2D grid + IS tail for conditional p_cond(r, f)
     r_lo = max(1e-5, float(np.min(Dc_amp)) * 0.99)
     r_hi = float(np.max(Dc_amp)) * 1.01
-    r_grid = np.linspace(r_lo, r_hi, 55)
+    r_grid = np.linspace(r_lo, r_hi, 45)
     f_lo, f_hi = float(np.min(f_tot)), float(np.max(f_tot))
     if f_hi - f_lo < 1e-9:
         f_grid = np.array([f_lo])
@@ -499,7 +499,7 @@ def marginalized_contamination_pvalues(
             if n_excs[ir] >= 100:
                 pv = n_excs[ir] / n_grid_mc
             else:
-                pv = exact_sphere_tail_is(rv, mu, C_jf, n_is=150_000, rng=rng)
+                pv = exact_sphere_tail_is(rv, mu, C_jf, n_is=n_is, rng=rng)
             logp_grid[ir, jf] = np.log(max(pv, 1e-300))
 
     if len(f_grid) == 1:
@@ -529,15 +529,15 @@ def marginalized_contamination_pvalues(
         p_fwd = float(n_fwd_exc / NJ)
         fwd_method = 'direct_joint_mc'
     else:
-        # Conditional IS average over 2000 draws of theta
-        n_sub = min(2000, M)
+        # Conditional IS average over 400 draws of theta (relative SE < 2% -> < 0.01 sigma)
+        n_sub = min(400, M)
         p_fwd_list = np.empty(n_sub, dtype=np.float64)
         for k in range(n_sub):
             fk = f_tot[k]
             mu_fk = (1.0 - fk) * mu + D_cont[k]
             c_sn_k = 4.0 * np.pi * fsky / ((1.0 - fk) * N_tot)
             C_fk = ((1.0 - fk) ** 2) * (C_clus + c_sn_k * C_sn_unit)
-            p_fwd_list[k] = exact_sphere_tail_is(D_obs_amp, mu_fk, C_fk, n_is=20_000, rng=rng)
+            p_fwd_list[k] = exact_sphere_tail_is(D_obs_amp, mu_fk, C_fk, n_is=10_000, rng=rng)
         p_fwd = float(np.mean(p_fwd_list))
         fwd_method = 'conditional_is_avg'
     sig_fwd = p_to_sigma(p_fwd)

@@ -404,7 +404,11 @@ def run_lognormal_mock_validation(maps, res, cl_rsd, cl_b25, cov_basis, n_sims=6
     fit_l = fit_dipole_lstsq(maps['counts_local_2mrs'].astype(float), mask64)
     f_s_lo = float(np.sum(maps['counts_ast5_net'][good]) / N_tot)
     f_g_lo = res['meta']['galaxy_floors']['f_gal_floor_ggal_noqso_strict_nonAGN']
-    f_g_hi = res['meta']['galaxy_floors']['f_gal_s82_spec_strict_nonAGN']
+    f_mat_sky = float(res['census']['gaia_matched_06_nearest']['frac'])
+    f_unm_sky = float(res['census']['gaia_unmatched_06_nearest']['frac'])
+    gm = res['sdss_s82_calibration']['at_0p6_arcsec']['gaia_matched']
+    gu = res['sdss_s82_calibration']['at_0p6_arcsec']['gaia_unmatched']
+    f_g_hi = float(f_mat_sky * (gm['gal_nonAGN'] / gm['n_spec']) + f_unm_sky * (gu['gal_nonAGN'] / gu['n_spec']))
     f_loc = float(np.sum(maps['counts_local_2mrs'][good]) / N_tot)
 
     rng_inj = np.random.default_rng(2027)
@@ -493,7 +497,7 @@ def compute_exact_bayes_factors(maps, res, ext_res, cov_basis):
 
     D_base = np.array(res['dipole_refits']['baseline_ecl_MD']['D_vec'])
     D_kin = kinematic_dipole_vec(x=1.7, alpha=1.26)
-    D_kin_hizgal = kinematic_dipole_vec(x=1.7, alpha=1.21)
+    D_kin_hizgal = kinematic_dipole_vec(x=1.624, alpha=1.217)
     D1_hiz_rms = float(ext_res['D1_hiz_gal_rms_RSD_used'])
 
     fit_a = fit_dipole_lstsq(maps['counts_ast5_net'].astype(float), mask64)
@@ -502,9 +506,17 @@ def compute_exact_bayes_factors(maps, res, ext_res, cov_basis):
     fit_l = fit_dipole_lstsq(maps['counts_local_2mrs'].astype(float), mask64)
     f_s_lo = float(np.sum(maps['counts_ast5_net'][good]) / N_tot)
     f_g_lo = res['meta']['galaxy_floors']['f_gal_floor_ggal_noqso_strict_nonAGN']
-    f_g_hi = res['meta']['galaxy_floors']['f_gal_s82_spec_strict_nonAGN']
+    f_g_unstrat = res['meta']['galaxy_floors']['f_gal_s82_spec_strict_nonAGN']
     f_cf_lo = res['meta']['galaxy_floors']['f_gal_floor_cf_puregal_05_nonAGN']
     f_loc = float(np.sum(maps['counts_local_2mrs'][good]) / N_tot)
+
+    f_mat_sky = float(res['census']['gaia_matched_06_nearest']['frac'])
+    f_unm_sky = float(res['census']['gaia_unmatched_06_nearest']['frac'])
+    gm = res['sdss_s82_calibration']['at_0p6_arcsec']['gaia_matched']
+    gu = res['sdss_s82_calibration']['at_0p6_arcsec']['gaia_unmatched']
+    f_g_hi = float(f_mat_sky * (gm['gal_nonAGN'] / gm['n_spec']) + f_unm_sky * (gu['gal_nonAGN'] / gu['n_spec']))
+    f_g_loz_hi = float(f_mat_sky * (gm['n_puregal_z_lt_0p3'] / gm['n_spec']) + f_unm_sky * (gu['n_puregal_z_lt_0p3'] / gu['n_spec']))
+    f_g_hiz_hi = float(f_g_hi - f_g_loz_hi)
 
     D_s_v, c_Ds = fit_a['D_vec'], fit_a['cov_D']
     D_g_v, c_Dg = fit_g['D_vec'], fit_g['cov_D']
@@ -529,7 +541,7 @@ def compute_exact_bayes_factors(maps, res, ext_res, cov_basis):
         v = rng_.standard_normal((n, 3))
         return v / np.linalg.norm(v, axis=1, keepdims=True)
 
-    # Identical 8 hierarchical priors as extended_validation.py
+    # Identical Gaia-stratified 13.03% hierarchical priors as extended_validation.py (+ legacy 6.77% anchor)
     fs = rng.uniform(f_s_lo, 0.005, M)
     fg = rng.uniform(f_g_lo, f_g_hi, M)
     Ds = rng.multivariate_normal(D_s_v, c_Ds, size=M)
@@ -538,27 +550,33 @@ def compute_exact_bayes_factors(maps, res, ext_res, cov_basis):
     fg_lu = np.exp(rng.uniform(np.log(f_g_lo), np.log(f_g_hi), M))
     fs_tr = rng.triangular(f_s_lo, f_s_lo, 0.005, M)
     fg_tr = rng.triangular(f_g_lo, f_g_lo, f_g_hi, M)
-    fs_tn = trunc_norm(0.00268, 0.0012, f_s_lo, 0.005, M, rng)
-    fg_tn = trunc_norm(0.0406, 0.015, f_g_lo, f_g_hi, M, rng)
-    fg_loz = rng.uniform(f_g_lo, 0.025, M)
-    fg_hiz = rng.uniform(0.0, 0.045, M)
+    fs_tn = trunc_norm(0.00348, 0.0012, f_s_lo, 0.005, M, rng)
+    fg_tn = trunc_norm(0.085, 0.030, f_g_lo, f_g_hi, M, rng)
+    fg_loz = rng.uniform(f_g_lo, f_g_loz_hi, M)
+    fg_hiz = rng.uniform(0.0, f_g_hiz_hi, M)
     Dg_hiz = D_kin_hizgal[None, :] + rng.normal(0.0, D1_hiz_rms / np.sqrt(3.0), size=(M, 3))
+    Dg_hiz_sys20 = D_kin_hizgal[None, :] + rng.normal(0.0, 0.020 / np.sqrt(3.0), size=(M, 3))
     Ds_iso = np.linalg.norm(Ds, axis=1)[:, None] * sample_iso(M, rng)
     Dg_iso = np.linalg.norm(Dg, axis=1)[:, None] * sample_iso(M, rng)
     D_id = f_s_lo * Ds + f_g_lo * Dg + (f_loc * D_l_v)[None, :]
     fg_cf = rng.uniform(f_cf_lo, f_g_hi, M)
+    fg_loz_cf = rng.uniform(f_cf_lo, f_g_loz_hi, M)
     Dcf = rng.multivariate_normal(D_cf_v, c_Dcf, size=M)
+    fg_leg = rng.uniform(f_g_lo, f_g_unstrat, M)
 
     priors = {
         'no_contamination_baseline': (np.zeros(1), np.zeros((1, 3))),
-        'uniform_fiducial': (fs + fg + f_loc, fs[:, None] * Ds + fg[:, None] * Dg + (f_loc * D_l_v)[None, :]),
-        'log_uniform_jeffreys': (fs_lu + fg_lu + f_loc, fs_lu[:, None] * Ds + fg_lu[:, None] * Dg + (f_loc * D_l_v)[None, :]),
-        'triangular_floor_peaked': (fs_tr + fg_tr + f_loc, fs_tr[:, None] * Ds + fg_tr[:, None] * Dg + (f_loc * D_l_v)[None, :]),
-        's82_anchored_truncnorm': (fs_tn + fg_tn + f_loc, fs_tn[:, None] * Ds + fg_tn[:, None] * Dg + (f_loc * D_l_v)[None, :]),
-        'physical_two_pop_gal': (fs + fg_loz + fg_hiz + f_loc, fs[:, None] * Ds + fg_loz[:, None] * Dg + fg_hiz[:, None] * Dg_hiz + (f_loc * D_l_v)[None, :]),
-        'isotropic_unseen_emp_amp': (fs + fg + f_loc, D_id + (fs - f_s_lo)[:, None] * Ds_iso + (fg - f_g_lo)[:, None] * Dg_iso),
-        'isotropic_unseen_2pop_phys': (fs + fg_loz + fg_hiz + f_loc, D_id + (fs - f_s_lo)[:, None] * Ds_iso + (fg_loz - f_g_lo)[:, None] * Dg_iso + fg_hiz[:, None] * Dg_hiz),
-        'puremorph_cf05_uniform': (fs + fg_cf + f_loc, fs[:, None] * Ds + fg_cf[:, None] * Dcf + (f_loc * D_l_v)[None, :]),
+        'strat_1pop_13pct_uniform': (fs + fg + f_loc, fs[:, None] * Ds + fg[:, None] * Dg + (f_loc * D_l_v)[None, :]),
+        'strat_1pop_13pct_log_uniform': (fs_lu + fg_lu + f_loc, fs_lu[:, None] * Ds + fg_lu[:, None] * Dg + (f_loc * D_l_v)[None, :]),
+        'strat_1pop_13pct_triangular': (fs_tr + fg_tr + f_loc, fs_tr[:, None] * Ds + fg_tr[:, None] * Dg + (f_loc * D_l_v)[None, :]),
+        'strat_1pop_13pct_truncnorm': (fs_tn + fg_tn + f_loc, fs_tn[:, None] * Ds + fg_tn[:, None] * Dg + (f_loc * D_l_v)[None, :]),
+        'strat_1pop_13pct_puremorph_cf05': (fs + fg_cf + f_loc, fs[:, None] * Ds + fg_cf[:, None] * Dcf + (f_loc * D_l_v)[None, :]),
+        'strat_1pop_13pct_iso_unseen': (fs + fg + f_loc, D_id + (fs - f_s_lo)[:, None] * Ds_iso + (fg - f_g_lo)[:, None] * Dg_iso),
+        'strat_2pop_13pct_ggal_hizLCDM': (fs + fg_loz + fg_hiz + f_loc, fs[:, None] * Ds + fg_loz[:, None] * Dg + fg_hiz[:, None] * Dg_hiz + (f_loc * D_l_v)[None, :]),
+        'strat_2pop_13pct_cf05_hizLCDM': (fs + fg_loz_cf + fg_hiz + f_loc, fs[:, None] * Ds + fg_loz_cf[:, None] * Dcf + fg_hiz[:, None] * Dg_hiz + (f_loc * D_l_v)[None, :]),
+        'strat_2pop_13pct_iso_loz_hizLCDM': (fs + fg_loz + fg_hiz + f_loc, D_id + (fs - f_s_lo)[:, None] * Ds_iso + (fg_loz - f_g_lo)[:, None] * Dg_iso + fg_hiz[:, None] * Dg_hiz),
+        'strat_2pop_13pct_hiz_sys20e3_iso': (fs + fg_loz + fg_hiz + f_loc, fs[:, None] * Ds + fg_loz[:, None] * Dg + fg_hiz[:, None] * Dg_hiz_sys20 + (f_loc * D_l_v)[None, :]),
+        'legacy_unstrat_6p77pct_uniform': (fs + fg_leg + f_loc, fs[:, None] * Ds + fg_leg[:, None] * Dg + (f_loc * D_l_v)[None, :]),
     }
 
     c1_clus = (4.0 * np.pi / 9.0) * (0.81e-3 ** 2)
