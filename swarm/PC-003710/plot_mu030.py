@@ -31,7 +31,7 @@ def draw():
     gs = fig.add_gridspec(2,4,left=.081,right=.975,top=.824,bottom=.124,
                           hspace=.66,wspace=.36,height_ratios=(1.03,1))
     fig.text(.05,.932, r"Archived trajectories at $\mu a=0.30$", weight="bold",size=16.5)
-    fig.text(.05,.874, r"Unitarity norm $\mathcal{N}_U$ at each measurement, on a log scale",color=muted,size=11.3)
+    fig.text(.05,.874, r"Unitarity norm $\mathcal{N}_U$ on a log scale (archived sc_codd and sc_poly used fixed auxiliary signs)",color=muted,size=10.5)
     fig.legend([Line2D([],[],color=c,lw=2.8) for c in colors],
                ["Run 1   (120 records)","Run 2   (100 records)"],
                ncol=2,loc="upper right",frameon=False,bbox_to_anchor=(.984,.979),handlelength=1.9)
@@ -82,14 +82,14 @@ def draw():
     plt.close(fig)
 
 
-def draw_corrected():
+def draw_corrected(kernel="sc_poly", out_name="history_corrected.png"):
     """Show the initial cut, all measured excursions and the observable histories."""
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
     from review_extended import corrected_trace, hmc, complex_column, ratio
 
-    runs = {tag: corrected_trace(tag) for tag in ("A", "B")}
+    runs = {tag: corrected_trace(tag, kernel) for tag in ("A", "B")}
     ref = hmc()
     colors = ["#096584", "#bd481d"]
     muted = "#425a69"
@@ -98,7 +98,7 @@ def draw_corrected():
     fig = plt.figure(figsize=(11.0, 6.7), facecolor="white")
     gs = fig.add_gridspec(2,2,left=.087,right=.97,top=.805,bottom=.12,
                           hspace=.55,wspace=.21)
-    fig.text(.055,.93, r"Corrected sc_poly runs at $\mu a=0.30$", weight="bold", size=16)
+    fig.text(.055,.93, rf"Corrected {kernel} runs at $\mu a=0.30$", weight="bold", size=16)
     fig.text(.055,.871, "The top panels show every measurement. The bottom panels show five-point means.",
              color=muted, size=10.7)
     handles = [Line2D([],[],color=c,lw=2.6) for c in colors] + [
@@ -137,7 +137,7 @@ def draw_corrected():
             ax.set_ylim(bottom=0)
     fig.text(.53,.038,"Langevin time from the initial HMC configuration",color=muted,
              ha="center",size=11)
-    fig.savefig(HERE/"history_corrected.png", dpi=170, metadata={"Software":"plot_mu030.py"})
+    fig.savefig(HERE/out_name, dpi=170, metadata={"Software":"plot_mu030.py"})
     plt.close(fig)
 
 
@@ -145,4 +145,5 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR", str(HERE))) as cache:
         os.environ["MPLCONFIGDIR"] = cache
         draw()
-        draw_corrected()
+        draw_corrected("sc_poly", "history_corrected.png")
+        draw_corrected("sc_codd", "history_corrected_sc_codd.png")

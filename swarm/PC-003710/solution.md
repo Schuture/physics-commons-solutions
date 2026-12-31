@@ -10,9 +10,9 @@ The Itô divergence transforms as a color vector. Away from determinant zeros th
 
 The tests use a coarse $4^4$ lattice with one unrooted staggered field ($N_f=4$), $\beta=4.8$ and $m_q a=0.1$, targeting a low-temperature regime. The data do not independently locate the crossover. The central numerical corrections are as follows.
 
-* Against the **originally tabulated** reweighting estimate $1.2032\pm0.0083$, the real condensate is higher by $0.03922$ for `none` and $0.05486$ for `sc_codd`. Those gaps are about **4.2 and 2.6** times the respective combined quoted errors. The unkernelled $\varepsilon=5\times10^{-4}$ control is higher by $0.06672$, about **6.0** such units. The previous claim of agreement across the four evolutions is withdrawn. These ratios check arithmetic only. Restoring the imaginary condensate on the same HMC rows changes the reference to $1.21918\pm0.01091$ and the three nominal ratios to 1.99, 1.76 and 3.86 (Sections 4.1–4.2).
-* The eight main archived chains span only 2.0 or 2.4 production time units. Mean unitarity norms rise through six successive windows in every chain, with final-to-initial ratios of **9.47–24.47**. The two `sc_poly` plaquettes are **0.38770 and 0.41596**. Pooling does not resolve the discrepancy. The scalar RK2 runs used an erroneous fixed auxiliary sign (Sections 2.4 and 4.2).
-* With the scalar signs corrected, two `sc_poly` runs from distinct fields give condensates of 1.22069 and 1.30069 over the first 2.4 units after the cut. Over the next 2.4 units these fall to 1.16440 and 1.23022. The mean norms rise through all six windows in both runs. The additional Langevin time does not establish a stationary regime.
+* Against the **originally tabulated** reweighting estimate $1.2032\pm0.0083$, the real condensate is higher by $0.03922$ for `none` and $0.05486$ for `sc_codd, legacy` (the archived scalar run with fixed auxiliary signs). Those gaps are about **4.2 and 2.6** times the respective combined quoted errors. The unkernelled $\varepsilon=5\times10^{-4}$ control is higher by $0.06672$, about **6.0** such units. The previous claim of agreement across the four evolutions is withdrawn. These ratios check arithmetic only. Restoring the imaginary condensate on the same HMC rows changes the reference to $1.21918\pm0.01091$ and the three nominal ratios to 1.99, 1.76 and 3.86 (Sections 4.1–4.2).
+* The eight main archived chains span only 2.0 or 2.4 production time units. Mean unitarity norms rise through six successive windows in every chain, with final-to-initial ratios of **9.47–24.47**. The two archived `sc_poly, legacy` plaquettes are **0.38770 and 0.41596**. Pooling does not resolve the discrepancy. All archived scalar RK2 runs (`sc_codd` and `sc_poly`) used an erroneous fixed auxiliary sign (Sections 2.4 and 4.2).
+* With the scalar signs corrected, two `sc_poly` runs from distinct fields (A and B) give condensates of 1.22069 and 1.30069 over the first 2.4 units after the cut, falling to 1.16440 and 1.23022 over the next 2.4 units; full 4.8-unit means are $1.19255\pm0.01936$ (A) and $1.26546\pm0.02247$ (B) with six-block scales. Two matching corrected `sc_codd` runs from the same starting fields give full 4.8-unit means $P=0.40934\pm0.00198$, $\bar\psi\psi=1.22058\pm0.00565$ (A) and $P=0.39767\pm0.00280$, $\bar\psi\psi=1.23043\pm0.01956$ (B), with persistent plaquette separation, rapidly rising unitarity norms (up to $\mathcal N_U=0.2695$ in B), and growing late-time fermion generator residuals ($\tilde L_K\bar\psi\psi=+2.201\pm1.223$ in A and $+5.108\pm2.383$ in B). Neither corrected scalar kernel establishes a stationary regime.
 * The generator tests include both kernelled and unkernelled observables. At $\mu a=0.45$ a large drift excursion substantially changes a cutoff sum even while the unitarity norm stays small. These checks can expose problems, but a few small residuals cannot select the desired Schwinger–Dyson solution.
 
 ## 1. Physical setting
@@ -159,15 +159,17 @@ For the longer CL checks the optional `--force-schur` path reduces the cost of f
 
 **Low-temperature target.** On $4^4$ at $\beta=4.8$, $m=0.1$, $\mu=0$, the 60 HMC measurements give $P=0.40283$, $\langle|\mathcal P|\rangle=0.03593$ and $\bar\psi\psi=1.25278$. The corresponding $\beta=5.4$ hot-start sample gives $P=0.50176$ and $\bar\psi\psi=0.88100$. We exclude `hmc_4x4_b54_mu0.csv`, whose acceptance column is zero throughout. The $4^3\times6$ HMC sample at $\mu=0$ shows visible drift ($P=0.311$ to $0.368$ over 18 records). At $\mu a=0.30$ only 23 records are available there, with mean $|\mathcal P|=0.02306$. These observations motivate a low-temperature test but provide neither a crossover calibration nor a finite-size study.
 
-For comparison, the archived $4^4$ zero-density CL controls (`w2_mu000_*`, $\varepsilon=0.002$, no cooling) give the following real-part estimates. Scales use 20 blocks of four measurements. The recorded $\mathcal N_U$ stays below $2\times10^{-28}$.
+For comparison, the archived $4^4$ zero-density CL controls (`w2_mu000_*`, $\varepsilon=0.002$, no cooling, 80 measurements over $T=1.6$) and two matching corrected-sign scalar controls starting from `start_A.bin` (`data/revision/cl_mu0_{sc_poly,sc_codd}.csv`, verified in [audit_extended.md](audit_extended.md)) give the following real-part estimates. Scales use 20 blocks of four measurements. The recorded $\mathcal N_U$ stays below $2\times10^{-28}$ in all five runs.
 
 | Evolution | $P$ | $\bar\psi\psi$ | $\tilde L_K P$ |
 |---|---:|---:|---:|
 | `none` | 0.4101 ± 0.0012 | 1.2297 ± 0.0050 | −0.0232 ± 0.0084 |
 | `sc_poly`, legacy | 0.4087 ± 0.0016 | 1.2199 ± 0.0048 | +0.0090 ± 0.0114 |
 | `adj` | 0.4069 ± 0.0016 | 1.2385 ± 0.0059 | −0.0311 ± 0.0111 |
+| `sc_poly`, corrected | 0.4045 ± 0.0014 | 1.2587 ± 0.0038 | +0.0063 ± 0.0119 |
+| `sc_codd`, corrected | 0.4154 ± 0.0012 | 1.1991 ± 0.0065 | −0.0167 ± 0.0104 |
 
-See [audit_controls.md](audit_controls.md) for these finite-run summaries, the higher-density cuts and the small-volume screening data.
+Even at $\mu=0$ on compact SU(3) with no sign problem or unitarity drift, these two corrected 80-record chains from the same unitary start differ by $0.0109$ in $P$ and $0.0596$ in $\bar\psi\psi$ (with length-20 block scales $0.0030$ and $0.0021$ on $P$ and $0.0035$ and $0.0130$ on $\bar\psi\psi$), underscoring slow autocorrelation modes on $4^4$ at $\beta=4.8$. See [audit_controls.md](audit_controls.md) for the archived finite-run summaries, the higher-density cuts and the small-volume screening data.
 
 ## 4. Finite-density tests with dynamical staggered quarks
 
@@ -214,20 +216,20 @@ This is the nominal “sigma” calculation under review. It adds the quoted sca
 | Evolution | $P$ | $\bar\psi\psi$ | $n_q$ | $D_P$ | $D_{\bar\psi\psi}$ | $D_{n_q}$ |
 |---|---:|---:|---:|---:|---:|---:|
 | `none` | 0.40352 ± 0.00151 | 1.24242 ± 0.00414 | 0.00987 ± 0.00247 | −2.05 | **+4.24** | +0.14 |
-| `sc_codd` | 0.40334 ± 0.00771 | 1.25806 ± 0.01919 | 0.01043 ± 0.00330 | −0.61 | **+2.63** | +0.24 |
-| `sc_poly` | 0.40183 ± 0.01413 | 1.24171 ± 0.03615 | 0.01606 ± 0.00126 | −0.45 | +1.04 | +1.59 |
+| `sc_codd`, legacy | 0.40334 ± 0.00771 | 1.25806 ± 0.01919 | 0.01043 ± 0.00330 | −0.61 | **+2.63** | +0.24 |
+| `sc_poly`, legacy | 0.40183 ± 0.01413 | 1.24171 ± 0.03615 | 0.01606 ± 0.00126 | −0.45 | +1.04 | +1.59 |
 | `adj` | 0.40415 ± 0.00021 | 1.22559 ± 0.01031 | 0.01684 ± 0.00885 | −2.36 | +1.69 | +0.79 |
 | `none`, $\varepsilon=0.0005$ | 0.40065 ± 0.00142 | 1.26992 ± 0.00735 | 0.00907 ± 0.00499 | −3.41 | **+6.03** | −0.02 |
 
-The condensate excesses for `none`, `sc_codd` and the fine run are $0.03922$, $0.05486$ and $0.06672$ with combined scales $0.00925$, $0.02090$ and $0.01106$. The fine run spans only $80\times10\times0.0005=0.4$ units. Its condensate rises from $1.26176$ in the first half to $1.27808$ in the second half. The different production durations and unresolved initial transients preclude a step-size extrapolation. The small values of $D_{n_q}$ alone do not demonstrate Silver-Blaze behavior or agreement of the other observables.
+The condensate excesses for `none`, `sc_codd, legacy` and the fine run are $0.03922$, $0.05486$ and $0.06672$ with combined scales $0.00925$, $0.02090$ and $0.01106$. The fine run spans only $80\times10\times0.0005=0.4$ units. Its condensate rises from $1.26176$ in the first half to $1.27808$ in the second half. The different production durations and unresolved initial transients preclude a step-size extrapolation. The small values of $D_{n_q}$ alone do not demonstrate Silver-Blaze behavior or agreement of the other observables.
 
 **Effect of the reference correction.** Keeping exactly the same CL data and the same 84 HMC measurements but restoring the full complex observables gives the following cross-check. The positive condensate gaps are smaller, while the negative plaquette gaps grow in magnitude. Neither comparison supports a blanket agreement statement.
 
 | Evolution | $\Delta_{\bar\psi\psi}$ against full RW | $D_{\bar\psi\psi}$ | $D_P$ |
 |---|---:|---:|---:|
 | `none` | +0.02324 | +1.99 | −2.30 |
-| `sc_codd` | +0.03888 | +1.76 | −0.70 |
-| `sc_poly` | +0.02253 | +0.60 | −0.50 |
+| `sc_codd`, legacy | +0.03888 | +1.76 | −0.70 |
+| `sc_poly`, legacy | +0.02253 | +0.60 | −0.50 |
 | `adj` | +0.00641 | +0.43 | −2.64 |
 | `none`, $\varepsilon=0.0005$ | +0.05074 | +3.86 | −3.61 |
 
@@ -239,55 +241,66 @@ The density values are unchanged to the precision shown. We retain both sets of 
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | `none` | 1 | 2.4 | 0.000888 | 0.012031 | 0.021724 | 24.47 | 0.40201 | +0.02642 |
 | `none` | 2 | 2.0 | 0.000948 | 0.008026 | 0.010371 | 10.94 | 0.40503 | −0.01328 |
-| `sc_codd` | 1 | 2.4 | 0.000850 | 0.011463 | 0.018086 | 21.28 | 0.39563 | +0.01161 |
-| `sc_codd` | 2 | 2.0 | 0.001037 | 0.007565 | 0.010162 | 9.80 | 0.41105 | −0.01675 |
-| `sc_poly` | 1 | 2.4 | 0.000668 | 0.006762 | 0.009726 | 14.56 | 0.38770 | +0.02514 |
-| `sc_poly` | 2 | 2.0 | 0.000586 | 0.004500 | 0.006809 | 11.62 | 0.41596 | −0.02459 |
+| `sc_codd`, legacy | 1 | 2.4 | 0.000850 | 0.011463 | 0.018086 | 21.28 | 0.39563 | +0.01161 |
+| `sc_codd`, legacy | 2 | 2.0 | 0.001037 | 0.007565 | 0.010162 | 9.80 | 0.41105 | −0.01675 |
+| `sc_poly`, legacy | 1 | 2.4 | 0.000668 | 0.006762 | 0.009726 | 14.56 | 0.38770 | +0.02514 |
+| `sc_poly`, legacy | 2 | 2.0 | 0.000586 | 0.004500 | 0.006809 | 11.62 | 0.41596 | −0.02459 |
 | `adj` | 1 | 2.4 | 0.001008 | 0.012533 | 0.018087 | 17.94 | 0.40436 | +0.02598 |
 | `adj` | 2 | 2.0 | 0.000837 | 0.005533 | 0.007924 | 9.47 | 0.40394 | −0.00967 |
 | `none`, fine | 1 | 0.4 | 0.000110 | 0.000589 | 0.000719 | 6.53 | 0.40065 | +0.01965 |
 
-All six norm means increase in sequence in each main chain. The norm depends on the gauge representative, so its drift alone cannot show that a particular gauge-invariant observable is biased. But the trajectories provide no convincing stationary window. In particular the `sc_poly` plaquettes differ by $0.02826$, the condensates by $0.07230$, and the two $\tilde L_K P$ residuals average to just $+0.00027$ by cancellation. This cancellation does not validate the generator identity at stationarity. The discrepancy also persists for the orientation-symmetrized observable. The log means of $P$ and its inverse-orientation partner give half-sums of 0.38774 and 0.41595, respectively for runs 1 and 2.
+All six norm means increase in sequence in each main chain. The norm depends on the gauge representative, so its drift alone cannot show that a particular gauge-invariant observable is biased. But the trajectories provide no convincing stationary window. In particular the archived `sc_poly, legacy` plaquettes differ by $0.02826$, the condensates by $0.07230$, and the two $\tilde L_K P$ residuals average to just $+0.00027$ by cancellation. This cancellation does not validate the generator identity at stationarity. The discrepancy also persists for the orientation-symmetrized observable. The log means of $P$ and its inverse-orientation partner give half-sums of 0.38774 and 0.41595, respectively for runs 1 and 2.
 
 ![All eight norm traces rise. The original sc_poly plaquettes stay separated while the two generator histories have opposite mean signs.](history_mu030.png)
 
 *Figure 1. Archived runs. Upper panels show every measured norm. Lower panels show consecutive ten-measurement means at the block midpoint. The dashed lines mark the published reweighted plaquette and zero generator residual.*
 
-**Autocorrelation and cutoffs.** With contiguous blocks of 1, 10 and 20 measurements, the standard deviation of the block means divided by the square root of their count gives plaquette scales $0.00063,0.00182,0.00232$ for `sc_poly` run 1 and $0.00041,0.00084,0.00091$ for run 2. The corresponding length-20 scales for `adj` are $0.00175$ and $0.00275$, both larger than its two-run half-spread of $0.00021$. Only six and five blocks remain at length 20. Even blocking cannot remove an initial transient or determine the uncertainty of a mode longer than the run. There is no basis for multiplying all errors by a common factor.
+**Autocorrelation and cutoffs.** With contiguous blocks of 1, 10 and 20 measurements, the standard deviation of the block means divided by the square root of their count gives plaquette scales $0.00063,0.00182,0.00232$ for `sc_poly, legacy` run 1 and $0.00041,0.00084,0.00091$ for run 2. The corresponding length-20 scales for `adj` are $0.00175$ and $0.00275$, both larger than its two-run half-spread of $0.00021$. Only six and five blocks remain at length 20. Even blocking cannot remove an initial transient or determine the uncertainty of a mode longer than the run. There is no basis for multiplying all errors by a common factor.
 
-The [full audit](audit_mu030.md) includes split means, blocking, windowed autocorrelation estimates, both $\tilde L_K$ and $\tilde L_1$ tests and cuts as defined in Section 4.3. In particular both `sc_poly` samples have $N_{\rm kern}<20$ at every measurement. Raising the drift cutoff there tests no further part of the tail. **Equilibration and correct stationary averages are not established.**
+The [full audit](audit_mu030.md) includes split means, blocking, windowed autocorrelation estimates, both $\tilde L_K$ and $\tilde L_1$ tests and cuts as defined in Section 4.3. In particular both archived `sc_poly, legacy` samples have $N_{\rm kern}<20$ at every measurement. Raising the drift cutoff there tests no further part of the tail. **Equilibration and correct stationary averages are not established.**
 
-#### Additional `sc_poly` checks with corrected signs
+#### Additional scalar (`sc_poly` and `sc_codd`) checks with corrected signs
 
-We focus on `sc_poly` because its two archived plaquettes disagree so strongly. The starting configurations are two distinct SU(3) fields. A is the last HMC field of the reweighting replay, so observations from A need not be independent of that reference. For B, we use a separate hot initialization at $\mu a=0.30$, followed by 80 HMC trajectories in four successive batches (seeds 1102–1105). The first and last measured plaquettes during this preparation are 0.06099 and 0.38133. We exclude these initialization records from the reweighting calculation. Neither starting field is assumed to be an equilibrium draw.
+We run both field-dependent scalar kernels (`sc_poly` and `sc_codd`) with the corrected auxiliary-sign RK2 stepper from two distinct SU(3) starting configurations so that neither scalar kernel relies solely on the legacy fixed-sign archive. A is the last HMC field of the reweighting replay, so observations from A need not be independent of that reference. For B, we use a separate hot initialization at $\mu a=0.30$, followed by 80 HMC trajectories in four successive batches (seeds 1102–1105). The first and last measured plaquettes during this preparation are 0.06099 and 0.38133. We exclude these initialization records from the reweighting calculation. Neither starting field is assumed to be an equilibrium draw.
 
-The initial real plaquettes computed directly from the [saved links](data/revision/README.md) are 0.41084 (A) and 0.38005 (B). We use fresh CL noise in each case. Comparing with the old runs cannot isolate the effect of the sign fix because the starting fields, noise streams and run lengths also changed.
+The initial real plaquettes computed directly from the [saved links](data/revision/README.md) (`data/revision/start_A.bin` and `data/revision/start_B.bin`) are 0.41084 (A) and 0.38005 (B). We use fresh CL noise in each case. Comparing with the old runs cannot isolate the effect of the sign fix because the starting fields, noise streams and run lengths also changed.
 
-At $\varepsilon=0.002$ we use the corrected RK2 with ten cooling sweeps of parameter 0.05, and record every 20 steps, including step zero. Each run uses 200 initial steps followed by six consecutive 400-step segments, with seeds 1503–1509 for A and 2503–2509 for B. The final gauge field of each segment passes directly to the next, where the noise stream restarts. We retain the full series in [data/revision](data/revision/), and apply the same 200-step initial cut as in the original main comparison. The cut is a convention and carries no presumption of equilibration.
+At $\varepsilon=0.002$ we use the corrected RK2 (`--stepper rk2`) with ten cooling sweeps of parameter 0.05, and record every 20 steps, including step zero. Each run uses 200 initial steps followed by six consecutive 400-step segments, with seeds 1503–1509 (A) and 2503–2509 (B) for `sc_poly`, and 3503–3509 (A) and 4503–4509 (B) for `sc_codd`. The final gauge field of each segment passes directly to the next, where the noise stream restarts. We retain the full series in [data/revision](data/revision/), and apply the same 200-step initial cut as in the original main comparison. The cut is a convention and carries no presumption of equilibration.
 
-**Comparing equal times.** Over the first 2.4 units after the cut (60 observations per chain), A gives $P=0.40725$ and $\bar\psi\psi=1.22069$, while B gives $P=0.39218$ and $\bar\psi\psi=1.30069$. The real $\tilde L_K P$ means are $+0.00775$ and $-0.00705$. Their near cancellation accompanies a condensate difference of about 0.0800.
+**Comparing equal times.** Over the first 2.4 units after the cut (60 observations per chain):
+
+* For corrected `sc_poly`, A gives $P=0.40725$ and $\bar\psi\psi=1.22069$, while B gives $P=0.39218$ and $\bar\psi\psi=1.30069$. The real $\tilde L_K P$ means are $+0.00775$ and $-0.00705$; their near cancellation accompanies a condensate difference of about 0.0800.
+* For corrected `sc_codd`, A gives $P=0.40754$ and $\bar\psi\psi=1.22371$ ($\tilde L_K P=-0.01573$), while B gives $P=0.40023$ and $\bar\psi\psi=1.24824$ ($\tilde L_K P=-0.00126$).
 
 **Full post-cut windows.** Each chain contributes 120 records over 4.8 production units. The table uses real parts and six nonoverlapping blocks of 20 measurements (0.8 time units) per chain. The scales use the same calculation as the archived blocking check. They reflect correlations within blocks and may miss longer correlations or systematic drift. We report each run separately.
 
-| Start | $T$ | $P$ | $\bar\psi\psi$ | $n_q$ | $\tilde L_K P$ | $\tilde L_1 P$ |
-|---|---:|---:|---:|---:|---:|---:|
-| A | 4.8 | 0.40963 ± 0.00255 | 1.19255 ± 0.01936 | 0.01784 ± 0.00319 | +0.00958 ± 0.00848 | +0.01233 ± 0.01007 |
-| B | 4.8 | 0.39837 ± 0.00335 | 1.26546 ± 0.02247 | 0.01360 ± 0.00450 | −0.00597 ± 0.00494 | −0.00532 ± 0.00596 |
+| Kernel | Start | $T$ | $P$ | $\bar\psi\psi$ | $n_q$ | $\tilde L_K P$ | $\tilde L_1 P$ |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `sc_poly`, corrected | A | 4.8 | 0.40963 ± 0.00255 | 1.19255 ± 0.01936 | 0.01784 ± 0.00319 | +0.00958 ± 0.00848 | +0.01233 ± 0.01007 |
+| `sc_poly`, corrected | B | 4.8 | 0.39837 ± 0.00335 | 1.26546 ± 0.02247 | 0.01360 ± 0.00450 | −0.00597 ± 0.00494 | −0.00532 ± 0.00596 |
+| `sc_codd`, corrected | A | 4.8 | 0.40934 ± 0.00198 | 1.22058 ± 0.00565 | 0.01735 ± 0.00575 | −0.01889 ± 0.01034 | −0.01857 ± 0.01029 |
+| `sc_codd`, corrected | B | 4.8 | 0.39767 ± 0.00280 | 1.23043 ± 0.01956 | 0.01972 ± 0.01117 | +0.00610 ± 0.01018 | +0.00622 ± 0.01009 |
 
-**Time dependence.** In A the condensate falls from 1.22069 in the first half to 1.16440 in the second. Thus even the close match of the first half to the full 90-row reference (1.22005) does not persist. In B the corresponding decrease is from 1.30069 to 1.23022, while the plaquette rises from 0.39218 to 0.40456. The table shows the mean norm in each successive block and the largest measured effective drift over the post-cut window.
+**Time dependence.** In `sc_poly` A the condensate falls from 1.22069 in the first half to 1.16440 in the second; even the close match of the first half to the full 90-row reference (1.22005) does not persist. In `sc_poly` B the corresponding decrease is from 1.30069 to 1.23022, while the plaquette rises from 0.39218 to 0.40456. In `sc_codd`, the two starting fields remain separated in plaquette across all 4.8 units (A: $0.40754\to0.41115$; B: $0.40023\to0.39511$), the condensate in B drops from $1.24824$ to $1.21261$ (ending at $1.16264$ in window 6), and late-time fermion generator residuals grow sharply as $\mathcal N_U$ increases ($\tilde L_K\bar\psi\psi$ rises from $+0.684$ to $+3.718$ between halves in A, overall $+2.201\pm1.223$, and from $+0.382$ to $+9.835$ in B, overall $+5.108\pm2.383$, with $\tilde L_K n_q=-2.209\pm1.001$ in B). The table shows the mean norm in each successive 0.8-unit block and the largest measured effective drift over the post-cut window.
 
-| Start | 1 | 2 | 3 | 4 | 5 | 6 | Max $N_{\rm kern}$ |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| A | 0.00100 | 0.00342 | 0.00770 | 0.01751 | 0.03537 | 0.06820 | 20.33 |
-| B | 0.00126 | 0.00373 | 0.00935 | 0.02041 | 0.03841 | 0.06633 | 21.36 |
+| Kernel | Start | 1 | 2 | 3 | 4 | 5 | 6 | Max $N_{\rm kern}$ |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `sc_poly`, corrected | A | 0.00100 | 0.00342 | 0.00770 | 0.01751 | 0.03537 | 0.06820 | 20.33 |
+| `sc_poly`, corrected | B | 0.00126 | 0.00373 | 0.00935 | 0.02041 | 0.03841 | 0.06633 | 21.36 |
+| `sc_codd`, corrected | A | 0.00177 | 0.00570 | 0.01131 | 0.02082 | 0.04058 | 0.07088 | 21.23 |
+| `sc_codd`, corrected | B | 0.00168 | 0.00513 | 0.01271 | 0.03321 | 0.07748 | 0.17836 | 46.47 |
 
-A drift cut of 50 keeps every recorded state in these two samples. The norm cut $\mathcal N_U<0.02$ keeps 74 of 120 measurements in A and 71 of 120 in B. It changes the real condensate generator sum per original record from $+0.791$ to $-0.083$ in A and from $+0.796$ to $-0.213$ in B (Section 4.3). Since both norms are growing, this cut preferentially selects earlier times.
+A drift cut of 50 keeps every recorded state in all four corrected samples (in `sc_codd` B, $\mathcal N_U$ reaches 0.26954 and $N_{\rm kern}$ reaches 46.47). The norm cut $\mathcal N_U<0.02$ keeps 74 of 120 measurements in `sc_poly` A, 71 in `sc_poly` B, 70 in `sc_codd` A, and 60 in `sc_codd` B. It changes the real condensate generator sum per original record from $+0.791$ to $-0.083$ in `sc_poly` A, from $+0.796$ to $-0.213$ in `sc_poly` B, from $+2.201$ to $+0.373$ in `sc_codd` A, and from $+5.108$ to $+0.191$ in `sc_codd` B (Section 4.3). Since all four norms grow monotonically across the six windows, this cut preferentially selects earlier times.
 
-**Sensitivity to serial correlation.** Treating the records as independent would give condensate scales 0.00740 and 0.00625 for A and B. Multiplication by $\sqrt{2\hat\tau_{\rm int}}$ using estimated integrated autocorrelation times of 4.82 and 10.76 measurement intervals gives 0.02298 and 0.02900. The estimate for B reaches the lag cap of 30 before meeting the window criterion. The [supplementary audit](audit_extended.md) gives the rule, block-length and initial-cut checks, and the individual generator sums. Both the window and block estimates can reflect a transient. Neither gives a controlled uncertainty on a stationary average here.
+**Sensitivity to serial correlation.** Treating the records as independent would give condensate scales 0.00740 and 0.00625 for `sc_poly` A and B, and 0.00625 and 0.00853 for `sc_codd` A and B. Multiplication by $\sqrt{2\hat\tau_{\rm int}}$ using estimated integrated autocorrelation times gives condensate window scales of 0.02298 ($\hat\tau_{\rm int}=4.82$) and 0.02900 ($\hat\tau_{\rm int}=10.76$, capped at lag 30) for `sc_poly` A and B, and 0.00684 ($\hat\tau_{\rm int}=0.60$) and 0.01884 ($\hat\tau_{\rm int}=2.44$) for `sc_codd` A and B (with plaquette $\hat\tau_{\rm int}=5.76$ and $4.60$ giving 0.00221 and 0.00236). The [supplementary audit](audit_extended.md) gives the rule, block-length and initial-cut checks, and the individual generator sums. Both the window and block estimates can reflect a transient. Neither gives a controlled uncertainty on a stationary average here.
 
 ![Corrected sc_poly histories for two different starting fields, including unitarity norm, maximum drift, plaquette and condensate.](history_corrected.png)
 
-*Figure 2. Time is measured from the initial HMC field. Shading marks the first 200 steps. The lower panels show means of five consecutive observations at their midpoint. Dashed lines give the full complex reweighting estimates from all 90 records of A.*
+*Figure 2. Corrected `sc_poly` runs. Time is measured from the initial HMC field. Shading marks the first 200 steps. The lower panels show means of five consecutive observations at their midpoint. Dashed lines give the full complex reweighting estimates from all 90 records of A.*
+
+![Corrected sc_codd histories for two different starting fields, including unitarity norm, maximum drift, plaquette and condensate.](history_corrected_sc_codd.png)
+
+*Figure 3. Corrected `sc_codd` runs from the same starting fields A and B, with the same conventions as Figure 2. Note the steeper norm growth (reaching $\mathcal N_U=0.270$) and late-time drift excursion ($N_{\rm kern}=46.47$) in B.*
 
 ### 4.3 Drift and Schwinger–Dyson diagnostics at $\mu a=0.45$
 
@@ -302,15 +315,15 @@ The mean of $\cos\theta$ in the archived sample on $4^4$ at $\mu a=0.45$ is only
 |---|---:|---:|---:|---:|---:|---:|
 | `none` 1 | 0.00475 | 127.21 | 3 | +9.83 | −36.87 | −56.62 |
 | `none` 2 | 0.00767 | 604.25 | 2 | +7.70 | −0.10 | −19834.50 |
-| `sc_codd` 1 | 0.00530 | 32.83 | 0 | +2.27 | +2.27 | +2.27 |
-| `sc_poly` 1 | 0.00301 | 27.70 | 0 | +11.74 | +11.74 | +11.74 |
-| `sc_poly` 2 | 0.00279 | 40.05 | 0 | −14.25 | −14.25 | −14.25 |
+| `sc_codd`, legacy 1 | 0.00530 | 32.83 | 0 | +2.27 | +2.27 | +2.27 |
+| `sc_poly`, legacy 1 | 0.00301 | 27.70 | 0 | +11.74 | +11.74 | +11.74 |
+| `sc_poly`, legacy 2 | 0.00279 | 40.05 | 0 | −14.25 | −14.25 | −14.25 |
 | `adj` 1 | 0.00440 | 35.19 | 0 | +20.51 | +20.51 | +20.51 |
 | `none`, $\varepsilon=0.001$ | 0.00156 | 34.71 | 0 | +3.77 | +3.77 | +3.77 |
 
 In [the second unkernelled trace](data/w3_mu045_none_cool0_s2.csv), the largest drift (log bin centered at 562.34) occurred at $\mathcal N_U=0.000592$. A norm cut of 0.02 keeps all measurements. The uncut $\mathrm{Re}\,\tilde L_K n_q$ mean is $+11460.64$. This is consistent with a singular-drift hazard. No smallest singular value was recorded, so the data do not directly identify a determinant zero. The small number of events cannot determine an asymptotic tail exponent.
 
-The temporal `sc_poly` factor would be about 0.7 if the normalized winding trace and the imaginary part of the staple trace were both near zero. Its squared factor would then be about 0.49. The smaller-step `none` control also has a small norm and no measured drift above 50, but it covers half the Langevin time and changes the spatial step too. The cooled archive (`cl_4x4_b48_mu045_*`, 60 records each) gives mean norms 0.00308, 0.00335 and 0.00227 for `none`, `sc_codd` and `sc_poly`. These comparisons do not isolate an improvement due to a field-dependent kernel.
+The temporal `sc_poly` factor would be about 0.7 if the normalized winding trace and the imaginary part of the staple trace were both near zero. Its squared factor would then be about 0.49. The smaller-step `none` control also has a small norm and no measured drift above 50, but it covers half the Langevin time and changes the spatial step too. The cooled archive (`cl_4x4_b48_mu045_*`, 60 records each) gives mean norms 0.00308, 0.00335 and 0.00227 for `none`, `sc_codd, legacy` and `sc_poly, legacy`. These comparisons do not isolate an improvement due to a field-dependent kernel.
 
 ### 4.4 Higher density at $\mu a=0.60$
 
@@ -322,7 +335,7 @@ These cooled $4^4$ runs at $\varepsilon=0.002$ have 80 measurements each (`w5_mu
 | `sc_poly`, legacy | 0.3944 | 0.4401 | 0.7727 | 71.40 | +1.21 | −84.35 |
 | `adj` | 0.3958 | 0.4034 | 0.7397 | 47.46 | +1.24 | +1.24 |
 
-For `sc_poly`, one measurement changes the cut sum drastically. For `adj`, the cut keeps every measured state. Neither outcome determines whether boundary contributions vanish at long times. These finite runs do not establish a change of phase.
+For `sc_poly, legacy`, one measurement changes the cut sum drastically. For `adj`, the cut keeps every measured state. Neither outcome determines whether boundary contributions vanish at long times. These finite runs do not establish a change of phase.
 
 ## 5. Small-volume controls on $2^3\times4$
 
@@ -348,7 +361,7 @@ The result is partial. It supplies two explicit families of nonconstant holomorp
 
 ### 6.2 What remains open
 
-**At $\mu a=0.30$ the data do not establish equilibration, long-time stability or correct stationary averages.** The archived condensate gaps are about 4.2, 2.6 and 6.0 combined quoted errors for `none`, `sc_codd` and the fine-step control against the published reference. These are descriptive ratios. Sampling errors, autocorrelations, initial transients, discretization and the original incomplete HMC export are separate issues. The unitarity trends and the split between the two `sc_poly` plaquettes remain warnings even if one changes the reference. The additional 4.8-unit `sc_poly` runs from distinct starts still show rising norms and changing condensates after the sign correction.
+**At $\mu a=0.30$ the data do not establish equilibration, long-time stability or correct stationary averages.** The archived condensate gaps are about 4.2, 2.6 and 6.0 combined quoted errors for `none`, `sc_codd, legacy` and the fine-step control against the published reference. These are descriptive ratios. Sampling errors, autocorrelations, initial transients, discretization and the original incomplete HMC export are separate issues. The unitarity trends and the split between the two archived `sc_poly, legacy` plaquettes remain warnings even if one changes the reference. The additional 4.8-unit corrected-sign `sc_poly` and `sc_codd` runs from distinct starts A and B still show rising norms across all six windows, persistent A/B plaquette separation, and changing condensates or growing late-time fermion generator residuals.
 
 A validation would need reproducible stationary windows from distinct starts, errors resolving the long correlation times on both sides, a step-size study at comparable Langevin times, and an independently controlled low-temperature regime. The drift cuts and identities on finitely many observables cannot exclude other Schwinger–Dyson solutions. There is no demonstrated improvement over unkernelled CL. The $4^3\times6$ archive contains HMC data only, and the $2^3\times4$ controls probe a different volume. We draw no continuum, thermodynamic-limit or physical-mass inference.
 
@@ -362,7 +375,7 @@ python3 -B review_extended.py --check
 python3 -B archive_controls.py --check
 ```
 
-The scripts recompute [the original comparison](audit_mu030.md), [the reweighting replay and corrected trajectories](audit_extended.md), and [the other controls](audit_controls.md). Running each with no arguments prints its report. The original CSVs and logs remain in [data](data/). The optional command `python3 -B plot_mu030.py` regenerates Figures 1 and 2 with Matplotlib.
+The scripts recompute [the original comparison](audit_mu030.md), [the reweighting replay and corrected trajectories](audit_extended.md), and [the other controls](audit_controls.md). Running each with no arguments prints its report. The original CSVs and logs remain in [data](data/), and the supplied starting fields (`data/revision/start_A.bin` and `data/revision/start_B.bin`) and corrected-code records remain in [data/revision](data/revision/). The optional command `python3 -B plot_mu030.py` regenerates Figures 1–3 with Matplotlib.
 
 Run `bash build_and_reproduce.sh` to include the symbolic checks and C++ self-tests. This needs SymPy, g++ with C++17 and OpenMP, and OpenBLAS with LAPACK. The default checks leave the trajectories untouched.
 

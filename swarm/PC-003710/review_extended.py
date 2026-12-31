@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Full-complex reweighting and the corrected sc_poly checks at mu a = 0.30.
+"""Full-complex reweighting and corrected scalar (sc_poly, sc_codd) checks at mu a = 0.30.
 
 This analysis is separate from the reconstruction of the published error
 scales in review_mu030.py. Never replace a missing imaginary component by zero
@@ -225,17 +225,18 @@ def hmc_markdown(t):
     return out
 
 
-def corrected_trace(tag):
-    path = RUNDIR / f"cl_sc_poly_{tag}.csv"
+def corrected_trace(tag, kernel="sc_poly"):
+    path = RUNDIR / f"cl_{kernel}_{tag}.csv"
     t = read(path)
     log = path.with_suffix(".log").read_text()
     segments = re.split(r"(?m)(?=^CL_SUMMARY )", log.strip())[1:]
     nprod = {"A": 6, "B": 6}[tag]
-    require(len(segments) == 1+nprod, f"missing segments in chain {tag}")
-    firstseed = 1503 if tag == "A" else 2503
-    require(t["step"] == list(range(0,200+400*nprod,20)), tag + " cadence")
+    require(len(segments) == 1+nprod, f"missing segments in {kernel} chain {tag}")
+    firstseed = {"sc_poly": {"A": 1503, "B": 2503},
+                 "sc_codd": {"A": 3503, "B": 4503}}[kernel][tag]
+    require(t["step"] == list(range(0,200+400*nprod,20)), f"{kernel} {tag} cadence")
     require(abs(initial_plaquette(tag)-complex_column(t,"P")[0]) < 6e-10,
-            f"first CL row does not match starting links for {tag}")
+            f"first CL row does not match starting links for {kernel} {tag}")
     row = 0
     for i, summary in enumerate(segments):
         cfg = dict(re.findall(r"(\w+)=(\S+)", summary.splitlines()[0]))
@@ -245,19 +246,19 @@ def corrected_trace(tag):
                   "fail":"0", "nmeas":str(n)}
         require(all(cfg[k] == v for k,v in expect.items()) and float(cfg["eps"]) == .002
                 and float(cfg["mu"]) == .3 and float(cfg["beta"]) == 4.8
-                and float(cfg["mq"]) == .1, f"unexpected CL parameters {tag} segment {i}")
+                and float(cfg["mq"]) == .1, f"unexpected CL parameters {kernel} {tag} segment {i}")
         for key in ("NU", "P", "pbp", "nq", "LK_P", "LK_pbp", "LK_nq", "L1_P", "L1_pbp", "L1_nq"):
             v, _ = log_measurement(summary,key)
             obs = t[key if key=="NU" else key+"_re"][row:row+n]
-            require(math.isclose(mean(obs), v, rel_tol=2e-8, abs_tol=7e-7), tag+" log mean "+key)
+            require(math.isclose(mean(obs), v, rel_tol=2e-8, abs_tol=7e-7), f"{kernel} {tag} log mean {key}")
         row += n
     return t
 
 
-def corrected_markdown():
-    traces = {tag:corrected_trace(tag) for tag in ("A", "B")}
+def corrected_markdown(kernel="sc_poly"):
+    traces = {tag:corrected_trace(tag, kernel) for tag in ("A", "B")}
     require(traces["A"]["P_re"][0] != traces["B"]["P_re"][0], "same starting plaquette")
-    out = ["## Longer sc_poly tests with corrected signs", "",
+    out = [f"## Longer {kernel} tests with corrected signs", "",
            "The starting fields are the respective final HMC fields. The script verifies unitarity "
            "and unit determinant of each saved starting link, and recovers both complex plaquettes "
            "at step zero from these links within 6e-10. Each run has one 200-step initial segment "
@@ -332,9 +333,12 @@ def corrected_markdown():
                 "Retained measurements contribute their real generator values to a sum divided by "
                 "the full post-cut count for that chain. This normalization is independent of the number passing each cutoff.", "",
                 "| Run | Cut | Count | L_K P | L_K pbp | L_K nq |", "|---|---|---:|---:|---:|---:|"])
+    nu_cuts = (("NU", .02), ("NU", .05), ("NU", .10))
+    if kernel == "sc_codd":
+        nu_cuts = nu_cuts + (("NU", .20), ("NU", .50))
+    cuts = nu_cuts + (("Nkern", 20), ("Nkern", 50), ("Nkern", 100), ("Nkern", 250), ("Nkern", math.inf))
     for tag, t in retained.items():
-        for key,limit in (("NU", .02), ("NU",.05), ("NU",.10), ("Nkern",20), ("Nkern",50),
-                          ("Nkern",100), ("Nkern",250), ("Nkern",math.inf)):
+        for key, limit in cuts:
             flags = [y<limit for y in t[key]]
             vals = [sum(x for x,ok in zip(t[f"LK_{q}_re"],flags) if ok)/len(flags) for q in OBS]
             out.append(f"| {tag} | {key} < {limit} | {sum(flags)} | "
@@ -342,8 +346,43 @@ def corrected_markdown():
     return out
 
 
+def zero_density_markdown():
+    out = ["## Corrected zero-density scalar controls on 4^4", "",
+           "Matching the archived `w2_mu000_*` cadence (100 initial steps, 80 measurements "
+           "every 10 steps at eps = 0.002, no cooling, T = 1.6) from `start_A.bin` using the "
+           "corrected scalar RK2 stepper (`--stepper rk2`, seeds 8503 and 8603). Unitarity "
+           "norms stay below 2e-28. Scales use 20 blocks of four (b = 4, matching Section 3) "
+           "and four blocks of 20 (b = 20).", "",
+           "| Kernel | Max NU | P (b = 4) | P (b = 20) | pbp (b = 4) | pbp (b = 20) | L_K P (b = 4) | L_1 P (b = 4) |",
+           "|---|---:|---:|---:|---:|---:|---:|---:|"]
+    for kernel, seed in (("sc_poly", "8503"), ("sc_codd", "8603")):
+        path = RUNDIR / f"cl_mu0_{kernel}.csv"
+        t = read(path)
+        log = path.with_suffix(".log").read_text()
+        cfg = dict(re.findall(r"(\w+)=(\S+)", log.splitlines()[0]))
+        expect = {"Ns": "4", "Nt": "4", "stepper": "rk2", "cool": "0", "force_schur": "1",
+                  "seed": seed, "therm": "100", "steps": "800", "meas": "10", "fail": "0", "nmeas": "80"}
+        require(all(cfg[k] == v for k, v in expect.items()) and float(cfg["mu"]) == 0.0
+                and float(cfg["eps"]) == 0.002 and float(cfg["beta"]) == 4.8
+                and float(cfg["mq"]) == 0.1, f"unexpected mu=0 parameters for {kernel}")
+        require(t["step"] == list(range(100, 900, 10)), f"mu=0 {kernel} cadence")
+        require(max(t["NU"]) < 2e-28, f"mu=0 {kernel} left SU(3)")
+        for key in ("P", "pbp", "LK_P", "L1_P"):
+            v, _ = log_measurement(log, key)
+            require(math.isclose(mean(t[key + "_re"]), v, rel_tol=2e-8, abs_tol=7e-7),
+                    f"mu=0 {kernel} log mean {key}")
+        out.append(
+            f"| {kernel}, corrected | {max(t['NU']):.4g} | "
+            f"{mean(t['P_re']):.7f} ± {block_se(t['P_re'], 4):.7f} | {block_se(t['P_re'], 20):.7f} | "
+            f"{mean(t['pbp_re']):.7f} ± {block_se(t['pbp_re'], 4):.7f} | {block_se(t['pbp_re'], 20):.7f} | "
+            f"{mean(t['LK_P_re']):+.7f} ± {block_se(t['LK_P_re'], 4):.7f} | "
+            f"{mean(t['L1_P_re']):+.7f} ± {block_se(t['L1_P_re'], 4):.7f} |"
+        )
+    return out
+
+
 def markdown():
-    return "\n".join(hmc_markdown(hmc())+[""]+corrected_markdown()) + "\n"
+    return "\n".join(hmc_markdown(hmc())+[""]+corrected_markdown("sc_poly")+[""]+corrected_markdown("sc_codd")+[""]+zero_density_markdown()) + "\n"
 
 
 if __name__ == "__main__":

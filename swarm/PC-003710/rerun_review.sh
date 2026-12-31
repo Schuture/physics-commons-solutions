@@ -25,6 +25,18 @@ bash "$(dirname "${BASH_SOURCE[0]}")/prepare_B.sh" "$exe" "$dest"
 
 # Record from step zero to make both starting conditions visible. The analysis
 # reports the 200-step cut and split histories separately.
-for tag in A B; do
-    bash "$(dirname "${BASH_SOURCE[0]}")/run_corrected.sh" "$exe" "$dest" "$tag"
+for kernel in sc_poly sc_codd; do
+    for tag in A B; do
+        bash "$(dirname "${BASH_SOURCE[0]}")/run_corrected.sh" "$exe" "$dest" "$tag" "$dest" "$kernel"
+    done
 done
+
+# Corrected-sign zero-density controls on 4^4 matching the archived w2_mu000 cadence.
+"$exe" --mode cl --kernel scalar --c1 0,0.20 --c2 0,-0.20 --c3 0.15,0 --c4 0.15,0 \
+    --stepper rk2 --force-schur --Ns 4 --Nt 4 --beta 4.8 --mq 0.1 --mu 0 \
+    --load-cfg "$dest/start_A.bin" --therm 100 --steps 800 --eps 0.002 --meas 10 \
+    --cool 0 --seed 8503 --out "$dest/cl_mu0_sc_poly.csv" > "$dest/cl_mu0_sc_poly.log"
+"$exe" --mode cl --kernel scalar --c1 0,0.25 --c2 0,-0.25 --c3 0,0 --c4 0,0 \
+    --stepper rk2 --force-schur --Ns 4 --Nt 4 --beta 4.8 --mq 0.1 --mu 0 \
+    --load-cfg "$dest/start_A.bin" --therm 100 --steps 800 --eps 0.002 --meas 10 \
+    --cool 0 --seed 8603 --out "$dest/cl_mu0_sc_codd.csv" > "$dest/cl_mu0_sc_codd.log"
