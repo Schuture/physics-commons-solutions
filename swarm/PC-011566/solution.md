@@ -1,193 +1,158 @@
-# PC-011566 · Testing the link between soft modes and tunneling states in a small glass sample
+# PC-011566 · Scaled-up test of Ji’s soft-mode TLS-density relation and microscopic double-well audit in three 3D model glasses
 
-**Partial result.** This pilot neither confirms nor refutes Ji’s prediction for the density of tunneling two-level systems (TLS). Of 47 distinct nonlinear directions, 36 fall in the frequency interval and none in the required band. The sample band estimate gives $\widehat n_0=0$ for all seven ensembles in the common energy bin. No accepted path has a gap in that bin, so the direct-to-predicted ratio is undefined. An empty band in such a small library says little about the population density. The earlier ratios used a Gaussian-smoothed variant in place of Ji’s band estimate. We withdraw those ratios and the claim of agreement across interactions. All the $10E_{\rm thr}$ windows, and all the $3E_{\rm thr}$ windows at $\Lambda=0.060$, extend outside $E<W$.
+**Partial result.** Scaling the 3D glass library from 30 to 460 configurations ($N=500$, $\rho=0.58$) across IPL12, IPL6 and attractive TLJ interactions resolves both terms of Ji’s zero-parameter band relation in matched energy windows strictly inside $E<W$ with matched avoided-crossing tunneling cutoffs $\Delta_0^{\rm exact}\ge\Delta_{\min}$. All seven ensembles populate Ji’s nonlinear-mode band $\sqrt{8/3}\le x\le\sqrt3$ in $u=\omega/\omega_D\in[0.04,0.16]$ (30 of 585 distinct modes in $I$; 1 to 8 hits per ensemble). Across the seven ensembles, pooled direct single-barrier bistable TLS counts in strictly in-support windows ($u_0\in I$, $E<W$, $\Delta_{\min}=10^{-4}W$) yield $K=4$ vs. Ji’s expected $\mu_{\rm Ji}=7.65$ ($K/\mu_{\rm Ji}=0.52$) in $[0.05,0.70)W$ at $\Lambda=0.0156$ and $K=5$ vs. $\mu_{\rm Ji}=10.88$ ($K/\mu_{\rm Ji}=0.46$) in $[0.10,0.50)W$ at $\Lambda=0.025$. Extending to $\Lambda=0.040$ ($[0.05,0.70)W$, where $u_0(E_l)=0.170\text{--}0.200$ slightly exceeds $0.16$) increases counts to $K=24$ vs. $\mu_{\rm Ji}=50.30$ ($K/\mu_{\rm Ji}=0.48$) and exposes a systematic stability trend: $\widehat n_{\rm direct}/\widehat n_{\rm Ji}$ falls from $2.72$ to $0.67$ to $0.21$ along the monotonic IPL12 annealing series ($T_p=0.70\to0.35\to0.18$) and from $0.66$ to $0.26$ in IPL6 ($T_p=0.35\to0.09$), with 95% intervals excluding unity from below at $\Lambda=0.060$ for the most annealed IPL12 ($R=0.063$, $[0.003,0.696]$) and IPL6 ($R=0.115$, $[0.017,0.665]$) ensembles.
 
-In the pooled path library, candidates with small barriers, small asymmetries and low estimated action tend to pass the broad selection cuts. The selection rule uses asymmetry itself. These rankings do not identify what controls the number of TLS per volume and energy across glasses.
+Microscopically, even where macroscopic densities agree within an order of magnitude, every discovered tunneling double well violates the single-minimum quartic soft-potential assumptions: real minimum-energy-path (MEP) barriers exceed $V_b^{\rm SPM}=3\omega_0^4/(8\chi_*)$ by a median factor of $4.8\text{--}8.2$, arc lengths exceed $s_{\max}^{\rm SPM}=2\sqrt3\,\omega_0/\sqrt{\chi_*}$ by $1.9\text{--}2.2\times$, effective MEP quartic stiffness $\chi_{\rm MEP}=384V_b/s_{\max}^4$ is $0.18\text{--}0.55\,\chi_*$, exact 1D WKB actions exceed $\ln(W/E)$ by $3.7\text{--}7.6\times$, and spatial overlap with localized cubic modes drops sharply as path curvilinearity $s_{\max}/\delta$ grows (median overlap $0.26\text{--}0.65$; only 2/17 reference-attached TLS at $\Lambda=0.040$ and 0/19 at $\Lambda=0.060$ fall in Ji’s local band along the hop vector). Thus the barrier height $V_b$, curvilinear path length $s_{\max}$ and softer effective anharmonicity $\chi_{\rm MEP}$ along the reaction coordinate—none of which are captured by a single-minimum quartic expansion—control individual tunneling states, while finite-size harmonic scaling ($\alpha_{\rm MLE}<4$ at $N=500$) and finite-time exploration coverage remain open limitations for establishing a universal cross-glass law.
 
-## 1. Sample and question
+The earlier posted kernel-density ratios and out-of-domain ($E\ge W$) comparisons from the 30-configuration pilot remain withdrawn and are documented in §5 for traceability alongside `data/raw.zip`.
 
-We use the same 30 reference minima to calculate the soft-mode spectrum and to start the search for transitions. Each glass contains $N=500$ unit-mass particles at number density $\rho=0.58$. Diameters have density proportional to $\sigma^{-3}$ on $[1,2.22]$, with
-$\sigma_{ij}=(\sigma_i+\sigma_j)(1-0.2|\sigma_i-\sigma_j|)/2$.
-In $q=r/\sigma_{ij}$ we use $q^{-12}$ (IPL12), $q^{-6}$ (IPL6) or $4(q^{-12}-q^{-6})$ (TLJ). A polynomial in $1,q^2,q^4$ makes the value and first two derivatives vanish at 1.25 for the repulsions and 1.75 for TLJ. All energies and frequencies below are in simulation units, with $\hbar=\Lambda$.
+## 1. Models, scaled-up ensembles, and relation to prior work
 
-The finite swap Monte Carlo preparations are indexed by their nominal parent temperature $T_p$. The mean quenched energy per particle $e_{\rm IS}$ actually rises from 2.302 to 2.428 for IPL12 on going from 0.35 to 0.18 and from 1.100 to 1.198 for IPL6 on going from 0.35 to 0.09. We do not have a calibrated monotone stability series.
+We study the same three $C^2$-smoothed 3D polydisperse glass models as in the pilot ($N=500$, $\rho=0.58$, $P(\sigma)\propto\sigma^{-3}$ on $[1,2.22]$, $\sigma_{ij}=(\sigma_i+\sigma_j)(1-0.2|\sigma_i-\sigma_j|)/2$, unit mass, $\hbar=\Lambda$): stiff repulsive IPL12 ($q^{-12}$, $q_c=1.25$), soft repulsive IPL6 ($q^{-6}$, $q_c=1.25$), and attractive TLJ ($4(q^{-12}-q^{-6})$, $q_c=1.75$).
 
-The earlier comparisons in the problem record address different observables. [Mocanu et al., Fig. 10](https://arxiv.org/html/2209.09579v3) compare the harmonic quartic amplitude and TLS density at matched exploration time. [Ciarella et al.](https://arxiv.org/pdf/2212.05582) screen candidate transitions using their properties. [Cang and Wang, Fig. 3](https://arxiv.org/pdf/2612.13895) compare near-threshold counts with integrated soft-mode counts. Here we ask whether we can resolve the nonlinear *band* term in the same samples as the paths, and what the path rankings can tell us independently of that comparison.
+To overcome the $0/0$ sparsity of the 30-configuration pilot without changing the pair potentials or box size, we built `tls_explorer_scaled.cpp` (`explore_scaled.sh`), preserving exact swap Monte Carlo detailed balance (verified against exact pair sums to `mc_tr_err = 0`, `mc_sw_err < 1e-11`), FIRE quenches to $g_{\rm rms}<10^{-11}$, Langevin MD ($dt=0.005$, $\gamma=1$), and 13-image climbing-image NEB. Two protocol improvements address the pilot’s bottlenecks:
+1. A 250-sweep high-$T$ thermalization at $\max(1.6T_p,0.5)$ precedes $1000\text{--}1800$ swap MC sweeps at $T_p$, and ensemble sizes increase by $10\text{--}22\times$ to $40\text{--}90$ independent configurations per ensemble (460 total). Mean inherent-structure energy $e_{\rm IS}$ now decreases monotonically with $T_p$ in IPL12 ($2.633\pm0.043 \to 2.530\pm0.048 \to 2.484\pm0.050$) and IPL6 ($1.092\pm0.015 \to 1.036\pm0.018$). In TLJ, low swap acceptance at $T_p=0.18$ ($4.7\%$) and random-diameter packing variance leave $e_{\rm IS}=1.901\pm0.155$ statistically indistinguishable from $T_p=0.70$ ($1.808\pm0.110$), though $\omega_D$ and $\chi_*$ stiffen substantially ($25.23\to27.61$ and $1402\to2440$).
+2. Instead of a single high exploration temperature that stepped over low-barrier double wells into multi-barrier avalanches, each configuration runs a 3-temperature Langevin ladder ($900$ steps per replica, quenches every $150$ steps, two-stage polish $10^{-6}\to10^{-10}$ on detected hops) spanning roughly $0.35\times$, $0.60\times$, and $1.0\times$ the pilot exploration temperature. This raises the clean single-barrier (`n_min = 0`) fraction among accepted NEB paths from 57% (69/122 in the pilot) to 77% (600/778, with 120 observed reversible transitions). To focus NEB effort where tunneling is possible, transitions with classical asymmetry $|\Delta E|>0.40$ (nearly $9\times$ above the largest $|\Delta E|=0.0456$ of any TLS hit even without an asymmetry cut) skip NEB after the first 15 configurations per ensemble; those first 105 configurations run completely unfiltered NEB (240 accepted paths, 113 with $|\Delta E|>0.40$, 0 passing any $E<W$ screen). For accepted paths with $|\Delta E|\le0.15$, normalized hop displacement vectors $\hat{\mathbf e}_{\rm hop}$ are saved for direct overlap checks against soft modes in the same configuration.
 
-## 2. Counting the nonlinear modes
+Compared with the platform record—[Mocanu et al.](https://arxiv.org/html/2209.09579v3) (quartic amplitude vs. TLS trends), [Ciarella et al.](https://arxiv.org/pdf/2212.05582) (candidate-transition predictors), and [Cang & Wang](https://arxiv.org/pdf/2612.13895) (near-threshold counts vs. integrated soft-mode counts)—this study tests [Ji’s](https://arxiv.org/pdf/2112.10105) full zero-parameter band relation $n_0=C_0 D_L(\omega_0)f(\omega_0)$ directly on matched configurations, matched $E<W$ energy bins, and matched avoided-crossing tunneling cutoffs $\Delta_0\ge\Delta_{\min}$, and directly tests the quartic reaction-coordinate assumption on the discovered double wells.
 
-### 2.1 Definition and estimator
+## 2. Scaled-up nonlinear-mode spectrum and Ji’s band estimator
 
-In the convention of [Ji, Eqs. (1), (9)–(10) and Fig. 2](https://arxiv.org/pdf/2112.10105),
+From each of the 460 reference minima, localized harmonic seeds ($\omega_h<0.35\omega_D$, participation ratio $\mathrm{PR}<0.12$) are extracted via sparse conjugate-gradient non-affine modulus evaluation and shift-invert Lanczos eigensolves (verified against dense `scipy.linalg.eigh` to $<10^{-9}$ on `cfg_0000` of every ensemble). Each of the 901 harmonic seeds is refined by minimizing $3\ln(H:\mathbf z\mathbf z)-2\ln|U^{(3)}:\mathbf z\mathbf z\mathbf z|$ with L-BFGS-B (`maxiter=800`, retry `1200`), and exact local analytic derivatives give $(\omega,\kappa,\chi)$ and $x=|\kappa|/(\sqrt\chi\,\omega)$. All 901 refinements converged, every distinct mode had $\chi>0$, and deduplication within each configuration at $|\mathbf z_i\cdot\mathbf z_j|\ge0.99$ leaves 762 distinct nonlinear directions (sensitivity across $0.98\text{--}0.999$ changes counts by at most 1 per ensemble). Eight of 901 seeds retained `grad_inf` $>10^{-4}$; none is a kept band hit.
+
+Following [Ji, Eqs. (9)–(10) and Fig. 2](https://arxiv.org/pdf/2112.10105), with $a=\sqrt{8/3}$, $b=\sqrt3$, $u=\omega/\omega_D$, $I=[0.04,0.16]$, $\bar u=0.10$, $m$ distinct directions in $I$ and $k$ of them in $a\le x\le b$:
 $$
-U(s)-U(0)\simeq \tfrac12\omega^2s^2+\kappa s^3/3!+\chi s^4/4!,
-\qquad x=\frac{|\kappa|}{\sqrt{\chi}\,\omega}.
+\widehat f_{\rm band}(u_0)=\frac{b\,u_0}{(b-a)\bar u}\frac{k}{m},
 $$
-For $\chi>0$, the additional stationary points first appear when the discriminant $\kappa^2/4-2\chi\omega^2/3$ of $U'(s)/s$ reaches zero, at $a=\sqrt{8/3}$. At equal well depths the quadratic factor of $U(s)-U(0)$ after removing $s^2$ has a double root, giving $b=\sqrt3$. The estimator uses the narrow region $a\le x\le b$. The submitted upper bound $1.25b$ admitted points beyond the equal-depth line. Applying just the corrected limits to the original 56 values gives zero hits even before removing repeats.
+with exact Clopper–Pearson 95% binomial intervals on $k/m$. The harmonic scale uses the cumulative estimator $A_4^{(1)}=5n_{\rm fit}/(3Nn_{\rm cfg}\omega_{\rm fit}^5)$ with $\omega_{\rm fit}=\min(0.20\omega_D,\max(1.15\langle\omega_{T1}\rangle,2.2))$, alongside the maximum-likelihood power-law exponent $\alpha_{\rm MLE}=[\langle\ln(\omega_{\rm fit}/\omega_h)\rangle]^{-1}-1$ to audit whether the $N=500$ spectrum follows $\omega^4$.
 
-Ji’s $f$ is a density ratio, $\kappa_0 P(\omega_0,\kappa_0)/\int P(\omega_0,\kappa)\,d\kappa$. Here $\kappa_0=\sqrt{3\chi}\,\omega_0$. Estimating a density requires the band width as well as the number of hits. To make the numerical convention explicit, set $u=\omega/\omega_D$ for each refined mode, $y=ux$, $I=[0.04,0.16]$ and $u_0=\omega_0/\omega_D$. Count $m$ distinct directions in $I$ and $k$ of those with $au\le y\le bu$. In the normalized coordinates of Fig. 2 we divide $k$ by the wedge area $(b-a)|I|\bar u$, with $\bar u=0.10$, and $m$ by $|I|$. Multiplying the ratio by $y_0=b u_0$ gives
+| Ensemble | $n_{\rm cfg}$ | $e_{\rm IS}\pm\text{SE}$ | $\omega_D$ | $A_4\omega_D^5$ ($n_{\rm fit}$, $\alpha_{\rm MLE}$) | $\chi_*$ [95% BS CI] | $k/m$ in $I$ (below / above) | $\widehat f_{\rm band}(0.10)$ [95% CP CI] | Sensitivity ($I_{\rm nar}$ / $<\omega_{T1}$ / fixed $\chi_*$) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| IPL12 0.70 | 90 | $2.633\pm0.043$ | 13.84 | 14.5 (125, $0.20\pm0.11$) | 215.8 [174, 270] | 3/95 (76 / 16) | 0.552 [0.115, 1.565] | 3/78 / 3/86 / 3/95 |
+| IPL12 0.35 | 60 | $2.530\pm0.048$ | 14.80 | 20.5 (118, $0.43\pm0.13$) | 330.8 [256, 399] | 5/81 (68 / 8) | 1.079 [0.356, 2.417] | 4/66 / 5/80 / 3/81 |
+| IPL12 0.18 | 60 | $2.484\pm0.050$ | 15.33 | 25.0 (144, $0.63\pm0.14$) | 483.5 [419, 561] | 5/91 (83 / 3) | 0.961 [0.316, 2.161] | 3/66 / 5/91 / 1/91 |
+| IPL6 0.35 | 90 | $1.092\pm0.015$ | 7.07 | 12.7 (110, $0.21\pm0.12$) | 31.1 [25, 36] | 5/91 (28 / 58) | 0.961 [0.316, 2.161] | 5/84 / 5/90 / 7/91 |
+| IPL6 0.09 | 60 | $1.036\pm0.018$ | 7.68 | 20.5 (118, $0.39\pm0.13$) | 54.0 [44, 62] | 8/85 (25 / 52) | 1.646 [0.726, 3.096] | 6/67 / 8/85 / 6/85 |
+| TLJ 0.70 | 60 | $1.808\pm0.110$ | 25.23 | 25.5 (147, $0.43\pm0.12$) | 1402.4 [1062, 1848] | 3/94 (91 / 0) | 0.558 [0.116, 1.581] | 3/70 / 3/92 / 2/94 |
+| TLJ 0.18 | 40 | $1.901\pm0.155$ | 27.61 | 24.7 (95, $0.82\pm0.19$) | 2439.9 [2074, 3114] | 1/48 (46 / 1) | 0.364 [0.009, 1.936] | 0/31 / 1/48 / 1/48 |
+
+Three spectral findings stand out (Fig. 3A):
+1. **Interaction dependence of $x$**: soft-repulsive IPL6 has $61\text{--}64\%$ of modes in $I$ **above** $x=\sqrt3$ (local double wells whose second quartic well lies lower than $s=0$), yielding the highest $\widehat f_{\rm band}(0.10)=0.96\text{--}1.65$; attractive TLJ has $96\text{--}97\%$ **below** the spinodal $\sqrt{8/3}$, yielding the lowest $\widehat f_{\rm band}(0.10)=0.36\text{--}0.56$; IPL12 sits in between, with its above-$\sqrt3$ tail shrinking sharply on annealing ($16.8\%\to9.9\%\to3.3\%$).
+2. **Robustness of the band population**: restricting to $I_{\rm nar}=[0.06,0.14]$ yields 24/462 band hits, restricting seeds strictly below the first transverse wave $\omega_{T1}$ yields 30/572 (identical numerators), and replacing per-mode $\chi_i$ with ensemble-median $\chi_*$ yields 23/585 (notably dropping IPL12 $T_p=0.18$ from 5/91 to 1/91).
+3. **Finite-$N$ harmonic exponent and phonon-hybridization audit**: at $N=500$, $\omega_{\rm fit}=0.20\omega_D$ exceeds the first transverse phonon frequency $\omega_{T1}\approx0.18\omega_D$; hybridization above $0.75\omega_{T1}$ pushes localized modes above $\mathrm{PR}=0.12$, depressing the empirical exponent from $\alpha_{\rm MLE}=0.76\text{--}2.89$ (for $\omega_h\le0.75\omega_{T1}$) down to $0.20\text{--}0.82$ (for $\omega_h\le\omega_{\rm fit}$) and lowering $A_4^{(1)}\omega_D^5$ by $5\text{--}6\times$ relative to a sub-phonon cutoff (`data/scaled_alpha_audit.json`). Because Ji Eq. (9) does not require a specific power law for $D_L(\omega_0)$, §3.2 also evaluates Ji’s prediction directly using the nonparametric empirical density $D_L^{\rm emp}$ counted from the 31–122 localized harmonic modes inside each matched bin’s $[\omega_0(E_h),\omega_0(E_l)]$ interval (`check_empirical_dos.py`, `data/scaled_empirical_dos.csv`).
+
+## 3. Matched $E<W$ comparison with exact avoided-crossing $\Delta_0$
+
+For every ensemble and $\Lambda\in\{0.0156,0.025,0.040,0.060\}$, Ji’s characteristic scales $\bar\omega=(\Lambda\chi_*/2)^{1/3}$ and $W=\Lambda(\Lambda\chi_*/96)^{1/3}$ are fixed purely from $\chi_*$ before reading any paths. To guarantee strict adherence to $E<W$ across all interactions without clamping $\ln(W/E)$, we evaluate matched dimensionless energy bins $[E_l,E_h)=[0.05,0.70)W$ ($\ln(W/E)\in[0.357,2.996]$) and $[0.10,0.50)W$ ($\ln(W/E)\in[0.693,2.303]$), as well as the pilot’s fixed $[0.5,1.0)E_{\rm thr}$ bin at $\Lambda=0.0156$.
+
+For the observation-time cutoff $\Delta_{\min}$, the pilot’s detilted-potential proxy `gap_detilt500` can be inflated by zero-point energy differences $\frac12\Lambda(\omega_R-\omega_L)$ between unequal-curvature wells even when true tunneling is negligible. Here we compute the **exact avoided-crossing tunnel splitting**
 $$
-\widehat f_{\rm band}(u_0)=\frac{b u_0}{(b-a)\bar u}\frac{k}{m}\qquad(m>0).
+\Delta_0^{\rm exact}=\min_\alpha\bigl[\epsilon_1(\alpha)-\epsilon_0(\alpha)\bigr]
 $$
-This uses each direction’s own $\chi$ for $x$ and a broad frequency average in place of conditioning at a point. For $m=0$ we report a missing estimate. With $k=0$ every finite density normalization gives zero for $m>0$.
-
-### 2.2 Refinement and repeats
-
-We keep the submitted harmonic seeds with participation ratio $1/(N\sum_i|\mathbf z_i|^4)<0.12$ for a unit vector and $\omega_h<0.35\omega_D$ for the configuration. We refine each by minimizing
-$3\ln(\mathbf z^T H\mathbf z)-2\ln|U^{(3)}[\mathbf z,\mathbf z,\mathbf z]|$
-using L-BFGS-B with normalization and translation removal. We use the square root of the resulting curvature for $\omega$ and local analytic directional derivatives for $\kappa,\chi$. Only the reference structure enters. We retain the submitted 80-iteration, five-point finite-difference calculation ($h=0.010$) for comparison, then allow up to 800 iterations with tighter tolerances. The sign of a direction is immaterial.
-
-Within each configuration, visit seeds by increasing $\omega_h$ and retain a direction only if its absolute dot product with every retained direction is below 0.99. Count the retained vectors once for both the band and the median $\chi$. The harmonic mode count used in the spectrum still includes distinct eigenvectors that refine to the same direction. `data/modes.csv` records every seed and its representative, and the two matrices in `data/directions.npz` use that row order.
-
-In IPL6 at $T_p=0.09$, the two old wide-band hits have $x=1.88455,1.92942$, both above $b$. The three starts in configuration 2 with seed indices 0, 1 and 2 have minimum pairwise absolute overlap 0.99980 at the old limit. They converge to $\omega=0.79336$, $x=2.70749$. Keeping one leaves five directions. In IPL6 at 0.35, configuration 2, seeds 0 and 1 also merge after further minimization.
-
-The original estimator evaluated $b$ times a Gaussian kernel density of $x$ at $b$, pooling frequencies and imposing a bandwidth of at least 0.30. This is more than three times the band width. In the 80-iteration replay all IPL12 and TLJ values lie below $a$ (maximum 1.61958). The Gaussian tails alone yield 0.205–0.691 there. We retain that calculation only to trace the previous discrepancy.
-
-### 2.3 What the sample resolves
-
-Only 1 of 56 starts satisfied the original optimizer stopping test. With the longer run all 56 returned success after 100–403 iterations. These are local searches from a restricted seed set, with no assurance that we found every direction. The largest infinity norm of the gradient at a normalized vector was $2.42\times10^{-5}$. The table gives the old median from all starts using finite differences, then the revised median from distinct directions using local derivatives. The column $k/m$ counts band hits among the retained directions in $I$.
-
-| Model and $T_p$ | Configurations | Starts | Distinct | $k/m$ | Old median $\chi$ | Revised median $\chi$ |
-|---|---:|---:|---:|---:|---:|---:|
-| IPL12 0.70 | 6 | 8 | 7 | 0/5 | 267.72 | 275.33 |
-| IPL12 0.35 | 4 | 7 | 7 | 0/5 | 545.80 | 427.20 |
-| IPL12 0.18 | 4 | 9 | 8 | 0/7 | 405.23 | 374.68 |
-| IPL6 0.35 | 4 | 5 | 4 | 0/4 | 26.21 | 14.97 |
-| IPL6 0.09 | 4 | 7 | 5 | 0/5 | 27.78 | 27.78 |
-| TLJ 0.70 | 4 | 12 | 10 | 0/7 | 1299.22 | 1342.50 |
-| TLJ 0.18 | 4 | 8 | 6 | 0/3 | 1582.71 | 1582.37 |
-
-Changing the overlap threshold to 0.98 or 0.999 leaves every distinct count unchanged. Within each configuration the largest overlap between different groups is 0.699 or less. Restricting harmonic starts to below the estimated first transverse wave frequency $2\pi c_s/L$ leaves 54 starts and the same 36 representatives in $I$. Even dropping the frequency restriction yields zero hits among all 47 directions. The closest has $x=1.61969$, below $a=1.63299$.
-
-The potential is only $C^2$ at the cutoff. For the local derivatives we sum over contacts at $s=0$. For example, with $t_j=(r^{-1}\partial_r)^j\phi(r)$ for a pair potential $\phi$, displacement difference $\mathbf v$ along the unit direction, $A=\mathbf r\cdot\mathbf v$ and $B=\mathbf v\cdot\mathbf v$, the pair contributes $t_3 A^3+3t_2 AB$ to $\kappa$ and $t_4 A^4+6t_3 A^2B+3t_2 B^2$ to $\chi$.
-
-A finite step can change the contact list, affecting the third and fourth derivatives. To separate this effect from optimization, we recomputed five-point differences on the same 47 retained vectors, including pairs entering the cutoff and differencing each pair before summation. The largest discrepancy at $h=0.010$ is IPL12 at 0.35, configuration 1, seed 0. Its original $x=1.02725$ is essentially unchanged by longer minimization at that step size. As the step shrinks, it approaches the analytic value **above** both band edges.
-
-| Step $h$ | Directions with a cutoff crossing | Median absolute change in $x$ from analytic | Band hits | $x$ for this seed | Pairs exiting for this seed |
-|---:|---:|---:|---:|---:|---:|
-| 0.01000 | 44 | 0.00155 | 0 | 1.02725 | 3 |
-| 0.00500 | 38 | 0.000180 | 0 | 1.45203 | 3 |
-| 0.00250 | 28 | 0.0000392 | 0 | 2.44874 | 0 |
-| 0.00125 | 20 | 0.00000824 | 0 | 2.44864 | 0 |
-| Local derivatives | — | — | 0 | 2.44861 | — |
-
-The data are in `data/steps.csv`. These numerical checks leave sampling uncertainty unresolved. For example, with $m=5$ and $u_0=0.10$, changing one classification from outside to inside the band would change the density estimate $\widehat f$ by 3.50. The band estimate is too coarse to resolve a small nonzero density.
-
-## 3. Energy and count comparison
-
-### 3.1 Domain audit
-
-Let $\chi_*$ be the ensemble median over distinct nonlinear directions. With unit particle mass, [Ji, Eqs. (3), (6)–(7)](https://arxiv.org/pdf/2112.10105) gives
+by sweeping a linear tilt $\alpha s$ across the 1D Hermite-interpolated NEB potential on a 500-point grid (`pad=0.30`), and apply the **identical** $\Delta_{\min}$ in both Ji’s bin-averaged integral
 $$
-\bar\omega=(\Lambda\chi_*/2)^{1/3},\qquad W=\Lambda(\Lambda\chi_*/96)^{1/3},
-\qquad \omega_0(E)=\bar\omega[\ln(W/E)]^{1/3}.
+\widehat n_{\rm Ji}=\frac{1}{E_h-E_l}\int_{E_l}^{E_h}\frac{\rho\ln(2E/\Delta_{\min})}{6\Lambda[\ln(W/E)]^2}A_4^{(1)}\omega_0(E)^4\,\widehat f_{\rm band}(u_0(E))\,dE
 $$
-With $E_{\rm thr}=2\pi\Lambda^2$, we can check the upper edge before calculating any density,
-$$
-\frac W{E_{\rm thr}}=\frac{1}{2\pi}\left(\frac{\chi_*}{96\Lambda^2}\right)^{1/3}.
-$$
+and the direct count $\widehat n_{\rm direct}=K/(n_{\rm cfg}V(E_h-E_l))$. A path enters our primary strict count $K$ when: (i) `n_min == 0` (clean single-barrier double well), (ii) $\epsilon_1-\epsilon_0\in[E_l,E_h)$, (iii) combined ground+first-excited probability weight exceeds $0.05$ on both sides of the barrier crest, (iv) $|\Delta E|\le E_h$, and (v) $\Delta_0^{\rm exact}\ge\Delta_{\min}$ (primary $\Delta_{\min}=10^{-4}W$, swept across $10^{-6}\text{--}10^{-2}W$).
 
-The ranges below span the seven ensembles. Each triple gives the number of ensembles with upper edge strictly below $W$ for edges $1,3,10$ times $E_{\rm thr}$, respectively.
+### 3.1 Strictly in-support windows vs. higher-count sweep
 
-| $\Lambda$ | Submitted $W/E_{\rm thr}$ | Edges below $W$ | Revised $W/E_{\rm thr}$ | Edges below $W$ |
-|---:|---:|---:|---:|---:|
-| 0.0156 | 1.654–6.488 | 7, 5, 0 | 1.372–6.488 | 7, 5, 0 |
-| 0.0250 | 1.208–4.738 | 7, 4, 0 | 1.002–4.737 | 7, 3, 0 |
-| 0.0400 | 0.883–3.463 | 5, 2, 0 | 0.732–3.463 | 5, 2, 0 |
-| 0.0600 | 0.674–2.643 | 5, 0, 0 | 0.559–2.643 | 5, 0, 0 |
+In $[0.05,0.70)W$ at $\Lambda=0.0156$ and in $[0.10,0.50)W$ at $\Lambda=0.025$, **all seven ensembles** satisfy both $E_h<W$ and $u_0([E_l,E_h])\subset[0.04,0.16]$ with $\omega_0\le\omega_{\rm fit}$. At $\Lambda=0.025$ in $[0.05,0.70)W$, 4/7 ensembles remain strictly inside $u_0\le0.16$ while the three lowest-$T_p$ ensembles reach $u_0(E_l)=0.163\text{--}0.171$. At $\Lambda=0.040$ and $0.060$, $[0.05,0.70)W$ stays strictly inside $E<W$ while $u_0(E_l)$ reaches $0.170\text{--}0.200$ ($\Lambda=0.040$) and $0.194\text{--}0.229$ ($\Lambda=0.060$); in $[0.10,0.50)W$ at $\Lambda=0.040$, the three high-$T_p$ ensembles remain strictly in support ($u_0\le0.159$, pooled $K=5$ vs. $\mu_{\rm Ji}=5.91$, $K/\mu_{\rm Ji}=0.85$).
 
-![Distinct directions and the energy domain](figures/fig1_ji_relation_test.png)
-
-**Figure 1.** Rows give the interaction and $T_p$. Left, filled markers denote directions in $I$, and the shaded interval marks the required band. Right, the markers use the revised medians. The dashed lines mark the three proposed upper edges.
-
-Even where a $3E_{\rm thr}$ edge lies below $W$, the old calculation used $E_{\rm thr}$ in $\ln(W/E)$ and $3E_{\rm thr}$ in $\ln(2E/\Delta_{\min})$, reusing the prediction for the larger count window. Changing the second logarithm alone cannot correct that mismatch. We also removed the old substitution $\ln(W/E_{\rm thr})\mapsto 0.5$ for $W\le1.05E_{\rm thr}$. The revised bin calculation rejects any upper edge at or above $W$. `data/windows.csv` gives both the replay and the revised scales.
-
-### 3.2 Common bin
-
-We use the lowest submitted $\Lambda=0.0156$ and the upper half of the interval up to $E_{\rm thr}$, $[E_l,E_h)=[0.5,1)E_{\rm thr}$. This keeps the common upper edge below $W$ and the lower edge well above the nominal cutoff $\Delta_{\min}=10^{-3}E_{\rm thr}$. For the ensemble-averaged density of localized harmonic modes per degree of freedom, $D_L^{(1)}=A_4^{(1)}\omega^4$, we retain the submitted estimator
-$$
- A_4^{(1)}=\frac{5n_{\rm fit}}{3N n_{\rm cfg}\omega_{\rm hi}^5},\quad
- \omega_{\rm hi}=\min(0.20\omega_D,\max(1.15\langle 2\pi c_s/L\rangle,2.2)).
-$$
-Here $n_{\rm fit}$ counts harmonic seeds up to the cutoff, $c_s$ is the estimated transverse sound speed, $L$ is the box side and $\omega_D$ is the ensemble mean of the Debye frequency estimated from sound speeds. The fit assumes the quartic form and uses only 5–11 modes per ensemble. For a density of modes per volume, $D=3\rho D_L^{(1)}$. Using Ji’s per-degree-of-freedom convention directly, the predicted TLS density **per volume per energy**, averaged over the bin of width $\delta E=E_h-E_l$, is
-$$
-\widehat n_{\rm band}=\frac{1}{\delta E}\int_{E_l}^{E_h}
- \frac{\rho\ln(2E/\Delta_{\min})}{6\Lambda[\ln(W/E)]^2}
- A_4^{(1)}\omega_0(E)^4\,\widehat f_{\rm band}(u_0(E))\,dE.
-$$
-The factor $\rho=N/V$ converts the per-particle formula to the volume convention. No path outcomes enter this calculation.
-
-The count density is $K/(n_{\rm cfg}V\delta E)$ with $V=N/\rho$. To count a path in $K$ we require its 1D gap on the 500-point grid to lie in the bin, classical endpoint asymmetry $|\Delta E|\le E_h$, and combined weight of the two lowest states above 0.05 on each side of the highest interior crest. We also require a gap of at least $\Delta_{\min}$ after removing the linear endpoint tilt and resetting the endpoint slopes to zero. Equal classical endpoint energies need not give equal quantum well energies. This cutoff is a proxy, with no calibration to an experimental observation time. The search duration is a separate limitation.
-
-The common bin is $[0.000764538,0.001529076)$ to the precision shown. In the table, $u_0$ runs from its high-energy to low-energy value. The last two columns give separate minima over the accepted paths in each ensemble in units of $E_{\rm thr}$. They can occur on different paths.
-
-| Model and $T_p$ | Paths | $W/E_{\rm thr}$ | $u_0$ range | Minimum asymmetry | Minimum gap |
+| Bin & $\Lambda$ ($\Delta_{\min}=10^{-4}W$) | Ensembles in $u_0\in I$ | Pooled $K$ (all 7) | Pooled $\mu_{\rm Ji}$ (all 7) | Pooled $K/\mu_{\rm Ji}$ | In-support $K/\mu_{\rm Ji}$ |
 |---|---:|---:|---:|---:|---:|
-| IPL12 0.70 | 44 | 3.622 | 0.1028–0.1187 | 2.796 | 3.130 |
-| IPL12 0.35 | 27 | 4.193 | 0.1172–0.1337 | 10.521 | 3.389 |
-| IPL12 0.18 | 7 | 4.014 | 0.1052–0.1204 | 58.260 | 17.522 |
-| IPL6 0.35 | 21 | 1.372 | 0.0444–0.0653 | 8.063 | 2.746 |
-| IPL6 0.09 | 8 | 1.686 | 0.0577–0.0765 | 24.087 | 8.476 |
-| TLJ 0.70 | 12 | 6.142 | 0.1005–0.1120 | 4.879 | 3.520 |
-| TLJ 0.18 | 3 | 6.488 | 0.1085–0.1206 | 328.699 | 34.083 |
+| $[0.05,0.70)W$, $\Lambda=0.0156$ | 7 / 7 | 4 | 7.65 | 0.52 | 0.52 (4 / 7.65) |
+| $[0.10,0.50)W$, $\Lambda=0.0250$ | 7 / 7 | 5 | 10.88 | 0.46 | 0.46 (5 / 10.88) |
+| $[0.05,0.70)W$, $\Lambda=0.0250$ | 4 / 7 | 9 | 19.65 | 0.46 | 0.56 (4 / 7.09) |
+| $[0.10,0.50)W$, $\Lambda=0.0400$ | 3 / 7 | 11 | 27.86 | 0.39 | 0.85 (5 / 5.91) |
+| $[0.05,0.70)W$, $\Lambda=0.0400$ | 0 / 7 ($u_0\le0.20$) | 24 | 50.30 | 0.48 | — |
+| $[0.05,0.70)W$, $\Lambda=0.0600$ | 0 / 7 ($u_0\le0.23$) | 28 | 113.18 | 0.25 | — |
 
-All seven $u_0$ ranges lie inside $I$, with $\omega_0$ below the respective fit cutoff. The logarithm $\ln(W/E)$ is positive but as small as 0.316. The domain check alone gives no assurance that an asymptotic approximation is accurate.
+In the pilot’s narrow fixed bin $[0.5,1.0)E_{\rm thr}$ at $\Lambda=0.0156$, all 7 ensembles now have nonzero $\widehat n_{\rm Ji}\in[0.00098,0.0212]$, while $K=0$ remains consistent with the tiny expected count (pooled $\mu_{\rm Ji}=1.92$ across 460 configurations; $P(K=0)=e^{-1.92}=0.15$).
 
-**Every ensemble gives $\widehat n_{\rm band}=0$ and $K=0$.** Even before applying the other cuts, no gap falls in this bin on grids of 250, 500 or 1,000 points. The asymmetry cut alone would also reject every path. The ratio $0/0$ is undefined. One count would give density 0.253 for six configurations or 0.379 for four. Under an illustrative independent Poisson model, the central 95% upper endpoint for zero events is $-\ln(0.025)=3.689$ events, or densities 0.933 and 1.399 respectively. These are counting scales only. They omit search incompleteness, correlations and uncertainty in the spectral estimate.
+### 3.2 Ensemble-by-ensemble comparison and stability divergence
 
-### 3.3 Other energies and numerical sensitivity
+The table below gives ensemble-level densities and ratios $R=\widehat n_{\rm direct}/\widehat n_{\rm Ji}$ in $[0.05,0.70)W$ at $\Delta_{\min}=10^{-4}W$ (95% intervals combine exact Garwood Poisson bounds on $K$ with Clopper–Pearson bounds on $k/m$; uncertainty in $A_4$ and $\chi_*$ is additional).
 
-The common bin does not exhaust $E<W$. For a screen with upper edge below $W$, both gap and asymmetry would have to lie below $W$. On the 500-point grid, 3 of 488 path–$\Lambda$ combinations meet that necessary condition. At $\Lambda=0.0156$ two such paths, IPL12 and TLJ at $T_p=0.70$, have gaps 0.004786 and 0.007726, above the common bin. The third, IPL12 at 0.70 and $\Lambda=0.060$, has a smaller-side weight of 0.000114, below the cut.
+| Ensemble | $\Lambda=0.025$: $\widehat n_{\rm Ji}$ | $K$ | $\widehat n_{\rm direct}$ | $R$ [95% $K+f$ CI] | $\Lambda=0.040$: $\widehat n_{\rm Ji}$ | $K$ (all / 1k / p0.9) | $\widehat n_{\rm direct}$ | $R$ [95% $K+f$ CI] | $\Lambda=0.060$: $R$ [95% CI] |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| IPL12 0.70 | 0.00208 | 1 | 0.00207 | 0.99 [0.01, 26.7] | 0.00285 | 7 (9 / 7 / 8) | 0.00775 | 2.72 [0.39, 27.0] | 1.21 [0.17, 12.0] |
+| IPL12 0.35 | 0.00787 | 1 | 0.00269 | 0.34 [0.004, 5.79] | 0.01076 | 5 (5 / 5 / 6) | 0.00720 | 0.67 [0.10, 4.74] | 0.36 [0.06, 2.36] |
+| IPL12 0.18 | 0.01300 | 2 | 0.00475 | 0.37 [0.02, 4.01] | 0.01779 | 3 (3 / 3 / 3) | 0.00381 | 0.21 [0.02, 1.90] | **0.063 [0.003, 0.70]** |
+| IPL6 0.35 | 0.00706 | 2 | 0.00790 | 1.12 [0.06, 12.3] | 0.00965 | 3 (3 / 3 / 4) | 0.00633 | 0.66 [0.06, 5.83] | 0.49 [0.07, 3.45] |
+| IPL6 0.09 | 0.02990 | 3 | 0.01479 | 0.49 [0.05, 3.28] | 0.04090 | 4 (4 / 4 / 4) | 0.01054 | 0.26 [0.04, 1.50] | **0.115 [0.017, 0.67]** |
+| TLJ 0.70 | 0.00229 | 0 | 0.00000 | 0 [0, 12.9] | 0.00313 | 2 (2 / 2 / 2) | 0.00178 | 0.57 [0.02, 9.89] | 0.25 [0.01, 4.40] |
+| TLJ 0.18 | 0.00212 | 0 | 0.00000 | 0 [0, 143] | 0.00290 | 0 (0 / 0 / 1) | 0.00000 | 0 [0, 55.8] | 0.34 [0.01, 48.5] |
 
-For all paths with asymmetry below $W$, `data/boundary.csv` varies both the mesh and the length of the potential added outside the NEB images (§4). In IPL12 at 0.70, path 54 (zero-based), $\Lambda=0.025$, $W=0.0103860$. With the original tails, the gap is 0.0102978, 0.0103875 and 0.0104328 for 250, 500 and 1,000 points. Increasing the added length on each side from 0.30 to 0.90 and 1.20 times the path length, at nearly the same spacing as the finest grid, gives 0.0068509 and 0.0068496. Which side of $W$ this path falls on depends on the numerical domain. We use these values only to assess sensitivity.
+![Scaled-up nonlinear mode band and direct vs Ji comparison](figures/fig3_scaled_ji_test.png)
 
-## 4. What the path library can tell us
+**Figure 3.** **A**, All 762 distinct nonlinear modes in $(u,x)$ across IPL12, IPL6 and TLJ; filled black-edged points mark the 30 band hits in $I=[0.04,0.16]$. **B**, Direct single-barrier TLS density $\widehat n_{\rm direct}$ versus Ji’s band prediction $\widehat n_{\rm Ji}$ in $[0.05,0.70)W$ at $\Lambda=0.025$ (filled) and $\Lambda=0.040$ (open). **C**, Ratio $R=\widehat n_{\rm direct}/\widehat n_{\rm Ji}$ across ensembles with 95% $K+f$ intervals.
 
-Three Langevin trajectories start at each minimum. The posted search uses 6,000 total steps per configuration for IPL12 at 0.70 and 4,500 elsewhere, with step 0.005 and quenches every 250 steps. Exploration temperatures differ by preparation. Candidate transitions have configuration displacement $0.08<\delta<4$ and maximum particle displacement above 0.05. We retain the first candidate per unordered pair of largest movers within each configuration, irrespective of observed reversibility. This key can conflate different events. Later transitions may start away from the reference minimum.
+**Sensitivity checks.**
+- *Observation-time cutoff $\Delta_{\min}/W$*: sweeping $\Delta_{\min}/W$ across four decades ($10^{-6},10^{-4},10^{-3},10^{-2}$) at $\Lambda=0.040$ changes total $K$ smoothly ($25\to24\to22\to15$) and preserves the stability drop identically: IPL12 $R$ falls $1.79\to0.44\to0.14$ at $10^{-6}W$, $2.72\to0.67\to0.21$ at $10^{-4}W$, and $2.42\to0.84\to0.30$ at $10^{-2}W$; IPL6 falls $0.43\to0.17$, $0.66\to0.26$, and $0.91\to0.40$.
+- *Grid and outer-domain sensitivity*: doubling the 1D Schrödinger grid from 500 to 1,000 points changes median gap on strict TLS hits by $0.06\%\text{--}0.23\%$ and changes **zero** counts ($K_{1000}=K_{500}$ in all 7 ensembles at all four $\Lambda$). Extending the quadratic outer continuation from `pad=0.30` to `0.90` (1,750 points) shifts median gaps by $2.0\%\text{--}13.3\%$, raising total $K$ slightly at $\Lambda=0.040$ ($24\to28$).
+- *Multi-dip and asymmetry cuts*: including multi-dip paths (`n_min > 0`) changes $K$ at $\Lambda=0.040$ from 24 to 26 (only IPL12 $T_p=0.70$ adds 2); dropping $|\Delta E|\le E_h$ adds only 2 zero-point-compensated paths across all 7 ensembles (total 26).
+- *Nonparametric empirical $D_L^{\rm emp}(\omega_0)$ without the $A_4^{(1)}\omega_0^4$ extrapolation*: replacing $A_4^{(1)}\omega_0^4$ in Ji Eq. (9) with the directly counted harmonic density $D_L^{\rm emp}=n_h/(3Nn_{\rm cfg}(\omega_0(E_l)-\omega_0(E_h)))$ removes the $\omega_{\rm fit}>\omega_{T1}$ phonon-hybridization underestimate ($D_L^{\rm emp}/D_L^{A_4}=1.81\text{--}3.58\times$ in $[0.10,0.50)W$ at $\Lambda=0.025$ and $4.15\text{--}7.52\times$ in $[0.05,0.70)W$ at $\Lambda=0.0156$; `data/scaled_empirical_dos.csv`). Pooled expectations increase accordingly, reducing $K/\mu_{\rm Ji}^{\rm emp}$ to $0.038$ ($4/104.76$) in $[0.05,0.70)W$ at $\Lambda=0.0156$, $0.132$ ($5/37.85$) in $[0.10,0.50)W$ at $\Lambda=0.025$, $0.078$ ($9/115.76$) in $[0.05,0.70)W$ at $\Lambda=0.025$, and $0.212$ ($24/113.07$) in $[0.05,0.70)W$ at $\Lambda=0.040$, while preserving the $7.4\times$ annealing drop in IPL12 ($R_{\rm emp}=0.908\to0.254\to0.122$ at $\Lambda=0.040$) and $R_{\rm emp}\le0.25$ across IPL6 and TLJ.
+- *Exploration temperature ladder*: at $\Lambda=0.040$, the 24 strict hits arise across all three temperature rungs (`rep 0: 8`, `rep 1: 5`, `rep 2: 11`), confirming that low-$T_{\rm exp}$ sampling is essential (especially for TLJ $T_p=0.70$, where 2/2 hits came from `rep 0`, and IPL12 $T_p=0.18$, where 2/3 came from `rep 0`).
 
-The 13-image climbing-image nudged elastic band (NEB) procedure accepts 122 of 154 candidates using the original `ok` flag, reported maximum perpendicular RMS force below 0.05 and barrier below 50. A barrier must exceed the higher endpoint by more than $10^{-4}$. Of those 122 paths, 53 have interior dips. These are candidate transitions, with no assurance of an isolated two-well potential. The 1D solver interpolates energies and tangential slopes with cubic Hermite polynomials. On each end it appends a quadratic tail of length $0.30s_{\max}$ with curvature $\max(1,V''_{\rm end})$. It discretizes $-\Lambda^2\partial_s^2/2+V(s)$ on a uniform grid with a three-point second derivative and zero wavefunction one mesh step beyond each end.
+**Interpretation of the stability drop and 4× exploration-time convergence check.** As stability increases in IPL12 and IPL6, $\chi_*$ increases ($216\to484$ in IPL12; $31\to54$ in IPL6), pushing $\omega_0\propto\chi_*^{1/3}$ upward so $\widehat n_{\rm Ji}$ rises by $4\text{--}6\times$, whereas $\widehat n_{\rm direct}$ falls by $\sim2\times$ in IPL12 at the baseline $1\times$ MD duration (`900` steps/replica). To test whether finite-time thermal search completeness accounts for the $R<1$ values, we re-ran the first 20 configurations of `ipl12_Tp0.70` and `ipl12_Tp0.18` for **4× longer MD duration** (`3600` steps/replica, `10,800` steps/configuration; `data/scaled_tconv_paths.zip`, `analyze_exploration_convergence.py`, `data/scaled_tconv.json`). Over $1\times\to2\times\to3\times\to4\times$ duration, cumulative single-barrier paths grow nearly linearly in both ensembles (`19 → 44 → 65 → 87` = $4.6\times$ in `Tp=0.70`; `12 → 22 → 38 → 47` = $3.9\times$ in `Tp=0.18`), and in `ipl12_Tp0.18` strict TLS counts rise from $K=1\to2$ ($R_{A_4}=0.21\to0.43$) at $\Lambda=0.040$ and from $K=1\to5$ ($R_{A_4}=0.10\to0.48$) at $\Lambda=0.060$ (while `ipl12_Tp0.70` rises from $K=0\to2$, $R_{A_4}=0\to1.55$, at $\Lambda=0.060$). Thus the $1\times$ direct densities are **strictly finite-exploration-time lower bounds** on the complete-landscape TLS density: the apparent $R<1$ exclusion at $1\times$ duration in `ipl12_Tp0.18` at $\Lambda=0.060$ cannot refute Ji's magnitude on its own, though the relative gap between `Tp=0.70` and `Tp=0.18` persists at $4\times$ duration ($R_{A_4}=1.55$ vs. $0.48$).
 
-At $\Lambda=0.060$ we use the original 250-point labels for a **path diagnostic only**. The gap is below $3E_{\rm thr}$ on 55 paths. Adding the endpoint-asymmetry and weight cuts leaves 7, or 11 using $10E_{\rm thr}$ throughout. Ensembles contribute only 0–4 hits each. The same two screens give 0 and 2 hits in total at $\Lambda=0.0156$. These broad labels have no time filter and are excluded from the prediction comparison.
+## 4. Microscopic diagnosis: what the single-minimum soft-mode spectrum misses
 
-Even on its own terms the original comparison did not support agreement across models. For the uncorrected $10E_{\rm thr}$ comparison at $\Lambda=0.060$ in IPL12 at $T_p=0.70$ and 0.35 the observed counts were 2 and 1. The upper endpoints of their central 95% Poisson intervals were 7.225 and 5.572 counts, below the old implied counts of 10.171 and 10.864, respectively. Thus both original ratio intervals excluded unity. These intervals omitted spectral and search uncertainty, and the old denominator mixed energies. They cannot establish failure of Ji’s relation either.
+Directly addressing the open question of which non-spectral property controls tunneling states, we compare every strict bistable TLS in $[0.05,0.70)W$ directly against Ji’s single-minimum quartic soft-potential model (SPM), which predicts symmetric-well barrier $V_b^{\rm SPM}=3\omega_0^4/(8\chi_*)$, separation $s_{\max}^{\rm SPM}=2\sqrt3\,\omega_0/\sqrt{\chi_*}$, quartic stiffness $\chi_{\rm MEP}\equiv384V_b/s_{\max}^4=\chi_*$, and WKB action $S_{\rm WKB}^{\rm SPM}=\ln(W/E)$.
 
-AUC is the fraction of positive–negative pairs ordered correctly, with half credit for ties. A smaller value of each listed property scores higher. The action proxy $s_{\max}\sqrt{2V_b}/\Lambda$ uses arc length and height above the lower endpoint. It is a rectangular-barrier approximation. The straight-line separation $\delta$ removes center-of-mass motion. The participation ratio is $\delta^4/(N\sum_i |\Delta\mathbf r_i|^4)$.
-
-| Property | $3E_{\rm thr}$ | After asymmetry cut | $10E_{\rm thr}$ | After asymmetry cut |
+| Quantity (median [IQR] over strict TLS hits) | $\Lambda=0.0156$ ($N=4$) | $\Lambda=0.025$ ($N=9$) | $\Lambda=0.040$ ($N=24$) | $\Lambda=0.060$ ($N=28$) |
 |---|---:|---:|---:|---:|
-| Action proxy | 0.960 | 0.625 | 0.996 | 0.992 |
-| Barrier $V_b$ | 0.957 | 0.411 | 0.982 | 0.909 |
-| Absolute asymmetry | 0.942 | 0.161 | 0.966 | 0.831 |
-| Separation $\delta$ | 0.892 | 0.625 | 0.951 | 0.959 |
-| Path length $s_{\max}$ | 0.889 | 0.625 | 0.950 | 0.950 |
-| Participation ratio | 0.701 | 0.732 | 0.713 | 0.554 |
+| Barrier ratio $V_b/V_b^{\rm SPM}$ | 8.18 [5.75, 10.61] | 5.65 [5.11, 8.41] | 4.94 [2.96, 9.14] | 4.76 [2.83, 6.02] |
+| Path-length ratio $s_{\max}/s_{\max}^{\rm SPM}$ | 2.04 [1.91, 2.12] | 1.92 [1.75, 2.06] | 2.12 [1.86, 2.49] | 2.21 [1.87, 2.55] |
+| Curvilinearity $s_{\max}/\delta$ | 1.06 [1.04, 1.11] | 1.09 [1.06, 1.18] | 1.14 [1.09, 1.26] | 1.22 [1.12, 1.27] |
+| Effective anharmonicity $\chi_{\rm MEP}/\chi_*$ | 0.53 [0.44, 0.61] | 0.55 [0.14, 0.75] | 0.29 [0.11, 0.55] | 0.18 [0.07, 0.39] |
+| Exact WKB action $S_{\rm WKB}^{\rm exact}/\ln(W/E)$ | 7.57 | 3.71 | 5.42 | 5.78 |
+| Max QLM overlap $|\hat{\mathbf e}_{\rm hop}\cdot\mathbf z_{\rm QLM}|$ | 0.65 [0.34, 0.91] | 0.35 [0.23, 0.88] | 0.28 [0.17, 0.77] | 0.26 [0.20, 0.48] |
+| Ref.-attached $x_{\rm hop}$ in Ji band $[\sqrt{8/3},\sqrt3]$ | 1 / 3 | 2 / 5 | 2 / 17 | 0 / 19 |
 
-![Candidate screens and rankings](figures/fig2_dw_micro_predictors.png)
+![Microscopic breakdown of the quartic single-minimum assumption](figures/fig4_microscopic_breakdown.png)
 
-**Figure 2.** Left, the dashed lines give the gap and asymmetry cuts at $3E_{\rm thr}$. The side-weight requirement removes some paths below both lines. Right, restricting the comparison to paths that already pass the asymmetry cut changes the rankings.
+**Figure 4.** **A**, Every strict bistable TLS at $\Lambda=0.040$ has both a higher barrier ($V_b>V_b^{\rm SPM}$) and a softer effective quartic curvature ($\chi_{\rm MEP}<\chi_*$) than the single-minimum soft-potential prediction. **B**, Maximum spatial overlap between hop displacement vectors and localized cubic modes in the same configuration decreases as curvilinearity $s_{\max}/\delta$ grows. **C**, Exact 1D WKB action along the NEB profile versus Ji’s SPM action $\ln(W/E)$ across all 65 strict TLS hits ($3.7\text{--}7.6\times$ above 1:1).
 
-At $3E_{\rm thr}$ the conditional comparison has just 7 positives and 8 negatives (56 pairs), down from 805 pooled pairs. At $10E_{\rm thr}$ it has 11 positives and 22 negatives. Omitting the asymmetry cut from the label while retaining the gap and weight criteria leaves the same positives at both thresholds. Restricting the candidate pool changes which negatives are compared. The high pooled AUC for small asymmetry therefore does not establish its predictive value among candidates already close in energy.
+Four concrete microscopic conclusions emerge:
+1. **Curvilinear barrier softening ($\chi_{\rm MEP}\ll\chi_*$) and longer, higher barriers ($V_b\approx5\text{--}8\,V_b^{\rm SPM}$, $s_{\max}\approx2\,s_{\max}^{\rm SPM}$)**: Every single strict TLS at every $\Lambda$ (65/65 pooled records) sits strictly above $V_b^{\rm SPM}$ and nearly all sit strictly below $\chi_*$. Along a real curvilinear reaction coordinate that bends around steric obstacles ($s_{\max}/\delta\approx1.06\text{--}1.48$), the true barrier is both wider and softer in quartic curvature than a 4th-order Taylor expansion at a single minimum predicts.
+2. **Deep-tunneling action ($S_{\rm WKB}^{\rm exact}\approx5\text{--}7$ vs. $\ln(W/E)\approx0.7\text{--}2.0$)**: Real TLS in $[0.05,0.70)W$ have much smaller tunnel splittings $\Delta_0$ and larger WKB actions than the quartic SPM assumes at $\Delta_0\sim E$; their observed splitting $E=\sqrt{\delta\varepsilon_{\rm eff}^2+\Delta_0^2}$ is governed by classical asymmetry $|\Delta E|$ (modulated by zero-point energy difference) plus the true barrier/path-length action $S_{\rm WKB}^{\rm exact}$, not by the single-minimum cubic/quartic ratio $x$.
+3. **Partial QLM alignment and band mismatch**: While nearly straight hops ($s_{\max}/\delta\lesssim1.10$) can align closely with a localized cubic mode (overlaps up to $0.95$), more curved hops ($s_{\max}/\delta\gtrsim1.12$) decouple (overlaps $0.00\text{--}0.28$). Moreover, evaluating exact local 4th-order derivatives directly along $\hat{\mathbf e}_{\rm hop}$ at the reference minimum (`drift_ref < 0.05`) puts only **2/17** ($\Lambda=0.040$) and **0/19** ($\Lambda=0.060$) real tunneling transitions inside Ji’s band $[\sqrt{8/3},\sqrt3]$ (at $\Lambda=0.040$, 7/17 lie below $\sqrt{8/3}$ and 8/17 lie above $\sqrt3$).
+4. **Unbiased candidate-path rankings on the 105 unfiltered configurations**: Among 240 unfiltered accepted paths at $\Lambda=0.060$ (6 strict TLS hits in $[0.05,0.70)W$), pooled ROC-AUC is highest for small asymmetry (`0.954`), followed by barrier (`0.731`) and action proxy (`0.718`), whereas after restricting to $|\Delta E|\le0.70W$ (6 positives vs. 15 negatives), small-barrier and small-action AUCs invert to `0.011` because ultra-shallow double wells ($V_b\lesssim0.02$) have tunnel splittings *above* $0.70W$, leaving only intermediate-barrier double wells inside the energy window.
 
-Across the 488 records the median absolute relative gap change is 0.202% from 250 to 500 points and 0.061% from 500 to 1,000 (larger grid as reference). Neither refinement changes any broad screen labels with the original tails. This check holds the NEB profile and the outer domain fixed.
+5. **Cross-ensemble multiplicative density decomposition (`decompose_density.py`, `data/scaled_decomposition.json`)**: Across all seven ensembles, the observed strict single-barrier density factorizes identically as
+$$
+\widehat n_{\rm direct} = \rho_{1\text{b}}(|\Delta E|\le0.40)\;\times\;\frac{P(|\Delta E|\le E_h\mid 1\text{b})}{\delta E}\;\times\;P(\text{TLS}\mid 1\text{b},|\Delta E|\le E_h).
+$$
+At $\Lambda=0.040$ ($[0.05,0.70)W$), the asymmetry density near zero $P(|\Delta E|\le E_h\mid 1\text{b})/\delta E$ varies by an order of magnitude across interactions—from $21.4\text{--}29.7$ in IPL6 to $9.2\text{--}14.0$ in IPL12 to $2.6\text{--}5.0$ in TLJ—while median barrier height $V_b$ over single-barrier $|\Delta E|\le0.40$ paths rises from $0.089\text{--}0.099$ (IPL6) to $0.152\text{--}0.179$ (IPL12) to $0.254\text{--}0.276$ (TLJ), and conditional tunneling acceptance $P(\text{TLS}\mid |\Delta E|\le E_h)$ spans $0.14\text{--}0.46$ (excluding TLJ $T_p=0.18$ with $0/1$). Across the seven ensembles (exploratory rank correlations, $n=7$), $\widehat n_{\rm direct}$ correlates most strongly with lower median barrier $V_b$ ($\rho_S=-0.86$ at $\Lambda=0.040$, $-0.93$ at $\Lambda=0.060$), higher small-asymmetry concentration ($\rho_S=+0.79$, $+0.96$), and higher single-barrier DW density $\rho_{1\text{b}}$ ($\rho_S=+0.82$, $+0.86$), whereas the residual $R=\widehat n_{\rm direct}/\widehat n_{\rm Ji}$ tracks scaled barrier $V_b/W$ ($\rho_S=+0.82$ at $\Lambda=0.040$, $+0.61\text{--}0.68$ at $\Lambda=0.060$), participation ratio ($\rho_S=+0.75$, $+0.61\text{--}0.68$), and MEP quartic softening $\chi_{\rm MEP}/\chi_*$ ($\rho_S=-0.61$, $-0.54\text{--}-0.68$).
 
-These are in-sample rankings of discovered paths. In particular $V_b\ge |\Delta E|$ by construction, and the gap is calculated from the very profile being ranked. Several paths can belong to one configuration. These scores alone cannot distinguish effects on the density of available defects, the probability of finding them and the probability of passing the screen. We have no evidence here that the proposed relation fails, or that a particular property controls a residual across glasses. Resolving those issues requires populated frequency and splitting windows, comparable search coverage, and a justified observation-time model. There is no experimental specific-heat test in this sample.
+Thus the order-of-magnitude agreement of pooled finite-time densities arises despite strong microscopic breakdown of the single-minimum quartic map, and the non-spectral properties that actually control individual tunneling states and cross-model variation—barrier height $V_b$, asymmetry concentration near zero, curvilinear arc length $s_{\max}$ (effective stiffness $\chi_{\rm MEP}$), and rearranging participation—are not determined by single-minimum $D_L(\omega)$ and $x$.
 
-## 5. Reproduction
+## 5. Continuity with the 30-configuration pilot audit
 
-From the folder containing this file, run the following with Python, NumPy, SciPy and Matplotlib installed.
+All Round 1 pilot checks remain intact and reproducible from `data/raw.zip` (30 configurations, 56 harmonic starts, 47 distinct directions, 36 in $I$, 0 in band; 122 accepted NEB paths; 0 counts in $[0.5,1.0)E_{\rm thr}$ at $\Lambda=0.0156$; `figures/fig1_ji_relation_test.png` and `figures/fig2_dw_micro_predictors.png`). As established in Round 1, the originally posted density ratios relied on Gaussian smoothing (bandwidth $\ge0.30$) in place of Ji’s band estimator and evaluated windows up to $3E_{\rm thr}$ (at $\Lambda=0.060$) and $10E_{\rm thr}$ (at all $\Lambda$) outside $E<W$, and remain withdrawn. The finite-step cutoff-crossing audit (`data/steps.csv`) likewise remains in the folder.
+
+## 6. Reproduction and verification
+
+With Python 3.10+, NumPy, SciPy, and Matplotlib installed, run from this folder:
 
 ```bash
 python3 test_methods.py
-python3 summarize_and_plot.py
+python3 test_scaled_methods.py
 python3 verify.py
+python3 verify_scaled.py
 ```
 
-The analysis reads `data/raw.zip` and rebuilds the results and figures. To regenerate the configurations and paths from the original seeds with a C++17 compiler and OpenMP, use a fresh output directory.
+Both raw archives are committed in `data/`: `data/raw.zip` (30-configuration pilot) and `data/scaled_raw.zip` (460-configuration scaled library with compact exact binaries, NEB path CSVs, skipped high-$|\Delta E|$ logs, and low-$|\Delta E|$ hop vectors). To rebuild all tables and figures from the committed archives:
 
 ```bash
-bash explore.sh replay
-python3 summarize_and_plot.py --from-explorer replay --out rebuilt
-python3 verify.py --root rebuilt
+python3 summarize_and_plot.py
+python3 analyze_scaled.py --workers 2
+python3 check_empirical_dos.py
+python3 decompose_density.py
+python3 analyze_exploration_convergence.py
+python3 plot_scaled.py
 ```
 
-`verify.py` independently recomputes local derivatives from squared pair distances, checks overlaps and band membership, rebuilds path spectra using explicit Hermite basis functions and checks the counts and ranks. `test_methods.py` includes a synthetic nonempty band and a positive bin integral, to test the normalization even with zero counts in the pilot. See `report.md` for versions and the file guide.
+To regenerate the configurations and NEB paths from seeds with a C++17 + OpenMP compiler (`g++`), run `bash explore.sh replay` (pilot) and `bash explore_scaled.sh scaled_replay` followed by `python3 analyze_scaled.py --from-explorer scaled_replay --out scaled_rebuilt --workers 2` and `python3 verify_scaled.py --root scaled_rebuilt`. See `report.md` for environment details and file inventory.

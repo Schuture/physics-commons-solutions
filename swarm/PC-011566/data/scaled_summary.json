@@ -1,0 +1,324 @@
+{
+  "n_ensembles": 7,
+  "n_cfg": 460,
+  "n_loc": 901,
+  "n_unique": 762,
+  "n_in_I": 585,
+  "n_band_in_I": 30,
+  "n_band_all": 32,
+  "n_chi_nonpos": 0,
+  "n_converged": 901,
+  "max_grad_inf": 0.38211633735079265,
+  "n_dw_raw": 812,
+  "n_dw_ok": 778,
+  "n_dw_1b": 600,
+  "n_dw_rev": 120,
+  "n_skipped_high_dE": 489,
+  "tls_micro_summary": {
+    "0.0156": {
+      "n_strict": 4,
+      "n_all_nodE": 5,
+      "med_Vb_over_Vb_spm": 8.17903255310047,
+      "iqr_Vb_over_Vb_spm": [
+        5.752323220113946,
+        10.610736439494453
+      ],
+      "med_smax_over_smax_spm": 2.040413486414433,
+      "med_curvilinearity": 1.0649133154970274,
+      "med_chi_mep_over_chi_qlm": 0.5302732489158373,
+      "med_S_wkb_over_spm": 7.568748104718848,
+      "med_ov_nonlin_qlm": 0.6527658946695049,
+      "med_ov_harm_qlm": 0.4482182613116368,
+      "frac_ov_nl_gt_05": 0.5,
+      "med_gap_rel_1000": 0.0005523477978570668,
+      "med_gap_rel_pad09": 0.020366175669670306
+    },
+    "0.0250": {
+      "n_strict": 9,
+      "n_all_nodE": 12,
+      "med_Vb_over_Vb_spm": 5.648128743721265,
+      "iqr_Vb_over_Vb_spm": [
+        5.113624149143041,
+        8.41356970151216
+      ],
+      "med_smax_over_smax_spm": 1.9193801664666117,
+      "med_curvilinearity": 1.0867144834426452,
+      "med_chi_mep_over_chi_qlm": 0.5472330583704722,
+      "med_S_wkb_over_spm": 3.710037182088248,
+      "med_ov_nonlin_qlm": 0.34713360009255956,
+      "med_ov_harm_qlm": 0.3615673924961318,
+      "frac_ov_nl_gt_05": 0.375,
+      "med_gap_rel_1000": 0.0023349158383847435,
+      "med_gap_rel_pad09": 0.13327336736036333
+    },
+    "0.0400": {
+      "n_strict": 24,
+      "n_all_nodE": 29,
+      "med_Vb_over_Vb_spm": 4.943313536556573,
+      "iqr_Vb_over_Vb_spm": [
+        2.959054076247452,
+        9.138543111917297
+      ],
+      "med_smax_over_smax_spm": 2.117893614966186,
+      "med_curvilinearity": 1.142478088617099,
+      "med_chi_mep_over_chi_qlm": 0.2892867519993971,
+      "med_S_wkb_over_spm": 5.4171446108708174,
+      "med_ov_nonlin_qlm": 0.28112977267530603,
+      "med_ov_harm_qlm": 0.2850640445044303,
+      "frac_ov_nl_gt_05": 0.3684210526315789,
+      "med_gap_rel_1000": 0.0014010012730623078,
+      "med_gap_rel_pad09": 0.10797927447720607
+    },
+    "0.0600": {
+      "n_strict": 28,
+      "n_all_nodE": 34,
+      "med_Vb_over_Vb_spm": 4.760067601932357,
+      "iqr_Vb_over_Vb_spm": [
+        2.833114130652055,
+        6.017119829514536
+      ],
+      "med_smax_over_smax_spm": 2.214806750425087,
+      "med_curvilinearity": 1.215167250722653,
+      "med_chi_mep_over_chi_qlm": 0.17549885687378286,
+      "med_S_wkb_over_spm": 5.778836072155407,
+      "med_ov_nonlin_qlm": 0.2552010900816509,
+      "med_ov_harm_qlm": 0.23623689992268584,
+      "frac_ov_nl_gt_05": 0.21739130434782608,
+      "med_gap_rel_1000": 0.0015320517448402238,
+      "med_gap_rel_pad09": 0.0832616973548651
+    }
+  },
+  "unfiltered_micro_auc": {
+    "0.0250": {
+      "n_unfiltered_paths": 240,
+      "strict_tls_W": {
+        "pooled": {
+          "positive": 1,
+          "negative": 239,
+          "pairs": 239,
+          "auc": {
+            "action": 0.7949790794979079,
+            "barrier": 0.9121338912133892,
+            "asymmetry": 0.9790794979079498,
+            "separation": 0.40585774058577406,
+            "length": 0.4476987447698745,
+            "curvilinearity": 0.6652719665271967,
+            "participation": 0.2594142259414226
+          }
+        },
+        "within_ensemble": {
+          "positive": 1,
+          "negative": 239,
+          "pairs": 27,
+          "auc": {
+            "action": 0.6296296296296297,
+            "barrier": 0.7037037037037037,
+            "asymmetry": 0.9259259259259259,
+            "separation": 0.37037037037037035,
+            "length": 0.4444444444444444,
+            "curvilinearity": 0.6296296296296297,
+            "participation": 0.18518518518518517
+          }
+        },
+        "after_asymmetry_cut": {
+          "positive": 1,
+          "negative": 8,
+          "pairs": 8,
+          "auc": {
+            "action": 0.125,
+            "barrier": 0.125,
+            "asymmetry": 0.375,
+            "separation": 0.0,
+            "length": 0.0,
+            "curvilinearity": 0.125,
+            "participation": 0.25
+          }
+        }
+      },
+      "bistable_W": {
+        "pooled": {
+          "positive": 2,
+          "negative": 238,
+          "pairs": 476,
+          "auc": {
+            "action": 0.75,
+            "barrier": 0.7647058823529411,
+            "asymmetry": 0.9747899159663865,
+            "separation": 0.5777310924369747,
+            "length": 0.5735294117647058,
+            "curvilinearity": 0.5882352941176471,
+            "participation": 0.5357142857142857
+          }
+        },
+        "after_asymmetry_cut": {
+          "positive": 2,
+          "negative": 7,
+          "pairs": 14,
+          "auc": {
+            "action": 0.0,
+            "barrier": 0.0,
+            "asymmetry": 0.2857142857142857,
+            "separation": 0.0,
+            "length": 0.0,
+            "curvilinearity": 0.0,
+            "participation": 0.6428571428571429
+          }
+        }
+      }
+    },
+    "0.0400": {
+      "n_unfiltered_paths": 240,
+      "strict_tls_W": {
+        "pooled": {
+          "positive": 2,
+          "negative": 238,
+          "pairs": 476,
+          "auc": {
+            "action": 0.75,
+            "barrier": 0.7647058823529411,
+            "asymmetry": 0.9747899159663865,
+            "separation": 0.5777310924369747,
+            "length": 0.5735294117647058,
+            "curvilinearity": 0.5882352941176471,
+            "participation": 0.5357142857142857
+          }
+        },
+        "within_ensemble": {
+          "positive": 2,
+          "negative": 238,
+          "pairs": 67,
+          "auc": {
+            "action": 0.7014925373134329,
+            "barrier": 0.7014925373134329,
+            "asymmetry": 0.9552238805970149,
+            "separation": 0.6268656716417911,
+            "length": 0.6417910447761194,
+            "curvilinearity": 0.582089552238806,
+            "participation": 0.5970149253731343
+          }
+        },
+        "after_asymmetry_cut": {
+          "positive": 2,
+          "negative": 13,
+          "pairs": 26,
+          "auc": {
+            "action": 0.038461538461538464,
+            "barrier": 0.038461538461538464,
+            "asymmetry": 0.5384615384615384,
+            "separation": 0.11538461538461539,
+            "length": 0.11538461538461539,
+            "curvilinearity": 0.11538461538461539,
+            "participation": 0.5769230769230769
+          }
+        }
+      },
+      "bistable_W": {
+        "pooled": {
+          "positive": 2,
+          "negative": 238,
+          "pairs": 476,
+          "auc": {
+            "action": 0.75,
+            "barrier": 0.7647058823529411,
+            "asymmetry": 0.9747899159663865,
+            "separation": 0.5777310924369747,
+            "length": 0.5735294117647058,
+            "curvilinearity": 0.5882352941176471,
+            "participation": 0.5357142857142857
+          }
+        },
+        "after_asymmetry_cut": {
+          "positive": 2,
+          "negative": 13,
+          "pairs": 26,
+          "auc": {
+            "action": 0.038461538461538464,
+            "barrier": 0.038461538461538464,
+            "asymmetry": 0.5384615384615384,
+            "separation": 0.11538461538461539,
+            "length": 0.11538461538461539,
+            "curvilinearity": 0.11538461538461539,
+            "participation": 0.5769230769230769
+          }
+        }
+      }
+    },
+    "0.0600": {
+      "n_unfiltered_paths": 240,
+      "strict_tls_W": {
+        "pooled": {
+          "positive": 6,
+          "negative": 234,
+          "pairs": 1404,
+          "auc": {
+            "action": 0.717948717948718,
+            "barrier": 0.7314814814814815,
+            "asymmetry": 0.9544159544159544,
+            "separation": 0.5690883190883191,
+            "length": 0.5804843304843305,
+            "curvilinearity": 0.6381766381766382,
+            "participation": 0.5049857549857549
+          }
+        },
+        "within_ensemble": {
+          "positive": 6,
+          "negative": 234,
+          "pairs": 215,
+          "auc": {
+            "action": 0.7255813953488373,
+            "barrier": 0.786046511627907,
+            "asymmetry": 0.9627906976744186,
+            "separation": 0.641860465116279,
+            "length": 0.641860465116279,
+            "curvilinearity": 0.6883720930232559,
+            "participation": 0.5395348837209303
+          }
+        },
+        "after_asymmetry_cut": {
+          "positive": 6,
+          "negative": 15,
+          "pairs": 90,
+          "auc": {
+            "action": 0.011111111111111112,
+            "barrier": 0.011111111111111112,
+            "asymmetry": 0.4444444444444444,
+            "separation": 0.06666666666666667,
+            "length": 0.06666666666666667,
+            "curvilinearity": 0.1111111111111111,
+            "participation": 0.5
+          }
+        }
+      },
+      "bistable_W": {
+        "pooled": {
+          "positive": 6,
+          "negative": 234,
+          "pairs": 1404,
+          "auc": {
+            "action": 0.717948717948718,
+            "barrier": 0.7314814814814815,
+            "asymmetry": 0.9544159544159544,
+            "separation": 0.5690883190883191,
+            "length": 0.5804843304843305,
+            "curvilinearity": 0.6381766381766382,
+            "participation": 0.5049857549857549
+          }
+        },
+        "after_asymmetry_cut": {
+          "positive": 6,
+          "negative": 15,
+          "pairs": 90,
+          "auc": {
+            "action": 0.011111111111111112,
+            "barrier": 0.011111111111111112,
+            "asymmetry": 0.4444444444444444,
+            "separation": 0.06666666666666667,
+            "length": 0.06666666666666667,
+            "curvilinearity": 0.1111111111111111,
+            "participation": 0.5
+          }
+        }
+      }
+    }
+  }
+}
