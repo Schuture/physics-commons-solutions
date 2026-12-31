@@ -32,6 +32,7 @@ def main() -> None:
     run_step("run_wide_eps_pade.py")
     run_step("run_comparison_and_separation.py")
     run_step("run_robustness_checks.py")
+    run_step("run_yf_full_study.py")
     print("\nAll PC-001999 computations and self-tests completed cleanly.")
 
 

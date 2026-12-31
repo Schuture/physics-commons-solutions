@@ -458,11 +458,17 @@ class PipiPWaveModel:
         g_num = v_s * np.sqrt(W_s) / (omega_s * (L ** 1.5))
         return s_vals, E_s, k_s, W_s, v_s, u_s, omega_s, g_num
 
-    def fv_closed_form(self, L: float, E_cm: float, eps: float, k_cut: float | None = None):
+    def fv_closed_form(self, L: float, E_cm: float, eps: float, k_cut: float | None = None, yf_full: bool = False):
         """Exact closed-form finite-volume Bulava-Hansen estimators at (L, E_cm, eps) via Cauchy residue theorem.
 
-        Returns exact values matching the complete eigenstate sum (with pole-only Yang-Feldman term
-        and exact disconnected subtraction) to ~1e-12, valid up to arbitrarily large L!
+        Returns exact values matching the complete eigenstate sum (with exact disconnected subtraction)
+        to ~1e-12, valid up to arbitrarily large L!
+        When yf_full=False (pole-only baseline, phi_n = 1/(E_n - E_0)):
+          M1 = pref / f_L(z),   Fpi = 1 + A0 * (F0 + G_L(z)) / f_L(z),   z = E_0 + i*eps.
+        When yf_full=True (full Section 2.1 Yang-Feldman expression, phi_n = 1/(E_n - E_0) - 1/E_n):
+          M1  = (E_0/z)^2 * pref / f_L(z) + eps^2 * [H0/z^2 + H0'/z],
+          Fpi = 1 + (E_0/z) * A0 * (F0 + G_L(z)) / f_L(z) + (i*eps/z) * A0 * (F0 + G_L(0)) / f_L(0),
+        where H0 = pref / f_L(0) and H0' = H0 * (2/E_0 - f_L'(0)/f_L(0)) from the w = 0 residue.
         """
         s_vals, E_s, k_s, W_s, v_s, u_s, omega_s, g_num = self.fv_shells(L, k_cut)
         j0 = int(np.argmin(np.abs(E_s - E_cm)))
@@ -470,15 +476,27 @@ class PipiPWaveModel:
         p0 = float(k_s[j0])
         u0 = float(u_s[j0])
         z = complex(E0, eps)
-        f_L = z - self.M0 - np.sum((v_s ** 2) / (z - E_s))
+        v2 = v_s ** 2
+        f_L = z - self.M0 - np.sum(v2 / (z - E_s))
         G_L = np.sum(g_num / (z - E_s))
         pref = -(4.0 / 3.0) * (self.g_bare ** 2) * (p0 ** 2) * (u0 ** 2) / E0
         A0 = self.g_bare * u0 / math.sqrt(E0)
+        if not yf_full:
+            M1_val = pref / f_L
+            Fpi_val = 1.0 + A0 * (self.F0 + G_L) / f_L
+        else:
+            f0 = -self.M0 + np.sum(v2 / E_s)
+            fp0 = 1.0 + np.sum(v2 / (E_s ** 2))
+            G0 = np.sum(g_num / (-E_s))
+            H0 = pref / f0
+            Hp0 = H0 * (2.0 / E0 - fp0 / f0)
+            M1_val = ((E0 / z) ** 2) * (pref / f_L) + (eps ** 2) * (H0 / (z ** 2) + Hp0 / z)
+            Fpi_val = 1.0 + (E0 / z) * A0 * (self.F0 + G_L) / f_L + (1j * eps / z) * A0 * (self.F0 + G0) / f0
         return {
             "E_cm": E0,
             "s0": int(s_vals[j0]),
-            "M1": pref / f_L,
-            "Fpi": 1.0 + A0 * (self.F0 + G_L) / f_L,
+            "M1": M1_val,
+            "Fpi": Fpi_val,
             "n_shells": len(E_s),
         }
 
@@ -508,6 +526,7 @@ class PipiPWaveModel:
         k_cut: float | None = None,
         yf_full: bool = False,
         op_mu: float | None = None,
+        spectrum: tuple | None = None,
     ):
         """Return exact discrete finite-volume spectral decompositions for:
           - 2->2 connected M_1 estimator: M1^{L,eps} = (i eps^2) sum_n [i/(E_cm - E_n + i*eps)] * w_22[n] - disc
@@ -527,7 +546,10 @@ class PipiPWaveModel:
         off-shell form factor chi(E_n - E_cm) = exp(-0.5 * ((E_n - E_cm)/op_mu)^2) (satisfying chi(0)=1),
         testing operator independence in the eps -> 0+ limit (cf. arXiv:2603.04094 Fig. 4).
         """
-        eigs, c_rho2, shells = self.fv_spectrum(L, k_cut)
+        if spectrum is None:
+            eigs, c_rho2, shells = self.fv_spectrum(L, k_cut)
+        else:
+            eigs, c_rho2, shells = spectrum
         s_vals, E_s, k_s, W_s, v_s, u_s, omega_s, g_num = shells
         j0 = int(np.argmin(np.abs(E_s - E_cm_target)))
         E0 = float(E_s[j0])
@@ -873,15 +895,19 @@ def self_test():
         F_sum = p1.exact_smeared_from_weights(data, 0.5, "02")
         dM = abs(M_sum - cf["M1"])
         dF = abs(F_sum - cf["Fpi"])
+        data_yf = p1.fv_spectral_weights(L, 3.877, k_cut=48.0, yf_full=True)
+        cf_yf = p1.fv_closed_form(L, 3.877, 0.5, k_cut=48.0, yf_full=True)
+        dM_yf = abs(p1.exact_smeared_from_weights(data_yf, 0.5, "22") - cf_yf["M1"])
+        dF_yf = abs(p1.exact_smeared_from_weights(data_yf, 0.5, "02") - cf_yf["Fpi"])
         E0 = data["eigs"][0]
         p0 = math.sqrt(0.25 * E0 * E0 - 1.0)
         q2 = (p0 * L / (2.0 * math.pi)) ** 2
         cd_l = luscher_Z00_real(q2) / (math.pi ** 1.5 * math.sqrt(q2))
         cd_m = p1.cot_delta1(E0)
         print(f"  L={L:6.4f} Nsh={data['n_shells']:4d} sum_c2={np.sum(data['c_rho2']):.12f} "
-              f"|M_sum-cf|={dM:.2e} |F_sum-cf|={dF:.2e} Luscher_rel={abs(cd_m-cd_l)/abs(cd_m):.2e}")
+              f"|M_sum-cf|={dM:.2e} |F_sum-cf|={dF:.2e} |M_yf-cf|={dM_yf:.2e} |F_yf-cf|={dF_yf:.2e} Luscher_rel={abs(cd_m-cd_l)/abs(cd_m):.2e}")
         assert abs(np.sum(data["c_rho2"]) - 1.0) < 1e-11
-        assert dM < 1e-10 and dF < 1e-10
+        assert dM < 1e-10 and dF < 1e-10 and dM_yf < 1e-10 and dF_yf < 1e-10
 
     print("\n=== Self-test 3: I=2 S-wave (a0=-0.0444, Lambda=12) ===")
     p2 = PipiI2SWaveModel(a0_target=-0.0444, Lambda=12.0)
