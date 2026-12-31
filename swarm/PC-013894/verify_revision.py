@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only checks for the three review requests.
+"""Read-only checks for the PC-013894 analysis and review revisions.
 
 No imports from the production analysis. Reconstruct the high-T inputs from
 the original log table and other study data. Use the saved matching table,
@@ -89,7 +89,10 @@ def check_scheme(summary, public, tb, yk, tau, ct):
     f3 = (2 + 1/h)/(2/f2 + 1/h)
     close([public["scheme"]["f_IB_chi_two_flavor"], public["scheme"]["f_IB_chi_three_flavor"]], [f2, f3])
     rc = summary["module_B_charm_and_diga"]["Rc_table"]
-    rr = InterpolatedUnivariateSpline(np.log([r["T_MeV"] for r in rc]), [r["Rc"] for r in rc])
+    rc_logt = np.log([r["T_MeV"] for r in rc])
+    rr = InterpolatedUnivariateSpline(rc_logt, [r["Rc"] for r in rc])
+    rr_lo = InterpolatedUnivariateSpline(rc_logt, [r["Rc_lo"] for r in rc])
+    rr_hi = InterpolatedUnivariateSpline(rc_logt, [r["Rc_hi"] for r in rc])
     bmw = read("data/bmwc2016_table_s9.json")
     raw = np.array([r["log10_chi_fm4"] for r in bmw["rows"]])
     raw_fn = InterpolatedUnivariateSpline(np.log(tb), raw)
@@ -107,6 +110,9 @@ def check_scheme(summary, public, tb, yk, tau, ct):
     tables = {name: {t: (v, e) for t, v, e in rows} for name, rows in pet["datasets"].items()}
     pulls = {r["T_MeV"]: r for r in d["tension_pet_vs_bmwc_before_after"]}
     assert sorted(pulls) == [200, 300, 350, 420, 500]
+    sp_raw = {r["T_MeV"]: r for r in read("data/athenodorou2022_table2.json")["rows"]}
+    sp_saved = {r["T_MeV"]: r for r in d["spectral_projector_vs_bmwc"]}
+    ib_fac = bmw["m_u_over_m_d_factor_applied_by_authors"]**0.25
     for r in d["reconciled_curve"]:
         t = r["T_MeV"]
         logt = np.log(t)
@@ -128,6 +134,33 @@ def check_scheme(summary, public, tb, yk, tau, ct):
               [light, light*ratio**0.25, avg*(f3 if t <= 210 else f2)**0.25])
         bm = math.exp(bm_fn(logt)) / (ratio**0.25 if t <= 250 else 1)
         close(items["BMWc16"], [bm, bm*err_fn(logt)])
+        if t == 230:
+            bv_noib = 197.3269804 * 10**(raw_fn(logt)/4) / ib_fac
+            be_noib = bv_noib * err_fn(logt)
+            s = sp_raw[t]
+            exponent = np.interp(t, sorted(ct), [ct[x] for x in sorted(ct)])
+            sp_al = np.array([s["chi14_sp_MeV"], s["chi14_sp_err_MeV"]]) * (28.15/h)**(exponent/4)
+            z_al = (sp_al[0] - bm) / math.hypot(sp_al[1], bm*err_fn(logt))
+            z_noib = (s["chi14_sp_MeV"] - bv_noib) / math.hypot(s["chi14_sp_err_MeV"], be_noib)
+            pg, eg = tables["cont_gauge.dat"][t]
+            pf, ef = tables["cont_fermion.dat"][t]
+            pg_mpi, eg_mpi = pg*(135/160), eg*(135/160)
+            z_pet_mpi = (s["chi14_sp_MeV"] - pg_mpi) / math.hypot(s["chi14_sp_err_MeV"], eg_mpi)
+            pet_geom = math.sqrt(pg*pf)
+            pet_geom_e = pet_geom * max(eg/pg, ef/pf)
+            pet_mfac = (pet["m_s_over_m_l"]/h)**(exponent/4)
+            pv_al, pe_al = pet_geom * pet_mfac, pet_geom_e * pet_mfac
+            close(items["Pet16_geom"], [pv_al, pe_al])
+            z_pet_al = (sp_al[0] - pv_al) / math.hypot(sp_al[1], pe_al)
+            close([sp_saved[t]["sigma"], sp_saved[t]["sigma_ib_removed_only"],
+                   sp_saved[t]["sigma_vs_Petreczky_aligned"], sp_saved[t]["sigma_vs_Petreczky_mpi_rescaled"]],
+                  [z_al, z_noib, z_pet_al, z_pet_mpi])
+            close([public["SP_minus_BMWc_pulls_by_MeV"]["230"],
+                   public["SP_minus_BMWc_ib_only_pulls_by_MeV"]["230"],
+                   public["SP_minus_Petreczky_aligned_pulls_by_MeV"]["230"]],
+                  [z_al, z_noib, z_pet_al])
+            assert sp_saved[t]["sigma_with_charm_and_indep_scale"] is None
+            assert sp_saved[t]["sigma_Rc_envelope_range"] is None
         if t not in pulls:
             continue
         if t == 200:
@@ -137,12 +170,28 @@ def check_scheme(summary, public, tb, yk, tau, ct):
             pe = pv*max(eg/gauge, ef/fermion)
         else:
             pv, pe = tables["cont_all"][t]
+        gauge, eg = tables["cont_gauge.dat"][t]
         bv = 197.3269804 * 10**(raw_fn(logt)/4)
+        bv_noib = bv / ib_fac
         exponent = np.interp(t, sorted(ct), [ct[x] for x in sorted(ct)]) if t < 300 else 2
-        factor = (pet["m_s_over_m_l"]/h)**(exponent/4) * ratio**0.25
+        mass_factor = (pet["m_s_over_m_l"]/h)**(exponent/4)
+        factor = mass_factor * ratio**0.25
         before = (pv-bv) / math.hypot(pe, bv*err_fn(logt))
+        no_rc = (pv*mass_factor-bm) / math.hypot(pe*mass_factor, bm*err_fn(logt))
         after = (pv*factor-bm) / math.hypot(pe*factor, bm*err_fn(logt))
-        close([pulls[t]["sigma_before"], pulls[t]["sigma_after"]], [before, after])
+        ath_style = (gauge*(135/160)-bv_noib) / math.hypot(eg*(135/160), bv_noib*err_fn(logt))
+        close([pulls[t]["sigma_before"], pulls[t]["sigma_after_ib_and_mass_no_Rc"],
+               pulls[t]["sigma_after"], pulls[t]["sigma_athenodorou_style"]],
+              [before, no_rc, after, ath_style])
+        if t > 250:
+            env = [(pv*mass_factor*rb**0.25 - bm) / math.hypot(pe*mass_factor*rb**0.25, bm*err_fn(logt))
+                   for rb in (rr_lo(logt), rr_hi(logt))]
+            close(pulls[t]["sigma_Rc_envelope_range"], env)
+        else:
+            assert pulls[t]["sigma_Rc_envelope_range"] is None
+        pub_pet = public["Petreczky_minus_BMWc_pulls_by_MeV"][str(int(t))]
+        close([pub_pet["before"], pub_pet["ib_and_mass_no_Rc"], pub_pet["after"], pub_pet["athenodorou_style"]],
+              [before, no_rc, after, ath_style])
     print("Pointwise errors, flavor and isospin columns and Petreczky pulls passed.")
 
 
@@ -153,6 +202,8 @@ def inputs(summary, public):
     check_matching(rc)
     tr = np.log([r["T_MeV"] for r in rc])
     vals = InterpolatedUnivariateSpline(tr, [r["Rc"] for r in rc])
+    vals_lo = InterpolatedUnivariateSpline(tr, [r["Rc_lo"] for r in rc])
+    vals_hi = InterpolatedUnivariateSpline(tr, [r["Rc_hi"] for r in rc])
     widths = InterpolatedUnivariateSpline(tr, [(r["Rc_hi"] - r["Rc_lo"])/2 for r in rc])
     bmw = read("data/bmwc2016_table_s9.json")
     pet = read("data/petreczky2016_data.json")
@@ -170,9 +221,9 @@ def inputs(summary, public):
     tx = sorted(ct)
     response = np.interp(tb, tx, [ct[t] for t in tx])
     response[tb >= 300] = 2.0
-    yk = np.array([r["log10_chi_fm4"] for r in bmw["rows"]])
-    yk = 197.3269804 * (10**yk / bmw["m_u_over_m_d_factor_applied_by_authors"])**0.25
-    yk *= (27.63/h)**(response/4)
+    yk_noib = np.array([r["log10_chi_fm4"] for r in bmw["rows"]])
+    yk_noib = 197.3269804 * (10**yk_noib / bmw["m_u_over_m_d_factor_applied_by_authors"])**0.25
+    yk = yk_noib * (27.63/h)**(response/4)
     tau = np.array([r["err_log10_chi"] for r in bmw["rows"]]) * np.log(10)/4
     check_scheme(summary, public, tb, yk, tau, ct)
 
@@ -181,16 +232,18 @@ def inputs(summary, public):
 
     log_bmw, sig = interpolate(np.log(yk)), interpolate(tau)
     bm = np.exp(log_bmw)
+    bm_noib = np.exp(interpolate(np.log(yk_noib)))
     # Perturb each log input by its tabulated sigma. The spline on log data
     # is linear, so a unit nuisance shift gives its derivative exactly.
     delta = np.stack([interpolate(np.log(yk) + row) - log_bmw for row in np.diag(tau)], axis=1)
     hisq = {r[0]: r[1:] for r in pet["datasets"]["cont_all"]}
+    hisq_g = {r[0]: r[1:] for r in pet["datasets"]["cont_gauge.dat"]}
     spectral = {r["T_MeV"]: r for r in sp["rows"]}
     checks = {r["T_MeV"]: r for r in d["spectral_projector_vs_bmwc"]}
     loo = {r["T_MeV"]: r["minus_BMWc"] for r in d["sensitivity_leave_one_out"]}
     curves = {r["T_MeV"]: r for r in d["reconciled_curve"]}
     quantities = []
-    for t, b, rb in zip(GRID, bm, sig):
+    for t, b, b0, rb in zip(GRID, bm, bm_noib, sig):
         r = curves[t]
         r14 = vals(np.log(t))**0.25
         c = widths(np.log(t)) / (4 * vals(np.log(t)))
@@ -202,8 +255,30 @@ def inputs(summary, public):
             s = spectral[t]
             val, err = np.array([s["chi14_sp_MeV"], s["chi14_sp_err_MeV"]]) * math.sqrt(sp["m_s_over_m_l"]/h) * r14
             pull = (val-b) / math.hypot(err, b*rb)
-            close([checks[t]["SP_MeV"], checks[t]["SP_err_MeV"], checks[t]["sigma"]], [val, err, pull])
-            close(public["SP_minus_BMWc_pulls_by_MeV"][str(t)], pull)
+            pull_noib = (s["chi14_sp_MeV"] - b0) / math.hypot(s["chi14_sp_err_MeV"], b0*rb)
+            pull_cs = (val - b) / math.hypot(err, b*rb, val*c, 0.03*val, 0.03*b)
+            mfac = math.sqrt(sp["m_s_over_m_l"]/h)
+            pull_env = [(s["chi14_sp_MeV"]*mfac*rb_v**0.25 - b) / math.hypot(s["chi14_sp_err_MeV"]*mfac*rb_v**0.25, b*rb)
+                        for rb_v in (vals_lo(np.log(t)), vals_hi(np.log(t)))]
+            close([checks[t]["SP_MeV"], checks[t]["SP_err_MeV"], checks[t]["sigma"],
+                   checks[t]["BMWc_ib_removed_only_MeV"], checks[t]["sigma_ib_removed_only"],
+                   checks[t]["sigma_with_charm_and_indep_scale"]],
+                  [val, err, pull, b0, pull_noib, pull_cs])
+            close(checks[t]["sigma_Rc_envelope_range"], pull_env)
+            close([public["SP_minus_BMWc_pulls_by_MeV"][str(t)],
+                   public["SP_minus_BMWc_ib_only_pulls_by_MeV"][str(t)]],
+                  [pull, pull_noib])
+            if t <= 500:
+                pv_al, pe_al = data["Pet16_all"]
+                pull_pet_al = (val - pv_al) / math.hypot(err, pe_al)
+                pg_mpi, pge_mpi = np.array(hisq_g[t]) * (135/160)
+                pull_pet_mpi = (s["chi14_sp_MeV"] - pg_mpi) / math.hypot(s["chi14_sp_err_MeV"], pge_mpi)
+                close([checks[t]["sigma_vs_Petreczky_aligned"], checks[t]["sigma_vs_Petreczky_mpi_rescaled"],
+                       public["SP_minus_Petreczky_aligned_pulls_by_MeV"][str(t)]],
+                      [pull_pet_al, pull_pet_mpi, pull_pet_al])
+            else:
+                assert checks[t]["sigma_vs_Petreczky_aligned"] is None
+                assert checks[t]["sigma_vs_Petreczky_mpi_rescaled"] is None
             assert checks[t]["SP_in_mean"] == (t != 570)
             if t != 570:
                 data["Ath22_SP"] = [val, err]

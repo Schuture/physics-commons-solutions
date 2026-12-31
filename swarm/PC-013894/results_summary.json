@@ -4150,6 +4150,17 @@
         "BMWc_MeV": 32.03957672038285,
         "BMWc_err_MeV": 1.1267286275716575,
         "sigma": 1.5692149505591073,
+        "BMWc_ib_removed_only_MeV": 31.756068113800783,
+        "BMWc_ib_removed_only_err_MeV": 1.1167585438222132,
+        "sigma_ib_removed_only": 1.5596132919067154,
+        "sigma_with_charm_and_indep_scale": null,
+        "sigma_Rc_envelope_range": null,
+        "Petreczky_aligned_MeV": 33.217992410544944,
+        "Petreczky_aligned_err_MeV": 3.3906671174291567,
+        "sigma_vs_Petreczky_aligned": 1.4075905991948052,
+        "Petreczky_gauge_mpi_rescaled_MeV": 32.813704222256696,
+        "Petreczky_gauge_mpi_rescaled_err_MeV": 1.5910126283956192,
+        "sigma_vs_Petreczky_mpi_rescaled": 1.4563270928333423,
         "SP_in_mean": true
       },
       {
@@ -4159,6 +4170,20 @@
         "BMWc_MeV": 17.920375121818292,
         "BMWc_err_MeV": 0.6172917279932715,
         "sigma": 2.8679175353807156,
+        "BMWc_ib_removed_only_MeV": 17.85216854863957,
+        "BMWc_ib_removed_only_err_MeV": 0.6149422596851705,
+        "sigma_ib_removed_only": 2.8849683417183734,
+        "sigma_with_charm_and_indep_scale": 2.825912051218408,
+        "sigma_Rc_envelope_range": [
+          2.831148783394651,
+          2.871411591551369
+        ],
+        "Petreczky_aligned_MeV": 21.45013813875203,
+        "Petreczky_aligned_err_MeV": 2.295611830445943,
+        "sigma_vs_Petreczky_aligned": 2.338548586429787,
+        "Petreczky_gauge_mpi_rescaled_MeV": 21.235817805229264,
+        "Petreczky_gauge_mpi_rescaled_err_MeV": 2.52053711959714,
+        "sigma_vs_Petreczky_mpi_rescaled": 2.3563359360492613,
         "SP_in_mean": true
       },
       {
@@ -4168,6 +4193,20 @@
         "BMWc_MeV": 12.338534109466243,
         "BMWc_err_MeV": 0.4367142479082052,
         "sigma": 2.517718729883163,
+        "BMWc_ib_removed_only_MeV": 12.291580513108533,
+        "BMWc_ib_removed_only_err_MeV": 0.4350523564437879,
+        "sigma_ib_removed_only": 2.575304876835499,
+        "sigma_with_charm_and_indep_scale": 2.4819082487925104,
+        "sigma_Rc_envelope_range": [
+          2.469094424175989,
+          2.5290024051416755
+        ],
+        "Petreczky_aligned_MeV": 13.639185290615872,
+        "Petreczky_aligned_err_MeV": 2.0353881389152577,
+        "sigma_vs_Petreczky_aligned": 2.136712833067056,
+        "Petreczky_gauge_mpi_rescaled_MeV": 14.70480833687766,
+        "Petreczky_gauge_mpi_rescaled_err_MeV": 2.210425539302225,
+        "sigma_vs_Petreczky_mpi_rescaled": 1.9898894984207747,
         "SP_in_mean": true
       },
       {
@@ -4177,6 +4216,20 @@
         "BMWc_MeV": 9.04980549231607,
         "BMWc_err_MeV": 0.3726323734843577,
         "sigma": 1.1079319585287544,
+        "BMWc_ib_removed_only_MeV": 9.015345378685529,
+        "BMWc_ib_removed_only_err_MeV": 0.37121345305080894,
+        "sigma_ib_removed_only": 1.1936457708818136,
+        "sigma_with_charm_and_indep_scale": 1.1004915925960321,
+        "sigma_Rc_envelope_range": [
+          1.069099083463663,
+          1.131207779306734
+        ],
+        "Petreczky_aligned_MeV": 9.368730149062667,
+        "Petreczky_aligned_err_MeV": 1.7522127052070884,
+        "sigma_vs_Petreczky_aligned": 0.98116848816022,
+        "Petreczky_gauge_mpi_rescaled_MeV": 10.836833332100738,
+        "Petreczky_gauge_mpi_rescaled_err_MeV": 2.004926335337399,
+        "sigma_vs_Petreczky_mpi_rescaled": 0.7728178008782584,
         "SP_in_mean": true
       },
       {
@@ -4186,6 +4239,20 @@
         "BMWc_MeV": 5.367089733363613,
         "BMWc_err_MeV": 0.2668095005813861,
         "sigma": 0.3632824433271366,
+        "BMWc_ib_removed_only_MeV": 5.346655231718445,
+        "BMWc_ib_removed_only_err_MeV": 0.26579365783430386,
+        "sigma_ib_removed_only": 0.44179085612413194,
+        "sigma_with_charm_and_indep_scale": 0.3627120648957729,
+        "sigma_Rc_envelope_range": [
+          0.3471398293475452,
+          0.3852013455497624
+        ],
+        "Petreczky_aligned_MeV": null,
+        "Petreczky_aligned_err_MeV": null,
+        "sigma_vs_Petreczky_aligned": null,
+        "Petreczky_gauge_mpi_rescaled_MeV": null,
+        "Petreczky_gauge_mpi_rescaled_err_MeV": null,
+        "sigma_vs_Petreczky_mpi_rescaled": null,
         "SP_in_mean": false
       }
     ],
@@ -5603,11 +5670,18 @@
         "bmwc_raw_ib": 41.22744966628309,
         "bmwc_raw_ib_err": 1.423945665356187,
         "sigma_before": 1.7466900902427331,
+        "pet_aligned_2p1_iso": 42.58452315648352,
+        "pet_aligned_2p1_err": 3.581173286350436,
+        "sigma_after_ib_and_mass_no_Rc": -0.03165017413199188,
         "pet_aligned_2p1p1_iso": 42.58452315648352,
         "pet_aligned_err": 3.581173286350436,
         "bmwc_aligned_iso": 42.707106115971605,
         "bmwc_aligned_err": 1.475051188613266,
-        "sigma_after": -0.03165017413199188
+        "sigma_after": -0.03165017413199188,
+        "sigma_Rc_envelope_range": null,
+        "pet_gauge_mpi_rescaled": 40.401802321398826,
+        "pet_gauge_mpi_rescaled_err": 1.8909628190756302,
+        "sigma_athenodorou_style": -0.9036608766731338
       },
       {
         "T_MeV": 300.0,
@@ -5616,11 +5690,21 @@
         "bmwc_raw_ib": 17.290663008010014,
         "bmwc_raw_ib_err": 0.5956004365873376,
         "sigma_before": 2.949862310977219,
+        "pet_aligned_2p1_iso": 21.815744277789168,
+        "pet_aligned_2p1_err": 2.3347393070443827,
+        "sigma_after_ib_and_mass_no_Rc": 1.6130125706999408,
         "pet_aligned_2p1p1_iso": 21.45013813875203,
         "pet_aligned_err": 2.295611830445943,
         "bmwc_aligned_iso": 17.920375121818292,
         "bmwc_aligned_err": 0.6172917279932715,
-        "sigma_after": 1.4848664691090976
+        "sigma_after": 1.4848664691090976,
+        "sigma_Rc_envelope_range": [
+          1.3606486681389225,
+          1.4966831502246731
+        ],
+        "pet_gauge_mpi_rescaled": 21.235817805229264,
+        "pet_gauge_mpi_rescaled_err": 2.52053711959714,
+        "sigma_athenodorou_style": 1.3041787266812959
       },
       {
         "T_MeV": 350.0,
@@ -5629,11 +5713,21 @@
         "bmwc_raw_ib": 12.888027976090894,
         "bmwc_raw_ib_err": 0.44513671643755676,
         "sigma_before": 2.0397447452873942,
+        "pet_aligned_2p1_iso": 15.481951703023336,
+        "pet_aligned_2p1_err": 2.160703939621285,
+        "sigma_after_ib_and_mass_no_Rc": 0.9615849566233927,
         "pet_aligned_2p1p1_iso": 15.025136915543301,
         "pet_aligned_err": 2.0969496061936317,
         "bmwc_aligned_iso": 13.357418078824704,
         "bmwc_aligned_err": 0.46134887623786397,
-        "sigma_after": 0.7767306926381632
+        "sigma_after": 0.7767306926381632,
+        "sigma_Rc_envelope_range": [
+          0.647439588380776,
+          0.7979452403503869
+        ],
+        "pet_gauge_mpi_rescaled": 15.904580023159006,
+        "pet_gauge_mpi_rescaled_err": 2.265702720803615,
+        "sigma_athenodorou_style": 1.1237856554717203
       },
       {
         "T_MeV": 420.0,
@@ -5642,11 +5736,21 @@
         "bmwc_raw_ib": 9.124025074698382,
         "bmwc_raw_ib_err": 0.36765477218932674,
         "sigma_before": 1.3685538592941209,
+        "pet_aligned_2p1_iso": 10.41791562013494,
+        "pet_aligned_2p1_err": 1.8926361734727988,
+        "sigma_after_ib_and_mass_no_Rc": 0.4980737970414964,
         "pet_aligned_2p1p1_iso": 9.884318690342935,
         "pet_aligned_err": 1.7956969307104071,
         "bmwc_aligned_iso": 9.456327819160421,
         "bmwc_aligned_err": 0.3810449907401145,
-        "sigma_after": 0.23315107420042835
+        "sigma_after": 0.23315107420042835,
+        "sigma_Rc_envelope_range": [
+          0.1261844923656046,
+          0.29141178795022443
+        ],
+        "pet_gauge_mpi_rescaled": 11.321085249408853,
+        "pet_gauge_mpi_rescaled_err": 2.03441745494925,
+        "sigma_athenodorou_style": 0.9184519745588307
       },
       {
         "T_MeV": 500.0,
@@ -5655,11 +5759,21 @@
         "bmwc_raw_ib": 6.609771864737405,
         "bmwc_raw_ib_err": 0.3043912432767161,
         "sigma_before": 0.9658139772396783,
+        "pet_aligned_2p1_iso": 7.197098187266934,
+        "pet_aligned_2p1_err": 1.585818503541109,
+        "sigma_after_ib_and_mass_no_Rc": 0.21435805877848607,
         "pet_aligned_2p1p1_iso": 6.66847808321847,
         "pet_aligned_err": 1.4693416234803383,
         "bmwc_aligned_iso": 6.850503922457314,
         "bmwc_aligned_err": 0.315477364226949,
-        "sigma_after": -0.12112223657914208
+        "sigma_after": -0.12112223657914208,
+        "sigma_Rc_envelope_range": [
+          -0.2061448319461151,
+          -0.03716933686521623
+        ],
+        "pet_gauge_mpi_rescaled": 8.195634611991458,
+        "pet_gauge_mpi_rescaled_err": 1.8118731314851424,
+        "sigma_athenodorou_style": 0.7456595567804859
       }
     ]
   }

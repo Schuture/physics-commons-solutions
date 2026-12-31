@@ -27,10 +27,27 @@ def build_result(summary):
     below = [100*w for t, w in weight.items() if int(t) < 600]
     above = [100*w for t, w in weight.items() if int(t) >= 600]
     assert min(above) > 100-1e-10
-    sp = {str(int(r["T_MeV"])): r["sigma"] for r in panel["spectral_projector_vs_bmwc"]}
+    sp_rows = panel["spectral_projector_vs_bmwc"]
+    sp = {str(int(r["T_MeV"])): r["sigma"] for r in sp_rows}
+    sp_ib_only = {str(int(r["T_MeV"])): r["sigma_ib_removed_only"] for r in sp_rows}
+    sp_pet = {
+        str(int(r["T_MeV"])): r["sigma_vs_Petreczky_aligned"]
+        for r in sp_rows
+        if r["sigma_vs_Petreczky_aligned"] is not None
+    }
     pulls = panel["tension_pet_vs_bmwc_before_after"]
     z0 = [r["sigma_before"] for r in pulls]
+    z_norc = [r["sigma_after_ib_and_mass_no_Rc"] for r in pulls]
     z1 = [r["sigma_after"] for r in pulls]
+    pet_pulls_by_t = {
+        str(int(r["T_MeV"])): {
+            "before": r["sigma_before"],
+            "ib_and_mass_no_Rc": r["sigma_after_ib_and_mass_no_Rc"],
+            "after": r["sigma_after"],
+            "athenodorou_style": r["sigma_athenodorou_style"],
+        }
+        for r in pulls
+    }
     pref = theory["diga_prefactor_conventions"]
     return {
         "problem_id": summary["problem_id"],
@@ -45,9 +62,20 @@ def build_result(summary):
             f"(chi2 = {main['chi2_free']:.3f} for {main['dof_free']} nominal degrees of freedom). "
             f"BMWc alone at 290–600 MeV gives A = {bm['A400_free']:.2f}({100*bm['A400_free_err']:.0f}) MeV "
             f"and b = {bm['b_free']:.2f}({100*bm['b_free_err']:.0f}) using diagonal tabulated errors only. "
-            f"The aligned spectral-projector excess over BMWc is {sp['300']:+.2f}σ at 300 MeV and "
-            f"{sp['365']:+.2f}σ at 365 MeV. The five Petreczky–BMWc pulls at 200–500 MeV change "
-            f"from [{min(z0):+.2f}, {max(z0):+.2f}]σ to [{min(z1):+.2f}, {max(z1):+.2f}]σ after alignment. "
+            "Athenodorou et al. (arXiv:2208.08921, Secs. 3.2–3.3 and Fig. 11) already compared their "
+            "spectral-projector results with BMWc after removing its isospin factor and with Petreczky et al. "
+            "after rescaling to the physical pion mass, and already reported a 2.5–3σ tension with BMWc "
+            "at 300 and 365 MeV. Adding modeled N_f = 2+1 -> 2+1+1 charm matching and common m_s/m_l = 27.42 "
+            f"alignment shifts the SP–BMWc pulls only from {sp_ib_only['300']:+.2f}σ and {sp_ib_only['365']:+.2f}σ "
+            f"(isospin removal alone on the BMWc spline) to {sp['300']:+.2f}σ and {sp['365']:+.2f}σ "
+            f"(and gives aligned SP–Petreczky pulls of {sp_pet['300']:+.2f}σ and {sp_pet['365']:+.2f}σ), "
+            "showing that charm and light-mass conventions do not resolve the tension within our "
+            "semiclassical charm-matching model. "
+            "For Petreczky–BMWc across five temperatures in 200–500 MeV, aligning Petreczky et al. "
+            "(geometric mean at 200 MeV, cont_all at 300–500 MeV) with Ding et al.'s temperature-dependent "
+            "C_top(T) below 300 MeV and modeled charm matching moves the pulls "
+            f"from [{min(z0):+.2f}, {max(z0):+.2f}]σ (raw) and [{min(z_norc):+.2f}, {max(z_norc):+.2f}]σ "
+            f"(isospin and mass alignment without R_c) to [{min(z1):+.2f}, {max(z1):+.2f}]σ. "
             "These are pointwise comparisons. Absolute differences across formulations remain open."
         ),
         "scheme": {
@@ -80,6 +108,9 @@ def build_result(summary):
         },
         "BMWc_pointwise_weights_by_MeV": weight,
         "SP_minus_BMWc_pulls_by_MeV": sp,
+        "SP_minus_BMWc_ib_only_pulls_by_MeV": sp_ib_only,
+        "SP_minus_Petreczky_aligned_pulls_by_MeV": sp_pet,
+        "Petreczky_minus_BMWc_pulls_by_MeV": pet_pulls_by_t,
         "DIGA_conventions": (
             "The power in arXiv:1606.03145 Eq. (9) is consistent with the d normalization. "
             "At fixed scheme and flavor convention, d = 64 C and d(2π/α_s)^6 = C(4π/α_s)^6. "
@@ -95,8 +126,11 @@ def build_result(summary):
         ),
         "closest_prior_result": (
             "Borsanyi et al. (BMWc), arXiv:1606.07494, give the underlying high-temperature "
-            "normalization via sector integration and light-mass rescaling. The comparisons "
-            "with arXiv:2502.15407, 2603.23022 and 2611.09150 retain their respective "
+            "normalization via sector integration and light-mass rescaling. "
+            "Athenodorou et al., arXiv:2208.08921 (Secs. 3.2–3.3 and Fig. 11), already compared "
+            "their spectral-projector results with isospin-corrected BMWc and pion-mass-rescaled "
+            "Petreczky et al. data and reported a 2.5–3σ tension with BMWc at 300 and 365 MeV. "
+            "The comparisons with arXiv:2502.15407, 2603.23022 and 2611.09150 retain their respective "
             "cutoff, sampling and mass-extrapolation limitations."
         ),
         "searches": [

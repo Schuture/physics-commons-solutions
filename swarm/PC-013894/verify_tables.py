@@ -87,7 +87,10 @@ test(
 test(
     4,
     [
-        vals(r, "T_MeV pet_raw bmwc_raw_ib sigma_before pet_aligned_2p1p1_iso bmwc_aligned_iso sigma_after")
+        vals(
+            r,
+            "T_MeV pet_raw bmwc_raw_ib sigma_before sigma_after_ib_and_mass_no_Rc pet_aligned_2p1p1_iso bmwc_aligned_iso sigma_after",
+        )
         for r in D["tension_pet_vs_bmwc_before_after"]
     ],
 )
@@ -96,7 +99,8 @@ test(
     [
         [r["T_MeV"]]
         + vals(sp_raw[r["T_MeV"]], "chi14_sp_MeV chi14_sp_err_MeV")
-        + vals(r, "SP_MeV SP_err_MeV BMWc_MeV BMWc_err_MeV sigma")
+        + vals(r, "SP_MeV SP_err_MeV BMWc_MeV BMWc_err_MeV sigma_ib_removed_only sigma")
+        + ([r["sigma_vs_Petreczky_aligned"]] if r["sigma_vs_Petreczky_aligned"] is not None else [])
         for r in D["spectral_projector_vs_bmwc"]
     ],
 )

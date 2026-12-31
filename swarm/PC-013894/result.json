@@ -1,7 +1,7 @@
 {
   "problem_id": "PC-013894",
   "verdict": "partial",
-  "claim": "The 300–1000 MeV common-scheme reference is essentially BMWc 2016. BMWc has 92.74–95.69% of the pointwise inverse-variance weight at 300–570 MeV and 100% from 600 MeV. The correlated fit of chi_iso^(1/4) = A(T/400 MeV)^(-b) over 300–600 MeV gives A = 10.45 ± 0.41 MeV and b = 1.895 ± 0.095 (chi2 = 0.195 for 6 nominal degrees of freedom). BMWc alone at 290–600 MeV gives A = 10.42(19) MeV and b = 1.89(7) using diagonal tabulated errors only. The aligned spectral-projector excess over BMWc is +2.87σ at 300 MeV and +2.52σ at 365 MeV. The five Petreczky–BMWc pulls at 200–500 MeV change from [+0.97, +2.95]σ to [-0.12, +1.48]σ after alignment. These are pointwise comparisons. Absolute differences across formulations remain open.",
+  "claim": "The 300–1000 MeV common-scheme reference is essentially BMWc 2016. BMWc has 92.74–95.69% of the pointwise inverse-variance weight at 300–570 MeV and 100% from 600 MeV. The correlated fit of chi_iso^(1/4) = A(T/400 MeV)^(-b) over 300–600 MeV gives A = 10.45 ± 0.41 MeV and b = 1.895 ± 0.095 (chi2 = 0.195 for 6 nominal degrees of freedom). BMWc alone at 290–600 MeV gives A = 10.42(19) MeV and b = 1.89(7) using diagonal tabulated errors only. Athenodorou et al. (arXiv:2208.08921, Secs. 3.2–3.3 and Fig. 11) already compared their spectral-projector results with BMWc after removing its isospin factor and with Petreczky et al. after rescaling to the physical pion mass, and already reported a 2.5–3σ tension with BMWc at 300 and 365 MeV. Adding modeled N_f = 2+1 -> 2+1+1 charm matching and common m_s/m_l = 27.42 alignment shifts the SP–BMWc pulls only from +2.88σ and +2.58σ (isospin removal alone on the BMWc spline) to +2.87σ and +2.52σ (and gives aligned SP–Petreczky pulls of +2.34σ and +2.14σ), showing that charm and light-mass conventions do not resolve the tension within our semiclassical charm-matching model. For Petreczky–BMWc across five temperatures in 200–500 MeV, aligning Petreczky et al. (geometric mean at 200 MeV, cont_all at 300–500 MeV) with Ding et al.'s temperature-dependent C_top(T) below 300 MeV and modeled charm matching moves the pulls from [+0.97, +2.95]σ (raw) and [-0.03, +1.61]σ (isospin and mass alignment without R_c) to [-0.12, +1.48]σ. These are pointwise comparisons. Absolute differences across formulations remain open.",
   "scheme": {
     "target": "Continuum, infinite-volume equilibrium QCD at theta = 0, mu_q = 0 and alpha_em = 0.",
     "T_range_MeV": [
@@ -305,9 +305,54 @@
     "430": 1.1079319585287544,
     "570": 0.3632824433271366
   },
+  "SP_minus_BMWc_ib_only_pulls_by_MeV": {
+    "230": 1.5596132919067154,
+    "300": 2.8849683417183734,
+    "365": 2.575304876835499,
+    "430": 1.1936457708818136,
+    "570": 0.44179085612413194
+  },
+  "SP_minus_Petreczky_aligned_pulls_by_MeV": {
+    "230": 1.4075905991948052,
+    "300": 2.338548586429787,
+    "365": 2.136712833067056,
+    "430": 0.98116848816022
+  },
+  "Petreczky_minus_BMWc_pulls_by_MeV": {
+    "200": {
+      "before": 1.7466900902427331,
+      "ib_and_mass_no_Rc": -0.03165017413199188,
+      "after": -0.03165017413199188,
+      "athenodorou_style": -0.9036608766731338
+    },
+    "300": {
+      "before": 2.949862310977219,
+      "ib_and_mass_no_Rc": 1.6130125706999408,
+      "after": 1.4848664691090976,
+      "athenodorou_style": 1.3041787266812959
+    },
+    "350": {
+      "before": 2.0397447452873942,
+      "ib_and_mass_no_Rc": 0.9615849566233927,
+      "after": 0.7767306926381632,
+      "athenodorou_style": 1.1237856554717203
+    },
+    "420": {
+      "before": 1.3685538592941209,
+      "ib_and_mass_no_Rc": 0.4980737970414964,
+      "after": 0.23315107420042835,
+      "athenodorou_style": 0.9184519745588307
+    },
+    "500": {
+      "before": 0.9658139772396783,
+      "ib_and_mass_no_Rc": 0.21435805877848607,
+      "after": -0.12112223657914208,
+      "athenodorou_style": 0.7456595567804859
+    }
+  },
   "DIGA_conventions": "The power in arXiv:1606.03145 Eq. (9) is consistent with the d normalization. At fixed scheme and flavor convention, d = 64 C and d(2π/α_s)^6 = C(4π/α_s)^6. For N_f = 0 the printed exponent in arXiv:1508.06917 Eq. (17) gives d/(64 C) = 1.00000096 with C from arXiv:2001.03383 Eq. (3.3). Changing conventions consistently leaves the susceptibility and K unchanged.",
   "still_open": "The spectral-projector, Wilson twisted-mass and domain-wall discrepancies, control of cutoff and sampling effects, independent high-temperature continuum confirmation and nonperturbative validation of charm matching remain open. The study uses published data and no new ensembles.",
-  "closest_prior_result": "Borsanyi et al. (BMWc), arXiv:1606.07494, give the underlying high-temperature normalization via sector integration and light-mass rescaling. The comparisons with arXiv:2502.15407, 2603.23022 and 2611.09150 retain their respective cutoff, sampling and mass-extrapolation limitations.",
+  "closest_prior_result": "Borsanyi et al. (BMWc), arXiv:1606.07494, give the underlying high-temperature normalization via sector integration and light-mass rescaling. Athenodorou et al., arXiv:2208.08921 (Secs. 3.2–3.3 and Fig. 11), already compared their spectral-projector results with isospin-corrected BMWc and pion-mass-rescaled Petreczky et al. data and reported a 2.5–3σ tension with BMWc at 300 and 365 MeV. The comparisons with arXiv:2502.15407, 2603.23022 and 2611.09150 retain their respective cutoff, sampling and mass-extrapolation limitations.",
   "searches": [
     "Published tables and figure data listed in solution.md §§4,7–8 and data/*.json.",
     "DIGA convention comparison using arXiv:1508.06917, 1606.03145 and 2001.03383."

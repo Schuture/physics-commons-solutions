@@ -1465,27 +1465,80 @@ def module_DE_reconcile(bmwc_json, pet_json, ath_json, bn24_json, tw_json, kt_js
             f"+TW={p_tw['mean']:5.2f}({p_tw['err_inflated']:.2f})[S={p_tw['birge_S']:.2f}]"
         )
 
-    # Direct SP versus BMWc pulls, including 570 for comparison only.
-    # Use input errors before Birge inflation or any added common allowances.
+    bm_ib_fn = make_loglog_interp(
+        [r["T_MeV"] for r in bmwc_json["rows"]],
+        [r["chi14_MeV_iso_broken"] for r in bmwc_json["rows"]],
+        [r["chi14_err_MeV_iso_broken"] for r in bmwc_json["rows"]],
+        method="cubic",
+    )
+    bm_noib_fn = make_loglog_interp(
+        [r["T_MeV"] for r in bmwc_json["rows"]],
+        [r["chi14_MeV_iso_broken"] / (0.88**0.25) for r in bmwc_json["rows"]],
+        [r["chi14_err_MeV_iso_broken"] / (0.88**0.25) for r in bmwc_json["rows"]],
+        method="cubic",
+    )
+
+    rc_tab_T = np.log([r["T_MeV"] for r in modB["Rc_table"]])
+    rc_lo_cs = CubicSpline(rc_tab_T, [r["Rc_lo"] for r in modB["Rc_table"]])
+    rc_hi_cs = CubicSpline(rc_tab_T, [r["Rc_hi"] for r in modB["Rc_table"]])
+
+    # Direct SP versus BMWc and Petreczky pulls, including 570 for comparison only.
+    # Use input errors before Birge inflation or any added common allowances,
+    # and also record the Athenodorou-style baselines (BMWc IB removal only;
+    # Petreczky gluonic rescaled by 135/160), a charm+scale sensitivity pull,
+    # and the pull range across the full charm-matching envelope [Rc_lo, Rc_hi].
     sp_checks = []
     for sp in ath_json["rows"]:
         T = sp["T_MeV"]
-        factor = (ath_json["m_s_over_m_l"] / H_PHYS_INV) ** (ctop_fn(T)[0] / 4.0)
-        if T > 250:
-            factor *= Rc_fn(T)[0]**0.25
+        mass_factor = (ath_json["m_s_over_m_l"] / H_PHYS_INV) ** (ctop_fn(T)[0] / 4.0)
+        factor = mass_factor * (Rc_fn(T)[0]**0.25 if T > 250 else 1.0)
         val, err = sp["chi14_sp_MeV"] * factor, sp["chi14_sp_err_MeV"] * factor
         ref = next(r for r in curve_rows if r["T_MeV"] == T)
         bm = ref["inputs"][0]
         bv, be = bm["chi14_MeV"], bm["err_MeV"]
+        b_noib, be_noib = bm_noib_fn(T)
+        sig_ib_only = (sp["chi14_sp_MeV"] - b_noib) / math.hypot(sp["chi14_sp_err_MeV"], be_noib)
+        if T > 250:
+            rc_rel = ref["Rc_half_envelope"] / (4.0 * ref["Rc_used"])
+            sig_charm_scale = (val - bv) / math.hypot(err, be, val * rc_rel, 0.03 * val, 0.03 * bv)
+            sig_rc_env = [
+                (sp["chi14_sp_MeV"] * mass_factor * (rc_b**0.25) - bv)
+                / math.hypot(sp["chi14_sp_err_MeV"] * mass_factor * (rc_b**0.25), be)
+                for rc_b in (float(rc_lo_cs(math.log(T))), float(rc_hi_cs(math.log(T))))
+            ]
+        else:
+            sig_charm_scale = None
+            sig_rc_env = None
+        pet_inp = next((i for i in ref["inputs"] if i["name"] in ("Pet16_all", "Pet16_geom")), None)
+        if pet_inp is not None:
+            pv_al, pe_al = pet_inp["chi14_MeV"], pet_inp["err_MeV"]
+            sig_pet_al = (val - pv_al) / math.hypot(err, pe_al)
+            pg, pge = pet_g_fn(T)
+            pg_mpi, pge_mpi = pg * (135.0 / 160.0), pge * (135.0 / 160.0)
+            sig_pet_mpi = (sp["chi14_sp_MeV"] - pg_mpi) / math.hypot(sp["chi14_sp_err_MeV"], pge_mpi)
+        else:
+            pv_al = pe_al = sig_pet_al = pg_mpi = pge_mpi = sig_pet_mpi = None
         sp_checks.append({
             "T_MeV": T, "SP_MeV": val, "SP_err_MeV": err,
             "BMWc_MeV": bv, "BMWc_err_MeV": be,
             "sigma": (val - bv) / math.hypot(err, be),
+            "BMWc_ib_removed_only_MeV": b_noib,
+            "BMWc_ib_removed_only_err_MeV": be_noib,
+            "sigma_ib_removed_only": sig_ib_only,
+            "sigma_with_charm_and_indep_scale": sig_charm_scale,
+            "sigma_Rc_envelope_range": sig_rc_env,
+            "Petreczky_aligned_MeV": pv_al,
+            "Petreczky_aligned_err_MeV": pe_al,
+            "sigma_vs_Petreczky_aligned": sig_pet_al,
+            "Petreczky_gauge_mpi_rescaled_MeV": pg_mpi,
+            "Petreczky_gauge_mpi_rescaled_err_MeV": pge_mpi,
+            "sigma_vs_Petreczky_mpi_rescaled": sig_pet_mpi,
             "SP_in_mean": any(i["name"] == "Ath22_SP" for i in ref["inputs"]),
         })
     print("  BMWc weights (%):", [(r["T_MeV"], round(r["bmwc_weight"]*100, 2))
                                  for r in curve_rows if r["T_MeV"] >= 300])
-    print("  SP vs BMWc:", [(r["T_MeV"], round(r["sigma"], 3)) for r in sp_checks])
+    print("  SP vs BMWc (IB-only -> aligned):", [(r["T_MeV"], round(r["sigma_ib_removed_only"], 3), round(r["sigma"], 3)) for r in sp_checks])
+    print("  SP vs Petreczky (aligned):", [(r["T_MeV"], round(r["sigma_vs_Petreczky_aligned"], 3)) for r in sp_checks if r["sigma_vs_Petreczky_aligned"] is not None])
 
     gls_fits, covariance = correlated_fits(curve_rows, modC["bmwc_iso_rows"])
     pw_fits.extend(gls_fits)
@@ -1497,15 +1550,10 @@ def module_DE_reconcile(bmwc_json, pet_json, ath_json, bn24_json, tw_json, kt_js
               f"chi2/dof={fit['chi2_b2']:.5f}/{fit['dof_b2']}")
 
     # Before-vs-after scheme alignment tension check (Petreczky 2016 vs BMWc 2016)
-    bm_ib_fn = make_loglog_interp(
-        [r["T_MeV"] for r in bmwc_json["rows"]],
-        [r["chi14_MeV_iso_broken"] for r in bmwc_json["rows"]],
-        [r["chi14_err_MeV_iso_broken"] for r in bmwc_json["rows"]],
-        method="cubic",
-    )
     tension_before_after = []
     for T in [200.0, 300.0, 350.0, 420.0, 500.0]:
         bm_raw, bm_rawe = bm_ib_fn(T)
+        bm_noib, bm_noibe = bm_noib_fn(T)
         bm_iso, bm_isoe = bmwc_iso_fn(T)
         if T >= 290.0:
             pv, pe = pet_all_fn(T)
@@ -1516,10 +1564,23 @@ def module_DE_reconcile(bmwc_json, pet_json, ath_json, bn24_json, tw_json, kt_js
         ct, _ = ctop_fn(T)
         rf = (20.0 / H_PHYS_INV) ** (ct / 4.0)
         rc, _ = Rc_fn(T)
-        pv_aligned = pv * rf * (rc**0.25)
-        pe_aligned = pe * rf * (rc**0.25)
+        pv_2p1, pe_2p1 = pv * rf, pe * rf
+        pv_aligned = pv_2p1 * (rc**0.25)
+        pe_aligned = pe_2p1 * (rc**0.25)
         sig_before = (pv - bm_raw) / math.hypot(pe, bm_rawe)
+        sig_no_rc = (pv_2p1 - bm_iso) / math.hypot(pe_2p1, bm_isoe)
         sig_after = (pv_aligned - bm_iso) / math.hypot(pe_aligned, bm_isoe)
+        sig_pet_rc_env = (
+            [
+                (pv_2p1 * (rc_b**0.25) - bm_iso) / math.hypot(pe_2p1 * (rc_b**0.25), bm_isoe)
+                for rc_b in (float(rc_lo_cs(math.log(T))), float(rc_hi_cs(math.log(T))))
+            ]
+            if T > 250
+            else None
+        )
+        pg, pge = pet_g_fn(T)
+        pg_mpi, pge_mpi = pg * (135.0 / 160.0), pge * (135.0 / 160.0)
+        sig_ath = (pg_mpi - bm_noib) / math.hypot(pge_mpi, bm_noibe)
         tension_before_after.append(
             {
                 "T_MeV": T,
@@ -1528,16 +1589,28 @@ def module_DE_reconcile(bmwc_json, pet_json, ath_json, bn24_json, tw_json, kt_js
                 "bmwc_raw_ib": bm_raw,
                 "bmwc_raw_ib_err": bm_rawe,
                 "sigma_before": sig_before,
+                "pet_aligned_2p1_iso": pv_2p1,
+                "pet_aligned_2p1_err": pe_2p1,
+                "sigma_after_ib_and_mass_no_Rc": sig_no_rc,
                 "pet_aligned_2p1p1_iso": pv_aligned,
                 "pet_aligned_err": pe_aligned,
                 "bmwc_aligned_iso": bm_iso,
                 "bmwc_aligned_err": bm_isoe,
                 "sigma_after": sig_after,
+                "sigma_Rc_envelope_range": sig_pet_rc_env,
+                "pet_gauge_mpi_rescaled": pg_mpi,
+                "pet_gauge_mpi_rescaled_err": pge_mpi,
+                "sigma_athenodorou_style": sig_ath,
             }
         )
-    print("\n  Petreczky vs BMWc tension before -> after scheme alignment (IB + H + R_c):")
+    print("\n  Petreczky vs BMWc tension before -> IB+mass(no Rc) -> after (+Rc) [Athenodorou-style]:")
     for r in tension_before_after:
-        print(f"    T={r['T_MeV']:3.0f}: {r['pet_raw']:5.2f} vs {r['bmwc_raw_ib']:5.2f} ({r['sigma_before']:+.2f} sigma)  -->  {r['pet_aligned_2p1p1_iso']:5.2f} vs {r['bmwc_aligned_iso']:5.2f} ({r['sigma_after']:+.2f} sigma)")
+        print(
+            f"    T={r['T_MeV']:3.0f}: {r['pet_raw']:5.2f} vs {r['bmwc_raw_ib']:5.2f} ({r['sigma_before']:+.2f}s) "
+            f"--> noRc ({r['sigma_after_ib_and_mass_no_Rc']:+.2f}s) "
+            f"--> {r['pet_aligned_2p1p1_iso']:5.2f} vs {r['bmwc_aligned_iso']:5.2f} ({r['sigma_after']:+.2f}s) "
+            f"[Ath-style: {r['sigma_athenodorou_style']:+.2f}s]"
+        )
 
     return {
         # Keep the original JSON lookup keys for compatibility with posted data.
