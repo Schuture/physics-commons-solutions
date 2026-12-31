@@ -243,9 +243,10 @@ def run_funnel_mc(
 
     spec_inc = np.zeros((n_batch, n_inc, n_orig, n_eb), dtype=np.float64)
     band_spin = np.zeros((n_batch, n_inc, 5, n_spin), dtype=np.float64)
+    band_spin_cnt = np.zeros((n_batch, n_inc, 5, n_spin), dtype=np.float64)
     transfer_mat = np.zeros((n_inc, n_eb, n_eb), dtype=np.float64)
-    # Origin-separated delay and scattering-count accumulators for exact fluctuating-component lags!
-    delay_sum = np.zeros((n_inc, n_orig, n_eb), dtype=np.float64)
+    # Origin-separated delay and scattering-count accumulators (per batch for exact jackknife SEs!)
+    batch_delay_sum = np.zeros((n_batch, n_inc, n_orig, n_eb), dtype=np.float64)
     nsc_sum = np.zeros((n_inc, n_orig, n_eb), dtype=np.float64)
     cnt_eb = np.zeros((n_inc, n_orig, n_eb), dtype=np.float64)
 
@@ -445,7 +446,7 @@ def run_funnel_mc(
         if 0 <= ie < n_eb:
             spec_inc[ib, i_inc, orig, ie] += wt
             transfer_mat[i_inc, ie_in, ie] += wt
-            delay_sum[i_inc, orig, ie] += wt * t_ex
+            batch_delay_sum[ib, i_inc, orig, ie] += wt * t_ex
             nsc_sum[i_inc, orig, ie] += wt * nsc
             cnt_eb[i_inc, orig, ie] += wt
 
@@ -455,24 +456,478 @@ def run_funnel_mc(
         isp = int(phi_obs / (2.0 * np.pi) * n_spin)
         if isp >= n_spin:
             isp = n_spin - 1
-        # Accumulate energy-weighted flux (E * wt) in standard broadband bands:
+        # Accumulate energy-weighted flux (E * wt) and photon-count-weighted flux (wt) in standard bands:
         # 0: 0.3-2, 1: 2-10, 2: 10-25, 3: 15-30, 4: 3-25 (NuSTAR pulsation band)
         ef = E * wt
         if E < 2.0:
             band_spin[ib, i_inc, 0, isp] += ef
+            band_spin_cnt[ib, i_inc, 0, isp] += wt
         elif E < 10.0:
             band_spin[ib, i_inc, 1, isp] += ef
+            band_spin_cnt[ib, i_inc, 1, isp] += wt
         if 10.0 <= E < 25.0:
             band_spin[ib, i_inc, 2, isp] += ef
+            band_spin_cnt[ib, i_inc, 2, isp] += wt
         if 15.0 <= E < 30.0:
             band_spin[ib, i_inc, 3, isp] += ef
+            band_spin_cnt[ib, i_inc, 3, isp] += wt
         if 3.0 <= E < 25.0:
             band_spin[ib, i_inc, 4, isp] += ef
+            band_spin_cnt[ib, i_inc, 4, isp] += wt
 
     e_edges = np.geomspace(e_min, e_max, n_eb + 1)
+    delay_sum = batch_delay_sum.sum(axis=0)
     mean_delay = delay_sum / np.maximum(cnt_eb, 1e-30)
     mean_nsc = nsc_sum / np.maximum(cnt_eb, 1e-30)
-    return e_edges, spec_inc, band_spin, transfer_mat, mean_delay, mean_nsc, d_omega
+    return e_edges, spec_inc, band_spin, transfer_mat, mean_delay, mean_nsc, d_omega, batch_delay_sum, band_spin_cnt
+
+
+@njit(cache=True)
+def run_corona_tau_irf_mc(
+    n_photons,
+    E_seed_grid, cdf_soft, cdf_hot,
+    w_soft, w_hot,
+    theta_f_deg=25.0, r_out=120.0,
+    tau_wall=2.5, T_wall_keV=0.5, beta_wall=0.20,
+    r_cor=6.0, tau_cor=3.8, T_cor_keV=14.0, beta_cor=0.22,
+    seed=101
+):
+    """Exact Woodcock score-function differential Monte Carlo for an infinitesimal coronal optical-depth
+    perturbation delta(ln tau_c)(t) = eta * delta(t) inside r < r_cor.
+
+    Uses a fixed relativistic majorant kappa_maj = 2.5 * kappa_T_maj so acceptance probability satisfies
+    p_acc < 0.8 strictly everywhere. At every Woodcock candidate event inside the corona (r < r_cor),
+    differentiating the exact path likelihood with respect to ln(tau_c) at fixed majorant yields the
+    exact unbiased score weight:
+        w_ev = +1                    if accepted (real coronal scatter),
+        w_ev = -p_acc / (1 - p_acc)  if rejected (null coronal collision).
+
+    For a steady-state photon escaping at path time t_path and position r_esc with direction k_esc,
+    a perturbation event at path time s contributes to the causal plane-wave arrival time
+        t_arr(s) = (t_path - s) - (r_esc . k_esc)
+    (relative to an unscattered signal from the origin at t_pert = 0). Summing across photons yields:
+      - M0[ib, i_inc, ie]     = dN(E)/d(ln tau_c) = int Psi_{tau_c}(E, t_arr) dt_arr,
+      - M1_irf[ib, i_inc, ie] = int t_arr * Psi_{tau_c}(E, t_arr) dt_arr (causal IRF first moment),
+      - dD_dln[ib, i_inc, ie] = dD(E)/d(ln tau_c) (derivative of launch-to-escape excess delay sum),
+      - psi_t[i_inc, band, it] = time-resolved causal IRF in 0.3-1.5, 2-10, 10-25 keV over t_arr in [-10, 110).
+    """
+    np.random.seed(seed)
+    n_batch = 16
+    n_inc = 3
+    n_eb = 32
+    e_min = 0.3
+    e_max = 40.0
+    ln_emin = np.log(e_min)
+    ln_span = np.log(e_max / e_min)
+
+    th_f = np.deg2rad(theta_f_deg)
+    cos_f = np.cos(th_f)
+    c_inc0 = np.cos(0.75 * th_f)
+    c_inc1 = np.cos(min(0.49 * np.pi, 1.35 * th_f))
+
+    n_cor = tau_cor / max(r_cor - 1.0, 0.5)
+    c_wall = tau_wall / max(1.0 - 1.0 / r_out, 1e-6)
+    n_seed = len(E_seed_grid)
+
+    N0 = np.zeros((n_batch, n_inc, n_eb), dtype=np.float64)
+    D0 = np.zeros((n_batch, n_inc, n_eb), dtype=np.float64)
+    M0 = np.zeros((n_batch, n_inc, n_eb), dtype=np.float64)
+    M1_irf = np.zeros((n_batch, n_inc, n_eb), dtype=np.float64)
+    dD_dln = np.zeros((n_batch, n_inc, n_eb), dtype=np.float64)
+    n_tb = 120
+    psi_t = np.zeros((n_inc, 3, n_tb), dtype=np.float64)
+    ev_t = np.zeros(3000, dtype=np.float64)
+    ev_w = np.zeros(3000, dtype=np.float64)
+
+    for iph in range(n_photons):
+        ib = iph % n_batch
+        if np.random.random() < w_soft / max(w_soft + w_hot, 1e-12):
+            orig = 0
+            cdf_use = cdf_soft
+        else:
+            orig = 1
+            cdf_use = cdf_hot
+
+        u_e = np.random.random()
+        lo = 0
+        hi = n_seed - 1
+        while hi - lo > 1:
+            mid = (lo + hi) >> 1
+            if cdf_use[mid] <= u_e:
+                lo = mid
+            else:
+                hi = mid
+        frac_e = (u_e - cdf_use[lo]) / max(cdf_use[hi] - cdf_use[lo], 1e-12)
+        E = E_seed_grid[lo] + frac_e * (E_seed_grid[hi] - E_seed_grid[lo])
+
+        if orig == 0:
+            r0 = 4.0 * np.exp(np.random.random() * np.log(6.0))
+            th0 = min(0.49 * np.pi, th_f * (0.85 + 0.55 * np.random.random()))
+        else:
+            r0 = 1.05 + 1.45 * np.random.random()
+            th0 = th_f * 0.85 * np.sqrt(np.random.random())
+        ph0 = 2.0 * np.pi * np.random.random()
+        x = r0 * np.sin(th0) * np.cos(ph0)
+        y = r0 * np.sin(th0) * np.sin(ph0)
+        z = r0 * np.cos(th0)
+        kz = np.sqrt(np.random.random())
+        sk = np.sqrt(max(0.0, 1.0 - kz * kz))
+        pk = 2.0 * np.pi * np.random.random()
+        kx = sk * np.cos(pk)
+        ky = sk * np.sin(pk)
+        x0_l = x
+        y0_l = y
+        z0_l = z
+
+        t_path = 0.0
+        nsc = 0
+        escaped = False
+        score_0 = 0.0
+        score_t = 0.0
+        nev = 0
+
+        for _step in range(2000):
+            r2 = x * x + y * y + z * z
+            r = np.sqrt(r2)
+            if r >= r_out:
+                escaped = True
+                break
+            if r < 1.0:
+                break
+            rk = x * kx + y * ky + z * kz
+            d_exit = -rk + np.sqrt(max(0.0, rk * rk + r_out * r_out - r2))
+            ds_step = min(0.25 * r, d_exit)
+            s_star = min(max(-rk, 0.0), ds_step)
+            r_min2 = max(1.0, r2 + 2.0 * rk * s_star + s_star * s_star)
+            kap_T_maj = c_wall / r_min2
+            if tau_cor > 0.0 and r_min2 < r_cor * r_cor and n_cor > kap_T_maj:
+                kap_T_maj = n_cor
+            kap_maj = 2.5 * kap_T_maj
+
+            if kap_maj > 1e-12:
+                ds_cand = -np.log(max(1e-12, np.random.random())) / kap_maj
+                if ds_cand < ds_step:
+                    x += ds_cand * kx
+                    y += ds_cand * ky
+                    z += ds_cand * kz
+                    t_path += ds_cand
+                    r_n2 = x * x + y * y + z * z
+                    r_n = np.sqrt(r_n2)
+                    if r_n >= r_out:
+                        escaped = True
+                        break
+                    if r_n < 1.0:
+                        break
+                    in_cor = (r_n < r_cor and tau_cor > 0.0)
+                    if in_cor:
+                        kap_loc = n_cor
+                        Te_loc = T_cor_keV
+                        b_loc = beta_cor
+                    elif abs(z) / r_n <= cos_f:
+                        kap_loc = c_wall / r_n2
+                        Te_loc = T_wall_keV
+                        b_loc = beta_wall
+                    else:
+                        kap_loc = 0.0
+                        Te_loc = 0.5
+                        b_loc = 0.0
+                    if kap_loc > 0.0:
+                        bx = b_loc * x / r_n
+                        by = b_loc * y / r_n
+                        bz = b_loc * z / r_n
+                        ex, ey, ez, g_lab = _sample_lab_electron(Te_loc, bx, by, bz)
+                        one_minus_ek = max(1e-12, 1.0 - (ex * kx + ey * ky + ez * kz))
+                        sig_r = _kn_total_ratio(g_lab * one_minus_ek * E / ME_C2_KEV)
+                        p_acc = 0.4 * one_minus_ek * sig_r * (kap_loc / kap_T_maj)
+                        acc_hit = (np.random.random() < p_acc)
+                        if in_cor:
+                            w_ev = 1.0 if acc_hit else (-p_acc / max(1.0 - p_acc, 1e-12))
+                            score_0 += w_ev
+                            score_t += t_path * w_ev
+                            if nev < 3000:
+                                ev_t[nev] = t_path
+                                ev_w[nev] = w_ev
+                                nev += 1
+                        if acc_hit:
+                            E, kx, ky, kz = _scatter_given_electron(E, kx, ky, kz, ex, ey, ez, g_lab)
+                            nsc += 1
+                            if E < 0.05 or nsc > 250:
+                                break
+                    continue
+            x += ds_step * kx
+            y += ds_step * ky
+            z += ds_step * kz
+            t_path += ds_step
+            if ds_step >= d_exit - 1e-9:
+                escaped = True
+                break
+
+        if not escaped or E < e_min or E >= e_max:
+            continue
+        abs_kz = abs(kz)
+        if abs_kz >= c_inc0:
+            i_inc = 0
+        elif abs_kz >= c_inc1:
+            i_inc = 1
+        else:
+            i_inc = 2
+
+        ie = int((np.log(E) - ln_emin) / ln_span * n_eb)
+        if not (0 <= ie < n_eb):
+            continue
+        r0_sq = x0_l * x0_l + y0_l * y0_l + z0_l * z0_l
+        r0_k = x0_l * kx + y0_l * ky + z0_l * kz
+        t_dir_exact = np.sqrt(max(0.0, r_out * r_out - r0_sq + r0_k * r0_k)) - r0_k
+        t_ex = max(0.0, t_path - t_dir_exact)
+        phi_esc = x * kx + y * ky + z * kz
+
+        N0[ib, i_inc, ie] += 1.0
+        D0[ib, i_inc, ie] += t_ex
+        M0[ib, i_inc, ie] += score_0
+        M1_irf[ib, i_inc, ie] += (t_path - phi_esc) * score_0 - score_t
+        dD_dln[ib, i_inc, ie] += t_ex * score_0
+
+        ibnd = -1
+        if 0.3 <= E < 1.5:
+            ibnd = 0
+        elif 2.0 <= E < 10.0:
+            ibnd = 1
+        elif 10.0 <= E < 25.0:
+            ibnd = 2
+        if ibnd >= 0:
+            for j in range(nev):
+                t_arr = (t_path - ev_t[j]) - phi_esc
+                it = int(t_arr + 10.0)
+                if 0 <= it < n_tb:
+                    psi_t[i_inc, ibnd, it] += ev_w[j]
+
+    e_edges = np.geomspace(e_min, e_max, n_eb + 1)
+    return e_edges, N0, D0, M0, M1_irf, dD_dln, psi_t
+
+
+@njit(cache=True)
+def verify_corona_tau_irf_direct_pulse(
+    n_photons,
+    E_seed_grid, cdf_soft, cdf_hot, w_soft,
+    theta_f_deg=25.0, r_out=120.0,
+    tau_wall=2.5, T_wall_keV=0.5, beta_wall=0.20,
+    r_cor=6.0, tau0=3.8, dtau=0.8, dt_pulse=2.0,
+    T_cor_keV=14.0, beta_cor=0.22,
+    seed=777
+):
+    """Independent brute-force coupled-branching time-dependent pulse verification of run_corona_tau_irf_mc.
+
+    Applies a real finite-duration optical-depth boxcar pulse tau_c(t_lab) = tau0 + dtau for
+    t_lab in [0, dt_pulse] to steady-state photons launched uniformly over t_launch in [-25, dt_pulse].
+    Unperturbed and perturbed trajectories share identical random draws until the first extra coronal
+    scatter during the pulse, after which both branches propagate independently to r_out.
+    Returns (M0, M1) across 8 batches for 3 grazing bands: 0.3-1.5, 2-10, and 10-25 keV.
+    """
+    np.random.seed(seed)
+    th_f = np.deg2rad(theta_f_deg)
+    cos_f = np.cos(th_f)
+    c_inc0 = np.cos(0.75 * th_f)
+    c_inc1 = np.cos(min(0.49 * np.pi, 1.35 * th_f))
+    n_cor0 = tau0 / max(r_cor - 1.0, 0.5)
+    n_cor1 = (tau0 + dtau) / max(r_cor - 1.0, 0.5)
+    c_wall = tau_wall / max(1.0 - 1.0 / r_out, 1e-6)
+    n_seed = len(E_seed_grid)
+    M0 = np.zeros((8, 3), dtype=np.float64)
+    M1 = np.zeros((8, 3), dtype=np.float64)
+
+    for iph in range(n_photons):
+        ib = iph % 8
+        t_launch = -25.0 + (25.0 + dt_pulse) * np.random.random()
+        if np.random.random() < w_soft:
+            orig = 0
+            cdf_use = cdf_soft
+        else:
+            orig = 1
+            cdf_use = cdf_hot
+        u_e = np.random.random()
+        lo = 0
+        hi = n_seed - 1
+        while hi - lo > 1:
+            mid = (lo + hi) >> 1
+            if cdf_use[mid] <= u_e:
+                lo = mid
+            else:
+                hi = mid
+        E = E_seed_grid[lo] + (u_e - cdf_use[lo]) / max(cdf_use[hi] - cdf_use[lo], 1e-12) * (E_seed_grid[hi] - E_seed_grid[lo])
+        if orig == 0:
+            r0 = 4.0 * np.exp(np.random.random() * np.log(6.0))
+            th0 = min(0.49 * np.pi, th_f * (0.85 + 0.55 * np.random.random()))
+        else:
+            r0 = 1.05 + 1.45 * np.random.random()
+            th0 = th_f * 0.85 * np.sqrt(np.random.random())
+        ph0 = 2.0 * np.pi * np.random.random()
+        x = r0 * np.sin(th0) * np.cos(ph0)
+        y = r0 * np.sin(th0) * np.sin(ph0)
+        z = r0 * np.cos(th0)
+        kz = np.sqrt(np.random.random())
+        sk = np.sqrt(max(0.0, 1.0 - kz * kz))
+        pk = 2.0 * np.pi * np.random.random()
+        kx = sk * np.cos(pk)
+        ky = sk * np.sin(pk)
+
+        t_lab = t_launch
+        nsc = 0
+        escaped = False
+        diverged = False
+        bx_s = 0.0; by_s = 0.0; bz_s = 0.0
+        bkx_s = 0.0; bky_s = 0.0; bkz_s = 0.0
+        bE_s = 0.0; bt_s = 0.0; bnsc_s = 0
+
+        for _step in range(1500):
+            r2 = x * x + y * y + z * z
+            r = np.sqrt(r2)
+            if r >= r_out:
+                escaped = True
+                break
+            if r < 1.0:
+                break
+            rk = x * kx + y * ky + z * kz
+            d_exit = -rk + np.sqrt(max(0.0, rk * rk + r_out * r_out - r2))
+            ds_step = min(0.25 * r, d_exit)
+            s_star = min(max(-rk, 0.0), ds_step)
+            r_min2 = max(1.0, r2 + 2.0 * rk * s_star + s_star * s_star)
+            kap_T_maj = c_wall / r_min2
+            if r_min2 < r_cor * r_cor and n_cor1 > kap_T_maj:
+                kap_T_maj = n_cor1
+            kap_maj = 2.0 * kap_T_maj
+            ds_cand = -np.log(max(1e-12, np.random.random())) / kap_maj
+            if ds_cand < ds_step:
+                x += ds_cand * kx; y += ds_cand * ky; z += ds_cand * kz
+                t_lab += ds_cand
+                r_n2 = x * x + y * y + z * z
+                r_n = np.sqrt(r_n2)
+                if r_n >= r_out:
+                    escaped = True
+                    break
+                if r_n < 1.0:
+                    break
+                in_cor = (r_n < r_cor)
+                in_pulse = (in_cor and (0.0 <= t_lab <= dt_pulse))
+                if in_cor:
+                    kap_loc0 = n_cor0
+                    kap_loc1 = n_cor1 if in_pulse else n_cor0
+                    Te_loc = T_cor_keV
+                    b_loc = beta_cor
+                elif abs(z) / r_n <= cos_f:
+                    kap_loc0 = c_wall / r_n2
+                    kap_loc1 = kap_loc0
+                    Te_loc = T_wall_keV
+                    b_loc = beta_wall
+                else:
+                    kap_loc0 = 0.0
+                    kap_loc1 = 0.0
+                    Te_loc = 0.5
+                    b_loc = 0.0
+                if kap_loc1 > 0.0:
+                    bx = b_loc * x / r_n; by = b_loc * y / r_n; bz = b_loc * z / r_n
+                    ex, ey, ez, g_lab = _sample_lab_electron(Te_loc, bx, by, bz)
+                    one_minus_ek = max(1e-12, 1.0 - (ex * kx + ey * ky + ez * kz))
+                    sig_r = _kn_total_ratio(g_lab * one_minus_ek * E / ME_C2_KEV)
+                    p0 = 0.5 * one_minus_ek * sig_r * (kap_loc0 / kap_T_maj)
+                    p1 = 0.5 * one_minus_ek * sig_r * (kap_loc1 / kap_T_maj)
+                    u_a = np.random.random()
+                    if (not diverged) and (p0 <= u_a < p1):
+                        diverged = True
+                        bE_s, bkx_s, bky_s, bkz_s = _scatter_given_electron(E, kx, ky, kz, ex, ey, ez, g_lab)
+                        bx_s = x; by_s = y; bz_s = z; bt_s = t_lab; bnsc_s = nsc + 1
+                    elif u_a < p0:
+                        E, kx, ky, kz = _scatter_given_electron(E, kx, ky, kz, ex, ey, ez, g_lab)
+                        nsc += 1
+                        if E < 0.05 or nsc > 250:
+                            break
+                continue
+            x += ds_step * kx; y += ds_step * ky; z += ds_step * kz
+            t_lab += ds_step
+            if ds_step >= d_exit - 1e-9:
+                escaped = True
+                break
+
+        if not diverged:
+            continue
+
+        if escaped and 0.3 <= E < 40.0 and (c_inc1 <= abs(kz) < c_inc0):
+            t_arr = t_lab - (x * kx + y * ky + z * kz) - 0.5 * dt_pulse
+            ibnd = 0 if E < 1.5 else (1 if 2.0 <= E < 10.0 else (2 if 10.0 <= E < 25.0 else -1))
+            if ibnd >= 0:
+                M0[ib, ibnd] -= 1.0
+                M1[ib, ibnd] -= t_arr
+
+        x = bx_s; y = by_s; z = bz_s; kx = bkx_s; ky = bky_s; kz = bkz_s
+        E = bE_s; t_lab = bt_s; nsc = bnsc_s
+        escaped_b = False
+        if E >= 0.05 and nsc <= 250:
+            for _step in range(1500):
+                r2 = x * x + y * y + z * z
+                r = np.sqrt(r2)
+                if r >= r_out:
+                    escaped_b = True
+                    break
+                if r < 1.0:
+                    break
+                rk = x * kx + y * ky + z * kz
+                d_exit = -rk + np.sqrt(max(0.0, rk * rk + r_out * r_out - r2))
+                ds_step = min(0.25 * r, d_exit)
+                s_star = min(max(-rk, 0.0), ds_step)
+                r_min2 = max(1.0, r2 + 2.0 * rk * s_star + s_star * s_star)
+                kap_T_maj = c_wall / r_min2
+                if r_min2 < r_cor * r_cor and n_cor1 > kap_T_maj:
+                    kap_T_maj = n_cor1
+                kap_maj = 2.0 * kap_T_maj
+                ds_cand = -np.log(max(1e-12, np.random.random())) / kap_maj
+                if ds_cand < ds_step:
+                    x += ds_cand * kx; y += ds_cand * ky; z += ds_cand * kz
+                    t_lab += ds_cand
+                    r_n2 = x * x + y * y + z * z
+                    r_n = np.sqrt(r_n2)
+                    if r_n >= r_out:
+                        escaped_b = True
+                        break
+                    if r_n < 1.0:
+                        break
+                    in_cor = (r_n < r_cor)
+                    in_pulse = (in_cor and (0.0 <= t_lab <= dt_pulse))
+                    if in_cor:
+                        kap_loc = n_cor1 if in_pulse else n_cor0
+                        Te_loc = T_cor_keV
+                        b_loc = beta_cor
+                    elif abs(z) / r_n <= cos_f:
+                        kap_loc = c_wall / r_n2
+                        Te_loc = T_wall_keV
+                        b_loc = beta_wall
+                    else:
+                        kap_loc = 0.0
+                        Te_loc = 0.5
+                        b_loc = 0.0
+                    if kap_loc > 0.0:
+                        bx = b_loc * x / r_n; by = b_loc * y / r_n; bz = b_loc * z / r_n
+                        ex, ey, ez, g_lab = _sample_lab_electron(Te_loc, bx, by, bz)
+                        one_minus_ek = max(1e-12, 1.0 - (ex * kx + ey * ky + ez * kz))
+                        sig_r = _kn_total_ratio(g_lab * one_minus_ek * E / ME_C2_KEV)
+                        if np.random.random() < 0.5 * one_minus_ek * sig_r * (kap_loc / kap_T_maj):
+                            E, kx, ky, kz = _scatter_given_electron(E, kx, ky, kz, ex, ey, ez, g_lab)
+                            nsc += 1
+                            if E < 0.05 or nsc > 250:
+                                break
+                    continue
+                x += ds_step * kx; y += ds_step * ky; z += ds_step * kz
+                t_lab += ds_step
+                if ds_step >= d_exit - 1e-9:
+                    escaped_b = True
+                    break
+
+        if escaped_b and 0.3 <= E < 40.0 and (c_inc1 <= abs(kz) < c_inc0):
+            t_arr = t_lab - (x * kx + y * ky + z * kz) - 0.5 * dt_pulse
+            ibnd = 0 if E < 1.5 else (1 if 2.0 <= E < 10.0 else (2 if 10.0 <= E < 25.0 else -1))
+            if ibnd >= 0:
+                M0[ib, ibnd] += 1.0
+                M1[ib, ibnd] += t_arr
+
+    return M0, M1
 
 
 def compute_pulsed_fraction_with_se(batch_spin_curves):
