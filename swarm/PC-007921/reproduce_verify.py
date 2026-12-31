@@ -5,10 +5,13 @@ Runs on 1 CPU core (no .tmp/ dependencies):
   1. 12 analytical 3D rigidity mechanism tests (test_rigidity3d.py).
   2. Compiles lfdem3d.cpp and runs its exact physics self-test.
   3. Verifies key bundled 3D snapshots in snapshots/ (rank, tau-invariance,
-     QRP vs SVD, force balance / stress identity, exact S* core, ASTK,
-     k>=4, C>=12 proxies, and LP_L1 residuals on small representative snaps).
+     QRP vs SVD, force balance / stress identity, exact S* core & core_sb,
+     including the two excluded core_size > 0, core_sb = 0 snapshots at
+     phi = 0.56, ASTK, k>=4, C>=12 proxies, and LP_L1 residuals).
+  4. Zero-phantom-contact assertion (d <= a_i + a_j) across ALL 32 bundled snapshots.
+  5. Automated CSV/JSON consistency, steady-state vs non-stationary partition,
+     summary tables, and Maron-Pierce fit cross-checks (verify_tables.py).
 """
-import json
 import os
 import subprocess
 import sys
@@ -20,6 +23,7 @@ from rigidity3d import analyze_rigidity, k_neighbor_and_cnet_clusters
 from core3d import strict_internal_core
 from lp_diag import lp_min_unbalance
 from rig_metrics import cross_check_rank_qrp, verify_contact_force_balance
+from verify_tables import verify_all
 
 
 def main():
@@ -60,6 +64,8 @@ def main():
         ("n500_p57_s100__snap_final.txt", False),
         ("ss250_p550_s100_sd42__snap_g2.000.txt", False),
         ("ss250_p560_s100_sd42__snap_final.txt", False),
+        ("ss250_p560_s100_sd101__snap_final.txt", False),
+        ("ss250_p560_s100_sd303__snap_g2.250.txt", False),
         ("ss250_p560_s10_sd303__snap_g2.500.txt", False),
         ("ss250_p560_s30_sd101__snap_final.txt", False),
         ("ss250_p575_s100_sd101__snap_arrested.txt", False),
@@ -85,17 +91,26 @@ def main():
             gap_c = (dx_c * dx_c + dy_c * dy_c + dz_c * dz_c) ** 0.5 - (rad[i_c] + rad[j_c])
             assert gap_c <= 1e-12, f"Phantom contact in {fn}: ({i_c},{j_c}) gap={gap_c:+.3e}"
         core_sz = 0
+        core_sb = 0
         if rt["s_max"] > 0:
             core = strict_internal_core(pos, rad, m["L"], m["gamma"], c, mode="frictional_true")
             core_sz = core["core_size"]
+            core_sb = int(core["core_shear_blocked"])
+            # Explicit verification of the two excluded core_size > 0, core_sb = 0 snapshots at phi=0.56
+            if fn == "ss250_p560_s100_sd101__snap_final.txt":
+                assert core_sz == 4 and core["core_N0"] == 6 and core["core_Nss"] == 0
+                assert core["core_wrap_dim"] == 0 and core_sb == 0
+            elif fn == "ss250_p560_s100_sd303__snap_g2.250.txt":
+                assert core_sz == 178 and core["core_N0"] == 3 and core["core_Nss"] == 0
+                assert core["core_wrap_dim"] == 3 and core_sb == 0 and core["core_shear_rel_perp"] < 1e-12
         lp_str = ""
         if do_lp:
             s0 = lp_min_unbalance(pos, rad, m["L"], m["gamma"], c, mode="frictional_true", sl_cone=False, fl_cone=False)
             sd = lp_min_unbalance(pos, rad, m["L"], m["gamma"], c, mode="frictional_true", sl_cone=False, fl_cone=False, slip_dirs=ft_a)
             sc = lp_min_unbalance(pos, rad, m["L"], m["gamma"], c, mode="frictional_true", sl_cone=True, fl_cone=False)
             lp_str = f" | LP(s0/sd/sc)={s0['rel_l1']:.4f}/{sd['rel_l1']:.4f}/{sc['rel_l1']:.2e}"
-        print(f"  {fn:32s} N={m['N']:3d} eta={m['eta_r']:9.1f} | "
-              f"TRUE: Cnet={rt['C_net']:5.2f} Cind={rt['C_ind']:5.2f} Nss={rt['Nss']:3d} f={rt['f_rig_all']:.3f} S*={core_sz:3d} sb={int(rt['shear_blocked'])} | "
+        print(f"  {fn:40s} N={m['N']:3d} eta={m['eta_r']:9.1f} | "
+              f"TRUE: Cnet={rt['C_net']:5.2f} Cind={rt['C_ind']:5.2f} Nss={rt['Nss']:3d} f={rt['f_rig_all']:.3f} S*={core_sz:3d}(csb={core_sb}) sb={int(rt['shear_blocked'])} | "
               f"ASTK: f={ra['f_rig_all']:.3f} | k4y={int(nb['k>=4']['spans_y'])} C12y={int(nb['C>=12']['spans_y'])} | "
               f"qrp=OK sig_err={fb['sigma_dir_err']:.1e}{lp_str}")
 
@@ -116,6 +131,9 @@ def main():
                 max_gap = gap_c
             assert gap_c <= 1e-12, f"Phantom contact in {fn}: ({i_c},{j_c}) gap={gap_c:+.3e}"
     print(f"  All {len(snap_files)}/{len(snap_files)} bundled snapshots satisfy d <= a_i + a_j (zero phantom contacts).")
+
+    print("\n=== 5. Verify CSV/JSON consistency, summary tables & Maron-Pierce fits ===")
+    verify_all(verbose=True)
 
     print("\nALL REPRODUCTION CHECKS PASSED!")
 

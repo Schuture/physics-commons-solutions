@@ -10,7 +10,17 @@ Theorem (fixed-point internal rigidity):
   internal contacts alone eliminate all relative infinitesimal translations
   and rotations (leaving only the rigid-body motions of S*: 3 uniform
   translations for 2D/3D-wrapping clusters in a fixed periodic cell, 4 modes
-  for a 1D-wrapping cluster, or 6 modes for a non-wrapping cluster).
+  Note on shear-blocking vs fixed-cell rigidity:
+    Checking `core_size > 0` alone is NOT sufficient for a spanning,
+    affine-shear-blocking strict core, because fixed-point pruning can
+    terminate on (a) a finite non-spanning rigid body (e.g., a 4-sphere
+    sticking tetrahedron K4 with `core_N0 = 6, core_Nss = 0, core_shear_blocked = False`)
+    or (b) a fixed-cell-isostatic periodic core (`core_N0 = 3, core_Nss = 0`),
+    whose full-row-rank matrix R[S*] contains c_gamma in col(R[S*]) and
+    therefore cannot block affine shear without external bracing contacts
+    (`core_shear_blocked = False`). A spanning, shear-blocking strict core
+    requires `core_shear_blocked == True` (`core_sb == 1`, with `core_N0 == 3`
+    and `core_Nss >= 1`).
 """
 import glob
 import json
@@ -31,7 +41,7 @@ def strict_internal_core(pos, radii, L, gamma, contacts, mode="frictional_true",
     edges, a_bar = prepare_contacts(pos, radii, L, gamma, contacts, mode=mode,
                                     slip_dirs=slip_dirs, open_bc=open_bc)
     if not edges:
-        return {"core_size": 0, "global_smax": 0, "trace": []}
+        return {"core_size": 0, "core_shear_blocked": False, "global_smax": 0, "trace": []}
 
     S = set(range(len(pos)))
     trace = []
@@ -85,6 +95,7 @@ def strict_internal_core(pos, radii, L, gamma, contacts, mode="frictional_true",
         "global_smax": int(global_smax),
         "core_size": len(S),
         "core_frac": len(S) / len(pos),
+        "core_shear_blocked": False,
         "trace": trace,
     }
     if len(S) > 0 and final_res is not None:
