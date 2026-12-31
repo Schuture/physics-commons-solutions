@@ -4,8 +4,8 @@ Uniform multi-profile rotation-curve fitting of all 175 SPARC galaxies
 using global profile-likelihood scanning + multi-start L-BFGS-B optimization,
 plus full emcee MCMC validation & convergence check on a stratified subsample.
 
-Saves results to submission/PC-002784/results/sparc_uniform_fits.csv
-and submission/PC-002784/results/mcmc_validation.csv.
+Saves results to results/sparc_uniform_fits.csv
+and results/mcmc_validation.csv.
 """
 import os
 import time

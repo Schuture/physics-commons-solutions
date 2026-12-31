@@ -6,7 +6,8 @@ Verifies:
   2. Exact reproduction of Li+2020 reduced chi^2 on benchmark SPARC galaxies
   3. Exact reproduction of Donato+2004 Eq. (9) and Parodi (2021) ratios
   4. Unbiased synthetic recovery of bivariate correlated-error Kelly MLE
-  5. Unbiased synthetic recovery of left/right-censored Tobit regression
+  5. Unbiased synthetic recovery of left/right-censored Tobit regression (1D & multivariable)
+  6. Exact GH21 quadrature verification & synthetic null bias removal of joint distance-error + Tobit MLE
 """
 import os
 import sys
@@ -14,6 +15,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 from scipy.integrate import quad
+from scipy.special import ndtr
+from numpy.polynomial.hermite import hermgauss
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import halo_models as hm
@@ -139,6 +142,94 @@ def main():
     assert abs(tres["beta"] - b_t) < 0.05 and abs(tres["sigma_int"] - 0.30) < 0.03
     print(f"  [PASS] Tobit MLE (N={Ns}, right={int(chi.sum())}, left={int(clo.sum())}): "
           f"true (b={b_t:.2f}, sig=0.30) -> Tobit (b={tres['beta']:.3f}+/-{tres['se_beta']:.3f}, sig={tres['sigma_int']:.3f}+/-{tres['se_sigma_int']:.3f})")
+
+    print("\n=== 5. SYNTHETIC RECOVERY & GRADIENT CHECK OF MULTIVARIABLE TOBIT ===")
+    z1 = rng.normal(2.0, 0.25, Ns)
+    z2 = 1.5 * z1 + rng.normal(6.5, 0.35, Ns)
+    x_mv = 0.25 * z2 - 2.0 + rng.normal(0.0, 0.20, Ns)
+    bx_true, sig_mv_true = 0.35, 0.28
+    y_mv_true = -1.5 + bx_true * x_mv + 0.50 * z1 + 0.20 * z2 + rng.normal(0.0, sig_mv_true, Ns)
+    sy_mv = np.full(Ns, 0.08)
+    y_mv_obs = y_mv_true + rng.normal(0.0, sy_mv)
+    y_mv_hi = -1.10 + 0.50 * z1 + 0.20 * z2
+    y_mv_lo = -1.85 + 0.50 * z1 + 0.20 * z2
+    chi_mv = y_mv_true > y_mv_hi
+    clo_mv = y_mv_true < y_mv_lo
+    assert int(chi_mv.sum()) > 50 and int(clo_mv.sum()) > 50
+    y_mv_cens_grad = np.where(chi_mv, y_mv_hi, np.where(clo_mv, y_mv_lo, y_mv_obs))
+    y_mv_cens = np.clip(y_mv_true, y_mv_lo, y_mv_hi)
+    X_mv = np.column_stack([x_mv, z1, z2])
+    # Analytical vs finite-difference gradient check (with nonzero sy_mv so all gradient terms are verified)
+    Xd_mv = np.column_stack([np.ones(Ns), X_mv])
+    th_test = np.array([-1.2, 0.30, 0.45, 0.18, np.log(0.30)])
+    unc_mv = (~clo_mv) & (~chi_mv)
+    _, g_ana = ai._mv_tobit_nll_and_grad(th_test, Xd_mv, y_mv_cens_grad, sy_mv**2, y_mv_lo, y_mv_hi, clo_mv, chi_mv, unc_mv)
+    g_fd = np.zeros_like(th_test)
+    eps = 1e-6
+    for j in range(len(th_test)):
+        ej = np.zeros_like(th_test); ej[j] = eps
+        fp, _ = ai._mv_tobit_nll_and_grad(th_test + ej, Xd_mv, y_mv_cens_grad, sy_mv**2, y_mv_lo, y_mv_hi, clo_mv, chi_mv, unc_mv)
+        fm, _ = ai._mv_tobit_nll_and_grad(th_test - ej, Xd_mv, y_mv_cens_grad, sy_mv**2, y_mv_lo, y_mv_hi, clo_mv, chi_mv, unc_mv)
+        g_fd[j] = (fp - fm) / (2.0 * eps)
+    grad_err = float(np.max(np.abs(g_ana - g_fd)))
+    assert grad_err < 1e-5, f"MV Tobit gradient mismatch: {grad_err}"
+    mvres = ai.multivariable_tobit_regression(X_mv, y_mv_cens, np.zeros(Ns), y_mv_lo, y_mv_hi, clo_mv, chi_mv, n_boot=40, seed=1)
+    assert abs(mvres["bx"] - bx_true) < 0.05 and abs(mvres["sigma_int"] - sig_mv_true) < 0.02
+    print(f"  [PASS] Multivariable Tobit gradient max abs err = {grad_err:.2e}")
+    print(f"  [PASS] Multivariable Tobit recovery (N={Ns}, rc={int(chi_mv.sum())}, lc={int(clo_mv.sum())}): "
+          f"true (bx={bx_true:.2f}, sig={sig_mv_true:.2f}) -> "
+          f"MLE (bx={mvres['bx']:.3f}+/-{mvres['se_bx']:.3f}, sig={mvres['sigma_int']:.3f}+/-{mvres['se_sigma_int']:.3f}, r_part={mvres['r_part']:+.3f})")
+
+    print("\n=== 6. JOINT CORRELATED-DISTANCE-ERROR + CENSORED TOBIT VERIFICATION ===")
+    # 6a. Exact match of closed-form conditional Gaussian NLL vs 21-point Gauss-Hermite quadrature
+    Ns_j = 4000
+    a3 = np.array([1.0, 0.0, 2.0])
+    cov_w = np.array([[0.12, 0.07, 0.25], [0.07, 0.08, 0.22], [0.25, 0.22, 0.85]])
+    W_true_j = rng.multivariate_normal([0.3, 2.0, 9.2], cov_w, size=Ns_j)
+    sD_j = np.full(Ns_j, 0.15)
+    delta_j = rng.normal(0.0, sD_j)
+    W_obs_j = W_true_j + np.outer(delta_j, a3)
+    # True null bx = 0.00 (r_c depends only on V_flat and M*, zero direct R_D coupling)
+    y_true_j = -2.2 + 0.0 * W_true_j[:, 0] + 1.2 * W_true_j[:, 1] + 0.05 * W_true_j[:, 2] + rng.normal(0.0, 0.28, Ns_j)
+    y_obs_lat_j = y_true_j + delta_j
+    u_lim_j = np.full(Ns_j, 1.3)
+    l_lim_j = np.full(Ns_j, -2.0)
+    chi_j = y_obs_lat_j >= u_lim_j
+    clo_j = np.zeros(Ns_j, dtype=bool)
+    y_obs_j = np.where(chi_j, u_lim_j, y_obs_lat_j)
+    # Verify exact closed-form NLL vs 21-pt GH quadrature on first 200 draws
+    m_d_s, s_d2_s, _ = ai._deconvolve_covariate_dist(W_obs_j[:200], sD_j[:200], a3)
+    Xd_s = np.column_stack([np.ones(200), W_obs_j[:200]])
+    th_s = np.array([-2.1, 0.15, 1.1, 0.08, np.log(0.30)])
+    nll_closed = ai._joint_dist_tobit_nll(th_s, Xd_s, a3, y_obs_j[:200], np.zeros(200),
+                                          l_lim_j[:200], u_lim_j[:200], clo_j[:200], chi_j[:200], ~chi_j[:200],
+                                          m_d_s, s_d2_s)
+    gh_x, gh_w = hermgauss(21)
+    gh_w = gh_w / np.sqrt(np.pi)
+    c_d_s = 1.0 - float(np.dot(th_s[1:4], a3))
+    sig_s = float(np.exp(th_s[4]))
+    nll_gh = 0.0
+    for i in range(200):
+        d_nodes = m_d_s[i] + np.sqrt(2.0 * s_d2_s[i]) * gh_x
+        mu_nodes = float(Xd_s[i] @ th_s[:4]) + c_d_s * d_nodes
+        if not chi_j[i]:
+            p_nodes = np.exp(-0.5 * ((y_obs_j[i] - mu_nodes) / sig_s) ** 2) / (np.sqrt(2.0 * np.pi) * sig_s)
+        else:
+            p_nodes = ndtr(-(u_lim_j[i] - mu_nodes) / sig_s)
+        nll_gh -= np.log(max(float(np.dot(gh_w, p_nodes)), 1e-300))
+    gh_err = abs(nll_closed - nll_gh)
+    assert gh_err < 1e-10, f"Closed-form vs GH21 mismatch: {gh_err}"
+    # Verify naive sD=0 gives false-positive bias while joint_dist_tobit removes it
+    res_naive_j = ai.joint_dist_tobit_regression(W_obs_j, y_obs_j, np.zeros(Ns_j), l_lim_j, u_lim_j, clo_j, chi_j,
+                                                 np.zeros(Ns_j), a3)
+    res_joint_j = ai.joint_dist_tobit_regression(W_obs_j, y_obs_j, np.zeros(Ns_j), l_lim_j, u_lim_j, clo_j, chi_j,
+                                                 sD_j, a3)
+    assert res_naive_j["bx"] > 0.06 and abs(res_joint_j["bx"]) < 0.05 and abs(res_joint_j["sigma_int"] - 0.28) < 0.02
+    print(f"  [PASS] Joint Dist+Tobit closed-form vs GH21 |dNLL| = {gh_err:.2e}")
+    print(f"  [PASS] Synthetic NULL (N={Ns_j}, sD=0.15 dex, true bx=0.00, sig=0.28): "
+          f"naive sD=0 biased bx={res_naive_j['bx']:+.3f} (p={res_naive_j['p_lrt']:.2e}) -> "
+          f"joint Dist+Tobit bx={res_joint_j['bx']:+.3f}+/-{res_joint_j['se_bx_hess']:.3f} "
+          f"(p={res_joint_j['p_lrt']:.2f}), sig={res_joint_j['sigma_int']:.3f}")
     print("\nALL SELF-CHECKS PASSED!")
 
 

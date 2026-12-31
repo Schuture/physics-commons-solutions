@@ -5,7 +5,7 @@ Master reproduction script for PC-002784:
    galactic dark-matter core radii and luminous scale lengths"
 
 Run with:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-002784/run_all.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 run_all.py
 """
 import os
 import sys
@@ -27,6 +27,7 @@ def main():
         "fit_sparc.py",
         "analyze_intrinsic.py",
         "mock_injection.py",
+        "mock_revision_checks.py",
     ]
     for s in scripts:
         print(f"\n{'=' * 72}\nRunning {s}\n{'=' * 72}", flush=True)
