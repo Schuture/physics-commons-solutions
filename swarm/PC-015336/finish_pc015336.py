@@ -14,6 +14,7 @@ import sys
 import tempfile
 import time
 import numpy as np
+from scipy.integrate import quad, solve_ivp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -531,6 +532,7 @@ def main():
                 f"ModelII_R2={r2_m2['R2']:.5f}, cons={parsed['max_cons']:.2e}"
             )
     out["cpp_stoch_crosscheck"] = cpp_results
+    out["baseline_audit"] = run_baseline_audit_checks(fhrg, mp_11, hr_cp, t0)
     out["extended_diagnostics"] = run_extended_diagnostics(fhrg, mp_11, hr_cp, t0)
 
     out_path = os.path.join(HERE, "pc015336_results.json")
@@ -703,13 +705,279 @@ def run_extended_diagnostics(fhrg: sp.FastHRG, mp_11: ie.MappingParams, hr_cp: d
             txt = subprocess.check_output([exe, "traj", "50.0", "50000", "32", fn], text=True)
             cpp_ig[tag] = _parse_cpp_output(txt)
     ext["cpp_ideal_gas_dilution_check"] = cpp_ig
+    ext["radau_ode_crosscheck"] = run_radau_crosscheck(fhrg, mp_11, t0)
     ext["model_II_2d_hydromp"] = run_2d_hydromp_check(fhrg, mp_11, hr_cp, t0)
     print(f"  Extended diagnostics done ({time.time()-t0:.1f}s)")
     return ext
 
 
+def run_baseline_audit_checks(fhrg: sp.FastHRG, mp_11: ie.MappingParams, hr_cp: dict, t0: float) -> dict:
+    """Reproduce Secs. 1.1-1.3 baseline accuracy, 81-pt equilibrium table, EoS stability table,
+    and full_isentrope vs full_thermo s/n consistency check.
+    """
+    Tc, a1, _ = ie.get_cp_geometry(mp_11)
+    p = fhrg.hrg.proton
+    bm = ie._boltzmann_energy_moments(p.mass_MeV, Tc, p.deg)
+    q_errs = []
+    for j in range(5):
+        val, _ = quad(
+            lambda k: (p.deg / (2.0 * math.pi ** 2)) * k ** 2 * (math.hypot(k, p.mass_MeV) ** j) * math.exp(-math.hypot(k, p.mass_MeV) / Tc),
+            0.0, np.inf, epsabs=0, epsrel=1e-13,
+        )
+        q_errs.append(abs(bm[j] - val) / val)
+
+    sg_m01 = sp.cp_linear_singular_cumulants(600.0, Tc - 0.1, mp_11)
+    R_bar_en = float(600.0 * hr_cp["P_p"][0] / hr_cp["P_p"][1])
+    R_en_m01 = float((hr_cp["P_p"][0] * sg_m01["dH2"][0, 1]) / (hr_cp["P_p"][1] * sg_m01["dH2"][1, 1]))
+
+    # Sec. 1.2 81-point equilibrium table (mu in [250, 650], 5 MeV spacing)
+    mus81 = np.linspace(250.0, 650.0, 81)
+    eq_table = {}
+    for w, rho, dTf in [(1.0, 0.5, 4.0), (1.0, 1.0, 4.0), (20.0, 2.0, 4.0), (1.0, 1.0, 6.0), (20.0, 0.5, 4.0)]:
+        mp_t = ie.MappingParams(mu_c=600.0, T0=158.0, w=w, rho=rho, alpha2_deg=0.0)
+        w2s, w3s, w4s, w4b = [], [], [], []
+        for m in mus81:
+            Tf = ie.T_crossover(m, mp_t) - dTf
+            sg = sp.cp_linear_singular_cumulants(m, Tf, mp_t)
+            me = ie.max_entropy_proton_factorial_cumulants(sg["dH2"], sg["dH3"], sg["dH4"], hr_cp)
+            w2s.append(me["w2p"]); w3s.append(me["w3p"]); w4s.append(me["w4p"])
+            w4b.append(sp.max_ent_diag(sg["dH2"], sg["dH3"], sg["dH4"], hr_cp, use_dh3_sub_bug=True)["w4p"])
+        w2a, w3a, w4a, w4ba = map(np.array, (w2s, w3s, w4s, w4b))
+        eq_table[f"w{w:g}_rho{rho:g}_dTf{dTf:g}"] = {
+            "w2_max": float(w2a.max()), "w2_max_mu": float(mus81[w2a.argmax()]), "w2_250": float(w2a[0]),
+            "w3_min": float(w3a.min()), "w3_min_mu": float(mus81[w3a.argmin()]),
+            "w3_max": float(w3a.max()), "w3_max_mu": float(mus81[w3a.argmax()]),
+            "w4_min": float(w4a.min()), "w4_min_mu": float(mus81[w4a.argmin()]),
+            "w4_max": float(w4a.max()), "w4_max_mu": float(mus81[w4a.argmax()]),
+            "w4_dh3sub_min": float(w4ba.min()), "w4_dh3sub_min_mu": float(mus81[w4ba.argmin()]),
+            "w4_dh3sub_max": float(w4ba.max()), "w4_dh3sub_max_mu": float(mus81[w4ba.argmax()]),
+        }
+
+    # Sec. 1.3 36-point full-EoS stability table (mu in [300, 650], dTf = 4 MeV)
+    mus36 = np.linspace(300.0, 650.0, 36)
+    stab_table = {}
+    for w, rho in [(1.0, 1.0), (1.0, 0.5), (5.0, 0.5), (5.0, 1.0), (20.0, 0.5), (20.0, 2.0)]:
+        mp_t = ie.MappingParams(mu_c=600.0, T0=158.0, w=w, rho=rho, alpha2_deg=0.0)
+        cs2s, cVs, sns = [], [], []
+        for m in mus36:
+            Tf = ie.T_crossover(m, mp_t) - 4.0
+            ft = ie.full_thermo(m, Tf, mp_t, fhrg.hrg, use_beta_c=False, linear_map_derivatives=False)
+            cs2s.append(ft["cs2"]); cVs.append(ft["c_V"]); sns.append(ft["s"] / ft["n"])
+        cs2a, cVa, sna = map(np.array, (cs2s, cVs, sns))
+        stab_table[f"w{w:g}_rho{rho:g}"] = {
+            "min_cs2": float(cs2a.min()), "min_cV": float(cVa.min()), "min_sn": float(sna.min()),
+            "n_cs2_neg": int(np.sum(cs2a < 0.0)), "mus_cs2_neg": mus36[cs2a < 0.0].tolist(),
+            "n_sn_neg": int(np.sum(sna < 0.0)),
+        }
+
+    # Fast analytic full_isentrope vs full_thermo s/n consistency
+    mp_2005 = ie.MappingParams(mu_c=600.0, T0=158.0, w=20.0, rho=0.5, alpha2_deg=0.0)
+    tr_fi = sp.build_trajectory(530.0, ie.T_crossover(530.0, mp_2005) - 4.0, mp_2005, fhrg, traj_type="full_isentrope", n_pts=40)
+    ft_f = ie.full_thermo(530.0, ie.T_crossover(530.0, mp_2005) - 4.0, mp_2005, fhrg.hrg, use_beta_c=False, linear_map_derivatives=False)
+    sn_ref = ft_f["s"] / ft_f["n"]
+    fi_err = max(
+        abs(ie.full_thermo(float(m), float(T), mp_2005, fhrg.hrg, use_beta_c=False, linear_map_derivatives=False)["s"]
+            / ie.full_thermo(float(m), float(T), mp_2005, fhrg.hrg, use_beta_c=False, linear_map_derivatives=False)["n"]
+            - sn_ref) / abs(sn_ref)
+        for T, m in zip(tr_fi["T"], tr_fi["mu"])
+    )
+
+    # Optional 50-digit mpmath Jet2 verification
+    mpmath_rel = None
+    try:
+        import mpmath as mpm
+        mpm.mp.dps = 50
+        ip = ie.DEFAULT_ISING
+        a, b, h0, M0, be, de = map(mpm.mpf, (ip.a, ip.b, ip.h0, ip.M0, ip.beta, ip.delta))
+        al = mpm.mpf(2) - be * (1 + de)
+        c0 = (be / (2 - al)) * (1 + a + b)
+        c1 = -mpm.mpf("0.5") / (al - 1) * ((1 - 2 * be) * (1 + a + b) - 2 * be * (a + 2 * b))
+        c2 = -mpm.mpf("0.5") / al * (2 * be * b - (1 - 2 * be) * (a + 2 * b))
+        c3 = -mpm.mpf("0.5") / (al + 1) * b * (1 - 2 * be)
+        st = {
+            0: [(0, 1)], 1: [(-1, mpm.mpf("-0.5")), (1, mpm.mpf("0.5"))],
+            2: [(-1, 1), (0, -2), (1, 1)],
+            3: [(-2, mpm.mpf("-0.5")), (-1, 1), (1, -1), (2, mpm.mpf("0.5"))],
+            4: [(-2, 1), (-1, -4), (0, 6), (1, -4), (2, 1)],
+        }
+
+        def _G_mp(rv, hv):
+            R0, th0 = ie.solve_R_theta(float(rv), float(hv), ip)
+            R, th = mpm.findroot(
+                lambda R_, t_: (R_ * (1 - t_ * t_) - rv, h0 * (R_ ** (be * de)) * t_ * (1 + a * t_ * t_ + b * t_ ** 4) - hv),
+                (mpm.mpf(R0), mpm.mpf(th0)),
+            )
+            om = 1 - th * th
+            g = c0 + c1 * om + c2 * om ** 2 + c3 * om ** 3
+            M = M0 * (R ** be) * th
+            h = h0 * (R ** (be * de)) * th * (1 + a * th * th + b * th ** 4)
+            return h0 * M0 * (R ** (be * (1 + de))) * g - M * h
+
+        mpmath_rel = {}
+        for mu_pt in (475.0, 555.0):
+            Tf = ie.T_crossover(mu_pt, mp_11) - 4.0
+            rj, hj, _ = ie.rh_jets_in_beta_muhat(mu_pt, Tf, mp_11, linear_map_derivatives=True)
+            r0, h0v = rj.c[0], hj.c[0]
+            G_jet, _, _ = ie.ising_G_jet_rh(r0, h0v, ip)
+            dr = dh = mpm.mpf("1e-7")
+            rm, hm = mpm.mpf(r0), mpm.mpf(h0v)
+            cache = {}
+
+            def _ev(ir, ih):
+                if (ir, ih) not in cache:
+                    cache[(ir, ih)] = _G_mp(rm + ir * dr, hm + ih * dh)
+                return cache[(ir, ih)]
+
+            mrel = 0.0
+            for deg in range(1, 5):
+                for ii in range(deg + 1):
+                    jj = deg - ii
+                    acc = mpm.mpf(0)
+                    for ir, wr in st[ii]:
+                        for ih, wh in st[jj]:
+                            acc += wr * wh * _ev(ir, ih)
+                    fd = float(acc / (dr ** ii * dh ** jj))
+                    mrel = max(mrel, abs(G_jet.deriv(ii, jj) - fd) / max(abs(fd), 1e-30))
+            mpmath_rel[f"mu_{int(mu_pt)}"] = float(mrel)
+    except ImportError:
+        mpmath_rel = None
+
+    print(f"  Baseline audit done ({time.time()-t0:.1f}s)")
+    return {
+        "bessel_vs_quad_max_rel": float(max(q_errs)),
+        "mpmath_jet2_max_rel": mpmath_rel,
+        "bar_R_en_direct_protons": R_bar_en,
+        "R_en_Tc_minus_0p1_direct_protons": R_en_m01,
+        "full_isentrope_sn_max_rel": float(fi_err),
+        "eq_81pt_table": eq_table,
+        "eos_stability_36pt_table": stab_table,
+    }
+
+
+def run_radau_crosscheck(fhrg: sp.FastHRG, mp_11: ie.MappingParams, t0: float) -> dict:
+    """Independent scipy.integrate.solve_ivp('Radau') cross-check of Bjorken-diluted Model II ODEs
+    (n_k=5, k_max=6, vs exponential-midpoint at n_steps=400; exact diagonal Jacobians for speed).
+    """
+    res = {}
+    n_k, k_max, deta = 5, 6.0, 1.0
+    S = np.diag([1e-3, 1.0])
+    k1d = np.linspace(-k_max, k_max, n_k)
+    dk = k1d[1] - k1d[0]
+    w1d = np.full(n_k, dk); w1d[0] *= 0.5; w1d[-1] *= 0.5
+    Wk = sp._sinc_window(k1d, deta)
+    k2_abs = np.linspace(0.0, 4.0 * k_max, 241)
+    K1_2, K2_2 = np.meshgrid(k1d, k1d, indexing="ij"); K3_2 = -(K1_2 + K2_2)
+    K1_3, K2_3, K3_3 = np.meshgrid(k1d, k1d, k1d, indexing="ij"); K4_3 = -(K1_3 + K2_3 + K3_3)
+
+    def interp_C3(C3_arr, ka, kb):
+        kc = -(ka + kb)
+        ks = np.stack([ka, kb, kc], axis=0)
+        order = np.argsort(np.abs(ks), axis=0)
+        u = np.take_along_axis(ks, order[0:1], axis=0)[0]
+        v = np.take_along_axis(ks, order[1:2], axis=0)[0]
+        fa = np.clip((u + k_max) / dk, 0.0, n_k - 1.0 - 1e-12)
+        fb = np.clip((v + k_max) / dk, 0.0, n_k - 1.0 - 1e-12)
+        ia, ib = fa.astype(np.int32), fb.astype(np.int32)
+        ta, tb = fa - ia, fb - ib
+        return (1 - ta) * (1 - tb) * C3_arr[ia, ib] + ta * (1 - tb) * C3_arr[ia + 1, ib] + (1 - ta) * tb * C3_arr[ia, ib + 1] + ta * tb * C3_arr[ia + 1, ib + 1]
+
+    for mu_pt in (475.0, 555.0):
+        Tf = ie.T_crossover(mu_pt, mp_11) - 4.0
+        tr = sp.build_trajectory(mu_pt, Tf, mp_11, fhrg, n_pts=100)
+        r_exp = sp.evolve_model_II_conserved(tr, mp_11, fhrg, D0_fm=1.0, deta=deta, n_k=n_k, k_max=k_max, n_steps=400, oz_factor=False)
+        taus, Ts, mus = tr["tau"], tr["T"], tr["mu"]
+        tau_f = float(taus[-1])
+        sg_f = sp.cp_linear_singular_cumulants(mu_pt, Tf, mp_11)
+        evals, evecs = np.linalg.eigh(S @ sg_f["dH2"] @ S)
+        u_crit = evecs[:, -1]
+        sc = math.sqrt(float(u_crit @ (S @ sg_f["dH2"] @ S) @ u_crit))
+
+        tau_d = np.linspace(float(taus[0]), tau_f, 501)
+        c2_d, c3_d, c4_d, xi_d = np.empty(501), np.empty(501), np.empty(501), np.empty(501)
+        for ii, tv in enumerate(tau_d):
+            T = float(np.interp(tv, taus, Ts)); mu = float(np.interp(tv, taus, mus))
+            sg = sp.cached_sg(mu, T, mp_11, "cp_lin")
+            h2s = S @ sg["dH2"] @ S
+            h3s = np.einsum("ia,jb,kc,abc->ijk", S, S, S, sg["dH3"])
+            h4s = np.einsum("ia,jb,kc,ld,abcd->ijkl", S, S, S, S, sg["dH4"])
+            dil = tv / tau_f
+            c2_d[ii] = dil * float(u_crit @ h2s @ u_crit) / (sc ** 2)
+            c3_d[ii] = dil * float(np.einsum("abc,a,b,c->", h3s, u_crit, u_crit, u_crit)) / (sc ** 3)
+            c4_d[ii] = dil * float(np.einsum("abcd,a,b,c,d->", h4s, u_crit, u_crit, u_crit, u_crit)) / (sc ** 4)
+            xi_d[ii] = math.sqrt(0.25 * sg["xi_sq_norm"] + 0.25)
+
+        def seq(tv):
+            c2n = float(np.interp(tv, tau_d, c2_d))
+            c3n = float(np.interp(tv, tau_d, c3_d))
+            c4n = float(np.interp(tv, tau_d, c4_d))
+            xi = float(np.interp(tv, tau_d, xi_d))
+            K3 = -c3n / (c2n ** 3); K4 = -c4n / (c2n ** 4) + 3.0 * (c3n ** 2) / (c2n ** 5)
+            return c2n, c3n, c4n, K3, K4, xi
+
+        def gm(k, tv, xi):
+            return (0.5 / (xi ** 3)) * sp.kawasaki_K((np.abs(k) / tv) * xi)
+
+        sol_c2 = solve_ivp(
+            lambda tv, y: -2.0 * gm(k2_abs, tv, float(np.interp(tv, tau_d, xi_d))) * (y - float(np.interp(tv, tau_d, c2_d))),
+            (float(taus[0]), tau_f), np.full(len(k2_abs), c2_d[0]),
+            method="Radau", rtol=1e-9, atol=1e-11, dense_output=True,
+            jac=lambda tv, y: np.diag(-2.0 * gm(k2_abs, tv, float(np.interp(tv, tau_d, xi_d)))),
+        )
+        sol_c3 = solve_ivp(
+            lambda tv, y: (
+                lambda c2m, c3m, c4m, K3m, K4m, xim, C2: (
+                    -(gm(K1_2, tv, xim) + gm(K2_2, tv, xim) + gm(K3_2, tv, xim)) * y.reshape(n_k, n_k)
+                    - K3m * c2m * (
+                        gm(K1_2, tv, xim) * sp._interp_1d_sym(k2_abs, C2, K2_2) * sp._interp_1d_sym(k2_abs, C2, K3_2)
+                        + gm(K2_2, tv, xim) * sp._interp_1d_sym(k2_abs, C2, K1_2) * sp._interp_1d_sym(k2_abs, C2, K3_2)
+                        + gm(K3_2, tv, xim) * sp._interp_1d_sym(k2_abs, C2, K1_2) * sp._interp_1d_sym(k2_abs, C2, K2_2)
+                    )
+                ).ravel()
+            )(*seq(tv), sol_c2.sol(tv)),
+            (float(taus[0]), tau_f), np.full(n_k * n_k, c3_d[0]),
+            method="Radau", rtol=1e-8, atol=1e-10, dense_output=True,
+            jac=lambda tv, y: np.diag(-(gm(K1_2, tv, float(np.interp(tv, tau_d, xi_d))) + gm(K2_2, tv, float(np.interp(tv, tau_d, xi_d))) + gm(K3_2, tv, float(np.interp(tv, tau_d, xi_d)))).ravel()),
+        )
+
+        def rhs4(tv, y):
+            c2m, c3m, c4m, K3m, K4m, xim = seq(tv)
+            C2 = sol_c2.sol(tv); C3 = sol_c3.sol(tv).reshape(n_k, n_k); C4 = y.reshape(n_k, n_k, n_k)
+            g1, g2_, g3, g4 = gm(K1_3, tv, xim), gm(K2_3, tv, xim), gm(K3_3, tv, xim), gm(K4_3, tv, xim)
+            v1, v2, v3, v4 = [sp._interp_1d_sym(k2_abs, C2, K) for K in (K1_3, K2_3, K3_3, K4_3)]
+            c3_23, c3_24, c3_34 = interp_C3(C3, K2_3, K3_3), interp_C3(C3, K2_3, K4_3), interp_C3(C3, K3_3, K4_3)
+            c3_13, c3_14, c3_12 = interp_C3(C3, K1_3, K3_3), interp_C3(C3, K1_3, K4_3), interp_C3(C3, K1_3, K2_3)
+            b1 = K3m * (v2 * c3_34 + v3 * c3_24 + v4 * c3_23) + K4m * v2 * v3 * v4
+            b2 = K3m * (v1 * c3_34 + v3 * c3_14 + v4 * c3_13) + K4m * v1 * v3 * v4
+            b3 = K3m * (v1 * c3_24 + v2 * c3_14 + v4 * c3_12) + K4m * v1 * v2 * v4
+            b4 = K3m * (v1 * c3_23 + v2 * c3_13 + v3 * c3_12) + K4m * v1 * v2 * v3
+            return (-(g1 + g2_ + g3 + g4) * C4 - c2m * (g1 * b1 + g2_ * b2 + g3 * b3 + g4 * b4)).ravel()
+
+        sol_c4 = solve_ivp(
+            rhs4, (float(taus[0]), tau_f), np.full(n_k ** 3, c4_d[0]),
+            method="Radau", rtol=1e-7, atol=1e-9,
+            jac=lambda tv, y: np.diag(-(gm(K1_3, tv, float(np.interp(tv, tau_d, xi_d))) + gm(K2_3, tv, float(np.interp(tv, tau_d, xi_d))) + gm(K3_3, tv, float(np.interp(tv, tau_d, xi_d))) + gm(K4_3, tv, float(np.interp(tv, tau_d, xi_d)))).ravel()),
+        )
+        C2f, C3f, C4f = sol_c2.y[:, -1], sol_c3.y[:, -1].reshape(n_k, n_k), sol_c4.y[:, -1].reshape(n_k, n_k, n_k)
+        kf = np.arange(-200.0, 200.05, 0.05); Wf = sp._sinc_window(kf, deta)
+        R2_rad = float(np.sum(sp._interp_1d_sym(k2_abs, C2f, kf) * (Wf ** 2)) / np.sum(Wf ** 2))
+        wt3 = (w1d[:, None] * w1d[None, :]) * Wk[:, None] * Wk[None, :] * sp._sinc_window(K3_2, deta)
+        wt4 = (w1d[:, None, None] * w1d[None, :, None] * w1d[None, None, :]) * Wk[:, None, None] * Wk[None, :, None] * Wk[None, None, :] * sp._sinc_window(K4_3, deta)
+        R3_rad = float(np.sum(wt3 * C3f) / (np.sum(wt3) * c3_d[-1]))
+        R4_rad = float(np.sum(wt4 * C4f) / (np.sum(wt4) * c4_d[-1]))
+        diffs = [abs(r_exp["R2"] - R2_rad), abs(r_exp["R3"] - R3_rad), abs(r_exp["R4"] - R4_rad)]
+        res[f"mu_{int(mu_pt)}"] = {
+            "exp_R234": [float(r_exp["R2"]), float(r_exp["R3"]), float(r_exp["R4"])],
+            "radau_R234": [R2_rad, R3_rad, R4_rad],
+            "max_abs_dR": float(max(diffs)),
+        }
+        print(f"  Radau cross-check mu={mu_pt:.0f}: max|dR|={max(diffs):.2e} ({time.time()-t0:.1f}s)")
+    return res
+
+
 def run_2d_hydromp_check(fhrg: sp.FastHRG, mp_11: ie.MappingParams, hr_cp: dict, t0: float) -> dict:
-    """Physical 2D conserved hydro_mp check: slow conserved m=s/n at Gamma_H, fast p at tau_p=0.2 fm."""
+    """Physical 2D conserved hydro_mp check: slow conserved m=s/n at Gamma_H, fast p at tau_p=0.2 fm,
+    including rescale_e invariance, tau_p sweep, (13,12,60)->(17,16,120) convergence, and (20,0.5,4) check.
+    """
     tr_st = {"tau": np.array([1.0, 5.0]), "T": np.array([110.0, 110.0]), "mu": np.array([500.0, 500.0])}
     r_st = sp.evolve_model_II_2d_hydromp(tr_st, mp_11, fhrg, n_k=9, k_max=9.0, n_steps=20, bjorken_dilution=False, variant="tot_loc")
     sg_st = sp.cp_linear_singular_cumulants(500.0, 110.0, mp_11)
@@ -720,18 +988,78 @@ def run_2d_hydromp_check(fhrg: sp.FastHRG, mp_11: ie.MappingParams, hr_cp: dict,
     ]
     mus_mp = [380.0, 440.0, 475.0, 500.0, 530.0, 555.0, 570.0, 590.0, 610.0, 620.0, 640.0]
     rows = []
+    trajs_by_mu = {}
     for m in mus_mp:
         Tf = ie.T_crossover(m, mp_11) - 4.0
         tr = sp.build_trajectory(m, Tf, mp_11, fhrg, n_pts=60)
+        trajs_by_mu[m] = tr
         r = sp.evolve_model_II_2d_hydromp(tr, mp_11, fhrg, D0_fm=1.0, deta=1.0, tau_p=0.2, n_k=13, k_max=12.0, n_steps=60, variant="tot_loc")
         me = ie.max_entropy_proton_factorial_cumulants(r["dH2"], r["dH3"], r["dH4"], hr_cp)
         rows.append({"mu": m, "w2": me["w2p"], "w3": me["w3p"], "w4": me["w4p"]})
         print(f"  2D hydro_mp mu={m:5.1f}: w4={me['w4p']:+8.4f}, w2={me['w2p']:.4f} ({time.time()-t0:.1f}s)")
-    return {"static_fp_rel_H234": fp_rel, "tau_p": 0.2, "D0": 1.0, "deta": 1.0, "scan": rows}
+
+    # rescale_e invariance check at mu=475
+    rs_vals = []
+    for rv in (500.0, 1000.0, 2000.0):
+        r = sp.evolve_model_II_2d_hydromp(trajs_by_mu[475.0], mp_11, fhrg, D0_fm=1.0, deta=1.0, tau_p=0.2, n_k=13, k_max=12.0, n_steps=60, variant="tot_loc", rescale_e=rv)
+        rs_vals.append(ie.max_entropy_proton_factorial_cumulants(r["dH2"], r["dH3"], r["dH4"], hr_cp)["w4p"])
+
+    # tau_p smooth limit check at mu=475, 570
+    tp_sweep = []
+    for tp in (0.05, 0.2, 0.5):
+        r4 = sp.evolve_model_II_2d_hydromp(trajs_by_mu[475.0], mp_11, fhrg, D0_fm=1.0, deta=1.0, tau_p=tp, n_k=13, k_max=12.0, n_steps=60, variant="tot_loc")
+        r5 = sp.evolve_model_II_2d_hydromp(trajs_by_mu[570.0], mp_11, fhrg, D0_fm=1.0, deta=1.0, tau_p=tp, n_k=13, k_max=12.0, n_steps=60, variant="tot_loc")
+        tp_sweep.append({
+            "tau_p": tp,
+            "w4_475": ie.max_entropy_proton_factorial_cumulants(r4["dH2"], r4["dH3"], r4["dH4"], hr_cp)["w4p"],
+            "w4_570": ie.max_entropy_proton_factorial_cumulants(r5["dH2"], r5["dH3"], r5["dH4"], hr_cp)["w4p"],
+        })
+
+    # Convergence (13,12,60) -> (17,16,120) at mu=475, 570, 620
+    conv_mp = []
+    for m in (475.0, 570.0, 620.0):
+        w13 = next(row["w4"] for row in rows if row["mu"] == m)
+        r17 = sp.evolve_model_II_2d_hydromp(trajs_by_mu[m], mp_11, fhrg, D0_fm=1.0, deta=1.0, tau_p=0.2, n_k=17, k_max=16.0, n_steps=120, variant="tot_loc")
+        w17 = ie.max_entropy_proton_factorial_cumulants(r17["dH2"], r17["dH3"], r17["dH4"], hr_cp)["w4p"]
+        conv_mp.append({"mu": m, "13_12_60": w13, "17_16_120": w17})
+
+    # Globally stable full-backreacted (20, 0.5, 4) positivity check
+    mp_2005 = ie.MappingParams(mu_c=600.0, T0=158.0, w=20.0, rho=0.5, alpha2_deg=0.0)
+    w2005_rows = []
+    for m in (410.0, 530.0, 580.0, 620.0):
+        tr20 = sp.build_trajectory(m, ie.T_crossover(m, mp_2005) - 4.0, mp_2005, fhrg, traj_type="full_isentrope", n_pts=60)
+        r20 = sp.evolve_model_II_2d_hydromp(tr20, mp_2005, fhrg, D0_fm=1.0, deta=1.0, tau_p=0.2, n_k=13, k_max=12.0, n_steps=60, variant="tot_loc")
+        w2005_rows.append({"mu": m, "w4": ie.max_entropy_proton_factorial_cumulants(r20["dH2"], r20["dH3"], r20["dH4"], hr_cp)["w4p"]})
+
+    return {
+        "static_fp_rel_H234": fp_rel,
+        "tau_p": 0.2, "D0": 1.0, "deta": 1.0,
+        "scan": rows,
+        "rescale_e_500_1000_2000_w4_475": rs_vals,
+        "rescale_e_max_diff": float(max(rs_vals) - min(rs_vals)),
+        "tau_p_sweep": tp_sweep,
+        "convergence_13_to_17": conv_mp,
+        "w20_rho0.5_dTf4_full_iso": w2005_rows,
+    }
 
 
 if __name__ == "__main__":
-    if "--only-hydromp" in sys.argv:
+    if "--only-extra-checks" in sys.argv:
+        t0 = time.time()
+        fhrg = sp.FastHRG()
+        mp_11 = ie.MappingParams(mu_c=600.0, T0=158.0, w=1.0, rho=1.0, alpha2_deg=0.0)
+        Tc, _, _ = ie.get_cp_geometry(mp_11)
+        hr_cp = fhrg.cumulants(600.0, Tc)
+        out_path = os.path.join(HERE, "pc015336_results.json")
+        with open(out_path) as f:
+            out = json.load(f)
+        out["baseline_audit"] = run_baseline_audit_checks(fhrg, mp_11, hr_cp, t0)
+        out["extended_diagnostics"]["radau_ode_crosscheck"] = run_radau_crosscheck(fhrg, mp_11, t0)
+        out["extended_diagnostics"]["model_II_2d_hydromp"] = run_2d_hydromp_check(fhrg, mp_11, hr_cp, t0)
+        with open(out_path, "w") as f:
+            json.dump(out, f, indent=2)
+        print(f"Updated {out_path} with baseline_audit, radau_ode_crosscheck, and full model_II_2d_hydromp in {time.time()-t0:.1f}s")
+    elif "--only-hydromp" in sys.argv:
         t0 = time.time()
         fhrg = sp.FastHRG()
         mp_11 = ie.MappingParams(mu_c=600.0, T0=158.0, w=1.0, rho=1.0, alpha2_deg=0.0)

@@ -5,7 +5,8 @@ Models implemented (all sharing exact 3D Ising-mapped QCD EoS + exact Boltzmann 
 + exact maximum-entropy freeze-out Eqs. (32) & (45) from Karthein et al. arXiv:2508.19237v2):
 
   0. Exact Equilibrium Baseline (reproduces 2508.19237 Figs. 6-7 to <1%, documents the
-     exact -18*c2 discrepancy vs published Fig. 8, and compares CP-evaluated vs local HRG).
+     exact -(1.65-1.72)*w_2p raw-dH3 vs irreducible-Hhat3 discrepancy in Eq. (32c) vs
+     published Fig. 8, and compares CP-evaluated vs local HRG).
   1. Model I (2D Coupled (delta_eps, delta_n) Cumulant Evolution):
      Exact FDT-consistent tree-level cumulant hierarchy extending Mukherjee-Venugopalan-Yin
      (1506.00645 Eq. 11) to the 2-component conserved-density space (delta_eps, delta_n)
@@ -13,10 +14,11 @@ Models implemented (all sharing exact 3D Ising-mapped QCD EoS + exact Boltzmann 
        - Ia: Isotropic relaxation rate Gamma = tau_rel^{-1} C^{eq}
        - Ib: Anisotropic hydro mode decomposition (slow specific-entropy mode m=s/n at
              tau_m = tau_0*(xi/xi_0)^3, fast pressure mode p at tau_p = 0.2 fm)
-  2. Model II (1+1D Conserved-Mode Momentum-Resolved Model H Hierarchy):
+  2. Model II (1+1D Conserved-Mode Momentum-Resolved Model H Hierarchy with Bjorken Dilution):
      Exact noise-free Fourier-space 2-, 3-, and 4-point cumulants C_2(k1), C_3(k1,k2),
-     C_4(k1,k2,k3) of the conserved critical mode along Bjorken expansion with exact
-     redshift Q_i(tau) = k_i/tau, Kawasaki rate Gamma_H(Q) = (D_0 xi_0 / xi^3) K(Q xi)
+     C_4(k1,k2,k3) of the freeze-out-normalized conserved density psi_tilde=(tau/tau_f)*delta_psi
+     along Bjorken expansion with Bjorken-diluted target c_k_tilde^{eq}=(tau/tau_f)*c_k^{eq},
+     exact redshift Q_i(tau) = k_i/tau, Kawasaki rate Gamma_H(Q) = (D_0 xi_0 / xi^3) K(Q xi)
      (Gamma_H(0) = 0 enforces exact conservation!), exact LGW fixed point, and finite
      STAR-like rapidity-window acceptance integral Delta_eta = 1.0 (plus 0.5, 2.0).
   3. Exact 1D Non-Gaussian Fokker-Planck PDE Check (along slow Ising mode, no tree truncation):
@@ -1936,22 +1938,37 @@ def run_exact_1d_fp_check(traj: Dict, mp: ie.MappingParams, tau_0: float = 0.5,
         P = np.maximum(P, 0.0)
         P /= (np.sum(P) * dM)
 
-        # Tree-level midpoint RK4 step for comparison
+        # Tree-level midpoint step for comparison (RK4 when non-stiff; unconditionally
+        # stable exact exponential cascade when g*dt > 0.2, e.g. tau_0 = 1e-3 fast limit)
         c2e, c3e, c4e = ising_cum_eq(rm, hm)
         K2, K3, K4 = 1.0 / c2e, -c3e / c2e**3, -c4e / c2e**4 + 3.0 * c3e**2 / c2e**5
-        def trhs(y):
-            c2, c3, c4 = y
-            g = 1.0 / tau_rel
-            return g * np.array([
-                -2.0 * (c2 - c2e),
-                -3.0 * (c3 + c2e * K3 * c2**2),
-                -4.0 * (c4 + 3.0 * c2e * K3 * c2 * c3 + c2e * K4 * c2**3),
-            ])
-        k1 = trhs(y_tree)
-        k2 = trhs(y_tree + 0.5 * dt * k1)
-        k3 = trhs(y_tree + 0.5 * dt * k2)
-        k4 = trhs(y_tree + dt * k3)
-        y_tree = y_tree + (dt / 6.0) * (k1 + 2*k2 + 2*k3 + k4)
+        g = 1.0 / tau_rel
+        if g * dt <= 0.2:
+            def trhs(y):
+                c2, c3, c4 = y
+                return g * np.array([
+                    -2.0 * (c2 - c2e),
+                    -3.0 * (c3 + c2e * K3 * c2**2),
+                    -4.0 * (c4 + 3.0 * c2e * K3 * c2 * c3 + c2e * K4 * c2**3),
+                ])
+            k1 = trhs(y_tree)
+            k2 = trhs(y_tree + 0.5 * dt * k1)
+            k3 = trhs(y_tree + 0.5 * dt * k2)
+            k4 = trhs(y_tree + dt * k3)
+            y_tree = y_tree + (dt / 6.0) * (k1 + 2*k2 + 2*k3 + k4)
+        else:
+            c2_0, c3_0, c4_0 = float(y_tree[0]), float(y_tree[1]), float(y_tree[2])
+            e2h, e2f = math.exp(-g * dt), math.exp(-2.0 * g * dt)
+            c2_m = e2h * c2_0 + (1.0 - e2h) * c2e
+            c2_n = e2f * c2_0 + (1.0 - e2f) * c2e
+            s3 = -c2e * K3 * (c2_m ** 2)
+            e3h, e3f = math.exp(-1.5 * g * dt), math.exp(-3.0 * g * dt)
+            c3_m = e3h * c3_0 + (1.0 - e3h) * s3
+            c3_n = e3f * c3_0 + (1.0 - e3f) * s3
+            s4 = -(3.0 * c2e * K3 * c2_m * c3_m + c2e * K4 * (c2_m ** 3))
+            e4f = math.exp(-4.0 * g * dt)
+            c4_n = e4f * c4_0 + (1.0 - e4f) * s4
+            y_tree = np.array([c2_n, c3_n, c4_n], dtype=np.float64)
 
     rf, hf, xif = get_rh_xi(taus[-1])
     Pe_f, hef = eq_dist(rf, hf)
