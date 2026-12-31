@@ -37,7 +37,8 @@ Computes:
 Provenance:
   - Baseline tables in ./data/pbhconstraints/ from github.com/vianvask/PBHconstraints
     (MIT License, commit 1999f15033d45f3173acf41b78af61d27437cd75, 2026-12-11).
-  - Post-2024 updates extracted in ./data/digitized/ from arXiv vector PDFs/PNGs:
+  - Post-2024 & evaporation-edge updates extracted in ./data/digitized/ from arXiv vector PDFs/PNGs:
+    2202.07483 (INTEGRAL/SPI Fig. 3), 2104.03145v2 (CXB Figs. 14 & 4), 2004.00627 (INTEGRAL),
     2612.19331, 2605.15749, 2403.02386, 2403.18895, 2503.03352 (Fig. 7 and Fig. E.1).
 
 Usage:
@@ -50,6 +51,8 @@ import time
 from pathlib import Path
 import numpy as np
 from scipy import special
+from scipy.integrate import solve_ivp
+from scipy.interpolate import CubicSpline
 
 BASE = Path(__file__).resolve().parent
 DATA_PBHC = BASE / "data" / "pbhconstraints"
@@ -109,8 +112,10 @@ def load_all_curves() -> dict[str, tuple[np.ndarray, np.ndarray]]:
         c[nm] = load_log10_curve(DATA_PBHC / f"{nm}.dat")
     c["OGLEhc"] = load_log10_curve(DATA_PBHC / "OGLEhc.dat", linear_input=True)
 
-    # Digitized 2024-2026 updates from arXiv vector PDFs / flood-fill PNG
+    # Digitized 2020-2026 updates from arXiv vector PDFs / flood-fill & tracked PNGs
     for nm in [
+        "berteaud2022_integral_spi", "berteaud2022_integral_spi_unclipped",
+        "iguaz2021_cxb_fPs1_noBG", "laha2020_integral",
         "leane2026_leot_halpha_upper", "leane2026_leot_halpha_lower",
         "esser2025_tri2_2sigma", "esser2025_tri2_3sigma",
         "mroz2024_cautun20_strict", "mroz2024_jiao23_strict",
@@ -123,6 +128,36 @@ def load_all_curves() -> dict[str, tuple[np.ndarray, np.ndarray]]:
         "agius2024_cmb_conservative_sph",
     ]:
         c[nm] = load_log10_curve(DATA_DIG / f"{nm}.dat")
+
+    # Derived Berteaud+2022 evaporation-edge sensitivity curves:
+    # (1) Smooth power-law continuations above the unclipped vector endpoint (5.615e17 g, f=1.504)
+    xb_u, yb_u = c["berteaud2022_integral_spi_unclipped"]
+    sl_b_end = (yb_u[-1] - yb_u[-4]) / (xb_u[-1] - xb_u[-4])
+    lm_b_hi = np.linspace(xb_u[-1] + 1e-4, math.log10(1e19 / M_SUN_G), 150)
+    c["berteaud2022_spi_pl30"] = (
+        np.concatenate([xb_u, lm_b_hi]),
+        np.concatenate([yb_u, yb_u[-1] + 3.0 * (lm_b_hi - xb_u[-1])]),
+    )
+    c["berteaud2022_spi_pl15"] = (
+        np.concatenate([xb_u, lm_b_hi]),
+        np.concatenate([yb_u, yb_u[-1] + sl_b_end * (lm_b_hi - xb_u[-1])]),
+    )
+    # (2) +/- 30% local DM density systematic bracket noted in Berteaud+2022 Sec. V (clipped at f<=1)
+    def _clip_f1(xv, yv):
+        if yv[-1] <= 0.0:
+            return xv.copy(), yv.copy()
+        k = int(np.where(yv >= 0.0)[0][0])
+        frac = (0.0 - yv[k - 1]) / (yv[k] - yv[k - 1])
+        return np.concatenate([xv[:k], [xv[k - 1] + frac * (xv[k] - xv[k - 1])]]), np.concatenate([yv[:k], [0.0]])
+    c["berteaud2022_spi_lo30pct"] = _clip_f1(xb_u, yb_u + math.log10(1.30))   # 30% looser (higher f_max)
+    c["berteaud2022_spi_hi30pct"] = _clip_f1(xb_u, yb_u + math.log10(0.70))   # 30% tighter (lower f_max)
+    # (3) Illustrative no-astrophysical-background-modeling SPI bracket shifted in mass to match
+    #     Berteaud+2022 Sec. V's quoted f_PBH=1 exclusion at 2.0e17 g (full no-BG curve is not plotted in Fig. 3)
+    xb_f1, yb_f1 = c["berteaud2022_integral_spi"]
+    c["berteaud2022_spi_nobg_2e17_bracket"] = (
+        xb_f1 + (math.log10(2.0e17 / M_SUN_G) - xb_f1[-1]),
+        yb_f1.copy(),
+    )
 
     # Derived relaxed OGLE (Hawkins & Garcia-Bellido 2025, arXiv:2509.05400 Sec. 4:
     # factor 7x reduction at 95% CL relative to strict Cautun+20 curve, capped only for reporting)
@@ -671,6 +706,11 @@ def main():
     base_names = ["BBN", "CMB", "EGR", "Voyager", "SUB", "Kepler", "EROS", "MACHO", "OGLEhc", "LIGOlens", "DynEff", "LSS", "PlIso", "LyIso"]
     dyn_names = ["Eridanus", "Segue1", "WB", "SNe", "xray", "Lya"]
     all_lin_names = base_names + dyn_names + [
+        "berteaud2022_integral_spi", "berteaud2022_integral_spi_unclipped",
+        "berteaud2022_spi_pl30", "berteaud2022_spi_pl15",
+        "berteaud2022_spi_lo30pct", "berteaud2022_spi_hi30pct",
+        "berteaud2022_spi_nobg_2e17_bracket",
+        "iguaz2021_cxb_fPs1_noBG", "laha2020_integral",
         "leane2026_leot_halpha_upper", "leane2026_leot_halpha_lower",
         "esser2025_tri2_2sigma", "esser2025_tri2_3sigma",
         "tri2_2sig_hold1e20g", "tri2_2sig_figE1_1e20g", "tri2_2sig_figE1_1e22g",
@@ -685,7 +725,7 @@ def main():
     I_st = {}
     for nm in all_lin_names:
         I_ast[nm] = linear_integral_matrix(lm_ast, sig_ast, curves[nm], n_u=801, n_sig=8.0)
-        if not nm.startswith("tri2_"):
+        if not nm.startswith(("tri2_", "berteaud2022_spi_")):
             I_st[nm] = linear_integral_matrix(lm_st_g, sig_st_g, curves[nm], n_u=801, n_sig=8.0)
     # Extra sensitivity variants: Tri II extended down to 1e17 g (log10Msun=-16.2985) per 2612.13834
     lm17 = math.log10(1e17 / M_SUN_G)
@@ -728,11 +768,15 @@ def main():
 
     # 5. Evaluate full 2x2 disputed-input matrix + sub-variants!
     print("\n[6] Evaluating full disputed-input scenario matrix...")
-    shared_ast = base_names + dyn_names + ["leane2026_leot_halpha_upper", "mroz2024_cautun20_strict", "agius2024_cmb_pr_halo", "o4a_resolvable_mono"]
+    shared_ast_leot = base_names + dyn_names + ["leane2026_leot_halpha_upper", "mroz2024_cautun20_strict", "agius2024_cmb_pr_halo", "o4a_resolvable_mono"]
+    shared_ast = shared_ast_leot + ["berteaud2022_integral_spi", "iguaz2021_cxb_fPs1_noBG"]
     ast_sets = {
         "A0_pre2026": base_names + dyn_names + ["mroz2024_cautun20_strict", "agius2024_cmb_pr_halo", "LIGO"],
+        "A0_leot_only": shared_ast_leot,
+        "A0_noBG_iguaz21": shared_ast_leot + ["iguaz2021_cxb_fPs1_noBG", "laha2020_integral"],
+        "A0_spi_only": shared_ast_leot + ["berteaud2022_integral_spi"],
         "A0_no_surv": shared_ast,
-        "A0_no_surv_lowHalpha": base_names + dyn_names + ["leane2026_leot_halpha_lower", "mroz2024_cautun20_strict", "agius2024_cmb_pr_halo", "o4a_resolvable_mono"],
+        "A0_no_surv_lowHalpha": base_names + dyn_names + ["leane2026_leot_halpha_lower", "berteaud2022_integral_spi", "iguaz2021_cxb_fPs1_noBG", "mroz2024_cautun20_strict", "agius2024_cmb_pr_halo", "o4a_resolvable_mono"],
         "A1_tri2_3sig": shared_ast + ["esser2025_tri2_3sigma"],
         "A1_tri2_3sig_hold1e20g": shared_ast + ["tri2_3sig_hold1e20g"],
         "A1_tri2_3sig_figE1_1e20g": shared_ast + ["tri2_3sig_figE1_1e20g"],
@@ -750,16 +794,17 @@ def main():
         "A2_tri2_2sig_ext1e17g_figE1_1e20g": shared_ast + ["tri2_2sig_ext1e17g_figE1_1e20g"],
         "A2_tri2_2sig_ext1e17g_figE1_1e22g": shared_ast + ["tri2_2sig_ext1e17g_figE1_1e22g"],
     }
+    evap_std = ["leane2026_leot_halpha_upper", "berteaud2022_integral_spi", "iguaz2021_cxb_fPs1_noBG"]
     st_sets = {
-        "B0_std_PRhalo": base_names + dyn_names + ["leane2026_leot_halpha_upper", "mroz2024_cautun20_strict", "agius2024_cmb_pr_halo", "LVK_O4a_2D_S1S2_R3"],
-        "B0_std_Serpico": base_names + dyn_names + ["leane2026_leot_halpha_upper", "mroz2024_cautun20_strict", "acc", "LVK_O4a_2D_S1S2_R3"],
-        "B0_linear_LVK": base_names + dyn_names + ["leane2026_leot_halpha_upper", "mroz2024_cautun20_strict", "agius2024_cmb_pr_halo", "o4a_resolvable_mono"],
-        "B1_declRC_Jiao23": base_names + dyn_names + ["leane2026_leot_halpha_upper", "mroz2024_jiao23_strict", "agius2024_cmb_pr_halo", "LVK_O4a_2D_S1S2_R3"],
-        "B1_declRC_Ou24": base_names + dyn_names + ["leane2026_leot_halpha_upper", "ogle_ou24_tauscaled", "agius2024_cmb_pr_halo", "LVK_O4a_2D_S1S2_R3"],
-        "B2_relOGLE7x_R3_consCMB": base_names + dyn_names + ["leane2026_leot_halpha_upper", "ogle_gbh25_7x", "agius2024_cmb_conservative_sph", "LVK_O4a_2D_R3_floor"],
-        "B2_relOGLE7x_R3_noDyn": base_names + ["leane2026_leot_halpha_upper", "ogle_gbh25_7x", "agius2024_cmb_conservative_sph", "LVK_O4a_2D_R3_floor"],
-        "B2_relOGLE7x_noGW_noDyn": base_names + ["leane2026_leot_halpha_upper", "ogle_gbh25_7x", "agius2024_cmb_conservative_sph"],
-        "B2_noOGLE_noGW_noDyn": [x for x in base_names if x not in ("OGLEhc",)] + ["leane2026_leot_halpha_upper", "agius2024_cmb_conservative_sph"],
+        "B0_std_PRhalo": base_names + dyn_names + evap_std + ["mroz2024_cautun20_strict", "agius2024_cmb_pr_halo", "LVK_O4a_2D_S1S2_R3"],
+        "B0_std_Serpico": base_names + dyn_names + evap_std + ["mroz2024_cautun20_strict", "acc", "LVK_O4a_2D_S1S2_R3"],
+        "B0_linear_LVK": base_names + dyn_names + evap_std + ["mroz2024_cautun20_strict", "agius2024_cmb_pr_halo", "o4a_resolvable_mono"],
+        "B1_declRC_Jiao23": base_names + dyn_names + evap_std + ["mroz2024_jiao23_strict", "agius2024_cmb_pr_halo", "LVK_O4a_2D_S1S2_R3"],
+        "B1_declRC_Ou24": base_names + dyn_names + evap_std + ["ogle_ou24_tauscaled", "agius2024_cmb_pr_halo", "LVK_O4a_2D_S1S2_R3"],
+        "B2_relOGLE7x_R3_consCMB": base_names + dyn_names + evap_std + ["ogle_gbh25_7x", "agius2024_cmb_conservative_sph", "LVK_O4a_2D_R3_floor"],
+        "B2_relOGLE7x_R3_noDyn": base_names + evap_std + ["ogle_gbh25_7x", "agius2024_cmb_conservative_sph", "LVK_O4a_2D_R3_floor"],
+        "B2_relOGLE7x_noGW_noDyn": base_names + evap_std + ["ogle_gbh25_7x", "agius2024_cmb_conservative_sph"],
+        "B2_noOGLE_noGW_noDyn": [x for x in base_names if x not in ("OGLEhc",)] + evap_std + ["agius2024_cmb_conservative_sph"],
     }
 
     summary = {"asteroid_windows": {}, "stellar_window": {}, "cross_2x2_summary": {}, "combination_rule_comparison": {}}
@@ -799,14 +844,15 @@ def main():
     bench = []
     for sname, nms in ast_sets.items():
         if sname not in (
-            "A0_pre2026", "A0_no_surv", "A1_tri2_3sig", "A1_tri2_3sig_ext1e17g",
+            "A0_pre2026", "A0_leot_only", "A0_noBG_iguaz21", "A0_spi_only", "A0_no_surv",
+            "A1_tri2_3sig", "A1_tri2_3sig_ext1e17g",
             "A1_tri2_3sig_figE1_1e22g", "A1_tri2_3sig_ext1e17g_figE1_1e22g",
             "A2_tri2_2sig", "A2_tri2_2sig_hold1e20g", "A2_tri2_2sig_figE1_1e20g",
             "A2_tri2_2sig_figE1_1e22g", "A2_tri2_2sig_ext1e17g", "A2_tri2_2sig_ext1e17g_figE1_1e22g",
         ):
             continue
         fm, idom, _ = combine_integrals(I_ast, nms, "max")
-        for M in [4e-17, 1e-16, 2e-15, 5e-15, 2e-14, 1e-12, 1e-11]:
+        for M in [4e-17, 1e-16, 2e-16, 3e-16, 2e-15, 5e-15, 2e-14, 1e-12, 1e-11]:
             j = int(np.argmin(np.abs(lm_ast - math.log10(M))))
             for s in [0.0, 0.5, 1.0, 1.5, 2.0]:
                 i = int(np.argmin(np.abs(sig_ast - s)))
@@ -1104,9 +1150,18 @@ def main():
         "TriII_LN_IMF_f056_figE1_1e22g_Mc2e14_peak_sigma": float(sig_fine[int(np.argmax(f_ln22))]),
     }
 
-    # Explicit high-sigma (sigma in [0, 10]) exclusion audit for closed Tri II points and Window 3
+    # Explicit high-sigma (sigma in [0, 10]) exclusion audit for closed Tri II, evaporation, and Window 3 benchmarks
     sig_10 = np.arange(0.0, 10.0 + 1e-9, 0.05)
     hi_sig_audit = {}
+    for lbl_e, Mc_e in [("A0_primary_Mc4e17", 4e-17), ("A0_primary_Mc1e16", 1e-16)]:
+        lm_e = np.array([math.log10(Mc_e)])
+        I_sh_e = np.max(np.stack([linear_integral_exact_endpoints(lm_e, sig_10, curves[nm], n_u=801, n_sig=9.0)[:, 0] for nm in shared_ast], axis=0), axis=0)
+        f_e = 1.0 / np.maximum(I_sh_e, 1e-30)
+        hi_sig_audit[lbl_e] = {
+            "max_f_over_sigma_0_10": float(f_e.max()),
+            "sigma_at_max": float(sig_10[int(np.argmax(f_e))]),
+            "f_at_sigma_10": float(f_e[-1]),
+        }
     for lbl_h, Mc_h, tri_h, lo_h in [
         ("2sig_figE1_1e22g_Mc2e14", 2e-14, "tri2_2sig_figE1_1e22g", None),
         ("2sig_ext17_figE1_1e20g_Mc2e14", 2e-14, "tri2_2sig_figE1_1e20g", lm17),
@@ -1151,7 +1206,10 @@ def main():
         return np.concatenate([xa, xc]), np.concatenate([yc[0] + sl * (xa - xc[0]), yc])
 
     curves_steep = dict(curves)
-    for k_st, sd in [("leane2026_leot_halpha_upper", "right"), ("EGR", "right"), ("Voyager", "right"), ("SUB", "left")]:
+    for k_st, sd in [
+        ("berteaud2022_integral_spi", "right"), ("iguaz2021_cxb_fPs1_noBG", "right"),
+        ("leane2026_leot_halpha_upper", "right"), ("EGR", "right"), ("Voyager", "right"), ("SUB", "left"),
+    ]:
         curves_steep[k_st] = _ext_pl(curves[k_st], sd)
     sig_crit = np.arange(0.0, 2.2 + 1e-9, 0.005)
     lm_crit_pts = np.array([math.log10(2e-15), math.log10(2e-14)])
@@ -1208,6 +1266,7 @@ def main():
     # Endpoint log-log slopes |d ln f / d ln M| at f = 1 and steep-bound grid area shift
     endpoint_slopes = {}
     for nm_sl, sd_sl in [
+        ("berteaud2022_integral_spi", "right"), ("iguaz2021_cxb_fPs1_noBG", "right"),
         ("leane2026_leot_halpha_upper", "right"), ("EGR", "right"), ("Voyager", "right"),
         ("SUB", "left"), ("esser2025_tri2_2sigma", "right"), ("esser2025_tri2_3sigma", "right"),
     ]:
@@ -1215,7 +1274,7 @@ def main():
         sl5 = (ys[-1] - ys[-5]) / (xs[-1] - xs[-5]) if sd_sl == "right" else (ys[4] - ys[0]) / (xs[4] - xs[0])
         endpoint_slopes[nm_sl] = float(sl5)
     I_ast_steep_all = dict(I_ast)
-    for k_st in ("leane2026_leot_halpha_upper", "EGR", "Voyager", "SUB"):
+    for k_st in ("berteaud2022_integral_spi", "iguaz2021_cxb_fPs1_noBG", "leane2026_leot_halpha_upper", "EGR", "Voyager", "SUB"):
         I_ast_steep_all[k_st] = linear_integral_matrix(lm_ast, sig_ast, curves_steep[k_st], n_u=801, n_sig=8.0)
     steep_area_shifts = {}
     for s_ar in ("A0_no_surv", "A1_tri2_3sig", "A2_tri2_2sig", "A2_tri2_2sig_figE1_1e22g"):
@@ -1288,6 +1347,8 @@ def main():
         ("3sig_ext17_figE1_22_Mc2e15_sig1.45", 2e-15, 1.45, "tri2_3sig_figE1_1e22g", lm17),
         ("EGR_Mc2e14_sig1.84", 2e-14, 1.84, "EGR", None),
         ("LeoT_Mc4e17_sig0.5", 4e-17, 0.5, "leane2026_leot_halpha_upper", None),
+        ("Berteaud22_Mc1e16_sig0.5", 1e-16, 0.5, "berteaud2022_integral_spi", None),
+        ("Iguaz21_Mc4e17_sig0.5", 4e-17, 0.5, "iguaz2021_cxb_fPs1_noBG", None),
     ]:
         Ia = _exact_piecewise_analytic_I(Mc_q, sig_q, curves[tk_q], lo_q)
         Iu = float(linear_integral_matrix(np.array([math.log10(Mc_q)]), np.array([sig_q]), curves[tk_q], n_u=4001, n_sig=9.0, extend_left_const=lo_q)[0, 0])
@@ -1302,6 +1363,574 @@ def main():
     print("  Saved tri2_edge_sensitivity.json")
     print(f"  2sig exact Mc=2e-14 [max]: trunc={tri2_sens['fine_sigma_scans_exact_Mc']['2sig_lo18_trunc_f1']['Mc_2e14']['max']['sigma_range']} | hold1e20={tri2_sens['fine_sigma_scans_exact_Mc']['2sig_lo18_hold1e20g']['Mc_2e14']['max']['sigma_range']} | figE1_1e20={tri2_sens['fine_sigma_scans_exact_Mc']['2sig_lo18_figE1_1e20g']['Mc_2e14']['max']['sigma_range']} | figE1_1e22={tri2_sens['fine_sigma_scans_exact_Mc']['2sig_lo18_figE1_1e22g']['Mc_2e14']['max']['sigma_range']} (pk={tri2_sens['fine_sigma_scans_exact_Mc']['2sig_lo18_figE1_1e22g']['Mc_2e14']['max']['peak_fmax']:.3f})")
     print(f"  3sig bridge [max]: lo18_trunc={tri2_sens['grid_variants']['A1_tri2_3sig']['max']['bridge_min_sigma_peak']} | lo18_figE1_22={tri2_sens['grid_variants']['A1_tri2_3sig_figE1_1e22g']['max']['bridge_min_sigma_peak']} | lo17_trunc={tri2_sens['grid_variants']['A1_tri2_3sig_ext1e17g']['max']['bridge_exists']} (@2e-15 pk={tri2_sens['grid_variants']['A1_tri2_3sig_ext1e17g']['max']['Mc_2e15_grid_peak_f']:.3f})")
+
+    # 5c. Dedicated Evaporation-Edge Photon-Limit Sensitivity Suite
+    print("\n[6c] Computing dedicated evaporation-edge photon-limit sensitivity suite...")
+    evap_sens = {"curve_properties": {}, "baseline_matrix": {}, "exact_Mc_scans": {}, "low_mass_tail_check": {}}
+    for cv_k in [
+        "EGR", "leane2026_leot_halpha_upper", "laha2020_integral",
+        "iguaz2021_cxb_fPs1_noBG", "berteaud2022_integral_spi",
+        "berteaud2022_integral_spi_unclipped", "berteaud2022_spi_lo30pct", "berteaud2022_spi_hi30pct",
+    ]:
+        xv, yv = curves[cv_k]
+        # exact f=1 crossing
+        if yv[-1] >= 0.0 and yv[0] < 0.0:
+            k_c = int(np.where(yv >= 0.0)[0][0])
+            if k_c > 0 and yv[k_c] > yv[k_c - 1]:
+                lm_c = float(xv[k_c - 1] + (0.0 - yv[k_c - 1]) / (yv[k_c] - yv[k_c - 1]) * (xv[k_c] - xv[k_c - 1]))
+            else:
+                lm_c = float(xv[k_c])
+        else:
+            lm_c = float(xv[-1])
+        evap_sens["curve_properties"][cv_k] = {
+            "n_points": int(len(xv)),
+            "M_min_g": float((10.0 ** xv[0]) * M_SUN_G),
+            "M_max_g": float((10.0 ** xv[-1]) * M_SUN_G),
+            "M_f1_crossing_g": float((10.0 ** lm_c) * M_SUN_G),
+            "M_f1_crossing_Msun": float(10.0 ** lm_c),
+            "f_at_max_M": float(10.0 ** yv[-1]),
+            "f_at_4e17Msun": float(10.0 ** np.interp(math.log10(4e-17), xv, yv)) if xv[0] <= math.log10(4e-17) <= xv[-1] else None,
+            "f_at_1e16Msun": float(10.0 ** np.interp(-16.0, xv, yv)) if xv[0] <= -16.0 <= xv[-1] else None,
+        }
+
+    evap_baselines = [
+        ("pre2026_EGR", ast_sets["A0_pre2026"]),
+        ("leot_only_prior_rev", shared_ast_leot),
+        ("noBG_laha20_direct", shared_ast_leot + ["laha2020_integral"]),
+        ("noBG_iguaz21_v2_fPs1", shared_ast_leot + ["iguaz2021_cxb_fPs1_noBG", "laha2020_integral"]),
+        ("noBG_spi_2e17_bracket", shared_ast_leot + ["iguaz2021_cxb_fPs1_noBG", "berteaud2022_spi_nobg_2e17_bracket"]),
+        ("spi_Fig3_f1_only", shared_ast_leot + ["berteaud2022_integral_spi"]),
+        ("primary_spi_Fig3_f1_plus_iguaz21", shared_ast),
+        ("spi_unclipped_f1p5_plus_iguaz21", shared_ast_leot + ["berteaud2022_integral_spi_unclipped", "iguaz2021_cxb_fPs1_noBG"]),
+        ("spi_pl30_cont_plus_iguaz21", shared_ast_leot + ["berteaud2022_spi_pl30", "iguaz2021_cxb_fPs1_noBG"]),
+        ("spi_pl15_cont_plus_iguaz21", shared_ast_leot + ["berteaud2022_spi_pl15", "iguaz2021_cxb_fPs1_noBG"]),
+        ("spi_halo_lo30pct_plus_iguaz21", shared_ast_leot + ["berteaud2022_spi_lo30pct", "iguaz2021_cxb_fPs1_noBG"]),
+        ("spi_halo_hi30pct_plus_iguaz21", shared_ast_leot + ["berteaud2022_spi_hi30pct", "iguaz2021_cxb_fPs1_noBG"]),
+    ]
+    j_4e17 = int(np.argmin(np.abs(lm_ast - math.log10(4e-17))))
+    j_1e16 = int(np.argmin(np.abs(lm_ast - (-16.0))))
+    j_2e16 = int(np.argmin(np.abs(lm_ast - math.log10(2e-16))))
+    for eb_name, eb_nms in evap_baselines:
+        evap_sens["baseline_matrix"][eb_name] = {}
+        for ax_tag, tri_add in [
+            ("A0_no_surv", []),
+            ("A1_tri2_3sig", ["esser2025_tri2_3sigma"]),
+            ("A1_tri2_3sig_figE1_1e22g", ["tri2_3sig_figE1_1e22g"]),
+            ("A1_tri2_3sig_ext1e17g", ["tri2_3sig_ext1e17g"]),
+            ("A2_tri2_2sig", ["esser2025_tri2_2sigma"]),
+            ("A2_tri2_2sig_figE1_1e22g", ["tri2_2sig_figE1_1e22g"]),
+        ]:
+            evap_sens["baseline_matrix"][eb_name][ax_tag] = {}
+            for rule in ("max", "quad", "sum"):
+                fm_e, id_e, _ = combine_integrals(I_ast, eb_nms + tri_add, rule=rule)
+                al_e = fm_e >= 1.0
+                lbl4, n4 = ndi.label(al_e)
+                lbl8, n8 = ndi.label(al_e, structure=np.ones((3, 3)))
+                areas8 = sorted([float((lbl8 == k).sum() * 0.02 * 0.025) for k in range(1, n8 + 1)], reverse=True)
+                mono_ok = al_e[0]
+                _, xi_ok = np.where(al_e)
+                lo_mask = al_e & (lm_ast[None, :] < -15.2)
+                lo_mono = al_e[0] & (lm_ast < -15.2)
+                evap_sens["baseline_matrix"][eb_name][ax_tag][rule] = {
+                    "total_area_dex_sig": float(al_e.sum() * 0.02 * 0.025),
+                    "n_islands_4conn": int(n4),
+                    "n_islands_8conn": int(n8),
+                    "island_areas_8conn": areas8,
+                    "mono_lo_Msun": float(10.0 ** lm_ast[mono_ok].min()) if np.any(mono_ok) else None,
+                    "mono_lo_g": float((10.0 ** lm_ast[mono_ok].min()) * M_SUN_G) if np.any(mono_ok) else None,
+                    "any_sigma_lo_Msun": float(10.0 ** lm_ast[xi_ok.min()]) if len(xi_ok) else None,
+                    "max_sigma_full": float(sig_ast[np.where(al_e)[0].max()]) if np.any(al_e) else None,
+                    "low_region_area_Mc_lt_6p3e16": float(lo_mask.sum() * 0.02 * 0.025),
+                    "low_region_max_sigma": float(sig_ast[np.where(lo_mask)[0].max()]) if np.any(lo_mask) else None,
+                    "low_region_mono_range_Msun": [float(10.0 ** lm_ast[lo_mono].min()), float(10.0 ** lm_ast[lo_mono].max())] if np.any(lo_mono) else None,
+                    "Mc_4e17_mono_f": float(min(fm_e[0, j_4e17], 1e3)),
+                    "Mc_4e17_max_f": float(min(fm_e[:, j_4e17].max(), 1e3)),
+                    "Mc_1e16_mono_f": float(min(fm_e[0, j_1e16], 1e3)),
+                    "Mc_1e16_max_f": float(min(fm_e[:, j_1e16].max(), 1e3)),
+                    "Mc_1e16_allowed": bool(np.any(al_e[:, j_1e16])),
+                    "Mc_2e16_mono_f": float(min(fm_e[0, j_2e16], 1e3)),
+                    "Mc_2e16_max_f": float(min(fm_e[:, j_2e16].max(), 1e3)),
+                    "Mc_2e16_allowed": bool(np.any(al_e[:, j_2e16])),
+                }
+
+    # Exact-Mc high-res sigma scans (dsig = 0.005, n_u = 4001, exact endpoints) at Mc = 4e-17, 1e-16, 2e-16 Msun
+    evap_exact_lms = np.array([math.log10(4e-17), -16.0, math.log10(2e-16)])
+    sig_ef = np.arange(0.0, 3.0 + 1e-9, 0.005)
+    I_eb_cache = {}
+    for nm_ec in set(sum([nms for _, nms in evap_baselines], [])):
+        I_eb_cache[nm_ec] = linear_integral_exact_endpoints(evap_exact_lms, sig_ef, curves[nm_ec], n_u=1201, n_sig=9.0)
+    for eb_name, eb_nms in evap_baselines:
+        I_m = np.max(np.stack([I_eb_cache[nm] for nm in eb_nms], axis=0), axis=0)
+        with np.errstate(divide="ignore"):
+            fm_ec = np.where(I_m > 0, 1.0 / I_m, np.inf)
+        rec_e = {}
+        for k_m, m_lbl in [(0, "Mc_4e17"), (1, "Mc_1e16"), (2, "Mc_2e16")]:
+            ok = np.where(fm_ec[:, k_m] >= 1.0)[0]
+            im = int(np.argmax(fm_ec[:, k_m]))
+            rec_e[m_lbl] = {
+                "f_mono": float(min(fm_ec[0, k_m], 1e3)),
+                "f_sig0p5": float(min(fm_ec[int(round(0.5 / 0.005)), k_m], 1e3)),
+                "f_sig1p0": float(min(fm_ec[int(round(1.0 / 0.005)), k_m], 1e3)),
+                "peak_f": float(min(fm_ec[im, k_m], 1e3)),
+                "sigma_at_peak": float(sig_ef[im]),
+                "allowed_sigma_range": [float(sig_ef[ok[0]]), float(sig_ef[ok[-1]])] if len(ok) else None,
+            }
+        evap_sens["exact_Mc_scans"][eb_name] = rec_e
+
+    # Verify low-mass domain edge of Berteaud+22 below 2.14e16 g:
+    # Because Berteaud+22 use primary Hawking photons in 51 keV - 8 MeV, for M < 2e16 g (T_BH > 530 keV)
+    # the primary photon peak moves above 8 MeV and in-band primary flux scales as (1/M)*w^4*(T/E) ~ M^{+2},
+    # so primary-photon f_max weakens (~M^{-2}) or stays >= f(2.14e16 g), strictly subdominant to Leo T Halpha/EGR/Voyager.
+    xb0, yb0 = curves["berteaud2022_integral_spi"]
+    lm_blo = np.linspace(math.log10(1e15 / M_SUN_G), xb0[0] - 1e-4, 60)
+    b22_loflat = (np.concatenate([lm_blo, xb0]), np.concatenate([np.full_like(lm_blo, yb0[0]), yb0]))
+    I_b22_loflat = linear_integral_matrix(lm_ast, sig_ast, b22_loflat, n_u=801, n_sig=8.0)
+    I_ast_loflat = dict(I_ast)
+    I_ast_loflat["berteaud2022_integral_spi"] = I_b22_loflat
+    for s_lc in ("A0_no_surv", "A2_tri2_2sig"):
+        f0_l, _, _ = combine_integrals(I_ast, ast_sets[s_lc], "max")
+        f1_l, _, _ = combine_integrals(I_ast_loflat, ast_sets[s_lc], "max")
+        m_fin = (f0_l >= 0.5) & np.isfinite(f0_l) & np.isfinite(f1_l)
+        evap_sens["low_mass_tail_check"][s_lc] = {
+            "area_orig": float((f0_l >= 1.0).sum() * 0.02 * 0.025),
+            "area_b22_flat_to_1e15g": float((f1_l >= 1.0).sum() * 0.02 * 0.025),
+            "max_rel_f_diff_in_allowed": float(np.max(np.abs(f1_l[m_fin] - f0_l[m_fin]) / np.maximum(f0_l[m_fin], 1e-12))) if np.any(m_fin) else 0.0,
+        }
+
+    # Mass-function Hawking-evaporation time-evolution check (Gorton & Green 2024, arXiv:2403.03839 Eq. 12, m_* = 5e14 g)
+    m_star_msun = 5e14 / M_SUN_G
+    z_ev, w_ev0 = build_u_grid(4001, 9.0)
+    mf_ev_rows = []
+    for Mc_e, sig_e in [(1e-16, 0.5), (2.5e-16, 0.8), (5.75e-16, 1.10), (5.75e-13, 2.40)]:
+        mi = Mc_e * np.exp(sig_e * z_ev)
+        surv = mi > m_star_msun
+        m_now = np.where(surv, np.maximum(mi**3 - m_star_msun**3, 0.0) ** (1.0 / 3.0), 0.0)
+        frac_surv = float(np.sum(np.where(surv, m_now / mi, 0.0) * w_ev0))
+        w_now = np.where(surv, (m_now / mi) * w_ev0 / frac_surv, 0.0)
+        row_e = {"Mc_Msun": Mc_e, "sigma": sig_e, "mass_surv_frac": frac_surv}
+        for nm_e in ("berteaud2022_integral_spi", "iguaz2021_cxb_fPs1_noBG", "leane2026_leot_halpha_upper"):
+            I0 = float(inv_fmax_on_grid(np.log10(mi), curves[nm_e]) @ w_ev0)
+            I1 = float(np.sum(np.where(surv, inv_fmax_on_grid(np.log10(np.maximum(m_now, 1e-30)), curves[nm_e]), 0.0) * w_now))
+            row_e[nm_e] = {"I_init": I0, "I_evolved": I1, "rel_diff": abs(I1 - I0) / max(I0, 1e-30)}
+        mf_ev_rows.append(row_e)
+    evap_sens["mf_evaporation_time_evolution_check"] = mf_ev_rows
+
+    # [6c-2] First-principles Regge-Wheeler spin-1 greybody validation, physical SPI Wien continuation
+    # above f=1 (51-8000 keV, 22 bins from 2202.07483 Table 1/Fig. 1), direct 22-bin spectral chi^2
+    # convolution (Minkowski-inequality audit), Fig. 2 NFW no-BG check, and Carr+26 / Gorton+24 cross-check
+    print("  Running first-principles Regge-Wheeler spin-1 & 22-bin SPI Minkowski audit...")
+    t_rw = time.time()
+
+    def _rw_T_s1(w: float, ell: int) -> float:
+        r_max = max(55.0, min(350.0, 20.0 / w))
+        eps = 1e-5
+        rs_in = 1.0 + eps + math.log(eps)
+        rs_out = r_max + math.log(r_max - 1.0)
+        L = float(ell * (ell + 1))
+        a1 = L / (1.0 - 2j * w)
+        a2 = (a1 * (1.0 - 2j * w + L) - 3.0 * L) / (4.0 - 4j * w)
+        ph0 = complex(math.cos(-w * rs_in), math.sin(-w * rs_in))
+        y0 = ph0 * (1.0 + a1 * eps + a2 * eps * eps)
+        dy0 = -1j * w * y0 + ph0 * (eps / (1.0 + eps)) * (a1 + 2.0 * a2 * eps)
+
+        def _r_from_rs(rs: float) -> float:
+            if rs < -8.0:
+                ex = math.exp(rs - 1.0)
+                return 1.0 + ex * (1.0 - ex + 1.5 * ex * ex)
+            r = (rs - math.log(max(rs, 1.0))) if rs > 3.0 else (1.0 + math.exp(rs - 1.0))
+            for _ in range(7):
+                dr = (r + math.log(r - 1.0) - rs) / (1.0 + 1.0 / (r - 1.0))
+                r -= dr
+                if abs(dr) < 1e-13 * r:
+                    break
+            return r
+
+        def _rhs(rs, y):
+            r = _r_from_rs(rs)
+            return [y[1], ((1.0 - 1.0 / r) * L / (r * r) - w * w) * y[0]]
+
+        sol = solve_ivp(_rhs, (rs_in, rs_out), [y0, dy0], method="DOP853", rtol=1e-8, atol=1e-10)
+        psi_f, dpsi_f = sol.y[0, -1], sol.y[1, -1]
+
+        def _asymp(sign: float):
+            c_list = [1.0 + 0j]
+            u, du, prev = 1.0 + 0j, 0.0 + 0j, 1.0
+            for k in range(26):
+                ck = c_list[-1]
+                ckm1 = c_list[-2] if k >= 1 else 0.0
+                ckp1 = ((k * (k + 1.0) - L) * ck - (k - 1.0) * (k + 1.0) * ckm1) / (sign * 2j * w * (k + 1.0))
+                term = ckp1 / (r_max ** (k + 1))
+                if k >= 3 and abs(term) > prev:
+                    break
+                c_list.append(ckp1)
+                u += term
+                du += -(k + 1) * term / r_max
+                prev = abs(term)
+                if prev < 1e-14:
+                    break
+            ph = complex(math.cos(sign * w * rs_out), math.sin(sign * w * rs_out))
+            return ph * u, ph * (sign * 1j * w * u + (1.0 - 1.0 / r_max) * du)
+
+        vp, dvp = _asymp(+1.0)
+        vm, dvm = _asymp(-1.0)
+        A_in = (vp * dpsi_f - psi_f * dvp) / (vp * dvm - vm * dvp)
+        return float(1.0 / (abs(A_in) ** 2))
+
+    ws_rw = np.geomspace(0.02, 2.5, 65)
+    Gam_rw = np.zeros_like(ws_rw)
+    for iw, wv in enumerate(ws_rw):
+        g_sum = 0.0
+        for ell in range(1, 8):
+            Tv = _rw_T_s1(float(wv), ell)
+            g_sum += 2.0 * (2 * ell + 1) * Tv
+            if Tv < 1e-8 and ell >= 2:
+                break
+        Gam_rw[iw] = g_sum
+
+    c1_low = ((Gam_rw[0] / (ws_rw[0] ** 4)) / (8.0 / 3.0) - 1.0) / ws_rw[0]
+    cs_rw = CubicSpline(np.log(ws_rw), np.log(Gam_rw))
+    w_chk = np.geomspace(1e-4, 4.0, 2000)
+    G_chk = np.where(
+        w_chk < ws_rw[0],
+        (8.0 / 3.0) * (w_chk ** 4) * (1.0 + c1_low * w_chk),
+        np.where(
+            w_chk <= ws_rw[-1],
+            np.exp(cs_rw(np.log(np.clip(w_chk, ws_rw[0], ws_rw[-1])))),
+            13.5 * (w_chk ** 2),
+        ),
+    )
+    alpha_gamma_rw = float(np.trapezoid(w_chk * G_chk / np.expm1(4.0 * math.pi * w_chk), w_chk) / (8.0 * math.pi))
+    hbar_keV_s = 6.582119569e-19
+    TH_const_keV_g = hbar_keV_s * (2.99792458e10 ** 3) / (8.0 * math.pi * 6.67430e-8)
+    me_keV = 510.99895
+    evap_sens["rw_greybody_validation"] = {
+        "alpha_gamma_rw": alpha_gamma_rw,
+        "alpha_gamma_Page1976_TableI": 3.3638e-5,
+        "rel_diff_vs_Page1976": (alpha_gamma_rw - 3.3638e-5) / 3.3638e-5,
+        "low_w_Gamma_over_w4_at_0p02": float(Gam_rw[0] / (ws_rw[0] ** 4)),
+        "analytic_low_w_limit_8_over_3": 8.0 / 3.0,
+        "epm_boltzmann_suppression": {
+            lbl_b: {"T_H_keV": TH_const_keV_g / Mg_b, "me_over_TH": me_keV / (TH_const_keV_g / Mg_b), "exp_minus_me_over_TH": math.exp(-me_keV / (TH_const_keV_g / Mg_b))}
+            for lbl_b, Mg_b in [("Mc_4e17_Msun", 4e-17 * M_SUN_G), ("Mc_1e16_Msun", 1e-16 * M_SUN_G), ("SPI_edge_4p28e17g", 4.277e17), ("SPI_unclip_5p62e17g", 5.615e17)]
+        },
+    }
+
+    def _d2N_dEdt_keV(E_keV: np.ndarray, M_g: float) -> np.ndarray:
+        x = np.asarray(E_keV, dtype=float) / (TH_const_keV_g / M_g)
+        w = x / (4.0 * math.pi)
+        G = np.where(
+            w < ws_rw[0],
+            (8.0 / 3.0) * (w ** 4) * (1.0 + c1_low * w),
+            np.where(
+                w <= ws_rw[-1],
+                np.exp(cs_rw(np.log(np.clip(w, ws_rw[0], ws_rw[-1])))),
+                13.5 * (w ** 2),
+            ),
+        )
+        expm1_x = np.where(x > 500.0, np.inf, np.expm1(np.minimum(x, 500.0)))
+        return G / (2.0 * math.pi * hbar_keV_s * expm1_x)
+
+    spi_bins_arr = np.loadtxt(DATA_DIG / "berteaud2022_spi_bins_51_8000keV.dat")
+    E0_spi, E1_spi = spi_bins_arr[:, 0], spi_bins_arr[:, 1]
+    sig_tot_spi = spi_bins_arr[:, 3]
+    mu_nfw_spi, sig_nfw_spi = spi_bins_arr[:, 4], spi_bins_arr[:, 5]
+
+    def _spi_bin_flux(M_g_arr: np.ndarray, D_val: float) -> np.ndarray:
+        mat = np.zeros((len(M_g_arr), len(E0_spi)))
+        for jb in range(len(E0_spi)):
+            Eg = np.geomspace(E0_spi[jb], E1_spi[jb], 14)
+            vals = np.array([_d2N_dEdt_keV(Eg, float(Mg)) for Mg in M_g_arr])
+            mat[:, jb] = (D_val / (4.0 * math.pi * M_g_arr)) * (np.trapezoid(vals, Eg, axis=1) / (E1_spi[jb] - E0_spi[jb]))
+        return mat
+
+    # (a) Physical Wien-cutoff continuation of Berteaud+22 above 5.615e17 g (f=1.504) across 51-8000 keV
+    xbu_w, ybu_w = curves["berteaud2022_integral_spi_unclipped"]
+    M_anch_w = float((10.0 ** xbu_w[-1]) * M_SUN_G)
+    f_anch_w = float(10.0 ** ybu_w[-1])
+    M_ext_w = np.geomspace(M_anch_w, 3.5e18, 45)[1:]
+    Phi_w_all = _spi_bin_flux(np.concatenate([[M_anch_w], M_ext_w]), D_val=0.2327)
+    f_sens_w = 1.96 / np.sqrt(np.sum((Phi_w_all / sig_tot_spi[None, :]) ** 2, axis=1))
+    f_ext_w = f_anch_w * (f_sens_w[1:] / f_sens_w[0])
+    lm_b22_wien = np.concatenate([xbu_w, np.log10(M_ext_w / M_SUN_G)])
+    lf_b22_wien = np.concatenate([ybu_w, np.log10(f_ext_w)])
+    b22_wien_curve = (lm_b22_wien, lf_b22_wien)
+    I_b22_wien = linear_integral_matrix(lm_ast, sig_ast, b22_wien_curve, n_u=801, n_sig=8.0)
+
+    # (b) Direct 22-bin spectral chi^2 convolution (Minkowski triangle-inequality audit) on production grid
+    # Normalized so at sigma=0 each mass has exact norm_2(v(M)) = 1 / f_b22_wien(M), while at sigma>0
+    # the 22-bin vector integral ||int psi(M) v(M) dlnM||_2 <= int psi(M) ||v(M)||_2 dlnM = I_linear(Mc, sigma).
+    log10M_q = np.linspace(math.log10(2.141e16), math.log10(3.5e18), 900)
+    M_q = 10.0 ** log10M_q
+    lnM_q = np.log(M_q)
+    Phi_q = _spi_bin_flux(M_q, D_val=0.2327)
+    f_wien_q = 10.0 ** np.interp(log10M_q - math.log10(M_SUN_G), lm_b22_wien, lf_b22_wien)
+    norm_Phi_q = np.sqrt(np.sum((Phi_q / sig_tot_spi[None, :]) ** 2, axis=1))
+    V_q = ((Phi_q / sig_tot_spi[None, :]) / norm_Phi_q[:, None]) / f_wien_q[:, None]
+    dln_q = np.diff(lnM_q)
+    tw_q = np.zeros_like(lnM_q)
+    tw_q[0] = 0.5 * dln_q[0]
+    tw_q[-1] = 0.5 * dln_q[-1]
+    tw_q[1:-1] = 0.5 * (dln_q[:-1] + dln_q[1:])
+    lnMc_ast_g = (lm_ast + math.log10(M_SUN_G)) * math.log(10.0)
+
+    I_b22_22bin = np.zeros_like(I_b22_wien)
+    I_b22_22bin[0, :] = I_b22_wien[0, :]
+    for i_s, sv in enumerate(sig_ast[1:], start=1):
+        z = (lnM_q[None, :] - lnMc_ast_g[:, None]) / sv
+        W = np.exp(-0.5 * z * z) / (math.sqrt(2.0 * math.pi) * sv)
+        V_ext = (W * tw_q[None, :]) @ V_q
+        I_b22_22bin[i_s, :] = np.sqrt(np.sum(V_ext * V_ext, axis=1))
+
+    # Summarize both Wien-linear and 22-bin Minkowski across A0, A1, A2
+    I_rest_no_spi = np.max(np.stack([I_ast[nm] for nm in shared_ast if nm != "berteaud2022_integral_spi"], axis=0), axis=0)
+
+    def _summarize_spi_alt(I_spi_mat: np.ndarray) -> dict:
+        out_alt = {}
+        for sc_a, tri_k in [("A0_no_surv", None), ("A1_tri2_3sig", "esser2025_tri2_3sigma"), ("A2_tri2_2sig", "esser2025_tri2_2sigma")]:
+            I_c = np.maximum(I_rest_no_spi, I_spi_mat)
+            if tri_k is not None:
+                I_c = np.maximum(I_c, I_ast[tri_k])
+            with np.errstate(divide="ignore"):
+                fm_c = np.where(I_c > 0, 1.0 / I_c, np.inf)
+            al_c = fm_c >= 1.0
+            mono_ok = np.where(al_c[0])[0]
+            any_ok = np.where(np.any(al_c, axis=0))[0]
+            al_lo = al_c & (lm_ast[None, :] < -15.2)
+            lo_s = np.where(np.any(al_lo, axis=1))[0]
+            i_pk16 = int(np.argmax(fm_c[:, j_1e16]))
+            out_alt[sc_a] = {
+                "total_area_dex_sig": float(al_c.sum() * 0.02 * 0.025),
+                "mono_lo_Msun": float(10.0 ** lm_ast[mono_ok[0]]),
+                "any_sigma_lo_Msun": float(10.0 ** lm_ast[any_ok[0]]),
+                "low_region_area_Mc_lt_6p3e16": float(al_lo.sum() * 0.02 * 0.025),
+                "low_region_max_sigma": float(sig_ast[lo_s[-1]]) if len(lo_s) else 0.0,
+                "Mc_1e16_peak_f": float(min(fm_c[i_pk16, j_1e16], 1e3)),
+                "Mc_1e16_sigma_at_peak": float(sig_ast[i_pk16]),
+                "Mc_2e16_peak_f": float(min(fm_c[:, j_2e16].max(), 1e3)),
+            }
+        return out_alt
+
+    evap_sens["spi_wien_physical_continuation"] = {
+        "anchor_M_g": M_anch_w,
+        "anchor_f": f_anch_w,
+        "f_phys_samples_g": {f"{Mt:.1e}g": float(10.0 ** np.interp(math.log10(Mt / M_SUN_G), lm_b22_wien, lf_b22_wien))
+                             for Mt in [6e17, 1e18, 1.5e18, 2e18, 3e18]},
+        "grid_summary_max": _summarize_spi_alt(I_b22_wien),
+    }
+
+    # Explicit Minkowski ratio table & sigma in [0, 10] check at Mc = 4e-17, 1e-16 Msun
+    mink_ratios = []
+    for Mc_m in [4e-17, 1e-16, 2.19e-16, 3e-16, 5.75e-16]:
+        lnMc_m = math.log(Mc_m * M_SUN_G)
+        for sv in [0.25, 0.50, 0.75, 1.00, 1.25]:
+            psi_m = np.exp(-0.5 * ((lnM_q - lnMc_m) / sv) ** 2) / (math.sqrt(2.0 * math.pi) * sv)
+            w_m = psi_m * tw_q
+            I_lin_m = float(np.sum(w_m / f_wien_q))
+            I_22_m = float(np.sqrt(np.sum((w_m @ V_q) ** 2)))
+            R_m = (I_lin_m / I_22_m) if I_22_m > 0 else 1.0
+            mink_ratios.append({"Mc_Msun": Mc_m, "sigma": sv, "f_linear_spi": 1.0 / I_lin_m, "f_22bin_spi": 1.0 / I_22_m, "R_Minkowski": R_m})
+
+    # High-sigma [0, 10] exclusion check for 22-bin SPI + rest at Mc = 1e-16 Msun (also saved for Figure 4c)
+    sig_16_fine = np.arange(0.0, 1.6 + 1e-9, 0.01)
+    sig_16_hi10 = np.concatenate([sig_16_fine, np.arange(1.65, 10.0 + 1e-9, 0.05)])
+    I_rest_16_hi = np.max(np.stack([
+        linear_integral_exact_endpoints(np.array([-16.0]), sig_16_hi10, curves[nm], n_u=801, n_sig=9.0)[:, 0]
+        for nm in shared_ast if nm != "berteaud2022_integral_spi"
+    ], axis=0), axis=0)
+    I_22_16_hi = np.zeros_like(sig_16_hi10)
+    I_22_16_hi[0] = 1.0 / (10.0 ** np.interp(-16.0, lm_b22_wien, lf_b22_wien))
+    ln16_g = math.log(1e-16 * M_SUN_G)
+    for k_s, sv in enumerate(sig_16_hi10[1:], start=1):
+        psi_s = np.exp(-0.5 * ((lnM_q - ln16_g) / sv) ** 2) / (math.sqrt(2.0 * math.pi) * sv)
+        I_22_16_hi[k_s] = float(np.sqrt(np.sum(((psi_s * tw_q) @ V_q) ** 2)))
+    fm_16_22bin_hi = 1.0 / np.maximum(I_rest_16_hi, I_22_16_hi)
+    i_pk16_hi = int(np.argmax(fm_16_22bin_hi))
+
+    # Sensitivity of 22-bin Minkowski audit to bin error weights (sig_tot vs sig_nfw) and quad/sum rules
+    I_rest_q2_nospi = np.sum(np.stack([I_ast[nm] ** 2 for nm in shared_ast if nm != "berteaud2022_integral_spi"], axis=0), axis=0)
+    I_rest_sum_nospi = np.sum(np.stack([I_ast[nm] for nm in shared_ast if nm != "berteaud2022_integral_spi"], axis=0), axis=0)
+    I_tri2_loc = I_ast["esser2025_tri2_2sigma"]
+    norm_Phi_nfw_q = np.sqrt(np.sum((Phi_q / sig_nfw_spi[None, :]) ** 2, axis=1))
+    V_nfw_q = ((Phi_q / sig_nfw_spi[None, :]) / norm_Phi_nfw_q[:, None]) / f_wien_q[:, None]
+    I_b22_22bin_nfw = np.zeros_like(I_b22_22bin)
+    I_b22_22bin_nfw[0, :] = I_b22_wien[0, :]
+    for i_s, sv in enumerate(sig_ast[1:], start=1):
+        z = (lnM_q[None, :] - lnMc_ast_g[:, None]) / sv
+        W = np.exp(-0.5 * z * z) / (math.sqrt(2.0 * math.pi) * sv)
+        V_ext_n = (W * tw_q[None, :]) @ V_nfw_q
+        I_b22_22bin_nfw[i_s, :] = np.sqrt(np.sum(V_ext_n * V_ext_n, axis=1))
+    mink_weight_rule_sens = {}
+    for wkey, I_m22 in [("sig_tot_Fig1", I_b22_22bin), ("sig_nfw_Fig2", I_b22_22bin_nfw)]:
+        mink_weight_rule_sens[wkey] = {}
+        for rkey, Ia0, Ia2 in [
+            ("max", np.maximum(I_rest_no_spi, I_m22), np.maximum(np.maximum(I_rest_no_spi, I_m22), I_tri2_loc)),
+            ("quad", np.sqrt(I_rest_q2_nospi + I_m22 ** 2), np.sqrt(I_rest_q2_nospi + I_m22 ** 2 + I_tri2_loc ** 2)),
+            ("sum", I_rest_sum_nospi + I_m22, I_rest_sum_nospi + I_m22 + I_tri2_loc),
+        ]:
+            mink_weight_rule_sens[wkey][rkey] = {
+                "A0_area": float((Ia0 <= 1.0).sum() * 0.02 * 0.025),
+                "A2_area": float((Ia2 <= 1.0).sum() * 0.02 * 0.025),
+                "A2_island1_area": float(((Ia2 <= 1.0) & (lm_ast[None, :] < -15.2)).sum() * 0.02 * 0.025),
+                "Mc_1e16_peak_f": float(1.0 / np.min(Ia0[:, j_1e16])),
+            }
+
+    evap_sens["spi_22bin_minkowski_audit"] = {
+        "grid_summary_max": _summarize_spi_alt(I_b22_22bin),
+        "weight_and_rule_sensitivity": mink_weight_rule_sens,
+        "Mc_1e16_sigma_0_to_10_22bin": {
+            "peak_f": float(fm_16_22bin_hi[i_pk16_hi]),
+            "sigma_at_peak": float(sig_16_hi10[i_pk16_hi]),
+            "f_at_sigma_0": float(fm_16_22bin_hi[0]),
+            "f_at_sigma_0p5": float(fm_16_22bin_hi[int(round(0.5 / 0.01))]),
+            "f_at_sigma_10": float(fm_16_22bin_hi[-1]),
+            "excluded_all_sigma_0_10": bool(np.all(fm_16_22bin_hi < 1.0)),
+        },
+        "minkowski_ratio_table": mink_ratios,
+    }
+
+    # (c) First-principles Fig. 2 right-panel NFW no-BG check (ROI |l|,|b| <= 47.5 deg, isotropic-subtracted D-factor)
+    kpc_cm = 3.085677581491367e21
+    ls_r = np.deg2rad(np.linspace(-47.25, 47.25, 95))
+    bs_r = np.deg2rad(np.linspace(-47.25, 47.25, 95))
+    LL_r, BB_r = np.meshgrid(ls_r, bs_r)
+    cth_r = np.cos(BB_r) * np.cos(LL_r)
+    s_los = np.linspace(0.05, 100.0, 400)[:, None, None]
+    r_gc = np.maximum(np.sqrt(8.122 ** 2 + s_los ** 2 - 2.0 * 8.122 * s_los * cth_r[None, :, :]), 0.01)
+    rho_nfw = 2.2e-24 / ((r_gc / 9.98) * (1.0 + r_gc / 9.98) ** 2)
+    los_col = np.trapezoid(rho_nfw, s_los[:, 0, 0], axis=0) * kpc_cm
+    dOm_r = np.cos(BB_r) * (math.radians(1.0) ** 2)
+    D_nfw_tot = float(np.sum(los_col * dOm_r))
+    D_nfw_isosub = float(np.sum((los_col - np.min(los_col)) * dOm_r))
+
+    M_nobg_g = np.geomspace(1.0e17, 5.0e17, 80)
+    Phi_nobg = _spi_bin_flux(M_nobg_g, D_val=D_nfw_isosub)
+    nfw_nobg_res = {"D_total_g_cm2": D_nfw_tot, "D_iso_sub_g_cm2": D_nfw_isosub, "crossings_f1": {}}
+    for dchi2_v, lbl_c in [(2.706, "1param_onesided_95pct_dchi2_2p71"), (3.841, "1param_twosided_95pct_dchi2_3p84"), (5.991, "2param_95pct_dchi2_5p99")]:
+        f_nb = np.zeros(len(M_nobg_g))
+        for im in range(len(M_nobg_g)):
+            pv = Phi_nobg[im]
+            aa = float(np.sum((pv / sig_nfw_spi) ** 2))
+            bb = float(np.sum(pv * mu_nfw_spi / (sig_nfw_spi ** 2)))
+            fh = max(0.0, bb / aa) if aa > 0 else 0.0
+            f_nb[im] = (fh + math.sqrt(dchi2_v / aa)) if fh > 0 else ((bb + math.sqrt(bb * bb + dchi2_v * aa)) / aa)
+        ic = int(np.where(f_nb <= 1.0)[0][-1])
+        mc1 = float(10.0 ** np.interp(0.0, np.log10([f_nb[ic], f_nb[ic + 1]]), np.log10([M_nobg_g[ic], M_nobg_g[ic + 1]])))
+        nfw_nobg_res["crossings_f1"][lbl_c] = {
+            "M_f1_g": mc1,
+            "M_f1_Msun": mc1 / M_SUN_G,
+            "f_at_2e17g": float(np.interp(2.0e17, M_nobg_g, f_nb)),
+        }
+
+    # Positive-residual 22-bin profile-chi2 extended-MF check (verifying R_prof >= 1 even when mu_nfw > 0)
+    Phi_nfw_q = Phi_q * (D_nfw_isosub / 0.2327)
+    def _prof_nfw(phi_vec: np.ndarray, dchi2: float = 5.991) -> float:
+        aa = float(np.sum((phi_vec / sig_nfw_spi) ** 2))
+        if aa <= 0.0:
+            return 1e30
+        bb = float(np.sum(phi_vec * mu_nfw_spi / (sig_nfw_spi ** 2)))
+        fh = max(0.0, bb / aa)
+        return (fh + math.sqrt(dchi2 / aa)) if fh > 0.0 else ((bb + math.sqrt(bb * bb + dchi2 * aa)) / aa)
+
+    inv_f_mono_prof = np.array([1.0 / _prof_nfw(Phi_nfw_q[i], 5.991) for i in range(len(M_q))])
+    prof_rows = []
+    min_R_prof = 1e9
+    for Mc_p in [1e-16, 1.3e-16, 2e-16]:
+        lnMc_p = math.log(Mc_p * M_SUN_G)
+        for sv_p in [0.0, 0.25, 0.50, 0.75, 1.00]:
+            if sv_p == 0.0:
+                im = int(np.argmin(np.abs(lnM_q - lnMc_p)))
+                f_mb_p = _prof_nfw(Phi_nfw_q[im], 5.991)
+                f_ln_p = float(1.0 / inv_f_mono_prof[im])
+            else:
+                w_p = np.exp(-0.5 * ((lnM_q - lnMc_p) / sv_p) ** 2) / (math.sqrt(2.0 * math.pi) * sv_p) * tw_q
+                f_mb_p = _prof_nfw(w_p @ Phi_nfw_q, 5.991)
+                f_ln_p = float(1.0 / np.sum(w_p * inv_f_mono_prof))
+            Rp = f_mb_p / f_ln_p
+            min_R_prof = min(min_R_prof, Rp)
+            prof_rows.append({"Mc_Msun": Mc_p, "sigma": sv_p, "f_prof22_2p95": f_mb_p, "f_lin": f_ln_p, "R_prof": Rp})
+    nfw_nobg_res["positive_residual_profile_chi2_extended_check"] = {
+        "min_R_prof_over_tested_points": min_R_prof,
+        "Mc_1e16_peak_f_prof22_2p95": max(r["f_prof22_2p95"] for r in prof_rows if r["Mc_Msun"] == 1e-16),
+        "rows": prof_rows,
+    }
+    evap_sens["spi_nfw_nobg_first_principles"] = nfw_nobg_res
+
+    # Exact Regge-Wheeler low-mass SPI primary-photon turnover check (1e15 - 2.14e16 g)
+    xb_lo, yb_lo = curves["berteaud2022_integral_spi"]
+    M_b0_g = float((10.0 ** xb_lo[0]) * M_SUN_G)
+    f_b0_v = float(10.0 ** yb_lo[0])
+    M_lo_rw = np.geomspace(1.0e15, M_b0_g, 40)
+    Phi_lo_rw = _spi_bin_flux(M_lo_rw, D_val=0.2327)
+    f_sens_lo_rw = 1.96 / np.sqrt(np.sum((Phi_lo_rw / sig_tot_spi[None, :]) ** 2, axis=1))
+    f_lo_ext_rw = f_b0_v * (f_sens_lo_rw[:-1] / f_sens_lo_rw[-1])
+    b22_rw_lo_curve = (np.concatenate([np.log10(M_lo_rw[:-1] / M_SUN_G), xb_lo]), np.concatenate([np.log10(f_lo_ext_rw), yb_lo]))
+    I_b22_rw_lo = linear_integral_matrix(lm_ast, sig_ast, b22_rw_lo_curve, n_u=801, n_sig=8.0)
+    I_a0_rwlo = np.maximum(I_rest_no_spi, I_b22_rw_lo)
+    I_a2_rwlo = np.maximum(I_a0_rwlo, I_tri2_loc)
+    evap_sens["low_mass_tail_check"]["exact_rw_low_mass_turnover_1e15_to_2p14e16g"] = {
+        "asymptotic_slope_1e15_to_2p5e15g": float((math.log(f_lo_ext_rw[10]) - math.log(f_lo_ext_rw[0])) / (math.log(M_lo_rw[10]) - math.log(M_lo_rw[0]))),
+        "min_f_SPI_prim": float(np.min(f_lo_ext_rw)),
+        "M_at_min_f_g": float(M_lo_rw[int(np.argmin(f_lo_ext_rw))]),
+        "A0_area_orig": float((np.maximum(I_rest_no_spi, I_ast["berteaud2022_integral_spi"]) <= 1.0).sum() * 0.02 * 0.025),
+        "A0_area_rw_turnover": float((I_a0_rwlo <= 1.0).sum() * 0.02 * 0.025),
+        "A2_area_orig": float((np.maximum(np.maximum(I_rest_no_spi, I_ast["berteaud2022_integral_spi"]), I_tri2_loc) <= 1.0).sum() * 0.02 * 0.025),
+        "A2_area_rw_turnover": float((I_a2_rwlo <= 1.0).sum() * 0.02 * 0.025),
+    }
+
+    # Saddle-point dominant-mass decomposition along key asteroid-window boundary segments
+    z_sd, w_sd = build_u_grid(1201, 9.0)
+    saddle_rows = []
+    for desc_s, cname_s, Mc_s, sig_s in [
+        ("Primary SPI at Mc=1e-16, sig=0.5", "berteaud2022_integral_spi", 1e-16, 0.5),
+        ("Primary SPI at Island1 edge (3e-16, 0.8)", "berteaud2022_integral_spi", 3e-16, 0.8),
+        ("Iguaz+21 at Island1 peak (5.75e-16, 1.1)", "iguaz2021_cxb_fPs1_noBG", 5.75e-16, 1.1),
+        ("EGR at asteroid apex (5.75e-13, 2.4)", "EGR", 5.75e-13, 2.4),
+        ("SUB at asteroid apex (5.75e-13, 2.4)", "SUB", 5.75e-13, 2.4),
+        ("TriII 2sig FigE1 at (2e-14, 1.85)", "tri2_2sig_figE1_1e22g", 2e-14, 1.85),
+    ]:
+        lm_s = math.log10(Mc_s) + (sig_s / math.log(10.0)) * z_sd
+        c_s = inv_fmax_on_grid(lm_s, curves[cname_s]) * w_sd
+        tot_s = float(np.sum(c_s))
+        cdf_s = np.cumsum(c_s) / max(tot_s, 1e-30)
+        saddle_rows.append({
+            "segment": desc_s, "constraint": cname_s, "Mc_Msun": Mc_s, "sigma": sig_s, "I_val": tot_s,
+            "M_dom_median_g": float((10.0 ** float(np.interp(0.50, cdf_s, lm_s))) * M_SUN_G),
+            "M_dom_68pct_g": [float((10.0 ** float(np.interp(0.16, cdf_s, lm_s))) * M_SUN_G),
+                              float((10.0 ** float(np.interp(0.84, cdf_s, lm_s))) * M_SUN_G)],
+        })
+    evap_sens["boundary_saddle_point_mass_decomposition"] = saddle_rows
+
+    # (d) Quantitative cross-check against Carr et al. (2026, arXiv:2601.06024 Fig. LN) & Gorton & Green (2024, arXiv:2403.03839)
+    fm_a0_cur, _, _ = combine_integrals(I_ast, ast_sets["A0_no_surv"], "max")
+    fm_pre_cur, _, _ = combine_integrals(I_ast, ast_sets["A0_pre2026"], "max")
+    i_sp = int(np.where(np.any(fm_pre_cur >= 1.0, axis=1))[0][-1])
+    js_sp = np.where(fm_pre_cur[i_sp] >= 1.0)[0]
+    Mc_sp = float(10.0 ** lm_ast[js_sp[len(js_sp) // 2]])
+    sig_sp = float(sig_ast[i_sp])
+    gg24_slices = {}
+    for sv_g in [0.35, 0.70, 1.00, 1.80]:
+        ir = int(np.argmin(np.abs(sig_ast - sv_g)))
+        ok_g = np.where(fm_a0_cur[ir] >= 1.0)[0]
+        mc_lo, mc_hi = float(10.0 ** lm_ast[ok_g[0]]), float(10.0 ** lm_ast[ok_g[-1]])
+        gg24_slices[f"sigma_{sv_g:.2f}"] = {
+            "Mc_range_Msun": [mc_lo, mc_hi],
+            "m_peak_range_g": [mc_lo * math.exp(-sv_g * sv_g) * M_SUN_G, mc_hi * math.exp(-sv_g * sv_g) * M_SUN_G],
+        }
+    evap_sens["prior_literature_crosscheck"] = {
+        "Carr2026_LN_pre2026_peak": {
+            "sigma_max": sig_sp,
+            "Mc_Msun": Mc_sp,
+            "M_num_mean_Msun": Mc_sp * math.exp(-0.5 * sig_sp * sig_sp),
+            "M_peak_Msun": Mc_sp * math.exp(-sig_sp * sig_sp),
+        },
+        "GortonGreen2024_mpeak_slices_primary_A0": gg24_slices,
+    }
+    print(f"  RW alpha_gamma={alpha_gamma_rw:.6e} (Page 1976 rel={(alpha_gamma_rw-3.3638e-5)/3.3638e-5:+.4e}), Wien A0={evap_sens['spi_wien_physical_continuation']['grid_summary_max']['A0_no_surv']['total_area_dex_sig']:.4f}, 22-bin A0={evap_sens['spi_22bin_minkowski_audit']['grid_summary_max']['A0_no_surv']['total_area_dex_sig']:.4f}, 22-bin Mc=1e-16 peak={evap_sens['spi_22bin_minkowski_audit']['Mc_1e16_sigma_0_to_10_22bin']['peak_f']:.3f}")
+
+    (OUT / "evaporation_edge_sensitivity.json").write_text(json.dumps(evap_sens, indent=2))
+    print("  Saved evaporation_edge_sensitivity.json")
+    print(f"  Primary A0: mono_lo={evap_sens['baseline_matrix']['primary_spi_Fig3_f1_plus_iguaz21']['A0_no_surv']['max']['mono_lo_Msun']:.3e} Msun, area={evap_sens['baseline_matrix']['primary_spi_Fig3_f1_plus_iguaz21']['A0_no_surv']['max']['total_area_dex_sig']:.4f}, Mc=1e-16 peak_f={evap_sens['exact_Mc_scans']['primary_spi_Fig3_f1_plus_iguaz21']['Mc_1e16']['peak_f']:.4f}")
+    print(f"  Primary A2: area={evap_sens['baseline_matrix']['primary_spi_Fig3_f1_plus_iguaz21']['A2_tri2_2sig']['max']['total_area_dex_sig']:.4f}, islands={evap_sens['baseline_matrix']['primary_spi_Fig3_f1_plus_iguaz21']['A2_tri2_2sig']['max']['island_areas_8conn']}")
 
     # 6. Explicit Convergence Tables (including ONE STEP FINER than relied-upon production!)
     print("\n[7] Convergence Tables:")
@@ -1326,10 +1955,13 @@ def main():
         if abs(dlm - 0.01) < 1e-9:
             fine_shared_cache = (lm_g, sg_g, {nm: Id[nm] for nm in shared_ast})
         fm, idom, _ = combine_integrals(Id, nms_a2, "max")
+        fm0_g, _, _ = combine_integrals(Id, shared_ast, "max")
         s_all = summarize_window(lm_g, sg_g, fm, idom, nms_a2, -18.0, -10.0)
         area = float(np.sum(fm >= 1.0) * dlm * ds)
-        conv["grid_resolution_asteroid_A2"].append({"dlog10Mc": dlm, "dsigma": ds, "n_pts": int(len(lm_g)*len(sg_g)), "max_sigma_f1": s_all["max_sigma_for_f1"], "area_log10Mc_x_sigma": area})
-        print(f"  Grid (dlogM={dlm:.3f}, dsig={ds:.4f}): max_sig={s_all['max_sigma_for_f1']}, area={area:.5f}")
+        area_a0_g = float(np.sum(fm0_g >= 1.0) * dlm * ds)
+        area_isl1_g = float(np.sum((fm >= 1.0) & (lm_g[None, :] < -15.2)) * dlm * ds)
+        conv["grid_resolution_asteroid_A2"].append({"dlog10Mc": dlm, "dsigma": ds, "n_pts": int(len(lm_g)*len(sg_g)), "max_sigma_f1": s_all["max_sigma_for_f1"], "area_log10Mc_x_sigma": area, "area_A0_log10Mc_x_sigma": area_a0_g, "area_A2_isl1_log10Mc_x_sigma": area_isl1_g})
+        print(f"  Grid (dlogM={dlm:.3f}, dsig={ds:.4f}): max_sig={s_all['max_sigma_for_f1']}, area={area:.5f} (A0={area_a0_g:.5f}, isl1={area_isl1_g:.5f})")
 
     # 6b-2. Grid convergence (production vs 1 step finer) across ALL 16 Tri II edge variants (reusing cached shared_ast)
     lm_fine_g, sg_fine_g, Id_sh_fine = fine_shared_cache
@@ -1410,6 +2042,9 @@ def main():
 
     # Save compact compressed numpy arrays for plotting & independent verification
     fm_a0, _, _ = combine_integrals(I_ast, ast_sets["A0_no_surv"], "max")
+    fm_a0_leot, _, _ = combine_integrals(I_ast, ast_sets["A0_leot_only"], "max")
+    fm_a0_nobg, _, _ = combine_integrals(I_ast, ast_sets["A0_noBG_iguaz21"], "max")
+    fm_a0_spi, _, _ = combine_integrals(I_ast, ast_sets["A0_spi_only"], "max")
     fm_a1, _, _ = combine_integrals(I_ast, ast_sets["A1_tri2_3sig"], "max")
     fm_a1_h20, _, _ = combine_integrals(I_ast, ast_sets["A1_tri2_3sig_hold1e20g"], "max")
     fm_a1_e20, _, _ = combine_integrals(I_ast, ast_sets["A1_tri2_3sig_figE1_1e20g"], "max")
@@ -1417,6 +2052,9 @@ def main():
     fm_a1_17, _, _ = combine_integrals(I_ast, ast_sets["A1_tri2_3sig_ext1e17g"], "max")
     fm_a1_17_e22, _, _ = combine_integrals(I_ast, ast_sets["A1_tri2_3sig_ext1e17g_figE1_1e22g"], "max")
     fm_a2, _, _ = combine_integrals(I_ast, ast_sets["A2_tri2_2sig"], "max")
+    fm_a2_leot, _, _ = combine_integrals(I_ast, shared_ast_leot + ["esser2025_tri2_2sigma"], "max")
+    fm_a2_nobg, _, _ = combine_integrals(I_ast, shared_ast_leot + ["iguaz2021_cxb_fPs1_noBG", "laha2020_integral", "esser2025_tri2_2sigma"], "max")
+    fm_a2_uncl, _, _ = combine_integrals(I_ast, shared_ast_leot + ["berteaud2022_integral_spi_unclipped", "iguaz2021_cxb_fPs1_noBG", "esser2025_tri2_2sigma"], "max")
     fm_a2_h20, _, _ = combine_integrals(I_ast, ast_sets["A2_tri2_2sig_hold1e20g"], "max")
     fm_a2_e20, _, _ = combine_integrals(I_ast, ast_sets["A2_tri2_2sig_figE1_1e20g"], "max")
     fm_a2_e22, _, _ = combine_integrals(I_ast, ast_sets["A2_tri2_2sig_figE1_1e22g"], "max")
@@ -1431,13 +2069,18 @@ def main():
     np.savez_compressed(
         OUT / "atlas_grids.npz",
         lm_ast=lm_ast, sig_ast=sig_ast,
-        fmax_A0_pre2026=fm_ap, fmax_A0=fm_a0,
+        fmax_A0_pre2026=fm_ap, fmax_A0_leot_only=fm_a0_leot, fmax_A0_noBG_iguaz21=fm_a0_nobg,
+        fmax_A0_spi_only=fm_a0_spi, fmax_A0=fm_a0,
         fmax_A1=fm_a1, fmax_A1_hold1e20g=fm_a1_h20, fmax_A1_figE1_1e20g=fm_a1_e20,
         fmax_A1_figE1_1e22g=fm_a1_e22, fmax_A1_ext1e17g=fm_a1_17, fmax_A1_ext1e17g_figE1_1e22g=fm_a1_17_e22,
-        fmax_A2=fm_a2, fmax_A2_hold1e20g=fm_a2_h20, fmax_A2_figE1_1e20g=fm_a2_e20,
+        fmax_A2=fm_a2, fmax_A2_leot_only=fm_a2_leot, fmax_A2_noBG_iguaz21=fm_a2_nobg,
+        fmax_A2_spi_unclipped=fm_a2_uncl,
+        fmax_A2_hold1e20g=fm_a2_h20, fmax_A2_figE1_1e20g=fm_a2_e20,
         fmax_A2_figE1_1e22g=fm_a2_e22, fmax_A2_ext1e17g=fm_a2_17, fmax_A2_ext1e17g_figE1_1e22g=fm_a2_17_e22,
         lm_st=lm_st_g, sig_st=sig_st_g,
         fmax_B0=fm_b0, fmax_B1=fm_b1, fmax_B2=fm_b2, fmax_B2_noDyn=fm_b2n, fmax_B2_noGW_noDyn=fm_b2ng,
+        lm_b22_wien=lm_b22_wien, lf_b22_wien=lf_b22_wien,
+        sig_16_fine=sig_16_fine, fmax_Mc1e16_22bin_fine=fm_16_22bin_hi[:len(sig_16_fine)],
     )
     print(f"\nDONE in {time.time() - t0:.1f} s! Outputs saved to {OUT}/")
 
