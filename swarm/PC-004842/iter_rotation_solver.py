@@ -364,11 +364,13 @@ class SolverParams:
     # Smoothness & ExB shear quench
     w_stiff: float = 0.6         # Softplus width for critical gradient
     alpha_E: float = 1.0         # Waltz quench rule coefficient (typically 0.5..1.5)
-    gamma_lin_csa: float = 0.17  # Dominant mode growth rate in c_s/a (2511.03336 Sec. 8: 0.17 EM, 0.28 ES, ~0.045 low-ky)
+    gamma_lin_csa: float = 0.17  # Dominant mode growth rate in c_s/a (2511.03336 Sec. IX: 0.17 EM, 0.28 ES, ~0.045 low-ky)
     quench_power: float = 1.0    # Quench exponent in (softplus(gamma - alpha_E*gamma_E)/gamma)^p
     quench_floor: float = 0.20   # Residual neoclassical/high-k floor fraction
     w_quench: float = 0.15       # Softplus width relative to gamma_lin
-    # Optional prescribed rotation override (for exact 2511.03336 & 2512.23682 comparisons)
+    quench_kind: str = "linear"  # "linear" (Waltz), "lorentz_quad" 1/(1+(aE*gE/g)^2), or "cutoff_quad" softplus(1-(aE*gE/g)^2)
+    f_low_D: float = 0.0         # Optional two-scale particle test: fraction of D_n quenched while V_n stays unquenched
+    # Optional prescribed rotation override (for exact 2511.03336, 2512.23682 & Chrystal 2020 comparisons)
     prescribed_Omega: str = ""   # "", "qlk", "chrystal", "zero", "rigid_10", "rigid_20", "rigid_30", "mult_10", "mult_20", "mult_30"
     use_flat_q: bool = False
     # Numerical controls
@@ -390,6 +392,26 @@ def compute_gamma_E_csa(rho, Omega, q, Te_keV, a_max, R0, cal_factor=1.0):
     cs = np.sqrt(np.maximum(Te_keV, 0.1) * KEV / M_DT)
     cs_over_a = cs / a_max
     return cal_factor * (rho / np.maximum(q, 0.5)) * np.abs(dOm) / cs_over_a
+
+
+def compute_omega_dia_pol(g, Ti_keV, ne_m3, k_neo=1.17, use_flat_q=False):
+    """
+    Non-toroidal radial-force-balance contribution to Omega_ExB = E_r / (R B_theta):
+      Omega_dia+pol = (1/(e n_i)) dp_i/dpsi - (v_{theta,neo} B_phi)/(R B_theta)
+                    = (1/e) * [ (T_i/n_i) dn_i/drho + (1 - k_neo) dT_i/drho ] / (dpsi/drho),
+    with dpsi/drho = kappa * a_max^2 * rho * B0 / q (reducing to r B0 / q = R B_theta in the cylindrical limit),
+    and Kim-Diamond-Groebner (1991) banana-regime neoclassical coefficient k_neo = +1.17 (k_neo = 0 for pure diamagnetic).
+    """
+    rho, kap, a_max = g["rho"], g["kap"], g["a_max"]
+    q = g["q_flat"] if use_flat_q else g["q_full"]
+    ni = g["f_DT"] * np.maximum(ne_m3, 1e18)
+    dpsi_drho = kap * (a_max**2) * rho * B0_ITER / np.maximum(q, 0.5)
+    dni = np.gradient(ni, rho)
+    dTi = np.gradient(np.maximum(Ti_keV, 0.2), rho)
+    term_V = 1.0e3 * ((np.maximum(Ti_keV, 0.2) / ni) * dni + (1.0 - k_neo) * dTi)
+    om_dp = term_V / np.maximum(dpsi_drho, 1e-12)
+    om_dp[:3] = om_dp[3]
+    return om_dp
 
 
 def residual_stress_torque_density(g, tau_res_Nm, shape="mid_core"):
@@ -431,28 +453,42 @@ def residual_stress_profile(g, tau_res_Nm, shape="mid_core"):
     return -T_res_enc / np.maximum(Vp, 1e-30)
 
 
-def eval_spectrum_quench(gE_arr, ky, gamma, ky0=0.20, alpha_E=1.0, w_quench=0.15, quench_floor=0.20):
+def eval_spectrum_quench(gE_arr, ky, gamma, ky0=0.20, alpha_E=1.0, w_quench=0.15,
+                         quench_floor=0.20, weights=None, quench_kind="linear"):
     """
-    Mode-by-mode mixing-length ExB-shear quench factor over an ion-scale linear spectrum gamma(ky):
-      F_E^spec(gE) = f_min + (1 - f_min) * sum[W(ky) * softplus(gamma(ky) - alpha_E*gE, w_q*gamma(ky))]
-                                           / sum[W(ky) * softplus(gamma(ky), w_q*gamma(ky))]
-    with mixing-length weight W(ky) = dky / (ky^2 + ky0^2). Normalized identically to 1 at gE=0.
+    Mode-by-mode ExB-shear quench factor over an ion-scale linear spectrum gamma(ky).
+    Uses mixing-length weight W(ky) = dky / (ky^2 + ky0^2) when weights is None, or explicit
+    nonlinear flux weights (e.g. Fig. 12 Q_i(ky) from arXiv:2511.03336) when weights is given.
+    Normalized identically to 1 at gE=0.
     """
     ky_a = np.asarray(ky, dtype=float)
     gam_a = np.asarray(gamma, dtype=float)
-    dky = np.gradient(ky_a)
-    W = dky / (ky_a**2 + ky0**2)
+    if weights is not None:
+        W = np.asarray(weights, dtype=float)
+    else:
+        dky = np.gradient(ky_a)
+        W = dky / (ky_a**2 + ky0**2)
     g_2d = gam_a[None, :]
     gE_2d = np.asarray(gE_arr, dtype=float)[:, None]
-    g_eff = softplus(g_2d - alpha_E * gE_2d, w_quench * g_2d)
-    g_eff0 = softplus(g_2d, w_quench * g_2d)
-    num = np.sum(W[None, :] * g_eff, axis=1)
-    den = np.sum(W[None, :] * g_eff0, axis=1)
+    if quench_kind == "lorentz_quad":
+        ratio = 1.0 / (1.0 + (alpha_E * gE_2d / np.maximum(g_2d, 1e-12)) ** 2)
+        num = np.sum(W[None, :] * ratio, axis=1)
+        den = np.sum(W)
+    elif quench_kind == "cutoff_quad":
+        x2 = (alpha_E * gE_2d / np.maximum(g_2d, 1e-12)) ** 2
+        num = np.sum(W[None, :] * softplus(1.0 - x2, w_quench), axis=1)
+        den = np.sum(W) * softplus(1.0, w_quench)
+    else:
+        g_eff = softplus(g_2d - alpha_E * gE_2d, w_quench * g_2d)
+        g_eff0 = softplus(g_2d, w_quench * g_2d)
+        num = np.sum(W[None, :] * g_eff, axis=1)
+        den = np.sum(W[None, :] * g_eff0, axis=1)
     return quench_floor + (1.0 - quench_floor) * (num / np.maximum(den, 1e-30))
 
 
 def eval_chi_and_D(g, Ti, Te, ne, Omega, params: SolverParams, cal_gE=2.15,
-                   spec_quench=None, gamma_lin_profile=None):
+                   spec_quench=None, gamma_lin_profile=None,
+                   include_dia_Er: bool = False, k_neo_pol: float = 1.17):
     """Smooth stiff critical-gradient diffusivities + smooth ExB shear quench (single-gamma, radial, or multi-ky)."""
     rho, R0, a_max = g["rho"], g["R0"], g["a_max"]
     q = g["q_flat"] if params.use_flat_q else g["q_full"]
@@ -470,35 +506,52 @@ def eval_chi_and_D(g, Ti, Te, ne, Omega, params: SolverParams, cal_gE=2.15,
     chi_gb = (rho_s**2) * (cs / a_max)  # ~ 0.1..1.2 m^2/s in ITER core
 
     # Smooth ExB shear quench factor (C^infty everywhere, zero hard kink!)
-    gE_csa = compute_gamma_E_csa(rho, Omega, q, Te, a_max, R0, cal_factor=cal_gE)
+    Om_ExB = Omega + compute_omega_dia_pol(g, Ti, ne, k_neo=k_neo_pol, use_flat_q=params.use_flat_q) if include_dia_Er else Omega
+    gE_csa = compute_gamma_E_csa(rho, Om_ExB, q, Te, a_max, R0, cal_factor=cal_gE)
     if spec_quench is not None:
         F_E = eval_spectrum_quench(
             gE_csa, spec_quench["ky"], spec_quench["gamma"],
             ky0=spec_quench.get("ky0", 0.20), alpha_E=params.alpha_E,
             w_quench=params.w_quench, quench_floor=params.quench_floor,
+            weights=spec_quench.get("weights", None),
+            quench_kind=spec_quench.get("quench_kind", params.quench_kind),
         )
     else:
         g_lin = gamma_lin_profile if gamma_lin_profile is not None else params.gamma_lin_csa
-        g_eff_ratio = softplus(g_lin - params.alpha_E * gE_csa, params.w_quench * g_lin) / g_lin
-        F_E = params.quench_floor + (1.0 - params.quench_floor) * (np.minimum(g_eff_ratio, 1.5) ** params.quench_power)
-        # Normalize so F_E <= 1 at gE=0 (softplus(g, w*g)/g = 1 + w*log(1+exp(-1/w)) ~ 1.00019)
-        F_E0 = params.quench_floor + (1.0 - params.quench_floor) * ((softplus(g_lin, params.w_quench * g_lin) / g_lin) ** params.quench_power)
-        F_E = F_E / F_E0
+        if params.quench_kind == "lorentz_quad":
+            x = params.alpha_E * gE_csa / g_lin
+            F_E = params.quench_floor + (1.0 - params.quench_floor) / (1.0 + x**2)
+        elif params.quench_kind == "cutoff_quad":
+            x2 = (params.alpha_E * gE_csa / g_lin) ** 2
+            F_E = params.quench_floor + (1.0 - params.quench_floor) * (softplus(1.0 - x2, params.w_quench) / softplus(1.0, params.w_quench))
+        else:
+            g_eff_ratio = softplus(g_lin - params.alpha_E * gE_csa, params.w_quench * g_lin) / g_lin
+            F_E = params.quench_floor + (1.0 - params.quench_floor) * (np.minimum(g_eff_ratio, 1.5) ** params.quench_power)
+            # Normalize so F_E <= 1 at gE=0 (softplus(g, w*g)/g = 1 + w*log(1+exp(-1/w)) ~ 1.00019)
+            F_E0 = params.quench_floor + (1.0 - params.quench_floor) * ((softplus(g_lin, params.w_quench * g_lin) / g_lin) ** params.quench_power)
+            F_E = F_E / F_E0
 
     # Neoclassical floor (small ion thermal ~0.04-0.12 m^2/s)
     chi_neo = 0.08 * (Te / 10.0) ** (-0.5) * (q / 1.5) ** 2
-    chi_i = chi_neo + F_E * chi_gb * (params.chi_i0 + params.chi_is * softplus(RLTi - params.kappa_ci, params.w_stiff))
-    chi_e = 0.02 + F_E * chi_gb * (params.chi_e0 + params.chi_es * softplus(RLTe - params.kappa_ce, params.w_stiff))
+    chi_i_unq = chi_neo + chi_gb * (params.chi_i0 + params.chi_is * softplus(RLTi - params.kappa_ci, params.w_stiff))
+    chi_e_unq = 0.02 + chi_gb * (params.chi_e0 + params.chi_es * softplus(RLTe - params.kappa_ce, params.w_stiff))
+    chi_i = chi_neo + F_E * (chi_i_unq - chi_neo)
+    chi_e = 0.02 + F_E * (chi_e_unq - 0.02)
     # Cap only far outside physical range for numerical hygiene
     chi_i = np.clip(chi_i, 0.03, 50.0)
     chi_e = np.clip(chi_e, 0.02, 50.0)
-    D_n = np.clip(params.D_fac * 0.5 * (chi_i + chi_e), 0.02, 20.0)
-    V_n = -params.C_n * D_n / R0
+    if params.f_low_D > 0.0:
+        D_unq = np.clip(params.D_fac * 0.5 * (np.clip(chi_i_unq, 0.03, 50.0) + np.clip(chi_e_unq, 0.02, 50.0)), 0.02, 20.0)
+        D_n = np.clip(D_unq * ((1.0 - params.f_low_D) + params.f_low_D * F_E), 0.02, 20.0)
+        V_n = -params.C_n * D_unq / R0
+    else:
+        D_n = np.clip(params.D_fac * 0.5 * (chi_i + chi_e), 0.02, 20.0)
+        V_n = -params.C_n * D_n / R0
     return chi_i, chi_e, D_n, V_n, F_E, gE_csa, RLTi, RLTe, RLne
 
 
 def get_prescribed_omega(g, mode: str, pub):
-    """Exact prescribed profiles from 2511.03336 and 2512.23682."""
+    """Exact prescribed profiles from 2511.03336, 2512.23682, and Chrystal et al. (2020)."""
     rho = g["rho"]
     if mode == "qlk":
         return g["Om_qlk_ref"].copy()
@@ -506,6 +559,19 @@ def get_prescribed_omega(g, mode: str, pub):
         return g["Om_chr_ref"].copy()
     if mode == "zero":
         return np.zeros_like(rho)
+    if mode in ("chrystal_sat0", "chrystal_sat1", "chrystal_sat1_noint",
+                "chrystal_sat0_in06", "chrystal_sat1_in06",
+                "chrystal_sat0_out06", "chrystal_sat1_out06"):
+        ch_om = pub["Chrystal_2020_NF60_036003"]["fig8_profiles"]["omega_krad"]
+        key = "SAT0_w_Rot" if "sat0" in mode else ("SAT1_wo_IntRot" if "noint" in mode else "SAT1_w_Rot")
+        om = np.interp(rho, ch_om[key]["rho"], np.array(ch_om[key]["val"]) * 1e3)
+        if mode.endswith("_in06"):
+            om6 = float(np.interp(0.60, rho, om))
+            return np.where(rho <= 0.60, om, om6)
+        if mode.endswith("_out06"):
+            om6 = float(np.interp(0.60, rho, om))
+            return np.where(rho >= 0.60, om, om6)
+        return om
     if mode.startswith("mult_"):
         amp = float(mode.split("_")[1]) / 20.0
         r20 = pub["arXiv_2512_23682"]["rotation_profiles_krad_s"]["20_krad"]
@@ -518,12 +584,16 @@ def get_prescribed_omega(g, mode: str, pub):
 
 def solve_coupled(geom_data: ITERGeometryAndData, params: SolverParams, cal_gE=2.15,
                   mom_solver: str = "if", init_mode: str = "default", grid_override=None,
-                  spec_quench=None, gamma_lin_profile=None):
+                  spec_quench=None, gamma_lin_profile=None, Pr_profile=None, Cp_mode: str = "const",
+                  include_dia_Er: bool = False, k_neo_pol: float = 1.17, Pr_shear_cfb: float = 0.0):
     """
     Solve coupled 1D (T_i, T_e, n_e, Omega_phi) steady state to residual < params.tol.
       - mom_solver: 'if' (exact integrating factor, default) or 'fvm' (Scharfetter-Gummel FVM)
       - init_mode: 'default' (QLK baseline), 'cold' (0.5x T, Omega=0), or 'hot' (1.8x T, Omega=50 krad/s)
       - grid_override: optional pre-evaluated geometry dict for PCHIP/Miller/inertia robustness checks
+      - Pr_profile / Cp_mode: optional radially varying Pr(rho) and C_p(rho) checks (e.g. Zimmermann 2023 ad0489)
+      - include_dia_Er / k_neo_pol: optional radial force balance (diamagnetic + banana-regime neoclassical poloidal E_r)
+      - Pr_shear_cfb: optional nonlinear ExB-shear momentum feedback Pr(gE) = Pr*(0.15 + 0.85/(1 + c_fb*(gE/g_lin)^2))
     """
     g = grid_override if grid_override is not None else geom_data.eval_grid(params.N_rho)
     rho, Vp, dr, grad1, grad2, S_area, R2_avg, R0 = (
@@ -565,6 +635,7 @@ def solve_coupled(geom_data: ITERGeometryAndData, params: SolverParams, cal_gE=2
         chi_i, chi_e, D_n, V_n, F_E, gE_csa, RLTi, RLTe, RLne = eval_chi_and_D(
             g, Ti, Te, ne, Omega, params, cal_gE=cal_gE,
             spec_quench=spec_quench, gamma_lin_profile=gamma_lin_profile,
+            include_dia_Er=include_dia_Er, k_neo_pol=k_neo_pol,
         )
 
         # Fusion alpha power (50-50 D-T)
@@ -593,11 +664,21 @@ def solve_coupled(geom_data: ITERGeometryAndData, params: SolverParams, cal_gE=2
         Te_new = np.clip(Te_new, 0.5 * g["Te_ped"], 60.0)
 
         # Toroidal angular momentum solve (integrating factor or conservative FVM cross-check)
+        Pr_eff = Pr_profile if Pr_profile is not None else params.Pr
+        if Pr_shear_cfb > 0.0:
+            g_ref = gamma_lin_profile if gamma_lin_profile is not None else params.gamma_lin_csa
+            Pr_eff = Pr_eff * (0.15 + 0.85 / (1.0 + Pr_shear_cfb * (gE_csa / g_ref) ** 2))
+        if Cp_mode == "ad0489_RLn":
+            Cp_eff = np.clip(0.85 * RLne - 0.20, 0.5, 5.0)
+        elif Cp_mode == "ad0489_outer":
+            Cp_eff = 0.8 + 3.2 * (rho / RHO_PED) ** 3
+        else:
+            Cp_eff = params.C_pinch
         if params.prescribed_Omega:
             Om_new = Omega
         else:
-            chi_phi = np.maximum(params.Pr * chi_i, 0.005)
-            V_c = -params.C_pinch * chi_phi / R0
+            chi_phi = np.maximum(Pr_eff * chi_i, 0.005)
+            V_c = -Cp_eff * chi_phi / R0
             if mom_solver == "if":
                 Om_new = solve_momentum_integrating_factor(
                     rho, Vp, M_DT, ni_use, np.ones_like(rho), R2_grad2, R2_grad1,
@@ -634,6 +715,7 @@ def solve_coupled(geom_data: ITERGeometryAndData, params: SolverParams, cal_gE=2
     chi_i, chi_e, D_n, V_n, F_E, gE_csa, RLTi, RLTe, RLne = eval_chi_and_D(
         g, Ti, Te, ne, Omega, params, cal_gE=cal_gE,
         spec_quench=spec_quench, gamma_lin_profile=gamma_lin_profile,
+        include_dia_Er=include_dia_Er, k_neo_pol=k_neo_pol,
     )
     ni = g["f_DT"] * ne
     s_alpha = 0.25 * (ni**2) * bosch_hale_dt(Ti)
@@ -649,8 +731,18 @@ def solve_coupled(geom_data: ITERGeometryAndData, params: SolverParams, cal_gE=2
     # Contravariant fluxes <Pi . grad rho> [N m / m^3] satisfy V' * <Pi_tot . grad rho> = T_enc [N m].
     # Physical surface-averaged fluxes Pi_phys = <Pi . grad rho> / <|grad rho|> [N m / m^2 = N/m]
     # satisfy S_area * Pi_phys = V' * <Pi_tot . grad rho> = T_enc [N m].
-    chi_phi = np.maximum(params.Pr * chi_i, 0.005)
-    V_c = -params.C_pinch * chi_phi / R0
+    Pr_eff = Pr_profile if Pr_profile is not None else params.Pr
+    if Pr_shear_cfb > 0.0:
+        g_ref = gamma_lin_profile if gamma_lin_profile is not None else params.gamma_lin_csa
+        Pr_eff = Pr_eff * (0.15 + 0.85 / (1.0 + Pr_shear_cfb * (gE_csa / g_ref) ** 2))
+    if Cp_mode == "ad0489_RLn":
+        Cp_eff = np.clip(0.85 * RLne - 0.20, 0.5, 5.0)
+    elif Cp_mode == "ad0489_outer":
+        Cp_eff = 0.8 + 3.2 * (rho / RHO_PED) ** 3
+    else:
+        Cp_eff = params.C_pinch
+    chi_phi = np.maximum(Pr_eff * chi_i, 0.005)
+    V_c = -Cp_eff * chi_phi / R0
     dOm_drho = np.gradient(Omega, rho)
     Pi_diff_contra = -M_DT * ni * R2_grad2 * chi_phi * dOm_drho
     Pi_conv_contra = M_DT * ni * R2_grad1 * V_c * Omega
@@ -888,7 +980,7 @@ def verify_solver():
     assert invariances["pure_nbi_inv_Pr_scaling_rel"] < 1e-13
     assert invariances["zero_source_zero_bc_norm"] < 1e-13
 
-    # 3. Check NBI torque kinematics & ExB shear against 2511.03336 Sec. 8
+    # 3. Check NBI torque kinematics & ExB shear against 2511.03336 Sec. IX
     T_gross = nbi_torque_kinematic_Nm(33.0, 1.0, 5.3)
     T_abs = nbi_torque_kinematic_Nm(30.6, 1.0, 5.3)
     g = gd.eval_grid(128)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Master experiment & reconciliation suite for PC-004842 (self-consistent core
+Master experiment & benchmark-comparison suite for PC-004842 (self-consistent core
 toroidal rotation in the 15 MA ITER baseline plasma).
 
 Produces: data/rotation_results.json
@@ -17,8 +17,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from iter_rotation_solver import (
     ITERGeometryAndData, SolverParams, solve_coupled, verify_solver,
-    eval_chi_and_D,
-    solve_momentum_integrating_factor, residual_stress_profile, M_DT,
+    eval_chi_and_D, bosch_hale_dt, alpha_heating_split, ie_exchange_rate,
+    radiation_loss, compute_gamma_E_csa, compute_omega_dia_pol,
+    solve_momentum_integrating_factor, residual_stress_profile, M_DT, E_ALPHA, E_FUS, KEV,
     DATA_DIR,
 )
 
@@ -111,7 +112,7 @@ def main():
           f"P_alpha={cal_info['P_alpha_MW']:.1f} MW P_fus={cal_info['P_fus_MW']:.1f} MW P_sep={cal_info['P_sep_MW']:.1f} MW Q={cal_info['Q_fus']:.2f} "
           f"res={cal_info['final_resid']:.2e}")
 
-    # 1. Fixed-profile ES shift (2511.03336 Sec. 8) vs Coupled flux-matched (Chrystal & 2512.23682)
+    # 1. 1D quench-proxy fixed-profile vs coupled sensitivity (Luda/Chrystal vs QLK from 2511.03336 Sec. IX)
     g = gd.eval_grid(256)
     fixed_profile = []
     for g_lin in [0.28, 0.17, 0.09, 0.045]:
@@ -140,7 +141,7 @@ def main():
                                                       np.interp(0.5, g["rho"], rq["chi_i"] * np.gradient(rq["Ti"], g["rho"]) * rq["ne"]) - 1.0)),
             })
 
-    # 2. 2512.23682 reconciliation: true rigid shift vs multiplicative scaling (0, 10, 20, 30 krad/s)
+    # 2. 2512.23682 audit: true rigid shift vs multiplicative scaling (0, 10, 20, 30 krad/s)
     pub_2512 = gd.pub["arXiv_2512_23682"]["vector_measured"]["P_sep_rho1_MW"]
     scan_2512 = {"rigid": [], "mult": [], "mult_aE1p5": [], "mult_g010": []}
     for amp in [0, 10, 20, 30]:
@@ -208,6 +209,9 @@ def main():
         "sc_ctr_hollow_tauM45": compact(solve_coupled(gd, make_p(base_p, prescribed_Omega="", Omega_ped_krad=2.0, Pr=1.0, C_pinch=2.0, tau_res_Nm=-45.0), cal_gE), include_profiles=True),
         "sc_hybMTM_Pr0p52": compact(solve_coupled(gd, make_p(base_p, prescribed_Omega="", Omega_ped_krad=2.0, Pr=0.52, C_pinch=2.0, tau_res_Nm=0.0), cal_gE), include_profiles=True),
         "sc_hybMTM_Pr0p52_lowg": compact(solve_coupled(gd, make_p(base_p, prescribed_Omega="", Omega_ped_krad=2.0, Pr=0.52, C_pinch=2.0, tau_res_Nm=0.0, gamma_lin_csa=0.045), cal_gE), include_profiles=True),
+        "sc_chrystal_35Nm_Op4": compact(solve_coupled(gd, make_p(base_p, prescribed_Omega="", T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=1.0, C_pinch=2.0, tau_res_Nm=0.0), cal_gE), include_profiles=True),
+        "sc_chrystal_35Nm_Op0": compact(solve_coupled(gd, make_p(base_p, prescribed_Omega="", T_nbi_Nm=35.0, Omega_ped_krad=0.0, Pr=1.0, C_pinch=2.0, tau_res_Nm=0.0), cal_gE), include_profiles=True),
+        "sc_chrystal_35Nm_Op4_Pr075_Cp3p5": compact(solve_coupled(gd, make_p(base_p, prescribed_Omega="", T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=0.75, C_pinch=3.5, tau_res_Nm=0.0), cal_gE), include_profiles=True),
     }
 
     # 7. Thresholds: find Omega_ped & |dOmega/drho| for +5% and +15% P_fus vs zero-rotation (at nominal Pr=1, Cp=2, tau_res=0)
@@ -373,12 +377,16 @@ def main():
             ky_pk = float(ka[int(np.argmax(ga / (ka**2 + ky0**2)))])
             sq = {"ky": ky_s, "gamma": gam_s, "ky0": ky0}
             for aE in [0.5, 1.0]:
+                ci_qs, *_ = eval_chi_and_D(g, res_qlk["Ti"], res_qlk["Te"], res_qlk["ne"], g["Om_qlk_ref"], make_p(base_p, alpha_E=aE), cal_gE, spec_quench=sq)
+                ci_cs, *_ = eval_chi_and_D(g, res_qlk["Ti"], res_qlk["Te"], res_qlk["ne"], g["Om_chr_ref"], make_p(base_p, alpha_E=aE), cal_gE, spec_quench=sq)
+                fixed_dQi_s = float(100.0 * (np.interp(0.5, g["rho"], ci_cs) / np.interp(0.5, g["rho"], ci_qs) - 1.0))
                 rq_s = solve_coupled(gd, make_p(base_p, prescribed_Omega="qlk", alpha_E=aE), cal_gE, spec_quench=sq)
                 rc_s = solve_coupled(gd, make_p(base_p, prescribed_Omega="chrystal", alpha_E=aE), cal_gE, spec_quench=sq)
                 rn_s = solve_coupled(gd, make_p(base_p, prescribed_Omega="", Omega_ped_krad=2.0, Pr=1.0, C_pinch=2.0, tau_res_Nm=0.0, alpha_E=aE), cal_gE, spec_quench=sq)
                 spec_checks.append({
                     "spectrum": spec_lbl, "ky0": ky0, "ky_peak_transport": ky_pk,
                     "weighted_mean_gamma_csa": g_avg, "alpha_E": aE,
+                    "fixed_dQi_rho05_pct": fixed_dQi_s,
                     "qlk_to_chr_dPfus_pct": float(100 * (rc_s["P_fus_MW"] / rq_s["P_fus_MW"] - 1.0)),
                     "sc_nom_Omega0_krad": rn_s["Omega0_krad"],
                     "sc_nom_gE_rho05": rn_s["gE_rho05"],
@@ -559,12 +567,457 @@ def main():
         "free_kappa_calibration_check": free_kappa_check,
     }
 
-    # Quick printout of headline reconciliation numbers
-    print("\n=== RECONCILIATION (Chrystal vs QLK across gamma_lin at fixed alpha_E) ===")
+    # 11. Direct comparison against Chrystal et al. (2020) accepted manuscript (OSTI 1593134)
+    ch_pub = gd.pub["Chrystal_2020_NF60_036003"]
+    ch8 = ch_pub["fig8_profiles"]
+
+    # 11a. Self-consistent runs at Chrystal (2020) inputs (T_nbi=35 Nm, Omega_ped=4 and 0 krad/s)
+    ch_sc_runs = []
+    for lbl, kw in [
+        ("nom_Op4_g0.17_aE1.0", dict(T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=1.0, C_pinch=2.0, gamma_lin_csa=0.17, alpha_E=1.0)),
+        ("nom_Op4_g0.17_aE0.5", dict(T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=1.0, C_pinch=2.0, gamma_lin_csa=0.17, alpha_E=0.5)),
+        ("nom_Op4_g0.28_aE1.0", dict(T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=1.0, C_pinch=2.0, gamma_lin_csa=0.28, alpha_E=1.0)),
+        ("nom_Op4_g0.09_aE1.0", dict(T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=1.0, C_pinch=2.0, gamma_lin_csa=0.09, alpha_E=1.0)),
+        ("nom_Op4_g0.045_aE1.0", dict(T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=1.0, C_pinch=2.0, gamma_lin_csa=0.045, alpha_E=1.0)),
+        ("nom_Op0_g0.17_aE1.0", dict(T_nbi_Nm=35.0, Omega_ped_krad=0.0, Pr=1.0, C_pinch=2.0, gamma_lin_csa=0.17, alpha_E=1.0)),
+        ("Pr0.75_Cp2_Op4", dict(T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=0.75, C_pinch=2.0, gamma_lin_csa=0.17, alpha_E=1.0)),
+        ("Pr0.52_Cp2_Op4", dict(T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=0.52, C_pinch=2.0, gamma_lin_csa=0.17, alpha_E=1.0)),
+        ("Pr1.0_Cp3.5_Op4", dict(T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=1.0, C_pinch=3.5, gamma_lin_csa=0.17, alpha_E=1.0)),
+        ("Pr0.75_Cp3.5_Op4", dict(T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=0.75, C_pinch=3.5, gamma_lin_csa=0.17, alpha_E=1.0)),
+        ("Pr1.0_Cp4.0_Op4", dict(T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=1.0, C_pinch=4.0, gamma_lin_csa=0.17, alpha_E=1.0)),
+        ("Pr0.75_Cp4.0_Op4", dict(T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=0.75, C_pinch=4.0, gamma_lin_csa=0.17, alpha_E=1.0)),
+        ("Pr1.0_Cp5.0_Op4", dict(T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=1.0, C_pinch=5.0, gamma_lin_csa=0.17, alpha_E=1.0)),
+        ("Pr0.75_Cp5.0_Op4", dict(T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=0.75, C_pinch=5.0, gamma_lin_csa=0.17, alpha_E=1.0)),
+    ]:
+        r = solve_coupled(gd, make_p(base_p, prescribed_Omega="", **kw), cal_gE)
+        rz_c = r_zero if kw["gamma_lin_csa"] == 0.17 else solve_coupled(gd, make_p(base_p, prescribed_Omega="zero", gamma_lin_csa=kw["gamma_lin_csa"]), cal_gE)
+        ch_sc_runs.append({
+            "label": lbl, **kw,
+            "dPfus_vs_zero_pct": float(100.0 * (r["P_fus_MW"] / rz_c["P_fus_MW"] - 1.0)),
+            "dTi0_vs_zero_pct": float(100.0 * (r["Ti0"] / rz_c["Ti0"] - 1.0)),
+            "dne0_vs_zero_pct": float(100.0 * (r["ne0_e20"] / rz_c["ne0_e20"] - 1.0)),
+            **compact(r),
+        })
+
+    # 11b. Cooler Chrystal-like pedestal BCs (Ti_ped=4.23, Te_ped=4.26 keV, ne_ped=9.44e19 m^-3)
+    #      Steeper outer-core R0/LT requires relax=0.10 for clean <=1e-10 Picard convergence.
+    g_cool = dict(g)
+    g_cool["Ti_ped"] = 4.23; g_cool["Te_ped"] = 4.26; g_cool["ne_ped"] = 9.44e19
+    rz_cool = solve_coupled(gd, make_p(base_p, prescribed_Omega="zero", relax=0.10, max_iter=600), cal_gE, grid_override=g_cool)
+    ch_cool_bc = []
+    for lbl, kw in [
+        ("coolBC_Pr1_Cp2_Op4", dict(T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=1.0, C_pinch=2.0)),
+        ("coolBC_Pr1_Cp2_Op0", dict(T_nbi_Nm=35.0, Omega_ped_krad=0.0, Pr=1.0, C_pinch=2.0)),
+        ("coolBC_Pr0.75_Cp3.5_Op4", dict(T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=0.75, C_pinch=3.5)),
+    ]:
+        rc_b = solve_coupled(gd, make_p(base_p, prescribed_Omega="", relax=0.10, max_iter=600, **kw), cal_gE, grid_override=g_cool)
+        ch_cool_bc.append({
+            "label": lbl, **kw,
+            "P_fus_zero_MW": rz_cool["P_fus_MW"],
+            "dPfus_vs_zero_pct": float(100.0 * (rc_b["P_fus_MW"] / rz_cool["P_fus_MW"] - 1.0)),
+            **compact(rc_b),
+        })
+
+    # 11c. Prescribing Chrystal (2020) exact Fig. 8b rotation profiles (full core vs inner [0,0.6] vs outer [0.6,0.9])
+    ch_prescribed = []
+    for mode in ["chrystal_sat0", "chrystal_sat1", "chrystal_sat1_noint"]:
+        for gl in [0.28, 0.17, 0.09, 0.045]:
+            for aE in ([0.5, 1.0] if gl == 0.17 else [1.0]):
+                rz_l = r_zero if gl == 0.17 else solve_coupled(gd, make_p(base_p, prescribed_Omega="zero", gamma_lin_csa=gl), cal_gE)
+                rc_p = solve_coupled(gd, make_p(base_p, prescribed_Omega=mode, gamma_lin_csa=gl, alpha_E=aE), cal_gE)
+                ch_prescribed.append({
+                    "mode": mode, "gamma_lin_csa": gl, "alpha_E": aE,
+                    "P_fus_zero_MW": rz_l["P_fus_MW"],
+                    "dPfus_vs_zero_pct": float(100.0 * (rc_p["P_fus_MW"] / rz_l["P_fus_MW"] - 1.0)),
+                    "dTi0_vs_zero_pct": float(100.0 * (rc_p["Ti0"] / rz_l["Ti0"] - 1.0)),
+                    "gE_rho07": float(np.interp(0.7, rc_p["rho"], rc_p["gE_csa"])),
+                    **compact(rc_p),
+                })
+    ch_domain_split = []
+    for mode in ["chrystal_sat0", "chrystal_sat0_in06", "chrystal_sat0_out06",
+                 "chrystal_sat1", "chrystal_sat1_in06", "chrystal_sat1_out06"]:
+        rc_d = solve_coupled(gd, make_p(base_p, prescribed_Omega=mode, gamma_lin_csa=0.17, alpha_E=1.0), cal_gE)
+        ch_domain_split.append({
+            "mode": mode, "P_fus_MW": rc_d["P_fus_MW"],
+            "dPfus_vs_zero_pct": float(100.0 * (rc_d["P_fus_MW"] / r_zero["P_fus_MW"] - 1.0)),
+            "Ti0": rc_d["Ti0"], "converged": rc_d["converged"], "final_resid": rc_d["final_resid"],
+        })
+    # 7-knot piecewise-linear verification of prescribed Fig. 8b profiles (confirming no spline artifact)
+    knots_7 = np.array([0.0, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9])
+    ch_7knot_check = []
+    for c_lbl in ["SAT0_w_Rot", "SAT1_w_Rot"]:
+        om_k = np.interp(knots_7, ch8["omega_krad"][c_lbl]["rho"], ch8["omega_krad"][c_lbl]["val"]) * 1e3
+        gov = dict(g); gov["Om_chr_ref"] = np.interp(g["rho"], knots_7, om_k)
+        rc_7 = solve_coupled(gd, make_p(base_p, prescribed_Omega="chrystal", gamma_lin_csa=0.17, alpha_E=1.0), cal_gE, grid_override=gov)
+        ch_7knot_check.append({
+            "case": c_lbl, "P_fus_MW": rc_7["P_fus_MW"],
+            "dPfus_vs_zero_pct": float(100.0 * (rc_7["P_fus_MW"] / r_zero["P_fus_MW"] - 1.0)),
+            "converged": rc_7["converged"], "final_resid": rc_7["final_resid"],
+        })
+
+    # 11d. Bosch-Hale ne vs Ti decomposition of Chrystal (2020) Fig. 8 profiles
+    def _pfus_bh(ne_d, Ti_d):
+        ne_i = np.interp(g["rho"], ne_d["rho"], ne_d["val"]) * 1e19
+        Ti_i = np.interp(g["rho"], Ti_d["rho"], Ti_d["val"])
+        ni_i = g["f_DT"] * ne_i
+        return float(np.sum(0.25 * (ni_i**2) * bosch_hale_dt(Ti_i) * E_FUS * g["Vp"]) * g["dr"] / 1e6)
+
+    ch_bh_decomp = {}
+    for sat in ["SAT0", "SAT1"]:
+        c0, c1 = f"{sat}_wo_Rot", f"{sat}_w_Rot"
+        p00 = _pfus_bh(ch8["ne_e19"][c0], ch8["Ti_keV"][c0])
+        p10 = _pfus_bh(ch8["ne_e19"][c1], ch8["Ti_keV"][c0])
+        p01 = _pfus_bh(ch8["ne_e19"][c0], ch8["Ti_keV"][c1])
+        p11 = _pfus_bh(ch8["ne_e19"][c1], ch8["Ti_keV"][c1])
+        ch_bh_decomp[sat] = {
+            "P_base_MW": p00, "P_ne_only_MW": p10, "P_Ti_only_MW": p01, "P_both_MW": p11,
+            "ne_only_pct": float(100.0 * (p10 / p00 - 1.0)),
+            "Ti_only_pct": float(100.0 * (p01 / p00 - 1.0)),
+            "both_pct": float(100.0 * (p11 / p00 - 1.0)),
+            "reported_Q_gain_pct": ch_pub["reported_Q"][f"{sat}_dPfus_pct"],
+        }
+    p_s1_noint = _pfus_bh(ch8["ne_e19"]["SAT1_wo_IntRot"], ch8["Ti_keV"]["SAT1_wo_IntRot"])
+    ch_bh_decomp["SAT1_wo_IntRot"] = {
+        "P_base_MW": ch_bh_decomp["SAT1"]["P_base_MW"],
+        "P_noint_MW": p_s1_noint,
+        "bh_gain_pct": float(100.0 * (p_s1_noint / ch_bh_decomp["SAT1"]["P_base_MW"] - 1.0)),
+        "reported_Q_gain_pct": ch_pub["reported_Q"]["SAT1_wo_IntRot_dPfus_pct"],
+    }
+
+    # 11e. Inverse effective outer-core chi_phi(rho), Chrystal power-balance chi_i, and implied Pr_eff / C_p / T_res
+    r_ch_ref = solve_coupled(gd, make_p(base_p, prescribed_Omega="", T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=1.0, C_pinch=2.0), cal_gE)
+    T_enc_35 = np.cumsum(35.0 * g["tau_unit"] * g["Vp"]) * g["dr"] - 0.5 * 35.0 * g["tau_unit"] * g["Vp"] * g["dr"]
+    knots_7 = np.array([0.0, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9])
+    m_out = (g["rho"] >= 0.5) & (g["rho"] <= 0.9)
+    T_enc_59_mean = float(np.mean(T_enc_35[m_out]))
+    ch_inv_chiphi = {
+        "solver_chi_i_at_rhos": {f"{r0:.1f}": float(np.interp(r0, g["rho"], r_ch_ref["chi_i"])) for r0 in [0.5, 0.6, 0.7, 0.8]},
+        "solver_chi_i_avg_0p5_0p9": float(np.mean(r_ch_ref["chi_i"][m_out])),
+        "T_nbi_enc_avg_0p5_0p9_Nm": T_enc_59_mean,
+        "chrystal_power_balance_chi_i_0p5_0p9": {},
+        "cases": {},
+    }
+    for c_pb in ["SAT1_wo_Rot", "SAT1_wo_IntRot", "SAT1_w_Rot", "SAT0_wo_Rot", "SAT0_w_Rot"]:
+        ne_c = np.interp(g["rho"], ch8["ne_e19"][c_pb]["rho"], ch8["ne_e19"][c_pb]["val"]) * 1e19
+        Ti_c = np.interp(g["rho"], ch8["Ti_keV"][c_pb]["rho"], ch8["Ti_keV"][c_pb]["val"])
+        Te_c = np.interp(g["rho"], ch8["Te_keV"][c_pb]["rho"], ch8["Te_keV"][c_pb]["val"])
+        ni_c = g["f_DT"] * ne_c
+        p_al = 0.25 * (ni_c**2) * bosch_hale_dt(Ti_c) * E_ALPHA
+        fi_c, fe_c = alpha_heating_split(Te_c, ne_c)
+        qei_c = ie_exchange_rate(Te_c, Ti_c, ne_c)
+        prad_c = radiation_loss(Te_c, ne_c, g["Zeff"])
+        Si_c = g["Si_nbi"] + fi_c * p_al + qei_c
+        Se_c = g["Se_aux"] + fe_c * p_al - qei_c - prad_c
+        Pi_e = np.cumsum(Si_c * g["Vp"]) * g["dr"] - 0.5 * Si_c * g["Vp"] * g["dr"]
+        Pe_e = np.cumsum(Se_c * g["Vp"]) * g["dr"] - 0.5 * Se_c * g["Vp"] * g["dr"]
+        Ti_k = np.interp(knots_7, ch8["Ti_keV"][c_pb]["rho"], ch8["Ti_keV"][c_pb]["val"])
+        Te_k = np.interp(knots_7, ch8["Te_keV"][c_pb]["rho"], ch8["Te_keV"][c_pb]["val"])
+        dTi_59 = (Ti_k[-1] - Ti_k[3]) / 0.4
+        dTe_59 = (Te_k[-1] - Te_k[3]) / 0.4
+        chi_i_59 = float(np.mean(Pi_e[m_out]) / np.mean(-g["Vp"][m_out] * g["grad2"][m_out] * ni_c[m_out] * dTi_59 * KEV))
+        chi_eff_59 = float(np.mean((Pi_e + Pe_e)[m_out]) / np.mean(-g["Vp"][m_out] * g["grad2"][m_out] * (ni_c[m_out] * dTi_59 + ne_c[m_out] * dTe_59) * KEV))
+        ch_inv_chiphi["chrystal_power_balance_chi_i_0p5_0p9"][c_pb] = {"chi_i": chi_i_59, "chi_eff": chi_eff_59}
+
+    for c_lbl in ["SAT1_wo_IntRot", "SAT1_w_Rot", "SAT0_w_Rot"]:
+        Om_c = np.interp(g["rho"], ch8["omega_krad"][c_lbl]["rho"], ch8["omega_krad"][c_lbl]["val"]) * 1e3
+        ni_c = g["f_DT"] * np.interp(g["rho"], ch8["ne_e19"][c_lbl]["rho"], ch8["ne_e19"][c_lbl]["val"]) * 1e19
+        dOm_c = np.gradient(Om_c, g["rho"])
+        om_k = np.interp(knots_7, ch8["omega_krad"][c_lbl]["rho"], ch8["omega_krad"][c_lbl]["val"])
+        om_pl = np.interp(g["rho"], knots_7, om_k) * 1e3
+        slope_59 = (float(np.interp(0.9, knots_7, om_k)) - float(np.interp(0.5, knots_7, om_k))) * 1e3 / 0.4
+        chi_i_ch = ch_inv_chiphi["chrystal_power_balance_chi_i_0p5_0p9"][c_lbl]["chi_i"]
+        A_diff = float(np.mean(g["Vp"][m_out] * M_DT * ni_c[m_out] * g["R2_avg"][m_out] * (-g["grad2"][m_out] * slope_59)))
+        A_pinch = float(np.mean(g["Vp"][m_out] * M_DT * ni_c[m_out] * g["R2_avg"][m_out] * (g["grad1"][m_out] * om_pl[m_out] / g["R0"][m_out])))
+        by_cp = {}
+        for cp_v in [0.0, 2.0, 3.5]:
+            den = g["Vp"] * M_DT * ni_c * g["R2_avg"] * (-g["grad2"] * dOm_c - (cp_v / g["R0"]) * g["grad1"] * Om_c)
+            chi_req = T_enc_35 / np.where(np.abs(den) > 1e-20, den, np.nan)
+            chi_59 = float(T_enc_59_mean / (A_diff - cp_v * A_pinch))
+            by_cp[f"Cp_{cp_v:.1f}"] = {
+                **{f"{r0:.1f}": float(np.interp(r0, g["rho"], chi_req)) for r0 in [0.5, 0.6, 0.7, 0.8]},
+                "interval_avg_0p5_0p9": chi_59,
+                "implied_Pr_eff_vs_Chrystal_chi_i": float(chi_59 / chi_i_ch),
+            }
+        by_cp["implied_at_Pr_0p75"] = {
+            "req_Cp_if_tau_res_0": float((A_diff - T_enc_59_mean / (0.75 * chi_i_ch)) / A_pinch),
+            "req_co_T_res_enc_Nm_if_Cp2": float(0.75 * chi_i_ch * (A_diff - 2.0 * A_pinch) - T_enc_59_mean),
+        }
+        by_cp["implied_at_Pr_1p00"] = {
+            "req_Cp_if_tau_res_0": float((A_diff - T_enc_59_mean / (1.00 * chi_i_ch)) / A_pinch),
+            "req_co_T_res_enc_Nm_if_Cp2": float(1.00 * chi_i_ch * (A_diff - 2.0 * A_pinch) - T_enc_59_mean),
+        }
+        ch_inv_chiphi["cases"][c_lbl] = by_cp
+
+    chrystal_2020_comparison = {
+        "reported_Q": ch_pub["reported_Q"],
+        "self_consistent_runs": ch_sc_runs,
+        "cool_pedestal_bc_runs": ch_cool_bc,
+        "prescribed_fig8_profiles": ch_prescribed,
+        "domain_shear_split_g0p17": ch_domain_split,
+        "seven_knot_piecewise_check": ch_7knot_check,
+        "bosch_hale_ne_vs_Ti_decomp": ch_bh_decomp,
+        "inverse_outer_core_chi_phi": ch_inv_chiphi,
+    }
+
+    # 12. Extended physics checks: (a) Fig. 12 nonlinear heat-flux spectrum audit & Fig.12-weighted quench,
+    #     (b) parity-symmetric quadratic quench & 2511-calibrated linear alpha_E,
+    #     (c) two-scale ExB-coupled particle transport (low-k D_n quenched, mid-k V_n unquenched)
+    f12 = gd.pub["arXiv_2511_03336"]["nonlinear_heat_flux_spectra_fig12"]
+    fig12_audit = {}
+    for rtag in ["rho_0p3", "rho_0p5"]:
+        fig12_audit[rtag] = {}
+        for cname in ["Qi_ions", "Qe_elec"]:
+            ka = np.array(f12[rtag][cname]["ky"], dtype=float)
+            qa = np.array(f12[rtag][cname]["Q_Qgb"], dtype=float)
+            fig12_audit[rtag][cname] = {
+                "n_modes": int(len(ka)),
+                "peak_ky": float(ka[int(np.argmax(qa))]),
+                "frac_ky_le_0p115_pct": float(100.0 * np.sum(qa[ka <= 0.115]) / np.sum(qa)),
+                "frac_ky_le_0p152_pct": float(100.0 * np.sum(qa[ka <= 0.152]) / np.sum(qa)),
+                "frac_ky_le_0p200_pct": float(100.0 * np.sum(qa[ka <= 0.200]) / np.sum(qa)),
+                "frac_ky_le_0p300_pct": float(100.0 * np.sum(qa[ka <= 0.300]) / np.sum(qa)),
+                "frac_ky_le_0p500_pct": float(100.0 * np.sum(qa[ka <= 0.500]) / np.sum(qa)),
+            }
+    ky_nl = np.array(f12["rho_0p5"]["Qi_ions"]["ky"], dtype=float)
+    Qi_nl = np.array(f12["rho_0p5"]["Qi_ions"]["Q_Qgb"], dtype=float)
+    Qe_nl = np.array(f12["rho_0p5"]["Qe_elec"]["Q_Qgb"], dtype=float)
+    m_lin = ky_nl <= 0.985
+    gES_nl = np.interp(ky_nl[m_lin], lin05["ky_es"], lin05["gamma_es"])
+    gEM_nl = np.interp(ky_nl[m_lin], lin05["ky_em"], lin05["gamma_em"])
+    w_Qi = Qi_nl[m_lin] / np.sum(Qi_nl[m_lin])
+    w_Qe = Qe_nl[m_lin] / np.sum(Qe_nl[m_lin])
+    fig12_audit["rho_0p5_flux_weighted_gamma"] = {
+        "Qi_frac_in_linear_range_pct": float(100.0 * np.sum(Qi_nl[m_lin]) / np.sum(Qi_nl)),
+        "Qi_mean_gamma_ES": float(np.sum(w_Qi * gES_nl)),
+        "Qi_mean_gamma_EM": float(np.sum(w_Qi * gEM_nl)),
+        "Qi_harmonic_gamma_ES": float(1.0 / np.sum(w_Qi / gES_nl)),
+        "Qi_harmonic_gamma_EM": float(1.0 / np.sum(w_Qi / gEM_nl)),
+        "Qe_mean_gamma_ES": float(np.sum(w_Qe * gES_nl)),
+        "Qe_mean_gamma_EM": float(np.sum(w_Qe * gEM_nl)),
+        "Luda_omega_ExB_rho03": float(np.interp(0.3, g["rho"], compute_gamma_E_csa(g["rho"], g["Om_chr_ref"], g["q_full"], g["Te_qlk"], g["a_max"], g["R0"], cal_gE))),
+    }
+    # Fig. 12b Qi-weighted multi-ky quench runs (linear & lorentz_quad)
+    fig12_weighted_runs = []
+    for sp_lbl, g_vec in [("ES_Fig12Qi", gES_nl), ("EM_Fig12Qi", gEM_nl)]:
+        for qk in ["linear", "lorentz_quad"]:
+            sq_nl = {"ky": ky_nl[m_lin], "gamma": g_vec, "weights": w_Qi, "quench_kind": qk}
+            ci_q, *_ = eval_chi_and_D(g, res_qlk["Ti"], res_qlk["Te"], res_qlk["ne"], g["Om_qlk_ref"], make_p(base_p, alpha_E=1.0), cal_gE, spec_quench=sq_nl)
+            ci_c, *_ = eval_chi_and_D(g, res_qlk["Ti"], res_qlk["Te"], res_qlk["ne"], g["Om_chr_ref"], make_p(base_p, alpha_E=1.0), cal_gE, spec_quench=sq_nl)
+            rq_n = solve_coupled(gd, make_p(base_p, prescribed_Omega="qlk", alpha_E=1.0), cal_gE, spec_quench=sq_nl)
+            rc_n = solve_coupled(gd, make_p(base_p, prescribed_Omega="chrystal", alpha_E=1.0), cal_gE, spec_quench=sq_nl)
+            rn_n = solve_coupled(gd, make_p(base_p, prescribed_Omega="", Omega_ped_krad=2.0, Pr=1.0, C_pinch=2.0, tau_res_Nm=0.0, alpha_E=1.0), cal_gE, spec_quench=sq_nl)
+            fig12_weighted_runs.append({
+                "spectrum": sp_lbl, "quench_kind": qk, "alpha_E": 1.0,
+                "fixed_dQi_rho05_pct": float(100.0 * (np.interp(0.5, g["rho"], ci_c) / np.interp(0.5, g["rho"], ci_q) - 1.0)),
+                "qlk_to_chr_dPfus_pct": float(100.0 * (rc_n["P_fus_MW"] / rq_n["P_fus_MW"] - 1.0)),
+                "sc_nom_Omega0_krad": rn_n["Omega0_krad"],
+                "sc_nom_dPfus_vs_zero_pct": float(100.0 * (rn_n["P_fus_MW"] / r_zero["P_fus_MW"] - 1.0)),
+                "converged": bool(rq_n["converged"] and rc_n["converged"] and rn_n["converged"]),
+            })
+
+    # 12b. Parity-symmetric quadratic quench & 2511-Sec.IX-calibrated linear alpha_E comparison
+    quench_law_comparison = []
+    for ql_lbl, qk, aE in [
+        ("linear_aE1.0", "linear", 1.0),
+        ("linear_aE0.5", "linear", 0.5),
+        ("linear_aE0.30_2511cal", "linear", 0.30),
+        ("lorentz_quad_aE1.0", "lorentz_quad", 1.0),
+        ("cutoff_quad_aE1.0", "cutoff_quad", 1.0),
+    ]:
+        pq_es = make_p(base_p, prescribed_Omega="qlk", gamma_lin_csa=0.28, alpha_E=aE, quench_kind=qk)
+        pc_es = make_p(base_p, prescribed_Omega="chrystal", gamma_lin_csa=0.28, alpha_E=aE, quench_kind=qk)
+        ci_qe, *_ = eval_chi_and_D(g, res_qlk["Ti"], res_qlk["Te"], res_qlk["ne"], g["Om_qlk_ref"], pq_es, cal_gE)
+        ci_ce, *_ = eval_chi_and_D(g, res_qlk["Ti"], res_qlk["Te"], res_qlk["ne"], g["Om_chr_ref"], pc_es, cal_gE)
+        pq_em = make_p(base_p, prescribed_Omega="qlk", gamma_lin_csa=0.17, alpha_E=aE, quench_kind=qk)
+        pc_em = make_p(base_p, prescribed_Omega="chrystal", gamma_lin_csa=0.17, alpha_E=aE, quench_kind=qk)
+        ci_qm, *_ = eval_chi_and_D(g, res_qlk["Ti"], res_qlk["Te"], res_qlk["ne"], g["Om_qlk_ref"], pq_em, cal_gE)
+        ci_cm, *_ = eval_chi_and_D(g, res_qlk["Ti"], res_qlk["Te"], res_qlk["ne"], g["Om_chr_ref"], pc_em, cal_gE)
+
+        rq_es = solve_coupled(gd, pq_es, cal_gE)
+        rc_es = solve_coupled(gd, pc_es, cal_gE)
+        rq_em = solve_coupled(gd, pq_em, cal_gE)
+        rc_em = solve_coupled(gd, pc_em, cal_gE)
+        r0_q = solve_coupled(gd, make_p(base_p, prescribed_Omega="zero", gamma_lin_csa=0.17, alpha_E=aE, quench_kind=qk), cal_gE)
+        rn_q = solve_coupled(gd, make_p(base_p, prescribed_Omega="", Omega_ped_krad=2.0, Pr=1.0, C_pinch=2.0, gamma_lin_csa=0.17, alpha_E=aE, quench_kind=qk), cal_gE)
+        rch_q = solve_coupled(gd, make_p(base_p, prescribed_Omega="", T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=1.0, C_pinch=2.0, gamma_lin_csa=0.17, alpha_E=aE, quench_kind=qk), cal_gE)
+        rs1_q = solve_coupled(gd, make_p(base_p, prescribed_Omega="chrystal_sat1", gamma_lin_csa=0.17, alpha_E=aE, quench_kind=qk), cal_gE)
+        quench_law_comparison.append({
+            "label": ql_lbl, "quench_kind": qk, "alpha_E": aE,
+            "fixed_dQi_ES_0p28_pct": float(100.0 * (np.interp(0.5, g["rho"], ci_ce) / np.interp(0.5, g["rho"], ci_qe) - 1.0)),
+            "fixed_dQi_EM_0p17_pct": float(100.0 * (np.interp(0.5, g["rho"], ci_cm) / np.interp(0.5, g["rho"], ci_qm) - 1.0)),
+            "qlk_to_luda_ES_dPfus_pct": float(100.0 * (rc_es["P_fus_MW"] / rq_es["P_fus_MW"] - 1.0)),
+            "qlk_to_luda_EM_dPfus_pct": float(100.0 * (rc_em["P_fus_MW"] / rq_em["P_fus_MW"] - 1.0)),
+            "sc_nom_Omega0_krad": rn_q["Omega0_krad"],
+            "sc_nom_dPfus_pct": float(100.0 * (rn_q["P_fus_MW"] / r0_q["P_fus_MW"] - 1.0)),
+            "sc_chrystal_35_4_Omega0_krad": rch_q["Omega0_krad"],
+            "sc_chrystal_35_4_dPfus_pct": float(100.0 * (rch_q["P_fus_MW"] / r0_q["P_fus_MW"] - 1.0)),
+            "prescribed_Fig8b_SAT1_dPfus_pct": float(100.0 * (rs1_q["P_fus_MW"] / r0_q["P_fus_MW"] - 1.0)),
+            "converged": bool(all(x["converged"] for x in [rq_es, rc_es, rq_em, rc_em, r0_q, rn_q, rch_q, rs1_q])),
+        })
+
+    # 12c. Two-scale ExB-coupled particle transport sensitivity (cf. Chrystal 2020 Fig. 9 & 2512.23682)
+    two_scale_particle = []
+    for f_low in [0.0, 0.50, 0.75, 1.00]:
+        r0_p = solve_coupled(gd, make_p(base_p, prescribed_Omega="zero", f_low_D=f_low), cal_gE)
+        rn_p = solve_coupled(gd, make_p(base_p, prescribed_Omega="", Omega_ped_krad=2.0, Pr=1.0, C_pinch=2.0, f_low_D=f_low), cal_gE)
+        rch_p = solve_coupled(gd, make_p(base_p, prescribed_Omega="", T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=1.0, C_pinch=2.0, f_low_D=f_low), cal_gE)
+        rs0_p = solve_coupled(gd, make_p(base_p, prescribed_Omega="chrystal_sat0", f_low_D=f_low, relax=0.15, max_iter=500), cal_gE)
+        rm0_p = solve_coupled(gd, make_p(base_p, prescribed_Omega="mult_0", f_low_D=f_low), cal_gE)
+        rm30_p = solve_coupled(gd, make_p(base_p, prescribed_Omega="mult_30", f_low_D=f_low, relax=0.15, max_iter=500), cal_gE)
+        two_scale_particle.append({
+            "f_low_D": f_low,
+            "sc_nom_dPfus_pct": float(100.0 * (rn_p["P_fus_MW"] / r0_p["P_fus_MW"] - 1.0)),
+            "sc_nom_dne0_pct": float(100.0 * (rn_p["ne0_e20"] / r0_p["ne0_e20"] - 1.0)),
+            "sc_chrystal_35_4_dPfus_pct": float(100.0 * (rch_p["P_fus_MW"] / r0_p["P_fus_MW"] - 1.0)),
+            "sc_chrystal_35_4_dne0_pct": float(100.0 * (rch_p["ne0_e20"] / r0_p["ne0_e20"] - 1.0)),
+            "prescribed_Fig8b_SAT0_dPfus_pct": float(100.0 * (rs0_p["P_fus_MW"] / r0_p["P_fus_MW"] - 1.0)),
+            "prescribed_Fig8b_SAT0_dne0_pct": float(100.0 * (rs0_p["ne0_e20"] / r0_p["ne0_e20"] - 1.0)),
+            "mult_2512_0to30_dPsep_pct": float(100.0 * (rm30_p["P_sep_MW"] / rm0_p["P_sep_MW"] - 1.0)),
+            "mult_2512_0to30_dne0_pct": float(100.0 * (rm30_p["ne0_e20"] / rm0_p["ne0_e20"] - 1.0)),
+            "converged": bool(all(x["converged"] for x in [r0_p, rn_p, rch_p, rs0_p, rm0_p, rm30_p])),
+        })
+
+    # 12d. Radially varying Pr(rho) & C_p(R/L_n) profiles from Zimmermann et al. 2023 (Nucl. Fusion 63 124003, ad0489)
+    Pr_lin_ad = 0.55 + 1.15 * g["rho"]  # Fig. 1d/3: ~0.84 at rho=0.25 -> ~1.41 at rho=0.75
+    radial_pr_cp_ad0489 = []
+    for lbl_ad, pr_arr, cp_m, tn_v, op_v in [
+        ("radial_Pr_const_Cp2_nom", Pr_lin_ad, "const", 33.0, 2.0),
+        ("const_Pr1_Cp_RLn_nom", None, "ad0489_RLn", 33.0, 2.0),
+        ("radial_Pr_Cp_RLn_nom", Pr_lin_ad, "ad0489_RLn", 33.0, 2.0),
+        ("radial_Pr_Cp_outer_nom", Pr_lin_ad, "ad0489_outer", 33.0, 2.0),
+        ("radial_Pr_Cp_RLn_chrystal35_4", Pr_lin_ad, "ad0489_RLn", 35.0, 4.0),
+        ("radial_Pr_Cp_outer_chrystal35_4", Pr_lin_ad, "ad0489_outer", 35.0, 4.0),
+    ]:
+        r_ad = solve_coupled(gd, make_p(base_p, prescribed_Omega="", T_nbi_Nm=tn_v, Omega_ped_krad=op_v, Pr=1.0, C_pinch=2.0),
+                             cal_gE, Pr_profile=pr_arr, Cp_mode=cp_m)
+        radial_pr_cp_ad0489.append({
+            "label": lbl_ad, "T_nbi_Nm": tn_v, "Omega_ped_krad": op_v, "Cp_mode": cp_m,
+            "Pr_is_radial": pr_arr is not None,
+            "dPfus_vs_zero_pct": float(100.0 * (r_ad["P_fus_MW"] / r_zero["P_fus_MW"] - 1.0)),
+            **compact(r_ad),
+        })
+
+    # 12e. Self-consistent radial force balance (diamagnetic + banana-regime neoclassical poloidal E_r)
+    radial_force_balance_Er = []
+    for lbl_er, inc_er, kn_er in [
+        ("rot_only_baseline", False, 0.0),
+        ("rot_plus_banana_neo_k1p17", True, 1.17),
+        ("rot_plus_pure_dia_k0", True, 0.0),
+    ]:
+        rlx_er = 0.10 if inc_er else 0.25
+        mit_er = 600 if inc_er else 350
+        rz_e = solve_coupled(gd, make_p(base_p, prescribed_Omega="zero", relax=rlx_er, max_iter=mit_er),
+                             cal_gE, include_dia_Er=inc_er, k_neo_pol=kn_er)
+        rn_e = solve_coupled(gd, make_p(base_p, prescribed_Omega="", T_nbi_Nm=33.0, Omega_ped_krad=2.0, Pr=1.0, C_pinch=2.0, relax=rlx_er, max_iter=mit_er),
+                             cal_gE, include_dia_Er=inc_er, k_neo_pol=kn_er)
+        rc_e = solve_coupled(gd, make_p(base_p, prescribed_Omega="", T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=1.0, C_pinch=2.0, relax=rlx_er, max_iter=mit_er),
+                             cal_gE, include_dia_Er=inc_er, k_neo_pol=kn_er)
+        rq_e = solve_coupled(gd, make_p(base_p, prescribed_Omega="qlk", relax=rlx_er, max_iter=mit_er),
+                             cal_gE, include_dia_Er=inc_er, k_neo_pol=kn_er)
+        rl_e = solve_coupled(gd, make_p(base_p, prescribed_Omega="chrystal", relax=rlx_er, max_iter=mit_er),
+                             cal_gE, include_dia_Er=inc_er, k_neo_pol=kn_er)
+        om_dp_nom = compute_omega_dia_pol(g, rn_e["Ti"], rn_e["ne"], k_neo=kn_er) if inc_er else np.zeros_like(g["rho"])
+        radial_force_balance_Er.append({
+            "label": lbl_er, "include_dia_Er": inc_er, "k_neo_pol": kn_er,
+            "Omega_dp_rho05_krad": float(np.interp(0.5, g["rho"], om_dp_nom) / 1e3),
+            "Omega_dp_rho085_krad": float(np.interp(0.85, g["rho"], om_dp_nom) / 1e3),
+            "zero_Pfus_MW": rz_e["P_fus_MW"], "zero_gE_rho05": rz_e["gE_rho05"],
+            "nom_Omega0_krad": rn_e["Omega0_krad"], "nom_gE_rho05": rn_e["gE_rho05"],
+            "nom_Pfus_MW": rn_e["P_fus_MW"],
+            "nom_dPfus_vs_own_zero_pct": float(100.0 * (rn_e["P_fus_MW"] / rz_e["P_fus_MW"] - 1.0)),
+            "chrystal_35_4_Omega0_krad": rc_e["Omega0_krad"],
+            "chrystal_35_4_dPfus_vs_own_zero_pct": float(100.0 * (rc_e["P_fus_MW"] / rz_e["P_fus_MW"] - 1.0)),
+            "qlk_to_luda_dPfus_pct": float(100.0 * (rl_e["P_fus_MW"] / rq_e["P_fus_MW"] - 1.0)),
+            "nom_torque_rho085_rel": rn_e["torque_rho085_rel"],
+            "final_resid": float(max(x["final_resid"] for x in [rz_e, rn_e, rc_e, rq_e, rl_e])),
+            "converged": bool(all(x["converged"] for x in [rz_e, rn_e, rc_e, rq_e, rl_e])),
+        })
+
+    # 12f. NBI torque deposition peaking upper bound & undiluted D-T (f_DT=1.0) check at Chrystal inputs
+    nbi_deposition_bounds = []
+    for lbl_nbi, exp_pow, fdt_one in [
+        ("baseline_2511_NBI", None, False),
+        ("peaked_NBI_gauss_0p30", 0.30, False),
+        ("peaked_NBI_gauss_0p15", 0.15, False),
+        ("point_axis_upper_bound", 0.03, False),
+        ("baseline_NBI_undiluted_fDT1", None, True),
+        ("point_axis_upper_bound_fDT1", 0.03, True),
+    ]:
+        g_m = dict(g)
+        if exp_pow is not None:
+            w_n = np.exp(-(g["rho"] / exp_pow) ** 2)
+            g_m["tau_unit"] = w_n / float(np.sum(w_n * g["Vp"]) * g["dr"])
+        if fdt_one:
+            g_m["f_DT"] = np.ones_like(g["rho"])
+        f05_n = float(np.interp(0.5, g["rho"], np.cumsum(g_m["tau_unit"] * g["Vp"]) * g["dr"]))
+        rz_m = solve_coupled(gd, make_p(base_p, prescribed_Omega="zero"), cal_gE, grid_override=g_m)
+        r4_m = solve_coupled(gd, make_p(base_p, prescribed_Omega="", T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=1.0, C_pinch=2.0), cal_gE, grid_override=g_m)
+        r0_m = solve_coupled(gd, make_p(base_p, prescribed_Omega="", T_nbi_Nm=35.0, Omega_ped_krad=0.0, Pr=1.0, C_pinch=2.0), cal_gE, grid_override=g_m)
+        nbi_deposition_bounds.append({
+            "label": lbl_nbi, "T_enc_rho05_frac_pct": float(100.0 * f05_n), "undiluted_fDT1": fdt_one,
+            "Op4_Omega0_krad": r4_m["Omega0_krad"], "Op4_Omega_rho05_krad": r4_m["Omega_rho05_krad"],
+            "Op4_gE_rho05": r4_m["gE_rho05"], "Op4_Pfus_MW": r4_m["P_fus_MW"],
+            "Op4_dPfus_vs_zero_pct": float(100.0 * (r4_m["P_fus_MW"] / rz_m["P_fus_MW"] - 1.0)),
+            "Op0_Omega0_krad": r0_m["Omega0_krad"], "Op0_Omega_rho05_krad": r0_m["Omega_rho05_krad"],
+            "Op4_torque_rho085_rel": r4_m["torque_rho085_rel"],
+            "final_resid": float(max(rz_m["final_resid"], r4_m["final_resid"], r0_m["final_resid"])),
+            "converged": bool(rz_m["converged"] and r4_m["converged"] and r0_m["converged"]),
+        })
+
+    # 12g. Chrystal (2020) SAT1 pedestal-amplification diagnosis & nonlinear Pr(gE) feedback + cold/hot uniqueness
+    om_s1 = ch8["omega_krad"]["SAT1_w_Rot"]
+    om_s1n = ch8["omega_krad"]["SAT1_wo_IntRot"]
+    ch_sat1_ped_amp = {
+        "SAT1_diff_rho00_krad": float(om_s1["val"][0] - om_s1n["val"][0]),
+        "SAT1_amp_rho00": float((om_s1["val"][0] - om_s1n["val"][0]) / 4.0),
+        "SAT1_diff_rho05_krad": float(np.interp(0.5, om_s1["rho"], om_s1["val"]) - np.interp(0.5, om_s1n["rho"], om_s1n["val"])),
+        "SAT1_amp_rho05": float((np.interp(0.5, om_s1["rho"], om_s1["val"]) - np.interp(0.5, om_s1n["rho"], om_s1n["val"])) / 4.0),
+        "feedback_runs": [],
+    }
+    for c_fb in [0.0, 10.0, 15.0, 18.0, 22.0]:
+        p0_fb = make_p(base_p, prescribed_Omega="", T_nbi_Nm=35.0, Omega_ped_krad=0.0, Pr=0.75, C_pinch=2.0, relax=0.12, max_iter=2500)
+        p4_fb = make_p(base_p, prescribed_Omega="", T_nbi_Nm=35.0, Omega_ped_krad=4.0, Pr=0.75, C_pinch=2.0, relax=0.12, max_iter=2500)
+        r0c = solve_coupled(gd, p0_fb, cal_gE, init_mode="cold", Pr_shear_cfb=c_fb)
+        r0h = solve_coupled(gd, p0_fb, cal_gE, init_mode="hot", Pr_shear_cfb=c_fb)
+        r4c = solve_coupled(gd, p4_fb, cal_gE, init_mode="cold", Pr_shear_cfb=c_fb)
+        r4h = solve_coupled(gd, p4_fb, cal_gE, init_mode="hot", Pr_shear_cfb=c_fb)
+        ch_sat1_ped_amp["feedback_runs"].append({
+            "Pr0": 0.75, "C_pinch": 2.0, "c_fb": c_fb,
+            "Op0_Omega0_krad": r0c["Omega0_krad"], "Op0_Omega_rho05_krad": r0c["Omega_rho05_krad"],
+            "Op0_dPfus_vs_zero_pct": float(100.0 * (r0c["P_fus_MW"] / r_zero["P_fus_MW"] - 1.0)),
+            "Op4_Omega0_krad": r4c["Omega0_krad"], "Op4_Omega_rho05_krad": r4c["Omega_rho05_krad"],
+            "Op4_dPfus_vs_zero_pct": float(100.0 * (r4c["P_fus_MW"] / r_zero["P_fus_MW"] - 1.0)),
+            "ped_amp_rho00": float((r4c["Omega0_krad"] - r0c["Omega0_krad"]) / 4.0),
+            "ped_amp_rho05": float((r4c["Omega_rho05_krad"] - r0c["Omega_rho05_krad"]) / 4.0),
+            "Op0_cold_vs_hot_Omega_L2_rel": float(np.linalg.norm(r0c["Omega"] - r0h["Omega"]) / max(np.linalg.norm(r0c["Omega"]), 1e-12)),
+            "Op4_cold_vs_hot_Omega_L2_rel": float(np.linalg.norm(r4c["Omega"] - r4h["Omega"]) / max(np.linalg.norm(r4c["Omega"]), 1e-12)),
+            "Op4_torque_rho085_rel": r4c["torque_rho085_rel"],
+            "final_resid": float(max(x["final_resid"] for x in [r0c, r0h, r4c, r4h])),
+            "converged": bool(all(x["converged"] for x in [r0c, r0h, r4c, r4h])),
+        })
+
+    extended_physics_checks = {
+        "fig12_nonlinear_spectrum_audit": fig12_audit,
+        "fig12_Qi_weighted_quench_runs": fig12_weighted_runs,
+        "quench_law_and_2511_calibration": quench_law_comparison,
+        "two_scale_particle_transport": two_scale_particle,
+        "radial_pr_cp_zimmermann2023_ad0489": radial_pr_cp_ad0489,
+        "radial_force_balance_Er_check": radial_force_balance_Er,
+        "nbi_deposition_and_dilution_bounds": nbi_deposition_bounds,
+        "chrystal_sat1_pedestal_amp_and_Pr_feedback": ch_sat1_ped_amp,
+    }
+
+    # Quick printout of headline comparison numbers
+    print("\n=== 1D QUENCH SENSITIVITY (Luda/Chrystal vs QLK across gamma_lin at fixed alpha_E) ===")
     for aE in [0.5, 1.0, 1.5]:
         rows_a = [x for x in fixed_profile if abs(x["alpha_E"] - aE) < 1e-6]
         s_str = " | ".join(f"g={x['gamma_lin_csa']:.3g}: dQi={x['fixed_dQi_rho05_pct']:+.1f}%, dPfus={x['coupled_dPfus_pct']:+.1f}%" for x in rows_a)
         print(f"  alpha_E={aE:.1f}: {s_str}")
+    print("\n=== CHRYSTAL ET AL. (2020) DIRECT COMPARISON (T_nbi=35 Nm) ===")
+    for x in ch_sc_runs[:6]:
+        print(f"  SC {x['label']:24s}: Om0={x['Omega0_krad']:5.2f}, Om(0.5)={x['Omega_rho05_krad']:5.2f}, gE(0.5)={x['gE_rho05']:.4f}, dPfus={x['dPfus_vs_zero_pct']:+6.2f}%")
+    for x in ch_domain_split:
+        print(f"  Prescribed {x['mode']:22s}: Pfus={x['P_fus_MW']:5.1f} MW ({x['dPfus_vs_zero_pct']:+6.2f}%)")
     print("\n=== 2512.23682 RIGID vs MULT (P_sep MW) ===")
     for rr, rm in zip(scan_2512["rigid"], scan_2512["mult"]):
         print(f"  {rm['amp_krad']:2d} krad/s: rigid={rr['P_sep_MW']:.1f} MW | mult={rm['P_sep_MW']:.1f} MW | 2512_vec={rm['paper_Psep_MW']:.1f} MW | Pfus_mult={rm['P_fus_MW']:.1f} MW")
@@ -586,7 +1039,7 @@ def main():
     out = {
         "verification": ver,
         "calibration": cal_info,
-        "reconciliation_fixed_vs_coupled": fixed_profile,
+        "fixed_vs_coupled_comparison": fixed_profile,
         "scan_2512_rigid_vs_mult": scan_2512,
         "pedestal_scan": ped_scan,
         "pr_cp_scan": pr_cp_scan,
@@ -596,6 +1049,8 @@ def main():
         "sensitivity": sens,
         "convergence": {"grid": conv_grid, "tol": conv_tol, "smoothing": conv_smooth},
         "robustness_checks": robustness_checks,
+        "chrystal_2020_comparison": chrystal_2020_comparison,
+        "extended_physics_checks": extended_physics_checks,
     }
     out_path = os.path.join(DATA_DIR, "rotation_results.json")
     with open(out_path, "w") as f:
