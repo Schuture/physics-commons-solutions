@@ -14,7 +14,14 @@ Inputs (local, offline-reproducible):
   data/neumayer_matched_aerosol.csv (38 Neumayer III filter-matched 2019-2021 ion/neph rows)
   data/arctic_coastal_freud_stations.csv (20 station x season Freud 2017 20-500 nm PSD summaries)
   data/arctic_coastal_freud_matched.csv (103 Wex 2019 filters matched to Freud 2017 hourly PSDs)
+  data/arctic_coastal_sodium_stations.csv (25 station x season EBAS/NOAA PMEL bulk/PM10 Na+ summaries)
+  data/arctic_coastal_sodium_matched.csv (103 Wex 2019 filters matched to EBAS/NOAA PMEL Na+)
+  data/arctic_coastal_neph_stations.csv  (15 station x season EBAS dry TSI 3563 PM10/PM1 scattering)
+  data/arctic_coastal_neph_matched.csv   (103 Wex 2019 filters matched to EBAS dry PM10/PM1 scattering)
+  data/zeppelin_2024_aps_daily.csv  (244 daily 2024 Zeppelin dry APS 0.5-10 um coarse PSD + Na+ rows)
+  data/gruvebadet_impactor_stages.csv (414 rows = 69 6-stage sea-level Gruvebadet Na+/Cl- samples, PANGAEA.928104-928106)
   data/villum_sze2023_1K.csv        (181 unseen-years 2018-2020 Villum filters, 2725 1K bins, PANGAEA.953838)
+  data/villum_sze2023_na_matched.csv (181 Sze 2023 Villum filters matched to EBAS DK0010G weekly Na+)
 
 Outputs:
   data/model_results.json          (all tables, CV scores, baselines, profile NLLs, convergence)
@@ -27,7 +34,7 @@ import time
 import numpy as np
 import pandas as pd
 from scipy.optimize import minimize
-from scipy.special import log_ndtr
+from scipy.special import log_ndtr, spherical_jn, spherical_yn
 from scipy.stats import pearsonr, spearmanr, wilcoxon
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
@@ -1505,6 +1512,785 @@ def main():
     print(f"    Free-fit S_SSA = {ac_free_vs_freud['ALL']['free_S_ssa_U17']:.1f} pooled ({ac_free_vs_freud['JJA']['free_S_ssa_U17']:.1f} JJA, {ac_free_vs_freud['SON']['free_S_ssa_U17']:.1f} SON) -> {ac_free_vs_freud['ALL']['ratio_free_to_freud_S_tot'][0]:.1f}-{ac_free_vs_freud['ALL']['ratio_free_to_freud_S_tot'][1]:.1f}x annual ({ac_free_vs_freud['JJA']['ratio_free_to_freud_S_tot'][0]:.1f}-{ac_free_vs_freud['JJA']['ratio_free_to_freud_S_tot'][1]:.1f}x JJA) total submicron S_tot!")
     print(f"    Matched filter corr (-15C, n={ac_fr_corrs['-15']['n_filters_ge24h']}): r={ac_fr_corrs['-15']['pearson_logN_logS']:+.3f} (p={ac_fr_corrs['-15']['p_pearson']:.2e}), rho={ac_fr_corrs['-15']['spearman_rho']:+.3f}; (-18C, n={ac_fr_corrs['-18']['n_filters_ge24h']}): r={ac_fr_corrs['-18']['pearson_logN_logS']:+.3f}")
 
+    # 9d. Arctic Coastal: Independent bulk/coarse Na+ (EBAS TSP/filter_3pack + NOAA PMEL PM10 sub1+super1)
+    #     and Zeppelin 2024 dry TSI 3321 APS (0.50-10 um) closing the >500 nm coarse-mode bound!
+    df_na_st = pd.read_csv(os.path.join(DATA_DIR, "arctic_coastal_sodium_stations.csv"))
+    df_na_m = pd.read_csv(os.path.join(DATA_DIR, "arctic_coastal_sodium_matched.csv"))
+    df_aps = pd.read_csv(os.path.join(DATA_DIR, "zeppelin_2024_aps_daily.csv"))
+
+    # Exact distribution-free geometric ceiling for spherical dry sea salt with D_p >= 0.50 um:
+    # S_ss(>=0.50 um) <= 6 * M_ss / (rho_ss * 0.50 um) = 5.5556 * M_ss = 18.0889 * [Na+] [um^2 cm^-3 per ug m^-3 Na+]
+    # Non-spherical cubic NaCl crystal factor: (6/pi)^(1/3) = 1.24070.
+    k_coarse_max_na = 6.0 * 3.256 / (rho_ss_dry * 0.50)
+    cubic_shape_factor = float((6.0 / np.pi) ** (1.0 / 3.0))
+
+    # Multi-year station sodium + combined submicron+coarse hard upper bounds
+    na_station_bounds = {}
+    for st in ("Alert", "NyAlesund", "Utqiagvik", "Villum"):
+        sub_na = df_na_st[df_na_st["station"] == st]
+        sub_fr = df_fr_st[df_fr_st["station"] == st]
+        row_a = sub_na[sub_na["season"] == "ALL"].iloc[0]
+        seas_b = {}
+        for se in ("ALL", "DJF", "MAM", "JJA", "SON"):
+            rn = sub_na[sub_na["season"] == se].iloc[0]
+            rf = sub_fr[sub_fr["season"] == se].iloc[0]
+            na_med = float(rn["Na_med_ugm3"])
+            na_p90 = float(rn["Na_p90_ugm3"])
+            s_sub_med = float(rf["S_tot_med_um2_cm3"])
+            s_sub_p90 = float(rf["S_tot_p90_um2_cm3"])
+            s_cmax = na_med * k_coarse_max_na
+            s_cmax_cub = s_cmax * cubic_shape_factor
+            s_hard = s_sub_med + s_cmax
+            s_hard_cub = s_sub_med + s_cmax_cub
+            s_hard_p90 = s_sub_p90 + na_p90 * k_coarse_max_na
+            s_emp_tot = na_med * 3.256 * r_tot_cal
+            s_free_u = ac_free_vs_freud[se]["free_S_ssa_U17"]
+            seas_b[se] = {
+                "n_samples": int(rn["n_samples"]),
+                "Na_med_ugm3": round(na_med, 4),
+                "Na_IQR_ugm3": [round(float(rn["Na_q25_ugm3"]), 4), round(float(rn["Na_q75_ugm3"]), 4)],
+                "Na_p90_ugm3": round(na_p90, 4),
+                "Na_max_ugm3": round(float(rn["Na_max_ugm3"]), 4),
+                "S_sub_20_500_med": round(s_sub_med, 2),
+                "S_coarse_max_ge500_sph": round(s_cmax, 2),
+                "S_coarse_max_ge500_cub": round(s_cmax_cub, 2),
+                "S_combined_hard_bound_sph": round(s_hard, 2),
+                "S_combined_hard_bound_cub": round(s_hard_cub, 2),
+                "S_combined_p90_bound_sph": round(s_hard_p90, 2),
+                "S_emp_tot_LAScal": round(s_emp_tot, 2),
+                "ratio_free_to_hard_bound_sph": round(s_free_u / s_hard, 1),
+                "ratio_free_to_hard_bound_cub": round(s_free_u / s_hard_cub, 1),
+            }
+        na_station_bounds[st] = {
+            "source_id": str(row_a["source_id"]),
+            "inlet_cut": str(row_a["inlet_cut"]),
+            "period": str(row_a["period"]),
+            "seasons": seas_b,
+        }
+
+    # Exact filter-level matched sodium (cov >= 0.25) across the 103 Wex 2019 filters
+    comb_na = df_na_m.merge(
+        df_fr_m[["filter_id", "n_hr_overlap", "S_tot_mean_um2_cm3", "clim_S_tot_med_um2_cm3"]],
+        on="filter_id", how="left",
+    )
+    comb_na["Na_tot_ok"] = np.where((comb_na["cov_tot"] >= 0.25) & comb_na["Na_tot_ugm3"].notna(), comb_na["Na_tot_ugm3"], np.nan)
+    comb_na["S_sub_use"] = np.where(
+        (comb_na["n_hr_overlap"] >= 24) & comb_na["S_tot_mean_um2_cm3"].notna(),
+        comb_na["S_tot_mean_um2_cm3"], comb_na["clim_S_tot_med_um2_cm3"]
+    )
+    comb_na["S_cmax_sph"] = comb_na["Na_tot_ok"] * k_coarse_max_na
+    comb_na["S_cmax_cub"] = comb_na["S_cmax_sph"] * cubic_shape_factor
+    comb_na["S_hard_sph"] = comb_na["S_sub_use"] + comb_na["S_cmax_sph"]
+    comb_na["S_hard_cub"] = comb_na["S_sub_use"] + comb_na["S_cmax_cub"]
+    comb_na["S_emp_tot"] = comb_na["Na_tot_ok"] * 3.256 * r_tot_cal
+    comb_na["S_emp_gt250"] = comb_na["Na_tot_ok"] * 3.256 * r_250_cal
+
+    ok71 = comb_na[comb_na["Na_tot_ok"].notna()].copy()
+    ok19_both = ok71[ok71["n_hr_overlap"] >= 24].copy()
+    ac_na71 = ac.merge(
+        ok71[["filter_id", "Na_tot_ok", "Na_sup1_ugm3", "S_cmax_sph", "S_hard_sph", "S_hard_cub", "S_emp_tot", "S_emp_gt250"]],
+        on="filter_id", how="inner",
+    ).reset_index(drop=True)
+
+    # Station-level matched summary
+    matched_by_station = {}
+    for st in ("Alert", "NyAlesund", "Utqiagvik", "Villum"):
+        gt = ok71[ok71["station"] == st]
+        matched_by_station[st] = {
+            "n_matched": int(len(gt)),
+            "n_total": int((comb_na["station"] == st).sum()),
+            "Na_med_ugm3": round(float(gt["Na_tot_ok"].median()), 3),
+            "Na_max_ugm3": round(float(gt["Na_tot_ok"].max()), 3),
+            "S_hard_sph_med": round(float(gt["S_hard_sph"].median()), 2),
+            "S_hard_sph_max": round(float(gt["S_hard_sph"].max()), 2),
+            "S_hard_cub_max": round(float(gt["S_hard_cub"].max()), 2),
+        }
+
+    # Seasonal matched summary
+    matched_by_season = {}
+    for se in ("DJF", "MAM", "JJA", "SON"):
+        gs = ok71[ok71["season"] == se]
+        matched_by_season[se] = {
+            "n_filters": int(len(gs)),
+            "Na_med_ugm3": round(float(gs["Na_tot_ok"].median()), 3),
+            "Na_max_ugm3": round(float(gs["Na_tot_ok"].max()), 3),
+            "S_cmax_sph_med": round(float(gs["S_cmax_sph"].median()), 2),
+            "S_hard_sph_med": round(float(gs["S_hard_sph"].median()), 2),
+            "S_hard_sph_max": round(float(gs["S_hard_sph"].max()), 2),
+            "S_hard_cub_max": round(float(gs["S_hard_cub"].max()), 2),
+        }
+
+    # Direct McCluskey (2018a/b) fraction of observed -20 C INPs + sample-matched 3comp fits on the 71 matched filters
+    s20_71 = ac_na71[(ac_na71["T_bin"] == -20) & (ac_na71["cens"] == "ok")]
+    obs20_71 = float(s20_71["N_INP_L"].median())
+    b_m18_20 = float(_sat_basis(ns_mccluskey2018_ssa(-20.0), D_SSA_EFF_M))
+    ac71_direct_m18 = {}
+    for scol in ("S_emp_gt250", "S_emp_tot", "S_cmax_sph", "S_hard_sph", "S_hard_cub"):
+        s_all = float(ok71[scol].median())
+        s_sub20 = float(s20_71[scol].median())
+        ac71_direct_m18[scol] = {
+            "all71_med_S": round(s_all, 2),
+            "all71_M18_pct_of_obs_-20C": round(100.0 * s_all * b_m18_20 / obs20_71, 1),
+            "T20_subset_med_S": round(s_sub20, 2),
+            "T20_subset_M18_pct_of_obs_-20C": round(100.0 * s_sub20 * b_m18_20 / obs20_71, 1),
+        }
+
+    ac71_matched_fits = {}
+    for dk in ("U17", "KF"):
+        ff71 = fit_species_tobit(ac_na71, mode=f"3comp_{dk}", T_mid=T_mid_opt, steep=steep_opt, fixed_ssa=None)
+        ac71_matched_fits[f"3comp_{dk}_free71"] = {
+            "S_ssa_free_um2cm3": round(float(10.0 ** ff71["theta"][1]), 2),
+            "nll": round(float(ff71["nll"]), 3),
+        }
+        for scol in ("S_emp_gt250", "S_emp_tot", "S_hard_sph", "S_hard_cub"):
+            rf71 = fit_sample_matched_ssa(ac_na71, scol, dk)
+            rf71["two_delta_nll_vs_free71"] = round(float(2.0 * (rf71["nll"] - ff71["nll"])), 2)
+            ac71_matched_fits[f"3comp_{dk}_{scol}"] = rf71
+
+    # Conditional fits on all 103 AC filters at the station-median combined hard-bound bracket (7.88 to 24.68)
+    ac_hard_bracket_fits = {}
+    for label_b, s_b in [("Villum_HardBound_7.88", 7.88), ("Utqiagvik_HardBound_24.68", 24.68)]:
+        ac_hard_bracket_fits[label_b] = {}
+        for dk, ff_ref in [("U17", ff_ac_u), ("KF", ff_ac_k)]:
+            rb = fit_species_tobit(ac, mode=f"3comp_{dk}", T_mid=T_mid_opt, steep=steep_opt, fixed_ssa=s_b)
+            _, fr_b = _fractions_dict(10.0 ** rb["theta"][0], s_b, 10.0 ** rb["theta"][2], dk, [-20.0], T_mid_opt, steep_opt)
+            ac_hard_bracket_fits[label_b][f"3comp_{dk}"] = {
+                "S_ssa_um2cm3": s_b,
+                "two_delta_nll_vs_free": round(float(2.0 * (rb["nll"] - ff_ref["nll"])), 2),
+                "fracs_-20C": fr_b["-20"],
+            }
+
+    # Filter-level correlations of N_INP vs exact time-matched Na+
+    ac_na_corrs = {}
+    for tc in (-15, -18, -20):
+        sub_c = ac_na71[(ac_na71["T_bin"] == tc) & (ac_na71["cens"] == "ok")].copy()
+        rs_n, ps_n = spearmanr(np.log10(sub_c["N_INP_L"]), sub_c["Na_tot_ok"])
+        sub_p = sub_c[sub_c["Na_tot_ok"] > 0]
+        rp_n, pp_n = pearsonr(np.log10(sub_p["N_INP_L"]), np.log10(sub_p["Na_tot_ok"]))
+        ac_na_corrs[str(tc)] = {
+            "n_filters": int(len(sub_c)),
+            "spearman_rho": round(float(rs_n), 3),
+            "p_spearman": round(float(ps_n), 4),
+            "pearson_logN_logNa": round(float(rp_n), 3),
+            "p_pearson": round(float(pp_n), 4),
+        }
+
+    # Zeppelin 2024 dry TSI 3321 APS (0.50-10 um) coarse-mode PSD & 2024 daily Na+ closure
+    aps_seas = {}
+    for se in ("ALL", "DJF", "MAM", "JJA", "SON"):
+        ga = df_aps if se == "ALL" else df_aps[df_aps["season"] == se]
+        aps_seas[se] = {
+            "n_days": int(len(ga)),
+            "n_hr": int(ga["n_hr"].sum()),
+            "S_dg_ge05_med": round(float(ga["S_dg_ge05_um2cm3"].median()), 2),
+            "S_dg_ge05_IQR": [round(float(ga["S_dg_ge05_um2cm3"].quantile(0.25)), 2),
+                              round(float(ga["S_dg_ge05_um2cm3"].quantile(0.75)), 2)],
+            "S_dg_ge05_p90": round(float(ga["S_dg_ge05_um2cm3"].quantile(0.90)), 2),
+            "S_da_pm10_med": round(float(ga["S_da_pm10_um2cm3"].median()), 2),
+            "M_aps_med_ugm3": round(float(ga["M_aps_ugm3"].median()), 3),
+        }
+    p24 = df_aps.dropna(subset=["Na_ugm3"]).copy()
+    p24["M_ss"] = 3.256 * p24["Na_ugm3"]
+    p24_pos = p24[p24["M_ss"] > 0.05]
+    r_aps_m, p_aps_m = spearmanr(p24["M_ss"], p24["M_aps_ugm3"])
+    r_aps_s, p_aps_s = spearmanr(p24["M_ss"], p24["S_dg_ge05_um2cm3"])
+    zep_aps_summary = {
+        "source": "EBAS NO0042G 2024 TSI 3321 dry APS (PM10 inlet, 52 bins 0.50-19.8 um D_a) paired with NO0042G daily filter_3pack Na+",
+        "n_valid_days_ge18hr": int(len(df_aps)),
+        "n_paired_days_with_Na": int(len(p24)),
+        "mass_closure_M_aps_over_M_ss_med": round(float((p24_pos["M_aps_ugm3"] / p24_pos["M_ss"]).median()), 3),
+        "S_dg_ge05_per_M_ss_med": round(float((p24_pos["S_dg_ge05_um2cm3"] / p24_pos["M_ss"]).median()), 3),
+        "spearman_M_ss_M_aps": round(float(r_aps_m), 3),
+        "p_spearman_M_aps": float(f"{p_aps_m:.3e}"),
+        "spearman_M_ss_S_dg_ge05": round(float(r_aps_s), 3),
+        "p_spearman_S_dg_ge05": float(f"{p_aps_s:.3e}"),
+        "giant_10_20um_med_diff_um2cm3": round(float((df_aps["S_dg_all52_ge05_um2cm3"] - df_aps["S_dg_ge05_um2cm3"]).median()), 5),
+        "seasonal": aps_seas,
+    }
+
+    ac_sodium_colocated = {
+        "formula_note": (
+            "Distribution-free geometric upper bound on coarse (>=500 nm) dry sea-salt area: "
+            "S_ss_max(>=500 nm) = 6 * 3.256 * [Na+] / (2.16 * 0.50 um) = 18.089 * [Na+] [um^2 cm^-3 per ug m^-3 Na+]; "
+            "cubic NaCl crystal factor = (6/pi)^(1/3) = 1.2407. Combined hard upper bound = Freud S_tot(20-500 nm) + S_ss_max(>=500 nm) "
+            "(double-counts submicron sea salt and includes all non-SSA submicron species)."
+        ),
+        "total_multiyear_na_samples_4stations": int(df_na_st[(df_na_st["station"].isin(["Alert", "NyAlesund", "Utqiagvik", "Villum"])) & (df_na_st["season"] == "ALL")]["n_samples"].sum()),
+        "n_wex_filters_matched_na_cov25": int(len(ok71)),
+        "matched_counts_by_station": {k: int(v) for k, v in ok71["station"].value_counts().sort_index().items()},
+        "n_wex_filters_exact_both_freud_and_na": int(len(ok19_both)),
+        "matched_71_summary": {
+            "Na_tot_med_ugm3": round(float(ok71["Na_tot_ok"].median()), 3),
+            "Na_tot_IQR_ugm3": [round(float(ok71["Na_tot_ok"].quantile(0.25)), 3),
+                                round(float(ok71["Na_tot_ok"].quantile(0.75)), 3)],
+            "Na_tot_max_ugm3": round(float(ok71["Na_tot_ok"].max()), 3),
+            "S_cmax_sph_med": round(float(ok71["S_cmax_sph"].median()), 2),
+            "S_cmax_sph_IQR": [round(float(ok71["S_cmax_sph"].quantile(0.25)), 2),
+                               round(float(ok71["S_cmax_sph"].quantile(0.75)), 2)],
+            "S_cmax_sph_max": round(float(ok71["S_cmax_sph"].max()), 2),
+            "S_hard_sph_med": round(float(ok71["S_hard_sph"].median()), 2),
+            "S_hard_sph_IQR": [round(float(ok71["S_hard_sph"].quantile(0.25)), 2),
+                               round(float(ok71["S_hard_sph"].quantile(0.75)), 2)],
+            "S_hard_sph_max": round(float(ok71["S_hard_sph"].max()), 2),
+            "S_hard_cub_med": round(float(ok71["S_hard_cub"].median()), 2),
+            "S_hard_cub_max": round(float(ok71["S_hard_cub"].max()), 2),
+            "S_emp_tot_med": round(float(ok71["S_emp_tot"].median()), 2),
+            "S_emp_gt250_med": round(float(ok71["S_emp_gt250"].median()), 2),
+            "exact19_both_hard_sph_med": round(float(ok19_both["S_hard_sph"].median()), 2),
+            "exact19_both_hard_sph_max": round(float(ok19_both["S_hard_sph"].max()), 2),
+        },
+        "matched_71_by_station": matched_by_station,
+        "matched_71_by_season": matched_by_season,
+        "stations_multiyear_bounds": na_station_bounds,
+        "direct_M18_ceiling_-20C_matched71": ac71_direct_m18,
+        "sample_matched_fits_71": ac71_matched_fits,
+        "conditional_fits_at_hard_bound_station_medians": ac_hard_bracket_fits,
+        "correlations_N_INP_vs_Na_matched71": ac_na_corrs,
+        "zeppelin_2024_aps_coarse_psd": zep_aps_summary,
+    }
+    print(f"  Arctic Coastal Bulk/Coarse Na+ ({ac_sodium_colocated['total_multiyear_na_samples_4stations']} multi-year samples; {len(ok71)}/103 Wex filters matched):")
+    print(f"    Annual station S_cmax(>=500nm)={na_station_bounds['Villum']['seasons']['ALL']['S_coarse_max_ge500_sph']:.2f}-{na_station_bounds['Utqiagvik']['seasons']['ALL']['S_coarse_max_ge500_sph']:.2f}; Combined HardBound={na_station_bounds['Villum']['seasons']['ALL']['S_combined_hard_bound_sph']:.2f}-{na_station_bounds['Utqiagvik']['seasons']['ALL']['S_combined_hard_bound_sph']:.2f} um^2/cm^3 (JJA {na_station_bounds['Villum']['seasons']['JJA']['S_combined_hard_bound_sph']:.2f}-{na_station_bounds['Utqiagvik']['seasons']['JJA']['S_combined_hard_bound_sph']:.2f}, SON {na_station_bounds['Alert']['seasons']['SON']['S_combined_hard_bound_sph']:.2f}-{na_station_bounds['Utqiagvik']['seasons']['SON']['S_combined_hard_bound_sph']:.2f})")
+    print(f"    Matched 71 filters: HardBound med={ac_sodium_colocated['matched_71_summary']['S_hard_sph_med']:.2f}, max={ac_sodium_colocated['matched_71_summary']['S_hard_sph_max']:.2f} (cubic max {ac_sodium_colocated['matched_71_summary']['S_hard_cub_max']:.2f}) vs free fit 86.8; Zeppelin 2024 APS S(D_g>=0.5um) med={aps_seas['ALL']['S_dg_ge05_med']:.2f} (p90 {aps_seas['ALL']['S_dg_ge05_p90']:.2f}), mass closure={zep_aps_summary['mass_closure_M_aps_over_M_ss_med']:.3f}")
+
+    # 9e. Composition-independent Mie optical coarse-mode cross-check (EBAS dry TSI 3563 PM10/PM1 nephelometers,
+    #     550 nm, Anderson 1998 truncation-corrected) + independent 181-filter Sze (2023) Villum Na+ confrontation!
+    def _mie_q_scat_full(D_um, m_ref, lam_um=0.550):
+        x = np.pi * D_um / lam_um
+        nmax = int(np.ceil(x + 4.0 * (x ** (1.0 / 3.0)) + 2.0))
+        n = np.arange(1, nmax + 1)
+        mx = m_ref * x
+        nmx = int(max(nmax, np.ceil(abs(mx))) + 15)
+        D_arr = np.zeros(nmx + 1, dtype=complex)
+        for k in range(nmx, 0, -1):
+            D_arr[k - 1] = (k / mx) - 1.0 / (D_arr[k] + k / mx)
+        Dn = D_arr[1:nmax + 1]
+        jn, jn_m1 = spherical_jn(n, x), spherical_jn(n - 1, x)
+        yn, yn_m1 = spherical_yn(n, x), spherical_yn(n - 1, x)
+        psi, psi_m1 = x * jn, x * jn_m1
+        xi, xi_m1 = x * (jn + 1j * yn), x * (jn_m1 + 1j * yn_m1)
+        an = ((Dn / m_ref + n / x) * psi - psi_m1) / ((Dn / m_ref + n / x) * xi - xi_m1)
+        bn = ((m_ref * Dn + n / x) * psi - psi_m1) / ((m_ref * Dn + n / x) * xi - xi_m1)
+        return float((2.0 / (x ** 2)) * np.sum((2 * n + 1) * (np.abs(an) ** 2 + np.abs(bn) ** 2)))
+
+    D_mie = np.geomspace(0.50, 10.0, 500)
+    q_nacl = np.array([_mie_q_scat_full(d, 1.54 + 0j) for d in D_mie])
+    q_org = np.array([_mie_q_scat_full(d, 1.45 + 0j) for d in D_mie])
+    q_dust = np.array([_mie_q_scat_full(d, 1.53 + 0.003j) for d in D_mie])
+    k_mie_nacl = float(4.0 / q_nacl.min())  # 2.4508 um^2 cm^-3 per Mm^-1 (strict monodisperse worst-case for D_p in [0.5, 10] um)
+    q_eff_nacl_list = []
+    for dg_c in np.geomspace(0.5, 5.0, 30):
+        w_ln = np.exp(-0.5 * (np.log(D_mie / dg_c) / np.log(1.5)) ** 2) * (D_mie ** 2)
+        q_eff_nacl_list.append(float(np.sum(w_ln * q_nacl) / np.sum(w_ln)))
+    q_eff_poly_min = float(min(q_eff_nacl_list))
+    k_mie_poly = float(4.0 / q_eff_poly_min)  # ~1.827 um^2 cm^-3 per Mm^-1 (polydisperse sigma_g=1.5)
+
+    df_nst = pd.read_csv(os.path.join(DATA_DIR, "arctic_coastal_neph_stations.csv"))
+    df_nm_opt = pd.read_csv(os.path.join(DATA_DIR, "arctic_coastal_neph_matched.csv"))
+    df_nm_opt["pm10_f"] = pd.to_numeric(df_nm_opt["sc550_pm10_mean"], errors="coerce")
+    df_nm_opt["crs_f"] = pd.to_numeric(df_nm_opt["sc550_coarse_mean"], errors="coerce")
+
+    neph_station_bounds = {}
+    for st in ("Alert", "NyAlesund", "Utqiagvik"):
+        sub_n = df_nst[df_nst["station"] == st]
+        sub_fr = df_fr_st[df_fr_st["station"] == st]
+        seas_n = {}
+        for se in ("ALL", "DJF", "MAM", "JJA", "SON"):
+            rn = sub_n[sub_n["season"] == se].iloc[0]
+            rf = sub_fr[sub_fr["season"] == se].iloc[0]
+            s_sub = float(rf["S_tot_med_um2_cm3"])
+            pm10_m = float(rn["sc550_pm10_med"])
+            crs_m = float(rn["sc550_coarse_med"]) if pd.notna(rn["sc550_coarse_med"]) else None
+            seas_n[se] = {
+                "n_hr": int(rn["n_hr"]),
+                "sc550_pm10_med_Mm1": round(pm10_m, 2),
+                "sc550_pm10_p90_Mm1": round(float(rn["sc550_pm10_p90"]), 2),
+                "sc550_coarse_med_Mm1": round(crs_m, 2) if crs_m is not None else None,
+                "S_mie_coarse_bound": round(k_mie_nacl * crs_m, 2) if crs_m is not None else None,
+                "S_combined_sub_plus_coarse_allspecies": round(s_sub + k_mie_nacl * crs_m, 2) if crs_m is not None else None,
+                "S_mie_pm10_all_0p5_10um_bound": round(k_mie_nacl * pm10_m, 2),
+                "S_combined_sub_plus_pm10_allspecies": round(s_sub + k_mie_nacl * pm10_m, 2),
+            }
+        neph_station_bounds[st] = {
+            "source_id": str(sub_n.iloc[0]["source_id"]),
+            "period": str(sub_n.iloc[0]["period"]),
+            "seasons": seas_n,
+        }
+
+    comb_opt = df_nm_opt.merge(
+        df_fr_m[["filter_id", "n_hr_overlap", "S_tot_mean_um2_cm3", "clim_S_tot_med_um2_cm3"]],
+        on="filter_id", how="left",
+    )
+    comb_opt["S_sub_use"] = np.where(
+        (comb_opt["n_hr_overlap"] >= 24) & comb_opt["S_tot_mean_um2_cm3"].notna(),
+        comb_opt["S_tot_mean_um2_cm3"], comb_opt["clim_S_tot_med_um2_cm3"]
+    )
+    comb_opt["S_opt_pm10_bound"] = comb_opt["S_sub_use"] + k_mie_nacl * comb_opt["pm10_f"]
+    comb_opt["S_opt_pm10_poly"] = comb_opt["S_sub_use"] + k_mie_poly * comb_opt["pm10_f"]
+    comb_opt["S_opt_crs_bound"] = comb_opt["S_sub_use"] + k_mie_nacl * comb_opt["crs_f"]
+    comb_opt["S_opt_crs_poly"] = comb_opt["S_sub_use"] + k_mie_poly * comb_opt["crs_f"]
+    ok81_opt = comb_opt[comb_opt["pm10_f"].notna()].copy()
+    ok67_crs = comb_opt[comb_opt["crs_f"].notna()].copy()
+    al16_gap = ok81_opt[ok81_opt["filter_id"].isin(comb_na[(comb_na["station"] == "Alert") & (comb_na["cov_tot"] < 0.25)]["filter_id"])]
+    n_either_89 = len(set(ok71["filter_id"]) | set(ok81_opt["filter_id"]))
+
+    ac_opt_corrs = {}
+    ac_opt_df = ac.merge(df_nm_opt[["filter_id", "pm10_f", "crs_f"]], on="filter_id", how="left")
+    for label_c, col_c in [("pm10_sc550", "pm10_f"), ("coarse_sc550", "crs_f")]:
+        ac_opt_corrs[label_c] = {}
+        for tc in (-15, -18, -20):
+            gc = ac_opt_df[(ac_opt_df["T_bin"] == tc) & (ac_opt_df["cens"] == "ok") & ac_opt_df[col_c].notna()]
+            rs_o, ps_o = spearmanr(np.log10(gc["N_INP_L"]), gc[col_c])
+            ac_opt_corrs[label_c][str(tc)] = {
+                "n_filters": int(len(gc)),
+                "spearman_rho": round(float(rs_o), 3),
+                "p_spearman": float(f"{ps_o:.3e}"),
+            }
+
+    # Independent 181-filter Sze (2023) Villum (2018-2020) Na+ confrontation (EBAS DK0010G)
+    df_sze_local = pd.read_csv(os.path.join(DATA_DIR, "villum_sze2023_1K.csv"))
+    df_sz_na = pd.read_csv(os.path.join(DATA_DIR, "villum_sze2023_na_matched.csv"))
+    df_sz_na["Na_f"] = pd.to_numeric(df_sz_na["Na_ugm3"], errors="coerce")
+    ok_sz136 = df_sz_na[(df_sz_na["cov_na"] >= 0.5) & df_sz_na["Na_f"].notna()].copy()
+    sz_free_u17 = fit_species_tobit(df_sze_local, mode="3comp_U17", T_mid=T_mid_opt, steep=steep_opt, fixed_ssa=None)
+    sz_free_kf = fit_species_tobit(df_sze_local, mode="3comp_KF", T_mid=T_mid_opt, steep=steep_opt, fixed_ssa=None)
+    sz_merged = df_sze_local.merge(ok_sz136[["filter_id", "Na_f"]], on="filter_id", how="inner")
+    sz_na_corrs = {}
+    for tc in (-15, -20, -25):
+        gsz = sz_merged[(sz_merged["T_bin"] == tc) & (sz_merged["cens"] == "ok")]
+        rs_z, ps_z = spearmanr(np.log10(gsz["N_INP_L"]), gsz["Na_f"])
+        sz_na_corrs[str(tc)] = {
+            "n_filters": int(len(gsz)),
+            "spearman_rho": round(float(rs_z), 3),
+            "p_spearman": float(f"{ps_z:.3e}"),
+        }
+    vil_sub_med = float(df_fr_st[(df_fr_st["station"] == "Villum") & (df_fr_st["season"] == "ALL")].iloc[0]["S_tot_med_um2_cm3"])
+    sz_cmax_med = float(ok_sz136["Na_f"].median() * k_coarse_max_na)
+    sz_cmax_max = float(ok_sz136["Na_f"].max() * k_coarse_max_na)
+
+    # Sea-level Gruvebadet (Ny-Alesund) multi-year 6-stage cascade impactor Na+ (PANGAEA.928104/928105/928106, Feltracco et al. 2021)
+    df_gvb = pd.read_csv(os.path.join(DATA_DIR, "gruvebadet_impactor_stages.csv"))
+    gvb_stage_bnds = {
+        "10.00": (7.20, 10.00), "7.20": (3.00, 7.20), "3.00": (1.50, 3.00),
+        "1.50": (0.95, 1.50), "0.95": (0.49, 0.95), "<0.49": (0.05, 0.49),
+    }
+    gvb_rows = []
+    for sid_g, gg in df_gvb.groupby("sample_id"):
+        if len(gg) != 6:
+            continue
+        na_tot_ng = float(gg["Na_ngm3"].sum())
+        na_crs_ng = float(gg[gg["stage_upper_um"].astype(str).str.strip() != "<0.49"]["Na_ngm3"].sum())
+        s_crs_dry = s_crs_rh = s_tot_dry = s_tot_rh = 0.0
+        for _, rg in gg.iterrows():
+            fu = str(rg["stage_upper_um"]).strip()
+            if fu not in gvb_stage_bnds or pd.isna(rg["Na_ngm3"]):
+                continue
+            d1, d2 = gvb_stage_bnds[fu]
+            inv_da = (1.0 / d1 - 1.0 / d2) / np.log(d2 / d1)
+            m_ss_ug = 3.256 * float(rg["Na_ngm3"]) * 1e-3
+            sd = (6.0 * m_ss_ug / 2.16) * (np.sqrt(2.16) * inv_da)
+            sr = (6.0 * m_ss_ug / 2.16) * (1.8 * np.sqrt(1.18) * inv_da)
+            s_tot_dry += sd; s_tot_rh += sr
+            if fu != "<0.49":
+                s_crs_dry += sd; s_crs_rh += sr
+        gvb_rows.append({
+            "sample_id": sid_g, "doi": str(gg["doi"].iloc[0]), "season": str(gg["season"].iloc[0]),
+            "Na_tot_ugm3": na_tot_ng * 1e-3,
+            "coarse_mass_frac": na_crs_ng / na_tot_ng if na_tot_ng > 0 else np.nan,
+            "S_coarse_dry": s_crs_dry, "S_coarse_rh": s_crs_rh,
+            "S_tot_dry": s_tot_dry, "S_tot_rh": s_tot_rh,
+            "S_cmax_18p09": k_coarse_max_na * (na_tot_ng * 1e-3),
+        })
+    df_gvb_s = pd.DataFrame(gvb_rows)
+    gvb_seas = {}
+    for se_g in ("ALL", "DJF", "MAM", "JJA", "SON"):
+        sg = df_gvb_s if se_g == "ALL" else df_gvb_s[df_gvb_s["season"] == se_g]
+        s_sub_ny = float(df_fr_st[(df_fr_st["station"] == "NyAlesund") & (df_fr_st["season"] == se_g)].iloc[0]["S_tot_med_um2_cm3"])
+        gvb_seas[se_g] = {
+            "n_samples": int(len(sg)),
+            "Na_tot_med_ugm3": round(float(sg["Na_tot_ugm3"].median()), 3),
+            "Na_tot_p90_ugm3": round(float(sg["Na_tot_ugm3"].quantile(0.90)), 3),
+            "Na_tot_max_ugm3": round(float(sg["Na_tot_ugm3"].max()), 3),
+            "S_coarse_0p49_10um_dry_med": round(float(sg["S_coarse_dry"].median()), 2),
+            "S_coarse_0p49_10um_dry_max": round(float(sg["S_coarse_dry"].max()), 2),
+            "S_coarse_0p49_10um_rh_med": round(float(sg["S_coarse_rh"].median()), 2),
+            "S_coarse_0p49_10um_rh_max": round(float(sg["S_coarse_rh"].max()), 2),
+            "S_tot_6stage_dry_med": round(float(sg["S_tot_dry"].median()), 2),
+            "S_tot_6stage_rh_med": round(float(sg["S_tot_rh"].median()), 2),
+            "S_combined_hard_bound_with_Freud_sub": round(s_sub_ny + float(sg["S_cmax_18p09"].median()), 2),
+        }
+    gvb_yr1819 = df_gvb_s[df_gvb_s["doi"].str.contains("928106")]
+    gruvebadet_sealevel_impactor = {
+        "dois": ["10.1594/PANGAEA.928104", "10.1594/PANGAEA.928105", "10.1594/PANGAEA.928106"],
+        "n_samples": int(len(df_gvb_s)),
+        "n_samples_year_round_2018_2019": int(len(gvb_yr1819)),
+        "year_round_2018_2019_Na_med_ugm3": round(float(gvb_yr1819["Na_tot_ugm3"].median()), 3),
+        "coarse_ge0p49_mass_frac_med": round(float(df_gvb_s["coarse_mass_frac"].median()), 3),
+        "stage_Cl_to_Na_med": {
+            fu: round(float((df_gvb[df_gvb["stage_upper_um"] == fu]["Cl_ngm3"] / df_gvb[df_gvb["stage_upper_um"] == fu]["Na_ngm3"].replace(0, np.nan)).median()), 2)
+            for fu in ("10.00", "7.20", "3.00", "1.50", "0.95", "<0.49")
+        },
+        "seasonal": gvb_seas,
+    }
+
+    # Mechanistic diagnosis: knife-edge dust-slope collinearity across ALL 3 polar domains, Sze (2023) truncation invariance,
+    # dust-mass vs sea-salt-mass physical reality check, coarse organic-fraction / Mie impossibility,
+    # complete 96/103 coarse coverage, Villum PANGAEA.899700 erratum n=70 sensitivity, and 71-filter matched CV.
+    ns20_u17_k = float(ns_ullrich2017_dust(np.array([-20.0]))[0])
+    cross_domain_slope_knife_edge = {}
+    for dnm_k, dsub_k in (("Arctic_Coastal", ac), ("PS106", ps), ("NeumayerIII", nm)):
+        T_k, y_k, lod_k, rlim_k, cens_k = encode_obs(dsub_k)
+        bs_k = _sat_basis(ns_mccluskey2018_ssa(T_k), D_SSA_EFF_M)
+        bb_k = phi_bio_sigmoid(T_k, T_mid=T_mid_opt, steep=steep_opt)
+        res_dk = {}
+        for b_ln in (-0.517, -0.535, -0.545, -0.560, -0.600):
+            bd_p = _sat_basis(ns20_u17_k * np.exp(b_ln * ((T_k + 273.15) - 253.15)), D_DUST_EFF_M)
+            best_r = None
+            for x0 in ([-1.5, 1.0, -2.8, 0.65], [-6.0, 1.9, -2.8, 0.65], [-1.5, -5.0, -2.8, 0.65],
+                       [-4.2, -0.5, -5.0, 0.85], [-4.2, -5.0, -5.0, 0.85]):
+                rk = minimize(
+                    lambda th: tobit_nll(np.log10(np.maximum((10.0 ** th[0]) * bd_p + (10.0 ** th[1]) * bs_k + (10.0 ** th[2]) * bb_k, 1e-18)), th[3], y_k, lod_k, cens_k, rlim_k),
+                    x0, method="L-BFGS-B", bounds=[(-10, 4), (-10, 4), (-9, 1), (0.15, 2.0)],
+                )
+                if best_r is None or rk.fun < best_r.fun:
+                    best_r = rk
+            res_dk[f"{b_ln:.3f}"] = {
+                "slope_dex_K": round(float(b_ln / np.log(10.0)), 4),
+                "nll": round(float(best_r.fun), 2),
+                "S_dust_um2cm3": round(float(10.0 ** best_r.x[0]), 5),
+                "S_ssa_free_um2cm3": round(float(10.0 ** best_r.x[1]), 2),
+            }
+        cross_domain_slope_knife_edge[dnm_k] = res_dk
+    slope_knife_edge = cross_domain_slope_knife_edge["Arctic_Coastal"]
+
+    dust_vs_ss_mass = {}
+    for reg_m, lbl_m in (("Arctic_Coastal_ALL", "Arctic_Coastal"), ("Arctic_Ocean_PS106_MJJ", "PS106"), ("Antarctic_NM_ALL", "NeumayerIII")):
+        sd_m = float(seasonal_fits["3comp_U17"][reg_m]["conditional_fixed_ssa"]["S_dust_um2cm3"])
+        ss_m = float(seasonal_fits["3comp_U17"][reg_m]["unconstrained_free_fit"]["S_ssa_um2cm3"])
+        dust_vs_ss_mass[lbl_m] = {
+            "S_dust_cond_um2cm3": round(sd_m, 5),
+            "M_dust_1um_ugm3": round((2.6 * 1.0 / 6.0) * sd_m, 5),
+            "M_dust_5um_ugm3": round((2.6 * 5.0 / 6.0) * sd_m, 5),
+            "S_ssa_free_um2cm3": round(ss_m, 2),
+            "min_Na_required_at_0p50um_ugm3": round(ss_m / k_coarse_max_na, 3),
+        }
+
+    ok70_no_err = ok71[ok71["filter_id"] != "Villum_29.06.215"]
+    villum_erratum_n70 = {
+        "note": "Upstream PANGAEA.899700 erratum: sample 29-Jun (Villum_29.06.215) carries Date/Time 2015-12-07 copied from 07-Dec; excluding it yields n=70 unambiguous filters with virtually identical bounds.",
+        "n_filters": int(len(ok70_no_err)),
+        "Na_tot_med_ugm3": round(float(ok70_no_err["Na_tot_ok"].median()), 3),
+        "S_hard_sph_med": round(float(ok70_no_err["S_hard_sph"].median()), 2),
+        "S_hard_sph_max": round(float(ok70_no_err["S_hard_sph"].max()), 2),
+        "Villum_n4_S_hard_max": round(float(ok70_no_err[ok70_no_err["station"] == "Villum"]["S_hard_sph"].max()), 2),
+    }
+
+    # Simultaneous Wex filter-level chemical (Na+) vs optical (PM10-PM1 coarse scattering) positive control
+    m_pos = df_na_m.merge(df_nm_opt[["filter_id", "pm10_f", "crs_f"]], on="filter_id", how="inner")
+    m_pos["Na_f"] = np.where(m_pos["cov_tot"] >= 0.25, pd.to_numeric(m_pos["Na_tot_ugm3"], errors="coerce"), np.nan)
+    pc_crs = m_pos[m_pos["Na_f"].notna() & m_pos["crs_f"].notna()]
+    pc_pm10 = m_pos[m_pos["Na_f"].notna() & m_pos["pm10_f"].notna()]
+    r_pc_c, p_pc_c = spearmanr(pc_crs["Na_f"], pc_crs["crs_f"])
+    r_pc_p, p_pc_p = spearmanr(pc_pm10["Na_f"], pc_pm10["pm10_f"])
+    pc_by_st = {}
+    for st_pc, g_pc in pc_crs.groupby("station"):
+        rs_pc, ps_pc = spearmanr(g_pc["Na_f"], g_pc["crs_f"])
+        pc_by_st[st_pc] = {
+            "n_filters": int(len(g_pc)),
+            "spearman_rho": round(float(rs_pc), 3),
+            "p_spearman": float(f"{ps_pc:.3e}"),
+            "med_sc_coarse_per_M_ss_m2g": round(float((g_pc["crs_f"] / (3.256 * g_pc["Na_f"])).median()), 2),
+        }
+    chem_opt_positive_control = {
+        "dualcut_coarse_vs_Na_all": {"n_filters": int(len(pc_crs)), "spearman_rho": round(float(r_pc_c), 3), "p_spearman": float(f"{p_pc_c:.3e}")},
+        "dualcut_by_station": pc_by_st,
+        "pm10_vs_Na_all": {"n_filters": int(len(pc_pm10)), "spearman_rho": round(float(r_pc_p), 3), "p_spearman": float(f"{p_pc_p:.3e}")},
+    }
+
+    # Unified 4-platform polar specific dry sea-salt surface area (S_ss / M_ss [um^2 cm^-3 per ug m^-3])
+    df_ps_b = pd.read_csv(os.path.join(DATA_DIR, "ps106_berner_stages.csv"))
+    ps_sm_crs_d, ps_sm_crs_r, ps_sm_tot_d, ps_sm_tot_r = [], [], [], []
+    for _, gp_b in df_ps_b.groupby(["t_start", "t_end"]):
+        mt_b = 3.256 * float(gp_b["Na_ngm3"].sum()) * 1e-3
+        if mt_b <= 0.01:
+            continue
+        scd = scr = std = strh = 0.0
+        for _, rp_b in gp_b.iterrows():
+            d1_b, d2_b = float(rp_b["da_lo_um"]), float(rp_b["da_hi_um"])
+            inv_b = (1.0 / d1_b - 1.0 / d2_b) / np.log(d2_b / d1_b)
+            mk_b = 3.256 * float(rp_b["Na_ngm3"]) * 1e-3
+            sd_b = (6.0 * mk_b / 2.16) * (np.sqrt(2.16) * inv_b)
+            sr_b = (6.0 * mk_b / 2.16) * (1.8 * np.sqrt(1.18) * inv_b)
+            std += sd_b; strh += sr_b
+            if d1_b >= 0.40:
+                scd += sd_b; scr += sr_b
+        ps_sm_crs_d.append(scd / mt_b); ps_sm_crs_r.append(scr / mt_b)
+        ps_sm_tot_d.append(std / mt_b); ps_sm_tot_r.append(strh / mt_b)
+    gvb_m_tot = 3.256 * df_gvb_s["Na_tot_ugm3"]
+    gvb_pos = df_gvb_s[gvb_m_tot > 0.01]
+    gvb_m_pos = 3.256 * gvb_pos["Na_tot_ugm3"]
+    unified_4plat_S_per_Mss = {
+        "geometric_hard_ceiling_ge0p50um": round(6.0 / (2.16 * 0.50), 3),
+        "PS106_Berner_n15": {
+            "coarse_ge0p42um_dry": round(float(np.median(ps_sm_crs_d)), 2),
+            "coarse_ge0p42um_rh": round(float(np.median(ps_sm_crs_r)), 2),
+            "total_5stage_dry": round(float(np.median(ps_sm_tot_d)), 2),
+            "total_5stage_rh": round(float(np.median(ps_sm_tot_r)), 2),
+        },
+        "Zeppelin_APS_2024_n241": {
+            "coarse_ge0p50um_dry": round(float(zep_aps_summary["S_dg_ge05_per_M_ss_med"]), 2),
+            "D_eff_coarse_um": round(float(6.0 / (2.16 * zep_aps_summary["S_dg_ge05_per_M_ss_med"])), 2),
+        },
+        "Neumayer_LAS_2017_n130_MJJAS": {
+            "coarse_ge0p50um_dry": 1.51,
+            "D_eff_coarse_um": round(6.0 / (2.16 * 1.51), 2),
+            "total_90_5000nm_dry": 6.07,
+        },
+        "Gruvebadet_Impactor_n69": {
+            "coarse_ge0p49um_dry": round(float((gvb_pos["S_coarse_dry"] / gvb_m_pos).median()), 2),
+            "coarse_ge0p49um_rh": round(float((gvb_pos["S_coarse_rh"] / gvb_m_pos).median()), 2),
+            "D_eff_coarse_dry_um": round(float(6.0 / (2.16 * (gvb_pos["S_coarse_dry"] / gvb_m_pos).median())), 2),
+            "total_6stage_dry": round(float((gvb_pos["S_tot_dry"] / gvb_m_pos).median()), 2),
+            "total_6stage_rh": round(float((gvb_pos["S_tot_rh"] / gvb_m_pos).median()), 2),
+        },
+        "Freud_independent_Arctic_coastal_total_S_SSA_range": [
+            round(float(0.073 * 3.256 * (gvb_pos["S_tot_dry"] / gvb_m_pos).median()), 2),
+            round(float(0.3604 * 3.256 * 6.074), 2),
+        ],
+    }
+
+    sz_t23_u17 = fit_species_tobit(df_sze_local[df_sze_local["T_bin"] >= -23].copy(), mode="3comp_U17", T_mid=T_mid_opt, steep=steep_opt, fixed_ssa=None)
+    sz_t21_u17 = fit_species_tobit(df_sze_local[df_sze_local["T_bin"] >= -21].copy(), mode="3comp_U17", T_mid=T_mid_opt, steep=steep_opt, fixed_ssa=None)
+
+    k_mie_org = float(4.0 / q_org.min())
+    org_sensitivity = {}
+    for st_o in ("Villum", "Alert", "NyAlesund", "Utqiagvik"):
+        na_m_o = float(na_station_bounds[st_o]["seasons"]["ALL"]["Na_med_ugm3"])
+        s_sub_o = float(na_station_bounds[st_o]["seasons"]["ALL"]["S_sub_20_500_med"])
+        s_c0_o = k_coarse_max_na * na_m_o
+        mult_req = (86.8 - s_sub_o) / s_c0_o
+        r_org = (mult_req - 1.0) / (2.16 / 1.20)
+        org_sensitivity[st_o] = {
+            "S_hard_f_org_25pct": round(s_sub_o + s_c0_o * (1.0 + (2.16 / 1.20) * (0.25 / 0.75)), 2),
+            "S_hard_f_org_50pct": round(s_sub_o + s_c0_o * (1.0 + (2.16 / 1.20) * 1.0), 2),
+            "f_org_pct_required_for_86p8_at_500nm": round(100.0 * r_org / (1.0 + r_org), 1),
+            "min_coarse_sc550_Mm1_for_86p8_org": round((86.8 - s_sub_o) / k_mie_org, 1),
+        }
+
+    # Complete coarse-mode filter coverage including the 7 extra Utqiagvik filters with 1-10 um supermicron Na+
+    comb_sup = df_na_m.copy()
+    comb_sup["Na_sup1_ok"] = np.where((comb_sup["cov_sup1"] >= 0.25) & comb_sup["Na_sup1_ugm3"].notna(),
+                                      pd.to_numeric(comb_sup["Na_sup1_ugm3"], errors="coerce"), np.nan)
+    ok_sup_ids = set(comb_sup[comb_sup["Na_sup1_ok"].notna()]["filter_id"])
+    n_any_coarse_96 = len(set(ok71["filter_id"]) | set(ok81_opt["filter_id"]) | ok_sup_ids)
+    extra7 = comb_sup[comb_sup["filter_id"].isin(ok_sup_ids - (set(ok71["filter_id"]) | set(ok81_opt["filter_id"])))]
+    k_sup1_max = 6.0 * 3.256 / (2.16 * 1.00)  # D_p >= 1.0 um geometric ceiling = 9.044
+
+    # 5-fold CV on the 71 Na+-matched Wex filters: constant 9.22 vs per-filter S_emp_tot vs per-filter S_hard_sph
+    sub71_cv = ac.merge(ok71[["filter_id", "S_hard_sph", "S_emp_tot"]], on="filter_id", how="inner").reset_index(drop=True)
+    fids71 = np.array(sorted(sub71_cv["filter_id"].unique()))
+    rng71 = np.random.default_rng(171)
+    rng71.shuffle(fids71)
+    sub71_cv["fold"] = sub71_cv["filter_id"].map({fid: i % 5 for i, fid in enumerate(fids71)})
+    cv71_res = {}
+    for lbl71, col71 in (("const_9p22", None), ("matched_S_emp_tot", "S_emp_tot"), ("matched_S_hard_sph", "S_hard_sph")):
+        p71 = np.zeros(len(sub71_cv))
+        for f71 in range(5):
+            tr71, te71 = sub71_cv[sub71_cv["fold"] != f71], sub71_cv[sub71_cv["fold"] == f71]
+            T71, y71, lod71, rlim71, cens71 = encode_obs(tr71)
+            bd71 = dust_basis_L(T71, "U17")
+            bs71 = (S_ssa_zsm if col71 is None else tr71[col71].values) * _sat_basis(ns_mccluskey2018_ssa(T71), D_SSA_EFF_M)
+            bb71 = phi_bio_sigmoid(T71, T_mid=T_mid_opt, steep=steep_opt)
+            r71 = minimize(
+                lambda th: tobit_nll(np.log10(np.maximum((10.0 ** th[0]) * bd71 + bs71 + (10.0 ** th[1]) * bb71, 1e-18)), th[2], y71, lod71, cens71, rlim71),
+                [-1.5, -2.8, 0.65], method="L-BFGS-B", bounds=[(-8, 5), (-8, 1), (0.15, 2.0)],
+            )
+            T71_te = te71["T_bin"].values.astype(float)
+            bs71_te = (S_ssa_zsm if col71 is None else te71[col71].values) * _sat_basis(ns_mccluskey2018_ssa(T71_te), D_SSA_EFF_M)
+            p71[sub71_cv["fold"] == f71] = (10.0 ** r71.x[0]) * dust_basis_L(T71_te, "U17") + bs71_te + (10.0 ** r71.x[1]) * phi_bio_sigmoid(T71_te, T_mid=T_mid_opt, steep=steep_opt)
+        ev71 = eval_metrics(sub71_cv, p71)
+        cv71_res[lbl71] = {"rmse_log10": ev71["rmse_log10"], "tobit_nll_per_obs": ev71["tobit_nll_per_obs"]}
+
+    # Free-multiplier proxy Tobit LRT: tests whether S_SSA,i = alpha * proxy_i (with arbitrary alpha >= 0,
+    # dropping any assumption on McCluskey 2018a/b's prefactor) can explain filter-level Arctic coastal INP
+    def _opt_log_det(fn, starts):
+        best_v, best_x = 1e18, None
+        for x0 in starts:
+            r1 = minimize(fn, x0, method="Nelder-Mead", options={"maxiter": 6000, "xatol": 1e-7, "fatol": 1e-7})
+            r2 = minimize(fn, r1.x, method="BFGS")
+            cand = r2 if float(r2.fun) < float(r1.fun) else r1
+            if float(cand.fun) < best_v:
+                best_v, best_x = float(cand.fun), np.array(cand.x, dtype=float)
+        return best_v, best_x
+
+    def _free_proxy_tobit_suite(df_sub, pcol):
+        T_s, y_s, lod_s, rlim_s, cens_s = encode_obs(df_sub)
+        px = np.maximum(df_sub[pcol].to_numpy(dtype=float), 0.01 if pcol == "crs_f" else 1e-6)
+        med_px = float(np.median(df_sub.groupby("filter_id")[pcol].first()))
+        med_px = max(med_px, 0.01)
+        s_u = _sat_basis(ns_mccluskey2018_ssa(T_s), D_SSA_EFF_M)
+        b_u = phi_bio_sigmoid(T_s, T_mid=T_mid_opt, steep=steep_opt)
+        res_out = {"n_filters": int(df_sub["filter_id"].nunique()), "n_bins": int(len(df_sub)), "proxy_med": round(med_px, 4)}
+        for dk in ("U17", "KF"):
+            d_u = dust_basis_L(T_s, dk)
+            nll0, x0 = _opt_log_det(
+                lambda x: tobit_nll(np.log10(np.maximum(np.exp(x[0]) * d_u + np.exp(x[1]) * b_u, 1e-30)),
+                                    float(np.exp(x[2])), y_s, lod_s, cens_s, rlim_s),
+                [[-3.5, -6.5, np.log(0.65)], [-2.5, -7.5, np.log(0.65)]],
+            )
+            nll_po, x_po = _opt_log_det(
+                lambda x: tobit_nll(np.log10(np.maximum((np.exp(x[0]) * px) * s_u + np.exp(x[1]) * b_u, 1e-30)),
+                                    float(np.exp(x[2])), y_s, lod_s, cens_s, rlim_s),
+                [[np.log(10.0 / med_px), -6.5, np.log(0.65)], [np.log(80.0 / med_px), -6.5, np.log(0.65)]],
+            )
+            nll_pi, x_pi = _opt_log_det(
+                lambda x: tobit_nll(np.log10(np.maximum(np.exp(x[0]) * d_u + (np.exp(x[1]) * px) * s_u + np.exp(x[2]) * b_u, 1e-30)),
+                                    float(np.exp(x[3])), y_s, lod_s, cens_s, rlim_s),
+                [[-3.5, np.log(5.0 / med_px), -6.5, np.log(0.65)],
+                 [-4.5, np.log(50.0 / med_px), -6.5, np.log(0.65)],
+                 [-8.0, np.log(80.0 / med_px), -6.5, np.log(0.65)]],
+            )
+            nll_p, sd_p, a_p = min(
+                [(nll0, float(np.exp(x0[0])), 0.0),
+                 (nll_po, 0.0, float(np.exp(x_po[0]))),
+                 (nll_pi, float(np.exp(x_pi[0])), float(np.exp(x_pi[1])))],
+                key=lambda t: t[0],
+            )
+            nll_co, x_co = _opt_log_det(
+                lambda x: tobit_nll(np.log10(np.maximum(np.exp(x[0]) * s_u + np.exp(x[1]) * b_u, 1e-30)),
+                                    float(np.exp(x[2])), y_s, lod_s, cens_s, rlim_s),
+                [[np.log(80.0), -6.5, np.log(0.65)]],
+            )
+            nll_ci, x_ci = _opt_log_det(
+                lambda x: tobit_nll(np.log10(np.maximum(np.exp(x[0]) * d_u + np.exp(x[1]) * s_u + np.exp(x[2]) * b_u, 1e-30)),
+                                    float(np.exp(x[3])), y_s, lod_s, cens_s, rlim_s),
+                [[-3.5, np.log(10.0), -6.5, np.log(0.65)], [-6.0, np.log(80.0), -6.5, np.log(0.65)]],
+            )
+            nll_c, sd_c, ss_c = min(
+                [(nll0, float(np.exp(x0[0])), 0.0),
+                 (nll_co, 0.0, float(np.exp(x_co[0]))),
+                 (nll_ci, float(np.exp(x_ci[0])), float(np.exp(x_ci[1])))],
+                key=lambda t: t[0],
+            )
+            res_out[f"3comp_{dk}"] = {
+                "null_nll": round(nll0, 3),
+                "free_proxy_nll": round(nll_p, 3),
+                "free_proxy_alpha": round(a_p, 4),
+                "free_proxy_2dNLL_over_null": round(2.0 * (nll0 - nll_p), 3),
+                "free_const_nll": round(nll_c, 3),
+                "free_const_S_ssa": round(ss_c, 2),
+                "const_2dNLL_over_proxy": round(2.0 * (nll_p - nll_c), 3),
+                "pure_proxy_nll": round(nll_po, 3),
+                "pure_proxy_2dNLL_worse_than_const": round(2.0 * (nll_po - nll_c), 2),
+                "pure_proxy_2dNLL_worse_than_null": round(2.0 * (nll_po - nll0), 2),
+            }
+            if dk == "U17":
+                resid_info = {}
+                for bname, bmask in (("cold_Tle_m17", df_sub["T_bin"] <= -17.0), ("warm_Tgt_m17", df_sub["T_bin"] > -17.0)):
+                    sub_b = df_sub[bmask & (df_sub["cens"] == "ok")].copy()
+                    mu0_b = np.log10(np.maximum(
+                        np.exp(x0[0]) * dust_basis_L(sub_b["T_bin"].to_numpy(dtype=float), "U17")
+                        + np.exp(x0[1]) * phi_bio_sigmoid(sub_b["T_bin"].to_numpy(dtype=float), T_mid=T_mid_opt, steep=steep_opt),
+                        1e-30,
+                    ))
+                    sub_b["resid"] = np.log10(sub_b["N_INP_L"]) - mu0_b
+                    sub_b["_px"] = np.maximum(sub_b[pcol].to_numpy(dtype=float), 0.01 if pcol == "crs_f" else 1e-6)
+                    fg = sub_b.groupby(["filter_id", "station", "season"]).agg(resid=("resid", "mean"), px=("_px", "first")).reset_index()
+                    r_raw, p_raw = spearmanr(fg["px"], fg["resid"])
+                    fg["r_dm"] = fg["resid"] - fg.groupby(["station", "season"])["resid"].transform("mean")
+                    fg["p_dm"] = np.log10(fg["px"]) - fg.groupby(["station", "season"])["px"].transform(lambda s: np.mean(np.log10(s)))
+                    r_dm, p_dm = spearmanr(fg["p_dm"], fg["r_dm"])
+                    resid_info[bname] = {
+                        "n_filters": int(len(fg)),
+                        "raw_spearman_rho": round(float(r_raw), 3),
+                        "raw_p": float(f"{p_raw:.3g}"),
+                        "within_station_season_rho": round(float(r_dm), 3),
+                        "within_station_season_p": float(f"{p_dm:.3g}"),
+                    }
+                res_out["within_station_season_U17_residuals"] = resid_info
+        return res_out
+
+    free_multiplier_proxy_test = {
+        "wex_71_na": _free_proxy_tobit_suite(ac.merge(ok71[["filter_id", "Na_tot_ok"]], on="filter_id", how="inner"), "Na_tot_ok"),
+        "wex_67_coarse_sc550": _free_proxy_tobit_suite(ac.merge(ok67_crs[["filter_id", "crs_f"]], on="filter_id", how="inner"), "crs_f"),
+        "sze2023_136_na": _free_proxy_tobit_suite(df_sze_local.merge(ok_sz136[["filter_id", "Na_f"]], on="filter_id", how="inner"), "Na_f"),
+    }
+
+    ac_optical_and_sze2023 = {
+        "free_multiplier_proxy_tobit_test": free_multiplier_proxy_test,
+        "mie_550nm_bounds_0p5_to_10um": {
+            "dry_NaCl_m1p54": {"Q_min": round(float(q_nacl.min()), 3), "max_S_per_Mm1": round(k_mie_nacl, 3)},
+            "marine_organic_m1p45": {"Q_min": round(float(q_org.min()), 3), "max_S_per_Mm1": round(float(4.0 / q_org.min()), 3)},
+            "absorbing_dust_m1p53_0p003i": {"Q_min": round(float(q_dust.min()), 3), "max_S_per_Mm1": round(float(4.0 / q_dust.min()), 3)},
+            "polydisperse_NaCl_sg1p5": {"Q_eff_min": round(q_eff_poly_min, 3), "max_S_per_Mm1": round(k_mie_poly, 3)},
+        },
+        "total_neph_hours_3stations": int(df_nst[df_nst["season"] == "ALL"]["n_hr"].sum()),
+        "n_wex_filters_matched_pm10_neph": int(len(ok81_opt)),
+        "n_wex_filters_matched_dualcut_coarse": int(len(ok67_crs)),
+        "n_wex_filters_matched_na_or_pm10_neph": int(n_either_89),
+        "n_wex_filters_matched_any_coarse_incl_sup1": int(n_any_coarse_96),
+        "extra7_utqiagvik_sup1_only_S_ge1um_max_range": [
+            round(float(k_sup1_max * extra7["Na_sup1_ok"].min()), 2),
+            round(float(k_sup1_max * extra7["Na_sup1_ok"].max()), 2),
+        ],
+        "matched_71_5fold_cv_U17": cv71_res,
+        "villum_erratum_n70_sensitivity": villum_erratum_n70,
+        "chemical_vs_optical_positive_control": chem_opt_positive_control,
+        "unified_4platform_polar_S_per_Mss": unified_4plat_S_per_Mss,
+        "dust_slope_collinearity_knife_edge": slope_knife_edge,
+        "cross_domain_slope_knife_edge": cross_domain_slope_knife_edge,
+        "dust_vs_seasalt_mass_balance": dust_vs_ss_mass,
+        "sze2023_truncated_free_S_ssa_U17": {
+            "full_Tge_m30": round(float(10.0 ** sz_free_u17["theta"][1]), 2),
+            "trunc_Tge_m23": round(float(10.0 ** sz_t23_u17["theta"][1]), 2),
+            "trunc_Tge_m21": round(float(10.0 ** sz_t21_u17["theta"][1]), 2),
+        },
+        "coarse_organic_enrichment_and_mie_impossibility": org_sensitivity,
+        "stations_multiyear_optical_bounds": neph_station_bounds,
+        "matched_81_pm10_summary": {
+            "by_station": {k: int(v) for k, v in ok81_opt["station"].value_counts().sort_index().items()},
+            "sc550_pm10_med_Mm1": round(float(ok81_opt["pm10_f"].median()), 2),
+            "sc550_pm10_max_Mm1": round(float(ok81_opt["pm10_f"].max()), 2),
+            "S_sub_plus_2p45_PM10_med": round(float(ok81_opt["S_opt_pm10_bound"].median()), 2),
+            "S_sub_plus_2p45_PM10_IQR": [round(float(ok81_opt["S_opt_pm10_bound"].quantile(0.25)), 2),
+                                         round(float(ok81_opt["S_opt_pm10_bound"].quantile(0.75)), 2)],
+            "S_sub_plus_2p45_PM10_p90": round(float(ok81_opt["S_opt_pm10_bound"].quantile(0.90)), 2),
+            "S_sub_plus_2p45_PM10_max": round(float(ok81_opt["S_opt_pm10_bound"].max()), 2),
+            "S_sub_plus_poly_PM10_med": round(float(ok81_opt["S_opt_pm10_poly"].median()), 2),
+            "S_sub_plus_poly_PM10_max": round(float(ok81_opt["S_opt_pm10_poly"].max()), 2),
+            "dualcut_67_coarse_sc550_med_Mm1": round(float(ok67_crs["crs_f"].median()), 2),
+            "dualcut_67_S_sub_plus_2p45_coarse_med": round(float(ok67_crs["S_opt_crs_bound"].median()), 2),
+            "dualcut_67_S_sub_plus_2p45_coarse_IQR": [round(float(ok67_crs["S_opt_crs_bound"].quantile(0.25)), 2),
+                                                      round(float(ok67_crs["S_opt_crs_bound"].quantile(0.75)), 2)],
+            "dualcut_67_S_sub_plus_2p45_coarse_max": round(float(ok67_crs["S_opt_crs_bound"].max()), 2),
+            "dualcut_67_S_sub_plus_poly_coarse_med": round(float(ok67_crs["S_opt_crs_poly"].median()), 2),
+            "dualcut_67_S_sub_plus_poly_coarse_max": round(float(ok67_crs["S_opt_crs_poly"].max()), 2),
+            "alert_16_missing_2016_HV_S_sub_plus_2p45_coarse_med": round(float(al16_gap["S_opt_crs_bound"].median()), 2),
+            "alert_16_missing_2016_HV_S_sub_plus_2p45_coarse_max": round(float(al16_gap["S_opt_crs_bound"].max()), 2),
+            "alert_16_missing_2016_HV_S_sub_plus_2p45_PM10_med": round(float(al16_gap["S_opt_pm10_bound"].median()), 2),
+            "alert_16_missing_2016_HV_S_sub_plus_2p45_PM10_max": round(float(al16_gap["S_opt_pm10_bound"].max()), 2),
+        },
+        "correlations_N_INP_vs_scattering": ac_opt_corrs,
+        "sze2023_villum_independent_na_check": {
+            "n_matched_cov50": int(len(ok_sz136)),
+            "n_total_filters": int(len(df_sz_na)),
+            "Na_med_ugm3": round(float(ok_sz136["Na_f"].median()), 4),
+            "Na_IQR_ugm3": [round(float(ok_sz136["Na_f"].quantile(0.25)), 4),
+                            round(float(ok_sz136["Na_f"].quantile(0.75)), 4)],
+            "Na_max_ugm3": round(float(ok_sz136["Na_f"].max()), 4),
+            "S_cmax_ge500_med": round(sz_cmax_med, 2),
+            "S_cmax_ge500_max": round(sz_cmax_max, 2),
+            "S_combined_hard_bound_med": round(vil_sub_med + sz_cmax_med, 2),
+            "free_S_ssa_3comp_U17_um2cm3": round(float(10.0 ** sz_free_u17["theta"][1]), 2),
+            "free_S_ssa_3comp_KF_um2cm3": round(float(10.0 ** sz_free_kf["theta"][1]), 2),
+            "correlations_N_INP_vs_Na": sz_na_corrs,
+        },
+        "gruvebadet_sealevel_impactor_69": gruvebadet_sealevel_impactor,
+    }
+    print(f"  Arctic Coastal Mie Optical Cross-Check ({ac_optical_and_sze2023['total_neph_hours_3stations']} hr; {len(ok81_opt)}/92 PM10, {len(ok67_crs)} dual-cut; {n_either_89}/103 total Na+ or optical):")
+    print(f"    Mie 550 nm Q_min (0.5-10 um, 500pt): NaCl={q_nacl.min():.3f} (<= {k_mie_nacl:.2f} um^2/cm^3 per Mm^-1), Org={q_org.min():.3f} (<= {4/q_org.min():.2f}), Poly(sg=1.5)={q_eff_poly_min:.3f} (<= {k_mie_poly:.2f}); 67 dual-cut med={ac_optical_and_sze2023['matched_81_pm10_summary']['dualcut_67_S_sub_plus_2p45_coarse_med']:.2f}, max={ac_optical_and_sze2023['matched_81_pm10_summary']['dualcut_67_S_sub_plus_2p45_coarse_max']:.2f}; 81 PM10 med={ac_optical_and_sze2023['matched_81_pm10_summary']['S_sub_plus_2p45_PM10_med']:.2f}, max={ac_optical_and_sze2023['matched_81_pm10_summary']['S_sub_plus_2p45_PM10_max']:.2f} (poly max {ac_optical_and_sze2023['matched_81_pm10_summary']['S_sub_plus_poly_PM10_max']:.2f})")
+    print(f"  Sea-Level Gruvebadet 6-Stage Impactor (PANGAEA.928104-928106, n={len(df_gvb_s)}): Na+ med={gvb_seas['ALL']['Na_tot_med_ugm3']:.3f} ug/m3 (96.3% >=0.49um); S_coarse(0.49-10um) dry={gvb_seas['ALL']['S_coarse_0p49_10um_dry_med']:.2f} (max {gvb_seas['ALL']['S_coarse_0p49_10um_dry_max']:.2f}), 75-80%RH={gvb_seas['ALL']['S_coarse_0p49_10um_rh_med']:.2f} (max {gvb_seas['ALL']['S_coarse_0p49_10um_rh_max']:.2f}); S_tot(6-stage)={gvb_seas['ALL']['S_tot_6stage_dry_med']:.2f}-{gvb_seas['ALL']['S_tot_6stage_rh_med']:.2f} um^2/cm^3")
+    print(f"  Sze (2023) Villum 2018-2020 Na+ ({len(ok_sz136)}/181 matched): Na med={ok_sz136['Na_f'].median():.3f} (S_cmax={sz_cmax_med:.2f}); free S_SSA U17={10**sz_free_u17['theta'][1]:.2f}, KF={10**sz_free_kf['theta'][1]:.1f}; rho(-15C)={sz_na_corrs['-15']['spearman_rho']:+.3f} (p={sz_na_corrs['-15']['p_spearman']:.1e})")
+
     # -----------------------------------------------------------------------
     # 12. STEP 10: Non-parametric 1K-bin Tobit oracle floor & seasonal sharing CV
     # -----------------------------------------------------------------------
@@ -1874,6 +2660,8 @@ def main():
         "colocated_aerosol_ps106": ps106_colocated,
         "colocated_aerosol_neumayer": nm_colocated,
         "colocated_aerosol_arctic_coastal": ac_colocated,
+        "colocated_aerosol_arctic_coastal_sodium_coarse": ac_sodium_colocated,
+        "colocated_aerosol_arctic_coastal_optical_and_sze2023_na": ac_optical_and_sze2023,
         "oracle_1K_bin_cv_floor": oracle_floor,
         "arctic_coastal_seasonal_cv": seasonal_cv_ac,
         "paired_baseline_tests": paired_tests,
