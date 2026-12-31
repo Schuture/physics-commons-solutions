@@ -1438,9 +1438,15 @@ def run_panarctic_ensemble(
         R_matched_depl = slope_amplification(T_w, A_exp_m, w=0.5)["R_w"]
     else:
         R_matched_depl = 1.0
-    R_ens_05, _, _ = slope_amplification_batch(T_w, A_ens_w, w=0.5)
+    R_ens_05, max_rate_05, _ = slope_amplification_batch(T_w, A_ens_w, w=0.5)
     R_ens_025, _, _ = slope_amplification_batch(T_w, A_ens_w, w=0.25)
     R_ens_10, _, _ = slope_amplification_batch(T_w, A_ens_w, w=1.0)
+    # Window-scale single-realization gross variation over non-overlapping 0.5 C steps (8 bins across [0, 4] C)
+    T_bins = np.linspace(T_w[0], T_w[-1], int(round((T_w[-1] - T_w[0]) / 0.5)) + 1)
+    A_bins = np.vstack([np.interp(T_bins, T_w, row) for row in A_ens_w])
+    gross_win_rate = np.sum(np.abs(np.diff(A_bins, axis=1)), axis=1) / (T_w[-1] - T_w[0])
+    with np.errstate(divide="ignore", invalid="ignore"):
+        R_gross_win_05 = np.where(gross_win_rate > 1e-12, max_rate_05 / gross_win_rate, np.nan)
 
     out = {
         "T_warm": T_w,
@@ -1460,6 +1466,9 @@ def run_panarctic_ensemble(
         "R_excess_vs_depletion": float(m_mean["R_w"] / R_matched_depl) if R_matched_depl > 0 else np.nan,
         "R_ens_w05_q50": float(np.nanmedian(R_ens_05)),
         "R_ens_w05_q95": float(np.nanquantile(R_ens_05, 0.95)),
+        "R_gross_win_w05_q50": float(np.nanmedian(R_gross_win_05)),
+        "R_gross_win_w05_q95": float(np.nanquantile(R_gross_win_05, 0.95)),
+        "R_gross_win_w05_max": float(np.nanmax(R_gross_win_05)),
         "R_ens_w025_q95": float(np.nanquantile(R_ens_025, 0.95)),
         "R_ens_w10_q95": float(np.nanquantile(R_ens_10, 0.95)),
         "T_star_mf": m_mf["T_star"],
@@ -1488,6 +1497,9 @@ def pillar3_panarctic_simulations(cv_shock_pan):
     # Note: K_eff = 21 with cv_reg = 1.0 matches pan-Arctic cv_shock_pan ~ 0.218
     cv_reg_match = cv_shock_pan * math.sqrt(21.0)
 
+    # Non-double-counted scale-1 balanced growth+formation population (0.5*g_ann + f = lam0 -> Gamma_0 = 1.0)
+    groups_bal1 = [dict(g, g_ann=g["lam0"]) for g in groups_tk]
+
     scenarios_spec = [
         ("S0_Null_Smooth_Indep",           groups_tk, dict(J=1.0,  hazard_scale=1.0,  cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=True,  maat_scale=1.0)),
         ("S0b_Null_Nitze2020_Rate",        groups_tk, dict(J=1.0,  hazard_scale=10.0, cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=False, maat_scale=1.0)),
@@ -1505,7 +1517,7 @@ def pillar3_panarctic_simulations(cv_shock_pan):
         ("S4_Hyp_NarrowMAAT_015x_Cliff",   groups_tk, dict(J=10.9, hazard_scale=10.0, cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=False, maat_scale=0.15, maat_shift=-1.0)),
         ("S4b_Hyp_SlowWarm_Narrow_J50",    groups_tk, dict(J=50.0, hazard_scale=10.0, cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=False, maat_scale=0.15, maat_shift=-1.0, dTdt=0.01)),
         ("S4c_Hyp_SingleBand_m6_sd05",     groups_tk, dict(J=10.9, hazard_scale=10.0, cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=False, force_single_maat=(-6.0, 0.5))),
-        # Revision additions (Point 1: lake formation + combined formation/growth; Point 3: hazard_scale=30 MC check)
+        # Round 1 additions (lake formation + combined formation/growth; hazard_scale=30 MC check)
         ("S1a_Form1_Const",                groups_tk, dict(J=10.9, hazard_scale=1.0,  cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=False, form_ratio=1.0, form_mode="const")),
         ("S1a_Growth_Form1_Const",         groups_tk, dict(J=10.9, hazard_scale=1.0,  cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=True,  form_ratio=1.0, form_mode="const")),
         ("S1b_Form05_Const",               groups_tk, dict(J=10.9, hazard_scale=10.0, cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=False, form_ratio=0.5, form_mode="const")),
@@ -1521,6 +1533,14 @@ def pillar3_panarctic_simulations(cv_shock_pan):
         ("S4c_Form1_PFOnly",               groups_tk, dict(J=10.9, hazard_scale=10.0, cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=False, force_single_maat=(-6.0, 0.5), form_ratio=1.0, form_mode="permafrost_only")),
         ("S1b_HS30_NoForm",                groups_tk, dict(J=10.9, hazard_scale=30.0, cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=False)),
         ("S1b_HS30_Form1_Const",           groups_tk, dict(J=10.9, hazard_scale=30.0, cv_reg=0.0,           phi_ar1=0.0, R0_cascade=0.0,  include_growth=False, form_ratio=1.0, form_mode="const")),
+        # Round 2 additions (Point 1: scale-1 growth+form with Cox shocks; balanced total-gain control; uncapped rising cascade + growth)
+        ("S1a_Growth_Form1_Cox_AR0",       groups_tk, dict(J=10.9, hazard_scale=1.0,  cv_reg=cv_reg_match,  phi_ar1=0.0, R0_cascade=0.0,  include_growth=True,  form_ratio=1.0, form_mode="const")),
+        ("S1a_Growth_Form1_Cox_AR05",      groups_tk, dict(J=10.9, hazard_scale=1.0,  cv_reg=cv_reg_match,  phi_ar1=0.5, R0_cascade=0.0,  include_growth=True,  form_ratio=1.0, form_mode="const")),
+        ("S1a_Growth_Form1_PF_Cox_AR05",   groups_tk, dict(J=10.9, hazard_scale=1.0,  cv_reg=cv_reg_match,  phi_ar1=0.5, R0_cascade=0.0,  include_growth=True,  form_ratio=1.0, form_mode="permafrost_only")),
+        ("S1a_Form1_Cox_AR05",             groups_tk, dict(J=10.9, hazard_scale=1.0,  cv_reg=cv_reg_match,  phi_ar1=0.5, R0_cascade=0.0,  include_growth=False, form_ratio=1.0, form_mode="const")),
+        ("S1a_Growth_Form0_Cox_AR05",      groups_tk, dict(J=10.9, hazard_scale=1.0,  cv_reg=cv_reg_match,  phi_ar1=0.5, R0_cascade=0.0,  include_growth=True,  form_ratio=0.0, form_mode="const")),
+        ("S1a_BalTotalGain_Cox_AR05",      groups_bal1, dict(J=10.9, hazard_scale=1.0, cv_reg=cv_reg_match, phi_ar1=0.5, R0_cascade=0.0,  include_growth=True,  form_ratio=0.5, form_mode="const")),
+        ("S3b_RisingCasc_Form1_Growth_Cap100", groups_tk, dict(J=10.9, hazard_scale=10.0, cv_reg=cv_reg_match, phi_ar1=0.0, R0_cascade=0.0, R0_rising=True, cascade_cap_frac=1.00, include_growth=True, form_ratio=1.0, form_mode="const")),
     ]
 
     scen_results = {}
@@ -2126,7 +2146,292 @@ def pillar3_panarctic_simulations(cv_shock_pan):
         spatial_tlm_cases[lbl_t] = _run_spatial_reinken_warming(
             maats_t, lam_f=lf_t, mu_gbm=mu_t, sigma_gbm=0.05, lam_d0=1.674e-10 * ld_m, n_ens_s=10, seed_s=777
         )
+    for lbl_ts, maats_ts, a_ts, dt_ts in [
+        ("PanArctic_NitzeRate_lf1e-9_alpha25",  pan_maats_24,       2.5, 0.02),
+        ("PanArctic_NitzeRate_lf1e-9_dT001",    pan_maats_24,       3.0, 0.01),
+        ("PanArctic_NitzeRate_lf1e-9_shiftm1C", pan_maats_24 - 1.0, 3.0, 0.02),
+    ]:
+        spatial_tlm_cases[lbl_ts] = _run_spatial_reinken_warming(
+            maats_ts, lam_f=1e-9, mu_gbm=0.004, sigma_gbm=0.05, lam_d0=1.674e-10 * 30.0,
+            alpha_s=a_ts, dTdt_s=dt_ts, n_ens_s=10, seed_s=777
+        )
     print("    done 24-cell spatial Reinken TLM pan-Arctic cross-check", flush=True)
+
+    # -----------------------------------------------------------------------
+    # Extension 5 (Round 2 Points 1 & 2): Scale-1 growth + balanced-formation
+    # Cox-shock multi-seed/real-N audit, full assumption & Sec. 8 scope stress
+    # tests, Gamma_0 total initial water-gain balance, and 400-sample Sec. 8 LHS
+    # -----------------------------------------------------------------------
+    u24_g = (np.arange(24) + 0.5) / 24.0
+    z24_g = stats.norm.ppf(u24_g)
+    w_lam0_1 = float(sum(g["weight"] * g["lam0"] for g in groups_tk))
+    w_g_ann = float(sum(g["weight"] * g["g_ann"] for g in groups_tk))
+    w_lam_init_1 = float(sum(
+        g["weight"] * float(np.mean(np.where(g["mu_MAAT"] + g["sigma_MAAT"] * z24_g < 0.0, g["lam0"], g["lam0"] * 10.9)))
+        for g in groups_tk
+    ))
+    gamma0_summary = {
+        "lam0_weighted_mean_hs1": w_lam0_1,
+        "lam_init_weighted_mean_hs1_with_warm_tail": w_lam_init_1,
+        "g_ann_weighted_mean": w_g_ann,
+        "logistic_initial_growth_rate_05g": 0.5 * w_g_ann,
+        "configs": {
+            "S1a_Form1_NoGrowth":     {"Gamma0_vs_lam0": 1.0, "gain_over_lam_init": w_lam0_1 / w_lam_init_1},
+            "S1a_BalTotalGain":       {"Gamma0_vs_lam0": 1.0, "gain_over_lam_init": w_lam0_1 / w_lam_init_1},
+            "S1a_Growth_Form0":       {"Gamma0_vs_lam0": (0.5 * w_g_ann) / w_lam0_1, "gain_over_lam_init": (0.5 * w_g_ann) / w_lam_init_1},
+            "S1a_Growth_Form1_Const": {"Gamma0_vs_lam0": 1.0 + (0.5 * w_g_ann) / w_lam0_1, "gain_over_lam_init": (w_lam0_1 + 0.5 * w_g_ann) / w_lam_init_1},
+            "S1b_Form1_NoGrowth":     {"Gamma0_vs_lam0": 1.0, "gain_over_lam_init": w_lam0_1 / w_lam_init_1},
+            "S1d_Growth_Form1_Const": {"Gamma0_vs_lam0": 1.0 + (0.5 * w_g_ann) / (10.0 * w_lam0_1), "gain_over_lam_init": (10.0 * w_lam0_1 + 0.5 * w_g_ann) / (10.0 * w_lam_init_1)},
+        },
+    }
+
+    # 5a. Multi-seed & real-N Cox-shock audit on S1a_Growth_Form1_Const and PFOnly (Point 1)
+    s1a_cox_multiseed = []
+    for fm_ms, N_l, seeds_l in [("const", 12000, [117, 200, 300]), ("const", 5830000, [117]), ("permafrost_only", 12000, [117, 200])]:
+        for phi_l in [0.0, 0.5]:
+            for sd_l in seeds_l:
+                o_c = run_panarctic_ensemble(
+                    groups_tk, N_lakes=N_l, M_ens=160, T_max=4.0, dTdt=0.02, dt=1.0, alpha=3.0,
+                    J=10.9, hazard_scale=1.0, K_eff=21, cv_reg=cv_reg_match, phi_ar1=phi_l,
+                    include_growth=True, form_ratio=1.0, form_mode=fm_ms, seed=sd_l, n_theta=12
+                )
+                s1a_cox_multiseed.append({
+                    "form_mode": fm_ms, "N_lakes": N_l, "M_ens": 160, "phi_ar1": phi_l, "seed": sd_l,
+                    "A_max_warm": o_c["A_max_warm"], "A_end_warm": o_c["A_end_warm"],
+                    "R_mf_w05": o_c["R_mf_w05"], "R_mean_w05": o_c["R_mean_w05"],
+                    "R_gross_mean_w05": o_c["R_gross_mean_w05"],
+                    "R_ens_w05_q50": o_c["R_ens_w05_q50"], "R_ens_w05_q95": o_c["R_ens_w05_q95"],
+                    "R_gross_win_w05_q50": o_c["R_gross_win_w05_q50"],
+                    "R_gross_win_w05_q95": o_c["R_gross_win_w05_q95"],
+                    "R_gross_win_w05_max": o_c["R_gross_win_w05_max"],
+                })
+    print("    done S1a_Growth_Form1_Const multi-seed & real-N Cox-shock audit", flush=True)
+
+    # 5b. Mean-field Sec. 8 scope & assumed-parameter stress test across key configs (Point 2)
+    stress_configs = [
+        ("S1a_Growth_Form1_Const", groups_tk,   dict(hazard_scale=1.0,  include_growth=True,  form_ratio=1.0, form_mode="const")),
+        ("S1a_Growth_Form1_PF",    groups_tk,   dict(hazard_scale=1.0,  include_growth=True,  form_ratio=1.0, form_mode="permafrost_only")),
+        ("S1a_Growth_Form0",       groups_tk,   dict(hazard_scale=1.0,  include_growth=True,  form_ratio=0.0, form_mode="const")),
+        ("S1a_Form1_NoGrowth",     groups_tk,   dict(hazard_scale=1.0,  include_growth=False, form_ratio=1.0, form_mode="const")),
+        ("S1a_BalTotalGain",       groups_bal1, dict(hazard_scale=1.0,  include_growth=True,  form_ratio=0.5, form_mode="const")),
+        ("S1b_Form1_NoGrowth",     groups_tk,   dict(hazard_scale=10.0, include_growth=False, form_ratio=1.0, form_mode="const")),
+        ("S1d_Growth_Form1_Const", groups_tk,   dict(hazard_scale=10.0, include_growth=True,  form_ratio=1.0, form_mode="const")),
+        ("S1d_Growth_Form1_PF",    groups_tk,   dict(hazard_scale=10.0, include_growth=True,  form_ratio=1.0, form_mode="permafrost_only")),
+    ]
+    stress_perts = [
+        ("baseline",       dict()),
+        ("alpha_2.5",      dict(alpha=2.5)),
+        ("alpha_3.5",      dict(alpha=3.5)),
+        ("dTdt_0.01",      dict(dTdt=0.01)),
+        ("dTdt_0.04",      dict(dTdt=0.04)),
+        ("shift_-1C",      dict(maat_shift=-1.0)),
+        ("shift_-2C",      dict(maat_shift=-2.0)),
+        ("shift_+1C",      dict(maat_shift=+1.0)),
+        ("shift_+2C",      dict(maat_shift=+2.0)),
+        ("scale_0.5",      dict(maat_scale=0.5)),
+        ("scale_0.25",     dict(maat_scale=0.25)),
+        ("scale_1.5",      dict(maat_scale=1.5)),
+        ("zm_uniform",     dict(zone_mult_override={"C": 1.0, "D": 1.0, "S": 1.0, "I": 1.0})),
+        ("zm_steep",       dict(zone_mult_override={"C": 0.5, "D": 3.0, "S": 1.5, "I": 1.0})),
+        ("zm_extD",        dict(zone_mult_override={"C": 0.3, "D": 4.0, "S": 2.0, "I": 1.0})),
+        ("zm_Cheavy",      dict(zone_mult_override={"C": 1.5, "D": 1.0, "S": 1.0, "I": 1.0})),
+        ("tk_1.0",         dict(tk_mult_override=1.0)),
+        ("tk_5.0",         dict(tk_mult_override=5.0)),
+        ("truncate_zero",  dict(truncate_zero=True)),
+        ("eq_transects",   dict(equalize_transects=True)),
+        ("a2.5_dT0.01",    dict(alpha=2.5, dTdt=0.01)),
+        ("a2.5_shift-1C",  dict(alpha=2.5, maat_shift=-1.0)),
+        ("dT0.01_shift-1C",dict(dTdt=0.01, maat_shift=-1.0)),
+    ]
+    mf_stress_table = {}
+    for cname, cgrps, ckw in stress_configs:
+        mf_stress_table[cname] = {}
+        for pname, pkw in stress_perts:
+            kw_e = dict(ckw)
+            kw_e.update(pkw)
+            mf_stress_table[cname][pname] = panarctic_meanfield_eval(cgrps, **kw_e)
+
+    # Exact brentq R=3 crossings for S1a_Growth_Form1 (const and pf-only)
+    s1a_exact_R3_crossings = {}
+    for fm_c in ["const", "permafrost_only"]:
+        s1a_exact_R3_crossings[fm_c] = {
+            "alpha_crit": float(optimize.brentq(lambda a: panarctic_meanfield_eval(groups_tk, hazard_scale=1.0, include_growth=True, form_ratio=1.0, form_mode=fm_c, alpha=a)["R_w05"] - 3.0, 1.5, 3.5)),
+            "dTdt_crit": float(optimize.brentq(lambda d: panarctic_meanfield_eval(groups_tk, hazard_scale=1.0, include_growth=True, form_ratio=1.0, form_mode=fm_c, dTdt=d)["R_w05"] - 3.0, 0.005, 0.04)),
+            "maat_shift_crit_C": float(optimize.brentq(lambda s: panarctic_meanfield_eval(groups_tk, hazard_scale=1.0, include_growth=True, form_ratio=1.0, form_mode=fm_c, maat_shift=s)["R_w05"] - 3.0, -3.0, 1.0)),
+            "maat_scale_crit": float(optimize.brentq(lambda s: panarctic_meanfield_eval(groups_tk, hazard_scale=1.0, include_growth=True, form_ratio=1.0, form_mode=fm_c, maat_scale=s)["R_w05"] - 3.0, 0.25, 1.5)),
+            "hazard_scale_crit": float(optimize.brentq(lambda h: panarctic_meanfield_eval(groups_tk, hazard_scale=h, include_growth=True, form_ratio=1.0, form_mode=fm_c)["R_w05"] - 3.0, 0.5, 2.0)),
+            "form_ratio_crit": float(optimize.brentq(lambda f: panarctic_meanfield_eval(groups_tk, hazard_scale=1.0, include_growth=True, form_ratio=f, form_mode=fm_c)["R_w05"] - 3.0, 0.0, 2.0)),
+        }
+
+    # Hazard-scale sweep for Growth + Form1 (showing Gamma_0 and R across hs = 0.6..30)
+    gf1_hs_sweep = []
+    for hs_g in [0.6, 0.8, 1.0, 1.5, 2.0, 3.0, 5.0, 10.0, 20.0, 30.0]:
+        gf1_hs_sweep.append({
+            "hazard_scale": hs_g,
+            "Gamma0_vs_lam0": 1.0 + (0.5 * w_g_ann) / (hs_g * w_lam0_1),
+            "const_base": panarctic_meanfield_eval(groups_tk, hazard_scale=hs_g, include_growth=True, form_ratio=1.0, form_mode="const"),
+            "pf_base": panarctic_meanfield_eval(groups_tk, hazard_scale=hs_g, include_growth=True, form_ratio=1.0, form_mode="permafrost_only"),
+            "const_a25": panarctic_meanfield_eval(groups_tk, hazard_scale=hs_g, include_growth=True, form_ratio=1.0, form_mode="const", alpha=2.5),
+            "const_dT001": panarctic_meanfield_eval(groups_tk, hazard_scale=hs_g, include_growth=True, form_ratio=1.0, form_mode="const", dTdt=0.01),
+            "const_shiftm1": panarctic_meanfield_eval(groups_tk, hazard_scale=hs_g, include_growth=True, form_ratio=1.0, form_mode="const", maat_shift=-1.0),
+        })
+
+    # 5c. 400-sample joint LHS over FULL Sec. 8 scope (alpha in [2.5,3.5], dTdt in [0.01,0.04]) + MAAT/zone uncertainty
+    scale_g_nitze_bal = w_lam0_1 / w_g_ann  # preserves Nitze spatial g_ann pattern with 0.5*g_bar = 0.5*lam0_bar
+    def _run_sec8_lhs(hs_fixed, include_growth, form_mode="const", n_samp=400, seed_l=1001, cap_total_gain=False, form_ratio_fixed=1.0):
+        rng_l = np.random.default_rng(seed_l)
+        U = _lhs(n_samp, 8, rng_l)
+        p_shift = -2.0 + 4.0 * U[:, 0]
+        p_scale = 0.5 + 1.0 * U[:, 1]
+        p_alpha = 2.5 + 1.0 * U[:, 2]
+        p_dTdt = 0.01 + 0.03 * U[:, 3]
+        p_zC = 0.4 + 1.1 * U[:, 4]
+        p_zD = 1.0 + 2.5 * U[:, 5]
+        p_zS = 0.8 + 1.2 * U[:, 6]
+        p_zI = 0.5 + 1.0 * U[:, 7]
+        R_v = np.empty(n_samp)
+        Rg_v = np.empty(n_samp)
+        for i in range(n_samp):
+            g_i = build_panarctic_population(
+                "thermokarst_ice_rich",
+                zone_mult={"C": float(p_zC[i]), "D": float(p_zD[i]), "S": float(p_zS[i]), "I": float(p_zI[i])},
+                tk_mult=DEFAULT_TK_MULT,
+            )
+            fr_i = form_ratio_fixed
+            if cap_total_gain == "uniform":
+                for g_rec in g_i:
+                    g_rec["g_ann"] = g_rec["lam0"] * hs_fixed
+                fr_i = 0.5
+            elif cap_total_gain == "nitze_pattern":
+                for g_rec in g_i:
+                    g_rec["g_ann"] = g_rec["g_ann"] * scale_g_nitze_bal * hs_fixed
+                fr_i = 0.5
+            r_i = panarctic_meanfield_eval(
+                g_i, hazard_scale=hs_fixed, include_growth=include_growth,
+                alpha=float(p_alpha[i]), dTdt=float(p_dTdt[i]),
+                maat_shift=float(p_shift[i]), maat_scale=float(p_scale[i]),
+                form_ratio=fr_i, form_mode=form_mode, n_theta=16
+            )
+            R_v[i] = r_i["R_w05"]
+            Rg_v[i] = r_i["R_gross_w05"]
+        names_8 = ["maat_shift", "maat_scale", "alpha", "dTdt", "z_C", "z_D", "z_S", "z_I"]
+        X_8 = np.column_stack([p_shift, p_scale, p_alpha, p_dTdt, p_zC, p_zD, p_zS, p_zI])
+        prccs_8, rhos_8 = _spearman_prcc(X_8, R_v)
+        return {
+            "n_samples": n_samp,
+            "n_R_ge_3": int(np.sum(R_v >= 3.0)),
+            "n_Rgross_ge_3": int(np.sum(Rg_v >= 3.0)),
+            "R_quantiles": {
+                "q05": float(np.quantile(R_v, 0.05)), "q50": float(np.median(R_v)),
+                "q95": float(np.quantile(R_v, 0.95)), "max": float(np.max(R_v)),
+            },
+            "Rgross_quantiles": {
+                "q05": float(np.quantile(Rg_v, 0.05)), "q50": float(np.median(Rg_v)),
+                "q95": float(np.quantile(Rg_v, 0.95)), "max": float(np.max(Rg_v)),
+            },
+            "prob_R_ge_3_pct": float(100.0 * np.mean(R_v >= 3.0)),
+            "prob_Rgross_ge_3_pct": float(100.0 * np.mean(Rg_v >= 3.0)),
+            "prcc": dict(zip(names_8, prccs_8)),
+            "spearman_rho": dict(zip(names_8, rhos_8)),
+        }
+
+    sec8_lhs_400 = {
+        "S1a_Growth_Form1_Const": _run_sec8_lhs(1.0,  True,  "const",           400, 1001, False,           1.0),
+        "S1a_Growth_Form1_PF":    _run_sec8_lhs(1.0,  True,  "permafrost_only", 400, 1002, False,           1.0),
+        "S1a_Form1_NoGrowth":     _run_sec8_lhs(1.0,  False, "const",           400, 1003, False,           1.0),
+        "S1a_BalTotalGain":       _run_sec8_lhs(1.0,  True,  "const",           400, 1004, "uniform",       0.5),
+        "S1a_NitzePatBal":        _run_sec8_lhs(1.0,  True,  "const",           400, 1009, "nitze_pattern", 0.5),
+        "S1d_Growth_Form1_Const": _run_sec8_lhs(10.0, True,  "const",           400, 1005, False,           1.0),
+        "S1b_Form1_NoGrowth":     _run_sec8_lhs(10.0, False, "const",           400, 1006, False,           1.0),
+        "S1a_NoForm":             _run_sec8_lhs(1.0,  False, "const",           400, 1007, False,           0.0),
+        "S1b_NoForm":             _run_sec8_lhs(10.0, False, "const",           400, 1008, False,           0.0),
+    }
+
+    # 5d. Stochastic Cox-shock (phi=0.5) cross-checks across Sec. 8 scope on balanced total-gain cases
+    balanced_cox_scope = {}
+    for lbl_bc, grps_bc, kw_bc in [
+        ("S1a_Form1_Cox_a25",         groups_tk,   dict(hazard_scale=1.0,  include_growth=False, form_ratio=1.0, alpha=2.5)),
+        ("S1a_Form1_Cox_dT001",       groups_tk,   dict(hazard_scale=1.0,  include_growth=False, form_ratio=1.0, dTdt=0.01)),
+        ("S1a_Form1_Cox_shiftm1",     groups_tk,   dict(hazard_scale=1.0,  include_growth=False, form_ratio=1.0, maat_shift=-1.0)),
+        ("S1a_BalTot_Cox_compound",   groups_bal1, dict(hazard_scale=1.0,  include_growth=True,  form_ratio=0.5, alpha=2.5, dTdt=0.01, maat_shift=-1.0)),
+        ("S2b_Form1_Growth_a25",      groups_tk,   dict(hazard_scale=10.0, include_growth=True,  form_ratio=1.0, alpha=2.5)),
+        ("S2b_Form1_Growth_dT001",    groups_tk,   dict(hazard_scale=10.0, include_growth=True,  form_ratio=1.0, dTdt=0.01)),
+        ("S2b_Form1_Growth_shiftm1",  groups_tk,   dict(hazard_scale=10.0, include_growth=True,  form_ratio=1.0, maat_shift=-1.0)),
+        ("S2b_Form1_Growth_scale05",  groups_tk,   dict(hazard_scale=10.0, include_growth=True,  form_ratio=1.0, maat_scale=0.5)),
+        ("S2c_K4_Form1_Growth",       groups_tk,   dict(hazard_scale=10.0, include_growth=True,  form_ratio=1.0, K_eff=4, cv_reg=1.0)),
+        ("S3b_RisingCasc_Form1_Growth_dT001_AR05", groups_tk, dict(hazard_scale=10.0, include_growth=True, form_ratio=1.0, R0_rising=True, cascade_cap_frac=0.05, dTdt=0.01)),
+    ]:
+        kw_run_bc = dict(N_lakes=12000, M_ens=160, T_max=4.0, dTdt=0.02, dt=1.0, alpha=3.0,
+                         J=10.9, K_eff=21, cv_reg=cv_reg_match, phi_ar1=0.5, form_mode="const",
+                         seed=701, n_theta=12)
+        kw_run_bc.update(kw_bc)
+        o_bc = run_panarctic_ensemble(grps_bc, **kw_run_bc)
+        balanced_cox_scope[lbl_bc] = {k: v for k, v in o_bc.items() if not isinstance(v, np.ndarray)}
+
+    # 5e. Exact numerator/denominator decomposition & 2D Sec. 8 scope rectangle (alpha in [2.5,3.5] x dTdt in [0.01,0.04])
+    num_denom_decomp = {}
+    for lbl_nd, kw_nd in [
+        ("baseline", dict()),
+        ("alpha_2.5", dict(alpha=2.5)),
+        ("dTdt_0.01", dict(dTdt=0.01)),
+        ("shift_-1C", dict(maat_shift=-1.0)),
+        ("scale_0.5", dict(maat_scale=0.5)),
+        ("a2.5_dT0.01", dict(alpha=2.5, dTdt=0.01)),
+    ]:
+        r_nd = panarctic_meanfield_eval(groups_tk, hazard_scale=1.0, include_growth=True, form_ratio=1.0, form_mode="const", **kw_nd)
+        net_rate_nd = abs(1.0 - r_nd["A_end_4C"]) / 4.0
+        max_rate_nd = r_nd["R_w05"] * net_rate_nd
+        gross_rate_nd = max_rate_nd / r_nd["R_gross_w05"]
+        num_denom_decomp[lbl_nd] = {
+            "A_max": r_nd["A_max"], "A_end_4C": r_nd["A_end_4C"],
+            "net_rate_per_C": net_rate_nd, "max_rate_per_C": max_rate_nd,
+            "gross_rate_per_C": gross_rate_nd, "R_w05": r_nd["R_w05"], "R_gross_w05": r_nd["R_gross_w05"],
+        }
+
+    groups_nitze_bal = [dict(g, g_ann=g["g_ann"] * scale_g_nitze_bal) for g in groups_tk]
+    alphas_2d = np.linspace(2.5, 3.5, 11)
+    dTdts_2d = np.linspace(0.01, 0.04, 13)
+    sec8_2d_rectangle = {}
+    for sh_lbl, sh_v in [("shift_0C", 0.0), ("shift_-1C", -1.0)]:
+        sec8_2d_rectangle[sh_lbl] = {}
+        for cname_2d, grps_2d, kw_2d in [
+            ("S1a_Growth_Form1_Const", groups_tk,        dict(hazard_scale=1.0,  include_growth=True,  form_ratio=1.0, form_mode="const")),
+            ("S1a_Growth_Form1_PF",    groups_tk,        dict(hazard_scale=1.0,  include_growth=True,  form_ratio=1.0, form_mode="permafrost_only")),
+            ("S1a_Growth_Form0",       groups_tk,        dict(hazard_scale=1.0,  include_growth=True,  form_ratio=0.0, form_mode="const")),
+            ("S1a_Form1_NoGrowth",     groups_tk,        dict(hazard_scale=1.0,  include_growth=False, form_ratio=1.0, form_mode="const")),
+            ("S1a_BalTotalGain",       groups_bal1,      dict(hazard_scale=1.0,  include_growth=True,  form_ratio=0.5, form_mode="const")),
+            ("S1a_NitzePatBal",        groups_nitze_bal, dict(hazard_scale=1.0,  include_growth=True,  form_ratio=0.5, form_mode="const")),
+            ("S1b_Form1_NoGrowth",     groups_tk,        dict(hazard_scale=10.0, include_growth=False, form_ratio=1.0, form_mode="const")),
+            ("S1b_NoForm",             groups_tk,        dict(hazard_scale=10.0, include_growth=False, form_ratio=0.0, form_mode="const")),
+            ("S1d_Growth_Form1_Const", groups_tk,        dict(hazard_scale=10.0, include_growth=True,  form_ratio=1.0, form_mode="const")),
+        ]:
+            Rm = np.empty((len(alphas_2d), len(dTdts_2d)))
+            Rgm = np.empty((len(alphas_2d), len(dTdts_2d)))
+            for ia, al_v in enumerate(alphas_2d):
+                for idt, dtv in enumerate(dTdts_2d):
+                    r2 = panarctic_meanfield_eval(grps_2d, alpha=float(al_v), dTdt=float(dtv), maat_shift=sh_v, n_theta=16, **kw_2d)
+                    Rm[ia, idt] = r2["R_w05"]
+                    Rgm[ia, idt] = r2["R_gross_w05"]
+            sec8_2d_rectangle[sh_lbl][cname_2d] = {
+                "n_grid": int(Rm.size),
+                "R_min": float(Rm.min()), "R_max": float(Rm.max()),
+                "frac_R_ge_3_pct": float(100.0 * np.mean(Rm >= 3.0)),
+                "Rgross_max": float(Rgm.max()),
+                "frac_Rgross_ge_3_pct": float(100.0 * np.mean(Rgm >= 3.0)),
+            }
+
+    scale1_growth_form1_audit = {
+        "initial_gain_balance_Gamma0": gamma0_summary,
+        "cox_multiseed_and_realN": s1a_cox_multiseed,
+        "meanfield_scope_and_assumption_stress": mf_stress_table,
+        "exact_R3_crossings": s1a_exact_R3_crossings,
+        "growth_form1_hazard_scale_sweep": gf1_hs_sweep,
+        "sec8_scope_lhs_400": sec8_lhs_400,
+        "balanced_cox_scope_checks": balanced_cox_scope,
+        "num_denom_decomposition": num_denom_decomp,
+        "sec8_2d_rectangle": sec8_2d_rectangle,
+    }
+    print("    done Round 2 scale-1 growth+formation audit & 400-sample Sec. 8 LHS", flush=True)
 
     return {
         "maat_moments": {"thermokarst_ice_rich": maat_tk, "all_lakes": maat_all},
@@ -2140,6 +2445,7 @@ def pillar3_panarctic_simulations(cv_shock_pan):
         "lhs_global_sensitivity": lhs_global,
         "warming_window_sensitivity": warming_window_sens,
         "spatial_reinken_panarctic": spatial_tlm_cases,
+        "scale1_growth_form1_audit": scale1_growth_form1_audit,
         "phase_diagram_A": {
             "sigT_vals": sigT_vals.tolist(),
             "J_vals": J_vals.tolist(),
@@ -2549,6 +2855,94 @@ def make_figures(p1, p2, p3, p3_traces, p4):
     fig.savefig(os.path.join(OUTDIR, "fig5_formation_and_sensitivity.png"), dpi=160)
     plt.close(fig)
 
+    # Fig 6: Round 2 Audit — Scale-1 Growth + Balanced Formation (Gamma_0 = 3.44) vs Balanced Total Gain (Gamma_0 <= 1)
+    aud = p3["scale1_growth_form1_audit"]
+    fig, axes = plt.subplots(1, 3, figsize=(15.4, 4.7))
+
+    # (a) Stress tests & Cox shocks on S1a_Growth_Form1_Const vs balanced controls
+    ax = axes[0]
+    mfs = aud["meanfield_scope_and_assumption_stress"]
+    cox_ms = aud["cox_multiseed_and_realN"]
+    cox_ar0_max = max(r["R_ens_w05_q95"] for r in cox_ms if r["form_mode"] == "const" and r["N_lakes"] == 12000 and r["phi_ar1"] == 0.0)
+    cox_ar05_max = max(r["R_ens_w05_q95"] for r in cox_ms if r["form_mode"] == "const" and r["N_lakes"] == 12000 and r["phi_ar1"] == 0.5)
+    cox_ar0_gr = max(r["R_gross_mean_w05"] for r in cox_ms if r["form_mode"] == "const" and r["N_lakes"] == 12000 and r["phi_ar1"] == 0.0)
+    cox_ar05_gr = max(r["R_gross_mean_w05"] for r in cox_ms if r["form_mode"] == "const" and r["N_lakes"] == 12000 and r["phi_ar1"] == 0.5)
+    case_bars = [
+        ("S1a+G+F1 base (MF)",          mfs["S1a_Growth_Form1_Const"]["baseline"]["R_w05"],      mfs["S1a_Growth_Form1_Const"]["baseline"]["R_gross_w05"], "#e45756"),
+        ("S1a+G+F1 + Cox ($\\phi=0$, q95)", cox_ar0_max,                                         cox_ar0_gr,                                               "#d62728"),
+        ("S1a+G+F1 + Cox ($\\phi=0.5$, q95)", cox_ar05_max,                                      cox_ar05_gr,                                              "#a50f15"),
+        ("S1a+G+F1 ($\\alpha=2.5$, MF)", mfs["S1a_Growth_Form1_Const"]["alpha_2.5"]["R_w05"],    mfs["S1a_Growth_Form1_Const"]["alpha_2.5"]["R_gross_w05"], "#e45756"),
+        ("S1a+G+F1 ($\\dot T=0.01$, MF)", mfs["S1a_Growth_Form1_Const"]["dTdt_0.01"]["R_w05"],   mfs["S1a_Growth_Form1_Const"]["dTdt_0.01"]["R_gross_w05"], "#e45756"),
+        ("S1a+G+F1 ($-1\\,^\\circ$C MAAT, MF)", mfs["S1a_Growth_Form1_Const"]["shift_-1C"]["R_w05"], mfs["S1a_Growth_Form1_Const"]["shift_-1C"]["R_gross_w05"], "#e45756"),
+        ("S1a+G+F1 ($0.5\\times$ spread, MF)", mfs["S1a_Growth_Form1_Const"]["scale_0.5"]["R_w05"], mfs["S1a_Growth_Form1_Const"]["scale_0.5"]["R_gross_w05"], "#e45756"),
+        ("Bal. total gain ($\\Gamma_0=1$, Cox q95)", p3["scenarios"]["S1a_BalTotalGain_Cox_AR05"]["R_ens_w05_q95"], p3["scenarios"]["S1a_BalTotalGain_Cox_AR05"]["R_gross_mean_w05"], "#4c78a8"),
+        ("S2b+G+F1 (scale 10, Cox q95)", p3["scenarios"]["S2b_Cox_Form1_Growth"]["R_ens_w05_q95"], p3["scenarios"]["S2b_Cox_Form1_Growth"]["R_gross_mean_w05"], "#54a24b"),
+    ]
+    y_b = np.arange(len(case_bars))
+    for i, (lb, rv, rgv, col) in enumerate(case_bars):
+        ax.barh(i, rv, height=0.58, color=col, alpha=0.85, label="Net $\\mathcal{R}(0.5\\,^\\circ\\mathrm{C})$" if i == 0 else "")
+        ax.scatter([rgv], [i], color="black", marker="D", s=30, zorder=5, label="Gross $\\mathcal{R}_{\\mathrm{gross}}(0.5\\,^\\circ\\mathrm{C})$" if i == 0 else "")
+        ax.text(rv + 0.06, i, f"{rv:.2f}", va="center", fontsize=8)
+    ax.axvline(3.0, color="k", ls=":", lw=1.2)
+    ax.set_yticks(y_b); ax.set_yticklabels([c[0] for c in case_bars], fontsize=7.8)
+    ax.invert_yaxis()
+    ax.set_xlim(0.0, 4.4)
+    ax.set_xlabel("$\\mathcal{R}(0.5\\,^\\circ\\mathrm{C})$ (bars) vs $\\mathcal{R}_{\\mathrm{gross}}$ (diamonds)")
+    ax.set_title("(a) Scale-1 growth+form ($\\Gamma_0=3.44$)\nvs balanced total-gain controls")
+    ax.legend(fontsize=7.4, frameon=False, loc="lower right")
+
+    # (b) Growth + Form1 across hazard_scale (showing transition from excess total gain Gamma0 > 1 to balanced)
+    ax = axes[1]
+    hsw = aud["growth_form1_hazard_scale_sweep"]
+    xs = [r["hazard_scale"] for r in hsw]
+    ax.semilogx(xs, [r["const_base"]["R_w05"] for r in hsw], "o-", lw=2, ms=4, color="#4c78a8", label="Baseline ($\\alpha=3, \\dot T=0.02$)")
+    ax.semilogx(xs, [r["const_a25"]["R_w05"] for r in hsw], "s--", lw=1.7, ms=3.8, color="#f58518", label="$\\alpha=2.5$")
+    ax.semilogx(xs, [r["const_dT001"]["R_w05"] for r in hsw], "^-.", lw=1.7, ms=3.8, color="#b279a2", label="$\\dot T=0.01\\,^\\circ$C/yr")
+    ax.semilogx(xs, [r["const_shiftm1"]["R_w05"] for r in hsw], "d-", lw=1.8, ms=4, color="#e45756", label="MAAT $-1\\,^\\circ$C")
+    ax.semilogx(xs, [r["const_base"]["R_gross_w05"] for r in hsw], "x:", lw=1.5, ms=4, color="#333333", label="Baseline $\\mathcal{R}_{\\mathrm{gross}}$")
+    ax.axhline(3.0, color="k", ls=":", lw=1.2)
+    ax.axvline(1.0, color="gray", ls="--", lw=0.9)
+    ax.axvline(10.0, color="gray", ls=":", lw=0.9)
+    ax.text(1.06, 5.42, "scale=1\n($\\Gamma_0=3.44$)", fontsize=7.5, color="gray")
+    ax.text(10.6, 3.18, "scale=10\n($\\Gamma_0=1.24$)", fontsize=7.5, color="gray")
+    ax.set_xlabel("Hazard scale multiplier (Nitze growth + $\\gamma=1$ form.)")
+    ax.set_ylabel("Mean-field $\\mathcal{R}(0.5\\,^\\circ\\mathrm{C})$")
+    ax.set_title("(b) Net-cancellation divergence at low\nhazard scale (excess $\\Gamma_0 = 1 + \\bar g/2\\bar\\lambda_0$)")
+    ax.set_ylim(1.0, 6.2)
+    ax.legend(fontsize=7.3, frameon=False, loc="upper right")
+
+    # (c) Joint 400-sample Sec. 8 scope LHS (alpha, dTdt, MAAT, zone_mult)
+    ax = axes[2]
+    slhs = aud["sec8_scope_lhs_400"]
+    s_specs = [
+        ("S1a_Growth_Form1_Const", "hs=1\nG+F1\n(const)", "#e45756"),
+        ("S1a_Growth_Form1_PF",    "hs=1\nG+F1\n(pf)",    "#f58518"),
+        ("S1a_Form1_NoGrowth",     "hs=1\nF1\nonly",      "#54a24b"),
+        ("S1a_BalTotalGain",       "hs=1\n$\\Gamma_0=1$\nG+F", "#4c78a8"),
+        ("S1d_Growth_Form1_Const", "hs=10\nG+F1\n(const)", "#72b7b2"),
+        ("S1b_Form1_NoGrowth",     "hs=10\nF1\nonly",     "#2f5d8a"),
+    ]
+    x_s = np.arange(len(s_specs))
+    for i, (sk, slab, scol) in enumerate(s_specs):
+        d_s = slhs[sk]
+        q = d_s["R_quantiles"]
+        qg = d_s["Rgross_quantiles"]
+        ax.plot([i - 0.14, i - 0.14], [q["q05"], q["q95"]], color=scol, lw=4.5, solid_capstyle="round", label="$\\mathcal{R}$ (5th–95th)" if i == 0 else "")
+        ax.scatter([i - 0.14], [q["q50"]], color="white", edgecolor=scol, s=38, lw=1.7, zorder=5)
+        ax.plot([i + 0.14, i + 0.14], [qg["q05"], qg["q95"]], color="#333333", lw=2.0, ls="--", label="$\\mathcal{R}_{\\mathrm{gross}}$ (5th–95th)" if i == 0 else "")
+        ax.scatter([i + 0.14], [qg["q50"]], color="#333333", marker="D", s=24, zorder=5)
+        ax.text(i, min(q["q95"] + 0.18, 6.75), f"{d_s['prob_R_ge_3_pct']:.0f}%", ha="center", va="bottom", fontsize=7.6, color=scol, fontweight="bold")
+    ax.axhline(3.0, color="k", ls=":", lw=1.2)
+    ax.set_xticks(x_s); ax.set_xticklabels([s[1] for s in s_specs], fontsize=7.6)
+    ax.set_ylabel("Joint Sec.-8-scope LHS $\\mathcal{R}(0.5)$ & $\\mathcal{R}_{\\mathrm{gross}}$")
+    ax.set_title("(c) Joint LHS over Sec. 8 scope + MAAT/zone\n($n=400$; labels show $P(\\mathcal{R}\\geq 3)$)")
+    ax.set_ylim(0.8, 7.3)
+    ax.legend(fontsize=7.3, frameon=False, loc="upper right")
+
+    plt.tight_layout()
+    fig.savefig(os.path.join(OUTDIR, "fig6_scale1_growth_form_audit.png"), dpi=160)
+    plt.close(fig)
+
 
 # Global handles for figure helper
 p3_dummy_lln = None
@@ -2595,7 +2989,7 @@ def main():
     out_json = os.path.join(OUTDIR, "results_summary.json")
     with open(out_json, "w") as f:
         json.dump(summary, f, indent=2)
-    print(f"Done in {summary['runtime_sec']} s. Saved {out_json} and fig1-fig5 PNGs.")
+    print(f"Done in {summary['runtime_sec']} s. Saved {out_json} and fig1-fig6 PNGs.")
 
     # Print crisp console highlights
     c = p1["chen_2023"]
