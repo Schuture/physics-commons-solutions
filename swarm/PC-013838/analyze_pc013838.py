@@ -966,7 +966,7 @@ def load_merged(in_dir):
     df = d2.merge(am, on="model", how="left").merge(sb, on="model", how="left")
 
     # Audit fixes documented explicitly in solution.md:
-    # 1) E3SM-1-0 historical r4i1p1f1 msftmz is identically 0.0 in Pangeo GCS -> mask to NaN
+    # 1) E3SM-1-0 historical r1i1p1f1 msftmz is identically ~0.0 Sv in Pangeo GCS -> mask to NaN
     for c in ["amoc26_hist", "amoc40_hist", "amoc45_hist", "amocmax_hist"]:
         df.loc[df["model"] == "E3SM-1-0", c] = np.nan
     # 2) KACE-1-0-G gr sos is corrupted (6.6-21.4 psu in SPG_std) and hist sst is 14.26 C -> mask

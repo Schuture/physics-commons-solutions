@@ -126,10 +126,15 @@ def open_zarr(fs, url):
 
 
 def get_latlon(ds, da=None):
-    """Extract 2D (lat, lon in [-180, 180]), preferring coordinate dims directly on da."""
+    """Extract 2D (lat, lon in [-180, 180]).
+    For regridded datasets (grid_label starting with 'gr', e.g. KACE-1-0-G),
+    prefer 1D dim coordinates on da to avoid corrupted auxiliary 2D coords;
+    for native curvilinear/tripolar grids ('gn', e.g. BCC-CSM2-MR/BCC-ESM1),
+    prefer 2D latitude/longitude coordinates.
+    """
     lat = lon = None
-    # Prefer 1D dim coordinates matching da if available (avoids corrupted auxiliary 2D coords on KACE-1-0-G)
-    if da is not None:
+    gl = str(ds.attrs.get("grid_label", "")).lower()
+    if da is not None and gl.startswith("gr"):
         if "lat" in da.dims and "lat" in ds.coords and ds["lat"].ndim == 1:
             lat = ds["lat"].values
         if "lon" in da.dims and "lon" in ds.coords and ds["lon"].ndim == 1:
@@ -401,16 +406,25 @@ def extract_model(idx, spec, cat, tstar_npz_only=False):
             rec["hist_sst_trop40"] = area_mean(h_ann, wh, np.abs(lah) <= 40.0)
             rec["hist_sst_NA_dipole"] = rec["hist_sst_SPG_std"] - rec["hist_sst_NA_subtrop"]
 
-            # Historical SSS & surface density rho0
-            r_hsos = pick_row(cat, m, "historical", "sos", "Omon", mem, gr)
+            # Historical SSS & surface density rho0 (pair matched tos/sos members when available)
+            r_hsos = pick_row(cat, m, "historical", "sos", "Omon", r_htos.member_id, gr)
             if r_hsos is not None:
                 ds_hs = open_zarr(fs, r_hsos.zstore)
                 hs = ds_hs["sos"].isel(time=slice(-360, None))
                 s_ann = hs.mean("time").values.astype(float)
                 s_djfm = hs.isel(time=np.isin(mos[:hs.sizes["time"]], [12, 1, 2, 3])).mean("time").values.astype(float)
-                if s_ann.shape == h_ann.shape:
-                    r_ann = eos80_rho0(h_ann, s_ann)
-                    r_djfm = eos80_rho0(h_djfm, s_djfm)
+                t_rho_ann, t_rho_djfm = h_ann, h_djfm
+                if r_hsos.member_id != r_htos.member_id:
+                    r_htm = pick_row(cat, m, "historical", "tos", "Omon", r_hsos.member_id, gr)
+                    if r_htm is not None and r_htm.member_id == r_hsos.member_id:
+                        htm = open_zarr(fs, r_htm.zstore)["tos"].isel(time=slice(-360, None))
+                        t_rho_ann = htm.mean("time").values.astype(float)
+                        t_rho_djfm = htm.isel(time=np.isin(mos[:htm.sizes["time"]], [12, 1, 2, 3])).mean("time").values.astype(float)
+                        if np.nanmean(t_rho_ann) > 200.0:
+                            t_rho_ann -= 273.15; t_rho_djfm -= 273.15
+                if s_ann.shape == t_rho_ann.shape:
+                    r_ann = eos80_rho0(t_rho_ann, s_ann)
+                    r_djfm = eos80_rho0(t_rho_djfm, s_djfm)
                     for bname in ("SPG_std", "SPG_broad", "SPG_west", "SPG_east", "Lab_Sea", "Irm_Sea", "NA_subtrop"):
                         mb = box_mask(lah, loh, bname)
                         rec[f"hist_sss_{bname}"] = area_mean(s_ann, wh, mb)
