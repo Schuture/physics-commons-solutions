@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Reproducible multi-seed, multi-L production campaign for PC-004967.
+"""Legacy multi-seed, multi-L production campaign for PC-004967 (originally run
+with kmode=ob_sample for scalar models, plus the exact continuum-q tensorial
+S7_tens_unif and S7_tens_gE0c series).
 
-Note: For the revised equilibrated L=64 S2 and S4 production runs and
-doubled-burn-in verification, see run_equilibrated.py.
-
-Usage:
-  python3 run_prod.py --bin ./tep_sim_v2 --outdir ./data --batch all
+Note: All primary scalar results in the revised submission use the corrected
+Ozawa & Biroli (PRL 2023) Appendix B four-site-averaged kernel (kmode=ob_avg)
+and are reproduced by run_equilibrated.py.
 """
 import argparse
 import json

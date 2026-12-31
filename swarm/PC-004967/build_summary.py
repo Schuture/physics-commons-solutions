@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Programmatically aggregate PC-004967 production & equilibrated JSONL outputs
-into data/summary.json and data/summary_tables.txt with multi-seed SE,
-burn-in doubling checks (1x vs 2x), endpoint MSD/(4t)*tau checks, KWW window
-sensitivity, Arrhenius/parabolic fits, fractional SE xi_SE, and FSS tables.
+"""Programmatically aggregate PC-004967 corrected ob_avg L=64 production &
+burn-in doubling JSONL outputs (plus ob_sym diagnostics and clearly separated
+legacy ob_sample / tensor records) into data/summary.json and data/summary_tables.txt.
 """
 import glob
 import json
@@ -48,6 +47,8 @@ def agg_series_L(rows, series, L, burnin_mult=None):
         rs = by_T[Tkey]
         rec = {
             "series": series, "L": L, "T": float(rs[0]["T"]), "n_seeds": len(rs),
+            "kmode": rs[0].get("kmode"), "z0": rs[0].get("z0"),
+            "coupling": rs[0].get("coupling"), "disorder": rs[0].get("disorder"),
             "eq_events": int(round(np.mean([x["eq_events"] for x in rs]))) if "eq_events" in rs[0] else None,
             "prod_events": int(round(np.mean([x["prod_events"] for x in rs]))) if "prod_events" in rs[0] else None,
         }
@@ -66,10 +67,12 @@ def agg_series_L(rows, series, L, burnin_mult=None):
     return out
 
 
-def series_fit(pts, T_min=None):
+def series_fit(pts, T_min=None, T_max=None):
     rs = [x for x in pts if x.get("tau_alpha") is not None and x["tau_alpha"] > 0]
     if T_min is not None:
         rs = [x for x in rs if x["T"] >= T_min - 1e-12]
+    if T_max is not None:
+        rs = [x for x in rs if x["T"] <= T_max + 1e-12]
     rs.sort(key=lambda x: -x["T"])
     if len(rs) < 2:
         return {}
@@ -104,7 +107,10 @@ def series_fit(pts, T_min=None):
         if all(x.get(dk) is not None and x[dk] > 0 for x in rs):
             dt = np.array([x[dk] for x in rs])
             D = dt / np.exp(lt)
-            xi = -float(np.polyfit(lt, np.log(D), 1)[0])
+            if abs(lt[-1] - lt[0]) > 1e-6:
+                xi = -float(np.polyfit(lt, np.log(D), 1)[0])
+            else:
+                xi = None
             h = -float(np.polyfit(np.log(Tarr), np.log(dt), 1)[0])
             r_g = float(dt[-1] / dt[0])
             se_hi = rs[0].get(dk + "_se") or 0.0
@@ -119,10 +125,10 @@ def series_fit(pts, T_min=None):
     return out
 
 
-def compute_endpoint_msd(eq_rows):
+def compute_endpoint_msd(rows):
     """Compute direct endpoint MSD/(4t)*tau_alpha from curves/*_MSD.csv for seed 1."""
     by_ser_mult = defaultdict(list)
-    for r in eq_rows:
+    for r in rows:
         if r["seed"] == 1:
             by_ser_mult[(r["series"], r["L"], r.get("burnin_mult", 1))].append(r)
     out = {}
@@ -150,60 +156,54 @@ def compute_endpoint_msd(eq_rows):
                 "ep_D_hop_tau_growth": pts[-1]["ep_D_hop_tau"] / pts[0]["ep_D_hop_tau"],
                 "ep_D_tot_tau_growth": pts[-1]["ep_D_tot_tau"] / pts[0]["ep_D_tot_tau"],
             }
+            # Also add original-window T >= 0.055 endpoint growth for S4_avg_z1_esh
+            if ser == "S4_avg_z1_esh":
+                sub = [p for p in pts if p["T"] >= 0.055 - 1e-9]
+                if len(sub) >= 2:
+                    out[key + "_Tge0055"] = {
+                        "points": sub,
+                        "ep_D_hop_tau_growth": sub[-1]["ep_D_hop_tau"] / sub[0]["ep_D_hop_tau"],
+                        "ep_D_tot_tau_growth": sub[-1]["ep_D_tot_tau"] / sub[0]["ep_D_tot_tau"],
+                    }
     return out
 
 
 def main():
-    prod_rows = load_jsonl_glob("prod_batch*.jsonl")
-    eq_rows = load_jsonl_glob("equilibrated_*.jsonl")
+    avg_rows = load_jsonl_glob("ob_avg_*.jsonl")
+    legacy_eq_rows = load_jsonl_glob("equilibrated_*.jsonl")
 
-    orig_path = os.path.join(DATA_DIR, "summary_original.json")
-    if prod_rows:
-        summary = {"total_runs": len(prod_rows), "series": {}, "fits": {}, "fss": {}}
-        for ser in sorted(set(r["series"] for r in prod_rows)):
-            if ser.startswith("FSS_"):
-                Ls = sorted(set(r["L"] for r in prod_rows if r["series"] == ser))
-                summary["fss"][ser] = [agg_series_L(prod_rows, ser, L)[0] for L in Ls if agg_series_L(prod_rows, ser, L)]
-            else:
-                for L in sorted(set(r["L"] for r in prod_rows if r["series"] == ser)):
-                    pts = agg_series_L(prod_rows, ser, L)
-                    key = f"{ser}_L{L}"
-                    summary["series"][key] = pts
-                    summary["fits"][key] = series_fit(pts)
-    elif os.path.exists(orig_path):
-        with open(orig_path) as f:
-            summary = json.load(f)
-    else:
-        summary = {"total_runs": 0, "series": {}, "fits": {}, "fss": {}}
+    summary = {
+        "primary_kernel": "ob_avg (Ozawa & Biroli PRL 2023 App. B four-site average)",
+        "ob_avg_runs_count": len(avg_rows),
+        "series": {},
+        "fits": {},
+        "burnin_2x": {},
+        "burnin_doubling_comparison": {},
+        "endpoint_msd": {},
+        "tensor_reference": {},
+        "legacy_ob_sample_reference": {},
+    }
 
-    summary["equilibrated_runs_count"] = len(eq_rows)
-    summary["burnin_2x"] = {}
-    summary["burnin_doubling_comparison"] = {}
-
-    # Merge burnin_mult=1 into primary series (preserving any non-updated lower-T points like S2 T<=0.032)
-    eq_series_Ls = sorted(set((r["series"], r["L"]) for r in eq_rows))
-    for ser, L in eq_series_Ls:
+    # Aggregate primary ob_avg + ob_sym diagnostic series
+    ser_Ls = sorted(set((r["series"], r["L"]) for r in avg_rows))
+    for ser, L in ser_Ls:
         key = f"{ser}_L{L}"
-        pts_1x = agg_series_L(eq_rows, ser, L, burnin_mult=1)
-        pts_2x = agg_series_L(eq_rows, ser, L, burnin_mult=2)
-
+        pts_1x = agg_series_L(avg_rows, ser, L, burnin_mult=1)
+        pts_2x = agg_series_L(avg_rows, ser, L, burnin_mult=2)
         if pts_1x:
-            existing = summary["series"].get(key, [])
-            by_T = {round(x["T"], 6): x for x in existing}
-            for x in pts_1x:
-                x["equilibrated_revision"] = True
-                by_T[round(x["T"], 6)] = x
-            merged = [by_T[k] for k in sorted(by_T.keys(), reverse=True)]
-            summary["series"][key] = merged
-            summary["fits"][key] = series_fit(merged)
-            # Also store strictly equilibrated-subset fit if extra legacy T points remain
-            if len(merged) > len(pts_1x):
-                summary["fits"][key + "_eq_only"] = series_fit(pts_1x)
-
+            summary["series"][key] = pts_1x
+            summary["fits"][key] = series_fit(pts_1x)
+            # Restricted original-window fits for S4_avg_z1 (T >= 0.055)
+            if ser in ("S4_avg_z1_esh", "S4_avg_z1_mf"):
+                summary["fits"][key + "_Tge0055"] = series_fit(pts_1x, T_min=0.055)
         if pts_2x:
             summary["burnin_2x"][key] = pts_2x
             if len(pts_2x) >= 2:
                 summary["fits"][key + "_2x"] = series_fit(pts_2x)
+                if ser in ("S4_avg_z1_esh", "S4_avg_z1_mf"):
+                    f2_sub = series_fit(pts_2x, T_min=0.055)
+                    if f2_sub:
+                        summary["fits"][key + "_2x_Tge0055"] = f2_sub
 
         # Build point-by-point 1x vs 2x burn-in doubling table
         map1 = {round(x["T"], 6): x for x in pts_1x}
@@ -229,99 +229,85 @@ def main():
         if comp:
             summary["burnin_doubling_comparison"][key] = comp
 
-    # Restricted-range fit for S2_wsig05_z1_esh (T >= 0.05, equilibrated L=64 window)
-    if "S2_wsig05_z1_esh_L64" in summary["series"]:
-        summary["fits"]["S2_wsig05_z1_esh_L64_Tge005"] = series_fit(
-            summary["series"]["S2_wsig05_z1_esh_L64"], T_min=0.05
-        )
-    if "S2_wsig05_z1_mf_L64" in summary["series"]:
-        summary["fits"]["S2_wsig05_z1_mf_L64_Tge005"] = series_fit(
-            summary["series"]["S2_wsig05_z1_mf_L64"], T_min=0.05
-        )
+    summary["endpoint_msd"] = compute_endpoint_msd(avg_rows)
 
-    summary["endpoint_msd"] = compute_endpoint_msd(eq_rows)
-    summary["equilibration_status_L64"] = {
-        "S1_unif_esh_L64": "baseline_half_split_checked",
-        "S1_unif_mf_L64": "baseline_half_split_checked",
-        "S7_tens_unif_L64": "baseline_half_split_checked",
-        "S2_wsig05_z1_esh_L64_Tge005": "equilibrated_burnin_doubling_verified",
-        "S2_wsig05_z1_mf_L64_Tge005": "equilibrated_burnin_doubling_verified_endpoints",
-        "S4_expE0c_esh_L64": "equilibrated_burnin_doubling_verified",
-        "S4_expE0c_mf_L64": "equilibrated_burnin_doubling_verified_endpoints",
-        "S2_wsig05_z1_esh_L64_Tle0032": "not_shown_equilibrated_finite_size_burst",
-        "S3_wsig05_z05_esh_L64": "not_shown_equilibrated_at_L64",
-        "S3_wsig05_z05_mf_L64": "not_shown_equilibrated_at_L64",
-        "S5_gE0c_esh_L64": "not_shown_equilibrated_at_L64_full_series",
-        "S5_gE0c_mf_L64": "not_shown_equilibrated_at_L64",
-        "S6_gsig07_esh_L64": "not_shown_equilibrated_at_L64",
-        "S6_lnK10_esh_L64": "not_shown_equilibrated_at_L64",
-        "S7_tens_gE0c_L64": "not_equilibrated_at_L64_T005_still_drifting_at_1M",
-    }
+    # Preserve exact tensorial baseline (unaffected by scalar kernel bug) from summary_original.json
+    orig_path = os.path.join(DATA_DIR, "summary_original.json")
+    if os.path.exists(orig_path):
+        with open(orig_path) as f:
+            orig = json.load(f)
+        for tk in ("S7_tens_unif_L64", "S7_tens_gE0c_L64", "LONG_S7_tens_gE0c_L32"):
+            if tk in orig.get("series", {}):
+                summary["tensor_reference"][tk] = {
+                    "points": orig["series"][tk],
+                    "fit": orig.get("fits", {}).get(tk, {}),
+                }
+        for lk in ("S1_unif_esh_L64", "S1_unif_mf_L64", "AGING_gE0h_eq20k_L32", "AGING_gE0h_eq200k_L32",
+                   "AGING_gE0h_eq1200k_L32", "CAP_gE0c_eq20k_L32", "CAP_gE0c_eq200k_L32", "CAP_gE0c_eq1200k_L32"):
+            if lk in orig.get("series", {}):
+                summary["legacy_ob_sample_reference"][lk] = {
+                    "points": orig["series"][lk],
+                    "fit": orig.get("fits", {}).get(lk, {}),
+                }
 
-    # Format text summary report
+    # Also summarize legacy equilibrated ob_sample runs for direct kernel-comparison table
+    for ser, L in sorted(set((r["series"], r["L"]) for r in legacy_eq_rows)):
+        pts1 = agg_series_L(legacy_eq_rows, ser, L, burnin_mult=1)
+        if pts1:
+            summary["legacy_ob_sample_reference"][f"{ser}_L{L}"] = {
+                "points": pts1,
+                "fit": series_fit(pts1, T_min=0.05 if "S2" in ser else None),
+            }
+
+    # Format readable text summary tables
     lines = []
-    lines.append(f"Base runs: {summary.get('total_runs', 0)} | New equilibrated/doubling runs: {len(eq_rows)}\n")
+    lines.append(f"Primary corrected ob_avg/ob_sym runs: {len(avg_rows)} | Legacy ob_sample eq runs kept for comparison: {len(legacy_eq_rows)}\n")
 
-    lines.append("=== BURN-IN DOUBLING CHECKS (1x vs 2x at L=64) ===")
+    lines.append("=== BURN-IN DOUBLING CHECKS (1x vs 2x at L=64, kmode=ob_avg) ===")
     for key, comp in sorted(summary["burnin_doubling_comparison"].items()):
         lines.append(f"\n--- {key} ---")
         for c in comp:
             lines.append(
-                f"  T={c['T']:.3f} eq={c['eq_1x']:7d}->{c['eq_2x']:7d} "
+                f"  T={c['T']:.3f} eq={c['eq_1x']:7d}->{c['eq_2x']:7d} n={c['n_seeds_1x']}/{c['n_seeds_2x']} "
                 f"tau: {c['tau_1x']:.3e}±{c['tau_1x_se']:.1e} vs {c['tau_2x']:.3e}±{c['tau_2x_se']:.1e} ({c['tau_rel_diff']*100:+.1f}%) | "
                 f"b: {c['beta_1x']:.3f} vs {c['beta_2x']:.3f} | "
                 f"Dh*t: {c['D_hop_tau_1x']:.3f} vs {c['D_hop_tau_2x']:.3f} | "
                 f"Do*t: {c['D_onsite_tau_1x']:.3f} vs {c['D_onsite_tau_2x']:.3f} | "
-                f"sl_h: {c['slope_hop_1x']:.2f} vs {c['slope_hop_2x']:.2f}"
+                f"sl_h: {c['slope_hop_1x']:.2f} vs {c['slope_hop_2x']:.2f} | stdS: {c['std_sig_1x']:.3f}/{c['std_sig_2x']:.3f}"
             )
-        f1 = summary["fits"].get(key + "_Tge005") or summary["fits"].get(key)
-        f2 = summary["fits"].get(key + "_2x")
-        if f1 and f2:
-            for lbl, ft in [("FIT 1x", f1), ("FIT 2x", f2)]:
-                lines.append(f"  {lbl}: " + str({
-                    k: round(v, 4) if isinstance(v, float) else v
-                    for k, v in ft.items()
-                    if k in ("decades_tau", "beta_hi", "beta_lo", "Ea_eff", "Ea_ratio",
-                             "D_hop_tau_growth", "D_hop_tau_growth_se", "xi_D_hop", "h_D_hop",
-                             "D_onsite_tau_growth", "D_onsite_tau_growth_se", "xi_D_onsite", "h_D_onsite",
-                             "D_tot_tau_growth", "D_tot_tau_growth_se", "xi_D_tot")
-                }))
 
-    lines.append("\n=== ENDPOINT MSD/(4t)*tau_alpha (seed 1) ===")
+    lines.append("\n=== ENDPOINT MSD/(4t)*tau_alpha (seed 1, ob_avg) ===")
     for k, v in sorted(summary["endpoint_msd"].items()):
         lines.append(f"  {k}: ep_Dh*t growth = {v['ep_D_hop_tau_growth']:.3f}x, ep_Dt*t growth = {v['ep_D_tot_tau_growth']:.3f}x")
         for p in v["points"]:
             lines.append(f"    T={p['T']:.3f} tmax/tau={p['tmax_over_tau']:.1f} sl_h={p['slope_hop_s1']:.2f} ep_Dh*t={p['ep_D_hop_tau']:.4f} ep_Dt*t={p['ep_D_tot_tau']:.4f}")
 
-    lines.append("\n=== ALL SERIES (MERGED) ===")
+    lines.append("\n=== ALL PRIMARY ob_avg & ob_sym SERIES (L=64) ===")
     for key in sorted(summary["series"].keys()):
         pts = summary["series"][key]
-        lines.append(f"=== {key} ===")
+        lines.append(f"\n=== {key} ===")
         for r in pts:
             dP = f"{r['max_dP_halves']:.3f}" if r.get("max_dP_halves") is not None else "  n/a"
-            tag = " [EQ]" if r.get("equilibrated_revision") else ""
             lines.append(
-                f"  T={r['T']:.3f} n={r['n_seeds']} tau={r['tau_alpha']:.3e} "
+                f"  T={r['T']:.3f} n={r['n_seeds']} tau={r['tau_alpha']:.3e}±{r['tau_alpha_se']:.1e} "
                 f"b={r['beta_10_90']:.3f}±{r['beta_10_90_se']:.3f} "
                 f"[05-95:{r['beta_05_95']:.3f} fr:{r['beta_free']:.3f} rm:{r['rmse_10_90']:.4f}] "
                 f"chi4={r['chi4_peak']:.1f} Dh*t={r['D_hop_tau']:.3f}±{r['D_hop_tau_se']:.3f} "
                 f"Do*t={r['D_onsite_tau']:.3f}±{r['D_onsite_tau_se']:.3f} "
-                f"Dt*t={r['D_tot_tau']:.3f} sl={r['slope_hop']:.2f} stdS={r['std_sig']:.2f} dP={dP}{tag}"
+                f"Dt*t={r['D_tot_tau']:.3f} sl={r['slope_hop']:.2f} stdS={r['std_sig']:.3f} dP={dP}"
             )
-        fit = summary["fits"].get(key)
-        if fit:
-            lines.append("  FIT: " + str({
-                k: round(v, 4) if isinstance(v, float) else v
-                for k, v in fit.items()
-                if k in ("decades_tau", "beta_hi", "beta_lo", "Ea_eff", "Ea_ratio",
-                         "D_hop_tau_growth", "xi_D_hop", "D_onsite_tau_growth", "xi_D_onsite",
-                         "D_tot_tau_growth", "xi_D_tot", "h_D_hop", "h_D_onsite")
-            }))
-
-    for extra_key in ("S2_wsig05_z1_esh_L64_Tge005", "S2_wsig05_z1_mf_L64_Tge005"):
-        if extra_key in summary["fits"]:
-            lines.append(f"\n=== {extra_key} ===")
-            lines.append(str({k: round(v, 4) if isinstance(v, float) else v for k, v in summary["fits"][extra_key].items()}))
+        for fkey in [key, key + "_Tge0055"]:
+            fit = summary["fits"].get(fkey)
+            if fit:
+                tag = "FIT (T>=0.055)" if fkey.endswith("_Tge0055") else "FIT"
+                lines.append(f"  {tag}: " + str({
+                    k: round(v, 4) if isinstance(v, float) else v
+                    for k, v in fit.items()
+                    if k in ("decades_tau", "beta_hi", "beta_lo", "beta_min", "beta_max", "Ea_eff", "Ea_ratio",
+                             "D_hop_tau_growth", "D_hop_tau_growth_se", "xi_D_hop", "h_D_hop",
+                             "D_onsite_tau_growth", "D_onsite_tau_growth_se", "xi_D_onsite", "h_D_onsite",
+                             "D_tot_tau_growth", "D_tot_tau_growth_se", "xi_D_tot")
+                }))
 
     out_json = os.path.join(DATA_DIR, "summary.json")
     with open(out_json, "w") as f:

@@ -135,8 +135,36 @@ static std::vector<std::vector<double>> build_scalar_kernels(int L, int n_ori, c
     for (int o = 0; o < n_ori; ++o) {
         double psi = (PI * 0.5) * o / n_ori;
         double cp = std::cos(psi), sp = std::sin(psi);
-        if (kmode == "ob_sample") {
-            // Shift-free fine-grid sampling at (2y, 2x) normalized so G(0)=-1, sum=0
+        if (kmode == "ob_avg") {
+            // Ozawa & Biroli (PRL 2023) App. B: 2L x 2L fine-grid Fourier inversion
+            // averaged over the 4 fine-grid sites (2y+a, 2x+b) per coarse site, normalized so G(0)=-1, sum=0.
+            for (int ny = 0; ny < Lf; ++ny) {
+                int ky = (ny <= Lf / 2) ? ny : ny - Lf;
+                double qy = 2.0 * PI * ky / Lf;
+                for (int nx = 0; nx < Lf; ++nx) {
+                    int kx = (nx <= Lf / 2) ? nx : nx - Lf;
+                    double qx = 2.0 * PI * kx / Lf;
+                    if (kx == 0 && ky == 0) fq[ny * Lf + nx] = 0.0;
+                    else {
+                        double qxp = cp * qx + sp * qy;
+                        double qyp = -sp * qx + cp * qy;
+                        double c1 = 1.0 - std::cos(qxp), c2 = 1.0 - std::cos(qyp), denom = c1 + c2;
+                        fq[ny * Lf + nx] = (denom > 1e-30) ? -4.0 * c1 * c2 / (denom * denom) : 0.0;
+                    }
+                }
+            }
+            ifft2d(fq, Lf, Lf);
+            auto &G = kernels[o];
+            for (int y = 0; y < L; ++y)
+                for (int x = 0; x < L; ++x)
+                    G[y * L + x] = 0.25 * (
+                        fq[(2 * y) * Lf + (2 * x)].real() +
+                        fq[(2 * y) * Lf + (2 * x + 1)].real() +
+                        fq[(2 * y + 1) * Lf + (2 * x)].real() +
+                        fq[(2 * y + 1) * Lf + (2 * x + 1)].real()
+                    );
+        } else if (kmode == "ob_sample") {
+            // Point-sampled fine-grid kernel at (2y, 2x) normalized so G(0)=-1, sum=0 (NOT Ozawa-Biroli App. B)
             for (int ny = 0; ny < Lf; ++ny) {
                 int ky = (ny <= Lf / 2) ? ny : ny - Lf;
                 double qy = 2.0 * PI * ky / Lf;
@@ -296,7 +324,7 @@ struct Params {
     double t_max_mult = 8.0;            // max lag = t_max_mult * tau_alpha_est
     int n_lags_per_dec = 12;
     double d_factor = 1.0;              // optional multiplier on elastic kernel strength (1.0=standard)
-    std::string kmode = "ob_sample";    // ob_sample | ob_sym | ob_unnorm | unrot_lxL
+    std::string kmode = "ob_avg";       // ob_avg (Ozawa-Biroli App. B) | ob_sample | ob_sym | ob_unnorm | unrot_lxL
     double p_fac = 0.0;                 // prob each NN has barrier parameter redrawn upon yielding (local facilitation)
     double rho_corr = 0.0;              // spatial correlation weight [0,1) mixing NN mean E0/sigY on redraw
     double msd_mult = 25.0;             // max MSD lag in multiples of tau_alpha
