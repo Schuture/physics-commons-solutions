@@ -110,6 +110,8 @@ def eval_K_matrix(s, g, m2, c0, c1, c2, n_bg):
             K[i, j] = v
     for r in range(npol):
         denom = m2[r] - s
+        if abs(denom) < 1e-13:
+            denom = 1e-13 + 0.0j
         for i in range(nch):
             gi = g[r, i]
             for j in range(nch):
@@ -248,6 +250,8 @@ def eval_T_and_a_cdd(ss, I_loop, w_arr, g, m2, C0, L1, a_num, Egam):
             D[i, i] -= I_loop[i, idx]
         for r in range(npol):
             denom = m2[r] - s
+            if abs(denom) < 1e-13:
+                denom = 1e-13
             for i in range(nch):
                 gi = g[r, i]
                 for j in range(nch):
@@ -362,7 +366,10 @@ def eval_D_complex_cdd(s, masses, Js, sL, sheets, g, m2, C0, L1):
     C1 = L1 @ L1.T
     D = C0 - C1 * complex(s)
     for r in range(g.shape[0]):
-        D = D - np.outer(g[r], g[r]) / (m2[r] - complex(s))
+        denom = m2[r] - complex(s)
+        if abs(denom) < 1e-13:
+            denom = 1e-13 + 0.0j
+        D = D - np.outer(g[r], g[r]) / denom
     for k in range(nch):
         D[k, k] -= cm_loop_scalar(complex(s), masses[k], Js[k], sL, sheets[k])
     return D

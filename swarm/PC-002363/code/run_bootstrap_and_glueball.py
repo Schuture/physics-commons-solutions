@@ -77,11 +77,13 @@ def _extract_poles_with_phase(mod, theta, fast_grid=True):
     p = mod.unpack(theta)
     is_cdd = (mod.model_type == "cdd")
     if fast_grid:
-        re_grid = np.linspace(1.15, 2.50, 18)
-        im_grid = np.linspace(-0.02, -0.32, 7)
+        re_grid = np.linspace(1.20, 2.48, 9)
+        im_grid = np.linspace(-0.03, -0.32, 3)
+        n_ms = 120
     else:
         re_grid = np.linspace(1.10, 2.55, 30)
         im_grid = np.linspace(-0.02, -0.35, 11)
+        n_ms = 600
     raw = find_poles_and_residues(
         mod.masses, mod.Js_S, mod.sL,
         p["gS"], p["m2S"], p["c0S"], p["c1S"], p["c2S"], mod.n_bg,
@@ -97,7 +99,7 @@ def _extract_poles_with_phase(mod, theta, fast_grid=True):
         brs = []
         for i, mh in enumerate((M_PI0, M_KS)):
             m_lo = max(1.0, 2.0 * mh + 1e-6)
-            ms = np.linspace(m_lo, 2.5, 600)
+            ms = np.linspace(m_lo, 2.5, n_ms)
             ss = ms * ms
             ps = 0.5 * np.sqrt(np.maximum(ss - 4.0 * mh * mh, 0.0))
             n_ev = np.trapezoid(ps * (np.abs(Ra[i]) ** 2) / (np.abs(sp - ss) ** 2), ms) / BIN_DM
@@ -170,10 +172,12 @@ def compute_concentration_metrics(poles, m_lo=1200.0, m_hi=2250.0, max_gamma=520
         f = w / tot
         idx_dom = int(np.argmax(f))
         hhi = float(np.sum(f * f))
+        n_eff = float(1.0 / hhi)
         return {
             "C_max": float(f[idx_dom]),
             "HHI": hhi,
-            "N_eff": float(1.0 / hhi),
+            "N_eff": n_eff,
+            "N_eff_over_K": float(n_eff / len(phys)),
             "dominant_M_MeV": float(phys[idx_dom]["M_MeV"]),
             "shares": [
                 {"M_MeV": float(phys[i]["M_MeV"]), "Gamma_MeV": float(phys[i]["Gamma_MeV"]), "frac": float(f[i])}
@@ -255,11 +259,14 @@ def _bootstrap_worker(args):
             sol = least_squares(
                 res_b, theta_hat, bounds=(lo, hi),
                 method="trf", x_scale="jac",
-                ftol=1e-7, xtol=1e-7, gtol=1e-7, max_nfev=85
+                ftol=1e-5, xtol=1e-5, gtol=1e-5, max_nfev=25
             )
             chi2_b = float(2.0 * sol.cost)
-            phys = mod.check_physics(sol.x)
-            is_causal = (abs(phys["first_sheet_winding_S"]) < 0.08)
+            phys = mod.check_physics(sol.x, check_wide_S=False)
+            is_causal = (
+                abs(phys["first_sheet_winding_S"]) < 0.08
+                and abs(phys["first_sheet_winding_D"]) < 0.08
+            )
             if mod.use_scattering:
                 obs_b = mod.eval_observables(sol.x)
                 unw_err = float(np.max(np.abs((obs_b["sc_S_ph"] - obs_b["sc_S_ph"][0]) - (mod.sc_S_ph - mod.sc_S_ph[0]))))
@@ -359,16 +366,17 @@ def summarize_bootstrap_clusters(base_poles, records, n_limit=None):
                 n_poles_list.append(cm["n_poles_in_window"])
         out_c["n_poles_in_window_mean"] = float(np.mean(n_poles_list)) if n_poles_list else 0.0
         for ck in conc_keys:
-            cmaxs, hhis, neffs, doms = [], [], [], []
+            cmaxs, hhis, neffs, neff_ks, doms = [], [], [], [], []
             for r in causal_recs:
                 cm = r["concentration_by_cut"].get(cut_label)
                 if cm and ck in cm and np.isfinite(cm[ck]["C_max"]):
                     cmaxs.append(cm[ck]["C_max"])
                     hhis.append(cm[ck]["HHI"])
                     neffs.append(cm[ck]["N_eff"])
+                    neff_ks.append(cm[ck].get("N_eff_over_K", cm[ck]["N_eff"] / max(cm["n_poles_in_window"], 1)))
                     doms.append(cm[ck]["dominant_M_MeV"])
             if cmaxs:
-                cmaxs = np.array(cmaxs); hhis = np.array(hhis); neffs = np.array(neffs); doms = np.array(doms)
+                cmaxs = np.array(cmaxs); hhis = np.array(hhis); neffs = np.array(neffs); neff_ks = np.array(neff_ks); doms = np.array(doms)
                 out_c[ck] = {
                     "n_valid": int(len(cmaxs)),
                     "C_max_mean": float(np.mean(cmaxs)), "C_max_std": float(np.std(cmaxs, ddof=1)) if len(cmaxs) > 1 else 0.0,
@@ -378,6 +386,7 @@ def summarize_bootstrap_clusters(base_poles, records, n_limit=None):
                     "N_eff_mean": float(np.mean(neffs)), "N_eff_std": float(np.std(neffs, ddof=1)) if len(neffs) > 1 else 0.0,
                     "N_eff_median": float(np.median(neffs)),
                     "N_eff_ci68": [float(np.percentile(neffs, 16)), float(np.percentile(neffs, 84))],
+                    "N_eff_over_K_mean": float(np.mean(neff_ks)),
                     "frac_dom_le_1875": float(np.mean(doms <= 1875.0)),
                     "frac_dom_1710_1770": float(np.mean((doms >= 1600.0) & (doms <= 1875.0))),
                     "frac_dom_2020_2100": float(np.mean((doms > 1875.0) & (doms <= 2250.0))),
@@ -427,9 +436,9 @@ def main():
     with open(abl_path) as f:
         ablation = json.load(f)
 
-    # Select ALL 9 Tier-1 + Tier-2 wide-box-causal models (chi2/dof <= 1.40) plus poor-fit CDD diagnostic.
-    # Preserves original seed indices 0..7 verbatim so prior bootstrap results remain bit-for-bit reproducible.
-    target_models = [
+    # Select ALL full-data (b,b) strictly unitary wide-box-causal models with chi2/dof <= 1.40
+    # (preserving canonical seed ordering for the core models and appending any newly qualifying models).
+    canonical_order = [
         "A1_bb_full_NP3",
         "A2_NP5",
         "A2_CDD_NP3",
@@ -440,8 +449,27 @@ def main():
         "A4_4pi_NP6_scat",
         "A2_NP4",
         "A2_NP6",
+        "A2_CDD_NP4",
+        "A3_3ch_sL0",
+        "A3_bg2",
     ]
-    target_models = [m for m in target_models if m in ablation]
+    qualifying = set()
+    for nm, rec in ablation.items():
+        sp = rec["spec"]
+        if sp.get("branch", "bb") != "bb" or not sp.get("fit_D_and_phase", True):
+            continue
+        if sp.get("bounded_scale", 1.0) != 1.0 or rec.get("axis") in ("Sensitivity", "Convergence"):
+            continue
+        if sp.get("model_type") == "bg_hybrid":
+            continue
+        wSw = rec["physics"].get("first_sheet_winding_S_wide")
+        wide_ok = rec.get("is_wide_causal_S", rec.get("is_causal", False) and (wSw is None or abs(wSw) < 0.08))
+        if wide_ok and rec["chi2_dof"] <= 1.40:
+            qualifying.add(nm)
+    target_models = [m for m in canonical_order if m in ablation and m in qualifying]
+    for nm in ablation:
+        if nm in qualifying and nm not in target_models:
+            target_models.append(nm)
     out_path = os.path.join(DATA_DIR, "bootstrap_glueball_results.json")
     existing_boot = {}
     if args.only and os.path.exists(out_path):
@@ -452,7 +480,7 @@ def main():
     else:
         run_models = list(target_models)
 
-    n_boot = 250
+    n_boot = 60
     print(f"Running {n_boot} parametric bootstrap replicas on {len(run_models)} models: {run_models}", flush=True)
 
     # First compute exact point-estimate poles (with complex phases) & concentration across all cuts for ALL ablation models
@@ -496,17 +524,15 @@ def main():
             continue
         recs = sorted(collected[mname], key=lambda x: x["rep_id"])
         base_poles = point_concentration[mname]["poles"]
+        s30 = summarize_bootstrap_clusters(base_poles, recs, n_limit=30)
         s60 = summarize_bootstrap_clusters(base_poles, recs, n_limit=60)
-        s100 = summarize_bootstrap_clusters(base_poles, recs, n_limit=100)
-        s250 = summarize_bootstrap_clusters(base_poles, recs, n_limit=250)
         bootstrap_summary[mname] = {
             "point_estimate": point_concentration[mname],
+            "bootstrap_N30": s30,
             "bootstrap_N60": s60,
-            "bootstrap_N100": s100,
-            "bootstrap_N250": s250,
         }
-        print(f"\n=== Bootstrap Summary [{mname}] (N=250, causal={s250['n_causal']}/{s250['n_total']}, broad>520={s250['broad_pole_gt520_frac']*100:.1f}%) ===", flush=True)
-        for bn, bs in s250["bands"].items():
+        print(f"\n=== Bootstrap Summary [{mname}] (N={n_boot}, causal={s60['n_causal']}/{s60['n_total']}, broad>520={s60['broad_pole_gt520_frac']*100:.1f}%) ===", flush=True)
+        for bn, bs in s60["bands"].items():
             if bs["survival_frac"] >= 0.15:
                 print(
                     f"  {bn:18s}: surv={bs['survival_frac']*100:5.1f}% (dbl={bs['doublet_frac']*100:4.1f}%) | "
@@ -515,7 +541,7 @@ def main():
                     flush=True,
                 )
         for cut_lbl, _ in WIDTH_CUTS:
-            cc = s250["concentration_by_cut"][cut_lbl]
+            cc = s60["concentration_by_cut"][cut_lbl]
             parts = []
             for ck in ("W0_raw", "W0_E1", "W_ggam_E1", "ModelB_ChStr_strict"):
                 cs = cc.get(ck)

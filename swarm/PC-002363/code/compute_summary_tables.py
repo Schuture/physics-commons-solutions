@@ -29,11 +29,14 @@ def _conc(weights, labels=None):
     w = np.asarray(weights, dtype=np.float64)
     f = w / np.sum(w)
     hhi = float(np.sum(f * f))
+    n_eff = float(1.0 / hhi)
     idx = int(np.argmax(f))
     return {
+        "K_poles": int(len(w)),
         "C_max": float(f[idx]),
         "HHI": hhi,
-        "N_eff": float(1.0 / hhi),
+        "N_eff": n_eff,
+        "N_eff_over_K": float(n_eff / len(w)),
         "dominant": labels[idx] if labels else idx,
         "shares": [round(float(x), 4) for x in f],
     }
@@ -104,6 +107,9 @@ def main():
 
     # 4. Strict nested-hierarchy monotonicity verification
     chains = {
+        "A1_bb_Sonly_NP3_to_NP5": ["A1_bb_Sonly_NP3", "A1_bb_Sonly_NP5"],
+        "A1_rb_Sonly_NP3_to_NP5": ["A1_rb_Sonly_NP3", "A1_rb_Sonly_NP5"],
+        "A1_rb_full_NP3_to_NP5": ["A1_rb_full_NP3", "A1_rb_full_NP5"],
         "A2_Kmatrix_NP3_to_NP6": ["A1_bb_full_NP3", "A2_NP4", "A2_NP5", "A2_NP6"],
         "A2_CDD_NP3_to_NP4": ["A2_CDD_NP3", "A2_CDD_NP4"],
         "A2_BG_hybrid_3BW_to_4BW": ["A2_BG_hybrid_3BW", "A2_BG_hybrid_4BW"],
@@ -221,6 +227,8 @@ def main():
             "unseen_channel_max_BR_1e5": round(float(unseen_br_max), 1),
             "passes_tier1_chi2dof_le_1p30": bool(is_unitary and std_box_causal and wide_box_causal and rec["chi2_dof"] <= 1.30),
             "passes_tier2_chi2dof_le_1p40": bool(is_unitary and std_box_causal and wide_box_causal and rec["chi2_dof"] <= 1.40),
+            "passes_unseen_BR_le_2pct": bool(is_unitary and std_box_causal and wide_box_causal and rec["chi2_dof"] <= 1.40 and unseen_br_max <= 2000.0),
+            "passes_unseen_BR_le_1pct": bool(is_unitary and std_box_causal and wide_box_causal and rec["chi2_dof"] <= 1.40 and unseen_br_max <= 1000.0),
         }
 
     # 6b. Partial-width & deep-pole (>900..2000 MeV) audit on the 9 Tier-2 wide-box-causal models
@@ -300,10 +308,7 @@ def main():
     from run_bootstrap_and_glueball import compute_concentration_metrics
     with open(os.path.join(DATA_DIR, "bootstrap_glueball_results.json")) as f:
         bg = json.load(f)
-    profile_models = [
-        "A1_bb_full_NP3", "A2_NP5", "A3_4ch", "A4_4pi_CDD_NP4_scat",
-        "A4_4pi_NP4_scat", "A4_4pi_NP5_scat", "A4_4pi_NP6_scat",
-    ]
+    profile_models = list(tier2_models)
     interference_and_cut_profile = {}
     cut_grid = [350.0, 400.0, 450.0, 500.0, 520.0, 550.0, 600.0, 700.0, 800.0, 900.0]
     for mname in profile_models:
@@ -314,10 +319,13 @@ def main():
         prof = {}
         for cg in cut_grid:
             cm = compute_concentration_metrics(ps_win, 1200.0, 2250.0, max_gamma=cg)
+            if cm is None:
+                continue
             prof[str(int(cg))] = {
                 "n_poles": cm["n_poles_in_window"],
                 "W0_raw_C": round(cm["W0_raw"]["C_max"], 3),
                 "W0_raw_Neff": round(cm["W0_raw"]["N_eff"], 2),
+                "W0_raw_Neff_over_K": round(cm["W0_raw"]["N_eff_over_K"], 3),
                 "W0_raw_dom_MeV": round(cm["W0_raw"]["dominant_M_MeV"], 1),
                 "W_ggam_C": round(cm["W_ggam_E1"]["C_max"], 3),
                 "W_ggam_Neff": round(cm["W_ggam_E1"]["N_eff"], 2),
@@ -332,7 +340,7 @@ def main():
             "cut_profile_350_to_900_MeV": prof,
         }
 
-    # 6d. Smooth step-free width-damping envelopes (all 9 Tier-1/Tier-2 models) + Cauchy contour-radius stability
+    # 6d. Smooth step-free width-damping envelopes (all Tier-1/Tier-2 models) + Cauchy contour-radius stability
     smooth_envelopes = [
         ("FD_520_d50",  lambda g: 1.0 / (1.0 + np.exp((g - 520.0) / 50.0))),
         ("FD_520_d100", lambda g: 1.0 / (1.0 + np.exp((g - 520.0) / 100.0))),
@@ -356,15 +364,18 @@ def main():
             m_out[elbl] = e_out
         smooth_damping_audit[mname] = m_out
 
-    # Cauchy contour-radius stability on key broad poles (eps = 1e-5, 5e-5, 2e-4 GeV^2)
+    # Cauchy contour-radius stability on broadest window pole in key models (eps = 1e-5, 5e-5, 2e-4 GeV^2)
     from amplitudes import eval_T_complex_kmatrix
     contour_stability = {}
-    for mname, target_M in (("A3_4ch", 2173.2), ("A4_4pi_NP4_scat", 1814.4),
-                            ("A4_4pi_NP6_scat", 1805.3), ("A1_bb_full_NP3", 1800.0)):
+    for mname in ("A1_bb_full_NP3", "A3_4ch", "A4_4pi_NP4_scat", "A4_4pi_NP6_scat", "A4_4pi_CDD_NP4_scat"):
         rec = ab[mname]
         mod = _make_model(rec["spec"])
         p = mod.unpack(np.array(rec["theta"], dtype=np.float64))
-        pl = min(rec["poles_S"], key=lambda x: abs(x["M_MeV"] - target_M))
+        is_cdd = (mod.model_type == "cdd")
+        win_ps = [x for x in rec["poles_S"] if 1200.0 <= x["M_MeV"] <= 2250.0]
+        if not win_ps:
+            continue
+        pl = max(win_ps, key=lambda x: x["Gamma_MeV"])
         sp = complex(pl["M_MeV"] / 1000.0, -pl["Gamma_MeV"] / 2000.0) ** 2
         sheets = tuple(pl["sheets"])
         vals = []
@@ -376,8 +387,11 @@ def main():
             for tc in thetas:
                 ds = eps * np.exp(1j * tc)
                 sc = sp + ds
-                Tc, _ = eval_T_complex_kmatrix(sc, mod.masses, mod.Js_S, mod.sL, sheets,
-                                               p["gS"], p["m2S"], p["c0S"], p["c1S"], p["c2S"], mod.n_bg)
+                if is_cdd:
+                    Tc = np.linalg.inv(eval_D_complex_cdd(sc, mod.masses, mod.Js_S, mod.sL, sheets, p["gS"], p["m2S"], p["L0S"], p["L1S"]))
+                else:
+                    Tc, _ = eval_T_complex_kmatrix(sc, mod.masses, mod.Js_S, mod.sL, sheets,
+                                                   p["gS"], p["m2S"], p["c0S"], p["c1S"], p["c2S"], mod.n_bg)
                 R_T += (-Tc * ds) / n_circ
                 wc = 2.0 * (sc - 1.0) / 5.25 - 1.0
                 Tch = [1.0 + 0j, wc]

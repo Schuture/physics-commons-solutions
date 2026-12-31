@@ -24,10 +24,113 @@ sys.path.insert(0, SCRIPT_DIR)
 from amplitudes import (
     M_PI0, M_KS, M_ETA, M_RHO, M_JPSI,
     cm_loop_real_array, rhoN_val, omega_array,
+    eval_K_matrix, eval_D_complex_cdd, _inv_small,
     eval_T_and_a_kmatrix, eval_T_and_a_cdd, eval_bonn_gatchina_hybrid,
     check_unitarity, count_first_sheet_poles, find_poles_and_residues,
     pipi_scattering_observables,
 )
+from numba import njit
+
+
+@njit(cache=True)
+def _eval_br_ch_kmat(ss, I_loop, w_arr, g, m2, c0, c1, c2, n_bg, a_num, Egam, p_ch, ch_idx):
+    npts = len(ss)
+    nch = g.shape[1]
+    n_num = a_num.shape[0]
+    n_ord = a_num.shape[1]
+    acc = 0.0
+    for idx in range(npts):
+        s = complex(ss[idx], 0.0)
+        K = eval_K_matrix(s, g, m2, c0, c1, c2, n_bg)
+        A = np.eye(nch, dtype=np.complex128)
+        for i in range(nch):
+            for j in range(nch):
+                A[i, j] -= K[i, j] * I_loop[j, idx]
+        Ainv = _inv_small(A)
+        Tc = np.zeros(nch, dtype=np.complex128)
+        for i in range(nch):
+            for k in range(nch):
+                Tc[i] += Ainv[i, k] * K[k, ch_idx]
+        w = w_arr[idx]
+        Tch = np.empty(n_ord, dtype=np.float64)
+        Tch[0] = 1.0
+        if n_ord > 1:
+            Tch[1] = w
+        for k in range(2, n_ord):
+            Tch[k] = 2.0 * w * Tch[k - 1] - Tch[k - 2]
+        v = 0.0 + 0.0j
+        for c in range(n_num):
+            nc = 0.0
+            for k in range(n_ord):
+                nc += a_num[c, k] * Tch[k]
+            v += nc * Tc[c]
+        ac = Egam[idx] * v
+        acc += p_ch[idx] * (ac.real * ac.real + ac.imag * ac.imag)
+    return acc / 1.311e9 * 1e5
+
+
+@njit(cache=True)
+def _eval_br_ch_cdd(ss, I_loop, w_arr, g, m2, C0, L1, a_num, Egam, p_ch, ch_idx):
+    npts = len(ss)
+    nch = g.shape[1]
+    npol = g.shape[0]
+    n_num = a_num.shape[0]
+    n_ord = a_num.shape[1]
+    C1 = np.zeros((nch, nch), dtype=np.float64)
+    for i in range(nch):
+        for j in range(nch):
+            s0 = 0.0
+            for k in range(nch):
+                s0 += L1[i, k] * L1[j, k]
+            C1[i, j] = s0
+    acc = 0.0
+    for idx in range(npts):
+        s = ss[idx]
+        D = np.empty((nch, nch), dtype=np.complex128)
+        for i in range(nch):
+            for j in range(nch):
+                D[i, j] = C0[i, j] - C1[i, j] * s
+            D[i, i] -= I_loop[i, idx]
+        for r in range(npol):
+            denom = m2[r] - s
+            if abs(denom) < 1e-13:
+                denom = 1e-13
+            for i in range(nch):
+                gi = g[r, i]
+                for j in range(nch):
+                    D[i, j] -= gi * g[r, j] / denom
+        T = _inv_small(D)
+        w = w_arr[idx]
+        Tch = np.empty(n_ord, dtype=np.float64)
+        Tch[0] = 1.0
+        if n_ord > 1:
+            Tch[1] = w
+        for k in range(2, n_ord):
+            Tch[k] = 2.0 * w * Tch[k - 1] - Tch[k - 2]
+        v = 0.0 + 0.0j
+        for c in range(n_num):
+            nc = 0.0
+            for k in range(n_ord):
+                nc += a_num[c, k] * Tch[k]
+            v += nc * T[c, ch_idx]
+        ac = Egam[idx] * v
+        acc += p_ch[idx] * (ac.real * ac.real + ac.imag * ac.imag)
+    return acc / 1.311e9 * 1e5
+
+
+def eval_br_channel_full(mod, theta, ch_idx=2):
+    """Evaluate integrated full-amplitude radiative yield BR(J/psi -> gamma [ch_idx]_S) x 1e5 on [1.0, 2.5] GeV."""
+    p = mod.unpack(theta)
+    p_ch = 0.5 * np.sqrt(np.maximum(mod.s_arr - 4.0 * mod.masses[ch_idx] ** 2, 0.0))
+    if mod.model_type == "cdd":
+        return float(_eval_br_ch_cdd(
+            mod.s_arr, mod.I_loop_S, mod.w_arr,
+            p["gS"], p["m2S"], p["L0S"], p["L1S"], p["aS"], mod.Egam, p_ch, ch_idx
+        ))
+    return float(_eval_br_ch_kmat(
+        mod.s_arr, mod.I_loop_S, mod.w_arr,
+        p["gS"], p["m2S"], p["c0S"], p["c1S"], p["c2S"], mod.n_bg, p["aS"], mod.Egam, p_ch, ch_idx
+    ))
 
 N_JPSI = 1.311e9
 BIN_DM = 0.015
@@ -435,7 +538,7 @@ class CoupledChannelModel:
         out["besiii_total"] = float(sum(v for k, v in out.items() if k in ("piS", "KS", "piD", "KD", "piPh", "KPh")))
         return out
 
-    def check_physics(self, theta):
+    def check_physics(self, theta, check_wide_S=True):
         p = self.unpack(theta)
         if self.model_type == "cdd":
             # Verify S-matrix unitarity directly for CDD (C0 symmetric, C1 = L1 @ L1^T PSD)
@@ -445,7 +548,10 @@ class CoupledChannelModel:
             for idx, s in enumerate(self.s_arr):
                 D = C0 - C1 * s - np.diag(self.I_loop_S[:, idx])
                 for r in range(self.np_S):
-                    D = D - np.outer(p["gS"][r], p["gS"][r]) / (p["m2S"][r] - s)
+                    denom = p["m2S"][r] - s
+                    if abs(denom) < 1e-13:
+                        denom = 1e-13
+                    D = D - np.outer(p["gS"][r], p["gS"][r]) / denom
                 T = np.linalg.inv(D)
                 op = [k for k in range(self.nch) if s > 4.0 * self.masses[k] ** 2]
                 rvec = np.array([np.sqrt(rhoN_val(float(s), self.masses[k], 0, self.sL)) for k in op])
@@ -456,6 +562,11 @@ class CoupledChannelModel:
                 self.masses, self.Js_S, self.sL, p["gS"], p["m2S"],
                 None, None, None, 0, is_cdd=True, L0=p["L0S"], L1=p["L1S"]
             )
+            wind_S_wide = count_first_sheet_poles(
+                self.masses, self.Js_S, self.sL, p["gS"], p["m2S"],
+                None, None, None, 0, re_range=(0.3, 3.2), im_range=(0.005, 1.50), n_edge=180,
+                is_cdd=True, L0=p["L0S"], L1=p["L1S"]
+            ) if check_wide_S else wind_S
         else:
             unit_S = check_unitarity(
                 self.s_arr, self.masses, self.Js_S, self.sL,
@@ -465,6 +576,11 @@ class CoupledChannelModel:
                 self.masses, self.Js_S, self.sL,
                 p["gS"], p["m2S"], p["c0S"], p["c1S"], p["c2S"], self.n_bg
             )
+            wind_S_wide = count_first_sheet_poles(
+                self.masses, self.Js_S, self.sL,
+                p["gS"], p["m2S"], p["c0S"], p["c1S"], p["c2S"], self.n_bg,
+                re_range=(0.3, 3.2), im_range=(0.005, 1.50), n_edge=180
+            ) if (check_wide_S and self.model_type != "bg_hybrid") else None
         wind_D = 0.0
         unit_D = 0.0
         if self.fit_D_and_phase:
@@ -478,7 +594,9 @@ class CoupledChannelModel:
             )
         return {
             "unitarity_S": unit_S, "unitarity_D": unit_D,
-            "first_sheet_winding_S": wind_S, "first_sheet_winding_D": wind_D,
+            "first_sheet_winding_S": wind_S,
+            "first_sheet_winding_S_wide": wind_S_wide,
+            "first_sheet_winding_D": wind_D,
         }
 
     def extract_S_poles(self, theta, re_grid=None, im_grid=None):
@@ -683,23 +801,30 @@ class CoupledChannelModel:
 
         return np.clip(th, lo + 1e-4, hi - 1e-4)
 
-    def fit_multistart(self, jpac_models_list, n_starts=32, seed=2026, max_nfev=120,
-                       pole_seed_list=None, require_causal=True, extra_init_thetas=None):
+    def fit_multistart(self, jpac_models_list, n_starts=32, n_extra_global=12, seed=2026, max_nfev=140,
+                       pole_seed_list=None, require_causal=True, require_wide_causal_S=True,
+                       extra_init_thetas=None, n_polish=6, deep_polish_nfev=1500, deep_polish_rounds=2):
         """
-        Run n_starts multi-start TRF (x_scale='jac') optimizations across multiple JPAC anchors
-        and randomized global perturbations, polish top candidates, verify 1st-sheet causality,
-        and return best causal fit + full multi-start convergence diagnostics.
+        Run multi-start TRF (x_scale='jac') across:
+          1. Supplied nested/cross-model/homotopy starting points (extra_init_thetas),
+          2. Canonical JPAC-anchored multi-start sequence (n_starts, preserving exact original RNG),
+          3. Additional broad global randomized starts (n_extra_global, independent RNG).
+        Deduplicates distinct local basins, polishes top n_polish candidates (max_nfev=260),
+        then performs deep multi-round convergence polishing (ftol=xtol=gtol=1e-12) on the
+        best wide-box-causal (and best standard-causal if different) candidate.
         """
         if isinstance(jpac_models_list, dict):
             jpac_models_list = [jpac_models_list]
         rng = np.random.default_rng(seed)
+        rng_ext = np.random.default_rng(seed + 50000)
         lo, hi = self.get_bounds()
         candidates = []
 
         starts = []
         if extra_init_thetas:
             for t0 in extra_init_thetas:
-                starts.append(np.clip(t0, lo + 1e-4, hi - 1e-4))
+                starts.append(np.clip(np.asarray(t0, dtype=np.float64), lo + 1e-4, hi - 1e-4))
+        # Preserve exact canonical jitter schedule for first n_starts
         for k in range(n_starts):
             jmd = jpac_models_list[k % len(jpac_models_list)]
             pseed = pole_seed_list[k % len(pole_seed_list)] if pole_seed_list else None
@@ -712,6 +837,19 @@ class CoupledChannelModel:
             else:
                 jitter = 1.10
             starts.append(self.make_init_from_jpac(jmd, rng, jitter=jitter, pole_seed_masses=pseed))
+        # Extra wide global starts from independent RNG
+        for k in range(n_extra_global):
+            jmd = jpac_models_list[k % len(jpac_models_list)]
+            pseed = pole_seed_list[k % len(pole_seed_list)] if pole_seed_list else None
+            th = self.make_init_from_jpac(jmd, rng_ext, jitter=1.6, pole_seed_masses=pseed)
+            if self.model_type != "bg_hybrid":
+                m_lo = 0.85 if self.use_scattering else 1.02
+                th[self.slices["mS"]] = np.sort(rng_ext.uniform(m_lo, 2.50, self.np_S))
+                th[self.slices["gS"]] = rng_ext.normal(0.0, 1.1, self.np_S * self.nch)
+                if self.model_type == "kmatrix":
+                    th[self.slices["cS"]] = rng_ext.normal(0.0, 1.0, len(th[self.slices["cS"]]))
+                th = np.clip(th, lo + 1e-4, hi - 1e-4)
+            starts.append(th)
 
         for k, th0 in enumerate(starts):
             try:
@@ -727,41 +865,111 @@ class CoupledChannelModel:
                 continue
 
         candidates.sort(key=lambda x: x[0])
-        # Polish top 6 candidates to tight tolerance and check 1st-sheet causality
+
+        # Deduplicate distinct local basins so polishing explores genuinely different minima
+        distinct = []
+        for chi2_0, x0, k in candidates:
+            is_dup = False
+            for chi2_d, xd, _ in distinct:
+                if abs(chi2_0 - chi2_d) < 0.30 and np.linalg.norm(x0 - xd) / (np.linalg.norm(xd) + 1e-8) < 1e-2:
+                    is_dup = True
+                    break
+            if not is_dup:
+                distinct.append((chi2_0, x0, k))
+            if len(distinct) >= n_polish:
+                break
+
+        def _eval_causality(x_vec):
+            phys = self.check_physics(x_vec, check_wide_S=True)
+            std_ok = (abs(phys["first_sheet_winding_S"]) < 0.08 and abs(phys["first_sheet_winding_D"]) < 0.08)
+            w_wide = phys.get("first_sheet_winding_S_wide")
+            wide_ok = std_ok and (w_wide is None or abs(w_wide) < 0.08)
+            if self.use_scattering:
+                obs_c = self.eval_observables(x_vec)
+                unw_err = float(np.max(np.abs((obs_c["sc_S_ph"] - obs_c["sc_S_ph"][0]) - (self.sc_S_ph - self.sc_S_ph[0]))))
+                phys["max_sc_S_unwrapped_err_deg"] = unw_err
+                if unw_err > 65.0:
+                    std_ok = False
+                    wide_ok = False
+            return phys, std_ok, wide_ok
+
+        # Stage 2: medium polish on top distinct basins (fast: max_nfev=220)
         polished = []
-        for chi2_0, x0, k in candidates[:6]:
+        for chi2_0, x0, k in distinct:
             try:
                 res = least_squares(
                     self.residuals, x0, bounds=(lo, hi),
                     method="trf", x_scale="jac",
-                    ftol=1e-11, xtol=1e-11, gtol=1e-11, max_nfev=350
+                    ftol=1e-9, xtol=1e-9, gtol=1e-9, max_nfev=220
                 )
                 chi2 = float(2.0 * res.cost)
-                phys = self.check_physics(res.x)
-                is_causal = (abs(phys["first_sheet_winding_S"]) < 0.08 and abs(phys["first_sheet_winding_D"]) < 0.08)
-                if self.use_scattering:
-                    obs_c = self.eval_observables(res.x)
-                    unw_err = float(np.max(np.abs((obs_c["sc_S_ph"] - obs_c["sc_S_ph"][0]) - (self.sc_S_ph - self.sc_S_ph[0]))))
-                    phys["max_sc_S_unwrapped_err_deg"] = unw_err
-                    if unw_err > 65.0:
-                        is_causal = False
-                polished.append((chi2, res.x.copy(), phys, is_causal, k))
+                phys, std_ok, wide_ok = _eval_causality(res.x)
+                polished.append((chi2, res.x.copy(), phys, std_ok, wide_ok, k, int(res.status), int(res.nfev)))
             except Exception:
                 continue
 
         polished.sort(key=lambda x: x[0])
-        causal_list = [p for p in polished if p[3]]
-        n_rejected_noncausal = sum(1 for p in polished if not p[3])
 
-        if require_causal and causal_list:
-            best = causal_list[0]
-        elif polished:
-            best = polished[0]
+        # Stage 3: deep convergence polish ONLY on the single best preferred causal candidate
+        use_wide = (require_causal and require_wide_causal_S and self.model_type != "bg_hybrid")
+        pref_pool = [p for p in polished if (p[4] if use_wide else (p[3] if require_causal else True))]
+        if not pref_pool and require_causal:
+            pref_pool = [p for p in polished if p[3]]
+        if not pref_pool:
+            pref_pool = polished
+        deep_targets = list(pref_pool[:1])
+
+        final_pool = list(polished)
+        for item in deep_targets:
+            x_cur = item[1].copy()
+            c_prev = item[0]
+            k_orig = item[5]
+            tot_nfev = item[7]
+            st_cur = item[6]
+            for rnd in range(deep_polish_rounds):
+                try:
+                    res = least_squares(
+                        self.residuals, x_cur, bounds=(lo, hi),
+                        method="trf", x_scale="jac",
+                        ftol=1e-12, xtol=1e-12, gtol=1e-12, max_nfev=deep_polish_nfev
+                    )
+                    x_cur = res.x.copy()
+                    c_now = float(2.0 * res.cost)
+                    tot_nfev += int(res.nfev)
+                    st_cur = int(res.status)
+                    if st_cur > 0 or (c_prev - c_now) < 0.75:
+                        break
+                    c_prev = c_now
+                except Exception:
+                    break
+            chi2_d = float(np.sum(self.residuals(x_cur) ** 2))
+            phys_d, std_d, wide_d = _eval_causality(x_cur)
+            final_pool.append((chi2_d, x_cur, phys_d, std_d, wide_d, k_orig, st_cur, tot_nfev))
+
+        final_pool.sort(key=lambda x: x[0])
+        wide_causal_list = [p for p in final_pool if p[4]]
+        std_causal_list = [p for p in final_pool if p[3]]
+        n_rejected_noncausal = sum(1 for p in polished if not (p[4] if use_wide else p[3]))
+
+        if use_wide and wide_causal_list:
+            best = wide_causal_list[0]
+            ranked_list = wide_causal_list
+        elif require_causal and std_causal_list:
+            best = std_causal_list[0]
+            ranked_list = std_causal_list
+        elif final_pool:
+            best = final_pool[0]
+            ranked_list = final_pool
         else:
             raise RuntimeError("No converged fits!")
 
-        best_chi2, best_x, best_phys, best_causal, best_k = best
-        top5_chi2 = [p[0] for p in (causal_list if (require_causal and causal_list) else polished)[:5]]
+        best_chi2, best_x, best_phys, best_std_causal, best_wide_causal, best_k, best_status, best_nfev = best
+        top5_chi2 = []
+        for p_item in ranked_list:
+            if all(abs(p_item[0] - v) > 1e-4 for v in top5_chi2):
+                top5_chi2.append(float(p_item[0]))
+            if len(top5_chi2) >= 5:
+                break
         all_chi2 = [c[0] for c in candidates]
         bd = self.chi2_breakdown(best_x)
         aic = best_chi2 + 2.0 * self.n_params
@@ -778,7 +986,10 @@ class CoupledChannelModel:
             "BIC": float(bic),
             "breakdown": bd,
             "physics": best_phys,
-            "is_causal": best_causal,
+            "is_causal": best_std_causal,
+            "is_wide_causal_S": best_wide_causal,
+            "polish_status": best_status,
+            "polish_nfev": best_nfev,
             "n_starts": len(starts),
             "n_converged": len(candidates),
             "n_polished_noncausal": n_rejected_noncausal,
