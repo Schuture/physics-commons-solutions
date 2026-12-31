@@ -100,7 +100,7 @@
       "tc_zero_K": 0.0,
       "passed": true
     },
-    "elapsed_s": 32.22,
+    "elapsed_s": 28.29,
     "all_passed": true
   },
   "isotropic_benchmark": {
@@ -884,6 +884,68 @@
       "A2_10_40_nOhm_cm_K2": 4.34,
       "n_mir_60_200": 2.138,
       "r2_powerlaw_65_200": 0.99993
+    },
+    {
+      "label": "B0b: ezs=-0.020 only",
+      "params": {
+        "ezs": -0.02,
+        "tpz": -0.503,
+        "tinp": 1.0,
+        "dO": 0.0,
+        "Zx": 0.45,
+        "Zz": 0.28,
+        "g_pm": 1.48,
+        "gx": 0.01,
+        "gz": 0.032,
+        "eta_i": 0.6,
+        "rsat": 1.85,
+        "jpz_sc": 1.0
+      },
+      "EgM_meV": -84.23,
+      "b3_min_meV": 267.3,
+      "nx": 0.5209,
+      "nz": 0.9791,
+      "alpha_o_bare_100K": 0.8898,
+      "alpha_o_eff_100K": 0.8898,
+      "Tc_K": 220.0,
+      "lams_spm": [
+        1.3248,
+        1.2641,
+        1.1936
+      ],
+      "T_grid_K": [
+        38.0,
+        62.0,
+        92.0
+      ],
+      "diag_gap_ratio": 0.3307,
+      "lam_dwave_midT": 0.2809,
+      "Z_x_midT": 2.152,
+      "Z_z_midT": 1.871,
+      "lam_tr_tot": 1.402,
+      "lam_qp_tot": 1.287,
+      "w_log_tr_meV": 75.21,
+      "kink_energy_meV": 115.0,
+      "rho_60K_mOhm_cm": 0.024,
+      "rho_200K_mOhm_cm": 0.0828,
+      "rho_mir_200K_mOhm_cm": 0.0793,
+      "RH_60K_1e3_cm3_C": 0.163,
+      "RH_200K_1e3_cm3_C": 0.406,
+      "sig_frac_60K": [
+        0.0,
+        0.338,
+        0.662,
+        0.0
+      ],
+      "a65_200_bare": 2.209,
+      "a65_200_fs": 2.19,
+      "a65_200_mir": 2.148,
+      "a70_120": 2.297,
+      "a60_80": 2.246,
+      "a10_40": 2.148,
+      "A2_10_40_nOhm_cm_K2": 1.16,
+      "n_mir_60_200": 2.4,
+      "r2_powerlaw_65_200": 0.99997
     },
     {
       "label": "B1: Intermed (EgM=-25)",
@@ -2396,6 +2458,6 @@
       "Tc_K": 62.23
     }
   },
-  "total_elapsed_s": 420.2,
+  "total_elapsed_s": 423.42,
   "all_assertions_passed": true
 }

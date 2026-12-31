@@ -2,7 +2,7 @@
 """
 Extended sensitivity and verification audits for PC-008197.
 
-Reproduces 7 targeted follow-up checks (~8 min on 1 CPU core, < 1.5 GB RAM):
+Reproduces 8 targeted follow-up checks (~10 min on 1 CPU core, < 1.5 GB RAM):
   1. Low-T bracketed Tc audit (T = 15..92 K with consistent energy cutoff w_cut = 0.28 eV)
      on sub-threshold and near-threshold states (Dataset A dO=0.03/0.07 & pure RPA,
      Dataset C1 P=0/8 GPa, C3 Ln=Pr/Sm, and impurity control eta_inter=1.0).
@@ -11,8 +11,9 @@ Reproduces 7 targeted follow-up checks (~8 min on 1 CPU core, < 1.5 GB RAM):
      concretely why only fixed-spectrum coupling-strength variation is excluded.
   3. Smooth linear crystal-field ezs(P) sensitivity scan on C1 (s = 0.00..0.12 eV / 20 GPa),
      verifying that no linear crystal-field shift produces a ~65 K dome peaking at 16 GPa.
-  4. True temperature-dependent chi0^R(q, w, T) transport check across 60..200 K on
-     SLAO optimal (full & pure RPA), over-oxidized SLAO (dO=0.15), and incipient-gamma NAO.
+  4. True temperature-dependent chi0^R(q, w, T) transport check across 60..200 K on all five
+     Dataset A points (dO = 0, 0.03, 0.07, 0.11, 0.15; plus pure RPA at dO = 0) and both
+     single-change (B0b) and composite (B3) incipient-gamma NAO states.
   5. Full 4x4 complex Matsubara chi0(q, i*nu_m) audit quantifying the impact of the omitted
      odd imaginary part of inter-orbital chi0_{xz,xz}(i*nu_m) on Re(chi_S) and lambda_spm(62 K).
   6. Error separation: Matsubara cutoff convergence (nf = 11..36, w_max = 0.35..1.19 eV),
@@ -20,6 +21,12 @@ Reproduces 7 targeted follow-up checks (~8 min on 1 CPU core, < 1.5 GB RAM):
      anisotropic rotated-ellipse Hall test verifying the off-diagonal vxy curvature term.
   7. Kubo (no velocity vertex) vs Ziman-Boltzmann transport, paramagnon parameter robustness
      (c_afm, w_pm, Gamma_pm), and full Fermi-surface s_pm gap sign & global nodelessness check.
+  8. Single-parameter NAO decomposition (B0 -> ezs-only -> +tpz -> +tinp -> +gx,gz = B3,
+     plus ezs=-0.045 matched-EgM control, +1 finer grid convergence, uncapped high-T Tc,
+     nf cutoff / Kubo / full-FS gap audits on B0b & B3), fine delta_O scan (0..0.05 with
+     low-T 15 K Tc checks) + steeper-Z / deeper-gamma non-monotonicity sensitivity in
+     Dataset A, fixed-stoichiometry U_RPA fluctuation-proximity scan at dO=0, and strict
+     single-change C2 (tpz=-0.545 only).
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
@@ -135,7 +142,7 @@ def _compute_chi0_matsubara_complex_full(E, U, T, n_bos):
 
 
 def run_lowT_tc_audit():
-    print("\n[1/7] Low-T Bracketed Tc Audit (15..92 K, consistent w_cut = 0.28 eV)...", flush=True)
+    print("\n[1/8] Low-T Bracketed Tc Audit (15..92 K, consistent w_cut = 0.28 eV)...", flush=True)
     T_grid = (15.0, 22.0, 30.0, 38.0, 62.0, 92.0)
     specs = [
         ("A: dO=0.030",             dict(dO=0.030, Zx=0.460, Zz=0.305)),
@@ -187,7 +194,7 @@ def run_lowT_tc_audit():
 
 
 def run_shifting_frequency_iso_check():
-    print("\n[2/7] Shifting-Frequency Single-Channel Isotropic Check (Tc=63 K calibrated)...", flush=True)
+    print("\n[2/8] Shifting-Frequency Single-Channel Isotropic Check (Tc=63 K calibrated)...", flush=True)
     T_list = np.concatenate([np.linspace(8.0, 52.0, 12), np.linspace(55.0, 200.0, 30)])
     out = {}
     for model, w_ref, w_scan, exps in [
@@ -215,7 +222,7 @@ def run_shifting_frequency_iso_check():
 
 
 def run_linear_pressure_sensitivity():
-    print("\n[3/7] Smooth Linear Crystal-Field ezs(P) Sensitivity on C1...", flush=True)
+    print("\n[3/8] Smooth Linear Crystal-Field ezs(P) Sensitivity on C1...", flush=True)
     out = []
     for s in [0.00, 0.04, 0.08, 0.12]:
         pts = []
@@ -235,14 +242,18 @@ def run_linear_pressure_sensitivity():
 
 
 def run_Tdep_chi0_transport_audit():
-    print("\n[4/7] True T-Dependent chi0^R(q, w, T) Transport Audit (60..200 K)...", flush=True)
+    print("\n[4/8] True T-Dependent chi0^R(q, w, T) Transport Audit (60..200 K)...", flush=True)
     T_sub = np.array([60.0, 65.0, 75.0, 88.0, 106.0, 120.0, 150.0, 182.0, 200.0])
     w_grid = be.make_omega_grid("fast")
     specs = [
-        ("A: dO=0.000 full",     dict(ezs=-0.165, dO=0.0, Zx=0.45, Zz=0.28, rsat=0.78)),
-        ("A: dO=0.000 pure RPA", dict(ezs=-0.165, dO=0.0, Zx=0.45, Zz=0.28, g_pm_override=0.0, rsat=0.78)),
-        ("A: dO=0.150 full",     dict(ezs=-0.165, dO=0.15, Zx=0.52, Zz=0.42, rsat=0.78)),
-        ("B3: NAO inc full",     dict(ezs=-0.020, tpz=-0.478, tinp=1.04, dO=0.0, Zx=0.45, Zz=0.28, gx=0.012, gz=0.055, rsat=1.85)),
+        ("A: dO=0.000 full",     dict(ezs=-0.165, dO=0.00, Zx=0.45, Zz=0.280, rsat=0.78)),
+        ("A: dO=0.000 pure RPA", dict(ezs=-0.165, dO=0.00, Zx=0.45, Zz=0.280, g_pm_override=0.0, rsat=0.78)),
+        ("A: dO=0.030 full",     dict(ezs=-0.165, dO=0.03, Zx=0.46, Zz=0.305, rsat=0.78)),
+        ("A: dO=0.070 full",     dict(ezs=-0.165, dO=0.07, Zx=0.48, Zz=0.340, rsat=0.78)),
+        ("A: dO=0.110 full",     dict(ezs=-0.165, dO=0.11, Zx=0.50, Zz=0.380, rsat=0.78)),
+        ("A: dO=0.150 full",     dict(ezs=-0.165, dO=0.15, Zx=0.52, Zz=0.420, rsat=0.78)),
+        ("B0b: ezs=-0.020 only", dict(ezs=-0.020, tpz=ra.TPZ_REF, tinp=1.00, dO=0.0, Zx=0.45, Zz=0.28, gx=0.010, gz=0.032, rsat=1.85)),
+        ("B3: NAO inc full",     dict(ezs=-0.020, tpz=-0.478,     tinp=1.04, dO=0.0, Zx=0.45, Zz=0.28, gx=0.012, gz=0.055, rsat=1.85)),
     ]
     rows = []
     for label, kw in specs:
@@ -306,7 +317,7 @@ def run_Tdep_chi0_transport_audit():
 
 
 def run_complex_matsubara_audit():
-    print("\n[5/7] Full 4x4 Complex Matsubara chi0(q, i*nu_m) Audit (T=62 K, Nk=16)...", flush=True)
+    print("\n[5/8] Full 4x4 Complex Matsubara chi0(q, i*nu_m) Audit (T=62 K, Nk=16)...", flush=True)
     TeV = 62.0 * be.KB_EV
     nf = 11; nbos = 2 * nf + 4
     I4 = np.eye(4, dtype=np.complex128)
@@ -373,7 +384,7 @@ def run_complex_matsubara_audit():
 
 
 def run_error_separation_audit():
-    print("\n[6/7] Error Separation (Matsubara nf cutoff, smear_fs/eta_r, rotated-ellipse Hall vxy)...", flush=True)
+    print("\n[6/8] Error Separation (Matsubara nf cutoff, smear_fs/eta_r, rotated-ellipse Hall vxy)...", flush=True)
     # (a) Rotated-ellipse Hall check with vxy = t1 - t2 = 0.6 != 0 (using full det sigma = sxx*syy - sxy0^2)
     Nk_h = 384
     k1 = np.linspace(-np.pi, np.pi, Nk_h, endpoint=False)
@@ -476,7 +487,7 @@ def run_error_separation_audit():
 
 
 def run_vertex_paramagnon_and_gap_audit():
-    print("\n[7/7] Kubo vs Boltzmann, Paramagnon Robustness (c_afm, w_pm, G_pm), & FS Gap Sign Audit...", flush=True)
+    print("\n[7/8] Kubo vs Boltzmann, Paramagnon Robustness (c_afm, w_pm, G_pm), & FS Gap Sign Audit...", flush=True)
     w_grid = be.make_omega_grid("fast")
     TeV = 62.0 * be.KB_EV
     nf = 11
@@ -567,6 +578,211 @@ def run_vertex_paramagnon_and_gap_audit():
     return dict(kubo_vs_boltzmann=kubo_vs_tr, paramagnon_robustness=pm_robust, fs_gap_sign_audit=fs_gap_audit)
 
 
+def run_single_change_and_fine_dO_audit():
+    print("\n[8/8] Single-Parameter NAO Decomposition, B0b +1 Finer Check, Fine delta_O Scan, & Strict C2 Check...", flush=True)
+    nao_decomp = [
+        ra.evaluate_state("B0: SLAO opt (rsat=1.85)",      ezs=-0.165, tpz=-0.503, tinp=1.00, rsat=1.85, gx=0.010, gz=0.032),
+        ra.evaluate_state("B0b: ezs=-0.020 only",          ezs=-0.020, tpz=-0.503, tinp=1.00, rsat=1.85, gx=0.010, gz=0.032, check_dwave=True),
+        ra.evaluate_state("B0c: ezs=-0.045 only (EgM~B3)", ezs=-0.045, tpz=-0.503, tinp=1.00, rsat=1.85, gx=0.010, gz=0.032),
+        ra.evaluate_state("B_ezs+tpz (-0.020,-0.478)",     ezs=-0.020, tpz=-0.478, tinp=1.00, rsat=1.85, gx=0.010, gz=0.032),
+        ra.evaluate_state("B2: +tinp=1.04 (same imp)",     ezs=-0.020, tpz=-0.478, tinp=1.04, rsat=1.85, gx=0.010, gz=0.032),
+        ra.evaluate_state("B3: +gx=12,gz=55 meV",          ezs=-0.020, tpz=-0.478, tinp=1.04, rsat=1.85, gx=0.012, gz=0.055, check_dwave=True),
+    ]
+    kw_f = dict(Nq=32, Nk_fine=64, Nk_tr=192, nf_base=16, w_mode="standard", eta_r=0.004)
+    b0b_finer = ra.evaluate_state(
+        "Conv-B0b (finer_beyond_prod)", ezs=-0.020, tpz=-0.503, tinp=1.00, rsat=1.85, gx=0.010, gz=0.032, **kw_f
+    )
+    fine_dO = []
+    T_low_fine = (15.0, 22.0, 30.0, 38.0, 62.0, 92.0)
+    for dO, Zx, Zz in [
+        (0.000, 0.4500, 0.2800),
+        (0.005, 0.4517, 0.2842),
+        (0.010, 0.4533, 0.2883),
+        (0.015, 0.4550, 0.2925),
+        (0.020, 0.4567, 0.2967),
+        (0.030, 0.4600, 0.3050),
+        (0.050, 0.4700, 0.3225),
+    ]:
+        rec = ra.evaluate_state(f"A-fine: dO={dO:.3f}", ezs=-0.165, dO=dO, Zx=Zx, Zz=Zz, rsat=0.78)
+        if dO in (0.005, 0.010, 0.020):
+            n_t = 3.0 - 2.0 * dO
+            b_q = be.build_hamiltonian(24, p=be.PARAMS_FILM_BASE, n_target=n_t, T_mu=0.005,
+                                       ez_renorm_shift=-0.165, tpz_val=ra.TPZ_REF, Zx_bare=Zx, Zz_bare=Zz, Z_perp=ra.Z_PERP)
+            b_f = be.build_hamiltonian(48, p=be.PARAMS_FILM_BASE, n_target=n_t, T_mu=0.005,
+                                       ez_renorm_shift=-0.165, tpz_val=ra.TPZ_REF, Zx_bare=Zx, Zz_bare=Zz, Z_perp=ra.Z_PERP)
+            el_lt = be.find_Tc_unified(
+                b_q, ra.U_RPA, ra.JH_RAT * ra.U_RPA, ra.JPZ_RAT * ra.U_RPA, ra.G_PM_BASE,
+                0.5 * (0.010 + 0.032), 0.60, w_pm=ra.W_PM, gamma_pm=ra.GAMMA_PM, c_afm=ra.C_AFM,
+                alpha_cap=ra.ALPHA_CAP, T_grid=T_low_fine, nf_base=12, check_dwave=False, b_sub=b_f
+            )
+            rec["Tc_lowT_15K_audit_K"] = round(float(el_lt["Tc_K"]), 2)
+            rec["lams_lowT_15_92K"] = [round(x, 4) for x in el_lt["lams"]]
+        fine_dO.append(rec)
+    c2_strict = ra.evaluate_state(
+        "C2-strict: tpz=-0.545 only", ezs=-0.165, tpz=-0.545, tinp=1.00, dO=0.030,
+        Zx=0.460, Zz=0.305, gx=0.012, gz=0.034, eta_i=0.65, rsat=0.85
+    )
+
+    # Uncapped high-T linearized Eliashberg Tc on B0b and B3 (directly bracketed between 200 and 260 K)
+    uncapped_nao = []
+    T_hi = (92.0, 140.0, 200.0, 260.0, 340.0, 420.0)
+    for lbl_u, ezs_u, tpz_u, tinp_u, gx_u, gz_u in [
+        ("B0b: ezs=-0.020 only", -0.020, ra.TPZ_REF, 1.00, 0.010, 0.032),
+        ("B3: NAO inc",          -0.020, -0.478,     1.04, 0.012, 0.055),
+    ]:
+        bq_u = be.build_hamiltonian(24, p=be.PARAMS_FILM_BASE, n_target=3.0, T_mu=0.005,
+                                    ez_renorm_shift=ezs_u, tpz_val=tpz_u, t_inplane_scale=tinp_u,
+                                    Zx_bare=0.45, Zz_bare=0.28, Z_perp=ra.Z_PERP)
+        bf_u = be.build_hamiltonian(48, p=be.PARAMS_FILM_BASE, n_target=3.0, T_mu=0.005,
+                                    ez_renorm_shift=ezs_u, tpz_val=tpz_u, t_inplane_scale=tinp_u,
+                                    Zx_bare=0.45, Zz_bare=0.28, Z_perp=ra.Z_PERP)
+        tr_u = abs(tpz_u / ra.TPZ_REF)
+        U_u = ra.U_RPA; JH_u = ra.JH_RAT * U_u; Jpz_u = ra.JPZ_RAT * U_u * (tr_u ** 2); gpm_u = ra.G_PM_BASE * tr_u
+        el_u = be.find_Tc_unified(bq_u, U_u, JH_u, Jpz_u, gpm_u, 0.5 * (gx_u + gz_u), 0.60,
+                                  w_pm=ra.W_PM, gamma_pm=ra.GAMMA_PM, c_afm=ra.C_AFM,
+                                  alpha_cap=ra.ALPHA_CAP, T_grid=T_hi, nf_base=12, b_sub=bf_u)
+        tc_u = be.extract_Tc_from_lams(T_hi, el_u["lams"], Tc_cap=1000.0)
+        uncapped_nao.append(dict(
+            label=lbl_u, T_grid_K=list(T_hi),
+            lams_spm=[round(x, 4) for x in el_u["lams"]],
+            Tc_uncapped_K=round(float(tc_u), 2),
+        ))
+
+    # Matsubara cutoff nf, full-FS gap sign, and Kubo vs Boltzmann audit on B0b
+    bq_b0b = be.build_hamiltonian(24, p=be.PARAMS_FILM_BASE, n_target=3.0, T_mu=0.005,
+                                  ez_renorm_shift=-0.020, tpz_val=ra.TPZ_REF, t_inplane_scale=1.00,
+                                  Zx_bare=0.45, Zz_bare=0.28, Z_perp=ra.Z_PERP)
+    bf_b0b = be.build_hamiltonian(48, p=be.PARAMS_FILM_BASE, n_target=3.0, T_mu=0.005,
+                                  ez_renorm_shift=-0.020, tpz_val=ra.TPZ_REF, t_inplane_scale=1.00,
+                                  Zx_bare=0.45, Zz_bare=0.28, Z_perp=ra.Z_PERP)
+    btr_b0b = be.build_hamiltonian(144, p=be.PARAMS_FILM_BASE, n_target=3.0, T_mu=0.005,
+                                   ez_renorm_shift=-0.020, tpz_val=ra.TPZ_REF, t_inplane_scale=1.00,
+                                   Zx_bare=0.45, Zz_bare=0.28, Z_perp=ra.Z_PERP)
+    TeV62 = 62.0 * be.KB_EV
+    U0 = ra.U_RPA; JH0 = ra.JH_RAT * U0; Jpz0 = ra.JPZ_RAT * U0; gpm0 = ra.G_PM_BASE
+    b0b_nf_rows = []
+    b0b_fs_sheets = {}
+    for nf in (11, 16, 24, 36):
+        ce_b, co_b = be.compute_chi0_matsubara_submesh_c4v(bf_b0b["E"], bf_b0b["U"], 24, T=TeV62, n_bos=2 * nf + 4)
+        rm_b = be.add_local_paramagnon_matsubara(
+            be.build_rpa_vertices_matsubara(ce_b, co_b, U=U0, JH=JH0, Jperp=Jpz0, alpha_cap=ra.ALPHA_CAP),
+            TeV62, gpm0, w_pm=ra.W_PM, gamma_pm=ra.GAMMA_PM, c_afm=ra.C_AFM
+        )
+        res_b = be.solve_eliashberg_matsubara(bq_b0b, rm_b["Vsig_e"], rm_b["Vsig_o"], rm_b["Vpair_e"], rm_b["Vpair_o"],
+                                              TeV62, n_ferm=nf, gamma_imp=0.021, eta_inter=0.60, symmetry="spm", tol=1e-4)
+        b0b_nf_rows.append(dict(nf=nf, wmax_eV=round(float((2 * nf - 1) * np.pi * TeV62), 2),
+                                lam_62K=round(float(res_b["lam"]), 5)))
+        if nf == 11:
+            gb = res_b["gap_b"]
+            gmax = float(np.max(np.abs(gb[..., :3][np.abs(bq_b0b["E"][..., :3]) < 0.04])))
+            for b, bname in [(0, "gamma_plus"), (1, "alpha_plus"), (2, "beta_minus")]:
+                m = np.abs(bq_b0b["E"][..., b]) < 0.04
+                if np.any(m):
+                    vals = gb[..., b][m] / gmax
+                    b0b_fs_sheets[bname] = dict(
+                        n_fs_pts=int(np.sum(m)), min_gap=round(float(vals.min()), 3),
+                        max_gap=round(float(vals.max()), 3), mean_gap=round(float(vals.mean()), 3),
+                        sign_uniform=bool(np.all(vals > 0) or np.all(vals < 0)),
+                    )
+                else:
+                    b0b_fs_sheets[bname] = dict(n_fs_pts=0, incipient_gap_M=round(float(gb[12, 12, b] / gmax), 3))
+    wg_b = be.make_omega_grid("fast")
+    ce_br, co_br = be.compute_chi0_real_submesh_c4v(bf_b0b["E"], bf_b0b["U"], 24, wg_b, eta=0.005, T=75.0 * be.KB_EV)
+    rpa_br = be.add_local_paramagnon_real(
+        be.build_rpa_spectral_real(ce_br, co_br, U=U0, JH=JH0, Jperp=Jpz0, alpha_cap=ra.ALPHA_CAP),
+        wg_b, gpm0, w_pm=ra.W_PM, gamma_pm=ra.GAMMA_PM, c_afm=ra.C_AFM
+    )
+    tr_b = be.compute_self_energy_and_transport_fft(
+        bf_b0b, rpa_br["B_e"], rpa_br["B_o"], wg_b, ra.T_LIST,
+        gamma_imp_x=0.010, gamma_imp_z=0.032, smear_fs=0.010,
+        rho_sat_mOhm_cm=1.85, include_incipient_activation=True, bands_tr=btr_b0b
+    )
+    rho_qp_mir_b = (tr_b["rho_qp"] * 1.85) / (tr_b["rho_qp"] + 1.85)
+    b0b_kubo = dict(
+        a65_bare_tr=round(float(be.fit_power_law_exponent(ra.T_LIST, tr_b["rho_tr"], 65.0, 200.0)["a"]), 3),
+        a65_bare_qp=round(float(be.fit_power_law_exponent(ra.T_LIST, tr_b["rho_qp"], 65.0, 200.0)["a"]), 3),
+        a65_mir_tr=round(float(be.fit_power_law_exponent(ra.T_LIST, tr_b["rho_tr_mir"], 65.0, 200.0)["a"]), 3),
+        a65_mir_qp=round(float(be.fit_power_law_exponent(ra.T_LIST, rho_qp_mir_b, 65.0, 200.0)["a"]), 3),
+        n_mir_tr=round(float(be.fit_mir_exponent(ra.T_LIST, tr_b["rho_tr_mir"], 60.0, 200.0)["n"]), 3),
+        n_mir_qp=round(float(be.fit_mir_exponent(ra.T_LIST, rho_qp_mir_b, 60.0, 200.0)["n"]), 3),
+    )
+
+    # Dataset A non-monotonicity sensitivity: steeper DMFT Z(dO) slope & deeper initial gamma top
+    steep_Z_sweep = [
+        ra.evaluate_state(f"SteepZ dO={dO:.3f}", ezs=-0.165, dO=dO, Zx=Zx, Zz=Zz, rsat=0.78)
+        for dO, Zx, Zz in [
+            (0.000, 0.450, 0.280),
+            (0.030, 0.470, 0.336),
+            (0.070, 0.500, 0.410),
+            (0.110, 0.530, 0.485),
+            (0.150, 0.560, 0.560),
+        ]
+    ]
+    deep_G_sweep = [
+        ra.evaluate_state(f"DeepG dO={dO:.3f}", ezs=-0.200, dO=dO, Zx=Zx, Zz=Zz, rsat=0.78)
+        for dO, Zx, Zz in [
+            (0.000, 0.450, 0.280),
+            (0.030, 0.460, 0.305),
+            (0.070, 0.480, 0.340),
+            (0.110, 0.500, 0.380),
+            (0.150, 0.520, 0.420),
+        ]
+    ]
+
+    # Fixed-stoichiometry (dO=0, fixed bands, fixed Z, fixed disorder) U_RPA fluctuation-proximity scan
+    bq_u0 = be.build_hamiltonian(24, p=be.PARAMS_FILM_BASE, n_target=3.0, T_mu=0.005,
+                                 ez_renorm_shift=-0.165, tpz_val=ra.TPZ_REF, Zx_bare=0.45, Zz_bare=0.28, Z_perp=ra.Z_PERP)
+    bf_u0 = be.build_hamiltonian(48, p=be.PARAMS_FILM_BASE, n_target=3.0, T_mu=0.005,
+                                 ez_renorm_shift=-0.165, tpz_val=ra.TPZ_REF, Zx_bare=0.45, Zz_bare=0.28, Z_perp=ra.Z_PERP)
+    btr_u0 = be.build_hamiltonian(144, p=be.PARAMS_FILM_BASE, n_target=3.0, T_mu=0.005,
+                                  ez_renorm_shift=-0.165, tpz_val=ra.TPZ_REF, Zx_bare=0.45, Zz_bare=0.28, Z_perp=ra.Z_PERP)
+    ce_u0, co_u0 = be.compute_chi0_real_submesh_c4v(bf_u0["E"], bf_u0["U"], 24, wg_b, eta=0.005, T=75.0 * be.KB_EV)
+    fixed_stoich_u = {}
+    for mkey, gpm_u0 in [("full_RPA_plus_DHO", ra.G_PM_BASE), ("pure_RPA", 0.0)]:
+        u_rows = []
+        for U_val in (0.380, 0.420, 0.460, 0.482, 0.505):
+            JH_v = ra.JH_RAT * U_val; Jpz_v = ra.JPZ_RAT * U_val
+            el_v = be.find_Tc_unified(bq_u0, U_val, JH_v, Jpz_v, gpm_u0, 0.021, 0.60,
+                                      w_pm=ra.W_PM, gamma_pm=ra.GAMMA_PM, c_afm=ra.C_AFM,
+                                      alpha_cap=ra.ALPHA_CAP, T_grid=(38.0, 62.0, 92.0), nf_base=12, b_sub=bf_u0)
+            rpa_v = be.add_local_paramagnon_real(
+                be.build_rpa_spectral_real(ce_u0, co_u0, U=U_val, JH=JH_v, Jperp=Jpz_v, alpha_cap=ra.ALPHA_CAP),
+                wg_b, gpm_u0, w_pm=ra.W_PM, gamma_pm=ra.GAMMA_PM, c_afm=ra.C_AFM
+            )
+            tr_v = be.compute_self_energy_and_transport_fft(
+                bf_u0, rpa_v["B_e"], rpa_v["B_o"], wg_b, ra.T_LIST,
+                gamma_imp_x=0.010, gamma_imp_z=0.032, smear_fs=0.010,
+                rho_sat_mOhm_cm=0.78, include_incipient_activation=True, bands_tr=btr_u0
+            )
+            u_rows.append(dict(
+                U_RPA_eV=U_val, alpha_o_75K=round(float(rpa_v["alpha_o"]), 4),
+                Tc_K=round(float(el_v["Tc_K"]), 2), lam_62K=round(float(el_v["lams"][1]), 4),
+                Z_z_62K=round(float(el_v["Z_z_60K"]), 2),
+                w_log_tr_meV=round(float(tr_v["w_log_tr_meV"]), 2),
+                a65_bare=round(float(be.fit_power_law_exponent(ra.T_LIST, tr_v["rho_tr"], 65.0, 200.0)["a"]), 3),
+                a65_mir=round(float(be.fit_power_law_exponent(ra.T_LIST, tr_v["rho_tr_mir"], 65.0, 200.0)["a"]), 3),
+            ))
+        fixed_stoich_u[mkey] = u_rows
+
+    return dict(
+        nao_single_change_decomposition=nao_decomp,
+        b0b_finer_beyond_prod=b0b_finer,
+        uncapped_highT_Tc_NAO=uncapped_nao,
+        b0b_extended_audits=dict(
+            matsubara_nf_convergence_62K=b0b_nf_rows,
+            fs_gap_sign_audit=b0b_fs_sheets,
+            kubo_vs_boltzmann=b0b_kubo,
+        ),
+        dataset_A_fine_dO_scan=fine_dO,
+        dataset_A_nonmonotonicity_sensitivity=dict(
+            steeper_DMFT_Z_sweep=steep_Z_sweep,
+            deeper_initial_gamma_sweep=deep_G_sweep,
+        ),
+        fixed_stoich_U_rpa_tuning=fixed_stoich_u,
+        c2_strict_single_change=c2_strict,
+    )
+
+
 def main():
     t0 = time.time()
     out = dict(
@@ -577,12 +793,13 @@ def main():
         complex_matsubara_audit=run_complex_matsubara_audit(),
         error_separation_audit=run_error_separation_audit(),
         vertex_paramagnon_and_gap_audit=run_vertex_paramagnon_and_gap_audit(),
+        single_change_and_fine_dO_audit=run_single_change_and_fine_dO_audit(),
     )
     out["total_elapsed_s"] = round(time.time() - t0, 2)
     out_path = os.path.join(HERE, "extended_checks.json")
     with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print(f"\nALL 7 EXTENDED CHECKS COMPLETED in {out['total_elapsed_s']:.1f} s! Saved {out_path}", flush=True)
+    print(f"\nALL 8 EXTENDED CHECKS COMPLETED in {out['total_elapsed_s']:.1f} s! Saved {out_path}", flush=True)
 
 
 if __name__ == "__main__":

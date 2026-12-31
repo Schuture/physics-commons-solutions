@@ -11,7 +11,7 @@ Runs 7 self-contained computational & verification modules:
   0. Analytical & numerical limiting-case verification suite (10 tests).
   1. Single-channel isotropic Eliashberg + Ziman-Holstein benchmark (fixed-spectrum coupling invariance & scale separation).
   2. Dataset A: Over-oxidation sweep (Zhou et al. 2512.04708; Liu et al. 2603.12196) + ablations.
-  3. Dataset B: NAO vs SLAO gamma-Lifshitz decoupling at fixed delta_O=0 (Wang et al. 2608.01295).
+  3. Dataset B: NAO vs SLAO gamma-Lifshitz decoupling at fixed delta_O=0 (Wang et al. 2608.01295), including the single-change ezs-only control (B0b).
   4. Dataset C: Hydrostatic pressure 0->20 GPa at fixed ezs=-0.165 eV (incl. 59 T FL) vs Ln substitution (Osada et al. 2608.17745).
   5. Decoupled controls: pure impurity pair breaking (Gamma_imp, eta_inter) & pure MIR saturation.
   6. 3-level convergence study (Coarse -> Production -> +1 Finer Grid Beyond Production)
@@ -220,10 +220,11 @@ def main():
     print("\n[3/6] Dataset B: NAO vs SLAO gamma-Lifshitz Decoupling (2608.01295)...", flush=True)
     ds_B = [
         evaluate_state("B0: SLAO opt (rsat=1.85)", ezs=-0.165, tpz=-0.503, tinp=1.00, rsat=1.85),
-        evaluate_state("B1: Intermed (EgM=-25)", ezs=-0.085, tpz=-0.490, tinp=1.02, rsat=1.85),
-        evaluate_state("B2: NAO inc (same imp)", ezs=-0.020, tpz=-0.478, tinp=1.04, rsat=1.85, gx=0.010, gz=0.032),
-        evaluate_state("B3: NAO inc (apical gz)", ezs=-0.020, tpz=-0.478, tinp=1.04, rsat=1.85, gx=0.012, gz=0.055, check_dwave=True),
-        evaluate_state("B4: NAO inc (pure RPA)", ezs=-0.020, tpz=-0.478, tinp=1.04, rsat=1.85, g_pm_override=0.0, gx=0.012, gz=0.055),
+        evaluate_state("B0b: ezs=-0.020 only",     ezs=-0.020, tpz=-0.503, tinp=1.00, rsat=1.85, gx=0.010, gz=0.032, check_dwave=True),
+        evaluate_state("B1: Intermed (EgM=-25)",   ezs=-0.085, tpz=-0.490, tinp=1.02, rsat=1.85),
+        evaluate_state("B2: NAO inc (same imp)",   ezs=-0.020, tpz=-0.478, tinp=1.04, rsat=1.85, gx=0.010, gz=0.032),
+        evaluate_state("B3: NAO inc (apical gz)",  ezs=-0.020, tpz=-0.478, tinp=1.04, rsat=1.85, gx=0.012, gz=0.055, check_dwave=True),
+        evaluate_state("B4: NAO inc (pure RPA)",   ezs=-0.020, tpz=-0.478, tinp=1.04, rsat=1.85, g_pm_override=0.0, gx=0.012, gz=0.055),
     ]
     results["dataset_B_nao_decoupling"] = ds_B
 
@@ -289,7 +290,9 @@ def main():
     conv_out["SLAO_opt"].append(evaluate_state("Conv-SLAO (coarse)", ezs=-0.165, tpz=-0.503, tinp=1.00, rsat=0.78, **kw_c))
     conv_out["NAO_inc"].append(evaluate_state("Conv-NAO  (coarse)", ezs=-0.020, tpz=-0.478, tinp=1.04, rsat=1.85, gx=0.012, gz=0.055, **kw_c))
     prod_s = dict(ds_A[0]); prod_s["label"] = "Conv-SLAO (production)"
-    prod_n = dict(ds_B[3]); prod_n["label"] = "Conv-NAO  (production)"
+    b0b_state = next(x for x in ds_B if x["label"].startswith("B0b:"))
+    b3_state = next(x for x in ds_B if x["label"].startswith("B3:"))
+    prod_n = dict(b3_state); prod_n["label"] = "Conv-NAO  (production)"
     conv_out["SLAO_opt"].append(prod_s)
     conv_out["NAO_inc"].append(prod_n)
     kw_f = dict(Nq=32, Nk_fine=64, Nk_tr=192, nf_base=16, w_mode="standard", eta_r=0.004)
@@ -330,8 +333,9 @@ def main():
     assert all(s["b3_min_meV"] > 180.0 for s in all_states), "Spurious band-3 crossing detected!"
     assert ds_A[0]["Tc_K"] > ds_A[-1]["Tc_K"] + 30.0, "Dataset A Tc suppression failed"
     assert ds_A[-1]["w_log_tr_meV"] > ds_A[0]["w_log_tr_meV"], "Dataset A w_log stiffening failed"
-    assert ds_A[-1]["a65_200_mir"] > ds_A[0]["a65_200_mir"] + 0.12, "Dataset A exponent rise failed"
-    assert ds_B[3]["Tc_K"] > 50.0 and ds_B[3]["a65_200_bare"] > 2.0, "Dataset B NAO decoupling failed"
+    assert ds_A[1]["a65_200_mir"] < ds_A[0]["a65_200_mir"] < ds_A[-1]["a65_200_mir"], "Dataset A non-monotonic exponent check failed"
+    assert b0b_state["Tc_K"] > 50.0 and b0b_state["a65_200_bare"] > 2.0 and b0b_state["n_mir_60_200"] > 2.35, "Dataset B0b single-change NAO decoupling failed"
+    assert b3_state["Tc_K"] > 50.0 and b3_state["a65_200_bare"] > 2.0, "Dataset B3 NAO decoupling failed"
     assert ds_C1[2]["Tc_K"] > ds_C1[0]["Tc_K"] + 15.0, "Dataset C1 hydrostatic pressure enhancement failed"
     assert ds_C1[3]["Tc_K"] > ds_C1[2]["Tc_K"] > ds_C1[1]["Tc_K"] > ds_C1[0]["Tc_K"], "Dataset C1 fixed-ezs monotonic enhancement failed"
     assert ds_C2_C3[0]["Tc_K"] > ds_C2_C3[1]["Tc_K"], "Dataset C2 c-compression counterfactual failed"
