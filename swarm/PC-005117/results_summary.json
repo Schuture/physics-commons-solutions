@@ -3561,7 +3561,7 @@
     "dt_myr": 20.0,
     "n_samples": 1000,
     "seed": 42,
-    "runtime_s": 1565.18,
+    "runtime_s": 1524.96,
     "shoot_ok_counts": {
       "H17_F": 1000,
       "W23_liqpyr": 1000,
@@ -4019,5 +4019,5 @@
       "aux_val": 0.82
     }
   ],
-  "runtime_s": 2299.22
+  "runtime_s": 2237.67
 }

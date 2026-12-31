@@ -3,7 +3,7 @@
 # Runs within <= 2 CPU cores (<4 GB RAM). Set PC5117_WORKERS=1 for 1 core.
 #
 # Usage:
-#   bash submission/reproduce.sh
+#   bash reproduce.sh
 set -euo pipefail
 
 export OMP_NUM_THREADS=1

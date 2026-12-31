@@ -5,7 +5,7 @@ run_all.py — Complete reproducible calculation suite for PC-005117:
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 \
-      python3 submission/run_all.py
+      python3 run_all.py
   (Set PC5117_WORKERS=1 for strictly single-core execution; defaults to min(2, cpu_count).)
 """
 from __future__ import annotations
@@ -1289,7 +1289,7 @@ def make_figures(cs_L, phase_rows, trajs, sens, mc_arrays, mc_stats):
     ax1.bar(x + 0.18, dk_du, width=0.36, color="#ff7f0e", label="Mass-cons. MgO (5e-6 K$^{-1}$; 1 Mg, 3 O)")
     ax1.set_xticks(x); ax1.set_xticklabels(labels, fontsize=7.0, rotation=25, ha="right")
     ax1.set_ylabel("$\\Delta k_{\\max}$ (W m$^{-1}$ K$^{-1}$)")
-    ax1.set_title("(a) Mass-Consistent Imposed-Rate Sensitivities ($\\geq$3.4 Gyr)")
+    ax1.set_title("(a) What-If Imposed-Rate Sensitivities (Mass-Cons., $\\geq$3.4 Gyr)")
     ax1.legend(fontsize=7.4)
     ax1.grid(axis="y", alpha=0.25)
 
@@ -1311,6 +1311,7 @@ def make_figures(cs_L, phase_rows, trajs, sens, mc_arrays, mc_stats):
     ax2.axvline(nom["H17_F_dk_max_WmK"], color="#0b3c6f", ls="--", lw=1.4,
                 label=f"H17 F nominal coupled ({nom['H17_F_dk_max_WmK']:.1f} W/m/K)")
     ax2.set_xlim(-10, 110)
+    ax2.set_ylim(0, 0.105)
     ax2.set_xlabel("$\\Delta k_{\\max}$ (W m$^{-1}$ K$^{-1}$)")
     ax2.set_ylabel("Probability density")
     ax2.set_title(f"(b) Direct Coupled-ODE Monte Carlo (N={mc_stats['n_samples']})")

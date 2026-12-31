@@ -7,7 +7,7 @@ independent-seed MC replication for PC-005117.
 Produces: verification_audit.json in the same directory.
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 \
-      python3 submission/verify_suite.py
+      python3 verify_suite.py
 """
 from __future__ import annotations
 from concurrent.futures import ProcessPoolExecutor
@@ -132,8 +132,22 @@ def main():
                    ("FP_1Mg_5O", "FP_1Mg_5O_dk_max_WmK"), ("W23_B1_1Mg_5O", "W23_B1_1Mg_5O_dk_max_WmK")]:
         a = np.array(cols[kc])
         assert len(a) == mc[kj]["n_valid"]
-        assert abs(np.median(a) - mc[kj]["median"]) < 0.02
-    print("[1/4] mc_coupled_draws.csv matches results_summary.json exactly.", flush=True)
+        for stat_nm, val in [
+            ("median", np.median(a)), ("p16", np.percentile(a, 16)), ("p84", np.percentile(a, 84)),
+            ("p05", np.percentile(a, 5)), ("p95", np.percentile(a, 95)),
+        ]:
+            assert abs(round(float(val), 2) - mc[kj][stat_nm]) < 1e-9, f"MC mismatch {kc}.{stat_nm}"
+    # Verify phase_grid.csv & convergence_checks.csv parity
+    with open(os.path.join(OUT_DIR, "phase_grid.csv")) as f:
+        pg = list(csv.DictReader(f))
+    mg0 = [r for r in pg if float(r["w_Mg_wt"]) == 0.0]
+    mg1 = [r for r in pg if float(r["w_Mg_wt"]) == 1.0]
+    assert len(pg) == 180 and sum(r["shoot_ok_fp"] == "1" and r["shoot_ok_no"] == "1" for r in mg0 + mg1) == 72
+    assert sum(r["T_clamped_fp"] == "1" or r["T_clamped_no"] == "1" for r in mg0 + mg1) == 0
+    with open(os.path.join(OUT_DIR, "convergence_checks.csv")) as f:
+        cc = list(csv.DictReader(f))
+    assert len(cc) == len(summary["convergence"]) == 32
+    print("[1/4] mc_coupled_draws.csv, phase_grid.csv, and convergence_checks.csv match results_summary.json exactly.", flush=True)
 
     # 2. Exact shift decomposition: non-depleting -> stoich depletion -> exact residual-liquid buoyancy
     cs = ce.build_core_structure(n_r=1001, adiabat_mode="labrosse2015")
@@ -173,6 +187,105 @@ def main():
             "max_rel_E_err": rel_e,
         }
         print(f"  Decomp {lbl:16s}: non-dep={dk_nd:+6.2f} -> +depletion={dk_st:+6.2f} ({dk_st-dk_nd:+6.2f}) -> +cL_dil={dk_ex:+6.2f} ({dk_ex-dk_st:+5.2f})", flush=True)
+
+    # 2b. Onset-gap verification: capping 4e-5 K^-1 SiO2 at the coupled model's T_sat
+    # reproduces the coupled +15.6 / +11.7 W/m/K values (proving the gap vs +123.3 / +91.4
+    # comes from undersaturation at 4.5 Ga and late saturation onset at ~3.00 / ~2.48 Ga).
+    p_h17 = tm.build_default_params(sio2_model="hirose2017", mg_phase="fp")
+    onset_gap = {}
+    for lbl, comp, arch_key in [
+        ("H17_S_2Si5O", (0.0, 0.02, 0.05), "H17_S_SiO2_2Si_5O"),
+        ("H17_F_5Si3O", (0.0, 0.05, 0.03), "H17_F_SiO2_5Si_3O"),
+    ]:
+        tsat_val = tm.first_saturating_phase(comp[0], comp[1], comp[2], 135.0, p_h17)["T_sat"]
+        _, s_cap = ce.shoot_T_cmb_init(
+            cs, Q_fn, comp_init=comp, dt_myr=5.0, exsol_enabled=True,
+            fixed_exsol_rate=4e-5, fixed_exsol_alpha=tm.ALPHA_SIO2_H17,
+            fixed_exsol_onset_T=tsat_val, fixed_exsol_stoich=tm.V_SIO2,
+            fixed_exsol_exact_drho=True, strict=True,
+        )
+        _, s_c0 = ce.shoot_T_cmb_init(cs, Q_fn, comp_init=comp, dt_myr=5.0, exsol_enabled=False, strict=True)
+        dk_cap = ce.solve_k_max(s_cap, 0.0, -3.4)["k_max"] - ce.solve_k_max(s_c0, 0.0, -3.4)["k_max"]
+        arch = summary["archetypes"][arch_key]
+        onset_gap[lbl] = {
+            "T_sat_K": round(float(tsat_val), 1),
+            "coupled_onset_Gyr": arch["exsol_age_Gyr"],
+            "coupled_dk_WmK": arch["dk_max_Ej0"],
+            "imposed_at_Tsat_onset_Gyr": round(float(s_cap["exsol_age_gyr"]), 3),
+            "imposed_at_Tsat_dk_WmK": round(float(dk_cap), 2),
+        }
+        print(f"  Onset-gap {lbl:12s}: T_sat={tsat_val:.1f} K | coupled={arch['dk_max_Ej0']:+.2f} (onset {arch['exsol_age_Gyr']:.3f} Ga) "
+              f"| 4e-5 capped@Tsat={dk_cap:+.2f} (onset {s_cap['exsol_age_gyr']:.3f} Ga)", flush=True)
+
+    # 2c. Symmetric onset-cliff check for (5 Si, 3 O) around T_CMB(-3.4 Ga) ~ 5000 K,
+    #     plus W22_modO dt=1 Myr check, MC draw-31 diagnostic, and Margules/formalism robustness.
+    _, s53_0 = ce.shoot_T_cmb_init(cs, Q_fn, comp_init=(0.0, 0.05, 0.03), dt_myr=5.0, exsol_enabled=False, strict=True)
+    k53_0 = ce.solve_k_max(s53_0, 0.0, -3.4)["k_max"]
+    cliff_5Si3O = {}
+    for Ton in [4723.4, 4950.0, 5000.0]:
+        _, sc = ce.shoot_T_cmb_init(
+            cs, Q_fn, comp_init=(0.0, 0.05, 0.03), dt_myr=5.0, exsol_enabled=True,
+            fixed_exsol_rate=4e-5, fixed_exsol_alpha=tm.ALPHA_SIO2_H17,
+            fixed_exsol_onset_T=Ton, fixed_exsol_stoich=tm.V_SIO2,
+            fixed_exsol_exact_drho=True, strict=True,
+        )
+        kc = ce.solve_k_max(sc, 0.0, -3.4)
+        cliff_5Si3O[f"Ts{int(round(Ton))}"] = {
+            "onset_Gyr": round(float(sc["exsol_age_gyr"]), 3),
+            "dk_WmK": round(float(kc["k_max"] - k53_0), 2),
+            "t_crit_Gyr": round(float(kc["t_crit_gyr"]), 3),
+        }
+    print(f"  Cliff 5Si3O: {cliff_5Si3O}", flush=True)
+
+    # W22_modO dt=1 Myr discretization check (confirms +0.06 at dt=5 vanishes at dt=1)
+    p_w22 = tm.build_default_params(sio2_model="wilson2022_dft", mg_phase="fp")
+    _, sw_e = ce.shoot_T_cmb_init(cs, Q_fn, comp_init=(0.0, 0.05, 0.03), thermo_params=p_w22,
+                                  dt_myr=1.0, exsol_enabled=True, suppress_initial_dump=True, strict=True)
+    _, sw_n = ce.shoot_T_cmb_init(cs, Q_fn, comp_init=(0.0, 0.05, 0.03), dt_myr=1.0, exsol_enabled=False, strict=True)
+    w22_dt1_dk = round(float(ce.solve_k_max(sw_e, 0.0, -3.4)["k_max"] - ce.solve_k_max(sw_n, 0.0, -3.4)["k_max"]), 4)
+    print(f"  W22_modO dt=1 Myr check: dk={w22_dt1_dk:+.4f} W/m/K", flush=True)
+
+    # Non-ideal Margules ferropericlase (W_fp = 0, 20 kJ/mol) and Wagner vs quadratic UIFF check
+    formalism_checks = {}
+    for act_m in ["quadratic", "wagner"]:
+        tp_m = tm.build_default_params(sio2_model="hirose2017", mg_phase="fp", act_mode=act_m)
+        _, sm_e = ce.shoot_T_cmb_init(cs, Q_fn, comp_init=(0.0, 0.05, 0.03), thermo_params=tp_m,
+                                      dt_myr=10.0, exsol_enabled=True, suppress_initial_dump=True, T_guess=5410.0)
+        _, sm_n = ce.shoot_T_cmb_init(cs, Q_fn, comp_init=(0.0, 0.05, 0.03), dt_myr=10.0, exsol_enabled=False, T_guess=5410.0)
+        formalism_checks[f"H17_F_{act_m}_dk_WmK"] = round(float(ce.solve_k_max(sm_e)["k_max"] - ce.solve_k_max(sm_n)["k_max"]), 2)
+    for W_kJ in [0.0, 20.0]:
+        tp_w = tm.build_default_params(sio2_model="hirose2017", mg_phase="fp", f_FeO=1.0, W_fp_kJ=W_kJ)
+        _, sm_e = ce.shoot_T_cmb_init(cs, Q_fn, comp_init=(0.01, 0.0, 0.05), thermo_params=tp_w,
+                                      dt_myr=10.0, exsol_enabled=True, suppress_initial_dump=True, T_guess=5185.0)
+        w0m = sm_e["w"][0]
+        _, sm_n = ce.shoot_T_cmb_init(cs, Q_fn, comp_init=(float(w0m[0]), float(w0m[1]), float(w0m[2])),
+                                      dt_myr=10.0, exsol_enabled=False, T_guess=5185.0)
+        formalism_checks[f"FP_1Mg5O_W{int(W_kJ)}kJ_dk_WmK"] = round(float(ce.solve_k_max(sm_e)["k_max"] - ce.solve_k_max(sm_n)["k_max"]), 2)
+    print(f"  Formalism & Margules checks: {formalism_checks}", flush=True)
+
+    # Diagnostic of single excluded MC draw (draw 31 in FP_1Mg_5O) and negative-tail count
+    p_base_mc = tm.build_default_params(sio2_model="hirose2017", mg_phase="fp")
+    d31 = ra._generate_mc_draws(p_base_mc, 1000, seed=42)[31]
+    p31 = dict(p_base_mc)
+    p31.update(si_a=d31[0], si_b=d31[1], o_a_h17=d31[2], o_c_h17=d31[3], mg_phase="fp")
+    p31["eps"] = {("O", "O"): d31[4], ("O", "Si"): d31[5], ("Si", "Si"): 0.0,
+                  ("Mg", "O"): d31[7], ("Mg", "Si"): d31[8], ("Mg", "Mg"): 0.0}
+    g135_31 = tm.uiff_ln_gamma(0.0, 0.0, 6.0 / 153.0, p31["eps"], 4500.0)
+    da1_31 = tm.KB_EV * 4500.0 * (g135_31["Mg"] + g135_31["O"])
+    p31["dH0_B1"] = d31[10] - da1_31
+    p31["dS0_B1"] = (d31[10] - d31[9]) / 4500.0
+    _, s31 = ce.shoot_T_cmb_init(cs, Q_fn, comp_init=(0.01, 0.0, 0.05), thermo_params=p31,
+                                 dt_myr=20.0, exsol_enabled=True, suppress_initial_dump=True, T_guess=5185.0)
+    mc_tail_diag = {
+        "H17_F_count_lt_neg1": int(np.sum(np.array(cols["H17_F"]) < -1.0)),
+        "FP_1Mg_5O_count_lt_neg1": int(np.sum(np.array(cols["FP_1Mg_5O"]) < -1.0)),
+        "FP_draw31_eps_OO": round(float(d31[4]), 2),
+        "FP_draw31_o_c": round(float(d31[3]), 2),
+        "FP_draw31_cum_ox_wt_pct": round(float(s31["cum_mg_wt"]), 2),
+        "FP_draw31_r_ic_err_km": round(float(s31["r_ic_err_km"]), 1),
+        "FP_draw31_shoot_ok": bool(s31["shoot_ok"]),
+    }
+    print(f"  MC tail & draw-31 audit: {mc_tail_diag}", flush=True)
 
     # 3. Extended coupled-ODE MC (N=250, seed=42) for H17_S, H17_R, FP_f5_1Mg_5O
     p_base = tm.build_default_params(sio2_model="hirose2017", mg_phase="fp")
@@ -234,6 +347,11 @@ def main():
 
     audit = {
         "imposed_rate_shift_decomposition": decomp,
+        "onset_gap_verification": onset_gap,
+        "onset_cliff_5Si3O": cliff_5Si3O,
+        "w22_modO_dt1_dk_WmK": w22_dt1_dk,
+        "formalism_and_margules_checks": formalism_checks,
+        "mc_tail_and_draw31_diagnostic": mc_tail_diag,
         "extended_coupled_mc": ext_stats,
         "independent_seed_replication": rep_stats,
         "total_runtime_s": round(time.time() - t0, 1),
